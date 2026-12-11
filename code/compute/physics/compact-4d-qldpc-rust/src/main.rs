@@ -1,5 +1,9 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::env;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
@@ -2211,77 +2215,64 @@ fn fmt_hist(h: &BTreeMap<usize, usize>) -> String {
     format!("{{{}}}", parts.join(", "))
 }
 
-fn format_audit_json(r: &CodeAuditResult) -> String {
-    format!(
-        concat!(
-            "    {{\n",
-            "      \"name\": \"{}\",\n",
-            "      \"family\": \"{}\",\n",
-            "      \"cover_degree\": {},\n",
-            "      \"f_vector\": [{}, {}, {}, {}, {}],\n",
-            "      \"chi\": {},\n",
-            "      \"z_chain_defects\": [{}, {}, {}],\n",
-            "      \"gf3_chain_defects\": [{}, {}, {}],\n",
-            "      \"ranks_gf3\": [{}, {}, {}, {}],\n",
-            "      \"betti_gf3\": [{}, {}, {}, {}, {}],\n",
-            "      \"poincare_duality_ok\": {},\n",
-            "      \"n\": {},\n",
-            "      \"k\": {},\n",
-            "      \"rate\": {:.8},\n",
-            "      \"equiv_logical_qubits\": {:.4},\n",
-            "      \"max_check_weight\": {},\n",
-            "      \"hx_row_weight_hist\": {},\n",
-            "      \"hx_col_weight_hist\": {},\n",
-            "      \"hz_row_weight_hist\": {},\n",
-            "      \"hz_col_weight_hist\": {},\n",
-            "      \"mx_row_weight_hist\": {},\n",
-            "      \"mz_row_weight_hist\": {},\n",
-            "      \"mx_noise_iso_defects\": {},\n",
-            "      \"mz_noise_iso_defects\": {},\n",
-            "      \"single_x_readout_unique_pct\": {:.4},\n",
-            "      \"dz_lower\": {},\n",
-            "      \"dz_upper\": {},\n",
-            "      \"dz_exact\": {},\n",
-            "      \"dx_lower\": {},\n",
-            "      \"dx_upper\": {},\n",
-            "      \"dx_exact\": {},\n",
-            "      \"exhaustive_search_limit\": {},\n",
-            "      \"elapsed_ms\": {}\n",
-            "    }}"
-        ),
-        r.name,
-        r.family,
-        r.cover_degree,
-        r.f[0], r.f[1], r.f[2], r.f[3], r.f[4],
-        r.chi,
-        r.z_defects[0], r.z_defects[1], r.z_defects[2],
-        r.gf3_defects[0], r.gf3_defects[1], r.gf3_defects[2],
-        r.ranks_gf3[0], r.ranks_gf3[1], r.ranks_gf3[2], r.ranks_gf3[3],
-        r.betti_gf3[0], r.betti_gf3[1], r.betti_gf3[2], r.betti_gf3[3], r.betti_gf3[4],
-        r.poincare_duality_ok,
-        r.n,
-        r.k,
-        r.rate,
-        r.equiv_qubits,
-        r.max_check_weight,
-        fmt_hist(&r.hx_row_wt_hist),
-        fmt_hist(&r.hx_col_wt_hist),
-        fmt_hist(&r.hz_row_wt_hist),
-        fmt_hist(&r.hz_col_wt_hist),
-        fmt_hist(&r.mx_row_wt_hist),
-        fmt_hist(&r.mz_row_wt_hist),
-        r.mx_noise_iso_defects,
-        r.mz_noise_iso_defects,
-        r.single_x_readout_unique_pct,
-        r.dz_lower,
-        r.dz_upper,
-        r.dz_exact,
-        r.dx_lower,
-        r.dx_upper,
-        r.dx_exact,
-        r.exhaustive_search_limit,
-        r.elapsed_ms,
-    )
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Optional positional output JSON path
+    out_pos: Option<PathBuf>,
+    /// Execution mode (--mode smoke|full)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Optional output JSON path (--out <path>)
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
+fn format_audit_json(r: &CodeAuditResult) -> serde_json::Value {
+    let hist_obj = |h: &BTreeMap<usize, usize>| -> serde_json::Map<String, serde_json::Value> {
+        h.iter()
+            .map(|(k, v)| (k.to_string(), serde_json::json!(v)))
+            .collect()
+    };
+    serde_json::json!({
+        "name": r.name,
+        "family": r.family,
+        "cover_degree": r.cover_degree,
+        "f_vector": r.f,
+        "chi": r.chi,
+        "z_chain_defects": r.z_defects,
+        "gf3_chain_defects": r.gf3_defects,
+        "ranks_gf3": r.ranks_gf3,
+        "betti_gf3": r.betti_gf3,
+        "poincare_duality_ok": r.poincare_duality_ok,
+        "n": r.n,
+        "k": r.k,
+        "rate": r.rate,
+        "equiv_logical_qubits": r.equiv_qubits,
+        "max_check_weight": r.max_check_weight,
+        "hx_row_weight_hist": hist_obj(&r.hx_row_wt_hist),
+        "hx_col_weight_hist": hist_obj(&r.hx_col_wt_hist),
+        "hz_row_weight_hist": hist_obj(&r.hz_row_wt_hist),
+        "hz_col_weight_hist": hist_obj(&r.hz_col_wt_hist),
+        "mx_row_weight_hist": hist_obj(&r.mx_row_wt_hist),
+        "mz_row_weight_hist": hist_obj(&r.mz_row_wt_hist),
+        "mx_noise_iso_defects": r.mx_noise_iso_defects,
+        "mz_noise_iso_defects": r.mz_noise_iso_defects,
+        "single_x_readout_unique_pct": r.single_x_readout_unique_pct,
+        "dz_lower": r.dz_lower,
+        "dz_upper": r.dz_upper,
+        "dz_exact": r.dz_exact,
+        "dx_lower": r.dx_lower,
+        "dx_upper": r.dx_upper,
+        "dx_exact": r.dx_exact,
+        "exhaustive_search_limit": r.exhaustive_search_limit,
+        "elapsed_ms": r.elapsed_ms
+    })
 }
 
 fn print_summary_row(r: &CodeAuditResult) {
@@ -2321,12 +2312,18 @@ fn print_summary_row(r: &CodeAuditResult) {
 
 fn main() {
     let t_start = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let out_path = if args.len() > 1 {
-        PathBuf::from(&args[1])
-    } else {
-        PathBuf::from("results-full.json")
-    };
+    let cli = CliArgs::parse();
+    let _is_smoke = cli.smoke
+        || (!cli.full
+            && cli
+                .mode
+                .as_deref()
+                .map(|m| m.eq_ignore_ascii_case("smoke"))
+                .unwrap_or(false));
+    let out_path = cli
+        .out
+        .or(cli.out_pos)
+        .unwrap_or_else(|| PathBuf::from("results-full.json"));
 
     println!("=== Compact Zero-Cusp 4D Hyperbolic GF(3) qLDPC Towers ===");
     let p120 = build_polytope_120();
@@ -2497,48 +2494,42 @@ fn main() {
             let _ = fs::create_dir_all(parent);
         }
     }
-    let items_json: Vec<String> = results.iter().map(format_audit_json).collect();
-    let cocycles_json: Vec<String> = cover_cocycle_info
+    let items_json: Vec<serde_json::Value> = results.iter().map(format_audit_json).collect();
+    let cocycles_json: Vec<serde_json::Value> = cover_cocycle_info
         .iter()
         .map(|(nm, p, dim, nz, gi)| {
-            let arr: Vec<String> = gi.iter().map(|x| x.to_string()).collect();
-            format!(
-                "    {{\"name\": \"{}\", \"p\": {}, \"dim\": {}, \"nonzero_generators\": {}, \"gen_img\": [{}]}}",
-                nm,
-                p,
-                dim,
-                nz,
-                arr.join(", ")
-            )
+            serde_json::json!({
+                "name": nm,
+                "p": p,
+                "dim": dim,
+                "nonzero_generators": nz,
+                "gen_img": gi
+            })
         })
         .collect();
-    let ra_json = if let Some((rb, col)) = ra_coloring_r {
-        let arr: Vec<String> = col.iter().map(|x| x.to_string()).collect();
-        format!("{{\"r_bits\": {}, \"n_cells\": {}, \"coloring\": [{}]}}", rb, 1usize << rb, arr.join(", "))
-    } else {
-        "null".to_string()
+    let ra_json = match ra_coloring_r {
+        Some((rb, col)) => serde_json::json!({
+            "r_bits": rb,
+            "n_cells": 1usize << rb,
+            "coloring": col
+        }),
+        None => serde_json::Value::Null,
     };
 
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"h1_davis_dims\": {{\"F2\": {}, \"F3\": {}, \"F5\": {}, \"F7\": {}, \"F11\": {}}},\n",
-            "  \"total_elapsed_ms\": {},\n",
-            "  \"models\": [\n{}\n  ],\n",
-            "  \"davis_cover_cocycles\": [\n{}\n  ],\n",
-            "  \"right_angled_coloring\": {}\n",
-            "}}\n"
-        ),
-        b_f2.len(),
-        b_f3.len(),
-        b_f5.len(),
-        b_f7.len(),
-        b_f11.len(),
-        total_ms,
-        items_json.join(",\n"),
-        cocycles_json.join(",\n"),
-        ra_json,
-    );
+    let report = serde_json::json!({
+        "h1_davis_dims": {
+            "F2": b_f2.len(),
+            "F3": b_f3.len(),
+            "F5": b_f5.len(),
+            "F7": b_f7.len(),
+            "F11": b_f11.len()
+        },
+        "total_elapsed_ms": total_ms as u64,
+        "models": items_json,
+        "davis_cover_cocycles": cocycles_json,
+        "right_angled_coloring": ra_json
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
     let mut f = File::create(&out_path).expect("create results json");
     f.write_all(json.as_bytes()).expect("write results json");
     println!("Wrote {}", out_path.display());

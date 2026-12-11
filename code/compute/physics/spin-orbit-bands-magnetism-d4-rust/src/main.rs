@@ -1,11 +1,19 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use std::time::Instant;
 
 // =================================================================================================
 // RELATIVISTIC SPIN-ORBIT, BLOCH BANDS, HEISENBERG MAGNONS & EFFECTIVE NUCLEAR BINDING ENGINE
-// Pure Rust std only, strictly deterministic (zero PRNG), fail-closed self-tests included.
+// Strictly deterministic (zero PRNG), fail-closed self-tests included.
 // =================================================================================================
 
 // -------------------------------------------------------------------------------------------------
@@ -60,85 +68,9 @@ fn mat4_max_diff(a: &Mat4, b: &Mat4) -> f64 {
     m
 }
 
-/// Pure-std cyclic Jacobi eigensolver for real symmetric N x N matrices.
-/// Returns sorted eigenvalues (ascending) and corresponding eigenvectors as columns.
+/// Symmetric real eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 fn jacobi_symmetric(n: usize, a_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = a_in.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    let max_sweeps = 120;
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut vals = Vec::with_capacity(n);
-    let mut vecs = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in idx.iter().enumerate() {
-        vals.push(a[col_old * n + col_old]);
-        for row in 0..n {
-            vecs[row * n + col_new] = v[row * n + col_old];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, a_in)
 }
 
 // -------------------------------------------------------------------------------------------------
@@ -177,6 +109,7 @@ fn pure_boost_inv_xy(gamma: f64, ux: f64, uy: f64) -> Mat4 {
     ]
 }
 
+#[derive(Serialize)]
 struct BoostSweepEntry {
     vx: f64,
     vy: f64,
@@ -187,6 +120,7 @@ struct BoostSweepEntry {
     rot_orthog_err: f64,
 }
 
+#[derive(Serialize)]
 struct ThomasSpinOrbitResult {
     boost_sweep: Vec<BoostSweepEntry>,
     max_exact_formula_err: f64,
@@ -353,6 +287,7 @@ fn run_thomas_and_spin_orbit() -> ThomasSpinOrbitResult {
 // 2. ENGINE 2: BLOCH BANDS ON {4,3,4}, D3, D4 & PEIERLS / SSH INSULATOR + EDGE MODES
 // -------------------------------------------------------------------------------------------------
 
+#[derive(Serialize)]
 struct LatticeBandSummary {
     lattice: &'static str,
     coord_z: usize,
@@ -365,6 +300,7 @@ struct LatticeBandSummary {
     van_hove_peak_ratio: f64,
 }
 
+#[derive(Serialize)]
 struct SshSweepEntry {
     t1: f64,
     t2: f64,
@@ -374,6 +310,7 @@ struct SshSweepEntry {
     is_metallic: bool,
 }
 
+#[derive(Serialize)]
 struct BlochPeierlsResult {
     lattices: Vec<LatticeBandSummary>,
     ssh_sweep: Vec<SshSweepEntry>,
@@ -407,32 +344,7 @@ fn d3_roots() -> [[i32; 3]; 12] {
 }
 
 fn d4_roots() -> [[i32; 4]; 24] {
-    [
-        [1, 1, 0, 0],
-        [1, -1, 0, 0],
-        [-1, 1, 0, 0],
-        [-1, -1, 0, 0],
-        [1, 0, 1, 0],
-        [1, 0, -1, 0],
-        [-1, 0, 1, 0],
-        [-1, 0, -1, 0],
-        [1, 0, 0, 1],
-        [1, 0, 0, -1],
-        [-1, 0, 0, 1],
-        [-1, 0, 0, -1],
-        [0, 1, 1, 0],
-        [0, 1, -1, 0],
-        [0, -1, 1, 0],
-        [0, -1, -1, 0],
-        [0, 1, 0, 1],
-        [0, 1, 0, -1],
-        [0, -1, 0, 1],
-        [0, -1, 0, -1],
-        [0, 0, 1, 1],
-        [0, 0, 1, -1],
-        [0, 0, -1, 1],
-        [0, 0, -1, -1],
-    ]
+    d4_roots_24().try_into().expect("24 D4 roots")
 }
 
 fn run_bloch_and_peierls(full: bool) -> BlochPeierlsResult {
@@ -869,6 +781,7 @@ fn measure_afm_magnon_rk4(n: usize, mode_m: usize, j_abs: f64) -> (f64, f64) {
     (omega, max_norm_err)
 }
 
+#[derive(Serialize)]
 struct MagnonModeEntry {
     mode_m: usize,
     k: f64,
@@ -880,6 +793,7 @@ struct MagnonModeEntry {
     afm_err: f64,
 }
 
+#[derive(Serialize)]
 struct MerminWagnerPoint {
     dim: usize,
     lattice: &'static str,
@@ -887,6 +801,7 @@ struct MerminWagnerPoint {
     fluct_sum: f64,
 }
 
+#[derive(Serialize)]
 struct HeisenbergMagnonResult {
     ring_n: usize,
     modes: Vec<MagnonModeEntry>,
@@ -1118,6 +1033,7 @@ fn run_heisenberg_magnons_and_mw(full: bool) -> HeisenbergMagnonResult {
 // 4. ENGINE 4: TIER-C EFFECTIVE NUCLEAR BINDING CURVE, FUSION & BOHR-WHEELER FISSILITY
 // -------------------------------------------------------------------------------------------------
 
+#[derive(Serialize)]
 struct NuclideFissility {
     label: &'static str,
     z: usize,
@@ -1128,6 +1044,7 @@ struct NuclideFissility {
     spontaneous_unstable: bool,
 }
 
+#[derive(Serialize)]
 struct EffectiveNuclearResult {
     scope_tier: &'static str,
     scope_note: &'static str,
@@ -1281,15 +1198,17 @@ fn run_effective_nuclear() -> EffectiveNuclearResult {
 }
 
 // -------------------------------------------------------------------------------------------------
-// 5. DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// 5. DETERMINISTIC JSON SERIALIZATION
 // -------------------------------------------------------------------------------------------------
 
-fn fmt_f64(x: f64) -> String {
-    if x.is_finite() {
-        format!("{:.15e}", x)
-    } else {
-        "0.0".to_string()
-    }
+#[derive(Serialize)]
+struct SpinOrbitReport<'a> {
+    mode: &'a str,
+    elapsed_ms: f64,
+    thomas_and_spin_orbit: &'a ThomasSpinOrbitResult,
+    bloch_bands_and_peierls: &'a BlochPeierlsResult,
+    heisenberg_magnons_and_mermin_wagner: &'a HeisenbergMagnonResult,
+    effective_nuclear_binding_and_fission: &'a EffectiveNuclearResult,
 }
 
 fn serialize_json(
@@ -1300,358 +1219,22 @@ fn serialize_json(
     hm: &HeisenbergMagnonResult,
     nuc: &EffectiveNuclearResult,
 ) -> String {
-    let mut s = String::with_capacity(16_384);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str(&format!("  \"elapsed_ms\": {:.3},\n", elapsed_ms));
-
-    // Engine 1
-    s.push_str("  \"thomas_and_spin_orbit\": {\n");
-    s.push_str(&format!(
-        "    \"max_exact_formula_err\": {},\n",
-        fmt_f64(tso.max_exact_formula_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_rot_orthog_err\": {},\n",
-        fmt_f64(tso.max_rot_orthog_err)
-    ));
-    s.push_str(&format!(
-        "    \"small_v_thomas_factor\": {},\n",
-        fmt_f64(tso.small_v_thomas_factor)
-    ));
-    s.push_str(&format!(
-        "    \"collinear_control_theta\": {},\n",
-        fmt_f64(tso.collinear_control_theta)
-    ));
-    s.push_str("    \"ls_eigenvalues\": [");
-    for (i, &v) in tso.ls_eigenvalues.iter().enumerate() {
-        if i > 0 {
-            s.push_str(", ");
-        }
-        s.push_str(&fmt_f64(v));
-    }
-    s.push_str("],\n");
-    s.push_str(&format!(
-        "    \"ls_center_of_gravity\": {},\n",
-        fmt_f64(tso.ls_center_of_gravity)
-    ));
-    s.push_str(&format!(
-        "    \"ls_doublet_gap_units\": {},\n",
-        fmt_f64(tso.ls_doublet_gap_units)
-    ));
-    s.push_str(&format!(
-        "    \"h_2p_splitting_ev_thomas\": {},\n",
-        fmt_f64(tso.h_2p_splitting_ev_thomas)
-    ));
-    s.push_str(&format!(
-        "    \"h_2p_splitting_ghz_thomas\": {},\n",
-        fmt_f64(tso.h_2p_splitting_ghz_thomas)
-    ));
-    s.push_str(&format!(
-        "    \"h_2p_splitting_ghz_naive\": {},\n",
-        fmt_f64(tso.h_2p_splitting_ghz_naive)
-    ));
-    s.push_str(&format!(
-        "    \"naive_to_thomas_ratio\": {},\n",
-        fmt_f64(tso.naive_to_thomas_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"codata_2p_ghz_ref\": {},\n",
-        fmt_f64(tso.codata_2p_ghz_ref)
-    ));
-    s.push_str(&format!(
-        "    \"codata_rel_diff\": {},\n",
-        fmt_f64(tso.codata_rel_diff)
-    ));
-    s.push_str("    \"boost_sweep\": [\n");
-    for (i, b) in tso.boost_sweep.iter().enumerate() {
-        let comma = if i + 1 < tso.boost_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"vx\": {}, \"vy\": {}, \"theta_num\": {}, \"theta_exact\": {}, \"theta_err\": {}, \"thomas_ratio\": {}, \"rot_orthog_err\": {}}}{}\n",
-            fmt_f64(b.vx),
-            fmt_f64(b.vy),
-            fmt_f64(b.theta_num),
-            fmt_f64(b.theta_exact),
-            fmt_f64(b.theta_err),
-            fmt_f64(b.thomas_ratio),
-            fmt_f64(b.rot_orthog_err),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Engine 2
-    s.push_str("  \"bloch_bands_and_peierls\": {\n");
-    s.push_str("    \"lattices\": [\n");
-    for (i, l) in bp.lattices.iter().enumerate() {
-        let comma = if i + 1 < bp.lattices.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"lattice\": \"{}\", \"coord_z\": {}, \"nk\": {}, \"e_min\": {}, \"e_max\": {}, \"bandwidth\": {}, \"exact_e_min\": {}, \"exact_e_max\": {}, \"van_hove_peak_ratio\": {}}}{}\n",
-            l.lattice,
-            l.coord_z,
-            l.nk,
-            fmt_f64(l.e_min),
-            fmt_f64(l.e_max),
-            fmt_f64(l.bandwidth),
-            fmt_f64(l.exact_e_min),
-            fmt_f64(l.exact_e_max),
-            fmt_f64(l.van_hove_peak_ratio),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"ssh_sweep\": [\n");
-    for (i, e) in bp.ssh_sweep.iter().enumerate() {
-        let comma = if i + 1 < bp.ssh_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"t1\": {}, \"t2\": {}, \"gap_num\": {}, \"gap_exact\": {}, \"gap_err\": {}, \"is_metallic\": {}}}{}\n",
-            fmt_f64(e.t1),
-            fmt_f64(e.t2),
-            fmt_f64(e.gap_num),
-            fmt_f64(e.gap_exact),
-            fmt_f64(e.gap_err),
-            e.is_metallic,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"metallic_control_gap\": {},\n",
-        fmt_f64(bp.metallic_control_gap)
-    ));
-    s.push_str(&format!(
-        "    \"open_chain_cells\": {},\n",
-        bp.open_chain_cells
-    ));
-    s.push_str(&format!(
-        "    \"topo_zero_mode_count\": {},\n",
-        bp.topo_zero_mode_count
-    ));
-    s.push_str(&format!(
-        "    \"topo_min_abs_energy\": {},\n",
-        fmt_f64(bp.topo_min_abs_energy)
-    ));
-    s.push_str(&format!(
-        "    \"topo_edge_decay_ratio\": {},\n",
-        fmt_f64(bp.topo_edge_decay_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"topo_expected_decay_ratio\": {},\n",
-        fmt_f64(bp.topo_expected_decay_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"trivial_zero_mode_count\": {},\n",
-        bp.trivial_zero_mode_count
-    ));
-    s.push_str(&format!(
-        "    \"trivial_min_abs_energy\": {},\n",
-        fmt_f64(bp.trivial_min_abs_energy)
-    ));
-    s.push_str(&format!(
-        "    \"peierls_3d_insulator_gap\": {},\n",
-        fmt_f64(bp.peierls_3d_insulator_gap)
-    ));
-    s.push_str(&format!(
-        "    \"peierls_3d_metallic_gap\": {}\n",
-        fmt_f64(bp.peierls_3d_metallic_gap)
-    ));
-    s.push_str("  },\n");
-
-    // Engine 3
-    s.push_str("  \"heisenberg_magnons_and_mermin_wagner\": {\n");
-    s.push_str(&format!("    \"ring_n\": {},\n", hm.ring_n));
-    s.push_str(&format!("    \"max_fm_err\": {},\n", fmt_f64(hm.max_fm_err)));
-    s.push_str(&format!(
-        "    \"max_afm_err\": {},\n",
-        fmt_f64(hm.max_afm_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_spin_norm_err\": {},\n",
-        fmt_f64(hm.max_spin_norm_err)
-    ));
-    s.push_str(&format!(
-        "    \"fm_log_log_slope\": {},\n",
-        fmt_f64(hm.fm_log_log_slope)
-    ));
-    s.push_str(&format!(
-        "    \"afm_log_log_slope\": {},\n",
-        fmt_f64(hm.afm_log_log_slope)
-    ));
-    s.push_str(&format!(
-        "    \"zero_j_control_omega\": {},\n",
-        fmt_f64(hm.zero_j_control_omega)
-    ));
-    s.push_str(&format!(
-        "    \"mw_1d_doubling_ratio\": {},\n",
-        fmt_f64(hm.mw_1d_doubling_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"mw_2d_log_step_last\": {},\n",
-        fmt_f64(hm.mw_2d_log_step_last)
-    ));
-    s.push_str(&format!(
-        "    \"mw_2d_expected_log_step\": {},\n",
-        fmt_f64(hm.mw_2d_expected_log_step)
-    ));
-    s.push_str(&format!(
-        "    \"mw_3d_watson_half_ref\": {},\n",
-        fmt_f64(hm.mw_3d_watson_half_ref)
-    ));
-    s.push_str(&format!(
-        "    \"mw_3d_converged_val\": {},\n",
-        fmt_f64(hm.mw_3d_converged_val)
-    ));
-    s.push_str(&format!(
-        "    \"mw_3d_cauchy_step\": {},\n",
-        fmt_f64(hm.mw_3d_cauchy_step)
-    ));
-    s.push_str(&format!(
-        "    \"mw_4d_converged_val\": {},\n",
-        fmt_f64(hm.mw_4d_converged_val)
-    ));
-    s.push_str(&format!(
-        "    \"mw_4d_cauchy_step\": {},\n",
-        fmt_f64(hm.mw_4d_cauchy_step)
-    ));
-    s.push_str("    \"modes\": [\n");
-    for (i, m) in hm.modes.iter().enumerate() {
-        let comma = if i + 1 < hm.modes.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"mode_m\": {}, \"k\": {}, \"omega_fm_num\": {}, \"omega_fm_exact\": {}, \"fm_err\": {}, \"omega_afm_num\": {}, \"omega_afm_exact\": {}, \"afm_err\": {}}}{}\n",
-            m.mode_m,
-            fmt_f64(m.k),
-            fmt_f64(m.omega_fm_num),
-            fmt_f64(m.omega_fm_exact),
-            fmt_f64(m.fm_err),
-            fmt_f64(m.omega_afm_num),
-            fmt_f64(m.omega_afm_exact),
-            fmt_f64(m.afm_err),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    let write_mw_arr = |buf: &mut String, key: &str, arr: &[MerminWagnerPoint], trailing: bool| {
-        buf.push_str(&format!("    \"{}\": [\n", key));
-        for (i, p) in arr.iter().enumerate() {
-            let comma = if i + 1 < arr.len() { "," } else { "" };
-            buf.push_str(&format!(
-                "      {{\"dim\": {}, \"lattice\": \"{}\", \"l\": {}, \"fluct_sum\": {}}}{}\n",
-                p.dim,
-                p.lattice,
-                p.l,
-                fmt_f64(p.fluct_sum),
-                comma
-            ));
-        }
-        buf.push_str(if trailing { "    ],\n" } else { "    ]\n" });
+    let report = SpinOrbitReport {
+        mode,
+        elapsed_ms,
+        thomas_and_spin_orbit: tso,
+        bloch_bands_and_peierls: bp,
+        heisenberg_magnons_and_mermin_wagner: hm,
+        effective_nuclear_binding_and_fission: nuc,
     };
-    write_mw_arr(&mut s, "mermin_wagner_1d", &hm.mermin_wagner_1d, true);
-    write_mw_arr(&mut s, "mermin_wagner_2d", &hm.mermin_wagner_2d, true);
-    write_mw_arr(&mut s, "mermin_wagner_3d", &hm.mermin_wagner_3d, true);
-    write_mw_arr(&mut s, "mermin_wagner_4d", &hm.mermin_wagner_4d, false);
-    s.push_str("  },\n");
-
-    // Engine 4 (Tier-C)
-    s.push_str("  \"effective_nuclear_binding_and_fission\": {\n");
-    s.push_str(&format!("    \"scope_tier\": \"{}\",\n", nuc.scope_tier));
-    s.push_str(&format!("    \"scope_note\": \"{}\",\n", nuc.scope_note));
-    s.push_str(&format!("    \"a_v\": {},\n", fmt_f64(nuc.a_v)));
-    s.push_str(&format!("    \"a_s\": {},\n", fmt_f64(nuc.a_s)));
-    s.push_str(&format!("    \"a_c\": {},\n", fmt_f64(nuc.a_c)));
-    s.push_str(&format!("    \"a_a\": {},\n", fmt_f64(nuc.a_a)));
-    s.push_str(&format!("    \"a_p\": {},\n", fmt_f64(nuc.a_p)));
-    s.push_str(&format!("    \"peak_a\": {},\n", nuc.peak_a));
-    s.push_str(&format!("    \"peak_z\": {},\n", nuc.peak_z));
-    s.push_str(&format!(
-        "    \"peak_b_per_a_mev\": {},\n",
-        fmt_f64(nuc.peak_b_per_a_mev)
-    ));
-    s.push_str(&format!(
-        "    \"fusion_c12_c12_to_mg24_mev\": {},\n",
-        fmt_f64(nuc.fusion_c12_c12_to_mg24_mev)
-    ));
-    s.push_str(&format!(
-        "    \"fusion_o16_o16_to_s32_mev\": {},\n",
-        fmt_f64(nuc.fusion_o16_o16_to_s32_mev)
-    ));
-    s.push_str(&format!(
-        "    \"fission_u235_ba141_kr92_mev\": {},\n",
-        fmt_f64(nuc.fission_u235_ba141_kr92_mev)
-    ));
-    s.push_str(&format!(
-        "    \"fission_u236_sym_pd118_mev\": {},\n",
-        fmt_f64(nuc.fission_u236_sym_pd118_mev)
-    ));
-    s.push_str(&format!(
-        "    \"z2_over_a_crit\": {},\n",
-        fmt_f64(nuc.z2_over_a_crit)
-    ));
-    s.push_str(&format!(
-        "    \"no_coulomb_peak_a\": {},\n",
-        nuc.no_coulomb_peak_a
-    ));
-    s.push_str(&format!(
-        "    \"no_coulomb_u235_fission_mev\": {},\n",
-        fmt_f64(nuc.no_coulomb_u235_fission_mev)
-    ));
-    s.push_str(&format!(
-        "    \"no_coulomb_u235_fissility_x\": {},\n",
-        fmt_f64(nuc.no_coulomb_u235_fissility_x)
-    ));
-    s.push_str("    \"nuclides\": [\n");
-    for (i, n) in nuc.nuclides.iter().enumerate() {
-        let comma = if i + 1 < nuc.nuclides.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"z\": {}, \"a\": {}, \"binding_per_a_mev\": {}, \"z2_over_a\": {}, \"fissility_x\": {}, \"spontaneous_unstable\": {}}}{}\n",
-            n.label,
-            n.z,
-            n.a,
-            fmt_f64(n.binding_per_a_mev),
-            fmt_f64(n.z2_over_a),
-            fmt_f64(n.fissility_x),
-            n.spontaneous_unstable,
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    to_pretty_json_deterministic(&report).expect("Failed to serialize JSON output")
 }
 
+// CLI supports --smoke, --full, --mode smoke|full, --out <path>.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full = false;
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--full" => {
-                full = true;
-                i += 1;
-            }
-            "--smoke" => {
-                full = false;
-                i += 1;
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(args[i + 1].clone());
-                    i += 2;
-                } else {
-                    eprintln!("Missing path after --out");
-                    std::process::exit(1);
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(1);
-            }
-        }
-    }
-
+    let args = RunArgs::parse();
+    let full = !args.is_smoke(true);
+    let out_path = args.out;
     let t0 = Instant::now();
     let tso = run_thomas_and_spin_orbit();
     let bp = run_bloch_and_peierls(full);

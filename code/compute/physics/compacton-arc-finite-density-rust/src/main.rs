@@ -1,5 +1,13 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::HashSet;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -26,7 +34,6 @@ use std::time::Instant;
 //         parity breaking and transverse spreading), plus 3-dock mixed-tone (+1/-1, K-bounce
 //         active) verification.
 //
-// Pure Rust std only (zero external crates, zero PRNGs, strictly deterministic).
 // CLI accepts: --smoke | --full | --mode smoke|full [--out <path>]
 // =================================================================================================
 
@@ -34,7 +41,7 @@ const SQRT3: f64 = 1.7320508075688772;
 const F4_BASELINE_EXCISED_PCT: f64 = 97.235942;
 const F4_BASELINE_RESIDUAL_PCT: f64 = 2.764058;
 const LIBM_ULP_ASSUMPTION: &str =
-    "Assumes IEEE-754 libm cos/acos/sqrt error <= 4 ULPs; every elementary transcendental call is outward-padded by 4 ULPs.";
+    "Assumes IEEE-754 libm cos/acos/sqrt error <= 4 ULPs. Every elementary transcendental call is outward-padded by 4 ULPs.";
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RunMode {
@@ -57,64 +64,22 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Smoke;
-    let mut mode_set = false;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = RunMode::Smoke;
-                mode_set = true;
-            }
-            "--full" => {
-                mode = RunMode::Full;
-                mode_set = true;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke|full");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => {
-                        mode = RunMode::Smoke;
-                        mode_set = true;
-                    }
-                    "full" => {
-                        mode = RunMode::Full;
-                        mode_set = true;
-                    }
-                    other => {
-                        eprintln!("error: invalid --mode '{other}'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if !m.eq_ignore_ascii_case("smoke") && !m.eq_ignore_ascii_case("full") {
+            eprintln!("error: invalid --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-
-    if !mode_set {
-        mode = RunMode::Smoke;
+    let mode = if args.is_smoke(true) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    Config {
+        mode,
+        out_path: args.out,
     }
-
-    Config { mode, out_path }
 }
 
 // =================================================================================================
@@ -438,6 +403,7 @@ fn build_transports() -> [Mat5; 24] {
     out
 }
 
+#[derive(Serialize)]
 struct PingPongAudit {
     f4_shell_counts: Vec<usize>,
     f12_shell_counts: Vec<usize>,
@@ -583,6 +549,7 @@ fn verify_coxeter_ping_pong(mode: RunMode) -> PingPongAudit {
 // 3. PART A: CERTIFIED F_4 SINGLE-TRACE EXCISION, EXACT OBSTRUCTION AUDIT & TRANSFER CROSSOVER
 // =================================================================================================
 
+#[derive(Serialize)]
 struct F4CertifiedExcision {
     rank_m: usize,
     certified_residual_theta_rad: f64,
@@ -636,6 +603,7 @@ fn certify_rank_excision(m: usize, min_width: f64) -> F4CertifiedExcision {
     }
 }
 
+#[derive(Serialize)]
 struct FmSubadditivityProbe {
     theta_rad: f64,
     tau_lo: f64,
@@ -643,6 +611,7 @@ struct FmSubadditivityProbe {
     common_fixed_trace_floor_4tau_minus_3: f64,
 }
 
+#[derive(Serialize)]
 struct F12PeriodicityProbe {
     theta_rad: f64,
     tau_lo: f64,
@@ -653,6 +622,7 @@ struct F12PeriodicityProbe {
     pi_periodic_cover_frac: f64,
 }
 
+#[derive(Serialize)]
 struct HypotheticalFreeEdgeDiag {
     rank_m: usize,
     abstract_theta_rad: f64,
@@ -754,6 +724,7 @@ fn audit_single_trace_obstructions(min_width: f64) -> SingleTraceObstructionAudi
     }
 }
 
+#[derive(Serialize)]
 struct TransferCrossoverAudit {
     det_max_err: f64,
     parabolic_trace_at_zero: f64,
@@ -830,41 +801,31 @@ fn audit_transfer_crossover_and_controls() -> TransferCrossoverAudit {
 // 4. PART B: EXACT FINITE-DENSITY k = 5, 6, 8, 12 BARE-U VS CHANNEL-MIXED U_MIX SWEEP (T = 40)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C {
-    re: f64,
-    im: f64,
+type C = Complex64;
+
+trait CExt: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn abs2(self) -> f64;
 }
 
-impl C {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl CExt for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
+        self * o
     }
     #[inline]
     fn abs2(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -1028,6 +989,7 @@ fn transpose_conj_gate(cols: &[Vec<(u8, C)>]) -> Vec<Vec<(u8, C)>> {
 ///   - `dir 0` (bits `4*d + 2*l`) streams forward to dock `(d + 1) % 4`
 ///   - `dir 1` (bits `4*d + 2*l + 1`) streams backward to dock `(d + 3) % 4`
 /// so excitations genuinely traverse all 4 docks and collide at every density `k = 5, 6, 8, 12`!
+#[derive(Serialize)]
 struct SingleToneSweepRow {
     k_density: usize,
     filling_fraction: f64,
@@ -1316,6 +1278,7 @@ fn run_single_tone_k_sweep(
 /// Mixed-tone (+1 and -1, with K-bounce + M_pair + D all active) exact verification on a
 /// 3-dock, 2-line D_4 quotient (`12` slots, each slot in `{0, +1, -1}` encoded in base-3 per dock:
 /// `3^4 = 81` states per dock, `81^3` full ambient space, restricted cleanly to exact `(k_+, k_-)` sector).
+#[derive(Serialize)]
 struct MixedToneCheckRow {
     k_total: usize,
     k_plus: usize,
@@ -1734,23 +1697,6 @@ fn run_mixed_tone_check(
 // 5. JSON SERIALIZER & MAIN ENTRYPOINT
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float in JSON output");
-    if x == 0.0 {
-        return "0.0".to_string();
-    }
-    if x.abs() >= 1e-5 && x.abs() < 1e9 {
-        format!("{x:.12}")
-    } else {
-        format!("{x:.12e}")
-    }
-}
-
-fn fmt_usize_vec(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
 fn main() {
     let cfg = parse_args();
     let t0 = Instant::now();
@@ -1794,135 +1740,41 @@ fn main() {
 
     let elapsed_ms = t0.elapsed().as_millis();
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    json.push_str(&format!("  \"elapsed_ms\": {elapsed_ms},\n"));
-    json.push_str(&format!("  \"f4_baseline_excised_pct_ref\": {},\n", fmt_f64(F4_BASELINE_EXCISED_PCT)));
-    json.push_str(&format!("  \"f4_baseline_residual_pct_ref\": {},\n", fmt_f64(F4_BASELINE_RESIDUAL_PCT)));
-    json.push_str(&format!("  \"interval_min_width_rad\": {},\n", fmt_f64(min_width)));
-    json.push_str(&format!("  \"interval_libm_ulp_assumption\": \"{LIBM_ULP_ASSUMPTION}\",\n"));
-    json.push_str("  \"part_b_geometry\": \"4-dock periodic 2-line D_4 ring (16 slots, directional slot-by-slot streaming: dir 0 -> d+1 mod 4, dir 1 -> d-1 mod 4)\",\n");
+    let hyp_diags: Vec<serde_json::Value> = obstructions
+        .hypothetical_m_free_diagnostics
+        .iter()
+        .map(|d| {
+            json!({
+                "rank_m": d.rank_m,
+                "abstract_theta_rad": d.abstract_theta_rad,
+                "abstract_residual_arc_pct": d.abstract_residual_arc_pct,
+                "scaling_m2_times_frac": d.scaling_m2_times_frac,
+                "realized_by_fm_or_f12_single_trace": false,
+            })
+        })
+        .collect();
 
-    json.push_str("  \"part_a_ping_pong\": {\n");
-    json.push_str(&format!("    \"f4_shell_counts\": {},\n", fmt_usize_vec(&pp.f4_shell_counts)));
-    json.push_str(&format!("    \"f12_shell_counts\": {},\n", fmt_usize_vec(&pp.f12_shell_counts)));
-    json.push_str(&format!("    \"fm_ranks_verified\": {},\n", fmt_usize_vec(&pp.fm_ranks_verified)));
-    json.push_str(&format!("    \"fm_word_collisions\": {},\n", pp.fm_word_collisions));
-    json.push_str(&format!("    \"fm_identity_hits\": {},\n", pp.fm_identity_hits));
-    json.push_str(&format!("    \"f4_ka_kb_noncommuting\": {}\n", pp.f4_ka_kb_noncommuting));
-    json.push_str("  },\n");
-
-    json.push_str("  \"part_a_f4_certified_excision\": {\n");
-    json.push_str(&format!("    \"rank_m\": {},\n", f4_excision.rank_m));
-    json.push_str(&format!("    \"certified_residual_theta_rad\": {},\n", fmt_f64(f4_excision.certified_residual_theta_rad)));
-    json.push_str(&format!("    \"certified_residual_arc_pct\": {},\n", fmt_f64(f4_excision.certified_residual_arc_pct)));
-    json.push_str(&format!("    \"certified_excised_s1_pct\": {},\n", fmt_f64(f4_excision.certified_excised_s1_pct)));
-    json.push_str(&format!("    \"subdivisions\": {},\n", f4_excision.subdivisions));
-    json.push_str(&format!("    \"certified_cells\": {},\n", f4_excision.certified_cells));
-    json.push_str(&format!("    \"boundary_nu_hi\": {}\n", fmt_f64(f4_excision.boundary_nu_hi)));
-    json.push_str("  },\n");
-
-    json.push_str("  \"part_a_single_trace_obstructions\": {\n");
-    json.push_str(&format!("    \"fm_or_f12_shrink_f4_arc\": {},\n", obstructions.fm_or_f12_shrink_f4_arc));
-    json.push_str("    \"fm_subadditivity_probes\": [\n");
-    for (idx, p) in obstructions.fm_subadditivity_probes.iter().enumerate() {
-        let comma = if idx + 1 < obstructions.fm_subadditivity_probes.len() { "," } else { "" };
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"theta_rad\": {},\n", fmt_f64(p.theta_rad)));
-        json.push_str(&format!("        \"tau_lo\": {},\n", fmt_f64(p.tau_lo)));
-        json.push_str(&format!("        \"tau_hi\": {},\n", fmt_f64(p.tau_hi)));
-        json.push_str(&format!("        \"common_fixed_trace_floor_4tau_minus_3\": {}\n", fmt_f64(p.common_fixed_trace_floor_4tau_minus_3)));
-        json.push_str(&format!("      }}{comma}\n"));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"f12_periodicity_probes\": [\n");
-    for (idx, p) in obstructions.f12_periodicity_probes.iter().enumerate() {
-        let comma = if idx + 1 < obstructions.f12_periodicity_probes.len() { "," } else { "" };
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"theta_rad\": {},\n", fmt_f64(p.theta_rad)));
-        json.push_str(&format!("        \"tau_lo\": {},\n", fmt_f64(p.tau_lo)));
-        json.push_str(&format!("        \"band_half_width_p_rad\": {},\n", fmt_f64(p.band_half_width_p_rad)));
-        json.push_str(&format!("        \"min_2tau_1\": {},\n", fmt_f64(p.min_2tau_1)));
-        json.push_str(&format!("        \"pi_periodic_cover_grid_pts\": {},\n", p.pi_periodic_cover_grid_pts));
-        json.push_str(&format!("        \"pi_periodic_covered_pts\": {},\n", p.pi_periodic_covered_pts));
-        json.push_str(&format!("        \"pi_periodic_cover_frac\": {}\n", fmt_f64(p.pi_periodic_cover_frac)));
-        json.push_str(&format!("      }}{comma}\n"));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"hypothetical_m_free_diagnostics\": [\n");
-    for (idx, d) in obstructions.hypothetical_m_free_diagnostics.iter().enumerate() {
-        let comma = if idx + 1 < obstructions.hypothetical_m_free_diagnostics.len() { "," } else { "" };
-        json.push_str("      {\n");
-        json.push_str(&format!("        \"rank_m\": {},\n", d.rank_m));
-        json.push_str(&format!("        \"abstract_theta_rad\": {},\n", fmt_f64(d.abstract_theta_rad)));
-        json.push_str(&format!("        \"abstract_residual_arc_pct\": {},\n", fmt_f64(d.abstract_residual_arc_pct)));
-        json.push_str(&format!("        \"scaling_m2_times_frac\": {},\n", fmt_f64(d.scaling_m2_times_frac)));
-        json.push_str("        \"realized_by_fm_or_f12_single_trace\": false\n");
-        json.push_str(&format!("      }}{comma}\n"));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"part_a_transfer_crossover\": {\n");
-    json.push_str(&format!("    \"det_max_err\": {},\n", fmt_f64(crossover.det_max_err)));
-    json.push_str(&format!("    \"parabolic_trace_at_zero\": {},\n", fmt_f64(crossover.parabolic_trace_at_zero)));
-    json.push_str(&format!("    \"parabolic_jordan_sq_norm\": {},\n", fmt_f64(crossover.parabolic_jordan_sq_norm)));
-    json.push_str(&format!("    \"parabolic_jordan_norm\": {},\n", fmt_f64(crossover.parabolic_jordan_norm)));
-    json.push_str(&format!("    \"hyperbolic_lyapunov_at_neg_001\": {},\n", fmt_f64(crossover.hyperbolic_lyapunov_at_neg_001)));
-    json.push_str(&format!("    \"vanhove_ratio_at_1e6\": {},\n", fmt_f64(crossover.vanhove_ratio_at_1e6)));
-    json.push_str(&format!("    \"vanhove_exact_limit\": {},\n", fmt_f64(crossover.vanhove_exact_limit)));
-    json.push_str(&format!("    \"neg_ctrl_corrupted_const_rejected\": {},\n", crossover.neg_ctrl_corrupted_const_rejected));
-    json.push_str(&format!("    \"neg_ctrl_f4_barrier_rejected\": {}\n", crossover.neg_ctrl_f4_barrier_rejected));
-    json.push_str("  },\n");
-
-    json.push_str("  \"part_b_finite_density_sweep\": [\n");
-    for (idx, r) in sweep_rows.iter().enumerate() {
-        let comma = if idx + 1 < sweep_rows.len() { "," } else { "" };
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"k_density\": {},\n", r.k_density));
-        json.push_str(&format!("      \"filling_fraction\": {},\n", fmt_f64(r.filling_fraction)));
-        json.push_str(&format!("      \"hilbert_dim\": {},\n", r.hilbert_dim));
-        json.push_str(&format!("      \"beats_t\": {},\n", r.beats_t));
-        json.push_str(&format!("      \"bare_reversibility_err\": {},\n", fmt_f64(r.bare_reversibility_err)));
-        json.push_str(&format!("      \"bare_max_norm_err\": {},\n", fmt_f64(r.bare_max_norm_err)));
-        json.push_str(&format!("      \"bare_max_charge_drift\": {},\n", fmt_f64(r.bare_max_charge_drift)));
-        json.push_str(&format!("      \"bare_max_line_parity_drift\": {},\n", fmt_f64(r.bare_max_line_parity_drift)));
-        json.push_str(&format!("      \"bare_parity_broken_prob_max\": {},\n", fmt_f64(r.bare_parity_broken_prob_max)));
-        json.push_str(&format!("      \"bare_dipole_overlap_avg\": {},\n", fmt_f64(r.bare_dipole_overlap_avg)));
-        json.push_str(&format!("      \"bare_pair_persistence_avg\": {},\n", fmt_f64(r.bare_pair_persistence_avg)));
-        json.push_str(&format!("      \"bare_mpair_active_prob_avg\": {},\n", fmt_f64(r.bare_mpair_active_prob_avg)));
-        json.push_str(&format!("      \"mix_reversibility_err\": {},\n", fmt_f64(r.mix_reversibility_err)));
-        json.push_str(&format!("      \"mix_max_norm_err\": {},\n", fmt_f64(r.mix_max_norm_err)));
-        json.push_str(&format!("      \"mix_max_charge_drift\": {},\n", fmt_f64(r.mix_max_charge_drift)));
-        json.push_str(&format!("      \"mix_max_line_parity_drift\": {},\n", fmt_f64(r.mix_max_line_parity_drift)));
-        json.push_str(&format!("      \"mix_parity_broken_prob_max\": {},\n", fmt_f64(r.mix_parity_broken_prob_max)));
-        json.push_str(&format!("      \"mix_parity_broken_prob_avg\": {},\n", fmt_f64(r.mix_parity_broken_prob_avg)));
-        json.push_str(&format!("      \"mix_dipole_overlap_avg\": {},\n", fmt_f64(r.mix_dipole_overlap_avg)));
-        json.push_str(&format!("      \"mix_pair_persistence_avg\": {}\n", fmt_f64(r.mix_pair_persistence_avg)));
-        json.push_str(&format!("    }}{comma}\n"));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"part_b_mixed_tone_k_bounce_checks\": [\n");
-    for (idx, r) in mixed_rows.iter().enumerate() {
-        let comma = if idx + 1 < mixed_rows.len() { "," } else { "" };
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"k_total\": {},\n", r.k_total));
-        json.push_str(&format!("      \"k_plus\": {},\n", r.k_plus));
-        json.push_str(&format!("      \"k_minus\": {},\n", r.k_minus));
-        json.push_str(&format!("      \"sector_dim\": {},\n", r.sector_dim));
-        json.push_str(&format!("      \"beats_t\": {},\n", r.beats_t));
-        json.push_str(&format!("      \"bare_reversibility_err\": {},\n", fmt_f64(r.bare_reversibility_err)));
-        json.push_str(&format!("      \"bare_max_line_tone_parity_drift\": {},\n", fmt_f64(r.bare_max_line_tone_parity_drift)));
-        json.push_str(&format!("      \"bare_parity_broken_prob_max\": {},\n", fmt_f64(r.bare_parity_broken_prob_max)));
-        json.push_str(&format!("      \"mix_reversibility_err\": {},\n", fmt_f64(r.mix_reversibility_err)));
-        json.push_str(&format!("      \"mix_max_line_tone_parity_drift\": {},\n", fmt_f64(r.mix_max_line_tone_parity_drift)));
-        json.push_str(&format!("      \"mix_parity_broken_prob_max\": {}\n", fmt_f64(r.mix_parity_broken_prob_max)));
-        json.push_str(&format!("    }}{comma}\n"));
-    }
-    json.push_str("  ]\n");
-    json.push_str("}\n");
+    let report = json!({
+        "mode": cfg.mode.as_str(),
+        "elapsed_ms": elapsed_ms,
+        "f4_baseline_excised_pct_ref": F4_BASELINE_EXCISED_PCT,
+        "f4_baseline_residual_pct_ref": F4_BASELINE_RESIDUAL_PCT,
+        "interval_min_width_rad": min_width,
+        "interval_libm_ulp_assumption": LIBM_ULP_ASSUMPTION,
+        "part_b_geometry": "4-dock periodic 2-line D_4 ring (16 slots, directional slot-by-slot streaming: dir 0 -> d+1 mod 4, dir 1 -> d-1 mod 4)",
+        "part_a_ping_pong": pp,
+        "part_a_f4_certified_excision": f4_excision,
+        "part_a_single_trace_obstructions": {
+            "fm_or_f12_shrink_f4_arc": obstructions.fm_or_f12_shrink_f4_arc,
+            "fm_subadditivity_probes": obstructions.fm_subadditivity_probes,
+            "f12_periodicity_probes": obstructions.f12_periodicity_probes,
+            "hypothetical_m_free_diagnostics": hyp_diags,
+        },
+        "part_a_transfer_crossover": crossover,
+        "part_b_finite_density_sweep": sweep_rows,
+        "part_b_mixed_tone_k_bounce_checks": mixed_rows,
+    });
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize JSON");
 
     if let Some(path) = cfg.out_path {
         let mut f = File::create(&path).expect("failed to create output JSON");

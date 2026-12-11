@@ -1,4 +1,12 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::hermitian_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::{LN_2, PI};
 use std::fs;
 use std::path::Path;
@@ -74,72 +82,81 @@ impl RunMode {
     }
 }
 
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Execution mode (`smoke` or `full`, flag: --mode)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for `--mode smoke`
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for `--mode full`
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Output JSON path (flag: --out)
+    #[arg(long)]
+    out: Option<String>,
+    /// Thread count metadata (flag: --threads)
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
 struct Config {
     mode: RunMode,
     out_path: String,
     threads: usize,
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads_override: Option<usize> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires an argument (smoke|full)".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!(
-                            "error: invalid --mode '{other}', expected 'smoke' or 'full'"
-                        ));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --threads requires a positive integer".to_string());
-                }
-                i += 1;
-                match args[i].parse::<usize>() {
-                    Ok(n) if n >= 1 => threads_override = Some(n),
-                    _ => return Err(format!("error: invalid --threads value '{}'", args[i])),
-                }
-            }
-            unknown => {
+fn config_from_cli(cli: Cli) -> Result<Config, String> {
+    let mode = if cli.smoke {
+        RunMode::Smoke
+    } else if cli.full {
+        RunMode::Full
+    } else {
+        match cli.mode.as_deref() {
+            Some("smoke") => RunMode::Smoke,
+            Some("full") => RunMode::Full,
+            Some(other) => {
                 return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: --mode smoke|full [--out <path>] [--threads <n>]"
+                    "error: invalid --mode '{other}', expected 'smoke' or 'full'"
                 ));
             }
+            None => return Err("error: missing required --mode smoke|full".to_string()),
         }
-        i += 1;
-    }
-
-    let mode = mode.ok_or_else(|| "error: missing required --mode smoke|full".to_string())?;
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    };
+    let out_path = cli.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    let threads = threads_override.unwrap_or(1);
+    let threads = match cli.threads {
+        Some(0) => return Err("error: --threads requires a positive integer".to_string()),
+        Some(n) => n,
+        None => 1,
+    };
     Ok(Config {
         mode,
         out_path,
         threads,
     })
+}
+
+#[cfg(test)]
+fn parse_args_from(args: &[String]) -> Result<Config, String> {
+    let cli = Cli::try_parse_from(args).map_err(|e| e.to_string())?;
+    config_from_cli(cli)
+}
+
+fn parse_cli() -> Config {
+    let res = Cli::try_parse()
+        .map_err(|e| e.to_string())
+        .and_then(config_from_cli);
+    match res {
+        Ok(c) => c,
+        Err(msg) => {
+            eprintln!("{msg}");
+            process::exit(2);
+        }
+    }
 }
 
 fn check_finite(x: f64) -> f64 {
@@ -160,105 +177,40 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.15}");
-        if s == "-0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12e}")
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_exp(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_exp(v),
-        None => "null".to_string(),
-    }
-}
-
 // =================================================================================================
-// Complex Arithmetic, Density Matrices & Exact Hermitian Jacobi Eigensolver
+// Complex Arithmetic & Density Matrices
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -347,76 +299,6 @@ fn fidelity_with_pure(n: usize, psi: &[C64], rho: &[C64]) -> f64 {
     }
     assert!(acc.im.abs() < 1e-11, "fidelity had imaginary part {}", acc.im);
     clean_f64(acc.re)
-}
-
-fn hermitian_eigenvalues(n: usize, mat: &[C64]) -> Vec<f64> {
-    if n == 1 {
-        return vec![mat[0].re];
-    }
-    let mut a = mat.to_vec();
-    for i in 0..n {
-        assert!(
-            a[i * n + i].im.abs() < 1e-10,
-            "hermitian_eigenvalues: non-real diagonal at ({i},{i}): im={}",
-            a[i * n + i].im
-        );
-        a[i * n + i] = C64::new(a[i * n + i].re, 0.0);
-    }
-
-    for _sweep in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let z = a[p * n + q];
-                let r = z.re.hypot(z.im);
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-15 {
-                    continue;
-                }
-                let e_minus_phi = C64::new(z.re / r, -z.im / r);
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq_rot = e_minus_phi.mul(a[k * n + q]);
-                    let nkp = C64::new(c * akp.re - s * akq_rot.re, c * akp.im - s * akq_rot.im);
-                    let nkq = C64::new(s * akp.re + c * akq_rot.re, s * akp.im + c * akq_rot.im);
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-
-    let mut evals = Vec::with_capacity(n);
-    for i in 0..n {
-        evals.push(a[i * n + i].re);
-    }
-    evals
 }
 
 fn vn_entropy_bits(n: usize, rho: &[C64]) -> f64 {
@@ -528,6 +410,7 @@ fn logical_psi_plus_i() -> Vec<C64> {
 // PART 1: EXACT 10-QUBIT (1,024-DIM) PURIFICATION & 11-QUBIT (2,048-DIM) SHIFT-BATH EVOLUTION
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Purification10QResult {
     n_qubits: usize,
     hilbert_dim: usize,
@@ -799,6 +682,7 @@ fn fresh_ancilla_4() -> Vec<C64> {
     m
 }
 
+#[derive(Serialize)]
 struct Beat11QRow {
     t: usize,
     global_norm_sq: f64,
@@ -821,6 +705,7 @@ struct Beat11QRow {
     closed_vs_fresh_rho_frob_diff: f64,
 }
 
+#[derive(Serialize)]
 struct ShiftBath11QResult {
     n_qubits: usize,
     hilbert_dim: usize,
@@ -836,6 +721,7 @@ struct ShiftBath11QResult {
     beats: Vec<Beat11QRow>,
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     purification_10q: Purification10QResult,
     shift_bath_11q: ShiftBath11QResult,
@@ -1014,6 +900,7 @@ impl LeafBoundaryMode {
     }
 }
 
+#[derive(Serialize)]
 struct SingleGeodesicOpenBranchRow {
     b: usize,
     depth_d: usize,
@@ -1028,6 +915,7 @@ struct SingleGeodesicOpenBranchRow {
     ratio_leaf_sum_to_volume_dilution: f64,
 }
 
+#[derive(Serialize)]
 struct FullTreeRow {
     leaf_boundary_mode: &'static str,
     b: usize,
@@ -1041,6 +929,7 @@ struct FullTreeRow {
     incoherent_leaf_sum_1_over_leaves: f64,
 }
 
+#[derive(Serialize)]
 struct RecycledQecRow {
     label: &'static str,
     eps_back_source: &'static str,
@@ -1059,6 +948,7 @@ struct RecycledQecRow {
     survives_positive_margin: Option<bool>,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     t_recycled_beats: usize,
     single_geodesic_model_note: &'static str,
@@ -1698,6 +1588,7 @@ fn partial_trace_bath_2187(psi: &[C64]) -> Vec<C64> {
     rho
 }
 
+#[derive(Serialize)]
 struct TernaryPurification729 {
     hilbert_dim: usize,
     p_noise: f64,
@@ -1712,6 +1603,7 @@ struct TernaryPurification729 {
     exported_bath_purity_after: f64,
 }
 
+#[derive(Serialize)]
 struct Ternary2187SweepRow {
     p: f64,
     circulant_unitarity_err: f64,
@@ -1724,6 +1616,7 @@ struct Ternary2187SweepRow {
     beat3_wraparound_code_fidelity: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     perm_dim: usize,
     bijection_verified: bool,
@@ -1915,236 +1808,37 @@ fn render_json(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut s = String::with_capacity(32768);
-    s.push_str("{\n");
-    s.push_str("  \"schema_version\": \"dhe-v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    s.push_str("  \"zero_prng\": true,\n");
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/DynamicalHorizonEntropySink.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/dynamical-horizon-entropy-sink-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"In any finite-dimensional closed unitary system, quantum Poincare recurrence guarantees arbitrarily close return to initial states (so eternal non-recurrent cooling requires an infinite {3,4,3,4} hyperbolic bulk or cosmological horizon expansion), and deriving the Past Hypothesis (why incoming bulk modes start in low-entropy vacuum |0> rather than maximally mixed I/2) remains an explicit cosmological initial condition.\"\n");
-    s.push_str("  },\n");
-
-    // Part 1
-    let u10 = &p1.purification_10q;
-    let u11 = &p1.shift_bath_11q;
-    s.push_str("  \"part1_closed_unitary_shift_bath\": {\n");
-    s.push_str("    \"purification_10q\": {\n");
-    s.push_str(&format!("      \"n_qubits\": {},\n", u10.n_qubits));
-    s.push_str(&format!("      \"hilbert_dim\": {},\n", u10.hilbert_dim));
-    s.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(u10.p_noise)));
-    s.push_str(&format!("      \"global_norm_before\": {},\n", fmt_f64(u10.global_norm_before)));
-    s.push_str(&format!("      \"global_norm_after\": {},\n", fmt_f64(u10.global_norm_after)));
-    s.push_str(&format!("      \"global_purity_before\": {},\n", fmt_f64(u10.global_purity_before)));
-    s.push_str(&format!("      \"global_purity_after\": {},\n", fmt_f64(u10.global_purity_after)));
-    s.push_str(&format!("      \"sys_purity_before\": {},\n", fmt_f64(u10.sys_purity_before)));
-    s.push_str(&format!("      \"sys_purity_after\": {},\n", fmt_f64(u10.sys_purity_after)));
-    s.push_str(&format!("      \"sys_entropy_bits_before\": {},\n", fmt_f64(u10.sys_entropy_bits_before)));
-    s.push_str(&format!("      \"sys_entropy_bits_after\": {},\n", fmt_f64(u10.sys_entropy_bits_after)));
-    s.push_str(&format!("      \"sys_fidelity_before\": {},\n", fmt_f64(u10.sys_fidelity_before)));
-    s.push_str(&format!("      \"sys_fidelity_after\": {},\n", fmt_f64(u10.sys_fidelity_after)));
-    s.push_str(&format!("      \"sys_margin_bits_before\": {},\n", fmt_f64(u10.sys_margin_bits_before)));
-    s.push_str(&format!("      \"sys_margin_bits_after\": {},\n", fmt_f64(u10.sys_margin_bits_after)));
-    s.push_str(&format!("      \"exported_ancilla_purity_before\": {},\n", fmt_f64(u10.exported_ancilla_purity_before)));
-    s.push_str(&format!("      \"exported_ancilla_purity_after\": {},\n", fmt_f64(u10.exported_ancilla_purity_after)));
-    s.push_str(&format!("      \"local_purity_strictly_increased\": {}\n", u10.local_purity_strictly_increased));
-    s.push_str("    },\n");
-
-    s.push_str("    \"shift_bath_11q\": {\n");
-    s.push_str(&format!("      \"n_qubits\": {},\n", u11.n_qubits));
-    s.push_str(&format!("      \"hilbert_dim\": {},\n", u11.hilbert_dim));
-    s.push_str(&format!("      \"bath_depth_d\": {},\n", u11.bath_depth_d));
-    s.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(u11.p_noise)));
-    s.push_str(&format!("      \"t_max\": {},\n", u11.t_max));
-    s.push_str(&format!("      \"max_global_norm_err\": {},\n", fmt_exp(u11.max_global_norm_err)));
-    s.push_str(&format!("      \"max_horizon_match_err_t_le_d\": {},\n", fmt_exp(u11.max_horizon_match_err_t_le_d)));
-    s.push_str(&format!("      \"wraparound_fidelity_drop_at_d_plus_1\": {},\n", fmt_f64(u11.wraparound_fidelity_drop_at_d_plus_1)));
-    s.push_str(&format!("      \"wraparound_margin_drop_at_d_plus_1\": {},\n", fmt_f64(u11.wraparound_margin_drop_at_d_plus_1)));
-    s.push_str(&format!("      \"past_hypothesis_beat1_fidelity\": {},\n", fmt_f64(u11.past_hypothesis_beat1_fidelity)));
-    s.push_str(&format!("      \"past_hypothesis_beat1_margin_bits\": {},\n", fmt_f64(u11.past_hypothesis_beat1_margin_bits)));
-    s.push_str("      \"beats\": [\n");
-    for (i, b) in u11.beats.iter().enumerate() {
-        let comma = if i + 1 < u11.beats.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"t\": {}, \"global_norm_sq\": {}, \"global_norm_err\": {}, \"global_purity\": {}, \"reflective_fidelity\": {}, \"reflective_purity\": {}, \"reflective_entropy_bits\": {}, \"reflective_b_int_bits\": {}, \"reflective_e_ext_bits\": {}, \"reflective_margin_bits\": {}, \"fresh_sink_fidelity\": {}, \"fresh_sink_purity\": {}, \"fresh_sink_entropy_bits\": {}, \"fresh_sink_b_int_bits\": {}, \"fresh_sink_e_ext_bits\": {}, \"fresh_sink_margin_bits\": {}, \"hot_past_hyp_fidelity\": {}, \"hot_past_hyp_margin_bits\": {}, \"closed_vs_fresh_rho_frob_diff\": {}}}{}\n",
-            b.t,
-            fmt_f64(b.global_norm_sq),
-            fmt_exp(b.global_norm_err),
-            fmt_f64(b.global_purity),
-            fmt_f64(b.reflective_fidelity),
-            fmt_f64(b.reflective_purity),
-            fmt_f64(b.reflective_entropy_bits),
-            fmt_f64(b.reflective_b_int_bits),
-            fmt_f64(b.reflective_e_ext_bits),
-            fmt_f64(b.reflective_margin_bits),
-            fmt_f64(b.fresh_sink_fidelity),
-            fmt_f64(b.fresh_sink_purity),
-            fmt_f64(b.fresh_sink_entropy_bits),
-            fmt_f64(b.fresh_sink_b_int_bits),
-            fmt_f64(b.fresh_sink_e_ext_bits),
-            fmt_f64(b.fresh_sink_margin_bits),
-            fmt_f64(b.hot_past_hyp_fidelity),
-            fmt_f64(b.hot_past_hyp_margin_bits),
-            fmt_exp(b.closed_vs_fresh_rho_frob_diff),
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_hyperbolic_tree_walks_and_recycled_qec\": {\n");
-    s.push_str(&format!("    \"t_recycled_beats\": {},\n", p2.t_recycled_beats));
-    s.push_str(&format!(
-        "    \"single_geodesic_model_note\": \"{}\",\n",
-        p2.single_geodesic_model_note
-    ));
-    s.push_str(&format!(
-        "    \"full_tree_mechanism_note\": \"{}\",\n",
-        p2.full_tree_mechanism_note
-    ));
-    s.push_str("    \"single_geodesic_open_branch_sweep\": [\n");
-    for (i, r) in p2.single_geodesic_open_branch_sweep.iter().enumerate() {
-        let comma = if i + 1 < p2.single_geodesic_open_branch_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"b\": {}, \"depth_d\": {}, \"leaf_count_b_pow_d_minus_1\": {}, \"p_esc_exact\": {}, \"local_vb_orth_err\": {}, \"walk_max_norm_err\": {}, \"single_geodesic_peak_return\": {}, \"single_geodesic_peak_t\": {}, \"incoherent_leaf_sum_b_neg_d_minus_1\": {}, \"analytical_volume_dilution_b_neg_d\": {}, \"ratio_leaf_sum_to_volume_dilution\": {}}}{}\n",
-            r.b,
-            r.depth_d,
-            r.leaf_count_b_pow_d_minus_1,
-            fmt_f64(r.p_esc_exact),
-            fmt_exp(r.local_vb_orth_err),
-            fmt_exp(r.walk_max_norm_err),
-            fmt_exp(r.single_geodesic_peak_return),
-            r.single_geodesic_peak_t,
-            fmt_exp(r.incoherent_leaf_sum_b_neg_d_minus_1),
-            fmt_exp(r.analytical_volume_dilution_b_neg_d),
-            fmt_f64(r.ratio_leaf_sum_to_volume_dilution),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"full_tree_explicit_sweep\": [\n");
-    for (i, r) in p2.full_tree_explicit_sweep.iter().enumerate() {
-        let comma = if i + 1 < p2.full_tree_explicit_sweep.len() { "," } else { "" };
-        let pt_str = match r.peak_return_t {
-            Some(v) => v.to_string(),
-            None => "null".to_string(),
-        };
-        s.push_str(&format!(
-            "      {{\"leaf_boundary_mode\": \"{}\", \"b\": {}, \"depth_d\": {}, \"steps\": {}, \"num_vertices\": {}, \"num_leaves\": {}, \"max_norm_err\": {}, \"peak_core_return\": {}, \"peak_return_t\": {}, \"incoherent_leaf_sum_1_over_leaves\": {}}}{}\n",
-            r.leaf_boundary_mode,
-            r.b,
-            r.depth_d,
-            r.steps,
-            r.num_vertices,
-            r.num_leaves,
-            fmt_opt_exp(r.max_norm_err),
-            fmt_opt_exp(r.peak_core_return),
-            pt_str,
-            fmt_exp(r.incoherent_leaf_sum_1_over_leaves),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"recycled_ancilla_qec_sweep\": [\n");
-    for (i, r) in p2.recycled_ancilla_qec_sweep.iter().enumerate() {
-        let comma = if i + 1 < p2.recycled_ancilla_qec_sweep.len() { "," } else { "" };
-        let surv_str = match r.survives_positive_margin {
-            Some(v) => v.to_string(),
-            None => "null".to_string(),
-        };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"eps_back_source\": \"{}\", \"b\": {}, \"depth_d\": {}, \"p_noise\": {}, \"eps_back\": {}, \"p_l_fresh\": {}, \"p_l_hot_maj_1beat\": {}, \"p_l_hot_code_1beat\": {}, \"final_fidelity\": {}, \"final_b_int_bits\": {}, \"final_e_ext_bits\": {}, \"final_margin_bits\": {}, \"final_ancilla_hot_weight\": {}, \"survives_positive_margin\": {}}}{}\n",
-            r.label,
-            r.eps_back_source,
-            r.b,
-            r.depth_d,
-            fmt_f64(r.p_noise),
-            fmt_opt_exp(r.eps_back),
-            fmt_exp(r.p_l_fresh),
-            fmt_opt_exp(r.p_l_hot_maj_1beat),
-            fmt_opt_exp(r.p_l_hot_code_1beat),
-            fmt_opt_f64(r.final_fidelity),
-            fmt_opt_f64(r.final_b_int_bits),
-            fmt_opt_f64(r.final_e_ext_bits),
-            fmt_opt_f64(r.final_margin_bits),
-            fmt_opt_f64(r.final_ancilla_hot_weight),
-            surv_str,
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3
-    let q7 = &p3.purification_729;
-    s.push_str("  \"part3_gf3_ternary_unitary_sink\": {\n");
-    s.push_str(&format!("    \"perm_dim\": {},\n", p3.perm_dim));
-    s.push_str(&format!("    \"bijection_verified\": {},\n", p3.bijection_verified));
-    s.push_str(&format!("    \"kraus_completeness_err\": {},\n", fmt_exp(p3.kraus_completeness_err)));
-    s.push_str("    \"purification_729\": {\n");
-    s.push_str(&format!("      \"hilbert_dim\": {},\n", q7.hilbert_dim));
-    s.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(q7.p_noise)));
-    s.push_str(&format!("      \"global_norm_before\": {},\n", fmt_f64(q7.global_norm_before)));
-    s.push_str(&format!("      \"global_norm_after\": {},\n", fmt_f64(q7.global_norm_after)));
-    s.push_str(&format!("      \"global_purity_before\": {},\n", fmt_f64(q7.global_purity_before)));
-    s.push_str(&format!("      \"global_purity_after\": {},\n", fmt_f64(q7.global_purity_after)));
-    s.push_str(&format!("      \"local_purity_before\": {},\n", fmt_f64(q7.local_purity_before)));
-    s.push_str(&format!("      \"local_purity_after\": {},\n", fmt_f64(q7.local_purity_after)));
-    s.push_str(&format!("      \"local_fidelity_before\": {},\n", fmt_f64(q7.local_fidelity_before)));
-    s.push_str(&format!("      \"local_fidelity_after\": {},\n", fmt_f64(q7.local_fidelity_after)));
-    s.push_str(&format!("      \"exported_bath_purity_after\": {}\n", fmt_f64(q7.exported_bath_purity_after)));
-    s.push_str("    },\n");
-    s.push_str(&format!("    \"shift_bath_2187_dim\": {},\n", p3.shift_bath_2187_dim));
-    s.push_str(&format!("    \"shift_bath_2187_depth_d\": {},\n", p3.shift_bath_2187_depth_d));
-    s.push_str("    \"shift_bath_2187_sweep\": [\n");
-    for (i, r) in p3.shift_bath_2187_sweep.iter().enumerate() {
-        let comma = if i + 1 < p3.shift_bath_2187_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"p\": {}, \"circulant_unitarity_err\": {}, \"beat1_global_norm_err\": {}, \"beat1_p_logical_exact_2187\": {}, \"beat1_p_logical_formula\": {}, \"formula_err\": {}, \"beats_bare_p\": {}, \"beat2_fresh_code_fidelity\": {}, \"beat3_wraparound_code_fidelity\": {}}}{}\n",
-            fmt_f64(r.p),
-            fmt_exp(r.circulant_unitarity_err),
-            fmt_exp(r.beat1_global_norm_err),
-            fmt_exp(r.beat1_p_logical_exact_2187),
-            fmt_exp(r.beat1_p_logical_formula),
-            fmt_exp(r.formula_err),
-            r.beats_bare_p,
-            fmt_f64(r.beat2_fresh_code_fidelity),
-            fmt_f64(r.beat3_wraparound_code_fidelity),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
     let petz_b11_d8 = p2
         .recycled_ancilla_qec_sweep
         .iter()
         .find(|r| r.b == 11 && r.depth_d == 8)
         .and_then(|r| r.final_e_ext_bits)
         .map(|e_ext| clean_f64((-0.5 * e_ext * LN_2).exp()));
-    s.push_str("  \"tier_c_diagnostics\": {\n");
-    s.push_str(&format!("    \"honeycomb_b11_d8_petz_bound\": {},\n", fmt_opt_f64(petz_b11_d8)));
-    s.push_str("    \"finite_dim_poincare_recurrence_required\": true,\n");
-    s.push_str("    \"past_hypothesis_required_initial_condition\": true\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = json!({
+        "schema_version": "dhe-v1",
+        "mode": cfg.mode.as_str(),
+        "threads": cfg.threads,
+        "elapsed_ms": elapsed_ms,
+        "zero_prng": true,
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/DynamicalHorizonEntropySink.lean",
+            "tier_b_rust_engine": "code/compute/physics/dynamical-horizon-entropy-sink-rust/src/main.rs",
+            "tier_c_open_boundary": "In any finite-dimensional closed unitary system, quantum Poincare recurrence guarantees arbitrarily close return to initial states (so eternal non-recurrent cooling requires an infinite {3,4,3,4} hyperbolic bulk or cosmological horizon expansion), and deriving the Past Hypothesis (why incoming bulk modes start in low-entropy vacuum |0> rather than maximally mixed I/2) remains an explicit cosmological initial condition.",
+        },
+        "part1_closed_unitary_shift_bath": p1,
+        "part2_hyperbolic_tree_walks_and_recycled_qec": p2,
+        "part3_gf3_ternary_unitary_sink": p3,
+        "tier_c_diagnostics": {
+            "honeycomb_b11_d8_petz_bound": petz_b11_d8,
+            "finite_dim_poincare_recurrence_required": true,
+            "past_hypothesis_required_initial_condition": true,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON results")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args_from(&args) {
-        Ok(c) => c,
-        Err(msg) => {
-            eprintln!("{msg}");
-            process::exit(2);
-        }
-    };
+    let cfg = parse_cli();
 
     let t0 = Instant::now();
     let p1 = run_part1(cfg.mode);

@@ -37,6 +37,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '@/code/verify/mutant'
+import { assertCuratedRustCargoToml } from '@/code/verify/rust-deps'
 
 const tStart = performance.now()
 const ROOT = path.resolve(import.meta.dirname, '../..')
@@ -198,7 +199,7 @@ check(fs.existsSync(RUST_SMOKE) && fs.existsSync(RUST_FULL), 'Rust results-smoke
 
 const cargoText = fs.readFileSync(RUST_CARGO, 'utf8')
 const rustMainText = fs.readFileSync(RUST_MAIN, 'utf8')
-check(/\[dependencies\]\s*\n\s*(\[|$)/.test(cargoText), 'Rust Cargo.toml has empty [dependencies]')
+assertCuratedRustCargoToml(cargoText, RUST_CARGO)
 check(rustMainText.includes('#![forbid(unsafe_code)]'), 'Rust crate forbids unsafe code')
 check(!/\bunsafe\s*\{/.test(rustMainText), 'Rust crate has 0 unsafe blocks')
 

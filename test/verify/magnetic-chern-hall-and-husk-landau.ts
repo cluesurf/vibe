@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -737,24 +738,6 @@ function stripLeanComments(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.replace(/#.*$/, '').trim()
-    if (line.startsWith('[')) {
-      inDeps =
-        line === '[dependencies]' ||
-        line === '[dev-dependencies]' ||
-        line === '[build-dependencies]'
-      continue
-    }
-    if (inDeps && line.length > 0) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: Forbidden external Cargo dep: ${line}`)
-    }
-  }
-}
-
 function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): void {
   const t0 = performance.now()
   assert(existsSync(LEAN_MODULE_PATH), `Missing Lean module: ${LEAN_MODULE_PATH}`)
@@ -801,7 +784,7 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
     )
   }
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
     ['xorshift', new RegExp('Xor' + 'Shift', 'i')],

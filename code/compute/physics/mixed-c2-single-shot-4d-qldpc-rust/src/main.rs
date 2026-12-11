@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::time::Instant;
@@ -2752,7 +2755,7 @@ fn build_2d_toric_matched_baseline(l: usize, n_patches: usize) -> CssCodeBench {
     CssCodeBench {
         name: format!("2d_toric_matched_l{}_n{}_k{}", l, n_data, k_logical),
         dimension_tag: "2d_single_round_no_repeated_extraction".to_string(),
-        protocol_note: "Benchmarked in single-round (1 syndrome extraction per round, no O(d) repeated extraction) regime with competent 2D spatial Hungarian+Steiner decoder; 2D toric achieves fault tolerance with O(d) repeated rounds and 3D spacetime decoding.".to_string(),
+        protocol_note: "Benchmarked in single-round (1 syndrome extraction per round, no O(d) repeated extraction) regime with competent 2D spatial Hungarian+Steiner decoder, 2D toric achieves fault tolerance with O(d) repeated rounds and 3D spacetime decoding.".to_string(),
         n_data,
         k_logical,
         distance_d: l,
@@ -3258,50 +3261,62 @@ fn eval_single_shot_t_rounds(
 // 8. JSON SERIALIZATION & MAIN ENTRYPOINT
 // =================================================================================================
 
-fn fmt_f64_slice(xs: &[f64]) -> String {
-    let items: Vec<String> = xs.iter().map(|v| format!("{:.6}", v)).collect();
-    format!("[{}]", items.join(","))
+/// CLI flags (`--mode smoke|full`, `--smoke`, `--full`, `--out` / `--output`).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long, alias = "output")]
+    out: Option<String>,
 }
 
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let items: Vec<String> = xs.iter().map(|v| format!("{}", v)).collect();
-    format!("[{}]", items.join(","))
+fn ss_point_json(pt: &SingleShotPointResult) -> Value {
+    json!({
+        "pNoise": pt.p_noise,
+        "trials": pt.trials,
+        "roundsT": pt.rounds_t,
+        "logicalFailures": pt.logical_failures,
+        "logicalFailRate": pt.logical_fail_rate,
+        "wilsonLo": pt.wilson_lo,
+        "wilsonHi": pt.wilson_hi,
+        "meanResOverSMeas": pt.mean_res_over_s_meas,
+        "maxResOverSMeas": pt.max_res_over_s_meas,
+        "meanResOverM": pt.mean_res_over_m,
+        "meanRawMeasRate": pt.mean_raw_meas_rate,
+        "meanResMeasRate": pt.mean_res_meas_rate,
+        "metaSynViolationRate": pt.meta_syn_violation_rate,
+        "roundResidualWeights": pt.round_residual_weights,
+    })
 }
 
-fn fmt_ss_point(pt: &SingleShotPointResult) -> String {
-    format!(
-        "{{\"pNoise\":{:.6},\"trials\":{},\"roundsT\":{},\"logicalFailures\":{},\"logicalFailRate\":{:.6},\"wilsonLo\":{:.6},\"wilsonHi\":{:.6},\"meanResOverSMeas\":{:.6},\"maxResOverSMeas\":{:.6},\"meanResOverM\":{:.6},\"meanRawMeasRate\":{:.6},\"meanResMeasRate\":{:.6},\"metaSynViolationRate\":{:.6},\"roundResidualWeights\":{}}}",
-        pt.p_noise,
-        pt.trials,
-        pt.rounds_t,
-        pt.logical_failures,
-        pt.logical_fail_rate,
-        pt.wilson_lo,
-        pt.wilson_hi,
-        pt.mean_res_over_s_meas,
-        pt.max_res_over_s_meas,
-        pt.mean_res_over_m,
-        pt.mean_raw_meas_rate,
-        pt.mean_res_meas_rate,
-        pt.meta_syn_violation_rate,
-        fmt_f64_slice(&pt.round_residual_weights),
-    )
+fn code_meta_json(b: &CssCodeBench) -> Value {
+    json!({
+        "name": b.name,
+        "dimensionTag": b.dimension_tag,
+        "protocolNote": b.protocol_note,
+        "nData": b.n_data,
+        "kLogical": b.k_logical,
+        "distanceD": b.distance_d,
+        "mZ": b.m_z,
+        "rZ": b.r_z,
+    })
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut output_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
-            output_path = Some(args[i + 1].clone());
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    let cli = CliArgs::parse();
+    let smoke = if cli.smoke {
+        true
+    } else if cli.full {
+        false
+    } else {
+        cli.mode.as_deref() == Some("smoke")
+    };
+    let output_path = cli.out;
 
     let gf = build_gf27_tables();
     let hloc = build_rs_18_10_9_hloc(&gf);
@@ -3402,99 +3417,161 @@ fn main() {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let pe_json = [&pe_primal, &pe_dual]
+    let pe_json: Vec<Value> = [&pe_primal, &pe_dual]
         .iter()
         .map(|r| {
-            format!(
-                "{{\"codeName\":\"{}\",\"scope\":\"{}\",\"lengthN\":{},\"dimK\":{},\"distanceD\":{},\"samplesTested\":{},\"analyticRhoKpFloor\":{:.6},\"analyticRhoProdFloor\":{:.6},\"minEmpiricalRhoKp\":{:.6},\"meanEmpiricalRhoKp\":{:.6},\"minEmpiricalRhoProd\":{:.6},\"meanEmpiricalRhoProd\":{:.6},\"allSatisfyDisjointBoxBound\":{},\"allBeatAnalyticFloors\":{}}}",
-                r.code_name, r.scope, r.length_n, r.dim_k, r.distance_d, r.samples_tested,
-                r.analytic_rho_kp_floor, r.analytic_rho_prod_floor,
-                r.min_empirical_rho_kp, r.mean_empirical_rho_kp,
-                r.min_empirical_rho_prod, r.mean_empirical_rho_prod,
-                r.all_satisfy_disjoint_box_bound, r.all_beat_analytic_floors
-            )
+            json!({
+                "codeName": r.code_name,
+                "scope": r.scope,
+                "lengthN": r.length_n,
+                "dimK": r.dim_k,
+                "distanceD": r.distance_d,
+                "samplesTested": r.samples_tested,
+                "analyticRhoKpFloor": r.analytic_rho_kp_floor,
+                "analyticRhoProdFloor": r.analytic_rho_prod_floor,
+                "minEmpiricalRhoKp": r.min_empirical_rho_kp,
+                "meanEmpiricalRhoKp": r.mean_empirical_rho_kp,
+                "minEmpiricalRhoProd": r.min_empirical_rho_prod,
+                "meanEmpiricalRhoProd": r.mean_empirical_rho_prod,
+                "allSatisfyDisjointBoxBound": r.all_satisfy_disjoint_box_bound,
+                "allBeatAnalyticFloors": r.all_beat_analytic_floors,
+            })
         })
-        .collect::<Vec<_>>()
-        .join(",");
+        .collect();
 
-    let mixed_json = [&mixed_mds4, &mixed_rep3]
+    let mixed_json: Vec<Value> = [&mixed_mds4, &mixed_rep3]
         .iter()
         .map(|m| {
-            format!(
-                "{{\"codeName\":\"{}\",\"samples\":{},\"pureB20MaxKappa\":{:.6},\"pureB11MaxKappa\":{:.6},\"pureB02MaxKappa\":{:.6},\"mixed3BlockMaxKappa\":{:.6},\"mixed3BlockMeanKappa\":{:.6},\"gaugeInvarianceViolations\":{}}}",
-                m.code_name, m.samples, m.pure_b20_max_kappa, m.pure_b11_max_kappa,
-                m.pure_b02_max_kappa, m.mixed_3block_max_kappa, m.mixed_3block_mean_kappa,
-                m.gauge_invariance_violations
-            )
+            json!({
+                "codeName": m.code_name,
+                "samples": m.samples,
+                "pureB20MaxKappa": m.pure_b20_max_kappa,
+                "pureB11MaxKappa": m.pure_b11_max_kappa,
+                "pureB02MaxKappa": m.pure_b02_max_kappa,
+                "mixed3BlockMaxKappa": m.mixed_3block_max_kappa,
+                "mixed3BlockMeanKappa": m.mixed_3block_mean_kappa,
+                "gaugeInvarianceViolations": m.gauge_invariance_violations,
+            })
         })
-        .collect::<Vec<_>>()
-        .join(",");
+        .collect();
 
-    let tower_json = ramanujan_tower
+    let tower_json: Vec<Value> = ramanujan_tower
         .iter()
         .map(|r| {
-            format!(
-                "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"nVertices\":{},\"nEdges\":{},\"mTrits\":{},\"rTrits\":{},\"kTritsFullRank\":{},\"simpleAndSymmetric\":{},\"bipartite\":{},\"lambda2Computed\":{:.9},\"lambda2ResidualBound\":{:.9},\"satisfiesRamanujan\":{},\"exactRankChecked\":{},\"rsUntwistedRankGf27\":{},\"rsUntwistedKerHtGf3\":{},\"grsTwistedRankGf27\":{},\"grsTwistedRankGf3\":{},\"grsTwistedKerHtGf3\":{},\"directGf3RankVerified\":{},\"kerHtIsZero\":{}}}",
-                r.name, r.family, r.prime_q, r.n_vertices, r.n_edges, r.m_trits, r.r_trits,
-                r.k_trits_full_rank, r.simple_and_symmetric, r.bipartite,
-                r.lambda2_computed, r.lambda2_residual_bound, r.satisfies_ramanujan,
-                r.exact_rank_checked, r.rs_untwisted_rank_gf27, r.rs_untwisted_ker_ht_gf3,
-                r.grs_twisted_rank_gf27, r.grs_twisted_rank_gf3, r.grs_twisted_ker_ht_gf3,
-                r.direct_gf3_rank_verified, r.ker_ht_is_zero
-            )
+            json!({
+                "name": r.name,
+                "family": r.family,
+                "primeQ": r.prime_q,
+                "nVertices": r.n_vertices,
+                "nEdges": r.n_edges,
+                "mTrits": r.m_trits,
+                "rTrits": r.r_trits,
+                "kTritsFullRank": r.k_trits_full_rank,
+                "simpleAndSymmetric": r.simple_and_symmetric,
+                "bipartite": r.bipartite,
+                "lambda2Computed": r.lambda2_computed,
+                "lambda2ResidualBound": r.lambda2_residual_bound,
+                "satisfiesRamanujan": r.satisfies_ramanujan,
+                "exactRankChecked": r.exact_rank_checked,
+                "rsUntwistedRankGf27": r.rs_untwisted_rank_gf27,
+                "rsUntwistedKerHtGf3": r.rs_untwisted_ker_ht_gf3,
+                "grsTwistedRankGf27": r.grs_twisted_rank_gf27,
+                "grsTwistedRankGf3": r.grs_twisted_rank_gf3,
+                "grsTwistedKerHtGf3": r.grs_twisted_ker_ht_gf3,
+                "directGf3RankVerified": r.direct_gf3_rank_verified,
+                "kerHtIsZero": r.ker_ht_is_zero,
+            })
         })
-        .collect::<Vec<_>>()
-        .join(",");
+        .collect();
 
-    let complexes_json = [&code_4d_mds4, &code_4d_rep3, &code_4d_rep4]
+    let complexes_json: Vec<Value> = [&code_4d_mds4, &code_4d_rep3, &code_4d_rep4]
         .iter()
         .map(|c| {
-            format!(
-                "{{\"name\":\"{}\",\"baseName\":\"{}\",\"m0\":{},\"r0\":{},\"k0\":{},\"d0\":{},\"baseKerHtDim\":{},\"b2\":{},\"b1\":{},\"b0\":{},\"nData\":{},\"kLogical\":{},\"d4d\":{},\"mZ\":{},\"rZ\":{},\"mX\":{},\"rX\":{},\"d3D2Violations\":{},\"d2D1Violations\":{},\"mzHzViolations\":{},\"symplecticViolations\":{},\"rankHz\":{},\"rankHx\":{},\"rankMz\":{},\"rankMx\":{},\"exactMzEqImHz\":{},\"exactHomologyK\":{}}}",
-                c.name, c.base_name, c.m0, c.r0, c.k0, c.d0, c.base_ker_ht_dim,
-                c.b2, c.b1, c.b0, c.n_data, c.k_logical, c.d_4d, c.m_z, c.r_z, c.m_x, c.r_x,
-                c.d3_d2_viol, c.d2_d1_viol, c.mz_hz_viol, c.symplectic_viol,
-                c.rank_hz, c.rank_hx, c.rank_mz, c.rank_mx, c.exact_mz_eq_im_hz, c.exact_homology_k
-            )
+            json!({
+                "name": c.name,
+                "baseName": c.base_name,
+                "m0": c.m0,
+                "r0": c.r0,
+                "k0": c.k0,
+                "d0": c.d0,
+                "baseKerHtDim": c.base_ker_ht_dim,
+                "b2": c.b2,
+                "b1": c.b1,
+                "b0": c.b0,
+                "nData": c.n_data,
+                "kLogical": c.k_logical,
+                "d4d": c.d_4d,
+                "mZ": c.m_z,
+                "rZ": c.r_z,
+                "mX": c.m_x,
+                "rX": c.r_x,
+                "d3D2Violations": c.d3_d2_viol,
+                "d2D1Violations": c.d2_d1_viol,
+                "mzHzViolations": c.mz_hz_viol,
+                "symplecticViolations": c.symplectic_viol,
+                "rankHz": c.rank_hz,
+                "rankHx": c.rank_hx,
+                "rankMz": c.rank_mz,
+                "rankMx": c.rank_mx,
+                "exactMzEqImHz": c.exact_mz_eq_im_hz,
+                "exactHomologyK": c.exact_homology_k,
+            })
         })
-        .collect::<Vec<_>>()
-        .join(",");
+        .collect();
+
+    let report = json!({
+        "mode": if smoke { "smoke" } else { "full" },
+        "elapsedMs": elapsed_ms,
+        "part1MixedC2ProductExpansion": {
+            "localProductExpansion": pe_json,
+            "mixedC2GlobalSoundness": mixed_json,
+            "nonExpandingCounterexample": {
+                "dupColMinDistance": counterex.dup_col_min_distance,
+                "dupColRhoKp": counterex.dup_col_rho_kp,
+                "dupColAlphaClPrimal": counterex.dup_col_alpha_cl_primal,
+                "unguardedD1SumWt": counterex.unguarded_d1_sum_wt,
+                "unguardedD1TermWtSum": counterex.unguarded_d1_term_wt_sum,
+                "unguardedD1RhoProd": counterex.unguarded_d1_rho_prod,
+                "rep1dLengths": counterex.rep1d_lengths,
+                "rep1dSoundnessRatios": counterex.rep1d_soundness_ratios,
+                "rep1dAlphaClValues": counterex.rep1d_alpha_cl_values,
+            },
+        },
+        "part2FiniteRamanujanTowerAndChainComplexes": {
+            "ramanujanCap": 2.0 * 17.0f64.sqrt(),
+            "ramanujanTower": tower_json,
+            "exact4dChainComplexes": complexes_json,
+        },
+        "part3SingleShotDecoderBenchmark": {
+            "roundsT": rounds_t,
+            "trialsPhen": trials_phen,
+            "trialsCirc": trials_circ,
+            "toric2dNoiselessWeight2DiagTest": {
+                "patchL": toric_diag_test.patch_l,
+                "casesTested": toric_diag_test.cases_tested,
+                "residualSyndromeFailures": toric_diag_test.residual_syndrome_failures,
+                "logicalFailures": toric_diag_test.logical_failures,
+                "recoveryRate": toric_diag_test.recovery_rate,
+            },
+            "code4dMds4Meta": code_meta_json(&bench_4d_mds4),
+            "code4dRep4Meta": code_meta_json(&bench_4d_rep4),
+            "baseline2dToricMeta": code_meta_json(&bench_2d_toric),
+            "baseline3dAsymMeta": code_meta_json(&bench_3d_asym),
+            "phenomenological4dMds4": phen_4d_mds4.iter().map(ss_point_json).collect::<Vec<_>>(),
+            "phenomenological4dRep4": phen_4d_rep4.iter().map(ss_point_json).collect::<Vec<_>>(),
+            "phenomenological2dToric": phen_2d_toric.iter().map(ss_point_json).collect::<Vec<_>>(),
+            "phenomenological3dAsym": phen_3d_asym.iter().map(ss_point_json).collect::<Vec<_>>(),
+            "noMetaControl4dMds4P010": ss_point_json(&no_meta_control_mds4_p010),
+            "noMetaControl4dMds4P015": ss_point_json(&no_meta_control_mds4_p015),
+            "noMetaControl4dRep4P025": ss_point_json(&no_meta_control_rep4_p025),
+            "circuitLevel4dMds4": circ_4d_mds4.iter().map(ss_point_json).collect::<Vec<_>>(),
+            "circuitLevel2dToric": circ_2d_toric.iter().map(ss_point_json).collect::<Vec<_>>(),
+        },
+    });
 
     let json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {:.3},\n  \"part1MixedC2ProductExpansion\": {{\n    \"localProductExpansion\": [{}],\n    \"mixedC2GlobalSoundness\": [{}],\n    \"nonExpandingCounterexample\": {{\"dupColMinDistance\":{},\"dupColRhoKp\":{:.6},\"dupColAlphaClPrimal\":{:.6},\"unguardedD1SumWt\":{},\"unguardedD1TermWtSum\":{},\"unguardedD1RhoProd\":{:.6},\"rep1dLengths\":{},\"rep1dSoundnessRatios\":{},\"rep1dAlphaClValues\":{}}}\n  }},\n  \"part2FiniteRamanujanTowerAndChainComplexes\": {{\n    \"ramanujanCap\": {:.9},\n    \"ramanujanTower\": [{}],\n    \"exact4dChainComplexes\": [{}]\n  }},\n  \"part3SingleShotDecoderBenchmark\": {{\n    \"roundsT\": {},\n    \"trialsPhen\": {},\n    \"trialsCirc\": {},\n    \"toric2dNoiselessWeight2DiagTest\": {{\"patchL\":{},\"casesTested\":{},\"residualSyndromeFailures\":{},\"logicalFailures\":{},\"recoveryRate\":{:.6}}},\n    \"code4dMds4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"code4dRep4Meta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline2dToricMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"baseline3dAsymMeta\": {{\"name\":\"{}\",\"dimensionTag\":\"{}\",\"protocolNote\":\"{}\",\"nData\":{},\"kLogical\":{},\"distanceD\":{},\"mZ\":{},\"rZ\":{}}},\n    \"phenomenological4dMds4\": [{}],\n    \"phenomenological4dRep4\": [{}],\n    \"phenomenological2dToric\": [{}],\n    \"phenomenological3dAsym\": [{}],\n    \"noMetaControl4dMds4P010\": {},\n    \"noMetaControl4dMds4P015\": {},\n    \"noMetaControl4dRep4P025\": {},\n    \"circuitLevel4dMds4\": [{}],\n    \"circuitLevel2dToric\": [{}]\n  }}\n}}\n",
-        if smoke { "smoke" } else { "full" },
-        elapsed_ms,
-        pe_json,
-        mixed_json,
-        counterex.dup_col_min_distance,
-        counterex.dup_col_rho_kp,
-        counterex.dup_col_alpha_cl_primal,
-        counterex.unguarded_d1_sum_wt,
-        counterex.unguarded_d1_term_wt_sum,
-        counterex.unguarded_d1_rho_prod,
-        fmt_usize_slice(&counterex.rep1d_lengths),
-        fmt_f64_slice(&counterex.rep1d_soundness_ratios),
-        fmt_f64_slice(&counterex.rep1d_alpha_cl_values),
-        2.0 * 17.0f64.sqrt(),
-        tower_json,
-        complexes_json,
-        rounds_t,
-        trials_phen,
-        trials_circ,
-        toric_diag_test.patch_l, toric_diag_test.cases_tested, toric_diag_test.residual_syndrome_failures, toric_diag_test.logical_failures, toric_diag_test.recovery_rate,
-        bench_4d_mds4.name, bench_4d_mds4.dimension_tag, bench_4d_mds4.protocol_note, bench_4d_mds4.n_data, bench_4d_mds4.k_logical, bench_4d_mds4.distance_d, bench_4d_mds4.m_z, bench_4d_mds4.r_z,
-        bench_4d_rep4.name, bench_4d_rep4.dimension_tag, bench_4d_rep4.protocol_note, bench_4d_rep4.n_data, bench_4d_rep4.k_logical, bench_4d_rep4.distance_d, bench_4d_rep4.m_z, bench_4d_rep4.r_z,
-        bench_2d_toric.name, bench_2d_toric.dimension_tag, bench_2d_toric.protocol_note, bench_2d_toric.n_data, bench_2d_toric.k_logical, bench_2d_toric.distance_d, bench_2d_toric.m_z, bench_2d_toric.r_z,
-        bench_3d_asym.name, bench_3d_asym.dimension_tag, bench_3d_asym.protocol_note, bench_3d_asym.n_data, bench_3d_asym.k_logical, bench_3d_asym.distance_d, bench_3d_asym.m_z, bench_3d_asym.r_z,
-        phen_4d_mds4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        phen_4d_rep4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        phen_2d_toric.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        phen_3d_asym.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        fmt_ss_point(&no_meta_control_mds4_p010),
-        fmt_ss_point(&no_meta_control_mds4_p015),
-        fmt_ss_point(&no_meta_control_rep4_p025),
-        circ_4d_mds4.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
-        circ_2d_toric.iter().map(fmt_ss_point).collect::<Vec<_>>().join(","),
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize report")
     );
 
     if let Some(path) = output_path {

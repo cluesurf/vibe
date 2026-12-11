@@ -1,11 +1,20 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Coupled 3D Cube Q_3 Chiral Symmetric Mass Generation, Dynamical Z_2 Plaquette Gauge
 // Backreaction, and 4D D_4 Kaplan-Shamir Domain-Wall Chiral Fermion Engine
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
+// Deterministic (zero PRNGs) exact diagonalization and domain-wall fermion engine.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues as base_hermitian_eigenvalues, symmetric_eigen_sorted};
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -38,147 +47,65 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = RunMode::Smoke;
-            }
-            "--full" => {
-                mode = RunMode::Full;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if m != "smoke" && m != "full" {
+            eprintln!("error: unsupported --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    CliConfig { mode, out_path }
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
+    }
 }
 
-/// Fail-closed formatter snapping sub-1e-15 floating-point residuals to clean "0.0".
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x.abs() < 1e-15 {
-        return "0.0".to_string();
-    }
-    format!("{:.15e}", x)
+type C64 = Complex64;
+
+trait C64Ext {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Self::new(re, 0.0)
     }
-
-    #[inline]
-    fn from_polar(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        assert!(d > 1e-30, "complex division by near-zero denominator");
-        C64 {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        assert!(o.norm_sqr() > 1e-30, "complex division by near-zero denominator");
+        self / o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -291,165 +218,30 @@ impl MatC {
     }
 }
 
-/// Deterministic cyclic Jacobi eigensolver for a real symmetric n x n matrix (ascending).
+/// Deterministic real symmetric eigensolver (ascending), backed by `base::linalg`.
 fn jacobi_real_sym(n: usize, a_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = a_in.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    if n <= 1 {
-        let evals = if n == 1 { vec![a[0]] } else { vec![] };
-        return (evals, v);
-    }
-    for _sweep in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut evals = vec![0.0_f64; n];
-    let mut evecs = vec![0.0_f64; n * n];
-    for (col, &orig) in order.iter().enumerate() {
-        evals[col] = a[orig * n + orig];
-        for r in 0..n {
-            evecs[r * n + col] = v[r * n + orig];
-        }
-    }
-    (evals, evecs)
+    symmetric_eigen_sorted(n, a_in)
 }
 
-/// Exact Hermitian eigenvalues via 2n x 2n real symmetric lifting (ascending).
+/// Exact Hermitian eigenvalues (ascending), backed by `base::linalg`.
 fn hermitian_eigenvalues(m: &MatC) -> Vec<f64> {
-    let n = m.n;
-    if n == 0 {
-        return vec![];
-    }
-    if n == 1 {
-        return vec![m.get(0, 0).re];
-    }
-    let d = 2 * n;
-    let mut big = vec![0.0_f64; d * d];
-    for r in 0..n {
-        for c in 0..n {
-            let z = m.get(r, c);
-            big[r * d + c] = z.re;
-            big[(r + n) * d + (c + n)] = z.re;
-            big[r * d + (c + n)] = -z.im;
-            big[(r + n) * d + c] = z.im;
-        }
-    }
-    let (e2, _) = jacobi_real_sym(d, &big);
-    let mut out = Vec::with_capacity(n);
-    for k in 0..n {
-        out.push(0.5 * (e2[2 * k] + e2[2 * k + 1]));
-    }
-    out
+    base_hermitian_eigenvalues(m.n, &m.data)
 }
 
-/// Gauss-Jordan inverse of a general n x n complex matrix with partial pivoting.
+/// Inverse of a general n x n complex matrix via `nalgebra`.
 fn invert_complex_mat(a: &MatC) -> MatC {
     let n = a.n;
-    let w = 2 * n;
-    let mut aug = vec![C64::ZERO; n * w];
+    let mat = DMatrix::from_row_slice(n, n, &a.data);
+    let inv = mat
+        .try_inverse()
+        .expect("singular complex matrix in invert_complex_mat");
+    let mut out = MatC::zeros(n);
     for i in 0..n {
         for j in 0..n {
-            aug[i * w + j] = a.get(i, j);
-            aug[i * w + (n + j)] = if i == j { C64::ONE } else { C64::ZERO };
+            out.set(i, j, inv[(i, j)]);
         }
     }
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v = aug[col * w + col].norm();
-        for r in (col + 1)..n {
-            let v = aug[r * w + col].norm();
-            if v > max_v {
-                max_v = v;
-                piv = r;
-            }
-        }
-        assert!(max_v > 1e-14, "singular complex matrix in invert_complex_mat");
-        if piv != col {
-            for c in 0..w {
-                aug.swap(col * w + c, piv * w + c);
-            }
-        }
-        let diag = aug[col * w + col];
-        for c in 0..w {
-            aug[col * w + c] = aug[col * w + c].div(diag);
-        }
-        for r in 0..n {
-            if r != col {
-                let f = aug[r * w + col];
-                if f.norm_sq() > 0.0 {
-                    for c in 0..w {
-                        aug[r * w + c] = aug[r * w + c].sub(f.mul(aug[col * w + c]));
-                    }
-                }
-            }
-        }
-    }
-    let mut inv = MatC::zeros(n);
-    for i in 0..n {
-        for j in 0..n {
-            inv.set(i, j, aug[i * w + (n + j)]);
-        }
-    }
-    inv
+    out
 }
 
 /// Deterministic Lanczos eigensolver with double full re-orthogonalization returning the lowest
@@ -772,9 +564,9 @@ fn q3_matvec(
     let mut hop1_ph = [C64::ONE; 12];
     let mut spin_ph = [C64::ONE; 12];
     for e in 0..12 {
-        hop0_ph[e] = C64::from_polar(flux[e]);
-        hop1_ph[e] = C64::from_polar(-flux[e]);
-        spin_ph[e] = C64::from_polar(2.0 * flux[e]);
+        hop0_ph[e] = C64::from_polar(1.0, flux[e]);
+        hop1_ph[e] = C64::from_polar(1.0, -flux[e]);
+        spin_ph[e] = C64::from_polar(1.0, 2.0 * flux[e]);
     }
 
     for (i0, &f0) in basis.f0_states.iter().enumerate() {
@@ -887,6 +679,7 @@ fn q3_matvec(
     }
 }
 
+#[derive(Serialize)]
 struct Q3VtRow {
     v_over_t: f64,
     v_smg: f64,
@@ -903,6 +696,7 @@ struct Q3VtRow {
     lanczos_residual: f64,
 }
 
+#[derive(Serialize)]
 struct CubeQ3Report {
     n_vertices: usize,
     n_edges: usize,
@@ -1388,6 +1182,7 @@ fn jw_sign_u32(state: u32, mode: usize) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct Z2SweepRow {
     h_elec: f64,
     k_plaq: f64,
@@ -1407,6 +1202,7 @@ struct Z2SweepRow {
     max_bilinear_condensate: f64,
 }
 
+#[derive(Serialize)]
 struct DynamicalZ2BackreactionReport {
     n_vertices: usize,
     n_edges: usize,
@@ -2214,6 +2010,7 @@ fn shamir_lowest_singular_value(ls: usize, b: f64) -> (f64, Vec<f64>) {
     (best_val, v0)
 }
 
+#[derive(Serialize)]
 struct DomainWallLsRow {
     ls: usize,
     m_res: f64,
@@ -2234,6 +2031,7 @@ struct DomainWallLsRow {
     weyl_pole_contrast_kz005: f64,
 }
 
+#[derive(Serialize)]
 struct D4DomainWallReport {
     m5: f64,
     decay_factor_r: f64,
@@ -2564,140 +2362,6 @@ fn run_part3_d4_domain_wall(mode: RunMode) -> D4DomainWallReport {
 // JSON SERIALIZATION & MAIN ENTRYPOINT
 // =========================================================================
 
-fn format_q3_vt_rows(rows: &[Q3VtRow], indent: &str) -> String {
-    let mut s = String::new();
-    s.push_str("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}  {{\n\
-             {indent}    \"v_over_t\": {},\n\
-             {indent}    \"v_smg\": {},\n\
-             {indent}    \"e0\": {},\n\
-             {indent}    \"e1\": {},\n\
-             {indent}    \"e2\": {},\n\
-             {indent}    \"delta_neutral\": {},\n\
-             {indent}    \"delta_sp_particle\": {},\n\
-             {indent}    \"delta_sp_hole\": {},\n\
-             {indent}    \"delta_smg\": {},\n\
-             {indent}    \"max_flavor_imbalance\": {},\n\
-             {indent}    \"cdw_order_param\": {},\n\
-             {indent}    \"sdw_order_param\": {},\n\
-             {indent}    \"lanczos_residual\": {}\n\
-             {indent}  }}{comma}\n",
-            fmt_f64(r.v_over_t),
-            fmt_f64(r.v_smg),
-            fmt_f64(r.e0),
-            fmt_f64(r.e1),
-            fmt_f64(r.e2),
-            fmt_f64(r.delta_neutral),
-            fmt_f64(r.delta_sp_particle),
-            fmt_f64(r.delta_sp_hole),
-            fmt_f64(r.delta_smg),
-            fmt_f64(r.max_flavor_imbalance),
-            fmt_f64(r.cdw_order_param),
-            fmt_f64(r.sdw_order_param),
-            fmt_f64(r.lanczos_residual),
-        ));
-    }
-    s.push_str(&format!("{indent}]"));
-    s
-}
-
-fn format_z2_rows(rows: &[Z2SweepRow], indent: &str) -> String {
-    let mut s = String::new();
-    s.push_str("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}  {{\n\
-             {indent}    \"h_elec\": {},\n\
-             {indent}    \"k_plaq\": {},\n\
-             {indent}    \"e0\": {},\n\
-             {indent}    \"delta_neutral\": {},\n\
-             {indent}    \"delta_sp\": {},\n\
-             {indent}    \"delta_smg\": {},\n\
-             {indent}    \"wilson_plaq_coupled\": {},\n\
-             {indent}    \"wilson_plaq_var\": {},\n\
-             {indent}    \"wilson_plaq_pure_gauge\": {},\n\
-             {indent}    \"wilson_plaq_static_charge\": {},\n\
-             {indent}    \"wilson_static_gauss_shift\": {},\n\
-             {indent}    \"wilson_dynamical_hopping_shift\": {},\n\
-             {indent}    \"wilson_backreaction_shift\": {},\n\
-             {indent}    \"avg_sigma_x\": {},\n\
-             {indent}    \"svn_fermion_gauge\": {},\n\
-             {indent}    \"max_bilinear_condensate\": {}\n\
-             {indent}  }}{comma}\n",
-            fmt_f64(r.h_elec),
-            fmt_f64(r.k_plaq),
-            fmt_f64(r.e0),
-            fmt_f64(r.delta_neutral),
-            fmt_f64(r.delta_sp),
-            fmt_f64(r.delta_smg),
-            fmt_f64(r.wilson_plaq_coupled),
-            fmt_f64(r.wilson_plaq_var),
-            fmt_f64(r.wilson_plaq_pure_gauge),
-            fmt_f64(r.wilson_plaq_static_charge),
-            fmt_f64(r.wilson_static_gauss_shift),
-            fmt_f64(r.wilson_dynamical_hopping_shift),
-            fmt_f64(r.wilson_backreaction_shift),
-            fmt_f64(r.avg_sigma_x),
-            fmt_f64(r.svn_fermion_gauge),
-            fmt_f64(r.max_bilinear_condensate),
-        ));
-    }
-    s.push_str(&format!("{indent}]"));
-    s
-}
-
-fn format_dw_rows(rows: &[DomainWallLsRow], indent: &str) -> String {
-    let mut s = String::new();
-    s.push_str("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{indent}  {{\n\
-             {indent}    \"ls\": {},\n\
-             {indent}    \"m_res\": {},\n\
-             {indent}    \"m_res_analytic_asymp\": {},\n\
-             {indent}    \"left_wall_s0_weight\": {},\n\
-             {indent}    \"left_half_weight\": {},\n\
-             {indent}    \"right_mirror_last_weight\": {},\n\
-             {indent}    \"right_half_weight\": {},\n\
-             {indent}    \"chiral_mode_overlap\": {},\n\
-             {indent}    \"g_phys_ieta_abs\": {},\n\
-             {indent}    \"g_phys_re_at_ieta\": {},\n\
-             {indent}    \"g_mirror_ieta_abs\": {},\n\
-             {indent}    \"g_mirror_re_at_0\": {},\n\
-             {indent}    \"phys_to_mirror_ratio_ieta\": {},\n\
-             {indent}    \"wall_cross_leakage_ieta\": {},\n\
-             {indent}    \"g_phys_weyl_pole_kz005\": {},\n\
-             {indent}    \"g_mirror_gapped_kz005\": {},\n\
-             {indent}    \"weyl_pole_contrast_kz005\": {}\n\
-             {indent}  }}{comma}\n",
-            r.ls,
-            fmt_f64(r.m_res),
-            fmt_f64(r.m_res_analytic_asymp),
-            fmt_f64(r.left_wall_s0_weight),
-            fmt_f64(r.left_half_weight),
-            fmt_f64(r.right_mirror_last_weight),
-            fmt_f64(r.right_half_weight),
-            fmt_f64(r.chiral_mode_overlap),
-            fmt_f64(r.g_phys_ieta_abs),
-            fmt_f64(r.g_phys_re_at_ieta),
-            fmt_f64(r.g_mirror_ieta_abs),
-            fmt_f64(r.g_mirror_re_at_0),
-            fmt_f64(r.phys_to_mirror_ratio_ieta),
-            fmt_f64(r.wall_cross_leakage_ieta),
-            fmt_f64(r.g_phys_weyl_pole_kz005),
-            fmt_f64(r.g_mirror_gapped_kz005),
-            fmt_f64(r.weyl_pole_contrast_kz005),
-        ));
-    }
-    s.push_str(&format!("{indent}]"));
-    s
-}
-
 fn build_json(
     mode: RunMode,
     wall_ms: f64,
@@ -2705,197 +2369,23 @@ fn build_json(
     p2: &DynamicalZ2BackreactionReport,
     p3: &D4DomainWallReport,
 ) -> String {
-    let ext_vt_json = match &p1.full_vt_scan_extended {
-        Some(rows) => format_q3_vt_rows(rows, "    "),
-        None => "null".to_string(),
-    };
-    format!(
-        "{{\n\
-         \"schema\": \"vibe-coupled-3d-chiral-smg-v1\",\n\
-         \"mode\": \"{}\",\n\
-         \"deterministic\": true,\n\
-         \"wall_ms\": {},\n\
-         \"cube_q3_smg_and_flux\": {{\n\
-           \"n_vertices\": {},\n\
-           \"n_edges\": {},\n\
-           \"n_plaquettes\": {},\n\
-           \"full_fock_dim\": {},\n\
-           \"sector_n4_n4_dim\": {},\n\
-           \"sector_charged_dim\": {},\n\
-           \"t_hop\": {},\n\
-           \"ref_v_over_t\": {},\n\
-           \"ref_delta_smg\": {},\n\
-           \"ref_max_flavor_imbalance\": {},\n\
-           \"ref_max_cross_flavor_bilinear\": {},\n\
-           \"ref_cdw_order_param\": {},\n\
-           \"ref_sdw_order_param\": {},\n\
-           \"sb_cdw_control_m\": {},\n\
-           \"sb_cdw_control_gap\": {},\n\
-           \"sb_cdw_control_order_param\": {},\n\
-           \"gap_to_condensate_contrast_ratio\": {},\n\
-           \"pure_gauge_plaquette_flux_err\": {},\n\
-           \"pure_gauge_phi0_spectrum_err\": {},\n\
-           \"pure_gauge_phi025_spectrum_err\": {},\n\
-           \"pure_gauge_curvature_err\": {},\n\
-           \"flux_phi0_e0\": {},\n\
-           \"flux_phi025_e0\": {},\n\
-           \"flux_tr_symmetry_err\": {},\n\
-           \"flux_curvature_d2e_dphi2\": {},\n\
-           \"luttinger_re_g0\": {},\n\
-           \"luttinger_abs_g_ieta\": {},\n\
-           \"luttinger_abs_g_i2eta\": {},\n\
-           \"luttinger_linear_zero_ratio\": {},\n\
-           \"luttinger_abs_sigma_ieta\": {},\n\
-           \"free_gapless_abs_g_ieta\": {},\n\
-           \"free_gapless_pole_to_zero_ratio\": {},\n\
-           \"free_cube_hop_pole_abs_g\": {},\n\
-           \"smg_at_free_pole_abs_g\": {},\n\
-           \"free_vs_smg_pole_suppression\": {},\n\
-           \"vt_scan_rows\": {},\n\
-           \"full_vt_scan_extended\": {}\n\
-         }},\n\
-         \"dynamical_z2_gauge_backreaction\": {{\n\
-           \"n_vertices\": {},\n\
-           \"n_edges\": {},\n\
-           \"n_plaquettes\": {},\n\
-           \"full_coupled_dim\": {},\n\
-           \"phys_gauss_dim\": {},\n\
-           \"charged_sector_dim\": {},\n\
-           \"full_space_gauss_comm_err\": {},\n\
-           \"ungauged_bare_hop_gauss_violation\": {},\n\
-           \"static_vs_dynamic_svn_shift\": {},\n\
-           \"sb_higgs_control_dim\": {},\n\
-           \"sb_higgs_control_condensate\": {},\n\
-           \"sb_higgs_control_gap\": {},\n\
-           \"spin10_u1_cubic_16\": {},\n\
-           \"spin10_su2_u1_16\": {},\n\
-           \"spin10_su3_u1_16\": {},\n\
-           \"spin10_grav_u1_16\": {},\n\
-           \"spin10_su3_cubic_16\": {},\n\
-           \"spin10_witten_doublets_16\": {},\n\
-           \"spin10_u1_cubic_15_obstruction\": {},\n\
-           \"spin10_grav_u1_15_obstruction\": {},\n\
-           \"spin10_15_is_odd_obstruction\": {},\n\
-           \"h_sweep_k08\": {},\n\
-           \"k_sweep_h10\": {}\n\
-         }},\n\
-         \"d4_kaplan_shamir_domain_wall\": {{\n\
-           \"m5\": {},\n\
-           \"decay_factor_r\": {},\n\
-           \"analytic_decay_slope\": {},\n\
-           \"fitted_decay_slope_8_to_16\": {},\n\
-           \"slope_rel_err\": {},\n\
-           \"delta_smg_mirror\": {},\n\
-           \"bz_grid_points\": {},\n\
-           \"max_gw_err\": {},\n\
-           \"max_g5_herm_err\": {},\n\
-           \"min_xdx_kernel_gap\": {},\n\
-           \"zero_mode_norm_k0\": {},\n\
-           \"doubler_torsion_count\": {},\n\
-           \"doubler_m2_count\": {},\n\
-           \"doubler_m3_count\": {},\n\
-           \"doubler_total_count\": {},\n\
-           \"doubler_min_w\": {},\n\
-           \"doubler_min_overlap_eig\": {},\n\
-           \"doubler_min_dw_singular_val_ls16\": {},\n\
-           \"d4_face_aniso_eps001\": {},\n\
-           \"z4_face_aniso_eps001\": {},\n\
-           \"d4_vs_z4_face_aniso_ratio\": {},\n\
-           \"dw_rows\": {}\n\
-         }},\n\
-         \"epistemic_scope_ledger\": {{\n\
-           \"cube_q3_smg_and_3d_flux_verified\": true,\n\
-           \"dynamical_z2_gauge_smg_backreaction_verified\": true,\n\
-           \"d4_domain_wall_and_mirror_smg_verified\": true,\n\
-           \"infinite_volume_continuum_3p1d_chiral_smg_su2_u1_proven\": false,\n\
-           \"continuum_nonabelian_dynamical_chiral_gauge_solved\": false\n\
-         }}\n\
-         }}\n",
-        mode.as_str(),
-        fmt_f64(wall_ms),
-        p1.n_vertices,
-        p1.n_edges,
-        p1.n_plaquettes,
-        p1.full_fock_dim,
-        p1.sector_n4_n4_dim,
-        p1.sector_charged_dim,
-        fmt_f64(p1.t_hop),
-        fmt_f64(p1.ref_v_over_t),
-        fmt_f64(p1.ref_delta_smg),
-        fmt_f64(p1.ref_max_flavor_imbalance),
-        fmt_f64(p1.ref_max_cross_flavor_bilinear),
-        fmt_f64(p1.ref_cdw_order_param),
-        fmt_f64(p1.ref_sdw_order_param),
-        fmt_f64(p1.sb_cdw_control_m),
-        fmt_f64(p1.sb_cdw_control_gap),
-        fmt_f64(p1.sb_cdw_control_order_param),
-        fmt_f64(p1.gap_to_condensate_contrast_ratio),
-        fmt_f64(p1.pure_gauge_plaquette_flux_err),
-        fmt_f64(p1.pure_gauge_phi0_spectrum_err),
-        fmt_f64(p1.pure_gauge_phi025_spectrum_err),
-        fmt_f64(p1.pure_gauge_curvature_err),
-        fmt_f64(p1.flux_phi0_e0),
-        fmt_f64(p1.flux_phi025_e0),
-        fmt_f64(p1.flux_tr_symmetry_err),
-        fmt_f64(p1.flux_curvature_d2e_dphi2),
-        fmt_f64(p1.luttinger_re_g0),
-        fmt_f64(p1.luttinger_abs_g_ieta),
-        fmt_f64(p1.luttinger_abs_g_i2eta),
-        fmt_f64(p1.luttinger_linear_zero_ratio),
-        fmt_f64(p1.luttinger_abs_sigma_ieta),
-        fmt_f64(p1.free_gapless_abs_g_ieta),
-        fmt_f64(p1.free_gapless_pole_to_zero_ratio),
-        fmt_f64(p1.free_cube_hop_pole_abs_g),
-        fmt_f64(p1.smg_at_free_pole_abs_g),
-        fmt_f64(p1.free_vs_smg_pole_suppression),
-        format_q3_vt_rows(&p1.vt_scan_rows, "    "),
-        ext_vt_json,
-        p2.n_vertices,
-        p2.n_edges,
-        p2.n_plaquettes,
-        p2.full_coupled_dim,
-        p2.phys_gauss_dim,
-        p2.charged_sector_dim,
-        fmt_f64(p2.full_space_gauss_comm_err),
-        fmt_f64(p2.ungauged_bare_hop_gauss_violation),
-        fmt_f64(p2.static_vs_dynamic_svn_shift),
-        p2.sb_higgs_control_dim,
-        fmt_f64(p2.sb_higgs_control_condensate),
-        fmt_f64(p2.sb_higgs_control_gap),
-        p2.spin10_u1_cubic_16,
-        p2.spin10_su2_u1_16,
-        p2.spin10_su3_u1_16,
-        p2.spin10_grav_u1_16,
-        p2.spin10_su3_cubic_16,
-        p2.spin10_witten_doublets_16,
-        p2.spin10_u1_cubic_15_obstruction,
-        p2.spin10_grav_u1_15_obstruction,
-        p2.spin10_15_is_odd_obstruction,
-        format_z2_rows(&p2.h_sweep_k08, "    "),
-        format_z2_rows(&p2.k_sweep_h10, "    "),
-        fmt_f64(p3.m5),
-        fmt_f64(p3.decay_factor_r),
-        fmt_f64(p3.analytic_decay_slope),
-        fmt_f64(p3.fitted_decay_slope_8_to_16),
-        fmt_f64(p3.slope_rel_err),
-        fmt_f64(p3.delta_smg_mirror),
-        p3.bz_grid_points,
-        fmt_f64(p3.max_gw_err),
-        fmt_f64(p3.max_g5_herm_err),
-        fmt_f64(p3.min_xdx_kernel_gap),
-        fmt_f64(p3.zero_mode_norm_k0),
-        p3.doubler_torsion_count,
-        p3.doubler_m2_count,
-        p3.doubler_m3_count,
-        p3.doubler_total_count,
-        fmt_f64(p3.doubler_min_w),
-        fmt_f64(p3.doubler_min_overlap_eig),
-        fmt_f64(p3.doubler_min_dw_singular_val_ls16),
-        fmt_f64(p3.d4_face_aniso_eps001),
-        fmt_f64(p3.z4_face_aniso_eps001),
-        fmt_f64(p3.d4_vs_z4_face_aniso_ratio),
-        format_dw_rows(&p3.dw_rows, "    "),
-    )
+    let report = serde_json::json!({
+        "schema": "vibe-coupled-3d-chiral-smg-v1",
+        "mode": mode.as_str(),
+        "deterministic": true,
+        "wall_ms": wall_ms,
+        "cube_q3_smg_and_flux": p1,
+        "dynamical_z2_gauge_backreaction": p2,
+        "d4_kaplan_shamir_domain_wall": p3,
+        "epistemic_scope_ledger": {
+            "cube_q3_smg_and_3d_flux_verified": true,
+            "dynamical_z2_gauge_smg_backreaction_verified": true,
+            "d4_domain_wall_and_mirror_smg_verified": true,
+            "infinite_volume_continuum_3p1d_chiral_smg_su2_u1_proven": false,
+            "continuum_nonabelian_dynamical_chiral_gauge_solved": false
+        }
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {

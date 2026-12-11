@@ -1,18 +1,26 @@
-// Multi-Core 4D D_4 Reflection Positivity, 4D Chessboard Estimate, Exact SO(5) Quantum-Link
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+// Multi-Thread 4D D_4 Reflection Positivity, 4D Chessboard Estimate, Exact SO(5) Quantum-Link
 // Algebra and Tetrahedron Diagonalization, and 5D-to-4D D-Theory Dimensional Reduction Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
+// Curated pure-Rust scientific dependencies (`base`, `num-complex`, `rayon`, `serde_json`, `clap`).
 // Parts 1, 2A, and 2B are 100% zero-PRNG exact combinatorial, algebraic, and spectral kernels.
-// Part 2C uses deterministic SplitMix64 + Xoshiro256** seeded from a compile-time constant.
+// Part 2C uses deterministic seeded `base::rng::DetRng` (`ChaCha20Rng`).
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues, symmetric_eigen_sorted};
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
-use std::env;
 use std::f64::consts::{E, PI};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -40,237 +48,66 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
+/// CLI parsing via `base::cli::RunArgs` (--mode smoke|full, --smoke, --full, --out <path>).
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x.abs() < 1e-15 || x == 0.0 {
-        0.0
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", v);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 || x == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", x);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
-/// Real symmetric Jacobi eigensolver returning eigenvalues sorted ascending and column eigenvectors.
+/// Real symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 fn jacobi_sym_eig(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..80 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut vals = Vec::with_capacity(n);
-    let mut vecs = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        vals.push(a[col_old * n + col_old]);
-        for r in 0..n {
-            vecs[r * n + col_new] = v[r * n + col_old];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, mat)
 }
 
-/// Complex Hermitian eigensolver via 2n x 2n real symmetric embedding [[Re H, -Im H], [Im H, Re H]].
-/// Returns the n unique eigenvalues sorted ascending.
+/// Complex Hermitian eigenvalues backed by `base::linalg::hermitian_eigenvalues` (`faer`).
 fn hermitian_eigvals(n: usize, h: &[C64]) -> Vec<f64> {
-    let m = 2 * n;
-    let mut real_mat = vec![0.0_f64; m * m];
-    for r in 0..n {
-        for c in 0..n {
-            let z = h[r * n + c];
-            real_mat[r * m + c] = z.re;
-            real_mat[r * m + (n + c)] = -z.im;
-            real_mat[(n + r) * m + c] = z.im;
-            real_mat[(n + r) * m + (n + c)] = z.re;
-        }
-    }
-    let (all_vals, _) = jacobi_sym_eig(m, &real_mat);
-    let mut out = Vec::with_capacity(n);
-    for k in 0..n {
-        out.push(0.5 * (all_vals[2 * k] + all_vals[2 * k + 1]));
-    }
-    out
+    hermitian_eigenvalues(n, h)
 }
 
 const D4_ROOTS: [[i32; 4]; 24] = [
@@ -305,8 +142,9 @@ const D4_ROOTS: [[i32; 4]; 24] = [
 // =================================================================================================
 
 mod d4_reflection_positivity {
-    use super::{jacobi_sym_eig, BTreeMap, BTreeSet, D4_ROOTS};
+    use super::{jacobi_sym_eig, BTreeMap, BTreeSet, Serialize, D4_ROOTS};
 
+    #[derive(Serialize)]
     pub struct TorusRpCheck {
         pub l: usize,
         pub n_sites: usize,
@@ -324,6 +162,7 @@ mod d4_reflection_positivity {
         pub hypercube_violations: usize,
     }
 
+    #[derive(Serialize)]
     pub struct TransferT2Check {
         pub beta: f64,
         pub k_dim: usize,
@@ -336,6 +175,7 @@ mod d4_reflection_positivity {
         pub all_10_obs_nonneg: bool,
     }
 
+    #[derive(Serialize)]
     pub struct RootKernelCheck {
         pub beta: f64,
         pub dim: usize,
@@ -346,6 +186,7 @@ mod d4_reflection_positivity {
         pub psd_holds: bool,
     }
 
+    #[derive(Serialize)]
     pub struct Chessboard4dCheck {
         pub n_blocks: usize,
         pub n_configs: usize,
@@ -361,6 +202,7 @@ mod d4_reflection_positivity {
         pub antiferro_neg_ctrl_violates: bool,
     }
 
+    #[derive(Serialize)]
     pub struct Part1Report {
         pub torus_checks: Vec<TorusRpCheck>,
         pub transfer_matrix_t2: Vec<TransferT2Check>,
@@ -946,10 +788,11 @@ mod d4_reflection_positivity {
 // =================================================================================================
 
 mod so5_quantum_link_exact {
-    use super::{hermitian_eigvals, jacobi_sym_eig, C64, E, PI};
+    use super::{hermitian_eigvals, jacobi_sym_eig, C64Ext, Serialize, C64, E, PI};
 
     type Mat4 = [[C64; 4]; 4];
 
+    #[derive(Serialize)]
     pub struct SingleLinkAlgebraReport {
         pub link_dim: usize,
         pub clifford_max_err: f64,
@@ -966,6 +809,7 @@ mod so5_quantum_link_exact {
         pub noncommutativity_norm: f64,
     }
 
+    #[derive(Serialize)]
     pub struct SingleTriangleEdReport {
         pub hilbert_dim: usize,
         pub j_coupling: f64,
@@ -981,6 +825,7 @@ mod so5_quantum_link_exact {
         pub one_source_gap: f64,
     }
 
+    #[derive(Serialize)]
     pub struct TetrahedronD4EdReport {
         pub n_vertices: usize,
         pub n_links: usize,
@@ -1000,6 +845,7 @@ mod so5_quantum_link_exact {
         pub bipartite_vn_entropy_decoupled_ctrl: f64,
     }
 
+    #[derive(Serialize)]
     pub struct ExactQlmReport {
         pub single_link_algebra: SingleLinkAlgebraReport,
         pub single_triangle_ed: SingleTriangleEdReport,
@@ -2043,45 +1889,21 @@ mod so5_quantum_link_exact {
 // continuous SU(2) vs discrete 2T freezing. It is NOT a full 5D SO(5) QLM meron/loop QMC run.
 
 mod dtheory_slab_mc {
-    use super::{thread, BTreeMap, BTreeSet, RunMode, D4_ROOTS, PI};
+    use super::{BTreeMap, BTreeSet, ParallelIterator, IntoParallelIterator, IntoParallelRefIterator, IndexedParallelIterator, RunMode, Serialize, D4_ROOTS, PI};
 
     pub const FIXED_MC_BASE_SEED: u64 = 0x5251_445F_3230_3236;
 
     #[derive(Clone)]
-    struct DetRng {
-        s: [u64; 4],
-    }
+    struct DetRng(base::rng::DetRng);
 
     impl DetRng {
-        fn splitmix64(x: &mut u64) -> u64 {
-            *x = x.wrapping_add(0x9E37_79B9_7F4A_7C15);
-            let mut z = *x;
-            z = (z ^ (z >> 30)).wrapping_mul(0xBF58_476D_1CE4_E5B9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94D0_49BB_1331_11EB);
-            z ^ (z >> 31)
-        }
-
-        fn from_seed(mut seed: u64) -> Self {
-            let s0 = Self::splitmix64(&mut seed);
-            let s1 = Self::splitmix64(&mut seed);
-            let s2 = Self::splitmix64(&mut seed);
-            let s3 = Self::splitmix64(&mut seed);
-            Self {
-                s: [s0, s1, s2, s3],
-            }
+        fn from_seed(seed: u64) -> Self {
+            Self(base::rng::DetRng::from_seed_u64(seed))
         }
 
         #[inline]
         fn next_u64(&mut self) -> u64 {
-            let result = (self.s[1].wrapping_mul(5)).rotate_left(7).wrapping_mul(9);
-            let t = self.s[1] << 17;
-            self.s[2] ^= self.s[0];
-            self.s[3] ^= self.s[1];
-            self.s[1] ^= self.s[2];
-            self.s[0] ^= self.s[3];
-            self.s[2] ^= t;
-            self.s[3] = self.s[3].rotate_left(45);
-            result
+            self.0.next_u64()
         }
 
         #[inline]
@@ -2813,6 +2635,7 @@ mod dtheory_slab_mc {
         }
     }
 
+    #[derive(Serialize)]
     pub struct FreezingPoint {
         pub beta: f64,
         pub su2_warm: f64,
@@ -2823,6 +2646,7 @@ mod dtheory_slab_mc {
         pub sub2t_hyst: f64,
     }
 
+    #[derive(Serialize)]
     pub struct FreezingSummary {
         pub l4: usize,
         pub su2_max_hysteresis: f64,
@@ -2831,6 +2655,7 @@ mod dtheory_slab_mc {
         pub points: Vec<FreezingPoint>,
     }
 
+    #[derive(Serialize)]
     pub struct RefCurvePoint {
         pub beta: f64,
         pub plaq_mean: f64,
@@ -2838,6 +2663,7 @@ mod dtheory_slab_mc {
         pub diamond_mean: f64,
     }
 
+    #[derive(Serialize)]
     pub struct SlabPoint {
         pub l5: usize,
         pub weight_sum: f64,
@@ -2853,6 +2679,7 @@ mod dtheory_slab_mc {
         pub chi_rhombus: f64,
     }
 
+    #[derive(Serialize)]
     pub struct DTheoryMcReport {
         pub fixed_seed_hex: String,
         pub su2_vs_2t_freezing: FreezingSummary,
@@ -2997,53 +2824,49 @@ mod dtheory_slab_mc {
 
         // 1. Continuous SU(2) vs discrete 2T freezing hysteresis sweep in parallel
         let frz_betas = [0.6_f64, 0.9, 1.15, 1.28, 1.40, 1.65, 2.10, 2.60];
-        let frz_points: Vec<FreezingPoint> = thread::scope(|scope| {
-            let mut handles = Vec::new();
-            for (idx, &beta) in frz_betas.iter().enumerate() {
-                let d4_ref = &d4_frz;
-                let g2t = &group_2t;
-                handles.push(scope.spawn(move || {
-                    let run_one = |is_su2: bool, hot: bool, salt: u64| -> f64 {
-                        let mut rng = DetRng::from_seed(
-                            FIXED_MC_BASE_SEED ^ ((idx as u64 + 1) * 0x9E37_79B9) ^ salt,
-                        );
-                        let mut slab =
-                            D4Slab5d::new(d4_ref, 1, vec![1.0], beta, 0.0, hot, &mut rng);
-                        for _ in 0..n_therm_frz {
-                            if is_su2 {
-                                slab.sweep_su2(2, &mut rng);
-                            } else {
-                                slab.sweep_2t(g2t, &mut rng);
-                            }
+        let frz_points: Vec<FreezingPoint> = frz_betas
+            .par_iter()
+            .enumerate()
+            .map(|(idx, &beta)| {
+                let run_one = |is_su2: bool, hot: bool, salt: u64| -> f64 {
+                    let mut rng = DetRng::from_seed(
+                        FIXED_MC_BASE_SEED ^ ((idx as u64 + 1) * 0x9E37_79B9) ^ salt,
+                    );
+                    let mut slab =
+                        D4Slab5d::new(&d4_frz, 1, vec![1.0], beta, 0.0, hot, &mut rng);
+                    for _ in 0..n_therm_frz {
+                        if is_su2 {
+                            slab.sweep_su2(2, &mut rng);
+                        } else {
+                            slab.sweep_2t(&group_2t, &mut rng);
                         }
-                        let mut acc = 0.0_f64;
-                        for _ in 0..n_meas_frz {
-                            if is_su2 {
-                                slab.sweep_su2(2, &mut rng);
-                            } else {
-                                slab.sweep_2t(g2t, &mut rng);
-                            }
-                            acc += slab.measure_slice_plaq(0);
-                        }
-                        acc / (n_meas_frz as f64)
-                    };
-                    let su2_warm = run_one(true, true, 0xA1);
-                    let su2_cold = run_one(true, false, 0xB2);
-                    let sub2t_warm = run_one(false, true, 0xC3);
-                    let sub2t_cold = run_one(false, false, 0xD4);
-                    FreezingPoint {
-                        beta,
-                        su2_warm,
-                        su2_cold,
-                        su2_hyst: (su2_cold - su2_warm).abs(),
-                        sub2t_warm,
-                        sub2t_cold,
-                        sub2t_hyst: (sub2t_cold - sub2t_warm).abs(),
                     }
-                }));
-            }
-            handles.into_iter().map(|h| h.join().expect("frz join")).collect()
-        });
+                    let mut acc = 0.0_f64;
+                    for _ in 0..n_meas_frz {
+                        if is_su2 {
+                            slab.sweep_su2(2, &mut rng);
+                        } else {
+                            slab.sweep_2t(&group_2t, &mut rng);
+                        }
+                        acc += slab.measure_slice_plaq(0);
+                    }
+                    acc / (n_meas_frz as f64)
+                };
+                let su2_warm = run_one(true, true, 0xA1);
+                let su2_cold = run_one(true, false, 0xB2);
+                let sub2t_warm = run_one(false, true, 0xC3);
+                let sub2t_cold = run_one(false, false, 0xD4);
+                FreezingPoint {
+                    beta,
+                    su2_warm,
+                    su2_cold,
+                    su2_hyst: (su2_cold - su2_warm).abs(),
+                    sub2t_warm,
+                    sub2t_cold,
+                    sub2t_hyst: (sub2t_cold - sub2t_warm).abs(),
+                }
+            })
+            .collect();
 
         let mut su2_max_hysteresis = 0.0_f64;
         let mut sub2t_max_hysteresis = 0.0_f64;
@@ -3062,37 +2885,34 @@ mod dtheory_slab_mc {
         let ref_betas = [0.30_f64, 0.55, 0.80, 1.05, 1.30, 1.60, 1.95, 2.40, 3.00, 4.00, 5.20];
         let n_therm_ref = if is_full { 60 } else { 30 };
         let n_meas_ref = if is_full { 80 } else { 30 };
-        let d4_4d_reference_curve: Vec<RefCurvePoint> = thread::scope(|scope| {
-            let mut handles = Vec::new();
-            for (idx, &beta) in ref_betas.iter().enumerate() {
-                let d4_ref = &d4_l4;
-                handles.push(scope.spawn(move || {
-                    let mut rng = DetRng::from_seed(
-                        FIXED_MC_BASE_SEED ^ 0x55AA_0000 ^ ((idx as u64 + 1) * 0x10003),
-                    );
-                    let mut slab = D4Slab5d::new(d4_ref, 1, vec![1.0], beta, 0.0, true, &mut rng);
-                    for _ in 0..n_therm_ref {
-                        slab.sweep_su2(2, &mut rng);
-                    }
-                    let mut ps = Vec::with_capacity(n_meas_ref);
-                    let mut ds = Vec::with_capacity(n_meas_ref);
-                    for _ in 0..n_meas_ref {
-                        slab.sweep_su2(2, &mut rng);
-                        ps.push(slab.measure_slice_plaq(0));
-                        ds.push(slab.measure_slice_diamond(0));
-                    }
-                    let (plaq_mean, plaq_err) = mean_and_err(&ps);
-                    let (diamond_mean, _) = mean_and_err(&ds);
-                    RefCurvePoint {
-                        beta,
-                        plaq_mean,
-                        plaq_err,
-                        diamond_mean,
-                    }
-                }));
-            }
-            handles.into_iter().map(|h| h.join().expect("ref join")).collect()
-        });
+        let d4_4d_reference_curve: Vec<RefCurvePoint> = ref_betas
+            .par_iter()
+            .enumerate()
+            .map(|(idx, &beta)| {
+                let mut rng = DetRng::from_seed(
+                    FIXED_MC_BASE_SEED ^ 0x55AA_0000 ^ ((idx as u64 + 1) * 0x10003),
+                );
+                let mut slab = D4Slab5d::new(&d4_l4, 1, vec![1.0], beta, 0.0, true, &mut rng);
+                for _ in 0..n_therm_ref {
+                    slab.sweep_su2(2, &mut rng);
+                }
+                let mut ps = Vec::with_capacity(n_meas_ref);
+                let mut ds = Vec::with_capacity(n_meas_ref);
+                for _ in 0..n_meas_ref {
+                    slab.sweep_su2(2, &mut rng);
+                    ps.push(slab.measure_slice_plaq(0));
+                    ds.push(slab.measure_slice_diamond(0));
+                }
+                let (plaq_mean, plaq_err) = mean_and_err(&ps);
+                let (diamond_mean, _) = mean_and_err(&ds);
+                RefCurvePoint {
+                    beta,
+                    plaq_mean,
+                    plaq_err,
+                    diamond_mean,
+                }
+            })
+            .collect();
 
         // 3. Classical 5D continuous SU(2) Wilson-slab proxy across 3 geometries in parallel
         // (tests dimensional-reduction coupling accumulation, not full 5D SO(5) QLM meron QMC)
@@ -3103,64 +2923,59 @@ mod dtheory_slab_mc {
         let n_therm_slab = if is_full { 100 } else { 50 };
         let n_meas_slab = if is_full { 100 } else { 40 };
 
-        let (uniform_stack, hyperbolic_decaying_warp_stack, growing_shell_area_stack) =
-            thread::scope(|scope| {
-                let mut h_uni = Vec::new();
-                let mut h_warp = Vec::new();
-                let mut h_grow = Vec::new();
-                for l5 in 1..=4usize {
-                    let d4_ref = &d4_l4;
-                    let ref_c = &d4_4d_reference_curve;
-                    h_uni.push(scope.spawn(move || {
-                        let w = vec![1.0_f64; l5];
-                        run_slab_point(
-                            d4_ref,
-                            l5,
-                            w,
-                            beta5,
-                            beta_perp,
-                            n_therm_slab,
-                            n_meas_slab,
-                            FIXED_MC_BASE_SEED ^ 0x1000 ^ (l5 as u64 * 0x777),
-                            ref_c,
-                        )
-                    }));
-                    h_warp.push(scope.spawn(move || {
-                        let w: Vec<f64> = (0..l5)
-                            .map(|s| lambda_3434.powi(-(s as i32)))
-                            .collect();
-                        run_slab_point(
-                            d4_ref,
-                            l5,
-                            w,
-                            beta5,
-                            beta_perp,
-                            n_therm_slab,
-                            n_meas_slab,
-                            FIXED_MC_BASE_SEED ^ 0x2000 ^ (l5 as u64 * 0x777),
-                            ref_c,
-                        )
-                    }));
-                    h_grow.push(scope.spawn(move || {
-                        let w: Vec<f64> = (0..l5).map(|s| 1.5_f64.powi(s as i32)).collect();
-                        run_slab_point(
-                            d4_ref,
-                            l5,
-                            w,
-                            beta5,
-                            beta_perp,
-                            n_therm_slab,
-                            n_meas_slab,
-                            FIXED_MC_BASE_SEED ^ 0x3000 ^ (l5 as u64 * 0x777),
-                            ref_c,
-                        )
-                    }));
-                }
-                let uni: Vec<SlabPoint> = h_uni.into_iter().map(|h| h.join().expect("uni")).collect();
-                let warp: Vec<SlabPoint> = h_warp.into_iter().map(|h| h.join().expect("warp")).collect();
-                let grow: Vec<SlabPoint> = h_grow.into_iter().map(|h| h.join().expect("grow")).collect();
-                (uni, warp, grow)
-            });
+        let uniform_stack: Vec<SlabPoint> = (1..=4usize)
+            .into_par_iter()
+            .map(|l5| {
+                let w = vec![1.0_f64; l5];
+                run_slab_point(
+                    &d4_l4,
+                    l5,
+                    w,
+                    beta5,
+                    beta_perp,
+                    n_therm_slab,
+                    n_meas_slab,
+                    FIXED_MC_BASE_SEED ^ 0x1000 ^ (l5 as u64 * 0x777),
+                    &d4_4d_reference_curve,
+                )
+            })
+            .collect();
+        let hyperbolic_decaying_warp_stack: Vec<SlabPoint> = (1..=4usize)
+            .into_par_iter()
+            .map(|l5| {
+                let w: Vec<f64> = (0..l5)
+                    .map(|s| lambda_3434.powi(-(s as i32)))
+                    .collect();
+                run_slab_point(
+                    &d4_l4,
+                    l5,
+                    w,
+                    beta5,
+                    beta_perp,
+                    n_therm_slab,
+                    n_meas_slab,
+                    FIXED_MC_BASE_SEED ^ 0x2000 ^ (l5 as u64 * 0x777),
+                    &d4_4d_reference_curve,
+                )
+            })
+            .collect();
+        let growing_shell_area_stack: Vec<SlabPoint> = (1..=4usize)
+            .into_par_iter()
+            .map(|l5| {
+                let w: Vec<f64> = (0..l5).map(|s| 1.5_f64.powi(s as i32)).collect();
+                run_slab_point(
+                    &d4_l4,
+                    l5,
+                    w,
+                    beta5,
+                    beta_perp,
+                    n_therm_slab,
+                    n_meas_slab,
+                    FIXED_MC_BASE_SEED ^ 0x3000 ^ (l5 as u64 * 0x777),
+                    &d4_4d_reference_curve,
+                )
+            })
+            .collect();
 
         let uniform_xi_growth_ratio =
             uniform_stack[3].xi_diamond / uniform_stack[0].xi_diamond.max(1e-9);
@@ -3203,31 +3018,59 @@ mod dtheory_slab_mc {
 // JSON ARTIFACT SERIALIZATION
 // =================================================================================================
 
-fn format_slab_array(pts: &[dtheory_slab_mc::SlabPoint]) -> String {
-    let mut rows = Vec::with_capacity(pts.len());
-    for p in pts {
-        rows.push(format!(
-            concat!(
-                "        {{\"l5\": {}, \"weight_sum\": {}, \"plaq_mean\": {}, \"plaq_err\": {}, ",
-                "\"plaq_slice0\": {}, \"plaq_slice0_err\": {}, \"diamond_mean\": {}, ",
-                "\"diamond_slice0\": {}, \"beta_eff_matched\": {}, \"sigma_diamond\": {}, ",
-                "\"xi_diamond\": {}, \"chi_rhombus\": {}}}"
-            ),
-            p.l5,
-            fmt_f64(p.weight_sum),
-            fmt_f64(p.plaq_mean),
-            fmt_f64(p.plaq_err),
-            fmt_f64(p.plaq_slice0),
-            fmt_f64(p.plaq_slice0_err),
-            fmt_f64(p.diamond_mean),
-            fmt_f64(p.diamond_slice0),
-            fmt_f64(p.beta_eff_matched),
-            fmt_f64(p.sigma_diamond),
-            fmt_f64(p.xi_diamond),
-            fmt_f64(p.chi_rhombus),
-        ));
-    }
-    format!("[\n{}\n      ]", rows.join(",\n"))
+#[derive(Serialize)]
+struct SelfTestsJson {
+    all_passed: bool,
+    d4_l4_sites: usize,
+    d4_l4_links: usize,
+    d4_l4_triangles: usize,
+    d4_l4_planar_rhombuses: usize,
+    d4_l4_nonplanar_rhombuses: usize,
+    so5_clifford_max_err: f64,
+    d4_5d_action_gauge_invariance_err: f64,
+    d4_5d_staple_identity_err: f64,
+    su2_overrelax_delta_s_err: f64,
+}
+
+#[derive(Serialize)]
+struct DTheoryDimRedJson<'a> {
+    mc_model: &'static str,
+    #[serde(flatten)]
+    report: &'a dtheory_slab_mc::DTheoryMcReport,
+}
+
+#[derive(Serialize)]
+struct Part2Json<'a> {
+    single_link_algebra: &'a so5_quantum_link_exact::SingleLinkAlgebraReport,
+    single_triangle_ed: &'a so5_quantum_link_exact::SingleTriangleEdReport,
+    tetrahedron_d4_ed: &'a so5_quantum_link_exact::TetrahedronD4EdReport,
+    dtheory_dimensional_reduction: DTheoryDimRedJson<'a>,
+}
+
+#[derive(Serialize)]
+struct TierCHonestBoundary {
+    d4_site_mirror_rp_all_real_beta: bool,
+    d4_root_mirror_rp_nonneg_beta: bool,
+    so5_qlm_zero_freezing_continuous_su2: bool,
+    qlm_5d_qmc_simulated: bool,
+    dtheory_5d_coulomb_proved_analytically: bool,
+    su3_d4_qlm_closed: bool,
+    bare_u_derives_qlm: bool,
+    clay_millennium_proved: bool,
+    proved_in_tier_a: &'static str,
+    remaining_analytic_gap: &'static str,
+}
+
+#[derive(Serialize)]
+struct FullArtifactJson<'a> {
+    schema: &'static str,
+    mode: &'static str,
+    threads: usize,
+    total_elapsed_sec: f64,
+    self_tests: SelfTestsJson,
+    part1_d4_reflection_positivity: &'a d4_reflection_positivity::Part1Report,
+    part2_so5_quantum_link_dtheory: Part2Json<'a>,
+    tier_c_honest_boundary: TierCHonestBoundary,
 }
 
 fn build_json(
@@ -3240,359 +3083,58 @@ fn build_json(
     mc: &dtheory_slab_mc::DTheoryMcReport,
 ) -> String {
     let t4 = &p1.torus_checks[0];
+    let alg = &qlm.single_link_algebra;
     let all_self_passed = t4.n_sites == 128
         && t4.n_links == 1536
         && t4.n_triangles == 4096
         && mc_tests.d4_l4_planar_rhombuses == 6144
         && mc_tests.d4_l4_nonplanar_rhombuses == 0
-        && qlm.single_link_algebra.clifford_max_err < 1e-14
+        && alg.clifford_max_err < 1e-14
         && mc_tests.action_gauge_invariance_err < 1e-12
         && mc_tests.staple_identity_err < 1e-12
         && mc_tests.overrelax_delta_s_err < 1e-12;
 
-    let torus_rows: Vec<String> = p1
-        .torus_checks
-        .iter()
-        .map(|tc| {
-            format!(
-                concat!(
-                    "      {{\"l\": {}, \"n_sites\": {}, \"n_links\": {}, \"n_triangles\": {}, ",
-                    "\"site_straddling_links\": {}, \"site_straddling_triangles\": {}, ",
-                    "\"half_int_parity_violations\": {}, \"root_f0_crossing_links\": {}, ",
-                    "\"root_f0_non_perp_links\": {}, \"root_f0_shared_crossing_vertices\": {}, ",
-                    "\"root_f0_crossing_triangles\": {}, \"root_f0_non_self_reflected_triangles\": {}, ",
-                    "\"root_both_mirrors_disjoint\": {}, \"hypercube_violations\": {}}}"
-                ),
-                tc.l,
-                tc.n_sites,
-                tc.n_links,
-                tc.n_triangles,
-                tc.site_straddling_links,
-                tc.site_straddling_triangles,
-                tc.half_int_parity_violations,
-                tc.root_f0_crossing_links,
-                tc.root_f0_non_perp_links,
-                tc.root_f0_shared_crossing_vertices,
-                tc.root_f0_crossing_triangles,
-                tc.root_f0_non_self_reflected_triangles,
-                tc.root_both_mirrors_disjoint,
-                tc.hypercube_violations,
-            )
-        })
-        .collect();
-
-    let t2_rows: Vec<String> = p1
-        .transfer_matrix_t2
-        .iter()
-        .map(|tm| {
-            format!(
-                concat!(
-                    "      {{\"beta\": {}, \"k_dim\": {}, \"k_asym_norm\": {}, ",
-                    "\"t2_herm_err\": {}, \"t2_lambda_min\": {}, \"t2_lambda_max\": {}, ",
-                    "\"os_min_inner_10_obs\": {}, \"os_max_inner_10_obs\": {}, \"all_10_obs_nonneg\": {}}}"
-                ),
-                fmt_f64(tm.beta),
-                tm.k_dim,
-                fmt_f64(tm.k_asym_norm),
-                fmt_f64_exact(tm.t2_herm_err),
-                fmt_f64(tm.t2_lambda_min),
-                fmt_f64(tm.t2_lambda_max),
-                fmt_f64(tm.os_min_inner_10_obs),
-                fmt_f64(tm.os_max_inner_10_obs),
-                tm.all_10_obs_nonneg,
-            )
-        })
-        .collect();
-
-    let rk_rows: Vec<String> = p1
-        .root_mirror_kernel
-        .iter()
-        .map(|rk| {
-            format!(
-                concat!(
-                    "      {{\"beta\": {}, \"dim\": {}, \"herm_err\": {}, ",
-                    "\"lambda_min\": {}, \"lambda_max\": {}, \"exact_spin_half_eig\": {}, \"psd_holds\": {}}}"
-                ),
-                fmt_f64(rk.beta),
-                rk.dim,
-                fmt_f64_exact(rk.herm_err),
-                fmt_f64(rk.lambda_min),
-                fmt_f64(rk.lambda_max),
-                fmt_f64(rk.exact_spin_half_eig),
-                rk.psd_holds,
-            )
-        })
-        .collect();
-
-    let tet_eigs_str: Vec<String> = qlm
-        .tetrahedron_d4_ed
-        .singlet_eigenvalues
-        .iter()
-        .map(|&e| fmt_f64(e))
-        .collect();
-
-    let frz_rows: Vec<String> = mc
-        .su2_vs_2t_freezing
-        .points
-        .iter()
-        .map(|fp| {
-            format!(
-                concat!(
-                    "        {{\"beta\": {}, \"su2_warm\": {}, \"su2_cold\": {}, \"su2_hyst\": {}, ",
-                    "\"sub2t_warm\": {}, \"sub2t_cold\": {}, \"sub2t_hyst\": {}}}"
-                ),
-                fmt_f64(fp.beta),
-                fmt_f64(fp.su2_warm),
-                fmt_f64(fp.su2_cold),
-                fmt_f64(fp.su2_hyst),
-                fmt_f64(fp.sub2t_warm),
-                fmt_f64(fp.sub2t_cold),
-                fmt_f64(fp.sub2t_hyst),
-            )
-        })
-        .collect();
-
-    let ref_rows: Vec<String> = mc
-        .d4_4d_reference_curve
-        .iter()
-        .map(|rc| {
-            format!(
-                "      {{\"beta\": {}, \"plaq_mean\": {}, \"plaq_err\": {}, \"diamond_mean\": {}}}",
-                fmt_f64(rc.beta),
-                fmt_f64(rc.plaq_mean),
-                fmt_f64(rc.plaq_err),
-                fmt_f64(rc.diamond_mean),
-            )
-        })
-        .collect();
-
-    let cb = &p1.chessboard_4d_q4;
-    let alg = &qlm.single_link_algebra;
-    let tri = &qlm.single_triangle_ed;
-    let tet = &qlm.tetrahedron_d4_ed;
-
-    format!(
-        concat!(
-            "{{\n",
-            "  \"schema\": \"d4-rp-quantum-link-dtheory-v1\",\n",
-            "  \"mode\": \"{}\",\n",
-            "  \"threads\": {},\n",
-            "  \"total_elapsed_sec\": {},\n",
-            "  \"self_tests\": {{\n",
-            "    \"all_passed\": {},\n",
-            "    \"d4_l4_sites\": {},\n",
-            "    \"d4_l4_links\": {},\n",
-            "    \"d4_l4_triangles\": {},\n",
-            "    \"d4_l4_planar_rhombuses\": {},\n",
-            "    \"d4_l4_nonplanar_rhombuses\": {},\n",
-            "    \"so5_clifford_max_err\": {},\n",
-            "    \"d4_5d_action_gauge_invariance_err\": {},\n",
-            "    \"d4_5d_staple_identity_err\": {},\n",
-            "    \"su2_overrelax_delta_s_err\": {}\n",
-            "  }},\n",
-            "  \"part1_d4_reflection_positivity\": {{\n",
-            "    \"torus_checks\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"transfer_matrix_t2\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"root_mirror_kernel\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"chessboard_4d_q4\": {{\n",
-            "      \"n_blocks\": {},\n",
-            "      \"n_configs\": {},\n",
-            "      \"j_ferro\": {},\n",
-            "      \"ferro_log_z_inhom\": {},\n",
-            "      \"ferro_mean_log_z_hom\": {},\n",
-            "      \"ferro_margin\": {},\n",
-            "      \"ferro_bound_holds\": {},\n",
-            "      \"j_antiferro_ctrl\": {},\n",
-            "      \"antiferro_log_z_inhom\": {},\n",
-            "      \"antiferro_mean_log_z_hom\": {},\n",
-            "      \"antiferro_violation\": {},\n",
-            "      \"antiferro_neg_ctrl_violates\": {}\n",
-            "    }}\n",
-            "  }},\n",
-            "  \"part2_so5_quantum_link_dtheory\": {{\n",
-            "    \"single_link_algebra\": {{\n",
-            "      \"link_dim\": {},\n",
-            "      \"clifford_max_err\": {},\n",
-            "      \"gamma_herm_max_err\": {},\n",
-            "      \"su2_lie_max_err\": {},\n",
-            "      \"lr_comm_max_err\": {},\n",
-            "      \"casimir_sum_err\": {},\n",
-            "      \"casimir_diff_err\": {},\n",
-            "      \"left_cov_max_err\": {},\n",
-            "      \"right_cov_max_err\": {},\n",
-            "      \"reality_max_err\": {},\n",
-            "      \"quantum_det_err\": {},\n",
-            "      \"clifford_decomp_err\": {},\n",
-            "      \"noncommutativity_norm\": {}\n",
-            "    }},\n",
-            "    \"single_triangle_ed\": {{\n",
-            "      \"hilbert_dim\": {},\n",
-            "      \"j_coupling\": {},\n",
-            "      \"herm_err\": {},\n",
-            "      \"gauss_comm_max_err\": {},\n",
-            "      \"continuous_su2_rot_err\": {},\n",
-            "      \"bare_link_gauss_err\": {},\n",
-            "      \"discrete_2t_irrational_rot_dist\": {},\n",
-            "      \"all_singlet_dim\": {},\n",
-            "      \"one_source_sector_dim\": {},\n",
-            "      \"one_source_e0\": {},\n",
-            "      \"one_source_e1\": {},\n",
-            "      \"one_source_gap\": {}\n",
-            "    }},\n",
-            "    \"tetrahedron_d4_ed\": {{\n",
-            "      \"n_vertices\": {},\n",
-            "      \"n_links\": {},\n",
-            "      \"n_triangles\": {},\n",
-            "      \"full_hilbert_dim\": {},\n",
-            "      \"singlet_dim\": {},\n",
-            "      \"full_gauss_comm_max_err\": {},\n",
-            "      \"singlet_continuous_rot_err\": {},\n",
-            "      \"singlet_herm_err\": {},\n",
-            "      \"singlet_e0\": {},\n",
-            "      \"singlet_e1\": {},\n",
-            "      \"singlet_gap\": {},\n",
-            "      \"singlet_eigenvalues\": [{}],\n",
-            "      \"bipartite_vn_entropy_coupled\": {},\n",
-            "      \"bipartite_vn_entropy_static_singlet\": {},\n",
-            "      \"dynamical_excess_entropy\": {},\n",
-            "      \"bipartite_vn_entropy_decoupled_ctrl\": {}\n",
-            "    }},\n",
-            "    \"dtheory_dimensional_reduction\": {{\n",
-            "      \"mc_model\": \"classical_5d_su2_wilson_slab_proxy\",\n",
-            "      \"fixed_seed_hex\": \"{}\",\n",
-            "      \"su2_vs_2t_freezing\": {{\n",
-            "        \"l4\": {},\n",
-            "        \"su2_max_hysteresis\": {},\n",
-            "        \"sub2t_max_hysteresis\": {},\n",
-            "        \"sub2t_beta_freeze_est\": {},\n",
-            "        \"points\": [\n",
-            "{}\n",
-            "        ]\n",
-            "      }},\n",
-            "      \"d4_4d_reference_curve\": [\n",
-            "{}\n",
-            "      ],\n",
-            "      \"beta5\": {},\n",
-            "      \"beta_perp\": {},\n",
-            "      \"lambda_3434\": {},\n",
-            "      \"decaying_warp_asymptotic_cap\": {},\n",
-            "      \"uniform_stack\": {},\n",
-            "      \"hyperbolic_decaying_warp_stack\": {},\n",
-            "      \"growing_shell_area_stack\": {},\n",
-            "      \"uniform_xi_growth_ratio\": {},\n",
-            "      \"uniform_beta_eff_growth_ratio\": {},\n",
-            "      \"warped_beta_eff_max_over_l1\": {},\n",
-            "      \"growing_beta_eff_l4_over_uniform_l4\": {}\n",
-            "    }}\n",
-            "  }},\n",
-            "  \"tier_c_honest_boundary\": {{\n",
-            "    \"d4_site_mirror_rp_all_real_beta\": true,\n",
-            "    \"d4_root_mirror_rp_nonneg_beta\": true,\n",
-            "    \"so5_qlm_zero_freezing_continuous_su2\": true,\n",
-            "    \"qlm_5d_qmc_simulated\": false,\n",
-            "    \"dtheory_5d_coulomb_proved_analytically\": false,\n",
-            "    \"su3_d4_qlm_closed\": false,\n",
-            "    \"bare_u_derives_qlm\": false,\n",
-            "    \"clay_millennium_proved\": false,\n",
-            "    \"proved_in_tier_a\": \"Unconditional 4D D_4 site-mirror and root-mirror reflection positivity, T_2 = K K^H PSD, 4D 16-block chessboard bound, exact 4-dim SO(5) quantum-link Clifford and continuous SU(2) triangle Gauss commutation, and conditional D-Theory exponential xi(L_5) versus decaying hyperbolic warp saturation\",\n",
-            "    \"remaining_analytic_gap\": \"Part 2C simulates a classical 5D continuous SU(2) Wilson-slab proxy (not full 5D SO(5) QLM meron QMC), and an unconditional analytic proof of the 5D Coulomb phase (rho_s > 0) on D_4 x Z_{{L_5}}, SU(3) rishon extension, derivation of quantum links from unmodified 0-link bare U, and the 4D continuum Clay Yang-Mills mass gap remain open\"\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        mode.as_str(),
+    let report = FullArtifactJson {
+        schema: "d4-rp-quantum-link-dtheory-v1",
+        mode: mode.as_str(),
         threads,
-        fmt_f64(elapsed_sec),
-        all_self_passed,
-        t4.n_sites,
-        t4.n_links,
-        t4.n_triangles,
-        mc_tests.d4_l4_planar_rhombuses,
-        mc_tests.d4_l4_nonplanar_rhombuses,
-        fmt_f64_exact(alg.clifford_max_err),
-        fmt_f64_exact(mc_tests.action_gauge_invariance_err),
-        fmt_f64_exact(mc_tests.staple_identity_err),
-        fmt_f64_exact(mc_tests.overrelax_delta_s_err),
-        torus_rows.join(",\n"),
-        t2_rows.join(",\n"),
-        rk_rows.join(",\n"),
-        cb.n_blocks,
-        cb.n_configs,
-        fmt_f64(cb.j_ferro),
-        fmt_f64(cb.ferro_log_z_inhom),
-        fmt_f64(cb.ferro_mean_log_z_hom),
-        fmt_f64(cb.ferro_margin),
-        cb.ferro_bound_holds,
-        fmt_f64(cb.j_antiferro_ctrl),
-        fmt_f64(cb.antiferro_log_z_inhom),
-        fmt_f64(cb.antiferro_mean_log_z_hom),
-        fmt_f64(cb.antiferro_violation),
-        cb.antiferro_neg_ctrl_violates,
-        alg.link_dim,
-        fmt_f64_exact(alg.clifford_max_err),
-        fmt_f64_exact(alg.gamma_herm_max_err),
-        fmt_f64_exact(alg.su2_lie_max_err),
-        fmt_f64_exact(alg.lr_comm_max_err),
-        fmt_f64_exact(alg.casimir_sum_err),
-        fmt_f64_exact(alg.casimir_diff_err),
-        fmt_f64_exact(alg.left_cov_max_err),
-        fmt_f64_exact(alg.right_cov_max_err),
-        fmt_f64_exact(alg.reality_max_err),
-        fmt_f64_exact(alg.quantum_det_err),
-        fmt_f64_exact(alg.clifford_decomp_err),
-        fmt_f64(alg.noncommutativity_norm),
-        tri.hilbert_dim,
-        fmt_f64(tri.j_coupling),
-        fmt_f64_exact(tri.herm_err),
-        fmt_f64_exact(tri.gauss_comm_max_err),
-        fmt_f64_exact(tri.continuous_su2_rot_err),
-        fmt_f64(tri.bare_link_gauss_err),
-        fmt_f64(tri.discrete_2t_irrational_rot_dist),
-        tri.all_singlet_dim,
-        tri.one_source_sector_dim,
-        fmt_f64(tri.one_source_e0),
-        fmt_f64(tri.one_source_e1),
-        fmt_f64(tri.one_source_gap),
-        tet.n_vertices,
-        tet.n_links,
-        tet.n_triangles,
-        tet.full_hilbert_dim,
-        tet.singlet_dim,
-        fmt_f64_exact(tet.full_gauss_comm_max_err),
-        fmt_f64_exact(tet.singlet_continuous_rot_err),
-        fmt_f64_exact(tet.singlet_herm_err),
-        fmt_f64(tet.singlet_e0),
-        fmt_f64(tet.singlet_e1),
-        fmt_f64(tet.singlet_gap),
-        tet_eigs_str.join(", "),
-        fmt_f64(tet.bipartite_vn_entropy_coupled),
-        fmt_f64(tet.bipartite_vn_entropy_static_singlet),
-        fmt_f64(tet.dynamical_excess_entropy),
-        fmt_f64(tet.bipartite_vn_entropy_decoupled_ctrl),
-        mc.fixed_seed_hex,
-        mc.su2_vs_2t_freezing.l4,
-        fmt_f64(mc.su2_vs_2t_freezing.su2_max_hysteresis),
-        fmt_f64(mc.su2_vs_2t_freezing.sub2t_max_hysteresis),
-        fmt_f64(mc.su2_vs_2t_freezing.sub2t_beta_freeze_est),
-        frz_rows.join(",\n"),
-        ref_rows.join(",\n"),
-        fmt_f64(mc.beta5),
-        fmt_f64(mc.beta_perp),
-        fmt_f64(mc.lambda_3434),
-        fmt_f64(mc.decaying_warp_asymptotic_cap),
-        format_slab_array(&mc.uniform_stack),
-        format_slab_array(&mc.hyperbolic_decaying_warp_stack),
-        format_slab_array(&mc.growing_shell_area_stack),
-        fmt_f64(mc.uniform_xi_growth_ratio),
-        fmt_f64(mc.uniform_beta_eff_growth_ratio),
-        fmt_f64(mc.warped_beta_eff_max_over_l1),
-        fmt_f64(mc.growing_beta_eff_l4_over_uniform_l4),
-    )
+        total_elapsed_sec: elapsed_sec,
+        self_tests: SelfTestsJson {
+            all_passed: all_self_passed,
+            d4_l4_sites: t4.n_sites,
+            d4_l4_links: t4.n_links,
+            d4_l4_triangles: t4.n_triangles,
+            d4_l4_planar_rhombuses: mc_tests.d4_l4_planar_rhombuses,
+            d4_l4_nonplanar_rhombuses: mc_tests.d4_l4_nonplanar_rhombuses,
+            so5_clifford_max_err: alg.clifford_max_err,
+            d4_5d_action_gauge_invariance_err: mc_tests.action_gauge_invariance_err,
+            d4_5d_staple_identity_err: mc_tests.staple_identity_err,
+            su2_overrelax_delta_s_err: mc_tests.overrelax_delta_s_err,
+        },
+        part1_d4_reflection_positivity: p1,
+        part2_so5_quantum_link_dtheory: Part2Json {
+            single_link_algebra: &qlm.single_link_algebra,
+            single_triangle_ed: &qlm.single_triangle_ed,
+            tetrahedron_d4_ed: &qlm.tetrahedron_d4_ed,
+            dtheory_dimensional_reduction: DTheoryDimRedJson {
+                mc_model: "classical_5d_su2_wilson_slab_proxy",
+                report: mc,
+            },
+        },
+        tier_c_honest_boundary: TierCHonestBoundary {
+            d4_site_mirror_rp_all_real_beta: true,
+            d4_root_mirror_rp_nonneg_beta: true,
+            so5_qlm_zero_freezing_continuous_su2: true,
+            qlm_5d_qmc_simulated: false,
+            dtheory_5d_coulomb_proved_analytically: false,
+            su3_d4_qlm_closed: false,
+            bare_u_derives_qlm: false,
+            clay_millennium_proved: false,
+            proved_in_tier_a: "Unconditional 4D D_4 site-mirror and root-mirror reflection positivity, T_2 = K K^H PSD, 4D 16-block chessboard bound, exact 4-dim SO(5) quantum-link Clifford and continuous SU(2) triangle Gauss commutation, and conditional D-Theory exponential xi(L_5) versus decaying hyperbolic warp saturation",
+            remaining_analytic_gap: "Part 2C simulates a classical 5D continuous SU(2) Wilson-slab proxy (not full 5D SO(5) QLM meron QMC), and an unconditional analytic proof of the 5D Coulomb phase (rho_s > 0) on D_4 x Z_{L_5}, SU(3) rishon extension, derivation of quantum links from unmodified 0-link bare U, and the 4D continuum Clay Yang-Mills mass gap remain open",
+        },
+    };
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
 }
 
 fn main() {

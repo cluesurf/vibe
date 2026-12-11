@@ -36,6 +36,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -1125,10 +1126,9 @@ assert(RUST.schema === 'vibe-archival-gw-seeg-callosotomy-audit-v1', `Unexpected
     assert(leanSrc.includes(`theorem ${thm}`), `Missing Lean headline theorem: ${thm}`)
   }
 
-  // Zero-dependency Rust crate + zero PRNG check
+  // Curated-dependency Rust crate + zero PRNG check
   const cargoToml = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depIdx = cargoToml.indexOf('[dependencies]')
-  assert(depIdx >= 0 && cargoToml.slice(depIdx + '[dependencies]'.length).trim() === '', 'Rust Cargo.toml must have zero external dependencies')
+  assertCuratedRustCargoToml(cargoToml, 'archival-gw-seeg-audit-rust/Cargo.toml')
   const rustSrc = readFileSync(RUST_SRC_PATH, 'utf8')
   assert(!/\brand::|\bStdRng\b|\bthread_rng\b/.test(rustSrc), 'Rust crate must be strictly zero-PRNG')
 
@@ -1140,8 +1140,8 @@ assert(RUST.schema === 'vibe-archival-gw-seeg-callosotomy-audit-v1', `Unexpected
   recordGate(
     'AEGN-5',
     'Tier A (Audit)',
-    'Lean 4.35.0 Grade-A Static Audit, Zero-Dep Rust Hygiene & Budgets',
-    `4/4 headline thm_aegn_* theorems verified, 0 sorry/admit/axiom/native_decide/open Classical/bare Mathlib; Rust 0 deps & 0 PRNG; RSS=${(rss / 1e6).toFixed(1)} MB, elapsed=${elapsed.toFixed(0)} ms`,
+    'Lean 4.35.0 Grade-A Static Audit, Curated-Dep Rust Hygiene & Budgets',
+    `4/4 headline thm_aegn_* theorems verified, 0 sorry/admit/axiom/native_decide/open Classical/bare Mathlib; curated Rust deps & 0 PRNG; RSS=${(rss / 1e6).toFixed(1)} MB, elapsed=${elapsed.toFixed(0)} ms`,
     t0,
   )
 }

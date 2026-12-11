@@ -59,6 +59,7 @@
 
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -1304,38 +1305,6 @@ function stripLeanCommentsStringAware(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split(/\r?\n/)
-  let activeDepSection: string | null = null
-  for (const rawLine of lines) {
-    const stripped = rawLine.replace(/#.*$/, '').trim()
-    if (stripped.length === 0) continue
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(stripped)
-    if (sectionMatch) {
-      const name = sectionMatch[1]!.trim()
-      if (
-        name === 'dependencies' ||
-        name === 'dev-dependencies' ||
-        name === 'build-dependencies' ||
-        name.startsWith('dependencies.') ||
-        name.startsWith('dev-dependencies.') ||
-        name.startsWith('build-dependencies.')
-      ) {
-        activeDepSection = name
-      } else {
-        activeDepSection = null
-      }
-      continue
-    }
-    if (activeDepSection !== null) {
-      assert(
-        false,
-        `External dependency entry forbidden in Cargo.toml [${activeDepSection}]: ${stripped}`,
-      )
-    }
-  }
-}
-
 function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
 
@@ -1417,7 +1386,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],

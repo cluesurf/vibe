@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // 3+1D Coupled Discrete Regge Gravity on D_4 vs Z^4:
 //   Part A: Coupled 3D Static-Slice Regge/Lichnerowicz Poisson Solver + RK4 Null Geodesic Lensing
 //           (Einstein factor-2 deflection 4GM/b vs Newtonian 2GM/b; D_4 O(a^4) vs Z^4 O(a^2)
@@ -11,15 +14,18 @@
 //            mass-independent Kretschmann curvature ceiling K <= 192 pi^2 G^2 rho_crit^2, and
 //            exact classical GR agreement at rho << rho_crit)
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope), zero PRNGs.
+// Curated pure-Rust scientific workspace (base, clap, serde_json), zero PRNGs.
 // CLI: [--smoke | --full] [--mode smoke|full] [--out <path>]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -48,47 +54,15 @@ struct CliConfig {
     threads: usize,
 }
 
+/// CLI options supporting `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires 'smoke' or 'full'");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: invalid --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!(
-                    "error: unsupported flag '{other}'; usage: [--smoke|--full] [--out <path>]"
-                );
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.map(PathBuf::from);
     let threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4)
@@ -98,39 +72,6 @@ fn parse_cli() -> CliConfig {
         out_path,
         threads,
     }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x == 0.0 || x.abs() < 1e-300 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float in JSON serialization: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1.0 && v.abs() < 1e8 {
-        format!("{v:.14}")
-    } else {
-        format!("{v:.14e}")
-    }
-}
-
-fn fmt_f64_vec(vals: &[f64]) -> String {
-    let mut s = String::from("[");
-    for (idx, &v) in vals.iter().enumerate() {
-        if idx > 0 {
-            s.push_str(", ");
-        }
-        s.push_str(&fmt_f64(v));
-    }
-    s.push(']');
-    s
 }
 
 // =================================================================================================
@@ -215,98 +156,74 @@ fn apply_3d_static_laplacian_parallel(
     n: usize,
     u: &[f64],
     out: &mut [f64],
-    threads: usize,
+    _threads: usize,
 ) {
     let n2 = n * n;
-    let slice_len = n2;
-    let interior_x = n - 2;
-    let chunk = (interior_x + threads - 1) / threads;
-    thread::scope(|s| {
-        for tid in 0..threads {
-            let x_start = 1 + tid * chunk;
-            let x_end = (x_start + chunk).min(n - 1);
-            if x_start >= x_end {
-                continue;
-            }
-            let out_ptr = out.as_mut_ptr() as usize;
-            s.spawn(move || {
-                let out_raw = out_ptr as *mut f64;
-                for ix in x_start..x_end {
-                    let bx = ix * slice_len;
-                    for iy in 1..(n - 1) {
-                        let bxy = bx + iy * n;
-                        for iz in 1..(n - 1) {
-                            let idx = bxy + iz;
-                            let val = match kind {
-                                LatticeKind::Z4 => {
-                                    6.0 * u[idx]
-                                        - (u[idx - n2]
-                                            + u[idx + n2]
-                                            + u[idx - n]
-                                            + u[idx + n]
-                                            + u[idx - 1]
-                                            + u[idx + 1])
-                                }
-                                LatticeKind::D4 => {
-                                    let ax = u[idx - n2]
-                                        + u[idx + n2]
-                                        + u[idx - n]
-                                        + u[idx + n]
-                                        + u[idx - 1]
-                                        + u[idx + 1];
-                                    let fd = u[idx - n2 - n]
-                                        + u[idx - n2 + n]
-                                        + u[idx + n2 - n]
-                                        + u[idx + n2 + n]
-                                        + u[idx - n2 - 1]
-                                        + u[idx - n2 + 1]
-                                        + u[idx + n2 - 1]
-                                        + u[idx + n2 + 1]
-                                        + u[idx - n - 1]
-                                        + u[idx - n + 1]
-                                        + u[idx + n - 1]
-                                        + u[idx + n + 1];
-                                    4.0 * u[idx] - (1.0 / 3.0) * ax - (1.0 / 6.0) * fd
-                                }
-                            };
-                            unsafe {
-                                *out_raw.add(idx) = val;
-                            }
+    out.par_chunks_mut(n2)
+        .enumerate()
+        .skip(1)
+        .take(n - 2)
+        .for_each(|(ix, out_plane)| {
+            let bx = ix * n2;
+            for iy in 1..(n - 1) {
+                let bxy = bx + iy * n;
+                for iz in 1..(n - 1) {
+                    let idx = bxy + iz;
+                    let val = match kind {
+                        LatticeKind::Z4 => {
+                            6.0 * u[idx]
+                                - (u[idx - n2]
+                                    + u[idx + n2]
+                                    + u[idx - n]
+                                    + u[idx + n]
+                                    + u[idx - 1]
+                                    + u[idx + 1])
                         }
-                    }
+                        LatticeKind::D4 => {
+                            let ax = u[idx - n2]
+                                + u[idx + n2]
+                                + u[idx - n]
+                                + u[idx + n]
+                                + u[idx - 1]
+                                + u[idx + 1];
+                            let fd = u[idx - n2 - n]
+                                + u[idx - n2 + n]
+                                + u[idx + n2 - n]
+                                + u[idx + n2 + n]
+                                + u[idx - n2 - 1]
+                                + u[idx - n2 + 1]
+                                + u[idx + n2 - 1]
+                                + u[idx + n2 + 1]
+                                + u[idx - n - 1]
+                                + u[idx - n + 1]
+                                + u[idx + n - 1]
+                                + u[idx + n + 1];
+                            4.0 * u[idx] - (1.0 / 3.0) * ax - (1.0 / 6.0) * fd
+                        }
+                    };
+                    out_plane[iy * n + iz] = val;
                 }
-            });
-        }
-    });
+            }
+        });
 }
 
-fn dot_interior(a: &[f64], b: &[f64], n: usize, threads: usize) -> f64 {
-    let chunk = (n - 2 + threads - 1) / threads;
-    let partials: Vec<f64> = thread::scope(|s| {
-        let mut handles = Vec::new();
-        for tid in 0..threads {
-            let x_start = 1 + tid * chunk;
-            let x_end = (x_start + chunk).min(n - 1);
-            if x_start >= x_end {
-                continue;
-            }
-            handles.push(s.spawn(move || {
-                let mut acc = 0.0;
-                for ix in x_start..x_end {
-                    let bx = ix * n * n;
-                    for iy in 1..(n - 1) {
-                        let bxy = bx + iy * n;
-                        for iz in 1..(n - 1) {
-                            let idx = bxy + iz;
-                            acc += a[idx] * b[idx];
-                        }
-                    }
+fn dot_interior(a: &[f64], b: &[f64], n: usize, _threads: usize) -> f64 {
+    let n2 = n * n;
+    let partials: Vec<f64> = (1..(n - 1))
+        .into_par_iter()
+        .map(|ix| {
+            let bx = ix * n2;
+            let mut acc = 0.0;
+            for iy in 1..(n - 1) {
+                let bxy = bx + iy * n;
+                for iz in 1..(n - 1) {
+                    let idx = bxy + iz;
+                    acc += a[idx] * b[idx];
                 }
-                acc
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+            }
+            acc
+        })
+        .collect();
     partials.into_iter().sum()
 }
 
@@ -376,52 +293,37 @@ fn solve_static_poisson_cg(
         }
         let alpha = rz / pap;
 
-        let chunk = (n - 2 + threads - 1) / threads;
-        let max_res_parts: Vec<(f64, f64)> = thread::scope(|s| {
-            let mut handles = Vec::new();
-            for tid in 0..threads {
-                let x_start = 1 + tid * chunk;
-                let x_end = (x_start + chunk).min(n - 1);
-                if x_start >= x_end {
-                    continue;
-                }
-                let u_ptr = u.as_mut_ptr() as usize;
-                let r_ptr = r_vec.as_mut_ptr() as usize;
-                let z_ptr = z_vec.as_mut_ptr() as usize;
-                let ap_ref = &ap;
-                let p_ref = &p_vec;
-                handles.push(s.spawn(move || {
-                    let u_raw = u_ptr as *mut f64;
-                    let r_raw = r_ptr as *mut f64;
-                    let z_raw = z_ptr as *mut f64;
-                    let mut local_rz = 0.0;
-                    let mut local_max = 0.0f64;
-                    for ix in x_start..x_end {
-                        let bx = ix * n * n;
-                        for iy in 1..(n - 1) {
-                            let bxy = bx + iy * n;
-                            for iz in 1..(n - 1) {
-                                let idx = bxy + iz;
-                                unsafe {
-                                    *u_raw.add(idx) += alpha * p_ref[idx];
-                                    let r_new = *r_raw.add(idx) - alpha * ap_ref[idx];
-                                    *r_raw.add(idx) = r_new;
-                                    let z_new = diag_inv * r_new;
-                                    *z_raw.add(idx) = z_new;
-                                    local_rz += r_new * z_new;
-                                    let ra = r_new.abs();
-                                    if ra > local_max {
-                                        local_max = ra;
-                                    }
-                                }
-                            }
+        let n2 = n * n;
+        let max_res_parts: Vec<(f64, f64)> = u
+            .par_chunks_mut(n2)
+            .zip(r_vec.par_chunks_mut(n2))
+            .zip(z_vec.par_chunks_mut(n2))
+            .zip(p_vec.par_chunks(n2))
+            .zip(ap.par_chunks(n2))
+            .skip(1)
+            .take(n - 2)
+            .map(|((((u_pl, r_pl), z_pl), p_pl), ap_pl)| {
+                let mut local_rz = 0.0;
+                let mut local_max = 0.0f64;
+                for iy in 1..(n - 1) {
+                    let row = iy * n;
+                    for iz in 1..(n - 1) {
+                        let k = row + iz;
+                        u_pl[k] += alpha * p_pl[k];
+                        let r_new = r_pl[k] - alpha * ap_pl[k];
+                        r_pl[k] = r_new;
+                        let z_new = diag_inv * r_new;
+                        z_pl[k] = z_new;
+                        local_rz += r_new * z_new;
+                        let ra = r_new.abs();
+                        if ra > local_max {
+                            local_max = ra;
                         }
                     }
-                    (local_rz, local_max)
-                }));
-            }
-            handles.into_iter().map(|h| h.join().unwrap()).collect()
-        });
+                }
+                (local_rz, local_max)
+            })
+            .collect();
         let rz_new: f64 = max_res_parts.iter().map(|x| x.0).sum();
         let max_res: f64 = max_res_parts
             .iter()
@@ -432,32 +334,20 @@ fn solve_static_poisson_cg(
         }
         let beta = rz_new / rz;
         rz = rz_new;
-        thread::scope(|s| {
-            for tid in 0..threads {
-                let x_start = 1 + tid * chunk;
-                let x_end = (x_start + chunk).min(n - 1);
-                if x_start >= x_end {
-                    continue;
-                }
-                let p_ptr = p_vec.as_mut_ptr() as usize;
-                let z_ref = &z_vec;
-                s.spawn(move || {
-                    let p_raw = p_ptr as *mut f64;
-                    for ix in x_start..x_end {
-                        let bx = ix * n * n;
-                        for iy in 1..(n - 1) {
-                            let bxy = bx + iy * n;
-                            for iz in 1..(n - 1) {
-                                let idx = bxy + iz;
-                                unsafe {
-                                    *p_raw.add(idx) = z_ref[idx] + beta * *p_raw.add(idx);
-                                }
-                            }
-                        }
+        p_vec
+            .par_chunks_mut(n2)
+            .zip(z_vec.par_chunks(n2))
+            .skip(1)
+            .take(n - 2)
+            .for_each(|(p_pl, z_pl)| {
+                for iy in 1..(n - 1) {
+                    let row = iy * n;
+                    for iz in 1..(n - 1) {
+                        let k = row + iz;
+                        p_pl[k] = z_pl[k] + beta * p_pl[k];
                     }
-                });
-            }
-        });
+                }
+            });
     }
 
     // Independently measure exact real-space residual ||(-Delta_lat) u - rhs||_inf on interior
@@ -666,7 +556,7 @@ fn trace_null_ray_rk4(
     (theta, max_ham_err)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct LensingImpactReport {
     impact_b: f64,
     theta_analytic_gr: f64,
@@ -684,6 +574,7 @@ struct LensingImpactReport {
     z4_over_d4_anisotropy_ratio: f64,
 }
 
+#[derive(Serialize)]
 struct PartAReport {
     r_box: usize,
     grid_n: usize,
@@ -892,114 +783,86 @@ fn run_part_a_lensing(mode: RunMode, threads: usize) -> PartAReport {
 
 /// Symmetric 10-component index order:
 /// 0: (0,0), 1: (0,1), 2: (0,2), 3: (0,3), 4: (1,1), 5: (1,2), 6: (1,3), 7: (2,2), 8: (2,3), 9: (3,3)
-#[inline]
-fn periodic_laplacian_10_range(
-    kind: LatticeKind,
-    l: usize,
-    field: &[[f64; 10]],
-    lap_raw: *mut [f64; 10],
-    x_start: usize,
-    x_end: usize,
-) {
-    for ix in x_start..x_end {
-        let xm = if ix == 0 { l - 1 } else { ix - 1 };
-        let xp = if ix + 1 == l { 0 } else { ix + 1 };
-        for iy in 0..l {
-            let ym = if iy == 0 { l - 1 } else { iy - 1 };
-            let yp = if iy + 1 == l { 0 } else { iy + 1 };
-            for iz in 0..l {
-                let zm = if iz == 0 { l - 1 } else { iz - 1 };
-                let zp = if iz + 1 == l { 0 } else { iz + 1 };
-                let idx = (ix * l + iy) * l + iz;
-                let c0 = field[idx];
-                let n_xm = field[(xm * l + iy) * l + iz];
-                let n_xp = field[(xp * l + iy) * l + iz];
-                let n_ym = field[(ix * l + ym) * l + iz];
-                let n_yp = field[(ix * l + yp) * l + iz];
-                let n_zm = field[(ix * l + iy) * l + zm];
-                let n_zp = field[(ix * l + iy) * l + zp];
-                let mut out = [0.0f64; 10];
-                match kind {
-                    LatticeKind::Z4 => {
-                        for c in 0..10 {
-                            out[c] = (n_xm[c]
-                                + n_xp[c]
-                                + n_ym[c]
-                                + n_yp[c]
-                                + n_zm[c]
-                                + n_zp[c])
-                                - 6.0 * c0[c];
-                        }
-                    }
-                    LatticeKind::D4 => {
-                        let d01mm = field[(xm * l + ym) * l + iz];
-                        let d01mp = field[(xm * l + yp) * l + iz];
-                        let d01pm = field[(xp * l + ym) * l + iz];
-                        let d01pp = field[(xp * l + yp) * l + iz];
-                        let d02mm = field[(xm * l + iy) * l + zm];
-                        let d02mp = field[(xm * l + iy) * l + zp];
-                        let d02pm = field[(xp * l + iy) * l + zm];
-                        let d02pp = field[(xp * l + iy) * l + zp];
-                        let d12mm = field[(ix * l + ym) * l + zm];
-                        let d12mp = field[(ix * l + ym) * l + zp];
-                        let d12pm = field[(ix * l + yp) * l + zm];
-                        let d12pp = field[(ix * l + yp) * l + zp];
-                        for c in 0..10 {
-                            let ax = n_xm[c]
-                                + n_xp[c]
-                                + n_ym[c]
-                                + n_yp[c]
-                                + n_zm[c]
-                                + n_zp[c];
-                            let fd = d01mm[c]
-                                + d01mp[c]
-                                + d01pm[c]
-                                + d01pp[c]
-                                + d02mm[c]
-                                + d02mp[c]
-                                + d02pm[c]
-                                + d02pp[c]
-                                + d12mm[c]
-                                + d12mp[c]
-                                + d12pm[c]
-                                + d12pp[c];
-                            out[c] = (1.0 / 3.0) * ax + (1.0 / 6.0) * fd - 4.0 * c0[c];
-                        }
-                    }
-                }
-                unsafe {
-                    *lap_raw.add(idx) = out;
-                }
-            }
-        }
-    }
-}
-
 fn periodic_laplacian_10_step(
     kind: LatticeKind,
     l: usize,
     field: &[[f64; 10]],
     lap: &mut [[f64; 10]],
-    threads: usize,
+    _threads: usize,
 ) {
-    if threads <= 1 {
-        periodic_laplacian_10_range(kind, l, field, lap.as_mut_ptr(), 0, l);
-        return;
-    }
-    let chunk = (l + threads - 1) / threads;
-    thread::scope(|s| {
-        for tid in 0..threads {
-            let x_start = tid * chunk;
-            let x_end = (x_start + chunk).min(l);
-            if x_start >= x_end {
-                continue;
+    let l2 = l * l;
+    lap.par_chunks_mut(l2)
+        .enumerate()
+        .for_each(|(ix, lap_plane)| {
+            let xm = if ix == 0 { l - 1 } else { ix - 1 };
+            let xp = if ix + 1 == l { 0 } else { ix + 1 };
+            for iy in 0..l {
+                let ym = if iy == 0 { l - 1 } else { iy - 1 };
+                let yp = if iy + 1 == l { 0 } else { iy + 1 };
+                for iz in 0..l {
+                    let zm = if iz == 0 { l - 1 } else { iz - 1 };
+                    let zp = if iz + 1 == l { 0 } else { iz + 1 };
+                    let idx = (ix * l + iy) * l + iz;
+                    let c0 = field[idx];
+                    let n_xm = field[(xm * l + iy) * l + iz];
+                    let n_xp = field[(xp * l + iy) * l + iz];
+                    let n_ym = field[(ix * l + ym) * l + iz];
+                    let n_yp = field[(ix * l + yp) * l + iz];
+                    let n_zm = field[(ix * l + iy) * l + zm];
+                    let n_zp = field[(ix * l + iy) * l + zp];
+                    let mut out = [0.0f64; 10];
+                    match kind {
+                        LatticeKind::Z4 => {
+                            for c in 0..10 {
+                                out[c] = (n_xm[c]
+                                    + n_xp[c]
+                                    + n_ym[c]
+                                    + n_yp[c]
+                                    + n_zm[c]
+                                    + n_zp[c])
+                                    - 6.0 * c0[c];
+                            }
+                        }
+                        LatticeKind::D4 => {
+                            let d01mm = field[(xm * l + ym) * l + iz];
+                            let d01mp = field[(xm * l + yp) * l + iz];
+                            let d01pm = field[(xp * l + ym) * l + iz];
+                            let d01pp = field[(xp * l + yp) * l + iz];
+                            let d02mm = field[(xm * l + iy) * l + zm];
+                            let d02mp = field[(xm * l + iy) * l + zp];
+                            let d02pm = field[(xp * l + iy) * l + zm];
+                            let d02pp = field[(xp * l + iy) * l + zp];
+                            let d12mm = field[(ix * l + ym) * l + zm];
+                            let d12mp = field[(ix * l + ym) * l + zp];
+                            let d12pm = field[(ix * l + yp) * l + zm];
+                            let d12pp = field[(ix * l + yp) * l + zp];
+                            for c in 0..10 {
+                                let ax = n_xm[c]
+                                    + n_xp[c]
+                                    + n_ym[c]
+                                    + n_yp[c]
+                                    + n_zm[c]
+                                    + n_zp[c];
+                                let fd = d01mm[c]
+                                    + d01mp[c]
+                                    + d01pm[c]
+                                    + d01pp[c]
+                                    + d02mm[c]
+                                    + d02mp[c]
+                                    + d02pm[c]
+                                    + d02pp[c]
+                                    + d12mm[c]
+                                    + d12mp[c]
+                                    + d12pm[c]
+                                    + d12pp[c];
+                                out[c] = (1.0 / 3.0) * ax + (1.0 / 6.0) * fd - 4.0 * c0[c];
+                            }
+                        }
+                    }
+                    lap_plane[iy * l + iz] = out;
+                }
             }
-            let lap_ptr = lap.as_mut_ptr() as usize;
-            s.spawn(move || {
-                periodic_laplacian_10_range(kind, l, field, lap_ptr as *mut [f64; 10], x_start, x_end);
-            });
-        }
-    });
+        });
 }
 
 /// Apply 3D spatial TT projector Lambda_{ij,kl}(n_hat) to spatial block (h_11, h_12, h_13, h_22, h_23, h_33).
@@ -1143,6 +1006,7 @@ fn spatial_hessian_h00_o4(arr: &[[f64; 10]], l: usize, ix: usize, iy: usize, iz:
     hess
 }
 
+#[derive(Serialize)]
 struct Spin2EigenmodeMeasurement {
     label: &'static str,
     m_vec: [isize; 3],
@@ -1153,6 +1017,7 @@ struct Spin2EigenmodeMeasurement {
     max_ghost_leakage_z4: f64,
 }
 
+#[derive(Serialize)]
 struct PartBReport {
     grid_l: usize,
     n_sites: usize,
@@ -1542,7 +1407,6 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
     let mut off_hess_h00_series: Vec<[[f64; 3]; 3]> = Vec::with_capacity(n_steps);
     let mut off_gauge_amp_series: Vec<f64> = Vec::with_capacity(n_steps);
 
-    let chunk = (n_sites + threads - 1) / threads;
     for step in 0..n_steps {
         let t = (step as f64) * dt;
         // Step 1
@@ -1553,24 +1417,15 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                 k1_v[idx][c] += st[c];
             }
         }
-        let h_ref = &h;
-        let v_ref = &v;
-        let tmp_ptr = tmp_h.as_mut_ptr() as usize;
-        thread::scope(|s| {
-            for tid in 0..threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(n_sites);
-                if start >= end { continue; }
-                s.spawn(move || {
-                    let tmp_raw = tmp_ptr as *mut [f64; 10];
-                    for i in start..end {
-                        for c in 0..10 {
-                            unsafe { (*tmp_raw.add(i))[c] = h_ref[i][c] + 0.5 * dt * v_ref[i][c]; }
-                        }
-                    }
-                });
-            }
-        });
+        tmp_h
+            .par_iter_mut()
+            .zip(h.par_iter())
+            .zip(v.par_iter())
+            .for_each(|((th, hi), vi)| {
+                for c in 0..10 {
+                    th[c] = hi[c] + 0.5 * dt * vi[c];
+                }
+            });
         // Step 2
         periodic_laplacian_10_step(LatticeKind::D4, l, &tmp_h, &mut k2_v, threads);
         for (ks, &idx) in src_indices.iter().enumerate() {
@@ -1579,24 +1434,16 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                 k2_v[idx][c] += st[c];
             }
         }
-        let k1v_ref = &k1_v;
-        thread::scope(|s| {
-            for tid in 0..threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(n_sites);
-                if start >= end { continue; }
-                s.spawn(move || {
-                    let tmp_raw = tmp_ptr as *mut [f64; 10];
-                    for i in start..end {
-                        for c in 0..10 {
-                            unsafe {
-                                (*tmp_raw.add(i))[c] = h_ref[i][c] + 0.5 * dt * (v_ref[i][c] + 0.5 * dt * k1v_ref[i][c]);
-                            }
-                        }
-                    }
-                });
-            }
-        });
+        tmp_h
+            .par_iter_mut()
+            .zip(h.par_iter())
+            .zip(v.par_iter())
+            .zip(k1_v.par_iter())
+            .for_each(|(((th, hi), vi), k1i)| {
+                for c in 0..10 {
+                    th[c] = hi[c] + 0.5 * dt * (vi[c] + 0.5 * dt * k1i[c]);
+                }
+            });
         // Step 3
         periodic_laplacian_10_step(LatticeKind::D4, l, &tmp_h, &mut k3_v, threads);
         for (ks, &idx) in src_indices.iter().enumerate() {
@@ -1605,24 +1452,16 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                 k3_v[idx][c] += st[c];
             }
         }
-        let k2v_ref = &k2_v;
-        thread::scope(|s| {
-            for tid in 0..threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(n_sites);
-                if start >= end { continue; }
-                s.spawn(move || {
-                    let tmp_raw = tmp_ptr as *mut [f64; 10];
-                    for i in start..end {
-                        for c in 0..10 {
-                            unsafe {
-                                (*tmp_raw.add(i))[c] = h_ref[i][c] + dt * (v_ref[i][c] + 0.5 * dt * k2v_ref[i][c]);
-                            }
-                        }
-                    }
-                });
-            }
-        });
+        tmp_h
+            .par_iter_mut()
+            .zip(h.par_iter())
+            .zip(v.par_iter())
+            .zip(k2_v.par_iter())
+            .for_each(|(((th, hi), vi), k2i)| {
+                for c in 0..10 {
+                    th[c] = hi[c] + dt * (vi[c] + 0.5 * dt * k2i[c]);
+                }
+            });
         // Step 4
         periodic_laplacian_10_step(LatticeKind::D4, l, &tmp_h, &mut k4_v, threads);
         for (ks, &idx) in src_indices.iter().enumerate() {
@@ -1631,33 +1470,22 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
                 k4_v[idx][c] += st[c];
             }
         }
-        let h_ptr = h.as_mut_ptr() as usize;
-        let v_ptr = v.as_mut_ptr() as usize;
-        let k3v_ref = &k3_v;
-        let k4v_ref = &k4_v;
-        thread::scope(|s| {
-            for tid in 0..threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(n_sites);
-                if start >= end { continue; }
-                s.spawn(move || {
-                    let h_raw = h_ptr as *mut [f64; 10];
-                    let v_raw = v_ptr as *mut [f64; 10];
-                    for i in start..end {
-                        for c in 0..10 {
-                            let vc = unsafe { (*v_raw.add(i))[c] };
-                            let k2h = vc + 0.5 * dt * k1v_ref[i][c];
-                            let k3h = vc + 0.5 * dt * k2v_ref[i][c];
-                            let k4h = vc + dt * k3v_ref[i][c];
-                            unsafe {
-                                (*h_raw.add(i))[c] += (dt / 6.0) * (vc + 2.0 * k2h + 2.0 * k3h + k4h);
-                                (*v_raw.add(i))[c] += (dt / 6.0) * (k1v_ref[i][c] + 2.0 * k2v_ref[i][c] + 2.0 * k3v_ref[i][c] + k4v_ref[i][c]);
-                            }
-                        }
-                    }
-                });
-            }
-        });
+        h.par_iter_mut()
+            .zip(v.par_iter_mut())
+            .zip(k1_v.par_iter())
+            .zip(k2_v.par_iter())
+            .zip(k3_v.par_iter())
+            .zip(k4_v.par_iter())
+            .for_each(|(((((hi, vi), k1i), k2i), k3i), k4i)| {
+                for c in 0..10 {
+                    let vc = vi[c];
+                    let k2h = vc + 0.5 * dt * k1i[c];
+                    let k3h = vc + 0.5 * dt * k2i[c];
+                    let k4h = vc + dt * k3i[c];
+                    hi[c] += (dt / 6.0) * (vc + 2.0 * k2h + 2.0 * k3h + k4h);
+                    vi[c] += (dt / 6.0) * (k1i[c] + 2.0 * k2i[c] + 2.0 * k3i[c] + k4i[c]);
+                }
+            });
 
         let t_next = ((step + 1) as f64) * dt;
         times.push(t_next);
@@ -1984,6 +1812,7 @@ fn run_part_b_spin2_waves(mode: RunMode, threads: usize) -> PartBReport {
 // 4. PART C: 3+1D SPHERICALLY SYMMETRIC HOLONOMY OPPENHEIMER-SNYDER COLLAPSE & 3D MASS RECONSTRUCTION
 // =================================================================================================
 
+#[derive(Serialize)]
 struct BounceMassRun {
     mass: f64,
     box_half_3d: f64,
@@ -2005,6 +1834,7 @@ struct BounceMassRun {
     adm_mass_conservation_err_3d: f64,
 }
 
+#[derive(Serialize)]
 struct PartCReport {
     reduction_model: &'static str,
     grid_n_3d: usize,
@@ -2338,6 +2168,16 @@ fn run_part_c_holonomy_bounce(mode: RunMode, threads: usize) -> PartCReport {
 // 5. JSON SERIALIZATION & UNIT TESTS
 // =================================================================================================
 
+#[derive(Serialize)]
+struct CoupledGravityReport<'a> {
+    mode: &'static str,
+    threads: usize,
+    wall_ms: f64,
+    part_a_lensing: &'a PartAReport,
+    part_b_spin2_waves: &'a PartBReport,
+    part_c_holonomy_bounce: &'a PartCReport,
+}
+
 fn format_json(
     mode: RunMode,
     wall_ms: f64,
@@ -2346,358 +2186,15 @@ fn format_json(
     b: &PartBReport,
     c: &PartCReport,
 ) -> String {
-    let mut s = String::from("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"threads\": {},\n", threads));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-
-    // Part A
-    s.push_str("  \"part_a_lensing\": {\n");
-    s.push_str(&format!("    \"r_box\": {},\n", a.r_box));
-    s.push_str(&format!("    \"grid_n\": {},\n", a.grid_n));
-    s.push_str(&format!("    \"n_sites\": {},\n", a.n_sites));
-    s.push_str(&format!("    \"gm\": {},\n", fmt_f64(a.gm)));
-    s.push_str(&format!("    \"z_half\": {},\n", fmt_f64(a.z_half)));
-    s.push_str(&format!(
-        "    \"d4_poisson_residual_inf\": {},\n",
-        fmt_f64(a.d4_poisson_residual_inf)
-    ));
-    s.push_str(&format!(
-        "    \"z4_poisson_residual_inf\": {},\n",
-        fmt_f64(a.z4_poisson_residual_inf)
-    ));
-    s.push_str(&format!("    \"d4_cg_iters\": {},\n", a.d4_cg_iters));
-    s.push_str(&format!("    \"z4_cg_iters\": {},\n", a.z4_cg_iters));
-    s.push_str(&format!(
-        "    \"max_null_hamiltonian_err\": {},\n",
-        fmt_f64(a.max_null_hamiltonian_err)
-    ));
-    s.push_str(&format!(
-        "    \"d4_potential_aniso_r2_36\": {},\n",
-        fmt_f64(a.d4_potential_aniso_r2_36)
-    ));
-    s.push_str(&format!(
-        "    \"z4_potential_aniso_r2_36\": {},\n",
-        fmt_f64(a.z4_potential_aniso_r2_36)
-    ));
-    s.push_str(&format!(
-        "    \"d4_potential_aniso_r2_144\": {},\n",
-        fmt_f64(a.d4_potential_aniso_r2_144)
-    ));
-    s.push_str(&format!(
-        "    \"z4_potential_aniso_r2_144\": {},\n",
-        fmt_f64(a.z4_potential_aniso_r2_144)
-    ));
-    s.push_str(&format!(
-        "    \"d4_aniso_halving_ratio_b4_to_b8\": {},\n",
-        fmt_f64(a.d4_aniso_halving_ratio_b4_to_b8)
-    ));
-    s.push_str(&format!(
-        "    \"z4_aniso_halving_ratio_b4_to_b8\": {},\n",
-        fmt_f64(a.z4_aniso_halving_ratio_b4_to_b8)
-    ));
-    s.push_str("    \"impact_reports\": [\n");
-    for (idx, r) in a.impact_reports.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"impact_b\": {},\n", fmt_f64(r.impact_b)));
-        s.push_str(&format!(
-            "        \"theta_analytic_gr\": {},\n",
-            fmt_f64(r.theta_analytic_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_d4_axis_gr\": {},\n",
-            fmt_f64(r.theta_d4_axis_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_d4_face_gr\": {},\n",
-            fmt_f64(r.theta_d4_face_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_d4_body_gr\": {},\n",
-            fmt_f64(r.theta_d4_body_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_d4_axis_newt\": {},\n",
-            fmt_f64(r.theta_d4_axis_newt)
-        ));
-        s.push_str(&format!(
-            "        \"einstein_factor_d4\": {},\n",
-            fmt_f64(r.einstein_factor_d4)
-        ));
-        s.push_str(&format!(
-            "        \"rel_err_d4_vs_4gm_b\": {},\n",
-            fmt_f64(r.rel_err_d4_vs_4gm_b)
-        ));
-        s.push_str(&format!(
-            "        \"theta_z4_axis_gr\": {},\n",
-            fmt_f64(r.theta_z4_axis_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_z4_face_gr\": {},\n",
-            fmt_f64(r.theta_z4_face_gr)
-        ));
-        s.push_str(&format!(
-            "        \"theta_z4_body_gr\": {},\n",
-            fmt_f64(r.theta_z4_body_gr)
-        ));
-        s.push_str(&format!(
-            "        \"d4_rotational_anisotropy\": {},\n",
-            fmt_f64(r.d4_rotational_anisotropy)
-        ));
-        s.push_str(&format!(
-            "        \"z4_rotational_anisotropy\": {},\n",
-            fmt_f64(r.z4_rotational_anisotropy)
-        ));
-        s.push_str(&format!(
-            "        \"z4_over_d4_anisotropy_ratio\": {}\n",
-            fmt_f64(r.z4_over_d4_anisotropy_ratio)
-        ));
-        s.push_str(if idx + 1 < a.impact_reports.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part B
-    s.push_str("  \"part_b_spin2_waves\": {\n");
-    s.push_str(&format!("    \"grid_l\": {},\n", b.grid_l));
-    s.push_str(&format!("    \"n_sites\": {},\n", b.n_sites));
-    s.push_str(&format!("    \"binary_omega\": {},\n", fmt_f64(b.binary_omega)));
-    s.push_str(&format!(
-        "    \"max_dedonder_div_residual_d4\": {},\n",
-        fmt_f64(b.max_dedonder_div_residual_d4)
-    ));
-    s.push_str(&format!(
-        "    \"probe_radii\": [{}],\n",
-        b.probe_radii
-            .iter()
-            .map(|v| v.to_string())
-            .collect::<Vec<_>>()
-            .join(", ")
-    ));
-    s.push_str(&format!(
-        "    \"amp_plus_d4\": {},\n",
-        fmt_f64_vec(&b.amp_plus_d4)
-    ));
-    s.push_str(&format!(
-        "    \"amp_cross_d4\": {},\n",
-        fmt_f64_vec(&b.amp_cross_d4)
-    ));
-    s.push_str(&format!(
-        "    \"r_times_amp_plus_d4\": {},\n",
-        fmt_f64_vec(&b.r_times_amp_plus_d4)
-    ));
-    s.push_str(&format!(
-        "    \"plus_cross_orthogonality_cos\": {},\n",
-        fmt_f64(b.plus_cross_orthogonality_cos)
-    ));
-    s.push_str(&format!(
-        "    \"measured_c_gw_d4\": {},\n",
-        fmt_f64(b.measured_c_gw_d4)
-    ));
-    s.push_str(&format!(
-        "    \"isaacson_flux_ratio_vs_quadrupole\": {},\n",
-        fmt_f64(b.isaacson_flux_ratio_vs_quadrupole)
-    ));
-    s.push_str(&format!(
-        "    \"binary_wave_ghost_on_axis_max\": {},\n",
-        fmt_f64(b.binary_wave_ghost_on_axis_max)
-    ));
-    s.push_str(&format!(
-        "    \"binary_wave_ghost_off_axis_ricci_max\": {},\n",
-        fmt_f64(b.binary_wave_ghost_off_axis_ricci_max)
-    ));
-    s.push_str(&format!(
-        "    \"binary_wave_off_axis_gauge_amp_ratio\": {},\n",
-        fmt_f64(b.binary_wave_off_axis_gauge_amp_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"binary_wave_off_axis_raw_trace_ratio\": {},\n",
-        fmt_f64(b.binary_wave_off_axis_raw_trace_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"binary_wave_ghost_ratio_far\": {},\n",
-        fmt_f64(b.binary_wave_ghost_ratio_far)
-    ));
-    s.push_str(&format!(
-        "    \"eigenmode_ghost_leakage_max\": {},\n",
-        fmt_f64(b.eigenmode_ghost_leakage_max)
-    ));
-    s.push_str(&format!(
-        "    \"v_ph_ratio_d4_m3_vs_m6_aniso_drop\": {},\n",
-        fmt_f64(b.v_ph_ratio_d4_m3_vs_m6_aniso_drop)
-    ));
-    s.push_str(&format!(
-        "    \"v_ph_ratio_z4_m3_vs_m6_aniso_drop\": {},\n",
-        fmt_f64(b.v_ph_ratio_z4_m3_vs_m6_aniso_drop)
-    ));
-    s.push_str("    \"eigenmodes\": [\n");
-    for (idx, em) in b.eigenmodes.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"label\": \"{}\",\n", em.label));
-        s.push_str(&format!(
-            "        \"m_vec\": [{}, {}, {}],\n",
-            em.m_vec[0], em.m_vec[1], em.m_vec[2]
-        ));
-        s.push_str(&format!("        \"kappa\": {},\n", fmt_f64(em.kappa)));
-        s.push_str(&format!("        \"v_ph_d4\": {},\n", fmt_f64(em.v_ph_d4)));
-        s.push_str(&format!("        \"v_ph_z4\": {},\n", fmt_f64(em.v_ph_z4)));
-        s.push_str(&format!(
-            "        \"max_ghost_leakage_d4\": {},\n",
-            fmt_f64(em.max_ghost_leakage_d4)
-        ));
-        s.push_str(&format!(
-            "        \"max_ghost_leakage_z4\": {}\n",
-            fmt_f64(em.max_ghost_leakage_z4)
-        ));
-        s.push_str(if idx + 1 < b.eigenmodes.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"bz_kappas\": {},\n",
-        fmt_f64_vec(&b.bz_kappas)
-    ));
-    s.push_str(&format!(
-        "    \"bz_d4_anisotropies\": {},\n",
-        fmt_f64_vec(&b.bz_d4_anisotropies)
-    ));
-    s.push_str(&format!(
-        "    \"bz_z4_anisotropies\": {},\n",
-        fmt_f64_vec(&b.bz_z4_anisotropies)
-    ));
-    s.push_str(&format!(
-        "    \"bz_z4_over_d4_at_k04\": {},\n",
-        fmt_f64(b.bz_z4_over_d4_at_k04)
-    ));
-    s.push_str(&format!(
-        "    \"bz_d4_halving_ratio\": {},\n",
-        fmt_f64(b.bz_d4_halving_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"bz_z4_halving_ratio\": {}\n",
-        fmt_f64(b.bz_z4_halving_ratio)
-    ));
-    s.push_str("  },\n");
-
-    // Part C
-    s.push_str("  \"part_c_holonomy_bounce\": {\n");
-    s.push_str(&format!(
-        "    \"reduction_model\": \"{}\",\n",
-        c.reduction_model
-    ));
-    s.push_str(&format!("    \"grid_n_3d\": {},\n", c.grid_n_3d));
-    s.push_str(&format!("    \"g_newton\": {},\n", fmt_f64(c.g_newton)));
-    s.push_str(&format!("    \"rho_crit\": {},\n", fmt_f64(c.rho_crit)));
-    s.push_str(&format!(
-        "    \"kretschmann_ceiling_analytic\": {},\n",
-        fmt_f64(c.kretschmann_ceiling_analytic)
-    ));
-    s.push_str(&format!(
-        "    \"classical_gr_r_ratio_min\": {},\n",
-        fmt_f64(c.classical_gr_r_ratio_min)
-    ));
-    s.push_str(&format!(
-        "    \"classical_gr_kretschmann_blowup_factor\": {},\n",
-        fmt_f64(c.classical_gr_kretschmann_blowup_factor)
-    ));
-    s.push_str(&format!(
-        "    \"low_density_ratios\": {},\n",
-        fmt_f64_vec(&c.low_density_ratios)
-    ));
-    s.push_str(&format!(
-        "    \"low_density_h2_rel_errs\": {},\n",
-        fmt_f64_vec(&c.low_density_h2_rel_errs)
-    ));
-    s.push_str(&format!(
-        "    \"low_density_r_rel_errs\": {},\n",
-        fmt_f64_vec(&c.low_density_r_rel_errs)
-    ));
-    s.push_str("    \"mass_runs\": [\n");
-    for (idx, m) in c.mass_runs.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"mass\": {},\n", fmt_f64(m.mass)));
-        s.push_str(&format!("        \"box_half_3d\": {},\n", fmt_f64(m.box_half_3d)));
-        s.push_str(&format!(
-            "        \"r_min_analytic\": {},\n",
-            fmt_f64(m.r_min_analytic)
-        ));
-        s.push_str(&format!(
-            "        \"r_min_observed\": {},\n",
-            fmt_f64(m.r_min_observed)
-        ));
-        s.push_str(&format!(
-            "        \"r_bounce_rel_err\": {},\n",
-            fmt_f64(m.r_bounce_rel_err)
-        ));
-        s.push_str(&format!(
-            "        \"rho_peak_over_crit\": {},\n",
-            fmt_f64(m.rho_peak_over_crit)
-        ));
-        s.push_str(&format!(
-            "        \"v_at_bounce_abs\": {},\n",
-            fmt_f64(m.v_at_bounce_abs)
-        ));
-        s.push_str(&format!(
-            "        \"r_ddot_at_bounce\": {},\n",
-            fmt_f64(m.r_ddot_at_bounce)
-        ));
-        s.push_str(&format!(
-            "        \"r_ddot_analytic\": {},\n",
-            fmt_f64(m.r_ddot_analytic)
-        ));
-        s.push_str(&format!(
-            "        \"max_energy_drift\": {},\n",
-            fmt_f64(m.max_energy_drift)
-        ));
-        s.push_str(&format!(
-            "        \"misner_sharp_mass_drift\": {},\n",
-            fmt_f64(m.misner_sharp_mass_drift)
-        ));
-        s.push_str(&format!(
-            "        \"kretschmann_peak_observed\": {},\n",
-            fmt_f64(m.kretschmann_peak_observed)
-        ));
-        s.push_str(&format!(
-            "        \"kretschmann_ceiling_analytic\": {},\n",
-            fmt_f64(m.kretschmann_ceiling_analytic)
-        ));
-        s.push_str(&format!(
-            "        \"kretschmann_ext_at_bounce\": {},\n",
-            fmt_f64(m.kretschmann_ext_at_bounce)
-        ));
-        s.push_str(&format!(
-            "        \"time_symmetry_rel_err\": {},\n",
-            fmt_f64(m.time_symmetry_rel_err)
-        ));
-        s.push_str(&format!(
-            "        \"trajectory_radii_3d\": {},\n",
-            fmt_f64_vec(&m.trajectory_radii_3d)
-        ));
-        s.push_str(&format!(
-            "        \"adm_mass_errs_trajectory_3d\": {},\n",
-            fmt_f64_vec(&m.adm_mass_errs_trajectory_3d)
-        ));
-        s.push_str(&format!(
-            "        \"adm_mass_conservation_err_3d\": {}\n",
-            fmt_f64(m.adm_mass_conservation_err_3d)
-        ));
-        s.push_str(if idx + 1 < c.mass_runs.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = CoupledGravityReport {
+        mode: mode.as_str(),
+        threads,
+        wall_ms,
+        part_a_lensing: a,
+        part_b_spin2_waves: b,
+        part_c_holonomy_bounce: c,
+    };
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON output")
 }
 
 fn main() {

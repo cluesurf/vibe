@@ -1,9 +1,18 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Exact 3D and 4D non-Abelian SU(2), Q_8, SU(3), and Delta(27) dynamical quantum-link QCA engine.
 //
-// Zero external dependencies (std only), strictly deterministic (zero PRNG),
-// exact sparse unitary Trotter evolution, exact Jacobi eigendecomposition, and
+// Strictly deterministic (zero PRNG), exact sparse unitary Trotter evolution,
+// exact symmetric/Hermitian eigendecomposition via `base::linalg`, and
 // full-reorthogonalized Lanczos spectral solver.
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues, symmetric_eigen_sorted};
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
@@ -14,78 +23,46 @@ use std::time::Instant;
 // COMPLEX ARITHMETIC & LINEAR ALGEBRA KERNEL
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Self::new(re, 0.0)
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::from_polar(1.0, theta)
     }
 }
 
@@ -282,148 +259,17 @@ fn vec_diff_norm_c(a: &[C64], b: &[C64]) -> f64 {
         .sqrt()
 }
 
-/// Real symmetric Jacobi eigendecomposition (cyclic sweeps, deterministic).
+/// Real symmetric eigendecomposition via `base::linalg::symmetric_eigen_sorted`.
 /// Returns `(eigenvalues_sorted_asc, eigenvectors_as_columns_in_row_major_n_by_n)`.
 fn jacobi_sym_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    assert_eq!(a_in.len(), n * n);
-    let mut a = a_in.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    if n <= 1 {
-        let evals = if n == 1 { vec![a[0]] } else { vec![] };
-        return (evals, v);
-    }
-
-    let max_sweeps = 120usize;
-    for _sweep in 0..max_sweeps {
-        let mut off_norm_sq = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let x = a[p * n + q];
-                off_norm_sq += x * x;
-            }
-        }
-        if off_norm_sq.sqrt() < 1e-15 {
-            break;
-        }
-        let thresh = if _sweep < 4 {
-            0.2 * off_norm_sq.sqrt() / ((n * n) as f64)
-        } else {
-            0.0
-        };
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() <= thresh || apq.abs() < 1e-18 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let h = t * apq;
-                a[p * n + p] = app - h;
-                a[q * n + q] = aqq + h;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp;
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq;
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = c * vkp - s * vkq;
-                    v[k * n + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-    }
-
-    let mut idx: Vec<usize> = (0..n).collect();
-    idx.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in idx.iter().enumerate() {
-        evals.push(a[col_old * n + col_old]);
-        for row in 0..n {
-            evecs[row * n + col_new] = v[row * n + col_old];
-        }
-    }
-    // Single deterministic modified Gram-Schmidt polish on eigenvector columns for machine-precision unitarity
-    for c in 0..n {
-        for prev in 0..c {
-            let mut dot = 0.0_f64;
-            for r in 0..n {
-                dot += evecs[r * n + prev] * evecs[r * n + c];
-            }
-            for r in 0..n {
-                evecs[r * n + c] -= dot * evecs[r * n + prev];
-            }
-        }
-        let mut nrm_sq = 0.0_f64;
-        for r in 0..n {
-            nrm_sq += evecs[r * n + c] * evecs[r * n + c];
-        }
-        let inv_nrm = 1.0 / nrm_sq.sqrt();
-        for r in 0..n {
-            evecs[r * n + c] *= inv_nrm;
-        }
-    }
-    (evals, evecs)
+    symmetric_eigen_sorted(n, a_in)
 }
 
 /// Exact von Neumann entropy `S = -sum lambda ln lambda` of an `n x n` Hermitian PSD matrix `rho`.
-/// Uses the `2n x 2n` real symmetric lift `[[Re rho, -Im rho], [Im rho, Re rho]]`, whose spectrum
-/// consists of exact doubled eigenvalues of `rho`.
 fn hermitian_psd_entropy(rho: &MatC) -> f64 {
-    let n = rho.n;
-    let m = 2 * n;
-    let mut real_lift = vec![0.0_f64; m * m];
-    for i in 0..n {
-        for j in 0..n {
-            let z = rho.get(i, j);
-            real_lift[i * m + j] = z.re;
-            real_lift[(i + n) * m + (j + n)] = z.re;
-            real_lift[i * m + (j + n)] = -z.im;
-            real_lift[(i + n) * m + j] = z.im;
-        }
-    }
-    // Symmetrize numerically before Jacobi
-    for i in 0..m {
-        for j in (i + 1)..m {
-            let avg = 0.5 * (real_lift[i * m + j] + real_lift[j * m + i]);
-            real_lift[i * m + j] = avg;
-            real_lift[j * m + i] = avg;
-        }
-    }
-    let (evals_2n, _) = jacobi_sym_eigen(&real_lift, m);
-    // Every eigenvalue of rho appears with multiplicity 2 in the real lift.
+    let evals = hermitian_eigenvalues(rho.n, &rho.data);
     let mut entropy = 0.0_f64;
-    for k in (0..m).step_by(2) {
-        let lam = 0.5 * (evals_2n[k] + evals_2n[k + 1]);
+    for &lam in &evals {
         if lam > 1e-14 {
             entropy -= lam * lam.ln();
         }
@@ -642,6 +488,7 @@ fn q8_re_trace(g: usize) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct CubeQ8BianchiReport {
     vertices: usize,
     edges: usize,
@@ -777,6 +624,7 @@ fn run_cube_q8_bianchi() -> CubeQ8BianchiReport {
     }
 }
 
+#[derive(Serialize)]
 struct K4GapRow {
     g_sq: f64,
     e0: f64,
@@ -788,6 +636,7 @@ struct K4GapRow {
     face_symmetry_spread: f64,
 }
 
+#[derive(Serialize)]
 struct TetrahedronK4Q8Report {
     vertices: usize,
     edges: usize,
@@ -1629,6 +1478,7 @@ impl SpinNetGraph {
     }
 }
 
+#[derive(Serialize)]
 struct SpinNetSweepRow {
     g_sq: f64,
     e0: f64,
@@ -1642,6 +1492,7 @@ struct SpinNetSweepRow {
     decoupled_entanglement: f64,
 }
 
+#[derive(Serialize)]
 struct SpinNetQcaReport {
     name: &'static str,
     vertices: usize,
@@ -1979,6 +1830,7 @@ fn d27_re_tr_over_3(g: usize) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct Delta27GroupReport {
     order: usize,
     closure_pairs: usize,
@@ -1993,6 +1845,7 @@ struct Delta27GroupReport {
     negative_center_trace_count: usize,
 }
 
+#[derive(Serialize)]
 struct Delta27TwoPlaqReport {
     hilbert_dim: usize,
     gens_count: usize,
@@ -2544,6 +2397,7 @@ fn su3_f_abc(a: usize, b: usize, c: usize) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct Su3RishonBaryonReport {
     hermiticity_err: f64,
     trace_err: f64,
@@ -3069,50 +2923,13 @@ fn run_su3_rishon_baryon() -> Su3RishonBaryonReport {
     }
 }
 
-fn fmt_f(x: f64) -> String {
-    if x.abs() == 0.0 {
-        "0.0".to_string()
-    } else if x.abs() < 1e-4 || x.abs() >= 1e6 {
-        format!("{:.15e}", x)
-    } else {
-        format!("{:.15}", x)
-    }
-}
-
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = std::env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_arg: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                } else {
-                    panic!("--mode requires an argument (smoke|full)");
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_arg = Some(PathBuf::from(&args[i]));
-                } else {
-                    panic!("--out requires a file path");
-                }
-            }
-            other => panic!("Unsupported CLI argument: {}", other),
-        }
-        i += 1;
-    }
-    let smoke = match mode.as_str() {
-        "smoke" => true,
-        "full" => false,
-        _ => panic!("Invalid --mode '{}' (expected smoke or full)", mode),
-    };
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_arg = args.out.map(PathBuf::from);
 
     let cube_q8 = run_cube_q8_bianchi();
     let tetra_k4 = run_tetrahedron_k4_q8(smoke);
@@ -3130,190 +2947,6 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::with_capacity(32768);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe-gauge-3d4d-su3-qca-v1\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str("  \"deterministic\": true,\n");
-    json.push_str(&format!("  \"wall_ms\": {},\n", fmt_f(wall_ms)));
-
-    // Part 1a: Cube Q_8 Bianchi
-    json.push_str("  \"cube_q8_bianchi\": {\n");
-    json.push_str(&format!("    \"vertices\": {},\n", cube_q8.vertices));
-    json.push_str(&format!("    \"edges\": {},\n", cube_q8.edges));
-    json.push_str(&format!("    \"faces\": {},\n", cube_q8.faces));
-    json.push_str(&format!("    \"b1\": {},\n", cube_q8.b1));
-    json.push_str(&format!("    \"euler_characteristic\": {},\n", cube_q8.euler_characteristic));
-    json.push_str(&format!("    \"q8_closure_pairs\": {},\n", cube_q8.q8_closure_pairs));
-    json.push_str(&format!("    \"max_unitarity_err\": {},\n", fmt_f(cube_q8.max_unitarity_err)));
-    json.push_str(&format!("    \"max_det_err\": {},\n", fmt_f(cube_q8.max_det_err)));
-    json.push_str(&format!("    \"max_face_gauge_inv_err\": {},\n", fmt_f(cube_q8.max_face_gauge_inv_err)));
-    json.push_str(&format!("    \"max_bianchi_err\": {},\n", fmt_f(cube_q8.max_bianchi_err)));
-    json.push_str(&format!("    \"broken_face_control_err\": {}\n", fmt_f(cube_q8.broken_face_control_err)));
-    json.push_str("  },\n");
-
-    // Part 1b: Tetrahedron K_4 Q_8 QCA (dim = 512)
-    json.push_str("  \"tetrahedron_k4_q8_qca\": {\n");
-    json.push_str(&format!("    \"vertices\": {},\n", tetra_k4.vertices));
-    json.push_str(&format!("    \"edges\": {},\n", tetra_k4.edges));
-    json.push_str(&format!("    \"faces\": {},\n", tetra_k4.faces));
-    json.push_str(&format!("    \"b1\": {},\n", tetra_k4.b1));
-    json.push_str(&format!("    \"hilbert_dim\": {},\n", tetra_k4.hilbert_dim));
-    json.push_str(&format!("    \"physical_v4_sector_dim\": {},\n", tetra_k4.physical_v4_sector_dim));
-    json.push_str(&format!("    \"max_bianchi_err\": {},\n", fmt_f(tetra_k4.max_bianchi_err)));
-    json.push_str(&format!("    \"broken_face_control_err\": {},\n", fmt_f(tetra_k4.broken_face_control_err)));
-    json.push_str(&format!("    \"max_vertex_gauge_inv_err\": {},\n", fmt_f(tetra_k4.max_vertex_gauge_inv_err)));
-    json.push_str(&format!("    \"dt\": {},\n", fmt_f(tetra_k4.dt)));
-    json.push_str(&format!("    \"n_steps\": {},\n", tetra_k4.n_steps));
-    json.push_str(&format!("    \"unitarity_err\": {},\n", fmt_f(tetra_k4.unitarity_err)));
-    json.push_str(&format!("    \"reversal_err\": {},\n", fmt_f(tetra_k4.reversal_err)));
-    json.push_str(&format!("    \"max_gauss_comm_err\": {},\n", fmt_f(tetra_k4.max_gauss_comm_err)));
-    json.push_str(&format!("    \"trotter_face_symmetry_spread\": {},\n", fmt_f(tetra_k4.trotter_face_symmetry_spread)));
-    json.push_str(&format!("    \"entanglement_max\": {},\n", fmt_f(tetra_k4.entanglement_max)));
-    json.push_str(&format!("    \"decoupled_control_entanglement_max\": {},\n", fmt_f(tetra_k4.decoupled_control_entanglement_max)));
-    json.push_str(&format!("    \"plaq_mean_t0\": {},\n", fmt_f(tetra_k4.plaq_mean_t0)));
-    json.push_str(&format!("    \"plaq_mean_min\": {},\n", fmt_f(tetra_k4.plaq_mean_min)));
-    json.push_str(&format!("    \"plaq_mean_max\": {},\n", fmt_f(tetra_k4.plaq_mean_max)));
-    json.push_str("    \"gap_sweep\": [\n");
-    for (idx, r) in tetra_k4.gap_sweep.iter().enumerate() {
-        let comma = if idx + 1 < tetra_k4.gap_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"g_sq\": {}, \"e0\": {}, \"e1\": {}, \"glueball_gap\": {}, \"e0_residual\": {}, \"e1_residual\": {}, \"mean_plaquette\": {}, \"face_symmetry_spread\": {}}}{}\n",
-            fmt_f(r.g_sq), fmt_f(r.e0), fmt_f(r.e1), fmt_f(r.glueball_gap),
-            fmt_f(r.e0_residual), fmt_f(r.e1_residual), fmt_f(r.mean_plaquette),
-            fmt_f(r.face_symmetry_spread), comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Part 2: Spin-network QCA on Q_3 (32d) and K_5 (140d)
-    let write_spin_net = |out: &mut String, key: &str, rep: &SpinNetQcaReport| {
-        out.push_str(&format!("  \"{}\": {{\n", key));
-        out.push_str(&format!("    \"name\": \"{}\",\n", rep.name));
-        out.push_str(&format!("    \"vertices\": {},\n", rep.vertices));
-        out.push_str(&format!("    \"edges\": {},\n", rep.edges));
-        out.push_str(&format!("    \"faces\": {},\n", rep.faces));
-        out.push_str(&format!("    \"b1\": {},\n", rep.b1));
-        out.push_str(&format!("    \"dim_phys\": {},\n", rep.dim_phys));
-        out.push_str(&format!(
-            "    \"strata_k4\": [{}, {}, {}, {}, {}, {}],\n",
-            rep.strata_k4[0], rep.strata_k4[1], rep.strata_k4[2],
-            rep.strata_k4[3], rep.strata_k4[4], rep.strata_k4[5]
-        ));
-        out.push_str(&format!(
-            "    \"intertwiner_orthonorm_err\": {},\n",
-            fmt_f(rep.intertwiner_orthonorm_err)
-        ));
-        out.push_str(&format!(
-            "    \"max_plaq_hermiticity_err\": {},\n",
-            fmt_f(rep.max_plaq_hermiticity_err)
-        ));
-        out.push_str("    \"rows\": [\n");
-        for (idx, r) in rep.rows.iter().enumerate() {
-            let comma = if idx + 1 < rep.rows.len() { "," } else { "" };
-            out.push_str(&format!(
-                "      {{\"g_sq\": {}, \"e0\": {}, \"e1\": {}, \"glueball_gap\": {}, \"mean_plaquette\": {}, \"face_symmetry_spread\": {}, \"unitarity_err\": {}, \"reversal_err\": {}, \"max_entanglement\": {}, \"decoupled_entanglement\": {}}}{}\n",
-                fmt_f(r.g_sq), fmt_f(r.e0), fmt_f(r.e1), fmt_f(r.glueball_gap),
-                fmt_f(r.mean_plaquette), fmt_f(r.face_symmetry_spread),
-                fmt_f(r.unitarity_err), fmt_f(r.reversal_err),
-                fmt_f(r.max_entanglement), fmt_f(r.decoupled_entanglement), comma
-            ));
-        }
-        out.push_str("    ]\n");
-        out.push_str("  },\n");
-    };
-    write_spin_net(&mut json, "cube_q3_spin_network_qca", &q3_spin);
-    write_spin_net(&mut json, "five_cell_k5_spin_network_qca", &k5_spin);
-
-    // Part 3a: Delta(27) group
-    json.push_str("  \"delta27_group\": {\n");
-    json.push_str(&format!("    \"order\": {},\n", d27_group.order));
-    json.push_str(&format!("    \"closure_pairs\": {},\n", d27_group.closure_pairs));
-    json.push_str(&format!("    \"max_closure_err\": {},\n", fmt_f(d27_group.max_closure_err)));
-    json.push_str(&format!("    \"max_unitarity_err\": {},\n", fmt_f(d27_group.max_unitarity_err)));
-    json.push_str(&format!("    \"max_det_err\": {},\n", fmt_f(d27_group.max_det_err)));
-    json.push_str(&format!("    \"xz_commutator_frob\": {},\n", fmt_f(d27_group.xz_commutator_frob)));
-    json.push_str(&format!("    \"xz_omega_rel_err\": {},\n", fmt_f(d27_group.xz_omega_rel_err)));
-    json.push_str(&format!("    \"max_tri_plaq_inv_err\": {},\n", fmt_f(d27_group.max_tri_plaq_inv_err)));
-    json.push_str(&format!("    \"max_sq_plaq_inv_err\": {},\n", fmt_f(d27_group.max_sq_plaq_inv_err)));
-    json.push_str(&format!("    \"broken_gauge_trace_err\": {},\n", fmt_f(d27_group.broken_gauge_trace_err)));
-    json.push_str(&format!("    \"negative_center_trace_count\": {}\n", d27_group.negative_center_trace_count));
-    json.push_str("  },\n");
-
-    // Part 3b: Delta(27) 2-plaquette QCA (dim = 729)
-    json.push_str("  \"delta27_two_plaquette_qca\": {\n");
-    json.push_str(&format!("    \"hilbert_dim\": {},\n", d27_qca.hilbert_dim));
-    json.push_str(&format!("    \"gens_count\": {},\n", d27_qca.gens_count));
-    json.push_str(&format!("    \"gens_symmetric\": {},\n", d27_qca.gens_symmetric));
-    json.push_str(&format!("    \"gens_conjugacy_closed\": {},\n", d27_qca.gens_conjugacy_closed));
-    json.push_str(&format!("    \"electric_scale_factor\": {},\n", fmt_f(d27_qca.electric_scale_factor)));
-    json.push_str(&format!("    \"nyquist_half_step_phase\": {},\n", fmt_f(d27_qca.nyquist_half_step_phase)));
-    json.push_str(&format!("    \"beta\": {},\n", fmt_f(d27_qca.beta)));
-    json.push_str(&format!("    \"dt\": {},\n", fmt_f(d27_qca.dt)));
-    json.push_str(&format!("    \"n_steps\": {},\n", d27_qca.n_steps));
-    json.push_str(&format!("    \"unitarity_err\": {},\n", fmt_f(d27_qca.unitarity_err)));
-    json.push_str(&format!("    \"reversal_err\": {},\n", fmt_f(d27_qca.reversal_err)));
-    json.push_str(&format!("    \"max_hamiltonian_gauss_comm_err\": {},\n", fmt_f(d27_qca.max_hamiltonian_gauss_comm_err)));
-    json.push_str(&format!("    \"max_unitary_gauss_comm_err\": {},\n", fmt_f(d27_qca.max_unitary_gauss_comm_err)));
-    json.push_str(&format!("    \"probe_nonsinglet_norm\": {},\n", fmt_f(d27_qca.probe_nonsinglet_norm)));
-    json.push_str(&format!("    \"entanglement_max\": {},\n", fmt_f(d27_qca.entanglement_max)));
-    json.push_str(&format!("    \"decoupled_control_entanglement_max\": {},\n", fmt_f(d27_qca.decoupled_control_entanglement_max)));
-    json.push_str(&format!("    \"plaq1_min\": {},\n", fmt_f(d27_qca.plaq1_min)));
-    json.push_str(&format!("    \"plaq1_max\": {},\n", fmt_f(d27_qca.plaq1_max)));
-    json.push_str(&format!("    \"plaq2_min\": {},\n", fmt_f(d27_qca.plaq2_min)));
-    json.push_str(&format!("    \"plaq2_max\": {},\n", fmt_f(d27_qca.plaq2_max)));
-    json.push_str(&format!("    \"max_plaq_lr_asymmetry\": {},\n", fmt_f(d27_qca.max_plaq_lr_asymmetry)));
-    json.push_str(&format!("    \"z3_hilbert_dim\": {},\n", d27_qca.z3_hilbert_dim));
-    json.push_str(&format!("    \"z3_commutator_norm\": {},\n", fmt_f(d27_qca.z3_commutator_norm)));
-    json.push_str(&format!("    \"z3_entanglement_max\": {},\n", fmt_f(d27_qca.z3_entanglement_max)));
-    json.push_str(&format!("    \"z3_negative_center_trace_count\": {},\n", d27_qca.z3_negative_center_trace_count));
-    json.push_str(&format!("    \"su3_center_order\": {},\n", d27_qca.su3_center_order));
-    json.push_str(&format!("    \"su3_center_commutator_norm\": {},\n", fmt_f(d27_qca.su3_center_commutator_norm)));
-    json.push_str(&format!("    \"su3_center_negative_trace_count\": {},\n", d27_qca.su3_center_negative_trace_count));
-    json.push_str(&format!("    \"su3_center_re_tr_over_3\": {}\n", fmt_f(d27_qca.su3_center_re_tr_over_3)));
-    json.push_str("  },\n");
-
-    // Part 3c: SU(3) Gell-Mann, rishon link, baryon & meson singlets, 256d covariant local Gauss
-    json.push_str("  \"su3_gell_mann_and_rishon\": {\n");
-    json.push_str(&format!("    \"hermiticity_err\": {},\n", fmt_f(su3_rb.hermiticity_err)));
-    json.push_str(&format!("    \"trace_err\": {},\n", fmt_f(su3_rb.trace_err)));
-    json.push_str(&format!("    \"killing_err\": {},\n", fmt_f(su3_rb.killing_err)));
-    json.push_str(&format!("    \"lie_closure_err\": {},\n", fmt_f(su3_rb.lie_closure_err)));
-    json.push_str(&format!("    \"casimir_err\": {},\n", fmt_f(su3_rb.casimir_err)));
-    json.push_str(&format!("    \"casimir_value\": {},\n", fmt_f(su3_rb.casimir_value)));
-    json.push_str(&format!("    \"lr_comm_err\": {},\n", fmt_f(su3_rb.lr_comm_err)));
-    json.push_str(&format!("    \"swap_unitarity_err\": {},\n", fmt_f(su3_rb.swap_unitarity_err)));
-    json.push_str(&format!("    \"swap_intertwine_err\": {},\n", fmt_f(su3_rb.swap_intertwine_err)));
-    json.push_str(&format!("    \"left_casimir_err\": {},\n", fmt_f(su3_rb.left_casimir_err)));
-    json.push_str(&format!("    \"right_casimir_err\": {},\n", fmt_f(su3_rb.right_casimir_err)));
-    json.push_str(&format!("    \"baryon_gauss_err\": {},\n", fmt_f(su3_rb.baryon_gauss_err)));
-    json.push_str(&format!("    \"baryon_hamiltonian_comm_err\": {},\n", fmt_f(su3_rb.baryon_hamiltonian_comm_err)));
-    json.push_str(&format!("    \"baryon_su3_inv_err\": {},\n", fmt_f(su3_rb.baryon_su3_inv_err)));
-    json.push_str(&format!("    \"nonsinglet_rrr_casimir\": {},\n", fmt_f(su3_rb.nonsinglet_rrr_casimir)));
-    json.push_str(&format!("    \"meson_gauss_err\": {},\n", fmt_f(su3_rb.meson_gauss_err)));
-    json.push_str(&format!("    \"meson_covariant_link_err\": {},\n", fmt_f(su3_rb.meson_covariant_link_err)));
-    json.push_str(&format!("    \"nonsinglet_rgbar_casimir\": {},\n", fmt_f(su3_rb.nonsinglet_rgbar_casimir)));
-    json.push_str(&format!("    \"local_covariant_dim\": {},\n", su3_rb.local_covariant_dim));
-    json.push_str(&format!("    \"local_covariant_gauss_comm_err\": {},\n", fmt_f(su3_rb.local_covariant_gauss_comm_err)));
-    json.push_str(&format!("    \"local_covariant_offdiag_frob\": {},\n", fmt_f(su3_rb.local_covariant_offdiag_frob)));
-    json.push_str(&format!("    \"local_covariant_colored_sector_offdiag_norm\": {},\n", fmt_f(su3_rb.local_covariant_colored_sector_offdiag_norm)));
-    json.push_str(&format!("    \"local_covariant_broken_gauss_comm_err\": {},\n", fmt_f(su3_rb.local_covariant_broken_gauss_comm_err)));
-    json.push_str(&format!("    \"local_covariant_unitarity_err\": {},\n", fmt_f(su3_rb.local_covariant_unitarity_err)));
-    json.push_str(&format!("    \"local_covariant_reversal_err\": {},\n", fmt_f(su3_rb.local_covariant_reversal_err)));
-    json.push_str(&format!("    \"local_covariant_vertex_entanglement_max\": {},\n", fmt_f(su3_rb.local_covariant_vertex_entanglement_max)));
-    json.push_str(&format!("    \"local_covariant_matter_link_entanglement_max\": {},\n", fmt_f(su3_rb.local_covariant_matter_link_entanglement_max)));
-    json.push_str(&format!("    \"local_covariant_decoupled_entanglement\": {}\n", fmt_f(su3_rb.local_covariant_decoupled_entanglement)));
-    json.push_str("  },\n");
-
-    // Part 4: Tier-C SU(3) Peter-Weyl tower & Burnside boundary
-    json.push_str("  \"tier_c_su3_boundary\": {\n");
-    json.push_str("    \"delta27_order\": 27,\n");
-    json.push_str("    \"delta27_irrep_dims\": [1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3],\n");
-    json.push_str("    \"delta27_max_irrep_dim\": 3,\n");
-    json.push_str("    \"q8_order\": 8,\n");
-    json.push_str("    \"q8_irrep_dims\": [1, 1, 1, 1, 2],\n");
-    json.push_str("    \"su3_peter_weyl_tower\": [\n");
     const IRREPS: [(usize, usize); 8] = [
         (0, 0),
         (1, 0),
@@ -3324,23 +2957,43 @@ fn main() {
         (4, 0),
         (5, 0),
     ];
-    for (idx, &(p, q)) in IRREPS.iter().enumerate() {
-        let dim = (p + 1) * (q + 1) * (p + q + 2) / 2;
-        let cas = ((p * p + q * q + p * q + 3 * p + 3 * q) as f64) / 3.0;
-        let comma = if idx + 1 < IRREPS.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"p\": {}, \"q\": {}, \"dim\": {}, \"block_dim\": {}, \"casimir\": {}}}{}\n",
-            p,
-            q,
-            dim,
-            dim * dim,
-            fmt_f(cas),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let su3_peter_weyl_tower: Vec<serde_json::Value> = IRREPS
+        .iter()
+        .map(|&(p, q)| {
+            let dim = (p + 1) * (q + 1) * (p + q + 2) / 2;
+            let cas = ((p * p + q * q + p * q + 3 * p + 3 * q) as f64) / 3.0;
+            serde_json::json!({
+                "p": p,
+                "q": q,
+                "dim": dim,
+                "block_dim": dim * dim,
+                "casimir": cas,
+            })
+        })
+        .collect();
+
+    let payload = serde_json::json!({
+        "schema": "vibe-gauge-3d4d-su3-qca-v1",
+        "mode": mode,
+        "deterministic": true,
+        "wall_ms": wall_ms,
+        "cube_q8_bianchi": cube_q8,
+        "tetrahedron_k4_q8_qca": tetra_k4,
+        "cube_q3_spin_network_qca": q3_spin,
+        "five_cell_k5_spin_network_qca": k5_spin,
+        "delta27_group": d27_group,
+        "delta27_two_plaquette_qca": d27_qca,
+        "su3_gell_mann_and_rishon": su3_rb,
+        "tier_c_su3_boundary": {
+            "delta27_order": 27,
+            "delta27_irrep_dims": [1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3],
+            "delta27_max_irrep_dim": 3,
+            "q8_order": 8,
+            "q8_irrep_dims": [1, 1, 1, 1, 2],
+            "su3_peter_weyl_tower": su3_peter_weyl_tower,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize report");
 
     let out_path = if let Some(p) = out_arg {
         p

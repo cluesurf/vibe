@@ -1,8 +1,10 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::collections::BTreeMap;
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
 use std::f64::consts::PI;
 use std::fs;
 use std::process;
@@ -63,101 +65,59 @@ const TARGET_JCP_QUARK: f64 = 3.12e-5;
 const SIGMA_JCP_QUARK: f64 = 0.09e-5;
 
 // ============================================================================
-// Exact Complex Arithmetic & 3x3 / 2x2 Linear Algebra
+// Exact Complex Arithmetic (backed by num_complex::Complex64) & 3x3 / 2x2 Linear Algebra
 // ============================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C {
-    re: f64,
-    im: f64,
+type C = Complex64;
+
+trait CExt {
+    fn from_re(re: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn neg(self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C {
-    const ZERO: C = C { re: 0.0, im: 0.0 };
-    const ONE: C = C { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl CExt for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        Self { re, im: 0.0 }
+        Self::new(re, 0.0)
     }
     #[inline]
-    fn add(self, o: C) -> C {
-        C::new(self.re + o.re, self.im + o.im)
+    fn add(self, o: Self) -> Self {
+        self + o
     }
     #[inline]
-    fn sub(self, o: C) -> C {
-        C::new(self.re - o.re, self.im - o.im)
+    fn sub(self, o: Self) -> Self {
+        self - o
     }
     #[inline]
-    fn neg(self) -> C {
-        C::new(-self.re, -self.im)
+    fn neg(self) -> Self {
+        -self
     }
     #[inline]
-    fn mul(self, o: C) -> C {
-        C::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+    fn mul(self, o: Self) -> Self {
+        self * o
     }
     #[inline]
-    fn scale(self, s: f64) -> C {
-        C::new(self.re * s, self.im * s)
-    }
-    #[inline]
-    fn conj(self) -> C {
-        C::new(self.re, -self.im)
+    fn scale(self, s: f64) -> Self {
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
     #[inline]
-    fn div(self, o: C) -> C {
-        let d = o.norm_sq();
-        C::new(
-            (self.re * o.re + self.im * o.im) / d,
-            (self.im * o.re - self.re * o.im) / d,
-        )
-    }
-    #[inline]
-    fn exp(self) -> C {
-        let r = self.re.exp();
-        C::new(r * self.im.cos(), r * self.im.sin())
-    }
-    #[inline]
-    fn powi(self, n: i32) -> C {
-        if n == 0 {
-            return C::ONE;
-        }
-        let mut base = if n < 0 { C::ONE.div(self) } else { self };
-        let mut exp = n.unsigned_abs();
-        let mut acc = C::ONE;
-        while exp > 0 {
-            if exp & 1 == 1 {
-                acc = acc.mul(base);
-            }
-            base = base.mul(base);
-            exp >>= 1;
-        }
-        acc
-    }
-    #[inline]
-    fn sqrt(self) -> C {
-        let r = self.abs();
-        if r == 0.0 {
-            return C::ZERO;
-        }
-        let re = ((r + self.re).max(0.0) * 0.5).sqrt();
-        let im_abs = ((r - self.re).max(0.0) * 0.5).sqrt();
-        C::new(re, if self.im < 0.0 { -im_abs } else { im_abs })
+    fn div(self, o: Self) -> Self {
+        self / o
     }
 }
 
@@ -1883,92 +1843,14 @@ fn fit_quark_2t_at_tau(tau: C, full: bool) -> QuarkFitResult {
 }
 
 // ============================================================================
-// Deterministic BTreeMap JSON Serialization (Zero External Dependencies)
+// Deterministic JSON Serialization & CLI Entrypoint
 // ============================================================================
 
-#[derive(Clone)]
-enum JVal {
-    Bool(bool),
-    Int(i64),
-    Num(f64),
-    Str(String),
-    Obj(BTreeMap<String, JVal>),
-}
-
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        return "0.0".to_string();
-    }
-    if x == 0.0 {
-        return "0.0".to_string();
-    }
-    let ax = x.abs();
-    if ax >= 1e-4 && ax < 1e12 {
-        format!("{:.12}", x)
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
-fn write_json(v: &JVal, indent: usize, out: &mut String) {
-    match v {
-        JVal::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        JVal::Int(i) => out.push_str(&i.to_string()),
-        JVal::Num(x) => out.push_str(&fmt_f64(*x)),
-        JVal::Str(s) => {
-            out.push('"');
-            for ch in s.chars() {
-                match ch {
-                    '"' => out.push_str("\\\""),
-                    '\\' => out.push_str("\\\\"),
-                    '\n' => out.push_str("\\n"),
-                    _ => out.push(ch),
-                }
-            }
-            out.push('"');
-        }
-        JVal::Obj(map) => {
-            if map.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            let pad = " ".repeat(indent + 2);
-            let pad_close = " ".repeat(indent);
-            for (idx, (k, val)) in map.iter().enumerate() {
-                out.push_str(&pad);
-                out.push('"');
-                out.push_str(k);
-                out.push_str("\": ");
-                write_json(val, indent + 2, out);
-                if idx + 1 < map.len() {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            out.push_str(&pad_close);
-            out.push('}');
-        }
-    }
-}
-
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<String> = None;
-    let mut idx = 1;
-    while idx < args.len() {
-        if args[idx] == "--mode" && idx + 1 < args.len() {
-            mode = args[idx + 1].clone();
-            idx += 2;
-        } else if args[idx] == "--out" && idx + 1 < args.len() {
-            out_path = Some(args[idx + 1].clone());
-            idx += 2;
-        } else {
-            idx += 1;
-        }
-    }
-    let full = mode != "smoke";
+    // CLI flags: --mode full|smoke, --smoke, --full, --out <path>
+    let cli = RunArgs::parse();
+    let full = !cli.is_smoke(false);
+    let mode = if full { "full" } else { "smoke" };
     let t0 = Instant::now();
 
     let model_a = run_model_a();
@@ -1980,251 +1862,175 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1e3;
 
-    // Assemble deterministic BTreeMap JSON
-    let mut ma_obj = BTreeMap::new();
-    ma_obj.insert("alpha_up".into(), JVal::Num(model_a.alpha_up));
-    ma_obj.insert("c_up".into(), JVal::Num(model_a.c_up));
-    ma_obj.insert("tau_ads_re".into(), JVal::Num(model_a.tau_ads_re));
-    ma_obj.insert("tau_ads_im".into(), JVal::Num(model_a.tau_ads_im));
-    ma_obj.insert("v_ads".into(), JVal::Num(model_a.v_ads));
-    ma_obj.insert("tau_ds_re".into(), JVal::Num(model_a.tau_ds_re));
-    ma_obj.insert("tau_ds_im".into(), JVal::Num(model_a.tau_ds_im));
-    ma_obj.insert("tau_ds_abs".into(), JVal::Num(model_a.tau_ds_abs));
-    ma_obj.insert("dist_to_omega".into(), JVal::Num(model_a.dist_to_omega));
-    ma_obj.insert("shift_from_ads".into(), JVal::Num(model_a.shift_from_ads));
-    ma_obj.insert("v_total_ds".into(), JVal::Num(model_a.v_total_ds));
-    ma_obj.insert("v_cfiql_at_ds".into(), JVal::Num(model_a.v_cfiql_at_ds));
-    ma_obj.insert("v_uplift_at_ds".into(), JVal::Num(model_a.v_uplift_at_ds));
-    ma_obj.insert("grad_norm_raw".into(), JVal::Num(model_a.grad_norm_raw));
-    ma_obj.insert(
-        "grad_norm_rel_to_uplift".into(),
-        JVal::Num(model_a.grad_norm_rel_to_uplift),
-    );
-    ma_obj.insert("hess_eig_min".into(), JVal::Num(model_a.hess_eig_min));
-    ma_obj.insert("hess_eig_max".into(), JVal::Num(model_a.hess_eig_max));
-    ma_obj.insert("hess_trace".into(), JVal::Num(model_a.hess_trace));
-    ma_obj.insert("hess_det".into(), JVal::Num(model_a.hess_det));
-    ma_obj.insert("v_at_omega".into(), JVal::Num(model_a.v_at_omega));
-    ma_obj.insert("v_at_i".into(), JVal::Num(model_a.v_at_i));
-    ma_obj.insert("v_at_y3".into(), JVal::Num(model_a.v_at_y3));
-    ma_obj.insert("omega_hess_trace".into(), JVal::Num(model_a.omega_hess_trace));
-    ma_obj.insert("omega_hess_det".into(), JVal::Num(model_a.omega_hess_det));
-    ma_obj.insert("sl2z_s_rel_err".into(), JVal::Num(model_a.sl2z_s_rel_err));
-    ma_obj.insert("sl2z_t_rel_err".into(), JVal::Num(model_a.sl2z_t_rel_err));
-    ma_obj.insert("sl2z_st_rel_err".into(), JVal::Num(model_a.sl2z_st_rel_err));
-    ma_obj.insert("p_inv_s_rel_err".into(), JVal::Num(model_a.p_inv_s_rel_err));
-    ma_obj.insert("p_inv_t_rel_err".into(), JVal::Num(model_a.p_inv_t_rel_err));
-    ma_obj.insert("alpha_cp_crit".into(), JVal::Num(model_a.alpha_cp_crit));
-    ma_obj.insert(
-        "p1_control_tau_abs".into(),
-        JVal::Num(model_a.p1_control_tau_abs),
-    );
-    ma_obj.insert(
-        "p3_control_omega_eig_min".into(),
-        JVal::Num(model_a.p3_control_omega_eig_min),
-    );
-    ma_obj.insert(
-        "q1_control_tau_re".into(),
-        JVal::Num(model_a.q1_control_tau_re),
-    );
-    ma_obj.insert("zero_free_param_cc_tuning".into(), JVal::Bool(false));
+    let report = serde_json::json!({
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "part1_ads_to_ds_uplift": {
+            "model_a_modular_goldstino": {
+                "alpha_up": model_a.alpha_up,
+                "c_up": model_a.c_up,
+                "tau_ads_re": model_a.tau_ads_re,
+                "tau_ads_im": model_a.tau_ads_im,
+                "v_ads": model_a.v_ads,
+                "tau_ds_re": model_a.tau_ds_re,
+                "tau_ds_im": model_a.tau_ds_im,
+                "tau_ds_abs": model_a.tau_ds_abs,
+                "dist_to_omega": model_a.dist_to_omega,
+                "shift_from_ads": model_a.shift_from_ads,
+                "v_total_ds": model_a.v_total_ds,
+                "v_cfiql_at_ds": model_a.v_cfiql_at_ds,
+                "v_uplift_at_ds": model_a.v_uplift_at_ds,
+                "grad_norm_raw": model_a.grad_norm_raw,
+                "grad_norm_rel_to_uplift": model_a.grad_norm_rel_to_uplift,
+                "hess_eig_min": model_a.hess_eig_min,
+                "hess_eig_max": model_a.hess_eig_max,
+                "hess_trace": model_a.hess_trace,
+                "hess_det": model_a.hess_det,
+                "v_at_omega": model_a.v_at_omega,
+                "v_at_i": model_a.v_at_i,
+                "v_at_y3": model_a.v_at_y3,
+                "omega_hess_trace": model_a.omega_hess_trace,
+                "omega_hess_det": model_a.omega_hess_det,
+                "sl2z_s_rel_err": model_a.sl2z_s_rel_err,
+                "sl2z_t_rel_err": model_a.sl2z_t_rel_err,
+                "sl2z_st_rel_err": model_a.sl2z_st_rel_err,
+                "p_inv_s_rel_err": model_a.p_inv_s_rel_err,
+                "p_inv_t_rel_err": model_a.p_inv_t_rel_err,
+                "alpha_cp_crit": model_a.alpha_cp_crit,
+                "p1_control_tau_abs": model_a.p1_control_tau_abs,
+                "p3_control_omega_eig_min": model_a.p3_control_omega_eig_min,
+                "q1_control_tau_re": model_a.q1_control_tau_re,
+                "zero_free_param_cc_tuning": false
+            },
+            "model_b_kklt_finite_barrier": {
+                "w0": KKLT_W0,
+                "big_a": KKLT_A,
+                "small_a": KKLT_SMALL_A,
+                "sigma_ads": model_b.sigma_ads,
+                "v_ads": model_b.v_ads,
+                "c_up_ds": model_b.c_up_ds,
+                "sigma_ds": model_b.sigma_ds,
+                "v_ds": model_b.v_ds,
+                "v_second_deriv_ds": model_b.v_second_deriv_ds,
+                "sigma_barrier": model_b.sigma_barrier,
+                "v_barrier": model_b.v_barrier,
+                "delta_v_barrier": model_b.delta_v_barrier,
+                "v_asymptotic_sigma500": model_b.v_asymptotic_sigma500,
+                "c_up_crit": model_b.c_up_crit,
+                "runaway_ratio_crit_over_ds": model_b.runaway_ratio_crit_over_ds,
+                "destabilized_above_crit": model_b.destabilized_above_crit
+            }
+        },
+        "part2_2t_joint_flavor": {
+            "frozen_tau_free_params": 0,
+            "binary_tetrahedral_2t_audit": {
+                "rho2_s2_plus_i_err": cov_2t.rho2_s2_plus_i_err,
+                "rho2_s4_minus_i_err": cov_2t.rho2_s4_minus_i_err,
+                "rho2_t3_minus_i_err": cov_2t.rho2_t3_minus_i_err,
+                "rho2_st3_plus_i_err": cov_2t.rho2_st3_plus_i_err,
+                "rho3_s2_minus_i_err": cov_2t.rho3_s2_minus_i_err,
+                "y1_2_s_err": cov_2t.y1_2_s_err,
+                "y1_2_t_err": cov_2t.y1_2_t_err,
+                "y2_3_s_err": cov_2t.y2_3_s_err,
+                "y2_3_t_err": cov_2t.y2_3_t_err,
+                "y3_2_s_err": cov_2t.y3_2_s_err,
+                "y3_2_t_err": cov_2t.y3_2_t_err,
+                "y3_2pp_s_err": cov_2t.y3_2pp_s_err,
+                "y3_2pp_t_err": cov_2t.y3_2pp_t_err,
+                "y5_2_s_err": cov_2t.y5_2_s_err,
+                "y5_2_t_err": cov_2t.y5_2_t_err,
+                "y5_2p_s_err": cov_2t.y5_2p_s_err,
+                "y5_2p_t_err": cov_2t.y5_2p_t_err,
+                "y5_2pp_s_err": cov_2t.y5_2pp_s_err,
+                "y5_2pp_t_err": cov_2t.y5_2pp_t_err,
+                "max_form_cov_err": cov_2t.max_form_cov_err
+            },
+            "lepton_seesaw_at_tau_ds": {
+                "n_params": 6,
+                "n_hidden_params": 0,
+                "n_obs_fitted": 7,
+                "n_obs_measured": 8,
+                "n_unmeasured_predictions": 2,
+                "dof_fitted": 1,
+                "dof_measured": 2,
+                "a1": lep.a1,
+                "a2": lep.a2,
+                "c_a": lep.c_a,
+                "g_d": lep.g_d,
+                "g_r": lep.g_r,
+                "s_nu": lep.s_nu,
+                "me_mtau": lep.obs.me_mtau,
+                "mmu_mtau": lep.obs.mmu_mtau,
+                "dm21_ev2": lep.obs.dm21_ev2,
+                "dm31_ev2": lep.obs.dm31_ev2,
+                "s12_sq": lep.obs.s12_sq,
+                "s13_sq": lep.obs.s13_sq,
+                "s23_sq": lep.obs.s23_sq,
+                "jcp": lep.obs.jcp,
+                "delta_cp_deg_out_of_sample": lep.obs.delta_cp_deg,
+                "delta_cp_deg_cp_conjugate": lep.delta_cp_deg_cp_conjugate,
+                "sigma_mnu_ev_unmeasured_prediction": lep.obs.sigma_mnu_ev,
+                "m_bb_mev_unmeasured_prediction": lep.obs.m_bb_mev,
+                "chi2_7_fitted": lep.obs.chi2_7_fitted,
+                "chi2_8_with_dcp": lep.obs.chi2_8_with_dcp,
+                "chi2_8_per_dof": lep.obs.chi2_8_with_dcp / 2.0,
+                "pmns_sl2z_s_err": lep.pmns_sl2z_s_err,
+                "pmns_sl2z_t_err": lep.pmns_sl2z_t_err
+            },
+            "quark_2t_spinorial_at_tau_ds": {
+                "n_params_dimless": 7,
+                "n_params_with_mt_mb": 9,
+                "n_hidden_params": 0,
+                "n_obs_dimless": 8,
+                "n_obs_with_mt_mb": 10,
+                "dof_quark": 1,
+                "u1": qrk.params[0],
+                "u2": qrk.params[1],
+                "u3": qrk.params[2],
+                "d1": qrk.params[3],
+                "d2": qrk.params[4],
+                "d3": qrk.params[5],
+                "d4": qrk.params[6],
+                "mu_mt": qrk.obs.mu_mt,
+                "mc_mt": qrk.obs.mc_mt,
+                "md_mb": qrk.obs.md_mb,
+                "ms_mb": qrk.obs.ms_mb,
+                "v_us": qrk.obs.v_us,
+                "v_cb": qrk.obs.v_cb,
+                "v_ub": qrk.obs.v_ub,
+                "jcp": qrk.obs.jcp,
+                "jcp_cp_conjugate_sum_err": qrk.jcp_cp_conjugate_sum_err,
+                "chi2": qrk.obs.chi2,
+                "chi2_per_dof": qrk.obs.chi2,
+                "bare_max_min": qrk.bare_max_min,
+                "mu_s_cov_err": qrk.mu_s_cov_err,
+                "mu_t_cov_err": qrk.mu_t_cov_err,
+                "md_s_cov_err": qrk.md_s_cov_err,
+                "md_t_cov_err": qrk.md_t_cov_err,
+                "ckm_sl2z_s_err": qrk.ckm_sl2z_s_err,
+                "ckm_sl2z_t_err": qrk.ckm_sl2z_t_err
+            },
+            "combined_joint_flavor": {
+                "frozen_tau_free_params": 0,
+                "n_params_dimless": 13,
+                "n_params_with_mt_mb": 15,
+                "n_hidden_params": 0,
+                "n_obs_fitted": 15,
+                "n_obs_measured": 16,
+                "n_obs_measured_with_mt_mb": 18,
+                "n_unmeasured_predictions": 2,
+                "dof_fitted": 2,
+                "dof_measured": 3,
+                "chi2_combined_16": lep.obs.chi2_8_with_dcp + qrk.obs.chi2,
+                "chi2_combined_16_per_dof": (lep.obs.chi2_8_with_dcp + qrk.obs.chi2) / 3.0,
+                "zero_free_param_sm_yukawas": false
+            }
+        }
+    });
 
-    let mut mb_obj = BTreeMap::new();
-    mb_obj.insert("w0".into(), JVal::Num(KKLT_W0));
-    mb_obj.insert("big_a".into(), JVal::Num(KKLT_A));
-    mb_obj.insert("small_a".into(), JVal::Num(KKLT_SMALL_A));
-    mb_obj.insert("sigma_ads".into(), JVal::Num(model_b.sigma_ads));
-    mb_obj.insert("v_ads".into(), JVal::Num(model_b.v_ads));
-    mb_obj.insert("c_up_ds".into(), JVal::Num(model_b.c_up_ds));
-    mb_obj.insert("sigma_ds".into(), JVal::Num(model_b.sigma_ds));
-    mb_obj.insert("v_ds".into(), JVal::Num(model_b.v_ds));
-    mb_obj.insert(
-        "v_second_deriv_ds".into(),
-        JVal::Num(model_b.v_second_deriv_ds),
-    );
-    mb_obj.insert("sigma_barrier".into(), JVal::Num(model_b.sigma_barrier));
-    mb_obj.insert("v_barrier".into(), JVal::Num(model_b.v_barrier));
-    mb_obj.insert("delta_v_barrier".into(), JVal::Num(model_b.delta_v_barrier));
-    mb_obj.insert(
-        "v_asymptotic_sigma500".into(),
-        JVal::Num(model_b.v_asymptotic_sigma500),
-    );
-    mb_obj.insert("c_up_crit".into(), JVal::Num(model_b.c_up_crit));
-    mb_obj.insert(
-        "runaway_ratio_crit_over_ds".into(),
-        JVal::Num(model_b.runaway_ratio_crit_over_ds),
-    );
-    mb_obj.insert(
-        "destabilized_above_crit".into(),
-        JVal::Bool(model_b.destabilized_above_crit),
-    );
+    let json_str = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
-    let mut p1_obj = BTreeMap::new();
-    p1_obj.insert("model_a_modular_goldstino".into(), JVal::Obj(ma_obj));
-    p1_obj.insert("model_b_kklt_finite_barrier".into(), JVal::Obj(mb_obj));
-
-    let mut cov_obj = BTreeMap::new();
-    cov_obj.insert(
-        "rho2_s2_plus_i_err".into(),
-        JVal::Num(cov_2t.rho2_s2_plus_i_err),
-    );
-    cov_obj.insert(
-        "rho2_s4_minus_i_err".into(),
-        JVal::Num(cov_2t.rho2_s4_minus_i_err),
-    );
-    cov_obj.insert(
-        "rho2_t3_minus_i_err".into(),
-        JVal::Num(cov_2t.rho2_t3_minus_i_err),
-    );
-    cov_obj.insert(
-        "rho2_st3_plus_i_err".into(),
-        JVal::Num(cov_2t.rho2_st3_plus_i_err),
-    );
-    cov_obj.insert(
-        "rho3_s2_minus_i_err".into(),
-        JVal::Num(cov_2t.rho3_s2_minus_i_err),
-    );
-    cov_obj.insert("y1_2_s_err".into(), JVal::Num(cov_2t.y1_2_s_err));
-    cov_obj.insert("y1_2_t_err".into(), JVal::Num(cov_2t.y1_2_t_err));
-    cov_obj.insert("y2_3_s_err".into(), JVal::Num(cov_2t.y2_3_s_err));
-    cov_obj.insert("y2_3_t_err".into(), JVal::Num(cov_2t.y2_3_t_err));
-    cov_obj.insert("y3_2_s_err".into(), JVal::Num(cov_2t.y3_2_s_err));
-    cov_obj.insert("y3_2_t_err".into(), JVal::Num(cov_2t.y3_2_t_err));
-    cov_obj.insert("y3_2pp_s_err".into(), JVal::Num(cov_2t.y3_2pp_s_err));
-    cov_obj.insert("y3_2pp_t_err".into(), JVal::Num(cov_2t.y3_2pp_t_err));
-    cov_obj.insert("y5_2_s_err".into(), JVal::Num(cov_2t.y5_2_s_err));
-    cov_obj.insert("y5_2_t_err".into(), JVal::Num(cov_2t.y5_2_t_err));
-    cov_obj.insert("y5_2p_s_err".into(), JVal::Num(cov_2t.y5_2p_s_err));
-    cov_obj.insert("y5_2p_t_err".into(), JVal::Num(cov_2t.y5_2p_t_err));
-    cov_obj.insert("y5_2pp_s_err".into(), JVal::Num(cov_2t.y5_2pp_s_err));
-    cov_obj.insert("y5_2pp_t_err".into(), JVal::Num(cov_2t.y5_2pp_t_err));
-    cov_obj.insert(
-        "max_form_cov_err".into(),
-        JVal::Num(cov_2t.max_form_cov_err),
-    );
-
-    let mut lep_obj = BTreeMap::new();
-    lep_obj.insert("n_params".into(), JVal::Int(6));
-    lep_obj.insert("n_hidden_params".into(), JVal::Int(0));
-    lep_obj.insert("n_obs_fitted".into(), JVal::Int(7));
-    lep_obj.insert("n_obs_measured".into(), JVal::Int(8));
-    lep_obj.insert("n_unmeasured_predictions".into(), JVal::Int(2));
-    lep_obj.insert("dof_fitted".into(), JVal::Int(1));
-    lep_obj.insert("dof_measured".into(), JVal::Int(2));
-    lep_obj.insert("a1".into(), JVal::Num(lep.a1));
-    lep_obj.insert("a2".into(), JVal::Num(lep.a2));
-    lep_obj.insert("c_a".into(), JVal::Num(lep.c_a));
-    lep_obj.insert("g_d".into(), JVal::Num(lep.g_d));
-    lep_obj.insert("g_r".into(), JVal::Num(lep.g_r));
-    lep_obj.insert("s_nu".into(), JVal::Num(lep.s_nu));
-    lep_obj.insert("me_mtau".into(), JVal::Num(lep.obs.me_mtau));
-    lep_obj.insert("mmu_mtau".into(), JVal::Num(lep.obs.mmu_mtau));
-    lep_obj.insert("dm21_ev2".into(), JVal::Num(lep.obs.dm21_ev2));
-    lep_obj.insert("dm31_ev2".into(), JVal::Num(lep.obs.dm31_ev2));
-    lep_obj.insert("s12_sq".into(), JVal::Num(lep.obs.s12_sq));
-    lep_obj.insert("s13_sq".into(), JVal::Num(lep.obs.s13_sq));
-    lep_obj.insert("s23_sq".into(), JVal::Num(lep.obs.s23_sq));
-    lep_obj.insert("jcp".into(), JVal::Num(lep.obs.jcp));
-    lep_obj.insert(
-        "delta_cp_deg_out_of_sample".into(),
-        JVal::Num(lep.obs.delta_cp_deg),
-    );
-    lep_obj.insert(
-        "delta_cp_deg_cp_conjugate".into(),
-        JVal::Num(lep.delta_cp_deg_cp_conjugate),
-    );
-    lep_obj.insert(
-        "sigma_mnu_ev_unmeasured_prediction".into(),
-        JVal::Num(lep.obs.sigma_mnu_ev),
-    );
-    lep_obj.insert(
-        "m_bb_mev_unmeasured_prediction".into(),
-        JVal::Num(lep.obs.m_bb_mev),
-    );
-    lep_obj.insert("chi2_7_fitted".into(), JVal::Num(lep.obs.chi2_7_fitted));
-    lep_obj.insert("chi2_8_with_dcp".into(), JVal::Num(lep.obs.chi2_8_with_dcp));
-    lep_obj.insert(
-        "chi2_8_per_dof".into(),
-        JVal::Num(lep.obs.chi2_8_with_dcp / 2.0),
-    );
-    lep_obj.insert("pmns_sl2z_s_err".into(), JVal::Num(lep.pmns_sl2z_s_err));
-    lep_obj.insert("pmns_sl2z_t_err".into(), JVal::Num(lep.pmns_sl2z_t_err));
-
-    let mut qrk_obj = BTreeMap::new();
-    qrk_obj.insert("n_params_dimless".into(), JVal::Int(7));
-    qrk_obj.insert("n_params_with_mt_mb".into(), JVal::Int(9));
-    qrk_obj.insert("n_hidden_params".into(), JVal::Int(0));
-    qrk_obj.insert("n_obs_dimless".into(), JVal::Int(8));
-    qrk_obj.insert("n_obs_with_mt_mb".into(), JVal::Int(10));
-    qrk_obj.insert("dof_quark".into(), JVal::Int(1));
-    qrk_obj.insert("u1".into(), JVal::Num(qrk.params[0]));
-    qrk_obj.insert("u2".into(), JVal::Num(qrk.params[1]));
-    qrk_obj.insert("u3".into(), JVal::Num(qrk.params[2]));
-    qrk_obj.insert("d1".into(), JVal::Num(qrk.params[3]));
-    qrk_obj.insert("d2".into(), JVal::Num(qrk.params[4]));
-    qrk_obj.insert("d3".into(), JVal::Num(qrk.params[5]));
-    qrk_obj.insert("d4".into(), JVal::Num(qrk.params[6]));
-    qrk_obj.insert("mu_mt".into(), JVal::Num(qrk.obs.mu_mt));
-    qrk_obj.insert("mc_mt".into(), JVal::Num(qrk.obs.mc_mt));
-    qrk_obj.insert("md_mb".into(), JVal::Num(qrk.obs.md_mb));
-    qrk_obj.insert("ms_mb".into(), JVal::Num(qrk.obs.ms_mb));
-    qrk_obj.insert("v_us".into(), JVal::Num(qrk.obs.v_us));
-    qrk_obj.insert("v_cb".into(), JVal::Num(qrk.obs.v_cb));
-    qrk_obj.insert("v_ub".into(), JVal::Num(qrk.obs.v_ub));
-    qrk_obj.insert("jcp".into(), JVal::Num(qrk.obs.jcp));
-    qrk_obj.insert(
-        "jcp_cp_conjugate_sum_err".into(),
-        JVal::Num(qrk.jcp_cp_conjugate_sum_err),
-    );
-    qrk_obj.insert("chi2".into(), JVal::Num(qrk.obs.chi2));
-    qrk_obj.insert("chi2_per_dof".into(), JVal::Num(qrk.obs.chi2));
-    qrk_obj.insert("bare_max_min".into(), JVal::Num(qrk.bare_max_min));
-    qrk_obj.insert("mu_s_cov_err".into(), JVal::Num(qrk.mu_s_cov_err));
-    qrk_obj.insert("mu_t_cov_err".into(), JVal::Num(qrk.mu_t_cov_err));
-    qrk_obj.insert("md_s_cov_err".into(), JVal::Num(qrk.md_s_cov_err));
-    qrk_obj.insert("md_t_cov_err".into(), JVal::Num(qrk.md_t_cov_err));
-    qrk_obj.insert("ckm_sl2z_s_err".into(), JVal::Num(qrk.ckm_sl2z_s_err));
-    qrk_obj.insert("ckm_sl2z_t_err".into(), JVal::Num(qrk.ckm_sl2z_t_err));
-
-    let mut comb_obj = BTreeMap::new();
-    comb_obj.insert("frozen_tau_free_params".into(), JVal::Int(0));
-    comb_obj.insert("n_params_dimless".into(), JVal::Int(13));
-    comb_obj.insert("n_params_with_mt_mb".into(), JVal::Int(15));
-    comb_obj.insert("n_hidden_params".into(), JVal::Int(0));
-    comb_obj.insert("n_obs_fitted".into(), JVal::Int(15));
-    comb_obj.insert("n_obs_measured".into(), JVal::Int(16));
-    comb_obj.insert("n_obs_measured_with_mt_mb".into(), JVal::Int(18));
-    comb_obj.insert("n_unmeasured_predictions".into(), JVal::Int(2));
-    comb_obj.insert("dof_fitted".into(), JVal::Int(2));
-    comb_obj.insert("dof_measured".into(), JVal::Int(3));
-    comb_obj.insert(
-        "chi2_combined_16".into(),
-        JVal::Num(lep.obs.chi2_8_with_dcp + qrk.obs.chi2),
-    );
-    comb_obj.insert(
-        "chi2_combined_16_per_dof".into(),
-        JVal::Num((lep.obs.chi2_8_with_dcp + qrk.obs.chi2) / 3.0),
-    );
-    comb_obj.insert("zero_free_param_sm_yukawas".into(), JVal::Bool(false));
-
-    let mut p2_obj = BTreeMap::new();
-    p2_obj.insert("frozen_tau_free_params".into(), JVal::Int(0));
-    p2_obj.insert("binary_tetrahedral_2t_audit".into(), JVal::Obj(cov_obj));
-    p2_obj.insert("lepton_seesaw_at_tau_ds".into(), JVal::Obj(lep_obj));
-    p2_obj.insert("quark_2t_spinorial_at_tau_ds".into(), JVal::Obj(qrk_obj));
-    p2_obj.insert("combined_joint_flavor".into(), JVal::Obj(comb_obj));
-
-    let mut root = BTreeMap::new();
-    root.insert("mode".into(), JVal::Str(mode.clone()));
-    root.insert("wall_ms".into(), JVal::Num(wall_ms));
-    root.insert("part1_ads_to_ds_uplift".into(), JVal::Obj(p1_obj));
-    root.insert("part2_2t_joint_flavor".into(), JVal::Obj(p2_obj));
-
-    let mut json_str = String::new();
-    write_json(&JVal::Obj(root), 0, &mut json_str);
-    json_str.push('\n');
-
-    if let Some(p) = out_path {
+    if let Some(p) = cli.out {
         if let Err(e) = fs::write(&p, &json_str) {
             eprintln!("Failed to write {}: {}", p, e);
             process::exit(1);

@@ -1,7 +1,14 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::Write;
+use std::fs;
 use std::process;
 use std::thread;
 use std::time::Instant;
@@ -113,101 +120,61 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn neg(self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
+impl C64Ext for C64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Complex64::ZERO
     }
     #[inline]
-    const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
-    }
-    #[inline]
-    const fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
-    }
-    #[inline]
-    fn from_polar(r: f64, th: f64) -> Self {
-        Self {
-            re: r * th.cos(),
-            im: r * th.sin(),
-        }
-    }
-    #[inline]
-    fn exp(self) -> Self {
-        let er = self.re.exp();
-        Self {
-            re: er * self.im.cos(),
-            im: er * self.im.sin(),
-        }
+    fn one() -> Self {
+        Complex64::ONE
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
     #[inline]
     fn neg(self) -> Self {
-        Self {
-            re: -self.re,
-            im: -self.im,
-        }
+        -self
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self / o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm()
     }
 }
 
@@ -273,78 +240,23 @@ fn m3_unitarity_err(u: &Mat3) -> f64 {
     err
 }
 
-/// Exact complex 3x3 Hermitian Jacobi eigensolver (ascending eigenvalues; columns of U are eigenvectors).
+/// Complex 3x3 Hermitian eigensolver via faer (ascending eigenvalues; columns of U are eigenvectors).
 fn herm3_eig(h: &Mat3) -> ([f64; 3], Mat3) {
-    let mut a = *h;
-    let mut v = [
-        [C64::one(), C64::zero(), C64::zero()],
-        [C64::zero(), C64::one(), C64::zero()],
-        [C64::zero(), C64::zero(), C64::one()],
-    ];
-    let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
-    for _ in 0..90 {
-        let mut max_off = 0.0_f64;
-        for &(p, q) in &pairs {
-            let apq = a[p][q];
-            let mag = apq.abs();
-            if mag > max_off {
-                max_off = mag;
-            }
-            if mag < 1e-16 {
-                continue;
-            }
-            let u = C64::new(apq.re / mag, apq.im / mag);
-            let uc = u.conj();
-            let app = a[p][p].re;
-            let aqq = a[q][q].re;
-            let tau = (aqq - app) / (2.0 * mag);
-            let t = if tau >= 0.0 {
-                1.0 / (tau + 1.0_f64.hypot(tau))
-            } else {
-                -1.0 / (-tau + 1.0_f64.hypot(tau))
-            };
-            let cc = 1.0 / 1.0_f64.hypot(t);
-            let ss = t * cc;
-            for k in 0..3 {
-                if k == p || k == q {
-                    continue;
-                }
-                let akp = a[k][p];
-                let akq = a[k][q];
-                let nkp = akp.scale(cc).add(uc.mul(akq).scale(-ss));
-                let nkq = u.mul(akp).scale(ss).add(akq.scale(cc));
-                a[k][p] = nkp;
-                a[p][k] = nkp.conj();
-                a[k][q] = nkq;
-                a[q][k] = nkq.conj();
-            }
-            a[p][p] = C64::new(app - t * mag, 0.0);
-            a[q][q] = C64::new(aqq + t * mag, 0.0);
-            a[p][q] = C64::zero();
-            a[q][p] = C64::zero();
-            for k in 0..3 {
-                let vkp = v[k][p];
-                let vkq = v[k][q];
-                v[k][p] = vkp.scale(cc).add(uc.mul(vkq).scale(-ss));
-                v[k][q] = u.mul(vkp).scale(ss).add(vkq.scale(cc));
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-    }
-    let mut ord = [0usize, 1, 2];
-    ord.sort_by(|&i, &j| {
-        a[i][i]
-            .re
-            .partial_cmp(&a[j][j].re)
-            .unwrap_or(std::cmp::Ordering::Equal)
+    let mat = Mat::from_fn(3, 3, |r, c| {
+        let v = (h[r][c] + h[c][r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
     });
-    let vals = [a[ord[0]][ord[0]].re, a[ord[1]][ord[1]].re, a[ord[2]][ord[2]].re];
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut ord = [0usize, 1, 2];
+    ord.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let vals = [s[ord[0]].re, s[ord[1]].re, s[ord[2]].re];
     let mut u_out = [[C64::zero(); 3]; 3];
     for r in 0..3 {
         for c in 0..3 {
-            u_out[r][c] = v[r][ord[c]];
+            let e = u[(r, ord[c])];
+            u_out[r][c] = C64::new(e.re, e.im);
         }
     }
     (vals, u_out)
@@ -1305,7 +1217,7 @@ fn eval_modular_quarks(
     (mix, chi2, unit_err, err_u.max(err_d))
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ModularFitSummary {
     label: String,
     tau_re: f64,
@@ -2183,7 +2095,7 @@ impl D4Lattice {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct D4BetaPoint {
     l: usize,
     beta: f64,
@@ -3548,119 +3460,36 @@ fn run_part4_sakharov_quench(is_full: bool) -> Part4Report {
 // JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn format_fit_json(f: &ModularFitSummary, indent: &str) -> String {
-    format!(
-        r#"{indent}{{
-{indent}  "label": "{label}",
-{indent}  "tau_re": {tr:.6},
-{indent}  "tau_im": {ti:.6},
-{indent}  "tau_quark_re": {tqr:.6},
-{indent}  "tau_quark_im": {tqi:.6},
-{indent}  "in_fundamental_domain": {infd},
-{indent}  "dist_to_omega": {dom:.6},
-{indent}  "u_cusp_abs": {uabs:.6},
-{indent}  "g_nu": {gnu:.6},
-{indent}  "phi_nu": {pnu:.6},
-{indent}  "g_u": {gu:.6},
-{indent}  "g_d": {gd:.6},
-{indent}  "phi_d": {pd:.6},
-{indent}  "s12_sq": {s12:.6},
-{indent}  "s13_sq": {s13:.6},
-{indent}  "s23_sq": {s23:.6},
-{indent}  "r_nu": {rnu:.6},
-{indent}  "delta_cp_pmns_deg": {dcp:.4},
-{indent}  "abs_vus": {vus:.6},
-{indent}  "abs_vcb": {vcb:.6},
-{indent}  "abs_vub": {vub:.6},
-{indent}  "abs_j_ckm": {jckm:.6e},
-{indent}  "max_mass_rel_err": {merr:.3e},
-{indent}  "chi2_lepton": {c_lep:.4},
-{indent}  "chi2_quark": {c_qk:.4},
-{indent}  "chi2_total": {c_tot:.4},
-{indent}  "k_params_total": {k},
-{indent}  "n_obs_total": {n},
-{indent}  "catalog_size": {cat},
-{indent}  "mdl_penalty": {mdl:.4},
-{indent}  "aic_total": {aic:.4},
-{indent}  "bic_total": {bic:.4},
-{indent}  "unitarity_max_err": {uerr:.3e}
-{indent}}}"#,
-        indent = indent,
-        label = f.label,
-        tr = clean_zero(f.tau_re, 5e-7),
-        ti = clean_zero(f.tau_im, 5e-7),
-        tqr = clean_zero(f.tau_quark_re, 5e-7),
-        tqi = clean_zero(f.tau_quark_im, 5e-7),
-        infd = f.in_fundamental_domain,
-        dom = clean_zero(f.dist_to_omega, 5e-7),
-        uabs = clean_zero(f.u_cusp_abs, 5e-7),
-        gnu = clean_zero(f.g_nu, 5e-7),
-        pnu = clean_zero(f.phi_nu, 5e-7),
-        gu = clean_zero(f.g_u, 5e-7),
-        gd = clean_zero(f.g_d, 5e-7),
-        pd = clean_zero(f.phi_d, 5e-7),
-        s12 = clean_zero(f.s12_sq, 5e-7),
-        s13 = clean_zero(f.s13_sq, 5e-7),
-        s23 = clean_zero(f.s23_sq, 5e-7),
-        rnu = clean_zero(f.r_nu, 5e-7),
-        dcp = clean_zero(f.delta_cp_pmns_deg, 5e-5),
-        vus = clean_zero(f.abs_vus, 5e-7),
-        vcb = clean_zero(f.abs_vcb, 5e-7),
-        vub = clean_zero(f.abs_vub, 5e-7),
-        jckm = clean_zero(f.abs_j_ckm, 1e-18),
-        merr = clean_zero(f.max_mass_rel_err, 1e-20),
-        c_lep = clean_zero(f.chi2_lepton, 5e-5),
-        c_qk = clean_zero(f.chi2_quark, 5e-5),
-        c_tot = clean_zero(f.chi2_total, 5e-5),
-        k = f.k_params_total,
-        n = f.n_obs_total,
-        cat = f.catalog_size,
-        mdl = clean_zero(f.mdl_penalty, 5e-5),
-        aic = clean_zero(f.aic_total, 5e-5),
-        bic = clean_zero(f.bic_total, 5e-5),
-        uerr = clean_zero(f.unitarity_max_err, 1e-20),
-    )
+/// CLI flags (`--mode smoke|full`, `--smoke`, `--full`, `--out <path>`).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long)]
+    out: Option<String>,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("Error: --mode requires smoke|full");
-                    process::exit(1);
-                }
-                mode = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("Error: --out requires a file path");
-                    process::exit(1);
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                eprintln!("Error: unknown flag '{other}'. Use --mode smoke|full --out <path>");
+    let args = CliArgs::parse();
+    let mode_str = if args.smoke {
+        "smoke"
+    } else if args.full {
+        "full"
+    } else {
+        match args.mode.as_deref() {
+            Some("smoke") => "smoke",
+            Some("full") => "full",
+            _ => {
+                eprintln!("Error: specify --mode smoke or --mode full");
                 process::exit(1);
             }
         }
-    }
-
-    let mode_str = match mode.as_deref() {
-        Some("smoke") => "smoke",
-        Some("full") => "full",
-        _ => {
-            eprintln!("Error: specify --mode smoke or --mode full");
-            process::exit(1);
-        }
     };
+    let out_path = args.out;
     let is_full = mode_str == "full";
     let t_all = Instant::now();
 
@@ -3670,40 +3499,11 @@ fn main() {
     let p4 = run_part4_sakharov_quench(is_full);
     let total_ms = t_all.elapsed().as_secs_f64() * 1000.0;
 
-    let mut beta_json = String::new();
-    for (idx, b) in p2.beta_scan.iter().enumerate() {
-        let comma = if idx + 1 < p2.beta_scan.len() { "," } else { "" };
-        beta_json.push_str(&format!(
-            r#"      {{ "l": {l}, "beta": {beta:.4}, "mean_m": {mm:.6}, "rho_exc": {rho:.6}, "rho_1": {r1:.6}, "rho_2": {r2:.6}, "z3_norm_measured": {zm:.6}, "z3_sym_analytic": {za:.6}, "z3_single_analytic": {zs:.6}, "susceptibility": {chi:.6}, "binder_u4": {u4:.6}, "lambda_eff_4d": {leff:.6} }}{comma}
-"#,
-            l = b.l,
-            beta = b.beta,
-            mm = clean_zero(b.mean_m, 5e-7),
-            rho = clean_zero(b.rho_exc, 5e-7),
-            r1 = clean_zero(b.rho_1, 5e-7),
-            r2 = clean_zero(b.rho_2, 5e-7),
-            zm = clean_zero(b.z3_norm_measured, 5e-7),
-            za = clean_zero(b.z3_sym_analytic, 5e-7),
-            zs = clean_zero(b.z3_single_analytic, 5e-7),
-            chi = clean_zero(b.susceptibility, 5e-7),
-            u4 = clean_zero(b.binder_u4, 5e-7),
-            leff = clean_zero(b.lambda_eff_4d, 5e-7),
-            comma = comma,
-        ));
-    }
-
-    let series_str = p4
-        .live_series
-        .iter()
-        .map(|&v| format!("{:.6}", clean_zero(v, 5e-7)))
-        .collect::<Vec<_>>()
-        .join(", ");
-
     let beats_sm_bic_omega = p1.fit_universal_near_omega.bic_total < p1.sm_19_bic;
     let beats_sm_bic_i = p1.fit_universal_near_i.bic_total < p1.sm_19_bic;
 
     let gj_verdict = format!(
-        "Full 2-stage 1-loop Pati-Salam RK4 running (M_Z -> M_PS = 1.434e11 GeV -> M_GUT = 7.946e15 GeV; alpha_inv_GUT = [{:.2}, {:.2}, {:.2}]) shifts m_b/m_tau from {:.3} to {:.3} while leaving the flavor-universal double ratio at {:.2}; simultaneous Jacobi SVD diagonalization of explicit 3x3 SO(10) 10_H + 126_H (-3) + 120_H (-3) Yukawa matrices yields m_b/m_tau = {:.3}, DR = {:.2}, |V_us| = {:.4}, |V_cb| = {:.4}, |V_ub| = {:.4} at Tier B using {} fitted matrix entries.",
+        "Full 2-stage 1-loop Pati-Salam RK4 running (M_Z -> M_PS = 1.434e11 GeV -> M_GUT = 7.946e15 GeV, alpha_inv_GUT = [{:.2}, {:.2}, {:.2}]) shifts m_b/m_tau from {:.3} to {:.3} while leaving the flavor-universal double ratio at {:.2}, and simultaneous SVD diagonalization of explicit 3x3 SO(10) 10_H + 126_H (-3) + 120_H (-3) Yukawa matrices yields m_b/m_tau = {:.3}, DR = {:.2}, |V_us| = {:.4}, |V_cb| = {:.4}, |V_ub| = {:.4} at Tier B using {} fitted matrix entries.",
         p1.ps_alpha4_inv_gut,
         p1.ps_alpha2l_inv_gut,
         p1.ps_alpha2r_inv_gut,
@@ -3742,456 +3542,268 @@ fn main() {
         p2.delta_bg_alpha_top,
     );
 
-    let json = format!(
-        r#"{{
-  "track": "phase10_track_10f_modular_flavor_higgs_nb_sakharov",
-  "mode": "{mode}",
-  "total_elapsed_ms": {total_ms:.2},
-  "constants_synced_pdg2026_codata2022": {{
-    "m_z_gev": {mz:.7},
-    "m_w_gev": {mw:.4},
-    "v_higgs_gev": {vh:.7},
-    "m_h_gev": {mh:.7},
-    "m_t_pole_gev": {mt:.6},
-    "m_b_mb_gev": {mb:.4},
-    "m_c_mc_gev": {mc:.4},
-    "m_s_2gev": {ms:.6},
-    "m_d_2gev": {md:.6},
-    "m_u_2gev": {mu:.6},
-    "m_e_gev": {me:.11},
-    "m_mu_gev": {mmu:.10},
-    "m_tau_gev": {mtau:.7},
-    "alpha_em_inv_0": {aem:.9}
-  }},
-  "part1_modular_flavor_and_zero_modes": {{
-    "elapsed_ms": {p1_ms:.2},
-    "modular_self_tests": {{
-      "t_invariance_max_err": {t_err:.3e},
-      "s_covariance_max_err": {s_err:.3e},
-      "gamma3_alg_relation_max_err": {g3_err:.3e},
-      "st_fixed_point_omega_err": {st_err:.3e},
-      "y_omega_ratio_err": {yom_err:.3e},
-      "y_omega_y1_abs": {yom_abs:.8},
-      "y_omega_y1_4_abs": {yom_4:.3e},
-      "y_i_ratio_err": {yi_err:.3e},
-      "y_i_sum_zero_err": {yi_sum:.3e}
-    }},
-    "dynamical_zero_mode_d4_3d4": {{
-      "dirac_operator_max_residual": {zm_res:.3e},
-      "catalog_size": {zm_cat},
-      "mdl_penalty_2ln_cat": {zm_mdl:.4},
-      "phase9_mdl_penalty_eliminated": {zm_p9_mdl:.4},
-      "bulk_masses_u": [{cu0:.6}, {cu1:.6}, {cu2:.6}],
-      "bulk_masses_d": [{cd0:.6}, {cd1:.6}, {cd2:.6}],
-      "c_nu_step": {zm_cnu:.6},
-      "n_obs_nontrivial_ratios": {zm_nobs},
-      "k_params_continuous": {zm_kc},
-      "k_params_all_choices": {zm_ka},
-      "rms_log_err_8_charged": {zm_rms8:.6},
-      "rms_log_err_9_ratios": {zm_rms9:.6},
-      "chi2_pdg_exp": {zm_chi2_pdg:.2},
-      "bic_pdg_exp": {zm_bic_pdg:.2},
-      "sm_9_bic_ratios": {sm9_bic:.4},
-      "beats_sm_bic_experimental": {beats_exp},
-      "honest_statistical_verdict": "Rough order-of-magnitude hierarchy benchmark only (exp(rms_log_err) ~ 1.5x across 6 decades with catalog_size = 1, eliminating Phase 9's 28.04 MDL penalty). Under actual PDG 2026 + NuFIT 6.0 uncertainties on the 9 non-trivial mass ratios (zero top padding, all 6 parameter choices counted), simple 1-parameter exponential overlaps do NOT beat SM BIC (beats_sm_bic_experimental = false) because O(1) Yukawa prefactors remain unfixed at Tier C."
-    }},
-    "georgi_jarlskog_threshold_audit": {{
-      "pure_sm_2e16": {{
-        "mb_over_mtau": {gj_sm_bt:.6},
-        "ms_over_mmu_div3": {gj_sm_sm:.6},
-        "md_over_3me": {gj_sm_de:.6},
-        "double_ratio_ds_over_emu": {gj_sm_dr:.6}
-      }},
-      "two_stage_ps_1loop_rge": {{
-        "m_ps_gev": {mps:.4e},
-        "m_gut_gev": {mgut:.4e},
-        "alpha4_inv_gut": {ps_a4:.4},
-        "alpha2l_inv_gut": {ps_a2l:.4},
-        "alpha2r_inv_gut": {ps_a2r:.4},
-        "mb_over_mtau": {gj_ps_bt:.6},
-        "ms_over_mmu_div3": {gj_ps_sm:.6},
-        "md_over_3me": {gj_ps_de:.6},
-        "double_ratio_ds_over_emu": {gj_ps_dr:.6}
-      }},
-      "so10_10_126_120_svd_diagonalization": {{
-        "h_sym_max_err": {so_hs:.3e},
-        "f_sym_max_err": {so_fs:.3e},
-        "g_antisym_max_err": {so_ga:.3e},
-        "svd_unitarity_max_err": {so_su:.3e},
-        "mb_over_mtau": {so_bt:.6},
-        "ms_over_mmu_div3": {so_sm:.6},
-        "md_over_3me": {so_de:.6},
-        "double_ratio_ds_over_emu": {so_dr:.6},
-        "abs_vus": {so_vus:.6},
-        "abs_vcb": {so_vcb:.6},
-        "abs_vub": {so_vub:.6},
-        "abs_j_ckm": {so_j:.6e},
-        "rel_rms_mass_err": {so_rms:.6},
-        "k_params_so10_fit": {so_k}
-      }},
-      "honest_gap_verdict": "{gj_verdict}"
-    }},
-    "modular_a4_global_fits": {{
-      "n_obs_total": 19,
-      "sm_19_k": 19,
-      "sm_19_aic": {sm19_aic:.4},
-      "sm_19_bic": {sm19_bic:.4},
-      "beats_sm_19_bic_near_omega": {beats_om},
-      "beats_sm_19_bic_near_i": {beats_i},
-      "fit_universal_near_omega": {fit_om},
-      "fit_universal_near_i": {fit_i},
-      "fit_minimal_w2_universal": {fit_min},
-      "fit_split_tau_lep_quark": {fit_split}
-    }}
-  }},
-  "part2_4d_d4_higgs_radion": {{
-    "elapsed_ms": {p2_ms:.2},
-    "lattice_l": {p2_l},
-    "n_sites": {p2_n},
-    "coordination_degree": {p2_deg},
-    "adjacency_symmetric": {p2_sym},
-    "h_pin": {p2_hpin:.4},
-    "beta_c_est": {p2_bc:.4},
-    "dilute_symmetric_point": {{
-      "beta": {p2_db:.4},
-      "rho_exc": {p2_drho:.6},
-      "rho_1": {p2_dr1:.6},
-      "rho_2": {p2_dr2:.6},
-      "z3_norm_measured": {p2_dzm:.6},
-      "z3_sym_analytic": {p2_dza:.6},
-      "z3_sym_analytic_err": {p2_dze:.3e},
-      "lambda_eff_4d": {p2_dlam:.6}
-    }},
-    "dilute_single_branch_point": {{
-      "beta": {p2_sb:.4},
-      "rho_exc": {p2_srho:.6},
-      "rho_1": {p2_sr1:.6},
-      "rho_2": {p2_sr2:.6},
-      "z3_norm_measured": {p2_szm:.6},
-      "z3_single_analytic": {p2_sza:.6},
-      "z3_single_analytic_err": {p2_sze:.3e},
-      "z3_sq_branch_gap_measured": {p2_gapm:.6},
-      "z3_sq_branch_gap_analytic": {p2_gapa:.6}
-    }},
-    "beta_scan": [
-{beta_json}    ],
-    "coleman_weinberg_higgs_radion": {{
-      "epistemic_coupling_note": "Tier-B decoupled continuum 1-loop MCHM_5 effective potential benchmark; 4D D_4 lattice MC quartic lambda_eff_4d is reported separately and does NOT derive v_EW.",
-      "n_13_exact": {n13},
-      "m_kk_gev": {mkk:.3},
-      "f_h_gev": {fh:.2},
-      "m_top_partner_gev": {mt_p:.2},
-      "m_rho_gev": {mrho:.2},
-      "alpha_top_gev4": {atop:.6e},
-      "alpha_gauge_gev4": {agauge:.6e},
-      "beta_cw_gev4": {bcw:.6e},
-      "v_ew_pdg_gev": {vew:.7},
-      "m_h_pdg_gev": {mh_pdg:.6},
-      "m_h_over_v_pdg": {mhv_pdg:.6},
-      "v_cw_gev": {vcw:.6},
-      "m_h_cw_gev": {mh_cw:.6},
-      "m_h_over_v_cw": {mhv_cw:.6},
-      "cw_second_deriv_fd_err": {cw_fd:.3e},
-      "lambda_h_cw": {lam_cw:.6},
-      "lambda_h_pdg": {lam_pdg:.6},
-      "xi_cw": {xi_cw:.6},
-      "delta_bg_alpha_top": {bg_at:.4},
-      "delta_bg_fd_err": {bg_fd:.3e},
-      "inv_xi_cw": {inv_xi:.4},
-      "radion_r_window": [{rlo:.2}, {rhi:.2}],
-      "radion_window_rel_width": {rw:.6},
-      "radion_tuning_delta_bg": {bg_r:.4},
-      "honest_tuning_verdict": "{cw_verdict}"
-    }}
-  }},
-  "part3_nelson_barr_2loop_edm": {{
-    "elapsed_ms": {p3_ms:.2},
-    "phi_9_z9_phase": {p3_phi9:.10},
-    "tree_4x4_det_re": {p3_dre:.6},
-    "tree_4x4_det_im": {p3_dim:.3e},
-    "tree_theta_bar": {p3_tt:.3e},
-    "im_b_dag_b_01": {p3_imbb:.6},
-    "pv_f3_at_1_err": {p3_f3e:.3e},
-    "theta_bound": {p3_tb:.2e},
-    "dn_psi_bound_e_cm": {p3_dnb:.2e},
-    "safe_benchmark": {{
-      "y_b": 1.0e-3,
-      "lam_h_sigma": 1.0e-4,
-      "m_sigma_over_m_d": 1.0e3,
-      "d_theta_1l": {p3_b1:.3e},
-      "d_theta_2l_dd": {p3_b2d:.3e},
-      "d_theta_2l_yuk": {p3_b2y:.3e},
-      "d_theta_2l_qcd": {p3_b2q:.3e},
-      "d_theta_total": {p3_btot:.3e},
-      "dn_e_cm": {p3_bdn:.3e}
-    }},
-    "excluded_unsequestered_trap": {{
-      "y_b": 1.0,
-      "lam_h_sigma": 0.1,
-      "m_sigma_over_m_d": 1.414214,
-      "d_theta_total": {p3_ttot:.3e},
-      "dn_e_cm": {p3_tdn:.3e}
-    }},
-    "parameter_scan": {{
-      "total_points": {p3_tot},
-      "surviving_points": {p3_surv},
-      "surviving_fraction": {p3_frac:.6},
-      "self_consistent_yb_max_below_1e10": {p3_ybmax:.6e}
-    }}
-  }},
-  "part4_ninerole_sakharov_quench": {{
-    "elapsed_ms": {p4_ms:.2},
-    "chain_len": {p4_l},
-    "hilbert_dim_2body": {p4_dim},
-    "n_beats": {p4_nb},
-    "gate_d_unitarity_err": {p4_du:.3e},
-    "gate_mmeet_unitarity_err": {p4_mu:.3e},
-    "live_expanding_wall": {{
-      "max_norm_err": {p4_ne:.3e},
-      "max_global_q_err": {p4_qe:.3e},
-      "delta_q_t1": {p4_dq1:.6},
-      "delta_q_t20": {p4_dq20:.6},
-      "delta_q_t24": {p4_dq24:.6},
-      "q_outside_t24": {p4_qout24:.6},
-      "mean_abs_delta_q_20_24": {p4_m20:.6},
-      "sustained_past_t20": {p4_sust},
-      "delta_q_series_t0_to_t24": [{series_str}]
-    }},
-    "controls": {{
-      "c_symmetric_max_abs": {p4_csym:.3e},
-      "cp_symmetric_same_expanding_wall_max_abs": {p4_cpsym:.3e},
-      "c_reversal_max_err": {p4_rev:.3e},
-      "cp_reversal_max_err": {p4_cprev:.3e},
-      "equilibrium_chain_len": {p4_eql},
-      "equilibrium_hilbert_dim": {p4_eqdim},
-      "equilibrium_full_unitary_max_abs": {p4_eq:.3e},
-      "equilibrium_basis_unitarity_err": {p4_equ:.3e},
-      "static_wall_delta_q_t1": {p4_st1:.6},
-      "static_wall_mean_abs_20_24": {p4_st20:.6}
-    }},
-    "strip_2d_ninerole_check": {{
-      "lx": {p4_lx},
-      "ly": {p4_ly},
-      "n_roles": {p4_nr},
-      "max_norm_err": {p4_2ne:.3e},
-      "delta_q_t24": {p4_2dq:.6},
-      "decoupled_1d_delta_q_t24": {p4_2dec:.6},
-      "coupling_diff_vs_decoupled": {p4_2diff:.6},
-      "high_role_prob_coupled": {p4_2hrc:.6},
-      "high_role_prob_decoupled": {p4_2hrd:.6},
-      "c_symmetric_max_abs": {p4_2cs:.3e},
-      "cp_symmetric_max_abs": {p4_2cp:.3e}
-    }},
-    "honest_baryogenesis_verdict": "Unitary NineRoleState evolution across a symmetric expanding chiral bubble sustains a nonzero local charge separation past t = 20 beats compensated by the exact opposite exterior charge (q_inside + q_outside = 0 to < 1e-14). Toggling ONLY phi_odd = 0 (C-off) or ONLY phi_CP = 0 (CP-off) on the EXACT SAME expanding bubble gives 0.0 (< 1e-14), and full-basis unitary evolution of rho = I/dim gives Tr(U(t)(I/dim)U^dag(t) Q_in) = 0 (< 1e-14). Coupled 2D 9-role strip confirms genuine transverse y-hopping and M_meet9 role mixing. Deriving domain-wall nucleation dynamics and global B-violating sphaleron conversion from bare U remains Tier C open."
-  }},
-  "epistemic_verdict": {{
-    "tier_a_exact": "Exact modular S, T weight-2 covariance and Eisenstein fixed point tau = omega (residual Z_3(ST), Y(omega) = Y_0(1, omega, -omega^2/2)), discrete domain-wall transfer zero modes & L^2 normalizability with catalog_size = 1 (MDL = 0), Mathlib-differentiated CW Mexican-hat stability + reconciled Z_3 magnetization branches, Nelson-Barr block-triangular tree theta_bar = 0 + radiative threshold bound, Sakharov unitary negative controls, and matrix scale-invariance + HasDerivAt Barbieri-Giudice tuning obstructions.",
-    "tier_b_numerical": "{tier_b_verdict}",
-    "tier_c_open": "Dynamically fixing the continuous modulus tau, all O(1) Yukawa superpotential couplings, the radion boundary ratio r in [2.61, 2.98] and EW tuning Delta_BG, non-perturbative QCD strong-CP protection, and bare-U domain-wall nucleation + global Delta_B sphaleron conversion remain explicitly open."
-  }}
-}}
-"#,
-        mode = mode_str,
-        total_ms = total_ms,
-        mz = M_Z,
-        mw = M_W,
-        vh = V_HIGGS,
-        mh = M_H,
-        mt = M_T_POLE,
-        mb = M_B_MB,
-        mc = M_C_MC,
-        ms = M_S_2GEV,
-        md = M_D_2GEV,
-        mu = M_U_2GEV,
-        me = M_E_POLE,
-        mmu = M_MU_POLE,
-        mtau = M_TAU_POLE,
-        aem = ALPHA_EM_INV_0,
-        p1_ms = p1.elapsed_ms,
-        t_err = p1.t_invariance_max_err,
-        s_err = p1.s_covariance_max_err,
-        g3_err = p1.gamma3_alg_relation_max_err,
-        st_err = p1.st_fixed_point_omega_err,
-        yom_err = p1.y_omega_ratio_err,
-        yom_abs = p1.y_omega_y1_abs,
-        yom_4 = p1.y_omega_y1_4_abs,
-        yi_err = p1.y_i_ratio_err,
-        yi_sum = p1.y_i_sum_zero_err,
-        zm_res = p1.zero_mode_dirac_max_res,
-        zm_cat = p1.zero_mode_catalog_size,
-        zm_mdl = p1.zero_mode_mdl_penalty,
-        zm_p9_mdl = p1.zero_mode_phase9_mdl_eliminated,
-        cu0 = p1.zero_mode_c_u[0],
-        cu1 = p1.zero_mode_c_u[1],
-        cu2 = p1.zero_mode_c_u[2],
-        cd0 = p1.zero_mode_c_d[0],
-        cd1 = p1.zero_mode_c_d[1],
-        cd2 = p1.zero_mode_c_d[2],
-        zm_cnu = p1.zero_mode_c_nu_step,
-        zm_nobs = p1.zero_mode_n_obs_ratios,
-        zm_kc = p1.zero_mode_k_continuous,
-        zm_ka = p1.zero_mode_k_all_choices,
-        zm_rms8 = p1.zero_mode_rms_ln_8_charged,
-        zm_rms9 = p1.zero_mode_rms_ln_9_ratios,
-        zm_chi2_pdg = p1.zero_mode_chi2_pdg_exp,
-        zm_bic_pdg = p1.zero_mode_bic_pdg_exp,
-        sm9_bic = p1.sm_9_bic_ratios,
-        beats_exp = p1.beats_sm_bic_experimental,
-        gj_sm_bt = p1.gj_pure_sm_mb_over_mtau,
-        gj_sm_sm = p1.gj_pure_sm_ms_over_mmu_div3,
-        gj_sm_de = p1.gj_pure_sm_md_over_3me,
-        gj_sm_dr = p1.gj_pure_sm_double_ratio,
-        mps = M_PS,
-        mgut = M_GUT,
-        ps_a4 = p1.ps_alpha4_inv_gut,
-        ps_a2l = p1.ps_alpha2l_inv_gut,
-        ps_a2r = p1.ps_alpha2r_inv_gut,
-        gj_ps_bt = p1.gj_ps_1loop_mb_over_mtau,
-        gj_ps_sm = p1.gj_ps_1loop_ms_over_mmu_div3,
-        gj_ps_de = p1.gj_ps_1loop_md_over_3me,
-        gj_ps_dr = p1.gj_ps_1loop_double_ratio,
-        so_hs = clean_zero(p1.so10_matrix_audit.h_sym_max_err, 1e-20),
-        so_fs = clean_zero(p1.so10_matrix_audit.f_sym_max_err, 1e-20),
-        so_ga = clean_zero(p1.so10_matrix_audit.g_antisym_max_err, 1e-20),
-        so_su = clean_zero(p1.so10_matrix_audit.svd_unitarity_max_err, 1e-20),
-        so_bt = p1.so10_matrix_audit.mb_over_mtau,
-        so_sm = p1.so10_matrix_audit.ms_over_mmu_div3,
-        so_de = p1.so10_matrix_audit.md_over_3me,
-        so_dr = p1.so10_matrix_audit.double_ratio_ds_over_emu,
-        so_vus = p1.so10_matrix_audit.abs_vus,
-        so_vcb = p1.so10_matrix_audit.abs_vcb,
-        so_vub = p1.so10_matrix_audit.abs_vub,
-        so_j = p1.so10_matrix_audit.abs_j_ckm,
-        so_rms = p1.so10_matrix_audit.rel_rms_mass_err,
-        so_k = p1.so10_matrix_audit.k_params_so10_fit,
-        gj_verdict = gj_verdict,
-        sm19_aic = p1.sm_19_aic,
-        sm19_bic = p1.sm_19_bic,
-        beats_om = beats_sm_bic_omega,
-        beats_i = beats_sm_bic_i,
-        fit_om = format_fit_json(&p1.fit_universal_near_omega, "      "),
-        fit_i = format_fit_json(&p1.fit_universal_near_i, "      "),
-        fit_min = format_fit_json(&p1.fit_minimal_w2_leptons_only, "      "),
-        fit_split = format_fit_json(&p1.fit_split_tau_lep_quark, "      "),
-        p2_ms = p2.elapsed_ms,
-        p2_l = p2.lattice_l_max,
-        p2_n = p2.n_sites_max,
-        p2_deg = p2.degree_verified,
-        p2_sym = p2.symmetry_verified,
-        p2_hpin = p2.h_pin,
-        p2_bc = p2.beta_c_est,
-        p2_db = p2.dilute_sym.beta,
-        p2_drho = p2.dilute_sym.rho_exc,
-        p2_dr1 = p2.dilute_sym.rho_1,
-        p2_dr2 = p2.dilute_sym.rho_2,
-        p2_dzm = p2.dilute_sym.z3_norm_measured,
-        p2_dza = p2.dilute_sym.z3_sym_analytic,
-        p2_dze = clean_zero(p2.dilute_sym_z3_err, 1e-20),
-        p2_dlam = p2.dilute_sym.lambda_eff_4d,
-        p2_sb = p2.dilute_single_branch.beta,
-        p2_srho = p2.dilute_single_branch.rho_exc,
-        p2_sr1 = p2.dilute_single_branch.rho_1,
-        p2_sr2 = p2.dilute_single_branch.rho_2,
-        p2_szm = p2.dilute_single_branch.z3_norm_measured,
-        p2_sza = p2.dilute_single_branch.z3_single_analytic,
-        p2_sze = clean_zero(p2.dilute_single_z3_err, 1e-20),
-        p2_gapm = p2.z3_sq_branch_gap_measured,
-        p2_gapa = p2.z3_sq_branch_gap_analytic,
-        beta_json = beta_json,
-        n13 = p2.n_13_exact,
-        mkk = p2.m_kk_gev,
-        fh = p2.f_h_gev,
-        mt_p = p2.m_top_partner_gev,
-        mrho = p2.m_rho_gev,
-        atop = p2.alpha_top_gev4,
-        agauge = p2.alpha_gauge_gev4,
-        bcw = p2.beta_cw_gev4,
-        vew = p2.v_ew_pdg_gev,
-        mh_pdg = p2.m_h_pdg_gev,
-        mhv_pdg = p2.m_h_over_v_pdg,
-        vcw = p2.v_cw_gev,
-        mh_cw = p2.m_h_cw_gev,
-        mhv_cw = p2.m_h_over_v_cw,
-        cw_fd = clean_zero(p2.cw_second_deriv_fd_err, 1e-20),
-        lam_cw = p2.lambda_h_cw,
-        lam_pdg = p2.lambda_h_pdg,
-        xi_cw = p2.xi_cw,
-        bg_at = p2.delta_bg_alpha_top,
-        bg_fd = clean_zero(p2.delta_bg_fd_err, 1e-20),
-        inv_xi = p2.inv_xi_cw,
-        rlo = p2.radion_r_lo,
-        rhi = p2.radion_r_hi,
-        rw = p2.radion_window_rel_width,
-        bg_r = p2.radion_tuning_delta_bg,
-        cw_verdict = cw_verdict,
-        p3_ms = p3.elapsed_ms,
-        p3_phi9 = p3.phi_9,
-        p3_dre = p3.tree_det_re,
-        p3_dim = clean_zero(p3.tree_det_im, 1e-20),
-        p3_tt = clean_zero(p3.tree_theta_bar, 1e-20),
-        p3_imbb = p3.im_b_dag_b_01,
-        p3_f3e = clean_zero(p3.pv_f3_at_1_err, 1e-20),
-        p3_tb = p3.theta_bound,
-        p3_dnb = p3.dn_psi_bound_e_cm,
-        p3_b1 = p3.bench_d_theta_1l,
-        p3_b2d = p3.bench_d_theta_2l_dd,
-        p3_b2y = p3.bench_d_theta_2l_yuk,
-        p3_b2q = p3.bench_d_theta_2l_qcd,
-        p3_btot = p3.bench_d_theta_total,
-        p3_bdn = p3.bench_dn_e_cm,
-        p3_ttot = p3.trap_d_theta_total,
-        p3_tdn = p3.trap_dn_e_cm,
-        p3_tot = p3.scan_total_points,
-        p3_surv = p3.scan_surviving_points,
-        p3_frac = p3.scan_surviving_fraction,
-        p3_ybmax = p3.self_consistent_yb_max_below_1e10,
-        p4_ms = p4.elapsed_ms,
-        p4_l = p4.chain_len,
-        p4_dim = p4.hilbert_dim_2body,
-        p4_nb = p4.n_beats,
-        p4_du = clean_zero(p4.gate_d_unitarity_err, 1e-20),
-        p4_mu = clean_zero(p4.gate_mmeet_unitarity_err, 1e-20),
-        p4_ne = clean_zero(p4.live_max_norm_err, 1e-20),
-        p4_qe = clean_zero(p4.live_max_global_q_err, 1e-20),
-        p4_dq1 = clean_zero(p4.live_delta_q_t1, 5e-7),
-        p4_dq20 = clean_zero(p4.live_delta_q_t20, 5e-7),
-        p4_dq24 = clean_zero(p4.live_delta_q_t24, 5e-7),
-        p4_qout24 = clean_zero(p4.live_q_outside_t24, 5e-7),
-        p4_m20 = clean_zero(p4.live_mean_abs_20_24, 5e-7),
-        p4_sust = p4.sustained_past_t20,
-        series_str = series_str,
-        p4_csym = clean_zero(p4.ctrl_c_sym_max_abs, 1e-20),
-        p4_cpsym = clean_zero(p4.ctrl_cp_sym_max_abs, 1e-20),
-        p4_rev = clean_zero(p4.ctrl_c_reversal_max_err, 1e-20),
-        p4_cprev = clean_zero(p4.ctrl_cp_reversal_max_err, 1e-20),
-        p4_eql = p4.ctrl_equilibrium_chain_len,
-        p4_eqdim = p4.ctrl_equilibrium_hilbert_dim,
-        p4_eq = clean_zero(p4.ctrl_equilibrium_max_abs, 1e-20),
-        p4_equ = clean_zero(p4.ctrl_equilibrium_unitarity_err, 1e-20),
-        p4_st1 = clean_zero(p4.static_wall_delta_q_t1, 5e-7),
-        p4_st20 = clean_zero(p4.static_wall_mean_abs_20_24, 5e-7),
-        p4_lx = p4.strip_2d_lx,
-        p4_ly = p4.strip_2d_ly,
-        p4_nr = p4.strip_2d_n_roles,
-        p4_2ne = clean_zero(p4.strip_2d_max_norm_err, 1e-20),
-        p4_2dq = clean_zero(p4.strip_2d_delta_q_t24, 5e-7),
-        p4_2dec = clean_zero(p4.strip_2d_decoupled_delta_q_t24, 5e-7),
-        p4_2diff = clean_zero(p4.strip_2d_coupling_diff, 5e-7),
-        p4_2hrc = clean_zero(p4.strip_2d_high_role_prob_coupled, 5e-7),
-        p4_2hrd = clean_zero(p4.strip_2d_high_role_prob_decoupled, 5e-7),
-        p4_2cs = clean_zero(p4.strip_2d_ctrl_c_sym_max_abs, 1e-20),
-        p4_2cp = clean_zero(p4.strip_2d_ctrl_cp_sym_max_abs, 1e-20),
-        tier_b_verdict = tier_b_verdict,
-    );
+    let constants_json = json!({
+        "m_z_gev": M_Z,
+        "m_w_gev": M_W,
+        "v_higgs_gev": V_HIGGS,
+        "m_h_gev": M_H,
+        "m_t_pole_gev": M_T_POLE,
+        "m_b_mb_gev": M_B_MB,
+        "m_c_mc_gev": M_C_MC,
+        "m_s_2gev": M_S_2GEV,
+        "m_d_2gev": M_D_2GEV,
+        "m_u_2gev": M_U_2GEV,
+        "m_e_gev": M_E_POLE,
+        "m_mu_gev": M_MU_POLE,
+        "m_tau_gev": M_TAU_POLE,
+        "alpha_em_inv_0": ALPHA_EM_INV_0,
+    });
+    let part1_json = json!({
+        "elapsed_ms": p1.elapsed_ms,
+        "modular_self_tests": {
+            "t_invariance_max_err": p1.t_invariance_max_err,
+            "s_covariance_max_err": p1.s_covariance_max_err,
+            "gamma3_alg_relation_max_err": p1.gamma3_alg_relation_max_err,
+            "st_fixed_point_omega_err": p1.st_fixed_point_omega_err,
+            "y_omega_ratio_err": p1.y_omega_ratio_err,
+            "y_omega_y1_abs": p1.y_omega_y1_abs,
+            "y_omega_y1_4_abs": p1.y_omega_y1_4_abs,
+            "y_i_ratio_err": p1.y_i_ratio_err,
+            "y_i_sum_zero_err": p1.y_i_sum_zero_err,
+        },
+        "dynamical_zero_mode_d4_3d4": {
+            "dirac_operator_max_residual": p1.zero_mode_dirac_max_res,
+            "catalog_size": p1.zero_mode_catalog_size,
+            "mdl_penalty_2ln_cat": p1.zero_mode_mdl_penalty,
+            "phase9_mdl_penalty_eliminated": p1.zero_mode_phase9_mdl_eliminated,
+            "bulk_masses_u": p1.zero_mode_c_u,
+            "bulk_masses_d": p1.zero_mode_c_d,
+            "c_nu_step": p1.zero_mode_c_nu_step,
+            "n_obs_nontrivial_ratios": p1.zero_mode_n_obs_ratios,
+            "k_params_continuous": p1.zero_mode_k_continuous,
+            "k_params_all_choices": p1.zero_mode_k_all_choices,
+            "rms_log_err_8_charged": p1.zero_mode_rms_ln_8_charged,
+            "rms_log_err_9_ratios": p1.zero_mode_rms_ln_9_ratios,
+            "chi2_pdg_exp": p1.zero_mode_chi2_pdg_exp,
+            "bic_pdg_exp": p1.zero_mode_bic_pdg_exp,
+            "sm_9_bic_ratios": p1.sm_9_bic_ratios,
+            "beats_sm_bic_experimental": p1.beats_sm_bic_experimental,
+            "honest_statistical_verdict": "Rough order-of-magnitude hierarchy benchmark only (exp(rms_log_err) ~ 1.5x across 6 decades with catalog_size = 1, eliminating Phase 9's 28.04 MDL penalty). Under actual PDG 2026 + NuFIT 6.0 uncertainties on the 9 non-trivial mass ratios (zero top padding, all 6 parameter choices counted), simple 1-parameter exponential overlaps do NOT beat SM BIC (beats_sm_bic_experimental = false) because O(1) Yukawa prefactors remain unfixed at Tier C.",
+        },
+        "georgi_jarlskog_threshold_audit": {
+            "pure_sm_2e16": {
+                "mb_over_mtau": p1.gj_pure_sm_mb_over_mtau,
+                "ms_over_mmu_div3": p1.gj_pure_sm_ms_over_mmu_div3,
+                "md_over_3me": p1.gj_pure_sm_md_over_3me,
+                "double_ratio_ds_over_emu": p1.gj_pure_sm_double_ratio,
+            },
+            "two_stage_ps_1loop_rge": {
+                "m_ps_gev": M_PS,
+                "m_gut_gev": M_GUT,
+                "alpha4_inv_gut": p1.ps_alpha4_inv_gut,
+                "alpha2l_inv_gut": p1.ps_alpha2l_inv_gut,
+                "alpha2r_inv_gut": p1.ps_alpha2r_inv_gut,
+                "mb_over_mtau": p1.gj_ps_1loop_mb_over_mtau,
+                "ms_over_mmu_div3": p1.gj_ps_1loop_ms_over_mmu_div3,
+                "md_over_3me": p1.gj_ps_1loop_md_over_3me,
+                "double_ratio_ds_over_emu": p1.gj_ps_1loop_double_ratio,
+            },
+            "so10_10_126_120_svd_diagonalization": {
+                "h_sym_max_err": clean_zero(p1.so10_matrix_audit.h_sym_max_err, 1e-20),
+                "f_sym_max_err": clean_zero(p1.so10_matrix_audit.f_sym_max_err, 1e-20),
+                "g_antisym_max_err": clean_zero(p1.so10_matrix_audit.g_antisym_max_err, 1e-20),
+                "svd_unitarity_max_err": clean_zero(p1.so10_matrix_audit.svd_unitarity_max_err, 1e-20),
+                "mb_over_mtau": p1.so10_matrix_audit.mb_over_mtau,
+                "ms_over_mmu_div3": p1.so10_matrix_audit.ms_over_mmu_div3,
+                "md_over_3me": p1.so10_matrix_audit.md_over_3me,
+                "double_ratio_ds_over_emu": p1.so10_matrix_audit.double_ratio_ds_over_emu,
+                "abs_vus": p1.so10_matrix_audit.abs_vus,
+                "abs_vcb": p1.so10_matrix_audit.abs_vcb,
+                "abs_vub": p1.so10_matrix_audit.abs_vub,
+                "abs_j_ckm": p1.so10_matrix_audit.abs_j_ckm,
+                "rel_rms_mass_err": p1.so10_matrix_audit.rel_rms_mass_err,
+                "k_params_so10_fit": p1.so10_matrix_audit.k_params_so10_fit,
+            },
+            "honest_gap_verdict": gj_verdict,
+        },
+        "modular_a4_global_fits": {
+            "n_obs_total": 19,
+            "sm_19_k": 19,
+            "sm_19_aic": p1.sm_19_aic,
+            "sm_19_bic": p1.sm_19_bic,
+            "beats_sm_19_bic_near_omega": beats_sm_bic_omega,
+            "beats_sm_19_bic_near_i": beats_sm_bic_i,
+            "fit_universal_near_omega": &p1.fit_universal_near_omega,
+            "fit_universal_near_i": &p1.fit_universal_near_i,
+            "fit_minimal_w2_universal": &p1.fit_minimal_w2_leptons_only,
+            "fit_split_tau_lep_quark": &p1.fit_split_tau_lep_quark,
+        },
+    });
+    let part2_cw_json = json!({
+        "epistemic_coupling_note": "Tier-B decoupled continuum 1-loop MCHM_5 effective potential benchmark, where 4D D_4 lattice MC quartic lambda_eff_4d is reported separately and does NOT derive v_EW.",
+        "n_13_exact": p2.n_13_exact,
+        "m_kk_gev": p2.m_kk_gev,
+        "f_h_gev": p2.f_h_gev,
+        "m_top_partner_gev": p2.m_top_partner_gev,
+        "m_rho_gev": p2.m_rho_gev,
+        "alpha_top_gev4": p2.alpha_top_gev4,
+        "alpha_gauge_gev4": p2.alpha_gauge_gev4,
+        "beta_cw_gev4": p2.beta_cw_gev4,
+        "v_ew_pdg_gev": p2.v_ew_pdg_gev,
+        "m_h_pdg_gev": p2.m_h_pdg_gev,
+        "m_h_over_v_pdg": p2.m_h_over_v_pdg,
+        "v_cw_gev": p2.v_cw_gev,
+        "m_h_cw_gev": p2.m_h_cw_gev,
+        "m_h_over_v_cw": p2.m_h_over_v_cw,
+        "cw_second_deriv_fd_err": clean_zero(p2.cw_second_deriv_fd_err, 1e-20),
+        "lambda_h_cw": p2.lambda_h_cw,
+        "lambda_h_pdg": p2.lambda_h_pdg,
+        "xi_cw": p2.xi_cw,
+        "delta_bg_alpha_top": p2.delta_bg_alpha_top,
+        "delta_bg_fd_err": clean_zero(p2.delta_bg_fd_err, 1e-20),
+        "inv_xi_cw": p2.inv_xi_cw,
+        "radion_r_window": [p2.radion_r_lo, p2.radion_r_hi],
+        "radion_window_rel_width": p2.radion_window_rel_width,
+        "radion_tuning_delta_bg": p2.radion_tuning_delta_bg,
+        "honest_tuning_verdict": cw_verdict,
+    });
+    let part2_json = json!({
+        "elapsed_ms": p2.elapsed_ms,
+        "lattice_l": p2.lattice_l_max,
+        "n_sites": p2.n_sites_max,
+        "coordination_degree": p2.degree_verified,
+        "adjacency_symmetric": p2.symmetry_verified,
+        "h_pin": p2.h_pin,
+        "beta_c_est": p2.beta_c_est,
+        "dilute_symmetric_point": {
+            "beta": p2.dilute_sym.beta,
+            "rho_exc": p2.dilute_sym.rho_exc,
+            "rho_1": p2.dilute_sym.rho_1,
+            "rho_2": p2.dilute_sym.rho_2,
+            "z3_norm_measured": p2.dilute_sym.z3_norm_measured,
+            "z3_sym_analytic": p2.dilute_sym.z3_sym_analytic,
+            "z3_sym_analytic_err": clean_zero(p2.dilute_sym_z3_err, 1e-20),
+            "lambda_eff_4d": p2.dilute_sym.lambda_eff_4d,
+        },
+        "dilute_single_branch_point": {
+            "beta": p2.dilute_single_branch.beta,
+            "rho_exc": p2.dilute_single_branch.rho_exc,
+            "rho_1": p2.dilute_single_branch.rho_1,
+            "rho_2": p2.dilute_single_branch.rho_2,
+            "z3_norm_measured": p2.dilute_single_branch.z3_norm_measured,
+            "z3_single_analytic": p2.dilute_single_branch.z3_single_analytic,
+            "z3_single_analytic_err": clean_zero(p2.dilute_single_z3_err, 1e-20),
+            "z3_sq_branch_gap_measured": p2.z3_sq_branch_gap_measured,
+            "z3_sq_branch_gap_analytic": p2.z3_sq_branch_gap_analytic,
+        },
+        "beta_scan": &p2.beta_scan,
+        "coleman_weinberg_higgs_radion": part2_cw_json,
+    });
+    let part3_json = json!({
+        "elapsed_ms": p3.elapsed_ms,
+        "phi_9_z9_phase": p3.phi_9,
+        "tree_4x4_det_re": p3.tree_det_re,
+        "tree_4x4_det_im": clean_zero(p3.tree_det_im, 1e-20),
+        "tree_theta_bar": clean_zero(p3.tree_theta_bar, 1e-20),
+        "im_b_dag_b_01": p3.im_b_dag_b_01,
+        "pv_f3_at_1_err": clean_zero(p3.pv_f3_at_1_err, 1e-20),
+        "theta_bound": p3.theta_bound,
+        "dn_psi_bound_e_cm": p3.dn_psi_bound_e_cm,
+        "safe_benchmark": {
+            "y_b": 1.0e-3,
+            "lam_h_sigma": 1.0e-4,
+            "m_sigma_over_m_d": 1.0e3,
+            "d_theta_1l": p3.bench_d_theta_1l,
+            "d_theta_2l_dd": p3.bench_d_theta_2l_dd,
+            "d_theta_2l_yuk": p3.bench_d_theta_2l_yuk,
+            "d_theta_2l_qcd": p3.bench_d_theta_2l_qcd,
+            "d_theta_total": p3.bench_d_theta_total,
+            "dn_e_cm": p3.bench_dn_e_cm,
+        },
+        "excluded_unsequestered_trap": {
+            "y_b": 1.0,
+            "lam_h_sigma": 0.1,
+            "m_sigma_over_m_d": 1.414214,
+            "d_theta_total": p3.trap_d_theta_total,
+            "dn_e_cm": p3.trap_dn_e_cm,
+        },
+        "parameter_scan": {
+            "total_points": p3.scan_total_points,
+            "surviving_points": p3.scan_surviving_points,
+            "surviving_fraction": p3.scan_surviving_fraction,
+            "self_consistent_yb_max_below_1e10": p3.self_consistent_yb_max_below_1e10,
+        },
+    });
+    let live_series: Vec<f64> = p4.live_series.iter().map(|&v| clean_zero(v, 5e-7)).collect();
+    let part4_json = json!({
+        "elapsed_ms": p4.elapsed_ms,
+        "chain_len": p4.chain_len,
+        "hilbert_dim_2body": p4.hilbert_dim_2body,
+        "n_beats": p4.n_beats,
+        "gate_d_unitarity_err": clean_zero(p4.gate_d_unitarity_err, 1e-20),
+        "gate_mmeet_unitarity_err": clean_zero(p4.gate_mmeet_unitarity_err, 1e-20),
+        "live_expanding_wall": {
+            "max_norm_err": clean_zero(p4.live_max_norm_err, 1e-20),
+            "max_global_q_err": clean_zero(p4.live_max_global_q_err, 1e-20),
+            "delta_q_t1": clean_zero(p4.live_delta_q_t1, 5e-7),
+            "delta_q_t20": clean_zero(p4.live_delta_q_t20, 5e-7),
+            "delta_q_t24": clean_zero(p4.live_delta_q_t24, 5e-7),
+            "q_outside_t24": clean_zero(p4.live_q_outside_t24, 5e-7),
+            "mean_abs_delta_q_20_24": clean_zero(p4.live_mean_abs_20_24, 5e-7),
+            "sustained_past_t20": p4.sustained_past_t20,
+            "delta_q_series_t0_to_t24": live_series,
+        },
+        "controls": {
+            "c_symmetric_max_abs": clean_zero(p4.ctrl_c_sym_max_abs, 1e-20),
+            "cp_symmetric_same_expanding_wall_max_abs": clean_zero(p4.ctrl_cp_sym_max_abs, 1e-20),
+            "c_reversal_max_err": clean_zero(p4.ctrl_c_reversal_max_err, 1e-20),
+            "cp_reversal_max_err": clean_zero(p4.ctrl_cp_reversal_max_err, 1e-20),
+            "equilibrium_chain_len": p4.ctrl_equilibrium_chain_len,
+            "equilibrium_hilbert_dim": p4.ctrl_equilibrium_hilbert_dim,
+            "equilibrium_full_unitary_max_abs": clean_zero(p4.ctrl_equilibrium_max_abs, 1e-20),
+            "equilibrium_basis_unitarity_err": clean_zero(p4.ctrl_equilibrium_unitarity_err, 1e-20),
+            "static_wall_delta_q_t1": clean_zero(p4.static_wall_delta_q_t1, 5e-7),
+            "static_wall_mean_abs_20_24": clean_zero(p4.static_wall_mean_abs_20_24, 5e-7),
+        },
+        "strip_2d_ninerole_check": {
+            "lx": p4.strip_2d_lx,
+            "ly": p4.strip_2d_ly,
+            "n_roles": p4.strip_2d_n_roles,
+            "max_norm_err": clean_zero(p4.strip_2d_max_norm_err, 1e-20),
+            "delta_q_t24": clean_zero(p4.strip_2d_delta_q_t24, 5e-7),
+            "decoupled_1d_delta_q_t24": clean_zero(p4.strip_2d_decoupled_delta_q_t24, 5e-7),
+            "coupling_diff_vs_decoupled": clean_zero(p4.strip_2d_coupling_diff, 5e-7),
+            "high_role_prob_coupled": clean_zero(p4.strip_2d_high_role_prob_coupled, 5e-7),
+            "high_role_prob_decoupled": clean_zero(p4.strip_2d_high_role_prob_decoupled, 5e-7),
+            "c_symmetric_max_abs": clean_zero(p4.strip_2d_ctrl_c_sym_max_abs, 1e-20),
+            "cp_symmetric_max_abs": clean_zero(p4.strip_2d_ctrl_cp_sym_max_abs, 1e-20),
+        },
+        "honest_baryogenesis_verdict": "Unitary NineRoleState evolution across a symmetric expanding chiral bubble sustains a nonzero local charge separation past t = 20 beats compensated by the exact opposite exterior charge (q_inside + q_outside = 0 to < 1e-14). Toggling ONLY phi_odd = 0 (C-off) or ONLY phi_CP = 0 (CP-off) on the EXACT SAME expanding bubble gives 0.0 (< 1e-14), and full-basis unitary evolution of rho = I/dim gives Tr(U(t)(I/dim)U^dag(t) Q_in) = 0 (< 1e-14). Coupled 2D 9-role strip confirms genuine transverse y-hopping and M_meet9 role mixing. Deriving domain-wall nucleation dynamics and global B-violating sphaleron conversion from bare U remains Tier C open.",
+    });
+    let payload = json!({
+        "track": "phase10_track_10f_modular_flavor_higgs_nb_sakharov",
+        "mode": mode_str,
+        "total_elapsed_ms": total_ms,
+        "constants_synced_pdg2026_codata2022": constants_json,
+        "part1_modular_flavor_and_zero_modes": part1_json,
+        "part2_4d_d4_higgs_radion": part2_json,
+        "part3_nelson_barr_2loop_edm": part3_json,
+        "part4_ninerole_sakharov_quench": part4_json,
+        "epistemic_verdict": {
+            "tier_a_exact": "Exact modular S, T weight-2 covariance and Eisenstein fixed point tau = omega (residual Z_3(ST), Y(omega) = Y_0(1, omega, -omega^2/2)), discrete domain-wall transfer zero modes & L^2 normalizability with catalog_size = 1 (MDL = 0), Mathlib-differentiated CW Mexican-hat stability + reconciled Z_3 magnetization branches, Nelson-Barr block-triangular tree theta_bar = 0 + radiative threshold bound, Sakharov unitary negative controls, and matrix scale-invariance + HasDerivAt Barbieri-Giudice tuning obstructions.",
+            "tier_b_numerical": tier_b_verdict,
+            "tier_c_open": "Dynamically fixing the continuous modulus tau, all O(1) Yukawa superpotential couplings, the radion boundary ratio r in [2.61, 2.98] and EW tuning Delta_BG, non-perturbative QCD strong-CP protection, and bare-U domain-wall nucleation + global Delta_B sphaleron conversion remain explicitly open.",
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize JSON results");
 
     if let Some(path) = out_path {
         if let Some(parent) = std::path::Path::new(&path).parent() {
             if !parent.as_os_str().is_empty() {
-                let _ = std::fs::create_dir_all(parent);
+                let _ = fs::create_dir_all(parent);
             }
         }
-        let mut f = File::create(&path).expect("failed to create output JSON file");
-        f.write_all(json.as_bytes()).expect("failed to write JSON");
+        fs::write(&path, json.as_bytes()).expect("failed to write JSON");
         eprintln!(
             "[modular-flavor-higgs-rust] mode={mode_str} finished in {total_ms:.1} ms -> {path}"
         );

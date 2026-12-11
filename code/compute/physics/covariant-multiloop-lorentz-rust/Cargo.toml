@@ -1,12 +1,12 @@
 [package]
 name = "covariant-multiloop-lorentz-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Covariant multi-loop Lorentz protection on D4 / {3,4,3,4}: non-abelian A4 regular-representation Ward identity and Dirac Spin(4) lift, single-bond 12/144 and 3-bank 12/144/1728 local unitary odometers, 2-loop boson vacuum-polarization and overlapping sunset self-energies with BCH scaling, and 0D W(F4)+ port twists vs multi-dock B8/C12 cyclotron and off-diagonal obstructions"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

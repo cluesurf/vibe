@@ -1,200 +1,87 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_traits::{ToPrimitive, Zero};
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. EXACT SIGNED BIGINT (BASE 10^9) FOR OVERFLOW-FREE EXACT Z[zeta_9][1/chi] VERIFICATION
+// 0. EXACT SIGNED BIGINT VIA num-bigint FOR OVERFLOW-FREE EXACT Z[zeta_9][1/chi] VERIFICATION
 // =================================================================================================
 
-const BI_BASE: i64 = 1_000_000_000;
-
 #[derive(Clone, PartialEq, Eq, Debug, Default)]
-struct BigInt {
-    neg: bool,
-    limbs: Vec<u32>, // little-endian base 10^9, no trailing zeros; zero has neg=false, limbs=[]
-}
+struct BigInt(num_bigint::BigInt);
 
 impl BigInt {
     fn zero() -> Self {
-        Self { neg: false, limbs: Vec::new() }
+        Self(num_bigint::BigInt::zero())
     }
 
     fn from_i128(v: i128) -> Self {
-        if v == 0 {
-            return Self::zero();
-        }
-        let neg = v < 0;
-        let mut mag = if neg { (-v) as u128 } else { v as u128 };
-        let mut limbs = Vec::new();
-        while mag > 0 {
-            limbs.push((mag % (BI_BASE as u128)) as u32);
-            mag /= BI_BASE as u128;
-        }
-        Self { neg, limbs }
+        Self(num_bigint::BigInt::from(v))
     }
 
     fn to_i128(&self) -> Option<i128> {
-        let mut acc: u128 = 0;
-        for &l in self.limbs.iter().rev() {
-            acc = acc.checked_mul(BI_BASE as u128)?.checked_add(l as u128)?;
-        }
-        if acc > (i128::MAX as u128) {
-            return None;
-        }
-        let v = acc as i128;
-        Some(if self.neg { -v } else { v })
+        self.0.to_i128()
     }
 
     fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
-    }
-
-    fn trim(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-        if self.limbs.is_empty() {
-            self.neg = false;
-        }
+        self.0.is_zero()
     }
 
     fn neg_val(&self) -> Self {
-        if self.is_zero() {
-            Self::zero()
-        } else {
-            Self { neg: !self.neg, limbs: self.limbs.clone() }
-        }
-    }
-
-    fn cmp_abs(a: &[u32], b: &[u32]) -> std::cmp::Ordering {
-        if a.len() != b.len() {
-            return a.len().cmp(&b.len());
-        }
-        for i in (0..a.len()).rev() {
-            if a[i] != b[i] {
-                return a[i].cmp(&b[i]);
-            }
-        }
-        std::cmp::Ordering::Equal
-    }
-
-    fn add_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
-        let n = a.len().max(b.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry = 0u64;
-        for i in 0..n {
-            let av = if i < a.len() { a[i] as u64 } else { 0 };
-            let bv = if i < b.len() { b[i] as u64 } else { 0 };
-            let s = av + bv + carry;
-            out.push((s % (BI_BASE as u64)) as u32);
-            carry = s / (BI_BASE as u64);
-        }
-        if carry > 0 {
-            out.push(carry as u32);
-        }
-        out
-    }
-
-    fn sub_abs(a: &[u32], b: &[u32]) -> Vec<u32> {
-        // Assumes |a| >= |b|
-        let mut out = Vec::with_capacity(a.len());
-        let mut borrow = 0i64;
-        for i in 0..a.len() {
-            let av = a[i] as i64;
-            let bv = if i < b.len() { b[i] as i64 } else { 0 };
-            let mut d = av - bv - borrow;
-            if d < 0 {
-                d += BI_BASE;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(d as u32);
-        }
-        while out.last() == Some(&0) {
-            out.pop();
-        }
-        out
+        Self(-&self.0)
     }
 
     fn add(&self, o: &Self) -> Self {
-        if self.is_zero() {
-            return o.clone();
-        }
-        if o.is_zero() {
-            return self.clone();
-        }
-        if self.neg == o.neg {
-            Self { neg: self.neg, limbs: Self::add_abs(&self.limbs, &o.limbs) }
-        } else {
-            match Self::cmp_abs(&self.limbs, &o.limbs) {
-                std::cmp::Ordering::Equal => Self::zero(),
-                std::cmp::Ordering::Greater => {
-                    Self { neg: self.neg, limbs: Self::sub_abs(&self.limbs, &o.limbs) }
-                }
-                std::cmp::Ordering::Less => {
-                    Self { neg: o.neg, limbs: Self::sub_abs(&o.limbs, &self.limbs) }
-                }
-            }
-        }
+        Self(&self.0 + &o.0)
     }
 
     fn sub(&self, o: &Self) -> Self {
-        self.add(&o.neg_val())
+        Self(&self.0 - &o.0)
     }
 
     fn mul(&self, o: &Self) -> Self {
-        if self.is_zero() || o.is_zero() {
-            return Self::zero();
-        }
-        let mut acc = vec![0u64; self.limbs.len() + o.limbs.len()];
-        for (i, &av) in self.limbs.iter().enumerate() {
-            let a = av as u64;
-            let mut carry = 0u64;
-            for (j, &bv) in o.limbs.iter().enumerate() {
-                let prod = a * (bv as u64) + acc[i + j] + carry;
-                acc[i + j] = prod % (BI_BASE as u64);
-                carry = prod / (BI_BASE as u64);
-            }
-            acc[i + o.limbs.len()] += carry;
-        }
-        let mut res = Self {
-            neg: self.neg ^ o.neg,
-            limbs: acc.into_iter().map(|x| x as u32).collect(),
-        };
-        res.trim();
-        res
+        Self(&self.0 * &o.0)
     }
 
     fn rem_3(&self) -> i32 {
-        // 10^9 == 1 (mod 3), so sum of limbs mod 3 gives exact remainder
-        let mut s: u64 = 0;
-        for &l in &self.limbs {
-            s += (l % 3) as u64;
-        }
-        let r = (s % 3) as i32;
-        if self.neg && r != 0 { 3 - r } else { r }
+        let r = (&self.0 % 3i32).to_i32().unwrap_or(0);
+        if r < 0 { r + 3 } else { r }
     }
 
     fn div3_exact(&self) -> Self {
-        if self.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u32; self.limbs.len()];
-        let mut rem = 0u64;
-        for i in (0..self.limbs.len()).rev() {
-            let cur = rem * (BI_BASE as u64) + (self.limbs[i] as u64);
-            out[i] = (cur / 3) as u32;
-            rem = cur % 3;
-        }
-        assert_eq!(rem, 0, "BigInt::div3_exact remainder != 0");
-        let mut res = Self { neg: self.neg, limbs: out };
-        res.trim();
-        res
+        let three = num_bigint::BigInt::from(3);
+        let q = &self.0 / &three;
+        let r = &self.0 % &three;
+        assert!(r.is_zero(), "BigInt::div3_exact remainder != 0");
+        Self(q)
     }
+}
+
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Optional positional output path (legacy compatibility)
+    positional_out: Option<PathBuf>,
+    /// Execution mode (--mode smoke|full)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Output JSON path
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 #[derive(Clone, PartialEq, Eq, Debug)]
@@ -3603,6 +3490,7 @@ fn extract_css_logical_basis(
 // 6. CONSTANT-WEIGHT O(1) F_3 CKBB HOMOLOGICAL BRIDGE LATTICE SURGERY (CSS & NON-CSS)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct CkbbSurgeryReport {
     label: String,
     n_data: usize,
@@ -4432,12 +4320,18 @@ fn ols_linear_fit(xs: &[f64], ys: &[f64]) -> (f64, f64, f64) {
 
 fn main() {
     let t_all = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let out_path = if args.len() > 1 {
-        PathBuf::from(&args[1])
+    let cli = CliArgs::parse();
+    let _mode_label = if cli.smoke {
+        "smoke"
+    } else if cli.full {
+        "full"
     } else {
-        PathBuf::from("results-full.json")
+        cli.mode.as_deref().unwrap_or("full")
     };
+    let out_path = cli
+        .out
+        .or(cli.positional_out)
+        .unwrap_or_else(|| PathBuf::from("results-full.json"));
 
     println!("=== Exact Z[zeta_9][1/3] PU(3) Synthesis & Constant-Weight O(1) 4D qLDPC Lattice Surgery ===");
 
@@ -4695,198 +4589,74 @@ fn main() {
         }
     }
 
-    let sweep_json: Vec<String> = sweep_rows
+    let sweep_json: Vec<serde_json::Value> = sweep_rows
         .iter()
         .map(|r| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"eps_target\": {:.1e},\n",
-                    "        \"log3_inv_eps\": {:.6},\n",
-                    "        \"rz_pi7_t3_count\": {},\n",
-                    "        \"rz_pi7_projective_err\": {:.6e},\n",
-                    "        \"rz_pi7_exact_bigint_unitary\": {},\n",
-                    "        \"cartan_rz_t3_count\": {},\n",
-                    "        \"cartan_rz_projective_err\": {:.6e},\n",
-                    "        \"cartan_rz_exact_bigint_unitary\": {},\n",
-                    "        \"arbitrary_su3_t3_count\": {},\n",
-                    "        \"arbitrary_su3_projective_err\": {:.6e},\n",
-                    "        \"arbitrary_su3_exact_bigint_unitary\": {},\n",
-                    "        \"binary_ross_selinger_3log2\": {:.4},\n",
-                    "        \"binary_solovay_kitaev_ref\": {:.2}\n",
-                    "      }}"
-                ),
-                r.eps,
-                r.log3_inv_eps,
-                r.rz_pi7_t,
-                r.rz_pi7_err,
-                r.rz_pi7_exact_unitary,
-                r.rz_10_t,
-                r.rz_10_err,
-                r.rz_10_exact_unitary,
-                r.su3_t,
-                r.su3_err,
-                r.su3_exact_unitary,
-                r.rs_binary_3log2,
-                r.sk_binary_bench
-            )
+            json!({
+                "eps_target": r.eps,
+                "log3_inv_eps": r.log3_inv_eps,
+                "rz_pi7_t3_count": r.rz_pi7_t,
+                "rz_pi7_projective_err": r.rz_pi7_err,
+                "rz_pi7_exact_bigint_unitary": r.rz_pi7_exact_unitary,
+                "cartan_rz_t3_count": r.rz_10_t,
+                "cartan_rz_projective_err": r.rz_10_err,
+                "cartan_rz_exact_bigint_unitary": r.rz_10_exact_unitary,
+                "arbitrary_su3_t3_count": r.su3_t,
+                "arbitrary_su3_projective_err": r.su3_err,
+                "arbitrary_su3_exact_bigint_unitary": r.su3_exact_unitary,
+                "binary_ross_selinger_3log2": r.rs_binary_3log2,
+                "binary_solovay_kitaev_ref": r.sk_binary_bench
+            })
         })
         .collect();
 
-    let davis_json: Vec<String> = davis_reports
-        .iter()
-        .map(|r| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"label\": \"{}\",\n",
-                    "        \"n_data\": {},\n",
-                    "        \"k_before\": {},\n",
-                    "        \"target_weight\": {},\n",
-                    "        \"layers_l\": {},\n",
-                    "        \"n_ancilla\": {},\n",
-                    "        \"n_total\": {},\n",
-                    "        \"m_b_rows\": {},\n",
-                    "        \"link_rows_added\": {},\n",
-                    "        \"loop_checks_added\": {},\n",
-                    "        \"max_hx_before\": {},\n",
-                    "        \"max_hz_before\": {},\n",
-                    "        \"max_hx_after\": {},\n",
-                    "        \"max_hz_after\": {},\n",
-                    "        \"max_bridge_x_weight\": {},\n",
-                    "        \"max_bridge_z_weight\": {},\n",
-                    "        \"max_loop_z_weight\": {},\n",
-                    "        \"commutation_defects\": {},\n",
-                    "        \"bridge_sum_exact_match\": {},\n",
-                    "        \"k_after\": {},\n",
-                    "        \"spectators_tested\": {},\n",
-                    "        \"spectators_undisturbed\": {},\n",
-                    "        \"merged_dual_valid\": {},\n",
-                    "        \"distance_proven_lower\": {},\n",
-                    "        \"distance_preserved\": {}\n",
-                    "      }}"
-                ),
-                r.label,
-                r.n_data,
-                r.k_before,
-                r.target_weight,
-                r.layers_l,
-                r.n_ancilla,
-                r.n_total,
-                r.m_b_rows,
-                r.link_rows_added,
-                r.loop_checks_added,
-                r.max_hx_before,
-                r.max_hz_before,
-                r.max_hx_after,
-                r.max_hz_after,
-                r.max_bridge_x_weight,
-                r.max_bridge_z_weight,
-                r.max_loop_z_weight,
-                r.commutation_defects,
-                r.bridge_sum_exact_match,
-                r.k_after,
-                r.spectators_tested,
-                r.spectators_undisturbed,
-                r.merged_dual_valid,
-                r.distance_proven_lower,
-                r.distance_preserved
-            )
-        })
-        .collect();
-
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"total_elapsed_ms\": {},\n",
-            "  \"exact_lde_synthesis\": {{\n",
-            "    \"tested_words\": {},\n",
-            "    \"recovered_exact\": {},\n",
-            "    \"failures\": {},\n",
-            "    \"max_input_lde\": {},\n",
-            "    \"max_output_t3\": {},\n",
-            "    \"avg_input_t3\": {:.4},\n",
-            "    \"avg_output_t3\": {:.4},\n",
-            "    \"total_strict_drops\": {},\n",
-            "    \"total_steps\": {},\n",
-            "    \"elapsed_ms\": {}\n",
-            "  }},\n",
-            "  \"approximate_su3_synthesis\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"rz_pi7_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"cartan_rz_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"arbitrary_su3_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"sweep\": [\n{}\n    ]\n",
-            "  }},\n",
-            "  \"ckbb_davis_720_176_6_surgery\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"cases\": [\n{}\n    ]\n",
-            "  }},\n",
-            "  \"noncss_24_1_8_bridge_surgery\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"n_data\": {},\n",
-            "    \"k_before\": {},\n",
-            "    \"single_block_min_logical_wt\": {},\n",
-            "    \"target_weight\": {},\n",
-            "    \"layers_l\": {},\n",
-            "    \"n_ancilla\": {},\n",
-            "    \"n_total\": {},\n",
-            "    \"max_orig_stab_weight_before\": {},\n",
-            "    \"max_orig_stab_weight_after\": {},\n",
-            "    \"max_orig_weight_delta\": {},\n",
-            "    \"max_bridge_x_weight\": {},\n",
-            "    \"max_bridge_z_weight\": {},\n",
-            "    \"max_loop_z_weight\": {},\n",
-            "    \"symplectic_defects\": {},\n",
-            "    \"bridge_sum_exact_match\": {},\n",
-            "    \"k_after\": {},\n",
-            "    \"merged_dual_valid\": {}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        total_ms,
-        n_exact_words,
-        exact_recovered,
-        exact_word_failures,
-        max_in_lde,
-        max_out_t,
-        (total_in_t as f64) / (n_exact_words as f64),
-        (total_out_t as f64) / (n_exact_words as f64),
-        total_strict_drops,
-        total_steps_sum,
-        ms_1a,
-        ms_1b,
-        c_pi7,
-        b_pi7,
-        r2_pi7,
-        c_cartan,
-        b_cartan,
-        r2_cartan,
-        c_su3,
-        b_su3,
-        r2_su3,
-        sweep_json.join(",\n"),
-        ms_2a,
-        davis_json.join(",\n"),
-        ms_2b,
-        noncss_rep.n_data,
-        noncss_rep.k_before,
-        noncss_rep.single_block_min_logical_wt,
-        noncss_rep.target_weight,
-        noncss_rep.layers_l,
-        noncss_rep.n_ancilla,
-        noncss_rep.n_total,
-        noncss_rep.max_orig_stab_weight_before,
-        noncss_rep.max_orig_stab_weight_after,
-        noncss_rep.max_orig_weight_delta,
-        noncss_rep.max_bridge_x_weight,
-        noncss_rep.max_bridge_z_weight,
-        noncss_rep.max_loop_z_weight,
-        noncss_rep.symplectic_defects,
-        noncss_rep.bridge_sum_exact_match,
-        noncss_rep.k_after,
-        noncss_rep.merged_dual_valid
-    );
+    let report = json!({
+        "total_elapsed_ms": total_ms,
+        "exact_lde_synthesis": {
+            "tested_words": n_exact_words,
+            "recovered_exact": exact_recovered,
+            "failures": exact_word_failures,
+            "max_input_lde": max_in_lde,
+            "max_output_t3": max_out_t,
+            "avg_input_t3": (total_in_t as f64) / (n_exact_words as f64),
+            "avg_output_t3": (total_out_t as f64) / (n_exact_words as f64),
+            "total_strict_drops": total_strict_drops,
+            "total_steps": total_steps_sum,
+            "elapsed_ms": ms_1a
+        },
+        "approximate_su3_synthesis": {
+            "elapsed_ms": ms_1b,
+            "rz_pi7_fit": {"slope_c": c_pi7, "intercept_b": b_pi7, "r2": r2_pi7},
+            "cartan_rz_fit": {"slope_c": c_cartan, "intercept_b": b_cartan, "r2": r2_cartan},
+            "arbitrary_su3_fit": {"slope_c": c_su3, "intercept_b": b_su3, "r2": r2_su3},
+            "sweep": sweep_json
+        },
+        "ckbb_davis_720_176_6_surgery": {
+            "elapsed_ms": ms_2a,
+            "cases": davis_reports
+        },
+        "noncss_24_1_8_bridge_surgery": {
+            "elapsed_ms": ms_2b,
+            "n_data": noncss_rep.n_data,
+            "k_before": noncss_rep.k_before,
+            "single_block_min_logical_wt": noncss_rep.single_block_min_logical_wt,
+            "target_weight": noncss_rep.target_weight,
+            "layers_l": noncss_rep.layers_l,
+            "n_ancilla": noncss_rep.n_ancilla,
+            "n_total": noncss_rep.n_total,
+            "max_orig_stab_weight_before": noncss_rep.max_orig_stab_weight_before,
+            "max_orig_stab_weight_after": noncss_rep.max_orig_stab_weight_after,
+            "max_orig_weight_delta": noncss_rep.max_orig_weight_delta,
+            "max_bridge_x_weight": noncss_rep.max_bridge_x_weight,
+            "max_bridge_z_weight": noncss_rep.max_bridge_z_weight,
+            "max_loop_z_weight": noncss_rep.max_loop_z_weight,
+            "symplectic_defects": noncss_rep.symplectic_defects,
+            "bridge_sum_exact_match": noncss_rep.bridge_sum_exact_match,
+            "k_after": noncss_rep.k_after,
+            "merged_dual_valid": noncss_rep.merged_dual_valid
+        }
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     let mut f = File::create(&out_path).expect("create results json");
     f.write_all(json.as_bytes()).expect("write results json");

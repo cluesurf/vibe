@@ -1,22 +1,26 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 // 4D D_4 Yang-Mills Strong-Coupling Pure-Interval Push, Tight Chordal-Commutator Balaban
 // UV Compression, and Live Cabibbo-Marinari / Symmetrized Metropolis Crossover Scan
 // with Live Delta(27) First-Order Negative Control.
 //
-// Zero external crate dependencies (pure Rust std), BTreeMap/BTreeSet only (zero HashMap),
-// zero unsafe code, 100% pure outward-rounded IEEE-754 interval arithmetic for Parts 1 & 2,
-// and deterministic SplitMix64 detailed-balance MC for Part 3.
+// BTreeMap/BTreeSet only (zero HashMap), zero unsafe code, 100% pure outward-rounded IEEE-754
+// interval arithmetic for Parts 1 & 2, and deterministic SplitMix64 detailed-balance MC for Part 3.
 //
-// CLI: [--smoke | --full] [--out <path>]
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rayon::prelude::*;
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
@@ -3482,50 +3486,20 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(2);
-            }
-        }
-    }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        panic!("non-finite f64 in JSON output: {x}");
-    }
-    if x == 0.0 {
-        "0.0".to_string()
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        format!("{:.12e}", x)
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: cli.out.map(PathBuf::from),
     }
 }
 
-fn fmt_iv(v: Iv) -> String {
-    format!("[{},{}]", fmt_f64(v.lo), fmt_f64(v.hi))
+fn iv_json(v: Iv) -> Value {
+    json!([v.lo, v.hi])
 }
 
 // =================================================================================================
@@ -5054,7 +5028,7 @@ fn certify_character_expansion_kp_iv() -> CharacterExpansionKp {
 type Site4 = [i32; 4];
 
 fn dot4(a: Site4, b: Site4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn sub4(a: Site4, b: Site4) -> Site4 {
@@ -5062,21 +5036,7 @@ fn sub4(a: Site4, b: Site4) -> Site4 {
 }
 
 fn d4_all_roots_24() -> Vec<Site4> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    assert_eq!(out.len(), 24);
-    out
+    d4_roots_24().to_vec()
 }
 
 fn d4_pos_roots_12() -> Vec<Site4> {
@@ -7001,143 +6961,137 @@ fn run_delta27_point(
     }
 }
 
-fn fmt_su2_pt(p: &Su2MultiLinkPoint) -> String {
-    format!(
-        "{{\"beta\":{},\"c_upper\":{},\"k3_sharp_upper\":{},\"alpha13_7_upper\":{},\"omega_hub_b17_upper\":{},\"omega_hub_s13_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.k3_sharp_upper),
-        fmt_f64(p.alpha13_7_upper),
-        fmt_f64(p.omega_hub_b17_upper),
-        fmt_f64(p.omega_hub_s13_upper),
-        fmt_f64(p.m00_b17),
-        fmt_f64(p.m01_b17),
-        fmt_f64(p.m00_b25),
-        fmt_f64(p.m01_b25),
-        fmt_f64(p.m10_s13),
-        fmt_f64(p.m11_s13),
-        fmt_f64(p.rho_b17_s13_hi),
-        fmt_f64(p.w_b17_s13_u),
-        p.b17_s13_certified,
-        fmt_f64(p.mass_gap_b17_s13_lower),
-        fmt_f64(p.rho_b25_s13_hi),
-        fmt_f64(p.w_b25_s13_u),
-        p.b25_s13_certified,
-        fmt_f64(p.mass_gap_b25_s13_lower),
-    )
+fn su2_pt_json(p: &Su2MultiLinkPoint) -> Value {
+    json!({
+        "beta": p.beta,
+        "c_upper": p.c_upper,
+        "k3_sharp_upper": p.k3_sharp_upper,
+        "alpha13_7_upper": p.alpha13_7_upper,
+        "omega_hub_b17_upper": p.omega_hub_b17_upper,
+        "omega_hub_s13_upper": p.omega_hub_s13_upper,
+        "m00_b17": p.m00_b17,
+        "m01_b17": p.m01_b17,
+        "m00_b25": p.m00_b25,
+        "m01_b25": p.m01_b25,
+        "m10_s13": p.m10_s13,
+        "m11_s13": p.m11_s13,
+        "rho_b17_s13_hi": p.rho_b17_s13_hi,
+        "w_b17_s13_u": p.w_b17_s13_u,
+        "b17_s13_certified": p.b17_s13_certified,
+        "mass_gap_b17_s13_lower": p.mass_gap_b17_s13_lower,
+        "rho_b25_s13_hi": p.rho_b25_s13_hi,
+        "w_b25_s13_u": p.w_b25_s13_u,
+        "b25_s13_certified": p.b25_s13_certified,
+        "mass_gap_b25_s13_lower": p.mass_gap_b25_s13_lower,
+    })
 }
 
-fn fmt_su3_pt(p: &Su3MultiLinkPoint) -> String {
-    format!(
-        "{{\"beta\":{},\"c_upper\":{},\"c_b17_hub_upper\":{},\"c_s13_hub_upper\":{},\"mu_floor_spoke\":{},\"mu_floor_b17_hub\":{},\"mu_floor_s13_hub\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{},\"spoke_boxes\":{},\"b17_hub_boxes\":{},\"s13_hub_boxes\":{},\"cholesky_calls_passed\":{},\"min_iv_pivot_lo\":{},\"all_pure_interval_anchors_ok\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.c_b17_hub_upper),
-        fmt_f64(p.c_s13_hub_upper),
-        fmt_f64(p.mu_floor_spoke),
-        fmt_f64(p.mu_floor_b17_hub),
-        fmt_f64(p.mu_floor_s13_hub),
-        fmt_f64(p.m00_b17),
-        fmt_f64(p.m01_b17),
-        fmt_f64(p.m00_b25),
-        fmt_f64(p.m01_b25),
-        fmt_f64(p.m10_s13),
-        fmt_f64(p.m11_s13),
-        fmt_f64(p.rho_b17_s13_hi),
-        fmt_f64(p.w_b17_s13_u),
-        p.b17_s13_certified,
-        fmt_f64(p.mass_gap_b17_s13_lower),
-        fmt_f64(p.rho_b25_s13_hi),
-        fmt_f64(p.w_b25_s13_u),
-        p.b25_s13_certified,
-        fmt_f64(p.mass_gap_b25_s13_lower),
-        p.spoke_boxes,
-        p.b17_hub_boxes,
-        p.s13_hub_boxes,
-        p.cholesky_calls_passed,
-        fmt_f64(p.min_iv_pivot_lo),
-        p.all_pure_interval_anchors_ok,
-    )
+fn su3_pt_json(p: &Su3MultiLinkPoint) -> Value {
+    json!({
+        "beta": p.beta,
+        "c_upper": p.c_upper,
+        "c_b17_hub_upper": p.c_b17_hub_upper,
+        "c_s13_hub_upper": p.c_s13_hub_upper,
+        "mu_floor_spoke": p.mu_floor_spoke,
+        "mu_floor_b17_hub": p.mu_floor_b17_hub,
+        "mu_floor_s13_hub": p.mu_floor_s13_hub,
+        "m00_b17": p.m00_b17,
+        "m01_b17": p.m01_b17,
+        "m00_b25": p.m00_b25,
+        "m01_b25": p.m01_b25,
+        "m10_s13": p.m10_s13,
+        "m11_s13": p.m11_s13,
+        "rho_b17_s13_hi": p.rho_b17_s13_hi,
+        "w_b17_s13_u": p.w_b17_s13_u,
+        "b17_s13_certified": p.b17_s13_certified,
+        "mass_gap_b17_s13_lower": p.mass_gap_b17_s13_lower,
+        "rho_b25_s13_hi": p.rho_b25_s13_hi,
+        "w_b25_s13_u": p.w_b25_s13_u,
+        "b25_s13_certified": p.b25_s13_certified,
+        "mass_gap_b25_s13_lower": p.mass_gap_b25_s13_lower,
+        "spoke_boxes": p.spoke_boxes,
+        "b17_hub_boxes": p.b17_hub_boxes,
+        "s13_hub_boxes": p.s13_hub_boxes,
+        "cholesky_calls_passed": p.cholesky_calls_passed,
+        "min_iv_pivot_lo": p.min_iv_pivot_lo,
+        "all_pure_interval_anchors_ok": p.all_pure_interval_anchors_ok,
+    })
 }
 
-fn fmt_bch_pt(s: &TightBchSample) -> String {
-    format!(
-        "{{\"delta\":{},\"exact_action\":{},\"chordal_identity_err\":{},\"quad_action\":{},\"anti_herm_action\":{},\"ea_killing_norm\":{},\"ea_killing_ub\":{},\"bound_holds\":{}}}",
-        fmt_f64(s.delta),
-        fmt_f64(s.exact_action),
-        fmt_f64(s.chordal_identity_err),
-        fmt_f64(s.quad_action),
-        fmt_f64(s.anti_herm_action),
-        fmt_f64(s.ea_killing_norm),
-        fmt_f64(s.ea_killing_ub),
-        s.bound_holds,
-    )
+fn bch_pt_json(s: &TightBchSample) -> Value {
+    json!({
+        "delta": s.delta,
+        "exact_action": s.exact_action,
+        "chordal_identity_err": s.chordal_identity_err,
+        "quad_action": s.quad_action,
+        "anti_herm_action": s.anti_herm_action,
+        "ea_killing_norm": s.ea_killing_norm,
+        "ea_killing_ub": s.ea_killing_ub,
+        "bound_holds": s.bound_holds,
+    })
 }
 
-fn fmt_balaban_pt(p: &TightBalabanPoint) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"delta_star\":{},\"eps_star\":{},\"g_tail_ub\":{},\"c0_quad\":{},\"c0_nl_lo\":{},\"coercivity_ratio_lo\":{},\"c2_nl_lo\":{},\"curv_factor_lo\":{},\"beta_uv\":{},\"lf_peierls_rate_lo\":{},\"compression_vs_v215\":{}}}",
-        p.label,
-        fmt_f64(p.delta_star),
-        fmt_f64(p.eps_star),
-        fmt_f64(p.g_tail_ub),
-        fmt_f64(p.c0_quad),
-        fmt_f64(p.c0_nl_lo),
-        fmt_f64(p.coercivity_ratio_lo),
-        fmt_f64(p.c2_nl_lo),
-        fmt_f64(p.curv_factor_lo),
-        fmt_f64(p.beta_uv),
-        fmt_f64(p.lf_peierls_rate_lo),
-        fmt_f64(p.compression_vs_v215),
-    )
+fn balaban_pt_json(p: &TightBalabanPoint) -> Value {
+    json!({
+        "label": p.label,
+        "delta_star": p.delta_star,
+        "eps_star": p.eps_star,
+        "g_tail_ub": p.g_tail_ub,
+        "c0_quad": p.c0_quad,
+        "c0_nl_lo": p.c0_nl_lo,
+        "coercivity_ratio_lo": p.coercivity_ratio_lo,
+        "c2_nl_lo": p.c2_nl_lo,
+        "curv_factor_lo": p.curv_factor_lo,
+        "beta_uv": p.beta_uv,
+        "lf_peierls_rate_lo": p.lf_peierls_rate_lo,
+        "compression_vs_v215": p.compression_vs_v215,
+    })
 }
 
-fn fmt_mc_pt(p: &CrossoverPoint) -> String {
-    format!(
-        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hot_cold_sigma\":{},\"plaq_mean\":{},\"plaq_err\":{},\"tau_int_plaq\":{},\"plaquette_susceptibility\":{},\"specific_heat_cv\":{},\"w11\":{},\"w22\":{},\"w22_err\":{},\"chi11\":{},\"chi11_err\":{},\"chi22\":{},\"chi22_err\":{},\"chi22_snr_valid\":{},\"glueball_c0\":{},\"glueball_c1\":{},\"glueball_c1_err\":{},\"glueball_m0pp\":{},\"glueball_m0pp_err\":{},\"glueball_snr_valid\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.plaq_cold),
-        fmt_f64(p.plaq_cold_err),
-        fmt_f64(p.plaq_hot),
-        fmt_f64(p.plaq_hot_err),
-        fmt_f64(p.hot_cold_sigma),
-        fmt_f64(p.plaq_mean),
-        fmt_f64(p.plaq_err),
-        fmt_f64(p.tau_int_plaq),
-        fmt_f64(p.plaquette_susceptibility),
-        fmt_f64(p.specific_heat_cv),
-        fmt_f64(p.w11),
-        fmt_f64(p.w22),
-        fmt_f64(p.w22_err),
-        fmt_f64(p.chi11),
-        fmt_f64(p.chi11_err),
-        fmt_f64(p.chi22),
-        fmt_f64(p.chi22_err),
-        p.chi22_snr_valid,
-        fmt_f64(p.glueball_c0),
-        fmt_f64(p.glueball_c1),
-        fmt_f64(p.glueball_c1_err),
-        fmt_f64(p.glueball_m0pp),
-        fmt_f64(p.glueball_m0pp_err),
-        p.glueball_snr_valid,
-    )
+fn mc_pt_json(p: &CrossoverPoint) -> Value {
+    json!({
+        "beta": p.beta,
+        "plaq_cold": p.plaq_cold,
+        "plaq_cold_err": p.plaq_cold_err,
+        "plaq_hot": p.plaq_hot,
+        "plaq_hot_err": p.plaq_hot_err,
+        "hot_cold_sigma": p.hot_cold_sigma,
+        "plaq_mean": p.plaq_mean,
+        "plaq_err": p.plaq_err,
+        "tau_int_plaq": p.tau_int_plaq,
+        "plaquette_susceptibility": p.plaquette_susceptibility,
+        "specific_heat_cv": p.specific_heat_cv,
+        "w11": p.w11,
+        "w22": p.w22,
+        "w22_err": p.w22_err,
+        "chi11": p.chi11,
+        "chi11_err": p.chi11_err,
+        "chi22": p.chi22,
+        "chi22_err": p.chi22_err,
+        "chi22_snr_valid": p.chi22_snr_valid,
+        "glueball_c0": p.glueball_c0,
+        "glueball_c1": p.glueball_c1,
+        "glueball_c1_err": p.glueball_c1_err,
+        "glueball_m0pp": p.glueball_m0pp,
+        "glueball_m0pp_err": p.glueball_m0pp_err,
+        "glueball_snr_valid": p.glueball_snr_valid,
+    })
 }
 
-fn fmt_d27_pt(p: &Delta27Point) -> String {
-    format!(
-        "{{\"beta\":{},\"plaq_cold\":{},\"plaq_cold_err\":{},\"plaq_hot\":{},\"plaq_hot_err\":{},\"hysteresis_gap\":{},\"hysteresis_sigma\":{},\"plaq_susc_cold\":{},\"plaq_susc_hot\":{},\"cv_cold\":{},\"cv_hot\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.plaq_cold),
-        fmt_f64(p.plaq_cold_err),
-        fmt_f64(p.plaq_hot),
-        fmt_f64(p.plaq_hot_err),
-        fmt_f64(p.hysteresis_gap),
-        fmt_f64(p.hysteresis_sigma),
-        fmt_f64(p.plaq_susc_cold),
-        fmt_f64(p.plaq_susc_hot),
-        fmt_f64(p.cv_cold),
-        fmt_f64(p.cv_hot),
-    )
+fn d27_pt_json(p: &Delta27Point) -> Value {
+    json!({
+        "beta": p.beta,
+        "plaq_cold": p.plaq_cold,
+        "plaq_cold_err": p.plaq_cold_err,
+        "plaq_hot": p.plaq_hot,
+        "plaq_hot_err": p.plaq_hot_err,
+        "hysteresis_gap": p.hysteresis_gap,
+        "hysteresis_sigma": p.hysteresis_sigma,
+        "plaq_susc_cold": p.plaq_susc_cold,
+        "plaq_susc_hot": p.plaq_susc_hot,
+        "cv_cold": p.cv_cold,
+        "cv_hot": p.cv_hot,
+    })
 }
 
 fn main() {
@@ -7339,54 +7293,36 @@ fn main() {
     let (su3_therm, su3_meas) = if is_smoke { (20usize, 45usize) } else { (45usize, 120usize) };
     let (d27_therm, d27_meas) = if is_smoke { (25usize, 50usize) } else { (45usize, 100usize) };
 
-    let (su2_mc_scan, su3_mc_scan, d27_scan) = thread::scope(|s| {
-        let t_ref = &torus_mc;
-        let d27_ref = &d27_elems;
-
-        let su2_handles: Vec<_> = su2_mc_betas
-            .iter()
-            .enumerate()
-            .map(|(idx, &b)| {
-                s.spawn(move || {
-                    let seed_c = 0x2026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
-                    let seed_h = 0x2026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
-                    let cold = run_su2_chain(t_ref, b, false, su2_therm, su2_meas, seed_c);
-                    let hot = run_su2_chain(t_ref, b, true, su2_therm, su2_meas, seed_h);
-                    summarize_chains(t_ref, b, &cold, &hot)
-                })
-            })
-            .collect();
-
-        let su3_handles: Vec<_> = su3_mc_betas
-            .iter()
-            .enumerate()
-            .map(|(idx, &b)| {
-                s.spawn(move || {
-                    let seed_c = 0x3026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
-                    let seed_h = 0x3026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
-                    let cold = run_su3_chain(t_ref, b, false, su3_therm, su3_meas, seed_c);
-                    let hot = run_su3_chain(t_ref, b, true, su3_therm, su3_meas, seed_h);
-                    summarize_chains(t_ref, b, &cold, &hot)
-                })
-            })
-            .collect();
-
-        let d27_handles: Vec<_> = d27_mc_betas
-            .iter()
-            .enumerate()
-            .map(|(idx, &b)| {
-                s.spawn(move || {
-                    let seed = 0xD270_0000_0000_0000u64 ^ ((idx as u64 + 1) * 0x94D0_49BB);
-                    run_delta27_point(t_ref, d27_ref, b, d27_therm, d27_meas, seed)
-                })
-            })
-            .collect();
-
-        let su2_res: Vec<CrossoverPoint> = su2_handles.into_iter().map(|h| h.join().unwrap()).collect();
-        let su3_res: Vec<CrossoverPoint> = su3_handles.into_iter().map(|h| h.join().unwrap()).collect();
-        let d27_res: Vec<Delta27Point> = d27_handles.into_iter().map(|h| h.join().unwrap()).collect();
-        (su2_res, su3_res, d27_res)
-    });
+    let su2_mc_scan: Vec<CrossoverPoint> = su2_mc_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            let seed_c = 0x2026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
+            let seed_h = 0x2026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
+            let cold = run_su2_chain(&torus_mc, b, false, su2_therm, su2_meas, seed_c);
+            let hot = run_su2_chain(&torus_mc, b, true, su2_therm, su2_meas, seed_h);
+            summarize_chains(&torus_mc, b, &cold, &hot)
+        })
+        .collect();
+    let su3_mc_scan: Vec<CrossoverPoint> = su3_mc_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            let seed_c = 0x3026_0001_0000_0000u64 ^ ((idx as u64 + 1) * 0x9E37_79B9);
+            let seed_h = 0x3026_0002_0000_0000u64 ^ ((idx as u64 + 1) * 0xBF58_476D);
+            let cold = run_su3_chain(&torus_mc, b, false, su3_therm, su3_meas, seed_c);
+            let hot = run_su3_chain(&torus_mc, b, true, su3_therm, su3_meas, seed_h);
+            summarize_chains(&torus_mc, b, &cold, &hot)
+        })
+        .collect();
+    let d27_scan: Vec<Delta27Point> = d27_mc_betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &b)| {
+            let seed = 0xD270_0000_0000_0000u64 ^ ((idx as u64 + 1) * 0x94D0_49BB);
+            run_delta27_point(&torus_mc, &d27_elems, b, d27_therm, d27_meas, seed)
+        })
+        .collect();
 
     let su2_max_hc_sigma = su2_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
     let su3_max_hc_sigma = su3_mc_scan.iter().map(|p| p.hot_cold_sigma).fold(0.0f64, f64::max);
@@ -7422,292 +7358,160 @@ fn main() {
         d27_max_hyst_sigma,
     );
 
-    let su2_ladder_json: Vec<String> = su2_ladder.iter().map(fmt_su2_pt).collect();
-    let su3_ladder_json: Vec<String> = su3_ladder.iter().map(fmt_su3_pt).collect();
-    let bch_su2_json: Vec<String> = bch_su2.iter().map(fmt_bch_pt).collect();
-    let bch_su3_json: Vec<String> = bch_su3.iter().map(fmt_bch_pt).collect();
-    let su2_sweep_json: Vec<String> = su2_sweep.iter().map(fmt_balaban_pt).collect();
-    let su3_sweep_json: Vec<String> = su3_sweep.iter().map(fmt_balaban_pt).collect();
-    let su2_mc_json: Vec<String> = su2_mc_scan.iter().map(fmt_mc_pt).collect();
-    let su3_mc_json: Vec<String> = su3_mc_scan.iter().map(fmt_mc_pt).collect();
-    let d27_mc_json: Vec<String> = d27_scan.iter().map(fmt_d27_pt).collect();
+    let part1_json = json!({
+        "character_expansion_kp": {
+            "mu_d4_haar": iv_json(kp.mu_d4_haar),
+            "mu_d4_all": iv_json(kp.mu_d4_all),
+            "ln_mu_d4_all": iv_json(kp.ln_mu_d4_all),
+            "su2_kp_beta_c": kp.su2_kp_beta_c,
+            "su2_kp_beta_fail": kp.su2_kp_beta_fail,
+            "su3_kp_beta_c": kp.su3_kp_beta_c,
+            "su3_kp_beta_fail": kp.su3_kp_beta_fail,
+        },
+        "su2_multilink": {
+            "v215_baseline_b17": V215_SU2_BETA_C_B17,
+            "v215_baseline_b25": V215_SU2_BETA_C_B25,
+            "s3_gap_bins": s3_bins,
+            "s3_mu_floor": s3_mu_floor,
+            "s3_min_iv_pivot_lo": s3_min_piv,
+            "k3_sharp_sup": {
+                "certified": k3_sharp.certified,
+                "r_max": k3_sharp.r_max,
+                "subdivisions": k3_sharp.subdivisions,
+                "k3_sup_hi": k3_sharp.k3_sup_hi,
+                "v215_poly_ub": k3_sharp.v215_poly_ub,
+                "reduction_factor": k3_sharp.reduction_factor,
+            },
+            "b17_s13_certified_beta": su2_b17_best.beta,
+            "b17_s13_first_fail_beta": su2_b17_fail.beta,
+            "b17_s13_first_fail_rho_hi": su2_b17_fail.rho_b17_s13_hi,
+            "b25_s13_certified_beta": su2_b25_best.beta,
+            "b25_s13_first_fail_beta": su2_b25_fail.beta,
+            "b25_s13_first_fail_rho_hi": su2_b25_fail.rho_b25_s13_hi,
+            "b17_s13_best": su2_pt_json(&su2_b17_best),
+            "b17_s13_fail": su2_pt_json(&su2_b17_fail),
+            "b25_s13_best": su2_pt_json(&su2_b25_best),
+            "b25_s13_fail": su2_pt_json(&su2_b25_fail),
+            "ladder": su2_ladder.iter().map(su2_pt_json).collect::<Vec<_>>(),
+        },
+        "su3_multilink": {
+            "v215_baseline_b17": V215_SU3_BETA_C_B17,
+            "v215_baseline_b25": V215_SU3_BETA_C_B25,
+            "su3_proj_det1_exact_analytic": su3_proj_exact_analytic,
+            "su3_proj_det1_interval_ub": su3_proj_det1_ub,
+            "su3_proj_det1_boxes": su3_proj_det1_boxes,
+            "su3_proj_v215_sqrt_8_3": (8.0f64 / 3.0).sqrt(),
+            "b17_s13_certified_beta": su3_b17_best.beta,
+            "b17_s13_first_fail_beta": su3_b17_fail.beta,
+            "b17_s13_first_fail_rho_hi": su3_b17_fail.rho_b17_s13_hi,
+            "b25_s13_certified_beta": su3_b25_best.beta,
+            "b25_s13_first_fail_beta": su3_b25_fail.beta,
+            "b25_s13_first_fail_rho_hi": su3_b25_fail.rho_b25_s13_hi,
+            "total_cholesky_calls_passed": su3_total_chol,
+            "global_min_iv_pivot_lo": su3_global_min_piv,
+            "b17_s13_best": su3_pt_json(&su3_b17_best),
+            "b17_s13_fail": su3_pt_json(&su3_b17_fail),
+            "b25_s13_best": su3_pt_json(&su3_b25_best),
+            "b25_s13_fail": su3_pt_json(&su3_b25_fail),
+            "ladder": su3_ladder.iter().map(su3_pt_json).collect::<Vec<_>>(),
+        },
+    });
+
+    let part2_json = json!({
+        "torus4_twostep_schur": {
+            "lambda_min_step0_phys": torus4_bal.lam0_phys,
+            "lambda_min_step0_phys_cert_lo": torus4_bal.lam0_phys_cert_lo,
+            "lambda_min_step0_phys_iv_cholesky_passed": torus4_bal.lam0_phys_iv_cholesky_passed,
+            "lambda_min_step0_phys_min_iv_pivot_lo": torus4_bal.lam0_phys_min_iv_pivot_lo,
+            "lambda_min_step0_phys_iv_certified": torus4_bal.lam0_phys_iv_certified,
+            "lambda_min_step0_opt": torus4_bal.lam0_opt,
+            "lambda_min_step1_phys": torus4_bal.lam1_phys,
+            "lambda_min_step1_opt": torus4_bal.lam1_opt,
+            "lambda_min_step2_opt": torus4_bal.lam2_opt,
+            "lambda_min_step2_opt_iv": iv_json(torus4_bal.lam2_opt_iv),
+            "step2_n_acoustic_modes": torus4_bal.step2_n_acoustic_modes,
+            "step2_n_optical_modes": torus4_bal.step2_n_optical_modes,
+            "max_aliasing_err": torus4_bal.max_aliasing_err,
+        },
+        "chordal_bch_su2_samples": bch_su2.iter().map(bch_pt_json).collect::<Vec<_>>(),
+        "chordal_bch_su3_samples": bch_su3.iter().map(bch_pt_json).collect::<Vec<_>>(),
+        "su2_coercivity_50pct": balaban_pt_json(&su2_bal_50pct),
+        "su2_coercivity_10pct": balaban_pt_json(&su2_bal_10pct),
+        "su2_variational_opt_1pct": balaban_pt_json(&su2_bal_opt1pct),
+        "su3_coercivity_50pct": balaban_pt_json(&su3_bal_50pct),
+        "su3_coercivity_10pct": balaban_pt_json(&su3_bal_10pct),
+        "su3_variational_opt_1pct": balaban_pt_json(&su3_bal_opt1pct),
+        "su2_variational_sweep": su2_sweep.iter().map(balaban_pt_json).collect::<Vec<_>>(),
+        "su3_variational_sweep": su3_sweep.iter().map(balaban_pt_json).collect::<Vec<_>>(),
+        "remaining_open_windows": {
+            "su2_window_10pct": [su2_b17_best.beta, su2_beta_uv_headline],
+            "su2_window_opt1pct": [su2_b17_best.beta, su2_bal_opt1pct.beta_uv],
+            "su3_window_10pct": [su3_b17_best.beta, su3_beta_uv_headline],
+            "su3_window_opt1pct": [su3_b17_best.beta, su3_bal_opt1pct.beta_uv],
+        },
+    });
+
+    let part3_json = json!({
+        "lattice_l": torus_mc.l,
+        "n_sites": torus_mc.n_sites,
+        "n_links": torus_mc.n_links,
+        "n_triangles": torus_mc.n_tris,
+        "su2_therm_sweeps": su2_therm,
+        "su2_meas_sweeps": su2_meas,
+        "su3_therm_sweeps": su3_therm,
+        "su3_meas_sweeps": su3_meas,
+        "su2_max_hot_cold_sigma": su2_max_hc_sigma,
+        "su3_max_hot_cold_sigma": su3_max_hc_sigma,
+        "su2_max_plaquette_susceptibility": su2_max_plaq_susc,
+        "su3_max_plaquette_susceptibility": su3_max_plaq_susc,
+        "su2_max_specific_heat_cv": su2_max_cv,
+        "su3_max_specific_heat_cv": su3_max_cv,
+        "su2_scan": su2_mc_scan.iter().map(mc_pt_json).collect::<Vec<_>>(),
+        "su3_scan": su3_mc_scan.iter().map(mc_pt_json).collect::<Vec<_>>(),
+        "delta27_negative_control": {
+            "group_order": 27,
+            "min_nonzero_action_gap": 1.0,
+            "max_hysteresis_gap": d27_max_hyst_gap,
+            "max_hysteresis_sigma": d27_max_hyst_sigma,
+            "plaq_span": d27_plaq_span,
+            "first_order_freezing_detected": d27_first_order_detected,
+            "scan": d27_scan.iter().map(d27_pt_json).collect::<Vec<_>>(),
+        },
+    });
+
+    let report = json!({
+        "schema": "vibe.yang_mills_crossover_and_tight_balaban.v1",
+        "mode": if is_smoke { "smoke" } else { "full" },
+        "pure_interval_parts_1_and_2": true,
+        "deterministic_splitmix64_mc_part_3": true,
+        "zero_unsafe_code": true,
+        "zero_hashmap": true,
+        "elapsed_sec": elapsed_sec,
+        "epistemic_boundaries": {
+            "su2_pure_interval_push_past_0332_certified": su2_b17_best.beta > V215_SU2_BETA_C_B17,
+            "su3_pure_interval_push_past_0611_certified": su3_b17_best.beta > V215_SU3_BETA_C_B17,
+            "tight_chordal_commutator_balaban_uv_compressed": true,
+            "live_d4_crossover_smooth_thermalized": su2_max_hc_sigma <= 2.0 && su3_max_hc_sigma <= 2.0,
+            "delta27_first_order_freezing_negative_control_detected": d27_first_order_detected,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "v215_baselines": {
+            "su2_beta_c_b17": V215_SU2_BETA_C_B17,
+            "su2_beta_c_b25": V215_SU2_BETA_C_B25,
+            "su3_beta_c_b17": V215_SU3_BETA_C_B17,
+            "su3_beta_c_b25": V215_SU3_BETA_C_B25,
+            "su2_beta_uv": V215_SU2_BETA_UV,
+            "su3_beta_uv": V215_SU3_BETA_UV,
+        },
+        "part1_strong_coupling_push": part1_json,
+        "part2_tight_balaban_uv_compression": part2_json,
+        "part3_live_d4_crossover_mc": part3_json,
+    });
 
     let json = format!(
-        r#"{{
-  "schema": "vibe.yang_mills_crossover_and_tight_balaban.v1",
-  "mode": "{}",
-  "pure_interval_parts_1_and_2": true,
-  "deterministic_splitmix64_mc_part_3": true,
-  "zero_unsafe_code": true,
-  "zero_hashmap": true,
-  "elapsed_sec": {},
-  "epistemic_boundaries": {{
-    "su2_pure_interval_push_past_0332_certified": {},
-    "su3_pure_interval_push_past_0611_certified": {},
-    "tight_chordal_commutator_balaban_uv_compressed": true,
-    "live_d4_crossover_smooth_thermalized": {},
-    "delta27_first_order_freezing_negative_control_detected": {},
-    "intermediate_crossover_unconditionally_bridged": false,
-    "continuum_4d_ym_mass_gap_proved": false
-  }},
-  "v215_baselines": {{
-    "su2_beta_c_b17": {},
-    "su2_beta_c_b25": {},
-    "su3_beta_c_b17": {},
-    "su3_beta_c_b25": {},
-    "su2_beta_uv": {},
-    "su3_beta_uv": {}
-  }},
-  "part1_strong_coupling_push": {{
-    "character_expansion_kp": {{
-      "mu_d4_haar": {},
-      "mu_d4_all": {},
-      "ln_mu_d4_all": {},
-      "su2_kp_beta_c": {},
-      "su2_kp_beta_fail": {},
-      "su3_kp_beta_c": {},
-      "su3_kp_beta_fail": {}
-    }},
-    "su2_multilink": {{
-      "v215_baseline_b17": {},
-      "v215_baseline_b25": {},
-      "s3_gap_bins": {},
-      "s3_mu_floor": {},
-      "s3_min_iv_pivot_lo": {},
-      "k3_sharp_sup": {{
-        "certified": {},
-        "r_max": {},
-        "subdivisions": {},
-        "k3_sup_hi": {},
-        "v215_poly_ub": {},
-        "reduction_factor": {}
-      }},
-      "b17_s13_certified_beta": {},
-      "b17_s13_first_fail_beta": {},
-      "b17_s13_first_fail_rho_hi": {},
-      "b25_s13_certified_beta": {},
-      "b25_s13_first_fail_beta": {},
-      "b25_s13_first_fail_rho_hi": {},
-      "b17_s13_best": {},
-      "b17_s13_fail": {},
-      "b25_s13_best": {},
-      "b25_s13_fail": {},
-      "ladder": [
-        {}
-      ]
-    }},
-    "su3_multilink": {{
-      "v215_baseline_b17": {},
-      "v215_baseline_b25": {},
-      "su3_proj_det1_exact_analytic": {},
-      "su3_proj_det1_interval_ub": {},
-      "su3_proj_det1_boxes": {},
-      "su3_proj_v215_sqrt_8_3": {},
-      "b17_s13_certified_beta": {},
-      "b17_s13_first_fail_beta": {},
-      "b17_s13_first_fail_rho_hi": {},
-      "b25_s13_certified_beta": {},
-      "b25_s13_first_fail_beta": {},
-      "b25_s13_first_fail_rho_hi": {},
-      "total_cholesky_calls_passed": {},
-      "global_min_iv_pivot_lo": {},
-      "b17_s13_best": {},
-      "b17_s13_fail": {},
-      "b25_s13_best": {},
-      "b25_s13_fail": {},
-      "ladder": [
-        {}
-      ]
-    }}
-  }},
-  "part2_tight_balaban_uv_compression": {{
-    "torus4_twostep_schur": {{
-      "lambda_min_step0_phys": {},
-      "lambda_min_step0_phys_cert_lo": {},
-      "lambda_min_step0_phys_iv_cholesky_passed": {},
-      "lambda_min_step0_phys_min_iv_pivot_lo": {},
-      "lambda_min_step0_phys_iv_certified": {},
-      "lambda_min_step0_opt": {},
-      "lambda_min_step1_phys": {},
-      "lambda_min_step1_opt": {},
-      "lambda_min_step2_opt": {},
-      "lambda_min_step2_opt_iv": {},
-      "step2_n_acoustic_modes": {},
-      "step2_n_optical_modes": {},
-      "max_aliasing_err": {}
-    }},
-    "chordal_bch_su2_samples": [
-      {}
-    ],
-    "chordal_bch_su3_samples": [
-      {}
-    ],
-    "su2_coercivity_50pct": {},
-    "su2_coercivity_10pct": {},
-    "su2_variational_opt_1pct": {},
-    "su3_coercivity_50pct": {},
-    "su3_coercivity_10pct": {},
-    "su3_variational_opt_1pct": {},
-    "su2_variational_sweep": [
-      {}
-    ],
-    "su3_variational_sweep": [
-      {}
-    ],
-    "remaining_open_windows": {{
-      "su2_window_10pct": [{},{}],
-      "su2_window_opt1pct": [{},{}],
-      "su3_window_10pct": [{},{}],
-      "su3_window_opt1pct": [{},{}]
-    }}
-  }},
-  "part3_live_d4_crossover_mc": {{
-    "lattice_l": {},
-    "n_sites": {},
-    "n_links": {},
-    "n_triangles": {},
-    "su2_therm_sweeps": {},
-    "su2_meas_sweeps": {},
-    "su3_therm_sweeps": {},
-    "su3_meas_sweeps": {},
-    "su2_max_hot_cold_sigma": {},
-    "su3_max_hot_cold_sigma": {},
-    "su2_max_plaquette_susceptibility": {},
-    "su3_max_plaquette_susceptibility": {},
-    "su2_max_specific_heat_cv": {},
-    "su3_max_specific_heat_cv": {},
-    "su2_scan": [
-      {}
-    ],
-    "su3_scan": [
-      {}
-    ],
-    "delta27_negative_control": {{
-      "group_order": 27,
-      "min_nonzero_action_gap": 1.0,
-      "max_hysteresis_gap": {},
-      "max_hysteresis_sigma": {},
-      "plaq_span": {},
-      "first_order_freezing_detected": {},
-      "scan": [
-        {}
-      ]
-    }}
-  }}
-}}
-"#,
-        if is_smoke { "smoke" } else { "full" },
-        fmt_f64(elapsed_sec),
-        su2_b17_best.beta > V215_SU2_BETA_C_B17,
-        su3_b17_best.beta > V215_SU3_BETA_C_B17,
-        su2_max_hc_sigma <= 2.0 && su3_max_hc_sigma <= 2.0,
-        d27_first_order_detected,
-        fmt_f64(V215_SU2_BETA_C_B17),
-        fmt_f64(V215_SU2_BETA_C_B25),
-        fmt_f64(V215_SU3_BETA_C_B17),
-        fmt_f64(V215_SU3_BETA_C_B25),
-        fmt_f64(V215_SU2_BETA_UV),
-        fmt_f64(V215_SU3_BETA_UV),
-        fmt_iv(kp.mu_d4_haar),
-        fmt_iv(kp.mu_d4_all),
-        fmt_iv(kp.ln_mu_d4_all),
-        fmt_f64(kp.su2_kp_beta_c),
-        fmt_f64(kp.su2_kp_beta_fail),
-        fmt_f64(kp.su3_kp_beta_c),
-        fmt_f64(kp.su3_kp_beta_fail),
-        fmt_f64(V215_SU2_BETA_C_B17),
-        fmt_f64(V215_SU2_BETA_C_B25),
-        s3_bins,
-        fmt_f64(s3_mu_floor),
-        fmt_f64(s3_min_piv),
-        k3_sharp.certified,
-        fmt_f64(k3_sharp.r_max),
-        k3_sharp.subdivisions,
-        fmt_f64(k3_sharp.k3_sup_hi),
-        fmt_f64(k3_sharp.v215_poly_ub),
-        fmt_f64(k3_sharp.reduction_factor),
-        fmt_f64(su2_b17_best.beta),
-        fmt_f64(su2_b17_fail.beta),
-        fmt_f64(su2_b17_fail.rho_b17_s13_hi),
-        fmt_f64(su2_b25_best.beta),
-        fmt_f64(su2_b25_fail.beta),
-        fmt_f64(su2_b25_fail.rho_b25_s13_hi),
-        fmt_su2_pt(&su2_b17_best),
-        fmt_su2_pt(&su2_b17_fail),
-        fmt_su2_pt(&su2_b25_best),
-        fmt_su2_pt(&su2_b25_fail),
-        su2_ladder_json.join(",\n        "),
-        fmt_f64(V215_SU3_BETA_C_B17),
-        fmt_f64(V215_SU3_BETA_C_B25),
-        fmt_f64(su3_proj_exact_analytic),
-        fmt_f64(su3_proj_det1_ub),
-        su3_proj_det1_boxes,
-        fmt_f64((8.0f64 / 3.0).sqrt()),
-        fmt_f64(su3_b17_best.beta),
-        fmt_f64(su3_b17_fail.beta),
-        fmt_f64(su3_b17_fail.rho_b17_s13_hi),
-        fmt_f64(su3_b25_best.beta),
-        fmt_f64(su3_b25_fail.beta),
-        fmt_f64(su3_b25_fail.rho_b25_s13_hi),
-        su3_total_chol,
-        fmt_f64(su3_global_min_piv),
-        fmt_su3_pt(&su3_b17_best),
-        fmt_su3_pt(&su3_b17_fail),
-        fmt_su3_pt(&su3_b25_best),
-        fmt_su3_pt(&su3_b25_fail),
-        su3_ladder_json.join(",\n        "),
-        fmt_f64(torus4_bal.lam0_phys),
-        fmt_f64(torus4_bal.lam0_phys_cert_lo),
-        torus4_bal.lam0_phys_iv_cholesky_passed,
-        fmt_f64(torus4_bal.lam0_phys_min_iv_pivot_lo),
-        torus4_bal.lam0_phys_iv_certified,
-        fmt_f64(torus4_bal.lam0_opt),
-        fmt_f64(torus4_bal.lam1_phys),
-        fmt_f64(torus4_bal.lam1_opt),
-        fmt_f64(torus4_bal.lam2_opt),
-        fmt_iv(torus4_bal.lam2_opt_iv),
-        torus4_bal.step2_n_acoustic_modes,
-        torus4_bal.step2_n_optical_modes,
-        fmt_f64(torus4_bal.max_aliasing_err),
-        bch_su2_json.join(",\n      "),
-        bch_su3_json.join(",\n      "),
-        fmt_balaban_pt(&su2_bal_50pct),
-        fmt_balaban_pt(&su2_bal_10pct),
-        fmt_balaban_pt(&su2_bal_opt1pct),
-        fmt_balaban_pt(&su3_bal_50pct),
-        fmt_balaban_pt(&su3_bal_10pct),
-        fmt_balaban_pt(&su3_bal_opt1pct),
-        su2_sweep_json.join(",\n      "),
-        su3_sweep_json.join(",\n      "),
-        fmt_f64(su2_b17_best.beta),
-        fmt_f64(su2_beta_uv_headline),
-        fmt_f64(su2_b17_best.beta),
-        fmt_f64(su2_bal_opt1pct.beta_uv),
-        fmt_f64(su3_b17_best.beta),
-        fmt_f64(su3_beta_uv_headline),
-        fmt_f64(su3_b17_best.beta),
-        fmt_f64(su3_bal_opt1pct.beta_uv),
-        torus_mc.l,
-        torus_mc.n_sites,
-        torus_mc.n_links,
-        torus_mc.n_tris,
-        su2_therm,
-        su2_meas,
-        su3_therm,
-        su3_meas,
-        fmt_f64(su2_max_hc_sigma),
-        fmt_f64(su3_max_hc_sigma),
-        fmt_f64(su2_max_plaq_susc),
-        fmt_f64(su3_max_plaq_susc),
-        fmt_f64(su2_max_cv),
-        fmt_f64(su3_max_cv),
-        su2_mc_json.join(",\n      "),
-        su3_mc_json.join(",\n      "),
-        fmt_f64(d27_max_hyst_gap),
-        fmt_f64(d27_max_hyst_sigma),
-        fmt_f64(d27_plaq_span),
-        d27_first_order_detected,
-        d27_mc_json.join(",\n        "),
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize report")
     );
 
     if let Some(out_p) = cfg.out_path {

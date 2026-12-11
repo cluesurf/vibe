@@ -1,8 +1,14 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::time::Instant;
 
@@ -58,167 +64,77 @@ impl DetRng {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn polar(r: f64, theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
+    #[inline]
     fn polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
+        Self::from_polar(r, theta)
     }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
+    #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
+    #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
-/// Self-certifying Hermitian eigensolver via real-symmetric `2n x 2n` block Jacobi lifting:
-/// `M = [[Re(H), -Im(H)], [Im(H), Re(H)]]` has doubled spectrum `{lambda_i, lambda_i}`.
-/// Returns sorted eigenvalues (descending) and max residual `||M V - V diag(E)||_F`.
+/// Self-certifying Hermitian eigensolver backed by `faer`.
+/// Returns sorted eigenvalues (descending) and Frobenius residual `||H V - V diag(E)||_F`.
 fn hermitian_eigenvalues(n: usize, h: &[C64]) -> (Vec<f64>, f64) {
-    let m = 2 * n;
-    let mut a = vec![0.0_f64; m * m];
-    for r in 0..n {
-        for c in 0..n {
-            let z = h[r * n + c];
-            a[r * m + c] = z.re;
-            a[r * m + (n + c)] = -z.im;
-            a[(n + r) * m + c] = z.im;
-            a[(n + r) * m + (n + c)] = z.re;
-        }
-    }
-    let a_orig = a.clone();
-    let mut v = vec![0.0_f64; m * m];
-    for i in 0..m {
-        v[i * m + i] = 1.0;
-    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = (h[r * n + c] + h[c * n + r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
-    let max_sweeps = 80;
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..m {
-            for q in (p + 1)..m {
-                let apq = a[p * m + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..m {
-            for q in (p + 1)..m {
-                let apq = a[p * m + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * m + p];
-                let aqq = a[q * m + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&x, &y| s[y].re.total_cmp(&s[x].re));
 
-                a[p * m + p] = app - t * apq;
-                a[q * m + q] = aqq + t * apq;
-                a[p * m + q] = 0.0;
-                a[q * m + p] = 0.0;
-
-                for k in 0..m {
-                    if k != p && k != q {
-                        let akp = a[k * m + p];
-                        let akq = a[k * m + q];
-                        let np = c * akp - s * akq;
-                        let nq = s * akp + c * akq;
-                        a[k * m + p] = np;
-                        a[p * m + k] = np;
-                        a[k * m + q] = nq;
-                        a[q * m + k] = nq;
-                    }
-                    let vkp = v[k * m + p];
-                    let vkq = v[k * m + q];
-                    v[k * m + p] = c * vkp - s * vkq;
-                    v[k * m + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-    }
-
-    let mut diag = Vec::with_capacity(m);
-    for i in 0..m {
-        diag.push(a[i * m + i]);
-    }
+    let eigs: Vec<f64> = order.iter().map(|&idx| s[idx].re).collect();
     let mut res_sq = 0.0_f64;
-    for col in 0..m {
-        let lam = diag[col];
-        for row in 0..m {
-            let mut sum = 0.0_f64;
-            for k in 0..m {
-                sum += a_orig[row * m + k] * v[k * m + col];
+    for (col_idx, &src_col) in order.iter().enumerate() {
+        let lam = eigs[col_idx];
+        for row in 0..n {
+            let mut sum = C64::ZERO;
+            for k in 0..n {
+                let uk = u[(k, src_col)];
+                sum += h[row * n + k] * C64::new(uk.re, uk.im);
             }
-            let diff = sum - lam * v[row * m + col];
-            res_sq += diff * diff;
+            let ur = u[(row, src_col)];
+            let diff = sum - C64::new(ur.re, ur.im) * lam;
+            res_sq += diff.norm_sqr();
         }
-    }
-    diag.sort_by(|x, y| y.total_cmp(x));
-    let mut eigs = Vec::with_capacity(n);
-    for i in 0..n {
-        eigs.push(0.5 * (diag[2 * i] + diag[2 * i + 1]));
     }
     (eigs, res_sq.sqrt())
 }
@@ -253,7 +169,8 @@ fn mod3_i32(x: i32) -> u8 {
 // 1. PART 1: CONGRUENCE-COVER SYSTOLIC GROWTH AND SINGLE-SHOT 4D qLDPC THRESHOLD CROSSING
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct CongruenceRow {
     prime: u64,
     psl2_order: String,
@@ -269,7 +186,8 @@ struct CongruenceRow {
     ratio_o5: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct O41WitnessP7 {
     prime: u64,
     is_orth: bool,
@@ -1875,7 +1793,8 @@ fn decode_hz_sparse(
     (e_hat, syn_wt)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SingleShotPoint {
     p_noise: f64,
     trials: u64,
@@ -1886,7 +1805,8 @@ struct SingleShotPoint {
     mean_residual_meas_rate: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SingleShotCodeReport {
     name: String,
     dim_label: String,
@@ -2044,7 +1964,8 @@ fn run_single_shot_sweep(
 // 2. PART 2: NON-AMENABLE BETHE/CAYLEY TREE THERMODYNAMICS (q = 2, 3) & FLAT D4 NEGATIVE CONTROL
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct BetheSamplePoint {
     label: String,
     beta: f64,
@@ -2057,7 +1978,8 @@ struct BetheSamplePoint {
     free_state_extremal: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct BetheTreeReport {
     q_states: usize,
     degree_z: usize,
@@ -2245,7 +2167,8 @@ fn compute_bethe_report(q: usize, b: usize) -> BetheTreeReport {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct D4PatchControlPoint {
     beta: f64,
     hot_mean_abs_m: f64,
@@ -2265,19 +2188,7 @@ fn run_d4_amenable_control(therm_sweeps: usize, meas_sweeps: usize) -> Vec<D4Pat
     let n_sites = l * l * l * l; // 256 sites
 
     // 24 D_4 root vectors in D_4 basis coordinates
-    let mut roots_basis: Vec<[i32; 4]> = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut x = [0i32; 4];
-                    x[i] = si;
-                    x[j] = sj;
-                    roots_basis.push(d4_to_basis(x));
-                }
-            }
-        }
-    }
+    let roots_basis: Vec<[i32; 4]> = d4_roots_24().into_iter().map(d4_to_basis).collect();
     assert_eq!(roots_basis.len(), 24);
 
     let mut neighbors = vec![[0usize; 24]; n_sites];
@@ -2360,7 +2271,8 @@ fn run_d4_amenable_control(therm_sweeps: usize, meas_sweeps: usize) -> Vec<D4Pat
 // 3. PART 3: 24 = 6 + 18 LANDAUER KEEPING BUDGETS & CANONICAL U_* RULE-GROWN POINTER RECORDS
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LandauerRadiusRow {
     radius_r: usize,
     volume_blocks: u64,
@@ -2408,7 +2320,8 @@ fn compute_landauer_budget(s_dot_bits: f64) -> (f64, f64, Vec<LandauerRadiusRow>
     (c_port, r_max_euclid, rows)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct PointerRegimeReport {
     name: String,
     h_s_bits: f64,
@@ -2827,407 +2740,40 @@ fn run_suite(smoke: bool) -> FullSuiteOutput {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
 fn to_json(out: &FullSuiteOutput) -> String {
-    let mut s = String::with_capacity(65536);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", out.mode));
-    s.push_str(&format!("  \"elapsedMs\": {},\n", fmt_f64(out.elapsed_ms)));
-    s.push_str("  \"qldpc\": {\n");
-    s.push_str(&format!(
-        "    \"minRatioSl2\": {},\n",
-        fmt_f64(out.min_ratio_sl2)
-    ));
-    s.push_str(&format!(
-        "    \"minRatioO5\": {},\n",
-        fmt_f64(out.min_ratio_o5)
-    ));
-    s.push_str("    \"o41WitnessP7\": {\n");
-    s.push_str(&format!("      \"prime\": {},\n", out.o41_witness_p7.prime));
-    s.push_str(&format!(
-        "      \"isOrth\": {},\n",
-        out.o41_witness_p7.is_orth
-    ));
-    s.push_str(&format!("      \"det\": {},\n", out.o41_witness_p7.det));
-    s.push_str(&format!(
-        "      \"congruentModP\": {},\n",
-        out.o41_witness_p7.congruent_mod_p
-    ));
-    s.push_str(&format!("      \"trace\": {},\n", out.o41_witness_p7.trace));
-    s.push_str(&format!(
-        "      \"traceModP2\": {},\n",
-        out.o41_witness_p7.trace_mod_p2
-    ));
-    s.push_str(&format!(
-        "      \"translationLength\": {},\n",
-        fmt_f64(out.o41_witness_p7.translation_length)
-    ));
-    s.push_str(&format!(
-        "      \"boundO41\": {},\n",
-        fmt_f64(out.o41_witness_p7.bound_o41)
-    ));
-    s.push_str(&format!(
-        "      \"boundSl2Spinor\": {},\n",
-        fmt_f64(out.o41_witness_p7.bound_sl2_spinor)
-    ));
-    s.push_str(&format!(
-        "      \"beatsO41Bound\": {},\n",
-        out.o41_witness_p7.beats_o41_bound
-    ));
-    s.push_str(&format!(
-        "      \"belowSl2SpinorBound\": {}\n",
-        out.o41_witness_p7.below_sl2_spinor_bound
-    ));
-    s.push_str("    },\n");
-    s.push_str(&format!(
-        "    \"polynomialDistanceOpen\": {},\n",
-        out.polynomial_distance_open
-    ));
-    s.push_str(&format!(
-        "    \"toric4dCrossingLowP\": {},\n",
-        fmt_f64(out.toric4d_crossing_low_p)
-    ));
-    s.push_str(&format!(
-        "    \"toric4dCrossingHighP\": {},\n",
-        fmt_f64(out.toric4d_crossing_high_p)
-    ));
-    s.push_str("    \"congruenceRows\": [\n");
-    for (i, r) in out.congruence_rows.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"prime\": {},\n", r.prime));
-        s.push_str(&format!("        \"psl2Order\": \"{}\",\n", r.psl2_order));
-        s.push_str(&format!("        \"so5Order\": \"{}\",\n", r.so5_order));
-        s.push_str(&format!("        \"o5Order\": \"{}\",\n", r.o5_order));
-        s.push_str(&format!(
-            "        \"lnPsl2Order\": {},\n",
-            fmt_f64(r.ln_psl2_order)
-        ));
-        s.push_str(&format!(
-            "        \"lnO5Order\": {},\n",
-            fmt_f64(r.ln_o5_order)
-        ));
-        s.push_str(&format!(
-            "        \"sharpWitnessDet\": {},\n",
-            r.sharp_witness_det
-        ));
-        s.push_str(&format!(
-            "        \"sharpWitnessAbsTrace\": {},\n",
-            r.sharp_witness_abs_trace
-        ));
-        s.push_str(&format!(
-            "        \"systoleLowerBoundSl2\": {},\n",
-            fmt_f64(r.systole_lower_bound_sl2)
-        ));
-        s.push_str(&format!(
-            "        \"systoleLowerBoundO41\": {},\n",
-            fmt_f64(r.systole_lower_bound_o41)
-        ));
-        s.push_str(&format!(
-            "        \"ratioSl2\": {},\n",
-            fmt_f64(r.ratio_sl2)
-        ));
-        s.push_str(&format!("        \"ratioO5\": {}\n", fmt_f64(r.ratio_o5)));
-        s.push_str(if i + 1 < out.congruence_rows.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"singleShotReports\": [\n");
-    for (ci, c) in out.single_shot_reports.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"name\": \"{}\",\n", c.name));
-        s.push_str(&format!("        \"dimLabel\": \"{}\",\n", c.dim_label));
-        s.push_str(&format!("        \"sideL\": {},\n", c.side_l));
-        s.push_str(&format!("        \"nData\": {},\n", c.n_data));
-        s.push_str(&format!("        \"kLogical\": {},\n", c.k_logical));
-        s.push_str(&format!("        \"mZ\": {},\n", c.m_z));
-        s.push_str(&format!("        \"mX\": {},\n", c.m_x));
-        s.push_str(&format!("        \"rZ\": {},\n", c.r_z));
-        s.push_str(&format!(
-            "        \"cssOrthViolations\": {},\n",
-            c.css_orth_violations
-        ));
-        s.push_str(&format!(
-            "        \"metaOrthViolations\": {},\n",
-            c.meta_orth_violations
-        ));
-        s.push_str(&format!(
-            "        \"logicalOrthViolations\": {},\n",
-            c.logical_orth_violations
-        ));
-        s.push_str("        \"points\": [\n");
-        for (pi, pt) in c.points.iter().enumerate() {
-            s.push_str("          {\n");
-            s.push_str(&format!("            \"pNoise\": {},\n", fmt_f64(pt.p_noise)));
-            s.push_str(&format!("            \"trials\": {},\n", pt.trials));
-            s.push_str(&format!("            \"failures\": {},\n", pt.failures));
-            s.push_str(&format!(
-                "            \"failRate\": {},\n",
-                fmt_f64(pt.fail_rate)
-            ));
-            s.push_str(&format!(
-                "            \"wilsonLow\": {},\n",
-                fmt_f64(pt.wilson_low)
-            ));
-            s.push_str(&format!(
-                "            \"wilsonHigh\": {},\n",
-                fmt_f64(pt.wilson_high)
-            ));
-            s.push_str(&format!(
-                "            \"meanResidualMeasRate\": {}\n",
-                fmt_f64(pt.mean_residual_meas_rate)
-            ));
-            s.push_str(if pi + 1 < c.points.len() {
-                "          },\n"
-            } else {
-                "          }\n"
-            });
-        }
-        s.push_str("        ]\n");
-        s.push_str(if ci + 1 < out.single_shot_reports.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"betheThermo\": {\n");
-    s.push_str("    \"trees\": [\n");
-    for (ti, tr) in out.bethe_reports.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"qStates\": {},\n", tr.q_states));
-        s.push_str(&format!("        \"degreeZ\": {},\n", tr.degree_z));
-        s.push_str(&format!("        \"branchingB\": {},\n", tr.branching_b));
-        s.push_str(&format!("        \"betaU\": {},\n", fmt_f64(tr.beta_u)));
-        s.push_str(&format!("        \"betaCoex\": {},\n", fmt_f64(tr.beta_coex)));
-        s.push_str(&format!("        \"betaLin\": {},\n", fmt_f64(tr.beta_lin)));
-        s.push_str(&format!("        \"betaSg\": {},\n", fmt_f64(tr.beta_sg)));
-        s.push_str(&format!(
-            "        \"treeBetaFIsInfinite\": {},\n",
-            tr.tree_beta_f_is_infinite
-        ));
-        s.push_str(&format!(
-            "        \"strictWindowWidth\": {},\n",
-            fmt_f64(tr.strict_window_width)
-        ));
-        s.push_str("        \"samples\": [\n");
-        for (si, sp) in tr.samples.iter().enumerate() {
-            s.push_str("          {\n");
-            s.push_str(&format!("            \"label\": \"{}\",\n", sp.label));
-            s.push_str(&format!("            \"beta\": {},\n", fmt_f64(sp.beta)));
-            s.push_str(&format!("            \"theta\": {},\n", fmt_f64(sp.theta)));
-            s.push_str(&format!(
-                "            \"bThetaSq\": {},\n",
-                fmt_f64(sp.b_theta_sq)
-            ));
-            s.push_str(&format!(
-                "            \"mWired\": {},\n",
-                fmt_f64(sp.m_wired)
-            ));
-            s.push_str(&format!("            \"mFree\": {},\n", fmt_f64(sp.m_free)));
-            s.push_str(&format!(
-                "            \"fixedPointResidual\": {},\n",
-                fmt_f64(sp.fixed_point_residual)
-            ));
-            s.push_str(&format!(
-                "            \"freeTwoPointD12\": {},\n",
-                fmt_f64(sp.free_two_point_d12)
-            ));
-            s.push_str(&format!(
-                "            \"freeStateExtremal\": {}\n",
-                sp.free_state_extremal
-            ));
-            s.push_str(if si + 1 < tr.samples.len() {
-                "          },\n"
-            } else {
-                "          }\n"
-            });
-        }
-        s.push_str("        ]\n");
-        s.push_str(if ti + 1 < out.bethe_reports.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"d4AmenableControl\": [\n");
-    for (di, dp) in out.d4_control.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"beta\": {},\n", fmt_f64(dp.beta)));
-        s.push_str(&format!(
-            "        \"hotMeanAbsM\": {},\n",
-            fmt_f64(dp.hot_mean_abs_m)
-        ));
-        s.push_str(&format!(
-            "        \"coldMeanAbsM\": {},\n",
-            fmt_f64(dp.cold_mean_abs_m)
-        ));
-        s.push_str(&format!(
-            "        \"hotAntipodeCorr\": {},\n",
-            fmt_f64(dp.hot_antipode_corr)
-        ));
-        s.push_str(&format!(
-            "        \"coldAntipodeCorr\": {},\n",
-            fmt_f64(dp.cold_antipode_corr)
-        ));
-        s.push_str(&format!(
-            "        \"bethe23WiredM\": {},\n",
-            fmt_f64(dp.bethe23_wired_m)
-        ));
-        s.push_str(&format!(
-            "        \"bethe23FreeD4Corr\": {}\n",
-            fmt_f64(dp.bethe23_free_d4_corr)
-        ));
-        s.push_str(if di + 1 < out.d4_control.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"landauerAndPointer\": {\n");
-    s.push_str(&format!(
-        "    \"cPortBits\": {},\n",
-        fmt_f64(out.c_port_bits)
-    ));
-    s.push_str(&format!(
-        "    \"sDotBits\": {},\n",
-        fmt_f64(out.s_dot_bits)
-    ));
-    s.push_str(&format!(
-        "    \"rMaxEuclid\": {},\n",
-        fmt_f64(out.r_max_euclid)
-    ));
-    s.push_str("    \"landauerRows\": [\n");
-    for (li, lr) in out.landauer_rows.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"radiusR\": {},\n", lr.radius_r));
-        s.push_str(&format!("        \"volumeBlocks\": {},\n", lr.volume_blocks));
-        s.push_str(&format!("        \"surfaceFaces\": {},\n", lr.surface_faces));
-        s.push_str(&format!(
-            "        \"euclidHeadroom\": {},\n",
-            fmt_f64(lr.euclid_headroom)
-        ));
-        s.push_str(&format!(
-            "        \"euclidExcessRate\": {},\n",
-            fmt_f64(lr.euclid_excess_rate)
-        ));
-        s.push_str(&format!(
-            "        \"euclidEntropyT50\": {},\n",
-            fmt_f64(lr.euclid_entropy_t50)
-        ));
-        s.push_str(&format!(
-            "        \"euclidMeltdown\": {},\n",
-            lr.euclid_meltdown
-        ));
-        s.push_str(&format!(
-            "        \"huskHeadroom\": {},\n",
-            fmt_f64(lr.husk_headroom)
-        ));
-        s.push_str(&format!(
-            "        \"huskCheegerHeadroom\": {},\n",
-            fmt_f64(lr.husk_cheeger_headroom)
-        ));
-        s.push_str(&format!(
-            "        \"huskExcessRate\": {},\n",
-            fmt_f64(lr.husk_excess_rate)
-        ));
-        s.push_str(&format!("        \"huskMeltdown\": {}\n", lr.husk_meltdown));
-        s.push_str(if li + 1 < out.landauer_rows.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"pointerRegimes\": [\n");
-    for (pi, pr) in out.pointer_regimes.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"name\": \"{}\",\n", pr.name));
-        s.push_str(&format!("        \"hSBits\": {},\n", fmt_f64(pr.h_s_bits)));
-        s.push_str(&format!(
-            "        \"normDrift\": {},\n",
-            fmt_f64(pr.norm_drift)
-        ));
-        s.push_str(&format!(
-            "        \"maxJacobiRes\": {},\n",
-            fmt_f64(pr.max_jacobi_res)
-        ));
-        s.push_str(&format!(
-            "        \"antisymMaxErr\": {},\n",
-            fmt_f64(pr.antisym_max_err)
-        ));
-        s.push_str(&format!(
-            "        \"noSignalingRhoSErr\": {},\n",
-            fmt_f64(pr.no_signaling_rho_s_err)
-        ));
-        s.push_str("        \"miRatios\": [");
-        for (k, &v) in pr.mi_ratios.iter().enumerate() {
-            s.push_str(&fmt_f64(v));
-            if k + 1 < pr.mi_ratios.len() {
-                s.push_str(", ");
-            }
-        }
-        s.push_str("],\n");
-        s.push_str("        \"miBits\": [");
-        for (k, &v) in pr.mi_bits.iter().enumerate() {
-            s.push_str(&fmt_f64(v));
-            if k + 1 < pr.mi_bits.len() {
-                s.push_str(", ");
-            }
-        }
-        s.push_str("],\n");
-        s.push_str("        \"cmiBits\": [");
-        for (k, &v) in pr.cmi_bits.iter().enumerate() {
-            s.push_str(&fmt_f64(v));
-            if k + 1 < pr.cmi_bits.len() {
-                s.push_str(", ");
-            }
-        }
-        s.push_str("],\n");
-        s.push_str(&format!(
-            "        \"monotonicCmi\": {}\n",
-            pr.monotonic_cmi
-        ));
-        s.push_str(if pi + 1 < out.pointer_regimes.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = serde_json::json!({
+        "mode": out.mode,
+        "elapsedMs": out.elapsed_ms,
+        "qldpc": {
+            "minRatioSl2": out.min_ratio_sl2,
+            "minRatioO5": out.min_ratio_o5,
+            "o41WitnessP7": out.o41_witness_p7,
+            "polynomialDistanceOpen": out.polynomial_distance_open,
+            "toric4dCrossingLowP": out.toric4d_crossing_low_p,
+            "toric4dCrossingHighP": out.toric4d_crossing_high_p,
+            "congruenceRows": out.congruence_rows,
+            "singleShotReports": out.single_shot_reports,
+        },
+        "betheThermo": {
+            "trees": out.bethe_reports,
+            "d4AmenableControl": out.d4_control,
+        },
+        "landauerAndPointer": {
+            "cPortBits": out.c_port_bits,
+            "sDotBits": out.s_dot_bits,
+            "rMaxEuclid": out.r_max_euclid,
+            "landauerRows": out.landauer_rows,
+            "pointerRegimes": out.pointer_regimes,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize suite output")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(args[i + 1].clone());
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out;
 
     let result = run_suite(smoke);
     let json = to_json(&result);

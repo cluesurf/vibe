@@ -1,10 +1,12 @@
 [package]
 name = "bare-u-stabilization-syndrome-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exact bare-U stabilizer obstruction, unassisted commuting-sector dynamical qutrit code with eternal syndrome orthogonality, and closed-box no-reset vs 18^D hyperbolic open-sink ternary autonomous recovery"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

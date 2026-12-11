@@ -31,6 +31,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 10_000
@@ -431,12 +432,7 @@ async function main(): Promise<void> {
   const rustCargoSrc = readFileSync(RUST_CARGO, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
   assert(rustMainSrc.includes('#![deny(warnings)]'), 'Rust denies warnings')
-  const depSection = rustCargoSrc.split('[dependencies]')[1]?.split(/^\[/m)[0] ?? ''
-  const depLines = depSection
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'))
-  assert(depLines.length === 0, `Rust crate has zero external dependencies (found ${depLines.join(', ')})`)
+  assertCuratedRustCargoToml(rustCargoSrc, 'expander-qldpc-nonabelian-quotients-rust/Cargo.toml')
 
   const activeJsonPath = ALLOW_SMOKE ? RUST_SMOKE_JSON : RUST_FULL_JSON
   const rsRes = JSON.parse(readFileSync(activeJsonPath, 'utf8')) as RustJson
@@ -507,8 +503,8 @@ async function main(): Promise<void> {
 
   logGate(
     'EQNA-5',
-    'Rust Zero-Dep Hygiene and < 1e-9 Bit-for-Bit TS-vs-Rust Parity',
-    `forbid(unsafe_code), deny(warnings), 0 external deps, all Part 1 & Part 2 metrics match ${activeMode} Rust JSON within < 1e-9`,
+    'Rust Curated-Deps Hygiene and < 1e-9 Bit-for-Bit TS-vs-Rust Parity',
+    `forbid(unsafe_code), deny(warnings), curated Cargo deps, all Part 1 & Part 2 metrics match ${activeMode} Rust JSON within < 1e-9`,
     t5,
   )
 

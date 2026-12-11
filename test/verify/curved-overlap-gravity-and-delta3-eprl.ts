@@ -62,6 +62,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1530,9 +1531,8 @@ function runAllGates(): void {
       assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(codeOnly), `Missing public headline theorem: ${thm}`)
     }
 
-    // Rust zero external crates & zero PRNG
-    const depSection = /\[dependencies\]([\s\S]*?)(?:\[|$)/.exec(rustCargo)
-    assert(depSection && depSection[1]!.trim().length === 0, 'Rust crate must have zero external dependencies')
+    // Rust curated standard-deps Cargo.toml & zero PRNG
+    assertCuratedRustCargoToml(rustCargo, 'curved-overlap-delta3-eprl-rust/Cargo.toml')
     assert(!/\brand\b|thread_rng|StdRng|SmallRng/.test(rustSrc), 'Rust source must contain zero PRNG usage')
 
     // Open-source private-path / timeless-name scan across owned artifacts
@@ -1569,8 +1569,8 @@ function runAllGates(): void {
     recordGate(
       'COGD-6',
       'Hygiene/Tier C',
-      'Grade-A Lean 4.35.0 static hygiene, zero-dep/zero-PRNG Rust audit & open-source hygiene',
-      `4 public thm_cogd_* headlines verified, 0 forbidden tokens, 0 external Rust crates, 0 hygiene leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rss / 1048576).toFixed(1)} MB`,
+      'Grade-A Lean 4.35.0 static hygiene, curated-deps/zero-PRNG Rust audit & open-source hygiene',
+      `4 public thm_cogd_* headlines verified, 0 forbidden tokens, curated Rust Cargo deps, 0 hygiene leaks, wall=${wallMs.toFixed(1)} ms, RSS=${(rss / 1048576).toFixed(1)} MB`,
       t0,
     )
   }

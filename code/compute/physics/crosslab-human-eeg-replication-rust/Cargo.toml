@@ -1,6 +1,10 @@
 [package]
 name = "crosslab-human-eeg-replication-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

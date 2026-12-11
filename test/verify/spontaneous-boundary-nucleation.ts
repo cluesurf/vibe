@@ -45,6 +45,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1240,21 +1241,6 @@ function stripLeanComments(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  let inDeps = false
-  for (const rawLine of cargoRaw.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trim()
-    if (line.length === 0) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:dev-|build-)?dependencies(?:\.|\])/.test(line)
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: External Cargo dependency forbidden: ${line}`)
-    }
-  }
-}
-
 function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, artifactPath: string): void {
   const t0 = performance.now()
 
@@ -1345,12 +1331,12 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
     for (const h of expectedHeadlines) assert(foundHeadlines.includes(h), `Missing theorem ${h}`)
   }
 
-  // Zero-dep Cargo & zero-PRNG Rust audit
+  // Curated-dep Cargo & zero-PRNG Rust audit
   assert(existsSync(CARGO_TOML_PATH) && existsSync(RUST_SOURCE_PATH), 'Missing Rust crate files')
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'spontaneous-boundary-nucleation-rust/Cargo.toml')
 
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
@@ -1432,9 +1418,9 @@ function gate4LeanRustHygieneAndBudgets(art: RustArtifact, rawJson: string, arti
   recordGate(
     'SBN-G4',
     'Tier A/C',
-    'Lean 4.35.0 static audit (4 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
+    'Lean 4.35.0 static audit (4 theorems), curated-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `${leanPresent ? '4/4 pure-ASCII thm_sbn_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '4/4 pure-ASCII thm_sbn_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, curated Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

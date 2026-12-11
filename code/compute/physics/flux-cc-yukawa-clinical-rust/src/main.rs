@@ -5,19 +5,27 @@
 // Module 6: Discrete Flux CC Landscape, 2T Modular Yukawa Rigidity, Pell k*_tot = 19 Lock,
 // and Multi-Cohort Real-Human Neural Meta-Analysis + IRB-Ready 3-Stage O'Brien-Fleming Design
 //
-// Pure Rust std only (zero external crates), 0 unsafe, 0 warnings, BTreeMap-only deterministic
-// JSON serialization, 100% deterministic (zero RNG).
+// 0 unsafe, 0 warnings, deterministic JSON serialization, 100% deterministic (zero RNG).
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
-use std::cmp::Ordering;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use faer::Mat;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use num_traits::ToPrimitive;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::{BTreeMap, BTreeSet};
 use std::env;
 use std::f64::consts::{LN_2, PI};
 use std::fs;
+use std::ops::{Add, Div, Mul, Neg, Sub};
 use std::path::{Path, PathBuf};
-use std::process;
 use std::time::Instant;
 
 const SQRT2: f64 = 1.4142135623730951;
@@ -102,134 +110,38 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    mode = match args[i].as_str() {
-                        "smoke" => RunMode::Smoke,
-                        "full" => RunMode::Full,
-                        other => {
-                            eprintln!("Unknown --mode: {other}");
-                            process::exit(2);
-                        }
-                    };
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    out_path = Some(args[i].clone());
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
     let default_out = match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     };
     CliConfig {
         mode,
-        out_path: out_path.unwrap_or(default_out),
+        out_path: args.out.unwrap_or(default_out),
     }
 }
 
 // ============================================================================
-// 1. PURE STD SHA-256 (FIPS 180-4) & DETERMINISTIC JSON PARSER / WRITER
+// 1. SHA-256 (sha2) & DETERMINISTIC JSON PARSER / WRITER (serde_json + base)
 // ============================================================================
 
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
 fn sha256_hex(bytes: &[u8]) -> String {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (bytes.len() as u64) * 8;
-    let mut padded = Vec::with_capacity(bytes.len() + 72);
-    padded.extend_from_slice(bytes);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-    let mut w = [0u32; 64];
-    for chunk in padded.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(SHA256_K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{:08x}", word));
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
     }
     out
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(untagged)]
 enum JsonVal {
     Null,
     Bool(bool),
@@ -279,150 +191,8 @@ impl JsonVal {
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(s: &'a str) -> Self {
-        Self {
-            bytes: s.as_bytes(),
-            pos: 0,
-        }
-    }
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\t' | b'\n' | b'\r' => self.pos += 1,
-                _ => break,
-            }
-        }
-    }
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        let b = self.bytes[self.pos];
-        match b {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                self.pos += 4;
-                JsonVal::Bool(true)
-            }
-            b'f' => {
-                self.pos += 5;
-                JsonVal::Bool(false)
-            }
-            b'n' => {
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => self.parse_num(),
-        }
-    }
-    fn parse_obj(&mut self) -> JsonVal {
-        self.pos += 1;
-        let mut map = BTreeMap::new();
-        self.skip_ws();
-        if self.bytes[self.pos] == b'}' {
-            self.pos += 1;
-            return JsonVal::Obj(map);
-        }
-        loop {
-            self.skip_ws();
-            let k = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let v = self.parse_val();
-            map.insert(k, v);
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            } else {
-                assert_eq!(self.bytes[self.pos], b'}');
-                self.pos += 1;
-                break;
-            }
-        }
-        JsonVal::Obj(map)
-    }
-    fn parse_arr(&mut self) -> JsonVal {
-        self.pos += 1;
-        let mut arr = Vec::new();
-        self.skip_ws();
-        if self.bytes[self.pos] == b']' {
-            self.pos += 1;
-            return JsonVal::Arr(arr);
-        }
-        loop {
-            arr.push(self.parse_val());
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            } else {
-                assert_eq!(self.bytes[self.pos], b']');
-                self.pos += 1;
-                break;
-            }
-        }
-        JsonVal::Arr(arr)
-    }
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4]).unwrap();
-                        let code = u32::from_str_radix(hex, 16).unwrap();
-                        if let Some(ch) = char::from_u32(code) {
-                            out.push(ch);
-                        }
-                        self.pos += 4;
-                    }
-                    other => out.push(other as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("Unterminated JSON string");
-    }
-    fn parse_num(&mut self) -> JsonVal {
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b.is_ascii_digit() || matches!(b, b'-' | b'+' | b'.' | b'e' | b'E') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).unwrap();
-        JsonVal::Num(s.parse::<f64>().unwrap())
-    }
-}
-
 fn parse_json(s: &str) -> JsonVal {
-    let mut p = JsonParser::new(s);
-    p.parse_val()
+    serde_json::from_str(s).expect("Failed to parse JSON")
 }
 
 fn j_str(s: &str) -> JsonVal {
@@ -437,102 +207,6 @@ fn j_int(x: i64) -> JsonVal {
 }
 fn j_bool(b: bool) -> JsonVal {
     JsonVal::Bool(b)
-}
-
-fn escape_json_str(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn write_json(val: &JsonVal, indent: usize, out: &mut String) {
-    match val {
-        JsonVal::Null => out.push_str("null"),
-        JsonVal::Bool(b) => out.push_str(if *b { "true" } else { "false" }),
-        JsonVal::Int(i) => out.push_str(&format!("{i}")),
-        JsonVal::Num(x) => {
-            if *x == 0.0 {
-                out.push_str("0.0");
-            } else if x.abs() >= 1e-4 && x.abs() < 1e9 {
-                out.push_str(&format!("{:.12}", x));
-            } else {
-                out.push_str(&format!("{:.12e}", x));
-            }
-        }
-        JsonVal::Str(s) => out.push_str(&escape_json_str(s)),
-        JsonVal::Arr(arr) => {
-            if arr.is_empty() {
-                out.push_str("[]");
-                return;
-            }
-            let simple = arr.iter().all(|v| {
-                matches!(
-                    v,
-                    JsonVal::Int(_) | JsonVal::Num(_) | JsonVal::Bool(_) | JsonVal::Str(_)
-                )
-            });
-            if simple && arr.len() <= 16 {
-                out.push('[');
-                for (i, v) in arr.iter().enumerate() {
-                    if i > 0 {
-                        out.push_str(", ");
-                    }
-                    write_json(v, indent, out);
-                }
-                out.push(']');
-                return;
-            }
-            out.push_str("[\n");
-            for (i, v) in arr.iter().enumerate() {
-                if i > 0 {
-                    out.push_str(",\n");
-                }
-                for _ in 0..(indent + 2) {
-                    out.push(' ');
-                }
-                write_json(v, indent + 2, out);
-            }
-            out.push('\n');
-            for _ in 0..indent {
-                out.push(' ');
-            }
-            out.push(']');
-        }
-        JsonVal::Obj(map) => {
-            if map.is_empty() {
-                out.push_str("{}");
-                return;
-            }
-            out.push_str("{\n");
-            for (idx, (k, v)) in map.iter().enumerate() {
-                if idx > 0 {
-                    out.push_str(",\n");
-                }
-                for _ in 0..(indent + 2) {
-                    out.push(' ');
-                }
-                out.push_str(&escape_json_str(k));
-                out.push_str(": ");
-                write_json(v, indent + 2, out);
-            }
-            out.push('\n');
-            for _ in 0..indent {
-                out.push(' ');
-            }
-            out.push('}');
-        }
-    }
 }
 
 fn find_repo_root() -> PathBuf {
@@ -559,264 +233,55 @@ fn find_repo_root() -> PathBuf {
 }
 
 // ============================================================================
-// 2. EXACT ARBITRARY-PRECISION UNSIGNED BIG INTEGER (PURE STD, ZERO OVERFLOW)
+// 2. EXACT ARBITRARY-PRECISION UNSIGNED BIG INTEGER VIA num-bigint
 // ============================================================================
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct BigUint {
-    // Little-endian base 2^64 limbs; normalized so highest limb != 0 (empty = 0).
-    limbs: Vec<u64>,
-}
-
-impl Ord for BigUint {
-    fn cmp(&self, other: &Self) -> Ordering {
-        if self.limbs.len() != other.limbs.len() {
-            return self.limbs.len().cmp(&other.limbs.len());
-        }
-        for i in (0..self.limbs.len()).rev() {
-            let c = self.limbs[i].cmp(&other.limbs[i]);
-            if c != Ordering::Equal {
-                return c;
-            }
-        }
-        Ordering::Equal
-    }
-}
-
-impl PartialOrd for BigUint {
-    fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
-        Some(self.cmp(other))
-    }
-}
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct BigUint(num_bigint::BigUint);
 
 impl BigUint {
     fn zero() -> Self {
-        Self { limbs: Vec::new() }
+        Self(num_bigint::BigUint::from(0u64))
     }
     fn from_u64(v: u64) -> Self {
-        if v == 0 {
-            Self::zero()
-        } else {
-            Self { limbs: vec![v] }
-        }
+        Self(num_bigint::BigUint::from(v))
     }
     fn pow2(bits: usize) -> Self {
-        let word = bits / 64;
-        let bit = bits % 64;
-        let mut limbs = vec![0u64; word + 1];
-        limbs[word] = 1u64 << bit;
-        Self { limbs }
-    }
-    fn trim(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
+        Self(num_bigint::BigUint::from(1u64) << bits)
     }
     fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
+        self.0 == num_bigint::BigUint::from(0u64)
     }
     fn bit_len(&self) -> usize {
-        if let Some(&top) = self.limbs.last() {
-            (self.limbs.len() - 1) * 64 + (64 - top.leading_zeros() as usize)
-        } else {
-            0
-        }
-    }
-    fn get_bit(&self, idx: usize) -> bool {
-        let w = idx / 64;
-        let b = idx % 64;
-        if w >= self.limbs.len() {
-            false
-        } else {
-            ((self.limbs[w] >> b) & 1) == 1
-        }
-    }
-    fn set_bit(&mut self, idx: usize) {
-        let w = idx / 64;
-        let b = idx % 64;
-        if w >= self.limbs.len() {
-            self.limbs.resize(w + 1, 0);
-        }
-        self.limbs[w] |= 1u64 << b;
+        self.0.bits() as usize
     }
     fn add(&self, other: &Self) -> Self {
-        let n = self.limbs.len().max(other.limbs.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry = 0u128;
-        for i in 0..n {
-            let a = *self.limbs.get(i).unwrap_or(&0) as u128;
-            let b = *other.limbs.get(i).unwrap_or(&0) as u128;
-            let s = a + b + carry;
-            out.push(s as u64);
-            carry = s >> 64;
-        }
-        if carry != 0 {
-            out.push(carry as u64);
-        }
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(&self.0 + &other.0)
     }
     fn sub(&self, other: &Self) -> Self {
-        assert!(self >= other, "BigUint underflow");
-        let mut out = Vec::with_capacity(self.limbs.len());
-        let mut borrow = 0u128;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as u128;
-            let b = *other.limbs.get(i).unwrap_or(&0) as u128 + borrow;
-            if a >= b {
-                out.push((a - b) as u64);
-                borrow = 0;
-            } else {
-                out.push(((1u128 << 64) + a - b) as u64);
-                borrow = 1;
-            }
-        }
-        assert_eq!(borrow, 0);
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(&self.0 - &other.0)
     }
     fn mul_u64(&self, m: u64) -> Self {
-        if m == 0 || self.is_zero() {
-            return Self::zero();
-        }
-        let mut out = Vec::with_capacity(self.limbs.len() + 1);
-        let mut carry = 0u128;
-        let mm = m as u128;
-        for &limb in &self.limbs {
-            let p = (limb as u128) * mm + carry;
-            out.push(p as u64);
-            carry = p >> 64;
-        }
-        if carry != 0 {
-            out.push(carry as u64);
-        }
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(&self.0 * m)
     }
     fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u64; self.limbs.len() + other.limbs.len()];
-        for (i, &a) in self.limbs.iter().enumerate() {
-            let mut carry = 0u128;
-            let aa = a as u128;
-            for (j, &b) in other.limbs.iter().enumerate() {
-                let prod = aa * (b as u128) + (out[i + j] as u128) + carry;
-                out[i + j] = prod as u64;
-                carry = prod >> 64;
-            }
-            let mut k = i + other.limbs.len();
-            while carry != 0 {
-                let s = (out[k] as u128) + carry;
-                out[k] = s as u64;
-                carry = s >> 64;
-                k += 1;
-            }
-        }
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(&self.0 * &other.0)
     }
     fn shl(&self, bits: usize) -> Self {
-        if self.is_zero() || bits == 0 {
-            return self.clone();
-        }
-        let word_shift = bits / 64;
-        let bit_shift = bits % 64;
-        let mut out = vec![0u64; self.limbs.len() + word_shift + 1];
-        if bit_shift == 0 {
-            for (i, &v) in self.limbs.iter().enumerate() {
-                out[i + word_shift] = v;
-            }
-        } else {
-            let mut carry = 0u64;
-            for (i, &v) in self.limbs.iter().enumerate() {
-                out[i + word_shift] = (v << bit_shift) | carry;
-                carry = v >> (64 - bit_shift);
-            }
-            out[self.limbs.len() + word_shift] = carry;
-        }
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(&self.0 << bits)
     }
     fn div_rem(&self, divisor: &Self) -> (Self, Self) {
         assert!(!divisor.is_zero(), "Division by zero");
-        if self < divisor {
-            return (Self::zero(), self.clone());
-        }
-        let mut q = Self::zero();
-        let mut r = Self::zero();
-        let n_bits = self.bit_len();
-        for bit in (0..n_bits).rev() {
-            r = r.shl(1);
-            if self.get_bit(bit) {
-                r.set_bit(0);
-            }
-            if &r >= divisor {
-                r = r.sub(divisor);
-                q.set_bit(bit);
-            }
-        }
-        q.trim();
-        r.trim();
-        (q, r)
+        (Self(&self.0 / &divisor.0), Self(&self.0 % &divisor.0))
     }
     fn isqrt(&self) -> Self {
-        if self.is_zero() {
-            return Self::zero();
-        }
-        let bits = self.bit_len();
-        let mut x = Self::pow2((bits + 1) / 2);
-        loop {
-            let (q, _) = self.div_rem(&x);
-            let next = x.add(&q).shr_1();
-            if next >= x {
-                return x;
-            }
-            x = next;
-        }
-    }
-    fn shr_1(&self) -> Self {
-        if self.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u64; self.limbs.len()];
-        let mut carry = 0u64;
-        for i in (0..self.limbs.len()).rev() {
-            let v = self.limbs[i];
-            out[i] = (v >> 1) | (carry << 63);
-            carry = v & 1;
-        }
-        let mut r = Self { limbs: out };
-        r.trim();
-        r
+        Self(self.0.sqrt())
     }
     fn to_hex(&self) -> String {
-        if self.is_zero() {
-            return "0x0".to_string();
-        }
-        let mut s = String::from("0x");
-        let top = self.limbs.len() - 1;
-        s.push_str(&format!("{:x}", self.limbs[top]));
-        for i in (0..top).rev() {
-            s.push_str(&format!("{:016x}", self.limbs[i]));
-        }
-        s
+        format!("0x{}", self.0.to_str_radix(16))
     }
     fn to_f64_approx(&self) -> f64 {
-        if self.is_zero() {
-            return 0.0;
-        }
-        let mut acc = 0.0_f64;
-        for &limb in self.limbs.iter().rev() {
-            acc = acc * 18446744073709551616.0 + (limb as f64);
-        }
-        acc
+        self.0.to_f64().unwrap_or(f64::INFINITY)
     }
     fn log10_approx(&self) -> f64 {
         if self.is_zero() {
@@ -824,10 +289,7 @@ impl BigUint {
         }
         let bits = self.bit_len();
         let shift = bits.saturating_sub(53);
-        let mut top53 = 0u64;
-        for b in (shift..bits).rev() {
-            top53 = (top53 << 1) | if self.get_bit(b) { 1 } else { 0 };
-        }
+        let top53 = (&self.0 >> shift).to_u64().unwrap_or(0);
         ((top53 as f64).log2() + (shift as f64)) * (LN_2 / 10.0_f64.ln())
     }
 }
@@ -998,7 +460,7 @@ fn run_unwarped_mitm_search(
     let slice_target = target.div_rem(&BigUint::from_u64(128)).0;
     for i in 0..128 {
         let q = slice_target.div_rem(&weights[i]).0;
-        let mut r = q.isqrt().limbs.first().copied().unwrap_or(0);
+        let mut r = q.isqrt().0.to_u64_digits().first().copied().unwrap_or(0);
         if r > 2 {
             r -= 2;
         }
@@ -1266,7 +728,7 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     for i in 0..J_ACTIVE_BP {
         let (q_div, _) = rem.div_rem(&warped_w[i]);
         let r = q_div.isqrt();
-        let ni = r.limbs.first().copied().unwrap_or(0);
+        let ni = r.0.to_u64_digits().first().copied().unwrap_or(0);
         n_star[i] = ni;
         let term = warped_w[i].mul_u64(ni * ni);
         rem = rem.sub(&term);
@@ -1417,72 +879,24 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
 // 4. PART 2: 2T MODULAR YUKAWA RIGIDITY (WEIGHTS 1..8) & PELL k*_tot = 19 LOCK
 // ============================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+const C_ZERO: C64 = Complex64::new(0.0, 0.0);
+const C_ONE: C64 = Complex64::new(1.0, 0.0);
+
+trait C64Ext: Sized {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-const C_ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-const C_ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-impl C64 {
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    fn add(self, b: Self) -> Self {
-        Self::new(self.re + b.re, self.im + b.im)
-    }
-    fn sub(self, b: Self) -> Self {
-        Self::new(self.re - b.re, self.im - b.im)
-    }
-    fn neg(self) -> Self {
-        Self::new(-self.re, -self.im)
-    }
-    fn mul(self, b: Self) -> Self {
-        Self::new(
-            self.re * b.re - self.im * b.im,
-            self.re * b.im + self.im * b.re,
-        )
-    }
-    fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
-    }
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
+impl C64Ext for C64 {
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
+    #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    fn div(self, b: Self) -> Self {
-        let d = b.norm_sq();
-        Self::new(
-            (self.re * b.re + self.im * b.im) / d,
-            (self.im * b.re - self.re * b.im) / d,
-        )
-    }
-    fn exp(self) -> Self {
-        let r = self.re.exp();
-        Self::new(r * self.im.cos(), r * self.im.sin())
-    }
-    fn powi(self, n: i32) -> Self {
-        if n == 0 {
-            return C_ONE;
-        }
-        let mut base = if n < 0 { C_ONE.div(self) } else { self };
-        let mut e = n.unsigned_abs();
-        let mut acc = C_ONE;
-        while e > 0 {
-            if (e & 1) == 1 {
-                acc = acc.mul(base);
-            }
-            base = base.mul(base);
-            e >>= 1;
-        }
-        acc
+        self.norm()
     }
 }
 
@@ -1776,97 +1190,48 @@ fn add_col_d(col: &mut [C64; 2], y: [C64; 2], s: f64) {
     col[1] = col[1].add(y[0].scale(-s));
 }
 
-/// Exact Hermitian 3x3 eigendecomposition via complex Jacobi rotations (sorted ascending).
-/// Normalizes H by max_diag before Jacobi sweeps so O(10^3) couplings converge cleanly to relative 1e-15.
-fn hermitian_eigen_3x3(h: &Mat3) -> ([f64; 3], Mat3) {
-    let scale = h[0][0]
-        .re
-        .abs()
-        .max(h[1][1].re.abs())
-        .max(h[2][2].re.abs())
-        .max(1e-30);
+/// Complex 3x3 SVD via faer (sorted ascending): returns (singular values, right singular vectors V)
+/// directly from M so V^\dagger (M^\dagger M) V = diag(s^2) without squaring condition number.
+fn right_svd_3x3(m: &Mat3) -> ([f64; 3], Mat3) {
+    let mut scale = 0.0_f64;
+    for r in 0..3 {
+        for c in 0..3 {
+            scale = scale.max(m[r][c].abs());
+        }
+    }
+    if scale <= 1e-300 {
+        return (
+            [0.0; 3],
+            [
+                [C_ONE, C_ZERO, C_ZERO],
+                [C_ZERO, C_ONE, C_ZERO],
+                [C_ZERO, C_ZERO, C_ONE],
+            ],
+        );
+    }
     let inv_scale = 1.0 / scale;
-    let mut a = *h;
-    for r in 0..3 {
-        for c in 0..3 {
-            a[r][c] = a[r][c].scale(inv_scale);
-        }
-    }
-    let mut u = [
-        [C_ONE, C_ZERO, C_ZERO],
-        [C_ZERO, C_ONE, C_ZERO],
-        [C_ZERO, C_ZERO, C_ONE],
-    ];
-    for _ in 0..60 {
-        let pairs = [(0usize, 1usize), (0, 2), (1, 2)];
-        let mut best_mag = 0.0_f64;
-        let mut bp = 0usize;
-        let mut bq = 1usize;
-        for &(p, q) in &pairs {
-            let m = a[p][q].abs();
-            if m > best_mag {
-                best_mag = m;
-                bp = p;
-                bq = q;
-            }
-        }
-        if best_mag < 1e-15 {
-            break;
-        }
-        let apq = a[bp][bq];
-        let phase = apq.scale(1.0 / best_mag); // |phase| = 1
-        let app = a[bp][bp].re;
-        let aqq = a[bq][bq].re;
-        let diff = aqq - app;
-        let tau = diff / (2.0 * best_mag);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        let sp = phase.scale(s);
-        let spc = phase.conj().scale(s);
-        // Apply G^H A G where G_{pp}=c, G_{qq}=c, G_{pq}=s*phase, G_{qp}=-s*conj(phase)
-        let mut b = a;
-        for r in 0..3 {
-            let arp = a[r][bp];
-            let arq = a[r][bq];
-            b[r][bp] = arp.scale(c).sub(arq.mul(spc));
-            b[r][bq] = arp.mul(sp).add(arq.scale(c));
-        }
-        let mut a_new = b;
-        for col in 0..3 {
-            let bpc = b[bp][col];
-            let bqc = b[bq][col];
-            a_new[bp][col] = bpc.scale(c).sub(bqc.mul(sp));
-            a_new[bq][col] = bpc.mul(spc).add(bqc.scale(c));
-        }
-        a_new[bp][bq] = C_ZERO;
-        a_new[bq][bp] = C_ZERO;
-        a = a_new;
-        for r in 0..3 {
-            let urp = u[r][bp];
-            let urq = u[r][bq];
-            u[r][bp] = urp.scale(c).sub(urq.mul(spc));
-            u[r][bq] = urp.mul(sp).add(urq.scale(c));
-        }
-    }
+    let a = Mat::from_fn(3, 3, |r, c| {
+        let v = m[r][c].scale(inv_scale);
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let svd = a.svd();
+    let s = svd.s_diagonal();
+    let v_mat = svd.v();
     let mut idx = [0usize, 1, 2];
-    idx.sort_by(|&i, &j| a[i][i].re.total_cmp(&a[j][j].re));
-    let evals = [
-        a[idx[0]][idx[0]].re * scale,
-        a[idx[1]][idx[1]].re * scale,
-        a[idx[2]][idx[2]].re * scale,
+    idx.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let svs = [
+        s[idx[0]].re * scale,
+        s[idx[1]].re * scale,
+        s[idx[2]].re * scale,
     ];
-    let mut u_sorted = mat3_zero();
+    let mut v_sorted = mat3_zero();
     for r in 0..3 {
         for c in 0..3 {
-            u_sorted[r][c] = u[r][idx[c]];
+            let entry = v_mat[(r, idx[c])];
+            v_sorted[r][c] = C64::new(entry.re, entry.im);
         }
     }
-    (evals, u_sorted)
+    (svs, v_sorted)
 }
 
 fn apply_kahler_2t(m_hol: &Mat3, tau: C64, k_rc_d: f64, k_q_d: f64) -> Mat3 {
@@ -2095,12 +1460,12 @@ fn eval_quark_pair(
     let hd = mat3_mul(&mat3_dagger(&md), &md);
     let comm = mat3_sub(&mat3_mul(&hu, &hd), &mat3_mul(&hd, &hu));
     let comm_det_abs = mat3_det(&comm).abs();
-    let (eu, uu) = hermitian_eigen_3x3(&hu);
-    let (ed, ud) = hermitian_eigen_3x3(&hd);
-    let mu_mt = eu[0].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let mc_mt = eu[1].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let md_mb = ed[0].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
-    let ms_mb = ed[1].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
+    let (su, uu) = right_svd_3x3(&mu);
+    let (sd, ud) = right_svd_3x3(&md);
+    let mu_mt = su[0].max(0.0) / su[2].max(1e-30);
+    let mc_mt = su[1].max(0.0) / su[2].max(1e-30);
+    let md_mb = sd[0].max(0.0) / sd[2].max(1e-30);
+    let ms_mb = sd[1].max(0.0) / sd[2].max(1e-30);
     let v = mat3_mul(&mat3_dagger(&uu), &ud);
     let v_us = v[0][1].abs();
     let v_cb = v[1][2].abs();
@@ -2346,47 +1711,11 @@ fn eval_quark_residuals(
 
 fn solve_linear_system(a_in: &[Vec<f64>], b_in: &[f64]) -> Option<Vec<f64>> {
     let n = b_in.len();
-    let mut a: Vec<Vec<f64>> = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = a[col][col].abs();
-        for row in (col + 1)..n {
-            let v = a[row][col].abs();
-            if v > best {
-                best = v;
-                piv = row;
-            }
-        }
-        if best < 1e-18 || !best.is_finite() {
-            return None;
-        }
-        if piv != col {
-            a.swap(piv, col);
-            b.swap(piv, col);
-        }
-        let diag = a[col][col];
-        for row in (col + 1)..n {
-            let fac = a[row][col] / diag;
-            b[row] -= fac * b[col];
-            for k in col..n {
-                a[row][k] -= fac * a[col][k];
-            }
-        }
+    let mut flat = Vec::with_capacity(n * n);
+    for row in a_in {
+        flat.extend_from_slice(row);
     }
-    let mut x = vec![0.0_f64; n];
-    for row in (0..n).rev() {
-        let mut s = b[row];
-        for k in (row + 1)..n {
-            s -= a[row][k] * x[k];
-        }
-        let val = s / a[row][row];
-        if !val.is_finite() {
-            return None;
-        }
-        x[row] = val;
-    }
-    Some(x)
+    solve_linear_real(n, &flat, b_in)
 }
 
 fn lm_optimize_quark(
@@ -3706,26 +3035,10 @@ fn binomial_u64(n: usize, k: usize) -> u64 {
 }
 
 fn cholesky_logdet(mat: &[f64], n: usize) -> f64 {
-    let mut l = vec![0.0_f64; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut s = mat[i * n + j];
-            for k in 0..j {
-                s -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                assert!(s > 0.0, "Matrix not SPD in Cholesky");
-                l[i * n + j] = s.sqrt();
-            } else {
-                l[i * n + j] = s / l[j * n + j];
-            }
-        }
-    }
-    let mut ld = 0.0;
-    for i in 0..n {
-        ld += 2.0 * l[i * n + i].ln();
-    }
-    ld
+    let dm = DMatrix::from_row_slice(n, n, mat);
+    let chol = dm.cholesky().expect("Matrix not SPD in Cholesky");
+    let l = chol.l();
+    (0..n).map(|i| 2.0 * l[(i, i)].ln()).sum()
 }
 
 fn submatrix_logdet(mat: &[f64], n: usize, idxs: &[usize]) -> f64 {
@@ -4601,9 +3914,7 @@ fn main() {
     root.insert("part3_clinical_meta_and_obrien_fleming".to_string(), part3);
     root.insert("epistemic_boundaries".to_string(), JsonVal::Obj(epistemic));
 
-    let mut text = String::new();
-    write_json(&JsonVal::Obj(root), 0, &mut text);
-    text.push('\n');
+    let text = to_pretty_json_deterministic(&JsonVal::Obj(root)).expect("serialize JSON results");
     fs::write(&cfg.out_path, text).expect("write JSON results");
     println!(
         "flux-cc-yukawa-clinical-rust [{}] completed in {:.2} ms -> {}",

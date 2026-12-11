@@ -1,12 +1,12 @@
 [package]
 name = "modular-flavor-seesaw-strongcp-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic fixed-modulus SL(2, Z) modular stabilization, charged-fermion hierarchy wall, coupled A_4 and S_4 Type-I seesaw with Weinberg operator RGE, and 16-decade 2-loop strong-CP RGE survival engine"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde_json.workspace = true

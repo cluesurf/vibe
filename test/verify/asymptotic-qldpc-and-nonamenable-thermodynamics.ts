@@ -29,6 +29,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -345,9 +346,7 @@ async function main(): Promise<void> {
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files present')
   const cargoTxt = readFileSync(RUST_CARGO, 'utf8')
   const rustMainTxt = readFileSync(RUST_MAIN, 'utf8')
-  const depsSection = cargoTxt.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-  assert(depsSection === '', `Rust Cargo.toml has zero external dependencies (got: ${depsSection})`)
-  assert(!/\[dev-dependencies\]/.test(cargoTxt), 'Rust Cargo.toml has zero dev-dependencies')
+  assertCuratedRustCargoToml(cargoTxt, RUST_CARGO)
   assert(/#!\[forbid\(unsafe_code\)\]/.test(rustMainTxt), 'Rust forbids unsafe_code')
   assert(/#!\[deny\(warnings\)\]/.test(rustMainTxt), 'Rust denies warnings')
   assert(!/\bHashMap\b|\bHashSet\b/.test(rustMainTxt), 'Rust uses BTreeMap only (zero HashMap/HashSet)')

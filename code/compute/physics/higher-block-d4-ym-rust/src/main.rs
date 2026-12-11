@@ -8,13 +8,20 @@
 
 mod su3_iv;
 
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{hermitian_eigenvalues, symmetric_eigenvalues};
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
-use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
@@ -45,46 +52,41 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
-fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--scan-su3" => mode = RunMode::ScanSu3,
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Execution mode (`--smoke`, `--full`, `--scan-su3`, or `--mode smoke|full`).
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long = "scan-su3", default_value_t = false)]
+    scan_su3: bool,
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = if x.abs() < 1e-18 { 0.0 } else { x };
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
+fn parse_cli() -> CliConfig {
+    let args = CliArgs::parse();
+    let mode = if args.scan_su3 {
+        RunMode::ScanSu3
+    } else if args.smoke {
+        RunMode::Smoke
+    } else if args.full {
+        RunMode::Full
+    } else if let Some(m) = &args.mode {
+        if m.eq_ignore_ascii_case("smoke") {
+            RunMode::Smoke
         } else {
-            s
+            RunMode::Full
         }
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out,
     }
 }
 
@@ -93,20 +95,7 @@ fn fmt_f64(x: f64) -> String {
 // =================================================================================================
 
 fn d4_all_roots_24() -> Vec<[i32; 4]> {
-    let mut out = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &s1 in &[-1, 1] {
-                for &s2 in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = s1;
-                    v[j] = s2;
-                    out.push(v);
-                }
-            }
-        }
-    }
-    out
+    d4_roots_24().to_vec()
 }
 
 fn d4_pos_roots_12() -> Vec<[i32; 4]> {
@@ -173,7 +162,7 @@ fn axial_class(a: [i32; 4], b: [i32; 4]) -> u8 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct B25CombReport {
     u_dirs_checked: usize,
     total_active_links: usize,
@@ -196,7 +185,7 @@ struct B25CombReport {
     all_3_u_dirs_isomorphic: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct S13CombReport {
     r_dirs_checked: usize,
     total_active_links: usize,
@@ -773,7 +762,7 @@ fn certify_s3_linear_tilt_gap_iv(kappa_max: f64, mu_floor: f64, n_intervals: usi
     (true, min_piv)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct HigherBlockSu2PointCert {
     beta: f64,
     c_upper: f64,
@@ -1034,7 +1023,7 @@ fn evaluate_su2_higher_block_iv(
 // 3. 100% PURE OUTWARD-ROUNDED INTERVAL SU(3) CERTIFIER (B_17+B_9, B_25+S_13, B_17+S_13)
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct HigherBlockSu3PointCert {
     beta: f64,
     c_upper: f64,
@@ -1616,208 +1605,65 @@ fn certify_su3_higher_block_pure_interval(
 // Schur complements is certified in 100% pure outward-rounded interval arithmetic via un-inverted
 // saddle-point block Cholesky (97x97 and 105x105) with zero f64 matrix inversion.
 
-#[derive(Clone, Copy, Debug)]
-struct Cpx {
-    re: f64,
-    im: f64,
+type Cpx = Complex64;
+
+trait CpxExt {
+    fn exp_i(theta: f64) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn abs(self) -> f64;
 }
 
-impl Cpx {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl CpxExt for Cpx {
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
 }
 
-/// Real-symmetric Jacobi eigensolver returning sorted eigenvalues.
+/// Real-symmetric eigensolver backed by `base::linalg::symmetric_eigenvalues` (`faer`).
 fn jacobi_real_sym_eigs(n: usize, a_in: &[f64]) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    for _ in 0..100 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() < 1e-14 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + 1.0f64.hypot(tau))
-                } else {
-                    -1.0 / (-tau + 1.0f64.hypot(tau))
-                };
-                let c = 1.0 / 1.0f64.hypot(t);
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-    }
-    let mut eigs: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    eigs
+    symmetric_eigenvalues(n, a_in)
 }
 
-/// Invert a strictly positive-definite real symmetric n x n matrix via exact Cholesky.
+/// Invert a strictly positive-definite real symmetric n x n matrix via `nalgebra` Cholesky.
 fn invert_sym_pd(n: usize, a: &[f64]) -> Vec<f64> {
-    let mut l = vec![0.0f64; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut s = a[i * n + j];
-            for k in 0..j {
-                s -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                assert!(s > 1e-12, "invert_sym_pd non-PD pivot {s} at {i}");
-                l[i * n + i] = s.sqrt();
-            } else {
-                l[i * n + j] = s / l[j * n + j];
-            }
-        }
-    }
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, a);
+    let inv_m = dm
+        .cholesky()
+        .expect("invert_sym_pd non-PD matrix")
+        .inverse();
     let mut inv = vec![0.0f64; n * n];
-    for col in 0..n {
-        let mut y = vec![0.0f64; n];
-        for i in 0..n {
-            let mut s = if i == col { 1.0 } else { 0.0 };
-            for k in 0..i {
-                s -= l[i * n + k] * y[k];
-            }
-            y[i] = s / l[i * n + i];
-        }
-        let mut x = vec![0.0f64; n];
-        for i in (0..n).rev() {
-            let mut s = y[i];
-            for k in (i + 1)..n {
-                s -= l[k * n + i] * x[k];
-            }
-            x[i] = s / l[i * n + i];
-        }
-        for i in 0..n {
-            inv[i * n + col] = x[i];
+    for r in 0..n {
+        for c in 0..n {
+            inv[r * n + c] = inv_m[(r, c)];
         }
     }
     inv
 }
 
-/// Invert a strictly positive-definite n x n Hermitian matrix via exact complex Cholesky.
+/// Invert a strictly positive-definite n x n Hermitian matrix via `nalgebra` Cholesky.
 fn invert_herm_pd(n: usize, a: &[Cpx]) -> Vec<Cpx> {
-    let mut l = vec![Cpx::ZERO; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut s = a[i * n + j];
-            for k in 0..j {
-                s = s.sub(l[i * n + k].mul(l[j * n + k].conj()));
-            }
-            if i == j {
-                assert!(s.re > 1e-12, "invert_herm_pd non-PD pivot {} at {i}", s.re);
-                l[i * n + i] = Cpx::new(s.re.sqrt(), 0.0);
-            } else {
-                l[i * n + j] = s.scale(1.0 / l[j * n + j].re);
-            }
-        }
-    }
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, a);
+    let inv_m = dm
+        .cholesky()
+        .expect("invert_herm_pd non-PD matrix")
+        .inverse();
     let mut inv = vec![Cpx::ZERO; n * n];
-    for col in 0..n {
-        let mut y = vec![Cpx::ZERO; n];
-        for i in 0..n {
-            let mut s = if i == col { Cpx::new(1.0, 0.0) } else { Cpx::ZERO };
-            for k in 0..i {
-                s = s.sub(l[i * n + k].mul(y[k]));
-            }
-            y[i] = s.scale(1.0 / l[i * n + i].re);
-        }
-        let mut x = vec![Cpx::ZERO; n];
-        for i in (0..n).rev() {
-            let mut s = y[i];
-            for k in (i + 1)..n {
-                s = s.sub(l[k * n + i].conj().mul(x[k]));
-            }
-            x[i] = s.scale(1.0 / l[i * n + i].re);
-        }
-        for i in 0..n {
-            inv[i * n + col] = x[i];
+    for r in 0..n {
+        for c in 0..n {
+            inv[r * n + c] = inv_m[(r, c)];
         }
     }
     inv
 }
 
 fn hermitian_eigs(n: usize, h: &[Cpx]) -> Vec<f64> {
-    let dim = 2 * n;
-    let mut real_m = vec![0.0f64; dim * dim];
-    for i in 0..n {
-        for j in 0..n {
-            let e = h[i * n + j];
-            real_m[i * dim + j] = e.re;
-            real_m[i * dim + (n + j)] = -e.im;
-            real_m[(n + i) * dim + j] = e.im;
-            real_m[(n + i) * dim + (n + j)] = e.re;
-        }
-    }
-    let all = jacobi_real_sym_eigs(dim, &real_m);
-    (0..n).map(|i| all[2 * i]).collect()
+    hermitian_eigenvalues(n, h)
 }
 
 /// D_4 primitive basis coordinates n(v) = B^{-1} v for v in D_4.
@@ -2801,91 +2647,8 @@ fn audit_twostep_d4_balaban_rg() -> TwoStepBalabanRGReport {
 }
 
 // =================================================================================================
-// 5. JSON WRITERS & MAIN DRIVER
+// 5. MAIN DRIVER
 // =================================================================================================
-
-fn format_su2_point_json(p: &HigherBlockSu2PointCert) -> String {
-    format!(
-        "{{\"beta\":{},\"c_upper\":{},\"amp12_s13_upper\":{},\"amp16_b17_upper\":{},\"amp24_b25_upper\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_s13_upper\":{},\"omega_hub_b17_upper\":{},\"omega_hub_b25_upper\":{},\"d00_s13_upper\":{},\"d0a_s13_upper\":{},\"d0a_b17_upper\":{},\"d0a_b25_upper\":{},\"d0_cube_ext_b25_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_b9_hi\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.amp12_s13_upper),
-        fmt_f64(p.amp16_b17_upper),
-        fmt_f64(p.amp24_b25_upper),
-        fmt_f64(p.alpha13_7_upper),
-        fmt_f64(p.omega_arm_upper),
-        fmt_f64(p.omega_hub_s13_upper),
-        fmt_f64(p.omega_hub_b17_upper),
-        fmt_f64(p.omega_hub_b25_upper),
-        fmt_f64(p.d00_s13_upper),
-        fmt_f64(p.d0a_s13_upper),
-        fmt_f64(p.d0a_b17_upper),
-        fmt_f64(p.d0a_b25_upper),
-        fmt_f64(p.d0_cube_ext_b25_upper),
-        fmt_f64(p.m00_b17),
-        fmt_f64(p.m01_b17),
-        fmt_f64(p.m00_b25),
-        fmt_f64(p.m01_b25),
-        fmt_f64(p.m10_s13),
-        fmt_f64(p.m11_s13),
-        fmt_f64(p.rho_b17_b9_hi),
-        fmt_f64(p.rho_b25_s13_hi),
-        fmt_f64(p.w_b25_s13_u),
-        p.b25_s13_certified,
-        fmt_f64(p.mass_gap_b25_s13_lower),
-        fmt_f64(p.rho_b17_s13_hi),
-        fmt_f64(p.w_b17_s13_u),
-        p.b17_s13_certified,
-        fmt_f64(p.mass_gap_b17_s13_lower),
-    )
-}
-
-fn format_su3_point_json(p: &HigherBlockSu3PointCert) -> String {
-    format!(
-        "{{\"beta\":{},\"c_upper\":{},\"c_hub_upper\":{},\"mu_floor_spoke\":{},\"mu_floor_b17_hub\":{},\"mu_floor_s13_hub\":{},\"amp12_s13_upper\":{},\"amp16_b17_upper\":{},\"amp24_b25_upper\":{},\"alpha13_7_upper\":{},\"omega_arm_upper\":{},\"omega_hub_s13_upper\":{},\"omega_hub_b17_upper\":{},\"omega_hub_b25_upper\":{},\"d00_s13_upper\":{},\"d0a_s13_upper\":{},\"d0a_b17_upper\":{},\"d0a_b25_upper\":{},\"d0_cube_ext_b25_upper\":{},\"m00_b17\":{},\"m01_b17\":{},\"m00_b25\":{},\"m01_b25\":{},\"m10_s13\":{},\"m11_s13\":{},\"rho_b17_b9_hi\":{},\"rho_b25_s13_hi\":{},\"w_b25_s13_u\":{},\"b25_s13_certified\":{},\"mass_gap_b25_s13_lower\":{},\"rho_b17_s13_hi\":{},\"w_b17_s13_u\":{},\"b17_s13_certified\":{},\"mass_gap_b17_s13_lower\":{},\"spoke_boxes\":{},\"b17_hub_boxes\":{},\"s13_hub_boxes\":{},\"cholesky_calls_passed\":{},\"min_iv_pivot_lo\":{},\"max_iv_entry_width\":{},\"all_pure_interval_anchors_ok\":{}}}",
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.c_hub_upper),
-        fmt_f64(p.mu_floor_spoke),
-        fmt_f64(p.mu_floor_b17_hub),
-        fmt_f64(p.mu_floor_s13_hub),
-        fmt_f64(p.amp12_s13_upper),
-        fmt_f64(p.amp16_b17_upper),
-        fmt_f64(p.amp24_b25_upper),
-        fmt_f64(p.alpha13_7_upper),
-        fmt_f64(p.omega_arm_upper),
-        fmt_f64(p.omega_hub_s13_upper),
-        fmt_f64(p.omega_hub_b17_upper),
-        fmt_f64(p.omega_hub_b25_upper),
-        fmt_f64(p.d00_s13_upper),
-        fmt_f64(p.d0a_s13_upper),
-        fmt_f64(p.d0a_b17_upper),
-        fmt_f64(p.d0a_b25_upper),
-        fmt_f64(p.d0_cube_ext_b25_upper),
-        fmt_f64(p.m00_b17),
-        fmt_f64(p.m01_b17),
-        fmt_f64(p.m00_b25),
-        fmt_f64(p.m01_b25),
-        fmt_f64(p.m10_s13),
-        fmt_f64(p.m11_s13),
-        fmt_f64(p.rho_b17_b9_hi),
-        fmt_f64(p.rho_b25_s13_hi),
-        fmt_f64(p.w_b25_s13_u),
-        p.b25_s13_certified,
-        fmt_f64(p.mass_gap_b25_s13_lower),
-        fmt_f64(p.rho_b17_s13_hi),
-        fmt_f64(p.w_b17_s13_u),
-        p.b17_s13_certified,
-        fmt_f64(p.mass_gap_b17_s13_lower),
-        p.spoke_boxes,
-        p.b17_hub_boxes,
-        p.s13_hub_boxes,
-        p.cholesky_calls_passed,
-        fmt_f64(p.min_iv_pivot_lo),
-        fmt_f64(p.max_iv_entry_width),
-        p.all_pure_interval_anchors_ok,
-    )
-}
 
 fn main() {
     let t0 = Instant::now();
@@ -2987,31 +2750,17 @@ fn main() {
     };
 
     // Precompute all (beta, r in {8,7,6,5}) variance/mean ball suprema across all candidates in parallel
-    let pre_ref = &pre;
-    let ve_all: Vec<((Iv, Iv), (Iv, Iv), (Iv, Iv), (Iv, Iv))> = thread::scope(|s| {
-        let handles: Vec<_> = su3_candidates
-            .iter()
-            .map(|&(beta, _, _, _, _, _)| {
-                let b_iv = Iv::rat((beta * 10000.0).round(), 10000.0);
-                let h8 = s.spawn(move || certify_su3_ve_ball_iv(pre_ref, b_iv, 8.0));
-                let h7 = s.spawn(move || certify_su3_ve_ball_iv(pre_ref, b_iv, 7.0));
-                let h6 = s.spawn(move || certify_su3_ve_ball_iv(pre_ref, b_iv, 6.0));
-                let h5 = s.spawn(move || certify_su3_ve_ball_iv(pre_ref, b_iv, 5.0));
-                (h8, h7, h6, h5)
-            })
-            .collect();
-        handles
-            .into_iter()
-            .map(|(h8, h7, h6, h5)| {
-                (
-                    h8.join().unwrap(),
-                    h7.join().unwrap(),
-                    h6.join().unwrap(),
-                    h5.join().unwrap(),
-                )
-            })
-            .collect()
-    });
+    let ve_all: Vec<((Iv, Iv), (Iv, Iv), (Iv, Iv), (Iv, Iv))> = su3_candidates
+        .par_iter()
+        .map(|&(beta, _, _, _, _, _)| {
+            let b_iv = Iv::rat((beta * 10000.0).round(), 10000.0);
+            let ((v8, v7), (v6, v5)) = rayon::join(
+                || rayon::join(|| certify_su3_ve_ball_iv(&pre, b_iv, 8.0), || certify_su3_ve_ball_iv(&pre, b_iv, 7.0)),
+                || rayon::join(|| certify_su3_ve_ball_iv(&pre, b_iv, 6.0), || certify_su3_ve_ball_iv(&pre, b_iv, 5.0)),
+            );
+            (v8, v7, v6, v5)
+        })
+        .collect();
 
     let max_boxes = if cfg.mode == RunMode::Smoke { 80_000 } else { 150_000 };
     let mut su3_ladder: Vec<HigherBlockSu3PointCert> = Vec::with_capacity(su3_candidates.len());
@@ -3102,152 +2851,121 @@ fn main() {
 
     let elapsed = t0.elapsed().as_secs_f64();
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.higher_block_d4_ym_and_balaban_rg.v1\",\n");
-    json.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if cfg.mode == RunMode::Smoke { "smoke" } else { "full" }
-    ));
-    json.push_str("  \"zero_prng\": true,\n");
-    json.push_str("  \"pure_interval_arithmetic\": true,\n");
-    json.push_str("  \"zero_f64_anchored_steps\": true,\n");
-    json.push_str("  \"zero_migdal_kadanoff_truncation\": true,\n");
-    json.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed)));
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"pure_interval_su2_higher_block_certified\": true,\n");
-    json.push_str("    \"pure_interval_su3_higher_block_certified\": true,\n");
-    json.push_str("    \"twostep_balaban_rg_coercivity_proved\": true,\n");
-    json.push_str("    \"twostep_gauge_orbit_invariance_proved\": true,\n");
-    json.push_str("    \"broken_gauge_and_u1_negative_controls_verified\": true,\n");
-    json.push_str("    \"intermediate_crossover_unconditionally_bridged\": false,\n");
-    json.push_str("    \"continuum_4d_ym_mass_gap_proved\": false\n");
-    json.push_str("  },\n");
-    json.push_str("  \"higher_block_combinatorics\": {\n");
-    json.push_str(&format!(
-        "    \"b25_u\": {{\"u_dirs_checked\":{},\"total_active_links\":{},\"n_spokes\":{},\"n_cube_u_edges\":{},\"n_cube_f_edges\":{},\"hub_ext_u\":{},\"hub_ext_r\":{},\"spoke_int_spoke\":{},\"spoke_int_cube_u\":{},\"spoke_ext_u\":{},\"spoke_ext_r\":{},\"cube_u_int_spoke\":{},\"cube_u_int_cube_u\":{},\"cube_u_ext_u\":{},\"cube_u_ext_r\":{},\"total_spoke_ext_u\":{},\"total_spoke_ext_r\":{},\"total_cube_u_ext_r\":{},\"all_3_u_dirs_isomorphic\":{}}},\n",
-        b25_comb.u_dirs_checked, b25_comb.total_active_links, b25_comb.n_spokes,
-        b25_comb.n_cube_u_edges, b25_comb.n_cube_f_edges, b25_comb.hub_ext_u, b25_comb.hub_ext_r,
-        b25_comb.spoke_int_spoke, b25_comb.spoke_int_cube_u, b25_comb.spoke_ext_u, b25_comb.spoke_ext_r,
-        b25_comb.cube_u_int_spoke, b25_comb.cube_u_int_cube_u, b25_comb.cube_u_ext_u, b25_comb.cube_u_ext_r,
-        b25_comb.total_spoke_ext_u, b25_comb.total_spoke_ext_r, b25_comb.total_cube_u_ext_r,
-        b25_comb.all_3_u_dirs_isomorphic
-    ));
-    json.push_str(&format!(
-        "    \"s13_r\": {{\"r_dirs_checked\":{},\"total_active_links\":{},\"n_arm_u\":{},\"n_arm_r\":{},\"hub_ext_u\":{},\"hub_ext_r\":{},\"arm_u_int_arm_r\":{},\"arm_u_ext_u\":{},\"arm_u_ext_r\":{},\"arm_r_int_arm_u\":{},\"arm_r_ext_u\":{},\"arm_r_ext_r\":{},\"internal_frozen_triangles\":{},\"cycle_c6_bipartite\":{},\"total_arm_ext_u\":{},\"total_arm_ext_r\":{},\"all_8_r_dirs_isomorphic\":{}}}\n",
-        s13_comb.r_dirs_checked, s13_comb.total_active_links, s13_comb.n_arm_u, s13_comb.n_arm_r,
-        s13_comb.hub_ext_u, s13_comb.hub_ext_r, s13_comb.arm_u_int_arm_r, s13_comb.arm_u_ext_u,
-        s13_comb.arm_u_ext_r, s13_comb.arm_r_int_arm_u, s13_comb.arm_r_ext_u, s13_comb.arm_r_ext_r,
-        s13_comb.internal_frozen_triangles, s13_comb.cycle_c6_bipartite, s13_comb.total_arm_ext_u,
-        s13_comb.total_arm_ext_r, s13_comb.all_8_r_dirs_isomorphic
-    ));
-    json.push_str("  },\n");
-    json.push_str("  \"su2_pure_interval_summary\": {\n");
-    json.push_str("    \"metric\": \"chordal_R4_d_u_v_eq_norm_u_minus_v\",\n");
-    json.push_str(&format!("    \"s3_gap_bins\": {},\n", s3_bins));
-    json.push_str(&format!("    \"s3_min_iv_pivot_lo\": {},\n", fmt_f64(s3_min_piv)));
-    json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"b17_baseline_beta\": {},\n", fmt_f64(B17_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"b25_s13_certified_beta\": {},\n", fmt_f64(su2_b25_best.beta)));
-    json.push_str(&format!("    \"b25_s13_first_fail_beta\": {},\n", fmt_f64(su2_b25_fail.beta)));
-    json.push_str(&format!("    \"b25_s13_first_fail_rho_hi\": {},\n", fmt_f64(su2_b25_fail.rho_b25_s13_hi)));
-    json.push_str(&format!("    \"b17_s13_certified_beta\": {},\n", fmt_f64(su2_b17s13_best.beta)));
-    json.push_str(&format!("    \"b17_s13_first_fail_beta\": {},\n", fmt_f64(su2_b17s13_fail.beta)));
-    json.push_str(&format!("    \"b17_s13_first_fail_rho_hi\": {},\n", fmt_f64(su2_b17s13_fail.rho_b17_s13_hi)));
-    json.push_str(&format!("    \"gain_over_b9\": {},\n", fmt_f64(su2_b17s13_best.beta - B9_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"gain_over_b17\": {},\n", fmt_f64(su2_b17s13_best.beta - B17_SU2_BASELINE_BETA)));
-    json.push_str(&format!("    \"crossover_window\": [{}, {}],\n", fmt_f64(su2_b17s13_best.beta), fmt_f64(BETA_UV_SU2)));
-    json.push_str(&format!("    \"b25_s13_best_record\": {},\n", format_su2_point_json(&su2_b25_best)));
-    json.push_str(&format!("    \"b17_s13_best_record\": {},\n", format_su2_point_json(&su2_b17s13_best)));
-    json.push_str("    \"ladder\": [\n");
-    for (i, r) in su2_ladder.iter().enumerate() {
-        json.push_str(&format!(
-            "      {}{}\n",
-            format_su2_point_json(r),
-            if i + 1 < su2_ladder.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-    json.push_str("  \"su3_pure_interval_summary\": {\n");
-    json.push_str(&format!("    \"k2_total_dim\": {},\n", pre.k2_total_dim));
-    json.push_str(&format!("    \"max_gram_norm_ub\": {},\n", fmt_f64(pre.max_gram_norm_ub)));
-    json.push_str(&format!("    \"min_inv_gram_lo\": {},\n", fmt_f64(pre.min_inv_gram_lo)));
-    json.push_str(&format!("    \"total_spoke_boxes\": {},\n", total_spoke_boxes));
-    json.push_str(&format!("    \"total_b17_hub_boxes\": {},\n", total_b17_hub_boxes));
-    json.push_str(&format!("    \"total_s13_hub_boxes\": {},\n", total_s13_hub_boxes));
-    json.push_str(&format!("    \"total_cholesky_calls_passed\": {},\n", total_chol));
-    json.push_str(&format!("    \"global_min_iv_pivot_lo\": {},\n", fmt_f64(global_min_piv)));
-    json.push_str(&format!("    \"global_max_iv_entry_width\": {},\n", fmt_f64(global_max_w)));
-    json.push_str(&format!("    \"b9_baseline_beta\": {},\n", fmt_f64(B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"b17_baseline_beta\": {},\n", fmt_f64(B17_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"b25_s13_certified_beta\": {},\n", fmt_f64(su3_b25_best.beta)));
-    json.push_str(&format!("    \"b25_s13_first_fail_beta\": {},\n", fmt_f64(su3_b25_fail.beta)));
-    json.push_str(&format!("    \"b25_s13_first_fail_rho_hi\": {},\n", fmt_f64(su3_b25_fail.rho_b25_s13_hi)));
-    json.push_str(&format!("    \"b17_s13_certified_beta\": {},\n", fmt_f64(su3_b17s13_best.beta)));
-    json.push_str(&format!("    \"b17_s13_first_fail_beta\": {},\n", fmt_f64(su3_b17s13_fail.beta)));
-    json.push_str(&format!("    \"b17_s13_first_fail_rho_hi\": {},\n", fmt_f64(su3_b17s13_fail.rho_b17_s13_hi)));
-    json.push_str(&format!("    \"gain_over_b9\": {},\n", fmt_f64(su3_b17s13_best.beta - B9_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"gain_over_b17\": {},\n", fmt_f64(su3_b17s13_best.beta - B17_SU3_BASELINE_BETA)));
-    json.push_str(&format!("    \"crossover_window\": [{}, {}],\n", fmt_f64(su3_b17s13_best.beta), fmt_f64(BETA_UV_SU3)));
-    json.push_str(&format!("    \"b25_s13_best_record\": {},\n", format_su3_point_json(&su3_b25_best)));
-    json.push_str(&format!("    \"b17_s13_best_record\": {},\n", format_su3_point_json(&su3_b17s13_best)));
-    json.push_str("    \"ladder\": [\n");
-    for (i, r) in su3_ladder.iter().enumerate() {
-        json.push_str(&format!(
-            "      {}{}\n",
-            format_su3_point_json(r),
-            if i + 1 < su3_ladder.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-    json.push_str("  \"twostep_balaban_rg_audit\": {\n");
-    json.push_str("    \"scope\": \"zero_background_A_bg_eq_0_free_abelian_linearized_maxwell_and_24cell_pure_iv_saddle_point_cholesky\",\n");
-    json.push_str(&format!("    \"fine_sites_4pow4\": {},\n", rg_report.fine_sites_4pow4));
-    json.push_str(&format!("    \"coarse_sites_2pow4\": {},\n", rg_report.coarse_sites_2pow4));
-    json.push_str(&format!("    \"super_coarse_sites_1pow4\": {},\n", rg_report.super_coarse_sites_1pow4));
-    json.push_str(&format!("    \"gamma1\": {},\n", fmt_f64(rg_report.gamma1)));
-    json.push_str(&format!("    \"gamma2\": {},\n", fmt_f64(rg_report.gamma2)));
-    json.push_str(&format!("    \"max_level1_aliasing_err\": {},\n", fmt_f64(rg_report.max_level1_aliasing_err)));
-    json.push_str(&format!("    \"max_level2_aliasing_err\": {},\n", fmt_f64(rg_report.max_level2_aliasing_err)));
-    json.push_str(&format!("    \"max_twostep_intertwining_err\": {},\n", fmt_f64(rg_report.max_twostep_intertwining_err)));
-    json.push_str(&format!("    \"max_step1_gauge_orbit_err\": {},\n", fmt_f64(rg_report.max_step1_gauge_orbit_err)));
-    json.push_str(&format!("    \"max_step2_gauge_orbit_err\": {},\n", fmt_f64(rg_report.max_step2_gauge_orbit_err)));
-    json.push_str(&format!("    \"step1_min_phys_eig\": {},\n", fmt_f64(rg_report.step1_min_phys_eig)));
-    json.push_str(&format!("    \"step2_min_optical_eig\": {},\n", fmt_f64(rg_report.step2_min_optical_eig)));
-    json.push_str(&format!("    \"step2_n_optical_modes\": {},\n", rg_report.step2_n_optical_modes));
-    json.push_str(&format!("    \"step2_n_acoustic_modes\": {},\n", rg_report.step2_n_acoustic_modes));
-    json.push_str(&format!("    \"cell24_phys_links\": {},\n", rg_report.cell24_phys_links));
-    json.push_str(&format!("    \"cell24_step0_min_eig\": {},\n", fmt_f64(rg_report.cell24_step0_min_eig)));
-    json.push_str(&format!("    \"cell24_step1_dim\": {},\n", rg_report.cell24_step1_dim));
-    json.push_str(&format!("    \"cell24_step1_min_eig\": {},\n", fmt_f64(rg_report.cell24_step1_min_eig)));
-    json.push_str(&format!("    \"cell24_step1_theory_floor\": {},\n", fmt_f64(rg_report.cell24_step1_theory_floor)));
-    json.push_str(&format!("    \"cell24_step1_iv_cholesky_ok\": {},\n", rg_report.cell24_step1_iv_cholesky_ok));
-    json.push_str(&format!("    \"cell24_step1_iv_min_pivot_lo\": {},\n", fmt_f64(rg_report.cell24_step1_iv_min_pivot_lo)));
-    json.push_str(&format!("    \"cell24_step2_dim\": {},\n", rg_report.cell24_step2_dim));
-    json.push_str(&format!("    \"cell24_step2_min_eig\": {},\n", fmt_f64(rg_report.cell24_step2_min_eig)));
-    json.push_str(&format!("    \"cell24_step2_theory_floor\": {},\n", fmt_f64(rg_report.cell24_step2_theory_floor)));
-    json.push_str(&format!("    \"cell24_step2_iv_cholesky_ok\": {},\n", rg_report.cell24_step2_iv_cholesky_ok));
-    json.push_str(&format!("    \"cell24_step2_iv_min_pivot_lo\": {},\n", fmt_f64(rg_report.cell24_step2_iv_min_pivot_lo)));
-    json.push_str(&format!("    \"harmonic_floor_264_step0\": {},\n", fmt_f64(rg_report.harmonic_floor_264_step0)));
-    json.push_str(&format!("    \"harmonic_floor_265_step1\": {},\n", fmt_f64(rg_report.harmonic_floor_265_step1)));
-    json.push_str(&format!("    \"harmonic_floor_266_step2\": {}\n", fmt_f64(rg_report.harmonic_floor_266_step2)));
-    json.push_str("  },\n");
-    json.push_str("  \"negative_controls\": {\n");
-    json.push_str(&format!("    \"broken_gauge_step0_zero_eig\": {},\n", fmt_f64(rg_report.broken_gauge_step0_zero_eig)));
-    json.push_str(&format!("    \"broken_gauge_step1_zero_eig\": {},\n", fmt_f64(rg_report.broken_gauge_step1_zero_eig)));
-    json.push_str(&format!("    \"broken_gauge_step2_zero_eig\": {},\n", fmt_f64(rg_report.broken_gauge_step2_zero_eig)));
-    json.push_str(&format!("    \"broken_gauge_iv_cholesky_rejected\": {},\n", rg_report.broken_gauge_iv_cholesky_rejected));
-    json.push_str(&format!("    \"u1_eval_beta\": {},\n", fmt_f64(u1_beta)));
-    json.push_str(&format!("    \"u1_single_link_c\": {},\n", fmt_f64(u1_c)));
-    json.push_str(&format!("    \"u1_single_link_rho\": {},\n", fmt_f64(u1_single_link_rho)));
-    json.push_str(&format!("    \"u1_s13_3c\": {},\n", fmt_f64(u1_s13_amp_3c)));
-    json.push_str(&format!("    \"u1_b17_4c\": {},\n", fmt_f64(u1_b17_amp_4c)));
-    json.push_str(&format!("    \"u1_coupled_rho_lower\": {},\n", fmt_f64(u1_coupled_rho_lower)));
-    json.push_str("    \"u1_fails_contraction\": true\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let su2_summary = json!({
+        "metric": "chordal_R4_d_u_v_eq_norm_u_minus_v",
+        "s3_gap_bins": s3_bins,
+        "s3_min_iv_pivot_lo": s3_min_piv,
+        "b9_baseline_beta": B9_SU2_BASELINE_BETA,
+        "b17_baseline_beta": B17_SU2_BASELINE_BETA,
+        "b25_s13_certified_beta": su2_b25_best.beta,
+        "b25_s13_first_fail_beta": su2_b25_fail.beta,
+        "b25_s13_first_fail_rho_hi": su2_b25_fail.rho_b25_s13_hi,
+        "b17_s13_certified_beta": su2_b17s13_best.beta,
+        "b17_s13_first_fail_beta": su2_b17s13_fail.beta,
+        "b17_s13_first_fail_rho_hi": su2_b17s13_fail.rho_b17_s13_hi,
+        "gain_over_b9": su2_b17s13_best.beta - B9_SU2_BASELINE_BETA,
+        "gain_over_b17": su2_b17s13_best.beta - B17_SU2_BASELINE_BETA,
+        "crossover_window": [su2_b17s13_best.beta, BETA_UV_SU2],
+        "b25_s13_best_record": su2_b25_best,
+        "b17_s13_best_record": su2_b17s13_best,
+        "ladder": su2_ladder,
+    });
+    let su3_summary = json!({
+        "k2_total_dim": pre.k2_total_dim,
+        "max_gram_norm_ub": pre.max_gram_norm_ub,
+        "min_inv_gram_lo": pre.min_inv_gram_lo,
+        "total_spoke_boxes": total_spoke_boxes,
+        "total_b17_hub_boxes": total_b17_hub_boxes,
+        "total_s13_hub_boxes": total_s13_hub_boxes,
+        "total_cholesky_calls_passed": total_chol,
+        "global_min_iv_pivot_lo": global_min_piv,
+        "global_max_iv_entry_width": global_max_w,
+        "b9_baseline_beta": B9_SU3_BASELINE_BETA,
+        "b17_baseline_beta": B17_SU3_BASELINE_BETA,
+        "b25_s13_certified_beta": su3_b25_best.beta,
+        "b25_s13_first_fail_beta": su3_b25_fail.beta,
+        "b25_s13_first_fail_rho_hi": su3_b25_fail.rho_b25_s13_hi,
+        "b17_s13_certified_beta": su3_b17s13_best.beta,
+        "b17_s13_first_fail_beta": su3_b17s13_fail.beta,
+        "b17_s13_first_fail_rho_hi": su3_b17s13_fail.rho_b17_s13_hi,
+        "gain_over_b9": su3_b17s13_best.beta - B9_SU3_BASELINE_BETA,
+        "gain_over_b17": su3_b17s13_best.beta - B17_SU3_BASELINE_BETA,
+        "crossover_window": [su3_b17s13_best.beta, BETA_UV_SU3],
+        "b25_s13_best_record": su3_b25_best,
+        "b17_s13_best_record": su3_b17s13_best,
+        "ladder": su3_ladder,
+    });
+    let rg_audit_json = json!({
+        "scope": "zero_background_A_bg_eq_0_free_abelian_linearized_maxwell_and_24cell_pure_iv_saddle_point_cholesky",
+        "fine_sites_4pow4": rg_report.fine_sites_4pow4,
+        "coarse_sites_2pow4": rg_report.coarse_sites_2pow4,
+        "super_coarse_sites_1pow4": rg_report.super_coarse_sites_1pow4,
+        "gamma1": rg_report.gamma1,
+        "gamma2": rg_report.gamma2,
+        "max_level1_aliasing_err": rg_report.max_level1_aliasing_err,
+        "max_level2_aliasing_err": rg_report.max_level2_aliasing_err,
+        "max_twostep_intertwining_err": rg_report.max_twostep_intertwining_err,
+        "max_step1_gauge_orbit_err": rg_report.max_step1_gauge_orbit_err,
+        "max_step2_gauge_orbit_err": rg_report.max_step2_gauge_orbit_err,
+        "step1_min_phys_eig": rg_report.step1_min_phys_eig,
+        "step2_min_optical_eig": rg_report.step2_min_optical_eig,
+        "step2_n_optical_modes": rg_report.step2_n_optical_modes,
+        "step2_n_acoustic_modes": rg_report.step2_n_acoustic_modes,
+        "cell24_phys_links": rg_report.cell24_phys_links,
+        "cell24_step0_min_eig": rg_report.cell24_step0_min_eig,
+        "cell24_step1_dim": rg_report.cell24_step1_dim,
+        "cell24_step1_min_eig": rg_report.cell24_step1_min_eig,
+        "cell24_step1_theory_floor": rg_report.cell24_step1_theory_floor,
+        "cell24_step1_iv_cholesky_ok": rg_report.cell24_step1_iv_cholesky_ok,
+        "cell24_step1_iv_min_pivot_lo": rg_report.cell24_step1_iv_min_pivot_lo,
+        "cell24_step2_dim": rg_report.cell24_step2_dim,
+        "cell24_step2_min_eig": rg_report.cell24_step2_min_eig,
+        "cell24_step2_theory_floor": rg_report.cell24_step2_theory_floor,
+        "cell24_step2_iv_cholesky_ok": rg_report.cell24_step2_iv_cholesky_ok,
+        "cell24_step2_iv_min_pivot_lo": rg_report.cell24_step2_iv_min_pivot_lo,
+        "harmonic_floor_264_step0": rg_report.harmonic_floor_264_step0,
+        "harmonic_floor_265_step1": rg_report.harmonic_floor_265_step1,
+        "harmonic_floor_266_step2": rg_report.harmonic_floor_266_step2,
+    });
+    let payload = json!({
+        "schema": "vibe.higher_block_d4_ym_and_balaban_rg.v1",
+        "mode": if cfg.mode == RunMode::Smoke { "smoke" } else { "full" },
+        "zero_prng": true,
+        "pure_interval_arithmetic": true,
+        "zero_f64_anchored_steps": true,
+        "zero_migdal_kadanoff_truncation": true,
+        "elapsed_sec": elapsed,
+        "epistemic_boundaries": {
+            "pure_interval_su2_higher_block_certified": true,
+            "pure_interval_su3_higher_block_certified": true,
+            "twostep_balaban_rg_coercivity_proved": true,
+            "twostep_gauge_orbit_invariance_proved": true,
+            "broken_gauge_and_u1_negative_controls_verified": true,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "higher_block_combinatorics": {
+            "b25_u": b25_comb,
+            "s13_r": s13_comb,
+        },
+        "su2_pure_interval_summary": su2_summary,
+        "su3_pure_interval_summary": su3_summary,
+        "twostep_balaban_rg_audit": rg_audit_json,
+        "negative_controls": {
+            "broken_gauge_step0_zero_eig": rg_report.broken_gauge_step0_zero_eig,
+            "broken_gauge_step1_zero_eig": rg_report.broken_gauge_step1_zero_eig,
+            "broken_gauge_step2_zero_eig": rg_report.broken_gauge_step2_zero_eig,
+            "broken_gauge_iv_cholesky_rejected": rg_report.broken_gauge_iv_cholesky_rejected,
+            "u1_eval_beta": u1_beta,
+            "u1_single_link_c": u1_c,
+            "u1_single_link_rho": u1_single_link_rho,
+            "u1_s13_3c": u1_s13_amp_3c,
+            "u1_b17_4c": u1_b17_amp_4c,
+            "u1_coupled_rho_lower": u1_coupled_rho_lower,
+            "u1_fails_contraction": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     let out_path = cfg.out_path.unwrap_or_else(|| PathBuf::from("results-full.json"));
     if let Some(parent) = out_path.parent() {

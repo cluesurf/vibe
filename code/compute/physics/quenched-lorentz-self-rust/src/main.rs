@@ -30,12 +30,22 @@
 // Pure Rust std only. CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::env;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs;
 use std::path::Path;
-use std::process;
 use std::time::Instant;
 
 const TWO_PI: f64 = 2.0 * PI;
@@ -64,45 +74,14 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    // Standard CLI via clap RunArgs (--mode, --smoke, --full, --out).
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = cli.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -144,86 +123,42 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn inv(self) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn inv(self) -> Self {
-        let d = self.norm_sq();
-        Self {
-            re: self.re / d,
-            im: -self.im / d,
-        }
+        let d = self.norm_sqr();
+        Complex64::new(self.re / d, -self.im / d)
     }
 }
 
@@ -361,82 +296,24 @@ impl Mat4 {
     }
 }
 
-/// Exact 4x4 complex Hermitian Jacobi diagonalization returning sorted eigenvalues and eigenvectors.
-fn jacobi_hermitian_4(mut h: Mat4) -> ([f64; 4], Mat4) {
-    let mut v = Mat4::eye();
-    for _sweep in 0..64 {
-        let mut max_off = 0.0;
-        let mut p = 0;
-        let mut q = 1;
-        for i in 0..4 {
-            for j in (i + 1)..4 {
-                let mag = h.a[i][j].norm();
-                if mag > max_off {
-                    max_off = mag;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        let hpq = h.a[p][q];
-        let phase = C64::new(hpq.re / max_off, -hpq.im / max_off); // phase * hpq = +max_off (real)
-        let phase_conj = phase.conj();
-        let diff = h.a[q][q].re - h.a[p][p].re;
-        let tau = diff / (2.0 * max_off);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        let s_p = phase_conj.scale(s);
-        let s_m = phase.scale(s);
-
-        // Apply similarity U^dagger H U where U acts on (p, q):
-        // U_{pp} = c, U_{pq} = s * conj(phase), U_{qp} = -s * phase, U_{qq} = c
-        let mut next_h = h;
-        for r in 0..4 {
-            if r != p && r != q {
-                let hrp = h.a[r][p];
-                let hrq = h.a[r][q];
-                let nrp = hrp.scale(c).sub(hrq.mul(s_m));
-                let nrq = hrp.mul(s_p).add(hrq.scale(c));
-                next_h.a[r][p] = nrp;
-                next_h.a[p][r] = nrp.conj();
-                next_h.a[r][q] = nrq;
-                next_h.a[q][r] = nrq.conj();
-            }
-        }
-        let hpp = h.a[p][p].re;
-        let hqq = h.a[q][q].re;
-        next_h.a[p][p] = C64::new(hpp - t * max_off, 0.0);
-        next_h.a[q][q] = C64::new(hqq + t * max_off, 0.0);
-        next_h.a[p][q] = C64::ZERO;
-        next_h.a[q][p] = C64::ZERO;
-        h = next_h;
-
-        let mut next_v = v;
-        for r in 0..4 {
-            let vrp = v.a[r][p];
-            let vrq = v.a[r][q];
-            next_v.a[r][p] = vrp.scale(c).sub(vrq.mul(s_m));
-            next_v.a[r][q] = vrp.mul(s_p).add(vrq.scale(c));
-        }
-        v = next_v;
-    }
-
-    let mut idx = [0, 1, 2, 3];
-    idx.sort_by(|&a, &b| h.a[a][a].re.partial_cmp(&h.a[b][b].re).unwrap());
+/// Exact 4x4 complex Hermitian eigensolver backed by `faer` returning sorted eigenvalues and eigenvectors.
+fn jacobi_hermitian_4(h: Mat4) -> ([f64; 4], Mat4) {
+    let mat = Mat::from_fn(4, 4, |r, c| {
+        let v = (h.a[r][c] + h.a[c][r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut idx = [0usize, 1, 2, 3];
+    idx.sort_by(|&a, &b| s[a].re.total_cmp(&s[b].re));
     let mut evals = [0.0; 4];
     let mut vsorted = Mat4::zero();
     for (col, &src) in idx.iter().enumerate() {
-        evals[col] = h.a[src][src].re;
+        evals[col] = s[src].re;
         for r in 0..4 {
-            vsorted.a[r][col] = v.a[r][src];
+            let z = u[(r, src)];
+            vsorted.a[r][col] = C64::new(z.re, z.im);
         }
     }
     (evals, vsorted)
@@ -580,58 +457,16 @@ struct FrameOneLoopTensor {
     c_mat: [[f64; 4]; 4],
 }
 
-/// Exact 4x4 real symmetric Jacobi diagonalization returning sorted eigenvalues (ascending).
-fn jacobi_sym_4(mut m: [[f64; 4]; 4]) -> [f64; 4] {
-    for _sweep in 0..64 {
-        let mut max_off = 0.0_f64;
-        let mut p = 0usize;
-        let mut q = 1usize;
-        for i in 0..4 {
-            for j in (i + 1)..4 {
-                let mag = m[i][j].abs();
-                if mag > max_off {
-                    max_off = mag;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        let mpq = m[p][q];
-        let diff = m[q][q] - m[p][p];
-        let tau = diff / (2.0 * mpq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-
-        let mut next = m;
-        for r in 0..4 {
-            if r != p && r != q {
-                let mrp = m[r][p];
-                let mrq = m[r][q];
-                let nrp = c * mrp - s * mrq;
-                let nrq = s * mrp + c * mrq;
-                next[r][p] = nrp;
-                next[p][r] = nrp;
-                next[r][q] = nrq;
-                next[q][r] = nrq;
-            }
-        }
-        next[p][p] = m[p][p] - t * mpq;
-        next[q][q] = m[q][q] + t * mpq;
-        next[p][q] = 0.0;
-        next[q][p] = 0.0;
-        m = next;
-    }
-    let mut evals = [m[0][0], m[1][1], m[2][2], m[3][3]];
-    evals.sort_by(|a, b| a.partial_cmp(b).unwrap());
-    evals
+/// Exact 4x4 real symmetric eigensolver backed by `base::linalg::symmetric_eigenvalues` (`faer`).
+fn jacobi_sym_4(m: [[f64; 4]; 4]) -> [f64; 4] {
+    let flat = [
+        m[0][0], m[0][1], m[0][2], m[0][3],
+        m[1][0], m[1][1], m[1][2], m[1][3],
+        m[2][0], m[2][1], m[2][2], m[2][3],
+        m[3][0], m[3][1], m[3][2], m[3][3],
+    ];
+    let v = symmetric_eigenvalues(4, &flat);
+    [v[0], v[1], v[2], v[3]]
 }
 
 fn frame_slicing_unit_vec(frame_idx: usize) -> [f64; 4] {
@@ -2044,6 +1879,7 @@ fn run_bare_u_quantum_control(
 }
 
 #[derive(Clone, Debug)]
+#[derive(Serialize)]
 struct MicroscopicRunMetrics {
     final_discrete_slot_acc: f64,
     mean_discrete_slot_acc: f64,
@@ -2448,6 +2284,7 @@ fn run_microscopic_automaton(
     }
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     b2_shells: [usize; 3],
     b3_shells: [usize; 4],
@@ -3477,6 +3314,7 @@ fn d4_mc_su3_group(
     (curve, best_beta_chi, beta_freeze_985)
 }
 
+#[derive(Serialize)]
 struct GroupFreezingRecord {
     name: String,
     nc: usize,
@@ -3493,6 +3331,7 @@ struct GroupFreezingRecord {
     beta_times_delta_g: f64,
 }
 
+#[derive(Serialize)]
 struct LpsWordBallRecord {
     name: String,
     word_len: usize,
@@ -3500,6 +3339,7 @@ struct LpsWordBallRecord {
     min_trace_gap: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     d4_sites: usize,
     d4_links: usize,
@@ -3784,17 +3624,8 @@ fn run_part3_gauge_freezing(mode: RunMode) -> Part3Result {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL CRATES)
+// JSON SERIALIZATION (SERDE_JSON + BASE DETERMINISTIC FORMATTER)
 // =================================================================================================
-
-fn fmt_f(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 || x.abs() < 1e-300 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
 
 fn serialize_results_json(
     mode: RunMode,
@@ -3803,192 +3634,94 @@ fn serialize_results_json(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut s = String::with_capacity(32_768);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
-
-    // Part 1
-    s.push_str("  \"part1_quenched_lorentz\": {\n");
-    s.push_str(&format!("    \"fixed_oh_dc_over_g2\": {},\n", fmt_f(p1.fixed_oh_dc_over_g2)));
-    s.push_str(&format!("    \"fixed_oh_dc_alpha\": {},\n", fmt_f(p1.fixed_oh_dc_alpha)));
-    s.push_str(&format!("    \"fixed_oh_crab_sync_ratio\": {},\n", fmt_f(p1.fixed_oh_crab_sync_ratio)));
-    s.push_str(&format!(
-        "    \"single_frame_spread_max_err\": {},\n",
-        fmt_f(p1.single_frame_spread_max_err)
-    ));
-    s.push_str(&format!("    \"annealed_12_dc_over_g2\": {},\n", fmt_f(p1.annealed_12_dc_over_g2)));
-    s.push_str(&format!("    \"crab_dw_limit_strict\": {},\n", fmt_f(p1.crab_dw_limit_strict)));
-    s.push_str(&format!("    \"crab_dw_limit_sync\": {},\n", fmt_f(p1.crab_dw_limit_sync)));
-    s.push_str(&format!(
-        "    \"analytic_n_crab_sync_frob\": {},\n",
-        fmt_f(p1.analytic_n_crab_sync_frob)
-    ));
-    s.push_str(&format!(
-        "    \"analytic_n_crab_strict_frob\": {},\n",
-        fmt_f(p1.analytic_n_crab_strict_frob)
-    ));
-    s.push_str(&format!(
-        "    \"aperiodic_floquet_window_n\": {},\n",
-        p1.aperiodic_floquet_window_n
-    ));
-    s.push_str(&format!("    \"random_n_seeds\": {},\n", p1.random_n_seeds));
-    s.push_str(&format!("    \"rr_spin_slope\": {},\n", fmt_f(p1.rr_spin_slope)));
-    s.push_str(&format!("    \"rr_comm_slope\": {},\n", fmt_f(p1.rr_comm_slope)));
-    s.push_str(&format!("    \"pal_massive_comm_slope\": {},\n", fmt_f(p1.pal_massive_comm_slope)));
-    s.push_str(&format!("    \"pal_massive_max_spin_split\": {},\n", fmt_f(p1.pal_massive_max_spin_split)));
-    s.push_str(&format!("    \"pal_massless_comm_slope\": {},\n", fmt_f(p1.pal_massless_comm_slope)));
-    s.push_str(&format!("    \"yoshida_comm_slope\": {},\n", fmt_f(p1.yoshida_comm_slope)));
-    s.push_str(&format!("    \"random_sqrt_n_slope\": {},\n", fmt_f(p1.random_sqrt_n_slope)));
-    s.push_str(&format!("    \"random_n_crab_sync\": {},\n", fmt_f(p1.random_n_crab_sync)));
-    s.push_str(&format!("    \"random_n_crab_strict\": {},\n", fmt_f(p1.random_n_crab_strict)));
-    s.push_str(&format!("    \"max_floquet_rec_err\": {},\n", fmt_f(p1.max_floquet_rec_err)));
-
-    s.push_str("    \"rr_a_grid\": [\n");
-    for (i, r) in p1.rr_a_grid.iter().enumerate() {
-        let comma = if i + 1 < p1.rr_a_grid.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"a\": {}, \"spin_split\": {}, \"comm_norm\": {}, \"axial_aniso\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"pal_massive_a_grid\": [\n");
-    for (i, r) in p1.pal_massive_a_grid.iter().enumerate() {
-        let comma = if i + 1 < p1.pal_massive_a_grid.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"a\": {}, \"spin_split\": {}, \"comm_norm\": {}, \"axial_aniso\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"pal_massless_a_grid\": [\n");
-    for (i, r) in p1.pal_massless_a_grid.iter().enumerate() {
-        let comma = if i + 1 < p1.pal_massless_a_grid.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"a\": {}, \"spin_split\": {}, \"comm_norm\": {}, \"axial_aniso\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"yoshida_a_grid\": [\n");
-    for (i, r) in p1.yoshida_a_grid.iter().enumerate() {
-        let comma = if i + 1 < p1.yoshida_a_grid.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"a\": {}, \"comm_norm\": {}, \"axial_aniso\": {}, \"max_speed_aniso\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"aperiodic_schedules\": [\n");
-    for (i, r) in p1.aperiodic_rows.iter().enumerate() {
-        let comma = if i + 1 < p1.aperiodic_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"n\": {}, \"max_dw\": {}, \"dim4_dc_over_g2\": {}, \"comm_norm\": {}}}{}\n",
-            r.0, r.1, fmt_f(r.2), fmt_f(r.3), fmt_f(r.4), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"random_quenched_ensemble\": [\n");
-    for (i, r) in p1.random_rows.iter().enumerate() {
-        let comma = if i + 1 < p1.random_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"n\": {}, \"mean_dw\": {}, \"std_dw\": {}, \"mean_dc_over_g2\": {}, \"std_dc_over_g2\": {}, \"max_dc_over_g2\": {}}}{}\n",
-            r.0, fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), fmt_f(r.4), fmt_f(r.5), comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    let fmt_micro = |m: &MicroscopicRunMetrics| -> String {
-        let sat = match m.saturation_beat {
-            Some(b) => b.to_string(),
-            None => "null".to_string(),
-        };
-        format!(
-            "{{\"final_discrete_slot_acc\": {}, \"mean_discrete_slot_acc\": {}, \"logical_fidelity_rate\": {}, \"distinct_logical_states\": {}, \"codd_cycle_mean_norm\": {}, \"codd_max_conj_err\": {}, \"w1_repaired\": {}, \"active_rebuilds\": {}, \"congestion_events\": {}, \"backflow_trit_errors\": {}, \"exported_trits_to_s3_plus\": {}, \"max_s2_occupancy_frac\": {}, \"max_s3_occupancy_frac\": {}, \"saturation_beat\": {}}}",
-            fmt_f(m.final_discrete_slot_acc),
-            fmt_f(m.mean_discrete_slot_acc),
-            fmt_f(m.logical_fidelity_rate),
-            m.distinct_logical_states,
-            fmt_f(m.codd_cycle_mean_norm),
-            m.codd_max_conj_err,
-            m.w1_repaired,
-            m.active_rebuilds,
-            m.congestion_events,
-            m.backflow_trit_errors,
-            m.exported_trits_to_s3_plus,
-            fmt_f(m.max_s2_occupancy_frac),
-            fmt_f(m.max_s3_occupancy_frac),
-            sat
-        )
+    let grid4 = |rows: &[(f64, f64, f64, f64)]| -> Vec<serde_json::Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "a": r.0,
+                    "spin_split": r.1,
+                    "comm_norm": r.2,
+                    "axial_aniso": r.3
+                })
+            })
+            .collect()
     };
-    s.push_str("  \"part2_microscopic_self\": {\n");
-    s.push_str(&format!("    \"b2_shells\": [{}, {}, {}],\n", p2.b2_shells[0], p2.b2_shells[1], p2.b2_shells[2]));
-    s.push_str(&format!("    \"b3_shells\": [{}, {}, {}, {}],\n", p2.b3_shells[0], p2.b3_shells[1], p2.b3_shells[2], p2.b3_shells[3]));
-    s.push_str(&format!("    \"b3_total_docks\": {},\n", p2.b3_total_docks));
-    s.push_str(&format!("    \"bipartite_violations\": {},\n", p2.bipartite_violations));
-    s.push_str(&format!("    \"s1_outward_frac\": {},\n", fmt_f(p2.s1_outward_frac)));
-    s.push_str(&format!("    \"s2_outward_frac\": {},\n", fmt_f(p2.s2_outward_frac)));
-    s.push_str(&format!("    \"s3_to_s2_ratio\": {},\n", fmt_f(p2.s3_to_s2_ratio)));
-    s.push_str(&format!("    \"code_symplectic_violations\": {},\n", p2.code_symplectic_violations));
-    s.push_str(&format!("    \"code_unique_pauli_w1\": {},\n", p2.code_unique_pauli_w1));
-    s.push_str(&format!("    \"code_unique_x_w1\": {},\n", p2.code_unique_x_w1));
-    s.push_str(&format!("    \"n_beats\": {},\n", p2.n_beats));
-    s.push_str(&format!("    \"bare_persist_t2\": {},\n", fmt_f(p2.bare_persist_t2)));
-    s.push_str(&format!("    \"bare_persist_final\": {},\n", fmt_f(p2.bare_persist_final)));
-    s.push_str(&format!("    \"bare_codd_cycle_mean\": {},\n", fmt_f(p2.bare_codd_cycle_mean)));
-    s.push_str(&format!("    \"passive_open\": {},\n", fmt_micro(&p2.passive_open)));
-    s.push_str(&format!("    \"active_open\": {},\n", fmt_micro(&p2.active_open)));
-    s.push_str(&format!("    \"closed_bath\": {},\n", fmt_micro(&p2.closed_bath)));
-    s.push_str(&format!("    \"stochastic_seeds_count\": {},\n", p2.stochastic_seeds_count));
-    s.push_str(&format!("    \"stochastic_seeds_mean_slot_acc\": {},\n", fmt_f(p2.stochastic_seeds_mean_slot_acc)));
-    s.push_str(&format!("    \"stochastic_seeds_mean_codd\": {},\n", fmt_f(p2.stochastic_seeds_mean_codd)));
-    s.push_str(&format!("    \"stochastic_seeds_total_congestion\": {}\n", p2.stochastic_seeds_total_congestion));
-    s.push_str("  },\n");
+    let yoshida_json: Vec<serde_json::Value> = p1
+        .yoshida_a_grid
+        .iter()
+        .map(|r| {
+            json!({
+                "a": r.0,
+                "comm_norm": r.1,
+                "axial_aniso": r.2,
+                "max_speed_aniso": r.3
+            })
+        })
+        .collect();
+    let aperiodic_json: Vec<serde_json::Value> = p1
+        .aperiodic_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "name": r.0,
+                "n": r.1,
+                "max_dw": r.2,
+                "dim4_dc_over_g2": r.3,
+                "comm_norm": r.4
+            })
+        })
+        .collect();
+    let random_json: Vec<serde_json::Value> = p1
+        .random_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "n": r.0,
+                "mean_dw": r.1,
+                "std_dw": r.2,
+                "mean_dc_over_g2": r.3,
+                "std_dc_over_g2": r.4,
+                "max_dc_over_g2": r.5
+            })
+        })
+        .collect();
 
-    // Part 3
-    s.push_str("  \"part3_gauge_freezing\": {\n");
-    s.push_str(&format!("    \"d4_sites\": {},\n", p3.d4_sites));
-    s.push_str(&format!("    \"d4_links\": {},\n", p3.d4_links));
-    s.push_str(&format!("    \"d4_triangles\": {},\n", p3.d4_triangles));
-    s.push_str(&format!("    \"s5_pool_min_trace_gap\": {},\n", fmt_f(p3.s5_pool_min_trace_gap)));
-    s.push_str(&format!("    \"s5_pool_max_trace_gap\": {},\n", fmt_f(p3.s5_pool_max_trace_gap)));
-    s.push_str(&format!("    \"dense_su2_lps_max_chi\": {},\n", fmt_f(p3.dense_su2_lps_max_chi)));
-    s.push_str(&format!("    \"dense_su2_lps_p_at_beta8\": {},\n", fmt_f(p3.dense_su2_lps_p_at_beta8)));
-    s.push_str(&format!("    \"cont_su2_p_at_beta8\": {},\n", fmt_f(p3.cont_su2_p_at_beta8)));
-    s.push_str(&format!("    \"dense_su3_lps_max_chi\": {},\n", fmt_f(p3.dense_su3_lps_max_chi)));
-    s.push_str(&format!("    \"dense_su3_lps_p_at_beta12\": {},\n", fmt_f(p3.dense_su3_lps_p_at_beta12)));
-    s.push_str(&format!("    \"cont_su3_p_at_beta12\": {},\n", fmt_f(p3.cont_su3_p_at_beta12)));
-
-    s.push_str("    \"finite_groups\": [\n");
-    for (i, g) in p3.finite_groups.iter().enumerate() {
-        let comma = if i + 1 < p3.finite_groups.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"nc\": {}, \"order\": {}, \"in_z_zeta9\": {}, \"delta_g\": {}, \"beta_1plaq_peak\": {}, \"beta_1plaq_p99\": {}, \"peierls_bound_ratio\": {}, \"d4_beta_chi_peak\": {}, \"d4_beta_p985\": {}, \"d4_max_chi\": {}, \"d4_plaq_at_high_beta\": {}, \"beta_times_delta_g\": {}}}{}\n",
-            g.name, g.nc, g.order, g.in_z_zeta9, fmt_f(g.delta_g), fmt_f(g.beta_1plaq_peak), fmt_f(g.beta_1plaq_p99), fmt_f(g.peierls_bound_ratio), fmt_f(g.d4_beta_chi_peak), fmt_f(g.d4_beta_p985), fmt_f(g.d4_max_chi), fmt_f(g.d4_plaq_at_high_beta), fmt_f(g.beta_times_delta_g), comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"lps_word_balls\": [\n");
-    for (i, w) in p3.lps_word_balls.iter().enumerate() {
-        let comma = if i + 1 < p3.lps_word_balls.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"word_len\": {}, \"distinct_words\": {}, \"min_trace_gap\": {}}}{}\n",
-            w.name, w.word_len, w.distinct_words, fmt_f(w.min_trace_gap), comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "mode": mode.as_str(),
+        "wall_ms": wall_ms,
+        "part1_quenched_lorentz": {
+            "fixed_oh_dc_over_g2": p1.fixed_oh_dc_over_g2,
+            "fixed_oh_dc_alpha": p1.fixed_oh_dc_alpha,
+            "fixed_oh_crab_sync_ratio": p1.fixed_oh_crab_sync_ratio,
+            "single_frame_spread_max_err": p1.single_frame_spread_max_err,
+            "annealed_12_dc_over_g2": p1.annealed_12_dc_over_g2,
+            "crab_dw_limit_strict": p1.crab_dw_limit_strict,
+            "crab_dw_limit_sync": p1.crab_dw_limit_sync,
+            "analytic_n_crab_sync_frob": p1.analytic_n_crab_sync_frob,
+            "analytic_n_crab_strict_frob": p1.analytic_n_crab_strict_frob,
+            "aperiodic_floquet_window_n": p1.aperiodic_floquet_window_n,
+            "random_n_seeds": p1.random_n_seeds,
+            "rr_spin_slope": p1.rr_spin_slope,
+            "rr_comm_slope": p1.rr_comm_slope,
+            "pal_massive_comm_slope": p1.pal_massive_comm_slope,
+            "pal_massive_max_spin_split": p1.pal_massive_max_spin_split,
+            "pal_massless_comm_slope": p1.pal_massless_comm_slope,
+            "yoshida_comm_slope": p1.yoshida_comm_slope,
+            "random_sqrt_n_slope": p1.random_sqrt_n_slope,
+            "random_n_crab_sync": p1.random_n_crab_sync,
+            "random_n_crab_strict": p1.random_n_crab_strict,
+            "max_floquet_rec_err": p1.max_floquet_rec_err,
+            "rr_a_grid": grid4(&p1.rr_a_grid),
+            "pal_massive_a_grid": grid4(&p1.pal_massive_a_grid),
+            "pal_massless_a_grid": grid4(&p1.pal_massless_a_grid),
+            "yoshida_a_grid": yoshida_json,
+            "aperiodic_schedules": aperiodic_json,
+            "random_quenched_ensemble": random_json
+        },
+        "part2_microscopic_self": p2,
+        "part3_gauge_freezing": p3
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize quenched-lorentz-self JSON")
 }
 
 fn main() {

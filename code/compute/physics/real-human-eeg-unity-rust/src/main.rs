@@ -1,6 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::invert_real;
+use clap::Parser;
+use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,92 +19,20 @@ const PIN_SLEEP_EDFX_SHA256: &str =
     "d8dc64283d93cba3f04ddbfc2c3e7d726e50479e021829c7c99f33425f54358f";
 
 // ============================================================================
-// 1. PURE STD SHA-256 (FIPS 180-4)
+// 1. SHA-256 (FIPS 180-4 via sha2)
 // ============================================================================
 
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
 fn sha256_hex(bytes: &[u8]) -> String {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (bytes.len() as u64) * 8;
-    let mut padded = Vec::with_capacity(bytes.len() + 72);
-    padded.extend_from_slice(bytes);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    let mut w = [0u32; 64];
-    for chunk in padded.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let temp1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(SHA256_K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let temp2 = s0.wrapping_add(maj);
-
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(temp1);
-            d = c;
-            c = b;
-            b = a;
-            a = temp1.wrapping_add(temp2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(bytes);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{:08x}", word));
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
     }
     out
 }
 
 // ============================================================================
-// 2. PURE STD DETERMINISTIC JSON PARSER (BTreeMap ONLY)
+// 2. DETERMINISTIC JSON PARSER (serde_json -> BTreeMap)
 // ============================================================================
 
 #[derive(Debug, Clone)]
@@ -109,6 +43,21 @@ enum JsonVal {
     Str(String),
     Arr(Vec<JsonVal>),
     Obj(BTreeMap<String, JsonVal>),
+}
+
+impl From<serde_json::Value> for JsonVal {
+    fn from(v: serde_json::Value) -> Self {
+        match v {
+            serde_json::Value::Null => JsonVal::Null,
+            serde_json::Value::Bool(b) => JsonVal::Bool(b),
+            serde_json::Value::Number(n) => JsonVal::Num(n.as_f64().expect("Invalid JSON number")),
+            serde_json::Value::String(s) => JsonVal::Str(s),
+            serde_json::Value::Array(a) => JsonVal::Arr(a.into_iter().map(JsonVal::from).collect()),
+            serde_json::Value::Object(m) => {
+                JsonVal::Obj(m.into_iter().map(|(k, v)| (k, JsonVal::from(v))).collect())
+            }
+        }
+    }
 }
 
 impl JsonVal {
@@ -159,202 +108,30 @@ impl JsonVal {
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\n' | b'\r' | b'\t' => self.pos += 1,
-                _ => break,
-            }
-        }
-    }
-
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn parse_value(&mut self) -> JsonVal {
-        self.skip_ws();
-        match self.peek().expect("Unexpected EOF in JSON") {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"true");
-                self.pos += 4;
-                JsonVal::Bool(true)
-            }
-            b'f' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 5], b"false");
-                self.pos += 5;
-                JsonVal::Bool(false)
-            }
-            b'n' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"null");
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'b' => out.push('\u{0008}'),
-                    b'f' => out.push('\u{000C}'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                            .expect("Invalid unicode escape");
-                        let code = u32::from_str_radix(hex, 16).expect("Invalid hex");
-                        self.pos += 4;
-                        out.push(char::from_u32(code).unwrap_or('\u{FFFD}'));
-                    }
-                    other => panic!("Unsupported escape \\{}", other as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("Unterminated JSON string");
-    }
-
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b'-' | b'+' | b'.' | b'e' | b'E' | b'0'..=b'9' => self.pos += 1,
-                _ => break,
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).expect("Invalid UTF-8 number");
-        s.parse::<f64>()
-            .unwrap_or_else(|_| panic!("Invalid JSON number: {}", s))
-    }
-
-    fn parse_arr(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'[');
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return JsonVal::Arr(items);
-        }
-        loop {
-            items.push(self.parse_value());
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return JsonVal::Arr(items);
-                }
-                other => panic!("Unexpected token in JSON array: {:?}", other),
-            }
-        }
-    }
-
-    fn parse_obj(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'{');
-        self.pos += 1;
-        let mut map = BTreeMap::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return JsonVal::Obj(map);
-        }
-        loop {
-            self.skip_ws();
-            let key = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let val = self.parse_value();
-            map.insert(key, val);
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b'}') => {
-                    self.pos += 1;
-                    return JsonVal::Obj(map);
-                }
-                other => panic!("Unexpected token in JSON object: {:?}", other),
-            }
-        }
-    }
-}
-
 fn parse_json(src: &str) -> JsonVal {
-    let mut p = JsonParser::new(src);
-    p.parse_value()
+    let val: serde_json::Value = serde_json::from_str(src).expect("Invalid JSON");
+    JsonVal::from(val)
 }
 
 // ============================================================================
-// 3. DETERMINISTIC SPLITMIX64 RNG & CORE GAUSSIAN INFORMATION ESTIMATORS
+// 3. DETERMINISTIC RNG (base::rng::DetRng) & GAUSSIAN INFORMATION ESTIMATORS
 // ============================================================================
-
-const GOLDEN64: u64 = 0x9e3779b97f4a7c15;
-const STREAM_OFFSET64: u64 = 0x517cc1b727220a95;
-const MIX_MUL1: u64 = 0xbf58476d1ce4e5b9;
-const MIX_MUL2: u64 = 0x94d049bb133111eb;
-
-fn splitmix64_mix(mut z: u64) -> u64 {
-    z = (z ^ (z >> 30)).wrapping_mul(MIX_MUL1);
-    z = (z ^ (z >> 27)).wrapping_mul(MIX_MUL2);
-    z ^ (z >> 31)
-}
 
 #[derive(Clone, Debug)]
-struct DetRng {
-    state: u64,
-}
+struct DetRng(base::rng::DetRng);
 
 impl DetRng {
     fn from_stream(base_seed: u64, stream_id: u64) -> Self {
-        let inner = splitmix64_mix(
-            stream_id
+        let seed = base_seed
+            ^ stream_id
                 .wrapping_add(1)
-                .wrapping_mul(GOLDEN64)
-                .wrapping_add(STREAM_OFFSET64),
-        );
-        Self {
-            state: splitmix64_mix(base_seed ^ inner),
-        }
+                .wrapping_mul(0x9e3779b97f4a7c15)
+                .wrapping_add(0x517cc1b727220a95);
+        Self(base::rng::DetRng::from_seed_u64(seed))
     }
 
     fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(GOLDEN64);
-        splitmix64_mix(self.state)
+        self.0.next_u64()
     }
 }
 
@@ -454,28 +231,7 @@ fn log_det_pd(cov: &[f64], p: usize, idx: &[usize]) -> f64 {
 }
 
 fn invert_spd(mat: &[f64], n: usize) -> Vec<f64> {
-    let (l, _) = cholesky_lower(mat, n).expect("SPD matrix required");
-    let mut y = vec![0.0; n * n];
-    for col in 0..n {
-        for i in 0..n {
-            let mut s = if i == col { 1.0 } else { 0.0 };
-            for k in 0..i {
-                s -= l[i * n + k] * y[k * n + col];
-            }
-            y[i * n + col] = s / l[i * n + i];
-        }
-    }
-    let mut inv = vec![0.0; n * n];
-    for col in 0..n {
-        for i in (0..n).rev() {
-            let mut s = y[i * n + col];
-            for k in (i + 1)..n {
-                s -= l[k * n + i] * inv[k * n + col];
-            }
-            inv[i * n + col] = s / l[i * n + i];
-        }
-    }
-    inv
+    invert_real(n, mat).expect("SPD matrix required")
 }
 
 fn gaussian_mi(cov: &[f64], p: usize, a: &[usize], b: &[usize]) -> f64 {
@@ -694,7 +450,7 @@ fn erfc_approx(x: f64) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WilcoxonResult {
     n_nonzero: usize,
     w_plus: f64,
@@ -793,7 +549,7 @@ fn wilcoxon_signed_rank(diffs: &[f64]) -> WilcoxonResult {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PageLResult {
     n_subjects: usize,
     n_tied_subjects: usize,
@@ -931,7 +687,7 @@ fn p95_slice(xs: &[f64]) -> f64 {
 // 5. COHORT AUDITS (ds005620, ds004541, sleep-edfx)
 // ============================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds5620StateMetrics {
     min_cholesky_diag: f64,
     min_cmi_ssa: f64,
@@ -949,7 +705,7 @@ struct Ds5620StateMetrics {
     corr_vs_cov_max_diff: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds5620SubjectRow {
     subject_id: String,
     has_emg: bool,
@@ -958,7 +714,7 @@ struct Ds5620SubjectRow {
     propofol: Ds5620StateMetrics,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds5620ShuffleSummary {
     n_shuffles: usize,
     obs_group_mean_i_lr: f64,
@@ -977,7 +733,7 @@ struct Ds5620ShuffleSummary {
     shuf_meanmat_12ch_margin_mean: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds5620MontageAudit {
     montage: String,
     subjects: Vec<Ds5620SubjectRow>,
@@ -1260,7 +1016,7 @@ fn audit_ds005620_montage(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541StateMetrics {
     min_cholesky_diag: f64,
     min_cmi_ssa: f64,
@@ -1274,7 +1030,7 @@ struct Ds4541StateMetrics {
     laminar_core_nopen_crossings: usize,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541SubjectRow {
     subject_id: String,
     baseline: Ds4541StateMetrics,
@@ -1282,7 +1038,7 @@ struct Ds4541SubjectRow {
     roc: Ds4541StateMetrics,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541ShuffleSummary {
     n_shuffles: usize,
     obs_group_mean_i_lr: f64,
@@ -1304,7 +1060,7 @@ struct Ds4541ShuffleSummary {
     shuf_meanmat_core8_margin_std: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541MontageAudit {
     montage: String,
     subjects: Vec<Ds4541SubjectRow>,
@@ -1325,7 +1081,7 @@ struct Ds4541MontageAudit {
     shuffles: Ds4541ShuffleSummary,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541GoodTsvSubject {
     subject_id: String,
     channel_count: usize,
@@ -1343,7 +1099,7 @@ struct Ds4541GoodTsvSubject {
     roc_lzc_norm: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Ds4541GoodTsvAudit {
     subjects: Vec<Ds4541GoodTsvSubject>,
     page_i_lr: PageLResult,
@@ -1633,7 +1389,7 @@ fn audit_ds004541_good_tsv(root: &JsonVal) -> Ds4541GoodTsvAudit {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SleepStateMetrics {
     min_cholesky_diag_6x6: f64,
     min_cmi_ssa_6x6: f64,
@@ -1658,7 +1414,7 @@ struct SleepStateMetrics {
     lzc_mean: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SleepSubjectRow {
     subject_id: String,
     wake: SleepStateMetrics,
@@ -1666,7 +1422,7 @@ struct SleepSubjectRow {
     rem: SleepStateMetrics,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SleepShuffleSummary {
     n_shuffles: usize,
     obs_wake_6x6_i_fpz_pz: f64,
@@ -1680,7 +1436,7 @@ struct SleepShuffleSummary {
     p_value_nrem_4x4_u_whole_ge: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SleepCohortAudit {
     subjects: Vec<SleepSubjectRow>,
     mean_6x6_b_int_wake: f64,
@@ -1971,7 +1727,7 @@ fn audit_sleep_edfx(root: &JsonVal, n_shuffles: usize) -> SleepCohortAudit {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct VolumeConductionRow {
     alpha: f64,
     rho: f64,
@@ -2192,396 +1948,87 @@ fn run_full_audit(smoke: bool) -> FullAuditResult {
     }
 }
 
-fn fmt_f(x: f64) -> String {
-    if !x.is_finite() {
-        panic!("Non-finite float encountered during JSON serialization");
-    }
-    let clean = if x.abs() < 1e-18 { 0.0 } else { x };
-    format!("{:.12}", clean)
-}
-
-fn fmt_sci(x: f64) -> String {
-    if !x.is_finite() {
-        panic!("Non-finite float encountered during JSON serialization");
-    }
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
-fn json_wilcoxon(w: &WilcoxonResult) -> String {
-    format!(
-        "{{\"n_nonzero\":{},\"w_plus\":{},\"w_minus\":{},\"null_mean\":{},\"null_std\":{},\"z_score\":{},\"p_exact_greater\":{},\"p_exact_less\":{},\"p_exact_two_sided\":{}}}",
-        w.n_nonzero,
-        fmt_f(w.w_plus),
-        fmt_f(w.w_minus),
-        fmt_f(w.null_mean),
-        fmt_f(w.null_std),
-        fmt_f(w.z_score),
-        fmt_f(w.p_exact_greater),
-        fmt_f(w.p_exact_less),
-        fmt_f(w.p_exact_two_sided),
-    )
-}
-
-fn json_page(p: &PageLResult) -> String {
-    format!(
-        "{{\"n_subjects\":{},\"n_tied_subjects\":{},\"l_stat\":{},\"null_mean\":{},\"null_var\":{},\"null_std\":{},\"z_score\":{},\"p_exact_greater\":{},\"p_exact_less\":{},\"p_norm_greater\":{}}}",
-        p.n_subjects,
-        p.n_tied_subjects,
-        fmt_f(p.l_stat),
-        fmt_f(p.null_mean),
-        fmt_f(p.null_var),
-        fmt_f(p.null_std),
-        fmt_f(p.z_score),
-        fmt_f(p.p_exact_greater),
-        fmt_f(p.p_exact_less),
-        fmt_f(p.p_norm_greater),
-    )
-}
-
-fn json_ds5620_state(st: &Ds5620StateMetrics) -> String {
-    format!(
-        "{{\"min_cholesky_diag\":{},\"min_cmi_ssa\":{},\"b_int_12\":{},\"e_ext_12\":{},\"raw_margin_12\":{},\"u_whole_12\":{},\"i_left_right\":{},\"wiener_cmi\":{},\"wiener_f_root\":{},\"petz_exp_bound\":{},\"laminar_core_auto_count\":{},\"laminar_core_crossings\":{},\"laminar_core_nopen_crossings\":{},\"corr_vs_cov_max_diff\":{}}}",
-        fmt_f(st.min_cholesky_diag),
-        fmt_f(st.min_cmi_ssa),
-        fmt_f(st.b_int_12),
-        fmt_f(st.e_ext_12),
-        fmt_f(st.raw_margin_12),
-        fmt_f(st.u_whole_12),
-        fmt_f(st.i_left_right),
-        fmt_f(st.wiener_cmi),
-        fmt_f(st.wiener_f_root),
-        fmt_f(st.petz_exp_bound),
-        st.laminar_core_auto_count,
-        st.laminar_core_crossings,
-        st.laminar_core_nopen_crossings,
-        fmt_sci(st.corr_vs_cov_max_diff),
-    )
-}
-
-fn json_ds5620_montage(m: &Ds5620MontageAudit) -> String {
-    let subs: Vec<String> = m
-        .subjects
-        .iter()
-        .map(|s| {
-            format!(
-                "{{\"subject_id\":\"{}\",\"has_emg\":{},\"channel_count\":{},\"awake\":{},\"propofol\":{}}}",
-                s.subject_id,
-                s.has_emg,
-                s.channel_count,
-                json_ds5620_state(&s.awake),
-                json_ds5620_state(&s.propofol),
-            )
-        })
-        .collect();
-    let sh = &m.shuffles;
-    format!(
-        "{{\"montage\":\"{}\",\"mean_awake_b_int\":{},\"mean_propofol_b_int\":{},\"drop_count_b_int\":{},\"mean_awake_e_ext\":{},\"mean_propofol_e_ext\":{},\"mean_awake_margin\":{},\"mean_propofol_margin\":{},\"drop_count_margin\":{},\"mean_awake_u_whole\":{},\"mean_propofol_u_whole\":{},\"positive_u_awake_count\":{},\"positive_u_propofol_count\":{},\"mean_awake_i_lr\":{},\"mean_propofol_i_lr\":{},\"drop_count_i_lr\":{},\"mean_awake_wiener_f_root\":{},\"mean_propofol_wiener_f_root\":{},\"wilcoxon_b_int\":{},\"wilcoxon_e_ext\":{},\"wilcoxon_margin\":{},\"wilcoxon_i_lr\":{},\"shuffles\":{{\"n_shuffles\":{},\"obs_group_mean_i_lr\":{},\"shuf_mean_i_lr\":{},\"shuf_p95_i_lr\":{},\"p_value_i_lr_ge\":{},\"obs_group_mean_e_ext\":{},\"shuf_mean_e_ext\":{},\"p_value_e_ext_le\":{},\"obs_group_mean_margin_8ch\":{},\"shuf_mean_margin_8ch\":{},\"p_value_margin_8ch_ge\":{},\"obs_meanmat_12ch_b_int\":{},\"shuf_meanmat_12ch_b_int_mean\":{},\"obs_meanmat_12ch_margin\":{},\"shuf_meanmat_12ch_margin_mean\":{}}},\"subjects\":[{}]}}",
-        m.montage,
-        fmt_f(m.mean_awake_b_int),
-        fmt_f(m.mean_propofol_b_int),
-        m.drop_count_b_int,
-        fmt_f(m.mean_awake_e_ext),
-        fmt_f(m.mean_propofol_e_ext),
-        fmt_f(m.mean_awake_margin),
-        fmt_f(m.mean_propofol_margin),
-        m.drop_count_margin,
-        fmt_f(m.mean_awake_u_whole),
-        fmt_f(m.mean_propofol_u_whole),
-        m.positive_u_awake_count,
-        m.positive_u_propofol_count,
-        fmt_f(m.mean_awake_i_lr),
-        fmt_f(m.mean_propofol_i_lr),
-        m.drop_count_i_lr,
-        fmt_f(m.mean_awake_wiener_f_root),
-        fmt_f(m.mean_propofol_wiener_f_root),
-        json_wilcoxon(&m.wilcoxon_b_int),
-        json_wilcoxon(&m.wilcoxon_e_ext),
-        json_wilcoxon(&m.wilcoxon_margin),
-        json_wilcoxon(&m.wilcoxon_i_lr),
-        sh.n_shuffles,
-        fmt_f(sh.obs_group_mean_i_lr),
-        fmt_f(sh.shuf_mean_i_lr),
-        fmt_f(sh.shuf_p95_i_lr),
-        fmt_f(sh.p_value_i_lr_ge),
-        fmt_f(sh.obs_group_mean_e_ext),
-        fmt_f(sh.shuf_mean_e_ext),
-        fmt_f(sh.p_value_e_ext_le),
-        fmt_f(sh.obs_group_mean_margin_8ch),
-        fmt_f(sh.shuf_mean_margin_8ch),
-        fmt_f(sh.p_value_margin_8ch_ge),
-        fmt_f(sh.obs_meanmat_12ch_b_int),
-        fmt_f(sh.shuf_meanmat_12ch_b_int_mean),
-        fmt_f(sh.obs_meanmat_12ch_margin),
-        fmt_f(sh.shuf_meanmat_12ch_margin_mean),
-        subs.join(","),
-    )
-}
-
-fn json_ds4541_state(st: &Ds4541StateMetrics) -> String {
-    format!(
-        "{{\"min_cholesky_diag\":{},\"min_cmi_ssa\":{},\"b_int_12\":{},\"i_left_right\":{},\"cmi_lr_given_mid\":{},\"wiener_f_root\":{},\"petz_exp_bound\":{},\"laminar_core_auto_count\":{},\"laminar_core_crossings\":{},\"laminar_core_nopen_crossings\":{}}}",
-        fmt_f(st.min_cholesky_diag),
-        fmt_f(st.min_cmi_ssa),
-        fmt_f(st.b_int_12),
-        fmt_f(st.i_left_right),
-        fmt_f(st.cmi_lr_given_mid),
-        fmt_f(st.wiener_f_root),
-        fmt_f(st.petz_exp_bound),
-        st.laminar_core_auto_count,
-        st.laminar_core_crossings,
-        st.laminar_core_nopen_crossings,
-    )
-}
-
-fn json_ds4541_montage(m: &Ds4541MontageAudit) -> String {
-    let subs: Vec<String> = m
-        .subjects
-        .iter()
-        .map(|s| {
-            format!(
-                "{{\"subject_id\":\"{}\",\"baseline\":{},\"loc\":{},\"roc\":{}}}",
-                s.subject_id,
-                json_ds4541_state(&s.baseline),
-                json_ds4541_state(&s.loc),
-                json_ds4541_state(&s.roc),
-            )
-        })
-        .collect();
-    let sh = &m.shuffles;
-    format!(
-        "{{\"montage\":\"{}\",\"mean_baseline_b_int\":{},\"mean_loc_b_int\":{},\"mean_roc_b_int\":{},\"loc_lt_baseline_b_int_count\":{},\"mean_baseline_i_lr\":{},\"mean_loc_i_lr\":{},\"mean_roc_i_lr\":{},\"mean_baseline_cmi_lr_mid\":{},\"mean_loc_cmi_lr_mid\":{},\"mean_roc_cmi_lr_mid\":{},\"page_b_int\":{},\"wilcoxon_b_int_base_minus_loc\":{},\"page_i_lr\":{},\"page_cmi_lr_mid\":{},\"shuffles\":{{\"n_shuffles\":{},\"obs_group_mean_i_lr\":{},\"shuf_mean_i_lr\":{},\"shuf_p95_i_lr\":{},\"p_value_i_lr_ge\":{},\"obs_group_mean_b_int_8ch\":{},\"shuf_mean_b_int_8ch\":{},\"obs_meanmat_i_lr\":{},\"shuf_meanmat_i_lr_mean\":{},\"shuf_meanmat_i_lr_std\":{},\"obs_meanmat_core8_b_int\":{},\"shuf_meanmat_core8_b_int_mean\":{},\"shuf_meanmat_core8_b_int_std\":{},\"obs_meanmat_core8_e_ext\":{},\"shuf_meanmat_core8_e_ext_mean\":{},\"obs_meanmat_core8_margin\":{},\"shuf_meanmat_core8_margin_mean\":{},\"shuf_meanmat_core8_margin_std\":{}}},\"subjects\":[{}]}}",
-        m.montage,
-        fmt_f(m.mean_baseline_b_int),
-        fmt_f(m.mean_loc_b_int),
-        fmt_f(m.mean_roc_b_int),
-        m.loc_lt_baseline_b_int_count,
-        fmt_f(m.mean_baseline_i_lr),
-        fmt_f(m.mean_loc_i_lr),
-        fmt_f(m.mean_roc_i_lr),
-        fmt_f(m.mean_baseline_cmi_lr_mid),
-        fmt_f(m.mean_loc_cmi_lr_mid),
-        fmt_f(m.mean_roc_cmi_lr_mid),
-        json_page(&m.page_b_int),
-        json_wilcoxon(&m.wilcoxon_b_int_base_minus_loc),
-        json_page(&m.page_i_lr),
-        json_page(&m.page_cmi_lr_mid),
-        sh.n_shuffles,
-        fmt_f(sh.obs_group_mean_i_lr),
-        fmt_f(sh.shuf_mean_i_lr),
-        fmt_f(sh.shuf_p95_i_lr),
-        fmt_f(sh.p_value_i_lr_ge),
-        fmt_f(sh.obs_group_mean_b_int_8ch),
-        fmt_f(sh.shuf_mean_b_int_8ch),
-        fmt_f(sh.obs_meanmat_i_lr),
-        fmt_f(sh.shuf_meanmat_i_lr_mean),
-        fmt_f(sh.shuf_meanmat_i_lr_std),
-        fmt_f(sh.obs_meanmat_core8_b_int),
-        fmt_f(sh.shuf_meanmat_core8_b_int_mean),
-        fmt_f(sh.shuf_meanmat_core8_b_int_std),
-        fmt_f(sh.obs_meanmat_core8_e_ext),
-        fmt_f(sh.shuf_meanmat_core8_e_ext_mean),
-        fmt_f(sh.obs_meanmat_core8_margin),
-        fmt_f(sh.shuf_meanmat_core8_margin_mean),
-        fmt_f(sh.shuf_meanmat_core8_margin_std),
-        subs.join(","),
-    )
-}
-
-fn json_ds4541_good_tsv(g: &Ds4541GoodTsvAudit) -> String {
-    let subs: Vec<String> = g
-        .subjects
-        .iter()
-        .map(|s| {
-            format!(
-                "{{\"subject_id\":\"{}\",\"channel_count\":{},\"baseline_min_chol\":{},\"loc_min_chol\":{},\"roc_min_chol\":{},\"baseline_i_lr\":{},\"loc_i_lr\":{},\"roc_i_lr\":{},\"baseline_h_eig_norm\":{},\"loc_h_eig_norm\":{},\"roc_h_eig_norm\":{},\"baseline_lzc_norm\":{},\"loc_lzc_norm\":{},\"roc_lzc_norm\":{}}}",
-                s.subject_id,
-                s.channel_count,
-                fmt_f(s.baseline_min_chol),
-                fmt_f(s.loc_min_chol),
-                fmt_f(s.roc_min_chol),
-                fmt_f(s.baseline_i_lr),
-                fmt_f(s.loc_i_lr),
-                fmt_f(s.roc_i_lr),
-                fmt_f(s.baseline_h_eig_norm),
-                fmt_f(s.loc_h_eig_norm),
-                fmt_f(s.roc_h_eig_norm),
-                fmt_f(s.baseline_lzc_norm),
-                fmt_f(s.loc_lzc_norm),
-                fmt_f(s.roc_lzc_norm),
-            )
-        })
-        .collect();
-    format!(
-        "{{\"page_i_lr\":{},\"page_h_eig_norm\":{},\"page_lzc_norm\":{},\"wilcoxon_h_eig_base_minus_loc\":{},\"wilcoxon_lzc_base_minus_loc\":{},\"subjects\":[{}]}}",
-        json_page(&g.page_i_lr),
-        json_page(&g.page_h_eig_norm),
-        json_page(&g.page_lzc_norm),
-        json_wilcoxon(&g.wilcoxon_h_eig_base_minus_loc),
-        json_wilcoxon(&g.wilcoxon_lzc_base_minus_loc),
-        subs.join(","),
-    )
-}
-
-fn json_sleep_state(st: &SleepStateMetrics) -> String {
-    format!(
-        "{{\"min_cholesky_diag_6x6\":{},\"min_cmi_ssa_6x6\":{},\"b_int_6x6\":{},\"i_fpz_pz_6x6\":{},\"wiener_cmi_6x6\":{},\"wiener_f_root_6x6\":{},\"petz_exp_bound_6x6\":{},\"laminar_6x6_auto_count\":{},\"laminar_6x6_crossings\":{},\"laminar_6x6_nopen_crossings\":{},\"surr_fourier_bint_6x6\":{},\"surr_time_rev_bint_6x6\":{},\"min_cholesky_diag_4x4\":{},\"b_int_4x4\":{},\"e_ext_4x4\":{},\"raw_margin_4x4\":{},\"u_whole_4x4\":{},\"wiener_cmi_4x4\":{},\"wiener_f_root_4x4\":{},\"petz_exp_bound_4x4\":{},\"lzc_mean\":{}}}",
-        fmt_f(st.min_cholesky_diag_6x6),
-        fmt_f(st.min_cmi_ssa_6x6),
-        fmt_f(st.b_int_6x6),
-        fmt_f(st.i_fpz_pz_6x6),
-        fmt_f(st.wiener_cmi_6x6),
-        fmt_f(st.wiener_f_root_6x6),
-        fmt_f(st.petz_exp_bound_6x6),
-        st.laminar_6x6_auto_count,
-        st.laminar_6x6_crossings,
-        st.laminar_6x6_nopen_crossings,
-        fmt_f(st.surr_fourier_bint_6x6),
-        fmt_f(st.surr_time_rev_bint_6x6),
-        fmt_f(st.min_cholesky_diag_4x4),
-        fmt_f(st.b_int_4x4),
-        fmt_f(st.e_ext_4x4),
-        fmt_f(st.raw_margin_4x4),
-        fmt_f(st.u_whole_4x4),
-        fmt_f(st.wiener_cmi_4x4),
-        fmt_f(st.wiener_f_root_4x4),
-        fmt_f(st.petz_exp_bound_4x4),
-        fmt_f(st.lzc_mean),
-    )
-}
-
-fn json_sleep_cohort(c: &SleepCohortAudit) -> String {
-    let subs: Vec<String> = c
-        .subjects
-        .iter()
-        .map(|s| {
-            format!(
-                "{{\"subject_id\":\"{}\",\"wake\":{},\"nrem_n3\":{},\"rem\":{}}}",
-                s.subject_id,
-                json_sleep_state(&s.wake),
-                json_sleep_state(&s.nrem_n3),
-                json_sleep_state(&s.rem),
-            )
-        })
-        .collect();
-    let sh = &c.shuffles;
-    format!(
-        "{{\"dataset_id\":\"sleep-edfx-1.0.0\",\"subject_count\":{},\"mean_6x6_b_int_wake\":{},\"mean_6x6_b_int_nrem\":{},\"mean_6x6_b_int_rem\":{},\"mean_6x6_surr_fourier_wake\":{},\"mean_6x6_surr_time_rev_wake\":{},\"mean_6x6_surr_fourier_nrem\":{},\"mean_6x6_surr_fourier_rem\":{},\"page_6x6_b_int\":{},\"wilcoxon_6x6_b_int_wake_minus_nrem\":{},\"wilcoxon_6x6_wake_vs_fourier\":{},\"wilcoxon_6x6_wake_vs_time_rev\":{},\"wilcoxon_6x6_nrem_vs_fourier\":{},\"wilcoxon_6x6_rem_vs_fourier\":{},\"page_6x6_i_fpz_pz\":{},\"mean_4x4_b_int_wake\":{},\"mean_4x4_b_int_nrem\":{},\"mean_4x4_b_int_rem\":{},\"mean_4x4_e_ext_wake\":{},\"mean_4x4_e_ext_nrem\":{},\"mean_4x4_e_ext_rem\":{},\"mean_4x4_margin_wake\":{},\"mean_4x4_margin_nrem\":{},\"mean_4x4_margin_rem\":{},\"mean_4x4_u_whole_wake\":{},\"mean_4x4_u_whole_nrem\":{},\"mean_4x4_u_whole_rem\":{},\"page_4x4_b_int\":{},\"page_4x4_margin\":{},\"page_4x4_u_whole\":{},\"wilcoxon_4x4_u_whole_wake_minus_nrem\":{},\"mean_lzc_wake\":{},\"mean_lzc_nrem\":{},\"mean_lzc_rem\":{},\"page_lzc_mean\":{},\"shuffles\":{{\"n_shuffles\":{},\"obs_wake_6x6_i_fpz_pz\":{},\"shuf_wake_6x6_i_fpz_pz_mean\":{},\"shuf_wake_6x6_i_fpz_pz_p95\":{},\"p_value_6x6_i_fpz_pz_ge\":{},\"obs_wake_4x4_u_whole\":{},\"shuf_wake_4x4_u_whole_mean\":{},\"obs_nrem_4x4_u_whole\":{},\"shuf_nrem_4x4_u_whole_mean\":{},\"p_value_nrem_4x4_u_whole_ge\":{}}},\"subjects\":[{}]}}",
-        c.subjects.len(),
-        fmt_f(c.mean_6x6_b_int_wake),
-        fmt_f(c.mean_6x6_b_int_nrem),
-        fmt_f(c.mean_6x6_b_int_rem),
-        fmt_f(c.mean_6x6_surr_fourier_wake),
-        fmt_f(c.mean_6x6_surr_time_rev_wake),
-        fmt_f(c.mean_6x6_surr_fourier_nrem),
-        fmt_f(c.mean_6x6_surr_fourier_rem),
-        json_page(&c.page_6x6_b_int),
-        json_wilcoxon(&c.wilcoxon_6x6_b_int_wake_minus_nrem),
-        json_wilcoxon(&c.wilcoxon_6x6_wake_vs_fourier),
-        json_wilcoxon(&c.wilcoxon_6x6_wake_vs_time_rev),
-        json_wilcoxon(&c.wilcoxon_6x6_nrem_vs_fourier),
-        json_wilcoxon(&c.wilcoxon_6x6_rem_vs_fourier),
-        json_page(&c.page_6x6_i_fpz_pz),
-        fmt_f(c.mean_4x4_b_int_wake),
-        fmt_f(c.mean_4x4_b_int_nrem),
-        fmt_f(c.mean_4x4_b_int_rem),
-        fmt_f(c.mean_4x4_e_ext_wake),
-        fmt_f(c.mean_4x4_e_ext_nrem),
-        fmt_f(c.mean_4x4_e_ext_rem),
-        fmt_f(c.mean_4x4_margin_wake),
-        fmt_f(c.mean_4x4_margin_nrem),
-        fmt_f(c.mean_4x4_margin_rem),
-        fmt_f(c.mean_4x4_u_whole_wake),
-        fmt_f(c.mean_4x4_u_whole_nrem),
-        fmt_f(c.mean_4x4_u_whole_rem),
-        json_page(&c.page_4x4_b_int),
-        json_page(&c.page_4x4_margin),
-        json_page(&c.page_4x4_u_whole),
-        json_wilcoxon(&c.wilcoxon_4x4_u_whole_wake_minus_nrem),
-        fmt_f(c.mean_lzc_wake),
-        fmt_f(c.mean_lzc_nrem),
-        fmt_f(c.mean_lzc_rem),
-        json_page(&c.page_lzc_mean),
-        sh.n_shuffles,
-        fmt_f(sh.obs_wake_6x6_i_fpz_pz),
-        fmt_f(sh.shuf_wake_6x6_i_fpz_pz_mean),
-        fmt_f(sh.shuf_wake_6x6_i_fpz_pz_p95),
-        fmt_f(sh.p_value_6x6_i_fpz_pz_ge),
-        fmt_f(sh.obs_wake_4x4_u_whole),
-        fmt_f(sh.shuf_wake_4x4_u_whole_mean),
-        fmt_f(sh.obs_nrem_4x4_u_whole),
-        fmt_f(sh.shuf_nrem_4x4_u_whole_mean),
-        fmt_f(sh.p_value_nrem_4x4_u_whole_ge),
-        subs.join(","),
-    )
+#[derive(Serialize)]
+struct SleepCohortJson<'a> {
+    dataset_id: &'static str,
+    subject_count: usize,
+    #[serde(flatten)]
+    cohort: &'a SleepCohortAudit,
 }
 
 fn serialize_results(r: &FullAuditResult) -> String {
-    let vc_rows: Vec<String> = r
-        .volume_conduction
-        .iter()
-        .map(|row| {
-            format!(
-                "{{\"alpha\":{},\"rho\":{},\"one_minus_rho_sq\":{},\"analytic_ratio_sq\":{},\"mi_nats\":{}}}",
-                fmt_f(row.alpha),
-                fmt_f(row.rho),
-                fmt_f(row.one_minus_rho_sq),
-                fmt_f(row.analytic_ratio_sq),
-                fmt_f(row.mi_nats),
-            )
-        })
-        .collect();
-    format!(
-        "{{\n  \"schema\": \"vibe-real-human-eeg-unity-boundary-audit-v1\",\n  \"mode\": \"{}\",\n  \"n_shuffles\": {},\n  \"input_sha256\": {{\n    \"ds005620\": \"{}\",\n    \"ds004541\": \"{}\",\n    \"sleep_edfx\": \"{}\",\n    \"all_pins_verified\": {}\n  }},\n  \"cohort1_ds005620\": {{\n    \"dataset_id\": \"ds005620\",\n    \"subject_count\": {},\n    \"emg_subject_count\": {},\n    \"raw\": {},\n    \"car\": {}\n  }},\n  \"cohort2_ds004541\": {{\n    \"dataset_id\": \"ds004541\",\n    \"subject_count\": {},\n    \"raw\": {},\n    \"car\": {},\n    \"good_tsv_primary\": {}\n  }},\n  \"cohort3_sleep_edfx\": {},\n  \"volume_conduction_model\": [{}],\n  \"structural_invariants\": {{\n    \"total_real_human_subjects\": 38,\n    \"total_real_matrices_audited\": {},\n    \"cholesky_pd_matrices_checked\": {},\n    \"wiener_petz_matrices_checked\": {},\n    \"ssa_cmi_matrices_checked\": {},\n    \"laminar_matrices_checked\": {},\n    \"corr_vs_cov_matrices_checked\": {},\n    \"global_min_cholesky_diag\": {},\n    \"global_min_cmi_ssa\": {},\n    \"global_min_wiener_petz_gap\": {},\n    \"global_max_wiener_f_root\": {},\n    \"total_laminar_crossings\": {},\n    \"total_nopen_crossings\": {},\n    \"max_corr_vs_cov_scale_err\": {}\n  }},\n  \"epistemic_boundaries\": {{\n    \"real_human_eeg_ingested\": true,\n    \"volume_conduction_scalp_confound_demonstrated\": true,\n    \"prospective_intracranial_ecog_ds004370_ingested\": false,\n    \"prospective_affective_seeg_exp34_ingested\": false,\n    \"prospective_clinical_callosotomy_tmseeg_exp35_ingested\": false\n  }}\n}}\n",
-        r.mode,
-        r.n_shuffles,
-        r.sha_ds005620,
-        r.sha_ds004541,
-        r.sha_sleep_edfx,
-        r.all_pins_verified,
-        r.ds005620_raw.subjects.len(),
-        r.ds005620_raw.subjects.iter().filter(|s| s.has_emg).count(),
-        json_ds5620_montage(&r.ds005620_raw),
-        json_ds5620_montage(&r.ds005620_car),
-        r.ds004541_raw.subjects.len(),
-        json_ds4541_montage(&r.ds004541_raw),
-        json_ds4541_montage(&r.ds004541_car),
-        json_ds4541_good_tsv(&r.ds004541_good_tsv),
-        json_sleep_cohort(&r.sleep_edfx),
-        vc_rows.join(","),
-        r.cholesky_pd_matrices_checked,
-        r.cholesky_pd_matrices_checked,
-        r.wiener_petz_matrices_checked,
-        r.ssa_cmi_matrices_checked,
-        r.laminar_matrices_checked,
-        r.corr_vs_cov_matrices_checked,
-        fmt_f(r.global_min_cholesky_diag),
-        fmt_f(r.global_min_cmi_ssa),
-        fmt_f(r.global_min_wiener_petz_gap),
-        fmt_f(r.global_max_wiener_f_root),
-        r.total_laminar_crossings,
-        r.total_nopen_crossings,
-        fmt_sci(r.max_corr_vs_cov_scale_err),
-    )
+    let sleep_cohort = SleepCohortJson {
+        dataset_id: "sleep-edfx-1.0.0",
+        subject_count: r.sleep_edfx.subjects.len(),
+        cohort: &r.sleep_edfx,
+    };
+    let structural_invariants = serde_json::json!({
+        "total_real_human_subjects": 38,
+        "total_real_matrices_audited": r.cholesky_pd_matrices_checked,
+        "cholesky_pd_matrices_checked": r.cholesky_pd_matrices_checked,
+        "wiener_petz_matrices_checked": r.wiener_petz_matrices_checked,
+        "ssa_cmi_matrices_checked": r.ssa_cmi_matrices_checked,
+        "laminar_matrices_checked": r.laminar_matrices_checked,
+        "corr_vs_cov_matrices_checked": r.corr_vs_cov_matrices_checked,
+        "global_min_cholesky_diag": r.global_min_cholesky_diag,
+        "global_min_cmi_ssa": r.global_min_cmi_ssa,
+        "global_min_wiener_petz_gap": r.global_min_wiener_petz_gap,
+        "global_max_wiener_f_root": r.global_max_wiener_f_root,
+        "total_laminar_crossings": r.total_laminar_crossings,
+        "total_nopen_crossings": r.total_nopen_crossings,
+        "max_corr_vs_cov_scale_err": r.max_corr_vs_cov_scale_err,
+    });
+    let payload = serde_json::json!({
+        "schema": "vibe-real-human-eeg-unity-boundary-audit-v1",
+        "mode": r.mode,
+        "n_shuffles": r.n_shuffles,
+        "input_sha256": {
+            "ds005620": r.sha_ds005620,
+            "ds004541": r.sha_ds004541,
+            "sleep_edfx": r.sha_sleep_edfx,
+            "all_pins_verified": r.all_pins_verified,
+        },
+        "cohort1_ds005620": {
+            "dataset_id": "ds005620",
+            "subject_count": r.ds005620_raw.subjects.len(),
+            "emg_subject_count": r.ds005620_raw.subjects.iter().filter(|s| s.has_emg).count(),
+            "raw": &r.ds005620_raw,
+            "car": &r.ds005620_car,
+        },
+        "cohort2_ds004541": {
+            "dataset_id": "ds004541",
+            "subject_count": r.ds004541_raw.subjects.len(),
+            "raw": &r.ds004541_raw,
+            "car": &r.ds004541_car,
+            "good_tsv_primary": &r.ds004541_good_tsv,
+        },
+        "cohort3_sleep_edfx": sleep_cohort,
+        "volume_conduction_model": &r.volume_conduction,
+        "structural_invariants": structural_invariants,
+        "epistemic_boundaries": {
+            "real_human_eeg_ingested": true,
+            "volume_conduction_scalp_confound_demonstrated": true,
+            "prospective_intracranial_ecog_ds004370_ingested": false,
+            "prospective_affective_seeg_exp34_ingested": false,
+            "prospective_clinical_callosotomy_tmseeg_exp35_ingested": false,
+        },
+    });
+    let mut out = to_pretty_json_deterministic(&payload).expect("serialize results json");
+    out.push('\n');
+    out
 }
 
 fn main() {
-    let args: Vec<String> = std::env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| PathBuf::from(&w[1]))
-        .unwrap_or_else(|| {
-            Path::new(env!("CARGO_MANIFEST_DIR")).join(if smoke {
-                "results-smoke.json"
-            } else {
-                "results-full.json"
-            })
-        });
+    // Supports --mode, --smoke, --full, --out via RunArgs
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join(if smoke {
+            "results-smoke.json"
+        } else {
+            "results-full.json"
+        })
+    });
 
     let res = run_full_audit(smoke);
     let json = serialize_results(&res);

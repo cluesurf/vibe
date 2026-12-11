@@ -1,18 +1,22 @@
 // =================================================================================================
 // Index-Free 2^n - 2 Multi-View Associative Datalog (AscLog), Bijective Time-Travel Database
 // (WakeDB), and Reversible Workflow Sagas (BijectiveFSM) on the {3,4,3,4} Substrate
-// Zero External Dependencies (Rust std only), Zero Unsafe, 100% Deterministic
+// Zero Unsafe, 100% Deterministic
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, HashMap, HashSet};
-use std::env;
 use std::fs;
 use std::path::Path;
-use std::process;
 use std::time::Instant;
 
 const TERNARY_SLOTS: usize = 24;
@@ -48,45 +52,13 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -486,6 +458,7 @@ fn allocate_outward_cusp_coords(count: usize) -> CuspAllocation {
 // 2. PART A: ASCLOG 2^n - 2 MULTI-VIEW BENCHMARK VS MULTI-INDEX BTREE BASELINE
 // =================================================================================================
 
+#[derive(Serialize)]
 struct MultiViewBenchResult {
     n_cols: usize,
     trits_per_col: usize,
@@ -890,6 +863,7 @@ impl AscLogTable4 {
     }
 }
 
+#[derive(Serialize)]
 struct DatalogAndEGraphResult {
     n_nodes: usize,
     n_edges: usize,
@@ -1555,6 +1529,7 @@ struct WakeRecord {
     cusp: OutwardCuspCoord,
 }
 
+#[derive(Serialize)]
 struct ScrubStop {
     target_tick: usize,
     expected_hash: String,
@@ -2271,6 +2246,7 @@ fn build_commerce_saga(qty: i64, price: i64, ship_delta: i64) -> Vec<Vec<MicroOp
     ]
 }
 
+#[derive(Serialize)]
 struct BijectiveFsmResult {
     n_orders: usize,
     n_steps_per_saga: usize,
@@ -2580,91 +2556,6 @@ fn run_bijective_fsm_benchmark(n_orders: usize) -> BijectiveFsmResult {
 // 6. DETERMINISTIC JSON SERIALIZER & MAIN ENTRYPOINT
 // =================================================================================================
 
-fn format_multiview_json(r: &MultiViewBenchResult) -> String {
-    format!(
-        concat!(
-            "    {{\n",
-            "      \"n_cols\": {},\n",
-            "      \"trits_per_col\": {},\n",
-            "      \"n_tuples\": {},\n",
-            "      \"expected_views\": {},\n",
-            "      \"views_tested\": {},\n",
-            "      \"views_exact\": {},\n",
-            "      \"secondary_indexes_asclog\": {},\n",
-            "      \"secondary_indexes_btree\": {},\n",
-            "      \"sperner_indexes_btree\": {},\n",
-            "      \"sperner_views_exact\": {},\n",
-            "      \"sperner_exact_query_parity\": {},\n",
-            "      \"asclog_tuple_bytes\": {},\n",
-            "      \"asclog_packed_48bit_bytes\": {},\n",
-            "      \"compact_col_bytes\": {},\n",
-            "      \"compact_primary_bytes\": {},\n",
-            "      \"btree_secondary_index_entries\": {},\n",
-            "      \"btree_total_logical_bytes\": {},\n",
-            "      \"sperner_secondary_index_entries\": {},\n",
-            "      \"sperner_total_logical_bytes\": {},\n",
-            "      \"sperner_compact_total_bytes\": {},\n",
-            "      \"index_entry_amplification\": {:.2},\n",
-            "      \"sperner_index_entry_amplification\": {:.2},\n",
-            "      \"storage_byte_amplification\": {:.4},\n",
-            "      \"sperner_byte_amplification\": {:.4},\n",
-            "      \"sperner_compact_byte_amplification\": {:.4},\n",
-            "      \"sperner_compact_vs_packed48_amplification\": {:.4},\n",
-            "      \"asclog_total_matches\": {},\n",
-            "      \"btree_total_matches\": {},\n",
-            "      \"sperner_total_matches\": {},\n",
-            "      \"exact_query_parity\": {},\n",
-            "      \"mixed_cmp_range_exact\": {},\n",
-            "      \"asclog_cpu_scan_total_us\": {:.2},\n",
-            "      \"btree_lookup_total_us\": {:.2},\n",
-            "      \"sperner_lookup_total_us\": {:.2},\n",
-            "      \"btree_index_build_ms\": {:.3},\n",
-            "      \"sperner_index_build_ms\": {:.3},\n",
-            "      \"hyperbolic_round_trip_hops_per_view\": {},\n",
-            "      \"resorts_performed\": {}\n",
-            "    }}"
-        ),
-        r.n_cols,
-        r.trits_per_col,
-        r.n_tuples,
-        r.expected_views,
-        r.views_tested,
-        r.views_exact,
-        r.secondary_indexes_asclog,
-        r.secondary_indexes_btree,
-        r.sperner_indexes_btree,
-        r.sperner_views_exact,
-        r.sperner_exact_query_parity,
-        r.asclog_tuple_bytes,
-        r.asclog_packed_48bit_bytes,
-        r.compact_col_bytes,
-        r.compact_primary_bytes,
-        r.btree_secondary_index_entries,
-        r.btree_total_logical_bytes,
-        r.sperner_secondary_index_entries,
-        r.sperner_total_logical_bytes,
-        r.sperner_compact_total_bytes,
-        r.index_entry_amplification,
-        r.sperner_index_entry_amplification,
-        r.storage_byte_amplification,
-        r.sperner_byte_amplification,
-        r.sperner_compact_byte_amplification,
-        r.sperner_compact_vs_packed48_amplification,
-        r.asclog_total_matches,
-        r.btree_total_matches,
-        r.sperner_total_matches,
-        r.exact_query_parity,
-        r.mixed_cmp_range_exact,
-        r.asclog_cpu_scan_total_us,
-        r.btree_lookup_total_us,
-        r.sperner_lookup_total_us,
-        r.btree_index_build_ms,
-        r.sperner_index_build_ms,
-        r.hyperbolic_round_trip_hops_per_view,
-        r.resorts_performed
-    )
-}
-
 fn main() {
     let cli = parse_cli();
     let t_total = Instant::now();
@@ -2714,269 +2605,61 @@ fn main() {
 
     let wall_ms = t_total.elapsed().as_secs_f64() * 1000.0;
 
-    let scrub_json: Vec<String> = wakedb
-        .scrub_stops
-        .iter()
-        .map(|s| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"target_tick\": {},\n",
-                    "        \"expected_hash\": \"{}\",\n",
-                    "        \"actual_hash\": \"{}\",\n",
-                    "        \"bit_drift\": {},\n",
-                    "        \"row_drift\": {},\n",
-                    "        \"exact_match\": {}\n",
-                    "      }}"
-                ),
-                s.target_tick,
-                s.expected_hash,
-                s.actual_hash,
-                s.bit_drift,
-                s.row_drift,
-                s.exact_match
-            )
-        })
-        .collect();
-
-    let shell_counts_str: Vec<String> = wakedb
-        .cusp_shell_counts
-        .iter()
-        .map(|v| v.to_string())
-        .collect();
-    let disjoint_final_regs_str: Vec<String> = fsm
-        .disjoint_overlap_final_regs
-        .iter()
-        .map(|v| v.to_string())
-        .collect();
-
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"schema_version\": \"v2\",\n",
-            "  \"mode\": \"{}\",\n",
-            "  \"wall_ms\": {:.2},\n",
-            "  \"word_slots\": {},\n",
-            "  \"part_a_asclog_multiview\": [\n",
-            "{},\n",
-            "{}\n",
-            "  ],\n",
-            "  \"part_b_datalog_and_egraph\": {{\n",
-            "    \"n_nodes\": {},\n",
-            "    \"n_edges\": {},\n",
-            "    \"reach_count_semi_naive\": {},\n",
-            "    \"reach_count_naive_ref\": {},\n",
-            "    \"triangles_semi_naive\": {},\n",
-            "    \"triangles_naive_ref\": {},\n",
-            "    \"semi_naive_rounds\": {},\n",
-            "    \"naive_ref_rounds\": {},\n",
-            "    \"asclog_datalog_sweeps_executed\": {},\n",
-            "    \"asclog_datalog_words_scanned\": {},\n",
-            "    \"reach_hash_semi_naive\": \"{}\",\n",
-            "    \"reach_hash_naive_ref\": \"{}\",\n",
-            "    \"triangle_hash_semi_naive\": \"{}\",\n",
-            "    \"triangle_hash_naive_ref\": \"{}\",\n",
-            "    \"exact_datalog_parity\": {},\n",
-            "    \"fixpoint_idempotent\": {},\n",
-            "    \"egraph_initial_nodes\": {},\n",
-            "    \"egraph_initial_classes\": {},\n",
-            "    \"egraph_final_canonical_nodes\": {},\n",
-            "    \"egraph_final_classes\": {},\n",
-            "    \"egraph_rewrite_rounds\": {},\n",
-            "    \"egraph_total_merges\": {},\n",
-            "    \"egraph_asclog_sweeps_executed\": {},\n",
-            "    \"egraph_congruence_violations\": {},\n",
-            "    \"egraph_denotation_violations\": {},\n",
-            "    \"egraph_rebuild_idempotent\": {},\n",
-            "    \"egraph_targets_proven\": {},\n",
-            "    \"egraph_targets_total\": {},\n",
-            "    \"egraph_scaled_initial_nodes\": {},\n",
-            "    \"egraph_scaled_final_canonical_nodes\": {},\n",
-            "    \"egraph_scaled_final_classes\": {},\n",
-            "    \"egraph_scaled_asclog_sweeps_executed\": {},\n",
-            "    \"egraph_scaled_congruence_violations\": {},\n",
-            "    \"egraph_scaled_denotation_violations\": {},\n",
-            "    \"egraph_scaled_rebuild_idempotent\": {},\n",
-            "    \"egraph_scaled_targets_proven\": {},\n",
-            "    \"egraph_scaled_targets_total\": {}\n",
-            "  }},\n",
-            "  \"part_c_wakedb_time_travel\": {{\n",
-            "    \"n_slots\": {},\n",
-            "    \"n_transactions\": {},\n",
-            "    \"op_counts\": {{\n",
-            "      \"put\": {},\n",
-            "      \"update\": {},\n",
-            "      \"delete\": {},\n",
-            "      \"edge_add\": {},\n",
-            "      \"edge_remove\": {}\n",
-            "    }},\n",
-            "    \"cusp_max_depth\": {},\n",
-            "    \"cusp_shell_counts\": [{}],\n",
-            "    \"all_cusp_centers_on_hyperboloid\": {},\n",
-            "    \"all_cusp_centers_unique\": {},\n",
-            "    \"cusp_records_verified_during_scrub\": {},\n",
-            "    \"all_scrubs_exact\": {},\n",
-            "    \"total_bit_drift\": {},\n",
-            "    \"total_row_drift\": {},\n",
-            "    \"wake_bytes_per_tx\": {},\n",
-            "    \"wake_packed_48bit_bytes_per_tx\": {},\n",
-            "    \"rust_wake_record_struct_bytes\": {},\n",
-            "    \"total_wake_bytes\": {},\n",
-            "    \"total_wake_packed_48bit_bytes\": {},\n",
-            "    \"total_wake_rust_struct_bytes\": {},\n",
-            "    \"xor_wal_bytes_per_tx\": {},\n",
-            "    \"xor_wal_packed_bytes_per_tx\": {},\n",
-            "    \"xor_wal_total_bytes\": {},\n",
-            "    \"xor_wal_packed_total_bytes\": {},\n",
-            "    \"xor_wal_all_scrubs_exact\": {},\n",
-            "    \"xor_wal_total_bit_drift\": {},\n",
-            "    \"xor_wal_commit_ms\": {:.3},\n",
-            "    \"xor_wal_scrub_tour_ms\": {:.3},\n",
-            "    \"wake_logical_vs_xor_wal_ratio\": {:.4},\n",
-            "    \"wake_packed_vs_xor_wal_packed_ratio\": {:.4},\n",
-            "    \"full_snapshot_total_bytes\": {},\n",
-            "    \"storage_compression_vs_snapshots\": {:.2},\n",
-            "    \"irreversible_overwrite_collisions\": {},\n",
-            "    \"irreversible_exact_recoverable\": {},\n",
-            "    \"cusp_alloc_ms\": {:.3},\n",
-            "    \"tx_apply_ms\": {:.3},\n",
-            "    \"tx_commit_ms\": {:.3},\n",
-            "    \"scrub_tour_ms\": {:.3},\n",
-            "    \"scrub_stops\": [\n",
-            "{}\n",
-            "    ]\n",
-            "  }},\n",
-            "  \"part_d_bijective_fsm_sagas\": {{\n",
-            "    \"n_orders\": {},\n",
-            "    \"n_steps_per_saga\": {},\n",
-            "    \"total_rollbacks_tested\": {},\n",
-            "    \"exact_rollbacks\": {},\n",
-            "    \"wakedb_coupled_rollbacks_exact\": {},\n",
-            "    \"leaked_lock_count\": {},\n",
-            "    \"residual_ancilla_count\": {},\n",
-            "    \"hand_written_undo_handlers\": {},\n",
-            "    \"all_rollbacks_exact\": {},\n",
-            "    \"domain_guard_rejects_underflow\": {},\n",
-            "    \"step4_swap_observable\": {},\n",
-            "    \"locked_interleaved_conflict_rejected\": {},\n",
-            "    \"locked_interleaved_reg6_after_abort\": {},\n",
-            "    \"locked_interleaved_exact_restored\": {},\n",
-            "    \"unlocked_interleaved_reg6_corrupted\": {},\n",
-            "    \"disjoint_overlap_conflict_rejected\": {},\n",
-            "    \"disjoint_overlap_abort1_parity_ok\": {},\n",
-            "    \"disjoint_overlap_commit2_releases_locks\": {},\n",
-            "    \"disjoint_overlap_wake_log_entries\": {},\n",
-            "    \"disjoint_overlap_final_regs\": [{}],\n",
-            "    \"overwrite_negative_control_distinct_inputs\": {},\n",
-            "    \"overwrite_negative_control_collisions\": {}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        cli.mode.as_str(),
-        wall_ms,
-        TERNARY_SLOTS,
-        format_multiview_json(&mv4),
-        format_multiview_json(&mv6),
-        datalog.n_nodes,
-        datalog.n_edges,
-        datalog.reach_count_semi_naive,
-        datalog.reach_count_naive_ref,
-        datalog.triangles_semi_naive,
-        datalog.triangles_naive_ref,
-        datalog.semi_naive_rounds,
-        datalog.naive_ref_rounds,
-        datalog.asclog_datalog_sweeps_executed,
-        datalog.asclog_datalog_words_scanned,
-        datalog.reach_hash_semi_naive,
-        datalog.reach_hash_naive_ref,
-        datalog.triangle_hash_semi_naive,
-        datalog.triangle_hash_naive_ref,
-        datalog.exact_datalog_parity,
-        datalog.fixpoint_idempotent,
-        datalog.egraph_initial_nodes,
-        datalog.egraph_initial_classes,
-        datalog.egraph_final_canonical_nodes,
-        datalog.egraph_final_classes,
-        datalog.egraph_rewrite_rounds,
-        datalog.egraph_total_merges,
-        datalog.egraph_asclog_sweeps_executed,
-        datalog.egraph_congruence_violations,
-        datalog.egraph_denotation_violations,
-        datalog.egraph_rebuild_idempotent,
-        datalog.egraph_targets_proven,
-        datalog.egraph_targets_total,
-        datalog.egraph_scaled_initial_nodes,
-        datalog.egraph_scaled_final_canonical_nodes,
-        datalog.egraph_scaled_final_classes,
-        datalog.egraph_scaled_asclog_sweeps_executed,
-        datalog.egraph_scaled_congruence_violations,
-        datalog.egraph_scaled_denotation_violations,
-        datalog.egraph_scaled_rebuild_idempotent,
-        datalog.egraph_scaled_targets_proven,
-        datalog.egraph_scaled_targets_total,
-        wakedb.n_slots,
-        wakedb.n_transactions,
-        wakedb.op_put,
-        wakedb.op_update,
-        wakedb.op_delete,
-        wakedb.op_edge_add,
-        wakedb.op_edge_remove,
-        wakedb.cusp_max_depth,
-        shell_counts_str.join(", "),
-        wakedb.all_cusp_centers_on_hyperboloid,
-        wakedb.all_cusp_centers_unique,
-        wakedb.cusp_records_verified_during_scrub,
-        wakedb.all_scrubs_exact,
-        wakedb.total_bit_drift,
-        wakedb.total_row_drift,
-        wakedb.wake_bytes_per_tx,
-        wakedb.wake_packed_48bit_bytes_per_tx,
-        wakedb.rust_wake_record_struct_bytes,
-        wakedb.total_wake_bytes,
-        wakedb.total_wake_packed_48bit_bytes,
-        wakedb.total_wake_rust_struct_bytes,
-        wakedb.xor_wal_bytes_per_tx,
-        wakedb.xor_wal_packed_bytes_per_tx,
-        wakedb.xor_wal_total_bytes,
-        wakedb.xor_wal_packed_total_bytes,
-        wakedb.xor_wal_all_scrubs_exact,
-        wakedb.xor_wal_total_bit_drift,
-        wakedb.xor_wal_commit_ms,
-        wakedb.xor_wal_scrub_tour_ms,
-        wakedb.wake_logical_vs_xor_wal_ratio,
-        wakedb.wake_packed_vs_xor_wal_packed_ratio,
-        wakedb.full_snapshot_total_bytes,
-        wakedb.storage_compression_vs_snapshots,
-        wakedb.irreversible_overwrite_collisions,
-        wakedb.irreversible_exact_recoverable,
-        wakedb.cusp_alloc_ms,
-        wakedb.tx_apply_ms,
-        wakedb.tx_commit_ms,
-        wakedb.scrub_tour_ms,
-        scrub_json.join(",\n"),
-        fsm.n_orders,
-        fsm.n_steps_per_saga,
-        fsm.total_rollbacks_tested,
-        fsm.exact_rollbacks,
-        fsm.wakedb_coupled_rollbacks_exact,
-        fsm.leaked_lock_count,
-        fsm.residual_ancilla_count,
-        fsm.hand_written_undo_handlers,
-        fsm.all_rollbacks_exact,
-        fsm.domain_guard_rejects_underflow,
-        fsm.step4_swap_observable,
-        fsm.locked_interleaved_conflict_rejected,
-        fsm.locked_interleaved_reg6_after_abort,
-        fsm.locked_interleaved_exact_restored,
-        fsm.unlocked_interleaved_reg6_corrupted,
-        fsm.disjoint_overlap_conflict_rejected,
-        fsm.disjoint_overlap_abort1_parity_ok,
-        fsm.disjoint_overlap_commit2_releases_locks,
-        fsm.disjoint_overlap_wake_log_entries,
-        disjoint_final_regs_str.join(", "),
-        fsm.overwrite_negative_control_distinct_inputs,
-        fsm.overwrite_negative_control_collisions
-    );
+    let part_c = json!({
+        "n_slots": wakedb.n_slots,
+        "n_transactions": wakedb.n_transactions,
+        "op_counts": {
+            "put": wakedb.op_put,
+            "update": wakedb.op_update,
+            "delete": wakedb.op_delete,
+            "edge_add": wakedb.op_edge_add,
+            "edge_remove": wakedb.op_edge_remove,
+        },
+        "cusp_max_depth": wakedb.cusp_max_depth,
+        "cusp_shell_counts": wakedb.cusp_shell_counts,
+        "all_cusp_centers_on_hyperboloid": wakedb.all_cusp_centers_on_hyperboloid,
+        "all_cusp_centers_unique": wakedb.all_cusp_centers_unique,
+        "cusp_records_verified_during_scrub": wakedb.cusp_records_verified_during_scrub,
+        "all_scrubs_exact": wakedb.all_scrubs_exact,
+        "total_bit_drift": wakedb.total_bit_drift,
+        "total_row_drift": wakedb.total_row_drift,
+        "wake_bytes_per_tx": wakedb.wake_bytes_per_tx,
+        "wake_packed_48bit_bytes_per_tx": wakedb.wake_packed_48bit_bytes_per_tx,
+        "rust_wake_record_struct_bytes": wakedb.rust_wake_record_struct_bytes,
+        "total_wake_bytes": wakedb.total_wake_bytes,
+        "total_wake_packed_48bit_bytes": wakedb.total_wake_packed_48bit_bytes,
+        "total_wake_rust_struct_bytes": wakedb.total_wake_rust_struct_bytes,
+        "xor_wal_bytes_per_tx": wakedb.xor_wal_bytes_per_tx,
+        "xor_wal_packed_bytes_per_tx": wakedb.xor_wal_packed_bytes_per_tx,
+        "xor_wal_total_bytes": wakedb.xor_wal_total_bytes,
+        "xor_wal_packed_total_bytes": wakedb.xor_wal_packed_total_bytes,
+        "xor_wal_all_scrubs_exact": wakedb.xor_wal_all_scrubs_exact,
+        "xor_wal_total_bit_drift": wakedb.xor_wal_total_bit_drift,
+        "xor_wal_commit_ms": wakedb.xor_wal_commit_ms,
+        "xor_wal_scrub_tour_ms": wakedb.xor_wal_scrub_tour_ms,
+        "wake_logical_vs_xor_wal_ratio": wakedb.wake_logical_vs_xor_wal_ratio,
+        "wake_packed_vs_xor_wal_packed_ratio": wakedb.wake_packed_vs_xor_wal_packed_ratio,
+        "full_snapshot_total_bytes": wakedb.full_snapshot_total_bytes,
+        "storage_compression_vs_snapshots": wakedb.storage_compression_vs_snapshots,
+        "irreversible_overwrite_collisions": wakedb.irreversible_overwrite_collisions,
+        "irreversible_exact_recoverable": wakedb.irreversible_exact_recoverable,
+        "cusp_alloc_ms": wakedb.cusp_alloc_ms,
+        "tx_apply_ms": wakedb.tx_apply_ms,
+        "tx_commit_ms": wakedb.tx_commit_ms,
+        "scrub_tour_ms": wakedb.scrub_tour_ms,
+        "scrub_stops": wakedb.scrub_stops,
+    });
+    let payload = json!({
+        "schema_version": "v2",
+        "mode": cli.mode.as_str(),
+        "wall_ms": wall_ms,
+        "word_slots": TERNARY_SLOTS,
+        "part_a_asclog_multiview": [&mv4, &mv6],
+        "part_b_datalog_and_egraph": &datalog,
+        "part_c_wakedb_time_travel": part_c,
+        "part_d_bijective_fsm_sagas": &fsm,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize JSON results");
 
     let out = Path::new(&cli.out_path);
     if let Some(parent) = out.parent() {

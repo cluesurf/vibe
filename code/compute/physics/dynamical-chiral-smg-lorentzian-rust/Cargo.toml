@@ -1,12 +1,13 @@
 [package]
 name = "dynamical-chiral-smg-lorentzian-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic zero-PRNG live dynamical 3-4-5-0 chiral gauge SMG engine, 5D D_4 domain-wall with interacting 4-fermion Spin(7) mirror-wall SMG, Ball-Chiu Schwinger-Dyson QED and quenched SU(2) meson dispersion, and Euclidean-to-Lorentzian Kallen-Lehmann W(F_4) continuation"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

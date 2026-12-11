@@ -5,14 +5,18 @@
 // 4+1D AdS_5 GAUSS-CODAZZI BRANE GRAVITY, de SITTER TENSION EMBEDDING, AND SPECTRAL DIMENSION
 // =================================================================================================
 //
-// Zero external crate dependencies (pure Rust std), zero PRNG, zero unsafe code, zero warnings.
+// Curated pure-Rust scientific workspace (base, clap, serde_json), zero PRNG, zero unsafe code, zero warnings.
 // Unified on a single Lorentzian 5D AdS_5 (Lambda_5 = -6 / L^2) bulk geometry, with static 3D
 // spatial H^4 cross-sections explicitly separated from 4+1D Lorentzian brane equations.
 // Independent implementation mirroring `code/physics/gauss-codazzi-husk-gravity-and-desitter-drift.ts`.
 //
-// CLI: [--smoke | --full] [--out <path>]
+// CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{invert_real, symmetric_eigen_sorted};
+use clap::Parser;
+use serde_json::json;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs::File;
 use std::io::Write;
@@ -36,26 +40,8 @@ fn sigma_rs_tension() -> f64 {
     3.0 / (4.0 * PI * G5 * L_BULK)
 }
 
-fn fmt_f64(v: f64) -> String {
-    assert!(v.is_finite(), "Non-finite float encountered in JSON output");
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    let abs = v.abs();
-    if (1e-4..1e7).contains(&abs) {
-        format!("{v:.15}")
-    } else {
-        format!("{v:.15e}")
-    }
-}
-
-fn fmt_f64_vec(vals: &[f64]) -> String {
-    let items: Vec<String> = vals.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", items.join(", "))
-}
-
 // =================================================================================================
-// SHARED LINEAR ALGEBRA: HOUSEHOLDER TRIDIAGONALIZATION (TRED2) + IMPLICIT-SHIFTED QL (TQL2)
+// SHARED LINEAR ALGEBRA (BACKED BY `base::linalg` / `faer` / `nalgebra`)
 // =================================================================================================
 
 fn symmetric_eigenvalues(matrix: &[Vec<f64>], certify_vectors: bool) -> (Vec<f64>, f64) {
@@ -66,158 +52,11 @@ fn symmetric_eigenvalues(matrix: &[Vec<f64>], certify_vectors: bool) -> (Vec<f64
     if n == 1 {
         return (vec![matrix[0][0]], 0.0);
     }
-
-    let mut z = matrix.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i][k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i][l];
-            } else {
-                for k in 0..=l {
-                    z[i][k] /= scale;
-                    h += z[i][k] * z[i][k];
-                }
-                let f = z[i][l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i][l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    if certify_vectors {
-                        z[j][i] = z[i][j] / h;
-                    }
-                    let mut g_sum = 0.0_f64;
-                    for k in 0..=j {
-                        g_sum += z[j][k] * z[i][k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_sum += z[k][j] * z[i][k];
-                    }
-                    e[j] = g_sum / h;
-                    f_acc += e[j] * z[i][j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i][j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j][k] -= f_j * e[k] + g_j * z[i][k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i][l];
-        }
-        d[i] = h;
+    let mut flat = Vec::with_capacity(n * n);
+    for row in matrix {
+        flat.extend_from_slice(row);
     }
-    if certify_vectors {
-        d[0] = 0.0;
-    }
-    e[0] = 0.0;
-
-    if certify_vectors {
-        for i in 0..n {
-            if d[i] != 0.0 {
-                for j in 0..i {
-                    let mut g = 0.0_f64;
-                    for k in 0..i {
-                        g += z[i][k] * z[k][j];
-                    }
-                    for k in 0..i {
-                        z[k][j] -= g * z[k][i];
-                    }
-                }
-            }
-            d[i] = z[i][i];
-            z[i][i] = 1.0;
-            for j in 0..i {
-                z[j][i] = 0.0;
-                z[i][j] = 0.0;
-            }
-        }
-    } else {
-        for i in 0..n {
-            d[i] = z[i][i];
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    for l in 0..n {
-        let mut iter = 0_usize;
-        loop {
-            let mut m = l;
-            while m < n - 1 {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * if dd > 0.0 { dd } else { 1.0 } {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            assert!(iter <= 100, "tql2 failed to converge at l={l}, m={m}");
-
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            let signed_r = if g >= 0.0 { r } else { -r };
-            g = d[m] - d[l] + e[l] / (g + signed_r);
-
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                let t = (d[i] - g) * s + 2.0 * c * b;
-                p = s * t;
-                d[i + 1] = g + p;
-                g = c * t - b;
-
-                if certify_vectors {
-                    for row in z.iter_mut().take(n) {
-                        let f_k = row[i + 1];
-                        row[i + 1] = s * row[i] + c * f_k;
-                        row[i] = c * row[i] - s * f_k;
-                    }
-                }
-            }
-            if r == 0.0 && m > l {
-                continue;
-            }
-            d[l] -= p;
-            e[l] = g;
-            e[m] = 0.0;
-        }
-    }
-
+    let (d, z) = symmetric_eigen_sorted(n, &flat);
     let residual = if certify_vectors {
         let mut res_sq = 0.0_f64;
         let mut a_norm_sq = 0.0_f64;
@@ -231,9 +70,9 @@ fn symmetric_eigenvalues(matrix: &[Vec<f64>], certify_vectors: bool) -> (Vec<f64
             for i in 0..n {
                 let mut av = 0.0_f64;
                 for k in 0..n {
-                    av += matrix[i][k] * z[k][col];
+                    av += matrix[i][k] * z[k * n + col];
                 }
-                let diff = av - lam * z[i][col];
+                let diff = av - lam * z[i * n + col];
                 res_sq += diff * diff;
             }
         }
@@ -253,8 +92,6 @@ fn symmetric_eigenvalues(matrix: &[Vec<f64>], certify_vectors: bool) -> (Vec<f64
         let f_err = (frob_sq_mat - frob_sq_eig).abs() / (frob_sq_mat + 1.0);
         tr_err.max(f_err)
     };
-
-    d.sort_by(|a, b| a.total_cmp(b));
     (d, residual)
 }
 
@@ -272,44 +109,17 @@ fn linear_regression_slope(xs: &[f64], ys: &[f64]) -> f64 {
 }
 
 fn invert_4x4(m: [[f64; 4]; 4]) -> [[f64; 4]; 4] {
-    let mut a = [[0.0_f64; 8]; 4];
+    let mut flat = [0.0_f64; 16];
     for i in 0..4 {
         for j in 0..4 {
-            a[i][j] = m[i][j];
-            a[i][j + 4] = if i == j { 1.0 } else { 0.0 };
+            flat[i * 4 + j] = m[i][j];
         }
     }
-    for col in 0..4 {
-        let mut piv = col;
-        let mut max_v = a[col][col].abs();
-        for row in (col + 1)..4 {
-            let v = a[row][col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        assert!(max_v > 1e-14, "Singular 4x4 metric in invert_4x4");
-        if piv != col {
-            a.swap(piv, col);
-        }
-        let diag = a[col][col];
-        for j in col..8 {
-            a[col][j] /= diag;
-        }
-        for row in 0..4 {
-            if row != col {
-                let fac = a[row][col];
-                for j in col..8 {
-                    a[row][j] -= fac * a[col][j];
-                }
-            }
-        }
-    }
+    let inv_flat = invert_real(4, &flat).expect("Singular 4x4 metric in invert_4x4");
     let mut inv = [[0.0_f64; 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            inv[i][j] = a[i][j + 4];
+            inv[i][j] = inv_flat[i * 4 + j];
         }
     }
     inv
@@ -2509,279 +2319,274 @@ fn run_engine(smoke: bool) -> String {
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if smoke { "smoke" } else { "full" };
 
-    let mut out = String::with_capacity(40960);
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{mode_str}\",\n"));
-    out.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-    out.push_str("  \"constants\": {\n");
-    out.push_str(&format!("    \"lambda_r\": {},\n", fmt_f64(lambda_r())));
-    out.push_str(&format!("    \"k_warp\": {},\n", fmt_f64(k_warp())));
-    out.push_str(&format!("    \"l_bulk\": {},\n", fmt_f64(L_BULK)));
-    out.push_str(&format!("    \"g5\": {},\n", fmt_f64(G5)));
-    out.push_str(&format!("    \"g4\": {},\n", fmt_f64(G4)));
-    out.push_str(&format!("    \"sigma_rs_tension\": {},\n", fmt_f64(sigma_rs_tension())));
-    out.push_str(&format!("    \"ads5_lambda_5\": {}\n", fmt_f64(-6.0 / (L_BULK * L_BULK))));
-    out.push_str("  },\n");
+    let radial_sample_rows: Vec<serde_json::Value> = radial_samples
+        .iter()
+        .map(|row| {
+            json!({
+                "r": row.0, "z": row.1, "dz_dr": row.2, "w_factor": row.3,
+                "k_tr": row.4, "ricci_scalar_intrinsic": row.5,
+                "ricci_scalar_gauss": row.6, "gauss_residual": row.7,
+                "spatial_bending_rr": row.8,
+            })
+        })
+        .collect();
+    let impact_sample_rows: Vec<serde_json::Value> = impact_rows
+        .iter()
+        .map(|row| {
+            json!({
+                "b": row.0, "delta_theta_husk": row.1, "delta_theta_gr_1pn": row.2,
+                "delta_theta_rigid5d": row.3, "delta_theta_scalar": row.4,
+                "gamma_eff_husk": row.5, "shapiro_husk": row.6, "shapiro_scalar": row.7,
+            })
+        })
+        .collect();
+    let lt_sample_rows: Vec<serde_json::Value> = lt
+        .sample_rows
+        .iter()
+        .map(|row| {
+            json!({
+                "r": row.0, "g0phi_num": row.1, "g0phi_exact": row.2,
+                "omega_eq_num": row.3, "omega_eq_exact": row.4, "omega_pole_num": row.5,
+            })
+        })
+        .collect();
+    let tension_rows_json: Vec<serde_json::Value> = ads5_tension_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "sigma_over_sigma_rs": r.sigma_over_sigma_rs,
+                "extrinsic_c": r.extrinsic_c,
+                "hubble_h": r.hubble_h,
+                "ricci_scalar_4d": r.ricci_scalar_4d,
+                "lambda_eff": r.lambda_eff,
+                "equation_of_state_w": r.equation_of_state_w,
+                "horizon_radius": r.horizon_radius,
+                "deceleration_q": r.deceleration_q,
+                "max_gauss_codazzi_4d_residual": r.max_gauss_codazzi_4d_residual,
+                "max_frw_einstein_residual": r.max_frw_einstein_residual,
+                "is_desitter": r.is_desitter,
+                "is_minkowski": r.is_minkowski,
+                "is_ads4": r.is_ads4,
+            })
+        })
+        .collect();
+    let ultrastatic_rows_json: Vec<serde_json::Value> = ultrastatic_rows
+        .iter()
+        .map(|u| {
+            json!({
+                "v_d": u.v_d,
+                "gamma_d": u.gamma_d,
+                "k_tautau": u.k_tautau,
+                "k_spatial_coeff": u.k_spatial_coeff,
+                "israel_rho": u.israel_rho,
+                "israel_pressure": u.israel_pressure,
+                "equation_of_state_w": u.equation_of_state_w,
+                "w_deviation_from_vacuum": u.w_deviation_from_vacuum,
+                "bulk_ads5_einstein_violation": u.bulk_ads5_einstein_violation,
+            })
+        })
+        .collect();
+    let warp_rows_json: Vec<serde_json::Value> = warp_rows
+        .iter()
+        .map(|w| {
+            json!({
+                "v_eff": w.v_eff,
+                "h_disc": w.h_disc,
+                "step_ratio": w.step_ratio,
+                "centered_q_dt1": w.centered_q_dt1,
+                "centered_q_dt01": w.centered_q_dt01,
+                "log_diff_q": w.log_diff_q,
+                "horizon_shells": w.horizon_shells,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"part_1_gauss_codazzi_husk_gravity\": {\n");
-    out.push_str("    \"flat_horosphere_3d_spatial_control\": {\n");
-    out.push_str(&format!("      \"max_ricci_err\": {},\n", fmt_f64(flat_max_ric)));
-    out.push_str(&format!("      \"max_einstein_err\": {},\n", fmt_f64(flat_max_ein)));
-    out.push_str(&format!("      \"max_spatial_bending_stress_err\": {},\n", fmt_f64(flat_max_bend)));
-    out.push_str(&format!("      \"mean_curvature_k3\": {},\n", fmt_f64(flat_ev.k_tr)));
-    out.push_str(&format!("      \"spatial_trace_residual\": {}\n", fmt_f64(flat_ev.spatial_trace_residual)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"totally_geodesic_h3_control\": {\n");
-    out.push_str(&format!("      \"max_extrinsic_k_err\": {},\n", fmt_f64(geo_k_err)));
-    out.push_str(&format!("      \"scalar_curvature\": {},\n", fmt_f64(geo_scalar)));
-    out.push_str(&format!("      \"max_gauss_residual\": {}\n", fmt_f64(geo_gauss_res)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"ads5_4d_brane_sms_verification\": {\n");
-    out.push_str(&format!("      \"minkowski_k_tr\": {},\n", fmt_f64(ads5_sms.minkowski_k_tr)));
-    out.push_str(&format!("      \"minkowski_einstein_err\": {},\n", fmt_f64(ads5_sms.minkowski_einstein_err)));
-    out.push_str(&format!("      \"minkowski_israel_trace_residual\": {},\n", fmt_f64(ads5_sms.minkowski_israel_trace_residual)));
-    out.push_str(&format!("      \"minkowski_matter_stress_err\": {},\n", fmt_f64(ads5_sms.minkowski_matter_stress_err)));
-    out.push_str(&format!("      \"geodesic_ads4_ricci_scalar\": {},\n", fmt_f64(ads5_sms.geodesic_ads4_ricci_scalar)));
-    out.push_str(&format!("      \"geodesic_ads4_einstein_err\": {},\n", fmt_f64(ads5_sms.geodesic_ads4_einstein_err)));
-    out.push_str(&format!("      \"sms_tensor_identity_residual\": {},\n", fmt_f64(ads5_sms.sms_tensor_identity_residual)));
-    out.push_str(&format!("      \"sms_israel_trace_residual\": {},\n", fmt_f64(ads5_sms.sms_israel_trace_residual)));
-    out.push_str(&format!("      \"sms_metric_inv_err\": {}\n", fmt_f64(ads5_sms.sms_metric_inv_err)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"radial_bent_husk_grid\": {\n");
-    out.push_str(&format!("      \"n_points\": {n_radial_husk},\n"));
-    out.push_str(&format!("      \"mass_m\": {},\n", fmt_f64(mass_strong)));
-    out.push_str(&format!("      \"source_sigma\": {},\n", fmt_f64(sigma_plummer)));
-    out.push_str(&format!("      \"max_gauss_equation_residual\": {},\n", fmt_f64(max_rad_gauss_res)));
-    out.push_str(&format!("      \"max_spatial_trace_residual\": {},\n", fmt_f64(max_rad_trace_res)));
-    out.push_str(&format!("      \"max_normal_unit_err\": {},\n", fmt_f64(max_rad_norm_unit)));
-    out.push_str(&format!("      \"max_normal_ortho_err\": {},\n", fmt_f64(max_rad_norm_ortho)));
-    out.push_str(&format!("      \"max_metric_inv_err\": {},\n", fmt_f64(max_rad_inv_err)));
-    out.push_str(&format!("      \"peak_bending_abs_z\": {},\n", fmt_f64(peak_abs_z)));
-    out.push_str(&format!("      \"peak_ricci_scalar_abs\": {},\n", fmt_f64(peak_abs_ricci)));
-    out.push_str("      \"sample_rows\": [\n");
-    for (i, row) in radial_samples.iter().enumerate() {
-        let comma = if i + 1 < radial_samples.len() { "," } else { "" };
-        out.push_str(&format!(
-            "        {{\"r\": {}, \"z\": {}, \"dz_dr\": {}, \"w_factor\": {}, \"k_tr\": {}, \"ricci_scalar_intrinsic\": {}, \"ricci_scalar_gauss\": {}, \"gauss_residual\": {}, \"spatial_bending_rr\": {}}}{comma}\n",
-            fmt_f64(row.0), fmt_f64(row.1), fmt_f64(row.2), fmt_f64(row.3),
-            fmt_f64(row.4), fmt_f64(row.5), fmt_f64(row.6), fmt_f64(row.7), fmt_f64(row.8),
-        ));
-    }
-    out.push_str("      ]\n");
-    out.push_str("    },\n");
-
-    out.push_str("    \"anisotropic_3d_bent_husk\": {\n");
-    out.push_str(&format!("      \"n_grid_points\": {},\n", aniso_side * aniso_side * aniso_side));
-    out.push_str(&format!("      \"amplitude\": {},\n", fmt_f64(aniso_amp)));
-    out.push_str(&format!("      \"max_gauss_tensor_residual\": {},\n", fmt_f64(aniso_max_gauss)));
-    out.push_str(&format!("      \"max_spatial_trace_residual\": {},\n", fmt_f64(aniso_max_trace)));
-    out.push_str(&format!("      \"max_ricci_frob\": {},\n", fmt_f64(aniso_max_ric_frob)));
-    out.push_str(&format!("      \"max_einstein_frob\": {}\n", fmt_f64(aniso_max_ein_frob)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"ads5_bulk_brane_bvp_and_geodesics\": {\n");
-    out.push_str(&format!("      \"g4_m\": {},\n", fmt_f64(gm_ppn)));
-    out.push_str(&format!("      \"l_kk\": {},\n", fmt_f64(l_kk)));
-    out.push_str(&format!("      \"a_source\": {},\n", fmt_f64(a_source)));
-    out.push_str(&format!("      \"du_target\": {},\n", fmt_f64(bvp.du_target)));
-    out.push_str(&format!("      \"n_k\": {},\n", bvp.k_grid.len() - 1));
-    out.push_str(&format!("      \"x_shapiro\": {},\n", fmt_f64(x_shapiro)));
-    out.push_str(&format!("      \"max_bulk_ode_residual\": {},\n", fmt_f64(bvp.max_ode_residual)));
-    out.push_str(&format!("      \"zero_mode_rel_err\": {},\n", fmt_f64(zero_mode_rel_err)));
-    out.push_str(&format!("      \"kk_tail_ratio_h00_at_r5\": {},\n", fmt_f64(kk_tail_ratio_h00)));
-    out.push_str(&format!("      \"kk_tail_ratio_hss_at_r5\": {},\n", fmt_f64(kk_tail_ratio_hss)));
-    out.push_str(&format!("      \"kk_tail_ratio_h00_at_r10\": {},\n", fmt_f64(kk_tail_ratio_h00_r10)));
-    out.push_str(&format!("      \"kk_tail_ratio_hss_at_r10\": {},\n", fmt_f64(kk_tail_ratio_hss_r10)));
-    out.push_str(&format!("      \"pde_metric_gamma_bent_r50\": {},\n", fmt_f64(pde_metric_gamma_bent)));
-    out.push_str(&format!("      \"pde_metric_gamma_rigid_r50\": {},\n", fmt_f64(pde_metric_gamma_rigid)));
-    out.push_str(&format!("      \"pde_metric_gamma_scalar_r50\": {},\n", fmt_f64(pde_metric_gamma_scalar)));
-    out.push_str(&format!("      \"kepler_gm_ratio_rigid_to_bent\": {},\n", fmt_f64(gm_kepler_rigid_raw / gm_kepler_bent)));
-    out.push_str(&format!("      \"bent_husk_gamma_from_deflection\": {},\n", fmt_f64(bent_husk_gamma_defl)));
-    out.push_str(&format!("      \"bent_husk_gamma_from_shapiro\": {},\n", fmt_f64(bent_husk_gamma_shap)));
-    out.push_str(&format!("      \"rigid_5d_brane_gamma_from_deflection\": {},\n", fmt_f64(rigid_5d_gamma_defl)));
-    out.push_str(&format!("      \"scalar_lapse_gamma_from_deflection\": {},\n", fmt_f64(scalar_lapse_gamma_defl)));
-    out.push_str(&format!("      \"deflection_ratio_husk_to_scalar\": {},\n", fmt_f64(defl_ratio_husk_scalar)));
-    out.push_str(&format!("      \"deflection_ratio_husk_to_rigid5d\": {},\n", fmt_f64(defl_ratio_husk_rigid)));
-    out.push_str(&format!("      \"shapiro_ratio_husk_to_scalar\": {},\n", fmt_f64(shap_ratio_husk_scalar)));
-    out.push_str("      \"impact_rows\": [\n");
-    for (i, row) in impact_rows.iter().enumerate() {
-        let comma = if i + 1 < impact_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "        {{\"b\": {}, \"delta_theta_husk\": {}, \"delta_theta_gr_1pn\": {}, \"delta_theta_rigid5d\": {}, \"delta_theta_scalar\": {}, \"gamma_eff_husk\": {}, \"shapiro_husk\": {}, \"shapiro_scalar\": {}}}{comma}\n",
-            fmt_f64(row.0), fmt_f64(row.1), fmt_f64(row.2), fmt_f64(row.3),
-            fmt_f64(row.4), fmt_f64(row.5), fmt_f64(row.6), fmt_f64(row.7),
-        ));
-    }
-    out.push_str("      ]\n");
-    out.push_str("    },\n");
-
-    out.push_str("    \"lense_thirring_4d_effective_ode\": {\n");
-    out.push_str(&format!("      \"n_radial\": {lt_n},\n"));
-    out.push_str(&format!("      \"spin_j\": {},\n", fmt_f64(0.005)));
-    out.push_str(&format!("      \"source_radius\": {},\n", fmt_f64(1.0)));
-    out.push_str(&format!("      \"max_g0phi_dipole_rel_err\": {},\n", fmt_f64(lt.max_g0phi_rel_err)));
-    out.push_str(&format!("      \"equatorial_log_slope\": {},\n", fmt_f64(lt.equatorial_log_slope)));
-    out.push_str(&format!("      \"polar_to_equatorial_ratio\": {},\n", fmt_f64(lt.polar_to_equatorial_ratio)));
-    out.push_str(&format!("      \"static_j0_control_max_omega\": {},\n", fmt_f64(lt.static_j0_max_omega)));
-    out.push_str(&format!("      \"d4_stencil_o4_isotropy_ratio_vs_cubic\": {},\n", fmt_f64(d4_iso_ratio)));
-    out.push_str("      \"sample_rows\": [\n");
-    for (i, row) in lt.sample_rows.iter().enumerate() {
-        let comma = if i + 1 < lt.sample_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "        {{\"r\": {}, \"g0phi_num\": {}, \"g0phi_exact\": {}, \"omega_eq_num\": {}, \"omega_eq_exact\": {}, \"omega_pole_num\": {}}}{comma}\n",
-            fmt_f64(row.0), fmt_f64(row.1), fmt_f64(row.2), fmt_f64(row.3), fmt_f64(row.4), fmt_f64(row.5),
-        ));
-    }
-    out.push_str("      ]\n");
-    out.push_str("    },\n");
-
-    out.push_str("    \"spin2_tt_delta_k_wave_check\": {\n");
-    out.push_str(&format!("      \"n_grid\": {gw_grid},\n"));
-    out.push_str(&format!("      \"n_steps\": {gw_steps},\n"));
-    out.push_str(&format!("      \"max_transversality_err\": {},\n", fmt_f64(gw.max_transversality_err)));
-    out.push_str(&format!("      \"max_tracelessness_err\": {},\n", fmt_f64(gw.max_tracelessness_err)));
-    out.push_str(&format!("      \"polarization_orthonormality_err\": {},\n", fmt_f64(gw.polarization_orthonormality_err)));
-    out.push_str(&format!("      \"helicity_spin2_rotation_err\": {},\n", fmt_f64(gw.helicity_spin2_rotation_err)));
-    out.push_str(&format!("      \"zero_mode_delta_k_israel_vacuum_err\": {},\n", fmt_f64(gw.zero_mode_delta_k_israel_vacuum_err)));
-    out.push_str(&format!("      \"measured_speed_h_plus\": {},\n", fmt_f64(gw.measured_speed_h_plus)));
-    out.push_str(&format!("      \"measured_speed_h_cross\": {},\n", fmt_f64(gw.measured_speed_h_cross)));
-    out.push_str(&format!("      \"symplectic_energy_drift\": {},\n", fmt_f64(gw.symplectic_energy_drift)));
-    out.push_str(&format!("      \"d4_vs_cubic_dispersion_anisotropy_ratio\": {}\n", fmt_f64(gw.d4_vs_cubic_dispersion_anisotropy_ratio)));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"part_2_ads5_desitter_brane_embedding\": {\n");
-    out.push_str(&format!("    \"l_bulk\": {},\n", fmt_f64(L_BULK)));
-    out.push_str(&format!("    \"sigma_rs\": {},\n", fmt_f64(sigma_rs_tension())));
-    out.push_str("    \"tension_rows\": [\n");
-    for (i, r) in ads5_tension_rows.iter().enumerate() {
-        let comma = if i + 1 < ads5_tension_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"sigma_over_sigma_rs\": {}, \"extrinsic_c\": {}, \"hubble_h\": {}, \"ricci_scalar_4d\": {}, \"lambda_eff\": {}, \"equation_of_state_w\": {}, \"horizon_radius\": {}, \"deceleration_q\": {}, \"max_gauss_codazzi_4d_residual\": {}, \"max_frw_einstein_residual\": {}, \"is_desitter\": {}, \"is_minkowski\": {}, \"is_ads4\": {}}}{comma}\n",
-            fmt_f64(r.sigma_over_sigma_rs), fmt_f64(r.extrinsic_c), fmt_f64(r.hubble_h),
-            fmt_f64(r.ricci_scalar_4d), fmt_f64(r.lambda_eff), fmt_f64(r.equation_of_state_w),
-            fmt_f64(r.horizon_radius), fmt_f64(r.deceleration_q),
-            fmt_f64(r.max_gauss_codazzi_4d_residual), fmt_f64(r.max_frw_einstein_residual),
-            r.is_desitter, r.is_minkowski, r.is_ads4,
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!("    \"minkowski_control_lambda_eff\": {},\n", fmt_f64(minkowski_row.lambda_eff)));
-    out.push_str(&format!("    \"minkowski_control_ricci_4d\": {},\n", fmt_f64(minkowski_row.ricci_scalar_4d)));
-    out.push_str(&format!("    \"ads4_control_lambda_eff\": {},\n", fmt_f64(ads4_row.lambda_eff)));
-    out.push_str("    \"ultrastatic_rxh4_negative_control\": [\n");
-    for (i, u) in ultrastatic_rows.iter().enumerate() {
-        let comma = if i + 1 < ultrastatic_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"v_d\": {}, \"gamma_d\": {}, \"k_tautau\": {}, \"k_spatial_coeff\": {}, \"israel_rho\": {}, \"israel_pressure\": {}, \"equation_of_state_w\": {}, \"w_deviation_from_vacuum\": {}, \"bulk_ads5_einstein_violation\": {}}}{comma}\n",
-            fmt_f64(u.v_d), fmt_f64(u.gamma_d), fmt_f64(u.k_tautau), fmt_f64(u.k_spatial_coeff),
-            fmt_f64(u.israel_rho), fmt_f64(u.israel_pressure), fmt_f64(u.equation_of_state_w),
-            fmt_f64(u.w_deviation_from_vacuum), fmt_f64(u.bulk_ads5_einstein_violation),
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str("    \"discrete_warp_shell_rows\": [\n");
-    for (i, w) in warp_rows.iter().enumerate() {
-        let comma = if i + 1 < warp_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"v_eff\": {}, \"h_disc\": {}, \"step_ratio\": {}, \"centered_q_dt1\": {}, \"centered_q_dt01\": {}, \"log_diff_q\": {}, \"horizon_shells\": {}}}{comma}\n",
-            fmt_f64(w.v_eff), fmt_f64(w.h_disc), fmt_f64(w.step_ratio), fmt_f64(w.centered_q_dt1),
-            fmt_f64(w.centered_q_dt01), fmt_f64(w.log_diff_q), fmt_f64(w.horizon_shells),
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str("    \"tier_c_observed_h0_over_mpl_order\": 1e-61,\n");
-    out.push_str("    \"tier_c_observed_lambda_over_mpl2_order\": 1e-122\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"part_3_spectral_dimension_phase_collapse\": {\n");
-    out.push_str(&format!("    \"sigmas\": {},\n", fmt_f64_vec(&sigmas)));
-    out.push_str("    \"flat_3d_horosphere\": {\n");
-    out.push_str(&format!("      \"l_primary\": {flat_l_prim},\n"));
-    out.push_str(&format!("      \"n_vertices\": {},\n", flat_l_prim * flat_l_prim * flat_l_prim));
-    out.push_str(&format!("      \"l_asymptotic\": {flat_l_asym},\n"));
-    out.push_str(&format!("      \"product_additivity_max_err\": {},\n", fmt_f64(prod_add_err)));
-    out.push_str(&format!("      \"primary_window_ds\": {},\n", fmt_f64(flat_prim_window_ds)));
-    out.push_str(&format!("      \"asymptotic_ir_plateau_ds\": {},\n", fmt_f64(flat_asym_plateau_ds)));
-    out.push_str(&format!("      \"curve_primary\": {},\n", fmt_f64_vec(&flat_curve_prim)));
-    out.push_str(&format!("      \"curve_asymptotic\": {}\n", fmt_f64_vec(&flat_curve_asym)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"bent_3d_gauss_codazzi_husk\": {\n");
-    out.push_str(&format!("      \"l_grid\": {bent_l},\n"));
-    out.push_str(&format!("      \"n_vertices\": {},\n", bent_l * bent_l * bent_l));
-    out.push_str(&format!("      \"curvature_amplitude\": {},\n", fmt_f64(bent_amp)));
-    out.push_str(&format!("      \"max_offdiag_h_inv\": {},\n", fmt_f64(bent_max_offdiag_h_inv)));
-    out.push_str(&format!("      \"parity_block_vs_full_max_err\": {},\n", fmt_f64(parity_vs_full_err)));
-    out.push_str(&format!("      \"eigen_residual_max\": {},\n", fmt_f64(bent_eig_res)));
-    out.push_str(&format!("      \"window_ds\": {},\n", fmt_f64(bent_window_ds)));
-    out.push_str(&format!("      \"delta_ds_vs_flat\": {},\n", fmt_f64(delta_ds_bent_vs_flat)));
-    out.push_str(&format!("      \"curve\": {}\n", fmt_f64_vec(&bent_curve)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"d4_4d_honeycomb_patch\": {\n");
-    out.push_str(&format!("      \"l_primary\": {d4_l_prim},\n"));
-    out.push_str(&format!("      \"n_vertices\": {},\n", d4_l_prim.pow(4)));
-    out.push_str(&format!("      \"l_asymptotic\": {d4_l_asym},\n"));
-    out.push_str(&format!("      \"primary_window_ds\": {},\n", fmt_f64(d4_prim_window_ds)));
-    out.push_str(&format!("      \"asymptotic_ir_plateau_ds\": {},\n", fmt_f64(d4_asym_plateau_ds)));
-    out.push_str(&format!("      \"curve_primary\": {},\n", fmt_f64_vec(&d4_curve_prim)));
-    out.push_str(&format!("      \"curve_asymptotic\": {}\n", fmt_f64_vec(&d4_curve_asym)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"neg_control_a_branched_polymer\": {\n");
-    out.push_str(&format!("      \"vicsek_generation\": {vicsek_gen},\n"));
-    out.push_str(&format!("      \"vicsek_n_vertices\": {vicsek_n},\n"));
-    out.push_str(&format!("      \"vicsek_exact_ds_asymptotic\": {},\n", fmt_f64(vicsek_exact_asymptotic)));
-    out.push_str(&format!("      \"vicsek_max_ds\": {},\n", fmt_f64(vicsek_max_ds)));
-    out.push_str(&format!("      \"vicsek_ir_mean_ds\": {},\n", fmt_f64(vicsek_ir_mean_ds)));
-    out.push_str(&format!("      \"vicsek_eigen_residual\": {},\n", fmt_f64(vicsek_res)));
-    out.push_str(&format!("      \"vicsek_curve\": {},\n", fmt_f64_vec(&vicsek_curve)));
-    out.push_str(&format!("      \"hyperbolic_tree_degree\": {hyp_z},\n"));
-    out.push_str(&format!("      \"hyperbolic_tree_spectral_gap\": {},\n", fmt_f64(hyp_gap)));
-    out.push_str(&format!("      \"hyperbolic_tree_ds_sigma10\": {},\n", fmt_f64(hyp_ds_10)));
-    out.push_str(&format!("      \"hyperbolic_tree_ds_sigma50\": {},\n", fmt_f64(hyp_ds_50)));
-    out.push_str(&format!("      \"hyperbolic_tree_linear_slope\": {},\n", fmt_f64(hyp_slope)));
-    out.push_str(&format!("      \"hyperbolic_tree_curve\": {}\n", fmt_f64_vec(&hyp_curve)));
-    out.push_str("    },\n");
-
-    out.push_str("    \"neg_control_b_crumpled_complete_graph\": {\n");
-    out.push_str(&format!("      \"n_vertices\": {kn_n},\n"));
-    out.push_str(&format!("      \"peak_ds_normalized\": {},\n", fmt_f64(kn_peak_ds)));
-    out.push_str(&format!("      \"sigma_at_peak_normalized\": {},\n", fmt_f64(kn_sigma_peak)));
-    out.push_str(&format!("      \"ds_at_sigma12_normalized\": {},\n", fmt_f64(kn_ds_12)));
-    out.push_str(&format!("      \"ds_at_sigma20_normalized\": {},\n", fmt_f64(kn_ds_20)));
-    out.push_str(&format!("      \"curve_normalized\": {},\n", fmt_f64_vec(&kn_curve_norm)));
-    out.push_str(&format!("      \"ds_at_sigma1_unnormalized\": {}\n", fmt_f64(kn_ds_1_unnorm)));
-    out.push_str("    }\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-
-    out
+    let payload = json!({
+        "mode": mode_str,
+        "wall_ms": wall_ms,
+        "constants": {
+            "lambda_r": lambda_r(),
+            "k_warp": k_warp(),
+            "l_bulk": L_BULK,
+            "g5": G5,
+            "g4": G4,
+            "sigma_rs_tension": sigma_rs_tension(),
+            "ads5_lambda_5": -6.0 / (L_BULK * L_BULK),
+        },
+        "part_1_gauss_codazzi_husk_gravity": {
+            "flat_horosphere_3d_spatial_control": {
+                "max_ricci_err": flat_max_ric,
+                "max_einstein_err": flat_max_ein,
+                "max_spatial_bending_stress_err": flat_max_bend,
+                "mean_curvature_k3": flat_ev.k_tr,
+                "spatial_trace_residual": flat_ev.spatial_trace_residual,
+            },
+            "totally_geodesic_h3_control": {
+                "max_extrinsic_k_err": geo_k_err,
+                "scalar_curvature": geo_scalar,
+                "max_gauss_residual": geo_gauss_res,
+            },
+            "ads5_4d_brane_sms_verification": {
+                "minkowski_k_tr": ads5_sms.minkowski_k_tr,
+                "minkowski_einstein_err": ads5_sms.minkowski_einstein_err,
+                "minkowski_israel_trace_residual": ads5_sms.minkowski_israel_trace_residual,
+                "minkowski_matter_stress_err": ads5_sms.minkowski_matter_stress_err,
+                "geodesic_ads4_ricci_scalar": ads5_sms.geodesic_ads4_ricci_scalar,
+                "geodesic_ads4_einstein_err": ads5_sms.geodesic_ads4_einstein_err,
+                "sms_tensor_identity_residual": ads5_sms.sms_tensor_identity_residual,
+                "sms_israel_trace_residual": ads5_sms.sms_israel_trace_residual,
+                "sms_metric_inv_err": ads5_sms.sms_metric_inv_err,
+            },
+            "radial_bent_husk_grid": {
+                "n_points": n_radial_husk,
+                "mass_m": mass_strong,
+                "source_sigma": sigma_plummer,
+                "max_gauss_equation_residual": max_rad_gauss_res,
+                "max_spatial_trace_residual": max_rad_trace_res,
+                "max_normal_unit_err": max_rad_norm_unit,
+                "max_normal_ortho_err": max_rad_norm_ortho,
+                "max_metric_inv_err": max_rad_inv_err,
+                "peak_bending_abs_z": peak_abs_z,
+                "peak_ricci_scalar_abs": peak_abs_ricci,
+                "sample_rows": radial_sample_rows,
+            },
+            "anisotropic_3d_bent_husk": {
+                "n_grid_points": aniso_side * aniso_side * aniso_side,
+                "amplitude": aniso_amp,
+                "max_gauss_tensor_residual": aniso_max_gauss,
+                "max_spatial_trace_residual": aniso_max_trace,
+                "max_ricci_frob": aniso_max_ric_frob,
+                "max_einstein_frob": aniso_max_ein_frob,
+            },
+            "ads5_bulk_brane_bvp_and_geodesics": {
+                "g4_m": gm_ppn,
+                "l_kk": l_kk,
+                "a_source": a_source,
+                "du_target": bvp.du_target,
+                "n_k": bvp.k_grid.len() - 1,
+                "x_shapiro": x_shapiro,
+                "max_bulk_ode_residual": bvp.max_ode_residual,
+                "zero_mode_rel_err": zero_mode_rel_err,
+                "kk_tail_ratio_h00_at_r5": kk_tail_ratio_h00,
+                "kk_tail_ratio_hss_at_r5": kk_tail_ratio_hss,
+                "kk_tail_ratio_h00_at_r10": kk_tail_ratio_h00_r10,
+                "kk_tail_ratio_hss_at_r10": kk_tail_ratio_hss_r10,
+                "pde_metric_gamma_bent_r50": pde_metric_gamma_bent,
+                "pde_metric_gamma_rigid_r50": pde_metric_gamma_rigid,
+                "pde_metric_gamma_scalar_r50": pde_metric_gamma_scalar,
+                "kepler_gm_ratio_rigid_to_bent": gm_kepler_rigid_raw / gm_kepler_bent,
+                "bent_husk_gamma_from_deflection": bent_husk_gamma_defl,
+                "bent_husk_gamma_from_shapiro": bent_husk_gamma_shap,
+                "rigid_5d_brane_gamma_from_deflection": rigid_5d_gamma_defl,
+                "scalar_lapse_gamma_from_deflection": scalar_lapse_gamma_defl,
+                "deflection_ratio_husk_to_scalar": defl_ratio_husk_scalar,
+                "deflection_ratio_husk_to_rigid5d": defl_ratio_husk_rigid,
+                "shapiro_ratio_husk_to_scalar": shap_ratio_husk_scalar,
+                "impact_rows": impact_sample_rows,
+            },
+            "lense_thirring_4d_effective_ode": {
+                "n_radial": lt_n,
+                "spin_j": 0.005,
+                "source_radius": 1.0,
+                "max_g0phi_dipole_rel_err": lt.max_g0phi_rel_err,
+                "equatorial_log_slope": lt.equatorial_log_slope,
+                "polar_to_equatorial_ratio": lt.polar_to_equatorial_ratio,
+                "static_j0_control_max_omega": lt.static_j0_max_omega,
+                "d4_stencil_o4_isotropy_ratio_vs_cubic": d4_iso_ratio,
+                "sample_rows": lt_sample_rows,
+            },
+            "spin2_tt_delta_k_wave_check": {
+                "n_grid": gw_grid,
+                "n_steps": gw_steps,
+                "max_transversality_err": gw.max_transversality_err,
+                "max_tracelessness_err": gw.max_tracelessness_err,
+                "polarization_orthonormality_err": gw.polarization_orthonormality_err,
+                "helicity_spin2_rotation_err": gw.helicity_spin2_rotation_err,
+                "zero_mode_delta_k_israel_vacuum_err": gw.zero_mode_delta_k_israel_vacuum_err,
+                "measured_speed_h_plus": gw.measured_speed_h_plus,
+                "measured_speed_h_cross": gw.measured_speed_h_cross,
+                "symplectic_energy_drift": gw.symplectic_energy_drift,
+                "d4_vs_cubic_dispersion_anisotropy_ratio": gw.d4_vs_cubic_dispersion_anisotropy_ratio,
+            },
+        },
+        "part_2_ads5_desitter_brane_embedding": {
+            "l_bulk": L_BULK,
+            "sigma_rs": sigma_rs_tension(),
+            "tension_rows": tension_rows_json,
+            "minkowski_control_lambda_eff": minkowski_row.lambda_eff,
+            "minkowski_control_ricci_4d": minkowski_row.ricci_scalar_4d,
+            "ads4_control_lambda_eff": ads4_row.lambda_eff,
+            "ultrastatic_rxh4_negative_control": ultrastatic_rows_json,
+            "discrete_warp_shell_rows": warp_rows_json,
+            "tier_c_observed_h0_over_mpl_order": 1e-61_f64,
+            "tier_c_observed_lambda_over_mpl2_order": 1e-122_f64,
+        },
+        "part_3_spectral_dimension_phase_collapse": {
+            "sigmas": sigmas,
+            "flat_3d_horosphere": {
+                "l_primary": flat_l_prim,
+                "n_vertices": flat_l_prim * flat_l_prim * flat_l_prim,
+                "l_asymptotic": flat_l_asym,
+                "product_additivity_max_err": prod_add_err,
+                "primary_window_ds": flat_prim_window_ds,
+                "asymptotic_ir_plateau_ds": flat_asym_plateau_ds,
+                "curve_primary": flat_curve_prim,
+                "curve_asymptotic": flat_curve_asym,
+            },
+            "bent_3d_gauss_codazzi_husk": {
+                "l_grid": bent_l,
+                "n_vertices": bent_l * bent_l * bent_l,
+                "curvature_amplitude": bent_amp,
+                "max_offdiag_h_inv": bent_max_offdiag_h_inv,
+                "parity_block_vs_full_max_err": parity_vs_full_err,
+                "eigen_residual_max": bent_eig_res,
+                "window_ds": bent_window_ds,
+                "delta_ds_vs_flat": delta_ds_bent_vs_flat,
+                "curve": bent_curve,
+            },
+            "d4_4d_honeycomb_patch": {
+                "l_primary": d4_l_prim,
+                "n_vertices": d4_l_prim.pow(4),
+                "l_asymptotic": d4_l_asym,
+                "primary_window_ds": d4_prim_window_ds,
+                "asymptotic_ir_plateau_ds": d4_asym_plateau_ds,
+                "curve_primary": d4_curve_prim,
+                "curve_asymptotic": d4_curve_asym,
+            },
+            "neg_control_a_branched_polymer": {
+                "vicsek_generation": vicsek_gen,
+                "vicsek_n_vertices": vicsek_n,
+                "vicsek_exact_ds_asymptotic": vicsek_exact_asymptotic,
+                "vicsek_max_ds": vicsek_max_ds,
+                "vicsek_ir_mean_ds": vicsek_ir_mean_ds,
+                "vicsek_eigen_residual": vicsek_res,
+                "vicsek_curve": vicsek_curve,
+                "hyperbolic_tree_degree": hyp_z,
+                "hyperbolic_tree_spectral_gap": hyp_gap,
+                "hyperbolic_tree_ds_sigma10": hyp_ds_10,
+                "hyperbolic_tree_ds_sigma50": hyp_ds_50,
+                "hyperbolic_tree_linear_slope": hyp_slope,
+                "hyperbolic_tree_curve": hyp_curve,
+            },
+            "neg_control_b_crumpled_complete_graph": {
+                "n_vertices": kn_n,
+                "peak_ds_normalized": kn_peak_ds,
+                "sigma_at_peak_normalized": kn_sigma_peak,
+                "ds_at_sigma12_normalized": kn_ds_12,
+                "ds_at_sigma20_normalized": kn_ds_20,
+                "curve_normalized": kn_curve_norm,
+                "ds_at_sigma1_unnormalized": kn_ds_1_unnorm,
+            },
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("Failed to serialize JSON output")
 }
 
+/// CLI options supporting `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--full" => smoke = false,
-            "--out" => {
-                i += 1;
-                assert!(i < args.len(), "--out requires a path argument");
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("Unknown CLI flag: {other}"),
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out.map(PathBuf::from);
 
     let json = run_engine(smoke);
     let target = out_path.unwrap_or_else(|| {

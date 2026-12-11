@@ -1,5 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::dot4_i32 as dot4;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -34,13 +41,6 @@ impl SplitMix64 {
     }
 }
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered in JSON serialization");
-    }
-    format!("{:.6}", v)
-}
-
 fn d4_roots() -> [[i32; 4]; 24] {
     let mut roots = [[0i32; 4]; 24];
     let mut idx = 0;
@@ -58,10 +58,6 @@ fn d4_roots() -> [[i32; 4]; 24] {
         }
     }
     roots
-}
-
-fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
 }
 
 fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
@@ -1821,6 +1817,7 @@ impl InteractionNet {
 // 2. DYNAMIC {3,4,3,4} O^+(4,1; Z) i128 COXETER WIRE DILATION VS FLAT Z^2 AND Z^3 (UP TO N=50,000+)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct DilationBenchmarkRow {
     target_n: usize,
     allocated_agents: usize,
@@ -2511,6 +2508,7 @@ fn qutrit_x_add(inputs: usize) -> Vec<Vec<Cyc9>> {
     mat
 }
 
+#[derive(Serialize)]
 struct ZxAuditResult {
     hadamard_unitary: bool,
     spider_fusion: bool,
@@ -2834,121 +2832,63 @@ fn run_benchmark(full_mode: bool) -> String {
     let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Emit clean deterministic JSON
-    let mut out = String::new();
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", if full_mode { "full" } else { "smoke" }));
-    out.push_str(&format!("  \"total_wall_ms\": {},\n", fmt_f64(total_ms)));
-    out.push_str(&format!("  \"commuting_squares_60\": {},\n", comm60.len()));
-    out.push_str("  \"confluence\": {\n");
-    out.push_str(&format!("    \"schedules_per_program\": {},\n", c22_runs));
-    out.push_str(&format!("    \"church_2_pow_2_steps\": {},\n", c22_steps));
-    out.push_str(&format!("    \"church_2_pow_2_canon_ok\": {},\n", c22_canon_ok));
-    out.push_str(&format!("    \"church_2_pow_2_steps_ok\": {},\n", c22_steps_ok));
-    out.push_str(&format!("    \"church_2_pow_3_steps\": {},\n", c32_steps));
-    out.push_str(&format!("    \"church_2_pow_3_canon_ok\": {},\n", c32_canon_ok));
-    out.push_str(&format!("    \"church_2_pow_3_steps_ok\": {},\n", c32_steps_ok));
-    out.push_str(&format!("    \"church_3_pow_2_steps\": {},\n", c23_steps));
-    out.push_str(&format!("    \"church_3_pow_2_canon_ok\": {},\n", c23_canon_ok));
-    out.push_str(&format!("    \"church_3_pow_2_steps_ok\": {},\n", c23_steps_ok));
-    out.push_str(&format!("    \"scott_fact_5_steps\": {},\n", sf5_steps));
-    out.push_str(&format!("    \"scott_fact_5_canon_ok\": {},\n", sf5_canon_ok));
-    out.push_str(&format!("    \"scott_fact_5_steps_ok\": {}\n", sf5_steps_ok));
-    out.push_str("  },\n");
-    out.push_str("  \"parallel_tree_fold\": {\n");
-    out.push_str(&format!("    \"depth\": {},\n", tree_depth));
-    out.push_str(&format!("    \"leaves\": {},\n", leaves));
-    out.push_str(&format!("    \"expected_sum\": {},\n", expected_sum));
-    out.push_str(&format!("    \"exact_parity_all_threads_and_fifo\": {},\n", parallel_exact_parity));
-    out.push_str("    \"threads\": [\n");
-    for (idx, (t, steps, waves, peak, live, ms, ips)) in parallel_rows.iter().enumerate() {
-        let comma = if idx + 1 < parallel_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{ \"threads\": {}, \"steps\": {}, \"waves\": {}, \"peak_live_nodes\": {}, \"final_live_nodes\": {}, \"wall_ms\": {}, \"interactions_per_sec\": {} }}{}\n",
-            t, steps, waves, peak, live, fmt_f64(*ms), fmt_f64(*ips), comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-    out.push_str("  \"reversible_rewind\": {\n");
-    out.push_str(&format!("    \"programs_tested\": {},\n", rewind_programs_tested));
-    out.push_str(&format!("    \"total_steps_rewound\": {},\n", rewind_total_steps));
-    out.push_str(&format!("    \"mismatches\": {},\n", rewind_mismatches));
-    out.push_str(&format!("    \"all_wake_coords_unique_hyperboloid\": {}\n", rewind_unique_sink_coords));
-    out.push_str("  },\n");
-    out.push_str("  \"dynamic_dilation\": [\n");
-    for (idx, r) in dilation_rows.iter().enumerate() {
-        let comma = if idx + 1 < dilation_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "    {{ \"target_n\": {}, \"allocated_agents\": {}, \"k22_squares\": {}, \"k22_internal_max_hop\": {}, \"edges_measured\": {}, \"bypass_edges\": {}, \"bypass_fraction\": {}, \"hyp_mean\": {}, \"hyp_max\": {}, \"z2_local_mean\": {}, \"z2_local_max\": {}, \"z2_local_ratio\": {}, \"z3_local_mean\": {}, \"z3_local_max\": {}, \"z3_local_ratio\": {}, \"z2_bfs_mean\": {}, \"z2_bfs_max\": {}, \"z2_bfs_ratio\": {}, \"z3_bfs_mean\": {}, \"z3_bfs_max\": {}, \"z3_bfs_ratio\": {}, \"all_hyperboloid_exact\": {}, \"all_k22_2b_minus6\": {} }}{}\n",
-            r.target_n,
-            r.allocated_agents,
-            r.k22_squares,
-            r.k22_internal_max_hop,
-            r.edges_measured,
-            r.bypass_edges,
-            fmt_f64(r.bypass_fraction),
-            fmt_f64(r.hyp_mean),
-            r.hyp_max,
-            fmt_f64(r.z2_local_mean),
-            r.z2_local_max,
-            fmt_f64(r.z2_local_ratio),
-            fmt_f64(r.z3_local_mean),
-            r.z3_local_max,
-            fmt_f64(r.z3_local_ratio),
-            fmt_f64(r.z2_bfs_mean),
-            r.z2_bfs_max,
-            fmt_f64(r.z2_bfs_ratio),
-            fmt_f64(r.z3_bfs_mean),
-            r.z3_bfs_max,
-            fmt_f64(r.z3_bfs_ratio),
-            r.all_hyperboloid_exact,
-            r.all_k22_2b_minus6,
-            comma
-        ));
-    }
-    out.push_str("  ],\n");
-    out.push_str("  \"qutrit_zx_zeta9\": {\n");
-    out.push_str(&format!("    \"hadamard_unitary\": {},\n", zx.hadamard_unitary));
-    out.push_str(&format!("    \"spider_fusion\": {},\n", zx.spider_fusion));
-    out.push_str(&format!("    \"bialgebra_exact\": {},\n", zx.bialgebra_exact));
-    out.push_str(&format!("    \"hopf_3wire_disconnected\": {},\n", zx.hopf_3wire_disconnected));
-    out.push_str(&format!("    \"hopf_2wire_antipode_rank3\": {},\n", zx.hopf_2wire_antipode_rank3));
-    out.push_str(&format!("    \"t3_target_cnot_noncommuting\": {},\n", zx.t3_target_cnot_noncommuting));
-    out.push_str(&format!("    \"t3_gadget_non_factorizable\": {},\n", zx.t3_gadget_non_factorizable));
-    out.push_str(&format!("    \"t3_gadget_fusion_exact\": {},\n", zx.t3_gadget_fusion_exact));
-    out.push_str(&format!("    \"t3_cnot_gadget_identity\": {},\n", zx.t3_cnot_gadget_identity));
-    out.push_str(&format!("    \"d4_dock_24port_clean\": {}\n", zx.d4_dock_24port_clean));
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let thread_rows: Vec<serde_json::Value> = parallel_rows
+        .iter()
+        .map(|(t, steps, waves, peak, live, ms, ips)| {
+            serde_json::json!({
+                "threads": t,
+                "steps": steps,
+                "waves": waves,
+                "peak_live_nodes": peak,
+                "final_live_nodes": live,
+                "wall_ms": ms,
+                "interactions_per_sec": ips
+            })
+        })
+        .collect();
+    let report = serde_json::json!({
+        "mode": if full_mode { "full" } else { "smoke" },
+        "total_wall_ms": total_ms,
+        "commuting_squares_60": comm60.len(),
+        "confluence": {
+            "schedules_per_program": c22_runs,
+            "church_2_pow_2_steps": c22_steps,
+            "church_2_pow_2_canon_ok": c22_canon_ok,
+            "church_2_pow_2_steps_ok": c22_steps_ok,
+            "church_2_pow_3_steps": c32_steps,
+            "church_2_pow_3_canon_ok": c32_canon_ok,
+            "church_2_pow_3_steps_ok": c32_steps_ok,
+            "church_3_pow_2_steps": c23_steps,
+            "church_3_pow_2_canon_ok": c23_canon_ok,
+            "church_3_pow_2_steps_ok": c23_steps_ok,
+            "scott_fact_5_steps": sf5_steps,
+            "scott_fact_5_canon_ok": sf5_canon_ok,
+            "scott_fact_5_steps_ok": sf5_steps_ok
+        },
+        "parallel_tree_fold": {
+            "depth": tree_depth,
+            "leaves": leaves,
+            "expected_sum": expected_sum,
+            "exact_parity_all_threads_and_fifo": parallel_exact_parity,
+            "threads": thread_rows
+        },
+        "reversible_rewind": {
+            "programs_tested": rewind_programs_tested,
+            "total_steps_rewound": rewind_total_steps,
+            "mismatches": rewind_mismatches,
+            "all_wake_coords_unique_hyperboloid": rewind_unique_sink_coords
+        },
+        "dynamic_dilation": dilation_rows,
+        "qutrit_zx_zeta9": zx
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full_mode = false;
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--full" => full_mode = true,
-            "--smoke" => full_mode = false,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    full_mode = args[i] == "full";
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    i += 1;
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // CLI flags: --smoke, --full, --mode smoke|full, --out <path>
+    let cli = RunArgs::parse();
+    let full_mode = !cli.is_smoke(true);
+    let out_path = cli.out.map(PathBuf::from);
 
     let json = run_benchmark(full_mode);
     let default_name = if full_mode {

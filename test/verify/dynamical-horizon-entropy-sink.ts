@@ -62,6 +62,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1971,19 +1972,6 @@ function stripLeanComments(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  let inDeps = false
-  for (const rawLine of cargoRaw.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trim()
-    if (line.length === 0) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:dev-|build-)?dependencies(?:\.[^\]]+)?\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `External Cargo dependency forbidden: ${line}`)
-  }
-}
-
 function gate6LeanRustHygieneAndBudgets(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
 
@@ -2082,7 +2070,7 @@ function gate6LeanRustHygieneAndBudgets(rawArtifact: string, artifactPath: strin
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
     ['xorshift', new RegExp('Xor' + 'Shift', 'i')],

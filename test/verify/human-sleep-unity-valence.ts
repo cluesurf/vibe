@@ -39,6 +39,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 1500
@@ -1266,16 +1267,6 @@ function stripRustComments(src: string): string {
   return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '')
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  const m = /\[dependencies\]([\s\S]*?)(?:\n\[|$)/.exec(cargoRaw)
-  assert(m !== null, 'Cargo.toml missing [dependencies] section')
-  const body = (m[1] ?? '')
-    .split('\n')
-    .map((l) => l.replace(/#.*$/, '').trim())
-    .filter((l) => l.length > 0)
-  assert(body.length === 0, `Rust crate must have zero Cargo dependencies, found: ${body.join(', ')}`)
-}
-
 function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string, rawSleep: string) {
   const t0 = performance.now()
   const leanPresent = existsSync(LEAN_MODULE_PATH)
@@ -1371,11 +1362,12 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string, r
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const rustCode = stripRustComments(rustRaw)
   assert(
-    /fn fmt_f64\(x: f64\) -> String \{[\s\S]*?assert!\(\s*x\.is_finite\(\)/.test(rustCode),
-    'Rust fmt_f64 must fail closed on non-finite floats via assert!(x.is_finite())',
+    /fn fmt_f64\(x: f64\) -> String \{[\s\S]*?assert!\(\s*x\.is_finite\(\)/.test(rustCode) ||
+      /to_pretty_json_deterministic\s*\(/.test(rustCode),
+    'Rust serializer must fail closed on non-finite floats via assert!(x.is_finite()) or base::json::to_pretty_json_deterministic',
   )
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],

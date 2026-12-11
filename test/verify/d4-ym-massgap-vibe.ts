@@ -50,6 +50,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1476,23 +1477,8 @@ function gate5StaticLeanAudit(): void {
 // GATE 6: ZERO-DEP CARGO, FIXED-SEED DETERMINISM, 23-RULE HYGIENE & RESOURCE BUDGETS
 // =================================================================================================
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const trimmed = rawLine.replace(/#.*$/, '').trim()
-    if (trimmed.length === 0) continue
-    if (trimmed.startsWith('[')) {
-      inDeps =
-        trimmed === '[dependencies]' ||
-        trimmed === '[dev-dependencies]' ||
-        trimmed === '[build-dependencies]'
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`Forbidden external Cargo dependency entry: ${trimmed}`)
-    }
-  }
+function assertCargoCuratedDeps(cargoRaw: string): void {
+  assertCuratedRustCargoToml(cargoRaw, 'd4-ym-massgap-vibe-rust/Cargo.toml')
 }
 
 function extractLineComments(src: string): string {
@@ -1513,7 +1499,7 @@ function gate6HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCargoCuratedDeps(cargoRaw)
 
   // Monte Carlo engine must use fixed-seed deterministic streams (zero rand crate / wall-clock seeding)
   const forbiddenNonDetRust: readonly (readonly [string, RegExp])[] = [
@@ -1580,9 +1566,9 @@ function gate6HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   recordGate(
     'DYM-G6',
     'Tier A/C',
-    'Zero-dep Cargo, fixed-seed determinism, 23-rule hygiene scan & resource budgets',
+    'Curated standard-deps Cargo, fixed-seed determinism, 23-rule hygiene scan & resource budgets',
     true,
-    `0 external Cargo deps, 0 non-det RNG, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0 leaks across 5 files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
+    `curated Cargo deps, 0 non-det RNG, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0 leaks across 5 files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

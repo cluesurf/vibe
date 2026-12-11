@@ -37,6 +37,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -1239,8 +1240,7 @@ function gate5RustArtifactAudit(rust: RustResultsJson): void {
   assert(existsSync(RUST_TOML_PATH) && existsSync(RUST_SRC_PATH) && existsSync(RUST_JSON_PATH), 'Rust crate files missing')
   const toml = readFileSync(RUST_TOML_PATH, 'utf8')
   const src = readFileSync(RUST_SRC_PATH, 'utf8')
-  const depsSection = toml.split('[dependencies]')[1]?.split('[profile')[0]?.trim() ?? ''
-  assert(depsSection === '', `Rust crate must have zero external dependencies, found: ${depsSection}`)
+  assertCuratedRustCargoToml(toml, RUST_TOML_PATH)
   assert(!/\bunsafe\b/.test(src), 'Rust crate must contain zero unsafe blocks')
   assert(!/\brand::|\bthread_rng\b/.test(src), 'Rust crate must contain zero PRNGs')
   assert(rust.wall_ms > 0 && rust.wall_ms < MAX_WALL_MS, `Rust release wall time ${rust.wall_ms} ms exceeded budget`)

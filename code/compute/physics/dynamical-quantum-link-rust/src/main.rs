@@ -1,80 +1,42 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Exact dynamical non-Abelian SU(2) and Q_8 < 2T quantum-link unitary QCA engine,
 // microscopic 2-link SU(2) branching-suppression check, and effective 1D flux-tube
 // detuning-channel Bell threshold sweep.
 //
-// Zero external dependencies (std only), strictly deterministic (zero PRNG),
+// Backed by workspace `base`, `num-complex`, `clap`, `serde`, `serde_json` (strictly deterministic, zero PRNG),
 // exact complex matrix exponentials via scaling-and-squaring Taylor series.
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
+        Self::new(re, 0.0)
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self.norm_sqr()
     }
 }
 
@@ -1413,6 +1375,7 @@ fn q8_mat(g: usize) -> MatC {
     m
 }
 
+#[derive(Serialize)]
 struct OctahedronQ8Report {
     vertices: usize,
     edges: usize,
@@ -1701,6 +1664,7 @@ fn run_octahedron_q8_gauge() -> OctahedronQ8Report {
 //      geometry remains explicitly open in Tier C.
 // =========================================================================
 
+#[derive(Serialize)]
 struct Su2BranchingRow {
     g_sq: f64,
     sigma_eff: f64,
@@ -1712,6 +1676,7 @@ struct Su2BranchingRow {
     e2_sq_peak: f64,
 }
 
+#[derive(Serialize)]
 struct Su2BranchingReport {
     hilbert_dim: usize,
     casimir_c2: f64,
@@ -1981,6 +1946,7 @@ fn run_su2_gauge_branching_suppression() -> Su2BranchingReport {
     }
 }
 
+#[derive(Serialize)]
 struct BellSweepRow {
     hops: usize,
     sigma_over_j: f64,
@@ -1999,6 +1965,7 @@ struct BellSweepRow {
     clears_garg_mermin: bool,
 }
 
+#[derive(Serialize)]
 struct FixedBeatRow {
     hops: usize,
     sigma_over_j: f64,
@@ -2201,78 +2168,39 @@ fn run_flux_tube_bell_sweep() -> (Vec<BellSweepRow>, Vec<FixedBeatRow>) {
     (rows, fixed_rows)
 }
 
-fn fmt_f(x: f64) -> String {
-    if x.abs() < 1e-300 {
-        "0.0".to_string()
-    } else if x.abs() < 1e-4 || x.abs() >= 1e6 {
-        format!("{:.12e}", x)
-    } else {
-        format!("{:.12}", x)
-    }
-}
-
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = std::env::args().collect();
-    let mut is_smoke = false;
-    let mut custom_out: Option<PathBuf> = None;
-    let mut ai = 1usize;
-    while ai < args.len() {
-        match args[ai].as_str() {
-            "--smoke" => {
-                is_smoke = true;
-                ai += 1;
-            }
-            "--mode" if ai + 1 < args.len() => {
-                is_smoke = args[ai + 1] == "smoke";
-                ai += 2;
-            }
-            "--out" if ai + 1 < args.len() => {
-                custom_out = Some(PathBuf::from(&args[ai + 1]));
-                ai += 2;
-            }
-            _ => {
-                ai += 1;
-            }
-        }
-    }
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let is_smoke = cli.is_smoke(false);
+    let custom_out = cli.out.map(PathBuf::from);
 
     if is_smoke {
         let rishon = run_su2_rishon_check();
         let single_link = run_single_link_full_qca();
         let octa = run_octahedron_q8_gauge();
         let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
-        let smoke_json = format!(
-            "{{\n\
-  \"schema\": \"vibe-dynamical-quantum-link-qca-v1\",\n\
-  \"mode\": \"smoke\",\n\
-  \"deterministic\": true,\n\
-  \"wall_ms\": {:.3},\n\
-  \"su2_rishon_algebra\": {{\n\
-    \"su2_left_comm_err\": {},\n\
-    \"su2_right_comm_err\": {},\n\
-    \"lr_comm_err\": {},\n\
-    \"hermiticity_err\": {}\n\
-  }},\n\
-  \"single_link_full_qca\": {{\n\
-    \"hilbert_dim\": {},\n\
-    \"unitarity_err\": {},\n\
-    \"max_gauss_comm_err\": {}\n\
-  }},\n\
-  \"octahedron_q8_gauge\": {{\n\
-    \"closed_s2_bianchi_err\": {}\n\
-  }}\n\
-}}\n",
-            wall_ms,
-            fmt_f(rishon.su2_left_comm_err),
-            fmt_f(rishon.su2_right_comm_err),
-            fmt_f(rishon.lr_comm_err),
-            fmt_f(rishon.hermiticity_err),
-            single_link.hilbert_dim,
-            fmt_f(single_link.unitarity_err),
-            fmt_f(single_link.max_gauss_comm_err),
-            fmt_f(octa.closed_s2_bianchi_err),
-        );
+        let payload = json!({
+            "schema": "vibe-dynamical-quantum-link-qca-v1",
+            "mode": "smoke",
+            "deterministic": true,
+            "wall_ms": wall_ms,
+            "su2_rishon_algebra": {
+                "su2_left_comm_err": rishon.su2_left_comm_err,
+                "su2_right_comm_err": rishon.su2_right_comm_err,
+                "lr_comm_err": rishon.lr_comm_err,
+                "hermiticity_err": rishon.hermiticity_err,
+            },
+            "single_link_full_qca": {
+                "hilbert_dim": single_link.hilbert_dim,
+                "unitarity_err": single_link.unitarity_err,
+                "max_gauss_comm_err": single_link.max_gauss_comm_err,
+            },
+            "octahedron_q8_gauge": {
+                "closed_s2_bianchi_err": octa.closed_s2_bianchi_err,
+            },
+        });
+        let smoke_json = to_pretty_json_deterministic(&payload).expect("failed to serialize smoke JSON");
         let out_path = custom_out.unwrap_or_else(|| {
             if let Ok(manifest_dir) = std::env::var("CARGO_MANIFEST_DIR") {
                 PathBuf::from(manifest_dir).join("results-smoke.json")
@@ -2304,400 +2232,105 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Build deterministic JSON output
-    let mut json = String::with_capacity(32768);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe-dynamical-quantum-link-qca-v1\",\n");
-    json.push_str("  \"mode\": \"full\",\n");
-    json.push_str("  \"deterministic\": true,\n");
-    json.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
+    let dyn_trace_json: Vec<serde_json::Value> = single_link
+        .dyn_trace
+        .iter()
+        .map(|&(t, e, pv)| json!({"t": t, "e_sq": e, "p_v": pv}))
+        .collect();
+    let coupled_trace_json: Vec<serde_json::Value> = triangle
+        .coupled_trace
+        .iter()
+        .map(|&(t, e, p, s)| json!({"t": t, "e_sq": e, "plaq": p, "sep_prob": s}))
+        .collect();
+    let pw_tower: Vec<serde_json::Value> = (0..=6usize)
+        .map(|two_j| {
+            let dim = (two_j + 1) * (two_j + 1);
+            let cas = (two_j as f64) * ((two_j as f64) + 2.0) / 4.0;
+            json!({
+                "two_j": two_j,
+                "block_dim": dim,
+                "casimir": cas,
+                "ceiling_at_block_dim": ((dim as f64) - 1.0) / 4.0,
+            })
+        })
+        .collect();
 
-    // Section 1: SU(2)_L x SU(2)_R rishon algebra
-    json.push_str("  \"su2_rishon_algebra\": {\n");
-    json.push_str("    \"link_dim\": 4,\n");
-    json.push_str(&format!(
-        "    \"su2_left_comm_err\": {},\n",
-        fmt_f(rishon.su2_left_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"su2_right_comm_err\": {},\n",
-        fmt_f(rishon.su2_right_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"lr_comm_err\": {},\n",
-        fmt_f(rishon.lr_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"hermiticity_err\": {},\n",
-        fmt_f(rishon.hermiticity_err)
-    ));
-    json.push_str(&format!(
-        "    \"casimir_left_err\": {},\n",
-        fmt_f(rishon.casimir_left_err)
-    ));
-    json.push_str(&format!(
-        "    \"casimir_right_err\": {},\n",
-        fmt_f(rishon.casimir_right_err)
-    ));
-    json.push_str(&format!(
-        "    \"swap_unitarity_err\": {},\n",
-        fmt_f(rishon.swap_unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"swap_intertwine_err\": {},\n",
-        fmt_f(rishon.swap_intertwine_err)
-    ));
-    json.push_str(&format!(
-        "    \"total_casimir_err\": {}\n",
-        fmt_f(rishon.total_casimir_err)
-    ));
-    json.push_str("  },\n");
-
-    // Section 2: 20-dim full-space single-link matter+gauge QCA
-    json.push_str("  \"single_link_full_qca\": {\n");
-    json.push_str(&format!("    \"hilbert_dim\": {},\n", single_link.hilbert_dim));
-    json.push_str(&format!(
-        "    \"unitarity_err\": {},\n",
-        fmt_f(single_link.unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"max_gauss_comm_err\": {},\n",
-        fmt_f(single_link.max_gauss_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"min_gauss_gen_norm\": {},\n",
-        fmt_f(single_link.min_gauss_gen_norm)
-    ));
-    json.push_str(&format!(
-        "    \"nonabelian_gauss_comm_err\": {},\n",
-        fmt_f(single_link.nonabelian_gauss_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"static_gauss_violation\": {},\n",
-        fmt_f(single_link.static_gauss_violation)
-    ));
-    json.push_str(&format!("    \"t_steps\": {},\n", single_link.t_steps));
-    json.push_str(&format!(
-        "    \"dyn_e_sq_t0\": {},\n",
-        fmt_f(single_link.dyn_e_sq_t0)
-    ));
-    json.push_str(&format!(
-        "    \"dyn_e_sq_max\": {},\n",
-        fmt_f(single_link.dyn_e_sq_max)
-    ));
-    json.push_str(&format!(
-        "    \"dyn_e_sq_mean\": {},\n",
-        fmt_f(single_link.dyn_e_sq_mean)
-    ));
-    json.push_str(&format!(
-        "    \"dyn_pv_max\": {},\n",
-        fmt_f(single_link.dyn_pv_max)
-    ));
-    json.push_str(&format!(
-        "    \"static_e_sq_max\": {},\n",
-        fmt_f(single_link.static_e_sq_max)
-    ));
-    json.push_str("    \"dyn_trace\": [\n");
-    for (i, &(t, e, pv)) in single_link.dyn_trace.iter().enumerate() {
-        let comma = if i + 1 < single_link.dyn_trace.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"t\": {}, \"e_sq\": {}, \"p_v\": {}}}{}\n",
-            t,
-            fmt_f(e),
-            fmt_f(pv),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 3: Closed 3-vertex triangular plaquette SU(2) QCA
-    json.push_str("  \"triangle_plaquette_su2_qca\": {\n");
-    json.push_str("    \"vertices\": 3,\n");
-    json.push_str("    \"edges\": 3,\n");
-    json.push_str(&format!("    \"pure_gauge_dim\": {},\n", triangle.pure_gauge_dim));
-    json.push_str(&format!(
-        "    \"pure_gauge_unitarity_err\": {},\n",
-        fmt_f(triangle.pure_gauge_unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_max_gauss_comm_err\": {},\n",
-        fmt_f(triangle.pure_gauge_max_gauss_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_min_gauss_norm\": {},\n",
-        fmt_f(triangle.pure_gauge_min_gauss_norm)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_e_sq_t0\": {},\n",
-        fmt_f(triangle.pure_gauge_e_sq_t0)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_e_sq_max\": {},\n",
-        fmt_f(triangle.pure_gauge_e_sq_max)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_plaq_t0\": {},\n",
-        fmt_f(triangle.pure_gauge_plaq_t0)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_plaq_min\": {},\n",
-        fmt_f(triangle.pure_gauge_plaq_min)
-    ));
-    json.push_str(&format!(
-        "    \"pure_gauge_plaq_max\": {},\n",
-        fmt_f(triangle.pure_gauge_plaq_max)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_microscopic_dim\": {},\n",
-        triangle.coupled_microscopic_dim
-    ));
-    json.push_str(&format!(
-        "    \"coupled_singlet_dim\": {},\n",
-        triangle.coupled_singlet_dim
-    ));
-    json.push_str(&format!(
-        "    \"coupled_orthonorm_err\": {},\n",
-        fmt_f(triangle.coupled_orthonorm_err)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_max_gauss_state_err\": {},\n",
-        fmt_f(triangle.coupled_max_gauss_state_err)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_subspace_leak_err\": {},\n",
-        fmt_f(triangle.coupled_subspace_leak_err)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_unitarity_err\": {},\n",
-        fmt_f(triangle.coupled_unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_e_sq_t0\": {},\n",
-        fmt_f(triangle.coupled_e_sq_t0)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_e_sq_max\": {},\n",
-        fmt_f(triangle.coupled_e_sq_max)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_e_sq_mean\": {},\n",
-        fmt_f(triangle.coupled_e_sq_mean)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_sep_prob_max\": {},\n",
-        fmt_f(triangle.coupled_sep_prob_max)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_plaq_min\": {},\n",
-        fmt_f(triangle.coupled_plaq_min)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_plaq_max\": {},\n",
-        fmt_f(triangle.coupled_plaq_max)
-    ));
-    json.push_str("    \"coupled_trace\": [\n");
-    for (i, &(t, e, p, s)) in triangle.coupled_trace.iter().enumerate() {
-        let comma = if i + 1 < triangle.coupled_trace.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"t\": {}, \"e_sq\": {}, \"plaq\": {}, \"sep_prob\": {}}}{}\n",
-            t,
-            fmt_f(e),
-            fmt_f(p),
-            fmt_f(s),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 4: 6-vertex 24-cell octahedron Q_8 < 2T gauge + 8x8 dynamical Q_8 plaquette QCA
-    json.push_str("  \"octahedron_q8_gauge\": {\n");
-    json.push_str(&format!("    \"vertices\": {},\n", octa.vertices));
-    json.push_str(&format!("    \"edges\": {},\n", octa.edges));
-    json.push_str(&format!("    \"faces\": {},\n", octa.faces));
-    json.push_str(&format!(
-        "    \"euler_characteristic\": {},\n",
-        octa.euler_characteristic
-    ));
-    json.push_str(&format!("    \"q8_closure_pairs\": {},\n", octa.q8_closure_pairs));
-    json.push_str(&format!(
-        "    \"q8_unitarity_err\": {},\n",
-        fmt_f(octa.q8_unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"q8_nonabelian_comm_norm\": {},\n",
-        fmt_f(octa.q8_nonabelian_comm_norm)
-    ));
-    json.push_str(&format!(
-        "    \"max_plaquette_trace_invariance_err\": {},\n",
-        fmt_f(octa.max_plaquette_trace_invariance_err)
-    ));
-    json.push_str(&format!(
-        "    \"max_covariant_bilinear_err\": {},\n",
-        fmt_f(octa.max_covariant_bilinear_err)
-    ));
-    json.push_str(&format!(
-        "    \"non_covariant_bilinear_err\": {},\n",
-        fmt_f(octa.non_covariant_bilinear_err)
-    ));
-    json.push_str(&format!(
-        "    \"closed_s2_bianchi_err\": {},\n",
-        fmt_f(octa.closed_s2_bianchi_err)
-    ));
-    json.push_str(&format!(
-        "    \"open_7face_bianchi_defect\": {},\n",
-        fmt_f(octa.open_7face_bianchi_defect)
-    ));
-    json.push_str(&format!(
-        "    \"q8_plaq_qca_unitarity_err\": {},\n",
-        fmt_f(octa.q8_plaq_qca_unitarity_err)
-    ));
-    json.push_str(&format!(
-        "    \"q8_plaq_qca_e_sq_t0\": {},\n",
-        fmt_f(octa.q8_plaq_qca_e_sq_t0)
-    ));
-    json.push_str(&format!(
-        "    \"q8_plaq_qca_e_sq_max\": {},\n",
-        fmt_f(octa.q8_plaq_qca_e_sq_max)
-    ));
-    json.push_str(&format!(
-        "    \"q8_plaq_qca_retr_min\": {},\n",
-        fmt_f(octa.q8_plaq_qca_retr_min)
-    ));
-    json.push_str(&format!(
-        "    \"q8_plaq_qca_retr_max\": {}\n",
-        fmt_f(octa.q8_plaq_qca_retr_max)
-    ));
-    json.push_str("  },\n");
-
-    // Section 5: Effective pre-existing 1D electric flux-tube detuning channel
-    //            + live microscopic 100-dim SU(2) 2-link branching-suppression check
-    json.push_str("  \"flux_tube_bell_sweep\": {\n");
-    json.push_str("    \"effective_preexisting_string_detuning_channel\": true,\n");
-    json.push_str("    \"full_multi_hop_dynamical_gauge_qca_bell_open\": true,\n");
-    json.push_str("    \"su2_spin_half_casimir_c2\": 0.75,\n");
-    json.push_str(&format!("    \"eberhard_eta_threshold\": {},\n", fmt_f(2.0 / 3.0)));
-    json.push_str(&format!(
-        "    \"garg_mermin_eta_threshold\": {},\n",
-        fmt_f(2.0 * (2.0_f64.sqrt() - 1.0))
-    ));
-    json.push_str("    \"su2_gauge_branching_suppression\": {\n");
-    json.push_str(&format!(
-        "      \"hilbert_dim\": {},\n",
-        su2_branching.hilbert_dim
-    ));
-    json.push_str(&format!(
-        "      \"casimir_c2\": {},\n",
-        fmt_f(su2_branching.casimir_c2)
-    ));
-    json.push_str(&format!(
-        "      \"j_eff\": {},\n",
-        fmt_f(su2_branching.j_eff)
-    ));
-    json.push_str(&format!(
-        "      \"max_gauss_comm_hop_err\": {},\n",
-        fmt_f(su2_branching.max_gauss_comm_hop_err)
-    ));
-    json.push_str(&format!(
-        "      \"max_gauss_comm_e_err\": {},\n",
-        fmt_f(su2_branching.max_gauss_comm_e_err)
-    ));
-    json.push_str(&format!(
-        "      \"nonabelian_gauss_comm_err\": {},\n",
-        fmt_f(su2_branching.nonabelian_gauss_comm_err)
-    ));
-    json.push_str(&format!(
-        "      \"min_gauss_gen_norm\": {},\n",
-        fmt_f(su2_branching.min_gauss_gen_norm)
-    ));
-    json.push_str(&format!(
-        "      \"singlet_state_gauss_err\": {},\n",
-        fmt_f(su2_branching.singlet_state_gauss_err)
-    ));
-    json.push_str(&format!(
-        "      \"subspace_leak_err\": {},\n",
-        fmt_f(su2_branching.subspace_leak_err)
-    ));
-    json.push_str("      \"rows\": [\n");
-    for (i, r) in su2_branching.rows.iter().enumerate() {
-        let comma = if i + 1 < su2_branching.rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "        {{\"g_sq\": {}, \"sigma_eff\": {}, \"sigma_over_j_eff\": {}, \"unitarity_err\": {}, \"p_branch_sim\": {}, \"p_branch_analytic\": {}, \"p_branch_err\": {}, \"e2_sq_peak\": {}}}{}\n",
-            fmt_f(r.g_sq),
-            fmt_f(r.sigma_eff),
-            fmt_f(r.sigma_over_j_eff),
-            fmt_f(r.unitarity_err),
-            fmt_f(r.p_branch_sim),
-            fmt_f(r.p_branch_analytic),
-            fmt_f(r.p_branch_err),
-            fmt_f(r.e2_sq_peak),
-            comma
-        ));
-    }
-    json.push_str("      ]\n");
-    json.push_str("    },\n");
-    json.push_str("    \"rows\": [\n");
-    for (i, r) in bell_rows.iter().enumerate() {
-        let comma = if i + 1 < bell_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"hops\": {}, \"sigma_over_j\": {}, \"g_sq_from_su2_c2\": {}, \"step_unitarity_err\": {}, \"eta_sim\": {}, \"eta_analytic\": {}, \"eta_err\": {}, \"s_raw\": {}, \"s_uncond_gm_density\": {}, \"s_uncond_gm_analytic\": {}, \"eberhard_r\": {}, \"s_eberhard\": {}, \"j_eberhard\": {}, \"clears_eberhard\": {}, \"clears_garg_mermin\": {}}}{}\n",
-            r.hops,
-            fmt_f(r.sigma_over_j),
-            fmt_f(r.g_sq_from_su2_c2),
-            fmt_f(r.step_unitarity_err),
-            fmt_f(r.eta_sim),
-            fmt_f(r.eta_analytic),
-            fmt_f(r.eta_err),
-            fmt_f(r.s_raw),
-            fmt_f(r.s_uncond_gm_density),
-            fmt_f(r.s_uncond_gm_analytic),
-            fmt_f(r.eberhard_r),
-            fmt_f(r.s_eberhard),
-            fmt_f(r.j_eberhard),
-            r.clears_eberhard,
-            r.clears_garg_mermin,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"fixed_beat_control_l8\": [\n");
-    for (i, r) in fixed_rows.iter().enumerate() {
-        let comma = if i + 1 < fixed_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"hops\": {}, \"sigma_over_j\": {}, \"eta_fixed_beat\": {}, \"s_uncond_fixed_beat\": {}, \"clears_garg_mermin\": {}}}{}\n",
-            r.hops,
-            fmt_f(r.sigma_over_j),
-            fmt_f(r.eta_fixed_beat),
-            fmt_f(r.s_uncond_fixed_beat),
-            r.clears_garg_mermin,
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 6: Tier-C finite quantum-link vs continuum Kogut-Susskind Casimir boundary
-    json.push_str("  \"tier_c_ks_boundary\": {\n");
-    json.push_str("    \"q8_regular_dim\": 8,\n");
-    json.push_str("    \"q8_irrep_dims\": [1, 1, 1, 1, 2],\n");
-    json.push_str("    \"su2_peter_weyl_tower\": [\n");
-    for two_j in 0..=6usize {
-        let dim = (two_j + 1) * (two_j + 1);
-        let cas = (two_j as f64) * ((two_j as f64) + 2.0) / 4.0;
-        let comma = if two_j < 6 { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"two_j\": {}, \"block_dim\": {}, \"casimir\": {}, \"ceiling_at_block_dim\": {}}}{}\n",
-            two_j,
-            dim,
-            fmt_f(cas),
-            fmt_f(((dim as f64) - 1.0) / 4.0),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "schema": "vibe-dynamical-quantum-link-qca-v1",
+        "mode": "full",
+        "deterministic": true,
+        "wall_ms": wall_ms,
+        "su2_rishon_algebra": {
+            "link_dim": 4,
+            "su2_left_comm_err": rishon.su2_left_comm_err,
+            "su2_right_comm_err": rishon.su2_right_comm_err,
+            "lr_comm_err": rishon.lr_comm_err,
+            "hermiticity_err": rishon.hermiticity_err,
+            "casimir_left_err": rishon.casimir_left_err,
+            "casimir_right_err": rishon.casimir_right_err,
+            "swap_unitarity_err": rishon.swap_unitarity_err,
+            "swap_intertwine_err": rishon.swap_intertwine_err,
+            "total_casimir_err": rishon.total_casimir_err,
+        },
+        "single_link_full_qca": {
+            "hilbert_dim": single_link.hilbert_dim,
+            "unitarity_err": single_link.unitarity_err,
+            "max_gauss_comm_err": single_link.max_gauss_comm_err,
+            "min_gauss_gen_norm": single_link.min_gauss_gen_norm,
+            "nonabelian_gauss_comm_err": single_link.nonabelian_gauss_comm_err,
+            "static_gauss_violation": single_link.static_gauss_violation,
+            "t_steps": single_link.t_steps,
+            "dyn_e_sq_t0": single_link.dyn_e_sq_t0,
+            "dyn_e_sq_max": single_link.dyn_e_sq_max,
+            "dyn_e_sq_mean": single_link.dyn_e_sq_mean,
+            "dyn_pv_max": single_link.dyn_pv_max,
+            "static_e_sq_max": single_link.static_e_sq_max,
+            "dyn_trace": dyn_trace_json,
+        },
+        "triangle_plaquette_su2_qca": {
+            "vertices": 3,
+            "edges": 3,
+            "pure_gauge_dim": triangle.pure_gauge_dim,
+            "pure_gauge_unitarity_err": triangle.pure_gauge_unitarity_err,
+            "pure_gauge_max_gauss_comm_err": triangle.pure_gauge_max_gauss_comm_err,
+            "pure_gauge_min_gauss_norm": triangle.pure_gauge_min_gauss_norm,
+            "pure_gauge_e_sq_t0": triangle.pure_gauge_e_sq_t0,
+            "pure_gauge_e_sq_max": triangle.pure_gauge_e_sq_max,
+            "pure_gauge_plaq_t0": triangle.pure_gauge_plaq_t0,
+            "pure_gauge_plaq_min": triangle.pure_gauge_plaq_min,
+            "pure_gauge_plaq_max": triangle.pure_gauge_plaq_max,
+            "coupled_microscopic_dim": triangle.coupled_microscopic_dim,
+            "coupled_singlet_dim": triangle.coupled_singlet_dim,
+            "coupled_orthonorm_err": triangle.coupled_orthonorm_err,
+            "coupled_max_gauss_state_err": triangle.coupled_max_gauss_state_err,
+            "coupled_subspace_leak_err": triangle.coupled_subspace_leak_err,
+            "coupled_unitarity_err": triangle.coupled_unitarity_err,
+            "coupled_e_sq_t0": triangle.coupled_e_sq_t0,
+            "coupled_e_sq_max": triangle.coupled_e_sq_max,
+            "coupled_e_sq_mean": triangle.coupled_e_sq_mean,
+            "coupled_sep_prob_max": triangle.coupled_sep_prob_max,
+            "coupled_plaq_min": triangle.coupled_plaq_min,
+            "coupled_plaq_max": triangle.coupled_plaq_max,
+            "coupled_trace": coupled_trace_json,
+        },
+        "octahedron_q8_gauge": &octa,
+        "flux_tube_bell_sweep": {
+            "effective_preexisting_string_detuning_channel": true,
+            "full_multi_hop_dynamical_gauge_qca_bell_open": true,
+            "su2_spin_half_casimir_c2": 0.75,
+            "eberhard_eta_threshold": 2.0 / 3.0,
+            "garg_mermin_eta_threshold": 2.0 * (2.0_f64.sqrt() - 1.0),
+            "su2_gauge_branching_suppression": &su2_branching,
+            "rows": &bell_rows,
+            "fixed_beat_control_l8": &fixed_rows,
+        },
+        "tier_c_ks_boundary": {
+            "q8_regular_dim": 8,
+            "q8_irrep_dims": [1, 1, 1, 1, 2],
+            "su2_peter_weyl_tower": pw_tower,
+        },
+    });
+    let json_text = to_pretty_json_deterministic(&payload).expect("failed to serialize JSON");
 
     // Write JSON output to --out or results-full.json alongside Cargo.toml
     let out_path = custom_out.unwrap_or_else(|| {
@@ -2713,7 +2346,7 @@ fn main() {
         }
     }
     let mut f = File::create(&out_path).expect("failed to create results-full.json");
-    f.write_all(json.as_bytes())
+    f.write_all(json_text.as_bytes())
         .expect("failed to write results-full.json");
 
     println!(

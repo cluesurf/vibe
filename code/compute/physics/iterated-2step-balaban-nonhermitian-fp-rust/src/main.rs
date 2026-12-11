@@ -8,21 +8,28 @@
 //   4. Symanzik-Improved D_4 (Triangular + Minimal Rhombic Plaquettes) + 2-Connected Irreducible
 //      Fernandez-Procacci Cluster Strong-Coupling Push (with Dual Ceilings & Negative Controls)
 //
-// Zero external dependencies, zero unsafe code, zero HashMap/HashSet, zero PRNGs,
+// Pure Rust compute engine, zero unsafe code, zero HashMap/HashSet, zero PRNGs,
 // and pure outward-rounded IEEE-754 interval arithmetic (`Iv`) for all certified thresholds.
 //
-// CLI: [--out <path>]
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 
 #[allow(dead_code)]
 mod iv;
 
+use base::cli::RunArgs;
+use base::d4::{d4_pos_roots_12 as base_d4_pos_roots_12, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{invert_real, solve_linear_complex, symmetric_eigenvalues};
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::time::Instant;
 
 use iv::{
@@ -41,15 +48,6 @@ const GAMMA_GH: f64 = 3.0;
 const K_GH: f64 = 16.5; // 12 + 1.5 * gamma_gh
 const C_FP_QUAD_LO_HERM_UB: f64 = 2.903945086404;
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum RunMode {
     Smoke,
@@ -62,59 +60,20 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            "--smoke" | "--mode=smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" | "--mode=full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--mode requires smoke or full");
-                    process::exit(2);
-                }
-                match args[i + 1].as_str() {
-                    "smoke" => mode = RunMode::Smoke,
-                    "full" => mode = RunMode::Full,
-                    other => {
-                        eprintln!("Unknown --mode: {other}");
-                        process::exit(2);
-                    }
-                }
-                i += 2;
-            }
-            other => {
-                if let Some(p) = other.strip_prefix("--out=") {
-                    out_path = Some(PathBuf::from(p));
-                    i += 1;
-                } else {
-                    eprintln!("Unknown argument: {other}");
-                    process::exit(2);
-                }
-            }
-        }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    CliConfig { mode, out_path }
 }
 
 // =================================================================================================
-// 0. 4D D_4 GEOMETRY, COMPLEX/LIE LINEAR ALGEBRA, EXACT EXP/LOG/POLAR/FRECHET/LU/JACOBI/LANCZOS
+// 0. 4D D_4 GEOMETRY, COMPLEX/LIE LINEAR ALGEBRA, EXACT EXP/LOG/POLAR/FRECHET/LU/EIGEN/LANCZOS
 // =================================================================================================
 
 type Site4 = [i32; 4];
@@ -128,25 +87,13 @@ fn sub4(a: Site4, b: Site4) -> Site4 {
 }
 
 fn dot4(a: Site4, b: Site4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn d4_pos_roots_12() -> [Site4; 12] {
-    let mut out = [[0i32; 4]; 12];
-    let mut idx = 0usize;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &sj in &[-1, 1] {
-                let mut v = [0i32; 4];
-                v[i] = 1;
-                v[j] = sj;
-                out[idx] = v;
-                idx += 1;
-            }
-        }
-    }
-    assert_eq!(idx, 12);
-    out
+    base_d4_pos_roots_12()
+        .try_into()
+        .expect("12 positive D_4 roots")
 }
 
 fn d4_all_roots_24() -> [Site4; 24] {
@@ -222,31 +169,27 @@ fn b16_block_offsets() -> [Site4; 16] {
     out
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64(f64, f64);
+type C64 = Complex64;
 
-impl C64 {
-    const ZERO: Self = Self(0.0, 0.0);
-    const ONE: Self = Self(1.0, 0.0);
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+}
+
+impl C64Ext for C64 {
     #[inline]
-    fn add(self, o: Self) -> Self { Self(self.0 + o.0, self.1 + o.1) }
+    fn add(self, o: Self) -> Self { self + o }
     #[inline]
-    fn sub(self, o: Self) -> Self { Self(self.0 - o.0, self.1 - o.1) }
+    fn sub(self, o: Self) -> Self { self - o }
     #[inline]
-    fn mul(self, o: Self) -> Self { Self(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
+    fn mul(self, o: Self) -> Self { self * o }
     #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.0 * o.0 + o.1 * o.1;
-        Self((self.0 * o.0 + self.1 * o.1) / d, (self.1 * o.0 - self.0 * o.1) / d)
-    }
+    fn scale(self, s: f64) -> Self { self * s }
     #[inline]
-    fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
-    #[inline]
-    fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
-    #[inline]
-    fn norm(self) -> f64 { self.norm_sq().sqrt() }
-    #[inline]
-    fn conj(self) -> Self { Self(self.0, -self.1) }
+    fn norm_sq(self) -> f64 { self.norm_sqr() }
 }
 
 fn mat_id_c(n: usize) -> Vec<C64> {
@@ -294,11 +237,11 @@ fn mat_scale_c(a: &[C64], s: f64) -> Vec<C64> {
 }
 
 fn mat_re_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].0).sum()
+    (0..n).map(|i| a[i * n + i].re).sum()
 }
 
 fn mat_im_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].1).sum()
+    (0..n).map(|i| a[i * n + i].im).sum()
 }
 
 fn mat_frob_sq(a: &[C64]) -> f64 {
@@ -319,50 +262,15 @@ fn mat_det_c(n: usize, a: &[C64]) -> C64 {
 }
 
 fn mat_inv_c(n: usize, a: &[C64]) -> Vec<C64> {
-    let mut aug = vec![C64::ZERO; n * 2 * n];
-    for i in 0..n {
-        for j in 0..n {
-            aug[i * 2 * n + j] = a[i * n + j];
-        }
-        aug[i * 2 * n + n + i] = C64::ONE;
-    }
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = aug[col * 2 * n + col].norm_sq();
-        for r in (col + 1)..n {
-            let v = aug[r * 2 * n + col].norm_sq();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        assert!(best > 1e-28, "singular complex matrix in mat_inv_c");
-        if piv != col {
-            for c in 0..(2 * n) {
-                aug.swap(col * 2 * n + c, piv * 2 * n + c);
-            }
-        }
-        let diag = aug[col * 2 * n + col];
-        for c in col..(2 * n) {
-            aug[col * 2 * n + c] = aug[col * 2 * n + c].div(diag);
-        }
-        for r in 0..n {
-            if r != col {
-                let fac = aug[r * 2 * n + col];
-                for c in col..(2 * n) {
-                    let sub = fac.mul(aug[col * 2 * n + c]);
-                    aug[r * 2 * n + c] = aug[r * 2 * n + c].sub(sub);
-                }
-            }
+    let mat = DMatrix::from_row_slice(n, n, a);
+    let inv = mat.try_inverse().expect("singular complex matrix in mat_inv_c");
+    let mut out = Vec::with_capacity(n * n);
+    for r in 0..n {
+        for c in 0..n {
+            out.push(inv[(r, c)]);
         }
     }
-    let mut inv = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            inv[i * n + j] = aug[i * 2 * n + n + j];
-        }
-    }
-    inv
+    out
 }
 
 fn mat_exp_c(n: usize, a: &[C64]) -> Vec<C64> {
@@ -440,7 +348,7 @@ fn mat_log_su_c(n: usize, u: &[C64]) -> Vec<C64> {
     }
     let im_tr = mat_im_tr(n, &res) / (n as f64);
     for i in 0..n {
-        res[i * n + i] = res[i * n + i].sub(C64(0.0, im_tr));
+        res[i * n + i] = res[i * n + i].sub(C64::new(0.0, im_tr));
     }
     res
 }
@@ -453,8 +361,8 @@ fn polar_su_project(n: usize, s: &[C64]) -> (Vec<C64>, Vec<C64>, Vec<C64>, Vec<C
     let (h, h_inv) = mat_sqrt_pair_c(n, &h2);
     let v = mat_mul_c(n, s, &h_inv);
     let det_v = mat_det_c(n, &v);
-    let phi = det_v.1.atan2(det_v.0);
-    let phase = C64((-phi / (n as f64)).cos(), (-phi / (n as f64)).sin());
+    let phi = det_v.im.atan2(det_v.re);
+    let phase = C64::from_polar(1.0, -phi / (n as f64));
     let q: Vec<C64> = v.iter().map(|&z| z.mul(phase)).collect();
     (q, h, h_inv, v)
 }
@@ -463,7 +371,6 @@ fn polar_su_project(n: usize, s: &[C64]) -> (Vec<C64>, Vec<C64>, Vec<C64>, Vec<C
 fn solve_sylvester_hh_c(n: usize, h: &[C64], r: &[C64]) -> Vec<C64> {
     let m = n * n;
     let mut a = vec![C64::ZERO; m * m];
-    let mut b = r.to_vec();
     for i in 0..n {
         for j in 0..n {
             let row = i * n + j;
@@ -475,41 +382,7 @@ fn solve_sylvester_hh_c(n: usize, h: &[C64], r: &[C64]) -> Vec<C64> {
             }
         }
     }
-    for col in 0..m {
-        let mut piv = col;
-        let mut best = a[col * m + col].norm_sq();
-        for row in (col + 1)..m {
-            let v = a[row * m + col].norm_sq();
-            if v > best {
-                best = v;
-                piv = row;
-            }
-        }
-        assert!(best > 1e-28, "singular Sylvester operator");
-        if piv != col {
-            for c in col..m {
-                a.swap(col * m + c, piv * m + c);
-            }
-            b.swap(col, piv);
-        }
-        let diag = a[col * m + col];
-        for c in col..m {
-            a[col * m + c] = a[col * m + c].div(diag);
-        }
-        b[col] = b[col].div(diag);
-        for row in 0..m {
-            if row != col {
-                let fac = a[row * m + col];
-                for c in col..m {
-                    let sub = fac.mul(a[col * m + c]);
-                    a[row * m + c] = a[row * m + c].sub(sub);
-                }
-                let sub_b = fac.mul(b[col]);
-                b[row] = b[row].sub(sub_b);
-            }
-        }
-    }
-    b
+    solve_linear_complex(m, &a, r).expect("singular Sylvester operator")
 }
 
 /// Exact left-trivialized Lie algebra Frechet derivative Omega_Q = (dQ) Q^dag in su(N)
@@ -543,17 +416,17 @@ fn polar_su_frechet_omega(
 fn herm_basis(n: usize) -> Vec<Vec<C64>> {
     if n == 2 {
         vec![
-            vec![C64::ZERO, C64(0.5, 0.0), C64(0.5, 0.0), C64::ZERO],
-            vec![C64::ZERO, C64(0.0, -0.5), C64(0.0, 0.5), C64::ZERO],
-            vec![C64(0.5, 0.0), C64::ZERO, C64::ZERO, C64(-0.5, 0.0)],
+            vec![C64::ZERO, C64::new(0.5, 0.0), C64::new(0.5, 0.0), C64::ZERO],
+            vec![C64::ZERO, C64::new(0.0, -0.5), C64::new(0.0, 0.5), C64::ZERO],
+            vec![C64::new(0.5, 0.0), C64::ZERO, C64::ZERO, C64::new(-0.5, 0.0)],
         ]
     } else {
         let s3 = 0.5 / 3.0f64.sqrt();
         let z = C64::ZERO;
-        let h = C64(0.5, 0.0);
-        let mh = C64(-0.5, 0.0);
-        let ih = C64(0.0, 0.5);
-        let mih = C64(0.0, -0.5);
+        let h = C64::new(0.5, 0.0);
+        let mh = C64::new(-0.5, 0.0);
+        let ih = C64::new(0.0, 0.5);
+        let mih = C64::new(0.0, -0.5);
         vec![
             vec![z, h, z, h, z, z, z, z, z],
             vec![z, mih, z, ih, z, z, z, z, z],
@@ -562,7 +435,7 @@ fn herm_basis(n: usize) -> Vec<Vec<C64>> {
             vec![z, z, mih, z, z, z, ih, z, z],
             vec![z, z, z, z, z, h, z, h, z],
             vec![z, z, z, z, z, mih, z, ih, z],
-            vec![C64(s3, 0.0), z, z, z, C64(s3, 0.0), z, z, z, C64(-2.0 * s3, 0.0)],
+            vec![C64::new(s3, 0.0), z, z, z, C64::new(s3, 0.0), z, z, z, C64::new(-2.0 * s3, 0.0)],
         ]
     }
 }
@@ -605,7 +478,7 @@ fn i_lincomb(n: usize, basis: &[Vec<C64>], v: &[f64]) -> Vec<C64> {
     for (a, &va) in v.iter().enumerate() {
         for k in 0..(n * n) {
             let t = basis[a][k];
-            out[k] = out[k].add(C64(-va * t.1, va * t.0));
+            out[k] = out[k].add(C64::new(-va * t.im, va * t.re));
         }
     }
     out
@@ -636,49 +509,7 @@ fn real_mat_mul(n: usize, a: &[f64], b: &[f64]) -> Vec<f64> {
 }
 
 fn real_mat_inv(n: usize, a: &[f64]) -> Vec<f64> {
-    let mut aug = vec![0.0f64; n * 2 * n];
-    for i in 0..n {
-        for j in 0..n {
-            aug[i * 2 * n + j] = a[i * n + j];
-        }
-        aug[i * 2 * n + n + i] = 1.0;
-    }
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = aug[col * 2 * n + col].abs();
-        for r in (col + 1)..n {
-            let v = aug[r * 2 * n + col].abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        assert!(best > 1e-28, "singular real matrix in real_mat_inv");
-        if piv != col {
-            for c in 0..(2 * n) {
-                aug.swap(col * 2 * n + c, piv * 2 * n + c);
-            }
-        }
-        let diag = aug[col * 2 * n + col];
-        for c in col..(2 * n) {
-            aug[col * 2 * n + c] /= diag;
-        }
-        for r in 0..n {
-            if r != col {
-                let fac = aug[r * 2 * n + col];
-                for c in col..(2 * n) {
-                    aug[r * 2 * n + c] -= fac * aug[col * 2 * n + c];
-                }
-            }
-        }
-    }
-    let mut inv = vec![0.0f64; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            inv[i * n + j] = aug[i * 2 * n + n + j];
-        }
-    }
-    inv
+    invert_real(n, a).expect("singular real matrix in real_mat_inv")
 }
 
 /// Exact real LU decomposition with partial pivoting returning (det_sign, log_abs_det).
@@ -720,54 +551,9 @@ fn dense_lu_det_sign(n: usize, a_in: &[f64]) -> (i32, f64) {
     (sign, log_abs)
 }
 
-/// Exact dense symmetric Jacobi eigensolver returning sorted ascending eigenvalues.
+/// Dense symmetric eigensolver returning sorted ascending eigenvalues via `base::linalg`.
 fn dense_sym_eigs_jacobi(n: usize, a_in: &[f64]) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    for _sweep in 0..100 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() > 1e-15 {
-                    let app = a[p * n + p];
-                    let aqq = a[q * n + q];
-                    let tau = (aqq - app) / (2.0 * apq);
-                    let t = if tau >= 0.0 {
-                        1.0 / (tau + (1.0 + tau * tau).sqrt())
-                    } else {
-                        -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                    };
-                    let c = 1.0 / (1.0 + t * t).sqrt();
-                    let s = t * c;
-                    a[p * n + p] = app - t * apq;
-                    a[q * n + q] = aqq + t * apq;
-                    a[p * n + q] = 0.0;
-                    a[q * n + p] = 0.0;
-                    for r in 0..n {
-                        if r != p && r != q {
-                            let arp = a[r * n + p];
-                            let arq = a[r * n + q];
-                            let nrp = c * arp - s * arq;
-                            let nrq = s * arp + c * arq;
-                            a[r * n + p] = nrp;
-                            a[p * n + r] = nrp;
-                            a[r * n + q] = nrq;
-                            a[q * n + r] = nrq;
-                        }
-                    }
-                }
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-    }
-    let mut eigs: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    eigs
+    symmetric_eigenvalues(n, a_in)
 }
 
 /// Reorthogonalized Lanczos for extremal (min or max) eigenvalue of a symmetric PSD operator.
@@ -1414,7 +1200,7 @@ fn certify_nonhermitian_gribov_horizon_iv() -> (f64, f64) {
     (delta_gribov_nh, d_herm)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct NonHermitianFpSweepPoint {
     n_colors: usize,
     delta_bg: f64,
@@ -1531,7 +1317,7 @@ fn run_nonhermitian_fp_block16_sweep(n_colors: usize, delta_bg: f64) -> (f64, Ve
     (fd_err, out)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LiveL4NonHermitianFp {
     n_colors: usize,
     dim_ghost: usize,
@@ -1974,7 +1760,7 @@ fn compute_exact_q_jacobian_single(
     (jac, q)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct NonlinearBlockSweepPoint {
     n_colors: usize,
     delta: f64,
@@ -1993,7 +1779,7 @@ struct NonlinearBlockSweepPoint {
     nl_bound_holds: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct NonlinearBlockSummary {
     n_colors: usize,
     n_active_links_single: usize,
@@ -2374,7 +2160,7 @@ fn run_nonlinear_block_jacobian_audit(torus4: &D4Lattice, n_colors: usize) -> No
 // PART 3: EXPLICIT 2-STEP ITERATED BALABAN RG COMPOSITION (a -> 2a -> 4a)
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct RgStepContract {
     step_index: usize,
     scale_label: &'static str,
@@ -2397,7 +2183,7 @@ struct RgStepContract {
     contract_closed: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Iterated2StepBalabanResult {
     n_colors: usize,
     delta_gribov_herm: f64,
@@ -2796,7 +2582,7 @@ fn find_best_2step_balaban(
 // PART 4: SYMANZIK-IMPROVED D_4 + 2-CONNECTED IRREDUCIBLE CLUSTER STRONG-COUPLING PUSH
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SymanzikDispersionAudit {
     n_tris_per_site: usize,
     n_tris_per_edge: usize,
@@ -2834,7 +2620,7 @@ fn audit_d4_symanzik_dispersion() -> SymanzikDispersionAudit {
             let dot_f = |u: [f64; 4], v: Site4| -> f64 {
                 u[0] * (v[0] as f64) + u[1] * (v[1] as f64) + u[2] * (v[2] as f64) + u[3] * (v[3] as f64)
             };
-            let cis = |ph: f64| -> C64 { C64(ph.cos(), ph.sin()) };
+            let cis = |ph: f64| -> C64 { C64::from_polar(1.0, ph) };
             let mut s_tri = 0.0f64;
             for &(a, b, _, _) in &tris32 {
                 let ra = pos12[a];
@@ -2970,7 +2756,7 @@ fn audit_d4_symanzik_dispersion() -> SymanzikDispersionAudit {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct D4PolymerEnumeration {
     n_e_4_total: usize,
     n_e_4_2conn_2reg: usize,
@@ -3164,7 +2950,7 @@ fn enumerate_d4_haar_polymers_up_to_6() -> D4PolymerEnumeration {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ClusterPushPoint {
     action_label: String,
     n_colors: usize,
@@ -3704,318 +3490,83 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     // SERIALIZE DETERMINISTIC JSON
     // ---------------------------------------------------------------------------------------------
-    let fmt_fp_pt = |p: &NonHermitianFpSweepPoint| -> String {
-        format!(
-            "{{\"n_colors\":{},\"delta_bg\":{},\"delta_fluct\":{},\"max_fluct_norm_k\":{},\"non_hermiticity_rel\":{},\"lambda_min_herm\":{},\"sigma_min_live\":{},\"sym_part_min_eig\":{},\"delta_m_op_norm\":{},\"ostrowski_live_floor\":{},\"ostrowski_an_pen_ub\":{},\"ostrowski_an_floor\":{},\"fan_hoffman_an_floor\":{},\"det_sign\":{},\"log_abs_det\":{},\"ostrowski_live_holds\":{},\"fan_hoffman_holds\":{}}}",
-            p.n_colors,
-            fmt_f64(p.delta_bg),
-            fmt_f64(p.delta_fluct),
-            fmt_f64(p.max_fluct_norm_k),
-            fmt_f64(p.non_hermiticity_rel),
-            fmt_f64(p.lambda_min_herm),
-            fmt_f64(p.sigma_min_live),
-            fmt_f64(p.sym_part_min_eig),
-            fmt_f64(p.delta_m_op_norm),
-            fmt_f64(p.ostrowski_live_floor),
-            fmt_f64(p.ostrowski_an_pen_ub),
-            fmt_f64(p.ostrowski_an_floor),
-            fmt_f64(p.fan_hoffman_an_floor),
-            p.det_sign,
-            fmt_f64(p.log_abs_det),
-            p.ostrowski_live_holds,
-            p.fan_hoffman_holds
-        )
-    };
-    let fmt_l4_nh = |p: &LiveL4NonHermitianFp| -> String {
-        format!(
-            "{{\"n_colors\":{},\"dim_ghost\":{},\"delta_bg\":{},\"delta_fluct\":{},\"non_hermiticity_probe\":{},\"lambda_min_herm_l4\":{},\"sigma_min_live_l4\":{},\"delta_m_op_norm_l4\":{},\"ostrowski_live_floor_l4\":{},\"fan_hoffman_uniform_floor_l4\":{},\"ritz_res_sigma_sq\":{},\"bounds_verified\":{}}}",
-            p.n_colors,
-            p.dim_ghost,
-            fmt_f64(p.delta_bg),
-            fmt_f64(p.delta_fluct),
-            fmt_f64(p.non_hermiticity_probe),
-            fmt_f64(p.lambda_min_herm_l4),
-            fmt_f64(p.sigma_min_live_l4),
-            fmt_f64(p.delta_m_op_norm_l4),
-            fmt_f64(p.ostrowski_live_floor_l4),
-            fmt_f64(p.fan_hoffman_uniform_floor_l4),
-            fmt_f64(p.ritz_res_sigma_sq),
-            p.bounds_verified
-        )
-    };
-    let fmt_nl_pt = |p: &NonlinearBlockSweepPoint| -> String {
-        format!(
-            "{{\"n_colors\":{},\"delta\":{},\"max_link_norm_k\":{},\"unitarity_err\":{},\"det1_err\":{},\"gauge_cov_err\":{},\"jac_fd_rel_err\":{},\"sigma_min_single\":{},\"sigma_max_single\":{},\"cond_single\":{},\"delta_s_jac_single\":{},\"nl_remainder_norm_k\":{},\"nl_ratio_over_delta_sq\":{},\"c_nl_certified_ub\":{},\"nl_bound_holds\":{}}}",
-            p.n_colors,
-            fmt_f64(p.delta),
-            fmt_f64(p.max_link_norm_k),
-            fmt_f64(p.unitarity_err),
-            fmt_f64(p.det1_err),
-            fmt_f64(p.gauge_cov_err),
-            fmt_f64(p.jac_fd_rel_err),
-            fmt_f64(p.sigma_min_single),
-            fmt_f64(p.sigma_max_single),
-            fmt_f64(p.cond_single),
-            fmt_f64(p.delta_s_jac_single),
-            fmt_f64(p.nl_remainder_norm_k),
-            fmt_f64(p.nl_ratio_over_delta_sq),
-            fmt_f64(p.c_nl_certified_ub),
-            p.nl_bound_holds
-        )
-    };
-    let fmt_nl_sum = |s: &NonlinearBlockSummary| -> String {
-        let sw: Vec<String> = s.sweep.iter().map(fmt_nl_pt).collect();
-        format!(
-            "{{\"n_colors\":{},\"n_active_links_single\":{},\"n_active_links_star12\":{},\"flat_sigma_single_exact\":{},\"flat_sigma_min_star12\":{},\"flat_sigma_max_star12\":{},\"curved_star12_delta\":{},\"curved_sigma_min_star12\":{},\"curved_sigma_max_star12\":{},\"curved_cond_star12\":{},\"c_nl_certified_ub_at_012\":{},\"max_jac_shift_per_delta_sq\":{},\"c_jac_link_ub\":{},\"c_jac_1loop_ub\":{},\"delta_jac_horizon\":{},\"sweep\":[{}]}}",
-            s.n_colors,
-            s.n_active_links_single,
-            s.n_active_links_star12,
-            fmt_f64(s.flat_sigma_single_exact),
-            fmt_f64(s.flat_sigma_min_star12),
-            fmt_f64(s.flat_sigma_max_star12),
-            fmt_f64(s.curved_star12_delta),
-            fmt_f64(s.curved_sigma_min_star12),
-            fmt_f64(s.curved_sigma_max_star12),
-            fmt_f64(s.curved_cond_star12),
-            fmt_f64(s.c_nl_certified_ub_at_012),
-            fmt_f64(s.max_jac_shift_per_delta_sq),
-            fmt_f64(s.c_jac_link_ub),
-            fmt_f64(s.c_jac_1loop_ub),
-            fmt_f64(s.delta_jac_horizon),
-            sw.join(",")
-        )
-    };
-    let fmt_step = |st: &RgStepContract| -> String {
-        format!(
-            "{{\"step_index\":{},\"scale_label\":\"{}\",\"beta_in\":{},\"g_sq_in\":{},\"r_in\":{},\"r_admissible_max\":{},\"c0_nl_boson_lo\":{},\"fp_nh_shift_hi\":{},\"jac_shift_hi\":{},\"inherited_error_hi\":{},\"c_eff_lo\":{},\"coercivity_ratio_lo\":{},\"kappa_lf_killing_lo\":{},\"peierls_rate_lo\":{},\"beta_out_lo\":{},\"g_sq_out_hi\":{},\"e_out_hi\":{},\"r_out_hi\":{},\"contract_closed\":{}}}",
-            st.step_index,
-            st.scale_label,
-            fmt_f64(st.beta_in),
-            fmt_f64(st.g_sq_in),
-            fmt_f64(st.r_in),
-            fmt_f64(st.r_admissible_max),
-            fmt_f64(st.c0_nl_boson_lo),
-            fmt_f64(st.fp_nh_shift_hi),
-            fmt_f64(st.jac_shift_hi),
-            fmt_f64(st.inherited_error_hi),
-            fmt_f64(st.c_eff_lo),
-            fmt_f64(st.coercivity_ratio_lo),
-            fmt_f64(st.kappa_lf_killing_lo),
-            fmt_f64(st.peierls_rate_lo),
-            fmt_f64(st.beta_out_lo),
-            fmt_f64(st.g_sq_out_hi),
-            fmt_f64(st.e_out_hi),
-            fmt_f64(st.r_out_hi),
-            st.contract_closed
-        )
-    };
-    let fmt_rg2 = |r: &Iterated2StepBalabanResult| -> String {
-        format!(
-            "{{\"n_colors\":{},\"delta_gribov_herm\":{},\"delta_gribov_nh\":{},\"delta_jac_horizon\":{},\"r_in_step2_max\":{},\"c_nl_coarse_factor\":{},\"beta_uv_1step_herm_v220\":{},\"beta_uv_1step_nh\":{},\"beta_uv_2step\":{},\"beta_uv_2step_first_fail\":{},\"delta_0_opt\":{},\"step1\":{},\"step2\":{},\"contract_r1_le_rin2\":{},\"asymptotic_freedom_g0_lt_g1_lt_g2\":{},\"zero_lnbeta_double_spending\":{}}}",
-            r.n_colors,
-            fmt_f64(r.delta_gribov_herm),
-            fmt_f64(r.delta_gribov_nh),
-            fmt_f64(r.delta_jac_horizon),
-            fmt_f64(r.r_in_step2_max),
-            fmt_f64(r.c_nl_coarse_factor),
-            fmt_f64(r.beta_uv_1step_herm_v220),
-            fmt_f64(r.beta_uv_1step_nh),
-            fmt_f64(r.beta_uv_2step),
-            fmt_f64(r.beta_uv_2step_first_fail),
-            fmt_f64(r.delta_0_opt),
-            fmt_step(&r.step1),
-            fmt_step(&r.step2),
-            r.contract_r1_le_rin2,
-            r.asymptotic_freedom_g0_lt_g1_lt_g2,
-            r.zero_lnbeta_double_spending
-        )
-    };
-    let fmt_cl = |c: &ClusterPushPoint| -> String {
-        format!(
-            "{{\"action_label\":\"{}\",\"n_colors\":{},\"c_tri\":{},\"c_rhom\":{},\"beta_c_certified\":{},\"beta_first_fail\":{},\"c_opt_weight\":{},\"lhs_at_c_hi\":{},\"rhs_at_c_lo\":{},\"lhs_at_fail_hi\":{},\"rhs_at_fail_lo\":{},\"mass_gap_lower_at_c\":{},\"ratio_vs_v220_kp\":{},\"negative_control_past_roc_failed\":{}}}",
-            c.action_label,
-            c.n_colors,
-            fmt_f64(c.c_tri),
-            fmt_f64(c.c_rhom),
-            fmt_f64(c.beta_c_certified),
-            fmt_f64(c.beta_first_fail),
-            fmt_f64(c.c_opt_weight),
-            fmt_f64(c.lhs_at_c_hi),
-            fmt_f64(c.rhs_at_c_lo),
-            fmt_f64(c.lhs_at_fail_hi),
-            fmt_f64(c.rhs_at_fail_lo),
-            fmt_f64(c.mass_gap_lower_at_c),
-            fmt_f64(c.ratio_vs_v220_kp),
-            c.negative_control_past_roc_failed
-        )
-    };
-
-    let fp2_s: Vec<String> = fp_sweep_su2.iter().map(fmt_fp_pt).collect();
-    let fp3_s: Vec<String> = fp_sweep_su3.iter().map(fmt_fp_pt).collect();
-    let sym2_s: Vec<String> = sym_su2_sweep.iter().map(fmt_cl).collect();
-    let sym3_s: Vec<String> = sym_su3_sweep.iter().map(fmt_cl).collect();
-
-    let json = format!(
-        r#"{{
-  "schema": "vibe.iterated_2step_balaban_nonhermitian_fp_and_cluster_push.v1",
-  "mode": "{mode_str}",
-  "pure_interval_certifications": true,
-  "zero_unsafe_code": true,
-  "zero_hashmap": true,
-  "zero_prng": true,
-  "elapsed_sec": {elapsed},
-  "metric_hygiene": {{
-    "su3_frobenius_diam_sq": "8*pi^2/3",
-    "su3_killing_diam_sq": "4*pi^2/3",
-    "killing_norm_relation": "||A||_K^2 = (1/2)||A||_F^2",
-    "zero_lnbeta_double_spending": true
-  }},
-  "epistemic_boundaries": {{
-    "nonhermitian_fluct_fp_singular_value_floor_verified": true,
-    "nonlinear_16to1_block_jacobian_and_remainder_verified": true,
-    "explicit_2step_a_2a_4a_contract_closure_verified": true,
-    "wilson_2conn_fp_cluster_push_beats_v220_kp": true,
-    "symanzik_beats_wilson_under_rigorous_l4_linf_su2": {sym_w_su2},
-    "symanzik_beats_wilson_under_rigorous_l4_linf_su3": {sym_w_su3},
-    "all_scale_k_to_infinity_nonabelian_rg_proved": false,
-    "intermediate_crossover_unconditionally_bridged": false,
-    "continuum_4d_ym_mass_gap_proved": false
-  }},
-  "part1_nonhermitian_fp": {{
-    "c_fp_zero_iv": {c_fp_zero},
-    "gamma_gh": {gamma_gh},
-    "k_gh": {k_gh},
-    "delta_gribov_herm_iv": {d_gh_herm},
-    "delta_gribov_nh_iv": {d_gh_nh},
-    "link_fd_rel_err_su2": {fd_su2},
-    "link_fd_rel_err_su3": {fd_su3},
-    "block16_sweep_su2": [{fp2_arr}],
-    "block16_sweep_su3": [{fp3_arr}],
-    "live_l4_su2": {l4_su2},
-    "live_l4_su3": {l4_su3}
-  }},
-  "part2_nonlinear_block_jacobian": {{
-    "su2": {nl2},
-    "su3": {nl3}
-  }},
-  "part3_iterated_2step_balaban_rg": {{
-    "mu_d4_haar": [{mu_h_lo},{mu_h_hi}],
-    "mu_d4_all": [{mu_a_lo},{mu_a_hi}],
-    "ln_mu_d4_all": [{ln_mu_lo},{ln_mu_hi}],
-    "su2": {rg2_2},
-    "su3": {rg2_3}
-  }},
-  "part4_symanzik_2conn_cluster_push": {{
-    "dispersion_audit": {{
-      "n_tris_per_site": {n_tris_s},
-      "n_tris_per_edge": {n_tris_e},
-      "n_rhombi_per_site": {n_rhom_s},
-      "n_rhombi_per_edge": {n_rhom_e},
-      "n_squares_per_site": {n_sq_s},
-      "n_pillows_2tri_1rhom_per_edge": {n_pil_e},
-      "tri_q2_cubic": {t_q2},
-      "rhom_q2_cubic": {r_q2},
-      "rhom_to_tri_continuum_ratio": {r_t_ratio},
-      "tri_q4_over_q2_cubic": {t_q4_c},
-      "rhom_q4_over_q2_cubic": {r_q4_c},
-      "tri_q4_over_q2_root": {t_q4_r},
-      "rhom_q4_over_q2_root": {r_q4_r},
-      "isotropy_err_q2": {iso_q2},
-      "isotropy_err_q4_tri": {iso_q4t},
-      "isotropy_err_q4_rhom": {iso_q4r}
-    }},
-    "polymer_enumeration": {{
-      "n_e_4_total": {ne4},
-      "n_e_4_2conn_2reg": {ne4_2},
-      "n_e_5_total": {ne5},
-      "n_e_6_total": {ne6},
-      "n_e_6_2conn_2reg": {ne6_2},
-      "n_e_6_higher_deg": {ne6_h}
-    }},
-    "strong_coupling_method_comparison": {{
-      "note": "Analytic polymer cluster-expansion thresholds (KP/FP, ~0.06/0.09) are distinct from separate Dobrushin/Collatz-Wielandt multi-link uniqueness bounds (0.346 SU(2), 0.635 SU(3) from v2.20.0).",
-      "v220_kp_cluster_su2": {base_kp2},
-      "v220_kp_cluster_su3": {base_kp3},
-      "v220_dobrushin_cw_uniqueness_su2": 3.460000000000e-1,
-      "v220_dobrushin_cw_uniqueness_su3": 6.350000000000e-1,
-      "mixed_symanzik_holder_norm": "L4_tri_x_Linf_rhom_and_7_16_plus_8_15_branching",
-      "rigorous_cluster_winner_su2": "{win_su2_lbl}",
-      "rigorous_cluster_winner_su2_beta": {win_su2_b},
-      "rigorous_cluster_winner_su3": "{win_su3_lbl}",
-      "rigorous_cluster_winner_su3_beta": {win_su3_b}
-    }},
-    "v220_kp_baselines": {{
-      "su2_kp_beta_c": {base_kp2},
-      "su3_kp_beta_c": {base_kp3}
-    }},
-    "wilson_2conn_fp_su2": {w2},
-    "wilson_2conn_fp_su3": {w3},
-    "symanzik_best_su2": {sb2},
-    "symanzik_best_su3": {sb3},
-    "symanzik_sweep_su2": [{sym2_arr}],
-    "symanzik_sweep_su3": [{sym3_arr}]
-  }}
-}}
-"#,
-        elapsed = fmt_f64(elapsed),
-        sym_w_su2 = sym_beats_wilson_su2,
-        sym_w_su3 = sym_beats_wilson_su3,
-        win_su2_lbl = rigorous_winner_su2.action_label,
-        win_su2_b = fmt_f64(rigorous_winner_su2.beta_c_certified),
-        win_su3_lbl = rigorous_winner_su3.action_label,
-        win_su3_b = fmt_f64(rigorous_winner_su3.beta_c_certified),
-        c_fp_zero = fmt_f64(C_FP_ZERO_IV),
-        gamma_gh = fmt_f64(GAMMA_GH),
-        k_gh = fmt_f64(K_GH),
-        d_gh_herm = fmt_f64(delta_gribov_herm),
-        d_gh_nh = fmt_f64(delta_gribov_nh),
-        fd_su2 = fmt_f64(fd_su2),
-        fd_su3 = fmt_f64(fd_su3),
-        fp2_arr = fp2_s.join(","),
-        fp3_arr = fp3_s.join(","),
-        l4_su2 = fmt_l4_nh(&l4_nh_su2),
-        l4_su3 = fmt_l4_nh(&l4_nh_su3),
-        nl2 = fmt_nl_sum(&nl_su2),
-        nl3 = fmt_nl_sum(&nl_su3),
-        mu_h_lo = fmt_f64(mu_haar.lo),
-        mu_h_hi = fmt_f64(mu_haar.hi),
-        mu_a_lo = fmt_f64(mu_all.lo),
-        mu_a_hi = fmt_f64(mu_all.hi),
-        ln_mu_lo = fmt_f64(ln_mu_all.lo),
-        ln_mu_hi = fmt_f64(ln_mu_all.hi),
-        rg2_2 = fmt_rg2(&rg2_su2),
-        rg2_3 = fmt_rg2(&rg2_su3),
-        n_tris_s = sym_disp.n_tris_per_site,
-        n_tris_e = sym_disp.n_tris_per_edge,
-        n_rhom_s = sym_disp.n_rhombi_per_site,
-        n_rhom_e = sym_disp.n_rhombi_per_edge,
-        n_sq_s = sym_disp.n_squares_per_site,
-        n_pil_e = sym_disp.n_pillows_2tri_1rhom_per_edge,
-        t_q2 = fmt_f64(sym_disp.tri_q2_cubic),
-        r_q2 = fmt_f64(sym_disp.rhom_q2_cubic),
-        r_t_ratio = fmt_f64(sym_disp.rhom_to_tri_continuum_ratio),
-        t_q4_c = fmt_f64(sym_disp.tri_q4_over_q2_cubic),
-        r_q4_c = fmt_f64(sym_disp.rhom_q4_over_q2_cubic),
-        t_q4_r = fmt_f64(sym_disp.tri_q4_over_q2_root),
-        r_q4_r = fmt_f64(sym_disp.rhom_q4_over_q2_root),
-        iso_q2 = fmt_f64(sym_disp.isotropy_err_q2),
-        iso_q4t = fmt_f64(sym_disp.isotropy_err_q4_tri),
-        iso_q4r = fmt_f64(sym_disp.isotropy_err_q4_rhom),
-        ne4 = poly_enum.n_e_4_total,
-        ne4_2 = poly_enum.n_e_4_2conn_2reg,
-        ne5 = poly_enum.n_e_5_total,
-        ne6 = poly_enum.n_e_6_total,
-        ne6_2 = poly_enum.n_e_6_2conn_2reg,
-        ne6_h = poly_enum.n_e_6_higher_deg,
-        base_kp2 = fmt_f64(BASE_SU2_KP_BETA_C),
-        base_kp3 = fmt_f64(BASE_SU3_KP_BETA_C),
-        w2 = fmt_cl(&wilson_su2),
-        w3 = fmt_cl(&wilson_su3),
-        sb2 = fmt_cl(&sym_su2_best),
-        sb3 = fmt_cl(&sym_su3_best),
-        sym2_arr = sym2_s.join(","),
-        sym3_arr = sym3_s.join(","),
-    );
+    let report = json!({
+        "schema": "vibe.iterated_2step_balaban_nonhermitian_fp_and_cluster_push.v1",
+        "mode": mode_str,
+        "pure_interval_certifications": true,
+        "zero_unsafe_code": true,
+        "zero_hashmap": true,
+        "zero_prng": true,
+        "elapsed_sec": elapsed,
+        "metric_hygiene": {
+            "su3_frobenius_diam_sq": "8*pi^2/3",
+            "su3_killing_diam_sq": "4*pi^2/3",
+            "killing_norm_relation": "||A||_K^2 = (1/2)||A||_F^2",
+            "zero_lnbeta_double_spending": true,
+        },
+        "epistemic_boundaries": {
+            "nonhermitian_fluct_fp_singular_value_floor_verified": true,
+            "nonlinear_16to1_block_jacobian_and_remainder_verified": true,
+            "explicit_2step_a_2a_4a_contract_closure_verified": true,
+            "wilson_2conn_fp_cluster_push_beats_v220_kp": true,
+            "symanzik_beats_wilson_under_rigorous_l4_linf_su2": sym_beats_wilson_su2,
+            "symanzik_beats_wilson_under_rigorous_l4_linf_su3": sym_beats_wilson_su3,
+            "all_scale_k_to_infinity_nonabelian_rg_proved": false,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "part1_nonhermitian_fp": {
+            "c_fp_zero_iv": C_FP_ZERO_IV,
+            "gamma_gh": GAMMA_GH,
+            "k_gh": K_GH,
+            "delta_gribov_herm_iv": delta_gribov_herm,
+            "delta_gribov_nh_iv": delta_gribov_nh,
+            "link_fd_rel_err_su2": fd_su2,
+            "link_fd_rel_err_su3": fd_su3,
+            "block16_sweep_su2": fp_sweep_su2,
+            "block16_sweep_su3": fp_sweep_su3,
+            "live_l4_su2": l4_nh_su2,
+            "live_l4_su3": l4_nh_su3,
+        },
+        "part2_nonlinear_block_jacobian": {
+            "su2": nl_su2,
+            "su3": nl_su3,
+        },
+        "part3_iterated_2step_balaban_rg": {
+            "mu_d4_haar": [mu_haar.lo, mu_haar.hi],
+            "mu_d4_all": [mu_all.lo, mu_all.hi],
+            "ln_mu_d4_all": [ln_mu_all.lo, ln_mu_all.hi],
+            "su2": rg2_su2,
+            "su3": rg2_su3,
+        },
+        "part4_symanzik_2conn_cluster_push": {
+            "dispersion_audit": sym_disp,
+            "polymer_enumeration": poly_enum,
+            "strong_coupling_method_comparison": {
+                "note": "Analytic polymer cluster-expansion thresholds (KP/FP, ~0.06/0.09) are distinct from separate Dobrushin/Collatz-Wielandt multi-link uniqueness bounds (0.346 SU(2), 0.635 SU(3) from v2.20.0).",
+                "v220_kp_cluster_su2": BASE_SU2_KP_BETA_C,
+                "v220_kp_cluster_su3": BASE_SU3_KP_BETA_C,
+                "v220_dobrushin_cw_uniqueness_su2": 0.346_f64,
+                "v220_dobrushin_cw_uniqueness_su3": 0.635_f64,
+                "mixed_symanzik_holder_norm": "L4_tri_x_Linf_rhom_and_7_16_plus_8_15_branching",
+                "rigorous_cluster_winner_su2": rigorous_winner_su2.action_label,
+                "rigorous_cluster_winner_su2_beta": rigorous_winner_su2.beta_c_certified,
+                "rigorous_cluster_winner_su3": rigorous_winner_su3.action_label,
+                "rigorous_cluster_winner_su3_beta": rigorous_winner_su3.beta_c_certified,
+            },
+            "v220_kp_baselines": {
+                "su2_kp_beta_c": BASE_SU2_KP_BETA_C,
+                "su3_kp_beta_c": BASE_SU3_KP_BETA_C,
+            },
+            "wilson_2conn_fp_su2": wilson_su2,
+            "wilson_2conn_fp_su3": wilson_su3,
+            "symanzik_best_su2": sym_su2_best,
+            "symanzik_best_su3": sym_su3_best,
+            "symanzik_sweep_su2": sym_su2_sweep,
+            "symanzik_sweep_su3": sym_su3_sweep,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     if let Some(p) = out_path {
         if let Some(parent) = p.parent() {

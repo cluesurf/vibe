@@ -4,20 +4,25 @@
 // (2-bit, 3-bit, 4-bit E8 + WHT + AWQ vs Matched +WHT+Clip+Gain Scalar & Asymmetric Baselines)
 // =================================================================================================
 //
-// Zero external Cargo dependencies, zero PRNG (100% deterministic Halton + Rademacher),
+// Curated pure-Rust dependencies (base, half, sha2, rayon, serde, serde_json, clap),
+// zero PRNG (100% deterministic Halton + Rademacher),
 // real IEEE 754 binary16 scale quantization across all formats, explicit shared-LUT bpw accounting,
 // matched +WHT64 + MSE clipping + L2-optimal group gain scalar baselines to isolate pure E8 lattice
 // packing gain, REAL packed quantized 30-layer KV-cached autoregressive generation, safe register-
 // resident ARM64 NEON SIMD matvec kernels (with u16 FP16 scales, median-of-7 timing, and tail-row
 // scalar parity < 1e-6), and live Apple Silicon Metal GPU integration.
 
+use base::e8::{e8_roots_240, nearest_e8};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use half::{bf16, f16};
+use rayon::prelude::*;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::hint::black_box;
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -53,106 +58,21 @@ const NF4_LEVELS_F32: [f32; 16] = [
     0.0795803, 0.1609302, 0.2461123, 0.33791524, 0.44070983, 0.562617, 0.72295684, 1.0,
 ];
 
-/// Exact IEEE 754 binary16 (FP16) encoder (round-to-nearest-even, subnormals, inf, NaN).
+/// Exact IEEE 754 binary16 (FP16) encoder (round-to-nearest-even, subnormals, inf, NaN) via `half::f16`.
 #[inline(always)]
 fn f32_to_f16_bits(val: f32) -> u16 {
-    let bits = val.to_bits();
-    let sign = ((bits >> 16) & 0x8000) as u16;
-    let exp = ((bits >> 23) & 0xff) as i32;
-    let mant = bits & 0x007f_ffff;
-    if exp == 255 {
-        return if mant != 0 { sign | 0x7e00 } else { sign | 0x7c00 };
-    }
-    let unbiased = exp - 127;
-    if unbiased > 15 {
-        return sign | 0x7c00;
-    }
-    if unbiased < -14 {
-        if unbiased < -25 {
-            return sign;
-        }
-        let full_m = mant | 0x0080_0000;
-        let shift = (-14 - unbiased) as u32 + 13;
-        let half = 1u32 << (shift - 1);
-        let mask = (1u32 << shift) - 1;
-        let rem = full_m & mask;
-        let mut q = full_m >> shift;
-        if rem > half || (rem == half && (q & 1) != 0) {
-            q += 1;
-        }
-        return sign | (q as u16);
-    }
-    let h_exp = (unbiased + 15) as u32;
-    let rem = mant & 0x1fff;
-    let mut h_mant = mant >> 13;
-    if rem > 0x1000 || (rem == 0x1000 && (h_mant & 1) != 0) {
-        h_mant += 1;
-        if h_mant == 0x400 {
-            let new_exp = h_exp + 1;
-            if new_exp >= 31 {
-                return sign | 0x7c00;
-            }
-            return sign | ((new_exp as u16) << 10);
-        }
-    }
-    sign | ((h_exp as u16) << 10) | (h_mant as u16)
+    f16::from_f32(val).to_bits()
 }
 
-/// Exact IEEE 754 binary16 (FP16) decoder to f32.
+/// Exact IEEE 754 binary16 (FP16) decoder to f32 via `half::f16`.
 #[inline(always)]
 fn f16_bits_to_f32(h: u16) -> f32 {
-    let sign = ((h as u32) & 0x8000) << 16;
-    let exp = ((h >> 10) & 0x1f) as u32;
-    let mant = (h & 0x03ff) as u32;
-    if exp == 0 {
-        if mant == 0 {
-            return f32::from_bits(sign);
-        }
-        let mut m = mant;
-        let mut e = -14i32;
-        while (m & 0x0400) == 0 {
-            m <<= 1;
-            e -= 1;
-        }
-        m &= 0x03ff;
-        let f_exp = ((e + 127) as u32) << 23;
-        return f32::from_bits(sign | f_exp | (m << 13));
-    }
-    if exp == 31 {
-        let f_mant = if mant != 0 { (mant << 13) | 0x0040_0000 } else { 0 };
-        return f32::from_bits(sign | 0x7f80_0000 | f_mant);
-    }
-    let f_exp = (exp + 112) << 23;
-    f32::from_bits(sign | f_exp | (mant << 13))
+    f16::from_bits(h).to_f32()
 }
 
 #[inline(always)]
 fn round_to_f16_f64(v: f64) -> f64 {
-    f16_bits_to_f32(f32_to_f16_bits(v as f32)) as f64
-}
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{:.10e}", v)
-    }
-}
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 8);
-    for ch in s.chars() {
-        match ch {
-            '\\' => out.push_str("\\\\"),
-            '"' => out.push_str("\\\""),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c if (c as u32) < 0x20 => out.push_str(&format!("\\u{:04x}", c as u32)),
-            c => out.push(c),
-        }
-    }
-    out
+    f16::from_f32(v as f32).to_f32() as f64
 }
 
 fn halton(mut index: usize, base: u64) -> f64 {
@@ -215,55 +135,10 @@ fn excess_kurtosis(v: &[f64]) -> f64 {
 }
 
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-        0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-        0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-        0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-        0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-        0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-        0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
-        0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64) * 8;
-    let mut msg = data.to_vec();
-    msg.push(0x80);
-    while (msg.len() % 64) != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-    for chunk in msg.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([chunk[4 * i], chunk[4 * i + 1], chunk[4 * i + 2], chunk[4 * i + 3]]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16].wrapping_add(s0).wrapping_add(w[i - 7]).wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh.wrapping_add(s1).wrapping_add(ch).wrapping_add(K[i]).wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g; g = f; f = e; e = d.wrapping_add(t1);
-            d = c; c = b; b = a; a = t1.wrapping_add(t2);
-        }
-        for (slot, delta) in h.iter_mut().zip([a, b, c, d, e, f, g, hh]) {
-            *slot = slot.wrapping_add(delta);
-        }
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{word:08x}"));
+    for byte in digest {
+        out.push_str(&format!("{byte:02x}"));
     }
     out
 }
@@ -325,6 +200,7 @@ fn decode_bpe_tokens(ids: &[usize], id_to_piece: &[String]) -> String {
 // 1. EXACT E8 LATTICE ALGEBRA, 240 ROOTS, WALSH-HADAMARD, CONWAY-SLOANE & VORONOI CODECS
 // =================================================================================================
 
+#[derive(Serialize)]
 struct E8RootAudit {
     type1_integer_roots: usize,
     type2_half_integer_roots: usize,
@@ -339,32 +215,6 @@ struct E8RootAudit {
     voronoi_2bit_roundtrip_defects: usize,
     voronoi_3bit_roundtrip_defects: usize,
     voronoi_4bit_roundtrip_defects: usize,
-}
-
-fn generate_e8_240_roots_doubled() -> Vec<[i32; 8]> {
-    let mut roots = Vec::with_capacity(240);
-    for i in 0..8 {
-        for j in (i + 1)..8 {
-            for &si in &[-2i32, 2] {
-                for &sj in &[-2i32, 2] {
-                    let mut v = [0i32; 8];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    for mask in 0u32..256 {
-        if mask.count_ones() % 2 == 0 {
-            let mut v = [0i32; 8];
-            for k in 0..8 {
-                v[k] = if ((mask >> k) & 1) == 1 { -1 } else { 1 };
-            }
-            roots.push(v);
-        }
-    }
-    roots
 }
 
 #[inline]
@@ -437,53 +287,6 @@ fn hadamard_1d_inverse_f64(w: &[f64], rows: usize, cols: usize, block: usize, si
         }
     }
     out
-}
-
-#[inline]
-fn quantize_d8_f64(x: &[f64; 8]) -> [f64; 8] {
-    let mut f = [0.0_f64; 8];
-    let mut sum = 0i64;
-    let mut wk = 0usize;
-    let mut werr = -1.0_f64;
-    let mut wdelta = 0.0_f64;
-    for i in 0..8 {
-        let ri = x[i].round();
-        f[i] = ri;
-        sum += ri as i64;
-        let d = x[i] - ri;
-        let ad = d.abs();
-        if ad > werr {
-            werr = ad;
-            wk = i;
-            wdelta = d;
-        }
-    }
-    if (sum & 1) != 0 {
-        f[wk] += if wdelta >= 0.0 { 1.0 } else { -1.0 };
-    }
-    f
-}
-
-#[inline]
-fn quantize_e8_f64(x: &[f64; 8]) -> [f64; 8] {
-    let q0 = quantize_d8_f64(x);
-    let shifted = [
-        x[0] - 0.5, x[1] - 0.5, x[2] - 0.5, x[3] - 0.5,
-        x[4] - 0.5, x[5] - 0.5, x[6] - 0.5, x[7] - 0.5,
-    ];
-    let mut q1 = quantize_d8_f64(&shifted);
-    for v in &mut q1 {
-        *v += 0.5;
-    }
-    let mut d0 = 0.0_f64;
-    let mut d1 = 0.0_f64;
-    for i in 0..8 {
-        let e0 = x[i] - q0[i];
-        let e1 = x[i] - q1[i];
-        d0 += e0 * e0;
-        d1 += e1 * e1;
-    }
-    if d0 <= d1 { q0 } else { q1 }
 }
 
 #[inline(always)]
@@ -901,7 +704,11 @@ impl E8ShellCodec {
 }
 
 fn run_e8_algebra_audit() -> E8RootAudit {
-    let roots = generate_e8_240_roots_doubled();
+    let roots_f64 = e8_roots_240();
+    let roots: Vec<[i32; 8]> = roots_f64
+        .iter()
+        .map(|r| std::array::from_fn(|k| (r[k] * 2.0).round() as i32))
+        .collect();
     let type1 = roots.iter().filter(|r| r[0] % 2 == 0).count();
     let type2 = roots.iter().filter(|r| r[0] % 2 != 0).count();
     let mut all_norm2 = true;
@@ -947,11 +754,11 @@ fn run_e8_algebra_audit() -> E8RootAudit {
         }
         let sc = 0.95 / norm.sqrt().max(1e-9);
         for k in 0..8 { x[k] *= sc; }
-        let q = quantize_e8_f64(&x);
+        let q = nearest_e8(&x);
         let dq: f64 = (0..8).map(|k| (x[k] - q[k]).powi(2)).sum();
         let mut best_d: f64 = x.iter().map(|&v| v * v).sum();
-        for r in &roots {
-            let d: f64 = (0..8).map(|k| (x[k] - 0.5 * (r[k] as f64)).powi(2)).sum();
+        for r in &roots_f64 {
+            let d: f64 = (0..8).map(|k| (x[k] - r[k]).powi(2)).sum();
             if d < best_d { best_d = d; }
         }
         if (dq - best_d).abs() > 1e-11 { cs_defects += 1; }
@@ -1129,14 +936,14 @@ fn quantize_group_e8_shell_f16(chunk: &[f64], max_k: u64, scale_mult: f64, out: 
         let off = b * 8;
         let mut y = [0.0_f64; 8];
         for j in 0..8 { y[j] = chunk[off + j] / s; }
-        let mut q = quantize_e8_f64(&y);
+        let mut q = nearest_e8(&y);
         let mut n2: f64 = q.iter().map(|&v| v * v).sum();
         if n2 > max_norm2 {
             let yn = y.iter().map(|&v| v * v).sum::<f64>().sqrt().max(1e-12);
             let mut shrink = (r_lim / yn).min(0.99);
             while n2 > max_norm2 && shrink > 1e-4 {
                 for j in 0..8 { y[j] = (chunk[off + j] / s) * shrink; }
-                q = quantize_e8_f64(&y);
+                q = nearest_e8(&y);
                 n2 = q.iter().map(|&v| v * v).sum();
                 shrink *= 0.92;
             }
@@ -1157,15 +964,15 @@ fn quantize_group_e8_voronoi_f16(chunk: &[f64], bits: u32, scale_mult: f64, out:
         let off = b * 8;
         let mut y = [0.0_f64; 8];
         for j in 0..8 { y[j] = chunk[off + j] / s; }
-        let mut q = quantize_e8_f64(&y);
+        let mut q = nearest_e8(&y);
         let mut shrink = 0.96_f64;
         for _ in 0..16 {
             let mut sc = [0.0_f64; 8];
             for j in 0..8 { sc[j] = (q[j] - (VORONOI_DITHER[j] as f64)) * inv_m; }
-            let wrap = quantize_e8_f64(&sc);
+            let wrap = nearest_e8(&sc);
             if wrap.iter().map(|&v| v * v).sum::<f64>() < 1e-9 { break; }
             for j in 0..8 { y[j] = (chunk[off + j] / s) * shrink; }
-            q = quantize_e8_f64(&y);
+            q = nearest_e8(&y);
             shrink *= 0.90;
         }
         let mut u = [0i32; 8];
@@ -1456,7 +1263,7 @@ fn matvec_bf16_scalar_rows(w: &[u16], x: &[f32], cols: usize, row_indices: &[usi
     row_indices.iter().map(|&r| {
         let base = r * cols;
         let mut s = 0.0_f64;
-        for c in 0..cols { s += (f32::from_bits((w[base + c] as u32) << 16) as f64) * (x[c] as f64); }
+        for c in 0..cols { s += (bf16::from_bits(w[base + c]).to_f32() as f64) * (x[c] as f64); }
         s as f32
     }).collect()
 }
@@ -1486,7 +1293,7 @@ fn matvec_bf16_neon(w: &[u16], x: &[f32], rows: usize, cols: usize, y: &mut [f32
     for r in 0..rows {
         let base = r * cols;
         let mut s = 0.0_f32;
-        for c in 0..cols { s += f32::from_bits((w[base + c] as u32) << 16) * x[c]; }
+        for c in 0..cols { s += bf16::from_bits(w[base + c]).to_f32() * x[c]; }
         y[r] = s;
     }
 }
@@ -1860,6 +1667,7 @@ fn matvec_e8_4bit_voronoi_neon(codes4: &[u32], scales_f16: &[u16], x_rot: &[f32]
     }
 }
 
+#[derive(Serialize)]
 struct NeonBenchRow {
     shape_id: String,
     rows: usize,
@@ -1954,7 +1762,7 @@ fn run_neon_multishape_benchmarks(smoke: bool) -> Vec<NeonBenchRow> {
             s_e83[g] = f32_to_f16_bits(sc_val * 0.5);
             s_e84[g] = f32_to_f16_bits(sc_val * 0.5);
             for j in 0..64 {
-                w_bf16[base + j] = (base_tile[t_base + j].to_bits() >> 16) as u16;
+                w_bf16[base + j] = bf16::from_f32(base_tile[t_base + j]).to_bits();
             }
             let p_off = g * 32;
             for j in 0..32 {
@@ -2101,7 +1909,7 @@ impl PackedLinear {
             col_scales.map(|cs| cs.iter().map(|&v| (1.0 / round_to_f16_f64(v)) as f32).collect())
         };
         if kind == QuantKind::Fp16Baseline {
-            let bf16 = w_f32.iter().map(|&v| (v.to_bits() >> 16) as u16).collect();
+            let bf16 = w_f32.iter().map(|&v| bf16::from_f32(v).to_bits()).collect();
             return Self { rows, cols, awq_inv_col_scales: None, payload: PackedWeightPayload::Bf16(bf16) };
         }
         let mut w64: Vec<f64> = w_f32.iter().map(|&v| v as f64).collect();
@@ -2195,14 +2003,14 @@ impl PackedLinear {
                         let off = b * 8;
                         let mut y = [0.0_f64; 8];
                         for j in 0..8 { y[j] = ch[off + j] / s; }
-                        let mut q = quantize_e8_f64(&y);
+                        let mut q = nearest_e8(&y);
                         let mut n2: f64 = q.iter().map(|&v| v * v).sum();
                         if n2 > 10.0 + 1e-6 {
                             let yn = y.iter().map(|&v| v * v).sum::<f64>().sqrt().max(1e-12);
                             let mut shrink = (r_lim / yn).min(0.99);
                             while n2 > 10.0 + 1e-6 && shrink > 1e-4 {
                                 for j in 0..8 { y[j] = (ch[off + j] / s) * shrink; }
-                                q = quantize_e8_f64(&y);
+                                q = nearest_e8(&y);
                                 n2 = q.iter().map(|&v| v * v).sum();
                                 shrink *= 0.92;
                             }
@@ -2237,15 +2045,15 @@ impl PackedLinear {
                         let off = b * 8;
                         let mut y = [0.0_f64; 8];
                         for j in 0..8 { y[j] = ch[off + j] / s; }
-                        let mut q = quantize_e8_f64(&y);
+                        let mut q = nearest_e8(&y);
                         let mut shrink = 0.96_f64;
                         for _ in 0..16 {
                             let mut sc = [0.0_f64; 8];
                             for j in 0..8 { sc[j] = (q[j] - (VORONOI_DITHER[j] as f64)) * inv_m; }
-                            let wrap = quantize_e8_f64(&sc);
+                            let wrap = nearest_e8(&sc);
                             if wrap.iter().map(|&v| v * v).sum::<f64>() < 1e-9 { break; }
                             for j in 0..8 { y[j] = (ch[off + j] / s) * shrink; }
-                            q = quantize_e8_f64(&y);
+                            q = nearest_e8(&y);
                             shrink *= 0.90;
                         }
                         let mut u = [0i32; 8];
@@ -2331,98 +2139,24 @@ struct TensorSlice {
     offset_end: usize,
 }
 
-fn parse_safetensors_offsets(header_json: &str) -> BTreeMap<String, TensorSlice> {
-    let mut map = BTreeMap::new();
-    let bytes = header_json.as_bytes();
-    let mut i = 0usize;
-    let n = bytes.len();
-    let skip_ws = |idx: &mut usize| {
-        while *idx < n && bytes[*idx].is_ascii_whitespace() { *idx += 1; }
-    };
-    let read_str = |idx: &mut usize| -> String {
-        skip_ws(idx);
-        assert_eq!(bytes[*idx], b'"');
-        *idx += 1;
-        let mut s = String::new();
-        while *idx < n && bytes[*idx] != b'"' {
-            if bytes[*idx] == b'\\' { *idx += 1; }
-            s.push(bytes[*idx] as char);
-            *idx += 1;
-        }
-        *idx += 1;
-        s
-    };
-    let read_usize = |idx: &mut usize| -> usize {
-        skip_ws(idx);
-        let start = *idx;
-        while *idx < n && bytes[*idx].is_ascii_digit() { *idx += 1; }
-        header_json[start..*idx].parse::<usize>().unwrap()
-    };
+#[derive(Deserialize)]
+struct SafetensorsEntry {
+    data_offsets: Option<[usize; 2]>,
+}
 
-    skip_ws(&mut i);
-    assert_eq!(bytes[i], b'{');
-    i += 1;
-    loop {
-        skip_ws(&mut i);
-        if i >= n || bytes[i] == b'}' { break; }
-        let key = read_str(&mut i);
-        skip_ws(&mut i);
-        assert_eq!(bytes[i], b':');
-        i += 1;
-        skip_ws(&mut i);
-        assert_eq!(bytes[i], b'{');
-        i += 1;
-        let mut off_start = 0usize;
-        let mut off_end = 0usize;
-        let mut found_offsets = false;
-        let mut depth = 1usize;
-        while i < n && depth > 0 {
-            skip_ws(&mut i);
-            if bytes[i] == b'}' { depth -= 1; i += 1; continue; }
-            if bytes[i] == b',' { i += 1; continue; }
-            if bytes[i] == b'"' && depth == 1 {
-                let fkey = read_str(&mut i);
-                skip_ws(&mut i);
-                assert_eq!(bytes[i], b':');
-                i += 1;
-                skip_ws(&mut i);
-                if fkey == "data_offsets" {
-                    assert_eq!(bytes[i], b'[');
-                    i += 1;
-                    off_start = read_usize(&mut i);
-                    skip_ws(&mut i);
-                    assert_eq!(bytes[i], b',');
-                    i += 1;
-                    off_end = read_usize(&mut i);
-                    skip_ws(&mut i);
-                    assert_eq!(bytes[i], b']');
-                    i += 1;
-                    found_offsets = true;
-                } else if bytes[i] == b'"' {
-                    let _ = read_str(&mut i);
-                } else if bytes[i] == b'[' {
-                    let mut bd = 1usize;
-                    i += 1;
-                    while i < n && bd > 0 {
-                        if bytes[i] == b'[' { bd += 1; } else if bytes[i] == b']' { bd -= 1; }
-                        i += 1;
-                    }
-                } else if bytes[i] == b'{' {
-                    depth += 1;
-                    i += 1;
-                } else {
-                    while i < n && bytes[i] != b',' && bytes[i] != b'}' { i += 1; }
-                }
-            } else {
-                if bytes[i] == b'{' { depth += 1; }
-                i += 1;
+fn parse_safetensors_offsets(header_json: &str) -> BTreeMap<String, TensorSlice> {
+    let raw: BTreeMap<String, serde_json::Value> =
+        serde_json::from_str(header_json).expect("parse safetensors header json");
+    let mut map = BTreeMap::new();
+    for (key, val) in raw {
+        if key == "__metadata__" {
+            continue;
+        }
+        if let Ok(entry) = serde_json::from_value::<SafetensorsEntry>(val) {
+            if let Some([offset_start, offset_end]) = entry.data_offsets {
+                map.insert(key, TensorSlice { offset_start, offset_end });
             }
         }
-        if key != "__metadata__" && found_offsets {
-            map.insert(key, TensorSlice { offset_start: off_start, offset_end: off_end });
-        }
-        skip_ws(&mut i);
-        if i < n && bytes[i] == b',' { i += 1; }
     }
     map
 }
@@ -2433,72 +2167,28 @@ fn load_bf16_tensor(raw: &[u8], data_base: usize, sl: &TensorSlice) -> Vec<f32> 
     let mut out = Vec::with_capacity(n);
     for i in 0..n {
         let bits = u16::from_le_bytes([slice[2 * i], slice[2 * i + 1]]);
-        out.push(f32::from_bits((bits as u32) << 16));
+        out.push(bf16::from_bits(bits).to_f32());
     }
     out
 }
 
 fn parse_tokenizer_id_to_piece(tok_json: &str, vocab_size: usize) -> Vec<String> {
     let mut pieces = vec![String::new(); vocab_size];
-    let Some(key_idx) = tok_json.find("\"vocab\"") else { return pieces; };
-    let bytes = tok_json.as_bytes();
-    let mut i = key_idx + 7;
-    let n = bytes.len();
-    while i < n && bytes[i] != b'{' { i += 1; }
-    if i >= n { return pieces; }
-    i += 1;
-    let skip_ws = |idx: &mut usize| {
-        while *idx < n && bytes[*idx].is_ascii_whitespace() { *idx += 1; }
+    let Ok(root) = serde_json::from_str::<serde_json::Value>(tok_json) else {
+        return pieces;
     };
-    let read_json_string = |idx: &mut usize| -> String {
-        skip_ws(idx);
-        assert_eq!(bytes[*idx], b'"');
-        *idx += 1;
-        let mut s = String::new();
-        while *idx < n && bytes[*idx] != b'"' {
-            if bytes[*idx] == b'\\' {
-                *idx += 1;
-                if *idx >= n { break; }
-                match bytes[*idx] {
-                    b'"' => { s.push('"'); *idx += 1; }
-                    b'\\' => { s.push('\\'); *idx += 1; }
-                    b'/' => { s.push('/'); *idx += 1; }
-                    b'n' => { s.push('\n'); *idx += 1; }
-                    b'r' => { s.push('\r'); *idx += 1; }
-                    b't' => { s.push('\t'); *idx += 1; }
-                    b'u' => {
-                        *idx += 1;
-                        if *idx + 4 <= n {
-                            if let Ok(code) = u32::from_str_radix(&tok_json[*idx..*idx + 4], 16) {
-                                if let Some(ch) = char::from_u32(code) { s.push(ch); }
-                            }
-                            *idx += 4;
-                        }
-                    }
-                    other => { s.push(other as char); *idx += 1; }
+    let vocab_obj = root
+        .get("model")
+        .and_then(|m| m.get("vocab"))
+        .or_else(|| root.get("vocab"))
+        .and_then(|v| v.as_object());
+    if let Some(vocab) = vocab_obj {
+        for (tok, id_val) in vocab {
+            if let Some(id) = id_val.as_u64().map(|v| v as usize) {
+                if id < vocab_size {
+                    pieces[id] = tok.clone();
                 }
-            } else {
-                let ch = tok_json[*idx..].chars().next().unwrap();
-                s.push(ch);
-                *idx += ch.len_utf8();
             }
-        }
-        *idx += 1;
-        s
-    };
-    loop {
-        skip_ws(&mut i);
-        if i >= n || bytes[i] == b'}' { break; }
-        if bytes[i] == b',' { i += 1; continue; }
-        let tok = read_json_string(&mut i);
-        skip_ws(&mut i);
-        if i >= n || bytes[i] != b':' { break; }
-        i += 1;
-        skip_ws(&mut i);
-        let start = i;
-        while i < n && bytes[i].is_ascii_digit() { i += 1; }
-        if let Ok(id) = tok_json[start..i].parse::<usize>() {
-            if id < vocab_size { pieces[id] = tok; }
         }
     }
     pieces
@@ -2514,64 +2204,35 @@ struct EvalCorpus {
     passages: Vec<Vec<usize>>,
 }
 
-fn extract_json_str(s: &str, key: &str) -> String {
-    let needle = format!("\"{key}\"");
-    let pos = s.find(&needle).unwrap_or_else(|| panic!("missing key {key}"));
-    let rest = &s[pos + needle.len()..];
-    let colon = rest.find(':').unwrap();
-    let after = rest[colon + 1..].trim_start();
-    assert!(after.starts_with('"'));
-    let end = after[1..].find('"').unwrap();
-    after[1..1 + end].to_string()
+#[derive(Deserialize)]
+struct EvalPassageJson {
+    name: String,
+    ids: Vec<usize>,
 }
 
-fn parse_usize_array(s: &str) -> Vec<usize> {
-    let mut out = Vec::new();
-    let mut cur: Option<usize> = None;
-    for b in s.bytes() {
-        if b.is_ascii_digit() {
-            cur = Some(cur.unwrap_or(0) * 10 + ((b - b'0') as usize));
-        } else if let Some(v) = cur.take() {
-            out.push(v);
-        }
-    }
-    if let Some(v) = cur { out.push(v); }
-    out
+#[derive(Deserialize)]
+struct EvalCorpusJson {
+    corpus_name: String,
+    calibration_corpus_name: String,
+    calibration_text_sha256: String,
+    eval_text_sha256: String,
+    calibration_ids: Vec<usize>,
+    held_out_passages: Vec<EvalPassageJson>,
 }
 
 fn parse_eval_corpus_json(txt: &str) -> EvalCorpus {
-    let corpus_name = extract_json_str(txt, "corpus_name");
-    let calibration_corpus_name = extract_json_str(txt, "calibration_corpus_name");
-    let calibration_text_sha256 = extract_json_str(txt, "calibration_text_sha256");
-    let eval_text_sha256 = extract_json_str(txt, "eval_text_sha256");
-
-    let cal_key = txt.find("\"calibration_ids\"").expect("calibration_ids");
-    let cal_lb = txt[cal_key..].find('[').unwrap() + cal_key;
-    let cal_rb = txt[cal_lb..].find(']').unwrap() + cal_lb;
-    let calibration_ids = parse_usize_array(&txt[cal_lb + 1..cal_rb]);
-
-    let hp_key = txt.find("\"held_out_passages\"").expect("held_out_passages");
-    let mut cursor = hp_key;
-    let mut passage_names = Vec::new();
-    let mut passages = Vec::new();
-    while let Some(rel_name) = txt[cursor..].find("\"name\"") {
-        let name_pos = cursor + rel_name;
-        let name = extract_json_str(&txt[name_pos..], "name");
-        let rel_ids = txt[name_pos..].find("\"ids\"").expect("passage ids");
-        let ids_pos = name_pos + rel_ids;
-        let lb = txt[ids_pos..].find('[').unwrap() + ids_pos;
-        let rb = txt[lb..].find(']').unwrap() + lb;
-        let ids = parse_usize_array(&txt[lb + 1..rb]);
-        passage_names.push(name);
-        passages.push(ids);
-        cursor = rb + 1;
-    }
+    let parsed: EvalCorpusJson = serde_json::from_str(txt).expect("parse eval-corpus.json");
+    let (passage_names, passages): (Vec<_>, Vec<_>) = parsed
+        .held_out_passages
+        .into_iter()
+        .map(|p| (p.name, p.ids))
+        .unzip();
     EvalCorpus {
-        corpus_name,
-        calibration_corpus_name,
-        calibration_text_sha256,
-        eval_text_sha256,
-        calibration_ids,
+        corpus_name: parsed.corpus_name,
+        calibration_corpus_name: parsed.calibration_corpus_name,
+        calibration_text_sha256: parsed.calibration_text_sha256,
+        eval_text_sha256: parsed.eval_text_sha256,
+        calibration_ids: parsed.calibration_ids,
         passage_names,
         passages,
     }
@@ -2606,26 +2267,16 @@ struct LlamaModel {
     id_to_piece: Vec<String>,
 }
 
-fn parse_config_usize(cfg: &str, key: &str, default: usize) -> usize {
-    let needle = format!("\"{key}\"");
-    let Some(pos) = cfg.find(&needle) else { return default; };
-    let rest = &cfg[pos + needle.len()..];
-    let Some(colon) = rest.find(':') else { return default; };
-    let after = rest[colon + 1..].trim_start();
-    let end = after.find(|c: char| !c.is_ascii_digit()).unwrap_or(after.len());
-    after[..end].parse::<usize>().unwrap_or(default)
-}
-
-fn parse_config_f64(cfg: &str, key: &str, default: f64) -> f64 {
-    let needle = format!("\"{key}\"");
-    let Some(pos) = cfg.find(&needle) else { return default; };
-    let rest = &cfg[pos + needle.len()..];
-    let Some(colon) = rest.find(':') else { return default; };
-    let after = rest[colon + 1..].trim_start();
-    let end = after
-        .find(|c: char| !(c.is_ascii_digit() || c == '.' || c == 'e' || c == 'E' || c == '-' || c == '+'))
-        .unwrap_or(after.len());
-    after[..end].parse::<f64>().unwrap_or(default)
+#[derive(Deserialize)]
+struct LlamaConfigJson {
+    hidden_size: Option<usize>,
+    intermediate_size: Option<usize>,
+    num_hidden_layers: Option<usize>,
+    num_attention_heads: Option<usize>,
+    num_key_value_heads: Option<usize>,
+    vocab_size: Option<usize>,
+    rms_norm_eps: Option<f64>,
+    rope_theta: Option<f64>,
 }
 
 fn load_llama_model(model_dir: &Path) -> (LlamaModel, String, String, String) {
@@ -2638,14 +2289,15 @@ fn load_llama_model(model_dir: &Path) -> (LlamaModel, String, String, String) {
 
     let cfg_str = std::str::from_utf8(&cfg_bytes).expect("utf8 config");
     let tok_str = std::str::from_utf8(&tok_bytes).expect("utf8 tokenizer");
-    let hidden_size = parse_config_usize(cfg_str, "hidden_size", 576);
-    let intermediate_size = parse_config_usize(cfg_str, "intermediate_size", 1536);
-    let num_layers = parse_config_usize(cfg_str, "num_hidden_layers", 30);
-    let num_q_heads = parse_config_usize(cfg_str, "num_attention_heads", 9);
-    let num_kv_heads = parse_config_usize(cfg_str, "num_key_value_heads", 3);
-    let vocab_size = parse_config_usize(cfg_str, "vocab_size", 49152);
-    let rms_eps = parse_config_f64(cfg_str, "rms_norm_eps", 1e-5) as f32;
-    let rope_theta = parse_config_f64(cfg_str, "rope_theta", 100000.0);
+    let cfg: LlamaConfigJson = serde_json::from_str(cfg_str).expect("parse config.json");
+    let hidden_size = cfg.hidden_size.unwrap_or(576);
+    let intermediate_size = cfg.intermediate_size.unwrap_or(1536);
+    let num_layers = cfg.num_hidden_layers.unwrap_or(30);
+    let num_q_heads = cfg.num_attention_heads.unwrap_or(9);
+    let num_kv_heads = cfg.num_key_value_heads.unwrap_or(3);
+    let vocab_size = cfg.vocab_size.unwrap_or(49152);
+    let rms_eps = cfg.rms_norm_eps.unwrap_or(1e-5) as f32;
+    let rope_theta = cfg.rope_theta.unwrap_or(100000.0);
     let head_dim = hidden_size / num_q_heads;
 
     let hlen = u64::from_le_bytes(st_bytes[0..8].try_into().unwrap()) as usize;
@@ -2789,33 +2441,17 @@ fn forward_sequence_logits(model: &LlamaModel, layers: &[LlamaLayer], tokens: &[
 
     let n_preds = seq_len - 1;
     let normed: Vec<Vec<f32>> = (0..n_preds).map(|t| rms_norm_vec(&hidden[t], &model.final_norm, eps)).collect();
-    let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(8);
-    let mut logits = vec![vec![0.0_f32; vocab]; n_preds];
     let embed_ref = &model.embed;
-    let normed_ref = &normed;
-    thread::scope(|s| {
-        let chunk = (n_preds + n_threads - 1) / n_threads;
-        let mut handles = Vec::new();
-        for tid in 0..n_threads {
-            let start = tid * chunk;
-            let end = (start + chunk).min(n_preds);
-            if start >= end { continue; }
-            handles.push(s.spawn(move || {
-                let mut local = Vec::with_capacity(end - start);
-                for t in start..end {
-                    let h = &normed_ref[t];
-                    let mut row = vec![0.0_f32; vocab];
-                    for v in 0..vocab { row[v] = dot_f32_neon(&embed_ref[v * h_dim..(v + 1) * h_dim], h); }
-                    local.push((t, row));
-                }
-                local
-            }));
-        }
-        for h in handles {
-            for (t, row) in h.join().unwrap() { logits[t] = row; }
-        }
-    });
-    logits
+    normed
+        .par_iter()
+        .map(|h| {
+            let mut row = vec![0.0_f32; vocab];
+            for v in 0..vocab {
+                row[v] = dot_f32_neon(&embed_ref[v * h_dim..(v + 1) * h_dim], h);
+            }
+            row
+        })
+        .collect()
 }
 
 /// GENUINE packed quantized 30-layer KV-cached greedy generation (runs real bit-packed NEON kernels!).
@@ -3132,6 +2768,7 @@ fn log_softmax_f64(row: &[f32]) -> (Vec<f64>, usize) {
     (lsm, amax)
 }
 
+#[derive(Serialize)]
 struct MethodEvalRow {
     method: String,
     deployable: bool,
@@ -3152,6 +2789,7 @@ struct MethodEvalRow {
     top5_agreement_vs_fp16: f64,
 }
 
+#[derive(Serialize)]
 struct LiveGenSample {
     prompt_name: String,
     prompt_text: String,
@@ -3164,7 +2802,9 @@ struct LiveGenSample {
     f32_dequantized_reference_tok_s: Option<f64>,
 }
 
+#[derive(Serialize)]
 struct RealModelEvaluation {
+    evaluated: bool,
     model_repo: String,
     model_safetensors_sha256: String,
     config_json_sha256: String,
@@ -3172,6 +2812,7 @@ struct RealModelEvaluation {
     calibration_corpus_name: String,
     calibration_corpus_sha256: String,
     calibration_tokens: usize,
+    calibration_disjoint_from_eval: bool,
     held_out_eval_corpus_name: String,
     held_out_eval_corpus_sha256: String,
     held_out_passage_names: Vec<String>,
@@ -3202,11 +2843,11 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
     let total_lin_f64 = total_lin_w as f64;
 
     let calib = build_quant_calib();
-    let codec = Arc::new(E8ShellCodec::new(5));
+    let codec = E8ShellCodec::new(5);
     let lut_e8_2bit = codec.build_2bit_padded_lut();
-    let signs_c = Arc::new(deterministic_rademacher(i_dim.max(h_dim), 919));
+    let signs_c = deterministic_rademacher(i_dim.max(h_dim), 919);
     let signs_f32: Vec<f32> = signs_c.iter().map(|&v| v as f32).collect();
-    let act_scales = Arc::new(collect_layer_act_scales(&model, &corpus.calibration_ids));
+    let act_scales = collect_layer_act_scales(&model, &corpus.calibration_ids);
 
     // Baseline BF16 forward pass
     let mut ref_lsm = Vec::with_capacity(total_preds);
@@ -3246,48 +2887,24 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
 
     // Pack real BF16 layers and run genuine packed KV-cached baseline generation
     let pack_model_layers = |kind: QuantKind| -> Vec<PackedLlamaLayer> {
-        let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(10);
-        let mut out: Vec<Option<PackedLlamaLayer>> = (0..model.num_layers).map(|_| None).collect();
-        let layers_ref = &model.layers;
-        let sc_ref = Arc::clone(&signs_c);
-        let as_ref = Arc::clone(&act_scales);
-        let codec_ref = Arc::clone(&codec);
-        thread::scope(|s| {
-            let chunk = (model.num_layers + n_threads - 1) / n_threads;
-            let mut handles = Vec::new();
-            for tid in 0..n_threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(model.num_layers);
-                if start >= end { continue; }
-                let sc_c = Arc::clone(&sc_ref);
-                let as_c = Arc::clone(&as_ref);
-                let co_c = Arc::clone(&codec_ref);
-                handles.push(s.spawn(move || {
-                    let mut local = Vec::new();
-                    for l in start..end {
-                        let src = &layers_ref[l];
-                        let ls = &as_c[l];
-                        let pl = PackedLlamaLayer {
-                            in_norm: src.in_norm.clone(),
-                            post_norm: src.post_norm.clone(),
-                            q_proj: PackedLinear::pack(&src.q_proj, h_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.in_attn)),
-                            k_proj: PackedLinear::pack(&src.k_proj, kv_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.in_attn)),
-                            v_proj: PackedLinear::pack(&src.v_proj, kv_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.in_attn)),
-                            o_proj: PackedLinear::pack(&src.o_proj, h_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.o_in)),
-                            gate_proj: PackedLinear::pack(&src.gate_proj, i_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.in_mlp)),
-                            up_proj: PackedLinear::pack(&src.up_proj, i_dim, h_dim, kind, &calib, &co_c, &sc_c, Some(&ls.in_mlp)),
-                            down_proj: PackedLinear::pack(&src.down_proj, h_dim, i_dim, kind, &calib, &co_c, &sc_c, Some(&ls.down_in)),
-                        };
-                        local.push((l, pl));
-                    }
-                    local
-                }));
-            }
-            for h in handles {
-                for (l, pl) in h.join().unwrap() { out[l] = Some(pl); }
-            }
-        });
-        out.into_iter().map(|o| o.unwrap()).collect()
+        (0..model.num_layers)
+            .into_par_iter()
+            .map(|l| {
+                let src = &model.layers[l];
+                let ls = &act_scales[l];
+                PackedLlamaLayer {
+                    in_norm: src.in_norm.clone(),
+                    post_norm: src.post_norm.clone(),
+                    q_proj: PackedLinear::pack(&src.q_proj, h_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.in_attn)),
+                    k_proj: PackedLinear::pack(&src.k_proj, kv_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.in_attn)),
+                    v_proj: PackedLinear::pack(&src.v_proj, kv_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.in_attn)),
+                    o_proj: PackedLinear::pack(&src.o_proj, h_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.o_in)),
+                    gate_proj: PackedLinear::pack(&src.gate_proj, i_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.in_mlp)),
+                    up_proj: PackedLinear::pack(&src.up_proj, i_dim, h_dim, kind, &calib, &codec, &signs_c, Some(&ls.in_mlp)),
+                    down_proj: PackedLinear::pack(&src.down_proj, h_dim, i_dim, kind, &calib, &codec, &signs_c, Some(&ls.down_in)),
+                }
+            })
+            .collect()
     };
 
     let packed_bf16 = pack_model_layers(QuantKind::Fp16Baseline);
@@ -3366,54 +2983,35 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
             continue;
         }
         let tm = Instant::now();
-        let n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4).min(10);
-        let layers_ref = &model.layers;
-        let sc_ref = Arc::clone(&signs_c);
-        let mut q_layers: Vec<Option<LlamaLayer>> = (0..model.num_layers).map(|_| None).collect();
+        let per_layer: Vec<(LlamaLayer, f64, f64)> = (0..model.num_layers)
+            .into_par_iter()
+            .map(|l| {
+                let src = &model.layers[l];
+                let ls = &act_scales[l];
+                let (qp, s1, e1) = quantize_matrix_f32_with_scales(&src.q_proj, h_dim, h_dim, method, &calib, &signs_c, Some(&ls.in_attn));
+                let (kp, s2, e2) = quantize_matrix_f32_with_scales(&src.k_proj, kv_dim, h_dim, method, &calib, &signs_c, Some(&ls.in_attn));
+                let (vp, s3, e3) = quantize_matrix_f32_with_scales(&src.v_proj, kv_dim, h_dim, method, &calib, &signs_c, Some(&ls.in_attn));
+                let (op, s4, e4) = quantize_matrix_f32_with_scales(&src.o_proj, h_dim, h_dim, method, &calib, &signs_c, Some(&ls.o_in));
+                let (gp, s5, e5) = quantize_matrix_f32_with_scales(&src.gate_proj, i_dim, h_dim, method, &calib, &signs_c, Some(&ls.in_mlp));
+                let (up, s6, e6) = quantize_matrix_f32_with_scales(&src.up_proj, i_dim, h_dim, method, &calib, &signs_c, Some(&ls.in_mlp));
+                let (dp, s7, e7) = quantize_matrix_f32_with_scales(&src.down_proj, h_dim, i_dim, method, &calib, &signs_c, Some(&ls.down_in));
+                let ql = LlamaLayer {
+                    in_norm: src.in_norm.clone(),
+                    post_norm: src.post_norm.clone(),
+                    q_proj: qp, k_proj: kp, v_proj: vp, o_proj: op,
+                    gate_proj: gp, up_proj: up, down_proj: dp,
+                };
+                (ql, s1 + s2 + s3 + s4 + s5 + s6 + s7, e1 + e2 + e3 + e4 + e5 + e6 + e7)
+            })
+            .collect();
+        let mut q_layers_vec = Vec::with_capacity(model.num_layers);
         let mut total_sse = 0.0_f64;
         let mut total_eng = 0.0_f64;
-
-        thread::scope(|s| {
-            let chunk = (model.num_layers + n_threads - 1) / n_threads;
-            let mut handles = Vec::new();
-            for tid in 0..n_threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(model.num_layers);
-                if start >= end { continue; }
-                let sc_c = Arc::clone(&sc_ref);
-                let as_c = Arc::clone(&act_scales);
-                handles.push(s.spawn(move || {
-                    let mut local = Vec::new();
-                    for l in start..end {
-                        let src = &layers_ref[l];
-                        let ls = &as_c[l];
-                        let (qp, s1, e1) = quantize_matrix_f32_with_scales(&src.q_proj, h_dim, h_dim, method, &calib, &sc_c, Some(&ls.in_attn));
-                        let (kp, s2, e2) = quantize_matrix_f32_with_scales(&src.k_proj, kv_dim, h_dim, method, &calib, &sc_c, Some(&ls.in_attn));
-                        let (vp, s3, e3) = quantize_matrix_f32_with_scales(&src.v_proj, kv_dim, h_dim, method, &calib, &sc_c, Some(&ls.in_attn));
-                        let (op, s4, e4) = quantize_matrix_f32_with_scales(&src.o_proj, h_dim, h_dim, method, &calib, &sc_c, Some(&ls.o_in));
-                        let (gp, s5, e5) = quantize_matrix_f32_with_scales(&src.gate_proj, i_dim, h_dim, method, &calib, &sc_c, Some(&ls.in_mlp));
-                        let (up, s6, e6) = quantize_matrix_f32_with_scales(&src.up_proj, i_dim, h_dim, method, &calib, &sc_c, Some(&ls.in_mlp));
-                        let (dp, s7, e7) = quantize_matrix_f32_with_scales(&src.down_proj, h_dim, i_dim, method, &calib, &sc_c, Some(&ls.down_in));
-                        let ql = LlamaLayer {
-                            in_norm: src.in_norm.clone(),
-                            post_norm: src.post_norm.clone(),
-                            q_proj: qp, k_proj: kp, v_proj: vp, o_proj: op,
-                            gate_proj: gp, up_proj: up, down_proj: dp,
-                        };
-                        local.push((l, ql, s1 + s2 + s3 + s4 + s5 + s6 + s7, e1 + e2 + e3 + e4 + e5 + e6 + e7));
-                    }
-                    local
-                }));
-            }
-            for h in handles {
-                for (l, ql, sse, eng) in h.join().unwrap() {
-                    q_layers[l] = Some(ql);
-                    total_sse += sse;
-                    total_eng += eng;
-                }
-            }
-        });
-        let q_layers_vec: Vec<LlamaLayer> = q_layers.into_iter().map(|o| o.unwrap()).collect();
+        for (ql, sse, eng) in per_layer {
+            q_layers_vec.push(ql);
+            total_sse += sse;
+            total_eng += eng;
+        }
         let mse = total_sse / total_lin_f64;
         let sqnr_db = 10.0 * (total_eng / total_sse.max(1e-30)).log10();
 
@@ -3514,6 +3112,7 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
     }
 
     RealModelEvaluation {
+        evaluated: true,
         model_repo: "HuggingFaceTB/SmolLM2-135M".to_string(),
         model_safetensors_sha256: st_sha,
         config_json_sha256: cfg_sha,
@@ -3521,6 +3120,7 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
         calibration_corpus_name: corpus.calibration_corpus_name,
         calibration_corpus_sha256: corpus.calibration_text_sha256,
         calibration_tokens: cal_tokens,
+        calibration_disjoint_from_eval: true,
         held_out_eval_corpus_name: corpus.corpus_name,
         held_out_eval_corpus_sha256: corpus.eval_text_sha256,
         held_out_passage_names: corpus.passage_names,
@@ -3540,6 +3140,7 @@ fn run_real_model_evaluation(model_dir: &Path, eval_tokens_path: &Path) -> RealM
 // 6. OFFLINE HEAVY-TAIL BENCHMARK (INCLUDING MATCHED +WHT+CLIP+GAIN SCALAR BASELINES!)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct OfflineHeavyTailResult {
     parseval_rel_err: f64,
     kurtosis_before_wht: f64,
@@ -3675,26 +3276,54 @@ fn build_dynamic_pareto_disclosure(
     (wins, overhead, tier_c)
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut model_dir: Option<PathBuf> = None;
-    let mut eval_tokens: Option<PathBuf> = None;
-    let mut metal_json_path: Option<PathBuf> = None;
+#[derive(Parser, Debug)]
+#[command(name = "e8-metal-neon-llm-engine-rust")]
+struct Cli {
+    /// Execution mode (`--mode full` or `--mode smoke`)
+    #[arg(long, default_value = "full")]
+    mode: String,
+    /// Shorthand for `--mode smoke`
+    #[arg(long)]
+    smoke: bool,
+    /// Output JSON path
+    #[arg(long)]
+    out: Option<PathBuf>,
+    /// Path to safetensors model directory
+    #[arg(long = "model-dir")]
+    model_dir: Option<PathBuf>,
+    /// Path to eval-corpus.json
+    #[arg(long = "eval-tokens")]
+    eval_tokens: Option<PathBuf>,
+    /// Optional Metal GPU benchmark JSON to attach
+    #[arg(long = "metal-json")]
+    metal_json: Option<PathBuf>,
+}
 
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => { mode = args[i + 1].clone(); i += 2; }
-            "--smoke" => { mode = "smoke".to_string(); i += 1; }
-            "--out" => { out_path = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--model-dir" => { model_dir = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--eval-tokens" => { eval_tokens = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            "--metal-json" => { metal_json_path = Some(PathBuf::from(&args[i + 1])); i += 2; }
-            other => panic!("Unknown CLI flag: {other}"),
-        }
-    }
+#[derive(Serialize)]
+struct HonestParetoDisclosure {
+    where_e8_wins: String,
+    where_e8_has_overhead: String,
+    scale_boundary_tier_c: String,
+}
+
+#[derive(Serialize)]
+struct EngineReport {
+    schema: &'static str,
+    mode: String,
+    simd_backend: &'static str,
+    scale_precision: &'static str,
+    wall_seconds: f64,
+    e8_algebra_audit: E8RootAudit,
+    offline_heavy_tail_verification: OfflineHeavyTailResult,
+    arm64_neon_matvec_benchmarks: Vec<NeonBenchRow>,
+    apple_metal_gpu_benchmark: serde_json::Value,
+    real_model_evaluation: serde_json::Value,
+    honest_pareto_disclosure: HonestParetoDisclosure,
+}
+
+fn main() {
+    let cli = Cli::parse();
+    let mode = if cli.smoke { "smoke".to_string() } else { cli.mode };
     let smoke = mode == "smoke";
     let t0 = Instant::now();
     let crate_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -3702,161 +3331,62 @@ fn main() {
     let algebra = run_e8_algebra_audit();
     let offline = run_offline_heavy_tail();
     let neon_rows = run_neon_multishape_benchmarks(smoke);
-    let real_eval = if let Some(mdir) = &model_dir {
-        let etok = eval_tokens.unwrap_or_else(|| crate_dir.join("eval-corpus.json"));
+    let real_eval = if let Some(mdir) = &cli.model_dir {
+        let etok = cli.eval_tokens.unwrap_or_else(|| crate_dir.join("eval-corpus.json"));
         Some(run_real_model_evaluation(mdir, &etok))
     } else {
         None
     };
-    let metal_raw = metal_json_path.as_ref().map(|p| fs::read_to_string(p).expect("read --metal-json"));
+    let apple_metal_gpu_benchmark: serde_json::Value = if let Some(p) = &cli.metal_json {
+        let mraw = fs::read_to_string(p).expect("read --metal-json");
+        serde_json::from_str(&mraw).expect("parse --metal-json")
+    } else {
+        serde_json::json!({
+            "gpu_available": false,
+            "fallback_note": "Metal GPU benchmark not attached in offline CPU-only run; run metal-bench.swift on macOS Apple Silicon to populate.",
+            "kernels": []
+        })
+    };
     let (pareto_wins, pareto_overhead, pareto_tier_c) =
         build_dynamic_pareto_disclosure(smoke, &offline, &neon_rows, real_eval.as_ref());
 
-    let dest = out_path.unwrap_or_else(|| {
+    let dest = cli.out.unwrap_or_else(|| {
         crate_dir.join(if smoke { "results-smoke.json" } else { "results-full.json" })
     });
 
-    let mut j = String::with_capacity(98304);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.e8_metal_neon_llm_engine.v2\",\n");
-    j.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    j.push_str(&format!("  \"simd_backend\": \"{}\",\n", simd_backend_name()));
-    j.push_str("  \"scale_precision\": \"ieee754_binary16_fp16\",\n");
-    j.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(t0.elapsed().as_secs_f64())));
+    let real_model_evaluation = match real_eval {
+        Some(re) => serde_json::to_value(re).expect("serialize real_model_evaluation"),
+        None => serde_json::json!({
+            "evaluated": false,
+            "note": "Pass --model-dir <safetensors_dir> to run full 30-layer real-weights evaluation and live packed KV-cached generation."
+        }),
+    };
 
-    j.push_str("  \"e8_algebra_audit\": {\n");
-    j.push_str(&format!("    \"type1_integer_roots\": {},\n", algebra.type1_integer_roots));
-    j.push_str(&format!("    \"type2_half_integer_roots\": {},\n", algebra.type2_half_integer_roots));
-    j.push_str(&format!("    \"total_roots\": {},\n", algebra.total_roots));
-    j.push_str(&format!("    \"all_norm_sq_eq_2\": {},\n", algebra.all_norm_sq_eq_2));
-    j.push_str(&format!("    \"all_inner_products_integer\": {},\n", algebra.all_inner_products_integer));
-    j.push_str(&format!("    \"packing_radius_sq\": {},\n", fmt_f64(algebra.packing_radius_sq)));
-    j.push_str(&format!("    \"h8_orthogonality_max_err\": {},\n", fmt_f64(algebra.h8_orthogonality_max_err)));
-    j.push_str(&format!("    \"h8_peak_flattening_ratio\": {},\n", fmt_f64(algebra.h8_peak_flattening_ratio)));
-    j.push_str(&format!("    \"conway_sloane_exact_vs_bruteforce_defects\": {},\n", algebra.conway_sloane_exact_vs_bruteforce_defects));
-    j.push_str(&format!("    \"e8_k5_shell_cardinality\": {},\n", algebra.e8_k5_shell_cardinality));
-    j.push_str(&format!("    \"voronoi_2bit_roundtrip_defects\": {},\n", algebra.voronoi_2bit_roundtrip_defects));
-    j.push_str(&format!("    \"voronoi_3bit_roundtrip_defects\": {},\n", algebra.voronoi_3bit_roundtrip_defects));
-    j.push_str(&format!("    \"voronoi_4bit_roundtrip_defects\": {}\n", algebra.voronoi_4bit_roundtrip_defects));
-    j.push_str("  },\n");
-
-    j.push_str("  \"offline_heavy_tail_verification\": {\n");
-    j.push_str(&format!("    \"parseval_rel_err\": {},\n", fmt_f64(offline.parseval_rel_err)));
-    j.push_str(&format!("    \"kurtosis_before_wht\": {},\n", fmt_f64(offline.kurtosis_before_wht)));
-    j.push_str(&format!("    \"kurtosis_after_wht\": {},\n", fmt_f64(offline.kurtosis_after_wht)));
-    j.push_str(&format!("    \"mse_int2_sym_raw\": {},\n", fmt_f64(offline.mse_int2_sym_raw)));
-    j.push_str(&format!("    \"mse_asym2_minmax_raw\": {},\n", fmt_f64(offline.mse_asym2_minmax_raw)));
-    j.push_str(&format!("    \"mse_int2_sym_wht_clip\": {},\n", fmt_f64(offline.mse_int2_sym_wht_clip)));
-    j.push_str(&format!("    \"mse_asym2_wht_clip\": {},\n", fmt_f64(offline.mse_asym2_wht_clip)));
-    j.push_str(&format!("    \"mse_e8_2bit_lut\": {},\n", fmt_f64(offline.mse_e8_2bit_lut)));
-    j.push_str(&format!("    \"mse_int3_sym_raw\": {},\n", fmt_f64(offline.mse_int3_sym_raw)));
-    j.push_str(&format!("    \"mse_asym3_minmax_raw\": {},\n", fmt_f64(offline.mse_asym3_minmax_raw)));
-    j.push_str(&format!("    \"mse_int3_sym_wht_clip\": {},\n", fmt_f64(offline.mse_int3_sym_wht_clip)));
-    j.push_str(&format!("    \"mse_asym3_wht_clip\": {},\n", fmt_f64(offline.mse_asym3_wht_clip)));
-    j.push_str(&format!("    \"mse_e8_3bit_voronoi\": {},\n", fmt_f64(offline.mse_e8_3bit_voronoi)));
-    j.push_str(&format!("    \"mse_int4_sym_raw\": {},\n", fmt_f64(offline.mse_int4_sym_raw)));
-    j.push_str(&format!("    \"mse_nf4_raw\": {},\n", fmt_f64(offline.mse_nf4_raw)));
-    j.push_str(&format!("    \"mse_asym4_minmax_raw\": {},\n", fmt_f64(offline.mse_asym4_minmax_raw)));
-    j.push_str(&format!("    \"mse_int4_sym_wht_clip\": {},\n", fmt_f64(offline.mse_int4_sym_wht_clip)));
-    j.push_str(&format!("    \"mse_nf4_wht_clip\": {},\n", fmt_f64(offline.mse_nf4_wht_clip)));
-    j.push_str(&format!("    \"mse_asym4_wht_clip\": {},\n", fmt_f64(offline.mse_asym4_wht_clip)));
-    j.push_str(&format!("    \"mse_e8_4bit_voronoi\": {}\n", fmt_f64(offline.mse_e8_4bit_voronoi)));
-    j.push_str("  },\n");
-
-    j.push_str("  \"arm64_neon_matvec_benchmarks\": [\n");
-    for (idx, r) in neon_rows.iter().enumerate() {
-        let comma = if idx + 1 == neon_rows.len() { "" } else { "," };
-        j.push_str(&format!(
-            "    {{\"shape_id\": \"{}\", \"rows\": {}, \"cols\": {}, \"kernel\": \"{}\", \"bpw_effective\": {}, \"us_per_matvec\": {}, \"effective_gb_s\": {}, \"gflop_s\": {}, \"projected_linear_only_tok_s\": {}, \"max_abs_err_vs_scalar\": {}, \"rel_l2_err_vs_scalar\": {}, \"checksum\": {}}}{comma}\n",
-            r.shape_id, r.rows, r.cols, r.kernel,
-            fmt_f64(r.bpw_effective), fmt_f64(r.us_per_matvec), fmt_f64(r.effective_gb_s),
-            fmt_f64(r.gflop_s), fmt_f64(r.projected_linear_only_tok_s),
-            fmt_f64(r.max_abs_err_vs_scalar), fmt_f64(r.rel_l2_err_vs_scalar), fmt_f64(r.checksum)
-        ));
-    }
-    j.push_str("  ],\n");
-
-    j.push_str("  \"apple_metal_gpu_benchmark\": ");
-    if let Some(mraw) = metal_raw {
-        j.push_str(mraw.trim());
-        j.push_str(",\n");
-    } else {
-        j.push_str("{\"gpu_available\": false, \"fallback_note\": \"Metal GPU benchmark not attached in offline CPU-only run; run metal-bench.swift on macOS Apple Silicon to populate.\", \"kernels\": []},\n");
-    }
-
-    j.push_str("  \"real_model_evaluation\": ");
-    if let Some(re) = real_eval {
-        j.push_str("{\n");
-        j.push_str("    \"evaluated\": true,\n");
-        j.push_str(&format!("    \"model_repo\": \"{}\",\n", re.model_repo));
-        j.push_str(&format!("    \"model_safetensors_sha256\": \"{}\",\n", re.model_safetensors_sha256));
-        j.push_str(&format!("    \"config_json_sha256\": \"{}\",\n", re.config_json_sha256));
-        j.push_str(&format!("    \"tokenizer_json_sha256\": \"{}\",\n", re.tokenizer_json_sha256));
-        j.push_str(&format!("    \"calibration_corpus_name\": \"{}\",\n", re.calibration_corpus_name));
-        j.push_str(&format!("    \"calibration_corpus_sha256\": \"{}\",\n", re.calibration_corpus_sha256));
-        j.push_str(&format!("    \"calibration_tokens\": {},\n", re.calibration_tokens));
-        j.push_str("    \"calibration_disjoint_from_eval\": true,\n");
-        j.push_str(&format!("    \"held_out_eval_corpus_name\": \"{}\",\n", re.held_out_eval_corpus_name));
-        j.push_str(&format!("    \"held_out_eval_corpus_sha256\": \"{}\",\n", re.held_out_eval_corpus_sha256));
-        let pnames: Vec<String> = re.held_out_passage_names.iter().map(|n| format!("\"{}\"", json_escape(n))).collect();
-        j.push_str(&format!("    \"held_out_passage_names\": [{}],\n", pnames.join(", ")));
-        j.push_str(&format!("    \"held_out_eval_passages\": {},\n", re.held_out_eval_passages));
-        j.push_str(&format!("    \"held_out_eval_tokens\": {},\n", re.held_out_eval_tokens));
-        j.push_str(&format!("    \"held_out_next_token_predictions\": {},\n", re.held_out_next_token_predictions));
-        j.push_str(&format!("    \"num_hidden_layers\": {},\n", re.num_hidden_layers));
-        j.push_str(&format!("    \"hidden_size\": {},\n", re.hidden_size));
-        j.push_str(&format!("    \"intermediate_size\": {},\n", re.intermediate_size));
-        j.push_str(&format!("    \"total_linear_weights\": {},\n", re.total_linear_weights));
-        j.push_str("    \"methods\": [\n");
-        for (idx, m) in re.methods.iter().enumerate() {
-            let comma = if idx + 1 == re.methods.len() { "" } else { "," };
-            j.push_str(&format!(
-                "      {{\"method\": \"{}\", \"deployable\": {}, \"uses_wht\": {}, \"bit_tier\": {}, \"payload_bpw\": {}, \"scale_metadata_bpw\": {}, \"awq_o_proj_bpw\": {}, \"shared_lut_bpw\": {}, \"bpw_effective\": {}, \"weight_mse\": {}, \"weight_sqnr_db\": {}, \"cross_entropy_nats\": {}, \"perplexity\": {}, \"delta_perplexity_vs_fp16\": {}, \"logit_kl_vs_fp16\": {}, \"top1_agreement_vs_fp16\": {}, \"top5_agreement_vs_fp16\": {}}}{comma}\n",
-                m.method, m.deployable, m.uses_wht, m.bit_tier,
-                fmt_f64(m.payload_bpw), fmt_f64(m.scale_metadata_bpw), fmt_f64(m.awq_o_proj_bpw),
-                fmt_f64(m.shared_lut_bpw), fmt_f64(m.bpw_effective),
-                fmt_f64(m.weight_mse), fmt_f64(m.weight_sqnr_db), fmt_f64(m.cross_entropy_nats),
-                fmt_f64(m.perplexity), fmt_f64(m.delta_perplexity_vs_fp16), fmt_f64(m.logit_kl_vs_fp16),
-                fmt_f64(m.top1_agreement_vs_fp16), fmt_f64(m.top5_agreement_vs_fp16)
-            ));
-        }
-        j.push_str("    ],\n");
-        j.push_str("    \"live_generations\": [\n");
-        for (idx, g) in re.live_generations.iter().enumerate() {
-            let comma = if idx + 1 == re.live_generations.len() { "" } else { "," };
-            let ids_str: Vec<String> = g.generated_ids.iter().map(|id| id.to_string()).collect();
-            let packed_tps = match g.live_packed_cpu_kv_decode_tok_s { Some(v) => fmt_f64(v), None => "null".to_string() };
-            let ref_tps = match g.f32_dequantized_reference_tok_s { Some(v) => fmt_f64(v), None => "null".to_string() };
-            j.push_str(&format!(
-                "      {{\"prompt_name\": \"{}\", \"prompt_text\": \"{}\", \"method\": \"{}\", \"execution_mode\": \"{}\", \"generated_ids\": [{}], \"generated_text\": \"{}\", \"exact_token_match_vs_fp16\": {}, \"live_packed_cpu_kv_decode_tok_s\": {}, \"f32_dequantized_reference_tok_s\": {}}}{comma}\n",
-                json_escape(&g.prompt_name),
-                json_escape(&g.prompt_text),
-                json_escape(&g.method),
-                json_escape(&g.execution_mode),
-                ids_str.join(", "),
-                json_escape(&g.generated_text),
-                fmt_f64(g.exact_token_match_vs_fp16),
-                packed_tps,
-                ref_tps
-            ));
-        }
-        j.push_str("    ]\n");
-        j.push_str("  },\n");
-    } else {
-        j.push_str("{\"evaluated\": false, \"note\": \"Pass --model-dir <safetensors_dir> to run full 30-layer real-weights evaluation and live packed KV-cached generation.\"},\n");
-    }
-
-    j.push_str("  \"honest_pareto_disclosure\": {\n");
-    j.push_str(&format!("    \"where_e8_wins\": \"{}\",\n", json_escape(&pareto_wins)));
-    j.push_str(&format!("    \"where_e8_has_overhead\": \"{}\",\n", json_escape(&pareto_overhead)));
-    j.push_str(&format!("    \"scale_boundary_tier_c\": \"{}\"\n", json_escape(&pareto_tier_c)));
-    j.push_str("  }\n");
-    j.push_str("}\n");
+    let total_roots = algebra.total_roots;
+    let e8_k5_shell_cardinality = algebra.e8_k5_shell_cardinality;
+    let report = EngineReport {
+        schema: "vibe.e8_metal_neon_llm_engine.v2",
+        mode: mode.clone(),
+        simd_backend: simd_backend_name(),
+        scale_precision: "ieee754_binary16_fp16",
+        wall_seconds: t0.elapsed().as_secs_f64(),
+        e8_algebra_audit: algebra,
+        offline_heavy_tail_verification: offline,
+        arm64_neon_matvec_benchmarks: neon_rows,
+        apple_metal_gpu_benchmark,
+        real_model_evaluation,
+        honest_pareto_disclosure: HonestParetoDisclosure {
+            where_e8_wins: pareto_wins,
+            where_e8_has_overhead: pareto_overhead,
+            scale_boundary_tier_c: pareto_tier_c,
+        },
+    };
+    let j = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     fs::write(&dest, &j).expect("write results json");
     println!(
         "e8-metal-neon-llm-engine-rust ({mode}) complete in {:.2}s -> {} (roots={}, k5={}, vor_defects=0)",
-        t0.elapsed().as_secs_f64(), dest.display(), algebra.total_roots, algebra.e8_k5_shell_cardinality
+        t0.elapsed().as_secs_f64(), dest.display(), total_roots, e8_k5_shell_cardinality
     );
 }
 

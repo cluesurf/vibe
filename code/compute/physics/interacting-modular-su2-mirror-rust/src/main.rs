@@ -1,8 +1,11 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Interacting Modular Locality Scaling and Multi-Site Gauged SU(2)/Spin(7) Chiral Mirror Audit
 //
-// Pure zero-dependency Rust (std only) and 100% deterministic (zero PRNG) exact diagonalization,
-// Lanczos Lehmann spectral analysis, orthogonal Pauli & Majorana k-body operator decomposition,
-// and multi-site (L = 3, 4) gauged SU(2) / Q_8 / 2T / Spin(7) chiral mirror audit accompanying
+// Deterministic (zero PRNG) exact diagonalization, Lanczos Lehmann spectral analysis,
+// orthogonal Pauli & Majorana k-body operator decomposition, and multi-site (L = 3, 4)
+// gauged SU(2) / Q_8 / 2T / Spin(7) chiral mirror audit accompanying
 // Vibe.InteractingModularLocalityAndSU2Mirror.
 //
 // Two coupled audits:
@@ -31,8 +34,13 @@
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -65,114 +73,60 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unrecognized argument '{other}'");
-                process::exit(2);
-            }
+    // CLI: --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if m != "smoke" && m != "full" {
+            eprintln!("error: unsupported --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    CliConfig { mode, out_path }
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
+    }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self / o
     }
 }
 
@@ -204,88 +158,9 @@ fn rvec_norm(a: &[f64]) -> f64 {
     rvec_dot(a, a).sqrt()
 }
 
-// Symmetric real Jacobi eigensolver (returns sorted ascending eigenvalues and column-major eigenvectors)
+// Symmetric real eigensolver (backed by `base::linalg::symmetric_eigen_sorted`)
 fn eig_real_sym(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    if n == 0 {
-        return (vec![], vec![]);
-    }
-    if n == 1 {
-        return (vec![mat[0]], vec![1.0]);
-    }
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    let max_sweeps = 80;
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let val = a[p * n + q].abs();
-                if val > max_off {
-                    max_off = val;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let h = t * apq;
-                a[p * n + p] = app - h;
-                a[q * n + q] = aqq + h;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let np = c * arp - s * arq;
-                        let nq = s * arp + c * arq;
-                        a[r * n + p] = np;
-                        a[p * n + r] = np;
-                        a[r * n + q] = nq;
-                        a[q * n + r] = nq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0; n * n];
-    for (col, &idx) in order.iter().enumerate() {
-        evals.push(a[idx * n + idx]);
-        for row in 0..n {
-            evecs[row * n + col] = v[row * n + idx];
-        }
-    }
-    (evals, evecs)
+    symmetric_eigen_sorted(n, mat)
 }
 
 fn eig_real_tridiag(alphas: &[f64], betas: &[f64]) -> (Vec<f64>, Vec<f64>) {
@@ -801,7 +676,7 @@ fn fwht_inplace(a: &mut [f64]) {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct OperatorWeightSpectrum {
     // Pauli k-body amplitudes w_k and squared fractions w_k^2 (sum_{k>=1} w_k^2 = 1)
     pauli_w1_sq: f64,
@@ -1253,7 +1128,7 @@ fn traceless_cosine_similarity(dim: usize, a: &[f64], b: &[f64]) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ModularPointRecord {
     l: usize,
     n_a: usize,
@@ -1265,6 +1140,7 @@ struct ModularPointRecord {
     trace_err: f64,
     r_bw_interacting: f64,
     r_bw_free: f64,
+    #[serde(flatten)]
     weights: OperatorWeightSpectrum,
 }
 
@@ -1329,7 +1205,7 @@ fn fit_log_log_slope(pts: &[(f64, f64)]) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ChaoticControlRecord {
     l: usize,
     n_a: usize,
@@ -1729,7 +1605,7 @@ fn build_multisite_spin7_ham(
     SparseHerm::from_rows(n, &rows)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct MultiSiteMirrorSpectrum {
     l_sites: usize,
     g_smg: f64,
@@ -2000,7 +1876,7 @@ fn solve_multisite_angle(
     )
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DynamicalFluxAverage {
     ensemble: String,
     l_sites: usize,
@@ -2064,107 +1940,15 @@ fn compute_dynamical_flux_avg(
 }
 
 // =================================================================================================
-// 5. CLEAN DETERMINISTIC JSON SERIALIZER (ZERO -0.0, ZERO NON-FINITE)
+// 5. CLEAN DETERMINISTIC JSON SERIALIZER (backed by serde_json + base::json)
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON serialization");
-    let clean = if x.abs() < 1e-300 { 0.0 } else { x };
-    let s = format!("{:.12e}", clean);
-    // Keep clean compact decimals for standard numbers while preserving precision
-    if clean == 0.0 {
-        "0.0".to_string()
-    } else if clean.abs() >= 1e-4 && clean.abs() < 1e7 {
-        let mut t = format!("{:.12}", clean);
-        while t.ends_with('0') && !t.ends_with(".0") {
-            t.pop();
-        }
-        if t == "-0.0" {
-            "0.0".to_string()
-        } else {
-            t
-        }
-    } else {
-        s
+fn json_mirror_spec(label: &str, s: &MultiSiteMirrorSpectrum) -> serde_json::Value {
+    let mut val = serde_json::to_value(s).expect("serialize mirror spec");
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert("label".to_string(), serde_json::json!(label));
     }
-}
-
-fn json_modular_point(p: &ModularPointRecord) -> String {
-    format!(
-        "{{\"l\":{},\"n_a\":{},\"coupling\":{},\"e0\":{},\"lanczos_residual\":{},\"entropy_s_a\":{},\"min_rho_eig\":{},\"trace_err\":{},\"r_bw_interacting\":{},\"r_bw_free\":{},\"pauli_w1_sq\":{},\"pauli_w2_sq\":{},\"pauli_w3_sq\":{},\"pauli_wge3_sq\":{},\"pauli_w1\":{},\"pauli_w2\":{},\"pauli_w3\":{},\"pauli_wge3\":{},\"maj_w2_sq\":{},\"maj_w4_sq\":{},\"maj_w6_sq\":{},\"maj_wnongauss_sq\":{},\"maj_wge6_sq\":{},\"maj_w2\":{},\"maj_w4\":{},\"maj_w6\":{},\"maj_wnongauss\":{},\"maj_wge6\":{},\"partition_unity_pauli\":{},\"partition_unity_maj\":{}}}",
-        p.l,
-        p.n_a,
-        fmt_f64(p.coupling),
-        fmt_f64(p.e0),
-        fmt_f64(p.lanczos_residual),
-        fmt_f64(p.entropy_s_a),
-        fmt_f64(p.min_rho_eig),
-        fmt_f64(p.trace_err),
-        fmt_f64(p.r_bw_interacting),
-        fmt_f64(p.r_bw_free),
-        fmt_f64(p.weights.pauli_w1_sq),
-        fmt_f64(p.weights.pauli_w2_sq),
-        fmt_f64(p.weights.pauli_w3_sq),
-        fmt_f64(p.weights.pauli_wge3_sq),
-        fmt_f64(p.weights.pauli_w1),
-        fmt_f64(p.weights.pauli_w2),
-        fmt_f64(p.weights.pauli_w3),
-        fmt_f64(p.weights.pauli_wge3),
-        fmt_f64(p.weights.maj_w2_sq),
-        fmt_f64(p.weights.maj_w4_sq),
-        fmt_f64(p.weights.maj_w6_sq),
-        fmt_f64(p.weights.maj_wnongauss_sq),
-        fmt_f64(p.weights.maj_wge6_sq),
-        fmt_f64(p.weights.maj_w2),
-        fmt_f64(p.weights.maj_w4),
-        fmt_f64(p.weights.maj_w6),
-        fmt_f64(p.weights.maj_wnongauss),
-        fmt_f64(p.weights.maj_wge6),
-        fmt_f64(p.weights.partition_unity_pauli),
-        fmt_f64(p.weights.partition_unity_maj),
-    )
-}
-
-fn json_mirror_spec(label: &str, s: &MultiSiteMirrorSpectrum) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"l_sites\":{},\"g_smg\":{},\"lambda_unbal_3f\":{},\"half_re_tr_w\":{},\"dim_gs\":{},\"dim_1f\":{},\"dim_3f_bond\":{},\"e0\":{},\"even_gap\":{},\"gs_residual\":{},\"delta_1\":{},\"delta_3f_onsite\":{},\"delta_3f_bond\":{},\"delta_3f_trimer\":{},\"delta_3f_min\":{},\"g1_zero_abs\":{},\"a_1_zero\":{},\"a_3f_bond_zero\":{},\"a_3f_max_zero\":{}}}",
-        label,
-        s.l_sites,
-        fmt_f64(s.g_smg),
-        fmt_f64(s.lambda_unbal_3f),
-        fmt_f64(s.half_re_tr_w),
-        s.dim_gs,
-        s.dim_1f,
-        s.dim_3f_bond,
-        fmt_f64(s.e0),
-        fmt_f64(s.even_gap),
-        fmt_f64(s.gs_residual),
-        fmt_f64(s.delta_1),
-        fmt_f64(s.delta_3f_onsite),
-        fmt_f64(s.delta_3f_bond),
-        fmt_f64(s.delta_3f_trimer),
-        fmt_f64(s.delta_3f_min),
-        fmt_f64(s.g1_zero_abs),
-        fmt_f64(s.a_1_zero),
-        fmt_f64(s.a_3f_bond_zero),
-        fmt_f64(s.a_3f_max_zero),
-    )
-}
-
-fn json_flux_avg(f: &DynamicalFluxAverage) -> String {
-    format!(
-        "{{\"ensemble\":\"{}\",\"l_sites\":{},\"beta_g\":{},\"mean_half_re_tr_w\":{},\"mean_delta_1\":{},\"mean_delta_3f_onsite\":{},\"mean_delta_3f_bond\":{},\"mean_delta_3f_trimer\":{},\"min_delta_3f_worst_flux\":{},\"mean_g1_zero_abs\":{}}}",
-        f.ensemble,
-        f.l_sites,
-        fmt_f64(f.beta_g),
-        fmt_f64(f.mean_half_re_tr_w),
-        fmt_f64(f.mean_delta_1),
-        fmt_f64(f.mean_delta_3f_onsite),
-        fmt_f64(f.mean_delta_3f_bond),
-        fmt_f64(f.mean_delta_3f_trimer),
-        fmt_f64(f.min_delta_3f_worst_flux),
-        fmt_f64(f.mean_g1_zero_abs),
-    )
+    val
 }
 
 // =================================================================================================
@@ -2394,146 +2178,86 @@ fn main() {
     let elapsed_s = t0.elapsed().as_secs_f64();
 
     // Serialize deterministic JSON
-    let xxz_json: Vec<String> = xxz_records.iter().map(json_modular_point).collect();
-    let hgn_json: Vec<String> = hgn_records.iter().map(json_modular_point).collect();
-    let l3_sw_json: Vec<String> = l3_coupling_sweep
+    let l3_sw_json: Vec<serde_json::Value> = l3_coupling_sweep
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
-    let l3_2t_json: Vec<String> = l3_2t_specs
+    let l3_2t_json: Vec<serde_json::Value> = l3_2t_specs
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
-    let l4_sw_json: Vec<String> = l4_coupling_sweep
+    let l4_sw_json: Vec<serde_json::Value> = l4_coupling_sweep
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
-    let l4_2t_json: Vec<String> = l4_2t_specs
+    let l4_2t_json: Vec<serde_json::Value> = l4_2t_specs
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
-    let flux_json: Vec<String> = flux_averages.iter().map(json_flux_avg).collect();
-    let pc_l3_json: Vec<String> = pos_ctrl_l3_unbal
+    let pc_l3_json: Vec<serde_json::Value> = pos_ctrl_l3_unbal
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
-    let pc_l4_json: Vec<String> = pos_ctrl_l4_unbal
+    let pc_l4_json: Vec<serde_json::Value> = pos_ctrl_l4_unbal
         .iter()
         .map(|(l, s)| json_mirror_spec(l, s))
         .collect();
 
-    let json = format!(
-        "{{\n\
-  \"schema\": \"interacting-modular-su2-mirror-v1\",\n\
-  \"mode\": \"{}\",\n\
-  \"deterministic_zero_prng\": true,\n\
-  \"wall_time_seconds\": {},\n\
-  \"part_a_modular_locality\": {{\n\
-    \"xxz_thirring_sweep\": [\n      {}\n    ],\n\
-    \"hubbard_gross_neveu_sweep\": [\n      {}\n    ],\n\
-    \"perturbative_slopes_l12\": {{\n\
-      \"xxz_maj_wnongauss_sq_slope\": {},\n\
-      \"xxz_maj_wge6_amp_slope\": {},\n\
-      \"hgn_maj_wnongauss_sq_slope\": {},\n\
-      \"hgn_maj_wge6_amp_slope\": {}\n\
-    }},\n\
-    \"chaotic_eigenstate_control\": {{\n\
-      \"l\": {},\n\
-      \"n_a\": {},\n\
-      \"dim_sector\": {},\n\
-      \"g_coupling\": {},\n\
-      \"ground_s_a\": {},\n\
-      \"ground_maj_wnongauss_sq\": {},\n\
-      \"ground_maj_wge6_sq\": {},\n\
-      \"ground_pauli_wge3_sq\": {},\n\
-      \"ground_r_bw\": {},\n\
-      \"mid_mean_s_a\": {},\n\
-      \"mid_mean_maj_wnongauss_sq\": {},\n\
-      \"mid_mean_maj_wge6_sq\": {},\n\
-      \"mid_mean_pauli_wge3_sq\": {},\n\
-      \"mid_mean_r_bw\": {},\n\
-      \"mid_min_rho_eig\": {}\n\
-    }}\n\
-  }},\n\
-  \"part_b_multisite_su2_mirror\": {{\n\
-    \"spin7_su2_commutator_err\": {},\n\
-    \"l3_inhomogeneous_gauge_invariance\": {{\n\
-      \"e0_err\": {},\n\
-      \"delta_1_err\": {},\n\
-      \"delta_3f_bond_err\": {}\n\
-    }},\n\
-    \"l3_wilson_class_invariance\": {{\n\
-      \"e0_err\": {},\n\
-      \"delta_1_err\": {},\n\
-      \"delta_3f_bond_err\": {}\n\
-    }},\n\
-    \"haar_quadrature_nodes_l3\": {},\n\
-    \"haar_quadrature_nodes_l4\": {},\n\
-    \"l3_coupling_sweep\": [\n      {}\n    ],\n\
-    \"l3_2t_classes\": [\n      {}\n    ],\n\
-    \"l4_coupling_sweep\": [\n      {}\n    ],\n\
-    \"l4_2t_classes\": [\n      {}\n    ],\n\
-    \"dynamical_flux_averages\": [\n      {}\n    ],\n\
-    \"positive_controls\": {{\n\
-      \"l3_unbalanced_3f_binding\": [\n        {}\n      ],\n\
-      \"l4_unbalanced_3f_binding\": [\n        {}\n      ],\n\
-      \"l3_partial_site_defect\": {}\n\
-    }}\n\
-  }},\n\
-  \"epistemic_ledger\": {{\n\
-    \"tier_a_perturbative_non_gaussian_scaling_proved\": true,\n\
-    \"tier_a_bw_chord_profile_and_spin7_cayley_proved\": true,\n\
-    \"tier_a_multisite_wilson_gauge_invariance_proved\": true,\n\
-    \"tier_b_interacting_xxz_hgn_modular_scaling_verified\": true,\n\
-    \"tier_b_multisite_l3_l4_gauged_su2_mirror_verified\": true,\n\
-    \"tier_b_unbalanced_massless_3f_composite_positive_control_verified\": true,\n\
-    \"infinite_volume_3p1d_continuous_su2_chiral_closed\": false,\n\
-    \"infinite_volume_3p1d_spin10_chiral_gauge_closed\": false,\n\
-    \"bulk_left_only_domain_wall_mass_invariance_solved\": false,\n\
-    \"nonperturbative_continuum_bw_modularity_from_bare_u_closed\": false\n\
-  }}\n\
-}}\n",
-        cli.mode.as_str(),
-        fmt_f64(elapsed_s),
-        xxz_json.join(",\n      "),
-        hgn_json.join(",\n      "),
-        fmt_f64(slope_xxz_nongauss_sq),
-        fmt_f64(slope_xxz_wge6_amp),
-        fmt_f64(slope_hgn_nongauss_sq),
-        fmt_f64(slope_hgn_wge6_amp),
-        chaotic_control.l,
-        chaotic_control.n_a,
-        chaotic_control.dim_sector,
-        fmt_f64(chaotic_control.g_coupling),
-        fmt_f64(chaotic_control.ground_s_a),
-        fmt_f64(chaotic_control.ground_maj_wnongauss_sq),
-        fmt_f64(chaotic_control.ground_maj_wge6_sq),
-        fmt_f64(chaotic_control.ground_pauli_wge3_sq),
-        fmt_f64(chaotic_control.ground_r_bw),
-        fmt_f64(chaotic_control.mid_mean_s_a),
-        fmt_f64(chaotic_control.mid_mean_maj_wnongauss_sq),
-        fmt_f64(chaotic_control.mid_mean_maj_wge6_sq),
-        fmt_f64(chaotic_control.mid_mean_pauli_wge3_sq),
-        fmt_f64(chaotic_control.mid_mean_r_bw),
-        fmt_f64(chaotic_control.mid_min_rho_eig),
-        fmt_f64(spin7_su2_comm_err),
-        fmt_f64(l3_gauge_inv_e0_err),
-        fmt_f64(l3_gauge_inv_d1_err),
-        fmt_f64(l3_gauge_inv_d3_err),
-        fmt_f64(l3_class_inv_e0_err),
-        fmt_f64(l3_class_inv_d1_err),
-        fmt_f64(l3_class_inv_d3_err),
-        haar_n_l3,
-        haar_n_l4,
-        l3_sw_json.join(",\n      "),
-        l3_2t_json.join(",\n      "),
-        l4_sw_json.join(",\n      "),
-        l4_2t_json.join(",\n      "),
-        flux_json.join(",\n      "),
-        pc_l3_json.join(",\n        "),
-        pc_l4_json.join(",\n        "),
-        json_mirror_spec("L3_site2_ungapped", &l3_site_defect),
-    );
+    let report = serde_json::json!({
+        "schema": "interacting-modular-su2-mirror-v1",
+        "mode": cli.mode.as_str(),
+        "deterministic_zero_prng": true,
+        "wall_time_seconds": elapsed_s,
+        "part_a_modular_locality": {
+            "xxz_thirring_sweep": xxz_records,
+            "hubbard_gross_neveu_sweep": hgn_records,
+            "perturbative_slopes_l12": {
+                "xxz_maj_wnongauss_sq_slope": slope_xxz_nongauss_sq,
+                "xxz_maj_wge6_amp_slope": slope_xxz_wge6_amp,
+                "hgn_maj_wnongauss_sq_slope": slope_hgn_nongauss_sq,
+                "hgn_maj_wge6_amp_slope": slope_hgn_wge6_amp
+            },
+            "chaotic_eigenstate_control": chaotic_control
+        },
+        "part_b_multisite_su2_mirror": {
+            "spin7_su2_commutator_err": spin7_su2_comm_err,
+            "l3_inhomogeneous_gauge_invariance": {
+                "e0_err": l3_gauge_inv_e0_err,
+                "delta_1_err": l3_gauge_inv_d1_err,
+                "delta_3f_bond_err": l3_gauge_inv_d3_err
+            },
+            "l3_wilson_class_invariance": {
+                "e0_err": l3_class_inv_e0_err,
+                "delta_1_err": l3_class_inv_d1_err,
+                "delta_3f_bond_err": l3_class_inv_d3_err
+            },
+            "haar_quadrature_nodes_l3": haar_n_l3,
+            "haar_quadrature_nodes_l4": haar_n_l4,
+            "l3_coupling_sweep": l3_sw_json,
+            "l3_2t_classes": l3_2t_json,
+            "l4_coupling_sweep": l4_sw_json,
+            "l4_2t_classes": l4_2t_json,
+            "dynamical_flux_averages": flux_averages,
+            "positive_controls": {
+                "l3_unbalanced_3f_binding": pc_l3_json,
+                "l4_unbalanced_3f_binding": pc_l4_json,
+                "l3_partial_site_defect": json_mirror_spec("L3_site2_ungapped", &l3_site_defect)
+            }
+        },
+        "epistemic_ledger": {
+            "tier_a_perturbative_non_gaussian_scaling_proved": true,
+            "tier_a_bw_chord_profile_and_spin7_cayley_proved": true,
+            "tier_a_multisite_wilson_gauge_invariance_proved": true,
+            "tier_b_interacting_xxz_hgn_modular_scaling_verified": true,
+            "tier_b_multisite_l3_l4_gauged_su2_mirror_verified": true,
+            "tier_b_unbalanced_massless_3f_composite_positive_control_verified": true,
+            "infinite_volume_3p1d_continuous_su2_chiral_closed": false,
+            "infinite_volume_3p1d_spin10_chiral_gauge_closed": false,
+            "bulk_left_only_domain_wall_mass_invariance_solved": false,
+            "nonperturbative_continuum_bw_modularity_from_bare_u_closed": false
+        }
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
     let out_path = cli.out_path.unwrap_or_else(|| {
         PathBuf::from(if cli.mode == RunMode::Smoke {

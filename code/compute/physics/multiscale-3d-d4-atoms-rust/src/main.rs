@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{invert_real, symmetric_eigen_sorted};
+use clap::Parser;
+use nalgebra::DMatrix;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::time::Instant;
@@ -128,224 +131,29 @@ fn diatomic_midpoint_radius(x: usize, y: usize, z: usize, r_bond: usize, l: usiz
 }
 
 // =================================================================================================
-// DETERMINISTIC DENSE SYMMETRIC EIGENSOLVER (HOUSEHOLDER + IMPLICIT QL)
+// DENSE SYMMETRIC EIGENSOLVER & LINEAR SOLVERS (BACKED BY `base::linalg` / `nalgebra`)
 // =================================================================================================
 
 fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0; n];
-    let mut e = vec![0.0; n];
-    if n == 0 {
-        return (d, z);
-    }
-    if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
-    }
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0;
-        let mut scale = 0.0;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-    d[0] = 0.0;
-    e[0] = 0.0;
-
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    for l in 0..n {
-        let mut iter = 0usize;
-        loop {
-            let mut m = l;
-            while m + 1 < n {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            if iter > 200 {
-                break;
-            }
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r.abs() } else { -r.abs() });
-            let mut s = 1.0;
-            let mut c = 1.0;
-            let mut p = 0.0;
-            let mut broke = false;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    broke = true;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                let t = (d[i] - g) * s + 2.0 * c * b;
-                p = s * t;
-                d[i + 1] = g + p;
-                g = c * t - b;
-                for k in 0..n {
-                    let fk = z[k * n + (i + 1)];
-                    let ck = z[k * n + i];
-                    z[k * n + (i + 1)] = s * ck + c * fk;
-                    z[k * n + i] = c * ck - s * fk;
-                }
-            }
-            if !broke {
-                d[l] -= p;
-                e[l] = g;
-                e[m] = 0.0;
-            }
-        }
-    }
-
-    // Sort ascending by eigenvalue
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
-    let mut d_sorted = vec![0.0; n];
-    let mut z_sorted = vec![0.0; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        d_sorted[col_new] = d[col_old];
-        for row in 0..n {
-            z_sorted[row * n + col_new] = z[row * n + col_old];
-        }
-    }
-    (d_sorted, z_sorted)
+    symmetric_eigen_sorted(n, a_in)
 }
 
-/// Solve A X = B for X (n x m_rhs) using Gaussian elimination with partial pivoting.
+/// Solve A X = B for X (n x m_rhs) via `nalgebra` LU with partial pivoting.
 fn solve_linear_system(a_in: &[f64], b_in: &[f64], n: usize, m_rhs: usize) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for k in 0..n {
-        let mut piv_row = k;
-        let mut piv_val = a[k * n + k].abs();
-        for r in (k + 1)..n {
-            let v = a[r * n + k].abs();
-            if v > piv_val {
-                piv_val = v;
-                piv_row = r;
-            }
-        }
-        if piv_row != k {
-            for c in k..n {
-                a.swap(k * n + c, piv_row * n + c);
-            }
-            for c in 0..m_rhs {
-                b.swap(k * m_rhs + c, piv_row * m_rhs + c);
-            }
-        }
-        let diag = a[k * n + k];
-        for r in (k + 1)..n {
-            let factor = a[r * n + k] / diag;
-            a[r * n + k] = 0.0;
-            for c in (k + 1)..n {
-                a[r * n + c] -= factor * a[k * n + c];
-            }
-            for c in 0..m_rhs {
-                b[r * m_rhs + c] -= factor * b[k * m_rhs + c];
-            }
-        }
-    }
-    let mut x = vec![0.0; n * m_rhs];
-    for k in (0..n).rev() {
-        let diag = a[k * n + k];
+    let a = DMatrix::from_row_slice(n, n, a_in);
+    let b = DMatrix::from_row_slice(n, m_rhs, b_in);
+    let sol = a.lu().solve(&b).expect("singular linear system");
+    let mut x = Vec::with_capacity(n * m_rhs);
+    for r in 0..n {
         for c in 0..m_rhs {
-            let mut sum = b[k * m_rhs + c];
-            for j in (k + 1)..n {
-                sum -= a[k * n + j] * x[j * m_rhs + c];
-            }
-            x[k * m_rhs + c] = sum / diag;
+            x.push(sol[(r, c)]);
         }
     }
     x
 }
 
 fn invert_matrix(a_in: &[f64], n: usize) -> Vec<f64> {
-    let mut eye = vec![0.0; n * n];
-    for i in 0..n {
-        eye[i * n + i] = 1.0;
-    }
-    solve_linear_system(a_in, &eye, n, n)
+    invert_real(n, a_in).expect("singular matrix")
 }
 
 /// Exact Schur-complement block decimation: S = M_AA - M_AB M_BB^{-1} M_BA.
@@ -3434,275 +3242,264 @@ fn run_all(smoke: bool) -> FullRunOutput {
     }
 }
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "null".to_string()
-    } else if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
-}
-
 fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
     let l = out.lattice_side;
     let pot_iso_gain = out.k_z3.iso_r3_rel_anisotropy / out.k_d4.iso_r3_rel_anisotropy.max(1e-15);
     let cf_gain = out.h_z3.crystal_field_3d_split / out.h_d4.crystal_field_3d_split.max(1e-15);
 
-    let mut s = String::with_capacity(65536);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", out.mode));
-    s.push_str(&format!("  \"lattice_side\": {},\n", l));
-    s.push_str(&format!("  \"t_hop\": {},\n", fmt_f64(T_HOP)));
-    s.push_str(&format!("  \"g_coul\": {},\n", fmt_f64(G_COUL)));
-    s.push_str(&format!("  \"wall_ms\": {:.3},\n", out.wall_ms));
+    let poisson = serde_json::json!({
+        "d4_max_residual": out.k_d4.max_residual,
+        "z3_max_residual": out.k_z3.max_residual,
+        "d4_core_gauss_residual": out.k_d4.max_core_gauss_residual,
+        "z3_core_gauss_residual": out.k_z3.max_core_gauss_residual,
+        "d4_phi_point_origin": out.k_d4.phi_point[0],
+        "d4_phi_origin": out.k_d4.phi[0],
+        "z3_phi_origin": out.k_z3.phi[0],
+        "d4_r3_axial": out.k_d4.iso_r3_axial,
+        "d4_r3_offaxis": out.k_d4.iso_r3_offaxis,
+        "d4_r3_rel_anisotropy": out.k_d4.iso_r3_rel_anisotropy,
+        "z3_r3_axial": out.k_z3.iso_r3_axial,
+        "z3_r3_offaxis": out.k_z3.iso_r3_offaxis,
+        "z3_r3_rel_anisotropy": out.k_z3.iso_r3_rel_anisotropy,
+        "potential_isotropy_gain": pot_iso_gain,
+    });
 
-    // Poisson
-    s.push_str("  \"poisson\": {\n");
-    s.push_str(&format!("    \"d4_max_residual\": {},\n", fmt_f64(out.k_d4.max_residual)));
-    s.push_str(&format!("    \"z3_max_residual\": {},\n", fmt_f64(out.k_z3.max_residual)));
-    s.push_str(&format!("    \"d4_core_gauss_residual\": {},\n", fmt_f64(out.k_d4.max_core_gauss_residual)));
-    s.push_str(&format!("    \"z3_core_gauss_residual\": {},\n", fmt_f64(out.k_z3.max_core_gauss_residual)));
-    s.push_str(&format!("    \"d4_phi_point_origin\": {},\n", fmt_f64(out.k_d4.phi_point[0])));
-    s.push_str(&format!("    \"d4_phi_origin\": {},\n", fmt_f64(out.k_d4.phi[0])));
-    s.push_str(&format!("    \"z3_phi_origin\": {},\n", fmt_f64(out.k_z3.phi[0])));
-    s.push_str(&format!("    \"d4_r3_axial\": {},\n", fmt_f64(out.k_d4.iso_r3_axial)));
-    s.push_str(&format!("    \"d4_r3_offaxis\": {},\n", fmt_f64(out.k_d4.iso_r3_offaxis)));
-    s.push_str(&format!("    \"d4_r3_rel_anisotropy\": {},\n", fmt_f64(out.k_d4.iso_r3_rel_anisotropy)));
-    s.push_str(&format!("    \"z3_r3_axial\": {},\n", fmt_f64(out.k_z3.iso_r3_axial)));
-    s.push_str(&format!("    \"z3_r3_offaxis\": {},\n", fmt_f64(out.k_z3.iso_r3_offaxis)));
-    s.push_str(&format!("    \"z3_r3_rel_anisotropy\": {},\n", fmt_f64(out.k_z3.iso_r3_rel_anisotropy)));
-    s.push_str(&format!("    \"potential_isotropy_gain\": {}\n", fmt_f64(pot_iso_gain)));
-    s.push_str("  },\n");
+    let mut hydrogen_map = serde_json::Map::new();
+    hydrogen_map.insert("d4_e_1s".into(), serde_json::json!(out.h_d4.e_1s));
+    hydrogen_map.insert("d4_e_2s".into(), serde_json::json!(out.h_d4.e_2s));
+    hydrogen_map.insert("d4_e_2px".into(), serde_json::json!(out.h_d4.e_2px));
+    hydrogen_map.insert("d4_e_2py".into(), serde_json::json!(out.h_d4.e_2py));
+    hydrogen_map.insert("d4_e_2pz".into(), serde_json::json!(out.h_d4.e_2pz));
+    hydrogen_map.insert("d4_e_3dz2".into(), serde_json::json!(out.h_d4.e_3dz2));
+    hydrogen_map.insert("d4_e_3dx2y2".into(), serde_json::json!(out.h_d4.e_3dx2y2));
+    hydrogen_map.insert("d4_e_3dxy".into(), serde_json::json!(out.h_d4.e_3dxy));
+    hydrogen_map.insert("d4_r_1s".into(), serde_json::json!(out.h_d4.r_1s));
+    hydrogen_map.insert("d4_r_2s".into(), serde_json::json!(out.h_d4.r_2s));
+    hydrogen_map.insert("d4_r_2p".into(), serde_json::json!(out.h_d4.r_2p));
+    hydrogen_map.insert("d4_r_3d_eg".into(), serde_json::json!(out.h_d4.r_3d_eg));
+    hydrogen_map.insert("d4_r_3d_t2g".into(), serde_json::json!(out.h_d4.r_3d_t2g));
+    hydrogen_map.insert("d4_degeneracy_2p_err".into(), serde_json::json!(out.h_d4.degeneracy_2p_err));
+    hydrogen_map.insert("d4_degeneracy_3d_eg_err".into(), serde_json::json!(out.h_d4.degeneracy_3d_eg_err));
+    hydrogen_map.insert("d4_crystal_field_3d_split".into(), serde_json::json!(out.h_d4.crystal_field_3d_split));
+    hydrogen_map.insert("d4_max_3d_residual".into(), serde_json::json!(out.h_d4.max_3d_residual));
+    hydrogen_map.insert("z3_e_1s".into(), serde_json::json!(out.h_z3.e_1s));
+    hydrogen_map.insert("z3_e_3dz2".into(), serde_json::json!(out.h_z3.e_3dz2));
+    hydrogen_map.insert("z3_e_3dxy".into(), serde_json::json!(out.h_z3.e_3dxy));
+    hydrogen_map.insert("z3_r_1s".into(), serde_json::json!(out.h_z3.r_1s));
+    hydrogen_map.insert("z3_r_2s".into(), serde_json::json!(out.h_z3.r_2s));
+    hydrogen_map.insert("z3_r_2p".into(), serde_json::json!(out.h_z3.r_2p));
+    hydrogen_map.insert("z3_r_3dz2".into(), serde_json::json!(out.h_z3.r_3d_eg));
+    hydrogen_map.insert("z3_r_3dxy".into(), serde_json::json!(out.h_z3.r_3d_t2g));
+    hydrogen_map.insert("z3_crystal_field_3d_split".into(), serde_json::json!(out.h_z3.crystal_field_3d_split));
+    hydrogen_map.insert("crystal_field_suppression_gain".into(), serde_json::json!(cf_gain));
 
-    // Hydrogen
-    s.push_str("  \"hydrogen\": {\n");
-    s.push_str(&format!("    \"d4_e_1s\": {},\n", fmt_f64(out.h_d4.e_1s)));
-    s.push_str(&format!("    \"d4_e_2s\": {},\n", fmt_f64(out.h_d4.e_2s)));
-    s.push_str(&format!("    \"d4_e_2px\": {},\n", fmt_f64(out.h_d4.e_2px)));
-    s.push_str(&format!("    \"d4_e_2py\": {},\n", fmt_f64(out.h_d4.e_2py)));
-    s.push_str(&format!("    \"d4_e_2pz\": {},\n", fmt_f64(out.h_d4.e_2pz)));
-    s.push_str(&format!("    \"d4_e_3dz2\": {},\n", fmt_f64(out.h_d4.e_3dz2)));
-    s.push_str(&format!("    \"d4_e_3dx2y2\": {},\n", fmt_f64(out.h_d4.e_3dx2y2)));
-    s.push_str(&format!("    \"d4_e_3dxy\": {},\n", fmt_f64(out.h_d4.e_3dxy)));
-    s.push_str(&format!("    \"d4_r_1s\": {},\n", fmt_f64(out.h_d4.r_1s)));
-    s.push_str(&format!("    \"d4_r_2s\": {},\n", fmt_f64(out.h_d4.r_2s)));
-    s.push_str(&format!("    \"d4_r_2p\": {},\n", fmt_f64(out.h_d4.r_2p)));
-    s.push_str(&format!("    \"d4_r_3d_eg\": {},\n", fmt_f64(out.h_d4.r_3d_eg)));
-    s.push_str(&format!("    \"d4_r_3d_t2g\": {},\n", fmt_f64(out.h_d4.r_3d_t2g)));
-    s.push_str(&format!("    \"d4_degeneracy_2p_err\": {},\n", fmt_f64(out.h_d4.degeneracy_2p_err)));
-    s.push_str(&format!("    \"d4_degeneracy_3d_eg_err\": {},\n", fmt_f64(out.h_d4.degeneracy_3d_eg_err)));
-    s.push_str(&format!("    \"d4_crystal_field_3d_split\": {},\n", fmt_f64(out.h_d4.crystal_field_3d_split)));
-    s.push_str(&format!("    \"d4_max_3d_residual\": {},\n", fmt_f64(out.h_d4.max_3d_residual)));
-    s.push_str(&format!("    \"z3_e_1s\": {},\n", fmt_f64(out.h_z3.e_1s)));
-    s.push_str(&format!("    \"z3_e_3dz2\": {},\n", fmt_f64(out.h_z3.e_3dz2)));
-    s.push_str(&format!("    \"z3_e_3dxy\": {},\n", fmt_f64(out.h_z3.e_3dxy)));
-    s.push_str(&format!("    \"z3_r_1s\": {},\n", fmt_f64(out.h_z3.r_1s)));
-    s.push_str(&format!("    \"z3_r_2s\": {},\n", fmt_f64(out.h_z3.r_2s)));
-    s.push_str(&format!("    \"z3_r_2p\": {},\n", fmt_f64(out.h_z3.r_2p)));
-    s.push_str(&format!("    \"z3_r_3dz2\": {},\n", fmt_f64(out.h_z3.r_3d_eg)));
-    s.push_str(&format!("    \"z3_r_3dxy\": {},\n", fmt_f64(out.h_z3.r_3d_t2g)));
-    s.push_str(&format!("    \"z3_crystal_field_3d_split\": {},\n", fmt_f64(out.h_z3.crystal_field_3d_split)));
-    s.push_str(&format!("    \"crystal_field_suppression_gain\": {}\n", fmt_f64(cf_gain)));
-    s.push_str("  },\n");
+    let helium = serde_json::json!({
+        "e_he_plus_1s": out.he_d4.e_he_plus_1s,
+        "e_he_rhf": out.he_d4.e_he_rhf,
+        "e_he_ci_singlet_ground": out.he_d4.e_he_ci_singlet_ground,
+        "e_he_corr": out.he_d4.e_he_corr,
+        "ie1_he": out.he_d4.ie1_he,
+        "j_1s2s": out.he_d4.j_1s2s,
+        "k_1s2s": out.he_d4.k_1s2s,
+        "e_he_1s2s_ortho_triplet": out.he_d4.e_he_1s2s_ortho_triplet,
+        "e_he_1s2s_para_singlet": out.he_d4.e_he_1s2s_para_singlet,
+        "hund_ortho_para_split": out.he_d4.hund_ortho_para_split,
+        "e_he_ci_triplet_lowest": out.he_d4.e_he_ci_triplet_lowest,
+        "e_he_ci_singlet_excited": out.he_d4.e_he_ci_singlet_excited,
+        "he_r_1s2": out.he_d4.he_r_1s2,
+        "he_r_ortho": out.he_d4.he_r_ortho,
+        "he_r_para": out.he_d4.he_r_para,
+        "fermi_hole_same_spin_coinc": out.he_d4.fermi_hole_same_spin_coinc,
+        "fermi_hole_opp_spin_coinc": out.he_d4.fermi_hole_opp_spin_coinc,
+        "rhf_scf_residual": out.he_d4.rhf_scf_residual,
+    });
 
-    // Helium
-    s.push_str("  \"helium\": {\n");
-    s.push_str(&format!("    \"e_he_plus_1s\": {},\n", fmt_f64(out.he_d4.e_he_plus_1s)));
-    s.push_str(&format!("    \"e_he_rhf\": {},\n", fmt_f64(out.he_d4.e_he_rhf)));
-    s.push_str(&format!("    \"e_he_ci_singlet_ground\": {},\n", fmt_f64(out.he_d4.e_he_ci_singlet_ground)));
-    s.push_str(&format!("    \"e_he_corr\": {},\n", fmt_f64(out.he_d4.e_he_corr)));
-    s.push_str(&format!("    \"ie1_he\": {},\n", fmt_f64(out.he_d4.ie1_he)));
-    s.push_str(&format!("    \"j_1s2s\": {},\n", fmt_f64(out.he_d4.j_1s2s)));
-    s.push_str(&format!("    \"k_1s2s\": {},\n", fmt_f64(out.he_d4.k_1s2s)));
-    s.push_str(&format!("    \"e_he_1s2s_ortho_triplet\": {},\n", fmt_f64(out.he_d4.e_he_1s2s_ortho_triplet)));
-    s.push_str(&format!("    \"e_he_1s2s_para_singlet\": {},\n", fmt_f64(out.he_d4.e_he_1s2s_para_singlet)));
-    s.push_str(&format!("    \"hund_ortho_para_split\": {},\n", fmt_f64(out.he_d4.hund_ortho_para_split)));
-    s.push_str(&format!("    \"e_he_ci_triplet_lowest\": {},\n", fmt_f64(out.he_d4.e_he_ci_triplet_lowest)));
-    s.push_str(&format!("    \"e_he_ci_singlet_excited\": {},\n", fmt_f64(out.he_d4.e_he_ci_singlet_excited)));
-    s.push_str(&format!("    \"he_r_1s2\": {},\n", fmt_f64(out.he_d4.he_r_1s2)));
-    s.push_str(&format!("    \"he_r_ortho\": {},\n", fmt_f64(out.he_d4.he_r_ortho)));
-    s.push_str(&format!("    \"he_r_para\": {},\n", fmt_f64(out.he_d4.he_r_para)));
-    s.push_str(&format!("    \"fermi_hole_same_spin_coinc\": {},\n", fmt_f64(out.he_d4.fermi_hole_same_spin_coinc)));
-    s.push_str(&format!("    \"fermi_hole_opp_spin_coinc\": {},\n", fmt_f64(out.he_d4.fermi_hole_opp_spin_coinc)));
-    s.push_str(&format!("    \"rhf_scf_residual\": {}\n", fmt_f64(out.he_d4.rhf_scf_residual)));
-    s.push_str("  },\n");
+    let lithium = serde_json::json!({
+        "e_li_plus_1s2": out.li_d4.e_li_plus_1s2,
+        "e_li_pauli_rohf": out.li_d4.e_li_pauli_rohf,
+        "e_li_boson_1s3": out.li_d4.e_li_boson_1s3,
+        "pauli_stability_gap": out.li_d4.pauli_stability_gap,
+        "ie1_li": out.li_d4.ie1_li,
+        "r_1s_core": out.li_d4.r_1s_core,
+        "r_2s_valence": out.li_d4.r_2s_valence,
+        "r_1s_boson": out.li_d4.r_1s_boson,
+        "shell_radius_ratio_2s_over_1s": out.li_d4.shell_radius_ratio_2s_over_1s,
+        "rohf_scf_residual": out.li_d4.rohf_scf_residual,
+        "rohf_full_3d_verify_err": out.li_d4.rohf_full_3d_verify_err,
+        "boson_scf_residual": out.li_d4.boson_scf_residual,
+    });
 
-    // Lithium
-    s.push_str("  \"lithium\": {\n");
-    s.push_str(&format!("    \"e_li_plus_1s2\": {},\n", fmt_f64(out.li_d4.e_li_plus_1s2)));
-    s.push_str(&format!("    \"e_li_pauli_rohf\": {},\n", fmt_f64(out.li_d4.e_li_pauli_rohf)));
-    s.push_str(&format!("    \"e_li_boson_1s3\": {},\n", fmt_f64(out.li_d4.e_li_boson_1s3)));
-    s.push_str(&format!("    \"pauli_stability_gap\": {},\n", fmt_f64(out.li_d4.pauli_stability_gap)));
-    s.push_str(&format!("    \"ie1_li\": {},\n", fmt_f64(out.li_d4.ie1_li)));
-    s.push_str(&format!("    \"r_1s_core\": {},\n", fmt_f64(out.li_d4.r_1s_core)));
-    s.push_str(&format!("    \"r_2s_valence\": {},\n", fmt_f64(out.li_d4.r_2s_valence)));
-    s.push_str(&format!("    \"r_1s_boson\": {},\n", fmt_f64(out.li_d4.r_1s_boson)));
-    s.push_str(&format!("    \"shell_radius_ratio_2s_over_1s\": {},\n", fmt_f64(out.li_d4.shell_radius_ratio_2s_over_1s)));
-    s.push_str(&format!("    \"rohf_scf_residual\": {},\n", fmt_f64(out.li_d4.rohf_scf_residual)));
-    s.push_str(&format!("    \"rohf_full_3d_verify_err\": {},\n", fmt_f64(out.li_d4.rohf_full_3d_verify_err)));
-    s.push_str(&format!("    \"boson_scf_residual\": {}\n", fmt_f64(out.li_d4.boson_scf_residual)));
-    s.push_str("  },\n");
+    let mol_curve: Vec<serde_json::Value> = out
+        .mol
+        .points
+        .iter()
+        .map(|pt| {
+            serde_json::json!({
+                "r": pt.r,
+                "v_nn": pt.v_nn,
+                "e_h2_plus_sigma_g": pt.e_h2_plus_sigma_g,
+                "e_h2_plus_sigma_u": pt.e_h2_plus_sigma_u,
+                "e_h2_singlet": pt.e_h2_singlet,
+                "e_h2_triplet": pt.e_h2_triplet,
+                "r_mean_sg": pt.r_mean_sg,
+                "r_mean_su": pt.r_mean_su,
+                "r_mean_singlet": pt.r_mean_singlet,
+                "r_mean_triplet": pt.r_mean_triplet,
+                "singlet_double_occ": pt.singlet_double_occ,
+                "triplet_double_occ": pt.triplet_double_occ,
+            })
+        })
+        .collect();
+    let mut mol_map = serde_json::Map::new();
+    mol_map.insert("h2_plus_r_eq".into(), serde_json::json!(out.mol.h2_plus_r_eq));
+    mol_map.insert("h2_plus_e_min".into(), serde_json::json!(out.mol.h2_plus_e_min));
+    mol_map.insert("h2_plus_de".into(), serde_json::json!(out.mol.h2_plus_de));
+    mol_map.insert("h2_r_eq".into(), serde_json::json!(out.mol.h2_r_eq));
+    mol_map.insert("h2_e_min".into(), serde_json::json!(out.mol.h2_e_min));
+    mol_map.insert("h2_de".into(), serde_json::json!(out.mol.h2_de));
+    mol_map.insert("h2_inner_wall_excess".into(), serde_json::json!(out.mol.h2_inner_wall_excess));
+    mol_map.insert("h2_triplet_min_above_2h_bond_region".into(), serde_json::json!(out.mol.h2_triplet_min_above_2h_bond_region));
+    mol_map.insert("h2_triplet_min_above_2h_all_r".into(), serde_json::json!(out.mol.h2_triplet_min_above_2h_all_r));
+    mol_map.insert("h2_plus_r3_axial_d4".into(), serde_json::json!(out.mol.h2_plus_r3_axial_d4));
+    mol_map.insert("h2_plus_r3_offaxis_d4".into(), serde_json::json!(out.mol.h2_plus_r3_offaxis_d4));
+    mol_map.insert("h2_plus_r3_iso_err_d4".into(), serde_json::json!(out.mol.h2_plus_r3_iso_err_d4));
+    mol_map.insert("h2_plus_r3_axial_z3".into(), serde_json::json!(out.mol.h2_plus_r3_axial_z3));
+    mol_map.insert("h2_plus_r3_offaxis_z3".into(), serde_json::json!(out.mol.h2_plus_r3_offaxis_z3));
+    mol_map.insert("h2_plus_r3_iso_err_z3".into(), serde_json::json!(out.mol.h2_plus_r3_iso_err_z3));
+    mol_map.insert("h2_plus_r3_iso_gain".into(), serde_json::json!(out.mol.h2_plus_r3_iso_gain));
+    mol_map.insert("h2_plus_diag_110_d4".into(), serde_json::json!(out.mol.h2_plus_diag_110_d4));
+    mol_map.insert("h2_plus_diag_110_z3".into(), serde_json::json!(out.mol.h2_plus_diag_110_z3));
+    mol_map.insert("h2_plus_axial_interp_2sqrt2_d4".into(), serde_json::json!(out.mol.h2_plus_axial_interp_2sqrt2_d4));
+    mol_map.insert("h2_plus_axial_interp_2sqrt2_z3".into(), serde_json::json!(out.mol.h2_plus_axial_interp_2sqrt2_z3));
+    mol_map.insert("h2_plus_110_iso_err_d4".into(), serde_json::json!(out.mol.h2_plus_110_iso_err_d4));
+    mol_map.insert("h2_plus_110_iso_err_z3".into(), serde_json::json!(out.mol.h2_plus_110_iso_err_z3));
+    mol_map.insert("h2_plus_110_iso_gain".into(), serde_json::json!(out.mol.h2_plus_110_iso_gain));
+    mol_map.insert("lanczos_max_residual".into(), serde_json::json!(out.mol.lanczos_max_residual));
+    mol_map.insert("curve".into(), serde_json::Value::Array(mol_curve));
 
-    // Molecular
-    s.push_str("  \"molecular\": {\n");
-    s.push_str(&format!("    \"h2_plus_r_eq\": {},\n", out.mol.h2_plus_r_eq));
-    s.push_str(&format!("    \"h2_plus_e_min\": {},\n", fmt_f64(out.mol.h2_plus_e_min)));
-    s.push_str(&format!("    \"h2_plus_de\": {},\n", fmt_f64(out.mol.h2_plus_de)));
-    s.push_str(&format!("    \"h2_r_eq\": {},\n", out.mol.h2_r_eq));
-    s.push_str(&format!("    \"h2_e_min\": {},\n", fmt_f64(out.mol.h2_e_min)));
-    s.push_str(&format!("    \"h2_de\": {},\n", fmt_f64(out.mol.h2_de)));
-    s.push_str(&format!("    \"h2_inner_wall_excess\": {},\n", fmt_f64(out.mol.h2_inner_wall_excess)));
-    s.push_str(&format!("    \"h2_triplet_min_above_2h_bond_region\": {},\n", fmt_f64(out.mol.h2_triplet_min_above_2h_bond_region)));
-    s.push_str(&format!("    \"h2_triplet_min_above_2h_all_r\": {},\n", fmt_f64(out.mol.h2_triplet_min_above_2h_all_r)));
-    s.push_str(&format!("    \"h2_plus_r3_axial_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_axial_d4)));
-    s.push_str(&format!("    \"h2_plus_r3_offaxis_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_offaxis_d4)));
-    s.push_str(&format!("    \"h2_plus_r3_iso_err_d4\": {},\n", fmt_f64(out.mol.h2_plus_r3_iso_err_d4)));
-    s.push_str(&format!("    \"h2_plus_r3_axial_z3\": {},\n", fmt_f64(out.mol.h2_plus_r3_axial_z3)));
-    s.push_str(&format!("    \"h2_plus_r3_offaxis_z3\": {},\n", fmt_f64(out.mol.h2_plus_r3_offaxis_z3)));
-    s.push_str(&format!("    \"h2_plus_r3_iso_err_z3\": {},\n", fmt_f64(out.mol.h2_plus_r3_iso_err_z3)));
-    s.push_str(&format!("    \"h2_plus_r3_iso_gain\": {},\n", fmt_f64(out.mol.h2_plus_r3_iso_gain)));
-    s.push_str(&format!("    \"h2_plus_diag_110_d4\": {},\n", fmt_f64(out.mol.h2_plus_diag_110_d4)));
-    s.push_str(&format!("    \"h2_plus_diag_110_z3\": {},\n", fmt_f64(out.mol.h2_plus_diag_110_z3)));
-    s.push_str(&format!("    \"h2_plus_axial_interp_2sqrt2_d4\": {},\n", fmt_f64(out.mol.h2_plus_axial_interp_2sqrt2_d4)));
-    s.push_str(&format!("    \"h2_plus_axial_interp_2sqrt2_z3\": {},\n", fmt_f64(out.mol.h2_plus_axial_interp_2sqrt2_z3)));
-    s.push_str(&format!("    \"h2_plus_110_iso_err_d4\": {},\n", fmt_f64(out.mol.h2_plus_110_iso_err_d4)));
-    s.push_str(&format!("    \"h2_plus_110_iso_err_z3\": {},\n", fmt_f64(out.mol.h2_plus_110_iso_err_z3)));
-    s.push_str(&format!("    \"h2_plus_110_iso_gain\": {},\n", fmt_f64(out.mol.h2_plus_110_iso_gain)));
-    s.push_str(&format!("    \"lanczos_max_residual\": {},\n", fmt_f64(out.mol.lanczos_max_residual)));
-    s.push_str("    \"curve\": [\n");
-    for (i, pt) in out.mol.points.iter().enumerate() {
-        let comma = if i + 1 < out.mol.points.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"r\": {}, \"v_nn\": {}, \"e_h2_plus_sigma_g\": {}, \"e_h2_plus_sigma_u\": {}, \"e_h2_singlet\": {}, \"e_h2_triplet\": {}, \"r_mean_sg\": {}, \"r_mean_su\": {}, \"r_mean_singlet\": {}, \"r_mean_triplet\": {}, \"singlet_double_occ\": {}, \"triplet_double_occ\": {} }}{}\n",
-            pt.r,
-            fmt_f64(pt.v_nn),
-            fmt_f64(pt.e_h2_plus_sigma_g),
-            fmt_f64(pt.e_h2_plus_sigma_u),
-            fmt_f64(pt.e_h2_singlet),
-            fmt_f64(pt.e_h2_triplet),
-            fmt_f64(pt.r_mean_sg),
-            fmt_f64(pt.r_mean_su),
-            fmt_f64(pt.r_mean_singlet),
-            fmt_f64(pt.r_mean_triplet),
-            fmt_f64(pt.singlet_double_occ),
-            fmt_f64(pt.triplet_double_occ),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let rad_samples: Vec<serde_json::Value> = out
+        .rad
+        .samples
+        .iter()
+        .map(|sp| {
+            serde_json::json!({
+                "t": sp.t,
+                "p2_bulk": sp.p2_bulk,
+                "p2_cavity": sp.p2_cavity,
+                "dipole_z_bulk": sp.dipole_z_bulk,
+                "dipole_z_cavity": sp.dipole_z_cavity,
+                "c2_re_bulk": sp.c2_re_bulk,
+                "c2_im_bulk": sp.c2_im_bulk,
+                "c2_re_cavity": sp.c2_re_cavity,
+                "c2_im_cavity": sp.c2_im_cavity,
+            })
+        })
+        .collect();
+    let mut rad_map = serde_json::Map::new();
+    rad_map.insert("omega_21".into(), serde_json::json!(out.rad.omega_21));
+    rad_map.insert("dipole_z_matrix_elem".into(), serde_json::json!(out.rad.dipole_z_matrix_elem));
+    rad_map.insert("dipole_x_selection_zero".into(), serde_json::json!(out.rad.dipole_x_selection_zero));
+    rad_map.insert("dipole_y_selection_zero".into(), serde_json::json!(out.rad.dipole_y_selection_zero));
+    rad_map.insert("g_rad".into(), serde_json::json!(out.rad.g_rad));
+    rad_map.insert("tree_sites".into(), serde_json::json!(out.rad.tree_sites));
+    rad_map.insert("cavity_sites".into(), serde_json::json!(out.rad.cavity_sites));
+    rad_map.insert("max_norm_err_bulk".into(), serde_json::json!(out.rad.max_norm_err_bulk));
+    rad_map.insert("max_energy_err_bulk".into(), serde_json::json!(out.rad.max_energy_err_bulk));
+    rad_map.insert("max_norm_err_cavity".into(), serde_json::json!(out.rad.max_norm_err_cavity));
+    rad_map.insert("p2_final_bulk".into(), serde_json::json!(out.rad.p2_final_bulk));
+    rad_map.insert("p2_late_mean_bulk".into(), serde_json::json!(out.rad.p2_late_mean_bulk));
+    rad_map.insert("p2_late_mean_cavity".into(), serde_json::json!(out.rad.p2_late_mean_cavity));
+    rad_map.insert("p2_late_peak_bulk".into(), serde_json::json!(out.rad.p2_late_peak_bulk));
+    rad_map.insert("p2_late_peak_cavity".into(), serde_json::json!(out.rad.p2_late_peak_cavity));
+    rad_map.insert("revival_suppression_ratio".into(), serde_json::json!(out.rad.revival_suppression_ratio));
+    rad_map.insert("unphased_tree_p2_late_mean".into(), serde_json::json!(out.rad.unphased_tree_p2_late_mean));
+    rad_map.insert("unphased_tree_p2_late_peak".into(), serde_json::json!(out.rad.unphased_tree_p2_late_peak));
+    rad_map.insert("unphased_tree_vs_cavity_max_diff".into(), serde_json::json!(out.rad.unphased_tree_vs_cavity_max_diff));
+    rad_map.insert("detuned_cavity_p2_late_mean".into(), serde_json::json!(out.rad.detuned_cavity_p2_late_mean));
+    rad_map.insert("detuned_cavity_p2_late_peak".into(), serde_json::json!(out.rad.detuned_cavity_p2_late_peak));
+    rad_map.insert("bulk_vs_detuned_cavity_ratio".into(), serde_json::json!(out.rad.bulk_vs_detuned_cavity_ratio));
+    rad_map.insert("dipole_peak_early".into(), serde_json::json!(out.rad.dipole_peak_early));
+    rad_map.insert("dipole_peak_late_bulk".into(), serde_json::json!(out.rad.dipole_peak_late_bulk));
+    rad_map.insert("dipole_peak_late_cavity".into(), serde_json::json!(out.rad.dipole_peak_late_cavity));
+    rad_map.insert("time_reversal_err_bulk".into(), serde_json::json!(out.rad.time_reversal_err_bulk));
+    rad_map.insert("samples".into(), serde_json::Value::Array(rad_samples));
 
-    // Radiative
-    s.push_str("  \"radiative\": {\n");
-    s.push_str(&format!("    \"omega_21\": {},\n", fmt_f64(out.rad.omega_21)));
-    s.push_str(&format!("    \"dipole_z_matrix_elem\": {},\n", fmt_f64(out.rad.dipole_z_matrix_elem)));
-    s.push_str(&format!("    \"dipole_x_selection_zero\": {},\n", fmt_f64(out.rad.dipole_x_selection_zero)));
-    s.push_str(&format!("    \"dipole_y_selection_zero\": {},\n", fmt_f64(out.rad.dipole_y_selection_zero)));
-    s.push_str(&format!("    \"g_rad\": {},\n", fmt_f64(out.rad.g_rad)));
-    s.push_str(&format!("    \"tree_sites\": {},\n", out.rad.tree_sites));
-    s.push_str(&format!("    \"cavity_sites\": {},\n", out.rad.cavity_sites));
-    s.push_str(&format!("    \"max_norm_err_bulk\": {},\n", fmt_f64(out.rad.max_norm_err_bulk)));
-    s.push_str(&format!("    \"max_energy_err_bulk\": {},\n", fmt_f64(out.rad.max_energy_err_bulk)));
-    s.push_str(&format!("    \"max_norm_err_cavity\": {},\n", fmt_f64(out.rad.max_norm_err_cavity)));
-    s.push_str(&format!("    \"p2_final_bulk\": {},\n", fmt_f64(out.rad.p2_final_bulk)));
-    s.push_str(&format!("    \"p2_late_mean_bulk\": {},\n", fmt_f64(out.rad.p2_late_mean_bulk)));
-    s.push_str(&format!("    \"p2_late_mean_cavity\": {},\n", fmt_f64(out.rad.p2_late_mean_cavity)));
-    s.push_str(&format!("    \"p2_late_peak_bulk\": {},\n", fmt_f64(out.rad.p2_late_peak_bulk)));
-    s.push_str(&format!("    \"p2_late_peak_cavity\": {},\n", fmt_f64(out.rad.p2_late_peak_cavity)));
-    s.push_str(&format!("    \"revival_suppression_ratio\": {},\n", fmt_f64(out.rad.revival_suppression_ratio)));
-    s.push_str(&format!("    \"unphased_tree_p2_late_mean\": {},\n", fmt_f64(out.rad.unphased_tree_p2_late_mean)));
-    s.push_str(&format!("    \"unphased_tree_p2_late_peak\": {},\n", fmt_f64(out.rad.unphased_tree_p2_late_peak)));
-    s.push_str(&format!("    \"unphased_tree_vs_cavity_max_diff\": {},\n", fmt_f64(out.rad.unphased_tree_vs_cavity_max_diff)));
-    s.push_str(&format!("    \"detuned_cavity_p2_late_mean\": {},\n", fmt_f64(out.rad.detuned_cavity_p2_late_mean)));
-    s.push_str(&format!("    \"detuned_cavity_p2_late_peak\": {},\n", fmt_f64(out.rad.detuned_cavity_p2_late_peak)));
-    s.push_str(&format!("    \"bulk_vs_detuned_cavity_ratio\": {},\n", fmt_f64(out.rad.bulk_vs_detuned_cavity_ratio)));
-    s.push_str(&format!("    \"dipole_peak_early\": {},\n", fmt_f64(out.rad.dipole_peak_early)));
-    s.push_str(&format!("    \"dipole_peak_late_bulk\": {},\n", fmt_f64(out.rad.dipole_peak_late_bulk)));
-    s.push_str(&format!("    \"dipole_peak_late_cavity\": {},\n", fmt_f64(out.rad.dipole_peak_late_cavity)));
-    s.push_str(&format!("    \"time_reversal_err_bulk\": {},\n", fmt_f64(out.rad.time_reversal_err_bulk)));
-    s.push_str("    \"samples\": [\n");
-    for (i, sp) in out.rad.samples.iter().enumerate() {
-        let comma = if i + 1 < out.rad.samples.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"t\": {}, \"p2_bulk\": {}, \"p2_cavity\": {}, \"dipole_z_bulk\": {}, \"dipole_z_cavity\": {}, \"c2_re_bulk\": {}, \"c2_im_bulk\": {}, \"c2_re_cavity\": {}, \"c2_im_cavity\": {} }}{}\n",
-            fmt_f64(sp.t),
-            fmt_f64(sp.p2_bulk),
-            fmt_f64(sp.p2_cavity),
-            fmt_f64(sp.dipole_z_bulk),
-            fmt_f64(sp.dipole_z_cavity),
-            fmt_f64(sp.c2_re_bulk),
-            fmt_f64(sp.c2_im_bulk),
-            fmt_f64(sp.c2_re_cavity),
-            fmt_f64(sp.c2_im_cavity),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Multiscale bridge
-    s.push_str("  \"multiscale_bridge\": {\n");
-    s.push_str(&format!("    \"n_steps\": {},\n", out.bridge.n_steps));
-    s.push_str(&format!("    \"n_nodes\": {},\n", out.bridge.n_nodes));
-    s.push_str(&format!("    \"certified_schur_steps\": {},\n", out.bridge.certified_schur_steps));
-    s.push_str(&format!("    \"perturbative_rg_steps\": {},\n", out.bridge.perturbative_rg_steps));
-    s.push_str(&format!("    \"uncertified_qcd_seam_steps\": {},\n", out.bridge.uncertified_qcd_seam_steps));
-    s.push_str(&format!("    \"qcd_seam_start\": {},\n", out.bridge.qcd_seam_start));
-    s.push_str(&format!("    \"qcd_seam_end\": {},\n", out.bridge.qcd_seam_end));
-    s.push_str(&format!("    \"schur_decimation_steps\": {},\n", out.bridge.schur_decimation_steps));
-    s.push_str(&format!("    \"schur_initial_sites\": {},\n", out.bridge.schur_initial_sites));
-    s.push_str(&format!("    \"schur_final_sites\": {},\n", out.bridge.schur_final_sites));
-    s.push_str(&format!("    \"schur_ground_eigenvalue\": {},\n", fmt_f64(out.bridge.schur_ground_eigenvalue)));
-    s.push_str(&format!("    \"schur_max_eigenvalue_err\": {},\n", fmt_f64(out.bridge.schur_max_eigenvalue_err)));
-    s.push_str(&format!("    \"schur_max_greens_err\": {},\n", fmt_f64(out.bridge.schur_max_greens_err)));
-    s.push_str("    \"schur_trace\": [\n");
-    for (idx, tr) in out.bridge.schur_trace.iter().enumerate() {
-        let comma = if idx + 1 < out.bridge.schur_trace.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"n\": {}, \"active_sites\": {}, \"eliminated_sites\": {}, \"eigenvalue_err\": {}, \"greens_err\": {} }}{}\n",
-            tr.n,
-            tr.active_sites,
-            tr.eliminated_sites,
-            fmt_f64(tr.eigenvalue_err),
-            fmt_f64(tr.greens_err),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"d4_over_z3_advantage_84\": {},\n", fmt_f64(out.bridge.d4_over_z3_advantage_84)));
-    s.push_str(&format!("    \"c_aniso_d4_0\": {},\n", fmt_f64(out.bridge.c_aniso_d4_0)));
-    s.push_str(&format!("    \"c_aniso_z3_0\": {},\n", fmt_f64(out.bridge.c_aniso_z3_0)));
-    s.push_str(&format!("    \"length_n84_m\": {},\n", fmt_f64(out.bridge.length_n84_m)));
-    s.push_str(&format!("    \"bohr_ratio_n84\": {},\n", fmt_f64(out.bridge.bohr_ratio_n84)));
-    s.push_str("    \"key_steps\": [\n");
+    let schur_trace: Vec<serde_json::Value> = out
+        .bridge
+        .schur_trace
+        .iter()
+        .map(|tr| {
+            serde_json::json!({
+                "n": tr.n,
+                "active_sites": tr.active_sites,
+                "eliminated_sites": tr.eliminated_sites,
+                "eigenvalue_err": tr.eigenvalue_err,
+                "greens_err": tr.greens_err,
+            })
+        })
+        .collect();
     let key_ns = [0usize, 4, 20, 40, 56, 63, 64, 66, 68, 69, 80, 84];
-    for (idx, &kn) in key_ns.iter().enumerate() {
-        let st = &out.bridge.steps[kn];
-        let comma = if idx + 1 < key_ns.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"n\": {}, \"length_m\": {}, \"energy_gev\": {}, \"regime\": \"{}\", \"certified\": {}, \"alpha_s\": {}, \"alpha_em\": {}, \"d4_over_z3_advantage\": {} }}{}\n",
-            st.n,
-            fmt_f64(st.length_m),
-            fmt_f64(st.energy_gev),
-            st.regime,
-            st.certified,
-            fmt_f64(st.alpha_s),
-            fmt_f64(st.alpha_em),
-            fmt_f64(st.d4_over_z3_advantage),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let key_steps: Vec<serde_json::Value> = key_ns
+        .iter()
+        .map(|&kn| {
+            let st = &out.bridge.steps[kn];
+            serde_json::json!({
+                "n": st.n,
+                "length_m": st.length_m,
+                "energy_gev": st.energy_gev,
+                "regime": st.regime,
+                "certified": st.certified,
+                "alpha_s": st.alpha_s,
+                "alpha_em": st.alpha_em,
+                "d4_over_z3_advantage": st.d4_over_z3_advantage,
+            })
+        })
+        .collect();
+    let bridge = serde_json::json!({
+        "n_steps": out.bridge.n_steps,
+        "n_nodes": out.bridge.n_nodes,
+        "certified_schur_steps": out.bridge.certified_schur_steps,
+        "perturbative_rg_steps": out.bridge.perturbative_rg_steps,
+        "uncertified_qcd_seam_steps": out.bridge.uncertified_qcd_seam_steps,
+        "qcd_seam_start": out.bridge.qcd_seam_start,
+        "qcd_seam_end": out.bridge.qcd_seam_end,
+        "schur_decimation_steps": out.bridge.schur_decimation_steps,
+        "schur_initial_sites": out.bridge.schur_initial_sites,
+        "schur_final_sites": out.bridge.schur_final_sites,
+        "schur_ground_eigenvalue": out.bridge.schur_ground_eigenvalue,
+        "schur_max_eigenvalue_err": out.bridge.schur_max_eigenvalue_err,
+        "schur_max_greens_err": out.bridge.schur_max_greens_err,
+        "schur_trace": schur_trace,
+        "d4_over_z3_advantage_84": out.bridge.d4_over_z3_advantage_84,
+        "c_aniso_d4_0": out.bridge.c_aniso_d4_0,
+        "c_aniso_z3_0": out.bridge.c_aniso_z3_0,
+        "length_n84_m": out.bridge.length_n84_m,
+        "bohr_ratio_n84": out.bridge.bohr_ratio_n84,
+        "key_steps": key_steps,
+    });
 
-    // Epistemic ledger
-    s.push_str("  \"epistemic_ledger\": {\n");
-    s.push_str("    \"qcd_confinement_seam_certified\": false,\n");
-    s.push_str("    \"zero_param_alpha_em_derived\": false,\n");
-    s.push_str("    \"zero_param_electron_mass_derived\": false,\n");
-    s.push_str("    \"full_4d_many_body_3434_dynamics_solved\": false\n");
-    s.push_str("  }");
+    let mut root = serde_json::Map::new();
+    root.insert("mode".into(), serde_json::json!(&out.mode));
+    root.insert("lattice_side".into(), serde_json::json!(l));
+    root.insert("t_hop".into(), serde_json::json!(T_HOP));
+    root.insert("g_coul".into(), serde_json::json!(G_COUL));
+    root.insert("wall_ms".into(), serde_json::json!(out.wall_ms));
+    root.insert("poisson".into(), poisson);
+    root.insert("hydrogen".into(), serde_json::Value::Object(hydrogen_map));
+    root.insert("helium".into(), helium);
+    root.insert("lithium".into(), lithium);
+    root.insert("molecular".into(), serde_json::Value::Object(mol_map));
+    root.insert("radiative".into(), serde_json::Value::Object(rad_map));
+    root.insert("multiscale_bridge".into(), bridge);
+    root.insert(
+        "epistemic_ledger".into(),
+        serde_json::json!({
+            "qcd_confinement_seam_certified": false,
+            "zero_param_alpha_em_derived": false,
+            "zero_param_electron_mass_derived": false,
+            "full_4d_many_body_3434_dynamics_solved": false,
+        }),
+    );
 
     if include_orbitals {
         let mut orb_map: BTreeMap<String, (f64, String, String)> = BTreeMap::new();
@@ -3730,54 +3527,51 @@ fn serialize_json(out: &FullRunOutput, include_orbitals: bool) -> String {
                 quantize_orbital_centered(l, &pt.psi_sigma_u),
             );
         }
-
-        s.push_str(",\n  \"orbitals_i8_b64\": {\n");
-        let total = orb_map.len();
-        for (idx, (name, (scale, hash, b64))) in orb_map.into_iter().enumerate() {
-            let comma = if idx + 1 < total { "," } else { "" };
-            s.push_str(&format!(
-                "    \"{}\": {{ \"max_abs\": {}, \"fnv1a\": \"{}\", \"b64\": \"{}\" }}{}\n",
+        let mut orb_json = serde_json::Map::new();
+        for (name, (scale, hash, b64)) in orb_map {
+            orb_json.insert(
                 name,
-                fmt_f64(scale),
-                hash,
-                b64,
-                comma
-            ));
+                serde_json::json!({ "max_abs": scale, "fnv1a": hash, "b64": b64 }),
+            );
         }
-        s.push_str("  }\n");
-    } else {
-        s.push('\n');
+        root.insert("orbitals_i8_b64".into(), serde_json::Value::Object(orb_json));
     }
 
-    s.push_str("}\n");
+    let mut s = to_pretty_json_deterministic(&serde_json::Value::Object(root))
+        .expect("serialize json");
+    s.push('\n');
     s
 }
 
+/// CLI options (--mode, --smoke, --full, --no-orbitals, --out)
+#[derive(Parser, Debug)]
+struct Cli {
+    #[arg(long = "mode")]
+    mode: Option<String>,
+    #[arg(long = "smoke")]
+    smoke: bool,
+    #[arg(long = "full")]
+    full: bool,
+    #[arg(long = "no-orbitals")]
+    no_orbitals: bool,
+    #[arg(long = "out")]
+    out: Option<String>,
+}
+
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<String> = None;
-    let mut include_orbitals = true;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--full" => smoke = false,
-            "--no-orbitals" => include_orbitals = false,
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(args[i + 1].clone());
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    let cli = Cli::parse();
+    let smoke = if cli.smoke {
+        true
+    } else if cli.full {
+        false
+    } else {
+        matches!(cli.mode.as_deref(), Some("smoke"))
+    };
+    let include_orbitals = !cli.no_orbitals;
 
     let result = run_all(smoke);
     let json = serialize_json(&result, include_orbitals && !smoke);
-    if let Some(p) = out_path {
+    if let Some(p) = cli.out {
         fs::write(&p, json).expect("failed to write json output");
     } else {
         print!("{}", json);

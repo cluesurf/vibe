@@ -56,6 +56,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1120,8 +1121,7 @@ function main(): void {
 
     assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
     const cargoText = readFileSync(CARGO_TOML_PATH, 'utf8')
-    const depsBlock = cargoText.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? 'NONEMPTY'
-    assert(depsBlock.length === 0, `Cargo.toml [dependencies] must be empty, got: ${depsBlock}`)
+    assertCuratedRustCargoToml(cargoText, CARGO_TOML_PATH)
 
     assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
     const rustText = readFileSync(RUST_SOURCE_PATH, 'utf8')

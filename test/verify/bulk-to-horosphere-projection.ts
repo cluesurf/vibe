@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { isCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1125,8 +1126,7 @@ function verifyLeanAndHygiene(jsonPath: string): void {
   )
 
   const rustToml = fs.readFileSync(RUST_TOML_PATH, 'utf8')
-  const depsSection = rustToml.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? 'nonempty'
-  const emptyDeps = depsSection === ''
+  const cargoCheck = isCuratedRustCargoToml(rustToml)
 
   const filesToScan = [LEAN_PATH, RUST_TOML_PATH, RUST_SRC_PATH, __filename]
   if (fs.existsSync(jsonPath)) filesToScan.push(jsonPath)
@@ -1152,8 +1152,8 @@ function verifyLeanAndHygiene(jsonPath: string): void {
 
   recordGate(
     'rust_source_and_hygiene_audit',
-    emptyDeps && leaks.length === 0,
-    `empty_rust_deps=${emptyDeps}, scanned=${filesToScan.length}, hygiene_leaks=${leaks.length}${leaks.length > 0 ? ` (${leaks.join(', ')})` : ''}`,
+    cargoCheck.ok && leaks.length === 0,
+    `curated_rust_deps=${cargoCheck.ok}, scanned=${filesToScan.length}, hygiene_leaks=${leaks.length}${leaks.length > 0 ? ` (${leaks.join(', ')})` : ''}`,
   )
 }
 

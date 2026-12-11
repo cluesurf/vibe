@@ -1,18 +1,26 @@
-// Multi-Core SO(5) Spinor Quantum-Link Sign-Problem Obstruction, Exact 5D Watson/FSS & U(1)
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+// Parallel SO(5) Spinor Quantum-Link Sign-Problem Obstruction, Exact 5D Watson/FSS & U(1)
 // Villain Quadrature, and 5D Classical SU(2) Bulk Transition & Z_2 Twist Free-Energy Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
 // Parts 1 and 2 are 100% zero-PRNG exact algebraic, spectral, and quadrature kernels.
 // Part 3 uses deterministic SplitMix64 + Xoshiro256** seeded from a compile-time constant.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -35,53 +43,7 @@ impl RunMode {
     }
 }
 
-struct CliConfig {
-    mode: RunMode,
-    out_path: Option<PathBuf>,
-}
-
-fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
+#[cfg(test)]
 #[inline]
 fn clean_zero(x: f64) -> f64 {
     if x.abs() < 1e-15 || x == 0.0 {
@@ -91,136 +53,49 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", v);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
+type C64 = Complex64;
+
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 || x == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", x);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
-/// Real symmetric Jacobi eigensolver returning eigenvalues sorted ascending.
+/// Real symmetric eigensolver returning eigenvalues sorted ascending via base::linalg.
 fn jacobi_sym_eigvals(n: usize, mat: &[f64]) -> Vec<f64> {
     if n == 0 {
         return Vec::new();
     }
-    let mut a = mat.to_vec();
-    for _sweep in 0..100 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                }
-            }
-        }
-    }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    vals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
-    vals
+    symmetric_eigenvalues(n, mat)
 }
 
 const D4_ROOTS: [[i32; 4]; 24] = [
@@ -255,7 +130,7 @@ const D4_ROOTS: [[i32; 4]; 24] = [
 // =================================================================================================
 
 mod part1_so5_qlm_sign {
-    use super::{jacobi_sym_eigvals, BTreeMap, VecDeque, C64};
+    use super::{jacobi_sym_eigvals, BTreeMap, C64Ext, Serialize, VecDeque, C64};
 
     type Mat4 = [[C64; 4]; 4];
     type SparseRealState = Vec<(u32, f64)>;
@@ -548,11 +423,13 @@ mod part1_so5_qlm_sign {
         out
     }
 
+    #[derive(Serialize)]
     pub struct AvgSignPoint {
         pub beta: f64,
         pub avg_sign: f64,
     }
 
+    #[derive(Serialize)]
     pub struct LatticeSignReport {
         pub name: String,
         pub model: String,
@@ -574,6 +451,7 @@ mod part1_so5_qlm_sign {
         pub avg_sign_points: Vec<AvgSignPoint>,
     }
 
+    #[derive(Serialize)]
     pub struct CubeZ2TwistPoint {
         pub label: String,
         pub twisted_faces: Vec<usize>,
@@ -1383,13 +1261,15 @@ mod part1_so5_qlm_sign {
 // =================================================================================================
 
 mod part2_watson_fss_and_villain {
-    use super::PI;
+    use super::{Serialize, PI};
 
+    #[derive(Serialize)]
     pub struct O5MagPoint {
         pub beta: f64,
         pub m_sq_lower: f64,
     }
 
+    #[derive(Serialize)]
     pub struct VillainPeierlsPoint {
         pub dim: usize,
         pub defect_geometry: String,
@@ -1586,7 +1466,10 @@ mod part2_watson_fss_and_villain {
 // =================================================================================================
 
 mod part3_5d_classical_su2_mc {
-    use super::{thread, BTreeMap, BTreeSet, RunMode, D4_ROOTS, PI};
+    use super::{
+        BTreeMap, BTreeSet, IndexedParallelIterator, IntoParallelRefIterator, ParallelIterator,
+        RunMode, Serialize, D4_ROOTS, PI,
+    };
 
     pub const FIXED_MC_BASE_SEED: u64 = 0x5351_435F_3230_3236;
 
@@ -2643,6 +2526,7 @@ mod part3_5d_classical_su2_mc {
         }
     }
 
+    #[derive(Serialize)]
     pub struct HysteresisPoint {
         pub beta: f64,
         pub plaq_hot: f64,
@@ -2656,6 +2540,7 @@ mod part3_5d_classical_su2_mc {
         pub polyakov_cold_se: f64,
     }
 
+    #[derive(Serialize)]
     pub struct StaticPotentialReport {
         pub regime: String,
         pub beta: f64,
@@ -2682,6 +2567,7 @@ mod part3_5d_classical_su2_mc {
         pub chi_22_se: f64,
     }
 
+    #[derive(Serialize)]
     pub struct TwistPoint {
         pub beta: f64,
         pub s_periodic: f64,
@@ -2694,6 +2580,7 @@ mod part3_5d_classical_su2_mc {
         pub delta_f_se: f64,
     }
 
+    #[derive(Serialize)]
     pub struct TwistCurveReport {
         pub lattice_label: String,
         pub dims_label: String,
@@ -2943,9 +2830,10 @@ mod part3_5d_classical_su2_mc {
         let n_meas_hyst = if is_full { 100 } else { 50 };
         let hyst_betas = [1.20_f64, 1.50, 1.60, 1.64, 1.68, 1.80, 2.10];
 
-        let z5_hysteresis_scan: Vec<HysteresisPoint> = thread::scope(|scope| {
-            let mut handles = Vec::with_capacity(hyst_betas.len() * 2);
-            for (idx, &beta) in hyst_betas.iter().enumerate() {
+        let z5_hysteresis_scan: Vec<HysteresisPoint> = hyst_betas
+            .par_iter()
+            .enumerate()
+            .map(|(idx, &beta)| {
                 let n_therm = if beta >= 1.80 {
                     if is_full { 200 } else { 100 }
                 } else if is_full {
@@ -2960,22 +2848,35 @@ mod part3_5d_classical_su2_mc {
                 };
                 let s_hot = FIXED_MC_BASE_SEED ^ 0x1001 ^ ((idx as u64) * 0x9E37);
                 let s_cold = FIXED_MC_BASE_SEED ^ 0x2002 ^ ((idx as u64) * 0x9E37);
-                handles.push(scope.spawn(move || {
-                    run_z5_branch([l_hyst; 5], beta, false, true, n_therm, n_meas_hyst, n_or, s_hot)
-                }));
-                handles.push(scope.spawn(move || {
-                    run_z5_branch([l_hyst; 5], beta, false, false, n_therm, n_meas_hyst, n_or, s_cold)
-                }));
-            }
-            let res: Vec<_> = handles
-                .into_iter()
-                .map(|h| h.join().expect("hyst thread"))
-                .collect();
-            let mut pts = Vec::with_capacity(hyst_betas.len());
-            for (idx, &beta) in hyst_betas.iter().enumerate() {
-                let (_, _, p_hot, se_hot, poly_hot, poly_hot_se) = res[2 * idx];
-                let (_, _, p_cold, se_cold, poly_cold, poly_cold_se) = res[2 * idx + 1];
-                pts.push(HysteresisPoint {
+                let (hot_res, cold_res) = rayon::join(
+                    || {
+                        run_z5_branch(
+                            [l_hyst; 5],
+                            beta,
+                            false,
+                            true,
+                            n_therm,
+                            n_meas_hyst,
+                            n_or,
+                            s_hot,
+                        )
+                    },
+                    || {
+                        run_z5_branch(
+                            [l_hyst; 5],
+                            beta,
+                            false,
+                            false,
+                            n_therm,
+                            n_meas_hyst,
+                            n_or,
+                            s_cold,
+                        )
+                    },
+                );
+                let (_, _, p_hot, se_hot, poly_hot, poly_hot_se) = hot_res;
+                let (_, _, p_cold, se_cold, poly_cold, poly_cold_se) = cold_res;
+                HysteresisPoint {
                     beta,
                     plaq_hot: p_hot,
                     plaq_hot_se: se_hot,
@@ -2986,10 +2887,9 @@ mod part3_5d_classical_su2_mc {
                     polyakov_hot_se: poly_hot_se,
                     polyakov_cold: poly_cold,
                     polyakov_cold_se: poly_cold_se,
-                });
-            }
-            pts
-        });
+                }
+            })
+            .collect();
 
         let mut z5_max_hysteresis = f64::NEG_INFINITY;
         let mut z5_beta_peak_hysteresis = 0.0_f64;
@@ -3004,8 +2904,8 @@ mod part3_5d_classical_su2_mc {
         let l_pot = if is_full { 6 } else { 4 };
         let n_therm_pot = if is_full { 80 } else { 40 };
         let n_meas_pot = if is_full { 160 } else { 60 };
-        let z5_static_potential: Vec<StaticPotentialReport> = thread::scope(|scope| {
-            let h_conf = scope.spawn(move || {
+        let (pot_conf, pot_coul) = rayon::join(
+            || {
                 run_z5_static_potential(
                     "confining",
                     l_pot,
@@ -3015,8 +2915,8 @@ mod part3_5d_classical_su2_mc {
                     n_meas_pot,
                     FIXED_MC_BASE_SEED ^ 0x3001,
                 )
-            });
-            let h_coul = scope.spawn(move || {
+            },
+            || {
                 run_z5_static_potential(
                     "coulomb",
                     l_pot,
@@ -3026,12 +2926,9 @@ mod part3_5d_classical_su2_mc {
                     n_meas_pot,
                     FIXED_MC_BASE_SEED ^ 0x3002,
                 )
-            });
-            vec![
-                h_conf.join().expect("pot conf"),
-                h_coul.join().expect("pot coul"),
-            ]
-        });
+            },
+        );
+        let z5_static_potential = vec![pot_conf, pot_coul];
 
         // 3C. Orthogonal Z_2 x Z_2 't Hooft Twisted-Boundary BPS Free-Energy Stiffness
         // Finer beta grid bracketing beta_c (Z^5: 7 points, D_4 x Z_4: 6 points)
@@ -3044,124 +2941,122 @@ mod part3_5d_classical_su2_mc {
         let n_therm_d4 = if is_full { 80 } else { 50 };
         let n_meas_d4 = if is_full { 350 } else { 120 };
 
-        let twist_curves = thread::scope(|scope| {
-            let mut h_z4 = Vec::new();
-            for (idx, &beta) in z5_tw_betas.iter().enumerate() {
+        let raw_z4: Vec<_> = z5_tw_betas
+            .par_iter()
+            .enumerate()
+            .map(|(idx, &beta)| {
                 let hot = beta < 1.64;
                 let sp = FIXED_MC_BASE_SEED ^ 0x4100 ^ ((idx as u64) * 0x555);
                 let st = FIXED_MC_BASE_SEED ^ 0x4200 ^ ((idx as u64) * 0x555);
-                h_z4.push(scope.spawn(move || {
-                    let (s_p, se_p, _, _, _, _) =
-                        run_z5_branch([4, 4, 4, 4, 4], beta, false, hot, n_therm_tw4, n_meas_tw4, 2, sp);
-                    (beta, s_p, se_p)
-                }));
-                h_z4.push(scope.spawn(move || {
-                    let (s_t, se_t, _, _, _, _) =
-                        run_z5_branch([4, 4, 4, 4, 4], beta, true, hot, n_therm_tw4, n_meas_tw4, 2, st);
-                    (beta, s_t, se_t)
-                }));
-            }
-
-            let mut h_z6 = Vec::new();
-            if is_full {
-                for (idx, &beta) in z5_tw_betas.iter().enumerate() {
-                    let hot = beta < 1.64;
-                    let sp = FIXED_MC_BASE_SEED ^ 0x5100 ^ ((idx as u64) * 0x555);
-                    let st = FIXED_MC_BASE_SEED ^ 0x5200 ^ ((idx as u64) * 0x555);
-                    h_z6.push(scope.spawn(move || {
-                        let (s_p, se_p, _, _, _, _) = run_z5_branch(
-                            [6, 6, 6, 6, 4],
+                let ((s_p, se_p, _, _, _, _), (s_t, se_t, _, _, _, _)) = rayon::join(
+                    || {
+                        run_z5_branch(
+                            [4, 4, 4, 4, 4],
                             beta,
                             false,
                             hot,
-                            n_therm_tw6,
-                            n_meas_tw6,
+                            n_therm_tw4,
+                            n_meas_tw4,
                             2,
                             sp,
-                        );
-                        (beta, s_p, se_p)
-                    }));
-                    h_z6.push(scope.spawn(move || {
-                        let (s_t, se_t, _, _, _, _) = run_z5_branch(
-                            [6, 6, 6, 6, 4],
+                        )
+                    },
+                    || {
+                        run_z5_branch(
+                            [4, 4, 4, 4, 4],
                             beta,
                             true,
                             hot,
-                            n_therm_tw6,
-                            n_meas_tw6,
+                            n_therm_tw4,
+                            n_meas_tw4,
                             2,
                             st,
-                        );
-                        (beta, s_t, se_t)
-                    }));
-                }
-            }
+                        )
+                    },
+                );
+                (beta, s_p, se_p, s_t, se_t)
+            })
+            .collect();
 
-            let mut h_d4 = Vec::new();
-            let d4_ref = &d4_l4;
-            for (idx, &beta) in d4_tw_betas.iter().enumerate() {
+        let raw_z6: Option<Vec<_>> = if is_full {
+            Some(
+                z5_tw_betas
+                    .par_iter()
+                    .enumerate()
+                    .map(|(idx, &beta)| {
+                        let hot = beta < 1.64;
+                        let sp = FIXED_MC_BASE_SEED ^ 0x5100 ^ ((idx as u64) * 0x555);
+                        let st = FIXED_MC_BASE_SEED ^ 0x5200 ^ ((idx as u64) * 0x555);
+                        let ((s_p, se_p, _, _, _, _), (s_t, se_t, _, _, _, _)) = rayon::join(
+                            || {
+                                run_z5_branch(
+                                    [6, 6, 6, 6, 4],
+                                    beta,
+                                    false,
+                                    hot,
+                                    n_therm_tw6,
+                                    n_meas_tw6,
+                                    2,
+                                    sp,
+                                )
+                            },
+                            || {
+                                run_z5_branch(
+                                    [6, 6, 6, 6, 4],
+                                    beta,
+                                    true,
+                                    hot,
+                                    n_therm_tw6,
+                                    n_meas_tw6,
+                                    2,
+                                    st,
+                                )
+                            },
+                        );
+                        (beta, s_p, se_p, s_t, se_t)
+                    })
+                    .collect(),
+            )
+        } else {
+            None
+        };
+
+        let raw_d4: Vec<_> = d4_tw_betas
+            .par_iter()
+            .enumerate()
+            .map(|(idx, &beta)| {
                 let hot = beta < 0.72;
                 let sp = FIXED_MC_BASE_SEED ^ 0x6100 ^ ((idx as u64) * 0x555);
                 let st = FIXED_MC_BASE_SEED ^ 0x6200 ^ ((idx as u64) * 0x555);
-                h_d4.push(scope.spawn(move || {
-                    let (s_p, se_p) =
-                        run_d4_twist_branch(d4_ref, 4, beta, false, hot, n_therm_d4, n_meas_d4, sp);
-                    (beta, s_p, se_p)
-                }));
-                h_d4.push(scope.spawn(move || {
-                    let (s_t, se_t) =
-                        run_d4_twist_branch(d4_ref, 4, beta, true, hot, n_therm_d4, n_meas_d4, st);
-                    (beta, s_t, se_t)
-                }));
-            }
+                let ((s_p, se_p), (s_t, se_t)) = rayon::join(
+                    || run_d4_twist_branch(&d4_l4, 4, beta, false, hot, n_therm_d4, n_meas_d4, sp),
+                    || run_d4_twist_branch(&d4_l4, 4, beta, true, hot, n_therm_d4, n_meas_d4, st),
+                );
+                (beta, s_p, se_p, s_t, se_t)
+            })
+            .collect();
 
-            let mut curves = Vec::new();
-            let res_z4: Vec<_> = h_z4.into_iter().map(|h| h.join().expect("z4 tw")).collect();
-            let mut raw_z4 = Vec::with_capacity(z5_tw_betas.len());
-            for idx in 0..z5_tw_betas.len() {
-                let (b, sp, sep) = res_z4[2 * idx];
-                let (_, st, set) = res_z4[2 * idx + 1];
-                raw_z4.push((b, sp, sep, st, set));
-            }
-            curves.push(integrate_twist_curve(
-                "z5_4x4",
-                "4^4 x 4",
+        let mut twist_curves = Vec::new();
+        twist_curves.push(integrate_twist_curve(
+            "z5_4x4",
+            "4^4 x 4",
+            "(x0, x1) + (x2, x3)",
+            raw_z4,
+        ));
+        if let Some(raw_z6) = raw_z6 {
+            twist_curves.push(integrate_twist_curve(
+                "z5_6x4",
+                "6^4 x 4",
                 "(x0, x1) + (x2, x3)",
-                raw_z4,
+                raw_z6,
             ));
-
-            if is_full {
-                let res_z6: Vec<_> = h_z6.into_iter().map(|h| h.join().expect("z6 tw")).collect();
-                let mut raw_z6 = Vec::with_capacity(z5_tw_betas.len());
-                for idx in 0..z5_tw_betas.len() {
-                    let (b, sp, sep) = res_z6[2 * idx];
-                    let (_, st, set) = res_z6[2 * idx + 1];
-                    raw_z6.push((b, sp, sep, st, set));
-                }
-                curves.push(integrate_twist_curve(
-                    "z5_6x4",
-                    "6^4 x 4",
-                    "(x0, x1) + (x2, x3)",
-                    raw_z6,
-                ));
-            }
-
-            let res_d4: Vec<_> = h_d4.into_iter().map(|h| h.join().expect("d4 tw")).collect();
-            let mut raw_d4 = Vec::with_capacity(d4_tw_betas.len());
-            for idx in 0..d4_tw_betas.len() {
-                let (b, sp, sep) = res_d4[2 * idx];
-                let (_, st, set) = res_d4[2 * idx + 1];
-                raw_d4.push((b, sp, sep, st, set));
-            }
-            curves.push(integrate_twist_curve(
-                "d4_l4_x_z4",
-                "D_4(L=4) x Z_4",
-                "(x0, x4) + (x1, x2)",
-                raw_d4,
-            ));
-
-            curves
-        });
+        }
+        twist_curves.push(integrate_twist_curve(
+            "d4_l4_x_z4",
+            "D_4(L=4) x Z_4",
+            "(x0, x4) + (x1, x2)",
+            raw_d4,
+        ));
 
         Part3Report {
             fixed_seed_hex: format!("0x{:016x}", FIXED_MC_BASE_SEED),
@@ -3176,64 +3071,8 @@ mod part3_5d_classical_su2_mc {
 }
 
 // =================================================================================================
-// 5. JSON ARTIFACT SERIALIZATION
+// 5. JSON ARTIFACT SERIALIZATION (serde_json + base::json)
 // =================================================================================================
-
-fn format_lattice_report(r: &part1_so5_qlm_sign::LatticeSignReport) -> String {
-    let sgn_rows: Vec<String> = r
-        .avg_sign_points
-        .iter()
-        .map(|p| {
-            format!(
-                "{{\"beta\": {}, \"avg_sign\": {}}}",
-                fmt_f64(p.beta),
-                fmt_f64(p.avg_sign)
-            )
-        })
-        .collect();
-    format!(
-        concat!(
-            "      {{\n",
-            "        \"name\": \"{}\",\n",
-            "        \"model\": \"{}\",\n",
-            "        \"n_vertices\": {},\n",
-            "        \"n_links\": {},\n",
-            "        \"n_plaquettes\": {},\n",
-            "        \"singlet_dim\": {},\n",
-            "        \"herm_err\": {},\n",
-            "        \"gauss_comm_max_err\": {},\n",
-            "        \"singlet_leakage_max_err\": {},\n",
-            "        \"e0\": {},\n",
-            "        \"e1\": {},\n",
-            "        \"e0_abs\": {},\n",
-            "        \"delta_e0\": {},\n",
-            "        \"total_4cycles\": {},\n",
-            "        \"frustrated_4cycles\": {},\n",
-            "        \"bfs_frustrated_edges\": {},\n",
-            "        \"witness_4cycle_product\": {},\n",
-            "        \"avg_sign_points\": [{}]\n",
-            "      }}"
-        ),
-        r.name,
-        r.model,
-        r.n_vertices,
-        r.n_links,
-        r.n_plaquettes,
-        r.singlet_dim,
-        fmt_f64_exact(r.herm_err),
-        fmt_f64_exact(r.gauss_comm_max_err),
-        fmt_f64_exact(r.singlet_leakage_max_err),
-        fmt_f64(r.e0),
-        fmt_f64(r.e1),
-        fmt_f64(r.e0_abs),
-        fmt_f64(r.delta_e0),
-        r.total_4cycles,
-        r.frustrated_4cycles,
-        r.bfs_frustrated_edges,
-        fmt_f64(r.witness_4cycle_product),
-        sgn_rows.join(", "),
-    )
-}
 
 fn build_json(
     mode: RunMode,
@@ -3257,303 +3096,72 @@ fn build_json(
         && mc_tests.d4_5d_staple_identity_err < 1e-12
         && mc_tests.d4_5d_overrelax_delta_s_err < 1e-12;
 
-    let so5_rows: Vec<String> = p1.so5_lattices.iter().map(format_lattice_report).collect();
-    let u1_rows: Vec<String> = p1.u1_controls.iter().map(format_lattice_report).collect();
-
-    let twist_cube_rows: Vec<String> = p1
-        .cube_z2_center_twist
-        .iter()
-        .map(|t| {
-            let faces_str: Vec<String> = t.twisted_faces.iter().map(|f| f.to_string()).collect();
-            let eigs_str: Vec<String> = t.eigs.iter().map(|&e| fmt_f64(e)).collect();
-            format!(
-                concat!(
-                    "      {{\"label\": \"{}\", \"twisted_faces\": [{}], \"face_eta_product\": {}, ",
-                    "\"herm_err\": {}, \"gauss_comm_max_err\": {}, \"singlet_leakage_max_err\": {}, ",
-                    "\"e0\": {}, \"e1\": {}, \"gap\": {}, \"tr_h2\": {}, ",
-                    "\"delta_f_l5_025\": {}, \"delta_f_l5_050\": {}, ",
-                    "\"delta_f_l5_100\": {}, \"delta_f_l5_200\": {}, \"eigs\": [{}]}}"
-                ),
-                t.label,
-                faces_str.join(", "),
-                t.face_eta_product,
-                fmt_f64_exact(t.herm_err),
-                fmt_f64_exact(t.gauss_comm_max_err),
-                fmt_f64_exact(t.singlet_leakage_max_err),
-                fmt_f64(t.e0),
-                fmt_f64(t.e1),
-                fmt_f64(t.gap),
-                fmt_f64(t.tr_h2),
-                fmt_f64(t.delta_f_l5_025),
-                fmt_f64(t.delta_f_l5_050),
-                fmt_f64(t.delta_f_l5_100),
-                fmt_f64(t.delta_f_l5_200),
-                eigs_str.join(", "),
-            )
-        })
-        .collect();
-
-    let o5_rows: Vec<String> = p2
-        .o5_magnetization_table
-        .iter()
-        .map(|m| {
-            format!(
-                "      {{\"beta\": {}, \"m_sq_lower\": {}}}",
-                fmt_f64(m.beta),
-                fmt_f64(m.m_sq_lower)
-            )
-        })
-        .collect();
-
-    let vil_rows: Vec<String> = p2
-        .u1_villain_table
-        .iter()
-        .map(|v| {
-            format!(
-                concat!(
-                    "      {{\"dim\": {}, \"defect_geometry\": \"{}\", ",
-                    "\"parameterization_note\": \"{}\", \"c_d\": {}, \"c_mon\": {}, ",
-                    "\"beta_strong_coupling_bound\": {}, \"beta_0\": {}, ",
-                    "\"beta_stiff_thresh\": {}, \"beta_eval\": {}, \"w_mon\": {}, \"rho_s\": {}}}"
-                ),
-                v.dim,
-                v.defect_geometry,
-                v.parameterization_note,
-                fmt_f64(v.c_d),
-                fmt_f64(v.c_mon),
-                fmt_f64(v.beta_strong_coupling_bound),
-                fmt_f64(v.beta_0),
-                fmt_f64(v.beta_stiff_thresh),
-                fmt_f64(v.beta_eval),
-                fmt_f64(v.w_mon),
-                fmt_f64(v.rho_s),
-            )
-        })
-        .collect();
-
-    let hyst_rows: Vec<String> = p3
-        .z5_hysteresis_scan
-        .iter()
-        .map(|h| {
-            format!(
-                concat!(
-                    "      {{\"beta\": {}, \"plaq_hot\": {}, \"plaq_hot_se\": {}, ",
-                    "\"plaq_cold\": {}, \"plaq_cold_se\": {}, \"hysteresis\": {}, ",
-                    "\"polyakov_hot\": {}, \"polyakov_hot_se\": {}, ",
-                    "\"polyakov_cold\": {}, \"polyakov_cold_se\": {}}}"
-                ),
-                fmt_f64(h.beta),
-                fmt_f64(h.plaq_hot),
-                fmt_f64(h.plaq_hot_se),
-                fmt_f64(h.plaq_cold),
-                fmt_f64(h.plaq_cold_se),
-                fmt_f64(h.hysteresis),
-                fmt_f64(h.polyakov_hot),
-                fmt_f64(h.polyakov_hot_se),
-                fmt_f64(h.polyakov_cold),
-                fmt_f64(h.polyakov_cold_se),
-            )
-        })
-        .collect();
-
-    let pot_rows: Vec<String> = p3
-        .z5_static_potential
-        .iter()
-        .map(|s| {
-            format!(
-                concat!(
-                    "      {{\"regime\": \"{}\", \"beta\": {}, \"l_size\": {}, ",
-                    "\"w11\": {}, \"w11_se\": {}, \"w21\": {}, \"w21_se\": {}, ",
-                    "\"w31\": {}, \"w31_se\": {}, \"w12\": {}, \"w12_se\": {}, ",
-                    "\"w22\": {}, \"w22_se\": {}, \"w32\": {}, \"w32_se\": {}, ",
-                    "\"v_r1\": {}, \"v_r1_se\": {}, \"v_r2\": {}, \"v_r2_se\": {}, ",
-                    "\"v_r3\": {}, \"v_r3_se\": {}, \"chi_22\": {}, \"chi_22_se\": {}}}"
-                ),
-                s.regime,
-                fmt_f64(s.beta),
-                s.l_size,
-                fmt_f64(s.w11),
-                fmt_f64(s.w11_se),
-                fmt_f64(s.w21),
-                fmt_f64(s.w21_se),
-                fmt_f64(s.w31),
-                fmt_f64(s.w31_se),
-                fmt_f64(s.w12),
-                fmt_f64(s.w12_se),
-                fmt_f64(s.w22),
-                fmt_f64(s.w22_se),
-                fmt_f64(s.w32),
-                fmt_f64(s.w32_se),
-                fmt_f64(s.v_r1),
-                fmt_f64(s.v_r1_se),
-                fmt_f64(s.v_r2),
-                fmt_f64(s.v_r2_se),
-                fmt_f64(s.v_r3),
-                fmt_f64(s.v_r3_se),
-                fmt_f64(s.chi_22),
-                fmt_f64(s.chi_22_se),
-            )
-        })
-        .collect();
-
-    let twist_curve_rows: Vec<String> = p3
-        .twist_curves
-        .iter()
-        .map(|c| {
-            let pts: Vec<String> = c
-                .points
-                .iter()
-                .map(|p| {
-                    format!(
-                        concat!(
-                            "          {{\"beta\": {}, \"s_periodic\": {}, \"s_periodic_se\": {}, ",
-                            "\"s_twisted\": {}, \"s_twisted_se\": {}, \"delta_e_twist\": {}, ",
-                            "\"delta_e_se\": {}, \"delta_f_twist\": {}, \"delta_f_se\": {}}}"
-                        ),
-                        fmt_f64(p.beta),
-                        fmt_f64(p.s_periodic),
-                        fmt_f64(p.s_periodic_se),
-                        fmt_f64(p.s_twisted),
-                        fmt_f64(p.s_twisted_se),
-                        fmt_f64(p.delta_e_twist),
-                        fmt_f64(p.delta_e_se),
-                        fmt_f64(p.delta_f_twist),
-                        fmt_f64(p.delta_f_se),
-                    )
-                })
-                .collect();
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"lattice_label\": \"{}\",\n",
-                    "        \"dims_label\": \"{}\",\n",
-                    "        \"twist_plane\": \"{}\",\n",
-                    "        \"points\": [\n",
-                    "{}\n",
-                    "        ]\n",
-                    "      }}"
-                ),
-                c.lattice_label,
-                c.dims_label,
-                c.twist_plane,
-                pts.join(",\n"),
-            )
-        })
-        .collect();
-
-    format!(
-        concat!(
-            "{{\n",
-            "  \"schema\": \"so5-qlm-sign-5d-coulomb-v1\",\n",
-            "  \"mode\": \"{}\",\n",
-            "  \"threads\": {},\n",
-            "  \"total_elapsed_sec\": {},\n",
-            "  \"self_tests\": {{\n",
-            "    \"all_passed\": {},\n",
-            "    \"so5_clifford_max_err\": {},\n",
-            "    \"z5_twist_gauge_inv_err\": {},\n",
-            "    \"z5_staple_identity_err\": {},\n",
-            "    \"z5_overrelax_delta_s_err\": {},\n",
-            "    \"d4_l4_planar_rhombuses\": {},\n",
-            "    \"d4_l4_nonplanar_rhombuses\": {},\n",
-            "    \"d4_z2_3cell_rhombohedron_count\": {},\n",
-            "    \"d4_z2_3cell_rhombohedron_defects\": {},\n",
-            "    \"d4_z2_cocycle_defects\": {},\n",
-            "    \"d4_5d_twist_gauge_inv_err\": {},\n",
-            "    \"d4_5d_staple_identity_err\": {},\n",
-            "    \"d4_5d_overrelax_delta_s_err\": {}\n",
-            "  }},\n",
-            "  \"part1_so5_qlm_sign\": {{\n",
-            "    \"so5_lattices\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"cube_z2_center_twist\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"u1_controls\": [\n",
-            "{}\n",
-            "    ]\n",
-            "  }},\n",
-            "  \"part2_watson_fss_and_villain\": {{\n",
-            "    \"i5_schwinger\": {},\n",
-            "    \"i5_schwinger_coarse_diff\": {},\n",
-            "    \"w5_watson\": {},\n",
-            "    \"i5_grid_n16\": {},\n",
-            "    \"i5_grid_n24\": {},\n",
-            "    \"beta_fss_o5\": {},\n",
-            "    \"o5_magnetization_table\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"u1_villain_table\": [\n",
-            "{}\n",
-            "    ]\n",
-            "  }},\n",
-            "  \"part3_5d_classical_su2_mc\": {{\n",
-            "    \"fixed_seed_hex\": \"{}\",\n",
-            "    \"z5_hysteresis_l\": {},\n",
-            "    \"z5_max_hysteresis\": {},\n",
-            "    \"z5_beta_peak_hysteresis\": {},\n",
-            "    \"z5_hysteresis_scan\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"z5_static_potential\": [\n",
-            "{}\n",
-            "    ],\n",
-            "    \"twist_curves\": [\n",
-            "{}\n",
-            "    ]\n",
-            "  }},\n",
-            "  \"epistemic_boundaries\": {{\n",
-            "    \"so5_qlm_sign_problem_obstructed\": true,\n",
-            "    \"o5_fss_algebraic_threshold_proved\": true,\n",
-            "    \"u1_villain_peierls_algebra_proved\": true,\n",
-            "    \"elitzur_link_vanishing_proved\": true,\n",
-            "    \"coulomb_5d_nonabelian_proved\": false,\n",
-            "    \"proved_in_tier_a\": \"Exact diagonal-similarity non-stoquastic cycle obstruction instantiated on the 3-square SO(5) QLM strip (-512 < 0), exact 4-edge square continuous SU(2) Gauss commutation and even-link singlet parity selection, algebraic 5D global O(5) FSS threshold bounds (beta_FSS = 5 I_5 = (5/2) W_5 approx 0.5782 > 0.50 mean-field) versus 2D Mermin-Wagner divergence, parametric 4D/5D U(1) Villain Peierls-series stiffness algebra, and finite-lattice Elitzur local gauge-orbit vanishing\",\n",
-            "    \"remaining_analytic_gap\": \"Full Gibbs-measure FSS (1976) and Guth / Frohlich-Spencer (1982) theorems are cited literature results while Part 3 provides fixed-seed 5D classical SU(2) Monte Carlo evidence for the bulk transition and orthogonal Z_2 x Z_2 BPS twist stiffness on Z^5 and D_4 x Z_4, leaving an unconditional constructive analytic proof of the 5D non-Abelian Coulomb regime (rho_s > 0) explicitly open\"\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        mode.as_str(),
-        threads,
-        fmt_f64(elapsed_sec),
-        all_self_passed,
-        fmt_f64_exact(p1.so5_clifford_max_err),
-        fmt_f64_exact(mc_tests.z5_twist_gauge_inv_err),
-        fmt_f64_exact(mc_tests.z5_staple_identity_err),
-        fmt_f64_exact(mc_tests.z5_overrelax_delta_s_err),
-        mc_tests.d4_l4_planar_rhombuses,
-        mc_tests.d4_l4_nonplanar_rhombuses,
-        mc_tests.d4_z2_3cell_rhombohedron_count,
-        mc_tests.d4_z2_3cell_rhombohedron_defects,
-        mc_tests.d4_z2_cocycle_defects,
-        fmt_f64_exact(mc_tests.d4_5d_twist_gauge_inv_err),
-        fmt_f64_exact(mc_tests.d4_5d_staple_identity_err),
-        fmt_f64_exact(mc_tests.d4_5d_overrelax_delta_s_err),
-        so5_rows.join(",\n"),
-        twist_cube_rows.join(",\n"),
-        u1_rows.join(",\n"),
-        fmt_f64(p2.i5_schwinger),
-        fmt_f64_exact(p2.i5_schwinger_coarse_diff),
-        fmt_f64(p2.w5_watson),
-        fmt_f64(p2.i5_grid_n16),
-        fmt_f64(p2.i5_grid_n24),
-        fmt_f64(p2.beta_fss_o5),
-        o5_rows.join(",\n"),
-        vil_rows.join(",\n"),
-        p3.fixed_seed_hex,
-        p3.z5_hysteresis_l,
-        fmt_f64(p3.z5_max_hysteresis),
-        fmt_f64(p3.z5_beta_peak_hysteresis),
-        hyst_rows.join(",\n"),
-        pot_rows.join(",\n"),
-        twist_curve_rows.join(",\n"),
-    )
+    let doc = json!({
+        "schema": "so5-qlm-sign-5d-coulomb-v1",
+        "mode": mode.as_str(),
+        "threads": threads,
+        "total_elapsed_sec": elapsed_sec,
+        "self_tests": {
+            "all_passed": all_self_passed,
+            "so5_clifford_max_err": p1.so5_clifford_max_err,
+            "z5_twist_gauge_inv_err": mc_tests.z5_twist_gauge_inv_err,
+            "z5_staple_identity_err": mc_tests.z5_staple_identity_err,
+            "z5_overrelax_delta_s_err": mc_tests.z5_overrelax_delta_s_err,
+            "d4_l4_planar_rhombuses": mc_tests.d4_l4_planar_rhombuses,
+            "d4_l4_nonplanar_rhombuses": mc_tests.d4_l4_nonplanar_rhombuses,
+            "d4_z2_3cell_rhombohedron_count": mc_tests.d4_z2_3cell_rhombohedron_count,
+            "d4_z2_3cell_rhombohedron_defects": mc_tests.d4_z2_3cell_rhombohedron_defects,
+            "d4_z2_cocycle_defects": mc_tests.d4_z2_cocycle_defects,
+            "d4_5d_twist_gauge_inv_err": mc_tests.d4_5d_twist_gauge_inv_err,
+            "d4_5d_staple_identity_err": mc_tests.d4_5d_staple_identity_err,
+            "d4_5d_overrelax_delta_s_err": mc_tests.d4_5d_overrelax_delta_s_err,
+        },
+        "part1_so5_qlm_sign": {
+            "so5_lattices": p1.so5_lattices,
+            "cube_z2_center_twist": p1.cube_z2_center_twist,
+            "u1_controls": p1.u1_controls,
+        },
+        "part2_watson_fss_and_villain": {
+            "i5_schwinger": p2.i5_schwinger,
+            "i5_schwinger_coarse_diff": p2.i5_schwinger_coarse_diff,
+            "w5_watson": p2.w5_watson,
+            "i5_grid_n16": p2.i5_grid_n16,
+            "i5_grid_n24": p2.i5_grid_n24,
+            "beta_fss_o5": p2.beta_fss_o5,
+            "o5_magnetization_table": p2.o5_magnetization_table,
+            "u1_villain_table": p2.u1_villain_table,
+        },
+        "part3_5d_classical_su2_mc": {
+            "fixed_seed_hex": p3.fixed_seed_hex,
+            "z5_hysteresis_l": p3.z5_hysteresis_l,
+            "z5_max_hysteresis": p3.z5_max_hysteresis,
+            "z5_beta_peak_hysteresis": p3.z5_beta_peak_hysteresis,
+            "z5_hysteresis_scan": p3.z5_hysteresis_scan,
+            "z5_static_potential": p3.z5_static_potential,
+            "twist_curves": p3.twist_curves,
+        },
+        "epistemic_boundaries": {
+            "so5_qlm_sign_problem_obstructed": true,
+            "o5_fss_algebraic_threshold_proved": true,
+            "u1_villain_peierls_algebra_proved": true,
+            "elitzur_link_vanishing_proved": true,
+            "coulomb_5d_nonabelian_proved": false,
+            "proved_in_tier_a": "Exact diagonal-similarity non-stoquastic cycle obstruction instantiated on the 3-square SO(5) QLM strip (-512 < 0), exact 4-edge square continuous SU(2) Gauss commutation and even-link singlet parity selection, algebraic 5D global O(5) FSS threshold bounds (beta_FSS = 5 I_5 = (5/2) W_5 approx 0.5782 > 0.50 mean-field) versus 2D Mermin-Wagner divergence, parametric 4D/5D U(1) Villain Peierls-series stiffness algebra, and finite-lattice Elitzur local gauge-orbit vanishing",
+            "remaining_analytic_gap": "Full Gibbs-measure FSS (1976) and Guth / Frohlich-Spencer (1982) theorems are cited literature results while Part 3 provides fixed-seed 5D classical SU(2) Monte Carlo evidence for the bulk transition and orthogonal Z_2 x Z_2 BPS twist stiffness on Z^5 and D_4 x Z_4, leaving an unconditional constructive analytic proof of the 5D non-Abelian Coulomb regime (rho_s > 0) explicitly open",
+        },
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
     let t0 = Instant::now();
-    let cfg = parse_cli();
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
     let threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(1);
@@ -3561,12 +3169,12 @@ fn main() {
     let p1 = part1_so5_qlm_sign::run_part1();
     let p2 = part2_watson_fss_and_villain::run_part2();
     let mc_tests = part3_5d_classical_su2_mc::run_mc_self_tests();
-    let p3 = part3_5d_classical_su2_mc::run_part3(cfg.mode);
+    let p3 = part3_5d_classical_su2_mc::run_part3(mode);
     let elapsed_sec = t0.elapsed().as_secs_f64();
 
-    let json = build_json(cfg.mode, threads, elapsed_sec, &p1, &p2, &mc_tests, &p3);
-    let out_path = cfg.out_path.unwrap_or_else(|| {
-        PathBuf::from(match cfg.mode {
+    let json = build_json(mode, threads, elapsed_sec, &p1, &p2, &mc_tests, &p3);
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(match mode {
             RunMode::Smoke => "results-smoke.json",
             RunMode::Full => "results-full.json",
         })
@@ -3581,7 +3189,7 @@ fn main() {
         .expect("failed to write output JSON");
     eprintln!(
         "so5-qlm-sign-5d-coulomb-rust ({}) completed in {:.2} s -> {}",
-        cfg.mode.as_str(),
+        mode.as_str(),
         elapsed_sec,
         out_path.display()
     );
@@ -3705,9 +3313,10 @@ mod tests {
 
     #[test]
     fn test_clean_zero_and_json_formatting() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-18), "0.0");
-        assert_eq!(fmt_f64_exact(-0.0), "0.0");
-        assert!(!fmt_f64(1.2345).contains("-0.0"));
+        assert_eq!(clean_zero(-0.0), 0.0);
+        assert_eq!(clean_zero(-1e-18), 0.0);
+        let s = to_pretty_json_deterministic(&json!({ "zero": -0.0, "val": 1.2345 }))
+            .expect("deterministic json");
+        assert!(!s.contains("-0.0"));
     }
 }

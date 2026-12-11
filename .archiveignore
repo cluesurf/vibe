@@ -8,6 +8,7 @@ host/
 make/
 out/
 tmp/
+target/
 code/kernel/crate/target/
 code/compute/frontiers/*/target/
 code/compute/physics/*/target/

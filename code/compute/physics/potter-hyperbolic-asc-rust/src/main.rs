@@ -1,6 +1,8 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // Jerry Potter SITDAC/ASC Hyperbolic Associative Computer on {3,4,3,4} Coxeter Balls B_1..B_4
-// Zero External Dependencies (Rust std only), 100% Deterministic
+// 100% Deterministic
 //
 //   Part A: Exact {3,4,3,4} Coxeter Balls B_1 (25), B_2 (481), B_3 (8,857), B_4 (162,049)
 //           Wave-Front Broadcast/Reduce Latency vs Optimal Flat 2D NEWS, 3D Cubic, and 4D D_4
@@ -16,11 +18,15 @@
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs;
 use std::path::Path;
-use std::process;
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,45 +50,13 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -128,22 +102,7 @@ impl SplitMix64 {
 // =================================================================================================
 
 fn build_d4_roots() -> [[i32; 4]; 24] {
-    let mut out = [[0i32; 4]; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for sa in [1, -1] {
-                for sb in [1, -1] {
-                    let mut v = [0i32; 4];
-                    v[a] = sa;
-                    v[b] = sb;
-                    out[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    out
+    d4_roots_24().try_into().expect("24 D4 roots")
 }
 
 fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
@@ -1032,6 +991,7 @@ fn eval_andcons(words: &[TernaryWord24], active: &[bool], root: &AndNode) -> And
     }
 }
 
+#[derive(Serialize)]
 struct BennettCamReport {
     n_docks: usize,
     matched_docks: usize,
@@ -1342,6 +1302,7 @@ fn flat_krotov_step(q: &[f64; 4], patterns: &[[f64; 4]], beta: f64) -> [f64; 4] 
 /// Exact unitary bare-beat operator on B_1 (25 docks) x 24 ports = 600 states:
 /// Local 24x24 Householder-Grover coin C_24 = (2/24) J - I composed with exact involutive
 /// port-reflection shift S across internal edges and boundary self-reflections.
+#[derive(Serialize)]
 struct UnitaryControlReport {
     hilbert_dim: usize,
     n_beats: usize,
@@ -1504,14 +1465,6 @@ fn run_unitary_zero_attractor_control(
 // 4. BENCHMARK ORCHESTRATOR & JSON WRITER
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", v)
-    }
-}
-
 fn main() {
     let cli = parse_cli();
     let t_start = Instant::now();
@@ -1534,6 +1487,7 @@ fn main() {
         balls.push(build_coxeter_ball(r, &roots, &adj24, true));
     }
 
+    #[derive(Serialize)]
     struct PartARow {
         radius: usize,
         n_docks: usize,
@@ -1646,6 +1600,7 @@ fn main() {
         }
     }
 
+    #[derive(Serialize)]
     struct ExtremumBenchRow {
         radius: usize,
         n_docks: usize,
@@ -1728,6 +1683,7 @@ fn main() {
     const SCORE_MIN: i64 = 70;
     const ENERGY_MAX: i64 = 35;
 
+    #[derive(Serialize)]
     struct JoinBenchRow {
         radius: usize,
         n_docks: usize,
@@ -1902,6 +1858,7 @@ fn main() {
     // ---------------------------------------------------------------------------------------------
     // PART D: Simultaneous 2^n - 2 Multi-View Recall Without Re-Sorting or Pointers
     // ---------------------------------------------------------------------------------------------
+    #[derive(Serialize)]
     struct MultiViewRow {
         radius: usize,
         n_docks: usize,
@@ -2030,6 +1987,7 @@ fn main() {
     );
 
     // E2: Emergent Dissipative Hyperbolic Minkowski/Krotov Attractor Memory on H^4 vs Flat D_4 Capacity
+    #[derive(Serialize)]
     struct AttractorRow {
         radius: usize,
         geodesic_radius: f64,
@@ -2183,187 +2141,46 @@ fn main() {
     let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
     // ---------------------------------------------------------------------------------------------
-    // SERIALIZE JSON DETERMINISTICALLY (ZERO EXTERNAL SERDE DEPENDENCY)
+    // SERIALIZE JSON DETERMINISTICALLY (VIA BASE::JSON + SERDE_JSON)
     // ---------------------------------------------------------------------------------------------
-    let mut json = String::with_capacity(64 * 1024);
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", cli.mode.as_str()));
-    json.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
-    json.push_str("  \"word_slots\": 24,\n");
-    json.push_str("  \"ternary_states_per_dock\": 282429536481,\n");
-
-    // Part A
-    json.push_str("  \"part_a_wave_diameter\": {\n");
-    json.push_str(&format!("    \"flat_2d_loglog_slope\": {},\n", fmt_f64(slope_2d)));
-    json.push_str(&format!("    \"flat_3d_loglog_slope\": {},\n", fmt_f64(slope_3d)));
-    json.push_str(&format!("    \"flat_4d_d4_loglog_slope\": {},\n", fmt_f64(slope_4d_d4)));
-    json.push_str("    \"balls\": [\n");
-    for (idx, r) in part_a_rows.iter().enumerate() {
-        let comma = if idx + 1 < part_a_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius\": {}, \"n_docks\": {}, \"shell_count\": {}, \"all_on_hyperboloid\": {}, \"all_centers_unique\": {}, \"hyp_broadcast_hops\": {}, \"hyp_round_trip_hops\": {}, \"hyp_mean_hop\": {}, \"flat_2d_broadcast_hops\": {}, \"flat_2d_round_trip_hops\": {}, \"flat_2d_mean_hop\": {}, \"flat_3d_broadcast_hops\": {}, \"flat_3d_round_trip_hops\": {}, \"flat_3d_mean_hop\": {}, \"flat_4d_d4_broadcast_hops\": {}, \"flat_4d_d4_round_trip_hops\": {}, \"flat_4d_d4_mean_hop\": {}, \"speedup_vs_2d\": {}, \"speedup_vs_3d\": {}, \"speedup_vs_4d_d4\": {}, \"hyp_radius_over_ln_n\": {}}}{}\n",
-            r.radius,
-            r.n_docks,
-            r.shell_count,
-            r.all_on_hyperboloid,
-            r.all_centers_unique,
-            r.hyp_broadcast_hops,
-            r.hyp_round_trip_hops,
-            fmt_f64(r.hyp_mean_hop),
-            r.flat_2d_broadcast_hops,
-            r.flat_2d_round_trip_hops,
-            fmt_f64(r.flat_2d_mean_hop),
-            r.flat_3d_broadcast_hops,
-            r.flat_3d_round_trip_hops,
-            fmt_f64(r.flat_3d_mean_hop),
-            r.flat_4d_d4_broadcast_hops,
-            r.flat_4d_d4_round_trip_hops,
-            fmt_f64(r.flat_4d_d4_mean_hop),
-            fmt_f64(r.speedup_vs_2d),
-            fmt_f64(r.speedup_vs_3d),
-            fmt_f64(r.speedup_vs_4d_d4),
-            fmt_f64(r.hyp_radius_over_ln_n),
-            comma
-        ));
-    }
-    json.push_str("    ]\n  },\n");
-
-    // Part B
-    json.push_str("  \"part_b_cmp_and_bitslice\": {\n");
-    json.push_str(&format!("    \"cmp_truth_table_checked\": {},\n", cmp_cells_checked));
-    json.push_str(&format!("    \"cmp_truth_table_passed\": {},\n", cmp_cells_passed));
-    json.push_str(&format!("    \"andext_cases_total\": {},\n", andext_cases_total));
-    json.push_str(&format!("    \"andext_cases_passed\": {},\n", andext_cases_passed));
-    json.push_str("    \"extremum_rows\": [\n");
-    for (idx, r) in extremum_rows.iter().enumerate() {
-        let comma = if idx + 1 < extremum_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius\": {}, \"n_docks\": {}, \"bit_width\": {}, \"max_steps\": {}, \"min_steps\": {}, \"max_value\": {}, \"min_value\": {}, \"max_exact_match\": {}, \"min_exact_match\": {}, \"hyp_wave_beats\": {}, \"flat_2d_wave_beats\": {}, \"flat_4d_d4_wave_beats\": {}}}{}\n",
-            r.radius,
-            r.n_docks,
-            r.bit_width,
-            r.max_steps,
-            r.min_steps,
-            r.max_value,
-            r.min_value,
-            r.max_exact_match,
-            r.min_exact_match,
-            r.hyp_wave_beats,
-            r.flat_2d_wave_beats,
-            r.flat_4d_d4_wave_beats,
-            comma
-        ));
-    }
-    json.push_str("    ]\n  },\n");
-
-    // Part C
-    json.push_str("  \"part_c_semantic_joins\": {\n");
-    json.push_str(&format!("    \"object_id_trits\": {},\n", OBJECT_ID_TRITS));
-    json.push_str(&format!("    \"object_id_capacity\": {},\n", OBJECT_ID_CAPACITY));
-    json.push_str("    \"rows\": [\n");
-    for (idx, r) in join_rows.iter().enumerate() {
-        let comma = if idx + 1 < join_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius\": {}, \"n_docks\": {}, \"n_objects\": {}, \"n_triples\": {}, \"occupied_docks\": {}, \"vacant_docks\": {}, \"occupancy_fraction\": {}, \"class_candidates\": {}, \"joined_matches\": {}, \"reference_matches\": {}, \"exact_join_match\": {}, \"responder_unwind_exact\": {}, \"bnr_fail_branch_actions\": {}, \"wave_count\": {}, \"hyp_join_hops\": {}, \"flat_2d_join_hops\": {}, \"flat_3d_join_hops\": {}, \"flat_4d_d4_join_hops\": {}}}{}\n",
-            r.radius,
-            r.n_docks,
-            r.n_objects,
-            r.n_triples,
-            r.occupied_docks,
-            r.vacant_docks,
-            fmt_f64(r.occupancy_fraction),
-            r.class_candidates,
-            r.joined_matches,
-            r.reference_matches,
-            r.exact_join_match,
-            r.responder_unwind_exact,
-            r.bnr_fail_branch_actions,
-            r.wave_count,
-            r.hyp_join_hops,
-            r.flat_2d_join_hops,
-            r.flat_3d_join_hops,
-            r.flat_4d_d4_join_hops,
-            comma
-        ));
-    }
-    json.push_str("    ]\n  },\n");
-
-    // Part D
-    json.push_str("  \"part_d_simultaneous_views\": {\n");
-    json.push_str("    \"rows\": [\n");
-    for (idx, r) in multiview_rows.iter().enumerate() {
-        let comma = if idx + 1 < multiview_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius\": {}, \"n_docks\": {}, \"n_components\": {}, \"trits_per_component\": {}, \"expected_views\": {}, \"views_tested\": {}, \"views_exact\": {}, \"resorts_performed\": {}, \"pointer_derefs\": {}, \"hops_per_view_hyp\": {}, \"hops_per_view_flat_2d\": {}}}{}\n",
-            r.radius,
-            r.n_docks,
-            r.n_components,
-            r.trits_per_component,
-            r.expected_views,
-            r.views_tested,
-            r.views_exact,
-            r.resorts_performed,
-            r.pointer_derefs,
-            r.hops_per_view_hyp,
-            r.hops_per_view_flat_2d,
-            comma
-        ));
-    }
-    json.push_str("    ]\n  },\n");
-
-    // Part E
-    json.push_str("  \"part_e_two_flavors_and_unitary_control\": {\n");
-    json.push_str("    \"base_reversible_cam\": {\n");
-    json.push_str(&format!("      \"n_docks\": {},\n", base_cam_rep.n_docks));
-    json.push_str(&format!("      \"matched_docks\": {},\n", base_cam_rep.matched_docks));
-    json.push_str(&format!("      \"uncompute_residual_tags\": {},\n", base_cam_rep.uncompute_residual_tags));
-    json.push_str(&format!("      \"ancilla_bits_erased\": {},\n", base_cam_rep.ancilla_bits_erased));
-    json.push_str(&format!("      \"words_preserved_exact\": {},\n", base_cam_rep.words_preserved_exact));
-    json.push_str(&format!("      \"bijective_inverse_exact\": {}\n", base_cam_rep.bijective_inverse_exact));
-    json.push_str("    },\n");
-    json.push_str("    \"emergent_dissipative_attractors\": [\n");
-    for (idx, r) in attractor_rows.iter().enumerate() {
-        let comma = if idx + 1 < attractor_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius\": {}, \"geodesic_radius\": {}, \"hyp_patterns\": {}, \"flat_d4_patterns\": {}, \"capacity_ratio_hyp_over_d4\": {}, \"min_pair_sep\": {}, \"cues_tested\": {}, \"hyp_recall_accuracy\": {}, \"hyp_mean_initial_dist\": {}, \"hyp_mean_final_dist\": {}, \"hyp_mean_contraction_ratio\": {}, \"hyp_mean_energy_drop\": {}, \"hyp_energy_monotone_all_steps\": {}, \"flat_d4_recall_accuracy\": {}, \"flat_d4_mean_contraction_ratio\": {}, \"flat_d4_mean_energy_drop\": {}, \"flat_d4_energy_monotone_all_steps\": {}}}{}\n",
-            r.radius,
-            fmt_f64(r.geodesic_radius),
-            r.hyp_patterns,
-            r.flat_d4_patterns,
-            fmt_f64(r.capacity_ratio_hyp_over_d4),
-            fmt_f64(r.min_pair_sep),
-            r.cues_tested,
-            fmt_f64(r.hyp_recall_accuracy),
-            fmt_f64(r.hyp_mean_initial_dist),
-            fmt_f64(r.hyp_mean_final_dist),
-            fmt_f64(r.hyp_mean_contraction_ratio),
-            fmt_f64(r.hyp_mean_energy_drop),
-            r.hyp_energy_monotone_all_steps,
-            fmt_f64(r.flat_d4_recall_accuracy),
-            fmt_f64(r.flat_d4_mean_contraction_ratio),
-            fmt_f64(r.flat_d4_mean_energy_drop),
-            r.flat_d4_energy_monotone_all_steps,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"r4_geodesic_packing_comparison\": {\n");
-    json.push_str(&format!("      \"hyp_patterns\": {},\n", r4_hyp_patterns));
-    json.push_str(&format!("      \"flat_d4_patterns\": {},\n", r4_flat_d4_patterns));
-    json.push_str(&format!("      \"capacity_ratio_hyp_over_d4\": {}\n", fmt_f64(r4_capacity_ratio)));
-    json.push_str("    },\n");
-    json.push_str("    \"unitary_zero_attractor_control\": {\n");
-    json.push_str(&format!("      \"hilbert_dim\": {},\n", unitary_ctrl.hilbert_dim));
-    json.push_str(&format!("      \"n_beats\": {},\n", unitary_ctrl.n_beats));
-    json.push_str(&format!("      \"fixed_point_residual\": {},\n", fmt_f64(unitary_ctrl.fixed_point_residual)));
-    json.push_str(&format!("      \"max_norm_err\": {},\n", fmt_f64(unitary_ctrl.max_norm_err)));
-    json.push_str(&format!("      \"initial_dist\": {},\n", fmt_f64(unitary_ctrl.initial_dist)));
-    json.push_str(&format!("      \"final_dist\": {},\n", fmt_f64(unitary_ctrl.final_dist)));
-    json.push_str(&format!("      \"max_dist_drift\": {},\n", fmt_f64(unitary_ctrl.max_dist_drift)));
-    json.push_str(&format!("      \"contraction_ratio\": {}\n", fmt_f64(unitary_ctrl.contraction_ratio)));
-    json.push_str("    }\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "mode": cli.mode.as_str(),
+        "wall_ms": (wall_ms * 1000.0).round() / 1000.0,
+        "word_slots": 24,
+        "ternary_states_per_dock": 282429536481u64,
+        "part_a_wave_diameter": {
+            "flat_2d_loglog_slope": slope_2d,
+            "flat_3d_loglog_slope": slope_3d,
+            "flat_4d_d4_loglog_slope": slope_4d_d4,
+            "balls": part_a_rows,
+        },
+        "part_b_cmp_and_bitslice": {
+            "cmp_truth_table_checked": cmp_cells_checked,
+            "cmp_truth_table_passed": cmp_cells_passed,
+            "andext_cases_total": andext_cases_total,
+            "andext_cases_passed": andext_cases_passed,
+            "extremum_rows": extremum_rows,
+        },
+        "part_c_semantic_joins": {
+            "object_id_trits": OBJECT_ID_TRITS,
+            "object_id_capacity": OBJECT_ID_CAPACITY,
+            "rows": join_rows,
+        },
+        "part_d_simultaneous_views": {
+            "rows": multiview_rows,
+        },
+        "part_e_two_flavors_and_unitary_control": {
+            "base_reversible_cam": base_cam_rep,
+            "emergent_dissipative_attractors": attractor_rows,
+            "r4_geodesic_packing_comparison": {
+                "hyp_patterns": r4_hyp_patterns,
+                "flat_d4_patterns": r4_flat_d4_patterns,
+                "capacity_ratio_hyp_over_d4": r4_capacity_ratio,
+            },
+            "unitary_zero_attractor_control": unitary_ctrl,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize results JSON");
 
     let out_p = Path::new(&cli.out_path);
     if let Some(parent) = out_p.parent() {

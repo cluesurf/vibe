@@ -1,10 +1,13 @@
 [package]
 name = "canonical-link-autonomous-bell-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Canonical multi-site 1-hop link-bearing brickwork QCA over exact Z[zeta_9][1/6] and receiver-free zero-background-charge color-neutral meson unconditioned Bell transport in 1D and on a 2D multi-plaquette gauge lattice"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

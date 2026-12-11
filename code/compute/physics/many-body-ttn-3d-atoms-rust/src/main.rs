@@ -1,15 +1,19 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::collections::BTreeMap;
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// MANY-BODY 3^N TENSOR-PRODUCT TTN & FULL 3D D_4 TWO-ELECTRON ATOMS ENGINE (PURE RUST, 0 CRATES)
+// MANY-BODY 3^N TENSOR-PRODUCT TTN & FULL 3D D_4 TWO-ELECTRON ATOMS ENGINE
 // =================================================================================================
 // Part 1: Genuine many-body 3^N tensor-product Tree Tensor Network (d_pair = d_L * d_R, zero
 //         direct-sum d_L + d_R) for the interacting chiral Z_3 clock / Potts-U_* Hamiltonian on
@@ -34,181 +38,11 @@ const G_CHIRAL: f64 = 0.15;
 const G_COUL_3D: f64 = 14.0;
 
 // -------------------------------------------------------------------------------------------------
-// Dense Symmetric Eigensolver (Householder Tridiagonalization + Implicit QL, Deterministic)
+// Dense Symmetric Eigensolver via base::linalg
 // -------------------------------------------------------------------------------------------------
 
 fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-
-    if n == 0 {
-        return (d, z);
-    }
-    if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
-    }
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0_f64;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-
-    d[0] = 0.0;
-    e[0] = 0.0;
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0_f64;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    let mut f = 0.0_f64;
-    let mut tst1 = 0.0_f64;
-    let eps = 2.0_f64.powi(-52);
-
-    for l in 0..n {
-        tst1 = tst1.max(d[l].abs() + e[l].abs());
-        let mut m = l;
-        while m < n {
-            if e[m].abs() <= eps * tst1 {
-                break;
-            }
-            m += 1;
-        }
-        if m > l {
-            let mut iter = 0usize;
-            loop {
-                iter += 1;
-                assert!(iter < 300, "QL eigensolver did not converge");
-                let g = d[l];
-                let mut p = (d[l + 1] - g) / (2.0 * e[l]);
-                let mut r = p.hypot(1.0);
-                if p < 0.0 {
-                    r = -r;
-                }
-                d[l] = e[l] / (p + r);
-                d[l + 1] = e[l] * (p + r);
-                let dl1 = d[l + 1];
-                let h = g - d[l];
-                for val in d.iter_mut().take(n).skip(l + 2) {
-                    *val -= h;
-                }
-                f += h;
-
-                p = d[m];
-                let mut c = 1.0_f64;
-                let mut c2 = c;
-                let mut c3 = c;
-                let el1 = e[l + 1];
-                let mut s = 0.0_f64;
-                let mut s2 = 0.0_f64;
-                for i in (l..m).rev() {
-                    c3 = c2;
-                    c2 = c;
-                    s2 = s;
-                    let g_i = c * e[i];
-                    let h_i = c * p;
-                    r = p.hypot(e[i]);
-                    e[i + 1] = s * r;
-                    s = e[i] / r;
-                    c = p / r;
-                    p = c * d[i] - s * g_i;
-                    d[i + 1] = h_i + s * (c * g_i + s * d[i]);
-                    for k in 0..n {
-                        let zki1 = z[k * n + (i + 1)];
-                        let zki = z[k * n + i];
-                        z[k * n + (i + 1)] = s * zki + c * zki1;
-                        z[k * n + i] = c * zki - s * zki1;
-                    }
-                }
-                p = -s * s2 * c3 * el1 * e[l] / dl1;
-                e[l] = s * p;
-                d[l] = c * p;
-                if e[l].abs() <= eps * tst1 {
-                    break;
-                }
-            }
-        }
-        d[l] += f;
-        e[l] = 0.0;
-    }
-
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| d[a].total_cmp(&d[b]));
-    let mut d_sorted = vec![0.0_f64; n];
-    let mut z_sorted = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        d_sorted[col_new] = d[col_old];
-        for row in 0..n {
-            z_sorted[row * n + col_new] = z[row * n + col_old];
-        }
-    }
-    (d_sorted, z_sorted)
+    symmetric_eigen_sorted(n, a_in)
 }
 
 fn dot(a: &[f64], b: &[f64]) -> f64 {
@@ -1588,7 +1422,7 @@ fn schmidt_entropy_of_root(t_root: &[f64], dl: usize, dr: usize) -> (f64, Vec<f6
     (s_vn, weights)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct ManyBodyTtnRun {
     n_sites: usize,
     hilbert_dim: usize,
@@ -1809,6 +1643,7 @@ fn run_many_body_ttn_single(
     }
 }
 
+#[derive(Serialize)]
 struct ManyBodySizeSuite {
     n_sites: usize,
     hilbert_dim: usize,
@@ -1824,6 +1659,7 @@ struct ManyBodySizeSuite {
     all_temple_bounds_hold: bool,
 }
 
+#[derive(Serialize)]
 struct Part1ManyBodyTtnResult {
     hilbert_space_structure: String,
     many_body_3_pow_n_tensor_product: bool,
@@ -2930,7 +2766,7 @@ fn build_nuc_potential(
     v_ext
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct H2CurvePoint3D {
     r: usize,
     e_h2_plus_bonding: f64,
@@ -2945,7 +2781,7 @@ struct H2CurvePoint3D {
     h2_triplet_double_occ: f64,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct H2OrientationSample {
     label: String,
     dx: usize,
@@ -2958,6 +2794,7 @@ struct H2OrientationSample {
     bind_z3: f64,
 }
 
+#[derive(Serialize)]
 struct Part2Full3DAtomsResult {
     solver_geometry: String,
     units_convention: String,
@@ -3277,103 +3114,8 @@ fn run_part2_full_3d_atoms(smoke: bool, g_coul_override: Option<f64>, include_ee
 }
 
 // =================================================================================================
-// DETERMINISTIC BTreeMap JSON SERIALIZATION (ZERO EXTERNAL CRATES)
+// DETERMINISTIC JSON SERIALIZATION VIA serde_json + base::json
 // =================================================================================================
-
-enum JVal {
-    Bool(bool),
-    Num(f64),
-    UInt(usize),
-    Str(String),
-    Arr(Vec<JVal>),
-    Obj(BTreeMap<String, JVal>),
-}
-
-fn fmt_json(v: &JVal, indent: usize) -> String {
-    match v {
-        JVal::Bool(b) => if *b { "true" } else { "false" }.to_string(),
-        JVal::UInt(u) => format!("{}", u),
-        JVal::Num(x) => {
-            if !x.is_finite() {
-                "null".to_string()
-            } else if *x == 0.0 {
-                "0.0".to_string()
-            } else {
-                format!("{:.15e}", x)
-            }
-        }
-        JVal::Str(s) => format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")),
-        JVal::Arr(arr) => {
-            if arr.is_empty() {
-                return "[]".to_string();
-            }
-            let pad = " ".repeat(indent + 2);
-            let close = " ".repeat(indent);
-            let mut out = String::from("[\n");
-            for (i, item) in arr.iter().enumerate() {
-                out.push_str(&pad);
-                out.push_str(&fmt_json(item, indent + 2));
-                if i + 1 < arr.len() {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            out.push_str(&close);
-            out.push(']');
-            out
-        }
-        JVal::Obj(map) => {
-            if map.is_empty() {
-                return "{}".to_string();
-            }
-            let pad = " ".repeat(indent + 2);
-            let close = " ".repeat(indent);
-            let mut out = String::from("{\n");
-            let len = map.len();
-            for (i, (k, val)) in map.iter().enumerate() {
-                out.push_str(&pad);
-                out.push('"');
-                out.push_str(k);
-                out.push_str("\": ");
-                out.push_str(&fmt_json(val, indent + 2));
-                if i + 1 < len {
-                    out.push(',');
-                }
-                out.push('\n');
-            }
-            out.push_str(&close);
-            out.push('}');
-            out
-        }
-    }
-}
-
-fn run_to_json(r: &ManyBodyTtnRun) -> JVal {
-    let mut m = BTreeMap::new();
-    m.insert("n_sites".into(), JVal::UInt(r.n_sites));
-    m.insert("hilbert_dim".into(), JVal::UInt(r.hilbert_dim));
-    m.insert("chi".into(), JVal::UInt(r.chi));
-    m.insert("ttn_params".into(), JVal::UInt(r.ttn_params));
-    m.insert("compression_ratio".into(), JVal::Num(r.compression_ratio));
-    m.insert("e0_exact".into(), JVal::Num(r.e0_exact));
-    m.insert("e1_exact".into(), JVal::Num(r.e1_exact));
-    m.insert("gap_exact".into(), JVal::Num(r.gap_exact));
-    m.insert("e0_ttn_tree".into(), JVal::Num(r.e0_ttn_tree));
-    m.insert("e0_ttn_full_eval".into(), JVal::Num(r.e0_ttn_full_eval));
-    m.insert("tree_vs_full_consistency".into(), JVal::Num(r.tree_vs_full_consistency));
-    m.insert("e0_err".into(), JVal::Num(r.e0_err));
-    m.insert("variational_bound_holds".into(), JVal::Bool(r.variational_bound_holds));
-    m.insert("energy_variance".into(), JVal::Num(r.energy_variance));
-    m.insert("energy_std".into(), JVal::Num(r.energy_std));
-    m.insert("weinstein_lower_bound".into(), JVal::Num(r.weinstein_lower_bound));
-    m.insert("temple_lower_bound".into(), JVal::Num(r.temple_lower_bound));
-    m.insert("temple_gap_margin".into(), JVal::Num(r.temple_gap_margin));
-    m.insert("temple_bound_holds".into(), JVal::Bool(r.temple_bound_holds));
-    m.insert("schmidt_entropy_central".into(), JVal::Num(r.schmidt_entropy_central));
-    m.insert("max_isometry_err".into(), JVal::Num(r.max_isometry_err));
-    m.insert("state_norm_err".into(), JVal::Num(r.state_norm_err));
-    JVal::Obj(m)
-}
 
 fn serialize_results(
     mode: &str,
@@ -3381,188 +3123,38 @@ fn serialize_results(
     p1: &Part1ManyBodyTtnResult,
     p2: &Part2Full3DAtomsResult,
 ) -> String {
-    let mut root = BTreeMap::new();
-    root.insert(
-        "schema".into(),
-        JVal::Str("vibe.many_body_tensor_product_ttn_and_3d_atoms.v1".into()),
-    );
-    root.insert("mode".into(), JVal::Str(mode.into()));
-    root.insert("wall_ms".into(), JVal::Num(wall_ms));
-
-    // Part 1
-    let mut j1 = BTreeMap::new();
-    j1.insert("hilbert_space_structure".into(), JVal::Str(p1.hilbert_space_structure.clone()));
-    j1.insert("many_body_3_pow_n_tensor_product".into(), JVal::Bool(p1.many_body_3_pow_n_tensor_product));
-    j1.insert("j_clock".into(), JVal::Num(p1.j_clock));
-    j1.insert("h_transverse".into(), JVal::Num(p1.h_transverse));
-    j1.insert("g_chiral".into(), JVal::Num(p1.g_chiral));
-    j1.insert("max_isometry_err_all".into(), JVal::Num(p1.max_isometry_err_all));
-    j1.insert("max_tree_vs_full_consistency".into(), JVal::Num(p1.max_tree_vs_full_consistency));
-    j1.insert("n10_chi18_err".into(), JVal::Num(p1.n10_chi18_err));
-    j1.insert("n10_chi18_temple_width".into(), JVal::Num(p1.n10_chi18_temple_width));
-    j1.insert("n10_chi18_schmidt_entropy".into(), JVal::Num(p1.n10_chi18_schmidt_entropy));
-    j1.insert("n10_chi1_schmidt_entropy".into(), JVal::Num(p1.n10_chi1_schmidt_entropy));
-    j1.insert("n10_chi12_compression_ratio".into(), JVal::Num(p1.n10_chi12_compression_ratio));
-    j1.insert("all_suites_verified".into(), JVal::Bool(p1.all_suites_verified));
-
-    let j_suites: Vec<JVal> = p1
-        .suites
-        .iter()
-        .map(|s| {
-            let mut sm = BTreeMap::new();
-            sm.insert("n_sites".into(), JVal::UInt(s.n_sites));
-            sm.insert("hilbert_dim".into(), JVal::UInt(s.hilbert_dim));
-            sm.insert("e0_exact".into(), JVal::Num(s.e0_exact));
-            sm.insert("e1_exact".into(), JVal::Num(s.e1_exact));
-            sm.insert("gap_exact".into(), JVal::Num(s.gap_exact));
-            sm.insert("ed_res0".into(), JVal::Num(s.ed_res0));
-            sm.insert("ed_res1".into(), JVal::Num(s.ed_res1));
-            sm.insert("product_chi1_control".into(), run_to_json(&s.product_chi1_control));
-            sm.insert("runs".into(), JVal::Arr(s.runs.iter().map(run_to_json).collect()));
-            sm.insert("monotonic_convergence".into(), JVal::Bool(s.monotonic_convergence));
-            sm.insert("all_variational_bounds_hold".into(), JVal::Bool(s.all_variational_bounds_hold));
-            sm.insert("all_temple_bounds_hold".into(), JVal::Bool(s.all_temple_bounds_hold));
-            JVal::Obj(sm)
-        })
-        .collect();
-    j1.insert("suites".into(), JVal::Arr(j_suites));
-    root.insert("part1_many_body_ttn".into(), JVal::Obj(j1));
-
-    // Part 2
-    let mut j2 = BTreeMap::new();
-    j2.insert("solver_geometry".into(), JVal::Str(p2.solver_geometry.clone()));
-    j2.insert("units_convention".into(), JVal::Str(p2.units_convention.clone()));
-    j2.insert("lattice_side".into(), JVal::UInt(p2.lattice_side));
-    j2.insert("num_sites".into(), JVal::UInt(p2.num_sites));
-    j2.insert("num_orbitals_m".into(), JVal::UInt(p2.num_orbitals_m));
-    j2.insert("singlet_fci_dim".into(), JVal::UInt(p2.singlet_fci_dim));
-    j2.insert("triplet_fci_dim".into(), JVal::UInt(p2.triplet_fci_dim));
-    j2.insert("g_coul_unified".into(), JVal::Num(p2.g_coul_unified));
-    j2.insert("d4_gauss_residual".into(), JVal::Num(p2.d4_gauss_residual));
-    j2.insert("z3_gauss_residual".into(), JVal::Num(p2.z3_gauss_residual));
-    j2.insert("d4_pot_rel_anisotropy_r3".into(), JVal::Num(p2.d4_pot_rel_anisotropy_r3));
-    j2.insert("z3_pot_rel_anisotropy_r3".into(), JVal::Num(p2.z3_pot_rel_anisotropy_r3));
-    j2.insert("d4_pot_isotropy_gain_over_z3".into(), JVal::Num(p2.d4_pot_isotropy_gain_over_z3));
-    j2.insert("max_core_residual".into(), JVal::Num(p2.max_core_residual));
-    j2.insert("max_all_orbital_residual".into(), JVal::Num(p2.max_all_orbital_residual));
-    j2.insert("max_rhf_commutator_err".into(), JVal::Num(p2.max_rhf_commutator_err));
-    j2.insert("all_rhf_variational_bounds_hold".into(), JVal::Bool(p2.all_rhf_variational_bounds_hold));
-    j2.insert("h_d4_e_1s".into(), JVal::Num(p2.h_d4_e_1s));
-    j2.insert("h_d4_e_2s".into(), JVal::Num(p2.h_d4_e_2s));
-    j2.insert("h_d4_e_2p".into(), JVal::Num(p2.h_d4_e_2p));
-    j2.insert("h_z3_e_1s".into(), JVal::Num(p2.h_z3_e_1s));
-    j2.insert("h_d4_ionization_energy".into(), JVal::Num(p2.h_d4_ionization_energy));
-    j2.insert("he_plus_e_1s".into(), JVal::Num(p2.he_plus_e_1s));
-    j2.insert("he_plus_e_2s".into(), JVal::Num(p2.he_plus_e_2s));
-    j2.insert("he_plus_e_2p".into(), JVal::Num(p2.he_plus_e_2p));
-    j2.insert("he_no_ee_energy".into(), JVal::Num(p2.he_no_ee_energy));
-    j2.insert("he_rhf_1s2_energy".into(), JVal::Num(p2.he_rhf_1s2_energy));
-    j2.insert("he_fci_1s2_singlet_energy".into(), JVal::Num(p2.he_fci_1s2_singlet_energy));
-    j2.insert("he_corr_energy".into(), JVal::Num(p2.he_corr_energy));
-    j2.insert("he_coulomb_repulsion_shift".into(), JVal::Num(p2.he_coulomb_repulsion_shift));
-    j2.insert("he_first_ionization_energy".into(), JVal::Num(p2.he_first_ionization_energy));
-    j2.insert("he_fci_1s2s_triplet_energy".into(), JVal::Num(p2.he_fci_1s2s_triplet_energy));
-    j2.insert("he_fci_1s2s_singlet_energy".into(), JVal::Num(p2.he_fci_1s2s_singlet_energy));
-    j2.insert("he_hund_ortho_para_split".into(), JVal::Num(p2.he_hund_ortho_para_split));
-    j2.insert("he_j_11".into(), JVal::Num(p2.he_j_11));
-    j2.insert("he_j_12".into(), JVal::Num(p2.he_j_12));
-    j2.insert("he_k_12".into(), JVal::Num(p2.he_k_12));
-    j2.insert("he_singlet_double_occ".into(), JVal::Num(p2.he_singlet_double_occ));
-    j2.insert("he_triplet_double_occ".into(), JVal::Num(p2.he_triplet_double_occ));
-    j2.insert("h2_plus_r_eq".into(), JVal::UInt(p2.h2_plus_r_eq));
-    j2.insert("h2_plus_e_eq".into(), JVal::Num(p2.h2_plus_e_eq));
-    j2.insert("h2_plus_dissociation_energy".into(), JVal::Num(p2.h2_plus_dissociation_energy));
-    j2.insert("h2_plus_inner_wall_barrier".into(), JVal::Num(p2.h2_plus_inner_wall_barrier));
-    j2.insert("h2_plus_antibond_gap_eq".into(), JVal::Num(p2.h2_plus_antibond_gap_eq));
-    j2.insert("h2_r_eq".into(), JVal::UInt(p2.h2_r_eq));
-    j2.insert("h2_singlet_e_eq".into(), JVal::Num(p2.h2_singlet_e_eq));
-    j2.insert("h2_rhf_e_eq".into(), JVal::Num(p2.h2_rhf_e_eq));
-    j2.insert("h2_two_h_threshold".into(), JVal::Num(p2.h2_two_h_threshold));
-    j2.insert("h2_singlet_dissociation_energy".into(), JVal::Num(p2.h2_singlet_dissociation_energy));
-    j2.insert("h2_singlet_inner_wall_barrier".into(), JVal::Num(p2.h2_singlet_inner_wall_barrier));
-    j2.insert("h2_triplet_is_unbound".into(), JVal::Bool(p2.h2_triplet_is_unbound));
-    j2.insert("h2_triplet_min_above_two_h".into(), JVal::Num(p2.h2_triplet_min_above_two_h));
-    j2.insert("h2_singlet_triplet_split_eq".into(), JVal::Num(p2.h2_singlet_triplet_split_eq));
-    j2.insert("h2_rhf_static_corr_error_far".into(), JVal::Num(p2.h2_rhf_static_corr_error_far));
-    j2.insert("h2_d4_r3_rotational_anisotropy".into(), JVal::Num(p2.h2_d4_r3_rotational_anisotropy));
-    j2.insert("h2_z3_r3_rotational_anisotropy".into(), JVal::Num(p2.h2_z3_r3_rotational_anisotropy));
-    j2.insert("h2_d4_r3_isotropy_gain_over_z3".into(), JVal::Num(p2.h2_d4_r3_isotropy_gain_over_z3));
-    j2.insert("h2_d4_axial_vs_diag_bind_diff".into(), JVal::Num(p2.h2_d4_axial_vs_diag_bind_diff));
-    j2.insert("h2_z3_axial_vs_diag_bind_diff".into(), JVal::Num(p2.h2_z3_axial_vs_diag_bind_diff));
-
-    let j_curve: Vec<JVal> = p2
-        .curve
-        .iter()
-        .map(|pt| {
-            let mut cm = BTreeMap::new();
-            cm.insert("r".into(), JVal::UInt(pt.r));
-            cm.insert("e_h2_plus_bonding".into(), JVal::Num(pt.e_h2_plus_bonding));
-            cm.insert("e_h2_plus_antibonding".into(), JVal::Num(pt.e_h2_plus_antibonding));
-            cm.insert("e_h2_rhf".into(), JVal::Num(pt.e_h2_rhf));
-            cm.insert("e_h2_rhf_bare".into(), JVal::Num(pt.e_h2_rhf_bare));
-            cm.insert("h2_rhf_commutator_err".into(), JVal::Num(pt.h2_rhf_commutator_err));
-            cm.insert("e_h2_fci_singlet".into(), JVal::Num(pt.e_h2_fci_singlet));
-            cm.insert("e_h2_fci_triplet".into(), JVal::Num(pt.e_h2_fci_triplet));
-            cm.insert("h2_corr_energy".into(), JVal::Num(pt.h2_corr_energy));
-            cm.insert("h2_singlet_double_occ".into(), JVal::Num(pt.h2_singlet_double_occ));
-            cm.insert("h2_triplet_double_occ".into(), JVal::Num(pt.h2_triplet_double_occ));
-            JVal::Obj(cm)
-        })
-        .collect();
-    j2.insert("curve".into(), JVal::Arr(j_curve));
-
-    let j_orients: Vec<JVal> = p2
-        .orientations
-        .iter()
-        .map(|o| {
-            let mut om = BTreeMap::new();
-            om.insert("label".into(), JVal::Str(o.label.clone()));
-            om.insert("dx".into(), JVal::UInt(o.dx));
-            om.insert("dy".into(), JVal::UInt(o.dy));
-            om.insert("dz".into(), JVal::UInt(o.dz));
-            om.insert("euclid_r".into(), JVal::Num(o.euclid_r));
-            om.insert("e_d4_singlet".into(), JVal::Num(o.e_d4_singlet));
-            om.insert("e_z3_singlet".into(), JVal::Num(o.e_z3_singlet));
-            om.insert("bind_d4".into(), JVal::Num(o.bind_d4));
-            om.insert("bind_z3".into(), JVal::Num(o.bind_z3));
-            JVal::Obj(om)
-        })
-        .collect();
-    j2.insert("orientations".into(), JVal::Arr(j_orients));
-    root.insert("part2_full_3d_atoms".into(), JVal::Obj(j2));
-
-    // Epistemic ledger
-    let mut el = BTreeMap::new();
-    el.insert("part1_genuine_3_pow_n_tensor_product_ttn".into(), JVal::Bool(true));
-    el.insert("part1_zero_direct_sum_shortcut".into(), JVal::Bool(true));
-    el.insert("part2_full_3d_d4_two_electron_fci_eliminates_1d_slice".into(), JVal::Bool(true));
-    el.insert("part2_unified_g_coul_across_h_he_h2plus_h2".into(), JVal::Bool(true));
-    el.insert("zero_external_slater_or_cornell_fit".into(), JVal::Bool(true));
-    el.insert("zero_prng_strictly_deterministic".into(), JVal::Bool(true));
-    el.insert("continuum_infinite_volume_limit_derived_analytically".into(), JVal::Bool(false));
-    root.insert("epistemic_ledger".into(), JVal::Obj(el));
-
-    let mut s = fmt_json(&JVal::Obj(root), 0);
-    s.push('\n');
-    s
+    let payload = json!({
+        "epistemic_ledger": {
+            "continuum_infinite_volume_limit_derived_analytically": false,
+            "part1_genuine_3_pow_n_tensor_product_ttn": true,
+            "part1_zero_direct_sum_shortcut": true,
+            "part2_full_3d_d4_two_electron_fci_eliminates_1d_slice": true,
+            "part2_unified_g_coul_across_h_he_h2plus_h2": true,
+            "zero_external_slater_or_cornell_fit": true,
+            "zero_prng_strictly_deterministic": true,
+        },
+        "mode": mode,
+        "part1_many_body_ttn": p1,
+        "part2_full_3d_atoms": p2,
+        "schema": "vibe.many_body_tensor_product_ttn_and_3d_atoms.v1",
+        "wall_ms": wall_ms,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize results JSON")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
+    // Supports --smoke, --full, --mode smoke|full, --out <path>
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
     let mode = if smoke { "smoke" } else { "full" };
 
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| PathBuf::from(&w[1]))
-        .unwrap_or_else(|| {
-            PathBuf::from(if smoke {
-                "results-smoke.json"
-            } else {
-                "results-full.json"
-            })
-        });
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(if smoke {
+            "results-smoke.json"
+        } else {
+            "results-full.json"
+        })
+    });
 
     let t0 = Instant::now();
     let p1 = run_part1_many_body_ttn(smoke);

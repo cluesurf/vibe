@@ -1,12 +1,13 @@
 [package]
 name = "toric4d-memory-dynbell-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Multi-threaded 4D Z^4 and D_4 thermally self-correcting toric quantum memory versus 2D and 3D collapse controls, paired with zero-PRNG exact unitary live dynamical-link Z_2 and GF(3) fermion-gauge meson Bell transport"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

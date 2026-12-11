@@ -1,5 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::f64::consts::{LN_2, PI};
 use std::fs;
 use std::path::Path;
@@ -14,7 +21,7 @@ use std::time::Instant;
 //           unitary 24-port W(F_4)-covariant branching Grover walks (C_branch in Z[1/12], U^H U = I)
 //           comparing uniform +1 specular vs deterministic quadratic-Gauss boundary dispersion
 //           directly against matched-size flat 4D D_4 periodic tori (L = 4: 256, L = 8: 4,096)
-//           and flat 4D D_4 open reflective boxes, then feeding ACTUAL measured bulk peak core
+//           and flat 4D D_4 open reflective boxes, then feeding ACTUAL measured bulk peak center
 //           return probabilities into the T = 100 closed-unitary recycled-ancilla QEC channel.
 //   Part 2: Exact Finite-Temperature Thermal Bath Regime Diagram & Landauer Entropy Export
 //           - Qubit U_auto: 10-qubit (1,024-dim) closed-unitary thermal purification + exact 32x32
@@ -31,8 +38,8 @@ use std::time::Instant;
 //           - Exact binomial tail p_L24(p) = O(p^4) <= 10626 * p^4 suppression sweep and coupled
 //             23-syndrome-qutrit horizon-sink channel fed directly from measured B_2 / B_3 returns.
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
-// CLI: --mode smoke|full [--out <path>] [--threads <n>]
+// Curated pure-Rust scientific workspace (base, clap, num-complex, serde_json), zero PRNG.
+// CLI: --mode smoke|full [--smoke|--full] [--out <path>] [--threads <n>]
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -50,67 +57,54 @@ impl RunMode {
     }
 }
 
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long)]
+    out: Option<String>,
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
 struct Config {
     mode: RunMode,
     out_path: String,
     threads: usize,
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads_override: Option<usize> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires an argument (smoke|full)".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!(
-                            "error: invalid --mode '{other}', expected 'smoke' or 'full'"
-                        ));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --threads requires a positive integer".to_string());
-                }
-                i += 1;
-                match args[i].parse::<usize>() {
-                    Ok(n) if n >= 1 => threads_override = Some(n),
-                    _ => return Err(format!("error: invalid --threads value '{}'", args[i])),
-                }
-            }
-            unknown => {
+fn parse_cli() -> Result<Config, String> {
+    let cli = CliArgs::parse();
+    let mode = if cli.smoke {
+        RunMode::Smoke
+    } else if cli.full {
+        RunMode::Full
+    } else if let Some(ref m) = cli.mode {
+        match m.as_str() {
+            "smoke" => RunMode::Smoke,
+            "full" => RunMode::Full,
+            other => {
                 return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: --mode smoke|full [--out <path>] [--threads <n>]"
+                    "error: invalid --mode '{other}', expected 'smoke' or 'full'"
                 ));
             }
         }
-        i += 1;
-    }
-
-    let mode = mode.ok_or_else(|| "error: missing required --mode smoke|full".to_string())?;
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    } else {
+        return Err("error: missing required --mode smoke|full".to_string());
+    };
+    let out_path = cli.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    let threads = threads_override.unwrap_or(1);
+    let threads = match cli.threads {
+        Some(0) => return Err("error: invalid --threads value '0'".to_string()),
+        Some(n) => n,
+        None => 1,
+    };
     Ok(Config {
         mode,
         out_path,
@@ -136,119 +130,40 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.15}");
-        if s == "-0.000000000000000" || s == "0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12e}")
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_exp(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_exp(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_usize(opt: Option<usize>) -> String {
-    match opt {
-        Some(v) => v.to_string(),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_bool(opt: Option<bool>) -> String {
-    match opt {
-        Some(v) => if v { "true" } else { "false" }.to_string(),
-        None => "null".to_string(),
-    }
-}
-
 // =================================================================================================
-// Complex Arithmetic, Density Matrices & Exact Hermitian Jacobi Eigensolver
+// Complex Arithmetic (num-complex), Density Matrices & Audited Hermitian Eigensolver (base::linalg)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -301,70 +216,14 @@ fn hermitian_eigenvalues(n: usize, mat: &[C64]) -> Vec<f64> {
     if n == 1 {
         return vec![mat[0].re];
     }
-    let mut a = mat.to_vec();
     for i in 0..n {
         assert!(
-            a[i * n + i].im.abs() < 1e-10,
+            mat[i * n + i].im.abs() < 1e-10,
             "hermitian_eigenvalues: non-real diagonal at ({i},{i}): im={}",
-            a[i * n + i].im
+            mat[i * n + i].im
         );
-        a[i * n + i] = C64::new(a[i * n + i].re, 0.0);
     }
-
-    for _sweep in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let z = a[p * n + q];
-                let r = z.re.hypot(z.im);
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-15 {
-                    continue;
-                }
-                let e_minus_phi = C64::new(z.re / r, -z.im / r);
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq_rot = e_minus_phi.mul(a[k * n + q]);
-                    let nkp = C64::new(c * akp.re - s * akq_rot.re, c * akp.im - s * akq_rot.im);
-                    let nkq = C64::new(s * akp.re + c * akq_rot.re, s * akp.im + c * akq_rot.im);
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-
-    let mut evals = Vec::with_capacity(n);
-    for i in 0..n {
-        evals.push(a[i * n + i].re);
-    }
-    evals
+    base::linalg::hermitian_eigenvalues(n, mat)
 }
 
 fn vn_entropy_nats(n: usize, rho: &[C64]) -> f64 {
@@ -1032,6 +891,7 @@ impl BoundaryMode {
     }
 }
 
+#[derive(Serialize)]
 struct BulkWalkRow {
     label: &'static str,
     substrate_family: &'static str,
@@ -1513,6 +1373,7 @@ fn apply_auto_qec_with_ancilla_8(rho_8: &[C64], rho_anc: &[C64]) -> (Vec<C64>, V
     (out_sys, out_anc)
 }
 
+#[derive(Serialize)]
 struct BulkRecycledQecRow {
     label: &'static str,
     walk_source: &'static str,
@@ -1624,6 +1485,7 @@ struct WalkCouplingFeed {
     d4_b4_peak: f64,
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     grover_coin_24_unitarity_err: f64,
     b1_shells: Vec<usize>,
@@ -2031,6 +1893,7 @@ fn qutrit_crit_q_code(p: f64) -> f64 {
     clean_f64((b - (b * b - 4.0 * a * c).sqrt()) / (2.0 * a))
 }
 
+#[derive(Serialize)]
 struct QubitThermalRow {
     q_bath: f64,
     beta_delta: Option<f64>,
@@ -2377,6 +2240,7 @@ fn apply_ternary_auto_with_thermal_ancilla(
     (out_sys, out_anc)
 }
 
+#[derive(Serialize)]
 struct QutritThermalRow {
     q_bath: f64,
     beta_delta: Option<f64>,
@@ -2403,6 +2267,7 @@ struct QutritThermalRow {
     landauer_ineq_holds: bool,
 }
 
+#[derive(Serialize)]
 struct Ternary729ThermalCheck {
     hilbert_dim: usize,
     cold_p_noise: f64,
@@ -2421,6 +2286,7 @@ struct Ternary729ThermalCheck {
     cold_purifies_hot_degrades: bool,
 }
 
+#[derive(Serialize)]
 struct Qutrit243MatchedPurityCheck {
     hilbert_dim: usize,
     p_noise: f64,
@@ -2540,6 +2406,7 @@ fn run_qutrit_243_matched_purity_check(p: f64, noisy_000: &[C64]) -> Qutrit243Ma
     }
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     qubit_p_noise: f64,
     qubit_q_crit_exact: f64,
@@ -3015,6 +2882,7 @@ fn dock_24_binomial_tail(p: f64) -> f64 {
     clean_f64(tail)
 }
 
+#[derive(Serialize)]
 struct DockColdSweepRow {
     p_phys: f64,
     p_l24_exact: f64,
@@ -3023,6 +2891,7 @@ struct DockColdSweepRow {
     strictly_beats_bare_p: bool,
 }
 
+#[derive(Serialize)]
 struct DockHorizonRow {
     label: &'static str,
     walk_source: &'static str,
@@ -3041,6 +2910,7 @@ struct DockHorizonRow {
     beats_bare_p_beat_100: Option<bool>,
 }
 
+#[derive(Serialize)]
 struct DockThermalRow {
     q_anc_qutrit: f64,
     p_phys: f64,
@@ -3048,6 +2918,7 @@ struct DockThermalRow {
     beats_bare_p: bool,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     code_n: usize,
     code_k: usize,
@@ -3400,20 +3271,8 @@ fn run_part3(mode: RunMode, feed: &WalkCouplingFeed) -> Part3Result {
 }
 
 // =================================================================================================
-// DETERMINISTIC JSON SERIALIZATION (ZERO NaN / Infinity / -0.0 / PROSE SEMICOLONS)
+// DETERMINISTIC JSON SERIALIZATION (base::json / serde_json)
 // =================================================================================================
-
-fn fmt_usize_slice(v: &[usize]) -> String {
-    let items: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", items.join(", "))
-}
-
-fn fmt_opt_hist4(opt: Option<[usize; 4]>) -> String {
-    match opt {
-        Some(h) => fmt_usize_slice(&h),
-        None => "null".to_string(),
-    }
-}
 
 fn render_json(
     cfg: &Config,
@@ -3422,581 +3281,31 @@ fn render_json(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut out = String::with_capacity(64 * 1024);
-    out.push_str("{\n");
-    out.push_str("  \"schema_version\": \"bht-v1\",\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    out.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    out.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    out.push_str("  \"zero_prng\": true,\n");
-
-    out.push_str("  \"epistemic_scope\": {\n");
-    out.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/Bulk3434AutonomousQECAndThermalHorizon.lean\",\n");
-    out.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/bulk3434-qec-thermal-horizon-rust/src/main.rs\",\n");
-    out.push_str("    \"tier_c_open_boundary\": \"Real {3,4,3,4} Coxeter balls, finite-temperature Landauer cooling thresholds, and [[24,1,8]]_3 code-space syndrome export are established inside the autonomous QEC channel, whereas unmodified bare U breaks 18/23 global stabilizers outside its commutant and why incoming cosmological bulk modes begin below the thermal critical excitation q_crit (Past Hypothesis) remains an explicit Tier-C boundary.\"\n");
-    out.push_str("  },\n");
-
-    // Part 1
-    out.push_str("  \"part1_bulk3434_unitary_walks\": {\n");
-    out.push_str(&format!(
-        "    \"grover_coin_24_unitarity_err\": {},\n",
-        fmt_exp(p1.grover_coin_24_unitarity_err)
-    ));
-    out.push_str(&format!("    \"b1_shells\": {},\n", fmt_usize_slice(&p1.b1_shells)));
-    out.push_str(&format!("    \"b2_shells\": {},\n", fmt_usize_slice(&p1.b2_shells)));
-    out.push_str(&format!("    \"b2_origin_c4_cycles\": {},\n", p1.b2_origin_c4_cycles));
-    out.push_str(&format!(
-        "    \"b2_shell2_back_deg_hist\": {},\n",
-        fmt_usize_slice(&p1.b2_shell2_back_deg_hist)
-    ));
-    out.push_str(&format!(
-        "    \"b3_shells_exact\": {},\n",
-        fmt_usize_slice(&p1.b3_shells_exact)
-    ));
-    out.push_str(&format!(
-        "    \"b3_shell3_back_deg_hist\": {},\n",
-        fmt_opt_hist4(p1.b3_shell3_back_deg_hist)
-    ));
-    out.push_str(&format!(
-        "    \"b3_inconsistent_steps\": {},\n",
-        fmt_opt_usize(p1.b3_inconsistent_steps)
-    ));
-    out.push_str(&format!("    \"t_walk_steps\": {},\n", p1.t_walk_steps));
-    out.push_str(&format!("    \"t_recycled_beats\": {},\n", p1.t_recycled_beats));
-
-    out.push_str("    \"walks\": [\n");
-    for (idx, w) in p1.walks.iter().enumerate() {
-        let comma = if idx + 1 < p1.walks.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"label\": \"{}\",\n", w.label));
-        out.push_str(&format!("        \"substrate_family\": \"{}\",\n", w.substrate_family));
-        out.push_str(&format!("        \"boundary_mode\": \"{}\",\n", w.boundary_mode));
-        out.push_str(&format!("        \"radius_or_side\": {},\n", w.radius_or_side));
-        out.push_str(&format!("        \"num_docks\": {},\n", w.num_docks));
-        out.push_str(&format!("        \"num_interior_edges\": {},\n", w.num_interior_edges));
-        out.push_str(&format!("        \"num_boundary_ports\": {},\n", w.num_boundary_ports));
-        out.push_str(&format!("        \"outer_shell_docks\": {},\n", w.outer_shell_docks));
-        out.push_str(&format!("        \"outer_shell_fraction\": {},\n", fmt_f64(w.outer_shell_fraction)));
-        out.push_str(&format!("        \"steps\": {},\n", w.steps));
-        out.push_str(&format!(
-            "        \"causal_boundary_echo_min_t\": {},\n",
-            w.causal_boundary_echo_min_t
-        ));
-        out.push_str(&format!("        \"max_norm_err\": {},\n", fmt_opt_exp(w.max_norm_err)));
-        out.push_str(&format!("        \"t2_backscatter\": {},\n", fmt_opt_f64(w.t2_backscatter)));
-        out.push_str(&format!("        \"peak_core_return\": {},\n", fmt_opt_f64(w.peak_core_return)));
-        out.push_str(&format!("        \"peak_return_t\": {},\n", fmt_opt_usize(w.peak_return_t)));
-        out.push_str(&format!(
-            "        \"post_backscatter_peak_t_ge_3\": {},\n",
-            fmt_opt_f64(w.post_backscatter_peak_t_ge_3)
-        ));
-        out.push_str(&format!(
-            "        \"post_backscatter_peak_t\": {},\n",
-            fmt_opt_usize(w.post_backscatter_peak_t)
-        ));
-        out.push_str(&format!(
-            "        \"causal_boundary_echo_peak\": {},\n",
-            fmt_opt_f64(w.causal_boundary_echo_peak)
-        ));
-        out.push_str(&format!(
-            "        \"causal_boundary_echo_t\": {},\n",
-            fmt_opt_usize(w.causal_boundary_echo_t)
-        ));
-        out.push_str(&format!(
-            "        \"time_avg_core_return\": {},\n",
-            fmt_opt_f64(w.time_avg_core_return)
-        ));
-        out.push_str(&format!("        \"core_return_t24\": {}\n", fmt_opt_f64(w.core_return_t24)));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ],\n");
-
-    out.push_str("    \"recycled_qec\": [\n");
-    for (idx, r) in p1.recycled_qec.iter().enumerate() {
-        let comma = if idx + 1 < p1.recycled_qec.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        out.push_str(&format!("        \"walk_source\": \"{}\",\n", r.walk_source));
-        out.push_str(&format!("        \"coupling_metric\": \"{}\",\n", r.coupling_metric));
-        out.push_str(&format!("        \"p_noise\": {},\n", fmt_f64(r.p_noise)));
-        out.push_str(&format!("        \"t_beats\": {},\n", r.t_beats));
-        out.push_str(&format!("        \"eps_back\": {},\n", fmt_opt_f64(r.eps_back)));
-        out.push_str(&format!("        \"final_fidelity\": {},\n", fmt_opt_f64(r.final_fidelity)));
-        out.push_str(&format!("        \"final_b_int_bits\": {},\n", fmt_opt_f64(r.final_b_int_bits)));
-        out.push_str(&format!("        \"final_e_ext_bits\": {},\n", fmt_opt_f64(r.final_e_ext_bits)));
-        out.push_str(&format!("        \"final_margin_bits\": {},\n", fmt_opt_f64(r.final_margin_bits)));
-        out.push_str(&format!(
-            "        \"final_ancilla_hot_weight\": {},\n",
-            fmt_opt_f64(r.final_ancilla_hot_weight)
-        ));
-        out.push_str(&format!(
-            "        \"survives_positive_margin\": {}\n",
-            fmt_opt_bool(r.survives_positive_margin)
-        ));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    // Part 2
-    out.push_str("  \"part2_thermal_bath_regime_and_landauer\": {\n");
-    out.push_str(&format!("    \"qubit_p_noise\": {},\n", fmt_f64(p2.qubit_p_noise)));
-    out.push_str(&format!(
-        "    \"qubit_q_crit_exact\": {},\n",
-        fmt_f64(p2.qubit_q_crit_exact)
-    ));
-    out.push_str(&format!("    \"qubit_t_iter\": {},\n", p2.qubit_t_iter));
-    out.push_str("    \"qubit_thermal_sweep\": [\n");
-    for (idx, r) in p2.qubit_thermal_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.qubit_thermal_sweep.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"q_bath\": {},\n", fmt_f64(r.q_bath)));
-        out.push_str(&format!("        \"beta_delta\": {},\n", fmt_opt_f64(r.beta_delta)));
-        out.push_str(&format!(
-            "        \"global_10q_norm_err\": {},\n",
-            fmt_exp(r.global_10q_norm_err)
-        ));
-        out.push_str(&format!(
-            "        \"global_10q_purity\": {},\n",
-            fmt_f64(r.global_10q_purity)
-        ));
-        out.push_str(&format!(
-            "        \"p_l_code_10q_exact\": {},\n",
-            fmt_f64(r.p_l_code_10q_exact)
-        ));
-        out.push_str(&format!(
-            "        \"p_l_code_formula\": {},\n",
-            fmt_f64(r.p_l_code_formula)
-        ));
-        out.push_str(&format!(
-            "        \"code_formula_err\": {},\n",
-            fmt_exp(r.code_formula_err)
-        ));
-        out.push_str(&format!(
-            "        \"p_l_maj_10q_exact\": {},\n",
-            fmt_f64(r.p_l_maj_10q_exact)
-        ));
-        out.push_str(&format!(
-            "        \"p_l_maj_formula\": {},\n",
-            fmt_f64(r.p_l_maj_formula)
-        ));
-        out.push_str(&format!(
-            "        \"maj_formula_err\": {},\n",
-            fmt_exp(r.maj_formula_err)
-        ));
-        out.push_str(&format!(
-            "        \"cools_below_bare_p\": {},\n",
-            r.cools_below_bare_p
-        ));
-        out.push_str(&format!(
-            "        \"s_sys_before_nats\": {},\n",
-            fmt_f64(r.s_sys_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sys_after_nats\": {},\n",
-            fmt_f64(r.s_sys_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"delta_s_sys_nats\": {},\n",
-            fmt_f64(r.delta_s_sys_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_bath_before_nats\": {},\n",
-            fmt_f64(r.s_bath_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_bath_after_nats\": {},\n",
-            fmt_f64(r.s_bath_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"delta_s_bath_nats\": {},\n",
-            fmt_f64(r.delta_s_bath_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sb_before_nats\": {},\n",
-            fmt_f64(r.s_sb_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sb_after_nats\": {},\n",
-            fmt_f64(r.s_sb_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"mutual_info_after_nats\": {},\n",
-            fmt_f64(r.mutual_info_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"landauer_balance_err\": {},\n",
-            fmt_exp(r.landauer_balance_err)
-        ));
-        out.push_str(&format!(
-            "        \"bath_free_capacity_nats\": {},\n",
-            fmt_f64(r.bath_free_capacity_nats)
-        ));
-        out.push_str(&format!(
-            "        \"landauer_ineq_holds\": {},\n",
-            r.landauer_ineq_holds
-        ));
-        out.push_str(&format!(
-            "        \"iterated_final_fidelity\": {},\n",
-            fmt_f64(r.iterated_final_fidelity)
-        ));
-        out.push_str(&format!(
-            "        \"iterated_final_margin_bits\": {},\n",
-            fmt_f64(r.iterated_final_margin_bits)
-        ));
-        out.push_str(&format!(
-            "        \"iterated_survives_margin\": {}\n",
-            r.iterated_survives_margin
-        ));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ],\n");
-
-    out.push_str(&format!("    \"qutrit_p_noise\": {},\n", fmt_f64(p2.qutrit_p_noise)));
-    out.push_str(&format!(
-        "    \"qutrit_q_crit_maj_exact\": {},\n",
-        fmt_f64(p2.qutrit_q_crit_maj_exact)
-    ));
-    out.push_str(&format!(
-        "    \"qutrit_q_crit_code_exact\": {},\n",
-        fmt_f64(p2.qutrit_q_crit_code_exact)
-    ));
-    out.push_str("    \"qutrit_thermal_sweep\": [\n");
-    for (idx, r) in p2.qutrit_thermal_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.qutrit_thermal_sweep.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"q_bath\": {},\n", fmt_f64(r.q_bath)));
-        out.push_str(&format!("        \"beta_delta\": {},\n", fmt_opt_f64(r.beta_delta)));
-        out.push_str(&format!(
-            "        \"p_l3_maj_exact_243\": {},\n",
-            fmt_f64(r.p_l3_maj_exact_243)
-        ));
-        out.push_str(&format!(
-            "        \"p_l3_maj_formula\": {},\n",
-            fmt_f64(r.p_l3_maj_formula)
-        ));
-        out.push_str(&format!(
-            "        \"maj_formula_err\": {},\n",
-            fmt_exp(r.maj_formula_err)
-        ));
-        out.push_str(&format!(
-            "        \"p_l3_code_exact_243\": {},\n",
-            fmt_f64(r.p_l3_code_exact_243)
-        ));
-        out.push_str(&format!(
-            "        \"p_l3_code_formula\": {},\n",
-            fmt_f64(r.p_l3_code_formula)
-        ));
-        out.push_str(&format!(
-            "        \"code_formula_err\": {},\n",
-            fmt_exp(r.code_formula_err)
-        ));
-        out.push_str(&format!(
-            "        \"maj_cools_below_bare_p\": {},\n",
-            r.maj_cools_below_bare_p
-        ));
-        out.push_str(&format!(
-            "        \"code_cools_below_bare_p\": {},\n",
-            r.code_cools_below_bare_p
-        ));
-        out.push_str(&format!(
-            "        \"s_sys_before_nats\": {},\n",
-            fmt_f64(r.s_sys_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sys_after_nats\": {},\n",
-            fmt_f64(r.s_sys_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_bath_before_nats\": {},\n",
-            fmt_f64(r.s_bath_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_bath_after_nats\": {},\n",
-            fmt_f64(r.s_bath_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sb_before_nats\": {},\n",
-            fmt_f64(r.s_sb_before_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sb_after_nats\": {},\n",
-            fmt_f64(r.s_sb_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"s_sb_unitary_drift\": {},\n",
-            fmt_exp(r.s_sb_unitary_drift)
-        ));
-        out.push_str(&format!(
-            "        \"mutual_info_after_nats\": {},\n",
-            fmt_f64(r.mutual_info_after_nats)
-        ));
-        out.push_str(&format!(
-            "        \"landauer_balance_err\": {},\n",
-            fmt_exp(r.landauer_balance_err)
-        ));
-        out.push_str(&format!(
-            "        \"delta_s_sys_nats\": {},\n",
-            fmt_f64(r.delta_s_sys_nats)
-        ));
-        out.push_str(&format!(
-            "        \"delta_s_bath_nats\": {},\n",
-            fmt_f64(r.delta_s_bath_nats)
-        ));
-        out.push_str(&format!(
-            "        \"bath_free_capacity_nats\": {},\n",
-            fmt_f64(r.bath_free_capacity_nats)
-        ));
-        out.push_str(&format!(
-            "        \"landauer_ineq_holds\": {}\n",
-            r.landauer_ineq_holds
-        ));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ],\n");
-
-    let q7 = &p2.qutrit_729_closed_unitary;
-    out.push_str("    \"qutrit_729_closed_unitary\": {\n");
-    out.push_str(&format!("      \"hilbert_dim\": {},\n", q7.hilbert_dim));
-    out.push_str(&format!("      \"cold_p_noise\": {},\n", fmt_f64(q7.cold_p_noise)));
-    out.push_str(&format!("      \"hot_p_noise\": {},\n", fmt_f64(q7.hot_p_noise)));
-    out.push_str(&format!(
-        "      \"hot_bath_modes_mixed\": {},\n",
-        q7.hot_bath_modes_mixed
-    ));
-    out.push_str(&format!("      \"q_cold\": {},\n", fmt_f64(q7.q_cold)));
-    out.push_str(&format!("      \"q_hot\": {},\n", fmt_f64(q7.q_hot)));
-    out.push_str(&format!(
-        "      \"cold_global_norm_err\": {},\n",
-        fmt_exp(q7.cold_global_norm_err)
-    ));
-    out.push_str(&format!(
-        "      \"cold_global_purity\": {},\n",
-        fmt_f64(q7.cold_global_purity)
-    ));
-    out.push_str(&format!(
-        "      \"cold_sys_purity_before\": {},\n",
-        fmt_f64(q7.cold_sys_purity_before)
-    ));
-    out.push_str(&format!(
-        "      \"cold_sys_purity_after\": {},\n",
-        fmt_f64(q7.cold_sys_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"hot_global_norm_err\": {},\n",
-        fmt_exp(q7.hot_global_norm_err)
-    ));
-    out.push_str(&format!(
-        "      \"hot_global_purity\": {},\n",
-        fmt_f64(q7.hot_global_purity)
-    ));
-    out.push_str(&format!(
-        "      \"hot_sys_purity_before\": {},\n",
-        fmt_f64(q7.hot_sys_purity_before)
-    ));
-    out.push_str(&format!(
-        "      \"hot_sys_purity_after\": {},\n",
-        fmt_f64(q7.hot_sys_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"cold_purifies_hot_degrades\": {}\n",
-        q7.cold_purifies_hot_degrades
-    ));
-    out.push_str("    },\n");
-
-    let qm = &p2.qutrit_243_matched_thermal_purity;
-    out.push_str("    \"qutrit_243_matched_thermal_purity\": {\n");
-    out.push_str(&format!("      \"hilbert_dim\": {},\n", qm.hilbert_dim));
-    out.push_str(&format!("      \"p_noise\": {},\n", fmt_f64(qm.p_noise)));
-    out.push_str(&format!("      \"bath_modes_mixed\": {},\n", qm.bath_modes_mixed));
-    out.push_str(&format!("      \"q_cold\": {},\n", fmt_f64(qm.q_cold)));
-    out.push_str(&format!("      \"q_hot\": {},\n", fmt_f64(qm.q_hot)));
-    out.push_str(&format!(
-        "      \"sys_purity_before\": {},\n",
-        fmt_f64(qm.sys_purity_before)
-    ));
-    out.push_str(&format!(
-        "      \"cold_sys_purity_after\": {},\n",
-        fmt_f64(qm.cold_sys_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"hot_sys_purity_after\": {},\n",
-        fmt_f64(qm.hot_sys_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"cold_bath_purity_before\": {},\n",
-        fmt_f64(qm.cold_bath_purity_before)
-    ));
-    out.push_str(&format!(
-        "      \"cold_bath_purity_after\": {},\n",
-        fmt_f64(qm.cold_bath_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"hot_bath_purity_before\": {},\n",
-        fmt_f64(qm.hot_bath_purity_before)
-    ));
-    out.push_str(&format!(
-        "      \"hot_bath_purity_after\": {},\n",
-        fmt_f64(qm.hot_bath_purity_after)
-    ));
-    out.push_str(&format!(
-        "      \"cold_purifies_hot_degrades_at_matched_p\": {}\n",
-        qm.cold_purifies_hot_degrades_at_matched_p
-    ));
-    out.push_str("    }\n");
-    out.push_str("  },\n");
-
-    // Part 3
-    out.push_str("  \"part3_happy_24_1_8_dock_horizon_coupling\": {\n");
-    out.push_str(&format!("    \"code_n\": {},\n", p3.code_n));
-    out.push_str(&format!("    \"code_k\": {},\n", p3.code_k));
-    out.push_str(&format!("    \"code_d\": {},\n", p3.code_d));
-    out.push_str(&format!("    \"correctable_radius_t\": {},\n", p3.correctable_radius_t));
-    out.push_str(&format!("    \"stabilizer_count\": {},\n", p3.stabilizer_count));
-    out.push_str(&format!("    \"isotropy_violations\": {},\n", p3.isotropy_violations));
-    out.push_str(&format!("    \"gf3_rank\": {},\n", p3.gf3_rank));
-    out.push_str(&format!(
-        "    \"logical_wt8_symp_pairing\": {},\n",
-        p3.logical_wt8_symp_pairing
-    ));
-    out.push_str(&format!(
-        "    \"bare_u_commuting_stabilizers\": {},\n",
-        p3.bare_u_commuting_stabilizers
-    ));
-    out.push_str(&format!(
-        "    \"bare_u_broken_stabilizers\": {},\n",
-        p3.bare_u_broken_stabilizers
-    ));
-    out.push_str(&format!(
-        "    \"unique_syndromes_w_le_2_total\": {},\n",
-        p3.unique_syndromes_w_le_2_total
-    ));
-    out.push_str(&format!(
-        "    \"unique_syndromes_w_le_2_logical_collisions\": {},\n",
-        p3.unique_syndromes_w_le_2_logical_collisions
-    ));
-    out.push_str(&format!(
-        "    \"unique_syndromes_w_le_3_total\": {},\n",
-        fmt_opt_usize(p3.unique_syndromes_w_le_3_total)
-    ));
-    out.push_str(&format!(
-        "    \"unique_syndromes_w_le_3_degenerate_stabilizer_collisions\": {},\n",
-        fmt_opt_usize(p3.unique_syndromes_w_le_3_degenerate_stabilizer_collisions)
-    ));
-    out.push_str(&format!(
-        "    \"unique_syndromes_w_le_3_logical_collisions\": {},\n",
-        fmt_opt_usize(p3.unique_syndromes_w_le_3_logical_collisions)
-    ));
-
-    out.push_str("    \"cold_binomial_sweep\": [\n");
-    for (idx, r) in p3.cold_binomial_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p3.cold_binomial_sweep.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"p_phys\": {},\n", fmt_f64(r.p_phys)));
-        out.push_str(&format!("        \"p_l24_exact\": {},\n", fmt_exp(r.p_l24_exact)));
-        out.push_str(&format!(
-            "        \"quartic_upper_10626_p4\": {},\n",
-            fmt_exp(r.quartic_upper_10626_p4)
-        ));
-        out.push_str(&format!(
-            "        \"suppression_factor_over_p\": {},\n",
-            fmt_f64(r.suppression_factor_over_p)
-        ));
-        out.push_str(&format!(
-            "        \"strictly_beats_bare_p\": {}\n",
-            r.strictly_beats_bare_p
-        ));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ],\n");
-
-    out.push_str(&format!(
-        "    \"horizon_coupled_p_phys\": {},\n",
-        fmt_f64(p3.horizon_coupled_p_phys)
-    ));
-    out.push_str(&format!(
-        "    \"horizon_coupled_t_beats\": {},\n",
-        p3.horizon_coupled_t_beats
-    ));
-    out.push_str("    \"horizon_coupled_sweep\": [\n");
-    for (idx, r) in p3.horizon_coupled_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p3.horizon_coupled_sweep.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"label\": \"{}\",\n", r.label));
-        out.push_str(&format!("        \"walk_source\": \"{}\",\n", r.walk_source));
-        out.push_str(&format!("        \"coupling_metric\": \"{}\",\n", r.coupling_metric));
-        out.push_str(&format!("        \"p_phys\": {},\n", fmt_f64(r.p_phys)));
-        out.push_str(&format!("        \"t_beats\": {},\n", r.t_beats));
-        out.push_str(&format!("        \"eps_back\": {},\n", fmt_opt_f64(r.eps_back)));
-        out.push_str(&format!("        \"p_l24_cold\": {},\n", fmt_exp(r.p_l24_cold)));
-        out.push_str(&format!(
-            "        \"beat_2_eff_err\": {},\n",
-            fmt_opt_exp(r.beat_2_eff_err)
-        ));
-        out.push_str(&format!(
-            "        \"steady_state_beat_100_eff_err\": {},\n",
-            fmt_opt_exp(r.steady_state_beat_100_eff_err)
-        ));
-        out.push_str(&format!(
-            "        \"final_dock_fidelity\": {},\n",
-            fmt_opt_f64(r.final_dock_fidelity)
-        ));
-        out.push_str(&format!(
-            "        \"final_syndrome_activity\": {},\n",
-            fmt_opt_f64(r.final_syndrome_activity)
-        ));
-        out.push_str(&format!(
-            "        \"suppression_vs_bare_beat_2\": {},\n",
-            fmt_opt_f64(r.suppression_vs_bare_beat_2)
-        ));
-        out.push_str(&format!(
-            "        \"suppression_vs_bare_beat_100\": {},\n",
-            fmt_opt_f64(r.suppression_vs_bare_beat_100)
-        ));
-        out.push_str(&format!(
-            "        \"beats_bare_p_beat_2\": {},\n",
-            fmt_opt_bool(r.beats_bare_p_beat_2)
-        ));
-        out.push_str(&format!(
-            "        \"beats_bare_p_beat_100\": {}\n",
-            fmt_opt_bool(r.beats_bare_p_beat_100)
-        ));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ],\n");
-
-    out.push_str(&format!(
-        "    \"thermal_q_crit_dock_p001\": {},\n",
-        fmt_f64(p3.thermal_q_crit_dock_p001)
-    ));
-    out.push_str("    \"thermal_23ancilla_sweep\": [\n");
-    for (idx, r) in p3.thermal_23ancilla_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p3.thermal_23ancilla_sweep.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"q_anc_qutrit\": {},\n", fmt_f64(r.q_anc_qutrit)));
-        out.push_str(&format!("        \"p_phys\": {},\n", fmt_f64(r.p_phys)));
-        out.push_str(&format!(
-            "        \"p_dock_thermal_1beat\": {},\n",
-            fmt_exp(r.p_dock_thermal_1beat)
-        ));
-        out.push_str(&format!("        \"beats_bare_p\": {}\n", r.beats_bare_p));
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"tier_c_diagnostics\": {\n");
-    out.push_str("    \"bare_u_breaks_18_of_23_stabilizers\": true,\n");
-    out.push_str("    \"past_hypothesis_sub_critical_bath_required\": true,\n");
-    out.push_str("    \"finite_dim_poincare_recurrence_applies\": true\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let payload = json!({
+        "schema_version": "bht-v1",
+        "mode": cfg.mode.as_str(),
+        "threads": cfg.threads,
+        "elapsed_ms": elapsed_ms,
+        "zero_prng": true,
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/Bulk3434AutonomousQECAndThermalHorizon.lean",
+            "tier_b_rust_engine": "code/compute/physics/bulk3434-qec-thermal-horizon-rust/src/main.rs",
+            "tier_c_open_boundary": "Real {3,4,3,4} Coxeter balls, finite-temperature Landauer cooling thresholds, and [[24,1,8]]_3 code-space syndrome export are established inside the autonomous QEC channel, whereas unmodified bare U breaks 18/23 global stabilizers outside its commutant and why incoming cosmological bulk modes begin below the thermal critical excitation q_crit (Past Hypothesis) remains an explicit Tier-C boundary."
+        },
+        "part1_bulk3434_unitary_walks": p1,
+        "part2_thermal_bath_regime_and_landauer": p2,
+        "part3_happy_24_1_8_dock_horizon_coupling": p3,
+        "tier_c_diagnostics": {
+            "bare_u_breaks_18_of_23_stabilizers": true,
+            "past_hypothesis_sub_critical_bath_required": true,
+            "finite_dim_poincare_recurrence_applies": true
+        }
+    });
+    to_pretty_json_deterministic(&payload).expect("JSON serialization failed")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args_from(&args) {
+    let cfg = match parse_cli() {
         Ok(c) => c,
         Err(e) => {
             eprintln!("{e}");

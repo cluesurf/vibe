@@ -1,10 +1,12 @@
 [package]
 name = "curved-honeycomb-dirac-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic curved {3,4,3,4} hyperbolic honeycomb Dirac walk, Spin(4) holonomy, Lichnerowicz spectrum, and flat-limit convergence engine"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

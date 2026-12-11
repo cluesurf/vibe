@@ -1,81 +1,50 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::{Deserialize, Serialize};
+use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 
 // ============================================================================
-// 0. Minimal Complex Number, SplitMix64 Deterministic PRNG, SHA-256, JSON
+// 0. Complex Arithmetic (num-complex), SplitMix64, SHA-256 (sha2), JSON (serde_json)
 // ============================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -107,88 +76,20 @@ impl SplitMix64 {
 }
 
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64) * 8;
-    let mut msg = data.to_vec();
-    msg.push(0x80);
-    while (msg.len() % 64) != 56 {
-        msg.push(0x00);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-    for chunk in msg.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{:08x}", word));
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
     }
     out
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize, Deserialize)]
+#[serde(untagged)]
 enum JsonVal {
     Null,
     Bool(bool),
+    Int(i64),
     Num(f64),
     Str(String),
     Arr(Vec<JsonVal>),
@@ -212,6 +113,7 @@ impl JsonVal {
 
     fn as_f64(&self) -> f64 {
         match self {
+            JsonVal::Int(i) => *i as f64,
             JsonVal::Num(x) => *x,
             _ => panic!("expected number"),
         }
@@ -232,194 +134,16 @@ impl JsonVal {
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(s: &'a str) -> Self {
-        Self {
-            bytes: s.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
-            self.pos += 1;
-        }
-    }
-
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        match self.bytes[self.pos] {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                self.pos += 4;
-                JsonVal::Bool(true)
-            }
-            b'f' => {
-                self.pos += 5;
-                JsonVal::Bool(false)
-            }
-            b'n' => {
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-
-    fn parse_obj(&mut self) -> JsonVal {
-        self.pos += 1; // '{'
-        let mut map = BTreeMap::new();
-        self.skip_ws();
-        if self.bytes[self.pos] == b'}' {
-            self.pos += 1;
-            return JsonVal::Obj(map);
-        }
-        loop {
-            self.skip_ws();
-            let k = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let v = self.parse_val();
-            map.insert(k, v);
-            self.skip_ws();
-            match self.bytes[self.pos] {
-                b',' => self.pos += 1,
-                b'}' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte in obj: {}", c as char),
-            }
-        }
-        JsonVal::Obj(map)
-    }
-
-    fn parse_arr(&mut self) -> JsonVal {
-        self.pos += 1; // '['
-        let mut out = Vec::new();
-        self.skip_ws();
-        if self.bytes[self.pos] == b']' {
-            self.pos += 1;
-            return JsonVal::Arr(out);
-        }
-        loop {
-            let v = self.parse_val();
-            out.push(v);
-            self.skip_ws();
-            match self.bytes[self.pos] {
-                b',' => self.pos += 1,
-                b']' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte in arr: {}", c as char),
-            }
-        }
-        JsonVal::Arr(out)
-    }
-
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut s = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return s;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => s.push('"'),
-                    b'\\' => s.push('\\'),
-                    b'/' => s.push('/'),
-                    b'n' => s.push('\n'),
-                    b'r' => s.push('\r'),
-                    b't' => s.push('\t'),
-                    _ => s.push(esc as char),
-                }
-            } else {
-                s.push(b as char);
-            }
-        }
-        panic!("unterminated string")
-    }
-
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b.is_ascii_digit() || matches!(b, b'-' | b'+' | b'.' | b'e' | b'E') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        let slice = std::str::from_utf8(&self.bytes[start..self.pos]).unwrap();
-        slice.parse::<f64>().unwrap()
-    }
-}
-
-fn fmt_json_val(v: &JsonVal, indent: usize) -> String {
-    let pad = " ".repeat(indent);
-    let pad_in = " ".repeat(indent + 2);
-    match v {
-        JsonVal::Null => "null".to_string(),
-        JsonVal::Bool(b) => if *b { "true" } else { "false" }.to_string(),
-        JsonVal::Num(x) => {
-            if x.is_finite() {
-                if (*x - x.round()).abs() == 0.0 && x.abs() < 1e15 {
-                    format!("{:.0}", x)
-                } else {
-                    format!("{:.12e}", x)
-                }
-            } else {
-                "null".to_string()
-            }
-        }
-        JsonVal::Str(s) => {
-            let escaped = s.replace('\\', "\\\\").replace('"', "\\\"");
-            format!("\"{}\"", escaped)
-        }
-        JsonVal::Arr(arr) => {
-            if arr.is_empty() {
-                return "[]".to_string();
-            }
-            let parts: Vec<String> = arr
-                .iter()
-                .map(|x| format!("{}{}", pad_in, fmt_json_val(x, indent + 2)))
-                .collect();
-            format!("[\n{}\n{}]", parts.join(",\n"), pad)
-        }
-        JsonVal::Obj(map) => {
-            if map.is_empty() {
-                return "{}".to_string();
-            }
-            let parts: Vec<String> = map
-                .iter()
-                .map(|(k, val)| format!("{}\"{}\": {}", pad_in, k, fmt_json_val(val, indent + 2)))
-                .collect();
-            format!("{{\n{}\n{}}}", parts.join(",\n"), pad)
-        }
-    }
-}
-
 fn jnum(x: f64) -> JsonVal {
-    JsonVal::Num(x)
+    if x.is_finite() {
+        JsonVal::Num(x)
+    } else {
+        JsonVal::Null
+    }
 }
 
 fn jint(x: usize) -> JsonVal {
-    JsonVal::Num(x as f64)
+    JsonVal::Int(x as i64)
 }
 
 fn jbool(b: bool) -> JsonVal {
@@ -2713,7 +2437,7 @@ fn run_part3_ds004370_ccep(ccep_path: &PathBuf) -> JsonVal {
         .unwrap_or_else(|e| panic!("failed to read {}: {}", ccep_path.display(), e));
     let file_sha256 = sha256_hex(&raw_bytes);
     let raw_str = String::from_utf8(raw_bytes).expect("utf8 json");
-    let root = JsonParser::new(&raw_str).parse_val();
+    let root: JsonVal = serde_json::from_str(&raw_str).expect("parse ccep json");
     let subjects = root.get("subjects").as_arr();
 
     let mut subj_rows = Vec::with_capacity(subjects.len());
@@ -2944,21 +2668,13 @@ fn run_all(smoke: bool, ccep_path: &PathBuf) -> JsonVal {
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(PathBuf::from(&args[i + 1]));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // Supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let out_path: Option<PathBuf> = cli.out.map(PathBuf::from);
     let ccep_path = default_ccep_path();
     let result = run_all(smoke, &ccep_path);
-    let json_text = format!("{}\n", fmt_json_val(&result, 0));
+    let json_text = to_pretty_json_deterministic(&result).expect("serialize results json");
     let dest = out_path.unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(if smoke {
             "results-smoke.json"

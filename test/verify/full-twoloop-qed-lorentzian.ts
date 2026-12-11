@@ -55,6 +55,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -3969,13 +3970,7 @@ function runGate6(rustJsonPath: string): void {
     assert(!forbidden.test(leanCodeOnly), `Forbidden Lean construct found: ${forbidden}`)
   }
 
-  const depSection = /\[dependencies\]([\s\S]*?)(\n\[|$)/.exec(cargoSrc)
-  assert(depSection !== null, 'Cargo.toml missing [dependencies] section')
-  const depLines = depSection[1]!
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith('#'))
-  assert(depLines.length === 0, `Cargo.toml [dependencies] must be empty, found: ${depLines.join(', ')}`)
+  assertCuratedRustCargoToml(cargoSrc, 'full-twoloop-qed-lorentzian-rust/Cargo.toml')
 
   for (const prngPat of [/\brand\b/, /\bxorshift\b/i, /\bpcg\b/i, /\bChaCha\b/i, /\bStdRng\b/]) {
     assert(!prngPat.test(rustSrc), `Forbidden PRNG token in Rust source: ${prngPat}`)
@@ -4068,9 +4063,9 @@ function runGate6(rustJsonPath: string): void {
   recordGate(
     'FTQ-G6',
     'Tier A',
-    'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Zero-Dep/Zero-PRNG Rust, Hygiene & Budgets',
+    'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Curated-Dep/Zero-PRNG Rust, Hygiene & Budgets',
     true,
-    `6/6 thm_ftq_* theorems + HasDerivAt + symmetric witnesses + 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks + 0 prose semicolons across 5 files, wall=${wallMs.toFixed(0)} ms (<2500 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
+    `6/6 thm_ftq_* theorems + HasDerivAt + symmetric witnesses + 0 forbidden Lean constructs, curated Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks + 0 prose semicolons across 5 files, wall=${wallMs.toFixed(0)} ms (<2500 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

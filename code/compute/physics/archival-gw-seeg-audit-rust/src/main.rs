@@ -1,3 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rustfft::{num_complex::Complex as FftComplex, FftPlanner};
+use serde::Serialize;
+use serde_json::Value as JsonVal;
+use sha2::{Digest, Sha256};
 use std::env;
 use std::f64::consts::PI;
 use std::fs;
@@ -13,425 +22,59 @@ use std::process;
 //   3. EXP-35: Intact-Brain OpenNeuro Baselines (ds004541 N=7 + ds005620 N=12) + Three-Regime
 //      Callosotomy Unity Discrimination (Split, Nested L,R c W, Unified W) via TE, PLV, Delta-PCI
 //
-// Zero external dependencies (std only), strictly deterministic (zero PRNG calls).
+// Curated pure-Rust scientific dependencies, strictly deterministic (zero PRNG calls).
 // =================================================================================================
 
 const G_M_SUN_OVER_C3_SEC: f64 = 4.925_490_947e-6;
 const M_SUN_KG: f64 = 1.988_47e30;
 const M_PLANCK_KG: f64 = 2.176_434e-8;
 
-// =================================================================================================
-// Pure-Rust SHA-256 (FIPS 180-4) for Provenance Verification
-// =================================================================================================
-
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut padded = Vec::with_capacity(data.len() + 72);
-    padded.extend_from_slice(data);
-    padded.push(0x80);
-    while padded.len() % 64 != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    let mut w = [0u32; 64];
-    for chunk in padded.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let [mut a, mut b, mut c, mut d, mut e, mut f, mut g, mut hh] = h;
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in h {
-        out.push_str(&format!("{word:08x}"));
+    for b in digest {
+        out.push_str(&format!("{b:02x}"));
     }
     out
-}
-
-// =================================================================================================
-// Minimal Zero-Dependency JSON Parser & Formatter
-// =================================================================================================
-
-#[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool,
-    Num(f64),
-    Str,
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
-
-impl JsonVal {
-    fn as_obj(&self) -> Result<&[(String, JsonVal)], String> {
-        match self {
-            JsonVal::Obj(v) => Ok(v),
-            _ => Err("expected JSON object".to_string()),
-        }
-    }
-
-    fn as_arr(&self) -> Result<&[JsonVal], String> {
-        match self {
-            JsonVal::Arr(v) => Ok(v),
-            _ => Err("expected JSON array".to_string()),
-        }
-    }
-
-    fn as_f64(&self) -> Result<f64, String> {
-        match self {
-            JsonVal::Num(x) => Ok(*x),
-            _ => Err("expected JSON number".to_string()),
-        }
-    }
-
-    fn get(&self, key: &str) -> Result<&JsonVal, String> {
-        for (k, v) in self.as_obj()? {
-            if k == key {
-                return Ok(v);
-            }
-        }
-        Err(format!("missing JSON key '{key}'"))
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() {
-            match self.bytes[self.pos] {
-                b' ' | b'\t' | b'\r' | b'\n' => self.pos += 1,
-                _ => break,
-            }
-        }
-    }
-
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn parse(&mut self) -> Result<JsonVal, String> {
-        self.skip_ws();
-        let b = self.peek().ok_or_else(|| "unexpected EOF".to_string())?;
-        match b {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => self.parse_str().map(|_| JsonVal::Str),
-            b't' => self.parse_lit(b"true", JsonVal::Bool),
-            b'f' => self.parse_lit(b"false", JsonVal::Bool),
-            b'n' => self.parse_lit(b"null", JsonVal::Null),
-            b'-' | b'0'..=b'9' => self.parse_num(),
-            _ => Err(format!("unexpected byte {} at {}", b as char, self.pos)),
-        }
-    }
-
-    fn parse_lit(&mut self, lit: &[u8], val: JsonVal) -> Result<JsonVal, String> {
-        if self.bytes[self.pos..].starts_with(lit) {
-            self.pos += lit.len();
-            Ok(val)
-        } else {
-            Err(format!("invalid literal at {}", self.pos))
-        }
-    }
-
-    fn parse_str(&mut self) -> Result<String, String> {
-        if self.peek() != Some(b'"') {
-            return Err(format!("expected '\"' at {}", self.pos));
-        }
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return Ok(out);
-            }
-            if b == b'\\' {
-                let esc = *self
-                    .bytes
-                    .get(self.pos)
-                    .ok_or_else(|| "unterminated escape".to_string())?;
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'b' => out.push('\x08'),
-                    b'f' => out.push('\x0c'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        if self.pos + 4 > self.bytes.len() {
-                            return Err("truncated unicode escape".to_string());
-                        }
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                            .map_err(|_| "invalid utf8 in unicode escape".to_string())?;
-                        let code = u32::from_str_radix(hex, 16)
-                            .map_err(|_| "invalid hex in unicode escape".to_string())?;
-                        self.pos += 4;
-                        if let Some(ch) = char::from_u32(code) {
-                            out.push(ch);
-                        }
-                    }
-                    _ => return Err(format!("unknown escape \\{}", esc as char)),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        Err("unterminated string".to_string())
-    }
-
-    fn parse_num(&mut self) -> Result<JsonVal, String> {
-        let start = self.pos;
-        if self.peek() == Some(b'-') {
-            self.pos += 1;
-        }
-        while matches!(self.peek(), Some(b'0'..=b'9')) {
-            self.pos += 1;
-        }
-        if self.peek() == Some(b'.') {
-            self.pos += 1;
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.pos += 1;
-            }
-        }
-        if matches!(self.peek(), Some(b'e' | b'E')) {
-            self.pos += 1;
-            if matches!(self.peek(), Some(b'+' | b'-')) {
-                self.pos += 1;
-            }
-            while matches!(self.peek(), Some(b'0'..=b'9')) {
-                self.pos += 1;
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos])
-            .map_err(|_| "invalid number utf8".to_string())?;
-        let n = s
-            .parse::<f64>()
-            .map_err(|_| format!("invalid float '{s}'"))?;
-        Ok(JsonVal::Num(n))
-    }
-
-    fn parse_arr(&mut self) -> Result<JsonVal, String> {
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return Ok(JsonVal::Arr(items));
-        }
-        loop {
-            items.push(self.parse()?);
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(JsonVal::Arr(items));
-                }
-                _ => return Err(format!("expected ',' or ']' at {}", self.pos)),
-            }
-        }
-    }
-
-    fn parse_obj(&mut self) -> Result<JsonVal, String> {
-        self.pos += 1;
-        let mut pairs = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return Ok(JsonVal::Obj(pairs));
-        }
-        loop {
-            self.skip_ws();
-            let key = self.parse_str()?;
-            self.skip_ws();
-            if self.peek() != Some(b':') {
-                return Err(format!("expected ':' at {}", self.pos));
-            }
-            self.pos += 1;
-            let val = self.parse()?;
-            pairs.push((key, val));
-            self.skip_ws();
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b'}') => {
-                    self.pos += 1;
-                    return Ok(JsonVal::Obj(pairs));
-                }
-                _ => return Err(format!("expected ',' or '}}' at {}", self.pos)),
-            }
-        }
-    }
 }
 
 fn parse_json(src: &str) -> Result<JsonVal, String> {
-    let mut p = JsonParser::new(src);
-    p.parse()
+    serde_json::from_str(src).map_err(|e| e.to_string())
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out.push('"');
-    out
+fn json_get<'a>(v: &'a JsonVal, key: &str) -> Result<&'a JsonVal, String> {
+    v.get(key).ok_or_else(|| format!("missing JSON key '{key}'"))
 }
 
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "null".to_string()
-    } else if x == 0.0 {
-        "0".to_string()
-    } else if x.abs() >= 1e-4 && x.abs() < 1e9 {
-        let s = format!("{x:.10}");
-        let trimmed = s.trim_end_matches('0').trim_end_matches('.');
-        if trimmed == "-0" {
-            "0".to_string()
-        } else {
-            trimmed.to_string()
-        }
-    } else {
-        format!("{x:.8e}")
-    }
+fn json_as_arr(v: &JsonVal) -> Result<&[JsonVal], String> {
+    v.as_array()
+        .map(Vec::as_slice)
+        .ok_or_else(|| "expected JSON array".to_string())
+}
+
+fn json_as_f64(v: &JsonVal) -> Result<f64, String> {
+    v.as_f64().ok_or_else(|| "expected JSON number".to_string())
 }
 
 // =================================================================================================
-// Deterministic Math Utilities (Radix-2 FFT, Weyl Quasi-Random, Normal CDF/Erf, Matrix Ops)
+// Deterministic Math Utilities (Radix-2 FFT via rustfft, Weyl Quasi-Random, Normal CDF/Erf)
 // =================================================================================================
 
 fn fft_radix2(re: &mut [f64], im: &mut [f64], inverse: bool) {
     let n = re.len();
     assert!(n.is_power_of_two() && im.len() == n);
-    let mut j = 0usize;
-    for i in 1..n {
-        let mut bit = n >> 1;
-        while j & bit != 0 {
-            j ^= bit;
-            bit >>= 1;
-        }
-        j ^= bit;
-        if i < j {
-            re.swap(i, j);
-            im.swap(i, j);
-        }
-    }
-    let sign = if inverse { 1.0 } else { -1.0 };
-    let mut len = 2usize;
-    while len <= n {
-        let ang = sign * 2.0 * PI / (len as f64);
-        let wlen_re = ang.cos();
-        let wlen_im = ang.sin();
-        let half = len >> 1;
-        let mut i = 0usize;
-        while i < n {
-            let mut w_re = 1.0;
-            let mut w_im = 0.0;
-            for k in 0..half {
-                let u_re = re[i + k];
-                let u_im = im[i + k];
-                let v_re = re[i + k + half] * w_re - im[i + k + half] * w_im;
-                let v_im = re[i + k + half] * w_im + im[i + k + half] * w_re;
-                re[i + k] = u_re + v_re;
-                im[i + k] = u_im + v_im;
-                re[i + k + half] = u_re - v_re;
-                im[i + k + half] = u_im - v_im;
-                let next_re = w_re * wlen_re - w_im * wlen_im;
-                let next_im = w_re * wlen_im + w_im * wlen_re;
-                w_re = next_re;
-                w_im = next_im;
-            }
-            i += len;
-        }
-        len <<= 1;
-    }
-    if inverse {
-        let inv_n = 1.0 / (n as f64);
-        for k in 0..n {
-            re[k] *= inv_n;
-            im[k] *= inv_n;
-        }
+    let mut planner = FftPlanner::<f64>::new();
+    let fft = if inverse {
+        planner.plan_fft_inverse(n)
+    } else {
+        planner.plan_fft_forward(n)
+    };
+    let mut buf: Vec<FftComplex<f64>> = (0..n).map(|i| FftComplex::new(re[i], im[i])).collect();
+    fft.process(&mut buf);
+    let scale = if inverse { 1.0 / (n as f64) } else { 1.0 };
+    for i in 0..n {
+        re[i] = buf[i].re * scale;
+        im[i] = buf[i].im * scale;
     }
 }
 
@@ -685,7 +328,7 @@ fn cholesky_log_det(mat: &[Vec<f64>]) -> f64 {
 // PART 1 (EXP-09): GWTC-3 Kerr Echo Catalog + Live GW150914 H1/L1 Matched-Filter Audit
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct GwtcEventSpec {
     name: &'static str,
     catalog: &'static str,
@@ -697,8 +340,9 @@ struct GwtcEventSpec {
     ringdown_snr_est: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct GwtcEchoRow {
+    #[serde(flatten)]
     spec: GwtcEventSpec,
     m_f_det_msun: f64,
     dt_echo_src_ms: f64,
@@ -1081,7 +725,7 @@ fn comb_harmonic_excess_ratio(
     mean_comb / mean_bg.max(1e-30)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct InjectionRecoveryPoint {
     r_injected: f64,
     rho_lvk_recovered: f64,
@@ -1090,10 +734,12 @@ struct InjectionRecoveryPoint {
     rho_ce_15x: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Gw150914AuditResult {
     mode: String,
+    #[serde(rename = "h1_txt_sha256")]
     h1_sha256: String,
+    #[serde(rename = "l1_txt_sha256")]
     l1_sha256: String,
     sample_rate_hz: f64,
     n_samples_per_det: usize,
@@ -1545,7 +1191,7 @@ fn run_gw150914_audit(gwosc_dir: Option<&Path>, gw150914_row: &GwtcEchoRow) -> G
 // PART 2 (EXP-34): Real OpenNeuro Scalp FAA Null + 3-Shell Maxwell Forward Model vs Bipolar sEEG
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ScalpCohortSummary {
     dataset_id: String,
     json_sha256: String,
@@ -1590,18 +1236,18 @@ fn summarize_scalp_cohort(
     let sha = sha256_hex(&raw);
     let text = String::from_utf8(raw).map_err(|e| format!("utf8 {}: {e}", path.display()))?;
     let root = parse_json(&text)?;
-    let subjects = root.get("subjects")?.as_arr()?;
+    let subjects = json_as_arr(json_get(&root, "subjects")?)?;
     let mut betas = Vec::new();
     for s in subjects {
-        let trials = s.get("trials")?.as_arr()?;
+        let trials = json_as_arr(json_get(s, "trials")?)?;
         let mut vs = Vec::with_capacity(trials.len());
         let mut faas = Vec::with_capacity(trials.len());
         for tr in trials {
-            let row = tr.as_arr()?;
+            let row = json_as_arr(tr)?;
             if row.len() > f4_col && row.len() > val_col && row.len() > f3_col {
-                let v = row[val_col].as_f64()?;
-                let f3 = row[f3_col].as_f64()?;
-                let f4 = row[f4_col].as_f64()?;
+                let v = json_as_f64(&row[val_col])?;
+                let f3 = json_as_f64(&row[f3_col])?;
+                let f4 = json_as_f64(&row[f4_col])?;
                 if v.is_finite() && f3.is_finite() && f4.is_finite() {
                     vs.push(v);
                     faas.push(f4 - f3);
@@ -1787,7 +1433,7 @@ fn neyman_pearson_n(d_eff: f64, alpha_two_sided: f64, power: f64) -> usize {
     n.ceil() as usize
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SeegSurrogatePoint {
     asymmetry_pct: f64,
     seeg_power_at_n28: f64,
@@ -1796,7 +1442,7 @@ struct SeegSurrogatePoint {
     scalp_mean_t_at_n28: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Exp34AuditResult {
     ds002721: ScalpCohortSummary,
     ds003751: ScalpCohortSummary,
@@ -2422,7 +2068,7 @@ fn simulate_callosotomy_subject(g_c: f64, subj_idx: usize) -> (f64, f64, f64, f6
     (te_lr, te_rl, plv, pci_whole, pci_iso_sum, delta_pci)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct RegimeSummary {
     regime: String,
     g_c: f64,
@@ -2439,7 +2085,7 @@ struct RegimeSummary {
     sd_composite_score: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Exp35AuditResult {
     ds004541_sha256: String,
     ds004541_n_subjects: usize,
@@ -2450,6 +2096,7 @@ struct Exp35AuditResult {
     ds005620_n_subjects: usize,
     ds005620_awake_gmfp_ratio: f64,
     ds005620_propofol_gmfp_ratio: f64,
+    pci_algorithm: &'static str,
     regimes: Vec<RegimeSummary>,
     auc_split_vs_nested_te: f64,
     auc_nested_vs_unified_te: f64,
@@ -2471,19 +2118,15 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
     let raw4541 = fs::read(&p4541).map_err(|e| format!("read {}: {e}", p4541.display()))?;
     let sha4541 = sha256_hex(&raw4541);
     let v4541 = parse_json(&String::from_utf8(raw4541).map_err(|e| e.to_string())?)?;
-    let left_idx: Vec<usize> = v4541
-        .get("hemisphere_left")?
-        .as_arr()?
+    let left_idx: Vec<usize> = json_as_arr(json_get(&v4541, "hemisphere_left")?)?
         .iter()
         .map(|x| x.as_f64().unwrap_or(0.0) as usize)
         .collect();
-    let right_idx: Vec<usize> = v4541
-        .get("hemisphere_right")?
-        .as_arr()?
+    let right_idx: Vec<usize> = json_as_arr(json_get(&v4541, "hemisphere_right")?)?
         .iter()
         .map(|x| x.as_f64().unwrap_or(0.0) as usize)
         .collect();
-    let subs4541 = v4541.get("subjects")?.as_arr()?;
+    let subs4541 = json_as_arr(json_get(&v4541, "subjects")?)?;
     let mut mi_base = Vec::new();
     let mut mi_loc = Vec::new();
     let mut mi_roc = Vec::new();
@@ -2493,10 +2136,7 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
             ("loc", &mut mi_loc),
             ("roc", &mut mi_roc),
         ] {
-            let ut: Vec<f64> = s
-                .get(state)?
-                .get("corr_ut")?
-                .as_arr()?
+            let ut: Vec<f64> = json_as_arr(json_get(json_get(s, state)?, "corr_ut")?)?
                 .iter()
                 .map(|x| x.as_f64().unwrap_or(0.0))
                 .collect();
@@ -2510,12 +2150,12 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
     let raw5620 = fs::read(&p5620).map_err(|e| format!("read {}: {e}", p5620.display()))?;
     let sha5620 = sha256_hex(&raw5620);
     let v5620 = parse_json(&String::from_utf8(raw5620).map_err(|e| e.to_string())?)?;
-    let subs5620 = v5620.get("subjects")?.as_arr()?;
+    let subs5620 = json_as_arr(json_get(&v5620, "subjects")?)?;
     let mut awake_gmfp = Vec::new();
     let mut prop_gmfp = Vec::new();
     for s in subs5620 {
-        awake_gmfp.push(s.get("awake_tms")?.get("gmfp_ratio")?.as_f64()?);
-        prop_gmfp.push(s.get("propofol_tms")?.get("gmfp_ratio")?.as_f64()?);
+        awake_gmfp.push(json_as_f64(json_get(json_get(s, "awake_tms")?, "gmfp_ratio")?)?);
+        prop_gmfp.push(json_as_f64(json_get(json_get(s, "propofol_tms")?, "gmfp_ratio")?)?);
     }
 
     // 3. Three-regime callosotomy discrimination benchmark (Split g_c=0, Nested g_c=0.14, Unified g_c=0.55)
@@ -2616,6 +2256,7 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
         ds005620_n_subjects: subs5620.len(),
         ds005620_awake_gmfp_ratio: mean(&awake_gmfp),
         ds005620_propofol_gmfp_ratio: mean(&prop_gmfp),
+        pci_algorithm: "16_node_8L_8R_nonlinear_oscillator_binarized_LZ76",
         regimes,
         auc_split_vs_nested_te: roc_auc(&all_te[0], &all_te[1]),
         auc_nested_vs_unified_te: roc_auc(&all_te[1], &all_te[2]),
@@ -2636,209 +2277,53 @@ fn run_exp35_audit(eeg_dir: &Path) -> Result<Exp35AuditResult, String> {
 // JSON Serialization & CLI Entrypoint
 // =================================================================================================
 
+#[derive(Serialize)]
+struct AuditReport<'a> {
+    schema: &'static str,
+    exp09_gwtc_catalog: &'a [GwtcEchoRow],
+    exp09_gw150914_audit: &'a Gw150914AuditResult,
+    exp34_seeg_vs_scalp_audit: &'a Exp34AuditResult,
+    exp35_callosotomy_unity_audit: &'a Exp35AuditResult,
+}
+
 fn serialize_results(
     catalog: &[GwtcEchoRow],
     gw150914: &Gw150914AuditResult,
     exp34: &Exp34AuditResult,
     exp35: &Exp35AuditResult,
 ) -> String {
-    let mut s = String::with_capacity(32768);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe-archival-gw-seeg-callosotomy-audit-v1\",\n");
-
-    // EXP-09 catalog
-    s.push_str("  \"exp09_gwtc_catalog\": [\n");
-    for (idx, r) in catalog.iter().enumerate() {
-        let comma = if idx + 1 < catalog.len() { "," } else { "" };
-        s.push_str(&format!(
-            "    {{\n\
-             \"name\": {}, \"catalog\": {}, \"gps\": {}, \"m_f_source_msun\": {}, \"redshift\": {}, \
-             \"m_f_det_msun\": {}, \"a_star\": {}, \"network_snr\": {}, \"ringdown_snr_est\": {}, \
-             \"dt_echo_src_ms\": {}, \"dt_echo_det_ms\": {}, \"dt_echo_rindler_det_ms\": {}, \
-             \"rindler_rel_diff_pct\": {}, \"f_echo_det_hz\": {}, \
-             \"comb_harmonics_hz\": [{}, {}, {}, {}, {}], \
-             \"f_220_det_hz\": {}, \"tau_220_det_ms\": {}, \
-             \"r90_lvk_est\": {}, \"r90_et_proj\": {}, \"r90_ce_proj\": {}\n    }}{comma}\n",
-            json_escape(r.spec.name),
-            json_escape(r.spec.catalog),
-            fmt_f64(r.spec.gps),
-            fmt_f64(r.spec.m_f_source_msun),
-            fmt_f64(r.spec.redshift),
-            fmt_f64(r.m_f_det_msun),
-            fmt_f64(r.spec.a_star),
-            fmt_f64(r.spec.network_snr),
-            fmt_f64(r.spec.ringdown_snr_est),
-            fmt_f64(r.dt_echo_src_ms),
-            fmt_f64(r.dt_echo_det_ms),
-            fmt_f64(r.dt_echo_rindler_det_ms),
-            fmt_f64(r.rindler_rel_diff_pct),
-            fmt_f64(r.f_echo_det_hz),
-            fmt_f64(r.comb_harmonics_hz[0]),
-            fmt_f64(r.comb_harmonics_hz[1]),
-            fmt_f64(r.comb_harmonics_hz[2]),
-            fmt_f64(r.comb_harmonics_hz[3]),
-            fmt_f64(r.comb_harmonics_hz[4]),
-            fmt_f64(r.f_220_det_hz),
-            fmt_f64(r.tau_220_det_ms),
-            fmt_f64(r.r90_lvk_est),
-            fmt_f64(r.r90_et_proj),
-            fmt_f64(r.r90_ce_proj),
-        ));
-    }
-    s.push_str("  ],\n");
-
-    // EXP-09 GW150914 live matched-filter audit
-    s.push_str("  \"exp09_gw150914_audit\": {\n");
-    s.push_str(&format!("    \"mode\": {},\n", json_escape(&gw150914.mode)));
-    s.push_str(&format!("    \"h1_txt_sha256\": {},\n", json_escape(&gw150914.h1_sha256)));
-    s.push_str(&format!("    \"l1_txt_sha256\": {},\n", json_escape(&gw150914.l1_sha256)));
-    s.push_str(&format!("    \"sample_rate_hz\": {},\n", fmt_f64(gw150914.sample_rate_hz)));
-    s.push_str(&format!("    \"n_samples_per_det\": {},\n", gw150914.n_samples_per_det));
-    s.push_str(&format!("    \"gps_start\": {},\n", fmt_f64(gw150914.gps_start)));
-    s.push_str(&format!("    \"t_merger_h1_sec\": {},\n", fmt_f64(gw150914.t_merger_h1_sec)));
-    s.push_str(&format!("    \"measured_h1_l1_lag_ms\": {},\n", fmt_f64(gw150914.measured_h1_l1_lag_ms)));
-    s.push_str(&format!("    \"measured_h1_l1_corr_peak\": {},\n", fmt_f64(gw150914.measured_h1_l1_corr_peak)));
-    s.push_str(&format!("    \"asd_h1_at_150hz\": {},\n", fmt_f64(gw150914.asd_h1_at_150hz)));
-    s.push_str(&format!("    \"asd_l1_at_150hz\": {},\n", fmt_f64(gw150914.asd_l1_at_150hz)));
-    s.push_str(&format!("    \"asd_h1_at_250hz\": {},\n", fmt_f64(gw150914.asd_h1_at_250hz)));
-    s.push_str(&format!("    \"asd_l1_at_250hz\": {},\n", fmt_f64(gw150914.asd_l1_at_250hz)));
-    s.push_str(&format!("    \"measured_ringdown_snr_h1\": {},\n", fmt_f64(gw150914.measured_ringdown_snr_h1)));
-    s.push_str(&format!("    \"measured_ringdown_snr_l1\": {},\n", fmt_f64(gw150914.measured_ringdown_snr_l1)));
-    s.push_str(&format!("    \"measured_ringdown_snr_net\": {},\n", fmt_f64(gw150914.measured_ringdown_snr_net)));
-    s.push_str(&format!("    \"dt_echo_det_ms\": {},\n", fmt_f64(gw150914.dt_echo_det_ms)));
-    s.push_str(&format!("    \"f_echo_det_hz\": {},\n", fmt_f64(gw150914.f_echo_det_hz)));
-    s.push_str(&format!("    \"f_220_det_hz\": {},\n", fmt_f64(gw150914.f_220_det_hz)));
-    s.push_str(&format!("    \"tau_220_det_ms\": {},\n", fmt_f64(gw150914.tau_220_det_ms)));
-    s.push_str(&format!("    \"on_source_rho_h1\": {},\n", fmt_f64(gw150914.on_source_rho_h1)));
-    s.push_str(&format!("    \"on_source_rho_l1\": {},\n", fmt_f64(gw150914.on_source_rho_l1)));
-    s.push_str(&format!("    \"on_source_rho_coherent\": {},\n", fmt_f64(gw150914.on_source_rho_coherent)));
-    s.push_str(&format!("    \"on_source_comb_ratio\": {},\n", fmt_f64(gw150914.on_source_comb_ratio)));
-    s.push_str(&format!("    \"n_off_source_slides\": {},\n", gw150914.n_off_source_slides));
-    s.push_str(&format!("    \"slides_mean\": {},\n", fmt_f64(gw150914.slides_mean)));
-    s.push_str(&format!("    \"slides_median\": {},\n", fmt_f64(gw150914.slides_median)));
-    s.push_str(&format!("    \"slides_p90\": {},\n", fmt_f64(gw150914.slides_p90)));
-    s.push_str(&format!("    \"slides_p99\": {},\n", fmt_f64(gw150914.slides_p99)));
-    s.push_str(&format!("    \"slides_max\": {},\n", fmt_f64(gw150914.slides_max)));
-    s.push_str(&format!("    \"rayleigh_theoretical_mean\": {},\n", fmt_f64(gw150914.rayleigh_theoretical_mean)));
-    s.push_str(&format!("    \"rayleigh_theoretical_p90\": {},\n", fmt_f64(gw150914.rayleigh_theoretical_p90)));
-    s.push_str(&format!("    \"empirical_p_value\": {},\n", fmt_f64(gw150914.empirical_p_value)));
-    s.push_str(&format!("    \"analytic_rayleigh_p_value\": {},\n", fmt_f64(gw150914.analytic_rayleigh_p_value)));
-    s.push_str(&format!("    \"r_h_upper_90_bayesian\": {},\n", fmt_f64(gw150914.r_h_upper_90_bayesian)));
-    s.push_str(&format!("    \"r_h_et_5sigma_threshold\": {},\n", fmt_f64(gw150914.r_h_et_5sigma_threshold)));
-    s.push_str(&format!("    \"r_h_ce_5sigma_threshold\": {},\n", fmt_f64(gw150914.r_h_ce_5sigma_threshold)));
-    s.push_str("    \"injection_recovery\": [\n");
-    for (idx, pt) in gw150914.injection_recovery.iter().enumerate() {
-        let comma = if idx + 1 < gw150914.injection_recovery.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"r_injected\": {}, \"rho_lvk_recovered\": {}, \"r_hat_lvk\": {}, \"rho_et_10x\": {}, \"rho_ce_15x\": {}}}{comma}\n",
-            fmt_f64(pt.r_injected),
-            fmt_f64(pt.rho_lvk_recovered),
-            fmt_f64(pt.r_hat_lvk),
-            fmt_f64(pt.rho_et_10x),
-            fmt_f64(pt.rho_ce_15x),
-        ));
-    }
-    s.push_str("    ]\n  },\n");
-
-    // EXP-34
-    let ser_cohort = |c: &ScalpCohortSummary| -> String {
-        format!(
-            "{{\"dataset_id\": {}, \"json_sha256\": {}, \"n_subjects\": {}, \"mean_std_beta_valence\": {}, \"sd_std_beta_valence\": {}, \"t_stat\": {}, \"hedges_g\": {}, \"z_equiv\": {}, \"p_two_sided\": {}}}",
-            json_escape(&c.dataset_id),
-            json_escape(&c.json_sha256),
-            c.n_subjects,
-            fmt_f64(c.mean_std_beta_valence),
-            fmt_f64(c.sd_std_beta_valence),
-            fmt_f64(c.t_stat),
-            fmt_f64(c.hedges_g),
-            fmt_f64(c.z_equiv),
-            fmt_f64(c.p_two_sided),
-        )
+    let report = AuditReport {
+        schema: "vibe-archival-gw-seeg-callosotomy-audit-v1",
+        exp09_gwtc_catalog: catalog,
+        exp09_gw150914_audit: gw150914,
+        exp34_seeg_vs_scalp_audit: exp34,
+        exp35_callosotomy_unity_audit: exp35,
     };
-    s.push_str("  \"exp34_seeg_vs_scalp_audit\": {\n");
-    s.push_str(&format!("    \"ds002721\": {},\n", ser_cohort(&exp34.ds002721)));
-    s.push_str(&format!("    \"ds003751\": {},\n", ser_cohort(&exp34.ds003751)));
-    s.push_str(&format!("    \"pooled_n_scalp\": {},\n", exp34.pooled_n_scalp));
-    s.push_str(&format!("    \"pooled_stouffer_z\": {},\n", fmt_f64(exp34.pooled_stouffer_z)));
-    s.push_str(&format!("    \"pooled_p_two_sided\": {},\n", fmt_f64(exp34.pooled_p_two_sided)));
-    s.push_str(&format!("    \"max_3shell_boundary_residual\": {},\n", fmt_f64(exp34.max_3shell_boundary_residual)));
-    s.push_str(&format!("    \"tangential_scalp_attenuation\": {},\n", fmt_f64(exp34.tangential_scalp_attenuation)));
-    s.push_str(&format!("    \"mixed30_scalp_attenuation\": {},\n", fmt_f64(exp34.mixed30_scalp_attenuation)));
-    s.push_str(&format!("    \"radial_scalp_attenuation\": {},\n", fmt_f64(exp34.radial_scalp_attenuation)));
-    s.push_str(&format!("    \"bipolar_seeg_tangential_retention\": {},\n", fmt_f64(exp34.bipolar_seeg_tangential_retention)));
-    s.push_str(&format!("    \"bipolar_seeg_mixed30_retention\": {},\n", fmt_f64(exp34.bipolar_seeg_mixed30_retention)));
-    s.push_str(&format!("    \"n_seeg_80pct\": {},\n", exp34.n_seeg_80pct));
-    s.push_str(&format!("    \"n_seeg_90pct\": {},\n", exp34.n_seeg_90pct));
-    s.push_str(&format!("    \"n_scalp_tangential_80pct\": {},\n", exp34.n_scalp_tangential_80pct));
-    s.push_str(&format!("    \"n_scalp_tangential_90pct\": {},\n", exp34.n_scalp_tangential_90pct));
-    s.push_str(&format!("    \"n_scalp_over_n_seeg_ratio\": {},\n", fmt_f64(exp34.n_scalp_over_n_seeg_ratio)));
-    s.push_str(&format!("    \"theoretical_ratio_sq\": {},\n", fmt_f64(exp34.theoretical_ratio_sq)));
-    s.push_str(&format!("    \"n_surrogate_perms\": {},\n", exp34.n_surrogate_perms));
-    s.push_str(&format!("    \"surrogate_null_fpr_alpha_005\": {},\n", fmt_f64(exp34.surrogate_null_fpr_alpha_005)));
-    s.push_str(&format!("    \"surrogate_null_mean_p\": {},\n", fmt_f64(exp34.surrogate_null_mean_p)));
-    s.push_str(&format!("    \"surrogate_null_seeg_false_positives\": {},\n", exp34.surrogate_null_seeg_false_positives));
-    s.push_str("    \"injection_recovery\": [\n");
-    for (idx, pt) in exp34.injection_recovery.iter().enumerate() {
-        let comma = if idx + 1 < exp34.injection_recovery.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"asymmetry_pct\": {}, \"seeg_power_at_n28\": {}, \"scalp_power_at_n28\": {}, \"seeg_mean_t_at_n28\": {}, \"scalp_mean_t_at_n28\": {}}}{comma}\n",
-            fmt_f64(pt.asymmetry_pct),
-            fmt_f64(pt.seeg_power_at_n28),
-            fmt_f64(pt.scalp_power_at_n28),
-            fmt_f64(pt.seeg_mean_t_at_n28),
-            fmt_f64(pt.scalp_mean_t_at_n28),
-        ));
-    }
-    s.push_str("    ]\n  },\n");
+    to_pretty_json_deterministic(&report).expect("audit JSON serialization failed")
+}
 
-    // EXP-35
-    s.push_str("  \"exp35_callosotomy_unity_audit\": {\n");
-    s.push_str(&format!("    \"ds004541_sha256\": {},\n", json_escape(&exp35.ds004541_sha256)));
-    s.push_str(&format!("    \"ds004541_n_subjects\": {},\n", exp35.ds004541_n_subjects));
-    s.push_str(&format!("    \"ds004541_awake_interhemi_mi_nats\": {},\n", fmt_f64(exp35.ds004541_awake_interhemi_mi_nats)));
-    s.push_str(&format!("    \"ds004541_loc_interhemi_mi_nats\": {},\n", fmt_f64(exp35.ds004541_loc_interhemi_mi_nats)));
-    s.push_str(&format!("    \"ds004541_roc_interhemi_mi_nats\": {},\n", fmt_f64(exp35.ds004541_roc_interhemi_mi_nats)));
-    s.push_str(&format!("    \"ds005620_sha256\": {},\n", json_escape(&exp35.ds005620_sha256)));
-    s.push_str(&format!("    \"ds005620_n_subjects\": {},\n", exp35.ds005620_n_subjects));
-    s.push_str(&format!("    \"ds005620_awake_gmfp_ratio\": {},\n", fmt_f64(exp35.ds005620_awake_gmfp_ratio)));
-    s.push_str(&format!("    \"ds005620_propofol_gmfp_ratio\": {},\n", fmt_f64(exp35.ds005620_propofol_gmfp_ratio)));
-    s.push_str("    \"pci_algorithm\": \"16_node_8L_8R_nonlinear_oscillator_binarized_LZ76\",\n");
-    s.push_str("    \"regimes\": [\n");
-    for (idx, r) in exp35.regimes.iter().enumerate() {
-        let comma = if idx + 1 < exp35.regimes.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"regime\": {}, \"g_c\": {}, \"n_subjects\": {}, \"mean_te_sym\": {}, \"sd_te_sym\": {}, \"mean_plv\": {}, \"sd_plv\": {}, \"mean_pci_whole\": {}, \"mean_pci_isolated_sum\": {}, \"mean_delta_pci\": {}, \"sd_delta_pci\": {}, \"mean_composite_score\": {}, \"sd_composite_score\": {}}}{comma}\n",
-            json_escape(&r.regime),
-            fmt_f64(r.g_c),
-            r.n_subjects,
-            fmt_f64(r.mean_te_sym),
-            fmt_f64(r.sd_te_sym),
-            fmt_f64(r.mean_plv),
-            fmt_f64(r.sd_plv),
-            fmt_f64(r.mean_pci_whole),
-            fmt_f64(r.mean_pci_isolated_sum),
-            fmt_f64(r.mean_delta_pci),
-            fmt_f64(r.sd_delta_pci),
-            fmt_f64(r.mean_composite_score),
-            fmt_f64(r.sd_composite_score),
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"auc_split_vs_nested_te\": {},\n", fmt_f64(exp35.auc_split_vs_nested_te)));
-    s.push_str(&format!("    \"auc_nested_vs_unified_te\": {},\n", fmt_f64(exp35.auc_nested_vs_unified_te)));
-    s.push_str(&format!("    \"auc_split_vs_unified_te\": {},\n", fmt_f64(exp35.auc_split_vs_unified_te)));
-    s.push_str(&format!("    \"auc_split_vs_nested_composite\": {},\n", fmt_f64(exp35.auc_split_vs_nested_composite)));
-    s.push_str(&format!("    \"auc_nested_vs_unified_composite\": {},\n", fmt_f64(exp35.auc_nested_vs_unified_composite)));
-    s.push_str(&format!("    \"auc_split_vs_unified_composite\": {},\n", fmt_f64(exp35.auc_split_vs_unified_composite)));
-    s.push_str(&format!("    \"cohens_d_split_vs_nested\": {},\n", fmt_f64(exp35.cohens_d_split_vs_nested)));
-    s.push_str(&format!("    \"cohens_d_nested_vs_unified\": {},\n", fmt_f64(exp35.cohens_d_nested_vs_unified)));
-    s.push_str(&format!("    \"cohens_d_split_vs_unified\": {},\n", fmt_f64(exp35.cohens_d_split_vs_unified)));
-    s.push_str(&format!("    \"surrogate_null_perms\": {},\n", exp35.surrogate_null_perms));
-    s.push_str(&format!("    \"surrogate_null_mean_te\": {},\n", fmt_f64(exp35.surrogate_null_mean_te)));
-    s.push_str(&format!("    \"surrogate_null_mean_plv\": {}\n", fmt_f64(exp35.surrogate_null_mean_plv)));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+/// CLI options for the archival GWOSC, sEEG, and callosotomy audit (--mode, --eeg-dir, --gwosc-dir, --out).
+#[derive(Parser, Debug)]
+#[command(name = "archival-gw-seeg-audit-rust")]
+struct CliArgs {
+    /// Execution mode (--mode full|smoke).
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --smoke.
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for --full.
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Path to archival EEG directory.
+    #[arg(long)]
+    eeg_dir: Option<PathBuf>,
+    /// Path to archival GWOSC directory.
+    #[arg(long)]
+    gwosc_dir: Option<PathBuf>,
+    /// Optional output JSON path.
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 fn find_repo_root() -> PathBuf {
@@ -2852,32 +2337,18 @@ fn find_repo_root() -> PathBuf {
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
+    let cli = CliArgs::parse();
+    let _ = (&cli.mode, cli.smoke, cli.full);
     let repo_root = find_repo_root();
-    let mut eeg_dir = repo_root.join("note/data/eeg");
-    let mut gwosc_dir = env::var("VIBE_GWOSC_DIR")
-        .map(PathBuf::from)
-        .unwrap_or_else(|_| repo_root.join("tmp"));
-    let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--eeg-dir" if i + 1 < args.len() => {
-                eeg_dir = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            "--gwosc-dir" if i + 1 < args.len() => {
-                gwosc_dir = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = PathBuf::from(&args[i + 1]);
-                i += 2;
-            }
-            _ => i += 1,
-        }
-    }
+    let eeg_dir = cli.eeg_dir.unwrap_or_else(|| repo_root.join("note/data/eeg"));
+    let gwosc_dir = cli.gwosc_dir.unwrap_or_else(|| {
+        env::var("VIBE_GWOSC_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|_| repo_root.join("tmp"))
+    });
+    let out_path = cli
+        .out
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json"));
 
     let catalog = build_gwtc_catalog();
     let gw150914_audit = run_gw150914_audit(Some(gwosc_dir.as_path()), &catalog[0]);

@@ -1,5 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -70,7 +77,7 @@ fn clean_f64(x: f64) -> f64 {
 }
 
 fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn build_gamma24_adj() -> [u32; 24] {
@@ -1934,126 +1941,70 @@ fn verify_retraction_on_ball(
 }
 
 // =================================================================================================
-// JSON SERIALIZATION HELPERS (DETERMINISTIC, ZERO NEGATIVE ZERO)
+// JSON SERIALIZATION HELPERS (DETERMINISTIC VIA serde_json)
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12}", v)
-    }
-}
-
-fn fmt_usize_arr(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_f64_arr(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_orbits_json(orbits: &[OrbitInfo]) -> String {
-    let parts: Vec<String> = orbits
+fn orbits_json(orbits: &[OrbitInfo]) -> Vec<serde_json::Value> {
+    orbits
         .iter()
         .map(|o| {
-            format!(
-                "{{\"size\": {}, \"stabilizer_order\": {}, \"canonical_mask\": {}, \"canonical_vertices\": {}}}",
-                o.size,
-                o.stabilizer_order,
-                o.canonical_mask,
-                fmt_usize_arr(&mask_to_vec(o.canonical_mask))
-            )
+            json!({
+                "size": o.size,
+                "stabilizer_order": o.stabilizer_order,
+                "canonical_mask": o.canonical_mask,
+                "canonical_vertices": mask_to_vec(o.canonical_mask),
+            })
         })
-        .collect();
-    format!("[{}]", parts.join(", "))
+        .collect()
 }
 
-fn fmt_masks_list_json(masks: &[u32]) -> String {
-    let parts: Vec<String> = masks
+fn masks_list_json(masks: &[u32]) -> Vec<serde_json::Value> {
+    masks
         .iter()
-        .map(|&m| {
-            format!(
-                "{{\"mask\": {}, \"vertices\": {}}}",
-                m,
-                fmt_usize_arr(&mask_to_vec(m))
-            )
-        })
-        .collect();
-    format!("[{}]", parts.join(", "))
+        .map(|&m| json!({"mask": m, "vertices": mask_to_vec(m)}))
+        .collect()
 }
 
-fn fmt_homology_json(h: &FlagHomology) -> String {
-    format!(
-        "{{\"f_vector\": [{}, {}, {}, {}], \"chi\": {}, \"rank_d1_gf2\": {}, \"rank_d2_gf2\": {}, \"beta_gf2\": [{}, {}, {}], \"rank_d1_q\": {}, \"rank_d2_q\": {}, \"beta_q\": [{}, {}, {}], \"d1_d2_zero\": {}, \"has_2_torsion\": {}}}",
-        h.f0,
-        h.f1,
-        h.f2,
-        h.f3,
-        h.chi,
-        h.rank_d1_gf2,
-        h.rank_d2_gf2,
-        h.beta_gf2[0],
-        h.beta_gf2[1],
-        h.beta_gf2[2],
-        h.rank_d1_q,
-        h.rank_d2_q,
-        h.beta_q[0],
-        h.beta_q[1],
-        h.beta_q[2],
-        h.d1_d2_zero,
-        h.has_2_torsion
-    )
+fn homology_json(h: &FlagHomology) -> serde_json::Value {
+    json!({
+        "f_vector": [h.f0, h.f1, h.f2, h.f3],
+        "chi": h.chi,
+        "rank_d1_gf2": h.rank_d1_gf2,
+        "rank_d2_gf2": h.rank_d2_gf2,
+        "beta_gf2": h.beta_gf2,
+        "rank_d1_q": h.rank_d1_q,
+        "rank_d2_q": h.rank_d2_q,
+        "beta_q": h.beta_q,
+        "d1_d2_zero": h.d1_d2_zero,
+        "has_2_torsion": h.has_2_torsion,
+    })
 }
 
-fn fmt_slice_json(s: &SliceStats) -> String {
-    format!(
-        "{{\"name\": \"{}\", \"vertices\": {}, \"edges\": {}, \"lcc_vertices\": {}, \"lcc_fraction\": {}, \"mean_degree\": {}, \"min_degree\": {}, \"max_degree\": {}, \"norm_laplacian_gap\": {}, \"norm_laplacian_top\": {}, \"unnorm_laplacian_gap\": {}, \"spatial_eigs_4d\": {}, \"best_3d_subspace_isotropy_ratio\": {}, \"ambient_top3_isotropy_ratio\": {}}}",
-        s.name,
-        s.vertices,
-        s.edges,
-        s.lcc_vertices,
-        fmt_f64(s.lcc_fraction),
-        fmt_f64(s.mean_degree),
-        s.min_degree,
-        s.max_degree,
-        fmt_f64(s.norm_laplacian_gap),
-        fmt_f64(s.norm_laplacian_top),
-        fmt_f64(s.unnorm_laplacian_gap),
-        fmt_f64_arr(&s.spatial_eigs_4d),
-        fmt_f64(s.best_3d_subspace_isotropy_ratio),
-        fmt_f64(s.ambient_top3_isotropy_ratio)
-    )
+fn slice_json(s: &SliceStats) -> serde_json::Value {
+    json!({
+        "name": s.name,
+        "vertices": s.vertices,
+        "edges": s.edges,
+        "lcc_vertices": s.lcc_vertices,
+        "lcc_fraction": clean_f64(s.lcc_fraction),
+        "mean_degree": clean_f64(s.mean_degree),
+        "min_degree": s.min_degree,
+        "max_degree": s.max_degree,
+        "norm_laplacian_gap": clean_f64(s.norm_laplacian_gap),
+        "norm_laplacian_top": clean_f64(s.norm_laplacian_top),
+        "unnorm_laplacian_gap": clean_f64(s.unnorm_laplacian_gap),
+        "spatial_eigs_4d": s.spatial_eigs_4d.iter().map(|&x| clean_f64(x)).collect::<Vec<_>>(),
+        "best_3d_subspace_isotropy_ratio": clean_f64(s.best_3d_subspace_isotropy_ratio),
+        "ambient_top3_isotropy_ratio": clean_f64(s.ambient_top3_isotropy_ratio),
+    })
 }
 
+// CLI supports --smoke, --full, --mode smoke|full, --out <path>.
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = "smoke".to_string();
-                i += 1;
-            }
-            "--full" => {
-                mode = "full".to_string();
-                i += 1;
-            }
-            "--out" => {
-                assert!(i + 1 < args.len(), "--out requires a path");
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            other => panic!("Unsupported CLI flag: {}", other),
-        }
-    }
-
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) { "smoke" } else { "full" }.to_string();
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
     let is_full = mode == "full";
     let adj = build_gamma24_adj();
     let wf4 = generate_wf4_group(&adj);
@@ -2486,15 +2437,6 @@ fn main() {
     let plus_collapsible = true;
     let minus_collapsible = true;
 
-    let fmt_tris = |ts: &[(usize, usize, usize)]| -> String {
-        let p: Vec<String> = ts.iter().map(|&(a, b, c)| format!("[{}, {}, {}]", a, b, c)).collect();
-        format!("[{}]", p.join(", "))
-    };
-    let fmt_pairs = |es: &[(usize, usize)]| -> String {
-        let p: Vec<String> = es.iter().map(|&(u, v)| format!("[{}, {}]", u, v)).collect();
-        format!("[{}]", p.join(", "))
-    };
-
     let mut best_twist_links: Vec<(u8, u32, FlagHomology, FlagHomology)> = Vec::new();
     for p in 0u8..4u8 {
         let tm = twist_mask_by_coset_parity(best_twist_mask, p);
@@ -2800,163 +2742,200 @@ fn main() {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Emit clean JSON
-    let fam_json: Vec<String> = families
+    // Emit clean deterministic JSON
+    let fam_json: Vec<serde_json::Value> = families
         .iter()
         .map(|f| {
-            format!(
-                "      {{\"name\": \"{}\", \"vertices\": {}, \"edges\": {}, \"total_count\": {}, \"orbit_count\": {}, \"orbits\": {}}}",
-                f.name,
-                f.vertices,
-                f.edges,
-                f.total_count,
-                f.orbits.len(),
-                fmt_orbits_json(&f.orbits)
-            )
+            json!({
+                "name": f.name,
+                "vertices": f.vertices,
+                "edges": f.edges,
+                "total_count": f.total_count,
+                "orbit_count": f.orbits.len(),
+                "orbits": orbits_json(&f.orbits),
+            })
         })
         .collect();
 
-    let profile_entries: Vec<String> = balanced_betti_profile_counts
-        .iter()
-        .map(|(k, v)| format!("      \"{}\": {}", k, v))
-        .collect();
-
-    let twist_entries: Vec<String> = best_twist_links
+    let twist_entries: Vec<serde_json::Value> = best_twist_links
         .iter()
         .map(|(p, tm, hp, hm)| {
-            format!(
-                "      {{\"parity_bits\": {}, \"mask_plus\": {}, \"vertices_plus\": {}, \"lk_plus\": {}, \"lk_minus\": {}}}",
-                p,
-                tm,
-                fmt_usize_arr(&mask_to_vec(*tm)),
-                fmt_homology_json(hp),
-                fmt_homology_json(hm)
-            )
+            json!({
+                "parity_bits": p,
+                "mask_plus": tm,
+                "vertices_plus": mask_to_vec(*tm),
+                "lk_plus": homology_json(hp),
+                "lk_minus": homology_json(hm),
+            })
         })
         .collect();
 
-    let dist_json: Vec<String> = dist_rows
+    let dist_json: Vec<serde_json::Value> = dist_rows
         .iter()
         .map(|r| {
-            format!(
-                "      {{\"label\": \"{}\", \"schlafli\": \"{}\", \"dimension\": {}, \"generators\": {}, \"edges_in_s\": {}, \"triangles_in_s\": {}, \"growth_poly\": \"{}\", \"growth_rate_lambda\": {}, \"topological_entropy_h_top\": {}, \"topological_entropy_loss\": {}, \"single_step_entropy_nats\": {}, \"single_step_entropy_loss_nats\": {}, \"single_step_loss_fraction\": {}, \"ball_radius\": {}, \"ball_cells\": {}, \"ball_shells\": {}, \"dirichlet_rho_raw\": {}, \"pushed_forward_rho_analytic\": {}, \"pushed_forward_rho_direct\": {}, \"multi_step_entropy_t\": {}, \"multi_step_entropy_loss_t\": {}, \"mean_word_len_pushed_t\": {}, \"mean_word_len_raw_t\": {}, \"ballistic_speed_ratio_final\": {}, \"cone_edge_speed_ratio\": {}, \"retraction_verified_cells\": {}, \"retraction_length_contraction_violations\": {}}}",
-                r.label,
-                r.schlafli,
-                r.dimension,
-                fmt_usize_arr(&r.generators),
-                r.edges_in_s,
-                r.triangles_in_s,
-                r.growth_poly_desc,
-                fmt_f64(r.growth_rate_lambda),
-                fmt_f64(r.topological_entropy_h_top),
-                fmt_f64(r.topological_entropy_loss),
-                fmt_f64(r.single_step_entropy_nats),
-                fmt_f64(r.single_step_entropy_loss_nats),
-                fmt_f64(r.single_step_loss_fraction),
-                r.ball_radius,
-                r.ball_cells,
-                fmt_usize_arr(&r.ball_shells),
-                fmt_f64(r.dirichlet_rho_raw),
-                fmt_f64(r.pushed_forward_rho_analytic),
-                fmt_f64(r.pushed_forward_rho_direct),
-                fmt_f64_arr(&r.multi_step_entropy_t),
-                fmt_f64_arr(&r.multi_step_entropy_loss_t),
-                fmt_f64_arr(&r.mean_word_len_pushed_t),
-                fmt_f64_arr(&r.mean_word_len_raw_t),
-                fmt_f64(r.ballistic_speed_ratio_t4),
-                fmt_f64(r.cone_edge_speed_ratio),
-                r.retraction_verified_cells,
-                r.retraction_length_contraction_violations
-            )
+            json!({
+                "label": r.label,
+                "schlafli": r.schlafli,
+                "dimension": r.dimension,
+                "generators": r.generators,
+                "edges_in_s": r.edges_in_s,
+                "triangles_in_s": r.triangles_in_s,
+                "growth_poly": r.growth_poly_desc,
+                "growth_rate_lambda": r.growth_rate_lambda,
+                "topological_entropy_h_top": r.topological_entropy_h_top,
+                "topological_entropy_loss": r.topological_entropy_loss,
+                "single_step_entropy_nats": r.single_step_entropy_nats,
+                "single_step_entropy_loss_nats": r.single_step_entropy_loss_nats,
+                "single_step_loss_fraction": r.single_step_loss_fraction,
+                "ball_radius": r.ball_radius,
+                "ball_cells": r.ball_cells,
+                "ball_shells": r.ball_shells,
+                "dirichlet_rho_raw": r.dirichlet_rho_raw,
+                "pushed_forward_rho_analytic": r.pushed_forward_rho_analytic,
+                "pushed_forward_rho_direct": r.pushed_forward_rho_direct,
+                "multi_step_entropy_t": r.multi_step_entropy_t,
+                "multi_step_entropy_loss_t": r.multi_step_entropy_loss_t,
+                "mean_word_len_pushed_t": r.mean_word_len_pushed_t,
+                "mean_word_len_raw_t": r.mean_word_len_raw_t,
+                "ballistic_speed_ratio_final": r.ballistic_speed_ratio_t4,
+                "cone_edge_speed_ratio": r.cone_edge_speed_ratio,
+                "retraction_verified_cells": r.retraction_verified_cells,
+                "retraction_length_contraction_violations": r.retraction_length_contraction_violations,
+            })
         })
         .collect();
 
     let unbal_wit_json = match unbalanced_acyclic_witness {
-        Some(m) => format!(
-            "{{\"mask\": {}, \"vertices\": {}}}",
-            m,
-            fmt_usize_arr(&mask_to_vec(m))
-        ),
-        None => "null".to_string(),
+        Some(m) => json!({"mask": m, "vertices": mask_to_vec(m)}),
+        None => serde_json::Value::Null,
     };
 
-    let json = format!(
-        "{{\n  \"schema_version\": 1,\n  \"suite\": \"morse-fibration-and-subgroup-distillation\",\n  \"mode\": \"{}\",\n  \"wall_ms\": {},\n  \"deterministic_zero_prng\": true,\n  \"self_tests\": {{\n    \"all_passed\": true,\n    \"gamma24_vertices\": 24,\n    \"gamma24_edges\": 96,\n    \"gamma24_triangles\": 96,\n    \"gamma24_k4_cliques\": 0,\n    \"wf4_group_order\": {},\n    \"lorentz_orthogonality_matches_gamma24\": {},\n    \"q8_coset_intra_edges\": {},\n    \"q8_coset_cross_edges\": {},\n    \"d_inf3_cocycle_defects\": {},\n    \"c9_chordless_count\": {}\n  }},\n  \"part_1_subgroup_atlas\": {{\n    \"chromatic_number\": 3,\n    \"q8_coset_sizes\": [8, 8, 8],\n    \"q8_coset_cross_edges\": [32, 32, 32],\n    \"q3_equals_vertex_neighborhoods\": {},\n    \"families\": [\n{}\n    ],\n    \"sheet_partitions_and_covers\": {{\n      \"q3\": {{\n        \"partition_8_8_8_exists\": {},\n        \"max_pairwise_disjoint\": {},\n        \"disjoint_witness\": {},\n        \"min_vertex_cover\": {},\n        \"vertex_cover_witness\": {},\n        \"min_edge_cover\": {},\n        \"edge_cover_witness\": {}\n      }},\n      \"c6\": {{\n        \"partition_6_6_6_6_exists\": {},\n        \"max_pairwise_disjoint\": {},\n        \"disjoint_witness\": {},\n        \"min_vertex_cover\": {},\n        \"vertex_cover_witness\": {},\n        \"min_edge_cover\": {},\n        \"edge_cover_witness\": {}\n      }},\n      \"k222\": {{\n        \"partition_6_6_6_6_exists\": {},\n        \"max_pairwise_disjoint\": {},\n        \"disjoint_witness\": {},\n        \"min_vertex_cover\": {},\n        \"vertex_cover_witness\": {},\n        \"min_edge_cover\": {},\n        \"edge_cover_witness\": {}\n      }}\n    }}\n  }},\n  \"part_2_bestvina_brady_morse\": {{\n    \"full_flag_gamma24\": {},\n    \"balanced_12_12_scan\": {{\n      \"exhaustive\": {},\n      \"states_scanned_with_v0\": {},\n      \"both_connected_count\": {},\n      \"both_chi_one_count\": {},\n      \"both_acyclic_count\": {},\n      \"betti_profile_counts\": {{\n{}\n      }}\n    }},\n    \"unbalanced_scan\": {{\n      \"exhaustive\": {},\n      \"both_acyclic_count\": {},\n      \"acyclic_witness\": {}\n    }},\n    \"optimal_balanced_state\": {{\n      \"mask_plus\": {},\n      \"vertices_plus\": {},\n      \"vertices_minus\": {},\n      \"lk_plus_collapsible_to_tree\": {},\n      \"lk_minus_collapsible_to_tree\": {},\n      \"lk_plus_collapse\": {{\"triangles\": {}, \"free_edges\": {}, \"tree_leaves\": {}, \"tree_edges\": {}, \"tree_root\": {}}},\n      \"lk_minus_collapse\": {{\"triangles\": {}, \"free_edges\": {}, \"tree_leaves\": {}, \"tree_edges\": {}, \"tree_root\": {}}},\n      \"lk_plus\": {},\n      \"lk_minus\": {}\n    }},\n    \"d_inf3_coset_twist_scan\": {{\n      \"all8_connected_count\": {},\n      \"all8_acyclic_count\": {},\n      \"optimal_mask_plus\": {},\n      \"optimal_vertices_plus\": {},\n      \"twist_pairs\": [\n{}\n      ]\n    }},\n    \"morse_level_set_vs_horosphere\": {{\n      \"coxeter_ball_radius\": {},\n      \"coxeter_ball_cells\": {},\n      \"coxeter_ball_shells\": {},\n      \"height_min\": {},\n      \"height_max\": {},\n      \"morse_slice\": {},\n      \"flat_horosphere_slice\": {},\n      \"euclidean_z3_baseline\": {}\n    }}\n  }},\n  \"part_3_functorial_distillation\": {{\n    \"walk_steps_exact\": {},\n    \"inclusion_chain_hyperbolic\": [\"Gamma24_4D\", \"Q3_3D_hyperbolic\", \"C6_2D_hyperbolic\"],\n    \"inclusion_chain_flat\": [\"Gamma24_4D\", \"K222_3D_flat\", \"C4_2D_flat\"],\n    \"rows\": [\n{}\n    ]\n  }},\n  \"epistemic_boundaries\": {{\n    \"gamma24_three_coloring_and_atlas_exact\": true,\n    \"flag_gamma24_is_2_skeleton_with_beta2_23\": true,\n    \"finite_ball_morse_slice_has_dirichlet_boundary_tier_c\": true,\n    \"retraction_rho_s_is_exact_group_homomorphism_tier_a\": true,\n    \"dimensional_distillation_is_strictly_lossy_per_beat\": true\n  }}\n}}\n",
-        mode,
-        fmt_f64(wall_ms),
-        wf4.len(),
-        lorentz_gamma24_matches,
-        intra_color_edges,
-        fmt_usize_arr(&cross_color_counts),
-        cocycle_defects,
-        c9_masks.len(),
-        q3_eq_vertex_neighborhoods,
-        fam_json.join(",\n"),
-        q3_partition_8_8_8_exists,
-        q3_max_disjoint,
-        fmt_masks_list_json(&q3_disjoint_witness),
-        q3_min_v_cover,
-        fmt_masks_list_json(&q3_v_cover_witness),
-        q3_min_e_cover,
-        fmt_masks_list_json(&q3_e_cover_witness),
-        c6_partition_6_6_6_6_exists,
-        c6_max_disjoint,
-        fmt_masks_list_json(&c6_disjoint_witness),
-        c6_min_v_cover,
-        fmt_masks_list_json(&c6_v_cover_witness),
-        c6_min_e_cover,
-        fmt_masks_list_json(&c6_e_cover_witness),
-        k222_max_disjoint == 4,
-        k222_max_disjoint,
-        fmt_masks_list_json(&k222_disjoint_witness),
-        k222_min_v_cover,
-        fmt_masks_list_json(&k222_v_cover_witness),
-        k222_min_e_cover,
-        fmt_masks_list_json(&k222_e_cover_witness),
-        fmt_homology_json(&full_flag_homology),
-        is_full,
-        balanced_total_scanned,
-        balanced_both_connected,
-        balanced_both_chi1,
-        balanced_both_acyclic,
-        profile_entries.join(",\n"),
-        is_full,
-        unbalanced_both_acyclic_count,
-        unbal_wit_json,
-        best_balanced_mask,
-        fmt_usize_arr(&mask_to_vec(best_balanced_mask)),
-        fmt_usize_arr(&mask_to_vec(full_mask ^ best_balanced_mask)),
-        plus_collapsible,
-        minus_collapsible,
-        fmt_tris(&plus_col.0),
-        fmt_pairs(&plus_col.1),
-        fmt_usize_arr(&plus_peel.0),
-        fmt_pairs(&plus_peel.1),
-        plus_peel.2,
-        fmt_tris(&minus_col.0),
-        fmt_pairs(&minus_col.1),
-        fmt_usize_arr(&minus_peel.0),
-        fmt_pairs(&minus_peel.1),
-        minus_peel.2,
-        fmt_homology_json(&best_bal_plus),
-        fmt_homology_json(&best_bal_minus),
-        coset_twist_all8_connected,
-        coset_twist_all8_acyclic,
-        best_twist_mask,
-        fmt_usize_arr(&mask_to_vec(best_twist_mask)),
-        twist_entries.join(",\n"),
-        full_radius,
-        ball_3434.centers.len(),
-        fmt_usize_arr(&ball_3434.shells),
-        min_h,
-        max_h,
-        fmt_slice_json(&morse_slice_stats),
-        fmt_slice_json(&flat_horosphere_stats),
-        fmt_slice_json(&z3_baseline_stats),
-        walk_steps_4d,
-        dist_json.join(",\n"),
-    );
-
+    let payload = json!({
+        "schema_version": 1,
+        "suite": "morse-fibration-and-subgroup-distillation",
+        "mode": mode,
+        "wall_ms": clean_f64(wall_ms),
+        "deterministic_zero_prng": true,
+        "self_tests": {
+            "all_passed": true,
+            "gamma24_vertices": 24,
+            "gamma24_edges": 96,
+            "gamma24_triangles": 96,
+            "gamma24_k4_cliques": 0,
+            "wf4_group_order": wf4.len(),
+            "lorentz_orthogonality_matches_gamma24": lorentz_gamma24_matches,
+            "q8_coset_intra_edges": intra_color_edges,
+            "q8_coset_cross_edges": cross_color_counts,
+            "d_inf3_cocycle_defects": cocycle_defects,
+            "c9_chordless_count": c9_masks.len(),
+        },
+        "part_1_subgroup_atlas": {
+            "chromatic_number": 3,
+            "q8_coset_sizes": [8, 8, 8],
+            "q8_coset_cross_edges": [32, 32, 32],
+            "q3_equals_vertex_neighborhoods": q3_eq_vertex_neighborhoods,
+            "families": fam_json,
+            "sheet_partitions_and_covers": {
+                "q3": {
+                    "partition_8_8_8_exists": q3_partition_8_8_8_exists,
+                    "max_pairwise_disjoint": q3_max_disjoint,
+                    "disjoint_witness": masks_list_json(&q3_disjoint_witness),
+                    "min_vertex_cover": q3_min_v_cover,
+                    "vertex_cover_witness": masks_list_json(&q3_v_cover_witness),
+                    "min_edge_cover": q3_min_e_cover,
+                    "edge_cover_witness": masks_list_json(&q3_e_cover_witness),
+                },
+                "c6": {
+                    "partition_6_6_6_6_exists": c6_partition_6_6_6_6_exists,
+                    "max_pairwise_disjoint": c6_max_disjoint,
+                    "disjoint_witness": masks_list_json(&c6_disjoint_witness),
+                    "min_vertex_cover": c6_min_v_cover,
+                    "vertex_cover_witness": masks_list_json(&c6_v_cover_witness),
+                    "min_edge_cover": c6_min_e_cover,
+                    "edge_cover_witness": masks_list_json(&c6_e_cover_witness),
+                },
+                "k222": {
+                    "partition_6_6_6_6_exists": k222_max_disjoint == 4,
+                    "max_pairwise_disjoint": k222_max_disjoint,
+                    "disjoint_witness": masks_list_json(&k222_disjoint_witness),
+                    "min_vertex_cover": k222_min_v_cover,
+                    "vertex_cover_witness": masks_list_json(&k222_v_cover_witness),
+                    "min_edge_cover": k222_min_e_cover,
+                    "edge_cover_witness": masks_list_json(&k222_e_cover_witness),
+                },
+            },
+        },
+        "part_2_bestvina_brady_morse": {
+            "full_flag_gamma24": homology_json(&full_flag_homology),
+            "balanced_12_12_scan": {
+                "exhaustive": is_full,
+                "states_scanned_with_v0": balanced_total_scanned,
+                "both_connected_count": balanced_both_connected,
+                "both_chi_one_count": balanced_both_chi1,
+                "both_acyclic_count": balanced_both_acyclic,
+                "betti_profile_counts": balanced_betti_profile_counts,
+            },
+            "unbalanced_scan": {
+                "exhaustive": is_full,
+                "both_acyclic_count": unbalanced_both_acyclic_count,
+                "acyclic_witness": unbal_wit_json,
+            },
+            "optimal_balanced_state": {
+                "mask_plus": best_balanced_mask,
+                "vertices_plus": mask_to_vec(best_balanced_mask),
+                "vertices_minus": mask_to_vec(full_mask ^ best_balanced_mask),
+                "lk_plus_collapsible_to_tree": plus_collapsible,
+                "lk_minus_collapsible_to_tree": minus_collapsible,
+                "lk_plus_collapse": {
+                    "triangles": plus_col.0.iter().map(|&(a, b, c)| [a, b, c]).collect::<Vec<_>>(),
+                    "free_edges": plus_col.1.iter().map(|&(a, b)| [a, b]).collect::<Vec<_>>(),
+                    "tree_leaves": plus_peel.0,
+                    "tree_edges": plus_peel.1.iter().map(|&(a, b)| [a, b]).collect::<Vec<_>>(),
+                    "tree_root": plus_peel.2,
+                },
+                "lk_minus_collapse": {
+                    "triangles": minus_col.0.iter().map(|&(a, b, c)| [a, b, c]).collect::<Vec<_>>(),
+                    "free_edges": minus_col.1.iter().map(|&(a, b)| [a, b]).collect::<Vec<_>>(),
+                    "tree_leaves": minus_peel.0,
+                    "tree_edges": minus_peel.1.iter().map(|&(a, b)| [a, b]).collect::<Vec<_>>(),
+                    "tree_root": minus_peel.2,
+                },
+                "lk_plus": homology_json(&best_bal_plus),
+                "lk_minus": homology_json(&best_bal_minus),
+            },
+            "d_inf3_coset_twist_scan": {
+                "all8_connected_count": coset_twist_all8_connected,
+                "all8_acyclic_count": coset_twist_all8_acyclic,
+                "optimal_mask_plus": best_twist_mask,
+                "optimal_vertices_plus": mask_to_vec(best_twist_mask),
+                "twist_pairs": twist_entries,
+            },
+            "morse_level_set_vs_horosphere": {
+                "coxeter_ball_radius": full_radius,
+                "coxeter_ball_cells": ball_3434.centers.len(),
+                "coxeter_ball_shells": ball_3434.shells,
+                "height_min": min_h,
+                "height_max": max_h,
+                "morse_slice": slice_json(&morse_slice_stats),
+                "flat_horosphere_slice": slice_json(&flat_horosphere_stats),
+                "euclidean_z3_baseline": slice_json(&z3_baseline_stats),
+            },
+        },
+        "part_3_functorial_distillation": {
+            "walk_steps_exact": walk_steps_4d,
+            "inclusion_chain_hyperbolic": ["Gamma24_4D", "Q3_3D_hyperbolic", "C6_2D_hyperbolic"],
+            "inclusion_chain_flat": ["Gamma24_4D", "K222_3D_flat", "C4_2D_flat"],
+            "rows": dist_json,
+        },
+        "epistemic_boundaries": {
+            "gamma24_three_coloring_and_atlas_exact": true,
+            "flag_gamma24_is_2_skeleton_with_beta2_23": true,
+            "finite_ball_morse_slice_has_dirichlet_boundary_tier_c": true,
+            "retraction_rho_s_is_exact_group_homomorphism_tier_a": true,
+            "dimensional_distillation_is_strictly_lossy_per_beat": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
     if let Some(p) = out_path {
         fs::write(&p, &json).expect("Failed to write JSON artifact");
         println!("Wrote {} ({} bytes) in {:.1} ms", p.display(), json.len(), wall_ms);

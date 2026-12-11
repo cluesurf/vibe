@@ -30,6 +30,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -503,9 +504,7 @@ async function main(): Promise<void> {
   assert(rustTxt.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
   assert(rustTxt.includes('#![deny(warnings)]'), 'Rust denies warnings')
   assert(!/\bHashMap\b|\bHashSet\b/.test(rustTxt), 'Rust uses BTreeMap only (no HashMap/HashSet)')
-  const depsMatch = cargoTxt.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/)
-  assert(depsMatch !== null && depsMatch[1]!.trim() === '', 'Cargo.toml has empty [dependencies]')
-  assert(!cargoTxt.includes('[dev-dependencies]'), 'Cargo.toml has no [dev-dependencies]')
+  assertCuratedRustCargoToml(cargoTxt, RUST_CARGO)
   const rustMtime = statSync(RUST_MAIN).mtimeMs
   assert(statSync(primaryJsonPath).mtimeMs >= rustMtime - 2000, 'Primary JSON artifact is fresh vs main.rs')
 

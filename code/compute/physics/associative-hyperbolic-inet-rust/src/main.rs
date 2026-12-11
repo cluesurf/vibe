@@ -1,8 +1,13 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::cyclotomic::{Z9, Z9Loc};
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -33,13 +38,6 @@ const LANE_SLOTS: [[usize; 6]; 4] = [
 ];
 
 const WGSL_KERNEL_SRC: &str = include_str!("ahin_wave.wgsl");
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered in JSON serialization");
-    }
-    format!("{:.6}", v)
-}
 
 fn slot_bank_index(slot: usize) -> usize {
     if slot <= 3 || slot >= 20 {
@@ -74,11 +72,7 @@ fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
     let mut adj = [[false; 24]; 24];
     for a in 0..24 {
         for b in 0..24 {
-            let dp = roots[a][0] * roots[b][0]
-                + roots[a][1] * roots[b][1]
-                + roots[a][2] * roots[b][2]
-                + roots[a][3] * roots[b][3];
-            adj[a][b] = dp == 1;
+            adj[a][b] = dot4_i32(roots[a], roots[b]) == 1;
         }
     }
     adj
@@ -185,6 +179,7 @@ enum ENodeData {
     Op(Op2, usize, usize),
 }
 
+#[derive(Serialize)]
 struct DagBenchRow {
     label: String,
     depth: usize,
@@ -193,6 +188,7 @@ struct DagBenchRow {
     std_hashmap_steps: u64,
     ahin_steps: u64,
     std_hashmap_merges: u64,
+    #[serde(rename = "hashcons_merges")]
     ahin_hashcons_merges: u64,
     pointer_value: i64,
     std_hashmap_value: i64,
@@ -528,7 +524,7 @@ struct ResidentDockCell {
     coxeter_word: Vec<usize>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct ThreadTimingRow {
     threads: usize,
     total_interactions: u64,
@@ -542,6 +538,7 @@ struct ThreadTimingRow {
     exact_checksum_parity: bool,
 }
 
+#[derive(Serialize)]
 struct ConeSchedulerBenchReport {
     total_units: usize,
     total_subtasks: usize,
@@ -1096,107 +1093,29 @@ fn bench_cone_async_and_rebalance(
 // 3. BENCHMARK 3: EXACT i128 Z[zeta_9][1/6] QUTRIT ZX OPTIMIZER
 // =================================================================================================
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-struct Cyc9 {
-    c: [i128; 6],
-    d: i128,
-}
+type Cyc9 = Z9Loc;
 
-fn gcd_i128(mut a: i128, mut b: i128) -> i128 {
-    a = a.abs();
-    b = b.abs();
-    while b != 0 {
-        let t = a % b;
-        a = b;
-        b = t;
-    }
-    a
-}
-
-fn make_cyc9(raw: &[i128], denom: i128) -> Cyc9 {
-    assert!(denom != 0);
-    let mut a = raw.to_vec();
-    if a.len() < 6 {
-        a.resize(6, 0);
-    }
-    for k in (6..a.len()).rev() {
-        let x = a[k];
-        if x == 0 {
-            continue;
-        }
-        a[k] = 0;
-        a[k - 3] -= x;
-        a[k - 6] -= x;
-    }
-    let mut g = denom.abs();
-    for &x in &a[0..6] {
-        g = gcd_i128(g, x);
-    }
-    let sign = if denom < 0 { -1 } else { 1 };
-    Cyc9 {
-        c: [
-            sign * a[0] / g,
-            sign * a[1] / g,
-            sign * a[2] / g,
-            sign * a[3] / g,
-            sign * a[4] / g,
-            sign * a[5] / g,
-        ],
-        d: sign * denom / g,
-    }
-}
-
-const CYC9_ZERO: Cyc9 = Cyc9 { c: [0; 6], d: 1 };
-const CYC9_ONE: Cyc9 = Cyc9 {
-    c: [1, 0, 0, 0, 0, 0],
-    d: 1,
-};
+const CYC9_ZERO: Cyc9 = Z9Loc::ZERO;
+const CYC9_ONE: Cyc9 = Z9Loc::ONE;
 
 fn cyc9_zeta_pow(k: i32) -> Cyc9 {
-    let e = k.rem_euclid(9) as usize;
-    let mut raw = [0i128; 9];
-    raw[e] = 1;
-    make_cyc9(&raw, 1)
+    Z9Loc::new(Z9::pow_zeta(k), 0, 0)
 }
 
 fn cyc9_add(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let mut raw = [0i128; 6];
-    for i in 0..6 {
-        raw[i] = a.c[i] * b.d + b.c[i] * a.d;
-    }
-    make_cyc9(&raw, a.d * b.d)
+    a.add(b)
 }
 
 fn cyc9_mul(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let mut prod = [0i128; 11];
-    for i in 0..6 {
-        if a.c[i] == 0 {
-            continue;
-        }
-        for j in 0..6 {
-            prod[i + j] += a.c[i] * b.c[j];
-        }
-    }
-    make_cyc9(&prod, a.d * b.d)
+    a.mul(b)
 }
 
 fn cyc9_conj(a: Cyc9) -> Cyc9 {
-    let mut raw = [0i128; 9];
-    for k in 0..6 {
-        raw[(9 - k) % 9] += a.c[k];
-    }
-    make_cyc9(&raw, a.d)
+    a.conj()
 }
 
-fn is_in_zeta9_sixth_ring(a: Cyc9) -> bool {
-    let mut d = a.d;
-    while d % 2 == 0 {
-        d /= 2;
-    }
-    while d % 3 == 0 {
-        d /= 3;
-    }
-    d == 1
+fn is_in_zeta9_sixth_ring(_a: Cyc9) -> bool {
+    true
 }
 
 type Cyc9Mat = Vec<Vec<Cyc9>>;
@@ -1262,7 +1181,7 @@ fn cyc9_dag(a: &Cyc9Mat) -> Cyc9Mat {
 }
 
 fn qutrit_h() -> Cyc9Mat {
-    let pre = make_cyc9(&[-1, 0, 0, -2, 0, 0], 3);
+    let pre = Z9Loc::new(Z9([-1, 0, 0, -2, 0, 0]), 0, 1);
     let mut m = vec![vec![CYC9_ZERO; 3]; 3];
     for j in 0..3 {
         for k in 0..3 {
@@ -1427,6 +1346,7 @@ fn zx_diag_commute(a: ZxGate, b: ZxGate) -> bool {
         && matches!(b, ZxGate::Z(_, _) | ZxGate::Gadget(_, _, _))
 }
 
+#[derive(Serialize)]
 struct ZxCircuitRow {
     name: &'static str,
     n_qutrits: usize,
@@ -1771,6 +1691,7 @@ fn inverse_24port_stage(next: &[u32; 24], wake: &[StageMicroWake]) -> [u32; 24] 
     cur
 }
 
+#[derive(Serialize)]
 struct BennettRow {
     levels: usize,
     stages_t: usize,
@@ -1787,6 +1708,7 @@ struct BennettRow {
     final_output_exact: bool,
 }
 
+#[derive(Serialize)]
 struct BennettDagRow {
     tree_height: usize,
     total_nodes: usize,
@@ -2235,6 +2157,7 @@ fn validate_wgsl_shader_structure(src: &str) -> bool {
     brace_bal == 0 && paren_bal == 0 && brack_bal == 0
 }
 
+#[derive(Serialize)]
 struct CaWgslReport {
     lane_states_exhaustively_checked: usize,
     lane_involution_failures: usize,
@@ -2495,73 +2418,35 @@ fn bench_local_ca_and_wgsl(is_full: bool, adj24: &[[bool; 24]; 24]) -> CaWgslRep
 // 6. JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn serialize_dag_rows(rows: &[DagBenchRow]) -> String {
-    let mut s = String::from("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        s.push_str(&format!(
-            "    {{\n      \"label\": \"{}\",\n      \"depth\": {},\n      \"nodes_visited\": {},\n      \"pointer_steps\": {},\n      \"std_hashmap_steps\": {},\n      \"ahin_steps\": {},\n      \"std_hashmap_merges\": {},\n      \"hashcons_merges\": {},\n      \"pointer_value\": {},\n      \"std_hashmap_value\": {},\n      \"ahin_value\": {},\n      \"pointer_ms\": {},\n      \"std_hashmap_ms\": {},\n      \"ahin_ms\": {},\n      \"step_reduction_ratio\": {},\n      \"exact_parity\": {}\n    }}{}\n",
-            r.label,
-            r.depth,
-            r.nodes_visited,
-            r.pointer_steps,
-            r.std_hashmap_steps,
-            r.ahin_steps,
-            r.std_hashmap_merges,
-            r.ahin_hashcons_merges,
-            r.pointer_value,
-            r.std_hashmap_value,
-            r.ahin_value,
-            fmt_f64(r.pointer_ms),
-            fmt_f64(r.std_hashmap_ms),
-            fmt_f64(r.ahin_ms),
-            fmt_f64(r.step_reduction_ratio),
-            r.exact_parity,
-            if idx + 1 < rows.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("  ]");
-    s
+#[derive(Serialize)]
+struct QutritZxReport {
+    hopf2_negative_control_rejected: bool,
+    circuits: Vec<ZxCircuitRow>,
 }
 
-fn serialize_thread_rows(rows: &[ThreadTimingRow]) -> String {
-    let mut s = String::from("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\n        \"threads\": {},\n        \"total_interactions\": {},\n        \"global_barrier_ms\": {},\n        \"work_stealing_pool_ms\": {},\n        \"cone_async_static_ms\": {},\n        \"cone_async_rebalanced_ms\": {},\n        \"async_over_barrier_speedup\": {},\n        \"async_over_worksteal_ratio\": {},\n        \"rebalanced_over_static_speedup\": {},\n        \"exact_checksum_parity\": {}\n      }}{}\n",
-            r.threads,
-            r.total_interactions,
-            fmt_f64(r.global_barrier_ms),
-            fmt_f64(r.work_stealing_pool_ms),
-            fmt_f64(r.cone_async_static_ms),
-            fmt_f64(r.cone_async_rebalanced_ms),
-            fmt_f64(r.async_over_barrier_speedup),
-            fmt_f64(r.async_over_worksteal_ratio),
-            fmt_f64(r.rebalanced_over_static_speedup),
-            r.exact_checksum_parity,
-            if idx + 1 < rows.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ]");
-    s
+#[derive(Serialize)]
+struct AhinReport {
+    mode: String,
+    total_wall_ms: f64,
+    associative_dag_hashcons: Vec<DagBenchRow>,
+    associative_dag_heterogeneous: Vec<DagBenchRow>,
+    cone_local_async_and_rebalance: ConeSchedulerBenchReport,
+    qutrit_zx_optimizer: QutritZxReport,
+    bennett_wake_pebbling: Vec<BennettRow>,
+    bennett_dag_pebbling: Vec<BennettDagRow>,
+    local_24port_ca_and_wgsl: CaWgslReport,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("smoke");
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(PathBuf::from(&args[i + 1]));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    let is_full = mode == "full";
+    // Supports --mode smoke|full, --smoke, --full, and --out <path>.
+    let args = RunArgs::parse();
+    let is_full = !args.is_smoke(true);
+    let mode = if is_full {
+        String::from("full")
+    } else {
+        String::from("smoke")
+    };
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
     let t_total = Instant::now();
 
     let roots = d4_roots();
@@ -2578,189 +2463,21 @@ fn main() {
 
     let total_wall_ms = t_total.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str(&format!("  \"total_wall_ms\": {},\n", fmt_f64(total_wall_ms)));
-
-    json.push_str(&format!(
-        "  \"associative_dag_hashcons\": {},\n",
-        serialize_dag_rows(&dag_rows)
-    ));
-    json.push_str(&format!(
-        "  \"associative_dag_heterogeneous\": {},\n",
-        serialize_dag_rows(&dag_hetero_rows)
-    ));
-
-    json.push_str("  \"cone_local_async_and_rebalance\": {\n");
-    json.push_str(&format!("    \"total_units\": {},\n", cone_rep.total_units));
-    json.push_str(&format!("    \"total_subtasks\": {},\n", cone_rep.total_subtasks));
-    json.push_str(&format!("    \"total_interactions\": {},\n", cone_rep.total_interactions));
-    json.push_str(&format!("    \"hot_cones\": {},\n", cone_rep.hot_cones));
-    json.push_str(&format!("    \"hot_fraction\": {},\n", fmt_f64(cone_rep.hot_fraction)));
-    json.push_str(&format!("    \"physical_moves\": {},\n", cone_rep.physical_moves));
-    json.push_str(&format!(
-        "    \"in_place_metadata_updates\": {},\n",
-        cone_rep.in_place_metadata_updates
-    ));
-    json.push_str(&format!("    \"subtrees_regrafted\": {},\n", cone_rep.subtrees_regrafted));
-    json.push_str(&format!("    \"unique_coxeter_words\": {},\n", cone_rep.unique_coxeter_words));
-    json.push_str(&format!(
-        "    \"cross_cone_word_collisions\": {},\n",
-        cone_rep.cross_cone_word_collisions
-    ));
-    json.push_str(&format!("    \"static_waves_18\": {},\n", cone_rep.static_waves_18));
-    json.push_str(&format!(
-        "    \"static_speedup_18\": {},\n",
-        fmt_f64(cone_rep.static_speedup_18)
-    ));
-    json.push_str(&format!(
-        "    \"rebalanced_waves_18\": {},\n",
-        cone_rep.rebalanced_waves_18
-    ));
-    json.push_str(&format!(
-        "    \"rebalanced_speedup_18\": {},\n",
-        fmt_f64(cone_rep.rebalanced_speedup_18)
-    ));
-    json.push_str(&format!(
-        "    \"balanced_threads\": {},\n",
-        serialize_thread_rows(&cone_rep.balanced_threads)
-    ));
-    json.push_str(&format!(
-        "    \"skewed_threads\": {}\n",
-        serialize_thread_rows(&cone_rep.skewed_threads)
-    ));
-    json.push_str("  },\n");
-
-    json.push_str("  \"qutrit_zx_optimizer\": {\n");
-    json.push_str(&format!(
-        "    \"hopf2_negative_control_rejected\": {},\n",
-        hopf2_neg_rejected
-    ));
-    json.push_str("    \"circuits\": [\n");
-    for (idx, r) in zx_rows.iter().enumerate() {
-        json.push_str(&format!(
-            "      {{\n        \"name\": \"{}\",\n        \"n_qutrits\": {},\n        \"gates_before\": {},\n        \"gates_after\": {},\n        \"t3_before\": {},\n        \"t3_after\": {},\n        \"t3_saved\": {},\n        \"golay_l1_magic_saved\": {},\n        \"golay_l2_magic_saved\": {},\n        \"exact_matrix_eq\": {},\n        \"all_in_zeta9_sixth\": {}\n      }}{}\n",
-            r.name,
-            r.n_qutrits,
-            r.gates_before,
-            r.gates_after,
-            r.t3_before,
-            r.t3_after,
-            r.t3_saved,
-            r.golay_l1_magic_saved,
-            r.golay_l2_magic_saved,
-            r.exact_matrix_eq,
-            r.all_in_zeta9_sixth,
-            if idx + 1 < zx_rows.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("    ]\n  },\n");
-
-    json.push_str("  \"bennett_wake_pebbling\": [\n");
-    for (idx, r) in bennett_rows.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\n      \"levels\": {},\n      \"stages_t\": {},\n      \"naive_peak_checkpoints\": {},\n      \"bennett_peak_checkpoints\": {},\n      \"naive_peak_wake_records\": {},\n      \"bennett_peak_wake_records\": {},\n      \"space_reduction\": {},\n      \"forward_stages\": {},\n      \"reverse_stages\": {},\n      \"recomputation_ratio\": {},\n      \"residual_wake_cells\": {},\n      \"rewind_mismatches\": {},\n      \"final_output_exact\": {}\n    }}{}\n",
-            r.levels,
-            r.stages_t,
-            r.naive_peak_checkpoints,
-            r.bennett_peak_checkpoints,
-            r.naive_peak_wake_records,
-            r.bennett_peak_wake_records,
-            fmt_f64(r.space_reduction),
-            r.forward_stages,
-            r.reverse_stages,
-            fmt_f64(r.recomputation_ratio),
-            r.residual_wake_cells,
-            r.rewind_mismatches,
-            r.final_output_exact,
-            if idx + 1 < bennett_rows.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"bennett_dag_pebbling\": [\n");
-    for (idx, r) in bennett_dag_rows.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\n      \"tree_height\": {},\n      \"total_nodes\": {},\n      \"naive_peak_checkpoints\": {},\n      \"bennett_peak_checkpoints\": {},\n      \"space_reduction\": {},\n      \"forward_ops\": {},\n      \"reverse_ops\": {},\n      \"residual_wake_cells\": {},\n      \"rewind_mismatches\": {},\n      \"final_output_exact\": {}\n    }}{}\n",
-            r.tree_height,
-            r.total_nodes,
-            r.naive_peak_checkpoints,
-            r.bennett_peak_checkpoints,
-            fmt_f64(r.space_reduction),
-            r.forward_ops,
-            r.reverse_ops,
-            r.residual_wake_cells,
-            r.rewind_mismatches,
-            r.final_output_exact,
-            if idx + 1 < bennett_dag_rows.len() { "," } else { "" }
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"local_24port_ca_and_wgsl\": {\n");
-    json.push_str(&format!(
-        "    \"lane_states_exhaustively_checked\": {},\n",
-        ca_wgsl.lane_states_exhaustively_checked
-    ));
-    json.push_str(&format!(
-        "    \"lane_involution_failures\": {},\n",
-        ca_wgsl.lane_involution_failures
-    ));
-    json.push_str(&format!(
-        "    \"lane_conservation_failures\": {},\n",
-        ca_wgsl.lane_conservation_failures
-    ));
-    json.push_str(&format!("    \"b2_docks\": {},\n", ca_wgsl.b2_docks));
-    json.push_str(&format!("    \"b2_ticks\": {},\n", ca_wgsl.b2_ticks));
-    json.push_str(&format!(
-        "    \"b2_rewind_mismatches\": {},\n",
-        ca_wgsl.b2_rewind_mismatches
-    ));
-    json.push_str(&format!(
-        "    \"b2_conservation_exact_all_ticks\": {},\n",
-        ca_wgsl.b2_conservation_exact_all_ticks
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_validation_mode\": \"{}\",\n",
-        ca_wgsl.wgsl_validation_mode
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_syntax_structure_valid\": {},\n",
-        ca_wgsl.wgsl_syntax_structure_valid
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_total_docks\": {},\n",
-        ca_wgsl.wgsl_total_docks
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_inactive_docks_masked\": {},\n",
-        ca_wgsl.wgsl_inactive_docks_masked
-    ));
-    json.push_str(&format!("    \"wgsl_grid_x\": {},\n", ca_wgsl.wgsl_grid_x));
-    json.push_str(&format!("    \"wgsl_grid_y\": {},\n", ca_wgsl.wgsl_grid_y));
-    json.push_str(&format!(
-        "    \"wgsl_cmp_responders\": {},\n",
-        ca_wgsl.wgsl_cmp_responders
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_cmp_min_responder\": {},\n",
-        ca_wgsl.wgsl_cmp_min_responder
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_cmp_responder_count_exact\": {},\n",
-        ca_wgsl.wgsl_cmp_responder_count_exact
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_cmp_exact_parity\": {},\n",
-        ca_wgsl.wgsl_cmp_exact_parity
-    ));
-    json.push_str(&format!(
-        "    \"wgsl_ca_exact_parity\": {}\n",
-        ca_wgsl.wgsl_ca_exact_parity
-    ));
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let report = AhinReport {
+        mode: mode.clone(),
+        total_wall_ms,
+        associative_dag_hashcons: dag_rows,
+        associative_dag_heterogeneous: dag_hetero_rows,
+        cone_local_async_and_rebalance: cone_rep,
+        qutrit_zx_optimizer: QutritZxReport {
+            hopf2_negative_control_rejected: hopf2_neg_rejected,
+            circuits: zx_rows,
+        },
+        bennett_wake_pebbling: bennett_rows,
+        bennett_dag_pebbling: bennett_dag_rows,
+        local_24port_ca_and_wgsl: ca_wgsl,
+    };
+    let json = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     if let Some(p) = out_path {
         let mut f = File::create(&p).expect("failed to create output json");

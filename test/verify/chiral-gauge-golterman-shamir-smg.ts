@@ -55,6 +55,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1198,10 +1199,9 @@ function gate7HygieneAndBudgets(): void {
     assert(!forbidden.test(stripped), `Forbidden Lean hygiene token matched: ${forbidden}`)
   }
 
-  // Zero-dependency Cargo.toml check
+  // Curated-dependency Cargo.toml check
   const cargoToml = readFileSync(CARGO_TOML_PATH, 'utf8')
-  const depsSection = /\[dependencies\]([\s\S]*?)(?:\n\[|$)/.exec(cargoToml)
-  assert(depsSection !== null && depsSection[1]!.trim() === '', 'Cargo.toml must have zero external dependencies')
+  assertCuratedRustCargoToml(cargoToml, 'chiral-smg-mirror-audit-rust/Cargo.toml')
 
   // Zero-PRNG Rust source check
   const rustSrc = readFileSync(RUST_SOURCE_PATH, 'utf8')
@@ -1242,9 +1242,9 @@ function gate7HygieneAndBudgets(): void {
   recordGate(
     'CGGS-G7',
     'Tier A',
-    'Lean 4.35.0 Grade-A Hygiene, Zero-Dep Cargo, Zero-PRNG & Open-Source Budgets',
+    'Lean 4.35.0 Grade-A Hygiene, Curated-Dep Cargo, Zero-PRNG & Open-Source Budgets',
     true,
-    `5/5 headline thm_cggs_* theorems, Scope/Does-not-prove verified, 0 forbidden/private tokens, 0-dep Cargo, 0-PRNG Rust, wall=${wallMs.toFixed(0)}ms, RSS=${(rssBytes / 1048576).toFixed(1)}MB`,
+    `5/5 headline thm_cggs_* theorems, Scope/Does-not-prove verified, 0 forbidden/private tokens, curated Cargo deps, 0-PRNG Rust, wall=${wallMs.toFixed(0)}ms, RSS=${(rssBytes / 1048576).toFixed(1)}MB`,
     t0,
   )
 }

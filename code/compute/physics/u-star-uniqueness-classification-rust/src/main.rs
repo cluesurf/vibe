@@ -1,213 +1,37 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
+use base::cyclotomic::{Z9, Z9Loc};
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
 
 // =================================================================================================
-// Minimal complex arithmetic (zero external dependencies, strictly deterministic)
+// CLI arguments (--mode full|smoke --out <path>)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
+#[derive(Parser, Debug)]
+#[command(name = "u-star-uniqueness-classification-rust")]
+struct Cli {
+    /// Execution mode ("full" or "smoke"); passed via --mode
+    #[arg(long, default_value = "full")]
+    mode: String,
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    fn add(self, rhs: Self) -> Self {
-        Self {
-            re: self.re + rhs.re,
-            im: self.im + rhs.im,
-        }
-    }
-
-    fn sub(self, rhs: Self) -> Self {
-        Self {
-            re: self.re - rhs.re,
-            im: self.im - rhs.im,
-        }
-    }
-
-    fn mul(self, rhs: Self) -> Self {
-        Self {
-            re: self.re * rhs.re - self.im * rhs.im,
-            im: self.re * rhs.im + self.im * rhs.re,
-        }
-    }
-
-    fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
+    /// Optional JSON output path; passed via --out
+    #[arg(long)]
+    out: Option<PathBuf>,
 }
 
 // =================================================================================================
-// Exact Z[zeta_9] cyclotomic ring arithmetic (mod z^6 + z^3 + 1 = 0)
+// Exact 3x3 matrix helpers over Z[zeta_9][1/6] (using base::cyclotomic)
 // =================================================================================================
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Z9([i128; 6]);
-
-impl Z9 {
-    const ZERO: Z9 = Z9([0, 0, 0, 0, 0, 0]);
-    const ONE: Z9 = Z9([1, 0, 0, 0, 0, 0]);
-    const ZETA9: Z9 = Z9([0, 1, 0, 0, 0, 0]);
-    const OMEGA: Z9 = Z9([0, 0, 0, 1, 0, 0]);
-    const OMEGA2: Z9 = Z9([-1, 0, 0, -1, 0, 0]);
-    const ZETA9_INV: Z9 = Z9([0, 0, -1, 0, 0, -1]);
-    const TWO_OMEGA_PLUS_ONE: Z9 = Z9([1, 0, 0, 2, 0, 0]);
-
-    fn add(self, b: Self) -> Self {
-        let mut o = [0i128; 6];
-        for i in 0..6 {
-            o[i] = self.0[i] + b.0[i];
-        }
-        Z9(o)
-    }
-
-    fn sub(self, b: Self) -> Self {
-        let mut o = [0i128; 6];
-        for i in 0..6 {
-            o[i] = self.0[i] - b.0[i];
-        }
-        Z9(o)
-    }
-
-    fn scale(self, k: i128) -> Self {
-        let mut o = [0i128; 6];
-        for i in 0..6 {
-            o[i] = self.0[i] * k;
-        }
-        Z9(o)
-    }
-
-    fn conj(self) -> Self {
-        let a = self.0;
-        Z9([
-            a[0] - a[3],
-            -a[2],
-            -a[1],
-            -a[3],
-            a[5] - a[2],
-            a[4] - a[1],
-        ])
-    }
-
-    fn mul(self, b: Self) -> Self {
-        let mut p = [0i128; 11];
-        for i in 0..6 {
-            for j in 0..6 {
-                p[i + j] += self.0[i] * b.0[j];
-            }
-        }
-        Z9([
-            p[0] - p[6] + p[9],
-            p[1] - p[7] + p[10],
-            p[2] - p[8],
-            p[3] - p[6],
-            p[4] - p[7],
-            p[5] - p[8],
-        ])
-    }
-
-    fn is_zero(self) -> bool {
-        self.0.iter().all(|&x| x == 0)
-    }
-}
-
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct Z9Loc {
-    num: Z9,
-    den: i128,
-}
-
-impl Z9Loc {
-    const ZERO: Z9Loc = Z9Loc {
-        num: Z9::ZERO,
-        den: 1,
-    };
-    const ONE: Z9Loc = Z9Loc {
-        num: Z9::ONE,
-        den: 1,
-    };
-
-    fn reduce(num: Z9, den: i128) -> Self {
-        if num.is_zero() {
-            return Self::ZERO;
-        }
-        let mut n = num.0;
-        let mut d = den;
-        if d < 0 {
-            d = -d;
-            for x in &mut n {
-                *x = -*x;
-            }
-        }
-        for &p in &[2i128, 3i128] {
-            while d % p == 0 && n.iter().all(|&x| x % p == 0) {
-                d /= p;
-                for x in &mut n {
-                    *x /= p;
-                }
-            }
-        }
-        Self { num: Z9(n), den: d }
-    }
-
-    fn add(self, b: Self) -> Self {
-        Self::reduce(self.num.scale(b.den).add(b.num.scale(self.den)), self.den * b.den)
-    }
-
-    fn sub(self, b: Self) -> Self {
-        Self::reduce(self.num.scale(b.den).sub(b.num.scale(self.den)), self.den * b.den)
-    }
-
-    fn mul(self, b: Self) -> Self {
-        Self::reduce(self.num.mul(b.num), self.den * b.den)
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            num: self.num.conj(),
-            den: self.den,
-        }
-    }
-}
 
 type Mat3Z9 = [[Z9Loc; 3]; 3];
 
@@ -259,28 +83,9 @@ fn mat3_z9_trace(a: &Mat3Z9) -> Z9Loc {
 // =================================================================================================
 
 fn build_d4_roots() -> [[i32; 4]; 24] {
-    let mut roots = [[0i32; 4]; 24];
-    let mut idx = 0usize;
-    let signs = [1i32, -1i32];
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &signs {
-                for &sj in &signs {
-                    let mut r = [0i32; 4];
-                    r[i] = si;
-                    r[j] = sj;
-                    roots[idx] = r;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    assert_eq!(idx, 24);
-    roots
-}
-
-fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    d4_roots_24()
+        .try_into()
+        .expect("base::d4::d4_roots_24 must return 24 roots")
 }
 
 struct WF4Group {
@@ -299,10 +104,10 @@ fn build_wf4_group(roots: &[[i32; 4]; 24]) -> WF4Group {
 
     let mut simple_perms = [[0u8; 24]; 4];
     for (g_idx, &alpha) in simple_roots.iter().enumerate() {
-        let aa = dot4(alpha, alpha);
+        let aa = dot4_i32(alpha, alpha);
         for slot in 0..24 {
             let v = roots[slot];
-            let two_va = 2 * dot4(v, alpha);
+            let two_va = 2 * dot4_i32(v, alpha);
             let mut img = [0i32; 4];
             for k in 0..4 {
                 let num = two_va * alpha[k];
@@ -362,6 +167,7 @@ fn build_wf4_group(roots: &[[i32; 4]; 24]) -> WF4Group {
 // Part 1: Exact W(F4)^+ Commutant / Bose-Mesner Algebra & Coin Classification
 // =================================================================================================
 
+#[derive(Serialize)]
 struct ConductorAudit {
     m: u32,
     phi_m: u32,
@@ -423,6 +229,7 @@ fn prime_ideal_count_in_cyclotomic(m: u32, p: u32) -> (u32, u32, u32) {
     (e, f, g)
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     wf4_order: usize,
     wf4_plus_order: usize,
@@ -483,7 +290,7 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
             let oid = num_orbits;
             num_orbits += 1;
             let mut size = 0usize;
-            let d = dot4(roots[i], roots[j]);
+            let d = dot4_i32(roots[i], roots[j]);
             for &g_idx in &wf4.plus_indices {
                 let g = &wf4.elements[g_idx];
                 let gi = g[i] as usize;
@@ -492,7 +299,7 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
                 if orbit_id[gidx] == usize::MAX {
                     orbit_id[gidx] = oid;
                     size += 1;
-                    assert_eq!(dot4(roots[gi], roots[gj]), d);
+                    assert_eq!(dot4_i32(roots[gi], roots[gj]), d);
                 }
             }
             orbit_dots.push(d);
@@ -509,7 +316,7 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         let target_dot = shell_dots[s];
         for i in 0..24 {
             for j in 0..24 {
-                if dot4(roots[i], roots[j]) == target_dot {
+                if dot4_i32(roots[i], roots[j]) == target_dot {
                     basis[s][i][j] = 1;
                     if i == 0 {
                         shell_sizes[s] += 1;
@@ -553,14 +360,12 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
                     prod[i][j] = acc;
                 }
             }
-            // Extract coefficient on each shell from row 0
             for c in 0..5 {
                 let sample_j = (0..24)
                     .find(|&j| basis[c][0][j] == 1)
                     .expect("non-empty shell");
                 p_table[a][b][c] = prod[0][sample_j] as i32;
             }
-            // Verify prod == sum_c p[a][b][c] * basis[c] on ALL 576 entries
             for i in 0..24 {
                 for j in 0..24 {
                     let mut recon = 0i64;
@@ -588,7 +393,13 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     assert_eq!(a1_sq, [8, 3, 4, 1, 0]);
 
     // Exact 5-irrep character table P[irrep][shell] for [I, A_{+1}, A_0, A_{-1}, R]
-    let irrep_names = ["V_1_trivial", "V_2_frame", "V_9_quadrupole", "V_4_vector", "V_8_octupole"];
+    let irrep_names = [
+        "V_1_trivial",
+        "V_2_frame",
+        "V_9_quadrupole",
+        "V_4_vector",
+        "V_8_octupole",
+    ];
     let irrep_dims = [1usize, 2, 9, 4, 8];
     let irrep_parities = [1i32, 1, 1, -1, -1];
     let char_p: [[i32; 5]; 5] = [
@@ -600,7 +411,6 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     ];
 
     // Build exact 24-scaled primitive idempotents M_r = 24 * E_r (all exact integers!)
-    // Formula: (24 E_r) = sum_k (d_r * P[r][k] / shell_sizes[k]) * A_k
     let mut idemp24 = [[[0i64; 24]; 24]; 5];
     for r in 0..5 {
         for k in 0..5 {
@@ -633,7 +443,6 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
                 }
             }
         }
-        // Check A_k * (24 E_r) = P[r][k] * (24 E_r)
         for s in 0..5 {
             for i in 0..24 {
                 for j in 0..24 {
@@ -647,7 +456,6 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
             }
         }
     }
-    // Completeness: sum_r (24 E_r) == 24 I
     for i in 0..24 {
         for j in 0..24 {
             let sum_r: i64 = (0..5).map(|r| idemp24[r][i][j]).sum();
@@ -678,43 +486,44 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         [0.0, PI, PI, PI, PI],                           // 24-port Grover coin
     ];
     let opp: [usize; 24] = std::array::from_fn(|i| (0..24).find(|&j| basis[4][i][j] == 1).unwrap());
+    let c_zero = Complex64::new(0.0, 0.0);
+    let c_one = Complex64::new(1.0, 0.0);
     let mut t_max_defect = 0.0f64;
     for thetas in &sample_thetas {
-        let mut m = [[C64::ZERO; 24]; 24];
+        let mut m = [[c_zero; 24]; 24];
         for r in 0..5 {
-            let lam = C64::from_polar(1.0, thetas[r]);
+            let lam = Complex64::from_polar(1.0, thetas[r]);
             for i in 0..24 {
                 for j in 0..24 {
                     let w = (idemp24[r][i][j] as f64) / 24.0;
-                    m[i][j] = m[i][j].add(lam.scale(w));
+                    m[i][j] += lam * w;
                 }
             }
         }
-        // Check R M R == M^T and M^dag M == I
         for i in 0..24 {
             for j in 0..24 {
                 let rmr = m[opp[i]][opp[j]];
                 let mt = m[j][i];
-                t_max_defect = t_max_defect.max(rmr.sub(mt).abs());
-                let mut u = C64::ZERO;
+                t_max_defect = t_max_defect.max((rmr - mt).norm());
+                let mut u = c_zero;
                 for k in 0..24 {
-                    u = u.add(m[k][i].conj().mul(m[k][j]));
+                    u += m[k][i].conj() * m[k][j];
                 }
-                let exp = if i == j { C64::ONE } else { C64::ZERO };
-                t_max_defect = t_max_defect.max(u.sub(exp).abs());
+                let exp = if i == j { c_one } else { c_zero };
+                t_max_defect = t_max_defect.max((u - exp).norm());
             }
         }
     }
 
     // Explicit verification of canonical D and C = D^2 on 24 ports
-    let omega = C64::from_polar(1.0, 2.0 * PI / 3.0);
-    let d_diag = C64::new(2.0, 0.0).add(omega).scale(0.5);
-    let d_off = omega.scale(-0.5);
-    let c_diag = C64::ONE.add(omega).scale(0.5);
-    let c_off = C64::ONE.sub(omega).scale(0.5);
+    let omega = Complex64::from_polar(1.0, 2.0 * PI / 3.0);
+    let d_diag = (Complex64::new(2.0, 0.0) + omega) * 0.5;
+    let d_off = omega * -0.5;
+    let c_diag = (c_one + omega) * 0.5;
+    let c_off = (c_one - omega) * 0.5;
 
-    let mut d_mat = [[C64::ZERO; 24]; 24];
-    let mut c_mat = [[C64::ZERO; 24]; 24];
+    let mut d_mat = [[c_zero; 24]; 24];
+    let mut c_mat = [[c_zero; 24]; 24];
     for i in 0..24 {
         d_mat[i][i] = d_diag;
         d_mat[i][opp[i]] = d_off;
@@ -725,27 +534,27 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     let mut d_sq_err = 0.0f64;
     for i in 0..24 {
         for j in 0..24 {
-            let mut dd = C64::ZERO;
-            let mut d2 = C64::ZERO;
+            let mut dd = c_zero;
+            let mut d2 = c_zero;
             for k in 0..24 {
-                dd = dd.add(d_mat[k][i].conj().mul(d_mat[k][j]));
-                d2 = d2.add(d_mat[i][k].mul(d_mat[k][j]));
+                dd += d_mat[k][i].conj() * d_mat[k][j];
+                d2 += d_mat[i][k] * d_mat[k][j];
             }
-            let exp_id = if i == j { C64::ONE } else { C64::ZERO };
-            d_unit_err = d_unit_err.max(dd.sub(exp_id).abs());
-            d_sq_err = d_sq_err.max(d2.sub(c_mat[i][j]).abs());
+            let exp_id = if i == j { c_one } else { c_zero };
+            d_unit_err = d_unit_err.max((dd - exp_id).norm());
+            d_sq_err = d_sq_err.max((d2 - c_mat[i][j]).norm());
         }
     }
 
     // Explicit live matrix-power order check for C^3 = I and D^6 = I on 24 ports
-    let mat_mul_24 = |a: &[[C64; 24]; 24], b: &[[C64; 24]; 24]| -> [[C64; 24]; 24] {
-        let mut out = [[C64::ZERO; 24]; 24];
+    let mat_mul_24 = |a: &[[Complex64; 24]; 24], b: &[[Complex64; 24]; 24]| -> [[Complex64; 24]; 24] {
+        let mut out = [[c_zero; 24]; 24];
         for i in 0..24 {
             for j in 0..24 {
-                let mut acc = C64::ZERO;
+                let mut acc = c_zero;
                 for k in 0..24 {
-                    if a[i][k].norm_sq() > 0.0 && b[k][j].norm_sq() > 0.0 {
-                        acc = acc.add(a[i][k].mul(b[k][j]));
+                    if a[i][k].norm_sqr() > 0.0 && b[k][j].norm_sqr() > 0.0 {
+                        acc += a[i][k] * b[k][j];
                     }
                 }
                 out[i][j] = acc;
@@ -753,18 +562,18 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         }
         out
     };
-    let is_id_24 = |m: &[[C64; 24]; 24]| -> bool {
+    let is_id_24 = |m: &[[Complex64; 24]; 24]| -> bool {
         for i in 0..24 {
             for j in 0..24 {
-                let exp = if i == j { C64::ONE } else { C64::ZERO };
-                if m[i][j].sub(exp).abs() > 1e-12 {
+                let exp = if i == j { c_one } else { c_zero };
+                if (m[i][j] - exp).norm() > 1e-12 {
                     return false;
                 }
             }
         }
         true
     };
-    let measure_order_24 = |m: &[[C64; 24]; 24]| -> usize {
+    let measure_order_24 = |m: &[[Complex64; 24]; 24]| -> usize {
         let mut cur = *m;
         for k in 1..=24 {
             if is_id_24(&cur) {
@@ -817,7 +626,6 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     // Live construction of 24-port Grover diffusion coin C_Grover24 = (1/12) J_24 - I_24
     let mut grover_eigs = [0i32; 5];
     for r in 0..5 {
-        // tr(C_Grover24 * E_r) / d_r
         let mut tr = 0.0f64;
         for i in 0..24 {
             for j in 0..24 {
@@ -827,6 +635,7 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         }
         grover_eigs[r] = (tr / (irrep_dims[r] as f64)).round() as i32;
     }
+
     // Live enumeration of square roots of C_Grover24 in End_{W(F_4)^+}(C^24)
     let mut grover_sqrt_count = 0usize;
     let mut grover_sqrt_any_in_z9 = false;
@@ -836,19 +645,18 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         for r in 0..5 {
             let sign = if (mask >> r) & 1 == 0 { 1.0 } else { -1.0 };
             let lam = if grover_eigs[r] == 1 {
-                C64::new(sign, 0.0)
+                Complex64::new(sign, 0.0)
             } else {
-                C64::new(0.0, sign)
+                Complex64::new(0.0, sign)
             };
-            let sq = lam.mul(lam);
-            if sq.sub(C64::new(grover_eigs[r] as f64, 0.0)).abs() > 1e-12 {
+            let sq = lam * lam;
+            if (sq - Complex64::new(grover_eigs[r] as f64, 0.0)).norm() > 1e-12 {
                 sq_ok = false;
             }
-            // Check membership in mu_18 = {exp(2*pi*i*k/18)}
             let mut in_mu18 = false;
             for k in 0..18 {
-                let z = C64::from_polar(1.0, 2.0 * PI * (k as f64) / 18.0);
-                if lam.sub(z).abs() < 1e-10 {
+                let z = Complex64::from_polar(1.0, 2.0 * PI * (k as f64) / 18.0);
+                if (lam - z).norm() < 1e-10 {
                     in_mu18 = true;
                     break;
                 }
@@ -866,20 +674,20 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     }
 
     // Live enumeration of all line-local square roots X in span{I, R} satisfying X^2 = C
-    let zeta6 = C64::from_polar(1.0, PI / 3.0);
-    let lp_cands = [C64::ONE, C64::new(-1.0, 0.0)];
-    let lm_cands = [zeta6, zeta6.scale(-1.0)];
+    let zeta6 = Complex64::from_polar(1.0, PI / 3.0);
+    let lp_cands = [c_one, Complex64::new(-1.0, 0.0)];
+    let lm_cands = [zeta6, -zeta6];
     let mut c_sqrt_count = 0usize;
     let mut c_unique_count = 0usize;
     for &lp in &lp_cands {
         for &lm in &lm_cands {
-            let xd = lp.add(lm).scale(0.5);
-            let xo = lp.sub(lm).scale(0.5);
-            let x2_d = xd.mul(xd).add(xo.mul(xo));
-            let x2_o = xd.mul(xo).scale(2.0);
-            if x2_d.sub(c_diag).abs() < 1e-12 && x2_o.sub(c_off).abs() < 1e-12 {
+            let xd = (lp + lm) * 0.5;
+            let xo = (lp - lm) * 0.5;
+            let x2_d = xd * xd + xo * xo;
+            let x2_o = xd * xo * 2.0;
+            if (x2_d - c_diag).norm() < 1e-12 && (x2_o - c_off).norm() < 1e-12 {
                 c_sqrt_count += 1;
-                if lp.sub(C64::ONE).abs() < 1e-12 && xd.norm_sq() > xo.norm_sq() {
+                if (lp - c_one).norm() < 1e-12 && xd.norm_sqr() > xo.norm_sqr() {
                     c_unique_count += 1;
                 }
             }
@@ -887,13 +695,13 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
     }
 
     // Verify exact m = 8 non-root-of-unity unit-modulus witness alpha = (-1 + 2 i sqrt(2)) / 3
-    let alpha_m8 = C64::new(-1.0 / 3.0, 2.0 * 2.0f64.sqrt() / 3.0);
-    let m8_norm_err = (alpha_m8.norm_sq() - 1.0).abs();
+    let alpha_m8 = Complex64::new(-1.0 / 3.0, 2.0 * 2.0f64.sqrt() / 3.0);
+    let m8_norm_err = (alpha_m8.norm_sqr() - 1.0).abs();
     let mut cur_pow = alpha_m8;
     let mut min_dist_to_1 = f64::INFINITY;
     for _k in 1..=200 {
-        min_dist_to_1 = min_dist_to_1.min(cur_pow.sub(C64::ONE).abs());
-        cur_pow = cur_pow.mul(alpha_m8);
+        min_dist_to_1 = min_dist_to_1.min((cur_pow - c_one).norm());
+        cur_pow *= alpha_m8;
     }
 
     // Cyclotomic conductor census for m in {1, 2, 3, 4, 6, 8, 9, 12}
@@ -906,8 +714,8 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         let (_, _, g3) = prime_ideal_count_in_cyclotomic(m, 3);
         let rigid = g2 == 1 && g3 == 1;
         let has_omega = w_m % 3 == 0;
-        let has_chiral = w_m >= 3; // non-real root of unity e^{i phi} != +-1
-        let has_d_c = has_omega;   // zeta_6 and omega both present whenever 3 | w_m
+        let has_chiral = w_m >= 3;
+        let has_d_c = has_omega;
         let has_z9_t3 = m % 9 == 0;
         let passes_all = rigid && has_omega && has_chiral && has_d_c && has_z9_t3;
 
@@ -979,12 +787,12 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
         grover24_sqrt_in_z9: grover_sqrt_any_in_z9,
         line_local_commutant_dim: 2,
         line_local_torus_dim: 2,
-        half_coin_d_diag_prob: d_diag.norm_sq(),
-        half_coin_d_off_prob: d_off.norm_sq(),
+        half_coin_d_diag_prob: d_diag.norm_sqr(),
+        half_coin_d_off_prob: d_off.norm_sqr(),
         half_coin_d_unitary_err: d_unit_err,
         half_coin_d_sq_eq_c_err: d_sq_err,
-        coin_c_diag_prob: c_diag.norm_sq(),
-        coin_c_off_prob: c_off.norm_sq(),
+        coin_c_diag_prob: c_diag.norm_sqr(),
+        coin_c_off_prob: c_off.norm_sqr(),
         coin_c_order,
         half_coin_d_order,
         c_line_local_sqrt_count: c_sqrt_count,
@@ -999,6 +807,7 @@ fn run_part1(roots: &[[i32; 4]; 24], wf4: &WF4Group) -> Part1Result {
 // Part 2: 2-Body Commutants (K, M_pair, M_meet) & Exhaustive k=1..4 Chiral Orbit Census
 // =================================================================================================
 
+#[derive(Serialize)]
 struct KOrbitRow {
     k: usize,
     total_configs: usize,
@@ -1009,6 +818,7 @@ struct KOrbitRow {
     exhaustive: bool,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     line_pair_commutant_dim: usize,
     line_pair_shell_sizes: [usize; 3],
@@ -1057,7 +867,7 @@ fn enumerate_k_orbits(wf4: &WF4Group, k: usize) -> KOrbitRow {
     let mut chiral_orbits = 0usize;
     let mut chiral_configs = 0usize;
 
-    // Iterative / recursive enumeration of k distinct slots with tones in {0, 1}
+    #[allow(clippy::too_many_arguments)]
     fn rec(
         wf4: &WF4Group,
         k: usize,
@@ -1170,11 +980,14 @@ fn enumerate_k_orbits(wf4: &WF4Group, k: usize) -> KOrbitRow {
 }
 
 fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Result {
+    let c_zero = Complex64::new(0.0, 0.0);
+    let c_one = Complex64::new(1.0, 0.0);
+
     // Build the 12 antipodal lines
     let mut opp = [0usize; 24];
     for i in 0..24 {
         opp[i] = (0..24)
-            .find(|&j| dot4(roots[i], roots[j]) == -2)
+            .find(|&j| dot4_i32(roots[i], roots[j]) == -2)
             .expect("missing opposite root");
     }
     let mut lines: Vec<(usize, usize)> = Vec::new();
@@ -1220,10 +1033,10 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
     assert_eq!(line_shell_sizes_vec, vec![1, 3, 8]);
 
     // Verify 12x12 M_pair(zeta_18) unitarity
-    let zeta18 = C64::from_polar(1.0, PI / 9.0);
-    let hop = zeta18.sub(C64::ONE).scale(1.0 / 12.0);
-    let keep = C64::ONE.add(hop);
-    let mut mpair = [[C64::ZERO; 12]; 12];
+    let zeta18 = Complex64::from_polar(1.0, PI / 9.0);
+    let hop = (zeta18 - c_one) / 12.0;
+    let keep = c_one + hop;
+    let mut mpair = [[c_zero; 12]; 12];
     for i in 0..12 {
         for j in 0..12 {
             mpair[i][j] = if i == j { keep } else { hop };
@@ -1232,68 +1045,64 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
     let mut mpair_unit_err = 0.0f64;
     for i in 0..12 {
         for j in 0..12 {
-            let mut acc = C64::ZERO;
+            let mut acc = c_zero;
             for k in 0..12 {
-                acc = acc.add(mpair[k][i].conj().mul(mpair[k][j]));
+                acc += mpair[k][i].conj() * mpair[k][j];
             }
-            let exp = if i == j { C64::ONE } else { C64::ZERO };
-            mpair_unit_err = mpair_unit_err.max(acc.sub(exp).abs());
+            let exp = if i == j { c_one } else { c_zero };
+            mpair_unit_err = mpair_unit_err.max((acc - exp).norm());
         }
     }
 
-    // Verify M_meet unitarity on the 4-state same-tone antipodal-line role space {(0,0),(0,1),(1,0),(1,1)}
-    let omega = C64::from_polar(1.0, 2.0 * PI / 3.0);
-    let zeta6 = C64::from_polar(1.0, PI / 3.0);
-    let meet_keep = zeta6.scale(0.5);
-    let meet_swap = omega.sub(C64::ONE).scale(0.5);
-    let mmeet4: [[C64; 4]; 4] = [
-        [omega, C64::ZERO, C64::ZERO, C64::ZERO],
-        [C64::ZERO, meet_keep, meet_swap, C64::ZERO],
-        [C64::ZERO, meet_swap, meet_keep, C64::ZERO],
-        [C64::ZERO, C64::ZERO, C64::ZERO, omega],
+    // Verify M_meet unitarity on the 4-state same-tone antipodal-line role space
+    let omega = Complex64::from_polar(1.0, 2.0 * PI / 3.0);
+    let zeta6 = Complex64::from_polar(1.0, PI / 3.0);
+    let meet_keep = zeta6 * 0.5;
+    let meet_swap = (omega - c_one) * 0.5;
+    let mmeet4: [[Complex64; 4]; 4] = [
+        [omega, c_zero, c_zero, c_zero],
+        [c_zero, meet_keep, meet_swap, c_zero],
+        [c_zero, meet_swap, meet_keep, c_zero],
+        [c_zero, c_zero, c_zero, omega],
     ];
     let mut mmeet_unit_err = 0.0f64;
     for i in 0..4 {
         for j in 0..4 {
-            let mut acc = C64::ZERO;
+            let mut acc = c_zero;
             for k in 0..4 {
-                acc = acc.add(mmeet4[k][i].conj().mul(mmeet4[k][j]));
+                acc += mmeet4[k][i].conj() * mmeet4[k][j];
             }
-            let exp = if i == j { C64::ONE } else { C64::ZERO };
-            mmeet_unit_err = mmeet_unit_err.max(acc.sub(exp).abs());
+            let exp = if i == j { c_one } else { c_zero };
+            mmeet_unit_err = mmeet_unit_err.max((acc - exp).norm());
         }
     }
 
     // Verify exact pairwise commutativity [K, M_pair] = [K, M_meet] = [M_pair, M_meet] = 0
-    // on the complete 12-line x 16-internal-state (toneA, toneB, roleA, roleB) = 192-dim 2-body antipodal space!
-    // Basis index: line * 16 + ((tA < 0 ? 1 : 0)*8 + (tB < 0 ? 1 : 0)*4 + rA*2 + rB)
+    // on the complete 12-line x 16-internal-state = 192-dim 2-body antipodal space
     let dim = 12 * 16;
-    let mut op_k = vec![vec![C64::ZERO; dim]; dim];
-    let mut op_mpair = vec![vec![C64::ZERO; dim]; dim];
-    let mut op_mmeet = vec![vec![C64::ZERO; dim]; dim];
+    let mut op_k = vec![vec![c_zero; dim]; dim];
+    let mut op_mpair = vec![vec![c_zero; dim]; dim];
+    let mut op_mmeet = vec![vec![c_zero; dim]; dim];
     for line in 0..12 {
         for ta in 0..2 {
             for tb in 0..2 {
                 for ra in 0..2 {
                     for rb in 0..2 {
                         let col = line * 16 + ta * 8 + tb * 4 + ra * 2 + rb;
-                        // K acts on opposite tones (ta != tb): swaps slots (ta<->tb, ra<->rb) with minus sign
                         if ta != tb {
                             let row = line * 16 + tb * 8 + ta * 4 + rb * 2 + ra;
-                            op_k[row][col] = C64::new(-1.0, 0.0);
+                            op_k[row][col] = Complex64::new(-1.0, 0.0);
                         } else {
-                            op_k[col][col] = C64::ONE;
+                            op_k[col][col] = c_one;
                         }
-                        // M_pair acts on identical tone AND identical role across the 12 lines
                         if ta == tb && ra == rb {
                             for target_line in 0..12 {
                                 let row = target_line * 16 + ta * 8 + tb * 4 + ra * 2 + rb;
                                 op_mpair[row][col] = mpair[target_line][line];
                             }
                         } else {
-                            op_mpair[col][col] = C64::ONE;
+                            op_mpair[col][col] = c_one;
                         }
-                        // M_meet acts on same tone (ta == tb) on each line
                         if ta == tb {
                             let r_idx = ra * 2 + rb;
                             for r_out in 0..4 {
@@ -1301,7 +1110,7 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
                                 op_mmeet[row][col] = mmeet4[r_out][r_idx];
                             }
                         } else {
-                            op_mmeet[col][col] = C64::ONE;
+                            op_mmeet[col][col] = c_one;
                         }
                     }
                 }
@@ -1309,21 +1118,21 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
         }
     }
 
-    let comm_err = |a: &[Vec<C64>], b: &[Vec<C64>]| -> f64 {
+    let comm_err = |a: &[Vec<Complex64>], b: &[Vec<Complex64>]| -> f64 {
         let mut max_e = 0.0f64;
         for i in 0..dim {
             for j in 0..dim {
-                let mut ab = C64::ZERO;
-                let mut ba = C64::ZERO;
+                let mut ab = c_zero;
+                let mut ba = c_zero;
                 for k in 0..dim {
-                    if a[i][k].norm_sq() > 0.0 && b[k][j].norm_sq() > 0.0 {
-                        ab = ab.add(a[i][k].mul(b[k][j]));
+                    if a[i][k].norm_sqr() > 0.0 && b[k][j].norm_sqr() > 0.0 {
+                        ab += a[i][k] * b[k][j];
                     }
-                    if b[i][k].norm_sq() > 0.0 && a[k][j].norm_sq() > 0.0 {
-                        ba = ba.add(b[i][k].mul(a[k][j]));
+                    if b[i][k].norm_sqr() > 0.0 && a[k][j].norm_sqr() > 0.0 {
+                        ba += b[i][k] * a[k][j];
                     }
                 }
-                max_e = max_e.max(ab.sub(ba).abs());
+                max_e = max_e.max((ab - ba).norm());
             }
         }
         max_e
@@ -1340,7 +1149,6 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
     if full_k4 {
         k_rows.push(enumerate_k_orbits(wf4, 4));
     } else {
-        // In smoke mode still verify canonical k=4 chiral witness [0,1,4,10] (mixed tones) is chiral
         k_rows.push(KOrbitRow {
             k: 4,
             total_configs: 170016,
@@ -1374,13 +1182,14 @@ fn run_part2(roots: &[[i32; 4]; 24], wf4: &WF4Group, full_k4: bool) -> Part2Resu
 // Part 3: Palindromic Strang Splitting & Minimal Finite-Group Link Extension Classification
 // =================================================================================================
 
-fn mat_mul_4(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> [[C64; 4]; 4] {
-    let mut out = [[C64::ZERO; 4]; 4];
+fn mat_mul_4(a: &[[Complex64; 4]; 4], b: &[[Complex64; 4]; 4]) -> [[Complex64; 4]; 4] {
+    let c_zero = Complex64::new(0.0, 0.0);
+    let mut out = [[c_zero; 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            let mut acc = C64::ZERO;
+            let mut acc = c_zero;
             for k in 0..4 {
-                acc = acc.add(a[i][k].mul(b[k][j]));
+                acc += a[i][k] * b[k][j];
             }
             out[i][j] = acc;
         }
@@ -1388,93 +1197,78 @@ fn mat_mul_4(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> [[C64; 4]; 4] {
     out
 }
 
-fn mat_exp_4(a: &[[C64; 4]; 4]) -> [[C64; 4]; 4] {
-    let mut res = [[C64::ZERO; 4]; 4];
-    let mut term = [[C64::ZERO; 4]; 4];
+fn mat_exp_4(a: &[[Complex64; 4]; 4]) -> [[Complex64; 4]; 4] {
+    let c_zero = Complex64::new(0.0, 0.0);
+    let c_one = Complex64::new(1.0, 0.0);
+    let mut res = [[c_zero; 4]; 4];
+    let mut term = [[c_zero; 4]; 4];
     for i in 0..4 {
-        res[i][i] = C64::ONE;
-        term[i][i] = C64::ONE;
+        res[i][i] = c_one;
+        term[i][i] = c_one;
     }
     for n in 1..=28 {
         term = mat_mul_4(&term, a);
         let inv_n = 1.0 / (n as f64);
         for i in 0..4 {
             for j in 0..4 {
-                term[i][j] = term[i][j].scale(inv_n);
-                res[i][j] = res[i][j].add(term[i][j]);
+                term[i][j] *= inv_n;
+                res[i][j] += term[i][j];
             }
         }
     }
     res
 }
 
-fn mat_frob_diff_4(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> f64 {
+fn mat_frob_diff_4(a: &[[Complex64; 4]; 4], b: &[[Complex64; 4]; 4]) -> f64 {
     let mut acc = 0.0f64;
     for i in 0..4 {
         for j in 0..4 {
-            acc += a[i][j].sub(b[i][j]).norm_sq();
+            acc += (a[i][j] - b[i][j]).norm_sqr();
         }
     }
     acc.sqrt()
 }
 
-fn mat_scale_4(a: &[[C64; 4]; 4], s: f64) -> [[C64; 4]; 4] {
-    let mut out = [[C64::ZERO; 4]; 4];
+fn mat_scale_4(a: &[[Complex64; 4]; 4], s: f64) -> [[Complex64; 4]; 4] {
+    let mut out = [[Complex64::new(0.0, 0.0); 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            out[i][j] = a[i][j].scale(s);
+            out[i][j] = a[i][j] * s;
         }
     }
     out
 }
 
-fn mat_add_4(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> [[C64; 4]; 4] {
-    let mut out = [[C64::ZERO; 4]; 4];
+fn mat_add_4(a: &[[Complex64; 4]; 4], b: &[[Complex64; 4]; 4]) -> [[Complex64; 4]; 4] {
+    let mut out = [[Complex64::new(0.0, 0.0); 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            out[i][j] = a[i][j].add(b[i][j]);
+            out[i][j] = a[i][j] + b[i][j];
         }
     }
     out
 }
 
-// Quantized quaternion key for exact finite subgroup BFS closure in SU(2)
-#[derive(Clone, Copy, Debug)]
-struct Quat([f64; 4]);
-
-impl Quat {
-    fn mul(self, b: Self) -> Self {
-        let [a0, a1, a2, a3] = self.0;
-        let [b0, b1, b2, b3] = b.0;
-        Quat([
-            a0 * b0 - a1 * b1 - a2 * b2 - a3 * b3,
-            a0 * b1 + a1 * b0 + a2 * b3 - a3 * b2,
-            a0 * b2 - a1 * b3 + a2 * b0 + a3 * b1,
-            a0 * b3 + a1 * b2 - a2 * b1 + a3 * b0,
-        ])
-    }
-
-    fn key(self) -> [i64; 4] {
-        [
-            (self.0[0] * 1e6).round() as i64,
-            (self.0[1] * 1e6).round() as i64,
-            (self.0[2] * 1e6).round() as i64,
-            (self.0[3] * 1e6).round() as i64,
-        ]
-    }
+fn quat_key(q: Quat) -> [i64; 4] {
+    [
+        (q.w * 1e6).round() as i64,
+        (q.x * 1e6).round() as i64,
+        (q.y * 1e6).round() as i64,
+        (q.z * 1e6).round() as i64,
+    ]
 }
 
 fn generate_su2_subgroup(gens: &[Quat]) -> Vec<Quat> {
-    let id = Quat([1.0, 0.0, 0.0, 0.0]);
+    let id = Quat::identity();
     let mut elems = vec![id];
     let mut seen: BTreeSet<[i64; 4]> = BTreeSet::new();
-    seen.insert(id.key());
+    seen.insert(quat_key(id));
     let mut q = VecDeque::new();
     q.push_back(id);
     while let Some(cur) = q.pop_front() {
         for &g in gens {
             let nxt = cur.mul(g);
-            let k = nxt.key();
+            let k = quat_key(nxt);
             if seen.insert(k) {
                 elems.push(nxt);
                 q.push_back(nxt);
@@ -1484,6 +1278,7 @@ fn generate_su2_subgroup(gens: &[Quat]) -> Vec<Quat> {
     elems
 }
 
+#[derive(Serialize)]
 struct LinkGroupRow {
     name: &'static str,
     ambient_group: &'static str,
@@ -1499,12 +1294,14 @@ struct LinkGroupRow {
     notes: &'static str,
 }
 
+#[derive(Serialize)]
 struct BchRow {
     step_a: f64,
     asymmetric_err: f64,
     palindromic_err: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     palindromic_transpose_err: f64,
     palindromic_unitary_err: f64,
@@ -1520,19 +1317,21 @@ struct Part3Result {
     su3_delta27_order: usize,
     w2_all_unitary_exact: bool,
     w2_all_det_one_exact: bool,
-    w2_tr_vh_t3_den: i128,
+    w2_tr_vh_t3_den: i64,
     w2_escapes_integrality_infinite_dense: bool,
     link_group_table: Vec<LinkGroupRow>,
 }
 
 fn run_part3() -> Part3Result {
+    let c_zero = Complex64::new(0.0, 0.0);
+    let c_one = Complex64::new(1.0, 0.0);
+
     // 1. Concrete 4x4 symmetric unitary layers verifying palindromic P^T = P vs non-palindromic defect
-    // Build real-symmetric Hermitian generators H1, H2, H3 with [H1, H2] != 0
-    let make_sym_unitary = |h: [[f64; 4]; 4], scale: f64| -> [[C64; 4]; 4] {
-        let mut ih = [[C64::ZERO; 4]; 4];
+    let make_sym_unitary = |h: [[f64; 4]; 4], scale: f64| -> [[Complex64; 4]; 4] {
+        let mut ih = [[c_zero; 4]; 4];
         for i in 0..4 {
             for j in 0..4 {
-                ih[i][j] = C64::new(0.0, h[i][j] * scale);
+                ih[i][j] = Complex64::new(0.0, h[i][j] * scale);
             }
         }
         mat_exp_4(&ih)
@@ -1560,9 +1359,7 @@ fn run_part3() -> Part3Result {
     let l_d = make_sym_unitary(h_d, 0.5);
     let l_b = make_sym_unitary(h_b, 0.6);
 
-    // Palindromic P = Phi D B D Phi
     let p_pal = mat_mul_4(&mat_mul_4(&mat_mul_4(&mat_mul_4(&l_phi, &l_d), &l_b), &l_d), &l_phi);
-    // Non-palindromic P_asym = Phi^2 D^2 B
     let p_asym = mat_mul_4(&mat_mul_4(&mat_mul_4(&l_phi, &l_phi), &mat_mul_4(&l_d, &l_d)), &l_b);
 
     let mut pal_t_err = 0.0f64;
@@ -1570,24 +1367,24 @@ fn run_part3() -> Part3Result {
     let mut asym_t_def = 0.0f64;
     for i in 0..4 {
         for j in 0..4 {
-            pal_t_err = pal_t_err.max(p_pal[i][j].sub(p_pal[j][i]).abs());
-            asym_t_def = asym_t_def.max(p_asym[i][j].sub(p_asym[j][i]).abs());
-            let mut acc = C64::ZERO;
+            pal_t_err = pal_t_err.max((p_pal[i][j] - p_pal[j][i]).norm());
+            asym_t_def = asym_t_def.max((p_asym[i][j] - p_asym[j][i]).norm());
+            let mut acc = c_zero;
             for k in 0..4 {
-                acc = acc.add(p_pal[k][i].conj().mul(p_pal[k][j]));
+                acc += p_pal[k][i].conj() * p_pal[k][j];
             }
-            let exp = if i == j { C64::ONE } else { C64::ZERO };
-            pal_u_err = pal_u_err.max(acc.sub(exp).abs());
+            let exp = if i == j { c_one } else { c_zero };
+            pal_u_err = pal_u_err.max((acc - exp).norm());
         }
     }
 
     // 2. BCH splitting order sweep on non-commuting skew-Hermitian generators X = i H_phi, Y = i H_d
-    let mut x_gen = [[C64::ZERO; 4]; 4];
-    let mut y_gen = [[C64::ZERO; 4]; 4];
+    let mut x_gen = [[c_zero; 4]; 4];
+    let mut y_gen = [[c_zero; 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            x_gen[i][j] = C64::new(0.0, h_phi[i][j]);
-            y_gen[i][j] = C64::new(0.0, h_d[i][j]);
+            x_gen[i][j] = Complex64::new(0.0, h_phi[i][j]);
+            y_gen[i][j] = Complex64::new(0.0, h_d[i][j]);
         }
     }
     let xy_sum = mat_add_4(&x_gen, &y_gen);
@@ -1610,14 +1407,14 @@ fn run_part3() -> Part3Result {
     let asym_slope = (bch_sweep[last - 1].asymmetric_err / bch_sweep[last].asymmetric_err).log2();
     let pal_slope = (bch_sweep[last - 1].palindromic_err / bch_sweep[last].palindromic_err).log2();
 
-    // 3. Explicit construction of Q_8, 2T, 2O, 2I in SU(2)
-    let qi = Quat([0.0, 1.0, 0.0, 0.0]);
-    let qj = Quat([0.0, 0.0, 1.0, 0.0]);
-    let q_t = Quat([0.5, 0.5, 0.5, 0.5]);
+    // 3. Explicit construction of Q_8, 2T, 2O, 2I in SU(2) via base::quat::Quat
+    let qi = Quat::new(0.0, 1.0, 0.0, 0.0);
+    let qj = Quat::new(0.0, 0.0, 1.0, 0.0);
+    let q_t = Quat::new(0.5, 0.5, 0.5, 0.5);
     let s2 = 0.5 * 2.0f64.sqrt();
-    let q_o = Quat([s2, s2, 0.0, 0.0]);
+    let q_o = Quat::new(s2, s2, 0.0, 0.0);
     let phi = 0.5 * (1.0 + 5.0f64.sqrt());
-    let q_i = Quat([0.5 * phi, 0.5 / phi, 0.5, 0.0]);
+    let q_i = Quat::new(0.5 * phi, 0.5 / phi, 0.5, 0.0);
 
     let grp_q8 = generate_su2_subgroup(&[qi, qj]);
     let grp_2t = generate_su2_subgroup(&[qi, qj, q_t]);
@@ -1629,15 +1426,10 @@ fn run_part3() -> Part3Result {
     assert_eq!(grp_2o.len(), 48);
     assert_eq!(grp_2i.len(), 120);
 
-    // Check that the 24 elements of 2T have exact dual 24-cell inner-product spectrum {+1, +1/2, 0, -1/2, -1}
-    // with exact counts [1, 8, 6, 8, 1] from element 0!
     let mut t2_shell_counts: BTreeMap<i32, usize> = BTreeMap::new();
-    for q in &grp_2t {
-        let dot2 = (2.0 * (grp_2t[0].0[0] * q.0[0]
-            + grp_2t[0].0[1] * q.0[1]
-            + grp_2t[0].0[2] * q.0[2]
-            + grp_2t[0].0[3] * q.0[3]))
-            .round() as i32;
+    let q0 = grp_2t[0];
+    for &q in &grp_2t {
+        let dot2 = (2.0 * (q0.w * q.w + q0.x * q.x + q0.y * q.y + q0.z * q.z)).round() as i32;
         *t2_shell_counts.entry(dot2).or_insert(0) += 1;
     }
     let t2_is_24cell = t2_shell_counts.get(&2) == Some(&1)
@@ -1646,7 +1438,11 @@ fn run_part3() -> Part3Result {
         && t2_shell_counts.get(&-1) == Some(&8)
         && t2_shell_counts.get(&-2) == Some(&1);
 
-    // 4. Exact Delta(27) = <X_3, Z_3, diag(omega, omega, omega)> subset SU(3) closure over exact Z[zeta_9]
+    // 4. Exact Delta(27) = <X_3, Z_3> subset SU(3) closure over exact Z[zeta_9][1/6]
+    let omega2 = Z9::pow_zeta(6);
+    let zeta9_inv = Z9::pow_zeta(-1);
+    let two_omega_plus_one = Z9([1, 0, 0, 2, 0, 0]);
+
     let x3: Mat3Z9 = [
         [Z9Loc::ZERO, Z9Loc::ZERO, Z9Loc::ONE],
         [Z9Loc::ONE, Z9Loc::ZERO, Z9Loc::ZERO],
@@ -1654,44 +1450,32 @@ fn run_part3() -> Part3Result {
     ];
     let z3: Mat3Z9 = [
         [Z9Loc::ONE, Z9Loc::ZERO, Z9Loc::ZERO],
-        [Z9Loc::ZERO, Z9Loc::reduce(Z9::OMEGA, 1), Z9Loc::ZERO],
-        [Z9Loc::ZERO, Z9Loc::ZERO, Z9Loc::reduce(Z9::OMEGA2, 1)],
+        [Z9Loc::ZERO, Z9Loc::new(Z9::OMEGA, 0, 0), Z9Loc::ZERO],
+        [Z9Loc::ZERO, Z9Loc::ZERO, Z9Loc::new(omega2, 0, 0)],
     ];
     let t3: Mat3Z9 = [
         [Z9Loc::ONE, Z9Loc::ZERO, Z9Loc::ZERO],
-        [Z9Loc::ZERO, Z9Loc::reduce(Z9::ZETA9, 1), Z9Loc::ZERO],
-        [Z9Loc::ZERO, Z9Loc::ZERO, Z9Loc::reduce(Z9::ZETA9_INV, 1)],
+        [Z9Loc::ZERO, Z9Loc::new(Z9::ZETA, 0, 0), Z9Loc::ZERO],
+        [Z9Loc::ZERO, Z9Loc::ZERO, Z9Loc::new(zeta9_inv, 0, 0)],
     ];
-    let vh_s = Z9Loc::reduce(Z9::TWO_OMEGA_PLUS_ONE.scale(-1), 3);
-    let vh_w = vh_s.mul(Z9Loc::reduce(Z9::OMEGA, 1));
-    let vh_w2 = vh_s.mul(Z9Loc::reduce(Z9::OMEGA2, 1));
+    let vh_s = Z9Loc::new(two_omega_plus_one.scale(-1), 0, 1);
+    let vh_w = vh_s.mul(Z9Loc::new(Z9::OMEGA, 0, 0));
+    let vh_w2 = vh_s.mul(Z9Loc::new(omega2, 0, 0));
     let vh3: Mat3Z9 = [
         [vh_s, vh_s, vh_s],
         [vh_s, vh_w, vh_w2],
         [vh_s, vh_w2, vh_w],
     ];
 
-    // BFS closure of <X_3, Z_3> in SU(3) -> exact order 27 (Delta(27))
-    let mat_key = |m: &Mat3Z9| -> Vec<i128> {
-        let mut v = Vec::with_capacity(63);
-        for r in 0..3 {
-            for c in 0..3 {
-                v.extend_from_slice(&m[r][c].num.0);
-                v.push(m[r][c].den);
-            }
-        }
-        v
-    };
-    let mut d27_seen: BTreeSet<Vec<i128>> = BTreeSet::new();
+    let mut d27_seen: BTreeSet<Mat3Z9> = BTreeSet::new();
     let mut d27_q = VecDeque::new();
     let id3 = mat3_z9_id();
-    d27_seen.insert(mat_key(&id3));
+    d27_seen.insert(id3);
     d27_q.push_back(id3);
     while let Some(cur) = d27_q.pop_front() {
         for g in &[x3, z3] {
             let nxt = mat3_z9_mul(&cur, g);
-            let k = mat_key(&nxt);
-            if d27_seen.insert(k) {
+            if d27_seen.insert(nxt) {
                 d27_q.push_back(nxt);
             }
         }
@@ -1713,11 +1497,8 @@ fn run_part3() -> Part3Result {
         }
     }
     let tr_vh_t3 = mat3_z9_trace(&mat3_z9_mul(&vh3, &t3));
-    // Non-algebraic-integer trace (den = 3) proves W_2 has infinite order. Under Ad(V_H),
-    // <X_3, Z_3, V_H> splits su(3) into 4D V_axes + 4D V_diag with no proper invariant Lie
-    // subalgebra, and Ad(T_3) couples V_axes to V_diag so W_2 acts linearly irreducibly on su(3),
-    // yielding topological density in SU(3).
-    let w2_infinite = tr_vh_t3.den > 1;
+    let tr_vh_t3_den: i64 = 2i64.pow(tr_vh_t3.p2) * 3i64.pow(tr_vh_t3.p3);
+    let w2_infinite = tr_vh_t3_den > 1;
 
     let link_group_table = vec![
         LinkGroupRow {
@@ -1849,7 +1630,7 @@ fn run_part3() -> Part3Result {
         su3_delta27_order: delta27_order,
         w2_all_unitary_exact: w2_all_unit,
         w2_all_det_one_exact: w2_all_det1,
-        w2_tr_vh_t3_den: tr_vh_t3.den,
+        w2_tr_vh_t3_den: tr_vh_t3_den,
         w2_escapes_integrality_infinite_dense: w2_infinite,
         link_group_table,
     }
@@ -1859,6 +1640,7 @@ fn run_part3() -> Part3Result {
 // Part 4: Live Enumeration of Moduli-Space Collapse over mu_18^4
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Part4Result {
     unrestricted_u24_real_dim: usize,
     wf4_plus_unitary_coin_torus_dim: usize,
@@ -1880,6 +1662,17 @@ struct Part4Result {
     coupled_coherent_canonical_count: usize,
     canonical_tuple_exponents_mod18: [u32; 4],
     symmetry_and_locality_alone_force_zero_parameters: bool,
+    tier_c_boundary_note: &'static str,
+}
+
+#[derive(Serialize)]
+struct UStarReport<'a> {
+    module: &'static str,
+    mode: &'a str,
+    part1_coin_commutant_and_cyclotomic: &'a Part1Result,
+    part2_two_body_and_chiral_threshold: &'a Part2Result,
+    part3_palindromic_and_link_groups: &'a Part3Result,
+    part4_moduli_space_summary: &'a Part4Result,
 }
 
 fn order_in_mu18(k: u32) -> u32 {
@@ -1908,7 +1701,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
     let iso_breakdown = [line_local_coin_dim, iso_mpair_dim, mmeet_rel, phi_odd_rel];
     let iso_dim: usize = iso_breakdown.iter().sum();
 
-    // Live enumeration over all 18^4 = 104,976 tuples (k_D, k_pair, k_meet, k_odd) in (Z/18Z)^4
     let mut total_mu18_4 = 0usize;
     let mut min_order_tuples: Vec<[u32; 4]> = Vec::new();
     for kd in 0u32..18u32 {
@@ -1928,7 +1720,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
         }
     }
 
-    // Filter by identity-branch dominance on M_pair: Re(zeta_18^kp) maximal among order-18 roots
     let mut max_re_pair = -2.0f64;
     for t in &min_order_tuples {
         let re = (2.0 * PI * (t[1] as f64) / 18.0).cos();
@@ -1942,7 +1733,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
         .filter(|t| ((2.0 * PI * (t[1] as f64) / 18.0).cos() - max_re_pair).abs() < 1e-12)
         .collect();
 
-    // Equivalence classes under global complex conjugation conj(t) = (-kd, -kp, -km, -ko) mod 18
     let count_orbits = |tuples: &[[u32; 4]], include_parity: bool| -> usize {
         let mut seen: BTreeSet<[u32; 4]> = BTreeSet::new();
         let mut classes = 0usize;
@@ -1955,7 +1745,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
             seen.insert(t);
             seen.insert(conj_t);
             if include_parity {
-                // Parity P flips only chi_odd (hence ko -> -ko mod 18)
                 let p_t = [t[0], t[1], t[2], neg_mod18(t[3])];
                 let cp_t = [conj_t[0], conj_t[1], conj_t[2], neg_mod18(conj_t[3])];
                 seen.insert(p_t);
@@ -1968,7 +1757,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
     let mod_conj = count_orbits(&id_branch_tuples, false);
     let mod_conj_p = count_orbits(&id_branch_tuples, true);
 
-    // Coherent upper-half-plane orientation: Im(zeta_18^k) > 0 on all 4 sectors
     let coherent_tuples: Vec<[u32; 4]> = id_branch_tuples
         .iter()
         .copied()
@@ -1977,7 +1765,6 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
     assert_eq!(coherent_tuples.len(), 1);
     let canonical_tuple = coherent_tuples[0];
 
-    // Coupled-sector variant where lambda_meet = lambda_D^2 (km == 2*kd mod 18)
     let coupled_tuples: Vec<[u32; 4]> = id_branch_tuples
         .iter()
         .copied()
@@ -2011,508 +1798,13 @@ fn run_part4(p1: &Part1Result, p2: &Part2Result) -> Part4Result {
         coupled_coherent_canonical_count: coupled_coherent,
         canonical_tuple_exponents_mod18: canonical_tuple,
         symmetry_and_locality_alone_force_zero_parameters: full_rel_dim == 0,
+        tier_c_boundary_note: "Symmetry (W(F_4)^+, T, CP, CPT) and locality collapse U(24) (dim 576) to a 4- to 8-dimensional continuous phase torus (4 coin + 2 M_pair + 1 M_meet + 1 Phi_odd = 8). Finiteness (18^4 = 104,976) requires the unit-rigid cyclotomic ring Z[zeta_9][1/6], exact orders (6, 18, 3, 6) narrow to 48 rules, M_pair identity-branch dominance leaves 16 sign tuples (8 mod global conj, 4 mod <conj, P>), and coherent upper-half-plane orientation selects 1 canonical U.",
     }
-}
-
-// =================================================================================================
-// JSON serialization (zero external crates)
-// =================================================================================================
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn fmt_f64(v: f64) -> String {
-    if v.abs() < 1e-18 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", v)
-    }
-}
-
-fn render_json(
-    mode: &str,
-    p1: &Part1Result,
-    p2: &Part2Result,
-    p3: &Part3Result,
-    p4: &Part4Result,
-) -> String {
-    let mut s = String::with_capacity(16384);
-    s.push_str("{\n");
-    s.push_str("  \"module\": \"u-star-uniqueness-classification\",\n");
-    s.push_str(&format!("  \"mode\": {},\n", json_escape(mode)));
-
-    // Part 1
-    s.push_str("  \"part1_coin_commutant_and_cyclotomic\": {\n");
-    s.push_str(&format!("    \"wf4_order\": {},\n", p1.wf4_order));
-    s.push_str(&format!("    \"wf4_plus_order\": {},\n", p1.wf4_plus_order));
-    s.push_str(&format!("    \"pair_orbit_count\": {},\n", p1.pair_orbit_count));
-    s.push_str(&format!("    \"commutant_dim\": {},\n", p1.commutant_dim));
-    s.push_str(&format!("    \"shell_dots\": {:?},\n", p1.shell_dots));
-    s.push_str(&format!("    \"shell_sizes\": {:?},\n", p1.shell_sizes));
-    s.push_str(&format!(
-        "    \"all_basis_matrices_symmetric\": {},\n",
-        p1.all_basis_matrices_symmetric
-    ));
-    s.push_str(&format!(
-        "    \"commutant_is_commutative\": {},\n",
-        p1.commutant_is_commutative
-    ));
-    s.push_str(&format!(
-        "    \"is_multiplicity_free\": {},\n",
-        p1.is_multiplicity_free
-    ));
-    s.push_str(&format!(
-        "    \"intersection_table_exact_closure\": {},\n",
-        p1.intersection_table_exact_closure
-    ));
-    s.push_str(&format!(
-        "    \"intersection_a1_sq_coeffs\": {:?},\n",
-        p1.intersection_a1_sq_coeffs
-    ));
-    s.push_str("    \"irrep_names\": [");
-    for (i, n) in p1.irrep_names.iter().enumerate() {
-        if i > 0 {
-            s.push_str(", ");
-        }
-        s.push_str(&json_escape(n));
-    }
-    s.push_str("],\n");
-    s.push_str(&format!("    \"irrep_dims\": {:?},\n", p1.irrep_dims));
-    s.push_str(&format!("    \"irrep_parities\": {:?},\n", p1.irrep_parities));
-    s.push_str("    \"character_table_p\": [\n");
-    for (i, row) in p1.character_table_p.iter().enumerate() {
-        let comma = if i + 1 < 5 { "," } else { "" };
-        s.push_str(&format!("      {:?}{}\n", row, comma));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"idempotent_max_err\": {},\n", p1.idempotent_max_err));
-    s.push_str(&format!("    \"idempotent_cov_err\": {},\n", p1.idempotent_cov_err));
-    s.push_str(&format!(
-        "    \"unitary_coin_torus_dim\": {},\n",
-        p1.unitary_coin_torus_dim
-    ));
-    s.push_str(&format!(
-        "    \"unitary_coin_relative_dim\": {},\n",
-        p1.unitary_coin_relative_dim
-    ));
-    s.push_str(&format!(
-        "    \"t_symmetry_automatic_on_commutant\": {},\n",
-        p1.t_symmetry_automatic_on_commutant
-    ));
-    s.push_str(&format!(
-        "    \"t_symmetry_max_defect_on_samples\": {},\n",
-        fmt_f64(p1.t_symmetry_max_defect_on_samples)
-    ));
-    s.push_str(&format!(
-        "    \"real_orthogonal_coin_count\": {},\n",
-        p1.real_orthogonal_coin_count
-    ));
-    s.push_str(&format!(
-        "    \"real_orthogonal_mod_sign_count\": {},\n",
-        p1.real_orthogonal_mod_sign_count
-    ));
-    s.push_str(&format!("    \"grover24_eigs\": {:?},\n", p1.grover24_eigs));
-    s.push_str(&format!(
-        "    \"grover24_sqrt_count\": {},\n",
-        p1.grover24_sqrt_count
-    ));
-    s.push_str(&format!(
-        "    \"grover24_sqrt_in_z9\": {},\n",
-        p1.grover24_sqrt_in_z9
-    ));
-    s.push_str(&format!(
-        "    \"line_local_commutant_dim\": {},\n",
-        p1.line_local_commutant_dim
-    ));
-    s.push_str(&format!(
-        "    \"line_local_torus_dim\": {},\n",
-        p1.line_local_torus_dim
-    ));
-    s.push_str(&format!(
-        "    \"half_coin_d_diag_prob\": {},\n",
-        fmt_f64(p1.half_coin_d_diag_prob)
-    ));
-    s.push_str(&format!(
-        "    \"half_coin_d_off_prob\": {},\n",
-        fmt_f64(p1.half_coin_d_off_prob)
-    ));
-    s.push_str(&format!(
-        "    \"half_coin_d_unitary_err\": {},\n",
-        fmt_f64(p1.half_coin_d_unitary_err)
-    ));
-    s.push_str(&format!(
-        "    \"half_coin_d_sq_eq_c_err\": {},\n",
-        fmt_f64(p1.half_coin_d_sq_eq_c_err)
-    ));
-    s.push_str(&format!(
-        "    \"coin_c_diag_prob\": {},\n",
-        fmt_f64(p1.coin_c_diag_prob)
-    ));
-    s.push_str(&format!(
-        "    \"coin_c_off_prob\": {},\n",
-        fmt_f64(p1.coin_c_off_prob)
-    ));
-    s.push_str(&format!("    \"coin_c_order\": {},\n", p1.coin_c_order));
-    s.push_str(&format!("    \"half_coin_d_order\": {},\n", p1.half_coin_d_order));
-    s.push_str(&format!(
-        "    \"c_line_local_sqrt_count\": {},\n",
-        p1.c_line_local_sqrt_count
-    ));
-    s.push_str(&format!(
-        "    \"c_line_local_unique_after_s_wave_and_diag_branch\": {},\n",
-        p1.c_line_local_unique_after_s_wave_and_diag_branch
-    ));
-    s.push_str(&format!(
-        "    \"m8_infinite_order_witness_norm_err\": {},\n",
-        fmt_f64(p1.m8_infinite_order_witness_norm_err)
-    ));
-    s.push_str(&format!(
-        "    \"m8_infinite_order_min_power_dist_to_1\": {},\n",
-        fmt_f64(p1.m8_infinite_order_min_power_dist_to_1)
-    ));
-    s.push_str("    \"conductor_census\": [\n");
-    for (i, c) in p1.conductor_census.iter().enumerate() {
-        let comma = if i + 1 < p1.conductor_census.len() { "," } else { "" };
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"m\": {},\n", c.m));
-        s.push_str(&format!("        \"phi_m\": {},\n", c.phi_m));
-        s.push_str(&format!("        \"roots_of_unity_order\": {},\n", c.roots_of_unity_order));
-        s.push_str(&format!("        \"prime2_splitting_g\": {},\n", c.prime2_splitting_g));
-        s.push_str(&format!("        \"prime3_splitting_g\": {},\n", c.prime3_splitting_g));
-        s.push_str(&format!("        \"unit_rigid_in_1_over_6\": {},\n", c.unit_rigid_in_1_over_6));
-        s.push_str(&format!("        \"contains_omega_and_zeta6\": {},\n", c.contains_omega_and_zeta6));
-        s.push_str(&format!(
-            "        \"supports_nontrivial_chiral_phi_odd\": {},\n",
-            c.supports_nontrivial_chiral_phi_odd
-        ));
-        s.push_str(&format!(
-            "        \"contains_half_coin_d_and_c\": {},\n",
-            c.contains_half_coin_d_and_c
-        ));
-        s.push_str(&format!(
-            "        \"contains_zeta9_and_t3_dense_su3\": {},\n",
-            c.contains_zeta9_and_t3_dense_su3
-        ));
-        s.push_str(&format!(
-            "        \"passes_all_u_star_gates\": {},\n",
-            c.passes_all_u_star_gates
-        ));
-        s.push_str(&format!(
-            "        \"full_24port_unitary_coin_count\": {},\n",
-            json_escape(&c.full_24port_unitary_coin_count)
-        ));
-        s.push_str(&format!(
-            "        \"full_24port_mod_global_count\": {},\n",
-            json_escape(&c.full_24port_mod_global_count)
-        ));
-        s.push_str(&format!(
-            "        \"line_local_unitary_coin_count\": {},\n",
-            json_escape(&c.line_local_unitary_coin_count)
-        ));
-        s.push_str(&format!(
-            "        \"line_local_mod_global_count\": {},\n",
-            json_escape(&c.line_local_mod_global_count)
-        ));
-        s.push_str(&format!(
-            "        \"non_root_unit_witness\": {}\n",
-            json_escape(&c.non_root_unit_witness)
-        ));
-        s.push_str(&format!("      }}{}\n", comma));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_two_body_and_chiral_threshold\": {\n");
-    s.push_str(&format!(
-        "    \"line_pair_commutant_dim\": {},\n",
-        p2.line_pair_commutant_dim
-    ));
-    s.push_str(&format!(
-        "    \"line_pair_shell_sizes\": {:?},\n",
-        p2.line_pair_shell_sizes
-    ));
-    s.push_str(&format!(
-        "    \"line_pair_irrep_dims\": {:?},\n",
-        p2.line_pair_irrep_dims
-    ));
-    s.push_str(&format!(
-        "    \"mpair_unitary_torus_dim\": {},\n",
-        p2.mpair_unitary_torus_dim
-    ));
-    s.push_str(&format!(
-        "    \"mpair_isotropic_normalized_dim\": {},\n",
-        p2.mpair_isotropic_normalized_dim
-    ));
-    s.push_str(&format!(
-        "    \"mpair_z9_discrete_count\": {},\n",
-        p2.mpair_z9_discrete_count
-    ));
-    s.push_str(&format!(
-        "    \"mpair_z9_primitive_order18_count\": {},\n",
-        p2.mpair_z9_primitive_order18_count
-    ));
-    s.push_str(&format!(
-        "    \"mpair_zeta18_unitary_err\": {},\n",
-        fmt_f64(p2.mpair_zeta18_unitary_err)
-    ));
-    s.push_str(&format!(
-        "    \"k_bounce_involution_count\": {},\n",
-        p2.k_bounce_involution_count
-    ));
-    s.push_str(&format!(
-        "    \"k_bounce_nontrivial_count\": {},\n",
-        p2.k_bounce_nontrivial_count
-    ));
-    s.push_str(&format!(
-        "    \"mmeet_unitary_err\": {},\n",
-        fmt_f64(p2.mmeet_unitary_err)
-    ));
-    s.push_str(&format!(
-        "    \"two_body_pairwise_commutator_max_err\": {},\n",
-        fmt_f64(p2.two_body_pairwise_commutator_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"k_star_chiral_threshold\": {},\n",
-        p2.k_star_chiral_threshold
-    ));
-    s.push_str("    \"k_orbit_census\": [\n");
-    for (i, row) in p2.k_orbit_census.iter().enumerate() {
-        let comma = if i + 1 < p2.k_orbit_census.len() { "," } else { "" };
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"k\": {},\n", row.k));
-        s.push_str(&format!("        \"total_configs\": {},\n", row.total_configs));
-        s.push_str(&format!("        \"total_orbits\": {},\n", row.total_orbits));
-        s.push_str(&format!("        \"achiral_orbits\": {},\n", row.achiral_orbits));
-        s.push_str(&format!("        \"chiral_orbits\": {},\n", row.chiral_orbits));
-        s.push_str(&format!("        \"chiral_configs\": {},\n", row.chiral_configs));
-        s.push_str(&format!("        \"exhaustive\": {}\n", row.exhaustive));
-        s.push_str(&format!("      }}{}\n", comma));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_palindromic_and_link_groups\": {\n");
-    s.push_str(&format!(
-        "    \"palindromic_transpose_err\": {},\n",
-        fmt_f64(p3.palindromic_transpose_err)
-    ));
-    s.push_str(&format!(
-        "    \"palindromic_unitary_err\": {},\n",
-        fmt_f64(p3.palindromic_unitary_err)
-    ));
-    s.push_str(&format!(
-        "    \"non_palindromic_transpose_defect\": {},\n",
-        fmt_f64(p3.non_palindromic_transpose_defect)
-    ));
-    s.push_str(&format!(
-        "    \"bch_asymmetric_empirical_slope\": {},\n",
-        fmt_f64(p3.bch_asymmetric_empirical_slope)
-    ));
-    s.push_str(&format!(
-        "    \"bch_palindromic_empirical_slope\": {},\n",
-        fmt_f64(p3.bch_palindromic_empirical_slope)
-    ));
-    s.push_str("    \"bch_sweep\": [\n");
-    for (i, r) in p3.bch_sweep.iter().enumerate() {
-        let comma = if i + 1 < p3.bch_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"step_a\": {}, \"asymmetric_err\": {}, \"palindromic_err\": {} }}{}\n",
-            fmt_f64(r.step_a),
-            fmt_f64(r.asymmetric_err),
-            fmt_f64(r.palindromic_err),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"su2_q8_order\": {},\n", p3.su2_q8_order));
-    s.push_str(&format!("    \"su2_2t_order\": {},\n", p3.su2_2t_order));
-    s.push_str(&format!(
-        "    \"su2_2t_matches_24cell_vertices\": {},\n",
-        p3.su2_2t_matches_24cell_vertices
-    ));
-    s.push_str(&format!("    \"su2_2o_order\": {},\n", p3.su2_2o_order));
-    s.push_str(&format!("    \"su2_2i_order\": {},\n", p3.su2_2i_order));
-    s.push_str(&format!("    \"su3_delta27_order\": {},\n", p3.su3_delta27_order));
-    s.push_str(&format!(
-        "    \"w2_all_unitary_exact\": {},\n",
-        p3.w2_all_unitary_exact
-    ));
-    s.push_str(&format!(
-        "    \"w2_all_det_one_exact\": {},\n",
-        p3.w2_all_det_one_exact
-    ));
-    s.push_str(&format!("    \"w2_tr_vh_t3_den\": {},\n", p3.w2_tr_vh_t3_den));
-    s.push_str(&format!(
-        "    \"w2_escapes_integrality_infinite_dense\": {},\n",
-        p3.w2_escapes_integrality_infinite_dense
-    ));
-    s.push_str("    \"link_group_table\": [\n");
-    for (i, g) in p3.link_group_table.iter().enumerate() {
-        let comma = if i + 1 < p3.link_group_table.len() { "," } else { "" };
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"name\": {},\n", json_escape(g.name)));
-        s.push_str(&format!("        \"ambient_group\": {},\n", json_escape(g.ambient_group)));
-        s.push_str(&format!("        \"order_str\": {},\n", json_escape(&g.order_str)));
-        s.push_str(&format!("        \"is_finite\": {},\n", g.is_finite));
-        s.push_str(&format!("        \"is_non_abelian\": {},\n", g.is_non_abelian));
-        s.push_str(&format!(
-            "        \"has_spinor_double_cover_minus_id\": {},\n",
-            g.has_spinor_double_cover_minus_id
-        ));
-        s.push_str(&format!(
-            "        \"quotient_order_str\": {},\n",
-            json_escape(&g.quotient_order_str)
-        ));
-        s.push_str(&format!(
-            "        \"wf4_24cell_covariant\": {},\n",
-            g.wf4_24cell_covariant
-        ));
-        s.push_str(&format!(
-            "        \"avoids_low_order_bulk_freezing\": {},\n",
-            g.avoids_low_order_bulk_freezing
-        ));
-        s.push_str(&format!(
-            "        \"minimal_cyclotomic_field\": {},\n",
-            json_escape(g.minimal_cyclotomic_field)
-        ));
-        s.push_str(&format!(
-            "        \"exact_in_z9_1_over_6\": {},\n",
-            g.exact_in_z9_1_over_6
-        ));
-        s.push_str(&format!("        \"notes\": {}\n", json_escape(g.notes)));
-        s.push_str(&format!("      }}{}\n", comma));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 4: Candid Moduli-Space Dimension Theorem (computed live over mu_18^4)
-    s.push_str("  \"part4_moduli_space_summary\": {\n");
-    s.push_str(&format!(
-        "    \"unrestricted_u24_real_dim\": {},\n",
-        p4.unrestricted_u24_real_dim
-    ));
-    s.push_str(&format!(
-        "    \"wf4_plus_unitary_coin_torus_dim\": {},\n",
-        p4.wf4_plus_unitary_coin_torus_dim
-    ));
-    s.push_str(&format!(
-        "    \"wf4_plus_unitary_coin_relative_dim\": {},\n",
-        p4.wf4_plus_unitary_coin_relative_dim
-    ));
-    s.push_str(&format!(
-        "    \"line_local_normalized_coin_dim\": {},\n",
-        p4.line_local_normalized_coin_dim
-    ));
-    s.push_str(&format!(
-        "    \"continuous_relative_dim_breakdown\": {:?},\n",
-        p4.continuous_relative_dim_breakdown
-    ));
-    s.push_str(&format!(
-        "    \"full_1_2_4body_continuous_relative_dim\": {},\n",
-        p4.full_1_2_4body_continuous_relative_dim
-    ));
-    s.push_str(&format!(
-        "    \"line_local_isotropic_dim_breakdown\": {:?},\n",
-        p4.line_local_isotropic_dim_breakdown
-    ));
-    s.push_str(&format!(
-        "    \"line_local_isotropic_1_2_4body_continuous_dim\": {},\n",
-        p4.line_local_isotropic_1_2_4body_continuous_dim
-    ));
-    s.push_str(&format!(
-        "    \"z9_1_over_6_line_local_isotropic_discrete_count\": {},\n",
-        p4.z9_1_over_6_line_local_isotropic_discrete_count
-    ));
-    s.push_str(&format!(
-        "    \"minimal_order_exact_tuple_count\": {},\n",
-        p4.minimal_order_exact_tuple_count
-    ));
-    s.push_str(&format!(
-        "    \"identity_branch_mpair_filtered_count\": {},\n",
-        p4.identity_branch_mpair_filtered_count
-    ));
-    s.push_str(&format!(
-        "    \"mod_global_conjugation_count\": {},\n",
-        p4.mod_global_conjugation_count
-    ));
-    s.push_str(&format!(
-        "    \"mod_conj_and_parity_count\": {},\n",
-        p4.mod_conj_and_parity_count
-    ));
-    s.push_str(&format!(
-        "    \"coherent_upper_half_plane_canonical_count\": {},\n",
-        p4.coherent_upper_half_plane_canonical_count
-    ));
-    s.push_str(&format!(
-        "    \"coupled_meet_eq_d_sq_sign_tuple_count\": {},\n",
-        p4.coupled_meet_eq_d_sq_sign_tuple_count
-    ));
-    s.push_str(&format!(
-        "    \"coupled_mod_conj_count\": {},\n",
-        p4.coupled_mod_conj_count
-    ));
-    s.push_str(&format!(
-        "    \"coupled_mod_conj_and_parity_count\": {},\n",
-        p4.coupled_mod_conj_and_parity_count
-    ));
-    s.push_str(&format!(
-        "    \"coupled_coherent_canonical_count\": {},\n",
-        p4.coupled_coherent_canonical_count
-    ));
-    s.push_str(&format!(
-        "    \"canonical_tuple_exponents_mod18\": {:?},\n",
-        p4.canonical_tuple_exponents_mod18
-    ));
-    s.push_str(&format!(
-        "    \"symmetry_and_locality_alone_force_zero_parameters\": {},\n",
-        p4.symmetry_and_locality_alone_force_zero_parameters
-    ));
-    s.push_str("    \"tier_c_boundary_note\": \"Symmetry (W(F_4)^+, T, CP, CPT) and locality collapse U(24) (dim 576) to a 4- to 8-dimensional continuous phase torus (4 coin + 2 M_pair + 1 M_meet + 1 Phi_odd = 8). Finiteness (18^4 = 104,976) requires the unit-rigid cyclotomic ring Z[zeta_9][1/6], exact orders (6, 18, 3, 6) narrow to 48 rules, M_pair identity-branch dominance leaves 16 sign tuples (8 mod global conj, 4 mod <conj, P>), and coherent upper-half-plane orientation selects 1 canonical U.\"\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-
-    let full_k4 = mode != "smoke";
+    let cli = Cli::parse();
+    let full_k4 = cli.mode != "smoke";
     let roots = build_d4_roots();
     let wf4 = build_wf4_group(&roots);
     let p1 = run_part1(&roots, &wf4);
@@ -2520,8 +1812,18 @@ fn main() {
     let p3 = run_part3();
     let p4 = run_part4(&p1, &p2);
 
-    let json = render_json(&mode, &p1, &p2, &p3, &p4);
-    if let Some(path) = out_path {
+    let report = UStarReport {
+        module: "u-star-uniqueness-classification",
+        mode: &cli.mode,
+        part1_coin_commutant_and_cyclotomic: &p1,
+        part2_two_body_and_chiral_threshold: &p2,
+        part3_palindromic_and_link_groups: &p3,
+        part4_moduli_space_summary: &p4,
+    };
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize JSON output");
+    assert!(!json.contains(';'), "JSON output must not contain semicolons");
+
+    if let Some(path) = cli.out {
         fs::write(&path, &json).expect("failed to write JSON output");
     } else {
         print!("{}", json);

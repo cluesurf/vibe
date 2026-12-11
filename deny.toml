@@ -1,0 +1,39 @@
+# Pure-Rust curated scientific dependency policy for @cluesurf/vibe.
+# Enforced via `cargo deny check` alongside `cargo build --workspace --locked`.
+
+[graph]
+all-features = false
+no-default-features = false
+
+[advisories]
+ignore = []
+
+[licenses]
+allow = [
+  "MIT",
+  "Apache-2.0",
+  "BSD-2-Clause",
+  "BSD-3-Clause",
+  "ISC",
+  "Unicode-3.0",
+  "Zlib",
+]
+confidence-threshold = 0.8
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+highlight = "all"
+deny = [
+  # Ban C/Fortran FFI BLAS/LAPACK bindings to preserve 100% pure-Rust offline builds.
+  { crate = "openblas-src" },
+  { crate = "blas-src" },
+  { crate = "lapack-src" },
+  { crate = "openssl-sys" },
+]
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+allow-git = []

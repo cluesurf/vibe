@@ -27,6 +27,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(THIS_DIR, '../..')
@@ -1414,20 +1415,6 @@ function extractComments(src: string, style: 'lean' | 'c'): string {
   return matches ? matches.join('\n') : ''
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  const lines = cargoRaw.split(/\r?\n/)
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = line === '[dependencies]' || line === '[dev-dependencies]' || line === '[build-dependencies]'
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies, found: ${line}`)
-  }
-}
-
 function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
   const leanPresent = existsSync(LEAN_MODULE_PATH)
@@ -1523,7 +1510,7 @@ function gate6StaticHygiene(raw1: string, raw2: string, rawArtifact: string, art
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const testCount = (rustRaw.match(/#\[test\]/g) ?? []).length
   assert(testCount >= 6, `Expected >= 6 Rust unit tests, found ${testCount}`)
 

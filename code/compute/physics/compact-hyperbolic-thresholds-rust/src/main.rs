@@ -1,7 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 mod covers;
 mod d4_toric;
 mod gf3_core;
 
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use covers::{
     audit_compact_cover, build_davis_base, build_davis_cover, build_polytope_120,
     build_right_angled_120cell_manifold, eval_compact_hyperbolic_circuit_single_shot,
@@ -11,12 +16,28 @@ use covers::{
     CompactCircuitCode, CompactCircuitStats, CoverAuditResult,
 };
 use d4_toric::{build_d4_chain_complex, eval_2d_toric_circuit_level, Toric2DCircuitStats};
-use gf3_core::{fmt_f64, to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
-use std::env;
-use std::fs::File;
-use std::io::Write;
+use gf3_core::{to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
+use serde_json::{json, Value};
+use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
+
+/// CLI flags (`--mode smoke|full`, `--smoke`, `--full`, `--out`/`--output`, `--trials-compact`, `--trials-d4`).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, alias = "output", default_value = "results-full.json")]
+    out: PathBuf,
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long = "trials-compact")]
+    trials_compact: Option<usize>,
+    #[arg(long = "trials-d4")]
+    trials_d4: Option<usize>,
+}
 
 fn find_crossing(
     p_grid: &[f64],
@@ -53,58 +74,29 @@ fn find_crossing(
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
-fn fmt_opt_cross(c: Option<(f64, f64, f64)>) -> String {
+fn opt_cross_json(c: Option<(f64, f64, f64)>) -> Value {
     match c {
-        Some((lo, hi, est)) => format!(
-            "{{\"bracket\": [{}, {}], \"linear_estimate\": {}}}",
-            fmt_f64(lo),
-            fmt_f64(hi),
-            fmt_f64(est)
-        ),
-        None => "null".to_string(),
+        Some((lo, hi, est)) => json!({
+            "bracket": [lo, hi],
+            "linear_estimate": est,
+        }),
+        None => Value::Null,
     }
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut mode = "full".to_string();
-    let mut trials_compact_override: Option<usize> = None;
-    let mut trials_d4_override: Option<usize> = None;
-    let mut i = 1;
-    while i < args.len() {
-        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--out=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if let Some(val) = args[i].strip_prefix("--output=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--mode=") {
-            mode = val.to_string();
-            i += 1;
-        } else if args[i] == "--smoke" {
-            mode = "smoke".to_string();
-            i += 1;
-        } else if args[i] == "--trials-compact" && i + 1 < args.len() {
-            trials_compact_override = Some(args[i + 1].parse().expect("Invalid --trials-compact"));
-            i += 2;
-        } else if args[i] == "--trials-d4" && i + 1 < args.len() {
-            trials_d4_override = Some(args[i + 1].parse().expect("Invalid --trials-d4"));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    let is_smoke = mode == "smoke";
-    let trials_compact = trials_compact_override.unwrap_or(if is_smoke { 16 } else { 240 });
-    let trials_d4 = trials_d4_override.unwrap_or(if is_smoke { 16 } else { 240 });
+    let args = CliArgs::parse();
+    let out_path = args.out;
+    let is_smoke = if args.smoke {
+        true
+    } else if args.full {
+        false
+    } else {
+        args.mode.as_deref() == Some("smoke")
+    };
+    let trials_compact = args.trials_compact.unwrap_or(if is_smoke { 16 } else { 240 });
+    let trials_d4 = args.trials_d4.unwrap_or(if is_smoke { 16 } else { 240 });
 
     println!("=== Compact 4D Hyperbolic qLDPC Distance Scaling & Circuit-Level Threshold Audit ===");
 
@@ -403,136 +395,147 @@ fn main() {
     // WRITE DETERMINISTIC results-full.json
     // =========================================================================
     let elapsed_s = t0.elapsed().as_secs_f64();
-    let mut js = String::with_capacity(96 * 1024);
-    js.push_str("{\n");
-    js.push_str("  \"schema_version\": \"compact_hyperbolic_distance_thresholds_v1\",\n");
-    js.push_str(&format!("  \"wall_time_seconds\": {},\n", fmt_f64(elapsed_s)));
-    js.push_str(&format!("  \"rounds\": {rounds},\n"));
-    js.push_str(&format!("  \"trials_compact\": {trials_compact},\n"));
-    js.push_str(&format!("  \"trials_z13\": {trials_z13},\n"));
-    js.push_str(&format!("  \"trials_ra32\": {trials_ra32},\n"));
-    js.push_str(&format!("  \"trials_d4\": {trials_d4},\n"));
-
-    let write_audit = |js: &mut String, r: &CoverAuditResult, comma: bool| {
-        js.push_str(&format!(
-            "    {{\"name\": \"{}\", \"family\": \"{}\", \"deck_group\": \"{}\", \"is_non_abelian\": {}, \"cover_degree\": {}, \"involution_count\": {}, \"min_nontrivial_order\": {}, \"f_vector\": [{}, {}, {}, {}, {}], \"chi\": {}, \"z_chain_defects\": [{}, {}, {}], \"gf3_chain_defects\": [{}, {}, {}], \"betti_gf3\": [{}, {}, {}, {}, {}], \"poincare_duality_ok\": {}, \"n\": {}, \"k\": {}, \"rate\": {}, \"max_check_weight\": {}, \"hx_max_wt\": {}, \"hz_max_wt\": {}, \"mx_wt_range\": [{}, {}], \"mz_wt_range\": [{}, {}], \"mx_constraint_ratio\": {}, \"mz_constraint_ratio\": {}, \"dz_lower\": {}, \"dz_upper\": {}, \"dz_exact\": {}, \"dx_lower\": {}, \"dx_upper\": {}, \"dx_exact\": {}, \"elapsed_ms\": {}}}{}\n",
-            r.name, r.family, r.deck_group, r.is_non_abelian, r.cover_degree,
-            r.involution_count, r.min_nontrivial_order,
-            r.f[0], r.f[1], r.f[2], r.f[3], r.f[4], r.chi,
-            r.z_defects[0], r.z_defects[1], r.z_defects[2],
-            r.gf3_defects[0], r.gf3_defects[1], r.gf3_defects[2],
-            r.betti_gf3[0], r.betti_gf3[1], r.betti_gf3[2], r.betti_gf3[3], r.betti_gf3[4],
-            r.poincare_duality_ok, r.n, r.k, fmt_f64(r.rate),
-            r.max_check_weight, r.hx_max_wt, r.hz_max_wt,
-            r.mx_wt_range[0], r.mx_wt_range[1],
-            r.mz_wt_range[0], r.mz_wt_range[1],
-            fmt_f64(r.mx_constraint_ratio), fmt_f64(r.mz_constraint_ratio),
-            r.dz_lower, r.dz_upper, r.dz_exact,
-            r.dx_lower, r.dx_upper, r.dx_exact,
-            r.elapsed_ms,
-            if comma { "," } else { "" }
-        ));
+    let audit_json = |r: &CoverAuditResult| -> Value {
+        json!({
+            "name": r.name,
+            "family": r.family,
+            "deck_group": r.deck_group,
+            "is_non_abelian": r.is_non_abelian,
+            "cover_degree": r.cover_degree,
+            "involution_count": r.involution_count,
+            "min_nontrivial_order": r.min_nontrivial_order,
+            "f_vector": r.f,
+            "chi": r.chi,
+            "z_chain_defects": r.z_defects,
+            "gf3_chain_defects": r.gf3_defects,
+            "betti_gf3": r.betti_gf3,
+            "poincare_duality_ok": r.poincare_duality_ok,
+            "n": r.n,
+            "k": r.k,
+            "rate": r.rate,
+            "max_check_weight": r.max_check_weight,
+            "hx_max_wt": r.hx_max_wt,
+            "hz_max_wt": r.hz_max_wt,
+            "mx_wt_range": r.mx_wt_range,
+            "mz_wt_range": r.mz_wt_range,
+            "mx_constraint_ratio": r.mx_constraint_ratio,
+            "mz_constraint_ratio": r.mz_constraint_ratio,
+            "dz_lower": r.dz_lower,
+            "dz_upper": r.dz_upper,
+            "dz_exact": r.dz_exact,
+            "dx_lower": r.dx_lower,
+            "dx_upper": r.dx_upper,
+            "dx_exact": r.dx_exact,
+            "elapsed_ms": r.elapsed_ms,
+        })
+    };
+    let sched_json = |cc: &CompactCircuitCode| -> Value {
+        json!({
+            "hx_layers": cc.sched_x.n_layers,
+            "hz_layers": cc.sched_z.n_layers,
+            "collisions": cc.sched_x.collisions + cc.sched_z.collisions,
+        })
+    };
+    let compact_vec_json = |rows: &[CompactCircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "name": r.name,
+                    "n": r.n,
+                    "k": r.k,
+                    "p": r.p,
+                    "rounds": r.rounds,
+                    "trials": r.trials,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": r.ci_x,
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": r.ci_z,
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": r.ci_any,
+                    "violated_mx_after_repair": r.violated_mx_after_repair,
+                    "violated_mz_after_repair": r.violated_mz_after_repair,
+                    "hook_events_x_to_data": r.hook_events_x_to_data,
+                    "hook_events_z_to_data": r.hook_events_z_to_data,
+                })
+            })
+            .collect()
+    };
+    let toric_vec_json = |rows: &[Toric2DCircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "L": r.l,
+                    "p": r.p,
+                    "trials": r.trials,
+                    "rounds": r.rounds,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": r.ci_x,
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": r.ci_z,
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": r.ci_any,
+                })
+            })
+            .collect()
     };
 
-    js.push_str("  \"systolic_cover_tower\": [\n");
-    for (idx, r) in tower.iter().enumerate() {
-        write_audit(&mut js, r, idx + 1 < tower.len());
-    }
-    js.push_str("  ],\n");
-
-    js.push_str("  \"d4_control_audits\": [\n");
-    write_audit(&mut js, &d4_audit_l2, true);
-    write_audit(&mut js, &d4_audit_l3, false);
-    js.push_str("  ],\n");
-
-    js.push_str("  \"schedules\": {\n");
-    js.push_str(&format!("    \"m_davis_z5\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_z5.sched_x.n_layers, cc_z5.sched_z.n_layers, cc_z5.sched_x.collisions + cc_z5.sched_z.collisions));
-    js.push_str(&format!("    \"m_davis_z7\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_z7.sched_x.n_layers, cc_z7.sched_z.n_layers, cc_z7.sched_x.collisions + cc_z7.sched_z.collisions));
-    js.push_str(&format!("    \"m_davis_z13\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_z13.sched_x.n_layers, cc_z13.sched_z.n_layers, cc_z13.sched_x.collisions + cc_z13.sched_z.collisions));
-    js.push_str(&format!("    \"m_ra_n32\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_ra32.sched_x.n_layers, cc_ra32.sched_z.n_layers, cc_ra32.sched_x.collisions + cc_ra32.sched_z.collisions));
-    js.push_str(&format!("    \"d4_l2\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n", cc_d4_l2.sched_x.n_layers, cc_d4_l2.sched_z.n_layers, cc_d4_l2.sched_x.collisions + cc_d4_l2.sched_z.collisions));
-    js.push_str(&format!("    \"d4_l3\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}}\n", cc_d4_l3.sched_x.n_layers, cc_d4_l3.sched_z.n_layers, cc_d4_l3.sched_x.collisions + cc_d4_l3.sched_z.collisions));
-    js.push_str("  },\n");
-
-    let write_compact_vec = |js: &mut String, rows: &[CompactCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"name\": \"{}\", \"n\": {}, \"k\": {}, \"p\": {}, \"rounds\": {}, \"trials\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}], \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}, \"hook_events_x_to_data\": {}, \"hook_events_z_to_data\": {}}}{}\n",
-                r.name, r.n, r.k, fmt_f64(r.p), r.rounds, r.trials,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                r.violated_mx_after_repair, r.violated_mz_after_repair,
-                r.hook_events_x_to_data, r.hook_events_z_to_data,
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
-    };
-
-    js.push_str("  \"compact_circuit_sweep\": {\n");
-    js.push_str("    \"m_davis_z5\": ");
-    write_compact_vec(&mut js, &stats_z5);
-    js.push_str(",\n    \"m_davis_z7\": ");
-    write_compact_vec(&mut js, &stats_z7);
-    js.push_str(",\n    \"m_davis_z13\": ");
-    write_compact_vec(&mut js, &stats_z13);
-    js.push_str(",\n    \"m_ra_n32\": ");
-    write_compact_vec(&mut js, &stats_ra32);
-    js.push_str("\n  },\n");
-
-    js.push_str("  \"d4_circuit_sweep\": {\n");
-    js.push_str("    \"L2\": ");
-    write_compact_vec(&mut js, &stats_d4_l2);
-    js.push_str(",\n    \"L3\": ");
-    write_compact_vec(&mut js, &stats_d4_l3);
-    js.push_str("\n  },\n");
-
-    let write_2d_vec = |js: &mut String, rows: &[Toric2DCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"L\": {}, \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}]}}{}\n",
-                r.l, fmt_f64(r.p), r.trials, r.rounds,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
-    };
-
-    js.push_str("  \"toric_2d_control\": {\n");
-    js.push_str("    \"L3\": ");
-    write_2d_vec(&mut js, &toric_l3);
-    js.push_str(",\n    \"L5\": ");
-    write_2d_vec(&mut js, &toric_l5);
-    js.push_str(",\n    \"L7\": ");
-    write_2d_vec(&mut js, &toric_l7);
-    js.push_str("\n  },\n");
-
-    js.push_str("  \"finite_size_crossings\": {\n");
-    js.push_str(&format!("    \"m_davis_z5_vs_z7_x\": {},\n", fmt_opt_cross(cross_z5_z7_x)));
-    js.push_str(&format!("    \"m_davis_z5_vs_z7_z\": {},\n", fmt_opt_cross(cross_z5_z7_z)));
-    js.push_str(&format!("    \"m_davis_z7_vs_z13_x\": {},\n", fmt_opt_cross(cross_z7_z13_x)));
-    js.push_str(&format!("    \"m_davis_z7_vs_z13_z\": {},\n", fmt_opt_cross(cross_z7_z13_z)));
-    js.push_str(&format!("    \"d4_L2_vs_L3_x\": {},\n", fmt_opt_cross(cross_d4_23_x)));
-    js.push_str(&format!("    \"d4_L2_vs_L3_z\": {},\n", fmt_opt_cross(cross_d4_23_z)));
-    js.push_str(&format!("    \"toric_2d_L3_vs_L5_x\": {},\n", fmt_opt_cross(cross_toric_35_x)));
-    js.push_str(&format!("    \"toric_2d_L5_vs_L7_x\": {}\n", fmt_opt_cross(cross_toric_57_x)));
-    js.push_str("  },\n");
-
-    js.push_str("  \"open_boundaries\": {\n");
-    js.push_str("    \"infinite_volume_asymptotic_threshold_proved\": false,\n");
-    js.push_str("    \"nonabelian_power_law_distance_theorem_proved\": false,\n");
-    js.push_str("    \"dual_symmetric_ldpc_compact_hyperbolic_metachecks_proved\": false\n");
-    js.push_str("  }\n");
-    js.push_str("}\n");
-
-    let mut f = File::create(&out_path).expect("Unable to create results-full.json");
-    f.write_all(js.as_bytes()).expect("Unable to write results-full.json");
+    let payload = json!({
+        "schema_version": "compact_hyperbolic_distance_thresholds_v1",
+        "wall_time_seconds": elapsed_s,
+        "rounds": rounds,
+        "trials_compact": trials_compact,
+        "trials_z13": trials_z13,
+        "trials_ra32": trials_ra32,
+        "trials_d4": trials_d4,
+        "systolic_cover_tower": tower.iter().map(audit_json).collect::<Vec<_>>(),
+        "d4_control_audits": [audit_json(&d4_audit_l2), audit_json(&d4_audit_l3)],
+        "schedules": {
+            "m_davis_z5": sched_json(&cc_z5),
+            "m_davis_z7": sched_json(&cc_z7),
+            "m_davis_z13": sched_json(&cc_z13),
+            "m_ra_n32": sched_json(&cc_ra32),
+            "d4_l2": sched_json(&cc_d4_l2),
+            "d4_l3": sched_json(&cc_d4_l3),
+        },
+        "compact_circuit_sweep": {
+            "m_davis_z5": compact_vec_json(&stats_z5),
+            "m_davis_z7": compact_vec_json(&stats_z7),
+            "m_davis_z13": compact_vec_json(&stats_z13),
+            "m_ra_n32": compact_vec_json(&stats_ra32),
+        },
+        "d4_circuit_sweep": {
+            "L2": compact_vec_json(&stats_d4_l2),
+            "L3": compact_vec_json(&stats_d4_l3),
+        },
+        "toric_2d_control": {
+            "L3": toric_vec_json(&toric_l3),
+            "L5": toric_vec_json(&toric_l5),
+            "L7": toric_vec_json(&toric_l7),
+        },
+        "finite_size_crossings": {
+            "m_davis_z5_vs_z7_x": opt_cross_json(cross_z5_z7_x),
+            "m_davis_z5_vs_z7_z": opt_cross_json(cross_z5_z7_z),
+            "m_davis_z7_vs_z13_x": opt_cross_json(cross_z7_z13_x),
+            "m_davis_z7_vs_z13_z": opt_cross_json(cross_z7_z13_z),
+            "d4_L2_vs_L3_x": opt_cross_json(cross_d4_23_x),
+            "d4_L2_vs_L3_z": opt_cross_json(cross_d4_23_z),
+            "toric_2d_L3_vs_L5_x": opt_cross_json(cross_toric_35_x),
+            "toric_2d_L5_vs_L7_x": opt_cross_json(cross_toric_57_x),
+        },
+        "open_boundaries": {
+            "infinite_volume_asymptotic_threshold_proved": false,
+            "nonabelian_power_law_distance_theorem_proved": false,
+            "dual_symmetric_ldpc_compact_hyperbolic_metachecks_proved": false,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize results-full.json");
+    fs::write(&out_path, json).expect("Unable to write results-full.json");
     println!("\nWrote {} ({:.2}s total).", out_path.display(), elapsed_s);
 }
 

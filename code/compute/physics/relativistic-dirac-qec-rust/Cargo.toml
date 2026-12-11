@@ -1,10 +1,12 @@
 [package]
 name = "relativistic-dirac-qec-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic palindromic 4D D4 relativistic Dirac quantum walk, open-bath 4D Peierls QEC trajectory, and Gaussian SSA EEG unity-boundary estimator"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

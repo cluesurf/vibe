@@ -1,12 +1,12 @@
 [package]
 name = "inflation-dm-cosmo-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Phenomenological Starobinsky / exponential-plateau inflation ODE, Steinberg omega_log CMB multipole Fisher forecast with phase marginalization and null control, Z_3 x 2T_R dark-matter singlet/doublet relativistic Gondolo-Gelmini Boltzmann freeze-out scan against LHC Run 2 / LZ-2024 / XLZD / Bullet Cluster, and 7-epoch cosmic entropy trajectory with unimodular Lambda_int invariance"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

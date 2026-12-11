@@ -1,12 +1,14 @@
 [package]
 name = "lorentzian-eprl-dynamical-collapse-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic zero-PRNG Lorentzian SL(2, C) EPRL 4-simplex spin-foam amplitude engine, Lorentzian 3+1D causal tent-move Regge evolution solver, dynamical 1+1D RST/CGHS dilaton-gravity moving QES and rotated twirled Petz recovery engine, and inhomogeneous 3+1D holonomy-regularized Lemaitre-Tolman-Bondi shell collapse engine"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

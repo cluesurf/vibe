@@ -1,72 +1,58 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::time::Instant;
 
 // =================================================================================================
 // SIX-UNIVERSE KALUZA-KLEIN CHANNEL FOLDING, DIMENSIONAL ABLATION & CONCENTRIC DISPERSION ENGINE
-// Pure Rust std only, strictly deterministic (zero PRNG), exact integer Lorentz & lattice graphs.
+// Strictly deterministic (zero PRNG), exact integer Lorentz & lattice graphs.
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct Cpx {
-    re: f64,
-    im: f64,
+type Cpx = Complex64;
+
+trait CpxExt: Copy {
+    fn from_angle(x: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-impl Cpx {
-    const ZERO: Cpx = Cpx { re: 0.0, im: 0.0 };
-    const ONE: Cpx = Cpx { re: 1.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl CpxExt for Cpx {
+    #[inline(always)]
     fn from_angle(x: f64) -> Self {
-        Self {
-            re: x.cos(),
-            im: x.sin(),
-        }
+        Complex64::new(x.cos(), x.sin())
     }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+    #[inline(always)]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
+    #[inline(always)]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
+    #[inline(always)]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
+    #[inline(always)]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
+    #[inline(always)]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -508,32 +494,12 @@ fn build_h3_oct344(radius: usize) -> PatchGraph {
 }
 
 fn d4_roots() -> [[i64; 4]; 24] {
-    [
-        [1, 1, 0, 0],
-        [1, -1, 0, 0],
-        [-1, 1, 0, 0],
-        [-1, -1, 0, 0],
-        [1, 0, 1, 0],
-        [1, 0, -1, 0],
-        [-1, 0, 1, 0],
-        [-1, 0, -1, 0],
-        [1, 0, 0, 1],
-        [1, 0, 0, -1],
-        [-1, 0, 0, 1],
-        [-1, 0, 0, -1],
-        [0, 1, 1, 0],
-        [0, 1, -1, 0],
-        [0, -1, 1, 0],
-        [0, -1, -1, 0],
-        [0, 1, 0, 1],
-        [0, 1, 0, -1],
-        [0, -1, 0, 1],
-        [0, -1, 0, -1],
-        [0, 0, 1, 1],
-        [0, 0, 1, -1],
-        [0, 0, -1, 1],
-        [0, 0, -1, -1],
-    ]
+    let raw = d4_roots_24();
+    let mut out = [[0i64; 4]; 24];
+    for (dst, src) in out.iter_mut().zip(raw.iter()) {
+        *dst = [src[0] as i64, src[1] as i64, src[2] as i64, src[3] as i64];
+    }
+    out
 }
 
 fn build_e4_d4(radius: usize) -> PatchGraph {
@@ -773,7 +739,7 @@ fn build_h4_3434(radius: usize) -> PatchGraph {
 // 2. ROTATIONAL 4TH-ORDER ANISOTROPY DEFECT MEASUREMENT
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct IsotropyMetrics {
     axial_m4: f64,
     three_cross_m4: f64,
@@ -925,7 +891,7 @@ fn local_vectors_for(g: &PatchGraph) -> Vec<Vec<f64>> {
 //   (b) constant-density bulk entropy export capacity |dB_R| / |B_R|, which vanishes as O(d/R) on
 //       ALL Euclidean lattices while staying strictly positive on ALL hyperbolic lattices.
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SpectralAndSinkMetrics {
     matched_ball_radius: usize,
     matched_ball_num_cells: usize,
@@ -1260,7 +1226,7 @@ fn measure_spectral_and_sink(
 // 4. LINE-PARITY & KALUZA-KLEIN CHANNEL-MIXING AUDIT (3 COINS ACROSS ALL 6 UNIVERSES)
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ChannelMixingMetrics {
     bare_line_parity_max_drift: i64,
     holonomy_reversibility_errors: usize,
@@ -1528,7 +1494,7 @@ fn measure_channel_mixing(g: &PatchGraph) -> ChannelMixingMetrics {
 // 5. CONCENTRIC L-SHELL RADIAL PROPAGATION DISPERSION (L = 1, 2, 3, 4) VIA EXACT 2L x 2L UNITARY
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DispersionResult {
     shells_l: usize,
     theta: f64,
@@ -1584,71 +1550,22 @@ fn build_concentric_unitary(l: usize, k: f64, theta: f64) -> Vec<Vec<Cpx>> {
 
 fn jacobi_hermitian_eigen(mat: &[Vec<Cpx>]) -> (Vec<f64>, Vec<Vec<Cpx>>) {
     let n = mat.len();
-    let mut a = mat.to_vec();
-    let mut v = vec![vec![Cpx::ZERO; n]; n];
-    for i in 0..n {
-        v[i][i] = Cpx::ONE;
-    }
-
-    for _sweep in 0..80 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p][q];
-                let mag = apq.norm_sq().sqrt();
-                if mag > max_off {
-                    max_off = mag;
-                }
-                if mag < 1e-15 {
-                    continue;
-                }
-                let app = a[p][p].re;
-                let aqq = a[q][q].re;
-                // Rotate complex argument so rotated off-diagonal is real positive
-                let rot_factor = Cpx::new(apq.re / mag, apq.im / mag);
-                let tau = (aqq - app) / (2.0 * mag);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                // Givens rotation on (p, q):
-                // R_pp = c, R_pq = s * rot_factor, R_qp = -s * conj(rot_factor), R_qq = c
-                let sp = rot_factor.scale(s);
-                let sp_conj = rot_factor.conj().scale(s);
-
-                // Left multiply A <- R^dagger A
-                for col in 0..n {
-                    let ap = a[p][col];
-                    let aq = a[q][col];
-                    a[p][col] = ap.scale(c).sub(sp.mul(aq));
-                    a[q][col] = sp_conj.mul(ap).add(aq.scale(c));
-                }
-                // Right multiply A <- A R
-                for row in 0..n {
-                    let ap = a[row][p];
-                    let aq = a[row][q];
-                    a[row][p] = ap.scale(c).sub(aq.mul(sp_conj));
-                    a[row][q] = ap.mul(sp).add(aq.scale(c));
-                }
-                // Accumulate eigenvectors V <- V R
-                for row in 0..n {
-                    let vp = v[row][p];
-                    let vq = v[row][q];
-                    v[row][p] = vp.scale(c).sub(vq.mul(sp_conj));
-                    v[row][q] = vp.mul(sp).add(vq.scale(c));
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = (mat[r][c] + mat[c][r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let evals: Vec<f64> = (0..n).map(|i| s[i].re).collect();
+    let mut evecs = vec![vec![Cpx::ZERO; n]; n];
+    for r in 0..n {
+        for c in 0..n {
+            let v = u[(r, c)];
+            evecs[r][c] = Cpx::new(v.re, v.im);
         }
     }
-
-    let evals: Vec<f64> = (0..n).map(|i| a[i][i].re).collect();
-    (evals, v)
+    (evals, evecs)
 }
 
 fn unitary_eigenangles(u: &[Vec<Cpx>]) -> Vec<f64> {
@@ -1827,9 +1744,30 @@ fn run_engine(mode: &str) -> (Vec<UniverseReport>, Vec<DispersionResult>, f64) {
     (reports, dispersions, elapsed_ms)
 }
 
-fn fmt_usize_vec(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
+#[derive(Serialize)]
+struct UniverseReportJson<'a> {
+    id: &'static str,
+    label: &'static str,
+    dimension: usize,
+    curvature: i32,
+    degree: usize,
+    channels: usize,
+    slots_per_cell: usize,
+    radius: usize,
+    num_cells: usize,
+    shell_counts: &'a [usize],
+    isotropy: &'a IsotropyMetrics,
+    spectral_and_sink: &'a SpectralAndSinkMetrics,
+    channel_mixing: &'a ChannelMixingMetrics,
+}
+
+#[derive(Serialize)]
+struct SixUniverseReport<'a> {
+    mode: &'a str,
+    elapsed_ms: f64,
+    boundary_protocol: &'static str,
+    universes: Vec<UniverseReportJson<'a>>,
+    concentric_dispersion: &'a [DispersionResult],
 }
 
 fn serialize_json(
@@ -1838,126 +1776,42 @@ fn serialize_json(
     dispersions: &[DispersionResult],
     elapsed_ms: f64,
 ) -> String {
-    let mut out = String::new();
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    out.push_str(&format!("  \"elapsed_ms\": {:.3},\n", elapsed_ms));
-    out.push_str("  \"boundary_protocol\": \"Apples-to-apples Dirichlet open balls at matched radius R_m plus full-patch boundary-free infinite-lattice return walks and exact volumetric boundary-to-volume ratios (zero curvature-branched observables)\",\n");
-    out.push_str("  \"universes\": [\n");
-    for (idx, r) in reports.iter().enumerate() {
-        let g = &r.graph;
-        let iso = &r.isotropy;
-        let sp = &r.spectral;
-        let mx = &r.mixing;
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"id\": \"{}\",\n", g.id));
-        out.push_str(&format!("      \"label\": \"{}\",\n", g.label));
-        out.push_str(&format!("      \"dimension\": {},\n", g.dimension));
-        out.push_str(&format!("      \"curvature\": {},\n", g.curvature));
-        out.push_str(&format!("      \"degree\": {},\n", g.degree));
-        out.push_str(&format!("      \"channels\": {},\n", g.channels));
-        out.push_str(&format!("      \"slots_per_cell\": {},\n", g.degree * g.channels));
-        out.push_str(&format!("      \"radius\": {},\n", g.radius));
-        out.push_str(&format!("      \"num_cells\": {},\n", g.num_cells));
-        out.push_str(&format!("      \"shell_counts\": {},\n", fmt_usize_vec(&g.shell_counts)));
-        out.push_str("      \"isotropy\": {\n");
-        out.push_str(&format!("        \"axial_m4\": {:.12},\n", iso.axial_m4));
-        out.push_str(&format!("        \"three_cross_m4\": {:.12},\n", iso.three_cross_m4));
-        out.push_str(&format!("        \"quartic_tensor_defect\": {:.12},\n", iso.quartic_tensor_defect));
-        out.push_str(&format!("        \"unit_sphere_min_m4\": {:.12},\n", iso.unit_sphere_min_m4));
-        out.push_str(&format!("        \"unit_sphere_max_m4\": {:.12},\n", iso.unit_sphere_max_m4));
-        out.push_str(&format!("        \"relative_anisotropy\": {:.12},\n", iso.relative_anisotropy));
-        out.push_str(&format!("        \"exact_axis_vs_diag_split\": {:.12},\n", iso.exact_axis_vs_diag_split));
-        out.push_str(&format!("        \"is_fourth_order_isotropic\": {}\n", iso.is_fourth_order_isotropic));
-        out.push_str("      },\n");
-        out.push_str("      \"spectral_and_sink\": {\n");
-        out.push_str(&format!("        \"matched_ball_radius\": {},\n", sp.matched_ball_radius));
-        out.push_str(&format!("        \"matched_ball_num_cells\": {},\n", sp.matched_ball_num_cells));
-        out.push_str(&format!("        \"matched_ball_dirichlet_rho_norm\": {:.12},\n", sp.matched_ball_dirichlet_rho_norm));
-        out.push_str(&format!("        \"matched_ball_dirichlet_gap_upper_bound\": {:.12},\n", sp.matched_ball_dirichlet_gap_upper_bound));
-        out.push_str(&format!("        \"matched_return_walk_prob\": {:.12e},\n", sp.matched_return_walk_prob));
-        out.push_str(&format!("        \"matched_return_walk_rho_est\": {:.12},\n", sp.matched_return_walk_rho_est));
-        out.push_str(&format!("        \"matched_boundary_to_volume_ratio\": {:.12},\n", sp.matched_boundary_to_volume_ratio));
-        out.push_str(&format!("        \"matched_unitary_core_return\": {:.12},\n", sp.matched_unitary_core_return));
-        out.push_str(&format!("        \"matched_unitary_trapped_norm\": {:.12},\n", sp.matched_unitary_trapped_norm));
-        out.push_str(&format!("        \"full_ball_dirichlet_rho_norm\": {:.12},\n", sp.full_ball_dirichlet_rho_norm));
-        out.push_str(&format!("        \"full_ball_dirichlet_gap_upper_bound\": {:.12},\n", sp.full_ball_dirichlet_gap_upper_bound));
-        out.push_str(&format!("        \"full_return_walk_prob\": {:.12e},\n", sp.full_return_walk_prob));
-        out.push_str(&format!("        \"full_return_walk_rho_est\": {:.12},\n", sp.full_return_walk_rho_est));
-        out.push_str(&format!("        \"open_ball_markov_return_prob\": {:.12},\n", sp.open_ball_markov_return_prob));
-        out.push_str(&format!("        \"single_walker_qec_margin\": {:.12},\n", sp.single_walker_qec_margin));
-        out.push_str(&format!("        \"single_walker_qec_fidelity\": {:.12},\n", sp.single_walker_qec_fidelity));
-        out.push_str(&format!("        \"shell_growth_ratio_last\": {:.12},\n", sp.shell_growth_ratio_last));
-        out.push_str(&format!("        \"full_boundary_to_volume_ratio\": {:.12},\n", sp.full_boundary_to_volume_ratio));
-        out.push_str(&format!("        \"boundary_ratio_r10\": {:.12},\n", sp.boundary_ratio_r10));
-        out.push_str(&format!("        \"boundary_ratio_r50\": {:.12},\n", sp.boundary_ratio_r50));
-        out.push_str(&format!("        \"bulk_trapped_eta_r50\": {:.12},\n", sp.bulk_trapped_eta_r50));
-        out.push_str(&format!("        \"bulk_qec_margin_r50\": {:.12},\n", sp.bulk_qec_margin_r50));
-        out.push_str(&format!("        \"bulk_qec_fidelity_r50\": {:.12},\n", sp.bulk_qec_fidelity_r50));
-        out.push_str(&format!("        \"bulk_qec_bath_entropy_r50\": {:.12},\n", sp.bulk_qec_bath_entropy_r50));
-        out.push_str(&format!("        \"constant_density_bulk_cooling_sustained\": {},\n", sp.constant_density_bulk_cooling_sustained));
-        out.push_str(&format!("        \"single_walker_polya_regime\": \"{}\"\n", sp.single_walker_polya_regime));
-        out.push_str("      },\n");
-        out.push_str("      \"channel_mixing\": {\n");
-        out.push_str(&format!("        \"bare_line_parity_max_drift\": {},\n", mx.bare_line_parity_max_drift));
-        out.push_str(&format!("        \"holonomy_reversibility_errors\": {},\n", mx.holonomy_reversibility_errors));
-        out.push_str(&format!("        \"holonomy_delta_q\": {},\n", mx.holonomy_delta_q));
-        out.push_str(&format!("        \"holonomy_delta_v1\": {},\n", mx.holonomy_delta_v1));
-        out.push_str(&format!("        \"holonomy_z_l_commutator_errors\": {},\n", mx.holonomy_z_l_commutator_errors));
-        out.push_str(&format!("        \"holonomy_line_parity_max_drift\": {},\n", mx.holonomy_line_parity_max_drift));
-        out.push_str(&format!("        \"dft24_unitarity_max_err\": {:.12e},\n", mx.dft24_unitarity_max_err));
-        out.push_str(&format!("        \"dft24_line_parity_broken\": {},\n", mx.dft24_line_parity_broken));
-        out.push_str(&format!("        \"dft24_channel_mixing_entropy\": {:.12}\n", mx.dft24_channel_mixing_entropy));
-        out.push_str("      }\n");
-        let comma = if idx + 1 < reports.len() { "," } else { "" };
-        out.push_str(&format!("    }}{}\n", comma));
-    }
-    out.push_str("  ],\n");
-    out.push_str("  \"concentric_dispersion\": [\n");
-    for (idx, d) in dispersions.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"shells_l\": {},\n", d.shells_l));
-        out.push_str(&format!("      \"theta\": {:.6},\n", d.theta));
-        out.push_str(&format!("      \"max_unitarity_err\": {:.12e},\n", d.max_unitarity_err));
-        out.push_str(&format!("      \"max_dispersion_residual\": {:.12e},\n", d.max_dispersion_residual));
-        out.push_str(&format!("      \"numerical_mass_gap\": {:.12},\n", d.numerical_mass_gap));
-        out.push_str(&format!("      \"analytic_mass_gap\": {:.12},\n", d.analytic_mass_gap));
-        out.push_str(&format!("      \"mass_gap_err\": {:.12e},\n", d.mass_gap_err));
-        out.push_str(&format!("      \"max_abs_group_velocity\": {:.12},\n", d.max_abs_group_velocity));
-        out.push_str(&format!("      \"theoretical_speed_cap\": {:.12},\n", d.theoretical_speed_cap));
-        out.push_str(&format!("      \"sub_cap_within_tol\": {},\n", d.sub_cap_within_tol));
-        out.push_str(&format!("      \"strictly_sub_cap\": {}\n", d.strictly_sub_cap));
-        let comma = if idx + 1 < dispersions.len() { "," } else { "" };
-        out.push_str(&format!("    }}{}\n", comma));
-    }
-    out.push_str("  ]\n");
-    out.push_str("}\n");
-    out
+    let universes = reports
+        .iter()
+        .map(|r| {
+            let g = &r.graph;
+            UniverseReportJson {
+                id: g.id,
+                label: g.label,
+                dimension: g.dimension,
+                curvature: g.curvature,
+                degree: g.degree,
+                channels: g.channels,
+                slots_per_cell: g.degree * g.channels,
+                radius: g.radius,
+                num_cells: g.num_cells,
+                shell_counts: &g.shell_counts,
+                isotropy: &r.isotropy,
+                spectral_and_sink: &r.spectral,
+                channel_mixing: &r.mixing,
+            }
+        })
+        .collect();
+    let payload = SixUniverseReport {
+        mode,
+        elapsed_ms,
+        boundary_protocol: "Apples-to-apples Dirichlet open balls at matched radius R_m plus full-patch boundary-free infinite-lattice return walks and exact volumetric boundary-to-volume ratios (zero curvature-branched observables)",
+        universes,
+        concentric_dispersion: dispersions,
+    };
+    to_pretty_json_deterministic(&payload).expect("failed to serialize JSON output")
 }
 
+// CLI supports --smoke, --full, --mode smoke|full, --out <path>.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full";
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = "smoke";
-                i += 1;
-            }
-            "--full" => {
-                mode = "full";
-                i += 1;
-            }
-            "--out" => {
-                assert!(i + 1 < args.len(), "Missing argument for --out");
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => panic!("Unknown CLI flag: {}", other),
-        }
-    }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) { "smoke" } else { "full" };
+    let out_path = args.out;
 
     let (reports, dispersions, elapsed_ms) = run_engine(mode);
 

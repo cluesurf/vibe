@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -694,8 +695,8 @@ function gate4StaticAuditAndHygiene(rawJson: string, artifactPath: string): void
     }
   }
 
-  // Cargo zero external dependencies
-  assert(!/\[dependencies\]/.test(cargoRaw), 'Cargo.toml must not declare external dependencies')
+  // Curated Rust Cargo.toml dependencies
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   // Zero PRNG in Rust
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [

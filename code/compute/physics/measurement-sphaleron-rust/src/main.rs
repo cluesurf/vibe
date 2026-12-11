@@ -1,3 +1,14 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{
+    hermitian_eigenvalues as base_hermitian_eigenvalues, solve_linear_real, symmetric_eigen_sorted,
+};
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
@@ -6,82 +17,33 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// 1. Minimal Exact Complex Arithmetic, Dense Matrix Algebra & Real Symmetric Jacobi Eigensolver
+// 1. Exact Complex Arithmetic, Dense Matrix Algebra & Eigensolvers
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
+impl C64Ext for C64 {
     #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+    fn add(self, o: Self) -> Self { self + o }
     #[inline]
-    fn from_polar(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
+    fn sub(self, o: Self) -> Self { self - o }
     #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
+    fn mul(self, o: Self) -> Self { self * o }
     #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
+    fn scale(self, s: f64) -> Self { self * s }
     #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
+    fn norm_sq(self) -> f64 { self.norm_sqr() }
     #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    #[inline]
-    fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
+    fn abs(self) -> f64 { self.norm() }
 }
 
 #[derive(Clone, Debug)]
@@ -281,81 +243,12 @@ fn vec_expect_mat(v: &[C64], m: &MatC) -> C64 {
     vec_inner(v, &mv)
 }
 
-/// Deterministic cyclic Jacobi eigensolver for a real symmetric n x n matrix stored row-major.
+/// Real symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted`.
 /// Returns (sorted ascending eigenvalues, eigenvectors as columns in vecs[col][row]).
-fn jacobi_symmetric_eigen(mat: &[f64], n: usize, max_sweeps: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        let threshold = 0.1 * max_off;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() <= threshold && max_off > 1e-12 {
-                    continue;
-                }
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (a[i * n + i], i)).collect();
-    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
-
-    let mut evals = Vec::with_capacity(n);
+fn jacobi_symmetric_eigen(mat: &[f64], n: usize, _max_sweeps: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
+    let (evals, v) = symmetric_eigen_sorted(n, mat);
     let mut evecs = Vec::with_capacity(n);
-    for (ev, col) in pairs {
-        evals.push(ev);
+    for col in 0..n {
         let mut col_vec = Vec::with_capacity(n);
         for row in 0..n {
             col_vec.push(v[row * n + col]);
@@ -365,30 +258,9 @@ fn jacobi_symmetric_eigen(mat: &[f64], n: usize, max_sweeps: usize) -> (Vec<f64>
     (evals, evecs)
 }
 
-/// Real eigenvalues of an n x n Hermitian complex matrix via exact 2n x 2n real symmetric lifting.
+/// Real eigenvalues of an n x n Hermitian complex matrix backed by `base::linalg::hermitian_eigenvalues`.
 fn hermitian_eigenvalues(h: &MatC) -> Vec<f64> {
-    let n = h.n;
-    let m = 2 * n;
-    let mut r = vec![0.0_f64; m * m];
-    for i in 0..n {
-        for j in 0..n {
-            let z = h.get(i, j);
-            // Symmetrize cleanly against rounding
-            let zt = h.get(j, i).conj();
-            let re = 0.5 * (z.re + zt.re);
-            let im = 0.5 * (z.im + zt.im);
-            r[i * m + j] = re;
-            r[(i + n) * m + (j + n)] = re;
-            r[i * m + (j + n)] = -im;
-            r[(i + n) * m + j] = im;
-        }
-    }
-    let (ev2, _) = jacobi_symmetric_eigen(&r, m, 80);
-    let mut out = Vec::with_capacity(n);
-    for k in 0..n {
-        out.push(0.5 * (ev2[2 * k] + ev2[2 * k + 1]));
-    }
-    out
+    base_hermitian_eigenvalues(h.n, &h.data)
 }
 
 fn entropy_bits_from_eigs(eigs: &[f64]) -> f64 {
@@ -417,7 +289,7 @@ fn binary_entropy_bits(p: f64) -> f64 {
 // 2. Part 1: Quantum Darwinism (1 + 10 qubits) & CSL Experimental Exclusion Map
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DarwinFragmentRow {
     m: usize,
     s_fm_bits: f64,
@@ -426,7 +298,7 @@ struct DarwinFragmentRow {
     fraction_of_hs: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CslBoundRow {
     experiment: &'static str,
     observable: &'static str,
@@ -436,7 +308,7 @@ struct CslBoundRow {
     note: &'static str,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CslModelRow {
     model: &'static str,
     lambda_s_inv: f64,
@@ -449,7 +321,7 @@ struct CslModelRow {
     vis_ratio_1e8_amu_1s: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Part1Result {
     n_env: usize,
     system_p0: f64,
@@ -470,7 +342,9 @@ struct Part1Result {
     csl_r_c_m: f64,
     sphere_form_factor_1e7_amu: f64,
     sphere_form_factor_1e8_amu: f64,
+    #[serde(rename = "experimental_bounds")]
     bounds: Vec<CslBoundRow>,
+    #[serde(rename = "collapse_models")]
     models: Vec<CslModelRow>,
 }
 
@@ -741,7 +615,7 @@ impl AbelianHiggsParams {
         let v_sq = self.v * self.v;
         for n in 0..self.l {
             let np = (n + 1) % self.l;
-            let u = C64::from_polar(self.e * self.a * a_links[n]);
+            let u = C64::cis(self.e * self.a * a_links[n]);
             let diff = phi[np].sub(u.mul(phi[n]));
             let r_sq = phi[n].norm_sq();
             e_tot += inv_a * diff.norm_sq() + self.a * 0.25 * self.lam * (r_sq - v_sq).powi(2);
@@ -770,7 +644,7 @@ impl AbelianHiggsParams {
 
         let u_links: Vec<C64> = a_links
             .iter()
-            .map(|&an| C64::from_polar(self.e * self.a * an))
+            .map(|&an| C64::cis(self.e * self.a * an))
             .collect();
 
         for n in 0..self.l {
@@ -864,7 +738,7 @@ impl AbelianHiggsParams {
         let mut phi = Vec::with_capacity(self.l);
         for n in 0..self.l {
             let th = PI * (n as f64) / (self.l as f64);
-            phi.push(C64::from_polar(th).scale(f[n]));
+            phi.push(C64::cis(th).scale(f[n]));
         }
         (phi, vec![a_bar; self.l])
     }
@@ -1047,7 +921,7 @@ impl AbelianHiggsParams {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LeapfrogSummary {
     n_cs_initial: f64,
     n_cs_final: f64,
@@ -1059,7 +933,7 @@ struct LeapfrogSummary {
     max_gauss_err: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Part2Result {
     lattice_sites: usize,
     l_phys: f64,
@@ -1090,45 +964,9 @@ struct Part2Result {
     subthreshold_vacuum_control: LeapfrogSummary,
 }
 
-/// Deterministic Gaussian elimination with partial pivoting for small dense real systems.
+/// Dense real linear solver backed by `base::linalg::solve_linear_real`.
 fn solve_linear_system(a_in: &[f64], b_in: &[f64], n: usize) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for k in 0..n {
-        let mut piv = k;
-        let mut best = a[k * n + k].abs();
-        for i in (k + 1)..n {
-            let val = a[i * n + k].abs();
-            if val > best {
-                best = val;
-                piv = i;
-            }
-        }
-        if piv != k {
-            for j in k..n {
-                a.swap(k * n + j, piv * n + j);
-            }
-            b.swap(k, piv);
-        }
-        let diag = a[k * n + k];
-        for i in (k + 1)..n {
-            let factor = a[i * n + k] / diag;
-            a[i * n + k] = 0.0;
-            for j in (k + 1)..n {
-                a[i * n + j] -= factor * a[k * n + j];
-            }
-            b[i] -= factor * b[k];
-        }
-    }
-    let mut x = vec![0.0_f64; n];
-    for i in (0..n).rev() {
-        let mut s = b[i];
-        for j in (i + 1)..n {
-            s -= a[i * n + j] * x[j];
-        }
-        x[i] = s / a[i * n + i];
-    }
-    x
+    solve_linear_real(n, a_in, b_in).expect("singular linear system")
 }
 
 fn run_part2_manton_sphaleron(smoke: bool) -> Part2Result {
@@ -1169,7 +1007,7 @@ fn run_part2_manton_sphaleron(smoke: bool) -> Part2Result {
     let sqrt_2a = (2.0 * params.a).sqrt();
     let mut v_u1 = vec![0.0_f64; dim];
     let mut v_trans = vec![0.0_f64; dim];
-    let u_link = C64::from_polar(params.e * params.a * a_sph[0]);
+    let u_link = C64::cis(params.e * params.a * a_sph[0]);
     for n in 0..params.l {
         let np = (n + 1) % params.l;
         let nm = (n + params.l - 1) % params.l;
@@ -1367,7 +1205,7 @@ struct LeptoState {
 const LEPTO_A_MAT_DIAG: f64 = -514.0 / 711.0;
 const LEPTO_A_MAT_OFFDIAG: f64 = -40.0 / 711.0;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Part3Result {
     regime: &'static str,
     c_sph_exact: f64,
@@ -1693,7 +1531,7 @@ fn q8_half_re_trace(g: usize) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Part4Result {
     vertices: usize,
     edges: usize,
@@ -2006,70 +1844,13 @@ fn run_part4_2d_plaquette_qca(smoke: bool) -> Part4Result {
 // 6. Deterministic JSON Formatting & CLI
 // =================================================================================================
 
-fn fmt_f(x: f64) -> String {
-    if x == 0.0 {
-        "0.0".to_string()
-    } else if x.abs() >= 1e-4 && x.abs() < 1e7 {
-        format!("{:.15}", x)
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
-fn fmt_leapfrog_json(s: &LeapfrogSummary) -> String {
-    let drift_str = match s.max_energy_drift {
-        Some(v) => fmt_f(v),
-        None => "null".to_string(),
-    };
-    format!(
-        "{{\"n_cs_initial\": {}, \"n_cs_final\": {}, \"n_cs_min\": {}, \"n_cs_max\": {}, \"energy_initial\": {}, \"energy_final\": {}, \"max_energy_drift\": {}, \"max_gauss_err\": {}}}",
-        fmt_f(s.n_cs_initial),
-        fmt_f(s.n_cs_final),
-        fmt_f(s.n_cs_min),
-        fmt_f(s.n_cs_max),
-        fmt_f(s.energy_initial),
-        fmt_f(s.energy_final),
-        drift_str,
-        fmt_f(s.max_gauss_err),
-    )
-}
-
 fn parse_cli() -> (String, PathBuf) {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_arg: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_arg = Some(PathBuf::from(&args[i]));
-                }
-            }
-            other => {
-                if let Some(v) = other.strip_prefix("--mode=") {
-                    mode = v.to_string();
-                } else if let Some(v) = other.strip_prefix("--out=") {
-                    out_arg = Some(PathBuf::from(v));
-                }
-            }
-        }
-        i += 1;
-    }
-    assert!(
-        mode == "full" || mode == "smoke",
-        "Unsupported --mode '{}'; expected 'full' or 'smoke'",
-        mode
-    );
-    let out_path = match out_arg {
-        Some(p) => p,
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" }.to_string();
+    let out_path = match cli.out {
+        Some(p) => PathBuf::from(p),
         None => {
             let fname = if mode == "full" {
                 "results-full.json"
@@ -2098,348 +1879,25 @@ fn main() {
 
     let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::with_capacity(16_384);
-    json.push_str("{\n");
-    json.push_str("  \"engine\": \"measurement-sphaleron-rust\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str("  \"prng_used\": false,\n");
-    json.push_str(&format!("  \"wall_ms\": {},\n", fmt_f(wall_ms)));
-
-    // Part 1
-    json.push_str("  \"quantum_darwinism_and_csl\": {\n");
-    json.push_str(&format!("    \"n_env\": {},\n", p1.n_env));
-    json.push_str(&format!("    \"system_p0\": {},\n", fmt_f(p1.system_p0)));
-    json.push_str(&format!("    \"branch_theta_rad\": {},\n", fmt_f(p1.branch_theta_rad)));
-    json.push_str(&format!("    \"cos_theta\": {},\n", fmt_f(p1.cos_theta)));
-    json.push_str(&format!("    \"h_system_classical_bits\": {},\n", fmt_f(p1.h_system_classical_bits)));
-    json.push_str(&format!("    \"s_system_bits\": {},\n", fmt_f(p1.s_system_bits)));
-    json.push_str(&format!("    \"off_diag_coherence\": {},\n", fmt_f(p1.off_diag_coherence)));
-    json.push_str(&format!(
-        "    \"expected_off_diag_coherence\": {},\n",
-        fmt_f(p1.expected_off_diag_coherence)
-    ));
-    json.push_str(&format!("    \"coherence_formula_err\": {},\n", fmt_f(p1.coherence_formula_err)));
-    json.push_str(&format!(
-        "    \"explicit_statevec_max_err\": {},\n",
-        fmt_f(p1.explicit_statevec_max_err)
-    ));
-    json.push_str(&format!(
-        "    \"decoupled_control_max_mutual_info\": {},\n",
-        fmt_f(p1.decoupled_control_max_mutual_info)
-    ));
-    json.push_str(&format!(
-        "    \"decoupled_control_off_diag\": {},\n",
-        fmt_f(p1.decoupled_control_off_diag)
-    ));
-    json.push_str(&format!(
-        "    \"cnot_theta_half_pi_m1_mutual_info\": {},\n",
-        fmt_f(p1.cnot_theta_half_pi_m1_mutual_info)
-    ));
-    json.push_str("    \"fragments\": [\n");
-    for (i, r) in p1.fragments.iter().enumerate() {
-        let comma = if i + 1 < p1.fragments.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"m\": {}, \"s_fm_bits\": {}, \"s_sfm_bits\": {}, \"mutual_info_bits\": {}, \"fraction_of_hs\": {}}}{}\n",
-            r.m,
-            fmt_f(r.s_fm_bits),
-            fmt_f(r.s_sfm_bits),
-            fmt_f(r.mutual_info_bits),
-            fmt_f(r.fraction_of_hs),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"csl_hbar_j_s\": {},\n", fmt_f(p1.csl_hbar_j_s)));
-    json.push_str(&format!("    \"csl_m_nucleon_kg\": {},\n", fmt_f(p1.csl_m_nucleon_kg)));
-    json.push_str(&format!("    \"csl_r_c_m\": {},\n", fmt_f(p1.csl_r_c_m)));
-    json.push_str(&format!(
-        "    \"sphere_form_factor_1e7_amu\": {},\n",
-        fmt_f(p1.sphere_form_factor_1e7_amu)
-    ));
-    json.push_str(&format!(
-        "    \"sphere_form_factor_1e8_amu\": {},\n",
-        fmt_f(p1.sphere_form_factor_1e8_amu)
-    ));
-    json.push_str("    \"experimental_bounds\": [\n");
-    for (i, b) in p1.bounds.iter().enumerate() {
-        let comma = if i + 1 < p1.bounds.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"experiment\": \"{}\", \"observable\": \"{}\", \"r_c_m\": {}, \"lambda_upper_s_inv\": {}, \"heating_floor_w_per_kg\": {}, \"note\": \"{}\"}}{}\n",
-            b.experiment,
-            b.observable,
-            fmt_f(b.r_c_m),
-            fmt_f(b.lambda_upper_s_inv),
-            fmt_f(b.heating_floor_w_per_kg),
-            b.note,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"collapse_models\": [\n");
-    for (i, m) in p1.models.iter().enumerate() {
-        let comma = if i + 1 < p1.models.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"model\": \"{}\", \"lambda_s_inv\": {}, \"r_c_m\": {}, \"heating_w_per_kg\": {}, \"excluded_by_current_bounds\": {}, \"gamma_1e7_amu_s_inv\": {}, \"vis_ratio_1e7_amu_1s\": {}, \"gamma_1e8_amu_s_inv\": {}, \"vis_ratio_1e8_amu_1s\": {}}}{}\n",
-            m.model,
-            fmt_f(m.lambda_s_inv),
-            fmt_f(m.r_c_m),
-            fmt_f(m.heating_w_per_kg),
-            m.excluded_by_current_bounds,
-            fmt_f(m.gamma_1e7_amu_s_inv),
-            fmt_f(m.vis_ratio_1e7_amu_1s),
-            fmt_f(m.gamma_1e8_amu_s_inv),
-            fmt_f(m.vis_ratio_1e8_amu_1s),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Part 2
-    json.push_str("  \"manton_sphaleron_1d\": {\n");
-    json.push_str(&format!("    \"lattice_sites\": {},\n", p2.lattice_sites));
-    json.push_str(&format!("    \"l_phys\": {},\n", fmt_f(p2.l_phys)));
-    json.push_str(&format!("    \"lattice_spacing_a\": {},\n", fmt_f(p2.lattice_spacing_a)));
-    json.push_str(&format!("    \"v\": {},\n", fmt_f(p2.v)));
-    json.push_str(&format!("    \"lambda_higgs\": {},\n", fmt_f(p2.lambda_higgs)));
-    json.push_str(&format!("    \"gauge_e\": {},\n", fmt_f(p2.gauge_e)));
-    json.push_str(&format!("    \"n_cs_saddle\": {},\n", fmt_f(p2.n_cs_saddle)));
-    json.push_str(&format!("    \"e_sph_lattice\": {},\n", fmt_f(p2.e_sph_lattice)));
-    json.push_str(&format!("    \"e_manton_continuum\": {},\n", fmt_f(p2.e_manton_continuum)));
-    json.push_str(&format!(
-        "    \"relative_continuum_gap\": {},\n",
-        fmt_f(p2.relative_continuum_gap)
-    ));
-    json.push_str(&format!(
-        "    \"saddle_grad_norm_phi\": {},\n",
-        fmt_f(p2.saddle_grad_norm_phi)
-    ));
-    json.push_str(&format!("    \"saddle_grad_norm_a\": {},\n", fmt_f(p2.saddle_grad_norm_a)));
-    json.push_str(&format!("    \"hessian_dim\": {},\n", p2.hessian_dim));
-    json.push_str(&format!(
-        "    \"negative_eigenvalue_count\": {},\n",
-        p2.negative_eigenvalue_count
-    ));
-    json.push_str(&format!(
-        "    \"zero_symmetry_mode_count\": {},\n",
-        p2.zero_symmetry_mode_count
-    ));
-    json.push_str(&format!(
-        "    \"positive_eigenvalue_count\": {},\n",
-        p2.positive_eigenvalue_count
-    ));
-    json.push_str(&format!("    \"omega_sq_unstable\": {},\n", fmt_f(p2.omega_sq_unstable)));
-    json.push_str(&format!("    \"omega_sq_u1_zero\": {},\n", fmt_f(p2.omega_sq_u1_zero)));
-    json.push_str(&format!(
-        "    \"omega_sq_translation_zero\": {},\n",
-        fmt_f(p2.omega_sq_translation_zero)
-    ));
-    json.push_str(&format!(
-        "    \"u1_zero_mode_overlap\": {},\n",
-        fmt_f(p2.u1_zero_mode_overlap)
-    ));
-    json.push_str(&format!(
-        "    \"translation_zero_mode_overlap\": {},\n",
-        fmt_f(p2.translation_zero_mode_overlap)
-    ));
-    json.push_str(&format!(
-        "    \"omega_sq_lowest_positive\": {},\n",
-        fmt_f(p2.omega_sq_lowest_positive)
-    ));
-    json.push_str(&format!(
-        "    \"undamped_symplectic_energy_drift\": {},\n",
-        fmt_f(p2.undamped_symplectic_energy_drift)
-    ));
-    json.push_str(&format!(
-        "    \"undamped_symplectic_gauss_err\": {},\n",
-        fmt_f(p2.undamped_symplectic_gauss_err)
-    ));
-    json.push_str(&format!(
-        "    \"positive_kick_winding\": {},\n",
-        fmt_leapfrog_json(&p2.positive_kick_winding)
-    ));
-    json.push_str(&format!(
-        "    \"negative_kick_winding\": {},\n",
-        fmt_leapfrog_json(&p2.negative_kick_winding)
-    ));
-    json.push_str(&format!(
-        "    \"subthreshold_vacuum_control\": {}\n",
-        fmt_leapfrog_json(&p2.subthreshold_vacuum_control)
-    ));
-    json.push_str("  },\n");
-
-    // Part 3
-    json.push_str("  \"leptogenesis_3flavor_sphaleron\": {\n");
-    json.push_str(&format!("    \"regime\": \"{}\",\n", p3.regime));
-    json.push_str(&format!("    \"c_sph_exact\": {},\n", fmt_f(p3.c_sph_exact)));
-    json.push_str(&format!("    \"c_sph_num\": {},\n", p3.c_sph_num));
-    json.push_str(&format!("    \"c_sph_den\": {},\n", p3.c_sph_den));
-    json.push_str(&format!("    \"t_sph_gev\": {},\n", fmt_f(p3.t_sph_gev)));
-    json.push_str(&format!("    \"s0_over_ngamma0\": {},\n", fmt_f(p3.s0_over_ngamma0)));
-    json.push_str(&format!("    \"g_star\": {},\n", fmt_f(p3.g_star)));
-    json.push_str(&format!("    \"z_start\": {},\n", fmt_f(p3.z_start)));
-    json.push_str(&format!("    \"z_end\": {},\n", fmt_f(p3.z_end)));
-    json.push_str(&format!("    \"rk4_steps\": {},\n", p3.rk4_steps));
-    json.push_str(&format!(
-        "    \"bessel_recurrence_max_err\": {},\n",
-        fmt_f(p3.bessel_recurrence_max_err)
-    ));
-    json.push_str(&format!("    \"m1_gev\": {},\n", fmt_f(p3.m1_gev)));
-    json.push_str(&format!("    \"a_mat_diag\": {},\n", fmt_f(p3.a_mat_diag)));
-    json.push_str(&format!("    \"a_mat_offdiag\": {},\n", fmt_f(p3.a_mat_offdiag)));
-    json.push_str(&format!(
-        "    \"k_flavors\": [{}, {}, {}],\n",
-        fmt_f(p3.k_flavors[0]),
-        fmt_f(p3.k_flavors[1]),
-        fmt_f(p3.k_flavors[2])
-    ));
-    json.push_str(&format!("    \"k_total\": {},\n", fmt_f(p3.k_total)));
-    json.push_str(&format!(
-        "    \"eps_flavors\": [{}, {}, {}],\n",
-        fmt_f(p3.eps_flavors[0]),
-        fmt_f(p3.eps_flavors[1]),
-        fmt_f(p3.eps_flavors[2])
-    ));
-    json.push_str(&format!("    \"eps_total\": {},\n", fmt_f(p3.eps_total)));
-    json.push_str(&format!("    \"unit_y_bl\": {},\n", fmt_f(p3.unit_y_bl)));
-    json.push_str(&format!("    \"y_n1_eq_0\": {},\n", fmt_f(p3.y_n1_eq_0)));
-    json.push_str(&format!("    \"kappa_eff\": {},\n", fmt_f(p3.kappa_eff)));
-    json.push_str(&format!("    \"y_n1_final\": {},\n", fmt_f(p3.y_n1_final)));
-    json.push_str(&format!(
-        "    \"y_delta_flavors\": [{}, {}, {}],\n",
-        fmt_f(p3.y_delta_flavors[0]),
-        fmt_f(p3.y_delta_flavors[1]),
-        fmt_f(p3.y_delta_flavors[2])
-    ));
-    json.push_str(&format!("    \"y_b_minus_l_final\": {},\n", fmt_f(p3.y_b_minus_l_final)));
-    json.push_str(&format!("    \"y_b_final\": {},\n", fmt_f(p3.y_b_final)));
-    json.push_str(&format!("    \"eta_b_predicted\": {},\n", fmt_f(p3.eta_b_predicted)));
-    json.push_str(&format!("    \"eta_b_planck_2018\": {},\n", fmt_f(p3.eta_b_planck_2018)));
-    json.push_str(&format!("    \"eta_b_relative_err\": {},\n", fmt_f(p3.eta_b_relative_err)));
-    json.push_str(&format!(
-        "    \"rk4_step_halving_err\": {},\n",
-        fmt_f(p3.rk4_step_halving_err)
-    ));
-    json.push_str(&format!(
-        "    \"control_zero_cp_eta_b\": {},\n",
-        fmt_f(p3.control_zero_cp_eta_b)
-    ));
-    json.push_str(&format!(
-        "    \"control_zero_sphaleron_eta_b\": {},\n",
-        fmt_f(p3.control_zero_sphaleron_eta_b)
-    ));
-    json.push_str(&format!(
-        "    \"control_thermal_eq_eta_b\": {},\n",
-        fmt_f(p3.control_thermal_eq_eta_b)
-    ));
-    json.push_str(&format!(
-        "    \"tier_c_external_inputs\": {}\n",
-        p3.tier_c_external_inputs
-    ));
-    json.push_str("  },\n");
-
-    // Part 4
-    json.push_str("  \"plaquette_2d_q8_qca\": {\n");
-    json.push_str(&format!("    \"vertices\": {},\n", p4.vertices));
-    json.push_str(&format!("    \"edges\": {},\n", p4.edges));
-    json.push_str(&format!("    \"plaquettes\": {},\n", p4.plaquettes));
-    json.push_str(&format!("    \"hilbert_dim\": {},\n", p4.hilbert_dim));
-    json.push_str(&format!(
-        "    \"q8_nonabelian_comm_norm\": {},\n",
-        fmt_f(p4.q8_nonabelian_comm_norm)
-    ));
-    json.push_str(&format!(
-        "    \"ladder_max_plaq1_inv_err\": {},\n",
-        fmt_f(p4.ladder_max_plaq1_inv_err)
-    ));
-    json.push_str(&format!(
-        "    \"ladder_max_plaq2_inv_err\": {},\n",
-        fmt_f(p4.ladder_max_plaq2_inv_err)
-    ));
-    json.push_str(&format!(
-        "    \"ladder_max_outer_inv_err\": {},\n",
-        fmt_f(p4.ladder_max_outer_inv_err)
-    ));
-    json.push_str(&format!(
-        "    \"ladder_stokes_merge_err\": {},\n",
-        fmt_f(p4.ladder_stokes_merge_err)
-    ));
-    json.push_str(&format!(
-        "    \"broken_mid_plaq1_defect\": {},\n",
-        fmt_f(p4.broken_mid_plaq1_defect)
-    ));
-    json.push_str(&format!(
-        "    \"broken_mid_plaq2_defect\": {},\n",
-        fmt_f(p4.broken_mid_plaq2_defect)
-    ));
-    json.push_str(&format!("    \"g_sq\": {},\n", fmt_f(p4.g_sq)));
-    json.push_str(&format!("    \"j_b\": {},\n", fmt_f(p4.j_b)));
-    json.push_str(&format!("    \"dt\": {},\n", fmt_f(p4.dt)));
-    json.push_str(&format!("    \"steps\": {},\n", p4.steps));
-    json.push_str(&format!(
-        "    \"hamiltonian_hermiticity_err\": {},\n",
-        fmt_f(p4.hamiltonian_hermiticity_err)
-    ));
-    json.push_str(&format!("    \"unitarity_err\": {},\n", fmt_f(p4.unitarity_err)));
-    json.push_str(&format!(
-        "    \"max_gauss_comm_err\": {},\n",
-        fmt_f(p4.max_gauss_comm_err)
-    ));
-    json.push_str(&format!(
-        "    \"vacuum_osc_b1_min\": {},\n",
-        fmt_f(p4.vacuum_osc_b1_min)
-    ));
-    json.push_str(&format!(
-        "    \"vacuum_osc_b1_max\": {},\n",
-        fmt_f(p4.vacuum_osc_b1_max)
-    ));
-    json.push_str(&format!(
-        "    \"vacuum_osc_b2_max\": {},\n",
-        fmt_f(p4.vacuum_osc_b2_max)
-    ));
-    json.push_str(&format!(
-        "    \"vacuum_osc_energy_drift\": {},\n",
-        fmt_f(p4.vacuum_osc_energy_drift)
-    ));
-    json.push_str(&format!(
-        "    \"vacuum_osc_sym_diff\": {},\n",
-        fmt_f(p4.vacuum_osc_sym_diff)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_max_entanglement_bits\": {},\n",
-        fmt_f(p4.coupled_max_entanglement_bits)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_max_flux_transfer_delta_b2\": {},\n",
-        fmt_f(p4.coupled_max_flux_transfer_delta_b2)
-    ));
-    json.push_str(&format!(
-        "    \"coupled_max_gauss_state_err\": {},\n",
-        fmt_f(p4.coupled_max_gauss_state_err)
-    ));
-    json.push_str(&format!(
-        "    \"decoupled_max_entanglement_bits\": {},\n",
-        fmt_f(p4.decoupled_max_entanglement_bits)
-    ));
-    json.push_str(&format!(
-        "    \"decoupled_max_flux_transfer_delta_b2\": {},\n",
-        fmt_f(p4.decoupled_max_flux_transfer_delta_b2)
-    ));
-    json.push_str(&format!(
-        "    \"decoupled_unitarity_err\": {}\n",
-        fmt_f(p4.decoupled_unitarity_err)
-    ));
-    json.push_str("  },\n");
-
-    // Part 5: Explicit Tier-C scope boundary metadata
-    json.push_str("  \"tier_c_boundaries\": {\n");
-    json.push_str("    \"unitary_single_outcome_postulate_open\": true,\n");
-    json.push_str("    \"heavy_neutrino_inputs_external_tier_c\": true,\n");
-    json.push_str("    \"continuum_3p1d_su2_sphaleron_open\": true,\n");
-    json.push_str("    \"q8_two_plaquette_dim\": 64,\n");
-    json.push_str("    \"q8_peter_weyl_irrep_dims\": [1, 1, 1, 1, 2]\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let root = serde_json::json!({
+        "engine": "measurement-sphaleron-rust",
+        "mode": &mode,
+        "prng_used": false,
+        "wall_ms": wall_ms,
+        "quantum_darwinism_and_csl": &p1,
+        "manton_sphaleron_1d": &p2,
+        "leptogenesis_3flavor_sphaleron": &p3,
+        "plaquette_2d_q8_qca": &p4,
+        "tier_c_boundaries": {
+            "unitary_single_outcome_postulate_open": true,
+            "heavy_neutrino_inputs_external_tier_c": true,
+            "continuum_3p1d_su2_sphaleron_open": true,
+            "q8_two_plaquette_dim": 64,
+            "q8_peter_weyl_irrep_dims": [1, 1, 1, 1, 2],
+        },
+    });
+    let mut json = to_pretty_json_deterministic(&root).expect("serialize json");
+    json.push('\n');
 
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {

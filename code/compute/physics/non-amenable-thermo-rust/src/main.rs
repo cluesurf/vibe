@@ -1,5 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -263,20 +270,7 @@ fn build_exact_3434_ball(max_radius: usize) -> GraphBall {
 
 /// Build the exact flat 4D D_4 lattice ball B_R (degree 24, roots (±1, ±1, 0, 0) & permutations).
 fn build_exact_d4_ball(max_radius: usize) -> GraphBall {
-    let mut roots: Vec<[i32; 4]> = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[-1, 1] {
-                for &sj in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    assert_eq!(roots.len(), 24);
+    let roots = d4_roots_24();
 
     let mut id_map: HashMap<[i32; 4], usize> = HashMap::new();
     let mut coords: Vec<[i32; 4]> = Vec::new();
@@ -1218,29 +1212,15 @@ fn run_time_domain_husk_bulk_sim(
 // 3. MAIN DRIVER & DETERMINISTIC JSON OUTPUT
 // =================================================================================================
 
-fn fmt_f(x: f64) -> String {
-    if !x.is_finite() {
-        "null".to_string()
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
-fn fmt_opt_f(x: Option<f64>) -> String {
-    match x {
-        Some(v) => fmt_f(v),
-        None => "null".to_string(),
-    }
+fn opt_finite(x: f64) -> Option<f64> {
+    if x.is_finite() { Some(x) } else { None }
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let out_path = if args.len() >= 3 && args[1] == "--out" {
-        PathBuf::from(&args[2])
-    } else {
-        PathBuf::from("results-full.json")
-    };
+    // Supports --mode smoke|full, --smoke, --full, --out <path>
+    let args = RunArgs::parse();
+    let out_path = PathBuf::from(args.out.unwrap_or_else(|| "results-full.json".to_string()));
 
     // 1. Exact {3,4,3,4} Coxeter balls B_1..B_3 and flat 4D D_4 balls R=1..5
     let b1_3434 = build_exact_3434_ball(1);
@@ -1445,163 +1425,183 @@ fn main() {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Emit deterministic JSON
-    let mut s = String::with_capacity(32768);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"wall_ms\": {:.3},\n", elapsed_ms));
-    s.push_str("  \"geometry\": {\n");
-    s.push_str(&format!("    \"steinberg_lambda\": {},\n", fmt_f(lam)));
-    s.push_str(&format!("    \"interior_deg24_ok\": {},\n", interior_deg24_ok));
-    s.push_str(&format!("    \"star24_exact_bp_err\": {},\n", fmt_f(star_bp_err)));
-    s.push_str("    \"ball_3434_shells\": [");
-    for (i, &v) in ball_steinberg.iter().enumerate() {
-        if i > 0 { s.push_str(", "); }
-        s.push_str(&v.to_string());
-    }
-    s.push_str("],\n");
-    s.push_str("    \"cusp_3434_shells\": [");
-    for (i, &v) in cusp_steinberg.iter().enumerate() {
-        if i > 0 { s.push_str(", "); }
-        s.push_str(&v.to_string());
-    }
-    s.push_str("],\n");
+    let ball_shells_u64: Vec<u64> = ball_steinberg
+        .iter()
+        .map(|&v| u64::try_from(v).expect("ball shell fits u64"))
+        .collect();
+    let cusp_shells_u64: Vec<u64> = cusp_steinberg
+        .iter()
+        .map(|&v| u64::try_from(v).expect("cusp shell fits u64"))
+        .collect();
     let mut cum = 0u128;
-    s.push_str("    \"ball_3434_bdry_vol_ratios\": [");
-    for (i, &v) in ball_steinberg.iter().enumerate() {
-        cum += v;
-        if i > 0 { s.push_str(", "); }
-        s.push_str(&fmt_f((v as f64) / (cum as f64)));
-    }
-    s.push_str("],\n");
-    s.push_str(&format!(
-        "    \"ball_3434_rho_nb\": [{}, {}, {}],\n",
-        fmt_f(rho_nb_3434[0]),
-        fmt_f(rho_nb_3434[1]),
-        fmt_f(rho_nb_3434[2])
-    ));
-    s.push_str(&format!(
-        "    \"ball_3434_bp_spinodal_betas\": [{}, {}, {}],\n",
-        fmt_opt_f(bp_spinodal_3434[0]),
-        fmt_opt_f(bp_spinodal_3434[1]),
-        fmt_opt_f(bp_spinodal_3434[2])
-    ));
-    s.push_str(&format!(
-        "    \"d4_mean_field_beta_c\": {},\n",
-        fmt_f(d4_mean_field_beta_c)
-    ));
-    s.push_str(&format!(
-        "    \"d4_bethe_periodic_beta_c\": {},\n",
-        fmt_f(d4_bethe_periodic_beta_c)
-    ));
-    s.push_str("    \"d4_balls\": [\n");
-    for (idx, row) in d4_bp_rows.iter().enumerate() {
-        let comma = if idx + 1 < d4_bp_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"radius\": {}, \"volume\": {}, \"boundary\": {}, \"bdry_vol_ratio\": {}, \"rho_nb\": {}, \"bp_spinodal_beta\": {}, \"m_wired_030\": {}, \"m_wired_100\": {}, \"rho_lin_030\": {}, \"spinodal_unstable_030\": {}, \"sg_free_030\": {}, \"rho_lin_100\": {}, \"spinodal_unstable_100\": {}, \"sg_free_100\": {}}}{}\n",
-            row.0,
-            row.1,
-            row.2,
-            fmt_f(row.3),
-            fmt_f(row.6.rho_nb),
-            fmt_opt_f(row.6.bp_spinodal_beta),
-            fmt_f(row.4),
-            fmt_f(row.5),
-            fmt_f(row.6.bp_spectral_radius),
-            row.6.spinodal_unstable,
-            fmt_opt_f(row.6.sg_free),
-            fmt_f(row.7.bp_spectral_radius),
-            row.7.spinodal_unstable,
-            fmt_opt_f(row.7.sg_free),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let ball_bdry_vol_ratios: Vec<f64> = ball_steinberg
+        .iter()
+        .map(|&v| {
+            cum += v;
+            (v as f64) / (cum as f64)
+        })
+        .collect();
 
-    s.push_str("  \"double_phase_transition\": {\n");
-    s.push_str(&format!("    \"ising_q2_tree_b23\": {{\"beta_u\": {}, \"beta_f\": {}, \"ratio_bf_over_bu\": {}}},\n",
-        fmt_f(ising_bu_tree), fmt_f(ising_bf_tree), fmt_f(ising_bf_tree / ising_bu_tree)));
-    s.push_str(&format!("    \"ising_q2_steinberg\": {{\"beta_u\": {}, \"beta_f\": {}, \"ratio_bf_over_bu\": {}}},\n",
-        fmt_f(ising_bu_stein), fmt_f(ising_bf_stein), fmt_f(ising_bf_stein / ising_bu_stein)));
-    s.push_str(&format!("    \"potts_q3_tree_b23\": {{\"beta_u\": {}, \"beta_lin\": {}, \"beta_f\": {}, \"ratio_bf_over_bu\": {}}},\n",
-        fmt_f(potts3_bu_tree), fmt_f(potts3_blin_tree), fmt_f(potts3_bf_tree), fmt_f(potts3_bf_tree / potts3_bu_tree)));
-    s.push_str(&format!("    \"potts_q3_steinberg\": {{\"beta_u\": {}, \"beta_lin\": {}, \"beta_f\": {}, \"ratio_bf_over_bu\": {}}},\n",
-        fmt_f(potts3_bu_stein), fmt_f(potts3_blin_stein), fmt_f(potts3_bf_stein), fmt_f(potts3_bf_stein / potts3_bu_stein)));
-    s.push_str("    \"ising_3434_balls_bp\": [\n");
-    for (idx, r) in bp_ising_3434_rows.iter().enumerate() {
-        let comma = if idx + 1 < bp_ising_3434_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"m_wired_b1\": {}, \"m_wired_b2\": {}, \"m_wired_b3\": {}, \"m_free_b3\": {}, \"m_bethe_steinberg\": {}, \"m_bethe_b23\": {}, \"rho_lin_b1\": {}, \"rho_lin_b2\": {}, \"rho_lin_b3\": {}, \"spinodal_unstable_b1\": {}, \"spinodal_unstable_b2\": {}, \"spinodal_unstable_b3\": {}, \"chi_free_b1\": {}, \"chi_free_b2\": {}, \"chi_free_b3\": {}, \"sg_free_b1\": {}, \"sg_free_b2\": {}, \"sg_free_b3\": {}}}{}\n",
-            fmt_f(r.0),
-            fmt_f(r.1),
-            fmt_f(r.2),
-            fmt_f(r.3),
-            fmt_f(r.4),
-            fmt_f(r.5),
-            fmt_f(r.6),
-            fmt_f(r.7.bp_spectral_radius),
-            fmt_f(r.8.bp_spectral_radius),
-            fmt_f(r.9.bp_spectral_radius),
-            r.7.spinodal_unstable,
-            r.8.spinodal_unstable,
-            r.9.spinodal_unstable,
-            fmt_opt_f(r.7.chi_free),
-            fmt_opt_f(r.8.chi_free),
-            fmt_opt_f(r.9.chi_free),
-            fmt_opt_f(r.7.sg_free),
-            fmt_opt_f(r.8.sg_free),
-            fmt_opt_f(r.9.sg_free),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"potts3_3434_balls_bp\": [\n");
-    for (idx, r) in bp_potts3_3434_rows.iter().enumerate() {
-        let comma = if idx + 1 < bp_potts3_3434_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"beta\": {}, \"order_wired_b1\": {}, \"order_wired_b2\": {}, \"order_wired_b3\": {}, \"order_free_b3\": {}, \"order_bethe_steinberg\": {}, \"order_bethe_b23\": {}}}{}\n",
-            fmt_f(r.0), fmt_f(r.1), fmt_f(r.2), fmt_f(r.3), fmt_f(r.4), fmt_f(r.5), fmt_f(r.6), comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let d4_balls_json: Vec<serde_json::Value> = d4_bp_rows
+        .iter()
+        .map(|row| {
+            json!({
+                "radius": row.0,
+                "volume": row.1,
+                "boundary": row.2,
+                "bdry_vol_ratio": row.3,
+                "rho_nb": row.6.rho_nb,
+                "bp_spinodal_beta": row.6.bp_spinodal_beta.and_then(opt_finite),
+                "m_wired_030": row.4,
+                "m_wired_100": row.5,
+                "rho_lin_030": row.6.bp_spectral_radius,
+                "spinodal_unstable_030": row.6.spinodal_unstable,
+                "sg_free_030": row.6.sg_free.and_then(opt_finite),
+                "rho_lin_100": row.7.bp_spectral_radius,
+                "spinodal_unstable_100": row.7.spinodal_unstable,
+                "sg_free_100": row.7.sg_free.and_then(opt_finite),
+            })
+        })
+        .collect();
 
-    s.push_str("  \"husk_bulk_fdt_and_keeping\": {\n");
-    s.push_str(&format!(
-        "    \"params\": {{\"beta\": {}, \"gamma_int\": {}, \"p_in\": {}, \"delta_e_max\": {}, \"m_h\": {}, \"c_h\": {}, \"omega_c_sq\": {}, \"j_rad\": {}, \"l_grid\": 16}},\n",
-        fmt_f(beta_husk), fmt_f(gamma_int), fmt_f(p_in), fmt_f(delta_e_max), fmt_f(m_h), fmt_f(c_h), fmt_f(omega_c_sq), fmt_f(j_rad)
-    ));
-    s.push_str(&format!(
-        "    \"goldilocks_window\": {{\"gamma_leak_min_budget\": {}, \"gamma_leak_max_fdt_1pct\": {}, \"window_width_ratio\": {}, \"sampled_points_in_window\": {}}},\n",
-        fmt_f(gamma_leak_min_budget), fmt_f(gamma_leak_max_fdt_1pct), fmt_f(gamma_leak_max_fdt_1pct / gamma_leak_min_budget), sweet_gammas.len()
-    ));
-    s.push_str("    \"fdt_sweep\": [\n");
-    for (idx, r) in fdt_rows.iter().enumerate() {
-        let comma = if idx + 1 < fdt_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"gamma_leak\": {}, \"gamma_bulk_eff\": {}, \"fdt_ratio_quantum_res\": {}, \"fdt_error_quantum_pct\": {}, \"fdt_ratio_classical_res\": {}, \"fdt_error_classical_pct\": {}, \"fdt_max_band_err_quantum_pct\": {}, \"fdt_max_band_err_classical_pct\": {}, \"steady_excess_energy\": {}, \"within_goldilocks\": {}}}{}\n",
-            fmt_f(r.gamma_leak), fmt_f(r.gamma_bulk_eff), fmt_f(r.fdt_ratio_quantum_res), fmt_f(r.fdt_error_quantum_pct),
-            fmt_f(r.fdt_ratio_classical_res), fmt_f(r.fdt_error_classical_pct), fmt_f(r.fdt_max_band_err_quantum_pct),
-            fmt_f(r.fdt_max_band_err_classical_pct), fmt_f(r.steady_excess_energy), r.within_goldilocks, comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"time_domain\": {\n");
-    s.push_str(&format!("      \"t_total\": 2000.0,\n"));
-    s.push_str(&format!("      \"gamma_leak_sweet\": {},\n", fmt_f(gamma_leak_sweet)));
-    s.push_str(&format!("      \"closed_box_energy_final\": {},\n", fmt_f(td.closed_box_energy_t400)));
-    s.push_str(&format!("      \"closed_box_linear_pred_final\": {},\n", fmt_f(td.closed_box_linear_pred_t400)));
-    s.push_str(&format!("      \"hyperbolic_sink_energy_final\": {},\n", fmt_f(td.hyperbolic_sink_energy_t400)));
-    s.push_str(&format!("      \"hyperbolic_sink_analytic_steady\": {},\n", fmt_f(td.hyperbolic_sink_analytic_steady)));
-    s.push_str(&format!("      \"hyperbolic_vs_closed_suppression\": {},\n", fmt_f(td.hyperbolic_vs_closed_suppression)));
-    s.push_str(&format!("      \"hyperbolic_bulk_site_density_d10\": {},\n", fmt_f(td.hyperbolic_bulk_site_density_d10)));
-    s.push_str(&format!("      \"flat_bulk_site_density_d10\": {},\n", fmt_f(td.flat_bulk_site_density_d10)));
-    s.push_str(&format!("      \"column_sum_closed_drift\": {},\n", fmt_f(td.column_sum_closed_drift)));
-    s.push_str(&format!("      \"column_sum_leak_identity_err\": {},\n", fmt_f(td.column_sum_leak_identity_err)));
-    s.push_str(&format!("      \"time_domain_chi_positivity_ok\": {},\n", td.time_domain_chi_positivity_ok));
-    s.push_str(&format!("      \"time_domain_fdt_match_err\": {}\n", fmt_f(td.time_domain_fdt_match_err)));
-    s.push_str("    }\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
+    let ising_3434_json: Vec<serde_json::Value> = bp_ising_3434_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "beta": r.0,
+                "m_wired_b1": r.1,
+                "m_wired_b2": r.2,
+                "m_wired_b3": r.3,
+                "m_free_b3": r.4,
+                "m_bethe_steinberg": r.5,
+                "m_bethe_b23": r.6,
+                "rho_lin_b1": r.7.bp_spectral_radius,
+                "rho_lin_b2": r.8.bp_spectral_radius,
+                "rho_lin_b3": r.9.bp_spectral_radius,
+                "spinodal_unstable_b1": r.7.spinodal_unstable,
+                "spinodal_unstable_b2": r.8.spinodal_unstable,
+                "spinodal_unstable_b3": r.9.spinodal_unstable,
+                "chi_free_b1": r.7.chi_free.and_then(opt_finite),
+                "chi_free_b2": r.8.chi_free.and_then(opt_finite),
+                "chi_free_b3": r.9.chi_free.and_then(opt_finite),
+                "sg_free_b1": r.7.sg_free.and_then(opt_finite),
+                "sg_free_b2": r.8.sg_free.and_then(opt_finite),
+                "sg_free_b3": r.9.sg_free.and_then(opt_finite),
+            })
+        })
+        .collect();
+
+    let potts3_3434_json: Vec<serde_json::Value> = bp_potts3_3434_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "beta": r.0,
+                "order_wired_b1": r.1,
+                "order_wired_b2": r.2,
+                "order_wired_b3": r.3,
+                "order_free_b3": r.4,
+                "order_bethe_steinberg": r.5,
+                "order_bethe_b23": r.6,
+            })
+        })
+        .collect();
+
+    let fdt_sweep_json: Vec<serde_json::Value> = fdt_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "gamma_leak": r.gamma_leak,
+                "gamma_bulk_eff": r.gamma_bulk_eff,
+                "fdt_ratio_quantum_res": opt_finite(r.fdt_ratio_quantum_res),
+                "fdt_error_quantum_pct": opt_finite(r.fdt_error_quantum_pct),
+                "fdt_ratio_classical_res": opt_finite(r.fdt_ratio_classical_res),
+                "fdt_error_classical_pct": opt_finite(r.fdt_error_classical_pct),
+                "fdt_max_band_err_quantum_pct": opt_finite(r.fdt_max_band_err_quantum_pct),
+                "fdt_max_band_err_classical_pct": opt_finite(r.fdt_max_band_err_classical_pct),
+                "steady_excess_energy": opt_finite(r.steady_excess_energy),
+                "within_goldilocks": r.within_goldilocks,
+            })
+        })
+        .collect();
+
+    let payload = json!({
+        "wall_ms": elapsed_ms,
+        "geometry": {
+            "steinberg_lambda": lam,
+            "interior_deg24_ok": interior_deg24_ok,
+            "star24_exact_bp_err": star_bp_err,
+            "ball_3434_shells": ball_shells_u64,
+            "cusp_3434_shells": cusp_shells_u64,
+            "ball_3434_bdry_vol_ratios": ball_bdry_vol_ratios,
+            "ball_3434_rho_nb": rho_nb_3434,
+            "ball_3434_bp_spinodal_betas": bp_spinodal_3434.map(|v| v.and_then(opt_finite)),
+            "d4_mean_field_beta_c": d4_mean_field_beta_c,
+            "d4_bethe_periodic_beta_c": d4_bethe_periodic_beta_c,
+            "d4_balls": d4_balls_json,
+        },
+        "double_phase_transition": {
+            "ising_q2_tree_b23": {
+                "beta_u": ising_bu_tree,
+                "beta_f": ising_bf_tree,
+                "ratio_bf_over_bu": ising_bf_tree / ising_bu_tree,
+            },
+            "ising_q2_steinberg": {
+                "beta_u": ising_bu_stein,
+                "beta_f": ising_bf_stein,
+                "ratio_bf_over_bu": ising_bf_stein / ising_bu_stein,
+            },
+            "potts_q3_tree_b23": {
+                "beta_u": potts3_bu_tree,
+                "beta_lin": potts3_blin_tree,
+                "beta_f": potts3_bf_tree,
+                "ratio_bf_over_bu": potts3_bf_tree / potts3_bu_tree,
+            },
+            "potts_q3_steinberg": {
+                "beta_u": potts3_bu_stein,
+                "beta_lin": potts3_blin_stein,
+                "beta_f": potts3_bf_stein,
+                "ratio_bf_over_bu": potts3_bf_stein / potts3_bu_stein,
+            },
+            "ising_3434_balls_bp": ising_3434_json,
+            "potts3_3434_balls_bp": potts3_3434_json,
+        },
+        "husk_bulk_fdt_and_keeping": {
+            "params": {
+                "beta": beta_husk,
+                "gamma_int": gamma_int,
+                "p_in": p_in,
+                "delta_e_max": delta_e_max,
+                "m_h": m_h,
+                "c_h": c_h,
+                "omega_c_sq": omega_c_sq,
+                "j_rad": j_rad,
+                "l_grid": 16,
+            },
+            "goldilocks_window": {
+                "gamma_leak_min_budget": gamma_leak_min_budget,
+                "gamma_leak_max_fdt_1pct": gamma_leak_max_fdt_1pct,
+                "window_width_ratio": gamma_leak_max_fdt_1pct / gamma_leak_min_budget,
+                "sampled_points_in_window": sweet_gammas.len(),
+            },
+            "fdt_sweep": fdt_sweep_json,
+            "time_domain": {
+                "t_total": 2000.0,
+                "gamma_leak_sweet": gamma_leak_sweet,
+                "closed_box_energy_final": td.closed_box_energy_t400,
+                "closed_box_linear_pred_final": td.closed_box_linear_pred_t400,
+                "hyperbolic_sink_energy_final": td.hyperbolic_sink_energy_t400,
+                "hyperbolic_sink_analytic_steady": td.hyperbolic_sink_analytic_steady,
+                "hyperbolic_vs_closed_suppression": td.hyperbolic_vs_closed_suppression,
+                "hyperbolic_bulk_site_density_d10": td.hyperbolic_bulk_site_density_d10,
+                "flat_bulk_site_density_d10": td.flat_bulk_site_density_d10,
+                "column_sum_closed_drift": td.column_sum_closed_drift,
+                "column_sum_leak_identity_err": td.column_sum_leak_identity_err,
+                "time_domain_chi_positivity_ok": td.time_domain_chi_positivity_ok,
+                "time_domain_fdt_match_err": td.time_domain_fdt_match_err,
+            },
+        },
+    });
+    let s = to_pretty_json_deterministic(&payload).expect("serialize JSON");
 
     let mut f = File::create(&out_path).expect("create results json");
     f.write_all(s.as_bytes()).expect("write results json");

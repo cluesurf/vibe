@@ -1,30 +1,24 @@
 use crate::covers::ChainComplex4D;
 use crate::gf3_core::{wilson_ci95, DetRng};
+use base::d4::{d4_pos_roots_12, dot4_i32};
 use std::collections::{HashMap, VecDeque};
 
-const D4_POS_ROOTS: [[i32; 4]; 12] = [
-    [1, 1, 0, 0], [1, -1, 0, 0], [1, 0, 1, 0], [1, 0, -1, 0],
-    [1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, 1, -1, 0],
-    [0, 1, 0, 1], [0, 1, 0, -1], [0, 0, 1, 1], [0, 0, 1, -1],
-];
-
 fn d4_roots() -> [[i32; 4]; 24] {
+    let mut pos = d4_pos_roots_12();
+    for pair in pos.chunks_exact_mut(2) {
+        pair.swap(0, 1);
+    }
     let mut out = [[0i32; 4]; 24];
     for i in 0..12 {
-        out[i] = D4_POS_ROOTS[i];
-        out[i + 12] = [
-            -D4_POS_ROOTS[i][0],
-            -D4_POS_ROOTS[i][1],
-            -D4_POS_ROOTS[i][2],
-            -D4_POS_ROOTS[i][3],
-        ];
+        out[i] = pos[i];
+        out[i + 12] = [-pos[i][0], -pos[i][1], -pos[i][2], -pos[i][3]];
     }
     out
 }
 
 #[inline]
 fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
+    dot4_i32(u, v)
 }
 
 #[inline]

@@ -1,6 +1,12 @@
 [package]
 name = "archival-gw-seeg-audit-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

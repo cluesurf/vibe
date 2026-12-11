@@ -1,12 +1,12 @@
 [package]
 name = "six-universe-kk-ablation-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Unified 24-slot Kaluza-Klein channel-folding ablation across six Euclidean and hyperbolic geometries in 2D, 3D, and 4D with concentric radial-shell dispersion verification"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true

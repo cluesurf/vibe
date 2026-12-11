@@ -4,7 +4,7 @@
 // CONTINUATION & O^+(4,1; Z[sqrt(2)]) DISCRETE HYPERBOLIC RG ENGINE
 // =================================================================================================
 //
-// Zero external crates (pure Rust std), strictly deterministic (zero PRNG),
+// Curated pure-Rust scientific workspace dependencies, strictly deterministic (zero PRNG),
 // CLI: --mode smoke|full --out <path>
 //
 // Scientific components:
@@ -60,7 +60,15 @@
 //          constructive QFT explicitly in Tier C.
 // =================================================================================================
 
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use serde_json::{json, Value};
 use std::f64::consts::{PI, SQRT_2};
 use std::fs::{self, File};
 use std::io::Write;
@@ -3075,54 +3083,11 @@ fn run_full_twoloop_qed_row(
 
 fn symmetric_eigenvalues_sorted(mat: &[Vec<f64>]) -> Vec<f64> {
     let n = mat.len();
-    let mut a = mat.to_vec();
-    for _ in 0..200 {
-        let mut max_off = 0.0_f64;
-        let mut p = 0usize;
-        let mut q = 1usize;
-        for i in 0..n {
-            for j in (i + 1)..n {
-                let v = a[i][j].abs();
-                if v > max_off {
-                    max_off = v;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        let app = a[p][p];
-        let aqq = a[q][q];
-        let apq = a[p][q];
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        a[p][p] = app - t * apq;
-        a[q][q] = aqq + t * apq;
-        a[p][q] = 0.0;
-        a[q][p] = 0.0;
-        for r in 0..n {
-            if r == p || r == q {
-                continue;
-            }
-            let arp = a[r][p];
-            let arq = a[r][q];
-            a[r][p] = c * arp - s * arq;
-            a[p][r] = a[r][p];
-            a[r][q] = s * arp + c * arq;
-            a[q][r] = a[r][q];
-        }
+    let mut flat = Vec::with_capacity(n * n);
+    for row in mat {
+        flat.extend_from_slice(row);
     }
-    let mut eigs: Vec<f64> = (0..n).map(|i| a[i][i]).collect();
-    eigs.sort_by(|x, y| x.total_cmp(y));
-    eigs
+    symmetric_eigenvalues(n, &flat)
 }
 
 fn cholesky_min_diag(mat: &[Vec<f64>]) -> Result<f64, ()> {
@@ -3680,145 +3645,70 @@ fn run_part3_hyperbolic_rg() -> Part3HyperbolicRGResult {
 // 4. JSON FORMATTING & CLI ENTRY POINT
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    assert!(v.is_finite(), "Non-finite f64 in JSON output: {}", v);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{:.15}", v)
-    } else {
-        format!("{:.15e}", v)
-    }
+fn fermion_shift_json(s: &FermionKineticShift) -> Value {
+    json!({ "z00": s.z00, "zss": s.zss, "split": s.split })
 }
 
-fn fmt_opt_f64(v: Option<f64>) -> String {
-    match v {
-        Some(x) => fmt_f64(x),
-        None => "null".to_string(),
-    }
+fn photon_shift_json(s: &PhotonKineticShift) -> Value {
+    json!({
+        "ze": s.ze,
+        "ze_t": s.ze_t,
+        "ze_s": s.ze_s,
+        "abs_ze_t_minus_ze_s": s.abs_ze_t_minus_ze_s,
+        "zb": s.zb,
+        "split": s.split,
+    })
 }
 
-fn fmt_opt_i128(v: Option<i128>) -> String {
-    match v {
-        Some(x) => x.to_string(),
-        None => "null".to_string(),
-    }
-}
-
-fn format_fermion_shift(s: &FermionKineticShift) -> String {
-    format!(
-        "{{ \"z00\": {}, \"zss\": {}, \"split\": {} }}",
-        fmt_f64(s.z00),
-        fmt_f64(s.zss),
-        fmt_f64(s.split)
-    )
-}
-
-fn format_photon_shift(s: &PhotonKineticShift) -> String {
-    format!(
-        "{{ \"ze\": {}, \"ze_t\": {}, \"ze_s\": {}, \"abs_ze_t_minus_ze_s\": {}, \"zb\": {}, \"split\": {} }}",
-        fmt_f64(s.ze),
-        fmt_f64(s.ze_t),
-        fmt_f64(s.ze_s),
-        fmt_f64(s.abs_ze_t_minus_ze_s),
-        fmt_f64(s.zb),
-        fmt_f64(s.split)
-    )
-}
-
-fn format_ward_audit(w: Option<PhotonWardAudit>, indent: &str) -> String {
+fn ward_audit_json(w: Option<PhotonWardAudit>) -> Value {
     match w {
-        None => "null".to_string(),
-        Some(a) => format!(
-            "{{\n\
-             {ind}  \"se_max_abs\": {},\n\
-             {ind}  \"vertex_max_abs\": {},\n\
-             {ind}  \"contact_max_abs\": {},\n\
-             {ind}  \"se_plus_vertex_max_abs\": {},\n\
-             {ind}  \"full_sum_max_abs\": {},\n\
-             {ind}  \"cancellation_orders_log10\": {}\n\
-             {ind}}}",
-            fmt_f64(a.se_max_abs),
-            fmt_f64(a.vertex_max_abs),
-            fmt_f64(a.contact_max_abs),
-            fmt_f64(a.se_plus_vertex_max_abs),
-            fmt_f64(a.full_sum_max_abs),
-            fmt_f64(a.cancellation_orders_log10),
-            ind = indent
-        ),
+        None => Value::Null,
+        Some(a) => json!({
+            "se_max_abs": a.se_max_abs,
+            "vertex_max_abs": a.vertex_max_abs,
+            "contact_max_abs": a.contact_max_abs,
+            "se_plus_vertex_max_abs": a.se_plus_vertex_max_abs,
+            "full_sum_max_abs": a.full_sum_max_abs,
+            "cancellation_orders_log10": a.cancellation_orders_log10,
+        }),
     }
 }
 
-fn format_row(r: &FullTwoLoopRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {ind}  \"l\": {},\n\
-         {ind}  \"a_t\": {},\n\
-         {ind}  \"a_s\": {},\n\
-         {ind}  \"alpha\": {},\n\
-         {ind}  \"tree_level_speed_mismatch\": {},\n\
-         {ind}  \"pi1_zero_max_abs\": {},\n\
-         {ind}  \"pi1_ward_all_k_max_abs\": {},\n\
-         {ind}  \"fermion_1loop\": {},\n\
-         {ind}  \"fermion_2loop_vp\": {},\n\
-         {ind}  \"fermion_2loop_rainbow\": {},\n\
-         {ind}  \"fermion_2loop_crossed\": {},\n\
-         {ind}  \"fermion_2loop_sunset\": {},\n\
-         {ind}  \"fermion_2loop_full\": {},\n\
-         {ind}  \"fermion_orbit_covariance_err\": {},\n\
-         {ind}  \"fermion_offdiag_parity_max\": {},\n\
-         {ind}  \"photon_1loop\": {},\n\
-         {ind}  \"photon_2loop_se\": {},\n\
-         {ind}  \"photon_2loop_vertex\": {},\n\
-         {ind}  \"photon_2loop_contact\": {},\n\
-         {ind}  \"photon_2loop_full\": {},\n\
-         {ind}  \"photon_pi1_c0_max\": {},\n\
-         {ind}  \"photon_pi2_c0_max\": {},\n\
-         {ind}  \"photon_pi2_long_max\": {},\n\
-         {ind}  \"photon_pi2_long_over_ze_ratio\": {},\n\
-         {ind}  \"photon_2loop_ward\": {},\n\
-         {ind}  \"delta_c_1loop\": {},\n\
-         {ind}  \"abs_delta_c_1loop\": {},\n\
-         {ind}  \"delta_c_2loop_full_1pi\": {},\n\
-         {ind}  \"abs_delta_c_2loop_full_1pi\": {},\n\
-         {ind}  \"delta_c_2loop_cross_term\": {},\n\
-         {ind}  \"delta_c_2loop_full_total\": {},\n\
-         {ind}  \"abs_delta_c_2loop_full_total\": {}\n\
-         {ind}}}",
-        r.l,
-        fmt_f64(r.a_t),
-        fmt_f64(r.a_s),
-        fmt_f64(r.alpha),
-        fmt_f64(r.tree_level_speed_mismatch),
-        fmt_f64(r.pi1_zero_max_abs),
-        fmt_f64(r.pi1_ward_all_k_max_abs),
-        format_fermion_shift(&r.fermion.one_loop),
-        format_fermion_shift(&r.fermion.vp),
-        format_fermion_shift(&r.fermion.rainbow),
-        format_fermion_shift(&r.fermion.crossed),
-        format_fermion_shift(&r.fermion.sunset),
-        format_fermion_shift(&r.fermion.full_2loop),
-        fmt_opt_f64(r.fermion.orbit_covariance_err),
-        fmt_opt_f64(r.fermion.offdiag_parity_max),
-        format_photon_shift(&r.photon.one_loop),
-        format_photon_shift(&r.photon.se),
-        format_photon_shift(&r.photon.vertex),
-        format_photon_shift(&r.photon.contact),
-        format_photon_shift(&r.photon.full_2loop),
-        fmt_f64(r.photon.pi1_c0_max),
-        fmt_f64(r.photon.pi2_c0_max),
-        fmt_f64(r.photon.pi2_long_max),
-        fmt_f64(r.photon.pi2_long_over_ze_ratio),
-        format_ward_audit(r.ward_2loop, &format!("{}  ", indent)),
-        fmt_f64(r.delta_c_1loop),
-        fmt_f64(r.abs_delta_c_1loop),
-        fmt_f64(r.delta_c_2loop_full_1pi),
-        fmt_f64(r.abs_delta_c_2loop_full_1pi),
-        fmt_f64(r.delta_c_2loop_cross_term),
-        fmt_f64(r.delta_c_2loop_full_total),
-        fmt_f64(r.abs_delta_c_2loop_full_total),
-        ind = indent
-    )
+fn row_json(r: &FullTwoLoopRow) -> Value {
+    json!({
+        "l": r.l,
+        "a_t": r.a_t,
+        "a_s": r.a_s,
+        "alpha": r.alpha,
+        "tree_level_speed_mismatch": r.tree_level_speed_mismatch,
+        "pi1_zero_max_abs": r.pi1_zero_max_abs,
+        "pi1_ward_all_k_max_abs": r.pi1_ward_all_k_max_abs,
+        "fermion_1loop": fermion_shift_json(&r.fermion.one_loop),
+        "fermion_2loop_vp": fermion_shift_json(&r.fermion.vp),
+        "fermion_2loop_rainbow": fermion_shift_json(&r.fermion.rainbow),
+        "fermion_2loop_crossed": fermion_shift_json(&r.fermion.crossed),
+        "fermion_2loop_sunset": fermion_shift_json(&r.fermion.sunset),
+        "fermion_2loop_full": fermion_shift_json(&r.fermion.full_2loop),
+        "fermion_orbit_covariance_err": r.fermion.orbit_covariance_err,
+        "fermion_offdiag_parity_max": r.fermion.offdiag_parity_max,
+        "photon_1loop": photon_shift_json(&r.photon.one_loop),
+        "photon_2loop_se": photon_shift_json(&r.photon.se),
+        "photon_2loop_vertex": photon_shift_json(&r.photon.vertex),
+        "photon_2loop_contact": photon_shift_json(&r.photon.contact),
+        "photon_2loop_full": photon_shift_json(&r.photon.full_2loop),
+        "photon_pi1_c0_max": r.photon.pi1_c0_max,
+        "photon_pi2_c0_max": r.photon.pi2_c0_max,
+        "photon_pi2_long_max": r.photon.pi2_long_max,
+        "photon_pi2_long_over_ze_ratio": r.photon.pi2_long_over_ze_ratio,
+        "photon_2loop_ward": ward_audit_json(r.ward_2loop),
+        "delta_c_1loop": r.delta_c_1loop,
+        "abs_delta_c_1loop": r.abs_delta_c_1loop,
+        "delta_c_2loop_full_1pi": r.delta_c_2loop_full_1pi,
+        "abs_delta_c_2loop_full_1pi": r.abs_delta_c_2loop_full_1pi,
+        "delta_c_2loop_cross_term": r.delta_c_2loop_cross_term,
+        "delta_c_2loop_full_total": r.delta_c_2loop_full_total,
+        "abs_delta_c_2loop_full_total": r.abs_delta_c_2loop_full_total,
+    })
 }
 
 struct PhotonOnlyRow {
@@ -3843,96 +3733,51 @@ fn run_photon_moments_only_row(l: usize, a_t: f64, alpha: f64) -> PhotonOnlyRow 
     }
 }
 
-fn format_photon_only_row(r: &PhotonOnlyRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {ind}  \"l\": {},\n\
-         {ind}  \"a_t\": {},\n\
-         {ind}  \"a_s\": {},\n\
-         {ind}  \"alpha\": {},\n\
-         {ind}  \"photon_1loop\": {},\n\
-         {ind}  \"photon_2loop_se\": {},\n\
-         {ind}  \"photon_2loop_vertex\": {},\n\
-         {ind}  \"photon_2loop_contact\": {},\n\
-         {ind}  \"photon_2loop_full\": {},\n\
-         {ind}  \"photon_pi1_c0_max\": {},\n\
-         {ind}  \"photon_pi2_c0_max\": {},\n\
-         {ind}  \"photon_pi2_long_max\": {},\n\
-         {ind}  \"photon_pi2_long_over_ze_ratio\": {}\n\
-         {ind}}}",
-        r.l,
-        fmt_f64(r.a_t),
-        fmt_f64(r.a_s),
-        fmt_f64(r.alpha),
-        format_photon_shift(&r.photon.one_loop),
-        format_photon_shift(&r.photon.se),
-        format_photon_shift(&r.photon.vertex),
-        format_photon_shift(&r.photon.contact),
-        format_photon_shift(&r.photon.full_2loop),
-        fmt_f64(r.photon.pi1_c0_max),
-        fmt_f64(r.photon.pi2_c0_max),
-        fmt_f64(r.photon.pi2_long_max),
-        fmt_f64(r.photon.pi2_long_over_ze_ratio),
-        ind = indent
-    )
+fn photon_only_row_json(r: &PhotonOnlyRow) -> Value {
+    json!({
+        "l": r.l,
+        "a_t": r.a_t,
+        "a_s": r.a_s,
+        "alpha": r.alpha,
+        "photon_1loop": photon_shift_json(&r.photon.one_loop),
+        "photon_2loop_se": photon_shift_json(&r.photon.se),
+        "photon_2loop_vertex": photon_shift_json(&r.photon.vertex),
+        "photon_2loop_contact": photon_shift_json(&r.photon.contact),
+        "photon_2loop_full": photon_shift_json(&r.photon.full_2loop),
+        "photon_pi1_c0_max": r.photon.pi1_c0_max,
+        "photon_pi2_c0_max": r.photon.pi2_c0_max,
+        "photon_pi2_long_max": r.photon.pi2_long_max,
+        "photon_pi2_long_over_ze_ratio": r.photon.pi2_long_over_ze_ratio,
+    })
 }
 
-fn format_epoch_row(e: &EpochRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {ind}  \"k\": {},\n\
-         {ind}  \"pell_a\": {},\n\
-         {ind}  \"pell_b\": {},\n\
-         {ind}  \"pell_norm\": {},\n\
-         {ind}  \"n_scale\": {},\n\
-         {ind}  \"log10_n_scale\": {},\n\
-         {ind}  \"n_efolds\": {},\n\
-         {ind}  \"lichnerowicz_defect\": {}\n\
-         {ind}}}",
-        e.k,
-        fmt_opt_i128(e.pell_a),
-        fmt_opt_i128(e.pell_b),
-        fmt_opt_i128(e.pell_norm),
-        fmt_f64(e.n_scale),
-        fmt_f64(e.log10_n_scale),
-        fmt_f64(e.n_efolds),
-        fmt_f64(e.lichnerowicz_defect),
-        ind = indent
-    )
+fn epoch_row_json(e: &EpochRow) -> Value {
+    json!({
+        "k": e.k,
+        "pell_a": e.pell_a,
+        "pell_b": e.pell_b,
+        "pell_norm": e.pell_norm,
+        "n_scale": e.n_scale,
+        "log10_n_scale": e.log10_n_scale,
+        "n_efolds": e.n_efolds,
+        "lichnerowicz_defect": e.lichnerowicz_defect,
+    })
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut idx = 1;
-    while idx < args.len() {
-        match args[idx].as_str() {
-            "--mode" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--mode requires smoke|full");
-                }
-                mode = args[idx].clone();
-            }
-            "--out" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = Some(PathBuf::from(&args[idx]));
-            }
-            other => panic!("Unsupported CLI argument: {}", other),
-        }
-        idx += 1;
+    // Supports --mode smoke|full, --smoke, --full, and --out <path>.
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        assert!(
+            m == "smoke" || m == "full",
+            "mode must be smoke or full (got {})",
+            m
+        );
     }
-    assert!(
-        mode == "smoke" || mode == "full",
-        "mode must be smoke or full (got {})",
-        mode
-    );
+    let is_smoke = args.is_smoke(false);
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
 
     // Part 1: Complete 4-topology fermion + unprojected photon 2-loop interacting D_4* QED
     let l4_wf4 = run_full_twoloop_qed_row(4, 1.0, ALPHA_QED, true, true);
@@ -3984,230 +3829,120 @@ fn main() {
 
     let runtime_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let l4_collins_080_json = match l4_collins_080 {
-        Some(ref r) => format_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l6_wf4_json = match l6_wf4 {
-        Some(ref r) => format_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l6_collins_125_json = match l6_collins_125 {
-        Some(ref r) => format_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l8_wf4_photon_json = match l8_wf4_photon {
-        Some(ref r) => format_photon_only_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l8_collins_125_photon_json = match l8_collins_125_photon {
-        Some(ref r) => format_photon_only_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let epoch_json = p3
-        .epoch_table
-        .iter()
-        .map(|e| format_epoch_row(e, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-
-    let json = format!(
-        "{{\n\
-         \x20 \"engine\": \"full-twoloop-qed-lorentzian-rust\",\n\
-         \x20 \"mode\": \"{}\",\n\
-         \x20 \"deterministic\": true,\n\
-         \x20 \"runtime_ms\": {},\n\
-         \x20 \"epistemic_scope\": {{\n\
-         \x20   \"tier_b_complete_two_loop_included\": \"complete 4-topology 2-loop fermion self-energy (VP, rainbow, crossed, sunset) and complete unprojected 2-loop photon vacuum polarization (SE, internal-photon-exchange vertex, and all lattice multi-photon contact terms) with zero nearest-neighbor harmonic projection and exact O(alpha^2) (1-loop)^2 ratio-expansion cross-terms\",\n\
-         \x20   \"tier_b_os_kallen_lehmann\": \"exact finite-difference 4D D_4 Euclidean propagator Osterwalder-Schrader reflection positivity on both IR single-step (b_p > 0) and UV two-step sublattice (b_p < 0) domains using spatially smeared multi-momentum sums of the actual 4D D_4 lattice propagator (3x3 uniform, 3x3 non-uniform, 5x5 IR, and 3x3 UV even two-step PosDef Gram matrices via Sylvester and Cholesky), paired with a continuum Kallen-Lehmann spectral-representation Simpson check (distinct from inverting Part 1 finite-volume lattice propagators)\",\n\
-         \x20   \"tier_c_open_boundaries\": \"non-perturbative all-order constructive real-time Lorentzian interacting QFT protection under a fixed discrete beat and microscopic derivation of an inflationary potential dynamically selecting k_obs = 80\"\n\
-         \x20 }},\n\
-         \x20 \"part1_complete_twoloop_qed\": {{\n\
-         \x20   \"alpha_qed\": {},\n\
-         \x20   \"m_ferm\": {},\n\
-         \x20   \"r_wilson\": {},\n\
-         \x20   \"mu_ir\": {},\n\
-         \x20   \"scaling_ratios_2alpha\": {{\n\
-         \x20     \"delta_c_1loop\": {},\n\
-         \x20     \"fermion_vp\": {},\n\
-         \x20     \"fermion_rainbow\": {},\n\
-         \x20     \"fermion_crossed\": {},\n\
-         \x20     \"fermion_sunset\": {},\n\
-         \x20     \"fermion_full\": {},\n\
-         \x20     \"photon_se\": {},\n\
-         \x20     \"photon_vertex\": {},\n\
-         \x20     \"photon_contact\": {},\n\
-         \x20     \"photon_full\": {},\n\
-         \x20     \"delta_c_2loop_full_1pi\": {},\n\
-         \x20     \"delta_c_2loop_cross_term\": {},\n\
-         \x20     \"delta_c_2loop_full_total\": {}\n\
-         \x20   }},\n\
-         \x20   \"l4_wf4\": {},\n\
-         \x20   \"l4_collins_125\": {},\n\
-         \x20   \"l4_collins_125_2alpha\": {},\n\
-         \x20   \"l4_collins_080\": {},\n\
-         \x20   \"l6_wf4\": {},\n\
-         \x20   \"l6_collins_125\": {},\n\
-         \x20   \"l8_wf4_photon\": {},\n\
-         \x20   \"l8_collins_125_photon\": {}\n\
-         \x20 }},\n\
-         \x20 \"part2_os_and_kallen_lehmann\": {{\n\
-         \x20   \"d4_prop_ir_b_p\": {},\n\
-         \x20   \"d4_prop_fourier_max_err\": {},\n\
-         \x20   \"d4_prop_tau1_val\": {},\n\
-         \x20   \"d4_prop_tau2_val\": {},\n\
-         \x20   \"d4_prop_tau3_val\": {},\n\
-         \x20   \"d4_prop_uv_b_p\": {},\n\
-         \x20   \"d4_prop_uv_fourier_max_err\": {},\n\
-         \x20   \"d4_prop_uv_tau1_val\": {},\n\
-         \x20   \"d4_prop_uv_tau2_val\": {},\n\
-         \x20   \"d4_prop_uv_tau3_val\": {},\n\
-         \x20   \"d4_prop_uv_tau4_val\": {},\n\
-         \x20   \"os_3x3_minor1\": {},\n\
-         \x20   \"os_3x3_minor2\": {},\n\
-         \x20   \"os_3x3_minor3_det\": {},\n\
-         \x20   \"os_3x3_min_eig\": {},\n\
-         \x20   \"os_3x3_cholesky_ok\": {},\n\
-         \x20   \"os_nonunif_3x3_det\": {},\n\
-         \x20   \"os_nonunif_3x3_min_eig\": {},\n\
-         \x20   \"os_5x5_min_eig\": {},\n\
-         \x20   \"os_5x5_cholesky_ok\": {},\n\
-         \x20   \"os_uv_2step_3x3_det\": {},\n\
-         \x20   \"os_uv_2step_3x3_min_eig\": {},\n\
-         \x20   \"os_uv_2step_3x3_cholesky_ok\": {},\n\
-         \x20   \"kl_euclid_min_val\": {},\n\
-         \x20   \"kl_inv_prop_first_deriv_min\": {},\n\
-         \x20   \"kl_inv_prop_second_deriv_max\": {},\n\
-         \x20   \"kl_pole_omega_sq\": {},\n\
-         \x20   \"kl_pole_residue\": {},\n\
-         \x20   \"kl_max_group_velocity\": {},\n\
-         \x20   \"kl_all_subluminal\": {},\n\
-         \x20   \"wf4_dim8_crab_dc\": {},\n\
-         \x20   \"wf4_dim8_crab_clearance_log10\": {},\n\
-         \x20   \"ghost_2x2_det\": {},\n\
-         \x20   \"ghost_3x3_min_eig\": {},\n\
-         \x20   \"ghost_cholesky_ok\": {},\n\
-         \x20   \"ghost_witness_quad_form\": {},\n\
-         \x20   \"ghost_residue_heavy\": {},\n\
-         \x20   \"tachyon_c4_neg_euclid_pole_z\": {},\n\
-         \x20   \"tachyon_c4_neg_inv_prop_at_pole\": {},\n\
-         \x20   \"collins_lorentzian_cf_sq_1loop\": {},\n\
-         \x20   \"collins_lorentzian_cgamma_sq_1loop\": {},\n\
-         \x20   \"collins_lorentzian_dc_1loop\": {},\n\
-         \x20   \"collins_lorentzian_dc_2loop_total\": {},\n\
-         \x20   \"collins_2loop_crab_ratio\": {}\n\
-         \x20 }},\n\
-         \x20 \"part3_hyperbolic_rg_epochs\": {{\n\
-         \x20   \"lambda_val\": {},\n\
-         \x20   \"ln_lambda\": {},\n\
-         \x20   \"ln_lambda_in_176_177\": {},\n\
-         \x20   \"sh_lorentz_err\": {},\n\
-         \x20   \"sh_inv_err\": {},\n\
-         \x20   \"sh_eigen_err\": {},\n\
-         \x20   \"semigroup_max_rel_err\": {},\n\
-         \x20   \"k10_efolds\": {},\n\
-         \x20   \"k10_defect\": {},\n\
-         \x20   \"k34_efolds\": {},\n\
-         \x20   \"k79_log10_n\": {},\n\
-         \x20   \"k80_n\": {},\n\
-         \x20   \"k80_log10_n\": {},\n\
-         \x20   \"k80_efolds\": {},\n\
-         \x20   \"epoch_table\": [\n      {}\n    ]\n\
-         \x20 }},\n\
-         \x20 \"tier_c_boundary\": {{\n\
-         \x20   \"nonperturbative_constructive_lorentzian_qft_open\": true,\n\
-         \x20   \"microscopic_inflaton_potential_selection_open\": true,\n\
-         \x20   \"epoch_k_obs\": 80,\n\
-         \x20   \"s01_minkowski_00_entry\": 1\n\
-         \x20 }}\n\
-         }}\n",
-        mode,
-        fmt_f64(runtime_ms),
-        fmt_f64(ALPHA_QED),
-        fmt_f64(M_FERM),
-        fmt_f64(R_WILSON),
-        fmt_f64(MU_IR),
-        fmt_f64(ratio_1loop),
-        fmt_f64(ratio_ferm_vp),
-        fmt_f64(ratio_ferm_rain),
-        fmt_f64(ratio_ferm_cross),
-        fmt_f64(ratio_ferm_sun),
-        fmt_f64(ratio_ferm_full),
-        fmt_f64(ratio_phot_se),
-        fmt_f64(ratio_phot_vert),
-        fmt_f64(ratio_phot_cont),
-        fmt_f64(ratio_phot_full),
-        fmt_f64(ratio_dc2_1pi),
-        fmt_f64(ratio_dc2_cross),
-        fmt_f64(ratio_dc2_total),
-        format_row(&l4_wf4, "    "),
-        format_row(&l4_collins_125, "    "),
-        format_row(&l4_collins_125_2alpha, "    "),
-        l4_collins_080_json,
-        l6_wf4_json,
-        l6_collins_125_json,
-        l8_wf4_photon_json,
-        l8_collins_125_photon_json,
-        fmt_f64(p2.d4_prop_ir_b_p),
-        fmt_f64(p2.d4_prop_fourier_max_err),
-        fmt_f64(p2.d4_prop_tau1_val),
-        fmt_f64(p2.d4_prop_tau2_val),
-        fmt_f64(p2.d4_prop_tau3_val),
-        fmt_f64(p2.d4_prop_uv_b_p),
-        fmt_f64(p2.d4_prop_uv_fourier_max_err),
-        fmt_f64(p2.d4_prop_uv_tau1_val),
-        fmt_f64(p2.d4_prop_uv_tau2_val),
-        fmt_f64(p2.d4_prop_uv_tau3_val),
-        fmt_f64(p2.d4_prop_uv_tau4_val),
-        fmt_f64(p2.os_3x3_minor1),
-        fmt_f64(p2.os_3x3_minor2),
-        fmt_f64(p2.os_3x3_minor3_det),
-        fmt_f64(p2.os_3x3_min_eig),
-        p2.os_3x3_cholesky_ok,
-        fmt_f64(p2.os_nonunif_3x3_det),
-        fmt_f64(p2.os_nonunif_3x3_min_eig),
-        fmt_f64(p2.os_5x5_min_eig),
-        p2.os_5x5_cholesky_ok,
-        fmt_f64(p2.os_uv_2step_3x3_det),
-        fmt_f64(p2.os_uv_2step_3x3_min_eig),
-        p2.os_uv_2step_3x3_cholesky_ok,
-        fmt_f64(p2.kl_euclid_min_val),
-        fmt_f64(p2.kl_inv_prop_first_deriv_min),
-        fmt_f64(p2.kl_inv_prop_second_deriv_max),
-        fmt_f64(p2.kl_pole_omega_sq),
-        fmt_f64(p2.kl_pole_residue),
-        fmt_f64(p2.kl_max_group_velocity),
-        p2.kl_all_subluminal,
-        fmt_f64(p2.wf4_dim8_crab_dc),
-        fmt_f64(p2.wf4_dim8_crab_clearance_log10),
-        fmt_f64(p2.ghost_2x2_det),
-        fmt_f64(p2.ghost_3x3_min_eig),
-        p2.ghost_cholesky_ok,
-        fmt_f64(p2.ghost_witness_quad_form),
-        fmt_f64(p2.ghost_residue_heavy),
-        fmt_f64(p2.tachyon_c4_neg_euclid_pole_z),
-        fmt_f64(p2.tachyon_c4_neg_inv_prop_at_pole),
-        fmt_f64(p2.collins_lorentzian_cf_sq_1loop),
-        fmt_f64(p2.collins_lorentzian_cgamma_sq_1loop),
-        fmt_f64(p2.collins_lorentzian_dc_1loop),
-        fmt_f64(p2.collins_lorentzian_dc_2loop_total),
-        fmt_f64(p2.collins_2loop_crab_ratio),
-        fmt_f64(p3.lambda_val),
-        fmt_f64(p3.ln_lambda),
-        p3.ln_lambda_in_176_177,
-        p3.sh_lorentz_err,
-        p3.sh_inv_err,
-        p3.sh_eigen_err,
-        fmt_f64(p3.semigroup_max_rel_err),
-        fmt_f64(p3.k10_efolds),
-        fmt_f64(p3.k10_defect),
-        fmt_f64(p3.k34_efolds),
-        fmt_f64(p3.k79_log10_n),
-        fmt_f64(p3.k80_n),
-        fmt_f64(p3.k80_log10_n),
-        fmt_f64(p3.k80_efolds),
-        epoch_json,
-    );
+    let epoch_json: Vec<Value> = p3.epoch_table.iter().map(epoch_row_json).collect();
+    let part1_json = json!({
+        "alpha_qed": ALPHA_QED,
+        "m_ferm": M_FERM,
+        "r_wilson": R_WILSON,
+        "mu_ir": MU_IR,
+        "scaling_ratios_2alpha": {
+            "delta_c_1loop": ratio_1loop,
+            "fermion_vp": ratio_ferm_vp,
+            "fermion_rainbow": ratio_ferm_rain,
+            "fermion_crossed": ratio_ferm_cross,
+            "fermion_sunset": ratio_ferm_sun,
+            "fermion_full": ratio_ferm_full,
+            "photon_se": ratio_phot_se,
+            "photon_vertex": ratio_phot_vert,
+            "photon_contact": ratio_phot_cont,
+            "photon_full": ratio_phot_full,
+            "delta_c_2loop_full_1pi": ratio_dc2_1pi,
+            "delta_c_2loop_cross_term": ratio_dc2_cross,
+            "delta_c_2loop_full_total": ratio_dc2_total,
+        },
+        "l4_wf4": row_json(&l4_wf4),
+        "l4_collins_125": row_json(&l4_collins_125),
+        "l4_collins_125_2alpha": row_json(&l4_collins_125_2alpha),
+        "l4_collins_080": l4_collins_080.as_ref().map(row_json),
+        "l6_wf4": l6_wf4.as_ref().map(row_json),
+        "l6_collins_125": l6_collins_125.as_ref().map(row_json),
+        "l8_wf4_photon": l8_wf4_photon.as_ref().map(photon_only_row_json),
+        "l8_collins_125_photon": l8_collins_125_photon.as_ref().map(photon_only_row_json),
+    });
+    let part2_json = json!({
+        "d4_prop_ir_b_p": p2.d4_prop_ir_b_p,
+        "d4_prop_fourier_max_err": p2.d4_prop_fourier_max_err,
+        "d4_prop_tau1_val": p2.d4_prop_tau1_val,
+        "d4_prop_tau2_val": p2.d4_prop_tau2_val,
+        "d4_prop_tau3_val": p2.d4_prop_tau3_val,
+        "d4_prop_uv_b_p": p2.d4_prop_uv_b_p,
+        "d4_prop_uv_fourier_max_err": p2.d4_prop_uv_fourier_max_err,
+        "d4_prop_uv_tau1_val": p2.d4_prop_uv_tau1_val,
+        "d4_prop_uv_tau2_val": p2.d4_prop_uv_tau2_val,
+        "d4_prop_uv_tau3_val": p2.d4_prop_uv_tau3_val,
+        "d4_prop_uv_tau4_val": p2.d4_prop_uv_tau4_val,
+        "os_3x3_minor1": p2.os_3x3_minor1,
+        "os_3x3_minor2": p2.os_3x3_minor2,
+        "os_3x3_minor3_det": p2.os_3x3_minor3_det,
+        "os_3x3_min_eig": p2.os_3x3_min_eig,
+        "os_3x3_cholesky_ok": p2.os_3x3_cholesky_ok,
+        "os_nonunif_3x3_det": p2.os_nonunif_3x3_det,
+        "os_nonunif_3x3_min_eig": p2.os_nonunif_3x3_min_eig,
+        "os_5x5_min_eig": p2.os_5x5_min_eig,
+        "os_5x5_cholesky_ok": p2.os_5x5_cholesky_ok,
+        "os_uv_2step_3x3_det": p2.os_uv_2step_3x3_det,
+        "os_uv_2step_3x3_min_eig": p2.os_uv_2step_3x3_min_eig,
+        "os_uv_2step_3x3_cholesky_ok": p2.os_uv_2step_3x3_cholesky_ok,
+        "kl_euclid_min_val": p2.kl_euclid_min_val,
+        "kl_inv_prop_first_deriv_min": p2.kl_inv_prop_first_deriv_min,
+        "kl_inv_prop_second_deriv_max": p2.kl_inv_prop_second_deriv_max,
+        "kl_pole_omega_sq": p2.kl_pole_omega_sq,
+        "kl_pole_residue": p2.kl_pole_residue,
+        "kl_max_group_velocity": p2.kl_max_group_velocity,
+        "kl_all_subluminal": p2.kl_all_subluminal,
+        "wf4_dim8_crab_dc": p2.wf4_dim8_crab_dc,
+        "wf4_dim8_crab_clearance_log10": p2.wf4_dim8_crab_clearance_log10,
+        "ghost_2x2_det": p2.ghost_2x2_det,
+        "ghost_3x3_min_eig": p2.ghost_3x3_min_eig,
+        "ghost_cholesky_ok": p2.ghost_cholesky_ok,
+        "ghost_witness_quad_form": p2.ghost_witness_quad_form,
+        "ghost_residue_heavy": p2.ghost_residue_heavy,
+        "tachyon_c4_neg_euclid_pole_z": p2.tachyon_c4_neg_euclid_pole_z,
+        "tachyon_c4_neg_inv_prop_at_pole": p2.tachyon_c4_neg_inv_prop_at_pole,
+        "collins_lorentzian_cf_sq_1loop": p2.collins_lorentzian_cf_sq_1loop,
+        "collins_lorentzian_cgamma_sq_1loop": p2.collins_lorentzian_cgamma_sq_1loop,
+        "collins_lorentzian_dc_1loop": p2.collins_lorentzian_dc_1loop,
+        "collins_lorentzian_dc_2loop_total": p2.collins_lorentzian_dc_2loop_total,
+        "collins_2loop_crab_ratio": p2.collins_2loop_crab_ratio,
+    });
+    let part3_json = json!({
+        "lambda_val": p3.lambda_val,
+        "ln_lambda": p3.ln_lambda,
+        "ln_lambda_in_176_177": p3.ln_lambda_in_176_177,
+        "sh_lorentz_err": p3.sh_lorentz_err,
+        "sh_inv_err": p3.sh_inv_err,
+        "sh_eigen_err": p3.sh_eigen_err,
+        "semigroup_max_rel_err": p3.semigroup_max_rel_err,
+        "k10_efolds": p3.k10_efolds,
+        "k10_defect": p3.k10_defect,
+        "k34_efolds": p3.k34_efolds,
+        "k79_log10_n": p3.k79_log10_n,
+        "k80_n": p3.k80_n,
+        "k80_log10_n": p3.k80_log10_n,
+        "k80_efolds": p3.k80_efolds,
+        "epoch_table": epoch_json,
+    });
+    let report = json!({
+        "engine": "full-twoloop-qed-lorentzian-rust",
+        "mode": mode,
+        "deterministic": true,
+        "runtime_ms": runtime_ms,
+        "epistemic_scope": {
+            "tier_b_complete_two_loop_included": "complete 4-topology 2-loop fermion self-energy (VP, rainbow, crossed, sunset) and complete unprojected 2-loop photon vacuum polarization (SE, internal-photon-exchange vertex, and all lattice multi-photon contact terms) with zero nearest-neighbor harmonic projection and exact O(alpha^2) (1-loop)^2 ratio-expansion cross-terms",
+            "tier_b_os_kallen_lehmann": "exact finite-difference 4D D_4 Euclidean propagator Osterwalder-Schrader reflection positivity on both IR single-step (b_p > 0) and UV two-step sublattice (b_p < 0) domains using spatially smeared multi-momentum sums of the actual 4D D_4 lattice propagator (3x3 uniform, 3x3 non-uniform, 5x5 IR, and 3x3 UV even two-step PosDef Gram matrices via Sylvester and Cholesky), paired with a continuum Kallen-Lehmann spectral-representation Simpson check (distinct from inverting Part 1 finite-volume lattice propagators)",
+            "tier_c_open_boundaries": "non-perturbative all-order constructive real-time Lorentzian interacting QFT protection under a fixed discrete beat and microscopic derivation of an inflationary potential dynamically selecting k_obs = 80",
+        },
+        "part1_complete_twoloop_qed": part1_json,
+        "part2_os_and_kallen_lehmann": part2_json,
+        "part3_hyperbolic_rg_epochs": part3_json,
+        "tier_c_boundary": {
+            "nonperturbative_constructive_lorentzian_qft_open": true,
+            "microscopic_inflaton_potential_selection_open": true,
+            "epoch_k_obs": 80,
+            "s01_minkowski_00_entry": 1,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     if let Some(path) = out_path {
         if let Some(parent) = path.parent() {
