@@ -30,6 +30,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -1011,13 +1012,7 @@ function gate5RustCrateIntegrity(): RustResults {
   assert(existsSync(RUST_JSON_PATH), `Missing results-full.json: ${RUST_JSON_PATH}`)
 
   const cargo = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depsSection = /\[dependencies\]([\s\S]*?)(?:\n\[|$)/.exec(cargo)
-  assert(depsSection !== null, 'Missing [dependencies] in Cargo.toml')
-  const depLines = depsSection[1]!
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'))
-  assert(depLines.length === 0, `Rust crate must have zero dependencies, found: ${depLines.join(', ')}`)
+  assertCuratedRustCargoToml(cargo, RUST_CARGO_PATH)
 
   const rawJson = readFileSync(RUST_JSON_PATH, 'utf8')
   assert(!/:\s*-0\.0+(?:[,}\]\s]|$)/.test(rawJson), 'Negative zero token in results-full.json')

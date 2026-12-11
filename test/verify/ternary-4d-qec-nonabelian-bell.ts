@@ -21,6 +21,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 1500
@@ -1736,23 +1737,7 @@ function gate6CargoPrngHygieneAndBudgets(
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external dependencies, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   for (const banned of ['rand::', 'StdRng', 'SmallRng', 'thread_rng', 'SystemTime', 'UNIX_EPOCH']) {
     assert(!rustRaw.includes(banned), `Forbidden external/clock RNG token ${banned} in Rust`)

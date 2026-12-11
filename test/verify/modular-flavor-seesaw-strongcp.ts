@@ -22,6 +22,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 1500
@@ -2215,24 +2216,16 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
     }
   }
 
-  // Zero-dependency Cargo.toml check + release profile verification
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must specify edition = "2021"')
-  assert(/opt-level\s*=\s*3/.test(cargoRaw), 'Cargo.toml must specify opt-level = 3')
-  assert(/lto\s*=\s*true/.test(cargoRaw), 'Cargo.toml must specify lto = true')
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const m = headerRe.exec(cargoRaw)
-    if (m) {
-      const after = cargoRaw.slice(m.index + m[0].length)
-      const nextSec = after.search(/\n\s*\[/)
-      const body = nextSec === -1 ? after : after.slice(0, nextSec)
-      const active = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(active.length === 0, `Cargo.toml [${secName}] must be empty, found: ${active.join(', ')}`)
-    }
-  }
+  // Curated Rust Cargo.toml check + release profile verification
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
+  const profileSource = /edition\.workspace\s*=\s*true/.test(cargoRaw)
+    ? readFileSync(resolve(REPO_ROOT, 'Cargo.toml'), 'utf8')
+    : cargoRaw
+  assert(/opt-level\s*=\s*3/.test(profileSource), 'Cargo.toml must specify opt-level = 3')
+  assert(
+    /lto\s*=\s*(?:true|"thin"|"fat")/.test(profileSource),
+    'Cargo.toml must specify lto = true or lto = "thin"/"fat"',
+  )
 
   // Zero external rand crates in Rust, zero prose semicolons (line + block comments), and 24-rule hygiene scan
   assert(!rustRaw.includes('rand::'), 'Forbidden external rand:: crate in Rust')

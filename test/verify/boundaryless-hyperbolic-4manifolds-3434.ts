@@ -13,6 +13,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { isCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -941,8 +942,7 @@ function verifyLeanAndHygiene(jsonPath: string): void {
   )
 
   const rustToml = fs.readFileSync(RUST_TOML_PATH, 'utf8')
-  const depsSection = rustToml.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? 'nonempty'
-  const emptyDeps = depsSection === ''
+  const emptyDeps = isCuratedRustCargoToml(rustToml).ok
 
   const filesToScan = [LEAN_PATH, RUST_TOML_PATH, RUST_SRC_PATH, __filename]
   if (fs.existsSync(jsonPath)) filesToScan.push(jsonPath)

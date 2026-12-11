@@ -1,10 +1,5 @@
 [package]
 name = "quantum-gravity-bh-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exact 4D simplicial Plebanski-Regge diffeomorphism modes, holonomy-regularized cosmological and black-hole bounces, deterministic many-body unitary Page curves, and Hayden-Preskill mirroring"
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

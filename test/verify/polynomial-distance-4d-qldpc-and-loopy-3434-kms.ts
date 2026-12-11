@@ -28,6 +28,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -358,15 +359,13 @@ async function main(): Promise<void> {
   )
 
   // ===============================================================================================
-  // GATE 4: ZERO-DEPENDENCY RUST HYGIENE & < 1e-9 TS <-> RUST CROSS-PARITY
+  // GATE 4: CURATED-DEPENDENCY RUST HYGIENE & < 1e-9 TS <-> RUST CROSS-PARITY
   // ===============================================================================================
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files present')
   const cargoTxt = readFileSync(RUST_CARGO, 'utf8')
   const rustMainTxt = readFileSync(RUST_MAIN, 'utf8')
-  const depsSection = cargoTxt.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-  assert(depsSection === '', `Rust Cargo.toml zero external deps (got: ${depsSection})`)
-  assert(!/\[dev-dependencies\]/.test(cargoTxt), 'Rust Cargo.toml zero dev-dependencies')
+  assertCuratedRustCargoToml(cargoTxt, 'poly-dist-qldpc-loopy-kms-rust/Cargo.toml')
   assert(/#!\[forbid\(unsafe_code\)\]/.test(rustMainTxt), 'Rust forbids unsafe_code')
   assert(/#!\[deny\(warnings\)\]/.test(rustMainTxt), 'Rust denies warnings')
   assert(!/\bHashMap\b|\bHashSet\b/.test(rustMainTxt), 'Rust uses BTreeMap only')
@@ -462,7 +461,7 @@ async function main(): Promise<void> {
   assertClose(p3.m512IsingPeierlsSatM, rustRes.compactQuotientMc.m512IsingPeierlsSatM, TOL, 'satM parity')
   logGate(
     'PDQK-4',
-    'Zero-Dependency Rust Hygiene and < 1e-9 TS <-> Rust Cross-Parity',
+    'Curated-Dependency Rust Hygiene and < 1e-9 TS <-> Rust Cross-Parity',
     `mode=${activeMode}, Rust elapsed=${rustRes.elapsedMs.toFixed(1)} ms, exact trial-count and < 1e-9 float parity across all 3 parts`,
     t4,
   )

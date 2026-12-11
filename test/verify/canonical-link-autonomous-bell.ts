@@ -48,6 +48,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2513,24 +2514,8 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
 
-  // Zero-dep Cargo.toml (TOML section parser supporting absent or empty dependency sections) & zero-PRNG Rust audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external dependencies, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  // Curated Rust Cargo.toml & zero-PRNG Rust audit
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
   for (const prngToken of ['rand::', 'StdRng', 'SmallRng', 'xorshift', 'splitmix', 'lcg_']) {
     assert(!rustRaw.toLowerCase().includes(prngToken.toLowerCase()), `Forbidden PRNG token ${prngToken} in Rust`)
   }

@@ -1,6 +1,6 @@
 # Curated pure-Rust scientific Cargo workspace for @cluesurf/vibe.
-# Active flagship crates and shared `base` crate live here with pinned Cargo.lock (--locked).
-# Frozen historical experiment crates remain excluded so their archived build layouts stay untouched.
+# All non-wasm Rust engines and the shared `base` crate live here with pinned Cargo.lock (--locked).
+# Only the cdylib/wasm kernel crate (custom panic=abort profile) remains standalone.
 
 [workspace]
 resolver = "2"
@@ -14,8 +14,6 @@ members = [
   "code/compute/physics/holographic-mera-rg-compiler-rust",
   "code/compute/physics/u-star-uniqueness-classification-rust",
   "code/compute/physics/e8-metal-neon-llm-engine-rust",
-]
-exclude = [
   "code/compute/multibody/rust-engine",
   "code/compute/multiscale/hyperbolic-multiscale-rust",
   "code/compute/multiscale/multiscale-hierarchies-rust",
@@ -218,8 +216,10 @@ exclude = [
   "code/compute/physics/ym-d4-mc-rust",
   "code/compute/physics/ym-window-curved-abg-rust",
   "code/compute/physics/yukawa-hierarchy-rust",
-  "code/kernel/crate",
   "task/free-will-architectures-rust",
+]
+exclude = [
+  "code/kernel/crate",
 ]
 
 [workspace.package]
@@ -233,6 +233,7 @@ serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"
 faer = "0.20"
+ndarray = "0.16"
 num-complex = "0.4"
 num-bigint = "0.4"
 num-rational = "0.4"
@@ -240,6 +241,8 @@ num-traits = "0.2"
 half = "2.4"
 rand = "0.8"
 rand_chacha = "0.3"
+rand_distr = "0.4"
+rustfft = "6.2"
 rayon = "1.10"
 clap = { version = "4.5", features = ["derive"] }
 sha2 = "0.10"

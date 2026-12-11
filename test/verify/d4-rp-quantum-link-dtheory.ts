@@ -52,6 +52,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2386,24 +2387,8 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   const semiChar = String.fromCharCode(0x3b)
   assert(!commentsOnly.includes(semiChar), 'Prose semicolon detected in Lean comments or docstrings')
 
-  // 2. Zero-dep Cargo.toml audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external deps, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  // 2. Curated standard-deps Cargo.toml audit
+  assertCuratedRustCargoToml(cargoRaw, 'd4-rp-quantum-link-dtheory-rust/Cargo.toml')
 
   // 3. Deterministic fixed-seed MC + zero-PRNG Parts 1 / 2A / 2B audit
   for (const banned of ['rand::', 'StdRng', 'SmallRng', 'thread_rng', 'SystemTime', 'UNIX_EPOCH']) {
@@ -2484,9 +2469,9 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   recordGate(
     'RQD-G6',
     'Tier A',
-    'Lean 4.35.0 Static Audit, Zero-Dep Cargo, PRNG Separation, 24-Rule Hygiene & Budgets',
+    'Lean 4.35.0 Static Audit, Curated-Deps Cargo, PRNG Separation, 24-Rule Hygiene & Budgets',
     true,
-    `6/6 thm_rqd_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden, 0 Cargo deps, 0-PRNG Parts 1/2A/2B, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `6/6 thm_rqd_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden, curated Cargo deps, 0-PRNG Parts 1/2A/2B, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }

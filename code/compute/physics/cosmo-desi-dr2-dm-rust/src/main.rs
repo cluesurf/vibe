@@ -1,4 +1,11 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use nalgebra::{Matrix4, SMatrix};
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
@@ -130,19 +137,15 @@ const PLANCK18_CORR: [[f64; 3]; 3] = [
 // =================================================================================================
 
 fn cholesky_decomp<const N: usize>(a: &[[f64; N]; N]) -> [[f64; N]; N] {
+    let mat = SMatrix::<f64, N, N>::from_fn(|r, c| a[r][c]);
+    let chol = mat
+        .cholesky()
+        .expect("Covariance matrix must be strictly positive definite");
+    let l_mat = chol.l();
     let mut l = [[0.0_f64; N]; N];
     for i in 0..N {
         for j in 0..=i {
-            let mut sum = a[i][j];
-            for k in 0..j {
-                sum -= l[i][k] * l[j][k];
-            }
-            if i == j {
-                assert!(sum > 0.0, "Covariance matrix must be strictly positive definite");
-                l[i][j] = sum.sqrt();
-            } else {
-                l[i][j] = sum / l[j][j];
-            }
+            l[i][j] = l_mat[(i, j)];
         }
     }
     l
@@ -197,53 +200,16 @@ fn verify_cholesky<const N: usize>(a: &[[f64; N]; N], l: &[[f64; N]; N]) -> (f64
 }
 
 fn invert_4x4(m: [[f64; 4]; 4]) -> ([[f64; 4]; 4], f64) {
-    let mut aug = [[0.0_f64; 8]; 4];
-    for i in 0..4 {
-        for j in 0..4 {
-            aug[i][j] = m[i][j];
-            aug[i][j + 4] = if i == j { 1.0 } else { 0.0 };
-        }
-    }
-    for col in 0..4 {
-        let mut piv = col;
-        for r in (col + 1)..4 {
-            if aug[r][col].abs() > aug[piv][col].abs() {
-                piv = r;
-            }
-        }
-        aug.swap(col, piv);
-        let pv = aug[col][col];
-        assert!(pv.abs() > 1e-20, "4x4 Fisher matrix must be invertible");
-        for j in 0..8 {
-            aug[col][j] /= pv;
-        }
-        for r in 0..4 {
-            if r == col {
-                continue;
-            }
-            let f = aug[r][col];
-            for j in 0..8 {
-                aug[r][j] -= f * aug[col][j];
-            }
-        }
-    }
+    let mat = Matrix4::from_fn(|r, c| m[r][c]);
+    let inv_mat = mat.try_inverse().expect("4x4 Fisher matrix must be invertible");
     let mut inv = [[0.0_f64; 4]; 4];
     for i in 0..4 {
         for j in 0..4 {
-            inv[i][j] = aug[i][j + 4];
+            inv[i][j] = inv_mat[(i, j)];
         }
     }
-    let mut max_err = 0.0_f64;
-    for i in 0..4 {
-        for j in 0..4 {
-            let mut s = 0.0;
-            for k in 0..4 {
-                s += m[i][k] * inv[k][j];
-            }
-            let target = if i == j { 1.0 } else { 0.0 };
-            max_err = max_err.max((s - target).abs());
-        }
-    }
+    let prod = mat * inv_mat - Matrix4::identity();
+    let max_err = prod.iter().map(|v| v.abs()).fold(0.0_f64, f64::max);
     (inv, max_err)
 }
 

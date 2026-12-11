@@ -10,6 +10,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
@@ -28,10 +29,12 @@ const RUST_CRATE_DIR = resolve(REPO_ROOT, 'code/compute/physics/empirical-human-
 const RUST_CARGO_PATH = resolve(RUST_CRATE_DIR, 'Cargo.toml')
 const RUST_SOURCE_PATH = resolve(RUST_CRATE_DIR, 'src/main.rs')
 const DEFAULT_RUST_JSON_PATH = resolve(RUST_CRATE_DIR, 'results-full.json')
-const RDQ_BIN_PATH = resolve(
+const WORKSPACE_RDQ_BIN_PATH = resolve(REPO_ROOT, 'target/release/relativistic-dirac-qec-rust')
+const CRATE_RDQ_BIN_PATH = resolve(
   REPO_ROOT,
   'code/compute/physics/relativistic-dirac-qec-rust/target/release/relativistic-dirac-qec-rust',
 )
+const RDQ_BIN_PATH = existsSync(WORKSPACE_RDQ_BIN_PATH) ? WORKSPACE_RDQ_BIN_PATH : CRATE_RDQ_BIN_PATH
 const TMP_DIR = resolve(REPO_ROOT, 'tmp')
 const VERIFIER_SOURCE_PATH = resolve(REPO_ROOT, 'test/verify/empirical-human-eeg.ts')
 
@@ -1876,21 +1879,6 @@ function stripRustComments(src: string): string {
   return chunks.join('')
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must set edition = "2021"')
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:[\w-]+\.)*(?:dependencies|dev-dependencies|build-dependencies)\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies (found: ${line})`)
-  }
-}
-
 function gate6StaticLeanRustHygiene(
   rawArtifact: string,
   artifactPath: string,
@@ -1997,7 +1985,7 @@ function gate6StaticLeanRustHygiene(
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const rustCode = stripRustComments(rustRaw)
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],

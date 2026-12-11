@@ -1,5 +1,15 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use nalgebra::{DMatrix, DVector};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -109,117 +119,42 @@ impl Z2 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::cis(theta)
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-}
-
-#[inline]
-fn clean_f64(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite float in JSON output");
-    if x == 0.0 || x.abs() < 1e-18 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    if v.abs() < 1e-6 || v.abs() >= 1e9 {
-        let e = format!("{:.12e}", v);
-        if e.starts_with('-') && e.trim_start_matches('-').starts_with("0.000000000000e") {
-            "0.0".to_string()
-        } else {
-            e
-        }
-    } else {
-        let s = format!("{:.12}", v);
-        let trimmed = s.trim_end_matches('0');
-        if trimmed == "-0." || trimmed == "0." {
-            "0.0".to_string()
-        } else if trimmed.ends_with('.') {
-            format!("{}0", trimmed)
-        } else {
-            trimmed.to_string()
-        }
-    }
-}
-
-fn fmt_f64_slice(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // =================================================================================================
@@ -823,39 +758,13 @@ impl BlochCuspSlab {
 }
 
 fn solve_hermitian_pd_cholesky(a: &[C64], b: &[C64], n: usize) -> Vec<C64> {
-    let mut l = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
-                sum = sum.sub(l[i * n + k].mul(l[j * n + k].conj()));
-            }
-            if i == j {
-                assert!(sum.re > 1e-13, "Non-PD A_BB at i={i}: {}", sum.re);
-                l[i * n + j] = C64::new(sum.re.sqrt(), 0.0);
-            } else {
-                let diag = l[j * n + j].re;
-                l[i * n + j] = sum.scale(1.0 / diag);
-            }
-        }
-    }
-    let mut y = vec![C64::ZERO; n];
-    for i in 0..n {
-        let mut sum = b[i];
-        for k in 0..i {
-            sum = sum.sub(l[i * n + k].mul(y[k]));
-        }
-        y[i] = sum.scale(1.0 / l[i * n + i].re);
-    }
-    let mut x = vec![C64::ZERO; n];
-    for i in (0..n).rev() {
-        let mut sum = y[i];
-        for k in (i + 1)..n {
-            sum = sum.sub(l[k * n + i].conj().mul(x[k]));
-        }
-        x[i] = sum.scale(1.0 / l[i * n + i].re);
-    }
-    x
+    let mat = DMatrix::from_row_slice(n, n, a);
+    let rhs = DVector::from_row_slice(b);
+    mat.cholesky()
+        .expect("Non-PD A_BB")
+        .solve(&rhs)
+        .as_slice()
+        .to_vec()
 }
 
 fn solve_hermitian_pd_cg(diag: &[f64], adj: &[Vec<(usize, C64)>], b: &[C64]) -> Vec<C64> {
@@ -916,27 +825,6 @@ fn solve_hermitian_pd_cg(diag: &[f64], adj: &[Vec<(usize, C64)>], b: &[C64]) -> 
         "solve_hermitian_pd_cg failed to converge: final_res={final_res} > 1e-12 * b_norm ({b_norm})"
     );
     x
-}
-
-fn is_cholesky_pd_real(a: &[f64], n: usize) -> bool {
-    let mut l = vec![0.0f64; n * n];
-    for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
-                sum -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                if sum <= 1e-12 || !sum.is_finite() {
-                    return false;
-                }
-                l[i * n + j] = sum.sqrt();
-            } else {
-                l[i * n + j] = sum / l[j * n + j];
-            }
-        }
-    }
-    true
 }
 
 /// Exact sparse Lanczos smallest-eigenvalue computation for `A_BB(0)` (for `D_max = 3`, `nb = 6382`).
@@ -1056,21 +944,7 @@ fn find_min_eig_abb_k0(slab: &BlochCuspSlab, neumann_floor: bool) -> f64 {
         let diag = if neumann_floor { deg_u } else { 24.0 };
         a0[ui * nb + ui] += diag;
     }
-    let mut lo = 0.0f64;
-    let mut hi = 24.0f64;
-    for _ in 0..45 {
-        let mid = 0.5 * (lo + hi);
-        let mut shifted = a0.clone();
-        for i in 0..nb {
-            shifted[i * nb + i] -= mid;
-        }
-        if is_cholesky_pd_real(&shifted, nb) {
-            lo = mid;
-        } else {
-            hi = mid;
-        }
-    }
-    0.5 * (lo + hi)
+    symmetric_eigenvalues(nb, &a0)[0]
 }
 
 fn verify_position_space_vs_bloch_l8_d1(slab_d1: &BlochCuspSlab, m_sq: f64) -> f64 {
@@ -1219,6 +1093,7 @@ fn wb3_apply_all(k3: [f64; 3]) -> Vec<[f64; 3]> {
     out
 }
 
+#[derive(Serialize)]
 struct AnisotropyRecord {
     d_max: usize,
     boundary_cond: &'static str,
@@ -1230,6 +1105,7 @@ struct AnisotropyRecord {
     c4_aniso: f64,
     c4_110_consistency_err: f64,
     c4_aniso_over_c2: f64,
+    bare_3d_c4_aniso_over_c2: f64,
     ratio_to_bare_3d: f64,
     l12_k300: f64,
     l12_k221: f64,
@@ -1308,6 +1184,7 @@ fn measure_dtn_anisotropy(slab: &BlochCuspSlab, neumann: bool, m_sq: f64) -> Ani
         c4_aniso,
         c4_110_consistency_err,
         c4_aniso_over_c2,
+        bare_3d_c4_aniso_over_c2: bare_ratio,
         ratio_to_bare_3d,
         l12_k300,
         l12_k221,
@@ -1317,6 +1194,7 @@ fn measure_dtn_anisotropy(slab: &BlochCuspSlab, neumann: bool, m_sq: f64) -> Ani
     }
 }
 
+#[derive(Serialize)]
 struct BzAndGreensResult {
     label: &'static str,
     l_box: usize,
@@ -1665,6 +1543,7 @@ fn apply_coin_24(ports: &[C64; 24], coin: WalkCoin, dag: bool) -> [C64; 24] {
     }
 }
 
+#[derive(Serialize)]
 struct WalkStepRow {
     t: usize,
     norm_err: f64,
@@ -1675,12 +1554,14 @@ struct WalkStepRow {
     active_docks: usize,
 }
 
+#[derive(Serialize)]
 struct WalkRunResult {
     coin: &'static str,
     src_depth: usize,
     steps: usize,
     max_unitarity_err: f64,
     reversal_l2_err: f64,
+    #[serde(rename = "time_series")]
     rows: Vec<WalkStepRow>,
 }
 
@@ -1828,6 +1709,7 @@ fn run_sparse_24port_walk(
     }
 }
 
+#[derive(Serialize)]
 struct WalkBlochRow {
     k_mag: f64,
     p_h0_t2_100: f64,
@@ -1927,30 +1809,10 @@ fn measure_walk_bloch_dispersion(tslab: &TQuotientSlab, coin: WalkCoin) -> Vec<W
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut is_full = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--full" => is_full = true,
-            "--smoke" => is_full = false,
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    is_full = args[i] == "full";
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // CLI flags: --mode smoke|full --smoke --full --out <path>
+    let cli = RunArgs::parse();
+    let is_full = !cli.is_smoke(true);
+    let out_path: Option<PathBuf> = cli.out.map(PathBuf::from);
 
     let cox = CoxeterSetup::build();
 
@@ -2097,178 +1959,82 @@ fn main() {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::with_capacity(32768);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.bulk_to_horosphere_projection.v1\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", if is_full { "full" } else { "smoke" }));
-    json.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
+    let horosphere_layers: Vec<serde_json::Value> = layer_summaries
+        .iter()
+        .map(|row| {
+            json!({
+                "d_max": row.0,
+                "layer_counts": row.1,
+                "total_orbits": row.2,
+                "reciprocity_errors": row.3,
+                "in_degree_h0_error": row.4,
+                "min_eig_abb_dirichlet": row.5,
+                "min_eig_abb_neumann": row.6,
+            })
+        })
+        .collect();
 
-    json.push_str("  \"self_tests\": {\n");
-    json.push_str(&format!("    \"all_passed\": {},\n", all_passed));
-    json.push_str(&format!("    \"u_sq_equals_t2\": {},\n", cox.u_sq_equals_t2));
-    json.push_str(&format!("    \"u_commute_ok\": {},\n", cox.u_commute_ok));
-    json.push_str(&format!("    \"t2_commute_ok\": {},\n", cox.t2_commute_ok));
-    json.push_str(&format!("    \"u_fix_cusp_ok\": {},\n", cox.u_fix_cusp_ok));
-    json.push_str(&format!("    \"t2_fix_cusp_ok\": {},\n", cox.t2_fix_cusp_ok));
-    json.push_str(&format!("    \"u_lorentz_ok\": {},\n", cox.u_lorentz_ok));
-    json.push_str(&format!("    \"t2_lorentz_ok\": {},\n", cox.t2_lorentz_ok));
-    json.push_str(&format!("    \"u_dist_max_err\": {},\n", u_dist_max_err));
-    json.push_str(&format!("    \"t2_dist_max_err\": {},\n", t2_dist_max_err));
-    json.push_str(&format!("    \"pos_space_l8_d1_vs_bloch_err\": {},\n", fmt_f64(pos_vs_bloch_err)));
-    json.push_str(&format!("    \"t_quotient_inconsistent_frames\": {},\n", tslab.inconsistent_frames));
-    json.push_str(&format!("    \"t_quotient_reciprocity_errs\": {},\n", tslab.reciprocity_errs));
-    json.push_str(&format!("    \"wb3_order\": {},\n", wb3_order));
-    json.push_str(&format!("    \"wf4_order\": {}\n", cox.stabilizer_count));
-    json.push_str("  },\n");
-
-    json.push_str("  \"horosphere_layers\": [\n");
-    for (idx, row) in layer_summaries.iter().enumerate() {
-        let comma = if idx + 1 < layer_summaries.len() { "," } else { "" };
-        json.push_str(&format!(
-            "    {{\"d_max\": {}, \"layer_counts\": {}, \"total_orbits\": {}, \"reciprocity_errors\": {}, \"in_degree_h0_error\": {}, \"min_eig_abb_dirichlet\": {}, \"min_eig_abb_neumann\": {}}}{}\n",
-            row.0, fmt_usize_slice(&row.1), row.2, row.3, row.4, fmt_f64(row.5), fmt_f64(row.6), comma
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"dtn_anisotropy_records\": [\n");
-    for (idx, r) in aniso_records.iter().enumerate() {
-        let comma = if idx + 1 < aniso_records.len() { "," } else { "" };
-        json.push_str(&format!(
-            "    {{\"d_max\": {}, \"boundary_cond\": \"{}\", \"m_sq\": {}, \"l0_zero_mode\": {}, \"c2_iso\": {}, \"c2_dir_diff\": {}, \"c4_iso\": {}, \"c4_aniso\": {}, \"c4_110_consistency_err\": {}, \"c4_aniso_over_c2\": {}, \"bare_3d_c4_aniso_over_c2\": {}, \"ratio_to_bare_3d\": {}, \"l12_k300\": {}, \"l12_k221\": {}, \"l12_equal_k2_diff\": {}, \"bare_l12_equal_k2_diff\": {}, \"wb3_sym_max_err\": {}}}{}\n",
-            r.d_max,
-            r.boundary_cond,
-            fmt_f64(r.m_sq),
-            fmt_f64(r.l0_zero_mode),
-            fmt_f64(r.c2_iso),
-            fmt_f64(r.c2_dir_diff),
-            fmt_f64(r.c4_iso),
-            fmt_f64(r.c4_aniso),
-            fmt_f64(r.c4_110_consistency_err),
-            fmt_f64(r.c4_aniso_over_c2),
-            fmt_f64(-1.0 / 12.0),
-            fmt_f64(r.ratio_to_bare_3d),
-            fmt_f64(r.l12_k300),
-            fmt_f64(r.l12_k221),
-            fmt_f64(r.l12_equal_k2_diff),
-            fmt_f64(r.bare_l12_equal_k2_diff),
-            fmt_f64(r.wb3_sym_max_err),
-            comma
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"anisotropy_verdict\": {\n");
-    json.push_str("    \"bulk_cancels_wb3_anisotropy\": false,\n");
-    json.push_str(&format!("    \"top_d_max\": {},\n", top_d.d_max));
-    json.push_str(&format!("    \"dirichlet_m0_ratio_to_bare\": {},\n", fmt_f64(top_d.ratio_to_bare_3d)));
-    json.push_str(&format!("    \"neumann_m0_ratio_to_bare\": {},\n", fmt_f64(top_n.ratio_to_bare_3d)));
-    json.push_str(&format!("    \"dirichlet_m0_c4_aniso\": {},\n", fmt_f64(top_d.c4_aniso)));
-    json.push_str(&format!("    \"neumann_m0_c4_aniso\": {},\n", fmt_f64(top_n.c4_aniso)));
-    json.push_str(&format!(
-        "    \"summary\": \"HONEST MEASUREMENT (D_max={}): 4D {{3,4,3,4}} bulk coupling NEVER cancels 3D W(B_3) degree-4 cubic anisotropy. Because Stab_{{W(F_4)}}(v_cusp) = W(B_3), absolute k_x^4 + k_y^4 + k_z^4 defect c4_aniso remains strictly nonzero across every regime (Dirichlet m^2=0 retains {:.2}% of bare -1/12 relative anisotropy due to hyperbolic bulk gap, whereas massless Neumann m^2=0 dilutes relative c4_aniso/c2 to {:.2}% by growing isotropic stiffness c2 = {:.2} while leaving c4_aniso = {:.4}).\"\n",
-        top_d.d_max,
-        top_d.ratio_to_bare_3d * 100.0,
-        top_n.ratio_to_bare_3d * 100.0,
-        top_n.c2_iso,
-        top_n.c4_aniso
-    ));
-    json.push_str("  },\n");
-
-    let emit_bz = |b: &BzAndGreensResult| -> String {
-        format!(
-            "{{\"label\": \"{}\", \"l_box\": {}, \"d_max\": {}, \"neumann\": {}, \"m_sq\": {}, \"irred_points\": {}, \"lambda_min_bz\": {}, \"lambda_max_bz\": {}, \"equal_k2_diff_300_221\": {}, \"equal_k2_diff_411_330\": {}, \"k0_layer_sums\": {}, \"radial_r\": {}, \"radial_lambda_bdy_x\": {}, \"radial_k_d0\": {}, \"radial_k_d1\": {}, \"radial_k_d2\": {}, \"off_diag_all_nonpositive\": {}, \"poisson_kernel_positive\": {}, \"fitted_exp_decay_rate\": {}}}",
-            b.label,
-            b.l_box,
-            b.d_max,
-            b.neumann,
-            fmt_f64(b.m_sq),
-            b.irred_points,
-            fmt_f64(b.lambda_min_bz),
-            fmt_f64(b.lambda_max_bz),
-            fmt_f64(b.equal_k2_diff_300_221),
-            fmt_f64(b.equal_k2_diff_411_330),
-            fmt_f64_slice(&b.k0_layer_sums),
-            fmt_usize_slice(&b.radial_r),
-            fmt_f64_slice(&b.radial_lambda_bdy_x),
-            fmt_f64_slice(&b.radial_k_d0),
-            fmt_f64_slice(&b.radial_k_d1),
-            fmt_f64_slice(&b.radial_k_d2),
-            b.off_diag_all_nonpositive,
-            b.poisson_kernel_positive,
-            fmt_f64(b.fitted_exp_decay_rate),
-        )
-    };
-
-    json.push_str("  \"ads4_cft3_greens\": {\n");
-    json.push_str("    \"continuum_bf_bound_m2r2\": -2.25,\n");
-    json.push_str(&format!("    \"discrete_bf_dirichlet_d2\": {},\n", fmt_f64(bf_dir_d2)));
-    json.push_str(&format!("    \"discrete_bf_neumann_d2\": {},\n", fmt_f64(bf_neu_d2)));
-    json.push_str("    \"profiles\": [\n");
-    let profiles = [&bz_l8_d2, &bz_l12_d2_dir, &bz_l12_d2_neu, &greens_near_bf];
-    for (idx, p) in profiles.iter().enumerate() {
-        let comma = if idx + 1 < profiles.len() { "," } else { "" };
-        json.push_str(&format!("      {}{}\n", emit_bz(p), comma));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    let emit_walk = |w: &WalkRunResult| -> String {
-        let mut s = String::new();
-        s.push_str(&format!(
-            "{{\"coin\": \"{}\", \"src_depth\": {}, \"steps\": {}, \"max_unitarity_err\": {}, \"reversal_l2_err\": {}, \"time_series\": [",
-            w.coin, w.src_depth, w.steps, fmt_f64(w.max_unitarity_err), fmt_f64(w.reversal_l2_err)
-        ));
-        for (idx, r) in w.rows.iter().enumerate() {
-            let comma = if idx + 1 < w.rows.len() { ", " } else { "" };
-            s.push_str(&format!(
-                "{{\"t\": {}, \"norm_err\": {}, \"p_h0\": {}, \"flux_h0\": {}, \"p_h1\": {}, \"p_h2\": {}, \"active_docks\": {}}}{}",
-                r.t,
-                fmt_f64(r.norm_err),
-                fmt_f64(r.p_h0),
-                fmt_f64(r.flux_h0),
-                fmt_f64(r.p_h1),
-                fmt_f64(r.p_h2),
-                r.active_docks,
-                comma
-            ));
-        }
-        s.push_str("]}");
-        s
-    };
-
-    json.push_str("  \"wf4_unitary_walk\": {\n");
-    json.push_str(&format!("    \"t_quotient_counts\": {},\n", fmt_usize_slice(&tslab.counts)));
-    json.push_str(&format!("    \"inconsistent_frames\": {},\n", tslab.inconsistent_frames));
-    json.push_str(&format!("    \"t_reciprocity_errs\": {},\n", tslab.reciprocity_errs));
-    json.push_str(&format!("    \"bulk_source_d1_wf4_walk\": {},\n", emit_walk(&walk_wf4_d1)));
-    json.push_str(&format!("    \"bulk_source_d1_grover24_walk\": {},\n", emit_walk(&walk_grover_d1)));
-    json.push_str("    \"bloch_dispersion_isotropy\": [\n");
-    for (idx, r) in bloch_iso.iter().enumerate() {
-        let comma = if idx + 1 < bloch_iso.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"k_mag\": {}, \"p_h0_t2_100\": {}, \"p_h0_t2_110\": {}, \"p_h0_t2_111\": {}, \"overlap_re_t2_100\": {}, \"overlap_re_t2_111\": {}, \"aniso_diff_t2\": {}, \"max_norm_err\": {}}}{}\n",
-            fmt_f64(r.k_mag),
-            fmt_f64(r.p_h0_t2_100),
-            fmt_f64(r.p_h0_t2_110),
-            fmt_f64(r.p_h0_t2_111),
-            fmt_f64(r.overlap_re_t2_100),
-            fmt_f64(r.overlap_re_t2_111),
-            fmt_f64(r.aniso_diff_t2),
-            fmt_f64(r.max_norm_err),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"parabolic_z3_and_dtn_schur_proved\": true,\n");
-    json.push_str("    \"four_d_bulk_cancels_wb3_anisotropy\": false,\n");
-    json.push_str("    \"continuum_interacting_ads4_cft3_proved\": false,\n");
-    json.push_str("    \"zero_prng\": true\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let report = json!({
+        "schema": "vibe.bulk_to_horosphere_projection.v1",
+        "mode": if is_full { "full" } else { "smoke" },
+        "elapsed_ms": elapsed_ms,
+        "self_tests": {
+            "all_passed": all_passed,
+            "u_sq_equals_t2": cox.u_sq_equals_t2,
+            "u_commute_ok": cox.u_commute_ok,
+            "t2_commute_ok": cox.t2_commute_ok,
+            "u_fix_cusp_ok": cox.u_fix_cusp_ok,
+            "t2_fix_cusp_ok": cox.t2_fix_cusp_ok,
+            "u_lorentz_ok": cox.u_lorentz_ok,
+            "t2_lorentz_ok": cox.t2_lorentz_ok,
+            "u_dist_max_err": u_dist_max_err,
+            "t2_dist_max_err": t2_dist_max_err,
+            "pos_space_l8_d1_vs_bloch_err": pos_vs_bloch_err,
+            "t_quotient_inconsistent_frames": tslab.inconsistent_frames,
+            "t_quotient_reciprocity_errs": tslab.reciprocity_errs,
+            "wb3_order": wb3_order,
+            "wf4_order": cox.stabilizer_count,
+        },
+        "horosphere_layers": horosphere_layers,
+        "dtn_anisotropy_records": aniso_records,
+        "anisotropy_verdict": {
+            "bulk_cancels_wb3_anisotropy": false,
+            "top_d_max": top_d.d_max,
+            "dirichlet_m0_ratio_to_bare": top_d.ratio_to_bare_3d,
+            "neumann_m0_ratio_to_bare": top_n.ratio_to_bare_3d,
+            "dirichlet_m0_c4_aniso": top_d.c4_aniso,
+            "neumann_m0_c4_aniso": top_n.c4_aniso,
+            "summary": format!(
+                "HONEST MEASUREMENT (D_max={}): 4D {{3,4,3,4}} bulk coupling NEVER cancels 3D W(B_3) degree-4 cubic anisotropy. Because Stab_{{W(F_4)}}(v_cusp) = W(B_3), absolute k_x^4 + k_y^4 + k_z^4 defect c4_aniso remains strictly nonzero across every regime (Dirichlet m^2=0 retains {:.2}% of bare -1/12 relative anisotropy due to hyperbolic bulk gap, whereas massless Neumann m^2=0 dilutes relative c4_aniso/c2 to {:.2}% by growing isotropic stiffness c2 = {:.2} while leaving c4_aniso = {:.4}).",
+                top_d.d_max,
+                top_d.ratio_to_bare_3d * 100.0,
+                top_n.ratio_to_bare_3d * 100.0,
+                top_n.c2_iso,
+                top_n.c4_aniso
+            ),
+        },
+        "ads4_cft3_greens": {
+            "continuum_bf_bound_m2r2": -2.25,
+            "discrete_bf_dirichlet_d2": bf_dir_d2,
+            "discrete_bf_neumann_d2": bf_neu_d2,
+            "profiles": [&bz_l8_d2, &bz_l12_d2_dir, &bz_l12_d2_neu, &greens_near_bf],
+        },
+        "wf4_unitary_walk": {
+            "t_quotient_counts": tslab.counts,
+            "inconsistent_frames": tslab.inconsistent_frames,
+            "t_reciprocity_errs": tslab.reciprocity_errs,
+            "bulk_source_d1_wf4_walk": walk_wf4_d1,
+            "bulk_source_d1_grover24_walk": walk_grover_d1,
+            "bloch_dispersion_isotropy": bloch_iso,
+        },
+        "epistemic_boundaries": {
+            "parabolic_z3_and_dtn_schur_proved": true,
+            "four_d_bulk_cancels_wb3_anisotropy": false,
+            "continuum_interacting_ads4_cft3_proved": false,
+            "zero_prng": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
     if let Some(p) = out_path {
         if let Some(parent) = p.parent() {
@@ -2286,7 +2052,7 @@ fn main() {
             all_passed
         );
     } else {
-        println!("{}", json);
+        print!("{}", json);
     }
 }
 

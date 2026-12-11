@@ -1,10 +1,5 @@
 [package]
 name = "unitary-open-sink-agency-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Strictly unitary closed-loop open-sink agency on {3,4,3,4}, C-odd valence orthogonality to conserved charge, autonomous QEC boundary-margin survival vs closed-box recurrence collapse, and ablated/closed-bath controls"
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

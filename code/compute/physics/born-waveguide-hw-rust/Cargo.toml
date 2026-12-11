@@ -1,10 +1,5 @@
 [package]
 name = "born-waveguide-hw-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Parametric {3,4,3,4} Bell waveguide routing bounds, power-law Born q=2 uniqueness, Ba-137 native MS-gate hardware budget, within-subject N=84 TMS-EEG PCI-vs-valence analysis, and 19-frontier epistemic closure"
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

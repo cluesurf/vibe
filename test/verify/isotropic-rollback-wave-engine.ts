@@ -30,6 +30,7 @@ import {
   runZeroSnapshotRollbackAudit,
 } from '../../code/compute/isotropic-rollback-wave-engine'
 import { assertMutantRejected, runMutantSuite, type MutantCase } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 import { scanFiles } from '../../task/check-private'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
@@ -471,8 +472,7 @@ async function main(): Promise<void> {
     assert(existsSync(RUST_FULL_PATH), 'missing results-full.json')
 
     const cargoText = readFileSync(RUST_CARGO_PATH, 'utf8')
-    const depsBlock = cargoText.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-    assert(depsBlock === '', `Rust crate must have 0 dependencies, got: ${depsBlock}`)
+    assertCuratedRustCargoToml(cargoText, RUST_CARGO_PATH)
     const rustSrc = readFileSync(RUST_SRC_PATH, 'utf8')
     assert(!/\bunsafe\b/.test(rustSrc), 'Rust src must contain 0 unsafe blocks')
 

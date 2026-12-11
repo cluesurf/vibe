@@ -1,12 +1,7 @@
 [package]
 name = "modular-ads-ds-uplift-2t-flavor-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exact SL(2,Z)-invariant nilpotent Goldstino AdS-to-dS uplift coupled live to CFIQL V(tau), warped KKLT finite-barrier metastable dS control, and native 24-cell 2T = SL(2,3) spinorial modular forms for joint quark-lepton flavor unification at a single dynamically stabilized de Sitter modulus"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

@@ -46,6 +46,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 4_500
@@ -647,8 +648,7 @@ async function main(): Promise<void> {
   // ===============================================================================================
   const t4 = performance.now()
   const cargoTxt = readFileSync(RUST_CARGO, 'utf8')
-  const depsSection = cargoTxt.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-  assert(depsSection.length === 0, `Cargo.toml has external dependencies: ${depsSection}`)
+  assertCuratedRustCargoToml(cargoTxt, 'chiral-4d-extrap-luscher-rust/Cargo.toml')
 
   const rustTxt = readFileSync(RUST_MAIN, 'utf8')
   assert(rustTxt.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')

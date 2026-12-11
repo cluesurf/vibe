@@ -52,6 +52,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1306,8 +1307,7 @@ function runAllGates(): void {
       assert(new RegExp(`\\btheorem\\s+${thm}\\b`).test(codeOnly), `Missing public headline theorem: ${thm}`)
     }
 
-    const depSection = /\[dependencies\]([\s\S]*?)(?:\[|$)/.exec(rustCargo)
-    assert(depSection && depSection[1]!.trim().length === 0, 'Rust crate must have zero external dependencies')
+    assertCuratedRustCargoToml(rustCargo, RUST_CARGO_PATH)
     assert(!/\brand\b|thread_rng|StdRng|SmallRng/.test(rustSrc), 'Rust source must contain zero PRNG usage')
 
     const filesToScan: [string, string][] = [

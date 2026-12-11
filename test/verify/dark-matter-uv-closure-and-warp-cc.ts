@@ -41,6 +41,7 @@ import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -702,13 +703,7 @@ function gate5RustCrateIntegrity(): RustResults {
   assert(existsSync(RUST_JSON_PATH), `Missing Rust results-full.json: ${RUST_JSON_PATH}`)
 
   const cargo = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depsSection = /\[dependencies\]([\s\S]*?)(?:\n\[|$)/.exec(cargo)
-  assert(depsSection !== null, 'Missing [dependencies] section in Cargo.toml')
-  const depLines = depsSection[1]!
-    .split(/\r?\n/)
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'))
-  assert(depLines.length === 0, `Rust crate must have zero dependencies, found: ${depLines.join(', ')}`)
+  assertCuratedRustCargoToml(cargo, 'dark-matter-uv-warp-cc-rust/Cargo.toml')
 
   const rawJson = readFileSync(RUST_JSON_PATH, 'utf8')
   assert(!/:\s*-0\.0+(?:[,}\]\s]|$)/.test(rawJson), 'Negative zero token detected in results-full.json')
@@ -722,8 +717,8 @@ function gate5RustCrateIntegrity(): RustResults {
   recordGate(
     'DMWC-5',
     'Tier A',
-    'Pure Zero-Dependency Rust Crate Integrity & results-full.json Audit',
-    `0 external Cargo crates, 0 non-finite or -0.0 JSON tokens, live bundle SHA-256 verified, Rust release runtime=${parsed.elapsed_ms.toFixed(1)} ms (< 15,000 ms)`,
+    'Curated-Dependency Rust Crate Integrity & results-full.json Audit',
+    `curated Cargo crates, 0 non-finite or -0.0 JSON tokens, live bundle SHA-256 verified, Rust release runtime=${parsed.elapsed_ms.toFixed(1)} ms (< 15,000 ms)`,
     t0,
   )
   return parsed

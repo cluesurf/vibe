@@ -1,19 +1,28 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Curved-Background (A_bg != 0) Non-Abelian SU(2) & SU(3) 2-Step D_4 Balaban RG Coercivity
 // Certifier in 100% Pure Bit-Level Outward-Rounded IEEE-754 Interval Arithmetic
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope), zero PRNG,
-// zero f64-anchored certification steps.
+// Curated pure-Rust scientific workspace (base, clap, nalgebra, rayon, serde, serde_json),
+// zero PRNG, zero f64-anchored certification steps.
 //
 // CLI: [--mode full|smoke] [--full|--smoke] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use nalgebra::{DMatrix, DVector};
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
 use std::process;
-use std::thread;
 use std::time::Instant;
 
 const EPSILON_SWEEP_FULL: [f64; 9] = [0.00, 0.02, 0.05, 0.10, 0.15, 0.20, 0.30, 0.50, 0.80];
@@ -35,66 +44,21 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires 'full' or 'smoke'");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "full" => mode = RunMode::Full,
-                    "smoke" => mode = RunMode::Smoke,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--full" => mode = RunMode::Full,
-            "--smoke" => mode = RunMode::Smoke,
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
+    let cli = RunArgs::parse();
+    if let Some(ref m) = cli.mode {
+        if m != "full" && m != "smoke" {
+            eprintln!("error: unsupported --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = if x.abs() < 1e-18 { 0.0 } else { x };
-    if v == 0.0 {
-        "0.0".to_string()
+    let mode = if cli.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_opt_f64(x: Option<f64>) -> String {
-    match x {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: cli.out.map(PathBuf::from),
     }
 }
 
@@ -940,141 +904,16 @@ fn rmat_exp_iv(n: usize, m_in: &[Iv]) -> Vec<Iv> {
 // 3. DIAGNOSTIC f64 LINEAR ALGEBRA (UNTRUSTED ORACLE FOR HINTS & NEGATIVE-EIGENVALUE TRACKING ONLY)
 // =================================================================================================
 
-fn sym_tridiagonalize_f64(n: usize, a_in: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = a_in.to_vec();
-    let mut d = vec![0.0f64; n];
-    let mut e = vec![0.0f64; n];
-    let mut p = vec![0.0f64; n];
-
-    for i in 0..(n.saturating_sub(2)) {
-        let mut scale = 0.0f64;
-        for k in (i + 1)..n {
-            scale += a[i * n + k].abs();
-        }
-        if scale < 1e-30 {
-            e[i] = a[i * n + (i + 1)];
-            continue;
-        }
-        let mut h = 0.0f64;
-        for k in (i + 1)..n {
-            a[i * n + k] /= scale;
-            h += a[i * n + k] * a[i * n + k];
-        }
-        let f = a[i * n + (i + 1)];
-        let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-        e[i] = scale * g;
-        h -= f * g;
-        a[i * n + (i + 1)] = f - g;
-        let inv_h = 1.0 / h;
-        for j in (i + 1)..n {
-            let mut s = 0.0f64;
-            for k in (i + 1)..n {
-                s += a[j * n + k] * a[i * n + k];
-            }
-            p[j] = s * inv_h;
-        }
-        let mut f_dot = 0.0f64;
-        for j in (i + 1)..n {
-            f_dot += p[j] * a[i * n + j];
-        }
-        let hh = f_dot / (2.0 * h);
-        for j in (i + 1)..n {
-            p[j] -= hh * a[i * n + j];
-        }
-        for j in (i + 1)..n {
-            let uj = a[i * n + j];
-            let pj = p[j];
-            let rj = j * n;
-            for k in j..n {
-                let uk = a[i * n + k];
-                let pk = p[k];
-                let v = a[rj + k] - uj * pk - pj * uk;
-                a[rj + k] = v;
-                a[k * n + j] = v;
-            }
-        }
-    }
-    for i in 0..n {
-        d[i] = a[i * n + i];
-    }
-    if n >= 2 {
-        e[n - 2] = a[(n - 2) * n + (n - 1)];
-    }
-    (d, e)
-}
-
-fn sturm_count_lt(d: &[f64], e: &[f64], x: f64) -> usize {
-    let n = d.len();
-    if n == 0 {
-        return 0;
-    }
-    let mut cnt = 0usize;
-    let mut q = d[0] - x;
-    if q < 0.0 {
-        cnt += 1;
-    }
-    for i in 1..n {
-        let e2 = e[i - 1] * e[i - 1];
-        if e2 == 0.0 {
-            q = d[i] - x;
-        } else {
-            let denom = if q.abs() < 1e-30 {
-                if q >= 0.0 { 1e-30 } else { -1e-30 }
-            } else {
-                q
-            };
-            q = (d[i] - x) - e2 / denom;
-        }
-        if q < 0.0 {
-            cnt += 1;
-        }
-    }
-    cnt
-}
-
 fn sym_count_near_zero_eigs_f64(n: usize, a_in: &[f64], tol: f64) -> usize {
-    let (d, e) = sym_tridiagonalize_f64(n, a_in);
-    let below_hi = sturm_count_lt(&d, &e, tol);
-    let below_lo = sturm_count_lt(&d, &e, -tol);
-    below_hi.saturating_sub(below_lo)
+    symmetric_eigenvalues(n, a_in)
+        .into_iter()
+        .filter(|&v| v.abs() < tol)
+        .count()
 }
 
 fn sym_min_and_max_eig_f64(n: usize, a_in: &[f64]) -> (f64, f64) {
-    let (d, e) = sym_tridiagonalize_f64(n, a_in);
-
-    let mut lo = f64::INFINITY;
-    let mut hi = f64::NEG_INFINITY;
-    for i in 0..n {
-        let r = (if i > 0 { e[i - 1].abs() } else { 0.0 })
-            + (if i + 1 < n { e[i].abs() } else { 0.0 });
-        lo = lo.min(d[i] - r);
-        hi = hi.max(d[i] + r);
-    }
-    lo -= 1e-6;
-    hi += 1e-6;
-
-    let (mut a0, mut b0) = (lo, hi);
-    for _ in 0..64 {
-        let mid = 0.5 * (a0 + b0);
-        if sturm_count_lt(&d, &e, mid) >= 1 {
-            b0 = mid;
-        } else {
-            a0 = mid;
-        }
-    }
-    let lam_min = 0.5 * (a0 + b0);
-
-    let (mut a1, mut b1) = (lo, hi);
-    for _ in 0..64 {
-        let mid = 0.5 * (a1 + b1);
-        if sturm_count_lt(&d, &e, mid) >= n {
-            b1 = mid;
-        } else {
-            a1 = mid;
-        }
-    }
-    let lam_max = 0.5 * (a1 + b1);
-    (lam_min, lam_max)
+    let vals = symmetric_eigenvalues(n, a_in);
+    (vals[0], vals[n - 1])
 }
 
 fn balaban_schur_f64(
@@ -1100,46 +939,12 @@ fn balaban_schur_f64(
             }
         }
     }
-    let mut l = vec![0.0f64; n_fine * n_fine];
-    for i in 0..n_fine {
-        let ri = i * n_fine;
-        for j in 0..i {
-            let rj = j * n_fine;
-            let mut s = m[ri + j];
-            for k in 0..j {
-                s -= l[ri + k] * l[rj + k];
-            }
-            l[ri + j] = s / l[rj + j];
-        }
-        let mut s = m[ri + i];
-        for k in 0..i {
-            let v = l[ri + k];
-            s -= v * v;
-        }
-        if !(s > 1e-12) || !s.is_finite() {
-            return None;
-        }
-        l[ri + i] = s.sqrt();
-    }
+    let chol = DMatrix::from_row_slice(n_fine, n_fine, &m).cholesky()?;
     let mut x_cols = vec![0.0f64; n_coarse * n_fine];
     for b in 0..n_coarse {
-        let mut y = vec![0.0f64; n_fine];
-        for i in 0..n_fine {
-            let mut s = q[b * n_fine + i];
-            let ri = i * n_fine;
-            for k in 0..i {
-                s -= l[ri + k] * y[k];
-            }
-            y[i] = s / l[ri + i];
-        }
-        let xb = &mut x_cols[b * n_fine..(b + 1) * n_fine];
-        for i in (0..n_fine).rev() {
-            let mut s = y[i];
-            for k in (i + 1)..n_fine {
-                s -= l[k * n_fine + i] * xb[k];
-            }
-            xb[i] = s / l[i * n_fine + i];
-        }
+        let rhs = DVector::from_row_slice(&q[b * n_fine..(b + 1) * n_fine]);
+        let sol = chol.solve(&rhs);
+        x_cols[b * n_fine..(b + 1) * n_fine].copy_from_slice(sol.as_slice());
     }
     let mut h_eff = vec![0.0f64; n_coarse * n_coarse];
     for a in 0..n_coarse {
@@ -1985,7 +1790,7 @@ fn certify_flat_baseline_floor_iv(n: usize, h_flat: &[Iv], diag_hint: f64) -> (f
 // 5. AUDIT REPORTS & SWEEP EXECUTION
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LocalGaugeCovarianceReport {
     test_epsilon: f64,
     operator_covariance_bounds_mode: &'static str,
@@ -2378,7 +2183,7 @@ fn audit_local_gauge_covariance(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SweepPointReport {
     epsilon: f64,
     f_bg_max_lo: f64,
@@ -2686,18 +2491,12 @@ fn run_group_sweep(
     all_eps.extend_from_slice(epsilons);
     all_eps.push(WEYL_GLOBAL_WITNESS_EPS);
 
-    let mut evaluated: Vec<SweepPointReport> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(all_eps.len());
-        for &eps in &all_eps {
-            let geom_ref = geom;
-            let tbl_ref = &tbl;
-            let flat_ref = &h0_flat;
-            handles.push(s.spawn(move || {
-                evaluate_sweep_point(geom_ref, tbl_ref, flat_ref, flat_iv_floor, flat_iv_piv, eps)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let mut evaluated: Vec<SweepPointReport> = all_eps
+        .par_iter()
+        .map(|&eps| {
+            evaluate_sweep_point(geom, &tbl, &h0_flat, flat_iv_floor, flat_iv_piv, eps)
+        })
+        .collect();
     let weyl_global_witness = evaluated.pop().unwrap();
     let points = evaluated;
 
@@ -2875,7 +2674,7 @@ fn run_group_sweep(
 //    (Q_1 = Q_2 = I_{8 d_G}, PAIRED WITH FLAT eps = 0 LEVEL-1 VORONOI ALIASING BASELINE)
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SingleCellOpticalPoint {
     epsilon: f64,
     nonabelian_plaq_f_max: f64,
@@ -2885,7 +2684,7 @@ struct SingleCellOpticalPoint {
     step2_optical_iv_min_pivot_lo: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SingleCellOpticalAuditReport {
     group: &'static str,
     audit_scope: &'static str,
@@ -2897,6 +2696,7 @@ struct SingleCellOpticalAuditReport {
     curved_voronoi_aliasing_audited: bool,
     flat_step2_optical_gap: f64,
     max_level1_voronoi_aliasing_err_flat: f64,
+    #[serde(rename = "sweep")]
     points: Vec<SingleCellOpticalPoint>,
 }
 
@@ -3232,310 +3032,40 @@ fn audit_single_cell_k0_optical_deformation(
 // 7. JSON SERIALIZATION & MAIN
 // =================================================================================================
 
-fn write_sweep_point_json(buf: &mut String, p: &SweepPointReport, indent: &str) {
-    buf.push_str(&format!("{indent}{{\n"));
-    buf.push_str(&format!("{indent}  \"epsilon\": {},\n", fmt_f64(p.epsilon)));
-    buf.push_str(&format!("{indent}  \"f_bg_max_lo\": {},\n", fmt_f64(p.f_bg_max_lo)));
-    buf.push_str(&format!("{indent}  \"f_bg_max_hi\": {},\n", fmt_f64(p.f_bg_max_hi)));
-    buf.push_str(&format!("{indent}  \"f_bg_rms_hi\": {},\n", fmt_f64(p.f_bg_rms_hi)));
-    buf.push_str(&format!(
-        "{indent}  \"delta_h_op_iv_ub\": {},\n",
-        fmt_f64(p.delta_h_op_iv_ub)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"delta_h_op_iv_certified\": {},\n",
-        p.delta_h_op_iv_certified
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"m_curv_op_iv_ub\": {},\n",
-        fmt_f64(p.m_curv_op_iv_ub)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"m_curv_op_iv_certified\": {},\n",
-        p.m_curv_op_iv_certified
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"weyl_global_step0_lb\": {},\n",
-        fmt_f64(p.weyl_global_step0_lb)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"weyl_kin_split_step0_lb\": {},\n",
-        fmt_f64(p.weyl_kin_split_step0_lb)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"weyl_kin_split_step2_lb\": {},\n",
-        fmt_f64(p.weyl_kin_split_step2_lb)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step0_diag_min_eig\": {},\n",
-        fmt_f64(p.step0_diag_min_eig)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step0_kin_only_min_eig\": {},\n",
-        fmt_f64(p.step0_kin_only_min_eig)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step0_kin_only_iv_floor\": {},\n",
-        fmt_f64(p.step0_kin_only_iv_floor)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step0_m_curv_min_eig\": {},\n",
-        fmt_f64(p.step0_m_curv_min_eig)
-    ));
-    buf.push_str(&format!("{indent}  \"step0_iv_pd_ok\": {},\n", p.step0_iv_pd_ok));
-    buf.push_str(&format!(
-        "{indent}  \"step0_iv_certified_floor\": {},\n",
-        fmt_f64(p.step0_iv_certified_floor)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step0_iv_min_pivot_lo\": {},\n",
-        fmt_f64(p.step0_iv_min_pivot_lo)
-    ));
-    buf.push_str(&format!("{indent}  \"step1_m_pd\": {},\n", p.step1_m_pd));
-    buf.push_str(&format!(
-        "{indent}  \"step1_diag_min_eig\": {},\n",
-        fmt_opt_f64(p.step1_diag_min_eig)
-    ));
-    buf.push_str(&format!("{indent}  \"step1_iv_pd_ok\": {},\n", p.step1_iv_pd_ok));
-    buf.push_str(&format!(
-        "{indent}  \"step1_iv_certified_floor\": {},\n",
-        fmt_f64(p.step1_iv_certified_floor)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step1_iv_min_pivot_lo\": {},\n",
-        fmt_f64(p.step1_iv_min_pivot_lo)
-    ));
-    buf.push_str(&format!("{indent}  \"step2_m_pd\": {},\n", p.step2_m_pd));
-    buf.push_str(&format!(
-        "{indent}  \"step2_diag_min_eig\": {},\n",
-        fmt_opt_f64(p.step2_diag_min_eig)
-    ));
-    buf.push_str(&format!("{indent}  \"step2_iv_pd_ok\": {},\n", p.step2_iv_pd_ok));
-    buf.push_str(&format!(
-        "{indent}  \"step2_iv_certified_floor\": {},\n",
-        fmt_f64(p.step2_iv_certified_floor)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"step2_iv_min_pivot_lo\": {},\n",
-        fmt_f64(p.step2_iv_min_pivot_lo)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"harmonic_theory_step2_floor\": {},\n",
-        fmt_f64(p.harmonic_theory_step2_floor)
-    ));
-    buf.push_str(&format!(
-        "{indent}  \"max_iv_entry_width\": {}\n",
-        fmt_f64(p.max_iv_entry_width)
-    ));
-    buf.push_str(&format!("{indent}}}"));
-}
-
-fn write_group_json(buf: &mut String, rep: &GroupSweepReport) {
-    let lc = &rep.local_gauge_covariance;
-    buf.push_str("    {\n");
-    buf.push_str(&format!("      \"group\": \"{}\",\n", rep.group));
-    buf.push_str(&format!("      \"group_key\": \"{}\",\n", rep.group_key));
-    buf.push_str(&format!("      \"n_color\": {},\n", rep.n_color));
-    buf.push_str(&format!("      \"dim_adj\": {},\n", rep.dim_adj));
-    buf.push_str(&format!("      \"step0_dim\": {},\n", rep.step0_dim));
-    buf.push_str(&format!("      \"step1_saddle_dim\": {},\n", rep.step1_saddle_dim));
-    buf.push_str(&format!("      \"step2_saddle_dim\": {},\n", rep.step2_saddle_dim));
-    buf.push_str(&format!("      \"step0_flat_min_eig\": {},\n", fmt_f64(rep.step0_flat_min_eig)));
-    buf.push_str(&format!(
-        "      \"step0_flat_iv_floor\": {},\n",
-        fmt_f64(rep.step0_flat_iv_floor)
-    ));
-    buf.push_str(&format!("      \"step1_flat_min_eig\": {},\n", fmt_f64(rep.step1_flat_min_eig)));
-    buf.push_str(&format!("      \"step2_flat_min_eig\": {},\n", fmt_f64(rep.step2_flat_min_eig)));
-    buf.push_str(&format!(
-        "      \"weyl_kin_split_certified_max_epsilon\": {},\n",
-        fmt_f64(rep.weyl_kin_split_certified_max_epsilon)
-    ));
-    buf.push_str(&format!(
-        "      \"direct_iv_certified_max_epsilon\": {},\n",
-        fmt_f64(rep.direct_iv_certified_max_epsilon)
-    ));
-    buf.push_str(&format!(
-        "      \"first_instability_epsilon\": {},\n",
-        fmt_f64(rep.first_instability_epsilon)
-    ));
-    buf.push_str(&format!(
-        "      \"refined_peierls_pass_epsilon\": {},\n",
-        fmt_f64(rep.refined_peierls_pass_epsilon)
-    ));
-    buf.push_str(&format!(
-        "      \"refined_peierls_fail_epsilon\": {},\n",
-        fmt_f64(rep.refined_peierls_fail_epsilon)
-    ));
-    buf.push_str(&format!(
-        "      \"refined_peierls_pass_step2_floor\": {},\n",
-        fmt_f64(rep.refined_peierls_pass_step2_floor)
-    ));
-    buf.push_str(&format!(
-        "      \"refined_peierls_fail_step0_eig\": {},\n",
-        fmt_f64(rep.refined_peierls_fail_step0_eig)
-    ));
-    buf.push_str(&format!(
-        "      \"instability_paramagnetic_driven\": {},\n",
-        rep.instability_paramagnetic_driven
-    ));
-    buf.push_str("      \"weyl_global_witness\":\n");
-    write_sweep_point_json(buf, &rep.weyl_global_witness, "      ");
-    buf.push_str(",\n");
-    buf.push_str("      \"local_gauge_covariance\": {\n");
-    buf.push_str(&format!("        \"test_epsilon\": {},\n", fmt_f64(lc.test_epsilon)));
-    buf.push_str(&format!(
-        "        \"operator_covariance_bounds_mode\": \"{}\",\n",
-        lc.operator_covariance_bounds_mode
-    ));
-    buf.push_str(&format!(
-        "        \"heff2_covariance_mode\": \"{}\",\n",
-        lc.heff2_covariance_mode
-    ));
-    buf.push_str(&format!(
-        "        \"max_hessian_cov_err\": {},\n",
-        fmt_f64(lc.max_hessian_cov_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_div_cov_err\": {},\n",
-        fmt_f64(lc.max_div_cov_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_div_kernel_preserved_err\": {},\n",
-        fmt_f64(lc.max_div_kernel_preserved_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_q1_cov_err\": {},\n",
-        fmt_f64(lc.max_q1_cov_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_q2_cov_err\": {},\n",
-        fmt_f64(lc.max_q2_cov_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_q1_orthonormality_err\": {},\n",
-        fmt_f64(lc.max_q1_orthonormality_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_q2_orthonormality_err\": {},\n",
-        fmt_f64(lc.max_q2_orthonormality_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_heff2_cov_err\": {},\n",
-        fmt_f64(lc.max_heff2_cov_err)
-    ));
-    buf.push_str(&format!(
-        "        \"max_adjoint_orthogonality_err\": {}\n",
-        fmt_f64(lc.max_adjoint_orthogonality_err)
-    ));
-    buf.push_str("      },\n");
-    buf.push_str("      \"broken_gauge_controls\": {\n");
-    buf.push_str(&format!(
-        "        \"test_epsilon\": {},\n",
-        fmt_f64(rep.broken_gauge_test_epsilon)
-    ));
-    buf.push_str(&format!(
-        "        \"broken_axial_step0_zero_eig\": {},\n",
-        fmt_f64(rep.broken_gauge_step0_zero_eig)
-    ));
-    buf.push_str(&format!(
-        "        \"broken_axial_step1_zero_eig\": {},\n",
-        fmt_f64(rep.broken_gauge_step1_zero_eig)
-    ));
-    buf.push_str(&format!(
-        "        \"broken_axial_step2_zero_eig\": {},\n",
-        fmt_f64(rep.broken_gauge_step2_zero_eig)
-    ));
-    buf.push_str(&format!(
-        "        \"broken_axial_iv_rejected_all_steps\": {},\n",
-        rep.broken_gauge_iv_rejected_all_steps
-    ));
-    buf.push_str(&format!(
-        "        \"broken_feynman_gf_zero_modes_count\": {},\n",
-        rep.broken_feynman_gf_zero_modes_count
-    ));
-    buf.push_str(&format!(
-        "        \"broken_feynman_gf_iv_rejected\": {}\n",
-        rep.broken_feynman_gf_iv_rejected
-    ));
-    buf.push_str("      },\n");
-    buf.push_str("      \"sweep\": [\n");
-    for (idx, p) in rep.points.iter().enumerate() {
-        write_sweep_point_json(buf, p, "        ");
-        buf.push_str(if idx + 1 == rep.points.len() { "\n" } else { ",\n" });
-    }
-    buf.push_str("      ]\n");
-    buf.push_str("    }");
-}
-
-fn write_single_cell_optical_json(buf: &mut String, rep: &SingleCellOpticalAuditReport) {
-    buf.push_str("    {\n");
-    buf.push_str(&format!("      \"group\": \"{}\",\n", rep.group));
-    buf.push_str(&format!("      \"audit_scope\": \"{}\",\n", rep.audit_scope));
-    buf.push_str(&format!(
-        "      \"blocking_operators\": \"{}\",\n",
-        rep.blocking_operators
-    ));
-    buf.push_str(&format!(
-        "      \"plaquettes_per_cell\": {},\n",
-        rep.plaquettes_per_cell
-    ));
-    buf.push_str(&format!(
-        "      \"optical_subspace_dim\": {},\n",
-        rep.optical_subspace_dim
-    ));
-    buf.push_str(&format!(
-        "      \"k_nonzero_modes_audited\": {},\n",
-        rep.k_nonzero_modes_audited
-    ));
-    buf.push_str(&format!(
-        "      \"curved_acoustic_optical_mixing_audited\": {},\n",
-        rep.curved_acoustic_optical_mixing_audited
-    ));
-    buf.push_str(&format!(
-        "      \"curved_voronoi_aliasing_audited\": {},\n",
-        rep.curved_voronoi_aliasing_audited
-    ));
-    buf.push_str(&format!(
-        "      \"flat_step2_optical_gap\": {},\n",
-        fmt_f64(rep.flat_step2_optical_gap)
-    ));
-    buf.push_str(&format!(
-        "      \"max_level1_voronoi_aliasing_err_flat\": {},\n",
-        fmt_f64(rep.max_level1_voronoi_aliasing_err_flat)
-    ));
-    buf.push_str("      \"sweep\": [\n");
-    for (idx, p) in rep.points.iter().enumerate() {
-        buf.push_str("        {\n");
-        buf.push_str(&format!("          \"epsilon\": {},\n", fmt_f64(p.epsilon)));
-        buf.push_str(&format!(
-            "          \"nonabelian_plaq_f_max\": {},\n",
-            fmt_f64(p.nonabelian_plaq_f_max)
-        ));
-        buf.push_str(&format!(
-            "          \"step1_min_phys_eig\": {},\n",
-            fmt_f64(p.step1_min_phys_eig)
-        ));
-        buf.push_str(&format!(
-            "          \"step2_optical_min_eig\": {},\n",
-            fmt_f64(p.step2_optical_min_eig)
-        ));
-        buf.push_str(&format!(
-            "          \"step2_optical_iv_pd_ok\": {},\n",
-            p.step2_optical_iv_pd_ok
-        ));
-        buf.push_str(&format!(
-            "          \"step2_optical_iv_min_pivot_lo\": {}\n",
-            fmt_f64(p.step2_optical_iv_min_pivot_lo)
-        ));
-        buf.push_str(if idx + 1 == rep.points.len() {
-            "        }\n"
-        } else {
-            "        },\n"
-        });
-    }
-    buf.push_str("      ]\n");
-    buf.push_str("    }");
+fn group_to_json(rep: &GroupSweepReport) -> serde_json::Value {
+    json!({
+        "group": rep.group,
+        "group_key": rep.group_key,
+        "n_color": rep.n_color,
+        "dim_adj": rep.dim_adj,
+        "step0_dim": rep.step0_dim,
+        "step1_saddle_dim": rep.step1_saddle_dim,
+        "step2_saddle_dim": rep.step2_saddle_dim,
+        "step0_flat_min_eig": rep.step0_flat_min_eig,
+        "step0_flat_iv_floor": rep.step0_flat_iv_floor,
+        "step1_flat_min_eig": rep.step1_flat_min_eig,
+        "step2_flat_min_eig": rep.step2_flat_min_eig,
+        "weyl_kin_split_certified_max_epsilon": rep.weyl_kin_split_certified_max_epsilon,
+        "direct_iv_certified_max_epsilon": rep.direct_iv_certified_max_epsilon,
+        "first_instability_epsilon": rep.first_instability_epsilon,
+        "refined_peierls_pass_epsilon": rep.refined_peierls_pass_epsilon,
+        "refined_peierls_fail_epsilon": rep.refined_peierls_fail_epsilon,
+        "refined_peierls_pass_step2_floor": rep.refined_peierls_pass_step2_floor,
+        "refined_peierls_fail_step0_eig": rep.refined_peierls_fail_step0_eig,
+        "instability_paramagnetic_driven": rep.instability_paramagnetic_driven,
+        "weyl_global_witness": &rep.weyl_global_witness,
+        "local_gauge_covariance": &rep.local_gauge_covariance,
+        "broken_gauge_controls": {
+            "test_epsilon": rep.broken_gauge_test_epsilon,
+            "broken_axial_step0_zero_eig": rep.broken_gauge_step0_zero_eig,
+            "broken_axial_step1_zero_eig": rep.broken_gauge_step1_zero_eig,
+            "broken_axial_step2_zero_eig": rep.broken_gauge_step2_zero_eig,
+            "broken_axial_iv_rejected_all_steps": rep.broken_gauge_iv_rejected_all_steps,
+            "broken_feynman_gf_zero_modes_count": rep.broken_feynman_gf_zero_modes_count,
+            "broken_feynman_gf_iv_rejected": rep.broken_feynman_gf_iv_rejected,
+        },
+        "sweep": &rep.points,
+    })
 }
 
 fn main() {
@@ -3593,40 +3123,32 @@ fn main() {
         RunMode::Full => "full",
         RunMode::Smoke => "smoke",
     };
-    let mut json = String::with_capacity(98304);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.curved_background_d4_balaban_rg.v1\",\n");
-    json.push_str(&format!("  \"mode\": \"{mode_str}\",\n"));
-    json.push_str("  \"zero_prng\": true,\n");
-    json.push_str("  \"pure_interval_arithmetic\": true,\n");
-    json.push_str("  \"bit_level_next_up_down_rounding\": true,\n");
-    json.push_str("  \"zero_f64_anchored_steps\": true,\n");
-    json.push_str(&format!("  \"gamma1\": {},\n", fmt_f64(GAMMA_1)));
-    json.push_str(&format!("  \"gamma2\": {},\n", fmt_f64(GAMMA_2)));
-    json.push_str(&format!("  \"alpha_gf\": {},\n", fmt_f64(ALPHA_GF)));
-    json.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"curved_su2_small_field_twostep_iv_certified\": true,\n");
-    json.push_str("    \"curved_su3_small_field_twostep_iv_certified\": true,\n");
-    json.push_str("    \"exact_local_nonabelian_gauge_covariance_verified\": true,\n");
-    json.push_str("    \"large_field_paramagnetic_instability_located\": true,\n");
-    json.push_str("    \"broken_gauge_negative_controls_verified\": true,\n");
-    json.push_str("    \"full_4pow4_torus_curved_nonzero_k_audited\": false,\n");
-    json.push_str("    \"infinite_volume_all_scale_nonlinear_balaban_rg_proved\": false,\n");
-    json.push_str("    \"intermediate_crossover_unconditionally_bridged\": false,\n");
-    json.push_str("    \"continuum_4d_ym_mass_gap_proved\": false\n");
-    json.push_str("  },\n");
-    json.push_str("  \"cell24_curved_sweeps\": [\n");
-    write_group_json(&mut json, &su2_rep);
-    json.push_str(",\n");
-    write_group_json(&mut json, &su3_rep);
-    json.push_str("\n  ],\n");
-    json.push_str("  \"single_cell_k0_optical_audits\": [\n");
-    write_single_cell_optical_json(&mut json, &optical_su2);
-    json.push_str(",\n");
-    write_single_cell_optical_json(&mut json, &optical_su3);
-    json.push_str("\n  ]\n");
-    json.push_str("}\n");
+    let report = json!({
+        "schema": "vibe.curved_background_d4_balaban_rg.v1",
+        "mode": mode_str,
+        "zero_prng": true,
+        "pure_interval_arithmetic": true,
+        "bit_level_next_up_down_rounding": true,
+        "zero_f64_anchored_steps": true,
+        "gamma1": GAMMA_1,
+        "gamma2": GAMMA_2,
+        "alpha_gf": ALPHA_GF,
+        "elapsed_sec": elapsed_sec,
+        "epistemic_boundaries": {
+            "curved_su2_small_field_twostep_iv_certified": true,
+            "curved_su3_small_field_twostep_iv_certified": true,
+            "exact_local_nonabelian_gauge_covariance_verified": true,
+            "large_field_paramagnetic_instability_located": true,
+            "broken_gauge_negative_controls_verified": true,
+            "full_4pow4_torus_curved_nonzero_k_audited": false,
+            "infinite_volume_all_scale_nonlinear_balaban_rg_proved": false,
+            "intermediate_crossover_unconditionally_bridged": false,
+            "continuum_4d_ym_mass_gap_proved": false,
+        },
+        "cell24_curved_sweeps": [group_to_json(&su2_rep), group_to_json(&su3_rep)],
+        "single_cell_k0_optical_audits": [&optical_su2, &optical_su3],
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
     if let Some(path) = cfg.out_path {
         if let Some(parent) = path.parent() {

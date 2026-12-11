@@ -10,6 +10,7 @@
 import * as fs from 'node:fs'
 import * as path from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { isCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -1088,18 +1089,12 @@ function runSuite(): void {
     check(!rx.test(strippedLean), `Gate 6: zero banned Lean construct '${label}'`)
   }
 
-  // Zero-dependency Cargo.toml audit
+  // Curated standard-deps Cargo.toml audit
   const cargoToml = fs.readFileSync(CARGO_TOML_PATH, 'utf8')
-  const depsSectionMatch = cargoToml.match(/\[dependencies\]([\s\S]*?)(?:\n\[|$)/)
-  const depsEntries = depsSectionMatch
-    ? (depsSectionMatch[1] ?? '')
-        .split('\n')
-        .map((l) => l.replace(/#.*$/, '').trim())
-        .filter((l) => l.length > 0)
-    : ['MISSING_SECTION']
+  const cargoCheck = isCuratedRustCargoToml(cargoToml)
   check(
-    depsSectionMatch !== null && depsEntries.length === 0,
-    `Gate 6: Cargo.toml has zero external dependencies (found: ${depsEntries.join(', ')})`,
+    cargoCheck.ok,
+    `Gate 6: Cargo.toml uses curated standard Rust dependencies (disallowed: ${cargoCheck.disallowed.join(', ')}, editionOk=${cargoCheck.editionOk})`,
   )
 
   // Deterministic Rust source audit (no rand::, SystemTime, thread_rng, OsRng)

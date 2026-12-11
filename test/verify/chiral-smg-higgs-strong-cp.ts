@@ -58,6 +58,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1458,38 +1459,6 @@ function stripLeanCommentsStringAware(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split(/\r?\n/)
-  let activeDepSection: string | null = null
-  for (const rawLine of lines) {
-    const stripped = rawLine.replace(/#.*$/, '').trim()
-    if (stripped.length === 0) continue
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(stripped)
-    if (sectionMatch) {
-      const name = sectionMatch[1]!.trim()
-      if (
-        name === 'dependencies' ||
-        name === 'dev-dependencies' ||
-        name === 'build-dependencies' ||
-        name.startsWith('dependencies.') ||
-        name.startsWith('dev-dependencies.') ||
-        name.startsWith('build-dependencies.')
-      ) {
-        activeDepSection = name
-      } else {
-        activeDepSection = null
-      }
-      continue
-    }
-    if (activeDepSection !== null) {
-      assert(
-        false,
-        `External dependency entry forbidden in Cargo.toml [${activeDepSection}]: ${stripped}`,
-      )
-    }
-  }
-}
-
 function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
 
@@ -1575,7 +1544,7 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'chiral-smg-higgs-cp-rust/Cargo.toml')
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
@@ -1635,9 +1604,9 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   recordGate(
     'CSH-G6',
     'Tier A/C',
-    'Static Lean 4.35.0 audit (6 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
+    'Static Lean 4.35.0 audit (6 theorems), curated-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `${leanPresent ? '6/6 headline theorems verified, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 external Cargo deps, 0 PRNG in Rust, 0 hygiene leaks across ${scannedFiles.length} artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `${leanPresent ? '6/6 headline theorems verified, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, curated Cargo deps, 0 PRNG in Rust, 0 hygiene leaks across ${scannedFiles.length} artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

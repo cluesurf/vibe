@@ -50,6 +50,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1830,20 +1831,7 @@ function gate6CargoHygieneAndBudgetAudit(
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const m = headerRe.exec(cargoRaw)
-    if (m) {
-      const after = cargoRaw.slice(m.index + m[0].length)
-      const nextSec = after.search(/\n\s*\[/)
-      const body = nextSec === -1 ? after : after.slice(0, nextSec)
-      const active = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(active.length === 0, `Forbidden Cargo [${secName}] entries: ${active.join(', ')}`)
-    }
-  }
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   const forbiddenNonDetRust: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd::')],

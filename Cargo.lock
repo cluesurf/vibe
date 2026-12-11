@@ -3,6 +3,17 @@
 version = 4
 
 [[package]]
+name = "all-loop-lorentz-hierarchy-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "anstream"
 version = "1.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -71,22 +82,120 @@ dependencies = [
 ]
 
 [[package]]
+name = "archival-gw-seeg-audit-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rustfft",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "associative-hyperbolic-inet-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "asymptotic-qldpc-thermo-rust"
+version = "0.1.0"
+
+[[package]]
+name = "async-covariant-qca-rust"
+version = "0.1.0"
+
+[[package]]
 name = "autocfg"
 version = "1.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
 
 [[package]]
+name = "autonomous-local-4d-qec-rust"
+version = "0.1.0"
+
+[[package]]
+name = "b17-interval-dobrushin-rust"
+version = "0.1.0"
+
+[[package]]
+name = "backreacting-horizon-systolic-qldpc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "bare-coupling-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bare-substrate-kinematics-rust"
+version = "0.1.0"
+
+[[package]]
+name = "bare-u-multibody-spin1-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bare-u-stabilization-syndrome-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "baryo-neutrino-smg-rust"
+version = "0.1.0"
+
+[[package]]
 name = "base"
 version = "0.1.0"
 dependencies = [
+ "clap",
+ "faer",
+ "nalgebra",
  "num-bigint",
  "num-complex",
  "num-rational",
  "num-traits",
+ "rand",
+ "rand_chacha",
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "bell-vacuum-atomic-rust"
+version = "0.1.0"
+
+[[package]]
+name = "beyond-ed-ttn-unitary-a4-rust"
+version = "0.1.0"
 
 [[package]]
 name = "bitflags"
@@ -101,6 +210,58 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3078c7629b62d3f0439517fa394996acacc5cbc91c5a20d8c658e77abd503a71"
 dependencies = [
  "generic-array",
+]
+
+[[package]]
+name = "born-measure-uniqueness-rust"
+version = "0.1.0"
+
+[[package]]
+name = "born-waveguide-hw-rust"
+version = "0.1.0"
+
+[[package]]
+name = "boundaryless-4manifolds-3434-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bulk-horosphere-projection-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "bulk-husk-navigation-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde_json",
+]
+
+[[package]]
+name = "bulk3434-qec-thermal-horizon-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -130,6 +291,22 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "34fb07aac3b9f547c7af8dc897dfe73c10847b6c71130c364bdd7891d979c816"
 
 [[package]]
+name = "canonical-link-autonomous-bell-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "canonical-link-base-rust"
+version = "0.1.0"
+
+[[package]]
 name = "cc"
 version = "1.13.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -144,6 +321,51 @@ name = "cfg-if"
 version = "1.0.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4e7648175b45a9a48536d676f68d918270699102aa8dab5496df06904c914600"
+
+[[package]]
+name = "chained-hyperbolic-asc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "chiral-4d-extrap-luscher-rust"
+version = "0.1.0"
+
+[[package]]
+name = "chiral-gauge-smg-4d-rust"
+version = "0.1.0"
+
+[[package]]
+name = "chiral-gauge-smg-lorentz-rust"
+version = "0.1.0"
+
+[[package]]
+name = "chiral-overlap-luscher-smg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "chiral-smg-higgs-cp-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "chiral-smg-mirror-audit-rust"
+version = "0.1.0"
+
+[[package]]
+name = "circuit-qutrit-qldpc-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde_json",
+]
 
 [[package]]
 name = "clap"
@@ -192,10 +414,99 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7e8f1e641542c07631228b1e0dc04b69ae3c1d58ef65d5691a439711d805c698"
 
 [[package]]
+name = "collapse-bounds-3d-sphaleron-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "colorchoice"
 version = "1.0.6"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "8f7f11958434c85b6efac08f8299dc08bd263184ce080232e2168940cda4368e"
+
+[[package]]
+name = "compact-4d-circuit-qldpc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "compact-4d-qldpc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "compact-hyperbolic-thresholds-rust"
+version = "0.1.0"
+
+[[package]]
+name = "compacton-arc-finite-density-rust"
+version = "0.1.0"
+
+[[package]]
+name = "congruence-qldpc-qpu-rust"
+version = "0.1.0"
+
+[[package]]
+name = "continuum-d4-ym-regge-rust"
+version = "0.1.0"
+
+[[package]]
+name = "correlated-noise-threshold-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cosmo-backreaction-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "cosmo-desi-dr2-dm-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde_json",
+]
+
+[[package]]
+name = "cosmology-realdata-baryogenesis-rust"
+version = "0.1.0"
+
+[[package]]
+name = "counting-signature-casimir-superfluid-rust"
+version = "0.1.0"
+
+[[package]]
+name = "coupled-3d-chiral-smg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "coupled-regge-gravity-4d-rust"
+version = "0.1.0"
+
+[[package]]
+name = "covariant-multiloop-lorentz-rust"
+version = "0.1.0"
+
+[[package]]
+name = "coxeter-crdt-dht-rust"
+version = "0.1.0"
 
 [[package]]
 name = "cpufeatures"
@@ -232,6 +543,10 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a31eee39dddec8330830986fcd7625edb5a24ec90ea038215273bbc3adb08ac6"
 
 [[package]]
+name = "crosslab-human-eeg-replication-rust"
+version = "0.1.0"
+
+[[package]]
 name = "crunchy"
 version = "0.2.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -245,6 +560,67 @@ checksum = "78c8292055d1c1df0cce5d180393dc8cce0abec0a7102adb6c7b1eef6016d60a"
 dependencies = [
  "generic-array",
  "typenum",
+]
+
+[[package]]
+name = "curved-bg-d4-balaban-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "curved-d4-overlap-a1-rust"
+version = "0.1.0"
+
+[[package]]
+name = "curved-eprl-page-sink-rust"
+version = "0.1.0"
+
+[[package]]
+name = "curved-honeycomb-dirac-rust"
+version = "0.1.0"
+
+[[package]]
+name = "curved-honeycomb-rust"
+version = "0.1.0"
+
+[[package]]
+name = "curved-momentum-d4-rg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "curved-overlap-delta3-eprl-rust"
+version = "0.1.0"
+
+[[package]]
+name = "cyclotomic-born-einselection-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d3-d4-block-massgap-3d-balaban-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-balaban-su3-scaling-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-gravity-gr-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -275,6 +651,43 @@ dependencies = [
 ]
 
 [[package]]
+name = "d4-perturbation-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-plastic-peierls-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-rp-quantum-link-dtheory-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-smg-qcd-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-su3-continuum-multistar-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-su3-glueball-rishon-qlm-rust"
+version = "0.1.0"
+
+[[package]]
+name = "d4-superlog-balaban-existence-rust"
+version = "0.1.0"
+
+[[package]]
 name = "d4-tomboulis-center-vortex-rust"
 version = "0.1.0"
 dependencies = [
@@ -285,6 +698,25 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "d4-ym-massgap-vibe-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dark-matter-uv-warp-cc-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "dark-sector-joint-cosmology-rust"
+version = "0.1.0"
 
 [[package]]
 name = "dbgf"
@@ -301,6 +733,10 @@ dependencies = [
  "block-buffer",
  "crypto-common",
 ]
+
+[[package]]
+name = "discrete-flavor-couplings-strongcp-rust"
+version = "0.1.0"
 
 [[package]]
 name = "dyn-stack"
@@ -328,6 +764,57 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e1d926b4d407d372f141f93bb444696142c29d32962ccbd3531117cf3aa0bfa9"
 
 [[package]]
+name = "dynamical-4d-self-lorentz-ccep-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-chiral-smg-lorentzian-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-entanglement-er-epr-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-fermion-gauge-binding-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-gauge-fermion-3d-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-horizon-entropy-sink-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-husk-backreaction-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-moduli-flavor-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde_json",
+]
+
+[[package]]
+name = "dynamical-qec-gauge-rust"
+version = "0.1.0"
+
+[[package]]
+name = "dynamical-quantum-link-rust"
+version = "0.1.0"
+
+[[package]]
+name = "e8-llm-quant-and-lwe-rust"
+version = "0.1.0"
+
+[[package]]
 name = "e8-metal-neon-llm-engine-rust"
 version = "0.1.0"
 dependencies = [
@@ -341,10 +828,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "e8-quant-and-expander-crypto-rust"
+version = "0.1.0"
+
+[[package]]
 name = "either"
 version = "1.19.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0e9c71c2167ca323c882b99918929403426e2373ea17242ff5653e0d5e1058be"
+
+[[package]]
+name = "empirical-human-eeg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "empirical-valence-rust"
+version = "0.1.0"
 
 [[package]]
 name = "enum-as-inner"
@@ -357,6 +856,10 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "eprl-qg-unitary-collapse-rust"
+version = "0.1.0"
 
 [[package]]
 name = "equator"
@@ -397,6 +900,14 @@ dependencies = [
  "quote",
  "syn 2.0.119",
 ]
+
+[[package]]
+name = "expander-qldpc-nonabelian-quotients-rust"
+version = "0.1.0"
+
+[[package]]
+name = "experiential-unity-boundary-rust"
+version = "0.1.0"
 
 [[package]]
 name = "faer"
@@ -447,6 +958,49 @@ name = "find-msvc-tools"
 version = "0.1.17"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
+
+[[package]]
+name = "firstrow-d4-molecules-and-reversible-adjoint-rust"
+version = "0.1.0"
+
+[[package]]
+name = "flavor-discrete-rust"
+version = "0.1.0"
+
+[[package]]
+name = "flux-cc-yukawa-clinical-rust"
+version = "0.1.0"
+
+[[package]]
+name = "free-will-architectures-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "ftq-hyperbolic-qutrit-rust"
+version = "0.1.0"
+
+[[package]]
+name = "full-24d-eprl-scri-overlap-rust"
+version = "0.1.0"
+
+[[package]]
+name = "full-twoloop-qed-lorentzian-rust"
+version = "0.1.0"
+
+[[package]]
+name = "gauge-3d4d-su3-qca-rust"
+version = "0.1.0"
+
+[[package]]
+name = "gauss-codazzi-husk-gravity-rust"
+version = "0.1.0"
 
 [[package]]
 name = "gemm"
@@ -584,6 +1138,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "getrandom"
+version = "0.2.17"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ff2abc00be7fca6ebc474524697ae276ad847ad0a6b3faa4bcb027e9a4614ad0"
+dependencies = [
+ "cfg-if",
+ "libc",
+ "wasi",
+]
+
+[[package]]
+name = "gwosc-o3o4-and-expanded-intracranial-rust"
+version = "0.1.0"
+
+[[package]]
 name = "half"
 version = "2.7.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -597,10 +1166,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "hardware-qpu-breakeven-and-e8-llm-rust"
+version = "0.1.0"
+
+[[package]]
 name = "heck"
 version = "0.5.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea"
+
+[[package]]
+name = "higher-block-d4-ym-rust"
+version = "0.1.0"
 
 [[package]]
 name = "holographic-mera-rg-compiler-rust"
@@ -616,16 +1193,114 @@ dependencies = [
 ]
 
 [[package]]
+name = "human-sleep-unity-valence-rust"
+version = "0.1.0"
+
+[[package]]
+name = "husk-confinement-4p1d-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-bound-states-spin1-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-dense-gauge-peterweyl-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-hierarchy-d4-matching-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-interaction-net-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-knowledge-tree-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-multiscale-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hyperbolic-qldpc-distance-scaling-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-qldpc-vaidya-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-radion-flavor-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "hyperbolic-routing-ads-rust"
+version = "0.1.0"
+
+[[package]]
+name = "hyperbolic-vector-index-rust"
+version = "0.1.0"
+
+[[package]]
+name = "induced-coupling-flavor-3434-rust"
+version = "0.1.0"
+
+[[package]]
+name = "induced-uv-tomboulis-rust"
+version = "0.1.0"
+
+[[package]]
+name = "inflation-dm-cosmo-rust"
+version = "0.1.0"
+
+[[package]]
+name = "interacting-modular-su2-mirror-rust"
+version = "0.1.0"
+
+[[package]]
+name = "intracranial-ecog-eeg-rust"
+version = "0.1.0"
+
+[[package]]
 name = "is_terminal_polyfill"
 version = "1.70.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a6cb138bb79a146c1bd460005623e142ef0181e3d0219cb493e02f7d08a35695"
 
 [[package]]
+name = "isotropic-rollback-wave-rust"
+version = "0.1.0"
+
+[[package]]
+name = "iterated-2step-balaban-nonhermitian-fp-rust"
+version = "0.1.0"
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "3bd1574e617a9a6c1f8f8181bd7e841e1f20e4277607ef28945765188d6284d4"
+
+[[package]]
+name = "lattice-pi4-witten-4d-smg-rust"
+version = "0.1.0"
 
 [[package]]
 name = "libc"
@@ -638,6 +1313,58 @@ name = "libm"
 version = "0.2.16"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b6d2cec3eae94f9f509c767b45932f1ada8350c4bdb85af2fcab4a3c14807981"
+
+[[package]]
+name = "linked-qca-persistent-carrier-rust"
+version = "0.1.0"
+
+[[package]]
+name = "live-sl2c-eprl-wave-bssn-rust"
+version = "0.1.0"
+
+[[package]]
+name = "local-negcorr-lorentz-rust"
+version = "0.1.0"
+
+[[package]]
+name = "loop-lorentz-curvature-rust"
+version = "0.1.0"
+
+[[package]]
+name = "loopy-3434-order12-spinglass-rust"
+version = "0.1.0"
+
+[[package]]
+name = "lorentz-3p1d-rust"
+version = "0.1.0"
+
+[[package]]
+name = "lorentz-curved-qft-uv-rust"
+version = "0.1.0"
+
+[[package]]
+name = "lorentz-poincare-rust"
+version = "0.1.0"
+
+[[package]]
+name = "lorentz-rg-finite-link-rust"
+version = "0.1.0"
+
+[[package]]
+name = "lorentzian-eprl-dynamical-collapse-rust"
+version = "0.1.0"
+
+[[package]]
+name = "magnetic-chern-hall-landau-rust"
+version = "0.1.0"
+
+[[package]]
+name = "many-body-ttn-3d-atoms-rust"
+version = "0.1.0"
+
+[[package]]
+name = "many-electron-bcs-hydro-rust"
+version = "0.1.0"
 
 [[package]]
 name = "matrixcompare"
@@ -666,10 +1393,75 @@ dependencies = [
 ]
 
 [[package]]
+name = "measurement-sphaleron-rust"
+version = "0.1.0"
+
+[[package]]
 name = "memchr"
 version = "2.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "4566d79b1fa17cb1520b5ec00f8d8865b2121b8e2e27a6ebbac504f45d86eb36"
+
+[[package]]
+name = "mixed-c2-single-shot-4d-qldpc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "modular-ads-ds-uplift-2t-flavor-rust"
+version = "0.1.0"
+
+[[package]]
+name = "modular-flavor-higgs-rust"
+version = "0.1.0"
+
+[[package]]
+name = "modular-flavor-seesaw-strongcp-rust"
+version = "0.1.0"
+
+[[package]]
+name = "modular-locality-eprl-rust"
+version = "0.1.0"
+
+[[package]]
+name = "morse-fibration-distillation-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde_json",
+]
+
+[[package]]
+name = "multi-axis-compacton-closure-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multi-plaq-gauge-chiral-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multicohort-human-eeg-pci-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multiscale-3d-d4-atoms-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multiscale-d4-wavelet-amr-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multiscale-hierarchies-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multiscale-many-atom-d4-rust"
+version = "0.1.0"
+
+[[package]]
+name = "multiscale-particles-to-atoms-rust"
+version = "0.1.0"
 
 [[package]]
 name = "nalgebra"
@@ -769,6 +1561,34 @@ dependencies = [
 ]
 
 [[package]]
+name = "non-amenable-thermo-rust"
+version = "0.1.0"
+
+[[package]]
+name = "nonabelian-luscher-smg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "noncyclic-lorentz-odometer-rust"
+version = "0.1.0"
+
+[[package]]
+name = "nonlinear-regge-evap-rust"
+version = "0.1.0"
+
+[[package]]
+name = "nonlinear-scri-ringdown-and-delta3-eprl-rust"
+version = "0.1.0"
+
+[[package]]
+name = "nonpert-4d-gravity-ym-chiral-rust"
+version = "0.1.0"
+
+[[package]]
+name = "nonspherical-bssn-eprl-rust"
+version = "0.1.0"
+
+[[package]]
 name = "npyz"
 version = "0.8.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -852,6 +1672,18 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "open3d-gauge-bell-qca-rust"
+version = "0.1.0"
+
+[[package]]
+name = "os-continuum-massgap-audit-rust"
+version = "0.1.0"
+
+[[package]]
+name = "parameter-free-yukawa-k19-rust"
+version = "0.1.0"
+
+[[package]]
 name = "paste"
 version = "1.0.15"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -911,6 +1743,32 @@ dependencies = [
 ]
 
 [[package]]
+name = "poly-dist-qldpc-loopy-kms-rust"
+version = "0.1.0"
+
+[[package]]
+name = "potter-hyperbolic-asc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ppv-lite86"
+version = "0.2.21"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9"
+dependencies = [
+ "zerocopy",
+]
+
+[[package]]
+name = "primal-check"
+version = "0.3.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "dc0d895b311e3af9902528fbb8f928688abbd95872819320517cc24ca6b2bd08"
+dependencies = [
+ "num-integer",
+]
+
+[[package]]
 name = "proc-macro2"
 version = "1.0.107"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -956,6 +1814,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "pure-interval-su3-b17-rust"
+version = "0.1.0"
+
+[[package]]
 name = "py_literal"
 version = "0.4.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -967,6 +1829,18 @@ dependencies = [
  "pest",
  "pest_derive",
 ]
+
+[[package]]
+name = "quantum-darwinism-kms-rust"
+version = "0.1.0"
+
+[[package]]
+name = "quantum-gravity-bh-rust"
+version = "0.1.0"
+
+[[package]]
+name = "quenched-lorentz-self-rust"
+version = "0.1.0"
 
 [[package]]
 name = "quote"
@@ -983,6 +1857,18 @@ version = "0.8.8"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "e058c7de0b26af77780c769414d6257830bb240f3c38477dbc2c16e5f54d6d4c"
 dependencies = [
+ "libc",
+ "rand_chacha",
+ "rand_core",
+]
+
+[[package]]
+name = "rand_chacha"
+version = "0.3.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "e6c10a63a0fa32252be49d21e7709d4d4baf8d231c2dbce1eaa8141b9b127d88"
+dependencies = [
+ "ppv-lite86",
  "rand_core",
 ]
 
@@ -991,6 +1877,9 @@ name = "rand_core"
 version = "0.6.4"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "ec0be4795e2f6a28069bec0b5ff3e2ac9bafc99e6a9a7dc3547996c5c816922c"
+dependencies = [
+ "getrandom",
+]
 
 [[package]]
 name = "rand_distr"
@@ -1038,10 +1927,44 @@ dependencies = [
 ]
 
 [[package]]
+name = "real-human-eeg-unity-rust"
+version = "0.1.0"
+
+[[package]]
 name = "reborrow"
 version = "0.5.5"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
+
+[[package]]
+name = "relativistic-dirac-qec-rust"
+version = "0.1.0"
+
+[[package]]
+name = "renormalized-u-star-ttn-rust"
+version = "0.1.0"
+
+[[package]]
+name = "reversible-bijective-db-rust"
+version = "0.1.0"
+
+[[package]]
+name = "reversible-fluidic-pulse-rust"
+version = "0.1.0"
+
+[[package]]
+name = "rustfft"
+version = "6.4.1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "21db5f9893e91f41798c88680037dba611ca6674703c1a18601b01a72c8adb89"
+dependencies = [
+ "num-complex",
+ "num-integer",
+ "num-traits",
+ "primal-check",
+ "strength_reduce",
+ "transpose",
+]
 
 [[package]]
 name = "safe_arch"
@@ -1141,6 +2064,59 @@ dependencies = [
 ]
 
 [[package]]
+name = "singleshot-radius3-loopy-rust"
+version = "0.1.0"
+
+[[package]]
+name = "six-universe-kk-ablation-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+]
+
+[[package]]
+name = "so5-qlm-sign-5d-coulomb-rust"
+version = "0.1.0"
+
+[[package]]
+name = "specious-present-qualia-gate-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "spectral-block-massgap-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spectral-depth8-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spectral-radius-depth8-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spectral-radius-krylov-closure-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spectral-survivor-b2-exact-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spectral-survivor-elim-rust"
+version = "0.1.0"
+
+[[package]]
 name = "spectral-triple-24cell-rust"
 version = "0.1.0"
 dependencies = [
@@ -1151,6 +2127,23 @@ dependencies = [
  "serde",
  "serde_json",
 ]
+
+[[package]]
+name = "spin-entangled-open2d-plaq-qca-rust"
+version = "0.1.0"
+
+[[package]]
+name = "spin-orbit-bands-magnetism-d4-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+]
+
+[[package]]
+name = "spontaneous-boundary-nucleation-rust"
+version = "0.1.0"
 
 [[package]]
 name = "stacker"
@@ -1166,10 +2159,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "strength_reduce"
+version = "0.2.4"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "fe895eb47f22e2ddd4dabc02bce419d2e643c8e3b585c78158b349195bc24d82"
+
+[[package]]
 name = "strsim"
 version = "0.11.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "7da8b5736845d9f2fcb837ea5d9e2628564b3b043a70948a3f0b778838c5fb4f"
+
+[[package]]
+name = "su3-synthesis-qldpc-surgery-rust"
+version = "0.1.0"
 
 [[package]]
 name = "syn"
@@ -1208,6 +2211,10 @@ dependencies = [
 ]
 
 [[package]]
+name = "ternary-4d-qec-nonabelian-bell-rust"
+version = "0.1.0"
+
+[[package]]
 name = "thiserror"
 version = "1.0.69"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1225,6 +2232,24 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 2.0.119",
+]
+
+[[package]]
+name = "toric4d-memory-dynbell-rust"
+version = "0.1.0"
+
+[[package]]
+name = "tractable-frontiers-rust"
+version = "0.1.0"
+
+[[package]]
+name = "transpose"
+version = "0.2.3"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "1ad61aed86bc3faea4300c7aee358b4c6d0c8d6ccc36524c96e4c92ccf26e77e"
+dependencies = [
+ "num-integer",
+ "strength_reduce",
 ]
 
 [[package]]
@@ -1268,6 +2293,26 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
 
 [[package]]
+name = "unified-link-bell-qca-rust"
+version = "0.1.0"
+
+[[package]]
+name = "unified-u-star-composites-rust"
+version = "0.1.0"
+
+[[package]]
+name = "unitary-local-lorentz-rust"
+version = "0.1.0"
+
+[[package]]
+name = "unitary-open-sink-agency-rust"
+version = "0.1.0"
+
+[[package]]
+name = "unquenched-spin7-smg-rust"
+version = "0.1.0"
+
+[[package]]
 name = "utf8parse"
 version = "0.2.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1280,6 +2325,20 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a"
 
 [[package]]
+name = "vibe-bare-u-engine"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde_json",
+]
+
+[[package]]
+name = "virtual-fibration-quantum-pushforward-rust"
+version = "0.1.0"
+
+[[package]]
 name = "walkdir"
 version = "2.5.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1290,6 +2349,20 @@ dependencies = [
 ]
 
 [[package]]
+name = "wall2-toron-polymer-3dym-rust"
+version = "0.1.0"
+
+[[package]]
+name = "warp-hierarchy-eft-closure-rust"
+version = "0.1.0"
+
+[[package]]
+name = "wasi"
+version = "0.11.1+wasi-snapshot-preview1"
+source = "registry+https://github.com/rust-lang/crates.io-index"
+checksum = "ccf3ec651a847eb01de73ccad15eb7d99f80485de043efb2f370cd654f4ea44b"
+
+[[package]]
 name = "wide"
 version = "0.7.33"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1298,6 +2371,10 @@ dependencies = [
  "bytemuck",
  "safe_arch",
 ]
+
+[[package]]
+name = "wilson-flow-jacobian-polchinski-rust"
+version = "0.1.0"
 
 [[package]]
 name = "winapi-util"
@@ -1337,6 +2414,34 @@ checksum = "eed2df9f5f458664c87437f6758f0d93085b06433bf66b2b84c23c19f3d2012c"
 dependencies = [
  "windows-link 0.101.0",
 ]
+
+[[package]]
+name = "yang-mills-crossover-balaban-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ym-16to1-fp-ghost-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ym-all-scale-balaban-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ym-continuum-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ym-d4-mc-rust"
+version = "0.1.0"
+
+[[package]]
+name = "ym-window-curved-abg-rust"
+version = "0.1.0"
+
+[[package]]
+name = "yukawa-hierarchy-rust"
+version = "0.1.0"
 
 [[package]]
 name = "zerocopy"

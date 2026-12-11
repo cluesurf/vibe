@@ -1,3 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use base::quat::Quat;
+use clap::Parser;
+use serde::Serialize;
 use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
@@ -18,24 +27,6 @@ const ALPHA_EM: f64 = 7.297_352_569_3e-3;
 const M_NUCLEON: f64 = 1.660_539_066_60e-27;
 const M_PROTON: f64 = 1.672_621_923_69e-27;
 const ANGSTROM: f64 = 1.0e-10;
-
-fn fmt_f(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float in JSON output: {}", x);
-    let v = if x == 0.0 || x.abs() < 1e-300 { 0.0 } else { x };
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        let s = format!("{:.15}", v);
-        if s == "-0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    } else {
-        format!("{:.15e}", v)
-    }
-}
 
 /// High-precision error function erf(x) accurate to < 1e-15 across all real x.
 fn erf_exact(x: f64) -> f64 {
@@ -128,33 +119,23 @@ fn gl8_composite<F: Fn(f64) -> f64>(a: f64, b: f64, panels: usize, f: F) -> f64 
     total
 }
 
-/// Exact quaternion representing SU(2) links (unit norm) and Higgs doublets H in C^2.
-#[derive(Clone, Copy, Debug, Default)]
-struct Quat {
-    w: f64,
-    x: f64,
-    y: f64,
-    z: f64,
+/// SU(2) Lie algebra & Higgs doublet helpers on `base::quat::Quat`.
+trait QuatExt: Copy {
+    const ZERO: Self;
+    const ONE: Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn normalize(self) -> Self;
+    fn imag(self) -> [f64; 3];
+    fn exp_su2_half(v: [f64; 3]) -> Self;
+    fn log_su2_half(self) -> [f64; 3];
+    fn ad_dag(u: Self, e: [f64; 3]) -> [f64; 3];
 }
 
-impl Quat {
-    const ZERO: Quat = Quat {
-        w: 0.0,
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-    const ONE: Quat = Quat {
-        w: 1.0,
-        x: 0.0,
-        y: 0.0,
-        z: 0.0,
-    };
-
-    #[inline]
-    fn new(w: f64, x: f64, y: f64, z: f64) -> Self {
-        Self { w, x, y, z }
-    }
+impl QuatExt for Quat {
+    const ZERO: Self = Quat::new(0.0, 0.0, 0.0, 0.0);
+    const ONE: Self = Quat::identity();
 
     #[inline]
     fn add(self, o: Self) -> Self {
@@ -172,33 +153,8 @@ impl Quat {
     }
 
     #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.w, -self.x, -self.y, -self.z)
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.w * o.w - self.x * o.x - self.y * o.y - self.z * o.z,
-            self.w * o.x + self.x * o.w + self.y * o.z - self.z * o.y,
-            self.w * o.y - self.x * o.z + self.y * o.w + self.z * o.x,
-            self.w * o.z + self.x * o.y - self.y * o.x + self.z * o.w,
-        )
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.w * self.w + self.x * self.x + self.y * self.y + self.z * self.z
-    }
-
-    #[inline]
     fn normalize(self) -> Self {
-        let n = self.norm_sq().sqrt();
-        if n > 0.0 {
-            self.scale(1.0 / n)
-        } else {
-            Self::ONE
-        }
+        self.normalized()
     }
 
     #[inline]
@@ -241,84 +197,15 @@ impl Quat {
     }
 }
 
-/// Deterministic cyclic Jacobi eigensolver for a real symmetric n x n row-major matrix.
+/// Deterministic symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 /// Returns (ascending eigenvalues, eigenvectors as columns in vecs[col][row]).
-fn jacobi_symmetric_eigen(mat: &[f64], n: usize, max_sweeps: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        let threshold = 0.1 * max_off;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() <= threshold && max_off > 1e-12 {
-                    continue;
-                }
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (a[i * n + i], i)).collect();
-    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
-
-    let mut evals = Vec::with_capacity(n);
+fn jacobi_symmetric_eigen(mat: &[f64], n: usize, _max_sweeps: usize) -> (Vec<f64>, Vec<Vec<f64>>) {
+    let (evals, vecs_rm) = symmetric_eigen_sorted(n, mat);
     let mut evecs = Vec::with_capacity(n);
-    for (ev, col) in pairs {
-        evals.push(ev);
+    for col in 0..n {
         let mut col_vec = Vec::with_capacity(n);
         for row in 0..n {
-            col_vec.push(v[row * n + col]);
+            col_vec.push(vecs_rm[row * n + col]);
         }
         evecs.push(col_vec);
     }
@@ -390,7 +277,7 @@ fn solve_block2_tridiag(
 // 2. Part A: Unified Three-Way Quantum Collapse Falsification Triangle
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct XrayBenchmarkRow {
     label: &'static str,
     model: &'static str,
@@ -404,7 +291,7 @@ struct XrayBenchmarkRow {
     excluded_by_majorana_2022: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Frontier2DRow {
     r_c_m: f64,
     lambda_max_gran_sasso_white: f64,
@@ -415,7 +302,7 @@ struct Frontier2DRow {
     dominant_mechanical_channel: &'static str,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct MaqroModelRow {
     model: &'static str,
     gamma_1e8_amu_s_inv: f64,
@@ -425,7 +312,7 @@ struct MaqroModelRow {
     vis_1e10_amu_100s_stationary: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CoxeterBallRow {
     radius_r: usize,
     shell_size: u64,
@@ -435,7 +322,7 @@ struct CoxeterBallRow {
     dfs_control_overlap_c1: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct GasPressureRow {
     pressure_pa: f64,
     gamma_gas_s_inv: f64,
@@ -444,7 +331,7 @@ struct GasPressureRow {
     vis_dp_1a_with_gas: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PartACollapseResult {
     gran_sasso_ge_z: f64,
     gran_sasso_ge_a: f64,
@@ -2870,7 +2757,7 @@ impl WittenRadialModel {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct KmSweepRow {
     lambda_over_g2: f64,
     mh_over_mw: f64,
@@ -2882,7 +2769,7 @@ struct KmSweepRow {
     newton_iters: usize,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct MantonLoopPointRow {
     mu_over_pi: f64,
     n_cs_analytic: f64,
@@ -2890,7 +2777,7 @@ struct MantonLoopPointRow {
     energy_3d_lattice_b: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WindingRunRow {
     label: &'static str,
     steps: usize,
@@ -2909,7 +2796,7 @@ struct WindingRunRow {
     max_gauss_err: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PartB3DSphaleronResult {
     ode_grid_n: usize,
     ode_refinement_diff_n200_n400: f64,
@@ -3377,38 +3264,15 @@ fn run_part_b_3d_su2_sphaleron(smoke: bool) -> PartB3DSphaleronResult {
 // 6. CLI Entrypoint & Clean Deterministic JSON Emitter
 // =================================================================================================
 
+/// CLI parsing via `base::cli::RunArgs` (--mode smoke|full, --smoke, --full, --out <path>).
 fn parse_cli() -> (String, PathBuf) {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_opt: Option<PathBuf> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                assert!(i < args.len(), "--mode requires smoke or full");
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                assert!(i < args.len(), "--out requires a path");
-                out_opt = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("Unsupported CLI argument: {}", other),
-        }
-        i += 1;
-    }
-    assert!(
-        mode == "smoke" || mode == "full",
-        "--mode must be smoke or full, got {}",
-        mode
-    );
-
-    let out_path = match out_opt {
-        Some(p) => p,
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" }.to_string();
+    let out_path = match args.out {
+        Some(p) => PathBuf::from(p),
         None => {
-            let fname = if mode == "smoke" {
+            let fname = if smoke {
                 "results-smoke.json"
             } else {
                 "results-full.json"
@@ -3423,40 +3287,26 @@ fn parse_cli() -> (String, PathBuf) {
     (mode, out_path)
 }
 
-fn push_winding_row(json: &mut String, indent: &str, row: &WindingRunRow) {
-    json.push_str(&format!("{}{{\n", indent));
-    json.push_str(&format!("{}  \"label\": \"{}\",\n", indent, row.label));
-    json.push_str(&format!("{}  \"steps\": {},\n", indent, row.steps));
-    json.push_str(&format!("{}  \"dt\": {},\n", indent, fmt_f(row.dt)));
-    json.push_str(&format!("{}  \"e_initial\": {},\n", indent, fmt_f(row.e_initial)));
-    json.push_str(&format!("{}  \"e_over_e_sph\": {},\n", indent, fmt_f(row.e_over_e_sph)));
-    json.push_str(&format!(
-        "{}  \"n_cs_raw_initial\": {},\n",
-        indent,
-        fmt_f(row.n_cs_raw_initial)
-    ));
-    json.push_str(&format!(
-        "{}  \"n_cs_raw_final\": {},\n",
-        indent,
-        fmt_f(row.n_cs_raw_final)
-    ));
-    json.push_str(&format!("{}  \"n_cs_initial\": {},\n", indent, fmt_f(row.n_cs_initial)));
-    json.push_str(&format!("{}  \"n_cs_midpoint\": {},\n", indent, fmt_f(row.n_cs_midpoint)));
-    json.push_str(&format!("{}  \"n_cs_final\": {},\n", indent, fmt_f(row.n_cs_final)));
-    json.push_str(&format!("{}  \"n_cs_min\": {},\n", indent, fmt_f(row.n_cs_min)));
-    json.push_str(&format!("{}  \"n_cs_max\": {},\n", indent, fmt_f(row.n_cs_max)));
-    json.push_str(&format!("{}  \"delta_n_cs\": {},\n", indent, fmt_f(row.delta_n_cs)));
-    json.push_str(&format!(
-        "{}  \"max_energy_rel_drift\": {},\n",
-        indent,
-        fmt_f(row.max_energy_rel_drift)
-    ));
-    json.push_str(&format!(
-        "{}  \"max_gauss_err\": {}\n",
-        indent,
-        fmt_f(row.max_gauss_err)
-    ));
-    json.push_str(&format!("{}}}", indent));
+#[derive(Serialize)]
+struct EpistemicBoundaries {
+    three_way_collapse_triangle_analyzed: bool,
+    hyperbolic_branch_orthogonality_proved: bool,
+    su2_higgs_3d_sphaleron_index_one_proved: bool,
+    physical_interferometry_completed: bool,
+    bare_honeycomb_right_handed_neutrino_mass_derived: bool,
+    open_boundary_summary: &'static str,
+}
+
+#[derive(Serialize)]
+struct FullReport<'a> {
+    schema: &'static str,
+    engine: &'static str,
+    mode: &'a str,
+    prng_used: bool,
+    wall_ms: f64,
+    part_a_collapse_triangle: &'a PartACollapseResult,
+    part_b_3d_su2_sphaleron: &'a PartB3DSphaleronResult,
+    epistemic_boundaries: EpistemicBoundaries,
 }
 
 fn main() {
@@ -3468,323 +3318,24 @@ fn main() {
     let pb = run_part_b_3d_su2_sphaleron(smoke);
     let wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::with_capacity(32_768);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"collapse-bounds-3d-sphaleron-v1\",\n");
-    json.push_str("  \"engine\": \"collapse-bounds-3d-sphaleron-rust\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str("  \"prng_used\": false,\n");
-    json.push_str(&format!("  \"wall_ms\": {},\n", fmt_f(wall_ms)));
-
-    // Part A: Unified Three-Way Quantum Collapse Falsification Triangle
-    json.push_str("  \"part_a_collapse_triangle\": {\n");
-    json.push_str(&format!("    \"gran_sasso_ge_z\": {},\n", fmt_f(pa.gran_sasso_ge_z)));
-    json.push_str(&format!("    \"gran_sasso_ge_a\": {},\n", fmt_f(pa.gran_sasso_ge_a)));
-    json.push_str(&format!("    \"gran_sasso_mass_kg\": {},\n", fmt_f(pa.gran_sasso_mass_kg)));
-    json.push_str(&format!(
-        "    \"gran_sasso_exposure_days\": {},\n",
-        fmt_f(pa.gran_sasso_exposure_days)
-    ));
-    json.push_str(&format!("    \"donadi_r0_limit_m\": {},\n", fmt_f(pa.donadi_r0_limit_m)));
-    json.push_str(&format!("    \"majorana_r0_limit_m\": {},\n", fmt_f(pa.majorana_r0_limit_m)));
-    json.push_str(&format!("    \"donadi_eta_limit\": {},\n", fmt_f(pa.donadi_eta_limit)));
-    json.push_str(&format!("    \"majorana_eta_limit\": {},\n", fmt_f(pa.majorana_eta_limit)));
-    json.push_str(&format!(
-        "    \"donadi_adler_exclusion_factor\": {},\n",
-        fmt_f(pa.donadi_adler_exclusion_factor)
-    ));
-    json.push_str(&format!(
-        "    \"majorana_over_donadi_sensitivity\": {},\n",
-        fmt_f(pa.majorana_over_donadi_sensitivity)
-    ));
-    json.push_str("    \"xray_benchmarks\": [\n");
-    for (i, r) in pa.xray_benchmarks.iter().enumerate() {
-        let comma = if i + 1 < pa.xray_benchmarks.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"label\": \"{}\", \"model\": \"{}\", \"param_desc\": \"{}\", \"eta_per_nucleon\": {}, \"dgamma_de_per_atom_1mev_s_inv_kev_inv\": {}, \"donadi_expected_counts\": {}, \"ratio_vs_donadi\": {}, \"ratio_vs_majorana\": {}, \"excluded_by_donadi_2021\": {}, \"excluded_by_majorana_2022\": {}}}{}\n",
-            r.label,
-            r.model,
-            r.param_desc,
-            fmt_f(r.eta_per_nucleon),
-            fmt_f(r.dgamma_de_per_atom_1mev_s_inv_kev_inv),
-            fmt_f(r.donadi_expected_counts),
-            fmt_f(r.ratio_vs_donadi),
-            fmt_f(r.ratio_vs_majorana),
-            r.excluded_by_donadi_2021,
-            r.excluded_by_majorana_2022,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"lpf_mass_kg\": {},\n", fmt_f(pa.lpf_mass_kg)));
-    json.push_str(&format!("    \"lpf_side_m\": {},\n", fmt_f(pa.lpf_side_m)));
-    json.push_str(&format!(
-        "    \"lpf_sf_sqrt_n_per_rt_hz\": {},\n",
-        fmt_f(pa.lpf_sf_sqrt_n_per_rt_hz)
-    ));
-    json.push_str(&format!(
-        "    \"lpf_eta_max_per_mass\": {},\n",
-        fmt_f(pa.lpf_eta_max_per_mass)
-    ));
-    json.push_str(&format!(
-        "    \"lpf_dp_r0_limit_m\": {},\n",
-        fmt_f(pa.lpf_dp_r0_limit_m)
-    ));
-    json.push_str(&format!(
-        "    \"cantilever_sf_excess_n2_per_hz\": {},\n",
-        fmt_f(pa.cantilever_sf_excess_n2_per_hz)
-    ));
-    json.push_str(&format!(
-        "    \"cantilever_lambda_at_1e7_m\": {},\n",
-        fmt_f(pa.cantilever_lambda_at_1e7_m)
-    ));
-    json.push_str("    \"frontier_2d\": [\n");
-    for (i, r) in pa.frontier_2d.iter().enumerate() {
-        let comma = if i + 1 < pa.frontier_2d.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"r_c_m\": {}, \"lambda_max_gran_sasso_white\": {}, \"lambda_max_cantilever\": {}, \"lambda_max_lisa_pathfinder\": {}, \"lambda_max_combined_mechanical\": {}, \"lambda_max_combined_all\": {}, \"dominant_mechanical_channel\": \"{}\"}}{}\n",
-            fmt_f(r.r_c_m),
-            fmt_f(r.lambda_max_gran_sasso_white),
-            fmt_f(r.lambda_max_cantilever),
-            fmt_f(r.lambda_max_lisa_pathfinder),
-            fmt_f(r.lambda_max_combined_mechanical),
-            fmt_f(r.lambda_max_combined_all),
-            r.dominant_mechanical_channel,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"maqro_mass_amu\": {},\n", fmt_f(pa.maqro_mass_amu)));
-    json.push_str(&format!("    \"maqro_radius_m\": {},\n", fmt_f(pa.maqro_radius_m)));
-    json.push_str(&format!("    \"maqro_sep_m\": {},\n", fmt_f(pa.maqro_sep_m)));
-    json.push_str(&format!("    \"maqro_time_s\": {},\n", fmt_f(pa.maqro_time_s)));
-    json.push_str(&format!(
-        "    \"maqro_csl_point_limit_err\": {},\n",
-        fmt_f(pa.maqro_csl_point_limit_err)
-    ));
-    json.push_str("    \"maqro_models\": [\n");
-    for (i, r) in pa.maqro_models.iter().enumerate() {
-        let comma = if i + 1 < pa.maqro_models.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"model\": \"{}\", \"gamma_1e8_amu_s_inv\": {}, \"vis_1e8_amu_100s_stationary\": {}, \"vis_1e8_amu_100s_talbot_lau\": {}, \"gamma_1e10_amu_s_inv\": {}, \"vis_1e10_amu_100s_stationary\": {}}}{}\n",
-            r.model,
-            fmt_f(r.gamma_1e8_amu_s_inv),
-            fmt_f(r.vis_1e8_amu_100s_stationary),
-            fmt_f(r.vis_1e8_amu_100s_talbot_lau),
-            fmt_f(r.gamma_1e10_amu_s_inv),
-            fmt_f(r.vis_1e10_amu_100s_stationary),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"coxeter_balls\": [\n");
-    for (i, r) in pa.coxeter_balls.iter().enumerate() {
-        let comma = if i + 1 < pa.coxeter_balls.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"radius_r\": {}, \"shell_size\": {}, \"ball_size\": {}, \"log10_overlap_c095\": {}, \"overlap_c095\": {}, \"dfs_control_overlap_c1\": {}}}{}\n",
-            r.radius_r,
-            r.shell_size,
-            r.ball_size,
-            fmt_f(r.log10_overlap_c095),
-            fmt_f(r.overlap_c095),
-            fmt_f(r.dfs_control_overlap_c1),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"gas_temp_k\": {},\n", fmt_f(pa.gas_temp_k)));
-    json.push_str(&format!(
-        "    \"gas_slope_s_inv_per_pa\": {},\n",
-        fmt_f(pa.gas_slope_s_inv_per_pa)
-    ));
-    json.push_str(&format!(
-        "    \"gas_linearity_max_rel_err\": {},\n",
-        fmt_f(pa.gas_linearity_max_rel_err)
-    ));
-    json.push_str(&format!(
-        "    \"gas_zero_pressure_unitary_vis\": {},\n",
-        fmt_f(pa.gas_zero_pressure_unitary_vis)
-    ));
-    json.push_str("    \"gas_pressure_sweep\": [\n");
-    for (i, r) in pa.gas_pressure_sweep.iter().enumerate() {
-        let comma = if i + 1 < pa.gas_pressure_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"pressure_pa\": {}, \"gamma_gas_s_inv\": {}, \"vis_unitary_with_gas\": {}, \"vis_csl_gpr_with_gas\": {}, \"vis_dp_1a_with_gas\": {}}}{}\n",
-            fmt_f(r.pressure_pa),
-            fmt_f(r.gamma_gas_s_inv),
-            fmt_f(r.vis_unitary_with_gas),
-            fmt_f(r.vis_csl_gpr_with_gas),
-            fmt_f(r.vis_dp_1a_with_gas),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Part B: Genuine 3+1D SU(2)-Higgs Manton-Klinkhamer Sphaleron
-    json.push_str("  \"part_b_3d_su2_sphaleron\": {\n");
-    json.push_str(&format!("    \"ode_grid_n\": {},\n", pb.ode_grid_n));
-    json.push_str(&format!(
-        "    \"ode_refinement_diff_n200_n400\": {},\n",
-        fmt_f(pb.ode_refinement_diff_n200_n400)
-    ));
-    json.push_str(&format!("    \"ode_strictly_monotone\": {},\n", pb.ode_strictly_monotone));
-    json.push_str(&format!("    \"ode_strictly_concave\": {},\n", pb.ode_strictly_concave));
-    json.push_str(&format!("    \"sm_kappa\": {},\n", fmt_f(pb.sm_kappa)));
-    json.push_str(&format!("    \"sm_b_energy\": {},\n", fmt_f(pb.sm_b_energy)));
-    json.push_str(&format!("    \"sm_e_sph_tev\": {},\n", fmt_f(pb.sm_e_sph_tev)));
-    json.push_str("    \"km_sweep\": [\n");
-    for (i, r) in pb.km_sweep.iter().enumerate() {
-        let comma = if i + 1 < pb.km_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"lambda_over_g2\": {}, \"mh_over_mw\": {}, \"b_energy\": {}, \"e_ym_kin\": {}, \"e_higgs_pot\": {}, \"max_ode_residual\": {}, \"grad_inf_norm\": {}, \"newton_iters\": {}}}{}\n",
-            fmt_f(r.lambda_over_g2),
-            fmt_f(r.mh_over_mw),
-            fmt_f(r.b_energy),
-            fmt_f(r.e_ym_kin),
-            fmt_f(r.e_higgs_pot),
-            fmt_f(r.max_ode_residual),
-            fmt_f(r.grad_inf_norm),
-            r.newton_iters,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"lattice_3d_l\": {},\n", pb.lattice_3d_l));
-    json.push_str(&format!(
-        "    \"lattice_3d_l_phys\": {},\n",
-        fmt_f(pb.lattice_3d_l_phys)
-    ));
-    json.push_str(&format!("    \"lattice_3d_kappa\": {},\n", fmt_f(pb.lattice_3d_kappa)));
-    json.push_str(&format!(
-        "    \"lattice_3d_gauge_inv_err\": {},\n",
-        fmt_f(pb.lattice_3d_gauge_inv_err)
-    ));
-    json.push_str(&format!(
-        "    \"lattice_3d_saddle_energy_init_b\": {},\n",
-        fmt_f(pb.lattice_3d_saddle_energy_init_b)
-    ));
-    json.push_str(&format!(
-        "    \"lattice_3d_saddle_energy_relaxed_b\": {},\n",
-        fmt_f(pb.lattice_3d_saddle_energy_relaxed_b)
-    ));
-    json.push_str(&format!(
-        "    \"lattice_3d_saddle_perturb_plus_b\": {},\n",
-        fmt_f(pb.lattice_3d_saddle_perturb_plus_b)
-    ));
-    json.push_str(&format!(
-        "    \"lattice_3d_saddle_perturb_minus_b\": {},\n",
-        fmt_f(pb.lattice_3d_saddle_perturb_minus_b)
-    ));
-    json.push_str("    \"manton_loop\": [\n");
-    for (i, r) in pb.manton_loop.iter().enumerate() {
-        let comma = if i + 1 < pb.manton_loop.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"mu_over_pi\": {}, \"n_cs_analytic\": {}, \"n_cs_lattice_radial\": {}, \"energy_3d_lattice_b\": {}}}{}\n",
-            fmt_f(r.mu_over_pi),
-            fmt_f(r.n_cs_analytic),
-            fmt_f(r.n_cs_lattice_radial),
-            fmt_f(r.energy_3d_lattice_b),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str(&format!("    \"hessian_radial_m\": {},\n", pb.hessian_radial_m));
-    json.push_str(&format!(
-        "    \"hessian_saddle_grad_norm\": {},\n",
-        fmt_f(pb.hessian_saddle_grad_norm)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_gauge_null_max_err\": {},\n",
-        fmt_f(pb.hessian_gauge_null_max_err)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_odd_phys_dim\": {},\n",
-        pb.hessian_odd_phys_dim
-    ));
-    json.push_str(&format!("    \"hessian_even_dim\": {},\n", pb.hessian_even_dim));
-    json.push_str(&format!(
-        "    \"hessian_negative_mode_count\": {},\n",
-        pb.hessian_negative_mode_count
-    ));
-    json.push_str(&format!(
-        "    \"hessian_lambda_0_unstable\": {},\n",
-        fmt_f(pb.hessian_lambda_0_unstable)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_lambda_1_lowest_pos_odd\": {},\n",
-        fmt_f(pb.hessian_lambda_1_lowest_pos_odd)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_lambda_0_lowest_even\": {},\n",
-        fmt_f(pb.hessian_lambda_0_lowest_even)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_manton_mode_overlap\": {},\n",
-        fmt_f(pb.hessian_manton_mode_overlap)
-    ));
-    json.push_str(&format!(
-        "    \"hessian_discrete_e_sph\": {},\n",
-        fmt_f(pb.hessian_discrete_e_sph)
-    ));
-    json.push_str("    \"super_barrier_run\": ");
-    push_winding_row(&mut json, "    ", &pb.super_barrier_run);
-    json.push_str(",\n");
-    json.push_str("    \"sub_barrier_control\": ");
-    push_winding_row(&mut json, "    ", &pb.sub_barrier_control);
-    json.push_str(",\n");
-    json.push_str("    \"cp_mirror_run\": ");
-    push_winding_row(&mut json, "    ", &pb.cp_mirror_run);
-    json.push_str(",\n");
-    json.push_str(&format!(
-        "    \"cp_zero_asymmetry_sum\": {},\n",
-        fmt_f(pb.cp_zero_asymmetry_sum)
-    ));
-    json.push_str(&format!("    \"symplectic_3d_l\": {},\n", pb.symplectic_3d_l));
-    json.push_str(&format!(
-        "    \"symplectic_3d_steps\": {},\n",
-        pb.symplectic_3d_steps
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_dt\": {},\n",
-        fmt_f(pb.symplectic_3d_dt)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_e_initial\": {},\n",
-        fmt_f(pb.symplectic_3d_e_initial)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_max_energy_rel_drift\": {},\n",
-        fmt_f(pb.symplectic_3d_max_energy_rel_drift)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_max_gauss_err\": {},\n",
-        fmt_f(pb.symplectic_3d_max_gauss_err)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_q_flux_pos\": {},\n",
-        fmt_f(pb.symplectic_3d_q_flux_pos)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_q_flux_neg\": {},\n",
-        fmt_f(pb.symplectic_3d_q_flux_neg)
-    ));
-    json.push_str(&format!(
-        "    \"symplectic_3d_cp_mirror_q_sum\": {}\n",
-        fmt_f(pb.symplectic_3d_cp_mirror_q_sum)
-    ));
-    json.push_str("  },\n");
-
-    // Honest epistemic scope boundaries
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"three_way_collapse_triangle_analyzed\": true,\n");
-    json.push_str("    \"hyperbolic_branch_orthogonality_proved\": true,\n");
-    json.push_str("    \"su2_higgs_3d_sphaleron_index_one_proved\": true,\n");
-    json.push_str("    \"physical_interferometry_completed\": false,\n");
-    json.push_str("    \"bare_honeycomb_right_handed_neutrino_mass_derived\": false,\n");
-    json.push_str("    \"open_boundary_summary\": \"Direct physical nanosphere interferometry is required to falsify GRW-scale CSL or large-R_0 Diosi-Penrose collapse empirically, and bare {3,4,3,4} derivation of M_R and net Delta B != 0 remains open.\"\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let report = FullReport {
+        schema: "collapse-bounds-3d-sphaleron-v1",
+        engine: "collapse-bounds-3d-sphaleron-rust",
+        mode: &mode,
+        prng_used: false,
+        wall_ms,
+        part_a_collapse_triangle: &pa,
+        part_b_3d_su2_sphaleron: &pb,
+        epistemic_boundaries: EpistemicBoundaries {
+            three_way_collapse_triangle_analyzed: true,
+            hyperbolic_branch_orthogonality_proved: true,
+            su2_higgs_3d_sphaleron_index_one_proved: true,
+            physical_interferometry_completed: false,
+            bare_honeycomb_right_handed_neutrino_mass_derived: false,
+            open_boundary_summary: "Direct physical nanosphere interferometry is required to falsify GRW-scale CSL or large-R_0 Diosi-Penrose collapse empirically, and bare {3,4,3,4} derivation of M_R and net Delta B != 0 remains open.",
+        },
+    };
+    let json = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {

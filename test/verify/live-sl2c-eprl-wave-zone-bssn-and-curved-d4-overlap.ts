@@ -48,6 +48,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 4_500
@@ -399,13 +400,7 @@ async function main(): Promise<void> {
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsMatch = cargoToml.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/)
-  assert(depsMatch !== null, 'Cargo.toml has [dependencies]')
-  const depsBody = depsMatch[1]!
-    .split('\n')
-    .map((l) => l.replace(/#.*$/, '').trim())
-    .filter((l) => l.length > 0)
-  assert(depsBody.length === 0, `Zero-dependency Rust crate required, found: ${depsBody.join(', ')}`)
+  assertCuratedRustCargoToml(cargoToml, RUST_CARGO)
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')

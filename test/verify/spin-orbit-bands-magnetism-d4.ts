@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -561,22 +562,8 @@ function stripLeanComments(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoToml: string): void {
-  const lines = cargoToml.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.startsWith('[')) {
-      inDeps =
-        line === '[dependencies]' ||
-        line === '[dev-dependencies]' ||
-        line === '[build-dependencies]'
-      continue
-    }
-    if (inDeps && line.length > 0 && !line.startsWith('#')) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: External Cargo dependency forbidden: ${line}`)
-    }
-  }
+function assertCargoCuratedDeps(cargoToml: string): void {
+  assertCuratedRustCargoToml(cargoToml, 'spin-orbit-bands-magnetism-d4-rust/Cargo.toml')
 }
 
 function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): void {
@@ -632,7 +619,7 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
     }
   }
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCargoCuratedDeps(cargoRaw)
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
     ['xorshift', new RegExp('Xor' + 'Shift', 'i')],
@@ -713,9 +700,9 @@ function gate5LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
   recordGate(
     'RSBM-G5',
     'Tier A/C',
-    'Lean 4.35.0 static audit (4 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
+    'Lean 4.35.0 static audit (4 theorems), curated standard-deps Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `${leanPresent ? '4/4 thm_rsbm_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '4/4 thm_rsbm_* theorems, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, curated Cargo deps, 0 PRNG, 0 hygiene leaks across ${scanned.length} files, wall=${wallMs.toFixed(0)} ms (<2000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

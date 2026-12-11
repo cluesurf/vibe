@@ -1,12 +1,7 @@
 [package]
 name = "hyperbolic-bound-states-spin1-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exact 4D {3,4,3,4} M_pair(zeta_18) 12-line Birman-Schwinger resolvents (B1..B4 + Bethe + flat D4 + k=3/4 chiral clusters) and finite-density k=4,6,8 bare-U spin-1 loop-gas vs link-control audit"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

@@ -48,6 +48,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -498,12 +499,11 @@ async function main(): Promise<void> {
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbid(unsafe_code)')
   assert(rustSrc.includes('#![deny(warnings)]'), 'Rust deny(warnings)')
   assert(rustSrc.includes('BTreeMap'), 'Rust deterministic BTreeMap')
-  const depSection = cargoSrc.split('[dependencies]')[1]?.split('[')[0] ?? ''
-  assert(depSection.trim() === '', `Rust crate must have zero external deps, found: ${depSection}`)
+  assertCuratedRustCargoToml(cargoSrc, 'multiscale-d4-wavelet-amr-rust/Cargo.toml')
   recordGate(
     'G5',
-    'Constructive Lean 4.35.0 & Zero-Dep Rust Crate Hygiene',
-    `5/5 thm_mdwa_* theorems, docstring closes line ${docCloseLine}, 0 banned tokens, 0 Rust deps`,
+    'Constructive Lean 4.35.0 & Curated-Deps Rust Crate Hygiene',
+    `5/5 thm_mdwa_* theorems, docstring closes line ${docCloseLine}, 0 banned tokens, curated Rust Cargo deps`,
     t5,
   )
 

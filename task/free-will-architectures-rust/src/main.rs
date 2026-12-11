@@ -1,73 +1,22 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::hermitian_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// PURE-STD COMPLEX LINEAR ALGEBRA & HERMITIAN JACOBI EIGENSOLVER (ZERO EXTERNAL DEPS, ZERO PRNG)
+// COMPLEX LINEAR ALGEBRA HELPERS BACKED BY num-complex AND base::linalg
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-}
+type C64 = Complex64;
 
 fn mat_zero(n: usize) -> Vec<C64> {
     vec![C64::ZERO; n * n]
@@ -100,7 +49,7 @@ fn mat_mul(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
                 continue;
             }
             for j in 0..n {
-                out[i * n + j] = out[i * n + j].add(aik.mul(b[k * n + j]));
+                out[i * n + j] += aik * b[k * n + j];
             }
         }
     }
@@ -110,7 +59,7 @@ fn mat_mul(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
 fn mat_sub(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
     let mut out = mat_zero(n);
     for idx in 0..(n * n) {
-        out[idx] = a[idx].sub(b[idx]);
+        out[idx] = a[idx] - b[idx];
     }
     out
 }
@@ -120,7 +69,7 @@ fn mat_vec(n: usize, a: &[C64], v: &[C64]) -> Vec<C64> {
     for i in 0..n {
         let mut s = C64::ZERO;
         for j in 0..n {
-            s = s.add(a[i * n + j].mul(v[j]));
+            s += a[i * n + j] * v[j];
         }
         out[i] = s;
     }
@@ -130,17 +79,13 @@ fn mat_vec(n: usize, a: &[C64], v: &[C64]) -> Vec<C64> {
 fn mat_trace(n: usize, a: &[C64]) -> C64 {
     let mut s = C64::ZERO;
     for i in 0..n {
-        s = s.add(a[i * n + i]);
+        s += a[i * n + i];
     }
     s
 }
 
 fn frob_norm(a: &[C64]) -> f64 {
-    let mut s = 0.0;
-    for &x in a {
-        s += x.norm_sq();
-    }
-    s.sqrt()
+    a.iter().map(|x| x.norm_sqr()).sum::<f64>().sqrt()
 }
 
 fn unitary_err(n: usize, u: &[C64]) -> f64 {
@@ -172,7 +117,7 @@ fn kron_mat(na: usize, a: &[C64], nb: usize, b: &[C64]) -> Vec<C64> {
                 for jb in 0..nb {
                     let row = ia * nb + ib;
                     let col = ja * nb + jb;
-                    out[row * n + col] = aij.mul(b[ib * nb + jb]);
+                    out[row * n + col] = aij * b[ib * nb + jb];
                 }
             }
         }
@@ -189,7 +134,7 @@ fn partial_trace_left(na: usize, nb: usize, rho: &[C64]) -> Vec<C64> {
             for ia in 0..na {
                 let r = ia * nb + jb;
                 let c = ia * nb + lb;
-                s = s.add(rho[r * n + c]);
+                s += rho[r * n + c];
             }
             out[jb * nb + lb] = s;
         }
@@ -202,76 +147,10 @@ fn ket_to_rho(psi: &[C64]) -> Vec<C64> {
     let mut rho = mat_zero(n);
     for i in 0..n {
         for j in 0..n {
-            rho[i * n + j] = psi[i].mul(psi[j].conj());
+            rho[i * n + j] = psi[i] * psi[j].conj();
         }
     }
     rho
-}
-
-fn hermitian_eigenvalues(n: usize, mat: &[C64]) -> Vec<f64> {
-    if n == 1 {
-        return vec![mat[0].re];
-    }
-    let mut a = mat_zero(n);
-    for i in 0..n {
-        a[i * n + i] = C64::new(mat[i * n + i].re, 0.0);
-        for j in (i + 1)..n {
-            let mij = mat[i * n + j];
-            let mji = mat[j * n + i];
-            let avg = C64::new(0.5 * (mij.re + mji.re), 0.5 * (mij.im - mji.im));
-            a[i * n + j] = avg;
-            a[j * n + i] = avg.conj();
-        }
-    }
-    for _sweep in 0..160 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let z = a[p * n + q];
-                let r = z.re.hypot(z.im);
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-16 {
-                    continue;
-                }
-                let e_minus = C64::new(z.re / r, -z.im / r);
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq_rot = e_minus.mul(a[k * n + q]);
-                    let nkp = C64::new(c * akp.re - s * akq_rot.re, c * akp.im - s * akq_rot.im);
-                    let nkq = C64::new(s * akp.re + c * akq_rot.re, s * akp.im + c * akq_rot.im);
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-            }
-        }
-        if max_off <= 1e-15 {
-            break;
-        }
-    }
-    (0..n).map(|i| a[i * n + i].re).collect()
 }
 
 fn trace_distance(n: usize, a: &[C64], b: &[C64]) -> f64 {
@@ -297,25 +176,6 @@ fn matrix_rank(n: usize, rho: &[C64]) -> usize {
         .iter()
         .filter(|&&lam| lam.abs() > 1e-10)
         .count()
-}
-
-fn snap_zero(x: f64) -> f64 {
-    if x == 0.0 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = snap_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e6 {
-        format!("{:.15e}", v)
-    } else {
-        format!("{:.15}", v)
-    }
 }
 
 // =================================================================================================
@@ -414,6 +274,7 @@ fn score_action(act: u8, ol: u8, or_: u8) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct Arch1Result {
     state_count: usize,
     bijection_collisions: usize,
@@ -546,6 +407,7 @@ fn run_arch1() -> Arch1Result {
 // ARCHITECTURE II: ISO-ACTION LOCAL-UNITARY GAUGE-SAFE CHOICE (SURGICAL BREAKTHROUGH)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Arch2Result {
     vacuum_fork_size: usize,
     coherent_fork_operators_tested: usize,
@@ -617,8 +479,8 @@ fn run_arch2() -> Arch2Result {
         C64::new(theta.cos(), 0.0),
     ]);
     let z6 = C64::from_polar(1.0, PI / 3.0);
-    let cd = C64::ONE.add(z6).scale(0.5);
-    let co = C64::ONE.sub(z6).scale(0.5);
+    let cd = (C64::ONE + z6).scale(0.5);
+    let co = (C64::ONE - z6).scale(0.5);
     let v_cyc = embed_2x2_in_4x4([cd, co, co, cd]);
     let inv_s2 = 1.0 / 2.0_f64.sqrt();
     let v_had = embed_2x2_in_4x4([
@@ -643,7 +505,7 @@ fn run_arch2() -> Arch2Result {
     for b in 0..2 {
         for e in 0..2 {
             let k = b * 4 + e;
-            rho_werner[k * 16 + k] = rho_werner[k * 16 + k].add(C64::new(0.25 / 4.0, 0.0));
+            rho_werner[k * 16 + k] += C64::new(0.25 / 4.0, 0.0);
         }
     }
 
@@ -705,8 +567,8 @@ fn run_arch2() -> Arch2Result {
 
         for psi in [&psi_bell, &psi_asym, &psi_cplx] {
             let out = mat_vec(16, &v_ext, psi);
-            let n0: f64 = psi.iter().map(|c| c.norm_sq()).sum();
-            let n1: f64 = out.iter().map(|c| c.norm_sq()).sum();
+            let n0: f64 = psi.iter().map(|c| c.norm_sqr()).sum();
+            let n1: f64 = out.iter().map(|c| c.norm_sqr()).sum();
             max_norm_err = max_norm_err.max((n1 - n0).abs());
         }
 
@@ -733,8 +595,8 @@ fn run_arch2() -> Arch2Result {
     let mut rho_a_z = mat_zero(2);
     let mut rho_a_x = mat_zero(2);
     for idx in 0..4 {
-        rho_a_z[idx] = p0[idx].scale(0.5).add(x_p1_x[idx].scale(0.5));
-        rho_a_x[idx] = p_plus[idx].scale(0.5).add(x_pm_x[idx].scale(0.5));
+        rho_a_z[idx] = p0[idx].scale(0.5) + x_p1_x[idx].scale(0.5);
+        rho_a_x[idx] = p_plus[idx].scale(0.5) + x_pm_x[idx].scale(0.5);
     }
     let state_dep_sig = trace_distance(2, &rho_a_z, &rho_a_x);
 
@@ -746,7 +608,7 @@ fn run_arch2() -> Arch2Result {
     let succ_dist = s0
         .iter()
         .zip(s1.iter())
-        .map(|(a, b)| a.sub(*b).norm_sq())
+        .map(|(a, b)| (*a - *b).norm_sqr())
         .sum::<f64>()
         .sqrt();
 
@@ -805,7 +667,7 @@ fn run_arch2() -> Arch2Result {
     let expected_val = |v: &[C64], vl: f64, vr: f64| -> f64 {
         let ket0 = vec![C64::ONE, C64::ZERO, C64::ZERO, C64::ZERO];
         let out = mat_vec(4, v, &ket0);
-        vl * out[0].norm_sq() + vr * out[1].norm_sq()
+        vl * out[0].norm_sqr() + vr * out[1].norm_sqr()
     };
 
     Arch2Result {
@@ -837,11 +699,13 @@ fn run_arch2() -> Arch2Result {
 // ARCHITECTURE III: PRE-DECOHERENCE COHERENT VALENCE STEERING (ZERO BREAKAGE)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct DephasingPoint {
     gamma: f64,
     preferred_born_weight: f64,
 }
 
+#[derive(Serialize)]
 struct Arch3Result {
     u_coh_unitary_err: f64,
     init_born_weight_l: f64,
@@ -883,8 +747,8 @@ fn run_arch3() -> Arch3Result {
     ];
     let out_pos = mat_vec(4, &u_coh, &init_pos);
     let out_neg = mat_vec(4, &u_coh, &init_neg);
-    let p_l_pos = out_pos[0].norm_sq();
-    let p_r_neg = out_neg[3].norm_sq();
+    let p_l_pos = out_pos[0].norm_sqr();
+    let p_r_neg = out_neg[3].norm_sqr();
 
     let mut curve = Vec::new();
     for &gamma in &[0.0, 0.25, 0.50, 0.75, 1.0] {
@@ -924,7 +788,7 @@ fn run_arch3() -> Arch3Result {
     for j in 0..3 {
         for k in 0..3 {
             let w_jk = C64::from_polar(1.0, 2.0 * PI * ((j * k) as f64) / 3.0);
-            m3[j * 3 + k] = s3.mul(w_jk);
+            m3[j * 3 + k] = s3 * w_jk;
         }
     }
     let m3_err = unitary_err(3, &m3);
@@ -933,12 +797,12 @@ fn run_arch3() -> Arch3Result {
         let mut psi = vec![C64::ZERO; 3];
         for k in 0..3 {
             let w_neg = C64::from_polar(1.0, -2.0 * PI * ((k * target) as f64) / 3.0);
-            psi[k] = s3_conj.mul(w_neg);
+            psi[k] = s3_conj * w_neg;
         }
         let out = mat_vec(3, &m3, &psi);
         for j in 0..3 {
             let exp_amp = if j == target { C64::ONE } else { C64::ZERO };
-            cyc_max_amp_err = cyc_max_amp_err.max(out[j].sub(exp_amp).norm_sq().sqrt());
+            cyc_max_amp_err = cyc_max_amp_err.max((out[j] - exp_amp).norm());
         }
     }
 
@@ -959,6 +823,7 @@ fn run_arch3() -> Arch3Result {
 // ARCHITECTURE IV: GISIN-POLCHINSKI SIGNALING FIREWALL & BORN MARTINGALE REPAIR
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Arch4Result {
     bell_p100_signaling_trace_dist: f64,
     bell_p85_signaling_trace_dist: f64,
@@ -1033,7 +898,7 @@ fn run_arch4() -> Arch4Result {
                 if p_a > 1e-15 {
                     for idx in 0..4 {
                         let cond = block[idx].scale(1.0 / p_a);
-                        sum_rho_b[idx] = sum_rho_b[idx].add(cond.scale(p_a));
+                        sum_rho_b[idx] += cond.scale(p_a);
                     }
                 }
             }
@@ -1059,6 +924,7 @@ fn run_arch4() -> Arch4Result {
 // ARCHITECTURE V: TWO-BOUNDARY CONSTRAINT AUTHORSHIP + GRANDFATHER PARADOX BOUNDARY
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Arch5Result {
     state_count: usize,
     horizon_steps: usize,
@@ -1136,27 +1002,45 @@ fn run_arch5() -> Arch5Result {
     }
 }
 
+#[derive(Serialize)]
+struct EpistemicTierLedger {
+    tier_a_proven: &'static str,
+    tier_b_computed: &'static str,
+    tier_c_boundary: &'static str,
+}
+
+#[derive(Serialize)]
+struct FreeWillReport {
+    suite: &'static str,
+    mode: String,
+    elapsed_ms: f64,
+    epistemic_tier_ledger: EpistemicTierLedger,
+    architecture_1_open_sink_counterfactual: Arch1Result,
+    architecture_2_iso_action_local_unitary: Arch2Result,
+    architecture_3_pre_decoherence_steering: Arch3Result,
+    architecture_4_gisin_polchinski_firewall: Arch4Result,
+    architecture_5_two_boundary_authorship: Arch5Result,
+}
+
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../tmp/free-will-architectures-3434.json");
-    let mut mode = String::from("full");
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if args[i] == "--smoke" {
-            mode = String::from("smoke");
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else {
-            panic!("Unsupported CLI argument: {}", args[i]);
-        }
-    }
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let out_path = cli
+        .out
+        .as_deref()
+        .map(PathBuf::from)
+        .unwrap_or_else(|| {
+            PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../tmp/free-will-architectures-3434.json")
+        });
+    let mode = if cli.is_smoke(false) {
+        String::from("smoke")
+    } else if let Some(m) = cli.mode {
+        m
+    } else {
+        String::from("full")
+    };
 
     let a1 = run_arch1();
     let a2 = run_arch2();
@@ -1165,164 +1049,23 @@ fn main() {
     let a5 = run_arch5();
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut curve_json = String::new();
-    for (idx, pt) in a3.dephasing_curve.iter().enumerate() {
-        if idx > 0 {
-            curve_json.push_str(",\n");
-        }
-        curve_json.push_str(&format!(
-            "      {{\"gamma\": {}, \"preferred_born_weight\": {}}}",
-            fmt_f64(pt.gamma),
-            fmt_f64(pt.preferred_born_weight)
-        ));
-    }
-
-    let fmt_vec = |v: &[usize]| -> String {
-        let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-        format!("[{}]", parts.join(", "))
+    let report = FreeWillReport {
+        suite: "free-will-architectures-3434",
+        mode,
+        elapsed_ms,
+        epistemic_tier_ledger: EpistemicTierLedger {
+            tier_a_proven: "Lean 4.35.0 Vibe.FreeWillArchitectures3434 (6 headline theorems covering all five architectures, state-independent zero signaling vs Gisin-Polchinski state-dependent signaling no-go, a-independent W_ctrl uncomputation, NinthLoc6 M_3 unitarity, rotated-basis martingale uniqueness, and ABL postselection)",
+            tier_b_computed: "Deterministic Rust exact linear algebra and literal reversible circuit simulation across all five architectures with negative controls",
+            tier_c_boundary: "Genuine contracausal branching requires stepping beyond single-valued linear U (zero signaling holds strictly for state-independent local-unitary choice in Architecture II while state-dependent nonlinear choice signals with D=0.5), and felt valence polarity remains grounded by AxiomE",
+        },
+        architecture_1_open_sink_counterfactual: a1,
+        architecture_2_iso_action_local_unitary: a2,
+        architecture_3_pre_decoherence_steering: a3,
+        architecture_4_gisin_polchinski_firewall: a4,
+        architecture_5_two_boundary_authorship: a5,
     };
 
-    let json = format!(
-        "{{\n\
-  \"suite\": \"free-will-architectures-3434\",\n\
-  \"mode\": \"{}\",\n\
-  \"elapsed_ms\": {},\n\
-  \"epistemic_tier_ledger\": {{\n\
-    \"tier_a_proven\": \"Lean 4.35.0 Vibe.FreeWillArchitectures3434 (6 headline theorems covering all five architectures, state-independent zero signaling vs Gisin-Polchinski state-dependent signaling no-go, a-independent W_ctrl uncomputation, NinthLoc6 M_3 unitarity, rotated-basis martingale uniqueness, and ABL postselection)\",\n\
-    \"tier_b_computed\": \"Deterministic pure-std Rust exact linear algebra and literal reversible circuit simulation across all five architectures with negative controls\",\n\
-    \"tier_c_boundary\": \"Genuine contracausal branching requires stepping beyond single-valued linear U (zero signaling holds strictly for state-independent local-unitary choice in Architecture II while state-dependent nonlinear choice signals with D=0.5), and felt valence polarity remains grounded by AxiomE\"\n\
-  }},\n\
-  \"architecture_1_open_sink_counterfactual\": {{\n\
-    \"state_count\": {},\n\
-    \"bijection_collisions\": {},\n\
-    \"inverse_mismatches\": {},\n\
-    \"c_equivariance_mismatches\": {},\n\
-    \"all_nine_pairs_exact\": {},\n\
-    \"fixed_boundary_branching_count\": {},\n\
-    \"hidden_boundary_distinct_successors\": {},\n\
-    \"open_sink_mean_valence_24_cycles\": {},\n\
-    \"closed_box_mean_valence_24_cycles\": {},\n\
-    \"cusp_shell_d2_lower_bound\": {}\n\
-  }},\n\
-  \"architecture_2_iso_action_local_unitary\": {{\n\
-    \"vacuum_fork_size\": {},\n\
-    \"coherent_fork_operators_tested\": {},\n\
-    \"entangled_states_tested\": {},\n\
-    \"max_unitary_err\": {},\n\
-    \"max_q_comm_err\": {},\n\
-    \"max_h0_comm_err\": {},\n\
-    \"swap02_q_comm_err\": {},\n\
-    \"swap02_h0_comm_err\": {},\n\
-    \"max_born_norm_err\": {},\n\
-    \"max_signaling_trace_dist\": {},\n\
-    \"state_dependent_signaling_trace_dist\": {},\n\
-    \"max_entangled_valence_gradient\": {},\n\
-    \"max_spacelike_comm_err\": {},\n\
-    \"distinct_successor_l2_dist\": {},\n\
-    \"fresh_sink_injectivity_collisions\": {},\n\
-    \"w_ctrl_unitary_err\": {},\n\
-    \"w_ctrl_recovery_mismatches\": {},\n\
-    \"valence_left_selected_v0\": {},\n\
-    \"valence_right_selected_v1\": {},\n\
-    \"valence_tie_v0\": {},\n\
-    \"valence_tie_v1\": {}\n\
-  }},\n\
-  \"architecture_3_pre_decoherence_steering\": {{\n\
-    \"u_coh_unitary_err\": {},\n\
-    \"init_born_weight_l\": {},\n\
-    \"steered_born_weight_l_given_pos\": {},\n\
-    \"steered_born_weight_r_given_neg\": {},\n\
-    \"post_decoherence_born_weight_l\": {},\n\
-    \"remote_signaling_trace_dist\": {},\n\
-    \"cyclotomic_m3_unitary_err\": {},\n\
-    \"cyclotomic_3branch_max_amp_err\": {},\n\
-    \"dephasing_curve\": [\n{}\n    ]\n\
-  }},\n\
-  \"architecture_4_gisin_polchinski_firewall\": {{\n\
-    \"bell_p100_signaling_trace_dist\": {},\n\
-    \"bell_p85_signaling_trace_dist\": {},\n\
-    \"bell_p80_signaling_trace_dist\": {},\n\
-    \"asym_quartic_selector_trace_dist\": {},\n\
-    \"max_martingale_signaling_trace_dist\": {},\n\
-    \"pre_collapse_bob_rank\": {},\n\
-    \"post_collapse_single_traj_rank\": {},\n\
-    \"pre_collapse_bob_entropy_bits\": {},\n\
-    \"post_collapse_single_traj_entropy_bits\": {}\n\
-  }},\n\
-  \"architecture_5_two_boundary_authorship\": {{\n\
-    \"state_count\": {},\n\
-    \"horizon_steps\": {},\n\
-    \"compatible_fut4_count\": {},\n\
-    \"compatible_fut5_count\": {},\n\
-    \"fut4_trajectory\": {},\n\
-    \"fut5_trajectory\": {},\n\
-    \"local_forward_backward_mismatches\": {},\n\
-    \"paradox_consistent_count\": {},\n\
-    \"abl_postselection_bob_trace_dist\": {}\n\
-  }}\n\
-}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        a1.state_count,
-        a1.bijection_collisions,
-        a1.inverse_mismatches,
-        a1.c_equivariance_mismatches,
-        a1.all_nine_pairs_exact,
-        a1.fixed_boundary_branching_count,
-        a1.hidden_boundary_distinct_successors,
-        fmt_f64(a1.open_sink_mean_valence_24_cycles),
-        fmt_f64(a1.closed_box_mean_valence_24_cycles),
-        a1.cusp_shell_d2_lower_bound,
-        a2.vacuum_fork_size,
-        a2.coherent_fork_operators_tested,
-        a2.entangled_states_tested,
-        fmt_f64(a2.max_unitary_err),
-        fmt_f64(a2.max_q_comm_err),
-        fmt_f64(a2.max_h0_comm_err),
-        fmt_f64(a2.swap02_q_comm_err),
-        fmt_f64(a2.swap02_h0_comm_err),
-        fmt_f64(a2.max_born_norm_err),
-        fmt_f64(a2.max_signaling_trace_dist),
-        fmt_f64(a2.state_dependent_signaling_trace_dist),
-        fmt_f64(a2.max_entangled_valence_gradient),
-        fmt_f64(a2.max_spacelike_comm_err),
-        fmt_f64(a2.distinct_successor_l2_dist),
-        a2.fresh_sink_injectivity_collisions,
-        fmt_f64(a2.w_ctrl_unitary_err),
-        a2.w_ctrl_recovery_mismatches,
-        fmt_f64(a2.valence_left_selected_v0),
-        fmt_f64(a2.valence_right_selected_v1),
-        fmt_f64(a2.valence_tie_v0),
-        fmt_f64(a2.valence_tie_v1),
-        fmt_f64(a3.u_coh_unitary_err),
-        fmt_f64(a3.init_born_weight_l),
-        fmt_f64(a3.steered_born_weight_l_given_pos),
-        fmt_f64(a3.steered_born_weight_r_given_neg),
-        fmt_f64(a3.post_decoherence_born_weight_l),
-        fmt_f64(a3.remote_signaling_trace_dist),
-        fmt_f64(a3.cyclotomic_m3_unitary_err),
-        fmt_f64(a3.cyclotomic_3branch_max_amp_err),
-        curve_json,
-        fmt_f64(a4.bell_p100_signaling_trace_dist),
-        fmt_f64(a4.bell_p85_signaling_trace_dist),
-        fmt_f64(a4.bell_p80_signaling_trace_dist),
-        fmt_f64(a4.asym_quartic_selector_trace_dist),
-        fmt_f64(a4.max_martingale_signaling_trace_dist),
-        a4.pre_collapse_bob_rank,
-        a4.post_collapse_single_traj_rank,
-        fmt_f64(a4.pre_collapse_bob_entropy_bits),
-        fmt_f64(a4.post_collapse_single_traj_entropy_bits),
-        a5.state_count,
-        a5.horizon_steps,
-        a5.compatible_fut4_count,
-        a5.compatible_fut5_count,
-        fmt_vec(&a5.fut4_trajectory),
-        fmt_vec(&a5.fut5_trajectory),
-        a5.local_forward_backward_mismatches,
-        a5.paradox_consistent_count,
-        fmt_f64(a5.abl_postselection_bob_trace_dist),
-    );
-
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize JSON report");
     if let Some(parent) = out_path.parent() {
         fs::create_dir_all(parent).expect("failed to create output directory");
     }
@@ -1331,12 +1074,12 @@ fn main() {
         "free-will-architectures-rust: wrote {} in {:.2} ms (Arch1 open={:.4} vs closed={:.4}, Arch2 max_sig={:.2e} vs state_dep={:.2}, Arch3 M3_err={:.2e}, Arch4 martingale={:.2e})",
         out_path.display(),
         elapsed_ms,
-        a1.open_sink_mean_valence_24_cycles,
-        a1.closed_box_mean_valence_24_cycles,
-        a2.max_signaling_trace_dist,
-        a2.state_dependent_signaling_trace_dist,
-        a3.cyclotomic_m3_unitary_err,
-        a4.max_martingale_signaling_trace_dist,
+        report.architecture_1_open_sink_counterfactual.open_sink_mean_valence_24_cycles,
+        report.architecture_1_open_sink_counterfactual.closed_box_mean_valence_24_cycles,
+        report.architecture_2_iso_action_local_unitary.max_signaling_trace_dist,
+        report.architecture_2_iso_action_local_unitary.state_dependent_signaling_trace_dist,
+        report.architecture_3_pre_decoherence_steering.cyclotomic_m3_unitary_err,
+        report.architecture_4_gisin_polchinski_firewall.max_martingale_signaling_trace_dist,
     );
 }
 

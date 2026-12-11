@@ -15,6 +15,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1023,21 +1024,8 @@ function gate5TwoBoundaryAuthorship(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE 6: LEAN 4.35.0 STATIC AUDIT, ZERO-DEP CARGO, ZERO-PRNG RUST, HYGIENE & BUDGETS
+// GATE 6: LEAN 4.35.0 STATIC AUDIT, CURATED CARGO, ZERO-PRNG RUST, HYGIENE & BUDGETS
 // =================================================================================================
-
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  let inDeps = false
-  for (const rawLine of cargoRaw.split('\n')) {
-    const line = rawLine.replace(/#.*$/, '').trim()
-    if (line.length === 0) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:dev-|build-)?dependencies(?:\.[^\]]+)?\]$/i.test(line)
-      continue
-    }
-    if (inDeps) throw new Error(`FAIL-CLOSED ASSERTION FAILED: External Cargo dep forbidden: ${line}`)
-  }
-}
 
 function stripLeanComments(src: string): string {
   let out = ''
@@ -1155,7 +1143,7 @@ function gate6StaticAuditHygieneAndBudgets(art: RustArtifact, rawJson: string, a
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],

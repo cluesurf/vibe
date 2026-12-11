@@ -56,6 +56,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1466,23 +1467,8 @@ function gate6StaticLeanAudit(): void {
 // GATE 7: ZERO-DEP CARGO, ZERO-PRNG RUST, OPEN-SOURCE/PROSE HYGIENE & RESOURCE BUDGETS
 // =================================================================================================
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const trimmed = rawLine.replace(/#.*$/, '').trim()
-    if (trimmed.length === 0) continue
-    if (trimmed.startsWith('[')) {
-      inDeps =
-        trimmed === '[dependencies]' ||
-        trimmed === '[dev-dependencies]' ||
-        trimmed === '[build-dependencies]'
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`Forbidden external Cargo dependency entry: ${trimmed}`)
-    }
-  }
+function assertCargoCuratedDeps(cargoRaw: string): void {
+  assertCuratedRustCargoToml(cargoRaw, 'nonpert-4d-gravity-ym-chiral-rust/Cargo.toml')
 }
 
 function extractLineComments(src: string): string {
@@ -1505,7 +1491,7 @@ function gate7HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCargoCuratedDeps(cargoRaw)
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
@@ -1579,9 +1565,9 @@ function gate7HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   recordGate(
     'NPG-G7',
     'Tier A/C',
-    'Zero-dep Cargo, zero-PRNG Rust, open-source & prose hygiene scan across all 5 artifacts',
+    'Curated standard-deps Cargo, zero-PRNG Rust, open-source & prose hygiene scan across all 5 artifacts',
     true,
-    `0 external Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0/sci-zero leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `curated Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0/sci-zero leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

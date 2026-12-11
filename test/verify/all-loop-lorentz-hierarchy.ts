@@ -59,6 +59,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -3454,14 +3455,8 @@ function runGate6(rustJsonPath: string): void {
     }
   }
 
-  // Zero-dependency Cargo.toml audit
-  const depSection = /\[dependencies\]([\s\S]*?)(\n\[|$)/.exec(cargoSrc)
-  assert(depSection !== null, 'Cargo.toml missing [dependencies] section')
-  const depLines = depSection[1]!
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith('#'))
-  assert(depLines.length === 0, `Cargo.toml [dependencies] must be empty, found: ${depLines.join(', ')}`)
+  // Curated standard-deps Cargo.toml audit
+  assertCuratedRustCargoToml(cargoSrc, 'all-loop-lorentz-hierarchy-rust/Cargo.toml')
 
   // Zero-PRNG Rust audit
   for (const prngPat of [/\brand\b/, /\bxorshift\b/i, /\bpcg\b/i, /\bChaCha\b/i, /\bStdRng\b/]) {
@@ -3518,9 +3513,9 @@ function runGate6(rustJsonPath: string): void {
   recordGate(
     'ALL-G6',
     'Tier A',
-    'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Zero-Dep/Zero-PRNG Rust, Hygiene & Budgets',
+    'Static Lean 4 Module Audit (6 Pure-ASCII Theorems), Curated-Deps/Zero-PRNG Rust, Hygiene & Budgets',
     true,
-    `${leanPresent ? '6/6 thm_all_* theorems + 5 Vibe reuse imports + 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks across ${hygieneTargets.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '6/6 thm_all_* theorems + 5 Vibe reuse imports + 0 forbidden Lean constructs' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, curated Cargo deps, 0 PRNG tokens, 0/22 hygiene leaks across ${hygieneTargets.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), peak RSS=${(rssBytes / (1024 * 1024)).toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

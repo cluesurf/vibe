@@ -1,12 +1,7 @@
 [package]
 name = "curved-overlap-delta3-eprl-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic pure-Rust compute engine for ghost-free 4D D4 curved-space overlap and Mobius/Shamir domain-wall induced gravity scans, multi-species Sakharov-Visser heat-kernel classification, and coupled three-simplex Delta3 interior-hinge Lorentzian SL(2, C) EPRL spin-foam amplitudes"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1

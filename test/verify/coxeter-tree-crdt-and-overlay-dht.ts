@@ -29,6 +29,7 @@ import {
 import { PotterCoxeterKnowledgeTree } from '../../code/compute/hyperbolic-knowledge-tree'
 import { ADJ24, coxeterWordKey, reduceCartierFoata } from '../../code/compute/hyperbolic-runtime'
 import { assertMutantRejected, runMutantSuite, type MutantCase } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -472,8 +473,7 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
   assert(existsSync(RUST_FULL_PATH), `Missing results-full.json at ${RUST_FULL_PATH}`)
 
   const cargoText = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depSection = cargoText.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? 'NONEMPTY'
-  assert(depSection.length === 0, `Rust crate must have empty [dependencies], got: ${depSection}`)
+  assertCuratedRustCargoToml(cargoText, 'coxeter-crdt-dht-rust/Cargo.toml')
 
   const rustSrc = readFileSync(RUST_SRC_PATH, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'Rust crate must enforce #![forbid(unsafe_code)]')
@@ -573,7 +573,7 @@ function gate5RustBenchmarkAudit(): RustResultsPayload {
 
   recordGate(
     'CDHT-5',
-    'Rust Zero-Dependency Benchmark Audit (Smoke + Full JSON Parity)',
+    'Rust Curated-Deps Benchmark Audit (Smoke + Full JSON Parity)',
     `wall=${full.wall_ms.toFixed(1)} ms, N=10k moves=0/arena=0/bulk=${n10k.sorted_array_bulk_splice_moves} (ancestry ${n10k.mean_pointer_ancestry_hops.toFixed(2)} vs 1), B_3@0% mean=${b3Det0.mean_hops.toFixed(2)} (max 6) vs 3D Torus ${torB30.mean_hops.toFixed(2)} (max 30), B_3@20% 1-hop Detour ${(b3Dt20.connected_delivery_rate * 100).toFixed(1)}% vs Greedy ${(b3Gr20.connected_delivery_rate * 100).toFixed(1)}%, G_640@30%=${(g64030.delivery_rate * 100).toFixed(1)}% (640B aux+384B nb), 0 loops/55 rows`,
     t0,
   )

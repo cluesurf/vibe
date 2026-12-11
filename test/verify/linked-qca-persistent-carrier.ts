@@ -92,6 +92,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -911,8 +912,7 @@ async function main(): Promise<void> {
 
     assert(existsSync(CARGO_TOML_PATH), `Missing Cargo.toml: ${CARGO_TOML_PATH}`)
     const cargoText = readFileSync(CARGO_TOML_PATH, 'utf8')
-    const depsBlock = cargoText.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? 'NONEMPTY'
-    assert(depsBlock.length === 0, `Cargo.toml [dependencies] must be empty, got: ${depsBlock}`)
+    assertCuratedRustCargoToml(cargoText, 'linked-qca-persistent-carrier-rust/Cargo.toml')
 
     assert(existsSync(RUST_SOURCE_PATH), `Missing Rust source: ${RUST_SOURCE_PATH}`)
     const rustText = readFileSync(RUST_SOURCE_PATH, 'utf8')
@@ -975,8 +975,8 @@ async function main(): Promise<void> {
     recordGate(
       'LQPC-G7',
       'Tier A',
-      'Lean 4.35.0 hygiene, zero-dep Rust, open-source hygiene & wall/RSS budgets',
-      `5/5 thm_lqpc_*, 0 lemma, 0 forbidden tokens, 0 deps, 0 unsafe, RSS=${(rss / 1e6).toFixed(1)} MB`,
+      'Lean 4.35.0 hygiene, curated-dep Rust, open-source hygiene & wall/RSS budgets',
+      `5/5 thm_lqpc_*, 0 lemma, 0 forbidden tokens, curated deps, 0 unsafe, RSS=${(rss / 1e6).toFixed(1)} MB`,
       t0,
     )
   }

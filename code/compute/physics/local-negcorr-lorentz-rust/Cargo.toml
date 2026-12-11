@@ -1,12 +1,7 @@
 [package]
 name = "local-negcorr-lorentz-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Local zero-global-clock negative-correlation W(F4) Lorentz balancing: 12-bit urn-depletion O(1/T) horizon compression, antipodal-triality Markov bounds, 4D D4 24-neighbor spatial anti-correlation, golden Weyl sequences, and static bias / sticky-Markov negative controls"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

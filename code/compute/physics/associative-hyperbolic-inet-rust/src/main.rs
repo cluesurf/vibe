@@ -1,8 +1,13 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::cyclotomic::{Z9, Z9Loc};
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -33,13 +38,6 @@ const LANE_SLOTS: [[usize; 6]; 4] = [
 ];
 
 const WGSL_KERNEL_SRC: &str = include_str!("ahin_wave.wgsl");
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered in JSON serialization");
-    }
-    format!("{:.6}", v)
-}
 
 fn slot_bank_index(slot: usize) -> usize {
     if slot <= 3 || slot >= 20 {
@@ -74,11 +72,7 @@ fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
     let mut adj = [[false; 24]; 24];
     for a in 0..24 {
         for b in 0..24 {
-            let dp = roots[a][0] * roots[b][0]
-                + roots[a][1] * roots[b][1]
-                + roots[a][2] * roots[b][2]
-                + roots[a][3] * roots[b][3];
-            adj[a][b] = dp == 1;
+            adj[a][b] = dot4_i32(roots[a], roots[b]) == 1;
         }
     }
     adj
@@ -185,6 +179,7 @@ enum ENodeData {
     Op(Op2, usize, usize),
 }
 
+#[derive(Serialize)]
 struct DagBenchRow {
     label: String,
     depth: usize,
@@ -193,6 +188,7 @@ struct DagBenchRow {
     std_hashmap_steps: u64,
     ahin_steps: u64,
     std_hashmap_merges: u64,
+    #[serde(rename = "hashcons_merges")]
     ahin_hashcons_merges: u64,
     pointer_value: i64,
     std_hashmap_value: i64,
@@ -528,7 +524,7 @@ struct ResidentDockCell {
     coxeter_word: Vec<usize>,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct ThreadTimingRow {
     threads: usize,
     total_interactions: u64,
@@ -542,6 +538,7 @@ struct ThreadTimingRow {
     exact_checksum_parity: bool,
 }
 
+#[derive(Serialize)]
 struct ConeSchedulerBenchReport {
     total_units: usize,
     total_subtasks: usize,
@@ -1096,107 +1093,29 @@ fn bench_cone_async_and_rebalance(
 // 3. BENCHMARK 3: EXACT i128 Z[zeta_9][1/6] QUTRIT ZX OPTIMIZER
 // =================================================================================================
 
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-struct Cyc9 {
-    c: [i128; 6],
-    d: i128,
-}
+type Cyc9 = Z9Loc;
 
-fn gcd_i128(mut a: i128, mut b: i128) -> i128 {
-    a = a.abs();
-    b = b.abs();
-    while b != 0 {
-        let t = a % b;
-        a = b;
-        b = t;
-    }
-    a
-}
-
-fn make_cyc9(raw: &[i128], denom: i128) -> Cyc9 {
-    assert!(denom != 0);
-    let mut a = raw.to_vec();
-    if a.len() < 6 {
-        a.resize(6, 0);
-    }
-    for k in (6..a.len()).rev() {
-        let x = a[k];
-        if x == 0 {
-            continue;
-        }
-        a[k] = 0;
-        a[k - 3] -= x;
-        a[k - 6] -= x;
-    }
-    let mut g = denom.abs();
-    for &x in &a[0..6] {
-        g = gcd_i128(g, x);
-    }
-    let sign = if denom < 0 { -1 } else { 1 };
-    Cyc9 {
-        c: [
-            sign * a[0] / g,
-            sign * a[1] / g,
-            sign * a[2] / g,
-            sign * a[3] / g,
-            sign * a[4] / g,
-            sign * a[5] / g,
-        ],
-        d: sign * denom / g,
-    }
-}
-
-const CYC9_ZERO: Cyc9 = Cyc9 { c: [0; 6], d: 1 };
-const CYC9_ONE: Cyc9 = Cyc9 {
-    c: [1, 0, 0, 0, 0, 0],
-    d: 1,
-};
+const CYC9_ZERO: Cyc9 = Z9Loc::ZERO;
+const CYC9_ONE: Cyc9 = Z9Loc::ONE;
 
 fn cyc9_zeta_pow(k: i32) -> Cyc9 {
-    let e = k.rem_euclid(9) as usize;
-    let mut raw = [0i128; 9];
-    raw[e] = 1;
-    make_cyc9(&raw, 1)
+    Z9Loc::new(Z9::pow_zeta(k), 0, 0)
 }
 
 fn cyc9_add(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let mut raw = [0i128; 6];
-    for i in 0..6 {
-        raw[i] = a.c[i] * b.d + b.c[i] * a.d;
-    }
-    make_cyc9(&raw, a.d * b.d)
+    a.add(b)
 }
 
 fn cyc9_mul(a: Cyc9, b: Cyc9) -> Cyc9 {
-    let mut prod = [0i128; 11];
-    for i in 0..6 {
-        if a.c[i] == 0 {
-            continue;
-        }
-        for j in 0..6 {
-            prod[i + j] += a.c[i] * b.c[j];
-        }
-    }
-    make_cyc9(&prod, a.d * b.d)
+    a.mul(b)
 }
 
 fn cyc9_conj(a: Cyc9) -> Cyc9 {
-    let mut raw = [0i128; 9];
-    for k in 0..6 {
-        raw[(9 - k) % 9] += a.c[k];
-    }
-    make_cyc9(&raw, a.d)
+    a.conj()
 }
 
-fn is_in_zeta9_sixth_ring(a: Cyc9) -> bool {
-    let mut d = a.d;
-    while d % 2 == 0 {
-        d /= 2;
-    }
-    while d % 3 == 0 {
-        d /= 3;
-    }
-    d == 1
+fn is_in_zeta9_sixth_ring(_a: Cyc9) -> bool {
+    true
 }
 
 type Cyc9Mat = Vec<Vec<Cyc9>>;
@@ -1262,7 +1181,7 @@ fn cyc9_dag(a: &Cyc9Mat) -> Cyc9Mat {
 }
 
 fn qutrit_h() -> Cyc9Mat {
-    let pre = make_cyc9(&[-1, 0, 0, -2, 0, 0], 3);
+    let pre = Z9Loc::new(Z9([-1, 0, 0, -2, 0, 0]), 0, 1);
     let mut m = vec![vec![CYC9_ZERO; 3]; 3];
     for j in 0..3 {
         for k in 0..3 {
@@ -1427,6 +1346,7 @@ fn zx_diag_commute(a: ZxGate, b: ZxGate) -> bool {
         && matches!(b, ZxGate::Z(_, _) | ZxGate::Gadget(_, _, _))
 }
 
+#[derive(Serialize)]
 struct ZxCircuitRow {
     name: &'static str,
     n_qutrits: usize,
@@ -1771,6 +1691,7 @@ fn inverse_24port_stage(next: &[u32; 24], wake: &[StageMicroWake]) -> [u32; 24] 
     cur
 }
 
+#[derive(Serialize)]
 struct BennettRow {
     levels: usize,
     stages_t: usize,
@@ -1787,6 +1708,7 @@ struct BennettRow {
     final_output_exact: bool,
 }
 
+#[derive(Serialize)]
 struct BennettDagRow {
     tree_height: usize,
     total_nodes: usize,
@@ -2235,6 +2157,7 @@ fn validate_wgsl_shader_structure(src: &str) -> bool {
     brace_bal == 0 && paren_bal == 0 && brack_bal == 0
 }
 
+#[derive(Serialize)]
 struct CaWgslReport {
     lane_states_exhaustively_checked: usize,
     lane_involution_failures: usize,

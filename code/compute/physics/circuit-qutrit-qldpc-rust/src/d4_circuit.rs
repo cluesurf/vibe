@@ -32,7 +32,7 @@ pub fn d4_roots() -> [[i32; 4]; 24] {
 
 #[inline]
 pub fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
+    base::d4::dot4_i32(u, v)
 }
 
 #[inline]

@@ -48,6 +48,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1378,26 +1379,8 @@ function gate5LedgerAndStaticLeanAudit(root: Record<string, unknown>): void {
 }
 
 // =================================================================================================
-// GATE 6: ZERO-DEP CARGO, ZERO-PRNG RUST, 24-RULE HYGIENE & RESOURCE BUDGETS
+// GATE 6: CURATED-DEP CARGO, ZERO-PRNG RUST, 24-RULE HYGIENE & RESOURCE BUDGETS
 // =================================================================================================
-
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  let inDeps = false
-  for (const rawLine of cargoRaw.split('\n')) {
-    const trimmed = rawLine.replace(/#.*$/, '').trim()
-    if (trimmed.length === 0) continue
-    if (trimmed.startsWith('[')) {
-      inDeps =
-        trimmed === '[dependencies]' ||
-        trimmed === '[dev-dependencies]' ||
-        trimmed === '[build-dependencies]'
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`Forbidden external Cargo dependency entry: ${trimmed}`)
-    }
-  }
-}
 
 function extractLineComments(src: string): string {
   const out: string[] = []
@@ -1417,7 +1400,7 @@ function gate6HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'lorentzian-eprl-dynamical-collapse-rust/Cargo.toml')
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
@@ -1491,9 +1474,9 @@ function gate6HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   recordGate(
     'LEDC-G6',
     'Tier A/C',
-    'Zero-dep Cargo, zero-PRNG Rust, 24-rule hygiene scan & resource budgets across all 5 artifacts',
+    'Curated-dep Cargo, zero-PRNG Rust, 24-rule hygiene scan & resource budgets across all 5 artifacts',
     true,
-    `0 external Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0 leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
+    `curated Cargo deps, 0 PRNG in Rust, 0 hygiene/em-dash/en-dash/prose-semicolon/-0.0 leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<1500 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

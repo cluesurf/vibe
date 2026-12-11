@@ -27,6 +27,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const ROOT_DIR = resolve(THIS_DIR, '../..')
@@ -696,21 +697,6 @@ function stripRustComments(src: string): string {
   return chunks.join('')
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must specify edition = "2021"')
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:[\w-]+\.)*(?:dependencies|dev-dependencies|build-dependencies)\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies (found: ${line})`)
-  }
-}
-
 // =================================================================================================
 // GATE 1: PUBLIC DATASET PROVENANCE, SIZE BUDGET & SHA-256 INTEGRITY
 // =================================================================================================
@@ -1367,7 +1353,7 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'cosmology-realdata-baryogenesis-rust/Cargo.toml')
   const rustCode = stripRustComments(rustRaw)
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],
@@ -1447,9 +1433,9 @@ function gate7StaticHygiene(rawBundle: string, rawArtifact: string, artifactPath
   recordGate(
     'CRB-G7',
     'Tier A/C',
-    'Static Lean 4 (6 ASCII Theorems, 3 Active Imports), Zero-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
+    'Static Lean 4 (6 ASCII Theorems, 3 Active Imports), Curated-Dep/Zero-PRNG Rust & 24-Pattern Hygiene Audit',
     true,
-    `6/6 ASCII theorems verified, 3/3 Vibe imports active, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
+    `6/6 ASCII theorems verified, 3/3 Vibe imports active, 0 forbidden Lean constructs, curated Cargo deps, 0 PRNGs, 0 prose semicolons, 0/24 hygiene leaks across 7 owned files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<512 MB)`,
     t0,
   )
 }

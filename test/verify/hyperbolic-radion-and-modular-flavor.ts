@@ -74,6 +74,7 @@ import {
   assertMutantRejected,
   runMutantSuite,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -635,11 +636,10 @@ function gate4CrateLeanAndSmokeParity(activeData: RustResultsJson): void {
   const t0 = performance.now()
   assertAllFinite(activeData, 'activeData')
 
-  // Rust crate hygiene: empty [dependencies], #![forbid(unsafe_code)], #![deny(warnings)]
+  // Rust crate hygiene: curated standard dependencies, #![forbid(unsafe_code)], #![deny(warnings)]
   assert(existsSync(RUST_CARGO_PATH), `Missing Cargo.toml: ${RUST_CARGO_PATH}`)
   const cargoText = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depMatch = cargoText.match(/\[dependencies\]([\s\S]*?)(?:\n\[|$)/)
-  assert(depMatch !== null && depMatch[1]!.trim() === '', 'Cargo.toml [dependencies] must be empty')
+  assertCuratedRustCargoToml(cargoText, 'hyperbolic-radion-flavor-rust/Cargo.toml')
   const rustSrc = readFileSync(RUST_MAIN_PATH, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'main.rs must include #![forbid(unsafe_code)]')
   assert(rustSrc.includes('#![deny(warnings)]'), 'main.rs must include #![deny(warnings)]')
@@ -722,8 +722,8 @@ function gate4CrateLeanAndSmokeParity(activeData: RustResultsJson): void {
   recordGate(
     'HRMF-4',
     'Tier A',
-    'Zero-Dependency Rust Crate Integrity, Smoke/Full Parity & Lean 4.35.0 Grade-A Static Audit',
-    `0 external deps, #![forbid(unsafe_code)], 5/5 public Lean theorems verified (0 banned tokens, Scope + Does not prove present)`,
+    'Curated-Dependency Rust Crate Integrity, Smoke/Full Parity & Lean 4.35.0 Grade-A Static Audit',
+    `curated Rust deps, #![forbid(unsafe_code)], 5/5 public Lean theorems verified (0 banned tokens, Scope + Does not prove present)`,
     t0,
   )
 }

@@ -1,12 +1,7 @@
 [package]
 name = "reversible-fluidic-pulse-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic zero-dependency verification engine for conservative Fredkin fluidic junctions, 3-water carry and full-adder circuits, 24-port D_4 ternary honeycomb pulse routing, Gray-code Aquarius swirl capacitors versus leaky-AND controls, and exact Z[zeta_9][1/6] quantum-pulse reversal"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

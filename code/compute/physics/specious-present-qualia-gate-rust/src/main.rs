@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // =================================================================================================
 // Reversible Specious Present, R^8 Quality Space, Q = 0 Neutral-Fiber Attractors,
 // Bare-U Compilation Obstruction, and W(F_4)-Invariant Architecture II Coherence Gate
@@ -18,16 +21,20 @@
 //           across vacuum, thermal bath, decohered bubble, low-binding pure state, and pure
 //           autonomous laminar bubble, with exact 0.0 drift across all 1,152 elements of W(F_4).
 //
-// Pure Rust std only (zero external crates, zero PRNGs, 100% deterministic).
+// Backed by workspace `base`, `clap`, `serde`, `serde_json` (zero PRNGs, 100% deterministic).
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::{Serialize, Serializer};
 use std::collections::{HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
-use std::process;
+use std::sync::OnceLock;
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -45,88 +52,13 @@ impl RunMode {
     }
 }
 
-struct Config {
-    mode: RunMode,
-    out_path: String,
+fn serialize_u128_str<S: Serializer>(v: &u128, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&v.to_string())
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = Some(RunMode::Smoke),
-            "--full" => mode = Some(RunMode::Full),
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires smoke or full".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!("error: invalid --mode '{other}', expected smoke|full"));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: [--smoke | --full | --mode smoke|full] [--out <path>]"
-                ));
-            }
-        }
-        i += 1;
-    }
-
-    let mode = mode.unwrap_or(RunMode::Full);
-    let out_path = out_path.unwrap_or_else(|| match mode {
-        RunMode::Smoke => "results-smoke.json".to_string(),
-        RunMode::Full => "results-full.json".to_string(),
-    });
-    Ok(Config { mode, out_path })
-}
-
-#[inline]
-fn check_finite(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 detected: {x}");
-    if x == 0.0 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 || v.abs() < 1e-16 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.15}");
-        if s == "-0.000000000000000" || s == "0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12e}")
-    }
+fn d4_roots() -> &'static [[i32; 4]] {
+    static ROOTS: OnceLock<Vec<[i32; 4]>> = OnceLock::new();
+    ROOTS.get_or_init(d4_roots_24)
 }
 
 // =================================================================================================
@@ -182,7 +114,7 @@ fn deterministic_stimulus(t: usize) -> u8 {
     (a % 3) as u8
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct SpeciousPresentRow {
     width_w: usize,
     effective_tau: usize,
@@ -202,15 +134,15 @@ struct SpeciousPresentRow {
     roundtrip_inverse_errs: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct PartAResult {
-    widths_tested: Vec<SpeciousPresentRow>,
     markov_w1_distinct_histories_collide: bool,
     markov_w1_lag1_separable: bool,
     w2_lag1_separable: bool,
     cusp_shell_d1_capacity: u64,
     cusp_shell_d2_capacity: u64,
     cusp_shell_d3_capacity: u64,
+    widths_tested: Vec<SpeciousPresentRow>,
 }
 
 fn run_part_a(mode: RunMode) -> PartAResult {
@@ -418,42 +350,13 @@ fn valence_mean9(v: &[f64; 9]) -> f64 {
     s / 9.0
 }
 
-// Canonical 24 roots of D_4 matching Vibe.Base.D4.root24.
-const D4_ROOTS: [[i32; 4]; 24] = [
-    [1, 1, 0, 0],
-    [1, -1, 0, 0],
-    [-1, 1, 0, 0],
-    [-1, -1, 0, 0],
-    [1, 0, 1, 0],
-    [1, 0, -1, 0],
-    [-1, 0, 1, 0],
-    [-1, 0, -1, 0],
-    [1, 0, 0, 1],
-    [1, 0, 0, -1],
-    [-1, 0, 0, 1],
-    [-1, 0, 0, -1],
-    [0, 1, 1, 0],
-    [0, 1, -1, 0],
-    [0, -1, 1, 0],
-    [0, -1, -1, 0],
-    [0, 1, 0, 1],
-    [0, 1, 0, -1],
-    [0, -1, 0, 1],
-    [0, -1, 0, -1],
-    [0, 0, 1, 1],
-    [0, 0, 1, -1],
-    [0, 0, -1, 1],
-    [0, 0, -1, -1],
-];
-
 fn d4_dot(a: usize, b: usize) -> i32 {
-    let ra = D4_ROOTS[a];
-    let rb = D4_ROOTS[b];
-    ra[0] * rb[0] + ra[1] * rb[1] + ra[2] * rb[2] + ra[3] * rb[3]
+    let roots = d4_roots();
+    dot4_i32(roots[a], roots[b])
 }
 
 fn find_d4_root(v: [i32; 4]) -> usize {
-    for (idx, &r) in D4_ROOTS.iter().enumerate() {
+    for (idx, &r) in d4_roots().iter().enumerate() {
         if r == v {
             return idx;
         }
@@ -484,7 +387,7 @@ fn generate_wf4_group() -> Vec<[u8; 24]> {
     let mut g4 = [0u8; 24];
 
     for i in 0..24 {
-        let r = D4_ROOTS[i];
+        let r = d4_roots()[i];
         g1[i] = find_d4_root([r[1], r[0], r[2], r[3]]) as u8;
         g2[i] = find_d4_root([r[0], r[2], r[1], r[3]]) as u8;
         g3[i] = find_d4_root([r[0], r[1], -r[2], r[3]]) as u8;
@@ -607,13 +510,13 @@ fn canonical_motifs() -> [(&'static str, [i32; 24]); 4] {
     // 3. Clustered coherent: +1 on x_0 = +1 octahedron (6), -1 on x_0 = -1 octahedron (6), 0 on equator (12)
     let mut clustered = [0i32; 24];
     for i in 0..24 {
-        clustered[i] = D4_ROOTS[i][0];
+        clustered[i] = d4_roots()[i][0];
     }
 
     // 4. Banded polarized: +1 on 12 lexicographically positive D_4 roots, -1 on 12 negative roots
     let mut banded = [0i32; 24];
     for i in 0..24 {
-        let r = D4_ROOTS[i];
+        let r = d4_roots()[i];
         let first_nz = if r[0] != 0 {
             r[0]
         } else if r[1] != 0 {
@@ -634,7 +537,7 @@ fn canonical_motifs() -> [(&'static str, [i32; 24]); 4] {
     ]
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct MotifAuditRow {
     name: &'static str,
     charge_q: i32,
@@ -644,7 +547,7 @@ struct MotifAuditRow {
     wf4_max_frust_drift: i32,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct PartBResult {
     basis_max_orthogonality_err: f64,
     quality_axes_max_abs_valence: f64,
@@ -655,14 +558,17 @@ struct PartBResult {
     hue_harm_cross_inner_max: f64,
     multisensory_max_pythagorean_err: f64,
     ordered_60deg_pairs: usize,
+    #[serde(serialize_with = "serialize_u128_str")]
     q0_fiber_cardinality_dp: u128,
+    #[serde(serialize_with = "serialize_u128_str")]
     q0_fiber_cardinality_multinomial: u128,
+    #[serde(serialize_with = "serialize_u128_str")]
     total_ternary_configs: u128,
     q0_fiber_fraction: f64,
     wf4_group_order: usize,
     wf4_dot_preservation_violations: usize,
-    motifs: Vec<MotifAuditRow>,
     motifs_strictly_separated: bool,
+    motifs: Vec<MotifAuditRow>,
 }
 
 fn run_part_b(wf4: &[[u8; 24]]) -> PartBResult {
@@ -866,7 +772,7 @@ fn build_adj60_mat() -> Vec<f64> {
     m
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct GateRegimeRow {
     regime: &'static str,
     b_int: f64,
@@ -880,7 +786,7 @@ struct GateRegimeRow {
     wf4_gate_decision_flips: usize,
 }
 
-#[derive(Debug)]
+#[derive(Debug, Serialize)]
 struct PartCResult {
     densities_audited: Vec<usize>,
     bare_u_cross_line_parity_flips_all_k: usize,
@@ -890,10 +796,10 @@ struct PartCResult {
     c_mix_rat_interline_prob: f64,
     p_min_threshold: f64,
     wf4_elements_swept: usize,
-    regimes: Vec<GateRegimeRow>,
     max_wf4_purity_drift_global: f64,
     max_wf4_b_int_drift_global: f64,
     total_wf4_gate_flips: usize,
+    regimes: Vec<GateRegimeRow>,
 }
 
 fn run_part_c(wf4: &[[u8; 24]]) -> PartCResult {
@@ -965,10 +871,11 @@ fn run_part_c(wf4: &[[u8; 24]]) -> PartCResult {
     let mut psi_plus = [0.0f64; 24];
     let mut psi_minus = [0.0f64; 24];
     let inv_s6 = 1.0 / (6.0f64).sqrt();
+    let roots = d4_roots();
     for i in 0..24 {
-        if D4_ROOTS[i][0] == 1 {
+        if roots[i][0] == 1 {
             psi_plus[i] = inv_s6;
-        } else if D4_ROOTS[i][0] == -1 {
+        } else if roots[i][0] == -1 {
             psi_minus[i] = inv_s6;
         }
     }
@@ -1061,240 +968,48 @@ fn run_part_c(wf4: &[[u8; 24]]) -> PartCResult {
 // JSON SERIALIZATION
 // =================================================================================================
 
-fn build_json(
-    mode: RunMode,
+#[derive(Serialize)]
+struct SpeciousPresentReport<'a> {
+    suite: &'static str,
+    mode: &'static str,
     elapsed_ms: f64,
-    part_a: &PartAResult,
-    part_b: &PartBResult,
-    part_c: &PartCResult,
-) -> String {
-    let mut s = String::with_capacity(8192);
-    s.push_str("{\n");
-    s.push_str("  \"suite\": \"specious-present-qualia-and-agency-gate\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    s.push_str("  \"part_a_specious_present_temporal_binding\": {\n");
-    s.push_str(&format!(
-        "    \"markov_w1_distinct_histories_collide\": {},\n",
-        part_a.markov_w1_distinct_histories_collide
-    ));
-    s.push_str(&format!(
-        "    \"markov_w1_lag1_separable\": {},\n",
-        part_a.markov_w1_lag1_separable
-    ));
-    s.push_str(&format!("    \"w2_lag1_separable\": {},\n", part_a.w2_lag1_separable));
-    s.push_str(&format!("    \"cusp_shell_d1_capacity\": {},\n", part_a.cusp_shell_d1_capacity));
-    s.push_str(&format!("    \"cusp_shell_d2_capacity\": {},\n", part_a.cusp_shell_d2_capacity));
-    s.push_str(&format!("    \"cusp_shell_d3_capacity\": {},\n", part_a.cusp_shell_d3_capacity));
-    s.push_str("    \"widths_tested\": [\n");
-    for (idx, row) in part_a.widths_tested.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"width_w\": {},\n", row.width_w));
-        s.push_str(&format!("        \"effective_tau\": {},\n", row.effective_tau));
-        s.push_str(&format!("        \"exhaustive_audited\": {},\n", row.exhaustive_audited));
-        s.push_str(&format!(
-            "        \"exhaustive_state_count\": {},\n",
-            row.exhaustive_state_count
-        ));
-        s.push_str(&format!("        \"bijection_collisions\": {},\n", row.bijection_collisions));
-        s.push_str(&format!("        \"inverse_mismatches\": {},\n", row.inverse_mismatches));
-        s.push_str(&format!("        \"unitarity_frob_err\": {},\n", fmt_exp(row.unitarity_frob_err)));
-        s.push_str(&format!("        \"horizon_beats\": {},\n", row.horizon_beats));
-        s.push_str(&format!(
-            "        \"open_sink_lookback_checks\": {},\n",
-            row.open_sink_lookback_checks
-        ));
-        s.push_str(&format!(
-            "        \"open_sink_lookback_exact\": {},\n",
-            row.open_sink_lookback_exact
-        ));
-        s.push_str(&format!("        \"open_sink_fidelity\": {},\n", fmt_f64(row.open_sink_fidelity)));
-        s.push_str(&format!("        \"closed_box_capacity\": {},\n", row.closed_box_capacity));
-        s.push_str(&format!(
-            "        \"closed_box_lookback_checks\": {},\n",
-            row.closed_box_lookback_checks
-        ));
-        s.push_str(&format!(
-            "        \"closed_box_lookback_exact\": {},\n",
-            row.closed_box_lookback_exact
-        ));
-        s.push_str(&format!("        \"closed_box_fidelity\": {},\n", fmt_f64(row.closed_box_fidelity)));
-        s.push_str(&format!("        \"roundtrip_inverse_errs\": {}\n", row.roundtrip_inverse_errs));
-        if idx + 1 < part_a.widths_tested.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"part_b_r8_quality_and_neutral_fiber\": {\n");
-    s.push_str(&format!(
-        "    \"basis_max_orthogonality_err\": {},\n",
-        fmt_exp(part_b.basis_max_orthogonality_err)
-    ));
-    s.push_str(&format!(
-        "    \"quality_axes_max_abs_valence\": {},\n",
-        fmt_exp(part_b.quality_axes_max_abs_valence)
-    ));
-    s.push_str(&format!("    \"hue_circle_points\": {},\n", part_b.hue_circle_points));
-    s.push_str(&format!(
-        "    \"hue_circle_max_valence_err\": {},\n",
-        fmt_exp(part_b.hue_circle_max_valence_err)
-    ));
-    s.push_str(&format!(
-        "    \"hue_circle_max_norm_err\": {},\n",
-        fmt_exp(part_b.hue_circle_max_norm_err)
-    ));
-    s.push_str(&format!(
-        "    \"hue_circle_max_c_inversion_err\": {},\n",
-        fmt_exp(part_b.hue_circle_max_c_inversion_err)
-    ));
-    s.push_str(&format!(
-        "    \"hue_harm_cross_inner_max\": {},\n",
-        fmt_exp(part_b.hue_harm_cross_inner_max)
-    ));
-    s.push_str(&format!(
-        "    \"multisensory_max_pythagorean_err\": {},\n",
-        fmt_exp(part_b.multisensory_max_pythagorean_err)
-    ));
-    s.push_str(&format!("    \"ordered_60deg_pairs\": {},\n", part_b.ordered_60deg_pairs));
-    s.push_str(&format!(
-        "    \"q0_fiber_cardinality_dp\": \"{}\",\n",
-        part_b.q0_fiber_cardinality_dp
-    ));
-    s.push_str(&format!(
-        "    \"q0_fiber_cardinality_multinomial\": \"{}\",\n",
-        part_b.q0_fiber_cardinality_multinomial
-    ));
-    s.push_str(&format!(
-        "    \"total_ternary_configs\": \"{}\",\n",
-        part_b.total_ternary_configs
-    ));
-    s.push_str(&format!("    \"q0_fiber_fraction\": {},\n", fmt_f64(part_b.q0_fiber_fraction)));
-    s.push_str(&format!("    \"wf4_group_order\": {},\n", part_b.wf4_group_order));
-    s.push_str(&format!(
-        "    \"wf4_dot_preservation_violations\": {},\n",
-        part_b.wf4_dot_preservation_violations
-    ));
-    s.push_str(&format!(
-        "    \"motifs_strictly_separated\": {},\n",
-        part_b.motifs_strictly_separated
-    ));
-    s.push_str("    \"motifs\": [\n");
-    for (idx, m) in part_b.motifs.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"name\": \"{}\",\n", m.name));
-        s.push_str(&format!("        \"charge_q\": {},\n", m.charge_q));
-        s.push_str(&format!("        \"active_slots\": {},\n", m.active_slots));
-        s.push_str(&format!("        \"e_frust\": {},\n", m.e_frust));
-        s.push_str(&format!("        \"wf4_max_q_drift\": {},\n", m.wf4_max_q_drift));
-        s.push_str(&format!("        \"wf4_max_frust_drift\": {}\n", m.wf4_max_frust_drift));
-        if idx + 1 < part_b.motifs.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"part_c_compilation_obstruction_and_agency_gate\": {\n");
-    let dens_str: Vec<String> = part_c.densities_audited.iter().map(|d| d.to_string()).collect();
-    s.push_str(&format!("    \"densities_audited\": [{}],\n", dens_str.join(", ")));
-    s.push_str(&format!(
-        "    \"bare_u_cross_line_parity_flips_all_k\": {},\n",
-        part_c.bare_u_cross_line_parity_flips_all_k
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_reachable_cross_line_agency_gates\": {},\n",
-        part_c.bare_u_reachable_cross_line_agency_gates
-    ));
-    s.push_str(&format!(
-        "    \"c_mix_rat_unitary_err\": {},\n",
-        fmt_exp(part_c.c_mix_rat_unitary_err)
-    ));
-    s.push_str(&format!(
-        "    \"c_mix_rat_vacuum_err\": {},\n",
-        fmt_exp(part_c.c_mix_rat_vacuum_err)
-    ));
-    s.push_str(&format!(
-        "    \"c_mix_rat_interline_prob\": {},\n",
-        fmt_f64(part_c.c_mix_rat_interline_prob)
-    ));
-    s.push_str(&format!("    \"p_min_threshold\": {},\n", fmt_f64(part_c.p_min_threshold)));
-    s.push_str(&format!("    \"wf4_elements_swept\": {},\n", part_c.wf4_elements_swept));
-    s.push_str(&format!(
-        "    \"max_wf4_purity_drift_global\": {},\n",
-        fmt_exp(part_c.max_wf4_purity_drift_global)
-    ));
-    s.push_str(&format!(
-        "    \"max_wf4_b_int_drift_global\": {},\n",
-        fmt_exp(part_c.max_wf4_b_int_drift_global)
-    ));
-    s.push_str(&format!(
-        "    \"total_wf4_gate_flips\": {},\n",
-        part_c.total_wf4_gate_flips
-    ));
-    s.push_str("    \"regimes\": [\n");
-    for (idx, r) in part_c.regimes.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"regime\": \"{}\",\n", r.regime));
-        s.push_str(&format!("        \"b_int\": {},\n", fmt_f64(r.b_int)));
-        s.push_str(&format!("        \"e_ext\": {},\n", fmt_f64(r.e_ext)));
-        s.push_str(&format!("        \"purity\": {},\n", fmt_f64(r.purity)));
-        s.push_str(&format!("        \"p_min\": {},\n", fmt_f64(r.p_min)));
-        s.push_str(&format!("        \"gate_active\": {},\n", r.gate_active));
-        s.push_str(&format!(
-            "        \"fork_size_lower_bound\": {},\n",
-            r.fork_size_lower_bound
-        ));
-        s.push_str(&format!(
-            "        \"wf4_max_purity_drift\": {},\n",
-            fmt_exp(r.wf4_max_purity_drift)
-        ));
-        s.push_str(&format!(
-            "        \"wf4_max_b_int_drift\": {},\n",
-            fmt_exp(r.wf4_max_b_int_drift)
-        ));
-        s.push_str(&format!(
-            "        \"wf4_gate_decision_flips\": {}\n",
-            r.wf4_gate_decision_flips
-        ));
-        if idx + 1 < part_c.regimes.len() {
-            s.push_str("      },\n");
-        } else {
-            s.push_str("      }\n");
-        }
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    part_a_specious_present_temporal_binding: &'a PartAResult,
+    part_b_r8_quality_and_neutral_fiber: &'a PartBResult,
+    part_c_compilation_obstruction_and_agency_gate: &'a PartCResult,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args_from(&args) {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("{e}");
-            process::exit(2);
-        }
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
     };
+    let out_path_str = cli.out.unwrap_or_else(|| match mode {
+        RunMode::Smoke => "results-smoke.json".to_string(),
+        RunMode::Full => "results-full.json".to_string(),
+    });
 
     let t0 = Instant::now();
     let wf4 = generate_wf4_group();
     assert_eq!(wf4.len(), 1152, "W(F_4) must have exact order 1152");
 
-    let part_a = run_part_a(cfg.mode);
+    let part_a = run_part_a(mode);
     let part_b = run_part_b(&wf4);
     let part_c = run_part_c(&wf4);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let json = build_json(cfg.mode, elapsed_ms, &part_a, &part_b, &part_c);
-    let out_path = Path::new(&cfg.out_path);
+    let report = SpeciousPresentReport {
+        suite: "specious-present-qualia-and-agency-gate",
+        mode: mode.as_str(),
+        elapsed_ms,
+        part_a_specious_present_temporal_binding: &part_a,
+        part_b_r8_quality_and_neutral_fiber: &part_b,
+        part_c_compilation_obstruction_and_agency_gate: &part_c,
+    };
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize JSON report");
+    let out_path = Path::new(&out_path_str);
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {
             fs::create_dir_all(parent).expect("failed to create output directory");
@@ -1304,9 +1019,9 @@ fn main() {
 
     println!(
         "specious-present-qualia-and-agency-gate ({}) finished in {:.2} ms -> {}",
-        cfg.mode.as_str(),
+        mode.as_str(),
         elapsed_ms,
-        cfg.out_path
+        out_path_str
     );
 }
 

@@ -1,10 +1,11 @@
 [package]
 name = "specious-present-qualia-gate-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Reversible specious-present temporal binding on {3,4,3,4}, R^8 quality-space opponent and consonance orbits, 24-slot Q=0 neutral-fiber frustration attractors, bare-U compilation obstruction, and W(F_4)-invariant Architecture II coherence gate"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

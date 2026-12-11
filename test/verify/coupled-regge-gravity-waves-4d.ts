@@ -23,6 +23,7 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, isAbsolute, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../..')
 const DEFAULT_RUST_FULL_PATH = resolve(
@@ -811,17 +812,7 @@ function gate5LeanHygieneAndResources(art: RustArtifact, opts: CliOptions): void
   const rustRaw = readFileSync(RUST_MAIN_PATH, 'utf8')
   const selfRaw = readFileSync(VERIFIER_SELF_PATH, 'utf8')
 
-  const depsSectionMatch = cargoRaw.match(/^\s*\[dependencies\]\s*(?:\r?\n([\s\S]*?))?(?=^\s*\[|$(?![\r\n]))/m)
-  assert(depsSectionMatch !== null, 'Rust Cargo.toml must declare empty [dependencies]')
-  const depLines = (depsSectionMatch[1] ?? '')
-    .split('\n')
-    .map((line) => line.replace(/#.*$/, '').trim())
-    .filter((line) => line.length > 0)
-  assert(depLines.length === 0, `Rust Cargo.toml [dependencies] must be empty, found: ${depLines.join(', ')}`)
-  assert(
-    !/^\s*\[(?:dev-dependencies|build-dependencies)\]/m.test(cargoRaw),
-    `Unexpected dependency section in Cargo.toml`,
-  )
+  assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const forbiddenPrngPatterns: readonly (readonly [string, RegExp])[] = [
     ['rand crate', /\brand::/i],
     ['thread_rng', /\bthread_rng\b/],

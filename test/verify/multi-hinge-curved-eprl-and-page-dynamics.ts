@@ -45,6 +45,7 @@
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_FILE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(THIS_FILE_PATH), '../..')
@@ -1748,13 +1749,12 @@ function main(): void {
   }
 
   // -----------------------------------------------------------------------------------------------
-  // GATE MHCP-7: Zero-Dep/Zero-PRNG Rust Audit, Open-Source Dossier Hygiene, & Budgets
+  // GATE MHCP-7: Curated-Dep/Zero-PRNG Rust Audit, Open-Source Dossier Hygiene, & Budgets
   // -----------------------------------------------------------------------------------------------
   {
     const t0 = performance.now()
     const cargoSrc = readFileSync(RUST_CARGO_PATH, 'utf8')
-    const depSection = cargoSrc.split('[dependencies]')[1]?.split('[')[0] ?? ''
-    assert(depSection.trim() === '', `Rust Cargo.toml must have empty [dependencies], got: ${depSection}`)
+    assertCuratedRustCargoToml(cargoSrc, 'curved-eprl-page-sink-rust/Cargo.toml')
 
     const rustSrc = readFileSync(RUST_SRC_PATH, 'utf8')
     for (const bad of ['rand::', 'StdRng', 'thread_rng', 'SystemTime::now']) {
@@ -1777,8 +1777,8 @@ function main(): void {
     recordGate(
       'MHCP-7',
       'TIER-A',
-      'Pure-Rust zero-dep/zero-PRNG audit, dossier hygiene & runtime/RSS budgets',
-      `Rust ${data.wall_time_ms.toFixed(1)} ms, 0 crates, 0 PRNG; note clean; TS ${elapsed.toFixed(1)} ms, ${(rss / 1e6).toFixed(1)} MB RSS`,
+      'Pure-Rust curated-dep/zero-PRNG audit, dossier hygiene & runtime/RSS budgets',
+      `Rust ${data.wall_time_ms.toFixed(1)} ms, curated crates, 0 PRNG; note clean; TS ${elapsed.toFixed(1)} ms, ${(rss / 1e6).toFixed(1)} MB RSS`,
       t0,
     )
   }

@@ -49,6 +49,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1099,22 +1100,8 @@ function gate3ClosedBoxVsOpenSink(art: RustArtifact): void {
 }
 
 // =================================================================================================
-// GATE 4: STATIC LEAN 4.35.0 AUDIT, ZERO-DEP CARGO, ZERO-PRNG RUST & HYGIENE SCAN
+// GATE 4: STATIC LEAN 4.35.0 AUDIT, CURATED CARGO, ZERO-PRNG RUST & HYGIENE SCAN
 // =================================================================================================
-
-function assertCargoZeroExternalDeps(cargoToml: string): void {
-  const lines = cargoToml.split('\n')
-  let inDeps = false
-  for (const raw of lines) {
-    const line = raw.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(dev-|build-)?dependencies(\..*)?\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `External dependency forbidden in Cargo.toml: ${line}`)
-  }
-}
 
 function gate4LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): void {
   const t0 = performance.now()
@@ -1169,12 +1156,12 @@ function gate4LeanRustHygieneAndBudgets(rawJson: string, artifactPath: string): 
   )
   for (const h of expectedHeadlines) assert(foundHeadlines.includes(h), `Missing theorem ${h}`)
 
-  // 3. Zero-dep Cargo & zero-PRNG Rust audit
+  // 3. Curated Cargo & zero-PRNG Rust audit
   assert(existsSync(CARGO_TOML_PATH) && existsSync(RUST_SOURCE_PATH), 'Missing Rust crate files')
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],

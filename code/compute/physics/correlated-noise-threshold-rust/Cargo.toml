@@ -1,10 +1,11 @@
 [package]
 name = "correlated-noise-threshold-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Zero-PRNG deterministic correlated non-i.i.d. bare-U noise threshold engine across [[24,1,8]]_3, B_1 [[552,25,8]]_3 (d^(0)=40), and M_64 [[1536,137,4]]_3"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

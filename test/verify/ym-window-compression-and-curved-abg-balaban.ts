@@ -48,6 +48,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { isCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
@@ -396,7 +397,14 @@ async function main(): Promise<void> {
     .filter((l) => !l.trim().startsWith('//'))
     .join('\n')
   check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
-  check('rust.zero_deps', !/\[dependencies\]\s*\n\s*[a-zA-Z]/.test(cargoSrc))
+  const curatedCargo = isCuratedRustCargoToml(cargoSrc)
+  check(
+    'rust.curated_deps',
+    curatedCargo.ok,
+    curatedCargo.disallowed.length > 0
+      ? `disallowed=${curatedCargo.disallowed.join(',')}`
+      : `editionOk=${curatedCargo.editionOk}`,
+  )
   check('lean.module_line1', leanSrc.startsWith('module\n'))
   check(
     'lean.no_sorry_axiom_lemma_unsafe',

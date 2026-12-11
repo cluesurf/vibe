@@ -1,9 +1,17 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::invert_real;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
 use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -260,7 +268,7 @@ fn dv_phys_dphi(phi: f64, lambda_c: f64, v: f64) -> f64 {
     2.0 * lambda_c * v * v * v * u3 * (4.0 + 5.0 * POT_AC * u + 6.0 * POT_BC * u2)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LatticeSnapshot {
     t: f64,
     a: f64,
@@ -278,7 +286,7 @@ struct LatticeSnapshot {
     unimod_rel_diff_v0_1e12: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct NonUnimodularGrControl {
     v0_gr: f64,
     a_end_gr: f64,
@@ -291,7 +299,7 @@ struct NonUnimodularGrControl {
     v0_1e12_over_rho_end_ratio: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct BackreactionResult {
     grid_n: usize,
     total_sites: usize,
@@ -846,8 +854,8 @@ fn run_backreaction_3p1d(grid_n: usize, _num_threads: usize) -> BackreactionResu
     //   Run A: Coupled Unimodular FRW with V_0 = 0 (ALL steps)
     //   Run B: Coupled Unimodular FRW with V_0 = 1e12 (ALL steps, exact same IC)
     //   Run C: Coupled Non-Unimodular GR control with V_0_gr = 1e4 (ALL steps, exact same IC)
-    let (run_a, run_b, gr_raw) = thread::scope(|s| {
-        let h_a = s.spawn(|| {
+    let (run_a, (run_b, gr_raw)) = rayon::join(
+        || {
             evolve_coupled_unimodular(
                 phi_init.clone(),
                 pi_init.clone(),
@@ -864,42 +872,45 @@ fn run_backreaction_3p1d(grid_n: usize, _num_threads: usize) -> BackreactionResu
                 steps,
                 true,
             )
-        });
-        let h_b = s.spawn(|| {
-            evolve_coupled_unimodular(
-                phi_init.clone(),
-                pi_init.clone(),
-                grid_n,
-                dx,
-                lambda_c,
-                v,
-                m_pl_sq,
-                rho_bg0,
-                h_start,
-                v0_shift,
-                v0_shift,
-                dt,
-                steps,
-                false,
+        },
+        || {
+            rayon::join(
+                || {
+                    evolve_coupled_unimodular(
+                        phi_init.clone(),
+                        pi_init.clone(),
+                        grid_n,
+                        dx,
+                        lambda_c,
+                        v,
+                        m_pl_sq,
+                        rho_bg0,
+                        h_start,
+                        v0_shift,
+                        v0_shift,
+                        dt,
+                        steps,
+                        false,
+                    )
+                },
+                || {
+                    evolve_coupled_gr_control(
+                        phi_init.clone(),
+                        pi_init.clone(),
+                        grid_n,
+                        dx,
+                        lambda_c,
+                        v,
+                        m_pl_sq,
+                        rho_bg0,
+                        v0_gr_control,
+                        dt,
+                        steps,
+                    )
+                },
             )
-        });
-        let h_c = s.spawn(|| {
-            evolve_coupled_gr_control(
-                phi_init.clone(),
-                pi_init.clone(),
-                grid_n,
-                dx,
-                lambda_c,
-                v,
-                m_pl_sq,
-                rho_bg0,
-                v0_gr_control,
-                dt,
-                steps,
-            )
-        });
-        (h_a.join().unwrap(), h_b.join().unwrap(), h_c.join().unwrap())
-    });
+        },
+    );
 
     // Compare full coupled dynamical trajectory (phi, a, H) across ALL steps for V_0 = 0 vs V_0 = 1e12
     let max_abs_phi_diff = run_a
@@ -1023,23 +1034,18 @@ fn r_drag_desi2024_eq5_mpc(omega_m_h2: f64, omega_b_h2: f64) -> f64 {
         * (omega_b_h2 / 0.02236).powf(-0.13)
 }
 
-/// Invert a 3x3 symmetric positive-definite matrix analytically via cofactors.
+/// Invert a 3x3 symmetric positive-definite matrix via base::linalg.
 fn invert_3x3(m: [[f64; 3]; 3]) -> [[f64; 3]; 3] {
-    let c00 = m[1][1] * m[2][2] - m[1][2] * m[2][1];
-    let c01 = -(m[1][0] * m[2][2] - m[1][2] * m[2][0]);
-    let c02 = m[1][0] * m[2][1] - m[1][1] * m[2][0];
-    let c10 = -(m[0][1] * m[2][2] - m[0][2] * m[2][1]);
-    let c11 = m[0][0] * m[2][2] - m[0][2] * m[2][0];
-    let c12 = -(m[0][0] * m[2][1] - m[0][1] * m[2][0]);
-    let c20 = m[0][1] * m[1][2] - m[0][2] * m[1][1];
-    let c21 = -(m[0][0] * m[1][2] - m[0][2] * m[1][0]);
-    let c22 = m[0][0] * m[1][1] - m[0][1] * m[1][0];
-    let det = m[0][0] * c00 + m[0][1] * c01 + m[0][2] * c02;
-    assert!(det > 0.0, "3x3 covariance matrix must be positive definite");
+    let flat = [
+        m[0][0], m[0][1], m[0][2],
+        m[1][0], m[1][1], m[1][2],
+        m[2][0], m[2][1], m[2][2],
+    ];
+    let inv = invert_real(3, &flat).expect("3x3 covariance matrix must be invertible");
     [
-        [c00 / det, c10 / det, c20 / det],
-        [c01 / det, c11 / det, c21 / det],
-        [c02 / det, c12 / det, c22 / det],
+        [inv[0], inv[1], inv[2]],
+        [inv[3], inv[4], inv[5]],
+        [inv[6], inv[7], inv[8]],
     ]
 }
 
@@ -1238,7 +1244,7 @@ impl CosmoBackground {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LikelihoodBreakdown {
     omega_m: f64,
     h: f64,
@@ -1251,6 +1257,7 @@ struct LikelihoodBreakdown {
     chi2_planck_cmb: f64,
     chi2_desi_planck: f64,
     // Strictly flat-LambdaCDM-only consistency cross-check (None for all HDE and CPL models).
+    #[serde(skip_serializing_if = "Option::is_none")]
     chi2_pantheon_om: Option<f64>,
 }
 
@@ -1528,7 +1535,7 @@ fn extract_hde_cpl_params(
     (w0_exact, wa_exact, w0_ols, wa_ols, max_cpl_err)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CProfilePoint {
     c: f64,
     w0_exact: f64,
@@ -1541,7 +1548,7 @@ struct CProfilePoint {
     h: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct BaoTracerResidual {
     tracer: &'static str,
     z_eff: f64,
@@ -1643,7 +1650,7 @@ struct CosmoObservationalResult {
     elapsed_ms: f64,
 }
 
-fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObservationalResult {
+fn run_observational_hde_suite(is_full: bool) -> CosmoObservationalResult {
     let t0 = Instant::now();
     let inv_cov_cmb = planck18_inv_cov();
     let nm_iter = if is_full { 280 } else { 140 };
@@ -1666,40 +1673,30 @@ fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObserv
     let c_grid: Vec<f64> = (0..n_grid)
         .map(|i| 0.50 + 0.80 * (i as f64) / ((n_grid - 1) as f64))
         .collect();
-    let mut profile_pts: Vec<Option<CProfilePoint>> = vec![None; n_grid];
-    let threads = num_threads.max(1).min(n_grid);
-    let chunk = (n_grid + threads - 1) / threads;
     let lcdm_chi2 = lcdm.chi2_desi_planck;
 
-    thread::scope(|s| {
-        for (tid, out_chunk) in profile_pts.chunks_mut(chunk).enumerate() {
-            let start_idx = tid * chunk;
-            let c_slice = &c_grid[start_idx..(start_idx + out_chunk.len())];
-            s.spawn(move || {
-                for (k, &c_val) in c_slice.iter().enumerate() {
-                    let fit = fit_3param_model(
-                        DarkEnergyModel::Hde { c: c_val },
-                        &inv_cov_cmb,
-                        nm_iter / 2 + 40,
-                    );
-                    let (w0_e, wa_e, _, _, _) = extract_hde_cpl_params(fit.omega_m, fit.h, c_val);
-                    out_chunk[k] = Some(CProfilePoint {
-                        c: c_val,
-                        w0_exact: w0_e,
-                        wa_exact: wa_e,
-                        chi2_desi_bao: fit.chi2_desi_bao,
-                        chi2_planck_cmb: fit.chi2_planck_cmb,
-                        chi2_desi_planck: fit.chi2_desi_planck,
-                        delta_chi2_vs_lcdm: fit.chi2_desi_planck - lcdm_chi2,
-                        omega_m: fit.omega_m,
-                        h: fit.h,
-                    });
-                }
-            });
-        }
-    });
-
-    let c_profile: Vec<CProfilePoint> = profile_pts.into_iter().map(|x| x.unwrap()).collect();
+    let c_profile: Vec<CProfilePoint> = c_grid
+        .par_iter()
+        .map(|&c_val| {
+            let fit = fit_3param_model(
+                DarkEnergyModel::Hde { c: c_val },
+                &inv_cov_cmb,
+                nm_iter / 2 + 40,
+            );
+            let (w0_e, wa_e, _, _, _) = extract_hde_cpl_params(fit.omega_m, fit.h, c_val);
+            CProfilePoint {
+                c: c_val,
+                w0_exact: w0_e,
+                wa_exact: wa_e,
+                chi2_desi_bao: fit.chi2_desi_bao,
+                chi2_planck_cmb: fit.chi2_planck_cmb,
+                chi2_desi_planck: fit.chi2_desi_planck,
+                delta_chi2_vs_lcdm: fit.chi2_desi_planck - lcdm_chi2,
+                omega_m: fit.omega_m,
+                h: fit.h,
+            }
+        })
+        .collect();
     let best_grid_pt = c_profile
         .iter()
         .min_by(|a, b| a.chi2_desi_planck.partial_cmp(&b.chi2_desi_planck).unwrap())
@@ -1822,291 +1819,136 @@ fn run_observational_hde_suite(is_full: bool, num_threads: usize) -> CosmoObserv
 }
 
 // =================================================================================================
-// JSON SERIALIZATION & STRICT CLI ARGUMENT PARSER
+// JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x.abs() < 1e-12 {
-        0.0
-    } else {
-        x
-    }
+#[derive(Serialize)]
+struct Model1CheegerJson<'a> {
+    h_cheeger_lower: f64,
+    c_fixed: f64,
+    w0_exact: f64,
+    wa_exact: f64,
+    w0_ols_z0_233: f64,
+    wa_ols_z0_233: f64,
+    cpl_max_abs_err_z0_233: f64,
+    #[serde(flatten)]
+    fit: &'a LikelihoodBreakdown,
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
-    }
-    out
+#[derive(Serialize)]
+struct Model1bAsympJson<'a> {
+    h_cheeger_asymp: f64,
+    c_fixed: f64,
+    #[serde(flatten)]
+    fit: &'a LikelihoodBreakdown,
 }
 
-fn push_fit_json(buf: &mut String, indent: &str, fit: &LikelihoodBreakdown) {
-    buf.push_str(&format!("{}\"omega_m\": {:.6},\n", indent, clean_zero(fit.omega_m)));
-    buf.push_str(&format!("{}\"h\": {:.6},\n", indent, clean_zero(fit.h)));
-    buf.push_str(&format!("{}\"omega_b_h2\": {:.7},\n", indent, clean_zero(fit.omega_b_h2)));
-    buf.push_str(&format!("{}\"r_d_mpc\": {:.4},\n", indent, clean_zero(fit.r_d_mpc)));
-    buf.push_str(&format!("{}\"r_star_mpc\": {:.4},\n", indent, clean_zero(fit.r_star_mpc)));
-    buf.push_str(&format!("{}\"cmb_r\": {:.6},\n", indent, clean_zero(fit.cmb_r)));
-    buf.push_str(&format!("{}\"cmb_la\": {:.4},\n", indent, clean_zero(fit.cmb_la)));
-    buf.push_str(&format!("{}\"chi2_desi_bao\": {:.6},\n", indent, clean_zero(fit.chi2_desi_bao)));
-    buf.push_str(&format!("{}\"chi2_planck_cmb\": {:.6},\n", indent, clean_zero(fit.chi2_planck_cmb)));
-    if let Some(chi2_pan) = fit.chi2_pantheon_om {
-        buf.push_str(&format!("{}\"chi2_desi_planck\": {:.6},\n", indent, clean_zero(fit.chi2_desi_planck)));
-        buf.push_str(&format!("{}\"chi2_pantheon_om\": {:.6}\n", indent, clean_zero(chi2_pan)));
-    } else {
-        buf.push_str(&format!("{}\"chi2_desi_planck\": {:.6}\n", indent, clean_zero(fit.chi2_desi_planck)));
-    }
+#[derive(Serialize)]
+struct Model2FreeCJson<'a> {
+    c_best: f64,
+    w0_exact: f64,
+    wa_exact: f64,
+    #[serde(flatten)]
+    fit: &'a LikelihoodBreakdown,
 }
 
-fn parse_args() -> (String, Option<String>) {
-    let args: Vec<String> = env::args().skip(1).collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-    let mut i = 0;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires a value (smoke|full)");
-                    process::exit(1);
-                }
-                let val = args[i + 1].clone();
-                if val != "smoke" && val != "full" {
-                    eprintln!("error: invalid --mode '{}' (expected smoke or full)", val);
-                    process::exit(1);
-                }
-                mode = Some(val);
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(1);
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                eprintln!("error: unrecognized argument '{}' (allowed: --mode smoke|full --out <path>)", other);
-                process::exit(1);
-            }
-        }
-    }
-    let resolved_mode = match mode {
-        Some(m) => m,
-        None => {
-            eprintln!("error: missing required --mode smoke|full");
-            process::exit(1);
-        }
-    };
-    (resolved_mode, out_path)
+#[derive(Serialize)]
+struct Model3cCplFreeJson<'a> {
+    w0_best: f64,
+    wa_best: f64,
+    #[serde(flatten)]
+    fit: &'a LikelihoodBreakdown,
 }
 
 fn main() {
     let total_t0 = Instant::now();
-    let (mode, out_path) = parse_args();
-    let is_full = mode == "full";
-    let threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4);
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let is_smoke = cli.is_smoke(false);
+    let is_full = !is_smoke;
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let out_path = cli.out;
+    let threads = rayon::current_num_threads();
 
     let grid_n = if is_full { 32usize } else { 12usize };
     let back = run_backreaction_3p1d(grid_n, threads);
-    let obs = run_observational_hde_suite(is_full, threads);
+    let obs = run_observational_hde_suite(is_full);
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", json_escape(&mode)));
-    json.push_str(&format!("  \"threads\": {},\n", threads));
-    json.push_str(&format!("  \"total_elapsed_ms\": {:.3},\n", total_ms));
-
-    json.push_str("  \"data_citations\": {\n");
-    json.push_str("    \"desi_dr1_bao\": \"DESI Collaboration (Adame et al. 2024), DESI 2024 VI: Cosmological Constraints from BAO, arXiv:2404.03002, JCAP 02 (2025) 021, DOI: 10.1088/1475-7516/2025/02/021 (Table 1, 12 data points across 7 bins with published 2x2 correlations)\",\n");
-    json.push_str("    \"planck_2018_cmb\": \"Chen, Huang & Wang (2019), Distance Priors from Planck Final Release, JCAP 02 (2019) 028, arXiv:1808.05724, DOI: 10.1088/1475-7516/2019/02/028 (derived from Planck 2018 VI, A&A 641, A6, arXiv:1807.06209)\",\n");
-    json.push_str("    \"pantheon_plus\": \"Brout et al. (2022), The Pantheon+ Analysis: Cosmological Constraints, ApJ 938, 110, arXiv:2202.04077, DOI: 10.3847/1538-4357/ac8e04 (flat-LambdaCDM Omega_m = 0.334 +/- 0.018 used strictly as a flat-LambdaCDM consistency cross-check; published joint DESI+CMB+Pantheon+ CPL 1D marginals w_0 = -0.827 +/- 0.063, w_a = -0.75 +0.29/-0.25 from arXiv:2404.03002 Table 3)\"\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"backreaction_3p1d\": {\n");
-    json.push_str(&format!("    \"grid_n\": {},\n", back.grid_n));
-    json.push_str(&format!("    \"total_sites\": {},\n", back.total_sites));
-    json.push_str(&format!("    \"box_l\": {:.6},\n", clean_zero(back.box_l)));
-    json.push_str(&format!("    \"lambda_coupling\": {:.6},\n", clean_zero(back.lambda_coupling)));
-    json.push_str(&format!("    \"vev_v\": {:.6},\n", clean_zero(back.vev_v)));
-    json.push_str(&format!("    \"wall_width\": {:.6},\n", clean_zero(back.wall_width)));
-    json.push_str(&format!("    \"bubble_radius_mean\": {:.6},\n", clean_zero(back.bubble_radius_mean)));
-    json.push_str(&format!("    \"m_false_vac\": {:.6},\n", clean_zero(back.m_false_vac)));
-    json.push_str(&format!("    \"m_true_vac\": {:.6},\n", clean_zero(back.m_true_vac)));
-    json.push_str(&format!("    \"delta_v_latent\": {:.6},\n", clean_zero(back.delta_v_latent)));
-    json.push_str(&format!("    \"m_pl_sq\": {:.6},\n", clean_zero(back.m_pl_sq)));
-    json.push_str(&format!("    \"rho_bg_init\": {:.6},\n", clean_zero(back.rho_bg_init)));
-    json.push_str(&format!("    \"inhom_init_energy_frac\": {:.6},\n", clean_zero(back.inhom_init_energy_frac)));
-    json.push_str(&format!("    \"v0_test_shift\": {:.6e},\n", back.v0_test_shift));
-    json.push_str(&format!("    \"a_start\": {:.6},\n", clean_zero(back.a_start)));
-    json.push_str(&format!("    \"a_end\": {:.6},\n", clean_zero(back.a_end)));
-    json.push_str(&format!("    \"h_start\": {:.6},\n", clean_zero(back.h_start)));
-    json.push_str(&format!("    \"h_end\": {:.6},\n", clean_zero(back.h_end)));
-    json.push_str(&format!("    \"t_end\": {:.6},\n", clean_zero(back.t_end)));
-    json.push_str(&format!("    \"steps\": {},\n", back.steps));
-    json.push_str(&format!("    \"dt\": {:.8},\n", clean_zero(back.dt)));
-    json.push_str(&format!("    \"rho_pot_frac_init\": {:.6},\n", clean_zero(back.rho_pot_frac_init)));
-    json.push_str(&format!("    \"w_init\": {:.6},\n", clean_zero(back.w_init)));
-    json.push_str(&format!("    \"true_vac_frac_init\": {:.6},\n", clean_zero(back.true_vac_frac_init)));
-    json.push_str(&format!("    \"true_vac_frac_end\": {:.6},\n", clean_zero(back.true_vac_frac_end)));
-    json.push_str(&format!("    \"w_eff_late_mean\": {:.6},\n", clean_zero(back.w_eff_late_mean)));
-    json.push_str(&format!("    \"rho_decay_log_slope\": {:.6},\n", clean_zero(back.rho_decay_log_slope)));
-    json.push_str(&format!("    \"comoving_rho_a4_late_ratio\": {:.6},\n", clean_zero(back.comoving_rho_a4_late_ratio)));
-    json.push_str(&format!("    \"total_dilution_ratio\": {:.8e},\n", back.total_dilution_ratio));
-    json.push_str(&format!("    \"max_friedmann_constraint_rel_err\": {:.6e},\n", back.max_friedmann_constraint_rel_err));
-    json.push_str(&format!("    \"max_abs_phi_diff_v0_1e12\": {:.6e},\n", back.max_abs_phi_diff_v0_1e12));
-    json.push_str(&format!("    \"max_abs_a_diff_v0_1e12\": {:.6e},\n", back.max_abs_a_diff_v0_1e12));
-    json.push_str(&format!("    \"max_abs_h_diff_v0_1e12\": {:.6e},\n", back.max_abs_h_diff_v0_1e12));
-    json.push_str(&format!("    \"max_unimodular_rel_diff_v0_1e12\": {:.6e},\n", back.max_unimodular_rel_diff_v0_1e12));
-    json.push_str(&format!("    \"non_unimodular_gr_shift_ratio\": {:.6e},\n", back.non_unimodular_gr_shift_ratio));
-    json.push_str("    \"gr_control\": {\n");
-    json.push_str(&format!("      \"v0_gr\": {:.6e},\n", back.gr_control.v0_gr));
-    json.push_str(&format!("      \"a_end_gr\": {:.6e},\n", back.gr_control.a_end_gr));
-    json.push_str(&format!("      \"h_end_gr\": {:.6},\n", clean_zero(back.gr_control.h_end_gr)));
-    json.push_str(&format!("      \"a_ratio_gr_over_unim\": {:.6e},\n", back.gr_control.a_ratio_gr_over_unim));
-    json.push_str(&format!("      \"w_gr_tot_late\": {:.6},\n", clean_zero(back.gr_control.w_gr_tot_late)));
-    json.push_str(&format!("      \"w_gr_inhom_late\": {:.6},\n", clean_zero(back.gr_control.w_gr_inhom_late)));
-    json.push_str(&format!("      \"true_vac_frac_end_gr\": {:.6},\n", clean_zero(back.gr_control.true_vac_frac_end_gr)));
-    json.push_str(&format!("      \"v0_1e12_h0_ratio_analytic\": {:.6e},\n", back.gr_control.v0_1e12_h0_ratio_analytic));
-    json.push_str(&format!("      \"v0_1e12_over_rho_end_ratio\": {:.6e}\n", back.gr_control.v0_1e12_over_rho_end_ratio));
-    json.push_str("    },\n");
-    json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", back.elapsed_ms));
-    json.push_str("    \"snapshots\": [\n");
-    for (idx, sn) in back.snapshots.iter().enumerate() {
-        let comma = if idx + 1 < back.snapshots.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"t\": {:.6}, \"a\": {:.6}, \"h\": {:.6}, \"rho_bg\": {:.6e}, \"rho_kin\": {:.6e}, \"rho_grad\": {:.6e}, \"rho_pot_phys\": {:.6e}, \"rho_inhom\": {:.6e}, \"p_inhom\": {:.6e}, \"w_eff\": {:.6}, \"rho_a4\": {:.6e}, \"true_vac_frac\": {:.6}, \"friedmann_rel_err\": {:.3e}, \"unimod_rel_diff_v0_1e12\": {:.3e}}}{}\n",
-            clean_zero(sn.t), clean_zero(sn.a), clean_zero(sn.h), sn.rho_bg, sn.rho_kin, sn.rho_grad, sn.rho_pot_phys, sn.rho_inhom, sn.p_inhom, clean_zero(sn.w_eff), sn.rho_a4, clean_zero(sn.true_vac_frac), sn.friedmann_rel_err, sn.unimod_rel_diff_v0_1e12, comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"hde_observational_fit\": {\n");
-    json.push_str("    \"n_data_desi_bao\": 12,\n");
-    json.push_str("    \"n_data_planck_cmb\": 3,\n");
-    json.push_str("    \"n_data_desi_planck\": 15,\n");
-    json.push_str(&format!("    \"elapsed_ms\": {:.3},\n", obs.elapsed_ms));
-
-    json.push_str("    \"model0_flat_lcdm\": {\n");
-    push_fit_json(&mut json, "      ", &obs.lcdm);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model1_hde_3434_cheeger\": {\n");
-    json.push_str(&format!("      \"h_cheeger_lower\": {:.12},\n", H_CHEEGER_LOWER));
-    json.push_str(&format!("      \"c_fixed\": {:.12},\n", obs.hde_3434_lower_c));
-    json.push_str(&format!("      \"w0_exact\": {:.8},\n", obs.hde_3434_lower_w0_exact));
-    json.push_str(&format!("      \"wa_exact\": {:.8},\n", obs.hde_3434_lower_wa_exact));
-    json.push_str(&format!("      \"w0_ols_z0_233\": {:.8},\n", obs.hde_3434_lower_w0_ols));
-    json.push_str(&format!("      \"wa_ols_z0_233\": {:.8},\n", obs.hde_3434_lower_wa_ols));
-    json.push_str(&format!("      \"cpl_max_abs_err_z0_233\": {:.6e},\n", obs.hde_3434_lower_cpl_max_err));
-    push_fit_json(&mut json, "      ", &obs.hde_3434_lower);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model1b_hde_3434_asymp\": {\n");
-    json.push_str(&format!("      \"h_cheeger_asymp\": {:.12},\n", H_CHEEGER_ASYMP));
-    json.push_str(&format!("      \"c_fixed\": {:.12},\n", obs.hde_3434_asymp_c));
-    push_fit_json(&mut json, "      ", &obs.hde_3434_asymp);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model2_hde_free_c\": {\n");
-    json.push_str(&format!("      \"c_best\": {:.8},\n", obs.hde_free_c_best));
-    json.push_str(&format!("      \"w0_exact\": {:.8},\n", obs.hde_free_c_w0_exact));
-    json.push_str(&format!("      \"wa_exact\": {:.8},\n", obs.hde_free_c_wa_exact));
-    push_fit_json(&mut json, "      ", &obs.hde_free_c_fit);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model3a_cpl_from_3434_exact\": {\n");
-    push_fit_json(&mut json, "      ", &obs.cpl_from_3434_exact);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model3b_cpl_from_3434_ols\": {\n");
-    push_fit_json(&mut json, "      ", &obs.cpl_from_3434_ols);
-    json.push_str("    },\n");
-
-    json.push_str("    \"model3c_cpl_free_desi_planck\": {\n");
-    json.push_str(&format!("      \"w0_best\": {:.6},\n", obs.cpl_free_w0));
-    json.push_str(&format!("      \"wa_best\": {:.6},\n", obs.cpl_free_wa));
-    push_fit_json(&mut json, "      ", &obs.cpl_free_fit);
-    json.push_str("    },\n");
-
-    json.push_str("    \"comparison_summary\": {\n");
-    json.push_str(&format!(
-        "      \"delta_chi2_3434_vs_lcdm_desi_planck\": {:.6},\n",
-        clean_zero(obs.delta_chi2_3434_vs_lcdm_desi_planck)
-    ));
-    json.push_str(&format!(
-        "      \"delta_chi2_free_hde_vs_lcdm\": {:.6},\n",
-        clean_zero(obs.delta_chi2_free_hde_vs_lcdm)
-    ));
-    json.push_str(&format!(
-        "      \"delta_chi2_3434_vs_free_hde\": {:.6},\n",
-        clean_zero(obs.delta_chi2_3434_vs_free_hde)
-    ));
-    json.push_str(&format!(
-        "      \"delta_chi2_cpl_free_vs_lcdm\": {:.6},\n",
-        clean_zero(obs.delta_chi2_cpl_free_vs_lcdm)
-    ));
-    json.push_str(&format!(
-        "      \"marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma\": {:.4},\n",
-        clean_zero(obs.marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma)
-    ));
-    json.push_str(&format!(
-        "      \"marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma\": {:.4}\n",
-        clean_zero(obs.marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma)
-    ));
-    json.push_str("    },\n");
-
-    json.push_str("    \"desi_tracer_residuals\": [\n");
-    for (idx, tr) in obs.desi_tracer_residuals.iter().enumerate() {
-        let comma = if idx + 1 < obs.desi_tracer_residuals.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"tracer\": \"{}\", \"z_eff\": {:.3}, \"kind\": \"{}\", \"chi2_lcdm\": {:.6}, \"chi2_hde_3434\": {:.6}}}{}\n",
-            tr.tracer, clean_zero(tr.z_eff), tr.kind, clean_zero(tr.chi2_lcdm), clean_zero(tr.chi2_hde_3434), comma
-        ));
-    }
-    json.push_str("    ],\n");
-
-    json.push_str("    \"c_profile\": [\n");
-    for (idx, pt) in obs.c_profile.iter().enumerate() {
-        let comma = if idx + 1 < obs.c_profile.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"c\": {:.4}, \"w0_exact\": {:.6}, \"wa_exact\": {:.6}, \"chi2_desi_bao\": {:.6}, \"chi2_planck_cmb\": {:.6}, \"chi2_desi_planck\": {:.6}, \"delta_chi2_vs_lcdm\": {:.6}, \"omega_m\": {:.6}, \"h\": {:.6}}}{}\n",
-            clean_zero(pt.c), clean_zero(pt.w0_exact), clean_zero(pt.wa_exact), clean_zero(pt.chi2_desi_bao), clean_zero(pt.chi2_planck_cmb), clean_zero(pt.chi2_desi_planck), clean_zero(pt.delta_chi2_vs_lcdm), clean_zero(pt.omega_m), clean_zero(pt.h), comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str("    \"tier_a_exact\": \"Coupled 3+1D false-vacuum phase-transition bubble dynamics and dynamical FRW scale factor (a(t), H(t)) are strictly invariant (< 1e-11 across all steps) under V_0 = 10^12 homogeneous UV shifts via unimodular traceless projection U_00(rho_inhom + V_0, p_inhom - V_0), while standard non-unimodular GR undergoes runaway de Sitter inflation (a_gr / a_unim >> 10^3, w_gr -> -1) that freezes the remaining false-vacuum pockets before percolation completes. In unimodular gravity, true-vacuum bubbles expand, percolate, and convert false-vacuum energy into conformal radiation (w_eff -> 1/3, rho_inhom ~ a^-4) leaving zero permanent late-time Lambda shift.\",\n");
-    json.push_str("    \"tier_b_observational_test\": \"With c = sqrt(h_R) fixed by {3,4,3,4} Cheeger non-amenability (h_R = 17/18 -> c = 0.9718, zero extra free parameters), future-event-horizon HDE predicts phantom-free quintessence today (w_0 ~ -0.89) with strictly positive CPL slope (w_a ~ +0.26 > 0). Evaluated on the exact model-independent DESI DR1 BAO + Planck 2018 CMB likelihood (Pantheon+ Omega_m kept strictly as a flat-LambdaCDM consistency cross-check), this incurs a large Delta chi^2 > 50 penalty relative to flat LambdaCDM, with a 1D marginal pull of ~+3.5 sigma on w_a using the exact DESI+CMB+Pantheon+ upper error +0.29 (w_a = -0.75 +0.29/-0.25).\",\n");
-    json.push_str("    \"tier_c_why_now_open\": \"Unimodular UV cancellation (Tier A) and holographic H^2 / R_h^-2 tracking (Tier B) eliminate the 10^120 static vacuum divergence and fix w(z) with zero extra free parameters, while the remaining observer-epoch selection factor (why observers live at t_0 ~ 13.8 Gyr with Omega_de ~ 0.685 inside Weinberg's 500/729 galaxy-formation ceiling) stays explicitly open at Tier C.\"\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "mode": mode,
+        "threads": threads,
+        "total_elapsed_ms": total_ms,
+        "data_citations": {
+            "desi_dr1_bao": "DESI Collaboration (Adame et al. 2024), DESI 2024 VI: Cosmological Constraints from BAO, arXiv:2404.03002, JCAP 02 (2025) 021, DOI: 10.1088/1475-7516/2025/02/021 (Table 1, 12 data points across 7 bins with published 2x2 correlations)",
+            "planck_2018_cmb": "Chen, Huang & Wang (2019), Distance Priors from Planck Final Release, JCAP 02 (2019) 028, arXiv:1808.05724, DOI: 10.1088/1475-7516/2019/02/028 (derived from Planck 2018 VI, A&A 641, A6, arXiv:1807.06209)",
+            "pantheon_plus": "Brout et al. (2022), The Pantheon+ Analysis: Cosmological Constraints, ApJ 938, 110, arXiv:2202.04077, DOI: 10.3847/1538-4357/ac8e04 (flat-LambdaCDM Omega_m = 0.334 +/- 0.018 used strictly as a flat-LambdaCDM consistency cross-check, published joint DESI+CMB+Pantheon+ CPL 1D marginals w_0 = -0.827 +/- 0.063, w_a = -0.75 +0.29/-0.25 from arXiv:2404.03002 Table 3)",
+        },
+        "backreaction_3p1d": back,
+        "hde_observational_fit": {
+            "n_data_desi_bao": 12,
+            "n_data_planck_cmb": 3,
+            "n_data_desi_planck": 15,
+            "elapsed_ms": obs.elapsed_ms,
+            "model0_flat_lcdm": &obs.lcdm,
+            "model1_hde_3434_cheeger": Model1CheegerJson {
+                h_cheeger_lower: H_CHEEGER_LOWER,
+                c_fixed: obs.hde_3434_lower_c,
+                w0_exact: obs.hde_3434_lower_w0_exact,
+                wa_exact: obs.hde_3434_lower_wa_exact,
+                w0_ols_z0_233: obs.hde_3434_lower_w0_ols,
+                wa_ols_z0_233: obs.hde_3434_lower_wa_ols,
+                cpl_max_abs_err_z0_233: obs.hde_3434_lower_cpl_max_err,
+                fit: &obs.hde_3434_lower,
+            },
+            "model1b_hde_3434_asymp": Model1bAsympJson {
+                h_cheeger_asymp: H_CHEEGER_ASYMP,
+                c_fixed: obs.hde_3434_asymp_c,
+                fit: &obs.hde_3434_asymp,
+            },
+            "model2_hde_free_c": Model2FreeCJson {
+                c_best: obs.hde_free_c_best,
+                w0_exact: obs.hde_free_c_w0_exact,
+                wa_exact: obs.hde_free_c_wa_exact,
+                fit: &obs.hde_free_c_fit,
+            },
+            "model3a_cpl_from_3434_exact": &obs.cpl_from_3434_exact,
+            "model3b_cpl_from_3434_ols": &obs.cpl_from_3434_ols,
+            "model3c_cpl_free_desi_planck": Model3cCplFreeJson {
+                w0_best: obs.cpl_free_w0,
+                wa_best: obs.cpl_free_wa,
+                fit: &obs.cpl_free_fit,
+            },
+            "comparison_summary": {
+                "delta_chi2_3434_vs_lcdm_desi_planck": obs.delta_chi2_3434_vs_lcdm_desi_planck,
+                "delta_chi2_free_hde_vs_lcdm": obs.delta_chi2_free_hde_vs_lcdm,
+                "delta_chi2_3434_vs_free_hde": obs.delta_chi2_3434_vs_free_hde,
+                "delta_chi2_cpl_free_vs_lcdm": obs.delta_chi2_cpl_free_vs_lcdm,
+                "marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma": obs.marginal_1d_pull_w0_vs_desi_cmb_pantheon_sigma,
+                "marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma": obs.marginal_1d_pull_wa_vs_desi_cmb_pantheon_sigma,
+            },
+            "desi_tracer_residuals": &obs.desi_tracer_residuals,
+            "c_profile": &obs.c_profile,
+        },
+        "epistemic_verdict": {
+            "tier_a_exact": "Coupled 3+1D false-vacuum phase-transition bubble dynamics and dynamical FRW scale factor (a(t), H(t)) are strictly invariant (< 1e-11 across all steps) under V_0 = 10^12 homogeneous UV shifts via unimodular traceless projection U_00(rho_inhom + V_0, p_inhom - V_0), while standard non-unimodular GR undergoes runaway de Sitter inflation (a_gr / a_unim >> 10^3, w_gr -> -1) that freezes the remaining false-vacuum pockets before percolation completes. In unimodular gravity, true-vacuum bubbles expand, percolate, and convert false-vacuum energy into conformal radiation (w_eff -> 1/3, rho_inhom ~ a^-4) leaving zero permanent late-time Lambda shift.",
+            "tier_b_observational_test": "With c = sqrt(h_R) fixed by {3,4,3,4} Cheeger non-amenability (h_R = 17/18 -> c = 0.9718, zero extra free parameters), future-event-horizon HDE predicts phantom-free quintessence today (w_0 ~ -0.89) with strictly positive CPL slope (w_a ~ +0.26 > 0). Evaluated on the exact model-independent DESI DR1 BAO + Planck 2018 CMB likelihood (Pantheon+ Omega_m kept strictly as a flat-LambdaCDM consistency cross-check), this incurs a large Delta chi^2 > 50 penalty relative to flat LambdaCDM, with a 1D marginal pull of ~+3.5 sigma on w_a using the exact DESI+CMB+Pantheon+ upper error +0.29 (w_a = -0.75 +0.29/-0.25).",
+            "tier_c_why_now_open": "Unimodular UV cancellation (Tier A) and holographic H^2 / R_h^-2 tracking (Tier B) eliminate the 10^120 static vacuum divergence and fix w(z) with zero extra free parameters, while the remaining observer-epoch selection factor (why observers live at t_0 ~ 13.8 Gyr with Omega_de ~ 0.685 inside Weinberg's 500/729 galaxy-formation ceiling) stays explicitly open at Tier C.",
+        },
+    });
+    let json_text = to_pretty_json_deterministic(&payload).expect("failed to serialize JSON");
 
     if let Some(ref path) = out_path {
         let mut f = File::create(path).unwrap_or_else(|e| {
             eprintln!("error: failed to create --out '{}': {}", path, e);
             process::exit(1);
         });
-        f.write_all(json.as_bytes()).unwrap_or_else(|e| {
+        f.write_all(json_text.as_bytes()).unwrap_or_else(|e| {
             eprintln!("error: failed to write --out '{}': {}", path, e);
             process::exit(1);
         });
     } else {
-        println!("{}", json);
+        print!("{}", json_text);
     }
 }
 

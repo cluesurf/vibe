@@ -1,12 +1,7 @@
 [package]
 name = "quenched-lorentz-self-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Single quenched multi-frame W(F4) QCA Lorentz audit, 100% microscopic discrete F3 local-automaton self-maintenance on {3,4,3,4} B2/B3 shells, and 4D D4 discrete-subgroup vs dense LPS gauge freezing dossier"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

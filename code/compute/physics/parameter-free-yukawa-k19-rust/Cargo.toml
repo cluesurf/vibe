@@ -1,12 +1,7 @@
 [package]
 name = "parameter-free-yukawa-k19-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exhaustive zero-parameter SL(2,Z) fixed-point Yukawa obstruction audit, exact Koide Q=2/3 vs PDG 2024 contrast, minimal |tau-omega| hierarchy and parameter-count bounds, and {3,4,3,4} Pell k=19 integer-flux Goldberger-Wise scan"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1

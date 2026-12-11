@@ -1,10 +1,17 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
+use base::d4::dot4_i32 as dot4;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
@@ -30,64 +37,22 @@ type Vec5 = [i128; 5];
 const BASE_CENTER: Vec5 = [0, 0, 0, 0, 1];
 const CUSP_VERTEX: Vec5 = [1, 0, 0, 0, 1];
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn abs_sq(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn abs_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::new(theta.cos(), theta.sin())
     }
 }
 
@@ -107,10 +72,6 @@ fn slot_bank_index(slot: usize) -> usize {
     } else {
         2
     }
-}
-
-fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
 }
 
 fn build_substrate() -> Substrate24 {
@@ -771,54 +732,12 @@ fn shannon_entropy(probs: &[f64]) -> f64 {
 
 fn jacobi_symmetric_eigenvalues(mat: &[Vec<f64>]) -> Vec<f64> {
     let n = mat.len();
-    let mut a = mat.to_vec();
-    for _ in 0..(80 * n * n) {
-        let mut p = 0usize;
-        let mut q = 1usize;
-        let mut max_off = 0.0f64;
-        for i in 0..n {
-            for j in (i + 1)..n {
-                let v = a[i][j].abs();
-                if v > max_off {
-                    max_off = v;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        let app = a[p][p];
-        let aqq = a[q][q];
-        let apq = a[p][q];
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        for k in 0..n {
-            if k != p && k != q {
-                let akp = a[k][p];
-                let akq = a[k][q];
-                let nkp = c * akp - s * akq;
-                let nkq = s * akp + c * akq;
-                a[k][p] = nkp;
-                a[p][k] = nkp;
-                a[k][q] = nkq;
-                a[q][k] = nkq;
-            }
-        }
-        a[p][p] = app - t * apq;
-        a[q][q] = aqq + t * apq;
-        a[p][q] = 0.0;
-        a[q][p] = 0.0;
+    let mut flat = Vec::with_capacity(n * n);
+    for row in mat {
+        flat.extend_from_slice(row);
     }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i][i]).collect();
-    vals.sort_by(|x, y| y.total_cmp(x));
+    let mut vals = symmetric_eigenvalues(n, &flat);
+    vals.reverse();
     vals
 }
 
@@ -2056,6 +1975,22 @@ fn run_no_signaling_audit() -> NoSignalingSummary {
 // 10. JSON SERIALIZATION & ENTRYPOINT
 // =================================================================================================
 
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run smoke mode (--smoke)
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Run full mode (--full)
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Execution mode (--mode smoke|full)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Output directory (--out-dir <path>)
+    #[arg(long = "out-dir")]
+    out_dir: Option<PathBuf>,
+}
+
 fn run_mode_and_write(sub: &Substrate24, mode: &str, out_path: &PathBuf) {
     let t0 = Instant::now();
     let full = mode == "full";
@@ -2076,157 +2011,148 @@ fn run_mode_and_write(sub: &Substrate24, mode: &str, out_path: &PathBuf) {
     let ns = run_no_signaling_audit();
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut out = String::new();
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    out.push_str(&format!("  \"elapsedMs\": {:.3},\n", elapsed_ms));
-    out.push_str(&format!(
-        "  \"autopilot\": {{\"casesChecked\": {}, \"maxStretch\": {:.12}, \"meanStretch\": {:.12}, \"allExactMatches\": {}, \"allHyperboloidExact\": {}, \"routingTableEntries\": {}}},\n",
-        auto.cases_checked,
-        auto.max_stretch,
-        auto.mean_stretch,
-        auto.all_exact_matches,
-        auto.all_hyperboloid_exact,
-        auto.routing_table_entries
-    ));
+    let dts_rows_json: Vec<serde_json::Value> = dts_rows
+        .iter()
+        .map(|row| {
+            json!({
+                "huskSeparationR": row.r,
+                "huskWalkHops": row.husk_walk_hops,
+                "exactHyperbolicDist": row.exact_hyp_dist,
+                "optimalDiveDepth": row.optimal_d,
+                "deepLateralHops": row.deep_lateral_hops,
+                "dtsTotalHops": row.dts_total_hops,
+                "hopReductionFactor": row.hop_reduction_factor,
+                "cuspShellCount": row.cusp_shell_count,
+                "minFocusingBitsLower": row.min_focusing_bits_lower,
+                "minFocusingBitsExact": row.min_focusing_bits_exact,
+                "unguidedGeometricDilution": row.unguided_geometric_dilution,
+                "unguidedWalkDecay": row.unguided_walk_decay,
+                "steeredWaveguideSurvival": row.steered_waveguide_survival,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"dts\": {\n    \"rows\": [\n");
-    for (idx, row) in dts_rows.iter().enumerate() {
-        let comma = if idx + 1 < dts_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"huskSeparationR\": {}, \"huskWalkHops\": {}, \"exactHyperbolicDist\": {:.12}, \"optimalDiveDepth\": {}, \"deepLateralHops\": {}, \"dtsTotalHops\": {}, \"hopReductionFactor\": {:.12}, \"cuspShellCount\": {}, \"minFocusingBitsLower\": {:.12}, \"minFocusingBitsExact\": {:.12}, \"unguidedGeometricDilution\": {:.15e}, \"unguidedWalkDecay\": {:.15e}, \"steeredWaveguideSurvival\": {:.12}}}{comma}\n",
-            row.r,
-            row.husk_walk_hops,
-            row.exact_hyp_dist,
-            row.optimal_d,
-            row.deep_lateral_hops,
-            row.dts_total_hops,
-            row.hop_reduction_factor,
-            row.cusp_shell_count,
-            row.min_focusing_bits_lower,
-            row.min_focusing_bits_exact,
-            row.unguided_geometric_dilution,
-            row.unguided_walk_decay,
-            row.steered_waveguide_survival
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!(
-        "    \"walkComparison\": {{\"steps\": {}, \"steeredTargetProb\": {:.12}, \"unguidedTargetProb\": {:.15e}, \"unguidedOriginReturnProb\": {:.15e}, \"steeredMaxNormErr\": {:.15e}, \"unguidedMaxNormErr\": {:.15e}, \"focusingGainRatio\": {:.6}}}\n  }},\n",
-        walk.steps,
-        walk.steered_target_prob,
-        walk.unguided_target_prob,
-        walk.unguided_origin_return_prob,
-        walk.steered_max_norm_err,
-        walk.unguided_max_norm_err,
-        walk.focusing_gain_ratio
-    ));
+    let depth_sweep_json: Vec<serde_json::Value> = warp
+        .depth_sweep
+        .iter()
+        .map(|s| {
+            json!({
+                "bulkDepthD": s.depth_d,
+                "warpFactor": s.warp_factor,
+                "horosphereLiftZeff": s.z_eff,
+                "centralPotentialPhi": s.central_phi,
+                "centralRedshiftZgrav": s.central_redshift,
+                "reggeCentralDeficitRad": s.regge_deficit,
+                "rk4DeflectionRad": s.rk4_deflection,
+                "analyticDeflectionRad": s.analytic_deflection,
+                "lensingParityErr": s.parity_err,
+            })
+        })
+        .collect();
 
-    out.push_str(&format!(
-        "  \"slipstream\": {{\"totalSquaresChecked\": {}, \"allCrossBank\": {}, \"allEndpointsExact\": {}, \"allBlockedDocksAvoided\": {}, \"allHolonomiesClosed\": {}, \"maxExtraHopPenalty\": {}, \"fluxPerPlaquetteRad\": {:.12}, \"maxPhaseAccountingErr\": {:.15e}, \"multiObstacleTotalHopsSlipstream\": {}, \"multiObstacleTotalHopsNaiveBacktrack\": {}}},\n",
-        slip.total_squares_checked,
-        slip.all_cross_bank,
-        slip.all_endpoints_exact,
-        slip.all_blocked_docks_avoided,
-        slip.all_holonomies_closed,
-        slip.max_extra_hop_penalty,
-        slip.flux_per_plaquette_rad,
-        slip.max_phase_accounting_err,
-        slip.multi_obstacle_slipstream_hops,
-        slip.multi_obstacle_naive_hops
-    ));
-
-    out.push_str(&format!(
-        "  \"wakeRudder\": {{\"ticks\": {}, \"coldConeCount\": {}, \"hotConesAvoided\": {}, \"bankBalance\": [{}, {}, {}], \"finalHuskExcitationActive\": {:.12}, \"finalHuskExcitationBlind\": {:.12}, \"finalHuskExcitationSealedBox\": {:.12}, \"activeHuskCoherence\": {:.12}, \"sealedBoxHuskCoherence\": {:.12}, \"maxUnitarityErr\": {:.15e}, \"maxNormErr\": {:.15e}, \"globalEntropyDrift\": {:.15e}}},\n",
-        wake.ticks,
-        wake.cold_cone_count,
-        wake.hot_cones_avoided,
-        wake.bank_balance[0],
-        wake.bank_balance[1],
-        wake.bank_balance[2],
-        wake.final_husk_excitation_active,
-        wake.final_husk_excitation_blind,
-        wake.final_husk_excitation_sealed_box,
-        wake.active_husk_coherence,
-        wake.sealed_box_husk_coherence,
-        wake.max_unitarity_err,
-        wake.max_norm_err,
-        wake.global_entropy_drift
-    ));
-
-    out.push_str(&format!(
-        "  \"lookahead\": {{\"steps\": {}, \"lookaheadHorizonK\": {}, \"maxRewindDrift\": {:.15e}, \"surferTrappedEntries\": {}, \"greedyTrappedEntries\": {}, \"surferViableFraction\": {:.12}, \"surferReachedGoal\": {}, \"minSurferVout\": {:.12}, \"minGreedyVout\": {:.12}}},\n",
-        look.steps,
-        look.lookahead_k,
-        look.max_rewind_drift,
-        look.surfer_trapped_entries,
-        look.greedy_trapped_entries,
-        look.surfer_viable_fraction,
-        look.surfer_reached_goal,
-        look.min_surfer_vout,
-        look.min_greedy_vout
-    ));
-
-    out.push_str(&format!(
-        "  \"couplerHolographic\": {{\"epistemicTier\": \"Tier A\", \"codeParams\": \"[[24, 1, 8]]_3\", \"stabilizerRank\": {}, \"isotropyDefects\": {}, \"logicalCommutationMod3\": {}, \"erasure7PatternsTested\": {}, \"erasure7RecoveredCount\": {}, \"erasure8LogicalSupportBlocked\": {}}},\n",
-        holo.stabilizer_rank,
-        holo.isotropy_defects,
-        holo.logical_commutation_mod3,
-        holo.erasure7_tested,
-        holo.erasure7_recovered,
-        holo.erasure8_blocked
-    ));
-
-    out.push_str(&format!(
-        "  \"couplerCooling\": {{\"epistemicTier\": \"Tier A/B\", \"ticks\": {}, \"meanCoherenceOpen\": {:.12}, \"meanCoherenceSealed\": {:.12}, \"finalCoherenceOpen\": {:.12}, \"finalCoherenceSealed\": {:.12}, \"cumulativeWorkOpen\": {:.12}, \"cumulativeWorkSealed\": {:.12}, \"workAdvantageRatio\": {:.12}, \"maxUnitarityErr\": {:.15e}, \"maxGlobalEntropyDrift\": {:.15e}}},\n",
-        cool.ticks,
-        cool.mean_coherence_open,
-        cool.mean_coherence_sealed,
-        cool.final_coherence_open,
-        cool.final_coherence_sealed,
-        cool.cumulative_work_open,
-        cool.cumulative_work_sealed,
-        cool.work_advantage_ratio,
-        cool.max_unitarity_err,
-        cool.max_global_entropy_drift
-    ));
-
-    out.push_str("  \"couplerWarpShadow\": {\n");
-    out.push_str("    \"epistemicTier\": \"Tier B induced / Tier C open continuum GR\",\n");
-    out.push_str("    \"continuumEinsteinBackreactionStatus\": \"Tier C (open)\",\n");
-    out.push_str(&format!(
-        "    \"strictlyMonotoneAll\": {},\n    \"maxLensingParityErr\": {:.15e},\n    \"depthSweep\": [\n",
-        warp.monotone_all, warp.max_lensing_parity_err
-    ));
-    for (idx, s) in warp.depth_sweep.iter().enumerate() {
-        let comma = if idx + 1 < warp.depth_sweep.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"bulkDepthD\": {:.3}, \"warpFactor\": {:.12}, \"horosphereLiftZeff\": {:.12}, \"centralPotentialPhi\": {:.12}, \"centralRedshiftZgrav\": {:.12}, \"reggeCentralDeficitRad\": {:.12}, \"rk4DeflectionRad\": {:.12}, \"analyticDeflectionRad\": {:.12}, \"lensingParityErr\": {:.15e}}}{comma}\n",
-            s.depth_d,
-            s.warp_factor,
-            s.z_eff,
-            s.central_phi,
-            s.central_redshift,
-            s.regge_deficit,
-            s.rk4_deflection,
-            s.analytic_deflection,
-            s.parity_err
-        ));
-    }
-    out.push_str("    ]\n  },\n");
-
-    out.push_str(&format!(
-        "  \"couplerNoSignaling\": {{\"epistemicTier\": \"Tier A\", \"steeredPhaseFidelity\": {:.12}, \"unguidedPhaseFidelity\": {:.15e}, \"liebRobinsonOutsideCommutatorNorm\": {:.15e}, \"liebRobinsonInsideCommutatorNorm\": {:.12}, \"partialTraceUnitariesTested\": {}, \"maxPartialTraceDrift\": {:.15e}, \"nonlinearCheatTraceDistance\": {:.12}, \"zeroFtlSignalingCertified\": {}}}\n",
-        ns.steered_phase_fidelity,
-        ns.unguided_phase_fidelity,
-        ns.lieb_robinson_outside_norm,
-        ns.lieb_robinson_inside_norm,
-        ns.partial_trace_unitaries_tested,
-        ns.max_partial_trace_drift,
-        ns.nonlinear_cheat_trace_distance,
-        ns.zero_ftl_certified
-    ));
-    out.push_str("}\n");
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "autopilot": {
+            "casesChecked": auto.cases_checked,
+            "maxStretch": auto.max_stretch,
+            "meanStretch": auto.mean_stretch,
+            "allExactMatches": auto.all_exact_matches,
+            "allHyperboloidExact": auto.all_hyperboloid_exact,
+            "routingTableEntries": auto.routing_table_entries,
+        },
+        "dts": {
+            "rows": dts_rows_json,
+            "walkComparison": {
+                "steps": walk.steps,
+                "steeredTargetProb": walk.steered_target_prob,
+                "unguidedTargetProb": walk.unguided_target_prob,
+                "unguidedOriginReturnProb": walk.unguided_origin_return_prob,
+                "steeredMaxNormErr": walk.steered_max_norm_err,
+                "unguidedMaxNormErr": walk.unguided_max_norm_err,
+                "focusingGainRatio": walk.focusing_gain_ratio,
+            },
+        },
+        "slipstream": {
+            "totalSquaresChecked": slip.total_squares_checked,
+            "allCrossBank": slip.all_cross_bank,
+            "allEndpointsExact": slip.all_endpoints_exact,
+            "allBlockedDocksAvoided": slip.all_blocked_docks_avoided,
+            "allHolonomiesClosed": slip.all_holonomies_closed,
+            "maxExtraHopPenalty": slip.max_extra_hop_penalty,
+            "fluxPerPlaquetteRad": slip.flux_per_plaquette_rad,
+            "maxPhaseAccountingErr": slip.max_phase_accounting_err,
+            "multiObstacleTotalHopsSlipstream": slip.multi_obstacle_slipstream_hops,
+            "multiObstacleTotalHopsNaiveBacktrack": slip.multi_obstacle_naive_hops,
+        },
+        "wakeRudder": {
+            "ticks": wake.ticks,
+            "coldConeCount": wake.cold_cone_count,
+            "hotConesAvoided": wake.hot_cones_avoided,
+            "bankBalance": wake.bank_balance,
+            "finalHuskExcitationActive": wake.final_husk_excitation_active,
+            "finalHuskExcitationBlind": wake.final_husk_excitation_blind,
+            "finalHuskExcitationSealedBox": wake.final_husk_excitation_sealed_box,
+            "activeHuskCoherence": wake.active_husk_coherence,
+            "sealedBoxHuskCoherence": wake.sealed_box_husk_coherence,
+            "maxUnitarityErr": wake.max_unitarity_err,
+            "maxNormErr": wake.max_norm_err,
+            "globalEntropyDrift": wake.global_entropy_drift,
+        },
+        "lookahead": {
+            "steps": look.steps,
+            "lookaheadHorizonK": look.lookahead_k,
+            "maxRewindDrift": look.max_rewind_drift,
+            "surferTrappedEntries": look.surfer_trapped_entries,
+            "greedyTrappedEntries": look.greedy_trapped_entries,
+            "surferViableFraction": look.surfer_viable_fraction,
+            "surferReachedGoal": look.surfer_reached_goal,
+            "minSurferVout": look.min_surfer_vout,
+            "minGreedyVout": look.min_greedy_vout,
+        },
+        "couplerHolographic": {
+            "epistemicTier": "Tier A",
+            "codeParams": "[[24, 1, 8]]_3",
+            "stabilizerRank": holo.stabilizer_rank,
+            "isotropyDefects": holo.isotropy_defects,
+            "logicalCommutationMod3": holo.logical_commutation_mod3,
+            "erasure7PatternsTested": holo.erasure7_tested,
+            "erasure7RecoveredCount": holo.erasure7_recovered,
+            "erasure8LogicalSupportBlocked": holo.erasure8_blocked,
+        },
+        "couplerCooling": {
+            "epistemicTier": "Tier A/B",
+            "ticks": cool.ticks,
+            "meanCoherenceOpen": cool.mean_coherence_open,
+            "meanCoherenceSealed": cool.mean_coherence_sealed,
+            "finalCoherenceOpen": cool.final_coherence_open,
+            "finalCoherenceSealed": cool.final_coherence_sealed,
+            "cumulativeWorkOpen": cool.cumulative_work_open,
+            "cumulativeWorkSealed": cool.cumulative_work_sealed,
+            "workAdvantageRatio": cool.work_advantage_ratio,
+            "maxUnitarityErr": cool.max_unitarity_err,
+            "maxGlobalEntropyDrift": cool.max_global_entropy_drift,
+        },
+        "couplerWarpShadow": {
+            "epistemicTier": "Tier B induced / Tier C open continuum GR",
+            "continuumEinsteinBackreactionStatus": "Tier C (open)",
+            "strictlyMonotoneAll": warp.monotone_all,
+            "maxLensingParityErr": warp.max_lensing_parity_err,
+            "depthSweep": depth_sweep_json,
+        },
+        "couplerNoSignaling": {
+            "epistemicTier": "Tier A",
+            "steeredPhaseFidelity": ns.steered_phase_fidelity,
+            "unguidedPhaseFidelity": ns.unguided_phase_fidelity,
+            "liebRobinsonOutsideCommutatorNorm": ns.lieb_robinson_outside_norm,
+            "liebRobinsonInsideCommutatorNorm": ns.lieb_robinson_inside_norm,
+            "partialTraceUnitariesTested": ns.partial_trace_unitaries_tested,
+            "maxPartialTraceDrift": ns.max_partial_trace_drift,
+            "nonlinearCheatTraceDistance": ns.nonlinear_cheat_trace_distance,
+            "zeroFtlSignalingCertified": ns.zero_ftl_certified,
+        },
+    });
+    let out = to_pretty_json_deterministic(&payload).expect("failed to serialize JSON");
 
     let mut f = File::create(out_path).expect("failed to create output JSON");
     f.write_all(out.as_bytes()).expect("failed to write output JSON");
@@ -2238,26 +2164,13 @@ fn run_mode_and_write(sub: &Substrate24, mode: &str, out_path: &PathBuf) {
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode_smoke = false;
-    let mut mode_full = false;
-    let mut out_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
+    let cli = Cli::parse();
+    let mut mode_smoke = cli.smoke || cli.mode.as_deref() == Some("smoke");
+    let mut mode_full = cli.full || cli.mode.as_deref() == Some("full");
+    let out_dir = cli
+        .out_dir
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")));
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode_smoke = true,
-            "--full" => mode_full = true,
-            "--out-dir" => {
-                if i + 1 < args.len() {
-                    out_dir = PathBuf::from(&args[i + 1]);
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
     if !mode_smoke && !mode_full {
         mode_smoke = true;
         mode_full = true;

@@ -57,6 +57,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -444,13 +445,7 @@ async function main(): Promise<void> {
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsMatch = cargoToml.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/)
-  assert(depsMatch !== null, 'Cargo.toml has [dependencies]')
-  const depsBody = depsMatch[1]!
-    .split('\n')
-    .map((l) => l.replace(/#.*$/, '').trim())
-    .filter((l) => l.length > 0)
-  assert(depsBody.length === 0, `Zero-dependency Rust crate required, found: ${depsBody.join(', ')}`)
+  assertCuratedRustCargoToml(cargoToml, 'nonspherical-bssn-eprl-rust/Cargo.toml')
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
@@ -607,7 +602,7 @@ async function main(): Promise<void> {
 
   logGate(
     'NBEK-4',
-    'Zero-Dependency Rust Hygiene, < 1e-9 TS <-> Rust Parity, Lean 4.35.0 Hygiene, and Verbatim Dossier Sync',
+    'Curated-Dependency Rust Hygiene, < 1e-9 TS <-> Rust Parity, Lean 4.35.0 Hygiene, and Verbatim Dossier Sync',
     `mode=${activeMode}, Rust=${rustPrimary.elapsedMs.toFixed(1)} ms, 5/5 thm_nbek_* headlines, 0 leaks, ${syncTokens.length}/${syncTokens.length} dossier sync tokens matched`,
     t4,
   )
