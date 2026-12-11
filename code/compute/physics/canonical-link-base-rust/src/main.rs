@@ -1399,7 +1399,19 @@ fn build_delta27() -> Delta27 {
 }
 
 fn build_group_2t() -> [Mat2; 24] {
-    let qs = hurwitz_2t_24();
+    // Reorder base::quat::hurwitz_2t_24() into the exact canonical (+1, -1, +i, -i, +j, -j, +k, -k,
+    // then lexicographic [-0.5, +0.5]^4) index order matched by the TypeScript verifier.
+    let mut qs = hurwitz_2t_24();
+    let axes = [
+        qs[0], qs[4], qs[1], qs[5], qs[2], qs[6], qs[3], qs[7],
+    ];
+    qs[..8].copy_from_slice(&axes);
+    qs[8..].sort_by(|a, b| {
+        a.w.total_cmp(&b.w)
+            .then_with(|| a.x.total_cmp(&b.x))
+            .then_with(|| a.y.total_cmp(&b.y))
+            .then_with(|| a.z.total_cmp(&b.z))
+    });
     let mut out = [Mat2::ID; 24];
     for (idx, q) in qs.iter().enumerate() {
         out[idx] = Mat2::from_quat(q.w, q.x, q.y, q.z);

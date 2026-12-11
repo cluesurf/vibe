@@ -1931,7 +1931,7 @@ fn run_part3(smoke: bool) -> Part3Result {
             let vub = v[0][2].abs();
             let j = jarlskog_from_u(&v);
             let c2 = ckm_chi2_pdg(vus, vcb, vub, j);
-            if c2 < best_fritzsch.0 {
+            if c2 + 1e-10 * best_fritzsch.0.min(1e12).max(1.0) < best_fritzsch.0 {
                 best_fritzsch = (c2, k1, vus, vcb, vub, j, u_err);
             }
         }

@@ -1867,7 +1867,7 @@ fn scan_modular_fundamental_domain(
                             if let Some((rep, _)) =
                                 eval_modular_neutrino(tau, gn, pn, gd, pd, ordering)
                             {
-                                if best.as_ref().map(|b| rep.chi2_nufit < b.chi2_nufit).unwrap_or(true) {
+                                if best.as_ref().map(|b| rep.chi2_nufit + 1e-12 < b.chi2_nufit).unwrap_or(true) {
                                     best = Some(rep);
                                 }
                             }
@@ -1894,7 +1894,7 @@ fn scan_modular_fundamental_domain(
                                         {
                                             if best
                                                 .as_ref()
-                                                .map(|b| rep.chi2_nufit < b.chi2_nufit)
+                                                .map(|b| rep.chi2_nufit + 1e-12 < b.chi2_nufit)
                                                 .unwrap_or(true)
                                             {
                                                 best = Some(rep);
@@ -1916,9 +1916,13 @@ fn scan_modular_fundamental_domain(
         .into_iter()
         .flatten()
         .min_by(|a, b| {
-            a.chi2_nufit
-                .partial_cmp(&b.chi2_nufit)
-                .unwrap_or(std::cmp::Ordering::Equal)
+            if (a.chi2_nufit - b.chi2_nufit).abs() <= 1e-12 {
+                a.tau_re.total_cmp(&b.tau_re)
+            } else {
+                a.chi2_nufit
+                    .partial_cmp(&b.chi2_nufit)
+                    .unwrap_or(std::cmp::Ordering::Equal)
+            }
         })
         .expect("modular fundamental-domain scan found no valid point");
 
