@@ -1451,7 +1451,7 @@ fn main() {
     } else {
         RunMode::Full
     };
-    let out_path = args.out.unwrap_or_else(|| {
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
         PathBuf::from(match mode {
             RunMode::Smoke => "results-smoke.json",
             RunMode::Full => "results-full.json",

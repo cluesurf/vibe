@@ -1,4 +1,11 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::{json, Value};
 use std::f64::consts::PI;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -44,57 +51,40 @@ const SEC_PER_GYR: f64 = 365.25 * 86400.0 * 1.0e9;
 // Complex Linear Algebra (Exact 24x24 & 48x48 Local Unitary Quantum Walk Operators)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
+    #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::from_polar(1.0, theta)
     }
 
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -1556,7 +1546,7 @@ fn build_callosotomy_cov_10(r_int: f64, r_cc: f64, r_env: f64) -> Vec<Vec<f64>> 
 }
 
 // =================================================================================================
-// Reusable Zero-Dependency JSON Parser for `--eeg-cov <path.json>`
+// JSON Parser for `--eeg-cov <path.json>` via `serde_json`
 // =================================================================================================
 
 struct EegCovInput {
@@ -1568,268 +1558,89 @@ struct EegCovInput {
     env_channels: Option<Vec<usize>>,
 }
 
-struct JsonScanner<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonScanner<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
-            self.pos += 1;
-        }
-    }
-
-    fn peek(&mut self) -> Option<u8> {
-        self.skip_ws();
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn expect_byte(&mut self, expected: u8) -> Result<(), String> {
-        self.skip_ws();
-        match self.bytes.get(self.pos) {
-            Some(&b) if b == expected => {
-                self.pos += 1;
-                Ok(())
-            }
-            other => Err(format!(
-                "JSON parse error at byte {}: expected '{}', found {:?}",
-                self.pos, expected as char, other
-            )),
-        }
-    }
-
-    fn parse_string(&mut self) -> Result<String, String> {
-        self.expect_byte(b'"')?;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return Ok(out);
-            }
-            if b == b'\\' {
-                if self.pos >= self.bytes.len() {
-                    return Err("unterminated escape sequence in JSON string".to_string());
-                }
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b't' => out.push('\t'),
-                    b'r' => out.push('\r'),
-                    other => out.push(other as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        Err("unterminated JSON string".to_string())
-    }
-
-    fn parse_number(&mut self) -> Result<f64, String> {
-        self.skip_ws();
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b.is_ascii_digit() || matches!(b, b'-' | b'+' | b'.' | b'e' | b'E') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        if self.pos == start {
-            return Err(format!("expected JSON number at byte {}", self.pos));
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos])
-            .map_err(|e| format!("invalid UTF-8 number: {e}"))?;
-        s.parse::<f64>()
-            .map_err(|e| format!("invalid float '{s}': {e}"))
-    }
-
-    fn parse_string_array(&mut self) -> Result<Vec<String>, String> {
-        self.expect_byte(b'[')?;
-        let mut out = Vec::new();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return Ok(out);
-        }
-        loop {
-            out.push(self.parse_string()?);
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(out);
-                }
-                _ => return Err(format!("expected ',' or ']' at byte {}", self.pos)),
-            }
-        }
-    }
-
-    fn parse_f64_array(&mut self) -> Result<Vec<f64>, String> {
-        self.expect_byte(b'[')?;
-        let mut out = Vec::new();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return Ok(out);
-        }
-        loop {
-            out.push(self.parse_number()?);
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(out);
-                }
-                _ => return Err(format!("expected ',' or ']' at byte {}", self.pos)),
-            }
-        }
-    }
-
-    fn parse_matrix(&mut self) -> Result<Vec<Vec<f64>>, String> {
-        self.expect_byte(b'[')?;
-        let mut rows = Vec::new();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return Ok(rows);
-        }
-        loop {
-            rows.push(self.parse_f64_array()?);
-            match self.peek() {
-                Some(b',') => self.pos += 1,
-                Some(b']') => {
-                    self.pos += 1;
-                    return Ok(rows);
-                }
-                _ => return Err(format!("expected ',' or ']' at byte {}", self.pos)),
-            }
-        }
-    }
-
-    fn skip_value(&mut self) -> Result<(), String> {
-        match self.peek() {
-            Some(b'"') => {
-                let _ = self.parse_string()?;
-                Ok(())
-            }
-            Some(b'[') => {
-                self.pos += 1;
-                if self.peek() == Some(b']') {
-                    self.pos += 1;
-                    return Ok(());
-                }
-                loop {
-                    self.skip_value()?;
-                    match self.peek() {
-                        Some(b',') => self.pos += 1,
-                        Some(b']') => {
-                            self.pos += 1;
-                            return Ok(());
-                        }
-                        _ => return Err("malformed JSON array while skipping".to_string()),
-                    }
-                }
-            }
-            Some(b'{') => {
-                self.pos += 1;
-                if self.peek() == Some(b'}') {
-                    self.pos += 1;
-                    return Ok(());
-                }
-                loop {
-                    let _ = self.parse_string()?;
-                    self.expect_byte(b':')?;
-                    self.skip_value()?;
-                    match self.peek() {
-                        Some(b',') => self.pos += 1,
-                        Some(b'}') => {
-                            self.pos += 1;
-                            return Ok(());
-                        }
-                        _ => return Err("malformed JSON object while skipping".to_string()),
-                    }
-                }
-            }
-            Some(b't') | Some(b'f') | Some(b'n') => {
-                while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_alphabetic() {
-                    self.pos += 1;
-                }
-                Ok(())
-            }
-            Some(_) => {
-                let _ = self.parse_number()?;
-                Ok(())
-            }
-            None => Err("unexpected EOF while skipping JSON value".to_string()),
-        }
-    }
-}
-
 fn parse_eeg_cov_json(src: &str) -> Result<EegCovInput, String> {
-    let mut sc = JsonScanner::new(src);
-    sc.expect_byte(b'{')?;
-    let mut label = "eeg-dataset".to_string();
-    let mut channels: Vec<String> = Vec::new();
-    let mut covariance: Vec<Vec<f64>> = Vec::new();
-    let mut hemisphere_left: Vec<usize> = Vec::new();
-    let mut hemisphere_right: Vec<usize> = Vec::new();
-    let mut env_channels: Option<Vec<usize>> = None;
+    let root: Value = serde_json::from_str(src).map_err(|e| format!("JSON parse error: {e}"))?;
+    let obj = root
+        .as_object()
+        .ok_or_else(|| "expected top-level JSON object".to_string())?;
 
-    if sc.peek() != Some(b'}') {
-        loop {
-            let key = sc.parse_string()?;
-            sc.expect_byte(b':')?;
-            match key.as_str() {
-                "label" => label = sc.parse_string()?,
-                "channels" => channels = sc.parse_string_array()?,
-                "covariance" => covariance = sc.parse_matrix()?,
-                "hemisphere_left" => {
-                    hemisphere_left = sc
-                        .parse_f64_array()?
-                        .into_iter()
-                        .map(|v| v as usize)
-                        .collect();
-                }
-                "hemisphere_right" => {
-                    hemisphere_right = sc
-                        .parse_f64_array()?
-                        .into_iter()
-                        .map(|v| v as usize)
-                        .collect();
-                }
-                "env_channels" => {
-                    let raw_env = sc.parse_f64_array()?;
-                    let mut parsed_env = Vec::with_capacity(raw_env.len());
-                    for v in raw_env {
-                        if !v.is_finite() || v < 0.0 || v.fract() != 0.0 {
-                            return Err(format!(
-                                "env_channels entry {v} must be a non-negative integer"
-                            ));
-                        }
-                        parsed_env.push(v as usize);
-                    }
-                    env_channels = Some(parsed_env);
-                }
-                _ => sc.skip_value()?,
-            }
-            match sc.peek() {
-                Some(b',') => sc.pos += 1,
-                Some(b'}') => break,
-                _ => return Err(format!("expected ',' or '}}' at byte {}", sc.pos)),
-            }
+    let label = match obj.get("label") {
+        Some(v) => v
+            .as_str()
+            .ok_or_else(|| "'label' must be a string".to_string())?
+            .to_string(),
+        None => "eeg-dataset".to_string(),
+    };
+    let mut channels: Vec<String> = match obj.get("channels") {
+        Some(v) => v
+            .as_array()
+            .ok_or_else(|| "'channels' must be an array".to_string())?
+            .iter()
+            .map(|x| {
+                x.as_str()
+                    .map(|s| s.to_string())
+                    .ok_or_else(|| "channel entry must be a string".to_string())
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        None => Vec::new(),
+    };
+    let covariance: Vec<Vec<f64>> = match obj.get("covariance") {
+        Some(v) => v
+            .as_array()
+            .ok_or_else(|| "'covariance' must be a 2D array".to_string())?
+            .iter()
+            .map(|row| {
+                row.as_array()
+                    .ok_or_else(|| "covariance row must be an array".to_string())?
+                    .iter()
+                    .map(|x| {
+                        x.as_f64()
+                            .ok_or_else(|| "covariance entry must be a number".to_string())
+                    })
+                    .collect::<Result<Vec<_>, _>>()
+            })
+            .collect::<Result<Vec<_>, _>>()?,
+        None => Vec::new(),
+    };
+    let parse_idx_vec = |key: &str| -> Result<Vec<usize>, String> {
+        match obj.get(key) {
+            Some(v) => v
+                .as_array()
+                .ok_or_else(|| format!("'{key}' must be an array"))?
+                .iter()
+                .map(|x| {
+                    x.as_f64()
+                        .map(|f| f as usize)
+                        .ok_or_else(|| format!("'{key}' entry must be a number"))
+                })
+                .collect::<Result<Vec<_>, _>>(),
+            None => Ok(Vec::new()),
         }
-    }
+    };
+    let hemisphere_left = parse_idx_vec("hemisphere_left")?;
+    let hemisphere_right = parse_idx_vec("hemisphere_right")?;
+    let env_channels = match obj.get("env_channels") {
+        Some(v) => {
+            let arr = v
+                .as_array()
+                .ok_or_else(|| "'env_channels' must be an array".to_string())?;
+            let mut parsed_env = Vec::with_capacity(arr.len());
+            for item in arr {
+                let f = item
+                    .as_f64()
+                    .ok_or_else(|| "env_channels entry must be a number".to_string())?;
+                if !f.is_finite() || f < 0.0 || f.fract() != 0.0 {
+                    return Err(format!(
+                        "env_channels entry {f} must be a non-negative integer"
+                    ));
+                }
+                parsed_env.push(f as usize);
+            }
+            Some(parsed_env)
+        }
+        None => None,
+    };
+
     if covariance.is_empty() {
         return Err("missing non-empty 'covariance' matrix in JSON".to_string());
     }
@@ -1886,7 +1697,6 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     let (b_int_whole, cuts_checked) = if b_int_exact {
         exact_b_int(&input.covariance, &target_idx)?
     } else {
-        // Upper bound via all singleton cuts plus hemisphere cut if provided (flagged b_int_exact: false)
         let mut min_mi = f64::INFINITY;
         let mut count = 0_usize;
         for &i in &target_idx {
@@ -1906,11 +1716,11 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
         }
         (min_mi.max(0.0), count)
     };
-    let (auto_str, overlaps_str) = if target_idx.len() <= 12 {
+    let (auto_opt, overlaps_opt) = if target_idx.len() <= 12 {
         let (a, o) = exact_laminar_audit(target_cov_ref)?;
-        (a.to_string(), o.to_string())
+        (Some(a), Some(o))
     } else {
-        ("null".to_string(), "null".to_string())
+        (None, None)
     };
     let hemi_mi = if !input.hemisphere_left.is_empty() && !input.hemisphere_right.is_empty() {
         gaussian_mi_nats(
@@ -1921,11 +1731,11 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
     } else {
         0.0
     };
-    let (e_ext_str, margin_str, graded_str, u_left_str, u_right_str) = if !env_slice.is_empty() {
+    let (e_ext_opt, margin_opt, graded_opt, u_left_opt, u_right_opt) = if !env_slice.is_empty() {
         let e_ext_whole = gaussian_mi_nats(&input.covariance, &target_idx, env_slice)?;
         let margin_whole = b_int_whole - e_ext_whole;
         let graded_whole = graded_unity(margin_whole, b_int_whole.max(1e-6));
-        let (ul_s, ur_s) = if !input.hemisphere_left.is_empty()
+        let (ul_o, ur_o) = if !input.hemisphere_left.is_empty()
             && !input.hemisphere_right.is_empty()
             && input.hemisphere_left.len() <= 16
             && input.hemisphere_right.len() <= 16
@@ -1944,53 +1754,43 @@ fn analyze_external_eeg_cov(input: &EegCovInput) -> Result<String, String> {
             let e_right =
                 gaussian_mi_nats(&input.covariance, &input.hemisphere_right, &comp_right)?;
             let u_right = graded_unity(b_right - e_right, b_right.max(1e-6));
-            (format!("{u_left:.12}"), format!("{u_right:.12}"))
+            (Some(u_left), Some(u_right))
         } else {
-            ("null".to_string(), "null".to_string())
+            (None, None)
         };
         (
-            format!("{e_ext_whole:.12}"),
-            format!("{margin_whole:.12}"),
-            format!("{graded_whole:.12}"),
-            ul_s,
-            ur_s,
+            Some(e_ext_whole),
+            Some(margin_whole),
+            Some(graded_whole),
+            ul_o,
+            ur_o,
         )
     } else {
-        (
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
-        )
+        (None, None, None, None, None)
     };
     let petz_lb = (-max_cmi / 2.0).exp();
-    Ok(format!(
-        "{{\n  \"label\": \"{}\",\n  \"channels\": {},\n  \"channel_names\": [{}],\n  \"log_det_cov\": {:.12},\n  \"min_ssa_cmi_nats\": {:.12e},\n  \"max_ssa_cmi_nats\": {:.12},\n  \"petz_fidelity_lower_bound\": {:.12},\n  \"b_int_whole_nats\": {:.12},\n  \"b_int_exact\": {},\n  \"bipartitions_evaluated\": {},\n  \"interhemispheric_mi_nats\": {:.12},\n  \"e_ext_whole_nats\": {},\n  \"margin_whole\": {},\n  \"graded_unity_whole\": {},\n  \"u_left\": {},\n  \"u_right\": {},\n  \"autonomous_family_count\": {},\n  \"laminar_overlaps\": {}\n}}\n",
-        json_escape(&input.label),
-        n,
-        input
-            .channels
-            .iter()
-            .map(|c| format!("\"{}\"", json_escape(c)))
-            .collect::<Vec<_>>()
-            .join(", "),
-        log_det,
-        min_cmi,
-        max_cmi,
-        petz_lb,
-        b_int_whole,
-        b_int_exact,
-        cuts_checked,
-        hemi_mi,
-        e_ext_str,
-        margin_str,
-        graded_str,
-        u_left_str,
-        u_right_str,
-        auto_str,
-        overlaps_str,
-    ))
+    let payload = json!({
+        "label": input.label,
+        "channels": n,
+        "channel_names": input.channels,
+        "log_det_cov": log_det,
+        "min_ssa_cmi_nats": min_cmi,
+        "max_ssa_cmi_nats": max_cmi,
+        "petz_fidelity_lower_bound": petz_lb,
+        "b_int_whole_nats": b_int_whole,
+        "b_int_exact": b_int_exact,
+        "bipartitions_evaluated": cuts_checked,
+        "interhemispheric_mi_nats": hemi_mi,
+        "e_ext_whole_nats": e_ext_opt,
+        "margin_whole": margin_opt,
+        "graded_unity_whole": graded_opt,
+        "u_left": u_left_opt,
+        "u_right": u_right_opt,
+        "autonomous_family_count": auto_opt,
+        "laminar_overlaps": overlaps_opt,
+    });
+    let s = to_pretty_json_deterministic(&payload).map_err(|e| format!("JSON serialize error: {e}"))?;
+    Ok(format!("{s}\n"))
 }
 
 struct AnesthesiaStageRow {
@@ -2300,383 +2100,278 @@ fn run_part3() -> Result<Part3Result, String> {
 // JSON Serialization & CLI Entrypoint
 // =================================================================================================
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-fn format_grb_json(g: &GrbJacobPiranRow) -> String {
-    format!(
-        "{{\n        \"energy_gev\": {:.1},\n        \"redshift\": {:.3},\n        \"lookback_time_gyr\": {:.6},\n        \"jacob_piran_kappa_1_s\": {:.6e},\n        \"jacob_piran_kappa_2_s\": {:.6e},\n        \"jacob_piran_kappa_4_s\": {:.6e},\n        \"observed_bound_s\": {:.3},\n        \"d4_linear_delay_s\": {:.1},\n        \"d4_quadratic_vg_delay_s\": {:.6e},\n        \"d4_quartic_aniso_vg_delay_s\": {:.6e},\n        \"d4_clears_bound\": {},\n        \"bare_nonpalindromic_delay_s\": {:.6},\n        \"bare_nonpalindromic_violates\": {}\n      }}",
-        g.energy_gev,
-        g.redshift,
-        g.lookback_gyr,
-        g.kappa_1_s,
-        g.kappa_2_s,
-        g.kappa_4_s,
-        g.observed_bound_s,
-        g.d4_linear_delay_s,
-        g.d4_quad_vg_delay_s,
-        g.d4_quartic_aniso_vg_delay_s,
-        g.d4_quad_vg_delay_s < g.observed_bound_s,
-        g.bare_nonpal_delay_s,
-        g.bare_nonpal_delay_s > g.observed_bound_s,
-    )
+fn grb_json(g: &GrbJacobPiranRow) -> Value {
+    json!({
+        "energy_gev": g.energy_gev,
+        "redshift": g.redshift,
+        "lookback_time_gyr": g.lookback_gyr,
+        "jacob_piran_kappa_1_s": g.kappa_1_s,
+        "jacob_piran_kappa_2_s": g.kappa_2_s,
+        "jacob_piran_kappa_4_s": g.kappa_4_s,
+        "observed_bound_s": g.observed_bound_s,
+        "d4_linear_delay_s": g.d4_linear_delay_s,
+        "d4_quadratic_vg_delay_s": g.d4_quad_vg_delay_s,
+        "d4_quartic_aniso_vg_delay_s": g.d4_quartic_aniso_vg_delay_s,
+        "d4_clears_bound": g.d4_quad_vg_delay_s < g.observed_bound_s,
+        "bare_nonpalindromic_delay_s": g.bare_nonpal_delay_s,
+        "bare_nonpalindromic_violates": g.bare_nonpal_delay_s > g.observed_bound_s,
+    })
 }
 
 fn format_full_json(mode: &str, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
-    let mut s = String::with_capacity(20480);
-    s.push_str("{\n");
-    s.push_str("  \"engine\": \"relativistic-dirac-qec-rust\",\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str("  \"deterministic\": true,\n");
+    let part1_json = json!({
+        "walk_model": "local_24_component_grover_shift_szegedy_W24_and_massive_W48",
+        "spacetime_dimensions": "4+1D honeycomb walk with explicit 3+1D k_0=0 spatial slice",
+        "d4_positive_root_count": 12,
+        "d4_total_root_count": 24,
+        "walk24_unitary_max_err": p1.walk24_unitary_max_err,
+        "walk24_d4_dual_periodicity_max_err": p1.walk24_periodicity_max_err,
+        "walk24_parity_max_err": p1.walk24_parity_max_err,
+        "walk24_eigenpair_max_err": p1.walk24_eigenpair_max_err,
+        "walk48_unitary_max_err": p1.walk48_unitary_max_err,
+        "walk48_d4_dual_periodicity_max_err": p1.walk48_periodicity_max_err,
+        "walk48_eigenpair_max_err": p1.walk48_eigenpair_max_err,
+        "directions_tested_4d": p1.directions_4d,
+        "directions_tested_3d_slice": p1.directions_3d_slice,
+        "q_small": p1.q_small,
+        "q_probe": p1.q_probe,
+        "d4_c0_integer_root_units": p1.d4_c0_int_root,
+        "d4_speed_c_nat_min": p1.d4_c_nat_min,
+        "d4_speed_c_nat_max": p1.d4_c_nat_max,
+        "d4_group_velocity_nat_min": p1.d4_vg_nat_min,
+        "d4_group_velocity_nat_max": p1.d4_vg_nat_max,
+        "d4_3d_slice_group_velocity_nat_min": p1.d4_3d_slice_vg_nat_min,
+        "d4_3d_slice_group_velocity_nat_max": p1.d4_3d_slice_vg_nat_max,
+        "d4_max_pt_asymmetry_k_cp": p1.d4_max_pt_asym,
+        "d4_xi2_vg_min": p1.d4_xi2_vg_min,
+        "d4_xi2_vg_max": p1.d4_xi2_vg_max,
+        "d4_xi2_vg_rotational_anisotropy": p1.d4_xi2_vg_anisotropy,
+        "d4_xi4_aniso_exact": 1.0 / 72.0,
+        "d4_xi4_aniso_numeric": p1.d4_xi4_aniso_numeric,
+        "z4_xi2_vg_axis": p1.z4_xi2_vg_axis,
+        "z4_xi2_vg_face_diag": p1.z4_xi2_vg_face,
+        "z4_xi2_vg_body_diag": p1.z4_xi2_vg_body,
+        "z4_xi2_vg_rotational_anisotropy": p1.z4_xi2_vg_anisotropy,
+        "z4_quartic_sum_axis": 1.0,
+        "z4_quartic_sum_face_diag": 0.5,
+        "z4_quartic_sum_body_diag": 0.25,
+        "bare_cusp_control": {
+            "c_eff": 0.0213,
+            "c_universal": 0.9869,
+            "speed_gap_vs_c_universal": 0.9869 / 0.0213,
+            "speed_gap_vs_c_nat": 1.0 / 0.0213,
+            "k_cp_linear_liv": 0.717,
+        },
+        "massive_gap_checks": p1.massive_checks.iter().map(|&(m, s0, e0, smin, smax)| json!({
+            "m": m,
+            "s_zero": s0,
+            "e_zero": e0,
+            "s_min": smin,
+            "s_max": smax,
+        })).collect::<Vec<_>>(),
+        "grb_liv_audit": {
+            "cosmology": "Planck2018 flat LambdaCDM Jacob-Piran (2008) exact Simpson integral",
+            "h0_km_s_mpc": H0_KM_S_MPC,
+            "omega_m": OMEGA_M,
+            "omega_lambda": OMEGA_L,
+            "planck_energy_gev": PLANCK_ENERGY_GEV,
+            "group_velocity_xi2": 0.125,
+            "group_velocity_xi4_aniso": 1.0 / 72.0,
+            "fermi_lat_grb_090510": grb_json(&p1.fermi),
+            "lhaaso_grb_221009a": grb_json(&p1.lhaaso),
+        },
+        "canonical_directions": p1.canonical_rows.iter().map(|(lbl, c_sm, vg_sm, vg_pr_d4, vg_pr_z4, xi2)| json!({
+            "direction": lbl,
+            "c_nat_small": c_sm,
+            "vg_nat_small": vg_sm,
+            "vg_nat_probe_d4": vg_pr_d4,
+            "vg_nat_probe_z4": vg_pr_z4,
+            "d4_xi2_vg": xi2,
+        })).collect::<Vec<_>>(),
+    });
 
-    // Part 1
-    s.push_str("  \"part1_palindromic_d4_dirac\": {\n");
-    s.push_str("    \"walk_model\": \"local_24_component_grover_shift_szegedy_W24_and_massive_W48\",\n");
-    s.push_str("    \"spacetime_dimensions\": \"4+1D honeycomb walk with explicit 3+1D k_0=0 spatial slice\",\n");
-    s.push_str("    \"d4_positive_root_count\": 12,\n");
-    s.push_str("    \"d4_total_root_count\": 24,\n");
-    s.push_str(&format!("    \"walk24_unitary_max_err\": {:.6e},\n", p1.walk24_unitary_max_err));
-    s.push_str(&format!(
-        "    \"walk24_d4_dual_periodicity_max_err\": {:.6e},\n",
-        p1.walk24_periodicity_max_err
-    ));
-    s.push_str(&format!("    \"walk24_parity_max_err\": {:.6e},\n", p1.walk24_parity_max_err));
-    s.push_str(&format!(
-        "    \"walk24_eigenpair_max_err\": {:.6e},\n",
-        p1.walk24_eigenpair_max_err
-    ));
-    s.push_str(&format!("    \"walk48_unitary_max_err\": {:.6e},\n", p1.walk48_unitary_max_err));
-    s.push_str(&format!(
-        "    \"walk48_d4_dual_periodicity_max_err\": {:.6e},\n",
-        p1.walk48_periodicity_max_err
-    ));
-    s.push_str(&format!(
-        "    \"walk48_eigenpair_max_err\": {:.6e},\n",
-        p1.walk48_eigenpair_max_err
-    ));
-    s.push_str(&format!("    \"directions_tested_4d\": {},\n", p1.directions_4d));
-    s.push_str(&format!(
-        "    \"directions_tested_3d_slice\": {},\n",
-        p1.directions_3d_slice
-    ));
-    s.push_str(&format!("    \"q_small\": {:.6e},\n", p1.q_small));
-    s.push_str(&format!("    \"q_probe\": {:.6},\n", p1.q_probe));
-    s.push_str(&format!("    \"d4_c0_integer_root_units\": {:.12},\n", p1.d4_c0_int_root));
-    s.push_str(&format!("    \"d4_speed_c_nat_min\": {:.12},\n", p1.d4_c_nat_min));
-    s.push_str(&format!("    \"d4_speed_c_nat_max\": {:.12},\n", p1.d4_c_nat_max));
-    s.push_str(&format!("    \"d4_group_velocity_nat_min\": {:.12},\n", p1.d4_vg_nat_min));
-    s.push_str(&format!("    \"d4_group_velocity_nat_max\": {:.12},\n", p1.d4_vg_nat_max));
-    s.push_str(&format!(
-        "    \"d4_3d_slice_group_velocity_nat_min\": {:.12},\n",
-        p1.d4_3d_slice_vg_nat_min
-    ));
-    s.push_str(&format!(
-        "    \"d4_3d_slice_group_velocity_nat_max\": {:.12},\n",
-        p1.d4_3d_slice_vg_nat_max
-    ));
-    s.push_str(&format!(
-        "    \"d4_max_pt_asymmetry_k_cp\": {:.6e},\n",
-        p1.d4_max_pt_asym
-    ));
-    s.push_str(&format!("    \"d4_xi2_vg_min\": {:.15},\n", p1.d4_xi2_vg_min));
-    s.push_str(&format!("    \"d4_xi2_vg_max\": {:.15},\n", p1.d4_xi2_vg_max));
-    s.push_str(&format!(
-        "    \"d4_xi2_vg_rotational_anisotropy\": {:.6e},\n",
-        p1.d4_xi2_vg_anisotropy
-    ));
-    s.push_str("    \"d4_xi4_aniso_exact\": 0.013888888888889,\n");
-    s.push_str(&format!(
-        "    \"d4_xi4_aniso_numeric\": {:.12},\n",
-        p1.d4_xi4_aniso_numeric
-    ));
-    s.push_str(&format!("    \"z4_xi2_vg_axis\": {:.15},\n", p1.z4_xi2_vg_axis));
-    s.push_str(&format!("    \"z4_xi2_vg_face_diag\": {:.15},\n", p1.z4_xi2_vg_face));
-    s.push_str(&format!("    \"z4_xi2_vg_body_diag\": {:.15},\n", p1.z4_xi2_vg_body));
-    s.push_str(&format!(
-        "    \"z4_xi2_vg_rotational_anisotropy\": {:.15},\n",
-        p1.z4_xi2_vg_anisotropy
-    ));
-    s.push_str("    \"z4_quartic_sum_axis\": 1.0,\n");
-    s.push_str("    \"z4_quartic_sum_face_diag\": 0.5,\n");
-    s.push_str("    \"z4_quartic_sum_body_diag\": 0.25,\n");
-    s.push_str("    \"bare_cusp_control\": {\n");
-    s.push_str("      \"c_eff\": 0.0213,\n");
-    s.push_str("      \"c_universal\": 0.9869,\n");
-    s.push_str(&format!(
-        "      \"speed_gap_vs_c_universal\": {:.6},\n",
-        0.9869 / 0.0213
-    ));
-    s.push_str(&format!(
-        "      \"speed_gap_vs_c_nat\": {:.6},\n",
-        1.0 / 0.0213
-    ));
-    s.push_str("      \"k_cp_linear_liv\": 0.717\n");
-    s.push_str("    },\n");
-    s.push_str("    \"massive_gap_checks\": [\n");
-    for (idx, &(m, s0, e0, smin, smax)) in p1.massive_checks.iter().enumerate() {
-        let comma = if idx + 1 < p1.massive_checks.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"m\": {:.4}, \"s_zero\": {:.12}, \"e_zero\": {:.12}, \"s_min\": {:.12}, \"s_max\": {:.12} }}{comma}\n",
-            m, s0, e0, smin, smax
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"grb_liv_audit\": {\n");
-    s.push_str("      \"cosmology\": \"Planck2018 flat LambdaCDM Jacob-Piran (2008) exact Simpson integral\",\n");
-    s.push_str(&format!("      \"h0_km_s_mpc\": {:.1},\n", H0_KM_S_MPC));
-    s.push_str(&format!("      \"omega_m\": {:.3},\n", OMEGA_M));
-    s.push_str(&format!("      \"omega_lambda\": {:.3},\n", OMEGA_L));
-    s.push_str(&format!("      \"planck_energy_gev\": {:.6e},\n", PLANCK_ENERGY_GEV));
-    s.push_str("      \"group_velocity_xi2\": 0.125,\n");
-    s.push_str("      \"group_velocity_xi4_aniso\": 0.013888888888889,\n");
-    s.push_str(&format!(
-        "      \"fermi_lat_grb_090510\": {},\n",
-        format_grb_json(&p1.fermi)
-    ));
-    s.push_str(&format!(
-        "      \"lhaaso_grb_221009a\": {}\n",
-        format_grb_json(&p1.lhaaso)
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"canonical_directions\": [\n");
-    for (idx, (lbl, c_sm, vg_sm, vg_pr_d4, vg_pr_z4, xi2)) in p1.canonical_rows.iter().enumerate() {
-        let comma = if idx + 1 < p1.canonical_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"direction\": \"{lbl}\", \"c_nat_small\": {:.12}, \"vg_nat_small\": {:.12}, \"vg_nat_probe_d4\": {:.12}, \"vg_nat_probe_z4\": {:.12}, \"d4_xi2_vg\": {:.15} }}{comma}\n",
-            c_sm, vg_sm, vg_pr_d4, vg_pr_z4, xi2
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
+    let ordered_rows_json: Vec<Value> = p2
+        .ordered_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "l": r.l,
+                "net_free_barrier": r.net_free_barrier,
+                "tau_mc": r.tau_mc,
+                "log_tau_mc": r.log_tau_mc,
+                "linear_solve_residual": r.linear_solve_residual,
+                "perron_eigenvalue": r.perron_eigenvalue,
+            })
+        })
+        .collect();
+    let disordered_rows_json: Vec<Value> = p2
+        .disordered_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "l": r.l,
+                "net_free_barrier": r.net_free_barrier,
+                "tau_mc": r.tau_mc,
+                "log_tau_mc": r.log_tau_mc,
+                "linear_solve_residual": r.linear_solve_residual,
+                "perron_eigenvalue": r.perron_eigenvalue,
+            })
+        })
+        .collect();
 
-    // Part 2
-    s.push_str("  \"part2_open_bath_4d_qec\": {\n");
-    s.push_str(&format!("    \"ticks\": {},\n", p2.ticks));
-    s.push_str("    \"closed_unitary_purity_check\": {\n");
-    s.push_str(&format!("      \"initial_purity\": {:.12},\n", p2.closed_initial_purity));
-    s.push_str(&format!("      \"final_purity_t200\": {:.12},\n", p2.closed_final_purity));
-    s.push_str(&format!("      \"max_purity_drift\": {:.6e},\n", p2.closed_max_purity_drift));
-    s.push_str(&format!("      \"stinespring_swap_unitary_err\": {:.6e},\n", p2.swap_unitary_err));
-    s.push_str(&format!(
-        "      \"stinespring_global_purity_drift\": {:.6e},\n",
-        p2.swap_global_purity_drift
-    ));
-    s.push_str(&format!(
-        "      \"stinespring_reduced_purity_before\": {:.12},\n",
-        p2.swap_reduced_before
-    ));
-    s.push_str(&format!(
-        "      \"stinespring_reduced_purity_after\": {:.12}\n",
-        p2.swap_reduced_after
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"boundary_params\": {\n");
-    s.push_str(&format!("      \"b0\": {:.4},\n", p2.b0));
-    s.push_str(&format!("      \"e0\": {:.4},\n", p2.e0));
-    s.push_str(&format!("      \"c_leak\": {:.4},\n", p2.c_leak));
-    s.push_str(&format!("      \"e_crit\": {:.12}\n", (p2.b0 - p2.e0) / p2.c_leak));
-    s.push_str("    },\n");
-    s.push_str("    \"active_cooling_sweeps\": [\n");
-    for (idx, r) in p2.sweeps.iter().enumerate() {
-        let comma = if idx + 1 < p2.sweeps.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"p\": {:.4}, \"gamma\": {:.4}, \"e_star\": {:.12}, \"margin_star\": {:.12}, \"margin_t0\": {:.12}, \"margin_t200\": {:.12}, \"min_margin_0_to_200\": {:.12}, \"max_analytic_traj_err\": {:.6e}, \"survives_all_200_ticks\": {} }}{comma}\n",
-            r.p, r.gamma, r.e_star, r.margin_star, r.margin_t0, r.margin_t200, r.min_margin, r.max_analytic_err, r.survives_all
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"uncooled_negative_control\": {\n");
-    s.push_str("      \"p\": 0.01,\n");
-    s.push_str("      \"gamma\": 0.0,\n");
-    s.push_str("      \"e_t0\": 0.0,\n");
-    s.push_str(&format!("      \"e_t200\": {:.12},\n", p2.uncooled_e_t200));
-    s.push_str(&format!("      \"margin_t0\": {:.12},\n", p2.b0 - p2.e0));
-    s.push_str(&format!("      \"margin_t200\": {:.12},\n", p2.uncooled_margin_t200));
-    s.push_str(&format!(
-        "      \"first_collapse_tick\": {},\n",
-        p2.uncooled_first_collapse_tick
-    ));
-    s.push_str(&format!(
-        "      \"collapses_in_finite_time\": {}\n",
-        p2.uncooled_first_collapse_tick > 0 && p2.uncooled_margin_t200 < 0.0
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"peierls_markov_escape_scaling\": {\n");
-    s.push_str("      \"method\": \"exact_finite_L_birth_death_transfer_matrix_solve_(I-Q)t=1\",\n");
-    s.push_str("      \"code_label\": \"[[24,1,8]]_3\",\n");
-    s.push_str(&format!("      \"code_e_star\": {:.12},\n", p2.code_e_star));
-    s.push_str(&format!(
-        "      \"code_block_logical_err_rate\": {:.6e},\n",
-        p2.code_block_logical_rate
-    ));
-    s.push_str(&format!("      \"coupling_j\": {:.4},\n", p2.coupling_j));
-    s.push_str(&format!(
-        "      \"membrane_entropy_s_mem\": {:.4},\n",
-        p2.membrane_entropy_s_mem
-    ));
-    s.push_str(&format!("      \"beta_critical\": {:.12},\n", p2.beta_critical));
-    s.push_str(&format!("      \"ordered_beta\": {:.4},\n", p2.ordered_beta));
-    s.push_str(&format!("      \"disordered_beta\": {:.4},\n", p2.disordered_beta));
-    s.push_str("      \"ordered_phase_sizes\": [\n");
-    for (idx, r) in p2.ordered_rows.iter().enumerate() {
-        let comma = if idx + 1 < p2.ordered_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"l\": {}, \"net_free_barrier\": {:.6}, \"tau_mc\": {:.6e}, \"log_tau_mc\": {:.12}, \"linear_solve_residual\": {:.6e}, \"perron_eigenvalue\": {:.12} }}{comma}\n",
-            r.l, r.net_free_barrier, r.tau_mc, r.log_tau_mc, r.linear_solve_residual, r.perron_eigenvalue
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str("      \"disordered_control_sizes\": [\n");
-    for (idx, r) in p2.disordered_rows.iter().enumerate() {
-        let comma = if idx + 1 < p2.disordered_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{ \"l\": {}, \"net_free_barrier\": {:.6}, \"tau_mc\": {:.6e}, \"log_tau_mc\": {:.12}, \"linear_solve_residual\": {:.6e}, \"perron_eigenvalue\": {:.12} }}{comma}\n",
-            r.l, r.net_free_barrier, r.tau_mc, r.log_tau_mc, r.linear_solve_residual, r.perron_eigenvalue
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str(&format!(
-        "      \"ordered_asymptotic_log_tau_slope\": {:.12},\n",
-        p2.ordered_asymptotic_slope
-    ));
-    s.push_str(&format!(
-        "      \"ordered_tau_ratio_l12_to_l4\": {:.6e},\n",
-        p2.ordered_ratio_l12_to_l4
-    ));
-    s.push_str(&format!(
-        "      \"disordered_tau_ratio_l12_to_l4\": {:.6}\n",
-        p2.disordered_ratio_l12_to_l4
-    ));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
+    let part2_json = json!({
+        "ticks": p2.ticks,
+        "closed_unitary_purity_check": {
+            "initial_purity": p2.closed_initial_purity,
+            "final_purity_t200": p2.closed_final_purity,
+            "max_purity_drift": p2.closed_max_purity_drift,
+            "stinespring_swap_unitary_err": p2.swap_unitary_err,
+            "stinespring_global_purity_drift": p2.swap_global_purity_drift,
+            "stinespring_reduced_purity_before": p2.swap_reduced_before,
+            "stinespring_reduced_purity_after": p2.swap_reduced_after,
+        },
+        "boundary_params": {
+            "b0": p2.b0,
+            "e0": p2.e0,
+            "c_leak": p2.c_leak,
+            "e_crit": (p2.b0 - p2.e0) / p2.c_leak,
+        },
+        "active_cooling_sweeps": p2.sweeps.iter().map(|r| json!({
+            "p": r.p,
+            "gamma": r.gamma,
+            "e_star": r.e_star,
+            "margin_star": r.margin_star,
+            "margin_t0": r.margin_t0,
+            "margin_t200": r.margin_t200,
+            "min_margin_0_to_200": r.min_margin,
+            "max_analytic_traj_err": r.max_analytic_err,
+            "survives_all_200_ticks": r.survives_all,
+        })).collect::<Vec<_>>(),
+        "uncooled_negative_control": {
+            "p": 0.01,
+            "gamma": 0.0,
+            "e_t0": 0.0,
+            "e_t200": p2.uncooled_e_t200,
+            "margin_t0": p2.b0 - p2.e0,
+            "margin_t200": p2.uncooled_margin_t200,
+            "first_collapse_tick": p2.uncooled_first_collapse_tick,
+            "collapses_in_finite_time": p2.uncooled_first_collapse_tick > 0 && p2.uncooled_margin_t200 < 0.0,
+        },
+        "peierls_markov_escape_scaling": {
+            "method": "exact_finite_L_birth_death_transfer_matrix_solve_(I-Q)t=1",
+            "code_label": "[[24,1,8]]_3",
+            "code_e_star": p2.code_e_star,
+            "code_block_logical_err_rate": p2.code_block_logical_rate,
+            "coupling_j": p2.coupling_j,
+            "membrane_entropy_s_mem": p2.membrane_entropy_s_mem,
+            "beta_critical": p2.beta_critical,
+            "ordered_beta": p2.ordered_beta,
+            "disordered_beta": p2.disordered_beta,
+            "ordered_phase_sizes": ordered_rows_json,
+            "disordered_control_sizes": disordered_rows_json,
+            "ordered_asymptotic_log_tau_slope": p2.ordered_asymptotic_slope,
+            "ordered_tau_ratio_l12_to_l4": p2.ordered_ratio_l12_to_l4,
+            "disordered_tau_ratio_l12_to_l4": p2.disordered_ratio_l12_to_l4,
+        },
+    });
 
-    // Part 3
-    s.push_str("  \"part3_gaussian_ssa_eeg_estimator\": {\n");
-    s.push_str("    \"synthetic_benchmark\": true,\n");
-    s.push_str("    \"clinical_eeg_analyzed\": false,\n");
-    s.push_str("    \"markov_blanket_3ch_audit\": {\n");
-    s.push_str(&format!("      \"markov_schur_num\": {:.6e},\n", p3.markov_schur_num));
-    s.push_str(&format!("      \"markov_partial_corr\": {:.6e},\n", p3.markov_partial_corr));
-    s.push_str(&format!("      \"markov_cmi_nats\": {:.6e},\n", p3.markov_cmi));
-    s.push_str(&format!(
-        "      \"markov_cmi_identity_err\": {:.6e},\n",
-        p3.markov_cmi_identity_err
-    ));
-    s.push_str(&format!("      \"markov_schur_residual\": {:.6e},\n", p3.markov_schur_res));
-    s.push_str(&format!("      \"markov_petz_fidelity_lb\": {:.12},\n", p3.markov_petz_lb));
-    s.push_str(&format!(
-        "      \"non_markov_schur_num\": {:.12},\n",
-        p3.non_markov_schur_num
-    ));
-    s.push_str(&format!(
-        "      \"non_markov_partial_corr\": {:.12},\n",
-        p3.non_markov_partial_corr
-    ));
-    s.push_str(&format!("      \"non_markov_cmi_nats\": {:.12},\n", p3.non_markov_cmi));
-    s.push_str(&format!(
-        "      \"non_markov_cmi_identity_err\": {:.6e},\n",
-        p3.non_markov_cmi_identity_err
-    ));
-    s.push_str(&format!(
-        "      \"non_markov_schur_residual\": {:.6e},\n",
-        p3.non_markov_schur_res
-    ));
-    s.push_str(&format!(
-        "      \"non_markov_petz_fidelity_lb\": {:.12}\n",
-        p3.non_markov_petz_lb
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"propofol_anesthesia_8ch\": [\n");
-    for (idx, r) in p3.anesthesia_8ch.iter().enumerate() {
-        let comma = if idx + 1 < p3.anesthesia_8ch.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"stage\": \"{}\", \"alpha\": {:.4}, \"channels\": 8, \"min_ssa_cmi_cortex_nats\": {:.6e}, \"max_ssa_cmi_cortex_nats\": {:.12}, \"min_ssa_cmi_full_nats\": {:.6e}, \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"margin_whole\": {:.12}, \"graded_unity_whole\": {:.12}, \"autonomous_count\": {}, \"laminar_overlaps\": {}, \"petz_fidelity_lb_max_cmi_cortex\": {:.12} }}{comma}\n",
-            r.stage, r.alpha, r.min_ssa_cmi_cortex, r.max_ssa_cmi_cortex, r.min_ssa_cmi_full, r.b_int_whole, r.e_ext_whole, r.margin_whole, r.graded_unity_whole, r.autonomous_count, r.laminar_overlaps, r.petz_lb_cortex
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"propofol_anesthesia_16ch\": {\n");
-    s.push_str("      \"channels\": 16,\n");
-    s.push_str("      \"env_channels\": 2,\n");
-    s.push_str("      \"e_ext_derived_from_covariance\": true,\n");
-    s.push_str(&format!(
-        "      \"bipartitions_evaluated\": {},\n",
-        p3.anesthesia_16ch_cuts
-    ));
-    s.push_str(&format!(
-        "      \"awake_b_int\": {:.12},\n",
-        p3.anesthesia_16ch_awake_b_int
-    ));
-    s.push_str(&format!(
-        "      \"awake_e_ext\": {:.12},\n",
-        p3.anesthesia_16ch_awake_e_ext
-    ));
-    s.push_str(&format!("      \"awake_unity\": {:.12},\n", p3.anesthesia_16ch_awake_u));
-    s.push_str(&format!(
-        "      \"deep_b_int\": {:.12},\n",
-        p3.anesthesia_16ch_deep_b_int
-    ));
-    s.push_str(&format!(
-        "      \"deep_e_ext\": {:.12},\n",
-        p3.anesthesia_16ch_deep_e_ext
-    ));
-    s.push_str(&format!("      \"deep_unity\": {:.12},\n", p3.anesthesia_16ch_deep_u));
-    s.push_str(&format!(
-        "      \"min_ssa_cmi_awake\": {:.6e},\n",
-        p3.anesthesia_16ch_min_cmi_awake
-    ));
-    s.push_str(&format!(
-        "      \"min_ssa_cmi_deep\": {:.6e}\n",
-        p3.anesthesia_16ch_min_cmi_deep
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"split_brain_callosotomy_8ch\": [\n");
-    for (idx, r) in p3.callosotomy_rows.iter().enumerate() {
-        let comma = if idx + 1 < p3.callosotomy_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{ \"r_cc\": {:.4}, \"r_int\": {:.4}, \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"u_whole\": {:.12}, \"b_int_left\": {:.12}, \"e_ext_left\": {:.12}, \"u_left\": {:.12}, \"b_int_right\": {:.12}, \"e_ext_right\": {:.12}, \"u_right\": {:.12}, \"fission_sum_u\": {:.12}, \"regime\": \"{}\", \"laminar_overlaps\": {} }}{comma}\n",
-            r.r_cc, p3.callosotomy_r_int, r.b_int_whole, r.e_ext_whole, r.u_whole, r.b_int_left, r.e_ext_left, r.u_left, r.b_int_right, r.e_ext_right, r.u_right, r.fission_sum_u, r.regime, r.laminar_overlaps
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"negative_controls\": {\n");
-    s.push_str(&format!(
-        "      \"white_noise_8ch\": {{ \"b_int_whole\": {:.12}, \"e_ext_whole\": {:.12}, \"autonomous_count\": {}, \"laminar_overlaps\": {} }},\n",
-        p3.white_noise_b_int, p3.white_noise_e_ext, p3.white_noise_auto, p3.white_noise_overlaps
-    ));
-    s.push_str(&format!(
-        "      \"shuffled_decoupled_8ch\": {{ \"b_int_whole\": {:.12}, \"u_whole\": {:.12}, \"autonomous_count\": {} }}\n",
-        p3.shuffled_b_int, p3.shuffled_u, p3.shuffled_auto
-    ));
-    s.push_str("    },\n");
-    s.push_str(&format!(
-        "    \"eeg_cov_cli_parser_roundtrip_ok\": {},\n",
-        p3.parser_roundtrip_ok
-    ));
-    s.push_str(&format!(
-        "    \"eeg_cov_cli_large_n_honest_null_ok\": {},\n",
-        p3.parser_large_n_null_ok
-    ));
-    s.push_str("    \"clinical_dataset_targets\": [\n");
-    s.push_str("      \"Cambridge Apollo 10.17863/CAM.68959\",\n");
-    s.push_str("      \"OpenNeuro ds005620\",\n");
-    s.push_str("      \"OpenNeuro ds004370\"\n");
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let part3_json = json!({
+        "synthetic_benchmark": true,
+        "clinical_eeg_analyzed": false,
+        "markov_blanket_3ch_audit": {
+            "markov_schur_num": p3.markov_schur_num,
+            "markov_partial_corr": p3.markov_partial_corr,
+            "markov_cmi_nats": p3.markov_cmi,
+            "markov_cmi_identity_err": p3.markov_cmi_identity_err,
+            "markov_schur_residual": p3.markov_schur_res,
+            "markov_petz_fidelity_lb": p3.markov_petz_lb,
+            "non_markov_schur_num": p3.non_markov_schur_num,
+            "non_markov_partial_corr": p3.non_markov_partial_corr,
+            "non_markov_cmi_nats": p3.non_markov_cmi,
+            "non_markov_cmi_identity_err": p3.non_markov_cmi_identity_err,
+            "non_markov_schur_residual": p3.non_markov_schur_res,
+            "non_markov_petz_fidelity_lb": p3.non_markov_petz_lb,
+        },
+        "propofol_anesthesia_8ch": p3.anesthesia_8ch.iter().map(|r| json!({
+            "stage": r.stage,
+            "alpha": r.alpha,
+            "channels": 8,
+            "min_ssa_cmi_cortex_nats": r.min_ssa_cmi_cortex,
+            "max_ssa_cmi_cortex_nats": r.max_ssa_cmi_cortex,
+            "min_ssa_cmi_full_nats": r.min_ssa_cmi_full,
+            "b_int_whole": r.b_int_whole,
+            "e_ext_whole": r.e_ext_whole,
+            "margin_whole": r.margin_whole,
+            "graded_unity_whole": r.graded_unity_whole,
+            "autonomous_count": r.autonomous_count,
+            "laminar_overlaps": r.laminar_overlaps,
+            "petz_fidelity_lb_max_cmi_cortex": r.petz_lb_cortex,
+        })).collect::<Vec<_>>(),
+        "propofol_anesthesia_16ch": {
+            "channels": 16,
+            "env_channels": 2,
+            "e_ext_derived_from_covariance": true,
+            "bipartitions_evaluated": p3.anesthesia_16ch_cuts,
+            "awake_b_int": p3.anesthesia_16ch_awake_b_int,
+            "awake_e_ext": p3.anesthesia_16ch_awake_e_ext,
+            "awake_unity": p3.anesthesia_16ch_awake_u,
+            "deep_b_int": p3.anesthesia_16ch_deep_b_int,
+            "deep_e_ext": p3.anesthesia_16ch_deep_e_ext,
+            "deep_unity": p3.anesthesia_16ch_deep_u,
+            "min_ssa_cmi_awake": p3.anesthesia_16ch_min_cmi_awake,
+            "min_ssa_cmi_deep": p3.anesthesia_16ch_min_cmi_deep,
+        },
+        "split_brain_callosotomy_8ch": p3.callosotomy_rows.iter().map(|r| json!({
+            "r_cc": r.r_cc,
+            "r_int": p3.callosotomy_r_int,
+            "b_int_whole": r.b_int_whole,
+            "e_ext_whole": r.e_ext_whole,
+            "u_whole": r.u_whole,
+            "b_int_left": r.b_int_left,
+            "e_ext_left": r.e_ext_left,
+            "u_left": r.u_left,
+            "b_int_right": r.b_int_right,
+            "e_ext_right": r.e_ext_right,
+            "u_right": r.u_right,
+            "fission_sum_u": r.fission_sum_u,
+            "regime": r.regime,
+            "laminar_overlaps": r.laminar_overlaps,
+        })).collect::<Vec<_>>(),
+        "negative_controls": {
+            "white_noise_8ch": {
+                "b_int_whole": p3.white_noise_b_int,
+                "e_ext_whole": p3.white_noise_e_ext,
+                "autonomous_count": p3.white_noise_auto,
+                "laminar_overlaps": p3.white_noise_overlaps,
+            },
+            "shuffled_decoupled_8ch": {
+                "b_int_whole": p3.shuffled_b_int,
+                "u_whole": p3.shuffled_u,
+                "autonomous_count": p3.shuffled_auto,
+            },
+        },
+        "eeg_cov_cli_parser_roundtrip_ok": p3.parser_roundtrip_ok,
+        "eeg_cov_cli_large_n_honest_null_ok": p3.parser_large_n_null_ok,
+        "clinical_dataset_targets": [
+            "Cambridge Apollo 10.17863/CAM.68959",
+            "OpenNeuro ds005620",
+            "OpenNeuro ds004370",
+        ],
+    });
+
+    let report = json!({
+        "engine": "relativistic-dirac-qec-rust",
+        "mode": mode,
+        "deterministic": true,
+        "part1_palindromic_d4_dirac": part1_json,
+        "part2_open_bath_4d_qec": part2_json,
+        "part3_gaussian_ssa_eeg_estimator": part3_json,
+    });
+
+    format!(
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize report")
+    )
 }
 
 fn default_output_path(mode: &str) -> PathBuf {
@@ -2695,54 +2390,39 @@ fn default_output_path(mode: &str) -> PathBuf {
     PathBuf::from(fname)
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut eeg_cov_path: Option<PathBuf> = None;
+/// CLI flags (`--mode full|smoke`, `--smoke`, `--full`, `--out`, `--eeg-cov`).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long)]
+    out: Option<PathBuf>,
+    #[arg(long = "eeg-cov")]
+    eeg_cov: Option<PathBuf>,
+}
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires full or smoke");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "full" | "smoke" => mode = args[i].clone(),
-                    other => {
-                        eprintln!("error: invalid --mode '{other}', expected full or smoke");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            "--eeg-cov" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --eeg-cov requires a JSON file path");
-                    process::exit(2);
-                }
-                i += 1;
-                eeg_cov_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!(
-                    "error: unknown argument '{other}'; usage: [--mode full|smoke] [--out <path>] [--eeg-cov <path.json>]"
-                );
+fn main() {
+    let cli = CliArgs::parse();
+    let mode = if cli.smoke {
+        "smoke".to_string()
+    } else if cli.full {
+        "full".to_string()
+    } else {
+        match cli.mode.as_deref() {
+            None | Some("full") => "full".to_string(),
+            Some("smoke") => "smoke".to_string(),
+            Some(other) => {
+                eprintln!("error: invalid --mode '{other}', expected full or smoke");
                 process::exit(2);
             }
         }
-        i += 1;
-    }
+    };
+    let out_path = cli.out;
+    let eeg_cov_path = cli.eeg_cov;
 
     if let Some(cov_path) = eeg_cov_path {
         let raw = match fs::read_to_string(&cov_path) {

@@ -1,8 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
 // =================================================================================================
 // Vibe Theory: Tractable Fundamental Physics Closures Deterministic Pure-Rust Engine
 // =================================================================================================
 //
-// Zero external dependencies (Rust std only), 100% deterministic (zero PRNG), fast (< 5 s).
+// 100% deterministic (zero PRNG), fast (< 5 s).
 // Computes and certifies five fundamental physics modules plus negative controls and emits
 // `results-full.json` beside Cargo.toml (or at `--out <path>`).
 //
@@ -14,54 +18,46 @@
 //   5. {3,4,3,4} DSI CMB Log-Periodic Modulation & Ghost-Free DESI DR2 Thawing Quintessence
 // =================================================================================================
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// COMPLEX ARITHMETIC (MINIMAL DETERMINISTIC STD-ONLY HELPERS)
+// COMPLEX ARITHMETIC (VIA num_complex::Complex64)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
+impl C64Ext for Complex64 {
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        self * o
     }
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
+    #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
@@ -121,24 +117,14 @@ fn mat3_dag(a: [[C64; 3]; 3]) -> [[C64; 3]; 3] {
 type Vec4 = [i32; 4];
 
 fn d4_roots() -> Vec<Vec4> {
-    let mut roots = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[1, -1] {
-                for &sj in &[1, -1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24()
+        .into_iter()
+        .map(|v| [-v[0], -v[1], -v[2], -v[3]])
+        .collect()
 }
 
 fn dot4(a: Vec4, b: Vec4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn add4_mod(a: Vec4, b: Vec4, l: i32) -> Vec4 {
@@ -1695,26 +1681,15 @@ fn dsi_cmb_fisher_sigma(
     (n_modes, sigma_a, sigma_95)
 }
 
+/// CLI entrypoint supporting `--mode smoke|full`, `--smoke`, `--full`, `--out <path>`.
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut is_smoke = false;
-    let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
-    let mut idx = 1usize;
-    while idx < args.len() {
-        if args[idx] == "--out" && idx + 1 < args.len() {
-            out_path = PathBuf::from(&args[idx + 1]);
-            idx += 2;
-        } else if args[idx] == "--smoke" {
-            is_smoke = true;
-            idx += 1;
-        } else if args[idx] == "--mode" && idx + 1 < args.len() {
-            is_smoke = args[idx + 1] == "smoke";
-            idx += 2;
-        } else {
-            idx += 1;
-        }
-    }
+    let cli = RunArgs::parse();
+    let is_smoke = cli.is_smoke(false);
+    let out_path = cli
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json"));
 
     if is_smoke {
         let roots = d4_roots();
@@ -1725,24 +1700,24 @@ fn main() {
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
         if let Some(parent) = out_path.parent() {
             if !parent.as_os_str().is_empty() {
-                let _ = std::fs::create_dir_all(parent);
+                let _ = fs::create_dir_all(parent);
             }
         }
-        let f = File::create(&out_path).expect("failed to create smoke JSON");
-        let mut w = BufWriter::new(f);
-        writeln!(
-            w,
-            "{{\n  \"mode\": \"smoke\",\n  \"elapsed_ms\": {:.3},\n  \"d4_root_count\": {},\n  \"oct_all_edges_covered_once\": {},\n  \"diam_all_edges_covered_once\": {},\n  \"steinberg_lambda\": {:.14},\n  \"steinberg_residual\": {:.3e},\n  \"racg_commuting_pairs\": {}\n}}",
-            elapsed_ms,
-            roots.len(),
-            oct_torus.all_edges_covered_once,
-            diam_torus.all_edges_covered_once,
-            lam,
-            res,
-            racg.0
-        )
-        .expect("failed to write smoke JSON");
-        w.flush().expect("failed to flush smoke JSON");
+        let report = json!({
+            "mode": "smoke",
+            "elapsed_ms": elapsed_ms,
+            "d4_root_count": roots.len(),
+            "oct_all_edges_covered_once": oct_torus.all_edges_covered_once,
+            "diam_all_edges_covered_once": diam_torus.all_edges_covered_once,
+            "steinberg_lambda": lam,
+            "steinberg_residual": res,
+            "racg_commuting_pairs": racg.0,
+        });
+        let json_str = format!(
+            "{}\n",
+            to_pretty_json_deterministic(&report).expect("serialize smoke JSON")
+        );
+        fs::write(&out_path, &json_str).expect("failed to write smoke JSON");
         println!(
             "tractable-frontiers-rust SMOKE: wrote {} in {:.2} ms",
             out_path.display(),

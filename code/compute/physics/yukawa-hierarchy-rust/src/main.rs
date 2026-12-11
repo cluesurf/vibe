@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 use base::json::to_pretty_json_deterministic;
 use clap::{Parser, ValueEnum};

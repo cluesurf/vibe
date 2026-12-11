@@ -5,3 +5,7 @@ edition.workspace = true
 description = "Certified high-precision spectral radius bracket and algebraic exclusion engine for the {3,4,3,4} right-angled Coxeter group Cayley graph"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

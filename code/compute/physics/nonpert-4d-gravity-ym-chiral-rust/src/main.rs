@@ -65,7 +65,6 @@ fn parse_cli() -> CliConfig {
 type C64 = Complex64;
 
 trait C64Ext: Sized {
-    fn from_polar(theta: f64) -> Self;
     fn norm_sq(self) -> f64;
     fn add(self, o: Self) -> Self;
     fn sub(self, o: Self) -> Self;
@@ -75,10 +74,6 @@ trait C64Ext: Sized {
 }
 
 impl C64Ext for C64 {
-    #[inline]
-    fn from_polar(theta: f64) -> Self {
-        Complex64::new(theta.cos(), theta.sin())
-    }
     #[inline]
     fn norm_sq(self) -> f64 {
         self.norm_sqr()
@@ -357,9 +352,9 @@ fn build_su3_torus_grid(n_grid: usize, max_deg: usize) -> Su3TorusGrid {
             let t2 = 2.0 * PI * (k2 as f64 + 0.31) / (n_grid as f64);
             let t3 = -(t1 + t2);
             let idx = k1 * n_grid + k2;
-            let e1 = C64::from_polar(t1);
-            let e2 = C64::from_polar(t2);
-            let e3 = C64::from_polar(t3);
+            let e1 = C64::cis(t1);
+            let e2 = C64::cis(t2);
+            let e3 = C64::cis(t3);
             let d12 = e1.sub(e2).norm_sq();
             let d23 = e2.sub(e3).norm_sq();
             let d31 = e3.sub(e1).norm_sq();
@@ -367,7 +362,7 @@ fn build_su3_torus_grid(n_grid: usize, max_deg: usize) -> Su3TorusGrid {
             re_tr.push(t1.cos() + t2.cos() + t3.cos());
 
             let denom_mat = [
-                [C64::from_polar(2.0 * t1), C64::from_polar(2.0 * t2), C64::from_polar(2.0 * t3)],
+                [C64::cis(2.0 * t1), C64::cis(2.0 * t2), C64::cis(2.0 * t3)],
                 [e1, e2, e3],
                 [C64::ONE, C64::ONE, C64::ONE],
             ];
@@ -376,8 +371,8 @@ fn build_su3_torus_grid(n_grid: usize, max_deg: usize) -> Su3TorusGrid {
                 let l1 = (p + q + 2) as f64;
                 let l2 = (q + 1) as f64;
                 let num_mat = [
-                    [C64::from_polar(l1 * t1), C64::from_polar(l1 * t2), C64::from_polar(l1 * t3)],
-                    [C64::from_polar(l2 * t1), C64::from_polar(l2 * t2), C64::from_polar(l2 * t3)],
+                    [C64::cis(l1 * t1), C64::cis(l1 * t2), C64::cis(l1 * t3)],
+                    [C64::cis(l2 * t1), C64::cis(l2 * t2), C64::cis(l2 * t3)],
                     [C64::ONE, C64::ONE, C64::ONE],
                 ];
                 let ch = su3_det3(num_mat).div(denom);
@@ -1395,7 +1390,7 @@ fn run_k4_tetrahedral_gauged_smg() -> K4SmgResult {
                         let p0_new = (r01 & 3).count_ones() & 1;
                         let l_new = if p0_old != p0_new { l ^ (1 << 0) } else { l };
                         let dq0 = q_vertex(r01 & 3) - q0_old;
-                        let phase0 = C64::from_polar((dq0 as f64) * flux[0]);
+                        let phase0 = C64::cis((dq0 as f64) * flux[0]);
                         if let Some(&row) = index.get(&(f_new, l_new)) {
                             y[row] = y[row].add(xc.mul(phase0).scale(g_smg * v));
                         }
@@ -1411,7 +1406,7 @@ fn run_k4_tetrahedral_gauged_smg() -> K4SmgResult {
                         let p2_new = (r23 & 3).count_ones() & 1;
                         let l_new = if p2_old != p2_new { l ^ (1 << 5) } else { l };
                         let dq2 = q_vertex(r23 & 3) - q2_old;
-                        let phase5 = C64::from_polar((dq2 as f64) * flux[5]);
+                        let phase5 = C64::cis((dq2 as f64) * flux[5]);
                         if let Some(&row) = index.get(&(f_new, l_new)) {
                             y[row] = y[row].add(xc.mul(phase5).scale(g_smg * v));
                         }
@@ -1423,7 +1418,7 @@ fn run_k4_tetrahedral_gauged_smg() -> K4SmgResult {
                     let l_new = l ^ (1 << e_idx);
                     for a in 0..2usize {
                         let qa = if a == 0 { 1.0 } else { -1.0 };
-                        let phase_uv = C64::from_polar(qa * flux[e_idx]);
+                        let phase_uv = C64::cis(qa * flux[e_idx]);
                         let mu = 2 * u + a;
                         let mv = 2 * v + a;
                         let f32 = f as u32;
@@ -1694,7 +1689,7 @@ fn run_k4_tetrahedral_gauged_smg() -> K4SmgResult {
                     for a in 0..2usize {
                         let qa = if a == 0 { 1.0 } else { -1.0 };
                         let phase_uv = if e_idx == 0 {
-                            C64::from_polar(qa * flux_e0)
+                            C64::cis(qa * flux_e0)
                         } else {
                             C64::ONE
                         };
@@ -3026,7 +3021,7 @@ fn apply_1q_ry_rz(state: &mut [C64], q: usize, alpha: f64, beta: f64) {
     let bit = 1usize << q;
     let ca = alpha.cos();
     let sa = alpha.sin();
-    let ph = C64::from_polar(beta);
+    let ph = C64::cis(beta);
     for basis in 0..dim {
         if (basis & bit) != 0 {
             continue;
@@ -3049,9 +3044,9 @@ fn apply_2q_unitary(state: &mut [C64], q1: usize, q2: usize, theta: f64, phi: f6
     let b2 = 1usize << q2;
     let c = theta.cos();
     let s = theta.sin();
-    let ep = C64::from_polar(phi);
+    let ep = C64::cis(phi);
     let em = ep.conj();
-    let e2p = C64::from_polar(2.0 * phi);
+    let e2p = C64::cis(2.0 * phi);
     let is_c = C64::new(0.0, s);
 
     for basis in 0..dim {

@@ -19,8 +19,16 @@
 //!
 //! Zero external crates, zero PRNGs, 100% deterministic.
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use num_bigint::{BigInt, BigUint, Sign};
+use rayon::prelude::*;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::io::{BufWriter, Write};
 use std::thread;
@@ -30,208 +38,28 @@ use std::time::Instant;
 // SECTION 1: EXACT BIGINT ARITHMETIC & 17 ALGEBRAIC SURVIVORS (H <= 5, deg <= 4)
 // =================================================================================================
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-struct BigUint {
-    limbs: Vec<u32>, // little-endian base 2^32, no trailing zeros
-}
-
-impl BigUint {
-    fn zero() -> Self {
-        Self { limbs: Vec::new() }
-    }
-    fn from_u64(v: u64) -> Self {
-        if v == 0 {
-            return Self::zero();
-        }
-        let lo = v as u32;
-        let hi = (v >> 32) as u32;
-        if hi == 0 {
-            Self { limbs: vec![lo] }
-        } else {
-            Self { limbs: vec![lo, hi] }
-        }
-    }
-    fn from_u128(mut v: u128) -> Self {
-        let mut limbs = Vec::new();
-        while v != 0 {
-            limbs.push(v as u32);
-            v >>= 32;
-        }
-        Self { limbs }
-    }
-    fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
-    }
-    fn norm(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-    }
-    fn cmp_mag(&self, other: &Self) -> std::cmp::Ordering {
-        if self.limbs.len() != other.limbs.len() {
-            return self.limbs.len().cmp(&other.limbs.len());
-        }
-        for i in (0..self.limbs.len()).rev() {
-            if self.limbs[i] != other.limbs[i] {
-                return self.limbs[i].cmp(&other.limbs[i]);
-            }
-        }
-        std::cmp::Ordering::Equal
-    }
-    fn add(&self, other: &Self) -> Self {
-        let n = self.limbs.len().max(other.limbs.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry = 0u64;
-        for i in 0..n {
-            let a = *self.limbs.get(i).unwrap_or(&0) as u64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as u64;
-            let s = a + b + carry;
-            out.push(s as u32);
-            carry = s >> 32;
-        }
-        if carry != 0 {
-            out.push(carry as u32);
-        }
-        Self { limbs: out }
-    }
-    fn sub(&self, other: &Self) -> Self {
-        debug_assert!(self.cmp_mag(other) != std::cmp::Ordering::Less);
-        let mut out = Vec::with_capacity(self.limbs.len());
-        let mut borrow = 0i64;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as i64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as i64;
-            let mut d = a - b - borrow;
-            if d < 0 {
-                d += 1i64 << 32;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(d as u32);
-        }
-        let mut r = Self { limbs: out };
-        r.norm();
-        r
-    }
-    fn mul_u64(&self, k: u64) -> Self {
-        if k == 0 || self.is_zero() {
-            return Self::zero();
-        }
-        self.mul(&Self::from_u64(k))
-    }
-    fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as u64;
-            let mut carry = 0u64;
-            for j in 0..other.limbs.len() {
-                let prod = a * (other.limbs[j] as u64) + (out[i + j] as u64) + carry;
-                out[i + j] = prod as u32;
-                carry = prod >> 32;
-            }
-            out[i + other.limbs.len()] = carry as u32;
-        }
-        let mut r = Self { limbs: out };
-        r.norm();
-        r
-    }
-    fn to_dec(&self) -> String {
-        if self.is_zero() {
-            return "0".to_string();
-        }
-        let mut tmp = self.limbs.clone();
-        let mut chunks: Vec<u32> = Vec::new();
-        while !tmp.is_empty() {
-            let mut rem = 0u64;
-            for i in (0..tmp.len()).rev() {
-                let cur = (rem << 32) | (tmp[i] as u64);
-                tmp[i] = (cur / 1_000_000_000) as u32;
-                rem = cur % 1_000_000_000;
-            }
-            chunks.push(rem as u32);
-            while tmp.last() == Some(&0) {
-                tmp.pop();
-            }
-        }
-        let mut s = format!("{}", chunks.pop().unwrap());
-        while let Some(c) = chunks.pop() {
-            s.push_str(&format!("{:09}", c));
-        }
-        s
-    }
-}
-
-#[derive(Clone, Debug)]
-struct BigInt {
-    neg: bool,
-    mag: BigUint,
-}
-
-impl BigInt {
-    fn from_i64(v: i64) -> Self {
-        if v < 0 {
-            Self { neg: true, mag: BigUint::from_u64(v.unsigned_abs()) }
-        } else {
-            Self { neg: false, mag: BigUint::from_u64(v as u64) }
-        }
-    }
-    fn from_uint(mag: BigUint) -> Self {
-        Self { neg: false, mag }
-    }
-    fn signum(&self) -> i32 {
-        if self.mag.is_zero() {
-            0
-        } else if self.neg {
-            -1
-        } else {
-            1
-        }
-    }
-    fn add(&self, other: &Self) -> Self {
-        if self.neg == other.neg {
-            let mag = self.mag.add(&other.mag);
-            Self { neg: if mag.is_zero() { false } else { self.neg }, mag }
-        } else {
-            match self.mag.cmp_mag(&other.mag) {
-                std::cmp::Ordering::Equal => Self { neg: false, mag: BigUint::zero() },
-                std::cmp::Ordering::Greater => Self { neg: self.neg, mag: self.mag.sub(&other.mag) },
-                std::cmp::Ordering::Less => Self { neg: other.neg, mag: other.mag.sub(&self.mag) },
-            }
-        }
-    }
-    fn mul(&self, other: &Self) -> Self {
-        let mag = self.mag.mul(&other.mag);
-        Self { neg: if mag.is_zero() { false } else { self.neg ^ other.neg }, mag }
-    }
-}
-
 /// Exact zero-float sign of P(num/den - 11), where `coeffs` are high-to-low integer coefficients in y = x - 11.
 fn poly_sign_at_rat_big(coeffs: &[i64], num: &BigUint, den: &BigUint) -> i32 {
-    let eleven_den = den.mul_u64(11);
-    let y_num = if num.cmp_mag(&eleven_den) != std::cmp::Ordering::Less {
-        BigInt::from_uint(num.sub(&eleven_den))
-    } else {
-        BigInt { neg: true, mag: eleven_den.sub(num) }
-    };
-    let d_int = BigInt::from_uint(den.clone());
+    let eleven_den = BigInt::from(den.clone()) * BigInt::from(11i64);
+    let y_num = BigInt::from(num.clone()) - eleven_den;
+    let d_int = BigInt::from(den.clone());
     let deg = coeffs.len() - 1;
-    let mut acc = BigInt::from_i64(0);
-    let mut y_pow = vec![BigInt::from_i64(1); deg + 1];
-    let mut d_pow = vec![BigInt::from_i64(1); deg + 1];
+    let mut acc = BigInt::from(0i64);
+    let mut y_pow = vec![BigInt::from(1i64); deg + 1];
+    let mut d_pow = vec![BigInt::from(1i64); deg + 1];
     for k in 1..=deg {
-        y_pow[k] = y_pow[k - 1].mul(&y_num);
-        d_pow[k] = d_pow[k - 1].mul(&d_int);
+        y_pow[k] = &y_pow[k - 1] * &y_num;
+        d_pow[k] = &d_pow[k - 1] * &d_int;
     }
     for (idx, &c) in coeffs.iter().enumerate() {
         let p = deg - idx;
-        let term = BigInt::from_i64(c).mul(&y_pow[p]).mul(&d_pow[idx]);
-        acc = acc.add(&term);
+        acc += BigInt::from(c) * &y_pow[p] * &d_pow[idx];
     }
-    acc.signum()
+    match acc.sign() {
+        Sign::Minus => -1,
+        Sign::NoSign => 0,
+        Sign::Plus => 1,
+    }
 }
 
 fn eval_poly_f64(coeffs: &[i64], y: f64) -> f64 {
@@ -1295,54 +1123,28 @@ fn dump_depth4_json(ctx: &Gamma24Ctx, path: &str) {
     let q_cert = 100_000_000u64;
     let (u_f64, p_int, u_num, u_den) = solve_perron_generic(&fg, 2500, q_cert);
     let u_cert = (u_num as f64) / (u_den as f64);
+    let up_edges: Vec<Vec<[u32; 3]>> = fg
+        .up_edges_per_state
+        .iter()
+        .map(|ups| ups.iter().map(|&(v, f, m)| [v, f, m]).collect())
+        .collect();
+    let payload = json!({
+        "n_states": fg.n_states,
+        "n_flags": fg.n_flags,
+        "q_cert": q_cert,
+        "u_f64": u_f64,
+        "u_cert_f64": u_cert,
+        "u_num": u_num.to_string(),
+        "u_den": u_den.to_string(),
+        "k": d4.k,
+        "flag_owner": fg.flag_owner,
+        "cert_p": p_int,
+        "down_flags": fg.down_flags_per_state,
+        "up_edges": up_edges,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize dump-d4 JSON");
     let mut w = BufWriter::new(File::create(path).expect("create dump-d4"));
-    writeln!(w, "{{").unwrap();
-    writeln!(w, "  \"n_states\": {},", fg.n_states).unwrap();
-    writeln!(w, "  \"n_flags\": {},", fg.n_flags).unwrap();
-    writeln!(w, "  \"q_cert\": {},", q_cert).unwrap();
-    writeln!(w, "  \"u_f64\": {:.12},", u_f64).unwrap();
-    writeln!(w, "  \"u_cert_f64\": {:.12},", u_cert).unwrap();
-    writeln!(w, "  \"u_num\": \"{}\",", u_num).unwrap();
-    writeln!(w, "  \"u_den\": \"{}\",", u_den).unwrap();
-    write!(w, "  \"k\": [").unwrap();
-    for (i, &kv) in d4.k.iter().enumerate() {
-        if i > 0 { write!(w, ",").unwrap(); }
-        write!(w, "{}", kv).unwrap();
-    }
-    writeln!(w, "],").unwrap();
-    write!(w, "  \"flag_owner\": [").unwrap();
-    for (i, &ow) in fg.flag_owner.iter().enumerate() {
-        if i > 0 { write!(w, ",").unwrap(); }
-        write!(w, "{}", ow).unwrap();
-    }
-    writeln!(w, "],").unwrap();
-    write!(w, "  \"cert_p\": [").unwrap();
-    for (i, &pv) in p_int.iter().enumerate() {
-        if i > 0 { write!(w, ",").unwrap(); }
-        write!(w, "{}", pv).unwrap();
-    }
-    writeln!(w, "],").unwrap();
-    writeln!(w, "  \"down_flags\": [").unwrap();
-    for (i, dn) in fg.down_flags_per_state.iter().enumerate() {
-        write!(w, "    [").unwrap();
-        for (j, &f) in dn.iter().enumerate() {
-            if j > 0 { write!(w, ",").unwrap(); }
-            write!(w, "{}", f).unwrap();
-        }
-        writeln!(w, "]{}", if i + 1 < fg.n_states { "," } else { "" }).unwrap();
-    }
-    writeln!(w, "  ],").unwrap();
-    writeln!(w, "  \"up_edges\": [").unwrap();
-    for (i, ups) in fg.up_edges_per_state.iter().enumerate() {
-        write!(w, "    [").unwrap();
-        for (j, &(v, f, m)) in ups.iter().enumerate() {
-            if j > 0 { write!(w, ",").unwrap(); }
-            write!(w, "[{},{},{}]", v, f, m).unwrap();
-        }
-        writeln!(w, "]{}", if i + 1 < fg.n_states { "," } else { "" }).unwrap();
-    }
-    writeln!(w, "  ]").unwrap();
-    writeln!(w, "}}").unwrap();
+    w.write_all(json.as_bytes()).expect("write dump-d4");
     println!(
         "[dump-d4] Wrote {} ({} states, {} flags, U_4_cert = {:.9}, {:.2}s)",
         path, fg.n_states, fg.n_flags, u_cert, t0.elapsed().as_secs_f64()
@@ -1354,38 +1156,7 @@ fn dump_depth4_json(ctx: &Gamma24Ctx, path: &str) {
 // =================================================================================================
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
-    let mut a = vec![vec![0.0f64; n + 1]; n];
-    for i in 0..n {
-        a[i][..n].copy_from_slice(&mat[i * n..(i + 1) * n]);
-        a[i][n] = rhs[i];
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            a.swap(col, piv);
-        }
-        let d = a[col][col];
-        for r in (col + 1)..n {
-            let fac = a[r][col] / d;
-            for j in col..=n {
-                a[r][j] -= fac * a[col][j];
-            }
-        }
-    }
-    let mut x = vec![0.0f64; n];
-    for r in (0..n).rev() {
-        let mut s = a[r][n];
-        for j in (r + 1)..n {
-            s -= a[r][j] * x[j];
-        }
-        x[r] = s / a[r][r];
-    }
-    x
+    solve_linear_real(n, mat, rhs).expect("solve linear system")
 }
 
 fn run_lbfgs<F>(dim: usize, x_init: &[f64], mut eval_fn: F, max_iters: usize, tol: f64) -> (Vec<f64>, f64)
@@ -3161,24 +2932,18 @@ fn run_survivor_elimination(
     let mut trip_vec: Vec<(Vec<u32>, usize)> = triple_word_orbs.into_iter().collect();
     trip_vec.sort_by(|a, b| a.0.cmp(&b.0));
     let n_trip_orbs = trip_vec.len();
-    let results_m3: Vec<(f64, f64)> = thread::scope(|s| {
-        let chunk = (n_trip_orbs + n_threads - 1) / n_threads;
-        let mut handles = Vec::new();
-        for ch in trip_vec.chunks(chunk.max(1)) {
-            handles.push(s.spawn(move || {
-                let mut loc = Vec::with_capacity(ch.len());
-                for (w, mult) in ch {
-                    let (val, ep) = eval_inner_2step_exact(w, max_d_3, p_eps);
-                    loc.push(((*mult as f64) * val, (*mult as f64) * ep));
-                }
-                loc
-            }));
-        }
-        let mut all = Vec::new();
-        for h in handles {
-            all.extend(h.join().unwrap());
-        }
-        all
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(n_threads.max(1))
+        .build()
+        .expect("build rayon thread pool");
+    let results_m3: Vec<(f64, f64)> = pool.install(|| {
+        trip_vec
+            .par_iter()
+            .map(|(w, mult)| {
+                let (val, ep) = eval_inner_2step_exact(w, max_d_3, p_eps);
+                ((*mult as f64) * val, (*mult as f64) * ep)
+            })
+            .collect()
     });
     let mut mu3 = 55.0 * mu1_dp;
     let mut mu3_eps = 55.0 * 24.0 * eps1;
@@ -3233,16 +2998,16 @@ fn run_survivor_elimination(
     let best_l_safe = l3_finite_cert.max(ray_opt_lo);
     let l_den_u64 = 1_000_000_000u64;
     let l_num_u64 = (best_l_safe * (l_den_u64 as f64)).floor() as u64;
-    let best_l_num = BigUint::from_u64(l_num_u64);
-    let best_l_den = BigUint::from_u64(l_den_u64);
+    let best_l_num = BigUint::from(l_num_u64);
+    let best_l_den = BigUint::from(l_den_u64);
     let best_l_f64 = (l_num_u64 as f64) / (l_den_u64 as f64);
 
-    let u4_num_b = BigUint::from_u128(u4_num);
-    let u4_den_b = BigUint::from_u128(u4_den);
+    let u4_num_b = BigUint::from(u4_num);
+    let u4_den_b = BigUint::from(u4_den);
     let u4_f64 = (u4_num as f64) / (u4_den as f64);
     // Certified Depth-8 upper bound from existing artifact (11.443099) for exact bracket comparison
-    let u8_num_b = BigUint::from_u64(11_443_099);
-    let u8_den_b = BigUint::from_u64(1_000_000);
+    let u8_num_b = BigUint::from(11_443_099u64);
+    let u8_den_b = BigUint::from(1_000_000u64);
 
     let mut surv_u4 = 0usize;
     let mut surv_d8 = 0usize;
@@ -4657,44 +4422,50 @@ fn run_compact_twin_5334(full_mode: bool) -> CompactTwin5334Report {
 // MAIN CLI ENTRYPOINT
 // =================================================================================================
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full_mode = false;
-    let mut n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-    let mut out_path: Option<String> = None;
-    let mut dump_d4_path: Option<String> = None;
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run mode ("smoke" or "full")
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Worker thread count
+    #[arg(long)]
+    threads: Option<usize>,
+    /// Output JSON path
+    #[arg(long)]
+    out: Option<String>,
+    /// Dump exact Depth-4 automaton JSON to path
+    #[arg(long = "dump-d4")]
+    dump_d4: Option<String>,
+}
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--full" => full_mode = true,
-            "--smoke" => full_mode = false,
-            "--threads" => {
-                i += 1;
-                n_threads = args[i].parse().expect("valid --threads");
-            }
-            "--out" => {
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            "--dump-d4" => {
-                i += 1;
-                dump_d4_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
+fn main() {
+    // Supports --mode smoke|full, --smoke, --full, --threads <n>, --out <path>, --dump-d4 <path>
+    let cli = Cli::parse();
+    let full_mode = match cli.mode.as_deref() {
+        Some("full") => true,
+        Some("smoke") => false,
+        Some(other) => panic!("invalid --mode '{other}', expected 'smoke' or 'full'"),
+        None => cli.full && !cli.smoke,
+    };
+    let explicit_run_mode = cli.mode.is_some() || cli.smoke || cli.full;
+    let n_threads = cli
+        .threads
+        .unwrap_or_else(|| thread::available_parallelism().map(|n| n.get()).unwrap_or(4));
+    let out_path = cli.out;
+    let dump_d4_path = cli.dump_d4;
 
     let t_start = Instant::now();
     let ctx = build_gamma24();
 
     if let Some(ref p) = dump_d4_path {
         dump_depth4_json(&ctx, p);
-        if out_path.is_none() && !args.iter().any(|a| a == "--smoke" || a == "--full") {
+        if out_path.is_none() && !explicit_run_mode {
             return;
         }
     }
@@ -4724,94 +4495,92 @@ fn main() {
             "results-smoke.json".to_string()
         }
     });
+    let candidates_json: Vec<serde_json::Value> = surv
+        .candidate_status
+        .iter()
+        .map(|&(cid, deg, ht, root, st)| {
+            json!({
+                "id": cid,
+                "degree": deg,
+                "height": ht,
+                "root": root,
+                "status": st,
+            })
+        })
+        .collect();
+    let a_2n_strings: Vec<String> = walks.a_2n.iter().map(|v| v.to_string()).collect();
+
+    let payload = json!({
+        "mode": if full_mode { "full" } else { "smoke" },
+        "threads": n_threads,
+        "elapsed_seconds": t_start.elapsed().as_secs_f64(),
+        "depth4_upper": {
+            "states": d4.n_states,
+            "flags": fg4.n_flags,
+            "reg24_ok": d4_reg,
+            "shells_0_7_ok": d4_sh,
+            "u4_num": u4_num.to_string(),
+            "u4_den": u4_den.to_string(),
+            "u4_f64": (u4_num as f64) / (u4_den as f64),
+        },
+        "survivor_elimination": {
+            "l1_pair_exact": surv.l1_pair_exact,
+            "l2_triple_exact": surv.l2_triple_exact,
+            "l3_pruned_or_full": surv.l3_pruned_or_full,
+            "l3_active_quads": surv.l3_active_quads,
+            "l3_cert_window_k": surv.l3_cert_window_k,
+            "krylov_mu0": surv.krylov_mu0,
+            "krylov_mu1": surv.krylov_mu1,
+            "krylov_mu2": surv.krylov_mu2,
+            "krylov_mu3": surv.krylov_mu3,
+            "krylov_mu1_check_diff": surv.krylov_mu1_check_diff,
+            "krylov_pair_orbits": surv.krylov_pair_orbits,
+            "krylov_triple_orbits": surv.krylov_triple_orbits,
+            "krylov_rayleigh_alpha0": surv.krylov_rayleigh_alpha0,
+            "krylov_rayleigh_alpha2": surv.krylov_rayleigh_alpha2,
+            "krylov_rayleigh_opt_alpha": surv.krylov_rayleigh_opt_alpha,
+            "krylov_rayleigh_opt": surv.krylov_rayleigh_opt,
+            "krylov_tail_eps": surv.krylov_tail_eps,
+            "best_lower_cert_num": surv.best_lower_cert_num.to_string(),
+            "best_lower_cert_den": surv.best_lower_cert_den.to_string(),
+            "best_lower_cert_f64": surv.best_lower_cert_f64,
+            "upper_d4_cert_num": surv.upper_d4_cert_num.to_string(),
+            "upper_d4_cert_den": surv.upper_d4_cert_den.to_string(),
+            "upper_d4_cert_f64": surv.upper_d4_cert_f64,
+            "survivors_remaining_vs_l_and_u4": surv.survivors_remaining_vs_l_and_u4,
+            "survivors_remaining_vs_l_and_d8": surv.survivors_remaining_vs_l_and_d8,
+            "candidates": candidates_json,
+        },
+        "return_walk_streaming": {
+            "max_r": walks.max_r,
+            "known_a0_a12_exact_match": walks.known_a0_a12_exact_match,
+            "a_2n": a_2n_strings,
+            "shell_orbits": walks.shell_orbits,
+            "ratio_est_rho": walks.ratio_est_rho,
+            "richardson_alpha": walks.richardson_alpha,
+            "dlog_pade_rho": walks.dlog_pade_rho,
+            "dlog_pade_alpha": walks.dlog_pade_alpha,
+        },
+        "compact_twin_5334": {
+            "n_vertices": twin.n_vertices,
+            "f_vector": twin.f_vector,
+            "n_induced_c4": twin.n_induced_c4,
+            "n_induced_c5": twin.n_induced_c5,
+            "wh4_order": twin.wh4_order,
+            "depth1_states": twin.depth1_states,
+            "depth1_flags": twin.depth1_flags,
+            "u1_cert_f64": twin.u1_cert_f64,
+            "depth2_states": twin.depth2_states,
+            "depth2_flags": twin.depth2_flags,
+            "u2_cert_f64": twin.u2_cert_f64,
+            "cf1_pair_orbits": twin.cf1_pair_orbits,
+            "cf0_lower_f64": twin.cf0_lower_f64,
+            "cf1_lower_f64": twin.cf1_lower_f64,
+        },
+    });
+    let json_text = to_pretty_json_deterministic(&payload).expect("serialize JSON");
     let mut w = BufWriter::new(File::create(&json_out).expect("create results json"));
-    writeln!(w, "{{").unwrap();
-    writeln!(w, "  \"mode\": \"{}\",", if full_mode { "full" } else { "smoke" }).unwrap();
-    writeln!(w, "  \"threads\": {},", n_threads).unwrap();
-    writeln!(w, "  \"elapsed_seconds\": {:.3},", t_start.elapsed().as_secs_f64()).unwrap();
-    writeln!(w, "  \"depth4_upper\": {{").unwrap();
-    writeln!(w, "    \"states\": {},", d4.n_states).unwrap();
-    writeln!(w, "    \"flags\": {},", fg4.n_flags).unwrap();
-    writeln!(w, "    \"reg24_ok\": {},", d4_reg).unwrap();
-    writeln!(w, "    \"shells_0_7_ok\": {},", d4_sh).unwrap();
-    writeln!(w, "    \"u4_num\": \"{}\",", u4_num).unwrap();
-    writeln!(w, "    \"u4_den\": \"{}\",", u4_den).unwrap();
-    writeln!(w, "    \"u4_f64\": {:.12}", (u4_num as f64) / (u4_den as f64)).unwrap();
-    writeln!(w, "  }},").unwrap();
-    writeln!(w, "  \"survivor_elimination\": {{").unwrap();
-    writeln!(w, "    \"l1_pair_exact\": {:.12},", surv.l1_pair_exact).unwrap();
-    writeln!(w, "    \"l2_triple_exact\": {:.12},", surv.l2_triple_exact).unwrap();
-    writeln!(w, "    \"l3_pruned_or_full\": {:.12},", surv.l3_pruned_or_full).unwrap();
-    writeln!(w, "    \"l3_active_quads\": {},", surv.l3_active_quads).unwrap();
-    writeln!(w, "    \"l3_cert_window_k\": {},", surv.l3_cert_window_k).unwrap();
-    writeln!(w, "    \"krylov_mu0\": {:.12},", surv.krylov_mu0).unwrap();
-    writeln!(w, "    \"krylov_mu1\": {:.12},", surv.krylov_mu1).unwrap();
-    writeln!(w, "    \"krylov_mu2\": {:.12},", surv.krylov_mu2).unwrap();
-    writeln!(w, "    \"krylov_mu3\": {:.12},", surv.krylov_mu3).unwrap();
-    writeln!(w, "    \"krylov_mu1_check_diff\": {:.6e},", surv.krylov_mu1_check_diff).unwrap();
-    writeln!(w, "    \"krylov_pair_orbits\": {},", surv.krylov_pair_orbits).unwrap();
-    writeln!(w, "    \"krylov_triple_orbits\": {},", surv.krylov_triple_orbits).unwrap();
-    writeln!(w, "    \"krylov_rayleigh_alpha0\": {:.12},", surv.krylov_rayleigh_alpha0).unwrap();
-    writeln!(w, "    \"krylov_rayleigh_alpha2\": {:.12},", surv.krylov_rayleigh_alpha2).unwrap();
-    writeln!(w, "    \"krylov_rayleigh_opt_alpha\": {:.8},", surv.krylov_rayleigh_opt_alpha).unwrap();
-    writeln!(w, "    \"krylov_rayleigh_opt\": {:.12},", surv.krylov_rayleigh_opt).unwrap();
-    writeln!(w, "    \"krylov_tail_eps\": {:.6e},", surv.krylov_tail_eps).unwrap();
-    writeln!(w, "    \"best_lower_cert_num\": \"{}\",", surv.best_lower_cert_num.to_dec()).unwrap();
-    writeln!(w, "    \"best_lower_cert_den\": \"{}\",", surv.best_lower_cert_den.to_dec()).unwrap();
-    writeln!(w, "    \"best_lower_cert_f64\": {:.12},", surv.best_lower_cert_f64).unwrap();
-    writeln!(w, "    \"upper_d4_cert_num\": \"{}\",", surv.upper_d4_cert_num.to_dec()).unwrap();
-    writeln!(w, "    \"upper_d4_cert_den\": \"{}\",", surv.upper_d4_cert_den.to_dec()).unwrap();
-    writeln!(w, "    \"upper_d4_cert_f64\": {:.12},", surv.upper_d4_cert_f64).unwrap();
-    writeln!(w, "    \"survivors_remaining_vs_l_and_u4\": {},", surv.survivors_remaining_vs_l_and_u4).unwrap();
-    writeln!(w, "    \"survivors_remaining_vs_l_and_d8\": {},", surv.survivors_remaining_vs_l_and_d8).unwrap();
-    writeln!(w, "    \"candidates\": [").unwrap();
-    for (idx, &(cid, deg, ht, root, st)) in surv.candidate_status.iter().enumerate() {
-        writeln!(
-            w,
-            "      {{\"id\": {}, \"degree\": {}, \"height\": {}, \"root\": {:.12}, \"status\": \"{}\"}}{}",
-            cid, deg, ht, root, st,
-            if idx + 1 < surv.candidate_status.len() { "," } else { "" }
-        ).unwrap();
-    }
-    writeln!(w, "    ]").unwrap();
-    writeln!(w, "  }},").unwrap();
-    writeln!(w, "  \"return_walk_streaming\": {{").unwrap();
-    writeln!(w, "    \"max_r\": {},", walks.max_r).unwrap();
-    writeln!(w, "    \"known_a0_a12_exact_match\": {},", walks.known_a0_a12_exact_match).unwrap();
-    write!(w, "    \"a_2n\": [").unwrap();
-    for (idx, &v) in walks.a_2n.iter().enumerate() {
-        if idx > 0 { write!(w, ", ").unwrap(); }
-        write!(w, "\"{}\"", v).unwrap();
-    }
-    writeln!(w, "],").unwrap();
-    write!(w, "    \"shell_orbits\": [").unwrap();
-    for (idx, &v) in walks.shell_orbits.iter().enumerate() {
-        if idx > 0 { write!(w, ", ").unwrap(); }
-        write!(w, "{}", v).unwrap();
-    }
-    writeln!(w, "],").unwrap();
-    writeln!(w, "    \"ratio_est_rho\": {:.8},", walks.ratio_est_rho).unwrap();
-    writeln!(w, "    \"richardson_alpha\": {:.6},", walks.richardson_alpha).unwrap();
-    writeln!(w, "    \"dlog_pade_rho\": {:.8},", walks.dlog_pade_rho).unwrap();
-    writeln!(w, "    \"dlog_pade_alpha\": {:.6}", walks.dlog_pade_alpha).unwrap();
-    writeln!(w, "  }},").unwrap();
-    writeln!(w, "  \"compact_twin_5334\": {{").unwrap();
-    writeln!(w, "    \"n_vertices\": {},", twin.n_vertices).unwrap();
-    writeln!(w, "    \"f_vector\": {:?},", twin.f_vector).unwrap();
-    writeln!(w, "    \"n_induced_c4\": {},", twin.n_induced_c4).unwrap();
-    writeln!(w, "    \"n_induced_c5\": {},", twin.n_induced_c5).unwrap();
-    writeln!(w, "    \"wh4_order\": {},", twin.wh4_order).unwrap();
-    writeln!(w, "    \"depth1_states\": {},", twin.depth1_states).unwrap();
-    writeln!(w, "    \"depth1_flags\": {},", twin.depth1_flags).unwrap();
-    writeln!(w, "    \"u1_cert_f64\": {:.9},", twin.u1_cert_f64).unwrap();
-    writeln!(w, "    \"depth2_states\": {},", twin.depth2_states).unwrap();
-    writeln!(w, "    \"depth2_flags\": {},", twin.depth2_flags).unwrap();
-    writeln!(w, "    \"u2_cert_f64\": {:.9},", twin.u2_cert_f64).unwrap();
-    writeln!(w, "    \"cf1_pair_orbits\": {},", twin.cf1_pair_orbits).unwrap();
-    writeln!(w, "    \"cf0_lower_f64\": {:.9},", twin.cf0_lower_f64).unwrap();
-    writeln!(w, "    \"cf1_lower_f64\": {:.9}", twin.cf1_lower_f64).unwrap();
-    writeln!(w, "  }}").unwrap();
-    writeln!(w, "}}").unwrap();
+    w.write_all(json_text.as_bytes()).expect("write results json");
     println!("[done] Wrote {} in {:.2}s", json_out, t_start.elapsed().as_secs_f64());
 }
 

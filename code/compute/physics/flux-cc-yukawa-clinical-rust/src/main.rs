@@ -460,7 +460,7 @@ fn run_unwarped_mitm_search(
     let slice_target = target.div_rem(&BigUint::from_u64(128)).0;
     for i in 0..128 {
         let q = slice_target.div_rem(&weights[i]).0;
-        let mut r = q.isqrt().limbs.first().copied().unwrap_or(0);
+        let mut r = q.isqrt().0.to_u64_digits().first().copied().unwrap_or(0);
         if r > 2 {
             r -= 2;
         }
@@ -728,7 +728,7 @@ fn run_part1_bousso_polchinski_cc(mode: RunMode) -> JsonVal {
     for i in 0..J_ACTIVE_BP {
         let (q_div, _) = rem.div_rem(&warped_w[i]);
         let r = q_div.isqrt();
-        let ni = r.limbs.first().copied().unwrap_or(0);
+        let ni = r.0.to_u64_digits().first().copied().unwrap_or(0);
         n_star[i] = ni;
         let term = warped_w[i].mul_u64(ni * ni);
         rem = rem.sub(&term);

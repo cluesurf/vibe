@@ -3,7 +3,7 @@
 
 use base::json::to_pretty_json_deterministic;
 use clap::Parser;
-use num_traits::{Signed, ToPrimitive, Zero};
+use num_traits::{ToPrimitive, Zero};
 use serde::Serialize;
 use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet, VecDeque};
@@ -4320,12 +4320,18 @@ fn ols_linear_fit(xs: &[f64], ys: &[f64]) -> (f64, f64, f64) {
 
 fn main() {
     let t_all = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let out_path = if args.len() > 1 {
-        PathBuf::from(&args[1])
+    let cli = CliArgs::parse();
+    let _mode_label = if cli.smoke {
+        "smoke"
+    } else if cli.full {
+        "full"
     } else {
-        PathBuf::from("results-full.json")
+        cli.mode.as_deref().unwrap_or("full")
     };
+    let out_path = cli
+        .out
+        .or(cli.positional_out)
+        .unwrap_or_else(|| PathBuf::from("results-full.json"));
 
     println!("=== Exact Z[zeta_9][1/3] PU(3) Synthesis & Constant-Weight O(1) 4D qLDPC Lattice Surgery ===");
 
@@ -4583,198 +4589,74 @@ fn main() {
         }
     }
 
-    let sweep_json: Vec<String> = sweep_rows
+    let sweep_json: Vec<serde_json::Value> = sweep_rows
         .iter()
         .map(|r| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"eps_target\": {:.1e},\n",
-                    "        \"log3_inv_eps\": {:.6},\n",
-                    "        \"rz_pi7_t3_count\": {},\n",
-                    "        \"rz_pi7_projective_err\": {:.6e},\n",
-                    "        \"rz_pi7_exact_bigint_unitary\": {},\n",
-                    "        \"cartan_rz_t3_count\": {},\n",
-                    "        \"cartan_rz_projective_err\": {:.6e},\n",
-                    "        \"cartan_rz_exact_bigint_unitary\": {},\n",
-                    "        \"arbitrary_su3_t3_count\": {},\n",
-                    "        \"arbitrary_su3_projective_err\": {:.6e},\n",
-                    "        \"arbitrary_su3_exact_bigint_unitary\": {},\n",
-                    "        \"binary_ross_selinger_3log2\": {:.4},\n",
-                    "        \"binary_solovay_kitaev_ref\": {:.2}\n",
-                    "      }}"
-                ),
-                r.eps,
-                r.log3_inv_eps,
-                r.rz_pi7_t,
-                r.rz_pi7_err,
-                r.rz_pi7_exact_unitary,
-                r.rz_10_t,
-                r.rz_10_err,
-                r.rz_10_exact_unitary,
-                r.su3_t,
-                r.su3_err,
-                r.su3_exact_unitary,
-                r.rs_binary_3log2,
-                r.sk_binary_bench
-            )
+            json!({
+                "eps_target": r.eps,
+                "log3_inv_eps": r.log3_inv_eps,
+                "rz_pi7_t3_count": r.rz_pi7_t,
+                "rz_pi7_projective_err": r.rz_pi7_err,
+                "rz_pi7_exact_bigint_unitary": r.rz_pi7_exact_unitary,
+                "cartan_rz_t3_count": r.rz_10_t,
+                "cartan_rz_projective_err": r.rz_10_err,
+                "cartan_rz_exact_bigint_unitary": r.rz_10_exact_unitary,
+                "arbitrary_su3_t3_count": r.su3_t,
+                "arbitrary_su3_projective_err": r.su3_err,
+                "arbitrary_su3_exact_bigint_unitary": r.su3_exact_unitary,
+                "binary_ross_selinger_3log2": r.rs_binary_3log2,
+                "binary_solovay_kitaev_ref": r.sk_binary_bench
+            })
         })
         .collect();
 
-    let davis_json: Vec<String> = davis_reports
-        .iter()
-        .map(|r| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"label\": \"{}\",\n",
-                    "        \"n_data\": {},\n",
-                    "        \"k_before\": {},\n",
-                    "        \"target_weight\": {},\n",
-                    "        \"layers_l\": {},\n",
-                    "        \"n_ancilla\": {},\n",
-                    "        \"n_total\": {},\n",
-                    "        \"m_b_rows\": {},\n",
-                    "        \"link_rows_added\": {},\n",
-                    "        \"loop_checks_added\": {},\n",
-                    "        \"max_hx_before\": {},\n",
-                    "        \"max_hz_before\": {},\n",
-                    "        \"max_hx_after\": {},\n",
-                    "        \"max_hz_after\": {},\n",
-                    "        \"max_bridge_x_weight\": {},\n",
-                    "        \"max_bridge_z_weight\": {},\n",
-                    "        \"max_loop_z_weight\": {},\n",
-                    "        \"commutation_defects\": {},\n",
-                    "        \"bridge_sum_exact_match\": {},\n",
-                    "        \"k_after\": {},\n",
-                    "        \"spectators_tested\": {},\n",
-                    "        \"spectators_undisturbed\": {},\n",
-                    "        \"merged_dual_valid\": {},\n",
-                    "        \"distance_proven_lower\": {},\n",
-                    "        \"distance_preserved\": {}\n",
-                    "      }}"
-                ),
-                r.label,
-                r.n_data,
-                r.k_before,
-                r.target_weight,
-                r.layers_l,
-                r.n_ancilla,
-                r.n_total,
-                r.m_b_rows,
-                r.link_rows_added,
-                r.loop_checks_added,
-                r.max_hx_before,
-                r.max_hz_before,
-                r.max_hx_after,
-                r.max_hz_after,
-                r.max_bridge_x_weight,
-                r.max_bridge_z_weight,
-                r.max_loop_z_weight,
-                r.commutation_defects,
-                r.bridge_sum_exact_match,
-                r.k_after,
-                r.spectators_tested,
-                r.spectators_undisturbed,
-                r.merged_dual_valid,
-                r.distance_proven_lower,
-                r.distance_preserved
-            )
-        })
-        .collect();
-
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"total_elapsed_ms\": {},\n",
-            "  \"exact_lde_synthesis\": {{\n",
-            "    \"tested_words\": {},\n",
-            "    \"recovered_exact\": {},\n",
-            "    \"failures\": {},\n",
-            "    \"max_input_lde\": {},\n",
-            "    \"max_output_t3\": {},\n",
-            "    \"avg_input_t3\": {:.4},\n",
-            "    \"avg_output_t3\": {:.4},\n",
-            "    \"total_strict_drops\": {},\n",
-            "    \"total_steps\": {},\n",
-            "    \"elapsed_ms\": {}\n",
-            "  }},\n",
-            "  \"approximate_su3_synthesis\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"rz_pi7_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"cartan_rz_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"arbitrary_su3_fit\": {{\"slope_c\": {:.4}, \"intercept_b\": {:.4}, \"r2\": {:.6}}},\n",
-            "    \"sweep\": [\n{}\n    ]\n",
-            "  }},\n",
-            "  \"ckbb_davis_720_176_6_surgery\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"cases\": [\n{}\n    ]\n",
-            "  }},\n",
-            "  \"noncss_24_1_8_bridge_surgery\": {{\n",
-            "    \"elapsed_ms\": {},\n",
-            "    \"n_data\": {},\n",
-            "    \"k_before\": {},\n",
-            "    \"single_block_min_logical_wt\": {},\n",
-            "    \"target_weight\": {},\n",
-            "    \"layers_l\": {},\n",
-            "    \"n_ancilla\": {},\n",
-            "    \"n_total\": {},\n",
-            "    \"max_orig_stab_weight_before\": {},\n",
-            "    \"max_orig_stab_weight_after\": {},\n",
-            "    \"max_orig_weight_delta\": {},\n",
-            "    \"max_bridge_x_weight\": {},\n",
-            "    \"max_bridge_z_weight\": {},\n",
-            "    \"max_loop_z_weight\": {},\n",
-            "    \"symplectic_defects\": {},\n",
-            "    \"bridge_sum_exact_match\": {},\n",
-            "    \"k_after\": {},\n",
-            "    \"merged_dual_valid\": {}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        total_ms,
-        n_exact_words,
-        exact_recovered,
-        exact_word_failures,
-        max_in_lde,
-        max_out_t,
-        (total_in_t as f64) / (n_exact_words as f64),
-        (total_out_t as f64) / (n_exact_words as f64),
-        total_strict_drops,
-        total_steps_sum,
-        ms_1a,
-        ms_1b,
-        c_pi7,
-        b_pi7,
-        r2_pi7,
-        c_cartan,
-        b_cartan,
-        r2_cartan,
-        c_su3,
-        b_su3,
-        r2_su3,
-        sweep_json.join(",\n"),
-        ms_2a,
-        davis_json.join(",\n"),
-        ms_2b,
-        noncss_rep.n_data,
-        noncss_rep.k_before,
-        noncss_rep.single_block_min_logical_wt,
-        noncss_rep.target_weight,
-        noncss_rep.layers_l,
-        noncss_rep.n_ancilla,
-        noncss_rep.n_total,
-        noncss_rep.max_orig_stab_weight_before,
-        noncss_rep.max_orig_stab_weight_after,
-        noncss_rep.max_orig_weight_delta,
-        noncss_rep.max_bridge_x_weight,
-        noncss_rep.max_bridge_z_weight,
-        noncss_rep.max_loop_z_weight,
-        noncss_rep.symplectic_defects,
-        noncss_rep.bridge_sum_exact_match,
-        noncss_rep.k_after,
-        noncss_rep.merged_dual_valid
-    );
+    let report = json!({
+        "total_elapsed_ms": total_ms,
+        "exact_lde_synthesis": {
+            "tested_words": n_exact_words,
+            "recovered_exact": exact_recovered,
+            "failures": exact_word_failures,
+            "max_input_lde": max_in_lde,
+            "max_output_t3": max_out_t,
+            "avg_input_t3": (total_in_t as f64) / (n_exact_words as f64),
+            "avg_output_t3": (total_out_t as f64) / (n_exact_words as f64),
+            "total_strict_drops": total_strict_drops,
+            "total_steps": total_steps_sum,
+            "elapsed_ms": ms_1a
+        },
+        "approximate_su3_synthesis": {
+            "elapsed_ms": ms_1b,
+            "rz_pi7_fit": {"slope_c": c_pi7, "intercept_b": b_pi7, "r2": r2_pi7},
+            "cartan_rz_fit": {"slope_c": c_cartan, "intercept_b": b_cartan, "r2": r2_cartan},
+            "arbitrary_su3_fit": {"slope_c": c_su3, "intercept_b": b_su3, "r2": r2_su3},
+            "sweep": sweep_json
+        },
+        "ckbb_davis_720_176_6_surgery": {
+            "elapsed_ms": ms_2a,
+            "cases": davis_reports
+        },
+        "noncss_24_1_8_bridge_surgery": {
+            "elapsed_ms": ms_2b,
+            "n_data": noncss_rep.n_data,
+            "k_before": noncss_rep.k_before,
+            "single_block_min_logical_wt": noncss_rep.single_block_min_logical_wt,
+            "target_weight": noncss_rep.target_weight,
+            "layers_l": noncss_rep.layers_l,
+            "n_ancilla": noncss_rep.n_ancilla,
+            "n_total": noncss_rep.n_total,
+            "max_orig_stab_weight_before": noncss_rep.max_orig_stab_weight_before,
+            "max_orig_stab_weight_after": noncss_rep.max_orig_stab_weight_after,
+            "max_orig_weight_delta": noncss_rep.max_orig_weight_delta,
+            "max_bridge_x_weight": noncss_rep.max_bridge_x_weight,
+            "max_bridge_z_weight": noncss_rep.max_bridge_z_weight,
+            "max_loop_z_weight": noncss_rep.max_loop_z_weight,
+            "symplectic_defects": noncss_rep.symplectic_defects,
+            "bridge_sum_exact_match": noncss_rep.bridge_sum_exact_match,
+            "k_after": noncss_rep.k_after,
+            "merged_dual_valid": noncss_rep.merged_dual_valid
+        }
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize results json");
 
     let mut f = File::create(&out_path).expect("create results json");
     f.write_all(json.as_bytes()).expect("write results json");

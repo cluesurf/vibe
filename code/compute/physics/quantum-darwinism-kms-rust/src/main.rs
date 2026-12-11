@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
 use base::cli::RunArgs;
 use base::json::to_pretty_json_deterministic;
@@ -2357,7 +2358,7 @@ fn main() {
     let json = run_suite_and_serialize(mode);
     if let Some(p) = args.out {
         fs::write(Path::new(&p), &json).expect("write JSON output");
-        println!("Wrote {mode} results to {}", p.display());
+        println!("Wrote {mode} results to {p}");
     } else {
         print!("{json}");
     }

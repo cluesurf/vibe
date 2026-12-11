@@ -5,3 +5,10 @@ edition.workspace = true
 description = "Joint 7-constraint warp-hierarchy moduli stabilization and cross-sector EFT consistency closure across HEPData LZ 2024, PDG electroweak S/T, LHC KK bounds, BBN Delta N_eff, 3-loop Nelson-Barr strong-CP, Planck relic density, and 2-flavor leptogenesis"
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

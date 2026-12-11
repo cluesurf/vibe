@@ -1,8 +1,13 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::d4::dot4_i32 as dot4;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::io::Write;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -106,26 +111,6 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
-#[inline]
-fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
-}
-
 #[inline]
 fn gcd_u64(mut a: u64, mut b: u64) -> u64 {
     while b != 0 {
@@ -171,279 +156,71 @@ fn rat_u128_gt(n1: u128, d1: u128, n2: u128, d2: u128) -> bool {
 }
 
 // =================================================================================================
-// SECTION 0: COMPACT ZERO-DEPENDENCY ARBITRARY-PRECISION BIGUINT
+// SECTION 0: ARBITRARY-PRECISION BIGUINT (num-bigint)
 // =================================================================================================
 
 #[derive(Clone, Debug, PartialEq, Eq)]
-struct BigUint {
-    limbs: Vec<u32>, // little-endian base 2^32, no trailing zeros
-}
+struct BigUint(num_bigint::BigUint);
 
 impl BigUint {
     fn zero() -> Self {
-        Self { limbs: Vec::new() }
+        Self(num_bigint::BigUint::from(0u32))
     }
 
     fn from_u64(v: u64) -> Self {
-        if v == 0 {
-            Self::zero()
-        } else if v <= u32::MAX as u64 {
-            Self {
-                limbs: vec![v as u32],
-            }
-        } else {
-            Self {
-                limbs: vec![v as u32, (v >> 32) as u32],
-            }
-        }
+        Self(num_bigint::BigUint::from(v))
     }
 
     fn from_u128(v: u128) -> Self {
-        if v == 0 {
-            return Self::zero();
-        }
-        let mut limbs = Vec::with_capacity(4);
-        let mut x = v;
-        while x > 0 {
-            limbs.push((x & 0xffff_ffff) as u32);
-            x >>= 32;
-        }
-        Self { limbs }
-    }
-
-    fn normalize(&mut self) {
-        while let Some(&0) = self.limbs.last() {
-            self.limbs.pop();
-        }
+        Self(num_bigint::BigUint::from(v))
     }
 
     #[inline]
     fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
+        self.0.bits() == 0
     }
 
     fn bit_len(&self) -> usize {
-        match self.limbs.last() {
-            None => 0,
-            Some(&top) => (self.limbs.len() - 1) * 32 + (32 - top.leading_zeros() as usize),
-        }
+        self.0.bits() as usize
     }
 
     fn cmp_val(&self, other: &Self) -> std::cmp::Ordering {
-        if self.limbs.len() != other.limbs.len() {
-            return self.limbs.len().cmp(&other.limbs.len());
-        }
-        for i in (0..self.limbs.len()).rev() {
-            if self.limbs[i] != other.limbs[i] {
-                return self.limbs[i].cmp(&other.limbs[i]);
-            }
-        }
-        std::cmp::Ordering::Equal
+        self.0.cmp(&other.0)
     }
 
     fn add_assign(&mut self, other: &Self) {
-        if other.is_zero() {
-            return;
-        }
-        if self.limbs.len() < other.limbs.len() {
-            self.limbs.resize(other.limbs.len(), 0);
-        }
-        let mut carry: u64 = 0;
-        for i in 0..other.limbs.len() {
-            let s = self.limbs[i] as u64 + other.limbs[i] as u64 + carry;
-            self.limbs[i] = s as u32;
-            carry = s >> 32;
-        }
-        let mut i = other.limbs.len();
-        while carry > 0 {
-            if i == self.limbs.len() {
-                self.limbs.push(carry as u32);
-                break;
-            }
-            let s = self.limbs[i] as u64 + carry;
-            self.limbs[i] = s as u32;
-            carry = s >> 32;
-            i += 1;
-        }
+        self.0 += &other.0;
     }
 
     fn add_scaled_u64(&mut self, other: &Self, k: u64) {
-        if k == 0 || other.is_zero() {
-            return;
-        }
-        if k == 1 {
-            self.add_assign(other);
-            return;
-        }
-        let k_lo = k & 0xffff_ffff;
-        let k_hi = k >> 32;
-        if k_hi == 0 {
-            if self.limbs.len() < other.limbs.len() {
-                self.limbs.resize(other.limbs.len(), 0);
-            }
-            let mut carry: u64 = 0;
-            for i in 0..other.limbs.len() {
-                let s = self.limbs[i] as u64 + (other.limbs[i] as u64) * k_lo + carry;
-                self.limbs[i] = s as u32;
-                carry = s >> 32;
-            }
-            let mut i = other.limbs.len();
-            while carry > 0 {
-                if i == self.limbs.len() {
-                    self.limbs.push(carry as u32);
-                    carry >>= 32;
-                } else {
-                    let s = self.limbs[i] as u64 + carry;
-                    self.limbs[i] = s as u32;
-                    carry = s >> 32;
-                }
-                i += 1;
-            }
-        } else {
-            let prod = other.mul_u64(k);
-            self.add_assign(&prod);
+        if k != 0 && !other.is_zero() {
+            self.0 += &other.0 * k;
         }
     }
 
     fn mul_u64(&self, k: u64) -> Self {
-        if k == 0 || self.is_zero() {
-            return Self::zero();
-        }
-        if k == 1 {
-            return self.clone();
-        }
-        let mut out = vec![0u32; self.limbs.len() + 2];
-        let k_lo = k & 0xffff_ffff;
-        let k_hi = k >> 32;
-        if k_hi == 0 {
-            let mut carry: u64 = 0;
-            for (i, &a) in self.limbs.iter().enumerate() {
-                let p = (a as u64) * k_lo + carry;
-                out[i] = p as u32;
-                carry = p >> 32;
-            }
-            out[self.limbs.len()] = carry as u32;
-        } else {
-            let mut carry: u128 = 0;
-            for (i, &a) in self.limbs.iter().enumerate() {
-                let p = (a as u128) * (k as u128) + carry;
-                out[i] = p as u32;
-                carry = p >> 32;
-            }
-            out[self.limbs.len()] = carry as u32;
-            out[self.limbs.len() + 1] = (carry >> 32) as u32;
-        }
-        let mut res = Self { limbs: out };
-        res.normalize();
-        res
+        Self(&self.0 * k)
     }
 
     fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        if other.limbs.len() == 1 {
-            return self.mul_u64(other.limbs[0] as u64);
-        }
-        if self.limbs.len() == 1 {
-            return other.mul_u64(self.limbs[0] as u64);
-        }
-        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
-        for (i, &a) in self.limbs.iter().enumerate() {
-            if a == 0 {
-                continue;
-            }
-            let a64 = a as u64;
-            let mut carry: u64 = 0;
-            for (j, &b) in other.limbs.iter().enumerate() {
-                let prod = a64 * (b as u64) + out[i + j] as u64 + carry;
-                out[i + j] = prod as u32;
-                carry = prod >> 32;
-            }
-            let mut idx = i + other.limbs.len();
-            while carry > 0 {
-                let s = out[idx] as u64 + carry;
-                out[idx] = s as u32;
-                carry = s >> 32;
-                idx += 1;
-            }
-        }
-        let mut res = Self { limbs: out };
-        res.normalize();
-        res
+        Self(&self.0 * &other.0)
     }
 
     fn shl_bits(&self, shift: usize) -> Self {
-        if self.is_zero() || shift == 0 {
-            return self.clone();
-        }
-        let word_shift = shift / 32;
-        let bit_shift = shift % 32;
-        let mut out = vec![0u32; self.limbs.len() + word_shift + 1];
-        if bit_shift == 0 {
-            out[word_shift..word_shift + self.limbs.len()].copy_from_slice(&self.limbs);
-        } else {
-            let mut carry: u32 = 0;
-            for (i, &limb) in self.limbs.iter().enumerate() {
-                out[i + word_shift] = (limb << bit_shift) | carry;
-                carry = limb >> (32 - bit_shift);
-            }
-            out[self.limbs.len() + word_shift] = carry;
-        }
-        let mut res = Self { limbs: out };
-        res.normalize();
-        res
+        Self(&self.0 << shift)
     }
 
     fn to_dec_string(&self) -> String {
-        if self.is_zero() {
-            return "0".to_string();
-        }
-        let mut tmp = self.limbs.clone();
-        let mut chunks: Vec<u32> = Vec::new();
-        let base: u64 = 1_000_000_000;
-        while !tmp.is_empty() {
-            let mut rem: u64 = 0;
-            for i in (0..tmp.len()).rev() {
-                let cur = (rem << 32) | (tmp[i] as u64);
-                tmp[i] = (cur / base) as u32;
-                rem = cur % base;
-            }
-            chunks.push(rem as u32);
-            while let Some(&0) = tmp.last() {
-                tmp.pop();
-            }
-        }
-        let mut s = String::with_capacity(chunks.len() * 9);
-        if let Some(&top) = chunks.last() {
-            s.push_str(&top.to_string());
-        }
-        for &c in chunks.iter().rev().skip(1) {
-            s.push_str(&format!("{:09}", c));
-        }
-        s
+        self.0.to_str_radix(10)
     }
 
     /// Exact quotient floor(num / den) when quotient fits in u64 (used for scaled decimal certs).
     fn div_floor_bounded_u64(num: &Self, den: &Self) -> u64 {
         assert!(!den.is_zero(), "division by zero");
-        if num.cmp_val(den) == std::cmp::Ordering::Less {
-            return 0;
-        }
-        let mut hi: u64 = 1;
-        while den.mul_u64(hi).cmp_val(num) != std::cmp::Ordering::Greater {
-            hi = hi.checked_mul(2).expect("bounded quotient overflowed u64");
-        }
-        let mut lo: u64 = hi / 2;
-        while lo + 1 < hi {
-            let mid = lo + (hi - lo) / 2;
-            if den.mul_u64(mid).cmp_val(num) != std::cmp::Ordering::Greater {
-                lo = mid;
-            } else {
-                hi = mid;
-            }
-        }
-        lo
+        let q = &num.0 / &den.0;
+        let digits = q.to_u64_digits();
+        assert!(digits.len() <= 1, "bounded quotient overflowed u64");
+        digits.first().copied().unwrap_or(0)
     }
 
     fn rat_floor_dec(num: &Self, den: &Self, digits: u32) -> String {
@@ -457,8 +234,7 @@ impl BigUint {
         let scale: u64 = 10u64.pow(digits);
         let scaled = num.mul_u64(scale);
         let q0 = Self::div_floor_bounded_u64(&scaled, den);
-        let check = den.mul_u64(q0);
-        let q = if check.cmp_val(&scaled) == std::cmp::Ordering::Less {
+        let q = if (&scaled.0 % &den.0).bits() != 0 {
             q0 + 1
         } else {
             q0
@@ -473,23 +249,15 @@ impl BigUint {
         assert!(!den.is_zero(), "rat_to_f64 den == 0");
         let nb = num.bit_len() as i32;
         let db = den.bit_len() as i32;
-        let top_bits = |x: &Self| -> f64 {
-            let len = x.limbs.len();
-            if len == 0 {
-                return 0.0;
-            }
-            let mut acc = 0.0f64;
-            let start = len.saturating_sub(3);
-            for i in (start..len).rev() {
-                acc = acc * 4294967296.0 + (x.limbs[i] as f64);
-            }
-            let shift_bits = (start * 32) as i32;
-            let b_len = x.bit_len() as i32;
-            acc * 2.0f64.powi(shift_bits - b_len)
+        let top_mantissa = |x: &Self| -> f64 {
+            let b = x.bit_len();
+            let shift = b.saturating_sub(53);
+            let shifted = &x.0 >> shift;
+            let digits = shifted.to_u64_digits();
+            let top = digits.first().copied().unwrap_or(0) as f64;
+            top * 2.0f64.powi((shift as i32) - (b as i32))
         };
-        let nm = top_bits(num);
-        let dm = top_bits(den);
-        (nm / dm) * 2.0f64.powi(nb - db)
+        (top_mantissa(num) / top_mantissa(den)) * 2.0f64.powi(nb - db)
     }
 }
 
@@ -2634,38 +2402,7 @@ struct CFLowerResult {
 }
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
-    let mut a = vec![vec![0.0f64; n + 1]; n];
-    for i in 0..n {
-        a[i][..n].copy_from_slice(&mat[i * n..(i + 1) * n]);
-        a[i][n] = rhs[i];
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            a.swap(col, piv);
-        }
-        let d = a[col][col];
-        for r in (col + 1)..n {
-            let fac = a[r][col] / d;
-            for j in col..=n {
-                a[r][j] -= fac * a[col][j];
-            }
-        }
-    }
-    let mut x = vec![0.0f64; n];
-    for r in (0..n).rev() {
-        let mut s = a[r][n];
-        for j in (r + 1)..n {
-            s -= a[r][j] * x[j];
-        }
-        x[r] = s / a[r][r];
-    }
-    x
+    solve_linear_real(n, mat, rhs).expect("singular dense linear system")
 }
 
 fn run_lbfgs<F>(dim: usize, x_init: &[f64], mut eval_fn: F, max_iters: usize, tol: f64) -> (Vec<f64>, f64)
@@ -5651,92 +5388,28 @@ fn scan_low_height_algebraics(
 // SECTION 6: CLI PARSING & MAIN DRIVER
 // =================================================================================================
 
+#[derive(Parser, Debug)]
+#[command(about = "Exact Cartier-Foata Depth-k Nagnibeda-Schur spectral bracket engine")]
 struct CliArgs {
+    /// Execution mode (--mode smoke|full)
+    #[arg(long = "mode", value_parser = ["smoke", "full"])]
     mode: String,
+    #[arg(long = "out")]
     out_path: Option<String>,
+    #[arg(long = "threads")]
     threads: Option<usize>,
+    #[arg(long = "max-depth")]
     max_depth: Option<usize>,
 }
 
-fn parse_args() -> Result<CliArgs, String> {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads: Option<usize> = None;
-    let mut max_depth: Option<usize> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("missing value for --mode".to_string());
-                }
-                let v = args[i + 1].as_str();
-                if v != "smoke" && v != "full" {
-                    return Err(format!("invalid --mode '{}' (expected smoke|full)", v));
-                }
-                mode = Some(v.to_string());
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("missing value for --out".to_string());
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("missing value for --threads".to_string());
-                }
-                let t: usize = args[i + 1]
-                    .parse()
-                    .map_err(|_| format!("invalid --threads '{}'", args[i + 1]))?;
-                if t == 0 || t > 64 {
-                    return Err(format!("--threads must be in 1..=64, got {}", t));
-                }
-                threads = Some(t);
-                i += 2;
-            }
-            "--max-depth" => {
-                if i + 1 >= args.len() {
-                    return Err("missing value for --max-depth".to_string());
-                }
-                let d: usize = args[i + 1]
-                    .parse()
-                    .map_err(|_| format!("invalid --max-depth '{}'", args[i + 1]))?;
-                if d < 3 || d > 8 {
-                    return Err(format!("--max-depth must be in 3..=8, got {}", d));
-                }
-                max_depth = Some(d);
-                i += 2;
-            }
-            other => {
-                return Err(format!(
-                    "unrecognized flag '{}' (allowed: --mode smoke|full --out <path> [--threads <n>] [--max-depth <d>])",
-                    other
-                ));
-            }
-        }
-    }
-    let resolved_mode =
-        mode.ok_or_else(|| "missing required --mode <smoke|full> flag".to_string())?;
-    Ok(CliArgs {
-        mode: resolved_mode,
-        out_path,
-        threads,
-        max_depth,
-    })
-}
-
 fn main() {
-    let cli = match parse_args() {
-        Ok(c) => c,
-        Err(e) => {
-            eprintln!("error: {}", e);
-            process::exit(2);
-        }
-    };
+    let cli = CliArgs::parse();
+    if let Some(t) = cli.threads {
+        assert!((1..=64).contains(&t), "--threads must be in 1..=64, got {}", t);
+    }
+    if let Some(d) = cli.max_depth {
+        assert!((3..=8).contains(&d), "--max-depth must be in 3..=8, got {}", d);
+    }
     let total_t0 = Instant::now();
     let is_full = cli.mode == "full";
     let avail = thread::available_parallelism()
@@ -6044,141 +5717,127 @@ fn main() {
 
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
 
-    // 7. Emit deterministic JSON (clean_zero on every float, no negative zero)
-    let mut json = String::with_capacity(16_384);
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", json_escape(&cli.mode)));
-    json.push_str(&format!("  \"threads\": {},\n", n_threads));
-    json.push_str(&format!("  \"max_depth_requested\": {},\n", max_depth_req));
-    json.push_str(&format!("  \"max_depth_completed\": {},\n", best_up.depth));
-    json.push_str(&format!("  \"total_elapsed_ms\": {:.3},\n", clean_zero(total_ms)));
+    // 7. Emit deterministic JSON via serde_json + base::json::to_pretty_json_deterministic
+    let mut self_checks = serde_json::Map::new();
+    self_checks.insert("n_generators".into(), serde_json::json!(geom.n_generators));
+    self_checks.insert("adj_irreflexive_and_symmetric".into(), serde_json::json!(geom.adj_irreflexive_and_symmetric));
+    self_checks.insert("commutation_degree_uniform_8".into(), serde_json::json!(geom.commutation_degree_uniform_8));
+    self_checks.insert("n_commuting_edges".into(), serde_json::json!(geom.n_commuting_edges));
+    self_checks.insert("n_commuting_triangles".into(), serde_json::json!(geom.n_commuting_triangles));
+    self_checks.insert("n_commuting_k4".into(), serde_json::json!(geom.n_commuting_k4));
+    self_checks.insert("n_nonempty_cliques".into(), serde_json::json!(geom.n_nonempty_cliques));
+    self_checks.insert("euclid_orth_degree_uniform_6".into(), serde_json::json!(geom.euclid_orth_degree_uniform_6));
+    self_checks.insert("n_euclid_orth_edges".into(), serde_json::json!(geom.n_euclid_orth_edges));
+    self_checks.insert("cusp_k222_vertices".into(), serde_json::json!(geom.cusp_k222_vertices));
+    self_checks.insert("cusp_k222_edges".into(), serde_json::json!(geom.cusp_k222_edges));
+    self_checks.insert("cusp_k222_triangles".into(), serde_json::json!(geom.cusp_k222_triangles));
+    self_checks.insert("n_induced_c4".into(), serde_json::json!(geom.n_induced_c4));
+    self_checks.insert("n_induced_c5".into(), serde_json::json!(geom.n_induced_c5));
+    self_checks.insert("wall_q3_vertices".into(), serde_json::json!(geom.wall_q3_vertices));
+    self_checks.insert("wall_q3_edges".into(), serde_json::json!(geom.wall_q3_edges));
+    self_checks.insert("wall_q3_triangles".into(), serde_json::json!(geom.wall_q3_triangles));
+    self_checks.insert("wf4_order".into(), serde_json::json!(geom.wf4_order));
+    self_checks.insert("wf4_preserves_dot4_and_adj".into(), serde_json::json!(geom.wf4_preserves_dot4_and_adj));
+    self_checks.insert("cf_involution_and_shell_check_passed".into(), serde_json::json!(cf_inv_shell_ok));
+    self_checks.insert("d1_335_over_28_exact_check".into(), serde_json::json!(d1_335_over_28_ok));
+    self_checks.insert("d1_opt_matches_ref".into(), serde_json::json!(d1_opt_matches_ref));
+    self_checks.insert("d2_lt_11_5_check".into(), serde_json::json!(d2_lt_11_5));
+    self_checks.insert("d3_le_11_454130_check".into(), serde_json::json!(d3_le_11_454130));
+    self_checks.insert("d4_le_11_445654_check".into(), serde_json::json!(d4_le_11_445654));
+    self_checks.insert("d4_parallel_parity_err".into(), serde_json::json!(clean_zero(d4_parallel_parity_err)));
+    self_checks.insert("cf2_grad_max_err".into(), serde_json::json!(clean_zero(cf_lower.cf2_grad_max_err)));
+    self_checks.insert("cf3_lift_err".into(), serde_json::json!(clean_zero(cf_lower.cf3_lift_err)));
+    self_checks.insert("cf3_grad_max_err".into(), serde_json::json!(clean_zero(cf_lower.cf3_grad_max_err)));
+    self_checks.insert("cf3_z4_bruteforce_passed".into(), serde_json::json!(cf_lower.cf3_z4_bruteforce_passed));
+    self_checks.insert("max_self_check_err".into(), serde_json::json!(clean_zero(max_self_check_err)));
 
-    json.push_str("  \"self_checks\": {\n");
-    json.push_str(&format!("    \"n_generators\": {},\n", geom.n_generators));
-    json.push_str(&format!("    \"adj_irreflexive_and_symmetric\": {},\n", geom.adj_irreflexive_and_symmetric));
-    json.push_str(&format!("    \"commutation_degree_uniform_8\": {},\n", geom.commutation_degree_uniform_8));
-    json.push_str(&format!("    \"n_commuting_edges\": {},\n", geom.n_commuting_edges));
-    json.push_str(&format!("    \"n_commuting_triangles\": {},\n", geom.n_commuting_triangles));
-    json.push_str(&format!("    \"n_commuting_k4\": {},\n", geom.n_commuting_k4));
-    json.push_str(&format!("    \"n_nonempty_cliques\": {},\n", geom.n_nonempty_cliques));
-    json.push_str(&format!("    \"euclid_orth_degree_uniform_6\": {},\n", geom.euclid_orth_degree_uniform_6));
-    json.push_str(&format!("    \"n_euclid_orth_edges\": {},\n", geom.n_euclid_orth_edges));
-    json.push_str(&format!("    \"cusp_k222_vertices\": {},\n", geom.cusp_k222_vertices));
-    json.push_str(&format!("    \"cusp_k222_edges\": {},\n", geom.cusp_k222_edges));
-    json.push_str(&format!("    \"cusp_k222_triangles\": {},\n", geom.cusp_k222_triangles));
-    json.push_str(&format!("    \"n_induced_c4\": {},\n", geom.n_induced_c4));
-    json.push_str(&format!("    \"n_induced_c5\": {},\n", geom.n_induced_c5));
-    json.push_str(&format!("    \"wall_q3_vertices\": {},\n", geom.wall_q3_vertices));
-    json.push_str(&format!("    \"wall_q3_edges\": {},\n", geom.wall_q3_edges));
-    json.push_str(&format!("    \"wall_q3_triangles\": {},\n", geom.wall_q3_triangles));
-    json.push_str(&format!("    \"wf4_order\": {},\n", geom.wf4_order));
-    json.push_str(&format!("    \"wf4_preserves_dot4_and_adj\": {},\n", geom.wf4_preserves_dot4_and_adj));
-    json.push_str(&format!("    \"cf_involution_and_shell_check_passed\": {},\n", cf_inv_shell_ok));
-    json.push_str(&format!("    \"d1_335_over_28_exact_check\": {},\n", d1_335_over_28_ok));
-    json.push_str(&format!("    \"d1_opt_matches_ref\": {},\n", d1_opt_matches_ref));
-    json.push_str(&format!("    \"d2_lt_11_5_check\": {},\n", d2_lt_11_5));
-    json.push_str(&format!("    \"d3_le_11_454130_check\": {},\n", d3_le_11_454130));
-    json.push_str(&format!("    \"d4_le_11_445654_check\": {},\n", d4_le_11_445654));
-    json.push_str(&format!("    \"d4_parallel_parity_err\": {:.3e},\n", clean_zero(d4_parallel_parity_err)));
-    json.push_str(&format!("    \"cf2_grad_max_err\": {:.3e},\n", clean_zero(cf_lower.cf2_grad_max_err)));
-    json.push_str(&format!("    \"cf3_lift_err\": {:.3e},\n", clean_zero(cf_lower.cf3_lift_err)));
-    json.push_str(&format!("    \"cf3_grad_max_err\": {:.3e},\n", clean_zero(cf_lower.cf3_grad_max_err)));
-    json.push_str(&format!("    \"cf3_z4_bruteforce_passed\": {},\n", cf_lower.cf3_z4_bruteforce_passed));
-    json.push_str(&format!("    \"max_self_check_err\": {:.3e}\n", clean_zero(max_self_check_err)));
-    json.push_str("  },\n");
+    let upper_depth_ladder_json: Vec<serde_json::Value> = upper_ladder
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "depth": r.depth,
+                "n_states": r.n_states,
+                "n_flags": r.n_flags,
+                "shell_integrality_ok": r.shell_integrality_ok,
+                "regularity_24_ok": r.regularity_24_ok,
+                "perron_upper": clean_zero(r.perron_upper),
+                "perron_dual": clean_zero(r.perron_dual),
+                "primal_dual_gap": clean_zero(r.primal_dual_gap),
+                "perron_iters": r.perron_iters,
+                "cert_q": r.cert_q,
+                "cert_num": r.cert_num.to_string(),
+                "cert_den": r.cert_den.to_string(),
+                "cert_ceil_6": r.cert_ceil_6,
+                "cert_ceil_8": r.cert_ceil_8,
+                "cert_upper_f64": clean_zero(r.cert_upper_f64),
+                "elapsed_ms": clean_zero(r.elapsed_ms),
+            })
+        })
+        .collect();
 
-    json.push_str("  \"upper_depth_ladder\": [\n");
-    for (i, r) in upper_ladder.iter().enumerate() {
-        let comma = if i + 1 < upper_ladder.len() { "," } else { "" };
-        json.push_str(&format!(
-            "    {{\"depth\": {}, \"n_states\": {}, \"n_flags\": {}, \"shell_integrality_ok\": {}, \"regularity_24_ok\": {}, \"perron_upper\": {:.10}, \"perron_dual\": {:.10}, \"primal_dual_gap\": {:.3e}, \"perron_iters\": {}, \"cert_q\": {}, \"cert_num\": \"{}\", \"cert_den\": \"{}\", \"cert_ceil_6\": \"{}\", \"cert_ceil_8\": \"{}\", \"cert_upper_f64\": {:.10}, \"elapsed_ms\": {:.3}}}{}\n",
-            r.depth,
-            r.n_states,
-            r.n_flags,
-            r.shell_integrality_ok,
-            r.regularity_24_ok,
-            clean_zero(r.perron_upper),
-            clean_zero(r.perron_dual),
-            clean_zero(r.primal_dual_gap),
-            r.perron_iters,
-            r.cert_q,
-            r.cert_num,
-            r.cert_den,
-            r.cert_ceil_6,
-            r.cert_ceil_8,
-            clean_zero(r.cert_upper_f64),
-            clean_zero(r.elapsed_ms),
-            comma
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"finite_ball_dirichlet_lower\": [\n");
-    for (i, b) in ball_rows.iter().enumerate() {
-        let comma = if i + 1 < ball_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "    {{\"radius\": {}, \"n_orbits\": {}, \"total_vertices\": {}, \"shell_size\": {}, \"return_walk_a2r\": \"{}\", \"rayleigh_float\": {:.10}, \"cert_num\": \"{}\", \"cert_den\": \"{}\", \"cert_floor_6\": \"{}\", \"cert_lower_f64\": {:.10}}}{}\n",
-            b.radius,
-            b.n_orbits,
-            b.total_vertices,
-            b.shell_size,
-            b.return_walk_a2r,
-            clean_zero(b.rayleigh_float),
-            b.cert_num.to_dec_string(),
-            b.cert_den.to_dec_string(),
-            b.cert_floor_6,
-            clean_zero(b.cert_lower_f64),
-            comma
-        ));
-    }
-    json.push_str("  ],\n");
+    let ball_rows_json: Vec<serde_json::Value> = ball_rows
+        .iter()
+        .map(|b| {
+            serde_json::json!({
+                "radius": b.radius,
+                "n_orbits": b.n_orbits,
+                "total_vertices": b.total_vertices,
+                "shell_size": b.shell_size,
+                "return_walk_a2r": b.return_walk_a2r.to_string(),
+                "rayleigh_float": clean_zero(b.rayleigh_float),
+                "cert_num": b.cert_num.to_dec_string(),
+                "cert_den": b.cert_den.to_dec_string(),
+                "cert_floor_6": b.cert_floor_6,
+                "cert_lower_f64": clean_zero(b.cert_lower_f64),
+            })
+        })
+        .collect();
 
     let big2_f6 = BigUint::rat_floor_dec(&cf_lower.big_2step_num, &cf_lower.big_2step_den, 6);
     let big2_f8 = BigUint::rat_floor_dec(&cf_lower.big_2step_num, &cf_lower.big_2step_den, 8);
     let big2_f64 = BigUint::rat_to_f64(&cf_lower.big_2step_num, &cf_lower.big_2step_den);
-    let (big3_n_s, big3_d_s, big3_f6, big3_f8, big3_f64) = match (&cf_lower.big_3step_num, &cf_lower.big_3step_den) {
+    let (big3_n_v, big3_d_v, big3_f6_v, big3_f8_v, big3_f64_v) = match (&cf_lower.big_3step_num, &cf_lower.big_3step_den) {
         (Some(n), Some(d)) => (
-            format!("\"{}\"", n.to_dec_string()),
-            format!("\"{}\"", d.to_dec_string()),
-            format!("\"{}\"", BigUint::rat_floor_dec(n, d, 6)),
-            format!("\"{}\"", BigUint::rat_floor_dec(n, d, 8)),
-            format!("{:.10}", clean_zero(BigUint::rat_to_f64(n, d))),
+            serde_json::json!(n.to_dec_string()),
+            serde_json::json!(d.to_dec_string()),
+            serde_json::json!(BigUint::rat_floor_dec(n, d, 6)),
+            serde_json::json!(BigUint::rat_floor_dec(n, d, 8)),
+            serde_json::json!(clean_zero(BigUint::rat_to_f64(n, d))),
         ),
         _ => (
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
-            "null".to_string(),
+            serde_json::Value::Null,
+            serde_json::Value::Null,
+            serde_json::Value::Null,
+            serde_json::Value::Null,
+            serde_json::Value::Null,
         ),
     };
     let best_lo_f8 = BigUint::rat_floor_dec(&cf_lower.best_concrete_num, &cf_lower.best_concrete_den, 8);
 
-    json.push_str("  \"cartier_foata_lower\": {\n");
-    json.push_str(&format!("    \"n_pair_orbits\": {},\n", cf_lower.n_pair_orbits));
-    json.push_str(&format!("    \"n_triple_orbits\": {},\n", cf_lower.n_triple_orbits));
-    json.push_str(&format!("    \"n_quad_orbits\": {},\n", cf_lower.n_quad_orbits));
-    json.push_str(&format!("    \"rho_1step_57\": {:.10},\n", clean_zero(cf_lower.rho_1step_57)));
-    json.push_str(&format!("    \"rho_2step_4440\": {:.10},\n", clean_zero(cf_lower.rho_2step_4440)));
-    json.push_str(&format!("    \"rho_3step_v4440\": {:.10},\n", clean_zero(cf_lower.rho_3step_v4440)));
-    json.push_str(&format!("    \"rho_3step_vquad\": {:.10},\n", clean_zero(cf_lower.rho_3step_vquad)));
-    json.push_str(&format!("    \"big_2step_num\": \"{}\",\n", cf_lower.big_2step_num.to_dec_string()));
-    json.push_str(&format!("    \"big_2step_den\": \"{}\",\n", cf_lower.big_2step_den.to_dec_string()));
-    json.push_str(&format!("    \"big_2step_floor_6\": \"{}\",\n", big2_f6));
-    json.push_str(&format!("    \"big_2step_floor_8\": \"{}\",\n", big2_f8));
-    json.push_str(&format!("    \"big_2step_f64\": {:.10},\n", clean_zero(big2_f64)));
-    json.push_str(&format!("    \"big_3step_num\": {},\n", big3_n_s));
-    json.push_str(&format!("    \"big_3step_den\": {},\n", big3_d_s));
-    json.push_str(&format!("    \"big_3step_floor_6\": {},\n", big3_f6));
-    json.push_str(&format!("    \"big_3step_floor_8\": {},\n", big3_f8));
-    json.push_str(&format!("    \"big_3step_f64\": {},\n", big3_f64));
-    json.push_str(&format!("    \"best_concrete_lower_num\": \"{}\",\n", cf_lower.best_concrete_num.to_dec_string()));
-    json.push_str(&format!("    \"best_concrete_lower_den\": \"{}\",\n", cf_lower.best_concrete_den.to_dec_string()));
-    json.push_str(&format!("    \"best_concrete_lower_floor_6\": \"{}\",\n", tier_a_lo_str));
-    json.push_str(&format!("    \"best_concrete_lower_floor_8\": \"{}\",\n", best_lo_f8));
-    json.push_str(&format!("    \"best_concrete_lower_f64\": {:.10},\n", clean_zero(tier_a_lo_f64)));
-    json.push_str(&format!("    \"best_asymptotic_lower_f64\": {:.10}\n", clean_zero(tier_b_lo_f64)));
-    json.push_str("  },\n");
+    let mut cf_lower_json = serde_json::Map::new();
+    cf_lower_json.insert("n_pair_orbits".into(), serde_json::json!(cf_lower.n_pair_orbits));
+    cf_lower_json.insert("n_triple_orbits".into(), serde_json::json!(cf_lower.n_triple_orbits));
+    cf_lower_json.insert("n_quad_orbits".into(), serde_json::json!(cf_lower.n_quad_orbits));
+    cf_lower_json.insert("rho_1step_57".into(), serde_json::json!(clean_zero(cf_lower.rho_1step_57)));
+    cf_lower_json.insert("rho_2step_4440".into(), serde_json::json!(clean_zero(cf_lower.rho_2step_4440)));
+    cf_lower_json.insert("rho_3step_v4440".into(), serde_json::json!(clean_zero(cf_lower.rho_3step_v4440)));
+    cf_lower_json.insert("rho_3step_vquad".into(), serde_json::json!(clean_zero(cf_lower.rho_3step_vquad)));
+    cf_lower_json.insert("big_2step_num".into(), serde_json::json!(cf_lower.big_2step_num.to_dec_string()));
+    cf_lower_json.insert("big_2step_den".into(), serde_json::json!(cf_lower.big_2step_den.to_dec_string()));
+    cf_lower_json.insert("big_2step_floor_6".into(), serde_json::json!(big2_f6));
+    cf_lower_json.insert("big_2step_floor_8".into(), serde_json::json!(big2_f8));
+    cf_lower_json.insert("big_2step_f64".into(), serde_json::json!(clean_zero(big2_f64)));
+    cf_lower_json.insert("big_3step_num".into(), big3_n_v);
+    cf_lower_json.insert("big_3step_den".into(), big3_d_v);
+    cf_lower_json.insert("big_3step_floor_6".into(), big3_f6_v);
+    cf_lower_json.insert("big_3step_floor_8".into(), big3_f8_v);
+    cf_lower_json.insert("big_3step_f64".into(), big3_f64_v);
+    cf_lower_json.insert("best_concrete_lower_num".into(), serde_json::json!(cf_lower.best_concrete_num.to_dec_string()));
+    cf_lower_json.insert("best_concrete_lower_den".into(), serde_json::json!(cf_lower.best_concrete_den.to_dec_string()));
+    cf_lower_json.insert("best_concrete_lower_floor_6".into(), serde_json::json!(tier_a_lo_str));
+    cf_lower_json.insert("best_concrete_lower_floor_8".into(), serde_json::json!(best_lo_f8));
+    cf_lower_json.insert("best_concrete_lower_f64".into(), serde_json::json!(clean_zero(tier_a_lo_f64)));
+    cf_lower_json.insert("best_asymptotic_lower_f64".into(), serde_json::json!(clean_zero(tier_b_lo_f64)));
 
     let tier_a_width = tier_a_hi_f64 - tier_a_lo_f64;
     let tier_b_width = tier_a_hi_f64 - tier_b_lo_f64;
@@ -6187,91 +5846,94 @@ fn main() {
     let gap_lo = 1.0 - rho24_hi;
     let gap_hi = 1.0 - rho24_lo;
 
-    json.push_str("  \"certified_bracket\": {\n");
-    json.push_str(&format!("    \"tier_a_concrete_lower_f64\": {:.10},\n", clean_zero(tier_a_lo_f64)));
-    json.push_str(&format!("    \"tier_a_concrete_lower_str\": \"{}\",\n", tier_a_lo_str));
-    json.push_str(&format!("    \"tier_b_asymptotic_lower_f64\": {:.10},\n", clean_zero(tier_b_lo_f64)));
-    json.push_str(&format!("    \"tier_a_upper_f64\": {:.10},\n", clean_zero(tier_a_hi_f64)));
-    json.push_str(&format!("    \"tier_a_upper_str\": \"{}\",\n", tier_a_hi_str));
-    json.push_str(&format!("    \"tier_a_width\": {:.10},\n", clean_zero(tier_a_width)));
-    json.push_str(&format!("    \"tier_b_width\": {:.10},\n", clean_zero(tier_b_width)));
-    json.push_str(&format!("    \"rho_over_24_lower\": {:.10},\n", clean_zero(rho24_lo)));
-    json.push_str(&format!("    \"rho_over_24_upper\": {:.10},\n", clean_zero(rho24_hi)));
-    json.push_str(&format!("    \"spectral_gap_lower\": {:.10},\n", clean_zero(gap_lo)));
-    json.push_str(&format!("    \"spectral_gap_upper\": {:.10},\n", clean_zero(gap_hi)));
-    json.push_str(&format!("    \"monotone_tightening_verified\": {}\n", monotone_upper && monotone_ball));
-    json.push_str("  },\n");
+    let lowest_height_survivors: Vec<serde_json::Value> = scan
+        .lowest_height_hits
+        .iter()
+        .map(|h| {
+            serde_json::json!({
+                "degree": h.degree,
+                "height": h.height,
+                "coeffs": h.coeffs,
+                "root_x": clean_zero(h.root_x),
+            })
+        })
+        .collect();
 
-    json.push_str("  \"quadratic_survivor_4y2_5y_m3\": {\n");
-    json.push_str("    \"equation\": \"4 y^2 + 5 y - 3 = 0 (y = rho - 11)\",\n");
-    json.push_str("    \"discriminant\": 73,\n");
-    json.push_str(&format!("    \"y_star\": {:.15},\n", clean_zero(y_star)));
-    json.push_str(&format!("    \"x_star\": {:.15},\n", clean_zero(x_star)));
-    json.push_str(&format!("    \"survives_tier_a_bracket\": {},\n", survives_tier_a));
-    json.push_str(&format!("    \"survives_tier_b_bracket\": {},\n", survives_tier_b));
-    json.push_str(&format!("    \"excluded_by_tier_a\": {},\n", excluded_tier_a));
-    json.push_str(&format!("    \"excluded_by_tier_b\": {},\n", excluded_tier_b));
-    json.push_str(&format!("    \"margin_above_tier_a_lower\": {:.10},\n", clean_zero(x_star - tier_a_lo_f64)));
-    json.push_str(&format!("    \"margin_above_tier_b_lower\": {:.10},\n", clean_zero(x_star - tier_b_lo_f64)));
-    json.push_str(&format!("    \"margin_below_upper\": {:.10},\n", clean_zero(tier_a_hi_f64 - x_star)));
-    json.push_str(&format!("    \"verdict\": \"{}\"\n", quad_verdict));
-    json.push_str("  },\n");
-
-    json.push_str("  \"algebraic_scan\": {\n");
-    json.push_str("    \"max_degree\": 4,\n");
-    json.push_str("    \"max_height\": 25,\n");
-    json.push_str("    \"shifted_y_eq_x_minus_11\": {\n");
-    json.push_str("      \"bracket_used\": \"tier_b\",\n");
-    json.push_str(&format!("      \"bracket_lo\": {:.10},\n", clean_zero(tier_b_lo_f64)));
-    json.push_str(&format!("      \"bracket_hi\": {:.10},\n", clean_zero(tier_a_hi_f64)));
-    json.push_str(&format!(
-        "      \"counts_by_degree\": {{\"deg1\": {}, \"deg2\": {}, \"deg3\": {}, \"deg4\": {}}},\n",
-        scan.counts_by_deg[1], scan.counts_by_deg[2], scan.counts_by_deg[3], scan.counts_by_deg[4]
-    ));
-    json.push_str(&format!(
-        "      \"counts_h_le_5_by_degree\": {{\"deg1\": {}, \"deg2\": {}, \"deg3\": {}, \"deg4\": {}}},\n",
-        scan.counts_h_le_5_by_deg[1],
-        scan.counts_h_le_5_by_deg[2],
-        scan.counts_h_le_5_by_deg[3],
-        scan.counts_h_le_5_by_deg[4]
-    ));
-    json.push_str("      \"lowest_height_survivors\": [\n");
-    for (i, h) in scan.lowest_height_hits.iter().enumerate() {
-        let comma = if i + 1 < scan.lowest_height_hits.len() { "," } else { "" };
-        let c_str = h
-            .coeffs
-            .iter()
-            .map(|c| c.to_string())
-            .collect::<Vec<_>>()
-            .join(", ");
-        json.push_str(&format!(
-            "        {{\"degree\": {}, \"height\": {}, \"coeffs\": [{}], \"root_x\": {:.12}}}{}\n",
-            h.degree,
-            h.height,
-            c_str,
-            clean_zero(h.root_x),
-            comma
-        ));
-    }
-    json.push_str("      ]\n");
-    json.push_str("    }\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str(&format!(
-        "    \"tier_a_certified\": \"Exact-arithmetic Rust (outside Lean kernel) zero-float rational Nagnibeda-Schur upper certificate at Depth {} (<= {}; distinct from the Depth-3 Lean-kernel certificate <= 1004723003981/87717000000) and exact zero-sqrt finite-support Rayleigh-Ritz lower certificate (>= {}), plus exact finite-ball Dirichlet lower bounds on B_1..B_{} and exact Steinberg shell / return-walk moment verification.\",\n",
-        best_up.depth, tier_a_hi_str, tier_a_lo_str, max_ball_r
-    ));
-    json.push_str(&format!(
-        "    \"tier_b_variational\": \"Asymptotic multi-step Cartier-Foata Markov Rayleigh-Ritz lower bound (>= {:.6}, width {:.6}) and exhaustive degree <= 4 height <= 25 algebraic number scan inside the bracket.\",\n",
-        clean_zero(tier_b_lo_f64),
-        clean_zero(tier_b_width)
-    ));
-    json.push_str(
-        "    \"tier_c_transcendence_boundary\": \"Finite-depth rational brackets [L, U] with L < U can unconditionally refute specific algebraic candidates lying outside [L, U], but cannot by themselves prove equality to a surviving algebraic root or prove algebraicity/transcendence of rho({3,4,3,4}) without an independent analytic closed-form invariant.\"\n",
-    );
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let payload = serde_json::json!({
+        "mode": cli.mode,
+        "threads": n_threads,
+        "max_depth_requested": max_depth_req,
+        "max_depth_completed": best_up.depth,
+        "total_elapsed_ms": clean_zero(total_ms),
+        "self_checks": self_checks,
+        "upper_depth_ladder": upper_depth_ladder_json,
+        "finite_ball_dirichlet_lower": ball_rows_json,
+        "cartier_foata_lower": cf_lower_json,
+        "certified_bracket": {
+            "tier_a_concrete_lower_f64": clean_zero(tier_a_lo_f64),
+            "tier_a_concrete_lower_str": tier_a_lo_str,
+            "tier_b_asymptotic_lower_f64": clean_zero(tier_b_lo_f64),
+            "tier_a_upper_f64": clean_zero(tier_a_hi_f64),
+            "tier_a_upper_str": tier_a_hi_str,
+            "tier_a_width": clean_zero(tier_a_width),
+            "tier_b_width": clean_zero(tier_b_width),
+            "rho_over_24_lower": clean_zero(rho24_lo),
+            "rho_over_24_upper": clean_zero(rho24_hi),
+            "spectral_gap_lower": clean_zero(gap_lo),
+            "spectral_gap_upper": clean_zero(gap_hi),
+            "monotone_tightening_verified": monotone_upper && monotone_ball,
+        },
+        "quadratic_survivor_4y2_5y_m3": {
+            "equation": "4 y^2 + 5 y - 3 = 0 (y = rho - 11)",
+            "discriminant": 73,
+            "y_star": clean_zero(y_star),
+            "x_star": clean_zero(x_star),
+            "survives_tier_a_bracket": survives_tier_a,
+            "survives_tier_b_bracket": survives_tier_b,
+            "excluded_by_tier_a": excluded_tier_a,
+            "excluded_by_tier_b": excluded_tier_b,
+            "margin_above_tier_a_lower": clean_zero(x_star - tier_a_lo_f64),
+            "margin_above_tier_b_lower": clean_zero(x_star - tier_b_lo_f64),
+            "margin_below_upper": clean_zero(tier_a_hi_f64 - x_star),
+            "verdict": quad_verdict,
+        },
+        "algebraic_scan": {
+            "max_degree": 4,
+            "max_height": 25,
+            "shifted_y_eq_x_minus_11": {
+                "bracket_used": "tier_b",
+                "bracket_lo": clean_zero(tier_b_lo_f64),
+                "bracket_hi": clean_zero(tier_a_hi_f64),
+                "counts_by_degree": {
+                    "deg1": scan.counts_by_deg[1],
+                    "deg2": scan.counts_by_deg[2],
+                    "deg3": scan.counts_by_deg[3],
+                    "deg4": scan.counts_by_deg[4],
+                },
+                "counts_h_le_5_by_degree": {
+                    "deg1": scan.counts_h_le_5_by_deg[1],
+                    "deg2": scan.counts_h_le_5_by_deg[2],
+                    "deg3": scan.counts_h_le_5_by_deg[3],
+                    "deg4": scan.counts_h_le_5_by_deg[4],
+                },
+                "lowest_height_survivors": lowest_height_survivors,
+            },
+        },
+        "epistemic_verdict": {
+            "tier_a_certified": format!(
+                "Exact-arithmetic Rust (outside Lean kernel) zero-float rational Nagnibeda-Schur upper certificate at Depth {} (<= {}, distinct from the Depth-3 Lean-kernel certificate <= 1004723003981/87717000000) and exact zero-sqrt finite-support Rayleigh-Ritz lower certificate (>= {}), plus exact finite-ball Dirichlet lower bounds on B_1..B_{} and exact Steinberg shell / return-walk moment verification.",
+                best_up.depth, tier_a_hi_str, tier_a_lo_str, max_ball_r
+            ),
+            "tier_b_variational": format!(
+                "Asymptotic multi-step Cartier-Foata Markov Rayleigh-Ritz lower bound (>= {:.6}, width {:.6}) and exhaustive degree <= 4 height <= 25 algebraic number scan inside the bracket.",
+                clean_zero(tier_b_lo_f64),
+                clean_zero(tier_b_width)
+            ),
+            "tier_c_transcendence_boundary": "Finite-depth rational brackets [L, U] with L < U can unconditionally refute specific algebraic candidates lying outside [L, U], but cannot by themselves prove equality to a surviving algebraic root or prove algebraicity/transcendence of rho({3,4,3,4}) without an independent analytic closed-form invariant.",
+        },
+    });
+    let mut json = to_pretty_json_deterministic(&payload).expect("serialize spectral json");
+    json.push('\n');
 
     if let Some(ref path) = out_path_or_none(&cli.out_path) {
         if let Some(parent) = std::path::Path::new(path).parent() {

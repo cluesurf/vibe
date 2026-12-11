@@ -130,15 +130,12 @@ fn parse_args() -> Config {
 type C64 = Complex64;
 
 trait C64Ext: Copy {
-    const ONE: Self;
     fn exp_i(theta: f64) -> Self;
     fn mul(self, o: Self) -> Self;
     fn norm_sq(self) -> f64;
 }
 
 impl C64Ext for C64 {
-    const ONE: Self = Complex64::new(1.0, 0.0);
-
     #[inline]
     fn exp_i(theta: f64) -> Self {
         Complex64::new(theta.cos(), theta.sin())
@@ -2931,13 +2928,14 @@ mod tests {
 
     #[test]
     fn test_fmt_f64_zero_negative_zero() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(0.0), "0.0");
-        assert_eq!(fmt_f64(-1.0e-310), "0.0");
-        assert_eq!(fmt_f64(1.37e-43), "1.370000000000e-43");
-        let neg_small = fmt_f64(-1.0e-15);
-        assert!(!neg_small.contains("-0.000000"));
-        assert!(neg_small.starts_with("-1.0"));
+        let j_neg_zero = to_pretty_json_deterministic(&json!({ "v": -0.0 })).unwrap();
+        assert!(!j_neg_zero.contains("-0.0"));
+        assert!(j_neg_zero.contains("0.0"));
+        let j_tiny = to_pretty_json_deterministic(&json!({ "v": 1.37e-43 })).unwrap();
+        assert!(j_tiny.contains("1.37e-43"));
+        let j_neg_small = to_pretty_json_deterministic(&json!({ "v": -1.0e-15 })).unwrap();
+        assert!(!j_neg_small.contains("-0.000000"));
+        assert!(j_neg_small.contains("-1e-15") || j_neg_small.contains("-1.0e-15"));
     }
 
     #[test]
@@ -3070,7 +3068,8 @@ mod tests {
             .find(|s| s.label == "3_SO10_Weyl16")
             .unwrap();
         assert!(sp3.ma_crossing_5016 > 0.0 && sp3.ma_crossing_5016 < 1e-20);
-        assert_ne!(fmt_f64(sp3.ma_crossing_5016), "0.0");
+        let sp3_json = to_pretty_json_deterministic(&json!({ "v": sp3.ma_crossing_5016 })).unwrap();
+        assert!(!sp3_json.contains(": 0.0"));
         assert!(!sp3.physical_sub_cutoff);
 
         let d48 = p3

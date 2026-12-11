@@ -8,94 +8,74 @@
 //   (C) Magnetic plaquette glueball-to-two-meson decay vs pure-gauge / zero-hopping control,
 // plus Part 2 on a 4D D4 2-triangle complex with non-Abelian Q8 < SU(2) dynamical links.
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::HashMap;
 use std::env;
-use std::fs::File;
-use std::io::Write;
+use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// SECTION 0: COMPLEX LINEAR ALGEBRA, SPARSE OPERATORS, JACOBI & LANCZOS KERNELS
+// SECTION 0: COMPLEX LINEAR ALGEBRA, SPARSE OPERATORS, EIGENSOLVER & LANCZOS KERNELS
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default, PartialEq)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
+        Complex64::new(re, 0.0)
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm_sqr()
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
 }
 
@@ -298,84 +278,29 @@ fn vec_norm_c(v: &[C64]) -> f64 {
 
 fn hermitian_jacobi_eigh(a: &MatC) -> (Vec<f64>, MatC, f64) {
     let n = a.n;
-    let mut h = a.clone();
-    let mut v = MatC::eye(n);
     if n == 0 {
-        return (vec![], v, 0.0);
+        return (vec![], MatC::eye(0), 0.0);
     }
     if n == 1 {
-        return (vec![h.get(0, 0).re], v, 0.0);
+        return (vec![a.get(0, 0).re], MatC::eye(1), 0.0);
     }
-    let max_sweeps = 120usize;
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let norm = h.get(p, q).norm();
-                if norm > max_off {
-                    max_off = norm;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = h.get(p, q);
-                let mag = hpq.norm();
-                if mag < 1e-15 {
-                    continue;
-                }
-                let phase = C64::new(hpq.re / mag, hpq.im / mag);
-                let hpp = h.get(p, p).re;
-                let hqq = h.get(q, q).re;
-                let tau = (hqq - hpp) / (2.0 * mag);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let sp = phase.scale(s);
-                let spc = phase.conj().scale(s);
+    let mat = Mat::from_fn(n, n, |r, c| {
+        let v = (a.get(r, c) + a.get(c, r).conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
-                for r in 0..n {
-                    if r != p && r != q {
-                        let hrp = h.get(r, p);
-                        let hrq = h.get(r, q);
-                        let nrp = hrp.scale(c).sub(hrq.mul(spc));
-                        let nrq = hrp.mul(sp).add(hrq.scale(c));
-                        h.set(r, p, nrp);
-                        h.set(p, r, nrp.conj());
-                        h.set(r, q, nrq);
-                        h.set(q, r, nrq.conj());
-                    }
-                }
-                h.set(p, p, C64::from_re(hpp - t * mag));
-                h.set(q, q, C64::from_re(hqq + t * mag));
-                h.set(p, q, C64::ZERO);
-                h.set(q, p, C64::ZERO);
-
-                for r in 0..n {
-                    let vrp = v.get(r, p);
-                    let vrq = v.get(r, q);
-                    v.set(r, p, vrp.scale(c).sub(vrq.mul(spc)));
-                    v.set(r, q, vrp.mul(sp).add(vrq.scale(c)));
-                }
-            }
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (h.get(i, i).re, i)).collect();
+    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (s[i].re, i)).collect();
     pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
     let mut evals = Vec::with_capacity(n);
     let mut vsorted = MatC::zeros(n);
     for (col_new, &(ev, col_old)) in pairs.iter().enumerate() {
         evals.push(ev);
         for r in 0..n {
-            vsorted.set(r, col_new, v.get(r, col_old));
+            let entry = u[(r, col_old)];
+            vsorted.set(r, col_new, C64::new(entry.re, entry.im));
         }
     }
 
@@ -398,17 +323,18 @@ fn hermitian_jacobi_eigh(a: &MatC) -> (Vec<f64>, MatC, f64) {
 }
 
 fn real_sym_jacobi(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>, f64) {
-    let mut m = MatC::zeros(n);
-    for i in 0..n {
-        for j in 0..n {
-            m.set(i, j, C64::from_re(a_in[i * n + j]));
-        }
+    if n == 0 {
+        return (vec![], vec![], 0.0);
     }
-    let (evals, vc, resid) = hermitian_jacobi_eigh(&m);
-    let mut vreal = vec![0.0_f64; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            vreal[i * n + j] = vc.get(i, j).re;
+    let (evals, vreal) = symmetric_eigen_sorted(n, a_in);
+    let mut resid = 0.0_f64;
+    for col in 0..n {
+        for r in 0..n {
+            let mut acc = 0.0;
+            for k in 0..n {
+                acc += a_in[r * n + k] * vreal[k * n + col];
+            }
+            resid = resid.max((acc - evals[col] * vreal[r * n + col]).abs());
         }
     }
     (evals, vreal, resid)
@@ -2176,6 +2102,7 @@ struct Part1Result {
     glueball_pure_gauge_control_p_2meson: f64,
 }
 
+#[derive(Serialize)]
 struct StringBreakDistRow {
     r: usize,
     x_src: usize,
@@ -2188,6 +2115,7 @@ struct StringBreakDistRow {
     max_gauss_err: f64,
 }
 
+#[derive(Serialize)]
 struct StringBreakCrossRow {
     g_sq: f64,
     sigma_r3: f64,
@@ -3459,6 +3387,7 @@ fn q8_sparse_diff_norm(a: &HashMap<Q8MicroKey, C64>, b: &HashMap<Q8MicroKey, C64
     diff.values().map(|z| z.norm_sq()).sum::<f64>().sqrt()
 }
 
+#[derive(Serialize)]
 struct Part2Q8Result {
     q8_closure_pairs: usize,
     q8_max_closure_err: f64,
@@ -4437,195 +4366,99 @@ fn run_part2_d4_q8(smoke: bool) -> Part2Q8Result {
 // SECTION 3: JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "0.0".to_string()
-    } else if x.abs() == 0.0 {
-        "0.0".to_string()
-    } else if x.abs() < 1e-4 || x.abs() >= 1e7 {
-        format!("{:.15e}", x)
-    } else {
-        format!("{:.15}", x)
-    }
-}
-
 fn serialize_results(
     mode: &str,
     elapsed_ms: f64,
     p1: &Part1Result,
     p2: &Part2Q8Result,
 ) -> String {
-    let mut s = String::with_capacity(16384);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/DynamicalGaugeFermionScattering3D.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/dynamical-gauge-fermion-3d-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Finite-volume 3D/4D SU(2) and Q8 quantum-link meson scattering, string breaking, and glueball decay remain strictly distinct from infinite-volume continuum 3+1D SU(3) QCD hadron scattering and chiral symmetry breaking.\"\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"part1_3d_open_book_su2_qca\": {\n");
-    s.push_str(&format!("    \"n_sites\": {},\n", N_SITES_3D));
-    s.push_str(&format!("    \"n_edges\": {},\n", N_EDGES_3D));
-    s.push_str("    \"n_plaquettes\": 2,\n");
-    s.push_str(&format!("    \"dim_phys_b0\": {},\n", p1.dim_phys_b0));
-    s.push_str(&format!("    \"max_basis_orthonorm_err\": {},\n", fmt_f64(p1.max_basis_orthonorm_err)));
-    s.push_str(&format!("    \"max_basis_gauss_err\": {},\n", fmt_f64(p1.max_basis_gauss_err)));
-    s.push_str(&format!("    \"max_singlet_leakage_err\": {},\n", fmt_f64(p1.max_singlet_leakage_err)));
-    s.push_str(&format!("    \"max_gate_unitarity_err\": {},\n", fmt_f64(p1.max_gate_unitarity_err)));
-    s.push_str(&format!("    \"u_gf_unitarity_err\": {},\n", fmt_f64(p1.u_gf_unitarity_err)));
-    s.push_str(&format!("    \"u_gf_reversal_err\": {},\n", fmt_f64(p1.u_gf_reversal_err)));
-    s.push_str(&format!("    \"micro_nonsinglet_probes\": {},\n", p1.micro_nonsinglet_probes));
-    s.push_str(&format!("    \"micro_min_probe_gauss_norm\": {},\n", fmt_f64(p1.micro_min_probe_gauss_norm)));
-    s.push_str(&format!("    \"micro_min_gen_gauss_norm\": {},\n", fmt_f64(p1.micro_min_gen_gauss_norm)));
-    s.push_str(&format!("    \"micro_u_gf_gauss_comm_err\": {},\n", fmt_f64(p1.micro_u_gf_gauss_comm_err)));
-    s.push_str(&format!("    \"micro_u_bare_gauss_comm_err\": {},\n", fmt_f64(p1.micro_u_bare_gauss_comm_err)));
-    s.push_str(&format!("    \"light_cone_dist2_err\": {},\n", fmt_f64(p1.light_cone_dist2_err)));
-    s.push_str(&format!("    \"bare_parity_freeze_cross_prob\": {},\n", fmt_f64(p1.bare_parity_freeze_cross_prob)));
-    s.push_str(&format!("    \"dyn_parity_lift_cross_prob\": {},\n", fmt_f64(p1.dyn_parity_lift_cross_prob)));
-    s.push_str(&format!("    \"m_quark\": {},\n", fmt_f64(p1.m_quark)));
-    s.push_str(&format!("    \"t_hop\": {},\n", fmt_f64(p1.t_hop)));
-    s.push_str(&format!("    \"g_sq\": {},\n", fmt_f64(p1.g_sq)));
-    s.push_str(&format!("    \"beta\": {},\n", fmt_f64(p1.beta)));
-    s.push_str(&format!("    \"dt\": {},\n", fmt_f64(p1.dt)));
-    s.push_str(&format!("    \"steps\": {},\n", p1.steps));
-    s.push_str(&format!("    \"e_vac\": {},\n", fmt_f64(p1.e_vac)));
-    s.push_str(&format!("    \"e_1meson\": {},\n", fmt_f64(p1.e_1meson)));
-    s.push_str(&format!("    \"m_meson\": {},\n", fmt_f64(p1.m_meson)));
-    s.push_str(&format!("    \"e_2meson\": {},\n", fmt_f64(p1.e_2meson)));
-    s.push_str(&format!("    \"two_meson_gauge_shift\": {},\n", fmt_f64(p1.two_meson_gauge_shift)));
-    s.push_str(&format!("    \"zero_link_free_2body_err\": {},\n", fmt_f64(p1.zero_link_free_2body_err)));
-    s.push_str("    \"exp_a_meson_scattering\": {\n");
-    s.push_str(&format!("      \"init_gauss_err\": {},\n", fmt_f64(p1.scatter_init_gauss_err)));
-    s.push_str(&format!("      \"init_s_ent\": {},\n", fmt_f64(p1.scatter_init_s_ent)));
-    s.push_str(&format!("      \"min_singlet_purity\": {},\n", fmt_f64(p1.scatter_min_singlet_purity)));
-    s.push_str(&format!("      \"max_p_scatter\": {},\n", fmt_f64(p1.scatter_max_p_scatter)));
-    s.push_str(&format!("      \"max_p_rearranged\": {},\n", fmt_f64(p1.scatter_max_p_rearranged)));
-    s.push_str(&format!("      \"max_s_ent\": {},\n", fmt_f64(p1.scatter_max_s_ent)));
-    s.push_str(&format!("      \"final_s_ent\": {},\n", fmt_f64(p1.scatter_final_s_ent)));
-    s.push_str(&format!("      \"free_control_s_ent\": {}\n", fmt_f64(p1.scatter_free_control_s_ent)));
-    s.push_str("    },\n");
-    s.push_str("    \"exp_b_string_breaking\": {\n");
-    s.push_str(&format!("      \"m_sb\": {},\n", fmt_f64(p1.m_sb)));
-    s.push_str(&format!("      \"g_sq_sb\": {},\n", fmt_f64(p1.g_sq_sb)));
-    s.push_str(&format!("      \"sigma_sb\": {},\n", fmt_f64(p1.sigma_sb)));
-    s.push_str(&format!("      \"r_sb_threshold\": {},\n", fmt_f64(p1.r_sb_threshold)));
-    s.push_str("      \"distances\": [\n");
-    for (i, row) in p1.sb_distances.iter().enumerate() {
-        s.push_str("        {\n");
-        s.push_str(&format!("          \"r\": {},\n", row.r));
-        s.push_str(&format!("          \"x_src\": {},\n", row.x_src));
-        s.push_str(&format!("          \"y_sink\": {},\n", row.y_sink));
-        s.push_str(&format!("          \"dim_phys\": {},\n", row.dim_phys));
-        s.push_str(&format!("          \"v_dyn\": {},\n", fmt_f64(row.v_dyn)));
-        s.push_str(&format!("          \"v_quenched\": {},\n", fmt_f64(row.v_quenched)));
-        s.push_str(&format!("          \"n_pair\": {},\n", fmt_f64(row.n_pair)));
-        s.push_str(&format!("          \"n_links\": {},\n", fmt_f64(row.n_links)));
-        s.push_str(&format!("          \"max_gauss_err\": {}\n", fmt_f64(row.max_gauss_err)));
-        s.push_str(if i + 1 < p1.sb_distances.len() { "        },\n" } else { "        }\n" });
-    }
-    s.push_str("      ],\n");
-    s.push_str("      \"crossing_scan\": [\n");
-    for (i, row) in p1.sb_crossing_scan.iter().enumerate() {
-        s.push_str("        {\n");
-        s.push_str(&format!("          \"g_sq\": {},\n", fmt_f64(row.g_sq)));
-        s.push_str(&format!("          \"sigma_r3\": {},\n", fmt_f64(row.sigma_r3)));
-        s.push_str(&format!("          \"e0_rel\": {},\n", fmt_f64(row.e0_rel)));
-        s.push_str(&format!("          \"e1_rel\": {},\n", fmt_f64(row.e1_rel)));
-        s.push_str(&format!("          \"gap_e1_e0\": {},\n", fmt_f64(row.gap_e1_e0)));
-        s.push_str(&format!("          \"n_pair_gs\": {},\n", fmt_f64(row.n_pair_gs)));
-        s.push_str(&format!("          \"n_links_gs\": {}\n", fmt_f64(row.n_links_gs)));
-        s.push_str(if i + 1 < p1.sb_crossing_scan.len() { "        },\n" } else { "        }\n" });
-    }
-    s.push_str("      ],\n");
-    s.push_str(&format!("      \"avoided_gap_min\": {},\n", fmt_f64(p1.sb_avoided_gap_min)));
-    s.push_str(&format!("      \"quenched_gap_min\": {},\n", fmt_f64(p1.sb_quenched_gap_min)));
-    s.push_str(&format!("      \"quenched_r3_v\": {},\n", fmt_f64(p1.sb_quenched_r3_v)));
-    s.push_str(&format!("      \"realtime_max_p_broken\": {},\n", fmt_f64(p1.sb_realtime_max_p_broken)));
-    s.push_str(&format!("      \"realtime_max_n_pair\": {},\n", fmt_f64(p1.sb_realtime_max_n_pair)));
-    s.push_str(&format!("      \"realtime_min_n_links\": {},\n", fmt_f64(p1.sb_realtime_min_n_links)));
-    s.push_str(&format!("      \"realtime_quenched_p_broken\": {}\n", fmt_f64(p1.sb_realtime_quenched_p_broken)));
-    s.push_str("    },\n");
-    s.push_str("    \"exp_c_glueball_decay\": {\n");
-    s.push_str(&format!("      \"m_glueball_diag\": {},\n", fmt_f64(p1.m_glueball_diag)));
-    s.push_str(&format!("      \"m_glueball_pure\": {},\n", fmt_f64(p1.m_glueball_pure)));
-    s.push_str(&format!("      \"init_singlet_err\": {},\n", fmt_f64(p1.glueball_init_singlet_err)));
-    s.push_str(&format!("      \"max_p_2meson\": {},\n", fmt_f64(p1.glueball_max_p_2meson)));
-    s.push_str(&format!("      \"final_p_2meson\": {},\n", fmt_f64(p1.glueball_final_p_2meson)));
-    s.push_str(&format!("      \"min_survival\": {},\n", fmt_f64(p1.glueball_min_survival)));
-    s.push_str(&format!("      \"max_n_pairs\": {},\n", fmt_f64(p1.glueball_max_n_pairs)));
-    s.push_str(&format!("      \"pure_gauge_control_p_2meson\": {}\n", fmt_f64(p1.glueball_pure_gauge_control_p_2meson)));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    s.push_str("  \"part2_d4_butterfly_q8_qca\": {\n");
-    s.push_str(&format!("    \"q8_closure_pairs\": {},\n", p2.q8_closure_pairs));
-    s.push_str(&format!("    \"q8_max_closure_err\": {},\n", fmt_f64(p2.q8_max_closure_err)));
-    s.push_str(&format!("    \"q8_max_unitarity_err\": {},\n", fmt_f64(p2.q8_max_unitarity_err)));
-    s.push_str(&format!("    \"q8_max_det_err\": {},\n", fmt_f64(p2.q8_max_det_err)));
-    s.push_str(&format!("    \"q8_xz_comm_frob\": {},\n", fmt_f64(p2.q8_xz_comm_frob)));
-    s.push_str(&format!("    \"micro_q8_probes\": {},\n", p2.micro_q8_probes));
-    s.push_str(&format!("    \"micro_q8_comm_err\": {},\n", fmt_f64(p2.micro_q8_comm_err)));
-    s.push_str(&format!("    \"micro_bare_comm_err\": {},\n", fmt_f64(p2.micro_bare_comm_err)));
-    s.push_str(&format!("    \"dim_tree_singlet_nf4\": {},\n", p2.dim_tree_singlet_nf4));
-    s.push_str(&format!("    \"singlet_inv_err\": {},\n", fmt_f64(p2.singlet_inv_err)));
-    s.push_str(&format!("    \"singlet_unitarity_err\": {},\n", fmt_f64(p2.singlet_unitarity_err)));
-    s.push_str(&format!("    \"m_glueball_q8\": {},\n", fmt_f64(p2.m_glueball_q8)));
-    s.push_str(&format!("    \"m_2meson_q8\": {},\n", fmt_f64(p2.m_2meson_q8)));
-    s.push_str(&format!("    \"q8_glueball_max_p_2meson\": {},\n", fmt_f64(p2.q8_glueball_max_p_2meson)));
-    s.push_str(&format!("    \"q8_glueball_pure_control_p_2meson\": {},\n", fmt_f64(p2.q8_glueball_pure_control_p_2meson)));
-    s.push_str(&format!("    \"q8_scatter_max_p_scatter\": {},\n", fmt_f64(p2.q8_scatter_max_p_scatter)));
-    s.push_str(&format!("    \"q8_scatter_max_s_ent\": {},\n", fmt_f64(p2.q8_scatter_max_s_ent)));
-    s.push_str(&format!("    \"q8_scatter_free_control_s_ent\": {}\n", fmt_f64(p2.q8_scatter_free_control_s_ent)));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let part1 = json!({
+        "n_sites": N_SITES_3D,
+        "n_edges": N_EDGES_3D,
+        "n_plaquettes": 2,
+        "dim_phys_b0": p1.dim_phys_b0,
+        "max_basis_orthonorm_err": p1.max_basis_orthonorm_err,
+        "max_basis_gauss_err": p1.max_basis_gauss_err,
+        "max_singlet_leakage_err": p1.max_singlet_leakage_err,
+        "max_gate_unitarity_err": p1.max_gate_unitarity_err,
+        "u_gf_unitarity_err": p1.u_gf_unitarity_err,
+        "u_gf_reversal_err": p1.u_gf_reversal_err,
+        "micro_nonsinglet_probes": p1.micro_nonsinglet_probes,
+        "micro_min_probe_gauss_norm": p1.micro_min_probe_gauss_norm,
+        "micro_min_gen_gauss_norm": p1.micro_min_gen_gauss_norm,
+        "micro_u_gf_gauss_comm_err": p1.micro_u_gf_gauss_comm_err,
+        "micro_u_bare_gauss_comm_err": p1.micro_u_bare_gauss_comm_err,
+        "light_cone_dist2_err": p1.light_cone_dist2_err,
+        "bare_parity_freeze_cross_prob": p1.bare_parity_freeze_cross_prob,
+        "dyn_parity_lift_cross_prob": p1.dyn_parity_lift_cross_prob,
+        "m_quark": p1.m_quark,
+        "t_hop": p1.t_hop,
+        "g_sq": p1.g_sq,
+        "beta": p1.beta,
+        "dt": p1.dt,
+        "steps": p1.steps,
+        "e_vac": p1.e_vac,
+        "e_1meson": p1.e_1meson,
+        "m_meson": p1.m_meson,
+        "e_2meson": p1.e_2meson,
+        "two_meson_gauge_shift": p1.two_meson_gauge_shift,
+        "zero_link_free_2body_err": p1.zero_link_free_2body_err,
+        "exp_a_meson_scattering": {
+            "init_gauss_err": p1.scatter_init_gauss_err,
+            "init_s_ent": p1.scatter_init_s_ent,
+            "min_singlet_purity": p1.scatter_min_singlet_purity,
+            "max_p_scatter": p1.scatter_max_p_scatter,
+            "max_p_rearranged": p1.scatter_max_p_rearranged,
+            "max_s_ent": p1.scatter_max_s_ent,
+            "final_s_ent": p1.scatter_final_s_ent,
+            "free_control_s_ent": p1.scatter_free_control_s_ent,
+        },
+        "exp_b_string_breaking": {
+            "m_sb": p1.m_sb,
+            "g_sq_sb": p1.g_sq_sb,
+            "sigma_sb": p1.sigma_sb,
+            "r_sb_threshold": p1.r_sb_threshold,
+            "distances": &p1.sb_distances,
+            "crossing_scan": &p1.sb_crossing_scan,
+            "avoided_gap_min": p1.sb_avoided_gap_min,
+            "quenched_gap_min": p1.sb_quenched_gap_min,
+            "quenched_r3_v": p1.sb_quenched_r3_v,
+            "realtime_max_p_broken": p1.sb_realtime_max_p_broken,
+            "realtime_max_n_pair": p1.sb_realtime_max_n_pair,
+            "realtime_min_n_links": p1.sb_realtime_min_n_links,
+            "realtime_quenched_p_broken": p1.sb_realtime_quenched_p_broken,
+        },
+        "exp_c_glueball_decay": {
+            "m_glueball_diag": p1.m_glueball_diag,
+            "m_glueball_pure": p1.m_glueball_pure,
+            "init_singlet_err": p1.glueball_init_singlet_err,
+            "max_p_2meson": p1.glueball_max_p_2meson,
+            "final_p_2meson": p1.glueball_final_p_2meson,
+            "min_survival": p1.glueball_min_survival,
+            "max_n_pairs": p1.glueball_max_n_pairs,
+            "pure_gauge_control_p_2meson": p1.glueball_pure_gauge_control_p_2meson,
+        },
+    });
+    let payload = json!({
+        "mode": mode,
+        "elapsed_ms": elapsed_ms,
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/DynamicalGaugeFermionScattering3D.lean",
+            "tier_b_rust_engine": "code/compute/physics/dynamical-gauge-fermion-3d-rust/src/main.rs",
+            "tier_c_open_boundary": "Finite-volume 3D/4D SU(2) and Q8 quantum-link meson scattering, string breaking, and glueball decay remain strictly distinct from infinite-volume continuum 3+1D SU(3) QCD hadron scattering and chiral symmetry breaking.",
+        },
+        "part1_3d_open_book_su2_qca": part1,
+        "part2_d4_butterfly_q8_qca": p2,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON results")
 }
 
+/// CLI entrypoint (`--mode smoke|full`, `--smoke`, `--full`, `--out <path>`).
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("full");
-    let mut out_arg: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = String::from("smoke"),
-            "--full" => mode = String::from("full"),
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                } else {
-                    eprintln!("--mode requires smoke or full");
-                    std::process::exit(2);
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_arg = Some(PathBuf::from(&args[i]));
-                } else {
-                    eprintln!("--out requires a path");
-                    std::process::exit(2);
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let smoke = match mode.as_str() {
-        "smoke" => true,
-        "full" => false,
-        other => {
-            eprintln!("Unsupported mode '{}'", other);
-            std::process::exit(2);
-        }
-    };
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_arg = args.out.map(PathBuf::from);
 
     let t0 = Instant::now();
     let p1 = run_part1_3d_su2(smoke);
@@ -4640,9 +4473,8 @@ fn main() {
         PathBuf::from(if smoke { "results-smoke.json" } else { "results-full.json" })
     };
 
-    let json = serialize_results(&mode, elapsed_ms, &p1, &p2);
-    let mut f = File::create(&out_path).expect("failed to create output JSON");
-    f.write_all(json.as_bytes()).expect("failed to write output JSON");
+    let json = serialize_results(mode, elapsed_ms, &p1, &p2);
+    fs::write(&out_path, json.as_bytes()).expect("failed to write output JSON");
 
     println!(
         "dynamical-gauge-fermion-3d-rust [mode={}] done in {:.1} ms -> {}",

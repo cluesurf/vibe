@@ -1,5 +1,17 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use nalgebra::Matrix4;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
+use sha2::{Digest, Sha256};
 use std::f64::consts::{LN_10, PI};
+use std::fmt::Write as _;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -95,307 +107,15 @@ const G_STAR_TAB: [(f64, f64); 13] = [
 ];
 
 // =================================================================================================
-// PURE-RUST FIPS 180-4 SHA-256 (ZERO EXTERNAL DEPENDENCIES)
+// FIPS 180-4 SHA-256 VIA STANDARD `sha2` CRATE
 // =================================================================================================
 
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut msg = Vec::with_capacity(data.len() + 72);
-    msg.extend_from_slice(data);
-    msg.push(0x80);
-    while (msg.len() % 64) != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-
-    let mut w = [0u32; 64];
-    for chunk in msg.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let mut a = h[0];
-        let mut b = h[1];
-        let mut c = h[2];
-        let mut d = h[3];
-        let mut e = h[4];
-        let mut f = h[5];
-        let mut g = h[6];
-        let mut hh = h[7];
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in &h {
-        out.push_str(&format!("{:08x}", word));
+    for byte in digest {
+        let _ = write!(out, "{:02x}", byte);
     }
-    out
-}
-
-// =================================================================================================
-// ZERO-DEPENDENCY JSON PARSER & FAIL-CLOSED NUMBER FORMATTER
-// =================================================================================================
-
-#[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool,
-    Num(f64),
-    Str(String),
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
-
-impl JsonVal {
-    fn as_obj(&self) -> &[(String, JsonVal)] {
-        match self {
-            JsonVal::Obj(v) => v,
-            _ => panic!("expected JSON object"),
-        }
-    }
-    fn as_arr(&self) -> &[JsonVal] {
-        match self {
-            JsonVal::Arr(v) => v,
-            _ => panic!("expected JSON array"),
-        }
-    }
-    fn as_f64(&self) -> f64 {
-        match self {
-            JsonVal::Num(x) => *x,
-            _ => panic!("expected JSON number"),
-        }
-    }
-    fn as_str(&self) -> &str {
-        match self {
-            JsonVal::Str(s) => s,
-            _ => panic!("expected JSON string"),
-        }
-    }
-    fn get(&self, key: &str) -> &JsonVal {
-        for (k, v) in self.as_obj() {
-            if k == key {
-                return v;
-            }
-        }
-        panic!("missing JSON key: {}", key);
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len()
-            && matches!(self.bytes[self.pos], b' ' | b'\t' | b'\r' | b'\n')
-        {
-            self.pos += 1;
-        }
-    }
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        let b = self.bytes[self.pos];
-        match b {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                self.pos += 4;
-                JsonVal::Bool
-            }
-            b'f' => {
-                self.pos += 5;
-                JsonVal::Bool
-            }
-            b'n' => {
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => self.parse_num(),
-        }
-    }
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut s = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return s;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => s.push('"'),
-                    b'\\' => s.push('\\'),
-                    b'/' => s.push('/'),
-                    b'n' => s.push('\n'),
-                    b'r' => s.push('\r'),
-                    b't' => s.push('\t'),
-                    _ => s.push(esc as char),
-                }
-            } else {
-                s.push(b as char);
-            }
-        }
-        panic!("unterminated JSON string");
-    }
-    fn parse_num(&mut self) -> JsonVal {
-        let start = self.pos;
-        while self.pos < self.bytes.len()
-            && matches!(
-                self.bytes[self.pos],
-                b'-' | b'+' | b'0'..=b'9' | b'.' | b'e' | b'E'
-            )
-        {
-            self.pos += 1;
-        }
-        let slice = std::str::from_utf8(&self.bytes[start..self.pos]).unwrap();
-        JsonVal::Num(slice.parse::<f64>().unwrap())
-    }
-    fn parse_arr(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'[');
-        self.pos += 1;
-        let mut out = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.bytes[self.pos] == b']' {
-                self.pos += 1;
-                return JsonVal::Arr(out);
-            }
-            out.push(self.parse_val());
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            }
-        }
-    }
-    fn parse_obj(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'{');
-        self.pos += 1;
-        let mut out = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.bytes[self.pos] == b'}' {
-                self.pos += 1;
-                return JsonVal::Obj(out);
-            }
-            let key = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let val = self.parse_val();
-            out.push((key, val));
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            }
-        }
-    }
-}
-
-fn clean_f64(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 detected during serialization");
-    if x == 0.0 || x.abs() < 1.0e-300 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_num(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1.0e-4 && v.abs() < 1.0e7 {
-        let s = format!("{:.8}", v);
-        let trimmed = s.trim_end_matches('0');
-        if trimmed.ends_with('.') {
-            format!("{}0", trimmed)
-        } else {
-            trimmed.to_string()
-        }
-    } else {
-        format!("{:.8e}", v)
-    }
-}
-
-fn escape_json_str(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
-    }
-    out.push('"');
     out
 }
 
@@ -1017,76 +737,20 @@ fn eval_delta_neff(
 // PHYSICS KERNEL 7: UV-BRANE-SEQUESTERED Z_18 NELSON-BARR 4x4 TREE DET + 1/2/3-LOOP STRONG-CP
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn polar(r: f64, phi: f64) -> Self;
 }
 
-impl C64 {
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for C64 {
     fn polar(r: f64, phi: f64) -> Self {
-        Self {
-            re: r * phi.cos(),
-            im: r * phi.sin(),
-        }
-    }
-    fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
-    }
-    fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
-    }
-    fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        Complex64::from_polar(r, phi)
     }
 }
 
 fn det4_complex(m: &[[C64; 4]; 4]) -> C64 {
-    let mut sum = C64::new(0.0, 0.0);
-    let mut perm = [0usize; 4];
-    let mut used = [false; 4];
-    fn walk(
-        depth: usize,
-        m: &[[C64; 4]; 4],
-        perm: &mut [usize; 4],
-        used: &mut [bool; 4],
-        sum: &mut C64,
-    ) {
-        if depth == 4 {
-            let mut inv = 0usize;
-            for i in 0..4 {
-                for j in (i + 1)..4 {
-                    if perm[i] > perm[j] {
-                        inv += 1;
-                    }
-                }
-            }
-            let sgn = if inv % 2 == 0 { 1.0 } else { -1.0 };
-            let prod = m[0][perm[0]]
-                .mul(m[1][perm[1]])
-                .mul(m[2][perm[2]])
-                .mul(m[3][perm[3]])
-                .scale(sgn);
-            *sum = sum.add(prod);
-            return;
-        }
-        for v in 0..4 {
-            if !used[v] {
-                used[v] = true;
-                perm[depth] = v;
-                walk(depth + 1, m, perm, used, sum);
-                used[v] = false;
-            }
-        }
-    }
-    walk(0, m, &mut perm, &mut used, &mut sum);
-    sum
+    Matrix4::<C64>::from_fn(|i, j| m[i][j]).determinant()
 }
 
 /// UV-brane sequestering of the Nelson-Barr scalar Sigma from the IR-brane Higgs:
@@ -1230,7 +894,7 @@ struct JointPointInput {
     m_sigma_over_md_nb: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct JointPointReport {
     name: &'static str,
     classification: &'static str,
@@ -1452,146 +1116,31 @@ fn load_lz_2024_bundle(repo_root: &Path) -> (String, String, Vec<(f64, f64)>) {
         "Bundle1 SHA-256 mismatch"
     );
     let raw_str = String::from_utf8(raw_bytes).unwrap();
-    let parsed = JsonParser::new(&raw_str).parse_val();
-    let lz_prov_sha = parsed
-        .get("provenance")
-        .get("lz_2024_si_exclusion")
-        .get("sha256")
+    let parsed: serde_json::Value =
+        serde_json::from_str(&raw_str).expect("failed to parse LZ 2024 JSON bundle");
+    let lz_prov_sha = parsed["provenance"]["lz_2024_si_exclusion"]["sha256"]
         .as_str()
+        .expect("missing LZ 2024 provenance sha256")
         .to_string();
     assert_eq!(
         lz_prov_sha, EXPECTED_LZ_PROVENANCE_SHA256,
         "LZ 2024 provenance SHA-256 mismatch"
     );
-    let pts: Vec<(f64, f64)> = parsed
-        .get("lz_2024_si_exclusion")
-        .get("points")
-        .as_arr()
+    let pts: Vec<(f64, f64)> = parsed["lz_2024_si_exclusion"]["points"]
+        .as_array()
+        .expect("missing LZ 2024 points array")
         .iter()
         .map(|p| {
             (
-                p.get("m_dm_gev").as_f64(),
-                p.get("sigma_si_90cl_cm2").as_f64(),
+                p["m_dm_gev"].as_f64().expect("missing m_dm_gev"),
+                p["sigma_si_90cl_cm2"]
+                    .as_f64()
+                    .expect("missing sigma_si_90cl_cm2"),
             )
         })
         .collect();
     assert_eq!(pts.len(), 26, "expected 26 LZ 2024 exclusion points");
     (bundle_sha, lz_prov_sha, pts)
-}
-
-fn serialize_benchmark(r: &JointPointReport) -> String {
-    format!(
-        concat!(
-            "    {{\n",
-            "      \"name\": {},\n",
-            "      \"classification\": {},\n",
-            "      \"is_discrete_shell\": {},\n",
-            "      \"k_ew_derived\": {},\n",
-            "      \"k_pi_r\": {},\n",
-            "      \"lambda_ir_gev\": {},\n",
-            "      \"m_rad_gev\": {},\n",
-            "      \"m_kk_grav_gev\": {},\n",
-            "      \"m_kk_gluon_gev\": {},\n",
-            "      \"m_dm_gev\": {},\n",
-            "      \"delta_m_kev\": {},\n",
-            "      \"m1_gev\": {},\n",
-            "      \"t_dec_scalar_gev\": {},\n",
-            "      \"c1_lz_ratio_ir\": {},\n",
-            "      \"c1_lz_ratio_bulk\": {},\n",
-            "      \"c1_f_rad_bulk\": {},\n",
-            "      \"c1_lz_pass\": {},\n",
-            "      \"c2_s_rs_oblique\": {},\n",
-            "      \"c2_s_flat_oblique\": {},\n",
-            "      \"c2_t_oblique\": {},\n",
-            "      \"c2_chi2_st_rs\": {},\n",
-            "      \"c2_chi2_st_flat\": {},\n",
-            "      \"c2_ew_pass\": {},\n",
-            "      \"c3_lhc_grav_pass\": {},\n",
-            "      \"c3_lhc_gluon_pass\": {},\n",
-            "      \"c3_lhc_pass\": {},\n",
-            "      \"c4_delta_neff\": {},\n",
-            "      \"c4_neff_pass\": {},\n",
-            "      \"c5_theta_bar\": {},\n",
-            "      \"c5_lam_h_sigma_eff\": {},\n",
-            "      \"c5_delta_m_h_sq_gev2\": {},\n",
-            "      \"c5_higgs_nat_safe\": {},\n",
-            "      \"c5_strong_cp_pass\": {},\n",
-            "      \"c6_omega_c_h2\": {},\n",
-            "      \"c6_chi2_omega\": {},\n",
-            "      \"c6_relic_pass\": {},\n",
-            "      \"c7_eta_b\": {},\n",
-            "      \"c7_chi2_eta\": {},\n",
-            "      \"c7_total_cp_headroom\": {},\n",
-            "      \"c7_lepto_pass\": {},\n",
-            "      \"c8_gw_mrad_over_lambda_ir\": {},\n",
-            "      \"c8_gw_l_times_eps\": {},\n",
-            "      \"c8_gw_log10_vuv_vir_lhalf\": {},\n",
-            "      \"c8_gw_perturbative_pass\": {},\n",
-            "      \"constraints_passed\": {},\n",
-            "      \"all_8_pass\": {},\n",
-            "      \"n_free_parameters\": {},\n",
-            "      \"n_gaussian_observables\": {},\n",
-            "      \"f_h_composite_gev\": {},\n",
-            "      \"delta_bg_f_h\": {},\n",
-            "      \"delta_bg_lambda_ir\": {},\n",
-            "      \"delta_bg_top_loop\": {},\n",
-            "      \"delta_bg_gw_warp\": {}\n",
-            "    }}"
-        ),
-        escape_json_str(r.name),
-        escape_json_str(r.classification),
-        r.is_discrete_shell,
-        fmt_num(r.k_ew_derived),
-        fmt_num(r.k_pi_r),
-        fmt_num(r.lambda_ir_gev),
-        fmt_num(r.m_rad_gev),
-        fmt_num(r.m_kk_grav_gev),
-        fmt_num(r.m_kk_gluon_gev),
-        fmt_num(r.m_dm_gev),
-        fmt_num(r.delta_m_kev),
-        fmt_num(r.m1_gev),
-        fmt_num(r.t_dec_scalar_gev),
-        fmt_num(r.c1_lz_ratio_ir),
-        fmt_num(r.c1_lz_ratio_bulk),
-        fmt_num(r.c1_f_rad_bulk),
-        r.c1_lz_pass,
-        fmt_num(r.c2_s_rs_oblique),
-        fmt_num(r.c2_s_flat_oblique),
-        fmt_num(r.c2_t_oblique),
-        fmt_num(r.c2_chi2_st_rs),
-        fmt_num(r.c2_chi2_st_flat),
-        r.c2_ew_pass,
-        r.c3_lhc_grav_pass,
-        r.c3_lhc_gluon_pass,
-        r.c3_lhc_pass,
-        fmt_num(r.c4_delta_neff),
-        r.c4_neff_pass,
-        fmt_num(r.c5_theta_bar),
-        fmt_num(r.c5_lam_h_sigma_eff),
-        fmt_num(r.c5_delta_m_h_sq_gev2),
-        r.c5_higgs_nat_safe,
-        r.c5_strong_cp_pass,
-        fmt_num(r.c6_omega_c_h2),
-        fmt_num(r.c6_chi2_omega),
-        r.c6_relic_pass,
-        fmt_num(r.c7_eta_b),
-        fmt_num(r.c7_chi2_eta),
-        fmt_num(r.c7_total_cp_headroom),
-        r.c7_lepto_pass,
-        fmt_num(r.c8_gw_mrad_over_lambda_ir),
-        fmt_num(r.c8_gw_l_times_eps),
-        fmt_num(r.c8_gw_log10_vuv_vir_lhalf),
-        r.c8_gw_perturbative_pass,
-        r.constraints_passed,
-        r.all_8_pass,
-        r.n_free_parameters,
-        r.n_gaussian_observables,
-        fmt_num(r.f_h_composite_gev),
-        fmt_num(r.delta_bg_f_h),
-        fmt_num(r.delta_bg_lambda_ir),
-        fmt_num(r.delta_bg_top_loop),
-        fmt_num(r.delta_bg_gw_warp),
-    )
 }
 
 fn solve_lambda_ir_pdg_floor(use_rs_warped: bool) -> f64 {
@@ -1617,38 +1166,18 @@ fn solve_lambda_ir_pdg_floor(use_rs_warped: bool) -> f64 {
     0.5 * (lo + hi)
 }
 
+// CLI flags: --mode, --smoke, --full, --out
 fn parse_cli() -> (String, PathBuf) {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path = Path::new(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = "smoke".to_string();
-            }
-            "--mode" => {
-                if let Some(val) = args.get(i + 1) {
-                    mode = val.clone();
-                    i += 1;
-                }
-            }
-            "--out" => {
-                if let Some(val) = args.get(i + 1) {
-                    out_path = PathBuf::from(val);
-                    i += 1;
-                }
-            }
-            arg if arg.starts_with("--mode=") => {
-                mode = arg["--mode=".len()..].to_string();
-            }
-            arg if arg.starts_with("--out=") => {
-                out_path = PathBuf::from(&arg["--out=".len()..]);
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) {
+        "smoke".to_string()
+    } else {
+        cli.mode.unwrap_or_else(|| "full".to_string())
+    };
+    let out_path = cli
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| Path::new(env!("CARGO_MANIFEST_DIR")).join("results-full.json"));
     (mode, out_path)
 }
 
@@ -1928,14 +1457,13 @@ fn main() {
             1.0,
             &lz_pts,
         );
-        delta_m_scan_json.push(format!(
-            "    {{\"delta_m_kev\": {}, \"shm_kinematic_upper_bound\": {}, \"sigma_total_ir_cm2\": {}, \"lz_ratio_ir\": {}, \"lz_pass\": {}}}",
-            fmt_num(dm),
-            fmt_num(dd.shm_kinematic_upper_bound),
-            fmt_num(dd.sigma_total_ir_cm2),
-            fmt_num(dd.lz_ratio_ir),
-            dd.lz_ratio_ir < 1.0
-        ));
+        delta_m_scan_json.push(json!({
+            "delta_m_kev": dm,
+            "shm_kinematic_upper_bound": dd.shm_kinematic_upper_bound,
+            "sigma_total_ir_cm2": dd.sigma_total_ir_cm2,
+            "lz_ratio_ir": dd.lz_ratio_ir,
+            "lz_pass": dd.lz_ratio_ir < 1.0,
+        }));
     }
 
     // 7. Lambda_IR trade-off scan (tuning vs bare KK-gluon vs true spin-1 ADMS S_RS & flat S)
@@ -1955,20 +1483,19 @@ fn main() {
         let m_grav = BESSEL_J1_1 * lam_ir;
         let m_gluon = BESSEL_J0_1 * lam_ir;
         let obl = eval_oblique_st(m_gluon, lam_ir, k_pi_r, 0.20 * lam_ir, 0.25);
-        ir_tradeoff_json.push(format!(
-            "    {{\"lambda_ir_gev\": {}, \"k_ew_derived\": {}, \"m_kk_grav_gev\": {}, \"m_kk_gluon_bare_gev\": {}, \"s_rs_warped\": {}, \"t_1loop\": {}, \"chi2_st_flat\": {}, \"chi2_st_rs_warped\": {}, \"delta_bg_f_h\": {}, \"delta_bg_lambda_ir\": {}, \"delta_bg_top_loop\": {}}}",
-            fmt_num(lam_ir),
-            fmt_num(k_eff),
-            fmt_num(m_grav),
-            fmt_num(m_gluon),
-            fmt_num(obl.s_rs_warped),
-            fmt_num(obl.t_1loop),
-            fmt_num(obl.chi2_flat),
-            fmt_num(obl.chi2_rs_warped),
-            fmt_num(barbieri_giudice_composite(lam_ir / G_STAR_COMPOSITE)),
-            fmt_num(barbieri_giudice_composite(lam_ir)),
-            fmt_num(barbieri_giudice_top_loop(m_gluon)),
-        ));
+        ir_tradeoff_json.push(json!({
+            "lambda_ir_gev": lam_ir,
+            "k_ew_derived": k_eff,
+            "m_kk_grav_gev": m_grav,
+            "m_kk_gluon_bare_gev": m_gluon,
+            "s_rs_warped": obl.s_rs_warped,
+            "t_1loop": obl.t_1loop,
+            "chi2_st_flat": obl.chi2_flat,
+            "chi2_st_rs_warped": obl.chi2_rs_warped,
+            "delta_bg_f_h": barbieri_giudice_composite(lam_ir / G_STAR_COMPOSITE),
+            "delta_bg_lambda_ir": barbieri_giudice_composite(lam_ir),
+            "delta_bg_top_loop": barbieri_giudice_top_loop(m_gluon),
+        }));
     }
 
     // 8. Standalone precision diagnostics (at k_EW = 19 surviving shell + k_EW = 20 spin-1 exclusion)
@@ -1992,175 +1519,101 @@ fn main() {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let bench_str = benchmarks
-        .iter()
-        .map(serialize_benchmark)
-        .collect::<Vec<_>>()
-        .join(",\n");
+    let warp_anchors = json!({
+        "lambda_horo": lambda_horo(),
+        "eta_0": lambda_horo().ln(),
+        "lambda_ir_k19_gev": lam_ir_19,
+        "lambda_ir_k20_gev": lam_ir_20,
+        "lambda_ir_k21_gev": lam_ir_21,
+        "m_kk_grav_k19_gev": BESSEL_J1_1 * lam_ir_19,
+        "m_kk_gluon_bare_k19_gev": BESSEL_J0_1 * lam_ir_19,
+        "m_kk_grav_k20_gev": BESSEL_J1_1 * lam_ir_20,
+        "m_kk_gluon_bare_k20_gev": BESSEL_J0_1 * lam_ir_20,
+        "lambda_ir_min_for_bare_gluon_4200_gev": LHC_MKK_LOWER_GEV / BESSEL_J0_1,
+        "lambda_ir_min_for_pdg_st_rs_gev": lam_ir_min_pdg_rs,
+        "lambda_ir_min_for_pdg_st_flat_gev": lam_ir_min_pdg_flat,
+        "m_dm_planck_relic_gev": m_dm_star,
+        "omega_c_h2_at_m_dm_star": om_star,
+        "x_f_at_m_dm_star": x_f_star,
+        "delta_m_crit_shm_baxter_kev": inelastic_delta_m_crit_kev(m_dm_star, V_MAX_SHM_KM_S),
+        "delta_m_crit_cons_850_kev": inelastic_delta_m_crit_kev(m_dm_star, V_MAX_CONS_KM_S),
+        "m_rad_lz_floor_ir_k20_gev": m_rad_min_ir_k20_gev,
+        "m_rad_lz_floor_bulk_k20_gev": m_rad_min_bulk_k20_gev,
+        "m_rad_lz_floor_ir_k19_gev": m_rad_min_ir_k19_gev,
+        "m_rad_lz_floor_bulk_k19_gev": m_rad_min_bulk_k19_gev,
+        "f_rad_bulk_k19": f_rad_bulk_rs1(k_pi_r_19),
+        "f_rad_bulk_k20": f_rad_bulk_rs1(k_pi_r_20),
+        "delta_bg_gw_k19": barbieri_giudice_gw_warp(k_pi_r_19),
+        "delta_bg_gw_k20": barbieri_giudice_gw_warp(k_pi_r_20),
+    });
 
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"schema\": \"vibe-warp-hierarchy-moduli-and-eft-closure-v2\",\n",
-            "  \"mode\": {},\n",
-            "  \"bundle1_sha256\": {},\n",
-            "  \"lz_2024_provenance_sha256\": {},\n",
-            "  \"elapsed_ms\": {},\n",
-            "  \"shm_model\": \"Baxter-2021-LZ-2024 (v0=238, vE=250, vesc=544, vmax=794 km/s; eta(vmin*)/eta(0) conservative kinematic upper bound)\",\n",
-            "  \"strong_cp_model\": \"UV-brane-sequestered discrete Z_18 Nelson-Barr (no QCD axion)\",\n",
-            "  \"warp_anchors\": {{\n",
-            "    \"lambda_horo\": {},\n",
-            "    \"eta_0\": {},\n",
-            "    \"lambda_ir_k19_gev\": {},\n",
-            "    \"lambda_ir_k20_gev\": {},\n",
-            "    \"lambda_ir_k21_gev\": {},\n",
-            "    \"m_kk_grav_k19_gev\": {},\n",
-            "    \"m_kk_gluon_bare_k19_gev\": {},\n",
-            "    \"m_kk_grav_k20_gev\": {},\n",
-            "    \"m_kk_gluon_bare_k20_gev\": {},\n",
-            "    \"lambda_ir_min_for_bare_gluon_4200_gev\": {},\n",
-            "    \"lambda_ir_min_for_pdg_st_rs_gev\": {},\n",
-            "    \"lambda_ir_min_for_pdg_st_flat_gev\": {},\n",
-            "    \"m_dm_planck_relic_gev\": {},\n",
-            "    \"omega_c_h2_at_m_dm_star\": {},\n",
-            "    \"x_f_at_m_dm_star\": {},\n",
-            "    \"delta_m_crit_shm_baxter_kev\": {},\n",
-            "    \"delta_m_crit_cons_850_kev\": {},\n",
-            "    \"m_rad_lz_floor_ir_k20_gev\": {},\n",
-            "    \"m_rad_lz_floor_bulk_k20_gev\": {},\n",
-            "    \"m_rad_lz_floor_ir_k19_gev\": {},\n",
-            "    \"m_rad_lz_floor_bulk_k19_gev\": {},\n",
-            "    \"f_rad_bulk_k19\": {},\n",
-            "    \"f_rad_bulk_k20\": {},\n",
-            "    \"delta_bg_gw_k19\": {},\n",
-            "    \"delta_bg_gw_k20\": {}\n",
-            "  }},\n",
-            "  \"sector_diagnostics\": {{\n",
-            "    \"oblique_k20_s_flat\": {},\n",
-            "    \"oblique_k20_s_rs_warped\": {},\n",
-            "    \"oblique_k20_t_1loop\": {},\n",
-            "    \"oblique_k20_t_no_custodial\": {},\n",
-            "    \"oblique_k20_chi2_flat\": {},\n",
-            "    \"oblique_k20_chi2_rs_warped\": {},\n",
-            "    \"oblique_k20_chi2_no_custodial\": {},\n",
-            "    \"oblique_1800_s_rs_warped\": {},\n",
-            "    \"oblique_1800_t_1loop\": {},\n",
-            "    \"oblique_1800_chi2_rs_warped\": {},\n",
-            "    \"oblique_k19_s_flat\": {},\n",
-            "    \"oblique_k19_s_rs_warped\": {},\n",
-            "    \"oblique_k19_t_1loop\": {},\n",
-            "    \"oblique_k19_t_no_custodial\": {},\n",
-            "    \"oblique_k19_chi2_rs_warped\": {},\n",
-            "    \"oblique_k19_chi2_no_custodial\": {},\n",
-            "    \"oblique_k19_s_rad_mix\": {},\n",
-            "    \"oblique_k19_t_rad_mix\": {},\n",
-            "    \"lepto_mps_eps_di_max\": {},\n",
-            "    \"lepto_mps_eps_total_req\": {},\n",
-            "    \"lepto_mps_total_cp_headroom\": {},\n",
-            "    \"lepto_mps_flavored_di_headroom\": {},\n",
-            "    \"lepto_mps_richardson_err\": {},\n",
-            "    \"lepto_sakharov_zero_eta_b\": {},\n",
-            "    \"nb_safe_tree_det_re\": {},\n",
-            "    \"nb_safe_tree_det_im\": {},\n",
-            "    \"nb_safe_lam_h_sigma_seq\": {},\n",
-            "    \"nb_safe_delta_m_h_sq_gev2\": {},\n",
-            "    \"nb_safe_theta_1loop\": {},\n",
-            "    \"nb_safe_theta_2loop\": {},\n",
-            "    \"nb_safe_theta_3loop_rge\": {},\n",
-            "    \"nb_safe_theta_total\": {},\n",
-            "    \"nb_safe_dn_e_cm\": {},\n",
-            "    \"nb_non_triangular_leak_theta\": {},\n",
-            "    \"neff_safe_uv_scalar_ceiling\": {},\n",
-            "    \"neff_safe_radion_lifetime_s\": {},\n",
-            "    \"neff_late_10mev\": {}\n",
-            "  }},\n",
-            "  \"grid_scan_mrad_deltam\": {{\n",
-            "    \"total_points\": {},\n",
-            "    \"k20_lz_passing_points\": {},\n",
-            "    \"k20_lz_passing_fraction\": {},\n",
-            "    \"k19_lz_and_gw_passing_points\": {},\n",
-            "    \"k19_lz_and_gw_passing_fraction\": {}\n",
-            "  }},\n",
-            "  \"delta_m_tail_scan_k19\": [\n{}\n  ],\n",
-            "  \"lambda_ir_tradeoff_scan\": [\n{}\n  ],\n",
-            "  \"benchmarks\": [\n{}\n  ]\n",
-            "}}\n"
-        ),
-        escape_json_str(&mode),
-        escape_json_str(&bundle_sha),
-        escape_json_str(&lz_prov_sha),
-        fmt_num(elapsed_ms),
-        fmt_num(lambda_horo()),
-        fmt_num(lambda_horo().ln()),
-        fmt_num(lam_ir_19),
-        fmt_num(lam_ir_20),
-        fmt_num(lam_ir_21),
-        fmt_num(BESSEL_J1_1 * lam_ir_19),
-        fmt_num(BESSEL_J0_1 * lam_ir_19),
-        fmt_num(BESSEL_J1_1 * lam_ir_20),
-        fmt_num(BESSEL_J0_1 * lam_ir_20),
-        fmt_num(LHC_MKK_LOWER_GEV / BESSEL_J0_1),
-        fmt_num(lam_ir_min_pdg_rs),
-        fmt_num(lam_ir_min_pdg_flat),
-        fmt_num(m_dm_star),
-        fmt_num(om_star),
-        fmt_num(x_f_star),
-        fmt_num(inelastic_delta_m_crit_kev(m_dm_star, V_MAX_SHM_KM_S)),
-        fmt_num(inelastic_delta_m_crit_kev(m_dm_star, V_MAX_CONS_KM_S)),
-        fmt_num(m_rad_min_ir_k20_gev),
-        fmt_num(m_rad_min_bulk_k20_gev),
-        fmt_num(m_rad_min_ir_k19_gev),
-        fmt_num(m_rad_min_bulk_k19_gev),
-        fmt_num(f_rad_bulk_rs1(k_pi_r_19)),
-        fmt_num(f_rad_bulk_rs1(k_pi_r_20)),
-        fmt_num(barbieri_giudice_gw_warp(k_pi_r_19)),
-        fmt_num(barbieri_giudice_gw_warp(k_pi_r_20)),
-        fmt_num(obl_k20.s_flat),
-        fmt_num(obl_k20.s_rs_warped),
-        fmt_num(obl_k20.t_1loop),
-        fmt_num(obl_k20.t_no_custodial),
-        fmt_num(obl_k20.chi2_flat),
-        fmt_num(obl_k20.chi2_rs_warped),
-        fmt_num(obl_k20.chi2_no_custodial),
-        fmt_num(obl_1800.s_rs_warped),
-        fmt_num(obl_1800.t_1loop),
-        fmt_num(obl_1800.chi2_rs_warped),
-        fmt_num(obl_k19.s_flat),
-        fmt_num(obl_k19.s_rs_warped),
-        fmt_num(obl_k19.t_1loop),
-        fmt_num(obl_k19.t_no_custodial),
-        fmt_num(obl_k19.chi2_rs_warped),
-        fmt_num(obl_k19.chi2_no_custodial),
-        fmt_num(obl_k19.s_rad_mix),
-        fmt_num(obl_k19.t_rad_mix),
-        fmt_num(lep_mps.eps_di_max),
-        fmt_num(lep_mps.eps_total_required),
-        fmt_num(lep_mps.total_cp_headroom),
-        fmt_num(lep_mps.flavored_di_headroom),
-        fmt_num(lep_mps.richardson_rel_err),
-        fmt_num(lep_zero_cp.1),
-        fmt_num(cp_safe.tree_det_re),
-        fmt_num(cp_safe.tree_det_im),
-        fmt_num(cp_safe.lam_h_sigma_eff),
-        fmt_num(cp_safe.delta_m_h_sq_gev2),
-        fmt_num(cp_safe.theta_1loop),
-        fmt_num(cp_safe.theta_2loop),
-        fmt_num(cp_safe.theta_3loop_rge),
-        fmt_num(cp_safe.theta_total_nb),
-        fmt_num(cp_safe.dn_e_cm),
-        fmt_num(cp_leak.theta_tree),
-        fmt_num(neff_safe.delta_neff_total),
-        fmt_num(neff_safe.radion_lifetime_s),
-        fmt_num(neff_late.delta_neff_total),
-        scan_total,
-        scan_k20_lz_passing,
-        fmt_num((scan_k20_lz_passing as f64) / (scan_total as f64)),
-        scan_k19_lz_and_gw_passing,
-        fmt_num((scan_k19_lz_and_gw_passing as f64) / (scan_total as f64)),
-        delta_m_scan_json.join(",\n"),
-        ir_tradeoff_json.join(",\n"),
-        bench_str,
-    );
+    let sector_diagnostics = json!({
+        "oblique_k20_s_flat": obl_k20.s_flat,
+        "oblique_k20_s_rs_warped": obl_k20.s_rs_warped,
+        "oblique_k20_t_1loop": obl_k20.t_1loop,
+        "oblique_k20_t_no_custodial": obl_k20.t_no_custodial,
+        "oblique_k20_chi2_flat": obl_k20.chi2_flat,
+        "oblique_k20_chi2_rs_warped": obl_k20.chi2_rs_warped,
+        "oblique_k20_chi2_no_custodial": obl_k20.chi2_no_custodial,
+        "oblique_1800_s_rs_warped": obl_1800.s_rs_warped,
+        "oblique_1800_t_1loop": obl_1800.t_1loop,
+        "oblique_1800_chi2_rs_warped": obl_1800.chi2_rs_warped,
+        "oblique_k19_s_flat": obl_k19.s_flat,
+        "oblique_k19_s_rs_warped": obl_k19.s_rs_warped,
+        "oblique_k19_t_1loop": obl_k19.t_1loop,
+        "oblique_k19_t_no_custodial": obl_k19.t_no_custodial,
+        "oblique_k19_chi2_rs_warped": obl_k19.chi2_rs_warped,
+        "oblique_k19_chi2_no_custodial": obl_k19.chi2_no_custodial,
+        "oblique_k19_s_rad_mix": obl_k19.s_rad_mix,
+        "oblique_k19_t_rad_mix": obl_k19.t_rad_mix,
+        "lepto_mps_eps_di_max": lep_mps.eps_di_max,
+        "lepto_mps_eps_total_req": lep_mps.eps_total_required,
+        "lepto_mps_total_cp_headroom": lep_mps.total_cp_headroom,
+        "lepto_mps_flavored_di_headroom": lep_mps.flavored_di_headroom,
+        "lepto_mps_richardson_err": lep_mps.richardson_rel_err,
+        "lepto_sakharov_zero_eta_b": lep_zero_cp.1,
+        "nb_safe_tree_det_re": cp_safe.tree_det_re,
+        "nb_safe_tree_det_im": cp_safe.tree_det_im,
+        "nb_safe_lam_h_sigma_seq": cp_safe.lam_h_sigma_eff,
+        "nb_safe_delta_m_h_sq_gev2": cp_safe.delta_m_h_sq_gev2,
+        "nb_safe_theta_1loop": cp_safe.theta_1loop,
+        "nb_safe_theta_2loop": cp_safe.theta_2loop,
+        "nb_safe_theta_3loop_rge": cp_safe.theta_3loop_rge,
+        "nb_safe_theta_total": cp_safe.theta_total_nb,
+        "nb_safe_dn_e_cm": cp_safe.dn_e_cm,
+        "nb_non_triangular_leak_theta": cp_leak.theta_tree,
+        "neff_safe_uv_scalar_ceiling": neff_safe.delta_neff_total,
+        "neff_safe_radion_lifetime_s": neff_safe.radion_lifetime_s,
+        "neff_late_10mev": neff_late.delta_neff_total,
+    });
+
+    let grid_scan = json!({
+        "total_points": scan_total,
+        "k20_lz_passing_points": scan_k20_lz_passing,
+        "k20_lz_passing_fraction": (scan_k20_lz_passing as f64) / (scan_total as f64),
+        "k19_lz_and_gw_passing_points": scan_k19_lz_and_gw_passing,
+        "k19_lz_and_gw_passing_fraction": (scan_k19_lz_and_gw_passing as f64) / (scan_total as f64),
+    });
+
+    let payload = json!({
+        "schema": "vibe-warp-hierarchy-moduli-and-eft-closure-v2",
+        "mode": mode,
+        "bundle1_sha256": bundle_sha,
+        "lz_2024_provenance_sha256": lz_prov_sha,
+        "elapsed_ms": elapsed_ms,
+        "shm_model": "Baxter-2021-LZ-2024 (v0=238, vE=250, vesc=544, vmax=794 km/s, eta(vmin*)/eta(0) conservative kinematic upper bound)",
+        "strong_cp_model": "UV-brane-sequestered discrete Z_18 Nelson-Barr (no QCD axion)",
+        "warp_anchors": warp_anchors,
+        "sector_diagnostics": sector_diagnostics,
+        "grid_scan_mrad_deltam": grid_scan,
+        "delta_m_tail_scan_k19": delta_m_scan_json,
+        "lambda_ir_tradeoff_scan": ir_tradeoff_json,
+        "benchmarks": benchmarks,
+    });
+
+    let mut json =
+        to_pretty_json_deterministic(&payload).expect("JSON serialization failed");
+    json.push('\n');
 
     if let Some(parent) = out_path.parent() {
         if !parent.as_os_str().is_empty() {

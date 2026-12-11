@@ -1170,6 +1170,14 @@ dependencies = [
 [[package]]
 name = "dynamical-gauge-fermion-3d-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "dynamical-horizon-entropy-sink-rust"
@@ -2302,6 +2310,15 @@ dependencies = [
 [[package]]
 name = "multiscale-hierarchies-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "multiscale-many-atom-d4-rust"
@@ -2432,6 +2449,15 @@ dependencies = [
 [[package]]
 name = "nonabelian-luscher-smg-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "noncyclic-lorentz-odometer-rust"
@@ -2677,6 +2703,12 @@ dependencies = [
 [[package]]
 name = "potter-hyperbolic-asc-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "ppv-lite86"
@@ -2904,6 +2936,13 @@ checksum = "03251193000f4bd3b042892be858ee50e8b3719f2b08e5833ac4353724632430"
 [[package]]
 name = "relativistic-dirac-qec-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "renormalized-u-star-ttn-rust"
@@ -3095,10 +3134,23 @@ dependencies = [
 [[package]]
 name = "spectral-depth8-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-bigint",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "spectral-radius-depth8-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "spectral-radius-krylov-closure-rust"
@@ -3126,6 +3178,13 @@ dependencies = [
 [[package]]
 name = "spectral-survivor-elim-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-bigint",
+ "rayon",
+ "serde_json",
+]
 
 [[package]]
 name = "spectral-triple-24cell-rust"
@@ -3272,10 +3331,25 @@ dependencies = [
 [[package]]
 name = "toric4d-memory-dynbell-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "tractable-frontiers-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "transpose"
@@ -3433,6 +3507,15 @@ dependencies = [
 [[package]]
 name = "warp-hierarchy-eft-closure-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "wasi"
@@ -3500,6 +3583,13 @@ version = "0.1.0"
 [[package]]
 name = "ym-16to1-fp-ghost-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "ym-all-scale-balaban-rust"
@@ -3508,6 +3598,13 @@ version = "0.1.0"
 [[package]]
 name = "ym-continuum-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "rayon",
+ "serde_json",
+]
 
 [[package]]
 name = "ym-d4-mc-rust"

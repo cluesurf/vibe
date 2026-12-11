@@ -3172,7 +3172,7 @@ fn main() {
     let elapsed_sec = t0.elapsed().as_secs_f64();
 
     let json = build_json(mode, threads, elapsed_sec, &p1, &p2, &mc_tests, &p3);
-    let out_path = args.out.unwrap_or_else(|| {
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
         PathBuf::from(match mode {
             RunMode::Smoke => "results-smoke.json",
             RunMode::Full => "results-full.json",

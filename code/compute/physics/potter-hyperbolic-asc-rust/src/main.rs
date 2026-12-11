@@ -1,6 +1,8 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
 // =================================================================================================
 // Jerry Potter SITDAC/ASC Hyperbolic Associative Computer on {3,4,3,4} Coxeter Balls B_1..B_4
-// Zero External Dependencies (Rust std only), 100% Deterministic
+// 100% Deterministic
 //
 //   Part A: Exact {3,4,3,4} Coxeter Balls B_1 (25), B_2 (481), B_3 (8,857), B_4 (162,049)
 //           Wave-Front Broadcast/Reduce Latency vs Optimal Flat 2D NEWS, 3D Cubic, and 4D D_4
@@ -16,11 +18,15 @@
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs;
 use std::path::Path;
-use std::process;
 use std::time::Instant;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -44,45 +50,13 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
@@ -128,22 +102,7 @@ impl SplitMix64 {
 // =================================================================================================
 
 fn build_d4_roots() -> [[i32; 4]; 24] {
-    let mut out = [[0i32; 4]; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for sa in [1, -1] {
-                for sb in [1, -1] {
-                    let mut v = [0i32; 4];
-                    v[a] = sa;
-                    v[b] = sb;
-                    out[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    out
+    d4_roots_24()
 }
 
 fn build_adj24(roots: &[[i32; 4]; 24]) -> [[bool; 24]; 24] {
@@ -1032,6 +991,7 @@ fn eval_andcons(words: &[TernaryWord24], active: &[bool], root: &AndNode) -> And
     }
 }
 
+#[derive(Serialize)]
 struct BennettCamReport {
     n_docks: usize,
     matched_docks: usize,
@@ -1342,6 +1302,7 @@ fn flat_krotov_step(q: &[f64; 4], patterns: &[[f64; 4]], beta: f64) -> [f64; 4] 
 /// Exact unitary bare-beat operator on B_1 (25 docks) x 24 ports = 600 states:
 /// Local 24x24 Householder-Grover coin C_24 = (2/24) J - I composed with exact involutive
 /// port-reflection shift S across internal edges and boundary self-reflections.
+#[derive(Serialize)]
 struct UnitaryControlReport {
     hilbert_dim: usize,
     n_beats: usize,

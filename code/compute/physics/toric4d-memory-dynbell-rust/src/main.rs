@@ -1,8 +1,16 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::hermitian_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -18,89 +26,41 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    let s = format!("{:.12e}", v);
-    if s.starts_with("-0.000000000000e0") {
-        "0.0".to_string()
-    } else {
-        s
-    }
+type C64 = Complex64;
+
+trait C64Ext {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-fn fmt_fixed(x: f64) -> String {
-    let v = clean_f64(x);
-    let s = format!("{:.10}", v);
-    if s == "-0.0000000000" {
-        "0.0000000000".to_string()
-    } else {
-        s
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -117,7 +77,7 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
             herm_err = diag_im;
         }
         for j in (i + 1)..n {
-            let diff = h_in[i * n + j].sub(h_in[j * n + i].conj()).abs();
+            let diff = (h_in[i * n + j] - h_in[j * n + i].conj()).norm();
             if diff > herm_err {
                 herm_err = diff;
             }
@@ -128,67 +88,13 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
     for i in 0..n {
         a[i * n + i].im = 0.0;
         for j in (i + 1)..n {
-            let avg = a[i * n + j].add(a[j * n + i].conj()).scale(0.5);
+            let avg = (a[i * n + j] + a[j * n + i].conj()) * 0.5;
             a[i * n + j] = avg;
             a[j * n + i] = avg.conj();
         }
     }
 
-    for _sweep in 0..220 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = a[p * n + q];
-                let r = hpq.abs();
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-16 {
-                    continue;
-                }
-                let u = hpq.scale(1.0 / r);
-                let u_conj = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                let su = u.scale(s);
-                let su_conj = u_conj.scale(s);
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let new_kp = akp.scale(c).sub(su_conj.mul(akq));
-                    let new_kq = su.mul(akp).add(akq.scale(c));
-                    a[k * n + p] = new_kp;
-                    a[p * n + k] = new_kp.conj();
-                    a[k * n + q] = new_kq;
-                    a[q * n + k] = new_kq.conj();
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-    }
-
-    let mut evals: Vec<f64> = (0..n).map(|i| a[i * n + i].re).collect();
-    evals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    let evals = hermitian_eigenvalues(n, &a);
     HermEigen { evals, herm_err }
 }
 
@@ -308,35 +214,21 @@ impl SparseRealCsr {
             }
             return;
         }
-        let n_threads = thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(4)
-            .min(12)
-            .max(1);
-        let chunk = (self.dim + n_threads - 1) / n_threads;
-        thread::scope(|s| {
-            for (t_idx, y_slice) in y.chunks_mut(chunk).enumerate() {
-                let r_start = t_idx * chunk;
-                let row_ptr = &self.row_ptr;
-                let col_idx = &self.col_idx;
-                let vals = &self.vals;
-                s.spawn(move || {
-                    for (local_r, slot) in y_slice.iter_mut().enumerate() {
-                        let r = r_start + local_r;
-                        let mut acc_re = 0.0_f64;
-                        let mut acc_im = 0.0_f64;
-                        let start = row_ptr[r];
-                        let end = row_ptr[r + 1];
-                        for p in start..end {
-                            let c = col_idx[p] as usize;
-                            let v = vals[p];
-                            acc_re += v * x[c].re;
-                            acc_im += v * x[c].im;
-                        }
-                        *slot = C64::new(acc_re, acc_im);
-                    }
-                });
+        let row_ptr = &self.row_ptr;
+        let col_idx = &self.col_idx;
+        let vals = &self.vals;
+        y.par_iter_mut().enumerate().for_each(|(r, slot)| {
+            let mut acc_re = 0.0_f64;
+            let mut acc_im = 0.0_f64;
+            let start = row_ptr[r];
+            let end = row_ptr[r + 1];
+            for p in start..end {
+                let c = col_idx[p] as usize;
+                let v = vals[p];
+                acc_re += v * x[c].re;
+                acc_im += v * x[c].im;
             }
+            *slot = C64::new(acc_re, acc_im);
         });
     }
 
@@ -479,52 +371,24 @@ fn l2_diff(a: &[C64], b: &[C64]) -> f64 {
 // =================================================================================================
 
 mod thermal_memory_4d {
-    use super::{clean_f64, fmt_f64, fmt_fixed};
+    use base::d4::d4_roots_24;
+    use rayon::prelude::*;
+    use serde::Serialize;
     use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-    use std::thread;
 
     const FIXED_MC_BASE_SEED: u64 = 0x544d_4234_4454_4f52_u64;
 
-    struct DetRng {
-        s: [u64; 4],
-    }
+    struct DetRng(base::rng::DetRng);
 
     impl DetRng {
-        fn splitmix64(x: &mut u64) -> u64 {
-            *x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
-            let mut z = *x;
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-
         fn from_fixed_seed(stream_id: u64) -> Self {
-            let mut state = FIXED_MC_BASE_SEED ^ stream_id.wrapping_mul(0x9e37_79b9_7f4a_7c15);
-            let s0 = Self::splitmix64(&mut state);
-            let s1 = Self::splitmix64(&mut state);
-            let s2 = Self::splitmix64(&mut state);
-            let s3 = Self::splitmix64(&mut state);
-            Self {
-                s: [s0, s1, s2, s3],
-            }
-        }
-
-        #[inline]
-        fn next_u64(&mut self) -> u64 {
-            let result = (self.s[1].wrapping_mul(5)).rotate_left(7).wrapping_mul(9);
-            let t = self.s[1] << 17;
-            self.s[2] ^= self.s[0];
-            self.s[3] ^= self.s[1];
-            self.s[1] ^= self.s[2];
-            self.s[0] ^= self.s[3];
-            self.s[2] ^= t;
-            self.s[3] = self.s[3].rotate_left(45);
-            result
+            let seed = FIXED_MC_BASE_SEED ^ stream_id.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            Self(base::rng::DetRng::from_seed_u64(seed))
         }
 
         #[inline]
         fn next_f64(&mut self) -> f64 {
-            ((self.next_u64() >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
+            self.0.next_f64()
         }
     }
 
@@ -767,22 +631,7 @@ mod thermal_memory_4d {
     }
 
     fn d4_roots_x() -> [[i32; 4]; 24] {
-        let mut out = [[0i32; 4]; 24];
-        let mut idx = 0usize;
-        for a in 0..4 {
-            for b in (a + 1)..4 {
-                for &sa in &[1i32, -1i32] {
-                    for &sb in &[1i32, -1i32] {
-                        let mut v = [0i32; 4];
-                        v[a] = sa;
-                        v[b] = sb;
-                        out[idx] = v;
-                        idx += 1;
-                    }
-                }
-            }
-        }
-        out
+        d4_roots_24().try_into().expect("24 D_4 roots")
     }
 
     fn x_to_d4_basis(x: [i32; 4]) -> [i32; 4] {
@@ -1717,9 +1566,10 @@ mod thermal_memory_4d {
         }
     }
 
-    #[derive(Clone)]
+    #[derive(Clone, Serialize)]
     pub struct LifetimePoint {
         pub lattice: &'static str,
+        #[serde(rename = "L")]
         pub l: usize,
         pub beta: f64,
         pub n_qubits: usize,
@@ -1756,16 +1606,10 @@ mod thermal_memory_4d {
     where
         F: Fn(u64) -> (usize, bool) + Sync,
     {
-        let mut results = vec![(0usize, false); trials];
-        thread::scope(|s| {
-            for (idx, slot) in results.iter_mut().enumerate() {
-                let f_ref = &f;
-                let sid = seed_offset + (idx as u64) + 1;
-                s.spawn(move || {
-                    *slot = f_ref(sid);
-                });
-            }
-        });
+        let results: Vec<(usize, bool)> = (0..trials)
+            .into_par_iter()
+            .map(|idx| f(seed_offset + (idx as u64) + 1))
+            .collect();
         let total: usize = results.iter().map(|&(t, _)| t).sum();
         let survived: usize = results.iter().filter(|&&(_, surv)| surv).count();
         ((total as f64) / (trials as f64), survived)
@@ -2009,27 +1853,6 @@ mod thermal_memory_4d {
         }
     }
 
-    pub fn format_points_json(pts: &[LifetimePoint]) -> String {
-        let mut out = String::from("[\n");
-        for (idx, p) in pts.iter().enumerate() {
-            let comma = if idx + 1 < pts.len() { "," } else { "" };
-            out.push_str(&format!(
-                "        {{\"lattice\": \"{}\", \"L\": {}, \"beta\": {}, \"n_qubits\": {}, \"trials\": {}, \"survived_trials\": {}, \"max_sweeps\": {}, \"mean_lifetime_sweeps\": {}, \"is_lower_bound\": {}}}{}\n",
-                p.lattice,
-                p.l,
-                fmt_fixed(p.beta),
-                p.n_qubits,
-                p.trials,
-                p.survived_trials,
-                p.max_sweeps,
-                fmt_f64(clean_f64(p.mean_lifetime_sweeps)),
-                p.is_lower_bound,
-                comma
-            ));
-        }
-        out.push_str("      ]");
-        out
-    }
 }
 
 // =================================================================================================
@@ -2039,8 +1862,9 @@ mod thermal_memory_4d {
 mod dynamical_link_bell {
     use super::{
         chebyshev_evolve_csr, clean_f64, hermitian_eigh, l2_diff, norm_sq_vec, two_sum_acc,
-        SparseRealCsr, C64, PI,
+        C64Ext, SparseRealCsr, C64, PI,
     };
+    use serde::Serialize;
     use std::collections::VecDeque;
 
     // ---------------------------------------------------------------------------------------------
@@ -2178,6 +2002,7 @@ mod dynamical_link_bell {
         rho
     }
 
+    #[derive(Serialize)]
     pub struct PartialTraceBellEval {
         pub p_a_up: f64,
         pub p_a_dn: f64,
@@ -2354,6 +2179,7 @@ mod dynamical_link_bell {
     // 2A. Exact 256-Dim 4-Site Square Plaquette Gauss Commutation & TS Cross-Check
     // ---------------------------------------------------------------------------------------------
 
+    #[derive(Serialize)]
     pub struct Plaq4Check {
         pub dim: usize,
         pub j_hop: f64,
@@ -2947,6 +2773,7 @@ mod dynamical_link_bell {
         }
     }
 
+    #[derive(Serialize)]
     pub struct DynBellRunResult {
         pub label: String,
         pub geometry: String,
@@ -3079,6 +2906,7 @@ mod dynamical_link_bell {
     }
 
     // Frozen-link static control (K = 0, links frozen to static |L = 0>)
+    #[derive(Serialize)]
     pub struct FrozenStaticControl {
         pub dim: usize,
         pub t_best: f64,
@@ -3158,6 +2986,7 @@ mod dynamical_link_bell {
     }
 
     // Single-quark Gauss-trapped control (1 dynamical quark + static source charge at origin)
+    #[derive(Serialize)]
     pub struct SingleQuarkControl {
         pub dim: usize,
         pub g_sq: f64,
@@ -3233,6 +3062,7 @@ mod dynamical_link_bell {
     // Spin-dependent dynamical gauge-link dephasing control (explicit H_up != H_dn driving both
     // gauge-field scattering and bipartite spin-gauge coherence collapse V_dyn << 1, complementing
     // Theorem 5 which proves V_dyn <= 0.30 kills CHSH and Eberhard for all 0 < eta <= 1)
+    #[derive(Serialize)]
     pub struct SpinDephasingControl {
         pub dim: usize,
         pub g_sq_up: f64,
@@ -3905,6 +3735,7 @@ mod dynamical_link_bell {
         }
     }
 
+    #[derive(Serialize)]
     pub struct Dyn3DTruncationCheck {
         pub geometry_exact: &'static str,
         pub geometry_trunc: &'static str,
@@ -4066,6 +3897,7 @@ mod dynamical_link_bell {
     // 2E. Live 2-Meson Bound-State Spreading and Contact Stability on Exact Untruncated 4x2 Z_2
     // ---------------------------------------------------------------------------------------------
 
+    #[derive(Serialize)]
     pub struct TwoMesonCollisionResult {
         pub dim: usize,
         pub t_evolve: f64,

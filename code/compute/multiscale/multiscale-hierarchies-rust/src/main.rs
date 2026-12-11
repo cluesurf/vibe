@@ -1,7 +1,19 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::{json, Value};
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
+use std::ops::{Add, Div, Mul, Sub};
 use std::path::Path;
 use std::process;
 use std::thread;
@@ -133,140 +145,41 @@ impl Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires an argument (smoke|full)");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        eprintln!("error: invalid --mode '{other}', expected 'smoke' or 'full'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                eprintln!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full --out <path>"
-                );
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    let chosen = mode.unwrap_or_else(|| {
-        eprintln!("error: --mode smoke|full is required");
-        process::exit(2);
-    });
+    let args = RunArgs::parse();
+    let chosen = if args.is_smoke() {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.map(|p| p.to_string_lossy().into_owned());
     Config::for_mode(chosen, out_path)
 }
 
 // =================================================================================================
-// Complex Linear Algebra & Exact Jacobi Eigensolver
+// Complex Linear Algebra & Symmetric Eigensolver
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+#[inline]
+fn c64_polar(theta: f64) -> C64 {
+    Complex64::from_polar(1.0, theta)
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
+trait C64Ext {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+}
 
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn from_polar(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
-    }
-
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self.norm()
     }
 }
 
@@ -309,47 +222,10 @@ fn mat_adj_vec_mul(mat: &[C64], rows: usize, cols: usize, v: &[C64]) -> Vec<C64>
 }
 
 fn invert_complex_matrix(mat: &[C64], n: usize) -> Vec<C64> {
-    let mut a = mat.to_vec();
-    let mut inv = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        inv[i * n + i] = C64::ONE;
-    }
-    for col in 0..n {
-        let mut pivot = col;
-        let mut best = a[col * n + col].abs();
-        for r in (col + 1)..n {
-            let v = a[r * n + col].abs();
-            if v > best {
-                best = v;
-                pivot = r;
-            }
-        }
-        if pivot != col {
-            for k in 0..n {
-                a.swap(col * n + k, pivot * n + k);
-                inv.swap(col * n + k, pivot * n + k);
-            }
-        }
-        let diag = a[col * n + col];
-        for k in 0..n {
-            a[col * n + k] = a[col * n + k].div(diag);
-            inv[col * n + k] = inv[col * n + k].div(diag);
-        }
-        for r in 0..n {
-            if r == col {
-                continue;
-            }
-            let factor = a[r * n + col];
-            if factor.norm_sq() == 0.0 {
-                continue;
-            }
-            for k in 0..n {
-                a[r * n + k] = a[r * n + k].sub(factor.mul(a[col * n + k]));
-                inv[r * n + k] = inv[r * n + k].sub(factor.mul(inv[col * n + k]));
-            }
-        }
-    }
-    inv
+    let inv = DMatrix::from_row_slice(n, n, mat)
+        .try_inverse()
+        .expect("invertible complex matrix");
+    (0..n * n).map(|k| inv[(k / n, k % n)]).collect()
 }
 
 fn unitary_frobenius_error(u: &[C64], n: usize) -> f64 {
@@ -383,55 +259,7 @@ fn max_real_matrix_asymmetry(a: &[f64], n: usize) -> f64 {
 }
 
 fn jacobi_symmetric_eigenvalues(a_in: &[f64], n: usize) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    for _sweep in 0..160 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq < 1e-14 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp;
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq;
-                }
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-            }
-        }
-        if max_off < 1e-13 {
-            break;
-        }
-    }
-    let mut vals: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    vals.sort_by(|x, y| x.total_cmp(y));
-    vals
+    symmetric_eigenvalues(a_in, n)
 }
 
 // =================================================================================================
@@ -987,32 +815,14 @@ fn build_cayley_coin(adj: &[[f64; 24]; 24], alpha: f64) -> Vec<C64> {
 }
 
 fn build_d4_geometry() -> D4Geometry {
-    let mut roots = [[0i32; 4]; 24];
-    let mut idx = 0;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for si in [1, -1] {
-                for sj in [1, -1] {
-                    let mut r = [0i32; 4];
-                    r[i] = si;
-                    r[j] = sj;
-                    roots[idx] = r;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    assert_eq!(idx, 24);
+    let roots = d4_roots_24();
 
     let mut opp = [0usize; 24];
     let mut adj = [[0.0_f64; 24]; 24];
     let mut edges_undirected = Vec::with_capacity(96);
     for a in 0..24 {
         for b in 0..24 {
-            let dot = roots[a][0] * roots[b][0]
-                + roots[a][1] * roots[b][1]
-                + roots[a][2] * roots[b][2]
-                + roots[a][3] * roots[b][3];
+            let dot = dot4_i32(roots[a], roots[b]);
             if dot == -2 {
                 opp[a] = b;
             }
@@ -1204,8 +1014,8 @@ fn step_l0_sector(
     let mut out = after_coin.clone();
     let c_th = theta_stream.cos();
     let s_th = theta_stream.sin();
-    let b_phase = C64::from_polar(-theta_stream);
-    let g_fwd = C64::from_polar(gauge_phase);
+    let b_phase = c64_polar(-theta_stream);
+    let g_fwd = c64_polar(gauge_phase);
     let g_bwd = g_fwd.conj();
     let neg_i_s = C64::new(0.0, -s_th);
 
@@ -1240,8 +1050,8 @@ fn step_l0_sector_adj(
     let mut after_stream_adj = state.to_vec();
     let c_th = theta_stream.cos();
     let s_th = theta_stream.sin();
-    let b_phase_adj = C64::from_polar(theta_stream);
-    let g_fwd = C64::from_polar(gauge_phase);
+    let b_phase_adj = c64_polar(theta_stream);
+    let g_fwd = c64_polar(gauge_phase);
     let g_bwd = g_fwd.conj();
     let pos_i_s = C64::new(0.0, s_th);
 
@@ -1340,7 +1150,7 @@ where
     let mut y = vec![C64::ZERO; rows];
     for i in 0..rows {
         let ang = 0.37 * (i as f64) + 0.11 * ((i * i) % 13) as f64;
-        y[i] = C64::from_polar(ang);
+        y[i] = c64_polar(ang);
     }
     let yn = vec_norm(&y).max(1e-15);
     for z in &mut y {
@@ -1386,6 +1196,7 @@ struct L1ParticlesResult {
     trion_gap: f64,
 }
 
+#[derive(Serialize)]
 struct L2AtomsResult {
     coupled_from_l1: bool,
     core_gap: f64,
@@ -2576,11 +2387,11 @@ fn run_part1_scale_tower(cfg: &Config, d4: &D4Geometry) -> ScaleTowerReport {
         let mut psi = vec![C64::ZERO; docks * 24];
         for d in 0..docks {
             let macro_phase = 2.0 * PI * (d as f64) / (docks as f64) + phase_shift;
-            let c0 = C64::from_polar(macro_phase).scale(0.86);
-            let c1 = C64::from_polar(2.0 * macro_phase + 0.4).scale(0.28);
+            let c0 = c64_polar(macro_phase).scale(0.86);
+            let c1 = c64_polar(2.0 * macro_phase + 0.4).scale(0.28);
             for s in 0..24 {
                 let micro_tail =
-                    C64::from_polar(0.7 * (s as f64) + 0.3 * (d as f64) + phase_shift).scale(0.018);
+                    c64_polar(0.7 * (s as f64) + 0.3 * (d as f64) + phase_shift).scale(0.018);
                 psi[d * 24 + s] = c0
                     .scale(d4.e0_mode[s])
                     .add(c1.scale(d4.e1_mode[s]))
@@ -2612,7 +2423,7 @@ fn run_part1_scale_tower(cfg: &Config, d4: &D4Geometry) -> ScaleTowerReport {
         for s in 0..24 {
             let a = 0.47 * (d as f64) + 1.13 * (s as f64) + 0.19 * ((d * s) % 17) as f64;
             let r = 0.5 + 0.5 * (0.29 * (d as f64) - 0.61 * (s as f64)).cos();
-            x0_generic[d * 24 + s] = C64::from_polar(a).scale(r);
+            x0_generic[d * 24 + s] = c64_polar(a).scale(r);
         }
     }
     let ng = vec_norm(&x0_generic);
@@ -3022,7 +2833,7 @@ fn init_2d_fabric_field(w: usize, h: usize, d4: &D4Geometry) -> Vec<C64> {
             // Smooth, genuinely non-uniform 2D macro wavepacket (nonzero gradient everywhere!)
             let env = 1.0 + 0.16 * fx.cos() * fy.cos() + 0.09 * fx.sin();
             let phase = 0.24 * fx.sin() + 0.17 * fy.cos();
-            let y_macro = C64::from_polar(phase).scale(env);
+            let y_macro = c64_polar(phase).scale(env);
             let base = b * 24;
             for s in 0..24 {
                 psi[base + s] = y_macro.scale(d4.e0_mode[s]);
@@ -3160,7 +2971,7 @@ fn run_2d_brute_force_micro(
     let mut psi = init_2d_fabric_field(w, h, d4);
     let mut next = vec![C64::ZERO; blocks * 24];
     let mut ops = 0u64;
-    let e_phase = C64::from_polar(-theta_edge);
+    let e_phase = c64_polar(-theta_edge);
     let c_plus = C64::ONE.add(e_phase).scale(0.5);
     let c_minus = C64::ONE.sub(e_phase).scale(0.5);
 
@@ -3236,13 +3047,13 @@ fn run_2d_adaptive_hmm_amr(
     let sy_p = 1usize;
     let sy_m = d4.opp[1];
 
-    let e_phase = C64::from_polar(-theta_edge);
+    let e_phase = c64_polar(-theta_edge);
     let c_plus = C64::ONE.add(e_phase).scale(0.5);
     let c_minus = C64::ONE.sub(e_phase).scale(0.5);
 
     // Coarse-to-coarse unitary propagator for 1 macro step = substeps * (theta_edge / 24)
     let theta_coarse_macro = (substeps as f64) * theta_edge / 24.0;
-    let e_coarse = C64::from_polar(-theta_coarse_macro);
+    let e_coarse = c64_polar(-theta_coarse_macro);
     let cc_plus = C64::ONE.add(e_coarse).scale(0.5);
     let cc_minus = C64::ONE.sub(e_coarse).scale(0.5);
 
@@ -4724,7 +4535,7 @@ fn run_part4_hoisting_escrow() -> HoistingReport {
         escrow_associativity_err,
         escrow_interface_dim: 16,
         escrow_space_cost_note:
-            "Deferred free-monoid escrow preserves exact associativity by holding the full O(D^2)=16 unprojected operator until final closure; commuting invariant-subspace compression achieves O(r^2)=4 bounded interface at every step."
+            "Deferred free-monoid escrow preserves exact associativity by holding the full O(D^2)=16 unprojected operator until final closure, while commuting invariant-subspace compression achieves O(r^2)=4 bounded interface at every step."
                 .to_string(),
         commuting_projector_idempotent_err,
         commuting_ops_non_commutativity_frob,
@@ -6332,8 +6143,8 @@ mod tests {
         // Verify exact Hilbert adjoint <y, U x> == <U^dag y, x>
         let patch = build_exact_coxeter_patch_3434(64, &d4.roots, &d4.opp);
         let n = 64 * 24;
-        let x: Vec<C64> = (0..n).map(|i| C64::from_polar(0.31 * (i as f64))).collect();
-        let y: Vec<C64> = (0..n).map(|i| C64::from_polar(0.73 * (i as f64) + 0.5)).collect();
+        let x: Vec<C64> = (0..n).map(|i| c64_polar(0.31 * (i as f64))).collect();
+        let y: Vec<C64> = (0..n).map(|i| c64_polar(0.73 * (i as f64) + 0.5)).collect();
         let ux = step_l0_sector(&x, &d4.s24_plus, &patch, 0.08, 0.19);
         let udy = step_l0_sector_adj(&y, &d4.s24_plus, &patch, 0.08, 0.19);
         let mut lhs = C64::ZERO;

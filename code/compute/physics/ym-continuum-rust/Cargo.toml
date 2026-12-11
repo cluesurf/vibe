@@ -2,4 +2,11 @@
 name = "ym-continuum-rust"
 version = "0.1.0"
 edition.workspace = true
-description = "Multi-core 4D D4 vs Z4 SU(2) and SU(3) lattice Yang-Mills continuum scaling engine with APE smearing, Wilson gradient flow, and center-vortex diagnostics"
+description = "Parallel 4D D4 vs Z4 SU(2) and SU(3) lattice Yang-Mills continuum scaling engine with APE smearing, Wilson gradient flow, and center-vortex diagnostics"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde_json.workspace = true

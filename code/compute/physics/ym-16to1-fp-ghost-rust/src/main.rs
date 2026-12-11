@@ -5,7 +5,7 @@
 // Ghost Operator & Determinant Inclusion, Large-Field Peierls Barrier, Exact All-Orders Symmetric
 // Strang-Duhamel beta_UV Compression, and Pure-Interval Strong-Coupling Window Push.
 //
-// Zero external crate dependencies (pure Rust std), zero unsafe code, zero HashMap/HashSet,
+// Zero unsafe code, zero HashMap/HashSet,
 // zero PRNGs, and 100% pure outward-rounded IEEE-754 interval arithmetic (zero upward .max()
 // clamps in Cholesky) for all continuous-BZ and strong-coupling certifications.
 //
@@ -16,12 +16,16 @@ mod strong_push;
 #[allow(dead_code)]
 mod su3_iv;
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::{d4_pos_roots_12 as base_d4_pos_roots_12, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
-use std::path::PathBuf;
-use std::process;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
 use std::time::Instant;
@@ -48,82 +52,6 @@ const V219_SU2_BETA_UV_S4_1PCT: f64 = 298.0;
 const V219_SU3_BETA_UV_S4_10PCT: f64 = 926.0;
 const V219_SU3_BETA_UV_S4_1PCT: f64 = 516.0;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-enum RunMode {
-    Smoke,
-    Full,
-}
-
-struct CliConfig {
-    mode: RunMode,
-    out_path: Option<PathBuf>,
-}
-
-fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" | "--mode=smoke" => {
-                mode = RunMode::Smoke;
-                i += 1;
-            }
-            "--full" | "--mode=full" => {
-                mode = RunMode::Full;
-                i += 1;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--mode requires smoke or full");
-                    process::exit(2);
-                }
-                match args[i + 1].as_str() {
-                    "smoke" => mode = RunMode::Smoke,
-                    "full" => mode = RunMode::Full,
-                    other => {
-                        eprintln!("Unknown mode: {other}");
-                        process::exit(2);
-                    }
-                }
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("--out requires a path argument");
-                    process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i + 1]));
-                i += 2;
-            }
-            other => {
-                if let Some(p) = other.strip_prefix("--out=") {
-                    out_path = Some(PathBuf::from(p));
-                    i += 1;
-                } else {
-                    eprintln!("Unknown argument: {other}");
-                    process::exit(2);
-                }
-            }
-        }
-    }
-    CliConfig { mode, out_path }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.12e}", x)
-    }
-}
-
-fn fmt_iv(v: Iv) -> String {
-    format!("[{},{}]", fmt_f64(v.lo), fmt_f64(v.hi))
-}
-
 // =================================================================================================
 // 0. D_4 GEOMETRY, 16-SITE 2 D_4 BLOCK COSETS, COMPLEX/LIE LINEAR ALGEBRA
 // =================================================================================================
@@ -131,7 +59,7 @@ fn fmt_iv(v: Iv) -> String {
 type Site4 = [i32; 4];
 
 fn dot4(a: Site4, b: Site4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn sub4(a: Site4, b: Site4) -> Site4 {
@@ -139,21 +67,7 @@ fn sub4(a: Site4, b: Site4) -> Site4 {
 }
 
 fn d4_pos_roots_12() -> [Site4; 12] {
-    let mut out = [[0i32; 4]; 12];
-    let mut idx = 0usize;
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &sj in &[-1, 1] {
-                let mut v = [0i32; 4];
-                v[i] = 1;
-                v[j] = sj;
-                out[idx] = v;
-                idx += 1;
-            }
-        }
-    }
-    assert_eq!(idx, 12);
-    out
+    base_d4_pos_roots_12()
 }
 
 fn d4_tris_32(pos12: &[Site4; 12]) -> Vec<(usize, usize, usize, i32)> {
@@ -236,7 +150,7 @@ fn in_d4_dual_halfpi(m: Site4) -> bool {
         && m[3].rem_euclid(4) == r0
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CosetPartitionAudit {
     spatial_coset_count: usize,
     dual_coset_count: usize,
@@ -377,24 +291,27 @@ fn audit_16_coset_partition() -> CosetPartitionAudit {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64(f64, f64);
+type C64 = Complex64;
 
-impl C64 {
-    const ZERO: Self = Self(0.0, 0.0);
-    const ONE: Self = Self(1.0, 0.0);
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+}
+
+impl C64Ext for C64 {
     #[inline]
-    fn add(self, o: Self) -> Self { Self(self.0 + o.0, self.1 + o.1) }
+    fn add(self, o: Self) -> Self { self + o }
     #[inline]
-    fn sub(self, o: Self) -> Self { Self(self.0 - o.0, self.1 - o.1) }
+    fn sub(self, o: Self) -> Self { self - o }
     #[inline]
-    fn mul(self, o: Self) -> Self { Self(self.0 * o.0 - self.1 * o.1, self.0 * o.1 + self.1 * o.0) }
+    fn mul(self, o: Self) -> Self { self * o }
     #[inline]
-    fn scale(self, s: f64) -> Self { Self(self.0 * s, self.1 * s) }
+    fn scale(self, s: f64) -> Self { self * s }
     #[inline]
-    fn norm_sq(self) -> f64 { self.0 * self.0 + self.1 * self.1 }
-    #[inline]
-    fn conj(self) -> Self { Self(self.0, -self.1) }
+    fn norm_sq(self) -> f64 { self.norm_sqr() }
 }
 
 fn mat_mul_c(n: usize, a: &[C64], b: &[C64]) -> Vec<C64> {
@@ -442,11 +359,11 @@ fn mat_exp_c(n: usize, a: &[C64]) -> Vec<C64> {
 }
 
 fn mat_re_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].0).sum()
+    (0..n).map(|i| a[i * n + i].re).sum()
 }
 
 fn mat_im_tr(n: usize, a: &[C64]) -> f64 {
-    (0..n).map(|i| a[i * n + i].1).sum()
+    (0..n).map(|i| a[i * n + i].im).sum()
 }
 
 fn mat_frob_sq(a: &[C64]) -> f64 {
@@ -456,17 +373,17 @@ fn mat_frob_sq(a: &[C64]) -> f64 {
 fn herm_basis(n: usize) -> Vec<Vec<C64>> {
     if n == 2 {
         vec![
-            vec![C64::ZERO, C64(0.5, 0.0), C64(0.5, 0.0), C64::ZERO],
-            vec![C64::ZERO, C64(0.0, -0.5), C64(0.0, 0.5), C64::ZERO],
-            vec![C64(0.5, 0.0), C64::ZERO, C64::ZERO, C64(-0.5, 0.0)],
+            vec![C64::ZERO, C64::new(0.5, 0.0), C64::new(0.5, 0.0), C64::ZERO],
+            vec![C64::ZERO, C64::new(0.0, -0.5), C64::new(0.0, 0.5), C64::ZERO],
+            vec![C64::new(0.5, 0.0), C64::ZERO, C64::ZERO, C64::new(-0.5, 0.0)],
         ]
     } else {
         let s3 = 0.5 / 3.0f64.sqrt();
         let z = C64::ZERO;
-        let h = C64(0.5, 0.0);
-        let mh = C64(-0.5, 0.0);
-        let ih = C64(0.0, 0.5);
-        let mih = C64(0.0, -0.5);
+        let h = C64::new(0.5, 0.0);
+        let mh = C64::new(-0.5, 0.0);
+        let ih = C64::new(0.0, 0.5);
+        let mih = C64::new(0.0, -0.5);
         vec![
             vec![z, h, z, h, z, z, z, z, z],
             vec![z, mih, z, ih, z, z, z, z, z],
@@ -475,7 +392,7 @@ fn herm_basis(n: usize) -> Vec<Vec<C64>> {
             vec![z, z, mih, z, z, z, ih, z, z],
             vec![z, z, z, z, z, h, z, h, z],
             vec![z, z, z, z, z, mih, z, ih, z],
-            vec![C64(s3, 0.0), z, z, z, C64(s3, 0.0), z, z, z, C64(-2.0 * s3, 0.0)],
+            vec![C64::new(s3, 0.0), z, z, z, C64::new(s3, 0.0), z, z, z, C64::new(-2.0 * s3, 0.0)],
         ]
     }
 }
@@ -518,7 +435,7 @@ fn i_lincomb(n: usize, basis: &[Vec<C64>], v: &[f64]) -> Vec<C64> {
     for (a, &va) in v.iter().enumerate() {
         for k in 0..(n * n) {
             let t = basis[a][k];
-            out[k] = out[k].add(C64(-va * t.1, va * t.0));
+            out[k] = out[k].add(C64::new(-va * t.im, va * t.re));
         }
     }
     out
@@ -526,10 +443,10 @@ fn i_lincomb(n: usize, basis: &[Vec<C64>], v: &[f64]) -> Vec<C64> {
 
 fn su2_gen(v: [f64; 3]) -> Vec<C64> {
     vec![
-        C64(0.0, v[2]),
-        C64(v[1], v[0]),
-        C64(-v[1], v[0]),
-        C64(0.0, -v[2]),
+        C64::new(0.0, v[2]),
+        C64::new(v[1], v[0]),
+        C64::new(-v[1], v[0]),
+        C64::new(0.0, -v[2]),
     ]
 }
 
@@ -537,15 +454,15 @@ fn su3_gen(v: [f64; 8]) -> Vec<C64> {
     let s3 = 1.0 / 3.0f64.sqrt();
     let h = 0.5;
     vec![
-        C64(0.0, h * (v[2] + v[7] * s3)),
-        C64(h * v[1], h * v[0]),
-        C64(h * v[4], h * v[3]),
-        C64(-h * v[1], h * v[0]),
-        C64(0.0, h * (-v[2] + v[7] * s3)),
-        C64(h * v[6], h * v[5]),
-        C64(-h * v[4], h * v[3]),
-        C64(-h * v[6], h * v[5]),
-        C64(0.0, h * (-2.0 * v[7] * s3)),
+        C64::new(0.0, h * (v[2] + v[7] * s3)),
+        C64::new(h * v[1], h * v[0]),
+        C64::new(h * v[4], h * v[3]),
+        C64::new(-h * v[1], h * v[0]),
+        C64::new(0.0, h * (-v[2] + v[7] * s3)),
+        C64::new(h * v[6], h * v[5]),
+        C64::new(-h * v[4], h * v[3]),
+        C64::new(-h * v[6], h * v[5]),
+        C64::new(0.0, h * (-2.0 * v[7] * s3)),
     ]
 }
 
@@ -1009,7 +926,7 @@ fn certify_b4_outer_shell_hfeyn_iv(
     (!failed.load(Ordering::Relaxed) && min_piv > 0.0, visited.load(Ordering::Relaxed), chol.load(Ordering::Relaxed), min_piv)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ContinuousBzAlias16Cert {
     certified: bool,
     gamma_block: f64,
@@ -1630,7 +1547,7 @@ fn certify_continuous_bz_alias16_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CurvedAlias16Point {
     n_colors: usize,
     delta_bg: f64,
@@ -2202,7 +2119,7 @@ where
     (rayleigh, res_sq.sqrt(), total_steps)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LiveL4Alias16CrossCheck {
     n_colors: usize,
     lattice_l_fine: usize,
@@ -2582,7 +2499,7 @@ fn scalar_lap_d4_iv(p: &[Iv; 4]) -> Iv {
     Iv::point(24.0).sub(Iv::point(4.0).mul(pairs))
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct FpGhostBzCert {
     certified: bool,
     gamma_gh: f64,
@@ -2809,57 +2726,12 @@ fn dense_sym_cholesky_logdet(n: usize, a: &[f64]) -> Option<(f64, f64)> {
     Some((log_det, min_piv))
 }
 
-/// Exact dense Jacobi eigensolver for small symmetric matrices (n <= 128) to < 1e-14 accuracy.
+/// Exact dense symmetric eigensolver (n <= 128) via base::linalg.
 fn dense_sym_eigs_jacobi(n: usize, a_in: &[f64]) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    for _sweep in 0..80 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() > 1e-15 {
-                    let app = a[p * n + p];
-                    let aqq = a[q * n + q];
-                    let tau = (aqq - app) / (2.0 * apq);
-                    let t = if tau >= 0.0 {
-                        1.0 / (tau + (1.0 + tau * tau).sqrt())
-                    } else {
-                        -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                    };
-                    let c = 1.0 / (1.0 + t * t).sqrt();
-                    let s = t * c;
-                    a[p * n + p] = app - t * apq;
-                    a[q * n + q] = aqq + t * apq;
-                    a[p * n + q] = 0.0;
-                    a[q * n + p] = 0.0;
-                    for r in 0..n {
-                        if r != p && r != q {
-                            let arp = a[r * n + p];
-                            let arq = a[r * n + q];
-                            let nrp = c * arp - s * arq;
-                            let nrq = s * arp + c * arq;
-                            a[r * n + p] = nrp;
-                            a[p * n + r] = nrp;
-                            a[r * n + q] = nrq;
-                            a[q * n + r] = nrq;
-                        }
-                    }
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-    let mut eigs: Vec<f64> = (0..n).map(|i| a[i * n + i]).collect();
-    eigs.sort_by(|x, y| x.partial_cmp(y).unwrap());
-    eigs
+    symmetric_eigenvalues(n, a_in)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SlavnovTaylorBrstAudit {
     n_colors: usize,
     n_nonzero_modes: usize,

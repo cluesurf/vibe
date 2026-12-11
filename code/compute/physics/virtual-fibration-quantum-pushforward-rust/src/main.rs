@@ -2249,7 +2249,7 @@ fn main() {
     // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
     let args = RunArgs::parse();
     let mode = if args.is_smoke(false) { "smoke" } else { "full" };
-    let out_path = args.out;
+    let out_path = args.out.map(std::path::PathBuf::from);
     let walk_steps = if mode == "smoke" { 120usize } else { 600usize };
 
     let t0 = Instant::now();

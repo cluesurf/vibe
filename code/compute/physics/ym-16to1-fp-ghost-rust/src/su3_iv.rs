@@ -1,8 +1,10 @@
 // 100% Pure Outward-Rounded IEEE-754 Interval Arithmetic & SU(3) K = 2 Peter-Weyl Engine
-// Zero external dependencies, zero PRNG, zero f64-anchored Cholesky or Gram steps.
+// Zero PRNG, zero f64-anchored Cholesky or Gram steps.
 
 
 
+use base::linalg::symmetric_eigen_sorted;
+use serde::{Serialize, Serializer};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::f64::consts::PI;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
@@ -42,6 +44,12 @@ pub(crate) const H4_IDX: [[usize; 4]; 4] = [
 pub(crate) struct Iv {
     pub(crate) lo: f64,
     pub(crate) hi: f64,
+}
+
+impl Serialize for Iv {
+    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        [self.lo, self.hi].serialize(serializer)
+    }
 }
 
 impl Iv {
@@ -937,76 +945,16 @@ pub(crate) fn cholesky_real_sym6_pd_iv(mat: &[Iv; 36]) -> bool {
     true
 }
 
-/// Untrusted Jacobi eigensolver used ONLY to propose a candidate eigenvalue shift and
+/// Untrusted symmetric eigensolver used ONLY to propose a candidate eigenvalue shift and
 /// approximate top eigenvector, immediately verified in 100% pure outward-rounded 6x6 interval
 /// arithmetic (Cholesky for upper bound, Rayleigh quotient for lower bound).
 pub(crate) fn jacobi_sym6_guess_max(mat_mid: &[f64; 36]) -> (f64, [f64; 6]) {
-    let mut a = *mat_mid;
-    let mut v = [0.0f64; 36];
-    for i in 0..6 {
-        v[i * 6 + i] = 1.0;
-    }
-    for _ in 0..40 {
-        let mut max_off = 0.0f64;
-        for p in 0..6 {
-            for q in (p + 1)..6 {
-                let apq = a[p * 6 + q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq < 1e-13 {
-                    continue;
-                }
-                let app = a[p * 6 + p];
-                let aqq = a[q * 6 + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + 1.0f64.hypot(tau))
-                } else {
-                    -1.0 / (-tau + 1.0f64.hypot(tau))
-                };
-                let c = 1.0 / 1.0f64.hypot(t);
-                let s = t * c;
-                a[p * 6 + p] = app - t * apq;
-                a[q * 6 + q] = aqq + t * apq;
-                a[p * 6 + q] = 0.0;
-                a[q * 6 + p] = 0.0;
-                for r in 0..6 {
-                    if r != p && r != q {
-                        let arp = a[r * 6 + p];
-                        let arq = a[r * 6 + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * 6 + p] = nrp;
-                        a[p * 6 + r] = nrp;
-                        a[r * 6 + q] = nrq;
-                        a[q * 6 + r] = nrq;
-                    }
-                    let vrp = v[r * 6 + p];
-                    let vrq = v[r * 6 + q];
-                    v[r * 6 + p] = c * vrp - s * vrq;
-                    v[r * 6 + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-        if max_off < 1e-12 {
-            break;
-        }
-    }
-    let mut best_idx = 0usize;
-    let mut m = a[0];
-    for i in 1..6 {
-        if a[i * 6 + i] > m {
-            m = a[i * 6 + i];
-            best_idx = i;
-        }
-    }
+    let (evals, evecs) = symmetric_eigen_sorted(6, mat_mid);
     let mut vec = [0.0f64; 6];
     for r in 0..6 {
-        vec[r] = v[r * 6 + best_idx];
+        vec[r] = evecs[r * 6 + 5];
     }
-    (m, vec)
+    (evals[5], vec)
 }
 
 /// 100% pure-interval enclosure of lambda_max(S_6) for every real symmetric S in s6_iv:

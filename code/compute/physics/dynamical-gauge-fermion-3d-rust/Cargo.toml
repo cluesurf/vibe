@@ -3,3 +3,11 @@ name = "dynamical-gauge-fermion-3d-rust"
 version = "0.1.0"
 edition.workspace = true
 description = "3D and 4D D4 dynamical non-Abelian SU(2) and Q8 quantum-link fermion QCA: meson-meson scattering, string breaking, and glueball decay"
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true
