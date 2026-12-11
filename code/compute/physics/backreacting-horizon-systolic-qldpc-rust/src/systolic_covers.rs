@@ -6,6 +6,8 @@ use crate::gf3_qec::{
     EdgeDisjointSchedule, GF3SpanScratch, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph,
     SerialBpWorkspace, Vec4, ZPhi,
 };
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::thread;
 use std::time::Instant;
@@ -1970,6 +1972,7 @@ fn kernel_upper_bound(
     best_wt
 }
 
+#[derive(Serialize)]
 pub struct SystolicCoverAudit {
     pub name: String,
     pub family: String,
@@ -1978,10 +1981,13 @@ pub struct SystolicCoverAudit {
     pub is_non_abelian: bool,
     pub cover_degree: usize,
     pub involution_count: usize,
+    #[serde(rename = "f_vector")]
     pub f: [usize; 5],
     pub chi: i64,
     pub chi_multiplicative_ok: bool,
+    #[serde(rename = "z_chain_defects")]
     pub z_defects: [usize; 3],
+    #[serde(rename = "gf3_chain_defects")]
     pub gf3_defects: [usize; 3],
     pub betti_gf3: [usize; 5],
     pub poincare_duality_ok: bool,
@@ -2232,7 +2238,7 @@ impl SingleShotCode {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct SingleShotRoundPoint {
     pub p: f64,
     pub round: usize,
@@ -2262,15 +2268,20 @@ pub fn eval_single_shot_rounds_curve(
     let n_threads = thread::available_parallelism().map(|n| n.get().min(8)).unwrap_or(4);
     let chunk = (trials + n_threads - 1) / n_threads;
 
-    let partial: Vec<(Vec<usize>, Vec<usize>, Vec<usize>, Vec<usize>)> = thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for tid in 0..n_threads {
+    let chunks: Vec<(usize, usize)> = (0..n_threads)
+        .filter_map(|tid| {
             let start = tid * chunk;
             if start >= trials {
-                break;
+                None
+            } else {
+                Some((start, (start + chunk).min(trials)))
             }
-            let end = (start + chunk).min(trials);
-            handles.push(scope.spawn(move || {
+        })
+        .collect();
+
+    let partial: Vec<(Vec<usize>, Vec<usize>, Vec<usize>, Vec<usize>)> = chunks
+        .into_par_iter()
+        .map(|(start, end)| {
                 let mut ws_mx = MetaBpWorkspace::new(&code.mx);
                 let mut ws_mz = MetaBpWorkspace::new(&code.mz);
                 let mut ws_hx = SerialBpWorkspace::new(&code.hx);
@@ -2540,10 +2551,8 @@ pub fn eval_single_shot_rounds_curve(
                     }
                 }
                 (fail_x, fail_z, viol_mx, viol_mz)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+        })
+        .collect();
 
     let mut fx_tot = vec![0usize; max_rounds];
     let mut fz_tot = vec![0usize; max_rounds];

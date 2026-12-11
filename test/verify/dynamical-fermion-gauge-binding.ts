@@ -41,6 +41,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1391,8 +1392,8 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
     assert(leanCode.includes(sym), `Missing Theorem 5 -> Theorem 1 generator bridge symbol: ${sym}`)
   }
 
-  // Zero-dep Cargo.toml & zero-PRNG Rust audit
-  assert(!/\[dependencies\]/.test(cargoRaw), 'Cargo.toml must have zero external dependencies')
+  // Curated standard-deps Cargo.toml & zero-PRNG Rust audit
+  assertCuratedRustCargoToml(cargoRaw, 'dynamical-fermion-gauge-binding-rust/Cargo.toml')
   for (const prngToken of ['rand::', 'StdRng', 'SmallRng', 'xorshift', 'splitmix', 'lcg_']) {
     assert(!rustRaw.toLowerCase().includes(prngToken.toLowerCase()), `Forbidden PRNG token ${prngToken} in Rust`)
   }
@@ -1427,9 +1428,9 @@ function gate5LeanRustAndHygieneAudit(rawArtifact: string, artifactPath: string)
   recordGate(
     'DFB-G5',
     'Tier A',
-    'Lean 4 Static Audit (6 Headline Theorems), Zero-Dep/Zero-PRNG Rust & Hygiene Scan',
+    'Lean 4 Static Audit (6 Headline Theorems), Curated-Deps/Zero-PRNG Rust & Hygiene Scan',
     true,
-    `6/6 ASCII headline theorems (thm_dfb_*), 5/5 required Vibe imports, 0 forbidden Lean constructs, 0 external Cargo deps, 0 PRNGs, 0 hygiene leaks across ${scannedFiles.length} files`,
+    `6/6 ASCII headline theorems (thm_dfb_*), 5/5 required Vibe imports, 0 forbidden Lean constructs, curated Cargo deps, 0 PRNGs, 0 hygiene leaks across ${scannedFiles.length} files`,
     t0,
   )
 }

@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Zero-PRNG Unitary Born Measure Uniqueness & L^q Countermodel Solver on {3,4,3,4}:
 //   Part A: Exact unitary multi-trial evolution on N = 1..20 (2^20 = 1,048,576 amplitudes) for
 //           Vibe {3,4,3,4} coins C (1/4, 3/4) and D (3/4, 1/4), verifying L^2 Chernoff-Hoeffding
@@ -6,10 +9,14 @@
 //   Part C: Exact E-QTM-0205 (36/36 Z_6 x Z_6 and 24/24 S_4) envariance and exhaustive
 //           S_n x {+-1}^n signed-permutation unitary countermodel audit (n = 2, 3, 4).
 //
-// Zero external crate dependencies (pure Rust std), zero PRNGs.
 // CLI: [--smoke | --full] [--mode smoke|full] [--out <path>]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
@@ -17,7 +24,7 @@ use std::process;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. CLI & DETERMINISTIC JSON HELPERS
+// 0. CLI
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -41,67 +48,21 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires 'smoke' or 'full'");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: invalid --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!(
-                    "error: unsupported flag '{other}', usage: [--smoke|--full] [--out <path>]"
-                );
-                process::exit(2);
-            }
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if !m.eq_ignore_ascii_case("smoke") && !m.eq_ignore_ascii_case("full") {
+            eprintln!("error: invalid --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x == 0.0 || x.abs() < 1e-300 {
-        0.0
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float in JSON serialization: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-3 && v.abs() < 1e8 {
-        format!("{v:.15}")
-    } else {
-        format!("{v:.15e}")
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
@@ -109,46 +70,13 @@ fn fmt_f64(x: f64) -> String {
 // 1. EXACT COMPLEX & EISENSTEIN ARITHMETIC
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
+type C64 = Complex64;
 
-impl C64 {
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    #[inline]
-    fn add(self, other: Self) -> Self {
-        Self::new(self.re + other.re, self.im + other.im)
-    }
-    #[inline]
-    fn mul(self, other: Self) -> Self {
-        Self::new(
-            self.re * other.re - self.im * other.im,
-            self.re * other.im + self.im * other.re,
-        )
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
-    }
-    #[inline]
-    fn of_eis(a: i64, b: i64) -> Self {
-        // a + b * omega where omega = -1/2 + i * sqrt(3)/2
-        let sq3_2 = 3.0_f64.sqrt() * 0.5;
-        Self::new(a as f64 - 0.5 * (b as f64), (b as f64) * sq3_2)
-    }
+#[inline]
+fn c_eis(a: i64, b: i64) -> C64 {
+    // a + b * omega where omega = -1/2 + i * sqrt(3)/2
+    let sq3_2 = 3.0_f64.sqrt() * 0.5;
+    C64::new(a as f64 - 0.5 * (b as f64), (b as f64) * sq3_2)
 }
 
 fn mat_mul<const N: usize>(a: &[[C64; N]; N], b: &[[C64; N]; N]) -> [[C64; N]; N] {
@@ -157,7 +85,7 @@ fn mat_mul<const N: usize>(a: &[[C64; N]; N], b: &[[C64; N]; N]) -> [[C64; N]; N
         for j in 0..N {
             let mut acc = C64::new(0.0, 0.0);
             for k in 0..N {
-                acc = acc.add(a[i][k].mul(b[k][j]));
+                acc += a[i][k] * b[k][j];
             }
             out[i][j] = acc;
         }
@@ -178,8 +106,8 @@ fn mat_unitarity_err<const N: usize>(u: &[[C64; N]; N]) -> f64 {
     for i in 0..N {
         for j in 0..N {
             let target = if i == j { 1.0 } else { 0.0 };
-            let dl = ((left[i][j].re - target).powi(2) + left[i][j].im.powi(2)).sqrt();
-            let dr = ((right[i][j].re - target).powi(2) + right[i][j].im.powi(2)).sqrt();
+            let dl = (left[i][j] - C64::new(target, 0.0)).norm();
+            let dr = (right[i][j] - C64::new(target, 0.0)).norm();
             err = err.max(dl).max(dr);
         }
     }
@@ -190,7 +118,7 @@ fn mat_unitarity_err<const N: usize>(u: &[[C64; N]; N]) -> f64 {
 // 2. PART A: EXACT UNITARY MULTI-TRIAL AMPLITUDE EVOLUTION (N = 1..20)
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct QNormStats {
     q: f64,
     deformed_prob_theory: f64,
@@ -201,7 +129,7 @@ struct QNormStats {
     born_band_eps05: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct TrialRecord {
     n_trials: usize,
     n_amplitudes: usize,
@@ -294,8 +222,8 @@ fn run_coin_trial_evolution(spec: &CoinSpec, max_n: usize) -> Vec<TrialRecord> {
         // Here |x>|0> splits across indices [0..prev_len) (bit=0, amp u1) and [prev_len..2*prev_len) (bit=1, amp u0)
         for i in 0..prev_len {
             let psi = amps[i];
-            amps[i] = psi.mul(spec.u1);
-            amps[i + prev_len] = psi.mul(spec.u0);
+            amps[i] = psi * spec.u1;
+            amps[i + prev_len] = psi * spec.u0;
         }
 
         let mut h0 = vec![0.0_f64; n + 1];
@@ -306,7 +234,7 @@ fn run_coin_trial_evolution(spec: &CoinSpec, max_n: usize) -> Vec<TrialRecord> {
 
         for (idx, &z) in amps.iter().enumerate() {
             let k = idx.count_ones() as usize;
-            let p2 = z.norm_sq();
+            let p2 = z.norm_sqr();
             let p1 = p2.sqrt();
             h0[k] += 1.0;
             h1[k] += p1;
@@ -352,7 +280,7 @@ fn run_coin_trial_evolution(spec: &CoinSpec, max_n: usize) -> Vec<TrialRecord> {
 // 3. PART B: ORTHOGONAL FINE-GRAINING SWEEP & E-QTM-0204 6x6 CYCLOTOMIC SPLITTER
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct FineGrainingRow {
     state_label: &'static str,
     a: f64,
@@ -367,7 +295,7 @@ struct FineGrainingRow {
     defect_err: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Splitter6Check {
     unitarity_err: f64,
     port0_norm_sq: f64,
@@ -460,9 +388,9 @@ fn run_fine_graining_sweep() -> (Vec<FineGrainingRow>, Splitter6Check) {
             let rj = j % 3;
             if ri == rj {
                 u1[i][j] = if pi == pj {
-                    C64::of_eis(1, 1).scale(0.5)
+                    c_eis(1, 1) * 0.5
                 } else {
-                    C64::of_eis(1, -1).scale(0.5)
+                    c_eis(1, -1) * 0.5
                 };
             }
             if pi == 0 && pj == 0 {
@@ -472,11 +400,11 @@ fn run_fine_graining_sweep() -> (Vec<FineGrainingRow>, Splitter6Check) {
             } else if pi == 1 && pj == 1 {
                 let exp_k = (ri * (rj + 1)) % 3;
                 let om_k = match exp_k {
-                    0 => C64::of_eis(1, 0),
-                    1 => C64::of_eis(0, 1),
-                    _ => C64::of_eis(-1, -1),
+                    0 => c_eis(1, 0),
+                    1 => c_eis(0, 1),
+                    _ => c_eis(-1, -1),
                 };
-                u2[i][j] = C64::of_eis(-1, -2).mul(om_k).scale(1.0 / 3.0);
+                u2[i][j] = (c_eis(-1, -2) * om_k) * (1.0 / 3.0);
             }
             let target = if j == 1 {
                 3
@@ -494,9 +422,7 @@ fn run_fine_graining_sweep() -> (Vec<FineGrainingRow>, Splitter6Check) {
     let u_tot = mat_mul(&u3, &mat_mul(&u2, &u1));
     let unitarity_err = mat_unitarity_err(&u_tot);
 
-    let out_mags: Vec<f64> = (0..6)
-        .map(|i| u_tot[i][0].norm_sq().sqrt())
-        .collect();
+    let out_mags: Vec<f64> = (0..6).map(|i| u_tot[i][0].norm()).collect();
     let port0_norm_sq = out_mags[0].powi(2) + out_mags[1].powi(2) + out_mags[2].powi(2);
     let port1_norm_sq = out_mags[3].powi(2) + out_mags[4].powi(2) + out_mags[5].powi(2);
 
@@ -529,7 +455,7 @@ fn run_fine_graining_sweep() -> (Vec<FineGrainingRow>, Splitter6Check) {
 // 4. PART C: E-QTM-0205 ENVARIANCE & EXHAUSTIVE COUNTERMODEL AUDIT
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PartCAudit {
     z6x6_count: usize,
     z6x6_max_state_err: f64,
@@ -573,14 +499,14 @@ fn generate_perms(n: usize) -> Vec<Vec<usize>> {
 
 fn run_part_c_audit() -> PartCAudit {
     // 1. E-QTM-0205 36/36 Z_6 x Z_6 phase envariance on |Psi_2>
-    let zeta6 = C64::of_eis(1, 1);
+    let zeta6 = c_eis(1, 1);
     let mut zeta6_pow = [C64::new(1.0, 0.0); 6];
     for k in 1..6 {
-        zeta6_pow[k] = zeta6_pow[k - 1].mul(zeta6);
+        zeta6_pow[k] = zeta6_pow[k - 1] * zeta6;
     }
     let psi2 = [
-        [C64::of_eis(1, 1).scale(0.5), C64::new(0.0, 0.0)],
-        [C64::new(0.0, 0.0), C64::of_eis(1, -1).scale(0.5)],
+        [c_eis(1, 1) * 0.5, C64::new(0.0, 0.0)],
+        [C64::new(0.0, 0.0), c_eis(1, -1) * 0.5],
     ];
     let mut z6_max_state_err = 0.0_f64;
     let mut z6_max_unit_err = 0.0_f64;
@@ -604,11 +530,10 @@ fn run_part_c_audit() -> PartCAudit {
                     let mut acc = C64::new(0.0, 0.0);
                     for sp in 0..2 {
                         for ep in 0..2 {
-                            acc = acc.add(us[s][sp].mul(ue[e][ep]).mul(psi2[sp][ep]));
+                            acc += us[s][sp] * ue[e][ep] * psi2[sp][ep];
                         }
                     }
-                    let d = ((acc.re - psi2[s][e].re).powi(2) + (acc.im - psi2[s][e].im).powi(2))
-                        .sqrt();
+                    let d = (acc - psi2[s][e]).norm();
                     z6_max_state_err = z6_max_state_err.max(d);
                 }
             }
@@ -618,12 +543,12 @@ fn run_part_c_audit() -> PartCAudit {
     // 2. E-QTM-0205 24/24 S_4 swap-and-phase envariance on |Psi_4>
     let active_idx = [0usize, 3, 4, 5];
     let diag4 = [
-        C64::of_eis(1, 1).scale(0.5),
+        c_eis(1, 1) * 0.5,
         C64::new(0.0, 0.0),
         C64::new(0.0, 0.0),
-        C64::of_eis(-1, -1).scale(0.5),
-        C64::of_eis(1, 0).scale(0.5),
-        C64::of_eis(0, 1).scale(0.5),
+        c_eis(-1, -1) * 0.5,
+        c_eis(1, 0) * 0.5,
+        c_eis(0, 1) * 0.5,
     ];
     let mut psi4 = [[C64::new(0.0, 0.0); 6]; 6];
     for s in 0..6 {
@@ -643,7 +568,7 @@ fn run_part_c_audit() -> PartCAudit {
             us[f[j]][j] = C64::new(1.0, 0.0);
             let active = j == 0 || j == 3 || j == 4 || j == 5;
             ue[f[j]][j] = if active {
-                diag4[f[j]].mul(diag4[j].conj()).scale(4.0)
+                (diag4[f[j]] * diag4[j].conj()) * 4.0
             } else {
                 C64::new(1.0, 0.0)
             };
@@ -656,11 +581,10 @@ fn run_part_c_audit() -> PartCAudit {
                 let mut acc = C64::new(0.0, 0.0);
                 for sp in 0..6 {
                     for ep in 0..6 {
-                        acc = acc.add(us[s][sp].mul(ue[e][ep]).mul(psi4[sp][ep]));
+                        acc += us[s][sp] * ue[e][ep] * psi4[sp][ep];
                     }
                 }
-                let d =
-                    ((acc.re - psi4[s][e].re).powi(2) + (acc.im - psi4[s][e].im).powi(2)).sqrt();
+                let d = (acc - psi4[s][e]).norm();
                 s4_max_state_err = s4_max_state_err.max(d);
             }
         }
@@ -757,45 +681,6 @@ fn run_part_c_audit() -> PartCAudit {
 // 5. JSON SERIALIZATION
 // =================================================================================================
 
-fn format_qstats(s: &QNormStats) -> String {
-    format!(
-        "{{\"q\": {}, \"deformed_prob_theory\": {}, \"mean_freq\": {}, \"var_freq\": {}, \"tail_eps05\": {}, \"tail_eps10\": {}, \"born_band_eps05\": {}}}",
-        fmt_f64(s.q),
-        fmt_f64(s.deformed_prob_theory),
-        fmt_f64(s.mean_freq),
-        fmt_f64(s.var_freq),
-        fmt_f64(s.tail_eps05),
-        fmt_f64(s.tail_eps10),
-        fmt_f64(s.born_band_eps05)
-    )
-}
-
-fn format_trial_records(records: &[TrialRecord]) -> String {
-    let mut s = String::from("[\n");
-    for (idx, r) in records.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\n        \"n_trials\": {},\n        \"n_amplitudes\": {},\n        \"total_norm_sq\": {},\n        \"norm_err\": {},\n        \"l2_var_theory\": {},\n        \"chebyshev_bound_05\": {},\n        \"chebyshev_bound_10\": {},\n        \"chernoff_bound_05\": {},\n        \"chernoff_bound_10\": {},\n        \"q0\": {},\n        \"q1\": {},\n        \"q2\": {},\n        \"q3\": {},\n        \"q4\": {}\n      }}{}\n",
-            r.n_trials,
-            r.n_amplitudes,
-            fmt_f64(r.total_norm_sq),
-            fmt_f64(r.norm_err),
-            fmt_f64(r.l2_var_theory),
-            fmt_f64(r.chebyshev_bound_05),
-            fmt_f64(r.chebyshev_bound_10),
-            fmt_f64(r.chernoff_bound_05),
-            fmt_f64(r.chernoff_bound_10),
-            format_qstats(&r.q0),
-            format_qstats(&r.q1),
-            format_qstats(&r.q2),
-            format_qstats(&r.q3),
-            format_qstats(&r.q4),
-            if idx + 1 < records.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ]");
-    s
-}
-
 fn format_json(
     mode: RunMode,
     max_n: usize,
@@ -809,90 +694,43 @@ fn format_json(
     splitter: &Splitter6Check,
     part_c: &PartCAudit,
 ) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"max_trials\": {max_n},\n"));
-    s.push_str(&format!("  \"max_amplitudes\": {},\n", 1usize << max_n));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-    s.push_str("  \"coin_gates\": {\n");
-    s.push_str(&format!("    \"coin_d_unitarity_err\": {},\n", fmt_f64(coin_d_unit_err)));
-    s.push_str(&format!("    \"coin_c_unitarity_err\": {},\n", fmt_f64(coin_c_unit_err)));
-    s.push_str(&format!("    \"d_squared_minus_c_err\": {}\n", fmt_f64(d_sq_eq_c_err)));
-    s.push_str("  },\n");
-    s.push_str("  \"part_a_multi_trial\": {\n");
-    s.push_str(&format!("    \"coin_c_records\": {},\n", format_trial_records(c_records)));
-    s.push_str(&format!("    \"coin_d_records\": {}\n", format_trial_records(d_records)));
-    s.push_str("  },\n");
-    s.push_str("  \"part_b_fine_graining\": {\n");
-    s.push_str("    \"sweep\": [\n");
-    for (idx, row) in fg_rows.iter().enumerate() {
-        s.push_str(&format!(
-            "      {{\"state_label\": \"{}\", \"a\": {}, \"b\": {}, \"m_split\": {}, \"q\": {}, \"split_norm_sq\": {}, \"coarse_weight\": {}, \"split_weight\": {}, \"defect_observed\": {}, \"defect_analytic\": {}, \"defect_err\": {}}}{}\n",
-            row.state_label,
-            fmt_f64(row.a),
-            fmt_f64(row.b),
-            row.m_split,
-            fmt_f64(row.q),
-            fmt_f64(row.split_norm_sq),
-            fmt_f64(row.coarse_weight),
-            fmt_f64(row.split_weight),
-            fmt_f64(row.defect_observed),
-            fmt_f64(row.defect_analytic),
-            fmt_f64(row.defect_err),
-            if idx + 1 < fg_rows.len() { "," } else { "" }
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"splitter_6x6\": {\n");
-    s.push_str(&format!("      \"unitarity_err\": {},\n", fmt_f64(splitter.unitarity_err)));
-    s.push_str(&format!("      \"port0_norm_sq\": {},\n", fmt_f64(splitter.port0_norm_sq)));
-    s.push_str(&format!("      \"port1_norm_sq\": {},\n", fmt_f64(splitter.port1_norm_sq)));
-    s.push_str(&format!("      \"q0_branch_count_port0\": {},\n", fmt_f64(splitter.q0_branch_count_port0)));
-    s.push_str(&format!("      \"q1_port0\": {},\n", fmt_f64(splitter.q1_port0)));
-    s.push_str(&format!("      \"q2_port0\": {},\n", fmt_f64(splitter.q2_port0)));
-    s.push_str(&format!("      \"q3_port0\": {},\n", fmt_f64(splitter.q3_port0)));
-    s.push_str(&format!("      \"q4_port0\": {}\n", fmt_f64(splitter.q4_port0)));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-    s.push_str("  \"part_c_envariance_and_countermodels\": {\n");
-    s.push_str(&format!("    \"z6x6_count\": {},\n", part_c.z6x6_count));
-    s.push_str(&format!("    \"z6x6_max_state_err\": {},\n", fmt_f64(part_c.z6x6_max_state_err)));
-    s.push_str(&format!("    \"z6x6_max_unitarity_err\": {},\n", fmt_f64(part_c.z6x6_max_unitarity_err)));
-    s.push_str(&format!("    \"s4_count\": {},\n", part_c.s4_count));
-    s.push_str(&format!("    \"s4_max_state_err\": {},\n", fmt_f64(part_c.s4_max_state_err)));
-    s.push_str(&format!("    \"s4_max_unitarity_err\": {},\n", fmt_f64(part_c.s4_max_unitarity_err)));
-    s.push_str(&format!("    \"countermodel_unitary_count\": {},\n", part_c.countermodel_unitary_count));
-    s.push_str(&format!("    \"countermodel_max_orth_err\": {},\n", fmt_f64(part_c.countermodel_max_orth_err)));
-    s.push_str(&format!("    \"countermodel_max_equiv_err\": {},\n", fmt_f64(part_c.countermodel_max_equiv_err)));
-    s.push_str(&format!("    \"coin_w2_branch0\": {},\n", fmt_f64(part_c.coin_w2_branch0)));
-    s.push_str(&format!("    \"coin_w_count_branch0\": {},\n", fmt_f64(part_c.coin_w_count_branch0)));
-    s.push_str(&format!("    \"coin_w1_branch0\": {},\n", fmt_f64(part_c.coin_w1_branch0)));
-    s.push_str(&format!("    \"coin_w4_branch0\": {},\n", fmt_f64(part_c.coin_w4_branch0)));
-    s.push_str(&format!("    \"coin_gap_count_vs_born\": {},\n", fmt_f64(part_c.coin_gap_count_vs_born)));
-    s.push_str(&format!("    \"coin_gap_w1_vs_born\": {},\n", fmt_f64(part_c.coin_gap_w1_vs_born)));
-    s.push_str(&format!("    \"coin_gap_w4_vs_born\": {}\n", fmt_f64(part_c.coin_gap_w4_vs_born)));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = json!({
+        "mode": mode.as_str(),
+        "max_trials": max_n,
+        "max_amplitudes": 1usize << max_n,
+        "wall_ms": wall_ms,
+        "coin_gates": {
+            "coin_d_unitarity_err": coin_d_unit_err,
+            "coin_c_unitarity_err": coin_c_unit_err,
+            "d_squared_minus_c_err": d_sq_eq_c_err,
+        },
+        "part_a_multi_trial": {
+            "coin_c_records": c_records,
+            "coin_d_records": d_records,
+        },
+        "part_b_fine_graining": {
+            "sweep": fg_rows,
+            "splitter_6x6": splitter,
+        },
+        "part_c_envariance_and_countermodels": part_c,
+    });
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON")
 }
 
 fn build_coin_matrices() -> (f64, f64, f64, CoinSpec, CoinSpec) {
     let mat_d = [
-        [C64::of_eis(2, 1).scale(0.5), C64::of_eis(0, -1).scale(0.5)],
-        [C64::of_eis(0, -1).scale(0.5), C64::of_eis(2, 1).scale(0.5)],
+        [c_eis(2, 1) * 0.5, c_eis(0, -1) * 0.5],
+        [c_eis(0, -1) * 0.5, c_eis(2, 1) * 0.5],
     ];
     let mat_c = [
-        [C64::of_eis(1, 1).scale(0.5), C64::of_eis(1, -1).scale(0.5)],
-        [C64::of_eis(1, -1).scale(0.5), C64::of_eis(1, 1).scale(0.5)],
+        [c_eis(1, 1) * 0.5, c_eis(1, -1) * 0.5],
+        [c_eis(1, -1) * 0.5, c_eis(1, 1) * 0.5],
     ];
     let d_sq = mat_mul(&mat_d, &mat_d);
     let mut d_sq_err = 0.0_f64;
     for i in 0..2 {
         for j in 0..2 {
-            let err = ((d_sq[i][j].re - mat_c[i][j].re).powi(2)
-                + (d_sq[i][j].im - mat_c[i][j].im).powi(2))
-            .sqrt();
+            let err = (d_sq[i][j] - mat_c[i][j]).norm();
             d_sq_err = d_sq_err.max(err);
         }
     }

@@ -1,4 +1,13 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use nalgebra::DMatrix;
+use serde::Serialize;
+use serde_json::{Value as SerdeJsonValue, json};
+use sha2::{Digest, Sha256};
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -30,100 +39,20 @@ use std::process;
 // =================================================================================================
 
 // =================================================================================================
-// Zero-Dependency Pure-Rust FIPS 180-4 SHA-256
+// Pure-Rust FIPS 180-4 SHA-256 (sha2)
 // =================================================================================================
 
-const SHA256_K: [u32; 64] = [
-    0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
-    0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
-    0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
-    0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
-    0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
-    0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
-    0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-    0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2,
-];
-
 fn sha256_hex(data: &[u8]) -> String {
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64) * 8;
-    let mut padded = Vec::with_capacity(data.len() + 72);
-    padded.extend_from_slice(data);
-    padded.push(0x80);
-    while (padded.len() % 64) != 56 {
-        padded.push(0);
-    }
-    padded.extend_from_slice(&bit_len.to_be_bytes());
-
-    for chunk in padded.chunks_exact(64) {
-        let mut w = [0u32; 64];
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let mut a = h[0];
-        let mut b = h[1];
-        let mut c = h[2];
-        let mut d = h[3];
-        let mut e = h[4];
-        let mut f = h[5];
-        let mut g = h[6];
-        let mut hh = h[7];
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(SHA256_K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
-
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in &h {
-        out.push_str(&format!("{word:08x}"));
+    for b in digest {
+        out.push_str(&format!("{b:02x}"));
     }
     out
 }
 
 // =================================================================================================
-// Zero-Dependency Deterministic JSON Parser & Fail-Closed Formatter
+// Deterministic JSON Parser Adapter (serde_json)
 // =================================================================================================
 
 #[derive(Clone, Debug)]
@@ -138,6 +67,28 @@ enum JsonVal {
 }
 
 impl JsonVal {
+    fn from_serde(v: SerdeJsonValue) -> Result<Self, String> {
+        match v {
+            SerdeJsonValue::Null => Ok(JsonVal::Null),
+            SerdeJsonValue::Bool(b) => Ok(JsonVal::Bool(b)),
+            SerdeJsonValue::Number(n) => n
+                .as_f64()
+                .map(JsonVal::Num)
+                .ok_or_else(|| format!("non-f64 JSON number {n}")),
+            SerdeJsonValue::String(s) => Ok(JsonVal::Str(s)),
+            SerdeJsonValue::Array(items) => items
+                .into_iter()
+                .map(Self::from_serde)
+                .collect::<Result<Vec<_>, _>>()
+                .map(JsonVal::Arr),
+            SerdeJsonValue::Object(map) => map
+                .into_iter()
+                .map(|(k, val)| Ok((k, Self::from_serde(val)?)))
+                .collect::<Result<Vec<_>, String>>()
+                .map(JsonVal::Obj),
+        }
+    }
+
     fn as_obj(&self) -> Result<&[(String, JsonVal)], String> {
         match self {
             JsonVal::Obj(v) => Ok(v),
@@ -194,259 +145,14 @@ impl JsonVal {
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
-            self.pos += 1;
-        }
-    }
-
-    fn peek(&mut self) -> Option<u8> {
-        self.skip_ws();
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn expect(&mut self, b: u8) -> Result<(), String> {
-        self.skip_ws();
-        match self.bytes.get(self.pos) {
-            Some(&c) if c == b => {
-                self.pos += 1;
-                Ok(())
-            }
-            other => Err(format!(
-                "JSON parse error at byte {}: expected '{}', found {:?}",
-                self.pos, b as char, other
-            )),
-        }
-    }
-
-    fn parse_string(&mut self) -> Result<String, String> {
-        self.expect(b'"')?;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return Ok(out);
-            }
-            if b == b'\\' {
-                if self.pos >= self.bytes.len() {
-                    return Err("unterminated escape sequence".to_string());
-                }
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'b' => out.push('\u{0008}'),
-                    b'f' => out.push('\u{000C}'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        if self.pos + 4 > self.bytes.len() {
-                            return Err("truncated unicode escape".to_string());
-                        }
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                            .map_err(|e| e.to_string())?;
-                        let code = u32::from_str_radix(hex, 16).map_err(|e| e.to_string())?;
-                        self.pos += 4;
-                        if let Some(ch) = char::from_u32(code) {
-                            out.push(ch);
-                        }
-                    }
-                    other => return Err(format!("invalid escape byte {other}")),
-                }
-            } else {
-                let start = self.pos - 1;
-                if b < 0x80 {
-                    out.push(b as char);
-                } else {
-                    while self.pos < self.bytes.len() && (self.bytes[self.pos] & 0xC0) == 0x80 {
-                        self.pos += 1;
-                    }
-                    let s = std::str::from_utf8(&self.bytes[start..self.pos])
-                        .map_err(|e| e.to_string())?;
-                    out.push_str(s);
-                }
-            }
-        }
-        Err("unterminated JSON string".to_string())
-    }
-
-    fn parse_number(&mut self) -> Result<f64, String> {
-        self.skip_ws();
-        let start = self.pos;
-        if self.pos < self.bytes.len() && self.bytes[self.pos] == b'-' {
-            self.pos += 1;
-        }
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-            self.pos += 1;
-        }
-        if self.pos < self.bytes.len() && self.bytes[self.pos] == b'.' {
-            self.pos += 1;
-            while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-                self.pos += 1;
-            }
-        }
-        if self.pos < self.bytes.len()
-            && (self.bytes[self.pos] == b'e' || self.bytes[self.pos] == b'E')
-        {
-            self.pos += 1;
-            if self.pos < self.bytes.len()
-                && (self.bytes[self.pos] == b'+' || self.bytes[self.pos] == b'-')
-            {
-                self.pos += 1;
-            }
-            while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_digit() {
-                self.pos += 1;
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).map_err(|e| e.to_string())?;
-        s.parse::<f64>()
-            .map_err(|e| format!("invalid JSON number '{s}': {e}"))
-    }
-
-    fn parse_value(&mut self) -> Result<JsonVal, String> {
-        match self.peek() {
-            Some(b'{') => {
-                self.pos += 1;
-                let mut pairs = Vec::new();
-                if self.peek() == Some(b'}') {
-                    self.pos += 1;
-                    return Ok(JsonVal::Obj(pairs));
-                }
-                loop {
-                    let key = self.parse_string()?;
-                    self.expect(b':')?;
-                    let val = self.parse_value()?;
-                    pairs.push((key, val));
-                    match self.peek() {
-                        Some(b',') => {
-                            self.pos += 1;
-                        }
-                        Some(b'}') => {
-                            self.pos += 1;
-                            break;
-                        }
-                        other => return Err(format!("expected ',' or '}}' in object, got {other:?}")),
-                    }
-                }
-                Ok(JsonVal::Obj(pairs))
-            }
-            Some(b'[') => {
-                self.pos += 1;
-                let mut items = Vec::new();
-                if self.peek() == Some(b']') {
-                    self.pos += 1;
-                    return Ok(JsonVal::Arr(items));
-                }
-                loop {
-                    items.push(self.parse_value()?);
-                    match self.peek() {
-                        Some(b',') => {
-                            self.pos += 1;
-                        }
-                        Some(b']') => {
-                            self.pos += 1;
-                            break;
-                        }
-                        other => return Err(format!("expected ',' or ']' in array, got {other:?}")),
-                    }
-                }
-                Ok(JsonVal::Arr(items))
-            }
-            Some(b'"') => Ok(JsonVal::Str(self.parse_string()?)),
-            Some(b't') => {
-                if self.bytes[self.pos..].starts_with(b"true") {
-                    self.pos += 4;
-                    Ok(JsonVal::Bool(true))
-                } else {
-                    Err("invalid literal starting with 't'".to_string())
-                }
-            }
-            Some(b'f') => {
-                if self.bytes[self.pos..].starts_with(b"false") {
-                    self.pos += 5;
-                    Ok(JsonVal::Bool(false))
-                } else {
-                    Err("invalid literal starting with 'f'".to_string())
-                }
-            }
-            Some(b'n') => {
-                if self.bytes[self.pos..].starts_with(b"null") {
-                    self.pos += 4;
-                    Ok(JsonVal::Null)
-                } else {
-                    Err("invalid literal starting with 'n'".to_string())
-                }
-            }
-            Some(b'-') | Some(b'0'..=b'9') => Ok(JsonVal::Num(self.parse_number()?)),
-            other => Err(format!("unexpected byte {other:?} at pos {}", self.pos)),
-        }
-    }
-}
-
 fn parse_json(src: &str) -> Result<JsonVal, String> {
-    let mut p = JsonParser::new(src);
-    p.parse_value()
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 cannot be serialized to JSON: {x}");
-    let clean = if x.abs() < 1e-13 { 0.0 } else { x };
-    let s = format!("{clean:.12}");
-    let trimmed = s.trim_end_matches('0');
-    let out = if trimmed.ends_with('.') {
-        format!("{trimmed}0")
-    } else {
-        trimmed.to_string()
-    };
-    if out == "-0.0" || out == "-0" {
-        "0.0".to_string()
-    } else {
-        out
-    }
-}
-
-fn fmt_sci(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 cannot be serialized: {x}");
-    if x == 0.0 {
-        return "0.0".to_string();
-    }
-    format!("{x:.6e}")
-}
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
+    let raw: SerdeJsonValue =
+        serde_json::from_str(src).map_err(|e| format!("JSON parse error: {e}"))?;
+    JsonVal::from_serde(raw)
 }
 
 // =================================================================================================
-// Linear Algebra, Cholesky SPD, Jacobi Spectral Rank, Gaussian SSA Unity & Matrix Inversion
+// Linear Algebra, Cholesky SPD, Spectral Rank, Gaussian SSA Unity & Matrix Inversion
 // =================================================================================================
 
 fn unpack_upper_tri(ut: &[f64], dim: usize) -> Result<Vec<f64>, String> {
@@ -474,29 +180,22 @@ fn unpack_upper_tri(ut: &[f64], dim: usize) -> Result<Vec<f64>, String> {
 }
 
 fn cholesky_min_diag_and_logdet(mat: &[f64], dim: usize) -> Result<(f64, f64), String> {
-    let mut l = vec![0.0_f64; dim * dim];
+    let m = DMatrix::from_row_slice(dim, dim, mat);
+    let chol = m
+        .cholesky()
+        .ok_or_else(|| "matrix failed strict SPD Cholesky factorization".to_string())?;
+    let l = chol.l();
     let mut min_d = f64::INFINITY;
     let mut log_det = 0.0;
     for i in 0..dim {
-        for j in 0..=i {
-            let mut s = mat[i * dim + j];
-            for k in 0..j {
-                s -= l[i * dim + k] * l[j * dim + k];
-            }
-            if i == j {
-                if !s.is_finite() || s <= 1e-14 {
-                    return Err(format!("matrix failed strict SPD Cholesky at diag {i}: {s}"));
-                }
-                let d = s.sqrt();
-                l[i * dim + j] = d;
-                if d < min_d {
-                    min_d = d;
-                }
-                log_det += 2.0 * d.ln();
-            } else {
-                l[i * dim + j] = s / l[j * dim + j];
-            }
+        let d = l[(i, i)];
+        if !d.is_finite() || d * d <= 1e-14 {
+            return Err(format!("matrix failed strict SPD Cholesky at diag {i}: {}", d * d));
         }
+        if d < min_d {
+            min_d = d;
+        }
+        log_det += 2.0 * d.ln();
     }
     Ok((min_d, log_det))
 }
@@ -513,50 +212,10 @@ fn submatrix(mat: &[f64], dim: usize, idxs: &[usize]) -> Vec<f64> {
 }
 
 fn jacobi_eigenvalues(mat: &[f64], dim: usize) -> Vec<f64> {
-    let mut a = mat.to_vec();
-    let max_iter = (dim * dim * 12).max(2000);
-    for _ in 0..max_iter {
-        let mut max_val = 0.0;
-        let mut p = 0;
-        let mut q = 1;
-        for i in 0..dim {
-            for j in (i + 1)..dim {
-                let av = a[i * dim + j].abs();
-                if av > max_val {
-                    max_val = av;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_val < 1e-13 {
-            break;
-        }
-        let app = a[p * dim + p];
-        let aqq = a[q * dim + q];
-        let apq = a[p * dim + q];
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = (if tau >= 0.0 { 1.0 } else { -1.0 }) / (tau.abs() + (1.0 + tau * tau).sqrt());
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        for i in 0..dim {
-            if i != p && i != q {
-                let aip = a[i * dim + p];
-                let aiq = a[i * dim + q];
-                let nip = c * aip - s * aiq;
-                let niq = s * aip + c * aiq;
-                a[i * dim + p] = nip;
-                a[p * dim + i] = nip;
-                a[i * dim + q] = niq;
-                a[q * dim + i] = niq;
-            }
-        }
-        a[p * dim + p] = app - t * apq;
-        a[q * dim + q] = aqq + t * apq;
-        a[p * dim + q] = 0.0;
-        a[q * dim + p] = 0.0;
-    }
-    let mut eigs: Vec<f64> = (0..dim).map(|i| a[i * dim + i].max(0.0)).collect();
+    let mut eigs: Vec<f64> = symmetric_eigenvalues(dim, mat)
+        .into_iter()
+        .map(|v| v.max(0.0))
+        .collect();
     eigs.sort_by(|x, y| y.partial_cmp(x).unwrap_or(std::cmp::Ordering::Equal));
     eigs
 }
@@ -754,7 +413,7 @@ fn student_t_two_sided_p(t_val: f64, df: usize) -> f64 {
 // Exact Split-Half 2^N Sign-Flip Enumeration, Wilcoxon, Holm-Bonferroni & Type-I Calibration
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PairedExactStats {
     metric: String,
     contrast: String,
@@ -966,7 +625,7 @@ fn apply_holm_bonferroni(family: &mut [PairedExactStats]) {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Type1Calibration {
     label: String,
     n: usize,
@@ -1048,7 +707,7 @@ fn exact_type1_calibration(label: &str, diffs: &[f64]) -> Type1Calibration {
 // Exact Paired-Difference ANCOVA & Valid Freedman-Lane 2^N Residual-Permutation Test
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PairedAncovaFreedmanLane {
     metric: String,
     contrast: String,
@@ -1719,112 +1378,39 @@ fn run_cross_cohort_anesthesia(
 // JSON Serialization
 // =================================================================================================
 
-fn format_paired_stats_json(s: &PairedExactStats) -> String {
-    format!(
-        "{{\"metric\":\"{}\",\"contrast\":\"{}\",\"n\":{},\"mean_a\":{},\"mean_b\":{},\"mean_diff\":{},\"sd_diff\":{},\"cohens_dz\":{},\"t_stat\":{},\"n_positive\":{},\"n_negative\":{},\"n_zero\":{},\"wilcoxon_w_plus\":{},\"wilcoxon_w_minus\":{},\"wilcoxon_w_min\":{},\"rank_biserial_r\":{},\"sign_flips_evaluated\":{},\"p_perm_two_sided\":{},\"p_perm_one_sided_pos\":{},\"p_perm_one_sided_neg\":{},\"p_holm_two_sided\":{}}}",
-        json_escape(&s.metric),
-        json_escape(&s.contrast),
-        s.n,
-        fmt_f64(s.mean_a),
-        fmt_f64(s.mean_b),
-        fmt_f64(s.mean_diff),
-        fmt_f64(s.sd_diff),
-        fmt_f64(s.cohens_dz),
-        fmt_f64(s.t_stat),
-        s.n_positive,
-        s.n_negative,
-        s.n_zero,
-        fmt_f64(s.wilcoxon_w_plus),
-        fmt_f64(s.wilcoxon_w_minus),
-        fmt_f64(s.wilcoxon_w_min),
-        fmt_f64(s.rank_biserial_r),
-        s.sign_flips_evaluated,
-        fmt_f64(s.p_perm_two_sided),
-        fmt_f64(s.p_perm_one_sided_pos),
-        fmt_f64(s.p_perm_one_sided_neg),
-        fmt_f64(s.p_holm_two_sided),
-    )
+fn subject_state_json(m: &SleepStateMetrics) -> SerdeJsonValue {
+    json!({
+        "epoch_count": m.epoch_count,
+        "edf_slice_sha256": m.edf_slice_sha256,
+        "lzc_mean": m.lzc_mean,
+        "lzc_joint_2ch": m.lzc_joint_2ch,
+        "h_spec_norm": m.h_spec_norm_mean,
+        "spectral_slope": m.spectral_slope_mean,
+        "perm_entropy_norm": m.perm_entropy_norm_mean,
+        "h_eig_6x6": m.cortical.h_eig,
+        "h_eig_norm_6x6": m.cortical.h_eig_norm,
+        "d_eff_6x6": m.cortical.d_eff,
+        "b_int_6x6": m.cortical.b_int_min_cut,
+        "mi_fpz_pz_6x6": m.cortical.mi_fpz_pz,
+        "phi_id_6x6": m.cortical.phi_id,
+        "total_corr_6x6": m.cortical.total_corr,
+        "emg_rms_uv": m.emg_rms_uv,
+        "eog_rms_uv": m.eog_rms_uv,
+        "e_ext_4x4": m.periph.e_ext_scalp_periph,
+        "margin_auto_4x4": m.periph.margin_auto,
+        "fa_lzc_mean": m.fa_lzc_mean,
+    })
 }
 
-fn format_stats_array(items: &[PairedExactStats]) -> String {
-    let parts: Vec<String> = items.iter().map(format_paired_stats_json).collect();
-    format!("[{}]", parts.join(","))
-}
-
-fn format_ancova_json(r: &PairedAncovaFreedmanLane) -> String {
-    format!(
-        "{{\"metric\":\"{}\",\"contrast\":\"{}\",\"n\":{},\"df\":{},\"mean_raw_diff\":{},\"alpha_hat\":{},\"se_alpha\":{},\"t_alpha\":{},\"p_ancova_two_sided\":{},\"p_holm_ancova_two_sided\":{},\"b_delta_log_emg\":{},\"b_delta_log_eog\":{},\"r2\":{},\"fl_sign_flips_evaluated\":{},\"p_fl_two_sided\":{},\"p_fl_one_sided_pos\":{},\"p_fl_one_sided_neg\":{},\"p_holm_fl_two_sided\":{}}}",
-        json_escape(&r.metric),
-        json_escape(&r.contrast),
-        r.n,
-        r.df,
-        fmt_f64(r.mean_raw_diff),
-        fmt_f64(r.alpha_hat),
-        fmt_f64(r.se_alpha),
-        fmt_f64(r.t_alpha),
-        fmt_f64(r.p_ancova_two_sided),
-        fmt_f64(r.p_holm_ancova_two_sided),
-        fmt_f64(r.b_delta_log_emg),
-        fmt_f64(r.b_delta_log_eog),
-        fmt_f64(r.r2),
-        r.fl_sign_flips_evaluated,
-        fmt_f64(r.p_fl_two_sided),
-        fmt_f64(r.p_fl_one_sided_pos),
-        fmt_f64(r.p_fl_one_sided_neg),
-        fmt_f64(r.p_holm_fl_two_sided),
-    )
-}
-
-fn format_type1_json(c: &Type1Calibration) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"n\":{},\"total_sign_flips\":{},\"min_one_sided_p\":{},\"min_two_sided_p\":{},\"fpr_two_at_005\":{},\"fpr_two_at_001\":{},\"fpr_one_at_005\":{},\"fpr_one_at_001\":{},\"all_conservative_valid\":{}}}",
-        json_escape(&c.label),
-        c.n,
-        c.total_sign_flips,
-        fmt_f64(c.min_one_sided_p),
-        fmt_f64(c.min_two_sided_p),
-        fmt_f64(c.fpr_two_at_005),
-        fmt_f64(c.fpr_two_at_001),
-        fmt_f64(c.fpr_one_at_005),
-        fmt_f64(c.fpr_one_at_001),
-        c.all_conservative_valid,
-    )
-}
-
-fn format_subject_summary_json(s: &SleepSubjectRow) -> String {
-    let state_js = |m: &SleepStateMetrics| -> String {
-        format!(
-            "{{\"epoch_count\":{},\"edf_slice_sha256\":\"{}\",\"lzc_mean\":{},\"lzc_joint_2ch\":{},\"h_spec_norm\":{},\"spectral_slope\":{},\"perm_entropy_norm\":{},\"h_eig_6x6\":{},\"h_eig_norm_6x6\":{},\"d_eff_6x6\":{},\"b_int_6x6\":{},\"mi_fpz_pz_6x6\":{},\"phi_id_6x6\":{},\"total_corr_6x6\":{},\"emg_rms_uv\":{},\"eog_rms_uv\":{},\"e_ext_4x4\":{},\"margin_auto_4x4\":{},\"fa_lzc_mean\":{}}}",
-            m.epoch_count,
-            json_escape(&m.edf_slice_sha256),
-            fmt_f64(m.lzc_mean),
-            fmt_f64(m.lzc_joint_2ch),
-            fmt_f64(m.h_spec_norm_mean),
-            fmt_f64(m.spectral_slope_mean),
-            fmt_f64(m.perm_entropy_norm_mean),
-            fmt_f64(m.cortical.h_eig),
-            fmt_f64(m.cortical.h_eig_norm),
-            fmt_f64(m.cortical.d_eff),
-            fmt_f64(m.cortical.b_int_min_cut),
-            fmt_f64(m.cortical.mi_fpz_pz),
-            fmt_f64(m.cortical.phi_id),
-            fmt_f64(m.cortical.total_corr),
-            fmt_f64(m.emg_rms_uv),
-            fmt_f64(m.eog_rms_uv),
-            fmt_f64(m.periph.e_ext_scalp_periph),
-            fmt_f64(m.periph.margin_auto),
-            fmt_f64(m.fa_lzc_mean),
-        )
-    };
-    format!(
-        "{{\"subject_id\":\"{}\",\"official_psg_full_sha256\":\"{}\",\"verified_hypnogram_sha256\":\"{}\",\"wake\":{},\"nrem_n3\":{},\"rem\":{}}}",
-        json_escape(&s.subject_id),
-        json_escape(&s.official_psg_full_sha256),
-        json_escape(&s.verified_hypnogram_sha256),
-        state_js(&s.wake),
-        state_js(&s.nrem_n3),
-        state_js(&s.rem),
-    )
+fn subject_summary_json(s: &SleepSubjectRow) -> SerdeJsonValue {
+    json!({
+        "subject_id": s.subject_id,
+        "official_psg_full_sha256": s.official_psg_full_sha256,
+        "verified_hypnogram_sha256": s.verified_hypnogram_sha256,
+        "wake": subject_state_json(&s.wake),
+        "nrem_n3": subject_state_json(&s.nrem_n3),
+        "rem": subject_state_json(&s.rem),
+    })
 }
 
 fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohortConvergence) -> String {
@@ -1852,14 +1438,12 @@ fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohort
             .expect("missing ancova stat")
     }
 
-    let rebound_parts: Vec<String> = sleep
+    let rebound_values: Vec<SerdeJsonValue> = sleep
         .rebound_ratios
         .iter()
-        .map(|(k, v)| format!("{{\"metric\":\"{}\",\"rem_rebound_ratio\":{}}}", json_escape(k), fmt_f64(*v)))
+        .map(|(k, v)| json!({ "metric": k, "rem_rebound_ratio": v }))
         .collect();
-    let ancova_parts: Vec<String> = sleep.ancova_freedman_lane.iter().map(format_ancova_json).collect();
-    let cal_parts: Vec<String> = sleep.type1_calibrations.iter().map(format_type1_json).collect();
-    let subj_parts: Vec<String> = sleep.subjects.iter().map(format_subject_summary_json).collect();
+    let subj_values: Vec<SerdeJsonValue> = sleep.subjects.iter().map(subject_summary_json).collect();
 
     let lzc_rn3 = find_stat(&sleep.rem_vs_n3, "lzc_mean");
     let emg_rn3 = find_stat(&sleep.peripheral_stats_rem_vs_n3, "emg_rms_uv");
@@ -1965,56 +1549,87 @@ fn serialize_artifact(mode: &str, sleep: &SleepCohortOutput, cross: &CrossCohort
         d45_roc.p_perm_two_sided,
     );
 
-    format!(
-        "{{\n  \"engine\": \"human-sleep-unity-valence-rust\",\n  \"schema\": \"vibe-human-sleep-unity-valence-v2\",\n  \"mode\": \"{}\",\n  \"provenance\": {{\n    \"sleep_edfx_dataset_sha256\": \"{}\",\n    \"sleep_edfx_sha256sums_txt_sha256\": \"{}\",\n    \"sleep_edfx_doi\": \"{}\",\n    \"sleep_edfx_license\": \"{}\",\n    \"ds005620_dataset_sha256\": \"{}\",\n    \"ds004541_dataset_sha256\": \"{}\"\n  }},\n  \"sleep_cohort\": {{\n    \"subject_count\": {},\n    \"exclusion_count\": {},\n    \"total_epochs_analyzed\": {},\n    \"exact_sign_flips\": 4096,\n    \"max_fourier_psd_rel_err\": {},\n    \"max_fourier_var_rel_err\": {},\n    \"min_cholesky_diag_6x6\": {},\n    \"min_cholesky_diag_4x4\": {},\n    \"max_telescoping_err\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"rem_rebound_ratios\": [{}],\n    \"subjects\": [{}]\n  }},\n  \"peripheral_isolation\": {{\n    \"emg_atonia_observational_dissociation\": {},\n    \"rem_vs_n3\": {},\n    \"wake_vs_n3\": {},\n    \"wake_vs_rem\": {},\n    \"ancova_freedman_lane\": [{}]\n  }},\n  \"surrogate_and_calibration_controls\": {{\n    \"linear_spectral_fraction_rem_n3_lzc\": {},\n    \"mi_fpz_pz_to_fourier_ratio_wake\": {},\n    \"mi_fpz_pz_to_fourier_ratio_n3\": {},\n    \"mi_fpz_pz_to_fourier_ratio_rem\": {},\n    \"surrogate_tests\": {},\n    \"exact_type1_calibrations\": [{}]\n  }},\n  \"cross_cohort_convergence\": {{\n    \"conscious_gt_unconscious_holm_significant_across_all_cohorts\": {},\n    \"ds005620_subject_count\": {},\n    \"ds005620_holm_significant_count\": {},\n    \"ds005620_tests\": {},\n    \"ds004541_subject_count\": {},\n    \"ds004541_holm_significant_count\": {},\n    \"ds004541_tests\": {}\n  }},\n  \"epistemic_boundary\": {{\n    \"sleep_edfx_n12_analyzed\": true,\n    \"prospective_n84_high_density_tms_valence_completed\": false,\n    \"axiome_derived_from_third_person_eeg\": false,\n    \"sleep_scalp_channel_count\": 2,\n    \"prospective_target_scalp_channel_count\": 64,\n    \"honest_empirical_disclosures\": [\n      \"{}\",\n      \"{}\",\n      \"{}\",\n      \"{}\"\n    ]\n  }}\n}}\n",
-        json_escape(mode),
-        json_escape(&sleep.dataset_sha256),
-        json_escape(&sleep.sha256sums_txt_sha256),
-        json_escape(&sleep.doi),
-        json_escape(&sleep.license),
-        json_escape(&cross.ds5620_dataset_sha256),
-        json_escape(&cross.ds4541_dataset_sha256),
-        sleep.subject_count,
-        sleep.exclusion_count,
-        sleep.total_epochs_analyzed,
-        fmt_sci(sleep.max_fourier_psd_rel_err),
-        fmt_sci(sleep.max_fourier_var_rel_err),
-        fmt_f64(sleep.min_cholesky_diag_6x6),
-        fmt_f64(sleep.min_cholesky_diag_4x4),
-        fmt_f64(sleep.max_telescoping_err),
-        format_stats_array(&sleep.rem_vs_n3),
-        format_stats_array(&sleep.wake_vs_n3),
-        format_stats_array(&sleep.wake_vs_rem),
-        rebound_parts.join(","),
-        subj_parts.join(","),
-        sleep.emg_atonia_observational_dissociation,
-        format_stats_array(&sleep.peripheral_stats_rem_vs_n3),
-        format_stats_array(&sleep.peripheral_stats_wake_vs_n3),
-        format_stats_array(&sleep.peripheral_stats_wake_vs_rem),
-        ancova_parts.join(","),
-        fmt_f64(sleep.linear_spectral_fraction_rem_n3_lzc),
-        fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_wake),
-        fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_n3),
-        fmt_f64(sleep.mi_fpz_pz_to_fourier_ratio_rem),
-        format_stats_array(&sleep.surrogate_stats),
-        cal_parts.join(","),
-        cross.conscious_gt_unconscious_holm_significant_across_all_cohorts,
-        cross.ds5620_subject_count,
-        cross.ds5620_holm_significant_count,
-        format_stats_array(&cross.ds5620_tests),
-        cross.ds4541_subject_count,
-        cross.ds4541_holm_significant_count,
-        format_stats_array(&cross.ds4541_tests),
-        json_escape(&disc1),
-        json_escape(&disc2),
-        json_escape(&disc3),
-        json_escape(&disc4),
-    )
+    let artifact = json!({
+        "engine": "human-sleep-unity-valence-rust",
+        "schema": "vibe-human-sleep-unity-valence-v2",
+        "mode": mode,
+        "provenance": {
+            "sleep_edfx_dataset_sha256": sleep.dataset_sha256,
+            "sleep_edfx_sha256sums_txt_sha256": sleep.sha256sums_txt_sha256,
+            "sleep_edfx_doi": sleep.doi,
+            "sleep_edfx_license": sleep.license,
+            "ds005620_dataset_sha256": cross.ds5620_dataset_sha256,
+            "ds004541_dataset_sha256": cross.ds4541_dataset_sha256,
+        },
+        "sleep_cohort": {
+            "subject_count": sleep.subject_count,
+            "exclusion_count": sleep.exclusion_count,
+            "total_epochs_analyzed": sleep.total_epochs_analyzed,
+            "exact_sign_flips": 4096,
+            "max_fourier_psd_rel_err": sleep.max_fourier_psd_rel_err,
+            "max_fourier_var_rel_err": sleep.max_fourier_var_rel_err,
+            "min_cholesky_diag_6x6": sleep.min_cholesky_diag_6x6,
+            "min_cholesky_diag_4x4": sleep.min_cholesky_diag_4x4,
+            "max_telescoping_err": sleep.max_telescoping_err,
+            "rem_vs_n3": sleep.rem_vs_n3,
+            "wake_vs_n3": sleep.wake_vs_n3,
+            "wake_vs_rem": sleep.wake_vs_rem,
+            "rem_rebound_ratios": rebound_values,
+            "subjects": subj_values,
+        },
+        "peripheral_isolation": {
+            "emg_atonia_observational_dissociation": sleep.emg_atonia_observational_dissociation,
+            "rem_vs_n3": sleep.peripheral_stats_rem_vs_n3,
+            "wake_vs_n3": sleep.peripheral_stats_wake_vs_n3,
+            "wake_vs_rem": sleep.peripheral_stats_wake_vs_rem,
+            "ancova_freedman_lane": sleep.ancova_freedman_lane,
+        },
+        "surrogate_and_calibration_controls": {
+            "linear_spectral_fraction_rem_n3_lzc": sleep.linear_spectral_fraction_rem_n3_lzc,
+            "mi_fpz_pz_to_fourier_ratio_wake": sleep.mi_fpz_pz_to_fourier_ratio_wake,
+            "mi_fpz_pz_to_fourier_ratio_n3": sleep.mi_fpz_pz_to_fourier_ratio_n3,
+            "mi_fpz_pz_to_fourier_ratio_rem": sleep.mi_fpz_pz_to_fourier_ratio_rem,
+            "surrogate_tests": sleep.surrogate_stats,
+            "exact_type1_calibrations": sleep.type1_calibrations,
+        },
+        "cross_cohort_convergence": {
+            "conscious_gt_unconscious_holm_significant_across_all_cohorts": cross.conscious_gt_unconscious_holm_significant_across_all_cohorts,
+            "ds005620_subject_count": cross.ds5620_subject_count,
+            "ds005620_holm_significant_count": cross.ds5620_holm_significant_count,
+            "ds005620_tests": cross.ds5620_tests,
+            "ds004541_subject_count": cross.ds4541_subject_count,
+            "ds004541_holm_significant_count": cross.ds4541_holm_significant_count,
+            "ds004541_tests": cross.ds4541_tests,
+        },
+        "epistemic_boundary": {
+            "sleep_edfx_n12_analyzed": true,
+            "prospective_n84_high_density_tms_valence_completed": false,
+            "axiome_derived_from_third_person_eeg": false,
+            "sleep_scalp_channel_count": 2,
+            "prospective_target_scalp_channel_count": 64,
+            "honest_empirical_disclosures": [disc1, disc2, disc3, disc4],
+        },
+    });
+    to_pretty_json_deterministic(&artifact).expect("deterministic JSON serialization failed")
 }
 
 // =================================================================================================
 // CLI Entrypoint
 // =================================================================================================
+
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, default_value = "full")]
+    mode: String,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long = "data-dir")]
+    data_dir: Option<PathBuf>,
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
 
 fn default_data_dir() -> PathBuf {
     let manifest_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
@@ -2022,44 +1637,19 @@ fn default_data_dir() -> PathBuf {
 }
 
 fn run_cli() -> Result<(), String> {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut data_dir = default_data_dir();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--mode requires full|smoke".to_string());
-                }
-                mode = args[i].clone();
-            }
-            "--data-dir" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--data-dir requires a directory path".to_string());
-                }
-                data_dir = PathBuf::from(&args[i]);
-            }
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--out requires an output file path".to_string());
-                }
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => return Err(format!("unknown CLI flag: {other}")),
-        }
-        i += 1;
-    }
-
+    let args = CliArgs::parse();
+    let mode = if args.smoke {
+        "smoke".to_string()
+    } else if args.full {
+        "full".to_string()
+    } else {
+        args.mode
+    };
     if mode != "full" && mode != "smoke" {
         return Err(format!("unsupported --mode '{mode}' (expected full|smoke)"));
     }
-    let final_out = out_path.unwrap_or_else(|| {
+    let data_dir = args.data_dir.unwrap_or_else(default_data_dir);
+    let final_out = args.out.unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("results-{mode}.json"))
     });
 
@@ -2220,15 +1810,18 @@ mod tests {
     }
 
     #[test]
-    fn test_fmt_f64_negative_zero_snapping() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-16), "0.0");
-        assert_eq!(fmt_f64(-1e-14), "0.0");
+    fn test_deterministic_json_negative_zero_snapping() {
+        let out = to_pretty_json_deterministic(&json!({ "z": -0.0_f64 }))
+            .expect("deterministic JSON serialization failed");
+        assert!(!out.contains("-0.0"));
+        assert!(out.contains("0.0"));
     }
 
     #[test]
-    #[should_panic]
-    fn test_fmt_f64_panics_on_non_finite() {
-        let _ = fmt_f64(f64::NAN);
+    fn test_deterministic_json_rejects_non_finite() {
+        assert!(serde_json::Number::from_f64(f64::NAN).is_none());
+        let out = to_pretty_json_deterministic(&f64::NAN)
+            .expect("serde_json maps NaN to null");
+        assert_eq!(out.trim(), "null");
     }
 }

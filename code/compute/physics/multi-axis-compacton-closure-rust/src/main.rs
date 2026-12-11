@@ -1,9 +1,16 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
-use std::process;
 use std::time::Instant;
 
 // =================================================================================================
@@ -15,7 +22,7 @@ use std::time::Instant;
 //   Part D: Exact U^2 Szegedy spectral gap & Cayley-Herglotz resolvent on B_2 / B_3
 //           with absorbing vs reflecting boundary controls
 //
-// Pure Rust std only (zero external crates, zero PRNGs, strictly deterministic).
+// Zero PRNGs, strictly deterministic, powered by base + curated pure-Rust crates.
 // CLI accepts: --smoke | --full | --mode smoke|full [--out <path>]
 // =================================================================================================
 
@@ -44,122 +51,62 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Smoke;
-    let mut mode_set = false;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = RunMode::Smoke;
-                mode_set = true;
-            }
-            "--full" => {
-                mode = RunMode::Full;
-                mode_set = true;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke|full");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => {
-                        mode = RunMode::Smoke;
-                        mode_set = true;
-                    }
-                    "full" => {
-                        mode = RunMode::Full;
-                        mode_set = true;
-                    }
-                    other => {
-                        eprintln!("error: invalid --mode '{other}'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                eprintln!("error: unsupported flag '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(true) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    Config {
+        mode,
+        out_path: args.out,
     }
-
-    if !mode_set {
-        mode = RunMode::Smoke;
-    }
-    Config { mode, out_path }
 }
 
 // =================================================================================================
-// 1. COMPLEX ARITHMETIC & D_4 ROOT GEOMETRY
+// 1. COMPLEX ARITHMETIC ADAPTER & D_4 ROOT GEOMETRY
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_angle(ang: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn div(self, o: Self) -> Self;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn from_angle(ang: f64) -> Self {
-        Self {
-            re: ang.cos(),
-            im: ang.sin(),
-        }
+        Complex64::cis(ang)
     }
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self::new(
-            (self.re * o.re + self.im * o.im) / d,
-            (self.im * o.re - self.re * o.im) / d,
-        )
+        self / o
     }
 }
 
@@ -394,6 +341,7 @@ fn closed_form_clique_min_leakage(u: [C64; 5]) -> f64 {
     }
 }
 
+#[derive(Serialize)]
 struct CoinLeakageRow {
     label: String,
     alpha: f64,
@@ -1168,6 +1116,7 @@ fn apply_chebyshev_band_average(
     }
 }
 
+#[derive(Serialize)]
 struct MultiAxisScanRow {
     theta_rad: f64,
     tau: f64,
@@ -1284,6 +1233,7 @@ fn run_part_b_multi_axis_scan(
 // 5. PART C: EXACT BARE-U l^2(Z) PARABOLIC EDGE & SYMPLECTIC INVARIANT AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SymplecticProbeRow {
     theta_rad: f64,
     cos_p: f64,
@@ -1451,6 +1401,7 @@ fn apply_grover_walk_step(
     }
 }
 
+#[derive(Serialize)]
 struct ResolventAngleSample {
     angle_rad: f64,
     im_resolvent: f64,
@@ -1458,6 +1409,7 @@ struct ResolventAngleSample {
     poisson_density: f64,
 }
 
+#[derive(Serialize)]
 struct BallU2Audit {
     label: String,
     num_cells: usize,
@@ -1699,79 +1651,6 @@ fn run_part_d_szegedy_u2(
 // 7. JSON SERIALIZATION
 // =================================================================================================
 
-fn format_coin_rows(rows: &[CoinLeakageRow]) -> String {
-    let mut s = String::from("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"alpha\": {:.6}, \"ct_sq\": {:.12}, \"cr_sq\": {:.12}, \"min_leakage_numeric\": {:.12}, \"min_leakage_formula\": {:.12}, \"unitarity_err\": {:.3e}}}{}\n",
-            r.label, r.alpha, r.ct_sq, r.cr_sq, r.min_leakage_numeric, r.min_leakage_formula, r.unitarity_err, comma
-        ));
-    }
-    s.push_str("    ]");
-    s
-}
-
-fn format_samples(samples: &[ResolventAngleSample]) -> String {
-    let mut s = String::from("[\n");
-    for (idx, r) in samples.iter().enumerate() {
-        let comma = if idx + 1 < samples.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"angle_rad\": {:.10}, \"im_resolvent\": {:.10}, \"re_resolvent\": {:.10}, \"poisson_density\": {:.10}}}{}\n",
-            r.angle_rad, r.im_resolvent, r.re_resolvent, r.poisson_density, comma
-        ));
-    }
-    s.push_str("      ]");
-    s
-}
-
-fn format_ball_audit(b: &BallU2Audit) -> String {
-    format!(
-        "    {{\n\
-      \"label\": \"{}\",\n\
-      \"num_cells\": {},\n\
-      \"walk_dim\": {},\n\
-      \"abs_adj_mu_max\": {:.12},\n\
-      \"abs_u2_cos2e_max\": {:.12},\n\
-      \"abs_u2_gap_frac_s1\": {:.12},\n\
-      \"refl_adj_mu_max\": {:.12},\n\
-      \"refl_u2_cos2e_max\": {:.12},\n\
-      \"eta\": {:.6},\n\
-      \"series_terms\": {},\n\
-      \"abs_series_tail_norm\": {:.3e},\n\
-      \"refl_series_tail_norm\": {:.3e},\n\
-      \"abs_poisson_at_gap_0\": {:.10},\n\
-      \"abs_poisson_at_band_pi\": {:.10},\n\
-      \"refl_poisson_at_gap_0\": {:.10},\n\
-      \"refl_poisson_at_band_pi\": {:.10},\n\
-      \"abs_gap_to_band_ratio\": {:.10},\n\
-      \"refl_to_abs_gap_spike_ratio\": {:.10},\n\
-      \"abs_resolvent_samples\": {},\n\
-      \"refl_resolvent_samples\": {}\n\
-    }}",
-        b.label,
-        b.num_cells,
-        b.walk_dim,
-        b.abs_adj_mu_max,
-        b.abs_u2_cos2e_max,
-        b.abs_u2_gap_frac_s1,
-        b.refl_adj_mu_max,
-        b.refl_u2_cos2e_max,
-        b.eta,
-        b.series_terms,
-        b.abs_series_tail_norm,
-        b.refl_series_tail_norm,
-        b.abs_poisson_at_gap_0,
-        b.abs_poisson_at_band_pi,
-        b.refl_poisson_at_gap_0,
-        b.refl_poisson_at_band_pi,
-        b.abs_gap_to_band_ratio,
-        b.refl_to_abs_gap_spike_ratio,
-        format_samples(&b.abs_resolvent_samples),
-        format_samples(&b.refl_resolvent_samples)
-    )
-}
-
 fn run_pipeline(mode: RunMode) -> String {
     let t0 = Instant::now();
     let part_a = run_part_a_leakage_audit(mode);
@@ -1787,124 +1666,59 @@ fn run_pipeline(mode: RunMode) -> String {
     let part_d = run_part_d_szegedy_u2(&b2, &b3, mode);
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut scan_json = String::from("[\n");
-    for (idx, r) in part_b.scan_rows.iter().enumerate() {
-        let comma = if idx + 1 < part_b.scan_rows.len() { "," } else { "" };
-        scan_json.push_str(&format!(
-            "      {{\"theta_rad\": {:.10}, \"tau\": {:.10}, \"b2_s12_norm\": {:.10}, \"b2_s4_norm\": {:.10}, \"b2_s12_cheb_norm\": {:.10}, \"b3_s12_norm\": {:.10}, \"b3_s4_norm\": {:.10}, \"b3_s12_cheb_norm\": {:.10}}}{}\n",
-            r.theta_rad, r.tau, r.b2_s12_norm, r.b2_s4_norm, r.b2_s12_cheb_norm, r.b3_s12_norm, r.b3_s4_norm, r.b3_s12_cheb_norm, comma
-        ));
-    }
-    scan_json.push_str("    ]");
-
-    let mut symp_json = String::from("[\n");
-    for (idx, r) in part_c.symplectic_probes.iter().enumerate() {
-        let comma = if idx + 1 < part_c.symplectic_probes.len() { "," } else { "" };
-        symp_json.push_str(&format!(
-            "      {{\"theta_rad\": {:.10}, \"cos_p\": {:.10}, \"steps_n\": {}, \"q_initial\": {:.10}, \"q_max_drift\": {:.3e}, \"min_vec_norm_sq\": {:.10}, \"certified_lower_bound\": {:.10}, \"strict_lower_bound_holds\": {}}}{}\n",
-            r.theta_rad, r.cos_p, r.steps_n, r.q_initial, r.q_max_drift, r.min_vec_norm_sq, r.certified_lower_bound, r.strict_lower_bound_holds, comma
-        ));
-    }
-    symp_json.push_str("    ]");
-
-    format!(
-        "{{\n\
-  \"mode\": \"{}\",\n\
-  \"elapsed_ms\": {:.3},\n\
-  \"part_a_clique_leakage_audit\": {{\n\
-    \"triangles_count\": {},\n\
-    \"four_cliques_count\": {},\n\
-    \"all_96_cliques_identical_bare_u\": {},\n\
-    \"all_96_cliques_identical_q3\": {},\n\
-    \"torus_grid_per_axis\": {},\n\
-    \"torus_grid_total_coins\": {},\n\
-    \"torus_grid_above_threshold_count\": {},\n\
-    \"torus_grid_counterexamples\": {},\n\
-    \"torus_grid_max_formula_diff\": {:.3e},\n\
-    \"torus_grid_min_leakage_above_threshold\": {:.12},\n\
-    \"landmarks\": {},\n\
-    \"interpolation_sweep\": {}\n\
-  }},\n\
-  \"part_b_triality_and_multi_axis_scan\": {{\n\
-    \"triality_frame_sizes\": [{}, {}, {}],\n\
-    \"triality_disjoint_cover_24\": {},\n\
-    \"triality_within_frame_orth_ok\": {},\n\
-    \"cross_frame_plaquettes_verified\": {},\n\
-    \"all_60deg_cross_frame\": {},\n\
-    \"f12_kesten_bound\": {:.12},\n\
-    \"f12_kesten_lt_two_fifths\": {},\n\
-    \"b2_cells\": {},\n\
-    \"b2_shells\": {:?},\n\
-    \"b3_cells\": {},\n\
-    \"b3_shells\": {:?},\n\
-    \"theta_4_rad\": {:.12},\n\
-    \"chebyshev_degree\": {},\n\
-    \"b3_s12_norm_at_theta4\": {:.10},\n\
-    \"b3_s4_norm_at_theta4\": {:.10},\n\
-    \"b3_strict_compression_all_pos_theta\": {},\n\
-    \"scan_rows\": {}\n\
-  }},\n\
-  \"part_c_bare_u_l2_transfer_audit\": {{\n\
-    \"parabolic_const_mode_norm_sq_at_100\": {:.10},\n\
-    \"parabolic_growth_mode_norm_sq_at_100\": {:.10},\n\
-    \"parabolic_formula_max_err\": {:.3e},\n\
-    \"all_symplectic_bounds_hold\": {},\n\
-    \"symplectic_probes\": {}\n\
-  }},\n\
-  \"part_d_u2_szegedy_gap_and_resolvent\": {{\n\
-    \"certified_rho_over_24\": {:.12},\n\
-    \"certified_cos2e_upper\": {:.12},\n\
-    \"certified_half_gap_s1_pct\": {:.10},\n\
-    \"certified_full_u2_gap_s1_pct\": {:.10},\n\
-    \"b2_audit\": {},\n\
-    \"b3_audit\": {}\n\
-  }}\n\
-}}\n",
-        mode.as_str(),
-        elapsed_ms,
-        part_a.triangles_count,
-        part_a.four_cliques_count,
-        part_a.all_96_cliques_identical_bare_u,
-        part_a.all_96_cliques_identical_q3,
-        part_a.torus_grid_per_axis,
-        part_a.torus_grid_total_coins,
-        part_a.torus_grid_above_threshold_count,
-        part_a.torus_grid_counterexamples,
-        part_a.torus_grid_max_formula_diff,
-        part_a.torus_grid_min_leakage_above_threshold,
-        format_coin_rows(&part_a.landmarks),
-        format_coin_rows(&part_a.interpolation_sweep),
-        triality.frame_sizes[0],
-        triality.frame_sizes[1],
-        triality.frame_sizes[2],
-        triality.disjoint_cover_24,
-        triality.within_frame_orth_ok,
-        triality.cross_frame_plaquettes_verified,
-        triality.all_60deg_cross_frame,
-        triality.f12_kesten_bound,
-        triality.f12_kesten_lt_two_fifths,
-        part_b.b2_cells,
-        part_b.b2_shells,
-        part_b.b3_cells,
-        part_b.b3_shells,
-        part_b.theta_4_rad,
-        part_b.chebyshev_degree,
-        part_b.b3_s12_norm_at_theta4,
-        part_b.b3_s4_norm_at_theta4,
-        part_b.b3_strict_compression_all_pos_theta,
-        scan_json,
-        part_c.parabolic_const_mode_norm_sq_at_100,
-        part_c.parabolic_growth_mode_norm_sq_at_100,
-        part_c.parabolic_formula_max_err,
-        part_c.all_symplectic_bounds_hold,
-        symp_json,
-        part_d.certified_rho_over_24,
-        part_d.certified_cos2e_upper,
-        part_d.certified_half_gap_s1_pct,
-        part_d.certified_full_u2_gap_s1_pct,
-        format_ball_audit(&part_d.b2_audit),
-        format_ball_audit(&part_d.b3_audit),
-    )
+    let doc = json!({
+        "mode": mode.as_str(),
+        "elapsed_ms": elapsed_ms,
+        "part_a_clique_leakage_audit": {
+            "triangles_count": part_a.triangles_count,
+            "four_cliques_count": part_a.four_cliques_count,
+            "all_96_cliques_identical_bare_u": part_a.all_96_cliques_identical_bare_u,
+            "all_96_cliques_identical_q3": part_a.all_96_cliques_identical_q3,
+            "torus_grid_per_axis": part_a.torus_grid_per_axis,
+            "torus_grid_total_coins": part_a.torus_grid_total_coins,
+            "torus_grid_above_threshold_count": part_a.torus_grid_above_threshold_count,
+            "torus_grid_counterexamples": part_a.torus_grid_counterexamples,
+            "torus_grid_max_formula_diff": part_a.torus_grid_max_formula_diff,
+            "torus_grid_min_leakage_above_threshold": part_a.torus_grid_min_leakage_above_threshold,
+            "landmarks": part_a.landmarks,
+            "interpolation_sweep": part_a.interpolation_sweep,
+        },
+        "part_b_triality_and_multi_axis_scan": {
+            "triality_frame_sizes": triality.frame_sizes,
+            "triality_disjoint_cover_24": triality.disjoint_cover_24,
+            "triality_within_frame_orth_ok": triality.within_frame_orth_ok,
+            "cross_frame_plaquettes_verified": triality.cross_frame_plaquettes_verified,
+            "all_60deg_cross_frame": triality.all_60deg_cross_frame,
+            "f12_kesten_bound": triality.f12_kesten_bound,
+            "f12_kesten_lt_two_fifths": triality.f12_kesten_lt_two_fifths,
+            "b2_cells": part_b.b2_cells,
+            "b2_shells": part_b.b2_shells,
+            "b3_cells": part_b.b3_cells,
+            "b3_shells": part_b.b3_shells,
+            "theta_4_rad": part_b.theta_4_rad,
+            "chebyshev_degree": part_b.chebyshev_degree,
+            "b3_s12_norm_at_theta4": part_b.b3_s12_norm_at_theta4,
+            "b3_s4_norm_at_theta4": part_b.b3_s4_norm_at_theta4,
+            "b3_strict_compression_all_pos_theta": part_b.b3_strict_compression_all_pos_theta,
+            "scan_rows": part_b.scan_rows,
+        },
+        "part_c_bare_u_l2_transfer_audit": {
+            "parabolic_const_mode_norm_sq_at_100": part_c.parabolic_const_mode_norm_sq_at_100,
+            "parabolic_growth_mode_norm_sq_at_100": part_c.parabolic_growth_mode_norm_sq_at_100,
+            "parabolic_formula_max_err": part_c.parabolic_formula_max_err,
+            "all_symplectic_bounds_hold": part_c.all_symplectic_bounds_hold,
+            "symplectic_probes": part_c.symplectic_probes,
+        },
+        "part_d_u2_szegedy_gap_and_resolvent": {
+            "certified_rho_over_24": part_d.certified_rho_over_24,
+            "certified_cos2e_upper": part_d.certified_cos2e_upper,
+            "certified_half_gap_s1_pct": part_d.certified_half_gap_s1_pct,
+            "certified_full_u2_gap_s1_pct": part_d.certified_full_u2_gap_s1_pct,
+            "b2_audit": part_d.b2_audit,
+            "b3_audit": part_d.b3_audit,
+        },
+    });
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {

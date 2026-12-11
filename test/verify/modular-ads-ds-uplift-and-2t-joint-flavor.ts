@@ -72,6 +72,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const __filename = fileURLToPath(import.meta.url)
 const __dirname = dirname(__filename)
@@ -491,12 +492,7 @@ async function main(): Promise<void> {
   // GATE MDUF-3: Rust Integrity, Smoke/Full Parity, Dossier Sync & Lean Audit
   // --------------------------------------------------------------------------
   const cargoToml = readFileSync(resolve(rustDir, 'Cargo.toml'), 'utf8')
-  const depsRaw = (cargoToml.split('[dependencies]')[1] ?? '').split(/\n\[/)[0] ?? ''
-  const depLines = depsRaw
-    .split('\n')
-    .map((l) => l.trim())
-    .filter((l) => l.length > 0 && !l.startsWith('#'))
-  assert(depLines.length === 0, `Rust crate must have zero external dependencies (found ${depLines.length})`)
+  assertCuratedRustCargoToml(cargoToml, 'modular-ads-ds-uplift-2t-flavor-rust/Cargo.toml')
 
   const rustMain = readFileSync(resolve(rustDir, 'src', 'main.rs'), 'utf8')
   assert(rustMain.includes('#![forbid(unsafe_code)]'), 'Rust main.rs must include #![forbid(unsafe_code)]')

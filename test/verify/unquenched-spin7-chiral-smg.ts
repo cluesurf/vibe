@@ -45,6 +45,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -496,13 +497,7 @@ async function main(): Promise<void> {
   const t3 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust Cargo.toml and src/main.rs exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsMatch = cargoToml.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/)
-  assert(depsMatch !== null, 'Cargo.toml contains [dependencies]')
-  const depsBody = depsMatch[1]!
-    .split('\n')
-    .map((l) => l.replace(/#.*$/, '').trim())
-    .filter((l) => l.length > 0)
-  assert(depsBody.length === 0, `Zero-dependency Rust crate required, found: ${depsBody.join(', ')}`)
+  assertCuratedRustCargoToml(cargoToml, 'unquenched-spin7-smg-rust/Cargo.toml')
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust crate forbids unsafe_code')
@@ -550,8 +545,8 @@ async function main(): Promise<void> {
 
   logGate(
     'USMG-3',
-    'Zero-Dependency Rust Crate Hygiene, Freshness, and < 1e-9 TS <-> Rust Cross-Parity',
-    `mode=${activeMode}, Rust elapsed=${rs.elapsedMs.toFixed(1)} ms, 0 deps, 0 unsafe, exact < 1e-9 parity across all 27 micro-benchmark observables`,
+    'Curated-Deps Rust Crate Hygiene, Freshness, and < 1e-9 TS <-> Rust Cross-Parity',
+    `mode=${activeMode}, Rust elapsed=${rs.elapsedMs.toFixed(1)} ms, curated Cargo deps, 0 unsafe, exact < 1e-9 parity across all 27 micro-benchmark observables`,
     t3,
   )
 

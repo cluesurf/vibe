@@ -1,8 +1,14 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
+use base::cli::RunArgs;
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, HashMap, VecDeque};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::time::Instant;
@@ -46,7 +52,7 @@ const ROOTS24: [[i32; 4]; 24] = [
 
 #[inline]
 fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 struct CoxeterTables {
@@ -1598,33 +1604,13 @@ struct DlogPadePole {
     valid: bool,
 }
 
-fn solve_linear_system(mut a: Vec<Vec<f64>>, mut b: Vec<f64>) -> Option<Vec<f64>> {
+fn solve_linear_system(a: Vec<Vec<f64>>, b: Vec<f64>) -> Option<Vec<f64>> {
     let n = b.len();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = a[col][col].abs();
-        for row in (col + 1)..n {
-            if a[row][col].abs() > best {
-                best = a[row][col].abs();
-                piv = row;
-            }
-        }
-        if best < 1e-18 { return None; }
-        a.swap(col, piv);
-        b.swap(col, piv);
-        let pv = a[col][col];
-        for j in col..n { a[col][j] /= pv; }
-        b[col] /= pv;
-        for row in 0..n {
-            if row == col { continue; }
-            let f = a[row][col];
-            if f != 0.0 {
-                for j in col..n { a[row][j] -= f * a[col][j]; }
-                b[row] -= f * b[col];
-            }
-        }
+    let mut flat = Vec::with_capacity(n * n);
+    for row in &a {
+        flat.extend_from_slice(row);
     }
-    Some(b)
+    solve_linear_real(n, &flat, &b)
 }
 
 /// Compute Dlog-Pade [L/M] of S(x) = sum_{n=0}^{12} c_n x^n (where L + M <= 11).
@@ -2421,13 +2407,16 @@ fn run_cavity_bp_o5_f11(graph: &B3QuotientGraph, smoke: bool) -> Vec<BpPhasePoin
 // 8. JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn fmt_f(v: f64) -> String {
-    if v.is_finite() { format!("{:.15e}", v) } else { "null".to_string() }
+fn opt_f64_json(v: f64) -> Value {
+    if v.is_finite() {
+        json!(v)
+    } else {
+        Value::Null
+    }
 }
 
-fn poly_json(p: &[i128; 13]) -> String {
-    let parts: Vec<String> = p.iter().map(|v| format!("\"{}\"", v)).collect();
-    format!("[{}]", parts.join(","))
+fn poly_json(p: &[i128; 13]) -> Vec<String> {
+    p.iter().map(|v| v.to_string()).collect()
 }
 
 fn eval_lnz_series(lnz_scaled: &[i128; 13], x: f64) -> f64 {
@@ -2591,47 +2580,105 @@ fn run_all(smoke: bool) -> String {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Serialize clean JSON
-    let ladder_json: Vec<String> = r4_ladder.iter().map(|e| {
-        let wu: Vec<String> = e.witness_word_u.iter().map(|x| x.to_string()).collect();
-        let wv: Vec<String> = e.witness_word_v.iter().map(|x| x.to_string()).collect();
-        format!(
-            "{{\"primeP\":{},\"orthogonalInvolutions\":{},\"allDetMinusOne\":{},\"commutingPairs\":{},\"oppositePairOrder\":{},\"oppositePairTrace5d\":{},\"oppositePairTrace2d\":{},\"s0\":{},\"s1\":{},\"s2\":{},\"s3\":{},\"s4\":{},\"b3Size\":{},\"b3Collisions\":{},\"b4Size\":{},\"b4Collisions\":{},\"radius3Exact\":{},\"radius4Exact\":{},\"zeroSpuriousCyclesLe8\":{},\"firstCollisionRadius\":{},\"witnessWordU\":[{}],\"witnessWordV\":[{}]}}",
-            e.prime_p, e.orthogonal_involutions, e.all_det_minus_one, e.commuting_pairs,
-            e.opposite_pair_order, e.opposite_pair_trace_5d, e.opposite_pair_trace_2d,
-            e.shells[0], e.shells[1], e.shells[2], e.shells[3], e.shells[4],
-            e.b3_size, e.b3_collisions, e.b4_size, e.b4_collisions,
-            e.radius3_exact, e.radius4_exact, e.zero_spurious_cycles_le_8,
-            e.first_collision_radius, wu.join(","), wv.join(",")
-        )
-    }).collect();
+    // Serialize clean deterministic JSON
+    let ladder_json: Vec<Value> = r4_ladder
+        .iter()
+        .map(|e| {
+            json!({
+                "primeP": e.prime_p,
+                "orthogonalInvolutions": e.orthogonal_involutions,
+                "allDetMinusOne": e.all_det_minus_one,
+                "commutingPairs": e.commuting_pairs,
+                "oppositePairOrder": e.opposite_pair_order,
+                "oppositePairTrace5d": e.opposite_pair_trace_5d,
+                "oppositePairTrace2d": e.opposite_pair_trace_2d,
+                "s0": e.shells[0],
+                "s1": e.shells[1],
+                "s2": e.shells[2],
+                "s3": e.shells[3],
+                "s4": e.shells[4],
+                "b3Size": e.b3_size,
+                "b3Collisions": e.b3_collisions,
+                "b4Size": e.b4_size,
+                "b4Collisions": e.b4_collisions,
+                "radius3Exact": e.radius3_exact,
+                "radius4Exact": e.radius4_exact,
+                "zeroSpuriousCyclesLe8": e.zero_spurious_cycles_le_8,
+                "firstCollisionRadius": e.first_collision_radius,
+                "witnessWordU": e.witness_word_u,
+                "witnessWordV": e.witness_word_v,
+            })
+        })
+        .collect();
 
-    let ser_ana = |a: &SeriesAnalysis| -> String {
-        let rs: Vec<String> = a.ratios_4_to_12.iter().map(|&r| fmt_f(r)).collect();
-        let ps: Vec<String> = a.pade_poles.iter().map(|p| {
-            format!("{{\"degL\":{},\"degM\":{},\"xCrit\":{},\"gammaExp\":{},\"valid\":{}}}",
-                p.deg_l, p.deg_m, fmt_f(p.x_crit), fmt_f(p.gamma_exp), p.valid)
-        }).collect();
-        format!("{{\"ratios4To12\":[{}],\"neville12\":{},\"padePoles\":[{}],\"xCritMedian\":{},\"gammaMedian\":{}}}",
-            rs.join(","), fmt_f(a.neville_12), ps.join(","), fmt_f(a.x_crit_median), fmt_f(a.gamma_median))
+    let ser_ana = |a: &SeriesAnalysis| -> Value {
+        let ps: Vec<Value> = a
+            .pade_poles
+            .iter()
+            .map(|p| {
+                json!({
+                    "degL": p.deg_l,
+                    "degM": p.deg_m,
+                    "xCrit": opt_f64_json(p.x_crit),
+                    "gammaExp": opt_f64_json(p.gamma_exp),
+                    "valid": p.valid,
+                })
+            })
+            .collect();
+        json!({
+            "ratios4To12": a.ratios_4_to_12.iter().map(|&r| opt_f64_json(r)).collect::<Vec<_>>(),
+            "neville12": opt_f64_json(a.neville_12),
+            "padePoles": ps,
+            "xCritMedian": opt_f64_json(a.x_crit_median),
+            "gammaMedian": opt_f64_json(a.gamma_median),
+        })
     };
 
-    let ising_cvm_pts_json: Vec<String> = ising_cvm_f_pts.iter().map(|&(b, fe, fbp, fc4, fq3, ebp, ec4, eq3)| {
-        format!("{{\"beta\":{},\"fExact12\":{},\"fBethe\":{},\"fCvmC4\":{},\"fCvmQ3\":{},\"errBethe\":{},\"errCvmC4\":{},\"errCvmQ3\":{}}}",
-            fmt_f(b), fmt_f(fe), fmt_f(fbp), fmt_f(fc4), fmt_f(fq3), fmt_f(ebp), fmt_f(ec4), fmt_f(eq3))
-    }).collect();
+    let ising_cvm_pts_json: Vec<Value> = ising_cvm_f_pts
+        .iter()
+        .map(|&(b, fe, fbp, fc4, fq3, ebp, ec4, eq3)| {
+            json!({
+                "beta": b,
+                "fExact12": fe,
+                "fBethe": fbp,
+                "fCvmC4": fc4,
+                "fCvmQ3": fq3,
+                "errBethe": ebp,
+                "errCvmC4": ec4,
+                "errCvmQ3": eq3,
+            })
+        })
+        .collect();
 
-    let p3_cvm_pts_json: Vec<String> = p3_cvm_f_pts.iter().map(|&(b, fe, fbp, fc4, ebp, ec4)| {
-        format!("{{\"beta\":{},\"fExact12\":{},\"fBethe\":{},\"fCvmC4\":{},\"errBethe\":{},\"errCvmC4\":{}}}",
-            fmt_f(b), fmt_f(fe), fmt_f(fbp), fmt_f(fc4), fmt_f(ebp), fmt_f(ec4))
-    }).collect();
+    let p3_cvm_pts_json: Vec<Value> = p3_cvm_f_pts
+        .iter()
+        .map(|&(b, fe, fbp, fc4, ebp, ec4)| {
+            json!({
+                "beta": b,
+                "fExact12": fe,
+                "fBethe": fbp,
+                "fCvmC4": fc4,
+                "errBethe": ebp,
+                "errCvmC4": ec4,
+            })
+        })
+        .collect();
 
-    let bp_json: Vec<String> = bp_points.iter().map(|pt| {
-        format!("{{\"beta\":{},\"ferroWiredMCore\":{},\"ferroFreeMCore\":{},\"sgLinearGrowthRate\":{},\"sgQEaCore\":{},\"sgBpVarHCore\":{},\"betheSgGrowthRate\":{},\"regime\":\"{}\"}}",
-            fmt_f(pt.beta), fmt_f(pt.ferro_wired_m_core), fmt_f(pt.ferro_free_m_core),
-            fmt_f(pt.sg_linear_growth_rate), fmt_f(pt.sg_q_ea_core), fmt_f(pt.sg_bp_var_h_core),
-            fmt_f(pt.bethe_sg_growth_rate), pt.regime)
-    }).collect();
+    let bp_json: Vec<Value> = bp_points
+        .iter()
+        .map(|pt| {
+            json!({
+                "beta": pt.beta,
+                "ferroWiredMCore": pt.ferro_wired_m_core,
+                "ferroFreeMCore": pt.ferro_free_m_core,
+                "sgLinearGrowthRate": pt.sg_linear_growth_rate,
+                "sgQEaCore": pt.sg_q_ea_core,
+                "sgBpVarHCore": pt.sg_bp_var_h_core,
+                "betheSgGrowthRate": pt.bethe_sg_growth_rate,
+                "regime": pt.regime,
+            })
+        })
+        .collect();
 
     // Rigorous bounds from Vibe.SingleShotExpanderSoundnessRadius3QuotientsAndLoopyBetaF
     let u4 = 237_833_635_627_383.0f64 / 20_779_385_000_000.0f64;
@@ -2642,168 +2689,114 @@ fn run_all(smoke: bool) -> String {
     let beta_lro_upper_ising = 0.5 * (2.0 * mu_cut - 1.0).ln();
     let beta_lro_upper_p3 = (3.0 * mu_cut - 2.0).ln();
 
+    let report = json!({
+        "mode": mode,
+        "wallMs": wall_ms,
+        "part1Radius4Quotients": {
+            "universalCoverCliques": [1, 24, 96, 96, 0],
+            "universalCoverShells": [1, 24, 456, 8376, 153192, 2800344],
+            "universalCoverB3": 8857,
+            "universalCoverB4": 162049,
+            "volumeGrowthLambda": lam_vol,
+            "congruenceLadder": ladder_json,
+            "b4O5F23IndependentAudit": {
+                "nSites": b4_f23_check.n_sites,
+                "s4ToS4Edges": b4_f23_check.s4_to_s4_edges,
+                "undirected4CyclesOrigin": b4_f23_check.undirected_4cycles_origin,
+                "undirected6CyclesOrigin": b4_f23_check.undirected_6cycles_origin,
+                "undirected8CyclesOrigin": b4_f23_check.undirected_8cycles_origin,
+            },
+        },
+        "part2Order12SeriesAndCvm": {
+            "totalStarTopologiesMLe12": stars.len(),
+            "nonzero3434StarTopologies": nonzero_3434,
+            "simpleCyclesPerSite": [
+                cyc_per_site[4], cyc_per_site[6], cyc_per_site[8], cyc_per_site[10], cyc_per_site[12]
+            ],
+            "simpleCyclesThroughOrigin": [
+                cyc_per_site[4] * 4, cyc_per_site[6] * 6, cyc_per_site[8] * 8,
+                cyc_per_site[10] * 10, cyc_per_site[12] * 12
+            ],
+            "z2Validation": {
+                "isingChi": poly_json(&z2_chi),
+                "isingLnzScaled27720": poly_json(&z2_ising_lnz),
+                "sgChi": poly_json(&z2_chi_sg),
+                "isingDlogPade": ser_ana(&z2_ana),
+                "exactOnsagerVc": 2.0f64.sqrt() - 1.0,
+            },
+            "betheT24Baseline": {
+                "chi": poly_json(&bethe_chi),
+                "betaUIsing": beta_u_bethe,
+                "betaFKFreePotts3": beta_p3_bethe,
+                "betaSg": beta_sg_bethe,
+            },
+            "ising3434": {
+                "chi": poly_json(&h_chi_ising),
+                "invChi": poly_json(&h_ising_inv_chi),
+                "lnzScaled27720": poly_json(&h_ising_lnz),
+                "analysis": ser_ana(&ising_ana),
+                "betaChiExtrapolated": opt_f64_json(beta_chi_ising),
+            },
+            "potts33434": {
+                "chi": poly_json(&h_chi_p3),
+                "invChi": poly_json(&h_p3_inv_chi),
+                "lnzScaled27720": poly_json(&h_p3_lnz),
+                "analysis": ser_ana(&p3_ana),
+                "betaChiExtrapolated": opt_f64_json(beta_chi_p3),
+            },
+            "kikuchiCvm24Cell": {
+                "isingBetaBethe": beta_u_bethe,
+                "isingBetaCvmC4": ising_beta_cvm_c4,
+                "isingBetaCvmQ3": ising_beta_cvm_q3,
+                "potts3BetaBethe": beta_p3_bethe,
+                "potts3BetaCvmC4": potts3_beta_cvm_c4,
+                "isingFreeEnergyPoints": ising_cvm_pts_json,
+                "potts3FreeEnergyPoints": p3_cvm_pts_json,
+            },
+        },
+        "part3SpinGlassAndPhaseDiagram": {
+            "sg3434": {
+                "chiSgW": poly_json(&h_chi_sg),
+                "invChiSgW": poly_json(&h_sg_inv_chi),
+                "analysis": ser_ana(&sg_ana),
+                "betaSgExtrapolated": opt_f64_json(beta_sg_loopy),
+                "loopShiftOverBethe": opt_f64_json(beta_sg_loopy - beta_sg_bethe),
+            },
+            "cavityBpO5F11B3": {
+                "nSites": b3_f11.n_sites,
+                "coreB2Sites": 481,
+                "ferroFreeScopeNote": "ferroFreeMCore is finite-ball B_3(O^+(5, F_11)) loopy BP with free boundary (distinct from infinite-volume free-boundary magnetization)",
+                "points": bp_json,
+            },
+            "phaseDiagramSummary": {
+                "isingBetaULowerSaw4": (500.0f64 / 11493.0).atanh(),
+                "isingBetaChiOrder12": opt_f64_json(beta_chi_ising),
+                "isingBetaCvmQ3": ising_beta_cvm_q3,
+                "isingBetaFkFreeUpperU4": beta_fk_free_upper_ising,
+                "isingBetaSgBethe": beta_sg_bethe,
+                "isingBetaSgOrder12": opt_f64_json(beta_sg_loopy),
+                "isingBetaFLroUpperPeierls": beta_lro_upper_ising,
+                "potts3BetaChiOrder12": opt_f64_json(beta_chi_p3),
+                "potts3BetaCvmC4": potts3_beta_cvm_c4,
+                "potts3BetaFkFreeUpperU4": beta_fk_free_upper_p3,
+                "potts3BetaFLroUpperPeierls": beta_lro_upper_p3,
+                "tierCCaveat": "Exact single-point analytic beta_f^LRO on infinite loopy {3,4,3,4} remains open inside the rigorous (beta_u, beta_Peierls] bracket",
+            },
+        },
+    });
+
     format!(
-        "{{\
-\"mode\":\"{}\",\
-\"wallMs\":{},\
-\"part1Radius4Quotients\":{{\
-\"universalCoverCliques\":[1,24,96,96,0],\
-\"universalCoverShells\":[1,24,456,8376,153192,2800344],\
-\"universalCoverB3\":8857,\
-\"universalCoverB4\":162049,\
-\"volumeGrowthLambda\":{},\
-\"congruenceLadder\":[{}],\
-\"b4O5F23IndependentAudit\":{{\
-\"nSites\":{},\
-\"s4ToS4Edges\":{},\
-\"undirected4CyclesOrigin\":{},\
-\"undirected6CyclesOrigin\":{},\
-\"undirected8CyclesOrigin\":{}\
-}}\
-}},\
-\"part2Order12SeriesAndCvm\":{{\
-\"totalStarTopologiesMLe12\":{},\
-\"nonzero3434StarTopologies\":{},\
-\"simpleCyclesPerSite\":[{},{},{},{},{}],\
-\"simpleCyclesThroughOrigin\":[{},{},{},{},{}],\
-\"z2Validation\":{{\
-\"isingChi\":{},\
-\"isingLnzScaled27720\":{},\
-\"sgChi\":{},\
-\"isingDlogPade\":{},\
-\"exactOnsagerVc\":{}\
-}},\
-\"betheT24Baseline\":{{\
-\"chi\":{},\
-\"betaUIsing\":{},\
-\"betaFKFreePotts3\":{},\
-\"betaSg\":{}\
-}},\
-\"ising3434\":{{\
-\"chi\":{},\
-\"invChi\":{},\
-\"lnzScaled27720\":{},\
-\"analysis\":{},\
-\"betaChiExtrapolated\":{}\
-}},\
-\"potts33434\":{{\
-\"chi\":{},\
-\"invChi\":{},\
-\"lnzScaled27720\":{},\
-\"analysis\":{},\
-\"betaChiExtrapolated\":{}\
-}},\
-\"kikuchiCvm24Cell\":{{\
-\"isingBetaBethe\":{},\
-\"isingBetaCvmC4\":{},\
-\"isingBetaCvmQ3\":{},\
-\"potts3BetaBethe\":{},\
-\"potts3BetaCvmC4\":{},\
-\"isingFreeEnergyPoints\":[{}],\
-\"potts3FreeEnergyPoints\":[{}]\
-}}\
-}},\
-\"part3SpinGlassAndPhaseDiagram\":{{\
-\"sg3434\":{{\
-\"chiSgW\":{},\
-\"invChiSgW\":{},\
-\"analysis\":{},\
-\"betaSgExtrapolated\":{},\
-\"loopShiftOverBethe\":{}\
-}},\
-\"cavityBpO5F11B3\":{{\
-\"nSites\":{},\
-\"coreB2Sites\":481,\
-\"ferroFreeScopeNote\":\"ferroFreeMCore is finite-ball B_3(O^+(5, F_11)) loopy BP with free boundary (distinct from infinite-volume free-boundary magnetization)\",\
-\"points\":[{}]\
-}},\
-\"phaseDiagramSummary\":{{\
-\"isingBetaULowerSaw4\":{},\
-\"isingBetaChiOrder12\":{},\
-\"isingBetaCvmQ3\":{},\
-\"isingBetaFkFreeUpperU4\":{},\
-\"isingBetaSgBethe\":{},\
-\"isingBetaSgOrder12\":{},\
-\"isingBetaFLroUpperPeierls\":{},\
-\"potts3BetaChiOrder12\":{},\
-\"potts3BetaCvmC4\":{},\
-\"potts3BetaFkFreeUpperU4\":{},\
-\"potts3BetaFLroUpperPeierls\":{},\
-\"tierCCaveat\":\"Exact single-point analytic beta_f^LRO on infinite loopy {{3,4,3,4}} remains open inside the rigorous (beta_u, beta_Peierls] bracket\"\
-}}\
-}}\
-}}\n",
-        mode,
-        fmt_f(wall_ms),
-        fmt_f(lam_vol),
-        ladder_json.join(","),
-        b4_f23_check.n_sites,
-        b4_f23_check.s4_to_s4_edges,
-        b4_f23_check.undirected_4cycles_origin,
-        b4_f23_check.undirected_6cycles_origin,
-        b4_f23_check.undirected_8cycles_origin,
-        stars.len(),
-        nonzero_3434,
-        cyc_per_site[4], cyc_per_site[6], cyc_per_site[8], cyc_per_site[10], cyc_per_site[12],
-        cyc_per_site[4] * 4, cyc_per_site[6] * 6, cyc_per_site[8] * 8, cyc_per_site[10] * 10, cyc_per_site[12] * 12,
-        poly_json(&z2_chi),
-        poly_json(&z2_ising_lnz),
-        poly_json(&z2_chi_sg),
-        ser_ana(&z2_ana),
-        fmt_f(2.0f64.sqrt() - 1.0),
-        poly_json(&bethe_chi),
-        fmt_f(beta_u_bethe),
-        fmt_f(beta_p3_bethe),
-        fmt_f(beta_sg_bethe),
-        poly_json(&h_chi_ising),
-        poly_json(&h_ising_inv_chi),
-        poly_json(&h_ising_lnz),
-        ser_ana(&ising_ana),
-        fmt_f(beta_chi_ising),
-        poly_json(&h_chi_p3),
-        poly_json(&h_p3_inv_chi),
-        poly_json(&h_p3_lnz),
-        ser_ana(&p3_ana),
-        fmt_f(beta_chi_p3),
-        fmt_f(beta_u_bethe),
-        fmt_f(ising_beta_cvm_c4),
-        fmt_f(ising_beta_cvm_q3),
-        fmt_f(beta_p3_bethe),
-        fmt_f(potts3_beta_cvm_c4),
-        ising_cvm_pts_json.join(","),
-        p3_cvm_pts_json.join(","),
-        poly_json(&h_chi_sg),
-        poly_json(&h_sg_inv_chi),
-        ser_ana(&sg_ana),
-        fmt_f(beta_sg_loopy),
-        fmt_f(beta_sg_loopy - beta_sg_bethe),
-        b3_f11.n_sites,
-        bp_json.join(","),
-        fmt_f((500.0f64 / 11493.0).atanh()),
-        fmt_f(beta_chi_ising),
-        fmt_f(ising_beta_cvm_q3),
-        fmt_f(beta_fk_free_upper_ising),
-        fmt_f(beta_sg_bethe),
-        fmt_f(beta_sg_loopy),
-        fmt_f(beta_lro_upper_ising),
-        fmt_f(beta_chi_p3),
-        fmt_f(potts3_beta_cvm_c4),
-        fmt_f(beta_fk_free_upper_p3),
-        fmt_f(beta_lro_upper_p3),
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize report")
     )
 }
 
+/// CLI entrypoint supporting `--mode smoke|full`, `--smoke`, `--full`, `--out <path>`.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<String> = None;
-    for i in 1..args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(args[i + 1].clone());
-        }
-    }
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
     let json = run_all(smoke);
-    if let Some(p) = out_path {
+    if let Some(p) = cli.out {
         let mut f = File::create(&p).expect("create output json");
         f.write_all(json.as_bytes()).expect("write output json");
     } else {

@@ -1,10 +1,13 @@
 [package]
 name = "dynamical-qec-gauge-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Exact GF(3) W(F_4)^+ symplectic holographic QEC, 3D octahedral GF(3) background-field gauge QCA, Witten-odd primitive flux selection, 4D simplicial Regge backreaction, and master physics ledger partition"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

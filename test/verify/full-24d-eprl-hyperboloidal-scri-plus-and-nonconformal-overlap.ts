@@ -63,6 +63,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 45_000
@@ -585,13 +586,7 @@ async function main(): Promise<void> {
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsMatch = cargoToml.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/)
-  assert(depsMatch !== null, 'Cargo.toml has [dependencies]')
-  const depsBody = depsMatch[1]!
-    .split('\n')
-    .map((l) => l.replace(/#.*$/, '').trim())
-    .filter((l) => l.length > 0)
-  assert(depsBody.length === 0, `Zero-dependency Rust crate required, found: ${depsBody.join(', ')}`)
+  assertCuratedRustCargoToml(cargoToml, 'full-24d-eprl-scri-overlap-rust/Cargo.toml')
 
   const rustMainSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustMainSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
@@ -838,8 +833,8 @@ async function main(): Promise<void> {
 
   logGate(
     'F24S-4',
-    'Zero-Dependency Rust Hygiene, < 1e-9 TS <-> Rust Parity, Lean 4.35.0 Hygiene, and Dossier Sync',
-    `Rust ${activeMode}=${rustPrimary.elapsedMs.toFixed(1)} ms, 0 deps, parity < ${PARITY_TOL.toExponential(0)}, 5/5 thm_f24s_* verified, 0 leaks, ${syncTokens.length}/${syncTokens.length} dossier tokens synced`,
+    'Curated-Deps Rust Hygiene, < 1e-9 TS <-> Rust Parity, Lean 4.35.0 Hygiene, and Dossier Sync',
+    `Rust ${activeMode}=${rustPrimary.elapsedMs.toFixed(1)} ms, curated Cargo deps, parity < ${PARITY_TOL.toExponential(0)}, 5/5 thm_f24s_* verified, 0 leaks, ${syncTokens.length}/${syncTokens.length} dossier tokens synced`,
     t4,
   )
 

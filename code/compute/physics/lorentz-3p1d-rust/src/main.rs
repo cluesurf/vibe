@@ -1,14 +1,20 @@
-use std::collections::{HashSet, VecDeque};
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::rng::DetRng;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use std::collections::{BTreeSet, VecDeque};
 use std::f64::consts::PI;
 use std::fs;
 use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// Phase 8 Frontier 1 (U3): Live 3+1D Lorentz Dispersion, Boost Invariance & W(F_4) Foliation Engine
+// Live 3+1D Lorentz Dispersion, Boost Invariance & W(F_4) Foliation Engine
 //
-// Pure Rust standard library + std::thread (zero external dependencies for offline portability).
 // Compares 4D D_4 (24 nearest neighbors; exact O(k^2) + O(k^4) isotropy) against hypercubic Z^4
 // (8 nearest neighbors; O(k^2) anisotropy) across:
 //   1. Exact 3+1D discrete dispersion (4D Wick-rotated + 3D D_4-slice + Cayley vs Yoshida-4 time)
@@ -32,6 +38,28 @@ impl LatticeKind {
     }
 }
 
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Execution mode (--mode smoke|full)
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Optional JSON output path
+    #[arg(long)]
+    out: Option<String>,
+    /// Optional thread count override
+    #[arg(long)]
+    threads: Option<usize>,
+    /// Optional grid size L override
+    #[arg(long)]
+    grid: Option<usize>,
+}
+
 struct Config {
     smoke: bool,
     out_path: Option<String>,
@@ -42,54 +70,28 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<String> = None;
-    let mut threads_override: Option<usize> = None;
-    let mut grid_override: Option<usize> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_path = Some(args[i + 1].clone());
-                    i += 1;
-                }
-            }
-            "--threads" => {
-                if i + 1 < args.len() {
-                    if let Ok(t) = args[i + 1].parse::<usize>() {
-                        threads_override = Some(t.max(1));
-                    }
-                    i += 1;
-                }
-            }
-            "--grid" => {
-                if i + 1 < args.len() {
-                    if let Ok(g) = args[i + 1].parse::<usize>() {
-                        grid_override = Some(g.max(12));
-                    }
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
-
+    let cli = CliArgs::parse();
+    let smoke = if cli.smoke {
+        true
+    } else if cli.full {
+        false
+    } else {
+        cli.mode
+            .as_deref()
+            .map(|m| m.eq_ignore_ascii_case("smoke"))
+            .unwrap_or(false)
+    };
     let avail = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4);
-    let threads = threads_override.unwrap_or(avail.min(16));
-    let grid_l = grid_override.unwrap_or(if smoke { 16 } else { 32 });
+    let threads = cli.threads.map(|t| t.max(1)).unwrap_or(avail.min(16));
+    let grid_l = cli.grid.map(|g| g.max(12)).unwrap_or(if smoke { 16 } else { 32 });
     let steps = if smoke { 40 } else { 100 };
     let wf4_trials = if smoke { 64 } else { 512 };
 
     Config {
         smoke,
-        out_path,
+        out_path: cli.out,
         threads,
         grid_l,
         steps,
@@ -187,6 +189,7 @@ fn yoshida_cayley_omega(dt: f64, energy: f64) -> f64 {
     (2.0 / dt) * (2.0 * (w1 * x).atan() + (w0 * x).atan())
 }
 
+#[derive(Serialize)]
 struct DispersionRow {
     ka: f64,
     d4_spatial_vg_aniso: f64,
@@ -197,6 +200,7 @@ struct DispersionRow {
     suppression_wick: f64,
 }
 
+#[derive(Serialize)]
 struct TemporalRow {
     dt: f64,
     cayley_err: f64,
@@ -792,30 +796,13 @@ fn benchmark_boosted_wavepackets(cfg: &Config) -> Vec<BoostRunResult> {
         }
     }
 
-    let n_threads = cfg.threads.min(tasks.len()).max(1);
-    let chunk_size = (tasks.len() + n_threads - 1) / n_threads;
     let l = cfg.grid_l;
     let steps = cfg.steps;
 
-    let mut all_results: Vec<BoostRunResult> = Vec::with_capacity(tasks.len());
-    thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for chunk in tasks.chunks(chunk_size) {
-            let handle = scope.spawn(move || {
-                let mut local = Vec::with_capacity(chunk.len());
-                for &(kind, dir, label, v) in chunk {
-                    local.push(run_single_boost_sim(
-                        kind, l, steps, dt, mass, dir, label, v,
-                    ));
-                }
-                local
-            });
-            handles.push(handle);
-        }
-        for h in handles {
-            all_results.extend(h.join().expect("boost worker thread panicked"));
-        }
-    });
+    let mut all_results: Vec<BoostRunResult> = tasks
+        .into_par_iter()
+        .map(|(kind, dir, label, v)| run_single_boost_sim(kind, l, steps, dt, mass, dir, label, v))
+        .collect();
 
     // Normalize gamma_clock and gamma_lab by each (lattice, dir) v = 0 rest-frame clock rate
     // so 3D Gaussian zero-point confinement energy cancels cleanly in the time-dilation ratio.
@@ -906,7 +893,7 @@ fn generate_wf4_group() -> Vec<Mat4x4I> {
         [0, 0, 0, 2],
     ];
 
-    let mut seen: HashSet<Mat4x4I> = HashSet::with_capacity(1200);
+    let mut seen: BTreeSet<Mat4x4I> = BTreeSet::new();
     let mut queue: VecDeque<Mat4x4I> = VecDeque::with_capacity(1200);
     let mut group: Vec<Mat4x4I> = Vec::with_capacity(1152);
     seen.insert(id);
@@ -946,23 +933,7 @@ fn frob_norm(m: &[[f64; 4]; 4]) -> f64 {
     s.sqrt()
 }
 
-struct SplitMix64 {
-    state: u64,
-}
-
-impl SplitMix64 {
-    fn new(seed: u64) -> Self {
-        Self { state: seed }
-    }
-    fn next_u64(&mut self) -> u64 {
-        self.state = self.state.wrapping_add(0x9e3779b97f4a7c15);
-        let mut z = self.state;
-        z = (z ^ (z >> 30)).wrapping_mul(0xbf58476d1ce4e5b9);
-        z = (z ^ (z >> 27)).wrapping_mul(0x94d049bb133111eb);
-        z ^ (z >> 31)
-    }
-}
-
+#[derive(Serialize)]
 struct FoliationRow {
     horizon_n: usize,
     rms_frob: f64,
@@ -1015,53 +986,38 @@ fn benchmark_wf4_foliation(cfg: &Config) -> FoliationSummary {
     };
 
     let trials = cfg.wf4_trials;
-    let n_threads = cfg.threads.min(trials).max(1);
     let mut rows = Vec::with_capacity(horizons.len());
 
     for &h_n in horizons {
-        let mut sum_sq = 0.0_f64;
-        thread::scope(|scope| {
-            let chunk = (trials + n_threads - 1) / n_threads;
-            let mut handles = Vec::with_capacity(n_threads);
-            let t_ref = &tensors;
-            for tid in 0..n_threads {
-                let start = tid * chunk;
-                let end = (start + chunk).min(trials);
-                if start >= end {
-                    continue;
-                }
-                handles.push(scope.spawn(move || {
-                    let mut local_sq = 0.0_f64;
-                    for tr in start..end {
-                        let seed = ((h_n as u64) << 32) ^ ((tr as u64).wrapping_mul(0x517cc1b727220a95)) ^ 0x123456789abcdef0;
-                        let mut rng = SplitMix64::new(seed);
-                        let mut acc = [[0.0_f64; 4]; 4];
-                        for _ in 0..h_n {
-                            let idx = (rng.next_u64() as usize) % t_ref.len();
-                            let t = &t_ref[idx];
-                            for i in 0..4 {
-                                for j in 0..4 {
-                                    acc[i][j] += t[i][j];
-                                }
-                            }
+        let t_ref = &tensors;
+        let sum_sq: f64 = (0..trials)
+            .into_par_iter()
+            .map(|tr| {
+                let seed = ((h_n as u64) << 32)
+                    ^ ((tr as u64).wrapping_mul(0x517cc1b727220a95))
+                    ^ 0x123456789abcdef0;
+                let mut rng = DetRng::from_seed_u64(seed);
+                let mut acc = [[0.0_f64; 4]; 4];
+                for _ in 0..h_n {
+                    let idx = (rng.next_u64() as usize) % t_ref.len();
+                    let t = &t_ref[idx];
+                    for i in 0..4 {
+                        for j in 0..4 {
+                            acc[i][j] += t[i][j];
                         }
-                        let inv_n = 1.0 / (h_n as f64);
-                        let mut f2 = 0.0_f64;
-                        for row in &acc {
-                            for &v in row {
-                                let av = v * inv_n;
-                                f2 += av * av;
-                            }
-                        }
-                        local_sq += f2;
                     }
-                    local_sq
-                }));
-            }
-            for h in handles {
-                sum_sq += h.join().expect("foliation worker thread panicked");
-            }
-        });
+                }
+                let inv_n = 1.0 / (h_n as f64);
+                let mut f2 = 0.0_f64;
+                for row in &acc {
+                    for &v in row {
+                        let av = v * inv_n;
+                        f2 += av * av;
+                    }
+                }
+                f2
+            })
+            .sum();
 
         let rms_frob = (sum_sq / (trials as f64)).sqrt();
         let theory_rms = (12.0 / (h_n as f64)).sqrt();
@@ -1091,24 +1047,6 @@ fn benchmark_wf4_foliation(cfg: &Config) -> FoliationSummary {
 // 4. Deterministic JSON Serialization & CLI Entrypoint
 // =================================================================================================
 
-#[inline]
-fn clean_zero(v: f64) -> f64 {
-    if v.abs() < 1e-15 {
-        0.0
-    } else {
-        v
-    }
-}
-
-#[inline]
-fn clean_neg_zero(v: f64) -> f64 {
-    if v == 0.0 {
-        0.0
-    } else {
-        v
-    }
-}
-
 fn format_json(
     cfg: &Config,
     elapsed_ms: f64,
@@ -1116,94 +1054,50 @@ fn format_json(
     boosts: &[BoostRunResult],
     fol: &FoliationSummary,
 ) -> String {
-    let mut s = String::with_capacity(16384);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", if cfg.smoke { "smoke" } else { "full" }));
-    s.push_str(&format!("  \"grid_l\": {},\n", cfg.grid_l));
-    s.push_str(&format!("  \"steps\": {},\n", cfg.steps));
-    s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"elapsed_ms\": {:.2},\n", clean_zero(elapsed_ms)));
-
-    s.push_str("  \"dispersion\": {\n");
-    s.push_str(&format!("    \"d4_spatial_slope\": {:.6},\n", clean_zero(disp.d4_spatial_slope)));
-    s.push_str(&format!("    \"z4_spatial_slope\": {:.6},\n", clean_zero(disp.z4_spatial_slope)));
-    s.push_str(&format!("    \"d4_wick_slope\": {:.6},\n", clean_zero(disp.d4_wick_slope)));
-    s.push_str(&format!("    \"z4_wick_slope\": {:.6},\n", clean_zero(disp.z4_wick_slope)));
-    s.push_str(&format!("    \"cayley_temporal_slope\": {:.6},\n", clean_zero(disp.cayley_slope)));
-    s.push_str(&format!("    \"yoshida4_temporal_slope\": {:.6},\n", clean_zero(disp.yoshida_slope)));
-    s.push_str("    \"anisotropy_rows\": [\n");
-    for (idx, r) in disp.rows.iter().enumerate() {
-        let comma = if idx + 1 < disp.rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"ka\": {:.8e}, \"d4_spatial_vg_aniso\": {:.8e}, \"z4_spatial_vg_aniso\": {:.8e}, \"d4_wick_vg_aniso\": {:.8e}, \"z4_wick_vg_aniso\": {:.8e}, \"suppression_spatial\": {:.6e}, \"suppression_wick\": {:.6e}}}{}\n",
-            clean_neg_zero(r.ka),
-            clean_neg_zero(r.d4_spatial_vg_aniso),
-            clean_neg_zero(r.z4_spatial_vg_aniso),
-            clean_neg_zero(r.d4_wick_vg_aniso),
-            clean_neg_zero(r.z4_wick_vg_aniso),
-            clean_neg_zero(r.suppression_spatial),
-            clean_neg_zero(r.suppression_wick),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"temporal_rows\": [\n");
-    for (idx, r) in disp.temporal_rows.iter().enumerate() {
-        let comma = if idx + 1 < disp.temporal_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"dt\": {:.6}, \"cayley_err\": {:.8e}, \"yoshida_err\": {:.8e}, \"cayley_unitarity_err\": {:.3e}, \"yoshida_unitarity_err\": {:.3e}}}{}\n",
-            clean_zero(r.dt),
-            clean_neg_zero(r.cayley_err),
-            clean_neg_zero(r.yoshida_err),
-            clean_neg_zero(r.cayley_unitarity_err),
-            clean_neg_zero(r.yoshida_unitarity_err),
-            comma
-        ));
-    }
-    s.push_str("    ]\n  },\n");
-
-    s.push_str("  \"boost_wavepackets\": [\n");
-    for (idx, r) in boosts.iter().enumerate() {
-        let comma = if idx + 1 < boosts.len() { "," } else { "" };
-        s.push_str(&format!(
-            "    {{\"lattice\": \"{}\", \"dir\": \"{}\", \"v_target\": {:.2}, \"gamma_target\": {:.6}, \"v_measured\": {:.6}, \"gamma_clock_measured\": {:.6}, \"gamma_lab_measured\": {:.6}, \"contraction_ratio\": {:.6}, \"contraction_target\": {:.6}, \"mass_shell_rel_residual\": {:.6e}, \"energy_rel_drift\": {:.6e}}}{}\n",
-            r.lattice.label(),
-            r.dir_label,
-            clean_zero(r.v_target),
-            clean_zero(r.gamma_target),
-            clean_zero(r.v_measured),
-            clean_zero(r.gamma_clock_measured),
-            clean_zero(r.gamma_lab_measured),
-            clean_zero(r.contraction_ratio),
-            clean_zero(r.contraction_target),
-            clean_neg_zero(r.mass_shell_rel_residual),
-            clean_neg_zero(r.energy_rel_drift),
-            comma
-        ));
-    }
-    s.push_str("  ],\n");
-
-    s.push_str("  \"wf4_foliation\": {\n");
-    s.push_str(&format!("    \"wf4_order\": {},\n", fol.wf4_order));
-    s.push_str(&format!("    \"exact_orbit_mean_frob\": {:.6e},\n", clean_neg_zero(fol.exact_orbit_mean_frob)));
-    s.push_str(&format!("    \"single_slice_frob\": {:.6},\n", clean_zero(fol.single_slice_frob)));
-    s.push_str(&format!("    \"ensemble_slope\": {:.6},\n", clean_zero(fol.ensemble_slope)));
-    s.push_str("    \"rows\": [\n");
-    for (idx, r) in fol.rows.iter().enumerate() {
-        let comma = if idx + 1 < fol.rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"horizon_n\": {}, \"rms_frob\": {:.6}, \"theory_rms\": {:.6}, \"fixed_floor\": {:.6}, \"suppression_vs_fixed\": {:.4}}}{}\n",
-            r.horizon_n,
-            clean_zero(r.rms_frob),
-            clean_zero(r.theory_rms),
-            clean_zero(r.fixed_floor),
-            clean_zero(r.suppression_vs_fixed),
-            comma
-        ));
-    }
-    s.push_str("    ]\n  }\n");
-    s.push_str("}\n");
-    s
+    let boost_rows: Vec<serde_json::Value> = boosts
+        .iter()
+        .map(|r| {
+            serde_json::json!({
+                "lattice": r.lattice.label(),
+                "dir": r.dir_label,
+                "v_target": r.v_target,
+                "gamma_target": r.gamma_target,
+                "v_measured": r.v_measured,
+                "gamma_clock_measured": r.gamma_clock_measured,
+                "gamma_lab_measured": r.gamma_lab_measured,
+                "contraction_ratio": r.contraction_ratio,
+                "contraction_target": r.contraction_target,
+                "mass_shell_rel_residual": r.mass_shell_rel_residual,
+                "energy_rel_drift": r.energy_rel_drift
+            })
+        })
+        .collect();
+    let report = serde_json::json!({
+        "mode": if cfg.smoke { "smoke" } else { "full" },
+        "grid_l": cfg.grid_l,
+        "steps": cfg.steps,
+        "threads": cfg.threads,
+        "elapsed_ms": elapsed_ms,
+        "dispersion": {
+            "d4_spatial_slope": disp.d4_spatial_slope,
+            "z4_spatial_slope": disp.z4_spatial_slope,
+            "d4_wick_slope": disp.d4_wick_slope,
+            "z4_wick_slope": disp.z4_wick_slope,
+            "cayley_temporal_slope": disp.cayley_slope,
+            "yoshida4_temporal_slope": disp.yoshida_slope,
+            "anisotropy_rows": disp.rows,
+            "temporal_rows": disp.temporal_rows
+        },
+        "boost_wavepackets": boost_rows,
+        "wf4_foliation": {
+            "wf4_order": fol.wf4_order,
+            "exact_orbit_mean_frob": fol.exact_orbit_mean_frob,
+            "single_slice_frob": fol.single_slice_frob,
+            "ensemble_slope": fol.ensemble_slope,
+            "rows": fol.rows
+        }
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {

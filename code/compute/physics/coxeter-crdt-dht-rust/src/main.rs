@@ -1,7 +1,13 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::d4::dot4_i32 as dot4;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::fs;
 use std::path::Path;
 use std::time::Instant;
@@ -39,10 +45,6 @@ fn build_d4_roots() -> [[i32; 4]; 24] {
         }
     }
     out
-}
-
-fn dot4(u: [i32; 4], v: [i32; 4]) -> i32 {
-    u[0] * v[0] + u[1] * v[1] + u[2] * v[2] + u[3] * v[3]
 }
 
 fn slot_bank(slot: usize) -> usize {
@@ -1022,6 +1024,7 @@ impl PointerArenaCrdt {
     }
 }
 
+#[derive(Serialize)]
 struct C6EdgeCaseAudit {
     move_under_deleted_keeps_live: bool,
     move_deleted_child_no_resurrect: bool,
@@ -1097,6 +1100,7 @@ fn run_c6_edge_case_audit() -> C6EdgeCaseAudit {
     }
 }
 
+#[derive(Serialize)]
 struct SecStressMetrics {
     replica_count: usize,
     total_unique_ops: usize,
@@ -1275,6 +1279,7 @@ fn run_sec_stress(fuzz_moves: usize) -> SecStressMetrics {
     }
 }
 
+#[derive(Serialize)]
 struct CrdtScaleRow {
     n: usize,
     graft_batches: usize,
@@ -1722,7 +1727,9 @@ fn route_coxeter_ball(
     }
 }
 
+#[derive(Serialize)]
 struct OverlayChurnRow {
+    #[serde(rename = "scale")]
     scale_label: String,
     topology: String,
     peer_count: usize,
@@ -2417,92 +2424,35 @@ fn format_json(
     crdt_scales: &[CrdtScaleRow],
     overlay_rows: &[OverlayChurnRow],
 ) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"v2\",\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_ms\": {wall_ms:.2},\n"));
-    s.push_str("  \"geometry_commuting_squares\": {\n");
-    s.push_str(&format!("    \"total_commuting_pairs\": {},\n", comm.total_commuting_pairs));
-    s.push_str(&format!("    \"cross_bank_downward_pairs\": {},\n", comm.cross_bank_downward_pairs));
-    s.push_str(&format!("    \"intra_bank_downward_pairs\": {},\n", comm.intra_bank_downward_pairs));
-    s.push_str(&format!("    \"two_hop_endpoint_exact\": {},\n", comm.two_hop_endpoint_exact));
-    s.push_str(&format!("    \"two_hop_intermediates_distinct\": {},\n", comm.two_hop_intermediates_distinct));
-    s.push_str(&format!("    \"orthogonal_pairs_checked\": {},\n", comm.orthogonal_pairs_checked));
-    s.push_str(&format!("    \"all_orthogonal_have_four_detours\": {},\n", comm.all_orthogonal_have_four_detours));
-    s.push_str(&format!("    \"four_hop_detour_exact\": {},\n", comm.four_hop_detour_exact));
-    s.push_str(&format!("    \"b2_shells\": {:?},\n", b2_shells));
-    s.push_str(&format!("    \"b3_shells\": {:?}\n", b3_shells));
-    s.push_str("  },\n");
-
-    s.push_str("  \"crdt_delete_and_fanout_audit\": {\n");
-    s.push_str(&format!("    \"move_under_deleted_keeps_live\": {},\n", c6.move_under_deleted_keeps_live));
-    s.push_str(&format!("    \"move_deleted_child_no_resurrect\": {},\n", c6.move_deleted_child_no_resurrect));
-    s.push_str(&format!("    \"graft_deleted_node_no_resurrect\": {},\n", c6.graft_deleted_node_no_resurrect));
-    s.push_str(&format!("    \"fanout_18_active_count\": {},\n", c6.fanout_18_active_count));
-    s.push_str(&format!("    \"fanout_18_dropped_nodes\": {},\n", c6.fanout_18_dropped_nodes));
-    s.push_str(&format!("    \"fanout_18_active_base\": {},\n", c6.fanout_18_active_base));
-    s.push_str(&format!("    \"four_replica_adversarial_converged\": {},\n", c6.four_replica_adversarial_converged));
-    s.push_str(&format!("    \"neg_ctrl_skip_cascade_corrupted\": {}\n", c6.neg_ctrl_skip_cascade_corrupted));
-    s.push_str("  },\n");
-
-    s.push_str("  \"crdt_sec_stress\": {\n");
-    s.push_str(&format!("    \"replica_count\": {},\n", sec.replica_count));
-    s.push_str(&format!("    \"total_unique_ops\": {},\n", sec.total_unique_ops));
-    s.push_str(&format!("    \"deliveries_tested\": {},\n", sec.deliveries_tested));
-    s.push_str(&format!("    \"all_byte_identical\": {},\n", sec.all_byte_identical));
-    s.push_str(&format!("    \"common_digest_hex\": \"{}\",\n", sec.common_digest_hex));
-    s.push_str(&format!("    \"active_count\": {},\n", sec.active_count));
-    s.push_str(&format!("    \"hole_count\": {},\n", sec.hole_count));
-    s.push_str(&format!("    \"total_cycles_found\": {},\n", sec.total_cycles_found));
-    s.push_str(&format!("    \"cycles_prevented_per_replica\": {},\n", sec.cycles_prevented_per_replica));
-    s.push_str(&format!("    \"non_conflicting_inserts_lost\": {},\n", sec.non_conflicting_inserts_lost));
-    s.push_str(&format!("    \"incomparable_graft_physical_moves\": {},\n", sec.incomparable_graft_physical_moves));
-    s.push_str(&format!("    \"hole_skipping_parity_exact\": {},\n", sec.hole_skipping_parity_exact));
-    s.push_str(&format!("    \"neg_ctrl_unguarded_cycles\": {},\n", sec.neg_ctrl_unguarded_cycles));
-    s.push_str(&format!("    \"neg_ctrl_arrival_order_diverged\": {}\n", sec.neg_ctrl_arrival_order_diverged));
-    s.push_str("  },\n");
-
-    s.push_str("  \"crdt_tree_scaling\": [\n");
-    for (i, r) in crdt_scales.iter().enumerate() {
-        let comma = if i + 1 < crdt_scales.len() { "," } else { "" };
-        s.push_str(&format!(
-            "    {{\"n\": {}, \"graft_batches\": {}, \"grafted_nodes_total\": {}, \"crdt_physical_moves\": {}, \"pointer_arena_physical_moves\": {}, \"sorted_array_bulk_splice_moves\": {}, \"mean_pointer_ancestry_hops\": {:.3}, \"coxeter_ancestry_checks\": {}, \"ancestry_parity_exact\": {}, \"materialize_ms\": {:.3}, \"nxtdex_cpu_scan_slots\": {}, \"graft_commutativity_exact\": {}, \"cycles_found\": {}, \"holes_released\": {}, \"hole_queries_tested\": {}, \"nxtdex_success\": {}, \"prvdex_success\": {}, \"naive_nxtcd_eligible\": {}, \"naive_nxtcd_failures\": {}}}{comma}\n",
-            r.n, r.graft_batches, r.grafted_nodes_total, r.crdt_physical_moves,
-            r.pointer_arena_physical_moves, r.sorted_array_bulk_splice_moves,
-            r.mean_pointer_ancestry_hops, r.coxeter_ancestry_checks, r.ancestry_parity_exact,
-            r.materialize_ms, r.nxtdex_cpu_scan_slots,
-            r.graft_commutativity_exact, r.cycles_found, r.holes_released, r.hole_queries_tested,
-            r.nxtdex_success, r.prvdex_success, r.naive_nxtcd_eligible, r.naive_nxtcd_failures
-        ));
-    }
-    s.push_str("  ],\n");
-
-    s.push_str("  \"overlay_churn_benchmarks\": [\n");
-    for (i, r) in overlay_rows.iter().enumerate() {
-        let comma = if i + 1 < overlay_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "    {{\"scale\": \"{}\", \"topology\": \"{}\", \"peer_count\": {}, \"churn_pct\": {}, \"aux_routing_table_bytes_per_peer\": {}, \"mean_direct_neighbor_bytes_per_peer\": {}, \"max_direct_neighbor_bytes_per_peer\": {}, \"total_state_bytes_per_peer\": {}, \"uses_two_hop_oracle\": {}, \"pairs_tested\": {}, \"oracle_connected_pairs\": {}, \"delivered_count\": {}, \"delivery_rate\": {:.6}, \"connected_delivery_rate\": {:.6}, \"mean_hops\": {:.4}, \"max_hops\": {}, \"loops_detected\": {}, \"commuting_bypasses_used\": {}}}{comma}\n",
-            r.scale_label, r.topology, r.peer_count, r.churn_pct,
-            r.aux_routing_table_bytes_per_peer, r.mean_direct_neighbor_bytes_per_peer,
-            r.max_direct_neighbor_bytes_per_peer, r.total_state_bytes_per_peer,
-            r.uses_two_hop_oracle,
-            r.pairs_tested, r.oracle_connected_pairs, r.delivered_count, r.delivery_rate,
-            r.connected_delivery_rate, r.mean_hops, r.max_hops, r.loops_detected, r.commuting_bypasses_used
-        ));
-    }
-    s.push_str("  ]\n");
-    s.push_str("}\n");
-    s
+    let report = json!({
+        "schema": "v2",
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "geometry_commuting_squares": {
+            "total_commuting_pairs": comm.total_commuting_pairs,
+            "cross_bank_downward_pairs": comm.cross_bank_downward_pairs,
+            "intra_bank_downward_pairs": comm.intra_bank_downward_pairs,
+            "two_hop_endpoint_exact": comm.two_hop_endpoint_exact,
+            "two_hop_intermediates_distinct": comm.two_hop_intermediates_distinct,
+            "orthogonal_pairs_checked": comm.orthogonal_pairs_checked,
+            "all_orthogonal_have_four_detours": comm.all_orthogonal_have_four_detours,
+            "four_hop_detour_exact": comm.four_hop_detour_exact,
+            "b2_shells": b2_shells,
+            "b3_shells": b3_shells,
+        },
+        "crdt_delete_and_fanout_audit": c6,
+        "crdt_sec_stress": sec,
+        "crdt_tree_scaling": crdt_scales,
+        "overlay_churn_benchmarks": overlay_rows,
+    });
+    to_pretty_json_deterministic(&report).expect("serialize results json")
 }
 
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let out_arg = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| w[1].clone());
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_arg = args.out;
 
     let t0 = Instant::now();
     let geom = CoxeterGeom::new();

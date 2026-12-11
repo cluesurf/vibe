@@ -1,6 +1,10 @@
 [package]
 name = "multicohort-human-eeg-pci-rust"
 version = "0.1.0"
-edition = "2021"
-
+edition.workspace = true
 [dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+serde.workspace = true
+serde_json.workspace = true

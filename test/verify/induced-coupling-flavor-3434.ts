@@ -19,6 +19,7 @@ import { dirname, resolve } from 'node:path'
 import { performance } from 'node:perf_hooks'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 2000
@@ -1989,24 +1990,8 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
 
-  // Zero-dep Cargo.toml & zero-PRNG Rust audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external dependencies, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  // Curated standard-deps Cargo.toml & zero-PRNG Rust audit
+  assertCuratedRustCargoToml(cargoRaw, 'induced-coupling-flavor-3434-rust/Cargo.toml')
   for (const prngToken of ['rand::', 'StdRng', 'SmallRng', 'xorshift', 'splitmix', 'lcg_']) {
     assert(!rustRaw.toLowerCase().includes(prngToken.toLowerCase()), `Forbidden PRNG token ${prngToken} in Rust`)
   }
@@ -2059,9 +2044,9 @@ function gate7LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   recordGate(
     'ICDF-G7',
     'Tier A',
-    'Lean 4 Static Audit (4 ASCII Theorems, 0 Helpers), Zero-Dep/Zero-PRNG Rust & 23-Rule Hygiene Scan',
+    'Lean 4 Static Audit (4 ASCII Theorems, 0 Helpers), Curated-Deps/Zero-PRNG Rust & 23-Rule Hygiene Scan',
     true,
-    `4/4 ASCII headline theorems (thm_icdf_*), ${reqImports.length}/${reqImports.length} required imports, 0 forbidden Lean constructs, 0 Cargo deps, 0 PRNGs, 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
+    `4/4 ASCII headline theorems (thm_icdf_*), ${reqImports.length}/${reqImports.length} required imports, 0 forbidden Lean constructs, curated Cargo deps, 0 PRNGs, 0 prose semicolons, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
     t0,
   )
 }

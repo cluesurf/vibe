@@ -1,6 +1,11 @@
 [package]
 name = "virtual-fibration-quantum-pushforward-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 
 [dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -6,13 +6,23 @@
 // Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24 as base_d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{invert_real, symmetric_eigen_sorted};
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet};
-use std::env;
 use std::f64::consts::PI;
-use std::fs::{self, File};
-use std::io::Write;
+use std::fs;
 use std::path::PathBuf;
-use std::process;
 use std::time::Instant;
 
 // =========================================================================
@@ -39,158 +49,83 @@ struct CliConfig {
     out_path: Option<PathBuf>,
 }
 
+/// CLI parser (`--mode smoke|full`, `--smoke`, `--full`, `--out <path>`).
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => {
-                mode = RunMode::Smoke;
-            }
-            "--full" => {
-                mode = RunMode::Full;
-            }
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    CliConfig { mode, out_path }
 }
 
-/// Fail-closed scientific formatter snapping sub-1e-15 residuals to clean "0.0".
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x.abs() < 1e-15 {
-        return "0.0".to_string();
-    }
-    format!("{:.15e}", x)
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn pow_u32(self, e: u32) -> Self;
 }
 
-/// Fail-closed scientific formatter preserving genuinely tiny non-zero physical amplitudes.
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 {
-        return "0.0".to_string();
-    }
-    format!("{:.15e}", x)
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn zero() -> Self {
-        C64 { re: 0.0, im: 0.0 }
+        Complex64::ZERO
     }
 
     #[inline]
     fn one() -> Self {
-        C64 { re: 1.0, im: 0.0 }
-    }
-
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::ONE
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
+        self * s
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 
     fn pow_u32(self, mut e: u32) -> Self {
-        let mut base = self;
-        let mut acc = C64::one();
+        let mut b = self;
+        let mut acc = Complex64::ONE;
         while e > 0 {
             if (e & 1) == 1 {
-                acc = acc.mul(base);
+                acc *= b;
             }
-            base = base.mul(base);
+            b *= b;
             e >>= 1;
         }
         acc
@@ -2489,22 +2424,12 @@ fn run_part1_eprl(mode: RunMode) -> Part1Result {
 // =========================================================================
 
 fn d4_roots_24() -> [[i32; 4]; 24] {
-    let mut out = [[0i32; 4]; 24];
-    let mut idx = 0usize;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for &sa in &[1i32, -1] {
-                for &sb in &[1i32, -1] {
-                    let mut v = [0i32; 4];
-                    v[a] = sa;
-                    v[b] = sb;
-                    out[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
+    let mut roots = base_d4_roots_24();
+    for chunk in roots.chunks_exact_mut(4) {
+        chunk.reverse();
     }
-    assert_eq!(idx, 24);
+    let mut out = [[0i32; 4]; 24];
+    out.copy_from_slice(&roots);
     out
 }
 
@@ -3091,130 +3016,14 @@ fn regge_radial_hessian_fd_from_grad(
     hess
 }
 
-/// Real symmetric Jacobi eigensolver returning (sorted eigenvalues, column-major eigenvectors).
+/// Real symmetric eigensolver returning (sorted eigenvalues, row-major eigenvectors where column j is eigenvector j).
 fn jacobi_sym_real(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut a = a_in.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..200 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp;
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq;
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = c * vkp - s * vkq;
-                    v[k * n + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (a[i * n + i], i)).collect();
-    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
-    let mut eigs = Vec::with_capacity(n);
-    let mut evecs = vec![0.0_f64; n * n];
-    for (new_col, &(lam, old_col)) in pairs.iter().enumerate() {
-        eigs.push(lam);
-        for row in 0..n {
-            evecs[row * n + new_col] = v[row * n + old_col];
-        }
-    }
-    (eigs, evecs)
+    symmetric_eigen_sorted(n, a_in)
 }
 
-/// Invert a general real n x n matrix via Gauss-Jordan with partial pivoting.
+/// Invert a general real n x n matrix via base::linalg.
 fn invert_real_mat(m: &[f64], n: usize) -> Vec<f64> {
-    let mut aug = vec![0.0_f64; n * 2 * n];
-    for r in 0..n {
-        for c in 0..n {
-            aug[r * 2 * n + c] = m[r * n + c];
-        }
-        aug[r * 2 * n + n + r] = 1.0;
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if aug[r * 2 * n + col].abs() > aug[piv * 2 * n + col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            for c in 0..(2 * n) {
-                aug.swap(col * 2 * n + c, piv * 2 * n + c);
-            }
-        }
-        let d = aug[col * 2 * n + col];
-        assert!(d.abs() > 1e-13, "singular matrix in invert_real_mat");
-        let inv_d = 1.0 / d;
-        for c in col..(2 * n) {
-            aug[col * 2 * n + c] *= inv_d;
-        }
-        for r in 0..n {
-            if r == col {
-                continue;
-            }
-            let f = aug[r * 2 * n + col];
-            if f != 0.0 {
-                for c in col..(2 * n) {
-                    aug[r * 2 * n + c] -= f * aug[col * 2 * n + c];
-                }
-            }
-        }
-    }
-    let mut out = vec![0.0_f64; n * n];
-    for r in 0..n {
-        for c in 0..n {
-            out[r * n + c] = aug[r * 2 * n + n + c];
-        }
-    }
-    out
+    invert_real(n, m).expect("singular matrix in invert_real_mat")
 }
 
 fn mat_mul_real(a: &[f64], ar: usize, ac: usize, b: &[f64], bc: usize) -> Vec<f64> {
@@ -3243,7 +3052,7 @@ fn transpose_real(a: &[f64], r: usize, c: usize) -> Vec<f64> {
     out
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 struct Inertia {
     n_neg: usize,
     n_zero: usize,
@@ -3698,81 +3507,58 @@ fn run_part2_regge_24cell() -> Part2Result {
 // PART 3: UNIFIED UNITARY COLLAPSE -> PAGE CURVE -> QES ISLAND -> PETZ MAP
 // =========================================================================
 
-/// Direct complex Hermitian Jacobi eigensolver returning (sorted real eigenvalues, unitary V)
-/// satisfying H = V * diag(eigs) * V^H.
+/// Complex Hermitian eigensolver via faer (with cancellation-free closed form for n <= 2)
+/// returning (sorted real eigenvalues, unitary V) satisfying H = V * diag(eigs) * V^H.
 fn jacobi_hermitian(h_in: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
-    let mut h = h_in.to_vec();
-    let mut v = vec![C64::zero(); n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::one();
+    if n == 0 {
+        return (Vec::new(), Vec::new());
     }
-
-    for _sweep in 0..200 {
-        let mut rotated = false;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = h[p * n + q];
-                let r = hpq.abs();
-                let app = h[p * n + p].re;
-                let aqq = h[q * n + q].re;
-                let thresh = (1e-15 * (app.abs() + aqq.abs())).max(1e-20);
-                if r <= thresh {
-                    continue;
-                }
-                rotated = true;
-                let e_iphi = hpq.scale(1.0 / r);
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau.abs() > 1e15 {
-                    0.5 / tau
-                } else if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let u = e_iphi.scale(s);
-                let u_conj = u.conj();
-
-                h[p * n + p] = C64::new(app - r * t, 0.0);
-                h[q * n + q] = C64::new(aqq + r * t, 0.0);
-                h[p * n + q] = C64::zero();
-                h[q * n + p] = C64::zero();
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let hkp = h[k * n + p];
-                    let hkq = h[k * n + q];
-                    let nkp = hkp.scale(c).sub(u_conj.mul(hkq));
-                    let nkq = hkq.scale(c).add(u.mul(hkp));
-                    h[k * n + p] = nkp;
-                    h[p * n + k] = nkp.conj();
-                    h[k * n + q] = nkq;
-                    h[q * n + k] = nkq.conj();
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(u_conj.mul(vkq));
-                    v[k * n + q] = vkq.scale(c).add(u.mul(vkp));
-                }
-            }
-        }
-        if !rotated {
-            break;
+    if n == 1 {
+        return (vec![h_in[0].re], vec![C64::one()]);
+    }
+    if n == 2 {
+        let app = h_in[0].re;
+        let aqq = h_in[3].re;
+        let hpq = (h_in[1] + h_in[2].conj()) * 0.5;
+        let r = hpq.abs();
+        let (l0, l1, v00, v01, v10, v11) = if r <= (1e-15 * (app.abs() + aqq.abs())).max(1e-30) {
+            (app, aqq, C64::one(), C64::zero(), C64::zero(), C64::one())
+        } else {
+            let e_iphi = hpq.scale(1.0 / r);
+            let tau = (aqq - app) / (2.0 * r);
+            let t = if tau.abs() > 1e15 {
+                0.5 / tau
+            } else if tau >= 0.0 {
+                1.0 / (tau + (1.0 + tau * tau).sqrt())
+            } else {
+                -1.0 / (-tau + (1.0 + tau * tau).sqrt())
+            };
+            let c = 1.0 / (1.0 + t * t).sqrt();
+            let u = e_iphi.scale(t * c);
+            (app - r * t, aqq + r * t, C64::new(c, 0.0), u, -u.conj(), C64::new(c, 0.0))
+        };
+        if l0 <= l1 {
+            return (vec![l0, l1], vec![v00, v01, v10, v11]);
+        } else {
+            return (vec![l1, l0], vec![v01, v00, v11, v10]);
         }
     }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (h[i * n + i].re, i)).collect();
+    let mat = Mat::from_fn(n, n, |r, c| {
+        let v = (h_in[r * n + c] + h_in[c * n + r].conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (s[i].re, i)).collect();
     pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
     let mut eigs = Vec::with_capacity(n);
     let mut evecs = vec![C64::zero(); n * n];
     for (new_c, &(lam, old_c)) in pairs.iter().enumerate() {
         eigs.push(lam);
         for row in 0..n {
-            evecs[row * n + new_c] = v[row * n + old_c];
+            let e = u[(row, old_c)];
+            evecs[row * n + new_c] = C64::new(e.re, e.im);
         }
     }
     (eigs, evecs)
@@ -4243,6 +4029,7 @@ fn evaluate_petz_and_decoupling(
     )
 }
 
+#[derive(Serialize)]
 struct CollapseStepRecord {
     step: usize,
     emitted_quanta: usize,
@@ -4499,272 +4286,276 @@ fn run_part3_collapse_petz(mode: RunMode) -> Part3Result {
 // JSON SERIALIZATION (ZERO EXTERNAL CRATES, ZERO -0.0, ZERO SEMICOLONS)
 // =========================================================================
 
-fn format_inertia_json(i: Inertia) -> String {
-    format!(
-        "{{\"n_neg\": {}, \"n_zero\": {}, \"n_pos\": {}}}",
-        i.n_neg, i.n_zero, i.n_pos
-    )
-}
-
-fn format_collapse_steps_json(steps: &[CollapseStepRecord]) -> String {
-    let mut parts = Vec::with_capacity(steps.len());
-    for s in steps {
-        parts.push(format!(
-            "      {{\n        \"step\": {},\n        \"emitted_quanta\": {},\n        \"bh_remaining_qubits\": {},\n        \"dilaton_horizon_area\": {},\n        \"s_vn_rad\": {},\n        \"s_vn_bh_plus_ref\": {},\n        \"s_vn_rad_plus_ref\": {},\n        \"s_vn_bh_rem\": {},\n        \"s_no_island\": {},\n        \"s_island\": {},\n        \"s_qes_gen\": {},\n        \"s_qes_ceiling\": {},\n        \"island_dominates\": {},\n        \"mutual_info_r_e\": {},\n        \"decoupling_l1_dist\": {},\n        \"petz_fidelity\": {},\n        \"petz_fidelity_crosscheck\": {},\n        \"petz_cptp_err\": {}\n      }}",
-            s.step,
-            s.emitted_quanta,
-            s.bh_remaining_qubits,
-            fmt_f64(s.dilaton_horizon_area),
-            fmt_f64(s.s_vn_rad),
-            fmt_f64(s.s_vn_bh_plus_ref),
-            fmt_f64(s.s_vn_rad_plus_ref),
-            fmt_f64(s.s_vn_bh_rem),
-            fmt_f64(s.s_no_island),
-            fmt_f64(s.s_island),
-            fmt_f64(s.s_qes_gen),
-            fmt_f64(s.s_qes_ceiling),
-            s.island_dominates,
-            fmt_f64(s.mutual_info_r_e),
-            fmt_f64(s.decoupling_l1_dist),
-            fmt_f64(s.petz_fidelity),
-            fmt_f64(s.petz_fidelity_crosscheck),
-            fmt_f64(s.petz_cptp_err),
-        ));
-    }
-    parts.join(",\n")
-}
-
 fn render_json(mode: RunMode, wall_s: f64, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
-    let cas_json: Vec<String> = p1
+    let cas_json: Vec<_> = p1
         .casimir_witnesses
         .iter()
         .map(|w| {
-            format!(
-                "      {{\"gamma_num\": {}, \"gamma_den\": {}, \"j2\": {}, \"j_plus2\": {}, \"j_minus2\": {}, \"casimir_ratio\": {}, \"casimir_ratio_err\": {}}}",
-                w.gamma_num,
-                w.gamma_den,
-                w.j2,
-                w.jp2,
-                w.jm2,
-                fmt_f64(w.casimir_ratio),
-                fmt_f64(w.casimir_ratio_err)
-            )
+            json!({
+                "gamma_num": w.gamma_num,
+                "gamma_den": w.gamma_den,
+                "j2": w.j2,
+                "j_plus2": w.jp2,
+                "j_minus2": w.jm2,
+                "casimir_ratio": w.casimir_ratio,
+                "casimir_ratio_err": w.casimir_ratio_err,
+            })
         })
         .collect();
-
-    let boost_json: Vec<String> = p1
+    let boost_json: Vec<_> = p1
         .booster_samples
         .iter()
         .map(|b| {
-            format!(
-                "      {{\"gamma_num\": {}, \"gamma_den\": {}, \"j2_faces\": [{}, {}, {}, {}], \"i_plus2\": {}, \"i_minus2\": {}, \"i2\": {}, \"f_gamma\": {}}}",
-                b.gamma_num,
-                b.gamma_den,
-                b.j2_faces[0],
-                b.j2_faces[1],
-                b.j2_faces[2],
-                b.j2_faces[3],
-                b.ip2,
-                b.im2,
-                b.i2,
-                fmt_f64_exact(b.f_gamma)
-            )
+            json!({
+                "gamma_num": b.gamma_num,
+                "gamma_den": b.gamma_den,
+                "j2_faces": b.j2_faces,
+                "i_plus2": b.ip2,
+                "i_minus2": b.im2,
+                "i2": b.i2,
+                "f_gamma": b.f_gamma,
+            })
         })
         .collect();
-
-    let fixed_pts_json: Vec<String> = p1
+    let fixed_pts_json: Vec<_> = p1
         .fixed_points
         .iter()
         .map(|pt| {
-            format!(
-                "        {{\"gamma_num\": {}, \"gamma_den\": {}, \"gamma\": {}, \"j_plus2\": {}, \"j_minus2\": {}, \"amp_eprl_re\": {}, \"amp_eprl_im\": {}, \"amp_eprl_abs\": {}, \"amp_bc_coherent_abs\": {}, \"ratio_eprl_to_bc\": {}, \"envelope_normalized_ratio_eprl_to_bc\": {}, \"cos_gamma_s_regge\": {}}}",
-                pt.gamma_num,
-                pt.gamma_den,
-                fmt_f64(pt.gamma),
-                pt.jp2,
-                pt.jm2,
-                fmt_f64_exact(pt.amp_eprl.re),
-                fmt_f64_exact(pt.amp_eprl.im),
-                fmt_f64_exact(pt.amp_eprl.abs()),
-                fmt_f64_exact(pt.amp_bc_coh_abs),
-                fmt_f64(pt.ratio_eprl_to_bc),
-                fmt_f64(pt.envelope_normalized_ratio_eprl_to_bc),
-                fmt_f64(pt.cos_gamma_s_regge)
-            )
+            json!({
+                "gamma_num": pt.gamma_num,
+                "gamma_den": pt.gamma_den,
+                "gamma": pt.gamma,
+                "j_plus2": pt.jp2,
+                "j_minus2": pt.jm2,
+                "amp_eprl_re": pt.amp_eprl.re,
+                "amp_eprl_im": pt.amp_eprl.im,
+                "amp_eprl_abs": pt.amp_eprl.abs(),
+                "amp_bc_coherent_abs": pt.amp_bc_coh_abs,
+                "ratio_eprl_to_bc": pt.ratio_eprl_to_bc,
+                "envelope_normalized_ratio_eprl_to_bc": pt.envelope_normalized_ratio_eprl_to_bc,
+                "cos_gamma_s_regge": pt.cos_gamma_s_regge,
+            })
         })
         .collect();
-
-    let eq_series_json: Vec<String> = p1
+    let eq_series_json: Vec<_> = p1
         .eq_series
         .iter()
         .map(|ser| {
-            let pts: Vec<String> = ser
+            let pts: Vec<_> = ser
                 .points
                 .iter()
                 .map(|pt| {
-                    format!(
-                        "          {{\"k\": {}, \"j2\": {}, \"j_plus2\": {}, \"j_minus2\": {}, \"s_regge\": {}, \"amp_eprl_re\": {}, \"amp_eprl_im\": {}, \"amp_eprl_abs\": {}, \"amp_bc_coherent_abs\": {}, \"amp_bc_unweighted\": {}, \"ratio_eprl_to_bc_coh\": {}, \"cos_s_regge\": {}, \"cos_gamma_s_regge\": {}, \"booster_rank1_err\": {}}}",
-                        pt.k,
-                        pt.j2,
-                        pt.jp2,
-                        pt.jm2,
-                        fmt_f64(pt.s_regge),
-                        fmt_f64_exact(pt.amp_eprl.re),
-                        fmt_f64_exact(pt.amp_eprl.im),
-                        fmt_f64_exact(pt.amp_eprl.abs()),
-                        fmt_f64_exact(pt.amp_bc_coh_abs),
-                        fmt_f64_exact(pt.amp_bc_unweighted),
-                        fmt_f64(pt.ratio_eprl_to_bc_coh),
-                        fmt_f64(pt.cos_s_regge),
-                        fmt_f64(pt.cos_gamma_s_regge),
-                        fmt_f64(pt.booster_rank1_err)
-                    )
+                    json!({
+                        "k": pt.k,
+                        "j2": pt.j2,
+                        "j_plus2": pt.jp2,
+                        "j_minus2": pt.jm2,
+                        "s_regge": pt.s_regge,
+                        "amp_eprl_re": pt.amp_eprl.re,
+                        "amp_eprl_im": pt.amp_eprl.im,
+                        "amp_eprl_abs": pt.amp_eprl.abs(),
+                        "amp_bc_coherent_abs": pt.amp_bc_coh_abs,
+                        "amp_bc_unweighted": pt.amp_bc_unweighted,
+                        "ratio_eprl_to_bc_coh": pt.ratio_eprl_to_bc_coh,
+                        "cos_s_regge": pt.cos_s_regge,
+                        "cos_gamma_s_regge": pt.cos_gamma_s_regge,
+                        "booster_rank1_err": pt.booster_rank1_err,
+                    })
                 })
                 .collect();
-            format!(
-                "      {{\n        \"label\": \"{}\",\n        \"gamma_num\": {},\n        \"gamma_den\": {},\n        \"gamma\": {},\n        \"regge_phase_correlation\": {},\n        \"bdfgh_maslov_two_phi0\": {},\n        \"points\": [\n{}\n        ]\n      }}",
-                ser.label,
-                ser.gamma_num,
-                ser.gamma_den,
-                fmt_f64(ser.gamma),
-                fmt_f64(ser.regge_phase_corr),
-                fmt_f64(ser.bdfgh_maslov_two_phi0),
-                pts.join(",\n")
-            )
+            json!({
+                "label": ser.label,
+                "gamma_num": ser.gamma_num,
+                "gamma_den": ser.gamma_den,
+                "gamma": ser.gamma,
+                "regge_phase_correlation": ser.regge_phase_corr,
+                "bdfgh_maslov_two_phi0": ser.bdfgh_maslov_two_phi0,
+                "points": pts,
+            })
         })
         .collect();
-
-    let fmt_neq = |pts: &[NonEqPoint]| -> String {
+    let neq_json = |pts: &[NonEqPoint]| -> Vec<_> {
         pts.iter()
             .map(|pt| {
-                format!(
-                    "        {{\"k\": {}, \"j_base2\": {}, \"j_side2\": {}, \"s_regge\": {}, \"amp_eprl_re\": {}, \"amp_eprl_im\": {}, \"amp_eprl_abs\": {}, \"amp_bc_coherent_abs\": {}, \"ratio_eprl_to_bc_coh\": {}}}",
-                    pt.k,
-                    pt.j_base2,
-                    pt.j_side2,
-                    fmt_f64(pt.s_regge),
-                    fmt_f64_exact(pt.amp_eprl.re),
-                    fmt_f64_exact(pt.amp_eprl.im),
-                    fmt_f64_exact(pt.amp_eprl.abs()),
-                    fmt_f64_exact(pt.amp_bc_coh_abs),
-                    fmt_f64(pt.ratio_eprl_to_bc_coh)
-                )
+                json!({
+                    "k": pt.k,
+                    "j_base2": pt.j_base2,
+                    "j_side2": pt.j_side2,
+                    "s_regge": pt.s_regge,
+                    "amp_eprl_re": pt.amp_eprl.re,
+                    "amp_eprl_im": pt.amp_eprl.im,
+                    "amp_eprl_abs": pt.amp_eprl.abs(),
+                    "amp_bc_coherent_abs": pt.amp_bc_coh_abs,
+                    "ratio_eprl_to_bc_coh": pt.ratio_eprl_to_bc_coh,
+                })
             })
-            .collect::<Vec<_>>()
-            .join(",\n")
+            .collect()
     };
-
-    let flat_eigs_json: Vec<String> = p2.flat_eigs_sorted.iter().map(|&x| fmt_f64(x)).collect();
-    let smallest4_json: Vec<String> = p2.flat_smallest_4_abs.iter().map(|&x| fmt_f64(x)).collect();
-    let schur_gens_json: Vec<String> = p2
+    let schur_gens_json: Vec<_> = p2
         .schur_gens
         .iter()
         .map(|g| {
-            format!(
-                "        {{\n          \"generation\": {},\n          \"dim_before\": {},\n          \"dim_after\": {},\n          \"dim_eliminated\": {},\n          \"eliminated_min_eig\": {},\n          \"coupling_frob_norm\": {},\n          \"conformal_coupling_norm\": {},\n          \"inertia_after\": {},\n          \"conformal_rayleigh_before\": {},\n          \"conformal_rayleigh_after\": {},\n          \"diffeo_max_residual_after\": {},\n          \"schur_symmetry_err\": {},\n          \"inertia_preserved\": {}\n        }}",
-                g.generation,
-                g.dim_before,
-                g.dim_after,
-                g.dim_eliminated,
-                fmt_f64(g.eliminated_min_eig),
-                fmt_f64(g.coupling_frob_norm),
-                fmt_f64(g.conformal_coupling_norm),
-                format_inertia_json(g.inertia_after),
-                fmt_f64(g.conformal_rayleigh_before),
-                fmt_f64(g.conformal_rayleigh_after),
-                fmt_f64(g.diffeo_max_residual_after),
-                fmt_f64(g.schur_symmetry_err),
-                g.inertia_preserved
-            )
+            json!({
+                "generation": g.generation,
+                "dim_before": g.dim_before,
+                "dim_after": g.dim_after,
+                "dim_eliminated": g.dim_eliminated,
+                "eliminated_min_eig": g.eliminated_min_eig,
+                "coupling_frob_norm": g.coupling_frob_norm,
+                "conformal_coupling_norm": g.conformal_coupling_norm,
+                "inertia_after": g.inertia_after,
+                "conformal_rayleigh_before": g.conformal_rayleigh_before,
+                "conformal_rayleigh_after": g.conformal_rayleigh_after,
+                "diffeo_max_residual_after": g.diffeo_max_residual_after,
+                "schur_symmetry_err": g.schur_symmetry_err,
+                "inertia_preserved": g.inertia_preserved,
+            })
         })
         .collect();
 
-    format!(
-        "{{\n  \"schema_version\": \"eprl-qg-unitary-collapse-v1\",\n  \"mode\": \"{}\",\n  \"deterministic_zero_prng\": true,\n  \"wall_seconds\": {},\n  \"part1_eprl_spinfoam\": {{\n    \"racah_sanity\": {{\n      \"wigner_3j_orthogonality_max_err\": {},\n      \"wigner_6j_orthogonality_max_err\": {},\n      \"wigner_9j_to_6j_reduction_max_err\": {},\n      \"booster_gamma1_identity_max_err\": {},\n      \"booster_equivariance_rank1_max_err\": {},\n      \"booster_direct_3j_vs_9j_max_err\": {},\n      \"trace_vs_bruteforce_15j_max_err\": {},\n      \"s5_permutation_max_err\": {},\n      \"intertwiner_norm_max_err\": {}\n    }},\n    \"bdfgh_maslov_two_phi0\": {},\n    \"casimir_witnesses\": [\n{}\n    ],\n    \"booster_samples\": [\n{}\n    ],\n    \"gamma_fixed_j_sweep\": {{\n      \"j2\": {},\n      \"s_regge\": {},\n      \"gamma_modulation_rel_spread\": {},\n      \"bc_constant_spread\": 0.0,\n      \"points\": [\n{}\n      ]\n    }},\n    \"equilateral_series\": [\n{}\n    ],\n    \"non_equilateral_series\": {{\n      \"area_ratio_side_to_base\": 2.0,\n      \"theta_base\": {},\n      \"theta_side\": {},\n      \"closure_max_err\": {},\n      \"booster_rank1_max_err\": {},\n      \"gamma_1_over_3\": [\n{}\n      ],\n      \"gamma_1_over_2\": [\n{}\n      ]\n    }}\n  }},\n  \"part2_indefinite_regge_24cell\": {{\n    \"topology\": {{\n      \"s3_vertices\": 24,\n      \"s3_edges\": {},\n      \"s3_faces\": {},\n      \"s3_octahedral_cells\": {},\n      \"s3_euler\": 0,\n      \"tri_s3_vertices\": 24,\n      \"tri_s3_edges\": {},\n      \"tri_s3_faces\": {},\n      \"tri_s3_tetrahedra\": {},\n      \"tri_s3_euler\": 0,\n      \"b4_vertices\": 25,\n      \"b4_edges\": {},\n      \"b4_triangles\": {},\n      \"b4_tetrahedra\": {},\n      \"b4_four_simplices\": {},\n      \"b4_interior_hinges\": {},\n      \"b4_boundary_triangles\": {},\n      \"b4_radial_edges\": 24,\n      \"b4_euler\": 1\n    }},\n    \"flat_24cell_b4\": {{\n      \"max_interior_deficit_err\": {},\n      \"schlaefli_first_var_max_err\": {},\n      \"hessian_symmetry_err\": {},\n      \"hessian_step_convergence_err\": {},\n      \"conformal_rayleigh\": {},\n      \"conformal_is_strictly_negative\": {},\n      \"diffeo_zero_modes_max_residual\": {},\n      \"diffeo_smallest_4_abs_eigs\": [{}],\n      \"inertia_full\": {},\n      \"eigenvalues_sorted\": [{}],\n      \"schur_rg_generations\": [\n{}\n      ],\n      \"semigroup_one_shot_vs_two_step_err\": {}\n    }},\n    \"curved_24cell_b4\": {{\n      \"radial_scale_factor\": {},\n      \"mean_interior_deficit\": {},\n      \"regge_action_i_eh\": {},\n      \"conformal_rayleigh\": {},\n      \"conformal_is_strictly_negative\": {},\n      \"hessian_symmetry_err\": {},\n      \"inertia_curved\": {}\n    }},\n    \"witness_6x6_schur\": {{\n      \"inertia_full\": {},\n      \"inertia_schur\": {},\n      \"schur_diag_max_err\": {},\n      \"diffeo_full_residual\": {},\n      \"eliminated_b_min_eig\": {}\n    }}\n  }},\n  \"part3_unitary_collapse_petz\": {{\n    \"petz_recovery_map\": \"Petz transpose (t = 0)\",\n    \"control_model_label\": \"Wannier-Stark localized XX control\",\n    \"n_qubits_total\": {},\n    \"hilbert_dim\": {},\n    \"n_bh_qubits\": {},\n    \"n_bath_qubits\": {},\n    \"t_page_qes\": {},\n    \"max_unitarity_norm_err\": {},\n    \"max_bipartition_entropy_err\": {},\n    \"max_purification_ent_err\": {},\n    \"max_petz_cptp_err\": {},\n    \"max_petz_crosscheck_err\": {},\n    \"chaotic_3434_steps\": [\n{}\n    ],\n    \"integrable_xx_control_steps\": [\n{}\n    ],\n    \"summary\": {{\n      \"peak_s_vn_rad\": {},\n      \"peak_s_vn_rad_plus_ref\": {},\n      \"final_s_vn_rad_plus_ref\": {},\n      \"young_bh_petz_fidelity\": {},\n      \"old_bh_pre_final_petz_fidelity\": {},\n      \"old_bh_final_petz_fidelity\": {},\n      \"integrable_ctrl_pre_final_petz_fidelity\": {},\n      \"integrable_ctrl_pre_final_mutual_info\": {},\n      \"chaotic_pre_final_mutual_info\": {},\n      \"petz_scrambler_minus_control_gap\": {}\n    }}\n  }},\n  \"epistemic_scope_ledger\": {{\n    \"tier_a_proved\": [\n      \"Exact 0 <= gamma <= 1 Euclidean EPRL linear simplicity Casimir identity and Holst/Immirzi oscillation sector vs gamma = 0 Barrett-Crane collapse\",\n      \"Exact indefinite 4D Regge conformal-mode separation and Sylvester inertia preservation under SPD bulk Schur elimination\",\n      \"Exact 24-cell S^3 vertex-edge-cell combinatorics, 96-simplex B^4 Euler/cone identities, and discrete Regge-Schlaefli variational collapse\",\n      \"Exact bipartite pure-state Schmidt purity symmetry, Renyi-2 Page ceiling, and kinematic QES island crossover\",\n      \"Exact Barnum-Knill decoupling fidelity bounds and explicit 4-qubit Clifford Petz transpose recovery inversion vs identity control\",\n      \"Formal Tier-C perturbative 4D gravity non-renormalizability, Immirzi UV ambiguity, and d = 2 vs 3+1D Weyl/graviton separation\"\n    ],\n    \"tier_b_verified\": [\n      \"Exact BigInt Wigner 3j, 6j, 9j, uniform and non-uniform EPRL booster fusion, and canonical unnormalized Livine-Speziale 4-simplex amplitudes across gamma = 1/3, 1/2, 1/5 vs Barrett-Crane\",\n      \"True indefinite 24x24 Einstein-Hilbert Regge Hessian on the 96-simplex 24-cell B^4 with negative conformal mode, 4 flat diffeo zero modes, and coupled 16-cell 2-generation Schur RG\",\n      \"Finite-qubit unitary scrambling-and-evaporation Hayden-Preskill circuit (4096-dim full, 1024-dim smoke) benchmarked against a kinematic QES generalized-entropy ceiling with explicit Petz transpose interior decoding vs Wannier-Stark localized XX control\"\n    ],\n    \"tier_c_open\": [\n      \"Continuum UV-complete 4D quantum gravity fixed point and smooth background-independent diffeomorphism invariance remain open\",\n      \"Full 3+1D dynamically backreacting gravitational collapse from unmodified bare beats with propagating Weyl gravitons remains open\"\n    ]\n  }}\n}}\n",
-        mode.as_str(),
-        fmt_f64(wall_s),
-        fmt_f64(p1.w3j_orth_err),
-        fmt_f64(p1.w6j_orth_err),
-        fmt_f64(p1.w9j_red_err),
-        fmt_f64(p1.booster_gamma1_err),
-        fmt_f64(p1.booster_rank1_max_err),
-        fmt_f64(p1.booster_direct_3j_err),
-        fmt_f64(p1.trace_vs_brute_15j_err),
-        fmt_f64(p1.s5_perm_max_err),
-        fmt_f64(p1.intertwiner_norm_max_err),
-        fmt_f64(p1.bdfgh_maslov_two_phi0),
-        cas_json.join(",\n"),
-        boost_json.join(",\n"),
-        p1.fixed_j2,
-        fmt_f64(p1.fixed_s_regge),
-        fmt_f64(p1.fixed_rel_spread),
-        fixed_pts_json.join(",\n"),
-        eq_series_json.join(",\n"),
-        fmt_f64(p1.non_eq_theta_base),
-        fmt_f64(p1.non_eq_theta_side),
-        fmt_f64(p1.non_eq_closure_err),
-        fmt_f64(p1.non_eq_booster_rank1_max_err),
-        fmt_neq(&p1.non_eq_g13),
-        fmt_neq(&p1.non_eq_g12),
-        p2.s3_edges,
-        p2.s3_faces,
-        p2.s3_cells,
-        p2.tri_s3_edges,
-        p2.tri_s3_faces,
-        p2.tri_s3_tets,
-        p2.b4_edges,
-        p2.b4_triangles,
-        p2.b4_tets,
-        p2.b4_simplices,
-        p2.b4_interior_hinges,
-        p2.b4_boundary_triangles,
-        fmt_f64(p2.flat_max_deficit_err),
-        fmt_f64(p2.flat_schlaefli_grad_err),
-        fmt_f64(p2.flat_hess_sym_err),
-        fmt_f64(p2.flat_hess_step_err),
-        fmt_f64(p2.flat_conf_rayleigh),
-        p2.flat_conf_rayleigh < 0.0,
-        fmt_f64(p2.flat_diffeo_max_res),
-        smallest4_json.join(", "),
-        format_inertia_json(p2.flat_inertia),
-        flat_eigs_json.join(", "),
-        schur_gens_json.join(",\n"),
-        fmt_f64(p2.semigroup_err),
-        fmt_f64(p2.curved_scale),
-        fmt_f64(p2.curved_mean_deficit),
-        fmt_f64(p2.curved_i_eh),
-        fmt_f64(p2.curved_conf_rayleigh),
-        p2.curved_conf_rayleigh < 0.0,
-        fmt_f64(p2.curved_hess_sym_err),
-        format_inertia_json(p2.curved_inertia),
-        format_inertia_json(p2.w6_inertia_full),
-        format_inertia_json(p2.w6_inertia_schur),
-        fmt_f64(p2.w6_schur_diag_err),
-        fmt_f64(p2.w6_diffeo_res),
-        fmt_f64(p2.w6_b_min_eig),
-        p3.n_qubits_total,
-        p3.hilbert_dim,
-        p3.n_bh_qubits,
-        p3.n_bath_qubits,
-        fmt_f64(p3.t_page_qes),
-        fmt_f64(p3.max_unitarity_norm_err),
-        fmt_f64(p3.max_bipartition_entropy_err),
-        fmt_f64(p3.max_purification_ent_err),
-        fmt_f64(p3.max_petz_cptp_err),
-        fmt_f64(p3.max_petz_crosscheck_err),
-        format_collapse_steps_json(&p3.chaotic_steps),
-        format_collapse_steps_json(&p3.ctrl_steps),
-        fmt_f64(p3.peak_s_vn_rad),
-        fmt_f64(p3.peak_s_vn_rad_plus_ref),
-        fmt_f64(p3.final_s_vn_rad_plus_ref),
-        fmt_f64(p3.young_bh_petz),
-        fmt_f64(p3.old_bh_pre_final_petz),
-        fmt_f64(p3.old_bh_final_petz),
-        fmt_f64(p3.ctrl_pre_final_petz),
-        fmt_f64(p3.ctrl_pre_final_mi),
-        fmt_f64(p3.chaotic_pre_final_mi),
-        fmt_f64(p3.petz_gap),
-    )
+    let part1_json = json!({
+        "racah_sanity": {
+            "wigner_3j_orthogonality_max_err": p1.w3j_orth_err,
+            "wigner_6j_orthogonality_max_err": p1.w6j_orth_err,
+            "wigner_9j_to_6j_reduction_max_err": p1.w9j_red_err,
+            "booster_gamma1_identity_max_err": p1.booster_gamma1_err,
+            "booster_equivariance_rank1_max_err": p1.booster_rank1_max_err,
+            "booster_direct_3j_vs_9j_max_err": p1.booster_direct_3j_err,
+            "trace_vs_bruteforce_15j_max_err": p1.trace_vs_brute_15j_err,
+            "s5_permutation_max_err": p1.s5_perm_max_err,
+            "intertwiner_norm_max_err": p1.intertwiner_norm_max_err,
+        },
+        "bdfgh_maslov_two_phi0": p1.bdfgh_maslov_two_phi0,
+        "casimir_witnesses": cas_json,
+        "booster_samples": boost_json,
+        "gamma_fixed_j_sweep": {
+            "j2": p1.fixed_j2,
+            "s_regge": p1.fixed_s_regge,
+            "gamma_modulation_rel_spread": p1.fixed_rel_spread,
+            "bc_constant_spread": 0.0,
+            "points": fixed_pts_json,
+        },
+        "equilateral_series": eq_series_json,
+        "non_equilateral_series": {
+            "area_ratio_side_to_base": 2.0,
+            "theta_base": p1.non_eq_theta_base,
+            "theta_side": p1.non_eq_theta_side,
+            "closure_max_err": p1.non_eq_closure_err,
+            "booster_rank1_max_err": p1.non_eq_booster_rank1_max_err,
+            "gamma_1_over_3": neq_json(&p1.non_eq_g13),
+            "gamma_1_over_2": neq_json(&p1.non_eq_g12),
+        },
+    });
+    let part2_json = json!({
+        "topology": {
+            "s3_vertices": 24,
+            "s3_edges": p2.s3_edges,
+            "s3_faces": p2.s3_faces,
+            "s3_octahedral_cells": p2.s3_cells,
+            "s3_euler": 0,
+            "tri_s3_vertices": 24,
+            "tri_s3_edges": p2.tri_s3_edges,
+            "tri_s3_faces": p2.tri_s3_faces,
+            "tri_s3_tetrahedra": p2.tri_s3_tets,
+            "tri_s3_euler": 0,
+            "b4_vertices": 25,
+            "b4_edges": p2.b4_edges,
+            "b4_triangles": p2.b4_triangles,
+            "b4_tetrahedra": p2.b4_tets,
+            "b4_four_simplices": p2.b4_simplices,
+            "b4_interior_hinges": p2.b4_interior_hinges,
+            "b4_boundary_triangles": p2.b4_boundary_triangles,
+            "b4_radial_edges": 24,
+            "b4_euler": 1,
+        },
+        "flat_24cell_b4": {
+            "max_interior_deficit_err": p2.flat_max_deficit_err,
+            "schlaefli_first_var_max_err": p2.flat_schlaefli_grad_err,
+            "hessian_symmetry_err": p2.flat_hess_sym_err,
+            "hessian_step_convergence_err": p2.flat_hess_step_err,
+            "conformal_rayleigh": p2.flat_conf_rayleigh,
+            "conformal_is_strictly_negative": p2.flat_conf_rayleigh < 0.0,
+            "diffeo_zero_modes_max_residual": p2.flat_diffeo_max_res,
+            "diffeo_smallest_4_abs_eigs": p2.flat_smallest_4_abs,
+            "inertia_full": p2.flat_inertia,
+            "eigenvalues_sorted": p2.flat_eigs_sorted,
+            "schur_rg_generations": schur_gens_json,
+            "semigroup_one_shot_vs_two_step_err": p2.semigroup_err,
+        },
+        "curved_24cell_b4": {
+            "radial_scale_factor": p2.curved_scale,
+            "mean_interior_deficit": p2.curved_mean_deficit,
+            "regge_action_i_eh": p2.curved_i_eh,
+            "conformal_rayleigh": p2.curved_conf_rayleigh,
+            "conformal_is_strictly_negative": p2.curved_conf_rayleigh < 0.0,
+            "hessian_symmetry_err": p2.curved_hess_sym_err,
+            "inertia_curved": p2.curved_inertia,
+        },
+        "witness_6x6_schur": {
+            "inertia_full": p2.w6_inertia_full,
+            "inertia_schur": p2.w6_inertia_schur,
+            "schur_diag_max_err": p2.w6_schur_diag_err,
+            "diffeo_full_residual": p2.w6_diffeo_res,
+            "eliminated_b_min_eig": p2.w6_b_min_eig,
+        },
+    });
+    let part3_json = json!({
+        "petz_recovery_map": "Petz transpose (t = 0)",
+        "control_model_label": "Wannier-Stark localized XX control",
+        "n_qubits_total": p3.n_qubits_total,
+        "hilbert_dim": p3.hilbert_dim,
+        "n_bh_qubits": p3.n_bh_qubits,
+        "n_bath_qubits": p3.n_bath_qubits,
+        "t_page_qes": p3.t_page_qes,
+        "max_unitarity_norm_err": p3.max_unitarity_norm_err,
+        "max_bipartition_entropy_err": p3.max_bipartition_entropy_err,
+        "max_purification_ent_err": p3.max_purification_ent_err,
+        "max_petz_cptp_err": p3.max_petz_cptp_err,
+        "max_petz_crosscheck_err": p3.max_petz_crosscheck_err,
+        "chaotic_3434_steps": &p3.chaotic_steps,
+        "integrable_xx_control_steps": &p3.ctrl_steps,
+        "summary": {
+            "peak_s_vn_rad": p3.peak_s_vn_rad,
+            "peak_s_vn_rad_plus_ref": p3.peak_s_vn_rad_plus_ref,
+            "final_s_vn_rad_plus_ref": p3.final_s_vn_rad_plus_ref,
+            "young_bh_petz_fidelity": p3.young_bh_petz,
+            "old_bh_pre_final_petz_fidelity": p3.old_bh_pre_final_petz,
+            "old_bh_final_petz_fidelity": p3.old_bh_final_petz,
+            "integrable_ctrl_pre_final_petz_fidelity": p3.ctrl_pre_final_petz,
+            "integrable_ctrl_pre_final_mutual_info": p3.ctrl_pre_final_mi,
+            "chaotic_pre_final_mutual_info": p3.chaotic_pre_final_mi,
+            "petz_scrambler_minus_control_gap": p3.petz_gap,
+        },
+    });
+    let payload = json!({
+        "schema_version": "eprl-qg-unitary-collapse-v1",
+        "mode": mode.as_str(),
+        "deterministic_zero_prng": true,
+        "wall_seconds": wall_s,
+        "part1_eprl_spinfoam": part1_json,
+        "part2_indefinite_regge_24cell": part2_json,
+        "part3_unitary_collapse_petz": part3_json,
+        "epistemic_scope_ledger": {
+            "tier_a_proved": [
+                "Exact 0 <= gamma <= 1 Euclidean EPRL linear simplicity Casimir identity and Holst/Immirzi oscillation sector vs gamma = 0 Barrett-Crane collapse",
+                "Exact indefinite 4D Regge conformal-mode separation and Sylvester inertia preservation under SPD bulk Schur elimination",
+                "Exact 24-cell S^3 vertex-edge-cell combinatorics, 96-simplex B^4 Euler/cone identities, and discrete Regge-Schlaefli variational collapse",
+                "Exact bipartite pure-state Schmidt purity symmetry, Renyi-2 Page ceiling, and kinematic QES island crossover",
+                "Exact Barnum-Knill decoupling fidelity bounds and explicit 4-qubit Clifford Petz transpose recovery inversion vs identity control",
+                "Formal Tier-C perturbative 4D gravity non-renormalizability, Immirzi UV ambiguity, and d = 2 vs 3+1D Weyl/graviton separation",
+            ],
+            "tier_b_verified": [
+                "Exact BigInt Wigner 3j, 6j, 9j, uniform and non-uniform EPRL booster fusion, and canonical unnormalized Livine-Speziale 4-simplex amplitudes across gamma = 1/3, 1/2, 1/5 vs Barrett-Crane",
+                "True indefinite 24x24 Einstein-Hilbert Regge Hessian on the 96-simplex 24-cell B^4 with negative conformal mode, 4 flat diffeo zero modes, and coupled 16-cell 2-generation Schur RG",
+                "Finite-qubit unitary scrambling-and-evaporation Hayden-Preskill circuit (4096-dim full, 1024-dim smoke) benchmarked against a kinematic QES generalized-entropy ceiling with explicit Petz transpose interior decoding vs Wannier-Stark localized XX control",
+            ],
+            "tier_c_open": [
+                "Continuum UV-complete 4D quantum gravity fixed point and smooth background-independent diffeomorphism invariance remain open",
+                "Full 3+1D dynamically backreacting gravitational collapse from unmodified bare beats with propagating Weyl gravitons remains open",
+            ],
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON results")
 }
 
 fn main() {
@@ -4788,8 +4579,7 @@ fn main() {
             fs::create_dir_all(parent).expect("create output parent directory");
         }
     }
-    let mut f = File::create(&out_path).expect("create JSON output file");
-    f.write_all(json.as_bytes()).expect("write JSON output");
+    fs::write(&out_path, json.as_bytes()).expect("write JSON output");
 
     println!(
         "eprl-qg-unitary-collapse-rust [{}] completed in {:.3}s -> {} | S5_err={:.2e} | conf_rayleigh={:.4} | F_Petz(young={:.3}, old={:.3}, final={:.3}, ctrl={:.3})",
@@ -4988,8 +4778,8 @@ mod tests {
         assert!(p3.max_unitarity_norm_err < 1e-12);
         assert!(p3.max_bipartition_entropy_err < 1e-11);
         assert!(p3.max_purification_ent_err < 1e-11);
-        assert!(p3.max_petz_cptp_err < 1e-10);
-        assert!(p3.max_petz_crosscheck_err < 1e-10);
+        assert!(p3.max_petz_cptp_err < 1e-10, "max_petz_cptp_err={}", p3.max_petz_cptp_err);
+        assert!(p3.max_petz_crosscheck_err < 1e-10, "max_petz_crosscheck_err={}", p3.max_petz_crosscheck_err);
         assert!(p3.young_bh_petz < 0.45);
         assert!(p3.old_bh_pre_final_petz > 0.80);
         assert!((p3.old_bh_final_petz - 1.0).abs() < 1e-10);

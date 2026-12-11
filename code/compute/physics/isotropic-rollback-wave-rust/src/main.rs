@@ -1,4 +1,11 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -450,6 +457,7 @@ fn count_mismatches(a_q: &[i64], a_p: &[i64], b_q: &[i64], b_p: &[i64]) -> (usiz
     (q_m, p_m)
 }
 
+#[derive(Serialize)]
 struct RollbackRow {
     kind: &'static str,
     side: usize,
@@ -513,6 +521,7 @@ fn run_rollback_bench(kind: LatticeKind, side: usize, ticks: usize) -> RollbackR
     }
 }
 
+#[derive(Serialize)]
 struct NetcodeRow {
     kind: &'static str,
     side: usize,
@@ -687,7 +696,14 @@ fn run_float32_lossy_control(side: usize, ticks: usize) -> (f64, usize) {
     (max_err, drifted)
 }
 
-fn run_live_isotropy(side4: usize, ticks4: usize, side3: usize, ticks3: usize, side2: usize, ticks2: usize) -> String {
+fn run_live_isotropy(
+    side4: usize,
+    ticks4: usize,
+    side3: usize,
+    ticks3: usize,
+    side2: usize,
+    ticks2: usize,
+) -> serde_json::Value {
     let rel = |a: i64, b: i64, scale: i64| -> f64 {
         let d = (a - b).abs() as f64;
         d / (scale.max(1) as f64)
@@ -757,112 +773,32 @@ fn run_live_isotropy(side4: usize, ticks4: usize, side3: usize, ticks3: usize, s
         z2.max_abs_q(),
     );
 
-    format!(
-        concat!(
-            "  \"live_wavefront_isotropy\": {{\n",
-            "    \"side_4d\": {},\n",
-            "    \"ticks_4d\": {},\n",
-            "    \"d4_orbit_pair_rel_diff\": {:.9},\n",
-            "    \"z4_orbit_pair_rel_diff\": {:.9},\n",
-            "    \"d4_non_orbit_pair_rel_diff\": {:.9},\n",
-            "    \"z4_non_orbit_pair_rel_diff\": {:.9},\n",
-            "    \"side_3d\": {},\n",
-            "    \"ticks_3d\": {},\n",
-            "    \"d4_slice_3d_rel_diff\": {:.9},\n",
-            "    \"z3_rel_diff\": {:.9},\n",
-            "    \"side_2d\": {},\n",
-            "    \"ticks_2d\": {},\n",
-            "    \"d4_slice_2d_rel_diff\": {:.9},\n",
-            "    \"z2_rel_diff\": {:.9}\n",
-            "  }}"
-        ),
-        side4, ticks4, d4_orb, z4_orb, d4_non, z4_non,
-        side3, ticks3, d3_rel, z3_rel,
-        side2, ticks2, d2_rel, z2_rel
-    )
-}
-
-fn format_rollback_json(r: &RollbackRow) -> String {
-    format!(
-        concat!(
-            "    {{\n",
-            "      \"kind\": \"{}\",\n",
-            "      \"side\": {},\n",
-            "      \"site_count\": {},\n",
-            "      \"forward_ticks\": {},\n",
-            "      \"snapshots_stored\": {},\n",
-            "      \"snapshot_bytes_saved_60f\": {},\n",
-            "      \"initial_digest_hex\": \"{}\",\n",
-            "      \"forward_digest_hex\": \"{}\",\n",
-            "      \"rewound_digest_hex\": \"{}\",\n",
-            "      \"q_mismatches\": {},\n",
-            "      \"p_mismatches\": {},\n",
-            "      \"exact_bit_match\": {},\n",
-            "      \"max_abs_q_forward\": {},\n",
-            "      \"max_abs_p_forward\": {},\n",
-            "      \"wall_ms\": {:.3},\n",
-            "      \"site_steps_per_sec\": {:.1}\n",
-            "    }}"
-        ),
-        r.kind, r.side, r.site_count, r.forward_ticks, r.snapshots_stored,
-        r.snapshot_bytes_saved_60f, r.initial_digest_hex, r.forward_digest_hex,
-        r.rewound_digest_hex, r.q_mismatches, r.p_mismatches, r.exact_bit_match,
-        r.max_abs_q_forward, r.max_abs_p_forward, r.wall_ms, r.site_steps_per_sec
-    )
-}
-
-fn format_netcode_json(r: &NetcodeRow) -> String {
-    format!(
-        concat!(
-            "    {{\n",
-            "      \"kind\": \"{}\",\n",
-            "      \"side\": {},\n",
-            "      \"site_count\": {},\n",
-            "      \"t_inject\": {},\n",
-            "      \"lag_ticks\": {},\n",
-            "      \"t_final\": {},\n",
-            "      \"snapshots_stored\": {},\n",
-            "      \"snapshot_bytes_saved\": {},\n",
-            "      \"authoritative_digest_hex\": \"{}\",\n",
-            "      \"rolled_back_digest_hex\": \"{}\",\n",
-            "      \"unpatched_predicted_digest_hex\": \"{}\",\n",
-            "      \"q_mismatches\": {},\n",
-            "      \"p_mismatches\": {},\n",
-            "      \"exact_match_with_authoritative\": {},\n",
-            "      \"diverged_from_unpatched\": {},\n",
-            "      \"wall_ms\": {:.3}\n",
-            "    }}"
-        ),
-        r.kind, r.side, r.site_count, r.t_inject, r.lag_ticks, r.t_final,
-        r.snapshots_stored, r.snapshot_bytes_saved, r.authoritative_digest_hex,
-        r.rolled_back_digest_hex, r.unpatched_predicted_digest_hex, r.q_mismatches,
-        r.p_mismatches, r.exact_match_with_authoritative, r.diverged_from_unpatched, r.wall_ms
-    )
+    json!({
+        "side_4d": side4,
+        "ticks_4d": ticks4,
+        "d4_orbit_pair_rel_diff": d4_orb,
+        "z4_orbit_pair_rel_diff": z4_orb,
+        "d4_non_orbit_pair_rel_diff": d4_non,
+        "z4_non_orbit_pair_rel_diff": z4_non,
+        "side_3d": side3,
+        "ticks_3d": ticks3,
+        "d4_slice_3d_rel_diff": d3_rel,
+        "z3_rel_diff": z3_rel,
+        "side_2d": side2,
+        "ticks_2d": ticks2,
+        "d4_slice_2d_rel_diff": d2_rel,
+        "z2_rel_diff": z2_rel,
+    })
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("full");
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = String::from("smoke"),
-            "--full" => mode = String::from("full"),
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
 
     let t_total = Instant::now();
-    let is_smoke = mode == "smoke";
 
     // 1. Exact dispersion anisotropy sweep
     let dirs4 = [
@@ -888,14 +824,13 @@ fn main() {
         let z4_a = spread_ratio(&z4_s);
         d4_vals.push(d4_a);
         z4_vals.push(z4_a);
-        disp_rows.push(format!(
-            "    {{ \"k_mag\": {:.9}, \"wavelength_cells\": {:.4}, \"d4_anisotropy\": {:.12e}, \"z4_anisotropy\": {:.12e}, \"improvement_factor\": {:.4} }}",
-            km,
-            (2.0 * std::f64::consts::PI) / km,
-            d4_a,
-            z4_a,
-            if d4_a > 0.0 { z4_a / d4_a } else { 0.0 }
-        ));
+        disp_rows.push(json!({
+            "k_mag": km,
+            "wavelength_cells": (2.0 * std::f64::consts::PI) / km,
+            "d4_anisotropy": d4_a,
+            "z4_anisotropy": z4_a,
+            "improvement_factor": if d4_a > 0.0 { z4_a / d4_a } else { 0.0 },
+        }));
     }
     let d4_slope = (d4_vals[2] / d4_vals[3]).log2();
     let z4_slope = (z4_vals[2] / z4_vals[3]).log2();
@@ -923,56 +858,33 @@ fn main() {
     netcode_rows.push(run_netcode_bench(LatticeKind::D4_2D, 64, if is_smoke { 40 } else { 140 }, if is_smoke { 20 } else { 60 }));
 
     // 4. Live wavefront isotropy
-    let live_iso_json = run_live_isotropy(12, 10, 24, 14, 64, 28);
+    let live_iso = run_live_isotropy(12, 10, 24, 14, 64, 28);
 
     // 5. Float32 lossy negative control
     let (f32_max_err, f32_drifted) = run_float32_lossy_control(32, 200);
 
     let total_wall_ms = t_total.elapsed().as_secs_f64() * 1000.0;
 
-    let rollback_json: Vec<String> = rollback_rows.iter().map(format_rollback_json).collect();
-    let netcode_json: Vec<String> = netcode_rows.iter().map(format_netcode_json).collect();
-
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"mode\": \"{}\",\n",
-            "  \"wall_ms\": {:.3},\n",
-            "  \"dispersion_4d\": {{\n",
-            "    \"d4_slope_order\": {:.6},\n",
-            "    \"z4_slope_order\": {:.6},\n",
-            "    \"rows\": [\n",
-            "{}\n",
-            "    ]\n",
-            "  }},\n",
-            "{},\n",
-            "  \"rollback_benchmarks\": [\n",
-            "{}\n",
-            "  ],\n",
-            "  \"netcode_rollback_benchmarks\": [\n",
-            "{}\n",
-            "  ],\n",
-            "  \"float32_lossy_control\": {{\n",
-            "    \"side\": 32,\n",
-            "    \"ticks\": 200,\n",
-            "    \"max_abs_error_after_rewind\": {:.6},\n",
-            "    \"drifted_sites\": {},\n",
-            "    \"exact_match\": {}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        mode,
-        total_wall_ms,
-        d4_slope,
-        z4_slope,
-        disp_rows.join(",\n"),
-        live_iso_json,
-        rollback_json.join(",\n"),
-        netcode_json.join(",\n"),
-        f32_max_err,
-        f32_drifted,
-        f32_drifted == 0
-    );
+    let report = json!({
+        "mode": mode,
+        "wall_ms": total_wall_ms,
+        "dispersion_4d": {
+            "d4_slope_order": d4_slope,
+            "z4_slope_order": z4_slope,
+            "rows": disp_rows,
+        },
+        "live_wavefront_isotropy": live_iso,
+        "rollback_benchmarks": rollback_rows,
+        "netcode_rollback_benchmarks": netcode_rows,
+        "float32_lossy_control": {
+            "side": 32,
+            "ticks": 200,
+            "max_abs_error_after_rewind": f32_max_err,
+            "drifted_sites": f32_drifted,
+            "exact_match": f32_drifted == 0,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("failed to serialize json");
 
     if let Some(p) = out_path {
         fs::write(&p, &json).expect("failed to write output json");

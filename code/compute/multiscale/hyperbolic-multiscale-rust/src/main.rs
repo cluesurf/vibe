@@ -1,3 +1,10 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::fs::File;
 use std::io::Write;
@@ -6,8 +13,9 @@ use std::time::Instant;
 // =================================================================================================
 // HYPER-SCALE MULTISCALE HYPERBOLIC SIMULATION ENGINE ON {3,4,3,4} AND 4D D_4
 // =================================================================================================
-// Pure-std Rust (zero external crates), deterministic (seeded SplitMix64 only for high-entropy
-// negative controls). Implements and benchmarks five coupled multiscale components:
+// Curated pure-Rust scientific workspace (base, clap, serde, serde_json), deterministic (seeded
+// SplitMix64 only for high-entropy negative controls). Implements and benchmarks five coupled
+// multiscale components:
 //   1. Exact Sparse Cartier-Foata {3,4,3,4} Causal-Cone Engine (B_3 matrix parity + B_10 / B_15).
 //   2. W(F_4)-Modulo Canonical DAG (Cone-HashLife, order 1,152) on B_3 parity & B_12 (2.0e15 cells).
 //   3. 4D D_4 Voronoi L = 2 Multi-Level AMR/RG Hierarchy (K = 1..5, 16^5 = 1,048,576x).
@@ -684,6 +692,7 @@ fn sparse_step_bwd(
     prev
 }
 
+#[derive(Serialize)]
 struct Bench1Result {
     b3_cells: usize,
     b3_matrix_transitions_checked: usize,
@@ -1003,6 +1012,7 @@ struct HypDagKey {
     child_ids: [u32; DEG], // outward child node IDs (0 for inward slots), canonicalized
 }
 
+#[derive(Serialize)]
 struct Bench2Result {
     wf4_order: usize,
     wf4_equivariance_checks: usize,
@@ -1341,6 +1351,7 @@ fn wrap_add(a: usize, d: i32, l: usize) -> usize {
     ((a as i32 + d).rem_euclid(l as i32)) as usize
 }
 
+#[derive(Serialize)]
 struct AmrSweepPoint {
     eps_tol: f64,
     refined_blocks: usize,
@@ -1471,6 +1482,7 @@ impl HexaNode {
     }
 }
 
+#[derive(Serialize)]
 struct Bench3Result {
     fine_grid_side: usize,
     fine_sites: usize,
@@ -1752,6 +1764,7 @@ fn run_bench3() -> Bench3Result {
 // BENCHMARK 4: FAR-FIELD 3x3 STEINBERG IMPEDANCE VS REFLECTIVE FLOOR ON B_4 (162,049 CELLS)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Bench4Result {
     b4_cells: usize,
     b4_shell_counts: [usize; 5],
@@ -2400,6 +2413,7 @@ fn run_bench4(adj: &[u32; DEG]) -> Bench4Result {
 // BENCHMARK 5: HONEST HIGH-ENTROPY NEGATIVE CONTROL (KOLMOGOROV / SHANNON NO-GO CONFIRMATION)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Bench5Result {
     seed_hex: String,
     sparse_cf_total_cells: usize,
@@ -2520,7 +2534,32 @@ fn run_bench5(adj: &[u32; DEG], wf4: &[[u8; DEG]], vols: &[u128]) -> Bench5Resul
 // MAIN DRIVER & DETERMINISTIC JSON OUTPUT
 // =================================================================================================
 
+/// CLI flags (`--mode`, `--smoke`, `--full`, `--out`, or positional output path).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Execution mode (`smoke` or `full`); passed via `--mode`
+    #[arg(long)]
+    mode: Option<String>,
+
+    /// Shorthand for `--mode smoke`
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+
+    /// Shorthand for `--mode full`
+    #[arg(long, default_value_t = false)]
+    full: bool,
+
+    /// Output JSON path (`--out <path>`)
+    #[arg(long)]
+    out: Option<String>,
+
+    /// Optional positional output JSON path
+    positional_out: Option<String>,
+}
+
 fn main() {
+    let cli = Cli::parse();
+    let _ = (&cli.mode, cli.smoke, cli.full);
     let total_t0 = Instant::now();
     let adj = build_adj_masks();
     let refs = build_face_reflections();
@@ -2535,286 +2574,32 @@ fn main() {
 
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut amr_json = String::new();
-    for (idx, pt) in b3.amr_sweep.iter().enumerate() {
-        if idx > 0 {
-            amr_json.push_str(",\n");
-        }
-        amr_json.push_str(&format!(
-            "      {{\n        \"eps_tol\": {:.6e},\n        \"refined_blocks\": {},\n        \"total_blocks\": {},\n        \"active_dof\": {},\n        \"fine_dof\": {},\n        \"l2_error\": {:.12e},\n        \"charge_drift\": {:.12e}\n      }}",
-            pt.eps_tol,
-            pt.refined_blocks,
-            pt.total_blocks,
-            pt.active_dof,
-            pt.fine_dof,
-            pt.l2_error,
-            pt.charge_drift
-        ));
-    }
+    let report = json!({
+        "engine": "hyperbolic-multiscale-rust",
+        "total_elapsed_ms": total_ms,
+        "exact_3434_ball_volumes": {
+            "B_0": vols[0],
+            "B_1": vols[1],
+            "B_2": vols[2],
+            "B_3": vols[3],
+            "B_4": vols[4],
+            "B_10": vols[10],
+            "B_12": vols[12],
+            "B_15": vols[15],
+            "shell_4": shells[4],
+        },
+        "bench1_sparse_cf_causal_cone": &b1,
+        "bench2_wf4_canonical_dag": &b2,
+        "bench3_d4_voronoi_amr_rg": &b3,
+        "bench4_steinberg_impedance": &b4,
+        "bench5_high_entropy_negative_control": &b5,
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
-    let json = format!(
-        r#"{{
-  "engine": "hyperbolic-multiscale-rust",
-  "total_elapsed_ms": {total_ms:.3},
-  "exact_3434_ball_volumes": {{
-    "B_0": {v0},
-    "B_1": {v1},
-    "B_2": {v2},
-    "B_3": {v3},
-    "B_4": {v4},
-    "B_10": {v10},
-    "B_12": {v12},
-    "B_15": {v15},
-    "shell_4": {s4}
-  }},
-  "bench1_sparse_cf_causal_cone": {{
-    "b3_cells": {b1_b3_cells},
-    "b3_matrix_transitions_checked": {b1_trans},
-    "b3_matrix_mismatches": {b1_mat_mis},
-    "b3_sparse_vs_dense_mismatches": {b1_sd_mis},
-    "b10_ambient_cells": {b1_b10_amb},
-    "b10_beats": {b1_b10_beats},
-    "b10_initial_particles": {b1_b10_p0},
-    "b10_final_particles": {b1_b10_p1},
-    "b10_max_active_cells": {b1_b10_act},
-    "b10_max_radius": {b1_b10_rmax},
-    "b10_reverse_mismatches": {b1_b10_rmis},
-    "b10_ram_bytes_estimate": {b1_b10_ram},
-    "b15_ambient_cells": {b1_b15_amb},
-    "b15_beats": {b1_b15_beats},
-    "b15_initial_particles": {b1_b15_p0},
-    "b15_final_particles": {b1_b15_p1},
-    "b15_max_active_cells": {b1_b15_act},
-    "b15_max_radius": {b1_b15_rmax},
-    "b15_reverse_mismatches": {b1_b15_rmis},
-    "b15_ram_bytes_estimate": {b1_b15_ram},
-    "elapsed_ms": {b1_ms:.3}
-  }},
-  "bench2_wf4_canonical_dag": {{
-    "wf4_order": {b2_ord},
-    "wf4_equivariance_checks": {b2_eqc},
-    "wf4_equivariance_mismatches": {b2_eqm},
-    "stabilizer_orders": [{b2_s0}, {b2_s1}, {b2_s2}, {b2_s3}],
-    "b3_cells": {b2_b3},
-    "b3_beats": {b2_beats},
-    "b3_memo_lookups": {b2_lookups},
-    "b3_unique_canonical_cones": {b2_uniq},
-    "b3_dedup_ratio": {b2_dedup:.6},
-    "b3_bruteforce_mismatches": {b2_mis},
-    "r12_scope": "{b2_scope}",
-    "r12_ambient_cells": {b2_r12_cells},
-    "r12_dag_intern_lookups": {b2_r12_lookups},
-    "r12_dag_cache_hits": {b2_r12_hits},
-    "r12_dag_unique_nodes": {b2_r12_nodes},
-    "r12_dag_compression_ratio": {b2_r12_ratio:.6e},
-    "r12_defect_count": {b2_defects},
-    "elapsed_ms": {b2_ms:.3}
-  }},
-  "bench3_d4_voronoi_amr_rg": {{
-    "fine_grid_side": {b3_l},
-    "fine_sites": {b3_nfine},
-    "coarse_blocks": {b3_ncoarse},
-    "voronoi_ratio_per_level": {b3_vr},
-    "steps": {b3_steps},
-    "monotone_convergence": {b3_mono},
-    "max_charge_drift": {b3_cdrift:.12e},
-    "k5_amplification": {b3_k5},
-    "k5_hexadecatree_levels": {b3_hlvl},
-    "k5_hexadecatree_realized_leaves": {b3_hleaves},
-    "k5_hexadecatree_leaves_by_depth": [{b3_ld0}, {b3_ld1}, {b3_ld2}, {b3_ld3}, {b3_ld4}, {b3_ld5}],
-    "k5_hexadecatree_virtual_cells_per_root": {b3_hvirt},
-    "k5_restriction_conservation_drift": {b3_k5drift:.12e},
-    "gpu_baseline_cells": {b3_gpu},
-    "k5_equivalent_uniform_virtual_cells_at_1e9_gpu": {b3_eff},
-    "amr_sweep": [
-{amr_json}
-    ],
-    "elapsed_ms": {b3_ms:.3}
-  }},
-  "bench4_steinberg_impedance": {{
-    "b4_cells": {b4_cells},
-    "b4_shell_counts": [{b4_sc0}, {b4_sc1}, {b4_sc2}, {b4_sc3}, {b4_sc4}],
-    "b4_boundary_type_counts": [{b4_bt0}, {b4_bt1}, {b4_bt2}],
-    "r_cut_channel": {b4_rcut},
-    "imp_truncated_len": {b4_ilen},
-    "beats": {b4_beats},
-    "steinberg_channel_reflective_l2": {b4_chr:.12e},
-    "steinberg_channel_neumann_l2": {b4_chn:.12e},
-    "steinberg_channel_dtn_l2_error": {b4_chi:.12e},
-    "steinberg_channel_suppression_vs_dirichlet": {b4_chs_d:.6e},
-    "steinberg_channel_suppression_vs_neumann": {b4_chs_n:.6e},
-    "b3_local_dtn_exterior_shells": {b4_ext},
-    "b3_radial_dirichlet_l2": {b4_rd:.12e},
-    "b3_radial_neumann_l2": {b4_rn:.12e},
-    "b3_radial_local_dtn_l2": {b4_rl:.12e},
-    "b3_radial_suppression_vs_dirichlet": {b4_rs_d:.6e},
-    "b3_radial_suppression_vs_neumann": {b4_rs_n:.6e},
-    "b3_dipole_global_mean_max_abs": {b4_dm:.12e},
-    "b3_dipole_dirichlet_l2": {b4_dd:.12e},
-    "b3_dipole_neumann_l2": {b4_dn:.12e},
-    "b3_dipole_local_dtn_l2": {b4_dl:.12e},
-    "b3_dipole_suppression_vs_dirichlet": {b4_ds_d:.6e},
-    "b3_dipole_suppression_vs_neumann": {b4_ds_n:.6e},
-    "b3_dipole_dtn_e_init": {b4_de0:.12e},
-    "b3_dipole_dtn_e_final": {b4_def:.12e},
-    "b3_dipole_passive_admittance_y0": {b4_py0:.12e},
-    "b3_dipole_passive_e_init": {b4_pe0:.12e},
-    "b3_dipole_passive_e_max": {b4_pem:.12e},
-    "b3_dipole_passive_e_final": {b4_pef:.12e},
-    "b3_dipole_passive_monotone": {b4_pok},
-    "elapsed_ms": {b4_ms:.3}
-  }},
-  "bench5_high_entropy_negative_control": {{
-    "seed_hex": "{b5_seed}",
-    "sparse_cf_total_cells": {b5_st},
-    "sparse_cf_active_cells": {b5_sa},
-    "sparse_cf_compression_ratio": {b5_sr:.6},
-    "dag_total_cones": {b5_dt},
-    "dag_unique_canonical_cones": {b5_du},
-    "dag_compression_ratio": {b5_dr:.6},
-    "amr_total_blocks": {b5_at},
-    "amr_refined_blocks": {b5_ar},
-    "amr_compression_ratio": {b5_ac:.6},
-    "b10_ternary_min_bits": {b5_bits:.6e},
-    "b10_ternary_min_gb": {b5_gb:.3},
-    "elapsed_ms": {b5_ms:.3}
-  }}
-}}
-"#,
-        total_ms = total_ms,
-        v0 = vols[0],
-        v1 = vols[1],
-        v2 = vols[2],
-        v3 = vols[3],
-        v4 = vols[4],
-        v10 = vols[10],
-        v12 = vols[12],
-        v15 = vols[15],
-        s4 = shells[4],
-        b1_b3_cells = b1.b3_cells,
-        b1_trans = b1.b3_matrix_transitions_checked,
-        b1_mat_mis = b1.b3_matrix_mismatches,
-        b1_sd_mis = b1.b3_sparse_vs_dense_mismatches,
-        b1_b10_amb = b1.b10_ambient_cells,
-        b1_b10_beats = b1.b10_beats,
-        b1_b10_p0 = b1.b10_initial_particles,
-        b1_b10_p1 = b1.b10_final_particles,
-        b1_b10_act = b1.b10_max_active_cells,
-        b1_b10_rmax = b1.b10_max_radius,
-        b1_b10_rmis = b1.b10_reverse_mismatches,
-        b1_b10_ram = b1.b10_ram_bytes_estimate,
-        b1_b15_amb = b1.b15_ambient_cells,
-        b1_b15_beats = b1.b15_beats,
-        b1_b15_p0 = b1.b15_initial_particles,
-        b1_b15_p1 = b1.b15_final_particles,
-        b1_b15_act = b1.b15_max_active_cells,
-        b1_b15_rmax = b1.b15_max_radius,
-        b1_b15_rmis = b1.b15_reverse_mismatches,
-        b1_b15_ram = b1.b15_ram_bytes_estimate,
-        b1_ms = b1.elapsed_ms,
-        b2_ord = b2.wf4_order,
-        b2_eqc = b2.wf4_equivariance_checks,
-        b2_eqm = b2.wf4_equivariance_mismatches,
-        b2_s0 = b2.stabilizer_orders[0],
-        b2_s1 = b2.stabilizer_orders[1],
-        b2_s2 = b2.stabilizer_orders[2],
-        b2_s3 = b2.stabilizer_orders[3],
-        b2_b3 = b2.b3_cells,
-        b2_beats = b2.b3_beats,
-        b2_lookups = b2.b3_memo_lookups,
-        b2_uniq = b2.b3_unique_canonical_cones,
-        b2_dedup = b2.b3_dedup_ratio,
-        b2_mis = b2.b3_bruteforce_mismatches,
-        b2_scope = b2.r12_scope,
-        b2_r12_cells = b2.r12_ambient_cells,
-        b2_r12_lookups = b2.r12_dag_intern_lookups,
-        b2_r12_hits = b2.r12_dag_cache_hits,
-        b2_r12_nodes = b2.r12_dag_unique_nodes,
-        b2_r12_ratio = b2.r12_dag_compression_ratio,
-        b2_defects = b2.r12_defect_count,
-        b2_ms = b2.elapsed_ms,
-        b3_l = b3.fine_grid_side,
-        b3_nfine = b3.fine_sites,
-        b3_ncoarse = b3.coarse_blocks,
-        b3_vr = b3.voronoi_ratio_per_level,
-        b3_steps = b3.steps,
-        b3_mono = b3.monotone_convergence,
-        b3_cdrift = b3.max_charge_drift,
-        b3_k5 = b3.k5_amplification,
-        b3_hlvl = b3.k5_hexadecatree_levels,
-        b3_hleaves = b3.k5_hexadecatree_realized_leaves,
-        b3_ld0 = b3.k5_hexadecatree_leaves_by_depth[0],
-        b3_ld1 = b3.k5_hexadecatree_leaves_by_depth[1],
-        b3_ld2 = b3.k5_hexadecatree_leaves_by_depth[2],
-        b3_ld3 = b3.k5_hexadecatree_leaves_by_depth[3],
-        b3_ld4 = b3.k5_hexadecatree_leaves_by_depth[4],
-        b3_ld5 = b3.k5_hexadecatree_leaves_by_depth[5],
-        b3_hvirt = b3.k5_hexadecatree_virtual_cells_per_root,
-        b3_k5drift = b3.k5_restriction_conservation_drift,
-        b3_gpu = b3.gpu_baseline_cells,
-        b3_eff = b3.k5_equivalent_uniform_virtual_cells_at_1e9_gpu,
-        amr_json = amr_json,
-        b3_ms = b3.elapsed_ms,
-        b4_cells = b4.b4_cells,
-        b4_sc0 = b4.b4_shell_counts[0],
-        b4_sc1 = b4.b4_shell_counts[1],
-        b4_sc2 = b4.b4_shell_counts[2],
-        b4_sc3 = b4.b4_shell_counts[3],
-        b4_sc4 = b4.b4_shell_counts[4],
-        b4_bt0 = b4.b4_boundary_type_counts[0],
-        b4_bt1 = b4.b4_boundary_type_counts[1],
-        b4_bt2 = b4.b4_boundary_type_counts[2],
-        b4_rcut = b4.r_cut_channel,
-        b4_ilen = b4.imp_truncated_len,
-        b4_beats = b4.beats,
-        b4_chr = b4.steinberg_channel_reflective_l2,
-        b4_chn = b4.steinberg_channel_neumann_l2,
-        b4_chi = b4.steinberg_channel_dtn_l2_error,
-        b4_chs_d = b4.steinberg_channel_suppression_vs_dirichlet,
-        b4_chs_n = b4.steinberg_channel_suppression_vs_neumann,
-        b4_ext = b4.b3_local_dtn_exterior_shells,
-        b4_rd = b4.b3_radial_dirichlet_l2,
-        b4_rn = b4.b3_radial_neumann_l2,
-        b4_rl = b4.b3_radial_local_dtn_l2,
-        b4_rs_d = b4.b3_radial_suppression_vs_dirichlet,
-        b4_rs_n = b4.b3_radial_suppression_vs_neumann,
-        b4_dm = b4.b3_dipole_global_mean_max_abs,
-        b4_dd = b4.b3_dipole_dirichlet_l2,
-        b4_dn = b4.b3_dipole_neumann_l2,
-        b4_dl = b4.b3_dipole_local_dtn_l2,
-        b4_ds_d = b4.b3_dipole_suppression_vs_dirichlet,
-        b4_ds_n = b4.b3_dipole_suppression_vs_neumann,
-        b4_de0 = b4.b3_dipole_dtn_e_init,
-        b4_def = b4.b3_dipole_dtn_e_final,
-        b4_py0 = b4.b3_dipole_passive_admittance_y0,
-        b4_pe0 = b4.b3_dipole_passive_e_init,
-        b4_pem = b4.b3_dipole_passive_e_max,
-        b4_pef = b4.b3_dipole_passive_e_final,
-        b4_pok = b4.b3_dipole_passive_monotone,
-        b4_ms = b4.elapsed_ms,
-        b5_seed = b5.seed_hex,
-        b5_st = b5.sparse_cf_total_cells,
-        b5_sa = b5.sparse_cf_active_cells,
-        b5_sr = b5.sparse_cf_compression_ratio,
-        b5_dt = b5.dag_total_cones,
-        b5_du = b5.dag_unique_canonical_cones,
-        b5_dr = b5.dag_compression_ratio,
-        b5_at = b5.amr_total_blocks,
-        b5_ar = b5.amr_refined_blocks,
-        b5_ac = b5.amr_compression_ratio,
-        b5_bits = b5.b10_ternary_min_bits,
-        b5_gb = b5.b10_ternary_min_gb,
-        b5_ms = b5.elapsed_ms,
-    );
-
-    let args: Vec<String> = std::env::args().collect();
-    let out_path = if args.len() >= 3 && args[1] == "--out" {
-        args[2].clone()
-    } else if args.len() >= 2 && !args[1].starts_with("--") {
-        args[1].clone()
-    } else {
-        "results-full.json".to_string()
-    };
+    let out_path = cli
+        .out
+        .or(cli.positional_out)
+        .unwrap_or_else(|| "results-full.json".to_string());
     let mut f = File::create(&out_path).expect("failed to create output JSON");
     f.write_all(json.as_bytes()).expect("failed to write JSON");
     println!(

@@ -1,7 +1,10 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 //! High-Precision Split-Quad / Split-Quint Cartier-Foata Variational Lower Bound
 //! and Full Algebraic Survivor Closure Engine for the 4D `{3,4,3,4}` Hyperbolic Honeycomb.
 //!
-//! Zero external crates, zero PRNGs, 100% deterministic.
+//! Zero PRNGs, 100% deterministic.
 //! Implements:
 //!   1. Exact `D_4` commutation graph `Gamma_24`, `W(F_4)` (order `1,152`), and Cartier-Foata
 //!      clique-orbit hierarchy (57 pairs, 4,440 triples, 557,197 quads).
@@ -14,10 +17,14 @@
 //!      prior-bound survivor sign flips) and exact `BigUint` sign auditing of all 17 algebraic
 //!      candidates of degree `<= 4`, height `<= 5` against `[L_cert, U_7]` and `[L_cert, U_5]`.
 
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use num_bigint::{BigInt, BigUint, Sign};
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::env;
-use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::thread;
 use std::time::Instant;
 
@@ -89,200 +96,27 @@ pub fn sqrt_lo(a: f64) -> f64 {
 // SECTION 1: EXACT BIGINT ARITHMETIC & 17 ALGEBRAIC CANDIDATES (deg <= 4, H <= 5)
 // =================================================================================================
 
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub struct BigUint {
-    limbs: Vec<u32>,
-}
-
-impl BigUint {
-    pub fn zero() -> Self {
-        Self { limbs: Vec::new() }
-    }
-    pub fn from_u64(v: u64) -> Self {
-        if v == 0 {
-            return Self::zero();
-        }
-        let lo = v as u32;
-        let hi = (v >> 32) as u32;
-        if hi == 0 {
-            Self { limbs: vec![lo] }
-        } else {
-            Self { limbs: vec![lo, hi] }
-        }
-    }
-    fn is_zero(&self) -> bool {
-        self.limbs.is_empty()
-    }
-    fn norm(&mut self) {
-        while self.limbs.last() == Some(&0) {
-            self.limbs.pop();
-        }
-    }
-    fn cmp_mag(&self, other: &Self) -> std::cmp::Ordering {
-        if self.limbs.len() != other.limbs.len() {
-            return self.limbs.len().cmp(&other.limbs.len());
-        }
-        for i in (0..self.limbs.len()).rev() {
-            if self.limbs[i] != other.limbs[i] {
-                return self.limbs[i].cmp(&other.limbs[i]);
-            }
-        }
-        std::cmp::Ordering::Equal
-    }
-    fn add(&self, other: &Self) -> Self {
-        let n = self.limbs.len().max(other.limbs.len());
-        let mut out = Vec::with_capacity(n + 1);
-        let mut carry = 0u64;
-        for i in 0..n {
-            let a = *self.limbs.get(i).unwrap_or(&0) as u64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as u64;
-            let s = a + b + carry;
-            out.push(s as u32);
-            carry = s >> 32;
-        }
-        if carry != 0 {
-            out.push(carry as u32);
-        }
-        Self { limbs: out }
-    }
-    fn sub(&self, other: &Self) -> Self {
-        debug_assert!(self.cmp_mag(other) != std::cmp::Ordering::Less);
-        let mut out = Vec::with_capacity(self.limbs.len());
-        let mut borrow = 0i64;
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as i64;
-            let b = *other.limbs.get(i).unwrap_or(&0) as i64;
-            let mut d = a - b - borrow;
-            if d < 0 {
-                d += 1i64 << 32;
-                borrow = 1;
-            } else {
-                borrow = 0;
-            }
-            out.push(d as u32);
-        }
-        let mut r = Self { limbs: out };
-        r.norm();
-        r
-    }
-    fn mul_u64(&self, k: u64) -> Self {
-        if k == 0 || self.is_zero() {
-            return Self::zero();
-        }
-        self.mul(&Self::from_u64(k))
-    }
-    fn mul(&self, other: &Self) -> Self {
-        if self.is_zero() || other.is_zero() {
-            return Self::zero();
-        }
-        let mut out = vec![0u32; self.limbs.len() + other.limbs.len()];
-        for i in 0..self.limbs.len() {
-            let a = self.limbs[i] as u64;
-            let mut carry = 0u64;
-            for j in 0..other.limbs.len() {
-                let prod = a * (other.limbs[j] as u64) + (out[i + j] as u64) + carry;
-                out[i + j] = prod as u32;
-                carry = prod >> 32;
-            }
-            out[i + other.limbs.len()] = carry as u32;
-        }
-        let mut r = Self { limbs: out };
-        r.norm();
-        r
-    }
-    pub fn to_dec(&self) -> String {
-        if self.is_zero() {
-            return "0".to_string();
-        }
-        let mut tmp = self.limbs.clone();
-        let mut chunks: Vec<u32> = Vec::new();
-        while !tmp.is_empty() {
-            let mut rem = 0u64;
-            for i in (0..tmp.len()).rev() {
-                let cur = (rem << 32) | (tmp[i] as u64);
-                tmp[i] = (cur / 1_000_000_000) as u32;
-                rem = cur % 1_000_000_000;
-            }
-            chunks.push(rem as u32);
-            while tmp.last() == Some(&0) {
-                tmp.pop();
-            }
-        }
-        let mut s = format!("{}", chunks.pop().unwrap());
-        while let Some(c) = chunks.pop() {
-            s.push_str(&format!("{:09}", c));
-        }
-        s
-    }
-}
-
-#[derive(Clone, Debug)]
-struct BigInt {
-    neg: bool,
-    mag: BigUint,
-}
-
-impl BigInt {
-    fn from_i64(v: i64) -> Self {
-        if v < 0 {
-            Self { neg: true, mag: BigUint::from_u64(v.unsigned_abs()) }
-        } else {
-            Self { neg: false, mag: BigUint::from_u64(v as u64) }
-        }
-    }
-    fn from_uint(mag: BigUint) -> Self {
-        Self { neg: false, mag }
-    }
-    fn signum(&self) -> i32 {
-        if self.mag.is_zero() {
-            0
-        } else if self.neg {
-            -1
-        } else {
-            1
-        }
-    }
-    fn add(&self, other: &Self) -> Self {
-        if self.neg == other.neg {
-            let mag = self.mag.add(&other.mag);
-            Self { neg: if mag.is_zero() { false } else { self.neg }, mag }
-        } else {
-            match self.mag.cmp_mag(&other.mag) {
-                std::cmp::Ordering::Equal => Self { neg: false, mag: BigUint::zero() },
-                std::cmp::Ordering::Greater => Self { neg: self.neg, mag: self.mag.sub(&other.mag) },
-                std::cmp::Ordering::Less => Self { neg: other.neg, mag: other.mag.sub(&self.mag) },
-            }
-        }
-    }
-    fn mul(&self, other: &Self) -> Self {
-        let mag = self.mag.mul(&other.mag);
-        Self { neg: if mag.is_zero() { false } else { self.neg ^ other.neg }, mag }
-    }
-}
-
 /// Exact zero-float sign of P(num/den - 11), `coeffs` high-to-low in y = x - 11.
 pub fn poly_sign_at_rat_big(coeffs: &[i64], num: &BigUint, den: &BigUint) -> i32 {
-    let eleven_den = den.mul_u64(11);
-    let y_num = if num.cmp_mag(&eleven_den) != std::cmp::Ordering::Less {
-        BigInt::from_uint(num.sub(&eleven_den))
-    } else {
-        BigInt { neg: true, mag: eleven_den.sub(num) }
-    };
-    let d_int = BigInt::from_uint(den.clone());
+    let d_int = BigInt::from(den.clone());
+    let y_num = BigInt::from(num.clone()) - BigInt::from(11u64) * &d_int;
     let deg = coeffs.len() - 1;
-    let mut acc = BigInt::from_i64(0);
-    let mut y_pow = vec![BigInt::from_i64(1); deg + 1];
-    let mut d_pow = vec![BigInt::from_i64(1); deg + 1];
+    let mut acc = BigInt::from(0i64);
+    let mut y_pow = vec![BigInt::from(1i64); deg + 1];
+    let mut d_pow = vec![BigInt::from(1i64); deg + 1];
     for k in 1..=deg {
-        y_pow[k] = y_pow[k - 1].mul(&y_num);
-        d_pow[k] = d_pow[k - 1].mul(&d_int);
+        y_pow[k] = &y_pow[k - 1] * &y_num;
+        d_pow[k] = &d_pow[k - 1] * &d_int;
     }
     for (idx, &c) in coeffs.iter().enumerate() {
         let p = deg - idx;
-        let term = BigInt::from_i64(c).mul(&y_pow[p]).mul(&d_pow[idx]);
-        acc = acc.add(&term);
+        acc += BigInt::from(c) * &y_pow[p] * &d_pow[idx];
     }
-    acc.signum()
+    match acc.sign() {
+        Sign::Minus => -1,
+        Sign::NoSign => 0,
+        Sign::Plus => 1,
+    }
 }
 
 fn eval_poly_f64(coeffs: &[i64], y: f64) -> f64 {
@@ -541,38 +375,7 @@ fn build_gamma24() -> Gamma24Ctx {
 // =================================================================================================
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
-    let mut a = vec![vec![0.0f64; n + 1]; n];
-    for i in 0..n {
-        a[i][..n].copy_from_slice(&mat[i * n..(i + 1) * n]);
-        a[i][n] = rhs[i];
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            a.swap(col, piv);
-        }
-        let d = a[col][col];
-        for r in (col + 1)..n {
-            let fac = a[r][col] / d;
-            for j in col..=n {
-                a[r][j] -= fac * a[col][j];
-            }
-        }
-    }
-    let mut x = vec![0.0f64; n];
-    for r in (0..n).rev() {
-        let mut s = a[r][n];
-        for j in (r + 1)..n {
-            s -= a[r][j] * x[j];
-        }
-        x[r] = s / a[r][r];
-    }
-    x
+    solve_linear_real(n, mat, rhs).expect("dense linear system should be non-singular")
 }
 
 fn run_lbfgs<F>(
@@ -932,6 +735,7 @@ impl RunConfig {
     }
 }
 
+#[derive(Serialize)]
 pub struct CandidateAuditRow {
     pub id: usize,
     pub degree: usize,
@@ -944,6 +748,7 @@ pub struct CandidateAuditRow {
     pub sign_at_u7: i32,
 }
 
+#[derive(Serialize)]
 pub struct ClosureReport {
     pub mode: String,
     pub threads: usize,
@@ -4249,97 +4054,66 @@ pub fn run_closure(cfg: &RunConfig) -> ClosureReport {
                 .iter()
                 .map(|&tr| mul_lo(mul_lo(om5[tr as usize], om5[tr as usize]), inv_l_lo))
                 .collect();
-            let m_terms: Vec<f64> = thread::scope(|sc| {
-                let mut hs = Vec::new();
-                for m in 6..=m_trunc_arg {
+            let m_terms: Vec<f64> = (6..=m_trunc_arg)
+                .into_par_iter()
+                .map(|m| {
                     let sm_r = &s_m_lo[m];
-                    let p1_off_r = &p1_5_off;
-                    let p1_s0_r = &p1_5_s0;
-                    let p1_ti_r = &p1_5_trin;
-                    let p1_to_r = &p1_5_trout;
-                    let m2_p1_r = &m2_5_p1;
-                    let m2_p2_r = &m2_5_p2;
-                    let m2_ti_r = &m2_5_trin;
-                    let m2_to_r = &m2_5_trout;
-                    let m3_p2_r = &m3_5_p2;
-                    let m3_p3_r = &m3_5_p3;
-                    let m3_ti_r = &m3_5_trin;
-                    let m3_to_r = &m3_5_trout;
-                    let m4_p3_r = &m4_5_p3;
-                    let m4_p4_r = &m4_5_p4;
-                    let m4_ti_r = &m4_5_trin;
-                    let m4_to_r = &m4_5_trout;
-                    let m5_p4_r = &m5_5_p4;
-                    let m5_q5_r = &m5_5_q5;
-                    let m5_ti_r = &m5_5_trin;
-                    let m5_to_r = &m5_5_trout;
-                    let m6_fr_r = &m6_5_fr;
-                    let m6_to_r = &m6_5_to;
-                    let m6_ti_r = &m6_5_trin;
-                    let m6_to2_r = &m6_5_trout;
-                    let q5_st_r = &q3q5_st5;
-                    let om_r = &om5;
-                    let v_r = &v5_opt;
-                    let wsq_r = &wsq_lo;
-                    hs.push(sc.spawn(move || {
-                        let mut p1_mm = vec![0.0f64; n_p1_5];
-                        for k in 0..n_p1_5 {
-                            let mut acc = 0.0f64;
-                            for idx in p1_off_r[k]..p1_off_r[k + 1] {
-                                acc = add_lo(acc, mul_lo(sm_r[p1_s0_r[idx]], mul_lo(om_r[p1_ti_r[idx]], om_r[p1_to_r[idx]])));
-                            }
-                            p1_mm[k] = acc;
+                    let mut p1_mm = vec![0.0f64; n_p1_5];
+                    for k in 0..n_p1_5 {
+                        let mut acc = 0.0f64;
+                        for idx in p1_5_off[k]..p1_5_off[k + 1] {
+                            acc = add_lo(acc, mul_lo(sm_r[p1_5_s0[idx]], mul_lo(om5[p1_5_trin[idx]], om5[p1_5_trout[idx]])));
                         }
-                        let mut p2_mm = vec![0.0f64; n_p2_5];
-                        for i in 0..m2_p1_r.len() {
-                            let dst = m2_p2_r[i];
-                            p2_mm[dst] = add_lo(p2_mm[dst], mul_lo(p1_mm[m2_p1_r[i]], mul_lo(om_r[m2_ti_r[i]], om_r[m2_to_r[i]])));
+                        p1_mm[k] = acc;
+                    }
+                    let mut p2_mm = vec![0.0f64; n_p2_5];
+                    for i in 0..m2_5_p1.len() {
+                        let dst = m2_5_p2[i];
+                        p2_mm[dst] = add_lo(p2_mm[dst], mul_lo(p1_mm[m2_5_p1[i]], mul_lo(om5[m2_5_trin[i]], om5[m2_5_trout[i]])));
+                    }
+                    let mut p3_mm = vec![0.0f64; n_p3_5];
+                    for i in 0..m3_5_p2.len() {
+                        let dst = m3_5_p3[i];
+                        p3_mm[dst] = add_lo(p3_mm[dst], mul_lo(p2_mm[m3_5_p2[i]], mul_lo(om5[m3_5_trin[i]], om5[m3_5_trout[i]])));
+                    }
+                    let mut p4_mm = vec![0.0f64; n_p4_5];
+                    for i in 0..m4_5_p3.len() {
+                        let dst = m4_5_p4[i];
+                        p4_mm[dst] = add_lo(p4_mm[dst], mul_lo(p3_mm[m4_5_p3[i]], mul_lo(om5[m4_5_trin[i]], om5[m4_5_trout[i]])));
+                    }
+                    let mut wm5_mm = vec![0.0f64; n_q3q5];
+                    for i in 0..m5_5_p4.len() {
+                        let dst = m5_5_q5[i] as usize;
+                        wm5_mm[dst] = add_lo(
+                            wm5_mm[dst],
+                            mul_lo(p4_mm[m5_5_p4[i] as usize], mul_lo(om5[m5_5_trin[i] as usize], om5[m5_5_trout[i] as usize])),
+                        );
+                    }
+                    let mut cur_mm = vec![0.0f64; n_q3q5];
+                    for i in 0..m6_5_fr.len() {
+                        let dst = m6_5_to[i] as usize;
+                        cur_mm[dst] = add_lo(
+                            cur_mm[dst],
+                            mul_lo(wm5_mm[m6_5_fr[i] as usize], mul_lo(om5[m6_5_trin[i] as usize], om5[m6_5_trout[i] as usize])),
+                        );
+                    }
+                    let mut nxt_mm = vec![0.0f64; n_q3q5];
+                    for _ in 6..m {
+                        nxt_mm.fill(0.0);
+                        for i in 0..m6_5_fr.len() {
+                            let dst = m6_5_to[i] as usize;
+                            nxt_mm[dst] = add_lo(nxt_mm[dst], mul_lo(cur_mm[m6_5_fr[i] as usize], wsq_lo[i]));
                         }
-                        let mut p3_mm = vec![0.0f64; n_p3_5];
-                        for i in 0..m3_p2_r.len() {
-                            let dst = m3_p3_r[i];
-                            p3_mm[dst] = add_lo(p3_mm[dst], mul_lo(p2_mm[m3_p2_r[i]], mul_lo(om_r[m3_ti_r[i]], om_r[m3_to_r[i]])));
-                        }
-                        let mut p4_mm = vec![0.0f64; n_p4_5];
-                        for i in 0..m4_p3_r.len() {
-                            let dst = m4_p4_r[i];
-                            p4_mm[dst] = add_lo(p4_mm[dst], mul_lo(p3_mm[m4_p3_r[i]], mul_lo(om_r[m4_ti_r[i]], om_r[m4_to_r[i]])));
-                        }
-                        let mut wm5_mm = vec![0.0f64; n_q3q5];
-                        for i in 0..m5_p4_r.len() {
-                            let dst = m5_q5_r[i] as usize;
-                            wm5_mm[dst] = add_lo(
-                                wm5_mm[dst],
-                                mul_lo(p4_mm[m5_p4_r[i] as usize], mul_lo(om_r[m5_ti_r[i] as usize], om_r[m5_to_r[i] as usize])),
-                            );
-                        }
-                        let mut cur_mm = vec![0.0f64; n_q3q5];
-                        for i in 0..m6_fr_r.len() {
-                            let dst = m6_to_r[i] as usize;
-                            cur_mm[dst] = add_lo(
-                                cur_mm[dst],
-                                mul_lo(wm5_mm[m6_fr_r[i] as usize], mul_lo(om_r[m6_ti_r[i] as usize], om_r[m6_to2_r[i] as usize])),
-                            );
-                        }
-                        let mut nxt_mm = vec![0.0f64; n_q3q5];
-                        for _ in 6..m {
-                            nxt_mm.fill(0.0);
-                            for i in 0..m6_fr_r.len() {
-                                let dst = m6_to_r[i] as usize;
-                                nxt_mm[dst] = add_lo(nxt_mm[dst], mul_lo(cur_mm[m6_fr_r[i] as usize], wsq_r[i]));
-                            }
-                            std::mem::swap(&mut cur_mm, &mut nxt_mm);
-                        }
-                        let mut loc_sum = 0.0f64;
-                        for q in 0..n_q3q5 {
-                            let s = q5_st_r[q] as usize;
-                            loc_sum = add_lo(loc_sum, mul_lo(mul_lo(c2_l6, cur_mm[q]), mul_lo(v_r[s], v_r[s])));
-                        }
-                        loc_sum
-                    }));
-                }
-                hs.into_iter().map(|h| h.join().unwrap()).collect()
-            });
+                        std::mem::swap(&mut cur_mm, &mut nxt_mm);
+                    }
+                    let mut loc_sum = 0.0f64;
+                    for q in 0..n_q3q5 {
+                        let s = q3q5_st5[q] as usize;
+                        loc_sum = add_lo(loc_sum, mul_lo(mul_lo(c2_l6, cur_mm[q]), mul_lo(v5_opt[s], v5_opt[s])));
+                    }
+                    loc_sum
+                })
+                .collect();
             for term in m_terms {
                 num_lo = add_lo(num_lo, term);
             }
@@ -4369,16 +4143,16 @@ pub fn run_closure(cfg: &RunConfig) -> ClosureReport {
         l_num_u64 -= 1;
     }
     assert!(div_hi(l_num_u64 as f64, l_den_u64 as f64) <= finite_cert_f64);
-    let best_l_num = BigUint::from_u64(l_num_u64);
-    let best_l_den = BigUint::from_u64(l_den_u64);
+    let best_l_num = BigUint::from(l_num_u64);
+    let best_l_den = BigUint::from(l_den_u64);
     let best_l_f64 = (l_num_u64 as f64) / (l_den_u64 as f64);
 
-    let prior_l_num = BigUint::from_u64(PRIOR_L_CERT_NUM);
-    let prior_l_den = BigUint::from_u64(PRIOR_L_CERT_DEN);
-    let u7_num = BigUint::from_u64(U7_CERT_NUM);
-    let u7_den = BigUint::from_u64(U7_CERT_DEN);
-    let u5_num = BigUint::from_u64(U5_CERT_NUM);
-    let u5_den = BigUint::from_u64(U5_CERT_DEN);
+    let prior_l_num = BigUint::from(PRIOR_L_CERT_NUM);
+    let prior_l_den = BigUint::from(PRIOR_L_CERT_DEN);
+    let u7_num = BigUint::from(U7_CERT_NUM);
+    let u7_den = BigUint::from(U7_CERT_DEN);
+    let u5_num = BigUint::from(U5_CERT_NUM);
+    let u5_den = BigUint::from(U5_CERT_DEN);
     let u7_f64 = (U7_CERT_NUM as f64) / (U7_CERT_DEN as f64);
     let u5_f64 = (U5_CERT_NUM as f64) / (U5_CERT_DEN as f64);
 
@@ -4477,15 +4251,15 @@ pub fn run_closure(cfg: &RunConfig) -> ClosureReport {
         cert_window_k: cfg.k_win,
         cert_m_trunc: cfg.m_trunc,
         finite_cert_f64,
-        best_lower_cert_num: best_l_num.to_dec(),
-        best_lower_cert_den: best_l_den.to_dec(),
+        best_lower_cert_num: best_l_num.to_string(),
+        best_lower_cert_den: best_l_den.to_string(),
         best_lower_cert_f64: best_l_f64,
         prior_lower_cert_f64: (PRIOR_L_CERT_NUM as f64) / (PRIOR_L_CERT_DEN as f64),
-        u7_ref_num: u7_num.to_dec(),
-        u7_ref_den: u7_den.to_dec(),
+        u7_ref_num: u7_num.to_string(),
+        u7_ref_den: u7_den.to_string(),
         u7_ref_f64: u7_f64,
-        u5_ref_num: u5_num.to_dec(),
-        u5_ref_den: u5_den.to_dec(),
+        u5_ref_num: u5_num.to_string(),
+        u5_ref_den: u5_den.to_string(),
         u5_ref_f64: u5_f64,
         bracket_width_vs_u7,
         neg_ctrl_short_win_k,
@@ -4505,151 +4279,80 @@ pub fn run_closure(cfg: &RunConfig) -> ClosureReport {
 }
 
 fn write_json(rep: &ClosureReport, path: &str) {
-    let mut w = BufWriter::new(File::create(path).expect("create output json"));
-    writeln!(w, "{{").unwrap();
-    writeln!(w, "  \"mode\": \"{}\",", rep.mode).unwrap();
-    writeln!(w, "  \"threads\": {},", rep.threads).unwrap();
-    writeln!(w, "  \"elapsed_ms\": {:.3},", rep.elapsed_ms).unwrap();
-    writeln!(w, "  \"active_stage\": \"{}\",", rep.active_stage).unwrap();
-    writeln!(w, "  \"l1_pair_exact\": {:.12},", rep.l1_pair_exact).unwrap();
-    writeln!(w, "  \"l2_triple_exact\": {:.12},", rep.l2_triple_exact).unwrap();
-    writeln!(w, "  \"l3_quad_exact\": {:.12},", rep.l3_quad_exact).unwrap();
-    writeln!(w, "  \"k4_split\": {},", rep.k4_split).unwrap();
-    writeln!(w, "  \"n_st_4\": {},", rep.n_st_4).unwrap();
-    writeln!(w, "  \"n_tr_4\": {},", rep.n_tr_4).unwrap();
-    writeln!(w, "  \"mass_split_4\": {:.9},", rep.mass_split_4).unwrap();
-    writeln!(w, "  \"lift4_parity_err\": {:.6e},", rep.lift4_parity_err).unwrap();
-    writeln!(w, "  \"l4p_asymp_exact\": {:.12},", rep.l4p_asymp_exact).unwrap();
-    writeln!(w, "  \"k5_split\": {},", rep.k5_split).unwrap();
-    writeln!(w, "  \"n_st_5\": {},", rep.n_st_5).unwrap();
-    writeln!(w, "  \"n_tr_5\": {},", rep.n_tr_5).unwrap();
-    writeln!(w, "  \"mass_split_5\": {:.9},", rep.mass_split_5).unwrap();
-    writeln!(w, "  \"lift5_parity_err\": {:.6e},", rep.lift5_parity_err).unwrap();
-    writeln!(w, "  \"l5p_asymp_exact\": {:.12},", rep.l5p_asymp_exact).unwrap();
-    writeln!(w, "  \"cert_window_k\": {},", rep.cert_window_k).unwrap();
-    writeln!(w, "  \"cert_m_trunc\": {},", rep.cert_m_trunc).unwrap();
-    writeln!(w, "  \"finite_cert_f64\": {:.12},", rep.finite_cert_f64).unwrap();
-    writeln!(w, "  \"best_lower_cert_num\": \"{}\",", rep.best_lower_cert_num).unwrap();
-    writeln!(w, "  \"best_lower_cert_den\": \"{}\",", rep.best_lower_cert_den).unwrap();
-    writeln!(w, "  \"best_lower_cert_f64\": {:.12},", rep.best_lower_cert_f64).unwrap();
-    writeln!(w, "  \"prior_lower_cert_num\": \"{}\",", PRIOR_L_CERT_NUM).unwrap();
-    writeln!(w, "  \"prior_lower_cert_den\": \"{}\",", PRIOR_L_CERT_DEN).unwrap();
-    writeln!(w, "  \"prior_lower_cert_f64\": {:.12},", rep.prior_lower_cert_f64).unwrap();
-    writeln!(w, "  \"u7_ref_num\": \"{}\",", rep.u7_ref_num).unwrap();
-    writeln!(w, "  \"u7_ref_den\": \"{}\",", rep.u7_ref_den).unwrap();
-    writeln!(w, "  \"u7_ref_f64\": {:.12},", rep.u7_ref_f64).unwrap();
-    writeln!(w, "  \"u5_ref_num\": \"{}\",", rep.u5_ref_num).unwrap();
-    writeln!(w, "  \"u5_ref_den\": \"{}\",", rep.u5_ref_den).unwrap();
-    writeln!(w, "  \"u5_ref_f64\": {:.12},", rep.u5_ref_f64).unwrap();
-    writeln!(w, "  \"bracket_width_vs_u7\": {:.12},", rep.bracket_width_vs_u7).unwrap();
-    writeln!(w, "  \"neg_ctrl_short_win_k\": {},", rep.neg_ctrl_short_win_k).unwrap();
-    writeln!(w, "  \"neg_ctrl_short_win_cert\": {:.12},", rep.neg_ctrl_short_win_cert).unwrap();
-    writeln!(w, "  \"neg_ctrl_short_win_strictly_lower\": {},", rep.neg_ctrl_short_win_strictly_lower).unwrap();
-    writeln!(w, "  \"neg_ctrl_unopt_l1_cert\": {:.12},", rep.neg_ctrl_unopt_l1_cert).unwrap();
-    writeln!(w, "  \"neg_ctrl_unopt_strictly_lower\": {},", rep.neg_ctrl_unopt_strictly_lower).unwrap();
-    writeln!(w, "  \"neg_ctrl_prior_6_survived\": {},", rep.neg_ctrl_prior_6_survived).unwrap();
-    writeln!(w, "  \"eliminated_count_vs_u7\": {},", rep.eliminated_count_vs_u7).unwrap();
-    writeln!(w, "  \"survivors_remaining_vs_u7\": {},", rep.survivors_remaining_vs_u7).unwrap();
-    writeln!(w, "  \"eliminated_count_vs_u5\": {},", rep.eliminated_count_vs_u5).unwrap();
-    writeln!(w, "  \"survivors_remaining_vs_u5\": {},", rep.survivors_remaining_vs_u5).unwrap();
-    writeln!(w, "  \"all_17_eliminated_vs_u7\": {},", rep.all_17_eliminated_vs_u7).unwrap();
-    writeln!(w, "  \"candidates\": [").unwrap();
-    for (idx, c) in rep.candidates.iter().enumerate() {
-        let comma = if idx + 1 < rep.candidates.len() { "," } else { "" };
-        writeln!(
-            w,
-            "    {{\"id\": {}, \"degree\": {}, \"height\": {}, \"root\": {:.12}, \"prior_status_vs_u7\": \"{}\", \"status_vs_u7\": \"{}\", \"status_vs_u5\": \"{}\", \"sign_at_l_cert\": {}, \"sign_at_u7\": {}}}{}",
-            c.id, c.degree, c.height, c.root, c.prior_status_vs_u7, c.status_vs_u7, c.status_vs_u5, c.sign_at_l_cert, c.sign_at_u7, comma
-        ).unwrap();
+    let mut val = serde_json::to_value(rep).expect("serialize closure report");
+    if let Some(obj) = val.as_object_mut() {
+        obj.insert(
+            "prior_lower_cert_num".to_string(),
+            serde_json::Value::String(PRIOR_L_CERT_NUM.to_string()),
+        );
+        obj.insert(
+            "prior_lower_cert_den".to_string(),
+            serde_json::Value::String(PRIOR_L_CERT_DEN.to_string()),
+        );
     }
-    writeln!(w, "  ]").unwrap();
-    writeln!(w, "}}").unwrap();
+    let json = to_pretty_json_deterministic(&val).expect("format closure report json");
+    fs::write(path, json).expect("write output json");
     println!("Wrote JSON report to {}", path);
 }
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full_mode = false;
-    let mut out_path: Option<String> = None;
-    let mut n_threads = thread::available_parallelism()
-        .map(|n| n.get().min(12))
-        .unwrap_or(4);
-    let mut opt_k4: Option<usize> = None;
-    let mut opt_k5: Option<usize> = None;
-    let mut opt_kwin: Option<usize> = None;
-    let mut opt_mtrunc: Option<usize> = None;
-    let mut opt_it3: Option<usize> = None;
-    let mut opt_it4: Option<usize> = None;
-    let mut opt_it5: Option<usize> = None;
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Run mode: "smoke" or "full" (supports --mode).
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    full: bool,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    out: Option<String>,
+    #[arg(long)]
+    threads: Option<usize>,
+    #[arg(long)]
+    k4: Option<usize>,
+    #[arg(long)]
+    k5: Option<usize>,
+    #[arg(long)]
+    kwin: Option<usize>,
+    #[arg(long)]
+    mtrunc: Option<usize>,
+    #[arg(long)]
+    it3: Option<usize>,
+    #[arg(long)]
+    it4: Option<usize>,
+    #[arg(long)]
+    it5: Option<usize>,
+}
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                let v = args.get(i + 1).expect("--mode requires smoke|full");
-                full_mode = match v.as_str() {
-                    "full" => true,
-                    "smoke" => false,
-                    other => panic!("Unknown mode: {}", other),
-                };
-                i += 2;
-            }
-            "--full" => {
-                full_mode = true;
-                i += 1;
-            }
-            "--smoke" => {
-                full_mode = false;
-                i += 1;
-            }
-            "--out" => {
-                out_path = Some(args.get(i + 1).expect("--out requires path").clone());
-                i += 2;
-            }
-            "--threads" => {
-                n_threads = args.get(i + 1).expect("--threads requires number").parse::<usize>().unwrap().max(1);
-                i += 2;
-            }
-            "--k4" => {
-                opt_k4 = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--k5" => {
-                opt_k5 = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--kwin" => {
-                opt_kwin = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--mtrunc" => {
-                opt_mtrunc = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--it3" => {
-                opt_it3 = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--it4" => {
-                opt_it4 = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            "--it5" => {
-                opt_it5 = Some(args.get(i + 1).unwrap().parse::<usize>().unwrap());
-                i += 2;
-            }
-            other => panic!("Unknown argument: {}", other),
+fn main() {
+    // Supports --mode smoke|full, --smoke, --full, --out, --threads, --k4, --k5, --kwin, --mtrunc, --it3..5.
+    let cli = Cli::parse();
+    let full_mode = if cli.full {
+        true
+    } else if cli.smoke {
+        false
+    } else if let Some(ref m) = cli.mode {
+        match m.as_str() {
+            "full" => true,
+            "smoke" => false,
+            other => panic!("Unknown mode: {}", other),
         }
-    }
+    } else {
+        false
+    };
+    let n_threads = cli
+        .threads
+        .map(|n| n.max(1))
+        .unwrap_or_else(|| thread::available_parallelism().map(|n| n.get().min(12)).unwrap_or(4));
 
     let mut cfg = if full_mode { RunConfig::full(n_threads) } else { RunConfig::smoke(n_threads) };
-    if let Some(v) = opt_k4 { cfg.k4_split = v; }
-    if let Some(v) = opt_k5 { cfg.k5_split = v; }
-    if let Some(v) = opt_kwin { cfg.k_win = v; }
-    if let Some(v) = opt_mtrunc { cfg.m_trunc = v; }
-    if let Some(v) = opt_it3 { cfg.iters_3 = v; }
-    if let Some(v) = opt_it4 { cfg.iters_4 = v; }
-    if let Some(v) = opt_it5 { cfg.iters_5 = v; }
+    if let Some(v) = cli.k4 { cfg.k4_split = v; }
+    if let Some(v) = cli.k5 { cfg.k5_split = v; }
+    if let Some(v) = cli.kwin { cfg.k_win = v; }
+    if let Some(v) = cli.mtrunc { cfg.m_trunc = v; }
+    if let Some(v) = cli.it3 { cfg.iters_3 = v; }
+    if let Some(v) = cli.it4 { cfg.iters_4 = v; }
+    if let Some(v) = cli.it5 { cfg.iters_5 = v; }
 
     println!(
         "=== spectral-radius-krylov-closure-rust (mode={}, threads={}, k4={}, k5={}, K={}) ===",
@@ -4657,7 +4360,7 @@ fn main() {
         cfg.n_threads, cfg.k4_split, cfg.k5_split, cfg.k_win
     );
     let rep = run_closure(&cfg);
-    if let Some(path) = out_path {
+    if let Some(path) = cli.out {
         write_json(&rep, &path);
     }
 }
@@ -4680,10 +4383,10 @@ mod tests {
 
     #[test]
     fn test_bigint_candidate_roots_and_prior_survivors() {
-        let prior_num = BigUint::from_u64(PRIOR_L_CERT_NUM);
-        let prior_den = BigUint::from_u64(PRIOR_L_CERT_DEN);
-        let u7_num = BigUint::from_u64(U7_CERT_NUM);
-        let u7_den = BigUint::from_u64(U7_CERT_DEN);
+        let prior_num = BigUint::from(PRIOR_L_CERT_NUM);
+        let prior_den = BigUint::from(PRIOR_L_CERT_DEN);
+        let u7_num = BigUint::from(U7_CERT_NUM);
+        let u7_den = BigUint::from(U7_CERT_DEN);
         let mut surv_ids = Vec::new();
         for c in &SURVIVOR_CANDIDATES_17 {
             let s_lo = poly_sign_at_rat_big(c.coeffs, &prior_num, &prior_den);

@@ -1,8 +1,12 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
@@ -44,179 +48,11 @@ const M_ELECTRON_GEV: f64 = 0.00051099895;
 const N_RG_STEPS: usize = 84;
 
 // -------------------------------------------------------------------------------------------------
-// Dense Symmetric Eigensolver (Householder Tridiagonalization + Implicit QL, Deterministic)
+// Dense Symmetric Eigensolver (backed by `base::linalg::symmetric_eigen_sorted`)
 // -------------------------------------------------------------------------------------------------
 
 fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-
-    if n == 0 {
-        return (d, z);
-    }
-    if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
-    }
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0_f64;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-    d[0] = 0.0;
-    e[0] = 0.0;
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0_f64;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    let mut f = 0.0_f64;
-    let mut tst1 = 0.0_f64;
-    let eps = 2.0_f64.powi(-52);
-
-    for l in 0..n {
-        tst1 = tst1.max(d[l].abs() + e[l].abs());
-        let mut m = l;
-        while m < n {
-            if e[m].abs() <= eps * tst1 {
-                break;
-            }
-            m += 1;
-        }
-        if m > l {
-            let mut iter = 0usize;
-            loop {
-                iter += 1;
-                assert!(iter < 250, "QL eigensolver did not converge");
-                let mut g = d[l];
-                let mut p = (d[l + 1] - g) / (2.0 * e[l]);
-                let mut r = p.hypot(1.0);
-                if p < 0.0 {
-                    r = -r;
-                }
-                d[l] = e[l] / (p + r);
-                d[l + 1] = e[l] * (p + r);
-                let dl1 = d[l + 1];
-                let mut h = g - d[l];
-                for i in (l + 2)..n {
-                    d[i] -= h;
-                }
-                f += h;
-
-                p = d[m];
-                let mut c = 1.0_f64;
-                let mut c2 = c;
-                let mut c3 = c;
-                let el1 = e[l + 1];
-                let mut s = 0.0_f64;
-                let mut s2 = 0.0_f64;
-                for i in (l..m).rev() {
-                    c3 = c2;
-                    c2 = c;
-                    s2 = s;
-                    g = c * e[i];
-                    h = c * p;
-                    r = p.hypot(e[i]);
-                    e[i + 1] = s * r;
-                    s = e[i] / r;
-                    c = p / r;
-                    p = c * d[i] - s * g;
-                    d[i + 1] = h + s * (c * g + s * d[i]);
-                    for k in 0..n {
-                        h = z[k * n + (i + 1)];
-                        z[k * n + (i + 1)] = s * z[k * n + i] + c * h;
-                        z[k * n + i] = c * z[k * n + i] - s * h;
-                    }
-                }
-                p = -s * s2 * c3 * el1 * e[l] / dl1;
-                e[l] = s * p;
-                d[l] = c * p;
-                if e[l].abs() <= eps * tst1 {
-                    break;
-                }
-            }
-        }
-        d[l] += f;
-        e[l] = 0.0;
-    }
-
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| d[a].total_cmp(&d[b]));
-    let mut d_sorted = vec![0.0_f64; n];
-    let mut z_sorted = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        d_sorted[col_new] = d[col_old];
-        for row in 0..n {
-            z_sorted[row * n + col_new] = z[row * n + col_old];
-        }
-    }
-    (d_sorted, z_sorted)
+    symmetric_eigen_sorted(n, a_in)
 }
 
 /// Matrix product C = A^T * B where A is (m x p), B is (m x q) -> C is (p x q)
@@ -429,7 +265,7 @@ fn build_microscopic_u_star_3d_d4_cube() -> Vec<f64> {
     h
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct TtnLevelCert {
     level: usize,
     dim_in: usize,
@@ -445,7 +281,7 @@ struct TtnLevelCert {
     certified: bool,
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct TtnRunResult {
     label: String,
     n_sites: usize,
@@ -725,6 +561,7 @@ fn run_ttn_decimation(
     }
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     block8_full: TtnRunResult,
     block8_compressed: Vec<TtnRunResult>,
@@ -974,7 +811,7 @@ where
     y
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct RgStepRecord {
     n: usize,
     regime_tag: String,
@@ -997,6 +834,7 @@ struct RgStepRecord {
     step_certified: bool,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     n_rg_steps: usize,
     scale_factor_2_pow_84: f64,
@@ -1757,7 +1595,7 @@ fn solve_two_electron_fock(
     (e_sing, e_trip, sing_double_occ, trip_double_occ)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 struct MolecularCurvePoint {
     r: usize,
     e_h2_plus_bonding: f64,
@@ -1768,6 +1606,7 @@ struct MolecularCurvePoint {
     h2_triplet_double_occ: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     // Disclosed lattice units & solver geometry metadata
     units_convention: String,
@@ -2010,88 +1849,8 @@ fn run_part3_multiscale_atoms_and_molecules(p2: &Part2Result, smoke: bool) -> Pa
 }
 
 // =================================================================================================
-// DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL CRATES)
+// DETERMINISTIC JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
-
-fn fmt_f(v: f64) -> String {
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() >= 1e-4 && v.abs() < 1e9 {
-        format!("{:.15}", v)
-    } else {
-        format!("{:.15e}", v)
-    }
-}
-
-fn fmt_opt_f(v: Option<f64>) -> String {
-    match v {
-        Some(x) => fmt_f(x),
-        None => "null".to_string(),
-    }
-}
-
-fn serialize_ttn_run(r: &TtnRunResult, indent: &str) -> String {
-    let mut s = String::new();
-    s.push_str(&format!("{}{{\n", indent));
-    s.push_str(&format!("{}  \"label\": \"{}\",\n", indent, r.label));
-    s.push_str(&format!("{}  \"n_sites\": {},\n", indent, r.n_sites));
-    s.push_str(&format!("{}  \"chi\": {},\n", indent, r.chi));
-    s.push_str(&format!("{}  \"full_dim\": {},\n", indent, r.full_dim));
-    s.push_str(&format!("{}  \"e0_exact\": {},\n", indent, fmt_f(r.e0_exact)));
-    s.push_str(&format!("{}  \"e1_exact\": {},\n", indent, fmt_f(r.e1_exact)));
-    s.push_str(&format!("{}  \"gap_exact\": {},\n", indent, fmt_f(r.gap_exact)));
-    s.push_str(&format!("{}  \"e0_ttn\": {},\n", indent, fmt_f(r.e0_ttn)));
-    s.push_str(&format!("{}  \"e1_ttn\": {},\n", indent, fmt_opt_f(r.e1_ttn)));
-    s.push_str(&format!("{}  \"gap_ttn\": {},\n", indent, fmt_opt_f(r.gap_ttn)));
-    s.push_str(&format!("{}  \"e0_err\": {},\n", indent, fmt_f(r.e0_err)));
-    s.push_str(&format!("{}  \"gap_err\": {},\n", indent, fmt_opt_f(r.gap_err)));
-    s.push_str(&format!("{}  \"eps_0_sum\": {},\n", indent, fmt_opt_f(r.eps_0_sum)));
-    s.push_str(&format!("{}  \"eps_1_sum\": {},\n", indent, fmt_opt_f(r.eps_1_sum)));
-    s.push_str(&format!("{}  \"max_isometry_err\": {},\n", indent, fmt_f(r.max_isometry_err)));
-    s.push_str(&format!("{}  \"min_delta_gap_0\": {},\n", indent, fmt_f(r.min_delta_gap_0)));
-    s.push_str(&format!("{}  \"e1_certified\": {},\n", indent, r.e1_certified));
-    s.push_str(&format!("{}  \"bound_e0_satisfied\": {},\n", indent, r.bound_e0_satisfied));
-    s.push_str(&format!("{}  \"bound_gap_satisfied\": {},\n", indent, r.bound_gap_satisfied));
-    s.push_str(&format!("{}  \"certified\": {},\n", indent, r.certified));
-    s.push_str(&format!("{}  \"levels\": [\n", indent));
-    for (idx, lv) in r.levels.iter().enumerate() {
-        let comma = if idx + 1 < r.levels.len() { "," } else { "" };
-        s.push_str(&format!(
-            "{}    {{\"level\": {}, \"dim_in\": {}, \"dim_kept\": {}, \"dim_discarded\": {}, \"isometry_err\": {}, \"b_op_norm\": {}, \"delta_gap_0\": {}, \"delta_gap_1\": {}, \"eps_0\": {}, \"eps_1\": {}, \"e1_certified\": {}, \"certified\": {}}}{}\n",
-            indent,
-            lv.level,
-            lv.dim_in,
-            lv.dim_kept,
-            lv.dim_discarded,
-            fmt_f(lv.isometry_err),
-            fmt_f(lv.b_op_norm),
-            fmt_f(lv.delta_gap_0),
-            fmt_opt_f(lv.delta_gap_1),
-            fmt_opt_f(lv.eps_0),
-            fmt_opt_f(lv.eps_1),
-            lv.e1_certified,
-            lv.certified,
-            comma
-        ));
-    }
-    s.push_str(&format!("{}  ]\n", indent));
-    s.push_str(&format!("{}}}", indent));
-    s
-}
-
-fn serialize_ttn_vec(arr: &[TtnRunResult], indent: &str) -> String {
-    let mut s = String::from("[\n");
-    let item_indent = format!("{}  ", indent);
-    for (idx, r) in arr.iter().enumerate() {
-        s.push_str(&serialize_ttn_run(r, &item_indent));
-        if idx + 1 < arr.len() {
-            s.push(',');
-        }
-        s.push('\n');
-    }
-    s.push_str(&format!("{}]", indent));
-    s
-}
 
 fn serialize_results(
     mode: &str,
@@ -2100,216 +1859,66 @@ fn serialize_results(
     p2: &Part2Result,
     p3: &Part3Result,
 ) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.renormalized_u_star_ttn_and_multiscale_atoms.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f(wall_ms)));
-
-    // Part 1
-    s.push_str("  \"part1_exact_ttn\": {\n");
-    s.push_str("    \"hilbert_space_structure\": \"single_particle_direct_sum_3N_binary_tree_subspace_decimation\",\n");
-    s.push_str("    \"many_body_3_pow_n_tensor_product\": false,\n");
-    s.push_str(&format!("    \"max_full_chi_energy_err\": {},\n", fmt_f(p1.max_full_chi_energy_err)));
-    s.push_str(&format!("    \"max_full_chi_gap_err\": {},\n", fmt_f(p1.max_full_chi_gap_err)));
-    s.push_str(&format!("    \"max_isometry_err_all\": {},\n", fmt_f(p1.max_isometry_err_all)));
-    s.push_str(&format!("    \"aggressive_error_jump_ratio\": {},\n", fmt_f(p1.aggressive_error_jump_ratio)));
-    s.push_str(&format!("    \"all_certified_bounds_hold\": {},\n", p1.all_certified_bounds_hold));
-    s.push_str(&format!("    \"block8_full\": {},\n", serialize_ttn_run(&p1.block8_full, "    ").trim_start()));
-    s.push_str(&format!("    \"block8_compressed\": {},\n", serialize_ttn_vec(&p1.block8_compressed, "    ")));
-    s.push_str(&format!("    \"block16_full\": {},\n", serialize_ttn_run(&p1.block16_full, "    ").trim_start()));
-    s.push_str(&format!("    \"block16_compressed\": {},\n", serialize_ttn_vec(&p1.block16_compressed, "    ")));
-    s.push_str(&format!("    \"block32_full\": {},\n", serialize_ttn_run(&p1.block32_full, "    ").trim_start()));
-    s.push_str(&format!("    \"block32_compressed\": {},\n", serialize_ttn_vec(&p1.block32_compressed, "    ")));
-    s.push_str(&format!(
-        "    \"block32_aggressive_chi1_control\": {},\n",
-        serialize_ttn_run(&p1.block32_aggressive_chi1_control, "    ").trim_start()
-    ));
-    s.push_str(&format!(
-        "    \"block32_bad_projector_control\": {},\n",
-        serialize_ttn_run(&p1.block32_bad_projector_control, "    ").trim_start()
-    ));
-    s.push_str(&format!("    \"cube3d_d4_full\": {},\n", serialize_ttn_run(&p1.cube3d_d4_full, "    ").trim_start()));
-    s.push_str(&format!("    \"cube3d_d4_compressed\": {}\n", serialize_ttn_vec(&p1.cube3d_d4_compressed, "    ")));
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_rg_flow_84\": {\n");
-    s.push_str(&format!("    \"n_rg_steps\": {},\n", p2.n_rg_steps));
-    s.push_str(&format!("    \"scale_factor_2_pow_84\": {},\n", fmt_f(p2.scale_factor_2_pow_84)));
-    s.push_str(&format!("    \"bohr_over_planck_ratio\": {},\n", fmt_f(p2.bohr_over_planck_ratio)));
-    s.push_str(&format!("    \"direct_3d_sites_10_bohr_box\": {},\n", fmt_f(p2.direct_3d_sites_10_bohr_box)));
-    s.push_str(&format!("    \"algorithmic_compression_vs_steps\": {},\n", fmt_f(p2.algorithmic_compression_vs_steps)));
-    s.push_str(&format!("    \"algorithmic_compression_vs_ttn_dof\": {},\n", fmt_f(p2.algorithmic_compression_vs_ttn_dof)));
-    s.push_str(&format!("    \"alpha_s_at_mz\": {},\n", fmt_f(p2.alpha_s_at_mz)));
-    s.push_str(&format!("    \"alpha_em_uv_planck\": {},\n", fmt_f(p2.alpha_em_uv_planck)));
-    s.push_str(&format!("    \"alpha_em_ir_bohr\": {},\n", fmt_f(p2.alpha_em_ir_bohr)));
-    s.push_str(&format!("    \"m_eff_uv_planck\": {},\n", fmt_f(p2.m_eff_uv_planck)));
-    s.push_str(&format!("    \"t_eff_84\": {},\n", fmt_f(p2.t_eff_84)));
-    s.push_str(&format!("    \"g_eff_84\": {},\n", fmt_f(p2.g_eff_84)));
-    s.push_str(&format!("    \"m_eff_84\": {},\n", fmt_f(p2.m_eff_84)));
-    s.push_str(&format!("    \"c_aniso_d4_0\": {},\n", fmt_f(p2.c_aniso_d4_0)));
-    s.push_str(&format!("    \"c_aniso_z3_0\": {},\n", fmt_f(p2.c_aniso_z3_0)));
-    s.push_str(&format!("    \"c_aniso_d4_84\": {},\n", fmt_f(p2.c_aniso_d4_84)));
-    s.push_str(&format!("    \"c_aniso_z3_84\": {},\n", fmt_f(p2.c_aniso_z3_84)));
-    s.push_str(&format!("    \"d4_step_contraction_ratio\": {},\n", fmt_f(p2.d4_step_contraction_ratio)));
-    s.push_str(&format!("    \"z3_step_contraction_ratio\": {},\n", fmt_f(p2.z3_step_contraction_ratio)));
-    s.push_str(&format!("    \"d4_over_z3_anisotropy_advantage_84\": {},\n", fmt_f(p2.d4_over_z3_anisotropy_advantage_84)));
-    s.push_str(&format!("    \"certified_schur_steps\": {},\n", p2.certified_schur_steps));
-    s.push_str(&format!("    \"perturbative_rg_steps\": {},\n", p2.perturbative_rg_steps));
-    s.push_str(&format!("    \"uncertified_nonperturbative_steps\": {},\n", p2.uncertified_nonperturbative_steps));
-    s.push_str(&format!("    \"all_85_points_certified\": {},\n", p2.all_85_points_certified));
-    s.push_str(&format!("    \"eps_cum_schur_0_4\": {},\n", fmt_f(p2.eps_cum_schur_0_4)));
-    s.push_str(&format!("    \"eps_sum_perturbative_uv_5_63\": {},\n", fmt_f(p2.eps_sum_perturbative_uv_5_63)));
-    s.push_str(&format!("    \"eps_sum_perturbative_qed_69_84\": {},\n", fmt_f(p2.eps_sum_perturbative_qed_69_84)));
-    s.push_str(&format!("    \"qcd_seam_start_step\": {},\n", p2.qcd_seam_start_step));
-    s.push_str(&format!("    \"qcd_seam_end_step\": {},\n", p2.qcd_seam_end_step));
-    s.push_str(&format!("    \"qcd_seam_start_length_fm\": {},\n", fmt_f(p2.qcd_seam_start_length_fm)));
-    s.push_str(&format!("    \"qcd_step_n66_length_fm\": {},\n", fmt_f(p2.qcd_step_n66_length_fm)));
-    s.push_str(&format!("    \"bohr_step_n84_in_a0\": {},\n", fmt_f(p2.bohr_step_n84_in_a0)));
-    s.push_str("    \"curve_provenance\": {\n");
-    s.push_str("      \"alpha_s\": \"integrated_ode_2loop_su3_qcd_rk4_until_alpha_s_ge_0p5\",\n");
-    s.push_str("      \"alpha_em\": \"integrated_ode_exact_piecewise_1loop_qed_thresholds\",\n");
-    s.push_str("      \"m_eff\": \"integrated_ode_1loop_qed_mass_anomalous_dimension_rk4\",\n");
-    s.push_str("      \"t_eff\": \"phenomenological_cubic_smoothstep_0p45_to_1p0\",\n");
-    s.push_str("      \"c_aniso_d4\": \"irrelevant_operator_rg_scaling_2_pow_minus_4n\",\n");
-    s.push_str("      \"c_aniso_z3\": \"irrelevant_operator_rg_scaling_2_pow_minus_2n\"\n");
-    s.push_str("    },\n");
-    s.push_str("    \"steps\": [\n");
-    for (idx, st) in p2.steps.iter().enumerate() {
-        let comma = if idx + 1 < p2.steps.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"n\": {}, \"regime_tag\": \"{}\", \"certification_regime\": \"{}\", \"error_status\": \"{}\", \"length_m\": {}, \"energy_gev\": {}, \"t_eff\": {}, \"g_eff\": {}, \"alpha_s\": {}, \"alpha_em\": {}, \"m_eff\": {}, \"c_aniso_d4\": {}, \"c_aniso_z3\": {}, \"eps_step\": {}, \"eps_cum_schur\": {}, \"ode_step_halving_err\": {}, \"perturbative_truncation_est\": {}, \"schur_operator_certified\": {}, \"step_certified\": {}}}{}\n",
-            st.n,
-            st.regime_tag,
-            st.certification_regime,
-            st.error_status,
-            fmt_f(st.length_m),
-            fmt_f(st.energy_gev),
-            fmt_f(st.t_eff),
-            fmt_f(st.g_eff),
-            fmt_f(st.alpha_s),
-            fmt_f(st.alpha_em),
-            fmt_f(st.m_eff),
-            fmt_f(st.c_aniso_d4),
-            fmt_f(st.c_aniso_z3),
-            fmt_opt_f(st.eps_step),
-            fmt_opt_f(st.eps_cum_schur),
-            fmt_opt_f(st.ode_step_halving_err),
-            fmt_opt_f(st.perturbative_truncation_est),
-            st.schur_operator_certified,
-            st.step_certified,
-            comma
-        ));
+    let mut part1_val = serde_json::to_value(p1).expect("serialize part1");
+    if let Some(obj) = part1_val.as_object_mut() {
+        obj.insert(
+            "hilbert_space_structure".to_string(),
+            serde_json::json!("single_particle_direct_sum_3N_binary_tree_subspace_decimation"),
+        );
+        obj.insert(
+            "many_body_3_pow_n_tensor_product".to_string(),
+            serde_json::json!(false),
+        );
     }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_atoms_and_molecules\": {\n");
-    s.push_str(&format!("    \"units_convention\": \"{}\",\n", p3.units_convention));
-    s.push_str(&format!("    \"hydrogen_solver_geometry\": \"{}\",\n", p3.hydrogen_solver_geometry));
-    s.push_str(&format!(
-        "    \"helium_and_molecule_solver_geometry\": \"{}\",\n",
-        p3.helium_and_molecule_solver_geometry
-    ));
-    s.push_str(&format!("    \"handoff_alpha_em_84\": {},\n", fmt_f(p3.handoff_alpha_em_84)));
-    s.push_str(&format!("    \"handoff_c_aniso_d4_84\": {},\n", fmt_f(p3.handoff_c_aniso_d4_84)));
-    s.push_str(&format!("    \"e_atom_lattice_units\": {},\n", fmt_f(p3.e_atom_lattice_units)));
-    s.push_str(&format!("    \"g_mol_lattice_units\": {},\n", fmt_f(p3.g_mol_lattice_units)));
-    s.push_str(&format!("    \"lattice_side\": {},\n", p3.lattice_side));
-    s.push_str(&format!("    \"d4_gauss_residual\": {},\n", fmt_f(p3.d4_gauss_residual)));
-    s.push_str(&format!("    \"z3_gauss_residual\": {},\n", fmt_f(p3.z3_gauss_residual)));
-    s.push_str(&format!("    \"d4_pot_rel_anisotropy_r3\": {},\n", fmt_f(p3.d4_pot_rel_anisotropy_r3)));
-    s.push_str(&format!("    \"z3_pot_rel_anisotropy_r3\": {},\n", fmt_f(p3.z3_pot_rel_anisotropy_r3)));
-    s.push_str(&format!("    \"d4_isotropy_gain_over_z3\": {},\n", fmt_f(p3.d4_isotropy_gain_over_z3)));
-    s.push_str(&format!("    \"h_d4_e_1s\": {},\n", fmt_f(p3.h_d4_e_1s)));
-    s.push_str(&format!("    \"h_d4_e_2s\": {},\n", fmt_f(p3.h_d4_e_2s)));
-    s.push_str(&format!("    \"h_d4_e_2p\": {},\n", fmt_f(p3.h_d4_e_2p)));
-    s.push_str(&format!("    \"h_z3_e_1s\": {},\n", fmt_f(p3.h_z3_e_1s)));
-    s.push_str(&format!("    \"h_z3_e_2s\": {},\n", fmt_f(p3.h_z3_e_2s)));
-    s.push_str(&format!("    \"h_z3_e_2p\": {},\n", fmt_f(p3.h_z3_e_2p)));
-    s.push_str(&format!("    \"h_max_full_lattice_residual\": {},\n", fmt_f(p3.h_max_full_lattice_residual)));
-    s.push_str(&format!("    \"green_lattice_side\": {},\n", p3.green_lattice_side));
-    s.push_str(&format!("    \"he_chain_sites\": {},\n", p3.he_chain_sites));
-    s.push_str(&format!("    \"h_1d_slice_e_1s\": {},\n", fmt_f(p3.h_1d_slice_e_1s)));
-    s.push_str(&format!("    \"he_plus_e_1s\": {},\n", fmt_f(p3.he_plus_e_1s)));
-    s.push_str(&format!("    \"he_singlet_1s2_energy\": {},\n", fmt_f(p3.he_singlet_1s2_energy)));
-    s.push_str(&format!("    \"he_triplet_1s2s_energy\": {},\n", fmt_f(p3.he_triplet_1s2s_energy)));
-    s.push_str(&format!("    \"he_no_ee_energy\": {},\n", fmt_f(p3.he_no_ee_energy)));
-    s.push_str(&format!("    \"he_coulomb_repulsion_shift\": {},\n", fmt_f(p3.he_coulomb_repulsion_shift)));
-    s.push_str(&format!("    \"he_pauli_singlet_triplet_split\": {},\n", fmt_f(p3.he_pauli_singlet_triplet_split)));
-    s.push_str(&format!("    \"he_first_ionization_energy\": {},\n", fmt_f(p3.he_first_ionization_energy)));
-    s.push_str(&format!("    \"h_slice_ionization_energy\": {},\n", fmt_f(p3.h_slice_ionization_energy)));
-    s.push_str(&format!("    \"he_singlet_double_occ\": {},\n", fmt_f(p3.he_singlet_double_occ)));
-    s.push_str(&format!("    \"he_triplet_double_occ\": {},\n", fmt_f(p3.he_triplet_double_occ)));
-    s.push_str(&format!("    \"mol_chain_sites\": {},\n", p3.mol_chain_sites));
-    s.push_str(&format!("    \"h2_plus_r_eq\": {},\n", p3.h2_plus_r_eq));
-    s.push_str(&format!("    \"h2_plus_e_eq\": {},\n", fmt_f(p3.h2_plus_e_eq)));
-    s.push_str(&format!("    \"h2_plus_e_dissoc\": {},\n", fmt_f(p3.h2_plus_e_dissoc)));
-    s.push_str(&format!("    \"h2_plus_dissociation_energy\": {},\n", fmt_f(p3.h2_plus_dissociation_energy)));
-    s.push_str(&format!("    \"h2_plus_inner_wall_barrier\": {},\n", fmt_f(p3.h2_plus_inner_wall_barrier)));
-    s.push_str(&format!("    \"h2_plus_antibond_gap_eq\": {},\n", fmt_f(p3.h2_plus_antibond_gap_eq)));
-    s.push_str(&format!("    \"h2_r_eq\": {},\n", p3.h2_r_eq));
-    s.push_str(&format!("    \"h2_singlet_e_eq\": {},\n", fmt_f(p3.h2_singlet_e_eq)));
-    s.push_str(&format!("    \"h2_singlet_e_dissoc\": {},\n", fmt_f(p3.h2_singlet_e_dissoc)));
-    s.push_str(&format!("    \"h2_singlet_dissociation_energy\": {},\n", fmt_f(p3.h2_singlet_dissociation_energy)));
-    s.push_str(&format!("    \"h2_singlet_inner_wall_barrier\": {},\n", fmt_f(p3.h2_singlet_inner_wall_barrier)));
-    s.push_str(&format!("    \"h2_triplet_e_eq\": {},\n", fmt_f(p3.h2_triplet_e_eq)));
-    s.push_str(&format!("    \"h2_triplet_e_dissoc\": {},\n", fmt_f(p3.h2_triplet_e_dissoc)));
-    s.push_str(&format!("    \"h2_triplet_is_unbound\": {},\n", p3.h2_triplet_is_unbound));
-    s.push_str(&format!("    \"h2_triplet_min_above_dissoc\": {},\n", fmt_f(p3.h2_triplet_min_above_dissoc)));
-    s.push_str(&format!("    \"h2_singlet_triplet_split_eq\": {},\n", fmt_f(p3.h2_singlet_triplet_split_eq)));
-    s.push_str("    \"curve\": [\n");
-    for (idx, pt) in p3.curve.iter().enumerate() {
-        let comma = if idx + 1 < p3.curve.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"r\": {}, \"e_h2_plus_bonding\": {}, \"e_h2_plus_antibonding\": {}, \"e_h2_singlet\": {}, \"e_h2_triplet\": {}, \"h2_singlet_double_occ\": {}, \"h2_triplet_double_occ\": {}}}{}\n",
-            pt.r,
-            fmt_f(pt.e_h2_plus_bonding),
-            fmt_f(pt.e_h2_plus_antibonding),
-            fmt_f(pt.e_h2_singlet),
-            fmt_f(pt.e_h2_triplet),
-            fmt_f(pt.h2_singlet_double_occ),
-            fmt_f(pt.h2_triplet_double_occ),
-            comma
-        ));
+    let mut part2_val = serde_json::to_value(p2).expect("serialize part2");
+    if let Some(obj) = part2_val.as_object_mut() {
+        obj.insert(
+            "curve_provenance".to_string(),
+            serde_json::json!({
+                "alpha_s": "integrated_ode_2loop_su3_qcd_rk4_until_alpha_s_ge_0p5",
+                "alpha_em": "integrated_ode_exact_piecewise_1loop_qed_thresholds",
+                "m_eff": "integrated_ode_1loop_qed_mass_anomalous_dimension_rk4",
+                "t_eff": "phenomenological_cubic_smoothstep_0p45_to_1p0",
+                "c_aniso_d4": "irrelevant_operator_rg_scaling_2_pow_minus_4n",
+                "c_aniso_z3": "irrelevant_operator_rg_scaling_2_pow_minus_2n"
+            }),
+        );
     }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Epistemic Ledger
-    s.push_str("  \"epistemic_ledger\": {\n");
-    s.push_str("    \"zero_external_cornell_or_coulomb_formula\": true,\n");
-    s.push_str("    \"zero_external_slater_fit\": true,\n");
-    s.push_str("    \"part1_single_particle_direct_sum_not_many_body_3_pow_n\": true,\n");
-    s.push_str("    \"exact_schur_complement_restricted_to_part1_n0_to_n4\": true,\n");
-    s.push_str("    \"part2_nonperturbative_qcd_seam_explicitly_uncertified\": true,\n");
-    s.push_str("    \"part3_dimensionless_lattice_units_and_1d_axial_slice_disclosed\": true,\n");
-    s.push_str("    \"every_rg_regime_explicitly_tagged\": true,\n");
-    s.push_str("    \"qcd_confinement_step_derived_analytically_from_scratch\": false,\n");
-    s.push_str("    \"direct_planck_to_bohr_single_tick_simulation_possible\": false\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = serde_json::json!({
+        "schema": "vibe.renormalized_u_star_ttn_and_multiscale_atoms.v1",
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "part1_exact_ttn": part1_val,
+        "part2_rg_flow_84": part2_val,
+        "part3_atoms_and_molecules": p3,
+        "epistemic_ledger": {
+            "zero_external_cornell_or_coulomb_formula": true,
+            "zero_external_slater_fit": true,
+            "part1_single_particle_direct_sum_not_many_body_3_pow_n": true,
+            "exact_schur_complement_restricted_to_part1_n0_to_n4": true,
+            "part2_nonperturbative_qcd_seam_explicitly_uncertified": true,
+            "part3_dimensionless_lattice_units_and_1d_axial_slice_disclosed": true,
+            "every_rg_regime_explicitly_tagged": true,
+            "qcd_confinement_step_derived_analytically_from_scratch": false,
+            "direct_planck_to_bohr_single_tick_simulation_possible": false
+        }
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
+    // CLI flags: --smoke, --full, --mode smoke|full, --out <path>
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
     let mode = if smoke { "smoke" } else { "full" };
 
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| PathBuf::from(&w[1]))
-        .unwrap_or_else(|| {
-            PathBuf::from(if smoke {
-                "results-smoke.json"
-            } else {
-                "results-full.json"
-            })
-        });
+    let out_path = cli.out.map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(if smoke {
+            "results-smoke.json"
+        } else {
+            "results-full.json"
+        })
+    });
 
     let t0 = Instant::now();
     let p1 = run_part1_exact_ttn_decimation();

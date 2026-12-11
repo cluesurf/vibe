@@ -1,9 +1,13 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
 // =================================================================================================
 // ALL-LOOP W(F_4) LORENTZ PROTECTION, TWO-LOOP INTERACTING D_4 LATTICE QED, W(F_4) INVARIANT
 // POLYNOMIAL CLASSIFICATION & EXACT O^+(4,1; Z[sqrt(2)]) EXPONENTIAL SCALE-HIERARCHY ENGINE
 // =================================================================================================
 //
-// Zero external crates (pure Rust std), strictly deterministic (zero PRNG),
+// Curated pure-Rust scientific workspace (base, clap, rayon, serde, serde_json), zero PRNG.
 // CLI: --mode smoke|full --out <path>
 //
 // Scientific components:
@@ -58,13 +62,17 @@
 //      k = 80 gives lambda^80 > 1.75e61 > 10^{61}).
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeSet, VecDeque};
-use std::env;
 use std::f64::consts::{PI, SQRT_2};
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -872,7 +880,7 @@ fn build_full_pi1_torus(
     let step = 2.0 * PI / (l as f64);
 
     // 1. Evaluate Pi^{(1)} on all O_h x {+/-1}_0 orbit representatives:
-    //    0 <= m0 <= half, 0 <= m1 <= m2 <= m3 <= half (independent tasks parallelized via std::thread::scope).
+    //    0 <= m0 <= half, 0 <= m1 <= m2 <= m3 <= half (parallelized deterministically via rayon).
     let rep_stride = (half + 1) as usize;
     let mut rep_coords: Vec<([i32; 4], usize)> = Vec::new();
     for m0 in 0..=half {
@@ -889,42 +897,26 @@ fn build_full_pi1_torus(
         }
     }
 
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get().min(8))
-        .unwrap_or(1)
-        .min(rep_coords.len().max(1));
-    let chunk_size = (rep_coords.len() + n_threads - 1) / n_threads;
     let mut rep_table: Vec<Option<[[f64; 4]; 4]>> =
         vec![None; rep_stride * rep_stride * rep_stride * rep_stride];
 
-    let results: Vec<Vec<(usize, [i32; 4], [[f64; 4]; 4])>> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for chunk in rep_coords.chunks(chunk_size) {
-            handles.push(s.spawn(move || {
-                let mut local = Vec::with_capacity(chunk.len());
-                for &(m_vec, r_idx) in chunk {
-                    let pi = eval_one_loop_pi_tensor_at_m(cache, lp, alpha, m_vec);
-                    local.push((r_idx, m_vec, pi));
-                }
-                local
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let results: Vec<(usize, [i32; 4], [[f64; 4]; 4])> = rep_coords
+        .par_iter()
+        .map(|&(m_vec, r_idx)| (r_idx, m_vec, eval_one_loop_pi_tensor_at_m(cache, lp, alpha, m_vec)))
+        .collect();
 
     let mut pi1_zero_max = 0.0_f64;
     let mut pi1_ward_all_k_max = 0.0_f64;
-    for batch in results {
-        for (r_idx, m_vec, pi) in batch {
-            rep_table[r_idx] = Some(pi);
-            let [m0, m1, m2, m3] = m_vec;
-            if m0 == 0 && m1 == 0 && m2 == 0 && m3 == 0 {
-                for al in 0..4 {
-                    for be in 0..4 {
-                        pi1_zero_max = pi1_zero_max.max(pi[al][be].abs());
-                    }
+    for (r_idx, m_vec, pi) in results {
+        rep_table[r_idx] = Some(pi);
+        let [m0, m1, m2, m3] = m_vec;
+        if m0 == 0 && m1 == 0 && m2 == 0 && m3 == 0 {
+            for al in 0..4 {
+                for be in 0..4 {
+                    pi1_zero_max = pi1_zero_max.max(pi[al][be].abs());
                 }
-            } else {
+            }
+        } else {
                 let q_phys = [
                     step * (m0 as f64) / lp.a[0],
                     step * (m1 as f64) / lp.a[1],
@@ -940,7 +932,6 @@ fn build_full_pi1_torus(
                 }
             }
         }
-    }
 
     // 2. Reconstruct full [-half..half]^4 grid by exact O_h x {+/-1}_0 covariance.
     let mut full_grid = vec![[[0.0_f64; 4]; 4]; span * span * span * span];
@@ -1294,115 +1285,101 @@ fn eval_one_loop_fermion_harmonics(
     let l2 = l * l;
     let l3 = l2 * l;
     let photons_ref = &photons;
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get().min(8))
-        .unwrap_or(1)
-        .min(rep_jobs.len().max(1));
-    let chunk_size = (rep_jobs.len() + n_threads - 1) / n_threads;
 
     let mut rep_sig: Vec<Option<([f64; 4], f64)>> =
         vec![None; half_u * half_u * half_u * half_u];
 
-    let job_results: Vec<Vec<(usize, [f64; 4], f64)>> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(n_threads);
-        for chunk in rep_jobs.chunks(chunk_size) {
-            handles.push(s.spawn(move || {
-                let mut out = Vec::with_capacity(chunk.len());
-                for &([n0, n1, n2, n3], r_idx) in chunk {
-                    let p_idx = ((n0 * l + n1) * l + n2) * l + n3;
-                    let sp_th = &cache.sp_th[p_idx];
-                    let cp_th = &cache.cp_th[p_idx];
+    let job_results: Vec<(usize, [f64; 4], f64)> = rep_jobs
+        .par_iter()
+        .map(|&([n0, n1, n2, n3], r_idx)| {
+            let p_idx = ((n0 * l + n1) * l + n2) * l + n3;
+            let sp_th = &cache.sp_th[p_idx];
+            let cp_th = &cache.cp_th[p_idx];
 
-                    let mut sig_p = [0.0_f64; 4];
-                    let mut sig_m = 0.0_f64;
+            let mut sig_p = [0.0_f64; 4];
+            let mut sig_m = 0.0_f64;
 
-                    for ph in photons_ref {
-                        let mut q0 = n0 + ph.m_mod[0];
-                        if q0 >= l {
-                            q0 -= l;
-                        }
-                        let mut q1 = n1 + ph.m_mod[1];
-                        if q1 >= l {
-                            q1 -= l;
-                        }
-                        let mut q2 = n2 + ph.m_mod[2];
-                        if q2 >= l {
-                            q2 -= l;
-                        }
-                        let mut q3 = n3 + ph.m_mod[3];
-                        if q3 >= l {
-                            q3 -= l;
-                        }
-                        let q_idx = q0 * l3 + q1 * l2 + q2 * l + q3;
-
-                        let pq = &cache.p_vec[q_idx];
-                        let mq = cache.m_val[q_idx];
-                        let inv_dq = cache.inv_d[q_idx];
-
-                        let mut sm = [0.0_f64; 12];
-                        let mut cm = [0.0_f64; 12];
-                        for idx in 0..12 {
-                            sm[idx] = sp_th[idx] * ph.ch_q[idx] + cp_th[idx] * ph.sh_q[idx];
-                            cm[idx] = cp_th[idx] * ph.ch_q[idx] - sp_th[idx] * ph.sh_q[idx];
-                        }
-
-                        let mut loc_p = [0.0_f64; 4];
-                        let mut loc_m = 0.0_f64;
-                        for al in 0..4 {
-                            let a_al = lp.a[al];
-                            let aa = a_al * a_al;
-                            let mut vp = [0.0_f64; 4];
-                            let mut vm = 0.0_f64;
-                            let mut spp = [0.0_f64; 4];
-                            let mut spm = 0.0_f64;
-                            for &(idx, s_al) in &D4_AXIS_ROOTS[al] {
-                                let (c0, c1, s1) = D4_ROOT_SPARSE[idx];
-                                let pref = a_al * s_al * ph.sc[idx];
-                                let pref2 = aa * ph.sc2[idx];
-                                vm += pref * lp.c_wilson[idx] * sm[idx];
-                                spm += pref2 * lp.c_wilson[idx] * cp_th[idx];
-                                let pc = pref * cm[idx];
-                                let ps = -pref2 * sp_th[idx];
-                                vp[c0] += pc * lp.inv_6a[c0];
-                                vp[c1] += pc * s1 * lp.inv_6a[c1];
-                                spp[c0] += ps * lp.inv_6a[c0];
-                                spp[c1] += ps * s1 * lp.inv_6a[c1];
-                            }
-                            let ab = dot4(&vp, pq);
-                            let aa_v = dot4(&vp, &vp);
-                            let num_a = 2.0 * (ab + vm * mq);
-                            let num_b = aa_v + vm * vm;
-                            for mu in 0..4 {
-                                let sun_mu = (num_a * vp[mu] - num_b * pq[mu]) * inv_dq;
-                                loc_p[mu] += -sun_mu + 0.5 * spp[mu];
-                            }
-                            let sun_m = (2.0 * vm * ab - mq * aa_v + vm * vm * mq) * inv_dq;
-                            loc_m += -sun_m + 0.5 * spm;
-                        }
-
-                        let w = ph.wt_inv_dg;
-                        for mu in 0..4 {
-                            sig_p[mu] += w * loc_p[mu];
-                        }
-                        sig_m += w * loc_m;
-                    }
-
-                    for mu in 0..4 {
-                        sig_p[mu] *= dvol;
-                    }
-                    sig_m *= dvol;
-                    out.push((r_idx, sig_p, sig_m));
+            for ph in photons_ref {
+                let mut q0 = n0 + ph.m_mod[0];
+                if q0 >= l {
+                    q0 -= l;
                 }
-                out
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+                let mut q1 = n1 + ph.m_mod[1];
+                if q1 >= l {
+                    q1 -= l;
+                }
+                let mut q2 = n2 + ph.m_mod[2];
+                if q2 >= l {
+                    q2 -= l;
+                }
+                let mut q3 = n3 + ph.m_mod[3];
+                if q3 >= l {
+                    q3 -= l;
+                }
+                let q_idx = q0 * l3 + q1 * l2 + q2 * l + q3;
 
-    for batch in job_results {
-        for (r_idx, sig_p, sig_m) in batch {
-            rep_sig[r_idx] = Some((sig_p, sig_m));
-        }
+                let pq = &cache.p_vec[q_idx];
+                let mq = cache.m_val[q_idx];
+                let inv_dq = cache.inv_d[q_idx];
+
+                let mut sm = [0.0_f64; 12];
+                let mut cm = [0.0_f64; 12];
+                for idx in 0..12 {
+                    sm[idx] = sp_th[idx] * ph.ch_q[idx] + cp_th[idx] * ph.sh_q[idx];
+                    cm[idx] = cp_th[idx] * ph.ch_q[idx] - sp_th[idx] * ph.sh_q[idx];
+                }
+
+                let mut loc_p = [0.0_f64; 4];
+                let mut loc_m = 0.0_f64;
+                for al in 0..4 {
+                    let a_al = lp.a[al];
+                    let aa = a_al * a_al;
+                    let mut vp = [0.0_f64; 4];
+                    let mut vm = 0.0_f64;
+                    let mut spp = [0.0_f64; 4];
+                    let mut spm = 0.0_f64;
+                    for &(idx, s_al) in &D4_AXIS_ROOTS[al] {
+                        let (c0, c1, s1) = D4_ROOT_SPARSE[idx];
+                        let pref = a_al * s_al * ph.sc[idx];
+                        let pref2 = aa * ph.sc2[idx];
+                        vm += pref * lp.c_wilson[idx] * sm[idx];
+                        spm += pref2 * lp.c_wilson[idx] * cp_th[idx];
+                        let pc = pref * cm[idx];
+                        let ps = -pref2 * sp_th[idx];
+                        vp[c0] += pc * lp.inv_6a[c0];
+                        vp[c1] += pc * s1 * lp.inv_6a[c1];
+                        spp[c0] += ps * lp.inv_6a[c0];
+                        spp[c1] += ps * s1 * lp.inv_6a[c1];
+                    }
+                    let ab = dot4(&vp, pq);
+                    let aa_v = dot4(&vp, &vp);
+                    let num_a = 2.0 * (ab + vm * mq);
+                    let num_b = aa_v + vm * vm;
+                    for mu in 0..4 {
+                        let sun_mu = (num_a * vp[mu] - num_b * pq[mu]) * inv_dq;
+                        loc_p[mu] += -sun_mu + 0.5 * spp[mu];
+                    }
+                    let sun_m = (2.0 * vm * ab - mq * aa_v + vm * vm * mq) * inv_dq;
+                    loc_m += -sun_m + 0.5 * spm;
+                }
+
+                let w = ph.wt_inv_dg;
+                for mu in 0..4 {
+                    sig_p[mu] += w * loc_p[mu];
+                }
+                sig_m += w * loc_m;
+            }
+
+            for mu in 0..4 {
+                sig_p[mu] *= dvol;
+            }
+            sig_m *= dvol;
+            (r_idx, sig_p, sig_m)
+        })
+        .collect();
+
+    for (r_idx, sig_p, sig_m) in job_results {
+        rep_sig[r_idx] = Some((sig_p, sig_m));
     }
 
     // Reconstruct Sigma^{(1)} across the full L^4 midpoint grid and compute exact orthogonal
@@ -1960,7 +1937,7 @@ fn eval_two_loop_discrete_ward(
     (max_axis, max_mixed)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct TwoLoopRow {
     l: usize,
     a_t: f64,
@@ -2822,7 +2799,7 @@ fn stable_lichnerowicz_defect(kappa: f64) -> f64 {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ScaleLayerRow {
     k: usize,
     pell_a: Option<i128>,
@@ -3060,176 +3037,20 @@ fn run_part3_horosphere_scale_hierarchy() -> Part3Report {
 // 4. JSON SERIALIZATION & CLI ENTRY POINT
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if v.is_finite() {
-        format!("{:.16e}", v)
-    } else {
-        "null".to_string()
-    }
-}
-
-fn fmt_opt_f64(opt: Option<f64>) -> String {
-    match opt {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_i128(opt: Option<i128>) -> String {
-    match opt {
-        Some(v) => format!("{}", v),
-        None => "null".to_string(),
-    }
-}
-
-fn format_two_loop_row(r: &TwoLoopRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {i}  \"l\": {},\n\
-         {i}  \"a_t\": {},\n\
-         {i}  \"a_s\": {},\n\
-         {i}  \"alpha\": {},\n\
-         {i}  \"tree_level_speed_mismatch\": {},\n\
-         {i}  \"pi1_zero_max_abs\": {},\n\
-         {i}  \"pi1_ward_all_k_max_abs\": {},\n\
-         {i}  \"pi1_orbit_spotcheck_err\": {},\n\
-         {i}  \"pi1_cont_zero_max_abs\": {},\n\
-         {i}  \"pi1_cont_long_max_abs\": {},\n\
-         {i}  \"pi2_cont_zero_max_abs\": {},\n\
-         {i}  \"pi2_cont_long_max_abs\": {},\n\
-         {i}  \"pi2_discrete_ward_axis_max_abs\": {},\n\
-         {i}  \"pi2_discrete_ward_mixed_err\": {},\n\
-         {i}  \"z_psi_1loop_00\": {},\n\
-         {i}  \"z_psi_1loop_ss\": {},\n\
-         {i}  \"z_psi_1loop_offdiag_max\": {},\n\
-         {i}  \"z_psi_1loop_split\": {},\n\
-         {i}  \"z_gamma_1loop_e\": {},\n\
-         {i}  \"z_gamma_1loop_b\": {},\n\
-         {i}  \"z_gamma_1loop_split\": {},\n\
-         {i}  \"delta_c_1loop\": {},\n\
-         {i}  \"abs_delta_c_1loop\": {},\n\
-         {i}  \"z_psi_2loop_vp_00\": {},\n\
-         {i}  \"z_psi_2loop_vp_ss\": {},\n\
-         {i}  \"z_psi_2loop_vp_offdiag_max\": {},\n\
-         {i}  \"z_psi_2loop_vp_split\": {},\n\
-         {i}  \"z_gamma_2loop_se_e\": {},\n\
-         {i}  \"z_gamma_2loop_se_b\": {},\n\
-         {i}  \"z_gamma_2loop_se_split\": {},\n\
-         {i}  \"delta_c_2loop_1pi\": {},\n\
-         {i}  \"abs_delta_c_2loop_1pi\": {},\n\
-         {i}  \"delta_c_2loop_cross_term\": {},\n\
-         {i}  \"delta_c_2loop_total\": {},\n\
-         {i}  \"abs_delta_c_2loop_total\": {},\n\
-         {i}  \"sigma1_p_rms\": {},\n\
-         {i}  \"sigma1_m_mean\": {}\n\
-         {i}}}",
-        r.l,
-        fmt_f64(r.a_t),
-        fmt_f64(r.a_s),
-        fmt_f64(r.alpha),
-        fmt_f64(r.tree_level_speed_mismatch),
-        fmt_f64(r.pi1_zero_max_abs),
-        fmt_f64(r.pi1_ward_all_k_max_abs),
-        fmt_opt_f64(r.pi1_orbit_spotcheck_err),
-        fmt_f64(r.pi1_cont_zero_max_abs),
-        fmt_f64(r.pi1_cont_long_max_abs),
-        fmt_f64(r.pi2_cont_zero_max_abs),
-        fmt_f64(r.pi2_cont_long_max_abs),
-        fmt_opt_f64(r.pi2_discrete_ward_axis_max_abs),
-        fmt_opt_f64(r.pi2_discrete_ward_mixed_err),
-        fmt_f64(r.z_psi_1loop_00),
-        fmt_f64(r.z_psi_1loop_ss),
-        fmt_f64(r.z_psi_1loop_offdiag_max),
-        fmt_f64(r.z_psi_1loop_split),
-        fmt_f64(r.z_gamma_1loop_e),
-        fmt_f64(r.z_gamma_1loop_b),
-        fmt_f64(r.z_gamma_1loop_split),
-        fmt_f64(r.delta_c_1loop),
-        fmt_f64(r.abs_delta_c_1loop),
-        fmt_f64(r.z_psi_2loop_vp_00),
-        fmt_f64(r.z_psi_2loop_vp_ss),
-        fmt_f64(r.z_psi_2loop_vp_offdiag_max),
-        fmt_f64(r.z_psi_2loop_vp_split),
-        fmt_f64(r.z_gamma_2loop_se_e),
-        fmt_f64(r.z_gamma_2loop_se_b),
-        fmt_f64(r.z_gamma_2loop_se_split),
-        fmt_f64(r.delta_c_2loop_1pi),
-        fmt_f64(r.abs_delta_c_2loop_1pi),
-        fmt_f64(r.delta_c_2loop_cross_term),
-        fmt_f64(r.delta_c_2loop_total),
-        fmt_f64(r.abs_delta_c_2loop_total),
-        fmt_f64(r.sigma1_p_rms),
-        fmt_f64(r.sigma1_m_mean),
-        i = indent,
-    )
-}
-
-fn format_scale_row(r: &ScaleLayerRow, indent: &str) -> String {
-    format!(
-        "{{\n\
-         {i}  \"k\": {},\n\
-         {i}  \"pell_a\": {},\n\
-         {i}  \"pell_b\": {},\n\
-         {i}  \"pell_norm\": {},\n\
-         {i}  \"lorentz_err\": {},\n\
-         {i}  \"inv_err\": {},\n\
-         {i}  \"eigen_err\": {},\n\
-         {i}  \"lambda_pow_k\": {},\n\
-         {i}  \"log10_lambda_pow_k\": {},\n\
-         {i}  \"kappa_k\": {},\n\
-         {i}  \"rhombus_theta_rad\": {},\n\
-         {i}  \"lichnerowicz_defect\": {},\n\
-         {i}  \"log10_lichnerowicz_defect\": {}\n\
-         {i}}}",
-        r.k,
-        fmt_opt_i128(r.pell_a),
-        fmt_opt_i128(r.pell_b),
-        fmt_opt_i128(r.pell_norm),
-        fmt_opt_i128(r.lorentz_err),
-        fmt_opt_i128(r.inv_err),
-        fmt_opt_i128(r.eigen_err),
-        fmt_f64(r.lambda_pow_k),
-        fmt_f64(r.log10_lambda_pow_k),
-        fmt_f64(r.kappa_k),
-        fmt_f64(r.rhombus_theta_rad),
-        fmt_f64(r.lichnerowicz_defect),
-        fmt_f64(r.log10_lichnerowicz_defect),
-        i = indent,
-    )
-}
-
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut idx = 1;
-    while idx < args.len() {
-        match args[idx].as_str() {
-            "--mode" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--mode requires smoke|full");
-                }
-                mode = args[idx].clone();
-            }
-            "--out" => {
-                idx += 1;
-                if idx >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = Some(PathBuf::from(&args[idx]));
-            }
-            other => panic!("Unsupported CLI argument: {}", other),
-        }
-        idx += 1;
+    // CLI supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
+    let cli = RunArgs::parse();
+    if let Some(ref m) = cli.mode {
+        assert!(
+            m == "smoke" || m == "full",
+            "mode must be smoke or full (got {})",
+            m
+        );
     }
-    assert!(
-        mode == "smoke" || mode == "full",
-        "mode must be smoke or full (got {})",
-        mode
-    );
+    let is_smoke = cli.is_smoke(false);
+    let mode = if is_smoke { "smoke" } else { "full" };
+    let out_path: Option<PathBuf> = cli.out.map(PathBuf::from);
 
     // Part 1: Explicit 2-loop interacting lattice QED skeleton on 4D D_4*
     let l8_wf4 = run_two_loop_lattice_qed(8, 1.0, ALPHA_QED, true, true);
@@ -3248,7 +3069,7 @@ fn main() {
     let alpha2_photon_se_ratio =
         l8_collins_125_2alpha.z_gamma_2loop_se_split / l8_collins_125.z_gamma_2loop_se_split;
 
-    let (l8_collins_080, l12_wf4, l12_collins_125) = if mode == "full" {
+    let (l8_collins_080, l12_wf4, l12_collins_125) = if !is_smoke {
         (
             Some(run_two_loop_lattice_qed(8, 0.80, ALPHA_QED, false, false)),
             Some(run_two_loop_lattice_qed(12, 1.0, ALPHA_QED, false, false)),
@@ -3282,274 +3103,144 @@ fn main() {
 
     let runtime_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let l8_collins_080_json = match l8_collins_080 {
-        Some(ref r) => format_two_loop_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l12_wf4_json = match l12_wf4 {
-        Some(ref r) => format_two_loop_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let l12_collins_json = match l12_collins_125 {
-        Some(ref r) => format_two_loop_row(r, "    "),
-        None => "null".to_string(),
-    };
-    let exact_tower_json = p3
-        .exact_tower_k0_to_k10
-        .iter()
-        .map(|r| format_scale_row(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-    let milestones_json = p3
-        .milestone_layers
-        .iter()
-        .map(|r| format_scale_row(r, "      "))
-        .collect::<Vec<_>>()
-        .join(",\n      ");
-
     let bare_k_cp = 0.717_f64;
     let bare_k_cp_1loop_dc = (ALPHA_QED / PI) * bare_k_cp;
     let bare_k_cp_2loop_dc = (ALPHA_QED / PI).powi(2) * bare_k_cp;
 
-    let json = format!(
-        "{{\n\
-         \x20 \"engine\": \"all-loop-lorentz-hierarchy-rust\",\n\
-         \x20 \"mode\": \"{}\",\n\
-         \x20 \"deterministic\": true,\n\
-         \x20 \"runtime_ms\": {},\n\
-         \x20 \"epistemic_scope\": {{\n\
-         \x20   \"tier_b_two_loop_included\": \"gauge-invariant 2-loop vacuum-polarization fermion insertion (Sigma^(2)_VP), nearest-neighbor-projected Peierls-gauged effective-action photon 2-loop skeleton (Pi^(2)_(SE+V)), and exact O(alpha^2) (1-loop)^2 ratio-expansion cross-terms\",\n\
-         \x20   \"tier_c_two_loop_omitted\": \"2-loop rainbow, crossed, and sunset fermion diagrams and non-projected internal-photon vertex exchange (while all-order W(F_4) invariance holds conditionally by Lean Theorem 2 whenever the full regulator preserves W(F_4))\",\n\
-         \x20   \"horosphere_isometry_bridge\": \"S_h in O^+(4,1; Z[sqrt(2)]) is an exact H^4 isometry preserving intrinsic bulk curvature eta_0 = arccosh(3) while generating the exponential horospheric wavelength-to-step scale ratio N = lambda^k (substituted into the Regge subdivision bound as a scale-matching model bridge)\"\n\
-         \x20 }},\n\
-         \x20 \"part1_two_loop_interacting_qed\": {{\n\
-         \x20   \"alpha_qed\": {},\n\
-         \x20   \"m_ferm\": {},\n\
-         \x20   \"r_wilson\": {},\n\
-         \x20   \"mu_ir\": {},\n\
-         \x20   \"alpha1_scaling_ratio\": {},\n\
-         \x20   \"alpha2_1pi_scaling_ratio\": {},\n\
-         \x20   \"alpha2_cross_term_scaling_ratio\": {},\n\
-         \x20   \"alpha2_total_scaling_ratio\": {},\n\
-         \x20   \"alpha2_fermion_vp_ratio\": {},\n\
-         \x20   \"alpha2_photon_se_ratio\": {},\n\
-         \x20   \"l8_wf4\": {},\n\
-         \x20   \"l8_collins_125\": {},\n\
-         \x20   \"l8_collins_080\": {},\n\
-         \x20   \"l8_collins_125_2alpha\": {},\n\
-         \x20   \"l12_wf4\": {},\n\
-         \x20   \"l12_collins_125\": {}\n\
-         \x20 }},\n\
-         \x20 \"part2_wf4_invariants_and_astro\": {{\n\
-         \x20   \"wf4_order\": {},\n\
-         \x20   \"wb4_order\": {},\n\
-         \x20   \"wf4_closure_ok\": {},\n\
-         \x20   \"wf4_orth_ok\": {},\n\
-         \x20   \"coxeter_relations_ok\": {},\n\
-         \x20   \"coset_partition_ok\": {},\n\
-         \x20   \"dim_deg2\": {},\n\
-         \x20   \"dim_deg4\": {},\n\
-         \x20   \"dim_deg6\": {},\n\
-         \x20   \"rank_r2_wf4\": {},\n\
-         \x20   \"rank_r4_wf4\": {},\n\
-         \x20   \"rank_r6_wf4\": {},\n\
-         \x20   \"rank_r2_wb4\": {},\n\
-         \x20   \"rank_r4_wb4\": {},\n\
-         \x20   \"rank_r6_wb4\": {},\n\
-         \x20   \"trace_r2_wf4\": {},\n\
-         \x20   \"trace_r4_wf4\": {},\n\
-         \x20   \"trace_r6_wf4\": {},\n\
-         \x20   \"trace_r4_wb4\": {},\n\
-         \x20   \"trace_r6_wb4\": {},\n\
-         \x20   \"idemp_r2_wf4_err\": {},\n\
-         \x20   \"idemp_r4_wf4_err\": {},\n\
-         \x20   \"idemp_r6_wf4_err\": {},\n\
-         \x20   \"s3_grid_count\": {},\n\
-         \x20   \"s3_deg4_wf4_iso_max_err\": {},\n\
-         \x20   \"s3_deg4_wb4_aniso_spread\": {},\n\
-         \x20   \"s3_i6_wf4_invariance_max_err\": {},\n\
-         \x20   \"i6_at_e0\": {},\n\
-         \x20   \"i6_at_half_diag\": {},\n\
-         \x20   \"i6_at_1100\": {},\n\
-         \x20   \"i6_at_unit_1100\": {},\n\
-         \x20   \"astrophysical_clearance\": {{\n\
-         \x20     \"e_planck_gev\": {},\n\
-         \x20     \"jacob_piran_prefactor_n2\": {},\n\
-         \x20     \"jacob_piran_prefactor_n4\": {},\n\
-         \x20     \"crab_nebula\": {{\n\
-         \x20       \"limit_dc\": {},\n\
-         \x20       \"collins_1loop_dc\": {},\n\
-         \x20       \"collins_2loop_1pi_dc\": {},\n\
-         \x20       \"collins_2loop_total_dc\": {},\n\
-         \x20       \"z4_dim6_dc\": {},\n\
-         \x20       \"wf4_dim8_dc\": {},\n\
-         \x20       \"wf4_dim8_clearance_log10\": {}\n\
-         \x20     }},\n\
-         \x20     \"fermi_lat_grb090510\": {{\n\
-         \x20       \"e_gev\": {},\n\
-         \x20       \"z\": {},\n\
-         \x20       \"limit_dt_s\": {},\n\
-         \x20       \"kappa2_s\": {},\n\
-         \x20       \"kappa4_s\": {},\n\
-         \x20       \"collins_1loop_dt_s\": {},\n\
-         \x20       \"z4_dim6_dt_s\": {},\n\
-         \x20       \"wf4_dim8_dt_s\": {},\n\
-         \x20       \"wf4_dim8_clearance_log10\": {}\n\
-         \x20     }},\n\
-         \x20     \"lhaaso_grb221009a\": {{\n\
-         \x20       \"e_gev\": {},\n\
-         \x20       \"z\": {},\n\
-         \x20       \"limit_dt_s\": {},\n\
-         \x20       \"kappa2_s\": {},\n\
-         \x20       \"kappa4_s\": {},\n\
-         \x20       \"collins_1loop_dt_s\": {},\n\
-         \x20       \"z4_dim6_dt_s\": {},\n\
-         \x20       \"wf4_dim8_dt_s\": {},\n\
-         \x20       \"wf4_dim8_clearance_log10\": {}\n\
-         \x20     }}\n\
-         \x20   }}\n\
-         \x20 }},\n\
-         \x20 \"part3_horosphere_scale_hierarchy\": {{\n\
-         \x20   \"bare_eta0\": {},\n\
-         \x20   \"lambda_val\": {},\n\
-         \x20   \"lambda_inv_val\": {},\n\
-         \x20   \"lambda_prod_err\": {},\n\
-         \x20   \"sh_lorentz_err\": {},\n\
-         \x20   \"sh_inv_err\": {},\n\
-         \x20   \"sh_eigen_err\": {},\n\
-         \x20   \"sh_horo_conj_lorentz_err\": {},\n\
-         \x20   \"sh_horo_conj_cusp_err\": {},\n\
-         \x20   \"sh_horo_conj_step_scale_err\": {},\n\
-         \x20   \"sh_horo_inv_conj_lorentz_err\": {},\n\
-         \x20   \"sh_horo_inv_conj_cusp_err\": {},\n\
-         \x20   \"sh_horo_inv_conj_step_scale_err\": {},\n\
-         \x20   \"k0_theta_rad\": {},\n\
-         \x20   \"k0_lichnerowicz_defect\": {},\n\
-         \x20   \"k10_lambda\": {},\n\
-         \x20   \"k10_lichnerowicz_defect\": {},\n\
-         \x20   \"k79_log10_lambda\": {},\n\
-         \x20   \"k80_lambda\": {},\n\
-         \x20   \"k80_log10_lambda\": {},\n\
-         \x20   \"first_k_clearing_1e_15\": {},\n\
-         \x20   \"first_k_exceeding_1e61\": {},\n\
-         \x20   \"exact_tower_k0_to_k10\": [\n      {}\n    ],\n\
-         \x20   \"milestone_layers\": [\n      {}\n    ]\n\
-         \x20 }},\n\
-         \x20 \"tier_c_boundary\": {{\n\
-         \x20   \"s01_minkowski_00_entry\": 1,\n\
-         \x20   \"bare_k_cp\": {},\n\
-         \x20   \"bare_k_cp_1loop_dc\": {},\n\
-         \x20   \"bare_k_cp_2loop_dc\": {},\n\
-         \x20   \"epoch_k_obs\": 80,\n\
-         \x20   \"nonperturbative_lorentzian_foliation_open\": true,\n\
-         \x20   \"cosmological_epoch_k_selection_open\": true\n\
-         \x20 }}\n\
-         }}\n",
-        mode,
-        fmt_f64(runtime_ms),
-        fmt_f64(ALPHA_QED),
-        fmt_f64(M_FERM),
-        fmt_f64(R_WILSON),
-        fmt_f64(MU_IR),
-        fmt_f64(alpha1_scaling_ratio),
-        fmt_f64(alpha2_1pi_scaling_ratio),
-        fmt_f64(alpha2_cross_term_scaling_ratio),
-        fmt_f64(alpha2_total_scaling_ratio),
-        fmt_f64(alpha2_fermion_vp_ratio),
-        fmt_f64(alpha2_photon_se_ratio),
-        format_two_loop_row(&l8_wf4, "    "),
-        format_two_loop_row(&l8_collins_125, "    "),
-        l8_collins_080_json,
-        format_two_loop_row(&l8_collins_125_2alpha, "    "),
-        l12_wf4_json,
-        l12_collins_json,
-        p2.wf4_order,
-        p2.wb4_order,
-        p2.wf4_closure_ok,
-        p2.wf4_orth_ok,
-        p2.coxeter_relations_ok,
-        p2.coset_partition_ok,
-        p2.dim_deg2,
-        p2.dim_deg4,
-        p2.dim_deg6,
-        p2.rank_r2_wf4,
-        p2.rank_r4_wf4,
-        p2.rank_r6_wf4,
-        p2.rank_r2_wb4,
-        p2.rank_r4_wb4,
-        p2.rank_r6_wb4,
-        fmt_f64(p2.trace_r2_wf4),
-        fmt_f64(p2.trace_r4_wf4),
-        fmt_f64(p2.trace_r6_wf4),
-        fmt_f64(p2.trace_r4_wb4),
-        fmt_f64(p2.trace_r6_wb4),
-        fmt_f64(p2.idemp_r2_wf4_err),
-        fmt_f64(p2.idemp_r4_wf4_err),
-        fmt_f64(p2.idemp_r6_wf4_err),
-        p2.s3_grid_count,
-        fmt_f64(p2.s3_deg4_wf4_iso_max_err),
-        fmt_f64(p2.s3_deg4_wb4_aniso_spread),
-        fmt_f64(p2.s3_i6_wf4_invariance_max_err),
-        fmt_f64(p2.i6_at_e0),
-        fmt_f64(p2.i6_at_half_diag),
-        fmt_f64(p2.i6_at_1100),
-        fmt_f64(p2.i6_at_unit_1100),
-        fmt_f64(p2.e_planck_gev),
-        fmt_f64(p2.jacob_piran_prefactor_n2),
-        fmt_f64(p2.jacob_piran_prefactor_n4),
-        fmt_f64(p2.crab_limit_dc),
-        fmt_f64(p2.crab_collins_1loop_dc),
-        fmt_f64(p2.crab_collins_2loop_1pi_dc),
-        fmt_f64(p2.crab_collins_2loop_total_dc),
-        fmt_f64(p2.crab_z4_dim6_dc),
-        fmt_f64(p2.crab_wf4_dim8_dc),
-        fmt_f64(p2.crab_wf4_dim8_clearance_log10),
-        fmt_f64(p2.fermi_e_gev),
-        fmt_f64(p2.fermi_z),
-        fmt_f64(p2.fermi_limit_dt_s),
-        fmt_f64(p2.fermi_kappa2_s),
-        fmt_f64(p2.fermi_kappa4_s),
-        fmt_f64(p2.fermi_collins_1loop_dt_s),
-        fmt_f64(p2.fermi_z4_dim6_dt_s),
-        fmt_f64(p2.fermi_wf4_dim8_dt_s),
-        fmt_f64(p2.fermi_wf4_dim8_clearance_log10),
-        fmt_f64(p2.lhaaso_e_gev),
-        fmt_f64(p2.lhaaso_z),
-        fmt_f64(p2.lhaaso_limit_dt_s),
-        fmt_f64(p2.lhaaso_kappa2_s),
-        fmt_f64(p2.lhaaso_kappa4_s),
-        fmt_f64(p2.lhaaso_collins_1loop_dt_s),
-        fmt_f64(p2.lhaaso_z4_dim6_dt_s),
-        fmt_f64(p2.lhaaso_wf4_dim8_dt_s),
-        fmt_f64(p2.lhaaso_wf4_dim8_clearance_log10),
-        fmt_f64(p3.bare_eta0),
-        fmt_f64(p3.lambda_val),
-        fmt_f64(p3.lambda_inv_val),
-        fmt_f64(p3.lambda_prod_err),
-        p3.sh_lorentz_err,
-        p3.sh_inv_err,
-        p3.sh_eigen_err,
-        p3.sh_horo_conj_lorentz_err,
-        p3.sh_horo_conj_cusp_err,
-        p3.sh_horo_conj_step_scale_err,
-        p3.sh_horo_inv_conj_lorentz_err,
-        p3.sh_horo_inv_conj_cusp_err,
-        p3.sh_horo_inv_conj_step_scale_err,
-        fmt_f64(p3.k0_theta_rad),
-        fmt_f64(p3.k0_lichnerowicz_defect),
-        fmt_f64(p3.k10_lambda),
-        fmt_f64(p3.k10_lichnerowicz_defect),
-        fmt_f64(p3.k79_log10_lambda),
-        fmt_f64(p3.k80_lambda),
-        fmt_f64(p3.k80_log10_lambda),
-        p3.first_k_clearing_1e_15,
-        p3.first_k_exceeding_1e61,
-        exact_tower_json,
-        milestones_json,
-        fmt_f64(bare_k_cp),
-        fmt_f64(bare_k_cp_1loop_dc),
-        fmt_f64(bare_k_cp_2loop_dc),
-    );
+    let payload = json!({
+        "engine": "all-loop-lorentz-hierarchy-rust",
+        "mode": mode,
+        "deterministic": true,
+        "runtime_ms": runtime_ms,
+        "epistemic_scope": {
+            "tier_b_two_loop_included": "gauge-invariant 2-loop vacuum-polarization fermion insertion (Sigma^(2)_VP), nearest-neighbor-projected Peierls-gauged effective-action photon 2-loop skeleton (Pi^(2)_(SE+V)), and exact O(alpha^2) (1-loop)^2 ratio-expansion cross-terms",
+            "tier_c_two_loop_omitted": "2-loop rainbow, crossed, and sunset fermion diagrams and non-projected internal-photon vertex exchange (while all-order W(F_4) invariance holds conditionally by Lean Theorem 2 whenever the full regulator preserves W(F_4))",
+            "horosphere_isometry_bridge": "S_h in O^+(4,1; Z[sqrt(2)]) is an exact H^4 isometry preserving intrinsic bulk curvature eta_0 = arccosh(3) while generating the exponential horospheric wavelength-to-step scale ratio N = lambda^k (substituted into the Regge subdivision bound as a scale-matching model bridge)"
+        },
+        "part1_two_loop_interacting_qed": {
+            "alpha_qed": ALPHA_QED,
+            "m_ferm": M_FERM,
+            "r_wilson": R_WILSON,
+            "mu_ir": MU_IR,
+            "alpha1_scaling_ratio": alpha1_scaling_ratio,
+            "alpha2_1pi_scaling_ratio": alpha2_1pi_scaling_ratio,
+            "alpha2_cross_term_scaling_ratio": alpha2_cross_term_scaling_ratio,
+            "alpha2_total_scaling_ratio": alpha2_total_scaling_ratio,
+            "alpha2_fermion_vp_ratio": alpha2_fermion_vp_ratio,
+            "alpha2_photon_se_ratio": alpha2_photon_se_ratio,
+            "l8_wf4": l8_wf4,
+            "l8_collins_125": l8_collins_125,
+            "l8_collins_080": l8_collins_080,
+            "l8_collins_125_2alpha": l8_collins_125_2alpha,
+            "l12_wf4": l12_wf4,
+            "l12_collins_125": l12_collins_125,
+        },
+        "part2_wf4_invariants_and_astro": {
+            "wf4_order": p2.wf4_order,
+            "wb4_order": p2.wb4_order,
+            "wf4_closure_ok": p2.wf4_closure_ok,
+            "wf4_orth_ok": p2.wf4_orth_ok,
+            "coxeter_relations_ok": p2.coxeter_relations_ok,
+            "coset_partition_ok": p2.coset_partition_ok,
+            "dim_deg2": p2.dim_deg2,
+            "dim_deg4": p2.dim_deg4,
+            "dim_deg6": p2.dim_deg6,
+            "rank_r2_wf4": p2.rank_r2_wf4,
+            "rank_r4_wf4": p2.rank_r4_wf4,
+            "rank_r6_wf4": p2.rank_r6_wf4,
+            "rank_r2_wb4": p2.rank_r2_wb4,
+            "rank_r4_wb4": p2.rank_r4_wb4,
+            "rank_r6_wb4": p2.rank_r6_wb4,
+            "trace_r2_wf4": p2.trace_r2_wf4,
+            "trace_r4_wf4": p2.trace_r4_wf4,
+            "trace_r6_wf4": p2.trace_r6_wf4,
+            "trace_r4_wb4": p2.trace_r4_wb4,
+            "trace_r6_wb4": p2.trace_r6_wb4,
+            "idemp_r2_wf4_err": p2.idemp_r2_wf4_err,
+            "idemp_r4_wf4_err": p2.idemp_r4_wf4_err,
+            "idemp_r6_wf4_err": p2.idemp_r6_wf4_err,
+            "s3_grid_count": p2.s3_grid_count,
+            "s3_deg4_wf4_iso_max_err": p2.s3_deg4_wf4_iso_max_err,
+            "s3_deg4_wb4_aniso_spread": p2.s3_deg4_wb4_aniso_spread,
+            "s3_i6_wf4_invariance_max_err": p2.s3_i6_wf4_invariance_max_err,
+            "i6_at_e0": p2.i6_at_e0,
+            "i6_at_half_diag": p2.i6_at_half_diag,
+            "i6_at_1100": p2.i6_at_1100,
+            "i6_at_unit_1100": p2.i6_at_unit_1100,
+            "astrophysical_clearance": {
+                "e_planck_gev": p2.e_planck_gev,
+                "jacob_piran_prefactor_n2": p2.jacob_piran_prefactor_n2,
+                "jacob_piran_prefactor_n4": p2.jacob_piran_prefactor_n4,
+                "crab_nebula": {
+                    "limit_dc": p2.crab_limit_dc,
+                    "collins_1loop_dc": p2.crab_collins_1loop_dc,
+                    "collins_2loop_1pi_dc": p2.crab_collins_2loop_1pi_dc,
+                    "collins_2loop_total_dc": p2.crab_collins_2loop_total_dc,
+                    "z4_dim6_dc": p2.crab_z4_dim6_dc,
+                    "wf4_dim8_dc": p2.crab_wf4_dim8_dc,
+                    "wf4_dim8_clearance_log10": p2.crab_wf4_dim8_clearance_log10,
+                },
+                "fermi_lat_grb090510": {
+                    "e_gev": p2.fermi_e_gev,
+                    "z": p2.fermi_z,
+                    "limit_dt_s": p2.fermi_limit_dt_s,
+                    "kappa2_s": p2.fermi_kappa2_s,
+                    "kappa4_s": p2.fermi_kappa4_s,
+                    "collins_1loop_dt_s": p2.fermi_collins_1loop_dt_s,
+                    "z4_dim6_dt_s": p2.fermi_z4_dim6_dt_s,
+                    "wf4_dim8_dt_s": p2.fermi_wf4_dim8_dt_s,
+                    "wf4_dim8_clearance_log10": p2.fermi_wf4_dim8_clearance_log10,
+                },
+                "lhaaso_grb221009a": {
+                    "e_gev": p2.lhaaso_e_gev,
+                    "z": p2.lhaaso_z,
+                    "limit_dt_s": p2.lhaaso_limit_dt_s,
+                    "kappa2_s": p2.lhaaso_kappa2_s,
+                    "kappa4_s": p2.lhaaso_kappa4_s,
+                    "collins_1loop_dt_s": p2.lhaaso_collins_1loop_dt_s,
+                    "z4_dim6_dt_s": p2.lhaaso_z4_dim6_dt_s,
+                    "wf4_dim8_dt_s": p2.lhaaso_wf4_dim8_dt_s,
+                    "wf4_dim8_clearance_log10": p2.lhaaso_wf4_dim8_clearance_log10,
+                },
+            },
+        },
+        "part3_horosphere_scale_hierarchy": {
+            "bare_eta0": p3.bare_eta0,
+            "lambda_val": p3.lambda_val,
+            "lambda_inv_val": p3.lambda_inv_val,
+            "lambda_prod_err": p3.lambda_prod_err,
+            "sh_lorentz_err": p3.sh_lorentz_err,
+            "sh_inv_err": p3.sh_inv_err,
+            "sh_eigen_err": p3.sh_eigen_err,
+            "sh_horo_conj_lorentz_err": p3.sh_horo_conj_lorentz_err,
+            "sh_horo_conj_cusp_err": p3.sh_horo_conj_cusp_err,
+            "sh_horo_conj_step_scale_err": p3.sh_horo_conj_step_scale_err,
+            "sh_horo_inv_conj_lorentz_err": p3.sh_horo_inv_conj_lorentz_err,
+            "sh_horo_inv_conj_cusp_err": p3.sh_horo_inv_conj_cusp_err,
+            "sh_horo_inv_conj_step_scale_err": p3.sh_horo_inv_conj_step_scale_err,
+            "k0_theta_rad": p3.k0_theta_rad,
+            "k0_lichnerowicz_defect": p3.k0_lichnerowicz_defect,
+            "k10_lambda": p3.k10_lambda,
+            "k10_lichnerowicz_defect": p3.k10_lichnerowicz_defect,
+            "k79_log10_lambda": p3.k79_log10_lambda,
+            "k80_lambda": p3.k80_lambda,
+            "k80_log10_lambda": p3.k80_log10_lambda,
+            "first_k_clearing_1e_15": p3.first_k_clearing_1e_15,
+            "first_k_exceeding_1e61": p3.first_k_exceeding_1e61,
+            "exact_tower_k0_to_k10": p3.exact_tower_k0_to_k10,
+            "milestone_layers": p3.milestone_layers,
+        },
+        "tier_c_boundary": {
+            "s01_minkowski_00_entry": 1,
+            "bare_k_cp": bare_k_cp,
+            "bare_k_cp_1loop_dc": bare_k_cp_1loop_dc,
+            "bare_k_cp_2loop_dc": bare_k_cp_2loop_dc,
+            "epoch_k_obs": 80,
+            "nonperturbative_lorentzian_foliation_open": true,
+            "cosmological_epoch_k_selection_open": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("JSON serialization failed");
 
     if let Some(path) = out_path {
         if let Some(parent) = path.parent() {

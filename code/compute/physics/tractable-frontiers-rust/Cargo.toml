@@ -1,12 +1,12 @@
 [package]
 name = "tractable-frontiers-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Deterministic pure-Rust compute engine for 4D D4 octahedral cluster-block Yang-Mills mass gap, {3,4,3,4} spectral radius audit, pseudo-Dirac 2T_R dark matter, 2-loop SM GUT unification and proton lifetime, modular A4 TM1/GST flavor sum rules, and DSI CMB plus DESI DR2 thawing quintessence"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -443,7 +443,35 @@ async function main(): Promise<void> {
     .filter((l) => !l.trim().startsWith('//'))
     .join('\n')
   check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
-  check('rust.zero_deps', !/\[dependencies\]\s*\n\s*[a-zA-Z]/.test(cargoSrc))
+  const curatedDepsAllowlist = new Set([
+    'base',
+    'serde',
+    'serde_json',
+    'nalgebra',
+    'faer',
+    'num-complex',
+    'num-bigint',
+    'num-rational',
+    'num-traits',
+    'half',
+    'rand',
+    'rand_chacha',
+    'rayon',
+    'clap',
+    'sha2',
+  ])
+  const depsSectionMatch = cargoSrc.match(/\[dependencies\]([\s\S]*?)(?:\n\[|$)/)
+  const declaredDeps = (depsSectionMatch?.[1] ?? '')
+    .split('\n')
+    .map((line) => line.replace(/#.*/, '').trim())
+    .filter((line) => line.length > 0 && line.includes('='))
+    .map((line) => line.split('=')[0]!.trim().split('.')[0]!.trim())
+  const disallowedDeps = declaredDeps.filter((dep) => !curatedDepsAllowlist.has(dep))
+  check(
+    'rust.curated_standard_deps',
+    declaredDeps.length > 0 && disallowedDeps.length === 0,
+    disallowedDeps.length > 0 ? `disallowed deps: ${disallowedDeps.join(', ')}` : undefined,
+  )
   const randomRe = new RegExp('Math\\.' + 'random')
   check('ts.zero_prng_calls', !randomRe.test(tsEngineSrc) && !randomRe.test(selfSrc))
 

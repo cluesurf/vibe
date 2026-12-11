@@ -18,6 +18,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1017,21 +1018,8 @@ function gate5LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   const semiChar = String.fromCharCode(0x3b)
   assert(!extractLeanComments(leanRaw).includes(semiChar), 'Prose semicolon detected in Lean comments')
 
-  // 2. Zero-dep Cargo.toml audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const m = headerRe.exec(cargoRaw)
-    if (m) {
-      const after = cargoRaw.slice(m.index + m[0].length)
-      const nextIdx = after.search(/\n\s*\[/)
-      const body = nextIdx === -1 ? after : after.slice(0, nextIdx)
-      const active = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(active.length === 0, `Cargo.toml [${secName}] must have zero external deps`)
-    }
-  }
+  // 2. Curated-dep Cargo.toml audit
+  assertCuratedRustCargoToml(cargoRaw, 'virtual-fibration-quantum-pushforward-rust/Cargo.toml')
 
   // 3. Zero-PRNG Rust audit
   const bannedRustTokens = [
@@ -1130,9 +1118,9 @@ function gate5LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   recordGate(
     'VFQP-G5',
     'Tier A',
-    'Lean 4.35.0 Static Audit, Zero-Dep Cargo, Zero-PRNG Rust, 25-Rule Hygiene & Budgets',
+    'Lean 4.35.0 Static Audit, Curated-Dep Cargo, Zero-PRNG Rust, 25-Rule Hygiene & Budgets',
     true,
-    `3/3 thm_vfqp_*, 0 forbidden, 0 Cargo deps, 0 PRNG, 0 neg-zero, 0/25 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `3/3 thm_vfqp_*, 0 forbidden, curated Cargo deps, 0 PRNG, 0 neg-zero, 0/25 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }

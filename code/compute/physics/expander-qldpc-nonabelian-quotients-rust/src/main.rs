@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -3013,65 +3016,76 @@ fn peak_chi(pts: &[McPoint]) -> (f64, f64) {
 // 4. DETERMINISTIC JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        return "0".to_string();
-    }
-    format!("{:.12}", x)
+fn mc_points_json(pts: &[McPoint]) -> Vec<Value> {
+    pts.iter()
+        .map(|pt| {
+            json!({
+                "beta": pt.beta,
+                "meanAbsM": pt.mean_abs_m,
+                "errAbsM": pt.err_abs_m,
+                "susceptibility": pt.susceptibility,
+                "errSusceptibility": pt.err_susceptibility,
+                "binderU4": pt.binder_u4,
+                "errBinderU4": pt.err_binder_u4,
+                "antipodeCorr": pt.antipode_corr,
+                "errAntipodeCorr": pt.err_antipode_corr,
+                "tauInt": pt.tau_int,
+                "nEff": pt.n_eff,
+                "hotMeanAbsM": pt.hot_mean_abs_m,
+                "coldMeanAbsM": pt.cold_mean_abs_m,
+                "hotColdSigma": pt.hot_cold_sigma,
+            })
+        })
+        .collect()
 }
 
-fn serialize_mc_points(pts: &[McPoint]) -> String {
-    let mut out = String::from("[");
-    for (i, pt) in pts.iter().enumerate() {
-        if i > 0 { out.push(','); }
-        out.push_str(&format!(
-            "{{\"beta\":{},\"meanAbsM\":{},\"errAbsM\":{},\"susceptibility\":{},\"errSusceptibility\":{},\"binderU4\":{},\"errBinderU4\":{},\"antipodeCorr\":{},\"errAntipodeCorr\":{},\"tauInt\":{},\"nEff\":{},\"hotMeanAbsM\":{},\"coldMeanAbsM\":{},\"hotColdSigma\":{}}}",
-            fmt_f64(pt.beta),
-            fmt_f64(pt.mean_abs_m),
-            fmt_f64(pt.err_abs_m),
-            fmt_f64(pt.susceptibility),
-            fmt_f64(pt.err_susceptibility),
-            fmt_f64(pt.binder_u4),
-            fmt_f64(pt.err_binder_u4),
-            fmt_f64(pt.antipode_corr),
-            fmt_f64(pt.err_antipode_corr),
-            fmt_f64(pt.tau_int),
-            fmt_f64(pt.n_eff),
-            fmt_f64(pt.hot_mean_abs_m),
-            fmt_f64(pt.cold_mean_abs_m),
-            fmt_f64(pt.hot_cold_sigma),
-        ));
-    }
-    out.push(']');
-    out
-}
-
-fn serialize_ss_rung(r: &SingleShotRungReport) -> String {
-    let mut pts = String::from("[");
-    for (i, pt) in r.points.iter().enumerate() {
-        if i > 0 { pts.push(','); }
-        pts.push_str(&format!(
-            "{{\"pNoise\":{},\"trials\":{},\"logicalFailures\":{},\"failRate\":{},\"wilsonLow\":{},\"wilsonHigh\":{},\"meanRawMeasRate\":{},\"meanResidualMeasRate\":{}}}",
-            fmt_f64(pt.p_noise),
-            pt.trials,
-            pt.logical_failures,
-            fmt_f64(pt.fail_rate),
-            fmt_f64(pt.wilson_low),
-            fmt_f64(pt.wilson_high),
-            fmt_f64(pt.mean_raw_meas_rate),
-            fmt_f64(pt.mean_residual_meas_rate),
-        ));
-    }
-    pts.push(']');
-    format!(
-        "{{\"name\":\"{}\",\"graphName\":\"{}\",\"localCode\":\"{}\",\"delta\":{},\"delta0\":{},\"lambda2\":{},\"m\":{},\"r0\":{},\"kCl\":{},\"dClExact\":{},\"dClSipserSpielmanFloor\":{},\"nData\":{},\"kLogical\":{},\"rate\":{},\"maxRwHz\":{},\"maxRwHx\":{},\"maxRwMz\":{},\"maxRwMx\":{},\"cssOrthViolations\":{},\"metaZOrthViolations\":{},\"metaXOrthViolations\":{},\"logicalZOrthViolations\":{},\"logicalXOrthViolations\":{},\"symplecticViolations\":{},\"witnessZWeight\":{},\"witnessXWeight\":{},\"metaDisabled\":{},\"points\":{}}}",
-        r.name, r.graph_name, r.local_code, r.delta, r.delta0, fmt_f64(r.lambda2),
-        r.m, r.r0, r.k_cl, r.d_cl_exact, r.d_cl_sipser_spielman_floor, r.n_data, r.k_logical,
-        fmt_f64(r.rate), r.max_rw_hz, r.max_rw_hx, r.max_rw_mz, r.max_rw_mx,
-        r.css_orth_violations, r.meta_z_orth_violations, r.meta_x_orth_violations,
-        r.logical_z_orth_violations, r.logical_x_orth_violations, r.symplectic_violations,
-        r.witness_z_weight, r.witness_x_weight, r.meta_disabled, pts
-    )
+fn ss_rung_json(r: &SingleShotRungReport) -> Value {
+    let pts: Vec<Value> = r
+        .points
+        .iter()
+        .map(|pt| {
+            json!({
+                "pNoise": pt.p_noise,
+                "trials": pt.trials,
+                "logicalFailures": pt.logical_failures,
+                "failRate": pt.fail_rate,
+                "wilsonLow": pt.wilson_low,
+                "wilsonHigh": pt.wilson_high,
+                "meanRawMeasRate": pt.mean_raw_meas_rate,
+                "meanResidualMeasRate": pt.mean_residual_meas_rate,
+            })
+        })
+        .collect();
+    json!({
+        "name": r.name,
+        "graphName": r.graph_name,
+        "localCode": r.local_code,
+        "delta": r.delta,
+        "delta0": r.delta0,
+        "lambda2": r.lambda2,
+        "m": r.m,
+        "r0": r.r0,
+        "kCl": r.k_cl,
+        "dClExact": r.d_cl_exact,
+        "dClSipserSpielmanFloor": r.d_cl_sipser_spielman_floor,
+        "nData": r.n_data,
+        "kLogical": r.k_logical,
+        "rate": r.rate,
+        "maxRwHz": r.max_rw_hz,
+        "maxRwHx": r.max_rw_hx,
+        "maxRwMz": r.max_rw_mz,
+        "maxRwMx": r.max_rw_mx,
+        "cssOrthViolations": r.css_orth_violations,
+        "metaZOrthViolations": r.meta_z_orth_violations,
+        "metaXOrthViolations": r.meta_x_orth_violations,
+        "logicalZOrthViolations": r.logical_z_orth_violations,
+        "logicalXOrthViolations": r.logical_x_orth_violations,
+        "symplecticViolations": r.symplectic_violations,
+        "witnessZWeight": r.witness_z_weight,
+        "witnessXWeight": r.witness_x_weight,
+        "metaDisabled": r.meta_disabled,
+        "points": pts,
+    })
 }
 
 fn run_suite(smoke: bool) -> String {
@@ -3116,83 +3130,179 @@ fn run_suite(smoke: bool) -> String {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let mut exp_rungs_json = String::from("[");
-    for (i, r) in exp.rungs.iter().enumerate() {
-        if i > 0 { exp_rungs_json.push(','); }
-        exp_rungs_json.push_str(&format!(
-            "{{\"name\":\"{}\",\"family\":\"{}\",\"primeQ\":{},\"numVertices\":{},\"numEdges\":{},\"degree\":{},\"bipartite\":{},\"simpleAndSymmetric\":{},\"lambda2Computed\":{},\"lambda2Residual\":{},\"lambda2Upper\":{},\"satisfiesRamanujan\":{},\"marginDelta0MinusLam2\":{},\"mTrits\":{},\"r0RawTrits\":{},\"exactRankChecked\":{},\"r0EffectiveTrits\":{},\"kClLower\":{},\"classicalRate\":{},\"sipserSpielmanDeltaCl\":{},\"dClLowerBound\":{},\"dClRamanujanUnconditional\":{},\"surpassesCeiling17\":{},\"nData4DUpper\":{},\"kLogical4DLower\":{},\"rate4DLower\":{},\"distOverSqrtN4D\":{}}}",
-            r.name, r.family, r.prime_q, r.num_vertices, r.num_edges, r.degree,
-            r.bipartite, r.simple_and_symmetric, fmt_f64(r.lambda2_computed),
-            fmt_f64(r.lambda2_residual), fmt_f64(r.lambda2_upper),
-            r.satisfies_ramanujan, fmt_f64(r.margin_delta0_minus_lam2),
-            r.m_trits, r.r0_raw_trits, r.exact_rank_checked, r.r0_effective_trits,
-            r.k_cl_lower, fmt_f64(r.classical_rate), fmt_f64(r.sipser_spielman_delta_cl),
-            r.d_cl_lower_bound, r.d_cl_ramanujan_unconditional, r.surpasses_ceiling_17,
-            r.n_data_4d_upper, r.k_logical_4d_lower,
-            fmt_f64(r.rate_4d_lower), fmt_f64(r.dist_over_sqrt_n_4d)
-        ));
-    }
-    exp_rungs_json.push(']');
+    let exp_rungs: Vec<Value> = exp
+        .rungs
+        .iter()
+        .map(|r| {
+            json!({
+                "name": r.name,
+                "family": r.family,
+                "primeQ": r.prime_q,
+                "numVertices": r.num_vertices,
+                "numEdges": r.num_edges,
+                "degree": r.degree,
+                "bipartite": r.bipartite,
+                "simpleAndSymmetric": r.simple_and_symmetric,
+                "lambda2Computed": r.lambda2_computed,
+                "lambda2Residual": r.lambda2_residual,
+                "lambda2Upper": r.lambda2_upper,
+                "satisfiesRamanujan": r.satisfies_ramanujan,
+                "marginDelta0MinusLam2": r.margin_delta0_minus_lam2,
+                "mTrits": r.m_trits,
+                "r0RawTrits": r.r0_raw_trits,
+                "exactRankChecked": r.exact_rank_checked,
+                "r0EffectiveTrits": r.r0_effective_trits,
+                "kClLower": r.k_cl_lower,
+                "classicalRate": r.classical_rate,
+                "sipserSpielmanDeltaCl": r.sipser_spielman_delta_cl,
+                "dClLowerBound": r.d_cl_lower_bound,
+                "dClRamanujanUnconditional": r.d_cl_ramanujan_unconditional,
+                "surpassesCeiling17": r.surpasses_ceiling_17,
+                "nData4DUpper": r.n_data_4d_upper,
+                "kLogical4DLower": r.k_logical_4d_lower,
+                "rate4DLower": r.rate_4d_lower,
+                "distOverSqrtN4D": r.dist_over_sqrt_n_4d,
+            })
+        })
+        .collect();
 
-    let mut ss_rungs_json = String::from("[");
-    for (i, r) in ss.rungs.iter().enumerate() {
-        if i > 0 { ss_rungs_json.push(','); }
-        ss_rungs_json.push_str(&serialize_ss_rung(r));
-    }
-    ss_rungs_json.push(']');
+    let ss_rungs: Vec<Value> = ss.rungs.iter().map(ss_rung_json).collect();
 
-    let shells_json = format!(
-        "[{}]",
-        g16384_rep.bfs_shells.iter().map(|v| v.to_string()).collect::<Vec<_>>().join(",")
-    );
-
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"expanderTower\": {{\"fieldOrder\":{},\"gf27UnitsVerified\":{},\"localCodeDelta\":{},\"localCodeK0\":{},\"localCodeDelta0\":{},\"gf3LocalCheckRows\":{},\"gf3LocalCols\":{},\"gf3LocalRank\":{},\"gf3LocalMaxRowWeight\":{},\"gf3LocalMaxColWeight\":{},\"ramanujanLambda2Cap\":{},\"asymptoticDeltaCl\":{},\"asymptoticRate4DFloor\":{},\"asymptoticDist4DCoeff\":{},\"mackayDaveyCeilingV217\":{},\"allRungsSurpassCeiling\":{},\"maxCertifiedDCl\":{},\"maxCertifiedDClRamanujanUnconditional\":{},\"logDistVsLogNSlope\":{},\"rungs\":{}}},\n  \"singleShot4D\": {{\"trialsPerPoint\":{},\"rungs\":{},\"noMetaControl\":{},\"metaSuppressionRatioP010\":{}}},\n  \"nonAbelianQuotients\": {{\"g16384\":{{\"name\":\"m16384_nonabelian_3434\",\"order\":{},\"abelianQuotientOrder\":{},\"commutatorOrder\":{},\"isNonAbelian\":{},\"degree\":{},\"bipartite\":{},\"diameter\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"squaresPerVertexNSq\":{},\"totalSquares\":{},\"uniqueDist2Neighbors\":{},\"b2BallSize\":{},\"injectivityRadius\":{},\"exactB2Isomorphism\":{},\"bfsShells\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{},\"allVerticesVerified\":{}}},\"o5Mod5Witness\":{{\"name\":\"o5_f5_lorentz_3434\",\"fieldModulus\":{},\"orthogonalityVerified\":{},\"involutionCount\":{},\"distinctGeneratorCount\":{},\"commutingPairsTotal\":{},\"commutingRidgePairs\":{},\"nonCommutingNonRidgePairs\":{},\"triangles\":{},\"uniqueDist2Neighbors\":{},\"spurious4Cycles\":{},\"exactB2Isomorphism\":{}}},\"m512AbelianControl\":{{\"name\":\"m512_abelian_control\",\"order\":{},\"isNonAbelian\":{},\"degree\":{},\"diameter\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"ridgeLabeled4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"uniqueDist2Neighbors\":{},\"injectivityRadius\":{},\"maxNontrivEigAbs\":{},\"spectralGap\":{}}}}},\n  \"kikuchiCvm3434\": {{\"nSq\":{},\"mobiusSq\":{},\"mobiusEdge\":{},\"mobiusVertex\":{},\"isingBetaU\":{},\"isingBetaCvm\":{},\"potts3BetaU\":{},\"potts3BetaBetheSpinodal\":{},\"potts3BetaCvm\":{},\"potts3SpinodalShift\":{}}},\n  \"monteCarlo\": {{\"chains\":{},\"isingThermSweeps\":{},\"isingMeasSweeps\":{},\"pottsThermSweeps\":{},\"pottsMeasSweeps\":{},\"wolffPerSweep\":{},\"metroStride\":{},\"m16384Ising\":{},\"m512Ising\":{},\"m16384Potts3\":{},\"m512Potts3\":{},\"m16384IsingPeakBeta\":{},\"m16384IsingPeakChi\":{},\"m512IsingPeakBeta\":{},\"m512IsingPeakChi\":{},\"m16384Potts3PeakBeta\":{},\"m16384Potts3PeakChi\":{},\"m512Potts3PeakBeta\":{},\"m512Potts3PeakChi\":{},\"isingBinderShiftAt0445\":{},\"potts3BinderShiftAt122\":{}}}\n}}\n",
-        if smoke { "smoke" } else { "full" },
-        fmt_f64(elapsed_ms),
-        exp.field_order, exp.gf27_units_verified, exp.local_code_delta, exp.local_code_k0, exp.local_code_delta0,
-        exp.gf3_local_check_rows, exp.gf3_local_cols, exp.gf3_local_rank, exp.gf3_local_max_row_weight, exp.gf3_local_max_col_weight,
-        fmt_f64(exp.ramanujan_lambda2_cap), fmt_f64(exp.asymptotic_delta_cl), fmt_f64(exp.asymptotic_rate_4d_floor), fmt_f64(exp.asymptotic_dist_4d_coeff),
-        exp.mackay_davey_ceiling_v217, exp.all_rungs_surpass_ceiling, exp.max_certified_d_cl, exp.max_certified_d_cl_ramanujan_unconditional,
-        fmt_f64(exp.log_dist_vs_log_n_slope),
-        exp_rungs_json,
-        ss.trials_per_point, ss_rungs_json, serialize_ss_rung(&ss.no_meta_control), fmt_f64(ss.meta_suppression_ratio_p010),
-        g16384_rep.order, g16384_rep.abelian_quotient_order, g16384_rep.commutator_order, g16384_rep.is_non_abelian,
-        g16384_rep.degree, g16384_rep.bipartite, g16384_rep.diameter, g16384_rep.involution_count, g16384_rep.distinct_generator_count,
-        g16384_rep.commuting_pairs_total, g16384_rep.commuting_ridge_pairs, g16384_rep.non_commuting_non_ridge_pairs,
-        g16384_rep.triangles_per_vertex, g16384_rep.undirected_4cycles_per_vertex, g16384_rep.ridge_labeled_4cycles_per_vertex,
-        g16384_rep.spurious_4cycles_per_vertex, g16384_rep.squares_per_vertex_n_sq, g16384_rep.total_squares,
-        g16384_rep.unique_dist2_neighbors, g16384_rep.b2_ball_size, g16384_rep.injectivity_radius, g16384_rep.exact_b2_isomorphism,
-        shells_json, fmt_f64(g16384_rep.max_nontriv_eig_abs), fmt_f64(g16384_rep.spectral_gap), g16384_rep.all_vertices_verified,
-        o5_rep.field_modulus, o5_rep.orthogonality_verified, o5_rep.involution_count, o5_rep.distinct_generator_count,
-        o5_rep.commuting_pairs_total, o5_rep.commuting_ridge_pairs, o5_rep.non_commuting_non_ridge_pairs,
-        o5_rep.triangles, o5_rep.unique_dist2_neighbors, o5_rep.spurious_4cycles, o5_rep.exact_b2_isomorphism,
-        m512_rep.order, m512_rep.is_non_abelian, m512_rep.degree, m512_rep.diameter, m512_rep.triangles_per_vertex,
-        m512_rep.undirected_4cycles_per_vertex, m512_rep.ridge_labeled_4cycles_per_vertex, m512_rep.spurious_4cycles_per_vertex,
-        m512_rep.unique_dist2_neighbors, m512_rep.injectivity_radius, fmt_f64(m512_rep.max_nontriv_eig_abs), fmt_f64(m512_rep.spectral_gap),
-        cvm.n_sq, cvm.mobius_sq, cvm.mobius_edge, cvm.mobius_vertex, fmt_f64(cvm.ising_beta_u), fmt_f64(cvm.ising_beta_cvm),
-        fmt_f64(cvm.potts3_beta_u), fmt_f64(cvm.potts3_beta_bethe_spinodal), fmt_f64(cvm.potts3_beta_cvm), fmt_f64(cvm.potts3_spinodal_shift),
-        n_chains, ising_therm, ising_meas, potts_therm, potts_meas, wolff_per_sweep, metro_stride,
-        serialize_mc_points(&m16384_ising), serialize_mc_points(&m512_ising), serialize_mc_points(&m16384_potts), serialize_mc_points(&m512_potts),
-        fmt_f64(m16_ipb), fmt_f64(m16_ipc), fmt_f64(m512_ipb), fmt_f64(m512_ipc),
-        fmt_f64(m16_ppb), fmt_f64(m16_ppc), fmt_f64(m512_ppb), fmt_f64(m512_ppc),
-        fmt_f64(ising_binder_shift), fmt_f64(potts_binder_shift),
-    )
+    let report = json!({
+        "mode": if smoke { "smoke" } else { "full" },
+        "elapsedMs": elapsed_ms,
+        "expanderTower": {
+            "fieldOrder": exp.field_order,
+            "gf27UnitsVerified": exp.gf27_units_verified,
+            "localCodeDelta": exp.local_code_delta,
+            "localCodeK0": exp.local_code_k0,
+            "localCodeDelta0": exp.local_code_delta0,
+            "gf3LocalCheckRows": exp.gf3_local_check_rows,
+            "gf3LocalCols": exp.gf3_local_cols,
+            "gf3LocalRank": exp.gf3_local_rank,
+            "gf3LocalMaxRowWeight": exp.gf3_local_max_row_weight,
+            "gf3LocalMaxColWeight": exp.gf3_local_max_col_weight,
+            "ramanujanLambda2Cap": exp.ramanujan_lambda2_cap,
+            "asymptoticDeltaCl": exp.asymptotic_delta_cl,
+            "asymptoticRate4DFloor": exp.asymptotic_rate_4d_floor,
+            "asymptoticDist4DCoeff": exp.asymptotic_dist_4d_coeff,
+            "mackayDaveyCeilingV217": exp.mackay_davey_ceiling_v217,
+            "allRungsSurpassCeiling": exp.all_rungs_surpass_ceiling,
+            "maxCertifiedDCl": exp.max_certified_d_cl,
+            "maxCertifiedDClRamanujanUnconditional": exp.max_certified_d_cl_ramanujan_unconditional,
+            "logDistVsLogNSlope": exp.log_dist_vs_log_n_slope,
+            "rungs": exp_rungs,
+        },
+        "singleShot4D": {
+            "trialsPerPoint": ss.trials_per_point,
+            "rungs": ss_rungs,
+            "noMetaControl": ss_rung_json(&ss.no_meta_control),
+            "metaSuppressionRatioP010": ss.meta_suppression_ratio_p010,
+        },
+        "nonAbelianQuotients": {
+            "g16384": {
+                "name": "m16384_nonabelian_3434",
+                "order": g16384_rep.order,
+                "abelianQuotientOrder": g16384_rep.abelian_quotient_order,
+                "commutatorOrder": g16384_rep.commutator_order,
+                "isNonAbelian": g16384_rep.is_non_abelian,
+                "degree": g16384_rep.degree,
+                "bipartite": g16384_rep.bipartite,
+                "diameter": g16384_rep.diameter,
+                "involutionCount": g16384_rep.involution_count,
+                "distinctGeneratorCount": g16384_rep.distinct_generator_count,
+                "commutingPairsTotal": g16384_rep.commuting_pairs_total,
+                "commutingRidgePairs": g16384_rep.commuting_ridge_pairs,
+                "nonCommutingNonRidgePairs": g16384_rep.non_commuting_non_ridge_pairs,
+                "trianglesPerVertex": g16384_rep.triangles_per_vertex,
+                "undirected4CyclesPerVertex": g16384_rep.undirected_4cycles_per_vertex,
+                "ridgeLabeled4CyclesPerVertex": g16384_rep.ridge_labeled_4cycles_per_vertex,
+                "spurious4CyclesPerVertex": g16384_rep.spurious_4cycles_per_vertex,
+                "squaresPerVertexNSq": g16384_rep.squares_per_vertex_n_sq,
+                "totalSquares": g16384_rep.total_squares,
+                "uniqueDist2Neighbors": g16384_rep.unique_dist2_neighbors,
+                "b2BallSize": g16384_rep.b2_ball_size,
+                "injectivityRadius": g16384_rep.injectivity_radius,
+                "exactB2Isomorphism": g16384_rep.exact_b2_isomorphism,
+                "bfsShells": g16384_rep.bfs_shells,
+                "maxNontrivEigAbs": g16384_rep.max_nontriv_eig_abs,
+                "spectralGap": g16384_rep.spectral_gap,
+                "allVerticesVerified": g16384_rep.all_vertices_verified,
+            },
+            "o5Mod5Witness": {
+                "name": "o5_f5_lorentz_3434",
+                "fieldModulus": o5_rep.field_modulus,
+                "orthogonalityVerified": o5_rep.orthogonality_verified,
+                "involutionCount": o5_rep.involution_count,
+                "distinctGeneratorCount": o5_rep.distinct_generator_count,
+                "commutingPairsTotal": o5_rep.commuting_pairs_total,
+                "commutingRidgePairs": o5_rep.commuting_ridge_pairs,
+                "nonCommutingNonRidgePairs": o5_rep.non_commuting_non_ridge_pairs,
+                "triangles": o5_rep.triangles,
+                "uniqueDist2Neighbors": o5_rep.unique_dist2_neighbors,
+                "spurious4Cycles": o5_rep.spurious_4cycles,
+                "exactB2Isomorphism": o5_rep.exact_b2_isomorphism,
+            },
+            "m512AbelianControl": {
+                "name": "m512_abelian_control",
+                "order": m512_rep.order,
+                "isNonAbelian": m512_rep.is_non_abelian,
+                "degree": m512_rep.degree,
+                "diameter": m512_rep.diameter,
+                "trianglesPerVertex": m512_rep.triangles_per_vertex,
+                "undirected4CyclesPerVertex": m512_rep.undirected_4cycles_per_vertex,
+                "ridgeLabeled4CyclesPerVertex": m512_rep.ridge_labeled_4cycles_per_vertex,
+                "spurious4CyclesPerVertex": m512_rep.spurious_4cycles_per_vertex,
+                "uniqueDist2Neighbors": m512_rep.unique_dist2_neighbors,
+                "injectivityRadius": m512_rep.injectivity_radius,
+                "maxNontrivEigAbs": m512_rep.max_nontriv_eig_abs,
+                "spectralGap": m512_rep.spectral_gap,
+            },
+        },
+        "kikuchiCvm3434": {
+            "nSq": cvm.n_sq,
+            "mobiusSq": cvm.mobius_sq,
+            "mobiusEdge": cvm.mobius_edge,
+            "mobiusVertex": cvm.mobius_vertex,
+            "isingBetaU": cvm.ising_beta_u,
+            "isingBetaCvm": cvm.ising_beta_cvm,
+            "potts3BetaU": cvm.potts3_beta_u,
+            "potts3BetaBetheSpinodal": cvm.potts3_beta_bethe_spinodal,
+            "potts3BetaCvm": cvm.potts3_beta_cvm,
+            "potts3SpinodalShift": cvm.potts3_spinodal_shift,
+        },
+        "monteCarlo": {
+            "chains": n_chains,
+            "isingThermSweeps": ising_therm,
+            "isingMeasSweeps": ising_meas,
+            "pottsThermSweeps": potts_therm,
+            "pottsMeasSweeps": potts_meas,
+            "wolffPerSweep": wolff_per_sweep,
+            "metroStride": metro_stride,
+            "m16384Ising": mc_points_json(&m16384_ising),
+            "m512Ising": mc_points_json(&m512_ising),
+            "m16384Potts3": mc_points_json(&m16384_potts),
+            "m512Potts3": mc_points_json(&m512_potts),
+            "m16384IsingPeakBeta": m16_ipb,
+            "m16384IsingPeakChi": m16_ipc,
+            "m512IsingPeakBeta": m512_ipb,
+            "m512IsingPeakChi": m512_ipc,
+            "m16384Potts3PeakBeta": m16_ppb,
+            "m16384Potts3PeakChi": m16_ppc,
+            "m512Potts3PeakBeta": m512_ppb,
+            "m512Potts3PeakChi": m512_ppc,
+            "isingBinderShiftAt0445": ising_binder_shift,
+            "potts3BinderShiftAt122": potts_binder_shift,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("serialize json output")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(PathBuf::from(&args[i + 1]));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path: Option<PathBuf> = args.out.map(PathBuf::from);
     let json = run_suite(smoke);
     if let Some(p) = out_path {
         fs::write(&p, &json).expect("write json output");

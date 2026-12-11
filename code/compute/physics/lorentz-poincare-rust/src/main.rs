@@ -1,4 +1,14 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use rustfft::FftPlanner;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs;
 use std::process;
@@ -6,11 +16,10 @@ use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
-// Phase 9 Frontier 1 (U3): 3+1D Symanzik-Improved D_4 Poincare Algebra, Moving-Clock Time Dilation,
+// 3+1D Symanzik-Improved D_4 Poincare Algebra, Moving-Clock Time Dilation,
 // Length Contraction, Relativistic Doppler Shift & 4D Minkowski Causal Poisson Sprinkling Engine
 //
-// Pure Rust standard library + std::thread (zero external crates).
-// CLI accepts ONLY: --mode smoke|full --out <path>
+// CLI accepts: --mode smoke|full, --smoke, --full, --out <path>
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -38,54 +47,13 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires an argument (smoke|full)");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        eprintln!("error: invalid --mode '{other}', expected 'smoke' or 'full'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                eprintln!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full --out <path>"
-                );
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let mode = match mode {
-        Some(m) => m,
-        None => {
-            eprintln!("error: missing required --mode smoke|full");
-            process::exit(2);
-        }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(true) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
     };
-
+    let out_path = args.out;
     let threads = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(4);
@@ -113,19 +81,6 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if !v.is_finite() {
-        panic!("non-finite float encountered during JSON serialization");
-    }
-    let s = format!("{v:.12e}");
-    if s.starts_with("-0.000000000000e") {
-        "0.0".to_string()
-    } else {
-        s
-    }
-}
-
 fn fit_log_log_slope(xs: &[f64], ys: &[f64]) -> f64 {
     assert_eq!(xs.len(), ys.len());
     let n = xs.len() as f64;
@@ -150,35 +105,8 @@ fn fit_log_log_slope(xs: &[f64], ys: &[f64]) -> f64 {
 // =================================================================================================
 
 fn build_d4_spatial_roots() -> [[i32; 3]; 24] {
-    let mut roots = [[0i32; 3]; 24];
-    let mut idx = 0;
-    // 12 roots with r_0 = +-1 and one spatial coordinate +-1 (each appears twice)
-    for _r0 in [-1i32, 1i32] {
-        for axis in 0..3 {
-            for s in [-1i32, 1i32] {
-                let mut v = [0i32; 3];
-                v[axis] = s;
-                roots[idx] = v;
-                idx += 1;
-            }
-        }
-    }
-    // 12 roots with r_0 = 0 and two spatial coordinates +-1
-    for a in 0..3 {
-        for b in (a + 1)..3 {
-            for sa in [-1i32, 1i32] {
-                for sb in [-1i32, 1i32] {
-                    let mut v = [0i32; 3];
-                    v[a] = sa;
-                    v[b] = sb;
-                    roots[idx] = v;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    assert_eq!(idx, 24);
-    roots
+    let raw = d4_roots_24();
+    std::array::from_fn(|i| [raw[i][1], raw[i][2], raw[i][3]])
 }
 
 #[inline]
@@ -341,108 +269,16 @@ fn run_dispersion_benchmark(cfg: &Config, roots: &[[i32; 3]; 24]) -> DispersionS
 // 2. Live 3+1D Massive Klein-Gordon Moving Clock (Symanzik D_4 + 4th-Order Yoshida Symplectic)
 // =================================================================================================
 
-#[derive(Clone, Copy)]
-struct Complex {
-    re: f64,
-    im: f64,
+type Complex = Complex64;
+
+trait ComplexZero {
+    fn zero() -> Self;
 }
 
-impl Complex {
+impl ComplexZero for Complex64 {
     #[inline]
     fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
-    }
-}
-
-fn fft1d_rec(input: &[Complex], out: &mut [Complex], scratch: &mut [Complex], sign: f64) {
-    let n = input.len();
-    if n == 1 {
-        out[0] = input[0];
-        return;
-    }
-    if n == 2 {
-        let a = input[0];
-        let b = input[1];
-        out[0] = Complex {
-            re: a.re + b.re,
-            im: a.im + b.im,
-        };
-        out[1] = Complex {
-            re: a.re - b.re,
-            im: a.im - b.im,
-        };
-        return;
-    }
-    if n == 3 {
-        let a = input[0];
-        let b = input[1];
-        let c = input[2];
-        let t1_re = b.re + c.re;
-        let t1_im = b.im + c.im;
-        let t2_re = b.re - c.re;
-        let t2_im = b.im - c.im;
-        let s3 = sign * 0.8660254037844386_f64; // +-sqrt(3)/2
-        let base_re = a.re - 0.5 * t1_re;
-        let base_im = a.im - 0.5 * t1_im;
-        // i * s3 * (t2_re + i t2_im) = -s3 * t2_im + i * s3 * t2_re
-        let off_re = -s3 * t2_im;
-        let off_im = s3 * t2_re;
-        out[0] = Complex {
-            re: a.re + t1_re,
-            im: a.im + t1_im,
-        };
-        out[1] = Complex {
-            re: base_re + off_re,
-            im: base_im + off_im,
-        };
-        out[2] = Complex {
-            re: base_re - off_re,
-            im: base_im - off_im,
-        };
-        return;
-    }
-    if n % 2 == 0 {
-        let m = n / 2;
-        let (even_in, rest1) = scratch.split_at_mut(m);
-        let (odd_in, rest2) = rest1.split_at_mut(m);
-        let (even_out, rest3) = rest2.split_at_mut(m);
-        let (odd_out, sub_scratch) = rest3.split_at_mut(m);
-        for k in 0..m {
-            even_in[k] = input[2 * k];
-            odd_in[k] = input[2 * k + 1];
-        }
-        fft1d_rec(even_in, even_out, sub_scratch, sign);
-        fft1d_rec(odd_in, odd_out, sub_scratch, sign);
-        let step = sign * 2.0 * PI / (n as f64);
-        for k in 0..m {
-            let (sw, cw) = (step * (k as f64)).sin_cos();
-            let o = odd_out[k];
-            let tr = o.re * cw - o.im * sw;
-            let ti = o.re * sw + o.im * cw;
-            let e = even_out[k];
-            out[k] = Complex {
-                re: e.re + tr,
-                im: e.im + ti,
-            };
-            out[k + m] = Complex {
-                re: e.re - tr,
-                im: e.im - ti,
-            };
-        }
-        return;
-    }
-    // Small odd prime base case (e.g. n = 5 for L = 20)
-    let step = sign * 2.0 * PI / (n as f64);
-    for k in 0..n {
-        let mut re = 0.0;
-        let mut im = 0.0;
-        let ang_k = step * (k as f64);
-        for (j, x) in input.iter().enumerate() {
-            let (s, c) = (ang_k * (j as f64)).sin_cos();
-            re += x.re * c - x.im * s;
-            im += x.re * s + x.im * c;
-        }
-        out[k] = Complex { re, im };
+        Self::new(0.0, 0.0)
     }
 }
 
@@ -452,142 +288,84 @@ fn fft3d_parallel(
     tmp: &mut [Complex],
     out: &mut [Complex],
     inverse: bool,
-    threads: usize,
+    _threads: usize,
 ) {
     let n3 = l * l * l;
     let plane = l * l;
-    let sign = if inverse { 1.0 } else { -1.0 };
     let scale = if inverse { 1.0 / (n3 as f64) } else { 1.0 };
-    let tcount = threads.min(l).max(1);
-    let chunk = (l + tcount - 1) / tcount;
-    let scratch_len = 6 * l;
+    let mut planner = FftPlanner::<f64>::new();
+    let fft = if inverse {
+        planner.plan_fft_inverse(l)
+    } else {
+        planner.plan_fft_forward(l)
+    };
+    let scratch_len = fft.get_inplace_scratch_len();
 
     // Pass 1: transform along z (input -> tmp)
-    thread::scope(|s| {
-        let mut rem_tmp = &mut *tmp;
-        for tid in 0..tcount {
-            let x0 = tid * chunk;
-            if x0 >= l {
-                break;
+    tmp.par_chunks_mut(plane)
+        .enumerate()
+        .for_each(|(x, plane_tmp)| {
+            let mut scratch = vec![Complex::zero(); scratch_len];
+            let in_bx = x * plane;
+            for y in 0..l {
+                let by = y * l;
+                plane_tmp[by..by + l].copy_from_slice(&input[in_bx + by..in_bx + by + l]);
+                fft.process_with_scratch(&mut plane_tmp[by..by + l], &mut scratch);
             }
-            let x1 = (x0 + chunk).min(l);
-            let (chunk_tmp, rest) = rem_tmp.split_at_mut((x1 - x0) * plane);
-            rem_tmp = rest;
-            s.spawn(move || {
-                let mut scratch = vec![Complex::zero(); scratch_len];
-                for x in x0..x1 {
-                    let in_bx = x * plane;
-                    let out_bx = (x - x0) * plane;
-                    for y in 0..l {
-                        let by = y * l;
-                        fft1d_rec(
-                            &input[in_bx + by..in_bx + by + l],
-                            &mut chunk_tmp[out_bx + by..out_bx + by + l],
-                            &mut scratch,
-                            sign,
-                        );
-                    }
-                }
-            });
-        }
-    });
+        });
 
     // Pass 2: transform along y (tmp -> out)
-    thread::scope(|s| {
-        let tmp_ref: &[Complex] = tmp;
-        let mut rem_out = &mut *out;
-        for tid in 0..tcount {
-            let x0 = tid * chunk;
-            if x0 >= l {
-                break;
-            }
-            let x1 = (x0 + chunk).min(l);
-            let (chunk_out, rest) = rem_out.split_at_mut((x1 - x0) * plane);
-            rem_out = rest;
-            s.spawn(move || {
-                let mut line_in = vec![Complex::zero(); l];
-                let mut line_out = vec![Complex::zero(); l];
-                let mut scratch = vec![Complex::zero(); scratch_len];
-                for x in x0..x1 {
-                    let in_bx = x * plane;
-                    let out_bx = (x - x0) * plane;
-                    for z in 0..l {
-                        for y in 0..l {
-                            line_in[y] = tmp_ref[in_bx + y * l + z];
-                        }
-                        fft1d_rec(&line_in, &mut line_out, &mut scratch, sign);
-                        for y in 0..l {
-                            chunk_out[out_bx + y * l + z] = line_out[y];
-                        }
-                    }
+    let tmp_ref: &[Complex] = tmp;
+    out.par_chunks_mut(plane)
+        .enumerate()
+        .for_each(|(x, plane_out)| {
+            let mut line = vec![Complex::zero(); l];
+            let mut scratch = vec![Complex::zero(); scratch_len];
+            let in_bx = x * plane;
+            for z in 0..l {
+                for y in 0..l {
+                    line[y] = tmp_ref[in_bx + y * l + z];
                 }
-            });
-        }
-    });
+                fft.process_with_scratch(&mut line, &mut scratch);
+                for y in 0..l {
+                    plane_out[y * l + z] = line[y];
+                }
+            }
+        });
 
-    // Pass 3: transform along x (out(x,y,z) -> tmp(y,z,x)), 100% safe disjoint slices over y
-    thread::scope(|s| {
-        let out_ref: &[Complex] = out;
-        let mut rem_tmp = &mut *tmp;
-        for tid in 0..tcount {
-            let y0 = tid * chunk;
-            if y0 >= l {
-                break;
-            }
-            let y1 = (y0 + chunk).min(l);
-            let (chunk_tmp, rest) = rem_tmp.split_at_mut((y1 - y0) * plane);
-            rem_tmp = rest;
-            s.spawn(move || {
-                let mut line_in = vec![Complex::zero(); l];
-                let mut line_out = vec![Complex::zero(); l];
-                let mut scratch = vec![Complex::zero(); scratch_len];
-                for y in y0..y1 {
-                    let by = y * l;
-                    let out_by = (y - y0) * plane;
-                    for z in 0..l {
-                        for x in 0..l {
-                            line_in[x] = out_ref[x * plane + by + z];
-                        }
-                        fft1d_rec(&line_in, &mut line_out, &mut scratch, sign);
-                        let base = out_by + z * l;
-                        for x in 0..l {
-                            chunk_tmp[base + x] = Complex {
-                                re: line_out[x].re * scale,
-                                im: line_out[x].im * scale,
-                            };
-                        }
-                    }
+    // Pass 3: transform along x (out(x,y,z) -> tmp(y,z,x))
+    let out_ref: &[Complex] = out;
+    tmp.par_chunks_mut(plane)
+        .enumerate()
+        .for_each(|(y, plane_tmp)| {
+            let mut line = vec![Complex::zero(); l];
+            let mut scratch = vec![Complex::zero(); scratch_len];
+            let by = y * l;
+            for z in 0..l {
+                for x in 0..l {
+                    line[x] = out_ref[x * plane + by + z];
                 }
-            });
-        }
-    });
+                fft.process_with_scratch(&mut line, &mut scratch);
+                let dst = z * l;
+                for x in 0..l {
+                    plane_tmp[dst + x] = line[x] * scale;
+                }
+            }
+        });
 
-    // Transpose tmp(y,z,x) -> out(x,y,z) in parallel over x
-    thread::scope(|s| {
-        let tmp_ref: &[Complex] = tmp;
-        let mut rem_out = &mut *out;
-        for tid in 0..tcount {
-            let x0 = tid * chunk;
-            if x0 >= l {
-                break;
-            }
-            let x1 = (x0 + chunk).min(l);
-            let (chunk_out, rest) = rem_out.split_at_mut((x1 - x0) * plane);
-            rem_out = rest;
-            s.spawn(move || {
-                for x in x0..x1 {
-                    let out_bx = (x - x0) * plane;
-                    for y in 0..l {
-                        let by = y * l;
-                        let tmp_by = y * plane;
-                        for z in 0..l {
-                            chunk_out[out_bx + by + z] = tmp_ref[tmp_by + z * l + x];
-                        }
-                    }
+    // Pass 4: transpose tmp(y,z,x) -> out(x,y,z)
+    let tmp_ref: &[Complex] = tmp;
+    out.par_chunks_mut(plane)
+        .enumerate()
+        .for_each(|(x, plane_out)| {
+            for y in 0..l {
+                let by = y * l;
+                let tmp_by = y * plane;
+                for z in 0..l {
+                    plane_out[by + z] = tmp_ref[tmp_by + z * l + x];
                 }
-            });
-        }
-    });
+            }
+        });
 }
 
 #[derive(Clone, Copy)]
@@ -660,66 +438,47 @@ fn apply_bloch_sym_d4_parallel(
     psi_im: &[f64],
     out_re: &mut [f64],
     out_im: &mut [f64],
-    threads: usize,
+    _threads: usize,
 ) {
     let plane = l * l;
     let li = l as isize;
-    let tcount = threads.min(l).max(1);
-    let chunk_x = (l + tcount - 1) / tcount;
 
-    thread::scope(|s| {
-        let mut rem_re = out_re;
-        let mut rem_im = out_im;
-        for tid in 0..tcount {
-            let x0 = tid * chunk_x;
-            if x0 >= l {
-                break;
-            }
-            let x1 = (x0 + chunk_x).min(l);
-            let slice_len = (x1 - x0) * plane;
-            let (chunk_out_re, rest_re) = rem_re.split_at_mut(slice_len);
-            let (chunk_out_im, rest_im) = rem_im.split_at_mut(slice_len);
-            rem_re = rest_re;
-            rem_im = rest_im;
-
-            s.spawn(move || {
-                for x in x0..x1 {
-                    let xi = x as isize;
-                    let bx = x * plane;
-                    let out_bx = (x - x0) * plane;
-                    for y in 0..l {
-                        let yi = y as isize;
-                        let by = y * l;
-                        for z in 0..l {
-                            let zi = z as isize;
-                            let idx = bx + by + z;
-                            let mut acc_re = 5.0 * psi_re[idx];
-                            let mut acc_im = 5.0 * psi_im[idx];
-                            for p in pairs {
-                                let xp = ((xi + p.dx).rem_euclid(li)) as usize;
-                                let yp = ((yi + p.dy).rem_euclid(li)) as usize;
-                                let zp = ((zi + p.dz).rem_euclid(li)) as usize;
-                                let xm = ((xi - p.dx).rem_euclid(li)) as usize;
-                                let ym = ((yi - p.dy).rem_euclid(li)) as usize;
-                                let zm = ((zi - p.dz).rem_euclid(li)) as usize;
-                                let ip = xp * plane + yp * l + zp;
-                                let im_idx = xm * plane + ym * l + zm;
-                                let sum_re = psi_re[ip] + psi_re[im_idx];
-                                let dif_re = psi_re[ip] - psi_re[im_idx];
-                                let sum_im = psi_im[ip] + psi_im[im_idx];
-                                let dif_im = psi_im[ip] - psi_im[im_idx];
-                                acc_re += p.wc * sum_re - p.ws * dif_im;
-                                acc_im += p.wc * sum_im + p.ws * dif_re;
-                            }
-                            let out_idx = out_bx + by + z;
-                            chunk_out_re[out_idx] = acc_re;
-                            chunk_out_im[out_idx] = acc_im;
-                        }
+    out_re
+        .par_chunks_mut(plane)
+        .zip(out_im.par_chunks_mut(plane))
+        .enumerate()
+        .for_each(|(x, (plane_out_re, plane_out_im))| {
+            let xi = x as isize;
+            let bx = x * plane;
+            for y in 0..l {
+                let yi = y as isize;
+                let by = y * l;
+                for z in 0..l {
+                    let zi = z as isize;
+                    let idx = bx + by + z;
+                    let mut acc_re = 5.0 * psi_re[idx];
+                    let mut acc_im = 5.0 * psi_im[idx];
+                    for p in pairs {
+                        let xp = ((xi + p.dx).rem_euclid(li)) as usize;
+                        let yp = ((yi + p.dy).rem_euclid(li)) as usize;
+                        let zp = ((zi + p.dz).rem_euclid(li)) as usize;
+                        let xm = ((xi - p.dx).rem_euclid(li)) as usize;
+                        let ym = ((yi - p.dy).rem_euclid(li)) as usize;
+                        let zm = ((zi - p.dz).rem_euclid(li)) as usize;
+                        let ip = xp * plane + yp * l + zp;
+                        let im_idx = xm * plane + ym * l + zm;
+                        let sum_re = psi_re[ip] + psi_re[im_idx];
+                        let dif_re = psi_re[ip] - psi_re[im_idx];
+                        let sum_im = psi_im[ip] + psi_im[im_idx];
+                        let dif_im = psi_im[ip] - psi_im[im_idx];
+                        acc_re += p.wc * sum_re - p.ws * dif_im;
+                        acc_im += p.wc * sum_im + p.ws * dif_re;
                     }
+                    plane_out_re[by + z] = acc_re;
+                    plane_out_im[by + z] = acc_im;
                 }
-            });
-        }
-    });
+            }
+        });
 }
 
 fn apply_sym_d4_fft_parallel(
@@ -1966,70 +1725,66 @@ fn run_poisson_sprinkling_benchmark(cfg: &Config) -> SprinklingSummary {
     let pts_ref = &pts;
     let pts_b_ref = &pts_boost;
 
-    let (causal_unb, causal_bst, flips, max_int_drift, pairs_checked) = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(tcount);
-        for tid in 0..tcount {
-            handles.push(s.spawn(move || {
-                let mut trng = SplitMix64::new(0xC0DE_7777_0000_0001u64 ^ ((tid as u64) * 0x9E37_79B9));
-                let mut c_u = 0usize;
-                let mut c_b = 0usize;
-                let mut f_cnt = 0usize;
-                let mut m_drift = 0.0_f64;
-                let mut checked = 0usize;
-                for _ in 0..pairs_per_thread {
-                    let i = (trng.next_u64() as usize) % n;
-                    let j = (trng.next_u64() as usize) % n;
-                    if i == j {
-                        continue;
-                    }
-                    let a = pts_ref[i];
-                    let b = pts_ref[j];
-                    let dt = b[0] - a[0];
-                    let dx = b[1] - a[1];
-                    let dy = b[2] - a[2];
-                    let dz = b[3] - a[3];
-                    let s2 = dt * dt - (dx * dx + dy * dy + dz * dz);
-
-                    let ab = pts_b_ref[i];
-                    let bb = pts_b_ref[j];
-                    let dtb = bb[0] - ab[0];
-                    let dxb = bb[1] - ab[1];
-                    let dyb = bb[2] - ab[2];
-                    let dzb = bb[3] - ab[3];
-                    let s2b = dtb * dtb - (dxb * dxb + dyb * dyb + dzb * dzb);
-
-                    m_drift = m_drift.max((s2b - s2).abs());
-                    let rel_u = dt > 0.0 && s2 > 0.0;
-                    let rel_b = dtb > 0.0 && s2b > 0.0;
-                    if rel_u {
-                        c_u += 1;
-                    }
-                    if rel_b {
-                        c_b += 1;
-                    }
-                    if rel_u != rel_b {
-                        f_cnt += 1;
-                    }
-                    checked += 1;
+    let partials: Vec<(usize, usize, usize, f64, usize)> = (0..tcount)
+        .into_par_iter()
+        .map(|tid| {
+            let mut trng = SplitMix64::new(0xC0DE_7777_0000_0001u64 ^ ((tid as u64) * 0x9E37_79B9));
+            let mut c_u = 0usize;
+            let mut c_b = 0usize;
+            let mut f_cnt = 0usize;
+            let mut m_drift = 0.0_f64;
+            let mut checked = 0usize;
+            for _ in 0..pairs_per_thread {
+                let i = (trng.next_u64() as usize) % n;
+                let j = (trng.next_u64() as usize) % n;
+                if i == j {
+                    continue;
                 }
-                (c_u, c_b, f_cnt, m_drift, checked)
-            }));
-        }
-        let mut tot_cu = 0usize;
-        let mut tot_cb = 0usize;
-        let mut tot_flips = 0usize;
-        let mut tot_drift = 0.0_f64;
-        let mut tot_chk = 0usize;
-        for h in handles {
-            let (cu, cb, fl, dr, ch_n) = h.join().unwrap();
-            tot_cu += cu;
-            tot_cb += cb;
-            tot_flips += fl;
-            tot_drift = tot_drift.max(dr);
-            tot_chk += ch_n;
-        }
-        (tot_cu, tot_cb, tot_flips, tot_drift, tot_chk)
-    });
+                let a = pts_ref[i];
+                let b = pts_ref[j];
+                let dt = b[0] - a[0];
+                let dx = b[1] - a[1];
+                let dy = b[2] - a[2];
+                let dz = b[3] - a[3];
+                let s2 = dt * dt - (dx * dx + dy * dy + dz * dz);
+
+                let ab = pts_b_ref[i];
+                let bb = pts_b_ref[j];
+                let dtb = bb[0] - ab[0];
+                let dxb = bb[1] - ab[1];
+                let dyb = bb[2] - ab[2];
+                let dzb = bb[3] - ab[3];
+                let s2b = dtb * dtb - (dxb * dxb + dyb * dyb + dzb * dzb);
+
+                m_drift = m_drift.max((s2b - s2).abs());
+                let rel_u = dt > 0.0 && s2 > 0.0;
+                let rel_b = dtb > 0.0 && s2b > 0.0;
+                if rel_u {
+                    c_u += 1;
+                }
+                if rel_b {
+                    c_b += 1;
+                }
+                if rel_u != rel_b {
+                    f_cnt += 1;
+                }
+                checked += 1;
+            }
+            (c_u, c_b, f_cnt, m_drift, checked)
+        })
+        .collect();
+    let (causal_unb, causal_bst, flips, max_int_drift, pairs_checked) = partials.into_iter().fold(
+        (0usize, 0usize, 0usize, 0.0_f64, 0usize),
+        |(tot_cu, tot_cb, tot_flips, tot_drift, tot_chk), (cu, cb, fl, dr, ch_n)| {
+            (
+                tot_cu + cu,
+                tot_cb + cb,
+                tot_flips + fl,
+                tot_drift.max(dr),
+                tot_chk + ch_n,
+            )
+        },
+    );
 
     // 2. Boosted vs unboosted diamond counts (disjoint symmetric difference), equal-volume octant+time
     // chi-squared, and radial KS test
@@ -2133,270 +1888,93 @@ fn serialize_json(
     poincare: &PoincareCommutatorSummary,
     sprinkle: &SprinklingSummary,
 ) -> String {
-    let mut s = String::with_capacity(8192);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    s.push_str(&format!("  \"grid_l\": {},\n", cfg.grid_l));
-    s.push_str(&format!("  \"steps\": {},\n", cfg.steps));
-    s.push_str(&format!(
-        "  \"sprinkling_points\": {},\n",
-        cfg.sprinkling_points
-    ));
-    s.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
+    let clocks_json: Vec<serde_json::Value> = clocks
+        .iter()
+        .map(|row| {
+            json!({
+                "dir": row.dir_label,
+                "v_target": clean_zero(row.v_target),
+                "v_live": clean_zero(row.v_live),
+                "v_live_err": clean_zero(row.v_live_err),
+                "gamma_exact": clean_zero(row.gamma_exact),
+                "time_dilation_ratio": clean_zero(row.t_dil_ratio),
+                "time_dilation_rel_err": clean_zero(row.t_dil_rel_err),
+                "carrier_dispersion_time_dilation_ratio": clean_zero(row.carrier_disp_t_dil_ratio),
+                "carrier_dispersion_time_dilation_rel_err": clean_zero(row.carrier_disp_t_dil_rel_err),
+                "length_contraction_ratio": clean_zero(row.len_contract_ratio),
+                "length_contraction_rel_err": clean_zero(row.len_contract_rel_err),
+                "momentum_contraction_ratio": clean_zero(row.mom_contract_ratio),
+                "momentum_contraction_rel_err": clean_zero(row.mom_contract_rel_err),
+                "doppler_approach_meas": clean_zero(row.doppler_approach_meas),
+                "doppler_approach_exact": clean_zero(row.doppler_approach_exact),
+                "doppler_approach_rel_err": clean_zero(row.doppler_approach_rel_err),
+                "doppler_recede_meas": clean_zero(row.doppler_recede_meas),
+                "doppler_recede_exact": clean_zero(row.doppler_recede_exact),
+                "doppler_recede_rel_err": clean_zero(row.doppler_recede_rel_err),
+                "lab_omega_ratio": clean_zero(row.lab_omega_ratio),
+                "lab_omega_rel_err": clean_zero(row.lab_omega_rel_err),
+                "energy_rel_drift": clean_zero(row.energy_rel_drift),
+                "noether_charge_rel_drift": clean_zero(row.noether_charge_rel_drift),
+                "nyquist_boundary_power_ratio": clean_zero(row.nyquist_boundary_power_ratio),
+            })
+        })
+        .collect();
 
-    s.push_str("  \"dispersion\": {\n");
-    s.push_str(&format!(
-        "    \"sym_d4_omega_err_slope\": {},\n",
-        fmt_f64(disp.sym_d4_omega_err_slope)
-    ));
-    s.push_str(&format!(
-        "    \"d4_unimp_omega_err_slope\": {},\n",
-        fmt_f64(disp.d4_unimp_omega_err_slope)
-    ));
-    s.push_str(&format!(
-        "    \"z4_omega_err_slope\": {},\n",
-        fmt_f64(disp.z4_omega_err_slope)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_aniso_slope\": {},\n",
-        fmt_f64(disp.sym_d4_aniso_slope)
-    ));
-    s.push_str(&format!(
-        "    \"d4_unimp_aniso_slope\": {},\n",
-        fmt_f64(disp.d4_unimp_aniso_slope)
-    ));
-    s.push_str(&format!(
-        "    \"z4_aniso_slope\": {},\n",
-        fmt_f64(disp.z4_aniso_slope)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_k4_cancellation_residual\": {},\n",
-        fmt_f64(disp.sym_d4_k4_cancellation_residual)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_pos_identity_max_diff\": {},\n",
-        fmt_f64(disp.sym_d4_pos_identity_max_diff)
-    ));
-    s.push_str(&format!(
-        "    \"stencil_fft_equivalence_err\": {},\n",
-        fmt_f64(disp.stencil_fft_equivalence_err)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_c6_100\": {},\n",
-        fmt_f64(disp.sym_d4_c6_100)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_c6_110\": {},\n",
-        fmt_f64(disp.sym_d4_c6_110)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_c6_111\": {}\n",
-        fmt_f64(disp.sym_d4_c6_111)
-    ));
-    s.push_str("  },\n");
-
-    s.push_str("  \"moving_clocks\": [\n");
-    for (idx, row) in clocks.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"dir\": \"{}\",\n", row.dir_label));
-        s.push_str(&format!("      \"v_target\": {},\n", fmt_f64(row.v_target)));
-        s.push_str(&format!("      \"v_live\": {},\n", fmt_f64(row.v_live)));
-        s.push_str(&format!(
-            "      \"v_live_err\": {},\n",
-            fmt_f64(row.v_live_err)
-        ));
-        s.push_str(&format!(
-            "      \"gamma_exact\": {},\n",
-            fmt_f64(row.gamma_exact)
-        ));
-        s.push_str(&format!(
-            "      \"time_dilation_ratio\": {},\n",
-            fmt_f64(row.t_dil_ratio)
-        ));
-        s.push_str(&format!(
-            "      \"time_dilation_rel_err\": {},\n",
-            fmt_f64(row.t_dil_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"carrier_dispersion_time_dilation_ratio\": {},\n",
-            fmt_f64(row.carrier_disp_t_dil_ratio)
-        ));
-        s.push_str(&format!(
-            "      \"carrier_dispersion_time_dilation_rel_err\": {},\n",
-            fmt_f64(row.carrier_disp_t_dil_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"length_contraction_ratio\": {},\n",
-            fmt_f64(row.len_contract_ratio)
-        ));
-        s.push_str(&format!(
-            "      \"length_contraction_rel_err\": {},\n",
-            fmt_f64(row.len_contract_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"momentum_contraction_ratio\": {},\n",
-            fmt_f64(row.mom_contract_ratio)
-        ));
-        s.push_str(&format!(
-            "      \"momentum_contraction_rel_err\": {},\n",
-            fmt_f64(row.mom_contract_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_approach_meas\": {},\n",
-            fmt_f64(row.doppler_approach_meas)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_approach_exact\": {},\n",
-            fmt_f64(row.doppler_approach_exact)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_approach_rel_err\": {},\n",
-            fmt_f64(row.doppler_approach_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_recede_meas\": {},\n",
-            fmt_f64(row.doppler_recede_meas)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_recede_exact\": {},\n",
-            fmt_f64(row.doppler_recede_exact)
-        ));
-        s.push_str(&format!(
-            "      \"doppler_recede_rel_err\": {},\n",
-            fmt_f64(row.doppler_recede_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"lab_omega_ratio\": {},\n",
-            fmt_f64(row.lab_omega_ratio)
-        ));
-        s.push_str(&format!(
-            "      \"lab_omega_rel_err\": {},\n",
-            fmt_f64(row.lab_omega_rel_err)
-        ));
-        s.push_str(&format!(
-            "      \"energy_rel_drift\": {},\n",
-            fmt_f64(row.energy_rel_drift)
-        ));
-        s.push_str(&format!(
-            "      \"noether_charge_rel_drift\": {},\n",
-            fmt_f64(row.noether_charge_rel_drift)
-        ));
-        s.push_str(&format!(
-            "      \"nyquist_boundary_power_ratio\": {}\n",
-            fmt_f64(row.nyquist_boundary_power_ratio)
-        ));
-        if idx + 1 < clocks.len() {
-            s.push_str("    },\n");
-        } else {
-            s.push_str("    }\n");
-        }
-    }
-    s.push_str("  ],\n");
-
-    s.push_str("  \"poincare_commutator\": {\n");
-    s.push_str(&format!(
-        "    \"sym_d4_commutator_slope\": {},\n",
-        fmt_f64(poincare.sym_d4_commutator_slope)
-    ));
-    s.push_str(&format!(
-        "    \"d4_unimp_commutator_slope\": {},\n",
-        fmt_f64(poincare.d4_unimp_commutator_slope)
-    ));
-    s.push_str(&format!(
-        "    \"z4_commutator_slope\": {},\n",
-        fmt_f64(poincare.z4_commutator_slope)
-    ));
-    s.push_str(&format!(
-        "    \"sym_d4_comm_at_ka_0p04\": {},\n",
-        fmt_f64(poincare.sym_d4_comm_at_ka_0p04)
-    ));
-    s.push_str(&format!(
-        "    \"z4_comm_at_ka_0p04\": {},\n",
-        fmt_f64(poincare.z4_comm_at_ka_0p04)
-    ));
-    s.push_str(&format!(
-        "    \"suppression_at_ka_0p04\": {},\n",
-        fmt_f64(poincare.suppression_at_ka_0p04)
-    ));
-    s.push_str(&format!(
-        "    \"so31_matrix_closure_max_err\": {}\n",
-        fmt_f64(poincare.so31_matrix_closure_max_err)
-    ));
-    s.push_str("  },\n");
-
-    s.push_str("  \"causal_sprinkling\": {\n");
-    s.push_str(&format!("    \"n_points\": {},\n", sprinkle.n_points));
-    s.push_str(&format!("    \"boost_v\": {},\n", fmt_f64(sprinkle.boost_v)));
-    s.push_str(&format!(
-        "    \"boost_det_err\": {},\n",
-        fmt_f64(sprinkle.boost_det_err)
-    ));
-    s.push_str(&format!(
-        "    \"pairs_checked\": {},\n",
-        sprinkle.pairs_checked
-    ));
-    s.push_str(&format!(
-        "    \"causal_pairs_unboosted\": {},\n",
-        sprinkle.causal_pairs_unboosted
-    ));
-    s.push_str(&format!(
-        "    \"causal_pairs_boosted\": {},\n",
-        sprinkle.causal_pairs_boosted
-    ));
-    s.push_str(&format!(
-        "    \"causal_relation_flips\": {},\n",
-        sprinkle.causal_relation_flips
-    ));
-    s.push_str(&format!(
-        "    \"max_interval_drift\": {},\n",
-        fmt_f64(sprinkle.max_interval_drift)
-    ));
-    s.push_str(&format!(
-        "    \"unboosted_diamond_count\": {},\n",
-        sprinkle.unboosted_diamond_count
-    ));
-    s.push_str(&format!(
-        "    \"boosted_diamond_count\": {},\n",
-        sprinkle.boosted_diamond_count
-    ));
-    s.push_str(&format!(
-        "    \"n_only_unboosted\": {},\n",
-        sprinkle.n_only_unboosted
-    ));
-    s.push_str(&format!(
-        "    \"n_only_boosted\": {},\n",
-        sprinkle.n_only_boosted
-    ));
-    s.push_str(&format!(
-        "    \"expected_diamond_count\": {},\n",
-        fmt_f64(sprinkle.expected_diamond_count)
-    ));
-    s.push_str(&format!(
-        "    \"count_z_score\": {},\n",
-        fmt_f64(sprinkle.count_z_score)
-    ));
-    s.push_str(&format!(
-        "    \"z_vs_expected\": {},\n",
-        fmt_f64(sprinkle.z_vs_expected)
-    ));
-    s.push_str(&format!("    \"chi2_bins\": {},\n", sprinkle.chi2_bins));
-    s.push_str(&format!(
-        "    \"chi2_stat\": {},\n",
-        fmt_f64(sprinkle.chi2_stat)
-    ));
-    s.push_str(&format!(
-        "    \"chi2_p_value\": {},\n",
-        fmt_f64(sprinkle.chi2_p_value)
-    ));
-    s.push_str(&format!("    \"ks_stat\": {},\n", fmt_f64(sprinkle.ks_stat)));
-    s.push_str(&format!(
-        "    \"ks_p_value\": {}\n",
-        fmt_f64(sprinkle.ks_p_value)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "mode": cfg.mode.as_str(),
+        "grid_l": cfg.grid_l,
+        "steps": cfg.steps,
+        "sprinkling_points": cfg.sprinkling_points,
+        "threads": cfg.threads,
+        "elapsed_ms": clean_zero(elapsed_ms),
+        "dispersion": {
+            "sym_d4_omega_err_slope": clean_zero(disp.sym_d4_omega_err_slope),
+            "d4_unimp_omega_err_slope": clean_zero(disp.d4_unimp_omega_err_slope),
+            "z4_omega_err_slope": clean_zero(disp.z4_omega_err_slope),
+            "sym_d4_aniso_slope": clean_zero(disp.sym_d4_aniso_slope),
+            "d4_unimp_aniso_slope": clean_zero(disp.d4_unimp_aniso_slope),
+            "z4_aniso_slope": clean_zero(disp.z4_aniso_slope),
+            "sym_d4_k4_cancellation_residual": clean_zero(disp.sym_d4_k4_cancellation_residual),
+            "sym_d4_pos_identity_max_diff": clean_zero(disp.sym_d4_pos_identity_max_diff),
+            "stencil_fft_equivalence_err": clean_zero(disp.stencil_fft_equivalence_err),
+            "sym_d4_c6_100": clean_zero(disp.sym_d4_c6_100),
+            "sym_d4_c6_110": clean_zero(disp.sym_d4_c6_110),
+            "sym_d4_c6_111": clean_zero(disp.sym_d4_c6_111),
+        },
+        "moving_clocks": clocks_json,
+        "poincare_commutator": {
+            "sym_d4_commutator_slope": clean_zero(poincare.sym_d4_commutator_slope),
+            "d4_unimp_commutator_slope": clean_zero(poincare.d4_unimp_commutator_slope),
+            "z4_commutator_slope": clean_zero(poincare.z4_commutator_slope),
+            "sym_d4_comm_at_ka_0p04": clean_zero(poincare.sym_d4_comm_at_ka_0p04),
+            "z4_comm_at_ka_0p04": clean_zero(poincare.z4_comm_at_ka_0p04),
+            "suppression_at_ka_0p04": clean_zero(poincare.suppression_at_ka_0p04),
+            "so31_matrix_closure_max_err": clean_zero(poincare.so31_matrix_closure_max_err),
+        },
+        "causal_sprinkling": {
+            "n_points": sprinkle.n_points,
+            "boost_v": clean_zero(sprinkle.boost_v),
+            "boost_det_err": clean_zero(sprinkle.boost_det_err),
+            "pairs_checked": sprinkle.pairs_checked,
+            "causal_pairs_unboosted": sprinkle.causal_pairs_unboosted,
+            "causal_pairs_boosted": sprinkle.causal_pairs_boosted,
+            "causal_relation_flips": sprinkle.causal_relation_flips,
+            "max_interval_drift": clean_zero(sprinkle.max_interval_drift),
+            "unboosted_diamond_count": sprinkle.unboosted_diamond_count,
+            "boosted_diamond_count": sprinkle.boosted_diamond_count,
+            "n_only_unboosted": sprinkle.n_only_unboosted,
+            "n_only_boosted": sprinkle.n_only_boosted,
+            "expected_diamond_count": clean_zero(sprinkle.expected_diamond_count),
+            "count_z_score": clean_zero(sprinkle.count_z_score),
+            "z_vs_expected": clean_zero(sprinkle.z_vs_expected),
+            "chi2_bins": sprinkle.chi2_bins,
+            "chi2_stat": clean_zero(sprinkle.chi2_stat),
+            "chi2_p_value": clean_zero(sprinkle.chi2_p_value),
+            "ks_stat": clean_zero(sprinkle.ks_stat),
+            "ks_p_value": clean_zero(sprinkle.ks_p_value),
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {

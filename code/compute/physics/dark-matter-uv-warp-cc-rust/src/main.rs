@@ -1,9 +1,15 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::Value;
+use sha2::{Digest, Sha256};
 use std::f64::consts::PI;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process;
 use std::time::Instant;
 
 // =================================================================================================
@@ -83,309 +89,13 @@ const XENON_NEUTRINO_FOG: [(f64, f64); 8] = [
     (5000.0, 5.2e-48),
 ];
 
-// =================================================================================================
-// PURE-RUST FIPS 180-4 SHA-256 (ZERO EXTERNAL DEPENDENCIES)
-// =================================================================================================
-
 fn sha256_hex(data: &[u8]) -> String {
-    const K: [u32; 64] = [
-        0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4,
-        0xab1c5ed5, 0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe,
-        0x9bdc06a7, 0xc19bf174, 0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f,
-        0x4a7484aa, 0x5cb0a9dc, 0x76f988da, 0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7,
-        0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967, 0x27b70a85, 0x2e1b2138, 0x4d2c6dfc,
-        0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85, 0xa2bfe8a1, 0xa81a664b,
-        0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070, 0x19a4c116,
-        0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
-        0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7,
-        0xc67178f2,
-    ];
-    let mut h: [u32; 8] = [
-        0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab,
-        0x5be0cd19,
-    ];
-    let bit_len = (data.len() as u64).wrapping_mul(8);
-    let mut msg = Vec::with_capacity(data.len() + 72);
-    msg.extend_from_slice(data);
-    msg.push(0x80);
-    while (msg.len() % 64) != 56 {
-        msg.push(0);
-    }
-    msg.extend_from_slice(&bit_len.to_be_bytes());
-
-    let mut w = [0u32; 64];
-    for chunk in msg.chunks_exact(64) {
-        for i in 0..16 {
-            w[i] = u32::from_be_bytes([
-                chunk[4 * i],
-                chunk[4 * i + 1],
-                chunk[4 * i + 2],
-                chunk[4 * i + 3],
-            ]);
-        }
-        for i in 16..64 {
-            let s0 = w[i - 15].rotate_right(7) ^ w[i - 15].rotate_right(18) ^ (w[i - 15] >> 3);
-            let s1 = w[i - 2].rotate_right(17) ^ w[i - 2].rotate_right(19) ^ (w[i - 2] >> 10);
-            w[i] = w[i - 16]
-                .wrapping_add(s0)
-                .wrapping_add(w[i - 7])
-                .wrapping_add(s1);
-        }
-        let mut a = h[0];
-        let mut b = h[1];
-        let mut c = h[2];
-        let mut d = h[3];
-        let mut e = h[4];
-        let mut f = h[5];
-        let mut g = h[6];
-        let mut hh = h[7];
-        for i in 0..64 {
-            let s1 = e.rotate_right(6) ^ e.rotate_right(11) ^ e.rotate_right(25);
-            let ch = (e & f) ^ ((!e) & g);
-            let t1 = hh
-                .wrapping_add(s1)
-                .wrapping_add(ch)
-                .wrapping_add(K[i])
-                .wrapping_add(w[i]);
-            let s0 = a.rotate_right(2) ^ a.rotate_right(13) ^ a.rotate_right(22);
-            let maj = (a & b) ^ (a & c) ^ (b & c);
-            let t2 = s0.wrapping_add(maj);
-            hh = g;
-            g = f;
-            f = e;
-            e = d.wrapping_add(t1);
-            d = c;
-            c = b;
-            b = a;
-            a = t1.wrapping_add(t2);
-        }
-        h[0] = h[0].wrapping_add(a);
-        h[1] = h[1].wrapping_add(b);
-        h[2] = h[2].wrapping_add(c);
-        h[3] = h[3].wrapping_add(d);
-        h[4] = h[4].wrapping_add(e);
-        h[5] = h[5].wrapping_add(f);
-        h[6] = h[6].wrapping_add(g);
-        h[7] = h[7].wrapping_add(hh);
-    }
+    let digest = Sha256::digest(data);
     let mut out = String::with_capacity(64);
-    for word in &h {
-        out.push_str(&format!("{:08x}", word));
+    for b in digest {
+        out.push_str(&format!("{:02x}", b));
     }
     out
-}
-
-// =================================================================================================
-// ZERO-DEPENDENCY JSON PARSER & FAIL-CLOSED SERIALIZER
-// =================================================================================================
-
-#[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool,
-    Num(f64),
-    Str(String),
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
-
-impl JsonVal {
-    fn as_obj(&self) -> &[(String, JsonVal)] {
-        match self {
-            JsonVal::Obj(v) => v,
-            _ => panic!("expected JSON object"),
-        }
-    }
-
-    fn as_arr(&self) -> &[JsonVal] {
-        match self {
-            JsonVal::Arr(v) => v,
-            _ => panic!("expected JSON array"),
-        }
-    }
-
-    fn as_f64(&self) -> f64 {
-        match self {
-            JsonVal::Num(x) => *x,
-            _ => panic!("expected JSON number"),
-        }
-    }
-
-    fn as_str(&self) -> &str {
-        match self {
-            JsonVal::Str(s) => s,
-            _ => panic!("expected JSON string"),
-        }
-    }
-
-    fn get(&self, key: &str) -> &JsonVal {
-        for (k, v) in self.as_obj() {
-            if k == key {
-                return v;
-            }
-        }
-        panic!("missing JSON key: {}", key);
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len()
-            && matches!(self.bytes[self.pos], b' ' | b'\t' | b'\r' | b'\n')
-        {
-            self.pos += 1;
-        }
-    }
-
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        let b = self.bytes[self.pos];
-        match b {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                self.pos += 4;
-                JsonVal::Bool
-            }
-            b'f' => {
-                self.pos += 5;
-                JsonVal::Bool
-            }
-            b'n' => {
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-
-    fn parse_obj(&mut self) -> JsonVal {
-        self.pos += 1;
-        let mut items = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.bytes[self.pos] == b'}' {
-                self.pos += 1;
-                break;
-            }
-            let k = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let v = self.parse_val();
-            items.push((k, v));
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            } else {
-                assert_eq!(self.bytes[self.pos], b'}');
-                self.pos += 1;
-                break;
-            }
-        }
-        JsonVal::Obj(items)
-    }
-
-    fn parse_arr(&mut self) -> JsonVal {
-        self.pos += 1;
-        let mut items = Vec::new();
-        loop {
-            self.skip_ws();
-            if self.bytes[self.pos] == b']' {
-                self.pos += 1;
-                break;
-            }
-            items.push(self.parse_val());
-            self.skip_ws();
-            if self.bytes[self.pos] == b',' {
-                self.pos += 1;
-            } else {
-                assert_eq!(self.bytes[self.pos], b']');
-                self.pos += 1;
-                break;
-            }
-        }
-        JsonVal::Arr(items)
-    }
-
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    _ => out.push(esc as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("unterminated JSON string");
-    }
-
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        while self.pos < self.bytes.len()
-            && matches!(
-                self.bytes[self.pos],
-                b'-' | b'+' | b'0'..=b'9' | b'.' | b'e' | b'E'
-            )
-        {
-            self.pos += 1;
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).unwrap();
-        s.parse::<f64>().unwrap()
-    }
-}
-
-fn fmt_f64(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output");
-    let v = if x.abs() < 1e-15 { 0.0 } else { x };
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    let s = format!("{:.*}", prec, v);
-    let body = s.strip_prefix('-').unwrap_or(&s);
-    if body.bytes().all(|b| b == b'0' || b == b'.') {
-        "0.0".to_string()
-    } else {
-        s
-    }
-}
-
-fn fmt_sci(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in scientific JSON output");
-    if x.abs() < 1e-300 {
-        return "0.0".to_string();
-    }
-    format!("{:.*e}", prec, x)
 }
 
 fn log_interp(x: f64, table: &[(f64, f64)]) -> f64 {
@@ -419,22 +129,24 @@ fn load_lz_2024(bundle_path: &Path) -> (String, String, Vec<(f64, f64)>) {
         "SHA-256 mismatch on planck-desi-shoes-lz-public.json"
     );
     let text = String::from_utf8(raw).expect("invalid UTF-8 in bundle1");
-    let root = JsonParser::new(&text).parse_val();
-    let lz_prov_sha = root
-        .get("provenance")
-        .get("lz_2024_si_exclusion")
-        .get("sha256")
+    let root: Value = serde_json::from_str(&text).expect("invalid JSON in bundle1");
+    let lz_prov_sha = root["provenance"]["lz_2024_si_exclusion"]["sha256"]
         .as_str()
+        .expect("missing lz_2024_si_exclusion.sha256")
         .to_string();
     assert_eq!(
         lz_prov_sha, EXPECTED_LZ_PROVENANCE_SHA256,
         "LZ 2024 HEPData provenance SHA-256 mismatch"
     );
-    let pts_arr = root.get("lz_2024_si_exclusion").get("points").as_arr();
+    let pts_arr = root["lz_2024_si_exclusion"]["points"]
+        .as_array()
+        .expect("missing lz_2024_si_exclusion.points");
     let mut pts = Vec::with_capacity(pts_arr.len());
     for item in pts_arr {
-        let m = item.get("m_dm_gev").as_f64();
-        let sig = item.get("sigma_si_90cl_cm2").as_f64();
+        let m = item["m_dm_gev"].as_f64().expect("missing m_dm_gev");
+        let sig = item["sigma_si_90cl_cm2"]
+            .as_f64()
+            .expect("missing sigma_si_90cl_cm2");
         pts.push((m, sig));
     }
     assert_eq!(pts.len(), 26, "Expected 26 live HEPData LZ 2024 points");
@@ -619,6 +331,7 @@ fn sigma_si_ew_1loop_doublet_cm2(m_dm_gev: f64) -> f64 {
     (4.0 / PI) * mu_n * mu_n * f_n_1loop * f_n_1loop * GEV_M2_TO_CM2
 }
 
+#[derive(Serialize)]
 struct PseudoDiracRow {
     m_dm_gev: f64,
     omega_h2: f64,
@@ -645,6 +358,7 @@ struct PseudoDiracRow {
     viable_all_bounds: bool,
 }
 
+#[derive(Serialize)]
 struct ChannelAResult {
     bare_ew_mps_delta_m_kev: f64,
     viable_benchmark_delta_m_kev: f64,
@@ -896,6 +610,7 @@ fn solve_alpha_eff_for_relic(m_simp_gev: f64, g_simp: f64) -> (f64, f64, f64) {
     (alpha, om, xf)
 }
 
+#[derive(Serialize)]
 struct SimpRow {
     m_simp_mev: f64,
     alpha_eff_relic: f64,
@@ -910,6 +625,7 @@ struct SimpRow {
     viable_all_bounds: bool,
 }
 
+#[derive(Serialize)]
 struct ChannelBResult {
     alpha_perturbativity_ceiling: f64,
     bullet_limit_cm2_g: f64,
@@ -1062,6 +778,7 @@ fn birefringence_deg(delta_theta: f64) -> f64 {
     rad * (180.0 / PI)
 }
 
+#[derive(Serialize)]
 struct AlpRow {
     m_a_ev: f64,
     f_a_gev: f64,
@@ -1074,6 +791,7 @@ struct AlpRow {
     sub_planckian_for_100pct_dm: bool,
 }
 
+#[derive(Serialize)]
 struct ChannelCResult {
     h0_ev: f64,
     h_rec_ev: f64,
@@ -1174,6 +892,7 @@ fn run_channel_c_z18_alp() -> ChannelCResult {
 // PART 2: EXACT AUDIT OF THE k_Lambda = 4 k_EW COSMOLOGICAL CONSTANT WARP-SHELL MISMATCH
 // =================================================================================================
 
+#[derive(Serialize)]
 struct WarpCCResult {
     lambda_horo: f64,
     ln_lambda_horo: f64,
@@ -1323,6 +1042,18 @@ fn run_part2_warp_cc_audit() -> WarpCCResult {
 // JSON SERIALIZATION
 // =================================================================================================
 
+#[derive(Serialize)]
+struct DarkMatterReport<'a> {
+    schema: &'static str,
+    bundle1_sha256: &'a str,
+    lz_2024_provenance_sha256: &'a str,
+    elapsed_ms: f64,
+    channel_a_inelastic_pseudo_dirac: &'a ChannelAResult,
+    channel_b_delta27_simp: &'a ChannelBResult,
+    channel_c_z18_alp: &'a ChannelCResult,
+    part2_warp_cc_audit: &'a WarpCCResult,
+}
+
 fn serialize_results(
     bundle_sha: &str,
     lz_prov_sha: &str,
@@ -1332,571 +1063,17 @@ fn serialize_results(
     w: &WarpCCResult,
     elapsed_ms: f64,
 ) -> String {
-    let mut s = String::with_capacity(24_000);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe-dark-matter-uv-closure-and-warp-cc-v1\",\n");
-    s.push_str(&format!("  \"bundle1_sha256\": \"{}\",\n", bundle_sha));
-    s.push_str(&format!(
-        "  \"lz_2024_provenance_sha256\": \"{}\",\n",
-        lz_prov_sha
-    ));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms, 3)));
-
-    // Channel A
-    s.push_str("  \"channel_a_inelastic_pseudo_dirac\": {\n");
-    s.push_str(&format!(
-        "    \"bare_ew_mps_delta_m_kev\": {},\n",
-        fmt_f64(a.bare_ew_mps_delta_m_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"viable_benchmark_delta_m_kev\": {},\n",
-        fmt_f64(a.viable_benchmark_delta_m_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"m5_for_500kev_gev\": {},\n",
-        fmt_sci(a.m5_for_500kev_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"v_dark_for_500kev_mps_tev\": {},\n",
-        fmt_f64(a.v_dark_for_500kev_mps_tev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"universal_xe_cutoff_shm_kev\": {},\n",
-        fmt_f64(a.universal_xe_cutoff_shm_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"universal_xe_cutoff_cons_kev\": {},\n",
-        fmt_f64(a.universal_xe_cutoff_cons_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_mass_gev\": {},\n",
-        fmt_f64(a.control_bl40_mass_gev, 2)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_elastic_cm2\": {},\n",
-        fmt_sci(a.control_bl40_elastic_cm2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_lz_limit_cm2\": {},\n",
-        fmt_sci(a.control_bl40_lz_limit_cm2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_lz_excl_factor\": {},\n",
-        fmt_f64(a.control_bl40_lz_excl_factor, 2)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_delta_m_crit_kev\": {},\n",
-        fmt_f64(a.control_bl40_delta_m_crit_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_split500_tree_allowed\": {},\n",
-        a.control_bl40_split500_tree_allowed
-    ));
-    s.push_str(&format!(
-        "    \"control_bl40_fermi_ratio_swave\": {},\n",
-        fmt_f64(a.control_bl40_fermi_ratio_swave, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_doublet_mass_gev\": {},\n",
-        fmt_f64(a.benchmark_doublet_mass_gev, 3)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_omega_h2\": {},\n",
-        fmt_f64(a.benchmark_omega_h2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_x_f\": {},\n",
-        fmt_f64(a.benchmark_x_f, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_delta_m_kev\": {},\n",
-        fmt_f64(a.benchmark_delta_m_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_delta_m_crit_shm_kev\": {},\n",
-        fmt_f64(a.benchmark_delta_m_crit_shm_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_delta_m_crit_cons_kev\": {},\n",
-        fmt_f64(a.benchmark_delta_m_crit_cons_kev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_tree_z_lz_excl_factor\": {},\n",
-        fmt_sci(a.benchmark_tree_z_lz_excl_factor, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_sigma_si_1loop_cm2\": {},\n",
-        fmt_sci(a.benchmark_sigma_si_1loop_cm2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_lz_ratio_1loop\": {},\n",
-        fmt_sci(a.benchmark_lz_ratio_1loop, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_fog_ratio_1loop\": {},\n",
-        fmt_f64(a.benchmark_fog_ratio_1loop, 5)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_fermi_ratio\": {},\n",
-        fmt_f64(a.benchmark_fermi_ratio, 5)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_cos_2theta_asym\": {},\n",
-        fmt_sci(a.benchmark_cos_2theta_asym, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_residual_asym_tree_cm2\": {},\n",
-        fmt_sci(a.benchmark_residual_asym_tree_cm2, 6)
-    ));
-    s.push_str("    \"scan\": [\n");
-    for (idx, r) in a.scan.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"m_dm_gev\": {},\n", fmt_f64(r.m_dm_gev, 3)));
-        s.push_str(&format!("        \"omega_h2\": {},\n", fmt_f64(r.omega_h2, 6)));
-        s.push_str(&format!(
-            "        \"x_freezeout\": {},\n",
-            fmt_f64(r.x_freezeout, 4)
-        ));
-        s.push_str(&format!(
-            "        \"sigma_v_cm3_s\": {},\n",
-            fmt_sci(r.sigma_v_cm3_s, 6)
-        ));
-        s.push_str(&format!(
-            "        \"delta_m_crit_shm_kev\": {},\n",
-            fmt_f64(r.delta_m_crit_shm_kev, 4)
-        ));
-        s.push_str(&format!(
-            "        \"delta_m_crit_cons_kev\": {},\n",
-            fmt_f64(r.delta_m_crit_cons_kev, 4)
-        ));
-        s.push_str(&format!(
-            "        \"delta_m_benchmark_kev\": {},\n",
-            fmt_f64(r.delta_m_benchmark_kev, 4)
-        ));
-        s.push_str(&format!(
-            "        \"m5_max_gev\": {},\n",
-            fmt_sci(r.m5_max_gev, 6)
-        ));
-        s.push_str(&format!(
-            "        \"v_dark_min_mps_tev\": {},\n",
-            fmt_f64(r.v_dark_min_mps_tev, 4)
-        ));
-        s.push_str(&format!(
-            "        \"tree_z_elastic_cm2\": {},\n",
-            fmt_sci(r.tree_z_elastic_cm2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"tree_z_lz_ratio\": {},\n",
-            fmt_sci(r.tree_z_lz_ratio, 6)
-        ));
-        s.push_str(&format!(
-            "        \"inelastic_tree_allowed_at_500kev\": {},\n",
-            r.inelastic_tree_allowed_at_500kev
-        ));
-        s.push_str(&format!(
-            "        \"inelastic_tree_allowed_at_bare_ew_mps\": {},\n",
-            r.inelastic_tree_allowed_at_bare_ew_mps
-        ));
-        s.push_str(&format!(
-            "        \"residual_asym_tree_cm2\": {},\n",
-            fmt_sci(r.residual_asym_tree_cm2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"sigma_si_1loop_cm2\": {},\n",
-            fmt_sci(r.sigma_si_1loop_cm2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"lz2024_limit_cm2\": {},\n",
-            fmt_sci(r.lz2024_limit_cm2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"neutrino_fog_cm2\": {},\n",
-            fmt_sci(r.neutrino_fog_cm2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"lz_ratio_1loop\": {},\n",
-            fmt_sci(r.lz_ratio_1loop, 6)
-        ));
-        s.push_str(&format!(
-            "        \"fog_ratio_1loop\": {},\n",
-            fmt_f64(r.fog_ratio_1loop, 5)
-        ));
-        s.push_str(&format!(
-            "        \"fermi_limit_cm3_s\": {},\n",
-            fmt_sci(r.fermi_limit_cm3_s, 6)
-        ));
-        s.push_str(&format!(
-            "        \"fermi_ratio\": {},\n",
-            fmt_f64(r.fermi_ratio, 5)
-        ));
-        s.push_str(&format!(
-            "        \"bullet_sigma_over_m_cm2_g\": {},\n",
-            fmt_sci(r.bullet_sigma_over_m_cm2_g, 6)
-        ));
-        s.push_str(&format!(
-            "        \"viable_all_bounds\": {}\n",
-            r.viable_all_bounds
-        ));
-        s.push_str(if idx + 1 < a.scan.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Channel B
-    s.push_str("  \"channel_b_delta27_simp\": {\n");
-    s.push_str(&format!(
-        "    \"alpha_perturbativity_ceiling\": {},\n",
-        fmt_f64(b.alpha_perturbativity_ceiling, 6)
-    ));
-    s.push_str(&format!(
-        "    \"bullet_limit_cm2_g\": {},\n",
-        fmt_f64(b.bullet_limit_cm2_g, 4)
-    ));
-    s.push_str(&format!(
-        "    \"viable_mass_min_mev\": {},\n",
-        fmt_f64(b.viable_mass_min_mev, 2)
-    ));
-    s.push_str(&format!(
-        "    \"viable_mass_max_mev\": {},\n",
-        fmt_f64(b.viable_mass_max_mev, 2)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_mass_mev\": {},\n",
-        fmt_f64(b.benchmark_mass_mev, 2)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_alpha_eff\": {},\n",
-        fmt_f64(b.benchmark_alpha_eff, 5)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_omega_h2\": {},\n",
-        fmt_f64(b.benchmark_omega_h2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_x_f\": {},\n",
-        fmt_f64(b.benchmark_x_f, 4)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_sigma_over_m_cm2_g\": {},\n",
-        fmt_f64(b.benchmark_sigma_over_m_cm2_g, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_max_xe_recoil_kev\": {},\n",
-        fmt_sci(b.benchmark_max_xe_recoil_kev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"benchmark_delta_neff\": {},\n",
-        fmt_sci(b.benchmark_delta_neff, 6)
-    ));
-    s.push_str("    \"scan\": [\n");
-    for (idx, r) in b.scan.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!(
-            "        \"m_simp_mev\": {},\n",
-            fmt_f64(r.m_simp_mev, 2)
-        ));
-        s.push_str(&format!(
-            "        \"alpha_eff_relic\": {},\n",
-            fmt_f64(r.alpha_eff_relic, 5)
-        ));
-        s.push_str(&format!(
-            "        \"perturbativity_ok\": {},\n",
-            r.perturbativity_ok
-        ));
-        s.push_str(&format!(
-            "        \"omega_h2_at_alpha_relic\": {},\n",
-            fmt_f64(r.omega_h2_at_alpha_relic, 6)
-        ));
-        s.push_str(&format!(
-            "        \"x_freezeout\": {},\n",
-            fmt_f64(r.x_freezeout, 4)
-        ));
-        s.push_str(&format!(
-            "        \"sigma_over_m_cm2_g\": {},\n",
-            fmt_sci(r.sigma_over_m_cm2_g, 6)
-        ));
-        s.push_str(&format!(
-            "        \"bullet_cluster_ok\": {},\n",
-            r.bullet_cluster_ok
-        ));
-        s.push_str(&format!(
-            "        \"max_xe_recoil_kev\": {},\n",
-            fmt_sci(r.max_xe_recoil_kev, 6)
-        ));
-        s.push_str(&format!(
-            "        \"zero_lz_nuclear_recoil\": {},\n",
-            r.zero_lz_nuclear_recoil
-        ));
-        s.push_str(&format!(
-            "        \"delta_neff_bbn\": {},\n",
-            fmt_sci(r.delta_neff_bbn, 6)
-        ));
-        s.push_str(&format!(
-            "        \"viable_all_bounds\": {}\n",
-            r.viable_all_bounds
-        ));
-        s.push_str(if idx + 1 < b.scan.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Channel C
-    s.push_str("  \"channel_c_z18_alp\": {\n");
-    s.push_str(&format!("    \"h0_ev\": {},\n", fmt_sci(c.h0_ev, 6)));
-    s.push_str(&format!("    \"h_rec_ev\": {},\n", fmt_sci(c.h_rec_ev, 6)));
-    s.push_str(&format!(
-        "    \"birefringence_half_period_pi_deg\": {},\n",
-        fmt_f64(c.birefringence_half_period_pi_deg, 6)
-    ));
-    s.push_str(&format!(
-        "    \"birefringence_z3_step_deg\": {},\n",
-        fmt_f64(c.birefringence_z3_step_deg, 6)
-    ));
-    s.push_str(&format!(
-        "    \"birefringence_z18_step_deg\": {},\n",
-        fmt_f64(c.birefringence_z18_step_deg, 6)
-    ));
-    s.push_str(&format!(
-        "    \"birefringence_z18_halfstep_deg\": {},\n",
-        fmt_f64(c.birefringence_z18_halfstep_deg, 6)
-    ));
-    s.push_str(&format!(
-        "    \"biref_alp_max_dm_fraction_at_f17_theta_pi18\": {},\n",
-        fmt_sci(c.biref_alp_max_dm_fraction_at_f17_theta_pi18, 6)
-    ));
-    s.push_str(&format!(
-        "    \"biref_alp_max_dm_fraction_at_mgut_theta_pi\": {},\n",
-        fmt_sci(c.biref_alp_max_dm_fraction_at_mgut_theta_pi, 6)
-    ));
-    s.push_str(&format!(
-        "    \"biref_alp_can_be_100pct_dm_subplanckian\": {},\n",
-        c.biref_alp_can_be_100pct_dm_subplanckian
-    ));
-    s.push_str(&format!(
-        "    \"heavy_alp_m20_fa_for_100pct_dm_gev\": {},\n",
-        fmt_sci(c.heavy_alp_m20_fa_for_100pct_dm_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"heavy_alp_m18_fa_for_100pct_dm_gev\": {},\n",
-        fmt_sci(c.heavy_alp_m18_fa_for_100pct_dm_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"qcd_axion_fa_theta1_gev\": {},\n",
-        fmt_sci(c.qcd_axion_fa_theta1_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"qcd_axion_ma_theta1_uev\": {},\n",
-        fmt_f64(c.qcd_axion_ma_theta1_uev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"qcd_axion_fa_theta_pi18_gev\": {},\n",
-        fmt_sci(c.qcd_axion_fa_theta_pi18_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"qcd_axion_ma_theta_pi18_uev\": {},\n",
-        fmt_f64(c.qcd_axion_ma_theta_pi18_uev, 4)
-    ));
-    s.push_str("    \"scan\": [\n");
-    for (idx, r) in c.scan.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"m_a_ev\": {},\n", fmt_sci(r.m_a_ev, 4)));
-        s.push_str(&format!("        \"f_a_gev\": {},\n", fmt_sci(r.f_a_gev, 4)));
-        s.push_str(&format!("        \"theta_i\": {},\n", fmt_f64(r.theta_i, 6)));
-        s.push_str(&format!(
-            "        \"omega_a_h2\": {},\n",
-            fmt_sci(r.omega_a_h2, 6)
-        ));
-        s.push_str(&format!(
-            "        \"dm_fraction\": {},\n",
-            fmt_sci(r.dm_fraction, 6)
-        ));
-        s.push_str(&format!("        \"regime\": \"{}\",\n", r.regime));
-        s.push_str(&format!(
-            "        \"birefringence_active\": {},\n",
-            r.birefringence_active
-        ));
-        s.push_str(&format!(
-            "        \"f_a_needed_for_100pct_dm_gev\": {},\n",
-            fmt_sci(r.f_a_needed_for_100pct_dm_gev, 6)
-        ));
-        s.push_str(&format!(
-            "        \"sub_planckian_for_100pct_dm\": {}\n",
-            r.sub_planckian_for_100pct_dm
-        ));
-        s.push_str(if idx + 1 < c.scan.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 2: Warp CC Audit
-    s.push_str("  \"part2_warp_cc_audit\": {\n");
-    s.push_str(&format!(
-        "    \"lambda_horo\": {},\n",
-        fmt_f64(w.lambda_horo, 10)
-    ));
-    s.push_str(&format!(
-        "    \"ln_lambda_horo\": {},\n",
-        fmt_f64(w.ln_lambda_horo, 10)
-    ));
-    s.push_str(&format!(
-        "    \"rho_lambda_obs_gev4\": {},\n",
-        fmt_sci(w.rho_lambda_obs_gev4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"rho_lambda_quarter_gev\": {},\n",
-        fmt_sci(w.rho_lambda_quarter_gev, 6)
-    ));
-    s.push_str(&format!(
-        "    \"rho_lambda_quarter_mev\": {},\n",
-        fmt_f64(w.rho_lambda_quarter_mev, 5)
-    ));
-    s.push_str(&format!(
-        "    \"red_lambda_ir_k20_gev\": {},\n",
-        fmt_f64(w.red_lambda_ir_k20_gev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"red_k_ew_exact_vew\": {},\n",
-        fmt_f64(w.red_k_ew_exact_vew, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_rho_over_mpl4\": {},\n",
-        fmt_sci(w.red_rho_over_mpl4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_quarter_over_mpl\": {},\n",
-        fmt_sci(w.red_quarter_over_mpl, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_k_lambda_exact_energy\": {},\n",
-        fmt_f64(w.red_k_lambda_exact_energy, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_k_lambda_exact_density\": {},\n",
-        fmt_f64(w.red_k_lambda_exact_density, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_lambda_m80\": {},\n",
-        fmt_sci(w.red_lambda_m80, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_lambda_m160\": {},\n",
-        fmt_sci(w.red_lambda_m160, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_rho_pred_k40_gev4\": {},\n",
-        fmt_sci(w.red_rho_pred_k40_gev4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_ratio_obs_over_k40\": {},\n",
-        fmt_f64(w.red_ratio_obs_over_k40, 4)
-    ));
-    s.push_str(&format!(
-        "    \"red_rho_pred_vew8_gev4\": {},\n",
-        fmt_sci(w.red_rho_pred_vew8_gev4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"red_mismatch_vew8_factor\": {},\n",
-        fmt_sci(w.red_mismatch_vew8_factor, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_lambda_ir_k20_gev\": {},\n",
-        fmt_f64(w.full_lambda_ir_k20_gev, 4)
-    ));
-    s.push_str(&format!(
-        "    \"full_k_ew_exact_vew\": {},\n",
-        fmt_f64(w.full_k_ew_exact_vew, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_rho_over_mpl4\": {},\n",
-        fmt_sci(w.full_rho_over_mpl4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_quarter_over_mpl\": {},\n",
-        fmt_sci(w.full_quarter_over_mpl, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_k_lambda_exact_energy\": {},\n",
-        fmt_f64(w.full_k_lambda_exact_energy, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_k_lambda_exact_density\": {},\n",
-        fmt_f64(w.full_k_lambda_exact_density, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_rho_pred_k40_gev4\": {},\n",
-        fmt_sci(w.full_rho_pred_k40_gev4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_ratio_pred_k40_over_obs\": {},\n",
-        fmt_f64(w.full_ratio_pred_k40_over_obs, 4)
-    ));
-    s.push_str(&format!(
-        "    \"full_rho_pred_vew8_gev4\": {},\n",
-        fmt_sci(w.full_rho_pred_vew8_gev4, 6)
-    ));
-    s.push_str(&format!(
-        "    \"full_mismatch_vew8_factor\": {},\n",
-        fmt_sci(w.full_mismatch_vew8_factor, 6)
-    ));
-    s.push_str(&format!(
-        "    \"gw_delta_eff_required\": {},\n",
-        fmt_f64(w.gw_delta_eff_required, 6)
-    ));
-    s.push_str(&format!(
-        "    \"gw_c_bulk_required\": {},\n",
-        fmt_f64(w.gw_c_bulk_required, 6)
-    ));
-    s.push_str(&format!(
-        "    \"gw_delta_ft_classical_cbulk\": {},\n",
-        fmt_f64(w.gw_delta_ft_classical_cbulk, 4)
-    ));
-    s.push_str(&format!(
-        "    \"gw_one_pct_cbulk_shift_factor\": {},\n",
-        fmt_f64(w.gw_one_pct_cbulk_shift_factor, 4)
-    ));
-    s.push_str(&format!(
-        "    \"gw_delta_ft_rad_ewsb\": {},\n",
-        fmt_sci(w.gw_delta_ft_rad_ewsb, 6)
-    ));
-    s.push_str(&format!(
-        "    \"gw_delta_ft_rad_qcd\": {},\n",
-        fmt_sci(w.gw_delta_ft_rad_qcd, 6)
-    ));
-    s.push_str(&format!(
-        "    \"gw_delta_ft_rad_uv_planck\": {},\n",
-        fmt_sci(w.gw_delta_ft_rad_uv_planck, 6)
-    ));
-    s.push_str(&format!(
-        "    \"unimodular_delta_ft_rad_shift\": {},\n",
-        fmt_f64(w.unimodular_delta_ft_rad_shift, 4)
-    ));
-    s.push_str(&format!(
-        "    \"unimodular_lambda_int_gev2\": {},\n",
-        fmt_sci(w.unimodular_lambda_int_gev2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"unimodular_boundary_log_tuning_red_k40\": {},\n",
-        fmt_f64(w.unimodular_boundary_log_tuning_red_k40, 4)
-    ));
-    s.push_str(&format!(
-        "    \"unimodular_boundary_log_tuning_full_k40\": {}\n",
-        fmt_f64(w.unimodular_boundary_log_tuning_full_k40, 4)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = DarkMatterReport {
+        schema: "vibe-dark-matter-uv-closure-and-warp-cc-v1",
+        bundle1_sha256: bundle_sha,
+        lz_2024_provenance_sha256: lz_prov_sha,
+        elapsed_ms,
+        channel_a_inelastic_pseudo_dirac: a,
+        channel_b_delta27_simp: b,
+        channel_c_z18_alp: c,
+        part2_warp_cc_audit: w,
+    };
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON output")
 }
 
 fn find_repo_root() -> PathBuf {
@@ -1910,22 +1087,20 @@ fn find_repo_root() -> PathBuf {
         .to_path_buf()
 }
 
+/// CLI arguments (--out <path>).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Output JSON path (defaults to results-full.json in crate directory).
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
+
 fn main() {
     let t0 = Instant::now();
     let repo_root = find_repo_root();
     let crate_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let mut out_path = crate_dir.join("results-full.json");
-    let args: Vec<String> = env::args().collect();
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else {
-            eprintln!("Unknown argument: {}", args[i]);
-            process::exit(1);
-        }
-    }
+    let cli = Cli::parse();
+    let out_path = cli.out.unwrap_or_else(|| crate_dir.join("results-full.json"));
 
     let bundle_path = repo_root.join("note/data/cosmo/planck-desi-shoes-lz-public.json");
     let (bundle_sha, lz_prov_sha, lz_pts) = load_lz_2024(&bundle_path);

@@ -1,9 +1,16 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::json::to_pretty_json_deterministic;
+use clap::{Parser, ValueEnum};
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
 use std::process;
-use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
@@ -607,7 +614,7 @@ fn run_module1_rge() -> RgeReport {
 // MODULE 2: DISCRETE {3,4,3,4} GEODESIC-OVERLAP FROGGATT-NIELSEN TEXTURE SCAN
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct FnModelResult {
     name: String,
     eps: f64,
@@ -1051,8 +1058,8 @@ fn run_module3_look_elsewhere(
     n_trials: usize,
 ) -> LookElsewhereReport {
     let t0 = Instant::now();
-    let up_triples = Arc::new(ordered_up_triples(8));
-    let all_triples = Arc::new(ordered_triples(8));
+    let up_triples = ordered_up_triples(8);
+    let all_triples = ordered_triples(8);
 
     let unconstrained_fn_catalog_size = up_triples.len() * all_triples.len() * all_triples.len();
     let gj_coupled_catalog_size = up_triples.len() * all_triples.len();
@@ -1106,16 +1113,15 @@ fn run_module3_look_elsewhere(
         .min(16)
         .max(1);
 
-    let mut handles = Vec::with_capacity(n_threads);
     let base_chunk = n_trials / n_threads;
     let rem = n_trials % n_threads;
+    let up_ref: &[[usize; 3]] = &up_triples;
+    let all_ref: &[[usize; 3]] = &all_triples;
 
-    for tid in 0..n_threads {
-        let count = base_chunk + if tid < rem { 1 } else { 0 };
-        let up_t = Arc::clone(&up_triples);
-        let all_t = Arc::clone(&all_triples);
-
-        handles.push(thread::spawn(move || {
+    let per_chunk: Vec<(usize, usize, usize, usize, usize, f64)> = (0..n_threads)
+        .into_par_iter()
+        .map(|tid| {
+            let count = base_chunk + if tid < rem { 1 } else { 0 };
             let mut rng = SplitMix64::new(0x5649_4245_5039_0000u64 ^ ((tid as u64 + 1) * 0x9e37_79b9));
             let mut hits_fn_step = 0usize;
             let mut hits_fn_lam = 0usize;
@@ -1130,30 +1136,30 @@ fn run_module3_look_elsewhere(
                 let re = draw_sorted_triple(&mut rng, x_min);
 
                 // Symmetric evaluation on the EXACT SAME unfiltered catalogs
-                let (_, su_s) = best_sector_fit(ru, ln_eps_step, &up_t);
-                let (_, sd_s) = best_sector_fit(rd, ln_eps_step, &all_t);
-                let (_, se_s) = best_sector_fit(re, ln_eps_step, &all_t);
+                let (_, su_s) = best_sector_fit(ru, ln_eps_step, up_ref);
+                let (_, sd_s) = best_sector_fit(rd, ln_eps_step, all_ref);
+                let (_, se_s) = best_sector_fit(re, ln_eps_step, all_ref);
                 let rms_fn_s = ((su_s + sd_s + se_s) / 9.0).sqrt();
                 sum_rms_step += rms_fn_s;
                 if rms_fn_s <= pdg_rms_fn_eps_step {
                     hits_fn_step += 1;
                 }
 
-                let (_, su_l) = best_sector_fit(ru, ln_lam_c, &up_t);
-                let (_, sd_l) = best_sector_fit(rd, ln_lam_c, &all_t);
-                let (_, se_l) = best_sector_fit(re, ln_lam_c, &all_t);
+                let (_, su_l) = best_sector_fit(ru, ln_lam_c, up_ref);
+                let (_, sd_l) = best_sector_fit(rd, ln_lam_c, all_ref);
+                let (_, se_l) = best_sector_fit(re, ln_lam_c, all_ref);
                 let rms_fn_l = ((su_l + sd_l + se_l) / 9.0).sqrt();
                 if rms_fn_l <= pdg_rms_fn_lambda_c {
                     hits_fn_lam += 1;
                 }
 
-                let (_, sde_gj_s) = best_gj_coupled_fit(rd, re, ln_eps_step, &all_t);
+                let (_, sde_gj_s) = best_gj_coupled_fit(rd, re, ln_eps_step, all_ref);
                 let rms_gj_s = ((su_s + sde_gj_s) / 9.0).sqrt();
                 if rms_gj_s <= pdg_rms_gj_coupled_eps_step {
                     hits_gj_step += 1;
                 }
 
-                let (_, sde_gj_l) = best_gj_coupled_fit(rd, re, ln_lam_c, &all_t);
+                let (_, sde_gj_l) = best_gj_coupled_fit(rd, re, ln_lam_c, all_ref);
                 let rms_gj_l = ((su_l + sde_gj_l) / 9.0).sqrt();
                 if rms_gj_l <= pdg_rms_gj_coupled_lambda_c {
                     hits_gj_lam += 1;
@@ -1172,8 +1178,8 @@ fn run_module3_look_elsewhere(
                 hits_joint_gj_koide,
                 sum_rms_step,
             )
-        }));
-    }
+        })
+        .collect();
 
     let mut null_hits_fn_eps_step = 0usize;
     let mut null_hits_fn_lambda_c = 0usize;
@@ -1182,8 +1188,7 @@ fn run_module3_look_elsewhere(
     let mut null_hits_joint_gj_koide = 0usize;
     let mut total_rms_step = 0.0_f64;
 
-    for h in handles {
-        let (c1, c2, c3, c4, c5, sr) = h.join().expect("worker thread panicked");
+    for (c1, c2, c3, c4, c5, sr) in per_chunk {
         null_hits_fn_eps_step += c1;
         null_hits_fn_lambda_c += c2;
         null_hits_gj_coupled_eps_step += c3;
@@ -1296,73 +1301,26 @@ fn run_module3_look_elsewhere(
 // JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-#[inline]
-fn clean_fixed6(v: f64) -> f64 {
-    if v == 0.0 || (v < 0.0 && v > -5e-7) {
-        0.0
-    } else {
-        v
-    }
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
+enum RunMode {
+    Smoke,
+    Full,
 }
 
-fn format_usize_arr<const N: usize>(a: &[usize; N]) -> String {
-    a.iter()
-        .map(|v| v.to_string())
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-fn format_f64_arr<const N: usize>(a: &[f64; N]) -> String {
-    a.iter()
-        .map(|&v| format!("{:.6}", clean_fixed6(v)))
-        .collect::<Vec<_>>()
-        .join(", ")
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, value_enum)]
+    mode: RunMode,
+    #[arg(long)]
+    out: Option<String>,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("Error: --mode requires a value (smoke|full)");
-                    process::exit(1);
-                }
-                mode = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("Error: --out requires a file path");
-                    process::exit(1);
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                eprintln!(
-                    "Error: unrecognized CLI argument '{other}'. Supported: --mode smoke|full --out <path>"
-                );
-                process::exit(1);
-            }
-        }
-    }
-
-    let mode_str = match mode.as_deref() {
-        Some("smoke") => "smoke",
-        Some("full") => "full",
-        Some(other) => {
-            eprintln!("Error: invalid --mode '{other}'. Expected 'smoke' or 'full'.");
-            process::exit(1);
-        }
-        None => {
-            eprintln!("Error: missing required --mode smoke|full argument.");
-            process::exit(1);
-        }
+    // CLI supports --mode smoke|full [--out <path>].
+    let cli = CliArgs::parse();
+    let mode_str = match cli.mode {
+        RunMode::Smoke => "smoke",
+        RunMode::Full => "full",
     };
 
     let n_trials: usize = if mode_str == "full" { 100_000 } else { 2_000 };
@@ -1372,47 +1330,6 @@ fn main() {
     let fn_rep = run_module2_fn_scan(&rge);
     let le = run_module3_look_elsewhere(&rge, &fn_rep, n_trials);
     let total_ms = t_start.elapsed().as_secs_f64() * 1000.0;
-
-    let mut models_json = String::new();
-    for (idx, m) in fn_rep.models.iter().enumerate() {
-        let comma = if idx + 1 < fn_rep.models.len() { "," } else { "" };
-        models_json.push_str(&format!(
-            r#"    {{
-      "name": "{name}",
-      "eps": {eps:.8},
-      "n_max": {n_max},
-      "gj_coupled": {gj},
-      "charges_charged_9": [{c9}],
-      "charges_neutrino_2": [{c2}],
-      "rms_ln_9_charged": {rms9:.6},
-      "rms_log10_9_charged": {rms10:.6},
-      "rms_ln_11_with_neutrinos": {rms11:.6},
-      "ckm_order_rms_ln": {ckm:.6},
-      "prefactors_9": [{p9}],
-      "prefactor_min": {pmin:.6},
-      "prefactor_max": {pmax:.6},
-      "prefactor_ratio_max_min": {prat:.6},
-      "prefactors_outside_factor_3": {out3}
-    }}{comma}
-"#,
-            name = m.name,
-            eps = m.eps,
-            n_max = m.n_max,
-            gj = m.gj_coupled,
-            c9 = format_usize_arr(&m.charges_charged_9),
-            c2 = format_usize_arr(&m.charges_neutrino_2),
-            rms9 = clean_fixed6(m.rms_ln_9_charged),
-            rms10 = clean_fixed6(m.rms_log10_9_charged),
-            rms11 = clean_fixed6(m.rms_ln_11_with_neutrinos),
-            ckm = clean_fixed6(m.ckm_order_rms_ln),
-            p9 = format_f64_arr(&m.prefactors_9),
-            pmin = clean_fixed6(m.prefactor_min),
-            pmax = clean_fixed6(m.prefactor_max),
-            prat = clean_fixed6(m.prefactor_ratio_max_min),
-            out3 = m.prefactors_outside_factor_3,
-            comma = comma,
-        ));
-    }
 
     let a1_inv_mz = 4.0 * PI / (rge.state_mz.g[0] * rge.state_mz.g[0]);
     let a2_inv_mz = 4.0 * PI / (rge.state_mz.g[1] * rge.state_mz.g[1]);
@@ -1450,326 +1367,194 @@ fn main() {
         le.gj_fn_geo_bic_mdl,
     );
     let nu_charge_choices = 9usize;
-    let json = format!(
-        r#"{{
-  "mode": "{mode}",
-  "total_elapsed_ms": {total_ms:.2},
-  "rge_2loop_sm": {{
-    "m_z_gev": {mz:.4},
-    "m_gut_gev": {mgut:.6e},
-    "v_higgs_gev": {vh:.5},
-    "n_steps": {n_steps},
-    "roundtrip_max_rel_err": {rt_err:.4e},
-    "step_doubling_max_rel_err": {sd_err:.4e},
-    "gauge_mz": {{
-      "g1": {g1z:.6},
-      "g2": {g2z:.6},
-      "g3": {g3z:.6},
-      "alpha1_inv": {a1z:.4},
-      "alpha2_inv": {a2z:.4},
-      "alpha3_inv": {a3z:.4}
-    }},
-    "gauge_mgut": {{
-      "g1": {g1g:.6},
-      "g2": {g2g:.6},
-      "g3": {g3g:.6},
-      "alpha1_inv": {a1g:.4},
-      "alpha2_inv": {a2g:.4},
-      "alpha3_inv": {a3g:.4}
-    }},
-    "masses_mz_gev": {{
-      "t": {mtz:.6},
-      "c": {mcz:.6},
-      "u": {muz:.6e},
-      "b": {mbz:.6},
-      "s": {msz:.6e},
-      "d": {mdz:.6e},
-      "tau": {mtauz:.6},
-      "mu": {mmuz:.6e},
-      "e": {mez:.6e}
-    }},
-    "masses_mgut_gev": {{
-      "t": {mtg:.6},
-      "c": {mcg:.6},
-      "u": {mug:.6e},
-      "b": {mbg:.6},
-      "s": {msg:.6e},
-      "d": {mdg:.6e},
-      "tau": {mtaug:.6},
-      "mu": {mmug:.6e},
-      "e": {meg:.6e}
-    }},
-    "rg_enhancement": {{
-      "eta_b_over_tau": {ebt:.6},
-      "eta_s_over_mu": {esm:.6},
-      "eta_d_over_e": {ede:.6},
-      "eta_t_over_b": {etb:.6}
-    }},
-    "georgi_jarlskog_gut": {{
-      "mb_over_mtau_at_mgut": {gj_bt:.6},
-      "ms_over_mmu_div3_at_mgut": {gj_sm:.6},
-      "md_over_3me_at_mgut": {gj_de:.6},
-      "det_down_over_det_lep_at_mgut": {gj_det:.6},
-      "double_ratio_ds_over_emu_at_mgut": {gj_dr:.6},
-      "gj_seeded_low_scale_predictions": {{
-        "mb_mb_pred_gev": {gj_mb_p:.6},
-        "mb_mb_pdg_gev": {gj_mb_d:.6},
-        "mb_rel_err": {gj_mb_e:.6},
-        "ms_2gev_pred_mev": {gj_ms_p:.4},
-        "ms_2gev_pdg_mev": {gj_ms_d:.4},
-        "ms_rel_err": {gj_ms_e:.6},
-        "md_2gev_pred_mev": {gj_md_p:.4},
-        "md_2gev_pdg_mev": {gj_md_d:.4},
-        "md_rel_err": {gj_md_e:.6},
-        "rms_ln_err_gj_3masses": {gj_rms:.6}
-      }},
-      "sm_nonsusy_threshold_note": "{sm_note}"
-    }},
-    "koide_charged_leptons": {{
-      "q_exact_target": {q_ex:.16},
-      "q_pole": {q_p:.10},
-      "q_pole_abs_err": {q_pe:.4e},
-      "q_mz": {q_z:.10},
-      "q_mz_abs_err": {q_ze:.4e},
-      "q_mgut": {q_g:.10},
-      "q_mgut_abs_err": {q_ge:.4e},
-      "radiative_drift_mz_to_mgut": {q_dr:.4e}
-    }},
-    "type1_seesaw_neutrinos": {{
-      "dm2_21_ev2": {dm21:.4e},
-      "dm2_32_ev2": {dm32:.4e},
-      "m1_ev": {m1n:.6},
-      "m2_ev": {m2n:.6},
-      "m3_ev": {m3n:.6},
-      "sum_m_nu_ev": {sumn:.6},
-      "mr3_implied_gev": {mr3:.4e},
-      "mr2_implied_gev": {mr2:.4e},
-      "mr1_implied_gev": {mr1:.4e},
-      "seesaw_2x2_max_product_rel_err": {ss_err:.3e},
-      "seesaw_ratio_sqrt_dm21_over_dm32": {ss_rat:.6}
-    }}
-  }},
-  "geodesic_fn_scan": {{
-    "cosh_3434": {ch:.12},
-    "sinh_sq_3434": {sh2:.12},
-    "sinh_3434": {sh:.12},
-    "ell_3434": {ell:.12},
-    "eps_step": {estep:.12},
-    "eps_half": {ehalf:.12},
-    "lambda_cabibbo_pdg": {lamc:.6},
-    "models": [
-{models_json}    ]
-  }},
-  "look_elsewhere_control": {{
-    "n_trials": {le_n},
-    "catalog_symmetric": {le_sym},
-    "unconstrained_fn_catalog_size": {le_unc_cat},
-    "gj_coupled_catalog_size": {le_gj_cat},
-    "pdg_rms_fn_eps_step": {le_pdg_s:.6},
-    "null_hits_fn_eps_step": {le_h_s},
-    "p_value_fn_eps_step": {le_p_s:.6e},
-    "null_mean_rms_fn_eps_step": {le_m_s:.6},
-    "quantization_analytic_rms_eps_step": {le_q_s:.6},
-    "pdg_rms_fn_lambda_c": {le_pdg_l:.6},
-    "null_hits_fn_lambda_c": {le_h_l},
-    "p_value_fn_lambda_c": {le_p_l:.6e},
-    "pdg_rms_gj_coupled_eps_step": {le_pdg_gjs:.6},
-    "null_hits_gj_coupled_eps_step": {le_h_gjs},
-    "p_value_gj_coupled_eps_step": {le_p_gjs:.6e},
-    "pdg_rms_gj_coupled_lambda_c": {le_pdg_gjl:.6},
-    "null_hits_gj_coupled_lambda_c": {le_h_gjl},
-    "p_value_gj_coupled_lambda_c": {le_p_gjl:.6e},
-    "pdg_joint_gj_koide_err": {le_k_err:.4e},
-    "null_hits_joint_gj_koide": {le_h_jk},
-    "p_value_joint_gj_koide": {le_p_jk:.6e},
-    "aic_bic_comparison": {{
-      "n_obs_mass_sector": 11,
-      "sigma_ref_ln": {sig_ref:.4},
-      "sm_11_param": {{
-        "k": 11,
-        "aic": {sm_aic:.4},
-        "bic_continuous": {sm_bic:.4},
-        "catalog_size": 1,
-        "mdl_penalty_2ln_cat": 0.0000,
-        "bic_mdl": {sm_bic:.4}
-      }},
-      "fn_geo_3434": {{
-        "k": 2,
-        "aic": {fg_aic:.4},
-        "bic_continuous": {fg_bic:.4},
-        "catalog_size": {le_unc_cat},
-        "mdl_penalty_2ln_cat": {fg_pen:.4},
-        "bic_mdl": {fg_mdl:.4},
-        "full_11_catalog_size": {unc_full_11},
-        "bic_mdl_full_11": {fg_mdl_11:.4}
-      }},
-      "fn_1param_eps": {{
-        "k": 3,
-        "aic": {f1_aic:.4},
-        "bic_continuous": {f1_bic:.4},
-        "catalog_size": {le_unc_cat},
-        "mdl_penalty_2ln_cat": {f1_pen:.4},
-        "bic_mdl": {f1_mdl:.4},
-        "full_11_catalog_size": {unc_full_11},
-        "bic_mdl_full_11": {f1_mdl_11:.4}
-      }},
-      "gj_coupled_fn_geo_3434": {{
-        "k": 2,
-        "aic": {gj_aic:.4},
-        "bic_continuous": {gj_bic:.4},
-        "catalog_size": {le_gj_cat},
-        "mdl_penalty_2ln_cat": {gj_pen:.4},
-        "bic_mdl": {gj_mdl:.4},
-        "full_11_catalog_size": {gj_full_11},
-        "bic_mdl_full_11": {gj_mdl_11:.4}
-      }},
-      "mdl_disclosure_note": "{mdl_note}"
-    }},
-    "elapsed_ms": {le_ms:.2}
-  }},
-  "epistemic_verdict": {{
-    "tier_a_exact": "Exact {{3,4,3,4}} 24-cell-to-24-cell geodesic step cosh(ell) = 3 (bridged directly to Vibe.CoxeterTransport 2 B(k_a c_0, c_0) = -6 and 2 B(c_0, c_0) = -2), sinh^2(ell) = 8, eps_step = 3 - 2 sqrt(2), eps_half = sqrt(2) - 1, exact 3x3 Georgi-Jarlskog SO(10) determinant invariance, exact algebraic Koide Q = 2/3, exact Type-I seesaw eigenvalue product m_light * m_heavy = m_D^2, and exact Froggatt-Nielsen CKM epsilon-independence are proved unconditionally.",
-    "tier_b_verified": "2-loop SM + 3-loop QCD running reproduces the 6-decade charged-fermion hierarchy with O(1) prefactors using integer vertex-shell charges and exact {{3,4,3,4}} geodesic overlap eps_step = exp(-ell) = 3 - 2 sqrt(2) = 0.171573 (or lambda_C = 0.2250), while coupled Georgi-Jarlskog SO(10) + Koide constraints strongly reject random log-uniform hierarchical spectra on symmetric catalogs.",
-    "tier_c_open": "{tc_note}",
-    "exact_symmetry_relations_removed": 4,
-    "irreducible_tier_c_measured_mass_moduli": 7,
-    "irreducible_tier_c_full_dirac_mass_moduli": 8,
-    "o1_charged_prefactors_nonzero_residual": 8
-  }}
-}}
-"#,
-        mode = mode_str,
-        total_ms = total_ms,
-        mz = M_Z,
-        mgut = M_GUT,
-        vh = V_HIGGS,
-        n_steps = rge.n_steps,
-        rt_err = rge.roundtrip_max_rel_err,
-        sd_err = rge.step_doubling_max_rel_err,
-        g1z = rge.state_mz.g[0],
-        g2z = rge.state_mz.g[1],
-        g3z = rge.state_mz.g[2],
-        a1z = a1_inv_mz,
-        a2z = a2_inv_mz,
-        a3z = a3_inv_mz,
-        g1g = rge.state_mgut.g[0],
-        g2g = rge.state_mgut.g[1],
-        g3g = rge.state_mgut.g[2],
-        a1g = a1_inv_gut,
-        a2g = a2_inv_gut,
-        a3g = a3_inv_gut,
-        mtz = rge.masses_mz[0],
-        mcz = rge.masses_mz[1],
-        muz = rge.masses_mz[2],
-        mbz = rge.masses_mz[3],
-        msz = rge.masses_mz[4],
-        mdz = rge.masses_mz[5],
-        mtauz = rge.masses_mz[6],
-        mmuz = rge.masses_mz[7],
-        mez = rge.masses_mz[8],
-        mtg = rge.masses_mgut[0],
-        mcg = rge.masses_mgut[1],
-        mug = rge.masses_mgut[2],
-        mbg = rge.masses_mgut[3],
-        msg = rge.masses_mgut[4],
-        mdg = rge.masses_mgut[5],
-        mtaug = rge.masses_mgut[6],
-        mmug = rge.masses_mgut[7],
-        meg = rge.masses_mgut[8],
-        ebt = rge.eta_b_over_tau,
-        esm = rge.eta_s_over_mu,
-        ede = rge.eta_d_over_e,
-        etb = rge.eta_t_over_b,
-        gj_bt = rge.mb_over_mtau_mgut,
-        gj_sm = rge.ms_over_mmu_div3_mgut,
-        gj_de = rge.md_over_3me_mgut,
-        gj_det = rge.det_down_over_det_lep_mgut,
-        gj_dr = rge.double_ratio_ds_over_emu_mgut,
-        gj_mb_p = rge.gj_mb_pred_gev,
-        gj_mb_d = PDG_M_B_MB,
-        gj_mb_e = clean_fixed6(rge.gj_mb_rel_err),
-        gj_ms_p = rge.gj_ms_pred_mev,
-        gj_ms_d = PDG_M_S_2GEV * 1000.0,
-        gj_ms_e = clean_fixed6(rge.gj_ms_rel_err),
-        gj_md_p = rge.gj_md_pred_mev,
-        gj_md_d = PDG_M_D_2GEV * 1000.0,
-        gj_md_e = clean_fixed6(rge.gj_md_rel_err),
-        gj_rms = clean_fixed6(rge.gj_rms_ln_3masses),
-        sm_note = sm_threshold_note,
-        q_ex = q_exact,
-        q_p = rge.q_pole,
-        q_pe = (rge.q_pole - q_exact).abs(),
-        q_z = rge.q_mz,
-        q_ze = (rge.q_mz - q_exact).abs(),
-        q_g = rge.q_mgut,
-        q_ge = (rge.q_mgut - q_exact).abs(),
-        q_dr = (rge.q_mgut - rge.q_mz).abs(),
-        dm21 = PDG_DM2_21,
-        dm32 = PDG_DM2_32,
-        m1n = rge.m1_nu_ev,
-        m2n = rge.m2_nu_ev,
-        m3n = rge.m3_nu_ev,
-        sumn = rge.m1_nu_ev + rge.m2_nu_ev + rge.m3_nu_ev,
-        mr3 = rge.mr3_gev,
-        mr2 = rge.mr2_gev,
-        mr1 = rge.mr1_gev,
-        ss_err = rge.seesaw_2x2_max_prod_err,
-        ss_rat = rge.seesaw_sqrt_dm21_over_dm32,
-        ch = fn_rep.cosh_3434,
-        sh2 = fn_rep.sinh_sq_3434,
-        sh = fn_rep.sinh_3434,
-        ell = fn_rep.ell_3434,
-        estep = fn_rep.eps_step,
-        ehalf = fn_rep.eps_half,
-        lamc = PDG_V_US,
-        models_json = models_json,
-        le_n = le.n_trials,
-        le_sym = le.catalog_symmetric,
-        le_unc_cat = le.unconstrained_fn_catalog_size,
-        le_gj_cat = le.gj_coupled_catalog_size,
-        le_pdg_s = clean_fixed6(le.pdg_rms_fn_eps_step),
-        le_h_s = le.null_hits_fn_eps_step,
-        le_p_s = le.p_value_fn_eps_step,
-        le_m_s = clean_fixed6(le.null_mean_rms_fn_eps_step),
-        le_q_s = clean_fixed6(le.quantization_analytic_rms_eps_step),
-        le_pdg_l = clean_fixed6(le.pdg_rms_fn_lambda_c),
-        le_h_l = le.null_hits_fn_lambda_c,
-        le_p_l = le.p_value_fn_lambda_c,
-        le_pdg_gjs = clean_fixed6(le.pdg_rms_gj_coupled_eps_step),
-        le_h_gjs = le.null_hits_gj_coupled_eps_step,
-        le_p_gjs = le.p_value_gj_coupled_eps_step,
-        le_pdg_gjl = clean_fixed6(le.pdg_rms_gj_coupled_lambda_c),
-        le_h_gjl = le.null_hits_gj_coupled_lambda_c,
-        le_p_gjl = le.p_value_gj_coupled_lambda_c,
-        le_k_err = le.pdg_joint_gj_koide_koide_err,
-        le_h_jk = le.null_hits_joint_gj_koide,
-        le_p_jk = le.p_value_joint_gj_koide,
-        sig_ref = le.sigma_ref_ln,
-        sm_aic = le.sm_11_aic,
-        sm_bic = le.sm_11_bic,
-        fg_aic = le.fn_geo_aic,
-        fg_bic = le.fn_geo_bic_continuous,
-        fg_pen = le.fn_geo_mdl_penalty,
-        fg_mdl = le.fn_geo_bic_mdl,
-        unc_full_11 = le.unconstrained_fn_catalog_size * nu_charge_choices,
-        fg_mdl_11 = le.fn_geo_bic_mdl_full_11,
-        f1_aic = le.fn_1param_aic,
-        f1_bic = le.fn_1param_bic_continuous,
-        f1_pen = le.fn_1param_mdl_penalty,
-        f1_mdl = le.fn_1param_bic_mdl,
-        f1_mdl_11 = le.fn_1param_bic_mdl_full_11,
-        gj_aic = le.gj_fn_geo_aic,
-        gj_bic = le.gj_fn_geo_bic_continuous,
-        gj_pen = le.gj_fn_geo_mdl_penalty,
-        gj_mdl = le.gj_fn_geo_bic_mdl,
-        gj_full_11 = le.gj_coupled_catalog_size * nu_charge_choices,
-        gj_mdl_11 = le.gj_fn_geo_bic_mdl_full_11,
-        mdl_note = mdl_disclosure_note,
-        tc_note = tier_c_open_note,
-        le_ms = le.elapsed_ms,
-    );
+    let doc = json!({
+        "mode": mode_str,
+        "total_elapsed_ms": total_ms,
+        "rge_2loop_sm": {
+            "m_z_gev": M_Z,
+            "m_gut_gev": M_GUT,
+            "v_higgs_gev": V_HIGGS,
+            "n_steps": rge.n_steps,
+            "roundtrip_max_rel_err": rge.roundtrip_max_rel_err,
+            "step_doubling_max_rel_err": rge.step_doubling_max_rel_err,
+            "gauge_mz": {
+                "g1": rge.state_mz.g[0],
+                "g2": rge.state_mz.g[1],
+                "g3": rge.state_mz.g[2],
+                "alpha1_inv": a1_inv_mz,
+                "alpha2_inv": a2_inv_mz,
+                "alpha3_inv": a3_inv_mz,
+            },
+            "gauge_mgut": {
+                "g1": rge.state_mgut.g[0],
+                "g2": rge.state_mgut.g[1],
+                "g3": rge.state_mgut.g[2],
+                "alpha1_inv": a1_inv_gut,
+                "alpha2_inv": a2_inv_gut,
+                "alpha3_inv": a3_inv_gut,
+            },
+            "masses_mz_gev": {
+                "t": rge.masses_mz[0],
+                "c": rge.masses_mz[1],
+                "u": rge.masses_mz[2],
+                "b": rge.masses_mz[3],
+                "s": rge.masses_mz[4],
+                "d": rge.masses_mz[5],
+                "tau": rge.masses_mz[6],
+                "mu": rge.masses_mz[7],
+                "e": rge.masses_mz[8],
+            },
+            "masses_mgut_gev": {
+                "t": rge.masses_mgut[0],
+                "c": rge.masses_mgut[1],
+                "u": rge.masses_mgut[2],
+                "b": rge.masses_mgut[3],
+                "s": rge.masses_mgut[4],
+                "d": rge.masses_mgut[5],
+                "tau": rge.masses_mgut[6],
+                "mu": rge.masses_mgut[7],
+                "e": rge.masses_mgut[8],
+            },
+            "rg_enhancement": {
+                "eta_b_over_tau": rge.eta_b_over_tau,
+                "eta_s_over_mu": rge.eta_s_over_mu,
+                "eta_d_over_e": rge.eta_d_over_e,
+                "eta_t_over_b": rge.eta_t_over_b,
+            },
+            "georgi_jarlskog_gut": {
+                "mb_over_mtau_at_mgut": rge.mb_over_mtau_mgut,
+                "ms_over_mmu_div3_at_mgut": rge.ms_over_mmu_div3_mgut,
+                "md_over_3me_at_mgut": rge.md_over_3me_mgut,
+                "det_down_over_det_lep_at_mgut": rge.det_down_over_det_lep_mgut,
+                "double_ratio_ds_over_emu_at_mgut": rge.double_ratio_ds_over_emu_mgut,
+                "gj_seeded_low_scale_predictions": {
+                    "mb_mb_pred_gev": rge.gj_mb_pred_gev,
+                    "mb_mb_pdg_gev": PDG_M_B_MB,
+                    "mb_rel_err": rge.gj_mb_rel_err,
+                    "ms_2gev_pred_mev": rge.gj_ms_pred_mev,
+                    "ms_2gev_pdg_mev": PDG_M_S_2GEV * 1000.0,
+                    "ms_rel_err": rge.gj_ms_rel_err,
+                    "md_2gev_pred_mev": rge.gj_md_pred_mev,
+                    "md_2gev_pdg_mev": PDG_M_D_2GEV * 1000.0,
+                    "md_rel_err": rge.gj_md_rel_err,
+                    "rms_ln_err_gj_3masses": rge.gj_rms_ln_3masses,
+                },
+                "sm_nonsusy_threshold_note": sm_threshold_note,
+            },
+            "koide_charged_leptons": {
+                "q_exact_target": q_exact,
+                "q_pole": rge.q_pole,
+                "q_pole_abs_err": (rge.q_pole - q_exact).abs(),
+                "q_mz": rge.q_mz,
+                "q_mz_abs_err": (rge.q_mz - q_exact).abs(),
+                "q_mgut": rge.q_mgut,
+                "q_mgut_abs_err": (rge.q_mgut - q_exact).abs(),
+                "radiative_drift_mz_to_mgut": (rge.q_mgut - rge.q_mz).abs(),
+            },
+            "type1_seesaw_neutrinos": {
+                "dm2_21_ev2": PDG_DM2_21,
+                "dm2_32_ev2": PDG_DM2_32,
+                "m1_ev": rge.m1_nu_ev,
+                "m2_ev": rge.m2_nu_ev,
+                "m3_ev": rge.m3_nu_ev,
+                "sum_m_nu_ev": rge.m1_nu_ev + rge.m2_nu_ev + rge.m3_nu_ev,
+                "mr3_implied_gev": rge.mr3_gev,
+                "mr2_implied_gev": rge.mr2_gev,
+                "mr1_implied_gev": rge.mr1_gev,
+                "seesaw_2x2_max_product_rel_err": rge.seesaw_2x2_max_prod_err,
+                "seesaw_ratio_sqrt_dm21_over_dm32": rge.seesaw_sqrt_dm21_over_dm32,
+            },
+        },
+        "geodesic_fn_scan": {
+            "cosh_3434": fn_rep.cosh_3434,
+            "sinh_sq_3434": fn_rep.sinh_sq_3434,
+            "sinh_3434": fn_rep.sinh_3434,
+            "ell_3434": fn_rep.ell_3434,
+            "eps_step": fn_rep.eps_step,
+            "eps_half": fn_rep.eps_half,
+            "lambda_cabibbo_pdg": PDG_V_US,
+            "models": fn_rep.models,
+        },
+        "look_elsewhere_control": {
+            "n_trials": le.n_trials,
+            "catalog_symmetric": le.catalog_symmetric,
+            "unconstrained_fn_catalog_size": le.unconstrained_fn_catalog_size,
+            "gj_coupled_catalog_size": le.gj_coupled_catalog_size,
+            "pdg_rms_fn_eps_step": le.pdg_rms_fn_eps_step,
+            "null_hits_fn_eps_step": le.null_hits_fn_eps_step,
+            "p_value_fn_eps_step": le.p_value_fn_eps_step,
+            "null_mean_rms_fn_eps_step": le.null_mean_rms_fn_eps_step,
+            "quantization_analytic_rms_eps_step": le.quantization_analytic_rms_eps_step,
+            "pdg_rms_fn_lambda_c": le.pdg_rms_fn_lambda_c,
+            "null_hits_fn_lambda_c": le.null_hits_fn_lambda_c,
+            "p_value_fn_lambda_c": le.p_value_fn_lambda_c,
+            "pdg_rms_gj_coupled_eps_step": le.pdg_rms_gj_coupled_eps_step,
+            "null_hits_gj_coupled_eps_step": le.null_hits_gj_coupled_eps_step,
+            "p_value_gj_coupled_eps_step": le.p_value_gj_coupled_eps_step,
+            "pdg_rms_gj_coupled_lambda_c": le.pdg_rms_gj_coupled_lambda_c,
+            "null_hits_gj_coupled_lambda_c": le.null_hits_gj_coupled_lambda_c,
+            "p_value_gj_coupled_lambda_c": le.p_value_gj_coupled_lambda_c,
+            "pdg_joint_gj_koide_err": le.pdg_joint_gj_koide_koide_err,
+            "null_hits_joint_gj_koide": le.null_hits_joint_gj_koide,
+            "p_value_joint_gj_koide": le.p_value_joint_gj_koide,
+            "aic_bic_comparison": {
+                "n_obs_mass_sector": 11,
+                "sigma_ref_ln": le.sigma_ref_ln,
+                "sm_11_param": {
+                    "k": 11,
+                    "aic": le.sm_11_aic,
+                    "bic_continuous": le.sm_11_bic,
+                    "catalog_size": 1,
+                    "mdl_penalty_2ln_cat": 0.0,
+                    "bic_mdl": le.sm_11_bic,
+                },
+                "fn_geo_3434": {
+                    "k": 2,
+                    "aic": le.fn_geo_aic,
+                    "bic_continuous": le.fn_geo_bic_continuous,
+                    "catalog_size": le.unconstrained_fn_catalog_size,
+                    "mdl_penalty_2ln_cat": le.fn_geo_mdl_penalty,
+                    "bic_mdl": le.fn_geo_bic_mdl,
+                    "full_11_catalog_size": le.unconstrained_fn_catalog_size * nu_charge_choices,
+                    "bic_mdl_full_11": le.fn_geo_bic_mdl_full_11,
+                },
+                "fn_1param_eps": {
+                    "k": 3,
+                    "aic": le.fn_1param_aic,
+                    "bic_continuous": le.fn_1param_bic_continuous,
+                    "catalog_size": le.unconstrained_fn_catalog_size,
+                    "mdl_penalty_2ln_cat": le.fn_1param_mdl_penalty,
+                    "bic_mdl": le.fn_1param_bic_mdl,
+                    "full_11_catalog_size": le.unconstrained_fn_catalog_size * nu_charge_choices,
+                    "bic_mdl_full_11": le.fn_1param_bic_mdl_full_11,
+                },
+                "gj_coupled_fn_geo_3434": {
+                    "k": 2,
+                    "aic": le.gj_fn_geo_aic,
+                    "bic_continuous": le.gj_fn_geo_bic_continuous,
+                    "catalog_size": le.gj_coupled_catalog_size,
+                    "mdl_penalty_2ln_cat": le.gj_fn_geo_mdl_penalty,
+                    "bic_mdl": le.gj_fn_geo_bic_mdl,
+                    "full_11_catalog_size": le.gj_coupled_catalog_size * nu_charge_choices,
+                    "bic_mdl_full_11": le.gj_fn_geo_bic_mdl_full_11,
+                },
+                "mdl_disclosure_note": mdl_disclosure_note,
+            },
+            "elapsed_ms": le.elapsed_ms,
+        },
+        "epistemic_verdict": {
+            "tier_a_exact": "Exact {3,4,3,4} 24-cell-to-24-cell geodesic step cosh(ell) = 3 (bridged directly to Vibe.CoxeterTransport 2 B(k_a c_0, c_0) = -6 and 2 B(c_0, c_0) = -2), sinh^2(ell) = 8, eps_step = 3 - 2 sqrt(2), eps_half = sqrt(2) - 1, exact 3x3 Georgi-Jarlskog SO(10) determinant invariance, exact algebraic Koide Q = 2/3, exact Type-I seesaw eigenvalue product m_light * m_heavy = m_D^2, and exact Froggatt-Nielsen CKM epsilon-independence are proved unconditionally.",
+            "tier_b_verified": "2-loop SM + 3-loop QCD running reproduces the 6-decade charged-fermion hierarchy with O(1) prefactors using integer vertex-shell charges and exact {3,4,3,4} geodesic overlap eps_step = exp(-ell) = 3 - 2 sqrt(2) = 0.171573 (or lambda_C = 0.2250), while coupled Georgi-Jarlskog SO(10) + Koide constraints strongly reject random log-uniform hierarchical spectra on symmetric catalogs.",
+            "tier_c_open": tier_c_open_note,
+            "exact_symmetry_relations_removed": 4,
+            "irreducible_tier_c_measured_mass_moduli": 7,
+            "irreducible_tier_c_full_dirac_mass_moduli": 8,
+            "o1_charged_prefactors_nonzero_residual": 8,
+        },
+    });
+    let json = to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed");
 
-    if let Some(path) = out_path {
+    if let Some(path) = cli.out {
         let mut f = File::create(&path).unwrap_or_else(|e| {
             eprintln!("Error: failed to create --out file '{path}': {e}");
             process::exit(1);

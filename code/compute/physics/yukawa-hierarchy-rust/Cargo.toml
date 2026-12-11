@@ -1,12 +1,12 @@
 [package]
 name = "yukawa-hierarchy-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Hyperbolic {3,4,3,4} geodesic-overlap Yukawa hierarchy, 2-loop SM + 3-loop QCD Georgi-Jarlskog SO(10) running, and symmetric look-elsewhere control"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

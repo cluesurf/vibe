@@ -1,8 +1,13 @@
 #![forbid(unsafe_code)]
+#![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::e8::nearest_e8;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::cmp::Ordering;
 use std::collections::{BinaryHeap, HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::hint::black_box;
 use std::io::Write;
@@ -390,53 +395,12 @@ fn quantize_d4_f64(x: &[f64; 4]) -> [i64; 4] {
     f
 }
 
-/// Exact O(8) Conway-Sloane D_8 nearest-point quantizer (f64).
-fn quantize_d8_f64(x: &[f64; 8]) -> ([i64; 8], f64) {
-    let mut f = [0i64; 8];
-    let mut sum = 0i64;
-    let mut worst_idx = 0usize;
-    let mut worst_err = -1.0f64;
-    for i in 0..8 {
-        f[i] = round_half_away_f64(x[i]);
-        sum += f[i];
-        let err = (x[i] - (f[i] as f64)).abs();
-        if err > worst_err {
-            worst_err = err;
-            worst_idx = i;
-        }
-    }
-    if (sum & 1) != 0 {
-        if x[worst_idx] >= f[worst_idx] as f64 {
-            f[worst_idx] += 1;
-        } else {
-            f[worst_idx] -= 1;
-        }
-    }
-    let mut dist = 0.0f64;
-    for i in 0..8 {
-        let d = x[i] - (f[i] as f64);
-        dist += d * d;
-    }
-    (f, dist)
-}
-
 /// Exact O(8) Conway-Sloane E_8 nearest-point quantizer returning doubled integer coordinates u = 2y in Z^8.
 fn quantize_e8_doubled_f64(x: &[f64; 8]) -> [i64; 8] {
-    let (f_int, dist_int) = quantize_d8_f64(x);
-    let mut shifted = [0.0f64; 8];
-    for i in 0..8 {
-        shifted[i] = x[i] - 0.5;
-    }
-    let (f_half, dist_half) = quantize_d8_f64(&shifted);
+    let q = nearest_e8(x);
     let mut u = [0i64; 8];
-    if dist_int <= dist_half {
-        for i in 0..8 {
-            u[i] = 2 * f_int[i];
-        }
-    } else {
-        for i in 0..8 {
-            u[i] = 2 * f_half[i] + 1;
-        }
+    for i in 0..8 {
+        u[i] = (2.0 * q[i]).round() as i64;
     }
     u
 }
@@ -2712,167 +2676,174 @@ fn run_benchmark(smoke: bool, out_path: &str) {
 
     let elapsed_ms = t_total.elapsed().as_secs_f64() * 1e3;
 
-    // Emit clean JSON
-    let mut json = String::with_capacity(12288);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.hyperbolic-vector-index-and-tribank-filter.v2\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", if smoke { "smoke" } else { "full" }));
-    json.push_str("  \"deterministic_zero_prng\": true,\n");
-    json.push_str(&format!("  \"total_elapsed_ms\": {:.2},\n", elapsed_ms));
-
-    // Coxeter routing summary
-    json.push_str("  \"coxeter_c2_routing\": {\n");
-    json.push_str(&format!("    \"total_cells\": {},\n", c2_cells.len()));
-    json.push_str(&format!("    \"depth1_cones\": {},\n", c2_d1));
-    json.push_str(&format!("    \"depth2_cells\": {},\n", c2_d2));
-    json.push_str(&format!("    \"pairs_tested\": {},\n", route_pairs));
-    json.push_str(&format!("    \"pairs_delivered\": {},\n", route_delivered));
-    json.push_str(&format!("    \"loops\": {},\n", route_loops));
-    json.push_str(&format!("    \"max_stretch\": {:.6},\n", route_max_stretch));
-    json.push_str(&format!(
-        "    \"mean_hops\": {:.4}\n",
-        (route_total_hops as f64) / (route_pairs as f64)
-    ));
-    json.push_str("  },\n");
-
-    // Pillar 1: H-ANN
-    json.push_str("  \"h_ann\": {\n");
-    json.push_str(&format!("    \"n_vectors\": {},\n", n_ann));
-    json.push_str("    \"dim\": 64,\n");
-    json.push_str(&format!("    \"n_queries\": {},\n", q_ann));
-    json.push_str("    \"on_the_fly_packed_decode\": true,\n");
-    json.push_str(&format!("    \"equal_volume_z8_mse\": {:.8},\n", mse_z8_eq));
-    json.push_str(&format!("    \"equal_volume_d4_mse\": {:.8},\n", mse_d4_eq));
-    json.push_str(&format!("    \"equal_volume_e8_mse\": {:.8},\n", mse_e8_eq));
-    json.push_str(&format!("    \"equal_volume_d4_vs_z8_pct\": {:.4},\n", d4_vs_z8_eq_pct));
-    json.push_str(&format!("    \"equal_volume_e8_vs_z8_pct\": {:.4},\n", e8_vs_z8_eq_pct));
-    json.push_str(&format!("    \"bounded_4bit_z8_mse\": {:.8},\n", mse_z8_4bit));
-    json.push_str(&format!("    \"bounded_4bit_e8_mse\": {:.8},\n", mse_e8_4bit));
-    json.push_str(&format!("    \"e8_packed_roundtrip_exact\": {},\n", hann_roundtrip_exact));
-    json.push_str(&format!("    \"cross_run_top10_diffs\": {},\n", cross_run_diffs));
-    json.push_str(&format!("    \"brute_force_us_per_query\": {:.2},\n", bf_us_per_q));
-    json.push_str(&format!("    \"brute_force_bytes_per_vec_f64\": {},\n", size_of::<[f64; 64]>()));
-    json.push_str("    \"brute_force_bytes_per_vec_f32\": 256,\n");
-    json.push_str(&format!("    \"z8_4bit_recall_at_10\": {:.6},\n", z8_rec));
-    json.push_str(&format!("    \"z8_4bit_us_per_query\": {:.2},\n", z8_us_per_q));
-    json.push_str(&format!("    \"z8_4bit_bytes_per_vec\": {},\n", size_of::<Z8PackedVec64>()));
-    json.push_str(&format!("    \"pq_8x8_build_ms\": {:.2},\n", pq_build_ms));
-    json.push_str(&format!("    \"pq_8x8_mse\": {:.8},\n", pq_mse));
-    json.push_str(&format!("    \"pq_8x8_recall_at_10\": {:.6},\n", pq_rec));
-    json.push_str(&format!("    \"pq_8x8_us_per_query\": {:.2},\n", pq_us_per_q));
-    json.push_str("    \"pq_8x8_bytes_per_vec\": 8,\n");
-    json.push_str(&format!("    \"hann_build_ms\": {:.2},\n", hann_build_ms));
-    json.push_str(&format!("    \"hann_quant_bytes_per_vec\": {},\n", size_of::<E8PackedVec64>()));
-    json.push_str(&format!("    \"hann_rerank_total_bytes_per_vec_f64\": {},\n", size_of::<E8PackedVec64>() + size_of::<[f64; 64]>()));
-    json.push_str("    \"hann_rerank_total_bytes_per_vec_f32\": 292,\n");
-    json.push_str("    \"hann_operating_points\": [\n");
-    for (idx, &(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr, gh)) in hann_rows.iter().enumerate() {
-        let comma = if idx + 1 < hann_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"ef_cells\": {}, \"recall_at_10_quant\": {:.6}, \"cand_eval_fraction_quant\": {:.6}, \"eval_speedup_quant\": {:.2}, \"us_per_query_quant\": {:.2}, \"recall_at_10_rerank\": {:.6}, \"cand_eval_fraction_rerank\": {:.6}, \"eval_speedup_rerank\": {:.2}, \"us_per_query_rerank\": {:.2}, \"mean_coxeter_geodesic_hops\": {:.2}}}{}\n",
-            ef, r_q, cf_q, 1.0 / cf_q, us_q, r_rr, cf_rr, 1.0 / cf_rr, us_rr, gh, comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"mismatched_k100_clusters\": {\n");
-    json.push_str(&format!("      \"n_vectors\": {},\n", n_mis));
-    json.push_str(&format!("      \"n_queries\": {},\n", q_mis));
-    json.push_str("      \"k_clusters\": 100,\n");
-    json.push_str("      \"sigma\": 0.45,\n");
-    json.push_str(&format!("      \"brute_force_us_per_query\": {:.2},\n", mis_bf_us));
-    json.push_str("      \"hann_operating_points\": [\n");
-    for (idx, &(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr)) in mis_rows.iter().enumerate() {
-        let comma = if idx + 1 < mis_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "        {{\"ef_cells\": {}, \"recall_at_10_quant\": {:.6}, \"cand_eval_fraction_quant\": {:.6}, \"us_per_query_quant\": {:.2}, \"recall_at_10_rerank\": {:.6}, \"cand_eval_fraction_rerank\": {:.6}, \"us_per_query_rerank\": {:.2}}}{}\n",
-            ef, r_q, cf_q, us_q, r_rr, cf_rr, us_rr, comma
-        ));
-    }
-    json.push_str("      ]\n");
-    json.push_str("    },\n");
-    json.push_str("    \"isotropic_stress_tier_c\": {\n");
-    json.push_str(&format!("      \"n_vectors\": {},\n", n_iso));
-    json.push_str(&format!("      \"n_queries\": {},\n", q_iso));
-    json.push_str(&format!("      \"ef8_recall_at_10\": {:.6},\n", iso_rec_ef8));
-    json.push_str(&format!("      \"ef8_cand_fraction\": {:.6},\n", iso_frac_ef8));
-    json.push_str(&format!("      \"ef32_recall_at_10\": {:.6},\n", iso_rec_ef32));
-    json.push_str(&format!("      \"ef32_cand_fraction\": {:.6}\n", iso_frac_ef32));
-    json.push_str("    }\n");
-    json.push_str("  },\n");
-
-    // Pillar 2: TriBankFilter
-    json.push_str("  \"tribank_filter\": {\n");
-    json.push_str(&format!("    \"n_entries\": {},\n", n_tb));
-    json.push_str(&format!("    \"queries_tested\": {},\n", q_indices.len()));
-    json.push_str("    \"bit_layout\": \"big_endian_msb_b0_32_b1_16_b2_0\",\n");
-    json.push_str(&format!("    \"prefix_transitions_20keys_2roots\": {},\n", prefix_transitions_20keys));
-    json.push_str(&format!("    \"sorted_range_vs_scan_mismatches\": {},\n", sorted_range_mismatches));
-    json.push_str(&format!("    \"bytes_per_key_packed_words_only\": {},\n", size_of::<PackedWord6>()));
-    json.push_str(&format!("    \"bytes_per_entry_sorted_packed_word_id\": {},\n", size_of::<PackedWordId>()));
-    json.push_str(&format!("    \"bytes_per_entry_aligned_u64_u32_tuple\": {},\n", size_of::<(u64, u32)>()));
-    json.push_str(&format!("    \"tribank_packed_words_total_bytes\": {},\n", n_tb * size_of::<PackedWord6>()));
-    json.push_str(&format!("    \"tribank_sorted_word_id_total_bytes\": {},\n", n_tb * size_of::<PackedWordId>()));
-    json.push_str(&format!("    \"bloom_3level_total_bytes\": {},\n", bloom.total_bytes()));
-    json.push_str(&format!("    \"false_negatives_tier0\": {},\n", fn_t0));
-    json.push_str(&format!("    \"false_negatives_tier1\": {},\n", fn_t1));
-    json.push_str(&format!("    \"false_negatives_tier2\": {},\n", fn_t2));
-    json.push_str(&format!("    \"pruning_ratio_tier0\": {:.2},\n", pruning_t0));
-    json.push_str(&format!("    \"pruning_ratio_tier1\": {:.2},\n", pruning_t1));
-    json.push_str(&format!("    \"pruning_ratio_tier2\": {:.2},\n", pruning_t2));
-    json.push_str(&format!("    \"linear_scan_us_per_query\": {:.2},\n", tb_scan_us));
-    json.push_str(&format!("    \"sorted_lookup_prehashed_ns_per_query\": {:.2},\n", tb_sorted_ns));
-    json.push_str(&format!("    \"sorted_tier1_range_ns_per_query\": {:.2},\n", tb_range_t1_ns));
-    json.push_str(&format!("    \"sorted_lookup_exact_hits\": {},\n", sorted_hits));
-    json.push_str(&format!("    \"bloom_lookup_prehashed_ns_per_query\": {:.2},\n", bloom_lookup_ns));
-    json.push_str(&format!("    \"tribank_e2e_hash_and_lookup_ns_per_query\": {:.2},\n", tb_e2e_ns));
-    json.push_str(&format!("    \"bloom_e2e_hash_and_lookup_ns_per_query\": {:.2},\n", bloom_e2e_ns));
-    json.push_str(&format!("    \"bloom_positive_hits\": {},\n", bloom_hits));
-    json.push_str(&format!("    \"tribank_negative_fp_rate_tier0\": {:.6},\n", (tb_neg_fp_t0 as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"tribank_negative_fp_rate_tier1_same_root\": {:.6},\n", (tb_neg_fp_t1 as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"tribank_negative_fp_rate_tier2_same_prefix\": {:.6},\n", (tb_neg_fp_t2_same_prefix as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"tribank_negative_fp_rate_tier2_unseen_root\": {:.6},\n", (tb_neg_fp_t2_unseen_root as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"bloom_negative_fp_rate_tier0\": {:.6},\n", (bloom_neg_fp_t0 as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"bloom_negative_fp_rate_tier1_same_root\": {:.6},\n", (bloom_neg_fp_t1 as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"bloom_negative_fp_rate_tier2_same_prefix\": {:.6},\n", (bloom_neg_fp_t2_same_prefix as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"bloom_negative_fp_rate_tier2_unseen_root\": {:.6},\n", (bloom_neg_fp_t2_unseen_root as f64) / (neg_n as f64)));
-    json.push_str(&format!("    \"lca_pairs_tested\": {},\n", lca_pairs));
-    json.push_str(&format!("    \"lca_soundness_violations\": {},\n", lca_violations));
-    json.push_str(&format!("    \"lca_exact_tight_count\": {},\n", lca_exact_tight));
-    json.push_str(&format!("    \"lca_ns_per_pair\": {:.2},\n", lca_ns));
-    json.push_str(&format!("    \"canonical_256_parity_checksum_hex\": \"{:016x}\"\n", tb_parity_checksum));
-    json.push_str("  },\n");
-
-    // Pillar 3: Ternary + E8 Integer Quantizer
-    json.push_str("  \"ternary_e8_quantizer\": {\n");
-    json.push_str(&format!("    \"rows\": {},\n", m_q));
-    json.push_str(&format!("    \"cols\": {},\n", k_q));
-    json.push_str(&format!("    \"n_activations\": {},\n", n_act));
-    json.push_str(&format!("    \"trit5_bijection_exact\": {},\n", trit5_bijection_ok));
-    json.push_str(&format!("    \"trit5_sentinels_rejected\": {},\n", trit5_sentinels_rejected));
-    json.push_str(&format!("    \"ternary_bits_per_weight\": {:.4},\n", tern_bpw));
-    json.push_str(&format!("    \"ternary_mulfree_exact_diffs\": {},\n", tern_mulfree_exact_diffs));
-    json.push_str(&format!("    \"ternary_mse_norm\": {:.6},\n", mse_tern_norm));
-    json.push_str(&format!("    \"ternary_snr_db\": {:.4},\n", snr_tern_db));
-    json.push_str(&format!("    \"ternary_matmul_total_us\": {:.2},\n", tern_us));
-    json.push_str(&format!("    \"ternary_output_checksum_hex\": \"{:016x}\",\n", tern_checksum));
-    json.push_str(&format!("    \"e8_int_scale_step\": {},\n", e8_step));
-    json.push_str(&format!("    \"e8_int_bits_per_weight\": {:.4},\n", e8_bpw));
-    json.push_str("    \"e8_int_unpacks_voronoi_4bit_on_the_fly\": true,\n");
-    json.push_str(&format!("    \"e8_int_max_abs_doubled_coord\": {},\n", e8_mat.max_abs_doubled_coord));
-    json.push_str(&format!("    \"e8_int_voronoi_wraps\": {},\n", e8_mat.voronoi_wrap_count));
-    json.push_str(&format!("    \"e8_int_valid_blocks\": {},\n", e8_valid_blocks));
-    json.push_str(&format!("    \"e8_int_total_blocks\": {},\n", total_e8_blocks));
-    json.push_str(&format!("    \"e8_int_mse_norm\": {:.6},\n", mse_e8_int_norm));
-    json.push_str(&format!("    \"z8_int_mse_norm\": {:.6},\n", mse_z8_int_norm));
-    json.push_str(&format!("    \"e8_int_snr_db\": {:.4},\n", snr_e8_db));
-    json.push_str(&format!("    \"z8_int_snr_db\": {:.4},\n", snr_z8_db));
-    json.push_str(&format!("    \"e8_int_matmul_total_us\": {:.2},\n", e8m_us));
-    json.push_str(&format!("    \"e8_int_output_checksum_hex\": \"{:016x}\",\n", e8_checksum));
-    json.push_str(&format!("    \"e8_int_zero_drift_cross_run\": {},\n", e8_zero_drift));
-    json.push_str(&format!("    \"parity_64x64_ternary_checksum_hex\": \"{:016x}\",\n", p_tern_chk));
-    json.push_str(&format!("    \"parity_64x64_e8_checksum_hex\": \"{:016x}\"\n", p_e8_chk));
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    // Emit deterministic JSON via serde_json + base::json
+    let hann_op_json: Vec<serde_json::Value> = hann_rows
+        .iter()
+        .map(|&(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr, gh)| {
+            json!({
+                "ef_cells": ef,
+                "recall_at_10_quant": r_q,
+                "cand_eval_fraction_quant": cf_q,
+                "eval_speedup_quant": 1.0 / cf_q,
+                "us_per_query_quant": us_q,
+                "recall_at_10_rerank": r_rr,
+                "cand_eval_fraction_rerank": cf_rr,
+                "eval_speedup_rerank": 1.0 / cf_rr,
+                "us_per_query_rerank": us_rr,
+                "mean_coxeter_geodesic_hops": gh,
+            })
+        })
+        .collect();
+    let mis_op_json: Vec<serde_json::Value> = mis_rows
+        .iter()
+        .map(|&(ef, r_q, r_rr, cf_q, cf_rr, us_q, us_rr)| {
+            json!({
+                "ef_cells": ef,
+                "recall_at_10_quant": r_q,
+                "cand_eval_fraction_quant": cf_q,
+                "us_per_query_quant": us_q,
+                "recall_at_10_rerank": r_rr,
+                "cand_eval_fraction_rerank": cf_rr,
+                "us_per_query_rerank": us_rr,
+            })
+        })
+        .collect();
+    let h_ann_json = json!({
+        "n_vectors": n_ann,
+        "dim": 64,
+        "n_queries": q_ann,
+        "on_the_fly_packed_decode": true,
+        "equal_volume_z8_mse": mse_z8_eq,
+        "equal_volume_d4_mse": mse_d4_eq,
+        "equal_volume_e8_mse": mse_e8_eq,
+        "equal_volume_d4_vs_z8_pct": d4_vs_z8_eq_pct,
+        "equal_volume_e8_vs_z8_pct": e8_vs_z8_eq_pct,
+        "bounded_4bit_z8_mse": mse_z8_4bit,
+        "bounded_4bit_e8_mse": mse_e8_4bit,
+        "e8_packed_roundtrip_exact": hann_roundtrip_exact,
+        "cross_run_top10_diffs": cross_run_diffs,
+        "brute_force_us_per_query": bf_us_per_q,
+        "brute_force_bytes_per_vec_f64": size_of::<[f64; 64]>(),
+        "brute_force_bytes_per_vec_f32": 256,
+        "z8_4bit_recall_at_10": z8_rec,
+        "z8_4bit_us_per_query": z8_us_per_q,
+        "z8_4bit_bytes_per_vec": size_of::<Z8PackedVec64>(),
+        "pq_8x8_build_ms": pq_build_ms,
+        "pq_8x8_mse": pq_mse,
+        "pq_8x8_recall_at_10": pq_rec,
+        "pq_8x8_us_per_query": pq_us_per_q,
+        "pq_8x8_bytes_per_vec": 8,
+        "hann_build_ms": hann_build_ms,
+        "hann_quant_bytes_per_vec": size_of::<E8PackedVec64>(),
+        "hann_rerank_total_bytes_per_vec_f64": size_of::<E8PackedVec64>() + size_of::<[f64; 64]>(),
+        "hann_rerank_total_bytes_per_vec_f32": 292,
+        "hann_operating_points": hann_op_json,
+        "mismatched_k100_clusters": {
+            "n_vectors": n_mis,
+            "n_queries": q_mis,
+            "k_clusters": 100,
+            "sigma": 0.45,
+            "brute_force_us_per_query": mis_bf_us,
+            "hann_operating_points": mis_op_json,
+        },
+        "isotropic_stress_tier_c": {
+            "n_vectors": n_iso,
+            "n_queries": q_iso,
+            "ef8_recall_at_10": iso_rec_ef8,
+            "ef8_cand_fraction": iso_frac_ef8,
+            "ef32_recall_at_10": iso_rec_ef32,
+            "ef32_cand_fraction": iso_frac_ef32,
+        },
+    });
+    let tribank_json = json!({
+        "n_entries": n_tb,
+        "queries_tested": q_indices.len(),
+        "bit_layout": "big_endian_msb_b0_32_b1_16_b2_0",
+        "prefix_transitions_20keys_2roots": prefix_transitions_20keys,
+        "sorted_range_vs_scan_mismatches": sorted_range_mismatches,
+        "bytes_per_key_packed_words_only": size_of::<PackedWord6>(),
+        "bytes_per_entry_sorted_packed_word_id": size_of::<PackedWordId>(),
+        "bytes_per_entry_aligned_u64_u32_tuple": size_of::<(u64, u32)>(),
+        "tribank_packed_words_total_bytes": n_tb * size_of::<PackedWord6>(),
+        "tribank_sorted_word_id_total_bytes": n_tb * size_of::<PackedWordId>(),
+        "bloom_3level_total_bytes": bloom.total_bytes(),
+        "false_negatives_tier0": fn_t0,
+        "false_negatives_tier1": fn_t1,
+        "false_negatives_tier2": fn_t2,
+        "pruning_ratio_tier0": pruning_t0,
+        "pruning_ratio_tier1": pruning_t1,
+        "pruning_ratio_tier2": pruning_t2,
+        "linear_scan_us_per_query": tb_scan_us,
+        "sorted_lookup_prehashed_ns_per_query": tb_sorted_ns,
+        "sorted_tier1_range_ns_per_query": tb_range_t1_ns,
+        "sorted_lookup_exact_hits": sorted_hits,
+        "bloom_lookup_prehashed_ns_per_query": bloom_lookup_ns,
+        "tribank_e2e_hash_and_lookup_ns_per_query": tb_e2e_ns,
+        "bloom_e2e_hash_and_lookup_ns_per_query": bloom_e2e_ns,
+        "bloom_positive_hits": bloom_hits,
+        "tribank_negative_fp_rate_tier0": (tb_neg_fp_t0 as f64) / (neg_n as f64),
+        "tribank_negative_fp_rate_tier1_same_root": (tb_neg_fp_t1 as f64) / (neg_n as f64),
+        "tribank_negative_fp_rate_tier2_same_prefix": (tb_neg_fp_t2_same_prefix as f64) / (neg_n as f64),
+        "tribank_negative_fp_rate_tier2_unseen_root": (tb_neg_fp_t2_unseen_root as f64) / (neg_n as f64),
+        "bloom_negative_fp_rate_tier0": (bloom_neg_fp_t0 as f64) / (neg_n as f64),
+        "bloom_negative_fp_rate_tier1_same_root": (bloom_neg_fp_t1 as f64) / (neg_n as f64),
+        "bloom_negative_fp_rate_tier2_same_prefix": (bloom_neg_fp_t2_same_prefix as f64) / (neg_n as f64),
+        "bloom_negative_fp_rate_tier2_unseen_root": (bloom_neg_fp_t2_unseen_root as f64) / (neg_n as f64),
+        "lca_pairs_tested": lca_pairs,
+        "lca_soundness_violations": lca_violations,
+        "lca_exact_tight_count": lca_exact_tight,
+        "lca_ns_per_pair": lca_ns,
+        "canonical_256_parity_checksum_hex": format!("{tb_parity_checksum:016x}"),
+    });
+    let ternary_e8_json = json!({
+        "rows": m_q,
+        "cols": k_q,
+        "n_activations": n_act,
+        "trit5_bijection_exact": trit5_bijection_ok,
+        "trit5_sentinels_rejected": trit5_sentinels_rejected,
+        "ternary_bits_per_weight": tern_bpw,
+        "ternary_mulfree_exact_diffs": tern_mulfree_exact_diffs,
+        "ternary_mse_norm": mse_tern_norm,
+        "ternary_snr_db": snr_tern_db,
+        "ternary_matmul_total_us": tern_us,
+        "ternary_output_checksum_hex": format!("{tern_checksum:016x}"),
+        "e8_int_scale_step": e8_step,
+        "e8_int_bits_per_weight": e8_bpw,
+        "e8_int_unpacks_voronoi_4bit_on_the_fly": true,
+        "e8_int_max_abs_doubled_coord": e8_mat.max_abs_doubled_coord,
+        "e8_int_voronoi_wraps": e8_mat.voronoi_wrap_count,
+        "e8_int_valid_blocks": e8_valid_blocks,
+        "e8_int_total_blocks": total_e8_blocks,
+        "e8_int_mse_norm": mse_e8_int_norm,
+        "z8_int_mse_norm": mse_z8_int_norm,
+        "e8_int_snr_db": snr_e8_db,
+        "z8_int_snr_db": snr_z8_db,
+        "e8_int_matmul_total_us": e8m_us,
+        "e8_int_output_checksum_hex": format!("{e8_checksum:016x}"),
+        "e8_int_zero_drift_cross_run": e8_zero_drift,
+        "parity_64x64_ternary_checksum_hex": format!("{p_tern_chk:016x}"),
+        "parity_64x64_e8_checksum_hex": format!("{p_e8_chk:016x}"),
+    });
+    let payload = json!({
+        "schema": "vibe.hyperbolic-vector-index-and-tribank-filter.v2",
+        "mode": if smoke { "smoke" } else { "full" },
+        "deterministic_zero_prng": true,
+        "total_elapsed_ms": elapsed_ms,
+        "coxeter_c2_routing": {
+            "total_cells": c2_cells.len(),
+            "depth1_cones": c2_d1,
+            "depth2_cells": c2_d2,
+            "pairs_tested": route_pairs,
+            "pairs_delivered": route_delivered,
+            "loops": route_loops,
+            "max_stretch": route_max_stretch,
+            "mean_hops": (route_total_hops as f64) / (route_pairs as f64),
+        },
+        "h_ann": h_ann_json,
+        "tribank_filter": tribank_json,
+        "ternary_e8_quantizer": ternary_e8_json,
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("failed to serialize JSON");
 
     let mut file = File::create(out_path).expect("failed to create output JSON");
     file.write_all(json.as_bytes())
@@ -2898,24 +2869,16 @@ fn run_benchmark(smoke: bool, out_path: &str) {
 }
 
 fn main() {
-    let mut smoke = false;
-    let mut out_path = String::new();
-    for arg in env::args().skip(1) {
-        if arg == "--mode=smoke" {
-            smoke = true;
-        } else if arg == "--mode=full" {
-            smoke = false;
-        } else if let Some(p) = arg.strip_prefix("--out=") {
-            out_path = p.to_string();
-        }
-    }
-    if out_path.is_empty() {
-        out_path = if smoke {
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let out_path = cli.out.unwrap_or_else(|| {
+        if smoke {
             "results-smoke.json".to_string()
         } else {
             "results-full.json".to_string()
-        };
-    }
+        }
+    });
     // Keep THREE_BANKS_16CELL and hash_u32_seq audited directly in runtime
     let mut bank_seen = [false; 24];
     for bank in &THREE_BANKS_16CELL {

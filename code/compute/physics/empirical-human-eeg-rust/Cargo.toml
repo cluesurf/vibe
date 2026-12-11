@@ -1,10 +1,11 @@
 [package]
 name = "empirical-human-eeg-rust"
 version = "0.1.0"
-edition = "2021"
-description = "Deterministic zero-dependency real open-access human EEG analyzer for Gaussian SSA unity boundaries, peripheral coupling margins, and 2x2 arousal-matched affective valence asymmetry"
+edition.workspace = true
+description = "Deterministic real open-access human EEG analyzer for Gaussian SSA unity boundaries, peripheral coupling margins, and 2x2 arousal-matched affective valence asymmetry"
 
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

@@ -1,10 +1,14 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+// CLI: [--mode smoke|full] [--smoke | --full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::env;
-use std::fs::File;
-use std::io::Write;
+use std::fs;
 use std::time::Instant;
 
 // =================================================================================================
@@ -228,6 +232,12 @@ fn build_lps17_graph(q: i64) -> Vec<Vec<usize>> {
     adj
 }
 
+fn serialize_u128_as_str<S: serde::Serializer>(v: &u128, s: S) -> Result<S::Ok, S::Error> {
+    s.serialize_str(&v.to_string())
+}
+
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct AnalyticalRung {
     prime_q: u64,
     is_qr_17_mod_q: bool,
@@ -236,14 +246,19 @@ struct AnalyticalRung {
     r_base_trits: u64,
     k_base_trits: u64,
     d_cl_lower: u64,
+    #[serde(serialize_with = "serialize_u128_as_str")]
     n_4d_trits: u128,
+    #[serde(serialize_with = "serialize_u128_as_str")]
     k_4d_trits: u128,
     rate_4d: f64,
+    #[serde(serialize_with = "serialize_u128_as_str")]
     d_4d_lower: u128,
     c_ss_box_slice: f64,
     c_res_box_slice: f64,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct AnalyticalSoundnessTower {
     soundness_scope: &'static str,
     ramanujan_cap: f64,
@@ -333,6 +348,8 @@ fn build_analytical_soundness_tower() -> AnalyticalSoundnessTower {
     }
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LiveCoboundaryRung {
     name: String,
     prime_q: i64,
@@ -1184,6 +1201,8 @@ fn decode_smart(
     syn_wt
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SingleShotPoint {
     p_noise: f64,
     trials: usize,
@@ -1200,6 +1219,8 @@ struct SingleShotPoint {
     meta_syn_violation_rate: f64,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SingleShotRung {
     name: String,
     length_l: usize,
@@ -1212,6 +1233,8 @@ struct SingleShotRung {
     points: Vec<SingleShotPoint>,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SingleShot4DReport {
     benchmark_family: &'static str,
     rounds_t: usize,
@@ -1731,6 +1754,8 @@ fn mat5_key_u128(m: &Mat5, p: i32) -> (u128, u128) {
     (lo, hi)
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct CongruencePrimeEntry {
     prime_p: i32,
     orthogonal_involutions: usize,
@@ -2069,6 +2094,8 @@ struct SpinGraph {
     antipode: Vec<usize>,
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct CayleyQuotientReport {
     name: String,
     order: usize,
@@ -2078,7 +2105,9 @@ struct CayleyQuotientReport {
     diameter: usize,
     triangles_per_vertex: usize,
     // Undirected 4-cycles through each vertex (96 through each vertex; 96 / 4 = 24 normalized density per vertex)
+    #[serde(rename = "undirected4CyclesPerVertex")]
     undirected_4cycles_per_vertex: usize,
+    #[serde(rename = "spurious4CyclesPerVertex")]
     spurious_4cycles_per_vertex: usize,
     b2_size: usize,
     s3_size: usize,
@@ -2228,6 +2257,8 @@ fn build_nilpotent_quotient(name: &str, use_64k: bool) -> (SpinGraph, CayleyQuot
     )
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct McPoint {
     beta: f64,
     mean_abs_m: f64,
@@ -2466,6 +2497,8 @@ fn run_ising_mc_cayley(
     points
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct B3BoundaryPoint {
     beta: f64,
     free_core_abs_m: f64,
@@ -2596,11 +2629,15 @@ fn run_b3_ball_free_vs_wired_mc(
 // 4. PART 3: ORDER-OF-MAGNITUDE ANALYTIC PINCH ON LOOPY {3,4,3,4} CRITICAL TEMPERATURES
 // =================================================================================================
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Saw4CycReport {
     walk_counts_c1_to_c6: [u64; 6],
+    #[serde(rename = "lambda4Cyc")]
     lambda_4cyc: f64,
     collatz_wielandt_upper: f64,
     beta_u_bethe: f64,
+    #[serde(rename = "betaUSaw4CycLower")]
     beta_u_saw_4cyc_lower: f64,
     saw_improvement_over_bethe: f64,
 }
@@ -2935,7 +2972,10 @@ fn cvm_ising_cube_schur(beta: f64, z: f64, n_cube: f64, n_sq: f64) -> f64 {
     h00 - (h01 * h01) / h11
 }
 
+#[derive(Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LoopyBetaFPinchReport {
+    #[serde(rename = "saw4Cyc")]
     saw_4cyc: Saw4CycReport,
     u4_kernel_spectral_upper: f64,
     h_edge_u4_kernel_lower: f64,
@@ -2954,8 +2994,11 @@ struct LoopyBetaFPinchReport {
     plaquette_cutset_mu: f64,
     ising_peierls_lro_tightened: f64,
     potts3_peierls_lro_tightened: f64,
+    #[serde(rename = "isingBetaCvm4Cyc")]
     ising_beta_cvm_4cyc: f64,
+    #[serde(rename = "isingBetaCvm3CubeQ3")]
     ising_beta_cvm_3cube_q3: f64,
+    #[serde(rename = "isingCvm6CycShift")]
     ising_cvm_6cyc_shift: f64,
     potts3_beta_u_bethe: f64,
     potts3_beta_fk_free_bethe: f64,
@@ -3079,46 +3122,8 @@ fn compute_loopy_beta_f_pinch(plaquette_adj_deg: usize) -> LoopyBetaFPinchReport
 }
 
 // =================================================================================================
-// 5. JSON SERIALIZER & CLI ENTRYPOINT
+// 5. JSON SERIALIZER & CLI ENTRYPOINT (VIA BASE::CLI + BASE::JSON)
 // =================================================================================================
-
-fn fmt_f(v: f64) -> String {
-    if v.is_finite() {
-        format!("{:.15e}", v)
-    } else {
-        "null".to_string()
-    }
-}
-
-fn serialize_ss_point(pt: &SingleShotPoint) -> String {
-    format!(
-        "{{\"pNoise\":{},\"trials\":{},\"failures\":{},\"remFails\":{},\"logFails\":{},\"failRate\":{},\"wilsonLo\":{},\"wilsonHi\":{},\"meanResOverM\":{},\"maxResOverM\":{},\"meanRawMeasRate\":{},\"meanResMeasRate\":{},\"metaSynViolationRate\":{}}}",
-        fmt_f(pt.p_noise), pt.trials, pt.failures, pt.rem_fails, pt.log_fails,
-        fmt_f(pt.fail_rate), fmt_f(pt.wilson_lo), fmt_f(pt.wilson_hi),
-        fmt_f(pt.mean_res_over_m), fmt_f(pt.max_res_over_m),
-        fmt_f(pt.mean_raw_meas_rate), fmt_f(pt.mean_res_meas_rate),
-        fmt_f(pt.meta_syn_violation_rate)
-    )
-}
-
-fn serialize_mc_point(pt: &McPoint) -> String {
-    format!(
-        "{{\"beta\":{},\"meanAbsM\":{},\"errAbsM\":{},\"susceptibility\":{},\"errSusceptibility\":{},\"binderU4\":{},\"errBinderU4\":{},\"antipodeCorr\":{},\"tauInt\":{},\"nEff\":{},\"hotColdSigma\":{}}}",
-        fmt_f(pt.beta), fmt_f(pt.mean_abs_m), fmt_f(pt.err_abs_m),
-        fmt_f(pt.susceptibility), fmt_f(pt.err_susceptibility),
-        fmt_f(pt.binder_u4), fmt_f(pt.err_binder_u4),
-        fmt_f(pt.antipode_corr), fmt_f(pt.tau_int), fmt_f(pt.n_eff), fmt_f(pt.hot_cold_sigma)
-    )
-}
-
-fn serialize_cayley_report(r: &CayleyQuotientReport) -> String {
-    format!(
-        "{{\"name\":\"{}\",\"order\":{},\"commutatorOrder\":{},\"isNonAbelian\":{},\"bipartite\":{},\"diameter\":{},\"trianglesPerVertex\":{},\"undirected4CyclesPerVertex\":{},\"spurious4CyclesPerVertex\":{},\"b2Size\":{},\"s3Size\":{},\"b3Size\":{},\"b3Collisions\":{},\"exactB2Isomorphism\":{},\"allVerticesVerified\":{}}}",
-        r.name, r.order, r.commutator_order, r.is_non_abelian, r.bipartite, r.diameter,
-        r.triangles_per_vertex, r.undirected_4cycles_per_vertex, r.spurious_4cycles_per_vertex,
-        r.b2_size, r.s3_size, r.b3_size, r.b3_collisions, r.exact_b2_isomorphism, r.all_vertices_verified
-    )
-}
 
 fn run_all(smoke: bool) -> String {
     let t0 = Instant::now();
@@ -3157,225 +3162,44 @@ fn run_all(smoke: bool) -> String {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let ana_rungs_json: Vec<String> = ana.rungs.iter().map(|r| {
-        format!(
-            "{{\"primeQ\":{},\"isQr17ModQ\":{},\"nVertices\":{},\"mBaseTrits\":{},\"rBaseTrits\":{},\"kBaseTrits\":{},\"dClLower\":{},\"n4dTrits\":\"{}\",\"k4dTrits\":\"{}\",\"rate4d\":{},\"d4dLower\":\"{}\",\"cSsBoxSlice\":{},\"cResBoxSlice\":{}}}",
-            r.prime_q, r.is_qr_17_mod_q, r.n_vertices, r.m_base_trits, r.r_base_trits, r.k_base_trits,
-            r.d_cl_lower, r.n_4d_trits, r.k_4d_trits, fmt_f(r.rate_4d), r.d_4d_lower,
-            fmt_f(r.c_ss_box_slice), fmt_f(r.c_res_box_slice)
-        )
-    }).collect();
-
-    let live_cob_json: Vec<String> = live_cob.iter().map(|r| {
-        format!(
-            "{{\"name\":\"{}\",\"primeQ\":{},\"nVertices\":{},\"mTrits\":{},\"samples\":{},\"minPrimalRatio\":{},\"meanPrimalRatio\":{},\"minDualRatio\":{},\"meanDualRatio\":{},\"beatsAnalyticFloors\":{}}}",
-            r.name, r.prime_q, r.n_vertices, r.m_trits, r.samples,
-            fmt_f(r.min_primal_ratio), fmt_f(r.mean_primal_ratio),
-            fmt_f(r.min_dual_ratio), fmt_f(r.mean_dual_ratio), r.beats_analytic_floors
-        )
-    }).collect();
-
-    let ss_rungs_json: Vec<String> = ss4d.rungs.iter().map(|r| {
-        let pts: Vec<String> = r.points.iter().map(serialize_ss_point).collect();
-        format!(
-            "{{\"name\":\"{}\",\"lengthL\":{},\"nData\":{},\"kLogical\":{},\"mZ\":{},\"rZ\":{},\"dSq\":{},\"metaZOrthViolations\":{},\"points\":[{}]}}",
-            r.name, r.length_l, r.n_data, r.k_logical, r.m_z, r.r_z, r.d_sq,
-            r.meta_z_orth_violations, pts.join(",")
-        )
-    }).collect();
-
-    let prime_json: Vec<String> = prime_ladder.iter().map(|e| {
-        format!(
-            "{{\"primeP\":{},\"orthogonalInvolutions\":{},\"commutingPairs\":{},\"oppositePairOrder\":{},\"oppositePairTrace5dModP\":{},\"oppositePairTrace2dModP\":{},\"s0\":{},\"s1\":{},\"s2\":{},\"s3\":{},\"b3Size\":{},\"b3Collisions\":{},\"radius3Exact\":{},\"b4Checked\":{},\"s4\":{},\"b4Size\":{},\"b4Collisions\":{},\"radius4Exact\":{}}}",
-            e.prime_p, e.orthogonal_involutions, e.commuting_pairs, e.opposite_pair_order,
-            e.opposite_pair_trace_5d_mod_p, e.opposite_pair_trace_2d_mod_p,
-            e.s0, e.s1, e.s2, e.s3, e.b3_size, e.b3_collisions, e.radius3_exact,
-            e.b4_checked, e.s4, e.b4_size, e.b4_collisions, e.radius4_exact
-        )
-    }).collect();
-
-    let mc16_json: Vec<String> = mc16k.iter().map(serialize_mc_point).collect();
-    let mc64_json: Vec<String> = mc64k.iter().map(serialize_mc_point).collect();
-    let b3_mc_json: Vec<String> = b3_mc.iter().map(|pt| {
-        format!(
-            "{{\"beta\":{},\"freeCoreAbsM\":{},\"wiredOriginM\":{},\"wiredCoreM\":{},\"wiredMinusFreeCore\":{}}}",
-            fmt_f(pt.beta), fmt_f(pt.free_core_abs_m), fmt_f(pt.wired_origin_m),
-            fmt_f(pt.wired_core_m), fmt_f(pt.wired_minus_free_core)
-        )
-    }).collect();
-
-    let p_grid_json: Vec<String> = ss4d.p_grid.iter().map(|&p| fmt_f(p)).collect();
-    let saw_counts_json: Vec<String> = pinch.saw_4cyc.walk_counts_c1_to_c6.iter().map(|c| c.to_string()).collect();
-
-    format!(
-        "{{\
-\"mode\":\"{}\",\
-\"wallMs\":{},\
-\"part1SingleShotExpander\":{{\
-\"analyticalTower\":{{\
-\"soundnessScope\":\"{}\",\
-\"ramanujanCap\":{},\
-\"alphaClPrimal\":{},\
-\"radiusC0Primal\":{},\
-\"alphaClDual\":{},\
-\"rhoPerpDual\":{},\
-\"cSsBoxSlice\":{},\
-\"cResBoxSlice\":{},\
-\"asymptoticRate4d\":{},\
-\"rungs\":[{}]\
-}},\
-\"liveCoboundaryExpansion\":[{}],\
-\"singleShot4DTower\":{{\
-\"benchmarkFamily\":\"{}\",\
-\"roundsT\":{},\
-\"trialsPerPoint\":{},\
-\"pGrid\":[{}],\
-\"rungs\":[{}],\
-\"noMetaControlL3P020\":{},\
-\"subThresholdCrossingP020\":{},\
-\"superThresholdCrossingP075\":{},\
-\"maxEmpiricalResOverMSubTh\":{}\
-}}\
-}},\
-\"part2Radius3Quotients\":{{\
-\"congruencePrimeLadder\":[{}],\
-\"exactB3BallO5F11\":{{\
-\"nSites\":{},\
-\"undirected4CyclesOrigin\":{},\
-\"undirected6CyclesOrigin\":{},\
-\"commutingTriplesOrigin\":{},\
-\"squaresPerVertex\":24,\
-\"cubesThroughVertex\":96,\
-\"cubesPerVertex\":12,\
-\"plaquettesPerEdge\":{},\
-\"plaquetteAdjacencyDegree\":{}\
-}},\
-\"cayleyG16384\":{},\
-\"cayleyG65536\":{},\
-\"mcIsingG16384\":[{}],\
-\"mcIsingG65536\":[{}],\
-\"mcIsingB3FreeVsWired\":[{}]\
-}},\
-\"part3LoopyBetaFPinch\":{{\
-\"saw4Cyc\":{{\
-\"walkCountsC1ToC6\":[{}],\
-\"lambda4Cyc\":{},\
-\"collatzWielandtUpper\":{},\
-\"betaUBethe\":{},\
-\"betaUSaw4CycLower\":{},\
-\"sawImprovementOverBethe\":{}\
-}},\
-\"u4KernelSpectralUpper\":{},\
-\"hEdgeU4KernelLower\":{},\
-\"isingBetaFkFreeU4KernelUpper\":{},\
-\"potts3BetaFkFreeU4KernelUpper\":{},\
-\"u7SpectralUpper\":{},\
-\"hEdgeCertifiedLower\":{},\
-\"pCBondUpperBs\":{},\
-\"isingBetaFkFreeUpper\":{},\
-\"potts3BetaFkFreeUpper\":{},\
-\"isingLegacyPeierlsV219\":{},\
-\"potts3LegacyPeierlsV219\":{},\
-\"isingFkFreeImprovementFactor\":{},\
-\"potts3FkFreeImprovementFactor\":{},\
-\"plaquetteAdjacencyDegree\":{},\
-\"plaquetteCutsetMu\":{},\
-\"isingPeierlsLroTightened\":{},\
-\"potts3PeierlsLroTightened\":{},\
-\"isingBetaCvm4Cyc\":{},\
-\"isingBetaCvm3CubeQ3\":{},\
-\"isingCvm6CycShift\":{},\
-\"potts3BetaUBethe\":{},\
-\"potts3BetaFkFreeBethe\":{},\
-\"betaSgBetheReference\":{}\
-}}\
-}}\n",
-        mode,
-        fmt_f(wall_ms),
-        ana.soundness_scope,
-        fmt_f(ana.ramanujan_cap),
-        fmt_f(ana.alpha_cl_primal),
-        fmt_f(ana.radius_c0_primal),
-        fmt_f(ana.alpha_cl_dual),
-        fmt_f(ana.rho_perp_dual),
-        fmt_f(ana.c_ss_box_slice),
-        fmt_f(ana.c_res_box_slice),
-        fmt_f(ana.asymptotic_rate_4d),
-        ana_rungs_json.join(","),
-        live_cob_json.join(","),
-        ss4d.benchmark_family,
-        ss4d.rounds_t,
-        ss4d.trials_per_point,
-        p_grid_json.join(","),
-        ss_rungs_json.join(","),
-        serialize_ss_point(&ss4d.no_meta_control_l3_p020),
-        ss4d.sub_threshold_crossing_p020,
-        ss4d.super_threshold_crossing_p075,
-        fmt_f(ss4d.max_empirical_res_over_m_sub_th),
-        prime_json.join(","),
-        b3_ball.n_sites,
-        b3_ball.undirected_4cycles_origin,
-        b3_ball.undirected_6cycles_origin,
-        b3_ball.commuting_triples_origin,
-        b3_ball.plaquettes_per_edge,
-        b3_ball.plaquette_adjacency_degree,
-        serialize_cayley_report(&rep16k),
-        serialize_cayley_report(&rep64k),
-        mc16_json.join(","),
-        mc64_json.join(","),
-        b3_mc_json.join(","),
-        saw_counts_json.join(","),
-        fmt_f(pinch.saw_4cyc.lambda_4cyc),
-        fmt_f(pinch.saw_4cyc.collatz_wielandt_upper),
-        fmt_f(pinch.saw_4cyc.beta_u_bethe),
-        fmt_f(pinch.saw_4cyc.beta_u_saw_4cyc_lower),
-        fmt_f(pinch.saw_4cyc.saw_improvement_over_bethe),
-        fmt_f(pinch.u4_kernel_spectral_upper),
-        fmt_f(pinch.h_edge_u4_kernel_lower),
-        fmt_f(pinch.ising_beta_fk_free_u4_kernel_upper),
-        fmt_f(pinch.potts3_beta_fk_free_u4_kernel_upper),
-        fmt_f(pinch.u7_spectral_upper),
-        fmt_f(pinch.h_edge_certified_lower),
-        fmt_f(pinch.p_c_bond_upper_bs),
-        fmt_f(pinch.ising_beta_fk_free_upper),
-        fmt_f(pinch.potts3_beta_fk_free_upper),
-        fmt_f(pinch.ising_legacy_peierls_v219),
-        fmt_f(pinch.potts3_legacy_peierls_v219),
-        fmt_f(pinch.ising_fk_free_improvement_factor),
-        fmt_f(pinch.potts3_fk_free_improvement_factor),
-        pinch.plaquette_adjacency_degree,
-        fmt_f(pinch.plaquette_cutset_mu),
-        fmt_f(pinch.ising_peierls_lro_tightened),
-        fmt_f(pinch.potts3_peierls_lro_tightened),
-        fmt_f(pinch.ising_beta_cvm_4cyc),
-        fmt_f(pinch.ising_beta_cvm_3cube_q3),
-        fmt_f(pinch.ising_cvm_6cyc_shift),
-        fmt_f(pinch.potts3_beta_u_bethe),
-        fmt_f(pinch.potts3_beta_fk_free_bethe),
-        fmt_f(pinch.beta_sg_bethe_reference),
-    )
+    let payload = json!({
+        "mode": mode,
+        "wallMs": wall_ms,
+        "part1SingleShotExpander": {
+            "analyticalTower": ana,
+            "liveCoboundaryExpansion": live_cob,
+            "singleShot4DTower": ss4d,
+        },
+        "part2Radius3Quotients": {
+            "congruencePrimeLadder": prime_ladder,
+            "exactB3BallO5F11": {
+                "nSites": b3_ball.n_sites,
+                "undirected4CyclesOrigin": b3_ball.undirected_4cycles_origin,
+                "undirected6CyclesOrigin": b3_ball.undirected_6cycles_origin,
+                "commutingTriplesOrigin": b3_ball.commuting_triples_origin,
+                "squaresPerVertex": 24,
+                "cubesThroughVertex": 96,
+                "cubesPerVertex": 12,
+                "plaquettesPerEdge": b3_ball.plaquettes_per_edge,
+                "plaquetteAdjacencyDegree": b3_ball.plaquette_adjacency_degree,
+            },
+            "cayleyG16384": rep16k,
+            "cayleyG65536": rep64k,
+            "mcIsingG16384": mc16k,
+            "mcIsingG65536": mc64k,
+            "mcIsingB3FreeVsWired": b3_mc,
+        },
+        "part3LoopyBetaFPinch": pinch,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize output json")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_path: Option<String> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--smoke" {
-            smoke = true;
-            i += 1;
-        } else if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(args[i + 1].clone());
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
     let json = run_all(smoke);
-    if let Some(p) = out_path {
-        let mut f = File::create(&p).expect("create output json");
-        f.write_all(json.as_bytes()).expect("write output json");
+    if let Some(p) = cli.out {
+        fs::write(&p, json).expect("write output json");
     } else {
         print!("{}", json);
     }

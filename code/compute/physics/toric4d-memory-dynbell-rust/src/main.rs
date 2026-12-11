@@ -1,8 +1,15 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::hermitian_eigenvalues;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -18,89 +25,41 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    let s = format!("{:.12e}", v);
-    if s.starts_with("-0.000000000000e0") {
-        "0.0".to_string()
-    } else {
-        s
-    }
+type C64 = Complex64;
+
+trait C64Ext {
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-fn fmt_fixed(x: f64) -> String {
-    let v = clean_f64(x);
-    let s = format!("{:.10}", v);
-    if s == "-0.0000000000" {
-        "0.0000000000".to_string()
-    } else {
-        s
-    }
-}
-
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -117,7 +76,7 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
             herm_err = diag_im;
         }
         for j in (i + 1)..n {
-            let diff = h_in[i * n + j].sub(h_in[j * n + i].conj()).abs();
+            let diff = (h_in[i * n + j] - h_in[j * n + i].conj()).norm();
             if diff > herm_err {
                 herm_err = diff;
             }
@@ -128,67 +87,13 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
     for i in 0..n {
         a[i * n + i].im = 0.0;
         for j in (i + 1)..n {
-            let avg = a[i * n + j].add(a[j * n + i].conj()).scale(0.5);
+            let avg = (a[i * n + j] + a[j * n + i].conj()) * 0.5;
             a[i * n + j] = avg;
             a[j * n + i] = avg.conj();
         }
     }
 
-    for _sweep in 0..220 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = a[p * n + q];
-                let r = hpq.abs();
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-16 {
-                    continue;
-                }
-                let u = hpq.scale(1.0 / r);
-                let u_conj = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                let su = u.scale(s);
-                let su_conj = u_conj.scale(s);
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let new_kp = akp.scale(c).sub(su_conj.mul(akq));
-                    let new_kq = su.mul(akp).add(akq.scale(c));
-                    a[k * n + p] = new_kp;
-                    a[p * n + k] = new_kp.conj();
-                    a[k * n + q] = new_kq;
-                    a[q * n + k] = new_kq.conj();
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-    }
-
-    let mut evals: Vec<f64> = (0..n).map(|i| a[i * n + i].re).collect();
-    evals.sort_by(|x, y| x.partial_cmp(y).unwrap_or(std::cmp::Ordering::Equal));
+    let evals = hermitian_eigenvalues(n, &a);
     HermEigen { evals, herm_err }
 }
 
@@ -308,35 +213,21 @@ impl SparseRealCsr {
             }
             return;
         }
-        let n_threads = thread::available_parallelism()
-            .map(|n| n.get())
-            .unwrap_or(4)
-            .min(12)
-            .max(1);
-        let chunk = (self.dim + n_threads - 1) / n_threads;
-        thread::scope(|s| {
-            for (t_idx, y_slice) in y.chunks_mut(chunk).enumerate() {
-                let r_start = t_idx * chunk;
-                let row_ptr = &self.row_ptr;
-                let col_idx = &self.col_idx;
-                let vals = &self.vals;
-                s.spawn(move || {
-                    for (local_r, slot) in y_slice.iter_mut().enumerate() {
-                        let r = r_start + local_r;
-                        let mut acc_re = 0.0_f64;
-                        let mut acc_im = 0.0_f64;
-                        let start = row_ptr[r];
-                        let end = row_ptr[r + 1];
-                        for p in start..end {
-                            let c = col_idx[p] as usize;
-                            let v = vals[p];
-                            acc_re += v * x[c].re;
-                            acc_im += v * x[c].im;
-                        }
-                        *slot = C64::new(acc_re, acc_im);
-                    }
-                });
+        let row_ptr = &self.row_ptr;
+        let col_idx = &self.col_idx;
+        let vals = &self.vals;
+        y.par_iter_mut().enumerate().for_each(|(r, slot)| {
+            let mut acc_re = 0.0_f64;
+            let mut acc_im = 0.0_f64;
+            let start = row_ptr[r];
+            let end = row_ptr[r + 1];
+            for p in start..end {
+                let c = col_idx[p] as usize;
+                let v = vals[p];
+                acc_re += v * x[c].re;
+                acc_im += v * x[c].im;
             }
+            *slot = C64::new(acc_re, acc_im);
         });
     }
 
@@ -479,52 +370,29 @@ fn l2_diff(a: &[C64], b: &[C64]) -> f64 {
 // =================================================================================================
 
 mod thermal_memory_4d {
-    use super::{clean_f64, fmt_f64, fmt_fixed};
+    use base::d4::d4_roots_24;
+    use rayon::prelude::*;
+    use serde::Serialize;
     use std::collections::{BTreeMap, HashMap, HashSet, VecDeque};
-    use std::thread;
 
     const FIXED_MC_BASE_SEED: u64 = 0x544d_4234_4454_4f52_u64;
 
-    struct DetRng {
-        s: [u64; 4],
-    }
+    struct DetRng(base::rng::DetRng);
 
     impl DetRng {
-        fn splitmix64(x: &mut u64) -> u64 {
-            *x = x.wrapping_add(0x9e37_79b9_7f4a_7c15);
-            let mut z = *x;
-            z = (z ^ (z >> 30)).wrapping_mul(0xbf58_476d_1ce4_e5b9);
-            z = (z ^ (z >> 27)).wrapping_mul(0x94d0_49bb_1331_11eb);
-            z ^ (z >> 31)
-        }
-
         fn from_fixed_seed(stream_id: u64) -> Self {
-            let mut state = FIXED_MC_BASE_SEED ^ stream_id.wrapping_mul(0x9e37_79b9_7f4a_7c15);
-            let s0 = Self::splitmix64(&mut state);
-            let s1 = Self::splitmix64(&mut state);
-            let s2 = Self::splitmix64(&mut state);
-            let s3 = Self::splitmix64(&mut state);
-            Self {
-                s: [s0, s1, s2, s3],
-            }
+            let seed = FIXED_MC_BASE_SEED ^ stream_id.wrapping_mul(0x9e37_79b9_7f4a_7c15);
+            Self(base::rng::DetRng::from_seed_u64(seed))
         }
 
         #[inline]
         fn next_u64(&mut self) -> u64 {
-            let result = (self.s[1].wrapping_mul(5)).rotate_left(7).wrapping_mul(9);
-            let t = self.s[1] << 17;
-            self.s[2] ^= self.s[0];
-            self.s[3] ^= self.s[1];
-            self.s[1] ^= self.s[2];
-            self.s[0] ^= self.s[3];
-            self.s[2] ^= t;
-            self.s[3] = self.s[3].rotate_left(45);
-            result
+            self.0.next_u64()
         }
 
         #[inline]
         fn next_f64(&mut self) -> f64 {
-            ((self.next_u64() >> 11) as f64) * (1.0 / ((1u64 << 53) as f64))
+            self.0.next_f64()
         }
     }
 
@@ -767,22 +635,7 @@ mod thermal_memory_4d {
     }
 
     fn d4_roots_x() -> [[i32; 4]; 24] {
-        let mut out = [[0i32; 4]; 24];
-        let mut idx = 0usize;
-        for a in 0..4 {
-            for b in (a + 1)..4 {
-                for &sa in &[1i32, -1i32] {
-                    for &sb in &[1i32, -1i32] {
-                        let mut v = [0i32; 4];
-                        v[a] = sa;
-                        v[b] = sb;
-                        out[idx] = v;
-                        idx += 1;
-                    }
-                }
-            }
-        }
-        out
+        d4_roots_24().try_into().expect("24 D_4 roots")
     }
 
     fn x_to_d4_basis(x: [i32; 4]) -> [i32; 4] {
@@ -1717,9 +1570,10 @@ mod thermal_memory_4d {
         }
     }
 
-    #[derive(Clone)]
+    #[derive(Clone, Serialize)]
     pub struct LifetimePoint {
         pub lattice: &'static str,
+        #[serde(rename = "L")]
         pub l: usize,
         pub beta: f64,
         pub n_qubits: usize,
@@ -1756,16 +1610,10 @@ mod thermal_memory_4d {
     where
         F: Fn(u64) -> (usize, bool) + Sync,
     {
-        let mut results = vec![(0usize, false); trials];
-        thread::scope(|s| {
-            for (idx, slot) in results.iter_mut().enumerate() {
-                let f_ref = &f;
-                let sid = seed_offset + (idx as u64) + 1;
-                s.spawn(move || {
-                    *slot = f_ref(sid);
-                });
-            }
-        });
+        let results: Vec<(usize, bool)> = (0..trials)
+            .into_par_iter()
+            .map(|idx| f(seed_offset + (idx as u64) + 1))
+            .collect();
         let total: usize = results.iter().map(|&(t, _)| t).sum();
         let survived: usize = results.iter().filter(|&&(_, surv)| surv).count();
         ((total as f64) / (trials as f64), survived)
@@ -2009,27 +1857,6 @@ mod thermal_memory_4d {
         }
     }
 
-    pub fn format_points_json(pts: &[LifetimePoint]) -> String {
-        let mut out = String::from("[\n");
-        for (idx, p) in pts.iter().enumerate() {
-            let comma = if idx + 1 < pts.len() { "," } else { "" };
-            out.push_str(&format!(
-                "        {{\"lattice\": \"{}\", \"L\": {}, \"beta\": {}, \"n_qubits\": {}, \"trials\": {}, \"survived_trials\": {}, \"max_sweeps\": {}, \"mean_lifetime_sweeps\": {}, \"is_lower_bound\": {}}}{}\n",
-                p.lattice,
-                p.l,
-                fmt_fixed(p.beta),
-                p.n_qubits,
-                p.trials,
-                p.survived_trials,
-                p.max_sweeps,
-                fmt_f64(clean_f64(p.mean_lifetime_sweeps)),
-                p.is_lower_bound,
-                comma
-            ));
-        }
-        out.push_str("      ]");
-        out
-    }
 }
 
 // =================================================================================================
@@ -2039,8 +1866,9 @@ mod thermal_memory_4d {
 mod dynamical_link_bell {
     use super::{
         chebyshev_evolve_csr, clean_f64, hermitian_eigh, l2_diff, norm_sq_vec, two_sum_acc,
-        SparseRealCsr, C64, PI,
+        C64Ext, SparseRealCsr, C64, PI,
     };
+    use serde::Serialize;
     use std::collections::VecDeque;
 
     // ---------------------------------------------------------------------------------------------
@@ -2178,6 +2006,7 @@ mod dynamical_link_bell {
         rho
     }
 
+    #[derive(Serialize)]
     pub struct PartialTraceBellEval {
         pub p_a_up: f64,
         pub p_a_dn: f64,
@@ -2354,6 +2183,7 @@ mod dynamical_link_bell {
     // 2A. Exact 256-Dim 4-Site Square Plaquette Gauss Commutation & TS Cross-Check
     // ---------------------------------------------------------------------------------------------
 
+    #[derive(Serialize)]
     pub struct Plaq4Check {
         pub dim: usize,
         pub j_hop: f64,
@@ -2947,6 +2777,7 @@ mod dynamical_link_bell {
         }
     }
 
+    #[derive(Serialize)]
     pub struct DynBellRunResult {
         pub label: String,
         pub geometry: String,
@@ -3079,6 +2910,7 @@ mod dynamical_link_bell {
     }
 
     // Frozen-link static control (K = 0, links frozen to static |L = 0>)
+    #[derive(Serialize)]
     pub struct FrozenStaticControl {
         pub dim: usize,
         pub t_best: f64,
@@ -3158,6 +2990,7 @@ mod dynamical_link_bell {
     }
 
     // Single-quark Gauss-trapped control (1 dynamical quark + static source charge at origin)
+    #[derive(Serialize)]
     pub struct SingleQuarkControl {
         pub dim: usize,
         pub g_sq: f64,
@@ -3233,6 +3066,7 @@ mod dynamical_link_bell {
     // Spin-dependent dynamical gauge-link dephasing control (explicit H_up != H_dn driving both
     // gauge-field scattering and bipartite spin-gauge coherence collapse V_dyn << 1, complementing
     // Theorem 5 which proves V_dyn <= 0.30 kills CHSH and Eberhard for all 0 < eta <= 1)
+    #[derive(Serialize)]
     pub struct SpinDephasingControl {
         pub dim: usize,
         pub g_sq_up: f64,
@@ -3905,6 +3739,7 @@ mod dynamical_link_bell {
         }
     }
 
+    #[derive(Serialize)]
     pub struct Dyn3DTruncationCheck {
         pub geometry_exact: &'static str,
         pub geometry_trunc: &'static str,
@@ -4066,6 +3901,7 @@ mod dynamical_link_bell {
     // 2E. Live 2-Meson Bound-State Spreading and Contact Stability on Exact Untruncated 4x2 Z_2
     // ---------------------------------------------------------------------------------------------
 
+    #[derive(Serialize)]
     pub struct TwoMesonCollisionResult {
         pub dim: usize,
         pub t_evolve: f64,
@@ -4499,211 +4335,95 @@ mod dynamical_link_bell {
 // JSON ARTIFACT SERIALIZATION & CLI ENTRY POINT
 // =================================================================================================
 
-fn format_bell_json(b: &dynamical_link_bell::PartialTraceBellEval) -> String {
-    format!(
-        "{{\"p_a_up\": {}, \"p_a_dn\": {}, \"c_a_re\": {}, \"c_a_im\": {}, \"p_b_up\": {}, \"p_b_dn\": {}, \"c_b_re\": {}, \"c_b_im\": {}, \"eta_avg\": {}, \"v_dyn\": {}, \"v_dyn_arm_a\": {}, \"s_chsh_zx\": {}, \"s_chsh_xy\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}}}",
-        fmt_f64(b.p_a_up),
-        fmt_f64(b.p_a_dn),
-        fmt_f64(b.c_a_re),
-        fmt_f64(b.c_a_im),
-        fmt_f64(b.p_b_up),
-        fmt_f64(b.p_b_dn),
-        fmt_f64(b.c_b_re),
-        fmt_f64(b.c_b_im),
-        fmt_f64(b.eta_avg),
-        fmt_f64(b.v_dyn),
-        fmt_f64(b.v_dyn_arm_a),
-        fmt_f64(b.s_chsh_zx),
-        fmt_f64(b.s_chsh_xy),
-        fmt_f64(b.j_eberhard_r025),
-        fmt_f64(b.j_eberhard_r005),
-        fmt_f64(b.rho_trace_err),
-        fmt_f64(b.rho_herm_err),
-        fmt_f64(b.rho_min_eig),
-        fmt_f64(b.no_signaling_err)
-    )
-}
-
-fn format_dyn_run_json(r: &dynamical_link_bell::DynBellRunResult) -> String {
-    format!(
-        "{{\"label\": \"{}\", \"geometry\": \"{}\", \"gauge_group\": \"{}\", \"dim\": {}, \"full_gauss_sector_dim\": {}, \"is_truncated_subspace\": {}, \"spin_independent_gauge\": {}, \"g_sq\": {}, \"k_plaq\": {}, \"t_best\": {}, \"norm_err\": {}, \"rev_err\": {}, \"herm_err\": {}, \"s_vn_fg\": {}, \"eta_bound\": {}, \"bell\": {}}}",
-        r.label,
-        r.geometry,
-        r.gauge_group,
-        r.dim,
-        r.full_gauss_sector_dim,
-        r.is_truncated_subspace,
-        r.spin_independent_gauge,
-        fmt_fixed(r.g_sq),
-        fmt_fixed(r.k_plaq),
-        fmt_fixed(r.t_best),
-        fmt_f64(r.norm_err),
-        fmt_f64(r.rev_err),
-        fmt_f64(r.herm_err),
-        fmt_f64(r.s_vn_fg),
-        fmt_f64(r.eta_bound),
-        format_bell_json(&r.bell)
-    )
-}
-
-fn format_dyn3d_trunc_json(t: &dynamical_link_bell::Dyn3DTruncationCheck) -> String {
-    format!(
-        "{{\"geometry_exact\": \"{}\", \"geometry_trunc\": \"{}\", \"g_sq\": {}, \"k_plaq\": {}, \"t_eval\": {}, \"dim_exact\": {}, \"dim_trunc\": {}, \"norm_err_exact\": {}, \"norm_err_trunc\": {}, \"eta_exact\": {}, \"eta_trunc\": {}, \"abs_eta_err\": {}, \"s_chsh_exact\": {}, \"s_chsh_trunc\": {}, \"abs_s_err\": {}}}",
-        t.geometry_exact,
-        t.geometry_trunc,
-        fmt_fixed(t.g_sq),
-        fmt_fixed(t.k_plaq),
-        fmt_fixed(t.t_eval),
-        t.dim_exact,
-        t.dim_trunc,
-        fmt_f64(t.norm_err_exact),
-        fmt_f64(t.norm_err_trunc),
-        fmt_f64(t.eta_exact),
-        fmt_f64(t.eta_trunc),
-        fmt_f64(t.abs_eta_err),
-        fmt_f64(t.s_chsh_exact),
-        fmt_f64(t.s_chsh_trunc),
-        fmt_f64(t.abs_s_err)
-    )
-}
-
 fn build_report_json(
     mode: &str,
     elapsed_sec: f64,
     p1: &thermal_memory_4d::Part1Report,
     p2: &dynamical_link_bell::Part2Report,
 ) -> String {
-    format!(
-        "{{\n  \"module\": \"toric4d-memory-dynbell\",\n  \"mode\": \"{}\",\n  \"elapsed_sec\": {},\n  \"part1_toric4d_thermal_memory\": {{\n    \"z4_chain_complex_d2_d3_violations\": {},\n    \"z4_homology_invariance_violations\": {},\n    \"d4_chain_complex_d2_d3_violations\": {},\n    \"d4_homology_invariance_violations\": {},\n    \"d4_l3_counts\": [{}, {}, {}, {}],\n    \"z4_cold_beta\": {},\n    \"z4_hot_beta\": {},\n    \"z4_cold_growth_ratio\": {},\n    \"z4_vs_2d_ratio\": {},\n    \"z4_vs_3d_ratio\": {},\n    \"d4_cold_beta\": {},\n    \"d4_hot_beta\": {},\n    \"d4_cold_growth_ratio\": {},\n    \"d4_vs_2d_ratio\": {},\n    \"d4_vs_3d_ratio\": {},\n    \"z4_points\": {},\n    \"d4_points\": {},\n    \"ctrl2d_points\": {},\n    \"ctrl3d_points\": {}\n  }},\n  \"part2_dynamical_link_bell\": {{\n    \"plaq4_exact_crosscheck\": {{\n      \"dim\": {},\n      \"j_hop\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"gauss_comm_err\": {},\n      \"bare_gauss_comm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_exp_err\": {},\n      \"p_meson01\": {},\n      \"p_meson02\": {},\n      \"p_meson12\": {},\n      \"p_plaq_flip\": {},\n      \"s_vn_fg\": {}\n    }},\n    \"z2_7x2_gauss_violations\": {},\n    \"gf3_6x2_gauss_violations\": {},\n    \"z2_7x2_conf_g16\": {},\n    \"z2_7x2_conf_g25\": {},\n    \"z2_7x2_unconf_g0\": {},\n    \"z2_open2d_conf\": {},\n    \"z2_open2d_unconf\": {},\n    \"gf3_conf\": {},\n    \"gf3_unconf\": {},\n    \"dyn3d_conf\": {},\n    \"dyn3d_unconf\": {},\n    \"dyn3d_truncation_check\": {},\n    \"frozen_static_control\": {{\n      \"dim\": {},\n      \"t_best\": {},\n      \"eta_static\": {},\n      \"s_vn_fg_static\": {},\n      \"norm_err\": {}\n    }},\n    \"single_quark_control\": {{\n      \"dim\": {},\n      \"g_sq\": {},\n      \"k_plaq\": {},\n      \"t_eval\": {},\n      \"prob_src\": {},\n      \"eta_det\": {},\n      \"norm_err\": {},\n      \"bell\": {}\n    }},\n    \"spin_dephasing_control\": {{\n      \"dim\": {},\n      \"g_sq_up\": {},\n      \"g_sq_dn\": {},\n      \"k_up\": {},\n      \"k_dn\": {},\n      \"t_eval\": {},\n      \"norm_err_max\": {},\n      \"bell\": {}\n    }},\n    \"two_meson_collision\": {{\n      \"dim\": {},\n      \"t_evolve\": {},\n      \"herm_err\": {},\n      \"norm_err\": {},\n      \"rev_err\": {},\n      \"gauss_violations\": {},\n      \"prob_initial\": {},\n      \"prob_adjacent_contact\": {},\n      \"prob_two_bound_mesons\": {},\n      \"mean_flux_links\": {}\n    }}\n  }},\n  \"epistemic_ledger\": {{\n    \"tier_a_theorems\": [\n      \"thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation\",\n      \"thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier\",\n      \"thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime\",\n      \"thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation\",\n      \"thm_tmb_dynamical_flux_tube_eberhard_chsh_window\",\n      \"thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope\"\n    ],\n    \"tier_b_computations\": [\n      \"4D Z^4 and 4D D_4 {{3,3,4,3}} thermally self-correcting toric quantum memory Glauber Monte Carlo vs 2D and 3D constant-barrier collapse controls\",\n      \"Zero-PRNG Chebyshev unitary live dynamical-link Z_2 and GF(3) 2D (exact) and 3D (6x2x2 truncated flux<=2 + 1-plaquette subspace dim=976 of 1,207,959,552, validated against exact 3D 3x2x2 dim=73,728) fermion-gauge meson Bell transport with four negative controls plus a two-meson bound-state stability check\"\n    ],\n    \"tier_c_boundaries\": [\n      \"4D D_4 and Z^4 thermally self-correcting toric quantum memory requires explicit 2-form plaquette stabilizers and thermal/resettable entropy export rather than unmodified closed bare U where 18 of 23 global stabilizers break\",\n      \"Finite-lattice live dynamical-link Z_2 and GF(3) meson Bell transport requires explicit dynamical gauge links (and uses a flux<=2 + 1-plaquette subspace on 3D 6x2x2, benchmarked against exact 3D 3x2x2) and does not yet derive macroscopic 3D+ multi-particle Bell violations from unmodified 0-link bare U\"\n    ]\n  }}\n}}\n",
-        mode,
-        fmt_fixed(elapsed_sec),
-        p1.z4_d2_d3_violations,
-        p1.z4_homology_violations,
-        p1.d4_d2_d3_violations,
-        p1.d4_homology_violations,
-        p1.d4_l3_counts[0],
-        p1.d4_l3_counts[1],
-        p1.d4_l3_counts[2],
-        p1.d4_l3_counts[3],
-        fmt_fixed(p1.z4_cold_beta),
-        fmt_fixed(p1.z4_hot_beta),
-        fmt_f64(p1.z4_cold_growth_ratio),
-        fmt_f64(p1.z4_vs_2d_ratio),
-        fmt_f64(p1.z4_vs_3d_ratio),
-        fmt_fixed(p1.d4_cold_beta),
-        fmt_fixed(p1.d4_hot_beta),
-        fmt_f64(p1.d4_cold_growth_ratio),
-        fmt_f64(p1.d4_vs_2d_ratio),
-        fmt_f64(p1.d4_vs_3d_ratio),
-        thermal_memory_4d::format_points_json(&p1.z4_points),
-        thermal_memory_4d::format_points_json(&p1.d4_points),
-        thermal_memory_4d::format_points_json(&p1.ctrl2d_points),
-        thermal_memory_4d::format_points_json(&p1.ctrl3d_points),
-        p2.plaq4.dim,
-        fmt_fixed(p2.plaq4.j_hop),
-        fmt_fixed(p2.plaq4.g_sq),
-        fmt_fixed(p2.plaq4.k_plaq),
-        fmt_fixed(p2.plaq4.t_evolve),
-        fmt_f64(p2.plaq4.herm_err),
-        fmt_f64(p2.plaq4.gauss_comm_err),
-        fmt_f64(p2.plaq4.bare_gauss_comm_err),
-        fmt_f64(p2.plaq4.norm_err),
-        fmt_f64(p2.plaq4.rev_err),
-        fmt_f64(p2.plaq4.gauss_exp_err),
-        fmt_f64(p2.plaq4.p_meson01),
-        fmt_f64(p2.plaq4.p_meson02),
-        fmt_f64(p2.plaq4.p_meson12),
-        fmt_f64(p2.plaq4.p_plaq_flip),
-        fmt_f64(p2.plaq4.s_vn_fg),
-        p2.z2_7x2_gauss_violations,
-        p2.gf3_6x2_gauss_violations,
-        format_dyn_run_json(&p2.z2_7x2_conf_g16),
-        format_dyn_run_json(&p2.z2_7x2_conf_g25),
-        format_dyn_run_json(&p2.z2_7x2_unconf_g0),
-        format_dyn_run_json(&p2.z2_open2d_conf),
-        format_dyn_run_json(&p2.z2_open2d_unconf),
-        format_dyn_run_json(&p2.gf3_conf),
-        format_dyn_run_json(&p2.gf3_unconf),
-        format_dyn_run_json(&p2.dyn3d_conf),
-        format_dyn_run_json(&p2.dyn3d_unconf),
-        format_dyn3d_trunc_json(&p2.dyn3d_truncation_check),
-        p2.frozen_static.dim,
-        fmt_fixed(p2.frozen_static.t_best),
-        fmt_f64(p2.frozen_static.eta_static),
-        fmt_f64(p2.frozen_static.s_vn_fg_static),
-        fmt_f64(p2.frozen_static.norm_err),
-        p2.single_quark.dim,
-        fmt_fixed(p2.single_quark.g_sq),
-        fmt_fixed(p2.single_quark.k_plaq),
-        fmt_fixed(p2.single_quark.t_eval),
-        fmt_f64(p2.single_quark.prob_src),
-        fmt_f64(p2.single_quark.eta_det),
-        fmt_f64(p2.single_quark.norm_err),
-        format_bell_json(&p2.single_quark.bell),
-        p2.spin_dephasing.dim,
-        fmt_fixed(p2.spin_dephasing.g_sq_up),
-        fmt_fixed(p2.spin_dephasing.g_sq_dn),
-        fmt_fixed(p2.spin_dephasing.k_up),
-        fmt_fixed(p2.spin_dephasing.k_dn),
-        fmt_fixed(p2.spin_dephasing.t_eval),
-        fmt_f64(p2.spin_dephasing.norm_err_max),
-        format_bell_json(&p2.spin_dephasing.bell),
-        p2.two_meson_collision.dim,
-        fmt_fixed(p2.two_meson_collision.t_evolve),
-        fmt_f64(p2.two_meson_collision.herm_err),
-        fmt_f64(p2.two_meson_collision.norm_err),
-        fmt_f64(p2.two_meson_collision.rev_err),
-        p2.two_meson_collision.gauss_violations,
-        fmt_f64(p2.two_meson_collision.prob_initial),
-        fmt_f64(p2.two_meson_collision.prob_adjacent_contact),
-        fmt_f64(p2.two_meson_collision.prob_two_bound_mesons),
-        fmt_f64(p2.two_meson_collision.mean_flux_links)
-    )
+    let part1_json = serde_json::json!({
+        "z4_chain_complex_d2_d3_violations": p1.z4_d2_d3_violations,
+        "z4_homology_invariance_violations": p1.z4_homology_violations,
+        "d4_chain_complex_d2_d3_violations": p1.d4_d2_d3_violations,
+        "d4_homology_invariance_violations": p1.d4_homology_violations,
+        "d4_l3_counts": p1.d4_l3_counts,
+        "z4_cold_beta": clean_f64(p1.z4_cold_beta),
+        "z4_hot_beta": clean_f64(p1.z4_hot_beta),
+        "z4_cold_growth_ratio": clean_f64(p1.z4_cold_growth_ratio),
+        "z4_vs_2d_ratio": clean_f64(p1.z4_vs_2d_ratio),
+        "z4_vs_3d_ratio": clean_f64(p1.z4_vs_3d_ratio),
+        "d4_cold_beta": clean_f64(p1.d4_cold_beta),
+        "d4_hot_beta": clean_f64(p1.d4_hot_beta),
+        "d4_cold_growth_ratio": clean_f64(p1.d4_cold_growth_ratio),
+        "d4_vs_2d_ratio": clean_f64(p1.d4_vs_2d_ratio),
+        "d4_vs_3d_ratio": clean_f64(p1.d4_vs_3d_ratio),
+        "z4_points": &p1.z4_points,
+        "d4_points": &p1.d4_points,
+        "ctrl2d_points": &p1.ctrl2d_points,
+        "ctrl3d_points": &p1.ctrl3d_points,
+    });
+    let part2_json = serde_json::json!({
+        "plaq4_exact_crosscheck": &p2.plaq4,
+        "z2_7x2_gauss_violations": p2.z2_7x2_gauss_violations,
+        "gf3_6x2_gauss_violations": p2.gf3_6x2_gauss_violations,
+        "z2_7x2_conf_g16": &p2.z2_7x2_conf_g16,
+        "z2_7x2_conf_g25": &p2.z2_7x2_conf_g25,
+        "z2_7x2_unconf_g0": &p2.z2_7x2_unconf_g0,
+        "z2_open2d_conf": &p2.z2_open2d_conf,
+        "z2_open2d_unconf": &p2.z2_open2d_unconf,
+        "gf3_conf": &p2.gf3_conf,
+        "gf3_unconf": &p2.gf3_unconf,
+        "dyn3d_conf": &p2.dyn3d_conf,
+        "dyn3d_unconf": &p2.dyn3d_unconf,
+        "dyn3d_truncation_check": &p2.dyn3d_truncation_check,
+        "frozen_static_control": &p2.frozen_static,
+        "single_quark_control": &p2.single_quark,
+        "spin_dephasing_control": &p2.spin_dephasing,
+        "two_meson_collision": &p2.two_meson_collision,
+    });
+    let payload = serde_json::json!({
+        "module": "toric4d-memory-dynbell",
+        "mode": mode,
+        "elapsed_sec": clean_f64(elapsed_sec),
+        "part1_toric4d_thermal_memory": part1_json,
+        "part2_dynamical_link_bell": part2_json,
+        "epistemic_ledger": {
+            "tier_a_theorems": [
+                "thm_tmb_4d_toric_2form_chain_complex_and_stabilizer_commutation",
+                "thm_tmb_4d_macroscopic_energy_barrier_vs_2d_constant_barrier",
+                "thm_tmb_4d_peierls_thermal_threshold_and_exponential_lifetime",
+                "thm_tmb_dynamical_link_gauge_invariant_meson_gauss_commutation",
+                "thm_tmb_dynamical_flux_tube_eberhard_chsh_window",
+                "thm_tmb_tier_c_bare_u_self_correction_and_macro_bell_scope",
+            ],
+            "tier_b_computations": [
+                "4D Z^4 and 4D D_4 {3,3,4,3} thermally self-correcting toric quantum memory Glauber Monte Carlo vs 2D and 3D constant-barrier collapse controls",
+                "Zero-PRNG Chebyshev unitary live dynamical-link Z_2 and GF(3) 2D (exact) and 3D (6x2x2 truncated flux<=2 + 1-plaquette subspace dim=976 of 1,207,959,552, validated against exact 3D 3x2x2 dim=73,728) fermion-gauge meson Bell transport with four negative controls plus a two-meson bound-state stability check",
+            ],
+            "tier_c_boundaries": [
+                "4D D_4 and Z^4 thermally self-correcting toric quantum memory requires explicit 2-form plaquette stabilizers and thermal/resettable entropy export rather than unmodified closed bare U where 18 of 23 global stabilizers break",
+                "Finite-lattice live dynamical-link Z_2 and GF(3) meson Bell transport requires explicit dynamical gauge links (and uses a flux<=2 + 1-plaquette subspace on 3D 6x2x2, benchmarked against exact 3D 3x2x2) and does not yet derive macroscopic 3D+ multi-particle Bell violations from unmodified 0-link bare U",
+            ],
+        },
+    });
+    let mut out = to_pretty_json_deterministic(&payload).expect("serialize toric4d json");
+    out.push('\n');
+    out
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("smoke");
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let is_full = match mode.as_str() {
-        "full" => true,
-        "smoke" => false,
-        other => {
-            eprintln!("Unsupported mode '{}', expected smoke or full", other);
-            std::process::exit(2);
-        }
-    };
+    // Supports --mode, --smoke, --full, --out via RunArgs
+    let args = RunArgs::parse();
+    let is_full = !args.is_smoke(true);
+    let mode = if is_full { "full" } else { "smoke" };
+    let out_path = args.out.map(PathBuf::from);
 
     let t0 = Instant::now();
     let p1 = thermal_memory_4d::run_part1(is_full);
     let p2 = dynamical_link_bell::run_part2(is_full);
     let elapsed_sec = t0.elapsed().as_secs_f64();
 
-    let json = build_report_json(&mode, elapsed_sec, &p1, &p2);
+    let json = build_report_json(mode, elapsed_sec, &p1, &p2);
     let target = out_path.unwrap_or_else(|| PathBuf::from(format!("results-{}.json", mode)));
     if let Some(parent) = target.parent() {
         if !parent.as_os_str().is_empty() {

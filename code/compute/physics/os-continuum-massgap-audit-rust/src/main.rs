@@ -1,12 +1,19 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Formal Osterwalder-Schrader Reconstruction and Conditional Clay Millennium Mass-Gap Audit Engine
 //
-// Zero external crate dependencies (pure Rust std) and 100% zero-PRNG deterministic functional
-// analysis, spectral diagonalization, continuum persistence, countermodel separation, and
-// 3D/4D crossover budget engine accompanying Vibe.OsterwalderSchraderContinuumMassGap.
+// Deterministic (zero-PRNG) functional analysis, spectral diagonalization, continuum persistence,
+// countermodel separation, and 3D/4D crossover budget engine accompanying
+// Vibe.OsterwalderSchraderContinuumMassGap.
 //
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -39,165 +46,28 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x.abs() < 1e-15 || x == 0.0 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.15e}", v);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if m != "smoke" && m != "full" {
+            eprintln!("error: unsupported --mode '{m}'");
+            process::exit(2);
         }
     }
-}
-
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 || x == 0.0 {
-        "0.0".to_string()
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        let s = format!("{:.15e}", x);
-        if s.starts_with("-0.000000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let items: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", items.join(", "))
-}
-
-/// Deterministic symmetric Jacobi eigensolver returning eigenvalues sorted ascending
-/// and corresponding orthonormal eigenvectors stored column-major (`vecs[row * n + col]`).
+/// Deterministic symmetric eigensolver (via `base::linalg::symmetric_eigen_sorted`) returning
+/// eigenvalues sorted ascending and orthonormal eigenvectors stored column-major (`vecs[row * n + col]`).
 fn jacobi_sym_eig(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    assert_eq!(mat.len(), n * n);
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let mag = a[p * n + q].abs();
-                if mag > max_off {
-                    max_off = mag;
-                }
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let nrp = c * arp - s * arq;
-                        let nrq = s * arp + c * arq;
-                        a[r * n + p] = nrp;
-                        a[p * n + r] = nrp;
-                        a[r * n + q] = nrq;
-                        a[q * n + r] = nrq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .expect("finite eigenvalues")
-    });
-    let vals: Vec<f64> = order.iter().map(|&idx| a[idx * n + idx]).collect();
-    let mut vecs = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        for r in 0..n {
-            vecs[r * n + col_new] = v[r * n + col_old];
-        }
-    }
-    (vals, vecs)
+    symmetric_eigen_sorted(n, mat)
 }
 
 fn mat_mul_rect(rows_a: usize, cols_a: usize, cols_b: usize, a: &[f64], b: &[f64]) -> Vec<f64> {
@@ -289,6 +159,7 @@ fn grid_floor_time(t: f64, a: f64) -> (u64, f64) {
     (n, (n as f64) * a)
 }
 
+#[derive(Serialize)]
 struct SelfTestsResult {
     all_passed: bool,
     zero_prng: bool,
@@ -378,6 +249,7 @@ fn run_self_tests() -> SelfTestsResult {
 // 3. PART 1: OS REFLECTION-POSITIVITY CLOSED CONE & HILBERT QUOTIENT V / N_K RANK AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct GramConvergenceRow {
     k: usize,
     a_k: f64,
@@ -388,6 +260,7 @@ struct GramConvergenceRow {
     psd_holds: bool,
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     n_slices: usize,
     time_slices: Vec<f64>,
@@ -646,6 +519,7 @@ fn run_part1(mode: RunMode) -> Part1Result {
 // 4. PART 2: UNIFORM LATTICE-TO-CONTINUUM PERSISTENCE & OS LOG-CONVEXITY / M_EFF AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 struct GridScalingRow {
     k: usize,
     a_k: f64,
@@ -656,6 +530,7 @@ struct GridScalingRow {
     all_envelopes_hold: bool,
 }
 
+#[derive(Serialize)]
 struct TimeSampleRow {
     t: f64,
     s_cont: f64,
@@ -665,6 +540,7 @@ struct TimeSampleRow {
     finest_abs_err: f64,
 }
 
+#[derive(Serialize)]
 struct EffMassRow {
     t: f64,
     delta: f64,
@@ -674,6 +550,7 @@ struct EffMassRow {
     excess_above_m: f64,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     weights: Vec<f64>,
     energies: Vec<f64>,
@@ -828,6 +705,7 @@ fn run_part2(mode: RunMode) -> Part2Result {
 // 5. PART 3: COUNTERMODEL SEPARATION AUDIT (U(1) POWER-LAW VS TRIVIAL COLLAPSE FAMILIES)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct U1CrossingRow {
     trial_mass_m: f64,
     t_root: f64,
@@ -838,6 +716,7 @@ struct U1CrossingRow {
     gap_violated: bool,
 }
 
+#[derive(Serialize)]
 struct U1EffMassRow {
     t: f64,
     g_u1: f64,
@@ -845,6 +724,7 @@ struct U1EffMassRow {
     m_eff_discrete: f64,
 }
 
+#[derive(Serialize)]
 struct CollapseRow {
     k: usize,
     a_k: f64,
@@ -855,6 +735,7 @@ struct CollapseRow {
     mass_collapse_m_phys: f64,
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     u1_gram_dim: usize,
     u1_gram_lambda_min: f64,
@@ -1020,6 +901,7 @@ fn run_part3(mode: RunMode) -> Part3Result {
 // 6. PART 4: CONTINUUM SCALING & CROSSOVER LEDGER (3D SUPER-RENORMALIZABLE VS 4D MARGINAL)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct CrossoverBudgetEntry {
     name: &'static str,
     dim: usize,
@@ -1042,6 +924,7 @@ struct CrossoverBudgetEntry {
     m_cond_2loop: f64,
 }
 
+#[derive(Serialize)]
 struct Part4Result {
     entries: Vec<CrossoverBudgetEntry>,
     clay_millennium_proved: bool,
@@ -1150,210 +1033,32 @@ fn build_json(
     p3: &Part3Result,
     p4: &Part4Result,
 ) -> String {
-    let p1_conv: Vec<String> = p1
-        .convergence_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"k\": {},\n        \"a_k\": {},\n        \"lambda_min\": {},\n        \"lambda_max\": {},\n        \"frob_dist_to_cont\": {},\n        \"numerical_rank\": {},\n        \"psd_holds\": {}\n      }}",
-                r.k,
-                fmt_f64(r.a_k),
-                fmt_f64(r.lambda_min),
-                fmt_f64(r.lambda_max),
-                fmt_f64(r.frob_dist_to_cont),
-                r.numerical_rank,
-                r.psd_holds,
-            )
-        })
-        .collect();
-
-    let p2_grid: Vec<String> = p2
-        .grid_scaling_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"k\": {},\n        \"a_k\": {},\n        \"max_abs_err\": {},\n        \"lipschitz_bound\": {},\n        \"max_err_over_a_k\": {},\n        \"all_brackets_hold\": {},\n        \"all_envelopes_hold\": {}\n      }}",
-                r.k,
-                fmt_f64(r.a_k),
-                fmt_f64(r.max_abs_err),
-                fmt_f64(r.lipschitz_bound),
-                fmt_f64(r.max_err_over_a_k),
-                r.all_brackets_hold,
-                r.all_envelopes_hold,
-            )
-        })
-        .collect();
-
-    let p2_samples: Vec<String> = p2
-        .finest_time_samples
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"t\": {},\n        \"s_cont\": {},\n        \"exp_envelope\": {},\n        \"finest_t_grid\": {},\n        \"finest_s_lat\": {},\n        \"finest_abs_err\": {}\n      }}",
-                fmt_f64(r.t),
-                fmt_f64(r.s_cont),
-                fmt_f64(r.exp_envelope),
-                fmt_f64(r.finest_t_grid),
-                fmt_f64(r.finest_s_lat),
-                fmt_f64(r.finest_abs_err),
-            )
-        })
-        .collect();
-
-    let p2_meff: Vec<String> = p2
-        .eff_mass_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"t\": {},\n        \"delta\": {},\n        \"s_t\": {},\n        \"s_t_plus_delta\": {},\n        \"m_eff\": {},\n        \"excess_above_m\": {}\n      }}",
-                fmt_f64(r.t),
-                fmt_f64(r.delta),
-                fmt_f64(r.s_t),
-                fmt_f64(r.s_t_plus_delta),
-                fmt_f64(r.m_eff),
-                fmt_f64(r.excess_above_m),
-            )
-        })
-        .collect();
-
-    let p3_meff: Vec<String> = p3
-        .u1_eff_mass_decay
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"t\": {},\n        \"g_u1\": {},\n        \"m_eff_inst\": {},\n        \"m_eff_discrete\": {}\n      }}",
-                fmt_f64(r.t),
-                fmt_f64(r.g_u1),
-                fmt_f64(r.m_eff_inst),
-                fmt_f64(r.m_eff_discrete),
-            )
-        })
-        .collect();
-
-    let p3_cross: Vec<String> = p3
-        .u1_crossing_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"trial_mass_m\": {},\n        \"t_root\": {},\n        \"t_cross\": {},\n        \"g_u1_at_cross\": {},\n        \"exp_bound_at_cross\": {},\n        \"ratio_g_over_exp\": {},\n        \"gap_violated\": {}\n      }}",
-                fmt_f64(r.trial_mass_m),
-                fmt_f64(r.t_root),
-                fmt_f64(r.t_cross),
-                fmt_f64_exact(r.g_u1_at_cross),
-                fmt_f64_exact(r.exp_bound_at_cross),
-                fmt_f64(r.ratio_g_over_exp),
-                r.gap_violated,
-            )
-        })
-        .collect();
-
-    let p3_collapse: Vec<String> = p3
-        .collapse_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"k\": {},\n        \"a_k\": {},\n        \"amp_collapse_at_0\": {},\n        \"amp_collapse_at_1\": {},\n        \"mass_collapse_at_0\": {},\n        \"mass_collapse_at_0p1\": {},\n        \"mass_collapse_m_phys\": {}\n      }}",
-                r.k,
-                fmt_f64(r.a_k),
-                fmt_f64(r.amp_collapse_at_0),
-                fmt_f64(r.amp_collapse_at_1),
-                fmt_f64(r.mass_collapse_at_0),
-                fmt_f64_exact(r.mass_collapse_at_0p1),
-                fmt_f64(r.mass_collapse_m_phys),
-            )
-        })
-        .collect();
-
-    let p4_entries: Vec<String> = p4
-        .entries
-        .iter()
-        .map(|e| {
-            format!(
-                "      {{\n        \"name\": \"{}\",\n        \"dim\": {},\n        \"n_colors\": {},\n        \"scaling_regime\": \"{}\",\n        \"beta_ir\": {},\n        \"beta_uv\": {},\n        \"b0\": {},\n        \"b1\": {},\n        \"c0\": {},\n        \"l_star\": {},\n        \"delta_beta_per_dyadic_1loop\": {},\n        \"ln_scale_ratio_1loop\": {},\n        \"k_bridge_1loop\": {},\n        \"l_max_1loop\": {},\n        \"m_cond_1loop\": {},\n        \"ln_scale_ratio_2loop\": {},\n        \"k_bridge_2loop\": {},\n        \"l_max_2loop\": {},\n        \"m_cond_2loop\": {}\n      }}",
-                e.name,
-                e.dim,
-                e.n_colors,
-                e.scaling_regime,
-                fmt_f64(e.beta_ir),
-                fmt_f64(e.beta_uv),
-                fmt_f64(e.b0),
-                fmt_f64(e.b1),
-                fmt_f64(e.c0),
-                fmt_f64(e.l_star),
-                fmt_f64(e.delta_beta_per_dyadic_1loop),
-                fmt_f64(e.ln_scale_ratio_1loop),
-                e.k_bridge_1loop,
-                fmt_f64(e.l_max_1loop),
-                fmt_f64(e.m_cond_1loop),
-                fmt_f64(e.ln_scale_ratio_2loop),
-                e.k_bridge_2loop,
-                fmt_f64(e.l_max_2loop),
-                fmt_f64(e.m_cond_2loop),
-            )
-        })
-        .collect();
-
-    format!(
-        "{{\n  \"schema\": \"os-continuum-massgap-audit-v1\",\n  \"mode\": \"{}\",\n  \"total_elapsed_sec\": {},\n  \"self_tests\": {{\n    \"all_passed\": {},\n    \"zero_prng\": {},\n    \"jacobi_recon_err\": {},\n    \"jacobi_orth_err\": {},\n    \"grid_bracketing_violations\": {},\n    \"gauss_legendre_4pt_weight_err\": {}\n  }},\n  \"part1_os_rp_cone_and_quotient\": {{\n    \"n_slices\": {},\n    \"time_slices\": {},\n    \"null_threshold\": {},\n    \"k_cont_lambda_min\": {},\n    \"k_cont_lambda_max\": {},\n    \"k_cont_eigenvalues\": {},\n    \"quotient_dim\": {},\n    \"nullspace_dim\": {},\n    \"quotient_lambda_min\": {},\n    \"max_null_vector_residual\": {},\n    \"dt_step\": {},\n    \"os_symmetry_err\": {},\n    \"nullspace_semigroup_leak\": {},\n    \"nullspace_nontrivial_action_norm\": {},\n    \"t_quot_dt_eigenvalues\": {},\n    \"t_quot_dt_expected_eigenvalues\": {},\n    \"t_quot_dt_spec_max_err\": {},\n    \"t_quot_dt_op_norm\": {},\n    \"exp_minus_m_dt\": {},\n    \"semigroup_composition_err\": {},\n    \"convergence_rows\": [\n{}\n    ]\n  }},\n  \"part2_continuum_persistence_and_log_convexity\": {{\n    \"weights\": {},\n    \"energies\": {},\n    \"mass_gap_m\": {},\n    \"amplitude_c\": {},\n    \"lipschitz_const\": {},\n    \"physical_times\": {},\n    \"grid_scaling_rows\": [\n{}\n    ],\n    \"finest_time_samples\": [\n{}\n    ],\n    \"log_convexity_pairs_checked\": {},\n    \"log_convexity_min_gap_all\": {},\n    \"log_convexity_min_gap_distinct\": {},\n    \"all_log_convex\": {},\n    \"eff_mass_delta\": {},\n    \"eff_mass_rows\": [\n{}\n    ],\n    \"eff_mass_strictly_decreasing\": {},\n    \"eff_mass_all_above_m\": {}\n  }},\n  \"part3_countermodel_separation\": {{\n    \"u1_gram_dim\": {},\n    \"u1_gram_lambda_min\": {},\n    \"u1_gram_lambda_max\": {},\n    \"u1_quad_intervals\": {},\n    \"u1_quad_e_max\": {},\n    \"u1_quad_frob_err\": {},\n    \"u1_quad_lambda_min\": {},\n    \"u1_eff_mass_decay\": [\n{}\n    ],\n    \"u1_crossing_rows\": [\n{}\n    ],\n    \"all_trial_masses_violated\": {},\n    \"collapse_rows\": [\n{}\n    ]\n  }},\n  \"part4_continuum_scaling_and_crossover_ledger\": {{\n    \"entries\": [\n{}\n    ],\n    \"clay_millennium_proved\": {}\n  }},\n  \"epistemic_boundaries\": {{\n    \"os_rp_closed_cone_proved\": true,\n    \"hilbert_quotient_pos_def_proved\": true,\n    \"transfer_semigroup_descent_proved\": true,\n    \"os_log_convexity_and_meff_mono_proved\": true,\n    \"uniform_gap_inheritance_proved\": true,\n    \"subsequential_compactness_proved\": true,\n    \"conditional_clay_reduction_proved\": true,\n    \"hypothesis_independence_proved\": true,\n    \"uniform_uv_stability_proved_unconditionally\": false,\n    \"crossover_bridge_proved_unconditionally\": false,\n    \"clay_millennium_proved\": false,\n    \"proved_in_tier_a\": \"OS reflection-positivity closed cone, strictly positive-definite Hilbert quotient V / N_K, transfer-semigroup descent, OS log-convexity and effective-mass monotonicity, uniform lattice-to-continuum floor-grid gap inheritance, Bolzano-Weierstrass diagonal compactness, Master Conditional Clay Reduction Theorem, and strict hypothesis independence countermodels\",\n    \"remaining_analytic_gap\": \"Proving OsrUniformUVStability and OsrCrossoverBridge unconditionally for 4D continuum SU(N) Yang-Mills theory remains open\"\n  }}\n}}\n",
-        mode.as_str(),
-        fmt_f64(elapsed_sec),
-        st.all_passed,
-        st.zero_prng,
-        fmt_f64(st.jacobi_recon_err),
-        fmt_f64(st.jacobi_orth_err),
-        st.grid_bracketing_violations,
-        fmt_f64(st.gauss_legendre_4pt_weight_err),
-        p1.n_slices,
-        fmt_f64_vec(&p1.time_slices),
-        fmt_f64(p1.null_threshold),
-        fmt_f64(p1.k_cont_lambda_min),
-        fmt_f64(p1.k_cont_lambda_max),
-        fmt_f64_vec(&p1.k_cont_eigenvalues),
-        p1.quotient_dim,
-        p1.nullspace_dim,
-        fmt_f64(p1.quotient_lambda_min),
-        fmt_f64(p1.max_null_vector_residual),
-        fmt_f64(p1.dt_step),
-        fmt_f64(p1.os_symmetry_err),
-        fmt_f64(p1.nullspace_semigroup_leak),
-        fmt_f64(p1.nullspace_nontrivial_action_norm),
-        fmt_f64_vec(&p1.t_quot_dt_eigenvalues),
-        fmt_f64_vec(&p1.t_quot_dt_expected_eigenvalues),
-        fmt_f64(p1.t_quot_dt_spec_max_err),
-        fmt_f64(p1.t_quot_dt_op_norm),
-        fmt_f64(p1.exp_minus_m_dt),
-        fmt_f64(p1.semigroup_composition_err),
-        p1_conv.join(",\n"),
-        fmt_f64_vec(&p2.weights),
-        fmt_f64_vec(&p2.energies),
-        fmt_f64(p2.mass_gap_m),
-        fmt_f64(p2.amplitude_c),
-        fmt_f64(p2.lipschitz_const),
-        fmt_f64_vec(&p2.physical_times),
-        p2_grid.join(",\n"),
-        p2_samples.join(",\n"),
-        p2.log_convexity_pairs_checked,
-        fmt_f64(p2.log_convexity_min_gap_all),
-        fmt_f64(p2.log_convexity_min_gap_distinct),
-        p2.all_log_convex,
-        fmt_f64(p2.eff_mass_delta),
-        p2_meff.join(",\n"),
-        p2.eff_mass_strictly_decreasing,
-        p2.eff_mass_all_above_m,
-        p3.u1_gram_dim,
-        fmt_f64_exact(p3.u1_gram_lambda_min),
-        fmt_f64(p3.u1_gram_lambda_max),
-        p3.u1_quad_intervals,
-        fmt_f64(p3.u1_quad_e_max),
-        fmt_f64_exact(p3.u1_quad_frob_err),
-        fmt_f64_exact(p3.u1_quad_lambda_min),
-        p3_meff.join(",\n"),
-        p3_cross.join(",\n"),
-        p3.all_trial_masses_violated,
-        p3_collapse.join(",\n"),
-        p4_entries.join(",\n"),
-        p4.clay_millennium_proved,
-    )
+    let report = serde_json::json!({
+        "schema": "os-continuum-massgap-audit-v1",
+        "mode": mode.as_str(),
+        "total_elapsed_sec": elapsed_sec,
+        "self_tests": st,
+        "part1_os_rp_cone_and_quotient": p1,
+        "part2_continuum_persistence_and_log_convexity": p2,
+        "part3_countermodel_separation": p3,
+        "part4_continuum_scaling_and_crossover_ledger": p4,
+        "epistemic_boundaries": {
+            "os_rp_closed_cone_proved": true,
+            "hilbert_quotient_pos_def_proved": true,
+            "transfer_semigroup_descent_proved": true,
+            "os_log_convexity_and_meff_mono_proved": true,
+            "uniform_gap_inheritance_proved": true,
+            "subsequential_compactness_proved": true,
+            "conditional_clay_reduction_proved": true,
+            "hypothesis_independence_proved": true,
+            "uniform_uv_stability_proved_unconditionally": false,
+            "crossover_bridge_proved_unconditionally": false,
+            "clay_millennium_proved": false,
+            "proved_in_tier_a": "OS reflection-positivity closed cone, strictly positive-definite Hilbert quotient V / N_K, transfer-semigroup descent, OS log-convexity and effective-mass monotonicity, uniform lattice-to-continuum floor-grid gap inheritance, Bolzano-Weierstrass diagonal compactness, Master Conditional Clay Reduction Theorem, and strict hypothesis independence countermodels",
+            "remaining_analytic_gap": "Proving OsrUniformUVStability and OsrCrossoverBridge unconditionally for 4D continuum SU(N) Yang-Mills theory remains open"
+        }
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {
@@ -1472,9 +1177,9 @@ mod tests {
 
     #[test]
     fn test_clean_json_formatting_no_neg_zero() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-18), "0.0");
-        assert_eq!(fmt_f64_exact(-0.0), "0.0");
+        let neg_zero_json = to_pretty_json_deterministic(&serde_json::json!({ "z": -0.0_f64 }))
+            .expect("serialize neg zero");
+        assert!(!neg_zero_json.contains("-0.0"));
         let st = run_self_tests();
         assert!(st.all_passed);
         let p1 = run_part1(RunMode::Smoke);

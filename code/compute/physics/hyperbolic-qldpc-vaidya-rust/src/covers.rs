@@ -6,6 +6,8 @@ use crate::gf3_core::{
     EdgeDisjointSchedule, GF3SpanScratch, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph,
     SerialBpWorkspace, Vec4, ZPhi,
 };
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
 use std::thread;
 use std::time::Instant;
@@ -1696,6 +1698,7 @@ pub fn build_right_angled_120cell_manifold(
 // 4. EXACT HOMOLOGY, SYSTOLIC DISTANCE & SCALING EXPONENT AUDIT
 // =================================================================================================
 
+#[derive(Serialize)]
 pub struct CoverAuditResult {
     pub name: String,
     pub family: String,
@@ -1704,10 +1707,13 @@ pub struct CoverAuditResult {
     pub cover_degree: usize,
     pub involution_count: usize,
     pub min_nontrivial_order: usize,
+    #[serde(rename = "f_vector")]
     pub f: [usize; 5],
     pub chi: i64,
     pub chi_multiplicative_ok: bool,
+    #[serde(rename = "z_chain_defects")]
     pub z_defects: [usize; 3],
+    #[serde(rename = "gf3_chain_defects")]
     pub gf3_defects: [usize; 3],
     pub betti_gf3: [usize; 5],
     pub poincare_duality_ok: bool,
@@ -2424,7 +2430,7 @@ impl CompactCircuitCode {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct CompactCircuitStats {
     pub name: String,
     pub n: usize,
@@ -2432,13 +2438,15 @@ pub struct CompactCircuitStats {
     pub p: f64,
     pub rounds: usize,
     pub trials: usize,
+    #[serde(rename = "fail_x")]
     pub fail_x_sector: usize,
-    pub fail_z_sector: usize,
-    pub fail_any: usize,
     pub rate_x: f64,
     pub ci_x: [f64; 2],
+    #[serde(rename = "fail_z")]
+    pub fail_z_sector: usize,
     pub rate_z: f64,
     pub ci_z: [f64; 2],
+    pub fail_any: usize,
     pub rate_any: f64,
     pub ci_any: [f64; 2],
     pub violated_mx_after_repair: usize,
@@ -2458,16 +2466,20 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
         .map(|n| n.get().min(10))
         .unwrap_or(4);
     let chunk = (trials + n_threads - 1) / n_threads;
-
-    let partial: Vec<(usize, usize, usize, usize, usize, usize, usize)> = thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for tid in 0..n_threads {
+    let ranges: Vec<(usize, usize)> = (0..n_threads)
+        .filter_map(|tid| {
             let start = tid * chunk;
             if start >= trials {
-                break;
+                None
+            } else {
+                Some((start, (start + chunk).min(trials)))
             }
-            let end = (start + chunk).min(trials);
-            handles.push(scope.spawn(move || {
+        })
+        .collect();
+
+    let partial: Vec<(usize, usize, usize, usize, usize, usize, usize)> = ranges
+        .into_par_iter()
+        .map(|(start, end)| {
                 let mut ws_mx = MetaBpWorkspace::new(&code.mx);
                 let mut ws_mz = MetaBpWorkspace::new(&code.mz);
                 let mut ws_hx = SerialBpWorkspace::new(&code.hx);
@@ -2817,10 +2829,8 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
                     }
                 }
                 (fail_x, fail_z, fail_any, viol_mx, viol_mz, hooks_x, hooks_z)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+        })
+        .collect();
 
     let mut fail_x = 0usize;
     let mut fail_z = 0usize;
@@ -2863,19 +2873,22 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub struct Toric2DCircuitStats {
+    #[serde(rename = "L")]
     pub l: usize,
     pub p: f64,
     pub trials: usize,
     pub rounds: usize,
+    #[serde(rename = "fail_x")]
     pub fail_x_sector: usize,
-    pub fail_z_sector: usize,
-    pub fail_any: usize,
     pub rate_x: f64,
     pub ci_x: [f64; 2],
+    #[serde(rename = "fail_z")]
+    pub fail_z_sector: usize,
     pub rate_z: f64,
     pub ci_z: [f64; 2],
+    pub fail_any: usize,
     pub rate_any: f64,
     pub ci_any: [f64; 2],
 }

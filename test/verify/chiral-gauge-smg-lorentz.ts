@@ -58,6 +58,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2248,27 +2249,8 @@ function gate5StaticLeanAudit(): void {
 }
 
 // =================================================================================================
-// GATE 6: ZERO-DEP CARGO, ZERO-PRNG RUST, 23-RULE HYGIENE & RESOURCE BUDGETS
+// GATE 6: CURATED CARGO, ZERO-PRNG RUST, 23-RULE HYGIENE & RESOURCE BUDGETS
 // =================================================================================================
-
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const trimmed = rawLine.replace(/#.*$/, '').trim()
-    if (trimmed.length === 0) continue
-    if (trimmed.startsWith('[')) {
-      inDeps =
-        trimmed === '[dependencies]' ||
-        trimmed === '[dev-dependencies]' ||
-        trimmed === '[build-dependencies]'
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`Forbidden external Cargo dependency entry: ${trimmed}`)
-    }
-  }
-}
 
 function extractLineComments(src: string): string {
   const out: string[] = []
@@ -2290,7 +2272,7 @@ function gate6HygieneAndBudgets(rawArtifact: string, artifactPath: string): void
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],

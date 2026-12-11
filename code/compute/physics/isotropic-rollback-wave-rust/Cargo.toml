@@ -1,12 +1,11 @@
 [package]
 name = "isotropic-rollback-wave-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Zero-snapshot exact-arithmetic D_4 O(a^4) isotropic reversible wave engine and multiplayer rollback netcode benchmark"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+serde.workspace = true
+serde_json.workspace = true

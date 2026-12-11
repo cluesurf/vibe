@@ -1,3 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::{Parser, ValueEnum};
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::HashSet;
 use std::env;
 use std::f64::consts::PI;
@@ -38,11 +47,11 @@ use std::thread;
 //   Part 5: Explicit 41-item physics domain ledger classified into four disjoint categories
 //           (6 + 20 + 11 + 4 = 41) with counts derived directly from the ledger table.
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
+// 100% deterministic, zero PRNGs, powered by base + curated pure-Rust crates.
 // CLI: --mode smoke|full [--out <path>] [--threads <n>]
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, ValueEnum)]
 enum RunMode {
     Smoke,
     Full,
@@ -57,6 +66,16 @@ impl RunMode {
     }
 }
 
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, value_enum)]
+    mode: RunMode,
+    #[arg(long)]
+    out: Option<String>,
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
 struct Config {
     mode: RunMode,
     out_path: String,
@@ -64,68 +83,21 @@ struct Config {
 }
 
 fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads_override: Option<usize> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires an argument (smoke|full)".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!(
-                            "error: invalid --mode '{other}', expected 'smoke' or 'full'"
-                        ));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --threads requires a positive integer".to_string());
-                }
-                i += 1;
-                match args[i].parse::<usize>() {
-                    Ok(n) if n >= 1 => threads_override = Some(n),
-                    _ => {
-                        return Err(format!("error: invalid --threads value '{}'", args[i]));
-                    }
-                }
-            }
-            unknown => {
-                return Err(format!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full [--out <path>] [--threads <n>]"
-                ));
-            }
-        }
-        i += 1;
-    }
-
-    let mode = mode.ok_or_else(|| "error: missing required --mode smoke|full".to_string())?;
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let parsed = CliArgs::try_parse_from(args).map_err(|err| err.to_string())?;
+    let threads = match parsed.threads {
+        Some(0) => return Err("error: invalid --threads value '0'".to_string()),
+        Some(n) => n,
+        None => thread::available_parallelism()
+            .map(|n| n.get())
+            .unwrap_or(4)
+            .max(1),
+    };
+    let out_path = parsed.out.unwrap_or_else(|| match parsed.mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    let default_threads = thread::available_parallelism()
-        .map(|n| n.get())
-        .unwrap_or(4);
-    let threads = threads_override.unwrap_or(default_threads).max(1);
-
     Ok(Config {
-        mode,
+        mode: parsed.mode,
         out_path,
         threads,
     })
@@ -143,72 +115,40 @@ fn parse_args() -> Config {
 }
 
 // =================================================================================================
-// COMPLEX ARITHMETIC & JSON FORMATTING HELPERS
+// COMPLEX ARITHMETIC ADAPTER (num_complex::Complex64)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
-    }
-
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self::new(theta.cos(), theta.sin())
+        Complex64::cis(theta)
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float encountered in JSON output");
-    let clean = if x == 0.0 { 0.0 } else { x };
-    format!("{clean:?}")
-}
-
-fn fmt_usize_vec(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // =================================================================================================
@@ -674,6 +614,7 @@ fn mat4_frob_norm_diff(a: &[[C64; 4]; 4], b: &[[C64; 4]; 4]) -> f64 {
     sum_sq.sqrt()
 }
 
+#[derive(Serialize)]
 struct QecClassificationResult {
     hc_bulk_total_stabilizers: usize,
     m_pair_preserved: usize,
@@ -1057,6 +998,7 @@ fn compute_parities_216(sites: &[Dock9]) -> [u8; 216] {
     par
 }
 
+#[derive(Serialize)]
 struct FiniteDensityObstructionResult {
     k2_positive_control_active_docks: usize,
     k2_positive_control_mpair_offdiag_prob: f64,
@@ -1660,12 +1602,14 @@ fn conjugate_oct_gauge(u: &[[C64; 6]; 6], chi: &[u8; 6]) -> [[C64; 6]; 6] {
     out
 }
 
+#[derive(Serialize)]
 struct ZnGapEntry {
     n: usize,
     gap: f64,
     upper_bound: f64,
 }
 
+#[derive(Serialize)]
 struct OctahedronGaugeResult {
     vertices: usize,
     edges: usize,
@@ -1721,59 +1665,54 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
     let d1_ref = &oct.d1;
     let d2_ref = &oct.d2;
 
-    let bianchi_sum_mod3_max_err: u8 = thread::scope(|scope| {
-        let mut handles = Vec::with_capacity(n_workers);
-        for w in 0..n_workers {
-            let start = w * chunk_size;
-            let end = ((w + 1) * chunk_size).min(num_configs);
-            if start >= end {
-                continue;
-            }
-            handles.push(scope.spawn(move || {
-                let mut local_max_err = 0u8;
-                for idx in start..end {
-                    let code = if idx < 729 {
-                        idx as u64
-                    } else {
-                        ((idx as u64) * stride) % total_gf3_12
-                    };
-                    let a = decode_gf3_12(code);
-                    let b = compute_face_fluxes(d2_ref, &a);
-                    let bianchi_sum = (b.iter().map(|&x| x as usize).sum::<usize>() % 3) as u8;
-                    if bianchi_sum > local_max_err {
-                        local_max_err = bianchi_sum;
-                    }
-                    // Verify exact gauge invariance of B under all 6 vertex gauge shifts s in {1, 2}.
-                    for v in 0..6 {
-                        for shift in [1u8, 2u8] {
-                            let mut a_shifted = a;
-                            for e in 0..12 {
-                                let d1_ve = d1_ref[v][e];
-                                if d1_ve != 0 {
-                                    let delta = (3 - ((d1_ve * shift) % 3)) % 3;
-                                    a_shifted[e] = (a_shifted[e] + delta) % 3;
+    let bianchi_sum_mod3_max_err: u8 = rayon::ThreadPoolBuilder::new()
+        .num_threads(n_workers)
+        .build()
+        .expect("rayon thread pool build failed")
+        .install(|| {
+            (0..n_workers)
+                .into_par_iter()
+                .map(|w| {
+                    let start = w * chunk_size;
+                    let end = ((w + 1) * chunk_size).min(num_configs);
+                    let mut local_max_err = 0u8;
+                    for idx in start..end {
+                        let code = if idx < 729 {
+                            idx as u64
+                        } else {
+                            ((idx as u64) * stride) % total_gf3_12
+                        };
+                        let a = decode_gf3_12(code);
+                        let b = compute_face_fluxes(d2_ref, &a);
+                        let bianchi_sum =
+                            (b.iter().map(|&x| x as usize).sum::<usize>() % 3) as u8;
+                        if bianchi_sum > local_max_err {
+                            local_max_err = bianchi_sum;
+                        }
+                        // Verify exact gauge invariance of B under all 6 vertex gauge shifts s in {1, 2}.
+                        for v in 0..6 {
+                            for shift in [1u8, 2u8] {
+                                let mut a_shifted = a;
+                                for e in 0..12 {
+                                    let d1_ve = d1_ref[v][e];
+                                    if d1_ve != 0 {
+                                        let delta = (3 - ((d1_ve * shift) % 3)) % 3;
+                                        a_shifted[e] = (a_shifted[e] + delta) % 3;
+                                    }
                                 }
+                                let b_shifted = compute_face_fluxes(d2_ref, &a_shifted);
+                                assert_eq!(
+                                    b_shifted, b,
+                                    "magnetic plaquette fluxes must be exactly gauge invariant"
+                                );
                             }
-                            let b_shifted = compute_face_fluxes(d2_ref, &a_shifted);
-                            assert_eq!(
-                                b_shifted, b,
-                                "magnetic plaquette fluxes must be exactly gauge invariant"
-                            );
                         }
                     }
-                }
-                local_max_err
-            }));
-        }
-        let mut global_max = 0u8;
-        for h in handles {
-            let v = h.join().expect("gauge sweep worker panicked");
-            if v > global_max {
-                global_max = v;
-            }
-        }
-        global_max
-    });
+                    local_max_err
+                })
+                .max()
+                .unwrap_or(0)
+        });
 
     // Negative control (b): removing face 7 leaves an open 7-face manifold with boundary,
     // breaking the closed-surface magnetic Bianchi sum for a flux link lying on face 7.
@@ -2065,6 +2004,7 @@ fn compute_octahedron_gauge_qca(mode: RunMode, threads: usize) -> OctahedronGaug
 // PART 3: WITTEN-ODD PRIMITIVE FLUX SELECTION ON T^4_{D_4} / Z_3
 // =================================================================================================
 
+#[derive(Serialize)]
 struct PrimitiveFluxResult {
     n_values_checked: Vec<usize>,
     unique_witten_odd_minimizer_abs_n: usize,
@@ -2232,46 +2172,7 @@ fn inv4(g: [[f64; 4]; 4]) -> [[f64; 4]; 4] {
 }
 
 fn solve_linear_system(n: usize, a_in: &[f64], b_in: &[f64]) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = a[col * n + col].abs();
-        for r in (col + 1)..n {
-            let v = a[r * n + col].abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        assert!(best > 1e-13, "singular linear system at column {col}");
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            b.swap(col, piv);
-        }
-        let diag = a[col * n + col];
-        for r in (col + 1)..n {
-            let fac = a[r * n + col] / diag;
-            if fac != 0.0 {
-                a[r * n + col] = 0.0;
-                for j in (col + 1)..n {
-                    a[r * n + j] -= fac * a[col * n + j];
-                }
-                b[r] -= fac * b[col];
-            }
-        }
-    }
-    let mut x = vec![0.0_f64; n];
-    for i in (0..n).rev() {
-        let mut sum = b[i];
-        for j in (i + 1)..n {
-            sum -= a[i * n + j] * x[j];
-        }
-        x[i] = sum / a[i * n + i];
-    }
-    x
+    solve_linear_real(n, a_in, b_in).expect("singular linear system")
 }
 
 fn binary_quadrupole(amp: f64, omega: f64, t: f64) -> [[f64; 3]; 3] {
@@ -2483,6 +2384,7 @@ fn eval_star_regge(star: &Star16Cell, l: &[f64; 32]) -> ([f64; 24], [f64; 32], f
     (deltas, e_regge, max_acos_deficit_abs)
 }
 
+#[derive(Serialize)]
 struct ReggeBackreactionResult {
     flat_vacuum_deficit_err: f64,
     off_shell_bianchi_jt_r_norm: f64,
@@ -2951,6 +2853,7 @@ const MASTER_LEDGER: [LedgerEntry; 41] = [
     LedgerEntry { domain: "posited", slug: "born-rule-weighting", category: LedgerCategory::PostulateOrLabExecution },
 ];
 
+#[derive(Serialize)]
 struct MasterLedgerPartition {
     total_items: usize,
     closed_bare_rule: usize,
@@ -3003,6 +2906,18 @@ fn compute_master_ledger_partition() -> MasterLedgerPartition {
 // JSON SERIALIZATION & ENTRY POINT
 // =================================================================================================
 
+#[derive(Serialize)]
+struct ResultsJson<'a> {
+    schema_version: &'static str,
+    mode: &'static str,
+    qec_8layer_classification: &'a QecClassificationResult,
+    finite_density_bare_u_obstruction: &'a FiniteDensityObstructionResult,
+    octahedron_gf3_gauge_qca: &'a OctahedronGaugeResult,
+    primitive_flux_selection: &'a PrimitiveFluxResult,
+    coupled_4d_regge_backreaction: &'a ReggeBackreactionResult,
+    master_ledger_partition: &'a MasterLedgerPartition,
+}
+
 fn build_results_json(
     mode: RunMode,
     qec: &QecClassificationResult,
@@ -3012,361 +2927,17 @@ fn build_results_json(
     regge: &ReggeBackreactionResult,
     ledger: &MasterLedgerPartition,
 ) -> String {
-    let mut out = String::with_capacity(8192);
-    out.push_str("{\n");
-    out.push_str("  \"schema_version\": \"dqg-v2\",\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-
-    out.push_str("  \"qec_8layer_classification\": {\n");
-    out.push_str(&format!(
-        "    \"hc_bulk_total_stabilizers\": {},\n",
-        qec.hc_bulk_total_stabilizers
-    ));
-    out.push_str(&format!(
-        "    \"m_pair_preserved\": {},\n",
-        qec.m_pair_preserved
-    ));
-    out.push_str(&format!("    \"m_pair_broken\": {},\n", qec.m_pair_broken));
-    out.push_str(&format!(
-        "    \"m_pair_code_space_identity\": {},\n",
-        qec.m_pair_code_space_identity
-    ));
-    out.push_str(&format!(
-        "    \"m_pair_sole_pair_nonzero_z_syndrome_count\": {},\n",
-        qec.m_pair_sole_pair_nonzero_z_syndrome_count
-    ));
-    out.push_str(&format!(
-        "    \"half_coin_d_commutes_with_z\": {},\n",
-        qec.half_coin_d_commutes_with_z
-    ));
-    out.push_str(&format!(
-        "    \"half_coin_d_commutes_with_uniform_z\": {},\n",
-        qec.half_coin_d_commutes_with_uniform_z
-    ));
-    out.push_str(&format!(
-        "    \"half_coin_d_breaks_odd_lift_z\": {},\n",
-        qec.half_coin_d_breaks_odd_lift_z
-    ));
-    out.push_str(&format!(
-        "    \"six_layer_types_classified\": {},\n",
-        qec.six_layer_types_classified
-    ));
-    out.push_str(&format!(
-        "    \"phi_odd_commutes_with_z\": {},\n",
-        qec.phi_odd_commutes_with_z
-    ));
-    out.push_str(&format!(
-        "    \"phi_odd_breaks_x\": {},\n",
-        qec.phi_odd_breaks_x
-    ));
-    out.push_str(&format!(
-        "    \"bounce_k_commutes_with_uniform_z\": {},\n",
-        qec.bounce_k_commutes_with_uniform_z
-    ));
-    out.push_str(&format!(
-        "    \"bounce_k_breaks_odd_lift_z\": {},\n",
-        qec.bounce_k_breaks_odd_lift_z
-    ));
-    out.push_str(&format!(
-        "    \"role_meet_m_meet_commutes_with_role_spin\": {},\n",
-        qec.role_meet_m_meet_commutes_with_role_spin
-    ));
-    out.push_str(&format!(
-        "    \"stream_s_fixed_points_on_24cell\": {},\n",
-        qec.stream_s_fixed_points_on_24cell
-    ));
-    out.push_str(&format!(
-        "    \"wf4_automorphism_cycle_preserved\": {},\n",
-        qec.wf4_automorphism_cycle_preserved
-    ));
-    out.push_str(&format!(
-        "    \"wf4_automorphism_cycle_syndrome_leakage\": {},\n",
-        fmt_f64(qec.wf4_automorphism_cycle_syndrome_leakage)
-    ));
-    out.push_str(&format!(
-        "    \"wf4_automorphism_cycle_nontrivial_action\": {},\n",
-        qec.wf4_automorphism_cycle_nontrivial_action
-    ));
-    out.push_str(&format!(
-        "    \"wf4_automorphism_cycle_moved_stabilizers\": {},\n",
-        qec.wf4_automorphism_cycle_moved_stabilizers
-    ));
-    out.push_str(&format!(
-        "    \"wf4_automorphism_page_entropy_checks_passed\": {}\n",
-        qec.wf4_automorphism_page_entropy_checks_passed
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"finite_density_bare_u_obstruction\": {\n");
-    out.push_str(&format!(
-        "    \"k2_positive_control_active_docks\": {},\n",
-        fd_obs.k2_positive_control_active_docks
-    ));
-    out.push_str(&format!(
-        "    \"k2_positive_control_mpair_offdiag_prob\": {},\n",
-        fmt_f64(fd_obs.k2_positive_control_mpair_offdiag_prob)
-    ));
-    out.push_str(&format!(
-        "    \"k2_non_pair_inactive_controls_passed\": {},\n",
-        fd_obs.k2_non_pair_inactive_controls_passed
-    ));
-    out.push_str(&format!(
-        "    \"k_ge_3_docks_checked\": {},\n",
-        fd_obs.k_ge_3_docks_checked
-    ));
-    out.push_str(&format!(
-        "    \"k_ge_3_mpair_active_count\": {},\n",
-        fd_obs.k_ge_3_mpair_active_count
-    ));
-    out.push_str(&format!(
-        "    \"k_ge_3_max_action_diff\": {},\n",
-        fmt_f64(fd_obs.k_ge_3_max_action_diff)
-    ));
-    out.push_str(&format!(
-        "    \"z2_48_parity_violations\": {},\n",
-        fd_obs.z2_48_parity_violations
-    ));
-    out.push_str(&format!(
-        "    \"z2_216_parity_violations\": {},\n",
-        fd_obs.z2_216_parity_violations
-    ));
-    out.push_str(&format!(
-        "    \"parity_transitions_checked\": {},\n",
-        fd_obs.parity_transitions_checked
-    ));
-    out.push_str(&format!(
-        "    \"m_meet_parity_transitions_checked_2role\": {},\n",
-        fd_obs.m_meet_parity_transitions_checked_2role
-    ));
-    out.push_str(&format!(
-        "    \"m_meet_parity_transitions_checked_9role\": {},\n",
-        fd_obs.m_meet_parity_transitions_checked_9role
-    ));
-    out.push_str(&format!(
-        "    \"single_hop_parity_neg_control_violations\": {}\n",
-        fd_obs.single_hop_parity_neg_control_violations
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"octahedron_gf3_gauge_qca\": {\n");
-    out.push_str(&format!("    \"vertices\": {},\n", oct.vertices));
-    out.push_str(&format!("    \"edges\": {},\n", oct.edges));
-    out.push_str(&format!("    \"faces\": {},\n", oct.faces));
-    out.push_str(&format!(
-        "    \"one_skeleton_cycle_rank\": {},\n",
-        oct.one_skeleton_cycle_rank
-    ));
-    out.push_str(&format!(
-        "    \"h1_closed_complex\": {},\n",
-        oct.h1_closed_complex
-    ));
-    out.push_str(&format!("    \"rank_d1\": {},\n", oct.rank_d1));
-    out.push_str(&format!("    \"rank_d2\": {},\n", oct.rank_d2));
-    out.push_str(&format!(
-        "    \"bianchi_sum_mod3_max_err\": {},\n",
-        oct.bianchi_sum_mod3_max_err
-    ));
-    out.push_str(&format!(
-        "    \"open_7face_bianchi_neg_control_sum\": {},\n",
-        oct.open_7face_bianchi_neg_control_sum
-    ));
-    out.push_str(&format!(
-        "    \"gauss_violations_across_all_plaquette_shifts\": {},\n",
-        oct.gauss_violations_across_all_plaquette_shifts
-    ));
-    out.push_str(&format!(
-        "    \"gauss_violations_across_all_covariant_hops\": {},\n",
-        oct.gauss_violations_across_all_covariant_hops
-    ));
-    out.push_str(&format!(
-        "    \"non_covariant_hop_gauss_violations_neg_control\": {},\n",
-        oct.non_covariant_hop_gauss_violations_neg_control
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_unitarity_err\": {},\n",
-        fmt_f64(oct.octahedron_qca_unitarity_err)
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_gauge_covariance_max_err\": {},\n",
-        fmt_f64(oct.octahedron_qca_gauge_covariance_max_err)
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_dynamical_ab_prob_l1_diff\": {},\n",
-        fmt_f64(oct.octahedron_qca_dynamical_ab_prob_l1_diff)
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_dynamical_ab_state_diff\": {},\n",
-        fmt_f64(oct.octahedron_qca_dynamical_ab_state_diff)
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_ab_gauge_invariance_err\": {},\n",
-        fmt_f64(oct.octahedron_qca_ab_gauge_invariance_err)
-    ));
-    out.push_str(&format!(
-        "    \"octahedron_qca_pure_gauge_ab_prob_diff\": {},\n",
-        fmt_f64(oct.octahedron_qca_pure_gauge_ab_prob_diff)
-    ));
-    out.push_str(&format!(
-        "    \"transverse_corner_prob_pi6\": {},\n",
-        fmt_f64(oct.transverse_corner_prob_pi6)
-    ));
-    out.push_str(&format!(
-        "    \"static_flux_tube_holonomy_rad\": {},\n",
-        fmt_f64(oct.static_flux_tube_holonomy_rad)
-    ));
-    out.push_str("    \"zn_gap_scaling_sweep\": [\n");
-    for (idx, item) in oct.zn_gap_scaling_sweep.iter().enumerate() {
-        let comma = if idx + 1 < oct.zn_gap_scaling_sweep.len() {
-            ","
-        } else {
-            ""
-        };
-        out.push_str(&format!(
-            "      {{ \"n\": {}, \"gap\": {}, \"upper_bound\": {} }}{}\n",
-            item.n,
-            fmt_f64(item.gap),
-            fmt_f64(item.upper_bound),
-            comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"primitive_flux_selection\": {\n");
-    out.push_str(&format!(
-        "    \"n_values_checked\": {},\n",
-        fmt_usize_vec(&flux.n_values_checked)
-    ));
-    out.push_str(&format!(
-        "    \"unique_witten_odd_minimizer_abs_n\": {},\n",
-        flux.unique_witten_odd_minimizer_abs_n
-    ));
-    out.push_str(&format!(
-        "    \"gap_to_n3_in_c0_units\": {},\n",
-        fmt_f64(flux.gap_to_n3_in_c0_units)
-    ));
-    out.push_str(&format!(
-        "    \"generations_at_minimizer\": {},\n",
-        flux.generations_at_minimizer
-    ));
-    out.push_str(&format!(
-        "    \"generations_at_n3\": {},\n",
-        flux.generations_at_n3
-    ));
-    out.push_str(&format!(
-        "    \"even_sectors_witten_excluded_count\": {},\n",
-        flux.even_sectors_witten_excluded_count
-    ));
-    out.push_str(&format!(
-        "    \"untwisted_nonzero_at_n0_n2_n3\": {}\n",
-        flux.untwisted_nonzero_at_n0_n2_n3
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"coupled_4d_regge_backreaction\": {\n");
-    out.push_str(&format!(
-        "    \"flat_vacuum_deficit_err\": {},\n",
-        fmt_f64(regge.flat_vacuum_deficit_err)
-    ));
-    out.push_str(&format!(
-        "    \"off_shell_bianchi_jt_r_norm\": {},\n",
-        fmt_f64(regge.off_shell_bianchi_jt_r_norm)
-    ));
-    out.push_str(&format!(
-        "    \"off_shell_bianchi_jt_e_curved_norm\": {},\n",
-        fmt_f64(regge.off_shell_bianchi_jt_e_curved_norm)
-    ));
-    out.push_str(&format!(
-        "    \"off_shell_bianchi_jt_e_curved_rel_ratio\": {},\n",
-        fmt_f64(regge.off_shell_bianchi_jt_e_curved_rel_ratio)
-    ));
-    out.push_str(&format!(
-        "    \"curved_perturbation_max_deficit\": {},\n",
-        fmt_f64(regge.curved_perturbation_max_deficit)
-    ));
-    out.push_str(&format!(
-        "    \"weyl_vacuum_max_deficit\": {},\n",
-        fmt_f64(regge.weyl_vacuum_max_deficit)
-    ));
-    out.push_str(&format!(
-        "    \"weyl_vacuum_linearized_einstein_err\": {},\n",
-        fmt_f64(regge.weyl_vacuum_linearized_einstein_err)
-    ));
-    out.push_str(&format!(
-        "    \"conserved_mass_kkt_einstein_residual\": {},\n",
-        fmt_f64(regge.conserved_mass_kkt_einstein_residual)
-    ));
-    out.push_str(&format!(
-        "    \"conserved_mass_kkt_lambda_norm\": {},\n",
-        fmt_f64(regge.conserved_mass_kkt_lambda_norm)
-    ));
-    out.push_str(&format!(
-        "    \"conserved_mass_curved_max_deficit\": {},\n",
-        fmt_f64(regge.conserved_mass_curved_max_deficit)
-    ));
-    out.push_str(&format!(
-        "    \"conserved_mass_nonlinear_einstein_residual\": {},\n",
-        fmt_f64(regge.conserved_mass_nonlinear_einstein_residual)
-    ));
-    out.push_str(&format!(
-        "    \"positive_mass_deficit_ratio\": {},\n",
-        fmt_f64(regge.positive_mass_deficit_ratio)
-    ));
-    out.push_str(&format!(
-        "    \"nonconserved_source_lambda_norm\": {},\n",
-        fmt_f64(regge.nonconserved_source_lambda_norm)
-    ));
-    out.push_str(&format!(
-        "    \"nonconserved_source_regge_residual\": {},\n",
-        fmt_f64(regge.nonconserved_source_regge_residual)
-    ));
-    out.push_str(&format!(
-        "    \"bianchi_residual\": {},\n",
-        fmt_f64(regge.bianchi_residual)
-    ));
-    out.push_str(&format!(
-        "    \"binary_power_avg\": {},\n",
-        fmt_f64(regge.binary_power_avg)
-    ));
-    out.push_str(&format!(
-        "    \"binary_power_analytic\": {},\n",
-        fmt_f64(regge.binary_power_analytic)
-    ));
-    out.push_str(&format!(
-        "    \"binary_power_rel_err\": {},\n",
-        fmt_f64(regge.binary_power_rel_err)
-    ));
-    out.push_str(&format!(
-        "    \"orbiting_binary_quadrupole_power_positive\": {},\n",
-        regge.orbiting_binary_quadrupole_power_positive
-    ));
-    out.push_str(&format!(
-        "    \"static_spherical_quadrupole_power\": {}\n",
-        fmt_f64(regge.static_spherical_quadrupole_power)
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"master_ledger_partition\": {\n");
-    out.push_str(&format!("    \"total_items\": {},\n", ledger.total_items));
-    out.push_str(&format!(
-        "    \"closed_bare_rule\": {},\n",
-        ledger.closed_bare_rule
-    ));
-    out.push_str(&format!(
-        "    \"closed_minimal_extensions\": {},\n",
-        ledger.closed_minimal_extensions
-    ));
-    out.push_str(&format!(
-        "    \"irreducible_physics_frontiers\": {},\n",
-        ledger.irreducible_physics_frontiers
-    ));
-    out.push_str(&format!(
-        "    \"postulates_or_lab_execution\": {}\n",
-        ledger.postulates_or_lab_execution
-    ));
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let doc = ResultsJson {
+        schema_version: "dqg-v2",
+        mode: mode.as_str(),
+        qec_8layer_classification: qec,
+        finite_density_bare_u_obstruction: fd_obs,
+        octahedron_gf3_gauge_qca: oct,
+        primitive_flux_selection: flux,
+        coupled_4d_regge_backreaction: regge,
+        master_ledger_partition: ledger,
+    };
+    to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed")
 }
 
 fn main() {

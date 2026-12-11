@@ -1,5 +1,13 @@
+#![recursion_limit = "256"]
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigenvalues;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process;
@@ -34,53 +42,28 @@ use std::process;
 // =================================================================================================
 
 // =================================================================================================
-// Zero-Dependency Deterministic JSON Parser & Formatter
+// Deterministic JSON Parser & Formatter (serde_json + base::json)
 // =================================================================================================
 
 #[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool(bool),
-    Num(f64),
-    Str(String),
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
+struct JsonVal(Value);
 
 impl JsonVal {
-    fn as_obj(&self) -> Result<&[(String, JsonVal)], String> {
-        match self {
-            JsonVal::Obj(v) => Ok(v),
-            _ => Err("expected JSON object".to_string()),
-        }
-    }
-
-    fn as_arr(&self) -> Result<&[JsonVal], String> {
-        match self {
-            JsonVal::Arr(v) => Ok(v),
-            _ => Err("expected JSON array".to_string()),
-        }
+    fn as_arr(&self) -> Result<Vec<JsonVal>, String> {
+        let arr = self.0.as_array().ok_or_else(|| "expected JSON array".to_string())?;
+        Ok(arr.iter().cloned().map(JsonVal).collect())
     }
 
     fn as_str(&self) -> Result<&str, String> {
-        match self {
-            JsonVal::Str(s) => Ok(s.as_str()),
-            _ => Err("expected JSON string".to_string()),
-        }
+        self.0.as_str().ok_or_else(|| "expected JSON string".to_string())
     }
 
     fn as_bool(&self) -> Result<bool, String> {
-        match self {
-            JsonVal::Bool(b) => Ok(*b),
-            _ => Err("expected JSON bool".to_string()),
-        }
+        self.0.as_bool().ok_or_else(|| "expected JSON bool".to_string())
     }
 
     fn as_f64(&self) -> Result<f64, String> {
-        match self {
-            JsonVal::Num(x) => Ok(*x),
-            _ => Err("expected JSON number".to_string()),
-        }
+        self.0.as_f64().ok_or_else(|| "expected JSON number".to_string())
     }
 
     fn as_usize(&self) -> Result<usize, String> {
@@ -91,220 +74,30 @@ impl JsonVal {
         Ok(x.round() as usize)
     }
 
-    fn get(&self, key: &str) -> Result<&JsonVal, String> {
-        let pairs = self.as_obj()?;
-        for (k, v) in pairs {
-            if k == key {
-                return Ok(v);
-            }
-        }
-        Err(format!("missing JSON key '{key}'"))
+    fn get(&self, key: &str) -> Result<JsonVal, String> {
+        let obj = self.0.as_object().ok_or_else(|| "expected JSON object".to_string())?;
+        obj.get(key)
+            .cloned()
+            .map(JsonVal)
+            .ok_or_else(|| format!("missing JSON key '{key}'"))
     }
 
     fn as_f64_vec(&self) -> Result<Vec<f64>, String> {
-        let items = self.as_arr()?;
-        let mut out = Vec::with_capacity(items.len());
-        for it in items {
-            out.push(it.as_f64()?);
+        let arr = self.0.as_array().ok_or_else(|| "expected JSON array".to_string())?;
+        let mut out = Vec::with_capacity(arr.len());
+        for it in arr {
+            out.push(it.as_f64().ok_or_else(|| "expected JSON number".to_string())?);
         }
         Ok(out)
     }
 }
 
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len() && self.bytes[self.pos].is_ascii_whitespace() {
-            self.pos += 1;
-        }
-    }
-
-    fn peek(&mut self) -> Option<u8> {
-        self.skip_ws();
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn expect(&mut self, b: u8) -> Result<(), String> {
-        self.skip_ws();
-        match self.bytes.get(self.pos) {
-            Some(&c) if c == b => {
-                self.pos += 1;
-                Ok(())
-            }
-            other => Err(format!(
-                "JSON parse error at byte {}: expected '{}', found {:?}",
-                self.pos, b as char, other
-            )),
-        }
-    }
-
-    fn parse_string(&mut self) -> Result<String, String> {
-        self.expect(b'"')?;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return Ok(out);
-            }
-            if b == b'\\' {
-                if self.pos >= self.bytes.len() {
-                    return Err("unterminated JSON escape".to_string());
-                }
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    b'u' => {
-                        if self.pos + 4 > self.bytes.len() {
-                            return Err("truncated unicode escape".to_string());
-                        }
-                        let hex = std::str::from_utf8(&self.bytes[self.pos..self.pos + 4])
-                            .map_err(|e| e.to_string())?;
-                        let code = u32::from_str_radix(hex, 16).map_err(|e| e.to_string())?;
-                        if let Some(ch) = char::from_u32(code) {
-                            out.push(ch);
-                        }
-                        self.pos += 4;
-                    }
-                    other => out.push(other as char),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        Err("unterminated JSON string".to_string())
-    }
-
-    fn parse_number(&mut self) -> Result<f64, String> {
-        self.skip_ws();
-        let start = self.pos;
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            if b.is_ascii_digit() || matches!(b, b'-' | b'+' | b'.' | b'e' | b'E') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        if self.pos == start {
-            return Err(format!("expected number at byte {}", self.pos));
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).map_err(|e| e.to_string())?;
-        s.parse::<f64>()
-            .map_err(|e| format!("invalid float '{s}': {e}"))
-    }
-
-    fn parse_value(&mut self) -> Result<JsonVal, String> {
-        match self.peek() {
-            Some(b'{') => {
-                self.pos += 1;
-                let mut pairs = Vec::new();
-                if self.peek() == Some(b'}') {
-                    self.pos += 1;
-                    return Ok(JsonVal::Obj(pairs));
-                }
-                loop {
-                    let k = self.parse_string()?;
-                    self.expect(b':')?;
-                    let v = self.parse_value()?;
-                    pairs.push((k, v));
-                    match self.peek() {
-                        Some(b',') => self.pos += 1,
-                        Some(b'}') => {
-                            self.pos += 1;
-                            return Ok(JsonVal::Obj(pairs));
-                        }
-                        _ => return Err(format!("expected ',' or '}}' at byte {}", self.pos)),
-                    }
-                }
-            }
-            Some(b'[') => {
-                self.pos += 1;
-                let mut items = Vec::new();
-                if self.peek() == Some(b']') {
-                    self.pos += 1;
-                    return Ok(JsonVal::Arr(items));
-                }
-                loop {
-                    items.push(self.parse_value()?);
-                    match self.peek() {
-                        Some(b',') => self.pos += 1,
-                        Some(b']') => {
-                            self.pos += 1;
-                            return Ok(JsonVal::Arr(items));
-                        }
-                        _ => return Err(format!("expected ',' or ']' at byte {}", self.pos)),
-                    }
-                }
-            }
-            Some(b'"') => Ok(JsonVal::Str(self.parse_string()?)),
-            Some(b't') => {
-                if self.bytes.get(self.pos..self.pos + 4) == Some(b"true") {
-                    self.pos += 4;
-                    Ok(JsonVal::Bool(true))
-                } else {
-                    Err(format!("invalid literal at byte {}", self.pos))
-                }
-            }
-            Some(b'f') => {
-                if self.bytes.get(self.pos..self.pos + 5) == Some(b"false") {
-                    self.pos += 5;
-                    Ok(JsonVal::Bool(false))
-                } else {
-                    Err(format!("invalid literal at byte {}", self.pos))
-                }
-            }
-            Some(b'n') => {
-                if self.bytes.get(self.pos..self.pos + 4) == Some(b"null") {
-                    self.pos += 4;
-                    Ok(JsonVal::Null)
-                } else {
-                    Err(format!("invalid literal at byte {}", self.pos))
-                }
-            }
-            Some(_) => Ok(JsonVal::Num(self.parse_number()?)),
-            None => Err("unexpected EOF in JSON".to_string()),
-        }
-    }
-}
-
 fn parse_json(src: &str) -> Result<JsonVal, String> {
-    let mut p = JsonParser::new(src);
-    p.parse_value()
+    let val: Value = serde_json::from_str(src).map_err(|e| format!("JSON parse error: {e}"))?;
+    Ok(JsonVal(val))
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
+#[cfg(test)]
 fn fmt_f64(x: f64) -> String {
     assert!(
         x.is_finite(),
@@ -321,21 +114,6 @@ fn fmt_f64(x: f64) -> String {
         s
     }
 }
-
-fn fmt_opt_f64(x: Option<f64>) -> String {
-    match x {
-        Some(v) => fmt_f64(v),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_usize(x: Option<usize>) -> String {
-    match x {
-        Some(v) => v.to_string(),
-        None => "null".to_string(),
-    }
-}
-
 // =================================================================================================
 // Core Linear Algebra, Spectral Effective Rank D_eff, Cholesky SPD & Exact 2,047-cut B_int
 // =================================================================================================
@@ -505,54 +283,10 @@ fn exact_b_int_lr(
 }
 
 fn jacobi_eigenvalues_sym(flat: &[f64], dim: usize) -> Vec<f64> {
-    let mut a = flat.to_vec();
-    let max_iter = (dim * dim * 10).max(2000);
-    for _ in 0..max_iter {
-        let mut max_val = 0.0_f64;
-        let mut p = 0_usize;
-        let mut q = 1_usize;
-        for i in 0..dim {
-            for j in (i + 1)..dim {
-                let v = a[i * dim + j].abs();
-                if v > max_val {
-                    max_val = v;
-                    p = i;
-                    q = j;
-                }
-            }
-        }
-        if max_val < 1e-13 {
-            break;
-        }
-        let app = a[p * dim + p];
-        let aqq = a[q * dim + q];
-        let apq = a[p * dim + q];
-        let tau = (aqq - app) / (2.0 * apq);
-        let t = if tau >= 0.0 {
-            1.0 / (tau + (1.0 + tau * tau).sqrt())
-        } else {
-            -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-        };
-        let c = 1.0 / (1.0 + t * t).sqrt();
-        let s = t * c;
-        for i in 0..dim {
-            if i != p && i != q {
-                let aip = a[i * dim + p];
-                let aiq = a[i * dim + q];
-                let nip = c * aip - s * aiq;
-                let niq = s * aip + c * aiq;
-                a[i * dim + p] = nip;
-                a[p * dim + i] = nip;
-                a[i * dim + q] = niq;
-                a[q * dim + i] = niq;
-            }
-        }
-        a[p * dim + p] = app - t * apq;
-        a[q * dim + q] = aqq + t * apq;
-        a[p * dim + q] = 0.0;
-        a[q * dim + p] = 0.0;
-    }
-    let mut eigs: Vec<f64> = (0..dim).map(|i| a[i * dim + i].max(0.0)).collect();
+    let mut eigs: Vec<f64> = symmetric_eigenvalues(dim, flat)
+        .into_iter()
+        .map(|v| v.max(0.0))
+        .collect();
     eigs.sort_by(|x, y| y.total_cmp(x));
     eigs
 }
@@ -679,7 +413,7 @@ fn exact_sign_flip_p_value(diffs: &[f64]) -> (usize, usize, f64) {
     (total, exceed, (exceed as f64) / (total as f64))
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct ExactPairedStats {
     n: usize,
     n_nonzero: usize,
@@ -819,32 +553,6 @@ fn one_sample_exact_stats(
 fn paired_exact_stats(a: &[f64], b: &[f64], run_perm: bool) -> ExactPairedStats {
     let diffs: Vec<f64> = a.iter().zip(b.iter()).map(|(x, y)| y - x).collect();
     one_sample_exact_stats(&diffs, mean_vec(a), mean_vec(b), run_perm)
-}
-
-fn format_exact_stats_json(s: &ExactPairedStats) -> String {
-    format!(
-        "{{\"n\":{},\"n_nonzero\":{},\"mean_a\":{},\"mean_b\":{},\"mean_diff\":{},\"sd_diff\":{},\"cohens_d\":{},\"hedges_g\":{},\"t_stat\":{},\"n_positive\":{},\"n_negative\":{},\"wilcoxon_w_plus\":{},\"wilcoxon_w_minus\":{},\"rank_biserial_r\":{},\"wilcoxon_z_approx\":{},\"wilcoxon_has_ties\":{},\"wilcoxon_dp_symmetry_err\":{},\"p_wilcoxon_dp_two_sided\":{},\"sign_flips_evaluated\":{},\"p_perm_two_sided\":{}}}",
-        s.n,
-        s.n_nonzero,
-        fmt_f64(s.mean_a),
-        fmt_f64(s.mean_b),
-        fmt_f64(s.mean_diff),
-        fmt_f64(s.sd_diff),
-        fmt_f64(s.cohens_d),
-        fmt_f64(s.hedges_g),
-        fmt_f64(s.t_stat),
-        s.n_positive,
-        s.n_negative,
-        fmt_f64(s.wilcoxon_w_plus),
-        fmt_f64(s.wilcoxon_w_minus),
-        fmt_f64(s.rank_biserial_r),
-        fmt_f64(s.wilcoxon_z_approx),
-        s.wilcoxon_has_ties,
-        s.wilcoxon_dp_symmetry_err,
-        fmt_f64(s.p_wilcoxon_dp_two_sided),
-        fmt_opt_usize(s.sign_flips_evaluated),
-        fmt_opt_f64(s.p_perm_two_sided),
-    )
 }
 
 fn benjamini_hochberg_fdr(p_vals: &[f64]) -> Vec<f64> {
@@ -1002,7 +710,7 @@ fn normal_two_sided_p(z: f64) -> f64 {
     erfc_approx(z.abs() / std::f64::consts::SQRT_2).clamp(0.0, 1.0)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct MetaRow {
     construct: String,
     n1: usize,
@@ -1157,47 +865,6 @@ fn apply_meta_fdr(rows: &mut [MetaRow]) {
         rows[i].p_holm_stouffer = h_st[i];
         rows[i].p_bonf_stouffer = b_st[i];
     }
-}
-
-fn format_meta_row_json(r: &MetaRow) -> String {
-    format!(
-        "{{\"construct\":\"{}\",\"n1\":{},\"n2\":{},\"n_total\":{},\"g1\":{},\"v1\":{},\"z1_wilcoxon\":{},\"p1_wilcoxon\":{},\"g2\":{},\"v2\":{},\"z2_wilcoxon\":{},\"p2_wilcoxon\":{},\"stouffer_sqrt_n_z\":{},\"stouffer_sqrt_n_p\":{},\"stouffer_unit_var_sum\":{},\"stouffer_cs_margin\":{},\"fe_z_stouffer_identity_err\":{},\"fe_g\":{},\"fe_se\":{},\"fe_z\":{},\"fe_p\":{},\"cochrane_q\":{},\"i_squared\":{},\"dl_denom_c\":{},\"dl_tau_squared\":{},\"re_g\":{},\"re_se\":{},\"re_z\":{},\"re_p\":{},\"q_bh_re\":{},\"p_holm_re\":{},\"p_bonf_re\":{},\"q_bh_stouffer\":{},\"p_holm_stouffer\":{},\"p_bonf_stouffer\":{}}}",
-        json_escape(&r.construct),
-        r.n1,
-        r.n2,
-        r.n_total,
-        fmt_f64(r.g1),
-        fmt_f64(r.v1),
-        fmt_f64(r.z1_wilcoxon),
-        fmt_f64(r.p1_wilcoxon),
-        fmt_f64(r.g2),
-        fmt_f64(r.v2),
-        fmt_f64(r.z2_wilcoxon),
-        fmt_f64(r.p2_wilcoxon),
-        fmt_f64(r.stouffer_sqrt_n_z),
-        fmt_f64(r.stouffer_sqrt_n_p),
-        fmt_f64(r.stouffer_unit_var_sum),
-        fmt_f64(r.stouffer_cs_margin),
-        fmt_f64(r.fe_z_stouffer_identity_err),
-        fmt_f64(r.fe_g),
-        fmt_f64(r.fe_se),
-        fmt_f64(r.fe_z),
-        fmt_f64(r.fe_p),
-        fmt_f64(r.cochrane_q),
-        fmt_f64(r.i_squared),
-        fmt_f64(r.dl_denom_c),
-        fmt_f64(r.dl_tau_squared),
-        fmt_f64(r.re_g),
-        fmt_f64(r.re_se),
-        fmt_f64(r.re_z),
-        fmt_f64(r.re_p),
-        fmt_f64(r.q_bh_re),
-        fmt_f64(r.p_holm_re),
-        fmt_f64(r.p_bonf_re),
-        fmt_f64(r.q_bh_stouffer),
-        fmt_f64(r.p_holm_stouffer),
-        fmt_f64(r.p_bonf_stouffer),
-    )
 }
 
 // =================================================================================================
@@ -1396,6 +1063,7 @@ impl DecayProjector {
 // Cohort A1 Execution: OpenNeuro ds004541 Clinical Surgical Anesthesia (N = 7)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct Ds4541StateEval {
     b_int_uni: f64,
     b_int_car: f64,
@@ -1427,17 +1095,22 @@ struct Ds4541StateEval {
     good_tsv_h_eig_norm: f64,
     good_tsv_b_int_lr: f64,
     good_tsv_phi_id_eig: f64,
+    #[serde(skip_serializing)]
     min_chol_uni: f64,
+    #[serde(skip_serializing)]
     min_chol_car: f64,
+    #[serde(skip_serializing)]
     min_chol_good: f64,
 }
 
+#[derive(Serialize)]
 struct Ds4541PatientRow {
     subject_id: String,
     baseline_window_source: String,
     clean_car_ch: usize,
     good_tsv_ch: usize,
     common_12_bad_count: usize,
+    #[serde(rename = "baseline")]
     base: Ds4541StateEval,
     loc: Ds4541StateEval,
     roc: Ds4541StateEval,
@@ -1621,9 +1294,9 @@ fn run_cohort_a1_ds4541(data_dir: &Path, run_perm: bool) -> Result<Ds4541CohortR
             .iter()
             .map(|v| v.as_usize())
             .collect::<Result<Vec<_>, _>>()?;
-        let base = eval_ds4541_state(s.get("baseline")?, &good_left, &good_right)?;
-        let loc = eval_ds4541_state(s.get("loc")?, &good_left, &good_right)?;
-        let roc = eval_ds4541_state(s.get("roc")?, &good_left, &good_right)?;
+        let base = eval_ds4541_state(&s.get("baseline")?, &good_left, &good_right)?;
+        let loc = eval_ds4541_state(&s.get("loc")?, &good_left, &good_right)?;
+        let roc = eval_ds4541_state(&s.get("roc")?, &good_left, &good_right)?;
         for st in [&base, &loc, &roc] {
             min_chol = min_chol
                 .min(st.min_chol_uni)
@@ -1955,6 +1628,7 @@ struct TmsSubjRaw {
     prop: Vec<TmsComp>,
 }
 
+#[derive(Serialize)]
 struct TmsDecaySubjectRow {
     subject_id: String,
     raw_awake_pci: f64,
@@ -1968,6 +1642,7 @@ struct TmsDecaySubjectRow {
     early_peak_reduction_pct: f64,
 }
 
+#[derive(Serialize)]
 struct TmsSensitivityEntry {
     label: String,
     taus_ms: Vec<f64>,
@@ -1979,6 +1654,7 @@ struct TmsSensitivityEntry {
     sub1071_early_uv: f64,
 }
 
+#[derive(Serialize)]
 struct OutOfBasisDecayStress {
     label: String,
     true_taus_ms: [f64; 2],
@@ -2290,8 +1966,8 @@ fn run_cohort_b_tms_decay(
     for s in subs_arr {
         raw_subs.push(TmsSubjRaw {
             subject_id: s.get("subject_id")?.as_str()?.to_string(),
-            awake: parse_cond(s.get("awake_tms")?)?,
-            prop: parse_cond(s.get("propofol_tms")?)?,
+            awake: parse_cond(&s.get("awake_tms")?)?,
+            prop: parse_cond(&s.get("propofol_tms")?)?,
         });
     }
 
@@ -2580,7 +2256,7 @@ fn load_ds2721_standardized_ols(data_dir: &Path) -> Result<Vec<AffectiveSubjSlop
         let mut e_bg = Vec::with_capacity(trials.len());
         let mut delta = Vec::with_capacity(trials.len());
         let mut theta = Vec::with_capacity(trials.len());
-        for tr in trials {
+        for tr in &trials {
             let row = tr.as_f64_vec()?;
             v_raw.push(row[2]);
             a_raw.push(row[3]);
@@ -2917,8 +2593,8 @@ fn run_cohort_c_dens_and_meta(
     let subs = root.get("subjects")?.as_arr()?;
 
     // Primary artifact-cleaned slopes vs raw uncleaned sensitivity slopes
-    let (dens_clean, skipped_collinear, max_cz_rms) = extract_dens_slopes(subs, true)?;
-    let (dens_raw, _, _) = extract_dens_slopes(subs, false)?;
+    let (dens_clean, skipped_collinear, max_cz_rms) = extract_dens_slopes(&subs, true)?;
+    let (dens_raw, _, _) = extract_dens_slopes(&subs, false)?;
 
     // Verify exact zero subject overlap between ds002721 (Univ. of Reading) and ds003751 (IIIT Allahabad)
     let mut overlap_count = 0_usize;
@@ -3038,43 +2714,39 @@ fn run_cohort_c_dens_and_meta(
 // JSON Artifact Serialization
 // =================================================================================================
 
-fn format_fdr_table_json(rows: &[(String, f64, f64, f64, f64)]) -> String {
-    let parts: Vec<String> = rows
-        .iter()
+fn fdr_table_json(rows: &[(String, f64, f64, f64, f64)]) -> Vec<Value> {
+    rows.iter()
         .map(|(name, p, q, h, b)| {
-            format!(
-                "{{\"name\":\"{}\",\"p_raw\":{},\"q_bh\":{},\"p_holm\":{},\"p_bonf\":{}}}",
-                json_escape(name),
-                fmt_f64(*p),
-                fmt_f64(*q),
-                fmt_f64(*h),
-                fmt_f64(*b),
-            )
+            json!({
+                "name": name,
+                "p_raw": p,
+                "q_bh": q,
+                "p_holm": h,
+                "p_bonf": b,
+            })
         })
-        .collect();
-    format!("[{}]", parts.join(","))
+        .collect()
 }
 
-fn format_affective_tier_json(t: &AffectiveTierSummary) -> String {
-    format!(
-        "{{\"tier_label\":\"{}\",\"subject_count\":{},\"total_trials\":{},\"bv_faa\":{},\"ba_faa\":{},\"bv_ft_bg\":{},\"ba_ft_bg\":{},\"bv_even_alpha\":{},\"ba_even_alpha\":{},\"bv_even_bg\":{},\"ba_even_bg\":{},\"bv_delta\":{},\"ba_delta\":{},\"bv_theta\":{},\"ba_theta\":{},\"fdr\":{}}}",
-        json_escape(&t.tier_label),
-        t.subject_count,
-        t.total_trials,
-        format_exact_stats_json(&t.bv_faa),
-        format_exact_stats_json(&t.ba_faa),
-        format_exact_stats_json(&t.bv_ft_bg),
-        format_exact_stats_json(&t.ba_ft_bg),
-        format_exact_stats_json(&t.bv_even_alpha),
-        format_exact_stats_json(&t.ba_even_alpha),
-        format_exact_stats_json(&t.bv_even_bg),
-        format_exact_stats_json(&t.ba_even_bg),
-        format_exact_stats_json(&t.bv_delta),
-        format_exact_stats_json(&t.ba_delta),
-        format_exact_stats_json(&t.bv_theta),
-        format_exact_stats_json(&t.ba_theta),
-        format_fdr_table_json(&t.fdr_rows),
-    )
+fn affective_tier_json(t: &AffectiveTierSummary) -> Value {
+    json!({
+        "tier_label": t.tier_label,
+        "subject_count": t.subject_count,
+        "total_trials": t.total_trials,
+        "bv_faa": t.bv_faa,
+        "ba_faa": t.ba_faa,
+        "bv_ft_bg": t.bv_ft_bg,
+        "ba_ft_bg": t.ba_ft_bg,
+        "bv_even_alpha": t.bv_even_alpha,
+        "ba_even_alpha": t.ba_even_alpha,
+        "bv_even_bg": t.bv_even_bg,
+        "ba_even_bg": t.ba_even_bg,
+        "bv_delta": t.bv_delta,
+        "ba_delta": t.ba_delta,
+        "bv_theta": t.bv_theta,
+        "ba_theta": t.ba_theta,
+        "fdr": fdr_table_json(&t.fdr_rows),
+    })
 }
 
 fn serialize_artifact(
@@ -3084,329 +2756,198 @@ fn serialize_artifact(
     b: &CohortBTmsDecayResult,
     c: &CohortCDensAndMetaResult,
 ) -> String {
-    let a1_patients_json: Vec<String> = a1
-        .patients
-        .iter()
-        .map(|p| {
-            let fmt_st = |st: &Ds4541StateEval| -> String {
-                format!(
-                    "{{\"b_int_uni\":{},\"b_int_car\":{},\"h_eig_uni\":{},\"h_eig_norm_uni\":{},\"d_eff_uni\":{},\"h_eig_car\":{},\"h_eig_norm_car\":{},\"d_eff_car\":{},\"phi_id_eig_uni\":{},\"phi_id_eig_car\":{},\"phi_id_lzc_uni\":{},\"phi_id_lzc_car\":{},\"h_spec_uni\":{},\"h_spec_car\":{},\"lzc_uni\":{},\"lzc_car\":{},\"delta_uv2\":{},\"alpha_uv2\":{},\"log_da\":{},\"good_tsv_lzc\":{},\"good_tsv_lzc_car\":{},\"good_tsv_d_eff\":{},\"good_tsv_h_eig_norm\":{},\"good_tsv_b_int_lr\":{},\"good_tsv_phi_id_eig\":{},\"good_tsv_h_spec\":{},\"good_tsv_delta\":{},\"good_tsv_alpha\":{},\"good_tsv_log_da\":{}}}",
-                    fmt_f64(st.b_int_uni),
-                    fmt_f64(st.b_int_car),
-                    fmt_f64(st.h_eig_uni),
-                    fmt_f64(st.h_eig_norm_uni),
-                    fmt_f64(st.d_eff_uni),
-                    fmt_f64(st.h_eig_car),
-                    fmt_f64(st.h_eig_norm_car),
-                    fmt_f64(st.d_eff_car),
-                    fmt_f64(st.phi_id_eig_uni),
-                    fmt_f64(st.phi_id_eig_car),
-                    fmt_f64(st.phi_id_lzc_uni),
-                    fmt_f64(st.phi_id_lzc_car),
-                    fmt_f64(st.h_spec_uni),
-                    fmt_f64(st.h_spec_car),
-                    fmt_f64(st.lzc_uni),
-                    fmt_f64(st.lzc_car),
-                    fmt_f64(st.delta_uv2),
-                    fmt_f64(st.alpha_uv2),
-                    fmt_f64(st.log_da),
-                    fmt_f64(st.good_tsv_lzc),
-                    fmt_f64(st.good_tsv_lzc_car),
-                    fmt_f64(st.good_tsv_d_eff),
-                    fmt_f64(st.good_tsv_h_eig_norm),
-                    fmt_f64(st.good_tsv_b_int_lr),
-                    fmt_f64(st.good_tsv_phi_id_eig),
-                    fmt_f64(st.good_tsv_h_spec),
-                    fmt_f64(st.good_tsv_delta),
-                    fmt_f64(st.good_tsv_alpha),
-                    fmt_f64(st.good_tsv_log_da),
-                )
-            };
-            format!(
-                "{{\"subject_id\":\"{}\",\"baseline_window_source\":\"{}\",\"clean_car_ch\":{},\"good_tsv_ch\":{},\"common_12_bad_count\":{},\"baseline\":{},\"loc\":{},\"roc\":{}}}",
-                json_escape(&p.subject_id),
-                json_escape(&p.baseline_window_source),
-                p.clean_car_ch,
-                p.good_tsv_ch,
-                p.common_12_bad_count,
-                fmt_st(&p.base),
-                fmt_st(&p.loc),
-                fmt_st(&p.roc),
-            )
-        })
-        .collect();
-
-    let b_subs_json: Vec<String> = b
-        .subjects
-        .iter()
-        .map(|s| {
-            format!(
-                "{{\"subject_id\":\"{}\",\"raw_awake_pci\":{},\"raw_prop_pci\":{},\"raw_max_early_uv\":{},\"proj_awake_pci\":{},\"proj_prop_pci\":{},\"proj_max_early_uv\":{},\"proj_n_comp_awake\":{},\"proj_n_comp_prop\":{},\"early_peak_reduction_pct\":{}}}",
-                json_escape(&s.subject_id),
-                fmt_f64(s.raw_awake_pci),
-                fmt_f64(s.raw_prop_pci),
-                fmt_f64(s.raw_max_early_uv),
-                fmt_f64(s.proj_awake_pci),
-                fmt_f64(s.proj_prop_pci),
-                fmt_f64(s.proj_max_early_uv),
-                s.proj_n_comp_awake,
-                s.proj_n_comp_prop,
-                fmt_f64(s.early_peak_reduction_pct),
-            )
-        })
-        .collect();
-
-    let b_sens_json = match &b.sensitivity_grid {
-        None => "null".to_string(),
-        Some(grid) => {
-            let parts: Vec<String> = grid
-                .iter()
-                .map(|g| {
-                    let taus_str: Vec<String> = g.taus_ms.iter().map(|t| fmt_f64(*t)).collect();
-                    format!(
-                        "{{\"label\":\"{}\",\"taus_ms\":[{}],\"n_drop_all12\":{},\"stats_all12\":{},\"n_drop_clean10\":{},\"stats_clean10\":{},\"sub1067_early_uv\":{},\"sub1071_early_uv\":{}}}",
-                        json_escape(&g.label),
-                        taus_str.join(","),
-                        g.n_drop_all12,
-                        format_exact_stats_json(&g.stats_all12),
-                        g.n_drop_clean10,
-                        format_exact_stats_json(&g.stats_clean10),
-                        fmt_f64(g.sub1067_early_uv),
-                        fmt_f64(g.sub1071_early_uv),
-                    )
-                })
-                .collect();
-            format!("[{}]", parts.join(","))
-        }
-    };
-
-    let fmt_opt_stats = |opt: &Option<ExactPairedStats>| -> String {
-        match opt {
-            Some(s) => format_exact_stats_json(s),
-            None => "null".to_string(),
-        }
-    };
-
-    let fmt_meta_vec = |v: &[MetaRow]| -> String {
-        let parts: Vec<String> = v.iter().map(format_meta_row_json).collect();
-        format!("[{}]", parts.join(","))
-    };
-    let fmt_opt_meta_vec = |opt: &Option<Vec<MetaRow>>| -> String {
-        match opt {
-            Some(v) => fmt_meta_vec(v),
-            None => "null".to_string(),
-        }
-    };
-    let skipped_json: Vec<String> = c
-        .ds3751_collinear_ols_skipped
-        .iter()
-        .map(|s| format!("\"{}\"", json_escape(s)))
-        .collect();
-
     let sc = &b.synthetic_control;
-    let oob_parts: Vec<String> = sc
-        .out_of_basis_stress
-        .iter()
-        .map(|o| {
-            format!(
-                "{{\"label\":\"{}\",\"true_taus_ms\":[{},{}],\"projected_by_taus_ms\":[{},{}],\"pure_decay_rms_raw_uv\":{},\"pure_decay_rms_proj_uv\":{},\"pure_decay_energy_removal_fraction\":{},\"mixed_decay_energy_removal_fraction\":{},\"mixed_pci_before_proj\":{},\"mixed_pci_after_proj\":{},\"cortical_pci_abs_err\":{},\"cortical_pci_rel_err\":{}}}",
-                json_escape(&o.label),
-                fmt_f64(o.true_taus_ms[0]),
-                fmt_f64(o.true_taus_ms[1]),
-                fmt_f64(o.projected_by_taus_ms[0]),
-                fmt_f64(o.projected_by_taus_ms[1]),
-                fmt_f64(o.pure_decay_rms_raw_uv),
-                fmt_f64(o.pure_decay_rms_proj_uv),
-                fmt_f64(o.pure_decay_energy_removal_fraction),
-                fmt_f64(o.mixed_decay_energy_removal_fraction),
-                fmt_f64(o.mixed_pci_before_proj),
-                fmt_f64(o.mixed_pci_after_proj),
-                fmt_f64(o.cortical_pci_abs_err),
-                fmt_f64(o.cortical_pci_rel_err),
-            )
-        })
-        .collect();
-    let sc_json = format!(
-        "{{\"pure_cortical_pci_raw\":{},\"pure_cortical_pci_proj\":{},\"cortical_preservation_ratio\":{},\"cortical_preservation_in_two_sided_band\":{},\"cortical_preservation_note\":\"Projecting exponentials out of a damped sinusoid slightly reduces early peak pairwise distance max_d and tightens the 100-step Comolatti epsilon grid, raising synthetic PCI_st to ~111.7% (bounded two-sided within 0.85 < ratio < 1.25).\",\"pure_decay_rms_raw_uv\":{},\"pure_decay_rms_proj_uv\":{},\"pure_decay_removal_fraction\":{},\"mixed_decay_energy_removal_fraction\":{},\"mixed_pci_before_proj\":{},\"mixed_pci_after_proj\":{},\"projector_idempotence_err\":{},\"projector_symmetry_err\":{},\"projector_annihilation_err\":{},\"max_pythagorean_err\":{},\"out_of_basis_stress\":[{}]}}",
-        fmt_f64(sc.pure_cortical_pci_raw),
-        fmt_f64(sc.pure_cortical_pci_proj),
-        fmt_f64(sc.cortical_preservation_ratio),
-        sc.cortical_preservation_in_two_sided_band,
-        fmt_f64(sc.pure_decay_rms_raw_uv),
-        fmt_f64(sc.pure_decay_rms_proj_uv),
-        fmt_f64(sc.pure_decay_removal_fraction),
-        fmt_f64(sc.mixed_decay_energy_removal_fraction),
-        fmt_f64(sc.mixed_pci_before_proj),
-        fmt_f64(sc.mixed_pci_after_proj),
-        fmt_f64(sc.projector_idempotence_err),
-        fmt_f64(sc.projector_symmetry_err),
-        fmt_f64(sc.projector_annihilation_err),
-        fmt_f64(sc.max_pythagorean_err),
-        oob_parts.join(","),
-    );
+    let sc_json = json!({
+        "pure_cortical_pci_raw": sc.pure_cortical_pci_raw,
+        "pure_cortical_pci_proj": sc.pure_cortical_pci_proj,
+        "cortical_preservation_ratio": sc.cortical_preservation_ratio,
+        "cortical_preservation_in_two_sided_band": sc.cortical_preservation_in_two_sided_band,
+        "cortical_preservation_note": "Projecting exponentials out of a damped sinusoid slightly reduces early peak pairwise distance max_d and tightens the 100-step Comolatti epsilon grid, raising synthetic PCI_st to ~111.7% (bounded two-sided within 0.85 < ratio < 1.25).",
+        "pure_decay_rms_raw_uv": sc.pure_decay_rms_raw_uv,
+        "pure_decay_rms_proj_uv": sc.pure_decay_rms_proj_uv,
+        "pure_decay_removal_fraction": sc.pure_decay_removal_fraction,
+        "mixed_decay_energy_removal_fraction": sc.mixed_decay_energy_removal_fraction,
+        "mixed_pci_before_proj": sc.mixed_pci_before_proj,
+        "mixed_pci_after_proj": sc.mixed_pci_after_proj,
+        "projector_idempotence_err": sc.projector_idempotence_err,
+        "projector_symmetry_err": sc.projector_symmetry_err,
+        "projector_annihilation_err": sc.projector_annihilation_err,
+        "max_pythagorean_err": sc.max_pythagorean_err,
+        "out_of_basis_stress": sc.out_of_basis_stress,
+    });
 
-    format!(
-        "{{\n  \"engine\": \"crosslab-human-eeg-replication-rust\",\n  \"schema\": \"vibe-crosslab-human-eeg-replication-v2\",\n  \"mode\": \"{}\",\n  \"cohort_a1_ds004541_anesthesia\": {{\n    \"doi\": \"{}\",\n    \"license\": \"{}\",\n    \"primary_montage\": \"{}\",\n    \"subject_count\": {},\n    \"exclusion_count\": {},\n    \"lzc_block_count\": {},\n    \"lzc_covered_sec\": {},\n    \"common_12_bad_slot_count\": {},\n    \"common_12_total_slot_count\": {},\n    \"common_12_bad_slot_fraction\": {},\n    \"explicit_baseline_event_count\": {},\n    \"pre_induction_fallback_count\": {},\n    \"common_12_contamination_note\": \"BIDS channels.tsv marks 51/84 (60.7%) of common_12 patient-channel slots status=bad due to simultaneous fNIRS optodes. Strict BIDS status=good (good_tsv_primary) with full-epoch 7x8s=56s block-averaged LZC and scale-invariant h_eig_norm = H_eig / ln(K) is promoted to primary, and early post-ROC (+10..70s) shows incomplete emergence recovery.\",\n    \"max_telescoping_err\": {},\n    \"min_cholesky_diag\": {},\n    \"good_tsv_lzc_base_loc\": {},\n    \"good_tsv_lzc_loc_roc\": {},\n    \"good_tsv_lzc_base_roc\": {},\n    \"good_tsv_lzc_car_base_loc\": {},\n    \"good_tsv_lzc_car_loc_roc\": {},\n    \"good_tsv_lzc_car_base_roc\": {},\n    \"good_tsv_h_eig_norm_base_loc\": {},\n    \"good_tsv_h_eig_norm_loc_roc\": {},\n    \"good_tsv_h_eig_norm_base_roc\": {},\n    \"good_tsv_d_eff_base_loc\": {},\n    \"good_tsv_d_eff_loc_roc\": {},\n    \"good_tsv_d_eff_base_roc\": {},\n    \"good_tsv_b_int_lr_base_loc\": {},\n    \"good_tsv_b_int_lr_loc_roc\": {},\n    \"good_tsv_b_int_lr_base_roc\": {},\n    \"good_tsv_h_spec_base_loc\": {},\n    \"good_tsv_h_spec_loc_roc\": {},\n    \"good_tsv_h_spec_base_roc\": {},\n    \"good_tsv_log_da_base_loc\": {},\n    \"good_tsv_log_da_loc_roc\": {},\n    \"good_tsv_log_da_base_roc\": {},\n    \"fdr_good_tsv_base_loc\": {},\n    \"lzc_uni_base_loc\": {},\n    \"lzc_uni_loc_roc\": {},\n    \"lzc_uni_base_roc\": {},\n    \"lzc_car_base_loc\": {},\n    \"lzc_car_loc_roc\": {},\n    \"h_spec_uni_base_loc\": {},\n    \"h_spec_uni_loc_roc\": {},\n    \"d_eff_uni_base_loc\": {},\n    \"d_eff_uni_loc_roc\": {},\n    \"d_eff_car_base_loc\": {},\n    \"d_eff_car_loc_roc\": {},\n    \"b_int_uni_base_loc\": {},\n    \"b_int_uni_loc_roc\": {},\n    \"b_int_car_base_loc\": {},\n    \"b_int_car_loc_roc\": {},\n    \"phi_id_eig_uni_base_loc\": {},\n    \"phi_id_eig_car_base_loc\": {},\n    \"phi_id_lzc_uni_base_loc\": {},\n    \"phi_id_lzc_car_base_loc\": {},\n    \"log_da_base_loc\": {},\n    \"log_da_loc_roc\": {},\n    \"patients\": [{}]\n  }},\n  \"cohort_a2_ds005620_rest_decomp\": {{\n    \"subject_count\": {},\n    \"d_eff_uni\": {},\n    \"d_eff_car\": {},\n    \"b_int_uni\": {},\n    \"b_int_car\": {},\n    \"phi_id_uni\": {},\n    \"phi_id_car\": {}\n  }},\n  \"cohort_b_ds005620_tms_decay\": {{\n    \"subject_count\": {},\n    \"raw_all12\": {},\n    \"proj_primary_all12\": {},\n    \"raw_clean10\": {},\n    \"proj_primary_clean10\": {},\n    \"sensitivity_grid\": {},\n    \"synthetic_control\": {},\n    \"bridge_pci_proj_vs_d_eff_car_r\": {},\n    \"bridge_pci_proj_vs_d_eff_car_rho\": {},\n    \"bridge_pci_proj_vs_phi_id_car_r\": {},\n    \"subjects\": [{}]\n  }},\n  \"cohort_c_dens_and_crosslab_meta\": {{\n    \"ds3751_doi\": \"{}\",\n    \"ds3751_total_audited\": {},\n    \"ds3751_exclusions\": {},\n    \"ds3751_stem_match_total\": {},\n    \"ds3751_stem_pairs_total\": {},\n    \"ds3751_max_cz_rms_uv\": {},\n    \"ds3751_raw_total_trials\": {},\n    \"ds3751_clean_scalp_total_trials\": {},\n    \"ds3751_clean_emg1_total_trials\": {},\n    \"ds3751_clean_emg2_total_trials\": {},\n    \"ds3751_rejected_scalp_trials\": {},\n    \"ds3751_rejected_emg1_trials\": {},\n    \"ds3751_rejected_emg2_trials\": {},\n    \"ds3751_df1_subject_count\": {},\n    \"ds3751_collinear_ols_skipped\": [{}],\n    \"ds3751_valid_2x2_count\": {},\n    \"overlap_count\": {},\n    \"protocol_differences\": {{\n      \"ds002721\": \"12 s music clips, 40 trials per subject, N=31, 32-ch EEG, University of Reading\",\n      \"ds003751\": \"20 s mid-clip naturalistic film windows ([10,30] s), 4 to 11 intact trials per subject (9 complete-file N=9 vs 9 truncated-file N=9 with 4 subjects at n=4 / df=1 residual DOF), Cz=E129 reference, 128-ch EGI + 2 EMG, IIIT Allahabad\"\n    }},\n    \"ds3751_tier_all_ols\": {},\n    \"ds3751_tier_ge6\": {},\n    \"ds3751_tier_complete\": {},\n    \"ds3751_tier_truncated\": {},\n    \"ds3751_tier_raw_uncleaned_all_ols\": {},\n    \"ds3751_tier_raw_uncleaned_complete\": {},\n    \"ds3751_emg1_bv\": {},\n    \"ds3751_emg1_ba\": {},\n    \"ds3751_emg2_bv\": {},\n    \"ds3751_emg2_ba\": {},\n    \"ds3751_emg1_bv_raw\": {},\n    \"ds3751_emg2_bv_raw\": {},\n    \"ds3751_q2x2_dv_faa\": {},\n    \"ds3751_q2x2_da_even_alpha\": {},\n    \"ds3751_q2x2_dv_ft_bg\": {},\n    \"ds2721_standardized\": {},\n    \"meta_primary_all_ols\": {},\n    \"meta_primary_complete\": {},\n    \"meta_sensitivity_ge6\": {},\n    \"meta_sensitivity_truncated\": {},\n    \"meta_raw_uncleaned_all_ols\": {},\n    \"meta_raw_uncleaned_complete\": {}\n  }},\n  \"tier_c_boundary\": {{\n    \"crosslab_observational_cohorts_analyzed\": 5,\n    \"crosslab_affective_overlap_count\": {},\n    \"crosslab_affective_total_n\": {},\n    \"crosslab_affective_complete_n\": {},\n    \"prospective_n84_simultaneous_tms_valence_completed\": false,\n    \"axiom_e_derived_in_kernel\": false\n  }}\n}}\n",
-        json_escape(mode),
-        json_escape(&a1.doi),
-        json_escape(&a1.license),
-        json_escape(&a1.primary_montage),
-        a1.subject_count,
-        a1.exclusion_count,
-        a1.lzc_block_count,
-        fmt_f64(a1.lzc_covered_sec),
-        a1.common_12_bad_slot_count,
-        a1.common_12_total_slot_count,
-        fmt_f64(a1.common_12_bad_slot_fraction),
-        a1.explicit_baseline_event_count,
-        a1.pre_induction_fallback_count,
-        fmt_f64(a1.max_telescoping_err),
-        fmt_f64(a1.min_cholesky_diag),
-        format_exact_stats_json(&a1.good_tsv_lzc_base_loc),
-        format_exact_stats_json(&a1.good_tsv_lzc_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_lzc_base_roc),
-        format_exact_stats_json(&a1.good_tsv_lzc_car_base_loc),
-        format_exact_stats_json(&a1.good_tsv_lzc_car_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_lzc_car_base_roc),
-        format_exact_stats_json(&a1.good_tsv_h_eig_norm_base_loc),
-        format_exact_stats_json(&a1.good_tsv_h_eig_norm_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_h_eig_norm_base_roc),
-        format_exact_stats_json(&a1.good_tsv_d_eff_base_loc),
-        format_exact_stats_json(&a1.good_tsv_d_eff_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_d_eff_base_roc),
-        format_exact_stats_json(&a1.good_tsv_b_int_lr_base_loc),
-        format_exact_stats_json(&a1.good_tsv_b_int_lr_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_b_int_lr_base_roc),
-        format_exact_stats_json(&a1.good_tsv_h_spec_base_loc),
-        format_exact_stats_json(&a1.good_tsv_h_spec_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_h_spec_base_roc),
-        format_exact_stats_json(&a1.good_tsv_log_da_base_loc),
-        format_exact_stats_json(&a1.good_tsv_log_da_loc_roc),
-        format_exact_stats_json(&a1.good_tsv_log_da_base_roc),
-        format_fdr_table_json(&a1.fdr_good_tsv_base_loc),
-        format_exact_stats_json(&a1.lzc_uni_base_loc),
-        format_exact_stats_json(&a1.lzc_uni_loc_roc),
-        format_exact_stats_json(&a1.lzc_uni_base_roc),
-        format_exact_stats_json(&a1.lzc_car_base_loc),
-        format_exact_stats_json(&a1.lzc_car_loc_roc),
-        format_exact_stats_json(&a1.h_spec_uni_base_loc),
-        format_exact_stats_json(&a1.h_spec_uni_loc_roc),
-        format_exact_stats_json(&a1.d_eff_uni_base_loc),
-        format_exact_stats_json(&a1.d_eff_uni_loc_roc),
-        format_exact_stats_json(&a1.d_eff_car_base_loc),
-        format_exact_stats_json(&a1.d_eff_car_loc_roc),
-        format_exact_stats_json(&a1.b_int_uni_base_loc),
-        format_exact_stats_json(&a1.b_int_uni_loc_roc),
-        format_exact_stats_json(&a1.b_int_car_base_loc),
-        format_exact_stats_json(&a1.b_int_car_loc_roc),
-        format_exact_stats_json(&a1.phi_id_eig_uni_base_loc),
-        format_exact_stats_json(&a1.phi_id_eig_car_base_loc),
-        format_exact_stats_json(&a1.phi_id_lzc_uni_base_loc),
-        format_exact_stats_json(&a1.phi_id_lzc_car_base_loc),
-        format_exact_stats_json(&a1.log_da_base_loc),
-        format_exact_stats_json(&a1.log_da_loc_roc),
-        a1_patients_json.join(","),
-        a2.subject_count,
-        format_exact_stats_json(&a2.d_eff_uni),
-        format_exact_stats_json(&a2.d_eff_car),
-        fmt_opt_stats(&a2.b_int_uni),
-        fmt_opt_stats(&a2.b_int_car),
-        fmt_opt_stats(&a2.phi_id_uni),
-        fmt_opt_stats(&a2.phi_id_car),
-        b.subject_count,
-        format_exact_stats_json(&b.raw_all12),
-        format_exact_stats_json(&b.proj_primary_all12),
-        format_exact_stats_json(&b.raw_clean10),
-        format_exact_stats_json(&b.proj_primary_clean10),
-        b_sens_json,
-        sc_json,
-        fmt_f64(b.bridge_pci_proj_vs_d_eff_car_r),
-        fmt_f64(b.bridge_pci_proj_vs_d_eff_car_rho),
-        fmt_opt_f64(b.bridge_pci_proj_vs_phi_id_car_r),
-        b_subs_json.join(","),
-        json_escape(&c.ds3751_doi),
-        c.ds3751_total_audited,
-        c.ds3751_exclusions,
-        c.ds3751_stem_match_total,
-        c.ds3751_stem_pairs_total,
-        fmt_f64(c.ds3751_max_cz_rms_uv),
-        c.ds3751_raw_total_trials,
-        c.ds3751_clean_scalp_total_trials,
-        c.ds3751_clean_emg1_total_trials,
-        c.ds3751_clean_emg2_total_trials,
-        c.ds3751_rejected_scalp_trials,
-        c.ds3751_rejected_emg1_trials,
-        c.ds3751_rejected_emg2_trials,
-        c.ds3751_df1_subject_count,
-        skipped_json.join(","),
-        c.ds3751_valid_2x2_count,
-        c.overlap_count,
-        format_affective_tier_json(&c.ds3751_tier_all_ols),
-        format_affective_tier_json(&c.ds3751_tier_ge6),
-        format_affective_tier_json(&c.ds3751_tier_complete),
-        format_affective_tier_json(&c.ds3751_tier_truncated),
-        format_affective_tier_json(&c.ds3751_tier_raw_uncleaned_all_ols),
-        format_affective_tier_json(&c.ds3751_tier_raw_uncleaned_complete),
-        format_exact_stats_json(&c.ds3751_emg1_bv),
-        format_exact_stats_json(&c.ds3751_emg1_ba),
-        format_exact_stats_json(&c.ds3751_emg2_bv),
-        format_exact_stats_json(&c.ds3751_emg2_ba),
-        format_exact_stats_json(&c.ds3751_emg1_bv_raw),
-        format_exact_stats_json(&c.ds3751_emg2_bv_raw),
-        format_exact_stats_json(&c.ds3751_q2x2_dv_faa),
-        format_exact_stats_json(&c.ds3751_q2x2_da_even_alpha),
-        format_exact_stats_json(&c.ds3751_q2x2_dv_ft_bg),
-        format_affective_tier_json(&c.ds2721_standardized),
-        fmt_meta_vec(&c.meta_primary_all_ols),
-        fmt_meta_vec(&c.meta_primary_complete),
-        fmt_opt_meta_vec(&c.meta_sensitivity_ge6),
-        fmt_opt_meta_vec(&c.meta_sensitivity_truncated),
-        fmt_opt_meta_vec(&c.meta_raw_uncleaned_all_ols),
-        fmt_opt_meta_vec(&c.meta_raw_uncleaned_complete),
-        c.overlap_count,
-        c.ds2721_standardized.subject_count + c.ds3751_tier_all_ols.subject_count,
-        c.ds2721_standardized.subject_count + c.ds3751_tier_complete.subject_count,
-    )
+    let cohort_a1 = json!({
+        "doi": a1.doi,
+        "license": a1.license,
+        "primary_montage": a1.primary_montage,
+        "subject_count": a1.subject_count,
+        "exclusion_count": a1.exclusion_count,
+        "lzc_block_count": a1.lzc_block_count,
+        "lzc_covered_sec": a1.lzc_covered_sec,
+        "common_12_bad_slot_count": a1.common_12_bad_slot_count,
+        "common_12_total_slot_count": a1.common_12_total_slot_count,
+        "common_12_bad_slot_fraction": a1.common_12_bad_slot_fraction,
+        "explicit_baseline_event_count": a1.explicit_baseline_event_count,
+        "pre_induction_fallback_count": a1.pre_induction_fallback_count,
+        "common_12_contamination_note": "BIDS channels.tsv marks 51/84 (60.7%) of common_12 patient-channel slots status=bad due to simultaneous fNIRS optodes. Strict BIDS status=good (good_tsv_primary) with full-epoch 7x8s=56s block-averaged LZC and scale-invariant h_eig_norm = H_eig / ln(K) is promoted to primary, and early post-ROC (+10..70s) shows incomplete emergence recovery.",
+        "max_telescoping_err": a1.max_telescoping_err,
+        "min_cholesky_diag": a1.min_cholesky_diag,
+        "good_tsv_lzc_base_loc": a1.good_tsv_lzc_base_loc,
+        "good_tsv_lzc_loc_roc": a1.good_tsv_lzc_loc_roc,
+        "good_tsv_lzc_base_roc": a1.good_tsv_lzc_base_roc,
+        "good_tsv_lzc_car_base_loc": a1.good_tsv_lzc_car_base_loc,
+        "good_tsv_lzc_car_loc_roc": a1.good_tsv_lzc_car_loc_roc,
+        "good_tsv_lzc_car_base_roc": a1.good_tsv_lzc_car_base_roc,
+        "good_tsv_h_eig_norm_base_loc": a1.good_tsv_h_eig_norm_base_loc,
+        "good_tsv_h_eig_norm_loc_roc": a1.good_tsv_h_eig_norm_loc_roc,
+        "good_tsv_h_eig_norm_base_roc": a1.good_tsv_h_eig_norm_base_roc,
+        "good_tsv_d_eff_base_loc": a1.good_tsv_d_eff_base_loc,
+        "good_tsv_d_eff_loc_roc": a1.good_tsv_d_eff_loc_roc,
+        "good_tsv_d_eff_base_roc": a1.good_tsv_d_eff_base_roc,
+        "good_tsv_b_int_lr_base_loc": a1.good_tsv_b_int_lr_base_loc,
+        "good_tsv_b_int_lr_loc_roc": a1.good_tsv_b_int_lr_loc_roc,
+        "good_tsv_b_int_lr_base_roc": a1.good_tsv_b_int_lr_base_roc,
+        "good_tsv_h_spec_base_loc": a1.good_tsv_h_spec_base_loc,
+        "good_tsv_h_spec_loc_roc": a1.good_tsv_h_spec_loc_roc,
+        "good_tsv_h_spec_base_roc": a1.good_tsv_h_spec_base_roc,
+        "good_tsv_log_da_base_loc": a1.good_tsv_log_da_base_loc,
+        "good_tsv_log_da_loc_roc": a1.good_tsv_log_da_loc_roc,
+        "good_tsv_log_da_base_roc": a1.good_tsv_log_da_base_roc,
+        "fdr_good_tsv_base_loc": fdr_table_json(&a1.fdr_good_tsv_base_loc),
+        "lzc_uni_base_loc": a1.lzc_uni_base_loc,
+        "lzc_uni_loc_roc": a1.lzc_uni_loc_roc,
+        "lzc_uni_base_roc": a1.lzc_uni_base_roc,
+        "lzc_car_base_loc": a1.lzc_car_base_loc,
+        "lzc_car_loc_roc": a1.lzc_car_loc_roc,
+        "h_spec_uni_base_loc": a1.h_spec_uni_base_loc,
+        "h_spec_uni_loc_roc": a1.h_spec_uni_loc_roc,
+        "d_eff_uni_base_loc": a1.d_eff_uni_base_loc,
+        "d_eff_uni_loc_roc": a1.d_eff_uni_loc_roc,
+        "d_eff_car_base_loc": a1.d_eff_car_base_loc,
+        "d_eff_car_loc_roc": a1.d_eff_car_loc_roc,
+        "b_int_uni_base_loc": a1.b_int_uni_base_loc,
+        "b_int_uni_loc_roc": a1.b_int_uni_loc_roc,
+        "b_int_car_base_loc": a1.b_int_car_base_loc,
+        "b_int_car_loc_roc": a1.b_int_car_loc_roc,
+        "phi_id_eig_uni_base_loc": a1.phi_id_eig_uni_base_loc,
+        "phi_id_eig_car_base_loc": a1.phi_id_eig_car_base_loc,
+        "phi_id_lzc_uni_base_loc": a1.phi_id_lzc_uni_base_loc,
+        "phi_id_lzc_car_base_loc": a1.phi_id_lzc_car_base_loc,
+        "log_da_base_loc": a1.log_da_base_loc,
+        "log_da_loc_roc": a1.log_da_loc_roc,
+        "patients": a1.patients,
+    });
+
+    let cohort_a2 = json!({
+        "subject_count": a2.subject_count,
+        "d_eff_uni": a2.d_eff_uni,
+        "d_eff_car": a2.d_eff_car,
+        "b_int_uni": a2.b_int_uni,
+        "b_int_car": a2.b_int_car,
+        "phi_id_uni": a2.phi_id_uni,
+        "phi_id_car": a2.phi_id_car,
+    });
+
+    let cohort_b = json!({
+        "subject_count": b.subject_count,
+        "raw_all12": b.raw_all12,
+        "proj_primary_all12": b.proj_primary_all12,
+        "raw_clean10": b.raw_clean10,
+        "proj_primary_clean10": b.proj_primary_clean10,
+        "sensitivity_grid": b.sensitivity_grid,
+        "synthetic_control": sc_json,
+        "bridge_pci_proj_vs_d_eff_car_r": b.bridge_pci_proj_vs_d_eff_car_r,
+        "bridge_pci_proj_vs_d_eff_car_rho": b.bridge_pci_proj_vs_d_eff_car_rho,
+        "bridge_pci_proj_vs_phi_id_car_r": b.bridge_pci_proj_vs_phi_id_car_r,
+        "subjects": b.subjects,
+    });
+
+    let cohort_c = json!({
+        "ds3751_doi": c.ds3751_doi,
+        "ds3751_total_audited": c.ds3751_total_audited,
+        "ds3751_exclusions": c.ds3751_exclusions,
+        "ds3751_stem_match_total": c.ds3751_stem_match_total,
+        "ds3751_stem_pairs_total": c.ds3751_stem_pairs_total,
+        "ds3751_max_cz_rms_uv": c.ds3751_max_cz_rms_uv,
+        "ds3751_raw_total_trials": c.ds3751_raw_total_trials,
+        "ds3751_clean_scalp_total_trials": c.ds3751_clean_scalp_total_trials,
+        "ds3751_clean_emg1_total_trials": c.ds3751_clean_emg1_total_trials,
+        "ds3751_clean_emg2_total_trials": c.ds3751_clean_emg2_total_trials,
+        "ds3751_rejected_scalp_trials": c.ds3751_rejected_scalp_trials,
+        "ds3751_rejected_emg1_trials": c.ds3751_rejected_emg1_trials,
+        "ds3751_rejected_emg2_trials": c.ds3751_rejected_emg2_trials,
+        "ds3751_df1_subject_count": c.ds3751_df1_subject_count,
+        "ds3751_collinear_ols_skipped": c.ds3751_collinear_ols_skipped,
+        "ds3751_valid_2x2_count": c.ds3751_valid_2x2_count,
+        "overlap_count": c.overlap_count,
+        "protocol_differences": {
+            "ds002721": "12 s music clips, 40 trials per subject, N=31, 32-ch EEG, University of Reading",
+            "ds003751": "20 s mid-clip naturalistic film windows ([10,30] s), 4 to 11 intact trials per subject (9 complete-file N=9 vs 9 truncated-file N=9 with 4 subjects at n=4 / df=1 residual DOF), Cz=E129 reference, 128-ch EGI + 2 EMG, IIIT Allahabad",
+        },
+        "ds3751_tier_all_ols": affective_tier_json(&c.ds3751_tier_all_ols),
+        "ds3751_tier_ge6": affective_tier_json(&c.ds3751_tier_ge6),
+        "ds3751_tier_complete": affective_tier_json(&c.ds3751_tier_complete),
+        "ds3751_tier_truncated": affective_tier_json(&c.ds3751_tier_truncated),
+        "ds3751_tier_raw_uncleaned_all_ols": affective_tier_json(&c.ds3751_tier_raw_uncleaned_all_ols),
+        "ds3751_tier_raw_uncleaned_complete": affective_tier_json(&c.ds3751_tier_raw_uncleaned_complete),
+        "ds3751_emg1_bv": c.ds3751_emg1_bv,
+        "ds3751_emg1_ba": c.ds3751_emg1_ba,
+        "ds3751_emg2_bv": c.ds3751_emg2_bv,
+        "ds3751_emg2_ba": c.ds3751_emg2_ba,
+        "ds3751_emg1_bv_raw": c.ds3751_emg1_bv_raw,
+        "ds3751_emg2_bv_raw": c.ds3751_emg2_bv_raw,
+        "ds3751_q2x2_dv_faa": c.ds3751_q2x2_dv_faa,
+        "ds3751_q2x2_da_even_alpha": c.ds3751_q2x2_da_even_alpha,
+        "ds3751_q2x2_dv_ft_bg": c.ds3751_q2x2_dv_ft_bg,
+        "ds2721_standardized": affective_tier_json(&c.ds2721_standardized),
+        "meta_primary_all_ols": c.meta_primary_all_ols,
+        "meta_primary_complete": c.meta_primary_complete,
+        "meta_sensitivity_ge6": c.meta_sensitivity_ge6,
+        "meta_sensitivity_truncated": c.meta_sensitivity_truncated,
+        "meta_raw_uncleaned_all_ols": c.meta_raw_uncleaned_all_ols,
+        "meta_raw_uncleaned_complete": c.meta_raw_uncleaned_complete,
+    });
+
+    let payload = json!({
+        "engine": "crosslab-human-eeg-replication-rust",
+        "schema": "vibe-crosslab-human-eeg-replication-v2",
+        "mode": mode,
+        "cohort_a1_ds004541_anesthesia": cohort_a1,
+        "cohort_a2_ds005620_rest_decomp": cohort_a2,
+        "cohort_b_ds005620_tms_decay": cohort_b,
+        "cohort_c_dens_and_crosslab_meta": cohort_c,
+        "tier_c_boundary": {
+            "crosslab_observational_cohorts_analyzed": 5,
+            "crosslab_affective_overlap_count": c.overlap_count,
+            "crosslab_affective_total_n": c.ds2721_standardized.subject_count + c.ds3751_tier_all_ols.subject_count,
+            "crosslab_affective_complete_n": c.ds2721_standardized.subject_count + c.ds3751_tier_complete.subject_count,
+            "prospective_n84_simultaneous_tms_valence_completed": false,
+            "axiom_e_derived_in_kernel": false,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize artifact json")
 }
 
 fn default_data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../../note/data/eeg")
 }
 
-fn run_cli() -> Result<(), String> {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut data_dir = default_data_dir();
-    let mut out_path: Option<PathBuf> = None;
+/// CLI options (--mode full|smoke --data-dir <dir> --out <path>).
+#[derive(Parser, Debug)]
+struct Cli {
+    #[arg(long, default_value = "full")]
+    mode: String,
+    #[arg(long)]
+    data_dir: Option<PathBuf>,
+    #[arg(long)]
+    out: Option<PathBuf>,
+}
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--mode requires 'full' or 'smoke'".to_string());
-                }
-                mode = args[i].clone();
-            }
-            "--data-dir" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--data-dir requires a directory path".to_string());
-                }
-                data_dir = PathBuf::from(&args[i]);
-            }
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    return Err("--out requires an output file path".to_string());
-                }
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => return Err(format!("unknown CLI flag: {other}")),
-        }
-        i += 1;
-    }
+fn run_cli() -> Result<(), String> {
+    let cli = Cli::parse();
+    let mode = cli.mode;
+    let data_dir = cli.data_dir.unwrap_or_else(default_data_dir);
+    let out_path = cli.out;
 
     if mode != "full" && mode != "smoke" {
         return Err(format!("unsupported --mode '{mode}' (expected full|smoke)"));
@@ -3415,7 +2956,6 @@ fn run_cli() -> Result<(), String> {
     let final_out = out_path.unwrap_or_else(|| {
         PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(format!("results-{mode}.json"))
     });
-
     let a1 = run_cohort_a1_ds4541(&data_dir, run_full)?;
     let a2 = run_cohort_a2_ds5620_rest_decomp(&data_dir, run_full)?;
     let b = run_cohort_b_tms_decay(&data_dir, &a2, run_full)?;

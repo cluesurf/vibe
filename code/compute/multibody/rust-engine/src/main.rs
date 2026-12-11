@@ -1,4 +1,7 @@
-//! Zero-dependency portable Rust multi-body bare-U quantum engine on 4D {3,4,3,4}.
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+//! Portable Rust multi-body bare-U quantum engine on 4D {3,4,3,4}.
 //!
 //! Implements:
 //!   - Exact O^+(4,1; Z[sqrt(2)]) {3,4,3,4} geometry + Cartier-Foata normal-form tile cache
@@ -8,8 +11,12 @@
 //!     with configurable --vibes, --beats, --eps, --mode=bare|cavity|chiral-pump, --self-test
 //!   - Deterministic JSON telemetry output.
 
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::sanitize_json_value;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::time::Instant;
 
@@ -39,41 +46,31 @@ const ZETA6_POW_IM: [f64; 6] = [
     -SQRT3 * 0.5,
 ];
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
+    fn neg(self) -> Self;
 }
 
-impl C64 {
-    #[inline(always)]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for C64 {
     #[inline(always)]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
     #[inline(always)]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
     #[inline(always)]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline(always)]
     fn neg(self) -> Self {
-        Self {
-            re: -self.re,
-            im: -self.im,
-        }
+        -self
     }
 }
 
@@ -94,22 +91,12 @@ struct Geom3434 {
 
 impl Geom3434 {
     fn new() -> Self {
-        let mut roots = [[0i32; 4]; 24];
-        let mut idx = 0;
-        for i in 0..4 {
-            for j in (i + 1)..4 {
-                for &si in &[1i32, -1i32] {
-                    for &sj in &[1i32, -1i32] {
-                        roots[idx][i] = si;
-                        roots[idx][j] = sj;
-                        idx += 1;
-                    }
-                }
-            }
+        let mut raw_roots = d4_roots_24();
+        for chunk in raw_roots.chunks_exact_mut(4) {
+            chunk.reverse();
         }
-        let dot4 = |a: [i32; 4], b: [i32; 4]| -> i32 {
-            a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
-        };
+        let roots: [[i32; 4]; 24] = raw_roots.try_into().expect("24 D4 roots");
+        let dot4 = dot4_i32;
 
         let mut opp = [0usize; 24];
         let mut blocker = [0u32; 24];
@@ -1415,9 +1402,9 @@ impl BareUEngine {
     }
 }
 
-fn format_shells_json(shells: &[f64]) -> String {
-    let parts: Vec<String> = shells.iter().map(|v| format!("{:.8}", v)).collect();
-    format!("[{}]", parts.join(", "))
+fn print_json_line(mut val: serde_json::Value) {
+    sanitize_json_value(&mut val);
+    println!("{}", serde_json::to_string(&val).expect("serialize json"));
 }
 
 fn print_telemetry_json(
@@ -1430,27 +1417,26 @@ fn print_telemetry_json(
     pruned_norm_sq: f64,
     charge_q: f64,
     origin_return: f64,
-    core_persistence: f64,
+    base_persistence: f64,
     c_odd_current: f64,
     shells: &[f64],
     elapsed_ms: f64,
 ) {
-    println!(
-        "{{\"mode\":\"{}\",\"vibes\":{},\"beats\":{},\"eps\":{:.6e},\"states\":{},\"norm_err\":{:.6e},\"pruned_norm_sq\":{:.6e},\"charge_q\":{:.6},\"origin_return\":{:.8},\"core_persistence\":{:.8},\"c_odd_current\":{:.8},\"shell_distribution\":{},\"elapsed_ms\":{:.3}}}",
-        mode,
-        vibes,
-        beats,
-        eps,
-        states,
-        norm_err,
-        pruned_norm_sq,
-        charge_q,
-        origin_return,
-        core_persistence,
-        c_odd_current,
-        format_shells_json(shells),
-        elapsed_ms
-    );
+    print_json_line(json!({
+        "mode": mode,
+        "vibes": vibes,
+        "beats": beats,
+        "eps": eps,
+        "states": states,
+        "norm_err": norm_err,
+        "pruned_norm_sq": pruned_norm_sq,
+        "charge_q": charge_q,
+        "origin_return": origin_return,
+        "core_persistence": base_persistence,
+        "c_odd_current": c_odd_current,
+        "shell_distribution": shells,
+        "elapsed_ms": elapsed_ms,
+    }));
 }
 
 fn run_self_test() {
@@ -1526,63 +1512,67 @@ fn run_self_test() {
     assert!((q_long / n_long - 2.0).abs() < 1e-10);
 
     let total_ms = t0.elapsed().as_secs_f64() * 1000.0;
-    println!(
-        "{{\"self_test\":\"PASS\",\"b3_shells\":[1,24,456,8376],\"b2_o41_edges\":{},\"b2_o41_mismatches\":{},\"max_norm_err\":{:.3e},\"max_rev_err\":{:.3e},\"max_q_err\":{:.3e},\"n1_origin_t12\":{:.8},\"n4_origin_t2\":{:.8},\"n4_origin_t4\":{:.8},\"chiral_scatter\":{:.6},\"chiral_cycle_mean_60\":{:.6},\"n4_t20_run\":{{\"states\":{},\"norm_sq\":{:.6},\"pruned_norm_sq\":{:.6},\"origin_return\":{:.8},\"core_b2\":{:.8},\"shells\":{},\"elapsed_ms\":{:.3}}},\"total_elapsed_ms\":{:.3}}}",
-        b2_edges,
-        b2_mm,
-        max_norm_err,
-        max_rev_err,
-        max_q_err,
-        n1_orig[12],
-        n4_orig[2],
-        n4_orig[4],
-        sc_p,
-        cm_p,
-        s4_long.amps.len(),
-        n_long,
-        s4_long.pruned_norm_sq,
-        orig_long,
-        core_long,
-        format_shells_json(&shells_long),
-        long_ms,
-        total_ms
-    );
+    print_json_line(json!({
+        "self_test": "PASS",
+        "b3_shells": [1, 24, 456, 8376],
+        "b2_o41_edges": b2_edges,
+        "b2_o41_mismatches": b2_mm,
+        "max_norm_err": max_norm_err,
+        "max_rev_err": max_rev_err,
+        "max_q_err": max_q_err,
+        "n1_origin_t12": n1_orig[12],
+        "n4_origin_t2": n4_orig[2],
+        "n4_origin_t4": n4_orig[4],
+        "chiral_scatter": sc_p,
+        "chiral_cycle_mean_60": cm_p,
+        "n4_t20_run": {
+            "states": s4_long.amps.len(),
+            "norm_sq": n_long,
+            "pruned_norm_sq": s4_long.pruned_norm_sq,
+            "origin_return": orig_long,
+            "core_b2": core_long,
+            "shells": shells_long,
+            "elapsed_ms": long_ms,
+        },
+        "total_elapsed_ms": total_ms,
+    }));
+}
+
+/// CLI options supporting `--mode`, `--vibes`, `--beats`, `--eps`, `--cavity-radius`, `--self-test`.
+#[derive(Parser, Debug)]
+struct Cli {
+    #[arg(long, default_value_t = false)]
+    self_test: bool,
+    #[arg(long, default_value_t = 4)]
+    vibes: usize,
+    #[arg(long, default_value_t = 12)]
+    beats: usize,
+    #[arg(long, default_value_t = 0.0)]
+    eps: f64,
+    #[arg(long, default_value_t = 1)]
+    cavity_radius: usize,
+    #[arg(long, default_value = "bare")]
+    mode: String,
 }
 
 fn main() {
-    let args: Vec<String> = env::args().skip(1).collect();
-    let mut self_test = false;
-    let mut vibes = 4usize;
-    let mut beats = 12usize;
-    let mut eps = 0.0f64;
-    let mut mode = SimMode::Bare;
-    let mut cavity_radius = 1usize;
+    let cli = Cli::parse();
+    let mode = match cli.mode.as_str() {
+        "bare" => SimMode::Bare,
+        "cavity" => SimMode::Cavity,
+        "chiral-pump" => SimMode::ChiralPump,
+        _ => panic!("invalid --mode (expected bare|cavity|chiral-pump)"),
+    };
 
-    for arg in &args {
-        if arg == "--self-test" {
-            self_test = true;
-        } else if let Some(v) = arg.strip_prefix("--vibes=") {
-            vibes = v.parse().expect("invalid --vibes");
-        } else if let Some(v) = arg.strip_prefix("--beats=") {
-            beats = v.parse().expect("invalid --beats");
-        } else if let Some(v) = arg.strip_prefix("--eps=") {
-            eps = v.parse().expect("invalid --eps");
-        } else if let Some(v) = arg.strip_prefix("--cavity-radius=") {
-            cavity_radius = v.parse().expect("invalid --cavity-radius");
-        } else if let Some(v) = arg.strip_prefix("--mode=") {
-            mode = match v {
-                "bare" => SimMode::Bare,
-                "cavity" => SimMode::Cavity,
-                "chiral-pump" => SimMode::ChiralPump,
-                _ => panic!("invalid --mode (expected bare|cavity|chiral-pump)"),
-            };
-        }
-    }
-
-    if self_test {
+    if cli.self_test {
         run_self_test();
         return;
     }
+
+    let vibes = cli.vibes;
+    let beats = cli.beats;
+    let eps = cli.eps;
+    let cavity_radius = cli.cavity_radius;
 
     let t0 = Instant::now();
     let mut engine = BareUEngine::new();

@@ -6,8 +6,8 @@ use crate::gf3_core::{
     EdgeDisjointSchedule, GF3SpanScratch, GF3SparseParity, MetaBpWorkspace, OrientedMetaGraph,
     SerialBpWorkspace, Vec4, ZPhi,
 };
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap, VecDeque};
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -2468,20 +2468,18 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
     trials: usize,
     base_seed: u64,
 ) -> CompactCircuitStats {
-    let n_threads = thread::available_parallelism()
-        .map(|n| n.get().min(10))
-        .unwrap_or(4);
+    let n_threads = rayon::current_num_threads().clamp(1, 10);
     let chunk = (trials + n_threads - 1) / n_threads;
 
-    let partial: Vec<(usize, usize, usize, usize, usize, usize, usize)> = thread::scope(|scope| {
-        let mut handles = Vec::new();
-        for tid in 0..n_threads {
+    let partial: Vec<(usize, usize, usize, usize, usize, usize, usize)> = (0..n_threads)
+        .into_par_iter()
+        .filter_map(|tid| {
             let start = tid * chunk;
             if start >= trials {
-                break;
+                return None;
             }
             let end = (start + chunk).min(trials);
-            handles.push(scope.spawn(move || {
+            {
                 let mut ws_mx = MetaBpWorkspace::new(&code.mx);
                 let mut ws_mz = MetaBpWorkspace::new(&code.mz);
                 let mut ws_hx = SerialBpWorkspace::new(&code.hx);
@@ -2832,11 +2830,10 @@ pub fn eval_compact_hyperbolic_circuit_single_shot(
                         fail_any += 1;
                     }
                 }
-                (fail_x, fail_z, fail_any, viol_mx, viol_mz, hooks_x, hooks_z)
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+                Some((fail_x, fail_z, fail_any, viol_mx, viol_mz, hooks_x, hooks_z))
+            }
+        })
+        .collect();
 
     let mut fail_x = 0usize;
     let mut fail_z = 0usize;

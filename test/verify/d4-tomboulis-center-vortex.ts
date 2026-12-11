@@ -269,7 +269,45 @@ async function main(): Promise<void> {
     .filter((l) => !l.trim().startsWith('//'))
     .join('\n')
   check('rust.no_hashmap', !/\bHashMap\b|\bHashSet\b/.test(rustCodeOnly))
-  check('rust.zero_deps', !/\[dependencies\]\s*\n\s*[a-zA-Z]/.test(cargoSrc))
+  const curatedRustDeps = new Set([
+    'base',
+    'serde',
+    'serde_json',
+    'nalgebra',
+    'faer',
+    'num-complex',
+    'num-bigint',
+    'num-rational',
+    'num-traits',
+    'half',
+    'rand',
+    'rand_chacha',
+    'rayon',
+    'clap',
+    'sha2',
+  ])
+  const depLines: string[] = []
+  let inDepsSection = false
+  for (const rawLine of cargoSrc.split('\n')) {
+    const line = rawLine.trim()
+    if (line.startsWith('[')) {
+      inDepsSection = line === '[dependencies]'
+      continue
+    }
+    if (!inDepsSection || line.length === 0 || line.startsWith('#')) {
+      continue
+    }
+    const keyMatch = /^([A-Za-z0-9_-]+)\s*(?:\.workspace)?\s*=/.exec(line)
+    if (keyMatch && keyMatch[1]) {
+      depLines.push(keyMatch[1])
+    }
+  }
+  const disallowedDeps = depLines.filter((k) => !curatedRustDeps.has(k))
+  check(
+    'rust.curated_standard_deps',
+    depLines.length > 0 && disallowedDeps.length === 0,
+    disallowedDeps.length > 0 ? `disallowed deps: ${disallowedDeps.join(', ')}` : `deps=${depLines.join(',')}`,
+  )
 
   const tsCodeOnly = tsMirrorSrc
     .split('\n')

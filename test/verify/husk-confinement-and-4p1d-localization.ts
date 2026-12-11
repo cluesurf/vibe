@@ -58,6 +58,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5_000
@@ -531,8 +532,7 @@ async function main(): Promise<void> {
   }
 
   const cargoText = readFileSync(RUST_CARGO, 'utf8')
-  const depsMatch = cargoText.match(/\[dependencies\]([\s\S]*?)(?:\n\[|$)/)
-  assert(depsMatch !== null && depsMatch[1]!.trim() === '', 'Rust Cargo.toml has empty [dependencies]')
+  assertCuratedRustCargoToml(cargoText, 'husk-confinement-4p1d-rust/Cargo.toml')
   const rustSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
   assert(rustSrc.includes('#![deny(warnings)]'), 'Rust enforces #![deny(warnings)]')
@@ -670,8 +670,8 @@ async function main(): Promise<void> {
 
   logGate(
     'HCL-5',
-    'Zero-Dependency Rust Crate Hygiene and < 1e-9 TS <-> Rust Cross-Parity',
-    `mode=${activeMode}, Rust elapsed=${rustPrimary.elapsedMs.toFixed(2)} ms, 0 deps, 0 unsafe, #![deny(warnings)], exact parity across Parts 1 + 2 + 3`,
+    'Curated-Deps Rust Crate Hygiene and < 1e-9 TS <-> Rust Cross-Parity',
+    `mode=${activeMode}, Rust elapsed=${rustPrimary.elapsedMs.toFixed(2)} ms, curated Cargo deps, 0 unsafe, #![deny(warnings)], exact parity across Parts 1 + 2 + 3`,
     t5,
   )
 

@@ -1,8 +1,14 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::{LN_2, PI, SQRT_2};
 use std::fs::File;
 use std::io::Write;
-use std::sync::Arc;
 use std::thread;
 use std::time::Instant;
 
@@ -25,7 +31,7 @@ const INV_G0_SQ_TARGET: f64 = 5.016;
 // test/verify/bare-coupling-derivation.ts (alpha_GUT_MS^-1 = 45.12707458387297)
 const ALPHA_GUT_MS_INV: f64 = 45.12707458387297;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct GridResult {
     n: usize,
     i_tad_z4: f64,
@@ -35,6 +41,7 @@ struct GridResult {
     delta_f0_ws_coord: f64,
     delta_f0_ws_unit_vol: f64,
     delta_f0_ws_nn1: f64,
+    #[serde(skip_serializing)]
     weight_check_err: f64,
     elapsed_ms: f64,
 }
@@ -117,39 +124,37 @@ fn integrate_bz_s4_parallel(n: usize, num_threads: usize) -> GridResult {
         mult_tab.push(parity_mult(i, half));
     }
 
-    let cos_arc = Arc::new(cos_tab);
-    let mult_arc = Arc::new(mult_tab);
     let threads = num_threads.max(1).min(half + 1);
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("build rayon pool");
+    let partials: Vec<(f64, f64, f64, f64)> = pool.install(|| {
+        (0..=half)
+            .into_par_iter()
+            .map(|i0| {
+                let mut sum_z4 = 0.0_f64;
+                let mut sum_d4 = 0.0_f64;
+                let mut sum_df0 = 0.0_f64;
+                let mut sum_w = 0.0_f64;
 
-    let mut handles = Vec::with_capacity(threads);
-    for tid in 0..threads {
-        let cos_t = Arc::clone(&cos_arc);
-        let mult_t = Arc::clone(&mult_arc);
-        handles.push(thread::spawn(move || {
-            let mut sum_z4 = 0.0_f64;
-            let mut sum_d4 = 0.0_f64;
-            let mut sum_df0 = 0.0_f64;
-            let mut sum_w = 0.0_f64;
-
-            let mut i0 = tid;
-            while i0 <= half {
-                let c0 = cos_t[i0];
-                let m0 = mult_t[i0];
+                let c0 = cos_tab[i0];
+                let m0 = mult_tab[i0];
                 for i1 in i0..=half {
-                    let c1 = cos_t[i1];
-                    let m01 = m0 * mult_t[i1];
+                    let c1 = cos_tab[i1];
+                    let m01 = m0 * mult_tab[i1];
                     let c01_sum = c0 + c1;
                     let c01_prod = c0 * c1;
                     let i01 = i0 + i1;
                     for i2 in i1..=half {
-                        let c2 = cos_t[i2];
-                        let m012 = m01 * mult_t[i2];
+                        let c2 = cos_tab[i2];
+                        let m012 = m01 * mult_tab[i2];
                         let c012_sum = c01_sum + c2;
                         let pair012 = c01_prod + c01_sum * c2;
                         let i012 = i01 + i2;
                         for i3 in i2..=half {
-                            let c3 = cos_t[i3];
-                            let w = m012 * mult_t[i3] * perm_mult_4(i0, i1, i2, i3);
+                            let c3 = cos_tab[i3];
+                            let w = m012 * mult_tab[i3] * perm_mult_4(i0, i1, i2, i3);
                             sum_w += w;
 
                             let lap_z4 = 8.0 - 2.0 * (c012_sum + c3);
@@ -184,18 +189,16 @@ fn integrate_bz_s4_parallel(n: usize, num_threads: usize) -> GridResult {
                         }
                     }
                 }
-                i0 += threads;
-            }
-            (sum_z4, sum_d4, sum_df0, sum_w)
-        }));
-    }
+                (sum_z4, sum_d4, sum_df0, sum_w)
+            })
+            .collect()
+    });
 
     let mut tot_z4 = 0.0_f64;
     let mut tot_d4 = 0.0_f64;
     let mut tot_df0 = 0.0_f64;
     let mut tot_w = 0.0_f64;
-    for h in handles {
-        let (sz, sd, sf, sw) = h.join().expect("worker thread panicked");
+    for (sz, sd, sf, sw) in partials {
         tot_z4 += sz;
         tot_d4 += sd;
         tot_df0 += sf;
@@ -274,33 +277,31 @@ fn smooth_massive_delta_f0(n: usize, m2: f64, num_threads: usize) -> f64 {
         cos_tab.push(p.cos());
         mult_tab.push(parity_mult(i, half));
     }
-    let cos_arc = Arc::new(cos_tab);
-    let mult_arc = Arc::new(mult_tab);
     let threads = num_threads.max(1).min(half + 1);
-
-    let mut handles = Vec::with_capacity(threads);
-    for tid in 0..threads {
-        let cos_t = Arc::clone(&cos_arc);
-        let mult_t = Arc::clone(&mult_arc);
-        handles.push(thread::spawn(move || {
-            let mut acc = 0.0_f64;
-            let mut i0 = tid;
-            while i0 <= half {
-                let c0 = cos_t[i0];
-                let m0 = mult_t[i0];
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("build rayon pool");
+    let partials: Vec<f64> = pool.install(|| {
+        (0..=half)
+            .into_par_iter()
+            .map(|i0| {
+                let mut acc = 0.0_f64;
+                let c0 = cos_tab[i0];
+                let m0 = mult_tab[i0];
                 for i1 in i0..=half {
-                    let c1 = cos_t[i1];
-                    let m01 = m0 * mult_t[i1];
+                    let c1 = cos_tab[i1];
+                    let m01 = m0 * mult_tab[i1];
                     let c01_sum = c0 + c1;
                     let c01_prod = c0 * c1;
                     for i2 in i1..=half {
-                        let c2 = cos_t[i2];
-                        let m012 = m01 * mult_t[i2];
+                        let c2 = cos_tab[i2];
+                        let m012 = m01 * mult_tab[i2];
                         let c012_sum = c01_sum + c2;
                         let pair012 = c01_prod + c01_sum * c2;
                         for i3 in i2..=half {
-                            let c3 = cos_t[i3];
-                            let w = m012 * mult_t[i3] * perm_mult_4(i0, i1, i2, i3);
+                            let c3 = cos_tab[i3];
+                            let w = m012 * mult_tab[i3] * perm_mult_4(i0, i1, i2, i3);
                             let lz = 8.0 - 2.0 * (c012_sum + c3) + m2;
                             let ld = 4.0 - (2.0 / 3.0) * (pair012 + c012_sum * c3) + m2;
                             // 0.5 / ld^2 accounts for 1/V_cell(D_4) = 1/2
@@ -308,15 +309,11 @@ fn smooth_massive_delta_f0(n: usize, m2: f64, num_threads: usize) -> f64 {
                         }
                     }
                 }
-                i0 += threads;
-            }
-            acc
-        }));
-    }
-    let mut tot = 0.0_f64;
-    for h in handles {
-        tot += h.join().expect("massive worker panicked");
-    }
+                acc
+            })
+            .collect()
+    });
+    let tot: f64 = partials.into_iter().sum();
     16.0 * PI * PI * (tot / (n as f64).powi(4))
 }
 
@@ -636,61 +633,68 @@ fn evaluate_look_elsewhere(
     }
 }
 
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 4);
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
+/// CLI flags (`--mode`, `--smoke`, `--full`, `--out`, `--threads`).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Execution mode (`smoke` or `full`); passed via `--mode`
+    #[arg(long, default_value = "full")]
+    mode: String,
+
+    /// Shorthand for `--mode smoke`
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+
+    /// Shorthand for `--mode full`
+    #[arg(long, default_value_t = false)]
+    full: bool,
+
+    /// Optional JSON output path (`--out <path>`)
+    #[arg(long)]
+    out: Option<String>,
+
+    /// Optional worker thread count (`--threads <n>`)
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
+fn lee_to_json(st: &LeeStats) -> serde_json::Value {
+    let mut obj = serde_json::Map::new();
+    obj.insert("max_complexity".into(), json!(st.max_complexity));
+    obj.insert("catalog_in_window_1_to_10".into(), json!(st.catalog_in_window));
+    obj.insert("null_targets_tested".into(), json!(st.null_targets));
+    obj.insert("null_hit_rate_0_1pct".into(), json!(st.hit_rate_0_1pct));
+    obj.insert("null_hit_rate_0_5pct".into(), json!(st.hit_rate_0_5pct));
+    obj.insert("null_hit_rate_1_0pct".into(), json!(st.hit_rate_1_0pct));
+    obj.insert("measure_coverage_0_1pct".into(), json!(st.measure_coverage_0_1pct));
+    obj.insert("measure_coverage_0_5pct".into(), json!(st.measure_coverage_0_5pct));
+    obj.insert("measure_coverage_1_0pct".into(), json!(st.measure_coverage_1_0pct));
+    if let Some(ref bm) = st.best_match_target {
+        obj.insert("best_formula_for_5_016".into(), json!(bm.formula));
+        obj.insert("best_value".into(), json!(bm.value));
+        obj.insert("best_complexity".into(), json!(bm.complexity));
+        obj.insert("best_abs_err".into(), json!(bm.abs_err));
+        obj.insert("best_rel_err".into(), json!(bm.rel_err));
     }
-    out
+    obj.insert("empirical_look_elsewhere_p_value".into(), json!(st.empirical_p_value));
+    serde_json::Value::Object(obj)
 }
 
 fn main() {
     let total_t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
+    let cli = Cli::parse();
 
-    let mut mode = String::from("full");
-    let mut out_path: Option<String> = None;
-    let mut threads: usize = thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
-
-    let mut idx = 1;
-    while idx < args.len() {
-        match args[idx].as_str() {
-            "--mode" => {
-                if idx + 1 < args.len() {
-                    mode = args[idx + 1].clone();
-                    idx += 2;
-                } else {
-                    idx += 1;
-                }
-            }
-            "--out" => {
-                if idx + 1 < args.len() {
-                    out_path = Some(args[idx + 1].clone());
-                    idx += 2;
-                } else {
-                    idx += 1;
-                }
-            }
-            "--threads" => {
-                if idx + 1 < args.len() {
-                    if let Ok(t) = args[idx + 1].parse::<usize>() {
-                        threads = t.max(1);
-                    }
-                    idx += 2;
-                } else {
-                    idx += 1;
-                }
-            }
-            _ => {
-                idx += 1;
-            }
-        }
-    }
+    let mode = if cli.smoke {
+        String::from("smoke")
+    } else if cli.full {
+        String::from("full")
+    } else {
+        cli.mode
+    };
+    let out_path = cli.out;
+    let threads = cli
+        .threads
+        .unwrap_or_else(|| thread::available_parallelism().map(|n| n.get()).unwrap_or(4))
+        .max(1);
 
     let (grid_sizes, massive_n, null_targets): (Vec<usize>, usize, usize) = match mode.as_str() {
         "smoke" => (vec![12, 16, 24], 24, 500),
@@ -710,7 +714,7 @@ fn main() {
         sym_12.weight_check_err
     );
 
-    // 2. Multi-core 4D Brillouin-zone grid sequence + Richardson extrapolation
+    // 2. Multi-threaded 4D Brillouin-zone grid sequence + Richardson extrapolation
     let mut results: Vec<GridResult> = Vec::with_capacity(grid_sizes.len());
     for &n in &grid_sizes {
         results.push(integrate_bz_s4_parallel(n, threads));
@@ -798,106 +802,70 @@ fn main() {
 
     let total_ms = total_t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Build clean JSON output
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", json_escape(&mode)));
-    json.push_str(&format!("  \"threads\": {},\n", threads));
-    json.push_str(&format!("  \"total_elapsed_ms\": {:.3},\n", total_ms));
-    json.push_str("  \"symmetry_self_check_n12\": {\n");
-    json.push_str(&format!("    \"err_z4\": {:.3e},\n", sym_err_z4));
-    json.push_str(&format!("    \"err_d4\": {:.3e},\n", sym_err_d4));
-    json.push_str(&format!("    \"weight_err\": {:.3e}\n", sym_12.weight_check_err));
-    json.push_str("  },\n");
-
-    json.push_str("  \"bz_grid_sequence\": [\n");
-    for (i, r) in results.iter().enumerate() {
-        let comma = if i + 1 < results.len() { "," } else { "" };
-        json.push_str(&format!(
-            "    {{\"n\": {}, \"i_tad_z4\": {:.15}, \"i_tad_d4_bz\": {:.15}, \"i_tad_d4_coord\": {:.15}, \"i_tad_d4_unit_vol\": {:.15}, \"delta_f0_ws_coord\": {:.12}, \"delta_f0_ws_unit_vol\": {:.12}, \"delta_f0_ws_nn1\": {:.12}, \"elapsed_ms\": {:.3}}}{}\n",
-            r.n, r.i_tad_z4, r.i_tad_d4_bz, r.i_tad_d4_coord, r.i_tad_d4_unit_vol, r.delta_f0_ws_coord, r.delta_f0_ws_unit_vol, r.delta_f0_ws_nn1, r.elapsed_ms, comma
-        ));
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"extrapolated_integrals\": {\n");
-    json.push_str(&format!("    \"i_tad_z4_richardson\": {:.15},\n", i_tad_z4_rich));
-    json.push_str(&format!("    \"i_tad_z4_schwinger\": {:.15},\n", i_tad_z4_schwinger));
-    json.push_str(&format!("    \"i_tad_z4_reference\": {:.15},\n", I_TAD_Z4_REF));
-    json.push_str(&format!("    \"i_tad_z4_abs_err\": {:.3e},\n", i_tad_z4_err_vs_ref));
-    json.push_str(&format!("    \"i_tad_z4_schwinger_abs_err\": {:.3e},\n", i_tad_z4_schwinger_err));
-    json.push_str(&format!("    \"i_tad_d4_bz_nn1\": {:.15},\n", i_tad_d4_bz_rich));
-    json.push_str(&format!("    \"i_tad_d4_coord_v2\": {:.15},\n", i_tad_d4_coord_rich));
-    json.push_str(&format!("    \"i_tad_d4_unit_vol_v1\": {:.15},\n", i_tad_d4_vol1_rich));
-    json.push_str(&format!("    \"delta_f0_coord_d4_minus_z4\": {:.12},\n", delta_f0_ws_coord_rich));
-    json.push_str(&format!("    \"delta_f0_unit_vol_d4_minus_z4\": {:.12},\n", delta_f0_ws_vol1_rich));
-    json.push_str(&format!("    \"delta_f0_nn1_d4_minus_z4\": {:.12},\n", delta_f0_ws_nn1_rich));
-    json.push_str(&format!("    \"delta_f0_coord_massive_m025\": {:.12},\n", df0_m_025));
-    json.push_str(&format!("    \"delta_f0_coord_massive_m018\": {:.12},\n", df0_m_018));
-    json.push_str(&format!("    \"delta_f0_coord_massive_m012\": {:.12},\n", df0_m_012));
-    json.push_str(&format!("    \"delta_f0_coord_massive_extrap\": {:.12},\n", delta_f0_massive_extrap));
-    json.push_str(&format!("    \"delta_f0_celmaster_computed_vol1\": {:.12},\n", delta_f0_celmaster_computed));
-    json.push_str(&format!("    \"delta_f0_celmaster_literature_ref\": {:.12},\n", CELMASTER_DELTA_F0_REF));
-    json.push_str(&format!("    \"delta_f0_celmaster_abs_diff\": {:.3e}\n", delta_f0_celmaster_err));
-    json.push_str("  },\n");
-
-    json.push_str("  \"one_loop_matching_and_tadpole\": {\n");
-    json.push_str(&format!("    \"alpha_gut_ms_inv\": {:.12},\n", ALPHA_GUT_MS_INV));
-    json.push_str("    \"d4_matching_epistemic_tier\": \"Tier B scalar-bubble + exact plaquette-tadpole matching estimate (non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals approximated from Z^4 shifted by exact Delta F_0 and exact k_p(D_4)=11/32)\",\n");
-    json.push_str(&format!("    \"c_wilson_z4_su3\": {:.10},\n", c_wilson_z4_su3));
-    json.push_str(&format!("    \"c_wilson_d4_su3\": {:.10},\n", c_wilson_d4_su3));
-    json.push_str(&format!("    \"delta_inv_g2_su3_d4_minus_z4\": {:.10},\n", delta_inv_g2_su3_d4_minus_z4));
-    json.push_str(&format!("    \"lambda_msbar_over_z4_su3\": {:.8},\n", lambda_ms_over_z4_su3));
-    json.push_str(&format!("    \"lambda_msbar_over_d4_su3\": {:.8},\n", lambda_ms_over_d4_su3));
-    json.push_str(&format!("    \"lambda_d4_over_z4_su3\": {:.8},\n", lambda_d4_over_z4_su3));
-    json.push_str(&format!("    \"so10_inv_g0_sq_wilson\": {:.8},\n", inv_g0_wilson));
-    json.push_str(&format!("    \"so10_inv_g0_sq_villain\": {:.8},\n", inv_g0_villain));
-    json.push_str(&format!("    \"so10_inv_g0_sq_manton\": {:.8},\n", inv_g0_manton));
-    json.push_str(&format!("    \"so10_inv_g0_sq_noncompact\": {:.8},\n", inv_g0_noncomp));
-    json.push_str(&format!("    \"so10_scheme_rel_spread_wilson_vs_manton\": {:.8},\n", (inv_g0_wilson - inv_g0_manton) / inv_g0_wilson));
-    json.push_str(&format!("    \"lepage_mackenzie_d4_u0\": {:.8},\n", u0_d4));
-    json.push_str(&format!("    \"lepage_mackenzie_d4_inv_g_mf_sq\": {:.8},\n", inv_g_mf_d4));
-    json.push_str(&format!("    \"lepage_mackenzie_z4_u0\": {:.8},\n", u0_z4));
-    json.push_str(&format!("    \"lepage_mackenzie_z4_inv_g_mf_sq\": {:.8}\n", inv_g_mf_z4));
-    json.push_str("  },\n");
-
-    let write_lee = |buf: &mut String, name: &str, st: &LeeStats, trailing_comma: bool| {
-        buf.push_str(&format!("  \"{}\": {{\n", name));
-        buf.push_str(&format!("    \"max_complexity\": {},\n", st.max_complexity));
-        buf.push_str(&format!("    \"catalog_in_window_1_to_10\": {},\n", st.catalog_in_window));
-        buf.push_str(&format!("    \"null_targets_tested\": {},\n", st.null_targets));
-        buf.push_str(&format!("    \"null_hit_rate_0_1pct\": {:.6},\n", st.hit_rate_0_1pct));
-        buf.push_str(&format!("    \"null_hit_rate_0_5pct\": {:.6},\n", st.hit_rate_0_5pct));
-        buf.push_str(&format!("    \"null_hit_rate_1_0pct\": {:.6},\n", st.hit_rate_1_0pct));
-        buf.push_str(&format!("    \"measure_coverage_0_1pct\": {:.6},\n", st.measure_coverage_0_1pct));
-        buf.push_str(&format!("    \"measure_coverage_0_5pct\": {:.6},\n", st.measure_coverage_0_5pct));
-        buf.push_str(&format!("    \"measure_coverage_1_0pct\": {:.6},\n", st.measure_coverage_1_0pct));
-        if let Some(ref bm) = st.best_match_target {
-            buf.push_str(&format!("    \"best_formula_for_5_016\": \"{}\",\n", json_escape(&bm.formula)));
-            buf.push_str(&format!("    \"best_value\": {:.10},\n", bm.value));
-            buf.push_str(&format!("    \"best_complexity\": {},\n", bm.complexity));
-            buf.push_str(&format!("    \"best_abs_err\": {:.6e},\n", bm.abs_err));
-            buf.push_str(&format!("    \"best_rel_err\": {:.6e},\n", bm.rel_err));
-        }
-        buf.push_str(&format!("    \"empirical_look_elsewhere_p_value\": {:.6}\n", st.empirical_p_value));
-        buf.push_str(if trailing_comma { "  },\n" } else { "  }\n" });
-    };
-
-    write_lee(&mut json, "look_elsewhere_k3", &lee_k3, true);
-    write_lee(&mut json, "look_elsewhere_k4", &lee_k4, true);
-
-    json.push_str("  \"epistemic_verdict\": {\n");
-    json.push_str("    \"tier_a_exact\": \"4D Z^4 and D_4 tadpole integrals (I_tad), 24-cell Wigner-Seitz scalar bubble shift Delta F_0(D_4,Z^4), exact plaquette tadpole k_p(D_4) = 11/32, and Lepage-Mackenzie u_0^3 vs u_0^4 mean-field identities verified from first principles.\",\n");
-    json.push_str("    \"tier_b_matching_estimate\": \"D_4 Yang-Mills Lambda-ratios (Lambda_MS/Lambda_{D_4,W} ~ 19.3425, Lambda_{D_4,W}/Lambda_{Z^4,W} ~ 1.4894) and 4-action SO(10) matching values (Wilson/Villain/Manton/Noncompact, 21.7% spread) are Tier B scalar-bubble + exact plaquette-tadpole matching estimates: non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals are approximated from Z^4 shifted by exact first-principles Delta F_0 and exact k_p(D_4) = 11/32 plaquette tadpoles.\",\n");
-    json.push_str("    \"tier_c_honest_closure\": \"1/g_0^2 = 5.016 is scheme-dependent (~21.7% Wilson-vs-Manton Tier B spread on D_4) and any K <= 4 geometric-invariant hit fails the look-elsewhere null control; predicting alpha_EM(M_Z) reduces to one irreducible dynamical UV matching constant (1/g_0^2 + Delta_1(D_4)).\"\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let report = json!({
+        "mode": mode,
+        "threads": threads,
+        "total_elapsed_ms": total_ms,
+        "symmetry_self_check_n12": {
+            "err_z4": sym_err_z4,
+            "err_d4": sym_err_d4,
+            "weight_err": sym_12.weight_check_err,
+        },
+        "bz_grid_sequence": results,
+        "extrapolated_integrals": {
+            "i_tad_z4_richardson": i_tad_z4_rich,
+            "i_tad_z4_schwinger": i_tad_z4_schwinger,
+            "i_tad_z4_reference": I_TAD_Z4_REF,
+            "i_tad_z4_abs_err": i_tad_z4_err_vs_ref,
+            "i_tad_z4_schwinger_abs_err": i_tad_z4_schwinger_err,
+            "i_tad_d4_bz_nn1": i_tad_d4_bz_rich,
+            "i_tad_d4_coord_v2": i_tad_d4_coord_rich,
+            "i_tad_d4_unit_vol_v1": i_tad_d4_vol1_rich,
+            "delta_f0_coord_d4_minus_z4": delta_f0_ws_coord_rich,
+            "delta_f0_unit_vol_d4_minus_z4": delta_f0_ws_vol1_rich,
+            "delta_f0_nn1_d4_minus_z4": delta_f0_ws_nn1_rich,
+            "delta_f0_coord_massive_m025": df0_m_025,
+            "delta_f0_coord_massive_m018": df0_m_018,
+            "delta_f0_coord_massive_m012": df0_m_012,
+            "delta_f0_coord_massive_extrap": delta_f0_massive_extrap,
+            "delta_f0_celmaster_computed_vol1": delta_f0_celmaster_computed,
+            "delta_f0_celmaster_literature_ref": CELMASTER_DELTA_F0_REF,
+            "delta_f0_celmaster_abs_diff": delta_f0_celmaster_err,
+        },
+        "one_loop_matching_and_tadpole": {
+            "alpha_gut_ms_inv": ALPHA_GUT_MS_INV,
+            "d4_matching_epistemic_tier": "Tier B scalar-bubble + exact plaquette-tadpole matching estimate (non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals approximated from Z^4 shifted by exact Delta F_0 and exact k_p(D_4)=11/32)",
+            "c_wilson_z4_su3": c_wilson_z4_su3,
+            "c_wilson_d4_su3": c_wilson_d4_su3,
+            "delta_inv_g2_su3_d4_minus_z4": delta_inv_g2_su3_d4_minus_z4,
+            "lambda_msbar_over_z4_su3": lambda_ms_over_z4_su3,
+            "lambda_msbar_over_d4_su3": lambda_ms_over_d4_su3,
+            "lambda_d4_over_z4_su3": lambda_d4_over_z4_su3,
+            "so10_inv_g0_sq_wilson": inv_g0_wilson,
+            "so10_inv_g0_sq_villain": inv_g0_villain,
+            "so10_inv_g0_sq_manton": inv_g0_manton,
+            "so10_inv_g0_sq_noncompact": inv_g0_noncomp,
+            "so10_scheme_rel_spread_wilson_vs_manton": (inv_g0_wilson - inv_g0_manton) / inv_g0_wilson,
+            "lepage_mackenzie_d4_u0": u0_d4,
+            "lepage_mackenzie_d4_inv_g_mf_sq": inv_g_mf_d4,
+            "lepage_mackenzie_z4_u0": u0_z4,
+            "lepage_mackenzie_z4_inv_g_mf_sq": inv_g_mf_z4,
+        },
+        "look_elsewhere_k3": lee_to_json(&lee_k3),
+        "look_elsewhere_k4": lee_to_json(&lee_k4),
+        "epistemic_verdict": {
+            "tier_a_exact": "4D Z^4 and D_4 tadpole integrals (I_tad), 24-cell Wigner-Seitz scalar bubble shift Delta F_0(D_4,Z^4), exact plaquette tadpole k_p(D_4) = 11/32, and Lepage-Mackenzie u_0^3 vs u_0^4 mean-field identities verified from first principles.",
+            "tier_b_matching_estimate": "D_4 Yang-Mills Lambda-ratios (Lambda_MS/Lambda_{D_4,W} ~ 19.3425, Lambda_{D_4,W}/Lambda_{Z^4,W} ~ 1.4894) and 4-action SO(10) matching values (Wilson/Villain/Manton/Noncompact, 21.7% spread) are Tier B scalar-bubble + exact plaquette-tadpole matching estimates: non-universal 1-loop D_4 gluon/ghost vertex and BCH/Villain integrals are approximated from Z^4 shifted by exact first-principles Delta F_0 and exact k_p(D_4) = 11/32 plaquette tadpoles.",
+            "tier_c_honest_closure": "1/g_0^2 = 5.016 is scheme-dependent (~21.7% Wilson-vs-Manton Tier B spread on D_4) and any K <= 4 geometric-invariant hit fails the look-elsewhere null control, predicting alpha_EM(M_Z) reduces to one irreducible dynamical UV matching constant (1/g_0^2 + Delta_1(D_4)).",
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("serialize JSON report");
 
     if let Some(ref path) = out_path {
         let mut f = File::create(path).expect("failed to create --out file");
         f.write_all(json.as_bytes()).expect("failed to write --out file");
     }
-    println!("{}", json);
+    print!("{}", json);
 }
 
 #[cfg(test)]

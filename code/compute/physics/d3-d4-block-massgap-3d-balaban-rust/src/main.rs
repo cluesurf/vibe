@@ -1,19 +1,26 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Sharpest Unconditional 3D and 4D Crossover Narrowing and Multi-Step 3D Balaban RG Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
+// Curated pure-Rust scientific workspace (base, clap, rayon, serde, serde_json).
 // Part 1: Zero-PRNG outward-rounded IEEE-754 interval certification and exact L = 4 disjoint
 //         torus partition audits on 3D D_3 (FCC), 3D Z^3, and 4D D_4 (Q_3-independent 4-star).
-// Part 2: Deterministic fixed-seed multi-core 16^3 -> 8^3 -> 4^3 -> 2^3 3D Balaban L = 2
+// Part 2: Deterministic fixed-seed multi-thread 16^3 -> 8^3 -> 4^3 -> 2^3 3D Balaban L = 2
 //         covariant block-spin RG Monte Carlo across beta_3D in {4, 6, 8, 12, 16, 24}.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -57,82 +64,15 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x.abs() < 1e-15 {
-        0.0
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", x);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
@@ -1107,6 +1047,7 @@ fn audit_z3_l4_checkerboard_squares() -> TorusAudit {
     }
 }
 
+#[derive(Serialize)]
 struct D4DisjointTorusAudit {
     sites: usize,
     star_count: usize,
@@ -1259,6 +1200,7 @@ fn audit_d4_l4_disjoint_q3_star() -> D4DisjointTorusAudit {
     }
 }
 
+#[derive(Serialize)]
 struct StarLadderRow {
     m: usize,
     leading_valence: f64,
@@ -1824,6 +1766,7 @@ fn blocked_mean_se(samples: &[f64], n_blocks: usize) -> (f64, f64) {
     (mean, var.sqrt())
 }
 
+#[derive(Serialize)]
 struct RgLevelStats {
     k: usize,
     l: usize,
@@ -1837,6 +1780,7 @@ struct RgLevelStats {
     lf_frac_050: f64,
 }
 
+#[derive(Serialize)]
 struct RgRunResult {
     beta_3d: f64,
     levels: Vec<RgLevelStats>,
@@ -1954,25 +1898,23 @@ fn run_part2_balaban_3d_mc(mode: RunMode) -> Part2Result {
     let (gauge_cov_max_err, gauge_broken_ctrl_err) = audit_balaban_3d_gauge_covariance(8);
     let betas = [4.0f64, 6.0, 8.0, 12.0, 16.0, 24.0];
 
-    let runs: Vec<RgRunResult> = thread::scope(|s| {
-        let mut handles = Vec::with_capacity(betas.len());
-        for (idx, &beta_3d) in betas.iter().enumerate() {
-            handles.push(s.spawn(move || {
-                run_single_beta_rg(
-                    beta_3d,
-                    idx,
-                    l_init,
-                    n_rg_steps,
-                    n_therm,
-                    n_meas,
-                    meas_stride,
-                    n_or,
-                    n_blocks,
-                )
-            }));
-        }
-        handles.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let runs: Vec<RgRunResult> = betas
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &beta_3d)| {
+            run_single_beta_rg(
+                beta_3d,
+                idx,
+                l_init,
+                n_rg_steps,
+                n_therm,
+                n_meas,
+                meas_stride,
+                n_or,
+                n_blocks,
+            )
+        })
+        .collect();
 
     Part2Result {
         l_init,
@@ -2066,222 +2008,146 @@ fn build_json(
     let all_passed = interval_ok && torus_ok && q3_ok && lean_dom_ok && cov_ok;
     assert!(all_passed, "Internal self-tests failed");
 
-    let mut j = String::with_capacity(24_000);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.d3_d4_block_massgap_3d_balaban.v1\",\n");
-    j.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    j.push_str(&format!("  \"threads\": {},\n", threads));
-    j.push_str(&format!("  \"total_elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-
-    j.push_str("  \"self_tests\": {\n");
-    j.push_str(&format!("    \"all_passed\": {},\n", all_passed));
-    j.push_str(&format!("    \"interval_invariants_ok\": {},\n", interval_ok));
-    j.push_str(&format!("    \"disjoint_torus_audits_ok\": {},\n", torus_ok));
-    j.push_str(&format!("    \"q3_zero_cross_ok\": {},\n", q3_ok));
-    j.push_str(&format!("    \"lean_dominance_ok\": {},\n", lean_dom_ok));
-    j.push_str(&format!("    \"balaban_gauge_cov_err\": {},\n", fmt_f64_exact(p2.gauge_cov_max_err)));
-    j.push_str(&format!("    \"balaban_broken_ctrl_err\": {}\n", fmt_f64(p2.gauge_broken_ctrl_err)));
-    j.push_str("  },\n");
-
-    j.push_str("  \"part1_interval_certifications\": {\n");
-    // D_3 FCC
-    j.push_str("    \"d3_fcc\": {\n");
-    j.push_str(&format!(
-        "      \"m5_quotient\": [[{}, {}], [{}, {}]],\n",
-        p1.m5_quotient[0][0], p1.m5_quotient[0][1], p1.m5_quotient[1][0], p1.m5_quotient[1][1]
-    ));
-    j.push_str(&format!("      \"lambda_5\": {},\n", fmt_f64(p1.d3_lambda5)));
-    j.push_str(&format!("      \"beta_single_golden_inv\": {},\n", fmt_f64(p1.d3_beta_single_golden_inv)));
-    j.push_str("      \"torus_l4\": {\n");
-    j.push_str(&format!("        \"sites\": {},\n", p1.d3_torus.sites));
-    j.push_str(&format!("        \"active_edges\": {},\n", p1.d3_torus.active_edges));
-    j.push_str(&format!("        \"diamonds\": {},\n", p1.d3_torus.blocks));
-    j.push_str(&format!("        \"covered\": {},\n", p1.d3_torus.covered_edges));
-    j.push_str(&format!("        \"min_cov\": {},\n", p1.d3_torus.min_cov));
-    j.push_str(&format!("        \"max_cov\": {},\n", p1.d3_torus.max_cov));
-    j.push_str(&format!("        \"uncovered\": {},\n", p1.d3_torus.uncovered));
-    j.push_str(&format!("        \"overlaps\": {},\n", p1.d3_torus.overlaps));
-    j.push_str(&format!("        \"max_cross_arm_triangles\": {}\n", p1.d3_torus.max_cross_arm_triangles));
-    j.push_str("      },\n");
-    j.push_str(&format!("      \"beta_cert\": {},\n", fmt_f64(LEAN_D3_BETA)));
-    j.push_str(&format!("      \"alpha13_hi\": {},\n", fmt_f64(p1.d3_alpha13_hi)));
-    j.push_str(&format!("      \"lean_alpha13_bound\": {},\n", fmt_f64(LEAN_D3_ALPHA13_BOUND)));
-    j.push_str("      \"weights\": [1204, 1000],\n");
-    j.push_str(&format!("      \"weighted_row_u_hi\": {},\n", fmt_f64(p1.d3_weighted_row_u_hi)));
-    j.push_str(&format!("      \"weighted_row_r_hi\": {},\n", fmt_f64(p1.d3_weighted_row_r_hi)));
-    j.push_str(&format!("      \"rho_hi\": {},\n", fmt_f64(p1.d3_rho_hi)));
-    j.push_str(&format!("      \"max_beta_cert\": {}\n", fmt_f64(p1.d3_max_beta_cert)));
-    j.push_str("    },\n");
-
-    // Z^3 cubic
-    j.push_str("    \"z3_cubic\": {\n");
-    j.push_str("      \"unfixed_valence\": 12,\n");
-    j.push_str("      \"axial_1d_valence\": 8,\n");
-    j.push_str("      \"beta_single\": 0.5,\n");
-    j.push_str("      \"torus_l4\": {\n");
-    j.push_str(&format!("        \"sites\": {},\n", p1.z3_torus.sites));
-    j.push_str(&format!("        \"active_edges\": {},\n", p1.z3_torus.active_edges));
-    j.push_str(&format!("        \"squares\": {},\n", p1.z3_torus.blocks));
-    j.push_str(&format!("        \"covered\": {},\n", p1.z3_torus.covered_edges));
-    j.push_str(&format!("        \"min_cov\": {},\n", p1.z3_torus.min_cov));
-    j.push_str(&format!("        \"max_cov\": {},\n", p1.z3_torus.max_cov));
-    j.push_str(&format!("        \"uncovered\": {},\n", p1.z3_torus.uncovered));
-    j.push_str(&format!("        \"overlaps\": {}\n", p1.z3_torus.overlaps));
-    j.push_str("      },\n");
-    j.push_str(&format!("      \"beta_cert\": {},\n", fmt_f64(LEAN_Z3_BETA)));
-    j.push_str(&format!("      \"alpha13_hi\": {},\n", fmt_f64(p1.z3_alpha13_hi)));
-    j.push_str(&format!("      \"gamma1_hi\": {},\n", fmt_f64(p1.z3_gamma1_hi)));
-    j.push_str(&format!("      \"lean_alpha13_bound\": {},\n", fmt_f64(LEAN_Z3_ALPHA13_BOUND)));
-    j.push_str(&format!("      \"lean_gamma1_bound\": {},\n", fmt_f64(LEAN_Z3_GAMMA1_BOUND)));
-    j.push_str(&format!("      \"d1_hi\": {},\n", fmt_f64(p1.z3_d1_hi)));
-    j.push_str(&format!("      \"d0_hi\": {},\n", fmt_f64(p1.z3_d0_hi)));
-    j.push_str(&format!("      \"rho_hi\": {},\n", fmt_f64(p1.z3_rho_hi)));
-    j.push_str(&format!("      \"max_beta_cert\": {},\n", fmt_f64(p1.z3_max_beta_cert)));
-    j.push_str(&format!("      \"bessel_riccati_max_err\": {}\n", fmt_f64_exact(p1.bessel_riccati_max_err)));
-    j.push_str("    },\n");
-
-    // 4D D_4 Q_3-star
-    j.push_str("    \"d4_q3_star\": {\n");
-    j.push_str(&format!("      \"u_apex_count\": {},\n", p1.d4_u_apices));
-    j.push_str(&format!("      \"q3_set_plus_size\": {},\n", p1.d4_q3_plus_size));
-    j.push_str(&format!("      \"q3_set_minus_size\": {},\n", p1.d4_q3_minus_size));
-    j.push_str(&format!("      \"q3_plus_cross_couplings\": {},\n", p1.d4_q3_plus_cross));
-    j.push_str(&format!("      \"q3_minus_cross_couplings\": {},\n", p1.d4_q3_minus_cross));
-    j.push_str(&format!("      \"q3_total_graph_edges\": {},\n", p1.d4_q3_graph_edges));
-    j.push_str("      \"m_ladder\": [\n");
-    for (idx, row) in p1.d4_ladder.iter().enumerate() {
-        let comma = if idx + 1 < p1.d4_ladder.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{ \"m\": {}, \"leading_valence\": {}, \"max_beta_cert\": {}, \"rho_hi_at_0285\": {} }}{}\n",
-            row.m,
-            fmt_f64(row.leading_valence),
-            fmt_f64(row.max_beta_cert),
-            fmt_f64(row.rho_hi_at_0285),
-            comma
-        ));
-    }
-    j.push_str("      ],\n");
-    j.push_str("      \"su2_cert\": {\n");
-    j.push_str(&format!("        \"beta_cert\": {},\n", fmt_f64(LEAN_D4_SU2_BETA)));
-    j.push_str(&format!("        \"alpha13_hi\": {},\n", fmt_f64(p1.d4_su2_alpha13_hi)));
-    j.push_str(&format!("        \"lean_alpha13_bound\": {},\n", fmt_f64(LEAN_D4_SU2_ALPHA13_BOUND)));
-    j.push_str("        \"weights\": [1022, 1000],\n");
-    j.push_str(&format!("        \"weighted_row_u_hi\": {},\n", fmt_f64(p1.d4_su2_row_u_hi)));
-    j.push_str(&format!("        \"weighted_row_r_hi\": {},\n", fmt_f64(p1.d4_su2_row_r_hi)));
-    j.push_str(&format!("        \"rho_hi\": {},\n", fmt_f64(p1.d4_su2_rho_hi)));
-    j.push_str(&format!("        \"ratio_over_beta_be_24cell\": {}\n", fmt_f64(p1.d4_su2_ratio_over_beta_be)));
-    j.push_str("      },\n");
-    j.push_str("      \"su3_tightened\": {\n");
-    j.push_str(&format!("        \"beta_cert\": {},\n", fmt_f64(LEAN_D4_SU3_BETA)));
-    j.push_str(&format!("        \"c\": {},\n", fmt_f64(LEAN_D4_SU3_C)));
-    j.push_str(&format!("        \"alpha13\": {},\n", fmt_f64(LEAN_D4_SU3_ALPHA13)));
-    j.push_str("        \"weights\": [1027, 1000],\n");
-    j.push_str(&format!("        \"weighted_row_u_hi\": {},\n", fmt_f64(p1.d4_su3_row_u_hi)));
-    j.push_str(&format!("        \"weighted_row_r_hi\": {},\n", fmt_f64(p1.d4_su3_row_r_hi)));
-    j.push_str(&format!("        \"rho_hi\": {},\n", fmt_f64(p1.d4_su3_rho_hi)));
-    j.push_str(&format!("        \"diamond_rho_ref\": {},\n", fmt_f64(p1.d4_su3_diamond_rho_ref)));
-    j.push_str(&format!("        \"margin_gain_ratio\": {}\n", fmt_f64(p1.d4_su3_margin_gain_ratio)));
-    j.push_str("      },\n");
-    j.push_str("      \"disjoint_3x3_torus_l4\": {\n");
-    j.push_str(&format!("        \"sites\": {},\n", p1.d4_disj_torus.sites));
-    j.push_str(&format!("        \"star_count\": {},\n", p1.d4_disj_torus.star_count));
-    j.push_str(&format!("        \"star_edges_total\": {},\n", p1.d4_disj_torus.star_edges_total));
-    j.push_str(&format!("        \"star_edges_covered\": {},\n", p1.d4_disj_torus.star_edges_covered));
-    j.push_str(&format!("        \"singleton_us_edges\": {},\n", p1.d4_disj_torus.singleton_us_edges));
-    j.push_str(&format!("        \"total_active_edges\": {},\n", p1.d4_disj_torus.total_active_edges));
-    j.push_str(&format!("        \"total_active_covered\": {},\n", p1.d4_disj_torus.total_active_covered));
-    j.push_str(&format!("        \"min_cov\": {},\n", p1.d4_disj_torus.min_cov));
-    j.push_str(&format!("        \"max_cov\": {},\n", p1.d4_disj_torus.max_cov));
-    j.push_str(&format!("        \"uncovered\": {},\n", p1.d4_disj_torus.uncovered));
-    j.push_str(&format!("        \"overlaps\": {},\n", p1.d4_disj_torus.overlaps));
-    j.push_str(&format!("        \"max_cross_arm_triangles\": {}\n", p1.d4_disj_torus.max_cross_arm_triangles));
-    j.push_str("      },\n");
-    j.push_str("      \"disjoint_3x3_cert\": {\n");
-    j.push_str(&format!("        \"beta_cert\": {},\n", fmt_f64(LEAN_D4_DISJ_BETA)));
-    j.push_str(&format!("        \"alpha13_hi\": {},\n", fmt_f64(p1.d4_disj_alpha13_hi)));
-    j.push_str(&format!("        \"lean_alpha13_bound\": {},\n", fmt_f64(LEAN_D4_DISJ_ALPHA13_BOUND)));
-    j.push_str("        \"weights\": [989, 1142, 1000],\n");
-    j.push_str(&format!(
-        "        \"weighted_rows_hi\": [{}, {}, {}],\n",
-        fmt_f64(p1.d4_disj_rows_hi[0]),
-        fmt_f64(p1.d4_disj_rows_hi[1]),
-        fmt_f64(p1.d4_disj_rows_hi[2])
-    ));
-    j.push_str(&format!("        \"rho_hi\": {},\n", fmt_f64(p1.d4_disj_rho_hi)));
-    j.push_str(&format!("        \"max_beta_cert\": {}\n", fmt_f64(p1.d4_disj_max_beta_cert)));
-    j.push_str("      }\n");
-    j.push_str("    },\n");
-
-    j.push_str("    \"crossover_ratios\": {\n");
-    j.push_str("      \"d3_beta_cross_ref\": 2.0,\n");
-    j.push_str(&format!("      \"d3_ratio\": {},\n", fmt_f64(2.0 / LEAN_D3_BETA)));
-    j.push_str("      \"z3_beta_cross_ref\": 2.5,\n");
-    j.push_str(&format!("      \"z3_ratio\": {},\n", fmt_f64(2.5 / LEAN_Z3_BETA)));
-    j.push_str("      \"d4_beta_cross_ref\": 1.25,\n");
-    j.push_str(&format!("      \"d4_ratio\": {}\n", fmt_f64(1.25 / LEAN_D4_SU2_BETA)));
-    j.push_str("    }\n");
-    j.push_str("  },\n");
-
-    // Part 2: Multi-step 3D Balaban RG MC
-    j.push_str("  \"part2_balaban_3d_multistep_rg\": {\n");
-    j.push_str(&format!("    \"l_init\": {},\n", p2.l_init));
-    j.push_str(&format!("    \"n_rg_steps\": {},\n", p2.n_rg_steps));
-    j.push_str(&format!("    \"n_therm\": {},\n", p2.n_therm));
-    j.push_str(&format!("    \"n_meas\": {},\n", p2.n_meas));
-    j.push_str(&format!("    \"n_blocks\": {},\n", p2.n_blocks));
-    j.push_str("    \"w_straight\": 1.0,\n");
-    j.push_str("    \"w_staple\": 0.25,\n");
-    j.push_str("    \"gauge_covariance_audit\": {\n");
-    j.push_str("      \"l_test\": 8,\n");
-    j.push_str(&format!("      \"max_link_err\": {},\n", fmt_f64_exact(p2.gauge_cov_max_err)));
-    j.push_str(&format!("      \"broken_ctrl_err\": {}\n", fmt_f64(p2.gauge_broken_ctrl_err)));
-    j.push_str("    },\n");
-    j.push_str("    \"runs\": [\n");
-    for (ri, run) in p2.runs.iter().enumerate() {
-        let rcomma = if ri + 1 < p2.runs.len() { "," } else { "" };
-        j.push_str("      {\n");
-        j.push_str(&format!("        \"beta_3d\": {},\n", fmt_f64(run.beta_3d)));
-        j.push_str("        \"levels\": [\n");
-        for (li, lv) in run.levels.iter().enumerate() {
-            let lcomma = if li + 1 < run.levels.len() { "," } else { "" };
-            j.push_str(&format!(
-                "          {{ \"k\": {}, \"l\": {}, \"plaq_mean\": {}, \"plaq_err\": {}, \"beta_eff_weak\": {}, \"beta_eff_1plaq\": {}, \"sf_frac_025\": {}, \"lf_frac_025\": {}, \"sf_frac_050\": {}, \"lf_frac_050\": {} }}{}\n",
-                lv.k,
-                lv.l,
-                fmt_f64(lv.plaq_mean),
-                fmt_f64(lv.plaq_err),
-                fmt_f64(lv.beta_eff_weak),
-                fmt_f64(lv.beta_eff_1plaq),
-                fmt_f64(lv.sf_frac_025),
-                fmt_f64(lv.lf_frac_025),
-                fmt_f64(lv.sf_frac_050),
-                fmt_f64(lv.lf_frac_050),
-                lcomma
-            ));
-        }
-        j.push_str("        ],\n");
-        j.push_str(&format!("        \"beta_eff_weak_ratio_01\": {},\n", fmt_f64(run.beta_eff_weak_ratio_01)));
-        j.push_str(&format!("        \"beta_eff_weak_ratio_12\": {},\n", fmt_f64(run.beta_eff_weak_ratio_12)));
-        j.push_str(&format!("        \"beta_eff_1plaq_ratio_01\": {},\n", fmt_f64(run.beta_eff_1plaq_ratio_01)));
-        j.push_str(&format!("        \"beta_eff_1plaq_ratio_12\": {},\n", fmt_f64(run.beta_eff_1plaq_ratio_12)));
-        j.push_str(&format!("        \"crossover_entry_k\": {}\n", run.crossover_entry_k));
-        j.push_str(&format!("      }}{}\n", rcomma));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    j.push_str("  \"epistemic_boundaries\": {\n");
-    j.push_str("    \"crossover_3d_4d_unconditionally_closed\": false,\n");
-    j.push_str("    \"d3_679_certified\": true,\n");
-    j.push_str("    \"z3_521_certified\": true,\n");
-    j.push_str("    \"d4_294_certified\": true,\n");
-    j.push_str("    \"balaban_3d_stopping_scale_proved\": true,\n");
-    j.push_str("    \"tier_a_summary\": \"Exact Lean 4.35.0 proofs of D_3 1D-axial golden-ratio threshold and 100%-disjoint 5-edge diamond at beta = 679/1000, Z^3 100%-disjoint 4-link checkerboard square at beta = 521/1000, D_4 Q_3-independent 4-triangle star at SU(2) beta = 294/1000 and SU(3) rho <= 969/1000 plus disjoint 3x3 at beta = 285/1000, and multi-step 3D Balaban uniform stopping-scale theorem.\",\n");
-    j.push_str("    \"tier_b_summary\": \"Outward-rounded IEEE-754 interval certification of alpha_13 and gamma_1 strictly dominated by Lean rational bounds, exact L = 4 disjoint torus audits, and multi-core 16^3 -> 8^3 -> 4^3 -> 2^3 3D Balaban covariant block-spin RG Monte Carlo.\",\n");
-    j.push_str("    \"tier_c_summary\": \"Unconditional crossover closure bridging beta_IR to beta_UV in 3D and 4D SU(N) Yang-Mills remains open and explicitly separated.\"\n");
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let report = json!({
+        "schema": "vibe.d3_d4_block_massgap_3d_balaban.v1",
+        "mode": mode.as_str(),
+        "threads": threads,
+        "total_elapsed_sec": elapsed_sec,
+        "self_tests": {
+            "all_passed": all_passed,
+            "interval_invariants_ok": interval_ok,
+            "disjoint_torus_audits_ok": torus_ok,
+            "q3_zero_cross_ok": q3_ok,
+            "lean_dominance_ok": lean_dom_ok,
+            "balaban_gauge_cov_err": p2.gauge_cov_max_err,
+            "balaban_broken_ctrl_err": p2.gauge_broken_ctrl_err,
+        },
+        "part1_interval_certifications": {
+            "d3_fcc": {
+                "m5_quotient": p1.m5_quotient,
+                "lambda_5": p1.d3_lambda5,
+                "beta_single_golden_inv": p1.d3_beta_single_golden_inv,
+                "torus_l4": {
+                    "sites": p1.d3_torus.sites,
+                    "active_edges": p1.d3_torus.active_edges,
+                    "diamonds": p1.d3_torus.blocks,
+                    "covered": p1.d3_torus.covered_edges,
+                    "min_cov": p1.d3_torus.min_cov,
+                    "max_cov": p1.d3_torus.max_cov,
+                    "uncovered": p1.d3_torus.uncovered,
+                    "overlaps": p1.d3_torus.overlaps,
+                    "max_cross_arm_triangles": p1.d3_torus.max_cross_arm_triangles,
+                },
+                "beta_cert": LEAN_D3_BETA,
+                "alpha13_hi": p1.d3_alpha13_hi,
+                "lean_alpha13_bound": LEAN_D3_ALPHA13_BOUND,
+                "weights": [1204, 1000],
+                "weighted_row_u_hi": p1.d3_weighted_row_u_hi,
+                "weighted_row_r_hi": p1.d3_weighted_row_r_hi,
+                "rho_hi": p1.d3_rho_hi,
+                "max_beta_cert": p1.d3_max_beta_cert,
+            },
+            "z3_cubic": {
+                "unfixed_valence": 12,
+                "axial_1d_valence": 8,
+                "beta_single": 0.5,
+                "torus_l4": {
+                    "sites": p1.z3_torus.sites,
+                    "active_edges": p1.z3_torus.active_edges,
+                    "squares": p1.z3_torus.blocks,
+                    "covered": p1.z3_torus.covered_edges,
+                    "min_cov": p1.z3_torus.min_cov,
+                    "max_cov": p1.z3_torus.max_cov,
+                    "uncovered": p1.z3_torus.uncovered,
+                    "overlaps": p1.z3_torus.overlaps,
+                },
+                "beta_cert": LEAN_Z3_BETA,
+                "alpha13_hi": p1.z3_alpha13_hi,
+                "gamma1_hi": p1.z3_gamma1_hi,
+                "lean_alpha13_bound": LEAN_Z3_ALPHA13_BOUND,
+                "lean_gamma1_bound": LEAN_Z3_GAMMA1_BOUND,
+                "d1_hi": p1.z3_d1_hi,
+                "d0_hi": p1.z3_d0_hi,
+                "rho_hi": p1.z3_rho_hi,
+                "max_beta_cert": p1.z3_max_beta_cert,
+                "bessel_riccati_max_err": p1.bessel_riccati_max_err,
+            },
+            "d4_q3_star": {
+                "u_apex_count": p1.d4_u_apices,
+                "q3_set_plus_size": p1.d4_q3_plus_size,
+                "q3_set_minus_size": p1.d4_q3_minus_size,
+                "q3_plus_cross_couplings": p1.d4_q3_plus_cross,
+                "q3_minus_cross_couplings": p1.d4_q3_minus_cross,
+                "q3_total_graph_edges": p1.d4_q3_graph_edges,
+                "m_ladder": p1.d4_ladder,
+                "su2_cert": {
+                    "beta_cert": LEAN_D4_SU2_BETA,
+                    "alpha13_hi": p1.d4_su2_alpha13_hi,
+                    "lean_alpha13_bound": LEAN_D4_SU2_ALPHA13_BOUND,
+                    "weights": [1022, 1000],
+                    "weighted_row_u_hi": p1.d4_su2_row_u_hi,
+                    "weighted_row_r_hi": p1.d4_su2_row_r_hi,
+                    "rho_hi": p1.d4_su2_rho_hi,
+                    "ratio_over_beta_be_24cell": p1.d4_su2_ratio_over_beta_be,
+                },
+                "su3_tightened": {
+                    "beta_cert": LEAN_D4_SU3_BETA,
+                    "c": LEAN_D4_SU3_C,
+                    "alpha13": LEAN_D4_SU3_ALPHA13,
+                    "weights": [1027, 1000],
+                    "weighted_row_u_hi": p1.d4_su3_row_u_hi,
+                    "weighted_row_r_hi": p1.d4_su3_row_r_hi,
+                    "rho_hi": p1.d4_su3_rho_hi,
+                    "diamond_rho_ref": p1.d4_su3_diamond_rho_ref,
+                    "margin_gain_ratio": p1.d4_su3_margin_gain_ratio,
+                },
+                "disjoint_3x3_torus_l4": p1.d4_disj_torus,
+                "disjoint_3x3_cert": {
+                    "beta_cert": LEAN_D4_DISJ_BETA,
+                    "alpha13_hi": p1.d4_disj_alpha13_hi,
+                    "lean_alpha13_bound": LEAN_D4_DISJ_ALPHA13_BOUND,
+                    "weights": [989, 1142, 1000],
+                    "weighted_rows_hi": p1.d4_disj_rows_hi,
+                    "rho_hi": p1.d4_disj_rho_hi,
+                    "max_beta_cert": p1.d4_disj_max_beta_cert,
+                },
+            },
+            "crossover_ratios": {
+                "d3_beta_cross_ref": 2.0,
+                "d3_ratio": 2.0 / LEAN_D3_BETA,
+                "z3_beta_cross_ref": 2.5,
+                "z3_ratio": 2.5 / LEAN_Z3_BETA,
+                "d4_beta_cross_ref": 1.25,
+                "d4_ratio": 1.25 / LEAN_D4_SU2_BETA,
+            },
+        },
+        "part2_balaban_3d_multistep_rg": {
+            "l_init": p2.l_init,
+            "n_rg_steps": p2.n_rg_steps,
+            "n_therm": p2.n_therm,
+            "n_meas": p2.n_meas,
+            "n_blocks": p2.n_blocks,
+            "w_straight": 1.0,
+            "w_staple": 0.25,
+            "gauge_covariance_audit": {
+                "l_test": 8,
+                "max_link_err": p2.gauge_cov_max_err,
+                "broken_ctrl_err": p2.gauge_broken_ctrl_err,
+            },
+            "runs": p2.runs,
+        },
+        "epistemic_boundaries": {
+            "crossover_3d_4d_unconditionally_closed": false,
+            "d3_679_certified": true,
+            "z3_521_certified": true,
+            "d4_294_certified": true,
+            "balaban_3d_stopping_scale_proved": true,
+            "tier_a_summary": "Exact Lean 4.35.0 proofs of D_3 1D-axial golden-ratio threshold and 100%-disjoint 5-edge diamond at beta = 679/1000, Z^3 100%-disjoint 4-link checkerboard square at beta = 521/1000, D_4 Q_3-independent 4-triangle star at SU(2) beta = 294/1000 and SU(3) rho <= 969/1000 plus disjoint 3x3 at beta = 285/1000, and multi-step 3D Balaban uniform stopping-scale theorem.",
+            "tier_b_summary": "Outward-rounded IEEE-754 interval certification of alpha_13 and gamma_1 strictly dominated by Lean rational bounds, exact L = 4 disjoint torus audits, and multi-thread 16^3 -> 8^3 -> 4^3 -> 2^3 3D Balaban covariant block-spin RG Monte Carlo.",
+            "tier_c_summary": "Unconditional crossover closure bridging beta_IR to beta_UV in 3D and 4D SU(N) Yang-Mills remains open and explicitly separated.",
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON report")
 }
 
 fn main() {

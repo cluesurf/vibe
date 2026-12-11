@@ -14,6 +14,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 2000
@@ -1563,21 +1564,6 @@ function stripRustComments(src: string): string {
   return chunks.join('')
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must set edition = "2021"')
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:[\w-]+\.)*(?:dependencies|dev-dependencies|build-dependencies)\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies (found: ${line})`)
-  }
-}
-
 function gate5StaticLeanRustHygiene(
   rawArtifact: string,
   artifactPath: string,
@@ -1680,7 +1666,7 @@ function gate5StaticLeanRustHygiene(
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'crosslab-human-eeg-replication-rust/Cargo.toml')
   const rustCode = stripRustComments(rustRaw)
   assert(
     /fn fmt_f64\(x: f64\) -> String \{[\s\S]*?assert!\(\s*x\.is_finite\(\)/.test(rustCode),
@@ -1776,7 +1762,7 @@ function gate5StaticLeanRustHygiene(
     'Tier A/C',
     'Static Lean 4 (6 ASCII Theorems, Closed Public Section), Fail-Closed Rust & 23-Pattern + Prose-Semicolon Audit',
     true,
-    `${leanPresent ? '6/6 ASCII theorems verified, 7/7 Vibe imports active, closed public section' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, fail-closed fmt_f64, 0 Cargo deps, 0 PRNGs, 0/23 hygiene & 0 prose-semicolon leaks across ${scannedFiles.length} owned files, wall=${wallMs.toFixed(0)} ms (<2000 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
+    `${leanPresent ? '6/6 ASCII theorems verified, 7/7 Vibe imports active, closed public section' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, fail-closed fmt_f64, curated Cargo deps, 0 PRNGs, 0/23 hygiene & 0 prose-semicolon leaks across ${scannedFiles.length} owned files, wall=${wallMs.toFixed(0)} ms (<2000 ms), RSS=${rssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

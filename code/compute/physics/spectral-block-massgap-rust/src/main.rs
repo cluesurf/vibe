@@ -1,5 +1,14 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use nalgebra::SMatrix;
+use serde_json::json;
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::process;
@@ -112,52 +121,14 @@ fn clean_zero(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64, prec: usize) -> String {
-    let v = clean_zero(x);
-    let s = format!("{:.*}", prec, v);
-    if s.starts_with('-') && s[1..].bytes().all(|b| b == b'0' || b == b'.') {
-        s[1..].to_string()
-    } else {
-        s
-    }
-}
-
-fn fmt_sci(x: f64, prec: usize) -> String {
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.*e}", prec, v)
-    }
-}
-
 fn floor6_f64(x: f64) -> f64 {
     let v = clean_zero(x);
     clean_zero((v * 1e6).floor() / 1e6)
 }
 
-fn floor6_str(x: f64) -> String {
-    fmt_f64(floor6_f64(x), 6)
-}
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            '\r' => out.push_str("\\r"),
-            '\t' => out.push_str("\\t"),
-            c => out.push(c),
-        }
-    }
-    out
-}
-
 #[inline]
 fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 #[inline]
@@ -2548,38 +2519,7 @@ struct CFLowerResult {
 }
 
 fn solve_linear_dense(n: usize, mat: &[f64], rhs: &[f64]) -> Vec<f64> {
-    let mut a = vec![vec![0.0f64; n + 1]; n];
-    for i in 0..n {
-        a[i][..n].copy_from_slice(&mat[i * n..(i + 1) * n]);
-        a[i][n] = rhs[i];
-    }
-    for col in 0..n {
-        let mut piv = col;
-        for r in (col + 1)..n {
-            if a[r][col].abs() > a[piv][col].abs() {
-                piv = r;
-            }
-        }
-        if piv != col {
-            a.swap(col, piv);
-        }
-        let d = a[col][col];
-        for r in (col + 1)..n {
-            let fac = a[r][col] / d;
-            for j in col..=n {
-                a[r][j] -= fac * a[col][j];
-            }
-        }
-    }
-    let mut x = vec![0.0f64; n];
-    for r in (0..n).rev() {
-        let mut s = a[r][n];
-        for j in (r + 1)..n {
-            s -= a[r][j] * x[j];
-        }
-        x[r] = s / a[r][r];
-    }
-    x
+    solve_linear_real(n, mat, rhs).expect("singular linear system in solve_linear_dense")
 }
 
 fn run_lbfgs<F>(dim: usize, x_init: &[f64], mut eval_fn: F, max_iters: usize, tol: f64) -> (Vec<f64>, f64)
@@ -5893,47 +5833,12 @@ fn compute_diamond_coeffs(c: f64, alpha13: f64) -> DiamondBlockCoeffs {
 }
 
 fn invert_5x5_mmatrix(a: &[[f64; 5]; 5]) -> Option<[[f64; 5]; 5]> {
-    let mut aug = [[0.0f64; 10]; 5];
-    for i in 0..5 {
-        for j in 0..5 {
-            aug[i][j] = a[i][j];
-        }
-        aug[i][5 + i] = 1.0;
-    }
-    for col in 0..5 {
-        let mut piv = col;
-        let mut best = aug[col][col].abs();
-        for r in (col + 1)..5 {
-            let v = aug[r][col].abs();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        if !best.is_finite() || best < 1e-12 {
-            return None;
-        }
-        if piv != col {
-            aug.swap(col, piv);
-        }
-        let diag = aug[col][col];
-        for j in 0..10 {
-            aug[col][j] /= diag;
-        }
-        for r in 0..5 {
-            if r == col {
-                continue;
-            }
-            let fac = aug[r][col];
-            for j in 0..10 {
-                aug[r][j] -= fac * aug[col][j];
-            }
-        }
-    }
+    let mat = SMatrix::<f64, 5, 5>::from_fn(|i, j| a[i][j]);
+    let inv_mat = mat.try_inverse()?;
     let mut inv = [[0.0f64; 5]; 5];
     for i in 0..5 {
         for j in 0..5 {
-            let val = aug[i][5 + j];
+            let val = inv_mat[(i, j)];
             if !val.is_finite() || val < -1e-12 {
                 return None;
             }
@@ -9003,78 +8908,64 @@ struct CliConfig {
     max_depth: usize,
 }
 
-fn parse_cli() -> Result<CliConfig, String> {
-    let args: Vec<String> = env::args().skip(1).collect();
-    let mut mode_str: Option<String> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads_opt: Option<usize> = None;
-    let mut max_depth_opt: Option<usize> = None;
+#[derive(Parser, Debug)]
+struct CliArgs {
+    /// Execution mode ("smoke" or "full")
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --mode smoke
+    #[arg(long)]
+    smoke: bool,
+    /// Shorthand for --mode full
+    #[arg(long)]
+    full: bool,
+    /// Optional JSON output file path
+    #[arg(long)]
+    out: Option<String>,
+    /// Optional thread count override
+    #[arg(long)]
+    threads: Option<usize>,
+    /// Optional Nagnibeda depth cap (1..=8)
+    #[arg(long = "max-depth")]
+    max_depth: Option<usize>,
+}
 
-    let mut i = 0usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("--mode requires 'smoke' or 'full'".to_string());
-                }
-                mode_str = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("--out requires a file path".to_string());
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("--threads requires a positive integer".to_string());
-                }
-                let t: usize = args[i + 1]
-                    .parse()
-                    .map_err(|_| format!("invalid --threads value: {}", args[i + 1]))?;
-                if t == 0 {
-                    return Err("--threads must be >= 1".to_string());
-                }
-                threads_opt = Some(t);
-                i += 2;
-            }
-            "--max-depth" => {
-                if i + 1 >= args.len() {
-                    return Err("--max-depth requires an integer in 1..=8".to_string());
-                }
-                let d: usize = args[i + 1]
-                    .parse()
-                    .map_err(|_| format!("invalid --max-depth value: {}", args[i + 1]))?;
-                if !(1..=8).contains(&d) {
-                    return Err("--max-depth must be in 1..=8".to_string());
-                }
-                max_depth_opt = Some(d);
-                i += 2;
-            }
-            other => {
-                return Err(format!("unknown argument: {}", other));
-            }
+fn parse_cli() -> Result<CliConfig, String> {
+    let cli = CliArgs::try_parse().map_err(|e| e.to_string())?;
+    let is_full = if let Some(ref m) = cli.mode {
+        match m.as_str() {
+            "smoke" => false,
+            "full" => true,
+            other => return Err(format!("--mode must be 'smoke' or 'full', got '{}'", other)),
+        }
+    } else if cli.full {
+        true
+    } else if cli.smoke {
+        false
+    } else {
+        return Err("missing required --mode smoke|full".to_string());
+    };
+    if let Some(t) = cli.threads {
+        if t == 0 {
+            return Err("--threads must be >= 1".to_string());
         }
     }
-
-    let is_full = match mode_str.as_deref() {
-        Some("smoke") => false,
-        Some("full") => true,
-        Some(m) => return Err(format!("--mode must be 'smoke' or 'full', got '{}'", m)),
-        None => return Err("missing required --mode smoke|full".to_string()),
-    };
-
+    if let Some(d) = cli.max_depth {
+        if !(1..=8).contains(&d) {
+            return Err("--max-depth must be in 1..=8".to_string());
+        }
+    }
     let avail = thread::available_parallelism()
         .map(|n| n.get())
         .unwrap_or(1);
-    let threads = threads_opt.unwrap_or_else(|| if is_full { avail } else { avail.min(4) });
-    let max_depth = max_depth_opt.unwrap_or(if is_full { 7 } else { 4 });
+    let threads = cli
+        .threads
+        .unwrap_or_else(|| if is_full { avail } else { avail.min(4) });
+    let max_depth = cli.max_depth.unwrap_or(if is_full { 7 } else { 4 });
 
     Ok(CliConfig {
         is_full,
-        out_path,
+        out_path: cli.out,
         threads: threads.max(1),
         max_depth,
     })
@@ -9594,354 +9485,310 @@ fn build_output_json(cfg: &CliConfig) -> String {
     let wall_time_ms = t_total.elapsed().as_secs_f64() * 1000.0;
 
     // -------------------------------------------------------------------------
-    // DETERMINISTIC JSON SERIALIZATION (ZERO -0.0 / NaN / Infinity)
+    // DETERMINISTIC JSON SERIALIZATION (SERDE_JSON + BASE DETERMINISTIC FORMATTER)
     // -------------------------------------------------------------------------
-    let mut j = String::with_capacity(32 * 1024);
-    j.push_str("{\n");
-    j.push_str("  \"schema\": \"vibe.spectral-block-massgap.v1\",\n");
-    j.push_str(&format!("  \"mode\": \"{}\",\n", mode_label));
-    j.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    j.push_str("  \"deterministic_zero_prng\": true,\n");
-    j.push_str(&format!("  \"wall_time_ms\": {},\n", fmt_f64(wall_time_ms, 2)));
+    let upper_depths_json: Vec<serde_json::Value> = upper_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "depth": r.depth,
+                "n_states": r.n_states,
+                "n_flags": r.n_flags,
+                "shell_integrality_ok": r.shell_integrality_ok,
+                "regularity_24_ok": r.regularity_24_ok,
+                "perron_upper": r.perron_upper,
+                "perron_dual": r.perron_dual,
+                "primal_dual_gap": r.primal_dual_gap,
+                "perron_iters": r.perron_iters,
+                "cert_q": r.cert_q,
+                "cert_num": r.cert_num.to_dec_string(),
+                "cert_den": r.cert_den.to_dec_string(),
+                "cert_ceil_6": r.cert_ceil_6,
+                "cert_ceil_8": r.cert_ceil_8,
+                "cert_upper_f64": r.cert_upper_f64,
+                "elapsed_ms": r.elapsed_ms
+            })
+        })
+        .collect();
 
-    // spectral_3434
-    j.push_str("  \"spectral_3434\": {\n");
-    j.push_str("    \"geometry\": {\n");
-    j.push_str(&format!("      \"n_generators\": {},\n", geom_checks.n_generators));
-    j.push_str(&format!("      \"adj_irref_sym\": {},\n", geom_checks.adj_irref_sym));
-    j.push_str(&format!("      \"deg8_uniform\": {},\n", geom_checks.deg8_uniform));
-    j.push_str(&format!("      \"n_commuting_edges\": {},\n", geom_checks.n_commuting_edges));
-    j.push_str(&format!("      \"n_commuting_triangles\": {},\n", geom_checks.n_commuting_triangles));
-    j.push_str(&format!("      \"n_commuting_k4\": {},\n", geom_checks.n_commuting_k4));
-    j.push_str(&format!("      \"n_cliques_total\": {},\n", geom_checks.n_cliques_total));
-    j.push_str(&format!("      \"wf4_order\": {},\n", geom_checks.wf4_order));
-    j.push_str(&format!("      \"wf4_preserves_dot4\": {}\n", geom_checks.wf4_preserves_dot4));
-    j.push_str("    },\n");
-    j.push_str(&format!("    \"max_depth_computed\": {},\n", max_depth_computed));
-
-    j.push_str("    \"upper_depths\": [\n");
-    for (idx, r) in upper_rows.iter().enumerate() {
-        let comma = if idx + 1 < upper_rows.len() { "," } else { "" };
-        j.push_str("      {\n");
-        j.push_str(&format!("        \"depth\": {},\n", r.depth));
-        j.push_str(&format!("        \"n_states\": {},\n", r.n_states));
-        j.push_str(&format!("        \"n_flags\": {},\n", r.n_flags));
-        j.push_str(&format!("        \"shell_integrality_ok\": {},\n", r.shell_integrality_ok));
-        j.push_str(&format!("        \"regularity_24_ok\": {},\n", r.regularity_24_ok));
-        j.push_str(&format!("        \"perron_upper\": {},\n", fmt_f64(r.perron_upper, 10)));
-        j.push_str(&format!("        \"perron_dual\": {},\n", fmt_f64(r.perron_dual, 10)));
-        j.push_str(&format!("        \"primal_dual_gap\": {},\n", fmt_sci(r.primal_dual_gap, 4)));
-        j.push_str(&format!("        \"perron_iters\": {},\n", r.perron_iters));
-        j.push_str(&format!("        \"cert_q\": {},\n", r.cert_q));
-        j.push_str(&format!("        \"cert_num\": \"{}\",\n", r.cert_num.to_dec_string()));
-        j.push_str(&format!("        \"cert_den\": \"{}\",\n", r.cert_den.to_dec_string()));
-        j.push_str(&format!("        \"cert_ceil_6\": \"{}\",\n", r.cert_ceil_6));
-        j.push_str(&format!("        \"cert_ceil_8\": \"{}\",\n", r.cert_ceil_8));
-        j.push_str(&format!("        \"cert_upper_f64\": {},\n", fmt_f64(r.cert_upper_f64, 10)));
-        j.push_str(&format!("        \"elapsed_ms\": {}\n", fmt_f64(r.elapsed_ms, 2)));
-        j.push_str(&format!("      }}{}\n", comma));
-    }
-    j.push_str("    ],\n");
-
-    j.push_str("    \"dual_precision_refinement\": {\n");
-    j.push_str(&format!("      \"depth\": {},\n", top_dual_depth));
-    j.push_str(&format!("      \"q_coarse\": {},\n", q_coarse));
-    j.push_str(&format!("      \"q_fine\": {},\n", q_fine));
-    j.push_str(&format!("      \"coarse_ceil_8\": \"{}\",\n", top_dual_coarse_ceil8));
-    j.push_str(&format!("      \"fine_ceil_8\": \"{}\",\n", top_dual_fine_ceil8));
-    j.push_str(&format!("      \"fine_le_coarse\": {}\n", top_dual_fine_le_coarse));
-    j.push_str("    },\n");
-
-    j.push_str("    \"finite_ball_dirichlet\": {\n");
-    j.push_str(&format!("      \"invariants_ok\": {},\n", ball_inv_ok));
-    j.push_str("      \"rows\": [\n");
-    for (idx, r) in ball_rows.iter().enumerate() {
-        let comma = if idx + 1 < ball_rows.len() { "," } else { "" };
-        j.push_str("        {\n");
-        j.push_str(&format!("          \"radius\": {},\n", r.radius));
-        j.push_str(&format!("          \"n_orbits\": {},\n", r.n_orbits));
-        j.push_str(&format!("          \"total_vertices\": {},\n", r.total_vertices));
-        j.push_str(&format!("          \"shell_size\": {},\n", r.shell_size));
-        j.push_str(&format!("          \"return_walk_a2r\": {},\n", r.return_walk_a2r));
-        j.push_str(&format!("          \"rayleigh_float\": {},\n", fmt_f64(r.rayleigh_float, 10)));
-        j.push_str(&format!("          \"cert_num\": \"{}\",\n", r.cert_num.to_dec_string()));
-        j.push_str(&format!("          \"cert_den\": \"{}\",\n", r.cert_den.to_dec_string()));
-        j.push_str(&format!("          \"cert_floor_6\": \"{}\",\n", r.cert_floor_6));
-        j.push_str(&format!("          \"cert_lower_f64\": {}\n", fmt_f64(r.cert_lower_f64, 10)));
-        j.push_str(&format!("        }}{}\n", comma));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    },\n");
+    let ball_rows_json: Vec<serde_json::Value> = ball_rows
+        .iter()
+        .map(|r| {
+            json!({
+                "radius": r.radius,
+                "n_orbits": r.n_orbits,
+                "total_vertices": r.total_vertices,
+                "shell_size": r.shell_size,
+                "return_walk_a2r": r.return_walk_a2r,
+                "rayleigh_float": r.rayleigh_float,
+                "cert_num": r.cert_num.to_dec_string(),
+                "cert_den": r.cert_den.to_dec_string(),
+                "cert_floor_6": r.cert_floor_6,
+                "cert_lower_f64": r.cert_lower_f64
+            })
+        })
+        .collect();
 
     let big2_f6 = BigUint::rat_floor_dec(&cf_res.big_2step_num, &cf_res.big_2step_den, 6);
     let big2_f64 = BigUint::rat_to_f64(&cf_res.big_2step_num, &cf_res.big_2step_den);
-    let big3_f6_json = match (&cf_res.big_3step_num, &cf_res.big_3step_den) {
-        (Some(n), Some(d)) => format!("\"{}\"", BigUint::rat_floor_dec(n, d, 6)),
-        _ => "null".to_string(),
+    let big3_f6_opt = match (&cf_res.big_3step_num, &cf_res.big_3step_den) {
+        (Some(n), Some(d)) => Some(BigUint::rat_floor_dec(n, d, 6)),
+        _ => None,
     };
-    let big3_f64_json = match (&cf_res.big_3step_num, &cf_res.big_3step_den) {
-        (Some(n), Some(d)) => fmt_f64(BigUint::rat_to_f64(n, d), 10),
-        _ => "null".to_string(),
+    let big3_f64_opt = match (&cf_res.big_3step_num, &cf_res.big_3step_den) {
+        (Some(n), Some(d)) => Some(BigUint::rat_to_f64(n, d)),
+        _ => None,
     };
 
-    j.push_str("    \"cartier_foata_lower\": {\n");
-    j.push_str(&format!("      \"n_pair_orbits\": {},\n", cf_res.n_pair_orbits));
-    j.push_str(&format!("      \"n_triple_orbits\": {},\n", cf_res.n_triple_orbits));
-    j.push_str(&format!("      \"n_quad_orbits\": {},\n", cf_res.n_quad_orbits));
-    j.push_str(&format!("      \"rho_1step_57\": {},\n", fmt_f64(cf_res.rho_1step_57, 10)));
-    j.push_str(&format!("      \"rho_2step_4440\": {},\n", fmt_f64(cf_res.rho_2step_4440, 10)));
-    j.push_str(&format!("      \"rho_3step_v4440\": {},\n", fmt_f64(cf_res.rho_3step_v4440, 10)));
-    j.push_str(&format!("      \"rho_3step_vquad\": {},\n", fmt_f64(cf_res.rho_3step_vquad, 10)));
-    j.push_str(&format!("      \"big_2step_floor_6\": \"{}\",\n", big2_f6));
-    j.push_str(&format!("      \"big_2step_f64\": {},\n", fmt_f64(big2_f64, 10)));
-    j.push_str(&format!("      \"big_3step_floor_6\": {},\n", big3_f6_json));
-    j.push_str(&format!("      \"big_3step_f64\": {},\n", big3_f64_json));
-    j.push_str(&format!("      \"best_concrete_num\": \"{}\",\n", cf_res.best_concrete_num.to_dec_string()));
-    j.push_str(&format!("      \"best_concrete_den\": \"{}\",\n", cf_res.best_concrete_den.to_dec_string()));
-    j.push_str(&format!("      \"best_concrete_floor_6\": \"{}\",\n", exact_lower_floor_6));
-    j.push_str(&format!("      \"best_concrete_floor_8\": \"{}\",\n", exact_lower_floor_8));
-    j.push_str(&format!("      \"best_concrete_f64\": {},\n", fmt_f64(exact_lower_f64, 10)));
-    j.push_str(&format!("      \"best_asymptotic\": {},\n", fmt_f64(cf_res.best_asymptotic, 10)));
-    j.push_str(&format!("      \"cf2_grad_max_err\": {},\n", fmt_sci(cf_res.cf2_grad_max_err, 4)));
-    j.push_str(&format!("      \"cf3_lift_err\": {},\n", fmt_sci(cf_res.cf3_lift_err, 4)));
-    j.push_str(&format!("      \"cf3_grad_max_err\": {},\n", fmt_sci(cf_res.cf3_grad_max_err, 4)));
-    j.push_str(&format!("      \"cf3_z4_bruteforce_passed\": {}\n", cf_res.cf3_z4_bruteforce_passed));
-    j.push_str("    },\n");
+    let survivors_json: Vec<serde_json::Value> = census
+        .lowest_height_survivors
+        .iter()
+        .map(|hit| {
+            json!({
+                "degree": hit.degree,
+                "height": hit.height,
+                "coeffs": hit.coeffs,
+                "root_x": hit.root_x
+            })
+        })
+        .collect();
 
-    j.push_str("    \"bracket_summary\": {\n");
-    j.push_str(&format!("      \"ref_lo_f64\": {},\n", fmt_f64(ref_lo_f64, 6)));
-    j.push_str(&format!("      \"ref_hi_f64\": {},\n", fmt_f64(ref_hi_f64, 6)));
-    j.push_str(&format!("      \"exact_lower_floor_6\": \"{}\",\n", exact_lower_floor_6));
-    j.push_str(&format!("      \"exact_lower_floor_8\": \"{}\",\n", exact_lower_floor_8));
-    j.push_str(&format!("      \"exact_lower_f64\": {},\n", fmt_f64(exact_lower_f64, 10)));
-    j.push_str(&format!("      \"exact_upper_ceil_6\": \"{}\",\n", best_upper_row.cert_ceil_6));
-    j.push_str(&format!("      \"exact_upper_ceil_8\": \"{}\",\n", best_upper_row.cert_ceil_8));
-    j.push_str(&format!("      \"exact_upper_f64\": {},\n", fmt_f64(exact_upper_f64, 10)));
-    j.push_str(&format!("      \"exact_width_f64\": {},\n", fmt_f64(exact_width_f64, 10)));
-    j.push_str(&format!("      \"lambda_gap_lo_f64\": {},\n", fmt_f64(lambda_gap_lo_f64, 10)));
-    j.push_str(&format!("      \"lambda_gap_hi_f64\": {},\n", fmt_f64(lambda_gap_hi_f64, 10)));
-    j.push_str(&format!("      \"upper_monotone_nonincreasing\": {},\n", upper_monotone_nonincreasing));
-    j.push_str(&format!("      \"strictly_inside_ref_bracket\": {},\n", strictly_inside_ref_bracket));
-    j.push_str(&format!("      \"quad_survivor_sign_at_lo\": {},\n", q_sign_lo));
-    j.push_str(&format!("      \"quad_survivor_sign_at_hi\": {},\n", q_sign_hi));
-    j.push_str(&format!("      \"quad_survivor_brackets_root\": {}\n", quad_survivor_brackets_root));
-    j.push_str("    },\n");
-
-    let fmt_u64_arr5 = |a: &[u64; 5]| -> String {
-        format!("[{}, {}, {}, {}, {}]", a[0], a[1], a[2], a[3], a[4])
+    let ladder_to_json = |rows: &[GapLadderRow]| -> Vec<serde_json::Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "beta": r.beta,
+                    "c": r.c,
+                    "alpha13": r.alpha13,
+                    "rho_diamond_1d": r.rho_diamond_1d,
+                    "m_diamond_1d": floor6_f64(r.m_diamond_1d),
+                    "m_diamond_4d": floor6_f64(r.m_diamond_4d)
+                })
+            })
+            .collect()
     };
-    j.push_str("    \"algebraic_exclusion_census\": {\n");
-    j.push_str(&format!("      \"max_degree\": {},\n", census.max_degree));
-    j.push_str(&format!("      \"max_height\": {},\n", census.max_height));
-    j.push_str(&format!("      \"bracket_lo_f64\": {},\n", fmt_f64(census.bracket_lo_f64, 10)));
-    j.push_str(&format!("      \"bracket_hi_f64\": {},\n", fmt_f64(census.bracket_hi_f64, 10)));
-    j.push_str(&format!("      \"scanned_by_deg\": {},\n", fmt_u64_arr5(&census.scanned_primitive_by_deg)));
-    j.push_str(&format!("      \"excluded_by_deg\": {},\n", fmt_u64_arr5(&census.excluded_by_deg)));
-    j.push_str(&format!("      \"survivors_by_deg\": {},\n", fmt_u64_arr5(&census.survivors_by_deg)));
-    j.push_str(&format!("      \"survivors_h_le_5_by_deg\": {},\n", fmt_u64_arr5(&census.survivors_h_le_5_by_deg)));
-    j.push_str(&format!("      \"taylor_certified_benchmarks_ok\": {},\n", census.taylor_certified_benchmarks_ok));
-    j.push_str(&format!("      \"quad_4_5_m3_survives\": {},\n", census.quad_4_5_m3_survives));
-    j.push_str("      \"lowest_height_survivors\": [\n");
-    for (idx, hit) in census.lowest_height_survivors.iter().enumerate() {
-        let comma = if idx + 1 < census.lowest_height_survivors.len() { "," } else { "" };
-        let c_str: Vec<String> = hit.coeffs.iter().map(|c| c.to_string()).collect();
-        j.push_str(&format!(
-            "        {{ \"degree\": {}, \"height\": {}, \"coeffs\": [{}], \"root_x\": {} }}{}\n",
-            hit.degree,
-            hit.height,
-            c_str.join(", "),
-            fmt_f64(hit.root_x, 10),
-            comma
-        ));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    }\n");
-    j.push_str("  },\n");
 
-    // d4_block_massgap
-    j.push_str("  \"d4_block_massgap\": {\n");
-    j.push_str("    \"baselines\": {\n");
-    j.push_str(&format!("      \"beta_be_su2\": {},\n", fmt_f64(beta_be_su2, 6)));
-    j.push_str(&format!("      \"beta_be_su3\": {},\n", fmt_f64(beta_be_su3, 6)));
-    j.push_str(&format!("      \"old_kp_su2\": {},\n", fmt_f64(OLD_KP_SU2, 6)));
-    j.push_str(&format!("      \"old_kp_su3\": {},\n", fmt_f64(OLD_KP_SU3, 6)));
-    j.push_str(&format!("      \"prev_champion_su2\": {},\n", fmt_f64(PREV_SU2_CHAMP, 6)));
-    j.push_str(&format!("      \"prev_champion_su3\": {}\n", fmt_f64(PREV_SU3_CHAMP, 6)));
-    j.push_str("    },\n");
+    let loop_audits_json: Vec<serde_json::Value> = loop_audits
+        .iter()
+        .map(|a| {
+            json!({
+                "group": a.group,
+                "beta": a.beta,
+                "base_rho_diamond_1d": a.base_rho_diamond_1d,
+                "margin_1_minus_rho": a.margin_1_minus_rho,
+                "w_ratio": a.w_ratio,
+                "block_amp": a.block_amp,
+                "k4_eff": a.k4_eff,
+                "k6_eff": a.k6_eff,
+                "eps_star": a.eps_star,
+                "test_eps_inside": a.test_eps_inside,
+                "rho_inside": a.rho_inside,
+                "m_pert_inside": floor6_f64(a.m_pert_inside),
+                "test_eps_outside": a.test_eps_outside,
+                "rho_outside": a.rho_outside,
+                "negative_control_breaks": a.negative_control_breaks
+            })
+        })
+        .collect();
 
-    j.push_str("    \"geometry\": {\n");
-    j.push_str("      \"sys_1d\": {\n");
-    j.push_str(&format!("        \"n_classes\": {},\n", sys_1d.n_classes));
-    j.push_str(&format!("        \"single_lam0\": {},\n", fmt_f64(sys_1d.single_lam0, 10)));
-    j.push_str(&format!("        \"n_active_tris\": {},\n", sys_1d.n_active_tris));
-    j.push_str(&format!("        \"n_diamonds\": {},\n", sys_1d.n_diamonds));
-    j.push_str(&format!("        \"diamond_cov_min\": {},\n", sys_1d.diamond_cov_min));
-    j.push_str(&format!("        \"diamond_cov_max\": {},\n", sys_1d.diamond_cov_max));
-    j.push_str(&format!("        \"diamond_rp_preserved\": {},\n", sys_1d.diamond_rp_preserved));
-    j.push_str(&format!("        \"diamond_zero_cross_ok\": {}\n", sys_1d.diamond_zero_cross_ok));
-    j.push_str("      },\n");
-    j.push_str("      \"sys_4d\": {\n");
-    j.push_str(&format!("        \"n_classes\": {},\n", sys_4d.n_classes));
-    j.push_str(&format!("        \"single_lam0\": {},\n", fmt_f64(sys_4d.single_lam0, 10)));
-    j.push_str(&format!("        \"n_active_tris\": {},\n", sys_4d.n_active_tris));
-    j.push_str(&format!("        \"n_diamonds\": {},\n", sys_4d.n_diamonds));
-    j.push_str(&format!("        \"diamond_cov_min\": {},\n", sys_4d.diamond_cov_min));
-    j.push_str(&format!("        \"diamond_cov_max\": {},\n", sys_4d.diamond_cov_max));
-    j.push_str(&format!("        \"diamond_rp_preserved\": {},\n", sys_4d.diamond_rp_preserved));
-    j.push_str(&format!("        \"diamond_zero_cross_ok\": {}\n", sys_4d.diamond_zero_cross_ok));
-    j.push_str("      },\n");
-    j.push_str(&format!(
-        "      \"closed_2x2_vs_11x11_max_diff\": {}\n",
-        fmt_sci(closed_vs_11_diff, 4)
-    ));
-    j.push_str("    },\n");
+    let spectral_3434 = json!({
+        "geometry": {
+            "n_generators": geom_checks.n_generators,
+            "adj_irref_sym": geom_checks.adj_irref_sym,
+            "deg8_uniform": geom_checks.deg8_uniform,
+            "n_commuting_edges": geom_checks.n_commuting_edges,
+            "n_commuting_triangles": geom_checks.n_commuting_triangles,
+            "n_commuting_k4": geom_checks.n_commuting_k4,
+            "n_cliques_total": geom_checks.n_cliques_total,
+            "wf4_order": geom_checks.wf4_order,
+            "wf4_preserves_dot4": geom_checks.wf4_preserves_dot4
+        },
+        "max_depth_computed": max_depth_computed,
+        "upper_depths": upper_depths_json,
+        "dual_precision_refinement": {
+            "depth": top_dual_depth,
+            "q_coarse": q_coarse,
+            "q_fine": q_fine,
+            "coarse_ceil_8": top_dual_coarse_ceil8,
+            "fine_ceil_8": top_dual_fine_ceil8,
+            "fine_le_coarse": top_dual_fine_le_coarse
+        },
+        "finite_ball_dirichlet": {
+            "invariants_ok": ball_inv_ok,
+            "rows": ball_rows_json
+        },
+        "cartier_foata_lower": {
+            "n_pair_orbits": cf_res.n_pair_orbits,
+            "n_triple_orbits": cf_res.n_triple_orbits,
+            "n_quad_orbits": cf_res.n_quad_orbits,
+            "rho_1step_57": cf_res.rho_1step_57,
+            "rho_2step_4440": cf_res.rho_2step_4440,
+            "rho_3step_v4440": cf_res.rho_3step_v4440,
+            "rho_3step_vquad": cf_res.rho_3step_vquad,
+            "big_2step_floor_6": big2_f6,
+            "big_2step_f64": big2_f64,
+            "big_3step_floor_6": big3_f6_opt,
+            "big_3step_f64": big3_f64_opt,
+            "best_concrete_num": cf_res.best_concrete_num.to_dec_string(),
+            "best_concrete_den": cf_res.best_concrete_den.to_dec_string(),
+            "best_concrete_floor_6": exact_lower_floor_6,
+            "best_concrete_floor_8": exact_lower_floor_8,
+            "best_concrete_f64": exact_lower_f64,
+            "best_asymptotic": cf_res.best_asymptotic,
+            "cf2_grad_max_err": cf_res.cf2_grad_max_err,
+            "cf3_lift_err": cf_res.cf3_lift_err,
+            "cf3_grad_max_err": cf_res.cf3_grad_max_err,
+            "cf3_z4_bruteforce_passed": cf_res.cf3_z4_bruteforce_passed
+        },
+        "bracket_summary": {
+            "ref_lo_f64": ref_lo_f64,
+            "ref_hi_f64": ref_hi_f64,
+            "exact_lower_floor_6": exact_lower_floor_6,
+            "exact_lower_floor_8": exact_lower_floor_8,
+            "exact_lower_f64": exact_lower_f64,
+            "exact_upper_ceil_6": best_upper_row.cert_ceil_6,
+            "exact_upper_ceil_8": best_upper_row.cert_ceil_8,
+            "exact_upper_f64": exact_upper_f64,
+            "exact_width_f64": exact_width_f64,
+            "lambda_gap_lo_f64": lambda_gap_lo_f64,
+            "lambda_gap_hi_f64": lambda_gap_hi_f64,
+            "upper_monotone_nonincreasing": upper_monotone_nonincreasing,
+            "strictly_inside_ref_bracket": strictly_inside_ref_bracket,
+            "quad_survivor_sign_at_lo": q_sign_lo,
+            "quad_survivor_sign_at_hi": q_sign_hi,
+            "quad_survivor_brackets_root": quad_survivor_brackets_root
+        },
+        "algebraic_exclusion_census": {
+            "max_degree": census.max_degree,
+            "max_height": census.max_height,
+            "bracket_lo_f64": census.bracket_lo_f64,
+            "bracket_hi_f64": census.bracket_hi_f64,
+            "scanned_by_deg": census.scanned_primitive_by_deg,
+            "excluded_by_deg": census.excluded_by_deg,
+            "survivors_by_deg": census.survivors_by_deg,
+            "survivors_h_le_5_by_deg": census.survivors_h_le_5_by_deg,
+            "taylor_certified_benchmarks_ok": census.taylor_certified_benchmarks_ok,
+            "quad_4_5_m3_survives": census.quad_4_5_m3_survives,
+            "lowest_height_survivors": survivors_json
+        }
+    });
 
-    j.push_str("    \"su2\": {\n");
-    j.push_str(&format!("      \"chordal_global_ok\": {},\n", su2_chordal_ok));
-    j.push_str(&format!("      \"chordal_r2_boxes\": {},\n", su2_r2_boxes));
-    j.push_str(&format!("      \"alpha13_at_0285\": {},\n", fmt_f64(su2_a13_0285, 8)));
-    j.push_str(&format!("      \"omega_at_0285\": {},\n", fmt_f64(su2_om_0285, 8)));
-    j.push_str("      \"thresholds_floor6\": {\n");
-    j.push_str(&format!("        \"single_1d\": {},\n", floor6_str(b_su2_single_1d)));
-    j.push_str(&format!("        \"single_4d\": {},\n", floor6_str(b_su2_single_4d)));
-    j.push_str(&format!("        \"urr_2wedge_1d\": {},\n", floor6_str(b_su2_urr2w_1d)));
-    j.push_str(&format!("        \"tri3_12_1d\": {},\n", floor6_str(b_su2_tri3_1d)));
-    j.push_str(&format!("        \"tri3_12_4d\": {},\n", floor6_str(b_su2_tri3_4d)));
-    j.push_str(&format!("        \"diamond_1d\": {},\n", floor6_str(b_su2_diam_1d)));
-    j.push_str(&format!("        \"diamond_4d\": {},\n", floor6_str(b_su2_diam_4d)));
-    j.push_str(&format!("        \"champion\": {}\n", fmt_f64(su2_champ_f6, 6)));
-    j.push_str("      },\n");
-    j.push_str(&format!(
-        "      \"champion_vs_be_ratio\": {},\n",
-        fmt_f64(su2_champ_f6 / beta_be_su2, 6)
-    ));
-    j.push_str(&format!(
-        "      \"champion_vs_kp_ratio\": {},\n",
-        fmt_f64(su2_champ_f6 / OLD_KP_SU2, 4)
-    ));
-    j.push_str(&format!("      \"strictly_past_prev_champion\": {},\n", su2_past_prev));
-    j.push_str("      \"mass_gap_ladder\": [\n");
-    for (idx, r) in su2_ladder.iter().enumerate() {
-        let comma = if idx + 1 < su2_ladder.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{ \"beta\": {}, \"c\": {}, \"alpha13\": {}, \"rho_diamond_1d\": {}, \"m_diamond_1d\": {}, \"m_diamond_4d\": {} }}{}\n",
-            fmt_f64(r.beta, 6),
-            fmt_f64(r.c, 8),
-            fmt_f64(r.alpha13, 8),
-            fmt_f64(r.rho_diamond_1d, 8),
-            floor6_str(r.m_diamond_1d),
-            floor6_str(r.m_diamond_4d),
-            comma
-        ));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    },\n");
+    let d4_block_massgap = json!({
+        "baselines": {
+            "beta_be_su2": beta_be_su2,
+            "beta_be_su3": beta_be_su3,
+            "old_kp_su2": OLD_KP_SU2,
+            "old_kp_su3": OLD_KP_SU3,
+            "prev_champion_su2": PREV_SU2_CHAMP,
+            "prev_champion_su3": PREV_SU3_CHAMP
+        },
+        "geometry": {
+            "sys_1d": {
+                "n_classes": sys_1d.n_classes,
+                "single_lam0": sys_1d.single_lam0,
+                "n_active_tris": sys_1d.n_active_tris,
+                "n_diamonds": sys_1d.n_diamonds,
+                "diamond_cov_min": sys_1d.diamond_cov_min,
+                "diamond_cov_max": sys_1d.diamond_cov_max,
+                "diamond_rp_preserved": sys_1d.diamond_rp_preserved,
+                "diamond_zero_cross_ok": sys_1d.diamond_zero_cross_ok
+            },
+            "sys_4d": {
+                "n_classes": sys_4d.n_classes,
+                "single_lam0": sys_4d.single_lam0,
+                "n_active_tris": sys_4d.n_active_tris,
+                "n_diamonds": sys_4d.n_diamonds,
+                "diamond_cov_min": sys_4d.diamond_cov_min,
+                "diamond_cov_max": sys_4d.diamond_cov_max,
+                "diamond_rp_preserved": sys_4d.diamond_rp_preserved,
+                "diamond_zero_cross_ok": sys_4d.diamond_zero_cross_ok
+            },
+            "closed_2x2_vs_11x11_max_diff": closed_vs_11_diff
+        },
+        "su2": {
+            "chordal_global_ok": su2_chordal_ok,
+            "chordal_r2_boxes": su2_r2_boxes,
+            "alpha13_at_0285": su2_a13_0285,
+            "omega_at_0285": su2_om_0285,
+            "thresholds_floor6": {
+                "single_1d": floor6_f64(b_su2_single_1d),
+                "single_4d": floor6_f64(b_su2_single_4d),
+                "urr_2wedge_1d": floor6_f64(b_su2_urr2w_1d),
+                "tri3_12_1d": floor6_f64(b_su2_tri3_1d),
+                "tri3_12_4d": floor6_f64(b_su2_tri3_4d),
+                "diamond_1d": floor6_f64(b_su2_diam_1d),
+                "diamond_4d": floor6_f64(b_su2_diam_4d),
+                "champion": su2_champ_f6
+            },
+            "champion_vs_be_ratio": su2_champ_f6 / beta_be_su2,
+            "champion_vs_kp_ratio": su2_champ_f6 / OLD_KP_SU2,
+            "strictly_past_prev_champion": su2_past_prev,
+            "mass_gap_ladder": ladder_to_json(&su2_ladder)
+        },
+        "su3": {
+            "anchor": {
+                "beta": su3_anchor.beta,
+                "c_target": su3_anchor.c_target,
+                "mu_floor": su3_anchor.mu_floor,
+                "ok": su3_anchor.ok,
+                "rouche_ok": su3_anchor.rouche_ok,
+                "boxes": su3_anchor.boxes,
+                "min_pivot": su3_anchor.min_pivot,
+                "v_max_upper": su3_anchor.v_max_upper,
+                "e_max7_upper": su3_anchor.e_max7_upper,
+                "omega_upper": su3_anchor.omega_upper,
+                "alpha13_upper": su3_anchor.alpha13_upper,
+                "k2_total_dim": su3_anchor.k2_total_dim,
+                "rho_diamond_1d_at_anchor": rho_su3_diam_1d_anchor,
+                "rho_diamond_4d_at_anchor": rho_su3_diam_4d_anchor
+            },
+            "thresholds_floor6": {
+                "single_1d": floor6_f64(b_su3_single_1d),
+                "single_4d": floor6_f64(b_su3_single_4d),
+                "urr_2wedge_1d": floor6_f64(b_su3_urr2w_1d),
+                "tri3_12_1d": floor6_f64(b_su3_tri3_1d),
+                "tri3_12_4d": floor6_f64(b_su3_tri3_4d),
+                "diamond_1d": floor6_f64(b_su3_diam_1d),
+                "diamond_4d": floor6_f64(b_su3_diam_4d),
+                "champion": su3_champ_f6
+            },
+            "champion_vs_be_ratio": su3_champ_f6 / beta_be_su3,
+            "champion_vs_kp_ratio": su3_champ_f6 / OLD_KP_SU3,
+            "strictly_past_prev_champion": su3_past_prev,
+            "mass_gap_ladder": ladder_to_json(&su3_ladder)
+        },
+        "nonplaquette_loop_envelope": {
+            "planar_rhombuses_per_edge": n_rhomb,
+            "orthogonal_squares_per_edge": n_sq,
+            "minimal_4loops_per_edge": n_4,
+            "minimal_6hexagons_per_edge": n_6,
+            "incidences_4loop": inc4,
+            "incidences_6loop": inc6,
+            "audits": loop_audits_json
+        }
+    });
 
-    j.push_str("    \"su3\": {\n");
-    j.push_str("      \"anchor\": {\n");
-    j.push_str(&format!("        \"beta\": {},\n", fmt_f64(su3_anchor.beta, 4)));
-    j.push_str(&format!("        \"c_target\": {},\n", fmt_f64(su3_anchor.c_target, 6)));
-    j.push_str(&format!("        \"mu_floor\": {},\n", fmt_f64(su3_anchor.mu_floor, 4)));
-    j.push_str(&format!("        \"ok\": {},\n", su3_anchor.ok));
-    j.push_str(&format!("        \"rouche_ok\": {},\n", su3_anchor.rouche_ok));
-    j.push_str(&format!("        \"boxes\": {},\n", su3_anchor.boxes));
-    j.push_str(&format!("        \"min_pivot\": {},\n", fmt_sci(su3_anchor.min_pivot, 4)));
-    j.push_str(&format!("        \"v_max_upper\": {},\n", fmt_f64(su3_anchor.v_max_upper, 8)));
-    j.push_str(&format!("        \"e_max7_upper\": {},\n", fmt_f64(su3_anchor.e_max7_upper, 8)));
-    j.push_str(&format!("        \"omega_upper\": {},\n", fmt_f64(su3_anchor.omega_upper, 8)));
-    j.push_str(&format!("        \"alpha13_upper\": {},\n", fmt_f64(su3_anchor.alpha13_upper, 8)));
-    j.push_str(&format!("        \"k2_total_dim\": {},\n", su3_anchor.k2_total_dim));
-    j.push_str(&format!(
-        "        \"rho_diamond_1d_at_anchor\": {},\n",
-        fmt_f64(rho_su3_diam_1d_anchor, 8)
-    ));
-    j.push_str(&format!(
-        "        \"rho_diamond_4d_at_anchor\": {}\n",
-        fmt_f64(rho_su3_diam_4d_anchor, 8)
-    ));
-    j.push_str("      },\n");
-    j.push_str("      \"thresholds_floor6\": {\n");
-    j.push_str(&format!("        \"single_1d\": {},\n", floor6_str(b_su3_single_1d)));
-    j.push_str(&format!("        \"single_4d\": {},\n", floor6_str(b_su3_single_4d)));
-    j.push_str(&format!("        \"urr_2wedge_1d\": {},\n", floor6_str(b_su3_urr2w_1d)));
-    j.push_str(&format!("        \"tri3_12_1d\": {},\n", floor6_str(b_su3_tri3_1d)));
-    j.push_str(&format!("        \"tri3_12_4d\": {},\n", floor6_str(b_su3_tri3_4d)));
-    j.push_str(&format!("        \"diamond_1d\": {},\n", floor6_str(b_su3_diam_1d)));
-    j.push_str(&format!("        \"diamond_4d\": {},\n", floor6_str(b_su3_diam_4d)));
-    j.push_str(&format!("        \"champion\": {}\n", fmt_f64(su3_champ_f6, 6)));
-    j.push_str("      },\n");
-    j.push_str(&format!(
-        "      \"champion_vs_be_ratio\": {},\n",
-        fmt_f64(su3_champ_f6 / beta_be_su3, 6)
-    ));
-    j.push_str(&format!(
-        "      \"champion_vs_kp_ratio\": {},\n",
-        fmt_f64(su3_champ_f6 / OLD_KP_SU3, 4)
-    ));
-    j.push_str(&format!("      \"strictly_past_prev_champion\": {},\n", su3_past_prev));
-    j.push_str("      \"mass_gap_ladder\": [\n");
-    for (idx, r) in su3_ladder.iter().enumerate() {
-        let comma = if idx + 1 < su3_ladder.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{ \"beta\": {}, \"c\": {}, \"alpha13\": {}, \"rho_diamond_1d\": {}, \"m_diamond_1d\": {}, \"m_diamond_4d\": {} }}{}\n",
-            fmt_f64(r.beta, 6),
-            fmt_f64(r.c, 8),
-            fmt_f64(r.alpha13, 8),
-            fmt_f64(r.rho_diamond_1d, 8),
-            floor6_str(r.m_diamond_1d),
-            floor6_str(r.m_diamond_4d),
-            comma
-        ));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    },\n");
+    let tier_a = "Exact arbitrary-precision BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}, exact integer Taylor-midpoint degree<=4 polynomial root exclusion, exact D_4 root combinatorics, 2-plaquette planar diamond zero-cross-coupling, and rational SU(2)/SU(3) diamond contraction certificates in Lean 4.35.0.";
+    let tier_b = "Outward-rounded IEEE-754 floating-point SU(2) global chordal W_1 interval certification and SU(3) K=2 Peter-Weyl Schur-complement Cholesky certification past 0.277274 and 0.546000, perturbed 11x11 diamond-block non-plaquette stability audit, height-bounded degree<=4 algebraic root census and multi-thread Depth-7/3-step spectral tightening.";
+    let honest_summary = "Tier C boundaries remain open and explicitly formalized: (1) finite-beta Dobrushin/polymer thresholds beta_* < infinity do not establish the continuum scaling limit beta -> infinity (Clay Millennium mass gap), and (2) finite open rational brackets (L, U) cannot decide exact algebraicity vs transcendence of rho({3,4,3,4}).";
 
-    j.push_str("    \"nonplaquette_loop_envelope\": {\n");
-    j.push_str(&format!("      \"planar_rhombuses_per_edge\": {},\n", n_rhomb));
-    j.push_str(&format!("      \"orthogonal_squares_per_edge\": {},\n", n_sq));
-    j.push_str(&format!("      \"minimal_4loops_per_edge\": {},\n", n_4));
-    j.push_str(&format!("      \"minimal_6hexagons_per_edge\": {},\n", n_6));
-    j.push_str(&format!("      \"incidences_4loop\": {},\n", inc4));
-    j.push_str(&format!("      \"incidences_6loop\": {},\n", inc6));
-    j.push_str("      \"audits\": [\n");
-    for (idx, a) in loop_audits.iter().enumerate() {
-        let comma = if idx + 1 < loop_audits.len() { "," } else { "" };
-        j.push_str(&format!(
-            "        {{ \"group\": \"{}\", \"beta\": {}, \"base_rho_diamond_1d\": {}, \"margin_1_minus_rho\": {}, \"w_ratio\": {}, \"block_amp\": {}, \"k4_eff\": {}, \"k6_eff\": {}, \"eps_star\": {}, \"test_eps_inside\": {}, \"rho_inside\": {}, \"m_pert_inside\": {}, \"test_eps_outside\": {}, \"rho_outside\": {}, \"negative_control_breaks\": {} }}{}\n",
-            a.group,
-            fmt_f64(a.beta, 6),
-            fmt_f64(a.base_rho_diamond_1d, 8),
-            fmt_f64(a.margin_1_minus_rho, 8),
-            fmt_f64(a.w_ratio, 8),
-            fmt_f64(a.block_amp, 8),
-            fmt_f64(a.k4_eff, 6),
-            fmt_f64(a.k6_eff, 6),
-            fmt_sci(a.eps_star, 6),
-            fmt_sci(a.test_eps_inside, 6),
-            fmt_f64(a.rho_inside, 8),
-            floor6_str(a.m_pert_inside),
-            fmt_sci(a.test_eps_outside, 6),
-            fmt_f64(a.rho_outside, 8),
-            a.negative_control_breaks,
-            comma
-        ));
-    }
-    j.push_str("      ]\n");
-    j.push_str("    }\n");
-    j.push_str("  },\n");
-
-    let tier_a = "Exact arbitrary-precision BigUint Cartier-Foata Nagnibeda-Schur upper and Rayleigh-Ritz lower brackets on {3,4,3,4}; exact integer Taylor-midpoint degree<=4 polynomial root exclusion; exact D_4 root combinatorics, 2-plaquette planar diamond zero-cross-coupling, and rational SU(2)/SU(3) diamond contraction certificates in Lean 4.35.0.";
-    let tier_b = "Outward-rounded IEEE-754 floating-point SU(2) global chordal W_1 interval certification and SU(3) K=2 Peter-Weyl Schur-complement Cholesky certification past 0.277274 and 0.546000; perturbed 11x11 diamond-block non-plaquette stability audit; height-bounded degree<=4 algebraic root census and multi-core Depth-7/3-step spectral tightening.";
-    let honest_summary = "Tier C boundaries remain open and explicitly formalized: (1) finite-beta Dobrushin/polymer thresholds beta_* < infinity do not establish the continuum scaling limit beta -> infinity (Clay Millennium mass gap); (2) finite open rational brackets (L, U) cannot decide exact algebraicity vs transcendence of rho({3,4,3,4}).";
-    j.push_str("  \"epistemic_verdict\": {\n");
-    j.push_str(&format!("    \"tier_a_proved\": \"{}\",\n", json_escape(tier_a)));
-    j.push_str(&format!("    \"tier_b_verified\": \"{}\",\n", json_escape(tier_b)));
-    j.push_str("    \"tier_c_open_clay_continuum\": true,\n");
-    j.push_str("    \"tier_c_open_rho_algebraicity\": true,\n");
-    j.push_str(&format!("    \"honest_summary\": \"{}\"\n", json_escape(honest_summary)));
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let payload = json!({
+        "schema": "vibe.spectral-block-massgap.v1",
+        "mode": mode_label,
+        "threads": cfg.threads,
+        "deterministic_zero_prng": true,
+        "wall_time_ms": wall_time_ms,
+        "spectral_3434": spectral_3434,
+        "d4_block_massgap": d4_block_massgap,
+        "epistemic_verdict": {
+            "tier_a_proved": tier_a,
+            "tier_b_verified": tier_b,
+            "tier_c_open_clay_continuum": true,
+            "tier_c_open_rho_algebraicity": true,
+            "honest_summary": honest_summary
+        }
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize spectral-block-massgap JSON")
 }
 
 fn main() {
@@ -9976,13 +9823,15 @@ mod tests {
 
     #[test]
     fn test_clean_zero_and_fmt_no_neg_zero() {
-        assert_eq!(fmt_f64(-0.0, 6), "0.000000");
-        assert_eq!(fmt_f64(-1e-18, 6), "0.000000");
-        assert_eq!(fmt_f64(-1e-9, 6), "0.000000");
-        assert_eq!(fmt_sci(-0.0, 4), "0.0");
-        assert_eq!(fmt_sci(1e-16, 4), "1.0000e-16");
-        assert_eq!(fmt_sci(-1e-20, 4), "-1.0000e-20");
-        assert_eq!(floor6_str(-0.0), "0.000000");
+        let s = to_pretty_json_deterministic(&json!({
+            "z": -0.0_f64,
+            "f": floor6_f64(-0.0_f64),
+            "tiny": 1e-16_f64
+        }))
+        .unwrap();
+        assert!(!s.contains("-0.0"));
+        assert_eq!(floor6_f64(-0.0), 0.0);
+        assert!(!floor6_f64(-0.0).is_sign_negative());
     }
 
     #[test]

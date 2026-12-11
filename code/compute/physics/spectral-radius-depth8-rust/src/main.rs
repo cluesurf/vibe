@@ -18,10 +18,16 @@
 //!      Steinberg / Cartier-Foata / `Q_3` / finite-ball families) and exact deterministic LLL
 //!      integer-relation search up to degree 12.
 
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::collections::{HashMap, HashSet};
-use std::env;
-use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::thread;
 use std::time::Instant;
 
@@ -397,7 +403,7 @@ pub const U5_REF_DEN: u64 = 68_077_520_000_000;
 
 #[inline]
 fn dot4(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 #[inline]
@@ -5810,32 +5816,37 @@ fn run_lll_relation_search(
 // SECTION 5: CLI & JSON ARTIFACT OUTPUT
 // =================================================================================================
 
+/// CLI flags (`--mode full|smoke`, `--smoke`, `--full`, `--out`, `--threads`).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long)]
+    smoke: bool,
+    #[arg(long)]
+    full: bool,
+    #[arg(long)]
+    out: Option<String>,
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
 fn main() {
     let t_start = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path = String::new();
-    let mut n_threads = thread::available_parallelism().map(|n| n.get()).unwrap_or(8).min(12);
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" if i + 1 < args.len() => {
-                mode = args[i + 1].clone();
-                i += 2;
-            }
-            "--out" if i + 1 < args.len() => {
-                out_path = args[i + 1].clone();
-                i += 2;
-            }
-            "--threads" if i + 1 < args.len() => {
-                n_threads = args[i + 1].parse().unwrap_or(n_threads);
-                i += 2;
-            }
-            _ => {
-                i += 1;
-            }
-        }
-    }
+    let cli = CliArgs::parse();
+    let mode = if cli.smoke {
+        "smoke".to_string()
+    } else if cli.full {
+        "full".to_string()
+    } else {
+        cli.mode.unwrap_or_else(|| "full".to_string())
+    };
+    let out_path = cli.out.unwrap_or_default();
+    let default_threads = thread::available_parallelism()
+        .map(|n| n.get())
+        .unwrap_or(8)
+        .min(12);
+    let n_threads = cli.threads.unwrap_or(default_threads);
     let is_full = mode == "full";
     println!("=== Spectral Radius Deep Collapse Engine (mode={}, threads={}) ===", mode, n_threads);
 
@@ -5926,118 +5937,117 @@ fn main() {
     );
 
     if !out_path.is_empty() {
-        let f = File::create(&out_path).expect("failed to create output JSON");
-        let mut w = BufWriter::new(f);
-        writeln!(w, "{{").unwrap();
-        writeln!(w, "  \"mode\": \"{}\",", mode).unwrap();
-        writeln!(w, "  \"threads\": {},", n_threads).unwrap();
-        writeln!(w, "  \"total_elapsed_ms\": {:.3},", total_ms).unwrap();
-        writeln!(w, "  \"upper_ladder\": [").unwrap();
-        for (idx, r) in upper_rows.iter().enumerate() {
-            let comma = if idx + 1 < upper_rows.len() { "," } else { "" };
-            writeln!(
-                w,
-                "    {{\"label\": \"{}\", \"n_states\": {}, \"n_flags\": {}, \"shell_exact_r1_7\": {}, \"perron_upper\": {:.12}, \"perron_dual\": {:.12}, \"primal_dual_gap\": {:.3e}, \"cert_q\": {}, \"cert_num\": \"{}\", \"cert_den\": \"{}\", \"cert_f64\": {:.12}, \"elapsed_ms\": {:.3}}}{}",
-                r.label, r.n_states, r.n_flags, r.shell_exact_r1_7, r.perron_upper, r.perron_dual,
-                r.primal_dual_gap, r.cert_q, r.cert_num, r.cert_den, r.cert_f64, r.elapsed_ms, comma
-            ).unwrap();
-        }
-        writeln!(w, "  ],").unwrap();
-        writeln!(w, "  \"lower_ladder\": {{").unwrap();
-        writeln!(w, "    \"l1_pair\": {:.12},", lower.l1_pair).unwrap();
-        writeln!(w, "    \"l2_triple\": {:.12},", lower.l2_triple).unwrap();
-        writeln!(w, "    \"l3_quad\": {:.12},", lower.l3_quad).unwrap();
-        writeln!(w, "    \"k4_split\": {},", lower.k4_split).unwrap();
-        writeln!(w, "    \"n_st_4\": {},", lower.n_st_4).unwrap();
-        writeln!(w, "    \"n_tr_4\": {},", lower.n_tr_4).unwrap();
-        writeln!(w, "    \"mass_split_4\": {:.9},", lower.mass_split_4).unwrap();
-        writeln!(w, "    \"lift4_parity_err\": {:.3e},", lower.lift4_parity_err).unwrap();
-        writeln!(w, "    \"l4p_asymp\": {:.12},", lower.l4p_asymp).unwrap();
-        writeln!(w, "    \"k5_split\": {},", lower.k5_split).unwrap();
-        writeln!(w, "    \"n_st_5\": {},", lower.n_st_5).unwrap();
-        writeln!(w, "    \"n_tr_5\": {},", lower.n_tr_5).unwrap();
-        writeln!(w, "    \"mass_split_5\": {:.9},", lower.mass_split_5).unwrap();
-        writeln!(w, "    \"lift5_parity_err\": {:.3e},", lower.lift5_parity_err).unwrap();
-        writeln!(w, "    \"l5p_asymp\": {:.12},", lower.l5p_asymp).unwrap();
-        writeln!(w, "    \"geom_alpha_lo\": {:.15},", lower.geom_alpha_lo).unwrap();
-        writeln!(w, "    \"geom_alpha_hi\": {:.15},", lower.geom_alpha_hi).unwrap();
-        writeln!(w, "    \"cert_window_k\": {},", lower.cert_window_k).unwrap();
-        writeln!(w, "    \"cert_m_trunc\": {},", lower.cert_m_trunc).unwrap();
-        writeln!(w, "    \"finite_cert_f64\": {:.12},", lower.finite_cert_f64).unwrap();
-        writeln!(w, "    \"best_lower_num\": \"{}\",", lower.best_lower_num).unwrap();
-        writeln!(w, "    \"best_lower_den\": \"{}\",", lower.best_lower_den).unwrap();
-        writeln!(w, "    \"best_lower_f64\": {:.12},", l_f64).unwrap();
-        writeln!(w, "    \"neg_ctrl_short_win_k\": {},", lower.neg_ctrl_short_win_k).unwrap();
-        writeln!(w, "    \"neg_ctrl_short_win_cert\": {:.12},", lower.neg_ctrl_short_win_cert).unwrap();
-        writeln!(w, "    \"neg_ctrl_unopt_cert\": {:.12},", lower.neg_ctrl_unopt_cert).unwrap();
-        writeln!(w, "    \"elapsed_ms\": {:.3}", lower.elapsed_ms).unwrap();
-        writeln!(w, "  }},").unwrap();
-        writeln!(w, "  \"certified_bracket\": {{").unwrap();
-        writeln!(w, "    \"prior_lower_num\": \"{}\",", PRIOR_L_CERT_NUM).unwrap();
-        writeln!(w, "    \"prior_lower_den\": \"{}\",", PRIOR_L_CERT_DEN).unwrap();
-        writeln!(w, "    \"prior_lower_f64\": {:.12},", prior_l_f64).unwrap();
-        writeln!(w, "    \"best_lower_num\": \"{}\",", lower.best_lower_num).unwrap();
-        writeln!(w, "    \"best_lower_den\": \"{}\",", lower.best_lower_den).unwrap();
-        writeln!(w, "    \"best_lower_f64\": {:.12},", l_f64).unwrap();
-        writeln!(w, "    \"u_s6xcf4_num\": \"{}\",", u_prod.cert_num).unwrap();
-        writeln!(w, "    \"u_s6xcf4_den\": \"{}\",", u_prod.cert_den).unwrap();
-        writeln!(w, "    \"u_s6xcf4_f64\": {:.12},", u_prod.cert_f64).unwrap();
-        writeln!(w, "    \"u7_ref_num\": \"{}\",", U7_REF_NUM).unwrap();
-        writeln!(w, "    \"u7_ref_den\": \"{}\",", U7_REF_DEN).unwrap();
-        writeln!(w, "    \"u7_ref_f64\": {:.12},", u7_f64).unwrap();
-        writeln!(w, "    \"u6_ref_num\": \"{}\",", U6_REF_NUM).unwrap();
-        writeln!(w, "    \"u6_ref_den\": \"{}\",", U6_REF_DEN).unwrap();
-        writeln!(w, "    \"u5_ref_num\": \"{}\",", U5_REF_NUM).unwrap();
-        writeln!(w, "    \"u5_ref_den\": \"{}\",", U5_REF_DEN).unwrap();
-        writeln!(w, "    \"width_vs_u7\": {:.12},", width_vs_u7).unwrap();
-        writeln!(w, "    \"width_vs_u_s6xcf4\": {:.12},", width_vs_prod).unwrap();
-        writeln!(w, "    \"prior_width_vs_u7\": {:.12},", prior_width_vs_u7).unwrap();
-        writeln!(w, "    \"normalized_spectral_gap_lower\": {:.12},", 1.0 - u7_f64 / 24.0).unwrap();
-        writeln!(w, "    \"normalized_spectral_gap_upper\": {:.12},", 1.0 - l_f64 / 24.0).unwrap();
-        writeln!(w, "    \"prior_17_eliminated\": {},", elim_17).unwrap();
-        writeln!(w, "    \"beats_prior_lower\": {},", lower.best_lower_num > PRIOR_L_CERT_NUM).unwrap();
-        writeln!(w, "    \"contraction_factor_vs_prior\": {:.6},", prior_width_vs_u7 / width_vs_u7).unwrap();
-        writeln!(w, "    \"s6xcf4_strictly_below_u6\": {}", rat_u128_gt(U6_REF_NUM as u128, U6_REF_DEN as u128, u_prod.cert_num, u_prod.cert_den)).unwrap();
-        writeln!(w, "  }},").unwrap();
         let _ = (&u_prod_num_big, &u_prod_den_big);
-        writeln!(w, "  \"algebraic_sweep\": [").unwrap();
-        for (idx, st) in sweep_stats.iter().enumerate() {
-            let comma = if idx + 1 < sweep_stats.len() { "," } else { "" };
-            let samples: Vec<String> = st
-                .sample_survivors
-                .iter()
-                .map(|(cs, r)| format!("{{\"coeffs_y\": {:?}, \"root\": {:.12}}}", cs, r))
-                .collect();
-            writeln!(
-                w,
-                "    {{\"degree\": {}, \"max_height\": {}, \"primitive_tested\": {}, \"eliminated_count\": {}, \"survivors_count\": {}, \"sample_survivors\": [{}]}}{}",
-                st.degree, st.max_height, st.primitive_tested, st.eliminated_count, st.survivors_count, samples.join(", "), comma
-            ).unwrap();
-        }
-        writeln!(w, "  ],").unwrap();
-        writeln!(w, "  \"natural_families\": [").unwrap();
-        for (idx, nr) in natural_rows.iter().enumerate() {
-            let comma = if idx + 1 < natural_rows.len() { "," } else { "" };
-            writeln!(
-                w,
-                "    {{\"name\": \"{}\", \"coeffs_x\": {:?}, \"approx_root\": {:.9}, \"sign_at_l\": {}, \"sign_at_u7\": {}, \"eliminated\": {}}}{}",
-                nr.name, nr.coeffs_x, nr.approx_root, nr.sign_at_l, nr.sign_at_u7, nr.eliminated, comma
-            ).unwrap();
-        }
-        writeln!(w, "  ],").unwrap();
-        writeln!(w, "  \"lll_search\": [").unwrap();
-        for (idx, lr) in lll_rows.iter().enumerate() {
-            let comma = if idx + 1 < lll_rows.len() { "," } else { "" };
-            writeln!(
-                w,
-                "    {{\"degree\": {}, \"scale_exp\": {}, \"best_coeffs_y\": {:?}, \"max_coeff\": {}, \"l2_norm\": {:.6}, \"residual_at_mid\": {:.3e}, \"sign_at_l\": {}, \"sign_at_u7\": {}, \"has_root_in_bracket\": {}}}{}",
-                lr.degree, lr.scale_exp, lr.best_coeffs_y, lr.max_coeff, lr.l2_norm, lr.residual_at_mid,
-                lr.sign_at_l, lr.sign_at_u7, lr.has_root_in_bracket, comma
-            ).unwrap();
-        }
-        writeln!(w, "  ]").unwrap();
-        writeln!(w, "}}").unwrap();
-        w.flush().unwrap();
+        let report = json!({
+            "mode": mode,
+            "threads": n_threads,
+            "total_elapsed_ms": total_ms,
+            "upper_ladder": upper_rows.iter().map(|r| json!({
+                "label": r.label,
+                "n_states": r.n_states,
+                "n_flags": r.n_flags,
+                "shell_exact_r1_7": r.shell_exact_r1_7,
+                "perron_upper": r.perron_upper,
+                "perron_dual": r.perron_dual,
+                "primal_dual_gap": r.primal_dual_gap,
+                "cert_q": r.cert_q,
+                "cert_num": r.cert_num.to_string(),
+                "cert_den": r.cert_den.to_string(),
+                "cert_f64": r.cert_f64,
+                "elapsed_ms": r.elapsed_ms,
+            })).collect::<Vec<_>>(),
+            "lower_ladder": {
+                "l1_pair": lower.l1_pair,
+                "l2_triple": lower.l2_triple,
+                "l3_quad": lower.l3_quad,
+                "k4_split": lower.k4_split,
+                "n_st_4": lower.n_st_4,
+                "n_tr_4": lower.n_tr_4,
+                "mass_split_4": lower.mass_split_4,
+                "lift4_parity_err": lower.lift4_parity_err,
+                "l4p_asymp": lower.l4p_asymp,
+                "k5_split": lower.k5_split,
+                "n_st_5": lower.n_st_5,
+                "n_tr_5": lower.n_tr_5,
+                "mass_split_5": lower.mass_split_5,
+                "lift5_parity_err": lower.lift5_parity_err,
+                "l5p_asymp": lower.l5p_asymp,
+                "geom_alpha_lo": lower.geom_alpha_lo,
+                "geom_alpha_hi": lower.geom_alpha_hi,
+                "cert_window_k": lower.cert_window_k,
+                "cert_m_trunc": lower.cert_m_trunc,
+                "finite_cert_f64": lower.finite_cert_f64,
+                "best_lower_num": lower.best_lower_num.to_string(),
+                "best_lower_den": lower.best_lower_den.to_string(),
+                "best_lower_f64": l_f64,
+                "neg_ctrl_short_win_k": lower.neg_ctrl_short_win_k,
+                "neg_ctrl_short_win_cert": lower.neg_ctrl_short_win_cert,
+                "neg_ctrl_unopt_cert": lower.neg_ctrl_unopt_cert,
+                "elapsed_ms": lower.elapsed_ms,
+            },
+            "certified_bracket": {
+                "prior_lower_num": PRIOR_L_CERT_NUM.to_string(),
+                "prior_lower_den": PRIOR_L_CERT_DEN.to_string(),
+                "prior_lower_f64": prior_l_f64,
+                "best_lower_num": lower.best_lower_num.to_string(),
+                "best_lower_den": lower.best_lower_den.to_string(),
+                "best_lower_f64": l_f64,
+                "u_s6xcf4_num": u_prod.cert_num.to_string(),
+                "u_s6xcf4_den": u_prod.cert_den.to_string(),
+                "u_s6xcf4_f64": u_prod.cert_f64,
+                "u7_ref_num": U7_REF_NUM.to_string(),
+                "u7_ref_den": U7_REF_DEN.to_string(),
+                "u7_ref_f64": u7_f64,
+                "u6_ref_num": U6_REF_NUM.to_string(),
+                "u6_ref_den": U6_REF_DEN.to_string(),
+                "u5_ref_num": U5_REF_NUM.to_string(),
+                "u5_ref_den": U5_REF_DEN.to_string(),
+                "width_vs_u7": width_vs_u7,
+                "width_vs_u_s6xcf4": width_vs_prod,
+                "prior_width_vs_u7": prior_width_vs_u7,
+                "normalized_spectral_gap_lower": 1.0 - u7_f64 / 24.0,
+                "normalized_spectral_gap_upper": 1.0 - l_f64 / 24.0,
+                "prior_17_eliminated": elim_17,
+                "beats_prior_lower": lower.best_lower_num > PRIOR_L_CERT_NUM,
+                "contraction_factor_vs_prior": prior_width_vs_u7 / width_vs_u7,
+                "s6xcf4_strictly_below_u6": rat_u128_gt(U6_REF_NUM as u128, U6_REF_DEN as u128, u_prod.cert_num, u_prod.cert_den),
+            },
+            "algebraic_sweep": sweep_stats.iter().map(|st| json!({
+                "degree": st.degree,
+                "max_height": st.max_height,
+                "primitive_tested": st.primitive_tested,
+                "eliminated_count": st.eliminated_count,
+                "survivors_count": st.survivors_count,
+                "sample_survivors": st.sample_survivors.iter().map(|(cs, r)| json!({
+                    "coeffs_y": cs,
+                    "root": r,
+                })).collect::<Vec<_>>(),
+            })).collect::<Vec<_>>(),
+            "natural_families": natural_rows.iter().map(|nr| json!({
+                "name": nr.name,
+                "coeffs_x": nr.coeffs_x,
+                "approx_root": nr.approx_root,
+                "sign_at_l": nr.sign_at_l,
+                "sign_at_u7": nr.sign_at_u7,
+                "eliminated": nr.eliminated,
+            })).collect::<Vec<_>>(),
+            "lll_search": lll_rows.iter().map(|lr| json!({
+                "degree": lr.degree,
+                "scale_exp": lr.scale_exp,
+                "best_coeffs_y": lr.best_coeffs_y,
+                "max_coeff": lr.max_coeff,
+                "l2_norm": lr.l2_norm,
+                "residual_at_mid": lr.residual_at_mid,
+                "sign_at_l": lr.sign_at_l,
+                "sign_at_u7": lr.sign_at_u7,
+                "has_root_in_bracket": lr.has_root_in_bracket,
+            })).collect::<Vec<_>>(),
+        });
+        let json = format!(
+            "{}\n",
+            to_pretty_json_deterministic(&report).expect("serialize report")
+        );
+        fs::write(&out_path, &json).expect("failed to write output JSON");
         println!("Wrote {}", out_path);
     }
 }

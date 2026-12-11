@@ -30,6 +30,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 10_000
@@ -394,8 +395,7 @@ async function main(): Promise<void> {
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsBlock = cargoToml.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-  assert(depsBlock === '', `Rust crate has zero external dependencies (got: ${depsBlock})`)
+  assertCuratedRustCargoToml(cargoToml, RUST_CARGO)
   const rustSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]') && rustSrc.includes('#![deny(warnings)]'), 'Rust forbids unsafe_code and denies warnings')
   assert(existsSync(RUST_SMOKE_JSON) && existsSync(RUST_FULL_JSON), 'Both results-smoke.json and results-full.json exist')

@@ -1,8 +1,10 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Large-Volume 4D D4 vs Z4 Pure SU(3) Continuum Scaling, Weitz Overlap Obstruction, and Valid
 // m = 4 U-Star Block-Dobrushin Mass-Gap Engine
 //
-// Zero external crate dependencies (pure Rust std + std::thread::scope).
-// Part 1: Deterministic fixed-seed multi-core 8^3 x 10 (L_s = 8, L_t = 10) pure SU(3) Yang-Mills
+// Part 1: Deterministic fixed-seed multi-thread 8^3 x 10 (L_s = 8, L_t = 10) pure SU(3) Yang-Mills
 //         Monte Carlo on 4D D4 and Z4 across scaling couplings, with 5x5 polarization-averaged
 //         periodic-cosh glueball GEVP (0++, 2++), unbiased multi-hit Cornell-Luscher static
 //         potential, Sommer r0/a, Luscher RK3 Wilson flow t0, and consistent-window primary O(a^2)
@@ -15,13 +17,19 @@
 //         U(1) Coulomb deconfinement.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::dot4_i32;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
 use std::collections::{HashMap, HashSet};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -58,90 +66,16 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    CliConfig { mode, out_path }
-}
-
-#[inline]
-fn clean_zero(x: f64) -> f64 {
-    if x.abs() < 1e-15 {
-        0.0
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
     } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let v = clean_zero(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", v);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_opt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "null".to_string()
-    } else {
-        fmt_f64(x)
-    }
-}
-
-fn fmt_f64_exact(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite exact f64 in JSON output: {x}");
-    if x.abs() < 1e-300 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{:.12e}", x);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
 }
 
@@ -2228,7 +2162,7 @@ impl Su3Precomp {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Su3AnchorCert {
     beta: f64,
     c_target: f64,
@@ -2567,7 +2501,7 @@ const D4_ALL_ROOTS: [[i32; 4]; 24] = [
     [0, 0, -1, -1],
 ];
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DualStarGeometryAudit {
     u_apices_count: usize,
     r_apices_count: usize,
@@ -2593,7 +2527,7 @@ struct DualStarGeometryAudit {
 }
 
 fn dot4i(a: [i32; 4], b: [i32; 4]) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn sub4i(a: [i32; 4], b: [i32; 4]) -> [i32; 4] {
@@ -2840,7 +2774,7 @@ fn weitz_overlap_leading_perron_interval(t_iv: Interval) -> Interval {
     perron_2x2_interval(g_uu, g_ur, g_ru, g_rr)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WeitzOverlapSample {
     t: f64,
     lambda_lo: f64,
@@ -2848,7 +2782,7 @@ struct WeitzOverlapSample {
     strictly_worse_than_t0: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WeitzOverlapObstructionAudit {
     lambda_t0_lo: f64,
     lambda_t0_hi: f64,
@@ -2917,7 +2851,7 @@ fn audit_weitz_overlap_obstruction() -> WeitzOverlapObstructionAudit {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct WeitzStarPointCert {
     group: String,
     beta: f64,
@@ -2975,6 +2909,7 @@ fn evaluate_weitz_star_point(group: &str, beta: f64, c_iv: Interval, a13_hi: f64
     }
 }
 
+#[derive(Serialize)]
 struct U1DeconfiningControl {
     analytic_beta_fail: f64,
     analytic_c_u1: f64,
@@ -3091,6 +3026,7 @@ fn run_u1_d4_deconfining_control(mode: RunMode) -> U1DeconfiningControl {
     }
 }
 
+#[derive(Serialize)]
 struct Part2DobrushinResult {
     geometry: DualStarGeometryAudit,
     weitz_overlap_obstruction: WeitzOverlapObstructionAudit,
@@ -3107,6 +3043,7 @@ struct Part2DobrushinResult {
     su3_record_cert: WeitzStarPointCert,
     su3_baseline_5635_cert: WeitzStarPointCert,
     su3_ladder: Vec<WeitzStarPointCert>,
+    #[serde(rename = "u1_deconfining_control")]
     u1_control: U1DeconfiningControl,
 }
 
@@ -3244,65 +3181,46 @@ fn run_part2_dual_star_dobrushin(mode: RunMode) -> Part2DobrushinResult {
 // 5. SU(3) COMPLEX MATRIX ALGEBRA, CABIBBO-MARINARI, POLAR PROJECTION, GEVP & WLS KERNELS
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::from_polar(1.0, theta)
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
@@ -3720,66 +3638,12 @@ fn cabibbo_marinari_overrelax(u: Mat3, staple: &Mat3) -> Mat3 {
 }
 
 fn jacobi_sym_eig(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<Vec<f64>>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..100 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r != p && r != q {
-                        let arp = a[r * n + p];
-                        let arq = a[r * n + q];
-                        let np = c * arp - s * arq;
-                        let nq = s * arp + c * arq;
-                        a[r * n + p] = np;
-                        a[p * n + r] = np;
-                        a[r * n + q] = nq;
-                        a[q * n + r] = nq;
-                    }
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut pairs: Vec<(f64, Vec<f64>)> = (0..n)
-        .map(|col| (a[col * n + col], (0..n).map(|row| v[row * n + col]).collect()))
+    let (mut vals, evecs) = symmetric_eigen_sorted(n, mat);
+    vals.reverse();
+    let vecs: Vec<Vec<f64>> = (0..n)
+        .rev()
+        .map(|col| (0..n).map(|row| evecs[row * n + col]).collect())
         .collect();
-    pairs.sort_by(|x, y| y.0.total_cmp(&x.0));
-    let vals = pairs.iter().map(|p| p.0).collect();
-    let vecs = pairs.into_iter().map(|p| p.1).collect();
     (vals, vecs)
 }
 
@@ -3950,7 +3814,7 @@ fn fit_cornell_fixed_luscher(r_vals: &[f64], v_vals: &[f64], v_errs: &[f64], r_m
     (v0, sigma, chi2 / dof)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LinearWlsFit {
     intercept: f64,
     intercept_err: f64,
@@ -4876,6 +4740,7 @@ fn interpolate_t0(times: &[f64], t2e: &[f64], target: f64) -> f64 {
     f64::NAN
 }
 
+#[derive(Serialize)]
 struct GevpSummary {
     lambda_t1: f64,
     m_t01: f64,
@@ -5038,6 +4903,7 @@ fn analyze_gevp_5x5_pol(
     )
 }
 
+#[derive(Serialize)]
 struct PotPoint {
     label: String,
     r_euclid: f64,
@@ -5047,6 +4913,7 @@ struct PotPoint {
     v_cornell_pred: f64,
 }
 
+#[derive(Serialize)]
 struct EnsembleResult {
     lattice: String,
     ls: usize,
@@ -5087,6 +4954,7 @@ struct EnsembleResult {
     ratio_m2pp_m0pp_t12_err: f64,
     product_sqrt8t0_sqrt_sigma: f64,
     product_sqrt8t0_sqrt_sigma_err: f64,
+    #[serde(rename = "static_potential")]
     potential: Vec<PotPoint>,
 }
 
@@ -5816,6 +5684,7 @@ fn run_z4_ensemble(spec: &EnsembleSpec) -> EnsembleResult {
     }
 }
 
+#[derive(Serialize)]
 struct LimitingCheck {
     d4_strong_beta: f64,
     d4_strong_plaq: f64,
@@ -5892,22 +5761,39 @@ fn run_limiting_checks(mode: RunMode) -> LimitingCheck {
     }
 }
 
+#[derive(Serialize)]
 struct ContinuumExtrapolations {
+    #[serde(rename = "d4_m0pp_sqrt_sigma_a4")]
     d4_m0pp_a4: LinearWlsFit,
+    #[serde(rename = "d4_m0pp_sqrt_sigma_a2")]
     d4_m0pp_a2: LinearWlsFit,
+    #[serde(rename = "z4_m0pp_sqrt_sigma_a2")]
     z4_m0pp_a2: LinearWlsFit,
+    #[serde(rename = "z4_m0pp_sqrt_sigma_a4")]
     z4_m0pp_a4: LinearWlsFit,
+    #[serde(rename = "d4_m2pp_m0pp_a4")]
     d4_m2_m0_a4: LinearWlsFit,
+    #[serde(rename = "d4_m2pp_m0pp_a2")]
     d4_m2_m0_a2: LinearWlsFit,
+    #[serde(rename = "z4_m2pp_m0pp_a2")]
     z4_m2_m0_a2: LinearWlsFit,
+    #[serde(rename = "z4_m2pp_m0pp_a4")]
     z4_m2_m0_a4: LinearWlsFit,
+    #[serde(rename = "d4_sqrt8t0_sqrt_sigma_a4")]
     d4_t0_sig_a4: LinearWlsFit,
+    #[serde(rename = "d4_sqrt8t0_sqrt_sigma_a2")]
     d4_t0_sig_a2: LinearWlsFit,
+    #[serde(rename = "z4_sqrt8t0_sqrt_sigma_a2")]
     z4_t0_sig_a2: LinearWlsFit,
+    #[serde(rename = "z4_sqrt8t0_sqrt_sigma_a4")]
     z4_t0_sig_a4: LinearWlsFit,
+    #[serde(rename = "d4_rot_aniso_rms_a4")]
     d4_aniso_a4: LinearWlsFit,
+    #[serde(rename = "d4_rot_aniso_rms_a2")]
     d4_aniso_a2: LinearWlsFit,
+    #[serde(rename = "z4_rot_aniso_rms_a2")]
     z4_aniso_a2: LinearWlsFit,
+    #[serde(rename = "z4_rot_aniso_rms_a4")]
     z4_aniso_a4: LinearWlsFit,
     d4_mean_rot_aniso_rms: f64,
     z4_mean_rot_aniso_rms: f64,
@@ -5982,6 +5868,7 @@ fn gauge_transform_d4(lat: &D4Su3Lattice, links: &[Mat3], g: &[Mat3]) -> Vec<Mat
     out
 }
 
+#[derive(Serialize)]
 struct SelfTestsSummary {
     all_passed: bool,
     d4_sites_l8_lt10: usize,
@@ -6130,56 +6017,6 @@ fn ensemble_specs_for_mode(mode: RunMode) -> Vec<EnsembleSpec> {
 // 7. JSON SERIALIZATION & CLI ENTRYPOINT
 // =================================================================================================
 
-fn format_wls_json(f: &LinearWlsFit) -> String {
-    format!(
-        "{{\"intercept\": {}, \"intercept_err\": {}, \"slope\": {}, \"slope_err\": {}, \"chi2_dof\": {}, \"n_pts\": {}}}",
-        fmt_opt_f64(f.intercept),
-        fmt_opt_f64(f.intercept_err),
-        fmt_opt_f64(f.slope),
-        fmt_opt_f64(f.slope_err),
-        fmt_opt_f64(f.chi2_dof),
-        f.n_pts
-    )
-}
-
-fn format_gevp_json(g: &GevpSummary) -> String {
-    format!(
-        "{{\"lambda_t1\": {}, \"m_t01\": {}, \"m_t01_err\": {}, \"m_t12\": {}, \"m_t12_err\": {}, \"best_m\": {}, \"best_m_err\": {}, \"best_window\": \"{}\", \"c0_diag\": [{}, {}, {}, {}, {}]}}",
-        fmt_opt_f64(g.lambda_t1),
-        fmt_opt_f64(g.m_t01),
-        fmt_opt_f64(g.m_t01_err),
-        fmt_opt_f64(g.m_t12),
-        fmt_opt_f64(g.m_t12_err),
-        fmt_opt_f64(g.best_m),
-        fmt_opt_f64(g.best_m_err),
-        g.best_window,
-        fmt_opt_f64(g.c0_diag[0]),
-        fmt_opt_f64(g.c0_diag[1]),
-        fmt_opt_f64(g.c0_diag[2]),
-        fmt_opt_f64(g.c0_diag[3]),
-        fmt_opt_f64(g.c0_diag[4]),
-    )
-}
-
-fn format_weitz_point_json(p: &WeitzStarPointCert) -> String {
-    format!(
-        "{{\"group\": \"{}\", \"beta\": {}, \"c_upper\": {}, \"alpha13_upper\": {}, \"rho_single_ungauged_lo\": {}, \"rho_single_1d_axial_lo\": {}, \"rho_diamond_m2_lo\": {}, \"rho_ustar_m4_lo\": {}, \"rho_ustar_m4_hi\": {}, \"w_u_m4\": {}, \"mass_gap_m4_lower\": {}, \"all_three_prior_bounds_fail\": {}, \"ustar_m4_certified\": {}}}",
-        p.group,
-        fmt_f64(p.beta),
-        fmt_f64(p.c_upper),
-        fmt_f64(p.alpha13_upper),
-        fmt_f64(p.rho_single_ungauged_lo),
-        fmt_f64(p.rho_single_1d_axial_lo),
-        fmt_f64(p.rho_diamond_m2_lo),
-        fmt_f64(p.rho_ustar_m4_lo),
-        fmt_f64(p.rho_ustar_m4_hi),
-        fmt_f64(p.w_u_m4),
-        fmt_f64(p.mass_gap_m4_lower),
-        p.all_three_prior_bounds_fail,
-        p.ustar_m4_certified,
-    )
-}
-
 fn build_json_output(
     mode: RunMode,
     threads: usize,
@@ -6190,248 +6027,29 @@ fn build_json_output(
     extrap: &ContinuumExtrapolations,
     p2: &Part2DobrushinResult,
 ) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe.d4_su3_continuum_multistar.v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"threads\": {threads},\n"));
-    s.push_str(&format!("  \"total_elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"all_passed\": {},\n", st.all_passed));
-    s.push_str(&format!("    \"d4_sites_l8_lt10\": {},\n", st.d4_sites_l8_lt10));
-    s.push_str(&format!("    \"d4_triangles_l8_lt10\": {},\n", st.d4_triangles_l8_lt10));
-    s.push_str(&format!("    \"z4_sites_l8_lt10\": {},\n", st.z4_sites_l8_lt10));
-    s.push_str(&format!("    \"max_su3_unitarity_err\": {},\n", fmt_f64_exact(st.max_su3_unitarity_err)));
-    s.push_str(&format!("    \"max_overrelax_delta_s\": {},\n", fmt_f64_exact(st.max_overrelax_delta_s)));
-    s.push_str(&format!("    \"max_polar_cov_err\": {},\n", fmt_f64_exact(st.max_polar_cov_err)));
-    s.push_str(&format!("    \"max_gauge_inv_err\": {},\n", fmt_f64_exact(st.max_gauge_inv_err)));
-    s.push_str(&format!("    \"max_ape_gauge_err\": {},\n", fmt_f64_exact(st.max_ape_gauge_err)));
-    s.push_str(&format!("    \"max_wilson_flow_gauge_err\": {}\n", fmt_f64_exact(st.max_wilson_flow_gauge_err)));
-    s.push_str("  },\n");
-
-    s.push_str("  \"epistemic_boundaries\": {\n");
-    s.push_str("    \"continuum_4d_su3_mass_gap_proved\": false,\n");
-    s.push_str("    \"finite_beta_weitz_ustar_certified\": true,\n");
-    s.push_str("    \"weitz_overlap_obstruction_proved\": true,\n");
-    s.push_str("    \"part2_dobrushin_zero_prng\": true,\n");
-    s.push_str("    \"tier_a_summary\": \"Six machine-checked Lean 4.35.0 theorems proving root-derived B_9(U) and B_7(R) Q3 combinatorics, the Weitz (2005) Theorem 2.5 overlap-obstruction theorem (Spin-Pair 2D Ising counterexample plus strict optimality of t = 0 over all t in (0, 1]), exact rational valid t = 0 m = 4 U-star contraction certificates for SU(2) and SU(3) strictly past 0.5635, exact D4 vs Z4 Wilson-flow and volume normalizations, W(F_4) rotational-breaking O(a^2) cancellation with WLS linear recovery, and the honest Tier-C continuum boundary.\",\n");
-    s.push_str("    \"tier_b_summary\": \"Zero-dependency deterministic Rust engine computing 8^3 x 10 D4 vs Z4 pure SU(3) glueball GEVP (consistent 0->1 continuum window plus 1->2 diagnostics), multi-hit Cornell potential, RK3 Wilson flow t0, O(a^2) primary and O(a^4) systematic continuum WLS extrapolations, and zero-PRNG outward-rounded interval Weitz m = 4 U-star SU(2) and SU(3) certificates plus overlap-obstruction and U(1) Coulomb controls.\",\n");
-    s.push_str("    \"tier_c_summary\": \"Unconditional continuum 4D SU(N) Yang-Mills mass gap remains open. Finite-beta Weitz m = 4 U-star bounds remain below the crossover window. On D4, W(F_4) cancels tree-level rotational-symmetry-breaking O(a^2) artifacts while rotationally invariant O(a^2) terms remain in unimproved Wilson action and plaquette Wilson-flow E(t), so O(a^2) continuum fits are primary. Each 3-point continuum WLS fit has dof = 1 and neglects horizontal r_0/a x-axis uncertainty and cross-observable covariance.\"\n");
-    s.push_str("  },\n");
-
-    // Part 1
-    s.push_str("  \"part1_d4_z4_su3_continuum\": {\n");
-    s.push_str("    \"limiting_checks\": {\n");
-    s.push_str(&format!("      \"d4_strong_beta\": {},\n", fmt_f64(lim.d4_strong_beta)));
-    s.push_str(&format!("      \"d4_strong_plaq\": {},\n", fmt_f64(lim.d4_strong_plaq)));
-    s.push_str(&format!("      \"d4_strong_exact\": {},\n", fmt_f64(lim.d4_strong_exact)));
-    s.push_str(&format!("      \"d4_strong_rel_err\": {},\n", fmt_f64(lim.d4_strong_rel_err)));
-    s.push_str(&format!("      \"z4_strong_beta\": {},\n", fmt_f64(lim.z4_strong_beta)));
-    s.push_str(&format!("      \"z4_strong_plaq\": {},\n", fmt_f64(lim.z4_strong_plaq)));
-    s.push_str(&format!("      \"z4_strong_exact\": {},\n", fmt_f64(lim.z4_strong_exact)));
-    s.push_str(&format!("      \"z4_strong_rel_err\": {},\n", fmt_f64(lim.z4_strong_rel_err)));
-    s.push_str(&format!("      \"d4_weak_beta\": {},\n", fmt_f64(lim.d4_weak_beta)));
-    s.push_str(&format!("      \"d4_weak_1m_plaq\": {},\n", fmt_f64(lim.d4_weak_1m_plaq)));
-    s.push_str(&format!("      \"d4_weak_1loop_ref\": {},\n", fmt_f64(lim.d4_weak_1loop_ref)));
-    s.push_str(&format!("      \"z4_weak_beta\": {},\n", fmt_f64(lim.z4_weak_beta)));
-    s.push_str(&format!("      \"z4_weak_1m_plaq\": {},\n", fmt_f64(lim.z4_weak_1m_plaq)));
-    s.push_str(&format!("      \"z4_weak_1loop_ref\": {}\n", fmt_f64(lim.z4_weak_1loop_ref)));
-    s.push_str("    },\n");
-
-    s.push_str("    \"continuum_extrapolations\": {\n");
-    s.push_str(&format!("      \"d4_m0pp_sqrt_sigma_a4\": {},\n", format_wls_json(&extrap.d4_m0pp_a4)));
-    s.push_str(&format!("      \"d4_m0pp_sqrt_sigma_a2\": {},\n", format_wls_json(&extrap.d4_m0pp_a2)));
-    s.push_str(&format!("      \"z4_m0pp_sqrt_sigma_a2\": {},\n", format_wls_json(&extrap.z4_m0pp_a2)));
-    s.push_str(&format!("      \"z4_m0pp_sqrt_sigma_a4\": {},\n", format_wls_json(&extrap.z4_m0pp_a4)));
-    s.push_str(&format!("      \"d4_m2pp_m0pp_a4\": {},\n", format_wls_json(&extrap.d4_m2_m0_a4)));
-    s.push_str(&format!("      \"d4_m2pp_m0pp_a2\": {},\n", format_wls_json(&extrap.d4_m2_m0_a2)));
-    s.push_str(&format!("      \"z4_m2pp_m0pp_a2\": {},\n", format_wls_json(&extrap.z4_m2_m0_a2)));
-    s.push_str(&format!("      \"z4_m2pp_m0pp_a4\": {},\n", format_wls_json(&extrap.z4_m2_m0_a4)));
-    s.push_str(&format!("      \"d4_sqrt8t0_sqrt_sigma_a4\": {},\n", format_wls_json(&extrap.d4_t0_sig_a4)));
-    s.push_str(&format!("      \"d4_sqrt8t0_sqrt_sigma_a2\": {},\n", format_wls_json(&extrap.d4_t0_sig_a2)));
-    s.push_str(&format!("      \"z4_sqrt8t0_sqrt_sigma_a2\": {},\n", format_wls_json(&extrap.z4_t0_sig_a2)));
-    s.push_str(&format!("      \"z4_sqrt8t0_sqrt_sigma_a4\": {},\n", format_wls_json(&extrap.z4_t0_sig_a4)));
-    s.push_str(&format!("      \"d4_rot_aniso_rms_a4\": {},\n", format_wls_json(&extrap.d4_aniso_a4)));
-    s.push_str(&format!("      \"d4_rot_aniso_rms_a2\": {},\n", format_wls_json(&extrap.d4_aniso_a2)));
-    s.push_str(&format!("      \"z4_rot_aniso_rms_a2\": {},\n", format_wls_json(&extrap.z4_aniso_a2)));
-    s.push_str(&format!("      \"z4_rot_aniso_rms_a4\": {},\n", format_wls_json(&extrap.z4_aniso_a4)));
-    s.push_str(&format!("      \"d4_mean_rot_aniso_rms\": {},\n", fmt_opt_f64(extrap.d4_mean_rot_aniso_rms)));
-    s.push_str(&format!("      \"z4_mean_rot_aniso_rms\": {},\n", fmt_opt_f64(extrap.z4_mean_rot_aniso_rms)));
-    s.push_str(&format!("      \"z4_over_d4_aniso_ratio\": {}\n", fmt_opt_f64(extrap.z4_over_d4_aniso_ratio)));
-    s.push_str("    },\n");
-
-    s.push_str("    \"ensembles\": [\n");
-    for (ei, r) in runs.iter().enumerate() {
-        let ecomma = if ei + 1 < runs.len() { "," } else { "" };
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"lattice\": \"{}\",\n", r.lattice));
-        s.push_str(&format!("        \"ls\": {},\n", r.ls));
-        s.push_str(&format!("        \"lt\": {},\n", r.lt));
-        s.push_str(&format!("        \"beta\": {},\n", fmt_f64(r.beta)));
-        s.push_str(&format!("        \"n_meas\": {},\n", r.n_meas));
-        s.push_str(&format!("        \"elapsed_sec\": {},\n", fmt_f64(r.elapsed_sec)));
-        s.push_str(&format!("        \"plaq_mean\": {},\n", fmt_f64(r.plaq_mean)));
-        s.push_str(&format!("        \"plaq_err\": {},\n", fmt_opt_f64(r.plaq_err)));
-        s.push_str(&format!("        \"polyakov_abs_mean\": {},\n", fmt_f64(r.polyakov_abs_mean)));
-        s.push_str(&format!("        \"polyakov_abs_err\": {},\n", fmt_opt_f64(r.polyakov_abs_err)));
-        s.push_str(&format!("        \"phase_regime\": \"{}\",\n", r.phase_regime));
-        s.push_str(&format!("        \"cornell_r_min\": {},\n", fmt_f64(r.cornell_r_min)));
-        s.push_str(&format!("        \"sigma_cornell\": {},\n", fmt_opt_f64(r.sigma_cornell)));
-        s.push_str(&format!("        \"sigma_cornell_err\": {},\n", fmt_opt_f64(r.sigma_cornell_err)));
-        s.push_str(&format!("        \"v0_cornell\": {},\n", fmt_opt_f64(r.v0_cornell)));
-        s.push_str(&format!("        \"cornell_chi2_dof\": {},\n", fmt_opt_f64(r.cornell_chi2_dof)));
-        s.push_str(&format!("        \"r0_over_a\": {},\n", fmt_opt_f64(r.r0_over_a)));
-        s.push_str(&format!("        \"r0_over_a_err\": {},\n", fmt_opt_f64(r.r0_over_a_err)));
-        s.push_str(&format!("        \"a_over_r0_sq\": {},\n", fmt_opt_f64(r.a_over_r0_sq)));
-        s.push_str(&format!("        \"a_over_r0_pow4\": {},\n", fmt_opt_f64(r.a_over_r0_pow4)));
-        s.push_str(&format!("        \"rot_aniso_rms\": {},\n", fmt_opt_f64(r.rot_aniso_rms)));
-        s.push_str(&format!("        \"rot_aniso_rms_err\": {},\n", fmt_opt_f64(r.rot_aniso_rms_err)));
-        s.push_str(&format!("        \"wilson_flow_t0\": {},\n", fmt_opt_f64(r.wilson_flow_t0)));
-        s.push_str(&format!("        \"wilson_flow_t0_err\": {},\n", fmt_opt_f64(r.wilson_flow_t0_err)));
-        s.push_str(&format!("        \"ls_over_sqrt8t0\": {},\n", fmt_opt_f64(r.ls_over_sqrt8t0)));
-        s.push_str(&format!("        \"gevp_0pp\": {},\n", format_gevp_json(&r.gevp_0pp)));
-        s.push_str(&format!("        \"gevp_2pp\": {},\n", format_gevp_json(&r.gevp_2pp)));
-        s.push_str(&format!("        \"ratio_m0pp_sqrt_sigma\": {},\n", fmt_opt_f64(r.ratio_m0pp_sqrt_sigma)));
-        s.push_str(&format!("        \"ratio_m0pp_sqrt_sigma_err\": {},\n", fmt_opt_f64(r.ratio_m0pp_sqrt_sigma_err)));
-        s.push_str(&format!("        \"ratio_m0pp_sqrt_sigma_window\": \"{}\",\n", r.ratio_m0pp_sqrt_sigma_window));
-        s.push_str(&format!("        \"ratio_m0pp_sqrt_sigma_t12\": {},\n", fmt_opt_f64(r.ratio_m0pp_sqrt_sigma_t12)));
-        s.push_str(&format!("        \"ratio_m0pp_sqrt_sigma_t12_err\": {},\n", fmt_opt_f64(r.ratio_m0pp_sqrt_sigma_t12_err)));
-        s.push_str(&format!("        \"ratio_m2pp_m0pp\": {},\n", fmt_opt_f64(r.ratio_m2pp_m0pp)));
-        s.push_str(&format!("        \"ratio_m2pp_m0pp_err\": {},\n", fmt_opt_f64(r.ratio_m2pp_m0pp_err)));
-        s.push_str(&format!("        \"ratio_m2pp_m0pp_window\": \"{}\",\n", r.ratio_m2pp_m0pp_window));
-        s.push_str(&format!("        \"ratio_m2pp_m0pp_t12\": {},\n", fmt_opt_f64(r.ratio_m2pp_m0pp_t12)));
-        s.push_str(&format!("        \"ratio_m2pp_m0pp_t12_err\": {},\n", fmt_opt_f64(r.ratio_m2pp_m0pp_t12_err)));
-        s.push_str(&format!("        \"product_sqrt8t0_sqrt_sigma\": {},\n", fmt_opt_f64(r.product_sqrt8t0_sqrt_sigma)));
-        s.push_str(&format!("        \"product_sqrt8t0_sqrt_sigma_err\": {},\n", fmt_opt_f64(r.product_sqrt8t0_sqrt_sigma_err)));
-        s.push_str("        \"static_potential\": [\n");
-        for (pi, pt) in r.potential.iter().enumerate() {
-            let pcomma = if pi + 1 < r.potential.len() { "," } else { "" };
-            s.push_str(&format!(
-                "          {{\"label\": \"{}\", \"r_euclid\": {}, \"is_on_axis\": {}, \"v_mean\": {}, \"v_err\": {}, \"v_cornell_pred\": {}}}{pcomma}\n",
-                pt.label,
-                fmt_f64(pt.r_euclid),
-                pt.is_on_axis,
-                fmt_opt_f64(pt.v_mean),
-                fmt_opt_f64(pt.v_err),
-                fmt_opt_f64(pt.v_cornell_pred),
-            ));
-        }
-        s.push_str("        ]\n");
-        s.push_str(&format!("      }}{ecomma}\n"));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    let g = &p2.geometry;
-    let a = &p2.su3_anchor_cert;
-    let u1 = &p2.u1_control;
-    s.push_str("  \"part2_d4_multistar_dobrushin\": {\n");
-    s.push_str("    \"geometry\": {\n");
-    s.push_str(&format!("      \"u_apices_count\": {},\n", g.u_apices_count));
-    s.push_str(&format!("      \"r_apices_count\": {},\n", g.r_apices_count));
-    s.push_str(&format!("      \"u_splus_cross_couplings\": {},\n", g.u_splus_cross_couplings));
-    s.push_str(&format!("      \"r_splus_cross_couplings\": {},\n", g.r_splus_cross_couplings));
-    s.push_str(&format!("      \"b9_u_active_edges\": {},\n", g.b9_u_active_edges));
-    s.push_str(&format!("      \"b7_r_active_edges\": {},\n", g.b7_r_active_edges));
-    s.push_str(&format!("      \"b8_r_active_edges\": {},\n", g.b8_r_active_edges));
-    s.push_str(&format!("      \"b9_hub_ext_u\": {},\n", g.b9_hub_ext_u));
-    s.push_str(&format!("      \"b9_hub_ext_r\": {},\n", g.b9_hub_ext_r));
-    s.push_str(&format!("      \"b9_spokes_ext_u\": {},\n", g.b9_spokes_ext_u));
-    s.push_str(&format!("      \"b9_spokes_ext_r\": {},\n", g.b9_spokes_ext_r));
-    s.push_str(&format!("      \"b7_hub_ext_u\": {},\n", g.b7_hub_ext_u));
-    s.push_str(&format!("      \"b7_hub_ext_r\": {},\n", g.b7_hub_ext_r));
-    s.push_str(&format!("      \"b7_spokes_ext_u\": {},\n", g.b7_spokes_ext_u));
-    s.push_str(&format!("      \"b7_spokes_ext_r\": {},\n", g.b7_spokes_ext_r));
-    s.push_str(&format!("      \"b8_hub_ext_u\": {},\n", g.b8_hub_ext_u));
-    s.push_str(&format!("      \"b8_hub_ext_r\": {},\n", g.b8_hub_ext_r));
-    s.push_str(&format!("      \"b8_tri_spokes_ext_u\": {},\n", g.b8_tri_spokes_ext_u));
-    s.push_str(&format!("      \"b8_tri_spokes_ext_r\": {},\n", g.b8_tri_spokes_ext_r));
-    s.push_str(&format!("      \"b8_frozen_spoke_ext_u\": {},\n", g.b8_frozen_spoke_ext_u));
-    s.push_str(&format!("      \"b8_frozen_spoke_ext_r\": {}\n", g.b8_frozen_spoke_ext_r));
-    s.push_str("    },\n");
-    let w = &p2.weitz_overlap_obstruction;
-    s.push_str("    \"weitz_overlap_obstruction\": {\n");
-    s.push_str(&format!("      \"lambda_t0_lo\": {},\n", fmt_f64(w.lambda_t0_lo)));
-    s.push_str(&format!("      \"lambda_t0_hi\": {},\n", fmt_f64(w.lambda_t0_hi)));
-    s.push_str(&format!("      \"lambda_t05_lo\": {},\n", fmt_f64(w.lambda_t05_lo)));
-    s.push_str(&format!("      \"lambda_t05_hi\": {},\n", fmt_f64(w.lambda_t05_hi)));
-    s.push_str(&format!("      \"lambda_t10_lo\": {},\n", fmt_f64(w.lambda_t10_lo)));
-    s.push_str(&format!("      \"lambda_t10_hi\": {},\n", fmt_f64(w.lambda_t10_hi)));
-    s.push_str(&format!("      \"u_mult_b9_hub\": {},\n", w.u_mult_b9_hub));
-    s.push_str(&format!("      \"u_mult_b7_spoke\": {},\n", w.u_mult_b7_spoke));
-    s.push_str(&format!("      \"r_mult_b9_spoke\": {},\n", w.r_mult_b9_spoke));
-    s.push_str(&format!("      \"r_mult_b7_hub\": {},\n", w.r_mult_b7_hub));
-    s.push_str(&format!("      \"r_mult_b7_spoke\": {},\n", w.r_mult_b7_spoke));
-    s.push_str(&format!("      \"spin_pair_hub_sensitivity\": {},\n", fmt_f64(w.spin_pair_hub_sensitivity)));
-    s.push_str(&format!("      \"spin_pair_product_tanh_h1\": {},\n", fmt_f64(w.spin_pair_product_tanh_h1)));
-    s.push_str(&format!("      \"all_positive_t_worse\": {},\n", w.all_positive_t_worse));
-    s.push_str("      \"samples\": [\n");
-    for (i, sp) in w.samples.iter().enumerate() {
-        let comma = if i + 1 < w.samples.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"t\": {}, \"lambda_lo\": {}, \"lambda_hi\": {}, \"strictly_worse_than_t0\": {}}}{comma}\n",
-            fmt_f64(sp.t),
-            fmt_f64(sp.lambda_lo),
-            fmt_f64(sp.lambda_hi),
-            sp.strictly_worse_than_t0,
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
-    s.push_str(&format!("    \"su2_chordal_global_ok\": {},\n", p2.su2_chordal_global_ok));
-    s.push_str(&format!("    \"su2_r2_boxes\": {},\n", p2.su2_r2_boxes));
-    s.push_str(&format!("    \"su2_prev_record_beta\": {},\n", fmt_f64(p2.su2_prev_record_beta)));
-    s.push_str(&format!("    \"su2_certified_beta\": {},\n", fmt_f64(p2.su2_certified_beta)));
-    s.push_str(&format!("    \"su2_record_cert\": {},\n", format_weitz_point_json(&p2.su2_record_cert)));
-    s.push_str("    \"su2_ladder\": [\n");
-    for (i, pt) in p2.su2_ladder.iter().enumerate() {
-        let comma = if i + 1 < p2.su2_ladder.len() { "," } else { "" };
-        s.push_str(&format!("      {}{comma}\n", format_weitz_point_json(pt)));
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!("    \"su3_k2_total_dim\": {},\n", p2.su3_k2_total_dim));
-    s.push_str(&format!("    \"su3_prev_record_beta\": {},\n", fmt_f64(p2.su3_prev_record_beta)));
-    s.push_str(&format!("    \"su3_new_record_beta\": {},\n", fmt_f64(p2.su3_new_record_beta)));
-    s.push_str("    \"su3_anchor_cert\": {\n");
-    s.push_str(&format!("      \"beta\": {},\n", fmt_f64(a.beta)));
-    s.push_str(&format!("      \"c_target\": {},\n", fmt_f64(a.c_target)));
-    s.push_str(&format!("      \"mu_floor\": {},\n", fmt_f64(a.mu_floor)));
-    s.push_str(&format!("      \"ok\": {},\n", a.ok));
-    s.push_str(&format!("      \"rouche_ok\": {},\n", a.rouche_ok));
-    s.push_str(&format!("      \"boxes\": {},\n", a.boxes));
-    s.push_str(&format!("      \"min_pivot\": {},\n", fmt_f64_exact(a.min_pivot)));
-    s.push_str(&format!("      \"v_max_upper\": {},\n", fmt_f64(a.v_max_upper)));
-    s.push_str(&format!("      \"e_max7_upper\": {},\n", fmt_f64(a.e_max7_upper)));
-    s.push_str(&format!("      \"omega_upper\": {},\n", fmt_f64(a.omega_upper)));
-    s.push_str(&format!("      \"alpha13_upper\": {},\n", fmt_f64(a.alpha13_upper)));
-    s.push_str(&format!("      \"k2_total_dim\": {}\n", a.k2_total_dim));
-    s.push_str("    },\n");
-    s.push_str(&format!("    \"su3_baseline_5635_cert\": {},\n", format_weitz_point_json(&p2.su3_baseline_5635_cert)));
-    s.push_str(&format!("    \"su3_record_cert\": {},\n", format_weitz_point_json(&p2.su3_record_cert)));
-    s.push_str("    \"su3_ladder\": [\n");
-    for (i, pt) in p2.su3_ladder.iter().enumerate() {
-        let comma = if i + 1 < p2.su3_ladder.len() { "," } else { "" };
-        s.push_str(&format!("      {}{comma}\n", format_weitz_point_json(pt)));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"u1_deconfining_control\": {\n");
-    s.push_str(&format!("      \"analytic_beta_fail\": {},\n", fmt_f64(u1.analytic_beta_fail)));
-    s.push_str(&format!("      \"analytic_c_u1\": {},\n", fmt_f64(u1.analytic_c_u1)));
-    s.push_str(&format!("      \"analytic_single_ungauged_rho\": {},\n", fmt_f64(u1.analytic_single_ungauged_rho)));
-    s.push_str(&format!("      \"mc_lattice_l\": {},\n", u1.mc_lattice_l));
-    s.push_str(&format!("      \"mc_beta_confined\": {},\n", fmt_f64(u1.mc_beta_confined)));
-    s.push_str(&format!("      \"mc_plaq_confined\": {},\n", fmt_f64(u1.mc_plaq_confined)));
-    s.push_str(&format!("      \"mc_polyakov_confined\": {},\n", fmt_f64(u1.mc_polyakov_confined)));
-    s.push_str(&format!("      \"mc_beta_coulomb\": {},\n", fmt_f64(u1.mc_beta_coulomb)));
-    s.push_str(&format!("      \"mc_plaq_coulomb\": {},\n", fmt_f64(u1.mc_plaq_coulomb)));
-    s.push_str(&format!("      \"mc_polyakov_coulomb\": {},\n", fmt_f64(u1.mc_polyakov_coulomb)));
-    s.push_str(&format!("      \"coulomb_jump_detected\": {}\n", u1.coulomb_jump_detected));
-    s.push_str("    }\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = serde_json::json!({
+        "schema": "vibe.d4_su3_continuum_multistar.v1",
+        "mode": mode.as_str(),
+        "threads": threads,
+        "total_elapsed_sec": elapsed_sec,
+        "self_tests": st,
+        "epistemic_boundaries": {
+            "continuum_4d_su3_mass_gap_proved": false,
+            "finite_beta_weitz_ustar_certified": true,
+            "weitz_overlap_obstruction_proved": true,
+            "part2_dobrushin_zero_prng": true,
+            "tier_a_summary": "Six machine-checked Lean 4.35.0 theorems proving root-derived B_9(U) and B_7(R) Q3 combinatorics, the Weitz (2005) Theorem 2.5 overlap-obstruction theorem (Spin-Pair 2D Ising counterexample plus strict optimality of t = 0 over all t in (0, 1]), exact rational valid t = 0 m = 4 U-star contraction certificates for SU(2) and SU(3) strictly past 0.5635, exact D4 vs Z4 Wilson-flow and volume normalizations, W(F_4) rotational-breaking O(a^2) cancellation with WLS linear recovery, and the honest Tier-C continuum boundary.",
+            "tier_b_summary": "Deterministic Rust engine computing 8^3 x 10 D4 vs Z4 pure SU(3) glueball GEVP (consistent 0->1 continuum window plus 1->2 diagnostics), multi-hit Cornell potential, RK3 Wilson flow t0, O(a^2) primary and O(a^4) systematic continuum WLS extrapolations, and zero-PRNG outward-rounded interval Weitz m = 4 U-star SU(2) and SU(3) certificates plus overlap-obstruction and U(1) Coulomb controls.",
+            "tier_c_summary": "Unconditional continuum 4D SU(N) Yang-Mills mass gap remains open. Finite-beta Weitz m = 4 U-star bounds remain below the crossover window. On D4, W(F_4) cancels tree-level rotational-symmetry-breaking O(a^2) artifacts while rotationally invariant O(a^2) terms remain in unimproved Wilson action and plaquette Wilson-flow E(t), so O(a^2) continuum fits are primary. Each 3-point continuum WLS fit has dof = 1 and neglects horizontal r_0/a x-axis uncertainty and cross-observable covariance.",
+        },
+        "part1_d4_z4_su3_continuum": {
+            "limiting_checks": lim,
+            "continuum_extrapolations": extrap,
+            "ensembles": runs,
+        },
+        "part2_d4_multistar_dobrushin": p2,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize multistar report")
 }
 
 fn main() {
@@ -6442,24 +6060,21 @@ fn main() {
     let st = run_self_tests();
     let specs = ensemble_specs_for_mode(cfg.mode);
 
-    let (lim, runs, p2) = thread::scope(|s| {
-        let h_lim = s.spawn(|| run_limiting_checks(cfg.mode));
-        let h_p2 = s.spawn(|| run_part2_dual_star_dobrushin(cfg.mode));
-        let mut h_runs = Vec::with_capacity(specs.len());
-        for sp in &specs {
-            h_runs.push(s.spawn(move || {
-                if sp.lattice == "D4" {
-                    run_d4_ensemble(sp)
-                } else {
-                    run_z4_ensemble(sp)
-                }
-            }));
-        }
-        let lim_res = h_lim.join().unwrap();
-        let runs_res: Vec<EnsembleResult> = h_runs.into_iter().map(|h| h.join().unwrap()).collect();
-        let p2_res = h_p2.join().unwrap();
-        (lim_res, runs_res, p2_res)
-    });
+    let ((lim, p2), runs) = rayon::join(
+        || rayon::join(|| run_limiting_checks(cfg.mode), || run_part2_dual_star_dobrushin(cfg.mode)),
+        || {
+            specs
+                .par_iter()
+                .map(|sp| {
+                    if sp.lattice == "D4" {
+                        run_d4_ensemble(sp)
+                    } else {
+                        run_z4_ensemble(sp)
+                    }
+                })
+                .collect::<Vec<EnsembleResult>>()
+        },
+    );
 
     let extrap = compute_continuum_extrapolations(&runs);
     let elapsed = t_start.elapsed().as_secs_f64();
@@ -6574,8 +6189,7 @@ mod tests {
 
     #[test]
     fn test_fmt_f64_zero_and_neg_zero() {
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(-1e-18), "0.0");
-        assert_eq!(fmt_f64(0.0), "0.0");
+        assert_eq!(to_pretty_json_deterministic(&(-0.0_f64)).unwrap(), "0.0\n");
+        assert_eq!(to_pretty_json_deterministic(&(0.0_f64)).unwrap(), "0.0\n");
     }
 }

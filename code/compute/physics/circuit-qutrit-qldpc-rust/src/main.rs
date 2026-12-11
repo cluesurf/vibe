@@ -1,6 +1,11 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 mod d4_circuit;
 mod floquet_audit;
 
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use d4_circuit::{
     eval_2d_toric_circuit_level, eval_4d_circuit_level_dual_sector, CircuitDualSectorStats,
     D4Complex4D, Toric2DCircuitStats,
@@ -9,16 +14,27 @@ use floquet_audit::{
     audit_floquet_hook_faults, audit_floquet_monodromy, run_floquet_r6_noisy_benchmark,
     FloquetCode,
 };
-use std::env;
+use serde_json::{json, Value};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite float encountered in JSON output");
-    let v = if x == 0.0 { 0.0 } else { x };
-    format!("{v:.12e}")
+/// CLI arguments supporting `--output`/`--out`, `--trials`, and `--mode`/`--smoke`/`--full`.
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long)]
+    output: Option<PathBuf>,
+    #[arg(long)]
+    out: Option<PathBuf>,
+    #[arg(long, default_value_t = 400)]
+    trials: usize,
+    #[arg(long)]
+    mode: Option<String>,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
 }
 
 fn find_crossing(
@@ -59,35 +75,28 @@ fn find_crossing(
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
-fn fmt_opt_cross(c: Option<(f64, f64, f64)>) -> String {
+fn cross_json(c: Option<(f64, f64, f64)>) -> Value {
     match c {
-        Some((lo, hi, est)) => format!(
-            "{{\"bracket\": [{}, {}], \"linear_estimate\": {}}}",
-            fmt_f64(lo),
-            fmt_f64(hi),
-            fmt_f64(est)
-        ),
-        None => "null".to_string(),
+        Some((lo, hi, est)) => json!({ "bracket": [lo, hi], "linear_estimate": est }),
+        None => Value::Null,
     }
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut trials = 400usize;
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--output" && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if args[i] == "--trials" && i + 1 < args.len() {
-            trials = args[i + 1].parse().expect("Invalid --trials value");
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
+    let cli = CliArgs::parse();
+    let out_path = cli
+        .output
+        .or(cli.out)
+        .unwrap_or_else(|| PathBuf::from("results-full.json"));
+    let is_smoke = cli.smoke
+        || (!cli.full
+            && cli
+                .mode
+                .as_deref()
+                .map(|m| m.eq_ignore_ascii_case("smoke"))
+                .unwrap_or(false));
+    let trials = if is_smoke && cli.trials == 400 { 40 } else { cli.trials };
 
     println!("=== Circuit-Level Dual-Sector Qutrit Single-Shot (4D D_4) & Genus-10 Floquet Audit ===");
     println!("Trials per (L, p): {trials}");
@@ -261,211 +270,139 @@ fn main() {
     }
 
     // -------------------------------------------------------------------------
-    // PART 4: Write Deterministic results-full.json
+    // PART 4: Write Deterministic results-full.json via base::json
     // -------------------------------------------------------------------------
     let elapsed_s = t0.elapsed().as_secs_f64();
-    let mut js = String::with_capacity(64 * 1024);
-    js.push_str("{\n");
-    js.push_str("  \"schema_version\": \"circuit_qutrit_qldpc_floquet_v1\",\n");
-    js.push_str(&format!("  \"wall_time_seconds\": {},\n", fmt_f64(elapsed_s)));
-    js.push_str(&format!("  \"trials_per_point\": {trials},\n"));
-    js.push_str(&format!("  \"rounds_4d\": {rounds_4d},\n"));
-
-    // 4D complex metadata
-    js.push_str("  \"d4_complexes\": [\n");
-    for (idx, c) in [&c2, &c3, &c4].iter().enumerate() {
-        js.push_str(&format!(
-            "    {{\"L\": {}, \"n_verts\": {}, \"n_edges\": {}, \"n_faces\": {}, \"n_tets\": {}, \"n_cells4\": {}, \"pairing_rank_f3\": {}, \"pairing_det_f3\": {}, \"nilpotency_defects\": 0}}{}\n",
-            c.l, c.n_verts, c.n_edges, c.n_faces, c.n_tets, c.n_cells4, c.pairing_rank_f3, c.pairing_det_f3,
-            if idx < 2 { "," } else { "" }
-        ));
-    }
-    js.push_str("  ],\n");
-
-    // Threshold crossings
-    js.push_str("  \"d4_circuit_crossings\": {\n");
-    js.push_str(&format!("    \"mx_L2_vs_L3\": {},\n", fmt_opt_cross(cross_x_23)));
-    js.push_str(&format!("    \"mx_L3_vs_L4\": {},\n", fmt_opt_cross(cross_x_34)));
-    js.push_str(&format!("    \"mz_L2_vs_L3\": {},\n", fmt_opt_cross(cross_z_23)));
-    js.push_str(&format!("    \"mz_L3_vs_L4\": {}\n", fmt_opt_cross(cross_z_34)));
-    js.push_str("  },\n");
-
-    // 4D sweep rows
-    let write_4d_vec = |js: &mut String, rows: &[CircuitDualSectorStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"L\": {}, \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}], \"mean_res_z_density\": {}, \"mean_res_x_density\": {}, \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}, \"hook_events_x_to_data\": {}, \"hook_events_z_to_data\": {}}}{}\n",
-                r.l,
-                fmt_f64(r.p),
-                r.trials,
-                r.rounds,
-                r.fail_x_sector,
-                fmt_f64(r.rate_x),
-                fmt_f64(r.ci_x[0]),
-                fmt_f64(r.ci_x[1]),
-                r.fail_z_sector,
-                fmt_f64(r.rate_z),
-                fmt_f64(r.ci_z[0]),
-                fmt_f64(r.ci_z[1]),
-                r.fail_any,
-                fmt_f64(r.rate_any),
-                fmt_f64(r.ci_any[0]),
-                fmt_f64(r.ci_any[1]),
-                fmt_f64(r.mean_res_z_density),
-                fmt_f64(r.mean_res_x_density),
-                r.violated_mx_after_repair,
-                r.violated_mz_after_repair,
-                r.hook_events_x_to_data,
-                r.hook_events_z_to_data,
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
+    let rows_4d_json = |rows: &[CircuitDualSectorStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "L": r.l,
+                    "p": r.p,
+                    "trials": r.trials,
+                    "rounds": r.rounds,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": [r.ci_x[0], r.ci_x[1]],
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": [r.ci_z[0], r.ci_z[1]],
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": [r.ci_any[0], r.ci_any[1]],
+                    "mean_res_z_density": r.mean_res_z_density,
+                    "mean_res_x_density": r.mean_res_x_density,
+                    "violated_mx_after_repair": r.violated_mx_after_repair,
+                    "violated_mz_after_repair": r.violated_mz_after_repair,
+                    "hook_events_x_to_data": r.hook_events_x_to_data,
+                    "hook_events_z_to_data": r.hook_events_z_to_data,
+                })
+            })
+            .collect()
     };
-
-    js.push_str("  \"d4_circuit_sweep\": {\n");
-    js.push_str("    \"L2\": ");
-    write_4d_vec(&mut js, &rows_l2);
-    js.push_str(",\n    \"L3\": ");
-    write_4d_vec(&mut js, &rows_l3);
-    js.push_str(",\n    \"L4\": ");
-    write_4d_vec(&mut js, &rows_l4);
-    js.push_str("\n  },\n");
-
-    let write_2d_vec = |js: &mut String, rows: &[Toric2DCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"L\": {}, \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}]}}{}\n",
-                r.l,
-                fmt_f64(r.p),
-                r.trials,
-                r.rounds,
-                r.fail_x_sector,
-                fmt_f64(r.rate_x),
-                fmt_f64(r.ci_x[0]),
-                fmt_f64(r.ci_x[1]),
-                r.fail_z_sector,
-                fmt_f64(r.rate_z),
-                fmt_f64(r.ci_z[0]),
-                fmt_f64(r.ci_z[1]),
-                r.fail_any,
-                fmt_f64(r.rate_any),
-                fmt_f64(r.ci_any[0]),
-                fmt_f64(r.ci_any[1]),
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
+    let rows_2d_json = |rows: &[Toric2DCircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "L": r.l,
+                    "p": r.p,
+                    "trials": r.trials,
+                    "rounds": r.rounds,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": [r.ci_x[0], r.ci_x[1]],
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": [r.ci_z[0], r.ci_z[1]],
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": [r.ci_any[0], r.ci_any[1]],
+                })
+            })
+            .collect()
     };
-
-    js.push_str("  \"toric_2d_circuit_control\": {\n");
-    js.push_str("    \"L3\": ");
-    write_2d_vec(&mut js, &toric_l3);
-    js.push_str(",\n    \"L5\": ");
-    write_2d_vec(&mut js, &toric_l5);
-    js.push_str(",\n    \"L7\": ");
-    write_2d_vec(&mut js, &toric_l7);
-    js.push_str("\n  },\n");
-
-    // Floquet Monodromy & Hook Audit
-    let diag_str: Vec<String> = mono.diagonal_entries_mod3.iter().map(|x| x.to_string()).collect();
-    js.push_str("  \"floquet_monodromy\": {\n");
-    js.push_str(&format!("    \"genus\": {},\n", fc.genus));
-    js.push_str(&format!("    \"n_qutrits\": {},\n", fc.n_qutrits));
-    js.push_str(&format!("    \"k_logical\": {},\n", fc.k_logical));
-    js.push_str(&format!("    \"symplectic_dim\": {},\n", mono.dim));
-    js.push_str(&format!("    \"symplectic_defects\": {},\n", mono.symplectic_defects));
-    js.push_str(&format!("    \"order_periods\": {},\n", mono.order_periods));
-    js.push_str(&format!("    \"order_rounds\": {},\n", mono.order_rounds));
-    js.push_str(&format!(
-        "    \"is_identity_after_3_rounds\": {},\n",
-        mono.is_identity_after_3_rounds
-    ));
-    js.push_str(&format!(
-        "    \"is_identity_after_6_rounds\": {},\n",
-        mono.is_identity_after_6_rounds
-    ));
-    js.push_str(&format!("    \"is_involution\": {},\n", mono.is_involution));
-    js.push_str(&format!("    \"m3_is_neg_identity\": {},\n", mono.m3_is_neg_identity));
-    js.push_str(&format!("    \"trace_mod3\": {},\n", mono.trace_mod3));
-    js.push_str(&format!("    \"fixed_subspace_dim\": {},\n", mono.fixed_subspace_dim));
-    js.push_str(&format!("    \"diagonal_entries_mod3\": [{}],\n", diag_str.join(", ")));
-    js.push_str("    \"m3_matrix\": [\n");
-    for (ri, row) in mono.m3_rows.iter().enumerate() {
-        let rs: Vec<String> = row.iter().map(|x| x.to_string()).collect();
-        js.push_str(&format!(
-            "      [{}]{}\n",
-            rs.join(", "),
-            if ri + 1 < mono.m3_rows.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ]\n");
-    js.push_str("  },\n");
-
-    js.push_str("  \"floquet_hook_audit\": {\n");
-    js.push_str(&format!("    \"total_2q_gate_faults\": {},\n", hook.total_2q_gate_faults));
-    js.push_str(&format!("    \"gate_faults_detected\": {},\n", hook.gate_faults_detected));
-    js.push_str(&format!(
-        "    \"gate_faults_trivial_stabilizer\": {},\n",
-        hook.gate_faults_trivial_stabilizer
-    ));
-    js.push_str(&format!(
-        "    \"gate_faults_undetected_nontrivial\": {},\n",
-        hook.gate_faults_undetected_nontrivial
-    ));
-    js.push_str(&format!(
-        "    \"total_correlated_endpoint_readout_faults\": {},\n",
-        hook.total_correlated_endpoint_readout_faults
-    ));
-    js.push_str(&format!("    \"correlated_detected\": {},\n", hook.correlated_detected));
-    js.push_str(&format!("    \"correlated_trivial\": {},\n", hook.correlated_trivial));
-    js.push_str(&format!(
-        "    \"correlated_undetected_nontrivial\": {},\n",
-        hook.correlated_undetected_nontrivial
-    ));
-    js.push_str(&format!(
-        "    \"pairwise_weight2_logical_hook_pairs\": {},\n",
-        hook.pairwise_weight2_logical_hook_pairs
-    ));
-    js.push_str(&format!("    \"d_hook_exact_or_lower\": {},\n", hook.d_hook_exact_or_lower));
-    js.push_str(&format!("    \"d_hook_is_exact\": {},\n", hook.d_hook_is_exact));
-    js.push_str(&format!(
-        "    \"min_detector_weight_nontrivial_hook\": {},\n",
-        hook.min_detector_weight_nontrivial_hook
-    ));
-    js.push_str(&format!(
-        "    \"max_detector_weight_nontrivial_hook\": {}\n",
-        hook.max_detector_weight_nontrivial_hook
-    ));
-    js.push_str("  },\n");
-
-    js.push_str("  \"floquet_r6_decode\": {\n");
-    js.push_str(&format!("    \"dem_mechanism_count\": {dem_mechs},\n"));
-    js.push_str("    \"rows\": [\n");
-    for (idx, row) in fl_decode_rows.iter().enumerate() {
-        js.push_str(&format!(
-            "      {{\"p\": {}, \"trials\": {}, \"rounds\": {}, \"decoded_fails\": {}, \"raw_fails\": {}, \"decoded_rate\": {}, \"decoded_ci\": [{}, {}], \"raw_rate\": {}, \"raw_ci\": [{}, {}], \"residual_det_defects\": {}, \"suppression_ratio\": {}}}{}\n",
-            fmt_f64(row.p),
-            row.trials,
-            row.rounds,
-            row.decoded_fails,
-            row.raw_fails,
-            fmt_f64(row.decoded_rate),
-            fmt_f64(row.decoded_ci[0]),
-            fmt_f64(row.decoded_ci[1]),
-            fmt_f64(row.raw_rate),
-            fmt_f64(row.raw_ci[0]),
-            fmt_f64(row.raw_ci[1]),
-            row.residual_det_defects,
-            fmt_f64(row.suppression_ratio),
-            if idx + 1 < fl_decode_rows.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("    ]\n");
-    js.push_str("  }\n");
-    js.push_str("}\n");
+    let payload = json!({
+        "schema_version": "circuit_qutrit_qldpc_floquet_v1",
+        "wall_time_seconds": elapsed_s,
+        "trials_per_point": trials,
+        "rounds_4d": rounds_4d,
+        "d4_complexes": ([&c2, &c3, &c4].iter().map(|c| json!({
+            "L": c.l,
+            "n_verts": c.n_verts,
+            "n_edges": c.n_edges,
+            "n_faces": c.n_faces,
+            "n_tets": c.n_tets,
+            "n_cells4": c.n_cells4,
+            "pairing_rank_f3": c.pairing_rank_f3,
+            "pairing_det_f3": c.pairing_det_f3,
+            "nilpotency_defects": 0,
+        })).collect::<Vec<_>>()),
+        "d4_circuit_crossings": {
+            "mx_L2_vs_L3": cross_json(cross_x_23),
+            "mx_L3_vs_L4": cross_json(cross_x_34),
+            "mz_L2_vs_L3": cross_json(cross_z_23),
+            "mz_L3_vs_L4": cross_json(cross_z_34),
+        },
+        "d4_circuit_sweep": {
+            "L2": rows_4d_json(&rows_l2),
+            "L3": rows_4d_json(&rows_l3),
+            "L4": rows_4d_json(&rows_l4),
+        },
+        "toric_2d_circuit_control": {
+            "L3": rows_2d_json(&toric_l3),
+            "L5": rows_2d_json(&toric_l5),
+            "L7": rows_2d_json(&toric_l7),
+        },
+        "floquet_monodromy": {
+            "genus": fc.genus,
+            "n_qutrits": fc.n_qutrits,
+            "k_logical": fc.k_logical,
+            "symplectic_dim": mono.dim,
+            "symplectic_defects": mono.symplectic_defects,
+            "order_periods": mono.order_periods,
+            "order_rounds": mono.order_rounds,
+            "is_identity_after_3_rounds": mono.is_identity_after_3_rounds,
+            "is_identity_after_6_rounds": mono.is_identity_after_6_rounds,
+            "is_involution": mono.is_involution,
+            "m3_is_neg_identity": mono.m3_is_neg_identity,
+            "trace_mod3": mono.trace_mod3,
+            "fixed_subspace_dim": mono.fixed_subspace_dim,
+            "diagonal_entries_mod3": mono.diagonal_entries_mod3,
+            "m3_matrix": mono.m3_rows,
+        },
+        "floquet_hook_audit": {
+            "total_2q_gate_faults": hook.total_2q_gate_faults,
+            "gate_faults_detected": hook.gate_faults_detected,
+            "gate_faults_trivial_stabilizer": hook.gate_faults_trivial_stabilizer,
+            "gate_faults_undetected_nontrivial": hook.gate_faults_undetected_nontrivial,
+            "total_correlated_endpoint_readout_faults": hook.total_correlated_endpoint_readout_faults,
+            "correlated_detected": hook.correlated_detected,
+            "correlated_trivial": hook.correlated_trivial,
+            "correlated_undetected_nontrivial": hook.correlated_undetected_nontrivial,
+            "pairwise_weight2_logical_hook_pairs": hook.pairwise_weight2_logical_hook_pairs,
+            "d_hook_exact_or_lower": hook.d_hook_exact_or_lower,
+            "d_hook_is_exact": hook.d_hook_is_exact,
+            "min_detector_weight_nontrivial_hook": hook.min_detector_weight_nontrivial_hook,
+            "max_detector_weight_nontrivial_hook": hook.max_detector_weight_nontrivial_hook,
+        },
+        "floquet_r6_decode": {
+            "dem_mechanism_count": dem_mechs,
+            "rows": fl_decode_rows.iter().map(|row| json!({
+                "p": row.p,
+                "trials": row.trials,
+                "rounds": row.rounds,
+                "decoded_fails": row.decoded_fails,
+                "raw_fails": row.raw_fails,
+                "decoded_rate": row.decoded_rate,
+                "decoded_ci": [row.decoded_ci[0], row.decoded_ci[1]],
+                "raw_rate": row.raw_rate,
+                "raw_ci": [row.raw_ci[0], row.raw_ci[1]],
+                "residual_det_defects": row.residual_det_defects,
+                "suppression_ratio": row.suppression_ratio,
+            })).collect::<Vec<_>>(),
+        },
+    });
+    let js = to_pretty_json_deterministic(&payload).expect("JSON serialization failed");
 
     let mut f = File::create(&out_path).expect("Unable to create results-full.json");
     f.write_all(js.as_bytes()).expect("Unable to write results-full.json");

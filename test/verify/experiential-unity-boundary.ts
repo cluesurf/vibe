@@ -55,6 +55,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2158,22 +2159,6 @@ function stripRustCommentsStringAware(src: string): string {
   return out
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  const lines = cargoRaw.split(/\r?\n/)
-  let inDeps = false
-  for (let i = 0; i < lines.length; i++) {
-    const trimmed = lines[i]!.replace(/#.*$/, '').trim()
-    if (trimmed.length === 0) continue
-    if (/^\[.+\]$/.test(trimmed)) {
-      inDeps = /^\[(?:dev-|build-)?dependencies(?:\..+)?\]$/.test(trimmed)
-      continue
-    }
-    if (inDeps) {
-      assert(false, `External Rust dependency forbidden in Cargo.toml line ${i + 1}: ${trimmed}`)
-    }
-  }
-}
-
 function gate7StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): void {
   const t0 = performance.now()
 
@@ -2232,7 +2217,7 @@ function gate7StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'experiential-unity-boundary-rust/Cargo.toml')
   const rustCode = stripRustCommentsStringAware(rustRaw)
 
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
@@ -2299,9 +2284,9 @@ function gate7StaticLeanRustHygiene(rawArtifact: string, artifactPath: string): 
   recordGate(
     'EUB-G7',
     'Tier A/C',
-    'Static Lean 4 (8 theorems) + zero-dep/zero-PRNG Rust + timeless & open-source hygiene audit',
+    'Static Lean 4 (8 theorems) + curated-dep/zero-PRNG Rust + timeless & open-source hygiene audit',
     true,
-    `8/8 headline theorems verified, 0 forbidden Lean constructs, 0 external Cargo deps, 0 PRNG tokens in Rust, 0 private/timeless leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+    `8/8 headline theorems verified, 0 forbidden Lean constructs, curated Cargo deps, 0 PRNG tokens in Rust, 0 private/timeless leaks across ${scannedFiles.length} files, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     t0,
   )
 }

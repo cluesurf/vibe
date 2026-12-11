@@ -1,5 +1,11 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::fs;
 use std::path::Path;
 use std::process;
@@ -32,8 +38,8 @@ use std::time::Instant;
 //        confirming Omega(p) logical failure and zero exponential suppression across
 //        [[24, 1, 8]]_3 and B_1 = [[552, 25, 8]]_3.
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
-// CLI: --mode smoke|full [--out <path>] [--threads <n>]
+// Curated pure-Rust scientific workspace (base, clap, serde, serde_json; zero PRNGs, 100% deterministic).
+// CLI: --mode smoke|full [--smoke|--full] [--out <path>] [--threads <n>]
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -57,61 +63,57 @@ struct Config {
     threads: usize,
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut threads_override: Option<usize> = None;
+/// CLI options (`--mode smoke|full`, `--smoke`, `--full`, `--out`, `--threads`).
+#[derive(Parser, Debug)]
+struct Cli {
+    /// Execution mode (`smoke` or `full`); passed via `--mode`
+    #[arg(long)]
+    mode: Option<String>,
 
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires an argument (smoke|full)".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!(
-                            "error: invalid --mode '{other}', expected 'smoke' or 'full'"
-                        ));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            "--threads" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --threads requires a positive integer".to_string());
-                }
-                i += 1;
-                match args[i].parse::<usize>() {
-                    Ok(n) if n >= 1 => threads_override = Some(n),
-                    _ => return Err(format!("error: invalid --threads value '{}'", args[i])),
-                }
-            }
-            unknown => {
+    /// Shorthand for `--mode smoke`
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+
+    /// Shorthand for `--mode full`
+    #[arg(long, default_value_t = false)]
+    full: bool,
+
+    /// Output JSON path (`--out <path>`)
+    #[arg(long)]
+    out: Option<String>,
+
+    /// Positive worker thread count (`--threads <n>`)
+    #[arg(long)]
+    threads: Option<usize>,
+}
+
+fn parse_config() -> Result<Config, String> {
+    let cli = Cli::parse();
+    let mode = if cli.smoke {
+        RunMode::Smoke
+    } else if cli.full {
+        RunMode::Full
+    } else {
+        match cli.mode.as_deref() {
+            Some("smoke") => RunMode::Smoke,
+            Some("full") => RunMode::Full,
+            Some(other) => {
                 return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: --mode smoke|full [--out <path>] [--threads <n>]"
+                    "error: invalid --mode '{other}', expected 'smoke' or 'full'"
                 ));
             }
+            None => return Err("error: missing required --mode smoke|full".to_string()),
         }
-        i += 1;
-    }
-
-    let mode = mode.ok_or_else(|| "error: missing required --mode smoke|full".to_string())?;
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    };
+    let out_path = cli.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    let threads = threads_override.unwrap_or(1);
+    let threads = match cli.threads {
+        Some(0) => return Err("error: invalid --threads value '0'".to_string()),
+        Some(n) => n,
+        None => 1,
+    };
     Ok(Config {
         mode,
         out_path,
@@ -125,45 +127,6 @@ fn check_finite(x: f64) -> f64 {
         0.0
     } else {
         x
-    }
-}
-
-fn clean_f64(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite floating-point value detected: {x}");
-    if x == 0.0 || x.abs() < 1e-16 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.12}");
-        if s == "-0.000000000000" || s == "0.000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    let v = check_finite(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.12e}")
-    }
-}
-
-fn fmt_opt_exp(opt: Option<f64>) -> String {
-    match opt {
-        Some(x) => fmt_exp(x),
-        None => "null".to_string(),
     }
 }
 
@@ -1773,6 +1736,7 @@ fn interpolate_breakeven(pts: &[(f64, f64)]) -> f64 {
 // 5. BENCHMARK RESULT STRUCTURES
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SweepPoint {
     p: f64,
     p_l: f64,
@@ -1780,6 +1744,7 @@ struct SweepPoint {
     failures: usize,
 }
 
+#[derive(Serialize)]
 struct SpatialBurstRow {
     l_burst: usize,
     geometry: String,
@@ -1791,6 +1756,7 @@ struct SpatialBurstRow {
     sweep: Vec<SweepPoint>,
 }
 
+#[derive(Serialize)]
 struct MarkovFormulaRow {
     rho_t: f64,
     p: f64,
@@ -1803,6 +1769,7 @@ struct MarkovFormulaRow {
     enhancement_ratio: f64,
 }
 
+#[derive(Serialize)]
 struct MarkovCodeRow {
     rho_t: f64,
     p_c_tenth: f64,
@@ -1812,6 +1779,7 @@ struct MarkovCodeRow {
     sweep: Vec<SweepPoint>,
 }
 
+#[derive(Serialize)]
 struct SubThresholdBoundRow {
     rho_t: f64,
     p_phys: f64,
@@ -1824,6 +1792,7 @@ struct SubThresholdBoundRow {
     satisfies_lean_bound: bool,
 }
 
+#[derive(Serialize)]
 struct NegCtrlRow {
     p_phys: f64,
     dock24_nonlocal_p_l: f64,
@@ -2640,249 +2609,76 @@ fn run_engine(cfg: &Config) -> EngineResults {
 // 7. DETERMINISTIC JSON SERIALIZATION
 // =================================================================================================
 
-fn push_sweep_json(out: &mut String, indent: &str, sweep: &[SweepPoint]) {
-    out.push_str("[\n");
-    for (i, pt) in sweep.iter().enumerate() {
-        let comma = if i + 1 < sweep.len() { "," } else { "" };
-        out.push_str(&format!(
-            "{indent}  {{\"p\": {}, \"p_l\": {}, \"trials\": {}, \"failures\": {}}}{comma}\n",
-            fmt_f64(pt.p),
-            fmt_f64(pt.p_l),
-            pt.trials,
-            pt.failures
-        ));
-    }
-    out.push_str(&format!("{indent}]"));
-}
-
-fn push_spatial_list_json(out: &mut String, rows: &[SpatialBurstRow]) {
-    out.push_str("[\n");
-    for (i, r) in rows.iter().enumerate() {
-        let comma = if i + 1 < rows.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"l_burst\": {},\n", r.l_burst));
-        out.push_str(&format!("        \"geometry\": \"{}\",\n", r.geometry));
-        out.push_str(&format!("        \"p_c_half\": {},\n", fmt_f64(r.p_c_half)));
-        out.push_str(&format!("        \"p_c_breakeven\": {},\n", fmt_f64(r.p_c_breakeven)));
-        out.push_str(&format!(
-            "        \"scaled_product_half\": {},\n",
-            fmt_f64(r.scaled_product_half)
-        ));
-        out.push_str(&format!(
-            "        \"scaled_product_breakeven\": {},\n",
-            fmt_f64(r.scaled_product_breakeven)
-        ));
-        out.push_str(&format!(
-            "        \"inverse_l_ratio_half\": {},\n",
-            fmt_f64(r.inverse_l_ratio_half)
-        ));
-        out.push_str("        \"sweep\": ");
-        push_sweep_json(out, "        ", &r.sweep);
-        out.push_str("\n");
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ]");
-}
-
-fn push_markov_code_list_json(out: &mut String, rows: &[MarkovCodeRow]) {
-    out.push_str("[\n");
-    for (i, r) in rows.iter().enumerate() {
-        let comma = if i + 1 < rows.len() { "," } else { "" };
-        out.push_str("      {\n");
-        out.push_str(&format!("        \"rho_t\": {},\n", fmt_f64(r.rho_t)));
-        out.push_str(&format!("        \"p_c_tenth\": {},\n", fmt_f64(r.p_c_tenth)));
-        out.push_str(&format!("        \"p_c_half\": {},\n", fmt_f64(r.p_c_half)));
-        out.push_str(&format!("        \"p_c_breakeven\": {},\n", fmt_f64(r.p_c_breakeven)));
-        out.push_str(&format!(
-            "        \"exact_tail_at_p005\": {},\n",
-            fmt_exp(r.exact_tail_at_p005)
-        ));
-        out.push_str("        \"sweep\": ");
-        push_sweep_json(out, "        ", &r.sweep);
-        out.push_str("\n");
-        out.push_str(&format!("      }}{comma}\n"));
-    }
-    out.push_str("    ]");
-}
-
 fn render_json(r: &EngineResults) -> String {
-    let mut out = String::with_capacity(64 * 1024);
-    out.push_str("{\n");
-    out.push_str("  \"schema_version\": \"cnt-v1\",\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", r.mode.as_str()));
-    out.push_str(&format!("  \"threads\": {},\n", r.threads));
-    out.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(r.elapsed_ms)));
-    out.push_str("  \"zero_prng\": true,\n");
-    out.push_str("  \"sampling_method\": \"weyl_sqrt_prime_equidistribution_plus_exact_dp\",\n");
-    out.push_str("  \"lean_constants\": {\n");
-    out.push_str("    \"valence_z\": 24,\n");
-    out.push_str("    \"cluster_base_4z\": 96,\n");
-    out.push_str("    \"eta_crit_num\": 1,\n");
-    out.push_str("    \"eta_crit_den\": 96,\n");
-    out.push_str("    \"eta_half_num\": 1,\n");
-    out.push_str("    \"eta_half_den\": 192\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"code_certificates\": {\n");
-    out.push_str(&format!("    \"dock24_n\": {},\n", r.dock24_n));
-    out.push_str(&format!("    \"dock24_k\": {},\n", r.dock24_k));
-    out.push_str(&format!("    \"dock24_d\": {},\n", r.dock24_d));
-    out.push_str(&format!("    \"dock24_pauli_max_w\": {},\n", r.dock24_pauli_max_w));
-    out.push_str(&format!(
-        "    \"dock24_pauli_total_enumerated\": {},\n",
-        r.dock24_pauli_total_enumerated
-    ));
-    out.push_str(&format!(
-        "    \"dock24_pauli_degen_collisions\": {},\n",
-        r.dock24_pauli_degen_collisions
-    ));
-    out.push_str(&format!(
-        "    \"dock24_pauli_logical_collisions\": {},\n",
-        r.dock24_pauli_logical_collisions
-    ));
-    out.push_str(&format!("    \"b1_n\": {},\n", r.b1_n));
-    out.push_str(&format!("    \"b1_k\": {},\n", r.b1_k));
-    out.push_str(&format!("    \"b1_d_origin\": {},\n", r.b1_d_origin));
-    out.push_str(&format!("    \"b1_wt5_shell1_mask\": {},\n", r.b1_wt5_shell1_mask));
-    out.push_str(&format!("    \"b1_wt39_recovers\": {},\n", r.b1_wt39_recovers));
-    out.push_str(&format!("    \"b1_wt40_fails\": {},\n", r.b1_wt40_fails));
-    out.push_str(&format!("    \"m64_n\": {},\n", r.m64_n));
-    out.push_str(&format!("    \"m64_k\": {},\n", r.m64_k));
-    out.push_str(&format!("    \"m64_d\": {},\n", r.m64_d));
-    out.push_str(&format!("    \"m64_wt3_recovers\": {},\n", r.m64_wt3_recovers));
-    out.push_str(&format!("    \"m64_wt4_fails\": {}\n", r.m64_wt4_fails));
-    out.push_str("  },\n");
-
-    out.push_str("  \"channel1_iid_baselines\": {\n");
-    out.push_str(&format!(
-        "    \"dock24_erasure_pc_half\": {},\n",
-        fmt_f64(r.iid_dock24_erasure_pc_half)
-    ));
-    out.push_str(&format!(
-        "    \"dock24_erasure_pc_breakeven\": {},\n",
-        fmt_f64(r.iid_dock24_erasure_pc_breakeven)
-    ));
-    out.push_str(&format!(
-        "    \"dock24_pauli_pc_breakeven\": {},\n",
-        fmt_f64(r.iid_dock24_pauli_pc_breakeven)
-    ));
-    out.push_str(&format!(
-        "    \"b1_erasure_pc_half\": {},\n",
-        fmt_f64(r.iid_b1_erasure_pc_half)
-    ));
-    out.push_str(&format!(
-        "    \"b1_erasure_pc_breakeven\": {},\n",
-        fmt_f64(r.iid_b1_erasure_pc_breakeven)
-    ));
-    out.push_str(&format!(
-        "    \"m64_erasure_pc_half\": {},\n",
-        fmt_f64(r.iid_m64_erasure_pc_half)
-    ));
-    out.push_str(&format!(
-        "    \"m64_erasure_pc_breakeven\": {}\n",
-        fmt_f64(r.iid_m64_erasure_pc_breakeven)
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"channel2_spatial_lieb_robinson_bursts\": {\n");
-    out.push_str("    \"dock24_erasure\": ");
-    push_spatial_list_json(&mut out, &r.spatial_dock24);
-    out.push_str(",\n");
-    out.push_str("    \"dock24_pauli\": ");
-    push_spatial_list_json(&mut out, &r.spatial_dock24_pauli);
-    out.push_str(",\n");
-    out.push_str("    \"b1_erasure\": ");
-    push_spatial_list_json(&mut out, &r.spatial_b1);
-    out.push_str(",\n");
-    out.push_str("    \"m64_erasure\": ");
-    push_spatial_list_json(&mut out, &r.spatial_m64);
-    out.push_str("\n  },\n");
-
-    out.push_str("  \"channel3_temporal_markovian_noise\": {\n");
-    out.push_str(&format!(
-        "    \"formula_vs_transfer_matrix_max_err\": {},\n",
-        fmt_exp(r.markov_formula_max_err)
-    ));
-    out.push_str("    \"exact_formula_verification\": [\n");
-    for (i, row) in r.markov_formula_rows.iter().enumerate() {
-        let comma = if i + 1 < r.markov_formula_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"rho_t\": {}, \"p\": {}, \"b\": {}, \"p_eff\": {}, \"burst_formula\": {}, \"burst_transfer_matrix\": {}, \"abs_err\": {}, \"iid_p_pow_b\": {}, \"enhancement_ratio\": {}}}{comma}\n",
-            fmt_f64(row.rho_t),
-            fmt_f64(row.p),
-            row.b,
-            fmt_f64(row.p_eff),
-            fmt_exp(row.burst_formula),
-            fmt_exp(row.burst_transfer_matrix),
-            fmt_exp(row.abs_err),
-            fmt_exp(row.iid_p_pow_b),
-            fmt_f64(row.enhancement_ratio)
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str("    \"dock24_erasure\": ");
-    push_markov_code_list_json(&mut out, &r.markov_dock24);
-    out.push_str(",\n");
-    out.push_str("    \"b1_erasure\": ");
-    push_markov_code_list_json(&mut out, &r.markov_b1);
-    out.push_str(",\n");
-    out.push_str("    \"m64_erasure\": ");
-    push_markov_code_list_json(&mut out, &r.markov_m64);
-    out.push_str(",\n");
-    out.push_str("    \"subthreshold_lean_bound_audit\": [\n");
-    for (i, row) in r.markov_subthreshold_bounds.iter().enumerate() {
-        let comma = if i + 1 < r.markov_subthreshold_bounds.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"rho_t\": {}, \"p_phys\": {}, \"p_eff\": {}, \"eta_ratio_to_crit\": {}, \"dock24_markov_tail_t4\": {}, \"dock24_lean_bound\": {}, \"b1_shell_origin_bound_t20\": {}, \"b1_lean_bound_t20\": {}, \"satisfies_lean_bound\": {}}}{comma}\n",
-            fmt_f64(row.rho_t),
-            fmt_f64(row.p_phys),
-            fmt_f64(row.p_eff),
-            fmt_f64(row.eta_ratio_to_crit),
-            fmt_exp(row.dock24_markov_tail_t4),
-            fmt_exp(row.dock24_lean_bound),
-            fmt_exp(row.b1_shell_origin_bound_t20),
-            fmt_exp(row.b1_lean_bound_t20),
-            row.satisfies_lean_bound
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    out.push_str("  \"channel4_negative_control_nonlocal_global\": {\n");
-    out.push_str(&format!(
-        "    \"dock24_log_log_slope\": {},\n",
-        fmt_f64(r.neg_ctrl_dock24_slope)
-    ));
-    out.push_str(&format!(
-        "    \"b1_log_log_slope\": {},\n",
-        fmt_f64(r.neg_ctrl_b1_slope)
-    ));
-    out.push_str("    \"rows\": [\n");
-    for (i, row) in r.neg_ctrl_rows.iter().enumerate() {
-        let comma = if i + 1 < r.neg_ctrl_rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"p_phys\": {}, \"dock24_nonlocal_p_l\": {}, \"dock24_nonlocal_ratio_to_p\": {}, \"dock24_pauli_half_logical_p_l\": {}, \"b1_nonlocal_p_l\": {}, \"b1_nonlocal_ratio_to_p\": {}, \"b1_over_dock24_nonlocal_ratio\": {}, \"dock24_local_exact_p_l\": {}, \"b1_local_agp_lean_ub\": {}, \"b1_local_iid_erasure_ub\": {}}}{comma}\n",
-            fmt_f64(row.p_phys),
-            fmt_f64(row.dock24_nonlocal_p_l),
-            fmt_f64(row.dock24_nonlocal_ratio_to_p),
-            fmt_f64(row.dock24_pauli_half_logical_p_l),
-            fmt_f64(row.b1_nonlocal_p_l),
-            fmt_f64(row.b1_nonlocal_ratio_to_p),
-            fmt_f64(row.b1_over_dock24_nonlocal_ratio),
-            fmt_exp(row.dock24_local_exact_p_l),
-            fmt_opt_exp(row.b1_local_agp_lean_ub),
-            fmt_exp(row.b1_local_iid_erasure_ub)
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let report = json!({
+        "schema_version": "cnt-v1",
+        "mode": r.mode.as_str(),
+        "threads": r.threads,
+        "elapsed_ms": r.elapsed_ms,
+        "zero_prng": true,
+        "sampling_method": "weyl_sqrt_prime_equidistribution_plus_exact_dp",
+        "lean_constants": {
+            "valence_z": 24,
+            "cluster_base_4z": 96,
+            "eta_crit_num": 1,
+            "eta_crit_den": 96,
+            "eta_half_num": 1,
+            "eta_half_den": 192,
+        },
+        "code_certificates": {
+            "dock24_n": r.dock24_n,
+            "dock24_k": r.dock24_k,
+            "dock24_d": r.dock24_d,
+            "dock24_pauli_max_w": r.dock24_pauli_max_w,
+            "dock24_pauli_total_enumerated": r.dock24_pauli_total_enumerated,
+            "dock24_pauli_degen_collisions": r.dock24_pauli_degen_collisions,
+            "dock24_pauli_logical_collisions": r.dock24_pauli_logical_collisions,
+            "b1_n": r.b1_n,
+            "b1_k": r.b1_k,
+            "b1_d_origin": r.b1_d_origin,
+            "b1_wt5_shell1_mask": r.b1_wt5_shell1_mask,
+            "b1_wt39_recovers": r.b1_wt39_recovers,
+            "b1_wt40_fails": r.b1_wt40_fails,
+            "m64_n": r.m64_n,
+            "m64_k": r.m64_k,
+            "m64_d": r.m64_d,
+            "m64_wt3_recovers": r.m64_wt3_recovers,
+            "m64_wt4_fails": r.m64_wt4_fails,
+        },
+        "channel1_iid_baselines": {
+            "dock24_erasure_pc_half": r.iid_dock24_erasure_pc_half,
+            "dock24_erasure_pc_breakeven": r.iid_dock24_erasure_pc_breakeven,
+            "dock24_pauli_pc_breakeven": r.iid_dock24_pauli_pc_breakeven,
+            "b1_erasure_pc_half": r.iid_b1_erasure_pc_half,
+            "b1_erasure_pc_breakeven": r.iid_b1_erasure_pc_breakeven,
+            "m64_erasure_pc_half": r.iid_m64_erasure_pc_half,
+            "m64_erasure_pc_breakeven": r.iid_m64_erasure_pc_breakeven,
+        },
+        "channel2_spatial_lieb_robinson_bursts": {
+            "dock24_erasure": &r.spatial_dock24,
+            "dock24_pauli": &r.spatial_dock24_pauli,
+            "b1_erasure": &r.spatial_b1,
+            "m64_erasure": &r.spatial_m64,
+        },
+        "channel3_temporal_markovian_noise": {
+            "formula_vs_transfer_matrix_max_err": r.markov_formula_max_err,
+            "exact_formula_verification": &r.markov_formula_rows,
+            "dock24_erasure": &r.markov_dock24,
+            "b1_erasure": &r.markov_b1,
+            "m64_erasure": &r.markov_m64,
+            "subthreshold_lean_bound_audit": &r.markov_subthreshold_bounds,
+        },
+        "channel4_negative_control_nonlocal_global": {
+            "dock24_log_log_slope": r.neg_ctrl_dock24_slope,
+            "b1_log_log_slope": r.neg_ctrl_b1_slope,
+            "rows": &r.neg_ctrl_rows,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args_from(&args) {
+    let cfg = match parse_config() {
         Ok(c) => c,
         Err(msg) => {
             eprintln!("{msg}");

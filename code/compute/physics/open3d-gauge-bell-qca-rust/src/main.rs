@@ -1,86 +1,68 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde_json::{json, Value};
 use std::cmp::Ordering;
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
-use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// COMPLEX ARITHMETIC, HERMITIAN JACOBI & EXACT MILLER-BESSEL SPARSE CHEBYSHEV EVOLVER
-// (ZERO EXTERNAL CRATES, ZERO PRNG)
+// COMPLEX ARITHMETIC, HERMITIAN EIGENSOLVER & EXACT MILLER-BESSEL SPARSE CHEBYSHEV EVOLVER
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn exp_i(theta: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
+        Complex64::from_polar(1.0, theta)
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -105,94 +87,39 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
         }
     }
 
-    let mut a = h_in.to_vec();
-    for i in 0..n {
-        a[i * n + i].im = 0.0;
-        for j in (i + 1)..n {
-            let avg = a[i * n + j].add(a[j * n + i].conj()).scale(0.5);
-            a[i * n + j] = avg;
-            a[j * n + i] = avg.conj();
-        }
+    if n == 0 {
+        return HermEigen {
+            evals: Vec::new(),
+            evecs: Vec::new(),
+            herm_err,
+        };
     }
 
-    let mut v = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::ONE;
-    }
-
-    for _sweep in 0..220 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = a[p * n + q];
-                let r = hpq.abs();
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-16 {
-                    continue;
-                }
-                let u = hpq.scale(1.0 / r);
-                let u_conj = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                let su = u.scale(s);
-                let su_conj = u_conj.scale(s);
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let new_kp = akp.scale(c).sub(su_conj.mul(akq));
-                    let new_kq = su.mul(akp).add(akq.scale(c));
-                    a[k * n + p] = new_kp;
-                    a[p * n + k] = new_kp.conj();
-                    a[k * n + q] = new_kq;
-                    a[q * n + k] = new_kq.conj();
-                }
-
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(su_conj.mul(vkq));
-                    v[k * n + q] = su.mul(vkp).add(vkq.scale(c));
-                }
-            }
+    let a = Mat::from_fn(n, n, |r, c| {
+        if r == c {
+            faer::complex_native::c64::new(h_in[r * n + c].re, 0.0)
+        } else {
+            let v = (h_in[r * n + c] + h_in[c * n + r].conj()) * 0.5;
+            faer::complex_native::c64::new(v.re, v.im)
         }
-        if max_off < 1e-15 {
-            break;
-        }
-    }
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
     let mut order: Vec<usize> = (0..n).collect();
     order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .re
-            .partial_cmp(&a[j * n + j].re)
+        s[i].re
+            .partial_cmp(&s[j].re)
             .unwrap_or(Ordering::Equal)
     });
 
-    let evals: Vec<f64> = order.iter().map(|&idx| a[idx * n + idx].re).collect();
+    let evals: Vec<f64> = order.iter().map(|&idx| s[idx].re).collect();
     let mut evecs = vec![C64::ZERO; n * n];
     for (col, &src_col) in order.iter().enumerate() {
         for r in 0..n {
-            evecs[r * n + col] = v[r * n + src_col];
+            let v = u[(r, src_col)];
+            evecs[r * n + col] = C64::new(v.re, v.im);
         }
     }
 
@@ -3582,405 +3509,173 @@ fn run_part2(smoke: bool) -> Part2Result {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL CRATES, CLEAN 0.0 FORMATTING)
+// JSON SERIALIZATION (DETERMINISTIC VIA base::json)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite f64 encountered in JSON serialization: {v}");
-    }
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e7 {
-        format!("{v:.15e}")
-    } else {
-        format!("{v:.15}")
-    }
-}
-
-fn fmt_opt_f64(v: Option<f64>) -> String {
-    match v {
-        Some(x) => fmt_f64(x),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_i64_slice(v: &[i64]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_open3d_rows(rows: &[Open3DBeamRow]) -> String {
-    let mut s = String::new();
-    s.push_str("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"g_sq\": {}, \"delta_spin\": {}, \"sigma_y0\": {}, \"sigma_z0\": {}, \"sigma_y_init\": {}, \"sigma_z_init\": {}, \"kx\": {}, \"fresnel_y\": {}, \"fresnel_z\": {}, \"t_pred\": {}, \"eta_open3d\": {}, \"mirror_sym_err\": {}, \"v_dyn\": {}, \"s_chsh_zx\": {}, \"s_chsh_xy\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"p22_eberhard_r025\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}, \"edge_leakage_4walls\": {}, \"edge_leakage_y\": {}, \"edge_leakage_z\": {}, \"sigma_y_measured\": {}, \"sigma_z_measured\": {}, \"sigma_y_fresnel_pred\": {}, \"sigma_z_fresnel_pred\": {}, \"p_contact_r0\": {}, \"norm_err\": {}, \"reversal_err\": {}}}{comma}\n",
-            r.label,
-            fmt_f64(r.g_sq),
-            fmt_f64(r.delta_spin),
-            fmt_f64(r.sigma_y0),
-            fmt_f64(r.sigma_z0),
-            fmt_f64(r.sigma_y_init),
-            fmt_f64(r.sigma_z_init),
-            fmt_f64(r.kx),
-            fmt_f64(r.fresnel_y),
-            fmt_f64(r.fresnel_z),
-            fmt_f64(r.t_pred),
-            fmt_f64(r.eta_open3d),
-            fmt_f64(r.mirror_sym_err),
-            fmt_f64(r.v_dyn),
-            fmt_f64(r.s_chsh_zx),
-            fmt_f64(r.s_chsh_xy),
-            fmt_f64(r.j_eberhard_r025),
-            fmt_f64(r.j_eberhard_r005),
-            fmt_f64(r.p22_eberhard_r025),
-            fmt_f64(r.rho_trace_err),
-            fmt_f64(r.rho_herm_err),
-            fmt_f64(r.rho_min_eig),
-            fmt_f64(r.no_signaling_err),
-            fmt_f64(r.edge_leakage_4walls),
-            fmt_f64(r.edge_leakage_y),
-            fmt_f64(r.edge_leakage_z),
-            fmt_f64(r.sigma_y_measured),
-            fmt_f64(r.sigma_z_measured),
-            fmt_f64(r.sigma_y_fresnel_pred),
-            fmt_f64(r.sigma_z_fresnel_pred),
-            fmt_f64(r.p_contact_r0),
-            fmt_f64(r.norm_err),
-            fmt_f64(r.reversal_err),
-        ));
-    }
-    s.push_str("    ]");
-    s
+fn open3d_rows_json(rows: &[Open3DBeamRow]) -> Vec<Value> {
+    rows.iter()
+        .map(|r| {
+            json!({
+                "label": r.label,
+                "g_sq": r.g_sq,
+                "delta_spin": r.delta_spin,
+                "sigma_y0": r.sigma_y0,
+                "sigma_z0": r.sigma_z0,
+                "sigma_y_init": r.sigma_y_init,
+                "sigma_z_init": r.sigma_z_init,
+                "kx": r.kx,
+                "fresnel_y": r.fresnel_y,
+                "fresnel_z": r.fresnel_z,
+                "t_pred": r.t_pred,
+                "eta_open3d": r.eta_open3d,
+                "mirror_sym_err": r.mirror_sym_err,
+                "v_dyn": r.v_dyn,
+                "s_chsh_zx": r.s_chsh_zx,
+                "s_chsh_xy": r.s_chsh_xy,
+                "j_eberhard_r025": r.j_eberhard_r025,
+                "j_eberhard_r005": r.j_eberhard_r005,
+                "p22_eberhard_r025": r.p22_eberhard_r025,
+                "rho_trace_err": r.rho_trace_err,
+                "rho_herm_err": r.rho_herm_err,
+                "rho_min_eig": r.rho_min_eig,
+                "no_signaling_err": r.no_signaling_err,
+                "edge_leakage_4walls": r.edge_leakage_4walls,
+                "edge_leakage_y": r.edge_leakage_y,
+                "edge_leakage_z": r.edge_leakage_z,
+                "sigma_y_measured": r.sigma_y_measured,
+                "sigma_z_measured": r.sigma_z_measured,
+                "sigma_y_fresnel_pred": r.sigma_y_fresnel_pred,
+                "sigma_z_fresnel_pred": r.sigma_z_fresnel_pred,
+                "p_contact_r0": r.p_contact_r0,
+                "norm_err": r.norm_err,
+                "reversal_err": r.reversal_err,
+            })
+        })
+        .collect()
 }
 
 fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> String {
-    let mut s = String::with_capacity(24576);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
+    let part1_json = json!({
+        "zeta9_star_ring_exact": p1.zeta9_star_ring_exact,
+        "cyc_init_amp_non_eisenstein": p1.cyc_init_amp_non_eisenstein,
+        "cube1_verts": p1.cube1_verts,
+        "cube1_edges": p1.cube1_edges,
+        "cube1_plaquettes": p1.cube1_plaquettes,
+        "cube1_full_dim": p1.cube1_full_dim,
+        "cube1_physical_gauss_dim": p1.cube1_physical_gauss_dim,
+        "cube1_unitarity_err": p1.cube1_unitarity_err,
+        "cube1_exhaustive_243_unitarity_err": p1.cube1_exhaustive_243_unitarity_err,
+        "cube1_all8_gauss_comm_err": p1.cube1_all8_gauss_comm_err,
+        "cube1_disjoint_plane_plaq_comm_err": p1.cube1_disjoint_plane_plaq_comm_err,
+        "cube1_bianchi_6face_mod3_err": p1.cube1_bianchi_6face_mod3_err,
+        "cube1_bianchi_6face_int_err": p1.cube1_bianchi_6face_int_err,
+        "cube1_bianchi_open5_defect_mod3": p1.cube1_bianchi_open5_defect_mod3,
+        "cube1_bianchi_open5_defect_int": p1.cube1_bianchi_open5_defect_int,
+        "cube1_entanglement_xy_vs_yzzx_bits_coupled": p1.cube1_entanglement_xy_vs_yzzx_bits_coupled,
+        "cube1_entanglement_xy_vs_yzzx_bits_beta0": p1.cube1_entanglement_xy_vs_yzzx_bits_beta0,
+        "cube1_cyc_beats_tested": p1.cube1_cyc_beats_tested,
+        "cube1_cyc_norm_preserved_exact": p1.cube1_cyc_norm_preserved_exact,
+        "cube1_cyc_reversal_exact_zero": p1.cube1_cyc_reversal_exact_zero,
+        "cube1_cyc_all8_gauss_preserved_exact": p1.cube1_cyc_all8_gauss_preserved_exact,
+        "cube1_cyc_max_float_rev_err": p1.cube1_cyc_max_float_rev_err,
+        "brick2_verts": p1.brick2_verts,
+        "brick2_edges": p1.brick2_edges,
+        "brick2_plaquettes": p1.brick2_plaquettes,
+        "brick2_full_dim": p1.brick2_full_dim,
+        "brick2_states_checked": p1.brick2_states_checked,
+        "brick2_unitarity_err": p1.brick2_unitarity_err,
+        "brick2_all12_gauss_comm_err": p1.brick2_all12_gauss_comm_err,
+        "brick2_disjoint_pleft_pright_comm_err": p1.brick2_disjoint_pleft_pright_comm_err,
+        "brick2_outside_cone_e8_e10_err": p1.brick2_outside_cone_e8_e10_err,
+        "brick2_outside_cone_all_pright_err": p1.brick2_outside_cone_all_pright_err,
+        "brick2_inside_cone_e8_e9_l2_comm": p1.brick2_inside_cone_e8_e9_l2_comm,
+        "brick2_inside_cone_e8_e9_max_comm": p1.brick2_inside_cone_e8_e9_max_comm,
+        "brick2_inside_cone_pi2_e8_e9_l2_comm": p1.brick2_inside_cone_pi2_e8_e9_l2_comm,
+        "brick2_exhaustive_sample_lightcone_err": p1.brick2_exhaustive_sample_lightcone_err,
+        "q8_cube_tree_dim": p1.q8_cube_tree_dim,
+        "q8_cube_nonabelian_comm_frob_sq": p1.q8_cube_nonabelian_comm_frob_sq,
+        "q8_cube_bianchi_6face_err": p1.q8_cube_bianchi_6face_err,
+        "q8_cube_exhaustive_32768_bianchi_err": p1.q8_cube_exhaustive_32768_bianchi_err,
+        "q8_cube_bianchi_misordered_err": p1.q8_cube_bianchi_misordered_err,
+        "q8_cube_bianchi_broken5_err": p1.q8_cube_bianchi_broken5_err,
+        "q8_cube_all8_local_gauge_trace_err": p1.q8_cube_all8_local_gauge_trace_err,
+        "q8_cube_unitarity_err": p1.q8_cube_unitarity_err,
+        "q8_cube_residual_gauge_comm_err": p1.q8_cube_residual_gauge_comm_err,
+        "q8_cube_entanglement_xy_vs_yzzx_bits_coupled": p1.q8_cube_entanglement_xy_vs_yzzx_bits_coupled,
+        "q8_cube_entanglement_xy_vs_yzzx_bits_beta0": p1.q8_cube_entanglement_xy_vs_yzzx_bits_beta0,
+    });
 
-    // Part 1
-    s.push_str("  \"part1_local_3d_cubic_plaquette_qca\": {\n");
-    s.push_str(&format!(
-        "    \"zeta9_star_ring_exact\": {},\n",
-        p1.zeta9_star_ring_exact
-    ));
-    s.push_str(&format!(
-        "    \"cyc_init_amp_non_eisenstein\": {},\n",
-        fmt_i64_slice(&p1.cyc_init_amp_non_eisenstein)
-    ));
-    s.push_str(&format!("    \"cube1_verts\": {},\n", p1.cube1_verts));
-    s.push_str(&format!("    \"cube1_edges\": {},\n", p1.cube1_edges));
-    s.push_str(&format!(
-        "    \"cube1_plaquettes\": {},\n",
-        p1.cube1_plaquettes
-    ));
-    s.push_str(&format!("    \"cube1_full_dim\": {},\n", p1.cube1_full_dim));
-    s.push_str(&format!(
-        "    \"cube1_physical_gauss_dim\": {},\n",
-        p1.cube1_physical_gauss_dim
-    ));
-    s.push_str(&format!(
-        "    \"cube1_unitarity_err\": {},\n",
-        fmt_f64(p1.cube1_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_exhaustive_243_unitarity_err\": {},\n",
-        fmt_opt_f64(p1.cube1_exhaustive_243_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_all8_gauss_comm_err\": {},\n",
-        fmt_f64(p1.cube1_all8_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_disjoint_plane_plaq_comm_err\": {},\n",
-        fmt_f64(p1.cube1_disjoint_plane_plaq_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_bianchi_6face_mod3_err\": {},\n",
-        p1.cube1_bianchi_6face_mod3_err
-    ));
-    s.push_str(&format!(
-        "    \"cube1_bianchi_6face_int_err\": {},\n",
-        p1.cube1_bianchi_6face_int_err
-    ));
-    s.push_str(&format!(
-        "    \"cube1_bianchi_open5_defect_mod3\": {},\n",
-        p1.cube1_bianchi_open5_defect_mod3
-    ));
-    s.push_str(&format!(
-        "    \"cube1_bianchi_open5_defect_int\": {},\n",
-        p1.cube1_bianchi_open5_defect_int
-    ));
-    s.push_str(&format!(
-        "    \"cube1_entanglement_xy_vs_yzzx_bits_coupled\": {},\n",
-        fmt_f64(p1.cube1_entanglement_xy_vs_yzzx_bits_coupled)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_entanglement_xy_vs_yzzx_bits_beta0\": {},\n",
-        fmt_f64(p1.cube1_entanglement_xy_vs_yzzx_bits_beta0)
-    ));
-    s.push_str(&format!(
-        "    \"cube1_cyc_beats_tested\": {},\n",
-        p1.cube1_cyc_beats_tested
-    ));
-    s.push_str(&format!(
-        "    \"cube1_cyc_norm_preserved_exact\": {},\n",
-        p1.cube1_cyc_norm_preserved_exact
-    ));
-    s.push_str(&format!(
-        "    \"cube1_cyc_reversal_exact_zero\": {},\n",
-        p1.cube1_cyc_reversal_exact_zero
-    ));
-    s.push_str(&format!(
-        "    \"cube1_cyc_all8_gauss_preserved_exact\": {},\n",
-        p1.cube1_cyc_all8_gauss_preserved_exact
-    ));
-    s.push_str(&format!(
-        "    \"cube1_cyc_max_float_rev_err\": {},\n",
-        fmt_f64(p1.cube1_cyc_max_float_rev_err)
-    ));
-    s.push_str(&format!("    \"brick2_verts\": {},\n", p1.brick2_verts));
-    s.push_str(&format!("    \"brick2_edges\": {},\n", p1.brick2_edges));
-    s.push_str(&format!(
-        "    \"brick2_plaquettes\": {},\n",
-        p1.brick2_plaquettes
-    ));
-    s.push_str(&format!(
-        "    \"brick2_full_dim\": {},\n",
-        p1.brick2_full_dim
-    ));
-    s.push_str(&format!(
-        "    \"brick2_states_checked\": {},\n",
-        p1.brick2_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"brick2_unitarity_err\": {},\n",
-        fmt_f64(p1.brick2_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_all12_gauss_comm_err\": {},\n",
-        fmt_f64(p1.brick2_all12_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_disjoint_pleft_pright_comm_err\": {},\n",
-        fmt_f64(p1.brick2_disjoint_pleft_pright_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_outside_cone_e8_e10_err\": {},\n",
-        fmt_f64(p1.brick2_outside_cone_e8_e10_err)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_outside_cone_all_pright_err\": {},\n",
-        fmt_f64(p1.brick2_outside_cone_all_pright_err)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_inside_cone_e8_e9_l2_comm\": {},\n",
-        fmt_f64(p1.brick2_inside_cone_e8_e9_l2_comm)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_inside_cone_e8_e9_max_comm\": {},\n",
-        fmt_f64(p1.brick2_inside_cone_e8_e9_max_comm)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_inside_cone_pi2_e8_e9_l2_comm\": {},\n",
-        fmt_f64(p1.brick2_inside_cone_pi2_e8_e9_l2_comm)
-    ));
-    s.push_str(&format!(
-        "    \"brick2_exhaustive_sample_lightcone_err\": {},\n",
-        fmt_opt_f64(p1.brick2_exhaustive_sample_lightcone_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_tree_dim\": {},\n",
-        p1.q8_cube_tree_dim
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_nonabelian_comm_frob_sq\": {},\n",
-        fmt_f64(p1.q8_cube_nonabelian_comm_frob_sq)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_bianchi_6face_err\": {},\n",
-        fmt_f64(p1.q8_cube_bianchi_6face_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_exhaustive_32768_bianchi_err\": {},\n",
-        fmt_opt_f64(p1.q8_cube_exhaustive_32768_bianchi_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_bianchi_misordered_err\": {},\n",
-        fmt_f64(p1.q8_cube_bianchi_misordered_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_bianchi_broken5_err\": {},\n",
-        fmt_f64(p1.q8_cube_bianchi_broken5_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_all8_local_gauge_trace_err\": {},\n",
-        fmt_f64(p1.q8_cube_all8_local_gauge_trace_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_unitarity_err\": {},\n",
-        fmt_f64(p1.q8_cube_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_residual_gauge_comm_err\": {},\n",
-        fmt_f64(p1.q8_cube_residual_gauge_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_entanglement_xy_vs_yzzx_bits_coupled\": {},\n",
-        fmt_f64(p1.q8_cube_entanglement_xy_vs_yzzx_bits_coupled)
-    ));
-    s.push_str(&format!(
-        "    \"q8_cube_entanglement_xy_vs_yzzx_bits_beta0\": {}\n",
-        fmt_f64(p1.q8_cube_entanglement_xy_vs_yzzx_bits_beta0)
-    ));
-    s.push_str("  },\n");
+    let part2_json = json!({
+        "open3d_lx": p2.open3d_lx,
+        "open3d_ly": p2.open3d_ly,
+        "open3d_lz": p2.open3d_lz,
+        "open3d_dim": p2.open3d_dim,
+        "open3d_herm_err": p2.open3d_herm_err,
+        "open3d_initial_dst_prob": p2.open3d_initial_dst_prob,
+        "unrestricted_3d_side": p2.unrestricted_3d_side,
+        "unrestricted_3d_dim": p2.unrestricted_3d_dim,
+        "dimer_3d_checks": p2.dimer_3d_checks.iter().map(|r| json!({
+            "g_sq": r.g_sq,
+            "e0_pi2_0_0": r.e0_pi2_0_0,
+            "delta_3d_bind_energy": r.delta_3d_bind_energy,
+            "excitation_gap_exact": r.excitation_gap_exact,
+            "j_eff_schur": r.j_eff_schur,
+            "j_eff_exact_3d": r.j_eff_exact_3d,
+            "p_bound_pi2_0_0": r.p_bound_pi2_0_0,
+            "p_bound_lower_c2_delta2": r.p_bound_lower_c2_delta2,
+        })).collect::<Vec<_>>(),
+        "unrestricted_3d_binding_checks": p2.unrestricted_3d_binding_checks.iter().map(|r| json!({
+            "g_sq": r.g_sq,
+            "t_eval": r.t_eval,
+            "p_bound_r_le1": r.p_bound_r_le1,
+            "p_contact_r0": r.p_contact_r0,
+            "p_dissoc_r_ge2": r.p_dissoc_r_ge2,
+            "norm_err": r.norm_err,
+        })).collect::<Vec<_>>(),
+        "open3d_collimated_sweep": open3d_rows_json(&p2.open3d_collimated_sweep),
+        "open3d_negative_controls": open3d_rows_json(&p2.open3d_negative_controls),
+        "open3d_single_quark_controls": p2.open3d_single_quark_controls.iter().map(|r| json!({
+            "g_sq": r.g_sq,
+            "t_eval": r.t_eval,
+            "eta_dst": r.eta_dst,
+            "prob_src": r.prob_src,
+            "s_chsh_zx": r.s_chsh_zx,
+            "j_eberhard_r025": r.j_eberhard_r025,
+            "norm_err": r.norm_err,
+        })).collect::<Vec<_>>(),
+    });
 
-    // Part 2
-    s.push_str("  \"part2_open_space_3d_collimated_meson_bell\": {\n");
-    s.push_str(&format!("    \"open3d_lx\": {},\n", p2.open3d_lx));
-    s.push_str(&format!("    \"open3d_ly\": {},\n", p2.open3d_ly));
-    s.push_str(&format!("    \"open3d_lz\": {},\n", p2.open3d_lz));
-    s.push_str(&format!("    \"open3d_dim\": {},\n", p2.open3d_dim));
-    s.push_str(&format!(
-        "    \"open3d_herm_err\": {},\n",
-        fmt_f64(p2.open3d_herm_err)
-    ));
-    s.push_str(&format!(
-        "    \"open3d_initial_dst_prob\": {},\n",
-        fmt_f64(p2.open3d_initial_dst_prob)
-    ));
-    s.push_str(&format!(
-        "    \"unrestricted_3d_side\": {},\n",
-        p2.unrestricted_3d_side
-    ));
-    s.push_str(&format!(
-        "    \"unrestricted_3d_dim\": {},\n",
-        p2.unrestricted_3d_dim
-    ));
+    let report = json!({
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "part1_local_3d_cubic_plaquette_qca": part1_json,
+        "part2_open_space_3d_collimated_meson_bell": part2_json,
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/Open3DGaugeQCAAndCollimatedBell.lean",
+            "tier_b_rust_engine": "code/compute/physics/open3d-gauge-bell-qca-rust/src/main.rs",
+            "tier_c_open_boundary": "Part 1 verifies genuine 3D cubic local weight-4 plaquette brickwork gauge QCAs across all three orthogonal planes (xy, yz, zx) on the 2x2x2 unit cube Q_3 (GF(3) 531,441 full / 243 physical Gauss space, non-Abelian Q_8 < SU(2) 32,768 maximal-tree physical space, and exact BigInt Z[zeta_9][1/6] 6+6 beat reversal) plus strict 3D spatial light cones on the 3x2x2 2-cube brick (12 vertices, 20 edges, 11 plaquettes). Part 2 demonstrates wall-free open-space 3D Fresnel-collimated composite-meson Bell transport on a 13x15x15 (20,475-dim) 7-relative-state dynamical-link lattice with exact -0.25 probability-RMS Gaussian amplitude along both transverse axes (y, z), direct 9x9 complex-trace partial-trace CHSH (S_ZX, S_XY) and Eberhard (J) with live dynamical spin dephasing, exact unrestricted 5x5x5 (15,625-dim) 2-body binding validation, and four sharp 3D negative controls. Explicit Tier C boundaries remain: finite-group GF(3) and Q_8 link registers remain strictly bounded below infinite-dimensional continuum 3+1D L^2(SU(3)) QCD, 7-relative-state strong-coupling meson transport extends to multi-meson scattering and 4D {3,4,3,4} open bulk separately, and unmodified 0-link bare U remains obstructed by Z_2^216 parity freezing.",
+        },
+    });
 
-    s.push_str("    \"dimer_3d_checks\": [\n");
-    for (idx, r) in p2.dimer_3d_checks.iter().enumerate() {
-        let comma = if idx + 1 < p2.dimer_3d_checks.len() {
-            ","
-        } else {
-            ""
-        };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"e0_pi2_0_0\": {}, \"delta_3d_bind_energy\": {}, \"excitation_gap_exact\": {}, \"j_eff_schur\": {}, \"j_eff_exact_3d\": {}, \"p_bound_pi2_0_0\": {}, \"p_bound_lower_c2_delta2\": {}}}{comma}\n",
-            fmt_f64(r.g_sq),
-            fmt_f64(r.e0_pi2_0_0),
-            fmt_f64(r.delta_3d_bind_energy),
-            fmt_f64(r.excitation_gap_exact),
-            fmt_f64(r.j_eff_schur),
-            fmt_f64(r.j_eff_exact_3d),
-            fmt_f64(r.p_bound_pi2_0_0),
-            fmt_f64(r.p_bound_lower_c2_delta2),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"unrestricted_3d_binding_checks\": [\n");
-    for (idx, r) in p2.unrestricted_3d_binding_checks.iter().enumerate() {
-        let comma = if idx + 1 < p2.unrestricted_3d_binding_checks.len() {
-            ","
-        } else {
-            ""
-        };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_eval\": {}, \"p_bound_r_le1\": {}, \"p_contact_r0\": {}, \"p_dissoc_r_ge2\": {}, \"norm_err\": {}}}{comma}\n",
-            fmt_f64(r.g_sq),
-            fmt_f64(r.t_eval),
-            fmt_f64(r.p_bound_r_le1),
-            fmt_f64(r.p_contact_r0),
-            fmt_f64(r.p_dissoc_r_ge2),
-            fmt_f64(r.norm_err),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str(&format!(
-        "    \"open3d_collimated_sweep\": {},\n",
-        fmt_open3d_rows(&p2.open3d_collimated_sweep)
-    ));
-    s.push_str(&format!(
-        "    \"open3d_negative_controls\": {},\n",
-        fmt_open3d_rows(&p2.open3d_negative_controls)
-    ));
-
-    s.push_str("    \"open3d_single_quark_controls\": [\n");
-    for (idx, r) in p2.open3d_single_quark_controls.iter().enumerate() {
-        let comma = if idx + 1 < p2.open3d_single_quark_controls.len() {
-            ","
-        } else {
-            ""
-        };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_eval\": {}, \"eta_dst\": {}, \"prob_src\": {}, \"s_chsh_zx\": {}, \"j_eberhard_r025\": {}, \"norm_err\": {}}}{comma}\n",
-            fmt_f64(r.g_sq),
-            fmt_f64(r.t_eval),
-            fmt_f64(r.eta_dst),
-            fmt_f64(r.prob_src),
-            fmt_f64(r.s_chsh_zx),
-            fmt_f64(r.j_eberhard_r025),
-            fmt_f64(r.norm_err),
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Epistemic scope
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/Open3DGaugeQCAAndCollimatedBell.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/open3d-gauge-bell-qca-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Part 1 verifies genuine 3D cubic local weight-4 plaquette brickwork gauge QCAs across all three orthogonal planes (xy, yz, zx) on the 2x2x2 unit cube Q_3 (GF(3) 531,441 full / 243 physical Gauss space, non-Abelian Q_8 < SU(2) 32,768 maximal-tree physical space, and exact BigInt Z[zeta_9][1/6] 6+6 beat reversal) plus strict 3D spatial light cones on the 3x2x2 2-cube brick (12 vertices, 20 edges, 11 plaquettes). Part 2 demonstrates wall-free open-space 3D Fresnel-collimated composite-meson Bell transport on a 13x15x15 (20,475-dim) 7-relative-state dynamical-link lattice with exact -0.25 probability-RMS Gaussian amplitude along both transverse axes (y, z), direct 9x9 complex-trace partial-trace CHSH (S_ZX, S_XY) and Eberhard (J) with live dynamical spin dephasing, exact unrestricted 5x5x5 (15,625-dim) 2-body binding validation, and four sharp 3D negative controls. Explicit Tier C boundaries remain: finite-group GF(3) and Q_8 link registers remain strictly bounded below infinite-dimensional continuum 3+1D L^2(SU(3)) QCD, 7-relative-state strong-coupling meson transport extends to multi-meson scattering and 4D {3,4,3,4} open bulk separately, and unmodified 0-link bare U remains obstructed by Z_2^216 parity freezing.\"\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    format!(
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize report")
+    )
 }
 
+/// CLI entrypoint supporting `--mode smoke|full`, `--smoke`, `--full`, `--out <path>`.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--mode requires an argument");
-                }
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("Unsupported CLI argument: {other}"),
-        }
-        i += 1;
-    }
-
-    let smoke = match mode.as_str() {
-        "full" => false,
-        "smoke" => true,
-        other => panic!("Unsupported mode '{other}' (expected 'full' or 'smoke')"),
-    };
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_path = cli.out;
 
     let t0 = Instant::now();
     let p1 = run_part1(smoke);
     let p2 = run_part2(smoke);
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let json = build_json(&mode, wall_ms, &p1, &p2);
+    let json = build_json(mode, wall_ms, &p1, &p2);
     if let Some(path) = out_path {
         fs::write(&path, &json).expect("failed to write JSON output");
     } else {

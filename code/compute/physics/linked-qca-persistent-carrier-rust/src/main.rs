@@ -1,4 +1,7 @@
-// Deterministic Zero-Dependency Rust Engine for:
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+// Deterministic Rust Engine for:
 //   Module: Linked-QCA Persistent 4D Carrier and Sustained C-Odd Cycle (Proposed Extension U_*^{3x2})
 //   Part A: 0-Link Bare U Negative Control on Exact {3,4,3,4} Coxeter Ball B_2 (481 docks)
 //   Part B: 4-Way Link-Bearing QCA Comparison (Bare U, Delta(27) x 2T, Dense LPS S_5 / S_13)
@@ -8,19 +11,22 @@
 //   Part D: Sustained C-Odd Valence Cycle (B-54) Without External Pumping vs Phi_odd = 0 & Bare U
 //   Part E: Gauge-Invariant Wilson-Loop Memory Counterfactual Action (B-50) + Open >= 18^D Bulk Sink
 //
-// Zero external crate dependencies (pure Rust std), zero unsafe blocks.
+// Zero unsafe blocks, powered by base + curated pure-Rust crates.
 // Deterministic SplitMix64 with fixed seed 0x243f6a8885a308d3 used solely in the D_4 / 3 D_4
 // freezing Metropolis benchmark; all QCA evolutions are 100% deterministic linear algebra.
 // CLI: [--mode full|smoke] [--full | --smoke] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{BTreeMap, HashMap};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 const SEED_HEX: &str = "0x243f6a8885a308d3";
@@ -59,51 +65,22 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
     let default_name = match mode {
         RunMode::Full => "results-full.json",
         RunMode::Smoke => "results-smoke.json",
     };
     CliConfig {
         mode,
-        out_path: out_path.unwrap_or_else(|| PathBuf::from(default_name)),
+        out_path: args
+            .out
+            .map(PathBuf::from)
+            .unwrap_or_else(|| PathBuf::from(default_name)),
     }
 }
 
@@ -137,95 +114,46 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self::new(theta.cos(), theta.sin())
+        Complex64::cis(theta)
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self::new(
-            (self.re * o.re + self.im * o.im) / d,
-            (self.im * o.re - self.re * o.im) / d,
-        )
+        self / o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    let clean = if x.abs() < 1e-300 || x == 0.0 {
-        0.0
-    } else {
-        x
-    };
-    if clean == 0.0 {
-        "0.0".to_string()
-    } else if clean.abs() >= 1e-4 && clean.abs() < 1e7 {
-        let mut t = format!("{:.12}", clean);
-        while t.ends_with('0') && !t.ends_with(".0") {
-            t.pop();
-        }
-        if t == "-0.0" {
-            "0.0".to_string()
-        } else {
-            t
-        }
-    } else {
-        let s = format!("{:.12e}", clean);
-        if s.starts_with("-0.000000000000e0") {
-            "0.0".to_string()
-        } else {
-            s
-        }
+        self.norm_sqr()
     }
 }
 
@@ -1593,6 +1521,7 @@ fn jackknife_mean_and_se(samples: &[f64], n_blocks: usize) -> (f64, f64) {
     (mean, se)
 }
 
+#[derive(Serialize)]
 struct FreezingRow {
     beta: f64,
     delta27_hot: f64,
@@ -1848,145 +1777,140 @@ fn run_part_b_comparison(
             }
         };
 
-    // Run the 5 independent deterministic Markov chains in parallel with fixed SplitMix64 seeds
-    let (
-        (hot_d27, hot_d27_se, cv_d27),
-        (cold_d27, cold_d27_se),
-        (haar_v, haar_se),
-        (s5_v, s5_se),
-        (s13_v, s13_se),
-    ) = thread::scope(|s| {
-        let cpx_r = &cpx;
-        let betas_r = &betas;
-        let s5_pool = &lps_s5_su3;
-        let s13_pool = &lps_s13_su3;
+    // Run the 5 independent deterministic Markov chains in parallel via rayon::join
+    let cpx_r = &cpx;
+    let betas_r = &betas;
+    let s5_pool = &lps_s5_su3;
+    let s13_pool = &lps_s13_su3;
 
-        let h_hot = s.spawn(|| {
-            let mut rng = SplitMix64::new(SEED_U64 ^ 0x1111_2222_3333_4444);
-            let mut links: Vec<usize> = (0..cpx_r.n_edges).map(|_| rng.next_usize(27)).collect();
-            let mut means = vec![0.0; betas_r.len()];
-            let mut ses = vec![0.0; betas_r.len()];
-            let mut cvs = vec![0.0; betas_r.len()];
-            for (bi, &beta) in betas_r.iter().enumerate() {
-                for _ in 0..n_therm {
-                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
-                }
-                let mut samples = Vec::with_capacity(n_meas);
-                let mut s2 = 0.0;
-                for _ in 0..n_meas {
-                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
-                    let p = mean_plaq_d27(cpx_r, &links);
-                    samples.push(p);
-                    s2 += p * p;
-                }
-                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
-                let var = (s2 / (n_meas as f64) - m * m).max(0.0);
-                means[bi] = m;
-                ses[bi] = se;
-                cvs[bi] = beta * beta * (cpx_r.n_faces as f64) * var;
-            }
-            (means, ses, cvs)
-        });
-
-        let h_cold = s.spawn(|| {
-            let mut rng = SplitMix64::new(SEED_U64 ^ 0x5555_6666_7777_8888);
-            let mut links: Vec<usize> = vec![0; cpx_r.n_edges];
-            let mut means = vec![0.0; betas_r.len()];
-            let mut ses = vec![0.0; betas_r.len()];
-            for bi in (0..betas_r.len()).rev() {
-                let beta = betas_r[bi];
-                for _ in 0..n_therm {
-                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
-                }
-                let mut samples = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    sweep_d27(cpx_r, &mut links, beta, &mut rng);
-                    samples.push(mean_plaq_d27(cpx_r, &links));
-                }
-                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
-                means[bi] = m;
-                ses[bi] = se;
-            }
-            (means, ses)
-        });
-
-        let h_haar = s.spawn(|| {
-            let mut rng = SplitMix64::new(SEED_U64 ^ 0x9999_aaaa_bbbb_cccc);
-            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
-                .map(|_| random_su3_update(&mut rng, 1.5))
-                .collect();
-            let mut means = vec![0.0; betas_r.len()];
-            let mut ses = vec![0.0; betas_r.len()];
-            for (bi, &beta) in betas_r.iter().enumerate() {
-                for _ in 0..n_therm {
-                    sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
-                }
-                let mut samples = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
-                    samples.push(mean_plaq_su3(cpx_r, &links));
-                }
-                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
-                means[bi] = m;
-                ses[bi] = se;
-            }
-            (means, ses)
-        });
-
-        let h_s5 = s.spawn(|| {
-            let mut rng = SplitMix64::new(SEED_U64 ^ 0xdddd_eeee_ffff_0101);
-            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
-                .map(|_| s5_pool[rng.next_usize(s5_pool.len())])
-                .collect();
-            let mut means = vec![0.0; betas_r.len()];
-            let mut ses = vec![0.0; betas_r.len()];
-            for (bi, &beta) in betas_r.iter().enumerate() {
-                for _ in 0..n_therm {
-                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
-                }
-                let mut samples = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
-                    samples.push(mean_plaq_su3(cpx_r, &links));
-                }
-                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
-                means[bi] = m;
-                ses[bi] = se;
-            }
-            (means, ses)
-        });
-
-        let h_s13 = s.spawn(|| {
-            let mut rng = SplitMix64::new(SEED_U64 ^ 0x1313_2424_3535_4646);
-            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
-                .map(|_| s13_pool[rng.next_usize(s13_pool.len())])
-                .collect();
-            let mut means = vec![0.0; betas_r.len()];
-            let mut ses = vec![0.0; betas_r.len()];
-            for (bi, &beta) in betas_r.iter().enumerate() {
-                for _ in 0..n_therm {
-                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
-                }
-                let mut samples = Vec::with_capacity(n_meas);
-                for _ in 0..n_meas {
-                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
-                    samples.push(mean_plaq_su3(cpx_r, &links));
-                }
-                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
-                means[bi] = m;
-                ses[bi] = se;
-            }
-            (means, ses)
-        });
-
-        (
-            h_hot.join().unwrap(),
-            h_cold.join().unwrap(),
-            h_haar.join().unwrap(),
-            h_s5.join().unwrap(),
-            h_s13.join().unwrap(),
-        )
-    });
+    let (((hot_d27, hot_d27_se, cv_d27), (cold_d27, cold_d27_se)), ((haar_v, haar_se), ((s5_v, s5_se), (s13_v, s13_se)))) = rayon::join(
+        || {
+            rayon::join(
+                || {
+                    let mut rng = SplitMix64::new(SEED_U64 ^ 0x1111_2222_3333_4444);
+                    let mut links: Vec<usize> =
+                        (0..cpx_r.n_edges).map(|_| rng.next_usize(27)).collect();
+                    let mut means = vec![0.0; betas_r.len()];
+                    let mut ses = vec![0.0; betas_r.len()];
+                    let mut cvs = vec![0.0; betas_r.len()];
+                    for (bi, &beta) in betas_r.iter().enumerate() {
+                        for _ in 0..n_therm {
+                            sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                        }
+                        let mut samples = Vec::with_capacity(n_meas);
+                        let mut s2 = 0.0;
+                        for _ in 0..n_meas {
+                            sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                            let p = mean_plaq_d27(cpx_r, &links);
+                            samples.push(p);
+                            s2 += p * p;
+                        }
+                        let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                        let var = (s2 / (n_meas as f64) - m * m).max(0.0);
+                        means[bi] = m;
+                        ses[bi] = se;
+                        cvs[bi] = beta * beta * (cpx_r.n_faces as f64) * var;
+                    }
+                    (means, ses, cvs)
+                },
+                || {
+                    let mut rng = SplitMix64::new(SEED_U64 ^ 0x5555_6666_7777_8888);
+                    let mut links: Vec<usize> = vec![0; cpx_r.n_edges];
+                    let mut means = vec![0.0; betas_r.len()];
+                    let mut ses = vec![0.0; betas_r.len()];
+                    for bi in (0..betas_r.len()).rev() {
+                        let beta = betas_r[bi];
+                        for _ in 0..n_therm {
+                            sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                        }
+                        let mut samples = Vec::with_capacity(n_meas);
+                        for _ in 0..n_meas {
+                            sweep_d27(cpx_r, &mut links, beta, &mut rng);
+                            samples.push(mean_plaq_d27(cpx_r, &links));
+                        }
+                        let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                        means[bi] = m;
+                        ses[bi] = se;
+                    }
+                    (means, ses)
+                },
+            )
+        },
+        || {
+            rayon::join(
+                || {
+                    let mut rng = SplitMix64::new(SEED_U64 ^ 0x9999_aaaa_bbbb_cccc);
+                    let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                        .map(|_| random_su3_update(&mut rng, 1.5))
+                        .collect();
+                    let mut means = vec![0.0; betas_r.len()];
+                    let mut ses = vec![0.0; betas_r.len()];
+                    for (bi, &beta) in betas_r.iter().enumerate() {
+                        for _ in 0..n_therm {
+                            sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
+                        }
+                        let mut samples = Vec::with_capacity(n_meas);
+                        for _ in 0..n_meas {
+                            sweep_su3_pool(cpx_r, &mut links, beta, None, &mut rng);
+                            samples.push(mean_plaq_su3(cpx_r, &links));
+                        }
+                        let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                        means[bi] = m;
+                        ses[bi] = se;
+                    }
+                    (means, ses)
+                },
+                || {
+                    rayon::join(
+                        || {
+                            let mut rng = SplitMix64::new(SEED_U64 ^ 0xdddd_eeee_ffff_0101);
+                            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                                .map(|_| s5_pool[rng.next_usize(s5_pool.len())])
+                                .collect();
+                            let mut means = vec![0.0; betas_r.len()];
+                            let mut ses = vec![0.0; betas_r.len()];
+                            for (bi, &beta) in betas_r.iter().enumerate() {
+                                for _ in 0..n_therm {
+                                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
+                                }
+                                let mut samples = Vec::with_capacity(n_meas);
+                                for _ in 0..n_meas {
+                                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s5_pool), &mut rng);
+                                    samples.push(mean_plaq_su3(cpx_r, &links));
+                                }
+                                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                                means[bi] = m;
+                                ses[bi] = se;
+                            }
+                            (means, ses)
+                        },
+                        || {
+                            let mut rng = SplitMix64::new(SEED_U64 ^ 0x1313_2424_3535_4646);
+                            let mut links: Vec<Mat3> = (0..cpx_r.n_edges)
+                                .map(|_| s13_pool[rng.next_usize(s13_pool.len())])
+                                .collect();
+                            let mut means = vec![0.0; betas_r.len()];
+                            let mut ses = vec![0.0; betas_r.len()];
+                            for (bi, &beta) in betas_r.iter().enumerate() {
+                                for _ in 0..n_therm {
+                                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
+                                }
+                                let mut samples = Vec::with_capacity(n_meas);
+                                for _ in 0..n_meas {
+                                    sweep_su3_pool(cpx_r, &mut links, beta, Some(s13_pool), &mut rng);
+                                    samples.push(mean_plaq_su3(cpx_r, &links));
+                                }
+                                let (m, se) = jackknife_mean_and_se(&samples, n_blocks);
+                                means[bi] = m;
+                                ses[bi] = se;
+                            }
+                            (means, ses)
+                        },
+                    )
+                },
+            )
+        },
+    );
 
     let mut freezing_rows = Vec::with_capacity(betas.len());
     let mut max_jump = 0.0f64;
@@ -2195,6 +2119,7 @@ fn confining_bag_unitarity_err(alpha: f64, sigma_e: f64, beta_mix: f64, phi_odd:
     mat_unitarity_err(&cols)
 }
 
+#[derive(Serialize)]
 struct AlphaScanRow {
     alpha: f64,
     sigma_e: f64,
@@ -2345,6 +2270,7 @@ fn run_confining_bag_trajectory(
 /// Each shell r >= 1 applies the exact (18/19 outward, 1/19 inward) unitary hyperbolic coin
 /// interleaved with the linear confining phase exp(-i alpha * sigma_E * r / 2).
 /// Tests whether linear string tension overcomes direct 18/19 outward ballistic branching.
+#[derive(Serialize)]
 struct HyperbolicWalkControlRow {
     alpha: f64,
     c_t2: f64,
@@ -2451,6 +2377,7 @@ fn run_hyperbolic_18_19_walk_control(alpha: f64, sigma_e: f64) -> HyperbolicWalk
 
 // Exact Cayley energy-conserving unitary U = (I - i H/2)(I + i H/2)^{-1} directly matching
 // Lean Theorem 2: c(t) >= (Delta - B_ext)^2 / ((Delta - B_ext)^2 + 4 B^2) for ALL t in N.
+#[derive(Serialize)]
 struct CayleyBoundCheck {
     alpha: f64,
     hop_j: f64,
@@ -3235,11 +3162,6 @@ fn run_part_e_memory_action(d27: &Delta27) -> PartEMemoryAction {
 // 7. JSON SERIALIZATION & MAIN
 // =================================================================================================
 
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
 fn write_results_json(
     path: &PathBuf,
     mode: RunMode,
@@ -3262,597 +3184,189 @@ fn write_results_json(
             fs::create_dir_all(parent).expect("create output dir");
         }
     }
-    let mut s = String::with_capacity(48_000);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"linked-qca-persistent-carrier-v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode.as_str()));
-    s.push_str(&format!("  \"splitmix64_seed\": \"{}\",\n", SEED_HEX));
-    s.push_str(&format!(
-        "  \"wall_time_seconds\": {},\n",
-        fmt_f64(wall_s)
-    ));
-    s.push_str("  \"model_status\": \"Tier B Proposed Extension U_*^{3x2} (NOT unmodified 0-link bare U)\",\n");
-
-    // Part A
-    s.push_str("  \"part_a_bare_u_negative_control\": {\n");
-    s.push_str(&format!("    \"n_docks_b2\": {},\n", part_a.n_docks_b2));
-    s.push_str(&format!(
-        "    \"shells_b2\": [{}, {}, {}],\n",
-        part_a.shells_b2[0], part_a.shells_b2[1], part_a.shells_b2[2]
-    ));
-    s.push_str(&format!(
-        "    \"cusp_shells\": [{}, {}, {}, {}],\n",
-        part_a.cusp_shells[0], part_a.cusp_shells[1], part_a.cusp_shells[2], part_a.cusp_shells[3]
-    ));
-    s.push_str(&format!(
-        "    \"s1_outward_frac\": {},\n",
-        fmt_f64(part_a.s1_outward_frac)
-    ));
-    s.push_str(&format!(
-        "    \"s2_escape_frac\": {},\n",
-        fmt_f64(part_a.s2_escape_frac)
-    ));
-    s.push_str(&format!("    \"c_t0\": {},\n", fmt_f64(part_a.c_t0)));
-    s.push_str(&format!("    \"c_t1\": {},\n", fmt_f64(part_a.c_t1)));
-    s.push_str(&format!("    \"c_t2\": {},\n", fmt_f64(part_a.c_t2)));
-    s.push_str(&format!("    \"c_t20\": {},\n", fmt_f64(part_a.c_t20)));
-    s.push_str(&format!("    \"c_t40\": {},\n", fmt_f64(part_a.c_t40)));
-    s.push_str(&format!(
-        "    \"c_b1_t2\": {},\n",
-        fmt_f64(part_a.c_b1_t2)
-    ));
-    s.push_str(&format!(
-        "    \"c_b1_t40\": {},\n",
-        fmt_f64(part_a.c_b1_t40)
-    ));
-    s.push_str(&format!(
-        "    \"c_mean_1_40\": {},\n",
-        fmt_f64(part_a.c_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_t0\": {},\n",
-        fmt_f64(part_a.v_odd_lin_t0)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_t1\": {},\n",
-        fmt_f64(part_a.v_odd_lin_t1)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_t2\": {},\n",
-        fmt_f64(part_a.v_odd_lin_t2)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_beat2_drop_ratio\": {},\n",
-        fmt_f64(part_a.v_odd_lin_beat2_drop_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_mean_1_40\": {},\n",
-        fmt_f64(part_a.v_odd_lin_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"v_odd_lin_abs_mean_1_40\": {},\n",
-        fmt_f64(part_a.v_odd_lin_abs_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"slot_orientation_c_flip_max_err\": {},\n",
-        fmt_f64(part_a.slot_orientation_c_flip_max_err)
-    ));
-    s.push_str("    \"bare_u_phi_odd_flip_status\": \"N/A (no C-odd phase parameter in unmodified bare U)\",\n");
-    s.push_str(&format!(
-        "    \"four_vibe_quartic_t2\": {},\n",
-        fmt_f64(part_a.four_vibe_quartic_t2)
-    ));
-    s.push_str(&format!(
-        "    \"four_vibe_quartic_beat2_drop_ratio\": {},\n",
-        fmt_f64(part_a.four_vibe_quartic_beat2_drop_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"four_vibe_quartic_mean_1_40\": {}\n",
-        fmt_f64(part_a.four_vibe_quartic_mean_1_40)
-    ));
-    s.push_str("  },\n");
-
-    // Part B
-    s.push_str("  \"part_b_link_qca_comparison\": {\n");
-    s.push_str("    \"action_convention\": \"(beta / 3) Re Tr(W) harmonized across octahedral character expansion and D4/3D4 Monte Carlo\",\n");
-    s.push_str("    \"octahedral_gauge_checks\": {\n");
-    s.push_str("      \"scope\": \"static_classical_background_1p_covariant_transport\",\n");
-    s.push_str("      \"vertices\": 6,\n");
-    s.push_str("      \"edges\": 12,\n");
-    s.push_str("      \"faces\": 8,\n");
-    s.push_str("      \"euler_char\": 2,\n");
-    s.push_str(&format!(
-        "      \"delta27_unit_err\": {},\n",
-        fmt_f64(part_b.delta27_unit_err)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_gauss_err\": {},\n",
-        fmt_f64(part_b.delta27_gauss_err)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_bianchi_err\": {},\n",
-        fmt_f64(part_b.delta27_bianchi_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_unit_err\": {},\n",
-        fmt_f64(part_b.lps_s5_unit_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_gauss_err\": {},\n",
-        fmt_f64(part_b.lps_s5_gauss_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_bianchi_err\": {},\n",
-        fmt_f64(part_b.lps_s5_bianchi_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_unit_err\": {},\n",
-        fmt_f64(part_b.lps_s13_unit_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_gauss_err\": {},\n",
-        fmt_f64(part_b.lps_s13_gauss_err)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_bianchi_err\": {},\n",
-        fmt_f64(part_b.lps_s13_bianchi_err)
-    ));
-    s.push_str(&format!(
-        "      \"broken_link_gauss_err\": {}\n",
-        fmt_f64(part_b.broken_link_gauss_err)
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"octahedral_character_delta27\": {\n");
-    s.push_str("      \"action_convention\": \"(beta / 3) Re Tr(W)\",\n");
-    s.push_str(&format!(
-        "      \"betas\": {},\n",
-        fmt_f64_vec(&part_b.oct_char_betas)
-    ));
-    s.push_str(&format!(
-        "      \"plaq\": {},\n",
-        fmt_f64_vec(&part_b.oct_char_d27_plaq)
-    ));
-    s.push_str(&format!(
-        "      \"cv\": {},\n",
-        fmt_f64_vec(&part_b.oct_char_d27_cv)
-    ));
-    s.push_str(&format!(
-        "      \"single_plaq_defect_prob\": {}\n",
-        fmt_f64_vec(&part_b.oct_char_d27_defect)
-    ));
-    s.push_str("    },\n");
-    s.push_str("    \"d4_mod3_freezing_vs_lps_escape\": {\n");
-    s.push_str("      \"action_convention\": \"(beta / 3) Re Tr(W)\",\n");
-    s.push_str("      \"vertices\": 81,\n");
-    s.push_str("      \"edges\": 972,\n");
-    s.push_str("      \"faces\": 2592,\n");
-    s.push_str("      \"triangles_per_edge\": 8,\n");
-    s.push_str(&format!("      \"mc_n_therm\": {},\n", part_b.mc_n_therm));
-    s.push_str(&format!("      \"mc_n_meas\": {},\n", part_b.mc_n_meas));
-    s.push_str(&format!(
-        "      \"mc_n_jackknife_blocks\": {},\n",
-        part_b.mc_n_jackknife_blocks
-    ));
-    s.push_str(&format!(
-        "      \"delta27_beta_f_peak\": {},\n",
-        fmt_f64(part_b.delta27_beta_f_peak)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_max_jump\": {},\n",
-        fmt_f64(part_b.delta27_max_jump)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_max_hysteresis\": {},\n",
-        fmt_f64(part_b.delta27_max_hysteresis)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_beta4_plaq\": {},\n",
-        fmt_f64(part_b.delta27_beta4_plaq)
-    ));
-    s.push_str(&format!(
-        "      \"delta27_beta4_se\": {},\n",
-        fmt_f64(part_b.delta27_beta4_se)
-    ));
-    s.push_str(&format!(
-        "      \"su3_haar_beta4_plaq\": {},\n",
-        fmt_f64(part_b.su3_haar_beta4_plaq)
-    ));
-    s.push_str(&format!(
-        "      \"su3_haar_beta4_se\": {},\n",
-        fmt_f64(part_b.su3_haar_beta4_se)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_beta4_plaq\": {},\n",
-        fmt_f64(part_b.lps_s5_beta4_plaq)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_beta4_se\": {},\n",
-        fmt_f64(part_b.lps_s5_beta4_se)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_beta4_plaq\": {},\n",
-        fmt_f64(part_b.lps_s13_beta4_plaq)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_beta4_se\": {},\n",
-        fmt_f64(part_b.lps_s13_beta4_se)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s5_max_dev_ge4\": {},\n",
-        fmt_f64(part_b.lps_s5_max_dev_ge4)
-    ));
-    s.push_str(&format!(
-        "      \"lps_s13_max_dev_ge4\": {},\n",
-        fmt_f64(part_b.lps_s13_max_dev_ge4)
-    ));
-    s.push_str("      \"rows\": [\n");
-    for (i, r) in part_b.freezing_rows.iter().enumerate() {
-        let comma = if i + 1 < part_b.freezing_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"beta\": {}, \"delta27_hot\": {}, \"delta27_hot_se\": {}, \"delta27_cold\": {}, \"delta27_cold_se\": {}, \"delta27_cv\": {}, \"su3_haar\": {}, \"su3_haar_se\": {}, \"lps_s5\": {}, \"lps_s5_se\": {}, \"lps_s13\": {}, \"lps_s13_se\": {}}}{}\n",
-            fmt_f64(r.beta),
-            fmt_f64(r.delta27_hot),
-            fmt_f64(r.delta27_hot_se),
-            fmt_f64(r.delta27_cold),
-            fmt_f64(r.delta27_cold_se),
-            fmt_f64(r.delta27_cv),
-            fmt_f64(r.su3_haar),
-            fmt_f64(r.su3_haar_se),
-            fmt_f64(r.lps_s5),
-            fmt_f64(r.lps_s5_se),
-            fmt_f64(r.lps_s13),
-            fmt_f64(r.lps_s13_se),
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Part C
-    let fmt_alpha_row = |r: &AlphaScanRow| -> String {
-        format!(
-            "{{\"alpha\": {}, \"sigma_e\": {}, \"c_t0\": {}, \"c_t2\": {}, \"c_t10\": {}, \"c_t20\": {}, \"c_t40\": {}, \"c_mean_1_40\": {}, \"c_min_1_40\": {}, \"c_b1_mean_1_40\": {}, \"leak_s1_mean\": {}, \"leak_s2_mean\": {}, \"leak_s3_mean\": {}, \"leak_outer_r_ge_4_mean\": {}, \"leak_outer_r_ge_4_t40\": {}, \"v_odd_cycle_mean_1_40\": {}, \"max_norm_err\": {}}}",
-            fmt_f64(r.alpha),
-            fmt_f64(r.sigma_e),
-            fmt_f64(r.c_t0),
-            fmt_f64(r.c_t2),
-            fmt_f64(r.c_t10),
-            fmt_f64(r.c_t20),
-            fmt_f64(r.c_t40),
-            fmt_f64(r.c_mean_1_40),
-            fmt_f64(r.c_min_1_40),
-            fmt_f64(r.c_b1_mean_1_40),
-            fmt_f64(r.leak_s1_mean),
-            fmt_f64(r.leak_s2_mean),
-            fmt_f64(r.leak_s3_mean),
-            fmt_f64(r.leak_outer_r_ge_4_mean),
-            fmt_f64(r.leak_outer_r_ge_4_t40),
-            fmt_f64(r.v_odd_cycle_mean_1_40),
-            fmt_f64(r.max_norm_err)
-        )
-    };
     let kesten_j_base = 0.25_f64;
     let hyp_kappa_portal = kesten_j_base * 24.0_f64.sqrt();
     let hyp_kappa_bulk = kesten_j_base * 18.0_f64.sqrt();
     let kesten_alpha_crit = (2.0 * hyp_kappa_bulk) / SIGMA_E_SU3;
 
-    s.push_str("  \"part_c_confining_flux_bag_carrier\": {\n");
-    s.push_str("    \"proxy_scope\": \"effective_1d_radial_flux_string_proxy_no_dynamical_gauge_links\",\n");
-    s.push_str("    \"dynamical_gauge_links_in_bag_chain\": false,\n");
-    s.push_str(&format!("    \"r_max\": {},\n", R_MAX));
-    s.push_str(&format!("    \"n_beats\": {},\n", N_BEATS));
-    s.push_str("    \"external_qec_skin_used\": false,\n");
-    s.push_str(&format!(
-        "    \"kappa_portal\": {},\n",
-        fmt_f64(KAPPA_PORTAL)
-    ));
-    s.push_str(&format!(
-        "    \"kappa_bulk\": {},\n",
-        fmt_f64(KAPPA_BULK)
-    ));
-    s.push_str(&format!(
-        "    \"sigma_e_su3\": {},\n",
-        fmt_f64(SIGMA_E_SU3)
-    ));
-    s.push_str(&format!(
-        "    \"split_step_unitarity_err\": {},\n",
-        fmt_f64(bag_unit_err)
-    ));
-    s.push_str("    \"alpha_scan\": [\n");
-    for (i, r) in alpha_rows.iter().enumerate() {
-        let comma = if i + 1 < alpha_rows.len() { "," } else { "" };
-        s.push_str(&format!("      {}{}\n", fmt_alpha_row(r), comma));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"uniform_hopping_control\": {\n");
-    s.push_str("      \"kappa_portal\": 1.0,\n");
-    s.push_str("      \"kappa_bulk\": 1.0,\n");
-    s.push_str("      \"rows\": [\n");
-    for (i, r) in uniform_hopping_rows.iter().enumerate() {
-        let comma = if i + 1 < uniform_hopping_rows.len() { "," } else { "" };
-        s.push_str(&format!("        {}{}\n", fmt_alpha_row(r), comma));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
-    s.push_str("    \"hyperbolic_branching_controls\": {\n");
-    s.push_str("      \"geometry\": \"{3,4,3,4}_symmetric_shell_tree_18_out_1_in_and_18_19_walk\",\n");
-    s.push_str(&format!("      \"tree_j_base\": {},\n", fmt_f64(kesten_j_base)));
-    s.push_str(&format!(
-        "      \"tree_kappa_portal_sqrt24\": {},\n",
-        fmt_f64(hyp_kappa_portal)
-    ));
-    s.push_str(&format!(
-        "      \"tree_kappa_bulk_sqrt18\": {},\n",
-        fmt_f64(hyp_kappa_bulk)
-    ));
-    s.push_str(&format!(
-        "      \"kesten_alpha_crit\": {},\n",
-        fmt_f64(kesten_alpha_crit)
-    ));
-    s.push_str("      \"tree_shell_scan\": [\n");
-    for (i, r) in hyperbolic_tree_rows.iter().enumerate() {
-        let comma = if i + 1 < hyperbolic_tree_rows.len() { "," } else { "" };
-        s.push_str(&format!("        {}{}\n", fmt_alpha_row(r), comma));
-    }
-    s.push_str("      ],\n");
-    s.push_str("      \"tree_cayley_bound_checks\": [\n");
-    for (i, c) in hyperbolic_tree_cayley.iter().enumerate() {
-        let comma = if i + 1 < hyperbolic_tree_cayley.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"alpha\": {}, \"hop_j\": {}, \"delta_gap\": {}, \"b_ext\": {}, \"lean_lower_bound\": {}, \"measured_min_c_40\": {}, \"measured_mean_c_40\": {}, \"energy_drift_max\": {}, \"unitarity_err\": {}}}{}\n",
-            fmt_f64(c.alpha),
-            fmt_f64(c.hop_j),
-            fmt_f64(c.delta_gap),
-            fmt_f64(c.b_ext),
-            fmt_f64(c.lean_lower_bound),
-            fmt_f64(c.measured_min_c_40),
-            fmt_f64(c.measured_mean_c_40),
-            fmt_f64(c.energy_drift_max),
-            fmt_f64(c.unitarity_err),
-            comma
-        ));
-    }
-    s.push_str("      ],\n");
-    s.push_str("      \"walk_18_19_note\": \"negative_floquet_control_ballistic_shift_without_energy_gap_does_not_confine\",\n");
-    s.push_str("      \"walk_18_19_scan\": [\n");
-    for (i, w) in hyperbolic_walk_rows.iter().enumerate() {
-        let comma = if i + 1 < hyperbolic_walk_rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "        {{\"alpha\": {}, \"c_t2\": {}, \"c_t10\": {}, \"c_t40\": {}, \"c_mean_1_40\": {}, \"c_b1_mean_1_40\": {}, \"leak_outer_r_ge_4_mean\": {}, \"max_norm_err\": {}}}{}\n",
-            fmt_f64(w.alpha),
-            fmt_f64(w.c_t2),
-            fmt_f64(w.c_t10),
-            fmt_f64(w.c_t40),
-            fmt_f64(w.c_mean_1_40),
-            fmt_f64(w.c_b1_mean_1_40),
-            fmt_f64(w.leak_outer_r_ge_4_mean),
-            fmt_f64(w.max_norm_err),
-            comma
-        ));
-    }
-    s.push_str("      ]\n");
-    s.push_str("    },\n");
-    s.push_str(&format!(
-        "    \"delta27_casimir_alpha_1p5\": {},\n",
-        fmt_alpha_row(d27_bag_row)
-    ));
-    s.push_str("    \"cayley_energy_bound_checks\": [\n");
-    for (i, c) in cayley_checks.iter().enumerate() {
-        let comma = if i + 1 < cayley_checks.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"alpha\": {}, \"hop_j\": {}, \"delta_gap\": {}, \"b_ext\": {}, \"lean_lower_bound\": {}, \"measured_min_c_40\": {}, \"measured_mean_c_40\": {}, \"energy_drift_max\": {}, \"unitarity_err\": {}}}{}\n",
-            fmt_f64(c.alpha),
-            fmt_f64(c.hop_j),
-            fmt_f64(c.delta_gap),
-            fmt_f64(c.b_ext),
-            fmt_f64(c.lean_lower_bound),
-            fmt_f64(c.measured_min_c_40),
-            fmt_f64(c.measured_mean_c_40),
-            fmt_f64(c.energy_drift_max),
-            fmt_f64(c.unitarity_err),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part D
-    s.push_str("  \"part_d_c_odd_valence_cycle\": {\n");
-    s.push_str("    \"comparison_observable\": \"matched_linear_O_p0_1_v_odd_on_dock0\",\n");
-    s.push_str("    \"bare_u_phi_odd_flip_status\": \"N/A (no C-odd phase parameter in unmodified bare U)\",\n");
-    s.push_str(&format!(
-        "    \"confined_alpha\": {},\n",
-        fmt_f64(part_d.confined_alpha)
-    ));
-    s.push_str(&format!("    \"phi_odd\": {},\n", fmt_f64(part_d.phi_odd)));
-    s.push_str(&format!(
-        "    \"beta_mix\": {},\n",
-        fmt_f64(part_d.beta_mix)
-    ));
-    s.push_str(&format!(
-        "    \"confined_cycle_mean_1_40\": {},\n",
-        fmt_f64(part_d.confined_cycle_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"confined_min_v_odd_1_40\": {},\n",
-        fmt_f64(part_d.confined_min_v_odd_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"confined_max_v_odd_1_40\": {},\n",
-        fmt_f64(part_d.confined_max_v_odd_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"confined_c_flip_max_err\": {},\n",
-        fmt_f64(part_d.confined_c_flip_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"c_symmetric_phi0_cycle_mean\": {},\n",
-        fmt_f64(part_d.c_symmetric_phi0_cycle_mean)
-    ));
-    s.push_str(&format!(
-        "    \"c_symmetric_phi0_max_abs\": {},\n",
-        fmt_f64(part_d.c_symmetric_phi0_max_abs)
-    ));
-    s.push_str(&format!(
-        "    \"unconfined_alpha0_cycle_mean\": {},\n",
-        fmt_f64(part_d.unconfined_alpha0_cycle_mean)
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_linear_envelope_mean_1_40\": {},\n",
-        fmt_f64(part_d.bare_u_linear_envelope_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_linear_v_odd_abs_mean_1_40\": {},\n",
-        fmt_f64(part_d.bare_u_linear_v_odd_abs_mean_1_40)
-    ));
-    s.push_str(&format!(
-        "    \"bare_u_slot_c_flip_max_err\": {},\n",
-        fmt_f64(part_d.bare_u_slot_c_flip_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"confined_over_unconfined_ratio\": {},\n",
-        fmt_f64(part_d.confined_over_unconfined_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"confined_over_bare_linear_envelope_ratio\": {},\n",
-        fmt_f64(part_d.confined_over_bare_linear_envelope_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"confined_over_bare_linear_v_odd_abs_ratio\": {},\n",
-        fmt_f64(part_d.confined_over_bare_linear_v_odd_abs_ratio)
-    ));
-    s.push_str(&format!(
-        "    \"decoupled_analytic_omega_eff\": {},\n",
-        fmt_f64(part_d.decoupled_analytic_omega_eff)
-    ));
-    s.push_str(&format!(
-        "    \"decoupled_analytic_amp_2nxnz\": {},\n",
-        fmt_f64(part_d.decoupled_analytic_amp_2nxnz)
-    ));
-    s.push_str(&format!(
-        "    \"decoupled_exact_40beat_mean\": {},\n",
-        fmt_f64(part_d.decoupled_exact_40beat_mean)
-    ));
-    s.push_str(&format!(
-        "    \"decoupled_formula_max_err\": {},\n",
-        fmt_f64(part_d.decoupled_formula_max_err)
-    ));
-    s.push_str(&format!(
-        "    \"confined_v_odd_series\": {}\n",
-        fmt_f64_vec(&part_d.confined_v_odd_series)
-    ));
-    s.push_str("  },\n");
-
-    // Part E
-    s.push_str("  \"part_e_memory_counterfactual_action\": {\n");
-    s.push_str("    \"coupled_circuit_model\": \"genuine_coupled_multibeat_unitary_Hbag_Hmem_Hact_Hwake_reduced_trace_distance\",\n");
-    s.push_str(&format!(
-        "    \"wilson_center_gauge_inv_max_err\": {},\n",
-        fmt_f64(part_e.wilson_center_gauge_inv_max_err)
-    ));
-    s.push_str(&format!("    \"circuit_dim\": {},\n", part_e.circuit_dim));
-    s.push_str(&format!(
-        "    \"global_unitarity_err\": {},\n",
-        fmt_f64(part_e.global_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"coupled_hold_dim\": {},\n",
-        part_e.coupled_hold_dim
-    ));
-    s.push_str(&format!(
-        "    \"coupled_joint_dim_with_act\": {},\n",
-        part_e.coupled_joint_dim_with_act
-    ));
-    s.push_str(&format!(
-        "    \"coupled_dense_144_unitarity_err\": {},\n",
-        fmt_f64(part_e.coupled_dense_144_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"coupled_roundtrip_inv_err\": {},\n",
-        fmt_f64(part_e.coupled_roundtrip_inv_err)
-    ));
-    s.push_str(&format!(
-        "    \"coupled_max_norm_err\": {},\n",
-        fmt_f64(part_e.coupled_max_norm_err)
-    ));
-    s.push_str(&format!(
-        "    \"t_hold_beats\": {},\n",
-        part_e.t_hold_beats
-    ));
-    s.push_str(&format!(
-        "    \"confined_alpha\": {},\n",
-        fmt_f64(part_e.confined_alpha)
-    ));
-    s.push_str(&format!(
-        "    \"confined_carrier_retention_t_hold\": {},\n",
-        fmt_f64(part_e.confined_carrier_retention_t_hold)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_action_ideal_circuit\": {},\n",
-        fmt_f64(part_e.delta_p_action_ideal_circuit)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_action_confined_open_sink\": {},\n",
-        fmt_f64(part_e.delta_p_action_confined_open_sink)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_action_zero_memory_control\": {},\n",
-        fmt_f64(part_e.delta_p_action_zero_memory_control)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_action_unconfined_alpha0\": {},\n",
-        fmt_f64(part_e.delta_p_action_unconfined_alpha0)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_action_closed_sink_backflow\": {},\n",
-        fmt_f64(part_e.delta_p_action_closed_sink_backflow)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_open_window_6_14_mean\": {},\n",
-        fmt_f64(part_e.delta_p_open_window_6_14_mean)
-    ));
-    s.push_str(&format!(
-        "    \"delta_p_closed_window_6_14_mean\": {},\n",
-        fmt_f64(part_e.delta_p_closed_window_6_14_mean)
-    ));
-    s.push_str(&format!(
-        "    \"wake_vented_b1_t1\": {},\n",
-        fmt_f64(part_e.wake_vented_b1_t1)
-    ));
-    s.push_str(&format!(
-        "    \"wake_vented_b2_t2\": {},\n",
-        fmt_f64(part_e.wake_vented_b2_t2)
-    ));
-    s.push_str(&format!(
-        "    \"wake_vented_b3_t3\": {},\n",
-        fmt_f64(part_e.wake_vented_b3_t3)
-    ));
-    s.push_str(&format!(
-        "    \"wake_return_prob_t4_to_t40_max\": {},\n",
-        fmt_f64(part_e.wake_return_prob_t4_to_t40_max)
-    ));
-    s.push_str(&format!(
-        "    \"closed_sink_return_prob_max\": {}\n",
-        fmt_f64(part_e.closed_sink_return_prob_max)
-    ));
-    s.push_str("  },\n");
-
-    // Epistemic ledger (candid Tier A/B true, ALL Tier C open flags strictly false!)
-    s.push_str("  \"epistemic_ledger\": {\n");
-    s.push_str("    \"tier_b_proposed_extension_u_star_carrier_verified\": true,\n");
-    s.push_str("    \"zero_external_qec_skin_confining_bag_verified\": true,\n");
-    s.push_str("    \"sustained_c_odd_cycle_vs_phi0_control_verified\": true,\n");
-    s.push_str("    \"wilson_loop_memory_counterfactual_unitary_verified\": true,\n");
-    s.push_str("    \"delta27_freezing_vs_lps_escape_verified\": true,\n");
-    s.push_str("    \"zero_link_bare_u_obstruction_explicitly_preserved\": true,\n");
-    s.push_str("    \"unmodified_zero_link_bare_u_persistent_carrier_closed\": false,\n");
-    s.push_str("    \"spontaneous_thermal_nucleation_from_cold_vacuum_closed\": false,\n");
-    s.push_str("    \"continuum_beta_infinity_yang_mills_scaling_closed\": false,\n");
-    s.push_str("    \"macroscopic_self_assembly_without_initial_loop_closed\": false\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-
+    let doc = json!({
+        "schema": "linked-qca-persistent-carrier-v1",
+        "mode": mode.as_str(),
+        "splitmix64_seed": SEED_HEX,
+        "wall_time_seconds": wall_s,
+        "model_status": "Tier B Proposed Extension U_*^{3x2} (NOT unmodified 0-link bare U)",
+        "part_a_bare_u_negative_control": {
+            "n_docks_b2": part_a.n_docks_b2,
+            "shells_b2": part_a.shells_b2,
+            "cusp_shells": part_a.cusp_shells,
+            "s1_outward_frac": part_a.s1_outward_frac,
+            "s2_escape_frac": part_a.s2_escape_frac,
+            "c_t0": part_a.c_t0,
+            "c_t1": part_a.c_t1,
+            "c_t2": part_a.c_t2,
+            "c_t20": part_a.c_t20,
+            "c_t40": part_a.c_t40,
+            "c_b1_t2": part_a.c_b1_t2,
+            "c_b1_t40": part_a.c_b1_t40,
+            "c_mean_1_40": part_a.c_mean_1_40,
+            "v_odd_lin_t0": part_a.v_odd_lin_t0,
+            "v_odd_lin_t1": part_a.v_odd_lin_t1,
+            "v_odd_lin_t2": part_a.v_odd_lin_t2,
+            "v_odd_lin_beat2_drop_ratio": part_a.v_odd_lin_beat2_drop_ratio,
+            "v_odd_lin_mean_1_40": part_a.v_odd_lin_mean_1_40,
+            "v_odd_lin_abs_mean_1_40": part_a.v_odd_lin_abs_mean_1_40,
+            "slot_orientation_c_flip_max_err": part_a.slot_orientation_c_flip_max_err,
+            "bare_u_phi_odd_flip_status": "N/A (no C-odd phase parameter in unmodified bare U)",
+            "four_vibe_quartic_t2": part_a.four_vibe_quartic_t2,
+            "four_vibe_quartic_beat2_drop_ratio": part_a.four_vibe_quartic_beat2_drop_ratio,
+            "four_vibe_quartic_mean_1_40": part_a.four_vibe_quartic_mean_1_40,
+        },
+        "part_b_link_qca_comparison": {
+            "action_convention": "(beta / 3) Re Tr(W) harmonized across octahedral character expansion and D4/3D4 Monte Carlo",
+            "octahedral_gauge_checks": {
+                "scope": "static_classical_background_1p_covariant_transport",
+                "vertices": 6,
+                "edges": 12,
+                "faces": 8,
+                "euler_char": 2,
+                "delta27_unit_err": part_b.delta27_unit_err,
+                "delta27_gauss_err": part_b.delta27_gauss_err,
+                "delta27_bianchi_err": part_b.delta27_bianchi_err,
+                "lps_s5_unit_err": part_b.lps_s5_unit_err,
+                "lps_s5_gauss_err": part_b.lps_s5_gauss_err,
+                "lps_s5_bianchi_err": part_b.lps_s5_bianchi_err,
+                "lps_s13_unit_err": part_b.lps_s13_unit_err,
+                "lps_s13_gauss_err": part_b.lps_s13_gauss_err,
+                "lps_s13_bianchi_err": part_b.lps_s13_bianchi_err,
+                "broken_link_gauss_err": part_b.broken_link_gauss_err,
+            },
+            "octahedral_character_delta27": {
+                "action_convention": "(beta / 3) Re Tr(W)",
+                "betas": part_b.oct_char_betas,
+                "plaq": part_b.oct_char_d27_plaq,
+                "cv": part_b.oct_char_d27_cv,
+                "single_plaq_defect_prob": part_b.oct_char_d27_defect,
+            },
+            "d4_mod3_freezing_vs_lps_escape": {
+                "action_convention": "(beta / 3) Re Tr(W)",
+                "vertices": 81,
+                "edges": 972,
+                "faces": 2592,
+                "triangles_per_edge": 8,
+                "mc_n_therm": part_b.mc_n_therm,
+                "mc_n_meas": part_b.mc_n_meas,
+                "mc_n_jackknife_blocks": part_b.mc_n_jackknife_blocks,
+                "delta27_beta_f_peak": part_b.delta27_beta_f_peak,
+                "delta27_max_jump": part_b.delta27_max_jump,
+                "delta27_max_hysteresis": part_b.delta27_max_hysteresis,
+                "delta27_beta4_plaq": part_b.delta27_beta4_plaq,
+                "delta27_beta4_se": part_b.delta27_beta4_se,
+                "su3_haar_beta4_plaq": part_b.su3_haar_beta4_plaq,
+                "su3_haar_beta4_se": part_b.su3_haar_beta4_se,
+                "lps_s5_beta4_plaq": part_b.lps_s5_beta4_plaq,
+                "lps_s5_beta4_se": part_b.lps_s5_beta4_se,
+                "lps_s13_beta4_plaq": part_b.lps_s13_beta4_plaq,
+                "lps_s13_beta4_se": part_b.lps_s13_beta4_se,
+                "lps_s5_max_dev_ge4": part_b.lps_s5_max_dev_ge4,
+                "lps_s13_max_dev_ge4": part_b.lps_s13_max_dev_ge4,
+                "rows": part_b.freezing_rows,
+            },
+        },
+        "part_c_confining_flux_bag_carrier": {
+            "proxy_scope": "effective_1d_radial_flux_string_proxy_no_dynamical_gauge_links",
+            "dynamical_gauge_links_in_bag_chain": false,
+            "r_max": R_MAX,
+            "n_beats": N_BEATS,
+            "external_qec_skin_used": false,
+            "kappa_portal": KAPPA_PORTAL,
+            "kappa_bulk": KAPPA_BULK,
+            "sigma_e_su3": SIGMA_E_SU3,
+            "split_step_unitarity_err": bag_unit_err,
+            "alpha_scan": alpha_rows,
+            "uniform_hopping_control": {
+                "kappa_portal": 1.0,
+                "kappa_bulk": 1.0,
+                "rows": uniform_hopping_rows,
+            },
+            "hyperbolic_branching_controls": {
+                "geometry": "{3,4,3,4}_symmetric_shell_tree_18_out_1_in_and_18_19_walk",
+                "tree_j_base": kesten_j_base,
+                "tree_kappa_portal_sqrt24": hyp_kappa_portal,
+                "tree_kappa_bulk_sqrt18": hyp_kappa_bulk,
+                "kesten_alpha_crit": kesten_alpha_crit,
+                "tree_shell_scan": hyperbolic_tree_rows,
+                "tree_cayley_bound_checks": hyperbolic_tree_cayley,
+                "walk_18_19_note": "negative_floquet_control_ballistic_shift_without_energy_gap_does_not_confine",
+                "walk_18_19_scan": hyperbolic_walk_rows,
+            },
+            "delta27_casimir_alpha_1p5": d27_bag_row,
+            "cayley_energy_bound_checks": cayley_checks,
+        },
+        "part_d_c_odd_valence_cycle": {
+            "comparison_observable": "matched_linear_O_p0_1_v_odd_on_dock0",
+            "bare_u_phi_odd_flip_status": "N/A (no C-odd phase parameter in unmodified bare U)",
+            "confined_alpha": part_d.confined_alpha,
+            "phi_odd": part_d.phi_odd,
+            "beta_mix": part_d.beta_mix,
+            "confined_cycle_mean_1_40": part_d.confined_cycle_mean_1_40,
+            "confined_min_v_odd_1_40": part_d.confined_min_v_odd_1_40,
+            "confined_max_v_odd_1_40": part_d.confined_max_v_odd_1_40,
+            "confined_c_flip_max_err": part_d.confined_c_flip_max_err,
+            "c_symmetric_phi0_cycle_mean": part_d.c_symmetric_phi0_cycle_mean,
+            "c_symmetric_phi0_max_abs": part_d.c_symmetric_phi0_max_abs,
+            "unconfined_alpha0_cycle_mean": part_d.unconfined_alpha0_cycle_mean,
+            "bare_u_linear_envelope_mean_1_40": part_d.bare_u_linear_envelope_mean_1_40,
+            "bare_u_linear_v_odd_abs_mean_1_40": part_d.bare_u_linear_v_odd_abs_mean_1_40,
+            "bare_u_slot_c_flip_max_err": part_d.bare_u_slot_c_flip_max_err,
+            "confined_over_unconfined_ratio": part_d.confined_over_unconfined_ratio,
+            "confined_over_bare_linear_envelope_ratio": part_d.confined_over_bare_linear_envelope_ratio,
+            "confined_over_bare_linear_v_odd_abs_ratio": part_d.confined_over_bare_linear_v_odd_abs_ratio,
+            "decoupled_analytic_omega_eff": part_d.decoupled_analytic_omega_eff,
+            "decoupled_analytic_amp_2nxnz": part_d.decoupled_analytic_amp_2nxnz,
+            "decoupled_exact_40beat_mean": part_d.decoupled_exact_40beat_mean,
+            "decoupled_formula_max_err": part_d.decoupled_formula_max_err,
+            "confined_v_odd_series": part_d.confined_v_odd_series,
+        },
+        "part_e_memory_counterfactual_action": {
+            "coupled_circuit_model": "genuine_coupled_multibeat_unitary_Hbag_Hmem_Hact_Hwake_reduced_trace_distance",
+            "wilson_center_gauge_inv_max_err": part_e.wilson_center_gauge_inv_max_err,
+            "circuit_dim": part_e.circuit_dim,
+            "global_unitarity_err": part_e.global_unitarity_err,
+            "coupled_hold_dim": part_e.coupled_hold_dim,
+            "coupled_joint_dim_with_act": part_e.coupled_joint_dim_with_act,
+            "coupled_dense_144_unitarity_err": part_e.coupled_dense_144_unitarity_err,
+            "coupled_roundtrip_inv_err": part_e.coupled_roundtrip_inv_err,
+            "coupled_max_norm_err": part_e.coupled_max_norm_err,
+            "t_hold_beats": part_e.t_hold_beats,
+            "confined_alpha": part_e.confined_alpha,
+            "confined_carrier_retention_t_hold": part_e.confined_carrier_retention_t_hold,
+            "delta_p_action_ideal_circuit": part_e.delta_p_action_ideal_circuit,
+            "delta_p_action_confined_open_sink": part_e.delta_p_action_confined_open_sink,
+            "delta_p_action_zero_memory_control": part_e.delta_p_action_zero_memory_control,
+            "delta_p_action_unconfined_alpha0": part_e.delta_p_action_unconfined_alpha0,
+            "delta_p_action_closed_sink_backflow": part_e.delta_p_action_closed_sink_backflow,
+            "delta_p_open_window_6_14_mean": part_e.delta_p_open_window_6_14_mean,
+            "delta_p_closed_window_6_14_mean": part_e.delta_p_closed_window_6_14_mean,
+            "wake_vented_b1_t1": part_e.wake_vented_b1_t1,
+            "wake_vented_b2_t2": part_e.wake_vented_b2_t2,
+            "wake_vented_b3_t3": part_e.wake_vented_b3_t3,
+            "wake_return_prob_t4_to_t40_max": part_e.wake_return_prob_t4_to_t40_max,
+            "closed_sink_return_prob_max": part_e.closed_sink_return_prob_max,
+        },
+        "epistemic_ledger": {
+            "tier_b_proposed_extension_u_star_carrier_verified": true,
+            "zero_external_qec_skin_confining_bag_verified": true,
+            "sustained_c_odd_cycle_vs_phi0_control_verified": true,
+            "wilson_loop_memory_counterfactual_unitary_verified": true,
+            "delta27_freezing_vs_lps_escape_verified": true,
+            "zero_link_bare_u_obstruction_explicitly_preserved": true,
+            "unmodified_zero_link_bare_u_persistent_carrier_closed": false,
+            "spontaneous_thermal_nucleation_from_cold_vacuum_closed": false,
+            "continuum_beta_infinity_yang_mills_scaling_closed": false,
+            "macroscopic_self_assembly_without_initial_loop_closed": false,
+        },
+    });
+    let s = to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed");
     let mut file = File::create(path).expect("create JSON output file");
     file.write_all(s.as_bytes()).expect("write JSON output");
 }

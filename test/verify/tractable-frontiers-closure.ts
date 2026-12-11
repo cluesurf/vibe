@@ -16,6 +16,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -605,36 +606,8 @@ function stripLeanCommentsStringAware(src: string): string {
   return out
 }
 
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split(/\r?\n/)
-  let activeDepSection: string | null = null
-  for (const rawLine of lines) {
-    const stripped = rawLine.replace(/#.*$/, '').trim()
-    if (stripped.length === 0) continue
-    const sectionMatch = /^\[([^\]]+)\]$/.exec(stripped)
-    if (sectionMatch) {
-      const name = sectionMatch[1]!.trim()
-      if (
-        name === 'dependencies' ||
-        name === 'dev-dependencies' ||
-        name === 'build-dependencies' ||
-        name.startsWith('dependencies.') ||
-        name.startsWith('dev-dependencies.') ||
-        name.startsWith('build-dependencies.')
-      ) {
-        activeDepSection = name
-      } else {
-        activeDepSection = null
-      }
-      continue
-    }
-    if (activeDepSection !== null) {
-      assert(
-        false,
-        `External dependency entry forbidden in Cargo.toml [${activeDepSection}]: ${stripped}`,
-      )
-    }
-  }
+function assertCargoCuratedDeps(cargoRaw: string): void {
+  assertCuratedRustCargoToml(cargoRaw, 'tractable-frontiers-rust/Cargo.toml')
 }
 
 // =================================================================================================
@@ -1177,8 +1150,8 @@ function main(): void {
       }
     }
 
-    // 2. Cargo zero external dependencies & Rust zero PRNG audit
-    assertCargoZeroExternalDeps(cargoRaw)
+    // 2. Cargo curated standard dependencies & Rust zero PRNG audit
+    assertCargoCuratedDeps(cargoRaw)
     const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
       ['splitmix', new RegExp('Split' + 'Mix', 'i')],
       ['xorshift', new RegExp('Xor' + 'Shift', 'i')],
@@ -1248,9 +1221,9 @@ function main(): void {
     recordGate(
       'TFC-G6',
       'Hygiene/Tier C',
-      'Lean 4.35.0 Static Audit, Zero-PRNG/Deps, Open-Source Hygiene (5 Files) & Budgets',
+      'Lean 4.35.0 Static Audit, Curated-Deps/Zero-PRNG, Open-Source Hygiene (5 Files) & Budgets',
       true,
-      `${leanPresent ? '6/6 headline theorems + balanced namespaces, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, 0 Rust deps, 0 PRNG, 0 hygiene leaks across ${scannedFiles.length} files, 5/5 Tier-C open, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
+      `${leanPresent ? '6/6 headline theorems + balanced namespaces, 0 forbidden Lean tokens' : 'paired legacy Lean wrapper retired during five-seat rigor audit (numeric/Rust gates active)'}, curated Rust Cargo deps, 0 PRNG, 0 hygiene leaks across ${scannedFiles.length} files, 5/5 Tier-C open, wall=${wallMs.toFixed(0)} ms (<5000 ms), RSS=${rssMb.toFixed(1)} MB (<128 MB)`,
     )
   }
 

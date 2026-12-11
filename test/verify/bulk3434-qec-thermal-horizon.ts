@@ -57,6 +57,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2370,24 +2371,8 @@ function gate5EpistemicScopeAndNumericIntegrity(art: RustArtifact, rawJson: stri
 }
 
 // =================================================================================================
-// GATE 6: STATIC LEAN 4.35.0 AUDIT, ZERO-DEP CARGO, ZERO-PRNG RUST, HYGIENE & BUDGETS
+// GATE 6: STATIC LEAN 4.35.0 AUDIT, CURATED-DEP CARGO, ZERO-PRNG RUST, HYGIENE & BUDGETS
 // =================================================================================================
-
-function assertCargoZeroExternalDeps(cargoRaw: string): void {
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.replace(/#.*$/, '').trim()
-    if (line.length === 0) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:dev-|build-)?dependencies(?:\.[^\]]+)?\]$/i.test(line)
-      continue
-    }
-    if (inDeps) {
-      throw new Error(`FAIL-CLOSED ASSERTION FAILED: External Cargo dependency forbidden: ${line}`)
-    }
-  }
-}
 
 function stripLeanComments(src: string): string {
   let out = ''
@@ -2514,14 +2499,14 @@ function gate6LeanRustHygieneAndBudgets(rawArtifact: string, artifactPath: strin
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
 
-  // 2. Zero-dep Cargo.toml & zero-PRNG Rust audit
+  // 2. Curated-dep Cargo.toml & zero-PRNG Rust audit
   assert(existsSync(CARGO_TOML_PATH) && statSync(CARGO_TOML_PATH).isFile(), `Missing ${CARGO_TOML_PATH}`)
   assert(existsSync(RUST_SOURCE_PATH) && statSync(RUST_SOURCE_PATH).isFile(), `Missing ${RUST_SOURCE_PATH}`)
   const cargoRaw = readFileSync(CARGO_TOML_PATH, 'utf8')
   const rustRaw = readFileSync(RUST_SOURCE_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertCargoZeroExternalDeps(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, 'bulk3434-qec-thermal-horizon-rust/Cargo.toml')
   const forbiddenPrng: readonly (readonly [string, RegExp])[] = [
     ['splitmix', new RegExp('Split' + 'Mix', 'i')],
     ['xorshift', new RegExp('Xor' + 'Shift', 'i')],
@@ -2609,9 +2594,9 @@ function gate6LeanRustHygieneAndBudgets(rawArtifact: string, artifactPath: strin
   recordGate(
     'BHT-G6',
     'Tier A/C',
-    'Static Lean 4.35.0 audit (6 theorems), zero-dep Cargo, zero-PRNG Rust, hygiene & budgets',
+    'Static Lean 4.35.0 audit (6 theorems), curated-dep Cargo, zero-PRNG Rust, hygiene & budgets',
     true,
-    `6/6 pure-ASCII headline theorems (thm_bht_*), 4/4 Vibe.Base imports active, 0 forbidden Lean tokens, 0 if_pos/if_neg, 0 Cargo deps, 0 PRNG, 0 hygiene leaks across ${scannedFiles.length} artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
+    `6/6 pure-ASCII headline theorems (thm_bht_*), 4/4 Vibe.Base imports active, 0 forbidden Lean tokens, 0 if_pos/if_neg, curated Cargo deps, 0 PRNG, 0 hygiene leaks across ${scannedFiles.length} artifacts, wall=${wallMs.toFixed(0)} ms (<5000 ms), peakRSS=${peakRssMb.toFixed(1)} MB (<256 MB)`,
     t0,
   )
 }

@@ -1,5 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::{json, Value};
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -7,80 +14,44 @@ use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. JSON FORMATTING & COMPLEX NUMBERS (ZERO EXTERNAL CRATES, ZERO PRNGS)
+// 0. COMPLEX NUMBERS (BACKED BY num_complex::Complex64, ZERO PRNGS)
 // =================================================================================================
 
-#[inline]
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        return "0.0".to_string();
-    }
-    let clean = if v.abs() < 1e-300 { 0.0 } else { v };
-    format!("{:.12e}", clean)
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::new(theta.cos(), theta.sin())
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm_sqr()
     }
 }
 
@@ -2640,32 +2611,13 @@ fn run_graphene_horosphere_hydro(is_full: bool) -> GrapheneHydroResult {
 // =================================================================================================
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut is_full = true;
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => is_full = false,
-            "--full" => is_full = true,
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let out_file = out_path.unwrap_or_else(|| {
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results.json")
-    });
+    // Supports --mode smoke|full, --smoke, --full, and --out <path>.
+    let args = RunArgs::parse();
+    let is_full = !args.is_smoke(false);
+    let out_file = args
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results.json"));
 
     let t0 = Instant::now();
     let qec = run_qec_counting_signature_benchmark(is_full);
@@ -2741,389 +2693,252 @@ fn main() {
     let all_passed = qec_ok && cas_ok && sf_ok && gr_ok;
 
     // Emit clean deterministic JSON
-    let mut json = String::with_capacity(32768);
-    json.push_str("{\n");
-    json.push_str("  \"schema\": \"vibe.counting_signature_casimir_superfluid.v1\",\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", if is_full { "full" } else { "smoke" }));
-    json.push_str(&format!("  \"elapsed_s\": {},\n", fmt_f64(elapsed_s)));
-    json.push_str(&format!(
-        "  \"timings_s\": {{\"qec\": {}, \"casimir\": {}, \"superfluid\": {}, \"graphene_hydro\": {}}},\n",
-        fmt_f64(t_qec),
-        fmt_f64(t_cas),
-        fmt_f64(t_sf),
-        fmt_f64(t_gr)
-    ));
-    json.push_str(&format!(
-        "  \"self_checks\": {{\"qec_ok\": {}, \"casimir_ok\": {}, \"superfluid_ok\": {}, \"graphene_hydro_ok\": {}, \"all_passed\": {}}},\n",
-        qec_ok, cas_ok, sf_ok, gr_ok, all_passed
-    ));
-
-    // Section 1: QEC Counting Signature
-    json.push_str("  \"qec_counting_signature\": {\n");
-    json.push_str(&format!("    \"hc24_rank\": {},\n", qec.hc24_rank));
-    json.push_str(&format!("    \"hc24_isotropy_errs\": {},\n", qec.hc24_isotropy_errs));
-    json.push_str(&format!(
-        "    \"hc24_w1_w2_full_pauli_collisions\": {},\n",
-        qec.hc24_w1_w2_full_pauli_collisions
-    ));
-    json.push_str(&format!(
-        "    \"hc24_w1_to_w3_z_logical_collisions\": {},\n",
-        qec.hc24_w1_to_w3_z_logical_collisions
-    ));
-    json.push_str(&format!(
-        "    \"hc24_w1_to_w3_z_stabilizer_degeneracies\": {},\n",
-        qec.hc24_w1_to_w3_z_stabilizer_degeneracies
-    ));
-    json.push_str(&format!("    \"hc24_w4_z_fail_count\": {},\n", qec.hc24_w4_z_fail_count));
-    json.push_str(&format!("    \"hc24_w4_z_total_count\": {},\n", qec.hc24_w4_z_total_count));
-    json.push_str(&format!("    \"surf_d3_w2_fail\": {},\n", qec.surf_d3_w2_fail));
-    json.push_str(&format!("    \"surf_d5_w3_fail\": {},\n", qec.surf_d5_w3_fail));
-    json.push_str(&format!("    \"surf_d7_w4_fail\": {},\n", qec.surf_d7_w4_fail));
-    json.push_str(&format!("    \"shuffled_d5_w1_fail\": {},\n", qec.shuffled_d5_w1_fail));
-    json.push_str(&format!("    \"shuffled_d5_w2_fail\": {},\n", qec.shuffled_d5_w2_fail));
-    json.push_str(&format!("    \"d_eff_hc24\": {},\n", fmt_f64(qec.d_eff_hc24)));
-    json.push_str(&format!(
-        "    \"d_eff_b2_indep_cell_proxy\": {},\n",
-        fmt_f64(qec.d_eff_b2_indep_cell_proxy)
-    ));
-    json.push_str("    \"b2_proxy_note\": \"Analytic independent-cell rate-normalized proxy calibrated from hcBulk23 weight-4 fraction (not a simulated full B2 decoder)\",\n");
-    json.push_str("    \"counting_grid_epistemic_tier\": \"tier_c_phenomenological_protocol\",\n");
-    json.push_str(&format!("    \"d_eff_surf_d3\": {},\n", fmt_f64(qec.d_eff_surf_d3)));
-    json.push_str(&format!("    \"d_eff_surf_d5\": {},\n", fmt_f64(qec.d_eff_surf_d5)));
-    json.push_str(&format!("    \"d_eff_surf_d7\": {},\n", fmt_f64(qec.d_eff_surf_d7)));
-    json.push_str(&format!(
-        "    \"d_eff_shuffled_ctrl\": {},\n",
-        fmt_f64(qec.d_eff_shuffled_ctrl)
-    ));
-    json.push_str(&format!(
-        "    \"crossover_p_hc24_vs_d3\": {},\n",
-        fmt_f64(qec.crossover_p_hc24_vs_d3)
-    ));
-    json.push_str(&format!(
-        "    \"crossover_p_hc24_vs_d5\": {},\n",
-        fmt_f64(qec.crossover_p_hc24_vs_d5)
-    ));
-    json.push_str(&format!("    \"counting_delta0\": {},\n", fmt_f64(qec.counting_delta0)));
-    json.push_str(&format!(
-        "    \"did_num_contrast_hc24\": {},\n",
-        fmt_f64(qec.did_num_contrast_hc24)
-    ));
-    json.push_str(&format!(
-        "    \"did_amp_contrast_hc24\": {},\n",
-        fmt_f64(qec.did_amp_contrast_hc24)
-    ));
-    json.push_str(&format!(
-        "    \"did_qm_num_contrast\": {},\n",
-        fmt_f64(qec.did_qm_num_contrast)
-    ));
-    json.push_str(&format!(
-        "    \"snr_hc24_vs_d3_at_p01\": {},\n",
-        fmt_f64(qec.snr_hc24_vs_d3_at_p01)
-    ));
-    json.push_str("    \"curve\": [\n");
-    for (idx, c) in qec.curve.iter().enumerate() {
-        let comma = if idx + 1 < qec.curve.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"p\": {}, \"pl_hc24\": {}, \"pl_b2_indep_cell_proxy\": {}, \"pl_surf_d3\": {}, \"pl_surf_d5\": {}, \"pl_surf_d7\": {}, \"pl_surf_d7_w4_lower\": {}, \"pl_shuffled_ctrl\": {}}}{}\n",
-            fmt_f64(c.p),
-            fmt_f64(c.pl_hc24),
-            fmt_f64(c.pl_b2_indep_cell_proxy),
-            fmt_f64(c.pl_surf_d3),
-            fmt_f64(c.pl_surf_d5),
-            fmt_f64(c.pl_surf_d7),
-            fmt_f64(c.pl_surf_d7_w4_lower),
-            fmt_f64(c.pl_shuffled_ctrl),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"counting_grid\": [\n");
-    for (idx, g) in qec.counting_grid.iter().enumerate() {
-        let comma = if idx + 1 < qec.counting_grid.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"excitation_n\": {}, \"amp_label\": \"{}\", \"p\": {}, \"r_qm_d3\": {}, \"r_qm_hc24\": {}, \"r_count_d3\": {}, \"r_count_hc24\": {}}}{}\n",
-            g.excitation_n,
-            g.amp_label,
-            fmt_f64(g.p),
-            fmt_f64(g.r_qm_d3),
-            fmt_f64(g.r_qm_hc24),
-            fmt_f64(g.r_count_d3),
-            fmt_f64(g.r_count_hc24),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 2: Casimir
-    json.push_str("  \"casimir_434\": {\n");
-    json.push_str(&format!("    \"exact_c1_dirichlet\": {},\n", fmt_f64(cas.exact_c1_dirichlet)));
-    json.push_str(&format!("    \"exact_c3_periodic\": {},\n", fmt_f64(cas.exact_c3_periodic)));
-    json.push_str(&format!(
-        "    \"exact_c3_dirichlet_scalar\": {},\n",
-        fmt_f64(cas.exact_c3_dirichlet_scalar)
-    ));
-    json.push_str(&format!(
-        "    \"exact_c3_dirichlet_em\": {},\n",
-        fmt_f64(cas.exact_c3_dirichlet_em)
-    ));
-    json.push_str(&format!(
-        "    \"exact_ap_over_p_3d\": {},\n",
-        fmt_f64(cas.exact_ap_over_p_3d)
-    ));
-    json.push_str(&format!("    \"best_l\": {},\n", cas.best_l));
-    json.push_str(&format!(
-        "    \"rel_err_1d_dirichlet\": {},\n",
-        fmt_f64(cas.rel_err_1d_dirichlet)
-    ));
-    json.push_str(&format!(
-        "    \"rel_err_3d_dirichlet_scalar\": {},\n",
-        fmt_f64(cas.rel_err_3d_dirichlet_scalar)
-    ));
-    json.push_str(&format!(
-        "    \"rel_err_3d_dirichlet_em\": {},\n",
-        fmt_f64(cas.rel_err_3d_dirichlet_em)
-    ));
-    json.push_str(&format!(
-        "    \"rel_err_3d_ap_ratio\": {},\n",
-        fmt_f64(cas.rel_err_3d_ap_ratio)
-    ));
-    json.push_str(&format!("    \"max_partition_err\": {},\n", fmt_f64(cas.max_partition_err)));
-    json.push_str(&format!("    \"max_te_tm_diff\": {},\n", fmt_f64(cas.max_te_tm_diff)));
-    json.push_str(&format!(
-        "    \"uv_regulator_spread_pct\": {},\n",
-        fmt_f64(cas.uv_regulator_spread_pct)
-    ));
-    json.push_str("    \"slabs\": [\n");
-    for (idx, r) in cas.rows.iter().enumerate() {
-        let comma = if idx + 1 < cas.rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"l\": {}, \"e_1d_dirichlet\": {}, \"c_1d_dirichlet\": {}, \"e_1d_periodic\": {}, \"e_1d_antiperiodic\": {}, \"e_2d_dirichlet\": {}, \"c_2d_dirichlet\": {}, \"e_3d_periodic\": {}, \"e_3d_antiperiodic\": {}, \"e_3d_dirichlet_scalar\": {}, \"e_3d_neumann_tm\": {}, \"e_3d_dirichlet_em\": {}, \"c_3d_periodic\": {}, \"c_3d_dirichlet_scalar\": {}, \"c_3d_dirichlet_em\": {}, \"ap_over_p_ratio_3d\": {}, \"partition_err_3d\": {}, \"te_tm_diff_3d\": {}}}{}\n",
-            r.l,
-            fmt_f64(r.e_1d_dirichlet),
-            fmt_f64(r.c_1d_dirichlet),
-            fmt_f64(r.e_1d_periodic),
-            fmt_f64(r.e_1d_antiperiodic),
-            fmt_f64(r.e_2d_dirichlet),
-            fmt_f64(r.c_2d_dirichlet),
-            fmt_f64(r.e_3d_periodic),
-            fmt_f64(r.e_3d_antiperiodic),
-            fmt_f64(r.e_3d_dirichlet_scalar),
-            fmt_f64(r.e_3d_neumann_tm),
-            fmt_f64(r.e_3d_dirichlet_em),
-            fmt_f64(r.c_3d_periodic),
-            fmt_f64(r.c_3d_dirichlet_scalar),
-            fmt_f64(r.c_3d_dirichlet_em),
-            fmt_f64(r.ap_over_p_ratio_3d),
-            fmt_f64(r.partition_err_3d),
-            fmt_f64(r.te_tm_diff_3d),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"uv_sweep\": [\n");
-    for (idx, u) in cas.uv_sweep.iter().enumerate() {
-        let comma = if idx + 1 < cas.uv_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"eps\": {}, \"l\": {}, \"c_3d_dirichlet_scalar\": {}, \"c_3d_dirichlet_em\": {}, \"ap_over_p_ratio_3d\": {}, \"partition_err_3d\": {}}}{}\n",
-            fmt_f64(u.eps),
-            u.l,
-            fmt_f64(u.c_3d_dirichlet_scalar),
-            fmt_f64(u.c_3d_dirichlet_em),
-            fmt_f64(u.ap_over_p_ratio_3d),
-            fmt_f64(u.partition_err_3d),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 3: Superfluid
-    json.push_str("  \"superfluid_434\": {\n");
-    json.push_str(&format!(
-        "    \"grid_size\": [{}, {}, {}],\n",
-        sf.grid_size[0], sf.grid_size[1], sf.grid_size[2]
-    ));
-    json.push_str(&format!("    \"c_s_exact\": {},\n", fmt_f64(sf.c_s_exact)));
-    json.push_str(&format!("    \"c_s_measured_m1\": {},\n", fmt_f64(sf.c_s_measured_m1)));
-    json.push_str(&format!(
-        "    \"max_phonon_rel_err\": {},\n",
-        fmt_f64(sf.max_phonon_rel_err)
-    ));
-    json.push_str(&format!(
-        "    \"max_ideal_g0_rel_err\": {},\n",
-        fmt_f64(sf.max_ideal_g0_rel_err)
-    ));
-    json.push_str(&format!(
-        "    \"bogoliubov_dispersion_exponent\": {},\n",
-        fmt_f64(sf.bogoliubov_dispersion_exponent)
-    ));
-    json.push_str(&format!(
-        "    \"ideal_g0_dispersion_exponent\": {},\n",
-        fmt_f64(sf.ideal_g0_dispersion_exponent)
-    ));
-    json.push_str(&format!(
-        "    \"ideal_g0_v_over_k_m1\": {},\n",
-        fmt_f64(sf.ideal_g0_v_over_k_m1)
-    ));
-    json.push_str(&format!("    \"vortex_pos_initial\": {},\n", sf.vortex_pos_initial));
-    json.push_str(&format!("    \"vortex_neg_initial\": {},\n", sf.vortex_neg_initial));
-    json.push_str(&format!("    \"vortex_pos_final\": {},\n", sf.vortex_pos_final));
-    json.push_str(&format!("    \"vortex_neg_final\": {},\n", sf.vortex_neg_final));
-    json.push_str(&format!(
-        "    \"vortex_max_quant_err\": {},\n",
-        fmt_f64(sf.vortex_max_quant_err)
-    ));
-    json.push_str(&format!(
-        "    \"vortex_unitary_norm_err\": {},\n",
-        fmt_f64(sf.vortex_unitary_norm_err)
-    ));
-    json.push_str("    \"rho_s_convention\": \"Delta E_3D(phi) = (1/2) rho_s L phi^2 with uniform rho_s = 2 J n_0\",\n");
-    json.push_str("    \"disorder_control_type\": \"pure_aubry_andre_quasiperiodic_no_walls\",\n");
-    json.push_str(&format!("    \"rho_s_superfluid\": {},\n", fmt_f64(sf.rho_s_superfluid)));
-    json.push_str(&format!("    \"rho_s_fit_r2\": {},\n", fmt_f64(sf.rho_s_fit_r2)));
-    json.push_str(&format!(
-        "    \"rho_s_disordered_ctrl\": {},\n",
-        fmt_f64(sf.rho_s_disordered_ctrl)
-    ));
-    json.push_str(&format!("    \"rho_s_ctrl_ratio\": {},\n", fmt_f64(sf.rho_s_ctrl_ratio)));
-    json.push_str(&format!(
-        "    \"fpr_obstacle_v_imp\": {},\n",
-        fmt_f64(sf.fpr_obstacle_v_imp)
-    ));
-    json.push_str("    \"fpr_onset_note\": \"Finite impenetrable obstacle exhibits Frisch-Pomeau-Rica vortex-shedding onset v_c_fpr < c_s, distinct from weak-impurity bulk Landau phonon speed c_s\",\n");
-    json.push_str(&format!("    \"landau_subcrit_v\": {},\n", fmt_f64(sf.landau_subcrit_v)));
-    json.push_str(&format!(
-        "    \"landau_subcrit_vortices\": {},\n",
-        sf.landau_subcrit_vortices
-    ));
-    json.push_str(&format!(
-        "    \"landau_subcrit_drag\": {},\n",
-        fmt_f64(sf.landau_subcrit_drag)
-    ));
-    json.push_str(&format!("    \"landau_supercrit_v\": {},\n", fmt_f64(sf.landau_supercrit_v)));
-    json.push_str(&format!(
-        "    \"landau_supercrit_vortices\": {},\n",
-        sf.landau_supercrit_vortices
-    ));
-    json.push_str(&format!(
-        "    \"landau_supercrit_drag\": {},\n",
-        fmt_f64(sf.landau_supercrit_drag)
-    ));
-    json.push_str(&format!(
-        "    \"landau_drag_ratio\": {},\n",
-        fmt_f64(sf.landau_drag_ratio)
-    ));
-    json.push_str("    \"phonon_modes\": [\n");
-    for (idx, m) in sf.phonon_modes.iter().enumerate() {
-        let comma = if idx + 1 < sf.phonon_modes.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"mode_m\": {}, \"k\": {}, \"omega_measured\": {}, \"omega_bogoliubov\": {}, \"rel_err\": {}, \"omega_over_k\": {}, \"omega_ideal_g0_measured\": {}, \"omega_ideal_g0_exact\": {}}}{}\n",
-            m.mode_m,
-            fmt_f64(m.k),
-            fmt_f64(m.omega_measured),
-            fmt_f64(m.omega_bogoliubov),
-            fmt_f64(m.rel_err),
-            fmt_f64(m.omega_over_k),
-            fmt_f64(m.omega_ideal_g0_measured),
-            fmt_f64(m.omega_ideal_g0_exact),
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"landau_sweep\": [\n");
-    for (idx, l) in sf.landau_sweep.iter().enumerate() {
-        let comma = if idx + 1 < sf.landau_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"v_over_cs\": {}, \"delta_e_drag\": {}, \"vortices_nucleated\": {}, \"max_norm_err\": {}}}{}\n",
-            fmt_f64(l.v_over_cs),
-            fmt_f64(l.delta_e_drag),
-            l.vortices_nucleated,
-            fmt_f64(l.max_norm_err),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    // Section 4: Graphene Horosphere Hydrodynamics
-    json.push_str("  \"graphene_horosphere_hydro\": {\n");
-    json.push_str("    \"eta_over_s_epistemic_tier\": \"tier_c_classical_chapman_enskog_correspondence\",\n");
-    json.push_str("    \"eta_over_s_note\": \"Classical BGK Chapman-Enskog scaling correspondence (nu_lat / c_s compared to 1/(4*pi)); does not derive the quantum holographic KSS bound\",\n");
-    json.push_str(&format!("    \"d4q25_rank4_err\": {},\n", fmt_f64(gr.d4q25_rank4_err)));
-    json.push_str(&format!(
-        "    \"d3q19_proj_rank4_err\": {},\n",
-        fmt_f64(gr.d3q19_proj_rank4_err)
-    ));
-    json.push_str(&format!(
-        "    \"d2q9_proj_rank4_err\": {},\n",
-        fmt_f64(gr.d2q9_proj_rank4_err)
-    ));
-    json.push_str(&format!(
-        "    \"z2_control_rank4_defect\": {},\n",
-        fmt_f64(gr.z2_control_rank4_defect)
-    ));
-    json.push_str(&format!("    \"kss_bound\": {},\n", fmt_f64(gr.kss_bound)));
-    json.push_str(&format!(
-        "    \"tau_kss_threshold\": {},\n",
-        fmt_f64(gr.tau_kss_threshold)
-    ));
-    json.push_str(&format!("    \"d3q19_nu_ce\": {},\n", fmt_f64(gr.d3q19_nu_ce)));
-    json.push_str(&format!("    \"d3q19_nu_axial\": {},\n", fmt_f64(gr.d3q19_nu_axial)));
-    json.push_str(&format!("    \"d3q19_nu_diag\": {},\n", fmt_f64(gr.d3q19_nu_diag)));
-    json.push_str(&format!("    \"d3q19_aniso_rel\": {},\n", fmt_f64(gr.d3q19_aniso_rel)));
-    json.push_str(&format!(
-        "    \"d2q5_ctrl_nu_axial\": {},\n",
-        fmt_f64(gr.d2q5_ctrl_nu_axial)
-    ));
-    json.push_str(&format!(
-        "    \"d2q5_ctrl_nu_diag\": {},\n",
-        fmt_f64(gr.d2q5_ctrl_nu_diag)
-    ));
-    json.push_str(&format!(
-        "    \"d2q5_ctrl_aniso_rel\": {},\n",
-        fmt_f64(gr.d2q5_ctrl_aniso_rel)
-    ));
-    json.push_str("    \"tau_sweep\": [\n");
-    for (idx, r) in gr.tau_sweep.iter().enumerate() {
-        let comma = if idx + 1 < gr.tau_sweep.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"tau\": {}, \"nu_ce\": {}, \"nu_d2q9_axial\": {}, \"nu_d2q9_diag\": {}, \"aniso_d2q9_rel\": {}, \"eta_over_s\": {}, \"eta_over_s_in_kss\": {}, \"above_kss\": {}}}{}\n",
-            fmt_f64(r.tau),
-            fmt_f64(r.nu_ce),
-            fmt_f64(r.nu_d2q9_axial),
-            fmt_f64(r.nu_d2q9_diag),
-            fmt_f64(r.aniso_d2q9_rel),
-            fmt_f64(r.eta_over_s),
-            fmt_f64(r.eta_over_s_in_kss),
-            r.above_kss,
-            comma
-        ));
-    }
-    json.push_str("    ],\n");
-    json.push_str("    \"poiseuille_rows\": [\n");
-    for (idx, p) in gr.poiseuille_rows.iter().enumerate() {
-        let comma = if idx + 1 < gr.poiseuille_rows.len() { "," } else { "" };
-        json.push_str(&format!(
-            "      {{\"width\": {}, \"center_to_mean\": {}, \"kappa_full\": {}, \"parabola_r2\": {}}}{}\n",
-            p.width,
-            fmt_f64(p.center_to_mean),
-            fmt_f64(p.kappa_full),
-            fmt_f64(p.parabola_r2),
-            comma
-        ));
-    }
-    json.push_str("    ]\n");
-    json.push_str("  },\n");
-
-    json.push_str("  \"epistemic_boundaries\": {\n");
-    json.push_str("    \"zero_prng\": true,\n");
-    json.push_str("    \"qec_counting_signature_is_external_experimental_test\": true,\n");
-    json.push_str("    \"casimir_free_field_continuum_matches_lattice_ir\": true,\n");
-    json.push_str("    \"superfluid_gp_mean_field_not_strongly_correlated_he4\": true,\n");
-    json.push_str("    \"graphene_dirac_eta_over_s_uses_chapman_enskog_mapping\": true\n");
-    json.push_str("  }\n");
-    json.push_str("}\n");
+    let qec_curve: Vec<Value> = qec
+        .curve
+        .iter()
+        .map(|c| {
+            json!({
+                "p": c.p,
+                "pl_hc24": c.pl_hc24,
+                "pl_b2_indep_cell_proxy": c.pl_b2_indep_cell_proxy,
+                "pl_surf_d3": c.pl_surf_d3,
+                "pl_surf_d5": c.pl_surf_d5,
+                "pl_surf_d7": c.pl_surf_d7,
+                "pl_surf_d7_w4_lower": c.pl_surf_d7_w4_lower,
+                "pl_shuffled_ctrl": c.pl_shuffled_ctrl,
+            })
+        })
+        .collect();
+    let counting_grid: Vec<Value> = qec
+        .counting_grid
+        .iter()
+        .map(|g| {
+            json!({
+                "excitation_n": g.excitation_n,
+                "amp_label": g.amp_label,
+                "p": g.p,
+                "r_qm_d3": g.r_qm_d3,
+                "r_qm_hc24": g.r_qm_hc24,
+                "r_count_d3": g.r_count_d3,
+                "r_count_hc24": g.r_count_hc24,
+            })
+        })
+        .collect();
+    let qec_json = json!({
+        "hc24_rank": qec.hc24_rank,
+        "hc24_isotropy_errs": qec.hc24_isotropy_errs,
+        "hc24_w1_w2_full_pauli_collisions": qec.hc24_w1_w2_full_pauli_collisions,
+        "hc24_w1_to_w3_z_logical_collisions": qec.hc24_w1_to_w3_z_logical_collisions,
+        "hc24_w1_to_w3_z_stabilizer_degeneracies": qec.hc24_w1_to_w3_z_stabilizer_degeneracies,
+        "hc24_w4_z_fail_count": qec.hc24_w4_z_fail_count,
+        "hc24_w4_z_total_count": qec.hc24_w4_z_total_count,
+        "surf_d3_w2_fail": qec.surf_d3_w2_fail,
+        "surf_d5_w3_fail": qec.surf_d5_w3_fail,
+        "surf_d7_w4_fail": qec.surf_d7_w4_fail,
+        "shuffled_d5_w1_fail": qec.shuffled_d5_w1_fail,
+        "shuffled_d5_w2_fail": qec.shuffled_d5_w2_fail,
+        "d_eff_hc24": qec.d_eff_hc24,
+        "d_eff_b2_indep_cell_proxy": qec.d_eff_b2_indep_cell_proxy,
+        "b2_proxy_note": "Analytic independent-cell rate-normalized proxy calibrated from hcBulk23 weight-4 fraction (not a simulated full B2 decoder)",
+        "counting_grid_epistemic_tier": "tier_c_phenomenological_protocol",
+        "d_eff_surf_d3": qec.d_eff_surf_d3,
+        "d_eff_surf_d5": qec.d_eff_surf_d5,
+        "d_eff_surf_d7": qec.d_eff_surf_d7,
+        "d_eff_shuffled_ctrl": qec.d_eff_shuffled_ctrl,
+        "crossover_p_hc24_vs_d3": qec.crossover_p_hc24_vs_d3,
+        "crossover_p_hc24_vs_d5": qec.crossover_p_hc24_vs_d5,
+        "counting_delta0": qec.counting_delta0,
+        "did_num_contrast_hc24": qec.did_num_contrast_hc24,
+        "did_amp_contrast_hc24": qec.did_amp_contrast_hc24,
+        "did_qm_num_contrast": qec.did_qm_num_contrast,
+        "snr_hc24_vs_d3_at_p01": qec.snr_hc24_vs_d3_at_p01,
+        "curve": qec_curve,
+        "counting_grid": counting_grid,
+    });
+    let cas_slabs: Vec<Value> = cas
+        .rows
+        .iter()
+        .map(|r| {
+            json!({
+                "l": r.l,
+                "e_1d_dirichlet": r.e_1d_dirichlet,
+                "c_1d_dirichlet": r.c_1d_dirichlet,
+                "e_1d_periodic": r.e_1d_periodic,
+                "e_1d_antiperiodic": r.e_1d_antiperiodic,
+                "e_2d_dirichlet": r.e_2d_dirichlet,
+                "c_2d_dirichlet": r.c_2d_dirichlet,
+                "e_3d_periodic": r.e_3d_periodic,
+                "e_3d_antiperiodic": r.e_3d_antiperiodic,
+                "e_3d_dirichlet_scalar": r.e_3d_dirichlet_scalar,
+                "e_3d_neumann_tm": r.e_3d_neumann_tm,
+                "e_3d_dirichlet_em": r.e_3d_dirichlet_em,
+                "c_3d_periodic": r.c_3d_periodic,
+                "c_3d_dirichlet_scalar": r.c_3d_dirichlet_scalar,
+                "c_3d_dirichlet_em": r.c_3d_dirichlet_em,
+                "ap_over_p_ratio_3d": r.ap_over_p_ratio_3d,
+                "partition_err_3d": r.partition_err_3d,
+                "te_tm_diff_3d": r.te_tm_diff_3d,
+            })
+        })
+        .collect();
+    let cas_uv: Vec<Value> = cas
+        .uv_sweep
+        .iter()
+        .map(|u| {
+            json!({
+                "eps": u.eps,
+                "l": u.l,
+                "c_3d_dirichlet_scalar": u.c_3d_dirichlet_scalar,
+                "c_3d_dirichlet_em": u.c_3d_dirichlet_em,
+                "ap_over_p_ratio_3d": u.ap_over_p_ratio_3d,
+                "partition_err_3d": u.partition_err_3d,
+            })
+        })
+        .collect();
+    let cas_json = json!({
+        "exact_c1_dirichlet": cas.exact_c1_dirichlet,
+        "exact_c3_periodic": cas.exact_c3_periodic,
+        "exact_c3_dirichlet_scalar": cas.exact_c3_dirichlet_scalar,
+        "exact_c3_dirichlet_em": cas.exact_c3_dirichlet_em,
+        "exact_ap_over_p_3d": cas.exact_ap_over_p_3d,
+        "best_l": cas.best_l,
+        "rel_err_1d_dirichlet": cas.rel_err_1d_dirichlet,
+        "rel_err_3d_dirichlet_scalar": cas.rel_err_3d_dirichlet_scalar,
+        "rel_err_3d_dirichlet_em": cas.rel_err_3d_dirichlet_em,
+        "rel_err_3d_ap_ratio": cas.rel_err_3d_ap_ratio,
+        "max_partition_err": cas.max_partition_err,
+        "max_te_tm_diff": cas.max_te_tm_diff,
+        "uv_regulator_spread_pct": cas.uv_regulator_spread_pct,
+        "slabs": cas_slabs,
+        "uv_sweep": cas_uv,
+    });
+    let sf_phonons: Vec<Value> = sf
+        .phonon_modes
+        .iter()
+        .map(|m| {
+            json!({
+                "mode_m": m.mode_m,
+                "k": m.k,
+                "omega_measured": m.omega_measured,
+                "omega_bogoliubov": m.omega_bogoliubov,
+                "rel_err": m.rel_err,
+                "omega_over_k": m.omega_over_k,
+                "omega_ideal_g0_measured": m.omega_ideal_g0_measured,
+                "omega_ideal_g0_exact": m.omega_ideal_g0_exact,
+            })
+        })
+        .collect();
+    let sf_landau: Vec<Value> = sf
+        .landau_sweep
+        .iter()
+        .map(|l| {
+            json!({
+                "v_over_cs": l.v_over_cs,
+                "delta_e_drag": l.delta_e_drag,
+                "vortices_nucleated": l.vortices_nucleated,
+                "max_norm_err": l.max_norm_err,
+            })
+        })
+        .collect();
+    let sf_json = json!({
+        "grid_size": sf.grid_size,
+        "c_s_exact": sf.c_s_exact,
+        "c_s_measured_m1": sf.c_s_measured_m1,
+        "max_phonon_rel_err": sf.max_phonon_rel_err,
+        "max_ideal_g0_rel_err": sf.max_ideal_g0_rel_err,
+        "bogoliubov_dispersion_exponent": sf.bogoliubov_dispersion_exponent,
+        "ideal_g0_dispersion_exponent": sf.ideal_g0_dispersion_exponent,
+        "ideal_g0_v_over_k_m1": sf.ideal_g0_v_over_k_m1,
+        "vortex_pos_initial": sf.vortex_pos_initial,
+        "vortex_neg_initial": sf.vortex_neg_initial,
+        "vortex_pos_final": sf.vortex_pos_final,
+        "vortex_neg_final": sf.vortex_neg_final,
+        "vortex_max_quant_err": sf.vortex_max_quant_err,
+        "vortex_unitary_norm_err": sf.vortex_unitary_norm_err,
+        "rho_s_convention": "Delta E_3D(phi) = (1/2) rho_s L phi^2 with uniform rho_s = 2 J n_0",
+        "disorder_control_type": "pure_aubry_andre_quasiperiodic_no_walls",
+        "rho_s_superfluid": sf.rho_s_superfluid,
+        "rho_s_fit_r2": sf.rho_s_fit_r2,
+        "rho_s_disordered_ctrl": sf.rho_s_disordered_ctrl,
+        "rho_s_ctrl_ratio": sf.rho_s_ctrl_ratio,
+        "fpr_obstacle_v_imp": sf.fpr_obstacle_v_imp,
+        "fpr_onset_note": "Finite impenetrable obstacle exhibits Frisch-Pomeau-Rica vortex-shedding onset v_c_fpr < c_s, distinct from weak-impurity bulk Landau phonon speed c_s",
+        "landau_subcrit_v": sf.landau_subcrit_v,
+        "landau_subcrit_vortices": sf.landau_subcrit_vortices,
+        "landau_subcrit_drag": sf.landau_subcrit_drag,
+        "landau_supercrit_v": sf.landau_supercrit_v,
+        "landau_supercrit_vortices": sf.landau_supercrit_vortices,
+        "landau_supercrit_drag": sf.landau_supercrit_drag,
+        "landau_drag_ratio": sf.landau_drag_ratio,
+        "phonon_modes": sf_phonons,
+        "landau_sweep": sf_landau,
+    });
+    let gr_tau: Vec<Value> = gr
+        .tau_sweep
+        .iter()
+        .map(|r| {
+            json!({
+                "tau": r.tau,
+                "nu_ce": r.nu_ce,
+                "nu_d2q9_axial": r.nu_d2q9_axial,
+                "nu_d2q9_diag": r.nu_d2q9_diag,
+                "aniso_d2q9_rel": r.aniso_d2q9_rel,
+                "eta_over_s": r.eta_over_s,
+                "eta_over_s_in_kss": r.eta_over_s_in_kss,
+                "above_kss": r.above_kss,
+            })
+        })
+        .collect();
+    let gr_pois: Vec<Value> = gr
+        .poiseuille_rows
+        .iter()
+        .map(|p| {
+            json!({
+                "width": p.width,
+                "center_to_mean": p.center_to_mean,
+                "kappa_full": p.kappa_full,
+                "parabola_r2": p.parabola_r2,
+            })
+        })
+        .collect();
+    let gr_json = json!({
+        "eta_over_s_epistemic_tier": "tier_c_classical_chapman_enskog_correspondence",
+        "eta_over_s_note": "Classical BGK Chapman-Enskog scaling correspondence (nu_lat / c_s compared to 1/(4*pi)), does not derive the quantum holographic KSS bound",
+        "d4q25_rank4_err": gr.d4q25_rank4_err,
+        "d3q19_proj_rank4_err": gr.d3q19_proj_rank4_err,
+        "d2q9_proj_rank4_err": gr.d2q9_proj_rank4_err,
+        "z2_control_rank4_defect": gr.z2_control_rank4_defect,
+        "kss_bound": gr.kss_bound,
+        "tau_kss_threshold": gr.tau_kss_threshold,
+        "d3q19_nu_ce": gr.d3q19_nu_ce,
+        "d3q19_nu_axial": gr.d3q19_nu_axial,
+        "d3q19_nu_diag": gr.d3q19_nu_diag,
+        "d3q19_aniso_rel": gr.d3q19_aniso_rel,
+        "d2q5_ctrl_nu_axial": gr.d2q5_ctrl_nu_axial,
+        "d2q5_ctrl_nu_diag": gr.d2q5_ctrl_nu_diag,
+        "d2q5_ctrl_aniso_rel": gr.d2q5_ctrl_aniso_rel,
+        "tau_sweep": gr_tau,
+        "poiseuille_rows": gr_pois,
+    });
+    let report = json!({
+        "schema": "vibe.counting_signature_casimir_superfluid.v1",
+        "mode": if is_full { "full" } else { "smoke" },
+        "elapsed_s": elapsed_s,
+        "timings_s": { "qec": t_qec, "casimir": t_cas, "superfluid": t_sf, "graphene_hydro": t_gr },
+        "self_checks": { "qec_ok": qec_ok, "casimir_ok": cas_ok, "superfluid_ok": sf_ok, "graphene_hydro_ok": gr_ok, "all_passed": all_passed },
+        "qec_counting_signature": qec_json,
+        "casimir_434": cas_json,
+        "superfluid_434": sf_json,
+        "graphene_horosphere_hydro": gr_json,
+        "epistemic_boundaries": {
+            "zero_prng": true,
+            "qec_counting_signature_is_external_experimental_test": true,
+            "casimir_free_field_continuum_matches_lattice_ir": true,
+            "superfluid_gp_mean_field_not_strongly_correlated_he4": true,
+            "graphene_dirac_eta_over_s_uses_chapman_enskog_mapping": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     if let Some(parent) = out_file.parent() {
         if !parent.as_os_str().is_empty() {

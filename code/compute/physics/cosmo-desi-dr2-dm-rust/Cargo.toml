@@ -1,12 +1,11 @@
 [package]
 name = "cosmo-desi-dr2-dm-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Connected early-universe cosmology, exact Cobaya DESI DR2 + Planck 2018 dark-energy likelihoods (LambdaCDM, Cheeger HDE, thawing quintessence, interacting bulk-husk exchange, CPL, Everpresent Lambda), LZ-2024-safe dark-matter Boltzmann freeze-out, and {3,4,3,4} omega_log=2.1623 observational bounds"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+serde_json.workspace = true

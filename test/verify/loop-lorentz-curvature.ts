@@ -49,6 +49,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -2305,14 +2306,8 @@ function runGate5(rustJsonPath: string): void {
     assert(!forbidden.test(leanCodeOnly), `Forbidden Lean construct found: ${forbidden}`)
   }
 
-  // Zero-dependency Cargo.toml check.
-  const depSection = /\[dependencies\]([\s\S]*?)(\n\[|$)/.exec(cargoSrc)
-  assert(depSection !== null, 'Cargo.toml missing [dependencies] section')
-  const depLines = depSection[1]!
-    .split('\n')
-    .map((s) => s.trim())
-    .filter((s) => s.length > 0 && !s.startsWith('#'))
-  assert(depLines.length === 0, `Cargo.toml [dependencies] must be empty, found: ${depLines.join(', ')}`)
+  // Curated Cargo.toml check.
+  assertCuratedRustCargoToml(cargoSrc, CARGO_TOML_PATH)
 
   // Zero-PRNG Rust check.
   for (const prngPat of [/\brand\b/, /\bxorshift\b/i, /\bpcg\b/i, /\bChaCha\b/i, /\bStdRng\b/]) {

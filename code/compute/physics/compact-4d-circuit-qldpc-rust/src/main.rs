@@ -1,7 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 mod compact_tower;
 mod d4_upgraded;
 mod gf3_core;
 
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
 use compact_tower::{
     audit_compact_cover, build_davis_base, build_davis_cover, build_polytope_120,
     build_right_angled_120cell_manifold, eval_compact_hyperbolic_circuit_single_shot,
@@ -13,12 +18,29 @@ use d4_upgraded::{
     eval_2d_toric_circuit_level, eval_d4_circuit_single_shot, D4CircuitStats, D4ComplexUpgraded,
     Toric2DCircuitStats,
 };
-use gf3_core::{fmt_f64, to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
-use std::env;
+use gf3_core::{to_gf3_sparse, transpose_sparse_z, BitPackedGF3Span};
+use serde_json::{json, Value};
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
+
+/// CLI arguments (--mode full|smoke, --smoke, --full, --out/--output, --trials-compact, --trials-d4).
+#[derive(Parser, Debug)]
+struct CliArgs {
+    #[arg(long, alias = "output", default_value = "results-full.json")]
+    out: PathBuf,
+    #[arg(long, default_value = "full")]
+    mode: String,
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    #[arg(long)]
+    trials_compact: Option<usize>,
+    #[arg(long)]
+    trials_d4: Option<usize>,
+}
 
 fn find_crossing(
     p_grid: &[f64],
@@ -55,58 +77,20 @@ fn find_crossing(
     Some((p_grid[lo_idx], p_grid[hi_idx], p_est))
 }
 
-fn fmt_opt_cross(c: Option<(f64, f64, f64)>) -> String {
+fn opt_cross_json(c: Option<(f64, f64, f64)>) -> Value {
     match c {
-        Some((lo, hi, est)) => format!(
-            "{{\"bracket\": [{}, {}], \"linear_estimate\": {}}}",
-            fmt_f64(lo),
-            fmt_f64(hi),
-            fmt_f64(est)
-        ),
-        None => "null".to_string(),
+        Some((lo, hi, est)) => json!({ "bracket": [lo, hi], "linear_estimate": est }),
+        None => Value::Null,
     }
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut mode = "full".to_string();
-    let mut trials_compact_override: Option<usize> = None;
-    let mut trials_d4_override: Option<usize> = None;
-    let mut i = 1;
-    while i < args.len() {
-        if (args[i] == "--output" || args[i] == "--out") && i + 1 < args.len() {
-            out_path = PathBuf::from(&args[i + 1]);
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--out=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if let Some(val) = args[i].strip_prefix("--output=") {
-            out_path = PathBuf::from(val);
-            i += 1;
-        } else if args[i] == "--mode" && i + 1 < args.len() {
-            mode = args[i + 1].clone();
-            i += 2;
-        } else if let Some(val) = args[i].strip_prefix("--mode=") {
-            mode = val.to_string();
-            i += 1;
-        } else if args[i] == "--smoke" {
-            mode = "smoke".to_string();
-            i += 1;
-        } else if args[i] == "--trials-compact" && i + 1 < args.len() {
-            trials_compact_override = Some(args[i + 1].parse().expect("Invalid --trials-compact"));
-            i += 2;
-        } else if args[i] == "--trials-d4" && i + 1 < args.len() {
-            trials_d4_override = Some(args[i + 1].parse().expect("Invalid --trials-d4"));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    let is_smoke = mode == "smoke";
-    let trials_compact = trials_compact_override.unwrap_or(if is_smoke { 16 } else { 200 });
-    let trials_d4 = trials_d4_override.unwrap_or(if is_smoke { 16 } else { 200 });
+    let args = CliArgs::parse();
+    let out_path = args.out;
+    let is_smoke = args.smoke || (!args.full && args.mode.eq_ignore_ascii_case("smoke"));
+    let trials_compact = args.trials_compact.unwrap_or(if is_smoke { 16 } else { 200 });
+    let trials_d4 = args.trials_d4.unwrap_or(if is_smoke { 16 } else { 200 });
 
     println!("=== Compact 4D Hyperbolic qLDPC Direct Circuit-Level Single-Shot & Deep Cover Push ===");
 
@@ -505,173 +489,175 @@ fn main() {
     // WRITE DETERMINISTIC results-full.json
     // =========================================================================
     let elapsed_s = t0.elapsed().as_secs_f64();
-    let mut js = String::with_capacity(96 * 1024);
-    js.push_str("{\n");
-    js.push_str("  \"schema_version\": \"compact_4d_circuit_qldpc_v1\",\n");
-    js.push_str(&format!("  \"wall_time_seconds\": {},\n", fmt_f64(elapsed_s)));
-    js.push_str(&format!("  \"trials_compact\": {trials_compact},\n"));
-    js.push_str(&format!("  \"trials_ra32\": {trials_ra32},\n"));
-    js.push_str(&format!("  \"trials_d4\": {trials_d4},\n"));
-    js.push_str(&format!("  \"trials_d4_l5\": {trials_l5},\n"));
-    js.push_str(&format!("  \"rounds\": {rounds_d4},\n"));
-
-    // Benchmark 1: Deep cover tower
-    js.push_str("  \"deep_cover_tower\": [\n");
-    for (idx, r) in tower_audits.iter().enumerate() {
-        js.push_str(&format!(
-            "    {{\"name\": \"{}\", \"family\": \"{}\", \"deck_group\": \"{}\", \"is_non_abelian\": {}, \"cover_degree\": {}, \"f_vector\": [{}, {}, {}, {}, {}], \"chi\": {}, \"z_chain_defects\": [{}, {}, {}], \"gf3_chain_defects\": [{}, {}, {}], \"betti_gf3\": [{}, {}, {}, {}, {}], \"poincare_duality_ok\": {}, \"n\": {}, \"k\": {}, \"rate\": {}, \"rate_ge_13_72\": {}, \"max_check_weight\": {}, \"hx_max_wt\": {}, \"hz_max_wt\": {}, \"mx_wt_range\": [{}, {}], \"mz_wt_range\": [{}, {}], \"dz_lower\": {}, \"dz_upper\": {}, \"dz_exact\": {}, \"dx_lower\": {}, \"dx_upper\": {}, \"dx_exact\": {}, \"elapsed_ms\": {}}}{}\n",
-            r.name, r.family, r.deck_group, r.is_non_abelian, r.cover_degree,
-            r.f[0], r.f[1], r.f[2], r.f[3], r.f[4],
-            r.chi,
-            r.z_defects[0], r.z_defects[1], r.z_defects[2],
-            r.gf3_defects[0], r.gf3_defects[1], r.gf3_defects[2],
-            r.betti_gf3[0], r.betti_gf3[1], r.betti_gf3[2], r.betti_gf3[3], r.betti_gf3[4],
-            r.poincare_duality_ok,
-            r.n, r.k, fmt_f64(r.rate), r.rate_ge_13_72,
-            r.max_check_weight, r.hx_max_wt, r.hz_max_wt,
-            r.mx_wt_range[0], r.mx_wt_range[1],
-            r.mz_wt_range[0], r.mz_wt_range[1],
-            r.dz_lower, r.dz_upper, r.dz_exact,
-            r.dx_lower, r.dx_upper, r.dx_exact,
-            r.elapsed_ms,
-            if idx + 1 < tower_audits.len() { "," } else { "" }
-        ));
-    }
-    js.push_str("  ],\n");
-
-    // Benchmark 2: Direct compact hyperbolic circuit-level sweep
-    let write_compact_vec = |js: &mut String, rows: &[CompactCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"name\": \"{}\", \"n\": {}, \"k\": {}, \"p\": {}, \"rounds\": {}, \"trials\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}], \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}, \"hook_events_x_to_data\": {}, \"hook_events_z_to_data\": {}, \"mean_res_z_density\": {}, \"mean_res_x_density\": {}, \"final_bp_conv_x_pct\": {}, \"final_bp_conv_z_pct\": {}}}{}\n",
-                r.name, r.n, r.k, fmt_f64(r.p), r.rounds, r.trials,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                r.violated_mx_after_repair, r.violated_mz_after_repair,
-                r.hook_events_x_to_data, r.hook_events_z_to_data,
-                fmt_f64(r.mean_res_z_density), fmt_f64(r.mean_res_x_density),
-                fmt_f64(r.final_bp_conv_x_pct), fmt_f64(r.final_bp_conv_z_pct),
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
+    let deep_cover_tower: Vec<Value> = tower_audits
+        .iter()
+        .map(|r| {
+            json!({
+                "name": r.name,
+                "family": r.family,
+                "deck_group": r.deck_group,
+                "is_non_abelian": r.is_non_abelian,
+                "cover_degree": r.cover_degree,
+                "f_vector": r.f,
+                "chi": r.chi,
+                "z_chain_defects": r.z_defects,
+                "gf3_chain_defects": r.gf3_defects,
+                "betti_gf3": r.betti_gf3,
+                "poincare_duality_ok": r.poincare_duality_ok,
+                "n": r.n,
+                "k": r.k,
+                "rate": r.rate,
+                "rate_ge_13_72": r.rate_ge_13_72,
+                "max_check_weight": r.max_check_weight,
+                "hx_max_wt": r.hx_max_wt,
+                "hz_max_wt": r.hz_max_wt,
+                "mx_wt_range": r.mx_wt_range,
+                "mz_wt_range": r.mz_wt_range,
+                "dz_lower": r.dz_lower,
+                "dz_upper": r.dz_upper,
+                "dz_exact": r.dz_exact,
+                "dx_lower": r.dx_lower,
+                "dx_upper": r.dx_upper,
+                "dx_exact": r.dx_exact,
+                "elapsed_ms": r.elapsed_ms,
+            })
+        })
+        .collect();
+    let compact_vec = |rows: &[CompactCircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "name": r.name,
+                    "n": r.n,
+                    "k": r.k,
+                    "p": r.p,
+                    "rounds": r.rounds,
+                    "trials": r.trials,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": r.ci_x,
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": r.ci_z,
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": r.ci_any,
+                    "violated_mx_after_repair": r.violated_mx_after_repair,
+                    "violated_mz_after_repair": r.violated_mz_after_repair,
+                    "hook_events_x_to_data": r.hook_events_x_to_data,
+                    "hook_events_z_to_data": r.hook_events_z_to_data,
+                    "mean_res_z_density": r.mean_res_z_density,
+                    "mean_res_x_density": r.mean_res_x_density,
+                    "final_bp_conv_x_pct": r.final_bp_conv_x_pct,
+                    "final_bp_conv_z_pct": r.final_bp_conv_z_pct,
+                })
+            })
+            .collect()
+    };
+    let toric_vec = |rows: &[Toric2DCircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "L": r.l,
+                    "p": r.p,
+                    "trials": r.trials,
+                    "rounds": r.rounds,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": r.ci_x,
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": r.ci_z,
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": r.ci_any,
+                })
+            })
+            .collect()
+    };
+    let d4_vec = |rows: &[D4CircuitStats]| -> Vec<Value> {
+        rows.iter()
+            .map(|r| {
+                json!({
+                    "L": r.l,
+                    "mode": r.mode,
+                    "p": r.p,
+                    "trials": r.trials,
+                    "rounds": r.rounds,
+                    "fail_x": r.fail_x_sector,
+                    "rate_x": r.rate_x,
+                    "ci_x": r.ci_x,
+                    "fail_z": r.fail_z_sector,
+                    "rate_z": r.rate_z,
+                    "ci_z": r.ci_z,
+                    "fail_any": r.fail_any,
+                    "rate_any": r.rate_any,
+                    "ci_any": r.ci_any,
+                    "violated_mx_after_repair": r.violated_mx_after_repair,
+                    "violated_mz_after_repair": r.violated_mz_after_repair,
+                    "hook_events_x_to_data": r.hook_events_x_to_data,
+                    "hook_events_z_to_data": r.hook_events_z_to_data,
+                })
+            })
+            .collect()
     };
 
-    js.push_str("  \"compact_circuit_schedules\": {\n");
-    js.push_str(&format!(
-        "    \"m_davis_z5\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n",
-        cc_z5.sched_x.n_layers, cc_z5.sched_z.n_layers, cc_z5.sched_x.collisions + cc_z5.sched_z.collisions
-    ));
-    js.push_str(&format!(
-        "    \"m_davis_z7\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}},\n",
-        cc_z7.sched_x.n_layers, cc_z7.sched_z.n_layers, cc_z7.sched_x.collisions + cc_z7.sched_z.collisions
-    ));
-    js.push_str(&format!(
-        "    \"m_ra_n32\": {{\"hx_layers\": {}, \"hz_layers\": {}, \"collisions\": {}}}\n",
-        cc_ra32.sched_x.n_layers, cc_ra32.sched_z.n_layers, cc_ra32.sched_x.collisions + cc_ra32.sched_z.collisions
-    ));
-    js.push_str("  },\n");
-
-    js.push_str("  \"compact_circuit_sweep\": {\n");
-    js.push_str("    \"m_davis_z5\": ");
-    write_compact_vec(&mut js, &stats_z5);
-    js.push_str(",\n    \"m_davis_z7\": ");
-    write_compact_vec(&mut js, &stats_z7);
-    js.push_str(",\n    \"m_ra_n32\": ");
-    write_compact_vec(&mut js, &stats_ra32);
-    js.push_str("\n  },\n");
-
-    let write_2d_vec = |js: &mut String, rows: &[Toric2DCircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"L\": {}, \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}]}}{}\n",
-                r.l, fmt_f64(r.p), r.trials, r.rounds,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
-    };
-
-    js.push_str("  \"toric_2d_control\": {\n");
-    js.push_str("    \"L3\": ");
-    write_2d_vec(&mut js, &toric_l3);
-    js.push_str(",\n    \"L5\": ");
-    write_2d_vec(&mut js, &toric_l5);
-    js.push_str(",\n    \"L7\": ");
-    write_2d_vec(&mut js, &toric_l7);
-    js.push_str("\n  },\n");
-
-    // Benchmark 3: Upgraded vs Baseline 4D D_4 {3,3,4,3}
-    let write_d4_vec = |js: &mut String, rows: &[D4CircuitStats]| {
-        js.push_str("[\n");
-        for (idx, r) in rows.iter().enumerate() {
-            js.push_str(&format!(
-                "      {{\"L\": {}, \"mode\": \"{}\", \"p\": {}, \"trials\": {}, \"rounds\": {}, \"fail_x\": {}, \"rate_x\": {}, \"ci_x\": [{}, {}], \"fail_z\": {}, \"rate_z\": {}, \"ci_z\": [{}, {}], \"fail_any\": {}, \"rate_any\": {}, \"ci_any\": [{}, {}], \"violated_mx_after_repair\": {}, \"violated_mz_after_repair\": {}, \"hook_events_x_to_data\": {}, \"hook_events_z_to_data\": {}}}{}\n",
-                r.l, r.mode, fmt_f64(r.p), r.trials, r.rounds,
-                r.fail_x_sector, fmt_f64(r.rate_x), fmt_f64(r.ci_x[0]), fmt_f64(r.ci_x[1]),
-                r.fail_z_sector, fmt_f64(r.rate_z), fmt_f64(r.ci_z[0]), fmt_f64(r.ci_z[1]),
-                r.fail_any, fmt_f64(r.rate_any), fmt_f64(r.ci_any[0]), fmt_f64(r.ci_any[1]),
-                r.violated_mx_after_repair, r.violated_mz_after_repair,
-                r.hook_events_x_to_data, r.hook_events_z_to_data,
-                if idx + 1 < rows.len() { "," } else { "" }
-            ));
-        }
-        js.push_str("    ]");
-    };
-
-    js.push_str("  \"d4_schedule_audit\": {\n");
-    js.push_str(&format!("    \"hx_layers\": {},\n", d4_l3.hx_sched_layers));
-    js.push_str(&format!("    \"hz_layers\": {},\n", d4_l3.hz_sched_layers));
-    js.push_str(&format!("    \"collisions\": {},\n", d4_l3.sched_collisions));
-    js.push_str(&format!(
-        "    \"raw_max_midhook_dual_wt\": {},\n",
-        d4_l3.raw_max_midhook_dual_wt
-    ));
-    js.push_str(&format!(
-        "    \"opt_max_midhook_dual_wt\": {}\n",
-        d4_l3.opt_max_midhook_dual_wt
-    ));
-    js.push_str("  },\n");
-
-    js.push_str("  \"d4_crossings\": {\n");
-    js.push_str(&format!("    \"baseline_mx_L2_vs_L3\": {},\n", fmt_opt_cross(bx_23)));
-    js.push_str(&format!("    \"baseline_mx_L3_vs_L4\": {},\n", fmt_opt_cross(bx_34)));
-    js.push_str(&format!("    \"baseline_mz_L2_vs_L3\": {},\n", fmt_opt_cross(bz_23)));
-    js.push_str(&format!("    \"baseline_mz_L3_vs_L4\": {},\n", fmt_opt_cross(bz_34)));
-    js.push_str(&format!("    \"upgraded_mx_L2_vs_L3\": {},\n", fmt_opt_cross(ux_23)));
-    js.push_str(&format!("    \"upgraded_mx_L3_vs_L4\": {},\n", fmt_opt_cross(ux_34)));
-    js.push_str(&format!("    \"upgraded_mx_L4_vs_L5\": {},\n", fmt_opt_cross(ux_45)));
-    js.push_str(&format!("    \"upgraded_mz_L2_vs_L3\": {},\n", fmt_opt_cross(uz_23)));
-    js.push_str(&format!("    \"upgraded_mz_L3_vs_L4\": {},\n", fmt_opt_cross(uz_34)));
-    js.push_str(&format!("    \"upgraded_mz_L4_vs_L5\": {}\n", fmt_opt_cross(uz_45)));
-    js.push_str("  },\n");
-
-    js.push_str("  \"d4_baseline_sweep\": {\n");
-    js.push_str("    \"L2\": ");
-    write_d4_vec(&mut js, &base_l2);
-    js.push_str(",\n    \"L3\": ");
-    write_d4_vec(&mut js, &base_l3);
-    js.push_str(",\n    \"L4\": ");
-    write_d4_vec(&mut js, &base_l4);
-    js.push_str("\n  },\n");
-
-    js.push_str("  \"d4_upgraded_sweep\": {\n");
-    js.push_str("    \"L2\": ");
-    write_d4_vec(&mut js, &up_l2);
-    js.push_str(",\n    \"L3\": ");
-    write_d4_vec(&mut js, &up_l3);
-    js.push_str(",\n    \"L4\": ");
-    write_d4_vec(&mut js, &up_l4);
-    js.push_str(",\n    \"L5\": ");
-    write_d4_vec(&mut js, &up_l5);
-    js.push_str("\n  }\n");
-    js.push_str("}\n");
+    let report = json!({
+        "schema_version": "compact_4d_circuit_qldpc_v1",
+        "wall_time_seconds": elapsed_s,
+        "trials_compact": trials_compact,
+        "trials_ra32": trials_ra32,
+        "trials_d4": trials_d4,
+        "trials_d4_l5": trials_l5,
+        "rounds": rounds_d4,
+        "deep_cover_tower": deep_cover_tower,
+        "compact_circuit_schedules": {
+            "m_davis_z5": { "hx_layers": cc_z5.sched_x.n_layers, "hz_layers": cc_z5.sched_z.n_layers, "collisions": cc_z5.sched_x.collisions + cc_z5.sched_z.collisions },
+            "m_davis_z7": { "hx_layers": cc_z7.sched_x.n_layers, "hz_layers": cc_z7.sched_z.n_layers, "collisions": cc_z7.sched_x.collisions + cc_z7.sched_z.collisions },
+            "m_ra_n32": { "hx_layers": cc_ra32.sched_x.n_layers, "hz_layers": cc_ra32.sched_z.n_layers, "collisions": cc_ra32.sched_x.collisions + cc_ra32.sched_z.collisions },
+        },
+        "compact_circuit_sweep": {
+            "m_davis_z5": compact_vec(&stats_z5),
+            "m_davis_z7": compact_vec(&stats_z7),
+            "m_ra_n32": compact_vec(&stats_ra32),
+        },
+        "toric_2d_control": {
+            "L3": toric_vec(&toric_l3),
+            "L5": toric_vec(&toric_l5),
+            "L7": toric_vec(&toric_l7),
+        },
+        "d4_schedule_audit": {
+            "hx_layers": d4_l3.hx_sched_layers,
+            "hz_layers": d4_l3.hz_sched_layers,
+            "collisions": d4_l3.sched_collisions,
+            "raw_max_midhook_dual_wt": d4_l3.raw_max_midhook_dual_wt,
+            "opt_max_midhook_dual_wt": d4_l3.opt_max_midhook_dual_wt,
+        },
+        "d4_crossings": {
+            "baseline_mx_L2_vs_L3": opt_cross_json(bx_23),
+            "baseline_mx_L3_vs_L4": opt_cross_json(bx_34),
+            "baseline_mz_L2_vs_L3": opt_cross_json(bz_23),
+            "baseline_mz_L3_vs_L4": opt_cross_json(bz_34),
+            "upgraded_mx_L2_vs_L3": opt_cross_json(ux_23),
+            "upgraded_mx_L3_vs_L4": opt_cross_json(ux_34),
+            "upgraded_mx_L4_vs_L5": opt_cross_json(ux_45),
+            "upgraded_mz_L2_vs_L3": opt_cross_json(uz_23),
+            "upgraded_mz_L3_vs_L4": opt_cross_json(uz_34),
+            "upgraded_mz_L4_vs_L5": opt_cross_json(uz_45),
+        },
+        "d4_baseline_sweep": {
+            "L2": d4_vec(&base_l2),
+            "L3": d4_vec(&base_l3),
+            "L4": d4_vec(&base_l4),
+        },
+        "d4_upgraded_sweep": {
+            "L2": d4_vec(&up_l2),
+            "L3": d4_vec(&up_l3),
+            "L4": d4_vec(&up_l4),
+            "L5": d4_vec(&up_l5),
+        },
+    });
+    let js = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     let mut f = File::create(&out_path).expect("Unable to create results-full.json");
     f.write_all(js.as_bytes()).expect("Unable to write results-full.json");

@@ -1,8 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde::Serialize;
 use std::collections::BTreeMap;
-use std::env;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -1785,6 +1788,7 @@ fn run_reversible_2048_crystal(morse: &MorseParams, steps: usize) -> ReversibleC
 // RUNG 3B: BORN-HUANG ELASTIC TENSOR & CHRISTOFFEL SOUND SPEEDS (D_4-FCC vs Z^3-SC CONTROL)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct ElasticityResult {
     d4_c11: f64,
     d4_c11_shell1: f64,
@@ -2174,6 +2178,7 @@ fn run_solid_liquid_transition(
 // RUNG 3D: VACANCY CRYSTAL + 18-PORT HYPERBOLIC BULK HEAT SINK VS REFLECTING BOX (< 1e-12 ENERGY)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct BulkSinkSample {
     step: usize,
     e_husk_bulk: f64,
@@ -2883,16 +2888,8 @@ fn run_vacancy_bulk_sink_vs_box(morse: &MorseParams, steps: usize) -> BulkSinkRe
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (DETERMINISTIC BTreeMap, ZERO EXTERNAL CRATES)
+// JSON SERIALIZATION & BASE64 ENCODING
 // =================================================================================================
-
-fn f64_sci(v: f64) -> String {
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
-}
 
 fn base64_encode(bytes: &[u8]) -> String {
     const TABLE: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
@@ -3105,277 +3102,193 @@ fn run_pipeline(smoke: bool) -> String {
     epistemic.insert("hyperbolic_18_port_bulk_sink_energy_conserved", true);
     epistemic.insert("qcd_confinement_seam_certified", false);
 
-    let mut j = String::with_capacity(220_000);
-    j.push_str("{\n");
-    j.push_str(&format!("  \"mode\": \"{}\",\n", if smoke { "smoke" } else { "full" }));
-    j.push_str("  \"provenance\": \"EFFECTIVE_INTERATOMIC_BRIDGE\",\n");
-    j.push_str("  \"direct_planck_tick_simulation\": false,\n");
-    j.push_str("  \"planck_to_bohr_site_ceiling\": \"3.51e76\",\n");
-    j.push_str(&format!("  \"wall_ms\": {:.3},\n", wall_ms));
-
-    j.push_str("  \"potential_bridge\": {\n");
-    j.push_str("    \"source_module\": \"multiscale-3d-d4-atoms-rust\",\n");
-    j.push_str(&format!("    \"ms1_h_1s_d4\": {},\n", f64_sci(MS1_H_1S_D4)));
-    j.push_str(&format!("    \"ms1_h2_de\": {},\n", f64_sci(MS1_H2_DE)));
-    j.push_str(&format!("    \"ms1_poisson_iso_gain\": {},\n", f64_sci(MS1_POISSON_ISO_GAIN)));
-    j.push_str("    \"ms1_h2_singlet_curve\": [");
-    for (i, &v) in MS1_H2_SINGLET.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&f64_sci(v));
-    }
-    j.push_str("],\n");
-    j.push_str("    \"ms1_h2_triplet_curve\": [");
-    for (i, &v) in MS1_H2_TRIPLET.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&f64_sci(v));
-    }
-    j.push_str("],\n");
-    j.push_str(&format!("    \"pauli_core_weight\": {},\n", f64_sci(PAULI_CORE_WEIGHT)));
-    j.push_str(&format!("    \"morse_d_e\": {},\n", f64_sci(morse.d_e)));
-    j.push_str(&format!("    \"morse_alpha\": {},\n", f64_sci(morse.alpha)));
-    j.push_str(&format!("    \"morse_r_eq\": {},\n", f64_sci(morse.r_eq)));
-    j.push_str(&format!("    \"morse_r_on\": {},\n", f64_sci(morse.r_on)));
-    j.push_str(&format!("    \"morse_r_cut\": {},\n", f64_sci(morse.r_cut)));
-    j.push_str(&format!("    \"morse_fit_rms_residual\": {},\n", f64_sci(morse.rms_residual)));
-    j.push_str(&format!("    \"triplet_amp\": {},\n", f64_sci(morse.triplet_amp)));
-    j.push_str(&format!("    \"triplet_beta\": {},\n", f64_sci(morse.triplet_beta)));
-    j.push_str(&format!("    \"triplet_fit_rms_residual\": {},\n", f64_sci(morse.triplet_rms_residual)));
-    j.push_str(&format!("    \"k_bond\": {},\n", f64_sci(morse.k_bond)));
-    j.push_str(&format!("    \"r_nn_fcc\": {},\n", f64_sci(morse.r_nn_fcc)));
-    j.push_str(&format!("    \"a_fcc\": {},\n", f64_sci(morse.a_fcc)));
-    j.push_str(&format!("    \"e_coh_fcc_per_atom\": {},\n", f64_sci(morse.e_coh_fcc)));
-    j.push_str(&format!("    \"eta_d4_aniso\": {},\n", f64_sci(morse.eta_d4_aniso)));
-    j.push_str(&format!("    \"eta_z3_aniso\": {},\n", f64_sci(morse.eta_z3_aniso)));
-    j.push_str(&format!("    \"aniso_r3_gain_d4_over_z3\": {},\n", f64_sci(morse.aniso_gain_d4_over_z3)));
-    j.push_str(&format!("    \"aniso_110_gain_d4_over_z3\": {}\n", f64_sci(morse.aniso_110_gain_d4_over_z3)));
-    j.push_str("  },\n");
-
-    j.push_str("  \"fmm_octree\": {\n");
-    j.push_str("    \"accuracy\": [\n");
-    for (idx, row) in fmm_accuracy_rows.iter().enumerate() {
-        let comma = if idx + 1 < fmm_accuracy_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{ \"n\": {}, \"theta\": {}, \"theta0_rel_err\": {}, \"theta0_net_force\": {}, \"mono_rel_err\": {}, \"quad_rel_err\": {}, \"quad_over_mono_gain\": {}, \"quad_net_force\": {}, \"max_m2l_pair_asymmetry\": {}, \"mono_m2l_pairs\": {}, \"quad_m2l_pairs\": {}, \"quad_p2p_pairs\": {} }}{}\n",
-            row.0, f64_sci(row.1), f64_sci(row.2), f64_sci(row.3), f64_sci(row.4), f64_sci(row.5),
-            f64_sci(row.6), f64_sci(row.7), f64_sci(row.8), row.9, row.10, row.11, comma
-        ));
-    }
-    j.push_str("    ],\n");
-    j.push_str("    \"scaling\": [\n");
-    for (idx, row) in fmm_scaling_rows.iter().enumerate() {
-        let comma = if idx + 1 < fmm_scaling_rows.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{ \"n\": {}, \"fmm_ms\": {:.3}, \"direct_ms\": {:.3}, \"speedup\": {}, \"rel_err\": {}, \"net_force\": {}, \"max_m2l_pair_asymmetry\": {}, \"m2l_pairs\": {}, \"p2p_pairs\": {}, \"direct_pairs\": {}, \"tree_nodes\": {} }}{}\n",
-            row.0, row.1, row.2, f64_sci(row.3), f64_sci(row.4), f64_sci(row.5), f64_sci(row.6),
-            row.7, row.8, row.9, row.10, comma
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
-
-    j.push_str("  \"reversible_crystal\": {\n");
-    j.push_str(&format!("    \"n_atoms\": {},\n", rev.n_atoms));
-    j.push_str(&format!("    \"steps\": {},\n", rev.steps));
-    j.push_str(&format!("    \"dt\": {},\n", f64_sci(rev.dt)));
-    j.push_str(&format!("    \"max_pos_return_err\": {},\n", rev.max_pos_return_err));
-    j.push_str(&format!("    \"max_vel_return_err\": {},\n", rev.max_vel_return_err));
-    j.push_str(&format!("    \"max_momentum_drift\": {},\n", rev.max_momentum_drift));
-    j.push_str(&format!("    \"damped_max_pos_return_err\": {},\n", rev.damped_max_pos_return_err));
-    j.push_str(&format!("    \"damped_max_vel_return_err\": {},\n", rev.damped_max_vel_return_err));
-    j.push_str(&format!("    \"initial_ke\": {},\n", f64_sci(rev.initial_ke)));
-    j.push_str(&format!("    \"peak_rms_disp\": {},\n", f64_sci(rev.peak_rms_disp)));
-    j.push_str(&format!("    \"rel_energy_ripple\": {},\n", f64_sci(rev.rel_energy_ripple)));
-    j.push_str(&format!("    \"wavefront_speed_100\": {},\n", f64_sci(rev.wavefront_speed_100)));
-    j.push_str(&format!("    \"wavefront_speed_110\": {},\n", f64_sci(rev.wavefront_speed_110)));
-    j.push_str(&format!("    \"wavefront_speed_111\": {},\n", f64_sci(rev.wavefront_speed_111)));
-    j.push_str(&format!("    \"wavefront_anisotropy\": {}\n", f64_sci(rev.wavefront_anisotropy)));
-    j.push_str("  },\n");
-
-    j.push_str("  \"elasticity\": {\n");
-    j.push_str(&format!("    \"d4_c11\": {},\n", f64_sci(elast.d4_c11)));
-    j.push_str(&format!("    \"d4_c11_shell1\": {},\n", f64_sci(elast.d4_c11_shell1)));
-    j.push_str(&format!("    \"d4_c11_shell2\": {},\n", f64_sci(elast.d4_c11_shell2)));
-    j.push_str(&format!("    \"d4_c12\": {},\n", f64_sci(elast.d4_c12)));
-    j.push_str(&format!("    \"d4_c44\": {},\n", f64_sci(elast.d4_c44)));
-    j.push_str(&format!("    \"d4_shear_tet\": {},\n", f64_sci(elast.d4_shear_tet)));
-    j.push_str(&format!("    \"d4_zener_anisotropy\": {},\n", f64_sci(elast.d4_zener_anisotropy)));
-    j.push_str(&format!("    \"d4_cl_100\": {},\n", f64_sci(elast.d4_cl_100)));
-    j.push_str(&format!("    \"d4_cl_110\": {},\n", f64_sci(elast.d4_cl_110)));
-    j.push_str(&format!("    \"d4_cl_111\": {},\n", f64_sci(elast.d4_cl_111)));
-    j.push_str(&format!("    \"d4_cl_anisotropy\": {},\n", f64_sci(elast.d4_cl_anisotropy)));
-    j.push_str(&format!("    \"d4_born_stable\": {},\n", elast.d4_born_stable));
-    j.push_str(&format!("    \"z3_a_sc\": {},\n", f64_sci(elast.z3_a_sc)));
-    j.push_str(&format!("    \"z3_full_rcut_c11\": {},\n", f64_sci(elast.z3_full_rcut_c11)));
-    j.push_str(&format!("    \"z3_full_rcut_c12\": {},\n", f64_sci(elast.z3_full_rcut_c12)));
-    j.push_str(&format!("    \"z3_full_rcut_c44\": {},\n", f64_sci(elast.z3_full_rcut_c44)));
-    j.push_str(&format!("    \"z3_full_rcut_born_stable\": {},\n", elast.z3_full_rcut_born_stable));
-    j.push_str(&format!("    \"z3_c11\": {},\n", f64_sci(elast.z3_c11)));
-    j.push_str(&format!("    \"z3_c12\": {},\n", f64_sci(elast.z3_c12)));
-    j.push_str(&format!("    \"z3_c44\": {},\n", f64_sci(elast.z3_c44)));
-    j.push_str(&format!("    \"z3_cl_100\": {},\n", f64_sci(elast.z3_cl_100)));
-    j.push_str(&format!("    \"z3_cl_110\": {},\n", f64_sci(elast.z3_cl_110)));
-    j.push_str(&format!("    \"z3_cl_111\": {},\n", f64_sci(elast.z3_cl_111)));
-    j.push_str(&format!("    \"z3_cl_anisotropy\": {},\n", f64_sci(elast.z3_cl_anisotropy)));
-    j.push_str(&format!("    \"z3_born_stable\": {},\n", elast.z3_born_stable));
-    j.push_str(&format!("    \"elastic_isotropy_gain\": {}\n", f64_sci(elast.elastic_isotropy_gain)));
-    j.push_str("  },\n");
-
-    j.push_str("  \"phase_transition\": {\n");
-    j.push_str(&format!("    \"n_atoms\": {},\n", phase.n_atoms));
-    j.push_str(&format!("    \"r_max\": {},\n", f64_sci(phase.r_max)));
-    j.push_str(&format!("    \"bins\": {},\n", phase.bins));
-    j.push_str(&format!("    \"lindemann_solid\": {},\n", f64_sci(phase.lindemann_solid)));
-    j.push_str(&format!("    \"lindemann_liquid\": {},\n", f64_sci(phase.lindemann_liquid)));
-    j.push_str(&format!("    \"lindemann_ratio\": {},\n", f64_sci(phase.lindemann_ratio)));
-    j.push_str(&format!("    \"g_peak_solid\": {},\n", f64_sci(phase.g_peak_solid)));
-    j.push_str(&format!("    \"g_peak_liquid\": {},\n", f64_sci(phase.g_peak_liquid)));
-    j.push_str(&format!("    \"g_peak_drop_ratio\": {},\n", f64_sci(phase.g_peak_drop_ratio)));
-    j.push_str("    \"g_r_centers\": [");
-    for (i, &v) in phase.g_r_centers.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&format!("{:.5}", v));
-    }
-    j.push_str("],\n");
-    j.push_str("    \"g_r_solid\": [");
-    for (i, &v) in phase.g_r_solid.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&format!("{:.5}", v));
-    }
-    j.push_str("],\n");
-    j.push_str("    \"g_r_liquid\": [");
-    for (i, &v) in phase.g_r_liquid.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&format!("{:.5}", v));
-    }
-    j.push_str("]\n");
-    j.push_str("  },\n");
-
-    j.push_str("  \"bulk_heat_sink\": {\n");
-    j.push_str(&format!("    \"n_atoms_with_vacancy\": {},\n", sink.n_atoms_with_vacancy));
-    j.push_str(&format!("    \"vacancy_index\": {},\n", sink.vacancy_index));
-    j.push_str(&format!("    \"vacancy_neighbor_relax\": {},\n", f64_sci(sink.vacancy_neighbor_relax)));
-    j.push_str(&format!("    \"shell_band_a_fcc\": {},\n", f64_sci(sink.shell_band_a_fcc)));
-    j.push_str(&format!("    \"boundary_atoms_count\": {},\n", sink.boundary_atoms_count));
-    j.push_str(&format!("    \"boundary_atoms_fraction\": {},\n", f64_sci(sink.boundary_atoms_fraction)));
-    j.push_str(&format!("    \"bulk_branching\": {},\n", sink.bulk_branching));
-    j.push_str(&format!("    \"bulk_depth\": {},\n", sink.bulk_depth));
-    j.push_str(&format!("    \"cavity_depth\": {},\n", sink.cavity_depth));
-    j.push_str(&format!("    \"dt\": {},\n", f64_sci(sink.dt)));
-    j.push_str(&format!("    \"steps\": {},\n", sink.steps));
-    j.push_str(&format!("    \"t_revival_bulk\": {},\n", f64_sci(sink.t_revival_bulk)));
-    j.push_str(&format!("    \"t_revival_cavity\": {},\n", f64_sci(sink.t_revival_cavity)));
-    j.push_str(&format!("    \"max_energy_err_bulk\": {},\n", f64_sci(sink.max_energy_err_bulk)));
-    j.push_str(&format!("    \"max_energy_err_cavity\": {},\n", f64_sci(sink.max_energy_err_cavity)));
-    j.push_str(&format!("    \"max_energy_err_box\": {},\n", f64_sci(sink.max_energy_err_box)));
-    j.push_str(&format!("    \"ke_initial\": {},\n", f64_sci(sink.ke_initial)));
-    j.push_str(&format!("    \"late_ke_deep_bulk\": {},\n", f64_sci(sink.late_ke_deep_bulk)));
-    j.push_str(&format!("    \"late_ke_short_cavity_control\": {},\n", f64_sci(sink.late_ke_short_cavity_control)));
-    j.push_str(&format!("    \"late_ke_disconnected_box\": {},\n", f64_sci(sink.late_ke_disconnected_box)));
-    j.push_str(&format!("    \"cooling_vs_short_cavity_ratio\": {},\n", f64_sci(sink.cooling_vs_short_cavity_ratio)));
-    j.push_str(&format!("    \"cooling_vs_box_ratio\": {},\n", f64_sci(sink.cooling_vs_box_ratio)));
-    j.push_str(&format!("    \"bulk_absorbed_fraction\": {},\n", f64_sci(sink.bulk_absorbed_fraction)));
-    j.push_str(&format!("    \"cavity_absorbed_fraction\": {},\n", f64_sci(sink.cavity_absorbed_fraction)));
-    j.push_str("    \"samples\": [\n");
+    let fmm_acc_json: Vec<serde_json::Value> = fmm_accuracy_rows
+        .iter()
+        .map(|row| {
+            serde_json::json!({
+                "n": row.0,
+                "theta": row.1,
+                "theta0_rel_err": row.2,
+                "theta0_net_force": row.3,
+                "mono_rel_err": row.4,
+                "quad_rel_err": row.5,
+                "quad_over_mono_gain": row.6,
+                "quad_net_force": row.7,
+                "max_m2l_pair_asymmetry": row.8,
+                "mono_m2l_pairs": row.9,
+                "quad_m2l_pairs": row.10,
+                "quad_p2p_pairs": row.11
+            })
+        })
+        .collect();
+    let fmm_scale_json: Vec<serde_json::Value> = fmm_scaling_rows
+        .iter()
+        .map(|row| {
+            serde_json::json!({
+                "n": row.0,
+                "fmm_ms": row.1,
+                "direct_ms": row.2,
+                "speedup": row.3,
+                "rel_err": row.4,
+                "net_force": row.5,
+                "max_m2l_pair_asymmetry": row.6,
+                "m2l_pairs": row.7,
+                "p2p_pairs": row.8,
+                "direct_pairs": row.9,
+                "tree_nodes": row.10
+            })
+        })
+        .collect();
     let stride = (sink.samples.len() / 30).max(1);
-    let mut picked = Vec::new();
-    for (idx, s) in sink.samples.iter().enumerate() {
-        if idx % stride == 0 || idx + 1 == sink.samples.len() {
-            picked.push(s);
-        }
-    }
-    for (idx, s) in picked.iter().enumerate() {
-        let comma = if idx + 1 < picked.len() { "," } else { "" };
-        j.push_str(&format!(
-            "      {{ \"step\": {}, \"e_husk_bulk\": {}, \"e_bulk_tree\": {}, \"e_cavity_tree\": {}, \"ke_husk_bulk\": {}, \"ke_husk_cavity\": {}, \"ke_husk_box\": {}, \"energy_err_bulk\": {}, \"energy_err_cavity\": {}, \"energy_err_box\": {} }}{}\n",
-            s.step,
-            f64_sci(s.e_husk_bulk),
-            f64_sci(s.e_bulk_tree),
-            f64_sci(s.e_cavity_tree),
-            f64_sci(s.ke_husk_bulk),
-            f64_sci(s.ke_husk_cavity),
-            f64_sci(s.ke_husk_box),
-            f64_sci(s.energy_err_bulk),
-            f64_sci(s.energy_err_cavity),
-            f64_sci(s.energy_err_box),
-            comma
-        ));
-    }
-    j.push_str("    ]\n");
-    j.push_str("  },\n");
+    let picked: Vec<&BulkSinkSample> = sink
+        .samples
+        .iter()
+        .enumerate()
+        .filter(|&(idx, _)| idx % stride == 0 || idx + 1 == sink.samples.len())
+        .map(|(_, s)| s)
+        .collect();
+    let octree_json: Vec<serde_json::Value> = octree_boxes_4096
+        .iter()
+        .map(|b| serde_json::json!([b[0], b[1], b[2], b[3], b[4] as usize]))
+        .collect();
 
-    j.push_str("  \"visualizer_snapshots\": {\n");
-    j.push_str(&format!("    \"crystal_n\": {},\n", rev.n_atoms));
-    j.push_str(&format!("    \"crystal_lbox\": {},\n", f64_sci(rev.vis_lbox)));
-    j.push_str(&format!("    \"crystal_disp_scale\": {},\n", f64_sci(rev.vis_disp_scale)));
-    j.push_str(&format!("    \"crystal_speed_scale\": {},\n", f64_sci(rev.vis_speed_scale)));
-    j.push_str(&format!("    \"crystal_frame_ticks\": {:?},\n", rev.vis_frame_ticks));
-    j.push_str(&format!("    \"crystal_frames_fnv1a\": \"{:016x}\",\n", rev.vis_fnv1a));
-    j.push_str(&format!("    \"crystal_frames_b64\": \"{}\",\n", rev_b64));
-    j.push_str(&format!("    \"sink_n\": {},\n", sink.n_atoms_with_vacancy));
-    j.push_str(&format!("    \"sink_vacancy_index\": {},\n", sink.vacancy_index));
-    j.push_str(&format!("    \"sink_disp_scale\": {},\n", f64_sci(sink.vis_disp_scale)));
-    j.push_str(&format!("    \"sink_speed_scale\": {},\n", f64_sci(sink.vis_speed_scale)));
-    j.push_str(&format!("    \"sink_frame_ticks\": {:?},\n", sink.vis_frame_ticks));
-    j.push_str(&format!("    \"sink_frames_fnv1a\": \"{:016x}\",\n", sink.vis_fnv1a));
-    j.push_str(&format!("    \"sink_frames_b64\": \"{}\",\n", sink_b64));
-    j.push_str(&format!("    \"sink_boundary_mask_b64\": \"{}\",\n", sink_mask_b64));
-    j.push_str(&format!("    \"liquid_disp_scale\": {},\n", f64_sci(phase.liquid_disp_scale)));
-    j.push_str(&format!("    \"liquid_speed_scale\": {},\n", f64_sci(phase.liquid_speed_scale)));
-    j.push_str(&format!("    \"liquid_frame_fnv1a\": \"{:016x}\",\n", phase.liquid_fnv1a));
-    j.push_str(&format!("    \"liquid_frame_b64\": \"{}\",\n", liq_b64));
-    j.push_str(&format!("    \"cluster_n\": {},\n", cluster_4096_pos_i8.len()));
-    j.push_str(&format!("    \"cluster_span\": {},\n", f64_sci(cluster_4096_span)));
-    j.push_str(&format!("    \"cluster_fnv1a\": \"{:016x}\",\n", cluster_4096_fnv1a));
-    j.push_str(&format!("    \"cluster_b64\": \"{}\",\n", c4096_b64));
-    j.push_str("    \"octree_boxes\": [");
-    for (i, b) in octree_boxes_4096.iter().enumerate() {
-        if i > 0 { j.push_str(", "); }
-        j.push_str(&format!(
-            "[{:.4},{:.4},{:.4},{:.4},{}]",
-            b[0], b[1], b[2], b[3], b[4] as usize
-        ));
-    }
-    j.push_str("]\n");
-    j.push_str("  },\n");
+    let potential_bridge = serde_json::json!({
+        "source_module": "multiscale-3d-d4-atoms-rust",
+        "ms1_h_1s_d4": MS1_H_1S_D4,
+        "ms1_h2_de": MS1_H2_DE,
+        "ms1_poisson_iso_gain": MS1_POISSON_ISO_GAIN,
+        "ms1_h2_singlet_curve": MS1_H2_SINGLET,
+        "ms1_h2_triplet_curve": MS1_H2_TRIPLET,
+        "pauli_core_weight": PAULI_CORE_WEIGHT,
+        "morse_d_e": morse.d_e,
+        "morse_alpha": morse.alpha,
+        "morse_r_eq": morse.r_eq,
+        "morse_r_on": morse.r_on,
+        "morse_r_cut": morse.r_cut,
+        "morse_fit_rms_residual": morse.rms_residual,
+        "triplet_amp": morse.triplet_amp,
+        "triplet_beta": morse.triplet_beta,
+        "triplet_fit_rms_residual": morse.triplet_rms_residual,
+        "k_bond": morse.k_bond,
+        "r_nn_fcc": morse.r_nn_fcc,
+        "a_fcc": morse.a_fcc,
+        "e_coh_fcc_per_atom": morse.e_coh_fcc,
+        "eta_d4_aniso": morse.eta_d4_aniso,
+        "eta_z3_aniso": morse.eta_z3_aniso,
+        "aniso_r3_gain_d4_over_z3": morse.aniso_gain_d4_over_z3,
+        "aniso_110_gain_d4_over_z3": morse.aniso_110_gain_d4_over_z3
+    });
+    let reversible_crystal = serde_json::json!({
+        "n_atoms": rev.n_atoms,
+        "steps": rev.steps,
+        "dt": rev.dt,
+        "max_pos_return_err": rev.max_pos_return_err,
+        "max_vel_return_err": rev.max_vel_return_err,
+        "max_momentum_drift": rev.max_momentum_drift,
+        "damped_max_pos_return_err": rev.damped_max_pos_return_err,
+        "damped_max_vel_return_err": rev.damped_max_vel_return_err,
+        "initial_ke": rev.initial_ke,
+        "peak_rms_disp": rev.peak_rms_disp,
+        "rel_energy_ripple": rev.rel_energy_ripple,
+        "wavefront_speed_100": rev.wavefront_speed_100,
+        "wavefront_speed_110": rev.wavefront_speed_110,
+        "wavefront_speed_111": rev.wavefront_speed_111,
+        "wavefront_anisotropy": rev.wavefront_anisotropy
+    });
+    let phase_transition = serde_json::json!({
+        "n_atoms": phase.n_atoms,
+        "r_max": phase.r_max,
+        "bins": phase.bins,
+        "lindemann_solid": phase.lindemann_solid,
+        "lindemann_liquid": phase.lindemann_liquid,
+        "lindemann_ratio": phase.lindemann_ratio,
+        "g_peak_solid": phase.g_peak_solid,
+        "g_peak_liquid": phase.g_peak_liquid,
+        "g_peak_drop_ratio": phase.g_peak_drop_ratio,
+        "g_r_centers": phase.g_r_centers,
+        "g_r_solid": phase.g_r_solid,
+        "g_r_liquid": phase.g_r_liquid
+    });
+    let bulk_heat_sink = serde_json::json!({
+        "n_atoms_with_vacancy": sink.n_atoms_with_vacancy,
+        "vacancy_index": sink.vacancy_index,
+        "vacancy_neighbor_relax": sink.vacancy_neighbor_relax,
+        "shell_band_a_fcc": sink.shell_band_a_fcc,
+        "boundary_atoms_count": sink.boundary_atoms_count,
+        "boundary_atoms_fraction": sink.boundary_atoms_fraction,
+        "bulk_branching": sink.bulk_branching,
+        "bulk_depth": sink.bulk_depth,
+        "cavity_depth": sink.cavity_depth,
+        "dt": sink.dt,
+        "steps": sink.steps,
+        "t_revival_bulk": sink.t_revival_bulk,
+        "t_revival_cavity": sink.t_revival_cavity,
+        "max_energy_err_bulk": sink.max_energy_err_bulk,
+        "max_energy_err_cavity": sink.max_energy_err_cavity,
+        "max_energy_err_box": sink.max_energy_err_box,
+        "ke_initial": sink.ke_initial,
+        "late_ke_deep_bulk": sink.late_ke_deep_bulk,
+        "late_ke_short_cavity_control": sink.late_ke_short_cavity_control,
+        "late_ke_disconnected_box": sink.late_ke_disconnected_box,
+        "cooling_vs_short_cavity_ratio": sink.cooling_vs_short_cavity_ratio,
+        "cooling_vs_box_ratio": sink.cooling_vs_box_ratio,
+        "bulk_absorbed_fraction": sink.bulk_absorbed_fraction,
+        "cavity_absorbed_fraction": sink.cavity_absorbed_fraction,
+        "samples": picked
+    });
+    let visualizer_snapshots = serde_json::json!({
+        "crystal_n": rev.n_atoms,
+        "crystal_lbox": rev.vis_lbox,
+        "crystal_disp_scale": rev.vis_disp_scale,
+        "crystal_speed_scale": rev.vis_speed_scale,
+        "crystal_frame_ticks": rev.vis_frame_ticks,
+        "crystal_frames_fnv1a": format!("{:016x}", rev.vis_fnv1a),
+        "crystal_frames_b64": rev_b64,
+        "sink_n": sink.n_atoms_with_vacancy,
+        "sink_vacancy_index": sink.vacancy_index,
+        "sink_disp_scale": sink.vis_disp_scale,
+        "sink_speed_scale": sink.vis_speed_scale,
+        "sink_frame_ticks": sink.vis_frame_ticks,
+        "sink_frames_fnv1a": format!("{:016x}", sink.vis_fnv1a),
+        "sink_frames_b64": sink_b64,
+        "sink_boundary_mask_b64": sink_mask_b64,
+        "liquid_disp_scale": phase.liquid_disp_scale,
+        "liquid_speed_scale": phase.liquid_speed_scale,
+        "liquid_frame_fnv1a": format!("{:016x}", phase.liquid_fnv1a),
+        "liquid_frame_b64": liq_b64,
+        "cluster_n": cluster_4096_pos_i8.len(),
+        "cluster_span": cluster_4096_span,
+        "cluster_fnv1a": format!("{:016x}", cluster_4096_fnv1a),
+        "cluster_b64": c4096_b64,
+        "octree_boxes": octree_json
+    });
 
-    j.push_str("  \"epistemic_ledger\": {\n");
-    let ep_len = epistemic.len();
-    for (idx, (k, v)) in epistemic.iter().enumerate() {
-        let comma = if idx + 1 < ep_len { "," } else { "" };
-        j.push_str(&format!("    \"{}\": {}{}\n", k, v, comma));
-    }
-    j.push_str("  }\n");
-    j.push_str("}\n");
-    j
+    let report = serde_json::json!({
+        "mode": if smoke { "smoke" } else { "full" },
+        "provenance": "EFFECTIVE_INTERATOMIC_BRIDGE",
+        "direct_planck_tick_simulation": false,
+        "planck_to_bohr_site_ceiling": "3.51e76",
+        "wall_ms": wall_ms,
+        "potential_bridge": potential_bridge,
+        "fmm_octree": {
+            "accuracy": fmm_acc_json,
+            "scaling": fmm_scale_json
+        },
+        "reversible_crystal": reversible_crystal,
+        "elasticity": elast,
+        "phase_transition": phase_transition,
+        "bulk_heat_sink": bulk_heat_sink,
+        "visualizer_snapshots": visualizer_snapshots,
+        "epistemic_ledger": epistemic
+    });
+    to_pretty_json_deterministic(&report).expect("serialize JSON report")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut out_override: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--mode" => {
-                if i + 1 < args.len() {
-                    if args[i + 1] == "smoke" {
-                        smoke = true;
-                    }
-                    i += 1;
-                }
-            }
-            "--out" => {
-                if i + 1 < args.len() {
-                    out_override = Some(PathBuf::from(&args[i + 1]));
-                    i += 1;
-                }
-            }
-            _ => {}
-        }
-        i += 1;
-    }
+    // CLI flags: --smoke, --full, --mode smoke|full, --out <path>
+    let cli = RunArgs::parse();
+    let smoke = cli.is_smoke(false);
+    let out_override = cli.out.map(PathBuf::from);
 
     let json = run_pipeline(smoke);
     let out_path = out_override.unwrap_or_else(|| {

@@ -12,6 +12,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 5000
@@ -1987,21 +1988,6 @@ function stripRustComments(src: string): string {
   return chunks.join('')
 }
 
-function assertZeroCargoDependencies(cargoRaw: string): void {
-  assert(/edition\s*=\s*"2021"/.test(cargoRaw), 'Cargo.toml must set edition = "2021"')
-  const lines = cargoRaw.split('\n')
-  let inDeps = false
-  for (const rawLine of lines) {
-    const line = rawLine.trim()
-    if (line.length === 0 || line.startsWith('#')) continue
-    if (line.startsWith('[')) {
-      inDeps = /^\[(?:[\w-]+\.)*(?:dependencies|dev-dependencies|build-dependencies)\]$/.test(line)
-      continue
-    }
-    assert(!inDeps, `Cargo.toml must have zero external dependencies (found: ${line})`)
-  }
-}
-
 function gate6StaticLeanRustHygiene(
   rawArtifact: string,
   artifactPath: string,
@@ -2103,7 +2089,7 @@ function gate6StaticLeanRustHygiene(
   const extractorRaw = readFileSync(EXTRACTOR_PATH, 'utf8')
   const verifierRaw = readFileSync(VERIFIER_SOURCE_PATH, 'utf8')
 
-  assertZeroCargoDependencies(cargoRaw)
+  assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const rustCode = stripRustComments(rustRaw)
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],

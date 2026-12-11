@@ -11,14 +11,20 @@
 // CLI: [--smoke | --full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Mul, Neg, Sub};
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -57,63 +63,21 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-    #[inline]
-    fn neg(self) -> Self {
-        Self { re: -self.re, im: -self.im }
-    }
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-    #[inline]
-    fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self.norm_sqr()
     }
 }
 
@@ -274,406 +238,98 @@ fn re_tr_i_sigma(k: usize, w: [[C64; 2]; 2]) -> f64 {
     }
 }
 
-/// Implicit symmetric tridiagonal QL eigensolver (`T Z = Z diag(d)`).
-fn tridiag_ql(d: &mut [f64], e_in: &[f64], z_t: &mut [f64], n: usize, need_vecs: bool) {
-    let mut e = vec![0.0_f64; n];
-    for i in 1..n {
-        e[i - 1] = e_in[i];
-    }
-    e[n - 1] = 0.0;
-
-    for l in 0..n {
-        let mut iter = 0;
-        loop {
-            let mut m = l;
-            while m < n - 1 {
-                let dd = d[m].abs() + d[m + 1].abs();
-                if e[m].abs() <= 1e-15 * dd {
-                    break;
-                }
-                m += 1;
-            }
-            if m == l {
-                break;
-            }
-            iter += 1;
-            if iter > 60 {
-                break;
-            }
-            let mut g = (d[l + 1] - d[l]) / (2.0 * e[l]);
-            let mut r = g.hypot(1.0);
-            g = d[m] - d[l] + e[l] / (g + if g >= 0.0 { r.abs() } else { -r.abs() });
-            let mut s = 1.0_f64;
-            let mut c = 1.0_f64;
-            let mut p = 0.0_f64;
-            for i in (l..m).rev() {
-                let f = s * e[i];
-                let b = c * e[i];
-                r = f.hypot(g);
-                e[i + 1] = r;
-                if r == 0.0 {
-                    d[i + 1] -= p;
-                    e[m] = 0.0;
-                    break;
-                }
-                s = f / r;
-                c = g / r;
-                g = d[i + 1] - p;
-                let t = (d[i] - g) * s + 2.0 * c * b;
-                p = s * t;
-                d[i + 1] = g + p;
-                g = c * t - b;
-                if need_vecs {
-                    let off0 = i * n;
-                    let off1 = (i + 1) * n;
-                    for k in 0..n {
-                        let z0 = z_t[off0 + k];
-                        let z1 = z_t[off1 + k];
-                        z_t[off1 + k] = s * z0 + c * z1;
-                        z_t[off0 + k] = c * z0 - s * z1;
-                    }
-                }
-            }
-            d[l] -= p;
-            e[l] = g;
-            e[m] = 0.0;
-        }
-    }
-}
-
-/// Exact real symmetric eigensolver via Householder tridiagonalization + implicit QL
-/// (`A V = V diag(E)`, sorted ascending; column `k` stored contiguously at `vecs[k*n..(k+1)*n]`).
+/// Real symmetric eigensolver backed by `faer` (`A V = V diag(E)`, sorted ascending;
+/// column `k` stored contiguously at `vecs[k*n..(k+1)*n]`).
 fn real_symmetric_eig(mat: &[f64], n: usize, need_vecs: bool) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat.to_vec();
-    let mut u_store: Vec<Vec<f64>> = Vec::with_capacity(n);
-    let mut betas = vec![0.0_f64; n];
-    let mut p = vec![0.0_f64; n];
-
-    for k in 0..n.saturating_sub(2) {
-        let mut sigma = 0.0_f64;
-        for j in (k + 1)..n {
-            let x = a[j * n + k];
-            sigma += x * x;
-        }
-        if sigma <= 1e-30 {
-            u_store.push(Vec::new());
-            betas[k] = 0.0;
-            continue;
-        }
-        let norm = sigma.sqrt();
-        let x0 = a[(k + 1) * n + k];
-        let sgn = if x0 >= 0.0 { 1.0 } else { -1.0 };
-        let m = n - k - 1;
-        let mut u = vec![0.0_f64; m];
-        u[0] = x0 + sgn * norm;
-        for t in 1..m {
-            u[t] = a[(k + 1 + t) * n + k];
-        }
-        let beta = 1.0 / (norm * (norm + x0.abs()));
-        betas[k] = beta;
-
-        for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
-            let mut s = 0.0_f64;
-            for j in 0..m {
-                s += a[row_off + j] * u[j];
-            }
-            p[i] = beta * s;
-        }
-        let mut u_dot_p = 0.0_f64;
-        for i in 0..m {
-            u_dot_p += u[i] * p[i];
-        }
-        let alpha = 0.5 * beta * u_dot_p;
-        for i in 0..m {
-            p[i] -= alpha * u[i];
-        }
-        for i in 0..m {
-            let row_off = (k + 1 + i) * n + (k + 1);
-            let ui = u[i];
-            let qi = p[i];
-            a[row_off + i] -= 2.0 * ui * qi;
-            for j in (i + 1)..m {
-                let nv = a[row_off + j] - (ui * p[j] + qi * u[j]);
-                a[row_off + j] = nv;
-                a[(k + 1 + j) * n + (k + 1 + i)] = nv;
-            }
-        }
-        a[(k + 1) * n + k] = -sgn * norm;
-        a[k * n + (k + 1)] = -sgn * norm;
-        u_store.push(u);
+    let m = faer::Mat::<f64>::from_fn(n, n, |r, c| mat[r * n + c]);
+    if !need_vecs {
+        let mut vals = m.selfadjoint_eigenvalues(faer::Side::Lower);
+        vals.sort_by(|a, b| a.total_cmp(b));
+        return (vals, Vec::new());
     }
-
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-    if n > 0 {
-        d[0] = a[0];
-    }
-    for i in 1..n {
-        d[i] = a[i * n + i];
-        e[i] = a[i * n + (i - 1)];
-    }
-
-    let mut z_t = if need_vecs {
-        let mut z = vec![0.0_f64; n * n];
-        for i in 0..n {
-            z[i * n + i] = 1.0;
-        }
-        z
-    } else {
-        Vec::new()
-    };
-    tridiag_ql(&mut d, &e, &mut z_t, n, need_vecs);
-
-    if need_vecs {
-        for k in (0..u_store.len()).rev() {
-            let beta = betas[k];
-            if beta == 0.0 {
-                continue;
-            }
-            let u = &u_store[k];
-            let m = u.len();
-            let k1 = k + 1;
-            for c in 0..n {
-                let c_off = c * n + k1;
-                let mut dot = 0.0_f64;
-                for i in 0..m {
-                    dot += u[i] * z_t[c_off + i];
-                }
-                let sc = beta * dot;
-                for i in 0..m {
-                    z_t[c_off + i] -= sc * u[i];
-                }
-            }
-        }
-    }
-
+    let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = evd.s().column_vector();
+    let u = evd.u();
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| d[i].total_cmp(&d[j]));
+    order.sort_by(|&i, &j| s[i].total_cmp(&s[j]));
     let mut vals = vec![0.0_f64; n];
-    let mut vecs = if need_vecs { vec![0.0_f64; n * n] } else { Vec::new() };
+    let mut vecs = vec![0.0_f64; n * n];
     for (k, &idx) in order.iter().enumerate() {
-        vals[k] = d[idx];
-        if need_vecs {
-            vecs[k * n..(k + 1) * n].copy_from_slice(&z_t[idx * n..(idx + 1) * n]);
+        vals[k] = s[idx];
+        for r in 0..n {
+            vecs[k * n + r] = u[(r, idx)];
         }
     }
     (vals, vecs)
 }
 
 fn real_det_sign_and_log(mat: &[f64], n: usize) -> (f64, f64) {
-    let mut a = mat.to_vec();
-    let mut sign = 1.0_f64;
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, mat);
+    let lu = dm.lu();
+    let u = lu.u();
+    let mut sign = lu.p().determinant::<f64>();
     let mut log_abs = 0.0_f64;
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
-        for r in (col + 1)..n {
-            let v = a[r * n + col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = r;
-            }
-        }
-        if max_v <= 1e-15 {
+    for i in 0..n {
+        let d = u[(i, i)];
+        if d.abs() <= 1e-15 {
             return (0.0, f64::NEG_INFINITY);
         }
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            sign = -sign;
-        }
-        let d = a[col * n + col];
         if d < 0.0 {
             sign = -sign;
         }
         log_abs += d.abs().ln();
-        for r in (col + 1)..n {
-            let f = a[r * n + col] / d;
-            if f == 0.0 {
-                continue;
-            }
-            for j in (col + 1)..n {
-                a[r * n + j] -= f * a[col * n + j];
-            }
-        }
     }
     (sign, log_abs)
 }
 
 fn complex_lu_log_det(mat: &[C64], n: usize) -> (f64, f64) {
-    let mut a = mat.to_vec();
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, mat);
+    let lu = dm.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    let mut phase = 0.0_f64;
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
-        for row in (col + 1)..n {
-            let v = a[row * n + col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        if max_v <= 1e-15 {
+    let mut phase = if lu.p().determinant::<f64>() < 0.0 {
+        PI
+    } else {
+        0.0
+    };
+    for i in 0..n {
+        let diag = u[(i, i)];
+        let a = diag.norm();
+        if a <= 1e-15 {
             return (f64::NEG_INFINITY, 0.0);
         }
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            phase += PI;
-        }
-        let diag = a[col * n + col];
-        log_abs += diag.abs().ln();
+        log_abs += a.ln();
         phase += diag.im.atan2(diag.re);
-        for row in (col + 1)..n {
-            let f = a[row * n + col].div(diag);
-            if f.re == 0.0 && f.im == 0.0 {
-                continue;
-            }
-            let r_off = row * n;
-            let c_off = col * n;
-            for j in (col + 1)..n {
-                a[r_off + j] = a[r_off + j].sub(f.mul(a[c_off + j]));
-            }
-        }
     }
     let wrapped = (phase + PI).rem_euclid(2.0 * PI) - PI;
     (log_abs, wrapped)
 }
 
 fn complex_lu_log_det_and_inv(mat: &[C64], n: usize) -> (f64, f64, Vec<C64>) {
-    let nn = n * n;
-    let mut ar = vec![0.0_f64; nn];
-    let mut ai = vec![0.0_f64; nn];
-    for i in 0..nn {
-        ar[i] = mat[i].re;
-        ai[i] = mat[i].im;
-    }
-    let mut perm: Vec<usize> = (0..n).collect();
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, mat);
+    let lu = dm.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    let mut phase = 0.0_f64;
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v2 =
-            ar[col * n + col] * ar[col * n + col] + ai[col * n + col] * ai[col * n + col];
-        for row in (col + 1)..n {
-            let rr = ar[row * n + col];
-            let ri = ai[row * n + col];
-            let v2 = rr * rr + ri * ri;
-            if v2 > max_v2 {
-                max_v2 = v2;
-                piv = row;
-            }
-        }
-        assert!(max_v2 > 1e-30, "Singular complex matrix in LU inversion");
-        if piv != col {
-            perm.swap(col, piv);
-            let c_off = col * n;
-            let p_off = piv * n;
-            for j in 0..n {
-                ar.swap(c_off + j, p_off + j);
-                ai.swap(c_off + j, p_off + j);
-            }
-            phase += PI;
-        }
-        let dr = ar[col * n + col];
-        let di = ai[col * n + col];
-        let d2 = dr * dr + di * di;
-        log_abs += 0.5 * d2.ln();
-        phase += di.atan2(dr);
-        let idr = dr / d2;
-        let idi = -di / d2;
-        let c_off = col * n;
-        for row in (col + 1)..n {
-            let r_off = row * n;
-            let rr = ar[r_off + col];
-            let ri = ai[r_off + col];
-            let fr = rr * idr - ri * idi;
-            let fi = rr * idi + ri * idr;
-            ar[r_off + col] = fr;
-            ai[r_off + col] = fi;
-            if fr == 0.0 && fi == 0.0 {
-                continue;
-            }
-            let (c_ar, r_ar) = ar.split_at_mut(r_off);
-            let (c_ai, r_ai) = ai.split_at_mut(r_off);
-            let src_r = &c_ar[c_off..c_off + n];
-            let src_i = &c_ai[c_off..c_off + n];
-            let dst_r = &mut r_ar[..n];
-            let dst_i = &mut r_ai[..n];
-            for j in (col + 1)..n {
-                let cr = src_r[j];
-                let ci = src_i[j];
-                dst_r[j] -= fr * cr - fi * ci;
-                dst_i[j] -= fr * ci + fi * cr;
-            }
-        }
-    }
-    let mut xr = vec![0.0_f64; nn];
-    let mut xi = vec![0.0_f64; nn];
+    let mut phase = if lu.p().determinant::<f64>() < 0.0 {
+        PI
+    } else {
+        0.0
+    };
     for i in 0..n {
-        xr[i * n + perm[i]] = 1.0;
+        let diag = u[(i, i)];
+        let a = diag.norm();
+        assert!(a > 1e-15, "Singular complex matrix in LU inversion");
+        log_abs += a.ln();
+        phase += diag.im.atan2(diag.re);
     }
-    for j in 0..n {
-        for i in (j + 1)..n {
-            let lr = ar[i * n + j];
-            let li = ai[i * n + j];
-            if lr == 0.0 && li == 0.0 {
-                continue;
-            }
-            let (top_r, bot_r) = xr.split_at_mut(i * n);
-            let (top_i, bot_i) = xi.split_at_mut(i * n);
-            let src_r = &top_r[j * n..(j + 1) * n];
-            let src_i = &top_i[j * n..(j + 1) * n];
-            let dst_r = &mut bot_r[..n];
-            let dst_i = &mut bot_i[..n];
-            for k in 0..n {
-                let sr = src_r[k];
-                let si = src_i[k];
-                dst_r[k] -= lr * sr - li * si;
-                dst_i[k] -= lr * si + li * sr;
-            }
+    let inv_m = lu
+        .try_inverse()
+        .expect("Singular complex matrix in LU inversion");
+    let mut inv = vec![C64::ZERO; n * n];
+    for r in 0..n {
+        for c in 0..n {
+            inv[r * n + c] = inv_m[(r, c)];
         }
-    }
-    for j in (0..n).rev() {
-        let dr = ar[j * n + j];
-        let di = ai[j * n + j];
-        let d2 = dr * dr + di * di;
-        let idr = dr / d2;
-        let idi = -di / d2;
-        let j_off = j * n;
-        for k in 0..n {
-            let sr = xr[j_off + k];
-            let si = xi[j_off + k];
-            xr[j_off + k] = sr * idr - si * idi;
-            xi[j_off + k] = sr * idi + si * idr;
-        }
-        for i in 0..j {
-            let ur = ar[i * n + j];
-            let ui = ai[i * n + j];
-            if ur == 0.0 && ui == 0.0 {
-                continue;
-            }
-            let (top_r, bot_r) = xr.split_at_mut(j_off);
-            let (top_i, bot_i) = xi.split_at_mut(j_off);
-            let dst_r = &mut top_r[i * n..(i + 1) * n];
-            let dst_i = &mut top_i[i * n..(i + 1) * n];
-            let src_r = &bot_r[..n];
-            let src_i = &bot_i[..n];
-            for k in 0..n {
-                let sr = src_r[k];
-                let si = src_i[k];
-                dst_r[k] -= ur * sr - ui * si;
-                dst_i[k] -= ur * si + ui * sr;
-            }
-        }
-    }
-    let mut inv = vec![C64::ZERO; nn];
-    for i in 0..nn {
-        inv[i] = C64::new(xr[i], xi[i]);
     }
     let wrapped = (phase + PI).rem_euclid(2.0 * PI) - PI;
     (log_abs, wrapped, inv)
@@ -726,20 +382,7 @@ fn build_real_structure_basis_8() -> [[C64; 8]; 8] {
 }
 
 fn d4_roots() -> Vec<[i32; 4]> {
-    let mut roots = Vec::with_capacity(24);
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            for &sa in &[-1, 1] {
-                for &sb in &[-1, 1] {
-                    let mut r = [0_i32; 4];
-                    r[mu] = sa;
-                    r[nu] = sb;
-                    roots.push(r);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24().to_vec()
 }
 
 struct D4Torus {
@@ -1038,7 +681,8 @@ fn min_dov_sv_from_v_minus(vm: &[f64], half: usize) -> f64 {
     2.0 * eigs[0].max(0.0).sqrt()
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct M0ScanPoint {
     m0: f64,
     n_neg_at_mid: usize,
@@ -1046,7 +690,8 @@ struct M0ScanPoint {
     min_abs_hw_at_mid: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct WittenPi4SectorReport {
     label: String,
     homotopy_description: String,
@@ -1132,20 +777,16 @@ where
         (us, min_lin)
     };
 
-    let step_res: Vec<(usize, Vec<f64>, Vec<f64>, f64, f64)> = thread::scope(|sc| {
-        let mut hs = Vec::new();
-        for step in 0..=m_steps {
+    let step_res: Vec<(usize, Vec<f64>, Vec<f64>, f64, f64)> = (0..=m_steps)
+        .into_par_iter()
+        .map(|step| {
             let s = (step as f64) / (m_steps as f64);
-            let b_ref = &build_links_at;
-            hs.push(sc.spawn(move || {
-                let (us, min_lin) = b_ref(s);
-                let (rmat, max_im) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
-                let (eigs, vecs) = real_symmetric_eig(&rmat, n, true);
-                (step, eigs, vecs, min_lin, max_im)
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+            let (us, min_lin) = build_links_at(s);
+            let (rmat, max_im) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
+            let (eigs, vecs) = real_symmetric_eig(&rmat, n, true);
+            (step, eigs, vecs, min_lin, max_im)
+        })
+        .collect();
 
     let mut min_link_linear_norm = f64::INFINITY;
     let mut real_max_imag_err = 0.0_f64;
@@ -1231,93 +872,88 @@ where
         }
     }
     let weyl_zero_crossings = brackets.len() as i32;
-    let bracket_results: Vec<(f64, f64)> = thread::scope(|sc| {
-        let mut hs = Vec::with_capacity(brackets.len());
-        for &(i_lo, i_hi) in &brackets {
-            let sr_ref = &step_res;
-            let b_ref = &build_links_at;
-            hs.push(sc.spawn(move || {
-                let mut s_lo = (i_lo as f64) / (m_steps as f64);
-                let mut s_hi = (i_hi as f64) / (m_steps as f64);
+    let bracket_results: Vec<(f64, f64)> = brackets
+        .par_iter()
+        .map(|&(i_lo, i_hi)| {
+            let mut s_lo = (i_lo as f64) / (m_steps as f64);
+            let mut s_hi = (i_hi as f64) / (m_steps as f64);
 
-                // Check if either grid endpoint is already an exact zero (e.g., s = 0.5 by symmetry!)
-                let sv_lo = min_dov_sv_from_v_minus(&extract_v_minus(&sr_ref[i_lo].2, ns), half);
-                if sv_lo < 1e-9 {
-                    return (s_lo, sv_lo);
-                }
-                let sv_hi = min_dov_sv_from_v_minus(&extract_v_minus(&sr_ref[i_hi].2, ns), half);
-                if sv_hi < 1e-9 {
-                    return (s_hi, sv_hi);
-                }
+            // Check if either grid endpoint is already an exact zero (e.g., s = 0.5 by symmetry!)
+            let sv_lo = min_dov_sv_from_v_minus(&extract_v_minus(&step_res[i_lo].2, ns), half);
+            if sv_lo < 1e-9 {
+                return (s_lo, sv_lo);
+            }
+            let sv_hi = min_dov_sv_from_v_minus(&extract_v_minus(&step_res[i_hi].2, ns), half);
+            if sv_hi < 1e-9 {
+                return (s_hi, sv_hi);
+            }
 
-                let mut v_lo = sr_ref[i_lo].2[0..half * n].to_vec();
-                let vm_lo0 = extract_v_minus(&v_lo, ns);
-                let (mut sign_lo, ld_lo0) = real_det_sign_and_log(&vm_lo0, half);
-                let vm_hi0 = extract_v_minus(&sr_ref[i_hi].2, ns);
-                let (_, ld_hi0) = real_det_sign_and_log(&vm_hi0, half);
-                let log_ref = ld_lo0.max(ld_hi0);
-                // Maintain canonical bracket orientation f_lo > 0 > f_hi independent of frame flips
-                let mut f_lo = (ld_lo0 - log_ref).exp();
-                let mut f_hi = -(ld_hi0 - log_ref).exp();
+            let mut v_lo = step_res[i_lo].2[0..half * n].to_vec();
+            let vm_lo0 = extract_v_minus(&v_lo, ns);
+            let (mut sign_lo, ld_lo0) = real_det_sign_and_log(&vm_lo0, half);
+            let vm_hi0 = extract_v_minus(&step_res[i_hi].2, ns);
+            let (_, ld_hi0) = real_det_sign_and_log(&vm_hi0, half);
+            let log_ref = ld_lo0.max(ld_hi0);
+            // Maintain canonical bracket orientation f_lo > 0 > f_hi independent of frame flips
+            let mut f_lo = (ld_lo0 - log_ref).exp();
+            let mut f_hi = -(ld_hi0 - log_ref).exp();
 
-                let mut s_star = 0.5 * (s_lo + s_hi);
-                let mut best_sv = f64::INFINITY;
-                for iter in 0..12 {
-                    let s_mid = if iter % 4 != 3 && (f_lo - f_hi) > 1e-18 {
-                        let frac = (f_lo / (f_lo - f_hi)).clamp(0.02, 0.98);
-                        s_lo + frac * (s_hi - s_lo)
-                    } else {
-                        0.5 * (s_lo + s_hi)
-                    };
-                    let (us, _) = b_ref(s_mid);
-                    let (rmat, _) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
-                    let (_, vecs_mid) = real_symmetric_eig(&rmat, n, true);
-                    let mut ov = vec![0.0_f64; half * half];
-                    for i in 0..half {
-                        let vi = &v_lo[i * n..(i + 1) * n];
-                        for j in 0..half {
-                            let vj = &vecs_mid[j * n..(j + 1) * n];
-                            let mut acc = 0.0;
-                            for r in 0..n {
-                                acc += vi[r] * vj[r];
-                            }
-                            ov[i * half + j] = acc;
+            let mut s_star = 0.5 * (s_lo + s_hi);
+            let mut best_sv = f64::INFINITY;
+            for iter in 0..12 {
+                let s_mid = if iter % 4 != 3 && (f_lo - f_hi) > 1e-18 {
+                    let frac = (f_lo / (f_lo - f_hi)).clamp(0.02, 0.98);
+                    s_lo + frac * (s_hi - s_lo)
+                } else {
+                    0.5 * (s_lo + s_hi)
+                };
+                let (us, _) = build_links_at(s_mid);
+                let (rmat, _) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
+                let (_, vecs_mid) = real_symmetric_eig(&rmat, n, true);
+                let mut ov = vec![0.0_f64; half * half];
+                for i in 0..half {
+                    let vi = &v_lo[i * n..(i + 1) * n];
+                    for j in 0..half {
+                        let vj = &vecs_mid[j * n..(j + 1) * n];
+                        let mut acc = 0.0;
+                        for r in 0..n {
+                            acc += vi[r] * vj[r];
                         }
+                        ov[i * half + j] = acc;
                     }
-                    let (sg_ov, _) = real_det_sign_and_log(&ov, half);
-                    let vm_mid = extract_v_minus(&vecs_mid, ns);
-                    let (sg_zm, ld_zm) = real_det_sign_and_log(&vm_mid, half);
-                    let oriented_mid = sg_ov * sg_zm;
-                    let mag_mid = (ld_zm - log_ref).exp();
-                    if ld_zm - log_ref < -18.0 || sg_zm == 0.0 || (s_hi - s_lo) < 1e-10 {
-                        s_star = s_mid;
-                        best_sv = min_dov_sv_from_v_minus(&vm_mid, half);
-                        if best_sv < 1e-8 {
-                            break;
-                        }
-                    }
-                    if oriented_mid * sign_lo > 0.0 {
-                        s_lo = s_mid;
-                        v_lo = vecs_mid[0..half * n].to_vec();
-                        sign_lo = sg_zm;
-                        f_lo = mag_mid;
-                    } else {
-                        s_hi = s_mid;
-                        f_hi = -mag_mid;
-                    }
-                    s_star = 0.5 * (s_lo + s_hi);
                 }
-                if !best_sv.is_finite() {
-                    let (us, _) = b_ref(s_star);
-                    let (rmat, _) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
-                    let (_, vecs_s) = real_symmetric_eig(&rmat, n, true);
-                    best_sv = min_dov_sv_from_v_minus(&extract_v_minus(&vecs_s, ns), half);
+                let (sg_ov, _) = real_det_sign_and_log(&ov, half);
+                let vm_mid = extract_v_minus(&vecs_mid, ns);
+                let (sg_zm, ld_zm) = real_det_sign_and_log(&vm_mid, half);
+                let oriented_mid = sg_ov * sg_zm;
+                let mag_mid = (ld_zm - log_ref).exp();
+                if ld_zm - log_ref < -18.0 || sg_zm == 0.0 || (s_hi - s_lo) < 1e-10 {
+                    s_star = s_mid;
+                    best_sv = min_dov_sv_from_v_minus(&vm_mid, half);
+                    if best_sv < 1e-8 {
+                        break;
+                    }
                 }
-                (s_star, best_sv)
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+                if oriented_mid * sign_lo > 0.0 {
+                    s_lo = s_mid;
+                    v_lo = vecs_mid[0..half * n].to_vec();
+                    sign_lo = sg_zm;
+                    f_lo = mag_mid;
+                } else {
+                    s_hi = s_mid;
+                    f_hi = -mag_mid;
+                }
+                s_star = 0.5 * (s_lo + s_hi);
+            }
+            if !best_sv.is_finite() {
+                let (us, _) = build_links_at(s_star);
+                let (rmat, _) = build_d4_hw_real_direct(torus, &us, Some(0), 1.0, m0, gammas, w8);
+                let (_, vecs_s) = real_symmetric_eig(&rmat, n, true);
+                best_sv = min_dov_sv_from_v_minus(&extract_v_minus(&vecs_s, ns), half);
+            }
+            (s_star, best_sv)
+        })
+        .collect();
     let crossing_s_stars: Vec<f64> = bracket_results.iter().map(|&(s, _)| s).collect();
     let worst_min_dov_eig = if bracket_results.is_empty() {
         1.0_f64
@@ -1409,46 +1045,20 @@ fn build_site_yukawa(
 }
 
 fn invert_real_8x8(a: &[[f64; 8]; 8]) -> ([[f64; 8]; 8], f64) {
-    let mut m = *a;
-    let mut inv = [[0.0_f64; 8]; 8];
-    for i in 0..8 {
-        inv[i][i] = 1.0;
-    }
+    let m = nalgebra::SMatrix::<f64, 8, 8>::from_row_iterator(a.iter().flatten().copied());
+    let lu = m.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    for col in 0..8 {
-        let mut piv = col;
-        let mut max_v = m[col][col].abs();
-        for row in (col + 1)..8 {
-            let v = m[row][col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        assert!(max_v > 1e-14, "Singular 8x8 Yukawa block");
-        if piv != col {
-            m.swap(col, piv);
-            inv.swap(col, piv);
-        }
-        let diag = m[col][col];
-        log_abs += diag.abs().ln();
-        let inv_d = 1.0 / diag;
-        for j in 0..8 {
-            m[col][j] *= inv_d;
-            inv[col][j] *= inv_d;
-        }
-        for row in 0..8 {
-            if row == col {
-                continue;
-            }
-            let f = m[row][col];
-            if f == 0.0 {
-                continue;
-            }
-            for j in 0..8 {
-                m[row][j] -= f * m[col][j];
-                inv[row][j] -= f * inv[col][j];
-            }
+    for i in 0..8 {
+        let d = u[(i, i)].abs();
+        assert!(d > 1e-14, "Singular 8x8 Yukawa block");
+        log_abs += d.ln();
+    }
+    let inv_m = lu.try_inverse().expect("Singular 8x8 Yukawa block");
+    let mut inv = [[0.0_f64; 8]; 8];
+    for r in 0..8 {
+        for c in 0..8 {
+            inv[r][c] = inv_m[(r, c)];
         }
     }
     (inv, log_abs)
@@ -2554,7 +2164,8 @@ fn mean_and_tau_err_multichain(chains: &[Vec<f64>]) -> (f64, f64, f64) {
     (mean, err_ms.max(err_between), tau)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Smg4DIntegrityReport {
     lattice: String,
     gauge_force_max_rel_err: f64,
@@ -2702,7 +2313,8 @@ fn audit_hmc_integrity_4d(gammas: &[[[f64; 8]; 8]; 7]) -> Smg4DIntegrityReport {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct Smg4DEnsembleReport {
     label: String,
     phase: String,
@@ -2858,16 +2470,13 @@ fn run_smg_4d_ensemble(
     base_seed: u64,
 ) -> Smg4DEnsembleReport {
     let lat = SmgLattice4D::new(dims);
-    let chain_data: Vec<Chain4DData> = thread::scope(|sc| {
-        let mut hs = Vec::with_capacity(n_chains);
-        for c in 0..n_chains {
+    let chain_data: Vec<Chain4DData> = (0..n_chains)
+        .into_par_iter()
+        .map(|c| {
             let seed = base_seed.wrapping_add((c as u64).wrapping_mul(0x9e37_79b9_7f4a_7c15));
-            hs.push(sc.spawn(move || {
-                run_smg_4d_single_chain(&lat, p, gammas, n_therm, n_meas_per_chain, n_skip, seed)
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+            run_smg_4d_single_chain(&lat, p, gammas, n_therm, n_meas_per_chain, n_skip, seed)
+        })
+        .collect();
 
     let mut acc_count = 0_usize;
     let mut total_steps = 0_usize;
@@ -3302,207 +2911,14 @@ fn run_parity_micro_benchmark(
 }
 
 // =================================================================================================
-// 5. DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
-// =================================================================================================
-
-fn jf(v: f64) -> String {
-    if !v.is_finite() {
-        "0.0".to_string()
-    } else if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{v:.15e}")
-    }
-}
-
-fn jstr(s: &str) -> String {
-    let mut out = String::with_capacity(s.len() + 2);
-    out.push('"');
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
-    }
-    out.push('"');
-    out
-}
-
-fn format_sector_json(r: &WittenPi4SectorReport) -> String {
-    let stars: Vec<String> = r.crossing_s_stars.iter().map(|&v| jf(v)).collect();
-    format!(
-        concat!(
-            "      {{\n",
-            "        \"label\": {},\n",
-            "        \"homotopyDescription\": {},\n",
-            "        \"expectedPi4Class\": {},\n",
-            "        \"mSteps\": {},\n",
-            "        \"maxSpatialGVarFrob\": {},\n",
-            "        \"gSouthDistFromId\": {},\n",
-            "        \"gNorthDistFromNegId\": {},\n",
-            "        \"wilsonActionU0\": {},\n",
-            "        \"wilsonActionU1\": {},\n",
-            "        \"wilsonActionGaugeDiff\": {},\n",
-            "        \"hwSpecGaugeDiff\": {},\n",
-            "        \"realStructureMaxImagErr\": {},\n",
-            "        \"minLinkLinearNorm\": {},\n",
-            "        \"minAbsHwAlongPath\": {},\n",
-            "        \"chiralSubspaceDim\": {},\n",
-            "        \"minStepOverlapDet\": {},\n",
-            "        \"endClosureLogDetAbs\": {},\n",
-            "        \"detOWitten\": {},\n",
-            "        \"weylZeroCrossings\": {},\n",
-            "        \"crossingSStars\": [{}],\n",
-            "        \"crossingMinAbsDovEig\": {},\n",
-            "        \"singleDoubletSign\": {},\n",
-            "        \"quark3DoubletsSign\": {},\n",
-            "        \"sm4DoubletsSign\": {}\n",
-            "      }}"
-        ),
-        jstr(&r.label),
-        jstr(&r.homotopy_description),
-        r.expected_pi4_class,
-        r.m_steps,
-        jf(r.max_spatial_g_var_frob),
-        jf(r.g_south_dist_from_id),
-        jf(r.g_north_dist_from_neg_id),
-        jf(r.wilson_action_u0),
-        jf(r.wilson_action_u1),
-        jf(r.wilson_action_gauge_diff),
-        jf(r.hw_spec_gauge_diff),
-        jf(r.real_structure_max_imag_err),
-        jf(r.min_link_linear_norm),
-        jf(r.min_abs_hw_along_path),
-        r.chiral_subspace_dim,
-        jf(r.min_step_overlap_det),
-        jf(r.end_closure_log_det_abs),
-        jf(r.det_o_witten),
-        r.weyl_zero_crossings,
-        stars.join(", "),
-        jf(r.crossing_min_abs_dov_eig),
-        jf(r.single_doublet_sign),
-        jf(r.quark_3_doublets_sign),
-        jf(r.sm_4_doublets_sign),
-    )
-}
-
-fn format_ensemble_json(r: &Smg4DEnsembleReport) -> String {
-    format!(
-        concat!(
-            "      {{\n",
-            "        \"label\": {},\n",
-            "        \"phase\": {},\n",
-            "        \"dims\": [{}, {}, {}, {}],\n",
-            "        \"vol\": {},\n",
-            "        \"betaG\": {},\n",
-            "        \"gSmg\": {},\n",
-            "        \"kappaRotor\": {},\n",
-            "        \"hPin\": {},\n",
-            "        \"mBreak\": {},\n",
-            "        \"nChains\": {},\n",
-            "        \"nMeas\": {},\n",
-            "        \"acceptRate\": {},\n",
-            "        \"meanAbsDh\": {},\n",
-            "        \"kramersNegDetCount\": {},\n",
-            "        \"kramersMaxImagRatio\": {},\n",
-            "        \"plaquette\": {},\n",
-            "        \"plaquetteErr\": {},\n",
-            "        \"rotorNn\": {},\n",
-            "        \"rotorNnErr\": {},\n",
-            "        \"sigmaMin\": {},\n",
-            "        \"sigmaMinErr\": {},\n",
-            "        \"m2fDt01\": {},\n",
-            "        \"m2fDt01Err\": {},\n",
-            "        \"m2fDt12\": {},\n",
-            "        \"m2fDt12Err\": {},\n",
-            "        \"m4fDt01\": {},\n",
-            "        \"m4fDt01Err\": {},\n",
-            "        \"m4fDt12\": {},\n",
-            "        \"m4fDt12Err\": {},\n",
-            "        \"maxAbsBilinear28\": {},\n",
-            "        \"maxBilinearZScore\": {},\n",
-            "        \"chi28\": {},\n",
-            "        \"chi28Err\": {},\n",
-            "        \"tauIntChi28\": {},\n",
-            "        \"tauIntBmax\": {},\n",
-            "        \"nEffChi28\": {},\n",
-            "        \"active4Min\": {},\n",
-            "        \"orth24Max\": {}\n",
-            "      }}"
-        ),
-        jstr(&r.label),
-        jstr(&r.phase),
-        r.dims[0],
-        r.dims[1],
-        r.dims[2],
-        r.dims[3],
-        r.vol,
-        jf(r.beta_g),
-        jf(r.g_smg),
-        jf(r.kappa_rotor),
-        jf(r.h_pin),
-        jf(r.m_break),
-        r.n_chains,
-        r.n_meas,
-        jf(r.accept_rate),
-        jf(r.mean_abs_dh),
-        r.kramers_neg_det_count,
-        jf(r.kramers_max_imag_ratio),
-        jf(r.plaquette),
-        jf(r.plaquette_err),
-        jf(r.rotor_nn),
-        jf(r.rotor_nn_err),
-        jf(r.sigma_min),
-        jf(r.sigma_min_err),
-        jf(r.m_2f_dt01),
-        jf(r.m_2f_dt01_err),
-        jf(r.m_2f_dt12),
-        jf(r.m_2f_dt12_err),
-        jf(r.m_4f_dt01),
-        jf(r.m_4f_dt01_err),
-        jf(r.m_4f_dt12),
-        jf(r.m_4f_dt12_err),
-        jf(r.max_abs_bilinear_28),
-        jf(r.max_bilinear_z_score),
-        jf(r.chi_28),
-        jf(r.chi_28_err),
-        jf(r.tau_int_chi28),
-        jf(r.tau_int_bmax),
-        jf(r.n_eff_chi28),
-        jf(r.active_4_min),
-        jf(r.orth_24_max),
-    )
-}
-
-// =================================================================================================
-// 6. MAIN DRIVER
+// 6. MAIN DRIVER (CLI supports `--smoke`, `--full`, `--mode smoke|full`, `--out <path>`)
 // =================================================================================================
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut is_smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => is_smoke = true,
-            "--full" => is_smoke = false,
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {other}");
-                process::exit(1);
-            }
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
+    let out_path = args.out.map(PathBuf::from);
 
     let gammas4 = build_dirac_gammas_4d();
     let w8 = build_real_structure_basis_8();
@@ -3561,26 +2977,21 @@ fn main() {
         }
     }
     let m0_grid = [0.8, 1.0, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8];
-    let m0_scan: Vec<M0ScanPoint> = thread::scope(|sc| {
-        let mut hs = Vec::new();
-        for &m0 in &m0_grid {
-            let um = &u_mid_hopf;
-            let tr = &torus4;
-            hs.push(sc.spawn(move || {
-                let (rmat, _) = build_d4_hw_real_direct(tr, um, Some(0), 1.0, m0, &gammas4, &w8);
-                let (eigs, _) = real_symmetric_eig(&rmat, n4, false);
-                let n_neg = eigs.iter().filter(|&&v| v < 0.0).count();
-                let min_abs = eigs.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
-                M0ScanPoint {
-                    m0,
-                    n_neg_at_mid: n_neg,
-                    q_top_at_mid: (n_neg as i32) - ((n4 / 2) as i32),
-                    min_abs_hw_at_mid: min_abs,
-                }
-            }));
-        }
-        hs.into_iter().map(|h| h.join().unwrap()).collect()
-    });
+    let m0_scan: Vec<M0ScanPoint> = m0_grid
+        .par_iter()
+        .map(|&m0| {
+            let (rmat, _) = build_d4_hw_real_direct(&torus4, &u_mid_hopf, Some(0), 1.0, m0, &gammas4, &w8);
+            let (eigs, _) = real_symmetric_eig(&rmat, n4, false);
+            let n_neg = eigs.iter().filter(|&&v| v < 0.0).count();
+            let min_abs = eigs.iter().map(|v| v.abs()).fold(f64::INFINITY, f64::min);
+            M0ScanPoint {
+                m0,
+                n_neg_at_mid: n_neg,
+                q_top_at_mid: (n_neg as i32) - ((n4 / 2) as i32),
+                min_abs_hw_at_mid: min_abs,
+            }
+        })
+        .collect();
 
     let m0_witten = 1.8_f64;
     let uniform_sched = |_sx: usize, _sy: usize, s: f64| -> f64 { s };
@@ -3758,143 +3169,64 @@ fn main() {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if is_smoke { "smoke" } else { "full" };
 
-    let m0_scan_json: Vec<String> = m0_scan
-        .iter()
-        .map(|p| {
-            format!(
-                "      {{ \"m0\": {}, \"nNegAtMid\": {}, \"qTopAtMid\": {}, \"minAbsHwAtMid\": {} }}",
-                jf(p.m0),
-                p.n_neg_at_mid,
-                p.q_top_at_mid,
-                jf(p.min_abs_hw_at_mid)
-            )
-        })
-        .collect();
-    let sectors_json: Vec<String> = sectors.iter().map(format_sector_json).collect();
-    let smg_json: Vec<String> = smg_rows.iter().map(format_ensemble_json).collect();
-    let higgs_json: Vec<String> = higgs_rows.iter().map(format_ensemble_json).collect();
-
-    let json = format!(
-        concat!(
-            "{{\n",
-            "  \"mode\": {},\n",
-            "  \"elapsedMs\": {},\n",
-            "  \"determinismNote\": {},\n",
-            "  \"tierCBoundaryNote\": {},\n",
-            "  \"part1Pi4Witten\": {{\n",
-            "    \"lattice\": \"D4 4^4 (128 sites, dim 1024)\",\n",
-            "    \"m0\": {},\n",
-            "    \"m0WindowScan\": [\n{}\n    ],\n",
-            "    \"sectors\": [\n{}\n    ]\n",
-            "  }},\n",
-            "  \"part2FourDSmgHmc\": {{\n",
-            "    \"integrity4d\": {{\n",
-            "      \"lattice\": {},\n",
-            "      \"gaugeForceMaxRelErr\": {},\n",
-            "      \"rotorForceMaxRelErr\": {},\n",
-            "      \"reversibilityMaxErr\": {},\n",
-            "      \"reversibilityDeltaH\": {},\n",
-            "      \"schurVsDenseRelErr\": {},\n",
-            "      \"kramersMaxImagRatio\": {}\n",
-            "    }},\n",
-            "    \"smgSymmetricScaling4d\": [\n{}\n    ],\n",
-            "    \"higgsBrokenScaling4d\": [\n{}\n    ],\n",
-            "    \"explicitBreakControl4d\":\n{},\n",
-            "    \"scalingSummary\": {{\n",
-            "      \"smgChi28RatioMaxToMinVol\": {},\n",
-            "      \"higgsChi28RatioMaxToMinVol\": {},\n",
-            "      \"higgsToSmgChi28RatioLargestVol\": {},\n",
-            "      \"maxSmgBilinearZScore\": {},\n",
-            "      \"minSmgNEffChi28\": {},\n",
-            "      \"totalKramersNegDetCount\": {}\n",
-            "    }}\n",
-            "  }},\n",
-            "  \"parityMicroBenchmark\": {{\n",
-            "    \"pi4MaxSpatialGVarFrob\": {},\n",
-            "    \"pi4MinLinkLinearNorm\": {},\n",
-            "    \"pi4WilsonActionU0\": {},\n",
-            "    \"pi4WilsonActionU1\": {},\n",
-            "    \"pi4WilsonActionUmid\": {},\n",
-            "    \"pi4HwMidRayleigh\": {},\n",
-            "    \"pi4HwMidActionNorm\": {},\n",
-            "    \"pi4HwGaugeCommErr\": {},\n",
-            "    \"d42x2x2x2HwMinAbsEig\": {},\n",
-            "    \"d42x2x2x2GwRelationErr\": {},\n",
-            "    \"d42x2x2x2ZWeylLogAbs\": {},\n",
-            "    \"d42x2x2x2RealMaxImagErr\": {},\n",
-            "    \"smg4dSeed\": {},\n",
-            "    \"smg4dPlaquette0\": {},\n",
-            "    \"smg4dRotorNn0\": {},\n",
-            "    \"smg4dLogDet0\": {},\n",
-            "    \"smg4dPhase0\": {},\n",
-            "    \"smg4dGaugeForceNorm0\": {},\n",
-            "    \"smg4dRotorForceNorm0\": {},\n",
-            "    \"smg4dPlaquetteAfter5\": {},\n",
-            "    \"smg4dRotorNnAfter5\": {},\n",
-            "    \"smg4dLogDetAfter5\": {},\n",
-            "    \"smg4dChi28After5\": {},\n",
-            "    \"smg4dSigmaMinAfter5\": {},\n",
-            "    \"smg4dC2fDt0\": {},\n",
-            "    \"smg4dC2fDt1\": {},\n",
-            "    \"smg4dC4fDt0\": {},\n",
-            "    \"smg4dC4fDt1\": {},\n",
-            "    \"smg4dReversibilityMaxErr\": {}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        jstr(mode_str),
-        jf(elapsed_ms),
-        jstr("Strictly deterministic: zero PRNG in Part 1 4D pi_4(SU(2)) spectral flow; fixed-seed 64-bit SplitMix64 Box-Muller refreshment in Part 2 4D HMC."),
-        jstr("Tier C finite-volume milestone: closes explicit 4D lattice pi_4(SU(2)) large gauge transformation Witten spectral flow and 4D (V=16->32->64) dynamically gauged SU(2) x Spin(7) unquenched SMG HMC vs unbiased 4D Higgs SSB; infinite-volume (L->infinity) and continuum (a->0+) 3+1D non-Abelian chiral gauge theory and dynamical mirror decoupling remain open."),
-        jf(m0_witten),
-        m0_scan_json.join(",\n"),
-        sectors_json.join(",\n"),
-        jstr(&integrity4d.lattice),
-        jf(integrity4d.gauge_force_max_rel_err),
-        jf(integrity4d.rotor_force_max_rel_err),
-        jf(integrity4d.reversibility_max_err),
-        jf(integrity4d.reversibility_delta_h),
-        jf(integrity4d.schur_vs_dense_rel_err),
-        jf(integrity4d.kramers_max_imag_ratio),
-        smg_json.join(",\n"),
-        higgs_json.join(",\n"),
-        format_ensemble_json(&explicit_break_4d),
-        jf(smg_ratio),
-        jf(higgs_ratio),
-        jf(higgs_to_smg),
-        jf(max_smg_z),
-        jf(min_smg_neff),
-        total_neg_det,
-        jf(parity.pi4_max_spatial_g_var_frob),
-        jf(parity.pi4_min_link_linear_norm),
-        jf(parity.pi4_wilson_action_u0),
-        jf(parity.pi4_wilson_action_u1),
-        jf(parity.pi4_wilson_action_umid),
-        jf(parity.pi4_hw_mid_rayleigh),
-        jf(parity.pi4_hw_mid_action_norm),
-        jf(parity.pi4_hw_gauge_comm_err),
-        jf(parity.d4_2x2x2x2_hw_min_abs_eig),
-        jf(parity.d4_2x2x2x2_gw_relation_err),
-        jf(parity.d4_2x2x2x2_z_weyl_log_abs),
-        jf(parity.d4_2x2x2x2_real_max_imag_err),
-        parity.smg4d_seed,
-        jf(parity.smg4d_plaquette0),
-        jf(parity.smg4d_rotor_nn0),
-        jf(parity.smg4d_log_det0),
-        jf(parity.smg4d_phase0),
-        jf(parity.smg4d_gauge_force_norm0),
-        jf(parity.smg4d_rotor_force_norm0),
-        jf(parity.smg4d_plaquette_after5),
-        jf(parity.smg4d_rotor_nn_after5),
-        jf(parity.smg4d_log_det_after5),
-        jf(parity.smg4d_chi28_after5),
-        jf(parity.smg4d_sigma_min_after5),
-        jf(parity.smg4d_c2f_dt0),
-        jf(parity.smg4d_c2f_dt1),
-        jf(parity.smg4d_c4f_dt0),
-        jf(parity.smg4d_c4f_dt1),
-        jf(parity.smg4d_reversibility_max_err),
-    );
+    let payload = json!({
+        "mode": mode_str,
+        "elapsedMs": elapsed_ms,
+        "determinismNote": "Strictly deterministic: zero PRNG in Part 1 4D pi_4(SU(2)) spectral flow, fixed-seed 64-bit SplitMix64 Box-Muller refreshment in Part 2 4D HMC.",
+        "tierCBoundaryNote": "Tier C finite-volume milestone: closes explicit 4D lattice pi_4(SU(2)) large gauge transformation Witten spectral flow and 4D (V=16->32->64) dynamically gauged SU(2) x Spin(7) unquenched SMG HMC vs unbiased 4D Higgs SSB, infinite-volume (L->infinity) and continuum (a->0+) 3+1D non-Abelian chiral gauge theory and dynamical mirror decoupling remain open.",
+        "part1Pi4Witten": {
+            "lattice": "D4 4^4 (128 sites, dim 1024)",
+            "m0": m0_witten,
+            "m0WindowScan": m0_scan,
+            "sectors": sectors,
+        },
+        "part2FourDSmgHmc": {
+            "integrity4d": integrity4d,
+            "smgSymmetricScaling4d": smg_rows,
+            "higgsBrokenScaling4d": higgs_rows,
+            "explicitBreakControl4d": explicit_break_4d,
+            "scalingSummary": {
+                "smgChi28RatioMaxToMinVol": smg_ratio,
+                "higgsChi28RatioMaxToMinVol": higgs_ratio,
+                "higgsToSmgChi28RatioLargestVol": higgs_to_smg,
+                "maxSmgBilinearZScore": max_smg_z,
+                "minSmgNEffChi28": min_smg_neff,
+                "totalKramersNegDetCount": total_neg_det,
+            },
+        },
+        "parityMicroBenchmark": {
+            "pi4MaxSpatialGVarFrob": parity.pi4_max_spatial_g_var_frob,
+            "pi4MinLinkLinearNorm": parity.pi4_min_link_linear_norm,
+            "pi4WilsonActionU0": parity.pi4_wilson_action_u0,
+            "pi4WilsonActionU1": parity.pi4_wilson_action_u1,
+            "pi4WilsonActionUmid": parity.pi4_wilson_action_umid,
+            "pi4HwMidRayleigh": parity.pi4_hw_mid_rayleigh,
+            "pi4HwMidActionNorm": parity.pi4_hw_mid_action_norm,
+            "pi4HwGaugeCommErr": parity.pi4_hw_gauge_comm_err,
+            "d42x2x2x2HwMinAbsEig": parity.d4_2x2x2x2_hw_min_abs_eig,
+            "d42x2x2x2GwRelationErr": parity.d4_2x2x2x2_gw_relation_err,
+            "d42x2x2x2ZWeylLogAbs": parity.d4_2x2x2x2_z_weyl_log_abs,
+            "d42x2x2x2RealMaxImagErr": parity.d4_2x2x2x2_real_max_imag_err,
+            "smg4dSeed": parity.smg4d_seed,
+            "smg4dPlaquette0": parity.smg4d_plaquette0,
+            "smg4dRotorNn0": parity.smg4d_rotor_nn0,
+            "smg4dLogDet0": parity.smg4d_log_det0,
+            "smg4dPhase0": parity.smg4d_phase0,
+            "smg4dGaugeForceNorm0": parity.smg4d_gauge_force_norm0,
+            "smg4dRotorForceNorm0": parity.smg4d_rotor_force_norm0,
+            "smg4dPlaquetteAfter5": parity.smg4d_plaquette_after5,
+            "smg4dRotorNnAfter5": parity.smg4d_rotor_nn_after5,
+            "smg4dLogDetAfter5": parity.smg4d_log_det_after5,
+            "smg4dChi28After5": parity.smg4d_chi28_after5,
+            "smg4dSigmaMinAfter5": parity.smg4d_sigma_min_after5,
+            "smg4dC2fDt0": parity.smg4d_c2f_dt0,
+            "smg4dC2fDt1": parity.smg4d_c2f_dt1,
+            "smg4dC4fDt0": parity.smg4d_c4f_dt0,
+            "smg4dC4fDt1": parity.smg4d_c4f_dt1,
+            "smg4dReversibilityMaxErr": parity.smg4d_reversibility_max_err,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     if let Some(path) = out_path {
         let mut f = File::create(&path).expect("Failed to create output JSON");

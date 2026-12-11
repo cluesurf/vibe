@@ -1,8 +1,11 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // =================================================================================================
 // CURVED {3,4,3,4} HYPERBOLIC HONEYCOMB DIRAC QUANTUM WALK & FLAT-LIMIT CONVERGENCE ENGINE
 // =================================================================================================
 //
-// Zero external crates (pure Rust std), strictly deterministic (zero PRNG),
+// Curated pure-Rust scientific dependencies, strictly deterministic (zero PRNG),
 // CLI: --mode smoke|full --out <path>
 //
 // Scientific components:
@@ -40,8 +43,14 @@
 //      convergence, O(a^2) continuum limit, and D_4 vs Z^4 isotropy.
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 #[cfg(test)]
 use std::f64::consts::PI;
 use std::fs::{self, File};
@@ -53,73 +62,41 @@ use std::time::Instant;
 // 0. DETERMINISTIC COMPLEX, MATRIX & Z[sqrt(2)] PRIMITIVES
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::cis(theta)
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -256,47 +233,6 @@ fn block_diag_spin4(ul: &Mat2C, ur: &Mat2C) -> Mat4C {
         }
     }
     m
-}
-
-fn clean_f64(x: f64) -> f64 {
-    if !x.is_finite() {
-        return 0.0;
-    }
-    if x == 0.0 || x.abs() < 1e-18 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    if v.abs() < 1e-6 || v.abs() >= 1e9 {
-        let e = format!("{:.12e}", v);
-        if e.starts_with('-') && e.trim_start_matches('-').starts_with("0.000000000000e") {
-            "0.0".to_string()
-        } else {
-            e
-        }
-    } else {
-        let s = format!("{:.12}", v);
-        let trimmed = s.trim_end_matches('0');
-        if trimmed == "-0." || trimmed == "0." {
-            "0.0".to_string()
-        } else if trimmed.ends_with('.') {
-            format!("{}0", trimmed)
-        } else {
-            trimmed.to_string()
-        }
-    }
-}
-
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // Exact quadratic integer a + b * sqrt(2) in Z[sqrt(2)] over i128
@@ -2256,83 +2192,19 @@ impl FlatD4Torus {
     }
 }
 
-// Symmetric Jacobi eigensolver returning (sorted eigenvalues, corresponding column eigenvectors)
+// Symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`)
 fn symmetric_jacobi_eig(mat_in: &[Vec<f64>]) -> (Vec<f64>, Vec<Vec<f64>>) {
     let n = mat_in.len();
     if n == 0 {
         return (Vec::new(), Vec::new());
     }
-    let mut a: Vec<Vec<f64>> = mat_in.to_vec();
-    let mut v = vec![vec![0.0; n]; n];
-    for i in 0..n {
-        v[i][i] = 1.0;
+    let mut flat = Vec::with_capacity(n * n);
+    for row in mat_in {
+        flat.extend_from_slice(row);
     }
-    let max_sweeps = 80;
-    for _ in 0..max_sweeps {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p][q];
-                if apq.abs() > max_off {
-                    max_off = apq.abs();
-                }
-                if apq.abs() < 1e-15 {
-                    continue;
-                }
-                let diff = a[q][q] - a[p][p];
-                let t = if diff.abs() < 1e-30 {
-                    if apq >= 0.0 { 1.0 } else { -1.0 }
-                } else {
-                    let phi = diff / (2.0 * apq);
-                    let sign = if phi >= 0.0 { 1.0 } else { -1.0 };
-                    sign / (phi.abs() + (1.0 + phi * phi).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                let tau = s / (1.0 + c);
-
-                let app = a[p][p];
-                let aqq = a[q][q];
-                a[p][p] = app - t * apq;
-                a[q][q] = aqq + t * apq;
-                a[p][q] = 0.0;
-                a[q][p] = 0.0;
-
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r][p];
-                    let arq = a[r][q];
-                    let nrp = arp - s * (arq + tau * arp);
-                    let nrq = arq + s * (arp - tau * arq);
-                    a[r][p] = nrp;
-                    a[p][r] = nrp;
-                    a[r][q] = nrq;
-                    a[q][r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r][p];
-                    let vrq = v[r][q];
-                    v[r][p] = c * vrp - s * vrq;
-                    v[r][q] = s * vrp + c * vrq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i][i]
-            .partial_cmp(&a[j][j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let eigs: Vec<f64> = order.iter().map(|&i| a[i][i]).collect();
-    let vecs: Vec<Vec<f64>> = order
-        .iter()
-        .map(|&col| (0..n).map(|row| v[row][col]).collect())
+    let (eigs, vecs_rm) = symmetric_eigen_sorted(n, &flat);
+    let vecs: Vec<Vec<f64>> = (0..n)
+        .map(|col| (0..n).map(|row| vecs_rm[row * n + col]).collect())
         .collect();
     (eigs, vecs)
 }
@@ -3612,6 +3484,7 @@ fn build_curved_rnc_dirac_walk_4x4(
     w
 }
 
+#[derive(Serialize)]
 struct KappaSweepRow {
     kappa: f64,
     walk4_unitary_err: f64,
@@ -3905,33 +3778,15 @@ struct CliArgs {
     out_path: Option<PathBuf>,
 }
 
+/// CLI parsing via `base::cli::RunArgs` (--mode smoke|full, --smoke, --full, --out <path>).
 fn parse_cli() -> CliArgs {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                assert!(i < args.len(), "--mode requires smoke or full");
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                assert!(i < args.len(), "--out requires a file path");
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("unsupported CLI flag: {}", other),
-        }
-        i += 1;
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" }.to_string();
+    CliArgs {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    assert!(
-        mode == "smoke" || mode == "full",
-        "mode must be smoke or full (got {})",
-        mode
-    );
-    CliArgs { mode, out_path }
 }
 
 fn main() {
@@ -3990,135 +3845,143 @@ fn main() {
     let elapsed_ms = t_start.elapsed().as_secs_f64() * 1000.0;
     let eta0 = (3.0 + 2.0 * std::f64::consts::SQRT_2).ln();
 
-    let mut rows_json = Vec::with_capacity(sweep.rows.len());
-    for r in &sweep.rows {
-        rows_json.push(format!(
-            "      {{\n        \"kappa\": {},\n        \"walk4_unitary_err\": {},\n        \"walk4_eigenpair_err\": {},\n        \"patch_walk_unitary_drift\": {},\n        \"patch_walk_diff_from_flat\": {},\n        \"plaquette_h01_so4_angle_rad\": {},\n        \"plaquette_h01_trace_defect\": {},\n        \"plaquette_h01_frob_sq_err\": {},\n        \"plaquette_shift_so4_angle_rad\": {},\n        \"plaquette_nonabelian_commutator_frob\": {},\n        \"c_eff\": {},\n        \"abs_c_eff_minus_1\": {},\n        \"max_disp_sq_err_massless\": {},\n        \"max_disp_sq_err_massive\": {},\n        \"massless_vs_massive_err_gap\": {}\n      }}",
-            fmt_f64(r.kappa),
-            fmt_f64(r.walk4_unitary_err),
-            fmt_f64(r.walk4_eigenpair_err),
-            fmt_f64(r.patch_walk_unitary_drift),
-            fmt_f64(r.patch_walk_diff_from_flat),
-            fmt_f64(r.plaquette_h01_so4_angle_rad),
-            fmt_f64(r.plaquette_h01_trace_defect),
-            fmt_f64(r.plaquette_h01_frob_sq_err),
-            fmt_f64(r.plaquette_shift_so4_angle_rad),
-            fmt_f64(r.plaquette_nonabelian_commutator_frob),
-            fmt_f64(r.c_eff),
-            fmt_f64(r.abs_c_eff_minus_1),
-            fmt_f64(r.max_disp_sq_err_massless),
-            fmt_f64(r.max_disp_sq_err_massive),
-            fmt_f64(r.massless_vs_massive_err_gap),
-        ));
+    let part1_json = json!({
+        "cl4_algebra_max_err": cl4_err,
+        "spin41_boost_inv_max_err": boost_inv_err,
+        "spin41_boost_lorentz_max_err": boost_lorentz_err,
+        "spin41_boost_transverse_max_err": boost_transverse_err,
+        "cosh_eta0": 3.0,
+        "sinh_eta0": 2.0 * std::f64::consts::SQRT_2,
+        "bare_eta0": eta0,
+        "b2_shells": &b2.shells,
+        "b2_docks": b2.frames.len(),
+        "b3_shells": &b3_shells,
+        "b3_docks": b3_docks,
+        "b2_inconsistent_steps": b2.inconsistent_steps,
+        "b2_bipartite_errors": b2.bipartite_errors,
+        "b2_directed_interior_edges": conn_b2.directed_interior_edges,
+        "b2_so4_orth_max_err": conn_b2.max_so4_orth_err,
+        "b2_so4_det_max_err": conn_b2.max_so4_det_err,
+        "b2_spin4_unitary_max_err": conn_b2.max_spin4_unit_err,
+        "b2_spin4_reversal_max_err": conn_b2.max_spin4_rev_err,
+        "b2_spin41_cocycle_max_err": conn_b2.max_spin41_cocycle_err,
+        "b2_clifford_intertwine_max_err": conn_b2.max_clifford_intertwine_err,
+        "b2_geodesic_tangent_rev_max_err": conn_b2.max_geodesic_tangent_rev_err,
+        "origin_c4_plaquette_count": c4_audit.origin_c4_count,
+        "interior_b2_c4_plaquette_count": c4_audit.interior_b2_c4_count,
+        "origin_c4_so4_angle_min_rad": c4_audit.so4_angle_min_rad,
+        "origin_c4_so4_angle_max_rad": c4_audit.so4_angle_max_rad,
+        "origin_c4_spin4_projective_defect_min": c4_audit.spin4_projective_defect_min,
+        "origin_c4_spin4_projective_defect_max": c4_audit.spin4_projective_defect_max,
+        "origin_c4_spin4_raw_defect_min": c4_audit.spin4_raw_defect_min,
+        "origin_c4_spin4_raw_defect_max": c4_audit.spin4_raw_defect_max,
+        "interior_b2_c4_raw_defect_min": c4_audit.interior_b2_raw_defect_min,
+        "interior_b2_c4_raw_defect_max": c4_audit.interior_b2_raw_defect_max,
+        "origin_c4_spin4_unitary_max_err": c4_audit.spin4_unitary_max_err,
+        "flat_d4_c4_defect": c4_audit.flat_d4_c4_defect,
+    });
+    let mut part2_map = serde_json::Map::new();
+    for (k, v) in json!({
+        "b2_walk_docks": b2_walk.docks,
+        "b2_walk_hilbert_dim": b2_walk.hilbert_dim,
+        "b2_walk_steps": b2_walk.steps,
+        "b2_walk_max_norm_drift": b2_walk.max_norm_drift,
+        "b2_walk_reversal_err": b2_walk.reversal_err,
+        "b2_walk_spin4_gauge_cov_err": b2_walk.spin4_gauge_cov_err,
+        "b2_walk_untwisted_flat_cov_violation": b2_walk.untwisted_flat_cov_violation,
+        "b2_mass_coin_chirality_mixing_mass_zero": b2_walk.mass_coin_chirality_mixing_mass_zero,
+        "b2_mass_coin_chirality_mixing_massive": b2_walk.mass_coin_chirality_mixing_massive,
+        "b2_walk_mass_state_diff": b2_walk.mass_state_diff,
+        "bulk_radius": lich_audit.bulk_radius,
+        "bulk_docks": lich_audit.bulk_docks,
+        "ambient_docks": lich_audit.ambient_docks,
+        "dirac_hermiticity_err": lich_audit.dirac_hermiticity_err,
+        "dirac_beta_anticomm_err": lich_audit.dirac_beta_anticomm_err,
+        "stencil_diagonal_match_val": lich_audit.stencil_diagonal_match_val,
+        "bochner_identity_err": lich_audit.bochner_identity_err,
+        "dirac_curved_sq_lambda_min": lich_audit.dirac_curved_sq_lambda_min,
+        "dirac_curved_min_abs_eigenvalue": lich_audit.dirac_curved_min_abs_eigenvalue,
+        "spinor_bochner_2hop_lambda_min": lich_audit.spinor_bochner_2hop_lambda_min,
+        "scalar_2hop_lambda_min": lich_audit.scalar_2hop_lambda_min,
+        "dirac_flat_conn_sq_lambda_min": lich_audit.dirac_flat_conn_sq_lambda_min,
+        "lichnerowicz_curv_ground_expectation": lich_audit.lichnerowicz_curv_ground_expectation,
+        "lichnerowicz_curv_lambda_min": lich_audit.lichnerowicz_curv_lambda_min,
+        "lichnerowicz_curv_lambda_max": lich_audit.lichnerowicz_curv_lambda_max,
+    })
+    .as_object()
+    .unwrap()
+    {
+        part2_map.insert(k.clone(), v.clone());
     }
-
-    let json = format!(
-        "{{\n  \"engine\": \"curved-honeycomb-dirac-rust\",\n  \"mode\": \"{}\",\n  \"deterministic\": true,\n  \"runtime_ms\": {},\n  \"part1_clifford_honeycomb_holonomy\": {{\n    \"cl4_algebra_max_err\": {},\n    \"spin41_boost_inv_max_err\": {},\n    \"spin41_boost_lorentz_max_err\": {},\n    \"spin41_boost_transverse_max_err\": {},\n    \"cosh_eta0\": 3.0,\n    \"sinh_eta0\": {},\n    \"bare_eta0\": {},\n    \"b2_shells\": {},\n    \"b2_docks\": {},\n    \"b3_shells\": {},\n    \"b3_docks\": {},\n    \"b2_inconsistent_steps\": {},\n    \"b2_bipartite_errors\": {},\n    \"b2_directed_interior_edges\": {},\n    \"b2_so4_orth_max_err\": {},\n    \"b2_so4_det_max_err\": {},\n    \"b2_spin4_unitary_max_err\": {},\n    \"b2_spin4_reversal_max_err\": {},\n    \"b2_spin41_cocycle_max_err\": {},\n    \"b2_clifford_intertwine_max_err\": {},\n    \"b2_geodesic_tangent_rev_max_err\": {},\n    \"origin_c4_plaquette_count\": {},\n    \"interior_b2_c4_plaquette_count\": {},\n    \"origin_c4_so4_angle_min_rad\": {},\n    \"origin_c4_so4_angle_max_rad\": {},\n    \"origin_c4_spin4_projective_defect_min\": {},\n    \"origin_c4_spin4_projective_defect_max\": {},\n    \"origin_c4_spin4_raw_defect_min\": {},\n    \"origin_c4_spin4_raw_defect_max\": {},\n    \"interior_b2_c4_raw_defect_min\": {},\n    \"interior_b2_c4_raw_defect_max\": {},\n    \"origin_c4_spin4_unitary_max_err\": {},\n    \"flat_d4_c4_defect\": {}\n  }},\n  \"part2_curved_walk_and_lichnerowicz\": {{\n    \"b2_walk_docks\": {},\n    \"b2_walk_hilbert_dim\": {},\n    \"b2_walk_steps\": {},\n    \"b2_walk_max_norm_drift\": {},\n    \"b2_walk_reversal_err\": {},\n    \"b2_walk_spin4_gauge_cov_err\": {},\n    \"b2_walk_untwisted_flat_cov_violation\": {},\n    \"b2_mass_coin_chirality_mixing_mass_zero\": {},\n    \"b2_mass_coin_chirality_mixing_massive\": {},\n    \"b2_walk_mass_state_diff\": {},\n    \"bulk_radius\": {},\n    \"bulk_docks\": {},\n    \"ambient_docks\": {},\n    \"dirac_hermiticity_err\": {},\n    \"dirac_beta_anticomm_err\": {},\n    \"stencil_diagonal_match_val\": {},\n    \"bochner_identity_err\": {},\n    \"dirac_curved_sq_lambda_min\": {},\n    \"dirac_curved_min_abs_eigenvalue\": {},\n    \"spinor_bochner_2hop_lambda_min\": {},\n    \"scalar_2hop_lambda_min\": {},\n    \"dirac_flat_conn_sq_lambda_min\": {},\n    \"lichnerowicz_curv_ground_expectation\": {},\n    \"lichnerowicz_curv_lambda_min\": {},\n    \"lichnerowicz_curv_lambda_max\": {},\n    \"curved_c4_curv_nonzero_count\": {},\n    \"curved_c4_curv_frob_sq\": {},\n    \"curved_tree_nonclosure_nonzero_count\": {},\n    \"curved_tree_nonclosure_frob_sq\": {},\n    \"flat_conn_c4_curv_nonzero_count\": {},\n    \"flat_conn_c4_curv_frob_sq\": {},\n    \"flat_conn_tree_nonclosure_nonzero_count\": {},\n    \"flat_conn_tree_nonclosure_frob_sq\": {},\n    \"bare_scale_bochner_decomposition_note\": \"Splitting F_lich = D^2 - Delta_spinor_2hop = F_{{C4}} + F_{{tree}} on S_2 (96 closing C_4 plaquettes + 360 tree-like 2-hop vertices), genuine Spin(4) Levi-Civita holonomy separates sharply from flat Omega = I_4 on all 96/96 closing C_4 plaquettes (Frob^2 = 2/9 vs 0), whereas total bare-scale lambda_min lowering on B_2 subset B_3 (D_curved^2 = 0.2389, D_flat_conn^2 = 0.2365 vs Delta_spinor_2hop = 0.4016 and Delta_2hop = 0.3956) combines F_{{C4}} (20%) with bare-scale hyperbolic tree non-closure F_{{tree}} (80%, Frob^2 = 8/9 on 336/360 non-collinear tree vertices), which vanishes identically on flat T^4_5.\",\n    \"flat_torus_period_m\": {},\n    \"flat_torus_verts\": {},\n    \"flat_torus_boundary_slots\": {},\n    \"flat_torus_analytic_lambda1\": {},\n    \"flat_torus_scalar_2hop_lambda1\": {},\n    \"flat_torus_dirac_flat_sq_lambda1\": {},\n    \"flat_torus_gap_match_err\": {},\n    \"flat_torus_lichnerowicz_curv_err\": {},\n    \"flat_torus_walk_unitary_drift\": {},\n    \"flat_torus_walk_gauge_cov_err\": {},\n    \"flat_torus_walk_untwisted_violation\": {},\n    \"quotient_injectivity_note\": \"Torsion-free congruence quotients of {{3,4,3,4}} with injectivity radius >= 2 exceed 10^4 vertices; curved spectral analysis is performed faithfully on uncollapsed B_2 subset B_3 and contrasted against the exact flat T^4_5 = D_4 / (5 D_4) torus.\",\n    \"continuum_h4_r_scal_unit_r\": {},\n    \"continuum_h4_lichnerowicz_shift_unit_r\": {},\n    \"continuum_h4_mckean_scalar_gap_unit_r\": {},\n    \"continuum_h4_dirac_gap_unit_r\": {}\n  }},\n  \"part3_flat_limit_convergence\": {{\n    \"rnc_patch_verts\": {},\n    \"kappa0_walk4_flat_reduction_err\": {},\n    \"kappa0_patch_flat_reduction_err\": {},\n    \"flat_chirality_mixing_mass_zero\": {},\n    \"flat_chirality_mixing_massive\": {},\n    \"flat_a_convergence_slope_massless\": {},\n    \"flat_a_convergence_slope_massive\": {},\n    \"slope_c_eff_err\": {},\n    \"slope_disp_sq_err_massless\": {},\n    \"slope_disp_sq_err_massive\": {},\n    \"slope_patch_walk_diff\": {},\n    \"slope_plaquette_angle\": {},\n    \"slope_plaquette_trace_defect\": {},\n    \"slope_nonabelian_commutator\": {},\n    \"d4_isotropy_o2_defect\": {},\n    \"d4_isotropy_o4_defect\": {},\n    \"z4_quartic_anisotropy_ratio\": {},\n    \"kappa_sweep\": [\n{}\n    ]\n  }},\n  \"tier_c_boundary\": {{\n    \"bare_eta0\": {},\n    \"bare_curvature_radius_over_a\": {},\n    \"b2_boundary_fraction\": {},\n    \"b3_boundary_fraction\": {},\n    \"macroscopic_hierarchy_required\": true\n  }}\n}}\n",
-        cli.mode,
-        fmt_f64(elapsed_ms),
-        fmt_f64(cl4_err),
-        fmt_f64(boost_inv_err),
-        fmt_f64(boost_lorentz_err),
-        fmt_f64(boost_transverse_err),
-        fmt_f64(2.0 * std::f64::consts::SQRT_2),
-        fmt_f64(eta0),
-        fmt_usize_slice(&b2.shells),
-        b2.frames.len(),
-        fmt_usize_slice(&b3_shells),
-        b3_docks,
-        b2.inconsistent_steps,
-        b2.bipartite_errors,
-        conn_b2.directed_interior_edges,
-        fmt_f64(conn_b2.max_so4_orth_err),
-        fmt_f64(conn_b2.max_so4_det_err),
-        fmt_f64(conn_b2.max_spin4_unit_err),
-        fmt_f64(conn_b2.max_spin4_rev_err),
-        fmt_f64(conn_b2.max_spin41_cocycle_err),
-        fmt_f64(conn_b2.max_clifford_intertwine_err),
-        fmt_f64(conn_b2.max_geodesic_tangent_rev_err),
-        c4_audit.origin_c4_count,
-        c4_audit.interior_b2_c4_count,
-        fmt_f64(c4_audit.so4_angle_min_rad),
-        fmt_f64(c4_audit.so4_angle_max_rad),
-        fmt_f64(c4_audit.spin4_projective_defect_min),
-        fmt_f64(c4_audit.spin4_projective_defect_max),
-        fmt_f64(c4_audit.spin4_raw_defect_min),
-        fmt_f64(c4_audit.spin4_raw_defect_max),
-        fmt_f64(c4_audit.interior_b2_raw_defect_min),
-        fmt_f64(c4_audit.interior_b2_raw_defect_max),
-        fmt_f64(c4_audit.spin4_unitary_max_err),
-        fmt_f64(c4_audit.flat_d4_c4_defect),
-        b2_walk.docks,
-        b2_walk.hilbert_dim,
-        b2_walk.steps,
-        fmt_f64(b2_walk.max_norm_drift),
-        fmt_f64(b2_walk.reversal_err),
-        fmt_f64(b2_walk.spin4_gauge_cov_err),
-        fmt_f64(b2_walk.untwisted_flat_cov_violation),
-        fmt_f64(b2_walk.mass_coin_chirality_mixing_mass_zero),
-        fmt_f64(b2_walk.mass_coin_chirality_mixing_massive),
-        fmt_f64(b2_walk.mass_state_diff),
-        lich_audit.bulk_radius,
-        lich_audit.bulk_docks,
-        lich_audit.ambient_docks,
-        fmt_f64(lich_audit.dirac_hermiticity_err),
-        fmt_f64(lich_audit.dirac_beta_anticomm_err),
-        fmt_f64(lich_audit.stencil_diagonal_match_val),
-        fmt_f64(lich_audit.bochner_identity_err),
-        fmt_f64(lich_audit.dirac_curved_sq_lambda_min),
-        fmt_f64(lich_audit.dirac_curved_min_abs_eigenvalue),
-        fmt_f64(lich_audit.spinor_bochner_2hop_lambda_min),
-        fmt_f64(lich_audit.scalar_2hop_lambda_min),
-        fmt_f64(lich_audit.dirac_flat_conn_sq_lambda_min),
-        fmt_f64(lich_audit.lichnerowicz_curv_ground_expectation),
-        fmt_f64(lich_audit.lichnerowicz_curv_lambda_min),
-        fmt_f64(lich_audit.lichnerowicz_curv_lambda_max),
-        lich_audit.curved_c4_curv_nonzero_count,
-        fmt_f64(lich_audit.curved_c4_curv_frob_sq),
-        lich_audit.curved_tree_nonclosure_nonzero_count,
-        fmt_f64(lich_audit.curved_tree_nonclosure_frob_sq),
-        lich_audit.flat_conn_c4_curv_nonzero_count,
-        fmt_f64(lich_audit.flat_conn_c4_curv_frob_sq),
-        lich_audit.flat_conn_tree_nonclosure_nonzero_count,
-        fmt_f64(lich_audit.flat_conn_tree_nonclosure_frob_sq),
-        lich_audit.flat_torus_period_m,
-        lich_audit.flat_torus_verts,
-        lich_audit.flat_torus_boundary_slots,
-        fmt_f64(lich_audit.flat_torus_analytic_lambda1),
-        fmt_f64(lich_audit.flat_torus_scalar_2hop_lambda1),
-        fmt_f64(lich_audit.flat_torus_dirac_flat_sq_lambda1),
-        fmt_f64(lich_audit.flat_torus_gap_match_err),
-        fmt_f64(lich_audit.flat_torus_lichnerowicz_curv_err),
-        fmt_f64(lich_audit.flat_torus_walk_unitary_drift),
-        fmt_f64(lich_audit.flat_torus_walk_gauge_cov_err),
-        fmt_f64(lich_audit.flat_torus_walk_untwisted_violation),
-        fmt_f64(lich_audit.continuum_h4_r_scal_unit_r),
-        fmt_f64(lich_audit.continuum_h4_lichnerowicz_shift_unit_r),
-        fmt_f64(lich_audit.continuum_h4_mckean_scalar_gap_unit_r),
-        fmt_f64(lich_audit.continuum_h4_dirac_gap_unit_r),
-        sweep.rnc_patch_verts,
-        fmt_f64(sweep.kappa0_walk4_flat_reduction_err),
-        fmt_f64(sweep.kappa0_patch_flat_reduction_err),
-        fmt_f64(sweep.flat_chirality_mixing_mass_zero),
-        fmt_f64(sweep.flat_chirality_mixing_massive),
-        fmt_f64(sweep.flat_a_convergence_slope_massless),
-        fmt_f64(sweep.flat_a_convergence_slope_massive),
-        fmt_f64(sweep.slope_c_eff_err),
-        fmt_f64(sweep.slope_disp_sq_err_massless),
-        fmt_f64(sweep.slope_disp_sq_err_massive),
-        fmt_f64(sweep.slope_patch_walk_diff),
-        fmt_f64(sweep.slope_plaquette_angle),
-        fmt_f64(sweep.slope_plaquette_trace_defect),
-        fmt_f64(sweep.slope_nonabelian_commutator),
-        fmt_f64(sweep.d4_isotropy_o2_defect),
-        fmt_f64(sweep.d4_isotropy_o4_defect),
-        fmt_f64(sweep.z4_quartic_anisotropy_ratio),
-        rows_json.join(",\n"),
-        fmt_f64(eta0),
-        fmt_f64(1.0 / eta0),
-        fmt_f64(456.0 / 481.0),
-        fmt_f64(8376.0 / 8857.0),
-    );
+    for (k, v) in json!({
+        "curved_c4_curv_nonzero_count": lich_audit.curved_c4_curv_nonzero_count,
+        "curved_c4_curv_frob_sq": lich_audit.curved_c4_curv_frob_sq,
+        "curved_tree_nonclosure_nonzero_count": lich_audit.curved_tree_nonclosure_nonzero_count,
+        "curved_tree_nonclosure_frob_sq": lich_audit.curved_tree_nonclosure_frob_sq,
+        "flat_conn_c4_curv_nonzero_count": lich_audit.flat_conn_c4_curv_nonzero_count,
+        "flat_conn_c4_curv_frob_sq": lich_audit.flat_conn_c4_curv_frob_sq,
+        "flat_conn_tree_nonclosure_nonzero_count": lich_audit.flat_conn_tree_nonclosure_nonzero_count,
+        "flat_conn_tree_nonclosure_frob_sq": lich_audit.flat_conn_tree_nonclosure_frob_sq,
+        "bare_scale_bochner_decomposition_note": "Splitting F_lich = D^2 - Delta_spinor_2hop = F_{C4} + F_{tree} on S_2 (96 closing C_4 plaquettes + 360 tree-like 2-hop vertices), genuine Spin(4) Levi-Civita holonomy separates sharply from flat Omega = I_4 on all 96/96 closing C_4 plaquettes (Frob^2 = 2/9 vs 0), whereas total bare-scale lambda_min lowering on B_2 subset B_3 (D_curved^2 = 0.2389, D_flat_conn^2 = 0.2365 vs Delta_spinor_2hop = 0.4016 and Delta_2hop = 0.3956) combines F_{C4} (20%) with bare-scale hyperbolic tree non-closure F_{tree} (80%, Frob^2 = 8/9 on 336/360 non-collinear tree vertices), which vanishes identically on flat T^4_5.",
+        "flat_torus_period_m": lich_audit.flat_torus_period_m,
+        "flat_torus_verts": lich_audit.flat_torus_verts,
+        "flat_torus_boundary_slots": lich_audit.flat_torus_boundary_slots,
+        "flat_torus_analytic_lambda1": lich_audit.flat_torus_analytic_lambda1,
+        "flat_torus_scalar_2hop_lambda1": lich_audit.flat_torus_scalar_2hop_lambda1,
+        "flat_torus_dirac_flat_sq_lambda1": lich_audit.flat_torus_dirac_flat_sq_lambda1,
+        "flat_torus_gap_match_err": lich_audit.flat_torus_gap_match_err,
+        "flat_torus_lichnerowicz_curv_err": lich_audit.flat_torus_lichnerowicz_curv_err,
+        "flat_torus_walk_unitary_drift": lich_audit.flat_torus_walk_unitary_drift,
+        "flat_torus_walk_gauge_cov_err": lich_audit.flat_torus_walk_gauge_cov_err,
+        "flat_torus_walk_untwisted_violation": lich_audit.flat_torus_walk_untwisted_violation,
+        "quotient_injectivity_note": "Torsion-free congruence quotients of {3,4,3,4} with injectivity radius >= 2 exceed 10^4 vertices, so curved spectral analysis is performed faithfully on uncollapsed B_2 subset B_3 and contrasted against the exact flat T^4_5 = D_4 / (5 D_4) torus.",
+        "continuum_h4_r_scal_unit_r": lich_audit.continuum_h4_r_scal_unit_r,
+        "continuum_h4_lichnerowicz_shift_unit_r": lich_audit.continuum_h4_lichnerowicz_shift_unit_r,
+        "continuum_h4_mckean_scalar_gap_unit_r": lich_audit.continuum_h4_mckean_scalar_gap_unit_r,
+        "continuum_h4_dirac_gap_unit_r": lich_audit.continuum_h4_dirac_gap_unit_r,
+    })
+    .as_object()
+    .unwrap()
+    {
+        part2_map.insert(k.clone(), v.clone());
+    }
+    let part3_json = json!({
+        "rnc_patch_verts": sweep.rnc_patch_verts,
+        "kappa0_walk4_flat_reduction_err": sweep.kappa0_walk4_flat_reduction_err,
+        "kappa0_patch_flat_reduction_err": sweep.kappa0_patch_flat_reduction_err,
+        "flat_chirality_mixing_mass_zero": sweep.flat_chirality_mixing_mass_zero,
+        "flat_chirality_mixing_massive": sweep.flat_chirality_mixing_massive,
+        "flat_a_convergence_slope_massless": sweep.flat_a_convergence_slope_massless,
+        "flat_a_convergence_slope_massive": sweep.flat_a_convergence_slope_massive,
+        "slope_c_eff_err": sweep.slope_c_eff_err,
+        "slope_disp_sq_err_massless": sweep.slope_disp_sq_err_massless,
+        "slope_disp_sq_err_massive": sweep.slope_disp_sq_err_massive,
+        "slope_patch_walk_diff": sweep.slope_patch_walk_diff,
+        "slope_plaquette_angle": sweep.slope_plaquette_angle,
+        "slope_plaquette_trace_defect": sweep.slope_plaquette_trace_defect,
+        "slope_nonabelian_commutator": sweep.slope_nonabelian_commutator,
+        "d4_isotropy_o2_defect": sweep.d4_isotropy_o2_defect,
+        "d4_isotropy_o4_defect": sweep.d4_isotropy_o4_defect,
+        "z4_quartic_anisotropy_ratio": sweep.z4_quartic_anisotropy_ratio,
+        "kappa_sweep": &sweep.rows,
+    });
+    let report = json!({
+        "engine": "curved-honeycomb-dirac-rust",
+        "mode": cli.mode,
+        "deterministic": true,
+        "runtime_ms": elapsed_ms,
+        "part1_clifford_honeycomb_holonomy": part1_json,
+        "part2_curved_walk_and_lichnerowicz": part2_map,
+        "part3_flat_limit_convergence": part3_json,
+        "tier_c_boundary": {
+            "bare_eta0": eta0,
+            "bare_curvature_radius_over_a": 1.0 / eta0,
+            "b2_boundary_fraction": 456.0 / 481.0,
+            "b3_boundary_fraction": 8376.0 / 8857.0,
+            "macroscopic_hierarchy_required": true,
+        },
+    });
+    let json = to_pretty_json_deterministic(&report).expect("JSON serialization failed");
 
     let out_file = cli.out_path.unwrap_or_else(|| PathBuf::from("results-full.json"));
     if let Some(parent) = out_file.parent() {

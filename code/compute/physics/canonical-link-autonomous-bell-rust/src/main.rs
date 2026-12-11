@@ -1,85 +1,63 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::cyclotomic::{Z9, Z9Loc};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// COMPLEX ARITHMETIC, EXACT HERMITIAN JACOBI & SPARSE LANCZOS UNITARY EVOLVER
-// (ZERO EXTERNAL CRATES, ZERO PRNG)
+// COMPLEX ARITHMETIC (num_complex::Complex64), FAER HERMITIAN EIGENSOLVER & LANCZOS UNITARY EVOLVER
+// (CURATED PURE-RUST DEPENDENCIES, ZERO PRNG)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn exp_i(theta: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::cis(theta)
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -100,101 +78,34 @@ fn hermitian_eigh(h_in: &[C64], n: usize) -> HermEigen {
             herm_err = diag_im;
         }
         for j in (i + 1)..n {
-            let diff = h_in[i * n + j].sub(h_in[j * n + i].conj()).abs();
+            let diff = (h_in[i * n + j] - h_in[j * n + i].conj()).norm();
             if diff > herm_err {
                 herm_err = diff;
             }
         }
     }
 
-    let mut a = h_in.to_vec();
-    for i in 0..n {
-        a[i * n + i].im = 0.0;
-        for j in (i + 1)..n {
-            let avg = a[i * n + j].add(a[j * n + i].conj()).scale(0.5);
-            a[i * n + j] = avg;
-            a[j * n + i] = avg.conj();
-        }
-    }
-
-    let mut v = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::ONE;
-    }
-
-    for _sweep in 0..140 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let hpq = a[p * n + q];
-                let r = hpq.abs();
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-15 {
-                    continue;
-                }
-                let u = hpq.scale(1.0 / r);
-                let u_conj = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = C64::new(app - t * r, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-
-                let su = u.scale(s);
-                let su_conj = u_conj.scale(s);
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let new_kp = akp.scale(c).sub(su_conj.mul(akq));
-                    let new_kq = su.mul(akp).add(akq.scale(c));
-                    a[k * n + p] = new_kp;
-                    a[p * n + k] = new_kp.conj();
-                    a[k * n + q] = new_kq;
-                    a[q * n + k] = new_kq.conj();
-                }
-
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(su_conj.mul(vkq));
-                    v[k * n + q] = su.mul(vkp).add(vkq.scale(c));
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = if r == c {
+            C64::new(h_in[r * n + r].re, 0.0)
+        } else {
+            (h_in[r * n + c] + h_in[c * n + r].conj()) * 0.5
+        };
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s_vec = eig.s().column_vector();
+    let u = eig.u();
 
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .re
-            .partial_cmp(&a[j * n + j].re)
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
+    order.sort_by(|&i, &j| s_vec[i].re.total_cmp(&s_vec[j].re));
 
-    let evals: Vec<f64> = order.iter().map(|&idx| a[idx * n + idx].re).collect();
+    let evals: Vec<f64> = order.iter().map(|&idx| s_vec[idx].re).collect();
     let mut evecs = vec![C64::ZERO; n * n];
     for (col, &src_col) in order.iter().enumerate() {
         for r in 0..n {
-            evecs[r * n + col] = v[r * n + src_col];
+            let uv = u[(r, src_col)];
+            evecs[r * n + col] = C64::new(uv.re, uv.im);
         }
     }
 
@@ -407,298 +318,68 @@ fn trace_c(a: &[C64], n: usize) -> C64 {
 // (Distinct from Part 2 continuous-time exp(-i H t) two-body meson Hamiltonian dynamics)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Default)]
-struct Ninth {
-    c: [i128; 6],
-}
-
-impl Ninth {
-    const ZERO: Ninth = Ninth { c: [0; 6] };
-    const ONE: Ninth = Ninth {
-        c: [1, 0, 0, 0, 0, 0],
-    };
-    const OMEGA: Ninth = Ninth {
-        c: [0, 0, 0, 1, 0, 0],
-    };
-
-    fn add(self, o: Self) -> Self {
-        let mut c = [0_i128; 6];
-        for i in 0..6 {
-            c[i] = self.c[i].checked_add(o.c[i]).expect("Ninth add overflow");
-        }
-        Self { c }
-    }
-
-    fn scale(self, k: i128) -> Self {
-        let mut c = [0_i128; 6];
-        for i in 0..6 {
-            c[i] = self.c[i].checked_mul(k).expect("Ninth scale overflow");
-        }
-        Self { c }
-    }
-
-    fn mul(self, o: Self) -> Self {
-        let x = self.c;
-        let y = o.c;
-        let m = |a: i128, b: i128| a.checked_mul(b).expect("Ninth mul overflow");
-        let p0 = m(x[0], y[0]);
-        let p1 = m(x[0], y[1]) + m(x[1], y[0]);
-        let p2 = m(x[0], y[2]) + m(x[1], y[1]) + m(x[2], y[0]);
-        let p3 = m(x[0], y[3]) + m(x[1], y[2]) + m(x[2], y[1]) + m(x[3], y[0]);
-        let p4 = m(x[0], y[4]) + m(x[1], y[3]) + m(x[2], y[2]) + m(x[3], y[1]) + m(x[4], y[0]);
-        let p5 = m(x[0], y[5])
-            + m(x[1], y[4])
-            + m(x[2], y[3])
-            + m(x[3], y[2])
-            + m(x[4], y[1])
-            + m(x[5], y[0]);
-        let p6 = m(x[1], y[5]) + m(x[2], y[4]) + m(x[3], y[3]) + m(x[4], y[2]) + m(x[5], y[1]);
-        let p7 = m(x[2], y[5]) + m(x[3], y[4]) + m(x[4], y[3]) + m(x[5], y[2]);
-        let p8 = m(x[3], y[5]) + m(x[4], y[4]) + m(x[5], y[3]);
-        let p9 = m(x[4], y[5]) + m(x[5], y[4]);
-        let p10 = m(x[5], y[5]);
-        Self {
-            c: [
-                p0 - p6 + p9,
-                p1 - p7 + p10,
-                p2 - p8,
-                p3 - p6,
-                p4 - p7,
-                p5 - p8,
-            ],
-        }
-    }
-
-    fn conj(self) -> Self {
-        let x = self.c;
-        Self {
-            c: [x[0] - x[3], -x[2], -x[1], -x[3], x[5] - x[2], x[4] - x[1]],
-        }
-    }
-
-    fn to_c64(self) -> C64 {
-        let mut acc = C64::ZERO;
-        for k in 0..6 {
-            if self.c[k] != 0 {
-                let ang = 2.0 * PI * (k as f64) / 9.0;
-                acc = acc.add(C64::exp_i(ang).scale(self.c[k] as f64));
-            }
-        }
-        acc
-    }
-}
-
-#[derive(Clone, Copy, Debug)]
-struct NinthLoc6 {
-    // Represents num / (2^e2 * 3^e3) exactly inside Z[zeta_9][1/6]
-    num: Ninth,
-    e2: u32,
-    e3: u32,
-}
-
-impl NinthLoc6 {
-    const ZERO: Self = Self {
-        num: Ninth::ZERO,
-        e2: 0,
-        e3: 0,
-    };
-    const ONE: Self = Self {
-        num: Ninth::ONE,
-        e2: 0,
-        e3: 0,
-    };
-
-    fn normalize(mut self) -> Self {
-        if self.num == Ninth::ZERO {
-            self.e2 = 0;
-            self.e3 = 0;
-            return self;
-        }
-        while self.e2 > 0 && self.num.c.iter().all(|&v| v % 2 == 0) {
-            for v in &mut self.num.c {
-                *v /= 2;
-            }
-            self.e2 -= 1;
-        }
-        while self.e3 > 0 && self.num.c.iter().all(|&v| v % 3 == 0) {
-            for v in &mut self.num.c {
-                *v /= 3;
-            }
-            self.e3 -= 1;
-        }
-        self
-    }
-
-    fn eq_exact(self, o: Self) -> bool {
-        let a = self.normalize();
-        let b = o.normalize();
-        a.e2 == b.e2 && a.e3 == b.e3 && a.num == b.num
-    }
-
-    fn pow_i128(base: i128, exp: u32) -> i128 {
-        let mut acc = 1_i128;
-        for _ in 0..exp {
-            acc = acc.checked_mul(base).expect("pow_i128 overflow");
-        }
-        acc
-    }
-
-    fn add(self, o: Self) -> Self {
-        if self.num == Ninth::ZERO {
-            return o.normalize();
-        }
-        if o.num == Ninth::ZERO {
-            return self.normalize();
-        }
-        let target_e2 = self.e2.max(o.e2);
-        let target_e3 = self.e3.max(o.e3);
-        let s_self = Self::pow_i128(2, target_e2 - self.e2)
-            .checked_mul(Self::pow_i128(3, target_e3 - self.e3))
-            .expect("add scale overflow");
-        let s_o = Self::pow_i128(2, target_e2 - o.e2)
-            .checked_mul(Self::pow_i128(3, target_e3 - o.e3))
-            .expect("add scale overflow");
-        Self {
-            num: self.num.scale(s_self).add(o.num.scale(s_o)),
-            e2: target_e2,
-            e3: target_e3,
-        }
-        .normalize()
-    }
-
-    fn mul(self, o: Self) -> Self {
-        if self.num == Ninth::ZERO || o.num == Ninth::ZERO {
-            return Self::ZERO;
-        }
-        Self {
-            num: self.num.mul(o.num),
-            e2: self.e2 + o.e2,
-            e3: self.e3 + o.e3,
-        }
-        .normalize()
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            num: self.num.conj(),
-            e2: self.e2,
-            e3: self.e3,
-        }
-    }
-
-    fn to_c64(self) -> C64 {
-        let denom = (2.0_f64).powi(self.e2 as i32) * (3.0_f64).powi(self.e3 as i32);
-        self.num.to_c64().scale(1.0 / denom)
-    }
-}
+type Ninth = Z9;
+type NinthLoc6 = Z9Loc;
 
 fn verify_zeta9_star_ring() -> bool {
-    let z1 = Ninth {
-        c: [0, 1, 0, 0, 0, 0],
-    };
-    let z4 = Ninth {
-        c: [0, 0, 0, 0, 1, 0],
-    };
-    let z5 = Ninth {
-        c: [0, 0, 0, 0, 0, 1],
-    };
-    let z8 = Ninth {
-        c: [0, 0, -1, 0, 0, -1],
-    };
+    let z1 = Z9([0, 1, 0, 0, 0, 0]);
+    let z4 = Z9([0, 0, 0, 0, 1, 0]);
+    let z5 = Z9([0, 0, 0, 0, 0, 1]);
+    let z8 = Z9([0, 0, -1, 0, 0, -1]);
     if z5.conj() != z4 || z4.conj() != z5 || z1.conj() != z8 {
         return false;
     }
-    if z1.mul(z8) != Ninth::ONE || z4.mul(z5) != Ninth::ONE {
+    if z1.mul(z8) != Z9::ONE || z4.mul(z5) != Z9::ONE {
         return false;
     }
-    let x = Ninth {
-        c: [1, 1, -1, 2, -1, 1],
-    };
-    let y = Ninth {
-        c: [2, -1, 1, 0, 1, -2],
-    };
+    let x = Z9([1, 1, -1, 2, -1, 1]);
+    let y = Z9([2, -1, 1, 0, 1, -2]);
     if x.conj().conj() != x || y.conj().conj() != y {
         return false;
     }
     if x.mul(y).conj() != x.conj().mul(y.conj()) {
         return false;
     }
-    let xl = NinthLoc6 {
-        num: x,
-        e2: 1,
-        e3: 1,
-    };
-    let yl = NinthLoc6 {
-        num: y,
-        e2: 2,
-        e3: 0,
-    };
-    if !xl.conj().conj().eq_exact(xl) {
+    let xl = Z9Loc::new(x, 1, 1);
+    let yl = Z9Loc::new(y, 2, 0);
+    if xl.conj().conj() != xl {
         return false;
     }
-    if !xl.mul(NinthLoc6::ONE).eq_exact(xl) || !NinthLoc6::ONE.conj().eq_exact(NinthLoc6::ONE) {
+    if xl.mul(Z9Loc::ONE) != xl || Z9Loc::ONE.conj() != Z9Loc::ONE {
         return false;
     }
-    if !xl.mul(yl).conj().eq_exact(xl.conj().mul(yl.conj())) {
+    if xl.mul(yl).conj() != xl.conj().mul(yl.conj()) {
         return false;
     }
     let x_c = x.to_c64();
     let xc_c = x.conj().to_c64();
-    (xc_c.sub(x_c.conj())).abs() < 1e-12
+    (xc_c - x_c.conj()).norm() < 1e-12
 }
 
 fn omega_pow_loc6(k: usize) -> NinthLoc6 {
     let m = k % 3;
     let num = match m {
-        0 => Ninth::ONE,
-        1 => Ninth::OMEGA,
-        _ => Ninth::OMEGA.conj(),
+        0 => Z9::ONE,
+        1 => Z9::OMEGA,
+        _ => Z9::OMEGA.conj(),
     };
-    NinthLoc6 { num, e2: 0, e3: 0 }
+    Z9Loc::new(num, 0, 0)
 }
 
 fn coin_diag_loc6() -> NinthLoc6 {
-    // (2 + omega) / 2 in Z[zeta_9][1/6]
-    NinthLoc6 {
-        num: Ninth {
-            c: [2, 0, 0, 1, 0, 0],
-        },
-        e2: 1,
-        e3: 0,
-    }
+    Z9Loc::new(Z9([2, 0, 0, 1, 0, 0]), 1, 0)
 }
 
 fn coin_off_loc6() -> NinthLoc6 {
-    // (-omega) / 2 in Z[zeta_9][1/6]
-    NinthLoc6 {
-        num: Ninth {
-            c: [0, 0, 0, -1, 0, 0],
-        },
-        e2: 1,
-        e3: 0,
-    }
+    Z9Loc::new(Z9([0, 0, 0, -1, 0, 0]), 1, 0)
 }
 
 fn plaq_diag_loc6() -> NinthLoc6 {
-    // (2 + omega) / 3 = (omega * Pi_0 + (I - Pi_0)) diagonal coefficient
-    NinthLoc6 {
-        num: Ninth {
-            c: [2, 0, 0, 1, 0, 0],
-        },
-        e2: 0,
-        e3: 1,
-    }
+    Z9Loc::new(Z9([2, 0, 0, 1, 0, 0]), 0, 1)
 }
 
 fn plaq_off_loc6() -> NinthLoc6 {
-    // (omega - 1) / 3 = (omega * Pi_0 + (I - Pi_0)) P and P^2 coefficient
-    NinthLoc6 {
-        num: Ninth {
-            c: [-1, 0, 0, 1, 0, 0],
-        },
-        e2: 0,
-        e3: 1,
-    }
+    Z9Loc::new(Z9([-1, 0, 0, 1, 0, 0]), 0, 1)
 }
 
 #[inline]
@@ -927,10 +608,11 @@ impl RingSpec {
                 acc = acc.add(z.conj().mul(z));
             }
         }
-        acc.normalize()
+        acc.reduce()
     }
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     ring6_sites: usize,
     ring6_dim: usize,
@@ -1246,14 +928,8 @@ fn run_part1(smoke: bool) -> Part1Result {
     // Use a full non-Eisenstein initial amplitude (1 + zeta_9 - zeta_9^2 + zeta_9^5) on colored
     // non-singlet state s0 = 1 (v=0, E_0=1 -> G_0=0, G_1=2 != 0) to exercise all 6 Phi_9 slots!
     let cyc_init_amp_non_eisenstein = [1_i128, 1, -1, 0, 0, 1];
-    let init_amp = NinthLoc6 {
-        num: Ninth {
-            c: cyc_init_amp_non_eisenstein,
-        },
-        e2: 0,
-        e3: 0,
-    };
-    let init_norm_sq = init_amp.conj().mul(init_amp).normalize();
+    let init_amp = Z9Loc::new(Z9(cyc_init_amp_non_eisenstein), 0, 0);
+    let init_norm_sq = init_amp.conj().mul(init_amp).reduce();
     let init_norm_c64 = init_norm_sq.to_c64();
 
     let s0_cyc = 1usize;
@@ -1274,7 +950,7 @@ fn run_part1(smoke: bool) -> Part1Result {
     for _ in 0..cyc_beats {
         psi_cyc = ring6.apply_cyc_canon(&psi_cyc, 1);
         let nsq = ring6.cyc_norm_sq(&psi_cyc);
-        if !nsq.eq_exact(init_norm_sq) {
+        if nsq != init_norm_sq {
             ring6_cyc_norm_preserved_exact = false;
         }
         let nsq_c = nsq.to_c64();
@@ -1301,7 +977,7 @@ fn run_part1(smoke: bool) -> Part1Result {
         } else {
             NinthLoc6::ZERO
         };
-        if !psi_cyc[s].eq_exact(target) {
+        if psi_cyc[s] != target {
             ring6_cyc_reversal_exact_zero = false;
         }
         let diff = psi_cyc[s].to_c64().sub(target.to_c64()).abs();
@@ -1334,7 +1010,7 @@ fn run_part1(smoke: bool) -> Part1Result {
     let mut ring4_cyc_norm_preserved_exact = true;
     for _ in 0..cyc_beats {
         psi4_cyc = ring4.apply_cyc_canon(&psi4_cyc, 1);
-        if !ring4.cyc_norm_sq(&psi4_cyc).eq_exact(init_norm_sq) {
+        if ring4.cyc_norm_sq(&psi4_cyc) != init_norm_sq {
             ring4_cyc_norm_preserved_exact = false;
         }
     }
@@ -1343,7 +1019,7 @@ fn run_part1(smoke: bool) -> Part1Result {
     }
     let ring4_cyc_reversal_exact_zero = (0..ring4.dim).all(|s| {
         let target = if s == 1 { init_amp } else { NinthLoc6::ZERO };
-        psi4_cyc[s].eq_exact(target)
+        psi4_cyc[s] == target
     });
 
     Part1Result {
@@ -1541,6 +1217,7 @@ fn eval_bell_unconditioned(eta: f64, v: f64) -> BellEval {
 //         SPIN-FACTORIZED BIPARTITE CHANNEL
 // =================================================================================================
 
+#[derive(Serialize)]
 struct DimerCheckRow {
     g_sq: f64,
     delta_bind_exact: f64,
@@ -1549,6 +1226,7 @@ struct DimerCheckRow {
     p_bound_lower_bound: f64,
 }
 
+#[derive(Serialize)]
 struct Meson1DRow {
     g_sq: f64,
     t_pred: f64,
@@ -1573,6 +1251,7 @@ struct Meson1DRow {
     eig_unitarity_err: f64,
 }
 
+#[derive(Serialize)]
 struct SingleQuarkControlRow {
     g_sq: f64,
     t_scan_max: f64,
@@ -1584,6 +1263,7 @@ struct SingleQuarkControlRow {
     j_eberhard_r025_peak: f64,
 }
 
+#[derive(Serialize)]
 struct IsotropicCrossControlRow {
     g_sq: f64,
     t_eval: f64,
@@ -1594,6 +1274,7 @@ struct IsotropicCrossControlRow {
     j_eberhard_r025: f64,
 }
 
+#[derive(Serialize)]
 struct Ladder2DRow {
     g_sq: f64,
     beta_magnetic: f64,
@@ -1608,6 +1289,7 @@ struct Ladder2DRow {
     j_eberhard_r025: f64,
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     chain_l: usize,
     chain_dim: usize,
@@ -2570,362 +2252,53 @@ fn run_part2(smoke: bool) -> Part2Result {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL CRATES, CLEAN DETERMINISTIC FORMATTING)
+// JSON SERIALIZATION (serde_json + base::json::to_pretty_json_deterministic)
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite f64 encountered in JSON serialization: {v}");
-    }
-    if v == 0.0 {
-        "0.0".to_string()
-    } else if v.abs() < 1e-4 || v.abs() >= 1e7 {
-        format!("{v:.15e}")
-    } else {
-        format!("{v:.15}")
-    }
+#[derive(Serialize)]
+struct EpistemicScope {
+    tier_a_lean_module: &'static str,
+    tier_b_rust_engine: &'static str,
+    tier_c_open_boundary: &'static str,
 }
 
-fn fmt_opt_f64(v: Option<f64>) -> String {
-    match v {
-        Some(x) => fmt_f64(x),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_i32_vec(v: &[i32]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_i128_slice(v: &[i128]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
+#[derive(Serialize)]
+struct FullReport<'a> {
+    mode: &'a str,
+    wall_ms: f64,
+    part1_canonical_multi_site_link_beat: &'a Part1Result,
+    part2_autonomous_meson_bell_transport: &'a Part2Result,
+    epistemic_scope: EpistemicScope,
 }
 
 fn build_json(mode: &str, wall_ms: f64, p1: &Part1Result, p2: &Part2Result) -> String {
-    let mut s = String::with_capacity(20480);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
-
-    // Part 1
-    s.push_str("  \"part1_canonical_multi_site_link_beat\": {\n");
-    s.push_str(&format!("    \"ring6_sites\": {},\n", p1.ring6_sites));
-    s.push_str(&format!("    \"ring6_dim\": {},\n", p1.ring6_dim));
-    s.push_str(&format!(
-        "    \"ring6_states_checked\": {},\n",
-        p1.ring6_states_checked
-    ));
-    s.push_str(&format!("    \"ring4_sites\": {},\n", p1.ring4_sites));
-    s.push_str(&format!("    \"ring4_dim\": {},\n", p1.ring4_dim));
-    s.push_str(&format!("    \"theta_even\": {},\n", fmt_f64(p1.theta_even)));
-    s.push_str(&format!("    \"theta_odd\": {},\n", fmt_f64(p1.theta_odd)));
-    s.push_str(&format!("    \"g_sq\": {},\n", fmt_f64(p1.g_sq)));
-    s.push_str(&format!("    \"beta_plaq\": {},\n", fmt_f64(p1.beta_plaq)));
-    s.push_str(&format!(
-        "    \"zeta9_star_ring_exact\": {},\n",
-        p1.zeta9_star_ring_exact
-    ));
-    s.push_str(&format!(
-        "    \"cyc_init_amp_non_eisenstein\": {},\n",
-        fmt_i128_slice(&p1.cyc_init_amp_non_eisenstein)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_unitarity_err\": {},\n",
-        fmt_f64(p1.ring6_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_all_vertex_gauss_comm_err\": {},\n",
-        fmt_f64(p1.ring6_all_vertex_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_exhaustive_unitarity_err\": {},\n",
-        fmt_opt_f64(p1.ring6_exhaustive_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_exhaustive_all_vertex_gauss_comm_err\": {},\n",
-        fmt_opt_f64(p1.ring6_exhaustive_all_vertex_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_exhaustive_matter_lightcone_comm_err\": {},\n",
-        fmt_opt_f64(p1.ring6_exhaustive_matter_lightcone_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_bare_control_gauss_violation\": {},\n",
-        fmt_f64(p1.ring6_bare_control_gauss_violation)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_half_beat_matter_lightcone_ge2_comm_err\": {},\n",
-        fmt_f64(p1.ring6_half_beat_matter_lightcone_ge2_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_half_beat_inside_lightcone_comm\": {},\n",
-        fmt_f64(p1.ring6_half_beat_inside_lightcone_comm)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_full_beat_matter_lightcone_ge2_comm_err\": {},\n",
-        fmt_f64(p1.ring6_full_beat_matter_lightcone_ge2_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_vacuum_link_static_identity_err\": {},\n",
-        fmt_f64(p1.ring6_vacuum_link_static_identity_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_active_link_hop_prob\": {},\n",
-        fmt_f64(p1.ring6_active_link_hop_prob)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_nonsinglet_g1_witness_val\": {},\n",
-        p1.ring6_nonsinglet_g1_witness_val
-    ));
-    s.push_str(&format!(
-        "    \"ring6_nonsinglet_g2_witness_val\": {},\n",
-        p1.ring6_nonsinglet_g2_witness_val
-    ));
-    s.push_str(&format!(
-        "    \"cyc_beats_tested\": {},\n",
-        p1.cyc_beats_tested
-    ));
-    s.push_str(&format!(
-        "    \"ring6_cyc_norm_preserved_exact\": {},\n",
-        p1.ring6_cyc_norm_preserved_exact
-    ));
-    s.push_str(&format!(
-        "    \"ring6_cyc_reversal_exact_zero\": {},\n",
-        p1.ring6_cyc_reversal_exact_zero
-    ));
-    s.push_str(&format!(
-        "    \"ring6_cyc_all_vertex_gauss_preserved_exact\": {},\n",
-        p1.ring6_cyc_all_vertex_gauss_preserved_exact
-    ));
-    s.push_str(&format!(
-        "    \"ring6_cyc_max_float_norm_err\": {},\n",
-        fmt_f64(p1.ring6_cyc_max_float_norm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring6_cyc_max_float_rev_err\": {},\n",
-        fmt_f64(p1.ring6_cyc_max_float_rev_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring4_unitarity_err\": {},\n",
-        fmt_f64(p1.ring4_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring4_all_vertex_gauss_comm_err\": {},\n",
-        fmt_f64(p1.ring4_all_vertex_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ring4_cyc_norm_preserved_exact\": {},\n",
-        p1.ring4_cyc_norm_preserved_exact
-    ));
-    s.push_str(&format!(
-        "    \"ring4_cyc_reversal_exact_zero\": {}\n",
-        p1.ring4_cyc_reversal_exact_zero
-    ));
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_autonomous_meson_bell_transport\": {\n");
-    s.push_str(&format!("    \"chain_l\": {},\n", p2.chain_l));
-    s.push_str(&format!("    \"chain_dim\": {},\n", p2.chain_dim));
-    s.push_str(&format!(
-        "    \"q_bg_all_zero\": {},\n",
-        fmt_i32_vec(&p2.q_bg_all_zero)
-    ));
-    s.push_str(&format!(
-        "    \"initial_dst_prob\": {},\n",
-        fmt_f64(p2.initial_dst_prob)
-    ));
-    s.push_str(&format!(
-        "    \"chain_gauss_all_sites_exact\": {},\n",
-        p2.chain_gauss_all_sites_exact
-    ));
-    s.push_str(&format!("    \"micro_l3_dim\": {},\n", p2.micro_l3_dim));
-    s.push_str(&format!(
-        "    \"micro_l3_cov_gauss_comm_err\": {},\n",
-        fmt_f64(p2.micro_l3_cov_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"micro_l3_bare_gauss_violation\": {},\n",
-        fmt_f64(p2.micro_l3_bare_gauss_violation)
-    ));
-    s.push_str(&format!(
-        "    \"garg_mermin_threshold\": {},\n",
-        fmt_f64(p2.garg_mermin_threshold)
-    ));
-    s.push_str(&format!(
-        "    \"eberhard_threshold\": {},\n",
-        fmt_f64(p2.eberhard_threshold)
-    ));
-
-    s.push_str("    \"dimer_checks\": [\n");
-    for (idx, row) in p2.dimer_checks.iter().enumerate() {
-        let comma = if idx + 1 < p2.dimer_checks.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"delta_bind_exact\": {}, \"j_eff_schur\": {}, \"p_bound_dimer_k_pi2\": {}, \"p_bound_lower_bound\": {}}}{comma}\n",
-            fmt_f64(row.g_sq),
-            fmt_f64(row.delta_bind_exact),
-            fmt_f64(row.j_eff_schur),
-            fmt_f64(row.p_bound_dimer_k_pi2),
-            fmt_f64(row.p_bound_lower_bound),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"meson_1d_sweep\": [\n");
-    for (idx, row) in p2.meson_1d_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.meson_1d_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_pred\": {}, \"eta_at_t_pred\": {}, \"s_uncond_chsh_at_t_pred\": {}, \"j_eberhard_r025_at_t_pred\": {}, \"j_eberhard_r005_at_t_pred\": {}, \"t_eval\": {}, \"eta_meson_bound_d1\": {}, \"eta_meson_contact_d0\": {}, \"p_bound_total\": {}, \"p_dissoc_d_ge2\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}, \"j_eberhard_r005\": {}, \"p22_eberhard_r025\": {}, \"rho_trace_err\": {}, \"rho_herm_err\": {}, \"rho_min_eig\": {}, \"no_signaling_err\": {}, \"jacobi_resid\": {}, \"eig_unitarity_err\": {}}}{comma}\n",
-            fmt_f64(row.g_sq),
-            fmt_f64(row.t_pred),
-            fmt_f64(row.eta_at_t_pred),
-            fmt_f64(row.s_uncond_chsh_at_t_pred),
-            fmt_f64(row.j_eberhard_r025_at_t_pred),
-            fmt_f64(row.j_eberhard_r005_at_t_pred),
-            fmt_f64(row.t_eval),
-            fmt_f64(row.eta_meson_bound_d1),
-            fmt_f64(row.eta_meson_contact_d0),
-            fmt_f64(row.p_bound_total),
-            fmt_f64(row.p_dissoc_d_ge2),
-            fmt_f64(row.s_uncond_chsh),
-            fmt_f64(row.j_eberhard_r025),
-            fmt_f64(row.j_eberhard_r005),
-            fmt_f64(row.p22_eberhard_r025),
-            fmt_f64(row.rho_trace_err),
-            fmt_f64(row.rho_herm_err),
-            fmt_f64(row.rho_min_eig),
-            fmt_f64(row.no_signaling_err),
-            fmt_f64(row.jacobi_resid),
-            fmt_f64(row.eig_unitarity_err),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"single_quark_control_sweep\": [\n");
-    for (idx, row) in p2.single_quark_control_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.single_quark_control_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_scan_max\": {}, \"t_peak\": {}, \"eta_dst_peak\": {}, \"prob_src_min\": {}, \"prob_src_at_t_peak\": {}, \"s_uncond_chsh_peak\": {}, \"j_eberhard_r025_peak\": {}}}{comma}\n",
-            fmt_f64(row.g_sq),
-            fmt_f64(row.t_scan_max),
-            fmt_f64(row.t_peak),
-            fmt_f64(row.eta_dst_peak),
-            fmt_f64(row.prob_src_min),
-            fmt_f64(row.prob_src_at_t_peak),
-            fmt_f64(row.s_uncond_chsh_peak),
-            fmt_f64(row.j_eberhard_r025_peak),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str(&format!("    \"cross_2d_verts\": {},\n", p2.cross_2d_verts));
-    s.push_str(&format!("    \"cross_2d_dim\": {},\n", p2.cross_2d_dim));
-    s.push_str("    \"isotropic_cross_control_sweep\": [\n");
-    for (idx, row) in p2.isotropic_cross_control_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.isotropic_cross_control_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"t_eval\": {}, \"p_bound_total\": {}, \"eta_east_arm\": {}, \"max_arm_symmetry_err\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}}}{comma}\n",
-            fmt_f64(row.g_sq),
-            fmt_f64(row.t_eval),
-            fmt_f64(row.p_bound_total),
-            fmt_f64(row.eta_east_arm),
-            fmt_f64(row.max_arm_symmetry_err),
-            fmt_f64(row.s_uncond_chsh),
-            fmt_f64(row.j_eberhard_r025),
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str(&format!("    \"ladder_2d_verts\": {},\n", p2.ladder_2d_verts));
-    s.push_str(&format!("    \"ladder_2d_edges\": {},\n", p2.ladder_2d_edges));
-    s.push_str(&format!(
-        "    \"ladder_2d_plaquettes\": {},\n",
-        p2.ladder_2d_plaquettes
-    ));
-    s.push_str(&format!(
-        "    \"ladder_2d_gauss_dim\": {},\n",
-        p2.ladder_2d_gauss_dim
-    ));
-    s.push_str(&format!(
-        "    \"ladder_2d_herm_err\": {},\n",
-        fmt_f64(p2.ladder_2d_herm_err)
-    ));
-    s.push_str(&format!(
-        "    \"ladder_2d_gauss_closure_exact\": {},\n",
-        p2.ladder_2d_gauss_closure_exact
-    ));
-    s.push_str("    \"ladder_2d_sweep\": [\n");
-    for (idx, row) in p2.ladder_2d_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p2.ladder_2d_sweep.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"g_sq\": {}, \"beta_magnetic\": {}, \"t_eval\": {}, \"eta_2d_col3_bound\": {}, \"eta_2d_col3_d0\": {}, \"p_bound_total\": {}, \"p_dissoc_d_ge2\": {}, \"norm_err\": {}, \"reversal_err\": {}, \"s_uncond_chsh\": {}, \"j_eberhard_r025\": {}}}{comma}\n",
-            fmt_f64(row.g_sq),
-            fmt_f64(row.beta_magnetic),
-            fmt_f64(row.t_eval),
-            fmt_f64(row.eta_2d_col3_bound),
-            fmt_f64(row.eta_2d_col3_d0),
-            fmt_f64(row.p_bound_total),
-            fmt_f64(row.p_dissoc_d_ge2),
-            fmt_f64(row.norm_err),
-            fmt_f64(row.reversal_err),
-            fmt_f64(row.s_uncond_chsh),
-            fmt_f64(row.j_eberhard_r025),
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Epistemic scope
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/canonical-link-autonomous-bell-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Part 1 verifies a single-particle discrete brickwork link-bearing QCA where the 1D 6-ring closed Wilson loop U_plaq is a global weight-6 link operator (matter-projector light cone holds strictly while local weight-4 plaquettes require D >= 2) and theta_even = theta_odd = beta = 0 is the vacuum-link static identity limit rather than nontrivial bare U. Part 2 runs continuous-time exp(-i H t) spinless one-arm arrival dynamics with q_bg = 0 everywhere feeding an analytic V = 1 spin-factorized bipartite channel, and its 2x4 3-plaquette lattice is a finite quasi-1D 2-row hard-walled strip with open-boundary revival rather than open-plane 2D collimation without boundaries. Explicit Tier C boundaries remain: (1) dynamical spin-entanglement decoherence beyond the analytic V = 1 spin-factorized channel, (2) directed momentum collimation in open-plane D >= 2 beyond the isotropic eta_iso <= 1 / (2 D) <= 1/4 < 2/3 dilution floor, (3) unmodified 0-link bare U line-parity freezing (Z_2^216, eta = 1/16), and (4) full infinite-dimensional continuum 3+1D SU(3) QCD meson and hadron scattering.\"\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = FullReport {
+        mode,
+        wall_ms,
+        part1_canonical_multi_site_link_beat: p1,
+        part2_autonomous_meson_bell_transport: p2,
+        epistemic_scope: EpistemicScope {
+            tier_a_lean_module: "code/proof/Vibe/CanonicalLinkRuleAndAutonomousBell.lean",
+            tier_b_rust_engine: "code/compute/physics/canonical-link-autonomous-bell-rust/src/main.rs",
+            tier_c_open_boundary: "Part 1 verifies a single-particle discrete brickwork link-bearing QCA where the 1D 6-ring closed Wilson loop U_plaq is a global weight-6 link operator (matter-projector light cone holds strictly while local weight-4 plaquettes require D >= 2) and theta_even = theta_odd = beta = 0 is the vacuum-link static identity limit rather than nontrivial bare U. Part 2 runs continuous-time exp(-i H t) spinless one-arm arrival dynamics with q_bg = 0 everywhere feeding an analytic V = 1 spin-factorized bipartite channel, and its 2x4 3-plaquette lattice is a finite quasi-1D 2-row hard-walled strip with open-boundary revival rather than open-plane 2D collimation without boundaries. Explicit Tier C boundaries remain: (1) dynamical spin-entanglement decoherence beyond the analytic V = 1 spin-factorized channel, (2) directed momentum collimation in open-plane D >= 2 beyond the isotropic eta_iso <= 1 / (2 D) <= 1/4 < 2/3 dilution floor, (3) unmodified 0-link bare U line-parity freezing (Z_2^216, eta = 1/16), and (4) full infinite-dimensional continuum 3+1D SU(3) QCD meson and hadron scattering.",
+        },
+    };
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
 }
 
+/// CLI options (--mode full|smoke, --smoke, --full, --out <path>).
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--mode requires an argument");
-                }
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => panic!("Unsupported CLI argument: {other}"),
-        }
-        i += 1;
-    }
-
-    let smoke = match mode.as_str() {
-        "full" => false,
-        "smoke" => true,
-        other => panic!("Unsupported mode '{other}' (expected 'full' or 'smoke')"),
-    };
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_path = args.out.map(PathBuf::from);
 
     let t0 = Instant::now();
     let p1 = run_part1(smoke);
     let p2 = run_part2(smoke);
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let json = build_json(&mode, wall_ms, &p1, &p2);
+    let json = build_json(mode, wall_ms, &p1, &p2);
     if let Some(path) = out_path {
         fs::write(&path, &json).expect("failed to write JSON output");
     } else {

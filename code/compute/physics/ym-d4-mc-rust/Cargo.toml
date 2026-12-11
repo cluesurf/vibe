@@ -1,10 +1,13 @@
 [package]
 name = "ym-d4-mc-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Multi-core 4D D4 vs Z4 SU(2) and SU(3) lattice Yang-Mills Monte Carlo engine"
 
-[profile.release]
-opt-level = 3
-lto = "fat"
-codegen-units = 1
+[dependencies]
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

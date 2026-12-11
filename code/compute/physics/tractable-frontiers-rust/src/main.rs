@@ -1,8 +1,12 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
 // =================================================================================================
 // Vibe Theory: Tractable Fundamental Physics Closures Deterministic Pure-Rust Engine
 // =================================================================================================
 //
-// Zero external dependencies (Rust std only), 100% deterministic (zero PRNG), fast (< 5 s).
+// 100% deterministic (zero PRNG), fast (< 5 s).
 // Computes and certifies five fundamental physics modules plus negative controls and emits
 // `results-full.json` beside Cargo.toml (or at `--out <path>`).
 //
@@ -14,54 +18,51 @@
 //   5. {3,4,3,4} DSI CMB Log-Periodic Modulation & Ghost-Free DESI DR2 Thawing Quintessence
 // =================================================================================================
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::{d4_roots_24, dot4_i32};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::json;
 use std::f64::consts::PI;
-use std::fs::File;
-use std::io::{BufWriter, Write};
+use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// COMPLEX ARITHMETIC (MINIMAL DETERMINISTIC STD-ONLY HELPERS)
+// COMPLEX ARITHMETIC (VIA num_complex::Complex64)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
+impl C64Ext for Complex64 {
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(self.re * o.re - self.im * o.im, self.re * o.im + self.im * o.re)
+        self * o
     }
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
+    #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
 }
 
@@ -121,24 +122,14 @@ fn mat3_dag(a: [[C64; 3]; 3]) -> [[C64; 3]; 3] {
 type Vec4 = [i32; 4];
 
 fn d4_roots() -> Vec<Vec4> {
-    let mut roots = Vec::with_capacity(24);
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &[1, -1] {
-                for &sj in &[1, -1] {
-                    let mut v = [0i32; 4];
-                    v[i] = si;
-                    v[j] = sj;
-                    roots.push(v);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24()
+        .into_iter()
+        .map(|v| [-v[0], -v[1], -v[2], -v[3]])
+        .collect()
 }
 
 fn dot4(a: Vec4, b: Vec4) -> i32 {
-    a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
+    dot4_i32(a, b)
 }
 
 fn add4_mod(a: Vec4, b: Vec4, l: i32) -> Vec4 {
@@ -1695,26 +1686,15 @@ fn dsi_cmb_fisher_sigma(
     (n_modes, sigma_a, sigma_95)
 }
 
+/// CLI entrypoint supporting `--mode smoke|full`, `--smoke`, `--full`, `--out <path>`.
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut is_smoke = false;
-    let mut out_path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json");
-    let mut idx = 1usize;
-    while idx < args.len() {
-        if args[idx] == "--out" && idx + 1 < args.len() {
-            out_path = PathBuf::from(&args[idx + 1]);
-            idx += 2;
-        } else if args[idx] == "--smoke" {
-            is_smoke = true;
-            idx += 1;
-        } else if args[idx] == "--mode" && idx + 1 < args.len() {
-            is_smoke = args[idx + 1] == "smoke";
-            idx += 2;
-        } else {
-            idx += 1;
-        }
-    }
+    let cli = RunArgs::parse();
+    let is_smoke = cli.is_smoke(false);
+    let out_path = cli
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("results-full.json"));
 
     if is_smoke {
         let roots = d4_roots();
@@ -1725,24 +1705,24 @@ fn main() {
         let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
         if let Some(parent) = out_path.parent() {
             if !parent.as_os_str().is_empty() {
-                let _ = std::fs::create_dir_all(parent);
+                let _ = fs::create_dir_all(parent);
             }
         }
-        let f = File::create(&out_path).expect("failed to create smoke JSON");
-        let mut w = BufWriter::new(f);
-        writeln!(
-            w,
-            "{{\n  \"mode\": \"smoke\",\n  \"elapsed_ms\": {:.3},\n  \"d4_root_count\": {},\n  \"oct_all_edges_covered_once\": {},\n  \"diam_all_edges_covered_once\": {},\n  \"steinberg_lambda\": {:.14},\n  \"steinberg_residual\": {:.3e},\n  \"racg_commuting_pairs\": {}\n}}",
-            elapsed_ms,
-            roots.len(),
-            oct_torus.all_edges_covered_once,
-            diam_torus.all_edges_covered_once,
-            lam,
-            res,
-            racg.0
-        )
-        .expect("failed to write smoke JSON");
-        w.flush().expect("failed to flush smoke JSON");
+        let report = json!({
+            "mode": "smoke",
+            "elapsed_ms": elapsed_ms,
+            "d4_root_count": roots.len(),
+            "oct_all_edges_covered_once": oct_torus.all_edges_covered_once,
+            "diam_all_edges_covered_once": diam_torus.all_edges_covered_once,
+            "steinberg_lambda": lam,
+            "steinberg_residual": res,
+            "racg_commuting_pairs": racg.0,
+        });
+        let json_str = format!(
+            "{}\n",
+            to_pretty_json_deterministic(&report).expect("serialize smoke JSON")
+        );
+        fs::write(&out_path, &json_str).expect("failed to write smoke JSON");
         println!(
             "tractable-frontiers-rust SMOKE: wrote {} in {:.2} ms",
             out_path.display(),
@@ -2310,406 +2290,366 @@ fn main() {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
     // Emit deterministic JSON artifact (timeless domain keys, zero hardcoded physics results)
-    let file = File::create(&out_path).expect("failed to create results-full.json");
-    let mut w = BufWriter::new(file);
-    writeln!(
-        w,
-        r#"{{
-  "schema": "vibe.tractable-frontiers-closure.v2",
-  "mode": "full",
-  "deterministic_zero_prng": true,
-  "wall_time_ms": {elapsed_ms:.3},
-  "d4_octahedral_and_spectral": {{
-    "d4_combinatorics": {{
-      "n_roots": 24,
-      "canonical_edge": [1, 1, 0, 0],
-      "n_apices_per_edge": 8,
-      "belt_a_size": 4,
-      "belt_b_size": 4,
-      "belt_a_c4_edges": {belt_a_c4_edges},
-      "n_regular_tetrahedra_around_e0": {n_tet_around_e0},
-      "torus_l4_vertices": {},
-      "torus_l4_active_edges": {},
-      "disjoint_octahedral_blocks": {},
-      "disjoint_octahedral_multi_blocks": {},
-      "disjoint_octahedral_singletons": {},
-      "disjoint_octahedral_exact_1_coverage": {},
-      "disjoint_octahedral_ext_matrix": [[{}, {}, {}], [{}, {}, {}], [{}, {}, {}]],
-      "disjoint_diamond_blocks": {},
-      "disjoint_diamond_multi_blocks": {},
-      "disjoint_diamond_singletons": {},
-      "disjoint_diamond_exact_1_coverage": {},
-      "disjoint_diamond_ext_matrix": [[{}, {}, {}], [{}, {}, {}], [{}, {}, {}]],
-      "perron_single_unfixed": {lam_single_unfixed:.10},
-      "perron_single_axial": {lam_single_axial:.10},
-      "perron_disjoint_octahedral_belt": {lam_oct_disjoint:.10},
-      "perron_disjoint_planar_diamond": {lam_diam_disjoint:.10},
-      "perron_averaged_12_diamond": {lam_diam_averaged:.10}
-    }},
-    "su2_disjoint_blocks": {{
-      "beta_be": {beta_be_su2:.10},
-      "single_link_axial_baseline": 0.244000,
-      "averaged_diamond_reference": 0.285000,
-      "u1_bessel_ratio": {su2_u1_cert:.10},
-      "octahedral_9x9_inv_err": {su2_oct_9x9_err:.3e},
-      "disjoint_octahedral_beta_cert": {su2_oct_beta_cert:.6},
-      "disjoint_octahedral_beta_995": {su2_oct_beta_995:.8},
-      "disjoint_octahedral_ratio_vs_be": {:.6},
-      "disjoint_octahedral_c1": {su2_oct_c:.10},
-      "disjoint_octahedral_alpha": {su2_oct_alpha:.10},
-      "disjoint_octahedral_weights": [{:.6}, {:.6}, {:.6}],
-      "disjoint_octahedral_mass_gap": {su2_oct_gap:.10},
-      "disjoint_diamond_beta_cert": {su2_diam_beta_cert:.6},
-      "disjoint_diamond_beta_995": {su2_diam_beta_995:.8},
-      "disjoint_diamond_ratio_vs_be": {:.6},
-      "disjoint_diamond_c1": {su2_diam_c:.10},
-      "disjoint_diamond_alpha13": {su2_diam_a13:.10},
-      "disjoint_diamond_alpha": {su2_diam_alpha:.10},
-      "disjoint_diamond_weights": [{:.6}, {:.6}, {:.6}],
-      "disjoint_diamond_mass_gap": {su2_diam_gap:.10}
-    }},
-    "su3_disjoint_blocks": {{
-      "beta_be": {beta_be_su3:.10},
-      "certified_anchor_cap_beta": 0.563500,
-      "zero_upward_extrapolation": true,
-      "u3_weyl_ratio": {u3_96:.10},
-      "weyl_quadrature_err": {su3_quad_err:.3e},
-      "disjoint_octahedral_beta_cert": {su3_oct_beta_cert:.6},
-      "disjoint_octahedral_beta_995": {su3_oct_beta_995:.8},
-      "disjoint_octahedral_ratio_vs_be": {:.6},
-      "disjoint_octahedral_c1": {su3_oct_c:.10},
-      "disjoint_octahedral_alpha": {su3_oct_alpha:.10},
-      "disjoint_octahedral_weights": [{:.6}, {:.6}, {:.6}],
-      "disjoint_octahedral_mass_gap": {su3_oct_gap:.10},
-      "disjoint_diamond_beta_cert": {su3_diam_beta_cert:.6},
-      "disjoint_diamond_beta_995": {su3_diam_beta_995:.8},
-      "disjoint_diamond_ratio_vs_be": {:.6},
-      "disjoint_diamond_c1": {su3_diam_c:.10},
-      "disjoint_diamond_alpha13": {su3_diam_a13:.10},
-      "disjoint_diamond_alpha": {su3_diam_alpha:.10},
-      "disjoint_diamond_weights": [{:.6}, {:.6}, {:.6}],
-      "disjoint_diamond_mass_gap": {su3_diam_gap:.10}
-    }},
-    "spectral_3434_audit": {{
-      "racg_generators": {racg_n},
-      "racg_commuting_edges": {racg_edges},
-      "racg_commuting_triangles": {racg_tri},
-      "racg_commuting_k4": {racg_k4},
-      "racg_nonempty_cliques": {racg_cliques},
-      "certified_depth7_tier_a_lo": {tier_a_lo:.8},
-      "certified_depth7_tier_b_lo": {tier_b_lo:.10},
-      "certified_depth7_tier_a_hi": {tier_a_hi:.8},
-      "aitken_geometric_ratio": {aitken_r:.8},
-      "depth8_upper_aitken_pred": {u8_pred:.10},
-      "upper_limit_aitken_pred": {u_inf_pred:.10},
-      "lower_limit_aitken_pred": {l_inf_pred:.10},
-      "candidate_quad_4y2_5y_m3_root_x": {x_quad_root:.12},
-      "candidate_cubic_3y3_m3y2_3y_m1_root_x": {x_cubic_root:.12},
-      "quad_survives_depth7_honest": {quad_survives_d7},
-      "cubic_survives_depth7_honest": {cubic_survives_d7},
-      "conditional_excl_1144255_1144295_ok": {excl_win_ok},
-      "aitken_zone_1144301_1144310_excl_both_ok": {aitken_win_ok}
-    }}
-  }},
-  "pseudo_dirac_majorana_dm": {{
-    "mediator_model": "pure_vector_u1_b_minus_l_zprime",
-    "takagi_matrix_checks": {{
-      "unitarity_err": {unit_err:.3e},
-      "m1_eigenvalue_gev": {m1_eig:.10},
-      "m2_eigenvalue_gev": {m2_eig:.10},
-      "splitting_gev": {:.10},
-      "g_vec_diag_00_abs": {:.3e},
-      "g_vec_diag_11_abs": {:.3e},
-      "g_vec_offdiag_01_abs": {:.10},
-      "g_axial_negctrl_00_re": {:.10}
-    }},
-    "baseline_dirac_si_negctrl": {{
-      "m_dm_gev": {m_dirac:.4},
-      "delta_m_kev": 0.0,
-      "m_zprime_gev": {m_zp:.4},
-      "g_chi": {g_chi_dirac:.6},
-      "g_f": {g_f:.6},
-      "gamma_zprime_gev": {gamma_zp_200:.6},
-      "sigma_si_cm2": {sigma_si_dirac_cm2:.6e},
-      "sigma_si_eff_cm2": {sigma_si_dirac_eff:.6e},
-      "kinematic_suppression": {sup_dirac:.6},
-      "vmin_min_km_s": {vmin_dirac_km_s:.4},
-      "lz2024_si_limit_cm2": {lz2024_si_lim_cm2:.6e},
-      "lz2024_exclusion_ratio": {lz2024_dirac_excl_ratio:.4},
-      "lz2024_safe": {}
-    }},
-    "pseudo_dirac_250kev_benchmark": {{
-      "m_dm_gev": {m_dirac:.4},
-      "delta_m_kev": 250.0,
-      "m_zprime_gev": {m_zp:.4},
-      "g_chi": {g_chi_dirac:.6},
-      "g_f": {g_f:.6},
-      "v_max_km_s": {v_max_km_s:.2},
-      "mu_xe131_gev": {mu_xe_200:.6},
-      "dm_crit_xe131_kev": {dm_crit_xe_kev:.6},
-      "vmin_min_km_s": {vmin_250kev_km_s:.4},
-      "kinematic_suppression": {sup_250kev:.6e},
-      "sigma_si_eff_lz2024_cm2": {sigma_si_250kev_eff:.6e},
-      "lz2024_safe": {},
-      "sigma_v_freezeout_cm3_s": {sv_pdirac_250kev:.6e},
-      "sigma_v_dirac_cm3_s": {sv_dirac_200:.6e},
-      "omega_c_h2_dirac": {om_dirac_200:.6},
-      "omega_c_h2_pseudo_dirac": {om_pdirac_250kev:.6},
-      "relic_rel_shift": {relic_shift_rel:.3e},
-      "x_freezeout": {xf_250kev:.6},
-      "t_freezeout_gev": {tf_200_gev:.6},
-      "dm_over_tf": {dm_over_tf_250kev:.6e},
-      "ee_channel_open": false
-    }},
-    "hl_lhc_displaced_vertex_benchmarks": {{
-      "shared_mediator_consistent": true,
-      "m_zprime_gev": {m_zp:.4},
-      "g_f": {g_f:.6},
-      "lep2_mzp_over_gf_tev": {:.4},
-      "dm_1gev_g_chi": {g_chi_1gev:.6},
-      "dm_1gev_sigma_v_cm3_s": {sv_1gev:.6e},
-      "dm_1gev_omega_c_h2": {om_1gev:.6},
-      "dm_1gev_gamma_ee_gev": {gamma_ee_1gev:.6e},
-      "dm_1gev_ctau_ee_m": {ctau_ee_1gev_m:.6},
-      "dm_1gev_gamma_tot_gev": {gamma_tot_1gev:.6e},
-      "dm_1gev_ctau_tot_m": {ctau_tot_1gev_m:.6},
-      "dm_2gev_g_chi": {g_chi_2gev:.6},
-      "dm_2gev_sigma_v_cm3_s": {sv_2gev:.6e},
-      "dm_2gev_omega_c_h2": {om_2gev:.6},
-      "dm_2gev_gamma_ee_gev": {gamma_ee_2gev:.6e},
-      "dm_2gev_ctau_ee_m": {ctau_ee_2gev_m:.6},
-      "dm_2gev_gamma_tot_gev": {gamma_tot_2gev:.6e},
-      "dm_2gev_ctau_tot_m": {ctau_tot_2gev_m:.6}
-    }}
-  }},
-  "two_loop_gut_and_proton_decay": {{
-    "sm_inputs_mz": {{
-      "m_z_gev": {mz_gev:.4},
-      "alpha_em_inv": {aem_inv_mz:.6},
-      "sin2_theta_w": {s2w_mz:.6},
-      "alpha_s": {alpha_s_mz:.6},
-      "alpha1_inv": {a1_inv_mz:.6},
-      "alpha2_inv": {a2_inv_mz:.6},
-      "alpha3_inv": {a3_inv_mz:.6},
-      "b_sm_1loop_exact": {b_sm_1loop:.10},
-      "b_split_1loop_exact": {b_split_1loop:.10},
-      "b_obs_mz": {b_obs_mz:.10}
-    }},
-    "desert_sm_2loop_negctrl": {{
-      "m12_gev": {m12_desert:.6e},
-      "m13_gev": {m13_desert:.6e},
-      "m23_gev": {m23_desert:.6e},
-      "tau_p_m12_yr": {tau_p_desert_yr:.6e},
-      "clears_superk": false
-    }},
-    "d4_threshold_2loop_unification": {{
-      "multiplet_spectrum": "(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W",
-      "includes_exact_machacek_vaughn_delta_b2": true,
-      "sin2_theta_w_gut": 0.375,
-      "db1_threshold": [0.1333333333, 3.3333333333, 3.3333333333],
-      "db2_threshold_diag": [{:.10}, {:.10}, {:.10}],
-      "m_intermediate_gev": {m_i_gev:.6e},
-      "m_x_2loop_gev": {m_x_2loop_gev:.6e},
-      "alpha_gut_inv_2loop": {agut_inv_2loop:.6},
-      "unification_max_err": {unif_max_err:.3e},
-      "unif_diff_23": {unif_diff_23:.3e},
-      "reverse_rg_max_err": {reverse_rg_max_err:.3e},
-      "tau_p_2loop_yr": {tau_p_2loop_yr:.6e},
-      "superk_2020_lower_yr": {superk_bound_yr:.6e},
-      "hyperk_10yr_reach_yr": {hyperk_reach_yr:.6e},
-      "parametric_m_x_superk_min_gev": {m_x_superk_min_gev:.6e},
-      "parametric_m_x_hyperk_max_gev": {m_x_hyperk_max_gev:.6e},
-      "clears_superk": {clears_superk},
-      "in_hyperk_10yr_window": {in_hyperk_10yr_window}
-    }}
-  }},
-  "modular_a4_tm1_and_gst_flavor": {{
-    "nufit60_targets": {{
-      "sin2_theta12": {nufit_s12sq:.6},
-      "sin2_theta12_err": {nufit_s12sq_err:.6},
-      "sin2_theta13": {nufit_s13sq:.6},
-      "sin2_theta13_err": {nufit_s13sq_err:.6}
-    }},
-    "tbm_diagonal_negctrl": {{
-      "sin2_theta12": 0.3333333333,
-      "sin2_theta13": 0.0,
-      "breaks_below_one_third": false
-    }},
-    "tm1_modular_a4": {{
-      "sin2_theta12_formula": {tm1_s12sq:.8},
-      "sigma_from_nufit60": {tm1_sigma_nufit:.4},
-      "breaks_below_one_third": true,
-      "matrix_unitarity_err": {u_tm1_err:.3e},
-      "matrix_sin2_theta12": {tm1_mat_s12sq:.8},
-      "matrix_sin2_theta13": {tm1_mat_s13sq:.8},
-      "matrix_sin2_theta23": {tm1_mat_s23sq:.8},
-      "matrix_jarlskog_cp": {tm1_mat_jcp:.8}
-    }},
-    "tm2_negctrl": {{
-      "sin2_theta12_formula": {tm2_s12sq:.8},
-      "sigma_from_nufit60": {tm2_sigma_nufit:.4},
-      "above_one_third": true
-    }},
-    "tm1_small_charged_lepton_rotation": {{
-      "description": "small charged-lepton 12-rotation (0 DOF exact match to NuFIT 6.0 s12^2 and s13^2)",
-      "theta_e_rad": {te_best:.6},
-      "theta_e_deg": {te_best_deg:.4},
-      "theta_r_rad": {tr_best:.6},
-      "sin2_theta12": {rot_s12sq:.8},
-      "sin2_theta13": {rot_s13sq:.8},
-      "sin2_theta23": {rot_s23sq:.8},
-      "jarlskog_cp": {rot_jcp:.8}
-    }},
-    "inverted_ordering_mbb_mev": {{
-      "m1_mev": {m1_io_mev:.4},
-      "m2_mev": {m2_io_mev:.4},
-      "mbb_min_nufit60_mev": {io_mbb_min_nufit:.4},
-      "mbb_max_nufit60_mev": {io_mbb_max_nufit:.4},
-      "mbb_min_tm1_mev": {io_mbb_min_tm1:.4},
-      "above_17_mev_floor": true
-    }},
-    "gst_d4_quark_mixing": {{
-      "md_over_ms_is_empirical_pdg_input": true,
-      "eps_step_3434_fn_scale": {eps_step_d4:.10},
-      "md_over_ms_pdg2024": {md_over_ms_pdg:.6},
-      "gst_2x2_diag_err": {gst_diag_err:.3e},
-      "sin_theta_c_gst_exact": {sin_theta_c_gst:.6},
-      "tan_theta_c_gst_leading": {tan_theta_c_gst:.6},
-      "v_us_pdg2024": {v_us_pdg:.6},
-      "v_us_gst_leading_sigma": {v_us_gst_leading_sigma:.4}
-    }}
-  }},
-  "dsi_cmb_and_thawing_desi_dr2": {{
-    "steinberg_dsi": {{
-      "fisher_method": "analytic_multipole_envelope_forecast",
-      "lambda_3434": {lambda_3434:.14},
-      "cubic_residual": {steinberg_res:.3e},
-      "omega_log": {omega_log:.14},
-      "discrete_scale_covariance_max_err": {dsi_cov_max_err:.3e},
-      "planck2018_l_cut": 2200,
-      "planck2018_modes": {planck_modes},
-      "planck2018_sigma_a_log": {planck_sig_a:.6},
-      "planck2018_95cl_a_log": {planck_95_a:.6},
-      "cmbs4_l_cut": 3800,
-      "cmbs4_modes": {cmbs4_modes},
-      "cmbs4_sigma_a_log": {cmbs4_sig_a:.6},
-      "cmbs4_95cl_a_log": {cmbs4_95_a:.6}
-    }},
-    "desi_dr2_planck18_likelihood": {{
-      "n_data_desi_dr2": 13,
-      "n_data_planck18": 3,
-      "lcdm": {{
-        "w0": -1.0,
-        "wa": 0.0,
-        "omega_m": {:.6},
-        "h": {:.6},
-        "omega_b_h2": {:.7},
-        "chi2_desi": {:.6},
-        "chi2_planck": {:.6},
-        "chi2_total": {:.6}
-      }},
-      "thawing_w0_m096_wa_m004": {{
-        "w0": -0.96,
-        "wa": -0.04,
-        "nec_ghost_free": true,
-        "omega_m": {:.6},
-        "h": {:.6},
-        "omega_b_h2": {:.7},
-        "chi2_desi": {:.6},
-        "chi2_planck": {:.6},
-        "chi2_total": {:.6},
-        "delta_chi2_vs_lcdm": {:.6}
-      }},
-      "thawing_w0_m092_wa_m008": {{
-        "w0": -0.92,
-        "wa": -0.08,
-        "nec_ghost_free": true,
-        "omega_m": {:.6},
-        "h": {:.6},
-        "omega_b_h2": {:.7},
-        "chi2_desi": {:.6},
-        "chi2_planck": {:.6},
-        "chi2_total": {:.6},
-        "delta_chi2_vs_lcdm": {:.6}
-      }},
-      "thawing_w0_m088_wa_m012": {{
-        "w0": -0.88,
-        "wa": -0.12,
-        "nec_ghost_free": true,
-        "omega_m": {:.6},
-        "h": {:.6},
-        "omega_b_h2": {:.7},
-        "chi2_desi": {:.6},
-        "chi2_planck": {:.6},
-        "chi2_total": {:.6},
-        "delta_chi2_vs_lcdm": {:.6}
-      }},
-      "cheeger_hde_negctrl": {{
-        "c_cheeger": {cheeger_c:.10},
-        "w0": {cheeger_w0:.6},
-        "wa": {cheeger_wa:.6},
-        "omega_m": {:.6},
-        "h": {:.6},
-        "omega_b_h2": {:.7},
-        "chi2_desi": {:.6},
-        "chi2_planck": {:.6},
-        "chi2_total": {:.6},
-        "delta_chi2_vs_lcdm": {:.6},
-        "cpl_approx_chi2_total": {:.6},
-        "cpl_approx_delta_chi2_vs_lcdm": {:.6},
-        "falsified_by_desi_dr2": true
-      }}
-    }}
-  }},
-  "tier_c_honest_boundary": {{
-    "clay_continuum_beta_to_inf_open": true,
-    "zero_input_alpha_137_open": true,
-    "zero_input_lambda_int_open": true,
-    "nonperturbative_4d_qg_open": true,
-    "single_shot_born_selection_open": true
-  }}
-}}"#,
-        oct_torus.n_vertices,
-        oct_torus.n_active_edges,
-        oct_torus.n_blocks,
-        oct_torus.n_multi_blocks,
-        oct_torus.n_singleton_blocks,
-        oct_torus.all_edges_covered_once,
-        oct_torus.ext_incidence_mat[0][0], oct_torus.ext_incidence_mat[0][1], oct_torus.ext_incidence_mat[0][2],
-        oct_torus.ext_incidence_mat[1][0], oct_torus.ext_incidence_mat[1][1], oct_torus.ext_incidence_mat[1][2],
-        oct_torus.ext_incidence_mat[2][0], oct_torus.ext_incidence_mat[2][1], oct_torus.ext_incidence_mat[2][2],
-        diam_torus.n_blocks,
-        diam_torus.n_multi_blocks,
-        diam_torus.n_singleton_blocks,
-        diam_torus.all_edges_covered_once,
-        diam_torus.ext_incidence_mat[0][0], diam_torus.ext_incidence_mat[0][1], diam_torus.ext_incidence_mat[0][2],
-        diam_torus.ext_incidence_mat[1][0], diam_torus.ext_incidence_mat[1][1], diam_torus.ext_incidence_mat[1][2],
-        diam_torus.ext_incidence_mat[2][0], diam_torus.ext_incidence_mat[2][1], diam_torus.ext_incidence_mat[2][2],
-        su2_oct_beta_cert / beta_be_su2,
-        su2_oct_w[0], su2_oct_w[1], su2_oct_w[2],
-        su2_diam_beta_cert / beta_be_su2,
-        su2_diam_w[0], su2_diam_w[1], su2_diam_w[2],
-        su3_oct_beta_cert / beta_be_su3,
-        su3_oct_w[0], su3_oct_w[1], su3_oct_w[2],
-        su3_diam_beta_cert / beta_be_su3,
-        su3_diam_w[0], su3_diam_w[1], su3_diam_w[2],
-        m2_eig - m1_eig,
-        g_vec_mass[0][0].abs(),
-        g_vec_mass[1][1].abs(),
-        g_vec_mass[0][1].abs(),
-        g_ax_mass[0][0].re,
-        sigma_si_dirac_eff <= lz2024_si_lim_cm2,
-        sigma_si_250kev_eff <= lz2024_si_lim_cm2,
-        (m_zp / g_f) * 1e-3,
-        SPLIT_DB2[0][0], SPLIT_DB2[1][1], SPLIT_DB2[2][2],
-        lcdm.0, lcdm.1, lcdm.2, lcdm.3, lcdm.4, lcdm.5,
-        thaw_w0_96.0, thaw_w0_96.1, thaw_w0_96.2, thaw_w0_96.3, thaw_w0_96.4, thaw_w0_96.5, thaw_w0_96.5 - lcdm.5,
-        thaw_w0_92.0, thaw_w0_92.1, thaw_w0_92.2, thaw_w0_92.3, thaw_w0_92.4, thaw_w0_92.5, thaw_w0_92.5 - lcdm.5,
-        thaw_w0_88.0, thaw_w0_88.1, thaw_w0_88.2, thaw_w0_88.3, thaw_w0_88.4, thaw_w0_88.5, thaw_w0_88.5 - lcdm.5,
-        cheeger_hde.0, cheeger_hde.1, cheeger_hde.2, cheeger_hde.3, cheeger_hde.4, cheeger_hde.5, cheeger_hde.5 - lcdm.5, cheeger_cpl.5, cheeger_cpl.5 - lcdm.5
-    )
-    .expect("failed to write JSON");
-    w.flush().expect("failed to flush JSON");
+    let report = json!({
+        "schema": "vibe.tractable-frontiers-closure.v2",
+        "mode": "full",
+        "deterministic_zero_prng": true,
+        "wall_time_ms": elapsed_ms,
+        "d4_octahedral_and_spectral": {
+            "d4_combinatorics": {
+                "n_roots": 24,
+                "canonical_edge": [1, 1, 0, 0],
+                "n_apices_per_edge": 8,
+                "belt_a_size": 4,
+                "belt_b_size": 4,
+                "belt_a_c4_edges": belt_a_c4_edges,
+                "n_regular_tetrahedra_around_e0": n_tet_around_e0,
+                "torus_l4_vertices": oct_torus.n_vertices,
+                "torus_l4_active_edges": oct_torus.n_active_edges,
+                "disjoint_octahedral_blocks": oct_torus.n_blocks,
+                "disjoint_octahedral_multi_blocks": oct_torus.n_multi_blocks,
+                "disjoint_octahedral_singletons": oct_torus.n_singleton_blocks,
+                "disjoint_octahedral_exact_1_coverage": oct_torus.all_edges_covered_once,
+                "disjoint_octahedral_ext_matrix": oct_torus.ext_incidence_mat,
+                "disjoint_diamond_blocks": diam_torus.n_blocks,
+                "disjoint_diamond_multi_blocks": diam_torus.n_multi_blocks,
+                "disjoint_diamond_singletons": diam_torus.n_singleton_blocks,
+                "disjoint_diamond_exact_1_coverage": diam_torus.all_edges_covered_once,
+                "disjoint_diamond_ext_matrix": diam_torus.ext_incidence_mat,
+                "perron_single_unfixed": lam_single_unfixed,
+                "perron_single_axial": lam_single_axial,
+                "perron_disjoint_octahedral_belt": lam_oct_disjoint,
+                "perron_disjoint_planar_diamond": lam_diam_disjoint,
+                "perron_averaged_12_diamond": lam_diam_averaged,
+            },
+            "su2_disjoint_blocks": {
+                "beta_be": beta_be_su2,
+                "single_link_axial_baseline": 0.244,
+                "averaged_diamond_reference": 0.285,
+                "u1_bessel_ratio": su2_u1_cert,
+                "octahedral_9x9_inv_err": su2_oct_9x9_err,
+                "disjoint_octahedral_beta_cert": su2_oct_beta_cert,
+                "disjoint_octahedral_beta_995": su2_oct_beta_995,
+                "disjoint_octahedral_ratio_vs_be": su2_oct_beta_cert / beta_be_su2,
+                "disjoint_octahedral_c1": su2_oct_c,
+                "disjoint_octahedral_alpha": su2_oct_alpha,
+                "disjoint_octahedral_weights": su2_oct_w,
+                "disjoint_octahedral_mass_gap": su2_oct_gap,
+                "disjoint_diamond_beta_cert": su2_diam_beta_cert,
+                "disjoint_diamond_beta_995": su2_diam_beta_995,
+                "disjoint_diamond_ratio_vs_be": su2_diam_beta_cert / beta_be_su2,
+                "disjoint_diamond_c1": su2_diam_c,
+                "disjoint_diamond_alpha13": su2_diam_a13,
+                "disjoint_diamond_alpha": su2_diam_alpha,
+                "disjoint_diamond_weights": su2_diam_w,
+                "disjoint_diamond_mass_gap": su2_diam_gap,
+            },
+            "su3_disjoint_blocks": {
+                "beta_be": beta_be_su3,
+                "certified_anchor_cap_beta": 0.5635,
+                "zero_upward_extrapolation": true,
+                "u3_weyl_ratio": u3_96,
+                "weyl_quadrature_err": su3_quad_err,
+                "disjoint_octahedral_beta_cert": su3_oct_beta_cert,
+                "disjoint_octahedral_beta_995": su3_oct_beta_995,
+                "disjoint_octahedral_ratio_vs_be": su3_oct_beta_cert / beta_be_su3,
+                "disjoint_octahedral_c1": su3_oct_c,
+                "disjoint_octahedral_alpha": su3_oct_alpha,
+                "disjoint_octahedral_weights": su3_oct_w,
+                "disjoint_octahedral_mass_gap": su3_oct_gap,
+                "disjoint_diamond_beta_cert": su3_diam_beta_cert,
+                "disjoint_diamond_beta_995": su3_diam_beta_995,
+                "disjoint_diamond_ratio_vs_be": su3_diam_beta_cert / beta_be_su3,
+                "disjoint_diamond_c1": su3_diam_c,
+                "disjoint_diamond_alpha13": su3_diam_a13,
+                "disjoint_diamond_alpha": su3_diam_alpha,
+                "disjoint_diamond_weights": su3_diam_w,
+                "disjoint_diamond_mass_gap": su3_diam_gap,
+            },
+            "spectral_3434_audit": {
+                "racg_generators": racg_n,
+                "racg_commuting_edges": racg_edges,
+                "racg_commuting_triangles": racg_tri,
+                "racg_commuting_k4": racg_k4,
+                "racg_nonempty_cliques": racg_cliques,
+                "certified_depth7_tier_a_lo": tier_a_lo,
+                "certified_depth7_tier_b_lo": tier_b_lo,
+                "certified_depth7_tier_a_hi": tier_a_hi,
+                "aitken_geometric_ratio": aitken_r,
+                "depth8_upper_aitken_pred": u8_pred,
+                "upper_limit_aitken_pred": u_inf_pred,
+                "lower_limit_aitken_pred": l_inf_pred,
+                "candidate_quad_4y2_5y_m3_root_x": x_quad_root,
+                "candidate_cubic_3y3_m3y2_3y_m1_root_x": x_cubic_root,
+                "quad_survives_depth7_honest": quad_survives_d7,
+                "cubic_survives_depth7_honest": cubic_survives_d7,
+                "conditional_excl_1144255_1144295_ok": excl_win_ok,
+                "aitken_zone_1144301_1144310_excl_both_ok": aitken_win_ok,
+            },
+        },
+        "pseudo_dirac_majorana_dm": {
+            "mediator_model": "pure_vector_u1_b_minus_l_zprime",
+            "takagi_matrix_checks": {
+                "unitarity_err": unit_err,
+                "m1_eigenvalue_gev": m1_eig,
+                "m2_eigenvalue_gev": m2_eig,
+                "splitting_gev": m2_eig - m1_eig,
+                "g_vec_diag_00_abs": g_vec_mass[0][0].abs(),
+                "g_vec_diag_11_abs": g_vec_mass[1][1].abs(),
+                "g_vec_offdiag_01_abs": g_vec_mass[0][1].abs(),
+                "g_axial_negctrl_00_re": g_ax_mass[0][0].re,
+            },
+            "baseline_dirac_si_negctrl": {
+                "m_dm_gev": m_dirac,
+                "delta_m_kev": 0.0,
+                "m_zprime_gev": m_zp,
+                "g_chi": g_chi_dirac,
+                "g_f": g_f,
+                "gamma_zprime_gev": gamma_zp_200,
+                "sigma_si_cm2": sigma_si_dirac_cm2,
+                "sigma_si_eff_cm2": sigma_si_dirac_eff,
+                "kinematic_suppression": sup_dirac,
+                "vmin_min_km_s": vmin_dirac_km_s,
+                "lz2024_si_limit_cm2": lz2024_si_lim_cm2,
+                "lz2024_exclusion_ratio": lz2024_dirac_excl_ratio,
+                "lz2024_safe": sigma_si_dirac_eff <= lz2024_si_lim_cm2,
+            },
+            "pseudo_dirac_250kev_benchmark": {
+                "m_dm_gev": m_dirac,
+                "delta_m_kev": 250.0,
+                "m_zprime_gev": m_zp,
+                "g_chi": g_chi_dirac,
+                "g_f": g_f,
+                "v_max_km_s": v_max_km_s,
+                "mu_xe131_gev": mu_xe_200,
+                "dm_crit_xe131_kev": dm_crit_xe_kev,
+                "vmin_min_km_s": vmin_250kev_km_s,
+                "kinematic_suppression": sup_250kev,
+                "sigma_si_eff_lz2024_cm2": sigma_si_250kev_eff,
+                "lz2024_safe": sigma_si_250kev_eff <= lz2024_si_lim_cm2,
+                "sigma_v_freezeout_cm3_s": sv_pdirac_250kev,
+                "sigma_v_dirac_cm3_s": sv_dirac_200,
+                "omega_c_h2_dirac": om_dirac_200,
+                "omega_c_h2_pseudo_dirac": om_pdirac_250kev,
+                "relic_rel_shift": relic_shift_rel,
+                "x_freezeout": xf_250kev,
+                "t_freezeout_gev": tf_200_gev,
+                "dm_over_tf": dm_over_tf_250kev,
+                "ee_channel_open": false,
+            },
+            "hl_lhc_displaced_vertex_benchmarks": {
+                "shared_mediator_consistent": true,
+                "m_zprime_gev": m_zp,
+                "g_f": g_f,
+                "lep2_mzp_over_gf_tev": (m_zp / g_f) * 1e-3,
+                "dm_1gev_g_chi": g_chi_1gev,
+                "dm_1gev_sigma_v_cm3_s": sv_1gev,
+                "dm_1gev_omega_c_h2": om_1gev,
+                "dm_1gev_gamma_ee_gev": gamma_ee_1gev,
+                "dm_1gev_ctau_ee_m": ctau_ee_1gev_m,
+                "dm_1gev_gamma_tot_gev": gamma_tot_1gev,
+                "dm_1gev_ctau_tot_m": ctau_tot_1gev_m,
+                "dm_2gev_g_chi": g_chi_2gev,
+                "dm_2gev_sigma_v_cm3_s": sv_2gev,
+                "dm_2gev_omega_c_h2": om_2gev,
+                "dm_2gev_gamma_ee_gev": gamma_ee_2gev,
+                "dm_2gev_ctau_ee_m": ctau_ee_2gev_m,
+                "dm_2gev_gamma_tot_gev": gamma_tot_2gev,
+                "dm_2gev_ctau_tot_m": ctau_tot_2gev_m,
+            },
+        },
+        "two_loop_gut_and_proton_decay": {
+            "sm_inputs_mz": {
+                "m_z_gev": mz_gev,
+                "alpha_em_inv": aem_inv_mz,
+                "sin2_theta_w": s2w_mz,
+                "alpha_s": alpha_s_mz,
+                "alpha1_inv": a1_inv_mz,
+                "alpha2_inv": a2_inv_mz,
+                "alpha3_inv": a3_inv_mz,
+                "b_sm_1loop_exact": b_sm_1loop,
+                "b_split_1loop_exact": b_split_1loop,
+                "b_obs_mz": b_obs_mz,
+            },
+            "desert_sm_2loop_negctrl": {
+                "m12_gev": m12_desert,
+                "m13_gev": m13_desert,
+                "m23_gev": m23_desert,
+                "tau_p_m12_yr": tau_p_desert_yr,
+                "clears_superk": false,
+            },
+            "d4_threshold_2loop_unification": {
+                "multiplet_spectrum": "(3,2,1/6)_D + (8,1,0)_W + (1,3,0)_W",
+                "includes_exact_machacek_vaughn_delta_b2": true,
+                "sin2_theta_w_gut": 0.375,
+                "db1_threshold": [0.1333333333, 3.3333333333, 3.3333333333],
+                "db2_threshold_diag": [SPLIT_DB2[0][0], SPLIT_DB2[1][1], SPLIT_DB2[2][2]],
+                "m_intermediate_gev": m_i_gev,
+                "m_x_2loop_gev": m_x_2loop_gev,
+                "alpha_gut_inv_2loop": agut_inv_2loop,
+                "unification_max_err": unif_max_err,
+                "unif_diff_23": unif_diff_23,
+                "reverse_rg_max_err": reverse_rg_max_err,
+                "tau_p_2loop_yr": tau_p_2loop_yr,
+                "superk_2020_lower_yr": superk_bound_yr,
+                "hyperk_10yr_reach_yr": hyperk_reach_yr,
+                "parametric_m_x_superk_min_gev": m_x_superk_min_gev,
+                "parametric_m_x_hyperk_max_gev": m_x_hyperk_max_gev,
+                "clears_superk": clears_superk,
+                "in_hyperk_10yr_window": in_hyperk_10yr_window,
+            },
+        },
+        "modular_a4_tm1_and_gst_flavor": {
+            "nufit60_targets": {
+                "sin2_theta12": nufit_s12sq,
+                "sin2_theta12_err": nufit_s12sq_err,
+                "sin2_theta13": nufit_s13sq,
+                "sin2_theta13_err": nufit_s13sq_err,
+            },
+            "tbm_diagonal_negctrl": {
+                "sin2_theta12": 1.0 / 3.0,
+                "sin2_theta13": 0.0,
+                "breaks_below_one_third": false,
+            },
+            "tm1_modular_a4": {
+                "sin2_theta12_formula": tm1_s12sq,
+                "sigma_from_nufit60": tm1_sigma_nufit,
+                "breaks_below_one_third": true,
+                "matrix_unitarity_err": u_tm1_err,
+                "matrix_sin2_theta12": tm1_mat_s12sq,
+                "matrix_sin2_theta13": tm1_mat_s13sq,
+                "matrix_sin2_theta23": tm1_mat_s23sq,
+                "matrix_jarlskog_cp": tm1_mat_jcp,
+            },
+            "tm2_negctrl": {
+                "sin2_theta12_formula": tm2_s12sq,
+                "sigma_from_nufit60": tm2_sigma_nufit,
+                "above_one_third": true,
+            },
+            "tm1_small_charged_lepton_rotation": {
+                "description": "small charged-lepton 12-rotation (0 DOF exact match to NuFIT 6.0 s12^2 and s13^2)",
+                "theta_e_rad": te_best,
+                "theta_e_deg": te_best_deg,
+                "theta_r_rad": tr_best,
+                "sin2_theta12": rot_s12sq,
+                "sin2_theta13": rot_s13sq,
+                "sin2_theta23": rot_s23sq,
+                "jarlskog_cp": rot_jcp,
+            },
+            "inverted_ordering_mbb_mev": {
+                "m1_mev": m1_io_mev,
+                "m2_mev": m2_io_mev,
+                "mbb_min_nufit60_mev": io_mbb_min_nufit,
+                "mbb_max_nufit60_mev": io_mbb_max_nufit,
+                "mbb_min_tm1_mev": io_mbb_min_tm1,
+                "above_17_mev_floor": true,
+            },
+            "gst_d4_quark_mixing": {
+                "md_over_ms_is_empirical_pdg_input": true,
+                "eps_step_3434_fn_scale": eps_step_d4,
+                "md_over_ms_pdg2024": md_over_ms_pdg,
+                "gst_2x2_diag_err": gst_diag_err,
+                "sin_theta_c_gst_exact": sin_theta_c_gst,
+                "tan_theta_c_gst_leading": tan_theta_c_gst,
+                "v_us_pdg2024": v_us_pdg,
+                "v_us_gst_leading_sigma": v_us_gst_leading_sigma,
+            },
+        },
+        "dsi_cmb_and_thawing_desi_dr2": {
+            "steinberg_dsi": {
+                "fisher_method": "analytic_multipole_envelope_forecast",
+                "lambda_3434": lambda_3434,
+                "cubic_residual": steinberg_res,
+                "omega_log": omega_log,
+                "discrete_scale_covariance_max_err": dsi_cov_max_err,
+                "planck2018_l_cut": 2200,
+                "planck2018_modes": planck_modes,
+                "planck2018_sigma_a_log": planck_sig_a,
+                "planck2018_95cl_a_log": planck_95_a,
+                "cmbs4_l_cut": 3800,
+                "cmbs4_modes": cmbs4_modes,
+                "cmbs4_sigma_a_log": cmbs4_sig_a,
+                "cmbs4_95cl_a_log": cmbs4_95_a,
+            },
+            "desi_dr2_planck18_likelihood": {
+                "n_data_desi_dr2": 13,
+                "n_data_planck18": 3,
+                "lcdm": {
+                    "w0": -1.0,
+                    "wa": 0.0,
+                    "omega_m": lcdm.0,
+                    "h": lcdm.1,
+                    "omega_b_h2": lcdm.2,
+                    "chi2_desi": lcdm.3,
+                    "chi2_planck": lcdm.4,
+                    "chi2_total": lcdm.5,
+                },
+                "thawing_w0_m096_wa_m004": {
+                    "w0": -0.96,
+                    "wa": -0.04,
+                    "nec_ghost_free": true,
+                    "omega_m": thaw_w0_96.0,
+                    "h": thaw_w0_96.1,
+                    "omega_b_h2": thaw_w0_96.2,
+                    "chi2_desi": thaw_w0_96.3,
+                    "chi2_planck": thaw_w0_96.4,
+                    "chi2_total": thaw_w0_96.5,
+                    "delta_chi2_vs_lcdm": thaw_w0_96.5 - lcdm.5,
+                },
+                "thawing_w0_m092_wa_m008": {
+                    "w0": -0.92,
+                    "wa": -0.08,
+                    "nec_ghost_free": true,
+                    "omega_m": thaw_w0_92.0,
+                    "h": thaw_w0_92.1,
+                    "omega_b_h2": thaw_w0_92.2,
+                    "chi2_desi": thaw_w0_92.3,
+                    "chi2_planck": thaw_w0_92.4,
+                    "chi2_total": thaw_w0_92.5,
+                    "delta_chi2_vs_lcdm": thaw_w0_92.5 - lcdm.5,
+                },
+                "thawing_w0_m088_wa_m012": {
+                    "w0": -0.88,
+                    "wa": -0.12,
+                    "nec_ghost_free": true,
+                    "omega_m": thaw_w0_88.0,
+                    "h": thaw_w0_88.1,
+                    "omega_b_h2": thaw_w0_88.2,
+                    "chi2_desi": thaw_w0_88.3,
+                    "chi2_planck": thaw_w0_88.4,
+                    "chi2_total": thaw_w0_88.5,
+                    "delta_chi2_vs_lcdm": thaw_w0_88.5 - lcdm.5,
+                },
+                "cheeger_hde_negctrl": {
+                    "c_cheeger": cheeger_c,
+                    "w0": cheeger_w0,
+                    "wa": cheeger_wa,
+                    "omega_m": cheeger_hde.0,
+                    "h": cheeger_hde.1,
+                    "omega_b_h2": cheeger_hde.2,
+                    "chi2_desi": cheeger_hde.3,
+                    "chi2_planck": cheeger_hde.4,
+                    "chi2_total": cheeger_hde.5,
+                    "delta_chi2_vs_lcdm": cheeger_hde.5 - lcdm.5,
+                    "cpl_approx_chi2_total": cheeger_cpl.5,
+                    "cpl_approx_delta_chi2_vs_lcdm": cheeger_cpl.5 - lcdm.5,
+                    "falsified_by_desi_dr2": true,
+                },
+            },
+        },
+        "tier_c_honest_boundary": {
+            "clay_continuum_beta_to_inf_open": true,
+            "zero_input_alpha_137_open": true,
+            "zero_input_lambda_int_open": true,
+            "nonperturbative_4d_qg_open": true,
+            "single_shot_born_selection_open": true,
+        },
+    });
+    let json_str = format!(
+        "{}\n",
+        to_pretty_json_deterministic(&report).expect("serialize full JSON")
+    );
+    fs::write(&out_path, &json_str).expect("failed to write JSON");
     println!(
         "tractable-frontiers-rust: wrote {} in {:.2} ms",
         out_path.display(),

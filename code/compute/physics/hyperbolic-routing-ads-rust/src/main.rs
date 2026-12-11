@@ -1,6 +1,13 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde_json::{Value, json};
 use std::cmp::Ordering;
 use std::collections::{HashMap, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::time::Instant;
@@ -669,72 +676,36 @@ fn linear_fit(pts: &[(f64, f64)]) -> (f64, f64, f64) {
 // PART C: STRICTLY SITE-LOCAL W(F_4) 24-PORT COIN
 // ============================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm2(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    #[inline]
-    fn cis(th: f64) -> Self {
-        Self {
-            re: th.cos(),
-            im: th.sin(),
-        }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
+        self * o
     }
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
     #[inline]
     fn norm2(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm2().sqrt()
-    }
-    #[inline]
-    fn arg(self) -> f64 {
-        self.im.atan2(self.re)
+        self.norm_sqr()
     }
 }
 
@@ -1113,34 +1084,6 @@ fn extract_dispersion_kato(
 // JSON FORMATTING HELPERS (ZERO NEGATIVE ZERO, STRICT FINITE)
 // ============================================================================
 
-fn clean_f64(x: f64) -> f64 {
-    assert!(x.is_finite(), "non-finite f64 in output");
-    if x == 0.0 || x.abs() < 1e-300 {
-        0.0
-    } else {
-        x
-    }
-}
-
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
-}
-
-fn fmt_usize_slice(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_u64_slice(xs: &[u64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
 fn gcd_usize(mut a: usize, mut b: usize) -> usize {
     while b != 0 {
         let t = a % b;
@@ -1166,22 +1109,10 @@ fn coprime_stride(n: usize, target: usize) -> usize {
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut out_path: Option<String> = None;
-    let mut smoke = false;
-    let mut i = 1;
-    while i < args.len() {
-        if args[i] == "--out" {
-            assert!(i + 1 < args.len(), "--out requires a path");
-            out_path = Some(args[i + 1].clone());
-            i += 2;
-        } else if args[i] == "--smoke" {
-            smoke = true;
-            i += 1;
-        } else {
-            panic!("unsupported argument: {}", args[i]);
-        }
-    }
+    // CLI supports --mode smoke|full, --smoke, --full, --out <path> via base::cli::RunArgs.
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let out_path = args.out;
 
     let c0 = base_center();
     let v_cusp = cusp_vertex();
@@ -1395,16 +1326,15 @@ fn main() {
                 }
             }
         }
-        pairwise_rows_json.push(format!(
-            "      {{\"radius\": {}, \"cells\": {}, \"pairs\": {}, \"delivery_rate\": {}, \"mean_stretch\": {}, \"max_stretch\": {}, \"scrambled_delivery_rate\": {}}}",
-            r_val,
-            n,
-            total_pairs,
-            fmt_f64((deliv as f64) / (total_pairs as f64)),
-            fmt_f64(stretch_sum / (deliv as f64)),
-            fmt_f64(max_stretch),
-            fmt_f64((scr_deliv as f64) / (total_pairs as f64)),
-        ));
+        pairwise_rows_json.push(json!({
+            "radius": r_val,
+            "cells": n,
+            "pairs": total_pairs,
+            "delivery_rate": (deliv as f64) / (total_pairs as f64),
+            "mean_stretch": stretch_sum / (deliv as f64),
+            "max_stretch": max_stretch,
+            "scrambled_delivery_rate": (scr_deliv as f64) / (total_pairs as f64),
+        }));
     }
 
     // Deep infinite-honeycomb deterministic walk greedy routing (walk_len = 4, 8, 12, 16)
@@ -1440,15 +1370,14 @@ fn main() {
                 }
             }
         }
-        deep_rows_json.push(format!(
-            "      {{\"walk_len\": {}, \"trials\": {}, \"delivery_rate\": {}, \"mean_steps\": {}, \"mean_separating_walls_per_step\": {}, \"multipath_first_step_frac\": {}}}",
-            wlen,
-            n_trials,
-            fmt_f64((deliv as f64) / (n_trials as f64)),
-            fmt_f64((steps_sum as f64) / (deliv as f64)),
-            fmt_f64((walls_sum as f64) / (steps_sum.max(1) as f64)),
-            fmt_f64((multi_first as f64) / (n_trials as f64)),
-        ));
+        deep_rows_json.push(json!({
+            "walk_len": wlen,
+            "trials": n_trials,
+            "delivery_rate": (deliv as f64) / (n_trials as f64),
+            "mean_steps": (steps_sum as f64) / (deliv as f64),
+            "mean_separating_walls_per_step": (walls_sum as f64) / (steps_sum.max(1) as f64),
+            "multipath_first_step_frac": (multi_first as f64) / (n_trials as f64),
+        }));
     }
 
     // Associative memory search scaling across B_1..B_max_r
@@ -1483,21 +1412,20 @@ fn main() {
         let mean_hops = (hops_sum as f64) / (ok as f64);
         let cubic_mean_hops = (n as f64).powf(1.0 / 3.0);
         let cubic_torus_mean_hops = 0.75 * cubic_mean_hops;
-        assoc_rows_json.push(format!(
-            "      {{\"radius\": {}, \"cells\": {}, \"stored_memories\": {}, \"queries\": {}, \"recall_rate\": {}, \"mean_hops\": {}, \"max_hops\": {}, \"hops_over_ln_n\": {}, \"cubic_3d_mean_hops\": {}, \"speedup_vs_cubic\": {}, \"cubic_3d_torus_mean_hops\": {}, \"speedup_vs_cubic_torus\": {}}}",
-            r_val,
-            n,
-            k_mem,
-            n_queries,
-            fmt_f64((ok as f64) / (n_queries as f64)),
-            fmt_f64(mean_hops),
-            hops_max,
-            fmt_f64(mean_hops / (n as f64).ln()),
-            fmt_f64(cubic_mean_hops),
-            fmt_f64(cubic_mean_hops / mean_hops),
-            fmt_f64(cubic_torus_mean_hops),
-            fmt_f64(cubic_torus_mean_hops / mean_hops),
-        ));
+        assoc_rows_json.push(json!({
+            "radius": r_val,
+            "cells": n,
+            "stored_memories": k_mem,
+            "queries": n_queries,
+            "recall_rate": (ok as f64) / (n_queries as f64),
+            "mean_hops": mean_hops,
+            "max_hops": hops_max,
+            "hops_over_ln_n": mean_hops / (n as f64).ln(),
+            "cubic_3d_mean_hops": cubic_mean_hops,
+            "speedup_vs_cubic": cubic_mean_hops / mean_hops,
+            "cubic_3d_torus_mean_hops": cubic_torus_mean_hops,
+            "speedup_vs_cubic_torus": cubic_torus_mean_hops / mean_hops,
+        }));
     }
 
     // Fault-tolerant 1-link-per-cell blocked routing on B_3 vs 24-regular tree upper bound
@@ -1698,10 +1626,14 @@ fn main() {
         if !ok_formula {
             all_horosphere_exact = false;
         }
-        iso_rows_json.push(format!(
-            "      {{\"coord\": [{}, {}, {}], \"l1_dist\": {}, \"exact_d_graph\": {}, \"neg_twice_form_a\": {}, \"expected_neg_twice_form\": {}, \"cusp_pairing_a\": {}}}",
-            nx, ny, nz, l1, dg, neg_2b.a, 2 + 4 * r2, cusp_pair.a
-        ));
+        iso_rows_json.push(json!({
+            "coord": [nx, ny, nz],
+            "l1_dist": l1,
+            "exact_d_graph": dg,
+            "neg_twice_form_a": neg_2b.a,
+            "expected_neg_twice_form": 2 + 4 * r2,
+            "cusp_pairing_a": cusp_pair.a,
+        }));
     }
     assert!(all_horosphere_exact);
 
@@ -1832,15 +1764,14 @@ fn main() {
         let alpha = -slope;
         let delta = 0.5 * alpha;
         let m2_lat = 24.0 / z - 24.0;
-        ads_rows_json.push(format!(
-            "      {{\"z\": {}, \"m2_lat\": {}, \"alpha\": {}, \"delta\": {}, \"r2\": {}, \"n_bins\": {}}}",
-            fmt_f64(z),
-            fmt_f64(m2_lat),
-            fmt_f64(alpha),
-            fmt_f64(delta),
-            fmt_f64(r2),
-            pts.len()
-        ));
+        ads_rows_json.push(json!({
+            "z": z,
+            "m2_lat": m2_lat,
+            "alpha": alpha,
+            "delta": delta,
+            "r2": r2,
+            "n_bins": pts.len(),
+        }));
     }
 
     // ========================================================================
@@ -1969,26 +1900,25 @@ fn main() {
         coin_max_eig_res = coin_max_eig_res.max(res_a).max(res_b);
         let e_kg = (m_val * m_val + 2.0 * m_val * c2_exact * k_probe * k_probe).sqrt();
 
-        coin_rows_json.push(format!(
-            "      {{\"m\": {}, \"c2_num\": {}, \"c2_exact\": {}, \"r_local_num\": {}, \"r_local_exact\": {}, \"rho_pi_num\": {}, \"rho_pi_exact\": {}, \"rho_global_mix\": {}, \"defect_ratio_global_over_local\": {}, \"c2_aniso\": {}, \"c4_aniso\": {}, \"phi9_star\": {}, \"rho_star_num\": {}, \"rho_neg_num\": {}, \"rho_neg_exact\": {}, \"finite_k_axis_body_diff\": {}, \"finite_k_kg_err\": {}}}",
-            fmt_f64(m_val),
-            fmt_f64(c2_pi),
-            fmt_f64(c2_exact),
-            fmt_f64(r_pi_num),
-            fmt_f64(r_exact),
-            fmt_f64(rho_pi_num),
-            fmt_f64(rho_pi_formula),
-            fmt_f64(rho_global_mix),
-            fmt_f64((rho_global_mix - 1.0).abs() / (1.0 - rho_pi_formula).abs()),
-            fmt_f64(c2_aniso),
-            fmt_f64(c4_aniso),
-            fmt_f64(phi9_star),
-            fmt_f64(rho_star_num),
-            fmt_f64(rho_neg_num),
-            fmt_f64(rho_neg_formula),
-            fmt_f64((e_axis - e_body).abs()),
-            fmt_f64((e_axis - e_kg).abs()),
-        ));
+        coin_rows_json.push(json!({
+            "m": m_val,
+            "c2_num": c2_pi,
+            "c2_exact": c2_exact,
+            "r_local_num": r_pi_num,
+            "r_local_exact": r_exact,
+            "rho_pi_num": rho_pi_num,
+            "rho_pi_exact": rho_pi_formula,
+            "rho_global_mix": rho_global_mix,
+            "defect_ratio_global_over_local": (rho_global_mix - 1.0).abs() / (1.0 - rho_pi_formula).abs(),
+            "c2_aniso": c2_aniso,
+            "c4_aniso": c4_aniso,
+            "phi9_star": phi9_star,
+            "rho_star_num": rho_star_num,
+            "rho_neg_num": rho_neg_num,
+            "rho_neg_exact": rho_neg_formula,
+            "finite_k_axis_body_diff": (e_axis - e_body).abs(),
+            "finite_k_kg_err": (e_axis - e_kg).abs(),
+        }));
     }
 
     // ========================================================================
@@ -2013,14 +1943,13 @@ fn main() {
             i11 += vol * (4.0 * (q * q / 3.0) * int_q0_3 - int_q0_0);
         }
         let d_cp = i00 - i11;
-        cp_spatial_json.push(format!(
-            "      {{\"lambda\": {}, \"i00\": {}, \"i11\": {}, \"delta_cp\": {}, \"ratio_to_1_over_24pi2\": {}}}",
-            fmt_f64(lam),
-            fmt_f64(i00),
-            fmt_f64(i11),
-            fmt_f64(d_cp),
-            fmt_f64(d_cp / exact_cp_lim),
-        ));
+        cp_spatial_json.push(json!({
+            "lambda": lam,
+            "i00": i00,
+            "i11": i11,
+            "delta_cp": d_cp,
+            "ratio_to_1_over_24pi2": d_cp / exact_cp_lim,
+        }));
     }
 
     let mut cp_rapidity_json = Vec::new();
@@ -2068,13 +1997,12 @@ fn main() {
         }
         let viol = i00.add(i11).norm();
         let w31_exact = (4.0 * eta_max).sinh() / 24.0 - (2.0 * eta_max).sinh() / 12.0;
-        cp_rapidity_json.push(format!(
-            "      {{\"eta_max\": {}, \"gamma_boost\": {}, \"abs_i00_plus_i11\": {}, \"exact_w31_integral\": {}}}",
-            fmt_f64(eta_max),
-            fmt_f64(eta_max.cosh()),
-            fmt_f64(viol),
-            fmt_f64(w31_exact),
-        ));
+        cp_rapidity_json.push(json!({
+            "eta_max": eta_max,
+            "gamma_boost": eta_max.cosh(),
+            "abs_i00_plus_i11": viol,
+            "exact_w31_integral": w31_exact,
+        }));
     }
 
     let mut cp_shell_json = Vec::new();
@@ -2121,221 +2049,150 @@ fn main() {
         assert!(parity_diff < 1e-12, "transverse axis parity broken: {}", parity_diff);
         let inv_diff = mean_t2 - (mean_x2 + mean_y2 + mean_z2);
         assert!((inv_diff - 1.0).abs() < 1e-12);
-        cp_shell_json.push(format!(
-            "      {{\"t_max\": {}, \"points\": {}, \"mean_t2\": {}, \"mean_x2\": {}, \"mean_y2\": {}, \"mean_z2\": {}, \"transverse_axis_parity_diff\": {}, \"invariant_diff\": {}, \"anisotropy_ratio\": {}}}",
-            t_max,
-            count,
-            fmt_f64(mean_t2),
-            fmt_f64(mean_x2),
-            fmt_f64(mean_y2),
-            fmt_f64(mean_z2),
-            fmt_f64(parity_diff),
-            fmt_f64(inv_diff),
-            fmt_f64(mean_t2 + mean_x2),
-        ));
+        cp_shell_json.push(json!({
+            "t_max": t_max,
+            "points": count,
+            "mean_t2": mean_t2,
+            "mean_x2": mean_x2,
+            "mean_y2": mean_y2,
+            "mean_z2": mean_z2,
+            "transverse_axis_parity_diff": parity_diff,
+            "invariant_diff": inv_diff,
+            "anisotropy_ratio": mean_t2 + mean_x2,
+        }));
     }
 
     // Format cusp translation generators for exact cross-check
-    let mut cusp_gens_json = Vec::new();
+    let mut cusp_gens_json: Vec<Value> = Vec::new();
     for u_mat in &axes_u {
-        let mut rows = Vec::new();
-        for r in 0..5 {
-            let cols: Vec<String> = (0..5)
-                .map(|c| format!("[{}, {}]", u_mat[r][c].a, u_mat[r][c].b))
-                .collect();
-            rows.push(format!("[{}]", cols.join(", ")));
-        }
-        cusp_gens_json.push(format!("      [{}]", rows.join(", ")));
+        let rows: Vec<Vec<[i128; 2]>> = (0..5)
+            .map(|r| (0..5).map(|c| [u_mat[r][c].a, u_mat[r][c].b]).collect())
+            .collect();
+        cusp_gens_json.push(json!(rows));
     }
 
-    let rho_rows_json: Vec<String> = rho_list
+    let rho_rows_json: Vec<Value> = rho_list
         .iter()
         .map(|&(r, n, rho)| {
-            format!(
-                "      {{\"radius\": {}, \"cells\": {}, \"rho_dirichlet\": {}, \"z_c\": {}}}",
-                r,
-                n,
-                fmt_f64(rho),
-                fmt_f64(24.0 / rho)
-            )
+            json!({
+                "radius": r,
+                "cells": n,
+                "rho_dirichlet": rho,
+                "z_c": 24.0 / rho,
+            })
         })
         .collect();
 
-    let shell_dh4_json: Vec<String> = (1..=max_r)
+    let shell_dh4_json: Vec<Value> = (1..=max_r)
         .map(|d| {
             let mean = shell_dh4_sum[d] / (b_top.shells[d] as f64);
-            format!(
-                "      {{\"radius\": {}, \"shell_size\": {}, \"mean_d_h4\": {}, \"min_d_h4\": {}, \"max_d_h4\": {}}}",
-                d,
-                b_top.shells[d],
-                fmt_f64(mean),
-                fmt_f64(shell_dh4_min[d]),
-                fmt_f64(shell_dh4_max[d])
-            )
+            json!({
+                "radius": d,
+                "shell_size": b_top.shells[d],
+                "mean_d_h4": mean,
+                "min_d_h4": shell_dh4_min[d],
+                "max_d_h4": shell_dh4_max[d],
+            })
         })
         .collect();
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
     let mode_str = if smoke { "smoke" } else { "full" };
 
-    let json = format!(
-        "{{\n\
-  \"schema_version\": 1,\n\
-  \"suite\": \"hyperbolic-routing-and-local-wf4-coin\",\n\
-  \"mode\": \"{}\",\n\
-  \"wall_ms\": {},\n\
-  \"deterministic_zero_prng\": true,\n\
-  \"epistemic_boundaries\": {{\n\
-    \"greedy_routing_unit_stretch_all_3434\": true,\n\
-    \"horosphere_l0_is_ir_isometric_not_uv\": true,\n\
-    \"site_local_wf4_coin_solves_single_body_mixing\": true,\n\
-    \"finite_rapidity_cutoff_breaks_real_time_boosts\": true,\n\
-    \"deterministic_discrete_lorentzian_boost_invariant_regulator_open\": true\n\
-  }},\n\
-  \"self_tests\": {{\n\
-    \"all_passed\": true,\n\
-    \"lorentz_24_ok\": {},\n\
-    \"antipodal_24_ok\": {},\n\
-    \"right_angled_comm_ok\": {},\n\
-    \"gram_pair_counts\": [{}, {}, {}, {}],\n\
-    \"comm_clique_counts\": [24, {}, {}, {}],\n\
-    \"ball_top_bad_return\": {},\n\
-    \"wf4_proj_ortho_err\": {},\n\
-    \"wf4_proj_completeness_err\": {},\n\
-    \"coin_max_eig_residual\": {}\n\
-  }},\n\
-  \"part_a_hyperbolic_routing\": {{\n\
-    \"max_radius\": {},\n\
-    \"top_cells\": {},\n\
-    \"shells\": {},\n\
-    \"closed_walks_0_to_k\": {},\n\
-    \"tree_kesten_mckay_bound\": {},\n\
-    \"dirichlet_spectral_radii\": [\n{}\n    ],\n\
-    \"radial_d_h4_shells\": [\n{}\n    ],\n\
-    \"exhaustive_to_origin\": {{\n\
-      \"tested_cells\": {},\n\
-      \"delivered\": {},\n\
-      \"unit_stretch_count\": {},\n\
-      \"delivery_rate\": {},\n\
-      \"max_stretch\": {}\n\
-    }},\n\
-    \"pairwise_in_ball\": [\n{}\n    ],\n\
-    \"deep_infinite_routing\": [\n{}\n    ],\n\
-    \"associative_search_scaling\": [\n{}\n    ],\n\
-    \"cubic_3d_baseline_note\": \"Open-box [0, L]^3 L1 mean separation is L = N^(1/3) across three independent uniform coordinates. On a periodic 3-torus (Z/LZ)^3 the mean L1 separation is (3/4) N^(1/3), which is reported alongside in cubic_3d_torus_mean_hops and speedup_vs_cubic_torus.\",\n\
-    \"fault_tolerance_b3\": {{\n\
-      \"tested_pairs\": {},\n\
-      \"delivery_rate\": {},\n\
-      \"exact_unit_stretch_rate\": {},\n\
-      \"mean_opt_dist\": {},\n\
-      \"tree_24_survival_upper_bound\": {}\n\
-    }},\n\
-    \"matched_24_regular_control\": {{\n\
-      \"construction\": \"simple-circulant-plus-deterministic-degree-preserving-edge-swaps\",\n\
-      \"vertices\": {},\n\
-      \"simple_24_regular_verified\": {},\n\
-      \"min_degree\": {},\n\
-      \"max_degree\": {},\n\
-      \"self_loops\": {},\n\
-      \"multi_edges\": {},\n\
-      \"asymmetric_edges\": {},\n\
-      \"swaps_accepted\": {},\n\
-      \"triangles_per_vertex\": {},\n\
-      \"four_cycles_per_vertex\": {},\n\
-      \"honeycomb_3434_four_cycles_per_vertex\": 96\n\
-    }}\n\
-  }},\n\
-  \"part_b_horosphere_ads_cft\": {{\n\
-    \"cusp_layer_slots\": {},\n\
-    \"cusp_generators_u123\": [\n{}\n    ],\n\
-    \"all_horosphere_exact\": {},\n\
-    \"horosphere_isometry_rows\": [\n{}\n    ],\n\
-    \"upper_half_space_max_rel_err\": {},\n\
-    \"uv_s3_correlator_rows\": [\n{}\n    ]\n\
-  }},\n\
-  \"part_c_local_wf4_coin\": {{\n\
-    \"cg_max_forbidden_norm\": {},\n\
-    \"cg_v1_v4_norm\": {},\n\
-    \"cg_v4_v9_norm\": {},\n\
-    \"k_cg_norm\": {},\n\
-    \"dispersion_rows\": [\n{}\n    ]\n\
-  }},\n\
-  \"part_d_collins_perez\": {{\n\
-    \"metric_signature_convention\": {{\n\
-      \"fixed_spatial_cutoff\": \"Euclidean (+,+,+,+) after Wick rotation q_0 -> i q_4, where Lorentz invariance requires I_00 = I_11 and the violation is I_00 - I_11\",\n\
-      \"minkowski_rapidity_cutoff\": \"Minkowski (-,+,+,+) real-time signature, where Lorentz invariance requires I_00 = -I_11 and the violation is |I_00 + I_11|\"\n\
-    }},\n\
-    \"exact_spatial_anomaly_1_over_24pi2\": {},\n\
-    \"schwinger_proper_time_delta_cp\": 0.0,\n\
-    \"fixed_spatial_cutoff_rows\": [\n{}\n    ],\n\
-    \"minkowski_rapidity_cutoff_rows\": [\n{}\n    ],\n\
-    \"discrete_o31_shell_rows\": [\n{}\n    ]\n\
-  }}\n\
-}}\n",
-        mode_str,
-        fmt_f64(wall_ms),
-        lorentz_ok,
-        antipodal_ok,
-        comm_ok,
-        pair_orth,
-        pair_par,
-        pair_ultra,
-        pair_anti,
-        pair_orth,
-        clique_f2,
-        clique_f3,
-        b_top.bad_return,
-        fmt_f64(proj_ortho_err),
-        fmt_f64(proj_comp_err),
-        fmt_f64(coin_max_eig_res),
-        max_r,
-        b_top.cells,
-        fmt_usize_slice(&b_top.shells),
-        fmt_u64_slice(&closed_walks),
-        fmt_f64(2.0 * 23.0f64.sqrt()),
-        rho_rows_json.join(",\n"),
-        shell_dh4_json.join(",\n"),
-        b_top.cells - 1,
-        exh_delivered,
-        exh_unit_stretch,
-        fmt_f64((exh_delivered as f64) / ((b_top.cells - 1) as f64)),
-        fmt_f64(exh_max_stretch),
-        pairwise_rows_json.join(",\n"),
-        deep_rows_json.join(",\n"),
-        assoc_rows_json.join(",\n"),
-        ft_tot,
-        fmt_f64((ft_ok as f64) / (ft_tot as f64)),
-        fmt_f64((ft_exact as f64) / (ft_tot as f64)),
-        fmt_f64(ft_mean_d),
-        fmt_f64(tree_surv),
-        n_ctrl,
-        ctrl_simple_24_regular_ok,
-        ctrl_min_deg,
-        ctrl_max_deg,
-        ctrl_self_loops,
-        ctrl_multi_edges,
-        ctrl_asym_edges,
-        ctrl_swaps_accepted,
-        fmt_f64(ctrl_c3),
-        fmt_f64(ctrl_c4),
-        fmt_usize_slice(&layer_slots),
-        cusp_gens_json.join(",\n"),
-        all_horosphere_exact,
-        iso_rows_json.join(",\n"),
-        fmt_f64(uhs_max_rel_err),
-        ads_rows_json.join(",\n"),
-        fmt_f64(cg_max_forbidden),
-        fmt_f64(cg_14),
-        fmt_f64(cg_49),
-        fmt_f64(
-            (k_cg[0] * k_cg[0] + k_cg[1] * k_cg[1] + k_cg[2] * k_cg[2] + k_cg[3] * k_cg[3]).sqrt()
-        ),
-        coin_rows_json.join(",\n"),
-        fmt_f64(exact_cp_lim),
-        cp_spatial_json.join(",\n"),
-        cp_rapidity_json.join(",\n"),
-        cp_shell_json.join(",\n"),
-    );
+    let doc = json!({
+        "schema_version": 1,
+        "suite": "hyperbolic-routing-and-local-wf4-coin",
+        "mode": mode_str,
+        "wall_ms": wall_ms,
+        "deterministic_zero_prng": true,
+        "epistemic_boundaries": {
+            "greedy_routing_unit_stretch_all_3434": true,
+            "horosphere_l0_is_ir_isometric_not_uv": true,
+            "site_local_wf4_coin_solves_single_body_mixing": true,
+            "finite_rapidity_cutoff_breaks_real_time_boosts": true,
+            "deterministic_discrete_lorentzian_boost_invariant_regulator_open": true,
+        },
+        "self_tests": {
+            "all_passed": true,
+            "lorentz_24_ok": lorentz_ok,
+            "antipodal_24_ok": antipodal_ok,
+            "right_angled_comm_ok": comm_ok,
+            "gram_pair_counts": [pair_orth, pair_par, pair_ultra, pair_anti],
+            "comm_clique_counts": [24, pair_orth, clique_f2, clique_f3],
+            "ball_top_bad_return": b_top.bad_return,
+            "wf4_proj_ortho_err": proj_ortho_err,
+            "wf4_proj_completeness_err": proj_comp_err,
+            "coin_max_eig_residual": coin_max_eig_res,
+        },
+        "part_a_hyperbolic_routing": {
+            "max_radius": max_r,
+            "top_cells": b_top.cells,
+            "shells": b_top.shells,
+            "closed_walks_0_to_k": closed_walks,
+            "tree_kesten_mckay_bound": 2.0 * 23.0f64.sqrt(),
+            "dirichlet_spectral_radii": rho_rows_json,
+            "radial_d_h4_shells": shell_dh4_json,
+            "exhaustive_to_origin": {
+                "tested_cells": b_top.cells - 1,
+                "delivered": exh_delivered,
+                "unit_stretch_count": exh_unit_stretch,
+                "delivery_rate": (exh_delivered as f64) / ((b_top.cells - 1) as f64),
+                "max_stretch": exh_max_stretch,
+            },
+            "pairwise_in_ball": pairwise_rows_json,
+            "deep_infinite_routing": deep_rows_json,
+            "associative_search_scaling": assoc_rows_json,
+            "cubic_3d_baseline_note": "Open-box [0, L]^3 L1 mean separation is L = N^(1/3) across three independent uniform coordinates. On a periodic 3-torus (Z/LZ)^3 the mean L1 separation is (3/4) N^(1/3), which is reported alongside in cubic_3d_torus_mean_hops and speedup_vs_cubic_torus.",
+            "fault_tolerance_b3": {
+                "tested_pairs": ft_tot,
+                "delivery_rate": (ft_ok as f64) / (ft_tot as f64),
+                "exact_unit_stretch_rate": (ft_exact as f64) / (ft_tot as f64),
+                "mean_opt_dist": ft_mean_d,
+                "tree_24_survival_upper_bound": tree_surv,
+            },
+            "matched_24_regular_control": {
+                "construction": "simple-circulant-plus-deterministic-degree-preserving-edge-swaps",
+                "vertices": n_ctrl,
+                "simple_24_regular_verified": ctrl_simple_24_regular_ok,
+                "min_degree": ctrl_min_deg,
+                "max_degree": ctrl_max_deg,
+                "self_loops": ctrl_self_loops,
+                "multi_edges": ctrl_multi_edges,
+                "asymmetric_edges": ctrl_asym_edges,
+                "swaps_accepted": ctrl_swaps_accepted,
+                "triangles_per_vertex": ctrl_c3,
+                "four_cycles_per_vertex": ctrl_c4,
+                "honeycomb_3434_four_cycles_per_vertex": 96,
+            },
+        },
+        "part_b_horosphere_ads_cft": {
+            "cusp_layer_slots": layer_slots,
+            "cusp_generators_u123": cusp_gens_json,
+            "all_horosphere_exact": all_horosphere_exact,
+            "horosphere_isometry_rows": iso_rows_json,
+            "upper_half_space_max_rel_err": uhs_max_rel_err,
+            "uv_s3_correlator_rows": ads_rows_json,
+        },
+        "part_c_local_wf4_coin": {
+            "cg_max_forbidden_norm": cg_max_forbidden,
+            "cg_v1_v4_norm": cg_14,
+            "cg_v4_v9_norm": cg_49,
+            "k_cg_norm": (k_cg[0] * k_cg[0] + k_cg[1] * k_cg[1] + k_cg[2] * k_cg[2] + k_cg[3] * k_cg[3]).sqrt(),
+            "dispersion_rows": coin_rows_json,
+        },
+        "part_d_collins_perez": {
+            "metric_signature_convention": {
+                "fixed_spatial_cutoff": "Euclidean (+,+,+,+) after Wick rotation q_0 -> i q_4, where Lorentz invariance requires I_00 = I_11 and the violation is I_00 - I_11",
+                "minkowski_rapidity_cutoff": "Minkowski (-,+,+,+) real-time signature, where Lorentz invariance requires I_00 = -I_11 and the violation is |I_00 + I_11|",
+            },
+            "exact_spatial_anomaly_1_over_24pi2": exact_cp_lim,
+            "schwinger_proper_time_delta_cp": 0.0,
+            "fixed_spatial_cutoff_rows": cp_spatial_json,
+            "minkowski_rapidity_cutoff_rows": cp_rapidity_json,
+            "discrete_o31_shell_rows": cp_shell_json,
+        },
+    });
+    let json = to_pretty_json_deterministic(&doc).expect("deterministic JSON serialization failed");
 
     if let Some(path) = out_path {
         fs::write(&path, &json).expect("failed to write output json");

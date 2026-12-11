@@ -58,6 +58,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1545,24 +1546,8 @@ function gate6CrossoverLedgerLeanCargoHygieneAndBudgets(
   const semiChar = String.fromCharCode(0x3b)
   assert(!commentsOnly.includes(semiChar), 'Prose semicolon detected in Lean comments or docstrings')
 
-  // 3. Zero-dep Cargo.toml audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external deps, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  // 3. Curated Cargo.toml audit
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
 
   // 4. 100% zero-PRNG Rust source audit
   const bannedRustTokens = [

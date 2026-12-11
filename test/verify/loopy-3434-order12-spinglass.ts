@@ -26,6 +26,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 40_000
@@ -413,8 +414,7 @@ async function main(): Promise<void> {
   const t4 = performance.now()
   assert(existsSync(RUST_CARGO) && existsSync(RUST_MAIN), 'Rust crate files exist')
   const cargoToml = readFileSync(RUST_CARGO, 'utf8')
-  const depsBlock = cargoToml.split('[dependencies]')[1]?.split('[')[0]?.trim() ?? ''
-  assert(depsBlock === '', `Rust crate has zero external dependencies (got: ${depsBlock})`)
+  assertCuratedRustCargoToml(cargoToml, 'loopy-3434-order12-spinglass-rust/Cargo.toml')
   const rustSrc = readFileSync(RUST_MAIN, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]') && rustSrc.includes('#![deny(warnings)]'), 'Rust forbids unsafe_code and denies warnings')
   assert(existsSync(RUST_SMOKE_JSON) && existsSync(RUST_FULL_JSON), 'Both results-smoke.json and results-full.json exist')
@@ -476,8 +476,8 @@ async function main(): Promise<void> {
   assert(rsRes.wallMs < 15_000, `Rust release binary wall time < 15 s (got ${rsRes.wallMs.toFixed(1)} ms)`)
   logGate(
     'LOSG-4',
-    'Rust Zero-Dep Hygiene and Exact Bit-for-Bit TS-vs-Rust Parity',
-    `0 external deps, Rust ${rsRes.wallMs.toFixed(0)} ms < 15 s, exact BigInt/i128 series parity, < 1e-9 float parity (${activeMode})`,
+    'Rust Curated-Deps Hygiene and Exact Bit-for-Bit TS-vs-Rust Parity',
+    `curated Cargo deps, Rust ${rsRes.wallMs.toFixed(0)} ms < 15 s, exact BigInt/i128 series parity, < 1e-9 float parity (${activeMode})`,
     t4,
   )
 

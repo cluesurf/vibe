@@ -41,6 +41,7 @@ import {
   runMutantSuite,
   type MutantCase,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const START_MS = performance.now()
 const MAX_WALL_MS = 4_500
@@ -449,9 +450,7 @@ async function main(): Promise<void> {
   const rustTxt = readFileSync(RUST_MAIN, 'utf8')
   assert(rustTxt.includes('#![forbid(unsafe_code)]'), 'Rust forbids unsafe_code')
   assert(rustTxt.includes('#![deny(warnings)]'), 'Rust denies warnings')
-  const depSection = cargoTxt.split('[dependencies]')[1]?.split('[')[0] ?? ''
-  assert(depSection.trim() === '', `Cargo.toml must have zero dependencies, got: ${depSection.trim()}`)
-  assert(!cargoTxt.includes('[dev-dependencies]'), 'Cargo.toml has no [dev-dependencies]')
+  assertCuratedRustCargoToml(cargoTxt, 'lattice-pi4-witten-4d-smg-rust/Cargo.toml')
   const rustMtime = statSync(RUST_MAIN).mtimeMs
   assert(statSync(primaryJsonPath).mtimeMs >= rustMtime - 2000, 'Primary JSON artifact is fresh vs main.rs')
 

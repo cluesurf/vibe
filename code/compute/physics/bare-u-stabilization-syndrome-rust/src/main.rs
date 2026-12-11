@@ -1,5 +1,12 @@
-use std::collections::HashMap;
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use std::collections::BTreeMap;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -25,8 +32,8 @@ use std::process;
 //           autonomous QEC), verifying p_L < p, per-beat fidelity > 0.99, global unitarity, and
 //           exact ternary Landauer entropy export Delta-S_sink >= ln 3 per corrected ternary error.
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
-// CLI: --mode smoke|full [--out <path>]
+// Curated pure-Rust scientific dependencies (zero PRNGs, 100% deterministic).
+// CLI: --mode smoke|full [--smoke] [--full] [--out <path>]
 // =================================================================================================
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,140 +56,76 @@ struct Config {
     out_path: String,
 }
 
-fn parse_args_from(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires an argument (smoke|full)".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        return Err(format!(
-                            "error: invalid --mode '{other}', expected 'smoke' or 'full'"
-                        ));
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                return Err(format!(
-                    "error: unsupported flag '{unknown}', usage: --mode smoke|full [--out <path>]"
-                ));
+fn parse_args() -> Config {
+    let args = RunArgs::parse();
+    let mode = if args.smoke {
+        RunMode::Smoke
+    } else if args.full {
+        RunMode::Full
+    } else if let Some(ref m) = args.mode {
+        match m.as_str() {
+            "smoke" => RunMode::Smoke,
+            "full" => RunMode::Full,
+            other => {
+                eprintln!("error: invalid --mode '{other}', expected 'smoke' or 'full'");
+                process::exit(2);
             }
         }
-        i += 1;
-    }
-
-    let mode = mode.ok_or_else(|| "error: missing required --mode smoke|full".to_string())?;
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    Ok(Config { mode, out_path })
-}
-
-fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    match parse_args_from(&args) {
-        Ok(cfg) => cfg,
-        Err(msg) => {
-            eprintln!("{msg}");
-            process::exit(2);
-        }
-    }
+    Config { mode, out_path }
 }
 
 // =================================================================================================
-// EXACT COMPLEX ARITHMETIC & JSON FORMATTERS
+// COMPLEX ARITHMETIC (num_complex::Complex64)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self::new(self.re + o.re, self.im + o.im)
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self::new(self.re - o.re, self.im - o.im)
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self::new(
-            self.re * o.re - self.im * o.im,
-            self.re * o.im + self.im * o.re,
-        )
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self::new(self.re * s, self.im * s)
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self::new(self.re, -self.im)
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
+        self.norm()
     }
-
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self::new(theta.cos(), theta.sin())
+        Complex64::cis(theta)
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float encountered in JSON output");
-    let clean = if x == 0.0 { 0.0 } else { x };
-    format!("{clean:?}")
-}
-
-fn fmt_usize_vec(xs: &[usize]) -> String {
-    let parts: Vec<String> = xs.iter().map(|v| v.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // =================================================================================================
@@ -485,6 +428,7 @@ fn gf3_in_span(basis_rref: &[Vec<u8>], pivots: &[usize], candidate: &[u8]) -> bo
     rem.iter().all(|&x| x % 3 == 0)
 }
 
+#[derive(Serialize)]
 struct Part1Result {
     beats: usize,
     total_stabilizers: usize,
@@ -599,7 +543,7 @@ struct Exc {
 }
 
 /// Canonical sorted multi-particle Fock configuration (at most 1 excitation per (dock, slot)).
-#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 struct FockCfg {
     excs: Vec<Exc>,
 }
@@ -647,7 +591,7 @@ impl FockCfg {
     }
 }
 
-type SparseState = HashMap<FockCfg, C64>;
+type SparseState = BTreeMap<FockCfg, C64>;
 
 fn opp_slot_u8(slot: u8) -> u8 {
     let l = HC_LINE_OF[slot as usize];
@@ -738,7 +682,7 @@ impl BareGateConsts {
 
 /// Layer 1 & 7: Phi_odd (diagonal rev-invariant chiral factor per active dock).
 fn apply_phi_odd(state: &SparseState, g: &BareGateConsts) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let mut zeta_exp = 0usize;
         let mut dock_counts = [0usize; NUM_DOCKS];
@@ -765,7 +709,7 @@ fn apply_half_coin_d(state: &SparseState, g: &BareGateConsts) -> SparseState {
         for line in 0..12usize {
             let sa = HC_LINE_REP[line] as u8;
             let sb = HC_OPP_REP[line] as u8;
-            let mut next: SparseState = HashMap::with_capacity(cur.len());
+            let mut next: SparseState = BTreeMap::new();
             for (cfg, &amp) in &cur {
                 let mut idx_a = None;
                 let mut idx_b = None;
@@ -800,7 +744,7 @@ fn apply_half_coin_d(state: &SparseState, g: &BareGateConsts) -> SparseState {
 
 /// Layer 3: K (opposite-sign antipodal bounce: swap slots and negate sign).
 fn apply_bounce_k(state: &SparseState) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let mut excs = cfg.excs.clone();
         let mut neg_count = 0usize;
@@ -838,7 +782,7 @@ fn apply_bounce_k(state: &SparseState) -> SparseState {
 fn apply_mpair(state: &SparseState, g: &BareGateConsts) -> SparseState {
     let mut cur = state.clone();
     for dock in 0..(NUM_DOCKS as u8) {
-        let mut next: SparseState = HashMap::with_capacity(cur.len());
+        let mut next: SparseState = BTreeMap::new();
         for (cfg, &amp) in &cur {
             let dexcs = cfg.dock_excs(dock);
             if dexcs.len() == 2
@@ -887,7 +831,7 @@ fn apply_mmeet(state: &SparseState, g: &BareGateConsts) -> SparseState {
         for line in 0..12usize {
             let sa = HC_LINE_REP[line] as u8;
             let sb = HC_OPP_REP[line] as u8;
-            let mut next: SparseState = HashMap::with_capacity(cur.len());
+            let mut next: SparseState = BTreeMap::new();
             for (cfg, &amp) in &cur {
                 let mut ia = None;
                 let mut ib = None;
@@ -926,7 +870,7 @@ fn apply_mmeet(state: &SparseState, g: &BareGateConsts) -> SparseState {
 
 /// Layer 8: S (1-hop fixed-point-free antipodal streaming across the L-dock periodic chain).
 fn apply_stream_s(state: &SparseState) -> SparseState {
-    let mut out: SparseState = HashMap::with_capacity(state.len());
+    let mut out: SparseState = BTreeMap::new();
     for (cfg, &amp) in state {
         let moved: Vec<Exc> = cfg
             .excs
@@ -985,11 +929,12 @@ fn logical_codeword_cfg(j: usize) -> FockCfg {
 }
 
 fn ket_state(cfg: FockCfg) -> SparseState {
-    let mut s = HashMap::new();
+    let mut s = BTreeMap::new();
     s.insert(cfg, C64::ONE);
     s
 }
 
+#[derive(Serialize)]
 struct Part2Result {
     beats: usize,
     num_docks: usize,
@@ -1036,7 +981,7 @@ fn run_part2(beats: usize) -> Part2Result {
         g.omega.scale(inv_s3),
         g.omega.mul(g.omega).scale(inv_s3),
     ];
-    let mut sup_state: SparseState = HashMap::new();
+    let mut sup_state: SparseState = BTreeMap::new();
     for j in 0..3 {
         add_amp(&mut sup_state, base_cfgs[j].clone(), coeffs[j]);
     }
@@ -1521,6 +1466,7 @@ fn diluted_ancilla_9(exported: &[f64; 9], eps_back: f64) -> [f64; 9] {
     out
 }
 
+#[derive(Serialize)]
 struct Part3Result {
     beats: usize,
     noise_p: f64,
@@ -1714,149 +1660,26 @@ fn run_part3(beats: usize, p: f64) -> Part3Result {
     }
 }
 
+#[derive(Serialize)]
+struct Report<'a> {
+    schema_version: u32,
+    mode: &'static str,
+    deterministic_zero_prng: bool,
+    part1_static_pauli_vs_wf4_symplectic: &'a Part1Result,
+    part2_unassisted_bare_u_dynamical_code: &'a Part2Result,
+    part3_closed_box_vs_open_sink_recovery: &'a Part3Result,
+}
+
 fn render_json(mode: RunMode, p1: &Part1Result, p2: &Part2Result, p3: &Part3Result) -> String {
-    format!(
-        "{{\n\
-  \"schema_version\": 1,\n\
-  \"mode\": \"{}\",\n\
-  \"deterministic_zero_prng\": true,\n\
-  \"part1_static_pauli_vs_wf4_symplectic\": {{\n\
-    \"beats\": {},\n\
-    \"total_stabilizers\": {},\n\
-    \"bare_mpair_preserved\": {},\n\
-    \"bare_mpair_broken\": {},\n\
-    \"bare_mpair_preserved_indices\": {},\n\
-    \"bare_mpair_broken_indices\": {},\n\
-    \"bare_halfcoin_comm_norm_eq\": {},\n\
-    \"bare_halfcoin_comm_norm_ne_min\": {},\n\
-    \"wf4_cycle_preserved_all_beats\": {},\n\
-    \"wf4_cycle_max_leakage\": {},\n\
-    \"wf4_cycle_max_symp_drift\": {},\n\
-    \"wf4_cycle_nontrivial\": {}\n\
-  }},\n\
-  \"part2_unassisted_bare_u_dynamical_code\": {{\n\
-    \"beats\": {},\n\
-    \"num_docks\": {},\n\
-    \"logical_dim\": {},\n\
-    \"max_norm_err\": {},\n\
-    \"max_logical_leakage\": {},\n\
-    \"superposition_max_leakage\": {},\n\
-    \"beat1_return_overlap\": {},\n\
-    \"nontrivial_moving_frame\": {},\n\
-    \"delta_q_error_count\": {},\n\
-    \"delta_q_max_overlap_all_beats\": {},\n\
-    \"delta_q_mpair_active_max_support\": {},\n\
-    \"delta_nocc_error_count\": {},\n\
-    \"delta_nocc_max_overlap_all_beats\": {},\n\
-    \"line_parity_error_count\": {},\n\
-    \"line_parity_max_overlap_all_beats\": {},\n\
-    \"role_flip_error_count\": {},\n\
-    \"role_flip_max_overlap_all_beats\": {},\n\
-    \"total_detected_errors\": {},\n\
-    \"eternal_detection_fraction\": {},\n\
-    \"negative_control_same_line_swap_overlap\": {}\n\
-  }},\n\
-  \"part3_closed_box_vs_open_sink_recovery\": {{\n\
-    \"beats\": {},\n\
-    \"noise_p\": {},\n\
-    \"perm27_bijection_verified\": {},\n\
-    \"perm243_bijection_verified\": {},\n\
-    \"landauer_swap27_sys_entropy_before\": {},\n\
-    \"landauer_swap27_sys_entropy_after\": {},\n\
-    \"landauer_swap27_sink_entropy_exported\": {},\n\
-    \"landauer_ln3_exact\": {},\n\
-    \"landauer_ratio_to_ln3\": {},\n\
-    \"fresh_1beat_logical_err\": {},\n\
-    \"fresh_1beat_analytic_err\": {},\n\
-    \"fresh_1beat_fidelity\": {},\n\
-    \"fresh_1beat_entropy_erased\": {},\n\
-    \"fresh_1beat_entropy_exported\": {},\n\
-    \"fresh_1beat_mutual_info\": {},\n\
-    \"cusp_shell_d2\": {},\n\
-    \"cusp_shell_d3\": {},\n\
-    \"open_sink_d2_1beat_err\": {},\n\
-    \"open_sink_d2_1beat_fidelity\": {},\n\
-    \"open_sink_d3_1beat_err\": {},\n\
-    \"open_sink_d3_1beat_fidelity\": {},\n\
-    \"closed_box_1beat_hot_recycle_err\": {},\n\
-    \"unassisted_final_fidelity\": {},\n\
-    \"closed_box_final_fidelity\": {},\n\
-    \"open_sink_d2_final_fidelity\": {},\n\
-    \"open_sink_d3_final_fidelity\": {},\n\
-    \"closed_box_final_trapped_entropy\": {},\n\
-    \"open_sink_d3_cumulative_exported_entropy\": {},\n\
-    \"unassisted_fidelity_series\": {},\n\
-    \"closed_box_fidelity_series\": {},\n\
-    \"open_sink_d2_fidelity_series\": {},\n\
-    \"open_sink_d3_fidelity_series\": {}\n\
-  }}\n\
-}}\n",
-        mode.as_str(),
-        p1.beats,
-        p1.total_stabilizers,
-        p1.bare_mpair_preserved,
-        p1.bare_mpair_broken,
-        fmt_usize_vec(&p1.bare_mpair_preserved_indices),
-        fmt_usize_vec(&p1.bare_mpair_broken_indices),
-        fmt_f64(p1.bare_halfcoin_comm_norm_eq),
-        fmt_f64(p1.bare_halfcoin_comm_norm_ne_min),
-        p1.wf4_cycle_preserved_all_beats,
-        p1.wf4_cycle_max_leakage,
-        p1.wf4_cycle_max_symp_drift,
-        p1.wf4_cycle_nontrivial,
-        p2.beats,
-        p2.num_docks,
-        p2.logical_dim,
-        fmt_f64(p2.max_norm_err),
-        fmt_f64(p2.max_logical_leakage),
-        fmt_f64(p2.superposition_max_leakage),
-        fmt_f64(p2.beat1_return_overlap),
-        p2.nontrivial_moving_frame,
-        p2.delta_q_error_count,
-        fmt_f64(p2.delta_q_max_overlap_all_beats),
-        p2.delta_q_mpair_active_max_support,
-        p2.delta_nocc_error_count,
-        fmt_f64(p2.delta_nocc_max_overlap_all_beats),
-        p2.line_parity_error_count,
-        fmt_f64(p2.line_parity_max_overlap_all_beats),
-        p2.role_flip_error_count,
-        fmt_f64(p2.role_flip_max_overlap_all_beats),
-        p2.total_detected_errors,
-        fmt_f64(p2.eternal_detection_fraction),
-        fmt_f64(p2.negative_control_same_line_swap_overlap),
-        p3.beats,
-        fmt_f64(p3.noise_p),
-        p3.perm27_bijection_verified,
-        p3.perm243_bijection_verified,
-        fmt_f64(p3.landauer_swap27_sys_entropy_before),
-        fmt_f64(p3.landauer_swap27_sys_entropy_after),
-        fmt_f64(p3.landauer_swap27_sink_entropy_exported),
-        fmt_f64(p3.landauer_ln3_exact),
-        fmt_f64(p3.landauer_ratio_to_ln3),
-        fmt_f64(p3.fresh_1beat_logical_err),
-        fmt_f64(p3.fresh_1beat_analytic_err),
-        fmt_f64(p3.fresh_1beat_fidelity),
-        fmt_f64(p3.fresh_1beat_entropy_erased),
-        fmt_f64(p3.fresh_1beat_entropy_exported),
-        fmt_f64(p3.fresh_1beat_mutual_info),
-        p3.cusp_shell_d2,
-        p3.cusp_shell_d3,
-        fmt_f64(p3.open_sink_d2_1beat_err),
-        fmt_f64(p3.open_sink_d2_1beat_fidelity),
-        fmt_f64(p3.open_sink_d3_1beat_err),
-        fmt_f64(p3.open_sink_d3_1beat_fidelity),
-        fmt_f64(p3.closed_box_1beat_hot_recycle_err),
-        fmt_f64(p3.unassisted_final_fidelity),
-        fmt_f64(p3.closed_box_final_fidelity),
-        fmt_f64(p3.open_sink_d2_final_fidelity),
-        fmt_f64(p3.open_sink_d3_final_fidelity),
-        fmt_f64(p3.closed_box_final_trapped_entropy),
-        fmt_f64(p3.open_sink_d3_cumulative_exported_entropy),
-        fmt_f64_vec(&p3.unassisted_fidelity_series),
-        fmt_f64_vec(&p3.closed_box_fidelity_series),
-        fmt_f64_vec(&p3.open_sink_d2_fidelity_series),
-        fmt_f64_vec(&p3.open_sink_d3_fidelity_series),
-    )
+    let report = Report {
+        schema_version: 1,
+        mode: mode.as_str(),
+        deterministic_zero_prng: true,
+        part1_static_pauli_vs_wf4_symplectic: p1,
+        part2_unassisted_bare_u_dynamical_code: p2,
+        part3_closed_box_vs_open_sink_recovery: p3,
+    };
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
 }
 
 fn main() {

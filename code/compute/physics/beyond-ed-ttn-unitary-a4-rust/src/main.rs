@@ -1,15 +1,19 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-use std::collections::BTreeMap;
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// BEYOND-ED 3^N MANY-BODY MPO-DMRG/TTN & PURELY UNITARY A_4 LORENTZ LOCKING (PURE RUST, 0 CRATES)
+// BEYOND-ED 3^N MANY-BODY MPO-DMRG/TTN & PURELY UNITARY A_4 LORENTZ LOCKING (CURATED PURE-RUST WORKSPACE)
 // =================================================================================================
 // Part 1: Matrix-free 3^N many-body MPO-DMRG / linear TTN strictly beyond desktop ED memory
 //         (N = 8, 10, 12, 16, 20, 24; dim = 3^24 = 282,429,536,481 -> 2.259436 TB SI decimal dense)
@@ -55,72 +59,36 @@ const UNITARY_DT: f64 = 1.00;
 // 0. Deterministic Linear Algebra (Householder-QL Symmetric Eigensolver, Complex Arithmetic, JSON)
 // -------------------------------------------------------------------------------------------------
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    #[inline]
-    fn from_polar(r: f64, theta: f64) -> Self {
-        Self {
-            re: r * theta.cos(),
-            im: r * theta.sin(),
-        }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -138,179 +106,14 @@ fn norm2(a: &[f64]) -> f64 {
     dot(a, a).sqrt()
 }
 
-/// Deterministic Householder Tridiagonalization + Implicit QL eigensolver for dense real symmetric
-/// `n x n` matrix. Returns `(sorted_eigenvalues, eigenvectors_row_major_by_col)` with canonical
-/// sign fixing (first entry with `|v| >= 0.5 * max|v|` made positive) for cross-language parity.
+/// Deterministic symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`)
+/// with canonical sign fixing (first entry with `|v| >= 0.25 * max|v|` made positive).
 fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut z = a_in.to_vec();
-    let mut d = vec![0.0_f64; n];
-    let mut e = vec![0.0_f64; n];
-
-    if n == 0 {
-        return (d, z);
-    }
-    if n == 1 {
-        d[0] = z[0];
-        z[0] = 1.0;
-        return (d, z);
-    }
-
-    for i in (1..n).rev() {
-        let l = i - 1;
-        let mut h = 0.0_f64;
-        let mut scale = 0.0_f64;
-        if l > 0 {
-            for k in 0..=l {
-                scale += z[i * n + k].abs();
-            }
-            if scale == 0.0 {
-                e[i] = z[i * n + l];
-            } else {
-                for k in 0..=l {
-                    z[i * n + k] /= scale;
-                    h += z[i * n + k] * z[i * n + k];
-                }
-                let f = z[i * n + l];
-                let g = if f >= 0.0 { -h.sqrt() } else { h.sqrt() };
-                e[i] = scale * g;
-                h -= f * g;
-                z[i * n + l] = f - g;
-                let mut f_acc = 0.0_f64;
-                for j in 0..=l {
-                    z[j * n + i] = z[i * n + j] / h;
-                    let mut g_acc = 0.0_f64;
-                    for k in 0..=j {
-                        g_acc += z[j * n + k] * z[i * n + k];
-                    }
-                    for k in (j + 1)..=l {
-                        g_acc += z[k * n + j] * z[i * n + k];
-                    }
-                    e[j] = g_acc / h;
-                    f_acc += e[j] * z[i * n + j];
-                }
-                let hh = f_acc / (h + h);
-                for j in 0..=l {
-                    let f_j = z[i * n + j];
-                    let g_j = e[j] - hh * f_j;
-                    e[j] = g_j;
-                    for k in 0..=j {
-                        z[j * n + k] -= f_j * e[k] + g_j * z[i * n + k];
-                    }
-                }
-            }
-        } else {
-            e[i] = z[i * n + l];
-        }
-        d[i] = h;
-    }
-
-    d[0] = 0.0;
-    e[0] = 0.0;
-    for i in 0..n {
-        if d[i] != 0.0 {
-            for j in 0..i {
-                let mut g = 0.0_f64;
-                for k in 0..i {
-                    g += z[i * n + k] * z[k * n + j];
-                }
-                for k in 0..i {
-                    z[k * n + j] -= g * z[k * n + i];
-                }
-            }
-        }
-        d[i] = z[i * n + i];
-        z[i * n + i] = 1.0;
-        for j in 0..i {
-            z[j * n + i] = 0.0;
-            z[i * n + j] = 0.0;
-        }
-    }
-
-    for i in 1..n {
-        e[i - 1] = e[i];
-    }
-    e[n - 1] = 0.0;
-
-    let mut f = 0.0_f64;
-    let mut tst1 = 0.0_f64;
-    let eps = 2.0_f64.powi(-52);
-
-    for l in 0..n {
-        tst1 = tst1.max(d[l].abs() + e[l].abs());
-        let mut m = l;
-        while m < n {
-            if e[m].abs() <= eps * tst1 {
-                break;
-            }
-            m += 1;
-        }
-        if m > l {
-            let mut iter = 0usize;
-            loop {
-                iter += 1;
-                assert!(iter < 400, "QL eigensolver did not converge");
-                let g = d[l];
-                let mut p = (d[l + 1] - g) / (2.0 * e[l]);
-                let mut r = p.hypot(1.0);
-                if p < 0.0 {
-                    r = -r;
-                }
-                d[l] = e[l] / (p + r);
-                d[l + 1] = e[l] * (p + r);
-                let dl1 = d[l + 1];
-                let h = g - d[l];
-                for val in d.iter_mut().take(n).skip(l + 2) {
-                    *val -= h;
-                }
-                f += h;
-
-                p = d[m];
-                let mut c = 1.0_f64;
-                let mut c2 = c;
-                let mut c3 = c;
-                let el1 = e[l + 1];
-                let mut s = 0.0_f64;
-                let mut s2 = 0.0_f64;
-                for i in (l..m).rev() {
-                    c3 = c2;
-                    c2 = c;
-                    s2 = s;
-                    let g_i = c * e[i];
-                    let h_i = c * p;
-                    r = p.hypot(e[i]);
-                    e[i + 1] = s * r;
-                    s = e[i] / r;
-                    c = p / r;
-                    p = c * d[i] - s * g_i;
-                    d[i + 1] = h_i + s * (c * g_i + s * d[i]);
-                    for k in 0..n {
-                        let zki1 = z[k * n + (i + 1)];
-                        let zki = z[k * n + i];
-                        z[k * n + (i + 1)] = s * zki + c * zki1;
-                        z[k * n + i] = c * zki - s * zki1;
-                    }
-                }
-                p = -s * s2 * c3 * el1 * e[l] / dl1;
-                e[l] = s * p;
-                d[l] = c * p;
-                if e[l].abs() <= eps * tst1 {
-                    break;
-                }
-            }
-        }
-        d[l] += f;
-        e[l] = 0.0;
-    }
-
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&a, &b| d[a].total_cmp(&d[b]));
-    let mut d_sorted = vec![0.0_f64; n];
-    let mut z_sorted = vec![0.0_f64; n * n];
-    for (col_new, &col_old) in order.iter().enumerate() {
-        d_sorted[col_new] = d[col_old];
+    let (d_sorted, mut z_sorted) = symmetric_eigen_sorted(n, a_in);
+    for col in 0..n {
         let mut max_abs = 0.0_f64;
         for row in 0..n {
-            let av = z[row * n + col_old].abs();
+            let av = z_sorted[row * n + col].abs();
             if av > max_abs {
                 max_abs = av;
             }
@@ -318,7 +121,7 @@ fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
         let mut sign = 1.0_f64;
         let thresh = 0.25 * max_abs;
         for row in 0..n {
-            let v = z[row * n + col_old];
+            let v = z_sorted[row * n + col];
             if v.abs() >= thresh && v != 0.0 {
                 if v < 0.0 {
                     sign = -1.0;
@@ -326,8 +129,10 @@ fn symmetric_eigen(a_in: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
                 break;
             }
         }
-        for row in 0..n {
-            z_sorted[row * n + col_new] = sign * z[row * n + col_old];
+        if sign < 0.0 {
+            for row in 0..n {
+                z_sorted[row * n + col] = -z_sorted[row * n + col];
+            }
         }
     }
     (d_sorted, z_sorted)
@@ -1901,6 +1706,7 @@ fn run_two_site_dmrg_sweeps(
     (last_e, peak_bytes)
 }
 
+#[derive(Serialize)]
 struct DmrgChiReport {
     chi: usize,
     mps_params: usize,
@@ -1926,6 +1732,7 @@ struct DmrgChiReport {
     dense_shifted_var_parity_err: Option<f64>,
 }
 
+#[derive(Serialize)]
 struct SizeReport {
     n_sites: usize,
     hilbert_dim_str: String,
@@ -1947,6 +1754,7 @@ struct SizeReport {
     monotonic_convergence: bool,
 }
 
+#[derive(Serialize)]
 struct Part1Report {
     mpo_bond_dim: usize,
     j1_clock: f64,
@@ -2628,6 +2436,7 @@ fn matvec_conj_t_c64(u: &[C64], n: usize, v: &[C64], out: &mut [C64]) {
     }
 }
 
+#[derive(Serialize)]
 struct UnitaryRunMetrics {
     label: String,
     branching_b: usize,
@@ -2954,6 +2763,7 @@ fn run_unitary_a4_recoil_scenario(
     }
 }
 
+#[derive(Serialize)]
 struct Part2Report {
     a4_group_order: usize,
     a4_orth_max_err: f64,
@@ -3161,361 +2971,67 @@ fn run_part2_unitary_a4_lorentz_locking(smoke: bool) -> Part2Report {
 }
 
 // -------------------------------------------------------------------------------------------------
-// 3. Minimal Deterministic JSON Serializer (BTreeMap, Zero External Crates)
+// 3. Deterministic JSON Serialization (`serde_json` + `base::json`)
 // -------------------------------------------------------------------------------------------------
 
-enum JVal {
-    Null,
-    Bool(bool),
-    UInt(usize),
-    Num(f64),
-    Str(String),
-    Arr(Vec<JVal>),
-    Obj(BTreeMap<String, JVal>),
+#[derive(Serialize)]
+struct EpistemicLedger {
+    part1_matrix_free_3_pow_24_mpo_dmrg: bool,
+    part1_exact_mpo_squared_variance_zero_dense_above_n10: bool,
+    part1_unconditional_weinstein_nearest_eigenvalue_n8_to_n24: bool,
+    part1_ed_certified_kato_temple_n8_n10: bool,
+    n12_to_n24_kato_temple_unconditional_gap_proved: bool,
+    part2_strictly_unitary_zero_lindblad_a4_locking: bool,
+    zero_prng_strictly_deterministic: bool,
+    physical_3_51e76_site_unrenormalized_simulation_achieved: bool,
+    bare_u0_zero_frame_nucleation_without_a4_register_proved: bool,
 }
 
-fn fmt_json(v: &JVal, indent: usize) -> String {
-    let pad = " ".repeat(indent);
-    let pad_in = " ".repeat(indent + 2);
-    match v {
-        JVal::Null => "null".to_string(),
-        JVal::Bool(b) => if *b { "true" } else { "false" }.to_string(),
-        JVal::UInt(u) => format!("{}", u),
-        JVal::Num(x) => {
-            if !x.is_finite() {
-                "null".to_string()
-            } else if *x == 0.0 {
-                "0".to_string()
-            } else {
-                format!("{:.15e}", x)
-            }
-        }
-        JVal::Str(s) => format!("\"{}\"", s.replace('\\', "\\\\").replace('"', "\\\"")),
-        JVal::Arr(arr) => {
-            if arr.is_empty() {
-                return "[]".to_string();
-            }
-            let parts: Vec<String> = arr
-                .iter()
-                .map(|x| format!("{}{}", pad_in, fmt_json(x, indent + 2)))
-                .collect();
-            format!("[\n{}\n{}]", parts.join(",\n"), pad)
-        }
-        JVal::Obj(map) => {
-            if map.is_empty() {
-                return "{}".to_string();
-            }
-            let parts: Vec<String> = map
-                .iter()
-                .map(|(k, val)| format!("{}\"{}\": {}", pad_in, k, fmt_json(val, indent + 2)))
-                .collect();
-            format!("{{\n{}\n{}}}", parts.join(",\n"), pad)
-        }
-    }
-}
-
-fn jopt_num(x: Option<f64>) -> JVal {
-    match x {
-        Some(v) => JVal::Num(v),
-        None => JVal::Null,
-    }
-}
-
-fn serialize_chi_report(r: &DmrgChiReport) -> JVal {
-    let mut m = BTreeMap::new();
-    m.insert("chi".into(), JVal::UInt(r.chi));
-    m.insert("mps_params".into(), JVal::UInt(r.mps_params));
-    m.insert("param_compression_ratio".into(), JVal::Num(r.param_compression_ratio));
-    m.insert("peak_working_bytes".into(), JVal::UInt(r.peak_working_bytes));
-    m.insert("peak_working_mb_si".into(), JVal::Num(r.peak_working_mb_si));
-    m.insert("ram_compression_ratio".into(), JVal::Num(r.ram_compression_ratio));
-    m.insert("e0_dmrg".into(), JVal::Num(r.e0_dmrg));
-    m.insert("raw_h2_minus_e2".into(), JVal::Num(r.raw_h2_minus_e2));
-    m.insert("shifted_mpo2_variance".into(), JVal::Num(r.shifted_mpo2_variance));
-    m.insert("raw_vs_shifted_var_diff".into(), JVal::Num(r.raw_vs_shifted_var_diff));
-    m.insert("sigma_h".into(), JVal::Num(r.sigma_h));
-    m.insert("weinstein_nearest_radius".into(), JVal::Num(r.weinstein_nearest_radius));
-    m.insert("weinstein_lower_bound".into(), JVal::Num(r.weinstein_lower_bound));
-    m.insert("kato_temple_cert_class".into(), JVal::Str(r.kato_temple_cert_class.clone()));
-    m.insert("kato_temple_lower_bound".into(), JVal::Num(r.kato_temple_lower_bound));
-    m.insert("kato_temple_width".into(), JVal::Num(r.kato_temple_width));
-    m.insert("central_schmidt_entropy".into(), JVal::Num(r.central_schmidt_entropy));
-    m.insert("max_isometry_err".into(), JVal::Num(r.max_isometry_err));
-    m.insert("state_norm_err".into(), JVal::Num(r.state_norm_err));
-    m.insert("ed_e0_err".into(), jopt_num(r.ed_e0_err));
-    m.insert("dense_var_parity_err".into(), jopt_num(r.dense_var_parity_err));
-    m.insert(
-        "dense_shifted_var_parity_err".into(),
-        jopt_num(r.dense_shifted_var_parity_err),
-    );
-    JVal::Obj(m)
-}
-
-fn serialize_unitary_metrics(u: &UnitaryRunMetrics) -> JVal {
-    let mut m = BTreeMap::new();
-    m.insert("label".into(), JVal::Str(u.label.clone()));
-    m.insert("branching_b".into(), JVal::UInt(u.branching_b));
-    m.insert("bulk_depth_d".into(), JVal::UInt(u.bulk_depth_d));
-    m.insert("coupled_hilbert_dim".into(), JVal::UInt(u.coupled_hilbert_dim));
-    m.insert("channel_dim".into(), JVal::UInt(u.channel_dim));
-    m.insert("evolution_horizon_t".into(), JVal::Num(u.evolution_horizon_t));
-    m.insert("passband_half_width".into(), JVal::Num(u.passband_half_width));
-    m.insert(
-        "round_trip_causal_time_resonant".into(),
-        jopt_num(u.round_trip_causal_time_resonant),
-    );
-    m.insert("causal_regime".into(), JVal::Str(u.causal_regime.clone()));
-    m.insert("max_unitarity_op_err".into(), JVal::Num(u.max_unitarity_op_err));
-    m.insert("max_unitarity_frob_err".into(), JVal::Num(u.max_unitarity_frob_err));
-    m.insert("max_norm_err".into(), JVal::Num(u.max_norm_err));
-    m.insert("time_reversal_err".into(), JVal::Num(u.time_reversal_err));
-    m.insert("init_aniso_norm".into(), JVal::Num(u.init_aniso_norm));
-    m.insert("late_aniso_mean".into(), JVal::Num(u.late_aniso_mean));
-    m.insert("late_aniso_max".into(), JVal::Num(u.late_aniso_max));
-    m.insert("final_aniso_norm".into(), JVal::Num(u.final_aniso_norm));
-    m.insert("aniso_suppression_mean".into(), JVal::Num(u.aniso_suppression_mean));
-    m.insert(
-        "aniso_suppression_max_bound".into(),
-        JVal::Num(u.aniso_suppression_max_bound),
-    );
-    m.insert("late_sym_fidelity_mean".into(), JVal::Num(u.late_sym_fidelity_mean));
-    m.insert("final_sym_fidelity".into(), JVal::Num(u.final_sym_fidelity));
-    m.insert("final_husk_purity".into(), JVal::Num(u.final_husk_purity));
-    m.insert("max_rho_trace_err".into(), JVal::Num(u.max_rho_trace_err));
-    m.insert("init_husk_energy".into(), JVal::Num(u.init_husk_energy));
-    m.insert("final_husk_energy".into(), JVal::Num(u.final_husk_energy));
-    m.insert("max_husk_energy_drift".into(), JVal::Num(u.max_husk_energy_drift));
-    JVal::Obj(m)
+#[derive(Serialize)]
+struct FullReport<'a> {
+    schema: &'static str,
+    mode: &'a str,
+    wall_ms: f64,
+    part1_beyond_ed_mpo_dmrg: &'a Part1Report,
+    part2_unitary_a4_lorentz_locking: &'a Part2Report,
+    epistemic_ledger: EpistemicLedger,
 }
 
 fn serialize_results(mode: &str, wall_ms: f64, p1: &Part1Report, p2: &Part2Report) -> String {
-    let mut root = BTreeMap::new();
-    root.insert(
-        "schema".into(),
-        JVal::Str("vibe.beyond_ed_many_body_ttn_and_unitary_a4_lorentz_locking.v1".into()),
-    );
-    root.insert("mode".into(), JVal::Str(mode.into()));
-    root.insert("wall_ms".into(), JVal::Num(wall_ms));
-
-    // Part 1
-    let mut j1 = BTreeMap::new();
-    j1.insert("mpo_bond_dim".into(), JVal::UInt(p1.mpo_bond_dim));
-    j1.insert("j1_clock".into(), JVal::Num(p1.j1_clock));
-    j1.insert("j2_nnn".into(), JVal::Num(p1.j2_nnn));
-    j1.insert("h_transverse".into(), JVal::Num(p1.h_transverse));
-    j1.insert("g_chiral".into(), JVal::Num(p1.g_chiral));
-    j1.insert(
-        "zero_dense_alloc_above_n10".into(),
-        JVal::Bool(p1.zero_dense_alloc_above_n10),
-    );
-    j1.insert("unit_convention".into(), JVal::Str(p1.unit_convention.clone()));
-    j1.insert("max_raw_negative_glitch".into(), JVal::Num(p1.max_raw_negative_glitch));
-    j1.insert("max_ed_e0_err".into(), JVal::Num(p1.max_ed_e0_err));
-    j1.insert(
-        "max_dense_var_parity_err".into(),
-        JVal::Num(p1.max_dense_var_parity_err),
-    );
-    j1.insert("n24_hilbert_dim_str".into(), JVal::Str(p1.n24_hilbert_dim_str.clone()));
-    j1.insert("n24_dense_ed_tb".into(), JVal::Num(p1.n24_dense_ed_tb));
-    j1.insert("n24_best_chi".into(), JVal::UInt(p1.n24_best_chi));
-    j1.insert("n24_mps_params".into(), JVal::UInt(p1.n24_mps_params));
-    j1.insert(
-        "n24_param_compression_ratio".into(),
-        JVal::Num(p1.n24_param_compression_ratio),
-    );
-    j1.insert("n24_peak_working_mb".into(), JVal::Num(p1.n24_peak_working_mb));
-    j1.insert(
-        "n24_ram_compression_ratio".into(),
-        JVal::Num(p1.n24_ram_compression_ratio),
-    );
-    j1.insert("n24_e0_dmrg".into(), JVal::Num(p1.n24_e0_dmrg));
-    j1.insert("n24_e1_dmrg".into(), JVal::Num(p1.n24_e1_dmrg));
-    j1.insert("n24_e1_sigma_h".into(), JVal::Num(p1.n24_e1_sigma_h));
-    j1.insert(
-        "n24_e1_dmrg_weinstein_est".into(),
-        JVal::Num(p1.n24_e1_dmrg_weinstein_est),
-    );
-    j1.insert("n24_e0_e1_overlap".into(), JVal::Num(p1.n24_e0_e1_overlap));
-    j1.insert("n24_sigma_h".into(), JVal::Num(p1.n24_sigma_h));
-    j1.insert(
-        "n24_weinstein_nearest_radius".into(),
-        JVal::Num(p1.n24_weinstein_nearest_radius),
-    );
-    j1.insert(
-        "n24_weinstein_lower_bound".into(),
-        JVal::Num(p1.n24_weinstein_lower_bound),
-    );
-    j1.insert(
-        "n24_kato_temple_cert_class".into(),
-        JVal::Str(p1.n24_kato_temple_cert_class.clone()),
-    );
-    j1.insert(
-        "n24_conditional_kato_temple_lower_bound".into(),
-        JVal::Num(p1.n24_conditional_kato_temple_lower_bound),
-    );
-    j1.insert(
-        "n24_conditional_kato_temple_width".into(),
-        JVal::Num(p1.n24_conditional_kato_temple_width),
-    );
-    j1.insert(
-        "n24_central_schmidt_entropy".into(),
-        JVal::Num(p1.n24_central_schmidt_entropy),
-    );
-    j1.insert(
-        "n24_chi1_schmidt_entropy".into(),
-        JVal::Num(p1.n24_chi1_schmidt_entropy),
-    );
-
-    let j_suites: Vec<JVal> = p1
-        .suites
-        .iter()
-        .map(|s| {
-            let mut sm = BTreeMap::new();
-            sm.insert("n_sites".into(), JVal::UInt(s.n_sites));
-            sm.insert("hilbert_dim_str".into(), JVal::Str(s.hilbert_dim_str.clone()));
-            sm.insert("hilbert_dim_f64".into(), JVal::Num(s.hilbert_dim_f64));
-            sm.insert("dense_ed_bytes_f64".into(), JVal::Num(s.dense_ed_bytes_f64));
-            sm.insert("ed_verified".into(), JVal::Bool(s.ed_verified));
-            sm.insert("e0_ed".into(), jopt_num(s.e0_ed));
-            sm.insert("e1_ed".into(), jopt_num(s.e1_ed));
-            sm.insert("ed_res0".into(), jopt_num(s.ed_res0));
-            sm.insert("ed_res1".into(), jopt_num(s.ed_res1));
-            sm.insert("e1_ed_certified_lb".into(), jopt_num(s.e1_ed_certified_lb));
-            sm.insert("e1_dmrg".into(), JVal::Num(s.e1_dmrg));
-            sm.insert("e1_sigma_h".into(), JVal::Num(s.e1_sigma_h));
-            sm.insert("e1_dmrg_weinstein_est".into(), JVal::Num(s.e1_dmrg_weinstein_est));
-            sm.insert("e0_e1_overlap".into(), JVal::Num(s.e0_e1_overlap));
-            sm.insert("kato_temple_cert_class".into(), JVal::Str(s.kato_temple_cert_class.clone()));
-            sm.insert(
-                "product_chi1_control".into(),
-                serialize_chi_report(&s.product_chi1_control),
-            );
-            sm.insert(
-                "runs".into(),
-                JVal::Arr(s.runs.iter().map(serialize_chi_report).collect()),
-            );
-            sm.insert("monotonic_convergence".into(), JVal::Bool(s.monotonic_convergence));
-            JVal::Obj(sm)
-        })
-        .collect();
-    j1.insert("suites".into(), JVal::Arr(j_suites));
-    root.insert("part1_beyond_ed_mpo_dmrg".into(), JVal::Obj(j1));
-
-    // Part 2
-    let mut j2 = BTreeMap::new();
-    j2.insert("a4_group_order".into(), JVal::UInt(p2.a4_group_order));
-    j2.insert("a4_orth_max_err".into(), JVal::Num(p2.a4_orth_max_err));
-    j2.insert("a4_sym2_0_9comp_max_err".into(), JVal::Num(p2.a4_sym2_0_9comp_max_err));
-    j2.insert("a4_covariance_max_err".into(), JVal::Num(p2.a4_covariance_max_err));
-    j2.insert("a4_eig_sym_ground".into(), JVal::Num(p2.a4_eig_sym_ground));
-    j2.insert("a4_eig_chiral_doublet".into(), JVal::Num(p2.a4_eig_chiral_doublet));
-    j2.insert("a4_eig_triplet_9d".into(), JVal::Num(p2.a4_eig_triplet_9d));
-    j2.insert("dark_state_aniso_norm".into(), JVal::Num(p2.dark_state_aniso_norm));
-    j2.insert("dark_state_recoil_norm".into(), JVal::Num(p2.dark_state_recoil_norm));
-    j2.insert(
-        "bulk_18_passband_half_width".into(),
-        JVal::Num(p2.bulk_18_passband_half_width),
-    );
-    j2.insert(
-        "chain_1d_passband_half_width".into(),
-        JVal::Num(p2.chain_1d_passband_half_width),
-    );
-    j2.insert(
-        "zero_lindblad_strictly_unitary".into(),
-        JVal::Bool(p2.zero_lindblad_strictly_unitary),
-    );
-    j2.insert(
-        "pre_reflection_window_disclosed".into(),
-        JVal::Bool(p2.pre_reflection_window_disclosed),
-    );
-    j2.insert(
-        "primary_bulk_18".into(),
-        serialize_unitary_metrics(&p2.primary_bulk_18),
-    );
-    j2.insert(
-        "control_1d_same_dim_equal_coupling".into(),
-        serialize_unitary_metrics(&p2.control_1d_same_dim_equal_coupling),
-    );
-    j2.insert(
-        "control_1d_band_matched_cavity".into(),
-        serialize_unitary_metrics(&p2.control_1d_band_matched_cavity),
-    );
-    j2.insert(
-        "control_isolated_husk_g0".into(),
-        serialize_unitary_metrics(&p2.control_isolated_husk_g0),
-    );
-    j2.insert(
-        "live_phased_tree_b3_d3".into(),
-        serialize_unitary_metrics(&p2.live_phased_tree_b3_d3),
-    );
-    j2.insert(
-        "control_unphased_1d_d3".into(),
-        serialize_unitary_metrics(&p2.control_unphased_1d_d3),
-    );
-    j2.insert(
-        "ratio_1d_same_dim_over_bulk18".into(),
-        JVal::Num(p2.ratio_1d_same_dim_over_bulk18),
-    );
-    j2.insert(
-        "ratio_1d_cavity_over_bulk18".into(),
-        JVal::Num(p2.ratio_1d_cavity_over_bulk18),
-    );
-    j2.insert(
-        "ratio_isolated_over_bulk18".into(),
-        JVal::Num(p2.ratio_isolated_over_bulk18),
-    );
-    j2.insert(
-        "ratio_unphased_d3_over_phased_tree".into(),
-        JVal::Num(p2.ratio_unphased_d3_over_phased_tree),
-    );
-    root.insert("part2_unitary_a4_lorentz_locking".into(), JVal::Obj(j2));
-
-    // Epistemic ledger
-    let mut el = BTreeMap::new();
-    el.insert("part1_matrix_free_3_pow_24_mpo_dmrg".into(), JVal::Bool(true));
-    el.insert("part1_exact_mpo_squared_variance_zero_dense_above_n10".into(), JVal::Bool(true));
-    el.insert(
-        "part1_unconditional_weinstein_nearest_eigenvalue_n8_to_n24".into(),
-        JVal::Bool(true),
-    );
-    el.insert("part1_ed_certified_kato_temple_n8_n10".into(), JVal::Bool(true));
-    el.insert(
-        "n12_to_n24_kato_temple_unconditional_gap_proved".into(),
-        JVal::Bool(false),
-    );
-    el.insert("part2_strictly_unitary_zero_lindblad_a4_locking".into(), JVal::Bool(true));
-    el.insert("zero_prng_strictly_deterministic".into(), JVal::Bool(true));
-    el.insert(
-        "physical_3_51e76_site_unrenormalized_simulation_achieved".into(),
-        JVal::Bool(false),
-    );
-    el.insert(
-        "bare_u0_zero_frame_nucleation_without_a4_register_proved".into(),
-        JVal::Bool(false),
-    );
-    root.insert("epistemic_ledger".into(), JVal::Obj(el));
-
-    let mut s = fmt_json(&JVal::Obj(root), 0);
-    s.push('\n');
-    s
+    let report = FullReport {
+        schema: "vibe.beyond_ed_many_body_ttn_and_unitary_a4_lorentz_locking.v1",
+        mode,
+        wall_ms,
+        part1_beyond_ed_mpo_dmrg: p1,
+        part2_unitary_a4_lorentz_locking: p2,
+        epistemic_ledger: EpistemicLedger {
+            part1_matrix_free_3_pow_24_mpo_dmrg: true,
+            part1_exact_mpo_squared_variance_zero_dense_above_n10: true,
+            part1_unconditional_weinstein_nearest_eigenvalue_n8_to_n24: true,
+            part1_ed_certified_kato_temple_n8_n10: true,
+            n12_to_n24_kato_temple_unconditional_gap_proved: false,
+            part2_strictly_unitary_zero_lindblad_a4_locking: true,
+            zero_prng_strictly_deterministic: true,
+            physical_3_51e76_site_unrenormalized_simulation_achieved: false,
+            bare_u0_zero_frame_nucleation_without_a4_register_proved: false,
+        },
+    };
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON output")
 }
 
+/// CLI options supporting `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let smoke = args.iter().any(|a| a == "--smoke");
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
     let mode = if smoke { "smoke" } else { "full" };
 
-    let out_path = args
-        .windows(2)
-        .find(|w| w[0] == "--out")
-        .map(|w| PathBuf::from(&w[1]))
-        .unwrap_or_else(|| {
-            PathBuf::from(if smoke {
-                "results-smoke.json"
-            } else {
-                "results-full.json"
-            })
-        });
+    let out_path = args.out.map(PathBuf::from).unwrap_or_else(|| {
+        PathBuf::from(if smoke {
+            "results-smoke.json"
+        } else {
+            "results-full.json"
+        })
+    });
 
     let t0 = Instant::now();
     let p1 = run_part1_beyond_ed_mpo_dmrg(smoke);

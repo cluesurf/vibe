@@ -1,7 +1,11 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
+#![recursion_limit = "256"]
 
-use std::env;
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
@@ -75,20 +79,6 @@ impl Fnv1a64 {
     fn hex(&self) -> String {
         format!("{:016x}", self.0)
     }
-}
-
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered during JSON serialization");
-    }
-    format!("{:.6}", v)
-}
-
-fn fmt_sci(v: f64) -> String {
-    if !v.is_finite() {
-        panic!("Non-finite float encountered during JSON serialization");
-    }
-    format!("{:.6e}", v)
 }
 
 // =================================================================================================
@@ -2433,49 +2423,32 @@ fn build_qasc_scaling() -> Vec<QascScalingRow> {
 // 8. MAIN ENTRYPOINT & JSON OUTPUT
 // =================================================================================================
 
-fn serialize_trial_rows(rows: &[SingleShotTrialRow], indent: &str) -> String {
-    let mut out = String::from("[\n");
-    for (i, r) in rows.iter().enumerate() {
-        out.push_str(&format!(
-            "{}  {{\"p_data\": {}, \"p_meas\": {}, \"rounds\": {}, \"trials\": {}, \"mean_residual_rate_r1\": {}, \"mean_residual_rate_r10\": {}, \"mean_residual_rate_r20\": {}, \"final_logical_survival\": {}, \"decode_us_per_round\": {}}}",
-            indent,
-            fmt_sci(r.p_data),
-            fmt_sci(r.p_meas),
-            r.rounds,
-            r.trials,
-            fmt_f64(r.mean_residual_rate_r1),
-            fmt_f64(r.mean_residual_rate_r10),
-            fmt_f64(r.mean_residual_rate_r20),
-            fmt_f64(r.final_logical_survival),
-            fmt_f64(r.decode_us_per_round),
-        ));
-        if i + 1 < rows.len() {
-            out.push(',');
-        }
-        out.push('\n');
-    }
-    out.push_str(indent);
-    out.push(']');
-    out
+fn trial_rows_to_json(rows: &[SingleShotTrialRow]) -> Vec<serde_json::Value> {
+    rows.iter()
+        .map(|r| {
+            json!({
+                "p_data": r.p_data,
+                "p_meas": r.p_meas,
+                "rounds": r.rounds,
+                "trials": r.trials,
+                "mean_residual_rate_r1": r.mean_residual_rate_r1,
+                "mean_residual_rate_r10": r.mean_residual_rate_r10,
+                "mean_residual_rate_r20": r.mean_residual_rate_r20,
+                "final_logical_survival": r.final_logical_survival,
+                "decode_us_per_round": r.decode_us_per_round
+            })
+        })
+        .collect()
 }
 
 fn main() {
     let t_start = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let is_full = args.iter().any(|a| a == "--full");
+    // Standard CLI via clap RunArgs (--mode, --smoke, --full, --out).
+    let cli = RunArgs::parse();
+    let is_full = !cli.is_smoke(true);
     let mode = if is_full { "full" } else { "smoke" };
 
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1usize;
-    while i < args.len() {
-        if args[i] == "--out" && i + 1 < args.len() {
-            out_path = Some(PathBuf::from(&args[i + 1]));
-            i += 2;
-        } else {
-            i += 1;
-        }
-    }
-    let out_file = out_path.unwrap_or_else(|| {
+    let out_file = cli.out.map(PathBuf::from).unwrap_or_else(|| {
         let fname = if is_full {
             "results-full.json"
         } else {
@@ -2567,184 +2540,140 @@ fn main() {
 
     let total_wall_ms = t_start.elapsed().as_secs_f64() * 1000.0;
 
-    let mut json = String::new();
-    json.push_str("{\n");
-    json.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    json.push_str(&format!("  \"total_wall_ms\": {},\n", fmt_f64(total_wall_ms)));
+    let baseline_2d_json: Vec<serde_json::Value> = [
+        (&surf_l3, &rows_2d_l3),
+        (&surf_l5, &rows_2d_l5),
+        (&surf_l7, &rows_2d_l7),
+    ]
+    .iter()
+    .map(|(surf, rows)| {
+        json!({
+            "l": surf.l,
+            "n_data": surf.n_data,
+            "logical_x_count": surf.logical_x.len(),
+            "logical_z_count": surf.logical_z.len(),
+            "hx_hz_ortho_nz": surf.hx_hz_ortho_nz,
+            "trials": trial_rows_to_json(rows)
+        })
+    })
+    .collect();
 
-    json.push_str("  \"single_shot_4d_toric_l3\": {\n");
-    json.push_str(&format!("    \"name\": \"{}\",\n", code_4d_l3.name));
-    json.push_str(&format!("    \"n_data\": {},\n", code_4d_l3.n_data));
-    json.push_str(&format!("    \"k_logical\": {},\n", code_4d_l3.k_logical));
-    json.push_str(&format!("    \"logical_x_count\": {},\n", code_4d_l3.logical_x.len()));
-    json.push_str(&format!("    \"logical_z_count\": {},\n", code_4d_l3.logical_z.len()));
-    json.push_str(&format!("    \"distance_upper_bound\": {},\n", code_4d_l3.distance_upper_bound));
-    json.push_str(&format!("    \"distance_certified_exact\": {},\n", code_4d_l3.distance_certified_exact));
-    json.push_str(&format!("    \"n_x_checks\": {},\n", code_4d_l3.h_x.n_rows));
-    json.push_str(&format!("    \"n_z_checks\": {},\n", code_4d_l3.h_z.n_rows));
-    json.push_str(&format!("    \"n_x_metachecks\": {},\n", code_4d_l3.m_x.n_rows));
-    json.push_str(&format!("    \"n_z_metachecks\": {},\n", code_4d_l3.m_z.n_rows));
-    json.push_str(&format!("    \"hx_hz_ortho_nz\": {},\n", code_4d_l3.hx_hz_ortho_nz));
-    json.push_str(&format!("    \"mx_hx_ortho_nz\": {},\n", code_4d_l3.mx_hx_ortho_nz));
-    json.push_str(&format!("    \"mz_hz_ortho_nz\": {},\n", code_4d_l3.mz_hz_ortho_nz));
-    json.push_str(&format!("    \"trials\": {}\n", serialize_trial_rows(&rows_4d_l3, "    ")));
-    json.push_str("  },\n");
-
-    json.push_str("  \"single_shot_4d_hyperbolic_product\": {\n");
-    json.push_str(&format!("    \"name\": \"{}\",\n", code_4d_hyp.name));
-    json.push_str(&format!("    \"n_data\": {},\n", code_4d_hyp.n_data));
-    json.push_str(&format!("    \"k_logical\": {},\n", code_4d_hyp.k_logical));
-    json.push_str(&format!("    \"logical_x_count\": {},\n", code_4d_hyp.logical_x.len()));
-    json.push_str(&format!("    \"logical_z_count\": {},\n", code_4d_hyp.logical_z.len()));
-    json.push_str(&format!("    \"distance_upper_bound\": {},\n", code_4d_hyp.distance_upper_bound));
-    json.push_str(&format!("    \"distance_certified_exact\": {},\n", code_4d_hyp.distance_certified_exact));
-    json.push_str(&format!("    \"n_x_checks\": {},\n", code_4d_hyp.h_x.n_rows));
-    json.push_str(&format!("    \"n_z_checks\": {},\n", code_4d_hyp.h_z.n_rows));
-    json.push_str(&format!("    \"n_x_metachecks\": {},\n", code_4d_hyp.m_x.n_rows));
-    json.push_str(&format!("    \"n_z_metachecks\": {},\n", code_4d_hyp.m_z.n_rows));
-    json.push_str(&format!("    \"hx_hz_ortho_nz\": {},\n", code_4d_hyp.hx_hz_ortho_nz));
-    json.push_str(&format!("    \"mx_hx_ortho_nz\": {},\n", code_4d_hyp.mx_hx_ortho_nz));
-    json.push_str(&format!("    \"mz_hz_ortho_nz\": {},\n", code_4d_hyp.mz_hz_ortho_nz));
-    json.push_str(&format!("    \"trials\": {}\n", serialize_trial_rows(&rows_4d_hyp, "    ")));
-    json.push_str("  },\n");
-
-    json.push_str("  \"baseline_2d_surface_codes\": [\n");
-    for (idx, (surf, rows)) in [(&surf_l3, &rows_2d_l3), (&surf_l5, &rows_2d_l5), (&surf_l7, &rows_2d_l7)]
+    let spacetime_json: Vec<serde_json::Value> = spacetime
         .iter()
-        .enumerate()
-    {
-        json.push_str("    {\n");
-        json.push_str(&format!("      \"l\": {},\n", surf.l));
-        json.push_str(&format!("      \"n_data\": {},\n", surf.n_data));
-        json.push_str(&format!("      \"logical_x_count\": {},\n", surf.logical_x.len()));
-        json.push_str(&format!("      \"logical_z_count\": {},\n", surf.logical_z.len()));
-        json.push_str(&format!("      \"hx_hz_ortho_nz\": {},\n", surf.hx_hz_ortho_nz));
-        json.push_str(&format!("      \"trials\": {}\n", serialize_trial_rows(rows, "      ")));
-        json.push_str("    }");
-        if idx < 2 {
-            json.push(',');
-        }
-        json.push('\n');
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"wgsl_decoder_parity\": {\n");
-    json.push_str(&format!(
-        "    \"wgsl_structure_valid\": {},\n",
-        wgsl_parity.wgsl_structure_valid
-    ));
-    json.push_str(&format!("    \"test_vectors\": {},\n", wgsl_parity.test_vectors));
-    json.push_str(&format!("    \"mx_num_colors\": {},\n", wgsl_parity.mx_num_colors));
-    json.push_str(&format!("    \"hx_num_colors\": {},\n", wgsl_parity.hx_num_colors));
-    json.push_str(&format!(
-        "    \"total_flips_meta\": {},\n",
-        wgsl_parity.total_flips_meta
-    ));
-    json.push_str(&format!(
-        "    \"total_flips_data\": {},\n",
-        wgsl_parity.total_flips_data
-    ));
-    json.push_str(&format!(
-        "    \"total_initial_syn_wt\": {},\n",
-        wgsl_parity.total_initial_syn_wt
-    ));
-    json.push_str(&format!(
-        "    \"total_final_syn_wt\": {},\n",
-        wgsl_parity.total_final_syn_wt
-    ));
-    json.push_str(&format!("    \"fnv1a_64_hex\": \"{}\"\n", wgsl_parity.fnv1a_64_hex));
-    json.push_str("  },\n");
-
-    json.push_str("  \"ame43_exact\": {\n");
-    json.push_str(&format!("    \"state_dim\": {},\n", ame43.state_dim));
-    json.push_str(&format!("    \"nonzero_amplitudes\": {},\n", ame43.nonzero_amplitudes));
-    json.push_str(&format!("    \"norm_num\": {},\n", ame43.norm_num));
-    json.push_str(&format!("    \"norm_den\": {},\n", ame43.norm_den));
-    json.push_str(&format!("    \"rho_ab_exact_id9\": {},\n", ame43.rho_ab_exact_id9));
-    json.push_str(&format!("    \"rho_ac_exact_id9\": {},\n", ame43.rho_ac_exact_id9));
-    json.push_str(&format!("    \"rho_ad_exact_id9\": {},\n", ame43.rho_ad_exact_id9));
-    json.push_str(&format!("    \"total_entry_defects\": {}\n", ame43.total_entry_defects));
-    json.push_str("  },\n");
-
-    json.push_str("  \"bulk24_erasure_sweep\": {\n");
-    json.push_str(&format!("    \"iso_defects\": {},\n", bulk24.iso_defects));
-    json.push_str(&format!(
-        "    \"tested_weight7_sets\": {},\n",
-        bulk24.tested_weight7_sets
-    ));
-    json.push_str(&format!(
-        "    \"recovered_weight7_sets\": {},\n",
-        bulk24.recovered_weight7_sets
-    ));
-    let w8_str: Vec<String> = bulk24
-        .weight8_logical_support
-        .iter()
-        .map(|x| x.to_string())
+        .map(|row| {
+            json!({
+                "epistemic_tier": "Tier C parameterized architectural projection",
+                "p_phys": row.p_phys,
+                "p_logical_target": row.p_logical_target,
+                "surface2d_distance": row.surface2d_distance,
+                "hyperbolic4d_distance": row.hyperbolic4d_distance,
+                "hyperbolic4d_k_eff": row.hyperbolic4d_k_eff,
+                "surface2d_volume": row.surface2d_volume,
+                "hyperbolic4d_volume": row.hyperbolic4d_volume,
+                "compression_ratio_2d_over_4d": row.compression_ratio_2d_over_4d
+            })
+        })
         .collect();
-    json.push_str(&format!(
-        "    \"weight8_logical_support\": [{}],\n",
-        w8_str.join(", ")
-    ));
-    json.push_str(&format!(
-        "    \"weight8_negative_control_failed_cleanly\": {}\n",
-        bulk24.weight8_negative_control_failed_cleanly
-    ));
-    json.push_str("  },\n");
 
-    json.push_str("  \"quantum_switch_causal_witness\": {\n");
-    json.push_str(&format!("    \"hilbert_dim\": {},\n", qswitch_witness.hilbert_dim));
-    json.push_str(&format!("    \"trace_w_switch\": {},\n", fmt_f64(qswitch_witness.trace_w_switch)));
-    json.push_str(&format!("    \"trace_w_switch_sq\": {},\n", fmt_f64(qswitch_witness.trace_w_switch_sq)));
-    json.push_str(&format!("    \"witness_tr_w_switch\": {},\n", fmt_f64(qswitch_witness.witness_tr_w_switch)));
-    json.push_str(&format!("    \"witness_tr_definite_ab\": {},\n", fmt_f64(qswitch_witness.witness_tr_definite_ab)));
-    json.push_str(&format!("    \"witness_tr_definite_ba\": {},\n", fmt_f64(qswitch_witness.witness_tr_definite_ba)));
-    json.push_str(&format!("    \"proj_ab_min_ldlt_pivot\": {},\n", fmt_f64(qswitch_witness.proj_ab_min_ldlt_pivot)));
-    json.push_str(&format!("    \"proj_ba_min_ldlt_pivot\": {},\n", fmt_f64(qswitch_witness.proj_ba_min_ldlt_pivot)));
-    json.push_str(&format!("    \"proj_ab_ldlt_recon_err\": {},\n", fmt_sci(qswitch_witness.proj_ab_ldlt_recon_err)));
-    json.push_str(&format!("    \"proj_ba_ldlt_recon_err\": {},\n", fmt_sci(qswitch_witness.proj_ba_ldlt_recon_err)));
-    json.push_str(&format!("    \"certifies_causal_nonseparability\": {}\n", qswitch_witness.certifies_causal_nonseparability));
-    json.push_str("  },\n");
+    let qasc_json: Vec<serde_json::Value> = qasc
+        .iter()
+        .map(|row| {
+            json!({
+                "m_qutrits": row.m_qutrits,
+                "n_entries": row.n_entries,
+                "grover_min_queries": row.grover_min_queries,
+                "grover_min_found_value": row.grover_min_found_value,
+                "bbbv_lower_bound": row.bbbv_lower_bound,
+                "qft3_hidden_shift_queries": row.qft3_hidden_shift_queries,
+                "qft3_peak_prob": row.qft3_peak_prob,
+                "classical_birthday_bound": row.classical_birthday_bound
+            })
+        })
+        .collect();
 
-    json.push_str("  \"ftq_spacetime_table\": [\n");
-    for (idx, row) in spacetime.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\"epistemic_tier\": \"Tier C parameterized architectural projection\", \"p_phys\": {}, \"p_logical_target\": {}, \"surface2d_distance\": {}, \"hyperbolic4d_distance\": {}, \"hyperbolic4d_k_eff\": {}, \"surface2d_volume\": {}, \"hyperbolic4d_volume\": {}, \"compression_ratio_2d_over_4d\": {}}}",
-            fmt_sci(row.p_phys),
-            fmt_sci(row.p_logical_target),
-            row.surface2d_distance,
-            row.hyperbolic4d_distance,
-            row.hyperbolic4d_k_eff,
-            fmt_sci(row.surface2d_volume),
-            fmt_sci(row.hyperbolic4d_volume),
-            fmt_f64(row.compression_ratio_2d_over_4d),
-        ));
-        if idx + 1 < spacetime.len() {
-            json.push(',');
-        }
-        json.push('\n');
-    }
-    json.push_str("  ],\n");
-
-    json.push_str("  \"qasc_scaling\": [\n");
-    for (idx, row) in qasc.iter().enumerate() {
-        json.push_str(&format!(
-            "    {{\"m_qutrits\": {}, \"n_entries\": {}, \"grover_min_queries\": {}, \"grover_min_found_value\": {}, \"bbbv_lower_bound\": {}, \"qft3_hidden_shift_queries\": {}, \"qft3_peak_prob\": {}, \"classical_birthday_bound\": {}}}",
-            row.m_qutrits,
-            row.n_entries,
-            row.grover_min_queries,
-            row.grover_min_found_value,
-            row.bbbv_lower_bound,
-            row.qft3_hidden_shift_queries,
-            fmt_f64(row.qft3_peak_prob),
-            row.classical_birthday_bound,
-        ));
-        if idx + 1 < qasc.len() {
-            json.push(',');
-        }
-        json.push('\n');
-    }
-    json.push_str("  ]\n");
-    json.push_str("}\n");
+    let payload = json!({
+        "mode": mode,
+        "total_wall_ms": total_wall_ms,
+        "single_shot_4d_toric_l3": {
+            "name": code_4d_l3.name,
+            "n_data": code_4d_l3.n_data,
+            "k_logical": code_4d_l3.k_logical,
+            "logical_x_count": code_4d_l3.logical_x.len(),
+            "logical_z_count": code_4d_l3.logical_z.len(),
+            "distance_upper_bound": code_4d_l3.distance_upper_bound,
+            "distance_certified_exact": code_4d_l3.distance_certified_exact,
+            "n_x_checks": code_4d_l3.h_x.n_rows,
+            "n_z_checks": code_4d_l3.h_z.n_rows,
+            "n_x_metachecks": code_4d_l3.m_x.n_rows,
+            "n_z_metachecks": code_4d_l3.m_z.n_rows,
+            "hx_hz_ortho_nz": code_4d_l3.hx_hz_ortho_nz,
+            "mx_hx_ortho_nz": code_4d_l3.mx_hx_ortho_nz,
+            "mz_hz_ortho_nz": code_4d_l3.mz_hz_ortho_nz,
+            "trials": trial_rows_to_json(&rows_4d_l3)
+        },
+        "single_shot_4d_hyperbolic_product": {
+            "name": code_4d_hyp.name,
+            "n_data": code_4d_hyp.n_data,
+            "k_logical": code_4d_hyp.k_logical,
+            "logical_x_count": code_4d_hyp.logical_x.len(),
+            "logical_z_count": code_4d_hyp.logical_z.len(),
+            "distance_upper_bound": code_4d_hyp.distance_upper_bound,
+            "distance_certified_exact": code_4d_hyp.distance_certified_exact,
+            "n_x_checks": code_4d_hyp.h_x.n_rows,
+            "n_z_checks": code_4d_hyp.h_z.n_rows,
+            "n_x_metachecks": code_4d_hyp.m_x.n_rows,
+            "n_z_metachecks": code_4d_hyp.m_z.n_rows,
+            "hx_hz_ortho_nz": code_4d_hyp.hx_hz_ortho_nz,
+            "mx_hx_ortho_nz": code_4d_hyp.mx_hx_ortho_nz,
+            "mz_hz_ortho_nz": code_4d_hyp.mz_hz_ortho_nz,
+            "trials": trial_rows_to_json(&rows_4d_hyp)
+        },
+        "baseline_2d_surface_codes": baseline_2d_json,
+        "wgsl_decoder_parity": {
+            "wgsl_structure_valid": wgsl_parity.wgsl_structure_valid,
+            "test_vectors": wgsl_parity.test_vectors,
+            "mx_num_colors": wgsl_parity.mx_num_colors,
+            "hx_num_colors": wgsl_parity.hx_num_colors,
+            "total_flips_meta": wgsl_parity.total_flips_meta,
+            "total_flips_data": wgsl_parity.total_flips_data,
+            "total_initial_syn_wt": wgsl_parity.total_initial_syn_wt,
+            "total_final_syn_wt": wgsl_parity.total_final_syn_wt,
+            "fnv1a_64_hex": wgsl_parity.fnv1a_64_hex
+        },
+        "ame43_exact": {
+            "state_dim": ame43.state_dim,
+            "nonzero_amplitudes": ame43.nonzero_amplitudes,
+            "norm_num": ame43.norm_num,
+            "norm_den": ame43.norm_den,
+            "rho_ab_exact_id9": ame43.rho_ab_exact_id9,
+            "rho_ac_exact_id9": ame43.rho_ac_exact_id9,
+            "rho_ad_exact_id9": ame43.rho_ad_exact_id9,
+            "total_entry_defects": ame43.total_entry_defects
+        },
+        "bulk24_erasure_sweep": {
+            "iso_defects": bulk24.iso_defects,
+            "tested_weight7_sets": bulk24.tested_weight7_sets,
+            "recovered_weight7_sets": bulk24.recovered_weight7_sets,
+            "weight8_logical_support": bulk24.weight8_logical_support,
+            "weight8_negative_control_failed_cleanly": bulk24.weight8_negative_control_failed_cleanly
+        },
+        "quantum_switch_causal_witness": {
+            "hilbert_dim": qswitch_witness.hilbert_dim,
+            "trace_w_switch": qswitch_witness.trace_w_switch,
+            "trace_w_switch_sq": qswitch_witness.trace_w_switch_sq,
+            "witness_tr_w_switch": qswitch_witness.witness_tr_w_switch,
+            "witness_tr_definite_ab": qswitch_witness.witness_tr_definite_ab,
+            "witness_tr_definite_ba": qswitch_witness.witness_tr_definite_ba,
+            "proj_ab_min_ldlt_pivot": qswitch_witness.proj_ab_min_ldlt_pivot,
+            "proj_ba_min_ldlt_pivot": qswitch_witness.proj_ba_min_ldlt_pivot,
+            "proj_ab_ldlt_recon_err": qswitch_witness.proj_ab_ldlt_recon_err,
+            "proj_ba_ldlt_recon_err": qswitch_witness.proj_ba_ldlt_recon_err,
+            "certifies_causal_nonseparability": qswitch_witness.certifies_causal_nonseparability
+        },
+        "ftq_spacetime_table": spacetime_json,
+        "qasc_scaling": qasc_json
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("failed to serialize output json");
 
     let mut f = File::create(&out_file).expect("failed to create output json");
     f.write_all(json.as_bytes()).expect("failed to write output json");

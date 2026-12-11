@@ -6,6 +6,8 @@
 // 3. Exact SU(3) optimal-shift Bhatia-Davis (-c_hub^2), vh = vf, and tightened pure-Iv
 //    nested-ball anchor pushing SU(3) B_17 + S_13 strictly past v2.19.0 (0.633).
 
+use base::d4::d4_pos_roots_12;
+use serde::Serialize;
 use std::f64::consts::PI;
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::thread;
@@ -236,7 +238,7 @@ fn su3_centered_l4_norm_iv(b_iv: Iv, n_grid: usize) -> Iv {
     Iv::new(sum_lo.max(0.0), sum_hi).sqrt().sqrt()
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct CharacterExpansionKpPush {
     pub(crate) mu_d4_haar: Iv,
     pub(crate) mu_d4_all: Iv,
@@ -266,17 +268,7 @@ pub(crate) fn certify_kp_exact_tetra_push_iv(is_smoke: bool) -> CharacterExpansi
     // Verify exact max-edge peeling 4-degeneracy across all 12 positive D_4 roots:
     // for e* = (u, v) with r = v - u > 0 and third vertex w < u with s = u - w > 0,
     // the third edge vector v - w = r + s must satisfy ||r + s||^2 = 2.
-    let mut pos_roots: Vec<[i32; 4]> = Vec::new();
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &s in &[1i32, -1i32] {
-                let mut r = [0i32; 4];
-                r[i] = 1;
-                r[j] = s;
-                pos_roots.push(r);
-            }
-        }
-    }
+    let pos_roots = d4_pos_roots_12();
     assert_eq!(pos_roots.len(), 12);
     let mut max_peel_deg = 0usize;
     for &r in &pos_roots {
@@ -1095,7 +1087,7 @@ fn certified_alpha13_su2_l2_simz_l6_iv(
     Iv::new(0.0, max_ub)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Su2MultiLinkPoint {
     pub(crate) beta: f64,
     pub(crate) alpha13_7_upper: f64,
@@ -1607,7 +1599,7 @@ pub(crate) fn certify_su3_ball_anchor_iv(
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 pub(crate) struct Su3MultiLinkPoint {
     pub(crate) beta: f64,
     pub(crate) c_upper: f64,

@@ -47,6 +47,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1478,21 +1479,8 @@ function gate6StaticLeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath
     }
   }
 
-  // 2. Zero-dep Cargo.toml & fixed-seed Rust PRNG audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(activeLines.length === 0, `Forbidden Cargo [${secName}] entries: ${activeLines.join(', ')}`)
-    }
-  }
+  // 2. Curated Rust Cargo.toml & fixed-seed Rust PRNG audit
+  assertCuratedRustCargoToml(cargoRaw, CARGO_TOML_PATH)
   const forbiddenNonDetRust: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd::')],
     ['thread-rng', new RegExp('thread_' + 'rng')],

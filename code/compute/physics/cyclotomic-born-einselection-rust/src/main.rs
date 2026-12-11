@@ -1,11 +1,18 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 //! Exact Z[zeta_9][1/6] Cyclotomic Unitary Subgroup Born Scanner and
 //! Coupled Many-Dock {3,4,3,4} Unitary Decoherence & Einselection Solver.
 //!
-//! Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
-//! CLI: --mode smoke|full [--out <path>]
+//! CLI: --mode smoke|full [--smoke|--full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs;
 use std::path::Path;
@@ -36,44 +43,24 @@ struct Config {
     out_path: String,
 }
 
-fn parse_args(args: &[String]) -> Result<Config, String> {
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --mode requires smoke|full".to_string());
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => return Err(format!("error: invalid --mode '{other}'")),
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    return Err("error: --out requires a file path".to_string());
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            other => {
-                return Err(format!(
-                    "error: unsupported flag '{other}', usage: --mode smoke|full [--out <path>]"
-                ));
-            }
+fn parse_cli() -> Config {
+    let args = RunArgs::parse();
+    if let Some(ref m) = args.mode {
+        if !m.eq_ignore_ascii_case("smoke") && !m.eq_ignore_ascii_case("full") {
+            eprintln!("error: invalid --mode '{m}'");
+            process::exit(2);
         }
-        i += 1;
     }
-    let mode = mode.unwrap_or(RunMode::Full);
-    let out_path = out_path.unwrap_or_else(|| match mode {
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    let out_path = args.out.unwrap_or_else(|| match mode {
         RunMode::Smoke => "results-smoke.json".to_string(),
         RunMode::Full => "results-full.json".to_string(),
     });
-    Ok(Config { mode, out_path })
+    Config { mode, out_path }
 }
 
 fn clean_f64(x: f64) -> f64 {
@@ -85,104 +72,50 @@ fn clean_f64(x: f64) -> f64 {
     }
 }
 
-fn fmt_f64(x: f64) -> String {
-    let v = clean_f64(x);
-    if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        let s = format!("{v:.15}");
-        if s == "-0.000000000000000" || s == "0.000000000000000" {
-            "0.0".to_string()
-        } else {
-            s
-        }
-    }
-}
-
-fn fmt_exp(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite float detected: {x}");
-    if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{x:.12e}")
-    }
-}
-
 // =================================================================================================
 // Complex f64 Arithmetic
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_angle(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_angle(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
+        self.norm()
     }
 }
 
@@ -536,6 +469,7 @@ fn lq_total_norm(q: u32, vec: &[C64]) -> f64 {
     clean_f64(acc)
 }
 
+#[derive(Serialize)]
 struct SubgroupDefectSummary {
     group_label: &'static str,
     op_count: usize,
@@ -552,6 +486,7 @@ struct SubgroupDefectSummary {
     basis_q4_signed_defect: f64,
 }
 
+#[derive(Serialize)]
 struct GleasonFrameSummary {
     frames_tested: usize,
     state_frame_pairs: usize,
@@ -1297,6 +1232,7 @@ fn vec_norm_sq(a: &[C64]) -> f64 {
     clean_f64(s)
 }
 
+#[derive(Serialize)]
 struct BathEvolutionSummary {
     label: &'static str,
     num_docks: usize,
@@ -1403,6 +1339,7 @@ fn run_hyperbolic_bath_evolution(
     }
 }
 
+#[derive(Serialize)]
 struct SingleDockRecurrenceControl {
     ticks: usize,
     gamma01_t1: f64,
@@ -1441,6 +1378,7 @@ fn run_single_dock_cstar_control(coin_d: &[[C64; 2]; 2], ticks: usize) -> Single
     }
 }
 
+#[derive(Serialize)]
 struct EinselectionRow {
     m_docks: usize,
     coh_01_coupled: f64,
@@ -1538,6 +1476,7 @@ fn run_many_dock_einselection_sweep(
     rows
 }
 
+#[derive(Serialize)]
 struct CoupledTrialRow {
     label: String,
     n_trials: usize,
@@ -1552,6 +1491,7 @@ struct CoupledTrialRow {
     bound_satisfied: bool,
 }
 
+#[derive(Serialize)]
 struct UncoupledInterferenceControl {
     gamma0: f64,
     coherence_preserved_ratio: f64,
@@ -1642,55 +1582,6 @@ fn run_coupled_multitrial_concentration(
 // JSON Serialization
 // =================================================================================================
 
-fn subgroup_to_json(s: &SubgroupDefectSummary) -> String {
-    format!(
-        "{{\n      \"group_label\": \"{}\",\n      \"op_count\": {},\n      \"all_exact_unitary_in_ninth6\": {},\n      \"q0_max_defect\": {},\n      \"q1_max_defect\": {},\n      \"q2_max_defect\": {},\n      \"q3_max_defect\": {},\n      \"q4_max_defect\": {},\n      \"basis_q0_signed_defect\": {},\n      \"basis_q1_signed_defect\": {},\n      \"basis_q2_signed_defect\": {},\n      \"basis_q3_signed_defect\": {},\n      \"basis_q4_signed_defect\": {}\n    }}",
-        s.group_label,
-        s.op_count,
-        s.all_exact_unitary_in_ninth6,
-        fmt_f64(s.q0_max_defect),
-        fmt_f64(s.q1_max_defect),
-        fmt_exp(s.q2_max_defect),
-        fmt_f64(s.q3_max_defect),
-        fmt_f64(s.q4_max_defect),
-        fmt_f64(s.basis_q0_signed_defect),
-        fmt_f64(s.basis_q1_signed_defect),
-        fmt_exp(s.basis_q2_signed_defect),
-        fmt_f64(s.basis_q3_signed_defect),
-        fmt_f64(s.basis_q4_signed_defect),
-    )
-}
-
-fn vec_usize_to_json(v: &[usize]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn vec_f64_to_json(v: &[f64]) -> String {
-    let parts: Vec<String> = v.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn bath_to_json(b: &BathEvolutionSummary) -> String {
-    format!(
-        "{{\n      \"label\": \"{}\",\n      \"num_docks\": {},\n      \"shell_counts\": {},\n      \"ticks\": {},\n      \"max_norm_err\": {},\n      \"gamma01_t1\": {},\n      \"gamma02_t1\": {},\n      \"gamma01_final\": {},\n      \"gamma02_final\": {},\n      \"gamma12_final\": {},\n      \"origin_return_prob_final\": {},\n      \"max_origin_return_t_ge_2\": {},\n      \"max_gamma01_revival\": {},\n      \"gamma01_series\": {}\n    }}",
-        b.label,
-        b.num_docks,
-        vec_usize_to_json(&b.shell_counts),
-        b.ticks,
-        fmt_exp(b.max_norm_err),
-        fmt_f64(b.gamma01_t1),
-        fmt_f64(b.gamma02_t1),
-        fmt_f64(b.gamma01_final),
-        fmt_f64(b.gamma02_final),
-        fmt_f64(b.gamma12_final),
-        fmt_exp(b.origin_return_prob_final),
-        fmt_exp(b.max_origin_return_t_ge_2),
-        fmt_exp(b.max_gamma01_revival),
-        vec_f64_to_json(&b.gamma01_series),
-    )
-}
-
 fn run_pipeline(mode: RunMode) -> String {
     let t0 = Instant::now();
     let part_a = run_part_a();
@@ -1751,103 +1642,39 @@ fn run_pipeline(mode: RunMode) -> String {
 
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let ein_json: Vec<String> = einselection_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"m_docks\": {},\n        \"coh_01_coupled\": {},\n        \"coh_02_coupled\": {},\n        \"coh_01_uncoupled\": {},\n        \"diag_max_drift\": {},\n        \"pointer_eigen_purity\": {},\n        \"tone_superpos_purity_coupled\": {},\n        \"tone_superpos_purity_uncoupled\": {},\n        \"tone_basis_fidelity_coupled\": {},\n        \"tone_basis_fidelity_uncoupled\": {}\n      }}",
-                r.m_docks,
-                fmt_exp(r.coh_01_coupled),
-                fmt_exp(r.coh_02_coupled),
-                fmt_f64(r.coh_01_uncoupled),
-                fmt_exp(r.diag_max_drift),
-                fmt_f64(r.pointer_eigen_purity),
-                fmt_f64(r.tone_superpos_purity_coupled),
-                fmt_f64(r.tone_superpos_purity_uncoupled),
-                fmt_f64(r.tone_basis_fidelity_coupled),
-                fmt_f64(r.tone_basis_fidelity_uncoupled),
-            )
-        })
-        .collect();
-
-    let trial_json: Vec<String> = trial_rows
-        .iter()
-        .map(|r| {
-            format!(
-                "      {{\n        \"label\": \"{}\",\n        \"n_trials\": {},\n        \"n_branches\": {},\n        \"p_base\": {},\n        \"delta_bias\": {},\n        \"eps\": {},\n        \"mean_freq\": {},\n        \"tail_prob_exact\": {},\n        \"chernoff_shifted_bound\": {},\n        \"chernoff_uniform_9_8_bound\": {},\n        \"bound_satisfied\": {}\n      }}",
-                r.label,
-                r.n_trials,
-                r.n_branches,
-                fmt_f64(r.p_base),
-                fmt_exp(r.delta_bias),
-                fmt_f64(r.eps),
-                fmt_f64(r.mean_freq),
-                fmt_exp(r.tail_prob_exact),
-                fmt_exp(r.chernoff_shifted_bound),
-                fmt_exp(r.chernoff_uniform_9_8_bound),
-                r.bound_satisfied,
-            )
-        })
-        .collect();
-
-    format!(
-        "{{\n  \"mode\": \"{}\",\n  \"wall_ms\": {:.3},\n  \"part_a_cyclotomic_subgroup\": {{\n    \"m3_exact_unitary\": {},\n    \"m3_order_four\": {},\n    \"coin_d_exact_unitary\": {},\n    \"coin_d_sq_eq_c\": {},\n    \"coin_d_order_six\": {},\n    \"s2_d_finite_order\": {},\n    \"b3_m3_depth2_unique_count\": {},\n    \"b3_group\": {},\n    \"b3_m3_coset\": {},\n    \"b2_group\": {},\n    \"b2_d_coset\": {},\n    \"gleason_r3\": {{\n      \"frames_tested\": {},\n      \"state_frame_pairs\": {},\n      \"q2_max_err\": {},\n      \"had_q0_sum\": {},\n      \"had_q1_sum\": {},\n      \"had_q2_sum\": {},\n      \"had_q3_sum\": {},\n      \"had_q4_sum\": {},\n      \"tri_q0_sum\": {},\n      \"tri_q1_sum\": {},\n      \"tri_q2_sum\": {},\n      \"tri_q3_sum\": {},\n      \"tri_q4_sum\": {}\n    }}\n  }},\n  \"part_b_many_dock_einselection\": {{\n    \"ball_25_inconsistent_steps\": {},\n    \"ball_481_inconsistent_steps\": {},\n    \"bath_25\": {},\n    \"bath_481\": {},\n    \"single_dock_cstar_control\": {{\n      \"ticks\": {},\n      \"gamma01_t1\": {},\n      \"gamma01_t6_revival\": {},\n      \"gamma01_t12_revival\": {},\n      \"max_norm_err\": {},\n      \"gamma01_series\": {}\n    }},\n    \"einselection_m_sweep\": [\n{}\n    ],\n    \"coupled_multitrial_concentration\": [\n{}\n    ],\n    \"uncoupled_interference_control\": {{\n      \"gamma0\": {},\n      \"coherence_preserved_ratio\": {},\n      \"classical_pointer_prob_0\": {},\n      \"post_hadamard_decohered_prob_0\": {},\n      \"post_hadamard_coherent_prob_0\": {},\n      \"interference_shift\": {}\n    }}\n  }}\n}}\n",
-        mode.as_str(),
-        wall_ms,
-        part_a.m3_exact_unitary,
-        part_a.m3_order_four,
-        part_a.coin_d_exact_unitary,
-        part_a.coin_d_sq_eq_c,
-        part_a.coin_d_order_six,
-        part_a.s2_d_finite_order,
-        part_a.b3_m3_depth2_unique_count,
-        subgroup_to_json(&part_a.b3_summary),
-        subgroup_to_json(&part_a.b3_m3_summary),
-        subgroup_to_json(&part_a.b2_summary),
-        subgroup_to_json(&part_a.b2_d_summary),
-        part_a.gleason_r3.frames_tested,
-        part_a.gleason_r3.state_frame_pairs,
-        fmt_exp(part_a.gleason_r3.q2_max_err),
-        fmt_f64(part_a.gleason_r3.had_q0_sum),
-        fmt_f64(part_a.gleason_r3.had_q1_sum),
-        fmt_f64(part_a.gleason_r3.had_q2_sum),
-        fmt_f64(part_a.gleason_r3.had_q3_sum),
-        fmt_f64(part_a.gleason_r3.had_q4_sum),
-        fmt_f64(part_a.gleason_r3.tri_q0_sum),
-        fmt_f64(part_a.gleason_r3.tri_q1_sum),
-        fmt_f64(part_a.gleason_r3.tri_q2_sum),
-        fmt_f64(part_a.gleason_r3.tri_q3_sum),
-        fmt_f64(part_a.gleason_r3.tri_q4_sum),
-        ball_25.inconsistent_steps,
-        ball_481.inconsistent_steps,
-        bath_to_json(&bath_25),
-        bath_to_json(&bath_481),
-        cstar_ctrl.ticks,
-        fmt_f64(cstar_ctrl.gamma01_t1),
-        fmt_f64(cstar_ctrl.gamma01_t6_revival),
-        fmt_f64(cstar_ctrl.gamma01_t12_revival),
-        fmt_exp(cstar_ctrl.max_norm_err),
-        vec_f64_to_json(&cstar_ctrl.gamma01_series),
-        ein_json.join(",\n"),
-        trial_json.join(",\n"),
-        fmt_f64(uncoupled_ctrl.gamma0),
-        fmt_f64(uncoupled_ctrl.coherence_preserved_ratio),
-        fmt_f64(uncoupled_ctrl.classical_pointer_prob_0),
-        fmt_f64(uncoupled_ctrl.post_hadamard_decohered_prob_0),
-        fmt_f64(uncoupled_ctrl.post_hadamard_coherent_prob_0),
-        fmt_f64(uncoupled_ctrl.interference_shift),
-    )
+    let report = json!({
+        "mode": mode.as_str(),
+        "wall_ms": wall_ms,
+        "part_a_cyclotomic_subgroup": {
+            "m3_exact_unitary": part_a.m3_exact_unitary,
+            "m3_order_four": part_a.m3_order_four,
+            "coin_d_exact_unitary": part_a.coin_d_exact_unitary,
+            "coin_d_sq_eq_c": part_a.coin_d_sq_eq_c,
+            "coin_d_order_six": part_a.coin_d_order_six,
+            "s2_d_finite_order": part_a.s2_d_finite_order,
+            "b3_m3_depth2_unique_count": part_a.b3_m3_depth2_unique_count,
+            "b3_group": part_a.b3_summary,
+            "b3_m3_coset": part_a.b3_m3_summary,
+            "b2_group": part_a.b2_summary,
+            "b2_d_coset": part_a.b2_d_summary,
+            "gleason_r3": part_a.gleason_r3,
+        },
+        "part_b_many_dock_einselection": {
+            "ball_25_inconsistent_steps": ball_25.inconsistent_steps,
+            "ball_481_inconsistent_steps": ball_481.inconsistent_steps,
+            "bath_25": bath_25,
+            "bath_481": bath_481,
+            "single_dock_cstar_control": cstar_ctrl,
+            "einselection_m_sweep": einselection_rows,
+            "coupled_multitrial_concentration": trial_rows,
+            "uncoupled_interference_control": uncoupled_ctrl,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("serialize json")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let cfg = match parse_args(&args) {
-        Ok(c) => c,
-        Err(msg) => {
-            eprintln!("{msg}");
-            process::exit(2);
-        }
-    };
+    let cfg = parse_cli();
 
     let json = run_pipeline(cfg.mode);
     if let Some(parent) = Path::new(&cfg.out_path).parent() {

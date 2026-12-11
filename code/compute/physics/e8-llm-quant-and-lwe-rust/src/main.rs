@@ -1,4 +1,11 @@
-use std::env;
+#![deny(warnings)]
+#![recursion_limit = "256"]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use nalgebra::DMatrix;
+use serde_json::{json, Value};
 use std::f64::consts::{E, LN_2, PI};
 use std::fs;
 use std::hint::black_box;
@@ -70,12 +77,6 @@ fn excess_kurtosis(v: &[f64]) -> f64 {
     m2 /= n;
     m4 /= n;
     if m2 < 1e-15 { 0.0 } else { m4 / (m2 * m2) - 3.0 }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite float in JSON output");
-    let v = if x == 0.0 { 0.0 } else { x };
-    format!("{v:.10e}")
 }
 
 fn is_prime_u64(n: u64) -> bool {
@@ -1432,45 +1433,16 @@ fn swiglu_mlp(
     matmul(&h, w_down, seq_len, d_ff, d_model)
 }
 
-/// Deterministic Cholesky solver for SPD matrix A (n x n) solving A X = B (n x m).
+/// Deterministic Cholesky solver via `nalgebra` for SPD matrix A (n x n) solving A X = B (n x m).
 fn solve_spd_cholesky(a: &[f64], b: &[f64], n: usize, m: usize) -> Vec<f64> {
-    let mut l = vec![0.0_f64; n * n];
+    let mat = DMatrix::from_row_slice(n, n, a);
+    let rhs = DMatrix::from_row_slice(n, m, b);
+    let chol = mat.cholesky().expect("Cholesky matrix not SPD");
+    let sol = chol.solve(&rhs);
+    let mut x = Vec::with_capacity(n * m);
     for i in 0..n {
-        for j in 0..=i {
-            let mut sum = a[i * n + j];
-            for k in 0..j {
-                sum -= l[i * n + k] * l[j * n + k];
-            }
-            if i == j {
-                assert!(sum > 1e-12, "Cholesky matrix not SPD at diag {i}: {sum}");
-                l[i * n + j] = sum.sqrt();
-            } else {
-                l[i * n + j] = sum / l[j * n + j];
-            }
-        }
-    }
-    // Forward substitution L Y = B
-    let mut y = vec![0.0_f64; n * m];
-    for i in 0..n {
-        let diag = l[i * n + i];
         for col in 0..m {
-            let mut s = b[i * m + col];
-            for k in 0..i {
-                s -= l[i * n + k] * y[k * m + col];
-            }
-            y[i * m + col] = s / diag;
-        }
-    }
-    // Back substitution L^T X = Y
-    let mut x = vec![0.0_f64; n * m];
-    for i in (0..n).rev() {
-        let diag = l[i * n + i];
-        for col in 0..m {
-            let mut s = y[i * m + col];
-            for k in (i + 1)..n {
-                s -= l[k * n + i] * x[k * m + col];
-            }
-            x[i * m + col] = s / diag;
+            x.push(sol[(i, col)]);
         }
     }
     x
@@ -3067,52 +3039,46 @@ fn run_lattice_estimator_suite() -> LatticeAuditSuite {
 // 5. JSON SERIALIZATION & MAIN ENTRYPOINT
 // =================================================================================================
 
-fn push_audit_json(out: &mut String, a: &LweSecurityAudit) {
-    out.push_str(&format!(
-        "      {{\"label\": \"{}\", \"ring\": \"{}\", \"n_ring\": {}, \"module_k\": {}, \"n_sec\": {}, \"q\": {}, \"sigma_s\": {}, \"sigma_e\": {}, \"m_max\": {}, ",
-        a.label,
-        a.ring,
-        a.n_ring,
-        a.module_k,
-        a.n_sec,
-        a.q,
-        fmt_f64(a.sigma_s),
-        fmt_f64(a.sigma_e),
-        a.m_max,
-    ));
-    out.push_str(&format!(
-        "\"primal\": {{\"beta\": {}, \"opt_m\": {}, \"opt_d\": {}, \"delta0\": {}, \"classical_core_svp\": {}, \"quantum_core_svp\": {}, \"chailloux_loyer_q\": {}, \"classical_gates\": {}}}, ",
-        a.primal.beta,
-        a.primal.opt_m,
-        a.primal.opt_d,
-        fmt_f64(a.primal.delta0),
-        fmt_f64(a.primal.classical_core_svp),
-        fmt_f64(a.primal.quantum_core_svp),
-        fmt_f64(a.primal.chailloux_loyer_q),
-        fmt_f64(a.primal.classical_gates),
-    ));
-    out.push_str(&format!(
-        "\"dual\": {{\"beta\": {}, \"opt_m\": {}, \"opt_d\": {}, \"opt_h_guess\": {}, \"delta0\": {}, \"classical_core_svp\": {}, \"quantum_core_svp\": {}, \"chailloux_loyer_q\": {}, \"classical_gates\": {}}}, ",
-        a.dual.beta,
-        a.dual.opt_m,
-        a.dual.opt_d,
-        a.dual.opt_h_guess,
-        fmt_f64(a.dual.delta0),
-        fmt_f64(a.dual.classical_core_svp),
-        fmt_f64(a.dual.quantum_core_svp),
-        fmt_f64(a.dual.chailloux_loyer_q),
-        fmt_f64(a.dual.classical_gates),
-    ));
-    out.push_str(&format!(
-        "\"best_beta\": {}, \"best_classical_core_svp\": {}, \"best_quantum_core_svp\": {}, \"best_chailloux_loyer_q\": {}, \"best_classical_gates\": {}, \"nist_level\": \"{}\", \"clears_128bit_quantum_core_svp\": {}}}",
-        a.best_beta,
-        fmt_f64(a.best_classical_core_svp),
-        fmt_f64(a.best_quantum_core_svp),
-        fmt_f64(a.best_chailloux_loyer_q),
-        fmt_f64(a.best_classical_gates),
-        a.nist_level,
-        a.clears_128bit_quantum_core_svp,
-    ));
+fn audit_to_json(a: &LweSecurityAudit) -> Value {
+    json!({
+        "label": a.label,
+        "ring": a.ring,
+        "n_ring": a.n_ring,
+        "module_k": a.module_k,
+        "n_sec": a.n_sec,
+        "q": a.q,
+        "sigma_s": a.sigma_s,
+        "sigma_e": a.sigma_e,
+        "m_max": a.m_max,
+        "primal": {
+            "beta": a.primal.beta,
+            "opt_m": a.primal.opt_m,
+            "opt_d": a.primal.opt_d,
+            "delta0": a.primal.delta0,
+            "classical_core_svp": a.primal.classical_core_svp,
+            "quantum_core_svp": a.primal.quantum_core_svp,
+            "chailloux_loyer_q": a.primal.chailloux_loyer_q,
+            "classical_gates": a.primal.classical_gates,
+        },
+        "dual": {
+            "beta": a.dual.beta,
+            "opt_m": a.dual.opt_m,
+            "opt_d": a.dual.opt_d,
+            "opt_h_guess": a.dual.opt_h_guess,
+            "delta0": a.dual.delta0,
+            "classical_core_svp": a.dual.classical_core_svp,
+            "quantum_core_svp": a.dual.quantum_core_svp,
+            "chailloux_loyer_q": a.dual.chailloux_loyer_q,
+            "classical_gates": a.dual.classical_gates,
+        },
+        "best_beta": a.best_beta,
+        "best_classical_core_svp": a.best_classical_core_svp,
+        "best_quantum_core_svp": a.best_quantum_core_svp,
+        "best_chailloux_loyer_q": a.best_chailloux_loyer_q,
+        "best_classical_gates": a.best_classical_gates,
+        "nist_level": a.nist_level,
+        "clears_128bit_quantum_core_svp": a.clears_128bit_quantum_core_svp,
+    })
 }
 
 fn serialize_results(
@@ -3120,193 +3086,107 @@ fn serialize_results(
     la: &LatticeAuditSuite,
     elapsed_ms: f64,
 ) -> String {
-    let mut s = String::with_capacity(64 * 1024);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"e8-llm-quant-and-phi729-lwe-v1\",\n");
-    s.push_str("  \"deterministic_zero_prng\": true,\n");
-    s.push_str(&format!("  \"total_elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-
-    // Transformer suite
-    s.push_str("  \"transformer\": {\n");
-    s.push_str(&format!("    \"n_layers\": {},\n", tr.n_layers));
-    s.push_str(&format!("    \"d_model\": {},\n", tr.d_model));
-    s.push_str(&format!("    \"n_q_heads\": {},\n", tr.n_q_heads));
-    s.push_str(&format!("    \"n_kv_heads\": {},\n", tr.n_kv_heads));
-    s.push_str(&format!("    \"d_head\": {},\n", tr.d_head));
-    s.push_str(&format!("    \"d_ff\": {},\n", tr.d_ff));
-    s.push_str(&format!("    \"vocab\": {},\n", tr.vocab));
-    s.push_str(&format!("    \"eval_sequences\": {},\n", tr.eval_sequences));
-    s.push_str(&format!("    \"eval_seq_len\": {},\n", tr.eval_seq_len));
-    s.push_str(&format!(
-        "    \"total_quantized_weights\": {},\n",
-        tr.total_quantized_weights
-    ));
-    s.push_str(&format!("    \"fp64_ref_ppl\": {},\n", fmt_f64(tr.fp64_ref_ppl)));
-    s.push_str(&format!(
-        "    \"raw_kv_kurtosis\": {},\n",
-        fmt_f64(tr.raw_kv_kurtosis)
-    ));
-    s.push_str(&format!(
-        "    \"hadamard_kv_kurtosis\": {},\n",
-        fmt_f64(tr.hadamard_kv_kurtosis)
-    ));
-    s.push_str(&format!(
-        "    \"raw_weight_kurtosis\": {},\n",
-        fmt_f64(tr.raw_weight_kurtosis)
-    ));
-    s.push_str(&format!(
-        "    \"hadamard_weight_kurtosis\": {},\n",
-        fmt_f64(tr.hadamard_weight_kurtosis)
-    ));
-    s.push_str("    \"d4_shells\": [");
-    for (i, &(b, k, cnt)) in tr.d4_shells.iter().enumerate() {
-        let comma = if i + 1 < tr.d4_shells.len() { ", " } else { "" };
-        s.push_str(&format!("{{\"bits\": {b}, \"max_k\": {k}, \"count\": {cnt}}}{comma}"));
-    }
-    s.push_str("],\n");
-    s.push_str("    \"e8_shells\": [");
-    for (i, &(b, k, cnt)) in tr.e8_shells.iter().enumerate() {
-        let comma = if i + 1 < tr.e8_shells.len() { ", " } else { "" };
-        s.push_str(&format!("{{\"bits\": {b}, \"max_k\": {k}, \"count\": {cnt}}}{comma}"));
-    }
-    s.push_str("],\n");
-
-    s.push_str("    \"rows\": [\n");
-    for (i, r) in tr.rows.iter().enumerate() {
-        let comma = if i + 1 < tr.rows.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"method\": \"{}\", \"bits\": {}, \"next_token_ppl\": {}, \"ppl_ratio_vs_fp64\": {}, \"kl_ppl_proxy\": {}, \"mean_kv_mse\": {}, \"mean_weight_mse\": {}, \"final_hidden_rel_l2\": {}, \"top1_agreement\": {}}}{}\n",
-            r.method,
-            r.bits,
-            fmt_f64(r.next_token_ppl),
-            fmt_f64(r.ppl_ratio_vs_fp64),
-            fmt_f64(r.kl_ppl_proxy),
-            fmt_f64(r.mean_kv_mse),
-            fmt_f64(r.mean_weight_mse),
-            fmt_f64(r.final_hidden_rel_l2),
-            fmt_f64(r.top1_agreement),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"kernels\": [\n");
-    for (i, k) in tr.kernels.iter().enumerate() {
-        let comma = if i + 1 < tr.kernels.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"kernel\": \"{}\", \"category\": \"{}\", \"bits\": {}, \"weights_millions\": {}, \"elapsed_ms\": {}, \"m_weights_per_sec\": {}}}{}\n",
-            k.kernel,
-            k.category,
-            k.bits,
-            fmt_f64(k.weights_millions),
-            fmt_f64(k.elapsed_ms),
-            fmt_f64(k.m_weights_per_sec),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
     let ca = &tr.codec_audit;
-    s.push_str("    \"codec_audit\": {\n");
-    s.push_str(&format!("      \"simd_backend\": \"{}\",\n", ca.simd_backend));
-    s.push_str(&format!("      \"simd_exact_matches\": {},\n", ca.simd_exact_matches));
-    s.push_str(&format!("      \"simd_total_tested\": {},\n", ca.simd_total_tested));
-    s.push_str(&format!("      \"lut_2bit_entries\": {},\n", ca.lut_2bit_entries));
-    s.push_str(&format!("      \"lut_2bit_bytes\": {},\n", ca.lut_2bit_bytes));
-    s.push_str(&format!(
-        "      \"lut_2bit_roundtrip_exact\": {},\n",
-        ca.lut_2bit_roundtrip_exact
-    ));
-    s.push_str(&format!("      \"dp_table_bytes\": {},\n", ca.dp_table_bytes));
-    s.push_str(&format!("      \"dp_2bit_count\": {},\n", ca.dp_2bit_count));
-    s.push_str(&format!("      \"dp_3bit_count\": {},\n", ca.dp_3bit_count));
-    s.push_str(&format!("      \"dp_4bit_count\": {},\n", ca.dp_4bit_count));
-    s.push_str(&format!("      \"dp_roundtrip_tested\": {},\n", ca.dp_roundtrip_tested));
-    s.push_str(&format!("      \"dp_roundtrip_exact\": {},\n", ca.dp_roundtrip_exact));
-    s.push_str(&format!(
-        "      \"voronoi_m4_bijection_exact\": {},\n",
-        ca.voronoi_m4_bijection_exact
-    ));
-    s.push_str(&format!("      \"voronoi_m4_total\": {},\n", ca.voronoi_m4_total));
-    s.push_str(&format!("      \"voronoi_m8_tested\": {},\n", ca.voronoi_m8_tested));
-    s.push_str(&format!("      \"voronoi_m8_exact\": {},\n", ca.voronoi_m8_exact));
-    s.push_str(&format!("      \"voronoi_m16_tested\": {},\n", ca.voronoi_m16_tested));
-    s.push_str(&format!("      \"voronoi_m16_exact\": {}\n", ca.voronoi_m16_exact));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Lattice estimator suite
-    s.push_str("  \"lattice_estimator\": {\n");
-    s.push_str("    \"phi729_ntt_primes\": [\n");
-    for (i, &(bits, tgt, p)) in la.phi729_ntt_primes.iter().enumerate() {
-        let comma = if i + 1 < la.phi729_ntt_primes.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"log2_target\": {}, \"target_pow2\": {}, \"nearest_ntt_prime\": {}, \"mod_1458\": {}}}{}\n",
-            bits,
-            tgt,
-            p,
-            p % 1458,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"nist_calibrations\": [\n");
-    for (i, a) in la.nist_calibrations.iter().enumerate() {
-        push_audit_json(&mut s, a);
-        s.push_str(if i + 1 < la.nist_calibrations.len() { ",\n" } else { "\n" });
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"tower_audit\": [\n");
-    for (i, a) in la.tower_audit.iter().enumerate() {
-        push_audit_json(&mut s, a);
-        s.push_str(if i + 1 < la.tower_audit.len() { ",\n" } else { "\n" });
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"phi729_sweep\": [\n");
-    for (i, a) in la.phi729_sweep.iter().enumerate() {
-        push_audit_json(&mut s, a);
-        s.push_str(if i + 1 < la.phi729_sweep.len() { ",\n" } else { "\n" });
-    }
-    s.push_str("    ],\n");
-
-    s.push_str("    \"unconstrained_m_sensitivity\": [\n");
-    for (i, r) in la.unconstrained_m_sensitivity.iter().enumerate() {
-        let comma = if i + 1 < la.unconstrained_m_sensitivity.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"n_sec\": {}, \"m_max_kn\": {}, \"primal_beta_kn\": {}, \"dual_beta_kn\": {}, \"best_beta_kn\": {}, \"m_max_unconstrained\": {}, \"primal_beta_unc\": {}, \"primal_opt_m_unc\": {}, \"dual_beta_unc\": {}, \"dual_opt_m_unc\": {}, \"best_beta_unc\": {}, \"delta_beta\": {}}}{}\n",
-            r.label,
-            r.n_sec,
-            r.m_max_kn,
-            r.primal_beta_kn,
-            r.dual_beta_kn,
-            r.best_beta_kn,
-            r.m_max_unconstrained,
-            r.primal_beta_unc,
-            r.primal_opt_m_unc,
-            r.dual_beta_unc,
-            r.dual_opt_m_unc,
-            r.best_beta_unc,
-            r.delta_beta,
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "schema": "e8-llm-quant-and-phi729-lwe-v1",
+        "deterministic_zero_prng": true,
+        "total_elapsed_ms": elapsed_ms,
+        "transformer": {
+            "n_layers": tr.n_layers,
+            "d_model": tr.d_model,
+            "n_q_heads": tr.n_q_heads,
+            "n_kv_heads": tr.n_kv_heads,
+            "d_head": tr.d_head,
+            "d_ff": tr.d_ff,
+            "vocab": tr.vocab,
+            "eval_sequences": tr.eval_sequences,
+            "eval_seq_len": tr.eval_seq_len,
+            "total_quantized_weights": tr.total_quantized_weights,
+            "fp64_ref_ppl": tr.fp64_ref_ppl,
+            "raw_kv_kurtosis": tr.raw_kv_kurtosis,
+            "hadamard_kv_kurtosis": tr.hadamard_kv_kurtosis,
+            "raw_weight_kurtosis": tr.raw_weight_kurtosis,
+            "hadamard_weight_kurtosis": tr.hadamard_weight_kurtosis,
+            "d4_shells": tr.d4_shells.iter().map(|&(b, k, cnt)| json!({
+                "bits": b, "max_k": k, "count": cnt
+            })).collect::<Vec<_>>(),
+            "e8_shells": tr.e8_shells.iter().map(|&(b, k, cnt)| json!({
+                "bits": b, "max_k": k, "count": cnt
+            })).collect::<Vec<_>>(),
+            "rows": tr.rows.iter().map(|r| json!({
+                "method": r.method,
+                "bits": r.bits,
+                "next_token_ppl": r.next_token_ppl,
+                "ppl_ratio_vs_fp64": r.ppl_ratio_vs_fp64,
+                "kl_ppl_proxy": r.kl_ppl_proxy,
+                "mean_kv_mse": r.mean_kv_mse,
+                "mean_weight_mse": r.mean_weight_mse,
+                "final_hidden_rel_l2": r.final_hidden_rel_l2,
+                "top1_agreement": r.top1_agreement,
+            })).collect::<Vec<_>>(),
+            "kernels": tr.kernels.iter().map(|k| json!({
+                "kernel": k.kernel,
+                "category": k.category,
+                "bits": k.bits,
+                "weights_millions": k.weights_millions,
+                "elapsed_ms": k.elapsed_ms,
+                "m_weights_per_sec": k.m_weights_per_sec,
+            })).collect::<Vec<_>>(),
+            "codec_audit": {
+                "simd_backend": ca.simd_backend,
+                "simd_exact_matches": ca.simd_exact_matches,
+                "simd_total_tested": ca.simd_total_tested,
+                "lut_2bit_entries": ca.lut_2bit_entries,
+                "lut_2bit_bytes": ca.lut_2bit_bytes,
+                "lut_2bit_roundtrip_exact": ca.lut_2bit_roundtrip_exact,
+                "dp_table_bytes": ca.dp_table_bytes,
+                "dp_2bit_count": ca.dp_2bit_count,
+                "dp_3bit_count": ca.dp_3bit_count,
+                "dp_4bit_count": ca.dp_4bit_count,
+                "dp_roundtrip_tested": ca.dp_roundtrip_tested,
+                "dp_roundtrip_exact": ca.dp_roundtrip_exact,
+                "voronoi_m4_bijection_exact": ca.voronoi_m4_bijection_exact,
+                "voronoi_m4_total": ca.voronoi_m4_total,
+                "voronoi_m8_tested": ca.voronoi_m8_tested,
+                "voronoi_m8_exact": ca.voronoi_m8_exact,
+                "voronoi_m16_tested": ca.voronoi_m16_tested,
+                "voronoi_m16_exact": ca.voronoi_m16_exact,
+            },
+        },
+        "lattice_estimator": {
+            "phi729_ntt_primes": la.phi729_ntt_primes.iter().map(|&(bits, tgt, p)| json!({
+                "log2_target": bits,
+                "target_pow2": tgt,
+                "nearest_ntt_prime": p,
+                "mod_1458": p % 1458,
+            })).collect::<Vec<_>>(),
+            "nist_calibrations": la.nist_calibrations.iter().map(audit_to_json).collect::<Vec<_>>(),
+            "tower_audit": la.tower_audit.iter().map(audit_to_json).collect::<Vec<_>>(),
+            "phi729_sweep": la.phi729_sweep.iter().map(audit_to_json).collect::<Vec<_>>(),
+            "unconstrained_m_sensitivity": la.unconstrained_m_sensitivity.iter().map(|r| json!({
+                "label": r.label,
+                "n_sec": r.n_sec,
+                "m_max_kn": r.m_max_kn,
+                "primal_beta_kn": r.primal_beta_kn,
+                "dual_beta_kn": r.dual_beta_kn,
+                "best_beta_kn": r.best_beta_kn,
+                "m_max_unconstrained": r.m_max_unconstrained,
+                "primal_beta_unc": r.primal_beta_unc,
+                "primal_opt_m_unc": r.primal_opt_m_unc,
+                "dual_beta_unc": r.dual_beta_unc,
+                "dual_opt_m_unc": r.dual_opt_m_unc,
+                "best_beta_unc": r.best_beta_unc,
+                "delta_beta": r.delta_beta,
+            })).collect::<Vec<_>>(),
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("JSON serialization failed")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let out_path = args
-        .iter()
-        .position(|a| a == "--out")
-        .and_then(|i| args.get(i + 1))
-        .map(|s| s.as_str())
-        .unwrap_or("results-full.json");
+    // Supports `--mode smoke|full`, `--smoke`, `--full`, and `--out <path>`.
+    let cli = RunArgs::parse();
+    let out_path = cli.out.unwrap_or_else(|| "results-full.json".to_string());
 
     let t0 = Instant::now();
     let calib = build_lattice_calib();
@@ -3315,7 +3195,7 @@ fn main() {
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1e3;
 
     let json = serialize_results(&tr, &la, elapsed_ms);
-    fs::write(out_path, &json).expect("failed to write results JSON");
+    fs::write(&out_path, &json).expect("failed to write results JSON");
 
     println!("=== 4-LAYER CAUSAL TRANSFORMER (RoPE + GQA + SwiGLU) QUANTIZATION ===");
     println!(

@@ -41,6 +41,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1950,8 +1951,8 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
     assert(foundHeadlines.includes(name), `Missing expected headline theorem: ${name}`)
   }
 
-  // Zero-dep Cargo.toml & zero-PRNG Rust audit
-  assert(!/\[dependencies\]/.test(cargoRaw), 'Cargo.toml must have zero external dependencies')
+  // Curated-dep Cargo.toml & zero-PRNG Rust audit
+  assertCuratedRustCargoToml(cargoRaw, 'unified-link-bell-qca-rust/Cargo.toml')
   for (const prngToken of ['rand::', 'StdRng', 'SmallRng', 'xorshift', 'splitmix', 'lcg_']) {
     assert(!rustRaw.toLowerCase().includes(prngToken.toLowerCase()), `Forbidden PRNG token ${prngToken} in Rust`)
   }
@@ -1997,9 +1998,9 @@ function gate6LeanCargoPrngAndHygiene(rawArtifact: string, artifactPath: string)
   recordGate(
     'ULB-G6',
     'Tier A',
-    'Lean 4 Static Audit (6 ASCII Theorems, 0 if_pos/if_neg), Zero-Dep/Zero-PRNG Rust & Hygiene Scan',
+    'Lean 4 Static Audit (6 ASCII Theorems, 0 if_pos/if_neg), Curated-Dep/Zero-PRNG Rust & Hygiene Scan',
     true,
-    `6/6 ASCII headline theorems (thm_ulb_*), ${reqImports.length}/${reqImports.length} required Vibe imports, 4/4 explicit Eberhard defs, 0 forbidden Lean constructs, 0 if_pos/if_neg, 0 Cargo deps, 0 PRNGs, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
+    `6/6 ASCII headline theorems (thm_ulb_*), ${reqImports.length}/${reqImports.length} required Vibe imports, 4/4 explicit Eberhard defs, 0 forbidden Lean constructs, 0 if_pos/if_neg, curated Cargo deps, 0 PRNGs, 0 hygiene leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files)`,
     t0,
   )
 }

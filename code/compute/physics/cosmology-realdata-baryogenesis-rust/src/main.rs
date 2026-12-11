@@ -1,10 +1,18 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::json::to_pretty_json_deterministic;
+use base::linalg::solve_linear_real;
+use clap::Parser;
+use nalgebra::DMatrix;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::Value as JsonVal;
 use std::f64::consts::PI;
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -32,50 +40,15 @@ fn planck_2018_la_target() -> f64 {
     PI / PLANCK_2018_THETA_STAR
 }
 
-// =================================================================================================
-// FAIL-CLOSED JSON FORMATTING HELPERS (ZERO NaN / ZERO Infinity / ZERO -0.0)
-// =================================================================================================
-
-fn fmt_f64(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output");
-    let v = if x.abs() < 1e-15 { 0.0 } else { x };
-    if v == 0.0 {
-        return "0.0".to_string();
-    }
-    let s = format!("{:.*}", prec, v);
-    if s.starts_with('-') && s[1..].bytes().all(|b| b == b'0' || b == b'.') {
-        "0.0".to_string()
-    } else {
-        s
-    }
+trait JsonReq {
+    fn req(&self, key: &str) -> &JsonVal;
+    fn req_arr(&self) -> &[JsonVal];
+    fn req_f64(&self) -> f64;
+    fn req_str(&self) -> &str;
 }
 
-fn fmt_sci(x: f64, prec: usize) -> String {
-    assert!(x.is_finite(), "non-finite f64 in scientific JSON output");
-    if x == 0.0 {
-        return "0.0".to_string();
-    }
-    let s = format!("{:.*e}", prec, x);
-    if s.starts_with("-0.") && x == 0.0 {
-        "0.0".to_string()
-    } else {
-        s
-    }
-}
-
-fn json_escape(s: &str) -> String {
-    let mut out = String::with_capacity(s.len());
-    for ch in s.chars() {
-        match ch {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '\n' => out.push_str("\\n"),
-            _ => out.push(ch),
-        }
-    }
-    out
-}
-
+/// Checks whether serialized JSON contains an actual negative-zero numeric token (e.g. `-0.0`),
+/// without false-matching valid negative decimals such as `-0.0123`.
 fn has_negative_zero_token(json: &str) -> bool {
     let bytes = json.as_bytes();
     let n = bytes.len();
@@ -118,208 +91,19 @@ fn has_negative_zero_token(json: &str) -> bool {
     false
 }
 
-// =================================================================================================
-// ZERO-DEPENDENCY JSON PARSER FOR REAL PUBLIC COSMOLOGY DATA BUNDLE
-// =================================================================================================
-
-#[derive(Clone, Debug)]
-enum JsonVal {
-    Null,
-    Bool,
-    Num(f64),
-    Str(String),
-    Arr(Vec<JsonVal>),
-    Obj(Vec<(String, JsonVal)>),
-}
-
-impl JsonVal {
-    fn as_obj(&self) -> &[(String, JsonVal)] {
-        match self {
-            JsonVal::Obj(v) => v,
-            _ => panic!("expected JSON object"),
-        }
+impl JsonReq for JsonVal {
+    fn req(&self, key: &str) -> &JsonVal {
+        self.get(key)
+            .unwrap_or_else(|| panic!("missing JSON key: {}", key))
     }
-
-    fn as_arr(&self) -> &[JsonVal] {
-        match self {
-            JsonVal::Arr(v) => v,
-            _ => panic!("expected JSON array"),
-        }
+    fn req_arr(&self) -> &[JsonVal] {
+        self.as_array().expect("expected JSON array")
     }
-
-    fn as_f64(&self) -> f64 {
-        match self {
-            JsonVal::Num(x) => *x,
-            _ => panic!("expected JSON number"),
-        }
+    fn req_f64(&self) -> f64 {
+        self.as_f64().expect("expected JSON number")
     }
-
-    fn as_str(&self) -> &str {
-        match self {
-            JsonVal::Str(s) => s,
-            _ => panic!("expected JSON string"),
-        }
-    }
-
-    fn get(&self, key: &str) -> &JsonVal {
-        for (k, v) in self.as_obj() {
-            if k == key {
-                return v;
-            }
-        }
-        panic!("missing JSON key: {}", key);
-    }
-}
-
-struct JsonParser<'a> {
-    bytes: &'a [u8],
-    pos: usize,
-}
-
-impl<'a> JsonParser<'a> {
-    fn new(src: &'a str) -> Self {
-        Self {
-            bytes: src.as_bytes(),
-            pos: 0,
-        }
-    }
-
-    fn skip_ws(&mut self) {
-        while self.pos < self.bytes.len()
-            && matches!(self.bytes[self.pos], b' ' | b'\n' | b'\r' | b'\t')
-        {
-            self.pos += 1;
-        }
-    }
-
-    fn peek(&self) -> Option<u8> {
-        self.bytes.get(self.pos).copied()
-    }
-
-    fn parse_val(&mut self) -> JsonVal {
-        self.skip_ws();
-        match self.peek().expect("unexpected EOF in JSON") {
-            b'{' => self.parse_obj(),
-            b'[' => self.parse_arr(),
-            b'"' => JsonVal::Str(self.parse_str()),
-            b't' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"true");
-                self.pos += 4;
-                JsonVal::Bool
-            }
-            b'f' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 5], b"false");
-                self.pos += 5;
-                JsonVal::Bool
-            }
-            b'n' => {
-                assert_eq!(&self.bytes[self.pos..self.pos + 4], b"null");
-                self.pos += 4;
-                JsonVal::Null
-            }
-            _ => JsonVal::Num(self.parse_num()),
-        }
-    }
-
-    fn parse_str(&mut self) -> String {
-        assert_eq!(self.bytes[self.pos], b'"');
-        self.pos += 1;
-        let mut out = String::new();
-        while self.pos < self.bytes.len() {
-            let b = self.bytes[self.pos];
-            self.pos += 1;
-            if b == b'"' {
-                return out;
-            }
-            if b == b'\\' {
-                let esc = self.bytes[self.pos];
-                self.pos += 1;
-                match esc {
-                    b'"' => out.push('"'),
-                    b'\\' => out.push('\\'),
-                    b'/' => out.push('/'),
-                    b'n' => out.push('\n'),
-                    b'r' => out.push('\r'),
-                    b't' => out.push('\t'),
-                    _ => panic!("unsupported JSON escape"),
-                }
-            } else {
-                out.push(b as char);
-            }
-        }
-        panic!("unterminated JSON string");
-    }
-
-    fn parse_num(&mut self) -> f64 {
-        let start = self.pos;
-        if self.peek() == Some(b'-') {
-            self.pos += 1;
-        }
-        while let Some(b) = self.peek() {
-            if b.is_ascii_digit() || matches!(b, b'.' | b'e' | b'E' | b'+' | b'-') {
-                self.pos += 1;
-            } else {
-                break;
-            }
-        }
-        let s = std::str::from_utf8(&self.bytes[start..self.pos]).expect("utf8 number");
-        let val: f64 = s.parse().expect("valid f64 number");
-        assert!(val.is_finite(), "non-finite input JSON number");
-        val
-    }
-
-    fn parse_arr(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'[');
-        self.pos += 1;
-        let mut items = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b']') {
-            self.pos += 1;
-            return JsonVal::Arr(items);
-        }
-        loop {
-            items.push(self.parse_val());
-            self.skip_ws();
-            match self.peek().expect("EOF in array") {
-                b',' => self.pos += 1,
-                b']' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte {} in array", c as char),
-            }
-        }
-        JsonVal::Arr(items)
-    }
-
-    fn parse_obj(&mut self) -> JsonVal {
-        assert_eq!(self.bytes[self.pos], b'{');
-        self.pos += 1;
-        let mut pairs = Vec::new();
-        self.skip_ws();
-        if self.peek() == Some(b'}') {
-            self.pos += 1;
-            return JsonVal::Obj(pairs);
-        }
-        loop {
-            self.skip_ws();
-            let k = self.parse_str();
-            self.skip_ws();
-            assert_eq!(self.bytes[self.pos], b':');
-            self.pos += 1;
-            let v = self.parse_val();
-            pairs.push((k, v));
-            self.skip_ws();
-            match self.peek().expect("EOF in object") {
-                b',' => self.pos += 1,
-                b'}' => {
-                    self.pos += 1;
-                    break;
-                }
-                c => panic!("unexpected byte {} in object", c as char),
-            }
-        }
-        JsonVal::Obj(pairs)
+    fn req_str(&self) -> &str {
+        self.as_str().expect("expected JSON string")
     }
 }
 
@@ -373,78 +157,77 @@ fn load_public_bundle(path: &Path) -> PublicCosmoBundle {
     let text = fs::read_to_string(path).unwrap_or_else(|e| {
         panic!("failed to read public cosmology bundle {:?}: {}", path, e);
     });
-    let mut parser = JsonParser::new(&text);
-    let root = parser.parse_val();
-    let prov = root.get("provenance");
+    let root: JsonVal = serde_json::from_str(&text).expect("invalid cosmology bundle JSON");
+    let prov = root.req("provenance");
     let planck_binned_sha256 = prov
-        .get("planck_2018_pr3_tt_binned")
-        .get("sha256")
-        .as_str()
+        .req("planck_2018_pr3_tt_binned")
+        .req("sha256")
+        .req_str()
         .to_string();
     let planck_theory_sha256 = prov
-        .get("planck_2018_pr3_theory")
-        .get("sha256")
-        .as_str()
+        .req("planck_2018_pr3_theory")
+        .req("sha256")
+        .req_str()
         .to_string();
     let desi_mean_sha256 = prov
-        .get("desi_dr2_2025_mean")
-        .get("sha256")
-        .as_str()
+        .req("desi_dr2_2025_mean")
+        .req("sha256")
+        .req_str()
         .to_string();
     let desi_cov_sha256 = prov
-        .get("desi_dr2_2025_cov")
-        .get("sha256")
-        .as_str()
+        .req("desi_dr2_2025_cov")
+        .req("sha256")
+        .req_str()
         .to_string();
     let lz_si_sha256 = prov
-        .get("lz_2024_si_exclusion")
-        .get("sha256")
-        .as_str()
+        .req("lz_2024_si_exclusion")
+        .req("sha256")
+        .req_str()
         .to_string();
 
-    let planck_sec = root.get("planck_2018_pr3_tt");
+    let planck_sec = root.req("planck_2018_pr3_tt");
     let planck_bins: Vec<PlanckBin> = planck_sec
-        .get("bins")
-        .as_arr()
+        .req("bins")
+        .req_arr()
         .iter()
         .map(|b| PlanckBin {
-            ell_eff: b.get("ell_eff").as_f64(),
-            d_ell_obs: b.get("d_ell_obs").as_f64(),
-            sigma_sym: b.get("sigma_sym").as_f64(),
-            d_ell_lcdm: b.get("d_ell_lcdm").as_f64(),
+            ell_eff: b.req("ell_eff").req_f64(),
+            d_ell_obs: b.req("d_ell_obs").req_f64(),
+            sigma_sym: b.req("sigma_sym").req_f64(),
+            d_ell_lcdm: b.req("d_ell_lcdm").req_f64(),
         })
         .collect();
     assert_eq!(planck_bins.len(), 83, "expected 83 Planck 2018 PR3 bins");
 
-    let env_arr = planck_sec.get("theory_envelope_uk2").as_arr();
+    let env_arr = planck_sec.req("theory_envelope_uk2").req_arr();
     let theory_envelope_tt: Vec<(f64, f64)> = env_arr
         .iter()
-        .map(|row| (row.get("ell").as_f64(), row.get("d_ell_tt_uk2").as_f64()))
+        .map(|row| (row.req("ell").req_f64(), row.req("d_ell_tt_uk2").req_f64()))
         .collect();
     let theory_envelope_ee: Vec<(f64, f64)> = env_arr
         .iter()
-        .map(|row| (row.get("ell").as_f64(), row.get("d_ell_ee_uk2").as_f64()))
+        .map(|row| (row.req("ell").req_f64(), row.req("d_ell_ee_uk2").req_f64()))
         .collect();
     assert!(
         theory_envelope_ee.iter().all(|&(_, v)| v > 0.0),
         "all Planck theory EE envelope points must be strictly positive"
     );
 
-    let desi_sec = root.get("desi_dr2_2025_bao");
+    let desi_sec = root.req("desi_dr2_2025_bao");
     let desi_rows: Vec<DesiRow> = desi_sec
-        .get("rows")
-        .as_arr()
+        .req("rows")
+        .req_arr()
         .iter()
         .map(|r| {
-            let qty = match r.get("quantity").as_str() {
+            let qty = match r.req("quantity").req_str() {
                 "DV_over_rs" => BaoQuantity::DvOverRs,
                 "DM_over_rs" => BaoQuantity::DmOverRs,
                 "DH_over_rs" => BaoQuantity::DhOverRs,
                 other => panic!("unexpected DESI quantity {}", other),
             };
             DesiRow {
-                z: r.get("z").as_f64(),
-                value: r.get("value").as_f64(),
+                z: r.req("z").req_f64(),
+                value: r.req("value").req_f64(),
                 qty,
             }
         })
@@ -452,57 +235,57 @@ fn load_public_bundle(path: &Path) -> PublicCosmoBundle {
     assert_eq!(desi_rows.len(), 13, "expected 13 DESI DR2 rows");
 
     let mut desi_cov = [[0.0_f64; 13]; 13];
-    let cov_arr = desi_sec.get("covariance").as_arr();
+    let cov_arr = desi_sec.req("covariance").req_arr();
     assert_eq!(cov_arr.len(), 13);
     for (i, row) in cov_arr.iter().enumerate() {
-        let cols = row.as_arr();
+        let cols = row.req_arr();
         assert_eq!(cols.len(), 13);
         for (j, val) in cols.iter().enumerate() {
-            desi_cov[i][j] = val.as_f64();
+            desi_cov[i][j] = val.req_f64();
         }
     }
 
-    let cmb_sec = root.get("planck_2018_compressed_cmb");
-    let mean_arr = cmb_sec.get("mean").as_arr();
-    let sig_arr = cmb_sec.get("sigma").as_arr();
-    let corr_arr = cmb_sec.get("correlation").as_arr();
+    let cmb_sec = root.req("planck_2018_compressed_cmb");
+    let mean_arr = cmb_sec.req("mean").req_arr();
+    let sig_arr = cmb_sec.req("sigma").req_arr();
+    let corr_arr = cmb_sec.req("correlation").req_arr();
     let planck_cmb_mean = [
-        mean_arr[0].as_f64(),
-        mean_arr[1].as_f64(),
-        mean_arr[2].as_f64(),
+        mean_arr[0].req_f64(),
+        mean_arr[1].req_f64(),
+        mean_arr[2].req_f64(),
     ];
     let sigs = [
-        sig_arr[0].as_f64(),
-        sig_arr[1].as_f64(),
-        sig_arr[2].as_f64(),
+        sig_arr[0].req_f64(),
+        sig_arr[1].req_f64(),
+        sig_arr[2].req_f64(),
     ];
     let mut planck_cmb_cov = [[0.0_f64; 3]; 3];
     for i in 0..3 {
-        let row = corr_arr[i].as_arr();
+        let row = corr_arr[i].req_arr();
         for j in 0..3 {
-            planck_cmb_cov[i][j] = row[j].as_f64() * sigs[i] * sigs[j];
+            planck_cmb_cov[i][j] = row[j].req_f64() * sigs[i] * sigs[j];
         }
     }
-    let base_lcdm = cmb_sec.get("baseline_lcdm");
-    let planck_baseline_h0 = base_lcdm.get("h0_km_s_mpc").as_f64();
-    let planck_baseline_omega_m = base_lcdm.get("omega_m").as_f64();
-    let planck_baseline_omega_b_h2 = base_lcdm.get("omega_b_h2").as_f64();
-    let planck_omega_c_h2 = base_lcdm.get("omega_c_h2").as_f64();
-    let planck_eta_b = base_lcdm.get("eta_b").as_f64();
+    let base_lcdm = cmb_sec.req("baseline_lcdm");
+    let planck_baseline_h0 = base_lcdm.req("h0_km_s_mpc").req_f64();
+    let planck_baseline_omega_m = base_lcdm.req("omega_m").req_f64();
+    let planck_baseline_omega_b_h2 = base_lcdm.req("omega_b_h2").req_f64();
+    let planck_omega_c_h2 = base_lcdm.req("omega_c_h2").req_f64();
+    let planck_eta_b = base_lcdm.req("eta_b").req_f64();
 
-    let shoes_sec = root.get("shoes_2022_h0");
-    let shoes_h0 = shoes_sec.get("h0_km_s_mpc").as_f64();
-    let shoes_sigma = shoes_sec.get("sigma_km_s_mpc").as_f64();
+    let shoes_sec = root.req("shoes_2022_h0");
+    let shoes_h0 = shoes_sec.req("h0_km_s_mpc").req_f64();
+    let shoes_sigma = shoes_sec.req("sigma_km_s_mpc").req_f64();
 
-    let lz_sec = root.get("lz_2024_si_exclusion");
+    let lz_sec = root.req("lz_2024_si_exclusion");
     let lz_si_points: Vec<(f64, f64)> = lz_sec
-        .get("points")
-        .as_arr()
+        .req("points")
+        .req_arr()
         .iter()
         .map(|p| {
             (
-                p.get("m_dm_gev").as_f64(),
-                p.get("sigma_si_90cl_cm2").as_f64(),
+                p.req("m_dm_gev").req_f64(),
+                p.req("sigma_si_90cl_cm2").req_f64(),
             )
         })
         .collect();
@@ -553,72 +336,36 @@ fn find_default_bundle_path() -> PathBuf {
 // BASE DETERMINISTIC NUMERICAL KERNELS (64-PT GAUSS-LEGENDRE, CHOLESKY, LINEAR SOLVE, COMPLEX)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: Self = Self { re: 0.0, im: 0.0 };
-    const ONE: Self = Self { re: 1.0, im: 0.0 };
-
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
-    fn from_polar(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
+impl C64Ext for Complex64 {
+    #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
+    #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
+    #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    fn div(self, o: Self) -> Self {
-        let d = o.re * o.re + o.im * o.im;
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
+    #[inline]
     fn scale(self, s: f64) -> Self {
-        Self {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
+    #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -706,44 +453,7 @@ fn cholesky_quad_form<const N: usize>(l: &[[f64; N]; N], r: &[f64; N]) -> f64 {
 }
 
 fn solve_linear_system(a_in: &[f64], b_in: &[f64], n: usize) -> Vec<f64> {
-    let mut a = a_in.to_vec();
-    let mut b = b_in.to_vec();
-    for k in 0..n {
-        let mut piv = k;
-        let mut best = a[k * n + k].abs();
-        for i in (k + 1)..n {
-            let v = a[i * n + k].abs();
-            if v > best {
-                best = v;
-                piv = i;
-            }
-        }
-        if piv != k {
-            for j in k..n {
-                a.swap(k * n + j, piv * n + j);
-            }
-            b.swap(k, piv);
-        }
-        let diag = a[k * n + k];
-        assert!(diag.abs() > 1e-24, "singular dense linear system");
-        for i in (k + 1)..n {
-            let factor = a[i * n + k] / diag;
-            a[i * n + k] = 0.0;
-            for j in (k + 1)..n {
-                a[i * n + j] -= factor * a[k * n + j];
-            }
-            b[i] -= factor * b[k];
-        }
-    }
-    let mut x = vec![0.0_f64; n];
-    for i in (0..n).rev() {
-        let mut s = b[i];
-        for j in (i + 1)..n {
-            s -= a[i * n + j] * x[j];
-        }
-        x[i] = s / a[i * n + i];
-    }
-    x
+    solve_linear_real(n, a_in, b_in).expect("singular dense linear system")
 }
 
 /// Exact Steinberg cubic root lambda_ball solving x^3 - 21 x^2 + 51 x - 23 = 0.
@@ -781,7 +491,7 @@ fn log_interp_table(x: f64, pts: &[(f64, f64)]) -> f64 {
 // PILLAR 1: REAL PLANCK 2018 PR3 CMB MATCHED FILTER AT {3,4,3,4} OMEGA_LOG = 2.162338
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
+#[derive(Clone, Copy, Debug, Serialize)]
 struct GlsFit {
     a_cos: f64,
     a_sin: f64,
@@ -794,8 +504,11 @@ struct GlsFit {
     delta_chi2: f64,
     reduction_identity_err: f64,
     p_value_local: f64,
+    #[serde(skip_serializing)]
     g_cc: f64,
+    #[serde(skip_serializing)]
     g_cs: f64,
+    #[serde(skip_serializing)]
     g_ss: f64,
     gram_det: f64,
 }
@@ -942,7 +655,7 @@ fn gls_95cl_bounds(fit: &GlsFit, gl64: &GaussLegendre64) -> (f64, f64, f64) {
     )
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct LookElsewhereScan {
     n_frequencies: usize,
     omega_min: f64,
@@ -954,7 +667,7 @@ struct LookElsewhereScan {
     look_elsewhere_p_bonferroni: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CmbForecastRow {
     experiment: &'static str,
     ell_min: usize,
@@ -969,7 +682,7 @@ struct CmbForecastRow {
     projected_a_95_2dof_rayleigh: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Pillar1Result {
     lambda_ball: f64,
     steinberg_residual: f64,
@@ -977,6 +690,7 @@ struct Pillar1Result {
     ell_pivot: f64,
     planck_bin_count: usize,
     likelihood_note: &'static str,
+    #[serde(rename = "planck_fit_at_omega_log")]
     planck_fit: GlsFit,
     planck_a_95_1dof_onesided: f64,
     planck_a_95_2dof_rayleigh: f64,
@@ -1234,7 +948,7 @@ fn run_pillar1_planck_cmb(
 // PILLAR 2: PAST HYPOTHESIS & {3,4,3,4} HYPERBOLIC CUSP-TO-BULK LOW-ENTROPY ARROW
 // =================================================================================================
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CuspShellSample {
     radius: usize,
     ln_shell_count: f64,
@@ -1244,7 +958,7 @@ struct CuspShellSample {
     step_delta_s_max: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Pillar2Result {
     max_radius: usize,
     initial_shells_exact: [u64; 5],
@@ -1265,53 +979,15 @@ struct Pillar2Result {
 }
 
 fn invert_complex_matrix(mat: &[C64], n: usize) -> Vec<C64> {
-    let mut aug = vec![C64::ZERO; n * (2 * n)];
+    let m = DMatrix::from_row_slice(n, n, mat);
+    let inv = m.try_inverse().expect("singular complex matrix");
+    let mut out = Vec::with_capacity(n * n);
     for i in 0..n {
         for j in 0..n {
-            aug[i * (2 * n) + j] = mat[i * n + j];
-            if i == j {
-                aug[i * (2 * n) + (n + j)] = C64::ONE;
-            }
+            out.push(inv[(i, j)]);
         }
     }
-    for col in 0..n {
-        let mut piv = col;
-        let mut best = aug[col * (2 * n) + col].norm_sq();
-        for r in (col + 1)..n {
-            let v = aug[r * (2 * n) + col].norm_sq();
-            if v > best {
-                best = v;
-                piv = r;
-            }
-        }
-        assert!(best > 1e-24, "singular complex matrix");
-        if piv != col {
-            for j in 0..(2 * n) {
-                aug.swap(col * (2 * n) + j, piv * (2 * n) + j);
-            }
-        }
-        let diag = aug[col * (2 * n) + col];
-        for j in 0..(2 * n) {
-            aug[col * (2 * n) + j] = aug[col * (2 * n) + j].div(diag);
-        }
-        for r in 0..n {
-            if r == col {
-                continue;
-            }
-            let fac = aug[r * (2 * n) + col];
-            for j in 0..(2 * n) {
-                let sub = fac.mul(aug[col * (2 * n) + j]);
-                aug[r * (2 * n) + j] = aug[r * (2 * n) + j].sub(sub);
-            }
-        }
-    }
-    let mut inv = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        for j in 0..n {
-            inv[i * n + j] = aug[i * (2 * n) + (n + j)];
-        }
-    }
-    inv
+    out
 }
 
 fn mat_mul_c(a: &[C64], b: &[C64], n: usize) -> Vec<C64> {
@@ -2200,7 +1876,7 @@ fn check_local_stationarity<const D: usize, F: Fn(&[f64; D]) -> f64>(
     max_improve
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct PlanckBaselineCal {
     h0_km_s_mpc: f64,
     omega_m: f64,
@@ -2217,7 +1893,7 @@ struct PlanckBaselineCal {
     chi2_cmb: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CosmoModelSummary {
     name: &'static str,
     fit_objective: &'static str,
@@ -2250,7 +1926,7 @@ struct CosmoModelSummary {
     opt_max_local_improve: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct CplGridSummary {
     grid_points: usize,
     best_w0: f64,
@@ -2260,7 +1936,7 @@ struct CplGridSummary {
     prefers_w0_gt_minus1_and_wa_lt_0: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Pillar3Result {
     gl64_poly10_err: f64,
     desi_n_obs: usize,
@@ -3088,7 +2764,7 @@ fn inelastic_kinematics_xe131(m_dm: f64, delta_m_kev: f64) -> (f64, f64, f64) {
     (delta_crit_kev, v_min_star_km_s, eta)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DmBenchmarkRow {
     label: &'static str,
     m_dm_gev: f64,
@@ -3111,7 +2787,7 @@ struct DmBenchmarkRow {
     clears_lz2024_and_xlzd: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DisplacedVertexRow {
     m_dm_gev: f64,
     m_zp_gev: f64,
@@ -3131,7 +2807,7 @@ struct DisplacedVertexRow {
     detector_regime: &'static str,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct DmScanSummary {
     n_mass_points: usize,
     n_splitting_points: usize,
@@ -3144,7 +2820,7 @@ struct DmScanSummary {
     min_mzp_over_gbl_tev: f64,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Pillar4Result {
     lz2024_min_mass_gev: f64,
     lz2024_min_sigma_si_cm2: f64,
@@ -3502,7 +3178,7 @@ impl AbelianHiggsLattice {
         let v_sq = self.v * self.v;
         for n in 0..self.l {
             let np = (n + 1) % self.l;
-            let u = C64::from_polar(self.e * self.a * a_links[n]);
+            let u = C64::cis(self.e * self.a * a_links[n]);
             let diff = phi[np].sub(u.mul(phi[n]));
             let r_sq = phi[n].norm_sq();
             e_tot += inv_a * diff.norm_sq() + self.a * 0.25 * self.lam * (r_sq - v_sq).powi(2);
@@ -3540,7 +3216,7 @@ impl AbelianHiggsLattice {
         let v_sq = self.v * self.v;
         let mut u_links = [C64::ZERO; 64];
         for n in 0..self.l {
-            u_links[n] = C64::from_polar(self.e * self.a * a_links[n]);
+            u_links[n] = C64::cis(self.e * self.a * a_links[n]);
         }
         for n in 0..self.l {
             let np = (n + 1) % self.l;
@@ -3851,7 +3527,7 @@ impl AbelianHiggsLattice {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct SphaleronTempRow {
     t_over_esph: f64,
     temperature: f64,
@@ -4072,7 +3748,7 @@ fn fit_arrhenius_dw(rows: &[SphaleronTempRow]) -> (f64, f64) {
     (-slope, r2.clamp(0.0, 1.0))
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
 struct Pillar5Result {
     lattice_sites: usize,
     l_phys: f64,
@@ -4136,59 +3812,20 @@ fn run_pillar5_sphaleron_and_leptogenesis(
         lat.run_sub_barrier_plasmon_control(sub_barrier_e_over_esph, dt, burn_steps + meas_steps);
 
     let temp_ratios = [0.10_f64, 0.15, 0.25, 0.40, 0.70, 1.20];
-    let n_workers = thread::available_parallelism()
-        .map(|n| n.get().min(8))
-        .unwrap_or(4);
-
     let mut active_rows = Vec::with_capacity(temp_ratios.len());
     let mut global_max_gauss = g_vac.max(sb_gauss);
     let mut global_max_drift = e_vac.max(sb_drift);
 
     for &ratio in &temp_ratios {
         let temp = ratio * e_sph;
-        let chunk = (n_traj + n_workers - 1) / n_workers;
-        let partial: Vec<(f64, f64, f64, f64, f64, f64)> = thread::scope(|s| {
-            let mut handles = Vec::new();
-            for w in 0..n_workers {
-                let start = w * chunk;
-                let end = (start + chunk).min(n_traj);
-                if start >= end {
-                    continue;
-                }
-                let lat_ref = &lat;
-                let primes_ref = &primes;
-                handles.push(s.spawn(move || {
-                    let mut sum_sq = 0.0_f64;
-                    let mut sum_nw = 0.0_f64;
-                    let mut sum_tkin = 0.0_f64;
-                    let mut sum_phi2 = 0.0_f64;
-                    let mut mg = 0.0_f64;
-                    let mut me = 0.0_f64;
-                    for traj in start..end {
-                        let (sq, nw, g, e, tkin, phi2) = lat_ref.run_trajectory(
-                            temp,
-                            traj,
-                            primes_ref,
-                            dt,
-                            burn_steps,
-                            meas_steps,
-                        );
-                        sum_sq += sq;
-                        sum_nw += nw;
-                        sum_tkin += tkin;
-                        sum_phi2 += phi2;
-                        if g > mg {
-                            mg = g;
-                        }
-                        if e > me {
-                            me = e;
-                        }
-                    }
-                    (sum_sq, sum_nw, mg, me, sum_tkin, sum_phi2)
-                }));
-            }
-            handles.into_iter().map(|h| h.join().unwrap()).collect()
-        });
+        let partial: Vec<(f64, f64, f64, f64, f64, f64)> = (0..n_traj)
+            .into_par_iter()
+            .map(|traj| {
+                let (sq, nw, g, e, tkin, phi2) =
+                    lat.run_trajectory(temp, traj, &primes, dt, burn_steps, meas_steps);
+                (sq, nw, g, e, tkin, phi2)
+            })
+            .collect();
 
         let mut total_sq = 0.0_f64;
         let mut total_nw = 0.0_f64;
@@ -4330,30 +3967,26 @@ fn run_pillar5_sphaleron_and_leptogenesis(
 // JSON SERIALIZATION
 // =================================================================================================
 
-fn serialize_sphaleron_rows(rows: &[SphaleronTempRow], indent: &str) -> String {
-    let mut out = String::from("[\n");
-    for (idx, r) in rows.iter().enumerate() {
-        let comma = if idx + 1 < rows.len() { "," } else { "" };
-        out.push_str(&format!(
-            "{}  {{\"t_over_esph\": {}, \"temperature\": {}, \"n_trajectories\": {}, \"mean_delta_ncs_sq\": {}, \"diffusion_rate_d_cs\": {}, \"mean_delta_nw_sq\": {}, \"topological_rate_d_w\": {}, \"mean_t_kin_over_t\": {}, \"mean_phi_sq\": {}, \"max_gauss_err\": {}, \"max_energy_drift\": {}}}{}\n",
-            indent,
-            fmt_f64(r.t_over_esph, 4),
-            fmt_f64(r.temperature, 6),
-            r.n_trajectories,
-            fmt_sci(r.mean_delta_ncs_sq, 6),
-            fmt_sci(r.diffusion_rate_d_cs, 6),
-            fmt_sci(r.mean_delta_nw_sq, 6),
-            fmt_sci(r.topological_rate_d_w, 6),
-            fmt_f64(r.mean_t_kin_over_t, 5),
-            fmt_f64(r.mean_phi_sq, 5),
-            fmt_sci(r.max_gauss_err, 4),
-            fmt_sci(r.max_energy_drift, 4),
-            comma
-        ));
-    }
-    out.push_str(indent);
-    out.push(']');
-    out
+#[derive(Serialize)]
+struct DataProvenance<'a> {
+    planck_2018_pr3_tt_binned_sha256: &'a str,
+    planck_2018_pr3_theory_sha256: &'a str,
+    desi_dr2_2025_mean_sha256: &'a str,
+    desi_dr2_2025_cov_sha256: &'a str,
+    lz_2024_si_exclusion_sha256: &'a str,
+}
+
+#[derive(Serialize)]
+struct FullCosmoReport<'a> {
+    engine: &'static str,
+    mode: &'a str,
+    wall_seconds: f64,
+    data_provenance: DataProvenance<'a>,
+    pillar1_planck2018_cmb_log_periodic: &'a Pillar1Result,
+    pillar2_past_hypothesis_cusp_arrow: &'a Pillar2Result,
+    pillar3_desi_dr2_planck_shoes: &'a Pillar3Result,
+    pillar4_dark_matter_lz2024_and_displaced_vertices: &'a Pillar4Result,
+    pillar5_lattice_sphaleron_and_leptogenesis: &'a Pillar5Result,
 }
 
 fn serialize_results(
@@ -4366,622 +3999,64 @@ fn serialize_results(
     p4: &Pillar4Result,
     p5: &Pillar5Result,
 ) -> String {
-    let mut s = String::with_capacity(32_768);
-    s.push_str("{\n");
-    s.push_str("  \"engine\": \"cosmology-realdata-baryogenesis-rust\",\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", json_escape(mode)));
-    s.push_str(&format!("  \"wall_seconds\": {},\n", fmt_f64(wall_s, 4)));
-    s.push_str("  \"data_provenance\": {\n");
-    s.push_str(&format!(
-        "    \"planck_2018_pr3_tt_binned_sha256\": \"{}\",\n",
-        json_escape(&bundle.planck_binned_sha256)
-    ));
-    s.push_str(&format!(
-        "    \"planck_2018_pr3_theory_sha256\": \"{}\",\n",
-        json_escape(&bundle.planck_theory_sha256)
-    ));
-    s.push_str(&format!(
-        "    \"desi_dr2_2025_mean_sha256\": \"{}\",\n",
-        json_escape(&bundle.desi_mean_sha256)
-    ));
-    s.push_str(&format!(
-        "    \"desi_dr2_2025_cov_sha256\": \"{}\",\n",
-        json_escape(&bundle.desi_cov_sha256)
-    ));
-    s.push_str(&format!(
-        "    \"lz_2024_si_exclusion_sha256\": \"{}\"\n",
-        json_escape(&bundle.lz_si_sha256)
-    ));
-    s.push_str("  },\n");
-
-    // Pillar 1
-    s.push_str("  \"pillar1_planck2018_cmb_log_periodic\": {\n");
-    s.push_str(&format!("    \"lambda_ball\": {},\n", fmt_f64(p1.lambda_ball, 12)));
-    s.push_str(&format!(
-        "    \"steinberg_residual\": {},\n",
-        fmt_sci(p1.steinberg_residual, 4)
-    ));
-    s.push_str(&format!(
-        "    \"omega_log_exact\": {},\n",
-        fmt_f64(p1.omega_log_exact, 12)
-    ));
-    s.push_str(&format!("    \"ell_pivot\": {},\n", fmt_f64(p1.ell_pivot, 2)));
-    s.push_str(&format!("    \"planck_bin_count\": {},\n", p1.planck_bin_count));
-    s.push_str(&format!(
-        "    \"likelihood_note\": \"{}\",\n",
-        json_escape(p1.likelihood_note)
-    ));
-    s.push_str("    \"planck_fit_at_omega_log\": {\n");
-    s.push_str(&format!("      \"a_cos\": {},\n", fmt_f64(p1.planck_fit.a_cos, 10)));
-    s.push_str(&format!("      \"a_sin\": {},\n", fmt_f64(p1.planck_fit.a_sin, 10)));
-    s.push_str(&format!("      \"a_hat\": {},\n", fmt_f64(p1.planck_fit.a_hat, 10)));
-    s.push_str(&format!(
-        "      \"angle_hat_rad\": {},\n",
-        fmt_f64(p1.planck_fit.angle_hat_rad, 8)
-    ));
-    s.push_str(&format!(
-        "      \"sigma_a_cos\": {},\n",
-        fmt_f64(p1.planck_fit.sigma_a_cos, 10)
-    ));
-    s.push_str(&format!(
-        "      \"sigma_a_sin\": {},\n",
-        fmt_f64(p1.planck_fit.sigma_a_sin, 10)
-    ));
-    s.push_str(&format!(
-        "      \"chi2_null\": {},\n",
-        fmt_f64(p1.planck_fit.chi2_null, 8)
-    ));
-    s.push_str(&format!(
-        "      \"chi2_fit\": {},\n",
-        fmt_f64(p1.planck_fit.chi2_fit, 8)
-    ));
-    s.push_str(&format!(
-        "      \"delta_chi2\": {},\n",
-        fmt_f64(p1.planck_fit.delta_chi2, 8)
-    ));
-    s.push_str(&format!(
-        "      \"reduction_identity_err\": {},\n",
-        fmt_sci(p1.planck_fit.reduction_identity_err, 4)
-    ));
-    s.push_str(&format!(
-        "      \"p_value_local\": {},\n",
-        fmt_f64(p1.planck_fit.p_value_local, 8)
-    ));
-    s.push_str(&format!(
-        "      \"gram_det\": {}\n",
-        fmt_sci(p1.planck_fit.gram_det, 6)
-    ));
-    s.push_str("    },\n");
-    s.push_str(&format!(
-        "    \"planck_a_95_1dof_onesided\": {},\n",
-        fmt_f64(p1.planck_a_95_1dof_onesided, 8)
-    ));
-    s.push_str(&format!(
-        "    \"planck_a_95_2dof_rayleigh\": {},\n",
-        fmt_f64(p1.planck_a_95_2dof_rayleigh, 8)
-    ));
-    s.push_str(&format!(
-        "    \"planck_a_95_bayesian_flat_polar\": {},\n",
-        fmt_f64(p1.planck_a_95_bayesian_flat_polar, 8)
-    ));
-    s.push_str(&format!(
-        "    \"pivot_invariance_err\": {},\n",
-        fmt_sci(p1.pivot_invariance_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"null_control_a_hat\": {},\n",
-        fmt_f64(p1.null_control_a_hat, 10)
-    ));
-    s.push_str(&format!(
-        "    \"null_control_delta_chi2\": {},\n",
-        fmt_f64(p1.null_control_delta_chi2, 10)
-    ));
-    s.push_str(&format!(
-        "    \"injection_a_true\": {},\n",
-        fmt_f64(p1.injection_a_true, 6)
-    ));
-    s.push_str(&format!(
-        "    \"injection_noiseless_a_hat\": {},\n",
-        fmt_f64(p1.injection_noiseless_a_hat, 10)
-    ));
-    s.push_str(&format!(
-        "    \"injection_noiseless_abs_err\": {},\n",
-        fmt_sci(p1.injection_noiseless_abs_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"injection_noiseless_delta_chi2\": {},\n",
-        fmt_f64(p1.injection_noiseless_delta_chi2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"injection_on_planck_a_hat\": {},\n",
-        fmt_f64(p1.injection_on_planck_a_hat, 8)
-    ));
-    s.push_str(&format!(
-        "    \"injection_on_planck_delta_chi2\": {},\n",
-        fmt_f64(p1.injection_on_planck_delta_chi2, 6)
-    ));
-    match &p1.look_elsewhere_scan {
-        None => s.push_str("    \"look_elsewhere_scan\": null,\n"),
-        Some(sc) => {
-            s.push_str("    \"look_elsewhere_scan\": {\n");
-            s.push_str(&format!("      \"n_frequencies\": {},\n", sc.n_frequencies));
-            s.push_str(&format!("      \"omega_min\": {},\n", fmt_f64(sc.omega_min, 4)));
-            s.push_str(&format!("      \"omega_max\": {},\n", fmt_f64(sc.omega_max, 4)));
-            s.push_str(&format!("      \"best_omega\": {},\n", fmt_f64(sc.best_omega, 6)));
-            s.push_str(&format!("      \"best_a_hat\": {},\n", fmt_f64(sc.best_a_hat, 8)));
-            s.push_str(&format!(
-                "      \"max_delta_chi2\": {},\n",
-                fmt_f64(sc.max_delta_chi2, 6)
-            ));
-            s.push_str(&format!(
-                "      \"min_local_p_value\": {},\n",
-                fmt_f64(sc.min_local_p_value, 8)
-            ));
-            s.push_str(&format!(
-                "      \"look_elsewhere_p_bonferroni\": {}\n",
-                fmt_f64(sc.look_elsewhere_p_bonferroni, 8)
-            ));
-            s.push_str("    },\n");
-        }
-    }
-    s.push_str("    \"forecasts\": [\n");
-    for (idx, f) in p1.forecasts.iter().enumerate() {
-        let comma = if idx + 1 < p1.forecasts.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"experiment\": \"{}\", \"ell_min\": {}, \"ell_max\": {}, \"f_sky\": {}, \"sigma_t_uk_arcmin\": {}, \"theta_fwhm_arcmin\": {}, \"include_ee\": {}, \"ee_fisher_fraction\": {}, \"sigma_a_log\": {}, \"projected_a_95_1dof_onesided\": {}, \"projected_a_95_2dof_rayleigh\": {}}}{}\n",
-            json_escape(f.experiment),
-            f.ell_min,
-            f.ell_max,
-            fmt_f64(f.f_sky, 3),
-            fmt_f64(f.sigma_t_uk_arcmin, 2),
-            fmt_f64(f.theta_fwhm_arcmin, 2),
-            f.include_ee,
-            fmt_f64(f.ee_fisher_fraction, 6),
-            fmt_f64(f.sigma_a_log, 8),
-            fmt_f64(f.projected_a_95_1dof_onesided, 8),
-            fmt_f64(f.projected_a_95_2dof_rayleigh, 8),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Pillar 2
-    s.push_str("  \"pillar2_past_hypothesis_cusp_arrow\": {\n");
-    s.push_str(&format!("    \"max_radius\": {},\n", p2.max_radius));
-    s.push_str(&format!(
-        "    \"initial_shells_exact\": [{}, {}, {}, {}, {}],\n",
-        p2.initial_shells_exact[0],
-        p2.initial_shells_exact[1],
-        p2.initial_shells_exact[2],
-        p2.initial_shells_exact[3],
-        p2.initial_shells_exact[4]
-    ));
-    s.push_str(&format!("    \"s_max_r0\": {},\n", fmt_f64(p2.s_max_r0, 10)));
-    s.push_str(&format!("    \"s_max_r100\": {},\n", fmt_f64(p2.s_max_r100, 8)));
-    s.push_str(&format!(
-        "    \"asymptotic_ln_lambda_ball\": {},\n",
-        fmt_f64(p2.asymptotic_ln_lambda_ball, 10)
-    ));
-    s.push_str(&format!(
-        "    \"asymptotic_step_s_max\": {},\n",
-        fmt_f64(p2.asymptotic_step_s_max, 10)
-    ));
-    s.push_str(&format!(
-        "    \"step_r99_to_r100_ln_shell\": {},\n",
-        fmt_f64(p2.step_r99_to_r100_ln_shell, 12)
-    ));
-    s.push_str(&format!(
-        "    \"step_convergence_err\": {},\n",
-        fmt_sci(p2.step_convergence_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"min_step_r_ge_1\": {},\n",
-        fmt_f64(p2.min_step_r_ge_1, 10)
-    ));
-    s.push_str(&format!(
-        "    \"ln_18_lower_bound\": {},\n",
-        fmt_f64(p2.ln_18_lower_bound, 10)
-    ));
-    s.push_str(&format!(
-        "    \"strictly_monotone_all_r\": {},\n",
-        p2.strictly_monotone_all_r
-    ));
-    s.push_str(&format!("    \"unitary_dim\": {},\n", p2.unitary_dim));
-    s.push_str(&format!(
-        "    \"unitary_dagger_u_err\": {},\n",
-        fmt_sci(p2.unitary_dagger_u_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"unitary_inv_u_err\": {},\n",
-        fmt_sci(p2.unitary_inv_u_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"unitary_inv_vs_dagger_err\": {},\n",
-        fmt_sci(p2.unitary_inv_vs_dagger_err, 4)
-    ));
-    s.push_str("    \"samples\": [\n");
-    for (idx, row) in p2.samples.iter().enumerate() {
-        let comma = if idx + 1 < p2.samples.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"radius\": {}, \"ln_shell_count\": {}, \"ln_ball_volume\": {}, \"s_max_ln3\": {}, \"step_delta_ln_shell\": {}, \"step_delta_s_max\": {}}}{}\n",
-            row.radius,
-            fmt_f64(row.ln_shell_count, 8),
-            fmt_f64(row.ln_ball_volume, 8),
-            fmt_f64(row.s_max_ln3, 8),
-            fmt_f64(row.step_delta_ln_shell, 8),
-            fmt_f64(row.step_delta_s_max, 8),
-            comma
-        ));
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Pillar 3
-    s.push_str("  \"pillar3_desi_dr2_planck_shoes\": {\n");
-    s.push_str(&format!(
-        "    \"gl64_poly10_err\": {},\n",
-        fmt_sci(p3.gl64_poly10_err, 4)
-    ));
-    s.push_str(&format!("    \"desi_n_obs\": {},\n", p3.desi_n_obs));
-    s.push_str(&format!("    \"cmb_n_obs\": {},\n", p3.cmb_n_obs));
-    let cal = &p3.planck2018_baseline_calibration;
-    s.push_str("    \"planck2018_baseline_calibration\": {\n");
-    s.push_str(&format!("      \"h0_km_s_mpc\": {},\n", fmt_f64(cal.h0_km_s_mpc, 4)));
-    s.push_str(&format!("      \"omega_m\": {},\n", fmt_f64(cal.omega_m, 6)));
-    s.push_str(&format!("      \"omega_b_h2\": {},\n", fmt_f64(cal.omega_b_h2, 6)));
-    s.push_str(&format!("      \"omega_c_h2\": {},\n", fmt_f64(cal.omega_c_h2, 6)));
-    s.push_str(&format!("      \"z_star\": {},\n", fmt_f64(cal.z_star, 4)));
-    s.push_str(&format!("      \"z_drag\": {},\n", fmt_f64(cal.z_drag, 4)));
-    s.push_str(&format!("      \"r_star_mpc\": {},\n", fmt_f64(cal.r_star_mpc, 6)));
-    s.push_str(&format!("      \"r_d_mpc\": {},\n", fmt_f64(cal.r_d_mpc, 6)));
-    s.push_str(&format!("      \"cmb_r\": {},\n", fmt_f64(cal.cmb_r, 6)));
-    s.push_str(&format!("      \"cmb_la\": {},\n", fmt_f64(cal.cmb_la, 6)));
-    s.push_str(&format!(
-        "      \"cmb_la_target_planck2018\": {},\n",
-        fmt_f64(cal.cmb_la_target_planck2018, 6)
-    ));
-    s.push_str(&format!(
-        "      \"theta_star_100\": {},\n",
-        fmt_f64(cal.theta_star_100, 6)
-    ));
-    s.push_str(&format!("      \"chi2_cmb\": {}\n", fmt_f64(cal.chi2_cmb, 6)));
-    s.push_str("    },\n");
-    s.push_str("    \"models\": [\n");
-    for (idx, m) in p3.models.iter().enumerate() {
-        let comma = if idx + 1 < p3.models.len() { "," } else { "" };
-        let kg_str = match m.kg_continuity_err {
-            None => "null".to_string(),
-            Some(v) => fmt_sci(v, 4),
-        };
-        s.push_str(&format!(
-            "      {{\"name\": \"{}\", \"fit_objective\": \"{}\", \"k_params\": {}, \"n_obs_desi_cmb\": {}, \"h0_km_s_mpc\": {}, \"omega_m\": {}, \"omega_b_h2\": {}, \"omega_c_h2\": {}, \"omega_c_h2_planck_pull_sigma\": {}, \"r_d_mpc\": {}, \"r_star_mpc\": {}, \"cmb_r\": {}, \"cmb_la\": {}, \"dm_over_rd_z051\": {}, \"chi2_desi\": {}, \"chi2_cmb\": {}, \"chi2_desi_cmb\": {}, \"delta_chi2_vs_lcdm\": {}, \"aic_desi_cmb\": {}, \"bic_desi_cmb\": {}, \"h0_tension_shoes_sigma\": {}, \"chi2_joint_with_shoes\": {}, \"w0_eff\": {}, \"wa_eff\": {}, \"w_min\": {}, \"nec_satisfied\": {}, \"kg_continuity_err\": {}, \"delta_rd_frac\": {}, \"opt_max_local_improve\": {}}}{}\n",
-            json_escape(m.name),
-            json_escape(m.fit_objective),
-            m.k_params,
-            m.n_obs_desi_cmb,
-            fmt_f64(m.h0_km_s_mpc, 6),
-            fmt_f64(m.omega_m, 6),
-            fmt_f64(m.omega_b_h2, 6),
-            fmt_f64(m.omega_c_h2, 6),
-            fmt_f64(m.omega_c_h2_planck_pull_sigma, 4),
-            fmt_f64(m.r_d_mpc, 6),
-            fmt_f64(m.r_star_mpc, 6),
-            fmt_f64(m.cmb_r, 6),
-            fmt_f64(m.cmb_la, 6),
-            fmt_f64(m.dm_over_rd_z051, 6),
-            fmt_f64(m.chi2_desi, 6),
-            fmt_f64(m.chi2_cmb, 6),
-            fmt_f64(m.chi2_desi_cmb, 6),
-            fmt_f64(m.delta_chi2_vs_lcdm, 6),
-            fmt_f64(m.aic_desi_cmb, 6),
-            fmt_f64(m.bic_desi_cmb, 6),
-            fmt_f64(m.h0_tension_shoes_sigma, 4),
-            fmt_f64(m.chi2_joint_with_shoes, 6),
-            fmt_f64(m.w0_eff, 6),
-            fmt_f64(m.wa_eff, 6),
-            fmt_f64(m.w_min, 6),
-            m.nec_satisfied,
-            kg_str,
-            fmt_f64(m.delta_rd_frac, 6),
-            fmt_sci(m.opt_max_local_improve, 4),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    match &p3.cpl_profile_grid {
-        None => s.push_str("    \"cpl_profile_grid\": null\n"),
-        Some(g) => {
-            s.push_str("    \"cpl_profile_grid\": {\n");
-            s.push_str(&format!("      \"grid_points\": {},\n", g.grid_points));
-            s.push_str(&format!("      \"best_w0\": {},\n", fmt_f64(g.best_w0, 4)));
-            s.push_str(&format!("      \"best_wa\": {},\n", fmt_f64(g.best_wa, 4)));
-            s.push_str(&format!(
-                "      \"best_chi2_desi_cmb\": {},\n",
-                fmt_f64(g.best_chi2_desi_cmb, 6)
-            ));
-            s.push_str(&format!(
-                "      \"delta_chi2_vs_lcdm\": {},\n",
-                fmt_f64(g.delta_chi2_vs_lcdm, 6)
-            ));
-            s.push_str(&format!(
-                "      \"prefers_w0_gt_minus1_and_wa_lt_0\": {}\n",
-                g.prefers_w0_gt_minus1_and_wa_lt_0
-            ));
-            s.push_str("    }\n");
-        }
-    }
-    s.push_str("  },\n");
-
-    // Pillar 4
-    s.push_str("  \"pillar4_dark_matter_lz2024_and_displaced_vertices\": {\n");
-    s.push_str(&format!(
-        "    \"lz2024_min_mass_gev\": {},\n",
-        fmt_f64(p4.lz2024_min_mass_gev, 2)
-    ));
-    s.push_str(&format!(
-        "    \"lz2024_min_sigma_si_cm2\": {},\n",
-        fmt_sci(p4.lz2024_min_sigma_si_cm2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"v_max_halo_km_s\": {},\n",
-        fmt_f64(p4.v_max_halo_km_s, 3)
-    ));
-    s.push_str("    \"benchmarks\": [\n");
-    for (idx, b) in p4.benchmarks.iter().enumerate() {
-        let comma = if idx + 1 < p4.benchmarks.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"label\": \"{}\", \"m_dm_gev\": {}, \"m_zp_gev\": {}, \"g_bl\": {}, \"q_chi\": {}, \"gamma_zp_over_mzp\": {}, \"mzp_over_gbl_tev\": {}, \"delta_m_kev\": {}, \"omega_c_h2\": {}, \"x_freeze\": {}, \"sigma_v_xf_cm3_s\": {}, \"delta_crit_xe131_kev\": {}, \"v_min_star_km_s\": {}, \"recoil_eta\": {}, \"sigma_si_elastic_cm2\": {}, \"sigma_si_eff_cm2\": {}, \"lz2024_si_limit_cm2\": {}, \"ratio_to_lz2024\": {}, \"clears_lz2024_and_xlzd\": {}}}{}\n",
-            json_escape(b.label),
-            fmt_f64(b.m_dm_gev, 2),
-            fmt_f64(b.m_zp_gev, 2),
-            fmt_f64(b.g_bl, 6),
-            fmt_f64(b.q_chi, 3),
-            fmt_f64(b.gamma_zp_over_mzp, 6),
-            fmt_f64(b.mzp_over_gbl_tev, 4),
-            fmt_f64(b.delta_m_kev, 2),
-            fmt_f64(b.omega_c_h2, 6),
-            fmt_f64(b.x_freeze, 4),
-            fmt_sci(b.sigma_v_xf_cm3_s, 5),
-            fmt_f64(b.delta_crit_xe131_kev, 4),
-            fmt_f64(b.v_min_star_km_s, 4),
-            fmt_f64(b.recoil_eta, 8),
-            fmt_sci(b.sigma_si_elastic_cm2, 5),
-            fmt_sci(b.sigma_si_eff_cm2, 5),
-            fmt_sci(b.lz2024_si_limit_cm2, 5),
-            fmt_sci(b.ratio_to_lz2024, 5),
-            b.clears_lz2024_and_xlzd,
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"displaced_vertices\": [\n");
-    for (idx, dv) in p4.displaced_vertices.iter().enumerate() {
-        let comma = if idx + 1 < p4.displaced_vertices.len() { "," } else { "" };
-        s.push_str(&format!(
-            "      {{\"m_dm_gev\": {}, \"m_zp_gev\": {}, \"g_bl\": {}, \"delta_m_gev\": {}, \"gamma_ee_gev\": {}, \"gamma_nunu_gev\": {}, \"gamma_mumu_gev\": {}, \"gamma_tautau_gev\": {}, \"gamma_leptonic_gev\": {}, \"gamma_hadronic_parton_gev\": {}, \"gamma_total_gev\": {}, \"ctau_leptonic_cm\": {}, \"ctau_total_cm\": {}, \"ctau_total_m\": {}, \"br_ee\": {}, \"detector_regime\": \"{}\"}}{}\n",
-            fmt_f64(dv.m_dm_gev, 2),
-            fmt_f64(dv.m_zp_gev, 2),
-            fmt_f64(dv.g_bl, 6),
-            fmt_f64(dv.delta_m_gev, 3),
-            fmt_sci(dv.gamma_ee_gev, 5),
-            fmt_sci(dv.gamma_nunu_gev, 5),
-            fmt_sci(dv.gamma_mumu_gev, 5),
-            fmt_sci(dv.gamma_tautau_gev, 5),
-            fmt_sci(dv.gamma_leptonic_gev, 5),
-            fmt_sci(dv.gamma_hadronic_parton_gev, 5),
-            fmt_sci(dv.gamma_total_gev, 5),
-            fmt_sci(dv.ctau_leptonic_cm, 5),
-            fmt_sci(dv.ctau_total_cm, 5),
-            fmt_sci(dv.ctau_total_m, 5),
-            fmt_f64(dv.br_ee, 6),
-            json_escape(dv.detector_regime),
-            comma
-        ));
-    }
-    s.push_str("    ],\n");
-    match &p4.parameter_scan_2d {
-        None => s.push_str("    \"parameter_scan_2d\": null\n"),
-        Some(sc) => {
-            s.push_str("    \"parameter_scan_2d\": {\n");
-            s.push_str(&format!("      \"n_mass_points\": {},\n", sc.n_mass_points));
-            s.push_str(&format!(
-                "      \"n_splitting_points\": {},\n",
-                sc.n_splitting_points
-            ));
-            s.push_str(&format!(
-                "      \"total_grid_points\": {},\n",
-                sc.total_grid_points
-            ));
-            s.push_str(&format!(
-                "      \"elastic_excluded_count\": {},\n",
-                sc.elastic_excluded_count
-            ));
-            s.push_str(&format!(
-                "      \"inelastic_above_crit_zero_rate_count\": {},\n",
-                sc.inelastic_above_crit_zero_rate_count
-            ));
-            s.push_str(&format!(
-                "      \"inelastic_above_crit_total_count\": {},\n",
-                sc.inelastic_above_crit_total_count
-            ));
-            s.push_str(&format!(
-                "      \"min_elastic_exclusion_factor\": {},\n",
-                fmt_sci(sc.min_elastic_exclusion_factor, 5)
-            ));
-            s.push_str(&format!(
-                "      \"max_gamma_zp_over_mzp\": {},\n",
-                fmt_f64(sc.max_gamma_zp_over_mzp, 6)
-            ));
-            s.push_str(&format!(
-                "      \"min_mzp_over_gbl_tev\": {}\n",
-                fmt_f64(sc.min_mzp_over_gbl_tev, 4)
-            ));
-            s.push_str("    }\n");
-        }
-    }
-    s.push_str("  },\n");
-
-    // Pillar 5
-    s.push_str("  \"pillar5_lattice_sphaleron_and_leptogenesis\": {\n");
-    s.push_str(&format!("    \"lattice_sites\": {},\n", p5.lattice_sites));
-    s.push_str(&format!("    \"l_phys\": {},\n", fmt_f64(p5.l_phys, 4)));
-    s.push_str(&format!(
-        "    \"e_sph_continuum\": {},\n",
-        fmt_f64(p5.e_sph_continuum, 8)
-    ));
-    s.push_str(&format!("    \"dt\": {},\n", fmt_f64(p5.dt, 5)));
-    s.push_str(&format!("    \"t_burn\": {},\n", fmt_f64(p5.t_burn, 4)));
-    s.push_str(&format!("    \"t_meas\": {},\n", fmt_f64(p5.t_meas, 4)));
-    s.push_str(&format!(
-        "    \"n_trajectories_active\": {},\n",
-        p5.n_trajectories_active
-    ));
-    s.push_str(&format!(
-        "    \"t0_vacuum_d_cs\": {},\n",
-        fmt_f64(p5.t0_vacuum_d_cs, 10)
-    ));
-    s.push_str(&format!(
-        "    \"t0_vacuum_max_gauss_err\": {},\n",
-        fmt_f64(p5.t0_vacuum_max_gauss_err, 10)
-    ));
-    s.push_str(&format!(
-        "    \"t0_vacuum_max_energy_drift\": {},\n",
-        fmt_f64(p5.t0_vacuum_max_energy_drift, 10)
-    ));
-    s.push_str(&format!(
-        "    \"sub_barrier_e_over_esph\": {},\n",
-        fmt_f64(p5.sub_barrier_e_over_esph, 4)
-    ));
-    s.push_str(&format!(
-        "    \"sub_barrier_max_abs_ncs\": {},\n",
-        fmt_sci(p5.sub_barrier_max_abs_ncs, 5)
-    ));
-    s.push_str(&format!(
-        "    \"sub_barrier_max_abs_delta_nw\": {},\n",
-        fmt_f64(p5.sub_barrier_max_abs_delta_nw, 6)
-    ));
-    s.push_str(&format!(
-        "    \"sub_barrier_max_gauss_err\": {},\n",
-        fmt_sci(p5.sub_barrier_max_gauss_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"sub_barrier_max_energy_drift\": {},\n",
-        fmt_sci(p5.sub_barrier_max_energy_drift, 4)
-    ));
-    s.push_str(&format!(
-        "    \"active_ensemble_rates\": {},\n",
-        serialize_sphaleron_rows(&p5.active_ensemble_rates, "    ")
-    ));
-    match &p5.full_64_ensemble_rates {
-        None => s.push_str("    \"full_64_ensemble_rates\": null,\n"),
-        Some(rows) => s.push_str(&format!(
-            "    \"full_64_ensemble_rates\": {},\n",
-            serialize_sphaleron_rows(rows, "    ")
-        )),
-    }
-    s.push_str(&format!(
-        "    \"high_to_low_t_suppression_ratio\": {},\n",
-        fmt_f64(p5.high_to_low_t_suppression_ratio, 6)
-    ));
-    s.push_str(&format!(
-        "    \"d_w_e_eff_over_esph\": {},\n",
-        fmt_f64(p5.d_w_e_eff_over_esph, 6)
-    ));
-    s.push_str(&format!(
-        "    \"d_w_arrhenius_r2\": {},\n",
-        fmt_f64(p5.d_w_arrhenius_r2, 6)
-    ));
-    s.push_str(&format!(
-        "    \"max_gauss_err_all_runs\": {},\n",
-        fmt_sci(p5.max_gauss_err_all_runs, 4)
-    ));
-    s.push_str(&format!(
-        "    \"max_energy_drift_all_runs\": {},\n",
-        fmt_sci(p5.max_energy_drift_all_runs, 4)
-    ));
-    s.push_str(&format!("    \"c_sph_exact\": {},\n", fmt_f64(p5.c_sph_exact, 10)));
-    s.push_str(&format!("    \"c_sph_num\": {},\n", p5.c_sph_num));
-    s.push_str(&format!("    \"c_sph_den\": {},\n", p5.c_sph_den));
-    s.push_str(&format!(
-        "    \"bessel_recurrence_err\": {},\n",
-        fmt_sci(p5.bessel_recurrence_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"eps_cp_total\": {},\n",
-        fmt_sci(p5.eps_cp_total, 6)
-    ));
-    s.push_str(&format!(
-        "    \"y_b_minus_l_final\": {},\n",
-        fmt_sci(p5.y_b_minus_l_final, 6)
-    ));
-    s.push_str(&format!("    \"y_b_final\": {},\n", fmt_sci(p5.y_b_final, 6)));
-    s.push_str(&format!(
-        "    \"eta_b_predicted\": {},\n",
-        fmt_sci(p5.eta_b_predicted, 6)
-    ));
-    s.push_str(&format!(
-        "    \"eta_b_target_planck\": {},\n",
-        fmt_sci(p5.eta_b_target_planck, 6)
-    ));
-    s.push_str(&format!(
-        "    \"eta_b_rel_err\": {},\n",
-        fmt_sci(p5.eta_b_rel_err, 4)
-    ));
-    s.push_str(&format!(
-        "    \"control_zero_delta_b_eta_b\": {},\n",
-        fmt_f64(p5.control_zero_delta_b_eta_b, 10)
-    ));
-    s.push_str(&format!(
-        "    \"control_zero_eps_cp_eta_b\": {},\n",
-        fmt_f64(p5.control_zero_eps_cp_eta_b, 10)
-    ));
-    s.push_str(&format!(
-        "    \"control_thermal_eq_eta_b\": {}\n",
-        fmt_f64(p5.control_thermal_eq_eta_b, 10)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let report = FullCosmoReport {
+        engine: "cosmology-realdata-baryogenesis-rust",
+        mode,
+        wall_seconds: wall_s,
+        data_provenance: DataProvenance {
+            planck_2018_pr3_tt_binned_sha256: &bundle.planck_binned_sha256,
+            planck_2018_pr3_theory_sha256: &bundle.planck_theory_sha256,
+            desi_dr2_2025_mean_sha256: &bundle.desi_mean_sha256,
+            desi_dr2_2025_cov_sha256: &bundle.desi_cov_sha256,
+            lz_2024_si_exclusion_sha256: &bundle.lz_si_sha256,
+        },
+        pillar1_planck2018_cmb_log_periodic: p1,
+        pillar2_past_hypothesis_cusp_arrow: p2,
+        pillar3_desi_dr2_planck_shoes: p3,
+        pillar4_dark_matter_lz2024_and_displaced_vertices: p4,
+        pillar5_lattice_sphaleron_and_leptogenesis: p5,
+    };
+    to_pretty_json_deterministic(&report).expect("JSON serialization failed")
 }
 
 // =================================================================================================
 // MAIN CLI ENTRYPOINT
 // =================================================================================================
 
-fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut smoke = false;
-    let mut output_path: Option<PathBuf> = None;
-    let mut data_path: Option<PathBuf> = None;
+/// CLI options (--mode full|smoke, --smoke, --full, --output/--out <path>, --data <path>).
+#[derive(Parser, Debug)]
+#[command(name = "cosmology-realdata-baryogenesis-rust")]
+struct CliArgs {
+    /// Execution mode (--mode full|smoke).
+    #[arg(long)]
+    mode: Option<String>,
+    /// Shorthand for --smoke.
+    #[arg(long, default_value_t = false)]
+    smoke: bool,
+    /// Shorthand for --full.
+    #[arg(long, default_value_t = false)]
+    full: bool,
+    /// Output JSON path (--output or --out).
+    #[arg(long, alias = "out")]
+    output: Option<PathBuf>,
+    /// Path to public cosmology bundle JSON (--data).
+    #[arg(long)]
+    data: Option<PathBuf>,
+}
 
-    let mut i = 1usize;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => smoke = true,
-            "--output" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("--output requires a file path");
-                    process::exit(1);
-                }
-                output_path = Some(PathBuf::from(&args[i]));
-            }
-            "--data" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("--data requires a file path");
-                    process::exit(1);
-                }
-                data_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("unknown CLI flag: {}", other);
-                process::exit(1);
-            }
-        }
-        i += 1;
-    }
+fn main() {
+    let cli = CliArgs::parse();
+    let smoke = if cli.smoke {
+        true
+    } else if cli.full {
+        false
+    } else if let Some(ref m) = cli.mode {
+        m.eq_ignore_ascii_case("smoke")
+    } else {
+        false
+    };
+    let output_path = cli.output;
+    let data_path = cli.data;
 
     let t0 = Instant::now();
     let bundle_path = data_path.unwrap_or_else(find_default_bundle_path);
@@ -5274,10 +4349,15 @@ mod tests {
         assert_eq!(eta_no_db, 0.0);
         assert_eq!(eta_no_cp, 0.0);
         assert_eq!(eta_eq, 0.0);
-        assert_eq!(fmt_f64(0.0, 10), "0.0");
-        assert_eq!(fmt_f64(-1e-18, 10), "0.0");
-        assert_eq!(fmt_sci(0.0, 5), "0.0");
-        assert!(has_negative_zero_token("{\"x\": -0.0000}"));
-        assert!(!has_negative_zero_token("{\"x\": 0.0}"));
+        let z_json = to_pretty_json_deterministic(&serde_json::json!({
+            "zero": -0.0_f64,
+            "neg_small": -0.0125_f64,
+            "pos": 1.25_f64,
+        }))
+        .unwrap();
+        assert!(!has_negative_zero_token(&z_json));
+        assert!(has_negative_zero_token("{\"x\": -0.0}"));
+        assert!(!has_negative_zero_token("{\"x\": -0.0125}"));
+        assert!(z_json.contains("\"zero\": 0.0"));
     }
 }

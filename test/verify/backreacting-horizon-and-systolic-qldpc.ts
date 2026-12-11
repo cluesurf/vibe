@@ -10,6 +10,7 @@
 
 import fs from "node:fs";
 import path from "node:path";
+import { isCuratedRustCargoToml } from "@/code/verify/rust-deps";
 import {
   buildCoxeterBall,
   buildCoxeterGenerators,
@@ -570,12 +571,12 @@ check(
   `Lean file exports exactly the 5 expected headline theorems (found: ${publicTheorems.join(", ")})`,
 );
 
-// Rust Cargo.toml zero external dependencies + zero unsafe / non-det PRNG
+// Rust Cargo.toml curated standard dependencies + zero unsafe / non-det PRNG
 const cargoSrc = fs.readFileSync(path.join(RUST_DIR, "Cargo.toml"), "utf8");
-const depsMatch = cargoSrc.match(/\[dependencies\]([\s\S]*?)(\n\[|$)/);
+const cargoAudit = isCuratedRustCargoToml(cargoSrc);
 check(
-  depsMatch !== null && depsMatch[1]!.trim() === "",
-  "Rust Cargo.toml has strictly empty [dependencies]",
+  cargoAudit.ok,
+  `Rust Cargo.toml uses only curated standard dependencies (disallowed: ${cargoAudit.disallowed.join(", ") || "none"})`,
 );
 for (const rsFile of ["src/main.rs", "src/backreaction.rs", "src/gf3_qec.rs", "src/systolic_covers.rs"]) {
   const rsSrc = fs.readFileSync(path.join(RUST_DIR, rsFile), "utf8");

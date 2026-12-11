@@ -1,5 +1,14 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::{HashMap, HashSet, VecDeque};
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
@@ -53,81 +62,37 @@ impl Z2 {
 type Vec5 = [Z2; 5];
 type Mat5 = [[Z2; 5]; 5];
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Copy {
+    fn exp_i(theta: f64) -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        Self {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Complex64::new(theta.cos(), theta.sin())
     }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-}
-
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "Non-finite float encountered in JSON output");
-    let v = if x == 0.0 { 0.0 } else { x };
-    format!("{v:.12e}")
-}
-
-fn fmt_usize_vec(v: &[usize]) -> String {
-    let parts: Vec<String> = v.iter().map(|x| x.to_string()).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_f64_vec(v: &[f64]) -> String {
-    let parts: Vec<String> = v.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
 }
 
 // =================================================================================================
@@ -251,18 +216,13 @@ fn base_center() -> Vec5 {
 }
 
 fn d4_roots() -> [[i64; 4]; 24] {
+    let mut raw = d4_roots_24();
+    for chunk in raw.chunks_exact_mut(4) {
+        chunk.reverse();
+    }
     let mut out = [[0i64; 4]; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for &sa in &[1i64, -1] {
-                for &sb in &[1i64, -1] {
-                    out[idx][a] = sa;
-                    out[idx][b] = sb;
-                    idx += 1;
-                }
-            }
-        }
+    for (dst, src) in out.iter_mut().zip(raw.iter()) {
+        *dst = [src[0] as i64, src[1] as i64, src[2] as i64, src[3] as i64];
     }
     out
 }
@@ -717,6 +677,7 @@ fn build_w4_congruence_tower(
 // 3. MANIFOLD GEOMETRY AUDIT, EXACT GF(3) CHAIN COMPLEX & BRANCH-AND-BOUND DISTANCES
 // =================================================================================================
 
+#[derive(Serialize)]
 struct ManifoldGeomAudit {
     label: String,
     kind: String,
@@ -1755,6 +1716,7 @@ fn compute_qldpc_gf3(
 // 4. SPECTRAL GAP, RANDOM WALK MIXING, W(F_4) UNITARY WALK & REFLECTING-BALL CONTRAST
 // =================================================================================================
 
+#[derive(Serialize)]
 struct SpectralMixingReport {
     label: String,
     n_cells: usize,
@@ -2014,6 +1976,7 @@ fn build_wf4_coin(roots: &[[i64; 4]; 24], mass_m: f64) -> ([[C64; 24]; 24], f64)
     (coin, max_unit_err)
 }
 
+#[derive(Serialize)]
 struct QuantumWalkReport {
     label: String,
     n_cells: usize,
@@ -2418,217 +2381,89 @@ fn run_pipeline(full: bool) -> String {
 
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    // Emit clean deterministic JSON
-    let mut out = String::new();
-    out.push_str("{\n");
-    out.push_str("  \"schema\": \"vibe.boundaryless_hyperbolic_4manifolds_3434.v1\",\n");
-    out.push_str(&format!(
-        "  \"mode\": \"{}\",\n",
-        if full { "full" } else { "smoke" }
-    ));
-    out.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    out.push_str("  \"self_tests\": {\n");
-    out.push_str("    \"all_passed\": true,\n");
-    out.push_str(&format!("    \"refl_lorentz_errs\": {refl_lorentz_errs},\n"));
-    out.push_str(&format!("    \"refl_invol_errs\": {refl_invol_errs},\n"));
-    out.push_str(&format!("    \"coxeter_comm_matches\": {comm_match},\n"));
-    out.push_str(&format!("    \"ker_w4_to_w3_central_count\": {ker_central_count},\n"));
-    out.push_str(&format!("    \"ker_antipodal_bad_bits\": {ker_bad_count},\n"));
-    out.push_str(&format!("    \"m64_exact_char_lambda2\": {m64_max_nontriv_char},\n"));
-    out.push_str(&format!("    \"wf4_coin_unitarity_err\": {},\n", fmt_f64(coin_unit_err)));
-    out.push_str(&format!("    \"b1_shells\": {},\n", fmt_usize_vec(&shells_b1)));
-    out.push_str(&format!("    \"b2_shells\": {}\n", fmt_usize_vec(&shells_b2)));
-    out.push_str("  },\n");
+    let qldpc_json: Vec<_> = qldpc_reports
+        .iter()
+        .map(|q| {
+            json!({
+                "label": q.label,
+                "n_cells": q.n_cells,
+                "n_qubits": q.n_qubits,
+                "k_logical": q.k_logical,
+                "rate": q.rate,
+                "rk_d1_dual": q.rk_d1_dual,
+                "rk_z": q.rk_z,
+                "rk_x": q.rk_x,
+                "betti": [q.b0, q.b1, q.b2, q.b3, q.b4],
+                "euler_chi_from_betti": q.euler_chi_from_betti,
+                "nilpotency_d1_d2_defects": q.nilpotency_d1_d2_defects,
+                "nilpotency_d2_d3_defects": q.nilpotency_d2_d3_defects,
+                "css_orthogonality_defects": q.css_orthogonality_defects,
+                "w_x": q.w_x,
+                "w_z": q.w_z,
+                "local_triangles_checked": q.local_triangles_checked,
+                "d_z_all_96_completed": q.d_z_all_96_completed,
+                "d_z_exact_or_lb": q.d_z_exact_or_lb,
+                "d_z_is_exact": q.d_z_is_exact,
+                "d_z_ub": q.d_z_ub,
+                "d_x_all_96_completed": q.d_x_all_96_completed,
+                "d_x_exact_or_lb": q.d_x_exact_or_lb,
+                "d_x_is_exact": q.d_x_is_exact,
+                "d_x_ub": q.d_x_ub,
+            })
+        })
+        .collect();
 
-    out.push_str("  \"manifolds\": [\n");
-    for (idx, m) in geom_reports.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"label\": \"{}\",\n", m.label));
-        out.push_str(&format!("      \"kind\": \"{}\",\n", m.kind));
-        out.push_str(&format!("      \"n_cells\": {},\n", m.n_cells));
-        out.push_str(&format!("      \"n_octahedra\": {},\n", m.n_octahedra));
-        out.push_str(&format!("      \"n_triangles\": {},\n", m.n_triangles));
-        out.push_str(&format!("      \"n_edges\": {},\n", m.n_edges));
-        out.push_str(&format!("      \"n_cusps\": {},\n", m.n_cusps));
-        out.push_str(&format!("      \"boundary_cells\": {},\n", m.boundary_cells));
-        out.push_str(&format!("      \"self_loops\": {},\n", m.self_loops));
-        out.push_str(&format!("      \"parallel_edges\": {},\n", m.parallel_edges));
-        out.push_str(&format!("      \"invol_errors\": {},\n", m.invol_errors));
-        out.push_str(&format!("      \"min_degree\": {},\n", m.min_degree));
-        out.push_str(&format!("      \"max_degree\": {},\n", m.max_degree));
-        out.push_str(&format!("      \"comm_squares_per_cell\": {},\n", m.comm_squares_per_cell));
-        out.push_str(&format!("      \"non_comm_4cycles_at_0\": {},\n", m.non_comm_4cycles_at_0));
-        out.push_str(&format!("      \"triangle_torsion_free\": {},\n", m.triangle_torsion_free));
-        out.push_str(&format!("      \"edge_torsion_free\": {},\n", m.edge_torsion_free));
-        out.push_str(&format!("      \"is_simple_24_regular\": {},\n", m.is_simple_24_regular));
-        out.push_str(&format!("      \"is_orientable_bipartite\": {},\n", m.is_orientable_bipartite));
-        out.push_str(&format!("      \"girth\": {},\n", m.girth));
-        out.push_str(&format!("      \"injectivity_radius\": {},\n", m.injectivity_radius));
-        out.push_str(&format!("      \"diameter\": {},\n", m.diameter));
-        out.push_str(&format!("      \"euler_chi\": {},\n", m.euler_chi));
-        out.push_str(&format!("      \"volume_over_pi2\": {},\n", fmt_f64(m.volume_over_pi2)));
-        out.push_str(&format!("      \"shells\": {}\n", fmt_usize_vec(&m.shells)));
-        out.push_str(if idx + 1 < geom_reports.len() { "    },\n" } else { "    }\n" });
-    }
-    out.push_str("  ],\n");
-
-    out.push_str("  \"qldpc_gf3_tower\": [\n");
-    for (idx, q) in qldpc_reports.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"label\": \"{}\",\n", q.label));
-        out.push_str(&format!("      \"n_cells\": {},\n", q.n_cells));
-        out.push_str(&format!("      \"n_qubits\": {},\n", q.n_qubits));
-        out.push_str(&format!("      \"k_logical\": {},\n", q.k_logical));
-        out.push_str(&format!("      \"rate\": {},\n", fmt_f64(q.rate)));
-        out.push_str(&format!("      \"rk_d1_dual\": {},\n", q.rk_d1_dual));
-        out.push_str(&format!("      \"rk_z\": {},\n", q.rk_z));
-        out.push_str(&format!("      \"rk_x\": {},\n", q.rk_x));
-        out.push_str(&format!("      \"betti\": [{}, {}, {}, {}, {}],\n", q.b0, q.b1, q.b2, q.b3, q.b4));
-        out.push_str(&format!("      \"euler_chi_from_betti\": {},\n", q.euler_chi_from_betti));
-        out.push_str(&format!("      \"nilpotency_d1_d2_defects\": {},\n", q.nilpotency_d1_d2_defects));
-        out.push_str(&format!("      \"nilpotency_d2_d3_defects\": {},\n", q.nilpotency_d2_d3_defects));
-        out.push_str(&format!("      \"css_orthogonality_defects\": {},\n", q.css_orthogonality_defects));
-        out.push_str(&format!("      \"w_x\": {},\n", q.w_x));
-        out.push_str(&format!("      \"w_z\": {},\n", q.w_z));
-        out.push_str(&format!("      \"local_triangles_checked\": {},\n", q.local_triangles_checked));
-        out.push_str(&format!("      \"d_z_all_96_completed\": {},\n", q.d_z_all_96_completed));
-        out.push_str(&format!("      \"d_z_exact_or_lb\": {},\n", q.d_z_exact_or_lb));
-        out.push_str(&format!("      \"d_z_is_exact\": {},\n", q.d_z_is_exact));
-        out.push_str(&format!("      \"d_z_ub\": {},\n", q.d_z_ub));
-        out.push_str(&format!("      \"d_x_all_96_completed\": {},\n", q.d_x_all_96_completed));
-        out.push_str(&format!("      \"d_x_exact_or_lb\": {},\n", q.d_x_exact_or_lb));
-        out.push_str(&format!("      \"d_x_is_exact\": {},\n", q.d_x_is_exact));
-        out.push_str(&format!("      \"d_x_ub\": {}\n", q.d_x_ub));
-        out.push_str(if idx + 1 < qldpc_reports.len() { "    },\n" } else { "    }\n" });
-    }
-    out.push_str("  ],\n");
-
-    out.push_str("  \"spectral_and_mixing\": [\n");
-    for (idx, s) in spec_reports.iter().enumerate() {
-        out.push_str("    {\n");
-        out.push_str(&format!("      \"label\": \"{}\",\n", s.label));
-        out.push_str(&format!("      \"n_cells\": {},\n", s.n_cells));
-        out.push_str(&format!("      \"lambda_1\": {},\n", fmt_f64(s.lambda_1)));
-        out.push_str(&format!("      \"lambda_2_abs\": {},\n", fmt_f64(s.lambda_2_abs)));
-        out.push_str(&format!("      \"spectral_gap\": {},\n", fmt_f64(s.spectral_gap)));
-        out.push_str(&format!(
-            "      \"ratio_to_infinite_3434_gap\": {},\n",
-            fmt_f64(s.ratio_to_infinite_3434_gap)
-        ));
-        out.push_str(&format!("      \"lazy_tv_t10\": {},\n", fmt_f64(s.lazy_tv_t10)));
-        out.push_str(&format!("      \"lazy_tv_t30\": {},\n", fmt_f64(s.lazy_tv_t30)));
-        out.push_str(&format!("      \"p0_even_t2\": {},\n", fmt_f64(s.p0_even_t2)));
-        out.push_str(&format!("      \"p0_even_t10\": {},\n", fmt_f64(s.p0_even_t10)));
-        out.push_str(&format!("      \"p0_even_t20\": {},\n", fmt_f64(s.p0_even_t20)));
-        out.push_str(&format!("      \"finite_return_floor\": {},\n", fmt_f64(s.finite_return_floor)));
-        out.push_str(&format!(
-            "      \"min_ratio_p0_over_floor\": {}\n",
-            fmt_f64(s.min_ratio_p0_over_floor)
-        ));
-        out.push_str(if idx + 1 < spec_reports.len() { "    },\n" } else { "    }\n" });
-    }
-    out.push_str("  ],\n");
-
-    let format_walk = |w: &QuantumWalkReport| -> String {
-        let mut s = String::new();
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"label\": \"{}\",\n", w.label));
-        s.push_str(&format!("      \"n_cells\": {},\n", w.n_cells));
-        s.push_str(&format!("      \"boundary_cells\": {},\n", w.boundary_cells));
-        s.push_str(&format!("      \"wall_self_loop_ports\": {},\n", w.wall_self_loop_ports));
-        s.push_str(&format!("      \"total_directed_ports\": {},\n", w.total_directed_ports));
-        s.push_str(&format!("      \"wall_port_fraction\": {},\n", fmt_f64(w.wall_port_fraction)));
-        s.push_str(&format!("      \"steps\": {},\n", w.steps));
-        s.push_str(&format!("      \"max_unitarity_err\": {},\n", fmt_f64(w.max_unitarity_err)));
-        s.push_str(&format!("      \"reversal_l2_err\": {},\n", fmt_f64(w.reversal_l2_err)));
-        s.push_str(&format!("      \"p0_t2\": {},\n", fmt_f64(w.p0_t2)));
-        s.push_str(&format!("      \"p0_t10\": {},\n", fmt_f64(w.p0_t10)));
-        s.push_str(&format!("      \"p0_final\": {},\n", fmt_f64(w.p0_final)));
-        s.push_str(&format!("      \"p0_mean\": {},\n", fmt_f64(w.p0_mean)));
-        s.push_str(&format!("      \"p0_max_revival\": {},\n", fmt_f64(w.p0_max_revival)));
-        s.push_str(&format!("      \"t_max_revival\": {},\n", w.t_max_revival));
-        s.push_str(&format!(
-            "      \"normalized_entropy_final\": {},\n",
-            fmt_f64(w.normalized_entropy_final)
-        ));
-        s.push_str(&format!("      \"poincare_horizon\": {},\n", w.poincare_horizon));
-        s.push_str(&format!(
-            "      \"poincare_min_l2_dist\": {},\n",
-            fmt_f64(w.poincare_min_l2_dist)
-        ));
-        s.push_str(&format!("      \"poincare_t_best\": {}\n", w.poincare_t_best));
-        s.push_str("    }");
-        s
-    };
-
-    out.push_str("  \"wf4_quantum_walks\": [\n");
-    for (idx, w) in walk_reports.iter().enumerate() {
-        out.push_str(&format_walk(w));
-        out.push_str(if idx + 1 < walk_reports.len() { ",\n" } else { "\n" });
-    }
-    out.push_str("  ],\n");
-
-    out.push_str("  \"reflecting_ball_contrast\": {\n");
-    out.push_str(&format!("    \"infinite_3434_rho_ref\": {},\n", fmt_f64(INFINITE_3434_RHO)));
-    out.push_str(&format!("    \"infinite_3434_gap_ref\": {},\n", fmt_f64(INFINITE_3434_GAP)));
-    out.push_str("    \"balls\": [\n");
-    out.push_str(&format_walk(&walk_b1));
-    out.push_str(",\n");
-    out.push_str(&format_walk(&walk_b2));
-    out.push_str("\n    ],\n");
-    out.push_str(&format!(
-        "    \"infinite_return_upper_bounds_even_t\": {}\n",
-        fmt_f64_vec(&[
-            (INFINITE_3434_RHO / 24.0).powi(2),
-            (INFINITE_3434_RHO / 24.0).powi(10),
-            (INFINITE_3434_RHO / 24.0).powi(20),
-        ])
-    ));
-    out.push_str("  },\n");
-
-    out.push_str("  \"epistemic_boundaries\": {\n");
-    out.push_str("    \"boundaryless_simple_local_b1_tower_verified\": true,\n");
-    out.push_str("    \"gf3_homological_qldpc_nilpotency_and_ranks_verified\": true,\n");
-    out.push_str("    \"wall_free_wf4_unitarity_and_reversal_verified\": true,\n");
-    out.push_str("    \"finite_cover_poincare_recurrence_separates_from_infinite_escape\": true,\n");
-    out.push_str("    \"infinite_r_inj_ge_2_tower_explicitly_constructed_here\": false,\n");
-    out.push_str("    \"zero_prng\": true\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-
-    out
+    let payload = json!({
+        "schema": "vibe.boundaryless_hyperbolic_4manifolds_3434.v1",
+        "mode": if full { "full" } else { "smoke" },
+        "elapsed_ms": elapsed_ms,
+        "self_tests": {
+            "all_passed": true,
+            "refl_lorentz_errs": refl_lorentz_errs,
+            "refl_invol_errs": refl_invol_errs,
+            "coxeter_comm_matches": comm_match,
+            "ker_w4_to_w3_central_count": ker_central_count,
+            "ker_antipodal_bad_bits": ker_bad_count,
+            "m64_exact_char_lambda2": m64_max_nontriv_char,
+            "wf4_coin_unitarity_err": coin_unit_err,
+            "b1_shells": shells_b1,
+            "b2_shells": shells_b2,
+        },
+        "manifolds": geom_reports,
+        "qldpc_gf3_tower": qldpc_json,
+        "spectral_and_mixing": spec_reports,
+        "wf4_quantum_walks": walk_reports,
+        "reflecting_ball_contrast": {
+            "infinite_3434_rho_ref": INFINITE_3434_RHO,
+            "infinite_3434_gap_ref": INFINITE_3434_GAP,
+            "balls": [walk_b1, walk_b2],
+            "infinite_return_upper_bounds_even_t": [
+                (INFINITE_3434_RHO / 24.0).powi(2),
+                (INFINITE_3434_RHO / 24.0).powi(10),
+                (INFINITE_3434_RHO / 24.0).powi(20),
+            ],
+        },
+        "epistemic_boundaries": {
+            "boundaryless_simple_local_b1_tower_verified": true,
+            "gf3_homological_qldpc_nilpotency_and_ranks_verified": true,
+            "wall_free_wf4_unitarity_and_reversal_verified": true,
+            "finite_cover_poincare_recurrence_separates_from_infinite_escape": true,
+            "infinite_r_inj_ge_2_tower_explicitly_constructed_here": false,
+            "zero_prng": true,
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize json")
 }
 
+// CLI supports --smoke, --full, --mode smoke|full, --out <path>.
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut full = false;
-    let mut smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--full" => full = true,
-            "--smoke" => smoke = true,
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    eprintln!("Error: missing path after --out");
-                    std::process::exit(2);
-                }
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("Error: unknown argument {other}");
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
-    if full && smoke {
+    let args = RunArgs::parse();
+    if args.full && args.smoke {
         eprintln!("Error: pass only one of --smoke or --full");
         std::process::exit(2);
     }
+    let full = !args.is_smoke(true);
+    let out_path = args.out.map(PathBuf::from);
     let json = run_pipeline(full);
     if let Some(p) = out_path {
         if let Some(parent) = p.parent() {

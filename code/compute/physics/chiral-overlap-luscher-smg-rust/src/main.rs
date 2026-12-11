@@ -29,14 +29,20 @@
 // CLI: [--smoke | --full] [--out <path>]
 // =================================================================================================
 
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::BTreeMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Mul, Neg, Sub};
 use std::path::PathBuf;
-use std::process;
-use std::thread;
 use std::time::Instant;
 
 // =================================================================================================
@@ -75,67 +81,26 @@ impl SplitMix64 {
     }
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn abs(self) -> f64;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
-    }
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-    #[inline]
-    fn neg(self) -> Self {
-        Self { re: -self.re, im: -self.im }
-    }
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        self * s
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
     #[inline]
     fn abs(self) -> f64 {
-        self.re.hypot(self.im)
-    }
-    #[inline]
-    fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
-        Self {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self.norm()
     }
 }
 
@@ -312,178 +277,79 @@ fn cmat_dag(a: &[C64], n: usize) -> Vec<C64> {
     out
 }
 
-/// Complex Hermitian cyclic Jacobi eigensolver (`A V = V diag(E)`, sorted ascending).
+/// Complex Hermitian eigensolver backed by `faer` (`A V = V diag(E)`, sorted ascending).
 /// Returns `(vals, vecs)` where column `k` of `V` is `vecs[k * n + row]`.
 fn hermitian_jacobi(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![C64::ZERO; n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::ONE;
-    }
-    for _ in 0..80 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-15 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let r_abs = apq.abs();
-                if r_abs < 1e-16 {
-                    continue;
-                }
-                let u = C64::new(apq.re / r_abs, apq.im / r_abs);
-                let u_bar = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r_abs);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = C64::new(app - t * r_abs, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r_abs, 0.0);
-                a[p * n + q] = C64::ZERO;
-                a[q * n + p] = C64::ZERO;
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = akp.scale(c).sub(u_bar.mul(akq).scale(s));
-                    let nkq = u.mul(akp).scale(s).add(akq.scale(c));
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(u_bar.mul(vkq).scale(s));
-                    v[k * n + q] = u.mul(vkp).scale(s).add(vkq.scale(c));
-                }
-            }
-        }
-    }
+    let m = faer::Mat::<faer::complex_native::c64>::from_fn(n, n, |r, c| {
+        let z = (mat[r * n + c] + mat[c * n + r].conj()) * 0.5;
+        faer::complex_native::c64::new(z.re, z.im)
+    });
+    let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = evd.s().column_vector();
+    let u = evd.u();
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| a[i * n + i].re.total_cmp(&a[j * n + j].re));
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
     let mut vals = vec![0.0; n];
     let mut vecs = vec![C64::ZERO; n * n];
     for (k, &idx) in order.iter().enumerate() {
-        vals[k] = a[idx * n + idx].re;
+        vals[k] = s[idx].re;
         for r in 0..n {
-            vecs[k * n + r] = v[r * n + idx];
+            let v = u[(r, idx)];
+            vecs[k * n + r] = C64::new(v.re, v.im);
         }
     }
     (vals, vecs)
 }
 
-/// Complex dense LU log-determinant `(log_abs, arg_phase)` with partial pivoting.
+/// Complex dense LU log-determinant `(log_abs, arg_phase)` backed by `nalgebra`.
 fn complex_lu_log_det(mat: &[C64], n: usize) -> (f64, f64) {
-    let mut a = mat.to_vec();
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, mat);
+    let lu = dm.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    let mut phase = 0.0_f64;
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
-        for row in (col + 1)..n {
-            let v = a[row * n + col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        if max_v <= 1e-15 {
+    let mut phase = if lu.p().determinant::<f64>() < 0.0 {
+        PI
+    } else {
+        0.0
+    };
+    for i in 0..n {
+        let diag = u[(i, i)];
+        let a = diag.norm();
+        if a <= 1e-15 {
             return (f64::NEG_INFINITY, 0.0);
         }
-        if piv != col {
-            for j in col..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            phase += PI;
-        }
-        let diag = a[col * n + col];
-        log_abs += diag.abs().ln();
+        log_abs += a.ln();
         phase += diag.im.atan2(diag.re);
-        for row in (col + 1)..n {
-            let f = a[row * n + col].div(diag);
-            if f.re == 0.0 && f.im == 0.0 {
-                continue;
-            }
-            for j in (col + 1)..n {
-                let v = a[row * n + j].sub(f.mul(a[col * n + j]));
-                a[row * n + j] = v;
-            }
-        }
     }
     let wrapped = (phase + PI).rem_euclid(2.0 * PI) - PI;
     (log_abs, wrapped)
 }
 
-/// Complex dense LU log-determinant and explicit inverse `M^{-1}` (`n x n`).
+/// Complex dense LU log-determinant and explicit inverse `M^{-1}` (`n x n`) backed by `nalgebra`.
 fn complex_lu_log_det_and_inv(mat: &[C64], n: usize) -> (f64, f64, Vec<C64>) {
-    let mut a = mat.to_vec();
-    let mut perm: Vec<usize> = (0..n).collect();
+    let dm = nalgebra::DMatrix::from_row_slice(n, n, mat);
+    let lu = dm.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    let mut phase = 0.0_f64;
-    for col in 0..n {
-        let mut piv = col;
-        let mut max_v = a[col * n + col].abs();
-        for row in (col + 1)..n {
-            let v = a[row * n + col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        assert!(max_v > 1e-15, "Singular complex matrix in LU inversion");
-        if piv != col {
-            perm.swap(col, piv);
-            for j in 0..n {
-                a.swap(col * n + j, piv * n + j);
-            }
-            phase += PI;
-        }
-        let diag = a[col * n + col];
-        log_abs += diag.abs().ln();
+    let mut phase = if lu.p().determinant::<f64>() < 0.0 {
+        PI
+    } else {
+        0.0
+    };
+    for i in 0..n {
+        let diag = u[(i, i)];
+        let a = diag.norm();
+        assert!(a > 1e-15, "Singular complex matrix in LU inversion");
+        log_abs += a.ln();
         phase += diag.im.atan2(diag.re);
-        for row in (col + 1)..n {
-            let f = a[row * n + col].div(diag);
-            a[row * n + col] = f;
-            if f.re == 0.0 && f.im == 0.0 {
-                continue;
-            }
-            for j in (col + 1)..n {
-                let v = a[row * n + j].sub(f.mul(a[col * n + j]));
-                a[row * n + j] = v;
-            }
-        }
     }
+    let inv_m = lu
+        .try_inverse()
+        .expect("Singular complex matrix in LU inversion");
     let mut inv = vec![C64::ZERO; n * n];
-    let mut y = vec![C64::ZERO; n];
-    for rhs_col in 0..n {
-        for i in 0..n {
-            y[i] = if perm[i] == rhs_col { C64::ONE } else { C64::ZERO };
-            for j in 0..i {
-                y[i] = y[i].sub(a[i * n + j].mul(y[j]));
-            }
-        }
-        for i in (0..n).rev() {
-            let mut s = y[i];
-            for j in (i + 1)..n {
-                s = s.sub(a[i * n + j].mul(inv[j * n + rhs_col]));
-            }
-            inv[i * n + rhs_col] = s.div(a[i * n + i]);
+    for r in 0..n {
+        for c in 0..n {
+            inv[r * n + c] = inv_m[(r, c)];
         }
     }
     let wrapped = (phase + PI).rem_euclid(2.0 * PI) - PI;
@@ -529,20 +395,7 @@ fn build_dirac_gammas_4d() -> [[[C64; 4]; 4]; 5] {
 
 /// All 24 roots of the 4D D_4 lattice: permutations of (+-1, +-1, 0, 0).
 fn d4_roots() -> Vec<[i32; 4]> {
-    let mut roots = Vec::with_capacity(24);
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            for &sa in &[-1, 1] {
-                for &sb in &[-1, 1] {
-                    let mut r = [0_i32; 4];
-                    r[mu] = sa;
-                    r[nu] = sb;
-                    roots.push(r);
-                }
-            }
-        }
-    }
-    roots
+    d4_roots_24().to_vec()
 }
 
 /// 4D D_4 checkerboard sublattice of an even-sided periodic torus `L = [L0, L1, L2, L3]`.
@@ -913,7 +766,8 @@ fn build_d4_hw_su2(
     hw
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct OverlapAuditRow {
     label: String,
     group: String,
@@ -1443,7 +1297,8 @@ fn build_2d_hw_u1(
     (hw, d_hw_dt, alpha_diag)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct LuscherSetResult {
     label: String,
     dimension: usize,
@@ -1761,46 +1616,20 @@ fn build_site_yukawa(
 }
 
 fn invert_real_8x8(a: &[[f64; 8]; 8]) -> ([[f64; 8]; 8], f64) {
-    let mut m = *a;
-    let mut inv = [[0.0_f64; 8]; 8];
-    for i in 0..8 {
-        inv[i][i] = 1.0;
-    }
+    let m = nalgebra::SMatrix::<f64, 8, 8>::from_row_iterator(a.iter().flatten().copied());
+    let lu = m.lu();
+    let u = lu.u();
     let mut log_abs = 0.0_f64;
-    for col in 0..8 {
-        let mut piv = col;
-        let mut max_v = m[col][col].abs();
-        for row in (col + 1)..8 {
-            let v = m[row][col].abs();
-            if v > max_v {
-                max_v = v;
-                piv = row;
-            }
-        }
-        assert!(max_v > 1e-14, "Singular 8x8 Yukawa block");
-        if piv != col {
-            m.swap(col, piv);
-            inv.swap(col, piv);
-        }
-        let diag = m[col][col];
-        log_abs += diag.abs().ln();
-        let inv_d = 1.0 / diag;
-        for j in 0..8 {
-            m[col][j] *= inv_d;
-            inv[col][j] *= inv_d;
-        }
-        for row in 0..8 {
-            if row == col {
-                continue;
-            }
-            let f = m[row][col];
-            if f == 0.0 {
-                continue;
-            }
-            for j in 0..8 {
-                m[row][j] -= f * m[col][j];
-                inv[row][j] -= f * inv[col][j];
-            }
+    for i in 0..8 {
+        let d = u[(i, i)].abs();
+        assert!(d > 1e-14, "Singular 8x8 Yukawa block");
+        log_abs += d.ln();
+    }
+    let inv_m = lu.try_inverse().expect("Singular 8x8 Yukawa block");
+    let mut inv = [[0.0_f64; 8]; 8];
+    for r in 0..8 {
+        for c in 0..8 {
+            inv[r][c] = inv_m[(r, c)];
         }
     }
     (inv, log_abs)
@@ -2871,7 +2700,8 @@ fn eff_mass_from_correlator(c: &[f64]) -> f64 {
     (c0 / c1).ln().max(0.0)
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 struct SmgEnsembleReport {
     label: String,
     lattice: String,
@@ -3323,122 +3153,15 @@ fn run_parity_micro_benchmark(
 }
 
 // =================================================================================================
-// 6. DETERMINISTIC JSON SERIALIZATION (ZERO EXTERNAL DEPENDENCIES)
+// 6. DETERMINISTIC JSON SERIALIZATION & MAIN
 // =================================================================================================
 
-fn fmt_f64(v: f64) -> String {
-    if !v.is_finite() {
-        "null".to_string()
-    } else if v == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", v)
-    }
-}
-
-fn overlap_row_json(r: &OverlapAuditRow) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"group\":\"{}\",\"dims\":[{},{},{},{}],\"nSites\":{},\"matrixDim\":{},\"expectedQTop\":{},\"hwHermiticityErr\":{},\"minAbsHwEig\":{},\"signSqErr\":{},\"g5HermiticityErr\":{},\"gwRelationErr\":{},\"gammaHat5SqErr\":{},\"modifiedChiralErr\":{},\"indexTraceVal\":{},\"indexInteger\":{},\"zeroModeCount\":{},\"zeroModeNPlus\":{},\"zeroModeNMinus\":{},\"zeroModeChiralityMaxErr\":{},\"zeroModeMaxNorm\":{},\"firstNonzeroSv\":{}}}",
-        r.label,
-        r.group,
-        r.dims[0], r.dims[1], r.dims[2], r.dims[3],
-        r.n_sites,
-        r.matrix_dim,
-        r.expected_q_top,
-        fmt_f64(r.hw_hermiticity_err),
-        fmt_f64(r.min_abs_hw_eig),
-        fmt_f64(r.sign_sq_err),
-        fmt_f64(r.g5_hermiticity_err),
-        fmt_f64(r.gw_relation_err),
-        fmt_f64(r.gamma_hat5_sq_err),
-        fmt_f64(r.modified_chiral_err),
-        fmt_f64(r.index_trace_val),
-        r.index_integer,
-        r.zero_mode_count,
-        r.zero_mode_n_plus,
-        r.zero_mode_n_minus,
-        fmt_f64(r.zero_mode_chirality_max_err),
-        fmt_f64(r.zero_mode_max_norm),
-        fmt_f64(r.first_nonzero_sv),
-    )
-}
-
-fn luscher_row_json(r: &LuscherSetResult) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"dimension\":{},\"chargesSummary\":\"{}\",\"expectedAnomalyFree\":{},\"algebraicAnomalySum\":{},\"berryCurvatureRe\":{},\"berryCurvatureIm\":{},\"anomalyCocycleRe\":{},\"bargmannPlaquetteCurv\":{},\"bargmannRelErr\":{}}}",
-        r.label,
-        r.dimension,
-        r.charges_summary,
-        r.expected_anomaly_free,
-        r.algebraic_anomaly_sum,
-        fmt_f64(r.berry_curvature_re),
-        fmt_f64(r.berry_curvature_im),
-        fmt_f64(r.anomaly_cocycle_re),
-        fmt_f64(r.bargmann_plaquette_curv),
-        fmt_f64(r.bargmann_rel_err),
-    )
-}
-
-fn smg_row_json(r: &SmgEnsembleReport) -> String {
-    format!(
-        "{{\"label\":\"{}\",\"lattice\":\"{}\",\"betaG\":{},\"gSmg\":{},\"kappaRotor\":{},\"mBreak\":{},\"dynamical\":{},\"nMeas\":{},\"acceptRate\":{},\"meanAbsDh\":{},\"kramersNegDetCount\":{},\"kramersMaxImagRatio\":{},\"plaquette\":{},\"plaquetteErr\":{},\"rotorNn\":{},\"rotorNnErr\":{},\"sigmaMin\":{},\"sigmaMinErr\":{},\"m2fSinglet\":{},\"m2fSingletErr\":{},\"m4f\":{},\"m4fErr\":{},\"maxAbsBilinear28\":{},\"maxBilinearZScore\":{},\"chi28\":{},\"chi28Err\":{},\"tauIntChi28\":{},\"tauIntBmax\":{},\"nEffChi28\":{},\"active4Min\":{},\"orth24Max\":{}}}",
-        r.label,
-        r.lattice,
-        fmt_f64(r.beta_g),
-        fmt_f64(r.g_smg),
-        fmt_f64(r.kappa_rotor),
-        fmt_f64(r.m_break),
-        r.dynamical,
-        r.n_meas,
-        fmt_f64(r.accept_rate),
-        fmt_f64(r.mean_abs_dh),
-        r.kramers_neg_det_count,
-        fmt_f64(r.kramers_max_imag_ratio),
-        fmt_f64(r.plaquette),
-        fmt_f64(r.plaquette_err),
-        fmt_f64(r.rotor_nn),
-        fmt_f64(r.rotor_nn_err),
-        fmt_f64(r.sigma_min),
-        fmt_f64(r.sigma_min_err),
-        fmt_f64(r.m_2f_singlet),
-        fmt_f64(r.m_2f_singlet_err),
-        fmt_f64(r.m_4f),
-        fmt_f64(r.m_4f_err),
-        fmt_f64(r.max_abs_bilinear_28),
-        fmt_f64(r.max_bilinear_z_score),
-        fmt_f64(r.chi_28),
-        fmt_f64(r.chi_28_err),
-        fmt_f64(r.tau_int_chi28),
-        fmt_f64(r.tau_int_bmax),
-        fmt_f64(r.n_eff_chi28),
-        fmt_f64(r.active_4_min),
-        fmt_f64(r.orth_24_max),
-    )
-}
-
+/// CLI supports `--smoke`, `--full`, `--mode smoke|full`, and `--out <path>`.
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let mut is_smoke = false;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => is_smoke = true,
-            "--full" => is_smoke = false,
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = Some(PathBuf::from(&args[i]));
-                }
-            }
-            other => {
-                eprintln!("Unknown flag: {other}");
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
+    let args = RunArgs::parse();
+    let is_smoke = args.is_smoke(false);
+    let out_path = args.out.map(PathBuf::from);
 
     let mode = if is_smoke { "smoke" } else { "full" };
     let gammas_4d = build_dirac_gammas_4d();
@@ -3450,196 +3173,162 @@ fn main() {
     let lat4 = SmgLattice::new_2d(4);
     let lat3d = SmgLattice::new_3d(2, 2, 2);
 
-    let (
-        overlap_audits,
-        luscher_2d_sets,
-        luscher_2d_parity,
-        luscher_4d_sets,
-        hmc_integrity,
-        smg_4x4_quenched,
-        smg_4x4_unquenched,
-        smg_2x2x2_unquenched,
-        gs_higgs_control,
-        gs_explicit_control,
-    ) = thread::scope(|s| {
-        // Thread 1: Part 1: 4D D_4 Neuberger Overlap & Atiyah-Singer Index
-        let h_ov = s.spawn(|| {
-            let u1_specs: &[(&str, i32, i32, f64)] = &[
-                ("d4_u1_q_plus1", 1, -1, 0.0),
-                ("d4_u1_q_minus1", 1, 1, 0.0),
-                ("d4_u1_q_zero", 0, 0, 0.0),
-                ("d4_u1_q_plus1_perturbed", 1, -1, 0.12),
-            ];
-            let mut out: Vec<OverlapAuditRow> = thread::scope(|s2| {
-                let mut hs = Vec::new();
-                for &(lbl, m01, m23, smooth) in u1_specs {
-                    hs.push(s2.spawn(move || {
-                        let links = build_u1_constant_flux_links([4, 2, 4, 2], m01, m23, 1.0, smooth, 0.0);
-                        let hw = build_d4_hw_u1(torus_ref, &links, 1.0, 1.0, g4_ref);
-                        evaluate_overlap_operator(lbl, "U(1)", [4, 2, 4, 2], 32, 1, -(m01 * m23), &hw, 1.0)
-                    }));
-                }
-                if !is_smoke {
-                    let su2_specs: &[(&str, i32, i32, f64, u64)] = &[
-                        ("d4_su2_q_plus2_gauged", 1, -1, 0.08, 0x9001_u64),
-                        ("d4_su2_q_minus2_gauged", 1, 1, 0.08, 0x9002_u64),
-                        ("d4_su2_q_zero_gauged", 0, 0, 0.08, 0x9003_u64),
-                    ];
-                    for &(lbl, m01, m23, pert, seed) in su2_specs {
-                        hs.push(s2.spawn(move || {
-                            let links = build_su2_topological_links([4, 2, 4, 2], m01, m23, pert, seed);
-                            let hw = build_d4_hw_su2(torus_ref, &links, 1.0, 1.0, g4_ref);
-                            evaluate_overlap_operator(lbl, "SU(2)", [4, 2, 4, 2], 32, 2, -2 * m01 * m23, &hw, 1.0)
-                        }));
-                    }
-                }
-                hs.into_iter().map(|h| h.join().unwrap()).collect()
-            });
-            out.shrink_to_fit();
-            out
-        });
-
-        // Thread 2: Part 2: Live Luscher Berry Curvature (2D + 4D D_4 with parallel distinct charges)
-        let h_lusch = s.spawn(|| {
-            let l2d = if is_smoke { 4 } else { 6 };
-            let l2_sets = vec![
-                evaluate_2d_luscher_set("2d_3450_anomaly_free", "L:(3,4) R:(5,0)", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], l2d),
-                evaluate_2d_luscher_set("2d_single_weyl_anomalous", "L:(1)", false, &[(1, 1)], l2d),
-                evaluate_2d_luscher_set("2d_3440_anomalous", "L:(3,4) R:(4,0)", false, &[(1, 3), (1, 4), (-1, 4), (-1, 0)], l2d),
-                evaluate_2d_luscher_set("2d_vector_dirac_pair", "L:(1) R:(1)", true, &[(1, 1), (-1, 1)], l2d),
-            ];
-            let l2_parity = if l2d == 4 {
-                (l2_sets[1].clone(), l2_sets[0].clone())
-            } else {
-                (
-                    evaluate_2d_luscher_set("w1", "q=1", false, &[(1, 1)], 4),
-                    evaluate_2d_luscher_set("3450", "3-4-5-0", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], 4),
-                )
-            };
-
-            let eps_4d = 0.05;
-            let distinct_4d: &[(i32, i32, i32)] = &[
-                (1, 1, 6), (1, -4, 6), (1, 2, 6), (1, -3, 6), (1, 6, 6), (1, 1, 1), (-1, 1, 1),
-            ];
-            let computed: Vec<((i32, i32, i32), (f64, f64, f64), f64)> = thread::scope(|s2| {
-                let mut hs = Vec::new();
-                for &(chi, qn, qd) in distinct_4d {
-                    hs.push(s2.spawn(move || {
-                        let qf = (qn as f64) / (qd as f64);
-                        let (re, im, bg) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, eps_4d, Some(1e-3));
-                        let theta0 = 0.04_f64;
-                        let h1 = theta0 / qf.abs();
-                        let h2 = 0.5 * h1;
-                        let h3 = 0.25 * h1;
-                        let (fp1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h1, None);
-                        let (fm1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h1, None);
-                        let (fp2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h2, None);
-                        let (fm2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h2, None);
-                        let (fp3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h3, None);
-                        let (fm3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h3, None);
-                        let d1 = (fp1 - fm1) / (2.0 * h1);
-                        let d2 = (fp2 - fm2) / (2.0 * h2);
-                        let d3 = (fp3 - fm3) / (2.0 * h3);
-                        let r12 = (4.0 * d2 - d1) / 3.0;
-                        let r23 = (4.0 * d3 - d2) / 3.0;
-                        let coc = (16.0 * r23 - r12) / 15.0;
-                        ((chi, qn, qd), (re, im, bg.unwrap()), coc)
-                    }));
-                }
-                hs.into_iter().map(|h| h.join().unwrap()).collect()
-            });
-            let mut c_fin = BTreeMap::new();
-            let mut c_coc = BTreeMap::new();
-            for (k, fin, coc) in computed {
-                c_fin.insert(k, fin);
-                c_coc.insert(k, coc);
-            }
-            let sm16: &[(i32, i32, i32, i32)] = &[
-                (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 6, 6, 1), (1, 0, 6, 1),
-            ];
-            let sm15: &[(i32, i32, i32, i32)] = &[
-                (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 0, 6, 1),
-            ];
-            let l4_sets = vec![
-                evaluate_4d_luscher_set("4d_sm16_anomaly_free", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,+1^1,0^1}", true, sm16, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
-                evaluate_4d_luscher_set("4d_sm15_anomalous_missing_eR", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,0^1}", false, sm15, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
-                evaluate_4d_luscher_set("4d_single_weyl_anomalous", "Y=+1", false, &[(1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
-                evaluate_4d_luscher_set("4d_vector_dirac_pair", "L:(+1) R:(+1)", true, &[(1, 1, 1, 1), (-1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
-            ];
-            (l2_sets, l2_parity, l4_sets)
-        });
-
-        // Thread 3: Part 3: Simultaneously Dynamically Gauged SU(2) x Spin(7) Unquenched SMG HMC
-        let h_smg = s.spawn(|| {
-            let (n_therm, n_meas, n_skip) = if is_smoke { (4, 12, 1) } else { (16, 64, 2) };
-            let g_values: &[f64] = &[0.0, 0.5, 1.5, 2.5, 3.0];
-            let g_3d_vals: &[f64] = if is_smoke { &[0.0, 2.5] } else { &[0.0, 0.5, 1.5, 2.5, 3.0] };
-            thread::scope(|s2| {
-                let h_int = s2.spawn(|| run_hmc_integrity_audit(&lat4, oct_ref));
-                let mut h_q4 = Vec::new();
-                let mut h_u4 = Vec::new();
-                for (idx, &g_val) in g_values.iter().enumerate() {
-                    let base_seed = 0x5000_0000_u64 + (idx as u64) * 1000;
-                    h_q4.push(s2.spawn(move || {
-                        run_smg_ensemble(
-                            &format!("4x4_quenched_g{:.1}", g_val),
-                            &lat4,
-                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: false },
-                            oct_ref, n_therm, n_meas, n_skip, base_seed + 1,
-                        )
-                    }));
-                    h_u4.push(s2.spawn(move || {
-                        run_smg_ensemble(
-                            &format!("4x4_unquenched_g{:.1}", g_val),
-                            &lat4,
-                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
-                            oct_ref, n_therm, n_meas, n_skip, base_seed + 2,
-                        )
-                    }));
-                }
-                let mut h_u3 = Vec::new();
-                for (idx, &g_val) in g_3d_vals.iter().enumerate() {
-                    h_u3.push(s2.spawn(move || {
-                        run_smg_ensemble(
-                            &format!("2x2x2_unquenched_g{:.1}", g_val),
-                            &lat3d,
-                            SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
-                            oct_ref, n_therm, n_meas, n_skip, 0x6000_0000_u64 + (idx as u64) * 1000,
-                        )
-                    }));
-                }
-                let h_gs1 = s2.spawn(|| {
-                    run_smg_ensemble(
-                        "4x4_golterman_shamir_higgs_kappa4",
-                        &lat4,
-                        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 4.0, m_break: 0.0, h_pin: 0.05, dynamical: true },
-                        oct_ref, n_therm, n_meas, n_skip, 0x7000_0001,
-                    )
-                });
-                let h_gs2 = s2.spawn(|| {
-                    run_smg_ensemble(
-                        "4x4_golterman_shamir_explicit_mbreak06",
-                        &lat4,
-                        SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.6, h_pin: 0.0, dynamical: true },
-                        oct_ref, n_therm, n_meas, n_skip, 0x7000_0002,
-                    )
-                });
-                (
-                    h_int.join().unwrap(),
-                    h_q4.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
-                    h_u4.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
-                    h_u3.into_iter().map(|h| h.join().unwrap()).collect::<Vec<_>>(),
-                    h_gs1.join().unwrap(),
-                    h_gs2.join().unwrap(),
-                )
+    // Part 1: 4D D_4 Neuberger Overlap & Atiyah-Singer Index (parallelized via rayon)
+    let u1_specs: &[(&str, i32, i32, f64)] = &[
+        ("d4_u1_q_plus1", 1, -1, 0.0),
+        ("d4_u1_q_minus1", 1, 1, 0.0),
+        ("d4_u1_q_zero", 0, 0, 0.0),
+        ("d4_u1_q_plus1_perturbed", 1, -1, 0.12),
+    ];
+    let mut overlap_audits: Vec<OverlapAuditRow> = u1_specs
+        .par_iter()
+        .map(|&(lbl, m01, m23, smooth)| {
+            let links = build_u1_constant_flux_links([4, 2, 4, 2], m01, m23, 1.0, smooth, 0.0);
+            let hw = build_d4_hw_u1(torus_ref, &links, 1.0, 1.0, g4_ref);
+            evaluate_overlap_operator(lbl, "U(1)", [4, 2, 4, 2], 32, 1, -(m01 * m23), &hw, 1.0)
+        })
+        .collect();
+    if !is_smoke {
+        let su2_specs: &[(&str, i32, i32, f64, u64)] = &[
+            ("d4_su2_q_plus2_gauged", 1, -1, 0.08, 0x9001_u64),
+            ("d4_su2_q_minus2_gauged", 1, 1, 0.08, 0x9002_u64),
+            ("d4_su2_q_zero_gauged", 0, 0, 0.08, 0x9003_u64),
+        ];
+        let su2_audits: Vec<OverlapAuditRow> = su2_specs
+            .par_iter()
+            .map(|&(lbl, m01, m23, pert, seed)| {
+                let links = build_su2_topological_links([4, 2, 4, 2], m01, m23, pert, seed);
+                let hw = build_d4_hw_su2(torus_ref, &links, 1.0, 1.0, g4_ref);
+                evaluate_overlap_operator(lbl, "SU(2)", [4, 2, 4, 2], 32, 2, -2 * m01 * m23, &hw, 1.0)
             })
-        });
+            .collect();
+        overlap_audits.extend(su2_audits);
+    }
 
-        let ov = h_ov.join().unwrap();
-        let (l2, l2p, l4) = h_lusch.join().unwrap();
-        let (hi, q4, u4, u3, gs1, gs2) = h_smg.join().unwrap();
-        (ov, l2, l2p, l4, hi, q4, u4, u3, gs1, gs2)
-    });
+    // Part 2: Live Luscher Berry Curvature (2D + 4D D_4 with parallel distinct charges)
+    let l2d = if is_smoke { 4 } else { 6 };
+    let luscher_2d_sets = vec![
+        evaluate_2d_luscher_set("2d_3450_anomaly_free", "L:(3,4) R:(5,0)", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], l2d),
+        evaluate_2d_luscher_set("2d_single_weyl_anomalous", "L:(1)", false, &[(1, 1)], l2d),
+        evaluate_2d_luscher_set("2d_3440_anomalous", "L:(3,4) R:(4,0)", false, &[(1, 3), (1, 4), (-1, 4), (-1, 0)], l2d),
+        evaluate_2d_luscher_set("2d_vector_dirac_pair", "L:(1) R:(1)", true, &[(1, 1), (-1, 1)], l2d),
+    ];
+    let luscher_2d_parity = if l2d == 4 {
+        (luscher_2d_sets[1].clone(), luscher_2d_sets[0].clone())
+    } else {
+        (
+            evaluate_2d_luscher_set("w1", "q=1", false, &[(1, 1)], 4),
+            evaluate_2d_luscher_set("3450", "3-4-5-0", true, &[(1, 3), (1, 4), (-1, 5), (-1, 0)], 4),
+        )
+    };
+    let eps_4d = 0.05;
+    let distinct_4d: &[(i32, i32, i32)] = &[
+        (1, 1, 6), (1, -4, 6), (1, 2, 6), (1, -3, 6), (1, 6, 6), (1, 1, 1), (-1, 1, 1),
+    ];
+    let computed: Vec<((i32, i32, i32), (f64, f64, f64), f64)> = distinct_4d
+        .par_iter()
+        .map(|&(chi, qn, qd)| {
+            let qf = (qn as f64) / (qd as f64);
+            let (re, im, bg) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, eps_4d, Some(1e-3));
+            let theta0 = 0.04_f64;
+            let h1 = theta0 / qf.abs();
+            let h2 = 0.5 * h1;
+            let h3 = 0.25 * h1;
+            let (fp1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h1, None);
+            let (fm1, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h1, None);
+            let (fp2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h2, None);
+            let (fm2, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h2, None);
+            let (fp3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, h3, None);
+            let (fm3, _, _) = eval_4d_d4_berry_single(torus_ref, g4_ref, chi, qf, -h3, None);
+            let d1 = (fp1 - fm1) / (2.0 * h1);
+            let d2 = (fp2 - fm2) / (2.0 * h2);
+            let d3 = (fp3 - fm3) / (2.0 * h3);
+            let r12 = (4.0 * d2 - d1) / 3.0;
+            let r23 = (4.0 * d3 - d2) / 3.0;
+            let coc = (16.0 * r23 - r12) / 15.0;
+            ((chi, qn, qd), (re, im, bg.unwrap()), coc)
+        })
+        .collect();
+    let mut c_fin = BTreeMap::new();
+    let mut c_coc = BTreeMap::new();
+    for (k, fin, coc) in computed {
+        c_fin.insert(k, fin);
+        c_coc.insert(k, coc);
+    }
+    let sm16: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 6, 6, 1), (1, 0, 6, 1),
+    ];
+    let sm15: &[(i32, i32, i32, i32)] = &[
+        (1, 1, 6, 6), (1, -4, 6, 3), (1, 2, 6, 3), (1, -3, 6, 2), (1, 0, 6, 1),
+    ];
+    let luscher_4d_sets = vec![
+        evaluate_4d_luscher_set("4d_sm16_anomaly_free", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,+1^1,0^1}", true, sm16, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+        evaluate_4d_luscher_set("4d_sm15_anomalous_missing_eR", "Y:{+1/6^6,-2/3^3,+1/3^3,-1/2^2,0^1}", false, sm15, torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+        evaluate_4d_luscher_set("4d_single_weyl_anomalous", "Y=+1", false, &[(1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+        evaluate_4d_luscher_set("4d_vector_dirac_pair", "L:(+1) R:(+1)", true, &[(1, 1, 1, 1), (-1, 1, 1, 1)], torus_ref, g4_ref, eps_4d, &mut c_fin, &mut c_coc),
+    ];
+
+    // Part 3: Simultaneously Dynamically Gauged SU(2) x Spin(7) Unquenched SMG HMC
+    let (n_therm, n_meas, n_skip) = if is_smoke { (4, 12, 1) } else { (16, 64, 2) };
+    let g_values: &[f64] = &[0.0, 0.5, 1.5, 2.5, 3.0];
+    let g_3d_vals: &[f64] = if is_smoke { &[0.0, 2.5] } else { &[0.0, 0.5, 1.5, 2.5, 3.0] };
+    let hmc_integrity = run_hmc_integrity_audit(&lat4, oct_ref);
+    let smg_4x4_quenched: Vec<SmgEnsembleReport> = g_values
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &g_val)| {
+            let base_seed = 0x5000_0000_u64 + (idx as u64) * 1000;
+            run_smg_ensemble(
+                &format!("4x4_quenched_g{:.1}", g_val),
+                &lat4,
+                SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: false },
+                oct_ref, n_therm, n_meas, n_skip, base_seed + 1,
+            )
+        })
+        .collect();
+    let smg_4x4_unquenched: Vec<SmgEnsembleReport> = g_values
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &g_val)| {
+            let base_seed = 0x5000_0000_u64 + (idx as u64) * 1000;
+            run_smg_ensemble(
+                &format!("4x4_unquenched_g{:.1}", g_val),
+                &lat4,
+                SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
+                oct_ref, n_therm, n_meas, n_skip, base_seed + 2,
+            )
+        })
+        .collect();
+    let smg_2x2x2_unquenched: Vec<SmgEnsembleReport> = g_3d_vals
+        .par_iter()
+        .enumerate()
+        .map(|(idx, &g_val)| {
+            run_smg_ensemble(
+                &format!("2x2x2_unquenched_g{:.1}", g_val),
+                &lat3d,
+                SmgParams { beta_g: 2.0, g_smg: g_val, kappa_rotor: 0.0, m_break: 0.0, h_pin: 0.0, dynamical: true },
+                oct_ref, n_therm, n_meas, n_skip, 0x6000_0000_u64 + (idx as u64) * 1000,
+            )
+        })
+        .collect();
+    let (gs_higgs_control, gs_explicit_control) = rayon::join(
+        || {
+            run_smg_ensemble(
+                "4x4_golterman_shamir_higgs_kappa4",
+                &lat4,
+                SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 4.0, m_break: 0.0, h_pin: 0.05, dynamical: true },
+                oct_ref, n_therm, n_meas, n_skip, 0x7000_0001,
+            )
+        },
+        || {
+            run_smg_ensemble(
+                "4x4_golterman_shamir_explicit_mbreak06",
+                &lat4,
+                SmgParams { beta_g: 2.0, g_smg: 2.5, kappa_rotor: 0.0, m_break: 0.6, h_pin: 0.0, dynamical: true },
+                oct_ref, n_therm, n_meas, n_skip, 0x7000_0002,
+            )
+        },
+    );
 
     let (g_fd_err, r_fd_err, rev_err, rev_dh, schur_dense_err) = hmc_integrity;
     let parity = run_parity_micro_benchmark(
@@ -3655,51 +3344,52 @@ fn main() {
     );
     let elapsed_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let ov_json = overlap_audits.iter().map(overlap_row_json).collect::<Vec<_>>().join(",");
-    let l2_json = luscher_2d_sets.iter().map(luscher_row_json).collect::<Vec<_>>().join(",");
-    let l4_json = luscher_4d_sets.iter().map(luscher_row_json).collect::<Vec<_>>().join(",");
-    let q4_json = smg_4x4_quenched.iter().map(smg_row_json).collect::<Vec<_>>().join(",");
-    let u4_json = smg_4x4_unquenched.iter().map(smg_row_json).collect::<Vec<_>>().join(",");
-    let u3_json = smg_2x2x2_unquenched.iter().map(smg_row_json).collect::<Vec<_>>().join(",");
-
-    let json = format!(
-        "{{\n  \"mode\": \"{}\",\n  \"elapsedMs\": {},\n  \"determinismNote\": \"Zero PRNG in overlap and Luscher Berry curvature; fixed-seed 64-bit SplitMix64 with Box-Muller momentum refreshment in gauged HMC\",\n  \"tierCBoundaryNote\": \"Finite-volume 4D D_4 overlap instantons, exact finite-volume Luscher Berry curvature anomaly cancellation, and simultaneously dynamically gauged finite-volume SU(2) x Spin(7) SMG HMC are verified live; infinite-volume continuum 3+1D non-Abelian chiral lattice gauge theory remains open.\",\n  \"overlapInstantonAudits\": [{}],\n  \"luscherBerry2d\": [{}],\n  \"luscherBerry4d\": [{}],\n  \"gaugedHmcIntegrity\": {{\n    \"gaugeForceMaxRelErr\": {},\n    \"rotorForceMaxRelErr\": {},\n    \"reversibilityMaxErr\": {},\n    \"reversibilityDeltaH\": {},\n    \"schurVsDenseRelErr\": {}\n  }},\n  \"gaugedSmg4x4Quenched\": [{}],\n  \"gaugedSmg4x4Unquenched\": [{}],\n  \"gaugedSmg2x2x2Unquenched\": [{}],\n  \"goltermanShamirControls\": {{\n    \"higgsBrokenPhase\": {},\n    \"explicitBreakPhase\": {}\n  }},\n  \"parityMicroBenchmark\": {{\n    \"d4QPlus1Index\": {},\n    \"d4QPlus1GwErr\": {},\n    \"d4QPlus1MinHwEig\": {},\n    \"d4QMinus1Index\": {},\n    \"d4QZeroIndex\": {},\n    \"luscher2dWeyl1Re\": {},\n    \"luscher2d3450Re\": {},\n    \"luscher4dWeyl1Cocycle\": {},\n    \"luscher4dSm16Cocycle\": {},\n    \"luscher4dSm15AnomCocycle\": {},\n    \"smgLogDetRe\": {},\n    \"smgPhaseSinAbs\": {},\n    \"smgPlaquette0\": {},\n    \"smgGaugeForce00\": {},\n    \"smgRotorForce00\": {},\n    \"smgPostStepPlaquette\": {},\n    \"smgPostStepLogDet\": {},\n    \"smgSigmaMin\": {},\n    \"smgC2fDt1\": {},\n    \"smgC4fDt1\": {}\n  }}\n}}\n",
-        mode,
-        fmt_f64(elapsed_ms),
-        ov_json,
-        l2_json,
-        l4_json,
-        fmt_f64(g_fd_err),
-        fmt_f64(r_fd_err),
-        fmt_f64(rev_err),
-        fmt_f64(rev_dh),
-        fmt_f64(schur_dense_err),
-        q4_json,
-        u4_json,
-        u3_json,
-        smg_row_json(&gs_higgs_control),
-        smg_row_json(&gs_explicit_control),
-        fmt_f64(parity.d4_q_plus1_index),
-        fmt_f64(parity.d4_q_plus1_gw_err),
-        fmt_f64(parity.d4_q_plus1_min_hw_eig),
-        fmt_f64(parity.d4_q_minus1_index),
-        fmt_f64(parity.d4_q_zero_index),
-        fmt_f64(parity.luscher_2d_weyl1_re),
-        fmt_f64(parity.luscher_2d_3450_re),
-        fmt_f64(parity.luscher_4d_weyl1_cocycle),
-        fmt_f64(parity.luscher_4d_sm16_cocycle),
-        fmt_f64(parity.luscher_4d_sm15_anom_cocycle),
-        fmt_f64(parity.smg_log_det_re),
-        fmt_f64(parity.smg_phase_sin_abs),
-        fmt_f64(parity.smg_plaquette_0),
-        fmt_f64(parity.smg_gauge_force_00),
-        fmt_f64(parity.smg_rotor_force_00),
-        fmt_f64(parity.smg_post_step_plaquette),
-        fmt_f64(parity.smg_post_step_log_det),
-        fmt_f64(parity.smg_sigma_min),
-        fmt_f64(parity.smg_c2f_dt1),
-        fmt_f64(parity.smg_c4f_dt1),
-    );
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "determinismNote": "Zero PRNG in overlap and Luscher Berry curvature, fixed-seed 64-bit SplitMix64 with Box-Muller momentum refreshment in gauged HMC",
+        "tierCBoundaryNote": "Finite-volume 4D D_4 overlap instantons, exact finite-volume Luscher Berry curvature anomaly cancellation, and simultaneously dynamically gauged finite-volume SU(2) x Spin(7) SMG HMC are verified live, infinite-volume continuum 3+1D non-Abelian chiral lattice gauge theory remains open.",
+        "overlapInstantonAudits": overlap_audits,
+        "luscherBerry2d": luscher_2d_sets,
+        "luscherBerry4d": luscher_4d_sets,
+        "gaugedHmcIntegrity": {
+            "gaugeForceMaxRelErr": g_fd_err,
+            "rotorForceMaxRelErr": r_fd_err,
+            "reversibilityMaxErr": rev_err,
+            "reversibilityDeltaH": rev_dh,
+            "schurVsDenseRelErr": schur_dense_err,
+        },
+        "gaugedSmg4x4Quenched": smg_4x4_quenched,
+        "gaugedSmg4x4Unquenched": smg_4x4_unquenched,
+        "gaugedSmg2x2x2Unquenched": smg_2x2x2_unquenched,
+        "goltermanShamirControls": {
+            "higgsBrokenPhase": gs_higgs_control,
+            "explicitBreakPhase": gs_explicit_control,
+        },
+        "parityMicroBenchmark": {
+            "d4QPlus1Index": parity.d4_q_plus1_index,
+            "d4QPlus1GwErr": parity.d4_q_plus1_gw_err,
+            "d4QPlus1MinHwEig": parity.d4_q_plus1_min_hw_eig,
+            "d4QMinus1Index": parity.d4_q_minus1_index,
+            "d4QZeroIndex": parity.d4_q_zero_index,
+            "luscher2dWeyl1Re": parity.luscher_2d_weyl1_re,
+            "luscher2d3450Re": parity.luscher_2d_3450_re,
+            "luscher4dWeyl1Cocycle": parity.luscher_4d_weyl1_cocycle,
+            "luscher4dSm16Cocycle": parity.luscher_4d_sm16_cocycle,
+            "luscher4dSm15AnomCocycle": parity.luscher_4d_sm15_anom_cocycle,
+            "smgLogDetRe": parity.smg_log_det_re,
+            "smgPhaseSinAbs": parity.smg_phase_sin_abs,
+            "smgPlaquette0": parity.smg_plaquette_0,
+            "smgGaugeForce00": parity.smg_gauge_force_00,
+            "smgRotorForce00": parity.smg_rotor_force_00,
+            "smgPostStepPlaquette": parity.smg_post_step_plaquette,
+            "smgPostStepLogDet": parity.smg_post_step_log_det,
+            "smgSigmaMin": parity.smg_sigma_min,
+            "smgC2fDt1": parity.smg_c2f_dt1,
+            "smgC4fDt1": parity.smg_c4f_dt1,
+        },
+    });
+    let json = to_pretty_json_deterministic(&payload).expect("serialize json");
 
     let dest = out_path.unwrap_or_else(|| {
         PathBuf::from(if is_smoke { "results-smoke.json" } else { "results-full.json" })

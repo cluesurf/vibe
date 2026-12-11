@@ -99,6 +99,7 @@ import {
   assertMutantRejected,
   runMutantSuite,
 } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const REPO_ROOT = resolve(THIS_DIR, '../..')
@@ -781,8 +782,7 @@ function gate4CrateLeanAndDossierParity(activeData: RustResultsJson): void {
 
   assert(existsSync(RUST_CARGO_PATH), `Missing Cargo.toml: ${RUST_CARGO_PATH}`)
   const cargoText = readFileSync(RUST_CARGO_PATH, 'utf8')
-  const depMatch = cargoText.match(/\[dependencies\]([\s\S]*?)(?:\n\[|$)/)
-  assert(depMatch !== null && depMatch[1]!.trim() === '', 'Cargo.toml [dependencies] must be empty')
+  assertCuratedRustCargoToml(cargoText, 'parameter-free-yukawa-k19-rust/Cargo.toml')
   const rustSrc = readFileSync(RUST_MAIN_PATH, 'utf8')
   assert(rustSrc.includes('#![forbid(unsafe_code)]'), 'main.rs must include #![forbid(unsafe_code)]')
   assert(rustSrc.includes('#![deny(warnings)]'), 'main.rs must include #![deny(warnings)]')

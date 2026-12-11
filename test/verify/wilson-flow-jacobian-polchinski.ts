@@ -48,6 +48,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1653,21 +1654,8 @@ function gate6StallScaleStaticAuditHygieneAndBudgets(
     assert(!re.test(codeOnly), `Forbidden Lean construct '${label}' found in Lean module`)
   }
 
-  // 3. Zero-dep Cargo.toml & fixed-seed Rust PRNG audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(activeLines.length === 0, `Forbidden Cargo [${secName}] entries: ${activeLines.join(', ')}`)
-    }
-  }
+  // 3. Curated standard-deps Cargo.toml & fixed-seed Rust PRNG audit
+  assertCuratedRustCargoToml(cargoRaw, 'wilson-flow-jacobian-polchinski-rust/Cargo.toml')
   const forbiddenNonDetRust: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd::')],
     ['thread-rng', new RegExp('thread_' + 'rng')],
@@ -1745,7 +1733,7 @@ function gate6StallScaleStaticAuditHygieneAndBudgets(
     'Tier A',
     'Polchinski Stall Scale t_stall(beta), Lean 4.35.0 Static Audit, Cargo, Hygiene & Budgets',
     true,
-    `${stallCount} stall points (max err=${maxStallErr.toExponential(2)}, t_stall(1.25)=1/28, strictly decreasing), 6/6 thm_wfj_* theorems + 3 active Vibe.* imports, 0 Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `${stallCount} stall points (max err=${maxStallErr.toExponential(2)}, t_stall(1.25)=1/28, strictly decreasing), 6/6 thm_wfj_* theorems + 3 active Vibe.* imports, curated Cargo deps, 0 neg-zero JSON, 0 comment semicolons, 0 leaks (${hygienePatterns.length} rules x ${scannedFiles.length} files), ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }

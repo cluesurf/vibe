@@ -1,3 +1,6 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Exact dynamical fermion-gauge binding engine beyond static background fields:
 //   Part 1: 1+1D L = 6 staggered fermions + 5 dynamical U(1) S = 1/2 quantum links
 //           (exact Gauss-zero sector, dynamical meson binding vs g = 0 control,
@@ -9,91 +12,60 @@
 //           (magnetic plaquette modulation Delta_beta > 0, matter-gauge entanglement S_vN > 0,
 //            and two-body gauge shift vs zero on the identical 4-cycle 0-link free-fermion control).
 //
-// Zero external dependencies (std only), strictly deterministic (zero PRNG), zero warnings.
+// Strictly deterministic (zero PRNG), zero warnings.
 
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::HashMap;
-use std::env;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
 use std::time::Instant;
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn exp_i(theta: f64) -> Self;
 }
 
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for Complex64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Self::new(re, 0.0)
     }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
-
     #[inline]
     fn exp_i(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
+        Self::from_polar(1.0, theta)
     }
 }
 
@@ -238,79 +210,24 @@ impl MatC {
     }
 }
 
-/// Exact complex Hermitian Jacobi eigensolver returning ascending eigenvalues and unitary columns V
+/// Complex Hermitian eigensolver backed by `faer` returning ascending eigenvalues and unitary columns V
 /// satisfying `A * V = V * diag(evals)` to machine precision.
 fn hermitian_jacobi_eigh(a: &MatC) -> (Vec<f64>, MatC, f64) {
     let n = a.n;
-    let mut h = a.clone();
-    let mut v = MatC::eye(n);
-
     if n <= 1 {
-        let evals = if n == 1 { vec![h.get(0, 0).re] } else { vec![] };
-        return (evals, v, 0.0);
+        let evals = if n == 1 { vec![a.get(0, 0).re] } else { vec![] };
+        return (evals, MatC::eye(n), 0.0);
     }
 
-    let max_sweeps = 120;
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = h.get(p, q);
-                let r = apq.norm();
-                if r > max_off {
-                    max_off = r;
-                }
-                if r < 1e-15 {
-                    continue;
-                }
-                let u = C64::new(apq.re / r, apq.im / r);
-                let u_conj = u.conj();
-                let app = h.get(p, p).re;
-                let aqq = h.get(q, q).re;
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
+    let h = Mat::from_fn(n, n, |r, c| {
+        let v = (a.get(r, c) + a.get(c, r).conj()) * 0.5;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = h.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
 
-                h.set(p, p, C64::from_re(app - t * r));
-                h.set(q, q, C64::from_re(aqq + t * r));
-                h.set(p, q, C64::ZERO);
-                h.set(q, p, C64::ZERO);
-
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = h.get(k, p);
-                    let akq = h.get(k, q);
-                    let new_kp = akp.scale(c).sub(u_conj.mul(akq).scale(s));
-                    let new_kq = u.mul(akp).scale(s).add(akq.scale(c));
-                    h.set(k, p, new_kp);
-                    h.set(p, k, new_kp.conj());
-                    h.set(k, q, new_kq);
-                    h.set(q, k, new_kq.conj());
-                }
-
-                for k in 0..n {
-                    let vkp = v.get(k, p);
-                    let vkq = v.get(k, q);
-                    let new_kp = vkp.scale(c).sub(u_conj.mul(vkq).scale(s));
-                    let new_kq = u.mul(vkp).scale(s).add(vkq.scale(c));
-                    v.set(k, p, new_kp);
-                    v.set(k, q, new_kq);
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (h.get(i, i).re, i)).collect();
+    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (s[i].re, i)).collect();
     pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
 
     let mut evals = Vec::with_capacity(n);
@@ -318,7 +235,8 @@ fn hermitian_jacobi_eigh(a: &MatC) -> (Vec<f64>, MatC, f64) {
     for (new_col, &(ev, old_col)) in pairs.iter().enumerate() {
         evals.push(ev);
         for r in 0..n {
-            vsort.set(r, new_col, v.get(r, old_col));
+            let entry = u[(r, old_col)];
+            vsort.set(r, new_col, C64::new(entry.re, entry.im));
         }
     }
 
@@ -383,6 +301,7 @@ fn jw_hop_sign(mask: u16, i: usize, j: usize) -> f64 {
 // PART 0: 2-Site Jordan-Wigner CAR & Dynamical vs Static Gauss Commutation Audit (Lean Theorem 1)
 // =================================================================================================
 
+#[derive(Serialize)]
 struct TwoSiteCarAudit {
     max_car_anticomm_dag_err: f64,
     max_car_anticomm_err: f64,
@@ -398,6 +317,7 @@ struct TwoSiteCarAudit {
     meson_3x3_sweeps: Vec<Meson3x3Row>,
 }
 
+#[derive(Serialize)]
 struct Meson3x3Row {
     g_sq: f64,
     sigma: f64,
@@ -893,6 +813,7 @@ fn u1_matter_entanglement(basis: &[U1State], psi: &[C64]) -> (f64, f64) {
     (s_rho, (s_rho - s_schmidt).abs())
 }
 
+#[derive(Serialize)]
 struct U1MesonSweepRow {
     g_sq: f64,
     sigma: f64,
@@ -909,6 +830,7 @@ struct U1MesonSweepRow {
     jacobi_resid: f64,
 }
 
+#[derive(Serialize)]
 struct U1StringBreakingRow {
     r: usize,
     x_left: usize,
@@ -923,6 +845,7 @@ struct U1StringBreakingRow {
     jacobi_resid: f64,
 }
 
+#[derive(Serialize)]
 struct U1QuenchSummary {
     r: usize,
     steps: usize,
@@ -938,6 +861,7 @@ struct U1QuenchSummary {
     static_unitarity_err: f64,
 }
 
+#[derive(Serialize)]
 struct Part1U1Result {
     l_sites: usize,
     n_links: usize,
@@ -1736,6 +1660,7 @@ fn check_su2_nonsinglet_gauss_comm(
     (probes.len(), min_probe_gauss_norm, min_gen_norm, max_comm_err)
 }
 
+#[derive(Serialize)]
 struct Su2HadronRow {
     g_sq: f64,
     e_vac: f64,
@@ -1753,6 +1678,7 @@ struct Su2HadronRow {
     jacobi_resid: f64,
 }
 
+#[derive(Serialize)]
 struct Part2Su2Result {
     l_sites: usize,
     n_links: usize,
@@ -2342,6 +2268,7 @@ fn check_gf3_nonsinglet_gauss_comm(
     (probes.len(), min_probe_gauss_norm, min_gen_norm, max_comm_err)
 }
 
+#[derive(Serialize)]
 struct Part3PlaquetteResult {
     dim_phys: usize,
     steps: usize,
@@ -2739,20 +2666,8 @@ fn run_part3_gf3_plaquette(smoke: bool) -> Part3PlaquetteResult {
 }
 
 // =================================================================================================
-// JSON SERIALIZATION (ZERO EXTERNAL CRATES)
+// JSON SERIALIZATION
 // =================================================================================================
-
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "0.0".to_string()
-    } else if x.abs() == 0.0 {
-        "0.0".to_string()
-    } else if x.abs() < 1e-4 || x.abs() >= 1e7 {
-        format!("{:.15e}", x)
-    } else {
-        format!("{:.15}", x)
-    }
-}
 
 fn serialize_results(
     mode: &str,
@@ -2762,609 +2677,28 @@ fn serialize_results(
     p2: &Part2Su2Result,
     p3: &Part3PlaquetteResult,
 ) -> String {
-    let mut s = String::with_capacity(16384);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{}\",\n", mode));
-    s.push_str(&format!("  \"elapsed_ms\": {},\n", fmt_f64(elapsed_ms)));
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/DynamicalFermionGaugeBinding.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/dynamical-fermion-gauge-binding-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Continuum 3+1D non-perturbative SU(3) QCD hadron spectroscopy and infinite-volume finite-density phase classification remain open beyond finite-lattice quantum-link models.\"\n");
-    s.push_str("  },\n");
-
-    // Part 0
-    s.push_str("  \"part0_two_site_car_and_meson_3x3\": {\n");
-    s.push_str(&format!(
-        "    \"max_car_anticomm_dag_err\": {},\n",
-        fmt_f64(p0.max_car_anticomm_dag_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_car_anticomm_err\": {},\n",
-        fmt_f64(p0.max_car_anticomm_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_pauli_nilpotent_err\": {},\n",
-        fmt_f64(p0.max_pauli_nilpotent_err)
-    ));
-    s.push_str(&format!(
-        "    \"hdyn_g0_comm_err\": {},\n",
-        fmt_f64(p0.hdyn_g0_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"hdyn_g1_comm_err\": {},\n",
-        fmt_f64(p0.hdyn_g1_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"hstatic_g0_comm_err\": {},\n",
-        fmt_f64(p0.hstatic_g0_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"hstatic_g1_comm_err\": {},\n",
-        fmt_f64(p0.hstatic_g1_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"meson_3x3_free_sigma0_e0\": {},\n",
-        fmt_f64(p0.meson_3x3_free_sigma0_e0)
-    ));
-    s.push_str(&format!(
-        "    \"meson_3x3_free_sigma0_mean_sep_r\": {},\n",
-        fmt_f64(p0.meson_3x3_free_sigma0_mean_sep_r)
-    ));
-    s.push_str(&format!(
-        "    \"meson_3x3_free_sigma0_r0_prob\": {},\n",
-        fmt_f64(p0.meson_3x3_free_sigma0_r0_prob)
-    ));
-    s.push_str(&format!(
-        "    \"meson_3x3_free_sigma0_ipr\": {},\n",
-        fmt_f64(p0.meson_3x3_free_sigma0_ipr)
-    ));
-    s.push_str("    \"meson_3x3_sweeps\": [\n");
-    for (i, row) in p0.meson_3x3_sweeps.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"g_sq\": {},\n", fmt_f64(row.g_sq)));
-        s.push_str(&format!("        \"sigma\": {},\n", fmt_f64(row.sigma)));
-        s.push_str(&format!("        \"e0_exact\": {},\n", fmt_f64(row.e0_exact)));
-        s.push_str(&format!(
-            "        \"e_trial_rayleigh\": {},\n",
-            fmt_f64(row.e_trial_rayleigh)
-        ));
-        s.push_str(&format!(
-            "        \"e_free_floor_sigma0\": {},\n",
-            fmt_f64(row.e_free_floor_sigma0)
-        ));
-        s.push_str(&format!(
-            "        \"e0_lift_above_free_floor\": {},\n",
-            fmt_f64(row.e0_lift_above_free_floor)
-        ));
-        s.push_str(&format!(
-            "        \"e_margin_below_static_2m\": {},\n",
-            fmt_f64(row.e_margin_below_static_2m)
-        ));
-        s.push_str(&format!(
-            "        \"e_bind_below_flux_tube_r1\": {},\n",
-            fmt_f64(row.e_bind_below_flux_tube_r1)
-        ));
-        s.push_str(&format!(
-            "        \"mean_sep_r\": {},\n",
-            fmt_f64(row.mean_sep_r)
-        ));
-        s.push_str(&format!(
-            "        \"r0_prob_ground\": {},\n",
-            fmt_f64(row.r0_prob_ground)
-        ));
-        s.push_str(&format!(
-            "        \"ipr_ground\": {},\n",
-            fmt_f64(row.ipr_ground)
-        ));
-        s.push_str(&format!(
-            "        \"sylvester_minor1\": {},\n",
-            fmt_f64(row.sylvester_minor1)
-        ));
-        s.push_str(&format!(
-            "        \"sylvester_minor2\": {},\n",
-            fmt_f64(row.sylvester_minor2)
-        ));
-        s.push_str(&format!(
-            "        \"sylvester_minor3\": {}\n",
-            fmt_f64(row.sylvester_minor3)
-        ));
-        s.push_str(if i + 1 < p0.meson_3x3_sweeps.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ]\n");
-    s.push_str("  },\n");
-
-    // Part 1
-    let write_meson_row = |s: &mut String, indent: &str, r: &U1MesonSweepRow| {
-        s.push_str(&format!("{}{{\n", indent));
-        s.push_str(&format!("{}  \"g_sq\": {},\n", indent, fmt_f64(r.g_sq)));
-        s.push_str(&format!("{}  \"sigma\": {},\n", indent, fmt_f64(r.sigma)));
-        s.push_str(&format!("{}  \"e0_vac\": {},\n", indent, fmt_f64(r.e0_vac)));
-        s.push_str(&format!("{}  \"e1_meson\": {},\n", indent, fmt_f64(r.e1_meson)));
-        s.push_str(&format!("{}  \"m_meson\": {},\n", indent, fmt_f64(r.m_meson)));
-        s.push_str(&format!("{}  \"e_sep_r3\": {},\n", indent, fmt_f64(r.e_sep_r3)));
-        s.push_str(&format!(
-            "{}  \"delta_e_bind\": {},\n",
-            indent,
-            fmt_f64(r.delta_e_bind)
-        ));
-        s.push_str(&format!(
-            "{}  \"mean_flux_length\": {},\n",
-            indent,
-            fmt_f64(r.mean_flux_length)
-        ));
-        s.push_str(&format!(
-            "{}  \"compact_r1_weight\": {},\n",
-            indent,
-            fmt_f64(r.compact_r1_weight)
-        ));
-        s.push_str(&format!("{}  \"ipr\": {},\n", indent, fmt_f64(r.ipr)));
-        s.push_str(&format!(
-            "{}  \"hermiticity_err\": {},\n",
-            indent,
-            fmt_f64(r.hermiticity_err)
-        ));
-        s.push_str(&format!(
-            "{}  \"gauss_comm_err\": {},\n",
-            indent,
-            fmt_f64(r.gauss_comm_err)
-        ));
-        s.push_str(&format!(
-            "{}  \"jacobi_resid\": {}\n",
-            indent,
-            fmt_f64(r.jacobi_resid)
-        ));
-        s.push_str(&format!("{}}}", indent));
-    };
-
-    s.push_str("  \"part1_u1_l6_qlm\": {\n");
-    s.push_str(&format!("    \"l_sites\": {},\n", p1.l_sites));
-    s.push_str(&format!("    \"n_links\": {},\n", p1.n_links));
-    s.push_str(&format!(
-        "    \"dim_phys_vacuum_sector\": {},\n",
-        p1.dim_phys_vacuum_sector
-    ));
-    s.push_str(&format!(
-        "    \"nonsinglet_probe_count\": {},\n",
-        p1.nonsinglet_probe_count
-    ));
-    s.push_str(&format!(
-        "    \"min_nonsinglet_gauss_norm\": {},\n",
-        fmt_f64(p1.min_nonsinglet_gauss_norm)
-    ));
-    s.push_str(&format!(
-        "    \"min_gen_nonsinglet_norm\": {},\n",
-        fmt_f64(p1.min_gen_nonsinglet_norm)
-    ));
-    s.push_str(&format!(
-        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
-        fmt_f64(p1.max_nonsinglet_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"m_meson_sweep\": {},\n",
-        fmt_f64(p1.m_meson_sweep)
-    ));
-    s.push_str(&format!(
-        "    \"t_meson_sweep\": {},\n",
-        fmt_f64(p1.t_meson_sweep)
-    ));
-    s.push_str("    \"delocalized_g0_control\": ");
-    write_meson_row(&mut s, "    ", &p1.delocalized_g0_control);
-    s.push_str(",\n");
-    s.push_str("    \"meson_binding_sweep\": [\n");
-    for (i, row) in p1.meson_binding_sweep.iter().enumerate() {
-        write_meson_row(&mut s, "      ", row);
-        s.push_str(if i + 1 < p1.meson_binding_sweep.len() {
-            ",\n"
-        } else {
-            "\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"m_string_break\": {},\n",
-        fmt_f64(p1.m_string_break)
-    ));
-    s.push_str(&format!(
-        "    \"g_sq_string_break\": {},\n",
-        fmt_f64(p1.g_sq_string_break)
-    ));
-    s.push_str(&format!(
-        "    \"sigma_string_break\": {},\n",
-        fmt_f64(p1.sigma_string_break)
-    ));
-    s.push_str(&format!(
-        "    \"r_sb_exact\": {},\n",
-        fmt_f64(p1.r_sb_exact)
-    ));
-    s.push_str(&format!(
-        "    \"t_string_break\": {},\n",
-        fmt_f64(p1.t_string_break)
-    ));
-    s.push_str(&format!(
-        "    \"staggered_sublattice_parity_note\": \"{}\",\n",
-        p1.staggered_sublattice_parity_note
-    ));
-    s.push_str("    \"string_breaking_sweep\": [\n");
-    for (i, row) in p1.string_breaking_sweep.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"r\": {},\n", row.r));
-        s.push_str(&format!("        \"x_left\": {},\n", row.x_left));
-        s.push_str(&format!("        \"x_right\": {},\n", row.x_right));
-        s.push_str(&format!("        \"dim_phys\": {},\n", row.dim_phys));
-        s.push_str(&format!("        \"e0\": {},\n", fmt_f64(row.e0)));
-        s.push_str(&format!(
-            "        \"e_profile\": [{}, {}, {}, {}, {}],\n",
-            fmt_f64(row.e_profile[0]),
-            fmt_f64(row.e_profile[1]),
-            fmt_f64(row.e_profile[2]),
-            fmt_f64(row.e_profile[3]),
-            fmt_f64(row.e_profile[4])
-        ));
-        s.push_str(&format!("        \"e_mid\": {},\n", fmt_f64(row.e_mid)));
-        s.push_str(&format!("        \"n_pair\": {},\n", fmt_f64(row.n_pair)));
-        s.push_str(&format!(
-            "        \"hermiticity_err\": {},\n",
-            fmt_f64(row.hermiticity_err)
-        ));
-        s.push_str(&format!(
-            "        \"gauss_comm_err\": {},\n",
-            fmt_f64(row.gauss_comm_err)
-        ));
-        s.push_str(&format!(
-            "        \"jacobi_resid\": {}\n",
-            fmt_f64(row.jacobi_resid)
-        ));
-        s.push_str(if i + 1 < p1.string_breaking_sweep.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str("    \"quench\": {\n");
-    s.push_str(&format!("      \"r\": {},\n", p1.quench.r));
-    s.push_str(&format!("      \"steps\": {},\n", p1.quench.steps));
-    s.push_str(&format!("      \"dt\": {},\n", fmt_f64(p1.quench.dt)));
-    s.push_str(&format!(
-        "      \"unitarity_err\": {},\n",
-        fmt_f64(p1.quench.unitarity_err)
-    ));
-    s.push_str(&format!(
-        "      \"initial_s_vn\": {},\n",
-        fmt_f64(p1.quench.initial_s_vn)
-    ));
-    s.push_str(&format!(
-        "      \"max_s_vn_dyn\": {},\n",
-        fmt_f64(p1.quench.max_s_vn_dyn)
-    ));
-    s.push_str(&format!(
-        "      \"final_s_vn_dyn\": {},\n",
-        fmt_f64(p1.quench.final_s_vn_dyn)
-    ));
-    s.push_str(&format!(
-        "      \"max_schmidt_rho_diff\": {},\n",
-        fmt_f64(p1.quench.max_schmidt_rho_diff)
-    ));
-    s.push_str(&format!(
-        "      \"min_e_mid_dyn\": {},\n",
-        fmt_f64(p1.quench.min_e_mid_dyn)
-    ));
-    s.push_str(&format!(
-        "      \"max_n_pair_dyn\": {},\n",
-        fmt_f64(p1.quench.max_n_pair_dyn)
-    ));
-    s.push_str(&format!(
-        "      \"max_s_vn_static_control\": {},\n",
-        fmt_f64(p1.quench.max_s_vn_static_control)
-    ));
-    s.push_str(&format!(
-        "      \"static_unitarity_err\": {}\n",
-        fmt_f64(p1.quench.static_unitarity_err)
-    ));
-    s.push_str("    }\n");
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_su2_l4_qlm\": {\n");
-    s.push_str(&format!("    \"l_sites\": {},\n", p2.l_sites));
-    s.push_str(&format!("    \"n_links\": {},\n", p2.n_links));
-    s.push_str(&format!("    \"dim_phys_total\": {},\n", p2.dim_phys_total));
-    s.push_str(&format!(
-        "    \"dim_b0_meson_sector\": {},\n",
-        p2.dim_b0_meson_sector
-    ));
-    s.push_str(&format!(
-        "    \"dim_b_plus1_baryon_sector\": {},\n",
-        p2.dim_b_plus1_baryon_sector
-    ));
-    s.push_str(&format!(
-        "    \"dim_b_minus1_antibaryon_sector\": {},\n",
-        p2.dim_b_minus1_antibaryon_sector
-    ));
-    s.push_str(&format!(
-        "    \"max_orthonormality_err\": {},\n",
-        fmt_f64(p2.max_orthonormality_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_gauss_state_annihilation_err\": {},\n",
-        fmt_f64(p2.max_gauss_state_annihilation_err)
-    ));
-    s.push_str(&format!(
-        "    \"nonsinglet_probe_count\": {},\n",
-        p2.nonsinglet_probe_count
-    ));
-    s.push_str(&format!(
-        "    \"min_nonsinglet_gauss_norm\": {},\n",
-        fmt_f64(p2.min_nonsinglet_gauss_norm)
-    ));
-    s.push_str(&format!(
-        "    \"min_gen_nonsinglet_norm\": {},\n",
-        fmt_f64(p2.min_gen_nonsinglet_norm)
-    ));
-    s.push_str(&format!(
-        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
-        fmt_f64(p2.max_nonsinglet_gauss_comm_err)
-    ));
-    s.push_str(&format!("    \"m_quark\": {},\n", fmt_f64(p2.m_quark)));
-    s.push_str(&format!("    \"t_hop\": {},\n", fmt_f64(p2.t_hop)));
-    s.push_str("    \"hadron_sweep\": [\n");
-    for (i, row) in p2.hadron_sweep.iter().enumerate() {
-        s.push_str("      {\n");
-        s.push_str(&format!("        \"g_sq\": {},\n", fmt_f64(row.g_sq)));
-        s.push_str(&format!("        \"e_vac\": {},\n", fmt_f64(row.e_vac)));
-        s.push_str(&format!("        \"m_meson\": {},\n", fmt_f64(row.m_meson)));
-        s.push_str(&format!("        \"m_baryon\": {},\n", fmt_f64(row.m_baryon)));
-        s.push_str(&format!(
-            "        \"m_antibaryon\": {},\n",
-            fmt_f64(row.m_antibaryon)
-        ));
-        s.push_str(&format!(
-            "        \"baryon_charge_conj_diff\": {},\n",
-            fmt_f64(row.baryon_charge_conj_diff)
-        ));
-        s.push_str(&format!(
-            "        \"meson_flux_e2\": {},\n",
-            fmt_f64(row.meson_flux_e2)
-        ));
-        s.push_str(&format!(
-            "        \"baryon_flux_e2\": {},\n",
-            fmt_f64(row.baryon_flux_e2)
-        ));
-        s.push_str(&format!(
-            "        \"meson_bind_below_3link\": {},\n",
-            fmt_f64(row.meson_bind_below_3link)
-        ));
-        s.push_str(&format!(
-            "        \"baryon_bind_below_2link\": {},\n",
-            fmt_f64(row.baryon_bind_below_2link)
-        ));
-        s.push_str(&format!(
-            "        \"hermiticity_err\": {},\n",
-            fmt_f64(row.hermiticity_err)
-        ));
-        s.push_str(&format!(
-            "        \"singlet_leakage_err\": {},\n",
-            fmt_f64(row.singlet_leakage_err)
-        ));
-        s.push_str(&format!(
-            "        \"gauss_comm_err\": {},\n",
-            fmt_f64(row.gauss_comm_err)
-        ));
-        s.push_str(&format!(
-            "        \"jacobi_resid\": {}\n",
-            fmt_f64(row.jacobi_resid)
-        ));
-        s.push_str(if i + 1 < p2.hadron_sweep.len() {
-            "      },\n"
-        } else {
-            "      }\n"
-        });
-    }
-    s.push_str("    ],\n");
-    s.push_str(&format!(
-        "    \"quench_unitarity_err\": {},\n",
-        fmt_f64(p2.quench_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"quench_initial_s_vn\": {},\n",
-        fmt_f64(p2.quench_initial_s_vn)
-    ));
-    s.push_str(&format!(
-        "    \"quench_max_s_vn_dyn\": {},\n",
-        fmt_f64(p2.quench_max_s_vn_dyn)
-    ));
-    s.push_str(&format!(
-        "    \"quench_static_dim\": {},\n",
-        p2.quench_static_dim
-    ));
-    s.push_str(&format!(
-        "    \"quench_static_unitarity_err\": {},\n",
-        fmt_f64(p2.quench_static_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"quench_static_min_vac_fidelity\": {},\n",
-        fmt_f64(p2.quench_static_min_vac_fidelity)
-    ));
-    s.push_str(&format!(
-        "    \"quench_max_s_vn_static_control\": {}\n",
-        fmt_f64(p2.quench_max_s_vn_static_control)
-    ));
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_gf3_plaquette_vs_zero_link\": {\n");
-    s.push_str(&format!("    \"dim_phys\": {},\n", p3.dim_phys));
-    s.push_str(&format!("    \"steps\": {},\n", p3.steps));
-    s.push_str(&format!("    \"dt\": {},\n", fmt_f64(p3.dt)));
-    s.push_str(&format!("    \"m_fermion\": {},\n", fmt_f64(p3.m_fermion)));
-    s.push_str(&format!("    \"t_hop\": {},\n", fmt_f64(p3.t_hop)));
-    s.push_str(&format!("    \"g_sq\": {},\n", fmt_f64(p3.g_sq)));
-    s.push_str(&format!(
-        "    \"beta_magnetic\": {},\n",
-        fmt_f64(p3.beta_magnetic)
-    ));
-    s.push_str(&format!(
-        "    \"hermiticity_err\": {},\n",
-        fmt_f64(p3.hermiticity_err)
-    ));
-    s.push_str(&format!(
-        "    \"gauss_comm_err\": {},\n",
-        fmt_f64(p3.gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"nonsinglet_probe_count\": {},\n",
-        p3.nonsinglet_probe_count
-    ));
-    s.push_str(&format!(
-        "    \"min_nonsinglet_gauss_norm\": {},\n",
-        fmt_f64(p3.min_nonsinglet_gauss_norm)
-    ));
-    s.push_str(&format!(
-        "    \"min_gen_nonsinglet_norm\": {},\n",
-        fmt_f64(p3.min_gen_nonsinglet_norm)
-    ));
-    s.push_str(&format!(
-        "    \"max_nonsinglet_gauss_comm_err\": {},\n",
-        fmt_f64(p3.max_nonsinglet_gauss_comm_err)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_e0_ground\": {},\n",
-        fmt_f64(p3.gf3_e0_ground)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_e1_first_excited\": {},\n",
-        fmt_f64(p3.gf3_e1_first_excited)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_e0_ground_beta0\": {},\n",
-        fmt_f64(p3.gf3_e0_ground_beta0)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_jacobi_resid\": {},\n",
-        fmt_f64(p3.gf3_jacobi_resid)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_electric_flux_ground\": {},\n",
-        fmt_f64(p3.gf3_electric_flux_ground)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_plaquette_ground\": {},\n",
-        fmt_f64(p3.gf3_plaquette_ground)
-    ));
-    s.push_str(&format!(
-        "    \"gf3_two_body_gauge_shift\": {},\n",
-        fmt_f64(p3.gf3_two_body_gauge_shift)
-    ));
-    s.push_str(&format!(
-        "    \"qca_unitarity_err\": {},\n",
-        fmt_f64(p3.qca_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"p_trans_top_max\": {},\n",
-        fmt_f64(p3.p_trans_top_max)
-    ));
-    s.push_str(&format!(
-        "    \"p_trans_any_max\": {},\n",
-        fmt_f64(p3.p_trans_any_max)
-    ));
-    s.push_str(&format!(
-        "    \"p_trans_top_final\": {},\n",
-        fmt_f64(p3.p_trans_top_final)
-    ));
-    s.push_str(&format!(
-        "    \"p_trans_top_beta0_max\": {},\n",
-        fmt_f64(p3.p_trans_top_beta0_max)
-    ));
-    s.push_str(&format!(
-        "    \"magnetic_plaquette_delta\": {},\n",
-        fmt_f64(p3.magnetic_plaquette_delta)
-    ));
-    s.push_str(&format!(
-        "    \"max_s_vn_dyn\": {},\n",
-        fmt_f64(p3.max_s_vn_dyn)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_dim\": {},\n",
-        p3.zero_link_control_dim
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_unitarity_err\": {},\n",
-        fmt_f64(p3.zero_link_control_unitarity_err)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_p_trans_top_beta08\": {},\n",
-        fmt_f64(p3.zero_link_control_p_trans_top_beta08)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_p_trans_top_beta00\": {},\n",
-        fmt_f64(p3.zero_link_control_p_trans_top_beta00)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_magnetic_delta\": {},\n",
-        fmt_f64(p3.zero_link_control_magnetic_delta)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_s_matter_gauge\": {},\n",
-        fmt_f64(p3.zero_link_control_s_matter_gauge)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_e0_ground\": {},\n",
-        fmt_f64(p3.zero_link_control_e0_ground)
-    ));
-    s.push_str(&format!(
-        "    \"zero_link_control_two_body_interaction\": {}\n",
-        fmt_f64(p3.zero_link_control_two_body_interaction)
-    ));
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = serde_json::json!({
+        "mode": mode,
+        "elapsed_ms": elapsed_ms,
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/DynamicalFermionGaugeBinding.lean",
+            "tier_b_rust_engine": "code/compute/physics/dynamical-fermion-gauge-binding-rust/src/main.rs",
+            "tier_c_open_boundary": "Continuum 3+1D non-perturbative SU(3) QCD hadron spectroscopy and infinite-volume finite-density phase classification remain open beyond finite-lattice quantum-link models.",
+        },
+        "part0_two_site_car_and_meson_3x3": p0,
+        "part1_u1_l6_qlm": p1,
+        "part2_su2_l4_qlm": p2,
+        "part3_gf3_plaquette_vs_zero_link": p3,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize results")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = String::from("full");
-    let mut out_path = PathBuf::from("results-full.json");
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i < args.len() {
-                    mode = args[i].clone();
-                } else {
-                    eprintln!("--mode requires an argument (smoke or full)");
-                    std::process::exit(2);
-                }
-            }
-            "--out" => {
-                i += 1;
-                if i < args.len() {
-                    out_path = PathBuf::from(&args[i]);
-                } else {
-                    eprintln!("--out requires a path argument");
-                    std::process::exit(2);
-                }
-            }
-            other => {
-                eprintln!("Unknown argument: {}", other);
-                std::process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let smoke = match mode.as_str() {
-        "smoke" => true,
-        "full" => false,
-        other => {
-            eprintln!("Unsupported --mode '{}'; expected 'smoke' or 'full'", other);
-            std::process::exit(2);
-        }
-    };
+    // Supports --mode smoke|full, --smoke, --full, --out <path>.
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_path = PathBuf::from(args.out.unwrap_or_else(|| "results-full.json".to_string()));
 
     let t0 = Instant::now();
     let p0 = run_two_site_car_and_meson_3x3();

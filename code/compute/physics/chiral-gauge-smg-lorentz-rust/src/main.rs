@@ -1,16 +1,28 @@
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
 // Asymmetric Chiral Gauging on 5D D_4 Domain-Wall SMG and Non-Perturbative W(F_4)
 // Strong-Coupling Lorentz Protection Engine
 //
-// Pure Rust standard library only (zero external crates, zero PRNGs, 100% deterministic).
+// Curated pure-Rust scientific workspace (base, clap, faer, num-complex, serde, serde_json), zero PRNG.
 // CLI: [--smoke | --full | --mode smoke|full] [--out <path>]
 
+use base::cli::RunArgs;
+use base::d4::{d4_pos_roots_12, d4_roots_24};
+use base::json::to_pretty_json_deterministic;
+use base::linalg::{
+    hermitian_eigenvalues as base_hermitian_eigenvalues, symmetric_eigen_sorted as jacobi_real_sym,
+};
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde::Serialize;
+use serde_json::json;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::{self, File};
 use std::io::Write;
 use std::path::PathBuf;
-use std::process;
 use std::time::Instant;
 
 // =========================================================================
@@ -38,144 +50,60 @@ struct CliConfig {
 }
 
 fn parse_cli() -> CliConfig {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = RunMode::Full;
-    let mut out_path: Option<PathBuf> = None;
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--smoke" => mode = RunMode::Smoke,
-            "--full" => mode = RunMode::Full,
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires smoke or full");
-                    process::exit(2);
-                }
-                i += 1;
-                mode = match args[i].as_str() {
-                    "smoke" => RunMode::Smoke,
-                    "full" => RunMode::Full,
-                    other => {
-                        eprintln!("error: unsupported --mode '{other}'");
-                        process::exit(2);
-                    }
-                };
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(PathBuf::from(&args[i]));
-            }
-            other => {
-                eprintln!("error: unsupported argument '{other}'");
-                process::exit(2);
-            }
-        }
-        i += 1;
+    let args = RunArgs::parse();
+    let mode = if args.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
+    };
+    CliConfig {
+        mode,
+        out_path: args.out.map(PathBuf::from),
     }
-    CliConfig { mode, out_path }
 }
 
-/// Fail-closed JSON float formatter preserving sub-1e-15 residuals faithfully while normalizing
-/// exact zero, negative zero (-0.0), and sub-1e-30 underflow to clean "0.0".
-fn fmt_f64(x: f64) -> String {
-    assert!(x.is_finite(), "non-finite f64 in JSON output: {x}");
-    if x == 0.0 || x.abs() < 1e-30 {
-        return "0.0".to_string();
-    }
-    format!("{:.15e}", x)
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn from_re(re: f64) -> Self;
+    fn norm_sq(self) -> f64;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn div(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
-}
-
-impl C64 {
-    const ZERO: C64 = C64 { re: 0.0, im: 0.0 };
-    const ONE: C64 = C64 { re: 1.0, im: 0.0 };
-    const I: C64 = C64 { re: 0.0, im: 1.0 };
-
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        C64 { re, im }
-    }
-
+impl C64Ext for C64 {
     #[inline]
     fn from_re(re: f64) -> Self {
-        C64 { re, im: 0.0 }
+        Complex64::new(re, 0.0)
     }
-
-    #[inline]
-    fn from_polar(theta: f64) -> Self {
-        C64 {
-            re: theta.cos(),
-            im: theta.sin(),
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        C64 {
-            re: self.re,
-            im: -self.im,
-        }
-    }
-
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
-
-    #[inline]
-    fn norm(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-
     #[inline]
     fn add(self, o: Self) -> Self {
-        C64 {
-            re: self.re + o.re,
-            im: self.im + o.im,
-        }
+        self + o
     }
-
     #[inline]
     fn sub(self, o: Self) -> Self {
-        C64 {
-            re: self.re - o.re,
-            im: self.im - o.im,
-        }
+        self - o
     }
-
     #[inline]
     fn mul(self, o: Self) -> Self {
-        C64 {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
+        self * o
     }
-
     #[inline]
     fn div(self, o: Self) -> Self {
-        let d = o.norm_sq();
+        let d = o.norm_sqr();
         assert!(d > 1e-30, "complex division by near-zero denominator");
-        C64 {
-            re: (self.re * o.re + self.im * o.im) / d,
-            im: (self.im * o.re - self.re * o.im) / d,
-        }
+        self / o
     }
-
     #[inline]
     fn scale(self, s: f64) -> Self {
-        C64 {
-            re: self.re * s,
-            im: self.im * s,
-        }
+        self * s
     }
 }
 
@@ -307,157 +235,37 @@ fn inner_c(a: &[C64], b: &[C64]) -> C64 {
     acc
 }
 
-/// Cyclic Jacobi eigensolver for dense n x n real symmetric matrices (sorted ascending).
-/// Returns (eigenvalues, eigenvectors_row_major) where col k is evecs[r * n + k].
-fn jacobi_real_sym(n: usize, input: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    assert_eq!(input.len(), n * n);
-    let mut a = input.to_vec();
-    let mut v = vec![0.0_f64; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    if n <= 1 {
-        let evals = if n == 1 { vec![a[0]] } else { vec![] };
-        return (evals, v);
-    }
-
-    let max_sweeps = 120usize;
-    for _sweep in 0..max_sweeps {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q].abs();
-                if apq > max_off {
-                    max_off = apq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-
-    let mut pairs: Vec<(f64, usize)> = (0..n).map(|i| (a[i * n + i], i)).collect();
-    pairs.sort_by(|x, y| x.0.total_cmp(&y.0));
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0_f64; n * n];
-    for (new_col, &(val, old_col)) in pairs.iter().enumerate() {
-        evals.push(val);
-        for r in 0..n {
-            evecs[r * n + new_col] = v[r * n + old_col];
-        }
-    }
-    (evals, evecs)
-}
-
-/// Exact Hermitian eigenvalues via the 2n x 2n real symmetric embedding [[Re H, -Im H], [Im H, Re H]].
+/// Exact Hermitian eigenvalues via `base::linalg::hermitian_eigenvalues` (`faer`).
 fn hermitian_eigenvalues(h: &MatC) -> Vec<f64> {
-    let n = h.n;
-    let d = 2 * n;
-    let mut rmat = vec![0.0_f64; d * d];
-    for r in 0..n {
-        for c in 0..n {
-            let z = h.get(r, c);
-            rmat[r * d + c] = z.re;
-            rmat[(n + r) * d + (n + c)] = z.re;
-            rmat[r * d + (n + c)] = -z.im;
-            rmat[(n + r) * d + c] = z.im;
-        }
-    }
-    let (ev2, _) = jacobi_real_sym(d, &rmat);
-    let mut out = Vec::with_capacity(n);
-    for k in 0..n {
-        out.push(0.5 * (ev2[2 * k] + ev2[2 * k + 1]));
-    }
-    out
+    base_hermitian_eigenvalues(h.n, &h.data)
 }
 
-/// Exact Hermitian eigendecomposition returning (evals_sorted, orthonormal_eigenvectors).
+/// Exact Hermitian eigendecomposition via `faer` returning (evals_sorted, orthonormal_eigenvectors).
 fn hermitian_eigen(h: &MatC) -> (Vec<f64>, Vec<Vec<C64>>) {
     let n = h.n;
-    let d = 2 * n;
-    let mut rmat = vec![0.0_f64; d * d];
-    for r in 0..n {
-        for c in 0..n {
-            let z = h.get(r, c);
-            rmat[r * d + c] = z.re;
-            rmat[(n + r) * d + (n + c)] = z.re;
-            rmat[r * d + (n + c)] = -z.im;
-            rmat[(n + r) * d + c] = z.im;
-        }
+    if n == 0 {
+        return (Vec::new(), Vec::new());
     }
-    let (ev2, evec2) = jacobi_real_sym(d, &rmat);
-    let mut evals: Vec<f64> = Vec::with_capacity(n);
-    let mut evecs: Vec<Vec<C64>> = Vec::with_capacity(n);
-    for col in 0..d {
-        let lam = ev2[col];
-        let mut z = vec![C64::ZERO; n];
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = 0.5 * (h.get(r, c) + h.get(c, r).conj());
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
+    let mut order: Vec<usize> = (0..n).collect();
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
+    let mut evals = Vec::with_capacity(n);
+    let mut evecs = Vec::with_capacity(n);
+    for col in order {
+        evals.push(s[col].re);
+        let mut z = Vec::with_capacity(n);
         for r in 0..n {
-            z[r] = C64::new(evec2[r * d + col], evec2[(n + r) * d + col]);
+            let entry = u[(r, col)];
+            z.push(C64::new(entry.re, entry.im));
         }
-        // Orthogonalize against all previously accepted complex eigenvectors in the same cluster
-        for prev in &evecs {
-            let ov = inner_c(prev, &z);
-            for r in 0..n {
-                z[r] = z[r].sub(prev[r].mul(ov));
-            }
-        }
-        let nrm = inner_c(&z, &z).re.max(0.0).sqrt();
-        if nrm > 0.25 {
-            for r in 0..n {
-                z[r] = z[r].scale(1.0 / nrm);
-            }
-            evals.push(lam);
-            evecs.push(z);
-            if evals.len() == n {
-                break;
-            }
-        }
+        evecs.push(z);
     }
-    assert_eq!(evals.len(), n, "hermitian_eigen failed to extract full basis");
     (evals, evecs)
 }
 
@@ -543,7 +351,7 @@ fn dft_4d(l: usize, input: &[C64], inverse: bool) -> Vec<C64> {
                 C64::new(0.0, -sign)
             } else {
                 let ang = sign * 2.0 * PI * (m as f64) / (l as f64);
-                C64::from_polar(ang)
+                C64::from_polar(1.0, ang)
             };
         }
     }
@@ -780,7 +588,7 @@ fn h3450_offdiag_terms(
         let a_link = links[b_idx];
         for a in 0..4 {
             let coeff = C64::new(0.0, CHI_3450[a] * params.t_hop)
-                .mul(C64::from_polar((kin_charges[a] as f64) * a_link));
+                .mul(C64::from_polar(1.0, (kin_charges[a] as f64) * a_link));
             let ops = [FermOp::Cre(mode_idx(xp, a)), FermOp::Ann(mode_idx(x, a))];
             terms.push((H3450Ops::Two(ops), coeff));
         }
@@ -792,8 +600,8 @@ fn h3450_offdiag_terms(
         let a_link = links[b_idx];
 
         // O_1 Part A (Wilson phase e^{+4 i A}) and Part B (Wilson phase e^{-4 i A})
-        let w1a = C64::from_polar(4.0 * a_link).scale(-params.g1);
-        let w1b = C64::from_polar(-4.0 * a_link).scale(-params.g1);
+        let w1a = C64::from_polar(1.0, 4.0 * a_link).scale(-params.g1);
+        let w1b = C64::from_polar(1.0, -4.0 * a_link).scale(-params.g1);
         // Primary Haldane null vector l_1 = (-1, 2, 1, 2)
         let o1a_p = [
             FermOp::Ann(mode_idx(x, 0)),
@@ -834,8 +642,8 @@ fn h3450_offdiag_terms(
         terms.push((H3450Ops::Six(o1b_m), w1b.scale(params.alpha)));
 
         // O_2 Part A (Wilson phase e^{-2 i A}) and Part B (Wilson phase e^{+2 i A})
-        let w2a = C64::from_polar(-2.0 * a_link).scale(-params.g2);
-        let w2b = C64::from_polar(2.0 * a_link).scale(-params.g2);
+        let w2a = C64::from_polar(1.0, -2.0 * a_link).scale(-params.g2);
+        let w2b = C64::from_polar(1.0, 2.0 * a_link).scale(-params.g2);
         // U(1)-neutral flavor-3 partner deformation (2, 1, 2, +1) lifting finite-L degeneracies
         let o2a_p = [
             FermOp::Cre(mode_idx(x, 1)),
@@ -1155,6 +963,7 @@ fn sector_basis(l: usize, target_q: i32, parity: u32) -> Vec<usize> {
     out
 }
 
+#[derive(Serialize)]
 struct Smg3450ScanRow {
     g_smg: f64,
     e0: f64,
@@ -1163,6 +972,7 @@ struct Smg3450ScanRow {
     min_single_particle_gap: f64,
 }
 
+#[derive(Serialize)]
 struct Part1Report {
     anomaly_3450_quad: i32,
     anomaly_3440_quad: i32,
@@ -1638,42 +1448,20 @@ fn run_part1_chiral_3450(mode: RunMode) -> Part1Report {
 // =========================================================================
 
 fn d4_positive_roots() -> [[f64; 4]; 12] {
-    let mut roots = [[0.0_f64; 4]; 12];
-    let mut idx = 0usize;
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            let mut rp = [0.0_f64; 4];
-            rp[mu] = 1.0;
-            rp[nu] = 1.0;
-            roots[idx] = rp;
-            idx += 1;
-            let mut rm = [0.0_f64; 4];
-            rm[mu] = 1.0;
-            rm[nu] = -1.0;
-            roots[idx] = rm;
-            idx += 1;
-        }
-    }
-    roots
+    let raw = d4_pos_roots_12();
+    std::array::from_fn(|i| {
+        [
+            raw[i][0] as f64,
+            raw[i][1] as f64,
+            raw[i][2] as f64,
+            raw[i][3] as f64,
+        ]
+    })
 }
 
 fn d4_all_roots24() -> [[i32; 4]; 24] {
-    let mut roots = [[0i32; 4]; 24];
-    let mut idx = 0usize;
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            for &sa in &[1i32, -1] {
-                for &sb in &[1i32, -1] {
-                    let mut r = [0i32; 4];
-                    r[mu] = sa;
-                    r[nu] = sb;
-                    roots[idx] = r;
-                    idx += 1;
-                }
-            }
-        }
-    }
-    roots
+    let raw = d4_roots_24();
+    std::array::from_fn(|i| raw[i])
 }
 
 fn d4_wilson_components(k: [f64; 4], roots: &[[f64; 4]; 12]) -> ([f64; 4], f64) {
@@ -1941,6 +1729,7 @@ fn compute_d4_chiral_triangle_single(
     (raw.re / q_norm, raw.im / q_norm)
 }
 
+#[derive(Serialize)]
 struct ChiralDwLsRow {
     ls: usize,
     m_res_bare: f64,
@@ -1958,6 +1747,7 @@ struct ChiralDwLsRow {
     ensemble_spurious_modes: usize,
 }
 
+#[derive(Serialize)]
 struct Part2Report {
     mirror_wall_smg_model: &'static str,
     m5: f64,
@@ -2257,6 +2047,7 @@ fn bare_dispersion(
     }
 }
 
+#[derive(Serialize)]
 struct SdSolveRow {
     lattice: String,
     l: usize,
@@ -2490,6 +2281,7 @@ fn solve_coupled_sd(kind: LatticeKind, l: usize, g: f64, roots: &[[f64; 4]; 12])
     }
 }
 
+#[derive(Serialize)]
 struct TwoBodyEdReport {
     l: usize,
     n_bz: usize,
@@ -2706,6 +2498,7 @@ fn run_2body_ed_check(roots: &[[f64; 4]; 12]) -> TwoBodyEdReport {
     }
 }
 
+#[derive(Serialize)]
 struct Part3Report {
     cross_check_l4_g2: Vec<SdSolveRow>,
     sweep_rows: Vec<SdSolveRow>,
@@ -2746,47 +2539,8 @@ fn run_part3_nonpert_lorentz(mode: RunMode) -> Part3Report {
 }
 
 // =========================================================================
-// JSON Serialization (Clean Zero Formatting, Zero External Crates)
+// JSON Serialization (`serde_json` + `base::json::to_pretty_json_deterministic`)
 // =========================================================================
-
-fn sd_row_to_json(r: &SdSolveRow, indent: &str) -> String {
-    format!(
-        "{indent}{{\n\
-         {indent}  \"lattice\": \"{}\",\n\
-         {indent}  \"l\": {},\n\
-         {indent}  \"g\": {},\n\
-         {indent}  \"iterations\": {},\n\
-         {indent}  \"final_residual\": {},\n\
-         {indent}  \"z_f0\": {},\n\
-         {indent}  \"z_f1\": {},\n\
-         {indent}  \"z_b0\": {},\n\
-         {indent}  \"z_b1\": {},\n\
-         {indent}  \"c_f\": {},\n\
-         {indent}  \"c_b\": {},\n\
-         {indent}  \"speed_mismatch\": {},\n\
-         {indent}  \"crab_violation_factor\": {},\n\
-         {indent}  \"boson_axis_vs_body_split\": {},\n\
-         {indent}  \"mass_axis_vs_body_split\": {},\n\
-         {indent}  \"wf4_axis_vs_hadamard_split\": {}\n\
-         {indent}}}",
-        r.lattice,
-        r.l,
-        fmt_f64(r.g),
-        r.iterations,
-        fmt_f64(r.final_residual),
-        fmt_f64(r.z_f0),
-        fmt_f64(r.z_f1),
-        fmt_f64(r.z_b0),
-        fmt_f64(r.z_b1),
-        fmt_f64(r.c_f),
-        fmt_f64(r.c_b),
-        fmt_f64(r.speed_mismatch),
-        fmt_f64(r.crab_violation_factor),
-        fmt_f64(r.boson_axis_vs_body_split),
-        fmt_f64(r.mass_axis_vs_body_split),
-        fmt_f64(r.wf4_axis_vs_hadamard_split),
-    )
-}
 
 fn render_json(
     mode: RunMode,
@@ -2795,283 +2549,23 @@ fn render_json(
     p2: &Part2Report,
     p3: &Part3Report,
 ) -> String {
-    let p1_scan_json: Vec<String> = p1
-        .g_scan
-        .iter()
-        .map(|row| {
-            format!(
-                "      {{\n\
-                 \x20       \"g_smg\": {},\n\
-                 \x20       \"e0\": {},\n\
-                 \x20       \"e1\": {},\n\
-                 \x20       \"delta_smg\": {},\n\
-                 \x20       \"min_single_particle_gap\": {}\n\
-                 \x20     }}",
-                fmt_f64(row.g_smg),
-                fmt_f64(row.e0),
-                fmt_f64(row.e1),
-                fmt_f64(row.delta_smg),
-                fmt_f64(row.min_single_particle_gap),
-            )
-        })
-        .collect();
-
-    let p2_rows_json: Vec<String> = p2
-        .ls_rows
-        .iter()
-        .map(|row| {
-            format!(
-                "      {{\n\
-                 \x20       \"ls\": {},\n\
-                 \x20       \"m_res_bare\": {},\n\
-                 \x20       \"half_slab_overlap_ratio_exact\": {},\n\
-                 \x20       \"half_slab_overlap_ratio_analytic\": {},\n\
-                 \x20       \"e_phys_k0_smg\": {},\n\
-                 \x20       \"mirror_gap_k0_smg\": {},\n\
-                 \x20       \"spurious_in_gap_modes\": {},\n\
-                 \x20       \"e_phys_kz005_az002_smg\": {},\n\
-                 \x20       \"e_phys_kz005_az002_target\": {},\n\
-                 \x20       \"live_backreaction_shift\": {},\n\
-                 \x20       \"smg_light_modes_below_02\": {},\n\
-                 \x20       \"doubled_light_modes_below_02\": {},\n\
-                 \x20       \"ensemble_min_mirror_gap\": {},\n\
-                 \x20       \"ensemble_spurious_modes\": {}\n\
-                 \x20     }}",
-                row.ls,
-                fmt_f64(row.m_res_bare),
-                fmt_f64(row.half_slab_overlap_ratio_exact),
-                fmt_f64(row.half_slab_overlap_ratio_analytic),
-                fmt_f64(row.e_phys_k0_smg),
-                fmt_f64(row.mirror_gap_k0_smg),
-                row.spurious_in_gap_modes,
-                fmt_f64(row.e_phys_kz005_az002_smg),
-                fmt_f64(row.e_phys_kz005_az002_target),
-                fmt_f64(row.live_backreaction_shift),
-                row.smg_light_modes_below_02,
-                row.doubled_light_modes_below_02,
-                fmt_f64(row.ensemble_min_mirror_gap),
-                row.ensemble_spurious_modes,
-            )
-        })
-        .collect();
-
-    let p3_cc_json: Vec<String> = p3
-        .cross_check_l4_g2
-        .iter()
-        .map(|r| sd_row_to_json(r, "      "))
-        .collect();
-    let p3_sweep_json: Vec<String> = p3
-        .sweep_rows
-        .iter()
-        .map(|r| sd_row_to_json(r, "      "))
-        .collect();
-
-    let ed = &p3.two_body_ed;
-    format!(
-        "{{\n\
-         \x20 \"engine\": \"chiral-gauge-smg-lorentz-rust\",\n\
-         \x20 \"mode\": \"{}\",\n\
-         \x20 \"deterministic_zero_prng\": true,\n\
-         \x20 \"elapsed_ms\": {},\n\
-         \x20 \"part1_chiral_3450_smg\": {{\n\
-         \x20   \"anomaly_3450_quad\": {},\n\
-         \x20   \"anomaly_3440_quad\": {},\n\
-         \x20   \"anomaly_3460_quad\": {},\n\
-         \x20   \"l2_dimer_q1_dim\": {},\n\
-         \x20   \"l2_dimer_e0\": {},\n\
-         \x20   \"l2_dimer_e1\": {},\n\
-         \x20   \"l2_dimer_comm_q_err\": {},\n\
-         \x20   \"l2_full_fock_dim\": {},\n\
-         \x20   \"l2_full_fock_nonzero_transitions\": {},\n\
-         \x20   \"l2_full_fock_leaked_transitions\": {},\n\
-         \x20   \"l2_full_fock_charge_leak_max\": {},\n\
-         \x20   \"l2_multi_q_dim\": {},\n\
-         \x20   \"l2_multi_q_distinct_eigenvalues\": {},\n\
-         \x20   \"l2_multi_q_comm_err\": {},\n\
-         \x20   \"l2_dimer_pure_gauge_err\": {},\n\
-         \x20   \"l2_dimer_ward_full_err\": {},\n\
-         \x20   \"l2_dimer_ward_bare_err\": {},\n\
-         \x20   \"l3_q0_even_dim\": {},\n\
-         \x20   \"l3_q0_odd_dim\": {},\n\
-         \x20   \"l3_ground_parity\": {},\n\
-         \x20   \"l3_e0\": {},\n\
-         \x20   \"l3_e1\": {},\n\
-         \x20   \"l3_delta_smg\": {},\n\
-         \x20   \"l3_single_particle_gaps\": [{}, {}, {}, {}],\n\
-         \x20   \"l3_comm_q_err\": {},\n\
-         \x20   \"l3_full_fock_dim\": {},\n\
-         \x20   \"l3_full_fock_nonzero_transitions\": {},\n\
-         \x20   \"l3_full_fock_leaked_transitions\": {},\n\
-         \x20   \"l3_full_fock_charge_leak_max\": {},\n\
-         \x20   \"l3_multi_q_dim\": {},\n\
-         \x20   \"l3_multi_q_distinct_eigenvalues\": {},\n\
-         \x20   \"l3_multi_q_comm_err\": {},\n\
-         \x20   \"leaked_transitions\": {},\n\
-         \x20   \"full_fock_charge_leak_max\": {},\n\
-         \x20   \"multi_q_comm_err\": {},\n\
-         \x20   \"l3_pure_gauge_err\": {},\n\
-         \x20   \"l3_max_diag_bilinear_condensate\": {},\n\
-         \x20   \"l3_max_offdiag_bilinear_condensate\": {},\n\
-         \x20   \"l3_luttinger_re_g0_max\": {},\n\
-         \x20   \"l3_luttinger_abs_g_ieta_flavors\": [{}, {}, {}, {}],\n\
-         \x20   \"l3_ward_continuity_full_err\": {},\n\
-         \x20   \"l3_ward_continuity_bare_err\": {},\n\
-         \x20   \"l3_lowest_current_pole_energy\": {},\n\
-         \x20   \"l3_spurious_light_bound_states\": {},\n\
-         \x20   \"l3_analytic_luttinger_ward_delta_ref\": {},\n\
-         \x20   \"l3_analytic_luttinger_ward_full_err\": {},\n\
-         \x20   \"l3_analytic_luttinger_ward_bare_violation\": {},\n\
-         \x20   \"anom_3440_comm_q_violation\": {},\n\
-         \x20   \"anom_3440_full_fock_leaked_transitions\": {},\n\
-         \x20   \"anom_3440_pure_gauge_violation\": {},\n\
-         \x20   \"anom_3440_bilinear_allowed\": {},\n\
-         \x20   \"g_scan\": [\n{}\n    ]\n\
-         \x20 }},\n\
-         \x20 \"part2_chiral_dw_5d\": {{\n\
-         \x20   \"mirror_wall_smg_model\": \"{}\",\n\
-         \x20   \"m5\": {},\n\
-         \x20   \"r_decay\": {},\n\
-         \x20   \"delta_mir\": {},\n\
-         \x20   \"kz_probe\": {},\n\
-         \x20   \"az_probe\": {},\n\
-         \x20   \"triangle_l_bz\": {},\n\
-         \x20   \"triangle_m_ir\": {},\n\
-         \x20   \"triangle_q_ext\": {},\n\
-         \x20   \"triangle_single_weyl_re\": {},\n\
-         \x20   \"triangle_single_weyl_im\": {},\n\
-         \x20   \"triangle_single_weyl_right_re\": {},\n\
-         \x20   \"triangle_single_weyl_right_im\": {},\n\
-         \x20   \"ward_res_spin10_16_y\": {},\n\
-         \x20   \"ward_res_missing_er_15_y\": {},\n\
-         \x20   \"ward_res_spin10_16_bl\": {},\n\
-         \x20   \"ward_res_missing_nur_15_bl\": {},\n\
-         \x20   \"ward_res_vector_doubled\": {},\n\
-         \x20   \"ls_rows\": [\n{}\n    ]\n\
-         \x20 }},\n\
-         \x20 \"part3_nonpert_wf4_lorentz\": {{\n\
-         \x20   \"cross_check_l4_g2\": [\n{}\n    ],\n\
-         \x20   \"sweep_rows\": [\n{}\n    ],\n\
-         \x20   \"two_body_ed\": {{\n\
-         \x20     \"l\": {},\n\
-         \x20     \"n_bz\": {},\n\
-         \x20     \"u0\": {},\n\
-         \x20     \"u1\": {},\n\
-         \x20     \"d4_root24_min_e\": {},\n\
-         \x20     \"d4_root24_max_e\": {},\n\
-         \x20     \"d4_root24_spread\": {},\n\
-         \x20     \"d4_root24_binding\": {},\n\
-         \x20     \"d4_short24_min_e\": {},\n\
-         \x20     \"d4_short24_max_e\": {},\n\
-         \x20     \"d4_short24_spread\": {},\n\
-         \x20     \"collins_root24_min_e\": {},\n\
-         \x20     \"collins_root24_max_e\": {},\n\
-         \x20     \"collins_root24_spread\": {}\n\
-         \x20   }}\n\
-         \x20 }},\n\
-         \x20 \"epistemic_scope_ledger\": {{\n\
-         \x20   \"tier_a_lean_module\": \"code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean\",\n\
-         \x20   \"tier_b_deterministic_rust_verified\": true,\n\
-         \x20   \"tier_c_continuum_3d1_nonabelian_chiral_gauge_constructed\": false,\n\
-         \x20   \"tier_c_unconditional_lorentzian_interacting_qft_proved\": false,\n\
-         \x20   \"tier_c_cosmological_scale_epoch_dynamically_fixed\": false\n\
-         \x20 }}\n\
-         }}\n",
-        mode.as_str(),
-        fmt_f64(elapsed_ms),
-        p1.anomaly_3450_quad,
-        p1.anomaly_3440_quad,
-        p1.anomaly_3460_quad,
-        p1.l2_dimer_q1_dim,
-        fmt_f64(p1.l2_dimer_e0),
-        fmt_f64(p1.l2_dimer_e1),
-        fmt_f64(p1.l2_dimer_comm_q_err),
-        p1.l2_full_fock_dim,
-        p1.l2_full_fock_nonzero_transitions,
-        p1.l2_full_fock_leaked_transitions,
-        fmt_f64(p1.l2_full_fock_charge_leak_max),
-        p1.l2_multi_q_dim,
-        p1.l2_multi_q_distinct_eigenvalues,
-        fmt_f64(p1.l2_multi_q_comm_err),
-        fmt_f64(p1.l2_dimer_pure_gauge_err),
-        fmt_f64(p1.l2_dimer_ward_full_err),
-        fmt_f64(p1.l2_dimer_ward_bare_err),
-        p1.l3_q0_even_dim,
-        p1.l3_q0_odd_dim,
-        p1.l3_ground_parity,
-        fmt_f64(p1.l3_e0),
-        fmt_f64(p1.l3_e1),
-        fmt_f64(p1.l3_delta_smg),
-        fmt_f64(p1.l3_single_particle_gaps[0]),
-        fmt_f64(p1.l3_single_particle_gaps[1]),
-        fmt_f64(p1.l3_single_particle_gaps[2]),
-        fmt_f64(p1.l3_single_particle_gaps[3]),
-        fmt_f64(p1.l3_comm_q_err),
-        p1.l3_full_fock_dim,
-        p1.l3_full_fock_nonzero_transitions,
-        p1.l3_full_fock_leaked_transitions,
-        fmt_f64(p1.l3_full_fock_charge_leak_max),
-        p1.l3_multi_q_dim,
-        p1.l3_multi_q_distinct_eigenvalues,
-        fmt_f64(p1.l3_multi_q_comm_err),
-        p1.leaked_transitions,
-        fmt_f64(p1.full_fock_charge_leak_max),
-        fmt_f64(p1.multi_q_comm_err),
-        fmt_f64(p1.l3_pure_gauge_err),
-        fmt_f64(p1.l3_max_diag_bilinear_condensate),
-        fmt_f64(p1.l3_max_offdiag_bilinear_condensate),
-        fmt_f64(p1.l3_luttinger_re_g0_max),
-        fmt_f64(p1.l3_luttinger_abs_g_ieta_flavors[0]),
-        fmt_f64(p1.l3_luttinger_abs_g_ieta_flavors[1]),
-        fmt_f64(p1.l3_luttinger_abs_g_ieta_flavors[2]),
-        fmt_f64(p1.l3_luttinger_abs_g_ieta_flavors[3]),
-        fmt_f64(p1.l3_ward_continuity_full_err),
-        fmt_f64(p1.l3_ward_continuity_bare_err),
-        fmt_f64(p1.l3_lowest_current_pole_energy),
-        p1.l3_spurious_light_bound_states,
-        fmt_f64(p1.l3_analytic_luttinger_ward_delta_ref),
-        fmt_f64(p1.l3_analytic_luttinger_ward_full_err),
-        fmt_f64(p1.l3_analytic_luttinger_ward_bare_violation),
-        fmt_f64(p1.anom_3440_comm_q_violation),
-        p1.anom_3440_full_fock_leaked_transitions,
-        fmt_f64(p1.anom_3440_pure_gauge_violation),
-        p1.anom_3440_bilinear_allowed,
-        p1_scan_json.join(",\n"),
-        p2.mirror_wall_smg_model,
-        fmt_f64(p2.m5),
-        fmt_f64(p2.r_decay),
-        fmt_f64(p2.delta_mir),
-        fmt_f64(p2.kz_probe),
-        fmt_f64(p2.az_probe),
-        p2.triangle_l_bz,
-        fmt_f64(p2.triangle_m_ir),
-        fmt_f64(p2.triangle_q_ext),
-        fmt_f64(p2.triangle_single_weyl_re),
-        fmt_f64(p2.triangle_single_weyl_im),
-        fmt_f64(p2.triangle_single_weyl_right_re),
-        fmt_f64(p2.triangle_single_weyl_right_im),
-        fmt_f64(p2.ward_res_spin10_16_y),
-        fmt_f64(p2.ward_res_missing_er_15_y),
-        fmt_f64(p2.ward_res_spin10_16_bl),
-        fmt_f64(p2.ward_res_missing_nur_15_bl),
-        fmt_f64(p2.ward_res_vector_doubled),
-        p2_rows_json.join(",\n"),
-        p3_cc_json.join(",\n"),
-        p3_sweep_json.join(",\n"),
-        ed.l,
-        ed.n_bz,
-        fmt_f64(ed.u0),
-        fmt_f64(ed.u1),
-        fmt_f64(ed.d4_root24_min_e),
-        fmt_f64(ed.d4_root24_max_e),
-        fmt_f64(ed.d4_root24_spread),
-        fmt_f64(ed.d4_root24_binding),
-        fmt_f64(ed.d4_short24_min_e),
-        fmt_f64(ed.d4_short24_max_e),
-        fmt_f64(ed.d4_short24_spread),
-        fmt_f64(ed.collins_root24_min_e),
-        fmt_f64(ed.collins_root24_max_e),
-        fmt_f64(ed.collins_root24_spread),
-    )
+    let report = json!({
+        "engine": "chiral-gauge-smg-lorentz-rust",
+        "mode": mode.as_str(),
+        "deterministic_zero_prng": true,
+        "elapsed_ms": elapsed_ms,
+        "part1_chiral_3450_smg": p1,
+        "part2_chiral_dw_5d": p2,
+        "part3_nonpert_wf4_lorentz": p3,
+        "epistemic_scope_ledger": {
+            "tier_a_lean_module": "code/proof/Vibe/ChiralGaugeSMGAndNonPertLorentz.lean",
+            "tier_b_deterministic_rust_verified": true,
+            "tier_c_continuum_3d1_nonabelian_chiral_gauge_constructed": false,
+            "tier_c_unconditional_lorentzian_interacting_qft_proved": false,
+            "tier_c_cosmological_scale_epoch_dynamically_fixed": false,
+        },
+    });
+    to_pretty_json_deterministic(&report).expect("failed to serialize JSON report")
 }
 
 fn main() {
@@ -3245,10 +2739,14 @@ mod tests {
             assert!((row.crab_violation_factor - expected).abs() < tol);
         }
 
-        // Verify fmt_f64 preserves sub-1e-15 values while snapping sub-1e-30 and -0.0 cleanly
-        assert_eq!(fmt_f64(-0.0), "0.0");
-        assert_eq!(fmt_f64(1e-35), "0.0");
-        assert_ne!(fmt_f64(2.220446049250313e-16), "0.0");
+        // Verify deterministic JSON normalizes -0.0 cleanly and preserves sub-1e-15 values
+        let s = to_pretty_json_deterministic(&json!({
+            "neg_zero": -0.0f64,
+            "eps": 2.220446049250313e-16f64,
+        }))
+        .unwrap();
+        assert!(!s.contains("-0.0"));
+        assert!(s.contains("2.220446049250313e-16"));
 
         let ed = run_2body_ed_check(&roots);
         assert!(ed.d4_root24_spread < 1e-12);

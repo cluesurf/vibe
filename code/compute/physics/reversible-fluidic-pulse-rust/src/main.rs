@@ -1,5 +1,12 @@
-use std::env;
-use std::f64::consts::{LN_2, PI};
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::cyclotomic::{Z9, Z9Loc};
+use base::json::to_pretty_json_deterministic;
+use clap::Parser;
+use serde_json::json;
+use std::f64::consts::LN_2;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Instant;
@@ -1135,233 +1142,57 @@ fn run_part3(smoke: bool) -> Part3Result {
 // PART 4: EXACT CYCLOTOMIC Z[zeta_9][1/6] 24-PORT QUANTUM-PULSE UNITARY CHECK (ZERO FLOATS)
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct NinthInt([i128; 6]);
+// Exact unitary 2x2 antipodal coin D = [[(2 + omega)/2, -omega/2], [-omega/2, (2 + omega)/2]]
+const COIN_DIAG: Z9Loc = Z9Loc {
+    num: Z9([2, 0, 0, 1, 0, 0]),
+    p2: 1,
+    p3: 0,
+};
+const COIN_OFF: Z9Loc = Z9Loc {
+    num: Z9([0, 0, 0, -1, 0, 0]),
+    p2: 1,
+    p3: 0,
+};
+// Exact unitary 3x3 triality circulant M_tri with diag = (2 + omega)/3, off = (-1 + omega)/3
+const TRI_DIAG: Z9Loc = Z9Loc {
+    num: Z9([2, 0, 0, 1, 0, 0]),
+    p2: 0,
+    p3: 1,
+};
+const TRI_OFF: Z9Loc = Z9Loc {
+    num: Z9([-1, 0, 0, 1, 0, 0]),
+    p2: 0,
+    p3: 1,
+};
 
-impl NinthInt {
-    const ZERO: Self = Self([0; 6]);
-    const ONE: Self = Self([1, 0, 0, 0, 0, 0]);
-    const OMEGA: Self = Self([0, 0, 0, 1, 0, 0]);
-
-    fn is_zero(self) -> bool {
-        self.0 == [0; 6]
-    }
-
-    fn add(self, o: Self) -> Self {
-        Self([
-            self.0[0] + o.0[0],
-            self.0[1] + o.0[1],
-            self.0[2] + o.0[2],
-            self.0[3] + o.0[3],
-            self.0[4] + o.0[4],
-            self.0[5] + o.0[5],
-        ])
-    }
-
-    fn scale(self, k: i128) -> Self {
-        Self([
-            self.0[0] * k,
-            self.0[1] * k,
-            self.0[2] * k,
-            self.0[3] * k,
-            self.0[4] * k,
-            self.0[5] * k,
-        ])
-    }
-
-    fn mul(self, o: Self) -> Self {
-        let mut p = [0_i128; 11];
-        for i in 0..6 {
-            for j in 0..6 {
-                p[i + j] += self.0[i] * o.0[j];
-            }
-        }
-        let mut c = [p[0], p[1], p[2], p[3], p[4], p[5]];
-        for k in (6..11).rev() {
-            let v = p[k];
-            if v == 0 {
-                continue;
-            }
-            if k >= 9 {
-                c[k - 9] += v;
-            } else {
-                // Phi_9(x) = x^6 + x^3 + 1 => x^6 = -1 - x^3
-                c[k - 6] -= v;
-                c[k - 3] -= v;
-            }
-        }
-        Self(c)
-    }
-
-    fn conj(self) -> Self {
-        let a = self.0;
-        // conj(zeta_9^k) = zeta_9^(9 - k), with zeta_9^6 = -1 - zeta_9^3,
-        // zeta_9^7 = -zeta_9 - zeta_9^4, zeta_9^8 = -zeta_9^2 - zeta_9^5
-        Self([
-            a[0] - a[3],
-            -a[2],
-            -a[1],
-            -a[3],
-            a[5] - a[2],
-            a[4] - a[1],
-        ])
-    }
-
-    fn to_complex_f64(self) -> (f64, f64) {
-        let mut re = 0.0_f64;
-        let mut im = 0.0_f64;
-        for k in 0..6 {
-            let ang = 2.0 * PI * (k as f64) / 9.0;
-            re += (self.0[k] as f64) * ang.cos();
-            im += (self.0[k] as f64) * ang.sin();
-        }
-        (re, im)
+fn omega_pow_loc(k: usize) -> Z9Loc {
+    match k % 3 {
+        0 => Z9Loc::ONE,
+        1 => Z9Loc {
+            num: Z9::OMEGA,
+            p2: 0,
+            p3: 0,
+        },
+        _ => Z9Loc {
+            num: Z9([-1, 0, 0, -1, 0, 0]),
+            p2: 0,
+            p3: 0,
+        },
     }
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-struct NinthLoc6 {
-    num: NinthInt,
-    e2: u32,
-    e3: u32,
-}
-
-impl NinthLoc6 {
-    const ZERO: Self = Self {
-        num: NinthInt::ZERO,
-        e2: 0,
-        e3: 0,
-    };
-    const ONE: Self = Self {
-        num: NinthInt::ONE,
-        e2: 0,
-        e3: 0,
-    };
-    // Exact unitary 2x2 antipodal coin D = [[(2 + omega)/2, -omega/2], [-omega/2, (2 + omega)/2]]
-    const COIN_DIAG: Self = Self {
-        num: NinthInt([2, 0, 0, 1, 0, 0]),
-        e2: 1,
-        e3: 0,
-    };
-    const COIN_OFF: Self = Self {
-        num: NinthInt([0, 0, 0, -1, 0, 0]),
-        e2: 1,
-        e3: 0,
-    };
-    // Exact unitary 3x3 triality circulant M_tri with diag = (2 + omega)/3, off = (-1 + omega)/3
-    const TRI_DIAG: Self = Self {
-        num: NinthInt([2, 0, 0, 1, 0, 0]),
-        e2: 0,
-        e3: 1,
-    };
-    const TRI_OFF: Self = Self {
-        num: NinthInt([-1, 0, 0, 1, 0, 0]),
-        e2: 0,
-        e3: 1,
-    };
-
-    fn normalize(mut self) -> Self {
-        if self.num.is_zero() {
-            return Self::ZERO;
-        }
-        while self.e2 > 0 && self.num.0.iter().all(|&v| (v & 1) == 0) {
-            for v in &mut self.num.0 {
-                *v >>= 1;
-            }
-            self.e2 -= 1;
-        }
-        while self.e3 > 0 && self.num.0.iter().all(|&v| v % 3 == 0) {
-            for v in &mut self.num.0 {
-                *v /= 3;
-            }
-            self.e3 -= 1;
-        }
-        self
-    }
-
-    fn add(self, o: Self) -> Self {
-        if self.num.is_zero() {
-            return o.normalize();
-        }
-        if o.num.is_zero() {
-            return self.normalize();
-        }
-        let e2 = self.e2.max(o.e2);
-        let e3 = self.e3.max(o.e3);
-        let sa = 2_i128.pow(e2 - self.e2) * 3_i128.pow(e3 - self.e3);
-        let sb = 2_i128.pow(e2 - o.e2) * 3_i128.pow(e3 - o.e3);
-        Self {
-            num: self.num.scale(sa).add(o.num.scale(sb)),
-            e2,
-            e3,
-        }
-        .normalize()
-    }
-
-    fn mul(self, o: Self) -> Self {
-        if self.num.is_zero() || o.num.is_zero() {
-            return Self::ZERO;
-        }
-        Self {
-            num: self.num.mul(o.num),
-            e2: self.e2 + o.e2,
-            e3: self.e3 + o.e3,
-        }
-        .normalize()
-    }
-
-    fn conj(self) -> Self {
-        Self {
-            num: self.num.conj(),
-            e2: self.e2,
-            e3: self.e3,
-        }
-        .normalize()
-    }
-
-    fn omega_pow(k: usize) -> Self {
-        match k % 3 {
-            0 => Self::ONE,
-            1 => Self {
-                num: NinthInt::OMEGA,
-                e2: 0,
-                e3: 0,
-            },
-            _ => Self {
-                num: NinthInt([-1, 0, 0, -1, 0, 0]),
-                e2: 0,
-                e3: 0,
-            },
-        }
-    }
-
-    fn to_complex_f64(self) -> (f64, f64) {
-        let (re, im) = self.num.to_complex_f64();
-        let denom = 2.0_f64.powi(self.e2 as i32) * 3.0_f64.powi(self.e3 as i32);
-        (re / denom, im / denom)
-    }
-}
-
-fn cyc_state_norm(psi: &[NinthLoc6; 24]) -> NinthLoc6 {
-    let mut acc = NinthLoc6::ZERO;
+fn cyc_state_norm(psi: &[Z9Loc; 24]) -> Z9Loc {
+    let mut acc = Z9Loc::ZERO;
     for &a in psi {
         acc = acc.add(a.conj().mul(a));
     }
     acc
 }
 
-fn cyc_apply_coin(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24] {
-    let d = if adjoint {
-        NinthLoc6::COIN_DIAG.conj()
-    } else {
-        NinthLoc6::COIN_DIAG
-    };
-    let o = if adjoint {
-        NinthLoc6::COIN_OFF.conj()
-    } else {
-        NinthLoc6::COIN_OFF
-    };
-    let mut out = [NinthLoc6::ZERO; 24];
+fn cyc_apply_coin(psi: &[Z9Loc; 24], adjoint: bool) -> [Z9Loc; 24] {
+    let d = if adjoint { COIN_DIAG.conj() } else { COIN_DIAG };
+    let o = if adjoint { COIN_OFF.conj() } else { COIN_OFF };
+    let mut out = [Z9Loc::ZERO; 24];
     for k in 0..12 {
         let a = psi[2 * k];
         let b = psi[2 * k + 1];
@@ -1371,18 +1202,10 @@ fn cyc_apply_coin(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24] {
     out
 }
 
-fn cyc_apply_triality(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24] {
-    let d = if adjoint {
-        NinthLoc6::TRI_DIAG.conj()
-    } else {
-        NinthLoc6::TRI_DIAG
-    };
-    let o = if adjoint {
-        NinthLoc6::TRI_OFF.conj()
-    } else {
-        NinthLoc6::TRI_OFF
-    };
-    let mut out = [NinthLoc6::ZERO; 24];
+fn cyc_apply_triality(psi: &[Z9Loc; 24], adjoint: bool) -> [Z9Loc; 24] {
+    let d = if adjoint { TRI_DIAG.conj() } else { TRI_DIAG };
+    let o = if adjoint { TRI_OFF.conj() } else { TRI_OFF };
+    let mut out = [Z9Loc::ZERO; 24];
     for b in 0..4 {
         let base = 6 * b;
         for parity in 0..2 {
@@ -1400,10 +1223,10 @@ fn cyc_apply_triality(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24] {
     out
 }
 
-fn cyc_apply_block_perm(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24] {
+fn cyc_apply_block_perm(psi: &[Z9Loc; 24], adjoint: bool) -> [Z9Loc; 24] {
     // Coprime shift (+5 mod 24) mixes all 4 six-port control-target blocks and 12 antipodal pairs
     // with exact Z[zeta_9] phase omega^(src % 3), keeping U strictly unitary over Z[zeta_9][1/6].
-    let mut out = [NinthLoc6::ZERO; 24];
+    let mut out = [Z9Loc::ZERO; 24];
     for dst in 0..24 {
         let src = if adjoint {
             (dst + 5) % 24
@@ -1411,22 +1234,22 @@ fn cyc_apply_block_perm(psi: &[NinthLoc6; 24], adjoint: bool) -> [NinthLoc6; 24]
             (dst + 19) % 24
         };
         let ph = if adjoint {
-            NinthLoc6::omega_pow((3 - (dst % 3)) % 3)
+            omega_pow_loc((3 - (dst % 3)) % 3)
         } else {
-            NinthLoc6::omega_pow(src % 3)
+            omega_pow_loc(src % 3)
         };
         out[dst] = ph.mul(psi[src]);
     }
     out
 }
 
-fn cyc_step_forward(psi: &[NinthLoc6; 24]) -> [NinthLoc6; 24] {
+fn cyc_step_forward(psi: &[Z9Loc; 24]) -> [Z9Loc; 24] {
     let s1 = cyc_apply_coin(psi, false);
     let s2 = cyc_apply_triality(&s1, false);
     cyc_apply_block_perm(&s2, false)
 }
 
-fn cyc_step_adjoint(psi: &[NinthLoc6; 24]) -> [NinthLoc6; 24] {
+fn cyc_step_adjoint(psi: &[Z9Loc; 24]) -> [Z9Loc; 24] {
     let s1 = cyc_apply_block_perm(psi, true);
     let s2 = cyc_apply_triality(&s1, true);
     cyc_apply_coin(&s2, true)
@@ -1451,29 +1274,21 @@ struct Part4Result {
 
 fn run_part4() -> Part4Result {
     // Verify non-Eisenstein star-ring laws directly in Z[zeta_9]
-    let z5 = NinthInt([0, 0, 0, 0, 0, 1]);
-    let z4 = NinthInt([0, 0, 0, 0, 1, 0]);
-    let a = NinthInt([1, 1, -1, 0, 0, 1]);
-    let b = NinthInt([1, 0, 0, -1, 1, 0]);
+    let z5 = Z9([0, 0, 0, 0, 0, 1]);
+    let z4 = Z9([0, 0, 0, 0, 1, 0]);
+    let a = Z9([1, 1, -1, 0, 0, 1]);
+    let b = Z9([1, 0, 0, -1, 1, 0]);
     let star_ok = z5.conj() == z4
         && a.conj().conj() == a
         && a.mul(b).conj() == a.conj().mul(b.conj())
-        && !a.conj().mul(a).is_zero();
+        && a.conj().mul(a) != Z9::ZERO;
 
-    let mut psi0 = [NinthLoc6::ZERO; 24];
-    psi0[0] = NinthLoc6 {
-        num: a,
-        e2: 0,
-        e3: 0,
-    };
-    psi0[5] = NinthLoc6 {
-        num: b,
-        e2: 0,
-        e3: 0,
-    };
+    let mut psi0 = [Z9Loc::ZERO; 24];
+    psi0[0] = Z9Loc::new(a, 0, 0);
+    psi0[5] = Z9Loc::new(b, 0, 0);
 
     let norm0 = cyc_state_norm(&psi0);
-    let norm0_f = norm0.to_complex_f64().0;
+    let norm0_f = norm0.to_c64().re;
     let beats = 6_usize;
     let mut cur = psi0;
     let mut norm_exact = true;
@@ -1484,38 +1299,38 @@ fn run_part4() -> Part4Result {
     for _ in 0..beats {
         cur = cyc_step_forward(&cur);
         for &amp in &cur {
-            peak_e2 = peak_e2.max(amp.e2);
-            peak_e3 = peak_e3.max(amp.e3);
+            peak_e2 = peak_e2.max(amp.p2);
+            peak_e3 = peak_e3.max(amp.p3);
         }
         let n_cur = cyc_state_norm(&cur);
         if n_cur != norm0 {
             norm_exact = false;
         }
-        let nf = n_cur.to_complex_f64().0;
+        let nf = n_cur.to_c64().re;
         max_float_norm_drift = max_float_norm_drift.max((nf - norm0_f).abs());
     }
-    let (mid_p0_re, mid_p0_im) = cur[0].to_complex_f64();
+    let mid_p0 = cur[0].to_c64();
 
     for _ in 0..beats {
         cur = cyc_step_adjoint(&cur);
         for &amp in &cur {
-            peak_e2 = peak_e2.max(amp.e2);
-            peak_e3 = peak_e3.max(amp.e3);
+            peak_e2 = peak_e2.max(amp.p2);
+            peak_e3 = peak_e3.max(amp.p3);
         }
         let n_cur = cyc_state_norm(&cur);
         if n_cur != norm0 {
             norm_exact = false;
         }
-        let nf = n_cur.to_complex_f64().0;
+        let nf = n_cur.to_c64().re;
         max_float_norm_drift = max_float_norm_drift.max((nf - norm0_f).abs());
     }
 
     let reversal_exact_zero = cur == psi0;
     let mut max_float_rev_err = 0.0_f64;
     for i in 0..24 {
-        let (r0, i0) = psi0[i].to_complex_f64();
-        let (r1, i1) = cur[i].to_complex_f64();
-        let d = ((r1 - r0).powi(2) + (i1 - i0).powi(2)).sqrt();
+        let z0 = psi0[i].to_c64();
+        let z1 = cur[i].to_c64();
+        let d = (z1 - z0).norm();
         if d > max_float_rev_err {
             max_float_rev_err = d;
         }
@@ -1534,49 +1349,14 @@ fn run_part4() -> Part4Result {
         max_float_rev_err,
         peak_denom_e2: peak_e2,
         peak_denom_e3: peak_e3,
-        mid_port0_real_float: mid_p0_re,
-        mid_port0_imag_float: mid_p0_im,
+        mid_port0_real_float: mid_p0.re,
+        mid_port0_imag_float: mid_p0.im,
     }
 }
 
 // =================================================================================================
 // JSON SERIALIZATION (CLEAN "0.0" FORMATTING, ZERO "-0.0", ZERO PROSE SEMICOLONS)
 // =================================================================================================
-
-fn fmt_f64(v: f64) -> String {
-    let clean = if v == 0.0 { 0.0 } else { v };
-    if clean == 0.0 {
-        "0.0".to_string()
-    } else if clean.abs() < 1e-4 || clean.abs() >= 1e9 {
-        format!("{clean:.12e}")
-    } else {
-        format!("{clean:.12}")
-    }
-}
-
-fn fmt_opt_u64(v: Option<u64>) -> String {
-    match v {
-        Some(x) => format!("{x}"),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_opt_bool(v: Option<bool>) -> String {
-    match v {
-        Some(x) => format!("{x}"),
-        None => "null".to_string(),
-    }
-}
-
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn fmt_i128_arr(xs: &[i128; 6]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&v| format!("{v}")).collect();
-    format!("[{}]", parts.join(", "))
-}
 
 fn build_json(
     mode: &str,
@@ -1586,424 +1366,139 @@ fn build_json(
     p3: &Part3Result,
     p4: &Part4Result,
 ) -> String {
-    let mut s = String::with_capacity(8192);
-    s.push_str("{\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"wall_ms\": {},\n", fmt_f64(wall_ms)));
+    let init0: [i64; 6] = p4
+        .init_amp_port0
+        .map(|v| i64::try_from(v).expect("init_amp_port0 fits i64"));
+    let init5: [i64; 6] = p4
+        .init_amp_port5
+        .map(|v| i64::try_from(v).expect("init_amp_port5 fits i64"));
 
-    // Part 1
-    s.push_str("  \"part1_fluidic_junctions_and_adder\": {\n");
-    s.push_str(&format!(
-        "    \"fredkin_states_checked\": {},\n",
-        p1.fredkin_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"fredkin_involution_exact\": {},\n",
-        p1.fredkin_involution_exact
-    ));
-    s.push_str(&format!(
-        "    \"fredkin_popcount_drift\": {},\n",
-        p1.fredkin_popcount_drift
-    ));
-    s.push_str(&format!(
-        "    \"fredkin_parity_drift\": {},\n",
-        p1.fredkin_parity_drift
-    ));
-    s.push_str(&format!(
-        "    \"fredkin_universal_not_fanout_and_exact\": {},\n",
-        p1.fredkin_universal_not_fanout_and_exact
-    ));
-    s.push_str(&format!(
-        "    \"toffoli_states_checked\": {},\n",
-        p1.toffoli_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"toffoli_involution_exact\": {},\n",
-        p1.toffoli_involution_exact
-    ));
-    s.push_str(&format!(
-        "    \"toffoli_bijective_exact\": {},\n",
-        p1.toffoli_bijective_exact
-    ));
-    s.push_str(&format!(
-        "    \"margolus_bbm_states_checked\": {},\n",
-        p1.margolus_bbm_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"margolus_bbm_involution_exact\": {},\n",
-        p1.margolus_bbm_involution_exact
-    ));
-    s.push_str(&format!(
-        "    \"margolus_bbm_particle_drift\": {},\n",
-        p1.margolus_bbm_particle_drift
-    ));
-    s.push_str(&format!(
-        "    \"carry4_states_checked\": {},\n",
-        p1.carry4_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"carry4_bijective_exact\": {},\n",
-        p1.carry4_bijective_exact
-    ));
-    s.push_str(&format!(
-        "    \"carry4_quanta_drift\": {},\n",
-        p1.carry4_quanta_drift
-    ));
-    s.push_str(&format!(
-        "    \"carry4_majority_exact\": {},\n",
-        p1.carry4_majority_exact
-    ));
-    s.push_str(&format!(
-        "    \"full_adder5_states_checked\": {},\n",
-        p1.full_adder5_states_checked
-    ));
-    s.push_str(&format!(
-        "    \"full_adder5_bijective_exact\": {},\n",
-        p1.full_adder5_bijective_exact
-    ));
-    s.push_str(&format!(
-        "    \"full_adder5_quanta_drift\": {},\n",
-        p1.full_adder5_quanta_drift
-    ));
-    s.push_str(&format!(
-        "    \"full_adder5_arithmetic_exact\": {},\n",
-        p1.full_adder5_arithmetic_exact
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_pairs_checked\": {},\n",
-        p1.ripple4_pairs_checked
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_sum_exact_count\": {},\n",
-        p1.ripple4_sum_exact_count
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_max_quanta_drift\": {},\n",
-        p1.ripple4_max_quanta_drift
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_bennett_garbage_bits\": {},\n",
-        p1.ripple4_bennett_garbage_bits
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_rev_delta_s_micro_nats\": {},\n",
-        fmt_f64(p1.ripple4_rev_delta_s_micro_nats)
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_irrev_stage_erasure_nats\": {},\n",
-        fmt_f64(p1.ripple4_irrev_stage_erasure_nats)
-    ));
-    s.push_str(&format!(
-        "    \"ripple4_irrev_output_entropy_drop_nats\": {},\n",
-        fmt_f64(p1.ripple4_irrev_output_entropy_drop_nats)
-    ));
-    s.push_str(&format!(
-        "    \"irrev_and_collision_pairs\": {},\n",
-        p1.irrev_and_collision_pairs
-    ));
-    s.push_str(&format!(
-        "    \"irrev_and_entropy_drop_nats\": {},\n",
-        fmt_f64(p1.irrev_and_entropy_drop_nats)
-    ));
-    s.push_str(&format!(
-        "    \"balanced_2to1_entropy_drop_nats\": {}\n",
-        fmt_f64(p1.balanced_2to1_entropy_drop_nats)
-    ));
-    s.push_str("  },\n");
-
-    // Part 2
-    s.push_str("  \"part2_d4_24port_honeycomb_pulse_computer\": {\n");
-    s.push_str(&format!("    \"grid_l\": {},\n", p2.grid_l));
-    s.push_str(&format!("    \"docks\": {},\n", p2.docks));
-    s.push_str(&format!(
-        "    \"slots_per_dock\": {},\n",
-        p2.slots_per_dock
-    ));
-    s.push_str(&format!("    \"total_slots\": {},\n", p2.total_slots));
-    s.push_str(&format!("    \"beats_forward\": {},\n", p2.beats_forward));
-    s.push_str(&format!("    \"beats_reverse\": {},\n", p2.beats_reverse));
-    s.push_str(&format!(
-        "    \"initial_charge\": {},\n",
-        p2.initial_charge
-    ));
-    s.push_str(&format!(
-        "    \"initial_activity\": {},\n",
-        p2.initial_activity
-    ));
-    s.push_str(&format!(
-        "    \"initial_l2_norm\": {},\n",
-        p2.initial_l2_norm
-    ));
-    s.push_str(&format!(
-        "    \"max_charge_drift\": {},\n",
-        p2.max_charge_drift
-    ));
-    s.push_str(&format!(
-        "    \"max_activity_drift\": {},\n",
-        p2.max_activity_drift
-    ));
-    s.push_str(&format!("    \"max_l2_drift\": {},\n", p2.max_l2_drift));
-    s.push_str(&format!(
-        "    \"h_micro_drift_nats\": {},\n",
-        fmt_f64(p2.h_micro_drift_nats)
-    ));
-    s.push_str(&format!(
-        "    \"h_coarse_initial_nats\": {},\n",
-        fmt_f64(p2.h_coarse_initial_nats)
-    ));
-    s.push_str(&format!(
-        "    \"h_coarse_peak_forward_nats\": {},\n",
-        fmt_f64(p2.h_coarse_peak_forward_nats)
-    ));
-    s.push_str(&format!(
-        "    \"h_coarse_end_forward_nats\": {},\n",
-        fmt_f64(p2.h_coarse_end_forward_nats)
-    ));
-    s.push_str(&format!(
-        "    \"h_coarse_after_reverse_nats\": {},\n",
-        fmt_f64(p2.h_coarse_after_reverse_nats)
-    ));
-    s.push_str(&format!(
-        "    \"h_coarse_return_err_nats\": {},\n",
-        fmt_f64(p2.h_coarse_return_err_nats)
-    ));
-    s.push_str(&format!(
-        "    \"max_mirror_entropy_err_nats\": {},\n",
-        fmt_f64(p2.max_mirror_entropy_err_nats)
-    ));
-    s.push_str(&format!(
-        "    \"reversal_slot_mismatches\": {},\n",
-        p2.reversal_slot_mismatches
-    ));
-    s.push_str(&format!(
-        "    \"full_500beat_reversal_mismatch\": {},\n",
-        fmt_opt_u64(p2.full_500beat_reversal_mismatch)
-    ));
-    s.push_str(&format!(
-        "    \"forward_entropy_checkpoints\": {},\n",
-        fmt_f64_vec(&p2.forward_entropy_checkpoints)
-    ));
-    s.push_str(&format!(
-        "    \"reverse_entropy_checkpoints\": {},\n",
-        fmt_f64_vec(&p2.reverse_entropy_checkpoints)
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_beats\": {},\n",
-        p2.crosscheck_8x8_beats
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_initial_charge\": {},\n",
-        p2.crosscheck_8x8_initial_charge
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_initial_activity\": {},\n",
-        p2.crosscheck_8x8_initial_activity
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_h_coarse_0\": {},\n",
-        fmt_f64(p2.crosscheck_8x8_h_coarse_0)
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_h_coarse_mid\": {},\n",
-        fmt_f64(p2.crosscheck_8x8_h_coarse_mid)
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_h_coarse_end\": {},\n",
-        fmt_f64(p2.crosscheck_8x8_h_coarse_end)
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_h_coarse_ret\": {},\n",
-        fmt_f64(p2.crosscheck_8x8_h_coarse_ret)
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_mid_checksum\": {},\n",
-        p2.crosscheck_8x8_mid_checksum
-    ));
-    s.push_str(&format!(
-        "    \"crosscheck_8x8_rev_mismatches\": {}\n",
-        p2.crosscheck_8x8_rev_mismatches
-    ));
-    s.push_str("  },\n");
-
-    // Part 3
-    s.push_str("  \"part3_aquarius_swirl_gray_ring_and_leaky_control\": {\n");
-    s.push_str(&format!("    \"gray_bits\": {},\n", p3.gray_bits));
-    s.push_str(&format!(
-        "    \"gray_steps_checked\": {},\n",
-        p3.gray_steps_checked
-    ));
-    s.push_str(&format!(
-        "    \"gray_decode_errors\": {},\n",
-        p3.gray_decode_errors
-    ));
-    s.push_str(&format!(
-        "    \"gray_hamming1_violations\": {},\n",
-        p3.gray_hamming1_violations
-    ));
-    s.push_str(&format!(
-        "    \"full_65536_ring_verified\": {},\n",
-        fmt_opt_bool(p3.full_65536_ring_verified)
-    ));
-    s.push_str(&format!("    \"swirl_side\": {},\n", p3.swirl_side));
-    s.push_str(&format!("    \"swirl_beats\": {},\n", p3.swirl_beats));
-    s.push_str(&format!(
-        "    \"swirl_initial_particles\": {},\n",
-        p3.swirl_initial_particles
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_max_particle_drift\": {},\n",
-        p3.swirl_rev_max_particle_drift
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_bit_mismatches\": {},\n",
-        p3.swirl_rev_bit_mismatches
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_h_coarse_0\": {},\n",
-        fmt_f64(p3.swirl_rev_h_coarse_0)
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_h_coarse_peak\": {},\n",
-        fmt_f64(p3.swirl_rev_h_coarse_peak)
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_h_coarse_end\": {},\n",
-        fmt_f64(p3.swirl_rev_h_coarse_end)
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_h_coarse_ret\": {},\n",
-        fmt_f64(p3.swirl_rev_h_coarse_ret)
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_h_coarse_return_err\": {},\n",
-        fmt_f64(p3.swirl_rev_h_coarse_return_err)
-    ));
-    s.push_str(&format!(
-        "    \"swirl_rev_landauer_heat_nats\": {},\n",
-        fmt_f64(p3.swirl_rev_landauer_heat_nats)
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_initial_particles\": {},\n",
-        p3.leaky_control_initial_particles
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_final_particles\": {},\n",
-        p3.leaky_control_final_particles
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_particle_loss\": {},\n",
-        p3.leaky_control_particle_loss
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_erased_gate_firings\": {},\n",
-        p3.leaky_control_erased_gate_firings
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_bit_mismatches_after_pseudo_rev\": {},\n",
-        p3.leaky_control_bit_mismatches_after_pseudo_rev
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_h_coarse_return_err\": {},\n",
-        fmt_f64(p3.leaky_control_h_coarse_return_err)
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_landauer_heat_nats\": {},\n",
-        fmt_f64(p3.leaky_control_landauer_heat_nats)
-    ));
-    s.push_str(&format!(
-        "    \"leaky_control_landauer_min_bound_nats\": {}\n",
-        fmt_f64(p3.leaky_control_landauer_min_bound_nats)
-    ));
-    s.push_str("  },\n");
-
-    // Part 4
-    s.push_str("  \"part4_cyclotomic_quantum_pulse_check\": {\n");
-    s.push_str(&format!("    \"ports\": {},\n", p4.ports));
-    s.push_str(&format!("    \"beats_forward\": {},\n", p4.beats_forward));
-    s.push_str(&format!("    \"beats_reverse\": {},\n", p4.beats_reverse));
-    s.push_str(&format!(
-        "    \"zeta9_star_ring_exact\": {},\n",
-        p4.zeta9_star_ring_exact
-    ));
-    s.push_str(&format!(
-        "    \"init_amp_port0\": {},\n",
-        fmt_i128_arr(&p4.init_amp_port0)
-    ));
-    s.push_str(&format!(
-        "    \"init_amp_port5\": {},\n",
-        fmt_i128_arr(&p4.init_amp_port5)
-    ));
-    s.push_str(&format!(
-        "    \"norm_preserved_exact_all_beats\": {},\n",
-        p4.norm_preserved_exact_all_beats
-    ));
-    s.push_str(&format!(
-        "    \"reversal_exact_zero\": {},\n",
-        p4.reversal_exact_zero
-    ));
-    s.push_str(&format!(
-        "    \"max_float_norm_drift\": {},\n",
-        fmt_f64(p4.max_float_norm_drift)
-    ));
-    s.push_str(&format!(
-        "    \"max_float_rev_err\": {},\n",
-        fmt_f64(p4.max_float_rev_err)
-    ));
-    s.push_str(&format!("    \"peak_denom_e2\": {},\n", p4.peak_denom_e2));
-    s.push_str(&format!("    \"peak_denom_e3\": {},\n", p4.peak_denom_e3));
-    s.push_str(&format!(
-        "    \"mid_port0_real_float\": {},\n",
-        fmt_f64(p4.mid_port0_real_float)
-    ));
-    s.push_str(&format!(
-        "    \"mid_port0_imag_float\": {}\n",
-        fmt_f64(p4.mid_port0_imag_float)
-    ));
-    s.push_str("  },\n");
-
-    // Epistemic scope
-    s.push_str("  \"epistemic_scope\": {\n");
-    s.push_str("    \"tier_a_lean_module\": \"code/proof/Vibe/ReversibleFluidicAndHoneycombPulseComputer.lean\",\n");
-    s.push_str("    \"tier_b_rust_engine\": \"code/compute/physics/reversible-fluidic-pulse-rust/src/main.rs\",\n");
-    s.push_str("    \"tier_b_webgpu_view\": \"view/reversible-pulse-sim.html\",\n");
-    s.push_str("    \"tier_c_open_boundary\": \"Part 1 verifies conservative Fredkin, Toffoli, Margolus BBM, 4-port 3-water carry, 5-port 3-water full adder, and 4-bit Bennett-uncomputed ripple addition against irreversible AND/NAND collisions. Part 2 verifies the 24-port D_4 ternary honeycomb pulse computer over 500 forward and 500 reverse beats with exact microstate return and symmetric coarse spatial entropy unmixing. Part 3 verifies the 16-bit Gray-code Hamiltonian ring driving a closed-circulation Aquarius swirl capacitor versus an irreversible leaky-AND negative control exporting Landauer heat above ln 2 per gate firing. Part 4 verifies exact Z[zeta_9][1/6] 24-port quantum-pulse unitarity and 6+6 beat reversal. Explicit Tier C boundaries remain: continuum microfluidic viscosity, capillary meniscus hysteresis, finite-temperature Johnson-Nyquist noise, and macroscopic Navier-Stokes dissipation are physical engineering layers outside these discrete conservative algebraic theorems.\"\n");
-    s.push_str("  }\n");
-    s.push_str("}\n");
-    s
+    let payload = json!({
+        "mode": mode,
+        "wall_ms": wall_ms,
+        "part1_fluidic_junctions_and_adder": {
+            "fredkin_states_checked": p1.fredkin_states_checked,
+            "fredkin_involution_exact": p1.fredkin_involution_exact,
+            "fredkin_popcount_drift": p1.fredkin_popcount_drift,
+            "fredkin_parity_drift": p1.fredkin_parity_drift,
+            "fredkin_universal_not_fanout_and_exact": p1.fredkin_universal_not_fanout_and_exact,
+            "toffoli_states_checked": p1.toffoli_states_checked,
+            "toffoli_involution_exact": p1.toffoli_involution_exact,
+            "toffoli_bijective_exact": p1.toffoli_bijective_exact,
+            "margolus_bbm_states_checked": p1.margolus_bbm_states_checked,
+            "margolus_bbm_involution_exact": p1.margolus_bbm_involution_exact,
+            "margolus_bbm_particle_drift": p1.margolus_bbm_particle_drift,
+            "carry4_states_checked": p1.carry4_states_checked,
+            "carry4_bijective_exact": p1.carry4_bijective_exact,
+            "carry4_quanta_drift": p1.carry4_quanta_drift,
+            "carry4_majority_exact": p1.carry4_majority_exact,
+            "full_adder5_states_checked": p1.full_adder5_states_checked,
+            "full_adder5_bijective_exact": p1.full_adder5_bijective_exact,
+            "full_adder5_quanta_drift": p1.full_adder5_quanta_drift,
+            "full_adder5_arithmetic_exact": p1.full_adder5_arithmetic_exact,
+            "ripple4_pairs_checked": p1.ripple4_pairs_checked,
+            "ripple4_sum_exact_count": p1.ripple4_sum_exact_count,
+            "ripple4_max_quanta_drift": p1.ripple4_max_quanta_drift,
+            "ripple4_bennett_garbage_bits": p1.ripple4_bennett_garbage_bits,
+            "ripple4_rev_delta_s_micro_nats": p1.ripple4_rev_delta_s_micro_nats,
+            "ripple4_irrev_stage_erasure_nats": p1.ripple4_irrev_stage_erasure_nats,
+            "ripple4_irrev_output_entropy_drop_nats": p1.ripple4_irrev_output_entropy_drop_nats,
+            "irrev_and_collision_pairs": p1.irrev_and_collision_pairs,
+            "irrev_and_entropy_drop_nats": p1.irrev_and_entropy_drop_nats,
+            "balanced_2to1_entropy_drop_nats": p1.balanced_2to1_entropy_drop_nats,
+        },
+        "part2_d4_24port_honeycomb_pulse_computer": {
+            "grid_l": p2.grid_l,
+            "docks": p2.docks,
+            "slots_per_dock": p2.slots_per_dock,
+            "total_slots": p2.total_slots,
+            "beats_forward": p2.beats_forward,
+            "beats_reverse": p2.beats_reverse,
+            "initial_charge": p2.initial_charge,
+            "initial_activity": p2.initial_activity,
+            "initial_l2_norm": p2.initial_l2_norm,
+            "max_charge_drift": p2.max_charge_drift,
+            "max_activity_drift": p2.max_activity_drift,
+            "max_l2_drift": p2.max_l2_drift,
+            "h_micro_drift_nats": p2.h_micro_drift_nats,
+            "h_coarse_initial_nats": p2.h_coarse_initial_nats,
+            "h_coarse_peak_forward_nats": p2.h_coarse_peak_forward_nats,
+            "h_coarse_end_forward_nats": p2.h_coarse_end_forward_nats,
+            "h_coarse_after_reverse_nats": p2.h_coarse_after_reverse_nats,
+            "h_coarse_return_err_nats": p2.h_coarse_return_err_nats,
+            "max_mirror_entropy_err_nats": p2.max_mirror_entropy_err_nats,
+            "reversal_slot_mismatches": p2.reversal_slot_mismatches,
+            "full_500beat_reversal_mismatch": p2.full_500beat_reversal_mismatch,
+            "forward_entropy_checkpoints": p2.forward_entropy_checkpoints,
+            "reverse_entropy_checkpoints": p2.reverse_entropy_checkpoints,
+            "crosscheck_8x8_beats": p2.crosscheck_8x8_beats,
+            "crosscheck_8x8_initial_charge": p2.crosscheck_8x8_initial_charge,
+            "crosscheck_8x8_initial_activity": p2.crosscheck_8x8_initial_activity,
+            "crosscheck_8x8_h_coarse_0": p2.crosscheck_8x8_h_coarse_0,
+            "crosscheck_8x8_h_coarse_mid": p2.crosscheck_8x8_h_coarse_mid,
+            "crosscheck_8x8_h_coarse_end": p2.crosscheck_8x8_h_coarse_end,
+            "crosscheck_8x8_h_coarse_ret": p2.crosscheck_8x8_h_coarse_ret,
+            "crosscheck_8x8_mid_checksum": p2.crosscheck_8x8_mid_checksum,
+            "crosscheck_8x8_rev_mismatches": p2.crosscheck_8x8_rev_mismatches,
+        },
+        "part3_aquarius_swirl_gray_ring_and_leaky_control": {
+            "gray_bits": p3.gray_bits,
+            "gray_steps_checked": p3.gray_steps_checked,
+            "gray_decode_errors": p3.gray_decode_errors,
+            "gray_hamming1_violations": p3.gray_hamming1_violations,
+            "full_65536_ring_verified": p3.full_65536_ring_verified,
+            "swirl_side": p3.swirl_side,
+            "swirl_beats": p3.swirl_beats,
+            "swirl_initial_particles": p3.swirl_initial_particles,
+            "swirl_rev_max_particle_drift": p3.swirl_rev_max_particle_drift,
+            "swirl_rev_bit_mismatches": p3.swirl_rev_bit_mismatches,
+            "swirl_rev_h_coarse_0": p3.swirl_rev_h_coarse_0,
+            "swirl_rev_h_coarse_peak": p3.swirl_rev_h_coarse_peak,
+            "swirl_rev_h_coarse_end": p3.swirl_rev_h_coarse_end,
+            "swirl_rev_h_coarse_ret": p3.swirl_rev_h_coarse_ret,
+            "swirl_rev_h_coarse_return_err": p3.swirl_rev_h_coarse_return_err,
+            "swirl_rev_landauer_heat_nats": p3.swirl_rev_landauer_heat_nats,
+            "leaky_control_initial_particles": p3.leaky_control_initial_particles,
+            "leaky_control_final_particles": p3.leaky_control_final_particles,
+            "leaky_control_particle_loss": p3.leaky_control_particle_loss,
+            "leaky_control_erased_gate_firings": p3.leaky_control_erased_gate_firings,
+            "leaky_control_bit_mismatches_after_pseudo_rev": p3.leaky_control_bit_mismatches_after_pseudo_rev,
+            "leaky_control_h_coarse_return_err": p3.leaky_control_h_coarse_return_err,
+            "leaky_control_landauer_heat_nats": p3.leaky_control_landauer_heat_nats,
+            "leaky_control_landauer_min_bound_nats": p3.leaky_control_landauer_min_bound_nats,
+        },
+        "part4_cyclotomic_quantum_pulse_check": {
+            "ports": p4.ports,
+            "beats_forward": p4.beats_forward,
+            "beats_reverse": p4.beats_reverse,
+            "zeta9_star_ring_exact": p4.zeta9_star_ring_exact,
+            "init_amp_port0": init0,
+            "init_amp_port5": init5,
+            "norm_preserved_exact_all_beats": p4.norm_preserved_exact_all_beats,
+            "reversal_exact_zero": p4.reversal_exact_zero,
+            "max_float_norm_drift": p4.max_float_norm_drift,
+            "max_float_rev_err": p4.max_float_rev_err,
+            "peak_denom_e2": p4.peak_denom_e2,
+            "peak_denom_e3": p4.peak_denom_e3,
+            "mid_port0_real_float": p4.mid_port0_real_float,
+            "mid_port0_imag_float": p4.mid_port0_imag_float,
+        },
+        "epistemic_scope": {
+            "tier_a_lean_module": "code/proof/Vibe/ReversibleFluidicAndHoneycombPulseComputer.lean",
+            "tier_b_rust_engine": "code/compute/physics/reversible-fluidic-pulse-rust/src/main.rs",
+            "tier_b_webgpu_view": "view/reversible-pulse-sim.html",
+            "tier_c_open_boundary": "Part 1 verifies conservative Fredkin, Toffoli, Margolus BBM, 4-port 3-water carry, 5-port 3-water full adder, and 4-bit Bennett-uncomputed ripple addition against irreversible AND/NAND collisions. Part 2 verifies the 24-port D_4 ternary honeycomb pulse computer over 500 forward and 500 reverse beats with exact microstate return and symmetric coarse spatial entropy unmixing. Part 3 verifies the 16-bit Gray-code Hamiltonian ring driving a closed-circulation Aquarius swirl capacitor versus an irreversible leaky-AND negative control exporting Landauer heat above ln 2 per gate firing. Part 4 verifies exact Z[zeta_9][1/6] 24-port quantum-pulse unitarity and 6+6 beat reversal. Explicit Tier C boundaries remain: continuum microfluidic viscosity, capillary meniscus hysteresis, finite-temperature Johnson-Nyquist noise, and macroscopic Navier-Stokes dissipation are physical engineering layers outside these discrete conservative algebraic theorems.",
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode = "full".to_string();
-    let mut out_path = PathBuf::from("results-full.json");
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--mode requires an argument");
-                }
-                mode = args[i].clone();
-            }
-            "--out" => {
-                i += 1;
-                if i >= args.len() {
-                    panic!("--out requires a path");
-                }
-                out_path = PathBuf::from(&args[i]);
-            }
-            other => panic!("Unsupported CLI argument: {other}"),
-        }
-        i += 1;
-    }
-
-    let smoke = match mode.as_str() {
-        "full" => false,
-        "smoke" => true,
-        other => panic!("Unsupported mode '{other}' (expected 'full' or 'smoke')"),
-    };
+    // Supports --mode full|smoke, --smoke, --full, --out <path>
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(false);
+    let mode = if smoke { "smoke" } else { "full" };
+    let out_path = PathBuf::from(args.out.unwrap_or_else(|| "results-full.json".to_string()));
 
     let t0 = Instant::now();
     let p1 = run_part1();
@@ -2012,7 +1507,7 @@ fn main() {
     let p4 = run_part4();
     let wall_ms = t0.elapsed().as_secs_f64() * 1000.0;
 
-    let json = build_json(&mode, wall_ms, &p1, &p2, &p3, &p4);
+    let json = build_json(mode, wall_ms, &p1, &p2, &p3, &p4);
     fs::write(&out_path, &json).expect("failed to write JSON output");
 }
 

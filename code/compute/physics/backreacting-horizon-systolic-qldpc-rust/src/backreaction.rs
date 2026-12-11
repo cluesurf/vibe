@@ -1,5 +1,9 @@
+use base::d4::d4_roots_24;
+use num_complex::Complex64;
+use serde::Serialize;
 use std::collections::{HashMap, VecDeque};
 use std::f64::consts::{PI, SQRT_2};
+use std::ops::{Add, Mul};
 
 // =================================================================================================
 // 1. EXACT O^+(4, 1; Z[sqrt(2)]) {3,4,3,4} COXETER BALLS (B_1, B_2, B_3) & CENTERED D_4 BOX
@@ -108,24 +112,18 @@ fn reflect5_q2(g: &Mat5Q2, normal: &Vec5Q2) -> Mat5Q2 {
 }
 
 fn build_d4_roots() -> [[i128; 4]; 24] {
-    let mut roots = [[0i128; 4]; 24];
-    let mut idx = 0usize;
-    let signs = [1i128, -1i128];
-    for i in 0..4 {
-        for j in (i + 1)..4 {
-            for &si in &signs {
-                for &sj in &signs {
-                    let mut c = [0i128; 4];
-                    c[i] = si;
-                    c[j] = sj;
-                    roots[idx] = c;
-                    idx += 1;
-                }
-            }
-        }
+    let mut raw = d4_roots_24();
+    for chunk in raw.chunks_exact_mut(4) {
+        chunk.reverse();
     }
-    assert_eq!(idx, 24);
-    roots
+    std::array::from_fn(|k| {
+        [
+            raw[k][0] as i128,
+            raw[k][1] as i128,
+            raw[k][2] as i128,
+            raw[k][3] as i128,
+        ]
+    })
 }
 
 fn build_opposite_slot(roots: &[[i128; 4]; 24]) -> [usize; 24] {
@@ -563,6 +561,7 @@ pub fn live_hayward_luminosity(m: f64, l0: f64, alpha_h: f64) -> f64 {
     alpha_h * (4.0 * PI * g.r_out * g.r_out) * g.t_hawking * g.t_hawking
 }
 
+#[derive(Serialize)]
 pub struct EinsteinNumericCheck {
     pub r: f64,
     pub l0: f64,
@@ -824,7 +823,7 @@ pub fn check_vaidya_einstein_and_kretschmann_numeric(
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 pub struct BackreactionBeatSample {
     pub beat: usize,
     pub u: f64,
@@ -843,6 +842,7 @@ pub struct BackreactionBeatSample {
     pub outer_shell_energy_frac: f64,
 }
 
+#[derive(Serialize)]
 pub struct BackreactionBathResult {
     pub label: String,
     pub bath_kind: String,
@@ -1212,6 +1212,7 @@ pub fn run_closed_loop_backreacting_bath(
     }
 }
 
+#[derive(Serialize)]
 pub struct SingularControlPoint {
     pub r: f64,
     pub k_schwarzschild: f64,
@@ -1240,140 +1241,54 @@ pub fn run_singular_schwarzschild_control(m: f64, l0: f64) -> Vec<SingularContro
 // 3. EXACT UNITARY BH + BATH QUANTUM REGISTER: LIVE PAGE CURVE & HAYDEN-PRESKILL PETZ RECOVERY
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-pub struct C64 {
-    pub re: f64,
-    pub im: f64,
+pub type C64 = Complex64;
+
+trait C64Ext {
+    fn zero() -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
+impl C64Ext for C64 {
     #[inline]
-    pub const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Complex64::new(0.0, 0.0)
     }
     #[inline]
-    pub const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
+    fn scale(self, s: f64) -> Self {
+        self * s
     }
     #[inline]
-    pub fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-    #[inline]
-    pub fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-    #[inline]
-    pub fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-    #[inline]
-    pub fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    pub fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
-    }
-    #[inline]
-    pub fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-    #[inline]
-    pub fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-    #[inline]
-    pub fn cis(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
+    fn norm_sq(self) -> f64 {
+        self.norm_sqr()
     }
 }
 
-/// Exact complex Hermitian Jacobi eigendecomposition: returns `(eigenvalues, eigenvectors_by_col)`
+/// Exact complex Hermitian eigendecomposition backed by `faer`: returns `(eigenvalues, eigenvectors_by_col)`
 /// where `A = V diag(vals) V^\dagger` and `v[row][col]` is entry `row` of eigenvector `col`.
 pub fn hermitian_jacobi_eigs(mat: &[Vec<C64>]) -> (Vec<f64>, Vec<Vec<C64>>) {
     let n = mat.len();
-    let mut a: Vec<Vec<C64>> = mat.to_vec();
+    if n == 0 {
+        return (Vec::new(), Vec::new());
+    }
+    if n == 1 {
+        return (vec![mat[0][0].re], vec![vec![C64::new(1.0, 0.0)]]);
+    }
+    let m = faer::Mat::<faer::complex_native::c64>::from_fn(n, n, |r, c| {
+        let z = mat[r][c];
+        faer::complex_native::c64::new(z.re, z.im)
+    });
+    let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);
+    let s = evd.s().column_vector();
+    let u = evd.u();
+    let vals: Vec<f64> = (0..n).map(|i| s[i].re).collect();
     let mut v: Vec<Vec<C64>> = vec![vec![C64::zero(); n]; n];
-    for i in 0..n {
-        v[i][i] = C64::new(1.0, 0.0);
-    }
-    if n <= 1 {
-        let vals = if n == 1 { vec![a[0][0].re] } else { vec![] };
-        return (vals, v);
-    }
-
-    for _sweep in 0..80 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p][q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p][q];
-                let r = apq.abs();
-                if r < 1e-15 {
-                    continue;
-                }
-                let app = a[p][p].re;
-                let aqq = a[q][q].re;
-                let phase = C64::new(apq.re / r, apq.im / r); // apq = r * phase
-                let phase_conj = phase.conj();
-
-                let tau = (aqq - app) / (2.0 * r);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-
-                // Unitary rotation J on (p, q):
-                // J_{pp} = c, J_{pq} = s * phase, J_{qp} = -s * phase_conj, J_{qq} = c
-                // A' = J^\dagger A J
-                let sp = phase.scale(s);
-                let spc = phase_conj.scale(s);
-
-                // Update off-diagonal rows/cols k != p, q
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k][p];
-                    let akq = a[k][q];
-                    let nkp = akp.scale(c).sub(akq.mul(spc));
-                    let nkq = akp.mul(sp).add(akq.scale(c));
-                    a[k][p] = nkp;
-                    a[p][k] = nkp.conj();
-                    a[k][q] = nkq;
-                    a[q][k] = nkq.conj();
-                }
-
-                a[p][p] = C64::new(app - t * r, 0.0);
-                a[q][q] = C64::new(aqq + t * r, 0.0);
-                a[p][q] = C64::zero();
-                a[q][p] = C64::zero();
-
-                for k in 0..n {
-                    let vkp = v[k][p];
-                    let vkq = v[k][q];
-                    v[k][p] = vkp.scale(c).sub(vkq.mul(spc));
-                    v[k][q] = vkp.mul(sp).add(vkq.scale(c));
-                }
-            }
+    for r in 0..n {
+        for c in 0..n {
+            let z = u[(r, c)];
+            v[r][c] = C64::new(z.re, z.im);
         }
     }
-
-    let vals: Vec<f64> = (0..n).map(|i| a[i][i].re).collect();
     (vals, v)
 }
 
@@ -1532,7 +1447,7 @@ fn exact_bipartite_entropy_bits(psi: &[C64], n_qubits: usize, mask_a: usize) -> 
     (von_neumann_bits(&eigs), tr_rho2)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 pub struct PageCurveBeatSample {
     pub beat: usize,
     pub u: f64,
@@ -1549,6 +1464,7 @@ pub struct PageCurveBeatSample {
     pub subadditivity_ok: bool,
 }
 
+#[derive(Serialize)]
 pub struct PageCurveResult {
     pub n_total_qubits: usize,
     pub remnant_area_fraction: f64,
@@ -1795,7 +1711,7 @@ pub fn run_coupled_unitary_page_curve(bath_run: &BackreactionBathResult) -> Page
     }
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 pub struct PetzStepSample {
     pub k_late_qubits: usize,
     pub f_petz_old_bh: f64,
@@ -1805,6 +1721,7 @@ pub struct PetzStepSample {
     pub f_petz_nonunitary_hawking: f64,
 }
 
+#[derive(Serialize)]
 pub struct HaydenPreskillPetzResult {
     pub n_bh_qubits: usize,
     pub n_early_qubits: usize,
@@ -2123,7 +2040,7 @@ pub fn spin10_min_scalars_for_attractive(r_lich: f64) -> f64 {
     4.0 * 45.0 - 48.0 * weyl_seeley_dewitt_weight(r_lich)
 }
 
-#[derive(Clone)]
+#[derive(Clone, Serialize)]
 pub struct CurvedOverlapM0Row {
     pub m0: f64,
     pub r_lich_ov: f64,
@@ -2138,6 +2055,7 @@ pub struct CurvedOverlapM0Row {
     pub neff_spin10_472h: f64,
 }
 
+#[derive(Serialize)]
 pub struct CurvedOverlapSpin10Audit {
     pub i0_coord: f64,
     pub max_fd_err: f64,

@@ -11,6 +11,7 @@
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const THIS_DIR = dirname(fileURLToPath(import.meta.url))
 const RUST_CRATE_DIR = resolve(
@@ -581,7 +582,7 @@ function main(): void {
   assert(!selfText.includes(privatePath) && !selfText.includes(privateHost), 'Verifier script must contain zero private path/host literals')
 
   const cargoText = readFileSync(rustCargoPath, 'utf8')
-  assert(!cargoText.includes('[dependencies]'), 'Cargo.toml must have zero external dependencies')
+  assertCuratedRustCargoToml(cargoText, 'correlated-noise-threshold-rust/Cargo.toml')
   const rustText = readFileSync(rustMainPath, 'utf8')
   const prngRe = /\b(rand::|StdRng|SmallRng|ChaCha|xorshift|splitmix|pcg|mersenne|Mt19937)\b/i
   assert(!prngRe.test(rustText), 'Rust engine must contain zero PRNGs')
@@ -590,7 +591,7 @@ function main(): void {
     'CNT-6',
     'Timeless Naming, Zero-PRNG & Open-Source Hygiene Audit (Rust + JSON + Lean)',
     true,
-    `0 external crates, 0 PRNG constructs, 0 ephemeral prefixes or private path leaks across all ${auditedFiles.length} deliverables`,
+    `curated Cargo deps, 0 PRNG constructs, 0 ephemeral prefixes or private path leaks across all ${auditedFiles.length} deliverables`,
   )
 
   const elapsedMs = performance.now() - START_MS

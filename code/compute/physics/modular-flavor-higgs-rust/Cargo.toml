@@ -1,12 +1,13 @@
 [package]
 name = "modular-flavor-higgs-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Phase 10 Track 10F: Modular Z[omega] / A_4 flavor forms, dynamical D_4/3D_4 zero modes, 4D D_4 U_* Higgs/radion effective potential, 2-loop Nelson-Barr EDM window, and unitary NineRoleState quantum Sakharov domain-wall quench"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+faer.workspace = true
+num-complex.workspace = true
+serde.workspace = true
+serde_json.workspace = true

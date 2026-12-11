@@ -1889,8 +1889,8 @@ pub fn run_floquet_r6_noisy_benchmark(
                 handles.push(scope.spawn(move || {
                     let mut rng = DetRng::new(
                         base_seed
-                            .wrapping_add((pi as u64) * 0x517cc1b727220a95)
-                            .wrapping_add((tid as u64) * 0x9e3779b97f4a7c15),
+                            .wrapping_add((pi as u64).wrapping_mul(0x517cc1b727220a95))
+                            .wrapping_add((tid as u64).wrapping_mul(0x9e3779b97f4a7c15)),
                     );
                     let mut e_x = vec![0u8; fc.n_qutrits];
                     let mut e_z = vec![0u8; fc.n_qutrits];

@@ -24,12 +24,21 @@
 //      thermodynamic integration on a verified coclosed dual 2-cycle (coboundary err == 0)
 //      with forward/reverse hysteresis checks and weak-coupling deconfined control ensembles.
 
+#![recursion_limit = "256"]
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::json::to_pretty_json_deterministic;
+use base::quat::Quat;
+use clap::Parser;
+use num_complex::Complex64;
+use rayon::prelude::*;
+use serde_json::json;
 use std::collections::HashMap;
-use std::env;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
-use std::sync::Mutex;
 use std::thread;
 use std::time::Instant;
 
@@ -86,123 +95,32 @@ impl Rng {
 // 2. EXACT SU(2) QUATERNION GROUP & LIE ALGEBRA
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct Quat {
-    a0: f64,
-    a1: f64,
-    a2: f64,
-    a3: f64,
+trait QuatExt: Sized {
+    fn sub(self, o: Self) -> Self;
+    fn dot(self, o: Self) -> f64;
+    fn normalize(self) -> Self;
+    fn random_haar(rng: &mut Rng) -> Self;
 }
 
-impl Quat {
-    #[inline]
-    fn identity() -> Self {
-        Self { a0: 1.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-
-    #[inline]
-    fn zero() -> Self {
-        Self { a0: 0.0, a1: 0.0, a2: 0.0, a3: 0.0 }
-    }
-
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 + o.a0,
-            a1: self.a1 + o.a1,
-            a2: self.a2 + o.a2,
-            a3: self.a3 + o.a3,
-        }
-    }
-
+impl QuatExt for Quat {
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 - o.a0,
-            a1: self.a1 - o.a1,
-            a2: self.a2 - o.a2,
-            a3: self.a3 - o.a3,
-        }
-    }
-
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self {
-            a0: self.a0 * s,
-            a1: self.a1 * s,
-            a2: self.a2 * s,
-            a3: self.a3 * s,
-        }
-    }
-
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            a0: self.a0 * o.a0 - self.a1 * o.a1 - self.a2 * o.a2 - self.a3 * o.a3,
-            a1: self.a0 * o.a1 + self.a1 * o.a0 + self.a2 * o.a3 - self.a3 * o.a2,
-            a2: self.a0 * o.a2 - self.a1 * o.a3 + self.a2 * o.a0 + self.a3 * o.a1,
-            a3: self.a0 * o.a3 + self.a1 * o.a2 - self.a2 * o.a1 + self.a3 * o.a0,
-        }
-    }
-
-    #[inline]
-    fn dag(self) -> Self {
-        Self {
-            a0: self.a0,
-            a1: -self.a1,
-            a2: -self.a2,
-            a3: -self.a3,
-        }
-    }
-
-    #[inline]
-    fn norm_sq(self) -> f64 {
-        self.a0 * self.a0 + self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3
+        Self::new(self.w - o.w, self.x - o.x, self.y - o.y, self.z - o.z)
     }
 
     #[inline]
     fn dot(self, o: Self) -> f64 {
-        self.a0 * o.a0 + self.a1 * o.a1 + self.a2 * o.a2 + self.a3 * o.a3
+        self.w * o.w + self.x * o.x + self.y * o.y + self.z * o.z
     }
 
     #[inline]
     fn normalize(self) -> Self {
         let n = self.norm_sq().sqrt();
         if n > 1e-15 {
-            self.scale(1.0 / n)
+            Self::new(self.w / n, self.x / n, self.y / n, self.z / n)
         } else {
             Self::identity()
         }
-    }
-
-    /// Traceless anti-Hermitian projection P_TA(Omega) = (1/2)(Omega - Omega^dag) = (0, a1, a2, a3).
-    #[inline]
-    fn proj_ta(self) -> Self {
-        Self {
-            a0: 0.0,
-            a1: self.a1,
-            a2: self.a2,
-            a3: self.a3,
-        }
-    }
-
-    /// Exact SU(2) exponential exp(X) for X = (0, x1, x2, x3) = -i (x1 sigma1 + x2 sigma2 + x3 sigma3).
-    #[inline]
-    fn exp_ta(self) -> Self {
-        let r2 = self.a1 * self.a1 + self.a2 * self.a2 + self.a3 * self.a3;
-        let r = r2.sqrt();
-        let (c, s_over_r) = if r < 1e-6 {
-            (1.0 - 0.5 * r2 + r2 * r2 / 24.0, 1.0 - r2 / 6.0 + r2 * r2 / 120.0)
-        } else {
-            (r.cos(), r.sin() / r)
-        };
-        Self {
-            a0: c,
-            a1: self.a1 * s_over_r,
-            a2: self.a2 * s_over_r,
-            a3: self.a3 * s_over_r,
-        }
-        .normalize()
     }
 
     fn random_haar(rng: &mut Rng) -> Self {
@@ -220,13 +138,7 @@ impl Quat {
                 continue;
             }
             let f = ((1.0 - s1) / s2).sqrt();
-            return Self {
-                a0: x1,
-                a1: x2,
-                a2: x3 * f,
-                a3: x4 * f,
-            }
-            .normalize();
+            return Self::new(x1, x2, x3 * f, x4 * f).normalize();
         }
     }
 }
@@ -260,72 +172,59 @@ fn sample_su2_kp(alpha: f64, rng: &mut Rng) -> Quat {
     let cos_th = 2.0 * rng.uniform_open() - 1.0;
     let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
     let phi = 2.0 * PI * rng.uniform_open();
-    Quat {
-        a0: x0,
-        a1: r * sin_th * phi.cos(),
-        a2: r * sin_th * phi.sin(),
-        a3: r * cos_th,
-    }
-    .normalize()
+    Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th).normalize()
 }
 
 // =================================================================================================
 // 3. EXACT SU(3) MATRIX GROUP & LIE ALGEBRA
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext: Sized {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn add(self, o: Self) -> Self;
+    fn sub(self, o: Self) -> Self;
+    fn mul(self, o: Self) -> Self;
+    fn scale(self, s: f64) -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
+impl C64Ext for Complex64 {
     #[inline]
-    const fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
+    fn zero() -> Self {
+        Complex64::new(0.0, 0.0)
     }
 
     #[inline]
-    const fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
-    }
-
-    #[inline]
-    const fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
+    fn one() -> Self {
+        Complex64::new(1.0, 0.0)
     }
 
     #[inline]
     fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
+        self + o
     }
 
     #[inline]
     fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
+        self - o
     }
 
     #[inline]
     fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        self * o
     }
 
     #[inline]
     fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
+        self * s
     }
 
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
+        self.norm_sqr()
     }
 }
 
@@ -532,10 +431,10 @@ impl Su3 {
 
     #[inline]
     fn left_mul_su2(&mut self, p: usize, q: usize, r: Quat) {
-        let r00 = C64::new(r.a0, -r.a3);
-        let r01 = C64::new(-r.a2, -r.a1);
-        let r10 = C64::new(r.a2, -r.a1);
-        let r11 = C64::new(r.a0, r.a3);
+        let r00 = C64::new(r.w, -r.z);
+        let r01 = C64::new(-r.y, -r.x);
+        let r10 = C64::new(r.y, -r.x);
+        let r11 = C64::new(r.w, r.z);
         for j in 0..3 {
             let up = self.m[p][j];
             let uq = self.m[q][j];
@@ -550,12 +449,12 @@ impl Su3 {
         let mpq = m.m[p][q];
         let mqp = m.m[q][p];
         let mqq = m.m[q][q];
-        Quat {
-            a0: 0.5 * (mpp.re + mqq.re),
-            a1: 0.5 * (mpq.im + mqp.im),
-            a2: 0.5 * (mpq.re - mqp.re),
-            a3: 0.5 * (mpp.im - mqq.im),
-        }
+        Quat::new(
+            0.5 * (mpp.re + mqq.re),
+            0.5 * (mpq.im + mqp.im),
+            0.5 * (mpq.re - mqp.re),
+            0.5 * (mpp.im - mqq.im),
+        )
     }
 
     fn random_su3_subgroups(rng: &mut Rng) -> Self {
@@ -629,7 +528,7 @@ impl Su3 {
                 let k = w.norm_sq().sqrt();
                 if k > 1e-14 {
                     let r = w.scale(1.0 / k);
-                    let step = (1.0 - r.a0).abs() + r.a1.abs() + r.a2.abs() + r.a3.abs();
+                    let step = (1.0 - r.w).abs() + r.x.abs() + r.y.abs() + r.z.abs();
                     if step > max_step {
                         max_step = step;
                     }
@@ -693,23 +592,23 @@ impl GaugeGroup for Quat {
     const FLOW_TARGET: f64 = 0.15;
     fn name() -> &'static str { "SU(2)" }
     #[inline] fn identity() -> Self { Quat::identity() }
-    #[inline] fn zero() -> Self { Quat::zero() }
-    #[inline] fn add(self, o: Self) -> Self { Quat::add(self, o) }
-    #[inline] fn scale(self, s: f64) -> Self { Quat::scale(self, s) }
+    #[inline] fn zero() -> Self { Quat::new(0.0, 0.0, 0.0, 0.0) }
+    #[inline] fn add(self, o: Self) -> Self { Quat::new(self.w + o.w, self.x + o.x, self.y + o.y, self.z + o.z) }
+    #[inline] fn scale(self, s: f64) -> Self { Quat::new(self.w * s, self.x * s, self.y * s, self.z * s) }
     #[inline] fn mul(self, o: Self) -> Self { Quat::mul(self, o) }
-    #[inline] fn dag(self) -> Self { Quat::dag(self) }
-    #[inline] fn norm_re_trace(self) -> f64 { self.a0 }
+    #[inline] fn dag(self) -> Self { self.conj() }
+    #[inline] fn norm_re_trace(self) -> f64 { self.w }
     #[inline] fn norm_trace_im(self) -> f64 { 0.0 }
-    #[inline] fn norm_trace_complex(self) -> (f64, f64) { (self.a0, 0.0) }
+    #[inline] fn norm_trace_complex(self) -> (f64, f64) { (self.w, 0.0) }
     #[inline] fn re_trace_mul_dag(self, o: Self) -> f64 { self.dot(o) }
-    #[inline] fn mul_center_coeff(self, re: f64, _im: f64) -> Self { self.scale(re) }
+    #[inline] fn mul_center_coeff(self, re: f64, _im: f64) -> Self { GaugeGroup::scale(self, re) }
     #[inline]
     fn center_twist_leg_coeff(s: f64, twisted: bool, _sign: i8) -> (f64, f64) {
         if twisted { (-s, 0.0) } else { (s, 0.0) }
     }
     #[inline]
     fn center_twist_delta_s(self, beta: f64, _sign: i8) -> (f64, f64) {
-        let ds = 2.0 * beta * self.a0;
+        let ds = 2.0 * beta * self.w;
         (ds, ds)
     }
     fn strong_coupling_u1(beta: f64) -> f64 {
@@ -729,8 +628,18 @@ impl GaugeGroup for Quat {
     }
     fn random_hot(rng: &mut Rng) -> Self { Quat::random_haar(rng) }
     #[inline] fn project_group(self) -> Self { self.normalize() }
-    #[inline] fn proj_ta(self) -> Self { Quat::proj_ta(self) }
-    #[inline] fn exp_ta(self) -> Self { Quat::exp_ta(self) }
+    #[inline] fn proj_ta(self) -> Self { Quat::new(0.0, self.x, self.y, self.z) }
+    #[inline]
+    fn exp_ta(self) -> Self {
+        let r2 = self.x * self.x + self.y * self.y + self.z * self.z;
+        let r = r2.sqrt();
+        let (c, s_over_r) = if r < 1e-6 {
+            (1.0 - 0.5 * r2 + r2 * r2 / 24.0, 1.0 - r2 / 6.0 + r2 * r2 / 120.0)
+        } else {
+            (r.cos(), r.sin() / r)
+        };
+        Quat::new(c, self.x * s_over_r, self.y * s_over_r, self.z * s_over_r).normalize()
+    }
     #[inline] fn diff_norm(self, o: Self) -> f64 { self.sub(o).norm_sq().sqrt() }
 
     #[inline]
@@ -739,7 +648,7 @@ impl GaugeGroup for Quat {
         if k < 1e-13 {
             return Quat::random_haar(rng);
         }
-        let w = staple_sum.dag().scale(1.0 / k);
+        let w = staple_sum.conj().scale(1.0 / k);
         let x = sample_su2_kp(beta * k, rng);
         x.mul(w).normalize()
     }
@@ -750,14 +659,14 @@ impl GaugeGroup for Quat {
         if k < 1e-13 {
             return self;
         }
-        let w = staple_sum.dag().scale(1.0 / k);
+        let w = staple_sum.conj().scale(1.0 / k);
         let uw = self.dot(w);
-        Quat {
-            a0: 2.0 * uw * w.a0 - self.a0,
-            a1: 2.0 * uw * w.a1 - self.a1,
-            a2: 2.0 * uw * w.a2 - self.a2,
-            a3: 2.0 * uw * w.a3 - self.a3,
-        }
+        Quat::new(
+            2.0 * uw * w.w - self.w,
+            2.0 * uw * w.x - self.x,
+            2.0 * uw * w.y - self.y,
+            2.0 * uw * w.z - self.z,
+        )
         .normalize()
     }
 }
@@ -859,12 +768,12 @@ impl GaugeGroup for Su3 {
             let k = w_raw.norm_sq().sqrt();
             if k > 1e-13 {
                 let w = w_raw.scale(1.0 / k);
-                let r = Quat {
-                    a0: 2.0 * w.a0 * w.a0 - 1.0,
-                    a1: 2.0 * w.a0 * w.a1,
-                    a2: 2.0 * w.a0 * w.a2,
-                    a3: 2.0 * w.a0 * w.a3,
-                }
+                let r = Quat::new(
+                    2.0 * w.w * w.w - 1.0,
+                    2.0 * w.w * w.x,
+                    2.0 * w.w * w.y,
+                    2.0 * w.w * w.z,
+                )
                 .normalize();
                 self.left_mul_su2(p, q, r);
             }
@@ -4255,18 +4164,12 @@ fn clean_zero(v: f64) -> f64 {
     }
 }
 
-fn fmt_f64(v: f64) -> String {
-    if v.is_finite() {
-        let c = clean_zero(v);
-        format!("{c:.10e}")
-    } else {
-        "null".to_string()
-    }
+fn opt_finite(v: f64) -> Option<f64> {
+    if v.is_finite() { Some(clean_zero(v)) } else { None }
 }
 
-fn fmt_f64_vec(vs: &[f64]) -> String {
-    let parts: Vec<String> = vs.iter().map(|&v| fmt_f64(v)).collect();
-    format!("[{}]", parts.join(", "))
+fn opt_finite_vec(vs: &[f64]) -> Vec<Option<f64>> {
+    vs.iter().map(|&v| opt_finite(v)).collect()
 }
 
 fn serialize_json(
@@ -4279,427 +4182,219 @@ fn serialize_json(
     univ: &[UniversalityCheck],
     deconfined_controls: &[DeconfinedVortexControl],
 ) -> String {
-    let mut s = String::with_capacity(163_840);
-    s.push_str("{\n");
-    s.push_str("  \"schema\": \"vibe-ym-continuum-p9-v1\",\n");
-    s.push_str(&format!("  \"mode\": \"{mode}\",\n"));
-    s.push_str(&format!("  \"threads\": {threads},\n"));
-    s.push_str(&format!("  \"total_elapsed_sec\": {:.4},\n", clean_zero(total_sec)));
-    s.push_str("  \"self_tests\": {\n");
-    s.push_str(&format!("    \"all_passed\": {},\n", st.all_passed));
-    s.push_str(&format!(
-        "    \"max_staple_identity_err\": {:.6e},\n",
-        clean_zero(st.max_staple_identity_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_gauge_invariance_err\": {:.6e},\n",
-        clean_zero(st.max_gauge_invariance_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_overrelax_delta_s\": {:.6e},\n",
-        clean_zero(st.max_overrelax_delta_s)
-    ));
-    s.push_str(&format!(
-        "    \"max_ape_smear_gauge_err\": {:.6e},\n",
-        clean_zero(st.max_ape_smear_gauge_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_wilson_flow_gauge_err\": {:.6e},\n",
-        clean_zero(st.max_wilson_flow_gauge_err)
-    ));
-    s.push_str(&format!(
-        "    \"max_su3_im_twist_err\": {:.6e},\n",
-        clean_zero(st.max_su3_im_twist_err)
-    ));
-    s.push_str(&format!(
-        "    \"coclosed_vortex_max_coboundary_err\": {},\n",
-        st.coclosed_vortex_max_coboundary_err
-    ));
-    s.push_str(&format!(
-        "    \"coclosed_vortex_self_test_passed\": {}\n",
-        st.coclosed_vortex_self_test_passed
-    ));
-    s.push_str("  },\n");
-    s.push_str("  \"tier_c_honest_boundary\": {\n");
-    s.push_str("    \"clay_millennium_proved\": false,\n");
-    s.push_str("    \"proved_at_fixed_a\": \"D4 reflection positivity with finite-state OS factorization, exact O(a^2) tree-level rotational symmetry cancellation, and fixed-a strong-coupling electric-flux Peierls gap propagation when sigma_0(beta) > ln(24)\",\n");
-    s.push_str("    \"vortex_vs_electric_flux_duality\": \"Electric-flux Wilson surfaces obey a strong-coupling Peierls suppression bound sigma_0(beta) > ln(z) that breaks down in the weak-coupling scaling window. Dual magnetic center vortices condense and percolate in the confined phase (thick-vortex free energy F_v(L) -> 0 exponentially with L^2, measured via two-leg equilibrium Gauss-Legendre thermodynamic integration on a coclosed dual 2-cycle and contrasted with weak-coupling deconfined controls where F_v >> 0), whereas bare single-plaquette twist growth f_v^{bare}(beta) > ln(z) occurs trivially at large beta even in massless U(1) and is not a confinement certificate.\",\n");
-    s.push_str("    \"wilson_flow_monotonic_window\": \"wilson_flow_monotonic checks pre-finite-volume-saturation monotonicity of <t^2 E(t)> on t <= max(t_0, 0.5) prior to sqrt(8 t) > L / 2 finite-volume wraparound.\",\n");
-    s.push_str("    \"creutz_sigma_proxy_note\": \"sigma_a2 extracted via APE-4 smeared Creutz ratios (ape4_chi23 / ape4_chi22) is a short-distance effective Creutz proxy retaining the Luscher Coulomb contribution, which lowers m_{0++}/sqrt(sigma) relative to the asymptotic continuum ratio (~3.5); m_{0++} * sqrt(t_0) from Luscher Wilson gradient flow is the primary continuum-limit observable.\",\n");
-    s.push_str("    \"remaining_analytic_gap\": \"Proving unconditionally that renormalized continuum string tension sigma_eff(a)/a^2 >= sigma_phys > 0 and physical mass gap Delta(a)/a >= m > 0 survive uniformly as a -> 0 (beta -> infinity) remains the open Clay Millennium problem.\"\n");
-    s.push_str("  },\n");
-    s.push_str("  \"deconfined_vortex_controls\": [\n");
-    for (idx, c) in deconfined_controls.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"lattice\": \"{}\",\n", c.lattice));
-        s.push_str(&format!("      \"group\": \"{}\",\n", c.group));
-        s.push_str(&format!("      \"size\": {},\n", c.size));
-        s.push_str(&format!("      \"beta\": {:.6},\n", clean_zero(c.beta)));
-        s.push_str(&format!("      \"phase_regime\": \"{}\",\n", c.phase_regime));
-        s.push_str(&format!("      \"elapsed_sec\": {:.4},\n", clean_zero(c.elapsed_sec)));
-        s.push_str(&format!("      \"plaq_mean\": {},\n", fmt_f64(c.plaq_mean)));
-        s.push_str(&format!("      \"polyakov_abs_mean\": {},\n", fmt_f64(c.polyakov_abs_mean)));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_n_plaq\": {},\n",
-            c.vortex_coclosed_sheet_n_plaq
-        ));
-        s.push_str("      \"vortex_coclosed_sheet_method\": \"two_leg_equilibrium_gauss_legendre_ti\",\n");
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_total_f_v\": {},\n",
-            fmt_f64(c.ti.total_fv)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_total_f_v_err\": {},\n",
-            fmt_f64(c.ti.total_fv_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_per_area\": {},\n",
-            fmt_f64(c.ti.fv_per_area)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_per_area_err\": {},\n",
-            fmt_f64(c.ti.fv_per_area_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_fwd\": {},\n",
-            fmt_f64(c.ti.fv_fwd)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_fwd_err\": {},\n",
-            fmt_f64(c.ti.fv_fwd_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_rev\": {},\n",
-            fmt_f64(c.ti.fv_rev)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_rev_err\": {},\n",
-            fmt_f64(c.ti.fv_rev_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_hysteresis\": {},\n",
-            fmt_f64(c.ti.hysteresis)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_hysteresis_z\": {},\n",
-            fmt_f64(c.ti.hysteresis_z)
-        ));
-        s.push_str(&format!(
-            "      \"significance_sigma\": {}\n",
-            fmt_f64(c.significance_sigma)
-        ));
-        let comma = if idx + 1 < deconfined_controls.len() { "," } else { "" };
-        s.push_str(&format!("    }}{comma}\n"));
-    }
-    s.push_str("  ],\n");
-    s.push_str("  \"continuum_universality_checks\": [\n");
-    for (idx, u) in univ.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"group\": \"{}\",\n", u.group));
-        s.push_str(&format!("      \"d4_m0pp_sqrt_t0\": {},\n", fmt_f64(u.d4_m0pp_sqrt_t0)));
-        s.push_str(&format!("      \"d4_m0pp_sqrt_t0_err\": {},\n", fmt_f64(u.d4_m0pp_sqrt_t0_err)));
-        s.push_str(&format!("      \"z4_m0pp_sqrt_t0\": {},\n", fmt_f64(u.z4_m0pp_sqrt_t0)));
-        s.push_str(&format!("      \"z4_m0pp_sqrt_t0_err\": {},\n", fmt_f64(u.z4_m0pp_sqrt_t0_err)));
-        s.push_str(&format!("      \"tension_sigma\": {},\n", fmt_f64(u.tension_sigma)));
-        s.push_str(&format!(
-            "      \"compatible_within_2p5_sigma\": {}\n",
-            u.compatible_within_2p5_sigma
-        ));
-        let comma = if idx + 1 < univ.len() { "," } else { "" };
-        s.push_str(&format!("    }}{comma}\n"));
-    }
-    s.push_str("  ],\n");
-    s.push_str("  \"continuum_extrapolations\": [\n");
-    for (idx, f) in fits.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"lattice\": \"{}\",\n", f.lattice));
-        s.push_str(&format!("      \"group\": \"{}\",\n", f.group));
-        s.push_str(&format!("      \"n_points\": {},\n", f.n_points));
-        s.push_str(&format!("      \"fit_volume_min\": {},\n", f.fit_volume_min));
-        s.push_str("      \"fit_method\": \"inverse_variance_wls\",\n");
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_continuum_a2\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_continuum_a2)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_continuum_a2_err\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_continuum_a2_err)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_slope_a2\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_slope_a2)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_chi2_dof_a2\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_chi2_dof_a2)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_continuum_a4\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_continuum_a4)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_t0_continuum_a4_err\": {},\n",
-            fmt_f64(f.m0pp_sqrt_t0_continuum_a4_err)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_sigma_continuum_a2\": {},\n",
-            fmt_f64(f.m0pp_sqrt_sigma_continuum_a2)
-        ));
-        s.push_str(&format!(
-            "      \"m0pp_sqrt_sigma_continuum_a2_err\": {},\n",
-            fmt_f64(f.m0pp_sqrt_sigma_continuum_a2_err)
-        ));
-        s.push_str(&format!(
-            "      \"m2pp_m0pp_continuum_a2\": {},\n",
-            fmt_f64(f.m2pp_m0pp_continuum_a2)
-        ));
-        s.push_str(&format!(
-            "      \"m2pp_m0pp_continuum_a2_err\": {}\n",
-            fmt_f64(f.m2pp_m0pp_continuum_a2_err)
-        ));
-        let comma = if idx + 1 < fits.len() { "," } else { "" };
-        s.push_str(&format!("    }}{comma}\n"));
-    }
-    s.push_str("  ],\n");
-    s.push_str("  \"runs\": [\n");
-    for (idx, r) in results.iter().enumerate() {
-        s.push_str("    {\n");
-        s.push_str(&format!("      \"lattice\": \"{}\",\n", r.lattice));
-        s.push_str(&format!("      \"group\": \"{}\",\n", r.group));
-        s.push_str(&format!("      \"size\": {},\n", r.size));
-        s.push_str(&format!("      \"beta\": {:.6},\n", clean_zero(r.beta)));
-        s.push_str(&format!("      \"n_meas\": {},\n", r.n_meas));
-        s.push_str(&format!("      \"elapsed_sec\": {:.4},\n", clean_zero(r.elapsed_sec)));
-        s.push_str(&format!("      \"plaq_mean\": {},\n", fmt_f64(r.plaq_mean)));
-        s.push_str(&format!("      \"plaq_err\": {},\n", fmt_f64(r.plaq_err)));
-        s.push_str(&format!("      \"plaq_tau_int\": {},\n", fmt_f64(r.plaq_tau_int)));
-        s.push_str(&format!("      \"polyakov_abs_mean\": {},\n", fmt_f64(r.polyakov_abs_mean)));
-        s.push_str(&format!("      \"polyakov_abs_err\": {},\n", fmt_f64(r.polyakov_abs_err)));
-        s.push_str(&format!("      \"phase_regime\": \"{}\",\n", r.phase_regime));
-        s.push_str(&format!("      \"sigma_a2\": {},\n", fmt_f64(r.sigma_a2)));
-        s.push_str(&format!("      \"sigma_a2_err\": {},\n", fmt_f64(r.sigma_a2_err)));
-        s.push_str(&format!("      \"sigma_a2_source\": \"{}\",\n", r.sigma_a2_source));
-        s.push_str(&format!("      \"wilson_flow_target\": {:.4},\n", clean_zero(r.wilson_flow_target)));
-        s.push_str(&format!("      \"wilson_flow_t0\": {},\n", fmt_f64(r.wilson_flow_t0)));
-        s.push_str(&format!("      \"wilson_flow_t0_err\": {},\n", fmt_f64(r.wilson_flow_t0_err)));
-        s.push_str(&format!("      \"wilson_flow_monotonic\": {},\n", r.wilson_flow_monotonic));
-        s.push_str("      \"wilson_flow_curve\": [");
-        for (fi, fp) in r.wilson_flow_curve.iter().enumerate() {
-            let c = if fi + 1 < r.wilson_flow_curve.len() { ", " } else { "" };
-            s.push_str(&format!(
-                "{{\"t\": {:.4}, \"t2_e\": {}, \"t2_e_err\": {}}}{c}",
-                clean_zero(fp.t),
-                fmt_f64(fp.t2_e_mean),
-                fmt_f64(fp.t2_e_err)
-            ));
-        }
-        s.push_str("],\n");
-        s.push_str("      \"ape_smear_levels\": [\n");
-        for (si, sl) in r.smear_levels.iter().enumerate() {
-            let c = if si + 1 < r.smear_levels.len() { "," } else { "" };
-            s.push_str("        {\n");
-            s.push_str(&format!("          \"n_smear\": {},\n", sl.n_smear));
-            s.push_str(&format!("          \"c0pp\": {},\n", fmt_f64_vec(&sl.c0pp)));
-            s.push_str(&format!("          \"c0pp_err\": {},\n", fmt_f64_vec(&sl.c0pp_err)));
-            s.push_str(&format!("          \"m0pp_t01\": {},\n", fmt_f64(sl.m0pp_t01)));
-            s.push_str(&format!("          \"m0pp_t01_err\": {},\n", fmt_f64(sl.m0pp_t01_err)));
-            s.push_str(&format!("          \"m0pp_t12\": {},\n", fmt_f64(sl.m0pp_t12)));
-            s.push_str(&format!("          \"m0pp_t12_err\": {},\n", fmt_f64(sl.m0pp_t12_err)));
-            s.push_str(&format!("          \"m0pp_t23\": {},\n", fmt_f64(sl.m0pp_t23)));
-            s.push_str(&format!("          \"m0pp_t23_err\": {},\n", fmt_f64(sl.m0pp_t23_err)));
-            s.push_str(&format!("          \"c2pp\": {},\n", fmt_f64_vec(&sl.c2pp)));
-            s.push_str(&format!("          \"c2pp_err\": {},\n", fmt_f64_vec(&sl.c2pp_err)));
-            s.push_str(&format!("          \"m2pp_t01\": {},\n", fmt_f64(sl.m2pp_t01)));
-            s.push_str(&format!("          \"m2pp_t01_err\": {},\n", fmt_f64(sl.m2pp_t01_err)));
-            s.push_str(&format!("          \"m2pp_t12\": {},\n", fmt_f64(sl.m2pp_t12)));
-            s.push_str(&format!("          \"m2pp_t12_err\": {}\n", fmt_f64(sl.m2pp_t12_err)));
-            s.push_str(&format!("        }}{c}\n"));
-        }
-        s.push_str("      ],\n");
-        s.push_str(&format!("      \"best_m0pp\": {},\n", fmt_f64(r.best_m0pp)));
-        s.push_str(&format!("      \"best_m0pp_err\": {},\n", fmt_f64(r.best_m0pp_err)));
-        s.push_str(&format!("      \"selected_t_window\": \"{}\",\n", r.selected_t_window));
-        s.push_str(&format!("      \"selected_n_smear\": {},\n", r.selected_n_smear));
-        s.push_str(&format!("      \"selected_snr\": {},\n", fmt_f64(r.selected_snr)));
-        s.push_str(&format!("      \"best_m2pp\": {},\n", fmt_f64(r.best_m2pp)));
-        s.push_str(&format!("      \"best_m2pp_err\": {},\n", fmt_f64(r.best_m2pp_err)));
-        s.push_str(&format!("      \"selected_m2pp_t_window\": \"{}\",\n", r.selected_m2pp_t_window));
-        s.push_str(&format!("      \"selected_m2pp_n_smear\": {},\n", r.selected_m2pp_n_smear));
-        s.push_str(&format!("      \"selected_m2pp_snr\": {},\n", fmt_f64(r.selected_m2pp_snr)));
-        s.push_str(&format!(
-            "      \"ratio_m0pp_sqrt_sigma\": {},\n",
-            fmt_f64(r.ratio_m0pp_sqrt_sigma)
-        ));
-        s.push_str(&format!(
-            "      \"ratio_m0pp_sqrt_sigma_err\": {},\n",
-            fmt_f64(r.ratio_m0pp_sqrt_sigma_err)
-        ));
-        s.push_str(&format!(
-            "      \"ratio_m2pp_m0pp\": {},\n",
-            fmt_f64(r.ratio_m2pp_m0pp)
-        ));
-        s.push_str(&format!(
-            "      \"ratio_m2pp_m0pp_err\": {},\n",
-            fmt_f64(r.ratio_m2pp_m0pp_err)
-        ));
-        s.push_str(&format!(
-            "      \"product_m0pp_sqrt_t0\": {},\n",
-            fmt_f64(r.product_m0pp_sqrt_t0)
-        ));
-        s.push_str(&format!(
-            "      \"product_m0pp_sqrt_t0_err\": {},\n",
-            fmt_f64(r.product_m0pp_sqrt_t0_err)
-        ));
-        s.push_str(&format!(
-            "      \"product_sqrt_t0_sigma\": {},\n",
-            fmt_f64(r.product_sqrt_t0_sigma)
-        ));
-        s.push_str(&format!(
-            "      \"electric_flux_u1_beta\": {},\n",
-            fmt_f64(r.electric_flux_u1_beta)
-        ));
-        s.push_str(&format!(
-            "      \"electric_flux_strong_coupling_sigma0\": {},\n",
-            fmt_f64(r.electric_flux_strong_coupling_sigma0)
-        ));
-        s.push_str(&format!(
-            "      \"electric_flux_peierls_threshold\": {},\n",
-            fmt_f64(r.electric_flux_peierls_threshold)
-        ));
-        s.push_str(&format!(
-            "      \"electric_flux_exceeds_peierls\": {},\n",
-            r.electric_flux_exceeds_peierls
-        ));
-        s.push_str(&format!(
-            "      \"vortex_bare_single_plaq_delta_s\": {},\n",
-            fmt_f64(r.vortex_bare_single_plaq_delta_s)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_bare_single_plaq_f_v\": {},\n",
-            fmt_f64(r.vortex_bare_single_plaq_f_v)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_bare_single_plaq_f_v_err\": {},\n",
-            fmt_f64(r.vortex_bare_single_plaq_f_v_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_n_plaq\": {},\n",
-            r.vortex_coclosed_sheet_n_plaq
-        ));
-        s.push_str("      \"vortex_coclosed_sheet_method\": \"two_leg_equilibrium_gauss_legendre_ti\",\n");
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_total_f_v\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_total_f_v)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_total_f_v_err\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_total_f_v_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_per_area\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_per_area)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_per_area_err\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_per_area_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_fwd\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_fwd)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_fwd_err\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_fwd_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_rev\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_rev)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_f_v_rev_err\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_f_v_rev_err)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_hysteresis\": {},\n",
-            fmt_f64(r.vortex_coclosed_sheet_hysteresis)
-        ));
-        s.push_str(&format!(
-            "      \"vortex_coclosed_sheet_hysteresis_z\": {}\n",
-            fmt_f64(r.vortex_coclosed_sheet_hysteresis_z)
-        ));
-        let comma = if idx + 1 < results.len() { "," } else { "" };
-        s.push_str(&format!("    }}{comma}\n"));
-    }
-    s.push_str("  ]\n");
-    s.push_str("}\n");
-    s
+    let controls_json: Vec<serde_json::Value> = deconfined_controls
+        .iter()
+        .map(|c| {
+            json!({
+                "lattice": c.lattice,
+                "group": c.group,
+                "size": c.size,
+                "beta": clean_zero(c.beta),
+                "phase_regime": c.phase_regime,
+                "elapsed_sec": clean_zero(c.elapsed_sec),
+                "plaq_mean": opt_finite(c.plaq_mean),
+                "polyakov_abs_mean": opt_finite(c.polyakov_abs_mean),
+                "vortex_coclosed_sheet_n_plaq": c.vortex_coclosed_sheet_n_plaq,
+                "vortex_coclosed_sheet_method": "two_leg_equilibrium_gauss_legendre_ti",
+                "vortex_coclosed_sheet_total_f_v": opt_finite(c.ti.total_fv),
+                "vortex_coclosed_sheet_total_f_v_err": opt_finite(c.ti.total_fv_err),
+                "vortex_coclosed_sheet_f_v_per_area": opt_finite(c.ti.fv_per_area),
+                "vortex_coclosed_sheet_f_v_per_area_err": opt_finite(c.ti.fv_per_area_err),
+                "vortex_coclosed_sheet_f_v_fwd": opt_finite(c.ti.fv_fwd),
+                "vortex_coclosed_sheet_f_v_fwd_err": opt_finite(c.ti.fv_fwd_err),
+                "vortex_coclosed_sheet_f_v_rev": opt_finite(c.ti.fv_rev),
+                "vortex_coclosed_sheet_f_v_rev_err": opt_finite(c.ti.fv_rev_err),
+                "vortex_coclosed_sheet_hysteresis": opt_finite(c.ti.hysteresis),
+                "vortex_coclosed_sheet_hysteresis_z": opt_finite(c.ti.hysteresis_z),
+                "significance_sigma": opt_finite(c.significance_sigma),
+            })
+        })
+        .collect();
+
+    let univ_json: Vec<serde_json::Value> = univ
+        .iter()
+        .map(|u| {
+            json!({
+                "group": u.group,
+                "d4_m0pp_sqrt_t0": opt_finite(u.d4_m0pp_sqrt_t0),
+                "d4_m0pp_sqrt_t0_err": opt_finite(u.d4_m0pp_sqrt_t0_err),
+                "z4_m0pp_sqrt_t0": opt_finite(u.z4_m0pp_sqrt_t0),
+                "z4_m0pp_sqrt_t0_err": opt_finite(u.z4_m0pp_sqrt_t0_err),
+                "tension_sigma": opt_finite(u.tension_sigma),
+                "compatible_within_2p5_sigma": u.compatible_within_2p5_sigma,
+            })
+        })
+        .collect();
+
+    let fits_json: Vec<serde_json::Value> = fits
+        .iter()
+        .map(|f| {
+            json!({
+                "lattice": f.lattice,
+                "group": f.group,
+                "n_points": f.n_points,
+                "fit_volume_min": f.fit_volume_min,
+                "fit_method": "inverse_variance_wls",
+                "m0pp_sqrt_t0_continuum_a2": opt_finite(f.m0pp_sqrt_t0_continuum_a2),
+                "m0pp_sqrt_t0_continuum_a2_err": opt_finite(f.m0pp_sqrt_t0_continuum_a2_err),
+                "m0pp_sqrt_t0_slope_a2": opt_finite(f.m0pp_sqrt_t0_slope_a2),
+                "m0pp_sqrt_t0_chi2_dof_a2": opt_finite(f.m0pp_sqrt_t0_chi2_dof_a2),
+                "m0pp_sqrt_t0_continuum_a4": opt_finite(f.m0pp_sqrt_t0_continuum_a4),
+                "m0pp_sqrt_t0_continuum_a4_err": opt_finite(f.m0pp_sqrt_t0_continuum_a4_err),
+                "m0pp_sqrt_sigma_continuum_a2": opt_finite(f.m0pp_sqrt_sigma_continuum_a2),
+                "m0pp_sqrt_sigma_continuum_a2_err": opt_finite(f.m0pp_sqrt_sigma_continuum_a2_err),
+                "m2pp_m0pp_continuum_a2": opt_finite(f.m2pp_m0pp_continuum_a2),
+                "m2pp_m0pp_continuum_a2_err": opt_finite(f.m2pp_m0pp_continuum_a2_err),
+            })
+        })
+        .collect();
+
+    let runs_json: Vec<serde_json::Value> = results
+        .iter()
+        .map(|r| {
+            let wf_curve: Vec<serde_json::Value> = r
+                .wilson_flow_curve
+                .iter()
+                .map(|fp| {
+                    json!({
+                        "t": clean_zero(fp.t),
+                        "t2_e": opt_finite(fp.t2_e_mean),
+                        "t2_e_err": opt_finite(fp.t2_e_err),
+                    })
+                })
+                .collect();
+            let smear_levels: Vec<serde_json::Value> = r
+                .smear_levels
+                .iter()
+                .map(|sl| {
+                    json!({
+                        "n_smear": sl.n_smear,
+                        "c0pp": opt_finite_vec(&sl.c0pp),
+                        "c0pp_err": opt_finite_vec(&sl.c0pp_err),
+                        "m0pp_t01": opt_finite(sl.m0pp_t01),
+                        "m0pp_t01_err": opt_finite(sl.m0pp_t01_err),
+                        "m0pp_t12": opt_finite(sl.m0pp_t12),
+                        "m0pp_t12_err": opt_finite(sl.m0pp_t12_err),
+                        "m0pp_t23": opt_finite(sl.m0pp_t23),
+                        "m0pp_t23_err": opt_finite(sl.m0pp_t23_err),
+                        "c2pp": opt_finite_vec(&sl.c2pp),
+                        "c2pp_err": opt_finite_vec(&sl.c2pp_err),
+                        "m2pp_t01": opt_finite(sl.m2pp_t01),
+                        "m2pp_t01_err": opt_finite(sl.m2pp_t01_err),
+                        "m2pp_t12": opt_finite(sl.m2pp_t12),
+                        "m2pp_t12_err": opt_finite(sl.m2pp_t12_err),
+                    })
+                })
+                .collect();
+            json!({
+                "lattice": r.lattice,
+                "group": r.group,
+                "size": r.size,
+                "beta": clean_zero(r.beta),
+                "n_meas": r.n_meas,
+                "elapsed_sec": clean_zero(r.elapsed_sec),
+                "plaq_mean": opt_finite(r.plaq_mean),
+                "plaq_err": opt_finite(r.plaq_err),
+                "plaq_tau_int": opt_finite(r.plaq_tau_int),
+                "polyakov_abs_mean": opt_finite(r.polyakov_abs_mean),
+                "polyakov_abs_err": opt_finite(r.polyakov_abs_err),
+                "phase_regime": r.phase_regime,
+                "sigma_a2": opt_finite(r.sigma_a2),
+                "sigma_a2_err": opt_finite(r.sigma_a2_err),
+                "sigma_a2_source": r.sigma_a2_source,
+                "wilson_flow_target": clean_zero(r.wilson_flow_target),
+                "wilson_flow_t0": opt_finite(r.wilson_flow_t0),
+                "wilson_flow_t0_err": opt_finite(r.wilson_flow_t0_err),
+                "wilson_flow_monotonic": r.wilson_flow_monotonic,
+                "wilson_flow_curve": wf_curve,
+                "ape_smear_levels": smear_levels,
+                "best_m0pp": opt_finite(r.best_m0pp),
+                "best_m0pp_err": opt_finite(r.best_m0pp_err),
+                "selected_t_window": r.selected_t_window,
+                "selected_n_smear": r.selected_n_smear,
+                "selected_snr": opt_finite(r.selected_snr),
+                "best_m2pp": opt_finite(r.best_m2pp),
+                "best_m2pp_err": opt_finite(r.best_m2pp_err),
+                "selected_m2pp_t_window": r.selected_m2pp_t_window,
+                "selected_m2pp_n_smear": r.selected_m2pp_n_smear,
+                "selected_m2pp_snr": opt_finite(r.selected_m2pp_snr),
+                "ratio_m0pp_sqrt_sigma": opt_finite(r.ratio_m0pp_sqrt_sigma),
+                "ratio_m0pp_sqrt_sigma_err": opt_finite(r.ratio_m0pp_sqrt_sigma_err),
+                "ratio_m2pp_m0pp": opt_finite(r.ratio_m2pp_m0pp),
+                "ratio_m2pp_m0pp_err": opt_finite(r.ratio_m2pp_m0pp_err),
+                "product_m0pp_sqrt_t0": opt_finite(r.product_m0pp_sqrt_t0),
+                "product_m0pp_sqrt_t0_err": opt_finite(r.product_m0pp_sqrt_t0_err),
+                "product_sqrt_t0_sigma": opt_finite(r.product_sqrt_t0_sigma),
+                "electric_flux_u1_beta": opt_finite(r.electric_flux_u1_beta),
+                "electric_flux_strong_coupling_sigma0": opt_finite(r.electric_flux_strong_coupling_sigma0),
+                "electric_flux_peierls_threshold": opt_finite(r.electric_flux_peierls_threshold),
+                "electric_flux_exceeds_peierls": r.electric_flux_exceeds_peierls,
+                "vortex_bare_single_plaq_delta_s": opt_finite(r.vortex_bare_single_plaq_delta_s),
+                "vortex_bare_single_plaq_f_v": opt_finite(r.vortex_bare_single_plaq_f_v),
+                "vortex_bare_single_plaq_f_v_err": opt_finite(r.vortex_bare_single_plaq_f_v_err),
+                "vortex_coclosed_sheet_n_plaq": r.vortex_coclosed_sheet_n_plaq,
+                "vortex_coclosed_sheet_method": "two_leg_equilibrium_gauss_legendre_ti",
+                "vortex_coclosed_sheet_total_f_v": opt_finite(r.vortex_coclosed_sheet_total_f_v),
+                "vortex_coclosed_sheet_total_f_v_err": opt_finite(r.vortex_coclosed_sheet_total_f_v_err),
+                "vortex_coclosed_sheet_f_v_per_area": opt_finite(r.vortex_coclosed_sheet_f_v_per_area),
+                "vortex_coclosed_sheet_f_v_per_area_err": opt_finite(r.vortex_coclosed_sheet_f_v_per_area_err),
+                "vortex_coclosed_sheet_f_v_fwd": opt_finite(r.vortex_coclosed_sheet_f_v_fwd),
+                "vortex_coclosed_sheet_f_v_fwd_err": opt_finite(r.vortex_coclosed_sheet_f_v_fwd_err),
+                "vortex_coclosed_sheet_f_v_rev": opt_finite(r.vortex_coclosed_sheet_f_v_rev),
+                "vortex_coclosed_sheet_f_v_rev_err": opt_finite(r.vortex_coclosed_sheet_f_v_rev_err),
+                "vortex_coclosed_sheet_hysteresis": opt_finite(r.vortex_coclosed_sheet_hysteresis),
+                "vortex_coclosed_sheet_hysteresis_z": opt_finite(r.vortex_coclosed_sheet_hysteresis_z),
+            })
+        })
+        .collect();
+
+    let payload = json!({
+        "schema": "vibe-ym-continuum-p9-v1",
+        "mode": mode,
+        "threads": threads,
+        "total_elapsed_sec": clean_zero(total_sec),
+        "self_tests": {
+            "all_passed": st.all_passed,
+            "max_staple_identity_err": clean_zero(st.max_staple_identity_err),
+            "max_gauge_invariance_err": clean_zero(st.max_gauge_invariance_err),
+            "max_overrelax_delta_s": clean_zero(st.max_overrelax_delta_s),
+            "max_ape_smear_gauge_err": clean_zero(st.max_ape_smear_gauge_err),
+            "max_wilson_flow_gauge_err": clean_zero(st.max_wilson_flow_gauge_err),
+            "max_su3_im_twist_err": clean_zero(st.max_su3_im_twist_err),
+            "coclosed_vortex_max_coboundary_err": st.coclosed_vortex_max_coboundary_err,
+            "coclosed_vortex_self_test_passed": st.coclosed_vortex_self_test_passed,
+        },
+        "tier_c_honest_boundary": {
+            "clay_millennium_proved": false,
+            "proved_at_fixed_a": "D4 reflection positivity with finite-state OS factorization, exact O(a^2) tree-level rotational symmetry cancellation, and fixed-a strong-coupling electric-flux Peierls gap propagation when sigma_0(beta) > ln(24)",
+            "vortex_vs_electric_flux_duality": "Electric-flux Wilson surfaces obey a strong-coupling Peierls suppression bound sigma_0(beta) > ln(z) that breaks down in the weak-coupling scaling window. Dual magnetic center vortices condense and percolate in the confined phase (thick-vortex free energy F_v(L) -> 0 exponentially with L^2, measured via two-leg equilibrium Gauss-Legendre thermodynamic integration on a coclosed dual 2-cycle and contrasted with weak-coupling deconfined controls where F_v >> 0), whereas bare single-plaquette twist growth f_v^{bare}(beta) > ln(z) occurs trivially at large beta even in massless U(1) and is not a confinement certificate.",
+            "wilson_flow_monotonic_window": "wilson_flow_monotonic checks pre-finite-volume-saturation monotonicity of <t^2 E(t)> on t <= max(t_0, 0.5) prior to sqrt(8 t) > L / 2 finite-volume wraparound.",
+            "creutz_sigma_proxy_note": "sigma_a2 extracted via APE-4 smeared Creutz ratios (ape4_chi23 / ape4_chi22) is a short-distance effective Creutz proxy retaining the Luscher Coulomb contribution, which lowers m_{0++}/sqrt(sigma) relative to the asymptotic continuum ratio (~3.5). m_{0++} * sqrt(t_0) from Luscher Wilson gradient flow is the primary continuum-limit observable.",
+            "remaining_analytic_gap": "Proving unconditionally that renormalized continuum string tension sigma_eff(a)/a^2 >= sigma_phys > 0 and physical mass gap Delta(a)/a >= m > 0 survive uniformly as a -> 0 (beta -> infinity) remains the open Clay Millennium problem.",
+        },
+        "deconfined_vortex_controls": controls_json,
+        "continuum_universality_checks": univ_json,
+        "continuum_extrapolations": fits_json,
+        "runs": runs_json,
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize JSON")
 }
 
 // =================================================================================================
-// 11. STRICT CLI ENTRYPOINT (ONLY --mode smoke|full --out <path>)
+// 11. CLI ENTRYPOINT (--mode smoke|full, --smoke, --full, --out <path>)
 // =================================================================================================
-
-fn print_usage() {
-    eprintln!("Usage: ym-continuum-rust --mode smoke|full --out <path>");
-}
 
 fn main() {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<String> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("[ym-continuum-p9] missing value for --mode");
-                    print_usage();
-                    std::process::exit(1);
-                }
-                mode = Some(args[i + 1].clone());
-                i += 2;
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("[ym-continuum-p9] missing value for --out");
-                    print_usage();
-                    std::process::exit(1);
-                }
-                out_path = Some(args[i + 1].clone());
-                i += 2;
-            }
-            other => {
-                eprintln!("[ym-continuum-p9] invalid argument: {other}");
-                print_usage();
-                std::process::exit(1);
-            }
+    let args = RunArgs::parse();
+    let smoke = args.is_smoke(true);
+    let normalized_mode: &'static str = if smoke { "smoke" } else { "full" };
+    let out_file = args.out.unwrap_or_else(|| {
+        if smoke {
+            "results-smoke.json".to_string()
+        } else {
+            "results-full.json".to_string()
         }
-    }
-
-    let normalized_mode: &'static str = match mode.as_deref() {
-        Some("smoke") => "smoke",
-        Some("full") => "full",
-        Some(other) => {
-            eprintln!("[ym-continuum-p9] invalid --mode '{other}' (expected 'smoke' or 'full')");
-            print_usage();
-            std::process::exit(1);
-        }
-        None => {
-            eprintln!("[ym-continuum-p9] missing required --mode smoke|full");
-            print_usage();
-            std::process::exit(1);
-        }
-    };
-
-    let out_file = match out_path {
-        Some(p) if !p.is_empty() => p,
-        _ => {
-            eprintln!("[ym-continuum-p9] missing required --out <path>");
-            print_usage();
-            std::process::exit(1);
-        }
-    };
+    });
 
     let t_all = Instant::now();
     let self_tests = run_all_self_tests();
@@ -4734,23 +4429,15 @@ fn main() {
         threads
     );
 
-    let next_idx = Mutex::new(0usize);
-    let results_box: Mutex<Vec<Option<JobResult>>> =
-        Mutex::new((0..n_jobs).map(|_| None).collect());
-
-    thread::scope(|scope| {
-        for _ in 0..threads {
-            scope.spawn(|| loop {
-                let ord_pos = {
-                    let mut guard = next_idx.lock().unwrap();
-                    let cur = *guard;
-                    if cur >= n_jobs {
-                        break;
-                    }
-                    *guard = cur + 1;
-                    cur
-                };
-                let job_idx = exec_order[ord_pos];
+    let pool = rayon::ThreadPoolBuilder::new()
+        .num_threads(threads)
+        .build()
+        .expect("build rayon thread pool");
+    let completed: Vec<(usize, JobResult)> = pool.install(|| {
+        exec_order
+            .par_iter()
+            .enumerate()
+            .map(|(ord_pos, &job_idx)| {
                 let spec = &jobs[job_idx];
                 let res = execute_job(spec);
                 eprintln!(
@@ -4780,11 +4467,14 @@ fn main() {
                     res.vortex_coclosed_sheet_hysteresis_z,
                     res.elapsed_sec
                 );
-                let mut out_guard = results_box.lock().unwrap();
-                out_guard[job_idx] = Some(res);
-            });
-        }
+                (job_idx, res)
+            })
+            .collect()
     });
+    let mut results_box: Vec<Option<JobResult>> = (0..n_jobs).map(|_| None).collect();
+    for (job_idx, res) in completed {
+        results_box[job_idx] = Some(res);
+    }
 
     let deconfined_controls = run_deconfined_vortex_controls();
     for c in &deconfined_controls {
@@ -4808,8 +4498,6 @@ fn main() {
     }
 
     let results: Vec<JobResult> = results_box
-        .into_inner()
-        .unwrap()
         .into_iter()
         .map(|o| o.unwrap())
         .collect();

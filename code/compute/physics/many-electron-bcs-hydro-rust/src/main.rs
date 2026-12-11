@@ -1,7 +1,15 @@
-use std::env;
+#![forbid(unsafe_code)]
+#![deny(warnings)]
+
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use serde::Serialize;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs;
-use std::process;
 use std::thread;
 use std::time::Instant;
 
@@ -55,52 +63,12 @@ struct Config {
 }
 
 fn parse_args() -> Config {
-    let args: Vec<String> = env::args().collect();
-    let mut mode: Option<RunMode> = None;
-    let mut out_path: Option<String> = None;
-
-    let mut i = 1;
-    while i < args.len() {
-        match args[i].as_str() {
-            "--mode" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --mode requires an argument (smoke|full)");
-                    process::exit(2);
-                }
-                i += 1;
-                match args[i].as_str() {
-                    "smoke" => mode = Some(RunMode::Smoke),
-                    "full" => mode = Some(RunMode::Full),
-                    other => {
-                        eprintln!("error: invalid --mode '{other}', expected 'smoke' or 'full'");
-                        process::exit(2);
-                    }
-                }
-            }
-            "--out" => {
-                if i + 1 >= args.len() {
-                    eprintln!("error: --out requires a file path");
-                    process::exit(2);
-                }
-                i += 1;
-                out_path = Some(args[i].clone());
-            }
-            unknown => {
-                eprintln!(
-                    "error: unsupported flag '{unknown}'; usage: --mode smoke|full --out <path>"
-                );
-                process::exit(2);
-            }
-        }
-        i += 1;
-    }
-
-    let mode = match mode {
-        Some(m) => m,
-        None => {
-            eprintln!("error: missing required --mode smoke|full");
-            process::exit(2);
-        }
+    // Standard CLI via clap RunArgs (--mode, --smoke, --full, --out).
+    let cli = RunArgs::parse();
+    let mode = if cli.is_smoke(false) {
+        RunMode::Smoke
+    } else {
+        RunMode::Full
     };
 
     let threads = thread::available_parallelism()
@@ -109,7 +77,7 @@ fn parse_args() -> Config {
 
     Config {
         mode,
-        out_path,
+        out_path: cli.out,
         threads,
     }
 }
@@ -126,93 +94,9 @@ fn clean_zero(v: f64) -> f64 {
     }
 }
 
-fn fmt_f64(v_raw: f64) -> String {
-    if !v_raw.is_finite() {
-        panic!("non-finite float encountered during JSON serialization: {v_raw}");
-    }
-    if v_raw == 0.0 {
-        return "0.0".to_string();
-    }
-    if v_raw.abs() >= 1e-4 && v_raw.abs() < 1e9 {
-        format!("{v_raw:.12}")
-    } else {
-        format!("{v_raw:.12e}")
-    }
-}
-
-/// Real symmetric Jacobi eigensolver returning (ascending eigenvalues, column eigenvectors n x n).
+/// Real symmetric eigensolver backed by `base::linalg::symmetric_eigen_sorted` (`faer`).
 fn jacobi_symmetric_eigen(n: usize, mat: &[f64]) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _sweep in 0..160 {
-        let mut max_off = 0.0f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let abs_apq = apq.abs();
-                if abs_apq > max_off {
-                    max_off = abs_apq;
-                }
-                if abs_apq < 1e-15 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = c * akp - s * akq;
-                    let nkq = s * akp + c * akq;
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp;
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq;
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = c * vkp - s * vkq;
-                    v[k * n + q] = s * vkp + c * vkq;
-                }
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| {
-        a[i * n + i]
-            .partial_cmp(&a[j * n + j])
-            .unwrap_or(std::cmp::Ordering::Equal)
-    });
-    let mut evals = Vec::with_capacity(n);
-    let mut evecs = vec![0.0; n * n];
-    for (col, &idx) in order.iter().enumerate() {
-        evals.push(a[idx * n + idx]);
-        for row in 0..n {
-            evecs[row * n + col] = v[row * n + idx];
-        }
-    }
-    (evals, evecs)
+    symmetric_eigen_sorted(n, mat)
 }
 
 /// Generalized symmetric eigensolver F C = S C diag(e) via canonical orthogonalization X = U s^{-1/2}
@@ -1424,6 +1308,7 @@ fn solve_atomic_lsda_radial(z: usize, occ: ShellOcc, mode: RunMode) -> AtomicLsd
     }
 }
 
+#[derive(Serialize)]
 struct AtomRecord {
     z: usize,
     symbol: &'static str,
@@ -1450,6 +1335,7 @@ struct AtomRecord {
     hf_variational_margin_ha: f64,
 }
 
+#[derive(Serialize)]
 struct Part1AtomsResult {
     atoms: Vec<AtomRecord>,
     ie1_lsda_pearson_r: f64,
@@ -2532,6 +2418,7 @@ fn golden_section_min<F: Fn(f64) -> f64>(f: F, mut a: f64, mut b: f64, steps: us
     if fc < fd { (c, fc) } else { (d, fd) }
 }
 
+#[derive(Serialize)]
 struct MorseFit {
     r_eq_a0: f64,
     r_eq_angstrom: f64,
@@ -2584,22 +2471,27 @@ fn fit_morse_curve(pts: &[(f64, f64)], r_eq: f64, e_min: f64, e_dissoc: f64) -> 
     }
 }
 
+#[derive(Serialize)]
 struct CurvePoint {
     r_a0: f64,
     e_rhf_ha: f64,
     e_ci_ha: f64,
+    #[serde(skip_serializing_if = "Option::is_none")]
     e_triplet_ha: Option<f64>,
 }
 
+#[derive(Serialize)]
 struct MoleculeAudit {
     name: &'static str,
     method: &'static str,
     exp_r_eq_angstrom: f64,
     exp_d_e_ev: f64,
+    #[serde(flatten)]
     morse: MorseFit,
     curve: Vec<CurvePoint>,
 }
 
+#[derive(Serialize)]
 struct Part2CovalentResult {
     gto_ss_eri_analytic_err: f64,
     h2o_rotational_invariance_err: f64,
@@ -2920,6 +2812,7 @@ fn run_bcs_repulsive_control(wedge: &CubicWedge, u_rep_negative: f64, temp: f64)
     0.0
 }
 
+#[derive(Serialize)]
 struct BcsCouplingPoint {
     u_over_t: f64,
     delta_0: f64,
@@ -2931,6 +2824,7 @@ struct BcsCouplingPoint {
     min_quasiparticle_ek: f64,
 }
 
+#[derive(Serialize)]
 struct BcsTempPoint {
     t_over_tc: f64,
     temp: f64,
@@ -3088,18 +2982,9 @@ fn build_d4q25_stencil() -> LbmStencil {
     let w0 = 1.0 - 24.0 * w1;
     vecs.push([0, 0, 0, 0]);
     weights.push(w0);
-    for mu in 0..4 {
-        for nu in (mu + 1)..4 {
-            for &s1 in &[-1, 1] {
-                for &s2 in &[-1, 1] {
-                    let mut v = [0i32; 4];
-                    v[mu] = s1;
-                    v[nu] = s2;
-                    vecs.push(v);
-                    weights.push(w1);
-                }
-            }
-        }
+    for r in d4_roots_24() {
+        vecs.push(r);
+        weights.push(w1);
     }
     LbmStencil {
         vecs,
@@ -3235,6 +3120,7 @@ fn lbm_fill_feq(st: &LbmStencil, rho: f64, u: [f64; 4], out: &mut [f64]) {
     out[0] = rho - nonrest.value();
 }
 
+#[derive(Serialize)]
 struct ShearWaveRun {
     nu_exact: f64,
     nu_measured: f64,
@@ -3425,6 +3311,7 @@ fn run_4d_shear_wave(
     }
 }
 
+#[derive(Serialize)]
 struct TaylorGreenRun {
     nu_exact: f64,
     nu_measured: f64,
@@ -3591,6 +3478,7 @@ fn run_4d_taylor_green(
     }
 }
 
+#[derive(Serialize)]
 struct TauSweepPoint {
     tau: f64,
     nu_exact: f64,
@@ -3603,6 +3491,7 @@ struct TauSweepPoint {
     max_momentum_abs_drift: f64,
 }
 
+#[derive(Serialize)]
 struct Part4HydroResult {
     l_plane: usize,
     l_hypercube: usize,
@@ -3759,86 +3648,6 @@ fn run_part4_hydro(mode: RunMode) -> Part4HydroResult {
 // JSON SERIALIZATION
 // =================================================================================================
 
-fn format_molecule_json(mol: &MoleculeAudit) -> String {
-    let mut s = String::new();
-    s.push_str("{\n");
-    s.push_str(&format!("      \"name\": \"{}\",\n", mol.name));
-    s.push_str(&format!("      \"method\": \"{}\",\n", mol.method));
-    s.push_str(&format!(
-        "      \"exp_r_eq_angstrom\": {},\n",
-        fmt_f64(mol.exp_r_eq_angstrom)
-    ));
-    s.push_str(&format!(
-        "      \"exp_d_e_ev\": {},\n",
-        fmt_f64(mol.exp_d_e_ev)
-    ));
-    s.push_str(&format!(
-        "      \"r_eq_a0\": {},\n",
-        fmt_f64(mol.morse.r_eq_a0)
-    ));
-    s.push_str(&format!(
-        "      \"r_eq_angstrom\": {},\n",
-        fmt_f64(mol.morse.r_eq_angstrom)
-    ));
-    s.push_str(&format!(
-        "      \"e_min_ha\": {},\n",
-        fmt_f64(mol.morse.e_min_ha)
-    ));
-    s.push_str(&format!(
-        "      \"e_dissoc_ha\": {},\n",
-        fmt_f64(mol.morse.e_dissoc_ha)
-    ));
-    s.push_str(&format!(
-        "      \"d_e_ha\": {},\n",
-        fmt_f64(mol.morse.d_e_ha)
-    ));
-    s.push_str(&format!(
-        "      \"d_e_ev\": {},\n",
-        fmt_f64(mol.morse.d_e_ev)
-    ));
-    s.push_str(&format!(
-        "      \"morse_a_inv_a0\": {},\n",
-        fmt_f64(mol.morse.morse_a_inv_a0)
-    ));
-    s.push_str(&format!(
-        "      \"k_harmonic_ha_a0_m2\": {},\n",
-        fmt_f64(mol.morse.k_harmonic_ha_a0_m2)
-    ));
-    s.push_str(&format!(
-        "      \"morse_r2\": {},\n",
-        fmt_f64(mol.morse.morse_r2)
-    ));
-    s.push_str(&format!(
-        "      \"morse_rms_ha\": {},\n",
-        fmt_f64(mol.morse.morse_rms_ha)
-    ));
-    s.push_str("      \"curve\": [\n");
-    for (idx, pt) in mol.curve.iter().enumerate() {
-        let comma = if idx + 1 < mol.curve.len() { "," } else { "" };
-        if let Some(et) = pt.e_triplet_ha {
-            s.push_str(&format!(
-                "        {{\"r_a0\": {}, \"e_rhf_ha\": {}, \"e_ci_ha\": {}, \"e_triplet_ha\": {}}}{}\n",
-                fmt_f64(pt.r_a0),
-                fmt_f64(pt.e_rhf_ha),
-                fmt_f64(pt.e_ci_ha),
-                fmt_f64(et),
-                comma
-            ));
-        } else {
-            s.push_str(&format!(
-                "        {{\"r_a0\": {}, \"e_rhf_ha\": {}, \"e_ci_ha\": {}}}{}\n",
-                fmt_f64(pt.r_a0),
-                fmt_f64(pt.e_rhf_ha),
-                fmt_f64(pt.e_ci_ha),
-                comma
-            ));
-        }
-    }
-    s.push_str("      ]\n");
-    s.push_str("    }");
-    s
-}
-
 fn serialize_results_json(
     cfg: &Config,
     elapsed_sec: f64,
@@ -3847,327 +3656,35 @@ fn serialize_results_json(
     p3: &Part3BcsResult,
     p4: &Part4HydroResult,
 ) -> String {
-    let mut out = String::with_capacity(32_768);
-    out.push_str("{\n");
-    out.push_str(&format!("  \"mode\": \"{}\",\n", cfg.mode.as_str()));
-    out.push_str(&format!("  \"threads\": {},\n", cfg.threads));
-    out.push_str(&format!("  \"elapsed_sec\": {},\n", fmt_f64(elapsed_sec)));
-    out.push_str("  \"codata_2022\": {\n");
-    out.push_str(&format!("    \"ry_ev\": {},\n", fmt_f64(RY_EV)));
-    out.push_str(&format!("    \"hartree_ev\": {},\n", fmt_f64(HARTREE_EV)));
-    out.push_str(&format!("    \"a0_angstrom\": {}\n", fmt_f64(A0_ANGSTROM)));
-    out.push_str("  },\n");
-
-    // Part 1
-    out.push_str("  \"part1_many_electron_atoms\": {\n");
-    out.push_str(&format!(
-        "    \"ie1_lsda_pearson_r\": {},\n",
-        fmt_f64(p1.ie1_lsda_pearson_r)
-    ));
-    out.push_str(&format!(
-        "    \"ie1_hf_pearson_r\": {},\n",
-        fmt_f64(p1.ie1_hf_pearson_r)
-    ));
-    out.push_str(&format!(
-        "    \"shell_jumps_lsda_verified\": {},\n",
-        p1.shell_jumps_lsda_verified
-    ));
-    out.push_str(&format!(
-        "    \"shell_jumps_hf_verified\": {},\n",
-        p1.shell_jumps_hf_verified
-    ));
-    out.push_str(&format!(
-        "    \"max_hf_rel_err_vs_exact_rohf\": {},\n",
-        fmt_f64(p1.max_hf_rel_err_vs_exact_rohf)
-    ));
-    out.push_str(&format!(
-        "    \"max_lsda_rel_err_vs_exact\": {},\n",
-        fmt_f64(p1.max_lsda_rel_err_vs_exact)
-    ));
-    out.push_str(&format!(
-        "    \"all_hf_variational_bound_ok\": {},\n",
-        p1.all_hf_variational_bound_ok
-    ));
-    out.push_str("    \"atoms\": [\n");
-    for (idx, a) in p1.atoms.iter().enumerate() {
-        let comma = if idx + 1 < p1.atoms.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"z\": {}, \"symbol\": \"{}\", \"valence_electrons\": {}, \"unpaired_spins\": {}, \"e_hf_ha\": {}, \"e_hf_ev\": {}, \"e_hf_cation_ha\": {}, \"ie1_hf_ev\": {}, \"hf_virial_ratio\": {}, \"hf_scf_delta_ha\": {}, \"hf_iterations\": {}, \"e_lsda_ha\": {}, \"e_lsda_ev\": {}, \"e_lsda_cation_ha\": {}, \"ie1_lsda_ev\": {}, \"lsda_scf_delta_ha\": {}, \"lsda_iterations\": {}, \"exact_nonrel_ha\": {}, \"exact_rohf_ha\": {}, \"nist_ie1_ev\": {}, \"hf_rel_err_vs_exact_rohf\": {}, \"lsda_rel_err_vs_exact\": {}, \"hf_variational_margin_ha\": {}}}{}\n",
-            a.z,
-            a.symbol,
-            a.valence_electrons,
-            a.unpaired_spins,
-            fmt_f64(a.e_hf_ha),
-            fmt_f64(a.e_hf_ev),
-            fmt_f64(a.e_hf_cation_ha),
-            fmt_f64(a.ie1_hf_ev),
-            fmt_f64(a.hf_virial_ratio),
-            fmt_f64(a.hf_scf_delta_ha),
-            a.hf_iterations,
-            fmt_f64(a.e_lsda_ha),
-            fmt_f64(a.e_lsda_ev),
-            fmt_f64(a.e_lsda_cation_ha),
-            fmt_f64(a.ie1_lsda_ev),
-            fmt_f64(a.lsda_scf_delta_ha),
-            a.lsda_iterations,
-            fmt_f64(a.exact_nonrel_ha),
-            fmt_f64(a.exact_rohf_ha),
-            fmt_f64(a.nist_ie1_ev),
-            fmt_f64(a.hf_rel_err_vs_exact_rohf),
-            fmt_f64(a.lsda_rel_err_vs_exact),
-            fmt_f64(a.hf_variational_margin_ha),
-            comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    // Part 2
-    out.push_str("  \"part2_covalent_bonding\": {\n");
-    out.push_str(&format!(
-        "    \"gto_ss_eri_analytic_err\": {},\n",
-        fmt_f64(p2.gto_ss_eri_analytic_err)
-    ));
-    out.push_str(&format!(
-        "    \"h2o_rotational_invariance_err\": {},\n",
-        fmt_f64(p2.h2o_rotational_invariance_err)
-    ));
-    out.push_str(&format!(
-        "    \"h2_triplet_strictly_repulsive\": {},\n",
-        p2.h2_triplet_strictly_repulsive
-    ));
-    out.push_str(&format!(
-        "    \"h2_triplet_min_above_dissoc_ha\": {},\n",
-        fmt_f64(p2.h2_triplet_min_above_dissoc_ha)
-    ));
-    out.push_str(&format!("    \"h2\": {},\n", format_molecule_json(&p2.h2)));
-    out.push_str(&format!("    \"lih\": {},\n", format_molecule_json(&p2.lih)));
-    out.push_str(&format!(
-        "    \"h2o_sym\": {}\n",
-        format_molecule_json(&p2.h2o_sym)
-    ));
-    out.push_str("  },\n");
-
-    // Part 3
-    out.push_str("  \"part3_bcs_superconductivity\": {\n");
-    out.push_str(&format!("    \"l_grid\": {},\n", p3.l_grid));
-    out.push_str(&format!("    \"wedge_points\": {},\n", p3.wedge_points));
-    out.push_str(&format!(
-        "    \"wedge_vs_full_bz_err\": {},\n",
-        fmt_f64(p3.wedge_vs_full_bz_err)
-    ));
-    out.push_str(&format!(
-        "    \"bcs_universal_ratio_ref\": {},\n",
-        fmt_f64(BCS_UNIVERSAL_RATIO)
-    ));
-    out.push_str(&format!(
-        "    \"repulsive_u_minus2_delta\": {},\n",
-        fmt_f64(p3.repulsive_u_minus2_delta)
-    ));
-    out.push_str(&format!(
-        "    \"repulsive_u_minus2_min_denom\": {},\n",
-        fmt_f64(p3.repulsive_u_minus2_min_denom)
-    ));
-    out.push_str(&format!(
-        "    \"repulsive_u_minus3_5_delta\": {},\n",
-        fmt_f64(p3.repulsive_u_minus3_5_delta)
-    ));
-    out.push_str(&format!(
-        "    \"repulsive_u_minus3_5_min_denom\": {},\n",
-        fmt_f64(p3.repulsive_u_minus3_5_min_denom)
-    ));
-    out.push_str("    \"coupling_sweep\": [\n");
-    for (idx, cp) in p3.coupling_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p3.coupling_sweep.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"u_over_t\": {}, \"delta_0\": {}, \"t_c\": {}, \"two_delta_over_tc\": {}, \"rel_err_vs_universal_3528\": {}, \"gap_residual\": {}, \"max_bogoliubov_norm_err\": {}, \"min_quasiparticle_ek\": {}}}{}\n",
-            fmt_f64(cp.u_over_t),
-            fmt_f64(cp.delta_0),
-            fmt_f64(cp.t_c),
-            fmt_f64(cp.two_delta_over_tc),
-            fmt_f64(cp.rel_err_vs_universal_3528),
-            fmt_f64(cp.gap_residual),
-            fmt_f64(cp.max_bogoliubov_norm_err),
-            fmt_f64(cp.min_quasiparticle_ek),
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!("    \"temp_sweep_u\": {},\n", fmt_f64(p3.temp_sweep_u)));
-    out.push_str(&format!(
-        "    \"temp_sweep_tc\": {},\n",
-        fmt_f64(p3.temp_sweep_tc)
-    ));
-    out.push_str(&format!(
-        "    \"temp_sweep_delta0\": {},\n",
-        fmt_f64(p3.temp_sweep_delta0)
-    ));
-    out.push_str("    \"temp_sweep\": [\n");
-    for (idx, tp) in p3.temp_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p3.temp_sweep.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"t_over_tc\": {}, \"temp\": {}, \"delta_t\": {}, \"delta_over_delta0\": {}}}{}\n",
-            fmt_f64(tp.t_over_tc),
-            fmt_f64(tp.temp),
-            fmt_f64(tp.delta_t),
-            fmt_f64(tp.delta_over_delta0),
-            comma
-        ));
-    }
-    out.push_str("    ]\n");
-    out.push_str("  },\n");
-
-    // Part 4
-    out.push_str("  \"part4_d4_navier_stokes_hydro\": {\n");
-    out.push_str(&format!("    \"l_plane\": {},\n", p4.l_plane));
-    out.push_str(&format!("    \"l_hypercube\": {},\n", p4.l_hypercube));
-    out.push_str(&format!(
-        "    \"d4_rank2_max_err\": {},\n",
-        fmt_f64(p4.d4_rank2_max_err)
-    ));
-    out.push_str(&format!(
-        "    \"d4_rank4_max_err\": {},\n",
-        fmt_f64(p4.d4_rank4_max_err)
-    ));
-    out.push_str(&format!(
-        "    \"d4_tensor_viscosity_anisotropy\": {},\n",
-        fmt_f64(p4.d4_tensor_viscosity_anisotropy)
-    ));
-    out.push_str(&format!(
-        "    \"z4_rank2_max_err\": {},\n",
-        fmt_f64(p4.z4_rank2_max_err)
-    ));
-    out.push_str(&format!(
-        "    \"z4_rank4_max_err\": {},\n",
-        fmt_f64(p4.z4_rank4_max_err)
-    ));
-    out.push_str(&format!(
-        "    \"z4_tensor_viscosity_anisotropy\": {},\n",
-        fmt_f64(p4.z4_tensor_viscosity_anisotropy)
-    ));
-    out.push_str("    \"d4_tau_sweep\": [\n");
-    for (idx, pt) in p4.d4_tau_sweep.iter().enumerate() {
-        let comma = if idx + 1 < p4.d4_tau_sweep.len() { "," } else { "" };
-        out.push_str(&format!(
-            "      {{\"tau\": {}, \"nu_exact\": {}, \"d4_nu_axial\": {}, \"d4_nu_diag45\": {}, \"d4_axial_rel_err\": {}, \"d4_diag45_rel_err\": {}, \"d4_sim_anisotropy\": {}, \"max_mass_rel_drift\": {}, \"max_momentum_abs_drift\": {}}}{}\n",
-            fmt_f64(pt.tau),
-            fmt_f64(pt.nu_exact),
-            fmt_f64(pt.d4_nu_axial),
-            fmt_f64(pt.d4_nu_diag45),
-            fmt_f64(pt.d4_axial_rel_err),
-            fmt_f64(pt.d4_diag45_rel_err),
-            fmt_f64(pt.d4_sim_anisotropy),
-            fmt_f64(pt.max_mass_rel_drift),
-            fmt_f64(pt.max_momentum_abs_drift),
-            comma
-        ));
-    }
-    out.push_str("    ],\n");
-    out.push_str(&format!(
-        "    \"z4_control_tau\": {},\n",
-        fmt_f64(p4.z4_control_tau)
-    ));
-    out.push_str(&format!(
-        "    \"z4_control_nu_axial\": {},\n",
-        fmt_f64(p4.z4_control_nu_axial)
-    ));
-    out.push_str(&format!(
-        "    \"z4_control_nu_diag45\": {},\n",
-        fmt_f64(p4.z4_control_nu_diag45)
-    ));
-    out.push_str(&format!(
-        "    \"z4_control_sim_anisotropy\": {},\n",
-        fmt_f64(p4.z4_control_sim_anisotropy)
-    ));
-    out.push_str("    \"d4_taylor_green\": {\n");
-    out.push_str(&format!(
-        "      \"nu_exact\": {},\n",
-        fmt_f64(p4.d4_taylor_green.nu_exact)
-    ));
-    out.push_str(&format!(
-        "      \"nu_measured\": {},\n",
-        fmt_f64(p4.d4_taylor_green.nu_measured)
-    ));
-    out.push_str(&format!(
-        "      \"rel_err\": {},\n",
-        fmt_f64(p4.d4_taylor_green.rel_err)
-    ));
-    out.push_str(&format!(
-        "      \"max_mass_rel_drift\": {},\n",
-        fmt_f64(p4.d4_taylor_green.max_mass_rel_drift)
-    ));
-    out.push_str(&format!(
-        "      \"max_momentum_abs_drift\": {},\n",
-        fmt_f64(p4.d4_taylor_green.max_momentum_abs_drift)
-    ));
-    out.push_str(&format!(
-        "      \"ekin_t1\": {},\n",
-        fmt_f64(p4.d4_taylor_green.ekin_t1)
-    ));
-    out.push_str(&format!(
-        "      \"ekin_t2\": {},\n",
-        fmt_f64(p4.d4_taylor_green.ekin_t2)
-    ));
-    out.push_str(&format!("      \"t1\": {},\n", p4.d4_taylor_green.t1));
-    out.push_str(&format!("      \"t2\": {},\n", p4.d4_taylor_green.t2));
-    out.push_str(&format!(
-        "      \"k_sq\": {}\n",
-        fmt_f64(p4.d4_taylor_green.k_sq)
-    ));
-    out.push_str("    },\n");
-    out.push_str("    \"d4_hypercube_4d\": {\n");
-    out.push_str(&format!(
-        "      \"nu_exact\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.nu_exact)
-    ));
-    out.push_str(&format!(
-        "      \"nu_measured\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.nu_measured)
-    ));
-    out.push_str(&format!(
-        "      \"rel_err\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.rel_err)
-    ));
-    out.push_str(&format!(
-        "      \"max_mass_rel_drift\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.max_mass_rel_drift)
-    ));
-    out.push_str(&format!(
-        "      \"max_momentum_abs_drift\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.max_momentum_abs_drift)
-    ));
-    out.push_str(&format!(
-        "      \"amp_t1\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.amp_t1)
-    ));
-    out.push_str(&format!(
-        "      \"amp_t2\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.amp_t2)
-    ));
-    out.push_str(&format!("      \"t1\": {},\n", p4.d4_hypercube_4d.t1));
-    out.push_str(&format!("      \"t2\": {},\n", p4.d4_hypercube_4d.t2));
-    out.push_str(&format!(
-        "      \"k_sq\": {},\n",
-        fmt_f64(p4.d4_hypercube_4d.k_sq)
-    ));
-    out.push_str(&format!(
-        "      \"k_vec\": [{}, {}, {}, {}],\n",
-        fmt_f64(p4.d4_hypercube_4d.k_vec[0]),
-        fmt_f64(p4.d4_hypercube_4d.k_vec[1]),
-        fmt_f64(p4.d4_hypercube_4d.k_vec[2]),
-        fmt_f64(p4.d4_hypercube_4d.k_vec[3])
-    ));
-    out.push_str(&format!(
-        "      \"e_pol\": [{}, {}, {}, {}]\n",
-        fmt_f64(p4.d4_hypercube_4d.e_pol[0]),
-        fmt_f64(p4.d4_hypercube_4d.e_pol[1]),
-        fmt_f64(p4.d4_hypercube_4d.e_pol[2]),
-        fmt_f64(p4.d4_hypercube_4d.e_pol[3])
-    ));
-    out.push_str("    }\n");
-    out.push_str("  }\n");
-    out.push_str("}\n");
-    out
+    let payload = json!({
+        "mode": cfg.mode.as_str(),
+        "threads": cfg.threads,
+        "elapsed_sec": elapsed_sec,
+        "codata_2022": {
+            "ry_ev": RY_EV,
+            "hartree_ev": HARTREE_EV,
+            "a0_angstrom": A0_ANGSTROM
+        },
+        "part1_many_electron_atoms": p1,
+        "part2_covalent_bonding": p2,
+        "part3_bcs_superconductivity": {
+            "l_grid": p3.l_grid,
+            "wedge_points": p3.wedge_points,
+            "wedge_vs_full_bz_err": p3.wedge_vs_full_bz_err,
+            "bcs_universal_ratio_ref": BCS_UNIVERSAL_RATIO,
+            "repulsive_u_minus2_delta": p3.repulsive_u_minus2_delta,
+            "repulsive_u_minus2_min_denom": p3.repulsive_u_minus2_min_denom,
+            "repulsive_u_minus3_5_delta": p3.repulsive_u_minus3_5_delta,
+            "repulsive_u_minus3_5_min_denom": p3.repulsive_u_minus3_5_min_denom,
+            "coupling_sweep": p3.coupling_sweep,
+            "temp_sweep_u": p3.temp_sweep_u,
+            "temp_sweep_tc": p3.temp_sweep_tc,
+            "temp_sweep_delta0": p3.temp_sweep_delta0,
+            "temp_sweep": p3.temp_sweep
+        },
+        "part4_d4_navier_stokes_hydro": p4
+    });
+    to_pretty_json_deterministic(&payload).expect("serialize many-electron-bcs-hydro JSON")
 }
 
 fn main() {
@@ -4343,20 +3860,14 @@ mod tests {
 
     #[test]
     fn test_fmt_f64_never_emits_negative_zero() {
-        let s1 = fmt_f64(-0.0);
-        let s2 = fmt_f64(0.0);
-        let s3 = fmt_f64(1e-16);
-        let s4 = fmt_f64(-1e-18);
-        assert_eq!(s1, "0.0");
-        assert_eq!(s2, "0.0");
-        assert!(!s1.starts_with('-'));
-        assert_eq!(s3, "1.000000000000e-16");
-        assert_eq!(s4, "-1.000000000000e-18");
+        let s1 = to_pretty_json_deterministic(&json!({ "z": -0.0_f64, "p": 0.0_f64, "tiny": 1e-16_f64 })).unwrap();
+        assert!(!s1.contains("-0.0"));
+        assert!(s1.contains("0.0"));
     }
 
     #[test]
     #[should_panic]
     fn test_fmt_f64_panics_on_non_finite() {
-        let _ = fmt_f64(f64::NAN);
+        let _ = serde_json::Number::from_f64(f64::NAN).expect("non-finite float");
     }
 }

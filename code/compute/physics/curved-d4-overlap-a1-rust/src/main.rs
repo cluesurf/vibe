@@ -5,221 +5,88 @@
 // + GAPPED AREA-LAW GROUND-STATE MODULAR LOCALITY FOR JACOBSON dQ = T dS
 // =================================================================================================
 //
-// Zero external dependencies (pure Rust std), 100% deterministic (zero PRNG / stochastic calls),
-// emits results-smoke.json (--smoke) and results-full.json (default) for independent TypeScript
-// cross-parity (< 1e-9) and constructive Lean 4.35.0 bridge.
+// Backed by workspace `base`, `faer`, `num-complex`, `clap`, `serde_json`, 100% deterministic
+// (zero PRNG / stochastic calls), emits results-smoke.json (--smoke) and results-full.json (default)
+// for independent TypeScript cross-parity (< 1e-9) and constructive Lean 4.35.0 bridge.
 // =================================================================================================
 
-use std::env;
+use base::cli::RunArgs;
+use base::d4::d4_roots_24;
+use base::json::to_pretty_json_deterministic;
+use base::linalg::symmetric_eigen_sorted;
+use clap::Parser;
+use faer::{Mat, Side};
+use num_complex::Complex64;
+use serde_json::json;
 use std::f64::consts::PI;
 use std::fs::File;
 use std::io::Write;
+use std::ops::{Add, Mul, Sub};
 use std::path::PathBuf;
 use std::time::Instant;
 
 // =================================================================================================
-// 0. COMPLEX ARITHMETIC, HERMITIAN JACOBI EIGENSOLVER, AND SPARSE LANCZOS GROUND-STATE SOLVER
+// 0. COMPLEX ARITHMETIC, EIGENSOLVERS (FAER / BASE::LINALG), AND SPARSE LANCZOS SOLVER
 // =================================================================================================
 
-#[derive(Clone, Copy, Debug, Default)]
-struct C64 {
-    re: f64,
-    im: f64,
+type C64 = Complex64;
+
+trait C64Ext {
+    fn zero() -> Self;
+    fn one() -> Self;
+    fn norm_sq(self) -> f64;
 }
 
-impl C64 {
-    #[inline]
-    fn new(re: f64, im: f64) -> Self {
-        Self { re, im }
-    }
+impl C64Ext for C64 {
     #[inline]
     fn zero() -> Self {
-        Self { re: 0.0, im: 0.0 }
+        Self::ZERO
     }
     #[inline]
     fn one() -> Self {
-        Self { re: 1.0, im: 0.0 }
-    }
-    #[inline]
-    fn add(self, o: Self) -> Self {
-        Self { re: self.re + o.re, im: self.im + o.im }
-    }
-    #[inline]
-    fn sub(self, o: Self) -> Self {
-        Self { re: self.re - o.re, im: self.im - o.im }
-    }
-    #[inline]
-    fn mul(self, o: Self) -> Self {
-        Self {
-            re: self.re * o.re - self.im * o.im,
-            im: self.re * o.im + self.im * o.re,
-        }
-    }
-    #[inline]
-    fn scale(self, s: f64) -> Self {
-        Self { re: self.re * s, im: self.im * s }
-    }
-    #[inline]
-    fn conj(self) -> Self {
-        Self { re: self.re, im: -self.im }
+        Self::ONE
     }
     #[inline]
     fn norm_sq(self) -> f64 {
-        self.re * self.re + self.im * self.im
-    }
-    #[inline]
-    fn abs(self) -> f64 {
-        self.norm_sq().sqrt()
-    }
-    #[inline]
-    fn cis(theta: f64) -> Self {
-        Self { re: theta.cos(), im: theta.sin() }
+        self.norm_sqr()
     }
 }
 
-/// Real symmetric cyclic Jacobi eigensolver (`A V = V diag(E)`, sorted ascending).
+/// Real symmetric eigensolver (`A V = V diag(E)`, sorted ascending) via `base::linalg` (`faer`).
 /// `vecs[col * n + row]` is component `row` of eigenvector `col`.
 fn sym_jacobi(mat: &[f64], n: usize) -> (Vec<f64>, Vec<f64>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![0.0; n * n];
-    for i in 0..n {
-        v[i * n + i] = 1.0;
-    }
-    for _ in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                if apq.abs() < 1e-16 {
-                    continue;
-                }
-                let app = a[p * n + p];
-                let aqq = a[q * n + q];
-                let tau = (aqq - app) / (2.0 * apq);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = app - t * apq;
-                a[q * n + q] = aqq + t * apq;
-                a[p * n + q] = 0.0;
-                a[q * n + p] = 0.0;
-                for r in 0..n {
-                    if r == p || r == q {
-                        continue;
-                    }
-                    let arp = a[r * n + p];
-                    let arq = a[r * n + q];
-                    let nrp = c * arp - s * arq;
-                    let nrq = s * arp + c * arq;
-                    a[r * n + p] = nrp;
-                    a[p * n + r] = nrp;
-                    a[r * n + q] = nrq;
-                    a[q * n + r] = nrq;
-                }
-                for r in 0..n {
-                    let vrp = v[r * n + p];
-                    let vrq = v[r * n + q];
-                    v[r * n + p] = c * vrp - s * vrq;
-                    v[r * n + q] = s * vrp + c * vrq;
-                }
-            }
-        }
-    }
-    let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| a[i * n + i].total_cmp(&a[j * n + j]));
-    let mut vals = vec![0.0; n];
+    let (vals, v_rm) = symmetric_eigen_sorted(n, mat);
     let mut vecs = vec![0.0; n * n];
-    for (k, &idx) in order.iter().enumerate() {
-        vals[k] = a[idx * n + idx];
+    for k in 0..n {
         for r in 0..n {
-            vecs[k * n + r] = v[r * n + idx];
+            vecs[k * n + r] = v_rm[r * n + k];
         }
     }
     (vals, vecs)
 }
 
-/// Direct complex Hermitian cyclic Jacobi eigensolver (`A V = V diag(E)`, sorted ascending).
+/// Direct complex Hermitian eigensolver (`A V = V diag(E)`, sorted ascending) via `faer`.
+/// `vecs[col * n + row]` is component `row` of eigenvector `col`.
 fn hermitian_jacobi(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
-    let mut a = mat.to_vec();
-    let mut v = vec![C64::zero(); n * n];
-    for i in 0..n {
-        v[i * n + i] = C64::one();
+    if n == 0 {
+        return (Vec::new(), Vec::new());
     }
-    for _ in 0..120 {
-        let mut max_off = 0.0_f64;
-        for p in 0..n {
-            for q in (p + 1)..n {
-                max_off = max_off.max(a[p * n + q].abs());
-            }
-        }
-        if max_off < 1e-14 {
-            break;
-        }
-        for p in 0..n {
-            for q in (p + 1)..n {
-                let apq = a[p * n + q];
-                let r_abs = apq.abs();
-                if r_abs < 1e-16 {
-                    continue;
-                }
-                let u = C64::new(apq.re / r_abs, apq.im / r_abs);
-                let u_bar = u.conj();
-                let app = a[p * n + p].re;
-                let aqq = a[q * n + q].re;
-                let tau = (aqq - app) / (2.0 * r_abs);
-                let t = if tau >= 0.0 {
-                    1.0 / (tau + (1.0 + tau * tau).sqrt())
-                } else {
-                    -1.0 / (-tau + (1.0 + tau * tau).sqrt())
-                };
-                let c = 1.0 / (1.0 + t * t).sqrt();
-                let s = t * c;
-                a[p * n + p] = C64::new(app - t * r_abs, 0.0);
-                a[q * n + q] = C64::new(aqq + t * r_abs, 0.0);
-                a[p * n + q] = C64::zero();
-                a[q * n + p] = C64::zero();
-                for k in 0..n {
-                    if k == p || k == q {
-                        continue;
-                    }
-                    let akp = a[k * n + p];
-                    let akq = a[k * n + q];
-                    let nkp = akp.scale(c).sub(u_bar.mul(akq).scale(s));
-                    let nkq = u.mul(akp).scale(s).add(akq.scale(c));
-                    a[k * n + p] = nkp;
-                    a[p * n + k] = nkp.conj();
-                    a[k * n + q] = nkq;
-                    a[q * n + k] = nkq.conj();
-                }
-                for k in 0..n {
-                    let vkp = v[k * n + p];
-                    let vkq = v[k * n + q];
-                    v[k * n + p] = vkp.scale(c).sub(u_bar.mul(vkq).scale(s));
-                    v[k * n + q] = u.mul(vkp).scale(s).add(vkq.scale(c));
-                }
-            }
-        }
-    }
+    let a = Mat::from_fn(n, n, |r, c| {
+        let v = (mat[r * n + c] + mat[c * n + r].conj()).scale(0.5);
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let u = eig.u();
     let mut order: Vec<usize> = (0..n).collect();
-    order.sort_by(|&i, &j| a[i * n + i].re.total_cmp(&a[j * n + j].re));
+    order.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
     let mut vals = vec![0.0; n];
-    let mut vecs = vec![C64::zero(); n * n];
+    let mut vecs = vec![C64::ZERO; n * n];
     for (k, &idx) in order.iter().enumerate() {
-        vals[k] = a[idx * n + idx].re;
+        vals[k] = s[idx].re;
         for r in 0..n {
-            vecs[k * n + r] = v[r * n + idx];
+            let entry = u[(r, idx)];
+            vecs[k * n + r] = C64::new(entry.re, entry.im);
         }
     }
     (vals, vecs)
@@ -354,19 +221,16 @@ struct D4Root {
 
 fn d4_roots() -> [D4Root; 24] {
     let mut roots = [D4Root { dx: [0; 4], plane_a: 0, plane_b: 1 }; 24];
-    let mut idx = 0;
-    for a in 0..4 {
-        for b in (a + 1)..4 {
-            for &sa in &[1i32, -1i32] {
-                for &sb in &[1i32, -1i32] {
-                    let mut dx = [0i32; 4];
-                    dx[a] = sa;
-                    dx[b] = sb;
-                    roots[idx] = D4Root { dx, plane_a: a, plane_b: b };
-                    idx += 1;
-                }
+    for (idx, dx) in d4_roots_24().into_iter().enumerate() {
+        let mut nz = [0usize; 2];
+        let mut k = 0;
+        for d in 0..4 {
+            if dx[d] != 0 {
+                nz[k] = d;
+                k += 1;
             }
         }
+        roots[idx] = D4Root { dx, plane_a: nz[0], plane_b: nz[1] };
     }
     roots
 }
@@ -2323,84 +2187,38 @@ fn analyze_qutrit_chaotic(eig_floor: f64) -> ModularStateReport {
 }
 
 // =================================================================================================
-// 3. ZERO-DEPENDENCY DETERMINISTIC JSON SERIALIZATION
+// 3. DETERMINISTIC JSON SERIALIZATION (SERDE_JSON + BASE::JSON)
 // =================================================================================================
 
-fn fmt_f64(x: f64) -> String {
-    if !x.is_finite() {
-        "null".to_string()
-    } else if x == 0.0 {
-        "0.0".to_string()
-    } else {
-        format!("{:.15e}", x)
-    }
-}
-
-fn fmt_f64_vec(xs: &[f64]) -> String {
-    let parts: Vec<String> = xs.iter().map(|&x| fmt_f64(x)).collect();
-    format!("[{}]", parts.join(", "))
-}
-
-fn modular_report_to_json(r: &ModularStateReport, indent: &str) -> String {
-    format!(
-        concat!(
-            "{i}{{\n",
-            "{i}  \"label\": \"{label}\",\n",
-            "{i}  \"massM\": {mass_m},\n",
-            "{i}  \"groundEnergy\": {ground_energy},\n",
-            "{i}  \"spectralGap\": {spectral_gap},\n",
-            "{i}  \"lanczosResidual\": {lanczos_residual},\n",
-            "{i}  \"entropySA\": {entropy_s_a},\n",
-            "{i}  \"areaLawEntropies\": {area_law_entropies},\n",
-            "{i}  \"traceErr\": {trace_err},\n",
-            "{i}  \"activeRank\": {active_rank},\n",
-            "{i}  \"dimA\": {dim_a},\n",
-            "{i}  \"eigFloor\": {eig_floor},\n",
-            "{i}  \"minActiveEig\": {min_active_eig},\n",
-            "{i}  \"kbodyWeights\": {kbody_weights},\n",
-            "{i}  \"parsevalErr\": {parseval_err},\n",
-            "{i}  \"fLoc12\": {f_loc_12},\n",
-            "{i}  \"fNonloc3Plus\": {f_nonloc_3plus},\n",
-            "{i}  \"bwC0\": {bw_c0},\n",
-            "{i}  \"bwSlopeAlpha\": {bw_slope_alpha},\n",
-            "{i}  \"bwR2\": {bw_r2},\n",
-            "{i}  \"bwCosine\": {bw_cosine},\n",
-            "{i}  \"bwRelResidual\": {bw_rel_residual},\n",
-            "{i}  \"firstLawDeltaS\": {first_law_delta_s},\n",
-            "{i}  \"firstLawTrKDrho\": {first_law_tr_k_drho},\n",
-            "{i}  \"firstLawRelErr\": {first_law_rel_err},\n",
-            "{i}  \"firstLawTrKBwDrho\": {first_law_tr_kbw_drho},\n",
-            "{i}  \"firstLawBwRelDev\": {first_law_bw_rel_dev}\n",
-            "{i}}}"
-        ),
-        i = indent,
-        label = r.label,
-        mass_m = fmt_f64(r.mass_m),
-        ground_energy = fmt_f64(r.ground_energy),
-        spectral_gap = fmt_f64(r.spectral_gap),
-        lanczos_residual = fmt_f64(r.lanczos_residual),
-        entropy_s_a = fmt_f64(r.entropy_s_a),
-        area_law_entropies = fmt_f64_vec(&r.area_law_entropies),
-        trace_err = fmt_f64(r.trace_err),
-        active_rank = r.active_rank,
-        dim_a = r.dim_a,
-        eig_floor = fmt_f64(r.eig_floor),
-        min_active_eig = fmt_f64(r.min_active_eig),
-        kbody_weights = fmt_f64_vec(&r.kbody_weights),
-        parseval_err = fmt_f64(r.parseval_err),
-        f_loc_12 = fmt_f64(r.f_loc_12),
-        f_nonloc_3plus = fmt_f64(r.f_nonloc_3plus),
-        bw_c0 = fmt_f64(r.bw_c0),
-        bw_slope_alpha = fmt_f64(r.bw_slope_alpha),
-        bw_r2 = fmt_f64(r.bw_r2),
-        bw_cosine = fmt_f64(r.bw_cosine),
-        bw_rel_residual = fmt_f64(r.bw_rel_residual),
-        first_law_delta_s = fmt_f64(r.first_law_delta_s),
-        first_law_tr_k_drho = fmt_f64(r.first_law_tr_k_drho),
-        first_law_rel_err = fmt_f64(r.first_law_rel_err),
-        first_law_tr_kbw_drho = fmt_f64(r.first_law_tr_kbw_drho),
-        first_law_bw_rel_dev = fmt_f64(r.first_law_bw_rel_dev),
-    )
+fn modular_report_to_json(r: &ModularStateReport) -> serde_json::Value {
+    json!({
+        "label": r.label,
+        "massM": r.mass_m,
+        "groundEnergy": r.ground_energy,
+        "spectralGap": r.spectral_gap,
+        "lanczosResidual": r.lanczos_residual,
+        "entropySA": r.entropy_s_a,
+        "areaLawEntropies": r.area_law_entropies,
+        "traceErr": r.trace_err,
+        "activeRank": r.active_rank,
+        "dimA": r.dim_a,
+        "eigFloor": r.eig_floor,
+        "minActiveEig": r.min_active_eig,
+        "kbodyWeights": r.kbody_weights,
+        "parsevalErr": r.parseval_err,
+        "fLoc12": r.f_loc_12,
+        "fNonloc3Plus": r.f_nonloc_3plus,
+        "bwC0": r.bw_c0,
+        "bwSlopeAlpha": r.bw_slope_alpha,
+        "bwR2": r.bw_r2,
+        "bwCosine": r.bw_cosine,
+        "bwRelResidual": r.bw_rel_residual,
+        "firstLawDeltaS": r.first_law_delta_s,
+        "firstLawTrKDrho": r.first_law_tr_k_drho,
+        "firstLawRelErr": r.first_law_rel_err,
+        "firstLawTrKBwDrho": r.first_law_tr_kbw_drho,
+        "firstLawBwRelDev": r.first_law_bw_rel_dev,
+    })
 }
 
 fn serialize_full_json(
@@ -2414,215 +2232,124 @@ fn serialize_full_json(
     qt_sweep: &[ModularStateReport],
     qt_chaos: &ModularStateReport,
 ) -> String {
-    let m0_rows: Vec<String> = p1
+    let m0_rows: Vec<serde_json::Value> = p1
         .m0_scan
         .iter()
         .map(|r| {
-            format!(
-                concat!(
-                    "      {{\n",
-                    "        \"m0\": {m0},\n",
-                    "        \"wWeylIrHk\": {w_weyl_ir_hk},\n",
-                    "        \"wWeylUv\": {w_weyl_uv},\n",
-                    "        \"wGeomUv\": {w_geom_uv},\n",
-                    "        \"wGeomUvInA0\": {w_geom_uv_in_a0},\n",
-                    "        \"rLichUv\": {r_lich_uv},\n",
-                    "        \"rLichExtUv\": {r_lich_ext_uv},\n",
-                    "        \"smNeff\": {sm_neff},\n",
-                    "        \"smN0Min\": {sm_n0_min},\n",
-                    "        \"smAttractive\": {sm_attractive},\n",
-                    "        \"spin10Neff220H\": {spin10_neff_220h},\n",
-                    "        \"spin10Neff307H\": {spin10_neff_307h},\n",
-                    "        \"spin10N0Min\": {spin10_n0_min},\n",
-                    "        \"spin10_220hAttractive\": {spin10_220h_attractive},\n",
-                    "        \"spin10_307hAttractive\": {spin10_307h_attractive},\n",
-                    "        \"smNeffLatUv\": {sm_neff_lat_uv},\n",
-                    "        \"smN0MinLatUv\": {sm_n0_min_lat_uv},\n",
-                    "        \"spin10Neff220HLatUv\": {spin10_neff_220h_lat_uv},\n",
-                    "        \"spin10Neff307HLatUv\": {spin10_neff_307h_lat_uv},\n",
-                    "        \"spin10N0MinLatUv\": {spin10_n0_min_lat_uv},\n",
-                    "        \"smNeffIrHk\": {sm_neff_ir_hk},\n",
-                    "        \"spin10Neff220HIrHk\": {spin10_neff_220h_ir_hk},\n",
-                    "        \"spin10Neff307HIrHk\": {spin10_neff_307h_ir_hk}\n",
-                    "      }}"
-                ),
-                m0 = fmt_f64(r.m0),
-                w_weyl_ir_hk = fmt_f64(r.w_weyl_ir_hk),
-                w_weyl_uv = fmt_f64(r.w_weyl_uv),
-                w_geom_uv = fmt_f64(r.w_geom_uv),
-                w_geom_uv_in_a0 = fmt_f64(r.w_geom_uv_in_a0),
-                r_lich_uv = fmt_f64(r.r_lich_uv),
-                r_lich_ext_uv = fmt_f64(r.r_lich_ext_uv),
-                sm_neff = fmt_f64(r.sm_neff),
-                sm_n0_min = r.sm_n0_min,
-                sm_attractive = r.sm_attractive,
-                spin10_neff_220h = fmt_f64(r.spin10_neff_220h),
-                spin10_neff_307h = fmt_f64(r.spin10_neff_307h),
-                spin10_n0_min = r.spin10_n0_min,
-                spin10_220h_attractive = r.spin10_220h_attractive,
-                spin10_307h_attractive = r.spin10_307h_attractive,
-                sm_neff_lat_uv = fmt_f64(r.sm_neff_lat_uv),
-                sm_n0_min_lat_uv = r.sm_n0_min_lat_uv,
-                spin10_neff_220h_lat_uv = fmt_f64(r.spin10_neff_220h_lat_uv),
-                spin10_neff_307h_lat_uv = fmt_f64(r.spin10_neff_307h_lat_uv),
-                spin10_n0_min_lat_uv = r.spin10_n0_min_lat_uv,
-                sm_neff_ir_hk = fmt_f64(r.sm_neff_ir_hk),
-                spin10_neff_220h_ir_hk = fmt_f64(r.spin10_neff_220h_ir_hk),
-                spin10_neff_307h_ir_hk = fmt_f64(r.spin10_neff_307h_ir_hk),
-            )
+            json!({
+                "m0": r.m0,
+                "wWeylIrHk": r.w_weyl_ir_hk,
+                "wWeylUv": r.w_weyl_uv,
+                "wGeomUv": r.w_geom_uv,
+                "wGeomUvInA0": r.w_geom_uv_in_a0,
+                "rLichUv": r.r_lich_uv,
+                "rLichExtUv": r.r_lich_ext_uv,
+                "smNeff": r.sm_neff,
+                "smN0Min": r.sm_n0_min,
+                "smAttractive": r.sm_attractive,
+                "spin10Neff220H": r.spin10_neff_220h,
+                "spin10Neff307H": r.spin10_neff_307h,
+                "spin10N0Min": r.spin10_n0_min,
+                "spin10_220hAttractive": r.spin10_220h_attractive,
+                "spin10_307hAttractive": r.spin10_307h_attractive,
+                "smNeffLatUv": r.sm_neff_lat_uv,
+                "smN0MinLatUv": r.sm_n0_min_lat_uv,
+                "spin10Neff220HLatUv": r.spin10_neff_220h_lat_uv,
+                "spin10Neff307HLatUv": r.spin10_neff_307h_lat_uv,
+                "spin10N0MinLatUv": r.spin10_n0_min_lat_uv,
+                "smNeffIrHk": r.sm_neff_ir_hk,
+                "spin10Neff220HIrHk": r.spin10_neff_220h_ir_hk,
+                "spin10Neff307HIrHk": r.spin10_neff_307h_ir_hk,
+            })
         })
         .collect();
 
-    let q_items: Vec<String> = q_sweep
-        .iter()
-        .map(|r| modular_report_to_json(r, "        "))
-        .collect();
-    let qt_items: Vec<String> = qt_sweep
-        .iter()
-        .map(|r| modular_report_to_json(r, "        "))
-        .collect();
+    let q_items: Vec<serde_json::Value> = q_sweep.iter().map(modular_report_to_json).collect();
+    let qt_items: Vec<serde_json::Value> = qt_sweep.iter().map(modular_report_to_json).collect();
 
-    format!(
-        concat!(
-            "{{\n",
-            "  \"mode\": \"{mode}\",\n",
-            "  \"elapsedMs\": {elapsed_ms},\n",
-            "  \"part1CurvedD4Overlap\": {{\n",
-            "    \"l0\": {l0},\n",
-            "    \"lPerp\": {l_perp},\n",
-            "    \"eps\": {eps},\n",
-            "    \"muSq\": {mu_sq},\n",
-            "    \"tIr\": {t_ir},\n",
-            "    \"qHatSq\": {q_hat_sq},\n",
-            "    \"rBar\": {r_bar},\n",
-            "    \"maxSpin4UnitarityErr\": {max_spin4_unitarity_err},\n",
-            "    \"maxSo4OrthogonalityErr\": {max_so4_orthogonality_err},\n",
-            "    \"maxPlaquetteHolonomyDev\": {max_plaquette_holonomy_dev},\n",
-            "    \"maxGinspargWilsonErr\": {max_ginsparg_wilson_err},\n",
-            "    \"maxChiralLrParityErr\": {max_chiral_lr_parity_err},\n",
-            "    \"flatSpaceNegativeControlDiff\": {flat_space_negative_control_diff},\n",
-            "    \"analyticVsMatrixParityErr\": {analytic_vs_matrix_parity_err},\n",
-            "    \"lowModeLichnerowiczRatio\": {low_mode_lichnerowicz_ratio},\n",
-            "    \"irHeatKernelBenchmark\": {{\n",
-            "      \"tIr\": {t_ir},\n",
-            "      \"scalarMinimalWeight\": 1.0,\n",
-            "      \"scalarConformalWeight\": {ir_scalar_conf_weight},\n",
-            "      \"spinorLaplacianWeight\": {ir_spinor_lap_weight},\n",
-            "      \"wilsonNaiveWeight\": {ir_wilson_naive_weight},\n",
-            "      \"vectorLaplacianWeight\": {ir_vector_lap_weight},\n",
-            "      \"vectorHodgeWeight\": {ir_vector_hodge_weight},\n",
-            "      \"vectorGhostSubtractedWeight\": {ir_vector_ghost_sub_weight}\n",
-            "    }},\n",
-            "    \"uvEffectiveActionBenchmark\": {{\n",
-            "      \"muSq\": {mu_sq},\n",
-            "      \"i0Scalar\": {uv_i0_scalar},\n",
-            "      \"denomCont\": {uv_denom_cont},\n",
-            "      \"a0Uv\": {uv_a0_coeff},\n",
-            "      \"uvDiscretizationSuppression\": {uv_discretization_suppression},\n",
-            "      \"uvDenominatorRatio\": {uv_denominator_ratio},\n",
-            "      \"scalarMinimalWeight\": {uv_scalar_min_weight},\n",
-            "      \"scalarConformalWeight\": {uv_scalar_conf_weight},\n",
-            "      \"spinorLaplacianWeight\": {uv_spinor_lap_weight},\n",
-            "      \"spinorLaplacianRatioToA0\": {uv_spinor_lap_ratio_to_a0},\n",
-            "      \"wilsonNaiveWeight\": {uv_wilson_naive_weight},\n",
-            "      \"vectorLaplacianWeight\": {uv_vector_lap_weight},\n",
-            "      \"vectorHodgeWeight\": {uv_vector_hodge_weight},\n",
-            "      \"vectorGhostSubtractedWeight\": {uv_vector_ghost_sub_weight}\n",
-            "    }},\n",
-            "    \"m0Scan\": [\n",
-            "{m0_scan}\n",
-            "    ],\n",
-            "    \"allM0RepulsiveForSm\": {all_m0_repulsive_for_sm},\n",
-            "    \"spin10_220hAttractiveM0Count\": {spin10_220h_attractive_m0_count},\n",
-            "    \"spin10_220hRepulsiveAtM0Eq1\": {spin10_220h_repulsive_at_m0_eq_1},\n",
-            "    \"spin10_307hAttractiveM0Count\": {spin10_307h_attractive_m0_count},\n",
-            "    \"allM0RepulsiveForBareLatUv\": {all_m0_repulsive_for_bare_lat_uv}\n",
-            "  }},\n",
-            "  \"part2AreaLawModular\": {{\n",
-            "    \"eigFloor\": {eig_floor},\n",
-            "    \"epsPert\": {eps_pert},\n",
-            "    \"qubitLadder\": {{\n",
-            "      \"nSites\": 8,\n",
-            "      \"dimTotal\": 256,\n",
-            "      \"sizeA\": 4,\n",
-            "      \"dimA\": 16,\n",
-            "      \"basisCount\": 256,\n",
-            "      \"gappedSweep\": [\n",
-            "{q_sweep}\n",
-            "      ],\n",
-            "      \"chaoticControl\":\n",
-            "{q_chaos}\n",
-            "    }},\n",
-            "    \"qutritLattice\": {{\n",
-            "      \"nSites\": 6,\n",
-            "      \"dimTotal\": 729,\n",
-            "      \"sizeA\": 3,\n",
-            "      \"dimA\": 27,\n",
-            "      \"basisCount\": 729,\n",
-            "      \"gappedSweep\": [\n",
-            "{qt_sweep}\n",
-            "      ],\n",
-            "      \"chaoticControl\":\n",
-            "{qt_chaos}\n",
-            "    }}\n",
-            "  }}\n",
-            "}}\n"
-        ),
-        mode = mode,
-        elapsed_ms = fmt_f64(elapsed_ms),
-        l0 = p1.l0,
-        l_perp = p1.l_perp,
-        eps = fmt_f64(p1.eps),
-        mu_sq = fmt_f64(p1.mu_sq),
-        t_ir = fmt_f64(p1.t_ir),
-        q_hat_sq = fmt_f64(p1.q_hat_sq),
-        r_bar = fmt_f64(p1.r_bar),
-        max_spin4_unitarity_err = fmt_f64(p1.max_spin4_unitarity_err),
-        max_so4_orthogonality_err = fmt_f64(p1.max_so4_orthogonality_err),
-        max_plaquette_holonomy_dev = fmt_f64(p1.max_plaquette_holonomy_dev),
-        max_ginsparg_wilson_err = fmt_f64(p1.max_ginsparg_wilson_err),
-        max_chiral_lr_parity_err = fmt_f64(p1.max_chiral_lr_parity_err),
-        flat_space_negative_control_diff = fmt_f64(p1.flat_space_negative_control_diff),
-        analytic_vs_matrix_parity_err = fmt_f64(p1.analytic_vs_matrix_parity_err),
-        low_mode_lichnerowicz_ratio = fmt_f64(p1.low_mode_lichnerowicz_ratio),
-        ir_scalar_conf_weight = fmt_f64(p1.ir_scalar_conf_weight),
-        ir_spinor_lap_weight = fmt_f64(p1.ir_spinor_lap_weight),
-        ir_wilson_naive_weight = fmt_f64(p1.ir_wilson_naive_weight),
-        ir_vector_lap_weight = fmt_f64(p1.ir_vector_lap_weight),
-        ir_vector_hodge_weight = fmt_f64(p1.ir_vector_hodge_weight),
-        ir_vector_ghost_sub_weight = fmt_f64(p1.ir_vector_ghost_sub_weight),
-        uv_i0_scalar = fmt_f64(p1.uv_i0_scalar),
-        uv_denom_cont = fmt_f64(p1.uv_denom_cont),
-        uv_a0_coeff = fmt_f64(p1.uv_a0_coeff),
-        uv_discretization_suppression = fmt_f64(p1.uv_discretization_suppression),
-        uv_denominator_ratio = fmt_f64(p1.uv_denominator_ratio),
-        uv_scalar_min_weight = fmt_f64(p1.uv_scalar_min_weight),
-        uv_scalar_conf_weight = fmt_f64(p1.uv_scalar_conf_weight),
-        uv_spinor_lap_weight = fmt_f64(p1.uv_spinor_lap_weight),
-        uv_spinor_lap_ratio_to_a0 = fmt_f64(p1.uv_spinor_lap_ratio_to_a0),
-        uv_wilson_naive_weight = fmt_f64(p1.uv_wilson_naive_weight),
-        uv_vector_lap_weight = fmt_f64(p1.uv_vector_lap_weight),
-        uv_vector_hodge_weight = fmt_f64(p1.uv_vector_hodge_weight),
-        uv_vector_ghost_sub_weight = fmt_f64(p1.uv_vector_ghost_sub_weight),
-        m0_scan = m0_rows.join(",\n"),
-        all_m0_repulsive_for_sm = p1.all_m0_repulsive_for_sm,
-        spin10_220h_attractive_m0_count = p1.spin10_220h_attractive_m0_count,
-        spin10_220h_repulsive_at_m0_eq_1 = p1.spin10_220h_repulsive_at_m0_eq_1,
-        spin10_307h_attractive_m0_count = p1.spin10_307h_attractive_m0_count,
-        all_m0_repulsive_for_bare_lat_uv = p1.all_m0_repulsive_for_bare_lat_uv,
-        eig_floor = fmt_f64(eig_floor),
-        eps_pert = fmt_f64(eps_pert),
-        q_sweep = q_items.join(",\n"),
-        q_chaos = modular_report_to_json(q_chaos, "      "),
-        qt_sweep = qt_items.join(",\n"),
-        qt_chaos = modular_report_to_json(qt_chaos, "      "),
-    )
+    let payload = json!({
+        "mode": mode,
+        "elapsedMs": elapsed_ms,
+        "part1CurvedD4Overlap": {
+            "l0": p1.l0,
+            "lPerp": p1.l_perp,
+            "eps": p1.eps,
+            "muSq": p1.mu_sq,
+            "tIr": p1.t_ir,
+            "qHatSq": p1.q_hat_sq,
+            "rBar": p1.r_bar,
+            "maxSpin4UnitarityErr": p1.max_spin4_unitarity_err,
+            "maxSo4OrthogonalityErr": p1.max_so4_orthogonality_err,
+            "maxPlaquetteHolonomyDev": p1.max_plaquette_holonomy_dev,
+            "maxGinspargWilsonErr": p1.max_ginsparg_wilson_err,
+            "maxChiralLrParityErr": p1.max_chiral_lr_parity_err,
+            "flatSpaceNegativeControlDiff": p1.flat_space_negative_control_diff,
+            "analyticVsMatrixParityErr": p1.analytic_vs_matrix_parity_err,
+            "lowModeLichnerowiczRatio": p1.low_mode_lichnerowicz_ratio,
+            "irHeatKernelBenchmark": {
+                "tIr": p1.t_ir,
+                "scalarMinimalWeight": 1.0,
+                "scalarConformalWeight": p1.ir_scalar_conf_weight,
+                "spinorLaplacianWeight": p1.ir_spinor_lap_weight,
+                "wilsonNaiveWeight": p1.ir_wilson_naive_weight,
+                "vectorLaplacianWeight": p1.ir_vector_lap_weight,
+                "vectorHodgeWeight": p1.ir_vector_hodge_weight,
+                "vectorGhostSubtractedWeight": p1.ir_vector_ghost_sub_weight,
+            },
+            "uvEffectiveActionBenchmark": {
+                "muSq": p1.mu_sq,
+                "i0Scalar": p1.uv_i0_scalar,
+                "denomCont": p1.uv_denom_cont,
+                "a0Uv": p1.uv_a0_coeff,
+                "uvDiscretizationSuppression": p1.uv_discretization_suppression,
+                "uvDenominatorRatio": p1.uv_denominator_ratio,
+                "scalarMinimalWeight": p1.uv_scalar_min_weight,
+                "scalarConformalWeight": p1.uv_scalar_conf_weight,
+                "spinorLaplacianWeight": p1.uv_spinor_lap_weight,
+                "spinorLaplacianRatioToA0": p1.uv_spinor_lap_ratio_to_a0,
+                "wilsonNaiveWeight": p1.uv_wilson_naive_weight,
+                "vectorLaplacianWeight": p1.uv_vector_lap_weight,
+                "vectorHodgeWeight": p1.uv_vector_hodge_weight,
+                "vectorGhostSubtractedWeight": p1.uv_vector_ghost_sub_weight,
+            },
+            "m0Scan": m0_rows,
+            "allM0RepulsiveForSm": p1.all_m0_repulsive_for_sm,
+            "spin10_220hAttractiveM0Count": p1.spin10_220h_attractive_m0_count,
+            "spin10_220hRepulsiveAtM0Eq1": p1.spin10_220h_repulsive_at_m0_eq_1,
+            "spin10_307hAttractiveM0Count": p1.spin10_307h_attractive_m0_count,
+            "allM0RepulsiveForBareLatUv": p1.all_m0_repulsive_for_bare_lat_uv,
+        },
+        "part2AreaLawModular": {
+            "eigFloor": eig_floor,
+            "epsPert": eps_pert,
+            "qubitLadder": {
+                "nSites": 8,
+                "dimTotal": 256,
+                "sizeA": 4,
+                "dimA": 16,
+                "basisCount": 256,
+                "gappedSweep": q_items,
+                "chaoticControl": modular_report_to_json(q_chaos),
+            },
+            "qutritLattice": {
+                "nSites": 6,
+                "dimTotal": 729,
+                "sizeA": 3,
+                "dimA": 27,
+                "basisCount": 729,
+                "gappedSweep": qt_items,
+                "chaoticControl": modular_report_to_json(qt_chaos),
+            },
+        },
+    });
+    to_pretty_json_deterministic(&payload).expect("failed to serialize JSON")
 }
 
 fn main() {
     let t0 = Instant::now();
-    let args: Vec<String> = env::args().collect();
-    let is_smoke = args.iter().any(|a| a == "--smoke");
+    // CLI flags via clap: --mode smoke|full, --smoke, --full, --out <path>.
+    let cli = RunArgs::parse();
+    let is_smoke = cli.is_smoke(false);
     let mode = if is_smoke { "smoke" } else { "full" };
 
     let p1 = run_part1(is_smoke);
@@ -2655,8 +2382,10 @@ fn main() {
     );
 
     let out_name = if is_smoke { "results-smoke.json" } else { "results-full.json" };
-    let crate_dir = PathBuf::from(env!("CARGO_MANIFEST_DIR"));
-    let out_path = crate_dir.join(out_name);
+    let out_path = cli
+        .out
+        .map(PathBuf::from)
+        .unwrap_or_else(|| PathBuf::from(env!("CARGO_MANIFEST_DIR")).join(out_name));
     let mut f = File::create(&out_path).expect("create results json");
     f.write_all(json.as_bytes()).expect("write results json");
 
@@ -2664,7 +2393,7 @@ fn main() {
         "curved-d4-overlap-a1-rust mode={} elapsed={:.1} ms -> {}",
         mode,
         elapsed_ms,
-        out_name
+        out_path.display()
     );
     println!(
         "  Part 1 (L0={}, Lp={}): GW={:.2e}, Spin4={:.2e}, SO4={:.2e}, LR={:.2e}, LichRatio={:.4}, HK(conf={:+.4}, spinlap={:+.4}, w_vec={:+.4}), UV[-I0/6](a0/denom={:+.4}, spinlap={:+.4}, w_vec={:+.4})",

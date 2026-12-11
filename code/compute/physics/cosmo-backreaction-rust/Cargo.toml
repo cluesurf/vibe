@@ -1,12 +1,12 @@
 [package]
 name = "cosmo-backreaction-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "3+1D inhomogeneous phase-transition backreaction solver and {3,4,3,4} holographic dark energy DESI DR1 / Planck 2018 / Pantheon+ likelihood comparison"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = true
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true

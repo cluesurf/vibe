@@ -1,12 +1,13 @@
 [package]
 name = "lorentz-rg-finite-link-rust"
 version = "0.1.0"
-edition = "2021"
+edition.workspace = true
 description = "Coupled 4D D4 gauge-Yukawa Lorentz RG fixed-point flow, self-synchronizing local A4 frame clocks with off-axis irrational-velocity moving bound states, and finite-j Peter-Weyl quantum-link D-theory scaling with live 3+1D propagating transverse spin-1 photons"
 
 [dependencies]
-
-[profile.release]
-opt-level = 3
-lto = "thin"
-codegen-units = 1
+base.workspace = true
+clap.workspace = true
+num-complex.workspace = true
+rustfft.workspace = true
+serde.workspace = true
+serde_json.workspace = true

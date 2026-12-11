@@ -51,6 +51,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { assertMutantRejected, assertNumericMutantRejected } from '../../code/verify/mutant'
+import { assertCuratedRustCargoToml } from '../../code/verify/rust-deps'
 
 const VERIFIER_SOURCE_PATH = fileURLToPath(import.meta.url)
 const REPO_ROOT = resolve(dirname(VERIFIER_SOURCE_PATH), '../..')
@@ -1670,24 +1671,8 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   const semiChar = String.fromCharCode(0x3b)
   assert(!commentsOnly.includes(semiChar), 'Prose semicolon detected in Lean comments or docstrings')
 
-  // 2. Zero-dep Cargo.toml audit
-  for (const secName of ['dependencies', 'dev-dependencies', 'build-dependencies']) {
-    const headerRe = new RegExp(`^\\[${secName}\\]\\s*$`, 'm')
-    const headerMatch = headerRe.exec(cargoRaw)
-    if (headerMatch) {
-      const afterHeader = cargoRaw.slice(headerMatch.index + headerMatch[0].length)
-      const nextSecIdx = afterHeader.search(/\n\s*\[/)
-      const body = nextSecIdx === -1 ? afterHeader : afterHeader.slice(0, nextSecIdx)
-      const activeLines = body
-        .split('\n')
-        .map((ln) => ln.replace(/#.*$/, '').trim())
-        .filter((ln) => ln.length > 0)
-      assert(
-        activeLines.length === 0,
-        `Cargo.toml [${secName}] must have zero external deps, found: ${activeLines.join(', ')}`,
-      )
-    }
-  }
+  // 2. Curated-dep Cargo.toml audit
+  assertCuratedRustCargoToml(cargoRaw, 'hyperbolic-dense-gauge-peterweyl-rust/Cargo.toml')
 
   // 3. 100% Zero-PRNG Rust crate audit
   for (const banned of [
@@ -1785,9 +1770,9 @@ function gate6LeanCargoHygieneAndBudgets(rawArtifact: string, artifactPath: stri
   recordGate(
     'HDGP-G6',
     'Tier A',
-    'Lean 4.35.0 Static Audit, Zero-Dep Cargo, 100% Zero-PRNG Rust, 24-Rule Hygiene & Budgets',
+    'Lean 4.35.0 Static Audit, Curated-Dep Cargo, 100% Zero-PRNG Rust, 24-Rule Hygiene & Budgets',
     true,
-    `6/6 thm_hdgp_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden, 0 Cargo deps, 100% zero-PRNG Rust, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
+    `6/6 thm_hdgp_* + ${vibeImports.length}/${vibeImports.length} active Vibe imports, 0 forbidden, curated Cargo deps, 100% zero-PRNG Rust, 0 neg-zero, 0 comment semicolons, 0/24 hygiene leaks x 5 files, ${elapsedMs.toFixed(0)} ms / ${(peakRssBytes / (1024 * 1024)).toFixed(1)} MB`,
     t0,
   )
 }
