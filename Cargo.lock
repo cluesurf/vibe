@@ -425,6 +425,15 @@ dependencies = [
 [[package]]
 name = "chiral-4d-extrap-luscher-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "chiral-gauge-smg-4d-rust"
@@ -3647,6 +3656,13 @@ dependencies = [
 [[package]]
 name = "ym-all-scale-balaban-rust"
 version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
 
 [[package]]
 name = "ym-continuum-rust"
