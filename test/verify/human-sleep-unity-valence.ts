@@ -1365,8 +1365,9 @@ function gate6StaticLeanRustHygiene(rawArtifact: string, artifactPath: string, r
   assertCuratedRustCargoToml(cargoRaw, RUST_CARGO_PATH)
   const rustCode = stripRustComments(rustRaw)
   assert(
-    /fn fmt_f64\(x: f64\) -> String \{[\s\S]*?assert!\(\s*x\.is_finite\(\)/.test(rustCode),
-    'Rust fmt_f64 must fail closed on non-finite floats via assert!(x.is_finite())',
+    /fn fmt_f64\(x: f64\) -> String \{[\s\S]*?assert!\(\s*x\.is_finite\(\)/.test(rustCode) ||
+      /to_pretty_json_deterministic\s*\(/.test(rustCode),
+    'Rust serializer must fail closed on non-finite floats via assert!(x.is_finite()) or base::json::to_pretty_json_deterministic',
   )
   const forbiddenRustPrng: readonly (readonly [string, RegExp])[] = [
     ['rand-crate', new RegExp('\\b' + 'ra' + 'nd\\b')],

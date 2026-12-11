@@ -47,6 +47,50 @@ trait JsonReq {
     fn req_str(&self) -> &str;
 }
 
+/// Checks whether serialized JSON contains an actual negative-zero numeric token (e.g. `-0.0`),
+/// without false-matching valid negative decimals such as `-0.0123`.
+fn has_negative_zero_token(json: &str) -> bool {
+    let bytes = json.as_bytes();
+    let n = bytes.len();
+    let mut i = 0;
+    while i + 3 < n {
+        if bytes[i] == b'-' && bytes[i + 1] == b'0' && bytes[i + 2] == b'.' {
+            let prev_ok = i == 0
+                || matches!(bytes[i - 1], b':' | b' ' | b',' | b'[' | b'\n' | b'\t');
+            if prev_ok {
+                let mut j = i + 3;
+                let mut saw_zero = false;
+                while j < n && bytes[j] == b'0' {
+                    saw_zero = true;
+                    j += 1;
+                }
+                if saw_zero {
+                    let mut k = j;
+                    if k < n && (bytes[k] == b'e' || bytes[k] == b'E') {
+                        k += 1;
+                        if k < n && (bytes[k] == b'+' || bytes[k] == b'-') {
+                            k += 1;
+                        }
+                        let exp_start = k;
+                        while k < n && bytes[k] == b'0' {
+                            k += 1;
+                        }
+                        if k == exp_start || (k < n && bytes[k].is_ascii_digit()) {
+                            i += 1;
+                            continue;
+                        }
+                    }
+                    if k == n || matches!(bytes[k], b',' | b'}' | b']' | b'\n' | b' ' | b'\r') {
+                        return true;
+                    }
+                }
+            }
+        }
+        i += 1;
+    }
+    false
+}
+
 impl JsonReq for JsonVal {
     fn req(&self, key: &str) -> &JsonVal {
         self.get(key)
@@ -4029,7 +4073,7 @@ fn main() {
     let mode = if smoke { "smoke" } else { "full" };
     let json = serialize_results(mode, wall_s, &bundle, &p1, &p2, &p3, &p4, &p5);
     assert!(
-        !json.contains("-0.0"),
+        !has_negative_zero_token(&json),
         "negative zero token detected in serialized JSON"
     );
 
@@ -4307,10 +4351,13 @@ mod tests {
         assert_eq!(eta_eq, 0.0);
         let z_json = to_pretty_json_deterministic(&serde_json::json!({
             "zero": -0.0_f64,
+            "neg_small": -0.0125_f64,
             "pos": 1.25_f64,
         }))
         .unwrap();
-        assert!(!z_json.contains("-0.0"));
+        assert!(!has_negative_zero_token(&z_json));
+        assert!(has_negative_zero_token("{\"x\": -0.0}"));
+        assert!(!has_negative_zero_token("{\"x\": -0.0125}"));
         assert!(z_json.contains("\"zero\": 0.0"));
     }
 }

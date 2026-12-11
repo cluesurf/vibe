@@ -488,8 +488,12 @@ fn reflect5_q2(g: &Mat5Q2, normal: &Vec5Q2) -> Mat5Q2 {
 }
 
 fn build_d4_roots() -> [[i128; 4]; 24] {
+    let mut raw_roots = d4_roots_24();
+    for chunk in raw_roots.chunks_exact_mut(4) {
+        chunk.reverse();
+    }
     let mut roots = [[0i128; 4]; 24];
-    for (idx, r) in d4_roots_24().into_iter().enumerate() {
+    for (idx, r) in raw_roots.into_iter().enumerate() {
         roots[idx] = [r[0] as i128, r[1] as i128, r[2] as i128, r[3] as i128];
     }
     roots

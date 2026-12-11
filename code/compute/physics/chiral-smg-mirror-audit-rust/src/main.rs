@@ -1584,8 +1584,11 @@ fn eval_sigma_from_poles(poles: &LehmannPoles, omega: f64, eta: f64) -> C64 {
 
 // 12 positive roots of D_4 lattice from shared base::d4
 fn d4_positive_roots() -> Vec<[f64; 4]> {
-    d4_pos_roots_12()
-        .into_iter()
+    let mut pos = d4_pos_roots_12();
+    for pair in pos.chunks_exact_mut(2) {
+        pair.swap(0, 1);
+    }
+    pos.into_iter()
         .map(|r| [r[0] as f64, r[1] as f64, r[2] as f64, r[3] as f64])
         .collect()
 }

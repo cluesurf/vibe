@@ -281,7 +281,7 @@ fn cmat_dag(a: &[C64], n: usize) -> Vec<C64> {
 /// Returns `(vals, vecs)` where column `k` of `V` is `vecs[k * n + row]`.
 fn hermitian_jacobi(mat: &[C64], n: usize) -> (Vec<f64>, Vec<C64>) {
     let m = faer::Mat::<faer::complex_native::c64>::from_fn(n, n, |r, c| {
-        let z = mat[r * n + c];
+        let z = (mat[r * n + c] + mat[c * n + r].conj()) * 0.5;
         faer::complex_native::c64::new(z.re, z.im)
     });
     let evd = m.selfadjoint_eigendecomposition(faer::Side::Lower);

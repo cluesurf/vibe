@@ -2673,7 +2673,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
                 let mut min_e = 0.0;
                 for ie in 0..n_e_grid {
                     let d_abs = eval_det(&g4_grid_ref[ie]);
-                    if d_abs < min_det {
+                    if d_abs + 1e-12 < min_det {
                         min_det = d_abs;
                         min_e = -PI + (2.0 * PI * (ie as f64)) / (n_e_grid as f64);
                     }
@@ -2682,7 +2682,7 @@ fn run_part2(geom: &D4Geometry, wf4: &WF4Group, mode: RunMode) -> Part2Result {
                 for k in -12..=12 {
                     let e = min_e + (step * (k as f64)) / 12.0;
                     let d_abs = eval_det(&build_g4_ref(e, 0.0));
-                    if d_abs < min_det {
+                    if d_abs + 1e-12 < min_det {
                         min_det = d_abs;
                         min_e = e;
                     }

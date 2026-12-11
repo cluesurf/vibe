@@ -289,6 +289,47 @@ fn hermitian_eigen_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
     (evals, u_sorted)
 }
 
+/// Complex 3x3 SVD via `faer` (sorted ascending): returns (singular values, right singular vectors V)
+/// directly from M so V^\dagger (M^\dagger M) V = diag(s^2) without squaring condition number.
+fn right_svd_3x3(m_in: &Mat3) -> ([f64; 3], Mat3) {
+    let mut scale = 0.0_f64;
+    for r in 0..3 {
+        for c in 0..3 {
+            scale = scale.max(m_in[r][c].abs());
+        }
+    }
+    if scale <= 1e-300 {
+        return (
+            [0.0; 3],
+            [
+                [C::ONE, C::ZERO, C::ZERO],
+                [C::ZERO, C::ONE, C::ZERO],
+                [C::ZERO, C::ZERO, C::ONE],
+            ],
+        );
+    }
+    let inv_scale = 1.0 / scale;
+    let a = Mat::from_fn(3, 3, |r, c| {
+        let v = m_in[r][c] * inv_scale;
+        faer::complex_native::c64::new(v.re, v.im)
+    });
+    let svd = a.svd();
+    let s = svd.s_diagonal();
+    let v_mat = svd.v();
+    let sv_raw = [s[0].re * scale, s[1].re * scale, s[2].re * scale];
+    let mut idx = [0usize, 1, 2];
+    idx.sort_by(|&i, &j| sv_raw[i].total_cmp(&sv_raw[j]));
+    let svs = [sv_raw[idx[0]], sv_raw[idx[1]], sv_raw[idx[2]]];
+    let mut v_sorted = [[C::ZERO; 3]; 3];
+    for r in 0..3 {
+        for c in 0..3 {
+            let entry = v_mat[(r, idx[c])];
+            v_sorted[r][c] = C::new(entry.re, entry.im);
+        }
+    }
+    (svs, v_sorted)
+}
+
 /// Takagi decomposition of a complex symmetric 3x3 Majorana matrix M:
 /// Returns nonnegative singular values sorted ascending and unitary U such that
 /// U^T M U = diag(m_1, m_2, m_3) with m_i >= 0.
@@ -1263,11 +1304,10 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     let f = eval_a4_forms(tau);
     let (best_me, _) = nelder_mead(&[-0.50, 1.68], &[0.05, 0.05], iters_me, |p| {
         let me = build_me(&f, p[0], p[1]);
-        let he = mat_mul(&mat_dagger(&me), &me);
-        let (ev, _) = hermitian_eigen_3x3(&he);
-        let m1 = ev[0].max(0.0).sqrt();
-        let m2 = ev[1].max(0.0).sqrt();
-        let m3 = ev[2].max(0.0).sqrt().max(1e-30);
+        let (sv, _) = right_svd_3x3(&me);
+        let m1 = sv[0].max(0.0);
+        let m2 = sv[1].max(0.0);
+        let m3 = sv[2].max(1e-30);
         let r1 = (m1 / m3 - TARGET_ME_MTAU) / TARGET_ME_MTAU;
         let r2 = (m2 / m3 - TARGET_MMU_MTAU) / TARGET_MMU_MTAU;
         r1 * r1 + r2 * r2
@@ -1279,7 +1319,7 @@ fn fit_lepton_seesaw_at_tau(tau: C, full: bool) -> LeptonFitResult {
     // against the 5 measured neutrino observables (dm21, dm31, s12^2, s13^2, s23^2), leaving
     // measured delta_CP and unmeasured predictions (Sigma m_nu, |m_bb|) 100% OUT OF SAMPLE.
     let me = build_me(&f, a1, a2);
-    let (_, ue) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&me), &me));
+    let (_, ue) = right_svd_3x3(&me);
     let ue_dag = mat_dagger(&ue);
 
     let nu_chi2_5 = |c_a: f64, g_d: f64, g_r: f64, s_nu: f64| -> f64 {
@@ -1458,12 +1498,12 @@ fn eval_quark_obs(tau: C, p: &[f64; 6]) -> (f64, f64, f64, f64, f64, f64, f64, f
     let md_hol = build_md_quark(&f, p[3], p[4], p[5]);
     let mu = apply_kahler_row_weights(&mu_hol, tau, [2, 4, 6]);
     let md = apply_kahler_row_weights(&md_hol, tau, [6, 6, 4]);
-    let (eu, uu) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&mu), &mu));
-    let (ed, ud) = hermitian_eigen_3x3(&mat_mul(&mat_dagger(&md), &md));
-    let mu_mt = eu[0].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let mc_mt = eu[1].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let md_mb = ed[0].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
-    let ms_mb = ed[1].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
+    let (su, uu) = right_svd_3x3(&mu);
+    let (sd, ud) = right_svd_3x3(&md);
+    let mu_mt = su[0].max(0.0) / su[2].max(1e-30);
+    let mc_mt = su[1].max(0.0) / su[2].max(1e-30);
+    let md_mb = sd[0].max(0.0) / sd[2].max(1e-30);
+    let ms_mb = sd[1].max(0.0) / sd[2].max(1e-30);
     let v = mat_mul(&mat_dagger(&uu), &ud);
     let v_us = v[0][1].abs();
     let v_cb = v[1][2].abs();

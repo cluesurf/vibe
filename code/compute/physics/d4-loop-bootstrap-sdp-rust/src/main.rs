@@ -162,7 +162,10 @@ fn exact_rational_ldlt_verify(m: &[Vec<BigRat>]) -> Result<(Vec<Vec<BigRat>>, Ve
 fn d4_roots() -> &'static [[i32; 4]; 24] {
     static ROOTS: OnceLock<[[i32; 4]; 24]> = OnceLock::new();
     ROOTS.get_or_init(|| {
-        let pos = d4_pos_roots_12();
+        let mut pos = d4_pos_roots_12();
+        for pair in pos.chunks_exact_mut(2) {
+            pair.swap(0, 1);
+        }
         let mut out = [[0i32; 4]; 24];
         for (i, &r) in pos.iter().enumerate() {
             out[i] = r;
@@ -1663,7 +1666,7 @@ fn extract_exact_rational_dual_certificate(
             }
             target[i] = prob.c[i] - fy;
         }
-        // Solve (A A^T) nu = A target (weighted by equality slack) — fallback to sol.nu if singular
+        // Solve (A A^T) nu = A target (weighted by equality slack), falling back to sol.nu if singular
         let mut aat = vec![vec![0.0f64; m]; m];
         let mut at_rhs = vec![0.0f64; m];
         for r1 in 0..m {
@@ -3138,6 +3141,16 @@ fn quat_dot(a: Quat, b: Quat) -> f64 {
     a.w * b.w + a.x * b.x + a.y * b.y + a.z * b.z
 }
 
+#[inline]
+fn quat_normalize(q: Quat) -> Quat {
+    let n = q.norm_sq().sqrt();
+    if n > 1e-15 {
+        quat_scale(q, 1.0 / n)
+    } else {
+        Quat::identity()
+    }
+}
+
 fn quat_random_haar(rng: &mut Rng) -> Quat {
     loop {
         let x1 = 2.0 * rng.uniform_open() - 1.0;
@@ -3153,7 +3166,7 @@ fn quat_random_haar(rng: &mut Rng) -> Quat {
             continue;
         }
         let f = ((1.0 - s1) / s2).sqrt();
-        return Quat::new(x1, x2, x3 * f, x4 * f).normalized();
+        return quat_normalize(Quat::new(x1, x2, x3 * f, x4 * f));
     }
 }
 
@@ -3186,7 +3199,7 @@ fn sample_su2_kp(alpha: f64, rng: &mut Rng) -> Quat {
     let cos_th = 2.0 * rng.uniform_open() - 1.0;
     let sin_th = (1.0 - cos_th * cos_th).max(0.0).sqrt();
     let phi = 2.0 * PI * rng.uniform_open();
-    Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th).normalized()
+    quat_normalize(Quat::new(x0, r * sin_th * phi.cos(), r * sin_th * phi.sin(), r * cos_th))
 }
 
 struct D4Torus {
@@ -3328,7 +3341,7 @@ impl D4Torus {
                     quat_random_haar(rng)
                 } else {
                     let w = quat_scale(st.conj(), 1.0 / k);
-                    sample_su2_kp(beta * k, rng).mul(w).normalized()
+                    quat_normalize(sample_su2_kp(beta * k, rng).mul(w))
                 };
                 links[s * 12 + d] = u_new;
             }
@@ -3344,13 +3357,12 @@ impl D4Torus {
                     let w = quat_scale(st.conj(), 1.0 / k);
                     let u = links[s * 12 + d];
                     let uw = quat_dot(u, w);
-                    links[s * 12 + d] = Quat::new(
+                    links[s * 12 + d] = quat_normalize(Quat::new(
                         2.0 * uw * w.w - u.w,
                         2.0 * uw * w.x - u.x,
                         2.0 * uw * w.y - u.y,
                         2.0 * uw * w.z - u.z,
-                    )
-                    .normalized();
+                    ));
                 }
             }
         }

@@ -2981,7 +2981,7 @@ fn serialize_results(
 /// CLI options (`--mode smoke|full`, `--smoke`, `--full`, `--out`, `--data-dir`).
 #[derive(Parser, Debug)]
 struct Cli {
-    /// Execution mode (`smoke` or `full`); passed via `--mode`
+    /// Execution mode (`smoke` or `full`), passed via `--mode`
     #[arg(long, default_value = "full")]
     mode: String,
 

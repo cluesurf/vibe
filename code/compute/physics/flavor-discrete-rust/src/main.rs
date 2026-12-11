@@ -136,6 +136,47 @@ fn hermitian_eigh_3x3(h_in: &Mat3) -> ([f64; 3], Mat3) {
     (evals, u_sorted)
 }
 
+/// Exact 3x3 SVD via faer: returns (singular values sorted ascending, left singular vectors U)
+/// directly from M without squaring the condition number into M M^\dagger.
+fn left_svd_3x3(m_in: &Mat3) -> ([f64; 3], Mat3) {
+    let mut scale = 0.0_f64;
+    for r in 0..3 {
+        for c in 0..3 {
+            scale = scale.max(m_in[r][c].norm());
+        }
+    }
+    if scale <= 1e-300 {
+        return (
+            [0.0; 3],
+            [
+                [C64::ONE, C64::ZERO, C64::ZERO],
+                [C64::ZERO, C64::ONE, C64::ZERO],
+                [C64::ZERO, C64::ZERO, C64::ONE],
+            ],
+        );
+    }
+    let inv_scale = 1.0 / scale;
+    let m_mat = Mat::from_fn(3, 3, |i, j| {
+        let z = m_in[i][j] * inv_scale;
+        faer::complex_native::c64::new(z.re, z.im)
+    });
+    let svd = m_mat.svd();
+    let s_col = svd.s_diagonal();
+    let u_mat = svd.u();
+    let sv_raw = [s_col[0].re * scale, s_col[1].re * scale, s_col[2].re * scale];
+    let mut order = [0usize, 1, 2];
+    order.sort_by(|&i, &j| sv_raw[i].total_cmp(&sv_raw[j]));
+    let svs = [sv_raw[order[0]], sv_raw[order[1]], sv_raw[order[2]]];
+    let mut u_sorted = [[C64::ZERO; 3]; 3];
+    for r in 0..3 {
+        for c_idx in 0..3 {
+            let z = u_mat[(r, order[c_idx])];
+            u_sorted[r][c_idx] = C64::new(z.re, z.im);
+        }
+    }
+    (svs, u_sorted)
+}
+
 #[derive(Clone, Debug)]
 struct MixingObservables {
     mags: [[f64; 3]; 3],
@@ -457,14 +498,13 @@ fn build_asym_nni_exact(m1: f64, m2: f64, ka: f64, kb: f64) -> Option<(Mat3, f64
         [C64::new(a2, 0.0), C64::ZERO, C64::new(b1, 0.0)],
         [C64::ZERO, C64::new(b2, 0.0), C64::new(c, 0.0)],
     ];
-    let h = mat3_mul(&m, &mat3_dagger(&m));
-    let (evals, u) = hermitian_eigh_3x3(&h);
-    if evals[0] <= 0.0 || evals[1] <= 0.0 || evals[2] <= 0.0 {
+    let (svs, u) = left_svd_3x3(&m);
+    if svs[0] <= 0.0 || svs[1] <= 0.0 || svs[2] <= 0.0 {
         return None;
     }
-    let sv0 = evals[0].sqrt();
-    let sv1 = evals[1].sqrt();
-    let sv2 = evals[2].sqrt();
+    let sv0 = svs[0];
+    let sv1 = svs[1];
+    let sv2 = svs[2];
     let rel_err = ((sv0 - m1).abs() / m1)
         .max((sv1 - m2).abs() / m2)
         .max((sv2 - 1.0).abs());

@@ -14,7 +14,7 @@ use base::cli::RunArgs;
 use base::json::to_pretty_json_deterministic;
 use base::linalg::solve_linear_real;
 use clap::Parser;
-use faer::{Mat, Side};
+use faer::Mat;
 use nalgebra::DMatrix;
 use num_complex::Complex64;
 use num_traits::ToPrimitive;
@@ -1190,38 +1190,48 @@ fn add_col_d(col: &mut [C64; 2], y: [C64; 2], s: f64) {
     col[1] = col[1].add(y[0].scale(-s));
 }
 
-/// Hermitian 3x3 eigendecomposition via faer (sorted ascending).
-/// Normalizes H by max_diag before decomposition so O(10^3) couplings converge cleanly.
-fn hermitian_eigen_3x3(h: &Mat3) -> ([f64; 3], Mat3) {
-    let scale = h[0][0]
-        .re
-        .abs()
-        .max(h[1][1].re.abs())
-        .max(h[2][2].re.abs())
-        .max(1e-30);
+/// Complex 3x3 SVD via faer (sorted ascending): returns (singular values, right singular vectors V)
+/// directly from M so V^\dagger (M^\dagger M) V = diag(s^2) without squaring condition number.
+fn right_svd_3x3(m: &Mat3) -> ([f64; 3], Mat3) {
+    let mut scale = 0.0_f64;
+    for r in 0..3 {
+        for c in 0..3 {
+            scale = scale.max(m[r][c].abs());
+        }
+    }
+    if scale <= 1e-300 {
+        return (
+            [0.0; 3],
+            [
+                [C_ONE, C_ZERO, C_ZERO],
+                [C_ZERO, C_ONE, C_ZERO],
+                [C_ZERO, C_ZERO, C_ONE],
+            ],
+        );
+    }
     let inv_scale = 1.0 / scale;
     let a = Mat::from_fn(3, 3, |r, c| {
-        let v = (h[r][c] + h[c][r].conj()).scale(0.5 * inv_scale);
+        let v = m[r][c].scale(inv_scale);
         faer::complex_native::c64::new(v.re, v.im)
     });
-    let eig = a.selfadjoint_eigendecomposition(Side::Lower);
-    let s = eig.s().column_vector();
-    let u = eig.u();
+    let svd = a.svd();
+    let s = svd.s_diagonal();
+    let v_mat = svd.v();
     let mut idx = [0usize, 1, 2];
     idx.sort_by(|&i, &j| s[i].re.total_cmp(&s[j].re));
-    let evals = [
+    let svs = [
         s[idx[0]].re * scale,
         s[idx[1]].re * scale,
         s[idx[2]].re * scale,
     ];
-    let mut u_sorted = mat3_zero();
+    let mut v_sorted = mat3_zero();
     for r in 0..3 {
         for c in 0..3 {
-            let v = u[(r, idx[c])];
-            u_sorted[r][c] = C64::new(v.re, v.im);
+            let entry = v_mat[(r, idx[c])];
+            v_sorted[r][c] = C64::new(entry.re, entry.im);
         }
     }
-    (evals, u_sorted)
+    (svs, v_sorted)
 }
 
 fn apply_kahler_2t(m_hol: &Mat3, tau: C64, k_rc_d: f64, k_q_d: f64) -> Mat3 {
@@ -1450,12 +1460,12 @@ fn eval_quark_pair(
     let hd = mat3_mul(&mat3_dagger(&md), &md);
     let comm = mat3_sub(&mat3_mul(&hu, &hd), &mat3_mul(&hd, &hu));
     let comm_det_abs = mat3_det(&comm).abs();
-    let (eu, uu) = hermitian_eigen_3x3(&hu);
-    let (ed, ud) = hermitian_eigen_3x3(&hd);
-    let mu_mt = eu[0].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let mc_mt = eu[1].max(0.0).sqrt() / eu[2].max(1e-30).sqrt();
-    let md_mb = ed[0].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
-    let ms_mb = ed[1].max(0.0).sqrt() / ed[2].max(1e-30).sqrt();
+    let (su, uu) = right_svd_3x3(&mu);
+    let (sd, ud) = right_svd_3x3(&md);
+    let mu_mt = su[0].max(0.0) / su[2].max(1e-30);
+    let mc_mt = su[1].max(0.0) / su[2].max(1e-30);
+    let md_mb = sd[0].max(0.0) / sd[2].max(1e-30);
+    let ms_mb = sd[1].max(0.0) / sd[2].max(1e-30);
     let v = mat3_mul(&mat3_dagger(&uu), &ud);
     let v_us = v[0][1].abs();
     let v_cb = v[1][2].abs();

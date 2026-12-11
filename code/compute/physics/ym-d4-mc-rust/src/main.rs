@@ -103,7 +103,8 @@ impl QuatExt for Quat {
     fn normalize(self) -> Self {
         let n = self.norm_sq().sqrt();
         if n > 1e-15 {
-            Self::new(self.w / n, self.x / n, self.y / n, self.z / n)
+            let inv = 1.0 / n;
+            Self::new(self.w * inv, self.x * inv, self.y * inv, self.z * inv)
         } else {
             Self::identity()
         }

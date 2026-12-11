@@ -240,7 +240,6 @@ fn solve_lowest_eigenstates(
         apply_hamiltonian(kind, ng, h, v_eff, &x_init[i], &mut hx[i]);
     }
     let mut p_vecs: Vec<Vec<f64>> = Vec::new();
-    let mut hp_vecs: Vec<Vec<f64>> = Vec::new();
     let mut evals = vec![0.0; m];
 
     for _iter in 0..max_iters {
@@ -302,13 +301,11 @@ fn solve_lowest_eigenstates(
         // Append previous conjugate directions P
         for idx_p in 0..p_vecs.len() {
             let mut p = p_vecs[idx_p].clone();
-            let mut hp = hp_vecs[idx_p].clone();
             for _pass in 0..2 {
-                for (q, hq) in q_basis.iter().zip(hq_basis.iter()) {
+                for q in &q_basis {
                     let d = dot(q, &p);
                     for k in 0..n {
                         p[k] -= d * q[k];
-                        hp[k] -= d * hq[k];
                     }
                 }
             }
@@ -316,8 +313,9 @@ fn solve_lowest_eigenstates(
             if pn > 1e-10 {
                 for k in 0..n {
                     p[k] /= pn;
-                    hp[k] /= pn;
                 }
+                let mut hp = vec![0.0; n];
+                apply_hamiltonian(kind, ng, h, v_eff, &p, &mut hp);
                 q_basis.push(p);
                 hq_basis.push(hp);
             }
@@ -337,12 +335,10 @@ fn solve_lowest_eigenstates(
         let mut x_new = vec![vec![0.0; n]; m];
         let mut hx_new = vec![vec![0.0; n]; m];
         let mut p_new = Vec::with_capacity(m);
-        let mut hp_new = Vec::with_capacity(m);
 
         for j in 0..m {
             evals[j] = sub_evals[j];
             let mut pj = vec![0.0; n];
-            let mut hpj = vec![0.0; n];
             for r in 0..k_sub {
                 let coeff = sub_evecs[r * k_sub + j];
                 if coeff.abs() < 1e-16 {
@@ -355,7 +351,6 @@ fn solve_lowest_eigenstates(
                 if r >= m {
                     for s in 0..n {
                         pj[s] += coeff * q_basis[r][s];
-                        hpj[s] += coeff * hq_basis[r][s];
                     }
                 }
             }
@@ -363,10 +358,8 @@ fn solve_lowest_eigenstates(
             if pnorm > 1e-11 {
                 for s in 0..n {
                     pj[s] /= pnorm;
-                    hpj[s] /= pnorm;
                 }
                 p_new.push(pj);
-                hp_new.push(hpj);
             }
         }
         for j in 0..m {
@@ -374,7 +367,6 @@ fn solve_lowest_eigenstates(
             hx[j] = hx_new[j].clone();
         }
         p_vecs = p_new;
-        hp_vecs = hp_new;
     }
 
     // Final residual check

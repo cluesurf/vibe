@@ -2374,6 +2374,7 @@ struct DetSignAuditRow {
     avg_phase_abs: f64,
     negative_real_count: usize,
     max_schur_vs_dense_err: f64,
+    #[serde(rename = "maxDetMdagMRelErr")]
     max_det_mdagm_rel_err: f64,
     max_pfaffian_sq_rel_err: f64,
     min_pfaffian_cos_phase: f64,

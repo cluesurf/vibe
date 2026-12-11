@@ -311,8 +311,12 @@ fn euclidean_gammas() -> ([MatC; 4], MatC) {
 }
 
 fn d4_positive_roots() -> [[f64; 4]; 12] {
+    let mut pos = d4_pos_roots_12();
+    for pair in pos.chunks_exact_mut(2) {
+        pair.swap(0, 1);
+    }
     let mut roots = [[0.0_f64; 4]; 12];
-    for (idx, r) in d4_pos_roots_12().into_iter().enumerate() {
+    for (idx, r) in pos.into_iter().enumerate() {
         roots[idx] = [r[0] as f64, r[1] as f64, r[2] as f64, r[3] as f64];
     }
     roots

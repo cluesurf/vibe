@@ -814,7 +814,11 @@ fn build_cayley_coin(adj: &[[f64; 24]; 24], alpha: f64) -> Vec<C64> {
 }
 
 fn build_d4_geometry() -> D4Geometry {
-    let roots: [[i32; 4]; 24] = d4_roots_24().try_into().expect("24 D4 roots");
+    let mut raw_roots = d4_roots_24();
+    for chunk in raw_roots.chunks_exact_mut(4) {
+        chunk.reverse();
+    }
+    let roots: [[i32; 4]; 24] = raw_roots.try_into().expect("24 D4 roots");
 
     let mut opp = [0usize; 24];
     let mut adj = [[0.0_f64; 24]; 24];
