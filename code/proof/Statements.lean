@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,875` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,877` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3122,16 +3122,18 @@ private def manifest_HurwitzPrimeOrbitDecomposition : List Unit := [
   checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_anti_numerology_scope_and_hyperbolic_boundary)
 ]
 
-/-- `Vibe.ReversibleSelfVeilingAgency` (5 headline theorems). -/
+/-- `Vibe.ReversibleSelfVeilingAgency` (7 headline theorems). -/
 private def manifest_ReversibleSelfVeilingAgency : List Unit := [
   checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion),
   checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed),
   checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing),
   checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump),
-  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary)
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence)
 ]
 
-/-- Complete `1,875`-theorem manifest aggregator summing ALL `310` active theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `1,877`-theorem manifest aggregator summing ALL `310` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +

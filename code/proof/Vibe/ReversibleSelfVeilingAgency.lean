@@ -14,29 +14,30 @@ import Mathlib.Tactic.FinCases
 /-!
 # Vibe Theory: Reversible Epistemic Partitioning and Two-Level Deterministic Agency
 
-Scope: Five constructive theorems formalizing Architecture VI (reversible epistemic partitioning):
+Scope: Seven constructive theorems formalizing Architecture VI (reversible epistemic partitioning):
 (1) exact mask-selected swap involution `veilSwap` on a 24-port `D_4` active/basket register with
-bijectivity, exact conservation of signed charge, squared `ell^2` norm, and 4D `D_4` momentum, and
-exact lossless reunion after a local active-only epoch update;
-(2) exact causal interventional separation between live local steering and sealed pre-recorded
-playback sharing identical baseline actions and identical pre-decision uncertainty;
-(3) exact universal pure-outcome dominance (`lambda = 0, cost = 0`) over all restricted policies
-on a 4-leg binary tide ensemble, exact zero-cost last-moment timing, and strict competence loss
-under post-decision concealment;
-(4) exact `(m, h)` evolutionary local optimum traps on `Fin 5 x Fin 5` escaped only by a
-coordinated two-parameter jump to the interior self-veiled global optimum;
-(5) non-leaking two-level commitment paired with a two-model counterexample proving postulate
-independence from libertarian indeterminism, subjective personal continuity, and `AxiomE`.
+bijectivity, exact charge/norm/4D-momentum conservation, and lossless reunion;
+(2) exact causal interventional separation between live steering and sealed pre-recorded playback;
+(3) universal pure-outcome dominance (`lambda = 0, cost = 0`), zero-cost last-moment timing, and
+strict competence loss under post-decision concealment;
+(4) exact `(m, h)` evolutionary local optimum traps escaped only by coordinated two-parameter jumps;
+(5) non-leaking two-level commitment paired with a two-model postulate-independence counterexample;
+(6) finite-speed Lieb-Robinson latency veil (`T_decision < 2 * d_ret < T_epoch`) and exponential
+`18^D` hyperbolic parallel branch supply on `{3,4,3,4}`;
+(7) interior peak of experienced openness `C * U * A * S` over primitive and hyper-predictive
+endpoints plus zero-memory (`m = 0`) character persistence across hidden episodic histories.
 
 Does not prove: Libertarian indeterminism, derivation of subjective personal continuity across
 reunion, psychophysical presence of felt qualia (`AxiomE`), or continuum neural dynamics.
 
-Five public headline theorems:
+Seven public headline theorems:
 1. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion`
 2. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed`
 3. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing`
 4. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump`
 5. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary`
+6. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches`
+7. `Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence`
 -/
 
 set_option autoImplicit false
@@ -579,7 +580,149 @@ theorem thm_rsva_functional_two_level_agency_and_scope_boundary :
   · intro mask s
     exact ⟨rfl, veilSwap_involutive mask s⟩
   · intro _
-    decide
+    simp [interpretationContinuous, interpretationDiscontinuous]
+
+/-! ## Section 6: Finite-Speed Lieb-Robinson Latency Veil and Hyperbolic Branch Supply -/
+
+/-- Round-trip retrieval latency `2 * dRet` at unit Lieb-Robinson speed (`v_LR = 1` cell per beat)
+    for archived bulk knowledge stored at radial graph distance `dRet` from the local shell. -/
+def roundTripLatency (dRet : ℕ) : ℕ :=
+  2 * dRet
+
+/-- Finite-speed latency veil condition: local deliberation completes strictly before archived bulk
+    information can return (`tDecision < 2 * dRet`), while lossless retrieval still finishes
+    strictly inside the epoch (`2 * dRet < tEpoch`). -/
+def isLatencyVeil (tDecision dRet tEpoch : ℕ) : Prop :=
+  tDecision < roundTripLatency dRet ∧ roundTripLatency dRet < tEpoch
+
+/-- Exponential parallel branch capacity floor `18 ^ D` at radial depth `D` in `{3,4,3,4}`. -/
+def hyperbolicBranchFloor (D : ℕ) : ℕ :=
+  18 ^ D
+
+private theorem latencyVeil_blocks_preDecision
+    (tDecision dRet tEpoch : ℕ) (hv : isLatencyVeil tDecision dRet tEpoch) :
+    (∀ k : ℕ, k ≤ tDecision → k < roundTripLatency dRet) ∧
+    roundTripLatency dRet < tEpoch := by
+  rcases hv with ⟨hDec, hEp⟩
+  refine ⟨?_, hEp⟩
+  intro k hk
+  omega
+
+private theorem roundTripLatency_strictMono (d1 d2 : ℕ) (h : d1 < d2) :
+    roundTripLatency d1 < roundTripLatency d2 := by
+  unfold roundTripLatency
+  omega
+
+private theorem hyperbolicBranchFloor_strictMono (D : ℕ) :
+    18 ^ D < 18 ^ (D + 1) := by
+  have hPos : 0 < 18 ^ D := Nat.pow_pos (by decide)
+  rw [Nat.pow_succ]
+  omega
+
+/-- Theorem 6 (Finite-Speed Lieb-Robinson Latency Veil and Hyperbolic Parallel Branch Capacity):
+    1. Whenever `isLatencyVeil tDecision dRet tEpoch` holds, every step `k ≤ tDecision` satisfies
+       `k < roundTripLatency dRet` (causally preventing archived bulk knowledge from returning
+       before the decision deadline without erasing any bit) while retrieval still completes
+       strictly inside the epoch (`roundTripLatency dRet < tEpoch`).
+    2. Concrete witness `isLatencyVeil 5 4 20` (`5 < 8 < 20`) and strict monotonicity of round-trip
+       latency in radial storage distance `dRet`.
+    3. On `{3,4,3,4}`, the parallel branch capacity floor `18 ^ D` increases strictly at every
+       radial depth `D` with exact values `18`, `324`, and `5832` at depths `1`, `2`, and `3`. -/
+theorem thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches :
+    (∀ (tDecision dRet tEpoch : ℕ), isLatencyVeil tDecision dRet tEpoch →
+      (∀ k : ℕ, k ≤ tDecision → k < roundTripLatency dRet) ∧
+      roundTripLatency dRet < tEpoch) ∧
+    (isLatencyVeil 5 4 20 ∧
+      ∀ d1 d2 : ℕ, d1 < d2 → roundTripLatency d1 < roundTripLatency d2) ∧
+    ((∀ D : ℕ, 18 ^ D < 18 ^ (D + 1)) ∧
+      hyperbolicBranchFloor 1 = 18 ∧
+      hyperbolicBranchFloor 2 = 324 ∧
+      hyperbolicBranchFloor 3 = 5832) := by
+  refine ⟨latencyVeil_blocks_preDecision, ⟨⟨by decide, by decide⟩, roundTripLatency_strictMono⟩,
+    ⟨hyperbolicBranchFloor_strictMono, by decide, by decide, by decide⟩⟩
+
+/-! ## Section 7: Experienced Openness Interior Peak and Zero-Memory Character Persistence -/
+
+/-- Exact integer-scaled experienced openness `C * U * A * S` (percent scale `0..100` per factor,
+    denominator `10^8`) combining reasoning capacity `C`, pre-decision uncertainty `U`, local
+    autonomy `A`, and lived stakes `S`. -/
+def experiencedOpenness (C U A S : ℕ) : ℕ :=
+  C * U * A * S
+
+/-- Zero-memory (`m = 0`) local character policy receiving only the immediate local cue and an
+    embedded disposition (`0 = cautious`, `1 = cue-responsive`, `2 = bold`) with no episodic
+    history or advance forecast. -/
+def characterPolicy (localCue : Bool) (disposition : Fin 3) : Bool :=
+  match disposition.val with
+  | 0 => false
+  | 1 => localCue
+  | _ => true
+
+/-- Zero-memory policy evaluation in an explicit hidden episodic history `hist : Fin 8`. -/
+def evalZeroMemoryPolicy (_hist : Fin 8) (cue : Bool) (v : Fin 3) : Bool :=
+  characterPolicy cue v
+
+private theorem experiencedOpenness_boundary_collapse (C U A S : ℕ) :
+    experiencedOpenness 0 U A S = 0 ∧
+    experiencedOpenness C 0 A S = 0 ∧
+    experiencedOpenness C U 0 S = 0 ∧
+    experiencedOpenness C U A 0 = 0 := by
+  unfold experiencedOpenness
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · rw [Nat.zero_mul, Nat.zero_mul, Nat.zero_mul]
+  · rw [Nat.mul_zero, Nat.zero_mul, Nat.zero_mul]
+  · rw [Nat.mul_zero, Nat.zero_mul]
+  · rw [Nat.mul_zero]
+
+private theorem evalZeroMemoryPolicy_distinct_dispositions :
+    ∀ (h : Fin 8) (v1 v2 : Fin 3), v1 ≠ v2 →
+      ∃ cue : Bool, evalZeroMemoryPolicy h cue v1 ≠ evalZeroMemoryPolicy h cue v2 := by
+  intro _ v1 v2 hne
+  fin_cases v1 <;> fin_cases v2
+  · exact absurd rfl hne
+  · exact ⟨true, fun hEq => by change false = true at hEq; cases hEq⟩
+  · exact ⟨true, fun hEq => by change false = true at hEq; cases hEq⟩
+  · exact ⟨true, fun hEq => by change true = false at hEq; cases hEq⟩
+  · exact absurd rfl hne
+  · exact ⟨false, fun hEq => by change false = true at hEq; cases hEq⟩
+  · exact ⟨true, fun hEq => by change true = false at hEq; cases hEq⟩
+  · exact ⟨false, fun hEq => by change true = false at hEq; cases hEq⟩
+  · exact absurd rfl hne
+
+/-- Theorem 7 (Experienced Openness Interior Peak and Zero-Memory Character Persistence):
+    1. Boundary collapse: setting any single factor (`C`, `U`, `A`, or `S`) to zero collapses
+       `experiencedOpenness` identically to `0`.
+    2. Strict interior dominance: the self-veiled interior regime `(90, 85, 95, 95)` attains
+       `69041250`, strictly exceeding both the primitive low-reasoning endpoint `(5, 99, 20, 90)`
+       (`891000`) and the hyper-predictive omniscient endpoint `(100, 1, 99, 90)` (`891000`) by
+       more than `77x` (`69041250 > 77 * 891000`).
+    3. Zero-memory (`m = 0`) character persistence: `evalZeroMemoryPolicy` is strictly invariant
+       across all hidden episodic histories `h1 h2 : Fin 8`, yet distinct embedded dispositions
+       `v1 ≠ v2` (including witness `0` vs `2`) produce distinct observable actions on witness cues. -/
+theorem thm_rsva_experienced_openness_interior_peak_and_character_persistence :
+    (∀ C U A S : ℕ,
+      experiencedOpenness 0 U A S = 0 ∧
+      experiencedOpenness C 0 A S = 0 ∧
+      experiencedOpenness C U 0 S = 0 ∧
+      experiencedOpenness C U A 0 = 0) ∧
+    (experiencedOpenness 90 85 95 95 = 69041250 ∧
+      experiencedOpenness 5 99 20 90 = 891000 ∧
+      experiencedOpenness 100 1 99 90 = 891000 ∧
+      experiencedOpenness 5 99 20 90 < experiencedOpenness 90 85 95 95 ∧
+      experiencedOpenness 100 1 99 90 < experiencedOpenness 90 85 95 95 ∧
+      77 * experiencedOpenness 5 99 20 90 < experiencedOpenness 90 85 95 95 ∧
+      77 * experiencedOpenness 100 1 99 90 < experiencedOpenness 90 85 95 95) ∧
+    ((∀ (h1 h2 : Fin 8) (cue : Bool) (v : Fin 3),
+        evalZeroMemoryPolicy h1 cue v = evalZeroMemoryPolicy h2 cue v) ∧
+      (∀ h : Fin 8, ∃ cue : Bool,
+        evalZeroMemoryPolicy h cue 0 ≠ evalZeroMemoryPolicy h cue 2) ∧
+      (∀ (h : Fin 8) (v1 v2 : Fin 3), v1 ≠ v2 →
+        ∃ cue : Bool, evalZeroMemoryPolicy h cue v1 ≠ evalZeroMemoryPolicy h cue v2)) := by
+  refine ⟨experiencedOpenness_boundary_collapse,
+    ⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩,
+    ⟨fun _ _ _ _ => rfl,
+     fun _ => ⟨true, fun hEq => by change false = true at hEq; cases hEq⟩,
+     evalZeroMemoryPolicy_distinct_dispositions⟩⟩
 
 end ReversibleSelfVeilingAgency
 end Vibe

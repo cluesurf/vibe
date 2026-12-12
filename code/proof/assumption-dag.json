@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 338,
-  "leanModuleCount": 252,
+  "moduleCount": 339,
+  "leanModuleCount": 253,
   "theoremCount": 1870,
   "maxDepth": 12,
   "allowedAxioms": [
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 169,
+    "frontier_boundary": 170,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -310,6 +310,7 @@
     "Vibe.ReversibleBijectiveDBAndAscLog",
     "Vibe.ReversibleFluidicAndHoneycombPulseComputer",
     "Vibe.ReversibleInteractionNets3434",
+    "Vibe.ReversibleSelfVeilingAgency",
     "Vibe.Rule",
     "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
     "Vibe.SchurGap",
@@ -7683,6 +7684,24 @@
         "Vibe.LatticeQuantizationAndHyperbolicCrypto",
         "Vibe.RACGCartierFoataBijectionAndCensus",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "file": "Vibe/ReversibleSelfVeilingAgency.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
       ]
     },
     {

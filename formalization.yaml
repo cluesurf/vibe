@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    339 active Lean 4.35.0 DAG modules (1,875 audited headline theorems across 310 manifest
+    339 active Lean 4.35.0 DAG modules (1,877 audited headline theorems across 310 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -447,5 +447,13 @@ alignment:
       status: "proved"
     - source: "Non-Leaking Two-Level Commitment and Postulate Independence Scope Boundary"
       lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Finite-Speed Lieb-Robinson Latency Veil and Exponential 18^D Hyperbolic Parallel Branches"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Experienced Openness C*U*A*S Interior Peak and Zero-Memory Character Persistence"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence"
       module: "Vibe.ReversibleSelfVeilingAgency"
       status: "proved"

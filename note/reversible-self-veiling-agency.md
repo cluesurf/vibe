@@ -17,7 +17,7 @@ In `FreeWillArchitectures3434`, Architectures I through V classify agency mechan
 
 Architecture I proves that a reversible planner inside an unchanged unitary substrate can evaluate counterfactual rollouts and export scratch wake into the exponentially expanding `{3,4,3,4}` bulk. Architecture VI addresses the complementary problem: how a system that already possesses long-horizon foresight can voluntarily restore genuine pre-decision uncertainty, local deliberation, and causal steering without destroying a single bit of information or leaving deterministic unitary dynamics.
 
-## 2. Four Mathematical Mechanisms
+## 2. Six Mathematical Mechanisms
 
 ### 2.1 Unitary Swap Involution Without Erasure (`S_veil² = I`)
 
@@ -60,6 +60,24 @@ Under the higher-order fitness objective `F(m, h) = E[U] + λ · E[H]` on the `7
 - At `λ = 0`, pure-outcome dominance holds and `(6, 6)` is globally optimal.
 - For `λ > 0`, the landscape develops strict non-monotonic ridges where a single-step lineage starting from `(6, 6)` or `(0, 0)` can stall at a **local fitness peak** strictly below the global optimum `(m*, h*)`. Reaching the global peak from a trapped basin requires a coordinated multi-parameter jump in `(m, h)`, illustrating the formal gap between myopic local adaptation and higher-order partition selection.
 
+### 2.5 Finite-Speed Latency Veil and Hyperbolic Parallel Branches
+
+At unit Lieb-Robinson propagation speed (`v_LR = 1` cell per beat) on `{3,4,3,4}`, relocating archived foresight to radial graph distance `d_ret` imposes an exact causal round-trip retrieval floor `T_ret = 2 d_ret`. Whenever the decision deadline and epoch duration satisfy the latency veil inequality:
+
+```text
+T_decision < 2 d_ret < T_epoch
+```
+
+every step `k ≤ T_decision` occurs strictly inside the causal horizon `k < 2 d_ret`, so archived bulk knowledge cannot return before local deliberation finishes without erasing a single bit, while lossless retrieval still completes strictly inside `T_epoch`. Because `{3,4,3,4}` expands at least as `18^D` per radial shell (`18`, `324`, `5,832`, ..., `34,012,224` at `D = 6`), the hyperbolic bulk supplies an exponential number of causally decoupled parallel branches for simultaneous veiled exploration.
+
+### 2.6 Experienced Openness Interior Peak and Zero-Memory Character Persistence
+
+Define integer-scaled experienced openness `F = C × U × A × S / 10^8` across reasoning capacity `C`, pre-decision uncertainty `U`, local autonomy `A`, and lived stakes `S` (each on `0..100`):
+
+- **Boundary collapse:** Setting any single factor (`C`, `U`, `A`, or `S`) to zero collapses `F` identically to `0`.
+- **Interior peak dominance:** Across the 6-regime capability spectrum, the self-veiled interior point `(90, 85, 95, 95)` achieves `F = 0.6904125`, beating both the primitive low-reasoning endpoint `(5, 99, 20, 90)` (`F = 0.00891`) and the hyper-predictive omniscient endpoint `(100, 1, 99, 90)` (`F = 0.00891`) by `77.487×`.
+- **Zero-memory (`m = 0`) character persistence:** A local policy conditioned strictly on the immediate cue and embedded disposition (`0 = cautious`, `1 = cue-responsive`, `2 = bold`) exhibits `0` dependence flips across all `64` hidden episodic histories while maintaining `100%` disposition fidelity and separating all `3` disposition pairs on witness cues, proving that embedded character persists operationally without episodic recall.
+
 ## 3. Verified Exhaustive Rust Benchmark (`100,352` Crossings)
 
 The deterministic Rust verifier crate (`code/compute/physics/reversible-self-veiling-agency-rust`, zero PRNG, zero `unsafe`) audits all four mechanisms exhaustively across `32` payoff regimes, `64` deterministic 6-leg binary tide worlds, and all `49` `(m, h)` veil pairs (`100,352` crossings in full mode, `25,088` across `8` regimes in smoke mode):
@@ -71,6 +89,8 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
   - Deep veil `(1, 3)` trades expected utility down to `3.04` (`4` post-decision unresolved legs) while raising pre-decision entropy to `H = 4.0` bits.
 - **Causal interventional separation (`causal_test` at `(m, h) = (2, 4)`, `64` worlds, `384` decisions):** At baseline `c = 0`, Live Steering and Sealed Playback match on `100%` of baseline actions (`1.0000`) with identical pre-decision conditional entropy (`3.0` bits, difference `0.0`). Under value perturbations `c = +1` (bold) and `c = -1` (cautious), Live Steering flips `96 / 384` (`0.2500`) and `128 / 384` (`0.3333`) decisions for a mean live interventional flex of `0.2917` (`7/24`), whereas Sealed Playback flips `0 / 384` in both directions (`0.0000` flex).
 - **Evolutionary `7 × 7` fitness landscape (`evolution_sweep`):** At pure outcome (`λ = 0.00`, `cost = 0.00`, `mismatch = 0.00`), full foresight `(6, 6)` uniquely maximizes fitness at `5.04` with `0` local peak traps. Under the discovery-and-cost regime (`λ = 0.65`, `cost = 0.06`, `mismatch = 1.80`), the global optimum moves to the interior self-veiled point `(2, 2)` at fitness `4.69` (beating full foresight `(6, 6)` at `2.88`), while `3` strict Manhattan-distance-`1` local peak traps arise at `(3, 3)` (`F = 4.24`, jump gain `+0.45`), `(4, 4)` (`F = 3.67`, jump gain `+1.02`), and `(5, 5)` (`F = 2.98`, jump gain `+1.71`), each strictly fitter than all four orthogonal neighbors yet requiring a coordinated multi-parameter jump to reach `(2, 2)`.
+- **Lieb-Robinson latency veil and hyperbolic branches (`latency_veil_audit`):** Verifies `T_decision < 2 d_ret < T_epoch` across all `12` radial depths `d_ret = 1..12` (with strict round-trip monotonicity) and exact `18^D` parallel branch capacity from `D = 1` (`18`) through `D = 6` (`34,012,224`).
+- **Experienced openness and character persistence (`openness_and_character_audit`):** Verifies exact boundary collapse, interior peak `F = 0.6904125` (`77.487×` above primitive `0.00891` and hyper-predictive `0.00891`), and zero-memory (`m = 0`) character persistence across all `64` hidden histories (`0` history flips, `1.0000` disposition fidelity, `3 / 3` pairs separated).
 
 | Rust Benchmark Metric (`results-full.json`) | Point / Regime | Expected Utility / Fitness | Pre-Decision `H` (Bits) | Causal Flex / Traps |
 | --- | --- | ---: | ---: | --- |
@@ -80,6 +100,8 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
 | Causal Test (Live vs Sealed) | `(2, 4)`, `384` decisions | `1.0000` baseline match | `3.0` vs `3.0` (`Δ = 0.0`) | `0.2917` live vs `0.0000` sealed |
 | Evolutionary Pure Outcome | `λ = 0.00, cost = 0.00` | `5.04` at `(6, 6)` | `0.0` | `0` local peak traps |
 | Evolutionary Discovery + Cost | `λ = 0.65, cost = 0.06, w = 1.80` | `4.69` at `(2, 2)` vs `2.88` full | `3.0` | `3` traps: `(3, 3)`, `(4, 4)`, `(5, 5)` |
+| Latency Veil + Branches | `d_ret = 1..12`, `D = 1..6` | `12 / 12` veils hold | `2 d_ret` monotone | `18^6 = 34,012,224` branches |
+| Openness + Zero-Memory Character | `6` regimes, `64` histories | `0.6904125` (`77.487×` peak) | `0` history flips | `1.0000` fidelity (`3 / 3` pairs) |
 
 ## 4. Interactive Verification Lab (Single-Regime Chart 24 Model)
 

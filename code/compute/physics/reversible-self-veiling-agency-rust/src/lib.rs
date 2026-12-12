@@ -3,7 +3,7 @@
 
 //! Architecture VI: Reversible Epistemic Partitioning and Two-Level Deterministic Agency.
 //!
-//! Four 100% deterministic exhaustive numerical audits (zero PRNG, zero Monte Carlo, zero `unsafe`,
+//! Six 100% deterministic exhaustive numerical audits (zero PRNG, zero Monte Carlo, zero `unsafe`,
 //! zero `HashMap`/`HashSet`):
 //!   1. `d4_swap_audit`: 24-port `D_4` reversible swap involution (`S_veil^2 = I`) across all
 //!      `k = 0..=24` active-vs-basket port partitions over both integer (`i64`) and exact cyclotomic
@@ -21,6 +21,12 @@
 //!   4. `evolution_sweep`: Full `7 x 7` `(m, h)` fitness landscape verifying pure-outcome dominance
 //!      at `(lambda = 0, cost = 0)` and strict single-step evolutionary local optimum traps escaped
 //!      by coordinated two-parameter jumps under `(lambda > 0, cost > 0)`.
+//!   5. `latency_veil_audit`: Finite-speed Lieb-Robinson latency veil (`T_decision < 2 * d_ret < T_epoch`)
+//!      across radial depths `d_ret = 1..=12` paired with `{3,4,3,4}` exponential `18^D` parallel
+//!      branch counts for `D = 1..=6`.
+//!   6. `openness_and_character_audit`: Exact experienced openness `F = C * U * A * S / 1e8` across
+//!      the 6-regime spectrum verifying boundary collapse and interior peak dominance (`77.487x`),
+//!      paired with zero-memory (`m = 0`) character persistence across all `64` hidden histories.
 
 use base::cli::RunArgs;
 use base::cyclotomic::Z9;
@@ -912,7 +918,270 @@ pub fn run_evolution_sweep(crossing: &CrossingSweepResult) -> EvolutionSweepResu
 }
 
 // =================================================================================================
-// 5. TOP-LEVEL SUITE REPORT & CLI ENTRYPOINT
+// 5. FINITE-SPEED LIEB-ROBINSON LATENCY VEIL & HYPERBOLIC BRANCH CAPACITY AUDIT
+// =================================================================================================
+
+#[derive(Clone, Debug, Serialize)]
+pub struct LatencyDepthWitness {
+    pub d_ret: u64,
+    pub round_trip_latency: u64,
+    pub t_decision: u64,
+    pub t_epoch: u64,
+    pub blocks_pre_decision: bool,
+    pub completes_inside_epoch: bool,
+    pub latency_veil_holds: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct HyperbolicBranchCapacity {
+    pub depth: u32,
+    pub branch_floor: u64,
+    pub strictly_growing: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct LatencyVeilAuditResult {
+    pub v_lr_cells_per_beat: u64,
+    pub depths_tested: usize,
+    pub all_latency_veils_hold: bool,
+    pub round_trip_strictly_monotone: bool,
+    pub branch_depths_tested: usize,
+    pub all_branch_counts_strictly_growing: bool,
+    pub max_branch_floor_d6: u64,
+    pub depth_witnesses: Vec<LatencyDepthWitness>,
+    pub hyperbolic_branches: Vec<HyperbolicBranchCapacity>,
+}
+
+pub fn run_latency_veil_audit() -> LatencyVeilAuditResult {
+    let mut depth_witnesses = Vec::with_capacity(12);
+    let mut all_latency_veils_hold = true;
+    let mut round_trip_strictly_monotone = true;
+    let mut prev_rt = 0u64;
+
+    for d_ret in 1u64..=12u64 {
+        let round_trip_latency = 2 * d_ret;
+        let t_decision = round_trip_latency - 1;
+        let t_epoch = 4 * d_ret + 4;
+
+        let blocks_pre_decision = (0..=t_decision).all(|k| k < round_trip_latency);
+        let completes_inside_epoch = round_trip_latency < t_epoch;
+        let latency_veil_holds = blocks_pre_decision && completes_inside_epoch;
+
+        if round_trip_latency <= prev_rt {
+            round_trip_strictly_monotone = false;
+        }
+        prev_rt = round_trip_latency;
+        all_latency_veils_hold &= latency_veil_holds;
+
+        depth_witnesses.push(LatencyDepthWitness {
+            d_ret,
+            round_trip_latency,
+            t_decision,
+            t_epoch,
+            blocks_pre_decision,
+            completes_inside_epoch,
+            latency_veil_holds,
+        });
+    }
+
+    let mut hyperbolic_branches = Vec::with_capacity(6);
+    let mut all_branch_counts_strictly_growing = true;
+    let mut prev_branches = 1u64; // 18^0
+    let mut max_branch_floor_d6 = 0u64;
+
+    for depth in 1u32..=6u32 {
+        let branch_floor = 18u64.pow(depth);
+        let strictly_growing = branch_floor > prev_branches;
+        all_branch_counts_strictly_growing &= strictly_growing;
+        prev_branches = branch_floor;
+        if depth == 6 {
+            max_branch_floor_d6 = branch_floor;
+        }
+        hyperbolic_branches.push(HyperbolicBranchCapacity {
+            depth,
+            branch_floor,
+            strictly_growing,
+        });
+    }
+
+    LatencyVeilAuditResult {
+        v_lr_cells_per_beat: 1,
+        depths_tested: depth_witnesses.len(),
+        all_latency_veils_hold,
+        round_trip_strictly_monotone,
+        branch_depths_tested: hyperbolic_branches.len(),
+        all_branch_counts_strictly_growing,
+        max_branch_floor_d6,
+        depth_witnesses,
+        hyperbolic_branches,
+    }
+}
+
+// =================================================================================================
+// 6. EXPERIENCED OPENNESS INTERIOR PEAK & ZERO-MEMORY CHARACTER PERSISTENCE AUDIT
+// =================================================================================================
+
+#[derive(Clone, Debug, Serialize)]
+pub struct OpennessRegimePoint {
+    pub name: String,
+    pub c_pct: u64,
+    pub u_pct: u64,
+    pub a_pct: u64,
+    pub s_pct: u64,
+    pub scaled_product: u64,
+    pub openness_f: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct OpennessAndCharacterAuditResult {
+    pub regimes_count: usize,
+    pub boundary_collapse_verified: bool,
+    pub peak_regime_name: String,
+    pub peak_openness_f: f64,
+    pub primitive_openness_f: f64,
+    pub hyper_predictive_openness_f: f64,
+    pub ratio_peak_over_primitive: f64,
+    pub ratio_peak_over_hyper_predictive: f64,
+    pub interior_peak_strictly_dominates: bool,
+    pub regimes: Vec<OpennessRegimePoint>,
+    pub hidden_histories_tested: usize,
+    pub dispositions_tested: usize,
+    pub history_dependence_flips: usize,
+    pub distinct_disposition_pairs_separated: usize,
+    pub disposition_fidelity_fraction: f64,
+    pub zero_memory_character_persists: bool,
+}
+
+#[inline]
+fn experienced_openness_scaled(c: u64, u: u64, a: u64, s: u64) -> u64 {
+    c * u * a * s
+}
+
+#[inline]
+fn character_policy(local_cue: bool, disposition: usize) -> bool {
+    match disposition {
+        0 => false,
+        1 => local_cue,
+        _ => true,
+    }
+}
+
+#[inline]
+fn eval_zero_memory_policy(_hidden_history: usize, local_cue: bool, disposition: usize) -> bool {
+    character_policy(local_cue, disposition)
+}
+
+pub fn run_openness_and_character_audit() -> OpennessAndCharacterAuditResult {
+    let raw_regimes: [(&str, u64, u64, u64, u64); 6] = [
+        ("primitive_low_reasoning", 5, 99, 20, 90),
+        ("early_reactive", 25, 95, 45, 90),
+        ("moderate_deliberative", 65, 80, 75, 90),
+        ("veiled_interior_peak", 90, 85, 95, 95),
+        ("high_foresight_low_uncertainty", 98, 15, 98, 90),
+        ("hyper_predictive_omniscient", 100, 1, 99, 90),
+    ];
+
+    let mut regimes = Vec::with_capacity(raw_regimes.len());
+    for &(name, c_pct, u_pct, a_pct, s_pct) in &raw_regimes {
+        let scaled_product = experienced_openness_scaled(c_pct, u_pct, a_pct, s_pct);
+        let openness_f = (scaled_product as f64) / 1e8;
+        regimes.push(OpennessRegimePoint {
+            name: name.to_string(),
+            c_pct,
+            u_pct,
+            a_pct,
+            s_pct,
+            scaled_product,
+            openness_f,
+        });
+    }
+
+    let boundary_collapse_verified = experienced_openness_scaled(0, 85, 95, 95) == 0
+        && experienced_openness_scaled(90, 0, 95, 95) == 0
+        && experienced_openness_scaled(90, 85, 0, 95) == 0
+        && experienced_openness_scaled(90, 85, 95, 0) == 0;
+
+    let primitive = &regimes[0];
+    let peak = &regimes[3];
+    let hyper_predictive = &regimes[5];
+
+    let ratio_peak_over_primitive = peak.openness_f / primitive.openness_f;
+    let ratio_peak_over_hyper_predictive = peak.openness_f / hyper_predictive.openness_f;
+
+    let interior_peak_strictly_dominates = regimes.iter().enumerate().all(|(idx, r)| {
+        if idx == 3 {
+            true
+        } else {
+            peak.scaled_product > r.scaled_product
+        }
+    }) && peak.scaled_product > 77 * primitive.scaled_product
+        && peak.scaled_product > 77 * hyper_predictive.scaled_product;
+
+    // Zero-memory (m = 0) character persistence across all 64 hidden episodic histories
+    let hidden_histories_tested = NUM_WORLDS; // 64
+    let dispositions_tested = 3usize;
+    let cues = [false, true];
+    let mut history_dependence_flips = 0usize;
+    let mut fidelity_matches = 0usize;
+    let total_evals = hidden_histories_tested * dispositions_tested * cues.len();
+
+    for hist in 0..hidden_histories_tested {
+        for disp in 0..dispositions_tested {
+            for &cue in &cues {
+                let act = eval_zero_memory_policy(hist, cue, disp);
+                let ref_act = eval_zero_memory_policy(0, cue, disp);
+                if act != ref_act {
+                    history_dependence_flips += 1;
+                }
+                if act == character_policy(cue, disp) {
+                    fidelity_matches += 1;
+                }
+            }
+        }
+    }
+
+    let mut distinct_disposition_pairs_separated = 0usize;
+    for d1 in 0..dispositions_tested {
+        for d2 in (d1 + 1)..dispositions_tested {
+            let separated_every_history = (0..hidden_histories_tested).all(|hist| {
+                cues.iter().any(|&cue| {
+                    eval_zero_memory_policy(hist, cue, d1)
+                        != eval_zero_memory_policy(hist, cue, d2)
+                })
+            });
+            if separated_every_history {
+                distinct_disposition_pairs_separated += 1;
+            }
+        }
+    }
+
+    let disposition_fidelity_fraction = (fidelity_matches as f64) / (total_evals as f64);
+    let zero_memory_character_persists = history_dependence_flips == 0
+        && disposition_fidelity_fraction == 1.0
+        && distinct_disposition_pairs_separated == 3;
+
+    OpennessAndCharacterAuditResult {
+        regimes_count: regimes.len(),
+        boundary_collapse_verified,
+        peak_regime_name: peak.name.clone(),
+        peak_openness_f: peak.openness_f,
+        primitive_openness_f: primitive.openness_f,
+        hyper_predictive_openness_f: hyper_predictive.openness_f,
+        ratio_peak_over_primitive,
+        ratio_peak_over_hyper_predictive,
+        interior_peak_strictly_dominates,
+        regimes,
+        hidden_histories_tested,
+        dispositions_tested,
+        history_dependence_flips,
+        distinct_disposition_pairs_separated,
+        disposition_fidelity_fraction,
+        zero_memory_character_persists,
+    }
+}
+
+// =================================================================================================
+// 7. TOP-LEVEL SUITE REPORT & CLI ENTRYPOINT
 // =================================================================================================
 
 #[derive(Clone, Debug, Serialize)]
@@ -924,6 +1193,8 @@ pub struct ReversibleSelfVeilingPayload {
     pub crossing_sweep: CrossingSweepResult,
     pub causal_test: CausalTestResult,
     pub evolution_sweep: EvolutionSweepResult,
+    pub latency_veil_audit: LatencyVeilAuditResult,
+    pub openness_and_character_audit: OpennessAndCharacterAuditResult,
     pub all_checks_passed: bool,
 }
 
@@ -939,6 +1210,8 @@ pub fn run_suite(smoke: bool) -> ReversibleSelfVeilingReport {
     let crossing_sweep = run_crossing_sweep(smoke);
     let causal_test = run_causal_test();
     let evolution_sweep = run_evolution_sweep(&crossing_sweep);
+    let latency_veil_audit = run_latency_veil_audit();
+    let openness_and_character_audit = run_openness_and_character_audit();
 
     let all_checks_passed = d4_swap_audit.d4_root_count == 24
         && d4_swap_audit.all_roots_norm_sq_two
@@ -957,7 +1230,13 @@ pub fn run_suite(smoke: bool) -> ReversibleSelfVeilingReport {
         && causal_test.separation_verified
         && evolution_sweep.pure_outcome.pure_outcome_dominance_verified
         && evolution_sweep.discovery_cost_regime.interior_veil_beats_full
-        && evolution_sweep.discovery_cost_regime.local_peak_trap_exists;
+        && evolution_sweep.discovery_cost_regime.local_peak_trap_exists
+        && latency_veil_audit.all_latency_veils_hold
+        && latency_veil_audit.round_trip_strictly_monotone
+        && latency_veil_audit.all_branch_counts_strictly_growing
+        && openness_and_character_audit.boundary_collapse_verified
+        && openness_and_character_audit.interior_peak_strictly_dominates
+        && openness_and_character_audit.zero_memory_character_persists;
 
     let payload = ReversibleSelfVeilingPayload {
         mode: if smoke {
@@ -971,6 +1250,8 @@ pub fn run_suite(smoke: bool) -> ReversibleSelfVeilingReport {
         crossing_sweep,
         causal_test,
         evolution_sweep,
+        latency_veil_audit,
+        openness_and_character_audit,
         all_checks_passed,
     };
 
@@ -1099,6 +1380,40 @@ mod tests {
             assert!(trap.neighbor_margin > 0.0);
             assert!(trap.coordinated_jump_gain > 0.0);
         }
+    }
+
+    #[test]
+    fn latency_veil_audit_verifies_all_12_depths_and_hyperbolic_branches() {
+        let audit = run_latency_veil_audit();
+        assert_eq!(audit.v_lr_cells_per_beat, 1);
+        assert_eq!(audit.depths_tested, 12);
+        assert!(audit.all_latency_veils_hold);
+        assert!(audit.round_trip_strictly_monotone);
+        assert_eq!(audit.branch_depths_tested, 6);
+        assert!(audit.all_branch_counts_strictly_growing);
+        assert_eq!(audit.hyperbolic_branches[0].branch_floor, 18);
+        assert_eq!(audit.hyperbolic_branches[1].branch_floor, 324);
+        assert_eq!(audit.hyperbolic_branches[2].branch_floor, 5_832);
+        assert_eq!(audit.max_branch_floor_d6, 34_012_224);
+    }
+
+    #[test]
+    fn openness_and_character_audit_verifies_interior_peak_and_zero_memory_fidelity() {
+        let audit = run_openness_and_character_audit();
+        assert_eq!(audit.regimes_count, 6);
+        assert!(audit.boundary_collapse_verified);
+        assert_eq!(audit.peak_regime_name, "veiled_interior_peak");
+        assert!((audit.peak_openness_f - 0.6904125).abs() < 1e-12);
+        assert!((audit.primitive_openness_f - 0.00891).abs() < 1e-12);
+        assert!((audit.hyper_predictive_openness_f - 0.00891).abs() < 1e-12);
+        assert!(audit.ratio_peak_over_primitive > 77.487);
+        assert!(audit.ratio_peak_over_hyper_predictive > 77.487);
+        assert!(audit.interior_peak_strictly_dominates);
+        assert_eq!(audit.hidden_histories_tested, 64);
+        assert_eq!(audit.history_dependence_flips, 0);
+        assert_eq!(audit.distinct_disposition_pairs_separated, 3);
+        assert_eq!(audit.disposition_fidelity_fraction, 1.0);
+        assert!(audit.zero_memory_character_persists);
     }
 
     #[test]

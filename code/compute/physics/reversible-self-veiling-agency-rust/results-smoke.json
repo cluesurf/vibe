@@ -1136,6 +1136,230 @@
       "pure_outcome_dominance_verified": true
     }
   },
+  "latency_veil_audit": {
+    "all_branch_counts_strictly_growing": true,
+    "all_latency_veils_hold": true,
+    "branch_depths_tested": 6,
+    "depth_witnesses": [
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 1,
+        "latency_veil_holds": true,
+        "round_trip_latency": 2,
+        "t_decision": 1,
+        "t_epoch": 8
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 2,
+        "latency_veil_holds": true,
+        "round_trip_latency": 4,
+        "t_decision": 3,
+        "t_epoch": 12
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 3,
+        "latency_veil_holds": true,
+        "round_trip_latency": 6,
+        "t_decision": 5,
+        "t_epoch": 16
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 4,
+        "latency_veil_holds": true,
+        "round_trip_latency": 8,
+        "t_decision": 7,
+        "t_epoch": 20
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 5,
+        "latency_veil_holds": true,
+        "round_trip_latency": 10,
+        "t_decision": 9,
+        "t_epoch": 24
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 6,
+        "latency_veil_holds": true,
+        "round_trip_latency": 12,
+        "t_decision": 11,
+        "t_epoch": 28
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 7,
+        "latency_veil_holds": true,
+        "round_trip_latency": 14,
+        "t_decision": 13,
+        "t_epoch": 32
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 8,
+        "latency_veil_holds": true,
+        "round_trip_latency": 16,
+        "t_decision": 15,
+        "t_epoch": 36
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 9,
+        "latency_veil_holds": true,
+        "round_trip_latency": 18,
+        "t_decision": 17,
+        "t_epoch": 40
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 10,
+        "latency_veil_holds": true,
+        "round_trip_latency": 20,
+        "t_decision": 19,
+        "t_epoch": 44
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 11,
+        "latency_veil_holds": true,
+        "round_trip_latency": 22,
+        "t_decision": 21,
+        "t_epoch": 48
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 12,
+        "latency_veil_holds": true,
+        "round_trip_latency": 24,
+        "t_decision": 23,
+        "t_epoch": 52
+      }
+    ],
+    "depths_tested": 12,
+    "hyperbolic_branches": [
+      {
+        "branch_floor": 18,
+        "depth": 1,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 324,
+        "depth": 2,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 5832,
+        "depth": 3,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 104976,
+        "depth": 4,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 1889568,
+        "depth": 5,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 34012224,
+        "depth": 6,
+        "strictly_growing": true
+      }
+    ],
+    "max_branch_floor_d6": 34012224,
+    "round_trip_strictly_monotone": true,
+    "v_lr_cells_per_beat": 1
+  },
   "mode": "smoke",
-  "sha256_hex": "f3462b4d5e4ace8399a343ca8c9eb726cd0f8b4b68b2866e23a3e50c44a5ec2a"
+  "openness_and_character_audit": {
+    "boundary_collapse_verified": true,
+    "disposition_fidelity_fraction": 1.0,
+    "dispositions_tested": 3,
+    "distinct_disposition_pairs_separated": 3,
+    "hidden_histories_tested": 64,
+    "history_dependence_flips": 0,
+    "hyper_predictive_openness_f": 0.00891,
+    "interior_peak_strictly_dominates": true,
+    "peak_openness_f": 0.6904125,
+    "peak_regime_name": "veiled_interior_peak",
+    "primitive_openness_f": 0.00891,
+    "ratio_peak_over_hyper_predictive": 77.48737373737374,
+    "ratio_peak_over_primitive": 77.48737373737374,
+    "regimes": [
+      {
+        "a_pct": 20,
+        "c_pct": 5,
+        "name": "primitive_low_reasoning",
+        "openness_f": 0.00891,
+        "s_pct": 90,
+        "scaled_product": 891000,
+        "u_pct": 99
+      },
+      {
+        "a_pct": 45,
+        "c_pct": 25,
+        "name": "early_reactive",
+        "openness_f": 0.0961875,
+        "s_pct": 90,
+        "scaled_product": 9618750,
+        "u_pct": 95
+      },
+      {
+        "a_pct": 75,
+        "c_pct": 65,
+        "name": "moderate_deliberative",
+        "openness_f": 0.351,
+        "s_pct": 90,
+        "scaled_product": 35100000,
+        "u_pct": 80
+      },
+      {
+        "a_pct": 95,
+        "c_pct": 90,
+        "name": "veiled_interior_peak",
+        "openness_f": 0.6904125,
+        "s_pct": 95,
+        "scaled_product": 69041250,
+        "u_pct": 85
+      },
+      {
+        "a_pct": 98,
+        "c_pct": 98,
+        "name": "high_foresight_low_uncertainty",
+        "openness_f": 0.129654,
+        "s_pct": 90,
+        "scaled_product": 12965400,
+        "u_pct": 15
+      },
+      {
+        "a_pct": 99,
+        "c_pct": 100,
+        "name": "hyper_predictive_omniscient",
+        "openness_f": 0.00891,
+        "s_pct": 90,
+        "scaled_product": 891000,
+        "u_pct": 1
+      }
+    ],
+    "regimes_count": 6,
+    "zero_memory_character_persists": true
+  },
+  "sha256_hex": "d03b5ea4f42a157860c6db096762f7a1cc8e515c426f4546cb8b25908705d607"
 }
