@@ -260,6 +260,7 @@ DEFAULT_RUST_CRATES=(
   "higher-consciousness-integration-rust"
   "nested-selves-hierarchical-agency-rust"
   "networks-of-mind-capability-dynamics-rust"
+  "experiential-coding-wisdom-tree-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

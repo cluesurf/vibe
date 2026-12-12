@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    343 active Lean 4.35.0 DAG modules (1,905 audited headline theorems across 314 manifest
+    344 active Lean 4.35.0 DAG modules (1,913 audited headline theorems across 315 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -407,6 +407,30 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        24-slot three-bank balanced-dipole code with zero net signed charge, 100% single-bank
+        erasure recovery across banks A, B, C, sharp 2-bank pigeonhole impossibility (81 < 729),
+        and exact minimum signed-slot Hamming distance >= 6 (disjoint radius-2 decoding balls).
+      declaration: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_twenty_four_slot_dipole_code_charge_zero_bank_recovery_and_distance_6"
+      file: "code/proof/Vibe/ExperientialCodingAndWisdomTree.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact continuum-H^4 scalar arch (4, 6, 8, 10) vs discrete W(Gamma_24) same-cusp
+        parabolic word length 2R (10, 66, 394, 2306) via W(Gamma_24) -> D_inf homomorphism,
+        triangle-inequality causal light cone (60 > 6 beats), and Potter base-9 / diamond-DAG bridge.
+      declaration: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch"
+      file: "code/proof/Vibe/ExperientialCodingAndWisdomTree.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -437,6 +461,7 @@ alignment:
     - "Vibe.HigherConsciousnessIntegration"
     - "Vibe.NestedSelvesAndHierarchicalAgency"
     - "Vibe.NetworksOfMindAndCapabilityDynamics"
+    - "Vibe.ExperientialCodingAndWisdomTree"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -669,4 +694,36 @@ alignment:
     - source: "Live Fork vs Static Replay Separation and Two-Model Mind Epistemic Scope Boundary"
       lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary"
       module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Six-Trit Seed Expansion GF(3)^6 -> GF(3)^64 with Power-of-Two Inversion and Distance 32"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_six_trit_seed_expansion_invertible_and_distance_32"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "24-Slot Three-Bank Balanced-Dipole Code with Charge Zero Single-Bank Recovery and Distance 6"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_twenty_four_slot_dipole_code_charge_zero_bank_recovery_and_distance_6"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Parabolic Cusp Word Rigidity (2R) vs Scalar Arch Causal Light Cone and Tree Addressing"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Three-Mechanism Causal Intervention Separation (Shared History Shared Record Live Channel)"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_three_mechanism_causal_intervention_separation"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Reversible Ternary Write/Uncompute Bijection and Three-Field Provenance Witness Collision"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_reversible_ternary_write_uncompute_and_provenance_separation"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "S_3 Label-Permutation Equivariance on 64-Event Trajectories and External Grounding Necessity"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_label_permutation_equivariance_and_grounding_necessity"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Two-Cue Context Disambiguation (1/2 -> 1) and Condition-Sensitive Wisdom Dominance"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_two_cue_context_disambiguation_and_condition_sensitive_wisdom"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Classical 24-Slot Code vs Bare-Streaming Physical Persistence and Causality Scope Boundary"
+      lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_classical_code_vs_physical_persistence_scope_boundary"
+      module: "Vibe.ExperientialCodingAndWisdomTree"
       status: "proved"

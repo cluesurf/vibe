@@ -424,9 +424,16 @@ export interface DtsPlannerReport {
 }
 
 /**
- * Plans the optimal Dive-Traverse-Surface (DTS) bulk arch for a 3D {4,3,4} husk separation R,
- * computing optimal dive depth D*, O(log R) bulk arch hops vs O(R) husk walk hops, and exact
- * minimum coherent focusing entropy budget >= D* log2(18) bits vs 18^(-D*) geometric dilution.
+ * Plans the optimal Dive-Traverse-Surface (DTS) continuum-H^4 Pell-warp scalar arch for a 3D
+ * {4,3,4} husk separation R, computing optimal dive depth D*, O(log R) scalar arch hops (4, 6, 8,
+ * 10 at R = 5, 33, 197, 1153) vs O(R) husk walk hops (2 R), and exact minimum coherent focusing
+ * entropy budget >= D* log2(18) bits vs 18^(-D*) geometric dilution.
+ *
+ * Reconciliation note: `dtsTotalHops` / `Vibe.BulkHuskNavigation.dtsArchHops` measures the
+ * continuum-H^4 Pell-warp scalar arch cost. By `Vibe.SpectralAndContours.thm_sc_parabolic_word_convexity`,
+ * exact discrete `W(Gamma_24)` cell-graph words between two docks on the same `{4,3,4}` parabolic
+ * cusp remain isometrically convex with exact length `2 R` (10, 66, 394, 2306 at R = 5, 33, 197, 1153)
+ * and admit zero discrete same-cusp bulk shortcuts.
  */
 export function planDiveTraverseSurface(
   huskSeparationR: number,
