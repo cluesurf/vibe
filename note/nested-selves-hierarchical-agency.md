@@ -1,6 +1,6 @@
 # Nested Autonomy Boundaries and Hierarchical Agency on the 24-Cell
 
-This dossier documents the formal and computational framework for nested structural autonomy, phase-selective bare-beat signaling, carrier-independent higher-order control, directional versus symmetric boundaries, dissociable ego factors, and passive nesting controls on the 24-port `D₄` geometry and `{3,4,3,4}` honeycomb. The 8-slot phase hierarchy (§2) and bare-beat direction coin (§3) operate directly in `ℚ(ω)` and `ℤ[ζ₉][1/6]` unitary subspaces without modifying the bare beat. The synergistic feedback controller (§4) is a deterministic classical open-system dissipative control benchmark (unitary embedding requires an explicit entropy sink per `NoContraction`), and §§5–6 are deterministic information-theoretic, Markov, and profile controls with zero pseudo-random generators.
+This dossier documents the formal and computational framework for nested structural autonomy, phase-selective bare-beat signaling, carrier-independent higher-order control, directional versus symmetric boundaries, dissociable ego factors, and passive nesting controls on the 24-port `D₄` geometry and `{3,4,3,4}` honeycomb. The 8-slot phase hierarchy (§2) and bare-beat direction coin (§3) operate directly in `ℚ(ω)` and `ℤ[ζ₉][1/6]` unitary subspaces without modifying the bare beat. The synergistic feedback controller (§4) is a deterministic classical open-system dissipative control benchmark (unitary embedding requires an explicit entropy sink per `NoContraction`, the unitary no-contraction theorem), and §§5–6 are deterministic information-theoretic, Markov, and profile controls with zero pseudo-random generators.
 
 ## 1. Telescoping Margin Bound on Nested Autonomy Chains
 
@@ -39,7 +39,7 @@ Outer pair-to-pair phases are fixed at `60°`, and only the central phase `20° 
 
 At `m = 1`, exact subsystem margins are `A, D`: `B = 1.6454`, `E = 0.7092`, `Δ = +0.9363` bits, `B, C`: `B = 1.6209`, `E = 0.7582`, `Δ = +0.8627` bits, `AB, CD`: `B = 0.6693`, `E = 0.1288`, `Δ = +0.5405` bits, and `ABCD`: `B = 0.1288`, `E = 0.0000`, `Δ = +0.1288` bits. Along the maximal chain `A ⊂ AB ⊂ ABCD`, the margin sum satisfies `0.9363 + 0.5405 + 0.1288 = 1.6055 ≤ B(A) = 1.6454`.
 
-Under the single-occupancy distinct-neighbor premise (the eight neighboring docks are initially empty and pairwise distinct, so excitations do not collide on beat `1`), applying one bare beat streams all eight occupied ports to eight distinct neighboring docks with common global phase `z²⁴ = ω`, preserving the full seven-region hierarchy under port relabeling while leaving the original dock empty. On the second beat (`4,096` paths across `16 × 2⁸` outcomes), the exact whole-state return weight back to the starting dock is `(3/4)⁸ = 6561/65536 ≈ 10.0113%`, the zero-return weight is `1/65536 ≈ 0.0015%`, and the weight for at least one returning excitation is `65535/65536 ≈ 99.9985%`. Detecting local activity on beat `2` therefore severely overstates full organizational recovery.
+Under the single-occupancy distinct-neighbor premise (the eight neighboring docks are initially empty and pairwise distinct, so excitations stream to eight distinct neighboring docks without colliding on beat `1`, providing the independent-coin premise for beat `2` while `code/rule/bare-beat.ts` verifies the beat-1 dipole reversal separately), the full seven-region hierarchy is preserved under port relabeling while leaving the original dock empty. On the second beat (`4,096` paths across `16 × 2⁸` outcomes), the exact whole-state return weight back to the starting dock is `(3/4)⁸ = 6561/65536 ≈ 10.0113%`, the zero-return weight is `1/65536 ≈ 0.0015%`, and the weight for at least one returning excitation is `65535/65536 ≈ 99.9985%`. Detecting local activity on beat `2` therefore severely overstates full organizational recovery.
 
 ## 3. Phase-Selective Bare-Beat Antenna and Physical Closure
 
@@ -60,23 +60,23 @@ To move beyond static correlation trees, a minimal higher-order synergistic feed
 3. **Pure synergy:** On uniform `(X, Y)` with `Z = (X + Y) mod 3`, all pairwise mutual informations vanish identically (`I(X : Y) = I(Y : Z) = I(Z : X) = 0`), whereas every cut of the triple carries `I(X, Y : Z) = log₂ 3` bits.
 4. **Relational memory (`M_P`):** The parent retains a persistent relational memory register `M_P` tracking target relation `R*` and joint imbalance ("tilt") across ticks.
 5. **Lawful boundary feedback (`F_P`):** A boundary feedback register `F_P` conditioned solely on relational observables (`R` and tilt) stabilizes joint tilt across a 3-gain sensitivity sweep (`2.44×` conservative, `3.96×` baseline `0.2418` vs `0.9579`, and `5.48×` strong) while decoupled controls drift under identical disturbances.
-6. **Complete carrier turnover:** Slot swaps transfer all dynamic controller registers `(A, B, M_P)` (with stateless policy `F_P`) onto completely disjoint physical carrier slots (`0%` physical overlap with initial hardware) while maintaining `0.0` logical trajectory error. Under symmetric `1 → 2` fission, two disjoint carrier banks inherit identical logical states (`0.0` state distance) so similarity alone cannot select a unique successor. Under `2 → 1` fusion, distinct ordered histories `(1, 2)` and `(2, 1)` yield identical joint relation `0 mod 3`, leaving predecessor order ambiguous from the fused relation alone.
+6. **Complete carrier turnover:** Slot swaps transfer all dynamic controller registers `(A, B, M_P)` (with stateless policy `F_P`) onto completely disjoint physical carrier slots (`0%` physical overlap across each swap, toggling between two disjoint banks) while maintaining `0.0` logical trajectory error. Under symmetric `1 → 2` fission, two disjoint carrier banks inherit identical logical states (`0.0` state distance) so similarity alone cannot select a unique successor. Under `2 → 1` fusion, distinct ordered histories `(1, 2)` and `(2, 1)` yield identical joint relation `0 mod 3`, leaving predecessor order ambiguous from the fused relation alone.
 
 ## 5. Directional Agency, Disclosure No-Go, and Five-Factor Ego
 
-Symmetric binding `B(B) > E(B) = I(B : E)` conflates incoming external control with outgoing causal authorship. If bubble `B` retains a classical decision `D` and writes a readable record into environment `E`, data processing enforces:
+Symmetric binding `B(A) > E(A) = I(A : Aᶜ)` conflates incoming external control with outgoing causal authorship. If bubble `A` retains a classical decision `D` and writes a readable record into its exterior environment `Aᶜ`, data processing enforces:
 
 ```text
-I(B : E) ≥ H(D)
+I(A : Aᶜ) ≥ H(D)
 ```
 
-Strong outgoing agency (`Δ_out = H(D)`) therefore increases symmetric `E(B)` and can drive `Δ(B) = B(B) − E(B)` negative even when incoming external command authority is identically zero (`Δ_in = 0`). In addition, a deterministic contrarian policy `a(p) = (p + 1) mod n` (`n ≥ 2`) proves **self-prediction disclosure impossibility**: `∀ p, a(p) ≠ p`, showing that logical veils arise from self-reference inside deterministic physics whenever a prediction enters the causal state.
+Strong outgoing agency (`Δ_out = H(D)`) therefore increases symmetric `E(A)` and can drive `Δ(A) = B(A) − E(A)` negative even when incoming external command authority is identically zero (`Δ_in = 0`). In addition, a deterministic contrarian policy `a(p) = (p + 1) mod n` (`n ≥ 2`) proves **self-prediction disclosure impossibility**: `∀ p, a(p) ≠ p`, showing that logical veils arise from self-reference inside deterministic physics whenever a prediction enters the causal state.
 
-At the self-model layer, five independent binary factors `(Ownership, Agency, Perspective, Narrative, Retention)` separate eight canonical operational profiles: `Normal` `(1,1,1,1,1)` (sum `5`), `Meditative Quieting` `(1,1,1,0,1)` (sum `4`, narrative quieted with awareness intact), `Rubber Hand` `(1,0,1,1,1)` (sum `4`, ownership without agency), `Incongruent Control / Split Brain` `(0,1,1,1,1)` (sum `4`, agency without unified ownership), `Amnesia (H.M.)` `(1,1,1,1,0)` (sum `4`, durable retention lost while momentary subject holds), `Anarchic Hand` `(0,0,1,1,1)` (sum `3`, neither ownership nor agency), `REM Dreaming` `(1,0,1,1,0)` (sum `3`, dream scene without waking motor agency or external retention), and `Unresponsive Anesthesia` `(0,0,0,0,0)` (sum `0`). All four `sum = 4` profiles are pairwise distinct, proving that no additive scalar sum or Boolean projection can separate them. Likewise, under strict laminarity (where any two qualifying regions are either disjoint or nested), two overlapping teams `{0, 1}` and `{1, 2}` sharing an indivisible person `1` cannot simultaneously qualify as autonomous regions in the same microscopic factorization.
+At the self-model layer, five independent binary factors `(Ownership, Agency, Perspective, Narrative, Retention)` separate eight stylized binary profile encodings inspired by canonical dissociations: `Normal` `(1,1,1,1,1)` (sum `5`), `Meditative Quieting` `(1,1,1,0,1)` (sum `4`, narrative quieted with awareness intact), `Rubber Hand` `(1,0,1,1,1)` (sum `4`, ownership without agency), `Incongruent Control / Split Brain` `(0,1,1,1,1)` (sum `4`, agency without unified ownership), `Amnesia (H.M.)` `(1,1,1,1,0)` (sum `4`, durable retention lost while momentary subject holds), `Anarchic Hand` `(0,0,1,1,1)` (sum `3`, neither ownership nor agency), `REM Dreaming` `(1,0,1,1,0)` (sum `3`, dream scene without waking motor agency or external retention), and `Unresponsive Anesthesia` `(0,0,0,0,0)` (sum `0`). All four `sum = 4` profiles are pairwise distinct, proving that no additive scalar sum or Boolean projection can separate them. Likewise, under strict laminarity (where any two qualifying regions are either disjoint or nested), two overlapping teams `{0, 1}` and `{1, 2}` sharing an indivisible person `1` cannot simultaneously qualify as autonomous regions in the same microscopic factorization.
 
 ## 6. Passive Dyadic Nesting Control
 
-To guard against mistaking deep structural nesting for agency or consciousness, define a 1D diagonal Markov chain of `2ʰ` binary dipoles (`2ʰ⁺¹` slots) where adjacent dipoles agree with correlation `r_h = 2⁻ʰ` at dyadic scale `h ≥ 1` (`C₀ = 1` for one dipole). By 1D Markov conditional independence `I(L : R | A) = 0`, the exterior mutual information of any aligned block `A` reduces to its two boundary edges (`E(A) ≤ 2 C_{h+1}`):
+To guard against mistaking deep structural nesting for agency or consciousness, define a 1D diagonal Markov chain of `2ʰ` binary dipoles (`2ʰ⁺¹` slots) where adjacent dipoles agree with correlation `r_h = 2⁻ʰ` at dyadic scale `h ≥ 1` (`C₀ = 1` for one dipole). Writing `H₂` for binary Shannon entropy, 1D Markov conditional independence `I(L : R | A) = 0` reduces the exterior mutual information of any aligned block `A` to its two boundary edges (`E(A) ≤ 2 C_{h+1}`):
 
 ```text
 C_h = 1 − H₂((1 − 2⁻ʰ) / 2),       C(r/2) ≤ C(r) / 4,       Δ_h = C_h − 2 C_{h+1} > 0
@@ -106,7 +106,7 @@ The deterministic Rust verifier crate `code/compute/physics/nested-selves-hierar
 | `passive_dyadic_control_audit` | Exact `C_h`, `2 C_{h+1}`, and strictly positive `Δ_h > 0` from `2` to `512` slots (`h = 0..8`) in a zero-agency diagonal Markov chain |
 | `phase_selective_antenna_audit` | Exact `p(θ) = (5 + 3 cos θ)/8` across `36` angles (`4×` contrast), incoherent `5/8`, `7`-model closure audit (`4` compatible, `3` incompatible), and `2d` Lieb-Robinson delay table |
 | `synergistic_higher_self_audit` | Trit synergy `I(X:Y)=0` vs `I(X,Y:Z)=log₂ 3`, child privacy `H(X|R)=log₂ 3`, 3-gain tilt RMS reduction sweep (`2.44×` conservative, `3.96×` baseline `0.2418` vs `0.9579`, `5.48×` strong) across `64` beats with `7` full disjoint `(A, B, M_P)` carrier swaps (`0%` overlap, `0.0` error), and fission/fusion lineage checks |
-| `directional_autonomy_and_ego_audit` | Explicit finite joint `(B, D, E)` distribution verifying `I(B:E) = H(B) + H(E) − H(B,E) ≥ H(D)` and symmetric `Δ(B)` sign flip (`+0.6226` to `-0.3774` at `1` bit and `-0.9624` at `1` trit) at `Δ_in = 0`, `n ∈ {2,3,4,6}` disclosure no-go, `8` canonical 5-factor ego profiles (`4` distinct at sum `4`) covering all `4` `(Ownership, Agency)` corners, and overlapping-team laminar obstruction |
+| `directional_autonomy_and_ego_audit` | Explicit finite joint `(A, D, Aᶜ)` distribution verifying `I(A : Aᶜ) = H(A) + H(Aᶜ) − H(A, Aᶜ) ≥ H(D)` and symmetric `Δ(A)` sign flip (`+0.6226` to `-0.3774` at `1` bit and `-0.9624` at `1` trit) at `Δ_in = 0`, `n ∈ {2,3,4,6}` disclosure no-go, `8` stylized 5-factor ego profiles (`4` distinct at sum `4`) covering all `4` `(Ownership, Agency)` corners, and overlapping-team laminar obstruction |
 
 The offline interactive playground [`view/nested-selves-lab.html`](../view/nested-selves-lab.html) implements all five modules directly in deterministic browser JavaScript with zero network requests and zero pseudo-random generators.
 
@@ -121,12 +121,15 @@ Four strict boundaries govern this framework:
 
 ## 9. How to Reproduce
 
-Run the Rust audit suite, regenerate the smoke or full JSON artifacts, run the TypeScript cross-verifier, or open the offline browser workbench locally:
+Run the Rust audit suite, regenerate the smoke and full JSON artifacts, run the TypeScript cross-verifier, and typecheck the Lean 4 formalization from the repository root:
 
 ```bash
 cargo test -p nested-selves-hierarchical-agency-rust
 cargo run --release -p nested-selves-hierarchical-agency-rust -- --mode smoke --out code/compute/physics/nested-selves-hierarchical-agency-rust/results-smoke.json
 cargo run --release -p nested-selves-hierarchical-agency-rust -- --mode full --out code/compute/physics/nested-selves-hierarchical-agency-rust/results-full.json
 npx tsx test/verify/nested-selves-hierarchical-agency.ts
-open view/nested-selves-lab.html
+bash task/reproduce.sh --mode=rust --crate=nested-selves-hierarchical-agency-rust
+lake --dir code/proof build Vibe.NestedSelvesAndHierarchicalAgency
 ```
+
+To inspect the interactive panels locally, open [`view/nested-selves-lab.html`](../view/nested-selves-lab.html) directly in a browser.

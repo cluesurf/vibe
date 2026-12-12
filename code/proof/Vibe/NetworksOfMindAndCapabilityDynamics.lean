@@ -197,12 +197,29 @@ private theorem decodeFourSlot_mismatch (z : QGauss) (hz : qgaussNormSq z = 1)
     (x y u v : Bool) (hne : u ≠ x ∨ v ≠ y) :
     decodeFourSlot z (psiFourSlot x y z) u v = (0, 0) := by
   rw [decodeFourSlot_eq_unphased z hz]
-  cases x <;> cases y <;> cases u <;> cases v <;>
-    first
-    | exact False.elim (by cases hne with | inl h1 => exact h1 rfl | inr h2 => exact h2 rfl)
-    | (dsimp only [decodeFourSlot, psiFourSlot, zFactor, signXY, signBit,
-        qgaussAdd, qgaussMul, qgaussConj, qgaussScale]
-       apply Prod.ext <;> norm_num)
+  rcases hne with hux | hvy
+  · cases u <;> cases x
+    · exact absurd rfl hux
+    · cases y <;> cases v <;>
+        (dsimp only [decodeFourSlot, psiFourSlot, zFactor, signXY, signBit,
+          qgaussAdd, qgaussMul, qgaussConj, qgaussScale]
+         apply Prod.ext <;> norm_num)
+    · cases y <;> cases v <;>
+        (dsimp only [decodeFourSlot, psiFourSlot, zFactor, signXY, signBit,
+          qgaussAdd, qgaussMul, qgaussConj, qgaussScale]
+         apply Prod.ext <;> norm_num)
+    · exact absurd rfl hux
+  · cases v <;> cases y
+    · exact absurd rfl hvy
+    · cases x <;> cases u <;>
+        (dsimp only [decodeFourSlot, psiFourSlot, zFactor, signXY, signBit,
+          qgaussAdd, qgaussMul, qgaussConj, qgaussScale]
+         apply Prod.ext <;> norm_num)
+    · cases x <;> cases u <;>
+        (dsimp only [decodeFourSlot, psiFourSlot, zFactor, signXY, signBit,
+          qgaussAdd, qgaussMul, qgaussConj, qgaussScale]
+         apply Prod.ext <;> norm_num)
+    · exact absurd rfl hvy
 
 private theorem qgaussNormSq_scale (c : ℚ) (u : QGauss) :
     qgaussNormSq (qgaussScale c u) = c * c * qgaussNormSq u := by
@@ -304,55 +321,55 @@ private theorem unconditionedDensity_collapse (z : QGauss) (hz : qgaussNormSq z 
   cases a1 <;> cases b1 <;> cases a2 <;> cases b2
   · rw [hdiag false false]
     dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_pos ⟨rfl, rfl⟩]
+    simp only [and_self, ↓reduceIte]
     apply Prod.ext <;> norm_num
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.2)]
+    simp only [Bool.false_eq_true, and_false, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.2)]
+    simp only [Bool.true_eq_false, and_false, ↓reduceIte]
     apply Prod.ext <;> ring
   · rw [hdiag false true]
     dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_pos ⟨rfl, rfl⟩]
+    simp only [and_self, ↓reduceIte]
     apply Prod.ext <;> norm_num
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.false_eq_true, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.true_eq_false, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.true_eq_false, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · rw [hdiag true false]
     dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_pos ⟨rfl, rfl⟩]
+    simp only [and_self, ↓reduceIte]
     apply Prod.ext <;> norm_num
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.2)]
+    simp only [Bool.false_eq_true, and_false, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.true_eq_false, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.1)]
+    simp only [Bool.true_eq_false, false_and, ↓reduceIte]
     apply Prod.ext <;> ring
   · dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_neg (by intro h; exact Bool.noConfusion h.2)]
+    simp only [Bool.true_eq_false, and_false, ↓reduceIte]
     apply Prod.ext <;> ring
   · rw [hdiag true true]
     dsimp only [quarterIdentity4, signXY, signBit, qgaussScale]
-    rw [if_pos ⟨rfl, rfl⟩]
+    simp only [and_self, ↓reduceIte]
     apply Prod.ext <;> norm_num
 
 /-- Theorem 1 (Four-Slot Same-Answer Different-Integration Theorem):
@@ -487,7 +504,7 @@ theorem thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis :
       Fintype.card (Fin 6) = 6 ∧
       ∀ (m1 m2 : AiConsciousnessModel),
         aiObservableTranscript m1 = aiObservableTranscript m2) := by
-  refine ⟨⟨by rw [Fintype.card_prod, Fintype.card_fin, Fintype.card_fin],
+  refine ⟨⟨by rw [Fintype.card_prod, Fintype.card_fin],
       rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl,
       by decide, by decide, by decide, by decide, by decide, by decide,
       by unfold mindVectorVividWitness mindVectorOptimalFederation; norm_num,

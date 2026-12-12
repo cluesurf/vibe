@@ -739,7 +739,7 @@ function auditCoopAndBijectionTs(opts?: { temptationT?: number; trapMultiplier?:
 
 function auditParetoSpeedForkGraphsTs(opts?: {
   injectUnbudgetedGreatest?: boolean
-  superluminalCentralResponse?: boolean
+  signalSpeedHopsPerBeat?: number
   freezeLiveFork?: boolean
   collapseDependenceToControl?: boolean
 }) {
@@ -767,15 +767,46 @@ function auditParetoSpeedForkGraphsTs(opts?: {
   const hasGreatest = pts.some((c) => pts.every((o) => dom2(o, c)))
   const budgetedParetoOk = maximalCount === 7 && !hasGreatest
 
+  const simulateRoundTripBeats = (d: number, speedHopsPerBeat: number): number => {
+    let pos = d
+    let beats = 0
+    while (pos > 0) {
+      pos = Math.max(0, pos - speedHopsPerBeat)
+      beats += 1
+    }
+    while (pos < d) {
+      pos = Math.min(d, pos + speedHopsPerBeat)
+      beats += 1
+    }
+    return beats
+  }
+  const vLr = opts?.signalSpeedHopsPerBeat ?? 1
   let speedOk = true
   for (let d = 1; d <= 8; d += 1) {
-    const centralRt = opts?.superluminalCentralResponse ? d : 2 * d
+    const centralRt = simulateRoundTripBeats(d, vLr)
     if (centralRt < 2 * d) speedOk = false
   }
 
-  const liveConfirm = 'hold_course'
-  const liveDisprove = opts?.freezeLiveFork ? 'hold_course' : 'revise_and_halt'
-  const forkOk = liveConfirm !== liveDisprove
+  const stepAgent = (
+    belief: number,
+    evidence: number,
+    updateGain: number,
+  ): { belief: number; action: string } => {
+    const nextBelief = Math.max(0, Math.min(1, belief + updateGain * (evidence - belief)))
+    return {
+      belief: nextBelief,
+      action: nextBelief >= 0.5 ? 'hold_course' : 'revise_and_halt',
+    }
+  }
+  const liveGain = opts?.freezeLiveFork ? 0 : 0.75
+  const liveConfirm = stepAgent(0.8, 1.0, liveGain)
+  const liveDisprove = stepAgent(0.8, 0.0, liveGain)
+  const replayConfirm = stepAgent(0.8, 1.0, 0)
+  const replayDisprove = stepAgent(0.8, 0.0, 0)
+  const forkOk =
+    liveConfirm.action !== liveDisprove.action &&
+    liveConfirm.belief > liveDisprove.belief &&
+    replayConfirm.action === replayDisprove.action
 
   const buildAdj = (edges: readonly [number, number][]): boolean[][] => {
     const m = Array.from({ length: 6 }, () => Array<boolean>(6).fill(false))
@@ -1307,9 +1338,9 @@ async function main(): Promise<void> {
     const orderBtns = els.get('orderButtons')?.querySelectorAll('[data-order]') ?? []
     assert(orderBtns.length === 8, `Expected 8 order buttons, got ${orderBtns.length}`)
     orderBtns[7]?.click()
-    assert(getText('orderQuestion').includes('Order of Realms'), `Order button click failed: ${getText('orderQuestion')}`)
+    assert(getText('orderQuestion').includes('Federation'), `Order button click failed: ${getText('orderQuestion')}`)
     els.get('btnBridgeExpl')?.click()
-    assert(getText('bridgeModeTag') === 'Exploitative Order', `btnBridgeExpl failed: ${getText('bridgeModeTag')}`)
+    assert(getText('bridgeModeTag') === 'Extractive Governance', `btnBridgeExpl failed: ${getText('bridgeModeTag')}`)
     const bScaleBtns = els.get('bridgeScaleBtns')?.querySelectorAll('[data-bscale]') ?? []
     assert(bScaleBtns.length === 4, `Expected 4 bridge scale buttons, got ${bScaleBtns.length}`)
     bScaleBtns[2]?.click()
@@ -1320,16 +1351,38 @@ async function main(): Promise<void> {
     assert(getText('metricCoop') === 'Unstable (δ=0.25)', `btnD25 failed: ${getText('metricCoop')}`)
     els.get('btnD50')?.click()
     assert(getText('metricCoop') === 'Stable (δ=0.50)', `btnD50 failed: ${getText('metricCoop')}`)
+    els.get('btnD75')?.click()
     els.get('btnCoopCartel')?.click()
-    assert(getText('noteCoop').includes('Extractive Cartel'), `btnCoopCartel failed: ${getText('noteCoop')}`)
-    els.get('sliderDelta')?.triggerInput('65')
+    assert(
+      getText('noteCoop').includes('Extractive Cartel') &&
+        getText('noteCoop').includes('-2/round') &&
+        getText('noteCoop').includes('-8.00'),
+      `btnCoopCartel -2/round or -8.00 mismatch: ${getText('noteCoop')}`,
+    )
     els.get('btnCoopMutual')?.click()
+    assert(
+      getText('noteCoop').includes('Mutual Protection') &&
+        getText('noteCoop').includes('+1/round') &&
+        getText('noteCoop').includes('4.00'),
+      `btnCoopMutual +1/round or 4.00 mismatch: ${getText('noteCoop')}`,
+    )
+    els.get('sliderDelta')?.triggerInput('65')
+    els.get('btnBasinEscape')?.click()
+    assert(
+      getText('basinBeatTag').includes('Beat 1') &&
+        getText('noteBasin').includes('Open subsystem escape active') &&
+        (els.get('svgBasin')?.innerHTML.includes('16 states') ?? false) &&
+        (els.get('svgBasin')?.innerHTML.includes('112 states') ?? false),
+      `btnBasinEscape Beat-1 immediate coarse shift failed: tag=${getText('basinBeatTag')} note=${getText('noteBasin')}`,
+    )
+    els.get('btnBasinReset')?.click()
+    assert(getText('basinBeatTag').includes('Beat 0') && getText('metricStates') === '256 / 256', `btnBasinReset failed`)
     els.get('btnBasinStep8')?.click()
     assert(getText('basinBeatTag').includes('Beat 8'), `btnBasinStep8 failed: ${getText('basinBeatTag')}`)
     els.get('btnBasinInv')?.click()
     assert(getText('basinBeatTag').includes('Beat 7'), `btnBasinInv failed: ${getText('basinBeatTag')}`)
     els.get('btnBasinEscape')?.click()
-    assert(getText('noteBasin').includes('Open subsystem escape active'), `btnBasinEscape failed: ${getText('noteBasin')}`)
+    assert(getText('noteBasin').includes('Open subsystem escape active'), `btnBasinEscape at Beat 7 failed: ${getText('noteBasin')}`)
     els.get('btnBasinReset')?.click()
     assert(getText('basinBeatTag').includes('Beat 0') && getText('metricStates') === '256 / 256', `btnBasinReset failed`)
 
@@ -1341,7 +1394,12 @@ async function main(): Promise<void> {
     els.get('sliderDist')?.triggerInput('7')
     assert(getText('metricLatency') === '2d = 14 beats', `sliderDist=7 failed: ${getText('metricLatency')}`)
     els.get('btnDelegateToggle')?.click()
-    assert(getText('noteSpeed').includes('1 beat'), `btnDelegateToggle failed: ${getText('noteSpeed')}`)
+    assert(
+      getText('btnDelegateToggle').includes('2 beats') &&
+        getText('noteSpeed').includes('2 beats') &&
+        getText('noteSpeed').includes('saving 12 beats'),
+      `btnDelegateToggle 2-beat local delegate failed: btn=${getText('btnDelegateToggle')} note=${getText('noteSpeed')}`,
+    )
     els.get('btnDelegateToggle')?.click()
     els.get('sliderDist')?.triggerInput('4')
     els.get('btnSendDisproof')?.click()
@@ -1350,6 +1408,18 @@ async function main(): Promise<void> {
     els.get('btnResetFork')?.click()
     const gMapBtns = els.get('graphMapBtns')?.querySelectorAll('[data-gmap]') ?? []
     assert(gMapBtns.length === 5, `Expected 5 community map buttons, got ${gMapBtns.length}`)
+    gMapBtns[2]?.click()
+    assert(
+      getText('graphMapTag') === 'Control Graph' &&
+        (els.get('svgGraphMap')?.innerHTML.includes('url(#arrow-ctrl)') ?? false),
+      `Control graph marker check failed`,
+    )
+    gMapBtns[3]?.click()
+    assert(
+      getText('graphMapTag') === 'Dependence Graph' &&
+        (els.get('svgGraphMap')?.innerHTML.includes('url(#arrow-dep)') ?? false),
+      `Dependence graph marker check failed`,
+    )
     gMapBtns[4]?.click()
     assert(getText('graphMapTag') === 'Moral Alignment Map', `graphMap click failed: ${getText('graphMapTag')}`)
     els.get('tabAll')?.click()
@@ -1532,25 +1602,27 @@ async function main(): Promise<void> {
     {
       id: 'M09',
       name: 'superluminal_central_reply_violates_2d_round_trip_window',
-      description: 'Allowing central response in d beats instead of >= 2d breaks the Lieb-Robinson round-trip bound',
+      description: 'Raising discrete propagation speed from v_LR = 1 to v_LR = 2 hops/beat drops simulated round-trip time below 2d',
       run: () => {
-        const mut = auditParetoSpeedForkGraphsTs({ superluminalCentralResponse: true })
+        const base = auditParetoSpeedForkGraphsTs({ signalSpeedHopsPerBeat: 1 })
+        assert(base.speedOk, 'M09 baseline v_LR = 1 hop/beat must satisfy t_respond >= 2d')
+        const mut = auditParetoSpeedForkGraphsTs({ signalSpeedHopsPerBeat: 2 })
         assertMutantRejected(
           () => mut.speedOk,
-          'M09 superluminal central reply violates t_respond >= 2d round-trip causal bound',
+          'M09 superluminal signal speed v_LR = 2 violates t_respond >= 2d round-trip causal bound',
         )
       },
     },
     {
       id: 'M10',
       name: 'frozen_live_fork_or_collapsed_community_graph_breaks_separation',
-      description: 'Freezing live fork on disproof and collapsing dependence onto control breaks Fork-vs-Replay and 5-graph separation',
+      description: 'Zeroing live belief update gain (updateGain = 0) and collapsing dependence onto control break Fork-vs-Replay and 5-graph separation',
       run: () => {
         const mutFork = auditParetoSpeedForkGraphsTs({ freezeLiveFork: true })
         const mutGraph = auditParetoSpeedForkGraphsTs({ collapseDependenceToControl: true })
         assertMutantRejected(
           () => mutFork.forkOk || mutGraph.graphsOk,
-          'M10 frozen live fork and collapsed dependence graph both fail operational separation',
+          'M10 frozen live belief gain and collapsed dependence graph both fail operational separation',
         )
       },
     },

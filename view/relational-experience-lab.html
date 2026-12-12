@@ -380,8 +380,8 @@
         </div>
         <canvas id="canvasSelectiveVeil" width="560" height="320"></canvas>
         <div class="legend">
-          <span><i class="swatch" style="background:#34d399"></i>Active Sensory / Affect Port (0..11)</span>
-          <span><i class="swatch" style="background:#a78bfa"></i>Active Semantic / Forecast Port (12..23)</span>
+          <span><i class="swatch" style="background:#34d399"></i>Active Sensory / Affect Port (Motifs 0..2)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>Active Semantic / Forecast Port (Motifs 3..5)</span>
           <span><i class="swatch" style="background:#60a5fa"></i>Isolated Bulk Basket (Sealed)</span>
           <span><i class="swatch" style="background:#3f3f46"></i>Empty Slot</span>
         </div>
@@ -637,15 +637,37 @@
       { name: 'Conflict', pos: 1000, neg: -1000, q: 0, activity: 2000, color: '#fb7185' }
     ];
 
-    // Panel 4: Selective Channel Veiling S_veil on 24 D4 ports (0..11 sensory, 12..23 semantic)
+    // Panel 4: Selective Channel Veiling S_veil on canonical SIX_MOTIFS partition:
+    // motifs 0..2 = {0,1,2,3,4,5,6,7,8,11,16,19} (sensory / affect),
+    // motifs 3..5 = {9,10,12,13,14,15,17,18,20,21,22,23} (semantic / forecast).
+    var SENSORY_PORTS = [];
+    var SEMANTIC_PORTS = [];
+    var IS_SEMANTIC_PORT = new Array(24);
+    (function buildSelectivePartition() {
+      var m, k, p;
+      for (p = 0; p < 24; p += 1) IS_SEMANTIC_PORT[p] = false;
+      for (m = 0; m < 3; m += 1) {
+        for (k = 0; k < 4; k += 1) SENSORY_PORTS.push(SIX_MOTIFS[m][k]);
+      }
+      for (m = 3; m < 6; m += 1) {
+        for (k = 0; k < 4; k += 1) {
+          p = SIX_MOTIFS[m][k];
+          SEMANTIC_PORTS.push(p);
+          IS_SEMANTIC_PORT[p] = true;
+        }
+      }
+      SENSORY_PORTS.sort(function (x, y) { return x - y; });
+      SEMANTIC_PORTS.sort(function (x, y) { return x - y; });
+    })();
+
     var BASE_ACTIVE = [];
     var BASE_BASKET = [];
     (function initSelectiveRegisters() {
       var p;
       for (p = 0; p < 24; p += 1) {
-        // Exact non-zero integer amplitudes (sensory: +/- 2..7, semantic: +/- 3..8)
+        // Exact non-zero integer amplitudes (motifs 0..2 sensory: +/- 2..7, motifs 3..5 semantic: +/- 3..8)
         var sign = (p % 2 === 0) ? 1 : -1;
-        BASE_ACTIVE.push(sign * (p < 12 ? (2 + (p % 6)) : (3 + (p % 6))));
+        BASE_ACTIVE.push(sign * (IS_SEMANTIC_PORT[p] ? (3 + (p % 6)) : (2 + (p % 6))));
         BASE_BASKET.push(0);
       }
     })();
@@ -655,7 +677,7 @@
       var nextBasket = new Array(24);
       var p;
       for (p = 0; p < 24; p += 1) {
-        if (p < 12) {
+        if (!IS_SEMANTIC_PORT[p]) {
           nextActive[p] = reg.active[p];
           nextBasket[p] = reg.basket[p];
         } else {
@@ -682,10 +704,10 @@
       return sum;
     }
 
-    function countActiveRange(arr, start, end) {
-      var c = 0, p;
-      for (p = start; p < end; p += 1) {
-        if (arr[p] !== 0) c += 1;
+    function countActivePorts(arr, ports) {
+      var c = 0, i;
+      for (i = 0; i < ports.length; i += 1) {
+        if (arr[ports[i]] !== 0) c += 1;
       }
       return c;
     }
@@ -1248,16 +1270,17 @@
       ctx.textAlign = 'left';
       ctx.fillText('Active Local Shell (24 D4 Ports)', 16, 24);
       ctx.fillStyle = '#60a5fa';
-      ctx.fillText('Isolated Bulk Basket (Ports 12..23 Sealed)', 16, 186);
+      ctx.fillText('Isolated Bulk Basket (Motifs 3..5 Sealed)', 16, 186);
 
-      var p, col, row, x, y;
-      // Draw 12 Sensory/Affect ports (0..11) on top-left
+      var i, p, col, row, x, y;
+      // Draw 12 Sensory/Affect ports (motifs 0..2: {0..8,11,16,19}) on top-left
       ctx.fillStyle = '#34d399';
       ctx.font = '10px ui-monospace, monospace';
-      ctx.fillText('Sensory / Affect (0..11): Always Active', 16, 42);
-      for (p = 0; p < 12; p += 1) {
-        col = p % 4;
-        row = Math.floor(p / 4);
+      ctx.fillText('Sensory / Affect (Motifs 0..2): Always Active', 16, 42);
+      for (i = 0; i < SENSORY_PORTS.length; i += 1) {
+        p = SENSORY_PORTS[i];
+        col = i % 4;
+        row = Math.floor(i / 4);
         x = 16 + col * 64;
         y = 50 + row * 36;
         ctx.fillStyle = '#065f46';
@@ -1271,15 +1294,15 @@
         ctx.fillText('S' + String(p) + ':' + formatSigned(reg.active[p]), x + 29, y + 18);
       }
 
-      // Draw 12 Semantic/Predictive ports (12..23) on top-right
+      // Draw 12 Semantic/Predictive ports (motifs 3..5: {9,10,12..15,17,18,20..23}) on top-right
       ctx.fillStyle = veiled ? '#a1a1aa' : '#a78bfa';
       ctx.font = '10px ui-monospace, monospace';
       ctx.textAlign = 'left';
-      ctx.fillText(veiled ? 'Semantic / Forecast (12..23): Swapped Out' : 'Semantic / Forecast (12..23): Active', 292, 42);
-      for (p = 12; p < 24; p += 1) {
-        var idx = p - 12;
-        col = idx % 4;
-        row = Math.floor(idx / 4);
+      ctx.fillText(veiled ? 'Semantic / Forecast (Motifs 3..5): Swapped Out' : 'Semantic / Forecast (Motifs 3..5): Active', 292, 42);
+      for (i = 0; i < SEMANTIC_PORTS.length; i += 1) {
+        p = SEMANTIC_PORTS[i];
+        col = i % 4;
+        row = Math.floor(i / 4);
         x = 292 + col * 64;
         y = 50 + row * 36;
         var val = reg.active[p];
@@ -1294,11 +1317,11 @@
         ctx.fillText('P' + String(p) + ':' + (val !== 0 ? formatSigned(val) : '0'), x + 29, y + 18);
       }
 
-      // Draw Bulk Basket (ports 12..23)
-      for (p = 12; p < 24; p += 1) {
-        var bidx = p - 12;
-        col = bidx % 6;
-        row = Math.floor(bidx / 6);
+      // Draw Bulk Basket (canonical semantic motifs 3..5)
+      for (i = 0; i < SEMANTIC_PORTS.length; i += 1) {
+        p = SEMANTIC_PORTS[i];
+        col = i % 6;
+        row = Math.floor(i / 6);
         x = 16 + col * 88;
         y = 198 + row * 38;
         var bval = reg.basket[p];
@@ -1341,9 +1364,9 @@
       var triplet = computePhaseTriplet(state.decohered);
 
       // Panel 4 calculations
-      var sensoryActive = countActiveRange(state.reg.active, 0, 12);
-      var semanticActive = countActiveRange(state.reg.active, 12, 24);
-      var basketStored = countActiveRange(state.reg.basket, 12, 24);
+      var sensoryActive = countActivePorts(state.reg.active, SENSORY_PORTS);
+      var semanticActive = countActivePorts(state.reg.active, SEMANTIC_PORTS);
+      var basketStored = countActivePorts(state.reg.basket, SEMANTIC_PORTS);
       var deltaNormSq = registerNormSq(state.reg) - BASE_NORM_SQ;
       var deltaSum = registerLinearSum(state.reg) - BASE_SUM;
       var reunitedExact = true;

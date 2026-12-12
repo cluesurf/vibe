@@ -485,9 +485,8 @@ private theorem cutRestrictionCode_eq_imp (keep : Fin 4 → Bool) (c1 c2 : Fin 4
   have bound : ∀ (b : Bool) (x : Fin 4), (if b then x.val + 1 else 0) < 5 := by
     intro b x
     cases b
-    · rw [if_neg Bool.false_ne_true]
-      omega
-    · rw [if_pos rfl]
+    · simp
+    · simp only [↓reduceIte]
       exact Nat.succ_lt_succ x.isLt
   have h0 := bound (keep ⟨0, by decide⟩) (c1 ⟨0, by decide⟩)
   have h1 := bound (keep ⟨1, by decide⟩) (c1 ⟨1, by decide⟩)
@@ -510,19 +509,19 @@ private theorem cutRestrictionCode_eq_imp (keep : Fin 4 → Bool) (c1 c2 : Fin 4
   match jv, hjv, hj with
   | 0, _, hj =>
     change keep ⟨0, by decide⟩ = true at hj
-    rw [if_pos hj, if_pos hj] at e0
+    simp only [hj, ↓reduceIte] at e0
     exact Fin.ext (Nat.succ.inj e0)
   | 1, _, hj =>
     change keep ⟨1, by decide⟩ = true at hj
-    rw [if_pos hj, if_pos hj] at e1
+    simp only [hj, ↓reduceIte] at e1
     exact Fin.ext (Nat.succ.inj e1)
   | 2, _, hj =>
     change keep ⟨2, by decide⟩ = true at hj
-    rw [if_pos hj, if_pos hj] at e2
+    simp only [hj, ↓reduceIte] at e2
     exact Fin.ext (Nat.succ.inj e2)
   | 3, _, hj =>
     change keep ⟨3, by decide⟩ = true at hj
-    rw [if_pos hj, if_pos hj] at e3
+    simp only [hj, ↓reduceIte] at e3
     exact Fin.ext (Nat.succ.inj e3)
   | _ + 4, hjv, _ => omega
 

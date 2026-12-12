@@ -30,7 +30,7 @@ Because orthogonal lattice symmetries preserve Euclidean inner products, rotatin
 
 ## 2. The 24-Port Zero-Charge Codebook and Three Regimes of `Q = 0`
 
-Partitioning the 12 antipodal lines of the 24-port `D₄` dock into six disjoint `60°` four-slot motifs grouped in three coordinate rows (`(0,3,4,7)` and `(1,2,5,6)`, `(8,11,16,19)` and `(9,10,17,18)`, `(12,15,20,23)` and `(13,14,22,21)` in canonical `D₄` ordering) yields `ℤ₂⁶ × ℤ₂⁶ = 2¹² = 4,096` orthogonal zero-charge configurations. Each single-cell ternary dipole configuration carries `12` positive and `12` negative tones (`Q = 0`, `N = Σ τ² = 24`).
+Partitioning the 12 antipodal lines of the 24-port `D₄` dock into six disjoint `60°` four-slot motifs grouped in three coordinate rows (`(0,3,4,7)` and `(1,2,5,6)`, `(8,11,16,19)` and `(9,10,17,18)`, `(12,15,20,23)` and `(13,14,22,21)` in canonical `D₄` ordering) yields `ℤ₂⁶ × ℤ₂⁶ = 2¹² = 4,096` distinct zero-charge configurations factored into independent `(F, V)` coordinates. Each single-cell ternary dipole configuration carries `12` positive and `12` negative tones (`Q = 0`, `N = Σ τ² = 24`).
 
 Averaging the two motifs in each row defines three independent ternary feature coordinates `X_r = (F_{r,1} + F_{r,2}) / 2 ∈ {−1, 0, +1}` and three independent ternary polarity coordinates `W_r = (V_{r,1} + V_{r,2}) / 2 ∈ {−1, 0, +1}`. Exhaustive enumeration across all `4,096` assignments verifies surjective coverage of every joint pair `(X, W) ∈ {−1, 0, +1}³ × {−1, 0, +1}³`, yielding `27 × 27 = 729` independent joint readings at fixed `Q = 0`.
 
@@ -59,7 +59,7 @@ S(X) = 2.00 bits    S(Xᶜ) = 2.00 bits    S(ρ) = 0.00 bits
 I(X : Xᶜ) = 4.00 bits    B_int = 4.00 bits    E_ext = 0.00 bits
 ```
 
-Despite sharing identical one-slot marginals, `Q = 0` on every branch, and identical subsystem entropies across all `14` bipartitions, the two states are orthogonal (`⟨Ψ_+|Ψ_-⟩ = 0`) and separated with certainty by the signed two-slot correlator on 1-indexed slots `1` and `3` (0-indexed slots `0` and `2`), yielding `⟨Z₁ Z₃⟩ = +1` on `|Ψ_+⟩` vs `⟨Z₁ Z₃⟩ = −1` on `|Ψ_-⟩`. Any summary built purely on scalar integration numbers equates them, whereas signed relational observables distinguish them cleanly.
+Despite sharing identical one-slot marginals, `Q = 0` on every branch, and identical subsystem entropies across all `14` bipartitions, the two states are orthogonal (`⟨Ψ_+|Ψ_-⟩ = 0`) and separated with certainty by the signed two-slot correlator `⟨Z₁ Z₃⟩` (where `Z_k` assigns `+1` on `{0, 2}` and `−1` on `{1, 3}`) on 1-indexed slots `1` and `3` (0-indexed slots `0` and `2`), yielding `⟨Z₁ Z₃⟩ = +1` on `|Ψ_+⟩` vs `⟨Z₁ Z₃⟩ = −1` on `|Ψ_-⟩`. Any summary built purely on scalar integration numbers equates them, whereas signed relational observables distinguish them cleanly.
 
 A parallel separation holds for coherent relative phase over `ℤ[ζ₉][1/6]`. Setting `ω = ζ₉³ = e^{2πi/3}` (`1 + ω + ω² = 0`) on three orthogonal neutral arrangements `A, B, C`, note that `√3 ∉ ℚ(ζ₉)` whereas `ω − ω² = i√3` and therefore `(ω − ω²)/3 = i/√3 ∈ ℤ[ζ₉][1/6]`. Multiplying the unnormalized Eisenstein vectors `(1, 1, 1)`, `(1, ω, ω²)`, and `(1, ω², ω)` by `(ω − ω²)/3 = i/√3` produces an exact orthonormal triplet `ψ₀, ψ₁, ψ₂` inside `ℤ[ζ₉][1/6]³` sharing identical basis probabilities `(1/3, 1/3, 1/3)` yet exact mutual orthogonality `⟨ψ_j|ψ_k⟩ = δ_{jk}` (`0` overlap). Complete dephasing in the `{A, B, C}` basis erases all off-diagonal coherences and collapses all three states to the identical diagonal mixture `diag(1/3, 1/3, 1/3)` (overlap `1.000`, trace distance `0.000`).
 
@@ -83,7 +83,7 @@ The following finite algebraic checks establish minimum representational non-col
 
 ## 5. Selective Channel Veiling and Bridge to Architecture VI
 
-The 24-port `D₄` register bridges directly to Architecture VI (`ReversibleSelfVeilingAgency`, [`note/reversible-self-veiling-agency.md`](reversible-self-veiling-agency.md)) through selective motif partitioning. Partition the six canonical `60°` motifs into `12` sensory and affect ports belonging to **motifs `0..2` (`{0..8, 11, 16, 19}`)** and `12` semantic and predictive horizon ports belonging to **motifs `3..5` (`{9, 10, 12..15, 17, 18, 20..23}`)**, paired with an isolated Bulk Basket register on `{3,4,3,4}`:
+The 24-port `D₄` register bridges directly to Architecture VI (`ReversibleSelfVeilingAgency`, [`note/reversible-self-veiling-agency.md`](reversible-self-veiling-agency.md)) through selective motif partitioning. Taking a symmetric `12 + 12` partition of the six canonical `60°` motifs and designating its two halves functionally into `12` sensory and affect ports belonging to **motifs `0..2` (`{0..8, 11, 16, 19}`)** and `12` semantic and predictive horizon ports belonging to **motifs `3..5` (`{9, 10, 12..15, 17, 18, 20..23}`)**, pair the active shell with an isolated Bulk Basket register on `{3,4,3,4}`:
 
 ```text
 S_veil = I₁₂ (motifs 0..2: {0..8, 11, 16, 19})
@@ -94,9 +94,9 @@ Applying `S_veil` swaps all `12` semantic ports (motifs `3..5`) into the isolate
 
 ## 6. Reversible `D₄` Beat Propagation Model (Rust Extension)
 
-Beyond the static Lean-certified algebraic theorems, `beat_persistence_audit` in `relational-experience-geometry-rust` implements a standalone `Complex64` unitary scattering-plus-advection evolution on the 4D quotient lattice `D₄ / (k D₄)` (`k = 4, T = 24` smoke, `k = 6, T = 64` full with `1,296` sites). Each beat applies a local unitary antipodal parity rotation `U_parity(α) = cos(α) I + i sin(α) S_antipode` followed by `SO(2)` Givens boundary coupling (`θ_ctx`) at origin edges and ballistic reversible swaps across bulk edges.
+Beyond the static Lean-certified algebraic theorems, `beat_persistence_audit` in `relational-experience-geometry-rust` implements a standalone `Complex64` unitary scattering-plus-advection evolution on the 4D quotient lattice `D₄ / (k D₄)` (`k = 4, T = 24` smoke, `k = 6, T = 64` full with `1,296` sites). Each beat applies a local unitary antipodal parity rotation `U_parity(α) = cos(α) I + i sin(α) S_antipode` followed by `SO(2)` Givens boundary coupling (`θ_ctx`) at origin edges and ballistic reversible swaps across bulk edges. On any antipodal dipole `(a, −a)`, `S_antipode` acts with eigenvalue `−1`, so `U_parity(α)` acts as a global scalar phase rotation `e^{-iα}`. Consequently, the quadratic feature readout `f_k = Re(a* b)` is `U(1)`-invariant under `U_parity(α)`, whereas the linear valence readout `v_k = Re(a)` oscillates as `cos(α t)` against the fixed real phase reference. Thus `T_survive(feature) > T_survive(valence)` holds specifically in the parity-dephasing regime (`α_parity > θ_ctx`) and reverses when `α_parity = 0`.
 
-At the baseline parameters `(θ_ctx = 0.14 rad, α_parity = 0.24 rad)`, the structured 24-slot dipole readout starts aligned at beat 0 (`beat0_readout_structured = +1.000`) and remains above `0.5` through beat `T_survive = 6`, whereas the odd-parity valence readout drops below `0.5` after beat `T_survive = 3` and the `2T`-rotated frame tracks the structured readout covariantly (`max_rotated_covariant_diff = 0.0`, `T_survive = 6`). Scrambled port groupings fail already at beat 0 because misaligned port pairings break the dipole sign correlation before evolution starts (`beat0_readout_scrambled = −0.167` for `(7p+5) mod 24`, `0.000` for `(5p+3) mod 24`, and `−0.167` for `(11p+1) mod 24`, all with `T_survive = 0` and mean readouts `−0.077`, `0.000`, and `−0.077` vs `+0.465` structured). A 3-point parameter sensitivity sweep over `(θ_ctx, α_parity) ∈ {(0.10, 0.20), (0.14, 0.24), (0.18, 0.28)}` confirms `T_survive(feature) > T_survive(valence)` across all three regimes (`10 > 4`, `6 > 3`, `5 > 3`) and mean structured readout exceeding scrambled by more than `+0.30` in every case.
+At the baseline parameters `(θ_ctx = 0.14 rad, α_parity = 0.24 rad)`, the structured 24-slot dipole readout starts aligned at beat 0 (`beat0_readout_structured = +1.000`) and remains above `0.5` through beat `T_survive = 6`, whereas the odd-parity valence readout drops below `0.5` after beat `T_survive = 3` and the `2T`-rotated frame tracks the structured readout covariantly (`max_rotated_covariant_diff = 0.0`, `T_survive = 6`). Scrambled port groupings fail already at beat 0 because misaligned port pairings break the dipole sign correlation before evolution starts (`beat0_readout_scrambled = −0.167` for `(7p+5) mod 24`, `0.000` for `(5p+3) mod 24`, and `−0.167` for `(11p+1) mod 24`, all with `T_survive = 0` and mean readouts `−0.077`, `0.000`, and `−0.077` vs `+0.465` structured). A 3-point parameter sensitivity sweep over `(θ_ctx, α_parity) ∈ {(0.10, 0.20), (0.14, 0.24), (0.18, 0.28)}` confirms `T_survive(feature) > T_survive(valence)` across all three parity-dephasing regimes (`10 > 4`, `6 > 3`, `5 > 3`) and mean structured readout exceeding scrambled by more than `+0.30` in every case.
 
 ## 7. Verification Ledger: Lean-Certified vs Rust-Only Audits
 
@@ -127,15 +127,18 @@ Run all commands from the repository root:
 cargo test -p relational-experience-geometry-rust
 
 # 2. Regenerate deterministic smoke and full JSON artifacts
-cargo run --release -p relational-experience-geometry-rust -- --smoke \
+cargo run --release -p relational-experience-geometry-rust -- --mode smoke \
   --out code/compute/physics/relational-experience-geometry-rust/results-smoke.json
-cargo run --release -p relational-experience-geometry-rust -- --full \
+cargo run --release -p relational-experience-geometry-rust -- --mode full \
   --out code/compute/physics/relational-experience-geometry-rust/results-full.json
 
 # 3. Run the fail-closed TypeScript verifier (7 gates, 10 live computational mutants)
 npx tsx test/verify/relational-experience-geometry.ts
 npx tsx test/verify/relational-experience-geometry.ts --allow-smoke --json
 
-# 4. Typecheck the Lean 4 formalization module
+# 4. Run via the repository reproducibility runner
+bash task/reproduce.sh --mode=rust --crate=relational-experience-geometry-rust
+
+# 5. Typecheck the Lean 4 formalization module
 lake --dir code/proof build Vibe.RelationalExperienceGeometry
 ```

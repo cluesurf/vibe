@@ -487,8 +487,10 @@ pub fn run_bare_mixer_mub_audit() -> BareMixerMubAudit {
         .values()
         .all(|p| p.iter().all(|v| (*v - 1.0 / 3.0).abs() < 1e-14));
 
-    // Charge-conjugation symmetry: explicit conjugate mixer M_minus = I + (z* - 1) J / 12
-    // applied to the complex-conjugated preparation psi* (reversing both tones and phase sign).
+    // Anti-unitary time-reversal / complex-conjugation symmetry: explicit conjugate mixer
+    // M_minus = I + (z* - 1) J / 12 = M(z)^dag applied to the complex-conjugated preparation psi*
+    // satisfies M(z*) psi* = (M(z) psi)* and preserves the exact +0.2176 contrast.
+    // (Under bare-U_0 linear charge conjugation C, negative-tone pairs evolve under identical M(z).)
     let m_minus = build_pair_mixer_12(z.conj());
     assert!(mat12_unitarity_err(&m_minus) < 1e-14);
     let mut psi_plus_conj = [Complex64::new(0.0, 0.0); 12];
@@ -1159,10 +1161,11 @@ pub fn run_recurrent_cavity_persistence_audit(smoke: bool) -> RecurrentCavityPer
     let mut sum_signed_scrambled_contrast = 0.0f64;
     let mut scrambled_max_abs_contrast = 0.0f64;
 
-    // Explicit 1-beat D_4 open-lattice advection simulation on 13 docks (dock 0 = origin,
-    // docks 1..=12 = the 12 distinct neighbor docks reached along the 12 antipodal D_4 lines).
-    // Beat 1 mixes at dock 0, then streams each line l to its own neighbor dock (l + 1),
-    // so each neighbor receives only 1 line and dock 0 has zero pair recombination on beat 2.
+    // Explicit 1-beat D_4 open-lattice advection control on 13 docks (dock 0 = origin,
+    // docks 1..=12 = 12 distinct outgoing line channels, one per antipodal D_4 line, reflecting
+    // that full microscopic streaming separates each pair across opposite pairs among the 24
+    // nearest-neighbor docks). Beat 1 mixes at dock 0, then streams each line l to channel (l + 1),
+    // leaving zero pair recombination at dock 0 on beat 2.
     let mut open_docks = [[Complex64::new(0.0, 0.0); 12]; 13];
     open_docks[0] = init_plus;
     let open_beat1_mixed = apply_bare_mixer_12(&open_docks[0]);

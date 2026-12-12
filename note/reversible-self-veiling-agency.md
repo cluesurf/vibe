@@ -9,21 +9,21 @@ In `FreeWillArchitectures3434`, Architectures I through V classify agency mechan
 | Architecture | Substrate Change | Mechanism | Boundary Property |
 | --- | --- | --- | --- |
 | I. Open-Sink Counterfactual | None (`U` unchanged) | Reversible preview circuit venting deliberation wake into `≥ 18^D` radial shells | Strict determinism, epistemic openness only |
-| II. Iso-Action Local Unitary | Bubble-gated `F(B)` | Local unitary choice commuting with `Q_B` and `H_0` | Linear zero-signaling, Gisin-Polchinski nonlinear no-go |
-| III. Coherent Valence Steering | None (`U` unchanged) | Pre-decoherence unitary steering `M_3` over `ℤ[ζ₉][1/6]` | Concentrates Born weight before decoherence |
+| II. Iso-Action Local Unitary | Bubble-gated `F(B)` (bubble-localized operator) | Local unitary choice commuting with bubble charge `Q_B` and free Hamiltonian `H_0` | Linear zero-signaling, Gisin-Polchinski nonlinear no-go |
+| III. Coherent Valence Steering | None (`U` unchanged) | Pre-decoherence unitary steering `M_3` (3-branch mixer) over `ℤ[ζ₉][1/6]` | Concentrates Born weight before decoherence |
 | IV. Collapse Firewall | Projective branch | Born-faithful rotated-basis martingale unraveling | Single-trajectory irreversibility |
-| V. Two-Boundary Authorship | Boundary pair | Forward/backward `U` and `U⁻¹` compatibility | Grandfather-paradox exclusion, ABL postselection |
+| V. Two-Boundary Authorship | Boundary pair | Forward/backward `U` and `U⁻¹` compatibility | Grandfather-paradox exclusion, ABL (Aharonov-Bergmann-Lebowitz) postselection |
 | **VI. Reversible Epistemic Partitioning** | **None (`U` unchanged)** | **Unitary `S_veil² = I_48` swap partitioning between local shell and bulk basket** | **Two-level functional agency, zero erasure, causal split** |
 
 Architecture I shows that a reversible planner inside an unchanged unitary substrate can evaluate counterfactual rollouts and export scratch wake into the fixed outward-branching `{3,4,3,4}` bulk. Architecture VI addresses the complementary problem: how a deterministic system that possesses long-horizon foresight can perform objective-driven local epistemic hiding, restoring pre-decision uncertainty, local deliberation, and causal steering under a higher-order objective without erasing a single bit or leaving deterministic reversible dynamics.
 
 ## 2. Six Mathematical Mechanisms and Three Distinct Models
 
-To prevent any conflation between proof abstractions, numerical ensembles, and browser visualizations, Architecture VI separates three explicit formal models:
+To prevent any conflation between proof abstractions, numerical ensembles, and browser visualizations, Architecture VI parameterizes each veil by retained past-leg memory depth `m ∈ {0..6}` and advance-leg foresight horizon `h ∈ {0..6}` (restricted to `Fin 5 × Fin 5` in the Lean evolutionary grid) and separates three explicit formal models:
 
-1. **Lean 4 constructive models (`code/proof/Vibe/ReversibleSelfVeilingAgency.lean`):** Exact finite-domain proofs over a 48-port bipartite `D₄` register (`Fin 24` active paired with `Fin 24` basket), a 3-leg `Fin 8` causal separation witness, a 4-leg `Fin 16` timing and outcome-dominance model, and a `Fin 5 × Fin 5` integer evolutionary grid with quadratic mismatch penalty `-9(m - h)² - c·mh`.
-2. **Rust 32-regime binary-tide verifier (`code/compute/physics/reversible-self-veiling-agency-rust`):** Exhaustive deterministic 6-leg (`64`-world) ensemble across `32` binary tide payoff regimes (`100,352` crossings) using `veiled_leg_action`, prefix memory order, bijective `ℓ²`-norm-conserving cyclic shift evolution, multi-`(m, h)` causal sweeps, and multi-parameter evolutionary sweeps over `F(m, h) = E[U] + λ E[H] - c m h - w (m - h)²`.
-3. **Interactive Chart 24 browser playground (`view/reversible-self-veiling-lab.html`):** A standalone single-regime 3-action dynamic-programming tree (`364` forks, `64` worlds, `3,136` crossings, `c₀ = 0.4`, suffix memory order, linear fitness `F(m, h) = E[U] + λ E[H]` with `w = 0`, and a 12-pair single-dock visual projection of the swap register).
+1. **Lean 4 constructive models (`code/proof/Vibe/ReversibleSelfVeilingAgency.lean`):** Exact finite-domain proofs over a 48-port bipartite `D₄` register (`Fin 24` active paired with `Fin 24` basket), a 3-leg `Fin 8` causal separation witness, a 4-leg `Fin 16` timing and outcome-dominance model, and a `Fin 5 × Fin 5` integer evolutionary grid combining a quadratic mismatch penalty `-9(m − h)²` with a bilinear planning cost `-c_cost · m h`.
+2. **Rust 32-regime binary-tide verifier (`code/compute/physics/reversible-self-veiling-agency-rust`):** Exhaustive deterministic 6-leg (`64`-world) ensemble across `32` binary tide payoff regimes (`100,352` crossings) over `(m, h) ∈ {0..6}²` using `veiled_leg_action`, prefix memory order, bijective `ℓ²`-norm-conserving cyclic shift evolution, multi-`(m, h)` causal sweeps, and multi-parameter evolutionary sweeps over `F(m, h) = E[U] + λ E[H] − c_cost · m h − w_mis (m − h)²`, where `c_cost` is the bilinear evaluation cost and `w_mis` is the quadratic mismatch weight.
+3. **Interactive Chart 24 browser playground (`view/reversible-self-veiling-lab.html`):** A standalone implementation of Chart 24 (the single-regime 3-action DP benchmark: `364` forks, `64` worlds, `3,136` crossings, baseline local preference weight `β₀ = 0.4`, suffix memory order, linear fitness `F(m, h) = E[U] + λ E[H]` with `w_mis = 0`, and a 12-pair single-dock visual projection of the swap register).
 
 ### 2.1 Unitary Swap Involution Without Erasure (`S_veil² = I_48`)
 
@@ -45,31 +45,31 @@ Because every entry of `S_veil` belongs to `{0, 1} ⊂ ℤ[ζ₉][1/6]`, the par
 
 Pre-decision choice uncertainty `H(A_t | M_local)` measures how many upcoming decisions remain undetermined by the local memory `M_local` before the current environmental signal arrives. Pre-decision uncertainty is necessary for local discovery yet **insufficient** to establish live local agency.
 
-Consider two controllers on the exact same schedule `w` at baseline preference weight `c₀`:
+Consider two controllers on the exact same world schedule `s` at baseline local preference weight `β₀`:
 
-1. **Live Steering:** Reads the active local signal and executes the veiled policy using the live local preference weight `c`.
-2. **Sealed Playback:** Executes a precomputed read-only tape of the identical baseline action sequence without reading `c`.
+1. **Live Steering:** Reads the active local signal and executes the veiled policy using the live local preference weight `β`.
+2. **Sealed Playback:** Executes a precomputed read-only tape of the identical baseline action sequence without reading `β`.
 
-At baseline `c₀`, both controllers produce identical trajectories, identical outcomes, and identical pre-decision conditional entropy `H(A_t | M_local)`. The operational separator is a **local causal intervention**: hold the world `w`, payoff regime, and prior trajectory fixed, and perturb the local value weight `c₀ → c'`. Under Live Steering, the trajectory forks whenever local preference sensitivity is nonzero (`flex > 0`), whereas Sealed Playback remains rigidly locked to the recorded tape (`flex = 0`). This directly separates causal local steering from epiphenomenal playback inside deterministic dynamics.
+At baseline `β₀`, both controllers produce identical trajectories, identical outcomes, and identical pre-decision conditional entropy `H(A_t | M_local)`. The operational separator is a **local causal intervention**: hold the world schedule `s`, payoff regime, and prior trajectory fixed, and perturb the local value weight `β₀ → β'`. Under Live Steering, the trajectory forks whenever local preference sensitivity is nonzero (`flex > 0`), whereas Sealed Playback remains rigidly locked to the recorded tape (`flex = 0`). This directly separates causal local steering from epiphenomenal playback inside deterministic dynamics.
 
 ### 2.3 Pure-Outcome Dominance and Zero-Cost Last-Moment Timing
 
-In single-agent fixed-schedule decision problems (excluding multi-agent strategic commitment games where credibly hiding information can alter an opponent's move), evaluating deterministic policies `(m, h)` committed prior to inspecting `w` establishes two structural laws:
+In single-agent fixed-schedule decision problems (excluding multi-agent strategic commitment games where credibly hiding information can alter an opponent's move), evaluating deterministic policies `(m, h)` committed prior to inspecting the world schedule `s` establishes two structural laws:
 
-- **Single-agent pure-outcome dominance (`λ = 0`, `cost = 0`, `w = 0`):** Full access `(6, 6)` maximizes expected outcome `E[U]` across all `(m, h)` in single-agent fixed-schedule tasks. Because an unrestricted planner can simulate any restricted policy, self-limitation does not raise pure single-agent outcome utility on its own. Selecting a veil requires an explicit higher-order term such as positive discovery weight `λ > 0`, evaluation cost `c > 0`, or finite local shell capacity.
+- **Single-agent pure-outcome dominance (`λ = 0`, `c_cost = 0`, `w_mis = 0`):** Full access `(6, 6)` maximizes expected outcome `E[U]` across all `(m, h)` in single-agent fixed-schedule tasks. Because an unrestricted planner can simulate any restricted policy, self-limitation does not raise pure single-agent outcome utility on its own. Selecting a veil requires an explicit higher-order term such as positive discovery weight `λ > 0`, bilinear evaluation cost `c_cost > 0`, or finite local shell capacity.
 - **Zero-cost last-moment timing (additive, zero-latency payoffs):** Under additive leg payoffs with zero action-preparation latency, withholding a leg reading until the exact decision instant yields strictly positive pre-decision uncertainty `H(A_t | M_local) > 0` while achieving the **exact same expected outcome** (`loss = 0`) as full advance access. By contrast, concealing readings past the decision point trades expected outcome downward to gain higher cumulative uncertainty.
 
 ### 2.4 Evolutionary Local-Peak Trapping vs Coordinated Multi-Parameter Jump
 
 On the `(m, h)` veil-parameter grid, single-step evolutionary selection (evaluating Manhattan-distance-`1` neighbors `(m ± 1, h)` and `(m, h ± 1)` and advancing only to strictly fitter variants) exhibits sharp regime separation:
 
-- At pure outcome (`λ = 0`, `c = 0`, `w = 0`), unrestricted foresight is globally optimal with zero local peak traps.
-- Under positive discovery weight and cost, interior veils overtake full access even at `w = 0` (for example `(0, 6)` at `F = 5.79` vs `2.88` full in the Rust binary-tide sweep).
-- When memory-horizon mismatch carries a quadratic penalty (`-9(m - h)²` in the Lean `Fin 5 × Fin 5` model, or `-w(m - h)²` with `w = 1.80` in the Rust `7 × 7` sweep) or when non-monotonic 3-action DP interaction occurs (Chart 24 browser model at `λ = 1.20`, `w = 0`), strict Manhattan-distance-`1` local fitness peaks arise strictly below the global interior optimum. Escaping a trapped basin requires a coordinated multi-parameter jump in `(m, h)`.
+- At pure outcome (`λ = 0`, `c_cost = 0`, `w_mis = 0`), unrestricted foresight is globally optimal with zero local peak traps.
+- Under positive discovery weight and cost, interior veils overtake full access even at `w_mis = 0` (for example `(0, 6)` at `F = 5.79` vs `2.88` full in the Rust binary-tide sweep).
+- When memory-horizon mismatch carries a quadratic penalty (`-9(m − h)²` in the Lean `Fin 5 × Fin 5` model, or `-w_mis(m − h)²` with `w_mis = 1.80` in the Rust `7 × 7` sweep) or when non-monotonic 3-action DP interaction occurs (the Chart 24 browser model at `λ = 1.20`, `w_mis = 0`), strict Manhattan-distance-`1` local fitness peaks arise strictly below the global interior optimum. Escaping a trapped basin requires a coordinated multi-parameter jump in `(m, h)`.
 
 ### 2.5 Finite-Speed Latency Veil and Hyperbolic Bulk Capacity
 
-Importing the `{3,4,3,4}` structural parameters proved in `FockBeat` (unit Lieb-Robinson propagation speed `v_LR = 1` cell per beat) and `CuspGrowth` (radial shell growth lower bound `≥ 18^D` at depth `D`), relocating archived foresight to radial graph distance `d_ret` imposes an exact causal round-trip retrieval floor `T_ret = 2 d_ret`. Whenever the decision deadline and epoch duration satisfy the latency veil inequality:
+Taking as external parameters the `{3,4,3,4}` structural parameters proved in `FockBeat` (unit Lieb-Robinson propagation speed `v_LR = 1` cell per beat) and `CuspGrowth` (radial shell growth lower bound `≥ 18^D` at depth `D`), relocating archived foresight to radial graph distance `d_ret` imposes an exact causal round-trip retrieval floor `T_ret = 2 d_ret`. Whenever the decision deadline and epoch duration satisfy the latency veil inequality:
 
 ```text
 T_decision < 2 d_ret < T_epoch
@@ -93,12 +93,12 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
   - Full foresight `(6, 6)` achieves expected utility `5.04` with pre-decision entropy `H = 0.0` bits.
   - Zero-cost last-moment timing `(5, 6)` matches full foresight exactly (`5.04`, utility gap `0.0`) while restoring `H = 1.0` bit of pre-decision entropy, and all-leg last-moment disclosure (`last_moment_all_legs`) achieves `5.04` (`0.0` gap) with `H = 6.0` bits across all 6 legs.
   - Deep veil `(1, 3)` trades expected utility down to `3.04` (`4` post-decision unresolved legs) while raising pre-decision entropy to `H = 4.0` bits.
-- **Multi-point causal interventional separation (`causal_test` across `(1, 3)`, `(2, 4)`, `(3, 5)`, `64` worlds, `384` decisions each):** At every sweep point, Live Steering and Sealed Playback match on `100%` of baseline actions (`1.0000`) with zero baseline entropy difference (`Δ = 0.0`), while Sealed Playback stays at `0.0000` interventional flex under `c = ±1`. Live interventional flex is `0.3750` (`3/8`, `H = 4.0` bits) at `(1, 3)`, `0.2917` (`7/24`, `96/384` bold and `128/384` cautious flips, `H = 3.0` bits) at primary `(2, 4)`, and `0.2083` (`5/24`, `H = 2.0` bits) at `(3, 5)`.
-- **Multi-parameter evolutionary `7 × 7` sweep (`evolution_sweep`):** Sweeping four `(λ, c, w)` points across the exact `7 × 7` grid:
-  - Pure outcome `(0.00, 0.00, 0.00)`: full foresight `(6, 6)` uniquely maximizes fitness at `5.04` with `0` local peak traps.
+- **Multi-point causal interventional separation (`causal_test` across `(1, 3)`, `(2, 4)`, `(3, 5)`, `64` worlds, `384` decisions each):** At every sweep point, Live Steering and Sealed Playback match on `100%` of baseline actions (`1.0000`) with zero baseline entropy difference (`Δ = 0.0`), while Sealed Playback stays at `0.0000` interventional flex under local preference perturbations `β = ±1`. Live interventional flex is `0.3750` (`3/8`, `H = 4.0` bits) at `(1, 3)`, `0.2917` (`7/24`, `96/384` bold and `128/384` cautious flips, `H = 3.0` bits) at primary `(2, 4)`, and `0.2083` (`5/24`, `H = 2.0` bits) at `(3, 5)`.
+- **Multi-parameter evolutionary `7 × 7` sweep (`evolution_sweep`):** Sweeping four `(λ, c_cost, w_mis)` points across the exact `7 × 7` grid:
+  - Pure outcome `(0.00, 0.00, 0.00)`: full foresight `(6, 6)` and last-moment timing `(5, 6)` tie for maximum fitness at `5.04` (with `(6, 6)` selected by the `m + h` tie-breaker) with `0` local peak traps.
   - Zero-mismatch discovery and cost `(0.65, 0.06, 0.00)`: interior veil `(0, 6)` achieves `5.79` (beating `(6, 6)` at `2.88`) with `0` traps, isolating the role of mismatch penalty in generating diagonal traps.
-  - Primary discovery, cost, and mismatch `(0.65, 0.06, 1.80)`: global optimum moves to interior `(2, 2)` at `4.69` (vs `2.88` full), with `3` strict Manhattan-distance-`1` local peak traps at `(3, 3)` (`F = 4.24`, jump gain `+0.45`), `(4, 4)` (`F = 3.67`, jump gain `+1.02`), and `(5, 5)` (`F = 2.98`, jump gain `+1.71`).
-  - High-discovery ridge `(1.20, 0.06, 1.80)`: global optimum remains at `(2, 2)` at `6.34` (vs `2.88` full), with the same `3` traps at `(3, 3)` (`F = 5.34`), `(4, 4)` (`F = 4.22`), and `(5, 5)` (`F = 2.98`).
+  - Primary discovery, cost, and mismatch `(0.65, 0.06, 1.80)`: global optimum moves to interior `(2, 2)` at `4.69` (vs `2.88` full), with `3` interior strict Manhattan-distance-`1` local peak traps (scanned over `1 ≤ m, h ≤ 5`) at `(3, 3)` (`F = 4.24`, jump gain `+0.45`), `(4, 4)` (`F = 3.67`, jump gain `+1.02`), and `(5, 5)` (`F = 2.98`, jump gain `+1.71`).
+  - High-discovery ridge `(1.20, 0.06, 1.80)`: global optimum remains at `(2, 2)` at `6.34` (vs `2.88` full), with the same `3` interior strict Manhattan-distance-`1` local peak traps (scanned over `1 ≤ m, h ≤ 5`) at `(3, 3)` (`F = 5.34`), `(4, 4)` (`F = 4.22`), and `(5, 5)` (`F = 2.98`).
 - **Lieb-Robinson latency veil and bulk shell capacity (`latency_veil_audit`):** Verifies `T_decision < 2 d_ret < T_epoch` across all `12` radial depths `d_ret = 1..12` (with strict round-trip monotonicity) and exact `18^D` radial shell capacity floor from `D = 1` (`18`) through `D = 6` (`34,012,224`).
 - **Schematic tradeoff heuristic and memoryless policy (`openness_and_character_audit`):** Verifies boundary-zero collapse on all 4 factor slots, interior schematic profile `F = 0.6904125` above both endpoint profiles (`0.00891`), and zero-memory (`m = 0`) policy invariance across all `64` hidden histories (`0` history flips, `1.0000` fidelity, `3 / 3` disposition pairs separated).
 
@@ -108,22 +108,22 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
 | Last-Moment Timing | `(5, 6)` (`1` leg) / all `6` legs | `5.04` (`0.0` loss) | `1.0` / `6.0` | `0` unresolved legs |
 | Deep Veil | `(1, 3)` across `32 × 64` | `3.04` | `4.0` | `4` unresolved legs |
 | Causal Test (Primary + Sweep) | `(1, 3)`, `(2, 4)`, `(3, 5)` | `1.0000` baseline match | `4.0`, `3.0`, `2.0` (`Δ = 0.0`) | `0.3750`, `0.2917`, `0.2083` live vs `0.0000` sealed |
-| Evolutionary Pure Outcome | `λ = 0.00, c = 0.00, w = 0.00` | `5.04` at `(6, 6)` | `0.0` | `0` local peak traps |
-| Evolutionary Zero-Mismatch | `λ = 0.65, c = 0.06, w = 0.00` | `5.79` at `(0, 6)` vs `2.88` full | `5.0` | `0` local peak traps |
-| Evolutionary Discovery + Ridge | `λ = 0.65, c = 0.06, w = 1.80` | `4.69` at `(2, 2)` vs `2.88` full | `3.0` | `3` traps: `(3, 3)`, `(4, 4)`, `(5, 5)` |
-| Evolutionary High Discovery | `λ = 1.20, c = 0.06, w = 1.80` | `6.34` at `(2, 2)` vs `2.88` full | `3.0` | `3` traps: `(3, 3)`, `(4, 4)`, `(5, 5)` |
+| Evolutionary Pure Outcome | `λ = 0.00, c_cost = 0.00, w_mis = 0.00` | `5.04` at `(6, 6)` / `(5, 6)` tie | `0.0` | `0` local peak traps |
+| Evolutionary Zero-Mismatch | `λ = 0.65, c_cost = 0.06, w_mis = 0.00` | `5.79` at `(0, 6)` vs `2.88` full | `5.0` | `0` local peak traps |
+| Evolutionary Discovery + Ridge | `λ = 0.65, c_cost = 0.06, w_mis = 1.80` | `4.69` at `(2, 2)` vs `2.88` full | `3.0` | `3` interior traps (`1 ≤ m, h ≤ 5`): `(3, 3)`, `(4, 4)`, `(5, 5)` |
+| Evolutionary High Discovery | `λ = 1.20, c_cost = 0.06, w_mis = 1.80` | `6.34` at `(2, 2)` vs `2.88` full | `3.0` | `3` interior traps (`1 ≤ m, h ≤ 5`): `(3, 3)`, `(4, 4)`, `(5, 5)` |
 | Latency Veil + Shell Capacity | `d_ret = 1..12`, `D = 1..6` | `12 / 12` veils hold | `2 d_ret` monotone | `18^6 = 34,012,224` shell floor |
 | Memoryless Policy + Schematic `F` | `64` histories, `6` profiles | `F = 0.6904125` vs `0.00891` | `0` history flips | `1.0000` fidelity (`3 / 3` pairs) |
 
 ## 4. Interactive Verification Lab (Single-Regime Chart 24 Model)
 
-The offline browser workbench [`view/reversible-self-veiling-lab.html`](../view/reversible-self-veiling-lab.html) implements a separate single-regime 3-action interactive model (Chart `24`, `364` decision forks, `c₀ = 0.4`, suffix memory order, `49 × 64 = 3,136` crossings, and linear fitness `F(m, h) = E[U] + λ · E[H]` with `w = 0`) with zero external dependencies and zero pseudo-random number generators so the first four mechanisms (Sections 2.1 to 2.4) can be manipulated directly in the browser. For visual compactness on a single 24-port dock canvas, the playground displays a 12-pair single-dock visual projection of the swap register (`S_veil² = I_24`, `Δ‖ψ‖² = 0`), while the full 48-port bipartite `D₄`-momentum-conserving register is proved in Lean and verified in Rust. Its numerical scores differ from the 32-regime binary crossing ensemble in Section 3 because it evaluates a single 3-action DP tree with suffix memory order rather than averaging across 32 binary tide regimes with prefix memory order:
+The offline browser workbench [`view/reversible-self-veiling-lab.html`](../view/reversible-self-veiling-lab.html) implements the single-regime 3-action DP benchmark (Chart `24`, `364` decision forks, baseline local preference weight `β₀ = 0.4`, suffix memory order, `49 × 64 = 3,136` crossings, and linear fitness `F(m, h) = E[U] + λ · E[H]` with `w_mis = 0`) with zero external dependencies and zero pseudo-random number generators so the first four mechanisms (Sections 2.1 to 2.4) can be manipulated directly in the browser. For visual compactness on a single 24-port dock canvas, the playground displays a 12-pair single-dock visual projection of the swap register (`S_veil² = I_24`, `Δ‖ψ‖² = 0`), while the full 48-port bipartite `D₄`-momentum-conserving register is proved in Lean and verified in Rust. Its numerical scores differ from the 32-regime binary crossing ensemble in Section 3 because it evaluates a single 3-action DP tree with suffix memory order rather than averaging across 32 binary tide regimes with prefix memory order:
 
 1. **Swap Register Projection:** Visualizes the `12` port pairs on a single dock, applies `S_veil` and reunion `S_veil² = I` live, and checks `Δ‖ψ‖² = 0` and exact register identity.
-2. **Causal Interventional Test:** Compares Live Steering against Sealed Playback across all `64` deterministic worlds under `c₀ → c'` value perturbations.
+2. **Causal Interventional Test:** Compares Live Steering against Sealed Playback across all `64` deterministic worlds under `β₀ → β'` value perturbations.
 3. **Competence-Mystery Frontier and `7 × 7` Evolutionary Grid:** Sweeps all `49 × 64 = 3,136` Chart `24` crossings live, highlighting Full Access `(6, 6)`, Zero-Cost Last-Moment `(5, 6)`, Deep Veil `(0, 1)`, and single-step evolutionary lineages vs global peaks as `λ` varies.
 
-Exact 64-world averages on the browser playground's single-regime Chart `24` model (`c₀ = 0.4`, suffix memory order, `w = 0`):
+Exact 64-world averages on the browser playground's single-regime Chart `24` model (`β₀ = 0.4`, suffix memory order, `w_mis = 0`):
 
 | Configuration (Chart 24 Playground) | Controller | `E[U]` (Score) | Loss vs Full | `E[H]` (Bits) | Causal Flex (`flex / 6`) | `Δ‖ψ‖²` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
@@ -139,7 +139,7 @@ On the Chart `24` playground, at `λ = 0.00`, `(6, 6)` achieves maximum fitness 
 
 Architecture VI is strictly a formal and computational model of **functional two-level agency** inside deterministic reversible dynamics. Three foundational boundaries remain candidly open:
 
-1. **No libertarian indeterminism:** Every crossing is strictly deterministic once the schedule, payoff tree, partition `(m, h)`, and preference weight `c` are fixed. Once the incoming signal is read at step `t`, conditional action entropy is zero. All pre-decision uncertainty arises strictly from reversible epistemic partitioning across the local shell boundary.
+1. **No libertarian indeterminism:** Every crossing is strictly deterministic once the world schedule `s`, payoff tree, partition `(m, h)`, and local preference weight `β` are fixed. Once the incoming signal is read at step `t`, conditional action entropy is zero. All pre-decision uncertainty arises strictly from reversible epistemic partitioning across the local shell boundary.
 2. **No derivation of subjective personal continuity:** Applying `S_veil² = I_48` restores the archived register alongside the newly recorded epoch trace, proving mathematical continuity of state and record. Whether the reunited system and the veiled local planner share subjective first-person identity is not derived by register unitarity alone.
 3. **`AxiomE` and `QualiaIndependence` preserved:** `AxiomE` (Vibe Theory's independent experience-first postulate) and `QualiaIndependence` (the formal two-model theorem separating reversible dynamics from phenomenal predicates) remain strictly independent here. Neither the `D₄` swap involution nor the causal sensitivity metric proves that a software planner or local circuit possesses phenomenal experience. The mathematics, Rust verifier, and browser simulator stand completely independently of any experience-first postulate.
 
@@ -161,4 +161,7 @@ npx tsx test/verify/reversible-self-veiling-agency.ts --allow-smoke --json
 
 # 4. Run via the repository reproducibility runner
 bash task/reproduce.sh --mode=rust --crate=reversible-self-veiling-agency-rust
+
+# 5. Typecheck the Lean 4 formalization module
+lake --dir code/proof build Vibe.ReversibleSelfVeilingAgency
 ```

@@ -701,14 +701,30 @@ function auditOpenLatticeAdvectionTs(opts?: { backReflectFraction?: number }) {
   const shift = cMul(off, sum)
   const mixed = init.map((a) => cAdd(a, shift))
 
-  // Advect each line l to its own neighbor dock (l + 1), with optional back-reflection leakage to dock 0.
+  // Explicit 13-dock open-lattice advection control (dock 0 + 12 outgoing line channels),
+  // with optional unitary back-reflection leakage backFrac to dock 0.
   const backFrac = opts?.backReflectFraction ?? 0
-  const dock0Beat2: C64[] = Array.from({ length: 12 }, (_, line) =>
-    cNew(mixed[line]!.re * backFrac, mixed[line]!.im * backFrac),
+  const fwdScale = Math.sqrt(1 - backFrac * backFrac)
+  const docks: C64[][] = Array.from({ length: 13 }, () =>
+    Array.from({ length: 12 }, () => cNew(0, 0)),
+  )
+  for (let line = 0; line < 12; line += 1) {
+    docks[line + 1]![line] = cNew(mixed[line]!.re * fwdScale, mixed[line]!.im * fwdScale)
+    docks[0]![line] = cNew(mixed[line]!.re * backFrac, mixed[line]!.im * backFrac)
+  }
+  let normSq = 0
+  for (let d = 0; d < 13; d += 1) {
+    for (let l = 0; l < 12; l += 1) {
+      normSq += cNormSq(docks[d]![l]!)
+    }
+  }
+  assert(
+    Math.abs(normSq - 1) < 1e-14,
+    `Open-lattice 13-dock advection violated ell^2 norm conservation: normSq=${normSq}`,
   )
   const p: [number, number, number] = [0, 0, 0]
   for (let i = 0; i < 12; i += 1) {
-    p[lineFam(i)]! += cNormSq(dock0Beat2[i]!)
+    p[lineFam(i)]! += cNormSq(docks[0]![i]!)
   }
   const openBeat2Contrast = p[0] - 0.5 * (p[1] + p[2])
   return {

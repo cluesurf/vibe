@@ -1231,7 +1231,7 @@ async function main(): Promise<void> {
     {
       id: 'M10',
       name: 'erasing_semantic_ports_breaks_selective_veil_involution',
-      description: 'Zeroing semantic ports 12..23 instead of unitary swapping breaks S_veil^2 = I and norm conservation',
+      description: 'Zeroing canonical semantic motifs 3..5 ports instead of unitary swapping breaks S_veil^2 = I and norm conservation',
       run: () => {
         const mut = auditSelectiveVeilTs({ eraseSemantic: true })
         assertMutantRejected(

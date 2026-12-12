@@ -30,7 +30,7 @@ This section shows how the bare-`U₀` two-particle collision rule turns hidden 
 
 Each slot excitation carries a discrete `role` tag drawn from the 9-role particle-species alphabet, distinguishing identical colliding pairs from non-identical pairs. Prepare one isolated matching-sign, matching-role pair as a coherent superposition over all `12` lines with equal `1/12` basis probabilities, multiplying one chosen family by `ω = exp(2πi/3)` (`+120°`) or `ω²` (`-120°`). While the real constant `1/√12` does not lie in the cyclotomic ring `ℤ[ζ₉][1/6]`, the algebraic factor `(ω - ω²) / 6 = i / √12` lies strictly inside `ℤ[ζ₉][1/6]` and normalizes the 12-line preparation exactly up to an unobservable global phase `i`. Every single-slot reduced state, line parity, and basis probability agrees identically across all six states. Within each triad (`+` or `-`), the three family states are mutually orthogonal, while across triads every squared overlap equals `1/3` (exact Mutually Unbiased Bases on the 3-family subspace).
 
-Applying the bare unitary pair mixer `M = I + (z - 1) J / 12`, where `J` is the `12 × 12` all-ones matrix and `z = exp(iπ/9)`, converts hidden relative phase into outgoing family probabilities:
+Applying the bare unitary pair mixer `M = I + (z - 1) J / 12`, where `J` is the `12 × 12` all-ones matrix and `z = exp(iπ/9)`, converts hidden relative phase into outgoing family probabilities. Define the three-family frame contrast as `Contrast C(A) = P(A) − (P(B) + P(C)) / 2`:
 
 | Preparation | Family A | Family B | Family C | Contrast `C(A)` |
 | --- | ---: | ---: | ---: | ---: |
@@ -38,13 +38,13 @@ Applying the bare unitary pair mixer `M = I + (z - 1) J / 12`, where `J` is the 
 | `A +120°` (`ω`) | `47.84%` | `26.08%` | `26.08%` | `+0.2176` |
 | `A -120°` (`ω²`) | `21.51%` | `39.25%` | `39.25%` | `-0.1774` |
 
-Diluting a coherent preparation with the uniform incoherent mixture at fraction `λ ∈ [0, 1]` scales three-family frame contrast linearly as `C(λ) = (1 - λ) C(0)` and vanishes identically at `λ = 1`. Four explicit unitary extinction controls (mismatched roles via `M_mismatch = I₁₂`, opposite tones via `M_opp = I + (z⁰ - 1) J / 12 = I₁₂`, a third spectator blocking the pair sector via `M_spec = I₁₂`, and complete decoherence `M (I/12) M† = I/12`) all collapse the outgoing distribution to `(1/3, 1/3, 1/3)`. Under charge conjugation `(z, ω) ↦ (z*, ω*)`, applying the conjugate mixer `M_minus = I + (z* - 1) J / 12` to the complex-conjugated preparation preserves the full `+0.2176` contrast identically.
+Diluting a coherent preparation with the uniform incoherent mixture at fraction `λ ∈ [0, 1]` scales three-family frame contrast linearly as `C(λ) = (1 - λ) C(0)` and vanishes identically at `λ = 1`. Four extinction controls (three non-resonant Fock-sector rules imported from bare `U₀` modeled by `M_mismatch = M_opp = M_spec = I₁₂`, plus complete decoherence `M (I/12) M† = I/12`) all collapse the outgoing distribution to `(1/3, 1/3, 1/3)`. Under anti-unitary time-reversal / complex-conjugation symmetry `(z, ω) ↦ (z*, ω*)`, applying `M_minus = I + (z* − 1) J / 12 = M(z)†` to the complex-conjugated preparation `ψ*` satisfies `M(z*) ψ* = (M(z) ψ)*` and preserves the full `+0.2176` contrast identically. By contrast, under bare-`U₀` linear charge conjugation `C` (`(+1, +1) ↔ (−1, −1)`), negative-tone pairs evolve under the identical mixer `M(z)`, preserving `+0.2176` directly.
 
 ## 3. Recurrent Multi-Dock `D₄` Cavity Amplification
 
 This section tests how an idealized closed reversible ring preserves and amplifies phase contrast over multiple beats compared with immediate dispersion on an open lattice.
 
-On an open `D₄` lattice, an explicit 13-dock advection simulation (dock `0` plus its `12` neighbor docks along the `12` antipodal lines) sends each line to its own neighbor after beat `1`, leaving zero pair recombination at dock `0` and dropping dock-0 contrast immediately to `0.0` at beat `2`. As an idealized circuit extension, routing the pair around a closed reversible 1D cyclic `L`-dock refocusing ring (`L = 4` smoke, `L = 6` full) applies `M^k = I + (z^k - 1) J / 12` coherently over successive passes because `J / 12` is a rank-1 projector with `M |u⟩ = z |u⟩`:
+On an open `D₄` lattice, an explicit 13-dock advection control tracks dock `0` plus `12` distinct outgoing line channels (one per antipodal `D₄` line, reflecting that full microscopic streaming separates each pair across opposite pairs among the `24` nearest-neighbor docks and leaves zero pair recombination at dock `0` on beat `2`), dropping dock-0 contrast immediately to `0.0` at beat `2`. As an idealized circuit extension, routing the pair around a closed reversible 1D cyclic `L`-dock refocusing ring (`L = 4` smoke, `L = 6` full) applies `M^k = I + (z^k - 1) J / 12` coherently over successive passes because `J / 12` is a rank-1 projector with `M |u⟩ = z |u⟩`:
 
 - **Exact single-shot amplification (`k = 6` and `k = 12`):** Since `z⁶ = ω` and `(ω - 1)(ω + 2) / 3 = -1`, pass `k = 6` amplifies `ψ(A, +)` from `47.84%` to exact `100.00%` (`P(A) = 1.0`, `P(B) = P(C) = 0.0`, contrast `+1.0000`). Pass `k = 12` amplifies `ψ(A, -)` to exact `100.00%`.
 - **Unitary Poincaré revival (`k = 18`):** Because `z¹⁸ = 1`, `M¹⁸ = I` restores the initial state exactly with zero norm drift.
@@ -99,10 +99,10 @@ The deterministic Rust verifier crate `code/compute/physics/higher-consciousness
 | Rust Audit Module | Verified Quantitative Target |
 | --- | --- |
 | `harmonic_resolution_audit` | `rank(G₂) = 10`, `rank(G₄) = 12`, SVD monomial ladder `1 + 4 + 9 + 8 + 2 = 24`, all `576` Lagrange pairs (`err < 1e-14`) |
-| `bare_mixer_mub_audit` | Unitary `M`, `47.84% / 26.08%` and `21.51% / 39.25%` (`tol 1e-10`), MUB `1/3`, `4/4` explicit unitary extinction controls, charge-conjugation `M(z*)` symmetry, `324`-trial `> 95%` discrimination accuracy |
+| `bare_mixer_mub_audit` | Unitary `M`, `47.84% / 26.08%` and `21.51% / 39.25%` (`tol 1e-10`), MUB `1/3`, `4/4` extinction controls, anti-unitary time-reversal / complex-conjugation `M(z*)` symmetry, `324`-trial `> 95%` discrimination accuracy |
 | `su3_pocket_holonomy_audit` | All `252` exact 3-beat pocket unitary runs, per-color `P_c(q)` and averaged `P(q)`, `4/64` and `13/64`, `D = 0, ±9/64`, local `SU(3)` gauge (`< 1e-13`) |
 | `entanglement_veiling_and_hierarchy_audit` | `6/6` veiled states `diag(1/3)`, `6/6` `S₃` no-signaling (`0.0`), reunion `< 1e-14`, `B₉ = 21,147` (`82.6×`) |
-| `recurrent_cavity_persistence_audit` | Explicit 13-dock open-lattice advection (`beat 2 = 0.0`), `L = 4 / 6` ring (`T = 24 / 64` beats), `M⁶ = 100.00%`, `M¹⁸ = I` revival, `(1 - λ)⁶` and phase-scramble controls (`≤ 0.217568`) |
+| `recurrent_cavity_persistence_audit` | Explicit 13-dock open-lattice advection control (dock `0` plus `12` outgoing line channels, `beat 2 = 0.0`), `L = 4 / 6` ring (`T = 24 / 64` beats), `M⁶ = 100.00%`, `M¹⁸ = I` revival, `(1 - λ)⁶` and phase-scramble controls (`≤ 0.217568`) |
 
 The offline browser workbench [`view/higher-consciousness-lab.html`](../view/higher-consciousness-lab.html) exposes all four interactive modules (degree-4 resolution slider, bare mixer with cavity pass and decoherence sliders, `SU(3)` link-order interferometer, and entanglement veiling/reunion controls) with zero external network calls and zero pseudo-random generators.
 
@@ -124,10 +124,6 @@ cargo run --release -p higher-consciousness-integration-rust -- --mode smoke --o
 cargo run --release -p higher-consciousness-integration-rust -- --mode full --out code/compute/physics/higher-consciousness-integration-rust/results-full.json
 npx tsx test/verify/higher-consciousness-integration.ts
 npx tsx test/verify/higher-consciousness-integration.ts --allow-smoke --json
-```
-
-To verify the Lean 4.35.0 formal proofs inside `code/proof`:
-
-```sh
-lake build Vibe.HigherConsciousnessIntegration
+bash task/reproduce.sh --mode=rust --crate=higher-consciousness-integration-rust
+lake --dir code/proof build Vibe.HigherConsciousnessIntegration
 ```
