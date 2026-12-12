@@ -96,7 +96,7 @@ def seedUnit0 : Seed6 :=
 /-- Insert a `0` bit at position `k` of a 5-bit index `m : Fin 32`, producing an index in `Fin 64`. -/
 def insertZeroBit (k : Fin 6) (m : Fin 32) : Fin 64 :=
   ⟨(m.val / 2 ^ k.val) * 2 ^ (k.val + 1) + m.val % 2 ^ k.val, by
-    fin_cases k <;> omega⟩
+    fin_cases k <;> (dsimp only; omega)⟩
 
 /-- Insert a `1` bit at position `k` of a 5-bit index `m : Fin 32`, producing an index in `Fin 64`. -/
 def setOneBit (k : Fin 6) (m : Fin 32) : Fin 64 :=
@@ -106,11 +106,11 @@ def setOneBit (k : Fin 6) (m : Fin 32) : Fin 64 :=
 /-- Delete bit `k` from `i : Fin 64`, recovering the 5-bit index in `Fin 32`. -/
 def stripBit (k : Fin 6) (i : Fin 64) : Fin 32 :=
   ⟨(i.val / 2 ^ (k.val + 1)) * 2 ^ k.val + i.val % 2 ^ k.val, by
-    fin_cases k <;> omega⟩
+    fin_cases k <;> (dsimp only; omega)⟩
 
 private theorem bitOf_pow2 (k j : Fin 6) :
     bitOf (pow2Fin64 k) j = if j = k then 1 else 0 := by
-  decide
+  decide +revert
 
 private theorem evalSeed_pow2 (s : Seed6) (k : Fin 6) :
     evalSeed s (pow2Fin64 k) = s k := by
@@ -157,20 +157,20 @@ private theorem exists_diff_coord (s1 s2 : Seed6) (hne : s1 ≠ s2) :
 
 private theorem stripBit_insertZeroBit (k : Fin 6) (m : Fin 32) :
     stripBit k (insertZeroBit k m) = m := by
-  decide
+  decide +revert
 
 private theorem stripBit_setOneBit (k : Fin 6) (m : Fin 32) :
     stripBit k (setOneBit k m) = m := by
-  decide
+  decide +revert
 
 private theorem bitOf_insertZero_setOne (k : Fin 6) (m : Fin 32) (j : Fin 6) :
     bitOf (setOneBit k m) j =
       if j = k then 1 else bitOf (insertZeroBit k m) j := by
-  decide
+  decide +revert
 
 private theorem bitOf_insertZero_self (k : Fin 6) (m : Fin 32) :
     bitOf (insertZeroBit k m) k = 0 := by
-  decide
+  decide +revert
 
 private theorem sum_setOneBit (s : Seed6) (k : Fin 6) (m : Fin 32) :
     (∑ j : Fin 6, bitOf (setOneBit k m) j * (s j).val) =
@@ -191,7 +191,7 @@ private theorem sum_setOneBit (s : Seed6) (k : Fin 6) (m : Fin 32) :
       ∑ j ∈ Finset.univ.erase k, bitOf (insertZeroBit k m) j * (s j).val := by
     refine Finset.sum_congr rfl fun j hj => ?_
     have hjk : j ≠ k := (Finset.mem_erase.mp hj).1
-    rw [bitOf_insertZero_setOne, if_neg hjk]
+    simp only [bitOf_insertZero_setOne, hjk, ↓reduceIte]
   rw [hL, hR, hRest]
   omega
 
@@ -392,15 +392,34 @@ private theorem encode24_even (s : Seed6) (k : Fin 12) :
     encode24 s ⟨2 * k.val, by omega⟩ = (dipolePair (encode12 s k)).1 := by
   unfold encode24
   have hEven : (2 * k.val) % 2 = 0 := by omega
-  have hIdx : (⟨(2 * k.val) / 2, by omega⟩ : Fin 12) = k := Fin.ext (by omega)
+  have hIdx : (⟨(2 * k.val) / 2, by omega⟩ : Fin 12) = k := Fin.ext (by dsimp only; omega)
   simp only [hEven, ↓reduceIte, hIdx]
 
 private theorem encode24_odd (s : Seed6) (k : Fin 12) :
     encode24 s ⟨2 * k.val + 1, by omega⟩ = (dipolePair (encode12 s k)).2 := by
   unfold encode24
   have hOdd : (2 * k.val + 1) % 2 ≠ 0 := by omega
-  have hIdx : (⟨(2 * k.val + 1) / 2, by omega⟩ : Fin 12) = k := Fin.ext (by omega)
+  have hIdx : (⟨(2 * k.val + 1) / 2, by omega⟩ : Fin 12) = k := Fin.ext (by dsimp only; omega)
   simp only [hOdd, ↓reduceIte, hIdx]
+
+private theorem fin24_pair_sum {α : Type} [AddCommMonoid α] (f : Fin 24 → α) :
+    (∑ i : Fin 24, f i) =
+      ∑ k : Fin 12, (f ⟨2 * k.val, by omega⟩ + f ⟨2 * k.val + 1, by omega⟩) := by
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
+  change
+    f ⟨0, by decide⟩ + (f ⟨1, by decide⟩ + (f ⟨2, by decide⟩ + (f ⟨3, by decide⟩ +
+    (f ⟨4, by decide⟩ + (f ⟨5, by decide⟩ + (f ⟨6, by decide⟩ + (f ⟨7, by decide⟩ +
+    (f ⟨8, by decide⟩ + (f ⟨9, by decide⟩ + (f ⟨10, by decide⟩ + (f ⟨11, by decide⟩ +
+    (f ⟨12, by decide⟩ + (f ⟨13, by decide⟩ + (f ⟨14, by decide⟩ + (f ⟨15, by decide⟩ +
+    (f ⟨16, by decide⟩ + (f ⟨17, by decide⟩ + (f ⟨18, by decide⟩ + (f ⟨19, by decide⟩ +
+    (f ⟨20, by decide⟩ + (f ⟨21, by decide⟩ + (f ⟨22, by decide⟩ + f ⟨23, by decide⟩)))))))))))))))))))))) =
+    (f ⟨0, by decide⟩ + f ⟨1, by decide⟩) + ((f ⟨2, by decide⟩ + f ⟨3, by decide⟩) +
+    ((f ⟨4, by decide⟩ + f ⟨5, by decide⟩) + ((f ⟨6, by decide⟩ + f ⟨7, by decide⟩) +
+    ((f ⟨8, by decide⟩ + f ⟨9, by decide⟩) + ((f ⟨10, by decide⟩ + f ⟨11, by decide⟩) +
+    ((f ⟨12, by decide⟩ + f ⟨13, by decide⟩) + ((f ⟨14, by decide⟩ + f ⟨15, by decide⟩) +
+    ((f ⟨16, by decide⟩ + f ⟨17, by decide⟩) + ((f ⟨18, by decide⟩ + f ⟨19, by decide⟩) +
+    ((f ⟨20, by decide⟩ + f ⟨21, by decide⟩) + (f ⟨22, by decide⟩ + f ⟨23, by decide⟩)))))))))))
+  ac_rfl
 
 private theorem encode24_zero_net_charge (s : Seed6) :
     (∑ i : Fin 24, encode24 s i) = 0 := by
@@ -409,17 +428,13 @@ private theorem encode24_zero_net_charge (s : Seed6) :
     intro k
     rw [encode24_even, encode24_odd]
     exact dipolePair_zero_charge (encode12 s k)
-  have hExpand : (∑ i : Fin 24, encode24 s i) =
-      ∑ k : Fin 12, (encode24 s ⟨2 * k.val, by omega⟩ + encode24 s ⟨2 * k.val + 1, by omega⟩) := by
-    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ]
-    ring
-  rw [hExpand]
+  rw [fin24_pair_sum]
   exact Finset.sum_eq_zero fun k _ => hPair k
 
 private theorem gf3_sum_diff_invert (a b : Fin 3) :
     tritMul2 (tritAdd (tritAdd a b) (tritSub a b)) = a ∧
     tritMul2 (tritSub (tritAdd a b) (tritSub a b)) = b := by
-  decide
+  decide +revert
 
 private theorem single_bank_erasure_recovery (s : Seed6) :
     recoverWithoutBankA (bankBTrits s) (bankCTrits s) = s ∧
@@ -510,14 +525,7 @@ private theorem slotDist24_eq_two_mul_tritDist12 (s1 s2 : Seed6) :
     · simp [hEq]
     · have hBoth := dipolePair_ne_both (encode12 s1 k) (encode12 s2 k) hEq
       simp [hEq, hBoth.1, hBoth.2]
-  have hExpand :
-      (∑ i : Fin 24, if encode24 s1 i ≠ encode24 s2 i then 1 else 0) =
-      ∑ k : Fin 12,
-        ((if encode24 s1 ⟨2 * k.val, by omega⟩ ≠ encode24 s2 ⟨2 * k.val, by omega⟩ then 1 else 0) +
-         (if encode24 s1 ⟨2 * k.val + 1, by omega⟩ ≠ encode24 s2 ⟨2 * k.val + 1, by omega⟩ then 1 else 0)) := by
-    simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ]
-    omega
-  rw [hExpand]
+  rw [fin24_pair_sum (fun i => if encode24 s1 i ≠ encode24 s2 i then 1 else 0)]
   have hSum2 :
       (∑ k : Fin 12, 2 * (if encode12 s1 k ≠ encode12 s2 k then 1 else 0)) =
       2 * ∑ k : Fin 12, if encode12 s1 k ≠ encode12 s2 k then 1 else 0 := by
@@ -532,8 +540,7 @@ private theorem slotDist24_triangle (u r v : Fin 24 → ℤ) :
   refine Finset.sum_le_sum fun i _ => ?_
   by_cases hur : u i = r i
   · by_cases hrv : r i = v i
-    · have huv : u i = v i := hur.trans hrv
-      simp [hur, hrv, huv]
+    · simp [hur, hrv]
     · simp [hur, hrv]
   · simp [hur]
     by_cases huv : u i = v i <;> simp [huv]
@@ -646,7 +653,7 @@ private theorem stepDInf_comm_of_adj (a b : Fin 24) (hab : Vibe.adj24 a b = true
         · have hEq : a = b := Fin.ext (ha1.trans hb1.symm)
           rw [hEq]
         · unfold stepDInf
-          simp [ha0, ha1, hb0, hb1]
+          simp [ha1, hb0, hb1]
     · unfold stepDInf
       simp [ha0, ha1]
 
@@ -717,8 +724,10 @@ private theorem parabolicAxisWord_no_shortcut (R : ℕ) (u : List (Fin 24))
   rw [parabolicAxisWord_act] at hAct
   have hLe := psiDInf_actDInf_le u 0
   rw [← hAct] at hLe
-  have hPsi0 : psiDInf 0 = 0 := by unfold psiDInf; omega
-  have hPsiR : psiDInf (0 - (R : ℤ)) = 2 * R := by unfold psiDInf; omega
+  have hPsi0 : psiDInf 0 = 0 := by decide
+  have hPsiR : psiDInf (0 - (R : ℤ)) = 2 * R := by
+    unfold psiDInf
+    split_ifs <;> omega
   omega
 
 /-- Theorem 3 (Parabolic Cusp No-Shortcut vs Scalar Arch, Causal Light Cone, and Tree Addressing):
@@ -857,11 +866,11 @@ def eraseWitness (r : ProvenanceRecord) : Fin 3 × Fin 3 :=
 
 private theorem tritSub_tritAdd_cancel (y a : Fin 3) :
     tritSub (tritAdd y a) a = y ∧ tritAdd (tritSub y a) a = y := by
-  decide
+  decide +revert
 
 private theorem tritAdd_zero_left (a : Fin 3) :
     tritAdd 0 a = a := by
-  decide
+  decide +revert
 
 /-- Theorem 5 (Reversible Ternary Write/Uncompute and Three-Field Provenance Separation):
     1. For every state space `X` and oracle `f : X -> Fin 3`, `ternaryWrite f` and
@@ -1086,8 +1095,9 @@ theorem thm_ecwt_two_cue_context_disambiguation_and_condition_sensitive_wisdom :
       (∀ pi : SupportCase → PolicyAction,
         pairWisdomScore pi = pairWisdomScore policyConditionSensitive →
           pi = policyConditionSensitive)) := by
+  have hTwo : twoCueCorrectCount safeJunctionBranch = 4 := by decide
   refine ⟨fun pi1 => ⟨singleCue_exact_two pi1, by rw [singleCue_exact_two pi1]; norm_num⟩,
-    ⟨by decide, by decide, by norm_num⟩,
+    ⟨hTwo, by rw [hTwo]; norm_num, by norm_num⟩,
     ⟨by unfold pairWisdomScore policyAlwaysHelp wisdomUtility; norm_num,
      by unfold pairWisdomScore policyAlwaysWithhold wisdomUtility; norm_num,
      by unfold pairWisdomScore policyConditionSensitive wisdomUtility; norm_num,

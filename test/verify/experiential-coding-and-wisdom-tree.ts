@@ -582,7 +582,7 @@ async function main(): Promise<void> {
   const fullPath = resolve(rustDir, 'results-full.json')
   const binPath = resolve(ROOT, 'target/release/experiential-coding-wisdom-tree-rust')
 
-  let liveReport: ExperientialCodingReport | null = null
+  const reportBox: { current: ExperientialCodingReport | null } = { current: null }
 
   // G01: Lean 4.35.0 static hygiene audit
   await runGate('G01', 'Lean 4.35.0 static hygiene and 8 headline theorems', () => {
@@ -677,7 +677,7 @@ async function main(): Promise<void> {
     const parsedLive = JSON.parse(liveRaw) as ExperientialCodingReport
     verifyPayloadSha256(liveRaw, parsedLive.payload_sha256, 'live-smoke')
     assertRustReportInvariants(parsedLive, 'smoke')
-    liveReport = parsedLive
+    reportBox.current = parsedLive
 
     // Also verify committed smoke and full artifacts match bit-for-bit
     assert(existsSync(smokePath), `Missing smoke artifact: ${smokePath}`)
@@ -704,8 +704,8 @@ async function main(): Promise<void> {
 
   // G03: Independent TS cross-verification including planDiveTraverseSurface vs coxeterDistance and encodeChainedAttrWord
   await runGate('G03', 'Independent TS cross-checks (all 8 audits + bulk-husk & chained-memory)', () => {
-    assert(liveReport !== null, 'G02 live report missing')
-    const p = liveReport!.payload
+    assert(reportBox.current !== null, 'G02 live report missing')
+    const p = reportBox.current!.payload
 
     // 1. Exhaustive 729-seed unfolder cross-check
     let tsInvOk = 0
@@ -1074,7 +1074,7 @@ async function main(): Promise<void> {
       JSON.stringify(
         {
           module: 'experiential-coding-and-wisdom-tree',
-          mode: liveReport?.payload.mode ?? 'unknown',
+          mode: reportBox.current?.payload.mode ?? 'unknown',
           passed: failed.length === 0,
           gates_passed: gates.length - failed.length,
           gates_total: gates.length,
@@ -1088,7 +1088,7 @@ async function main(): Promise<void> {
       ),
     )
   } else {
-    console.log(`\n=== experiential-coding-and-wisdom-tree (${liveReport?.payload.mode ?? 'unknown'}) ===`)
+    console.log(`\n=== experiential-coding-and-wisdom-tree (${reportBox.current?.payload.mode ?? 'unknown'}) ===`)
     for (const g of gates) {
       console.log(`[${g.passed ? 'PASS' : 'FAIL'}] ${g.id} ${g.name} (${g.ms} ms) | ${g.detail}`)
     }
