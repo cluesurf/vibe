@@ -216,7 +216,9 @@ private theorem reduceWord_retractJ_line_len_le_one (a : Fin 24) (w : List (Fin 
       · rfl
       · rw [hopp] at hx
         cases hx.2
-    rcases reduceWord_all_eq a (retractJ w) hall with h0 | h1 <;> simp [h0, h1]
+    rcases reduceWord_all_eq a (retractJ w) hall with h0 | h1
+    · simp [h0]
+    · simp [h1]
   · by_cases hopp : inCuspJ (oppSlot a) = true
     · have hall : ∀ x ∈ retractJ w, x = oppSlot a := by
         intro x hx
@@ -224,7 +226,9 @@ private theorem reduceWord_retractJ_line_len_le_one (a : Fin 24) (w : List (Fin 
         rcases hw x hx.1 with rfl | rfl
         · exact absurd hx.2 ha
         · rfl
-      rcases reduceWord_all_eq (oppSlot a) (retractJ w) hall with h0 | h1 <;> simp [h0, h1]
+      rcases reduceWord_all_eq (oppSlot a) (retractJ w) hall with h0 | h1
+      · simp [h0]
+      · simp [h1]
     · have hnil : retractJ w = [] := by
         rw [List.eq_nil_iff_forall_not_mem]
         intro x hx
@@ -287,7 +291,6 @@ private theorem unit_circle_one_plus_h_normSq (z : ℂ) (hz : Complex.normSq z =
   have h1 : (1 : ℂ) + (z - 1) / (12 : ℂ) = ((11 : ℂ) + z) / (12 : ℂ) := by ring
   rw [h1, Complex.normSq_div, Complex.normSq_div]
   have h12 : Complex.normSq (12 : ℂ) = 144 := by
-    simp [Complex.normSq_apply]
     norm_num
   have hnum1 : Complex.normSq ((11 : ℂ) + z) = 122 + 22 * z.re := by
     rw [Complex.normSq_apply] at hz ⊢
@@ -309,9 +312,10 @@ private theorem transferPairLine_mod_two (occ : Fin 12 → ℕ) (l1 l2 l : Fin 1
     transferPairLine occ l1 l2 l % 2 = occ l % 2 := by
   unfold transferPairLine
   by_cases h1 : l = l2
-  · by_cases h2 : l = l1
-    · simp [h1, h2]
-    · simp only [h1, h2, ite_true, ite_false]
+  · subst h1
+    by_cases h2 : l = l1
+    · simp [h2]
+    · simp only [h2, ite_true, ite_false]
       omega
   · by_cases h2 : l = l1
     · subst h2
@@ -617,14 +621,19 @@ theorem thm_csrl_schur_compressed_resolvent_identity
     have hQblk : Q * (z - U) * R_Q = Q := by
       calc
         Q * (z - U) * R_Q = Q * (z - U) * (Q * R_Q) := by rw [hQRQ]
-        _ = Q * (z * Q * R_Q - U * Q * R_Q) := by
+        _ = Q * (z * Q * R_Q) - Q * (U * Q * R_Q) := by
             simp only [mul_sub, sub_mul, mul_assoc]
+        _ = Q * (z * R_Q) - Q * (Q * U * Q * R_Q) := by
+            congr 1
+            · calc
+                Q * (z * Q * R_Q) = Q * (Q * z * R_Q) := by rw [hzQ]
+                _ = (Q * Q) * (z * R_Q) := by simp only [mul_assoc]
+                _ = Q * (z * R_Q) := by rw [hQ2]
+            · calc
+                Q * (U * Q * R_Q) = (Q * Q) * (U * Q * R_Q) := by rw [hQ2]
+                _ = Q * (Q * U * Q * R_Q) := by simp only [mul_assoc]
         _ = Q * ((z - Q * U * Q) * R_Q) := by
             rw [sub_mul, mul_sub]
-            congr 1
-            · rw [← hzQ]
-              simp only [mul_assoc]
-            · simp only [← mul_assoc, hQ2]
         _ = Q * Q := by rw [hRQ]
         _ = Q := hQ2
     have hterm2 : Q * (z - U) * (R_Q * Q * U * P * G_P) = Q * U * P * G_P := by
@@ -661,7 +670,7 @@ def IsSymPosDef (C : Matrix (Fin 3) (Fin 3) ℝ) : Prop :=
 def isotropicConeOne : Matrix (Fin 3) (Fin 3) ℝ := 1
 
 /-- `O_h`/`O(3)`-isotropic species-2 velocity-squared tensor `C_2 = (1/4) I_3` (`c_2 = 1/2`). -/
-def isotropicConeQuarter : Matrix (Fin 3) (Fin 3) ℝ := (1 / 4 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ)
+noncomputable def isotropicConeQuarter : Matrix (Fin 3) (Fin 3) ℝ := (1 / 4 : ℝ) • (1 : Matrix (Fin 3) (Fin 3) ℝ)
 
 -- [helper]
 private theorem dotProduct_smul_real (v w : Fin 3 → ℝ) (c : ℝ) :
@@ -676,9 +685,12 @@ private theorem dotProduct_self_pos {v : Fin 3 → ℝ} (hv : v ≠ 0) :
   rcases hex with ⟨i, hi⟩
   simp only [dotProduct, Fin.sum_univ_three]
   fin_cases i
-  · nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_pos_of_ne_zero hi]
-  · nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_pos_of_ne_zero hi]
-  · nlinarith [sq_nonneg (v 0), sq_nonneg (v 1), sq_nonneg (v 2), sq_pos_of_ne_zero hi]
+  · dsimp at hi
+    nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1), mul_self_nonneg (v 2), mul_self_pos.mpr hi]
+  · dsimp at hi
+    nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1), mul_self_nonneg (v 2), mul_self_pos.mpr hi]
+  · dsimp at hi
+    nlinarith [mul_self_nonneg (v 0), mul_self_nonneg (v 1), mul_self_nonneg (v 2), mul_self_pos.mpr hi]
 
 /-- Theorem 5 (Two-Species Generalized-Eigenvalue Lorentz Cone and Isotropic Countermodel):
     (1) Simultaneous spatial coordinate rescaling (`S^T C_s S`) and time-unit rescaling
@@ -733,7 +745,8 @@ theorem thm_csrl_two_species_generalized_lorentz_cone :
       have h2 := congrArg (fun u => (α ^ 2)⁻¹ • u) h1
       simp only [smul_smul, inv_mul_cancel₀ hα2, one_smul] at h2
       have h3 := congrArg (fun u => Sinvᵀ.mulVec u) h2
-      simp only [Matrix.mulVec_mulVec, hST_inv, Matrix.one_mulVec] at h3
+      rw [Matrix.mulVec_mulVec, hST_inv, Matrix.one_mulVec] at h3
+      rw [Matrix.mulVec_mulVec, hST_inv, Matrix.one_mulVec] at h3
       exact h3
   · intro C1 C2 hC1 hEq v lam hv hEig
     rw [← hEq] at hEig

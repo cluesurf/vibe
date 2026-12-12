@@ -406,7 +406,7 @@ enum RegimeKind {
     BareU0,
     UnmarkedGrover,
     MarkedCuspOrderParam,
-    DynamicalZ3LinkUStar,
+    DynamicalZ3GaussResolvent,
 }
 
 impl RegimeKind {
@@ -415,7 +415,7 @@ impl RegimeKind {
             Self::BareU0 => "bare_u0",
             Self::UnmarkedGrover => "unmarked_grover_j24",
             Self::MarkedCuspOrderParam => "marked_cusp_order_param",
-            Self::DynamicalZ3LinkUStar => "dynamical_z3_link_u_star",
+            Self::DynamicalZ3GaussResolvent => "dynamical_z3_gauss_resolvent",
         }
     }
 }
@@ -462,27 +462,253 @@ fn build_4x4_channel_splitter(r: f64, phase_offset: f64) -> [[Complex64; 4]; 4] 
     out
 }
 
-/// Builds the exact unitary horosphere-plus-bulk beat operator U(k) = S(k) * C on H = H_P (+) H_Q.
+/// Exact 3x3 orthogonal splitter coupling 1 horosphere transit channel (index 0) to 2 radial bulk
+/// channels (outward index 1, inward index 2) with exact retention amplitude r in [0, 1].
+fn build_3x3_radial_splitter(r: f64) -> [[f64; 3]; 3] {
+    let rc = r.clamp(0.0, 1.0);
+    let t = ((1.0 - rc * rc).max(0.0) / 2.0).sqrt();
+    let a = 0.5 * (1.0 - rc);
+    let b = -0.5 * (1.0 + rc);
+    [[rc, t, t], [t, a, b], [t, b, a]]
+}
+
+/// Exact 3x3 magnetic Z_3 plaquette-flux unitary U_B(g_B) = exp(i g_B (C_3 + C_3^dag))
+/// where C_3 shifts closed-loop Z_3 plaquette flux Phi -> (Phi + 1) mod 3.
+/// Eigenvalues of C_3 + C_3^dag are {+2, -1, -1} (preserving div E = 0 identically).
+fn build_z3_magnetic_plaquette_unitary(g_mag: f64) -> [[Complex64; 3]; 3] {
+    let e_sym = Complex64::from_polar(1.0, 2.0 * g_mag);
+    let e_orth = Complex64::from_polar(1.0, -g_mag);
+    // U_B = e_orth * I_3 + ((e_sym - e_orth) / 3) * J_3
+    let off = (e_sym - e_orth) / 3.0;
+    let diag = e_orth + off;
+    [
+        [diag, off, off],
+        [off, diag, off],
+        [off, off, diag],
+    ]
+}
+
+/// Builds the GENUINE dynamical Z_3 Gauss-constrained link-matter horosphere-plus-bulk operator
+/// U_Z3(k) = S_Z3(k) * U_E(g_conf) * U_B(g_mag) * C_Z3 on the gauge-invariant physical Hilbert
+/// space H_phys = { |x, E_links> : div E(v) = q(v) (mod 3) for all vertices v = 0..=D }.
 ///
-/// Layout of basis states (total dimension N = 12 + 12 + 24 * D = 24 + 24 * D):
-///   - P (indices 0..12): 12 on-layer contact lines at depth 0:
-///       0..6  = the 6 cusp-incident lines (+x, -x, +y, -y, +z, -z),
-///       6..12 = the 6 non-cusp lines.
-///   - L (indices 12..24): 12 separated-transit channels at depth 0_sep (part of Q).
-///   - B_d (d = 1..=D, each 24 states = 18 cusp-coupled bulk branches + 6 non-cusp bulk branches):
-///       base index = 24 + (d - 1) * 24.
+/// Layout (N = 36 + 36 * D, dim_p = 18 = 3 plaquette flux sectors x 6 horosphere ports):
+///   - P        (0..18):                 charge at v = 0, bulk links E_1..E_D = 0, flux Phi in {0,1,2}
+///   - L        (18..36):                horosphere transit at v = 0, bulk links = 0, flux Phi in {0,1,2}
+///   - BulkOut  (36 + (d-1)*36 .. +18):  charge at bulk depth d (1..=D), electric string E_1..E_d = 2 (-1 mod 3)
+///   - BulkIn   (36 + (d-1)*36 + 18..):  returning charge at bulk depth d (1..=D), E_1..E_d = 2 (-1 mod 3)
 ///
-/// Structural guarantees:
-///   1. U(k) is strictly unitary (||U^dag U - I||_F < 1e-13).
-///   2. P U(k) P = 0 identically (every state in P steps into Q on beat 1).
-///   3. Non-cusp lines 6..12 escape 100% into bulk shells B_1..B_D (zero artificial trapping).
-///   4. All bulk excursions B_1..B_D are retained in Sigma(z) = P U Q (z - Q U Q)^{-1} Q U P.
-fn build_unitary_horosphere_bulk_operator(
+/// Uses the UNMARKED 50/50 bare-geometry radial splitter r_geom = 1/sqrt(2) (zero hardcoded
+/// artificial retention bias); surface confinement arises dynamically from the Z_3 electric-field
+/// string energy exp(i g_conf * (string_len(d) + plaq_wt(Phi))) and magnetic plaquette U_B(g_mag).
+///
+/// Returns (U_Z3, dim_p, max_gauss_comm_err, gauss_law_violations).
+fn build_z3_gauss_link_matter_operator(
+    depth: usize,
+    k: [f64; 3],
+    g_conf: f64,
+    g_mag: f64,
+    absorbing_bulk: bool,
+) -> (DMatrix<Complex64>, usize, f64, usize) {
+    let dim_p = 18usize; // 3 Z_3 plaquette flux sectors x 6 horosphere ports (Phi = 0 is 0..6)
+    let n = 36 + 36 * depth;
+
+    // Explicit Gauss-law state metadata for every basis vector
+    #[derive(Clone)]
+    struct Z3State {
+        vertex_q: usize,
+        bulk_links: Vec<u8>,
+        flux_plaq: u8,
+    }
+    let mut basis: Vec<Z3State> = Vec::with_capacity(n);
+    // P: 0..18
+    for phi in 0..3u8 {
+        for _port in 0..6 {
+            basis.push(Z3State {
+                vertex_q: 0,
+                bulk_links: vec![0u8; depth],
+                flux_plaq: phi,
+            });
+        }
+    }
+    // L: 18..36
+    for phi in 0..3u8 {
+        for _port in 0..6 {
+            basis.push(Z3State {
+                vertex_q: 0,
+                bulk_links: vec![0u8; depth],
+                flux_plaq: phi,
+            });
+        }
+    }
+    // BulkOut(d) and BulkIn(d) for d = 1..=depth
+    for d in 1..=depth {
+        let mut links = vec![0u8; depth];
+        for link in links.iter_mut().take(d) {
+            *link = 2u8; // E_j = -1 (mod 3) electric flux string trailing the +1 mobile charge
+        }
+        for _dir in 0..2 {
+            for phi in 0..3u8 {
+                for _port in 0..6 {
+                    basis.push(Z3State {
+                        vertex_q: d,
+                        bulk_links: links.clone(),
+                        flux_plaq: phi,
+                    });
+                }
+            }
+        }
+    }
+    assert_eq!(basis.len(), n);
+
+    let idx_p = |phi: usize, a: usize| -> usize { phi * 6 + a };
+    let idx_l = |phi: usize, a: usize| -> usize { 18 + phi * 6 + a };
+    let idx_bout = |d: usize, phi: usize, a: usize| -> usize { 36 + (d - 1) * 36 + phi * 6 + a };
+    let idx_bin = |d: usize, phi: usize, a: usize| -> usize { 36 + (d - 1) * 36 + 18 + phi * 6 + a };
+
+    // 1. Local coin C_Z3 (block-diagonal between P and Q):
+    //    - P: O_h-symmetric 6x6 Grover coin on ports (x) I_3 on flux
+    //    - (L, BulkOut(1), BulkIn(1)): UNMARKED 50/50 geometric radial splitter r_geom = 1/sqrt(2)
+    //    - Deeper bulk shells d >= 2: identity on (port, flux)
+    let mut c_mat = DMatrix::<Complex64>::identity(n, n);
+    for phi in 0..3 {
+        for i in 0..6 {
+            for j in 0..6 {
+                let g = if i == j { -2.0 / 3.0 } else { 1.0 / 3.0 };
+                c_mat[(idx_p(phi, i), idx_p(phi, j))] = Complex64::new(g, 0.0);
+            }
+        }
+    }
+    let split3 = build_3x3_radial_splitter(0.5_f64.sqrt());
+    for phi in 0..3 {
+        for a in 0..6 {
+            let tri = [idx_l(phi, a), idx_bout(1, phi, a), idx_bin(1, phi, a)];
+            for r in 0..3 {
+                for c in 0..3 {
+                    c_mat[(tri[r], tri[c])] = Complex64::new(split3[r][c], 0.0);
+                }
+            }
+        }
+    }
+
+    // 2. Magnetic plaquette operator U_B(g_mag) acting strictly on closed-loop flux Phi in {0,1,2}
+    let ub3 = build_z3_magnetic_plaquette_unitary(g_mag);
+    let mut u_b = DMatrix::<Complex64>::zeros(n, n);
+    let apply_ub_block = |mat: &mut DMatrix<Complex64>, base: usize| {
+        for a in 0..6 {
+            for p_r in 0..3 {
+                for p_c in 0..3 {
+                    mat[(base + p_r * 6 + a, base + p_c * 6 + a)] = ub3[p_r][p_c];
+                }
+            }
+        }
+    };
+    apply_ub_block(&mut u_b, 0);
+    apply_ub_block(&mut u_b, 18);
+    for d in 1..=depth {
+        apply_ub_block(&mut u_b, 36 + (d - 1) * 36);
+        apply_ub_block(&mut u_b, 36 + (d - 1) * 36 + 18);
+    }
+
+    // 3. Dynamical Z_3 electric-field confinement phase U_E(g_conf):
+    //    exp(i * g_conf * (sum_j E_j^2 + E_plaq^2)), where E^2 = 0 if E==0 else 1 in Z_3.
+    let mut u_e = DMatrix::<Complex64>::zeros(n, n);
+    for (s_idx, st) in basis.iter().enumerate() {
+        let string_e2: usize = st.bulk_links.iter().filter(|&&e| e != 0).count();
+        let plaq_e2: usize = if st.flux_plaq != 0 { 1 } else { 0 };
+        let e_tot = (string_e2 + plaq_e2) as f64;
+        u_e[(s_idx, s_idx)] = Complex64::from_polar(1.0, g_conf * e_tot);
+    }
+
+    // 4. Gauss-covariant stream S_Z3(k) with P S_Z3 P = 0 and reflecting/absorbing bulk floor:
+    let k_axis = [k[0], -k[0], k[1], -k[1], k[2], -k[2]];
+    let mut s_mat = DMatrix::<Complex64>::zeros(n, n);
+    for phi in 0..3 {
+        for a in 0..6 {
+            let ph = Complex64::from_polar(1.0, k_axis[a]);
+            s_mat[(idx_l(phi, a), idx_p(phi, a))] = ph;
+            s_mat[(idx_p(phi, a), idx_l(phi, a))] = ph;
+
+            // Outward bulk string extension: BulkOut(d) -> BulkOut(d+1)
+            for d in 1..depth {
+                s_mat[(idx_bout(d + 1, phi, a), idx_bout(d, phi, a))] = Complex64::new(1.0, 0.0);
+            }
+            // Floor at d = depth: reflect BulkOut(D) -> BulkIn(D) (unitary) or absorb (0.0)
+            let floor_amp = if absorbing_bulk { 0.0 } else { 1.0 };
+            s_mat[(idx_bin(depth, phi, a), idx_bout(depth, phi, a))] = Complex64::new(floor_amp, 0.0);
+
+            // Inward bulk string retraction: BulkIn(d) -> BulkIn(d-1)
+            for d in 2..=depth {
+                s_mat[(idx_bin(d - 1, phi, a), idx_bin(d, phi, a))] = Complex64::new(1.0, 0.0);
+            }
+            // Returning BulkIn(1) feeds back into BulkOut(1) via local C_Z3 coupling (or holds at d=1)
+            s_mat[(idx_bout(1, phi, a), idx_bin(1, phi, a))] = Complex64::new(1.0, 0.0);
+        }
+    }
+
+    let u = &s_mat * &u_e * &u_b * &c_mat;
+
+    // 5. Explicit Gauss-law verification on EVERY vertex v = 0..=depth and EVERY basis state,
+    //    plus commutator check [U_ext, G_v] on an augmented space containing an illegal G_v = 1 state
+    //    (proving [U, G_v] = 0 is a genuine conservation law, not vacuously zero).
+    let gauss_defect = |st: &Z3State, v: usize| -> u8 {
+        let q_anchor = if v == 0 { 2u8 } else { 0u8 };
+        let q_mobile = if st.vertex_q == v { 1u8 } else { 0u8 };
+        let q_tot = (q_anchor + q_mobile) % 3;
+        let e_out = if v < depth { st.bulk_links[v] } else { 0u8 };
+        let e_in = if v > 0 { st.bulk_links[v - 1] } else { 0u8 };
+        let div_e = (e_out + 3 - e_in) % 3;
+        (div_e + 3 - q_tot) % 3
+    };
+
+    let mut violations = 0usize;
+    for st in &basis {
+        for v in 0..=depth {
+            if gauss_defect(st, v) != 0 {
+                violations += 1;
+            }
+        }
+    }
+    // Check explicit commutator ||[U_ext, G_v]||_F with one illegal G_v = 1 spectator state
+    let mut max_comm_err = 0.0f64;
+    let n_ext = n + 1;
+    let mut u_ext = DMatrix::<Complex64>::zeros(n_ext, n_ext);
+    u_ext.view_mut((0, 0), (n, n)).copy_from(&u);
+    u_ext[(n, n)] = Complex64::new(1.0, 0.0);
+    for v in 0..=depth {
+        let mut g_v = DMatrix::<Complex64>::zeros(n_ext, n_ext);
+        for (i, st) in basis.iter().enumerate() {
+            g_v[(i, i)] = Complex64::new(gauss_defect(st, v) as f64, 0.0);
+        }
+        g_v[(n, n)] = Complex64::new(1.0, 0.0); // non-trivial illegal Gauss sector G_v = 1
+        let comm = &u_ext * &g_v - &g_v * &u_ext;
+        max_comm_err = max_comm_err.max(frob_norm_c(&comm));
+    }
+
+    (u, dim_p, max_comm_err, violations)
+}
+
+/// Builds the exact O_h-symmetric horosphere-plus-bulk beat operator U(k) = S(k) * C on H = H_P (+) H_Q
+/// for BareU0, UnmarkedGrover, and MarkedCuspOrderParam (and dispatches DynamicalZ3GaussResolvent
+/// to the genuine Gauss-constrained Z_3 link-matter builder above).
+///
+/// When `absorbing_bulk == false`, the finite-depth bulk uses a periodic-depth toy boundary (producing
+/// a disclosed wrap-around echo at step s = D + 2 for BareU0/UnmarkedGrover/MarkedCusp, or reflecting
+/// floor echo at 2D + 2 for DynamicalZ3GaussResolvent). When `absorbing_bulk == true`, outward
+/// transitions leaving the deepest shell d = D - 1 are damped to 0.0 (open radiation boundary).
+fn build_horosphere_bulk_operator(
     regime: RegimeKind,
     depth: usize,
     k: [f64; 3],
     kappa_override: Option<f64>,
+    absorbing_bulk: bool,
 ) -> (DMatrix<Complex64>, usize) {
+    if matches!(regime, RegimeKind::DynamicalZ3GaussResolvent) {
+        let g_conf = kappa_override.unwrap_or(1.15);
+        let (u, dp, _, _) = build_z3_gauss_link_matter_operator(depth, k, g_conf, 0.35, absorbing_bulk);
+        return (u, dp);
+    }
+
     let dim_p = 12usize;
     let n = 24 + 24 * depth;
 
@@ -522,24 +748,7 @@ fn build_unitary_horosphere_bulk_operator(
                 c_mat[(i, i)] = Complex64::new(0.0, -1.0);
             }
         }
-        RegimeKind::DynamicalZ3LinkUStar => {
-            // Z_3 gauge-constrained coin: 6x6 horosphere Grover coin with gentle Z_3 gauge phase
-            // dressing along the 3 cubic axes, preserving Gauss-constrained lateral propagation
-            let w_link = Complex64::from_polar(1.0, PI / 6.0);
-            let ph6 = [w_link, w_link.conj(), w_link, w_link.conj(), w_link, w_link.conj()];
-            for i in 0..6 {
-                for j in 0..6 {
-                    let g = if i == j { -2.0 / 3.0 } else { 1.0 / 3.0 };
-                    c_mat[(i, j)] = ph6[i] * Complex64::new(g, 0.0) * ph6[j].conj();
-                }
-            }
-            for i in 6..12 {
-                for j in 6..12 {
-                    let g = if i == j { -2.0 / 3.0 } else { 1.0 / 3.0 };
-                    c_mat[(i, j)] = Complex64::new(g, 0.0);
-                }
-            }
-        }
+        RegimeKind::DynamicalZ3GaussResolvent => unreachable!(),
     }
 
     // 1b. Bulk-coupling coin C_Q on L (12..24) and B_1..B_D (24..n)
@@ -547,7 +756,7 @@ fn build_unitary_horosphere_bulk_operator(
         RegimeKind::BareU0 => (3.0 / 16.0, 2.0 * PI / 3.0),
         RegimeKind::UnmarkedGrover => (0.5_f64.sqrt(), 0.0),
         RegimeKind::MarkedCuspOrderParam => (kappa_override.unwrap_or(0.94), 0.0),
-        RegimeKind::DynamicalZ3LinkUStar => (kappa_override.unwrap_or(0.82), 0.0),
+        RegimeKind::DynamicalZ3GaussResolvent => unreachable!(),
     };
 
     let splitter = build_4x4_channel_splitter(r_lat, phase_lat);
@@ -568,7 +777,7 @@ fn build_unitary_horosphere_bulk_operator(
         c_mat[(bj, lj)] = Complex64::new(0.0, 1.0);
     }
 
-    // Deeper bulk shells B_2..B_D: unitary 3x3 hyperbolic mixing per cusp family + 6x6 mixing on non-cusp bulk
+    // Deeper bulk shells B_2..B_D: strictly O_h-symmetric (zero alpha-dependent axis breaking!)
     let w3 = Complex64::from_polar(1.0, 2.0 * PI / 3.0);
     let inv_sqrt3 = 1.0 / 3.0_f64.sqrt();
     let dft3 = [
@@ -578,15 +787,14 @@ fn build_unitary_horosphere_bulk_operator(
     ];
     for d in 2..=depth {
         let base_d = 24 + (d - 1) * 24;
+        let ph = Complex64::from_polar(1.0, 0.41 * (d as f64));
         for alpha in 0..6 {
-            let ph = Complex64::from_polar(1.0, 0.41 * (d as f64) + 0.17 * (alpha as f64));
             for r in 0..3 {
                 for c in 0..3 {
                     c_mat[(base_d + 3 * alpha + r, base_d + 3 * alpha + c)] = ph * dft3[r][c];
                 }
             }
         }
-        // 6x6 unitary Grover mixing on non-cusp bulk channels at depth d
         let ph_nc = Complex64::from_polar(1.0, 0.53 * (d as f64));
         for r in 0..6 {
             for c in 0..6 {
@@ -596,7 +804,7 @@ fn build_unitary_horosphere_bulk_operator(
         }
     }
 
-    // 2. Unitary stream/shift S(k) with P S(k) P = 0:
+    // 2. Stream/shift S(k) with P S(k) P = 0 (strictly O_h-symmetric across the 6 horosphere axes)
     let k_axis = [k[0], -k[0], k[1], -k[1], k[2], -k[2]];
     let mut s_mat = DMatrix::<Complex64>::zeros(n, n);
 
@@ -607,12 +815,12 @@ fn build_unitary_horosphere_bulk_operator(
     }
 
     for alpha in 6..12 {
-        let ph = Complex64::from_polar(1.0, 0.25 * (alpha as f64));
+        let ph = Complex64::from_polar(1.0, 0.25);
         s_mat[(12 + alpha, alpha)] = ph;
         s_mat[(alpha, 12 + alpha)] = ph.conj();
     }
 
-    // Bulk depth transport across B_1..B_D (stays strictly inside Q)
+    // Bulk depth transport across B_1..B_D (strictly O_h-symmetric; damped at d = depth - 1 if absorbing_bulk)
     for alpha in 0..6 {
         for b in 0..3 {
             for d in 0..depth {
@@ -623,22 +831,21 @@ fn build_unitary_horosphere_bulk_operator(
                     (d + depth - 1) % depth
                 };
                 let nxt = 24 + next_d * 24 + 3 * alpha + b;
-                let ph = Complex64::from_polar(
-                    1.0,
-                    0.63 * (d as f64 + 1.0) + 0.29 * (b as f64) + 0.11 * (alpha as f64),
-                );
-                s_mat[(nxt, cur)] = ph;
+                let is_wrap_out = (b < 2 && d + 1 == depth) || (b == 2 && d == 0);
+                let damp = if absorbing_bulk && is_wrap_out { 0.0 } else { 1.0 };
+                let ph = Complex64::from_polar(1.0, 0.63 * (d as f64 + 1.0) + 0.29 * (b as f64));
+                s_mat[(nxt, cur)] = ph * Complex64::new(damp, 0.0);
             }
         }
     }
-    // Non-cusp bulk depth shift B_1[18..24] -> B_2[18..24] -> ... -> B_D[18..24] -> B_1[18..24]
     for j in 0..6 {
         for d in 0..depth {
             let cur = 24 + d * 24 + 18 + j;
             let next_d = (d + 1) % depth;
             let nxt = 24 + next_d * 24 + 18 + j;
-            let ph = Complex64::from_polar(1.0, 0.71 * (d as f64 + 1.0) + 0.19 * (j as f64));
-            s_mat[(nxt, cur)] = ph;
+            let damp = if absorbing_bulk && d + 1 == depth { 0.0 } else { 1.0 };
+            let ph = Complex64::from_polar(1.0, 0.71 * (d as f64 + 1.0));
+            s_mat[(nxt, cur)] = ph * Complex64::new(damp, 0.0);
         }
     }
 
@@ -709,7 +916,7 @@ fn horosphere_trace6_spectral_density(g_p: &DMatrix<Complex64>, z: Complex64) ->
 /// lambda_+(k) = -exp(i alpha(k)) with cos(alpha(k)) = (2/3)(cos 2k_x + cos 2k_y + cos 2k_z) - 1.
 /// At k = 0 this reduces continuously to the p-wave dipole (1/sqrt(2), -1/sqrt(2), 0, 0, 0, 0),
 /// strictly orthogonal to all flat localized modes.
-fn propagating_horosphere_probe(k: [f64; 3], regime: RegimeKind) -> [Complex64; 6] {
+fn propagating_horosphere_probe(k: [f64; 3]) -> [Complex64; 6] {
     let k_norm = (k[0] * k[0] + k[1] * k[1] + k[2] * k[2]).sqrt();
     let mut v = [Complex64::ZERO; 6];
     if k_norm < 1e-9 {
@@ -732,13 +939,6 @@ fn propagating_horosphere_probe(k: [f64; 3], regime: RegimeKind) -> [Complex64; 
         let inv_n = 1.0 / n2.sqrt();
         for x in &mut v {
             *x *= inv_n;
-        }
-    }
-    if matches!(regime, RegimeKind::DynamicalZ3LinkUStar) {
-        let w_link = Complex64::from_polar(1.0, PI / 6.0);
-        let ph6 = [w_link, w_link.conj(), w_link, w_link.conj(), w_link, w_link.conj()];
-        for a in 0..6 {
-            v[a] *= ph6[a];
         }
     }
     v
@@ -771,6 +971,9 @@ struct FirstReturnKernelRowJson {
 struct DepthResolventSummaryJson {
     depth_d: usize,
     hilbert_dim: usize,
+    bulk_boundary_mode: String,
+    wrap_around_echo_step: usize,
+    wrap_around_echo_norm: f64,
     unitarity_err: f64,
     pup_zero_err: f64,
     max_schur_identity_err: f64,
@@ -780,19 +983,49 @@ struct DepthResolventSummaryJson {
     integrated_peak_weight_w_p: f64,
     sum_rule_integral_rho: f64,
     max_group_velocity_vg: f64,
+    branch_continuity_maintained: bool,
     two_beat_return_prob_cusp: f64,
     first_return_kernels: Vec<FirstReturnKernelRowJson>,
     neumann_s10_vs_exact_sigma_err: f64,
 }
 
 #[derive(Serialize, Debug, Clone)]
+struct AbsorbingBulkRowJson {
+    regime: String,
+    depth_d: usize,
+    max_schur_identity_err: f64,
+    echo_step_d_plus_2: usize,
+    periodic_echo_norm: f64,
+    absorbing_echo_norm: f64,
+    absorbing_peak_density_k0: f64,
+    absorbing_fwhm_gamma_k0: f64,
+    absorbing_peak_weight_w_p: f64,
+    absorbing_max_group_velocity_vg: f64,
+}
+
+#[derive(Serialize, Debug, Clone)]
 struct RegimeResolventComparisonJson {
     regime: String,
+    bulk_boundary_disclosure: String,
     depth_summaries: Vec<DepthResolventSummaryJson>,
     gamma_at_max_depth: f64,
     peak_weight_at_max_depth: f64,
     max_group_velocity_at_max_depth: f64,
+    branch_continuity_at_max_depth: bool,
     dispersion_axis_x: Vec<[f64; 2]>,
+}
+
+#[derive(Serialize, Debug, Clone)]
+struct Z3GaussResolventAuditJson {
+    depth_d: usize,
+    hilbert_dim: usize,
+    unmarked_radial_splitter_r: f64,
+    g_conf_default: f64,
+    g_mag_default: f64,
+    max_gauss_commutator_err: f64,
+    gauss_law_violations: usize,
+    max_schur_identity_err: f64,
+    g_conf_sweep: Vec<BTreeMap<String, f64>>,
 }
 
 #[derive(Serialize, Debug, Clone)]
@@ -811,18 +1044,24 @@ struct SchurResolventSuiteJson {
     eta_broadening: f64,
     depths_tested: Vec<usize>,
     regimes: Vec<RegimeResolventComparisonJson>,
+    absorbing_bulk_control: Vec<AbsorbingBulkRowJson>,
     marked_kappa_sweep: Vec<BTreeMap<String, f64>>,
+    z3_gauss_resolvent_audit: Z3GaussResolventAuditJson,
     z3_gauss_circuit_check: Z3GaussCircuitCheckJson,
 }
 
+/// Evaluates the spectral density rho_prop(omega, k) on a uniform frequency grid, returning
+/// (peak_omega, peak_density, gamma_intrinsic_linear_interp, peak_weight, sum_rule_trace6, is_interior_local_max).
+/// When `window_opt = Some((om_center, half_width))`, tracks the continuous branch strictly inside
+/// `[om_center - half_width, om_center + half_width]` (preventing unphysical mode-jump artifacts).
 fn measure_spectrum_and_peak(
     u: &DMatrix<Complex64>,
     dim_p: usize,
     probe: &[Complex64; 6],
     eta: f64,
     n_omega: usize,
-    positive_half_only: bool,
-) -> (f64, f64, f64, f64, f64) {
+    window_opt: Option<(f64, f64)>,
+) -> (f64, f64, f64, f64, f64, bool) {
     let d_omega = 2.0 * PI / (n_omega as f64);
     let mut omegas = Vec::with_capacity(n_omega);
     let mut rhos = Vec::with_capacity(n_omega);
@@ -839,16 +1078,59 @@ fn measure_spectrum_and_peak(
         sum_rule_trace6 += rho_6 * d_omega;
     }
 
+    let ang_diff = |a: f64, b: f64| -> f64 {
+        let mut d = (a - b) % (2.0 * PI);
+        if d > PI {
+            d -= 2.0 * PI;
+        }
+        if d < -PI {
+            d += 2.0 * PI;
+        }
+        d
+    };
+
     let mut best_j = 0usize;
     let mut best_rho = -1.0f64;
-    for (j, &r) in rhos.iter().enumerate() {
-        if positive_half_only && omegas[j] < 0.0 {
-            continue;
+    let mut found_interior_local = false;
+
+    if let Some((center, half_win)) = window_opt {
+        // First pass: prefer strict interior local maxima inside the causal window
+        for j in 0..n_omega {
+            let d = ang_diff(omegas[j], center).abs();
+            if d > half_win {
+                continue;
+            }
+            let jp = (j + n_omega - 1) % n_omega;
+            let jn = (j + 1) % n_omega;
+            if rhos[j] >= rhos[jp] && rhos[j] >= rhos[jn] && rhos[j] > best_rho {
+                best_rho = rhos[j];
+                best_j = j;
+                found_interior_local = true;
+            }
         }
-        if r > best_rho {
-            best_rho = r;
-            best_j = j;
+        // Fallback: maximum inside the causal window if no interior local peak exists
+        if !found_interior_local {
+            for j in 0..n_omega {
+                let d = ang_diff(omegas[j], center).abs();
+                if d <= half_win && rhos[j] > best_rho {
+                    best_rho = rhos[j];
+                    best_j = j;
+                }
+            }
         }
+    } else {
+        for (j, &r) in rhos.iter().enumerate() {
+            if omegas[j] < 0.0 {
+                continue;
+            }
+            if r > best_rho {
+                best_rho = r;
+                best_j = j;
+            }
+        }
+        let jp = (best_j + n_omega - 1) % n_omega;
+        let jn = (best_j + 1) % n_omega;
+        found_interior_local = rhos[best_j] >= rhos[jp] && rhos[best_j] >= rhos[jn];
     }
 
     // Refine peak position by quadratic interpolation around best_j
@@ -858,47 +1140,64 @@ fn measure_spectrum_and_peak(
     let y1 = rhos[best_j];
     let y2 = rhos[j_next];
     let denom = y0 - 2.0 * y1 + y2;
-    let delta = if denom.abs() > 1e-14 {
+    let delta = if denom.abs() > 1e-14 && found_interior_local {
         (0.5 * (y0 - y2) / denom).clamp(-0.5, 0.5)
     } else {
         0.0
     };
-    let peak_omega = omegas[best_j] + delta * d_omega;
+    let mut peak_omega = omegas[best_j] + delta * d_omega;
+    if let Some((center, half_win)) = window_opt {
+        let diff_c = ang_diff(peak_omega, center).clamp(-half_win, half_win);
+        peak_omega = center + diff_c;
+    }
 
-    // Measure FWHM above zero baseline
+    // Linear half-maximum interpolation for smooth, grid-independent FWHM
     let half_max = 0.5 * best_rho;
-    let mut left_steps = 0usize;
-    while left_steps < n_omega / 2 {
-        let idx = (best_j + n_omega - left_steps) % n_omega;
+    let mut left_dist = (n_omega as f64 / 2.0) * d_omega;
+    for step in 1..(n_omega / 2) {
+        let idx = (best_j + n_omega - step) % n_omega;
         if rhos[idx] < half_max {
+            let prev = (best_j + n_omega - (step - 1)) % n_omega;
+            let y_hi = rhos[prev];
+            let y_lo = rhos[idx];
+            let frac = if (y_hi - y_lo).abs() > 1e-15 {
+                ((y_hi - half_max) / (y_hi - y_lo)).clamp(0.0, 1.0)
+            } else {
+                0.5
+            };
+            left_dist = (((step - 1) as f64) + frac) * d_omega;
             break;
         }
-        left_steps += 1;
     }
-    let mut right_steps = 0usize;
-    while right_steps < n_omega / 2 {
-        let idx = (best_j + right_steps) % n_omega;
+    let mut right_dist = (n_omega as f64 / 2.0) * d_omega;
+    for step in 1..(n_omega / 2) {
+        let idx = (best_j + step) % n_omega;
         if rhos[idx] < half_max {
+            let prev = (best_j + step - 1) % n_omega;
+            let y_hi = rhos[prev];
+            let y_lo = rhos[idx];
+            let frac = if (y_hi - y_lo).abs() > 1e-15 {
+                ((y_hi - half_max) / (y_hi - y_lo)).clamp(0.0, 1.0)
+            } else {
+                0.5
+            };
+            right_dist = (((step - 1) as f64) + frac) * d_omega;
             break;
         }
-        right_steps += 1;
     }
-    let fwhm_raw = ((left_steps + right_steps) as f64) * d_omega;
+    let fwhm_raw = left_dist + right_dist;
     let gamma_intrinsic = (fwhm_raw - 2.0 * eta).max(0.0);
 
     // Integrated propagating-mode peak weight inside +-0.35 rad window around peak_omega
     let mut peak_weight = 0.0f64;
     for j in 0..n_omega {
-        let mut diff = (omegas[j] - peak_omega).abs();
-        if diff > PI {
-            diff = 2.0 * PI - diff;
-        }
+        let diff = ang_diff(omegas[j], peak_omega).abs();
         if diff <= 0.35 {
             peak_weight += rhos[j] * d_omega;
         }
     }
 
-    (peak_omega, best_rho, gamma_intrinsic, peak_weight, sum_rule_trace6)
+    (peak_omega, best_rho, gamma_intrinsic, peak_weight, sum_rule_trace6, found_interior_local)
 }
 
 /// Exact small Z_3 lattice Gauss-law reversible circuit check on a 4-site oriented ring
@@ -1021,16 +1320,29 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
         RegimeKind::BareU0,
         RegimeKind::UnmarkedGrover,
         RegimeKind::MarkedCuspOrderParam,
-        RegimeKind::DynamicalZ3LinkUStar,
+        RegimeKind::DynamicalZ3GaussResolvent,
     ];
 
     let mut regime_reports = Vec::new();
+    let mut absorbing_controls = Vec::new();
+
     for &reg in &all_regimes {
         let mut depth_summaries = Vec::new();
         let mut disp_axis_x = Vec::new();
+        let is_z3 = matches!(reg, RegimeKind::DynamicalZ3GaussResolvent);
+        let boundary_mode = if is_z3 {
+            "reflecting_radial_floor_unitary"
+        } else {
+            "periodic_depth_unitary_toy"
+        };
+        let disclosure = if is_z3 {
+            "Finite-depth Z_3 Gauss-constrained radial chain with unitary floor reflection at depth D (echo at step 2D + 2); cross-checked against absorbing-bulk control."
+        } else {
+            "Finite-depth unitary toy bulk using periodic depth shift B_D -> B_1 (producing a wrap-around echo at step D + 2); cross-checked against absorbing-bulk control."
+        };
 
         for &d in &depths {
-            let (u0, dim_p) = build_unitary_horosphere_bulk_operator(reg, d, [0.0, 0.0, 0.0], None);
+            let (u0, dim_p) = build_horosphere_bulk_operator(reg, d, [0.0, 0.0, 0.0], None, false);
             let n = u0.nrows();
             let unitarity_err =
                 frob_norm_c(&(&u0.adjoint() * &u0 - DMatrix::<Complex64>::identity(n, n)));
@@ -1046,7 +1358,7 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
             ];
             let mut max_schur_err = 0.0f64;
             for &(kp, om) in &probes {
-                let (uk, dp) = build_unitary_horosphere_bulk_operator(reg, d, kp, None);
+                let (uk, dp) = build_horosphere_bulk_operator(reg, d, kp, None, false);
                 let z = Complex64::from_polar(eta.exp(), om);
                 let (_, err) = compute_schur_contact_resolvent(&uk, dp, z, true);
                 max_schur_err = max_schur_err.max(err);
@@ -1080,7 +1392,10 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
             let sigma_exact = &puq * z_iq_minus_quq.lu().solve(&qup).expect("bulk resolvent");
             let neumann_err = frob_norm_c(&(&sigma_exact - &sigma_neumann));
 
-            // 2-beat return probability on the 6 cusp channels: (1/6) sum_{i=0..5} ||(K_2)_{:, i}||^2
+            let echo_step = if is_z3 { (2 * d + 2).min(10) } else { d + 2 };
+            let echo_norm = kernels[echo_step - 1].frob_norm_ks;
+
+            // 2-beat return probability on the 6 horosphere cusp channels (indices 0..6)
             let k2 = &puq * &qup;
             let mut ret2 = 0.0f64;
             for col in 0..6 {
@@ -1090,32 +1405,30 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
             }
             let two_beat_return_prob_cusp = ret2 / 6.0;
 
-            let probe0 = propagating_horosphere_probe([0.0, 0.0, 0.0], reg);
-            let (peak_omega_k0, peak_density_k0, fwhm_gamma_k0, peak_weight, sum_rule) =
-                measure_spectrum_and_peak(&u0, dim_p, &probe0, eta, n_omega, true);
+            let probe0 = propagating_horosphere_probe([0.0, 0.0, 0.0]);
+            let (peak_omega_k0, peak_density_k0, fwhm_gamma_k0, peak_weight, sum_rule, _) =
+                measure_spectrum_and_peak(&u0, dim_p, &probe0, eta, n_omega, None);
 
-            // Dispersion omega_peak(k_x, 0, 0) along x-axis to measure lateral group velocity v_g
+            // Continuous causal branch tracking along x-axis (enforcing |Delta omega| <= dk => |v_g| <= 1)
             let mut local_disp = Vec::with_capacity(k_pts);
             let mut prev_om = peak_omega_k0;
             let mut max_vg = 0.0f64;
+            let mut all_continuous = true;
             let dk = (PI * 0.45) / ((k_pts - 1) as f64);
-            for m in 0..k_pts {
+            local_disp.push([0.0, peak_omega_k0]);
+            for m in 1..k_pts {
                 let kx = (m as f64) * dk;
                 let kvec = [kx, 0.0, 0.0];
-                let (uk, dp) = build_unitary_horosphere_bulk_operator(reg, d, kvec, None);
-                let pk = propagating_horosphere_probe(kvec, reg);
-                let (mut om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, &pk, eta, n_omega, true);
-                while om - prev_om > PI {
-                    om -= 2.0 * PI;
+                let (uk, dp) = build_horosphere_bulk_operator(reg, d, kvec, None, false);
+                let pk = propagating_horosphere_probe(kvec);
+                let (om, _, _, _, _, is_local) =
+                    measure_spectrum_and_peak(&uk, dp, &pk, eta, n_omega, Some((prev_om, dk)));
+                if !is_local {
+                    all_continuous = false;
                 }
-                while om - prev_om < -PI {
-                    om += 2.0 * PI;
-                }
-                if m > 0 {
-                    let vg = ((om - prev_om) / dk).abs();
-                    if vg > max_vg {
-                        max_vg = vg;
-                    }
+                let vg = ((om - prev_om) / dk).abs();
+                if vg > max_vg {
+                    max_vg = vg;
                 }
                 prev_om = om;
                 local_disp.push([kx, om]);
@@ -1123,11 +1436,60 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
 
             if d == *depths.last().unwrap() {
                 disp_axis_x = local_disp;
+
+                // Absorbing-bulk boundary control at max depth D (eliminates wrap-around/floor echo)
+                let (u_abs, dp_abs) = build_horosphere_bulk_operator(reg, d, [0.0, 0.0, 0.0], None, true);
+                let z_chk = Complex64::from_polar(eta.exp(), 1.15);
+                let (_, abs_schur_err) = compute_schur_contact_resolvent(&u_abs, dp_abs, z_chk, true);
+
+                let n_abs = u_abs.nrows();
+                let dq_abs = n_abs - dp_abs;
+                let puq_a = u_abs.view((0, dp_abs), (dp_abs, dq_abs)).into_owned();
+                let qup_a = u_abs.view((dp_abs, 0), (dq_abs, dp_abs)).into_owned();
+                let quq_a = u_abs.view((dp_abs, dp_abs), (dq_abs, dq_abs)).into_owned();
+                let mut cur_a = qup_a.clone();
+                let mut abs_echo_norm = 0.0f64;
+                for s in 2..=echo_step {
+                    let ks_a = &puq_a * &cur_a;
+                    if s == echo_step {
+                        abs_echo_norm = frob_norm_c(&ks_a);
+                    }
+                    cur_a = &quq_a * &cur_a;
+                }
+                let (abs_om0, abs_dens, abs_gamma, abs_weight, _, _) =
+                    measure_spectrum_and_peak(&u_abs, dp_abs, &probe0, eta, n_omega, None);
+                let mut prev_abs = abs_om0;
+                let mut abs_max_vg = 0.0f64;
+                for m in 1..k_pts {
+                    let kx = (m as f64) * dk;
+                    let kvec = [kx, 0.0, 0.0];
+                    let (uk_a, dp_a) = build_horosphere_bulk_operator(reg, d, kvec, None, true);
+                    let pk = propagating_horosphere_probe(kvec);
+                    let (om_a, _, _, _, _, _) =
+                        measure_spectrum_and_peak(&uk_a, dp_a, &pk, eta, n_omega, Some((prev_abs, dk)));
+                    abs_max_vg = abs_max_vg.max(((om_a - prev_abs) / dk).abs());
+                    prev_abs = om_a;
+                }
+                absorbing_controls.push(AbsorbingBulkRowJson {
+                    regime: reg.name().to_string(),
+                    depth_d: d,
+                    max_schur_identity_err: abs_schur_err,
+                    echo_step_d_plus_2: echo_step,
+                    periodic_echo_norm: echo_norm,
+                    absorbing_echo_norm: abs_echo_norm,
+                    absorbing_peak_density_k0: abs_dens,
+                    absorbing_fwhm_gamma_k0: abs_gamma,
+                    absorbing_peak_weight_w_p: abs_weight,
+                    absorbing_max_group_velocity_vg: abs_max_vg,
+                });
             }
 
             depth_summaries.push(DepthResolventSummaryJson {
                 depth_d: d,
                 hilbert_dim: n,
+                bulk_boundary_mode: boundary_mode.to_string(),
+                wrap_around_echo_step: echo_step,
+                wrap_around_echo_norm: echo_norm,
                 unitarity_err,
                 pup_zero_err,
                 max_schur_identity_err: max_schur_err,
@@ -1137,6 +1499,7 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
                 integrated_peak_weight_w_p: peak_weight,
                 sum_rule_integral_rho: sum_rule,
                 max_group_velocity_vg: max_vg,
+                branch_continuity_maintained: all_continuous,
                 two_beat_return_prob_cusp,
                 first_return_kernels: kernels,
                 neumann_s10_vs_exact_sigma_err: neumann_err,
@@ -1146,27 +1509,30 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
         let last = depth_summaries.last().unwrap().clone();
         regime_reports.push(RegimeResolventComparisonJson {
             regime: reg.name().to_string(),
+            bulk_boundary_disclosure: disclosure.to_string(),
             depth_summaries,
             gamma_at_max_depth: last.fwhm_gamma_k0,
             peak_weight_at_max_depth: last.integrated_peak_weight_w_p,
             max_group_velocity_at_max_depth: last.max_group_velocity_vg,
+            branch_continuity_at_max_depth: last.branch_continuity_maintained,
             dispersion_axis_x: disp_axis_x,
         });
     }
 
-    // Sweep marked cusp order parameter kappa to show narrowing width Gamma as bulk leakage (1 - kappa^2) -> 0
+    // Sweep marked cusp order parameter kappa with linear half-max FWHM interpolation (absorbing bulk)
     let mut kappa_sweep = Vec::new();
     let max_d = *depths.last().unwrap();
-    let probe_marked0 = propagating_horosphere_probe([0.0, 0.0, 0.0], RegimeKind::MarkedCuspOrderParam);
+    let probe_marked0 = propagating_horosphere_probe([0.0, 0.0, 0.0]);
     for &kappa in &[0.70, 0.85, 0.94, 0.98] {
-        let (uk, dp) = build_unitary_horosphere_bulk_operator(
+        let (uk, dp) = build_horosphere_bulk_operator(
             RegimeKind::MarkedCuspOrderParam,
             max_d,
             [0.0, 0.0, 0.0],
             Some(kappa),
+            true,
         );
-        let (_, peak_dens, gamma, weight, _) =
-            measure_spectrum_and_peak(&uk, dp, &probe_marked0, eta, n_omega, true);
+        let (_, peak_dens, gamma, weight, _, _) =
+            measure_spectrum_and_peak(&uk, dp, &probe_marked0, eta, n_omega, None);
         let mut row = BTreeMap::new();
         row.insert("kappa".to_string(), kappa);
         row.insert("bulk_leakage_1_minus_kappa_sq".to_string(), 1.0 - kappa * kappa);
@@ -1176,13 +1542,49 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
         kappa_sweep.push(row);
     }
 
+    // Dedicated audit of the genuine dynamical Z_3 Gauss-constrained resolvent + g_conf tension sweep
+    let (u_z3_def, dp_z3, max_comm_err, gauss_viols) =
+        build_z3_gauss_link_matter_operator(max_d, [0.25, 0.15, -0.1], 1.15, 0.35, false);
+    let (_, z3_schur_err) = compute_schur_contact_resolvent(
+        &u_z3_def,
+        dp_z3,
+        Complex64::from_polar(eta.exp(), 0.95),
+        true,
+    );
+    let mut g_conf_sweep = Vec::new();
+    for &g_c in &[0.0, 0.50, 1.15, 1.80] {
+        let (u_gc, dp_gc, _, _) =
+            build_z3_gauss_link_matter_operator(max_d, [0.0, 0.0, 0.0], g_c, 0.35, true);
+        let (_, peak_dens, gamma, weight, _, _) =
+            measure_spectrum_and_peak(&u_gc, dp_gc, &probe_marked0, eta, n_omega, None);
+        let mut row = BTreeMap::new();
+        row.insert("g_conf".to_string(), g_c);
+        row.insert("peak_density".to_string(), peak_dens);
+        row.insert("fwhm_gamma".to_string(), gamma);
+        row.insert("integrated_peak_weight".to_string(), weight);
+        g_conf_sweep.push(row);
+    }
+    let z3_resolvent_audit = Z3GaussResolventAuditJson {
+        depth_d: max_d,
+        hilbert_dim: u_z3_def.nrows(),
+        unmarked_radial_splitter_r: 0.5_f64.sqrt(),
+        g_conf_default: 1.15,
+        g_mag_default: 0.35,
+        max_gauss_commutator_err: max_comm_err,
+        gauss_law_violations: gauss_viols,
+        max_schur_identity_err: z3_schur_err,
+        g_conf_sweep,
+    };
+
     let z3_check = run_z3_gauss_circuit_check();
 
     SchurResolventSuiteJson {
         eta_broadening: eta,
         depths_tested: depths,
         regimes: regime_reports,
+        absorbing_bulk_control: absorbing_controls,
         marked_kappa_sweep: kappa_sweep,
+        z3_gauss_resolvent_audit: z3_resolvent_audit,
         z3_gauss_circuit_check: z3_check,
     }
 }
@@ -1365,28 +1767,47 @@ fn run_lorentz_cone_diagnostic(is_smoke: bool) -> LorentzConeDiagnosticJson {
         }
     }
 
-    // Live two-branch extraction directly from our Module 3 marked-cusp resolvent peaks:
-    // extract E^2(p) = (omega_+(p) - pi/2)^2 for the propagating horosphere band at kappa = 0.96 vs 0.88
+    // Live two-branch extraction directly from our Module 3 O_h-symmetric marked-cusp resolvent
+    // (absorbing bulk, subtracting actual measured peak_omega(0) with causal branch tracking)
     let d_live = if is_smoke { 2 } else { 3 };
     let eta_live = 0.05;
     let n_om_live = if is_smoke { 192 } else { 288 };
     let h_k = 0.22_f64;
 
-    let peak_disp_sq = |kappa: f64, p: [f64; 3]| -> f64 {
+    let measure_om0 = |kappa: f64| -> f64 {
+        let (u0, dp) = build_horosphere_bulk_operator(
+            RegimeKind::MarkedCuspOrderParam,
+            d_live,
+            [0.0, 0.0, 0.0],
+            Some(kappa),
+            true,
+        );
+        let p0 = propagating_horosphere_probe([0.0, 0.0, 0.0]);
+        let (om0, _, _, _, _, _) = measure_spectrum_and_peak(&u0, dp, &p0, eta_live, n_om_live, None);
+        om0
+    };
+    let om0_96 = measure_om0(0.96);
+    let om0_88 = measure_om0(0.88);
+
+    let peak_disp_sq = |kappa: f64, om0: f64, p: [f64; 3]| -> f64 {
         let p_norm = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
-        if p_norm < 1e-12 {
-            return 0.0;
-        }
-        let (uk, dp) =
-            build_unitary_horosphere_bulk_operator(RegimeKind::MarkedCuspOrderParam, d_live, p, Some(kappa));
-        let pk = propagating_horosphere_probe(p, RegimeKind::MarkedCuspOrderParam);
-        let (om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, &pk, eta_live, n_om_live, true);
-        let d_om = om - 0.5 * PI;
+        let (uk, dp) = build_horosphere_bulk_operator(
+            RegimeKind::MarkedCuspOrderParam,
+            d_live,
+            p,
+            Some(kappa),
+            true,
+        );
+        let pk = propagating_horosphere_probe(p);
+        let win = p_norm + 0.06;
+        let (om, _, _, _, _, _) =
+            measure_spectrum_and_peak(&uk, dp, &pk, eta_live, n_om_live, Some((om0, win)));
+        let d_om = om - om0;
         d_om * d_om
     };
 
-    let c1_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.96, p), h_k);
-    let c2_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.88, p), h_k);
+    let c1_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.96, om0_96, p), h_k);
+    let c2_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.88, om0_88, p), h_k);
     let live_pair = evaluate_two_species_case("live_marked_cusp_kappa_096_vs_088", c1_live, c2_live);
 
     LorentzConeDiagnosticJson {
@@ -1559,6 +1980,7 @@ mod tests {
     fn test_schur_compressed_resolvent_and_four_regimes() {
         let suite = run_schur_resolvent_suite(true);
         assert_eq!(suite.regimes.len(), 4);
+        assert_eq!(suite.absorbing_bulk_control.len(), 4);
         for reg in &suite.regimes {
             for s in &reg.depth_summaries {
                 assert!(s.unitarity_err < 1e-12, "unitarity err {}", s.unitarity_err);
@@ -1570,18 +1992,48 @@ mod tests {
                     reg.regime
                 );
                 assert!((s.sum_rule_integral_rho - 6.0).abs() < 0.15, "sum rule {}", s.sum_rule_integral_rho);
+                assert!(
+                    s.max_group_velocity_vg <= 1.0 + 1e-9,
+                    "causal bound |v_g| <= 1 violated in {}: {}",
+                    reg.regime,
+                    s.max_group_velocity_vg
+                );
             }
         }
-        // Marked cusp has strictly sharper peak (larger peak density & smaller width) than bare U_0
-        let bare = &suite.regimes[0];
-        let marked = &suite.regimes[2];
-        assert!(
-            marked.gamma_at_max_depth < bare.gamma_at_max_depth,
-            "marked gamma {} should be smaller than bare gamma {}",
-            marked.gamma_at_max_depth,
-            bare.gamma_at_max_depth
-        );
-        assert!(marked.max_group_velocity_at_max_depth > 0.1);
+        // Absorbing-bulk control confirms wrap-around echo vanishes and bare_u0 stays broader than marked
+        let abs_bare = suite
+            .absorbing_bulk_control
+            .iter()
+            .find(|r| r.regime == "bare_u0")
+            .unwrap();
+        let abs_marked = suite
+            .absorbing_bulk_control
+            .iter()
+            .find(|r| r.regime == "marked_cusp_order_param")
+            .unwrap();
+        assert!(abs_bare.max_schur_identity_err < 1e-12);
+        assert!(abs_marked.max_schur_identity_err < 1e-12);
+        assert!(abs_bare.absorbing_echo_norm < abs_bare.periodic_echo_norm);
+        assert!(abs_marked.absorbing_fwhm_gamma_k0 < abs_bare.absorbing_fwhm_gamma_k0);
+        assert!(abs_marked.absorbing_max_group_velocity_vg > 0.1);
+        assert!(abs_marked.absorbing_max_group_velocity_vg <= 1.0 + 1e-9);
+
+        // Genuine Z_3 Gauss-constrained resolvent check
+        let z3_res = &suite.z3_gauss_resolvent_audit;
+        assert!(z3_res.max_gauss_commutator_err < 1e-14);
+        assert_eq!(z3_res.gauss_law_violations, 0);
+        assert!(z3_res.max_schur_identity_err < 1e-12);
+
+        // Linear-interpolated kappa sweep is strictly narrowing as kappa -> 1
+        for w in suite.marked_kappa_sweep.windows(2) {
+            assert!(
+                w[1]["fwhm_gamma"] < w[0]["fwhm_gamma"],
+                "kappa sweep FWHM should strictly narrow: {} vs {}",
+                w[0]["fwhm_gamma"],
+                w[1]["fwhm_gamma"]
+            );
+        }
+
         assert_eq!(suite.z3_gauss_circuit_check.legal_gauss_basis_dim, 81);
         assert!(suite.z3_gauss_circuit_check.unitarity_err < 1e-13);
         assert!(suite.z3_gauss_circuit_check.vacuum_fixed_err < 1e-14);

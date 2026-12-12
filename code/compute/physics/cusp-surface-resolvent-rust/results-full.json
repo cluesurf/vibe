@@ -343,48 +343,48 @@
     "live_marked_cusp_branch_pair": {
       "c1_tensor": [
         [
-          0.6804490608251427,
-          -0.0008854839251013965,
-          0.021658336902075727
+          0.6415821694431955,
+          0.0,
+          0.0
         ],
         [
-          -0.0008854839251013965,
-          0.7163706027244999,
-          -0.00767108800383994
+          0.0,
+          0.6415821694431955,
+          0.0
         ],
         [
-          0.021658336902075727,
-          -0.00767108800383994,
-          1.0725980000949147
+          0.0,
+          0.0,
+          0.6415821694431963
         ]
       ],
       "c2_tensor": [
         [
-          0.7166710218930475,
-          -0.013618158966956184,
-          -0.030859205382751883
+          0.6014816294249711,
+          0.0,
+          0.0
         ],
         [
-          -0.013618158966956184,
-          0.788315466820171,
-          0.010395860366459127
+          0.0,
+          0.6014816294249719,
+          0.0
         ],
         [
-          -0.030859205382751883,
-          0.010395860366459127,
-          1.6421885532545684
+          0.0,
+          0.0,
+          0.6014816294249719
         ]
       ],
       "case_name": "live_marked_cusp_kappa_096_vs_088",
       "generalized_eigenvalues": [
-        1.0411359480908595,
-        1.1030756196497724,
-        1.5443521167058825
+        0.9374974213310415,
+        0.9374974213310416,
+        0.937497421331043
       ],
-      "passes_spatial_isotropy": false,
+      "passes_spatial_isotropy": true,
       "passes_universal_cone": false,
-      "spatial_isotropy_defect": 0.5032161686150229,
-      "universal_cone_defect": 0.5443521167058825
+      "spatial_isotropy_defect": 1.4432899320127035e-15,
+      "universal_cone_defect": 0.06250257866895848
     },
     "max_rescaling_invariance_err": 7.771561172376096e-16,
     "rescaling_tests_run": 12
@@ -392,6 +392,56 @@
   "mode": "full",
   "module": "cusp-surface-resolvent",
   "schur_resolvent_suite": {
+    "absorbing_bulk_control": [
+      {
+        "absorbing_echo_norm": 0.22977370869596375,
+        "absorbing_fwhm_gamma_k0": 0.6175270192073044,
+        "absorbing_max_group_velocity_vg": 0.6865723159474321,
+        "absorbing_peak_density_k0": 0.32337448784554584,
+        "absorbing_peak_weight_w_p": 0.18781910656934622,
+        "depth_d": 4,
+        "echo_step_d_plus_2": 6,
+        "max_schur_identity_err": 5.456298249724119e-16,
+        "periodic_echo_norm": 2.6414175182436006,
+        "regime": "bare_u0"
+      },
+      {
+        "absorbing_echo_norm": 0.08304315503932881,
+        "absorbing_fwhm_gamma_k0": 0.1785584272133061,
+        "absorbing_max_group_velocity_vg": 0.9259259259259311,
+        "absorbing_peak_density_k0": 0.8494966510620382,
+        "absorbing_peak_weight_w_p": 0.3213924942293828,
+        "depth_d": 4,
+        "echo_step_d_plus_2": 6,
+        "max_schur_identity_err": 6.000638942875155e-16,
+        "periodic_echo_norm": 2.5083922534615835,
+        "regime": "unmarked_grover_j24"
+      },
+      {
+        "absorbing_echo_norm": 0.015589113424682053,
+        "absorbing_fwhm_gamma_k0": 0.038360646687308875,
+        "absorbing_max_group_velocity_vg": 0.8020158459182001,
+        "absorbing_peak_density_k0": 1.5909361896178813,
+        "absorbing_peak_weight_w_p": 0.4065959520933205,
+        "depth_d": 4,
+        "echo_step_d_plus_2": 6,
+        "max_schur_identity_err": 8.135982558277107e-16,
+        "periodic_echo_norm": 2.452874899441387,
+        "regime": "marked_cusp_order_param"
+      },
+      {
+        "absorbing_echo_norm": 0.3500991885066299,
+        "absorbing_fwhm_gamma_k0": 0.1728195935811915,
+        "absorbing_max_group_velocity_vg": 0.782787062184495,
+        "absorbing_peak_density_k0": 0.8457551504766502,
+        "absorbing_peak_weight_w_p": 0.3211538056637215,
+        "depth_d": 4,
+        "echo_step_d_plus_2": 10,
+        "max_schur_identity_err": 2.5572368915712858e-15,
+        "periodic_echo_norm": 0.3835610667810381,
+        "regime": "dynamical_z3_gauss_resolvent"
+      }
+    ],
     "depths_tested": [
       2,
       3,
@@ -401,37 +451,41 @@
     "marked_kappa_sweep": [
       {
         "bulk_leakage_1_minus_kappa_sq": 0.51,
-        "fwhm_gamma": 0.19997415822383044,
-        "integrated_peak_weight": 0.3208499170783406,
+        "fwhm_gamma": 0.18317764955115542,
+        "integrated_peak_weight": 0.31898838655714284,
         "kappa": 0.7,
-        "peak_density": 0.8302127958410844
+        "peak_density": 0.8357638132405663
       },
       {
         "bulk_leakage_1_minus_kappa_sq": 0.2775000000000001,
-        "fwhm_gamma": 0.1017993877991494,
-        "integrated_peak_weight": 0.3738816808679928,
+        "fwhm_gamma": 0.09406216424631755,
+        "integrated_peak_weight": 0.3771078295326515,
         "kappa": 0.85,
-        "peak_density": 1.1876857102920608
+        "peak_density": 1.199304763962518
       },
       {
         "bulk_leakage_1_minus_kappa_sq": 0.11640000000000006,
-        "fwhm_gamma": 0.1017993877991494,
-        "integrated_peak_weight": 0.407363467713296,
+        "fwhm_gamma": 0.038360646687308875,
+        "integrated_peak_weight": 0.4065959520933205,
         "kappa": 0.94,
-        "peak_density": 1.5659808478061716
+        "peak_density": 1.5909361896178813
       },
       {
         "bulk_leakage_1_minus_kappa_sq": 0.03960000000000008,
-        "fwhm_gamma": 0.036349540849362066,
-        "integrated_peak_weight": 0.4225363373731436,
+        "fwhm_gamma": 0.014756358595086477,
+        "integrated_peak_weight": 0.42226455732042717,
         "kappa": 0.98,
-        "peak_density": 1.825148839888593
+        "peak_density": 1.8436048731714556
       }
     ],
     "regimes": [
       {
+        "branch_continuity_at_max_depth": true,
+        "bulk_boundary_disclosure": "Finite-depth unitary toy bulk using periodic depth shift B_D -> B_1 (producing a wrap-around echo at step D + 2); cross-checked against absorbing-bulk control.",
         "depth_summaries": [
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 2,
             "first_return_kernels": [
               {
@@ -447,7 +501,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 2.8929821251307577,
+                "frob_norm_ks": 2.8929821251307573,
                 "step_s": 4
               },
               {
@@ -463,7 +517,7 @@
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 1.1208584314661587,
+                "frob_norm_ks": 1.1208584314661585,
                 "step_s": 8
               },
               {
@@ -471,24 +525,28 @@
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.6363318519138517,
+                "frob_norm_ks": 0.6363318519138516,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.1017993877991494,
+            "fwhm_gamma_k0": 0.006074073533072072,
             "hilbert_dim": 72,
-            "integrated_peak_weight_w_p": 0.2277580494531595,
-            "max_group_velocity_vg": 0.5712855246493947,
-            "max_schur_identity_err": 5.519766741026899e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.030466772323802585,
-            "peak_density_k0": 0.7851140666284684,
-            "peak_omega_k0": 1.2585885312807044,
+            "integrated_peak_weight_w_p": 0.22998172258329133,
+            "max_group_velocity_vg": 0.6214947145357017,
+            "max_schur_identity_err": 5.095276254531148e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.030525089549087135,
+            "peak_density_k0": 1.0325760726544162,
+            "peak_omega_k0": 1.2345414676735182,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000651143264,
+            "sum_rule_integral_rho": 5.999998970606969,
             "two_beat_return_prob_cusp": 0.03497956822495869,
-            "unitarity_err": 2.1663376025433405e-15
+            "unitarity_err": 1.9889566840496203e-15,
+            "wrap_around_echo_norm": 2.8929821251307573,
+            "wrap_around_echo_step": 4
           },
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 3,
             "first_return_kernels": [
               {
@@ -504,7 +562,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 0.9787066578163272,
+                "frob_norm_ks": 0.9787066578163274,
                 "step_s": 4
               },
               {
@@ -512,40 +570,44 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.48811493451755555,
+                "frob_norm_ks": 0.5057770752802706,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.9913421269150275,
+                "frob_norm_ks": 0.9952151375224548,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.4877021741192776,
+                "frob_norm_ks": 0.4914735626609956,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.4863418761362294,
+                "frob_norm_ks": 0.523985458561927,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.2092467314067624,
+                "frob_norm_ks": 0.17612944780892845,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.16724923474893674,
+            "fwhm_gamma_k0": 0.007826514123264988,
             "hilbert_dim": 96,
-            "integrated_peak_weight_w_p": 0.18224374068455695,
-            "max_group_velocity_vg": 12.146128666867941,
-            "max_schur_identity_err": 3.728064306384703e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.0461244538036344,
-            "peak_density_k0": 0.5361532034416026,
-            "peak_omega_k0": 1.2402767087333386,
+            "integrated_peak_weight_w_p": 0.18309748455640748,
+            "max_group_velocity_vg": 0.39695083417842253,
+            "max_schur_identity_err": 2.894779193428549e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.034643746750925304,
+            "peak_density_k0": 0.792276652666638,
+            "peak_omega_k0": 1.2177975511519776,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000033259005,
+            "sum_rule_integral_rho": 6.0000004663937725,
             "two_beat_return_prob_cusp": 0.03497956822495869,
-            "unitarity_err": 2.8450326694048852e-15
+            "unitarity_err": 2.2499339659380423e-15,
+            "wrap_around_echo_norm": 2.699943040233328,
+            "wrap_around_echo_step": 5
           },
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 4,
             "first_return_kernels": [
               {
@@ -569,7 +631,7 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 2.6579221857123088,
+                "frob_norm_ks": 2.6414175182436006,
                 "step_s": 6
               },
               {
@@ -577,7 +639,7 @@
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.8871625761621562,
+                "frob_norm_ks": 0.9183635492425275,
                 "step_s": 8
               },
               {
@@ -585,78 +647,84 @@
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.45181254286209416,
+                "frob_norm_ks": 0.5517521487357772,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.5599483164476609,
+            "fwhm_gamma_k0": 0.018622547484307028,
             "hilbert_dim": 120,
-            "integrated_peak_weight_w_p": 0.1774095435568875,
-            "max_group_velocity_vg": 10.93797501783129,
-            "max_schur_identity_err": 2.482857900857454e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.04733163170451181,
-            "peak_density_k0": 0.3565299884394419,
-            "peak_omega_k0": 1.2718692029071512,
+            "integrated_peak_weight_w_p": 0.172671368966397,
+            "max_group_velocity_vg": 0.9196255618974976,
+            "max_schur_identity_err": 3.409852683075807e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.03726665401348375,
+            "peak_density_k0": 0.5424019926832706,
+            "peak_omega_k0": 1.2657859906516724,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000058006498,
+            "sum_rule_integral_rho": 5.999999680749599,
             "two_beat_return_prob_cusp": 0.03497956822495869,
-            "unitarity_err": 3.3813293580424367e-15
+            "unitarity_err": 2.9331242126497237e-15,
+            "wrap_around_echo_norm": 2.6414175182436006,
+            "wrap_around_echo_step": 6
           }
         ],
         "dispersion_axis_x": [
           [
             0.0,
-            1.2718692029071512
+            1.2657859906516724
           ],
           [
             0.1413716694115407,
-            1.3055959307138512
+            1.2969915992061898
           ],
           [
             0.2827433388230814,
-            1.3440919721860891
+            1.334113987845939
           ],
           [
             0.4241150082346221,
-            1.3807083908787863
+            1.373428524610725
           ],
           [
             0.5654866776461628,
-            1.413405734958936
+            1.4091724114865125
           ],
           [
             0.7068583470577035,
-            0.23319179277456362
+            1.4403294947278114
           ],
           [
             0.8482300164692442,
-            1.7795115810270998
+            1.4673550836889353
           ],
           [
             0.9896016858807849,
-            1.8090373888625928
+            1.4885127597556256
           ],
           [
             1.1309733552923256,
-            0.34767797999439765
+            1.5092890169577804
           ],
           [
             1.2723450247038663,
-            0.38473872207707377
+            1.6392980178767558
           ],
           [
             1.413716694115407,
-            0.4161039300748897
+            1.6388323664183415
           ]
         ],
-        "gamma_at_max_depth": 0.5599483164476609,
-        "max_group_velocity_at_max_depth": 10.93797501783129,
-        "peak_weight_at_max_depth": 0.1774095435568875,
+        "gamma_at_max_depth": 0.018622547484307028,
+        "max_group_velocity_at_max_depth": 0.9196255618974976,
+        "peak_weight_at_max_depth": 0.172671368966397,
         "regime": "bare_u0"
       },
       {
+        "branch_continuity_at_max_depth": true,
+        "bulk_boundary_disclosure": "Finite-depth unitary toy bulk using periodic depth shift B_D -> B_1 (producing a wrap-around echo at step D + 2); cross-checked against absorbing-bulk control.",
         "depth_summaries": [
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 2,
             "first_return_kernels": [
               {
@@ -672,7 +740,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 2.5760995784426104,
+                "frob_norm_ks": 2.576099578442609,
                 "step_s": 4
               },
               {
@@ -688,7 +756,7 @@
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.9531444684631845,
+                "frob_norm_ks": 0.9531444684631841,
                 "step_s": 8
               },
               {
@@ -696,24 +764,28 @@
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.6409471673314373,
+                "frob_norm_ks": 0.6409471673314371,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.036349540849362066,
+            "fwhm_gamma_k0": 0.005471026772542298,
             "hilbert_dim": 72,
-            "integrated_peak_weight_w_p": 0.3560885082620493,
-            "max_group_velocity_vg": 0.7028274656496416,
-            "max_schur_identity_err": 2.8939005191351744e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.02752528164952942,
-            "peak_density_k0": 1.5991523338827132,
-            "peak_omega_k0": 1.5660436438316891,
+            "integrated_peak_weight_w_p": 0.35940217245929257,
+            "max_group_velocity_vg": 0.6683751433868392,
+            "max_schur_identity_err": 7.310335986469341e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.020453854893156403,
+            "peak_density_k0": 1.6149652936286067,
+            "peak_omega_k0": 1.5482871668239062,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000344505046,
+            "sum_rule_integral_rho": 5.999999044806714,
             "two_beat_return_prob_cusp": 0.4166666666666665,
-            "unitarity_err": 2.1132566995537877e-15
+            "unitarity_err": 2.0314256303981523e-15,
+            "wrap_around_echo_norm": 2.576099578442609,
+            "wrap_around_echo_step": 4
           },
           {
+            "branch_continuity_maintained": false,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 3,
             "first_return_kernels": [
               {
@@ -733,44 +805,48 @@
                 "step_s": 4
               },
               {
-                "frob_norm_ks": 2.519195823707031,
+                "frob_norm_ks": 2.5191958237070304,
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.15898647221579743,
+                "frob_norm_ks": 0.18701283800203705,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.7619931199542531,
+                "frob_norm_ks": 0.7536975657011803,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.2157488081455528,
+                "frob_norm_ks": 0.18541725669762368,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.2564064934693695,
+                "frob_norm_ks": 0.32279546308158297,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.46859031704332227,
+                "frob_norm_ks": 0.45617385369877317,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.19997415822383044,
+            "fwhm_gamma_k0": 0.021653471477210945,
             "hilbert_dim": 96,
-            "integrated_peak_weight_w_p": 0.3375764610672195,
-            "max_group_velocity_vg": 1.9654221217982095,
-            "max_schur_identity_err": 2.6538144198781277e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.03543917901142769,
-            "peak_density_k0": 0.9742669859133821,
-            "peak_omega_k0": 1.517540279483072,
+            "integrated_peak_weight_w_p": 0.33593747857935247,
+            "max_group_velocity_vg": 0.9458339811897613,
+            "max_schur_identity_err": 2.8956323102505155e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.04807034984557458,
+            "peak_density_k0": 1.048408338959166,
+            "peak_omega_k0": 1.4754544374632896,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000378992641,
+            "sum_rule_integral_rho": 6.000000907996137,
             "two_beat_return_prob_cusp": 0.4166666666666665,
-            "unitarity_err": 2.8048255132889866e-15
+            "unitarity_err": 2.2875629503676087e-15,
+            "wrap_around_echo_norm": 2.5191958237070304,
+            "wrap_around_echo_step": 5
           },
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 4,
             "first_return_kernels": [
               {
@@ -794,7 +870,7 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 2.5102371100833984,
+                "frob_norm_ks": 2.5083922534615835,
                 "step_s": 6
               },
               {
@@ -802,7 +878,7 @@
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.5803001211145562,
+                "frob_norm_ks": 0.5822789445536602,
                 "step_s": 8
               },
               {
@@ -810,78 +886,84 @@
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.38366268573329704,
+                "frob_norm_ks": 0.4266631570348314,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.19997415822383044,
+            "fwhm_gamma_k0": 0.20463418819408866,
             "hilbert_dim": 120,
-            "integrated_peak_weight_w_p": 0.3230865345238546,
-            "max_group_velocity_vg": 3.2722512223394937,
-            "max_schur_identity_err": 2.1604285626864482e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.04987375992052535,
-            "peak_density_k0": 0.8482473949683143,
-            "peak_omega_k0": 1.5712033652458113,
+            "integrated_peak_weight_w_p": 0.31851571853965305,
+            "max_group_velocity_vg": 0.29536273656650175,
+            "max_schur_identity_err": 3.343193359537687e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.033088306740595555,
+            "peak_density_k0": 0.907548261761572,
+            "peak_omega_k0": 1.4673513587243816,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000815827188,
+            "sum_rule_integral_rho": 6.000000122671299,
             "two_beat_return_prob_cusp": 0.4166666666666665,
-            "unitarity_err": 3.347569789799074e-15
+            "unitarity_err": 2.96208694127045e-15,
+            "wrap_around_echo_norm": 2.5083922534615835,
+            "wrap_around_echo_step": 6
           }
         ],
         "dispersion_axis_x": [
           [
             0.0,
-            1.5712033652458113
+            1.4673513587243816
           ],
           [
             0.1413716694115407,
-            1.7231572665525856
+            1.509107281874749
           ],
           [
             0.2827433388230814,
-            1.7913038064673388
+            1.5369769226171484
           ],
           [
             0.4241150082346221,
-            1.8540060251350021
+            1.549184792577448
           ],
           [
             0.5654866776461628,
-            1.907000530360411
+            1.5599290577760905
           ],
           [
             0.7068583470577035,
-            1.9538346571752931
+            1.5674392560797972
           ],
           [
             0.8482300164692442,
-            2.416438275211382
+            1.5720380581432924
           ],
           [
             0.9896016858807849,
-            2.476789799132316
+            1.5757228128901668
           ],
           [
             1.1309733552923256,
-            2.535136058507312
+            1.5790471744508119
           ],
           [
             1.2723450247038663,
-            2.593421743234024
+            1.582040866312211
           ],
           [
             1.413716694115407,
-            2.6356061856541215
+            1.5843390276721694
           ]
         ],
-        "gamma_at_max_depth": 0.19997415822383044,
-        "max_group_velocity_at_max_depth": 3.2722512223394937,
-        "peak_weight_at_max_depth": 0.3230865345238546,
+        "gamma_at_max_depth": 0.20463418819408866,
+        "max_group_velocity_at_max_depth": 0.29536273656650175,
+        "peak_weight_at_max_depth": 0.31851571853965305,
         "regime": "unmarked_grover_j24"
       },
       {
+        "branch_continuity_at_max_depth": false,
+        "bulk_boundary_disclosure": "Finite-depth unitary toy bulk using periodic depth shift B_D -> B_1 (producing a wrap-around echo at step D + 2); cross-checked against absorbing-bulk control.",
         "depth_summaries": [
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 2,
             "first_return_kernels": [
               {
@@ -897,7 +979,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 2.4565187194279687,
+                "frob_norm_ks": 2.4565187194279683,
                 "step_s": 4
               },
               {
@@ -905,7 +987,7 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.11991418038411776,
+                "frob_norm_ks": 0.11991418038411777,
                 "step_s": 6
               },
               {
@@ -925,20 +1007,24 @@
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.036349540849362066,
+            "fwhm_gamma_k0": 0.003968149014233063,
             "hilbert_dim": 72,
-            "integrated_peak_weight_w_p": 0.4145588544411607,
-            "max_group_velocity_vg": 0.7958180583330217,
-            "max_schur_identity_err": 4.618029550334142e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.01120481164131253,
-            "peak_density_k0": 1.9171291739163439,
-            "peak_omega_k0": 1.569968306728037,
+            "integrated_peak_weight_w_p": 0.41460553118308113,
+            "max_group_velocity_vg": 0.788699244376177,
+            "max_schur_identity_err": 2.948952355797194e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.00480950731347513,
+            "peak_density_k0": 1.913966095826875,
+            "peak_omega_k0": 1.5668511906143923,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000531198969,
+            "sum_rule_integral_rho": 6.000000965518173,
             "two_beat_return_prob_cusp": 0.8836,
-            "unitarity_err": 2.0675037593848e-15
+            "unitarity_err": 1.8671556542187813e-15,
+            "wrap_around_echo_norm": 2.4565187194279683,
+            "wrap_around_echo_step": 4
           },
           {
+            "branch_continuity_maintained": false,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 3,
             "first_return_kernels": [
               {
@@ -954,7 +1040,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 0.1180724391590044,
+                "frob_norm_ks": 0.11807243915900438,
                 "step_s": 4
               },
               {
@@ -962,40 +1048,44 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.029131394139197336,
+                "frob_norm_ks": 0.03866808831289351,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.20351357077058746,
+                "frob_norm_ks": 0.200949563489889,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.05334857613215121,
+                "frob_norm_ks": 0.04458244800120067,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.0785285246110299,
+                "frob_norm_ks": 0.09619474759395544,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.15858704410282018,
+                "frob_norm_ks": 0.1538466693077871,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.1017993877991494,
+            "fwhm_gamma_k0": 0.08009426215273519,
             "hilbert_dim": 96,
-            "integrated_peak_weight_w_p": 0.41497403354706214,
-            "max_group_velocity_vg": 1.1233063665324046,
-            "max_schur_identity_err": 3.3322433360818258e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.011589270614756312,
-            "peak_density_k0": 1.603526054168207,
-            "peak_omega_k0": 1.557066214093297,
+            "integrated_peak_weight_w_p": 0.4133281322541365,
+            "max_group_velocity_vg": 1.0000000000000007,
+            "max_schur_identity_err": 3.201920473257085e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.018913041955981272,
+            "peak_density_k0": 1.53751418999284,
+            "peak_omega_k0": 1.5409341358100628,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000197771828,
+            "sum_rule_integral_rho": 6.000000154533839,
             "two_beat_return_prob_cusp": 0.8836,
-            "unitarity_err": 2.7705169331477006e-15
+            "unitarity_err": 2.1430175914203767e-15,
+            "wrap_around_echo_norm": 2.4533182832676856,
+            "wrap_around_echo_step": 5
           },
           {
+            "branch_continuity_maintained": false,
+            "bulk_boundary_mode": "periodic_depth_unitary_toy",
             "depth_d": 4,
             "first_return_kernels": [
               {
@@ -1011,7 +1101,7 @@
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 0.06887455580939625,
+                "frob_norm_ks": 0.06887455580939626,
                 "step_s": 4
               },
               {
@@ -1019,7 +1109,7 @@
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 2.4529067235295896,
+                "frob_norm_ks": 2.452874899441387,
                 "step_s": 6
               },
               {
@@ -1027,7 +1117,7 @@
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.14860742477193012,
+                "frob_norm_ks": 0.14807792148643892,
                 "step_s": 8
               },
               {
@@ -1035,78 +1125,84 @@
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.10943841083410263,
+                "frob_norm_ks": 0.12020851565268448,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.1017993877991494,
+            "fwhm_gamma_k0": 0.08447528088271103,
             "hilbert_dim": 120,
-            "integrated_peak_weight_w_p": 0.407363467713296,
-            "max_group_velocity_vg": 1.4097899802471114,
-            "max_schur_identity_err": 2.3856149374095843e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.016293539996810397,
-            "peak_density_k0": 1.5659808478061716,
-            "peak_omega_k0": 1.5681732771694081,
+            "integrated_peak_weight_w_p": 0.40597733743396236,
+            "max_group_velocity_vg": 0.887589947632467,
+            "max_schur_identity_err": 2.0785404279649013e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.010588511431228654,
+            "peak_density_k0": 1.3968878786216274,
+            "peak_omega_k0": 1.5469036628225563,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000000590498673,
+            "sum_rule_integral_rho": 5.999998140439154,
             "two_beat_return_prob_cusp": 0.8836,
-            "unitarity_err": 3.3188765289532433e-15
+            "unitarity_err": 2.851936042916735e-15,
+            "wrap_around_echo_norm": 2.452874899441387,
+            "wrap_around_echo_step": 6
           }
         ],
         "dispersion_axis_x": [
           [
             0.0,
-            1.5681732771694081
+            1.5469036628225563
           ],
           [
             0.1413716694115407,
-            1.6970513465437123
+            1.6689710972195773
           ],
           [
             0.2827433388230814,
-            1.7975245163299145
+            1.794451169869281
           ],
           [
             0.4241150082346221,
-            1.8958958311759742
+            1.891899843667342
           ],
           [
             0.5654866776461628,
-            1.9880906469316562
+            1.9791546799753774
           ],
           [
             0.7068583470577035,
-            2.1873950099588533
+            2.0515316615347117
           ],
           [
             0.8482300164692442,
-            2.2590222674428695
+            2.102440891902272
           ],
           [
             0.9896016858807849,
-            2.3345481104887487
+            2.2252947962927694
           ],
           [
             1.1309733552923256,
-            2.411142037045911
+            2.127981784947324
           ],
           [
             1.2723450247038663,
-            2.465905243530006
+            2.1265661187483587
           ],
           [
             1.413716694115407,
-            2.5043083665935004
+            2.1261149681331295
           ]
         ],
-        "gamma_at_max_depth": 0.1017993877991494,
-        "max_group_velocity_at_max_depth": 1.4097899802471114,
-        "peak_weight_at_max_depth": 0.407363467713296,
+        "gamma_at_max_depth": 0.08447528088271103,
+        "max_group_velocity_at_max_depth": 0.887589947632467,
+        "peak_weight_at_max_depth": 0.40597733743396236,
         "regime": "marked_cusp_order_param"
       },
       {
+        "branch_continuity_at_max_depth": true,
+        "bulk_boundary_disclosure": "Finite-depth Z_3 Gauss-constrained radial chain with unitary floor reflection at depth D (echo at step 2D + 2); cross-checked against absorbing-bulk control.",
         "depth_summaries": [
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "reflecting_radial_floor_unitary",
             "depth_d": 2,
             "first_return_kernels": [
               {
@@ -1114,56 +1210,60 @@
                 "step_s": 1
               },
               {
-                "frob_norm_ks": 2.008581589082206,
+                "frob_norm_ks": 2.9999999999999987,
                 "step_s": 2
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 1.0606601717798212,
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 2.5046258478523034,
+                "frob_norm_ks": 0.9053300858899097,
                 "step_s": 4
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 0.7936933135479011,
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.33895547599343034,
+                "frob_norm_ks": 0.896997585883964,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 0.7467166324856181,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.6745246592361854,
+                "frob_norm_ks": 1.1551531902109407,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 0.5495082588471402,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.5073779057841349,
+                "frob_norm_ks": 0.4579891619305053,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.036349540849362066,
-            "hilbert_dim": 72,
-            "integrated_peak_weight_w_p": 0.3840146462021987,
-            "max_group_velocity_vg": 0.7500811631743795,
-            "max_schur_identity_err": 2.536279374735277e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.023552011769846535,
-            "peak_density_k0": 1.7556772830945773,
-            "peak_omega_k0": 1.5681116439037743,
+            "fwhm_gamma_k0": 0.005192056805445461,
+            "hilbert_dim": 108,
+            "integrated_peak_weight_w_p": 0.32230510315039224,
+            "max_group_velocity_vg": 0.6826286849683849,
+            "max_schur_identity_err": 5.579008811864302e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.10633836107569646,
+            "peak_density_k0": 1.4636797689819792,
+            "peak_omega_k0": 1.4646219399252882,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 5.999999393018352,
-            "two_beat_return_prob_cusp": 0.6724000000000001,
-            "unitarity_err": 2.1580340031493415e-15
+            "sum_rule_integral_rho": 6.000000741374587,
+            "two_beat_return_prob_cusp": 0.31974006270248606,
+            "unitarity_err": 2.7655121393497107e-15,
+            "wrap_around_echo_norm": 0.896997585883964,
+            "wrap_around_echo_step": 6
           },
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "reflecting_radial_floor_unitary",
             "depth_d": 3,
             "first_return_kernels": [
               {
@@ -1171,56 +1271,60 @@
                 "step_s": 1
               },
               {
-                "frob_norm_ks": 2.008581589082206,
+                "frob_norm_ks": 2.9999999999999987,
                 "step_s": 2
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 1.0606601717798212,
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 0.3323069679423526,
+                "frob_norm_ks": 0.9053300858899097,
                 "step_s": 4
               },
               {
-                "frob_norm_ks": 2.479653712766173,
+                "frob_norm_ks": 0.7727475644174324,
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 0.09269829495828771,
+                "frob_norm_ks": 0.6595813036811932,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.5348652304150773,
+                "frob_norm_ks": 1.554399414721336,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.14389232962670478,
+                "frob_norm_ks": 0.28961710668029444,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.18866246737833076,
+                "frob_norm_ks": 0.25452955554974904,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.3720731360976782,
+                "frob_norm_ks": 0.2250142905319784,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.1345243112740431,
-            "hilbert_dim": 96,
-            "integrated_peak_weight_w_p": 0.3708187271904946,
-            "max_group_velocity_vg": 1.5995807609949169,
-            "max_schur_identity_err": 2.890871586728879e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.027249218914933787,
-            "peak_density_k0": 1.2371036756455251,
-            "peak_omega_k0": 1.5353197607176976,
+            "fwhm_gamma_k0": 0.00580641037248833,
+            "hilbert_dim": 144,
+            "integrated_peak_weight_w_p": 0.30084402527490156,
+            "max_group_velocity_vg": 0.5737213586224696,
+            "max_schur_identity_err": 6.4116665829231084e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.0676868310291426,
+            "peak_density_k0": 1.3323247939604732,
+            "peak_omega_k0": 1.369310958280007,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.00000024187542,
-            "two_beat_return_prob_cusp": 0.6724000000000001,
-            "unitarity_err": 2.8387150333445997e-15
+            "sum_rule_integral_rho": 6.000000343854525,
+            "two_beat_return_prob_cusp": 0.31974006270248606,
+            "unitarity_err": 3.1337687167625206e-15,
+            "wrap_around_echo_norm": 0.28961710668029444,
+            "wrap_around_echo_step": 8
           },
           {
+            "branch_continuity_maintained": true,
+            "bulk_boundary_mode": "reflecting_radial_floor_unitary",
             "depth_d": 4,
             "first_return_kernels": [
               {
@@ -1228,106 +1332,108 @@
                 "step_s": 1
               },
               {
-                "frob_norm_ks": 2.008581589082206,
+                "frob_norm_ks": 2.9999999999999987,
                 "step_s": 2
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 1.0606601717798212,
                 "step_s": 3
               },
               {
-                "frob_norm_ks": 0.19384282202025957,
+                "frob_norm_ks": 0.9053300858899097,
                 "step_s": 4
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 0.7727475644174324,
                 "step_s": 5
               },
               {
-                "frob_norm_ks": 2.4760721727040496,
+                "frob_norm_ks": 0.6595813036811932,
                 "step_s": 6
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 0.5629878581290138,
                 "step_s": 7
               },
               {
-                "frob_norm_ks": 0.3984795579817651,
+                "frob_norm_ks": 0.480540195168865,
                 "step_s": 8
               },
               {
-                "frob_norm_ks": 0.0,
+                "frob_norm_ks": 1.2574088838025919,
                 "step_s": 9
               },
               {
-                "frob_norm_ks": 0.2778957362399718,
+                "frob_norm_ks": 0.3835610667810381,
                 "step_s": 10
               }
             ],
-            "fwhm_gamma_k0": 0.16724923474893674,
-            "hilbert_dim": 120,
-            "integrated_peak_weight_w_p": 0.36296630410703723,
-            "max_group_velocity_vg": 2.105964642221605,
-            "max_schur_identity_err": 2.1425870044353216e-15,
-            "neumann_s10_vs_exact_sigma_err": 0.03854889285004859,
-            "peak_density_k0": 1.0972546886845134,
-            "peak_omega_k0": 1.56763668839217,
+            "fwhm_gamma_k0": 0.008948713950829523,
+            "hilbert_dim": 180,
+            "integrated_peak_weight_w_p": 0.305147333886571,
+            "max_group_velocity_vg": 0.5131935640555755,
+            "max_schur_identity_err": 6.825074423530993e-15,
+            "neumann_s10_vs_exact_sigma_err": 0.040768654812723765,
+            "peak_density_k0": 1.211416589417503,
+            "peak_omega_k0": 1.3661922930191472,
             "pup_zero_err": 0.0,
-            "sum_rule_integral_rho": 6.000001336989069,
-            "two_beat_return_prob_cusp": 0.6724000000000001,
-            "unitarity_err": 3.3760154588086855e-15
+            "sum_rule_integral_rho": 6.000000526269975,
+            "two_beat_return_prob_cusp": 0.31974006270248606,
+            "unitarity_err": 3.2807684573787597e-15,
+            "wrap_around_echo_norm": 0.3835610667810381,
+            "wrap_around_echo_step": 10
           }
         ],
         "dispersion_axis_x": [
           [
             0.0,
-            1.56763668839217
+            1.3661922930191472
           ],
           [
             0.1413716694115407,
-            1.7121613054129734
+            1.4387433239009424
           ],
           [
             0.2827433388230814,
-            1.7931568713797126
+            1.4992017771974093
           ],
           [
             0.4241150082346221,
-            1.8694352688952407
+            1.5414535787724264
           ],
           [
             0.5654866776461628,
-            1.9389403875288795
+            1.5708691145315656
           ],
           [
             0.7068583470577035,
-            1.9986574072518077
+            1.5887610709932003
           ],
           [
             0.8482300164692442,
-            2.296381144444354
+            1.6015769199645786
           ],
           [
             0.9896016858807849,
-            2.3630387373379675
+            1.6086587468332407
           ],
           [
             1.1309733552923256,
-            2.4238506194925606
+            1.6140970513207549
           ],
           [
             1.2723450247038663,
-            2.4673988505409055
+            1.6186067384334983
           ],
           [
             1.413716694115407,
-            2.4965495078864532
+            1.6219871435394462
           ]
         ],
-        "gamma_at_max_depth": 0.16724923474893674,
-        "max_group_velocity_at_max_depth": 2.105964642221605,
-        "peak_weight_at_max_depth": 0.36296630410703723,
-        "regime": "dynamical_z3_link_u_star"
+        "gamma_at_max_depth": 0.008948713950829523,
+        "max_group_velocity_at_max_depth": 0.5131935640555755,
+        "peak_weight_at_max_depth": 0.305147333886571,
+        "regime": "dynamical_z3_gauss_resolvent"
       }
     ],
     "z3_gauss_circuit_check": {
@@ -1338,7 +1444,43 @@
       "n_sites": 4,
       "unitarity_err": 0.0,
       "vacuum_fixed_err": 0.0
+    },
+    "z3_gauss_resolvent_audit": {
+      "depth_d": 4,
+      "g_conf_default": 1.15,
+      "g_conf_sweep": [
+        {
+          "fwhm_gamma": 0.1687509766914341,
+          "g_conf": 0.0,
+          "integrated_peak_weight": 0.23590098748778188,
+          "peak_density": 0.6342182332153673
+        },
+        {
+          "fwhm_gamma": 0.17063942427132175,
+          "g_conf": 0.5,
+          "integrated_peak_weight": 0.285541577134938,
+          "peak_density": 0.7677447108239943
+        },
+        {
+          "fwhm_gamma": 0.1728195935811915,
+          "g_conf": 1.15,
+          "integrated_peak_weight": 0.3211538056637215,
+          "peak_density": 0.8457551504766502
+        },
+        {
+          "fwhm_gamma": 0.17429874065563947,
+          "g_conf": 1.8,
+          "integrated_peak_weight": 0.33433892719686137,
+          "peak_density": 0.886165317275349
+        }
+      ],
+      "g_mag_default": 0.35,
+      "gauss_law_violations": 0,
+      "hilbert_dim": 180,
+      "max_gauss_commutator_err": 0.0,
+      "max_schur_identity_err": 4.215479635324341e-15,
+      "unmarked_radial_splitter_r": 0.7071067811865476
     }
   },
-  "wall_ms": 9800.315417
+  "wall_ms": 22053.330583000003
 }

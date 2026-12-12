@@ -230,7 +230,7 @@ async function main(): Promise<void> {
     const c35 = payload.surface_2d_crossing_d3_vs_d5
     assert(c35 !== null && c35.linear_estimate > 0.005 && c35.linear_estimate < 0.015, `Unexpected d3/d5 crossing: ${JSON.stringify(c35)}`)
 
-    return `d=3/5/7 100% exact Blossom MWPM (p=0.005: ${(100 * s3p5).toFixed(2)}%/${(100 * s5p5).toFixed(2)}%/${(100 * s7p5).toFixed(2)}%), crossing=${c35.linear_estimate.toFixed(4)}, M_Davis Z5=${z5d5.spacetime_ratio_native_qutrits.toFixed(2)}x spacetime`
+    return `d=3/5/7 100% exact Blossom MWPM (p=0.005: ${(100 * s3p5).toFixed(2)}%/${(100 * s5p5).toFixed(2)}%/${(100 * s7p5).toFixed(2)}%), crossing=${c35!.linear_estimate.toFixed(4)}, M_Davis Z5=${z5d5.spacetime_ratio_native_qutrits.toFixed(2)}x spacetime`
   })
 
   // Gate 5: Negative Control — Metacheck Repair Disabled Degradation

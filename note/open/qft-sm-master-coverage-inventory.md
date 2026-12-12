@@ -735,7 +735,7 @@ All five formal and computational QFT machinery packages (**Packages QFT-1 throu
 
 Do **not** waste engineering cycles trying to force the `10` `Incompatible` structures into `vibe`. Every one of them conflicts with a proved no-go theorem, experimental bound, or foundational axiom:
 
-1. **Minimal non-SUSY `SU(5)` (`2.1`):** Excluded experimentally by Super-Kamiokande proton-decay limits (`7.14 × 10²³ yr < 2.4 × 10³⁴ yr`). Keep `(SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10) →` Pati-Salam.
+1. **Minimal non-SUSY `SU(5)` (`2.1`):** Excluded experimentally by Super-Kamiokande proton-decay limits (`7.14 × 10²³ yr < 2.4 × 10³⁴ yr`). Keep `Spin(10) →` Pati-Salam `→ (SU(3) × SU(2) × U(1))/ℤ₆`.
 2. **10D/11D String Theory, M-Theory, `E₈ × E₈`, and `Spin(32)/ℤ₂` (`2.9`, `2.10`, `18.14`):** Excluded by `Vibe.Uniqueness4D` selecting 4D `{3,4,3,4}` uniquely and by the absence of continuous extended strings or extra flat compactified dimensions.
 3. **Supersymmetry (`SUSY`), Supergravity (`SUGRA`), Haag-Łopuszański-Sohnius graded extensions, and spin-`3/2` Rarita-Schwinger fields (`5.10`, `7.9`, `10.20`, `10.21`, `18.15`):** Excluded by `vibe`'s non-SUSY minimal architecture (only `N = 4` SYM's `a₀ = 0, N_eff = 0` identity is kept as a textbook calibration point).
 4. **Massless interacting higher-spin fields `s > 2` (`7.11`):** Excluded in flat 4D spacetime by Weinberg-Witten and Coleman-Mandula limits and incompatible with the 24-port local substrate.

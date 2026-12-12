@@ -137,8 +137,10 @@ fn bessel_i_series(n: usize, x: f64) -> f64 {
     sum
 }
 
-/// Live 64-point Gauss-Legendre Haar quadrature for `SU(2)` link normalization `Z_1(beta)`
-/// and character ratio `a_1(beta) = <chi_1 / 2> = I_2(2 beta) / I_1(2 beta)`.
+/// Live 64-point Gauss-Legendre Haar quadrature for `SU(2)` Wilson action weight
+/// `exp((beta/2) Re Tr U) = exp(beta cos(theta))`: normalization `Z_1(beta) = 2 I_1(beta) / beta`,
+/// character ratio `a_1(beta) = <cos(theta)> = I_2(beta) / I_1(beta)`, exact antipodal single-link
+/// conditional total-variation oscillation `d_tv(beta)`, and exact Pinsker upper bound `sqrt(beta a_1)`.
 #[derive(Clone, Debug, Serialize)]
 struct Su2HaarQuadratureCheck {
     beta: f64,
@@ -149,6 +151,8 @@ struct Su2HaarQuadratureCheck {
     a1_haar_gl: f64,
     a1_bessel_exact: f64,
     a1_abs_diff: f64,
+    single_link_tv_gl: f64,
+    single_link_tv_pinsker_ub: f64,
     haar_unit_integral_err: f64,
 }
 
@@ -157,29 +161,37 @@ fn check_su2_haar_quadrature(beta: f64, gl_points: usize) -> Su2HaarQuadratureCh
     let mut norm_sum = 0.0f64;
     let mut z_sum = 0.0f64;
     let mut c1_sum = 0.0f64;
+    let mut tv_sum = 0.0f64;
     for (&u, &w) in nodes.iter().zip(weights.iter()) {
         // theta in [0, pi], dtheta = (pi/2) du
         let theta = 0.5 * PI * (u + 1.0);
         let dtheta = 0.5 * PI * w;
         let haar_w = (2.0 / PI) * theta.sin().powi(2) * dtheta;
-        let boltz = (2.0 * beta * theta.cos()).exp();
+        // Exact Wilson action weight exp((beta/2) Re Tr U) = exp(beta cos(theta))
+        let boltz = (beta * theta.cos()).exp();
+        let boltz_anti = (-beta * theta.cos()).exp();
         norm_sum += haar_w;
         z_sum += haar_w * boltz;
-        // Fundamental character chi_1(theta) = 2 cos(theta); normalized <cos(theta)> = I_2(2b)/I_1(2b)
+        // Fundamental character chi_1(theta) = 2 cos(theta); <cos(theta)> = I_2(beta)/I_1(beta)
         c1_sum += haar_w * boltz * theta.cos();
+        // Exact single-link TV(p_{+I}, p_{-I}) = (1/2) int |exp(b cos t) - exp(-b cos t)| / Z dU
+        tv_sum += 0.5 * haar_w * (boltz - boltz_anti).abs();
     }
-    let two_b = 2.0 * beta;
-    let z_exact = if two_b > 0.0 {
-        2.0 * bessel_i_series(1, two_b) / two_b
+    let z_exact = if beta > 0.0 {
+        2.0 * bessel_i_series(1, beta) / beta
     } else {
         1.0
     };
-    let a1_exact = if two_b > 0.0 {
-        bessel_i_series(2, two_b) / bessel_i_series(1, two_b)
+    let a1_exact = if beta > 0.0 {
+        bessel_i_series(2, beta) / bessel_i_series(1, beta)
     } else {
         0.0
     };
     let a1_gl = c1_sum / z_sum;
+    let tv_gl = tv_sum / z_sum;
+    // By Haar conjugation invariance, max_{W in SU(2)} KL(p_I || p_W) = 2 beta a_1(beta),
+    // so Pinsker gives TV <= sqrt(KL / 2) = sqrt(beta a_1(beta)).
+    let tv_pinsker_ub = (beta * a1_exact).sqrt();
     Su2HaarQuadratureCheck {
         beta,
         gl_points,
@@ -189,14 +201,16 @@ fn check_su2_haar_quadrature(beta: f64, gl_points: usize) -> Su2HaarQuadratureCh
         a1_haar_gl: a1_gl,
         a1_bessel_exact: a1_exact,
         a1_abs_diff: (a1_gl - a1_exact).abs(),
+        single_link_tv_gl: tv_gl,
+        single_link_tv_pinsker_ub: tv_pinsker_ub,
         haar_unit_integral_err: (norm_sum - 1.0).abs(),
     }
 }
 
-/// Bars-Green exact `SU(3)` character coefficient `c_{p,q}(x)` for `exp(x (Tr U + Tr U^\dagger))`.
-/// Here `x = beta / 3`, and `c_{0,0}(x) = sum_{n=-inf}^{inf} det(I_{i-j+n}(2x))_{3x3}`.
-fn su3_bars_green_coeff(p: usize, q: usize, x: f64) -> f64 {
-    let two_x = 2.0 * x;
+/// Bars-Green exact `SU(3)` character coefficient `c_{p,q}(x)` for `exp(x (Tr U + Tr U^\dagger))`
+/// `= exp(2 x Re Tr U)`. For the exact Wilson action weight `exp((beta/3) Re Tr U)`,
+/// `2 x = beta / 3` (`x = beta / 6`) and `c_{0,0}(x) = sum_{n=-inf}^{inf} det(I_{i-j+n}(2x))_{3x3}`.
+fn su3_bars_green_coeff(p: usize, q: usize, bessel_arg: f64) -> f64 {
     let shifts = [p as i32 + q as i32, q as i32, 0i32];
     let mut total = 0.0f64;
     for n in -16i32..=16i32 {
@@ -204,7 +218,7 @@ fn su3_bars_green_coeff(p: usize, q: usize, x: f64) -> f64 {
         for i in 0..3 {
             for j in 0..3 {
                 let ord = (shifts[i] + (j as i32 - i as i32) + n).unsigned_abs() as usize;
-                m[i][j] = bessel_i_series(ord, two_x);
+                m[i][j] = bessel_i_series(ord, bessel_arg);
             }
         }
         let det = m[0][0] * (m[1][1] * m[2][2] - m[1][2] * m[2][1])
@@ -215,8 +229,9 @@ fn su3_bars_green_coeff(p: usize, q: usize, x: f64) -> f64 {
     total
 }
 
-/// Live 2D Weyl-torus Gauss-Legendre Haar quadrature for `SU(3)` link integral
-/// cross-checked against exact Bars-Green `3 x 3` Bessel determinant series.
+/// Live 2D Weyl-torus Gauss-Legendre Haar quadrature for `SU(3)` exact Wilson action weight
+/// `exp((beta/3) Re Tr U)`, cross-checked against exact Bars-Green `3 x 3` Bessel determinant
+/// series at argument `beta / 3`, plus center-shift single-link conditional TV and Pinsker bound.
 #[derive(Clone, Debug, Serialize)]
 struct Su3HaarQuadratureCheck {
     beta: f64,
@@ -227,15 +242,19 @@ struct Su3HaarQuadratureCheck {
     a1_haar_gl: f64,
     a1_bars_green_exact: f64,
     a1_abs_diff: f64,
+    single_link_tv_gl: f64,
+    single_link_tv_pinsker_ub: f64,
     haar_unit_integral_err: f64,
 }
 
 fn check_su3_haar_quadrature(beta: f64, gl_points: usize) -> Su3HaarQuadratureCheck {
     let (nodes, weights) = gauss_legendre_nodes_weights(gl_points);
-    let x = beta / 3.0;
+    let b_over_3 = beta / 3.0;
+    let shift_z3 = 2.0 * PI / 3.0;
     let mut norm_sum = 0.0f64;
     let mut z_sum = 0.0f64;
     let mut tr_sum = 0.0f64;
+    let mut tv_sum = 0.0f64;
     let scale = 1.0 / (6.0 * (2.0 * PI) * (2.0 * PI));
     for (&u1, &w1) in nodes.iter().zip(weights.iter()) {
         let t1 = PI * (u1 + 1.0);
@@ -250,18 +269,27 @@ fn check_su3_haar_quadrature(beta: f64, gl_points: usize) -> Su3HaarQuadratureCh
             let vandermonde_sq = 64.0 * d12 * d12 * d13 * d13 * d23 * d23;
             let haar_w = scale * vandermonde_sq * dt1 * dt2;
             let re_tr = t1.cos() + t2.cos() + t3.cos();
-            let boltz = (2.0 * x * re_tr).exp();
+            // Exact Wilson action weight exp((beta/3) Re Tr U)
+            let boltz = (b_over_3 * re_tr).exp();
+            // Center-shifted staple W = e^{2 pi i / 3} I_3 maximizing KL divergence on SU(3)
+            let re_tr_z3 = (t1 - shift_z3).cos() + (t2 - shift_z3).cos() + (t3 - shift_z3).cos();
+            let boltz_z3 = (b_over_3 * re_tr_z3).exp();
             norm_sum += haar_w;
             z_sum += haar_w * boltz;
             tr_sum += haar_w * boltz * re_tr;
+            tv_sum += 0.5 * haar_w * (boltz - boltz_z3).abs();
         }
     }
-    let c00 = su3_bars_green_coeff(0, 0, x);
-    let c10 = su3_bars_green_coeff(1, 0, x);
+    let c00 = su3_bars_green_coeff(0, 0, b_over_3);
+    let c10 = su3_bars_green_coeff(1, 0, b_over_3);
     // Fundamental character chi_{1,0}(U) = Tr U satisfies <Re Tr U> = c_{1,0} / c_{0,0},
     // so the normalized link expectation a_1 = <Re Tr U> / 3 = c_{1,0} / (3 c_{0,0}).
     let a1_gl = (tr_sum / z_sum) / 3.0;
     let a1_bg = (c10 / c00) / 3.0;
+    let tv_gl = tv_sum / z_sum;
+    // By Schur conjugation invariance, max_{W in SU(3)} KL(p_I || p_W) = (3/2) beta a_1(beta)
+    // achieved at W = e^{+/- 2 pi i / 3} I_3, so Pinsker gives TV <= sqrt((3/4) beta a_1(beta)).
+    let tv_pinsker_ub = (0.75 * beta * a1_bg).sqrt();
     Su3HaarQuadratureCheck {
         beta,
         gl_points_per_axis: gl_points,
@@ -271,6 +299,8 @@ fn check_su3_haar_quadrature(beta: f64, gl_points: usize) -> Su3HaarQuadratureCh
         a1_haar_gl: a1_gl,
         a1_bars_green_exact: a1_bg,
         a1_abs_diff: (a1_gl - a1_bg).abs(),
+        single_link_tv_gl: tv_gl,
+        single_link_tv_pinsker_ub: tv_pinsker_ub,
         haar_unit_integral_err: (norm_sum - 1.0).abs(),
     }
 }
@@ -632,6 +662,33 @@ fn su5_10_plus_5bar_delta_k(x: [i64; 5], k: u32) -> i64 {
 }
 
 fn audit_yuan_ordered_traces() -> Vec<OrderedTraceSpectrumAudit> {
+    // Helper: compute exact 2 T_{SU(2)}(R) = (1/2) sum_{w in R} (w . H)^2 and linear hypercharge
+    // trace sum_{w in R} (w . Y) directly from the 15 weights of SU(5) 10 (+) 5bar.
+    let su5_weights_15 = || -> Vec<[i64; 5]> {
+        let mut ws = Vec::with_capacity(15);
+        for i in 0..5 {
+            for j in (i + 1)..5 {
+                let mut w = [0i64; 5];
+                w[i] = 1;
+                w[j] = 1;
+                ws.push(w);
+            }
+        }
+        for i in 0..5 {
+            let mut w = [0i64; 5];
+            w[i] = -1;
+            ws.push(w);
+        }
+        ws
+    };
+    let dot5 = |a: [i64; 5], b: [i64; 5]| -> i64 {
+        a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3] + a[4] * b[4]
+    };
+    let ws15 = su5_weights_15();
+    let h_su2_root = [1i64, -1, 0, 0, 0];
+    let h_su2_weak = [0i64, 0, 0, 1, -1];
+    let y6_vec = [-2i64, -2, -2, 3, 3];
+
     // 1. SU(5) 10 (+) 5bar on traceless Cartan witness X = (1, 1, 1, -1, -2)
     let x_su5 = [1i64, 1, 1, -1, -2];
     assert_eq!(x_su5.iter().sum::<i64>(), 0);
@@ -639,39 +696,47 @@ fn audit_yuan_ordered_traces() -> Vec<OrderedTraceSpectrumAudit> {
     for k in 1..=5 {
         d_su5[k - 1] = su5_10_plus_5bar_delta_k(x_su5, k as u32);
     }
+    let su5_twice_t: i64 = ws15.iter().map(|&w| dot5(w, h_su2_root).pow(2)).sum::<i64>() / 2;
+    let su5_grav_lin: i64 = ws15.iter().map(|&w| dot5(w, y6_vec)).sum();
 
     // 2. Spin(10) 16 spinor weights: all (+/-1/2)^5 with even number of minus signs
     // Scaled by 2: (+/-1)^5 with product +1. On Cartan h = (1, 2, 3, -2, -4):
     let h_so10 = [1i64, 2, 3, -2, -4];
     let mut d_so10 = [0i64; 5];
+    let mut so10_su2_sq_sum = 0i64;
+    let mut so10_grav_lin = 0i64;
     for mask in 0..32u32 {
         let negs = mask.count_ones();
         if !negs.is_multiple_of(2) {
             continue;
         }
-        let mut w = 0i64;
+        let mut svec = [0i64; 5];
         for bit in 0..5 {
-            let s = if (mask >> bit) & 1 == 1 { -1 } else { 1 };
-            w += s * h_so10[bit];
+            svec[bit] = if (mask >> bit) & 1 == 1 { -1 } else { 1 };
         }
+        let w = dot5(svec, h_so10);
         for (idx, slot) in d_so10.iter_mut().enumerate() {
             let k = (idx + 1) as u32;
             *slot += w.pow(k) - (-w).pow(k);
         }
+        // Long-root SU(2) Cartan H = (1, -1, 0, 0, 0) on spinor weight (1/2) svec gives (s0 - s1)/2
+        let hw = (svec[0] - svec[1]) / 2;
+        so10_su2_sq_sum += hw * hw;
+        // Hypercharge Y_6 = (-2, -2, -2, 3, 3) / 2 on 16 spinor
+        so10_grav_lin += dot5(svec, y6_vec) / 2;
     }
-    // Wait: on so(10), the 16 has weights (+/-1)^5 with even minus signs; for k=5, Tr_16(h^5) = 16*5!*prod(h) != 0!
-    // Check: 16*120*(1*2*3*(-2)*(-4)) = 16*120*48 = 92160, Delta_5 = 2*92160 = 184320, while Delta_1..4 = 0!
-    // (The Pfaffian invariant of SO(10) has degree 5!)
+    let so10_twice_t = so10_su2_sq_sum / 2;
 
     // 3. G_SM = (SU(3) x SU(2) x U(1)) / Z_6 (15 Weyl states) embedded inside SU(5):
     // Color (3, -1, -2) + isospin (1, -1) + hypercharge (-2, -2, -2, 3, 3) = (1, -3, -4, 4, 2)
-    // (traceless with all 5 Cartan eigenvalues nonzero so the degree-5 invariant e_5(x) != 0)
     let x_gsm = [1i64, -3, -4, 4, 2];
     assert_eq!(x_gsm.iter().sum::<i64>(), 0);
     let mut d_gsm = [0i64; 5];
     for k in 1..=5 {
         d_gsm[k - 1] = su5_10_plus_5bar_delta_k(x_gsm, k as u32);
     }
+    let gsm_twice_t: i64 = ws15.iter().map(|&w| dot5(w, h_su2_weak).pow(2)).sum::<i64>() / 2;
+    let gsm_grav_lin: i64 = ws15.iter().map(|&w| dot5(w, y6_vec)).sum();
 
     // 4. Flat-torus gravitational blind spot U(1): 8(+1) (+) (-2)
     let u1_charges = [1i64, 1, 1, 1, 1, 1, 1, 1, -2];
@@ -689,33 +754,33 @@ fn audit_yuan_ordered_traces() -> Vec<OrderedTraceSpectrumAudit> {
             delta_k1_to_k5: d_su5,
             vanishes_through_k4: d_su5[0..4].iter().all(|&v| v == 0),
             first_nonzero_degree: d_su5.iter().position(|&v| v != 0).map(|i| i + 1),
-            su2_long_root_twice_dynkin_index: 4,
-            su2_index_even: true,
-            gravitational_linear_trace: 0,
+            su2_long_root_twice_dynkin_index: su5_twice_t,
+            su2_index_even: su5_twice_t % 2 == 0,
+            gravitational_linear_trace: su5_grav_lin,
             passes_flat_torus_cubic: d_su5[2] == 0,
-            passes_k3_gravitational: true,
+            passes_k3_gravitational: su5_grav_lin == 0,
         },
         OrderedTraceSpectrumAudit {
             representation: "Spin(10) 16",
             delta_k1_to_k5: d_so10,
             vanishes_through_k4: d_so10[0..4].iter().all(|&v| v == 0),
             first_nonzero_degree: d_so10.iter().position(|&v| v != 0).map(|i| i + 1),
-            su2_long_root_twice_dynkin_index: 4,
-            su2_index_even: true,
-            gravitational_linear_trace: 0,
+            su2_long_root_twice_dynkin_index: so10_twice_t,
+            su2_index_even: so10_twice_t % 2 == 0,
+            gravitational_linear_trace: so10_grav_lin,
             passes_flat_torus_cubic: d_so10[2] == 0,
-            passes_k3_gravitational: true,
+            passes_k3_gravitational: so10_grav_lin == 0,
         },
         OrderedTraceSpectrumAudit {
             representation: "G_SM = (SU(3)xSU(2)xU(1))/Z_6 15-Weyl",
             delta_k1_to_k5: d_gsm,
             vanishes_through_k4: d_gsm[0..4].iter().all(|&v| v == 0),
             first_nonzero_degree: d_gsm.iter().position(|&v| v != 0).map(|i| i + 1),
-            su2_long_root_twice_dynkin_index: 4,
-            su2_index_even: true,
-            gravitational_linear_trace: 0,
+            su2_long_root_twice_dynkin_index: gsm_twice_t,
+            su2_index_even: gsm_twice_t % 2 == 0,
+            gravitational_linear_trace: gsm_grav_lin,
             passes_flat_torus_cubic: d_gsm[2] == 0,
-            passes_k3_gravitational: true,
+            passes_k3_gravitational: gsm_grav_lin == 0,
         },
         OrderedTraceSpectrumAudit {
             representation: "U(1) 8(+1) (+) (-2) torus blind spot",
@@ -1162,7 +1227,7 @@ struct TrisectionAndParityAudit {
     z4_transverse_fraction: f64,
     odd_box_l3_d4_parity_violations: usize,
     odd_box_l5_d4_parity_violations: usize,
-    wd4_axis_reflections_violations: usize,
+    wb4_axis_reflections_violations: usize,
     wd4_diag_plus_reflections_violations: usize,
     wd4_diag_minus_reflections_violations: usize,
 }
@@ -1245,10 +1310,11 @@ fn audit_trisection_and_reflection_parity() -> TrisectionAndParityAudit {
         .copied()
         .fold(0.0f64, f64::max);
 
-    // Odd-box reflection vs W(D_4) hyperplane reflection parity violations across all 24 D_4 roots
+    // Odd-box reflection vs W(D_4) (order 192, root hyperplanes x_mu = +/- x_nu) and
+    // W(B_4) subset W(F_4) (order 384, outer coordinate-axis reflections x_mu = 0) parity check
     let mut odd3_viol = 0usize;
     let mut odd5_viol = 0usize;
-    let mut wd4_axis_viol = 0usize;
+    let mut wb4_axis_viol = 0usize;
     let mut wd4_plus_viol = 0usize;
     let mut wd4_minus_viol = 0usize;
     let is_even = |v: [i32; 4]| (v[0] + v[1] + v[2] + v[3]).rem_euclid(2) == 0;
@@ -1263,7 +1329,7 @@ fn audit_trisection_and_reflection_parity() -> TrisectionAndParityAudit {
             let mut v = r;
             v[mu] = -v[mu];
             if !is_even(v) {
-                wd4_axis_viol += 1;
+                wb4_axis_viol += 1;
             }
         }
         for mu in 0..4 {
@@ -1298,16 +1364,61 @@ fn audit_trisection_and_reflection_parity() -> TrisectionAndParityAudit {
         z4_transverse_fraction: z4_trans_f / z4_tot_f,
         odd_box_l3_d4_parity_violations: odd3_viol,
         odd_box_l5_d4_parity_violations: odd5_viol,
-        wd4_axis_reflections_violations: wd4_axis_viol,
+        wb4_axis_reflections_violations: wb4_axis_viol,
         wd4_diag_plus_reflections_violations: wd4_plus_viol,
         wd4_diag_minus_reflections_violations: wd4_minus_viol,
     }
+}
+
+/// Full `N^4` symmetric Brillouin-zone grid sweep verifying global `M = 1` free `H_W^2` extremes
+/// on 4D `D_4` (`min = 1/2`, `max = 25/9`, `cond = 50/9`) and `Z^4` (`min = 1`, `max = 49`).
+fn free_bz_grid_extremes(n: usize) -> (f64, f64, f64, f64) {
+    let mut d4_min = f64::INFINITY;
+    let mut d4_max = 0.0f64;
+    let mut z4_min = f64::INFINITY;
+    let mut z4_max = 0.0f64;
+    let mut cos_v = Vec::with_capacity(n + 1);
+    let mut sin_v = Vec::with_capacity(n + 1);
+    for i in 0..=n {
+        let th = (i as f64) * PI / (n as f64);
+        cos_v.push(th.cos());
+        sin_v.push(th.sin());
+    }
+    for a in 0..=n {
+        let (ca, sa) = (cos_v[a], sin_v[a]);
+        for b in a..=n {
+            let (cb, sb) = (cos_v[b], sin_v[b]);
+            for c in b..=n {
+                let (cc, sc) = (cos_v[c], sin_v[c]);
+                for d in c..=n {
+                    let (cd, sd) = (cos_v[d], sin_v[d]);
+                    let w_d4 = 2.0 - (ca * cb + ca * cc + ca * cd + cb * cc + cb * cd + cc * cd) / 3.0;
+                    let k_d4 = (sa * sa * (cb + cc + cd).powi(2)
+                        + sb * sb * (ca + cc + cd).powi(2)
+                        + sc * sc * (ca + cb + cd).powi(2)
+                        + sd * sd * (ca + cb + cc).powi(2))
+                        / 18.0;
+                    let h_d4 = (w_d4 - 1.0).powi(2) + k_d4;
+                    d4_min = d4_min.min(h_d4);
+                    d4_max = d4_max.max(h_d4);
+
+                    let w_z4 = (1.0 - ca) + (1.0 - cb) + (1.0 - cc) + (1.0 - cd);
+                    let k_z4 = sa * sa + sb * sb + sc * sc + sd * sd;
+                    let h_z4 = (w_z4 - 1.0).powi(2) + k_z4;
+                    z4_min = z4_min.min(h_z4);
+                    z4_max = z4_max.max(h_z4);
+                }
+            }
+        }
+    }
+    (d4_min, d4_max, z4_min, z4_max)
 }
 
 #[derive(Clone, Debug, Serialize)]
 struct Payload {
     module: &'static str,
     mode: &'static str,
+    oscillation_envelope_provenance: &'static str,
     boundary_classes: Vec<BoundaryClassSpec>,
     b17_total_couplings: usize,
     s13_total_couplings: usize,
@@ -1325,7 +1436,12 @@ struct Payload {
     yuan_admissibility_limit: f64,
     coarsened_plaq_limit: f64,
     hjl_spectral_gap_sweep: Vec<HjlSpectralGapPoint>,
+    free_bz_grid_n: usize,
+    free_d4_bz_min_hw_sq: f64,
+    free_d4_bz_max_hw_sq: f64,
     free_d4_cond_hw_sq_m1: f64,
+    free_z4_bz_min_hw_sq: f64,
+    free_z4_bz_max_hw_sq: f64,
     free_z4_cond_hw_sq_m1: f64,
     trisection_and_parity_audit: TrisectionAndParityAudit,
 }
@@ -1333,6 +1449,7 @@ struct Payload {
 fn build_payload(is_smoke: bool) -> Payload {
     let gl_su2 = if is_smoke { 48 } else { 64 };
     let gl_su3 = if is_smoke { 24 } else { 32 };
+    let bz_n = if is_smoke { 16 } else { 32 };
 
     let su2_haar_quadrature = vec![
         check_su2_haar_quadrature(0.346, gl_su2),
@@ -1343,14 +1460,16 @@ fn build_payload(is_smoke: bool) -> Payload {
         check_su3_haar_quadrature(0.636, gl_su3),
     ];
 
-    // Exact certified outward-rounded single-link oscillation bounds synced with the Lean 4.35.0
-    // SingleLinkConditionalOscillation witnesses and ym-16to1-fp-ghost-rust/results-full.json:
+    // Outward-rounded multi-link B_17/S_13 cluster oscillation envelopes imported from
+    // ym-16to1-fp-ghost-rust/results-full.json (strictly rounded UP: d00S13 >= true values):
+    //   SU(2) beta=0.346: d00S13 = 0.090917279 >= 0.09091727878975
+    //   SU(3) beta=0.635: d00S13 = 0.079304050 >= 0.07930404949992
     let su2_pass = evaluate_provenance_point(
         "SU(2)",
         0.346,
         72873696.0e-10,
         60366723.0e-10,
-        90917276.0e-9,
+        90917279.0e-9,
         1.1362,
     );
     let su2_fail = evaluate_provenance_point(
@@ -1358,7 +1477,7 @@ fn build_payload(is_smoke: bool) -> Payload {
         0.347,
         73704089.168e-10,
         60991152.828e-10,
-        91245318.271e-9,
+        91245341.391e-9,
         1.14099,
     );
     let su3_pass = evaluate_provenance_point(
@@ -1366,7 +1485,7 @@ fn build_payload(is_smoke: bool) -> Payload {
         0.635,
         70602812.0e-10,
         62963462.0e-10,
-        79304047.0e-9,
+        79304050.0e-9,
         1.04956,
     );
     let su3_fail = evaluate_provenance_point(
@@ -1374,7 +1493,7 @@ fn build_payload(is_smoke: bool) -> Payload {
         0.636,
         71031232.995e-10,
         63305308.703e-10,
-        79468249.486e-9,
+        79468296.406e-9,
         1.05178,
     );
 
@@ -1416,6 +1535,8 @@ fn build_payload(is_smoke: bool) -> Payload {
         }
     }
 
+    let (d4_bz_min, d4_bz_max, z4_bz_min, z4_bz_max) = free_bz_grid_extremes(bz_n);
+
     let b17_tot: usize = D4_BOUNDARY_CLASSES
         .iter()
         .filter(|c| c.src == BlockKind::B17)
@@ -1430,6 +1551,7 @@ fn build_payload(is_smoke: bool) -> Payload {
     Payload {
         module: "d4-ym-measure-provenance",
         mode: if is_smoke { "smoke" } else { "full" },
+        oscillation_envelope_provenance: "Single-link Haar quadratures (Z, a_1, exact TV, Pinsker bound) are computed live at exact Wilson coupling beta/N; multi-link B_17/S_13 cluster oscillation envelopes (d0a_b17, d0a_s13, d00_s13) are imported with outward-rounded rational certification from ym-16to1-fp-ghost-rust and assembled through the Lean-proved Fin 5 incidence-to-contraction chain.",
         boundary_classes: D4_BOUNDARY_CLASSES.to_vec(),
         b17_total_couplings: b17_tot,
         s13_total_couplings: s13_tot,
@@ -1447,8 +1569,13 @@ fn build_payload(is_smoke: bool) -> Payload {
         yuan_admissibility_limit: 1e-11,
         coarsened_plaq_limit: 1.0 / 15360.0,
         hjl_spectral_gap_sweep: sweep,
-        free_d4_cond_hw_sq_m1: 50.0 / 9.0,
-        free_z4_cond_hw_sq_m1: 49.0,
+        free_bz_grid_n: bz_n,
+        free_d4_bz_min_hw_sq: d4_bz_min,
+        free_d4_bz_max_hw_sq: d4_bz_max,
+        free_d4_cond_hw_sq_m1: d4_bz_max / d4_bz_min,
+        free_z4_bz_min_hw_sq: z4_bz_min,
+        free_z4_bz_max_hw_sq: z4_bz_max,
+        free_z4_cond_hw_sq_m1: z4_bz_max / z4_bz_min,
         trisection_and_parity_audit: audit_trisection_and_reflection_parity(),
     }
 }
@@ -1480,11 +1607,13 @@ mod tests {
         assert!(su2.haar_unit_integral_err < 1e-14);
         assert!(su2.z_abs_diff < 1e-14);
         assert!(su2.a1_abs_diff < 1e-14);
+        assert!(su2.single_link_tv_gl > 0.0 && su2.single_link_tv_gl <= su2.single_link_tv_pinsker_ub);
 
         let su3 = check_su3_haar_quadrature(0.635, 32);
         assert!(su3.haar_unit_integral_err < 1e-13);
         assert!(su3.z_abs_diff < 1e-13);
         assert!(su3.a1_abs_diff < 1e-13);
+        assert!(su3.single_link_tv_gl > 0.0 && su3.single_link_tv_gl <= su3.single_link_tv_pinsker_ub);
     }
 
     #[test]
@@ -1498,6 +1627,9 @@ mod tests {
         let su2_f = &payload.dobrushin_provenance_points[1];
         let su3_p = &payload.dobrushin_provenance_points[2];
         let su3_f = &payload.dobrushin_provenance_points[3];
+        // Explicit strict outward-rounding checks against ym-16to1-fp-ghost-rust values
+        assert!(su2_p.d00_s13_hi >= 0.09091727878975);
+        assert!(su3_p.d00_s13_hi >= 0.07930404949992);
         assert!(su2_p.certified_contraction && su2_p.rho_hi < 0.9935 && su2_p.stability_margin_epsilon > 0.00305);
         assert!(!su2_f.certified_contraction && su2_f.universal_no_weight_contracts);
         assert!(su3_p.certified_contraction && su3_p.rho_hi < 0.9954 && su3_p.stability_margin_epsilon > 0.00227);
@@ -1521,9 +1653,16 @@ mod tests {
 
         let traces = audit_yuan_ordered_traces();
         assert!(traces[0].vanishes_through_k4 && traces[0].first_nonzero_degree == Some(5));
+        assert_eq!(traces[0].su2_long_root_twice_dynkin_index, 4);
+        assert_eq!(traces[0].gravitational_linear_trace, 0);
         assert!(traces[1].vanishes_through_k4 && traces[1].first_nonzero_degree == Some(5));
+        assert_eq!(traces[1].su2_long_root_twice_dynkin_index, 4);
+        assert_eq!(traces[1].gravitational_linear_trace, 0);
         assert!(traces[2].vanishes_through_k4 && traces[2].first_nonzero_degree == Some(5));
+        assert_eq!(traces[2].su2_long_root_twice_dynkin_index, 4);
+        assert_eq!(traces[2].gravitational_linear_trace, 0);
         assert!(traces[3].passes_flat_torus_cubic && !traces[3].passes_k3_gravitational);
+        assert_eq!(traces[3].gravitational_linear_trace, 6);
 
         let tp = audit_trisection_and_reflection_parity();
         assert_eq!(tp.d4_cut_crossing_roots, 12);
@@ -1535,7 +1674,7 @@ mod tests {
         assert_eq!(tp.z4_transverse_frob_norm, 0.0);
         assert_eq!(tp.odd_box_l3_d4_parity_violations, 24);
         assert_eq!(tp.odd_box_l5_d4_parity_violations, 24);
-        assert_eq!(tp.wd4_axis_reflections_violations, 0);
+        assert_eq!(tp.wb4_axis_reflections_violations, 0);
         assert_eq!(tp.wd4_diag_plus_reflections_violations, 0);
         assert_eq!(tp.wd4_diag_minus_reflections_violations, 0);
     }
@@ -1549,5 +1688,11 @@ mod tests {
         assert!((d4_max - 25.0 / 9.0).abs() < 1e-10, "d4_max={d4_max}");
         assert!((z4_min - 1.0).abs() < 1e-10, "z4_min={z4_min}");
         assert!((z4_max - 49.0).abs() < 1e-10, "z4_max={z4_max}");
+
+        let (g_d4_min, g_d4_max, g_z4_min, g_z4_max) = free_bz_grid_extremes(32);
+        assert!((g_d4_min - 0.5).abs() < 1e-12);
+        assert!((g_d4_max - 25.0 / 9.0).abs() < 1e-12);
+        assert!((g_z4_min - 1.0).abs() < 1e-12);
+        assert!((g_z4_max - 49.0).abs() < 1e-12);
     }
 }

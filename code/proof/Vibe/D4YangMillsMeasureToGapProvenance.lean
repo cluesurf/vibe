@@ -3,6 +3,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Order.Field.Rat
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Card
@@ -25,27 +26,24 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: 4D `D_4` Yang-Mills Measure-to-Gap Provenance, `Spin(10)` Center, and Yuan Transfer Audit
 
-Scope: Five constructive Lean 4.35.0 theorems closing the Yang-Mills Dobrushin provenance chain,
-correcting the `Spin(10)` center vs Standard Model quotient, and auditing Xing-Bo Yuan
-(`arXiv:2612.01398`) Weyl-measure transfer and obstructions on 4D `D_4`:
-(1) Explicit `Fin 5`-indexed `D_4` `B_17` (`80 + 64 = 144`) and `S_13` (`18 + 2 + 114 = 134`)
-    block-boundary coupling incidence sums with the dropped-coupling mutation negative control;
-(2) End-to-end compositional `SingleLinkConditionalOscillation` -> sound boundary enumeration ->
-    outward-rounded `2 × 2` Dobrushin matrix -> inductive `k`-step contraction `r^k`, mass-gap
-    lower bound `(1 - r)/2 > 0`, rational stability margin `ε < (1 - r)/(1 + max(w, 1/w))`, and
-    exact `SU(2)` (`β = 0.346` pass / `0.347` universal obstruction) and `SU(3)` (`β = 0.635` pass
-    / `0.636` universal obstruction) certificates in `ℚ`;
-(3) `Z(Spin(10)) ≃ ZMod 4` admits no order-6 subgroup (`¬ 6 ∣ 4`, no injection `ZMod 6 → ZMod 4`),
-    contrasted with the faithful cyclic `ℤ₆` kernel on 16 Weyl fermions yielding exact electric
-    charge quantization `Q = T_3 + Y_SM / 2` (`(SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10)`);
-(4) Symbolic `SU(5)` `10 ⊕ 5̄` ordered-trace vanishing `Δ_k = 0` (`k ≤ 4`) with `Δ_5 ≠ 0` witness,
-    exact `D_4` vs `ℤ⁴` Wilson condition-number compression (`50/9` vs `49` at `M = 1`), and
-    geometric obstructions to rectangular trisection and odd box reflection on `D_4` vs `W(D_4)`;
-(5) Yuan flat-torus blind spots (`8(+1) ⊕ (-2)` gravitational anomaly, `SU(2)³` trifundamental
-    `2 ⊠ 2 ⊠ 2` torsion witness) and the `10⁻¹¹` admissibility wall against finite-`β` plaquettes.
+Scope: Five constructive Lean 4.35.0 theorems covering Dobrushin provenance assembly, the
+`Spin(10)` center vs Standard Model quotient, and Xing-Bo Yuan (`arXiv:2612.01398`) on 4D `D_4`:
+(1) `Fin 5`-indexed `D_4` `B_17`/`S_13` incidence (`80+64=144`, `18+2+114=134`) + dropped-coupling control;
+(2) Compositional `SingleLinkConditionalOscillation` -> `Fin 5` matrix -> `k`-step `r^k` contraction,
+    `(1-r)/2 <= (-Real.log r)/2`, rational stability margin, and `SU(2)`/`SU(3)` outward-rounded
+    certificates imported from `ym-16to1-fp-ghost-rust` (plus universal failure of the upper-bound
+    matrix at `beta = 0.347 / 0.636`);
+(3) `Z(Spin(10)) ≃ ZMod 4` (`¬ 6 ∣ 4`, no injection `ZMod 6 -> ZMod 4`) vs faithful SM `ℤ₆` quotient
+    `(SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10)` and `Q = T_3 + Y_SM / 2` quantization;
+(4) Symbolic `SU(5)` `10 ⊕ 5̄` `Δ_k = 0` (`k ≤ 4`, `Δ_5 ≠ 0`), extremal `D_4` vs `ℤ⁴` Wilson `H_W^2`
+    ratios (`50/9` vs `49` at `M = 1`), `D_4` trisection transverse coupling, and odd-box vs
+    `W(D_4)` root-hyperplane (`x_μ = ±x_ν`) / `W(B_4) ⊂ W(F_4)` axis (`x_μ = 0`) parity;
+(5) Flat-torus arithmetic blind spots (`8(+1) ⊕ (-2)`, `SU(2)^3` `2 ⊠ 2 ⊠ 2` multiplicity witness)
+    and the `10⁻¹¹` admissibility wall against finite-`β` plaquettes.
 
-Does not prove: Continuum 4D Yang-Mills mass gap, closure of the intermediate `[β_c, β_UV]`
-crossover window, or infinite-volume non-perturbative 3+1D chiral gauge theory at finite `β`.
+Does not prove: Multi-link cluster oscillation envelopes from continuous Haar integrals (imported
+from outward-rounded interval Rust computation), continuum 4D Yang-Mills mass gap, `[β_c, β_UV]`
+crossover closure, or infinite-volume 3+1D chiral lattice gauge theory at finite `β`.
 
 Five public headline theorems:
 1. `Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_d4_block_boundary_incidence_and_dropped_coupling_control`
@@ -402,59 +400,81 @@ private theorem weightedRowBound_gt_one_of_det_obstruction (M : Mat2Q)
   rw [hcancel] at hmul
   linarith
 
-/-- Certified `SU(2)` `β = 0.346` outward-rounded single-link oscillation and `2 × 2` Dobrushin witness. -/
+private theorem massGapLower_le_neg_log_div_two (r : ℚ) (hr0 : 0 < r) :
+    (massGapLower r : ℝ) ≤ -Real.log (r : ℝ) / 2 := by
+  have hr0R : (0 : ℝ) < (r : ℝ) := Rat.cast_pos.mpr hr0
+  have hlog : Real.log (r : ℝ) ≤ (r : ℝ) - 1 := Real.log_le_sub_one_of_pos hr0R
+  unfold massGapLower
+  push_cast
+  linarith
+
+/-- Certified `SU(2)` `β = 0.346` outward-rounded multi-link oscillation witness imported from
+    `ym-16to1-fp-ghost-rust` (`d00S13 = 90917279 / 10^9 >= 0.09091727878975`) and assembled
+    through `Fin 5` `D_4` boundary incidence. -/
 def su2Beta0346Osc : SingleLinkConditionalOscillation where
   d0aB17 := 72873696 / 10000000000
   d0aS13 := 60366723 / 10000000000
-  d00S13 := 90917276 / 1000000000
+  d00S13 := 90917279 / 1000000000
   hPos := by norm_num
   counts := trueD4BoundaryCount
   hSound := fun _ => le_rfl
   matHi := ⟨582989568 / 1000000000, 466391655 / 1000000000,
-            108660102 / 1000000000, 870015195 / 1000000000⟩
+            108660102 / 1000000000, 870015201 / 1000000000⟩
   hDom := by
     simp [mat2Le, matrixFromIncidence, incidenceEntry, classOscBound, trueD4BoundaryCount,
       d4BoundaryClass, Fin.sum_univ_five]
     norm_num
 
-/-- Certified `SU(2)` `β = 0.347` failure lower-envelope matrix (no weight `w > 0` contracts). -/
+/-- Certified `SU(2)` `β = 0.347` lower-envelope oscillation matrix assembled via `Fin 5`
+    `D_4` incidence (certifies that *this Dobrushin upper-bound matrix* fails to contract for
+    every positive weight `w > 0`, not that the physical measure lacks a mass gap). -/
 def su2Beta0347FailMat : Mat2Q :=
-  ⟨5896327 / 10000000, 4717061 / 10000000, 1097840 / 10000000, 8777897 / 10000000⟩
+  matrixFromIncidence trueD4BoundaryCount
+    (7370408 / 1000000000) (6099115 / 1000000000) (9124534 / 100000000)
 
-/-- Certified `SU(3)` `β = 0.635` outward-rounded single-link oscillation and `2 × 2` Dobrushin witness. -/
+/-- Certified `SU(3)` `β = 0.635` outward-rounded multi-link oscillation witness imported from
+    `ym-16to1-fp-ghost-rust` (`d00S13 = 79304050 / 10^9 >= 0.07930404949992`) and assembled
+    through `Fin 5` `D_4` boundary incidence. -/
 def su3Beta0635Osc : SingleLinkConditionalOscillation where
   d0aB17 := 70602812 / 10000000000
   d0aS13 := 62963462 / 10000000000
-  d00S13 := 79304047 / 1000000000
+  d00S13 := 79304050 / 1000000000
   hPos := by norm_num
   counts := trueD4BoundaryCount
   hSound := fun _ => le_rfl
   matHi := ⟨564822496 / 1000000000, 451857997 / 1000000000,
-            113334232 / 1000000000, 876391561 / 1000000000⟩
+            113334232 / 1000000000, 876391567 / 1000000000⟩
   hDom := by
     simp [mat2Le, matrixFromIncidence, incidenceEntry, classOscBound, trueD4BoundaryCount,
       d4BoundaryClass, Fin.sum_univ_five]
     norm_num
 
-/-- Certified `SU(3)` `β = 0.636` failure lower-envelope matrix (no weight `w > 0` contracts). -/
+/-- Certified `SU(3)` `β = 0.636` lower-envelope oscillation matrix assembled via `Fin 5`
+    `D_4` incidence (certifies that *this Dobrushin upper-bound matrix* fails to contract for
+    every positive weight `w > 0`, not that the physical measure lacks a mass gap). -/
 def su3Beta0636FailMat : Mat2Q :=
-  ⟨5682498 / 10000000, 4545998 / 10000000, 1139495 / 10000000, 8806170 / 10000000⟩
+  matrixFromIncidence trueD4BoundaryCount
+    (7103123 / 1000000000) (6330530 / 1000000000) (7946829 / 100000000)
 
-/-- Theorem 2 (Compositional Haar-Measure-to-Dobrushin-Gap Chain and Rational Stability Margin):
+/-- Theorem 2 (Compositional Incidence-to-Dobrushin-Gap Chain, Exact Log-Rate Inequality, and
+    Rational Stability Margin):
     1. Universal compositional chain: any `SingleLinkConditionalOscillation` whose outward-rounded
        `2 × 2` Dobrushin matrix satisfies `weightedRowBound matHi w ≤ r < 1` (`w > 0`) implies
        that the true enumerated matrix satisfies `∀ k : ℕ, weightedRowBound (M_true^k) w ≤ r^k`,
-       strictly positive exponential clustering mass-gap lower bound `massGapLower r = (1 - r)/2 > 0`,
-       and rational contraction stability under any entrywise perturbation `0 ≤ ε < (1 - r)/(1 + max(w, 1/w))`.
-    2. Exact `SU(2)` provenance certificate: `β = 0.346` contracts with `w = 1.1362`,
-       `r = 0.9934749 < 1`, `massGapLower r > 0.00326`, and interval-rounding budget `ε = 0.00305`
-       strictly inside `(1 - r)/(1 + max(w, 1/w))`, while `β = 0.347` fails for EVERY `w > 0`.
-    3. Exact `SU(3)` provenance certificate: `β = 0.635` contracts with `w = 1.04956`,
-       `r = 0.9953439 < 1`, `massGapLower r > 0.00232`, and interval-rounding budget `ε = 0.00227`
-       strictly inside `(1 - r)/(1 + max(w, 1/w))`, while `β = 0.636` fails for EVERY `w > 0`. -/
+       strictly positive mass-gap lower bound `massGapLower r = (1 - r)/2 > 0`, exact real-analytic
+       inequality `(1 - r)/2 ≤ (-Real.log r)/2` for every `0 < r`, and rational contraction
+       stability under any entrywise perturbation `0 ≤ ε < (1 - r)/(1 + max(w, 1/w))`.
+    2. `SU(2)` outward-rounded provenance certificate (envelopes imported from `ym-16to1-fp-ghost-rust`
+       with `d00S13 = 90917279 / 10^9`): `β = 0.346` contracts with `w = 1.1362`, `r = 0.9934749 < 1`,
+       `massGapLower r > 0.00326`, and stability margin `ε = 0.00305`, while the `β = 0.347`
+       `Fin 5`-assembled Dobrushin upper-bound matrix fails to contract for EVERY `w > 0`.
+    3. `SU(3)` outward-rounded provenance certificate (`d00S13 = 79304050 / 10^9`): `β = 0.635`
+       contracts with `w = 1.04956`, `r = 0.9953439 < 1`, `massGapLower r > 0.00232`, and stability
+       margin `ε = 0.00227`, while the `β = 0.636` `Fin 5`-assembled Dobrushin upper-bound matrix
+       fails to contract for EVERY `w > 0`. -/
 theorem thm_ymmp_measure_to_matrix_dobrushin_gap_chain :
-    -- 1. Universal compositional measure-to-gap and stability theorem
-    (∀ (osc : SingleLinkConditionalOscillation) (w r : ℚ),
+    -- 1. Universal compositional incidence-to-gap, log-rate, and stability theorem
+    ((∀ (osc : SingleLinkConditionalOscillation) (w r : ℚ),
       0 < w → 0 ≤ r → r < 1 → weightedRowBound osc.matHi w ≤ r →
       (∀ k : ℕ, weightedRowBound (mat2Pow osc.trueMatrix k) w ≤ r ^ k) ∧
       0 < massGapLower r ∧
@@ -463,19 +483,20 @@ theorem thm_ymmp_measure_to_matrix_dobrushin_gap_chain :
         (M'.a00 ≤ osc.matHi.a00 + ε ∧ M'.a01 ≤ osc.matHi.a01 + ε ∧
          M'.a10 ≤ osc.matHi.a10 + ε ∧ M'.a11 ≤ osc.matHi.a11 + ε) →
         weightedRowBound M' w < 1)) ∧
-    -- 2. SU(2) beta = 0.346 pass + stability budget vs beta = 0.347 universal failure
+     (∀ r : ℚ, 0 < r → (massGapLower r : ℝ) ≤ -Real.log (r : ℝ) / 2)) ∧
+    -- 2. SU(2) beta = 0.346 pass + stability budget vs beta = 0.347 Dobrushin matrix failure
     (weightedRowBound su2Beta0346Osc.matHi (11362 / 10000) ≤ (9934749 / 10000000 : ℚ) ∧
      (326 / 100000 : ℚ) < massGapLower (9934749 / 10000000) ∧
      (305 / 100000 : ℚ) <
        (1 - (9934749 / 10000000 : ℚ)) / (1 + max (11362 / 10000 : ℚ) (1 / (11362 / 10000))) ∧
      (∀ w : ℚ, 0 < w → 1 < weightedRowBound su2Beta0347FailMat w)) ∧
-    -- 3. SU(3) beta = 0.635 pass + stability budget vs beta = 0.636 universal failure
+    -- 3. SU(3) beta = 0.635 pass + stability budget vs beta = 0.636 Dobrushin matrix failure
     (weightedRowBound su3Beta0635Osc.matHi (104956 / 100000) ≤ (9953439 / 10000000 : ℚ) ∧
      (232 / 100000 : ℚ) < massGapLower (9953439 / 10000000) ∧
      (227 / 100000 : ℚ) <
        (1 - (9953439 / 10000000 : ℚ)) / (1 + max (104956 / 100000 : ℚ) (1 / (104956 / 100000))) ∧
      (∀ w : ℚ, 0 < w → 1 < weightedRowBound su3Beta0636FailMat w)) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨⟨?_, massGapLower_le_neg_log_div_two⟩, ?_, ?_⟩
   · intro osc w r hw hr0 hr1 hb
     obtain ⟨hnn, hle⟩ := osc_trueMatrix_le_matHi osc
     have htrue_b : weightedRowBound osc.trueMatrix w ≤ r :=
@@ -493,9 +514,12 @@ theorem thm_ymmp_measure_to_matrix_dobrushin_gap_chain :
     · rw [max_eq_left (by norm_num : (1 : ℚ) / (11362 / 10000) ≤ 11362 / 10000)]
       norm_num
     · exact weightedRowBound_gt_one_of_det_obstruction su2Beta0347FailMat
-        (by unfold su2Beta0347FailMat; norm_num)
-        (by unfold su2Beta0347FailMat; norm_num)
-        (by unfold su2Beta0347FailMat; norm_num)
+        (by simp [su2Beta0347FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
+        (by simp [su2Beta0347FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
+        (by simp [su2Beta0347FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
   · refine ⟨?_, ?_, ?_, ?_⟩
     · unfold su3Beta0635Osc weightedRowBound
       apply max_le <;> norm_num
@@ -504,9 +528,12 @@ theorem thm_ymmp_measure_to_matrix_dobrushin_gap_chain :
     · rw [max_eq_left (by norm_num : (1 : ℚ) / (104956 / 100000) ≤ 104956 / 100000)]
       norm_num
     · exact weightedRowBound_gt_one_of_det_obstruction su3Beta0636FailMat
-        (by unfold su3Beta0636FailMat; norm_num)
-        (by unfold su3Beta0636FailMat; norm_num)
-        (by unfold su3Beta0636FailMat; norm_num)
+        (by simp [su3Beta0636FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
+        (by simp [su3Beta0636FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
+        (by simp [su3Beta0636FailMat, matrixFromIncidence, incidenceEntry, classOscBound,
+              trueD4BoundaryCount, d4BoundaryClass, Fin.sum_univ_five]; norm_num)
 
 /-! ## Section 3: `Z(Spin(10)) ≃ ℤ₄` vs Faithful Standard Model `ℤ₆` Quotient -/
 
@@ -618,15 +645,16 @@ def d4Parity (x : Fin 4 → ℤ) : ℤ :=
 def boxReflectAxis0 (L : ℤ) (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   fun μ => if μ = 0 then L - x 0 else x μ
 
-/-- `W(D_4)` hyperplane reflection `x_μ = 0` (flips coordinate `μ`). -/
-def wd4ReflectAxis (μ : Fin 4) (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
+/-- `W(B_4) ⊂ W(F_4)` (order 384) outer coordinate-axis reflection `x_μ = 0` (flips one sign;
+    lies outside `W(D_4)` of order 192, yet preserves `D_4` even-sum parity identically). -/
+def wb4ReflectAxis (μ : Fin 4) (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   fun ν => if ν = μ then -x μ else x ν
 
-/-- `W(D_4)` hyperplane reflection `x_μ = x_ν` (swaps coordinates `μ` and `ν`). -/
+/-- `W(D_4)` (order 192) root hyperplane reflection `x_μ = x_ν` (swaps coordinates `μ` and `ν`). -/
 def wd4ReflectDiagPlus (μ ν : Fin 4) (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   fun a => if a = μ then x ν else if a = ν then x μ else x a
 
-/-- `W(D_4)` hyperplane reflection `x_μ = -x_ν` (swaps and negates coordinates `μ` and `ν`). -/
+/-- `W(D_4)` (order 192) root hyperplane reflection `x_μ = -x_ν` (swaps and negates `μ` and `ν`). -/
 def wd4ReflectDiagMinus (μ ν : Fin 4) (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   fun a => if a = μ then -x ν else if a = ν then -x μ else x a
 
@@ -712,33 +740,36 @@ private theorem odd_box_reflection_breaks_d4_parity (L : ℤ) (hL : L % 2 = 1) (
   simp [Fin.sum_univ_four] at *
   omega
 
-private theorem wd4_hyperplanes_preserve_d4_parity (x : Fin 4 → ℤ) (hx : d4Parity x = 0) :
-    (∀ μ : Fin 4, d4Parity (wd4ReflectAxis μ x) = 0) ∧
+private theorem wd4_and_wb4_hyperplanes_preserve_d4_parity (x : Fin 4 → ℤ) (hx : d4Parity x = 0) :
+    (∀ μ : Fin 4, d4Parity (wb4ReflectAxis μ x) = 0) ∧
     (∀ μ ν : Fin 4, d4Parity (wd4ReflectDiagPlus μ ν x) = 0) ∧
     (∀ μ ν : Fin 4, μ ≠ ν → d4Parity (wd4ReflectDiagMinus μ ν x) = 0) := by
   unfold d4Parity at *
   simp only [Fin.sum_univ_four] at hx
   refine ⟨?_, ?_, ?_⟩
   · intro μ
-    fin_cases μ <;> simp only [Fin.sum_univ_four, wd4ReflectAxis] <;> simp <;> omega
+    fin_cases μ <;> simp only [Fin.sum_univ_four, wb4ReflectAxis] <;> simp <;> omega
   · intro μ ν
     fin_cases μ <;> fin_cases ν <;> simp only [Fin.sum_univ_four, wd4ReflectDiagPlus] <;> simp <;> omega
   · intro μ ν hne
     fin_cases μ <;> fin_cases ν
     all_goals first | contradiction | (simp only [Fin.sum_univ_four, wd4ReflectDiagMinus]; simp; omega)
 
-/-- Theorem 4 (Yuan `arXiv:2612.01398` Ordered-Trace Vanishing, `D_4` Wilson Band Compression, and
-    Geometric Obstructions to Rectangular Trisection and Odd Box Reflection on `D_4`):
+/-- Theorem 4 (Yuan `arXiv:2612.01398` Ordered-Trace Vanishing, Extremal `D_4` Wilson Band
+    Compression, and Geometric Obstructions to Rectangular Trisection and Odd Box Reflection):
     1. Exact algebraic anomaly cancellation on `SU(5)` `10 ⊕ 5̄` (`1 - 1 = 0`, even long-root
        `SU(2)` index `2 T = 4`) and `Spin(10)` `16` (`4` doublets, even), proving `Δ_k(X) = 0`
        for all `k ≤ 4` and every traceless Cartan `X ∈ su(5)`, with explicit witness `Δ_5 = -240 ≠ 0`
        (`d(10 ⊕ 5̄) = 5`).
     2. Exact `D_4` vs `ℤ⁴` Wilson band compression (`W_{D_4} ∈ [0, 8/3]` vs `W_{Z^4} ∈ [0, 8]`,
-       `9×` doubler band ratio) and condition-number compression `50/9` vs `49` at `M = 1`.
+       `9×` doubler band ratio) and exact `H_W^2` extremal-point ratios `50/9` at
+       `(π, π, 0, 0) / (π/2, 0, 0, 0)` vs `49` at `(π, π, π, π) / (0, 0, 0, 0)` at `M = 1`
+       (global Brillouin-zone grid extremality is verified numerically in Rust across `32^4`).
     3. Geometric obstructions on `D_4`: every one of the 24 `D_4` roots has support size `2`
        (never `1`, unlike `ℤ⁴`), so every root crossing any axis cut couples a transverse hop;
        odd-length coordinate-box reflection breaks `D_4` even-sum parity (`0 -> 1`), whereas all
-       `W(D_4)` hyperplane reflections (`x_μ = 0`, `x_μ = ±x_ν`) preserve `D_4` parity identically. -/
+       `W(D_4)` root-hyperplane reflections (`x_μ = ±x_ν`, order 192) and `W(B_4) ⊂ W(F_4)` outer
+       coordinate-axis reflections (`x_μ = 0`, order 384) preserve `D_4` parity identically. -/
 theorem thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions :
     -- 1. SU(5) 10 (+) 5bar & Spin(10) 16 algebraic anomaly cancellation and ordered-trace degree 5
     ((Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.anomalyTen +
@@ -748,7 +779,7 @@ theorem thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions :
         yuanOrderedTraceDelta x 1 = 0 ∧ yuanOrderedTraceDelta x 2 = 0 ∧
         yuanOrderedTraceDelta x 3 = 0 ∧ yuanOrderedTraceDelta x 4 = 0) ∧
       ((∑ i : Fin 5, su5Degree5Witness i) = 0 ∧ yuanOrderedTraceDelta su5Degree5Witness 5 ≠ 0))) ∧
-    -- 2. D_4 vs Z^4 Wilson band compression & condition number 50/9 vs 49 at M = 1
+    -- 2. D_4 vs Z^4 Wilson band compression & extremal H_W^2 ratio 50/9 vs 49 at M = 1
     (((∀ p : Fin 4 → ℝ,
         0 ≤ Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermD4 p ∧
         Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermD4 p ≤ 8 / 3) ∧
@@ -758,13 +789,13 @@ theorem thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions :
       ((8 - 2 : ℝ) / (8 / 3 - 2) = 9) ∧
       freeD4HwSq 1 ![Real.pi, Real.pi, 0, 0] / freeD4HwSq 1 ![Real.pi / 2, 0, 0, 0] = 50 / 9 ∧
       freeZ4HwSq 1 ![Real.pi, Real.pi, Real.pi, Real.pi] / freeZ4HwSq 1 ![0, 0, 0, 0] = 49)) ∧
-    -- 3. D_4 trisection transverse-hop obstruction & odd-box vs W(D_4) parity law
+    -- 3. D_4 trisection transverse-hop obstruction & odd-box vs W(D_4)/W(B_4) parity law
     (((∀ r : Fin 24, d4RootSupportCount r = 2) ∧
       (∀ i : Fin 8, z4NeighborSupportCount i = 1) ∧
       (∀ r : Fin 24, ∀ μ : Fin 4, root24 r μ ≠ 0 → ∃ ν : Fin 4, ν ≠ μ ∧ root24 r ν ≠ 0)) ∧
      (∀ L : ℤ, L % 2 = 1 → ∀ x : Fin 4 → ℤ, d4Parity x = 0 → d4Parity (boxReflectAxis0 L x) = 1) ∧
      (∀ x : Fin 4 → ℤ, d4Parity x = 0 →
-       (∀ μ : Fin 4, d4Parity (wd4ReflectAxis μ x) = 0) ∧
+       (∀ μ : Fin 4, d4Parity (wb4ReflectAxis μ x) = 0) ∧
        (∀ μ ν : Fin 4, d4Parity (wd4ReflectDiagPlus μ ν x) = 0) ∧
        (∀ μ ν : Fin 4, μ ≠ ν → d4Parity (wd4ReflectDiagMinus μ ν x) = 0))) := by
   have hup := Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies
@@ -775,9 +806,9 @@ theorem thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions :
           ⟨hw.2.1, hw.1.1, by norm_num, hc.2.2.1, hc.2.2.2.2.2⟩,
           ⟨d4_root_support_and_transverse_coupling,
            odd_box_reflection_breaks_d4_parity,
-           wd4_hyperplanes_preserve_d4_parity⟩⟩
+           wd4_and_wb4_hyperplanes_preserve_d4_parity⟩⟩
 
-/-! ## Section 5: Yuan Section 11-12 Flat-Torus Blind Spots & Admissibility Wall -/
+/-! ## Section 5: Yuan Section 11-12 Flat-Torus Arithmetic Blind Spots & Admissibility Wall -/
 
 /-- Nine-fermion `U(1)` spectrum `8(+1) ⊕ (-2)` that passes flat-torus `∑ Y^3 = 0` yet fails `∑ Y ≠ 0`. -/
 def u1TorusBlindSpotCharge (i : Fin 9) : ℤ :=
@@ -787,20 +818,22 @@ def u1TorusBlindSpotCharge (i : Fin 9) : ℤ :=
 def su2CubedFactorDoublets (_factor : Fin 3) : ℕ :=
   2 * 2
 
-/-- Irrep multiplicity of the `2 ⊠ 2 ⊠ 2` trifundamental (`1`, odd `Ω_5^{Spin}` witness). -/
+/-- Arithmetic irrep multiplicity (`1`, odd) of the `SU(2)^3` trifundamental `2 ⊠ 2 ⊠ 2`
+    (representation-theoretic input to the known `Ω_5^{Spin}(B(SU(2)^3))` torsion invariant;
+    cobordism homology itself is not formalized here). -/
 def su2CubedTrifundamentalCount : ℕ := 1
 
 /-- Yuan lattice Weyl-measure admissibility ceiling `ε_Yuan = 10⁻¹¹`. -/
 def yuanAdmissibilityLimit : ℚ := 1 / (10 ^ 11 : ℚ)
 
-/-- Theorem 5 (Yuan Section 11-12 Flat-Torus Blind Spots and Finite-`β` Admissibility Wall):
+/-- Theorem 5 (Yuan Section 11-12 Flat-Torus Arithmetic Blind Spots and Finite-`β` Admissibility Wall):
     1. Mixed gauge-gravitational blind spot: `8(+1) ⊕ (-2)` satisfies cubic gauge anomaly
        cancellation `∑ Y^3 = 8 · 1^3 + (-2)^3 = 0` (passing every flat-torus lattice test) yet
        violates mixed gravitational anomaly cancellation `∑ Y = 6 ≠ 0` (obstructed on K3).
-    2. Non-cyclic torsion global anomaly witness: the `SU(2)³` trifundamental `2 ⊠ 2 ⊠ 2` has even
-       `SU(2)` doublet count `4` (`4 % 2 = 0`) on each factor (passing every individual Witten
-       `SU(2)` test) while carrying odd trifundamental multiplicity `1` (`1 % 2 = 1 ≠ 0`), witnessing
-       the nontrivial `Ω_5^{Spin}(B(SU(2)^3))` torsion anomaly.
+    2. Arithmetic witness for the non-cyclic torsion global anomaly: the `SU(2)³` trifundamental
+       `2 ⊠ 2 ⊠ 2` has even `SU(2)` doublet count `4` (`4 % 2 = 0`) on each factor (passing every
+       individual Witten `SU(2)` test) while carrying odd trifundamental multiplicity `1`
+       (`1 % 2 = 1 ≠ 0`, the representation-theoretic parity input to `Ω_5^{Spin}(B(SU(2)^3))`).
     3. Finite-`β` admissibility wall: `ε_Yuan = 10⁻¹¹` lies `10¹⁰×` below `O(0.1)` finite-`β`
        plaquettes and more than `6.5 × 10⁶×` below the already-severe `1 / 15360` coarsened-link cliff. -/
 theorem thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall :

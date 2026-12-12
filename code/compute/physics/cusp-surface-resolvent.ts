@@ -213,6 +213,9 @@ export interface PairDistanceRow {
 export interface DepthResolventSummary {
   depth_d: number
   hilbert_dim: number
+  bulk_boundary_mode: string
+  wrap_around_echo_step: number
+  wrap_around_echo_norm: number
   unitarity_err: number
   pup_zero_err: number
   max_schur_identity_err: number
@@ -222,18 +225,46 @@ export interface DepthResolventSummary {
   integrated_peak_weight_w_p: number
   sum_rule_integral_rho: number
   max_group_velocity_vg: number
+  branch_continuity_maintained: boolean
   two_beat_return_prob_cusp: number
   first_return_kernels: Array<{ step_s: number; frob_norm_ks: number }>
   neumann_s10_vs_exact_sigma_err: number
 }
 
+export interface AbsorbingBulkRow {
+  regime: string
+  depth_d: number
+  max_schur_identity_err: number
+  echo_step_d_plus_2: number
+  periodic_echo_norm: number
+  absorbing_echo_norm: number
+  absorbing_peak_density_k0: number
+  absorbing_fwhm_gamma_k0: number
+  absorbing_peak_weight_w_p: number
+  absorbing_max_group_velocity_vg: number
+}
+
 export interface RegimeResolventComparison {
   regime: string
+  bulk_boundary_disclosure: string
   depth_summaries: DepthResolventSummary[]
   gamma_at_max_depth: number
   peak_weight_at_max_depth: number
   max_group_velocity_at_max_depth: number
+  branch_continuity_at_max_depth: boolean
   dispersion_axis_x: Array<[number, number]>
+}
+
+export interface Z3GaussResolventAudit {
+  depth_d: number
+  hilbert_dim: number
+  unmarked_radial_splitter_r: number
+  g_conf_default: number
+  g_mag_default: number
+  max_gauss_commutator_err: number
+  gauss_law_violations: number
+  max_schur_identity_err: number
+  g_conf_sweep: Array<Record<string, number>>
 }
 
 export interface TwoSpeciesCase {
@@ -281,7 +312,9 @@ export interface CuspSurfaceResolventPayload {
     eta_broadening: number
     depths_tested: number[]
     regimes: RegimeResolventComparison[]
+    absorbing_bulk_control: AbsorbingBulkRow[]
     marked_kappa_sweep: Array<Record<string, number>>
+    z3_gauss_resolvent_audit: Z3GaussResolventAudit
     z3_gauss_circuit_check: {
       n_sites: number
       n_edges: number

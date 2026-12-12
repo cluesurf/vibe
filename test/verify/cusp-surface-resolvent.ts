@@ -188,12 +188,14 @@ async function main(): Promise<void> {
     return `|1+h|^2=1-11q exact in Z[zeta_9], p_4(12)=${(d4?.prob_exact_z9_norm_sq ?? 0).toExponential(4)}, P_front(4)=${(d4?.schur_front_ceiling ?? 0).toExponential(4)} < 1e-10`
   })
 
-  // Gate 4: Schur-complement compressed contact resolvent across 4 regimes + Z_3 Gauss check
-  await runGate('G04', 'Schur-complement compressed resolvent across 4 regimes and Z_3 Gauss check', () => {
+  // Gate 4: Schur-complement compressed contact resolvent across 4 regimes + absorbing bulk + Z_3 Gauss audit
+  await runGate('G04', 'Schur-complement compressed resolvent across 4 regimes, absorbing bulk, and Z_3 Gauss check', () => {
     const suite = payload.schur_resolvent_suite
     assert(suite.regimes.length === 4, `Expected 4 regimes, got ${suite.regimes.length}`)
+    assert(suite.absorbing_bulk_control.length === 4, `Expected 4 absorbing-bulk rows, got ${suite.absorbing_bulk_control.length}`)
     let maxSchurErr = 0
     for (const reg of suite.regimes) {
+      assert(reg.bulk_boundary_disclosure.length > 20, `Missing bulk boundary disclosure for ${reg.regime}`)
       assert(reg.depth_summaries.length >= (ALLOW_SMOKE ? 2 : 3), `Too few depths for ${reg.regime}`)
       for (const s of reg.depth_summaries) {
         assert(s.unitarity_err < 1e-12, `Unitarity err in ${reg.regime} D=${s.depth_d}: ${s.unitarity_err}`)
@@ -201,19 +203,45 @@ async function main(): Promise<void> {
         assert(s.max_schur_identity_err < 1e-12, `Schur err in ${reg.regime} D=${s.depth_d}: ${s.max_schur_identity_err}`)
         if (s.max_schur_identity_err > maxSchurErr) maxSchurErr = s.max_schur_identity_err
         assertClose(s.sum_rule_integral_rho, 6.0, 0.15, `Sum rule in ${reg.regime} D=${s.depth_d}`)
+        assert(
+          s.max_group_velocity_vg <= 1.0 + 1e-9,
+          `Causal bound |v_g| <= 1 violated in ${reg.regime} D=${s.depth_d}: ${s.max_group_velocity_vg}`,
+        )
       }
     }
     const bare = suite.regimes.find((r) => r.regime === 'bare_u0')
     const marked = suite.regimes.find((r) => r.regime === 'marked_cusp_order_param')
-    assert(bare !== undefined && marked !== undefined, 'Missing bare_u0 or marked_cusp_order_param')
+    const z3Reg = suite.regimes.find((r) => r.regime === 'dynamical_z3_gauss_resolvent')
+    assert(bare !== undefined && marked !== undefined && z3Reg !== undefined, 'Missing required regime')
     assert(
       marked.gamma_at_max_depth < bare.gamma_at_max_depth,
       `Marked gamma (${marked.gamma_at_max_depth}) must be narrower than bare (${bare.gamma_at_max_depth})`,
     )
     assert(
-      marked.max_group_velocity_at_max_depth > 0.1,
-      `Marked v_g must be propagating (> 0.1), got ${marked.max_group_velocity_at_max_depth}`,
+      marked.max_group_velocity_at_max_depth > 0.1 && marked.max_group_velocity_at_max_depth <= 1.0 + 1e-9,
+      `Marked v_g must be causal and propagating in (0.1, 1.0], got ${marked.max_group_velocity_at_max_depth}`,
     )
+
+    // Absorbing-bulk control eliminates wrap-around echo and confirms bare_u0 stays broad
+    const absBare = suite.absorbing_bulk_control.find((r) => r.regime === 'bare_u0')
+    const absMarked = suite.absorbing_bulk_control.find((r) => r.regime === 'marked_cusp_order_param')
+    assert(absBare !== undefined && absMarked !== undefined, 'Missing absorbing-bulk control rows')
+    assert(absBare.max_schur_identity_err < 1e-12 && absMarked.max_schur_identity_err < 1e-12, 'Absorbing Schur err')
+    assert(absBare.absorbing_echo_norm < absBare.periodic_echo_norm, 'Absorbing bulk must suppress wrap-around echo')
+    assert(absMarked.absorbing_fwhm_gamma_k0 < absBare.absorbing_fwhm_gamma_k0, 'Absorbing marked gamma must stay narrower than bare')
+
+    // Linear-interpolated kappa sweep must narrow strictly monotonically
+    for (let i = 1; i < suite.marked_kappa_sweep.length; i += 1) {
+      const prevG = suite.marked_kappa_sweep[i - 1]?.['fwhm_gamma']
+      const curG = suite.marked_kappa_sweep[i]?.['fwhm_gamma']
+      assert(prevG !== undefined && curG !== undefined && curG < prevG, `kappa sweep FWHM failed strict narrowing: ${prevG} -> ${curG}`)
+    }
+
+    // Genuine Z_3 Gauss-constrained link-matter resolvent audit
+    const z3Audit = suite.z3_gauss_resolvent_audit
+    assert(z3Audit.max_gauss_commutator_err < 1e-14, `Z_3 Gauss commutator err ${z3Audit.max_gauss_commutator_err}`)
+    assert(z3Audit.gauss_law_violations === 0, `Z_3 Gauss resolvent violations: ${z3Audit.gauss_law_violations}`)
+    assert(z3Audit.max_schur_identity_err < 1e-12, `Z_3 Gauss Schur err: ${z3Audit.max_schur_identity_err}`)
 
     const z3 = suite.z3_gauss_circuit_check
     assert(z3.legal_gauss_basis_dim === 81, `Expected 81 Z_3 Gauss basis states, got ${z3.legal_gauss_basis_dim}`)
@@ -221,7 +249,7 @@ async function main(): Promise<void> {
 
     const tsSchur = auditSchurCompressedResolventTs()
     assert(tsSchur.unitarityErr < 1e-13 && tsSchur.pupErr < 1e-14 && tsSchur.schurIdentityErr < 1e-12, 'TS Schur identity check failed')
-    return `4 regimes (max Schur err=${maxSchurErr.toExponential(2)}), Gamma bare=${bare.gamma_at_max_depth.toFixed(3)} vs marked=${marked.gamma_at_max_depth.toFixed(3)}, marked v_g=${marked.max_group_velocity_at_max_depth.toFixed(3)}, Z_3 81-state Gauss 0 viol`
+    return `4 regimes + absorbing bulk (max Schur err=${maxSchurErr.toExponential(2)}), Gamma_abs bare=${absBare.absorbing_fwhm_gamma_k0.toFixed(3)} vs marked=${absMarked.absorbing_fwhm_gamma_k0.toFixed(3)}, marked v_g=${marked.max_group_velocity_at_max_depth.toFixed(3)} <= 1, Z_3 Gauss [U,G]=${z3Audit.max_gauss_commutator_err.toExponential(1)}`
   })
 
   // Gate 5: Two-species generalized-eigenvalue Lorentz-cone diagnostic
