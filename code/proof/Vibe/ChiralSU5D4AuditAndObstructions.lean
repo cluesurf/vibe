@@ -281,7 +281,7 @@ private theorem stageOp_neumann_invertible {R : Type} [NormedRing R] [CompleteSp
           _ ≤ ‖(1 : R)‖ + ‖x * (↑u⁻¹ : R)‖ := norm_add_le _ _
           _ ≤ 1 + ‖x‖ * ‖(↑u⁻¹ : R)‖ := by rw [norm_one]; linarith [norm_mul_le x (↑u⁻¹ : R)]
       have hpos : 0 < 1 - ‖x‖ := by linarith
-      rw [← one_div, le_div_iff₀ hpos]
+      rw [← one_div (1 - ‖x‖), le_div_iff₀ hpos]
       nlinarith
     have hmono : (1 - ‖x‖)⁻¹ ≤ (1 - δ)⁻¹ := by
       have hpos : 0 < 1 - δ := by linarith

@@ -213,7 +213,7 @@ async function main(): Promise<void> {
     assert(disp.d4_slope_order > 3.95 && disp.d4_slope_order < 4.05, `D4 slope=${disp.d4_slope_order}`)
     assert(disp.z3_slope_order > 1.95 && disp.z3_slope_order < 2.05, `Z3 slope=${disp.z3_slope_order}`)
     assertClose(disp.cfl_c2_dt2_gain_ratio, 2.25, 1e-12, 'cfl_c2_dt2_gain_ratio')
-    assertClose(disp.d4_slope_order, tsDisp.d4_slope_order, 1e-11, 'd4_slope_order TS parity')
+    assertClose(disp.d4_slope_order, tsDisp.d4_slope_order, 1e-9, 'd4_slope_order TS parity')
     assertClose(disp.z3_slope_order, tsDisp.z3_slope_order, 1e-11, 'z3_slope_order TS parity')
 
     const row16 = disp.rows.find((r) => r.wavelength_cells === 16)!

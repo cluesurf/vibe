@@ -480,6 +480,7 @@ export interface TsE8AlgebraAudit {
   readonly voronoi2BitDefects: number
   readonly voronoi3BitDefects: number
   readonly voronoi4BitDefects: number
+  readonly voronoi2BitMeanNormSq: number
   readonly gZ8Analytical: number
   readonly gE8Analytical: number
   readonly gRatioAnalytical: number
@@ -591,8 +592,9 @@ export function runTsE8AlgebraAudit(options?: {
     if (Math.abs(dq - bestD) > 1e-11) csDefects++
   }
 
-  const checkVoronoi = (bits: number): number => {
+  const checkVoronoi = (bits: number): { defects: number; meanNormSq: number } => {
     let defects = 0
+    let normSqSum = 0
     const maskAll = bits === 4 ? 0xffffffff : ((1 << (8 * bits)) - 1) >>> 0
     for (let step = 0; step < 4096; step++) {
       const raw =
@@ -606,11 +608,15 @@ export function runTsE8AlgebraAudit(options?: {
         basisDelta: options?.voronoiBasisDelta,
         ditherOffset: options?.voronoiDitherOffset,
       })
+      for (let k = 0; k < 8; k++) normSqSum += at(dec, k) ** 2
       const u = dec.map((v) => roundHalfAwayFromZero(v * 2.0))
       if (e8VoronoiEncode(u, bits) !== c) defects++
     }
-    return defects
+    return { defects, meanNormSq: normSqSum / 4096 }
   }
+  const v2 = checkVoronoi(2)
+  const v3 = checkVoronoi(3)
+  const v4 = checkVoronoi(4)
 
   const nEmp = 8192
   const empPts = deterministicGaussian(nEmp * 8, 2027)
@@ -650,9 +656,10 @@ export function runTsE8AlgebraAudit(options?: {
     h8SpikeSqReductionFactor: 1.0 / (spikePeakAfter * spikePeakAfter),
     conwaySloaneDefects: csDefects,
     e8K5ShellCardinality: e8ShellCount(5),
-    voronoi2BitDefects: checkVoronoi(2),
-    voronoi3BitDefects: checkVoronoi(3),
-    voronoi4BitDefects: checkVoronoi(4),
+    voronoi2BitDefects: v2.defects,
+    voronoi3BitDefects: v3.defects,
+    voronoi4BitDefects: v4.defects,
+    voronoi2BitMeanNormSq: v2.meanNormSq,
     gZ8Analytical: G_Z8_EXACT,
     gE8Analytical: G_E8_EXACT,
     gRatioAnalytical: G_GAIN_RATIO_EXACT,
@@ -929,6 +936,141 @@ function quantizeGroupQ4K(
   for (let i = 0; i < 64; i++) dst[i] = finalMin + qInt[i]! * finalStep
 }
 
+// Pre-allocated scratch buffers for zero-allocation hot-loop E8 Voronoi quantization
+const SCR_Q0 = new Float64Array(8)
+const SCR_Q1 = new Float64Array(8)
+const SCR_SH = new Float64Array(8)
+const SCR_Y = new Float64Array(8)
+const SCR_SC = new Float64Array(8)
+const SCR_WRAP = new Float64Array(8)
+const SCR_U = new Int32Array(8)
+const SCR_DEC = new Float64Array(8)
+const SCR_V = new Float64Array(8)
+const SCR_Z = new Int32Array(8)
+const SCR_QRAW = new Float64Array(64)
+const SCR_CAND = new Float64Array(64)
+const SCR_BEST = new Float64Array(64)
+
+function quantizeD8Into(x: Float64Array, out: Float64Array): void {
+  let sum = 0
+  let wk = 0
+  let werr = -1.0
+  let wdelta = 0.0
+  for (let i = 0; i < 8; i++) {
+    const xi = x[i]!
+    const ri = xi >= 0 ? Math.floor(xi + 0.5) : -Math.floor(-xi + 0.5)
+    out[i] = ri
+    sum += ri
+    const d = xi - ri
+    const ad = d < 0 ? -d : d
+    if (ad > werr) {
+      werr = ad
+      wk = i
+      wdelta = d
+    }
+  }
+  if ((sum & 1) !== 0) {
+    out[wk] = out[wk]! + (wdelta >= 0 ? 1.0 : -1.0)
+  }
+}
+
+function quantizeE8Into(x: Float64Array, out: Float64Array): void {
+  quantizeD8Into(x, SCR_Q0)
+  for (let i = 0; i < 8; i++) SCR_SH[i] = x[i]! - 0.5
+  quantizeD8Into(SCR_SH, SCR_Q1)
+  let d0 = 0
+  let d1 = 0
+  for (let i = 0; i < 8; i++) {
+    const q1i = SCR_Q1[i]! + 0.5
+    SCR_Q1[i] = q1i
+    const e0 = x[i]! - SCR_Q0[i]!
+    const e1 = x[i]! - q1i
+    d0 += e0 * e0
+    d1 += e1 * e1
+  }
+  const src = d0 <= d1 ? SCR_Q0 : SCR_Q1
+  for (let i = 0; i < 8; i++) out[i] = src[i]!
+}
+
+function e8VoronoiEncodeFast(u: Int32Array, bits: number): number {
+  const m = 1 << bits
+  const mask = m - 1
+  const z7 = u[7]!
+  const y6 = (u[6]! - z7) >> 1
+  const y5 = (u[5]! - z7) >> 1
+  const y4 = (u[4]! - z7) >> 1
+  const y3 = (u[3]! - z7) >> 1
+  const y2 = (u[2]! - z7) >> 1
+  const y1 = (u[1]! - z7) >> 1
+  const y0 = (u[0]! - z7) >> 1
+  const z6 = y6
+  const z5 = y5 + z6
+  const z4 = y4 + z5
+  const z3 = y3 + z4
+  const z2 = y2 + z3
+  const z1 = y1 + z2
+  const z0 = (y0 + z1) >> 1
+  SCR_Z[0] = z0
+  SCR_Z[1] = z1
+  SCR_Z[2] = z2
+  SCR_Z[3] = z3
+  SCR_Z[4] = z4
+  SCR_Z[5] = z5
+  SCR_Z[6] = z6
+  SCR_Z[7] = z7
+  let code = 0
+  for (let i = 0; i < 8; i++) {
+    const zi = SCR_Z[i]! & mask
+    code = (code | (zi << (i * bits))) >>> 0
+  }
+  return code >>> 0
+}
+
+function e8VoronoiDecodeFast(code: number, bits: number, out: Float64Array): void {
+  const m = 1 << bits
+  const invM = 1.0 / m
+  const mask = m - 1
+  const z0 = (code >>> (0 * bits)) & mask
+  const z1 = (code >>> (1 * bits)) & mask
+  const z2 = (code >>> (2 * bits)) & mask
+  const z3 = (code >>> (3 * bits)) & mask
+  const z4 = (code >>> (4 * bits)) & mask
+  const z5 = (code >>> (5 * bits)) & mask
+  const z6 = (code >>> (6 * bits)) & mask
+  const z7 = (code >>> (7 * bits)) & mask
+  const h = 0.5 * z7
+  SCR_V[0] = 2 * z0 - z1 + h
+  SCR_V[1] = z1 - z2 + h
+  SCR_V[2] = z2 - z3 + h
+  SCR_V[3] = z3 - z4 + h
+  SCR_V[4] = z4 - z5 + h
+  SCR_V[5] = z5 - z6 + h
+  SCR_V[6] = z6 + h
+  SCR_V[7] = h
+  for (let i = 0; i < 8; i++) SCR_SC[i] = (SCR_V[i]! - VORONOI_DITHER[i]!) * invM
+  quantizeE8Into(SCR_SC, SCR_WRAP)
+  for (let i = 0; i < 8; i++) out[i] = SCR_V[i]! - m * SCR_WRAP[i]!
+}
+
+function optimalF16ScaleF64(
+  src: Float64Array,
+  off: number,
+  qRaw: Float64Array,
+  len: number,
+  truncateMantissaBits: number,
+): number {
+  let dot = 0
+  let qq = 0
+  for (let i = 0; i < len; i++) {
+    const x = src[off + i]!
+    const q = qRaw[i]!
+    dot += x * q
+    qq += q * q
+  }
+  const alpha = qq > 1e-18 ? dot / qq : 1.0
+  return roundToF16(alpha, truncateMantissaBits)
+}
+
 function quantizeGroupE8ShellK5(
   src: Float64Array,
   off: number,
@@ -939,30 +1081,37 @@ function quantizeGroupE8ShellK5(
   for (let i = 0; i < 64; i++) ss += src[off + i]! ** 2
   const rms = Math.max(Math.sqrt(ss / 64), 1e-12)
   const s = rms * 1.12
+  const invS = 1.0 / s
   const maxNorm2 = 10.0 + 1e-6
   const rLim = Math.sqrt(10.0)
-  const qRaw = new Array<number>(64)
   for (let b = 0; b < 8; b++) {
     const bo = off + b * 8
-    const y = [0, 0, 0, 0, 0, 0, 0, 0]
-    for (let j = 0; j < 8; j++) y[j] = src[bo + j]! / s
-    let q = quantizeE8(y)
-    let n2 = q.reduce((acc, v) => acc + v * v, 0)
+    let ynSq = 0
+    for (let j = 0; j < 8; j++) {
+      const v = src[bo + j]! * invS
+      SCR_Y[j] = v
+      ynSq += v * v
+    }
+    quantizeE8Into(SCR_Y, SCR_DEC)
+    let n2 = 0
+    for (let j = 0; j < 8; j++) n2 += SCR_DEC[j]! * SCR_DEC[j]!
     if (n2 > maxNorm2) {
-      const yn = Math.max(Math.sqrt(y.reduce((acc, v) => acc + v * v, 0)), 1e-12)
+      const yn = Math.max(Math.sqrt(ynSq), 1e-12)
       let shrink = Math.min(rLim / yn, 0.99)
       while (n2 > maxNorm2 && shrink > 1e-4) {
-        for (let j = 0; j < 8; j++) y[j] = (src[bo + j]! / s) * shrink
-        q = quantizeE8(y)
-        n2 = q.reduce((acc, v) => acc + v * v, 0)
+        const sc = invS * shrink
+        for (let j = 0; j < 8; j++) SCR_Y[j] = src[bo + j]! * sc
+        quantizeE8Into(SCR_Y, SCR_DEC)
+        n2 = 0
+        for (let j = 0; j < 8; j++) n2 += SCR_DEC[j]! * SCR_DEC[j]!
         shrink *= 0.92
       }
-      if (n2 > maxNorm2) q = [0, 0, 0, 0, 0, 0, 0, 0]
+      if (n2 > maxNorm2) SCR_DEC.fill(0)
     }
-    for (let j = 0; j < 8; j++) qRaw[b * 8 + j] = q[j]!
+    for (let j = 0; j < 8; j++) SCR_QRAW[b * 8 + j] = SCR_DEC[j]!
   }
-  const sc = optimalF16Scale(src, off, qRaw, truncBits)
-  for (let i = 0; i < 64; i++) dst[i] = qRaw[i]! * sc
+  const sc = optimalF16ScaleF64(src, off, SCR_QRAW, 64, truncBits)
+  for (let i = 0; i < 64; i++) dst[i] = SCR_QRAW[i]! * sc
 }
 
 function quantizeGroupE8VoronoiSingle(
@@ -971,41 +1120,46 @@ function quantizeGroupE8VoronoiSingle(
   bits: number,
   scaleMult: number,
   truncBits: number,
-): { out: Float64Array; err: number } {
+  out: Float64Array,
+): number {
   let ss = 0
   for (let i = 0; i < 64; i++) ss += src[off + i]! ** 2
   const rms = Math.max(Math.sqrt(ss / 64), 1e-12)
-  const s = rms * scaleMult
+  const invS = 1.0 / (rms * scaleMult)
   const invM = 1.0 / (1 << bits)
-  const qRaw = new Array<number>(64)
   for (let b = 0; b < 8; b++) {
     const bo = off + b * 8
-    const y = [0, 0, 0, 0, 0, 0, 0, 0]
-    for (let j = 0; j < 8; j++) y[j] = src[bo + j]! / s
-    let q = quantizeE8(y)
+    for (let j = 0; j < 8; j++) SCR_Y[j] = src[bo + j]! * invS
+    quantizeE8Into(SCR_Y, SCR_DEC)
     let shrink = 0.96
     for (let iter = 0; iter < 16; iter++) {
-      const sc = q.map((qj, j) => (qj - at(VORONOI_DITHER, j)) * invM)
-      const wrap = quantizeE8(sc)
-      if (wrap.reduce((acc, v) => acc + v * v, 0) < 1e-9) break
-      for (let j = 0; j < 8; j++) y[j] = (src[bo + j]! / s) * shrink
-      q = quantizeE8(y)
+      for (let j = 0; j < 8; j++) SCR_SC[j] = (SCR_DEC[j]! - VORONOI_DITHER[j]!) * invM
+      quantizeE8Into(SCR_SC, SCR_WRAP)
+      let wn2 = 0
+      for (let j = 0; j < 8; j++) wn2 += SCR_WRAP[j]! * SCR_WRAP[j]!
+      if (wn2 < 1e-9) break
+      const factor = invS * shrink
+      for (let j = 0; j < 8; j++) SCR_Y[j] = src[bo + j]! * factor
+      quantizeE8Into(SCR_Y, SCR_DEC)
       shrink *= 0.90
     }
-    const u = q.map((qj) => roundHalfAwayFromZero(qj * 2.0))
-    const code = e8VoronoiEncode(u, bits)
-    const dec = e8VoronoiDecode(code, bits)
-    for (let j = 0; j < 8; j++) qRaw[b * 8 + j] = at(dec, j)
+    for (let j = 0; j < 8; j++) {
+      const q2 = SCR_DEC[j]! * 2.0
+      SCR_U[j] = q2 >= 0 ? Math.floor(q2 + 0.5) : -Math.floor(-q2 + 0.5)
+    }
+    const code = e8VoronoiEncodeFast(SCR_U, bits)
+    e8VoronoiDecodeFast(code, bits, SCR_DEC)
+    for (let j = 0; j < 8; j++) SCR_QRAW[b * 8 + j] = SCR_DEC[j]!
   }
-  const sc = optimalF16Scale(src, off, qRaw, truncBits)
-  const out = new Float64Array(64)
+  const sc = optimalF16ScaleF64(src, off, SCR_QRAW, 64, truncBits)
   let err = 0
   for (let i = 0; i < 64; i++) {
-    out[i] = qRaw[i]! * sc
-    const d = src[off + i]! - out[i]!
+    const val = SCR_QRAW[i]! * sc
+    out[i] = val
+    const d = src[off + i]! - val
     err += d * d
   }
-  return { out, err }
+  return err
 }
 
 function quantizeGroupE8Voronoi(
@@ -1017,15 +1171,14 @@ function quantizeGroupE8Voronoi(
 ): void {
   const mults = bits === 2 ? [0.88, 1.08, 1.32] : bits === 3 ? [0.58, 0.72] : [0.32, 0.40]
   let bestErr = Infinity
-  let bestOut = new Float64Array(64)
-  for (const m of mults) {
-    const cand = quantizeGroupE8VoronoiSingle(src, off, bits, m, truncBits)
-    if (cand.err < bestErr) {
-      bestErr = cand.err
-      bestOut = cand.out
+  for (let mIdx = 0; mIdx < mults.length; mIdx++) {
+    const err = quantizeGroupE8VoronoiSingle(src, off, bits, mults[mIdx]!, truncBits, SCR_CAND)
+    if (err < bestErr) {
+      bestErr = err
+      SCR_BEST.set(SCR_CAND)
     }
   }
-  dst.set(bestOut)
+  dst.set(SCR_BEST)
 }
 
 const METHOD_NAMES = [

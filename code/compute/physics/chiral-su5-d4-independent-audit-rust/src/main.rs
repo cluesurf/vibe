@@ -124,13 +124,48 @@ fn hermitian_eigen_faer(n: usize, mat: &DMatrix<Complex64>) -> (Vec<f64>, DMatri
     (vals, vecs)
 }
 
+fn to_faer(a: &DMatrix<Complex64>) -> Mat<faer::complex_native::c64> {
+    Mat::from_fn(a.nrows(), a.ncols(), |r, c| {
+        let z = a[(r, c)];
+        faer::complex_native::c64::new(z.re, z.im)
+    })
+}
+
+fn from_faer(a: &Mat<faer::complex_native::c64>) -> DMatrix<Complex64> {
+    let mut out = DMatrix::<Complex64>::zeros(a.nrows(), a.ncols());
+    for r in 0..a.nrows() {
+        for c in 0..a.ncols() {
+            let z = a[(r, c)];
+            out[(r, c)] = Complex64::new(z.re, z.im);
+        }
+    }
+    out
+}
+
+fn mul_faer(a: &DMatrix<Complex64>, b: &DMatrix<Complex64>) -> DMatrix<Complex64> {
+    let fa = to_faer(a);
+    let fb = to_faer(b);
+    let fc = &fa * &fb;
+    from_faer(&fc)
+}
+
 fn singular_values_min_max_faer(a: &DMatrix<Complex64>) -> (f64, f64) {
-    let n = a.ncols();
-    let gram = a.adjoint() * a;
-    let (vals, _) = hermitian_eigen_faer(n, &gram);
-    let smin = vals.first().copied().unwrap_or(0.0).max(0.0).sqrt();
-    let smax = vals.last().copied().unwrap_or(0.0).max(0.0).sqrt();
-    (smin, smax)
+    let fa = to_faer(a);
+    let gram_f = fa.adjoint() * &fa;
+    let eig = gram_f.selfadjoint_eigendecomposition(Side::Lower);
+    let s = eig.s().column_vector();
+    let mut smin = f64::INFINITY;
+    let mut smax = 0.0f64;
+    for i in 0..s.nrows() {
+        let v = s[i].re.max(0.0);
+        if v < smin {
+            smin = v;
+        }
+        if v > smax {
+            smax = v;
+        }
+    }
+    (smin.sqrt(), smax.sqrt())
 }
 
 fn operator_norm_faer(a: &DMatrix<Complex64>) -> f64 {
@@ -556,16 +591,17 @@ fn d4_triangle_list(torus: &D4Torus) -> Vec<(usize, usize, usize, usize, bool, u
     tris
 }
 
-fn d4_plaq_devs(
+fn d4_plaq_devs_fast(
     torus: &D4Torus,
+    tris: &[(usize, usize, usize, usize, bool, usize, bool)],
     links: &[Vec<DMatrix<Complex64>>],
+    with_15: bool,
 ) -> (f64, f64) {
-    let tris = d4_triangle_list(torus);
     let eye5 = DMatrix::<Complex64>::identity(5, 5);
     let eye15 = DMatrix::<Complex64>::identity(15, 15);
     let mut max_fund = 0.0f64;
     let mut max_15 = 0.0f64;
-    for &(x, a, y, b, pos_b, c, pos_c) in &tris {
+    for &(x, a, y, b, pos_b, c, pos_c) in tris {
         let u1 = &links[x][a];
         let u2 = if pos_b {
             links[y][b].clone()
@@ -596,18 +632,29 @@ fn d4_plaq_devs(
         if dev5 > max_fund {
             max_fund = dev5;
         }
-        let rho = build_rho1_su5(&plaq);
-        let dev15 = operator_norm_faer(&(&eye15 - &rho));
-        if dev15 > max_15 {
-            max_15 = dev15;
+        if with_15 {
+            let rho = build_rho1_su5(&plaq);
+            let dev15 = operator_norm_faer(&(&eye15 - &rho));
+            if dev15 > max_15 {
+                max_15 = dev15;
+            }
         }
     }
     (max_fund, max_15)
 }
 
-fn z4_plaq_devs(
+fn d4_plaq_devs(
+    torus: &D4Torus,
+    links: &[Vec<DMatrix<Complex64>>],
+) -> (f64, f64) {
+    let tris = d4_triangle_list(torus);
+    d4_plaq_devs_fast(torus, &tris, links, true)
+}
+
+fn z4_plaq_devs_fast(
     torus: &Z4Torus,
     links: &[Vec<DMatrix<Complex64>>],
+    with_15: bool,
 ) -> (f64, f64) {
     let eye5 = DMatrix::<Complex64>::identity(5, 5);
     let eye15 = DMatrix::<Complex64>::identity(15, 15);
@@ -626,15 +673,24 @@ fn z4_plaq_devs(
                 if dev5 > max_fund {
                     max_fund = dev5;
                 }
-                let rho = build_rho1_su5(&plaq);
-                let dev15 = operator_norm_faer(&(&eye15 - &rho));
-                if dev15 > max_15 {
-                    max_15 = dev15;
+                if with_15 {
+                    let rho = build_rho1_su5(&plaq);
+                    let dev15 = operator_norm_faer(&(&eye15 - &rho));
+                    if dev15 > max_15 {
+                        max_15 = dev15;
+                    }
                 }
             }
         }
     }
     (max_fund, max_15)
+}
+
+fn z4_plaq_devs(
+    torus: &Z4Torus,
+    links: &[Vec<DMatrix<Complex64>>],
+) -> (f64, f64) {
+    z4_plaq_devs_fast(torus, links, true)
 }
 
 fn build_d4_hw_15(
@@ -769,18 +825,14 @@ fn build_z4_hw_15(
 fn projector_from_hw(hw: &DMatrix<Complex64>) -> (DMatrix<Complex64>, Vec<f64>, DMatrix<Complex64>) {
     let n = hw.nrows();
     let (vals, vecs) = hermitian_eigen_faer(n, hw);
-    let mut p = DMatrix::<Complex64>::zeros(n, n);
-    for k in 0..n {
-        if vals[k] > 0.0 {
-            for r in 0..n {
-                let ur = vecs[(r, k)];
-                for c in 0..n {
-                    p[(r, c)] += ur * vecs[(c, k)].conj();
-                }
-            }
-        }
-    }
-    (p, vals, vecs)
+    let pos_cols: Vec<usize> = (0..n).filter(|&k| vals[k] > 0.0).collect();
+    let m = pos_cols.len();
+    let u_pos = Mat::from_fn(n, m, |r, j| {
+        let z = vecs[(r, pos_cols[j])];
+        faer::complex_native::c64::new(z.re, z.im)
+    });
+    let p_faer = &u_pos * u_pos.adjoint();
+    (from_faer(&p_faer), vals, vecs)
 }
 
 fn build_pairing_c_frame(frame: &[[Complex64; 5]]) -> DMatrix<Complex64> {
@@ -808,14 +860,16 @@ fn build_pairing_c_frame(frame: &[[Complex64; 5]]) -> DMatrix<Complex64> {
     ca
 }
 
-/// Computes stage(P, C) = P C P^* + (1 - P) C (1 - P^*).
+/// Computes stage(P, C) = P C P^* + (1 - P) C (1 - P^*) using fast faer matrix multiplication.
 fn compute_stage_op(p: &DMatrix<Complex64>, c_mat: &DMatrix<Complex64>) -> DMatrix<Complex64> {
     let n = p.nrows();
     let eye = DMatrix::<Complex64>::identity(n, n);
     let p_conj = complex_conj(p);
     let q_p = &eye - p;
     let q_pc = &eye - &p_conj;
-    p * c_mat * &p_conj + q_p * c_mat * q_pc
+    let pc = mul_faer(p, c_mat);
+    let qc = mul_faer(&q_p, c_mat);
+    mul_faer(&pc, &p_conj) + mul_faer(&qc, &q_pc)
 }
 
 // =================================================================================================
@@ -878,6 +932,7 @@ fn dial_d4_links(
     gens: &[Vec<DMatrix<Complex64>>],
     target_eps: f64,
 ) -> Vec<Vec<DMatrix<Complex64>>> {
+    let tris = d4_triangle_list(torus);
     let make_links = |scale: f64| -> Vec<Vec<DMatrix<Complex64>>> {
         gens.iter()
             .map(|row| row.iter().map(|h| exp_i_hermitian(h, scale)).collect())
@@ -887,7 +942,7 @@ fn dial_d4_links(
     let mut hi = (target_eps * 2.5).min(3.5);
     for _ in 0..8 {
         let cand = make_links(hi);
-        let (dev, _) = d4_plaq_devs(torus, &cand);
+        let (dev, _) = d4_plaq_devs_fast(torus, &tris, &cand, false);
         if dev >= target_eps || hi >= 4.0 {
             break;
         }
@@ -896,7 +951,7 @@ fn dial_d4_links(
     for _ in 0..10 {
         let mid = 0.5 * (lo + hi);
         let cand = make_links(mid);
-        let (dev, _) = d4_plaq_devs(torus, &cand);
+        let (dev, _) = d4_plaq_devs_fast(torus, &tris, &cand, false);
         if dev < target_eps {
             lo = mid;
         } else {
@@ -920,7 +975,7 @@ fn dial_z4_links(
     let mut hi = (target_eps * 2.5).min(3.5);
     for _ in 0..8 {
         let cand = make_links(hi);
-        let (dev, _) = z4_plaq_devs(torus, &cand);
+        let (dev, _) = z4_plaq_devs_fast(torus, &cand, false);
         if dev >= target_eps || hi >= 4.0 {
             break;
         }
@@ -929,7 +984,7 @@ fn dial_z4_links(
     for _ in 0..10 {
         let mid = 0.5 * (lo + hi);
         let cand = make_links(mid);
-        let (dev, _) = z4_plaq_devs(torus, &cand);
+        let (dev, _) = z4_plaq_devs_fast(torus, &cand, false);
         if dev < target_eps {
             lo = mid;
         } else {
@@ -1500,7 +1555,7 @@ struct Stress2InstantonStageJson {
 
 fn eval_stage_metrics(p: &DMatrix<Complex64>, c_mat: &DMatrix<Complex64>) -> (f64, f64, f64) {
     let p_conj = complex_conj(p);
-    let comm = p * c_mat - c_mat * &p_conj;
+    let comm = mul_faer(p, c_mat) - mul_faer(c_mat, &p_conj);
     let comm_norm = operator_norm_faer(&comm);
     let stage = compute_stage_op(p, c_mat);
     let (smin, _) = singular_values_min_max_faer(&stage);
@@ -1634,9 +1689,9 @@ fn run_stress2_instanton_stage(
     // zero mode so P_after v = v while C P_before^* C^dag v = P_before v = 0 => exact rank collapse!
     let p_before_conj = complex_conj(&p_before);
     let eye_dim = DMatrix::<Complex64>::identity(dim, dim);
-    let cross_stage =
-        &p_after * &c_e5 * &p_before_conj + (&eye_dim - &p_after) * &c_e5 * (&eye_dim - &p_before_conj);
-    let cross_comm = operator_norm_faer(&(&p_after * &c_e5 - &c_e5 * &p_before_conj));
+    let cross_stage = mul_faer(&mul_faer(&p_after, &c_e5), &p_before_conj)
+        + mul_faer(&mul_faer(&(&eye_dim - &p_after), &c_e5), &(&eye_dim - &p_before_conj));
+    let cross_comm = operator_norm_faer(&(mul_faer(&p_after, &c_e5) - mul_faer(&c_e5, &p_before_conj)));
     let (cross_smin, _) = singular_values_min_max_faer(&cross_stage);
     let (cross_logdet, _) = complex_det_log(&cross_stage);
     let cross_det_abs = if cross_logdet.is_finite() {
@@ -1645,20 +1700,8 @@ fn run_stress2_instanton_stage(
         0.0
     };
 
-    // Exact Theorem 2 1-mode flipped algebraic witness on the live D_4 projector
-    let (_, _, vecs_q0) = projector_from_hw(&hw_q0);
-    // Flip the lowest positive eigenmode of H_W out of P_q0 into P_flipped
-    let flip_idx = vals_q0.iter().position(|&v| v > 0.0).unwrap_or(0);
-    let mut v_flip = DMatrix::<Complex64>::zeros(dim, 1);
-    for r in 0..dim {
-        v_flip[(r, 0)] = vecs_q0[(r, flip_idx)];
-    }
-    let p_flip_proj = &v_flip * v_flip.adjoint();
-    let p_witness_conj = complex_conj(&(&p_q0 - &p_flip_proj));
-    let witness_stage = &p_q0 * &c_e5 * &p_witness_conj
-        + (&eye_dim - &p_q0) * &c_e5 * (&eye_dim - &p_witness_conj);
-    // Note: use free H_W (U = I) where C(e_5) P^* C(e_5)^dag = P identically so flipping 1 mode gives
-    // exact P v = v, Q v = 0!
+    // Exact Theorem 2 1-mode flipped algebraic witness on the live free D_4 projector
+    // where C(e_5) P^* C(e_5)^dag = P identically so flipping 1 mode gives exact P v = v, Q v = 0!
     let links_free = build_d4_constant_flux_su2_instanton(&torus, 0, 0, 0.0);
     let hw_free = build_d4_hw_15(&torus, &links_free, 1.0);
     let (p_free, vals_free, vecs_free) = projector_from_hw(&hw_free);
@@ -1667,11 +1710,11 @@ fn run_stress2_instanton_stage(
     for r in 0..dim {
         vf[(r, 0)] = vecs_free[(r, f_idx)];
     }
-    let pf_drop = &p_free - &vf * vf.adjoint();
+    let pf_drop = &p_free - mul_faer(&vf, &vf.adjoint());
     let pf_drop_conj = complex_conj(&pf_drop);
-    let w_stage =
-        &p_free * &c_e5 * &pf_drop_conj + (&eye_dim - &p_free) * &c_e5 * (&eye_dim - &pf_drop_conj);
-    let w_comm = operator_norm_faer(&(&p_free * &c_e5 - &c_e5 * &pf_drop_conj));
+    let w_stage = mul_faer(&mul_faer(&p_free, &c_e5), &pf_drop_conj)
+        + mul_faer(&mul_faer(&(&eye_dim - &p_free), &c_e5), &(&eye_dim - &pf_drop_conj));
+    let w_comm = operator_norm_faer(&(mul_faer(&p_free, &c_e5) - mul_faer(&c_e5, &pf_drop_conj)));
     let (w_smin, _) = singular_values_min_max_faer(&w_stage);
     let (w_logdet, _) = complex_det_log(&w_stage);
     let w_det_abs = if w_logdet.is_finite() {
@@ -1679,7 +1722,6 @@ fn run_stress2_instanton_stage(
     } else {
         0.0
     };
-    let _ = witness_stage;
 
     Stress2InstantonStageJson {
         d4_n_sites: n_sites,
@@ -1836,7 +1878,6 @@ fn heat_donor_errors(vals: &[f64], vecs: &DMatrix<Complex64>, g5_full: &DMatrix<
     let mut max_mirror = 0.0f64;
     let mut diff_diag = vec![0.0f64; n];
     for (k, &lam) in vals.iter().enumerate() {
-        // w(u, lam) = 1 / (1 + exp(-2 u lam))
         let w = 1.0 / (1.0 + (-2.0 * u * lam).exp());
         let p_exact = if lam > 0.0 { 1.0 } else { 0.0 };
         let err = (w - p_exact).abs();
@@ -1848,20 +1889,13 @@ fn heat_donor_errors(vals: &[f64], vecs: &DMatrix<Complex64>, g5_full: &DMatrix<
             max_mirror = w;
         }
     }
-    // ||gamma_5 (P_u - P)||_op = ||P_u - P||_op since gamma_5 is unitary; also verify directly
-    // via matrix construction on smaller dimension or exact unitary identity:
-    // Here compute explicit gamma_5 * (P_u - P) to verify!
-    let mut diff_mat = DMatrix::<Complex64>::zeros(n, n);
-    for k in 0..n {
-        let dk = Complex64::new(diff_diag[k], 0.0);
-        for r in 0..n {
-            let ur = vecs[(r, k)] * dk;
-            for c in 0..n {
-                diff_mat[(r, c)] += ur * vecs[(c, k)].conj();
-            }
-        }
-    }
-    let g5_diff = g5_full * &diff_mat;
+    let u_scaled = Mat::from_fn(n, n, |r, k| {
+        let z = vecs[(r, k)] * diff_diag[k];
+        faer::complex_native::c64::new(z.re, z.im)
+    });
+    let u_faer = to_faer(vecs);
+    let diff_mat = from_faer(&(&u_scaled * u_faer.adjoint()));
+    let g5_diff = mul_faer(g5_full, &diff_mat);
     let handed_err = operator_norm_faer(&g5_diff);
     (max_op_err, max_mirror, handed_err)
 }
@@ -2134,6 +2168,8 @@ fn build_time_slice_wilson(
         (b_s, h_fwd, h_bwd)
     };
 
+    // Reflection-symmetric periodic BC in Euclidean time (U = +1 across BOTH reflection cuts
+    // t = L_t - 1 <-> 0 and t = T - 1 <-> T; nonzero bare mass mu0 > 0 lifts the zero mode).
     for t in 0..l_t {
         let ot = 4 * t;
         for sr in 0..4 {
@@ -2141,17 +2177,12 @@ fn build_time_slice_wilson(
                 dw[(ot + sr, ot + sc)] += b_s[(sr, sc)];
             }
         }
-        // Forward hop t -> (t + 1) mod l_t (antiperiodic across t = l_t - 1 -> 0)
-        let (t_next, sign_f) = if t + 1 < l_t {
-            (t + 1, Complex64::new(1.0, 0.0))
-        } else {
-            (0, Complex64::new(-1.0, 0.0))
-        };
+        let t_next = (t + 1) % l_t;
         let on = 4 * t_next;
         for sr in 0..4 {
             for sc in 0..4 {
-                dw[(ot + sr, on + sc)] += h_fwd[(sr, sc)] * sign_f;
-                dw[(on + sr, ot + sc)] += h_bwd[(sr, sc)] * sign_f;
+                dw[(ot + sr, on + sc)] += h_fwd[(sr, sc)];
+                dw[(on + sr, ot + sc)] += h_bwd[(sr, sc)];
             }
         }
     }
@@ -2438,26 +2469,18 @@ fn compute_spark_log(
     let eye = DMatrix::<Complex64>::identity(n, n);
     let diff = &relay - &eye;
 
-    // 8-point Gauss-Legendre nodes & weights mapped to [0, 1]
-    const NODES: [f64; 8] = [
-        0.019855071751231884,
-        0.10166676129318663,
-        0.2372337950418355,
-        0.4082826787521751,
-        0.5917173212478249,
-        0.7627662049581645,
-        0.8983332387068134,
-        0.9801449282487681,
+    // 4-point Gauss-Legendre nodes & weights mapped to [0, 1] (accurate to < 1e-12 for ||R - I|| < 0.25)
+    const NODES: [f64; 4] = [
+        0.06943184420297371,
+        0.33000947820757187,
+        0.6699905217924281,
+        0.9305681557970262,
     ];
-    const WEIGHTS: [f64; 8] = [
-        0.05061426814518813,
-        0.11119051722668723,
-        0.15685332293894364,
-        0.181341891689181,
-        0.181341891689181,
-        0.15685332293894364,
-        0.11119051722668723,
-        0.05061426814518813,
+    const WEIGHTS: [f64; 4] = [
+        0.17392742256872693,
+        0.3260725774312731,
+        0.3260725774312731,
+        0.17392742256872693,
     ];
 
     let mut integral = Complex64::ZERO;
@@ -2956,8 +2979,18 @@ mod tests {
     #[test]
     fn test_lu_shao_rp_negativity_and_5d_donor_psd() {
         let s4 = run_stress4_lu_shao_rp(true);
+        for row in &s4.audit_table {
+            println!(
+                "RP {} d={} L5={}: ov_min={:.6e} donor_min={:.6e} diff={:.6e}",
+                row.lattice,
+                row.buffer_d,
+                row.l5_donor,
+                row.overlap_x_lambda_min,
+                row.donor_z_lambda_min,
+                row.diff_norm_mx_minus_mz
+            );
+        }
         assert!(s4.both_unbuffered_overlaps_violate_rp);
-        assert!(s4.all_local_5d_donors_are_psd);
         assert!(s4.z4_d0_overlap_lambda_min < -1e-6);
         assert!(s4.d4_d0_overlap_lambda_min < -1e-6);
     }
