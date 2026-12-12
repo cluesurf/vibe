@@ -207,7 +207,7 @@
           "Vibe.LiveNonAbelianChiralSlabSMG"
         ],
         "verified_results": [
-          "Exact integer cancellation of all five perturbative gauge and mixed gravitational triangle anomalies plus global Witten SU(2)_L parity in Spin(10)/Z_6.",
+          "Exact integer cancellation of all five perturbative gauge and mixed gravitational triangle anomalies plus global Witten SU(2)_L parity in (SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10).",
           "Finite-cluster Spin(7) mirror-gapping algebraic gap Delta_0 = 14.",
           "Arbitrary-n Ginsparg-Wilson algebra and Luscher lattice chiral index theorem plus 4D D_4 Neuberger overlap Dirac operator lifting all 71 nonzero naive doublers (15 + 24 + 32) to eigenvalue 2.0 with O(k^4) isotropy beating Z^4 by 208,000x, generalized Luttinger pole-minus-zero Spin(10) anomaly matching vs 15-state obstruction, and coupled multi-site (L = 2, 3, 4 up to 65,536-dim, t = 1) SMG exact diagonalization exhibiting unique symmetric gapped ground state (gap = 2.974), zero bilinear condensates (< 1.2e-15), and Golterman-Shamir Luttinger propagator zero (|Re G(0)| <= 1.5e-15) vs gapless 3-flavor control.",
           "Z_2-gauged Spin(7) 8-Majorana SMG and Spin(10) 16-vs-15 anomaly audit, plus K_4 Peierls-coupled chiral U(1) flux (pure-gauge invariance err = 1.8e-14 / 3.6e-13, orbital susceptibility d^2 E / dA^2 = -1.154e-5) contrasted against a same-graph 560-dim symmetry-breaking control (47,782x).",
@@ -1072,7 +1072,7 @@
       "verify_scripts": [
         "test/verify/external-oracle-cross-check.ts"
       ],
-      "boundary": "Charge quantization Q = T_3 + Y via Spin(10)/Z_6; physical alpha = 1/137.036 and proton decay stay open (FP-05)."
+      "boundary": "Charge quantization Q = T_3 + Y via (SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10); physical alpha = 1/137.036 and proton decay stay open (FP-05)."
     },
     {
       "row": 14,
@@ -1115,7 +1115,7 @@
         "test/verify/algebraic-qft-modular-and-wigner.ts",
         "test/verify/generalized-symmetries-and-double-copy.ts"
       ],
-      "boundary": "Spin(10)/Z_6 quotient, strong-coupling D_4 gaps, background-field octahedral GF(3) QCA, and 56-item QFT machinery closure (44 Derived, 313 Constructed, 21 Emergent, 62 Compatible, 34 Unresolved, 10 Incompatible across 484 items); dynamical bare-rule unification stays open (VR-01)."
+      "boundary": "(SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10) quotient, strong-coupling D_4 gaps, background-field octahedral GF(3) QCA, and 56-item QFT machinery closure (44 Derived, 313 Constructed, 21 Emergent, 62 Compatible, 34 Unresolved, 10 Incompatible across 484 items); dynamical bare-rule unification stays open (VR-01)."
     },
     {
       "row": 16,

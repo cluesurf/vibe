@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,855` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,865` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3095,7 +3095,25 @@ private def manifest_D4SolitonLorentzAndTypicalityNoGo : List Unit := [
   checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_verified_certificates_and_tier_c_boundary)
 ]
 
-/-- Complete `1,855`-theorem manifest aggregator summing ALL `306` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CuspSurfaceResolventAndLorentzCone` (5 headline theorems). -/
+private def manifest_CuspSurfaceResolventAndLorentzCone : List Unit := [
+  checkHeadline (@Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_coxeter_retraction_one_particle_cusp_lock),
+  checkHeadline (@Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_individual_line_parity_and_3n_pair_ceiling),
+  checkHeadline (@Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_universal_turning_coin_leakage_bound),
+  checkHeadline (@Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_schur_compressed_resolvent_identity),
+  checkHeadline (@Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_two_species_generalized_lorentz_cone)
+]
+
+/-- `Vibe.D4YangMillsMeasureToGapProvenance` (5 headline theorems). -/
+private def manifest_D4YangMillsMeasureToGapProvenance : List Unit := [
+  checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_d4_block_boundary_incidence_and_dropped_coupling_control),
+  checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_measure_to_matrix_dobrushin_gap_chain),
+  checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_spin10_center_z4_and_faithful_sm_quotient),
+  checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions),
+  checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall)
+]
+
+/-- Complete `1,865`-theorem manifest aggregator summing ALL `308` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3402,4 +3420,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4ReversibleFDTDAndRTM.length +
   manifest_HyperbolicQLDPCThresholdBounds.length +
   manifest_ChiralSU5D4AuditAndObstructions.length +
-  manifest_D4SolitonLorentzAndTypicalityNoGo.length
+  manifest_D4SolitonLorentzAndTypicalityNoGo.length +
+  manifest_CuspSurfaceResolventAndLorentzCone.length +
+  manifest_D4YangMillsMeasureToGapProvenance.length

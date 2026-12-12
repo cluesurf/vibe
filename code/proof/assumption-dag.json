@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 335,
-  "leanModuleCount": 249,
-  "theoremCount": 1855,
+  "moduleCount": 337,
+  "leanModuleCount": 251,
+  "theoremCount": 1865,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 166,
+    "frontier_boundary": 168,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 799,
+    "frontier_boundary": 809,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -142,6 +142,7 @@
     "Vibe.CurvedOverlapAndSU3UnifiedQCA",
     "Vibe.CurvedOverlapGravityAndDelta3EPRL",
     "Vibe.CuspGrowth",
+    "Vibe.CuspSurfaceResolventAndLorentzCone",
     "Vibe.CyclotomicBornSubgroupAndEinselection3434",
     "Vibe.CyclotomicBoundStatesAndCompactonThreshold",
     "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
@@ -164,6 +165,7 @@
     "Vibe.D4SuperlogBalabanExistenceAndChessboardRP",
     "Vibe.D4TomboulisCenterVortex",
     "Vibe.D4YangMillsMassGapAnd24CellGauge",
+    "Vibe.D4YangMillsMeasureToGapProvenance",
     "Vibe.DarkMatterUVClosureAndWarpCC",
     "Vibe.DehnFillingSystoleAndSU3Margin",
     "Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit",
@@ -3140,6 +3142,22 @@
       ]
     },
     {
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "file": "Vibe/CuspSurfaceResolventAndLorentzCone.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.CyclotomicBornSubgroupAndEinselection3434",
       "file": "Vibe/CyclotomicBornSubgroupAndEinselection3434.lean",
       "isLeanModule": false,
@@ -3674,6 +3692,33 @@
         "Vibe.StandardModelMathlib",
         "Vibe.Tone",
         "Vibe.YMSymanzikMC"
+      ]
+    },
+    {
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "file": "Vibe/D4YangMillsMeasureToGapProvenance.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 3,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Spin10",
+        "Vibe.ChiralSU5D4AuditAndObstructions",
+        "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10",
+        "Vibe.ChiralSU5D4AuditAndObstructions",
+        "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
       ]
     },
     {
