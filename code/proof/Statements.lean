@@ -3177,7 +3177,19 @@ private def manifest_NetworksOfMindAndCapabilityDynamics : List Unit := [
   checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary)
 ]
 
-/-- Complete `1,905`-theorem manifest aggregator summing ALL `314` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ExperientialCodingAndWisdomTree` (8 headline theorems). -/
+private def manifest_ExperientialCodingAndWisdomTree : List Unit := [
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_six_trit_seed_expansion_invertible_and_distance_32),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_twenty_four_slot_dipole_code_charge_zero_bank_recovery_and_distance_6),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_three_mechanism_causal_intervention_separation),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_reversible_ternary_write_uncompute_and_provenance_separation),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_label_permutation_equivariance_and_grounding_necessity),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_two_cue_context_disambiguation_and_condition_sensitive_wisdom),
+  checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_classical_code_vs_physical_persistence_scope_boundary)
+]
+
+/-- Complete `1,913`-theorem manifest aggregator summing ALL `315` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3492,4 +3504,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_RelationalExperienceGeometry.length +
   manifest_HigherConsciousnessIntegration.length +
   manifest_NestedSelvesAndHierarchicalAgency.length +
-  manifest_NetworksOfMindAndCapabilityDynamics.length
+  manifest_NetworksOfMindAndCapabilityDynamics.length +
+  manifest_ExperientialCodingAndWisdomTree.length
