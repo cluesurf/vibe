@@ -57,14 +57,14 @@ Key structural takeaways:
 
 Theorem 4 (`thm_hpod_prime_scale_hierarchy_irrational_rotations`) constructs explicit blocking matrices `L_{q_p}` for `p in {5, 7, 11, 13, 17}` and proves via an exact mod-`p` power recurrence (`c_n = a d_n mod p`, `d_{n+1} = 4 a^2 d_n mod p`) that every normalized `SO(4)` rotation `R_p = (1 / sqrt(p)) L_{q_p}` has strictly infinite order (`R_p^k != I_4` for all `k >= 1`), with `cos(2 theta_p) in {-3/5, -5/7, -9/11, -5/13, -15/17}` outside the Niven rational-angle set `{-1, -1/2, 0, 1/2, 1}`.
 
-Study 2 constructs exact Voronoi minimum-norm fundamental-domain blocks `B_p` on `D_4 / q_p D_4` for `p in {5, 7, 11, 13}` and compares coarse-Laplacian isotropy and Brillouin-zone (BZ) aliasing against hypercubic `Z^4` blocking (`L = 2, 3, 4`):
+Study 2 constructs exact Voronoi minimum-norm fundamental-domain blocks `B_p` on `D_4 / q_p D_4` for `p in {5, 7, 11, 13}` and compares coarse-Laplacian isotropy and Brillouin-zone (BZ) aliasing against hypercubic `Z^4` blocking (`L = 2, 3, 4`). Because `L_{q_p} = sqrt(p) R_p` rotates `D_4` by `R_p in SO(4)`, every `D_4` probe direction is rotated by `R_p` so both `D_4` and `Z^4` are evaluated symmetrically on their exact lattice symmetry extrema across all 10 unit probe directions:
 
 | Lattice / Scale | Block Size | Voronoi Shell Histogram (`|x|^2: count`) | Tie Cosets | BZ Alias Max (`|k_c|=0.25`) | Coarse Anisotropy (`|k_c|=0.50`) |
 | --- | ---: | --- | ---: | ---: | ---: |
-| `D_4`, `p = 5` (`sqrt(5)`) | 25 | `{0: 1, 2: 24}` | 0 | `2.609e-2` | `4.895e-5` |
-| `D_4`, `p = 7` (`sqrt(7)`) | 49 | `{0: 1, 2: 24, 4: 24}` | 0 | `2.786e-2` | `4.854e-5` |
-| `D_4`, `p = 11` (`sqrt(11)`) | 121 | `{0: 1, 2: 24, 4: 24, 6: 72}` | 24 | `2.272e-2` | `2.162e-5` |
-| `D_4`, `p = 13` (`sqrt(13)`) | 169 | `{0: 1, 2: 24, 4: 24, 6: 96, 8: 24}` | 0 | `2.215e-2` | `6.144e-5` |
+| `D_4`, `p = 5` (`sqrt(5)`) | 25 | `{0: 1, 2: 24}` | 0 | `3.263e-2` | `8.726e-5` |
+| `D_4`, `p = 7` (`sqrt(7)`) | 49 | `{0: 1, 2: 24, 4: 24}` | 0 | `2.860e-2` | `8.726e-5` |
+| `D_4`, `p = 11` (`sqrt(11)`) | 121 | `{0: 1, 2: 24, 4: 24, 6: 72}` | 24 | `2.540e-2` | `8.726e-5` |
+| `D_4`, `p = 13` (`sqrt(13)`) | 169 | `{0: 1, 2: 24, 4: 24, 6: 96, 8: 24}` | 0 | `2.847e-2` | `8.726e-5` |
 | `Z^4`, `L = 2` | 16 | hypercube `2^4` | - | `6.246e-2` | `1.564e-2` |
 | `Z^4`, `L = 3` | 81 | hypercube `3^4` | - | `4.921e-2` | `1.564e-2` |
 | `Z^4`, `L = 4` | 256 | hypercube `4^4` | - | `4.552e-2` | `1.564e-2` |
@@ -72,7 +72,7 @@ Study 2 constructs exact Voronoi minimum-norm fundamental-domain blocks `B_p` on
 Findings from Study 2:
 
 - Every Voronoi minimum-norm shell across `p in {5, 7, 11, 13}` is strictly `2T`-invariant. At `p = 5, 7, 13`, all Voronoi representatives are strictly unique (`0` tie cosets). At `p = 11`, `24` boundary cosets at `|x|^2 = 6` exhibit exact multi-vector ties, handled by symmetric equal-weight Voronoi quadrature.
-- At matched coarse momentum `|k_c| = 0.50`, `D_4` inclined blocking suppresses rotational anisotropy by `319.5x` relative to `Z^4` (`4.895e-5` vs `1.564e-2` at `p = 5`) because `D_4` eliminates `O(a^2)` anisotropy and leaves only `O(a^4)`.
+- Under `R_p`-aligned symmetry probes, coarse `D_4` anisotropy is strictly isometric across all primes (`5.432e-6` at `|k_c| = 0.25`, `8.726e-5` at `|k_c| = 0.50`, `1.418e-3` at `|k_c| = 1.00`), suppressing rotational anisotropy relative to `Z^4` by `719.3x` at `|k_c| = 0.25`, `179.3x` at `|k_c| = 0.50`, and `44.3x` at `|k_c| = 1.00` because `D_4` eliminates `O(a^2)` anisotropy and leaves only `O(a^4)`.
 - At fixed fine momentum, coarse UV dispersion error scales monotonically with `p`, making `p = 5` (`sqrt(5) = 2.236`) the tightest-resolution prime blocking step.
 
 ## 5. Conflict-Free Parallel Schedules and `2T`-Symmetric Quotient Codes
@@ -81,11 +81,11 @@ Study 3 verifies parallel update schedules and `2T`-equivariant classical/quantu
 
 - **Distance-2 Conflict-Free Schedules**: Since every nonzero vector in `q_p D_4` has squared norm `>= 2p` while any sum of two `D_4` roots `r_1 + r_2 != 0` has squared norm `<= 8`, every `p >= 5` yields a zero-collision distance-2 schedule (`p = 5, 7, 11, 13` all show `0` distance-1 and `0` distance-2 collisions). Both `p = 2` (`168` distance-2 collisions) and `p = 3` (`48` distance-2 collisions) fail. Thus `p = 5` achieves the sharp minimum of `25` colors (`1` center plus `24` neighbors).
 - **`2T`-Symmetric Quotient Codes**: For all `p in {5, 7, 11, 13}`, both the 24-regular Cayley adjacency operator `A_p` on `D_4 / q_p D_4` and the `m_p x (p^2 - 1)` `2T`-orbit indicator matrix `H_orb` commute with all 24 right-`2T` permutations to exact `0.0` residual (`< 1e-15`). Because every free orbit has size `24` (divisible by both `2` and `3`), `H_orb H_orb^T = 0` over both `GF(2)` and `GF(3)`, producing self-orthogonal CSS codes `[[24, 22, 2]]` (`p = 5`), `[[48, 44, 2]]` (`p = 7`), `[[120, 110, 2]]` (`p = 11`), and `[[168, 154, 2]]` (`p = 13`) of rate `11/12`.
-- **Candid Code-Scaling Assessment**: These flat-quotient `2T`-orbit CSS codes have exact constant distance `d = 2` (any two distinct sites inside one 24-site orbit support a weight-2 logical operator) and do **not** provide asymptotically growing qLDPC distance `d = Omega(n^alpha)`. Similarly, the Cayley matrices `A_p` have high `GF(2)`/`GF(3)` ranks (`24/24` at `p = 5, 7`, `120/120` at `p = 11`, `72/168` at `p = 13`) and are not self-orthogonal over `GF(2)` or `GF(3)`. Their genuine engineering value lies in finite conflict-free schedules and `2T`-equivariant flat-lattice testbeds, whereas growing-distance qLDPC codes require curved hyperbolic `{3,4,3,4}` congruence quotients.
+- **Candid Code-Scaling Assessment**: These flat-quotient `2T`-orbit CSS codes have algorithmically verified exact constant distance `d = 2` (every column has weight `1` so `d >= 2`, while any two sites inside one size-24 orbit form a verified weight-2 codeword in `ker(H_orb) \ row(H_orb)` over both `GF(2)` and `GF(3)`) and do **not** provide asymptotically growing qLDPC distance `d = Omega(n^alpha)`. Similarly, the Cayley matrices `A_p` have `GF(2)` and `GF(3)` ranks of `24` and `24` out of `25` (`p = 5`), `24` and `24` out of `49` (`p = 7`), `120` and `120` out of `121` (`p = 11`), and `72` over `GF(2)` vs `168` over `GF(3)` out of `169` (`p = 13`), and are not self-orthogonal over `GF(2)` or `GF(3)`. Their genuine engineering value lies in finite conflict-free schedules and `2T`-equivariant flat-lattice testbeds, whereas growing-distance qLDPC codes require curved hyperbolic `{3,4,3,4}` congruence quotients.
 
 ## 6. Anti-Numerology Scope and Candid Open Boundaries
 
 Theorem 5 (`thm_hpod_anti_numerology_scope_and_hyperbolic_boundary`) formalizes two strict epistemic guardrails:
 
-1. **Zero Numerology**: The congruence `24 | (m^2 - 1)` is elementary arithmetic for every integer coprime to `6` (`m = 25, 35, 49, 55, 65, 77` all satisfy it with quotients `26, 51, 100, 126, 176, 247`), and composites `m = 25, 35` admit the exact same strictly free `2T` action. Divisibility by `24` alone does not force a 24-cell universe. The concrete geometric payoff of `D_4` Hurwitz blocking is specific and measurable: unification of the optimal 25-coloring with norm-5 inclined blocking, infinite-order irrational `SO(4)` frame rotation, and `>300x` coarse-Laplacian `O(a^4)` isotropy suppression over `Z^4`.
+1. **Zero Numerology**: The congruence `24 | (m^2 - 1)` is elementary arithmetic for every integer coprime to `6` (`m = 25, 35, 49, 55, 65, 77` all satisfy it with quotients `26, 51, 100, 126, 176, 247`), and composites `m = 25, 35` admit the exact same strictly free `2T` action. Divisibility by `24` alone does not force a 24-cell universe. The concrete geometric payoff of `D_4` Hurwitz blocking is specific and measurable: unification of the optimal 25-coloring with norm-5 inclined blocking, infinite-order irrational `SO(4)` frame rotation, and `179.3x` coarse-Laplacian `O(a^4)` isotropy suppression over `Z^4` at `|k_c| = 0.50` (`719.3x` at `|k_c| = 0.25`).
 2. **Open Hyperbolic Boundary (Tier C)**: All prime-norm Hurwitz blocking theorems proved here live on flat Euclidean `D_4`, where block volume scales polynomially as `p^2` (`25, 49, 121, 169`). On the curved 4D `{3,4,3,4}` hyperbolic honeycomb, outward shells grow exponentially (`>= 18^D`, already exceeding `p^2` at `D = 2` for `p <= 17`). Lifting flat `D_4` Hurwitz prime-norm blocking to curved `{3,4,3,4}` remains candidly open.

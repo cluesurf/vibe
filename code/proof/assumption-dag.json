@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 335,
-  "leanModuleCount": 249,
-  "theoremCount": 1855,
+  "moduleCount": 336,
+  "leanModuleCount": 250,
+  "theoremCount": 1860,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 166,
+    "frontier_boundary": 167,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 799,
+    "frontier_boundary": 804,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -212,6 +212,7 @@
     "Vibe.HolographicMERAAndBetheSystolicD4",
     "Vibe.HolographicMERARGCompiler",
     "Vibe.HurwitzCompositionAlgebra",
+    "Vibe.HurwitzPrimeOrbitDecomposition",
     "Vibe.HuskConfinementAnd4p1DLocalization",
     "Vibe.HyperOptimizedTernaryQuantumAlgorithms",
     "Vibe.HyperbolicBoundStatesAndSpin1Obstruction",
@@ -5233,6 +5234,40 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.HurwitzPrimeOrbitDecomposition",
+      "file": "Vibe/HurwitzPrimeOrbitDecomposition.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 6,
+      "directVibeImports": [
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
+        "Vibe.NoncyclicLorentzChromaticOdometer"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.AsynchronousCovariantQCABounds",
+        "Vibe.Base.BinaryTetrahedral",
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Q8",
+        "Vibe.CovariantMultiloopLorentzProtection",
+        "Vibe.CoxeterTransport",
+        "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
+        "Vibe.Geometry",
+        "Vibe.LocalNegativeCorrelationLorentz",
+        "Vibe.NoncyclicLorentzChromaticOdometer",
+        "Vibe.UnitaryLocalLorentzBalancing"
+      ]
     },
     {
       "module": "Vibe.HuskConfinementAnd4p1DLocalization",

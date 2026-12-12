@@ -243,12 +243,26 @@ status:
       comparator_config: "task/comparator/TierAFlagships.json"
     - description: >-
         Exact unification ker(h) = M_{q_5} D_4 equating the distance-2 25-coloring with norm-5
-        Hurwitz blocking on D_4, plus Bezout strictly free 2T-orbit decomposition for gcd(N(q), 6) = 1.
+        Hurwitz inclined blocking on D_4 and proving the 25 = 1 + 24 bijection of {0} U D_4_roots
+        onto ZMod 5 x ZMod 5.
       declaration: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking"
       file: "code/proof/Vibe/HurwitzPrimeOrbitDecomposition.lean"
       sorry_count: 0
       axioms:
         - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 23-element Hurwitz unit difference-norm census {1: 8, 2: 6, 3: 8, 4: 1} and Bezout
+        strictly free right 2T-orbit action on (H / q H) \ {0} and (D_4 / q D_4) \ {0} whenever
+        gcd(N(q), 6) = 1.
+      declaration: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action"
+      file: "code/proof/Vibe/HurwitzPrimeOrbitDecomposition.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
 
@@ -351,7 +365,11 @@ alignment:
       lean: "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
       module: "Vibe.D4SolitonLorentzAndTypicalityNoGo"
       status: "proved"
-    - source: "Hurwitz Prime-Norm Quotient 25-Coloring Unification and Free 2T Orbits"
+    - source: "Hurwitz Norm-5 Blocking and Distance-2 25-Coloring Quotient Unification"
       lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking"
+      module: "Vibe.HurwitzPrimeOrbitDecomposition"
+      status: "proved"
+    - source: "Hurwitz Unit Difference-Norm Census and Bezout Free 2T-Orbit Action"
+      lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action"
       module: "Vibe.HurwitzPrimeOrbitDecomposition"
       status: "proved"

@@ -83,6 +83,7 @@ private theorem color25ZMod_eq_zero_iff (x : Fin 4 → ℤ) :
       (5 : ℤ) ∣ (x 0 + 2 * x 1) ∧ (5 : ℤ) ∣ (x 2 + 2 * x 3) := by
   unfold color25ZMod
   rw [Prod.mk.injEq, ZMod.intCast_zmod_eq_zero_iff_dvd, ZMod.intCast_zmod_eq_zero_iff_dvd]
+  norm_cast
 
 private theorem nlcoD4Color25_eq_zero_iff (x : Fin 4 → ℤ) :
     nlcoD4Color25 x = ((0 : Fin 5), (0 : Fin 5)) ↔ color25ZMod x = (0, 0) := by
@@ -140,11 +141,11 @@ theorem thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking :
     have h0 : matQ5.mulVec x 0 = x 0 - 2 * x 1 := by
       simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]; ring
     have h1 : matQ5.mulVec x 1 = 2 * x 0 + x 1 := by
-      simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]; ring
+      simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
     have h2 : matQ5.mulVec x 2 = x 2 - 2 * x 3 := by
       simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]; ring
     have h3 : matQ5.mulVec x 3 = 2 * x 2 + x 3 := by
-      simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]; ring
+      simp [matQ5, blockRotZ, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
     constructor
     · unfold isD4Vec at hx ⊢
       rw [h0, h1, h2, h3]
@@ -210,6 +211,7 @@ private theorem isHurwitzInt_decomp {x : Quat2} (hx : isHurwitzInt x) :
   | mk a b c d =>
     unfold isHurwitzInt at hx
     rcases hx with ⟨hab, hbc, hcd⟩
+    dsimp only at hab hbc hcd
     refine ⟨a / 2, b / 2, c / 2, d / 2, a % 2, by omega, ?_⟩
     simp only [Quat2.mk.injEq]
     exact ⟨by omega, by omega, by omega, by omega⟩
@@ -221,6 +223,7 @@ private theorem isD4Quat2_decomp {x : Quat2} (hx : isD4Quat2 x) :
   | mk a b c d =>
     unfold isD4Quat2 at hx
     rcases hx with ⟨ha, hb, hc, hd, hs⟩
+    dsimp only at ha hb hc hd hs
     refine ⟨a / 2, b / 2, c / 2, d / 2, by omega, ?_⟩
     simp only [Quat2.mk.injEq]
     exact ⟨by omega, by omega, by omega, by omega⟩
@@ -232,28 +235,47 @@ private theorem isD4Quat2_imp_hurwitz {x : Quat2} (hx : isD4Quat2 x) : isHurwitz
 
 private theorem isHurwitzInt_add {x y : Quat2} (hx : isHurwitzInt x) (hy : isHurwitzInt y) :
     isHurwitzInt (quat2Add x y) := by
-  unfold isHurwitzInt quat2Add at hx hy ⊢
+  cases x
+  cases y
+  simp only [isHurwitzInt, quat2Add] at hx hy ⊢
   omega
 
 private theorem isHurwitzInt_sub {x y : Quat2} (hx : isHurwitzInt x) (hy : isHurwitzInt y) :
     isHurwitzInt (quat2Sub x y) := by
-  unfold isHurwitzInt quat2Sub at hx hy ⊢
+  cases x
+  cases y
+  simp only [isHurwitzInt, quat2Sub] at hx hy ⊢
   omega
 
 private theorem isHurwitzInt_scale (k : ℤ) {x : Quat2} (hx : isHurwitzInt x) :
     isHurwitzInt (quat2Scale k x) := by
   rcases isHurwitzInt_decomp hx with ⟨r0, r1, r2, r3, p, hp, rfl⟩
-  unfold isHurwitzInt quat2Scale
-  rcases hp with rfl | rfl <;> exact ⟨by omega, by omega, by omega⟩
+  simp only [isHurwitzInt, quat2Scale]
+  rcases hp with rfl | rfl
+  · have h0 : k * (2 * r0 + 0) = 2 * (k * r0) := by ring
+    have h1 : k * (2 * r1 + 0) = 2 * (k * r1) := by ring
+    have h2 : k * (2 * r2 + 0) = 2 * (k * r2) := by ring
+    have h3 : k * (2 * r3 + 0) = 2 * (k * r3) := by ring
+    rw [h0, h1, h2, h3]
+    exact ⟨by omega, by omega, by omega⟩
+  · have h0 : k * (2 * r0 + 1) = 2 * (k * r0) + k := by ring
+    have h1 : k * (2 * r1 + 1) = 2 * (k * r1) + k := by ring
+    have h2 : k * (2 * r2 + 1) = 2 * (k * r2) + k := by ring
+    have h3 : k * (2 * r3 + 1) = 2 * (k * r3) + k := by ring
+    rw [h0, h1, h2, h3]
+    exact ⟨by omega, by omega, by omega⟩
 
 private theorem isHurwitzInt_conj {x : Quat2} (hx : isHurwitzInt x) :
     isHurwitzInt (quat2Conj x) := by
-  unfold isHurwitzInt quat2Conj at hx ⊢
+  cases x
+  simp only [isHurwitzInt, quat2Conj] at hx ⊢
   omega
 
 private theorem isD4Quat2_add {x y : Quat2} (hx : isD4Quat2 x) (hy : isD4Quat2 y) :
     isD4Quat2 (quat2Add x y) := by
-  unfold isD4Quat2 quat2Add at hx hy ⊢
+  cases x
+  cases y
+  simp only [isD4Quat2, quat2Add] at hx hy ⊢
   omega
 
 private theorem isD4Quat2_scale (k : ℤ) {x : Quat2} (hx : isD4Quat2 x) :
@@ -274,7 +296,7 @@ private theorem isD4Quat2_scale (k : ℤ) {x : Quat2} (hx : isD4Quat2 x) :
     rw [hm4]
     omega
   rw [hsum]
-  exact ⟨by rw [h1]; omega, by rw [h2]; omega, by rw [h3]; omega, by rw [h4]; omega, hs4⟩
+  exact ⟨by rw [h1]; simp, by rw [h2]; simp, by rw [h3]; simp, by rw [h4]; simp, hs4⟩
 
 private theorem quat2RawMul_even_of_hurwitz {x y : Quat2}
     (hx : isHurwitzInt x) (hy : isHurwitzInt y) :
@@ -491,6 +513,7 @@ private theorem quat2Mul_assoc_hurwitz {x y z : Quat2}
       r = ⟨2 * (r.a / 2), 2 * (r.b / 2), 2 * (r.c / 2), 2 * (r.d / 2)⟩ := by
     intro r ⟨h1, h2, h3, h4⟩
     cases r
+    dsimp only at h1 h2 h3 h4 ⊢
     simp only [Quat2.mk.injEq]
     exact ⟨by omega, by omega, by omega, by omega⟩
   have hD1 : quat2RawMul x y =
@@ -521,8 +544,15 @@ private theorem quat2Mul_assoc_hurwitz {x y z : Quat2}
   simp only [Quat2.mk.injEq] at hRawAssoc
   rcases hRawAssoc with ⟨ha, hb, hc, hd⟩
   unfold quat2Mul
+  dsimp only
   simp only [Quat2.mk.injEq]
-  exact ⟨by omega, by omega, by omega, by omega⟩
+  have h2ne : (2 : ℤ) ≠ 0 := by decide
+  exact ⟨
+    congrArg (· / 2) (mul_left_cancel₀ h2ne ha),
+    congrArg (· / 2) (mul_left_cancel₀ h2ne hb),
+    congrArg (· / 2) (mul_left_cancel₀ h2ne hc),
+    congrArg (· / 2) (mul_left_cancel₀ h2ne hd)
+  ⟩
 
 private theorem quat2Mul_conj_right {x : Quat2} (hx : isHurwitzInt x) :
     quat2Mul x (quat2Conj x) = quat2Scale (hurwitzNorm x) quat2One := by
@@ -548,8 +578,8 @@ private theorem quat2Mul_scale_right (k : ℤ) {x y : Quat2} (hx : isHurwitzInt 
   | mk xa xb xc xd =>
     cases y with
     | mk ya yb yc yd =>
-      unfold quat2Mul quat2RawMul quat2Scale at hev ⊢
-      dsimp only at hev ⊢
+      simp only [quat2RawMul] at hev
+      simp only [quat2Mul, quat2RawMul, quat2Scale]
       rcases hev with ⟨ha, hb, hc, hd⟩
       have h0 : xa*(k*ya) - xb*(k*yb) - xc*(k*yc) - xd*(k*yd) =
           k * (xa*ya - xb*yb - xc*yc - xd*yd) := by ring
@@ -580,8 +610,8 @@ private theorem quat2Mul_add_right {q x y : Quat2}
     | mk xa xb xc xd =>
       cases y with
       | mk ya yb yc yd =>
-        unfold quat2Mul quat2RawMul quat2Add at hevx hevy ⊢
-        dsimp only at hevx hevy ⊢
+        simp only [quat2RawMul] at hevx hevy
+        simp only [quat2Mul, quat2RawMul, quat2Add]
         rcases hevx with ⟨ha1, hb1, hc1, hd1⟩
         rcases hevy with ⟨ha2, hb2, hc2, hd2⟩
         have h0 : qa*(xa+ya) - qb*(xb+yb) - qc*(xc+yc) - qd*(xd+yd) =
@@ -607,8 +637,8 @@ private theorem quat2Mul_sub_right {x y z : Quat2}
     | mk ya yb yc yd =>
       cases z with
       | mk za zb zc zd =>
-        unfold quat2Mul quat2RawMul quat2Sub at hevy hevz ⊢
-        dsimp only at hevy hevz ⊢
+        simp only [quat2RawMul] at hevy hevz
+        simp only [quat2Mul, quat2RawMul, quat2Sub]
         rcases hevy with ⟨ha1, hb1, hc1, hd1⟩
         rcases hevz with ⟨ha2, hb2, hc2, hd2⟩
         have h0 : xa*(ya-za) - xb*(yb-zb) - xc*(yc-zc) - xd*(yd-zd) =
@@ -642,8 +672,8 @@ private theorem quat2Mul_scale_left (k : ℤ) {x y : Quat2} (hx : isHurwitzInt x
   | mk xa xb xc xd =>
     cases y with
     | mk ya yb yc yd =>
-      unfold quat2Mul quat2RawMul quat2Scale at hev ⊢
-      dsimp only at hev ⊢
+      simp only [quat2RawMul] at hev
+      simp only [quat2Mul, quat2RawMul, quat2Scale]
       rcases hev with ⟨ha, hb, hc, hd⟩
       have h0 : (k*xa)*ya - (k*xb)*yb - (k*xc)*yc - (k*xd)*yd =
           k * (xa*ya - xb*yb - xc*yc - xd*yd) := by ring
@@ -679,6 +709,7 @@ private theorem bezout_coprime6_1234 (m k : ℤ)
 
 private theorem hurwitz2T_isHurwitz : ∀ u ∈ hurwitz2TList, isHurwitzInt u := by
   intro u hu
+  unfold isHurwitzInt
   have hdec : hurwitz2TList.all (fun v =>
       decide (v.a % 2 = v.b % 2 ∧ v.b % 2 = v.c % 2 ∧ v.c % 2 = v.d % 2)) = true := by decide
   exact of_decide_eq_true (List.all_eq_true.mp hdec u hu)
@@ -881,8 +912,7 @@ private theorem hurwitzNorm_mul {x y : Quat2} (hx : isHurwitzInt x) (hy : isHurw
   | mk xa xb xc xd =>
     cases y with
     | mk ya yb yc yd =>
-      unfold quat2Mul quat2RawMul quat2Norm4 quat2Dot at hx4 hy4 hxy4 hev ⊢
-      dsimp only at hx4 hy4 hxy4 hev ⊢
+      simp only [quat2Mul, quat2RawMul, quat2Norm4, quat2Dot] at hx4 hy4 hxy4 hev
       rcases hev with ⟨ha, hb, hc, hd⟩
       set r0 := xa * ya - xb * yb - xc * yc - xd * yd
       set r1 := xa * yb + xb * ya + xc * yd - xd * yc
@@ -892,10 +922,10 @@ private theorem hurwitzNorm_mul {x y : Quat2} (hx : isHurwitzInt x) (hy : isHurw
           (xa * xa + xb * xb + xc * xc + xd * xd) * (ya * ya + yb * yb + yc * yc + yd * yd) := by
         dsimp only [r0, r1, r2, r3]
         ring
-      have h0 : r0 = 2 * (r0 / 2) := by omega
-      have h1 : r1 = 2 * (r1 / 2) := by omega
-      have h2 : r2 = 2 * (r2 / 2) := by omega
-      have h3 : r3 = 2 * (r3 / 2) := by omega
+      have h0 : r0 = 2 * (r0 / 2) := by dsimp only [r0]; omega
+      have h1 : r1 = 2 * (r1 / 2) := by dsimp only [r1]; omega
+      have h2 : r2 = 2 * (r2 / 2) := by dsimp only [r2]; omega
+      have h3 : r3 = 2 * (r3 / 2) := by dsimp only [r3]; omega
       have hsq : r0 * r0 + r1 * r1 + r2 * r2 + r3 * r3 =
           4 * ((r0 / 2) * (r0 / 2) + (r1 / 2) * (r1 / 2) + (r2 / 2) * (r2 / 2) + (r3 / 2) * (r3 / 2)) := by
         calc r0 * r0 + r1 * r1 + r2 * r2 + r3 * r3
@@ -906,15 +936,17 @@ private theorem hurwitzNorm_mul {x y : Quat2} (hx : isHurwitzInt x) (hy : isHurw
                 ring
       have h16 : 16 * hurwitzNorm (quat2Mul ⟨xa, xb, xc, xd⟩ ⟨ya, yb, yc, yd⟩) =
           16 * (hurwitzNorm ⟨xa, xb, xc, xd⟩ * hurwitzNorm ⟨ya, yb, yc, yd⟩) := by
-        unfold quat2Mul quat2RawMul
-        dsimp only
+        simp only [quat2Mul, quat2RawMul]
         have hrhs : (xa * xa + xb * xb + xc * xc + xd * xd) *
             (ya * ya + yb * yb + yc * yc + yd * yd) =
             16 * (hurwitzNorm ⟨xa, xb, xc, xd⟩ * hurwitzNorm ⟨ya, yb, yc, yd⟩) := by
           rw [← hx4, ← hy4]; ring
         have hlhs : 4 * ((r0 / 2) * (r0 / 2) + (r1 / 2) * (r1 / 2) +
             (r2 / 2) * (r2 / 2) + (r3 / 2) * (r3 / 2)) =
-            16 * hurwitzNorm ⟨r0 / 2, r1 / 2, r2 / 2, r3 / 2⟩ := by
+            16 * hurwitzNorm ⟨(xa * ya - xb * yb - xc * yc - xd * yd) / 2,
+              (xa * yb + xb * ya + xc * yd - xd * yc) / 2,
+              (xa * yc - xb * yd + xc * ya + xd * yb) / 2,
+              (xa * yd + xb * yc - xc * yb + xd * ya) / 2⟩ := by
           dsimp only [r0, r1, r2, r3]
           linarith
         linarith
@@ -1093,11 +1125,15 @@ private theorem leftQuatMatZ_even_pow (a b c d p : ℤ)
   have hSq : leftQuatMatZ a b c d ^ 2 =
       leftQuatMatZ (2 * a ^ 2 - p) (2 * a * b) (2 * a * c) (2 * a * d) := by
     rw [sq, leftQuatMatZ_mul]
-    congr 1 <;> linear_combination hNorm
+    congr 1
+    · linear_combination -hNorm
+    · ring
+    · ring
+    · ring
   induction n with
   | zero =>
     ext i j
-    fin_cases i <;> fin_cases j <;> decide
+    fin_cases i <;> fin_cases j <;> simp [quatEvenPow, leftQuatMatZ]
   | succ k ih =>
     have hexp : 2 * (k + 1) = 2 * k + 2 := by omega
     rw [hexp, pow_add, ih, hSq, leftQuatMatZ_mul]
@@ -1134,8 +1170,8 @@ private theorem quatEvenPow_imag_not_dvd (p a inv s : ℤ)
       refine ⟨⟨-(c + a * d), by ring⟩, ?_⟩
       rintro ⟨t, ht⟩
       apply hndvd
-      refine ⟨inv * (t - 2 * a * k + d) - s * d, ?_⟩
-      linear_combination -inv * ht + inv * (2 * a * hk) - d * hInv
+      refine ⟨inv * (t + d - 2 * a * k) - s * d, ?_⟩
+      linear_combination -d * hInv - 2 * a * inv * hk + inv * ht
 
 private theorem leftQuatMatZ_preserves_D4 (a b c d : ℤ)
     (hOdd : (a + b + c + d) % 2 = 1) (x : Fin 4 → ℤ) :
@@ -1250,32 +1286,37 @@ theorem thm_hpod_prime_scale_hierarchy_irrational_rotations :
           ⟨?_, by decide, ?_, ?_, by norm_num⟩,
           ⟨?_, by decide, ?_, ?_, by norm_num⟩⟩
   · have h := leftQuatMatZ_transpose_mul 1 2 0 0
-    norm_num at h
+    have hp : (1 : ℤ) ^ 2 + 2 ^ 2 + 0 ^ 2 + 0 ^ 2 = 5 := by norm_num
+    rw [hp] at h
     rw [← hQ5Eq]
     exact h
   · rw [← hQ5Eq]; exact leftQuatMatZ_preserves_D4 1 2 0 0 (by decide)
   · exact rotOfQuatZ_infinite_order 1 2 0 0 5 4 3 (by decide) (by decide) (by norm_num)
       (by norm_num) (by omega)
   · have h := leftQuatMatZ_transpose_mul 1 1 1 2
-    norm_num at h
+    have hp : (1 : ℤ) ^ 2 + 1 ^ 2 + 1 ^ 2 + 2 ^ 2 = 7 := by norm_num
+    rw [hp] at h
     exact h
   · exact leftQuatMatZ_preserves_D4 1 1 1 2 (by decide)
   · exact rotOfQuatZ_infinite_order 1 1 1 2 7 2 1 (by decide) (by decide) (by norm_num)
       (by norm_num) (by omega)
   · have h := leftQuatMatZ_transpose_mul 1 1 3 0
-    norm_num at h
+    have hp : (1 : ℤ) ^ 2 + 1 ^ 2 + 3 ^ 2 + 0 ^ 2 = 11 := by norm_num
+    rw [hp] at h
     exact h
   · exact leftQuatMatZ_preserves_D4 1 1 3 0 (by decide)
   · exact rotOfQuatZ_infinite_order 1 1 3 0 11 3 1 (by decide) (by decide) (by norm_num)
       (by norm_num) (by omega)
   · have h := leftQuatMatZ_transpose_mul 2 3 0 0
-    norm_num at h
+    have hp : (2 : ℤ) ^ 2 + 3 ^ 2 + 0 ^ 2 + 0 ^ 2 = 13 := by norm_num
+    rw [hp] at h
     exact h
   · exact leftQuatMatZ_preserves_D4 2 3 0 0 (by decide)
   · exact rotOfQuatZ_infinite_order 2 3 0 0 13 9 11 (by decide) (by decide) (by norm_num)
       (by norm_num) (by omega)
   · have h := leftQuatMatZ_transpose_mul 1 4 0 0
-    norm_num at h
+    have hp : (1 : ℤ) ^ 2 + 4 ^ 2 + 0 ^ 2 + 0 ^ 2 = 17 := by norm_num
+    rw [hp] at h
     exact h
   · exact leftQuatMatZ_preserves_D4 1 4 0 0 (by decide)
   · exact rotOfQuatZ_infinite_order 1 4 0 0 17 13 3 (by decide) (by decide) (by norm_num)
@@ -1283,8 +1324,8 @@ theorem thm_hpod_prime_scale_hierarchy_irrational_rotations :
 
 /-! ## Section 5: Anti-Numerology Scope Boundary & Open Curved `{3,4,3,4}` Boundary -/
 
-/-- Explicit Tier-C scope predicate recording that flat `D_4` Hurwitz prime-norm blocking is
-    established on Euclidean `D_4` whereas lifting to curved `{3,4,3,4}` remains candidly open. -/
+/-- Explicit Tier-C epistemic scope sentinel recording that flat `D_4` Hurwitz prime-norm blocking
+    is established on Euclidean `D_4` whereas lifting to curved `{3,4,3,4}` remains candidly open. -/
 def flatBlockingDoesNotImplyHyperbolic (flatOk hyperbolicLifted : Prop) : Prop :=
   flatOk ∧ ¬ hyperbolicLifted
 
@@ -1297,9 +1338,9 @@ def flatBlockingDoesNotImplyHyperbolic (flatOk hyperbolicLifted : Prop) : Prop :
        orbits) and `m = 35` (`q_35 = 1 + 3i + 3j + 4k`, `51` orbits), proving the governing
        criterion is `gcd(N(q), 6) = 1` rather than primality.
     3. Flat `D_4` finite block volume `p^2` is strictly dominated by curved `{3,4,3,4}` outward
-       hyperbolic growth `18^D` (`p^2 < 18^D` already at `D = 2` for `p <= 17`, and for all
-       `D >= 3` up to `p <= 75`), paired with an explicit non-implication witness showing that
-       flat `D_4` Hurwitz blocking does not logically entail a curved `{3,4,3,4}` lift. -/
+       hyperbolic growth `18^2` already at depth `D = 2` for every prime `p in {5, 7, 11, 13, 17}`
+       (`p^2 < 18^2`), paired with the epistemic scope sentinel `flatBlockingDoesNotImplyHyperbolic`
+       explicitly marking that lifting flat `D_4` blocking to curved `{3,4,3,4}` remains open. -/
 theorem thm_hpod_anti_numerology_scope_and_hyperbolic_boundary :
     -- 1. Composite coprime-to-6 witnesses also satisfy 24 | (m^2 - 1)
     ((25 ^ 2 - 1 = 24 * 26) ∧

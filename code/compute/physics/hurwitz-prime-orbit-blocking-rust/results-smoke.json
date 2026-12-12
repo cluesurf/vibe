@@ -269,17 +269,17 @@
     }
   },
   "study2_multiscale_rg": {
-    "d4_beats_z4_isotropy_factor_at_k050": 319.52942462278247,
+    "d4_beats_z4_isotropy_factor_at_k050": 179.25680150044786,
     "d4_prime_blocks": [
       {
         "all_strict_voronoi_shells_2t_invariant": true,
         "block_size": 25,
-        "bz_aliasing_max_low_k": 0.02609398189450276,
-        "bz_aliasing_rms_low_k": 0.015791310025898776,
-        "coarse_d4_anisotropy_k025": 3.0500412655985733e-6,
-        "coarse_d4_anisotropy_k050": 0.00004895204806553429,
-        "coarse_d4_anisotropy_k100": 0.0007927681334725218,
-        "coarse_d4_dispersion_rel_err_k050": 0.020610699088794843,
+        "bz_aliasing_max_low_k": 0.032629622263656,
+        "bz_aliasing_rms_low_k": 0.015791310806383636,
+        "coarse_d4_anisotropy_k025": 5.4324134517958676e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605875278,
+        "coarse_d4_anisotropy_k100": 0.0014179433974451667,
+        "coarse_d4_dispersion_rel_err_k050": 0.020623487419293846,
         "cos_two_theta_exact": "-3/5",
         "p": 5,
         "q": [
@@ -300,12 +300,12 @@
       {
         "all_strict_voronoi_shells_2t_invariant": true,
         "block_size": 49,
-        "bz_aliasing_max_low_k": 0.027856470402240714,
-        "bz_aliasing_rms_low_k": 0.01167342729603479,
-        "coarse_d4_anisotropy_k025": 3.0189449705772202e-6,
-        "coarse_d4_anisotropy_k050": 0.00004853724480626831,
-        "coarse_d4_anisotropy_k100": 0.0007917427038414982,
-        "coarse_d4_dispersion_rel_err_k050": 0.020626452447539943,
+        "bz_aliasing_max_low_k": 0.02859886938133814,
+        "bz_aliasing_rms_low_k": 0.011673426526430733,
+        "coarse_d4_anisotropy_k025": 5.432413452883991e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605866775,
+        "coarse_d4_anisotropy_k100": 0.0014179433974454382,
+        "coarse_d4_dispersion_rel_err_k050": 0.020623487419293627,
         "cos_two_theta_exact": "-5/7",
         "p": 7,
         "q": [
@@ -323,63 +323,6 @@
           "2": 24,
           "4": 24
         }
-      },
-      {
-        "all_strict_voronoi_shells_2t_invariant": true,
-        "block_size": 121,
-        "bz_aliasing_max_low_k": 0.02272244487750564,
-        "bz_aliasing_rms_low_k": 0.006583035467650261,
-        "coarse_d4_anisotropy_k025": 1.3483441847268574e-6,
-        "coarse_d4_anisotropy_k050": 0.000021618857566177906,
-        "coarse_d4_anisotropy_k100": 0.00034871309018927175,
-        "coarse_d4_dispersion_rel_err_k050": 0.020615787787045453,
-        "cos_two_theta_exact": "-9/11",
-        "p": 11,
-        "q": [
-          1,
-          1,
-          3,
-          0
-        ],
-        "rotation_angle_rad": 1.2645189576252271,
-        "rotation_orthogonality_err": 0.0,
-        "scale_factor": 3.3166247903554,
-        "voronoi_boundary_tie_cosets": 24,
-        "voronoi_norm_sq_shell_histogram": {
-          "0": 1,
-          "2": 24,
-          "4": 24,
-          "6": 72
-        }
-      },
-      {
-        "all_strict_voronoi_shells_2t_invariant": true,
-        "block_size": 169,
-        "bz_aliasing_max_low_k": 0.02215494997881571,
-        "bz_aliasing_rms_low_k": 0.006204757209284221,
-        "coarse_d4_anisotropy_k025": 3.825187181497452e-6,
-        "coarse_d4_anisotropy_k050": 0.00006144127345623706,
-        "coarse_d4_anisotropy_k100": 0.000998203591407928,
-        "coarse_d4_dispersion_rel_err_k050": 0.02060966332964634,
-        "cos_two_theta_exact": "-5/13",
-        "p": 13,
-        "q": [
-          2,
-          3,
-          0,
-          0
-        ],
-        "rotation_angle_rad": 0.982793723247329,
-        "rotation_orthogonality_err": 0.0,
-        "scale_factor": 3.605551275463989,
-        "voronoi_boundary_tie_cosets": 0,
-        "voronoi_norm_sq_shell_histogram": {
-          "0": 1,
-          "2": 24,
-          "4": 24,
-          "6": 96,
-          "8": 24
-        }
       }
     ],
     "p5_has_tightest_coarse_uv_resolution": true,
@@ -387,7 +330,7 @@
       {
         "block_size": 16,
         "bz_aliasing_max_low_k": 0.06245931784238014,
-        "bz_aliasing_rms_low_k": 0.016126926521267602,
+        "bz_aliasing_rms_low_k": 0.016124573777746187,
         "coarse_z4_anisotropy_k025": 0.0039072929743877785,
         "coarse_z4_anisotropy_k050": 0.015641619752486964,
         "coarse_z4_anisotropy_k100": 0.06276147767957276,
@@ -396,7 +339,7 @@
       {
         "block_size": 81,
         "bz_aliasing_max_low_k": 0.04921359374124318,
-        "bz_aliasing_rms_low_k": 0.007600656959170593,
+        "bz_aliasing_rms_low_k": 0.007599671657261709,
         "coarse_z4_anisotropy_k025": 0.003907292974387807,
         "coarse_z4_anisotropy_k050": 0.015641619752487047,
         "coarse_z4_anisotropy_k100": 0.06276147767957266,
@@ -405,7 +348,7 @@
       {
         "block_size": 256,
         "bz_aliasing_max_low_k": 0.04552378815824273,
-        "bz_aliasing_rms_low_k": 0.00437174642828583,
+        "bz_aliasing_rms_low_k": 0.004371204558472737,
         "coarse_z4_anisotropy_k025": 0.0039072929743877785,
         "coarse_z4_anisotropy_k050": 0.015641619752486964,
         "coarse_z4_anisotropy_k100": 0.06276147767957276,
@@ -604,6 +547,6 @@
     "ker_25_coloring_eq_norm5_blocking_proved": true,
     "p5_unique_single_orbit_prime_proved": true
   },
-  "wall_ms": 638.72225
+  "wall_ms": 557.91025
 }
 

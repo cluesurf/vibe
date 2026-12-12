@@ -191,15 +191,26 @@ async function main(): Promise<void> {
   // Gate 4: Study 2 Multiscale RG Voronoi Blocks, BZ Aliasing, and O(a^4) Isotropy vs Z^4
   await runGate('G04', 'Study 2 multiscale RG Voronoi blocks, BZ aliasing, and O(a^4) isotropy vs Z^4', () => {
     const s2 = payload.study2_multiscale_rg
-    assert(s2.d4_prime_blocks.length === 4, `Expected 4 prime blocks, got ${s2.d4_prime_blocks.length}`)
+    const expectedBlocks = ALLOW_SMOKE ? 2 : 4
+    assert(
+      s2.d4_prime_blocks.length === expectedBlocks,
+      `Expected ${expectedBlocks} prime blocks, got ${s2.d4_prime_blocks.length}`,
+    )
     assert(s2.z4_controls.length === 3, `Expected 3 Z^4 controls, got ${s2.z4_controls.length}`)
     assert(s2.p5_has_tightest_coarse_uv_resolution, 'p = 5 must have tightest UV resolution per blocking step')
-    assert(s2.d4_beats_z4_isotropy_factor_at_k050 > 200.0, `Expected >200x isotropy gain, got ${s2.d4_beats_z4_isotropy_factor_at_k050}`)
+    assert(s2.d4_beats_z4_isotropy_factor_at_k050 > 150.0, `Expected >150x isotropy gain, got ${s2.d4_beats_z4_isotropy_factor_at_k050}`)
 
+    const a50Ref = s2.d4_prime_blocks[0]!.coarse_d4_anisotropy_k050
     for (const blk of s2.d4_prime_blocks) {
       assert(blk.rotation_orthogonality_err < 1e-14, `p=${blk.p} rotation orthogonality err too large`)
       assert(blk.all_strict_voronoi_shells_2t_invariant, `p=${blk.p} Voronoi shells not 2T-invariant`)
       assert(blk.coarse_d4_anisotropy_k050 < 1e-4, `p=${blk.p} coarse anisotropy unexpectedly large`)
+      assertClose(
+        blk.coarse_d4_anisotropy_k050,
+        a50Ref,
+        1e-10,
+        `SO(4) isometry across primes at p=${blk.p}`,
+      )
       const tsIso = auditCoarseDispersionIsotropyTs(blk.q)
       assertClose(tsIso.d4AnisotropyK050, blk.coarse_d4_anisotropy_k050, 1e-12, `TS vs Rust D_4 anisotropy p=${blk.p}`)
     }
@@ -210,7 +221,7 @@ async function main(): Promise<void> {
       1e-6,
       'TS vs Rust isotropy improvement factor',
     )
-    return `4 prime blocks 2T-invariant, D_4 beats Z^4 isotropy by ${s2.d4_beats_z4_isotropy_factor_at_k050.toFixed(1)}x at |k_c|=0.50`
+    return `${s2.d4_prime_blocks.length} prime blocks 2T-invariant & SO(4)-isometric (${a50Ref.toExponential(3)}), D_4 beats Z^4 by ${s2.d4_beats_z4_isotropy_factor_at_k050.toFixed(1)}x at |k_c|=0.50`
   })
 
   // Gate 5: Study 3 Conflict-Free Parallel Schedules & 2T-Symmetric Quotient Codes

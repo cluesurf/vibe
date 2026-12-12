@@ -644,16 +644,27 @@ fn directional_anisotropy_spread<F: Fn([f64; 4]) -> f64>(
     (spread, rel_err)
 }
 
+fn rotate_probe_dirs(lq: [[i64; 4]; 4], scale: f64, dirs: &[[f64; 4]]) -> Vec<[f64; 4]> {
+    dirs.iter()
+        .map(|d| {
+            let mut out = [0.0_f64; 4];
+            for r in 0..4 {
+                out[r] = ((lq[r][0] as f64) * d[0]
+                    + (lq[r][1] as f64) * d[1]
+                    + (lq[r][2] as f64) * d[2]
+                    + (lq[r][3] as f64) * d[3])
+                    / scale;
+            }
+            out
+        })
+        .collect()
+}
+
 fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
     let units = hurwitz_2t_quat2();
     let dirs = unit_probe_directions_4d();
     let primes: Vec<(i64, [i64; 4])> = if is_smoke {
-        vec![
-            (5, [1, 2, 0, 0]),
-            (7, [1, 1, 1, 2]),
-            (11, [1, 1, 3, 0]),
-            (13, [2, 3, 0, 0]),
-        ]
+        vec![(5, [1, 2, 0, 0]), (7, [1, 1, 1, 2])]
     } else {
         vec![
             (5, [1, 2, 0, 0]),
@@ -665,13 +676,16 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
 
     let mut d4_prime_blocks = Vec::with_capacity(primes.len());
 
-    for (p, q) in primes {
+    for (p, q) in &primes {
+        let p = *p;
+        let q = *q;
         let quot = D4Quotient::new(q);
         let pf = p as f64;
         let scale = pf.sqrt();
 
         // Check orthogonality of R_q = (1 / sqrt(p)) L_q.
         let lq = left_quat_mat(q);
+        let rot_dirs = rotate_probe_dirs(lq, scale, &dirs);
         let mut rmat = Matrix4::<f64>::zeros();
         for r in 0..4 {
             for c in 0..4 {
@@ -746,17 +760,10 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
             }
         }
 
-        // Compute Brillouin-zone aliasing suppression: evaluate |W_p(k + G)| over nonzero coarse
-        // reciprocal vectors G in (q_p D_4)^* \ D_4^*.
-        // Since (q_p D_4)^* = (1 / p) L_{q_p} D_4^* and D_4^* = Z^4 U (Z + 1/2)^4,
-        // the p^2 - 1 nonzero cosets of (q_p D_4)^* / D_4^* are indexed by G = 2*pi * L_{q_p}^{-T} d.
-        // Note L_{q_p}^{-T} = (1 / p) L_{q_p} (since L_q^T L_q = p I_4)!
-        // Let's take the nonzero representatives of (q_p D_4)^* / D_4^* from our coset table via
-        // dual vectors d in D_4^*, shifted to minimal norm.
-        let k_probe = [0.25 / scale, 0.0, 0.0, 0.0];
-        let mut alias_mags: Vec<f64> = Vec::new();
-        // Enumerate nonzero coarse reciprocal vectors G = (2*pi/p) * L_{q_p} * v for short dual
-        // vectors v in D_4^* (all integer vectors with 1 <= |v|^2 <= p), deduplicating mod 2*pi D_4^*.
+        // Compute Brillouin-zone aliasing suppression symmetrically over all R_q-aligned probe
+        // directions at matched |k_c| = 0.25 (|k| = 0.25 / sqrt(p)), evaluating |W_p(k + G)|
+        // across all nonzero coarse reciprocal vectors G in (q_p D_4)^* \ D_4^*.
+        let mut rec_vecs: Vec<[f64; 4]> = Vec::new();
         let mut seen_rec: BTreeSet<[i64; 4]> = BTreeSet::new();
         let rbound = (scale.ceil() as i64) + 1;
         for v0 in -rbound..=rbound {
@@ -778,25 +785,36 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
                         if key == [0, 0, 0, 0] || !seen_rec.insert(key) {
                             continue;
                         }
-                        let g = [
+                        rec_vecs.push([
                             2.0 * PI * (g_int[0] as f64) / pf,
                             2.0 * PI * (g_int[1] as f64) / pf,
                             2.0 * PI * (g_int[2] as f64) / pf,
                             2.0 * PI * (g_int[3] as f64) / pf,
-                        ];
-                        let mut re = 0.0;
-                        let mut im = 0.0;
-                        for (pt, w) in &weighted_pts {
-                            let phase = (k_probe[0] + g[0]) * pt[0]
-                                + (k_probe[1] + g[1]) * pt[1]
-                                + (k_probe[2] + g[2]) * pt[2]
-                                + (k_probe[3] + g[3]) * pt[3];
-                            re += w * phase.cos();
-                            im += w * phase.sin();
-                        }
-                        alias_mags.push((re * re + im * im).sqrt());
+                        ]);
                     }
                 }
+            }
+        }
+        let mut alias_mags: Vec<f64> = Vec::with_capacity(rec_vecs.len() * rot_dirs.len());
+        for d in &rot_dirs {
+            let k_probe = [
+                (0.25 / scale) * d[0],
+                (0.25 / scale) * d[1],
+                (0.25 / scale) * d[2],
+                (0.25 / scale) * d[3],
+            ];
+            for g in &rec_vecs {
+                let mut re = 0.0;
+                let mut im = 0.0;
+                for (pt, w) in &weighted_pts {
+                    let phase = (k_probe[0] + g[0]) * pt[0]
+                        + (k_probe[1] + g[1]) * pt[1]
+                        + (k_probe[2] + g[2]) * pt[2]
+                        + (k_probe[3] + g[3]) * pt[3];
+                    re += w * phase.cos();
+                    im += w * phase.sin();
+                }
+                alias_mags.push((re * re + im * im).sqrt());
             }
         }
         let bz_rms = (alias_mags.iter().map(|x| x * x).sum::<f64>()
@@ -804,13 +822,14 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
             .sqrt();
         let bz_max = alias_mags.iter().copied().fold(0.0_f64, f64::max);
 
-        // Matched coarse momentum |k_c| = |k| * sqrt(p) in {0.25, 0.50, 1.00}.
+        // Matched coarse momentum |k_c| = |k| * sqrt(p) in {0.25, 0.50, 1.00}, evaluated on
+        // R_q-aligned symmetry directions so both D_4 and Z^4 hit their exact symmetry extrema.
         let (aniso_025, _) =
-            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.25 / scale, &dirs);
+            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.25 / scale, &rot_dirs);
         let (aniso_050, disp_err_050) =
-            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.50 / scale, &dirs);
+            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.50 / scale, &rot_dirs);
         let (aniso_100, _) =
-            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 1.00 / scale, &dirs);
+            directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 1.00 / scale, &rot_dirs);
 
         d4_prime_blocks.push(PrimeRgEntry {
             p,
@@ -832,35 +851,42 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
         });
     }
 
-    // Standard hypercubic Z^4 blocking controls L in {2, 3, 4} at matched coarse momentum |k_c| = |k| * L.
+    // Standard hypercubic Z^4 blocking controls L in {2, 3, 4} at matched coarse momentum |k_c| = |k| * L,
+    // evaluated symmetrically across all 10 symmetry-aligned probe directions.
     let mut z4_controls = Vec::new();
     for scale_l in [2i64, 3, 4] {
         let lf = scale_l as f64;
         let block_size = (scale_l * scale_l * scale_l * scale_l) as usize;
-        let k_probe = [0.25 / lf, 0.0, 0.0, 0.0];
         let mut alias_mags = Vec::new();
-        for g0 in 0..scale_l {
-            for g1 in 0..scale_l {
-                for g2 in 0..scale_l {
-                    for g3 in 0..scale_l {
-                        if g0 == 0 && g1 == 0 && g2 == 0 && g3 == 0 {
-                            continue;
-                        }
-                        // Separable 4D boxcar form factor prod_mu |(1/L) sum_{j=0}^{L-1} e^{i (k_mu + 2 pi g_mu/L) j}|
-                        let gs = [g0, g1, g2, g3];
-                        let mut mag = 1.0;
-                        for mu in 0..4 {
-                            let theta = k_probe[mu] + 2.0 * PI * (gs[mu] as f64) / lf;
-                            let mut re = 0.0;
-                            let mut im = 0.0;
-                            for j in 0..scale_l {
-                                let ph = theta * (j as f64);
-                                re += ph.cos();
-                                im += ph.sin();
+        for d in &dirs {
+            let k_probe = [
+                (0.25 / lf) * d[0],
+                (0.25 / lf) * d[1],
+                (0.25 / lf) * d[2],
+                (0.25 / lf) * d[3],
+            ];
+            for g0 in 0..scale_l {
+                for g1 in 0..scale_l {
+                    for g2 in 0..scale_l {
+                        for g3 in 0..scale_l {
+                            if g0 == 0 && g1 == 0 && g2 == 0 && g3 == 0 {
+                                continue;
                             }
-                            mag *= (re * re + im * im).sqrt() / lf;
+                            let gs = [g0, g1, g2, g3];
+                            let mut mag = 1.0;
+                            for mu in 0..4 {
+                                let theta = k_probe[mu] + 2.0 * PI * (gs[mu] as f64) / lf;
+                                let mut re = 0.0;
+                                let mut im = 0.0;
+                                for j in 0..scale_l {
+                                    let ph = theta * (j as f64);
+                                    re += ph.cos();
+                                    im += ph.sin();
+                                }
+                                mag *= (re * re + im * im).sqrt() / lf;
+                            }
+                            alias_mags.push(mag);
                         }
-                        alias_mags.push(mag);
                     }
                 }
             }
@@ -892,17 +918,17 @@ fn run_study2(is_smoke: bool) -> Study2MultiscaleRg {
     let z4_a50 = z4_controls[0].coarse_z4_anisotropy_k050;
     let improvement = z4_a50 / d4_a50.max(1e-18);
 
-    // At fixed fine momentum |k_fine| = 0.2, coarse error scales as p * |k_fine|^2 / 12, so p = 5
-    // has strictly smallest UV dispersion error per blocking step.
-    let err_at_fine_k02 = |q: [i64; 4]| -> f64 {
-        let (_, rel) = directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.20, &dirs);
-        rel
-    };
-    let e5 = err_at_fine_k02([1, 2, 0, 0]);
-    let e7 = err_at_fine_k02([1, 1, 1, 2]);
-    let e11 = err_at_fine_k02([1, 1, 3, 0]);
-    let e13 = err_at_fine_k02([2, 3, 0, 0]);
-    let p5_tightest = e5 < e7 && e7 < e11 && e11 < e13;
+    // At fixed fine momentum |k_fine| = 0.2 (evaluated on R_q-aligned directions), coarse error
+    // scales monotonically with p, so p = 5 has strictly tightest UV resolution per blocking step.
+    let fine_errs: Vec<f64> = primes
+        .iter()
+        .map(|&(p, q)| {
+            let rot = rotate_probe_dirs(left_quat_mat(q), (p as f64).sqrt(), &dirs);
+            let (_, rel) = directional_anisotropy_spread(|k| d4_coarse_laplacian(q, k), 0.20, &rot);
+            rel
+        })
+        .collect();
+    let p5_tightest = fine_errs.windows(2).all(|w| w[0] < w[1]);
 
     Study2MultiscaleRg {
         d4_prime_blocks,
@@ -1231,13 +1257,32 @@ fn run_study3() -> Study3SchedulesAndCodes {
         let orb_so_gf2 = is_self_orthogonal_mod_q(&h_orb, 2);
         let orb_so_gf3 = is_self_orthogonal_mod_q(&h_orb, 3);
         let orb_rank_gf2 = rank_mod_q(h_orb.clone(), 2);
-        let orb_rank_gf3 = rank_mod_q(h_orb, 3);
+        let orb_rank_gf3 = rank_mod_q(h_orb.clone(), 3);
         assert_eq!(orb_rank_gf2, m_orbits);
         assert_eq!(orb_rank_gf3, m_orbits);
 
-        // CSS code H_X = H_Z = H_orb has [[n_nz, n_nz - 2 * m_orbits, d = 2]] since each orbit is
-        // an independent 24-site even-weight parity check (any 2 distinct sites in one orbit form
-        // a weight-2 logical operator not in row(H_orb)).
+        // Algorithmically verify exact CSS distance d = 2 for H_X = H_Z = H_orb:
+        // (1) Every column has weight exactly 1 and every row has weight 24 (disjoint size-24
+        //     orbit supports), so no weight-1 vector lies in ker(H_orb) (d >= 2), and every
+        //     nonzero vector in row(H_orb) has Hamming weight a positive multiple of 24 (> 2).
+        for row in &h_orb {
+            let row_wt: usize = row.iter().map(|&v| v as usize).sum();
+            assert_eq!(row_wt, 24);
+        }
+        for col in 0..n_nz {
+            let col_wt: usize = h_orb.iter().map(|row| row[col] as usize).sum();
+            assert_eq!(col_wt, 1);
+        }
+        // (2) Construct an explicit weight-2 codeword inside orbit 0 (e_a + e_b over GF(2),
+        //     e_a - e_b = e_a + 2 e_b over GF(3)) and verify H_orb * v = 0 mod 2 and mod 3,
+        //     with Hamming weight 2 < 24 proving v in ker(H_orb) \ row(H_orb) -> exact d = 2.
+        let col_a = nz_pos[&orbits[0][0]];
+        let col_b = nz_pos[&orbits[0][1]];
+        assert_ne!(col_a, col_b);
+        for row in &h_orb {
+            assert_eq!((row[col_a] + row[col_b]) % 2, 0);
+            assert_eq!((row[col_a] + 2 * row[col_b]) % 3, 0);
+        }
         let k_css = n_nz - 2 * m_orbits;
         let d_exact = 2usize;
 
@@ -1403,13 +1448,17 @@ mod tests {
 
     #[test]
     fn multiscale_rg_isotropy_beats_z4() {
-        let s2 = run_study2(true);
+        let s2_smoke = run_study2(true);
+        assert_eq!(s2_smoke.d4_prime_blocks.len(), 2);
+        let s2 = run_study2(false);
         assert_eq!(s2.d4_prime_blocks.len(), 4);
-        assert!(s2.d4_beats_z4_isotropy_factor_at_k050 > 10.0);
+        assert!(s2.d4_beats_z4_isotropy_factor_at_k050 > 150.0);
         assert!(s2.p5_has_tightest_coarse_uv_resolution);
+        let a50_ref = s2.d4_prime_blocks[0].coarse_d4_anisotropy_k050;
         for blk in &s2.d4_prime_blocks {
             assert!(blk.rotation_orthogonality_err < 1e-14);
             assert!(blk.all_strict_voronoi_shells_2t_invariant);
+            assert!((blk.coarse_d4_anisotropy_k050 - a50_ref).abs() < 1e-12);
         }
     }
 

@@ -587,16 +587,21 @@ export function auditCoarseDispersionIsotropyTs(
     return s / 4
   }
 
-  const spread = (fn: (k: Vec4) => number, kMag: number): number => {
-    const vals = dirs.map((d) => fn([d[0] * kMag, d[1] * kMag, d[2] * kMag, d[3] * kMag]))
+  const rotDirs: Vec4[] = dirs.map((d) => {
+    const r = leftQuatMulVec(q, d)
+    return [r[0] / scale, r[1] / scale, r[2] / scale, r[3] / scale]
+  })
+
+  const spread = (fn: (k: Vec4) => number, kMag: number, probeDirs: readonly Vec4[]): number => {
+    const vals = probeDirs.map((d) => fn([d[0] * kMag, d[1] * kMag, d[2] * kMag, d[3] * kMag]))
     const mn = Math.min(...vals)
     const mx = Math.max(...vals)
     const mean = vals.reduce((a, b) => a + b, 0) / vals.length
     return (mx - mn) / mean
   }
 
-  const d4Aniso = spread(evalD4, 0.5 / scale)
-  const z4Aniso = spread(evalZ4, 0.5 / 2)
+  const d4Aniso = spread(evalD4, 0.5 / scale, opts?.useZ4Stencil ? dirs : rotDirs)
+  const z4Aniso = spread(evalZ4, 0.5 / 2, dirs)
   return {
     d4AnisotropyK050: d4Aniso,
     z4AnisotropyK050: z4Aniso,
