@@ -252,11 +252,11 @@ license = "MIT"
 repository = "https://github.com/cluesurf/vibe"
 
 [workspace.dependencies]
-base = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
-cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
-coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
-qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
-regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
+base = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
+cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
+coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
+qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
+regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"
