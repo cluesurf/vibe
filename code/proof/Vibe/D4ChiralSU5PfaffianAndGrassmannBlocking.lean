@@ -31,21 +31,24 @@ Scope: Five constructive algebraic, analytic, and epistemic-boundary theorems fo
 (1) Explicit `15 × 15` `SU(5)`-equivariant symmetric unitary color pairing matrix `M(u)` on
 `10 ⊕ 5bar ⊂ 16`, proving exact symmetry `M(u)^T = M(u)` and exact unitarity
 `M(u)^† M(u) = I_15` symbolically for every unit vector `u ∈ C^5`, exact `det M(e_5) = +1`,
-exact Dynkin indices `T(10) = 3/2`, `T(5bar) = 1/2`, cubic anomaly cancellation
-`A(10) + A(5bar) = 0`, and 3-generation one-loop beta coefficient `b_0 = 43/3`;
-(2) Occupied-band unitary basis invariance of `v_a(U) = Pf(W^* C_a Wbar) det(W)` (via
-`Pf(V^* B Vbar) = det(V^*) Pf(B)` plus concrete `2×2` and `4×4` Pfaffian congruence proofs)
+and `SU(5)` Cartan weight-trace sums yielding `T(10) = 3/2`, `T(5bar) = 1/2`, cubic anomaly
+cancellation `A(10) + A(5bar) = 0`, and 3-generation one-loop beta coefficient `b_0 = 43/3`;
+(2) Occupied-band unitary basis invariance of `v_a(U) = Pf(W^* C_a Wbar) det(W)` (proving
+concrete `2×2` and `4×4` Pfaffian congruence `Pf(A B A^T) = det(A) Pf(B)` directly, with
+general rank-`r` basis cancellation taking the Pfaffian congruence factor as algebraic input)
 and exact frame independence and unit norm of the path-averaged log-phase state
 `Psi(U) = exp(-i Im q_U^{sym}(a)) v_a / ||v_a||`;
 (3) Analytic UV-limit reflection-positivity theorem bypassing finite-cutoff overlap RP
 obstructions (Lu-Shao `arXiv:2611.20084`) via nonnegative auxiliary functionals `B_k^{aux} >= 0`
 converging to `B_k`, paired with a sharp negative countermodel when `|B_k - B_k^{aux}| >= c > 0`;
-(4) Exact determinant-free Berezin unit Grassmann blocking `K_U(zeta, psi)` via arbitrary-rank
-`2×2` block LDU factorizations yielding `det(D + Q^† Q) det(D_eff) = det(D)` and
-`D_eff^{-1} = I + Q D^{-1} Q^†`, plus the exact graded antiperiodic RP sign law
+(4) Exact determinant-free Berezin unit Grassmann blocking `K_U(zeta, psi)` proved inside the
+4-generator exterior Grassmann algebra `Lambda(zetabar, zeta, alpha, beta)` (exact nilpotency
+`S ^ S = 0` and exact `Lambda(alpha, beta)` Berezin integral `= 1`) plus arbitrary-rank `2×2`
+block LDU factorizations yielding `det(D + Q^† Q) det(D_eff) = det(D)` and
+`D_eff^{-1} = I + Q D^{-1} Q^†`, and the exact graded antiperiodic RP sign law
 `i^k (-1)^{k(k-1)/2} = i^{k mod 2}`, `(i^{k mod 2})^2 = (-1)^k`, and `conj(i^k) i^k = +1`;
-(5) Verified rational certificates synced to live Rust JSON plus the anomalous `10`-only
-negative control (`A(10) = +1 ≠ 0`) and candid Tier C boundary.
+(5) Verified rational certificates synced to live Rust JSON plus the Cartan-trace anomalous
+`10`-only negative control (`A(10) = +1 ≠ 0`) and candid Tier C boundary.
 
 Does not prove: Existence of infinite-volume continuum unquenched 3+1D chiral gauge theory,
 non-perturbative mirror-fermion decoupling at all couplings, or finite-cutoff reflection
@@ -148,21 +151,71 @@ def e5Perm : Equiv.Perm (Fin 15) :=
 def e5Signs : Fin 15 → ℂ :=
   fun i => if i = 1 ∨ i = 5 ∨ i = 14 then -1 else 1
 
-/-- Exact `SU(5)` quadratic Dynkin index `T(10) = 3/2`. -/
-def dynkinTen : ℚ := 3 / 2
+/-- Fundamental `SU(5)` Cartan `T_3 = diag(1/2, -1/2, 0, 0, 0)` (traceless). -/
+def su5CartanT3 : Fin 5 → ℚ
+  | 0 => 1 / 2
+  | 1 => -(1 / 2)
+  | 2 => 0
+  | 3 => 0
+  | 4 => 0
 
-/-- Exact `SU(5)` quadratic Dynkin index `T(5bar) = 1/2`. -/
-def dynkinFiveBar : ℚ := 1 / 2
+/-- Fundamental `SU(5)` traceless diagonal cubic-anomaly probe `H_A = diag(1, 1, 1, -1, -2)`. -/
+def su5CartanCubicProbe : Fin 5 → ℤ
+  | 0 => 1
+  | 1 => 1
+  | 2 => 1
+  | 3 => -1
+  | 4 => -2
 
-/-- Exact `SU(5)` cubic anomaly coefficient `A(10) = +1`. -/
-def anomalyTen : ℤ := 1
+/-- Exact `SU(5)` quadratic Dynkin index `T(10) = sum_{a < b} (T_3(a) + T_3(b))^2 = 3/2`
+    computed directly by summing over all 10 antisymmetric pair weights of `Lambda^2(5)`. -/
+def dynkinTen : ℚ :=
+  ∑ i : Fin 10, (su5CartanT3 (tenPair i).1 + su5CartanT3 (tenPair i).2) ^ 2
 
-/-- Exact `SU(5)` cubic anomaly coefficient `A(5bar) = -1`. -/
-def anomalyFiveBar : ℤ := -1
+/-- Exact `SU(5)` quadratic Dynkin index `T(5bar) = sum_a (-T_3(a))^2 = 1/2`
+    computed directly over the 5 antifundamental weights. -/
+def dynkinFiveBar : ℚ :=
+  ∑ a : Fin 5, (-su5CartanT3 a) ^ 2
+
+/-- Raw cubic trace `Tr_{10}(H_A^3) = sum_{a < b} (H_A(a) + H_A(b))^3` over all 10 pairs. -/
+def su5CubicTraceTen : ℤ :=
+  ∑ i : Fin 10, (su5CartanCubicProbe (tenPair i).1 + su5CartanCubicProbe (tenPair i).2) ^ 3
+
+/-- Raw cubic trace `Tr_{5bar}(H_A^3) = sum_a (-H_A(a))^3` over all 5 antifundamental weights. -/
+def su5CubicTraceFiveBar : ℤ :=
+  ∑ a : Fin 5, (-su5CartanCubicProbe a) ^ 3
+
+/-- Normalized `SU(5)` cubic anomaly coefficient `A(10) = Tr_{10}(H_A^3) / Tr_5(H_A^3) = +1`. -/
+def anomalyTen : ℤ := su5CubicTraceTen / (-6)
+
+/-- Normalized `SU(5)` cubic anomaly coefficient `A(5bar) = Tr_{5bar}(H_A^3) / Tr_5(H_A^3) = -1`. -/
+def anomalyFiveBar : ℤ := su5CubicTraceFiveBar / (-6)
 
 /-- Exact 3-generation `SU(5)` one-loop beta-function coefficient `b_0 = 11/3 * 5 - 2/3 * 3 * (T(10) + T(5bar))`. -/
 def su5Beta0ThreeGen : ℚ :=
   (11 / 3 : ℚ) * 5 - (2 / 3 : ℚ) * 3 * (dynkinTen + dynkinFiveBar)
+
+-- [helper]
+private theorem dynkinTen_val : dynkinTen = 3 / 2 := by
+  unfold dynkinTen
+  simp [Fin.sum_univ_succ, tenPair, su5CartanT3]
+  norm_num
+
+-- [helper]
+private theorem dynkinFiveBar_val : dynkinFiveBar = 1 / 2 := by
+  unfold dynkinFiveBar
+  simp [Fin.sum_univ_five, su5CartanT3]
+  norm_num
+
+-- [helper]
+private theorem anomalyTen_val : anomalyTen = 1 := by
+  unfold anomalyTen su5CubicTraceTen
+  simp [Fin.sum_univ_succ, tenPair, su5CartanCubicProbe]
+
+-- [helper]
+private theorem anomalyFiveBar_val : anomalyFiveBar = -1 := by
+  unfold anomalyFiveBar su5CubicTraceFiveBar
+  simp [Fin.sum_univ_five, su5CartanCubicProbe]
 
 -- [helper]
 private theorem sum_fin5 (f : Fin 5 → ℂ) :
@@ -706,9 +759,11 @@ theorem thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies :
   refine ⟨pairingMatrixM_transpose, pairingMatrixM_conjTranspose_mul_unit, ?_, ?_⟩
   · refine ⟨?_, pairingMatrixM_e5_det⟩
     simp [normSqC5, e5Vec]
-  · refine ⟨rfl, rfl, by norm_num [dynkinTen, dynkinFiveBar], by decide,
-      by norm_num [su5Beta0ThreeGen, dynkinTen, dynkinFiveBar],
-      by norm_num [su5Beta0ThreeGen, dynkinTen, dynkinFiveBar],
+  · refine ⟨dynkinTen_val, dynkinFiveBar_val,
+      by rw [dynkinTen_val, dynkinFiveBar_val]; norm_num,
+      by rw [anomalyTen_val, anomalyFiveBar_val]; norm_num,
+      by unfold su5Beta0ThreeGen; rw [dynkinTen_val, dynkinFiveBar_val]; norm_num,
+      by unfold su5Beta0ThreeGen; rw [dynkinTen_val, dynkinFiveBar_val]; norm_num,
       Vibe.Base.Spin10.anomaly_u1_cubic⟩
 
 /-! ## Section 2: Path-Averaged Log-Phase & Occupied-Band Unitary Basis Invariance -/
@@ -980,25 +1035,193 @@ theorem thm_dcsp_auxiliary_functional_uv_limit_rp :
 
 /-! ## Section 4: Berezin-Unit Grassmann Schur Blocking & Graded Antiperiodic RP Sign Law -/
 
-/-- Exact 1-mode shifted Gaussian Berezin polynomial `exp(-(zetabar - alpha)(zeta - beta))`,
-    storing the four Grassmann basis coefficients `(1, zetabar, zeta, zetabar * zeta)`. -/
-structure Grassmann1Mode where
-  cScalar : ℂ
-  cBar : ℂ
-  cZeta : ℂ
-  cTop : ℂ
+/-- Exact 4-generator exterior Grassmann algebra `Lambda(e_0, e_1, e_2, e_3)` over `ℂ`
+    representing `(zetabar, zeta, alpha, beta)` indexed by 4-bit subset masks `Fin 16`. -/
+abbrev Grassmann4 := Fin 16 → ℂ
 
-/-- The 1-mode Berezin blocking kernel `K(alpha, beta) = exp(-(zetabar - alpha)(zeta - beta))`,
-    whose top `zetabar * zeta` coefficient is identically `-1` (so the Berezin integral
-    `int d(zeta) d(zetabar) K = +1`, independent of `alpha, beta` with ZERO determinant prefactor). -/
-def berezinKernel1Mode (alpha beta : ℂ) : Grassmann1Mode :=
-  { cScalar := 1 - alpha * beta
-    cBar := beta
-    cZeta := alpha
-    cTop := -1 }
+/-- Koszul inversion count for disjoint 4-bit masks `m1, m2`: number of pairs `(i in m1, j in m2)`
+    with `i > j`. -/
+def wedgeInversions (m1 m2 : ℕ) : ℕ :=
+  ((Finset.range 4).sum fun i =>
+    (Finset.range 4).sum fun j =>
+      if ((m1 >>> i) &&& 1 == 1) ∧ ((m2 >>> j) &&& 1 == 1) ∧ j < i then 1 else 0)
 
-/-- Exact 1-mode Berezin integral extracting `-cTop` (orientation `int d(zeta) d(zetabar) (zetabar zeta) = -1`). -/
-def berezinIntegral1Mode (g : Grassmann1Mode) : ℂ := -g.cTop
+/-- Signed integer Koszul factor `(-1)^{wedgeInversions m1 m2}` for disjoint masks (`0` if overlapping). -/
+def wedgeCoeffInt (m1 m2 : ℕ) : ℤ :=
+  if (m1 &&& m2) != 0 then 0
+  else if wedgeInversions m1 m2 % 2 = 0 then 1 else -1
+
+/-- Signed complex Koszul factor cast from `wedgeCoeffInt`. -/
+def wedgeCoeff (m1 m2 : ℕ) : ℂ :=
+  (wedgeCoeffInt m1 m2 : ℂ)
+
+/-- Exact anticommuting exterior wedge product on `Lambda(zetabar, zeta, alpha, beta)`. -/
+def wedgeMul (x y : Grassmann4) : Grassmann4 :=
+  fun m => ∑ a : Fin 16, ∑ b : Fin 16,
+    if (a.val ||| b.val) = m.val then wedgeCoeff a.val b.val * x a * y b else 0
+
+/-- Scalar identity `1` in `Lambda(zetabar, zeta, alpha, beta)`. -/
+def grassOne : Grassmann4 := fun m => if m.val = 0 then 1 else 0
+
+/-- Shifted 1-form `zetabar - cAlpha * alpha` (`e_0 - cAlpha * e_2`). -/
+def grassShiftedBar (cAlpha : ℂ) : Grassmann4 :=
+  fun m => if m.val = 1 then 1 else if m.val = 4 then -cAlpha else 0
+
+/-- Shifted 1-form `zeta - cBeta * beta` (`e_1 - cBeta * e_3`). -/
+def grassShiftedZeta (cBeta : ℂ) : Grassmann4 :=
+  fun m => if m.val = 2 then 1 else if m.val = 8 then -cBeta else 0
+
+/-- Blocking exponent `S(cAlpha, cBeta) = -(zetabar - cAlpha * alpha) ^ (zeta - cBeta * beta)`
+    computed directly by exterior multiplication. -/
+def berezinExponent1Mode (cAlpha cBeta : ℂ) : Grassmann4 :=
+  fun m => -(wedgeMul (grassShiftedBar cAlpha) (grassShiftedZeta cBeta) m)
+
+/-- Exact exponential `K(cAlpha, cBeta) = 1 + S + (1/2) S ^ S` (terminating identically since
+    `S ^ S = 0` for the rank-1 bivector `S`). -/
+noncomputable def berezinKernel1Mode (cAlpha cBeta : ℂ) : Grassmann4 :=
+  let s := berezinExponent1Mode cAlpha cBeta
+  fun m => grassOne m + s m + (1 / 2 : ℂ) * wedgeMul s s m
+
+-- [helper]
+private theorem wedgeMul_shifted_sum (cAlpha cBeta : ℂ) (m : Fin 16) :
+    wedgeMul (grassShiftedBar cAlpha) (grassShiftedZeta cBeta) m =
+      (if (1 ||| 2) = m.val then wedgeCoeff 1 2 * 1 * 1 else 0) +
+      (if (1 ||| 8) = m.val then wedgeCoeff 1 8 * 1 * (-cBeta) else 0) +
+      (if (4 ||| 2) = m.val then wedgeCoeff 4 2 * (-cAlpha) * 1 else 0) +
+      (if (4 ||| 8) = m.val then wedgeCoeff 4 8 * (-cAlpha) * (-cBeta) else 0) := by
+  unfold wedgeMul
+  let i1 : Fin 16 := ⟨1, by decide⟩
+  let i2 : Fin 16 := ⟨2, by decide⟩
+  let i4 : Fin 16 := ⟨4, by decide⟩
+  let i8 : Fin 16 := ⟨8, by decide⟩
+  have hL : ∀ a : Fin 16, a ≠ i1 → a ≠ i4 → grassShiftedBar cAlpha a = 0 := by
+    intro a h1 h4; unfold grassShiftedBar
+    have h1' : a.val ≠ 1 := fun hv => h1 (Fin.ext hv)
+    have h4' : a.val ≠ 4 := fun hv => h4 (Fin.ext hv)
+    simp [h1', h4']
+  have hR : ∀ b : Fin 16, b ≠ i2 → b ≠ i8 → grassShiftedZeta cBeta b = 0 := by
+    intro b h2 h8; unfold grassShiftedZeta
+    have h2' : b.val ≠ 2 := fun hv => h2 (Fin.ext hv)
+    have h8' : b.val ≠ 8 := fun hv => h8 (Fin.ext hv)
+    simp [h2', h8']
+  have hsumB : ∀ a : Fin 16,
+      (∑ b : Fin 16, if (a.val ||| b.val) = m.val then wedgeCoeff a.val b.val * grassShiftedBar cAlpha a * grassShiftedZeta cBeta b else 0) =
+      (if (a.val ||| 2) = m.val then wedgeCoeff a.val 2 * grassShiftedBar cAlpha a * 1 else 0) +
+      (if (a.val ||| 8) = m.val then wedgeCoeff a.val 8 * grassShiftedBar cAlpha a * (-cBeta) else 0) := by
+    intro a
+    rw [Finset.sum_eq_add i2 i8 (by decide)]
+    · dsimp only [i2, i8]; simp [grassShiftedZeta]
+    · intro b _ hb
+      simp [hR b hb.1 hb.2]
+    · intro h; exact absurd (Finset.mem_univ i2) h
+    · intro h; exact absurd (Finset.mem_univ i8) h
+  simp_rw [hsumB]
+  rw [Finset.sum_eq_add i1 i4 (by decide)]
+  · dsimp only [i1, i4]; simp [grassShiftedBar]; ring
+  · intro a _ ha
+    simp [hL a ha.1 ha.2]
+  · intro h; exact absurd (Finset.mem_univ i1) h
+  · intro h; exact absurd (Finset.mem_univ i4) h
+
+-- [helper]
+private theorem berezinExponent1Mode_eval (cAlpha cBeta : ℂ) (m : Fin 16) :
+    berezinExponent1Mode cAlpha cBeta m =
+      if m.val = 3 then -1
+      else if m.val = 6 then -cAlpha
+      else if m.val = 9 then cBeta
+      else if m.val = 12 then -(cAlpha * cBeta)
+      else 0 := by
+  unfold berezinExponent1Mode
+  rw [wedgeMul_shifted_sum]
+  have h12 : wedgeCoeff 1 2 = 1 := by unfold wedgeCoeff; simp [show wedgeCoeffInt 1 2 = 1 by decide]
+  have h18 : wedgeCoeff 1 8 = 1 := by unfold wedgeCoeff; simp [show wedgeCoeffInt 1 8 = 1 by decide]
+  have h42 : wedgeCoeff 4 2 = -1 := by unfold wedgeCoeff; simp [show wedgeCoeffInt 4 2 = -1 by decide]
+  have h48 : wedgeCoeff 4 8 = 1 := by unfold wedgeCoeff; simp [show wedgeCoeffInt 4 8 = 1 by decide]
+  rw [h12, h18, h42, h48]
+  fin_cases m <;> norm_num
+
+-- [helper]
+private theorem berezinExponent1Mode_sq_zero (cAlpha cBeta : ℂ) (m : Fin 16) :
+    wedgeMul (berezinExponent1Mode cAlpha cBeta) (berezinExponent1Mode cAlpha cBeta) m = 0 := by
+  unfold wedgeMul
+  let i3 : Fin 16 := ⟨3, by decide⟩
+  let i6 : Fin 16 := ⟨6, by decide⟩
+  let i9 : Fin 16 := ⟨9, by decide⟩
+  let i12 : Fin 16 := ⟨12, by decide⟩
+  have hS : ∀ x : Fin 16,
+      x ≠ i3 → x ≠ i6 → x ≠ i9 → x ≠ i12 →
+      berezinExponent1Mode cAlpha cBeta x = 0 := by
+    intro x h3 h6 h9 h12
+    rw [berezinExponent1Mode_eval]
+    have h3' : x.val ≠ 3 := fun hv => h3 (Fin.ext hv)
+    have h6' : x.val ≠ 6 := fun hv => h6 (Fin.ext hv)
+    have h9' : x.val ≠ 9 := fun hv => h9 (Fin.ext hv)
+    have h12' : x.val ≠ 12 := fun hv => h12 (Fin.ext hv)
+    simp [h3', h6', h9', h12']
+  have hred : ∀ (f : Fin 16 → ℂ),
+      (∀ x : Fin 16, x ≠ i3 → x ≠ i6 → x ≠ i9 → x ≠ i12 → f x = 0) →
+      (∑ x : Fin 16, f x) = f i3 + f i6 + f i9 + f i12 := by
+    intro f hf
+    have hsub : ({i3, i6, i9, i12} : Finset (Fin 16)) ⊆ Finset.univ := Finset.subset_univ _
+    rw [← Finset.sum_subset hsub]
+    · have h3n : i3 ∉ ({i6, i9, i12} : Finset (Fin 16)) := by decide
+      have h6n : i6 ∉ ({i9, i12} : Finset (Fin 16)) := by decide
+      have h9n : i9 ∉ ({i12} : Finset (Fin 16)) := by decide
+      rw [Finset.sum_insert h3n, Finset.sum_insert h6n, Finset.sum_insert h9n, Finset.sum_singleton]
+      ring
+    · intro x _ hx
+      simp only [Finset.mem_insert, Finset.mem_singleton, not_or] at hx
+      exact hf x hx.1 hx.2.1 hx.2.2.1 hx.2.2.2
+  rw [hred]
+  · have hinner : ∀ a : Fin 16,
+        (∑ b : Fin 16, if (a.val ||| b.val) = m.val then wedgeCoeff a.val b.val * berezinExponent1Mode cAlpha cBeta a * berezinExponent1Mode cAlpha cBeta b else 0) =
+        (if (a.val ||| 3) = m.val then wedgeCoeff a.val 3 * berezinExponent1Mode cAlpha cBeta a * berezinExponent1Mode cAlpha cBeta i3 else 0) +
+        (if (a.val ||| 6) = m.val then wedgeCoeff a.val 6 * berezinExponent1Mode cAlpha cBeta a * berezinExponent1Mode cAlpha cBeta i6 else 0) +
+        (if (a.val ||| 9) = m.val then wedgeCoeff a.val 9 * berezinExponent1Mode cAlpha cBeta a * berezinExponent1Mode cAlpha cBeta i9 else 0) +
+        (if (a.val ||| 12) = m.val then wedgeCoeff a.val 12 * berezinExponent1Mode cAlpha cBeta a * berezinExponent1Mode cAlpha cBeta i12 else 0) := by
+      intro a
+      exact hred _ (fun b hb3 hb6 hb9 hb12 => by simp [hS b hb3 hb6 hb9 hb12])
+    simp_rw [hinner]
+    have wc : ∀ x y : ℕ, ∀ v : ℤ, wedgeCoeffInt x y = v → wedgeCoeff x y = (v : ℂ) := by
+      intro x y v hv; unfold wedgeCoeff; rw [hv]
+    have hc3_12 : wedgeCoeff 3 12 = 1 := by simpa using wc 3 12 1 (by decide)
+    have hc12_3 : wedgeCoeff 12 3 = 1 := by simpa using wc 12 3 1 (by decide)
+    have hc6_9 : wedgeCoeff 6 9 = 1 := by simpa using wc 6 9 1 (by decide)
+    have hc9_6 : wedgeCoeff 9 6 = 1 := by simpa using wc 9 6 1 (by decide)
+    have hc3_3 : wedgeCoeff 3 3 = 0 := by simpa using wc 3 3 0 (by decide)
+    have hc3_6 : wedgeCoeff 3 6 = 0 := by simpa using wc 3 6 0 (by decide)
+    have hc3_9 : wedgeCoeff 3 9 = 0 := by simpa using wc 3 9 0 (by decide)
+    have hc6_3 : wedgeCoeff 6 3 = 0 := by simpa using wc 6 3 0 (by decide)
+    have hc6_6 : wedgeCoeff 6 6 = 0 := by simpa using wc 6 6 0 (by decide)
+    have hc6_12 : wedgeCoeff 6 12 = 0 := by simpa using wc 6 12 0 (by decide)
+    have hc9_3 : wedgeCoeff 9 3 = 0 := by simpa using wc 9 3 0 (by decide)
+    have hc9_9 : wedgeCoeff 9 9 = 0 := by simpa using wc 9 9 0 (by decide)
+    have hc9_12 : wedgeCoeff 9 12 = 0 := by simpa using wc 9 12 0 (by decide)
+    have hc12_6 : wedgeCoeff 12 6 = 0 := by simpa using wc 12 6 0 (by decide)
+    have hc12_9 : wedgeCoeff 12 9 = 0 := by simpa using wc 12 9 0 (by decide)
+    have hc12_12 : wedgeCoeff 12 12 = 0 := by simpa using wc 12 12 0 (by decide)
+    dsimp only [i3, i6, i9, i12]
+    simp only [berezinExponent1Mode_eval]
+    fin_cases m <;>
+      simp [hc3_12, hc12_3, hc6_9, hc9_6, hc3_3, hc3_6, hc3_9, hc6_3, hc6_6, hc6_12,
+        hc9_3, hc9_9, hc9_12, hc12_6, hc12_9, hc12_12]
+    ring
+  · intro a ha3 ha6 ha9 ha12
+    apply Finset.sum_eq_zero
+    intro b _
+    simp [hS a ha3 ha6 ha9 ha12]
+
+/-- Exact 1-mode Berezin integral `int d(zeta) d(zetabar)` mapping `Lambda(zetabar, zeta, alpha, beta)`
+    to residual `Lambda(alpha, beta)` (`Fin 4` indexed by `(1, alpha, beta, alpha ^ beta)` =
+    masks `(0, 4, 8, 12)` joined with `zetabar ^ zeta` = mask `3`, orientation `-1`). -/
+def berezinIntegralResidual (g : Grassmann4) : Fin 4 → ℂ
+  | 0 => -(g ⟨3, by decide⟩)
+  | 1 => -(g ⟨7, by decide⟩)
+  | 2 => -(g ⟨11, by decide⟩)
+  | 3 => -(g ⟨15, by decide⟩)
+
+/-- Scalar `1`-component of the Berezin integral `int d(zeta) d(zetabar) g`. -/
+def berezinIntegral1Mode (g : Grassmann4) : ℂ := berezinIntegralResidual g 0
 
 /-- Exact Schur-complement coarse Dirac operator `D_eff = I_m - Q R Q^dagger` where
     `R = (D + Q^dagger Q)^{-1}`. -/
@@ -1093,8 +1316,14 @@ private theorem conj_I_pow_mul_I_pow (k : ℕ) :
     Complement `D_eff^{-1} = I + Q D^{-1} Q^dagger` and Partition-Function Preservation
     `det(D + Q^dagger Q) det(D_eff) = det(D)`, Plus Exact Graded Antiperiodic RP Sign Law). -/
 theorem thm_dcsp_berezin_unit_grassmann_blocking_and_graded_rp :
-    -- 1. 1-mode Berezin kernel integral is identically 1 (zero gauge-dependent prefactor)
-    (∀ alpha beta : ℂ, berezinIntegral1Mode (berezinKernel1Mode alpha beta) = 1) ∧
+    -- 1. Exact 4-generator exterior Grassmann algebra nilpotency S ^ S = 0 and unit Berezin integral
+    --    int d(zeta) d(zetabar) exp(-(zetabar - cAlpha*alpha)^(zeta - cBeta*beta)) = (1, 0, 0, 0)
+    (∀ cAlpha cBeta : ℂ,
+      (∀ m : Fin 16, wedgeMul (berezinExponent1Mode cAlpha cBeta) (berezinExponent1Mode cAlpha cBeta) m = 0) ∧
+      berezinIntegral1Mode (berezinKernel1Mode cAlpha cBeta) = 1 ∧
+      berezinIntegralResidual (berezinKernel1Mode cAlpha cBeta) 1 = 0 ∧
+      berezinIntegralResidual (berezinKernel1Mode cAlpha cBeta) 2 = 0 ∧
+      berezinIntegralResidual (berezinKernel1Mode cAlpha cBeta) 3 = 0) ∧
     -- 2. Arbitrary-rank exact Schur-complement inverse D_eff^{-1} = I_m + Q D^{-1} Q^dagger
     --    and exact determinant-free partition preservation det(D + Q^dagger Q) det(D_eff) = det(D)
     (∀ (n m : ℕ) (D Dinv R : Matrix (Fin n) (Fin n) ℂ) (Q : Matrix (Fin m) (Fin n) ℂ),
@@ -1111,9 +1340,11 @@ theorem thm_dcsp_berezin_unit_grassmann_blocking_and_graded_rp :
       starRingEnd ℂ (Complex.I ^ k) * Complex.I ^ k = 1 ∧
       starRingEnd ℂ (Complex.I ^ (k % 2)) * Complex.I ^ (k % 2) = 1) := by
   refine ⟨?_, ?_, ?_⟩
-  · -- Part 1: Berezin unit integral
-    intro alpha beta
-    simp [berezinIntegral1Mode, berezinKernel1Mode]
+  · -- Part 1: Genuine 4-generator exterior Grassmann nilpotency S ^ S = 0 & unit Berezin integral
+    intro cAlpha cBeta
+    refine ⟨berezinExponent1Mode_sq_zero cAlpha cBeta, ?_, ?_, ?_, ?_⟩ <;>
+      simp [berezinIntegral1Mode, berezinIntegralResidual, berezinKernel1Mode, grassOne,
+        berezinExponent1Mode_sq_zero, berezinExponent1Mode_eval]
   · -- Part 2: Exact Schur-complement Woodbury identity + block LDU determinant preservation
     intro n m D Dinv R Q hDDinv hDinvD hDR hRD
     have hLeft : coarseDiracEff R Q * (1 + Q * Dinv * Qᴴ) = 1 := by
@@ -1211,12 +1442,16 @@ theorem thm_dcsp_verified_certificates_and_tier_c_chiral_boundary :
      su5TotalCubicAnomaly 0 1 = -1 ∧ su5TotalCubicAnomaly 0 1 ≠ 0 ∧
      -- Exact cancellation requires balanced generations n_10 = n_5bar
      (∀ nTen nFiveBar : ℤ, su5TotalCubicAnomaly nTen nFiveBar = 0 ↔ nTen = nFiveBar)) := by
-  refine ⟨⟨⟨by norm_num [su5Beta0ThreeGen, dynkinTen, dynkinFiveBar],
-            by norm_num [su5Beta0ThreeGen, dynkinTen, dynkinFiveBar]⟩,
+  refine ⟨⟨⟨by unfold su5Beta0ThreeGen; rw [dynkinTen_val, dynkinFiveBar_val]; norm_num,
+            by unfold su5Beta0ThreeGen; rw [dynkinTen_val, dynkinFiveBar_val]; norm_num⟩,
           by norm_num, by norm_num⟩,
-          ⟨by decide, by decide, by decide, by decide, ?_⟩⟩
+          ⟨by unfold su5TotalCubicAnomaly; rw [anomalyTen_val, anomalyFiveBar_val]; norm_num,
+           by unfold su5TotalCubicAnomaly; rw [anomalyTen_val, anomalyFiveBar_val]; norm_num,
+           by unfold su5TotalCubicAnomaly; rw [anomalyTen_val, anomalyFiveBar_val]; norm_num,
+           by unfold su5TotalCubicAnomaly; rw [anomalyTen_val, anomalyFiveBar_val]; norm_num, ?_⟩⟩
   intro nTen nFiveBar
-  unfold su5TotalCubicAnomaly anomalyTen anomalyFiveBar
+  unfold su5TotalCubicAnomaly
+  rw [anomalyTen_val, anomalyFiveBar_val]
   omega
 
 end D4ChiralSU5PfaffianAndGrassmannBlocking

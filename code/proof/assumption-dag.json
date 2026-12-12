@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 320,
-  "leanModuleCount": 234,
-  "theoremCount": 1780,
+  "moduleCount": 325,
+  "leanModuleCount": 239,
+  "theoremCount": 1805,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 151,
+    "frontier_boundary": 156,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 724,
+    "frontier_boundary": 749,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -145,6 +145,10 @@
     "Vibe.CyclotomicBoundStatesAndCompactonThreshold",
     "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
     "Vibe.D4BalabanCoercivityAndIntegratedArmGap",
+    "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking",
+    "Vibe.D4HawkingPagePLRigidityAndModularScaling",
+    "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
+    "Vibe.D4HypercubePurityAndQutritGapBootstrap",
     "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
     "Vibe.D4LoopBootstrapSDP",
     "Vibe.D4MassGap",
@@ -243,6 +247,7 @@
     "Vibe.MacroGRKerrAndCosmologyFrontiers",
     "Vibe.MagneticChernHallAndHuskLandau3434",
     "Vibe.ManyBodyTensorProductTTNAnd3DAtoms",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance",
     "Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder",
     "Vibe.ModularAdSDeSitterUpliftAnd2TJointFlavor",
     "Vibe.ModularFlavorHiggs",
@@ -3217,6 +3222,84 @@
       ]
     },
     {
+      "module": "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking",
+      "file": "Vibe/D4ChiralSU5PfaffianAndGrassmannBlocking.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10"
+      ]
+    },
+    {
+      "module": "Vibe.D4HawkingPagePLRigidityAndModularScaling",
+      "file": "Vibe/D4HawkingPagePLRigidityAndModularScaling.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
+      "file": "Vibe/D4HurwitzInclinedO4AndCurvedWaveStability.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.D4HypercubePurityAndQutritGapBootstrap",
+      "file": "Vibe/D4HypercubePurityAndQutritGapBootstrap.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.D4LatticeQuantizationAndHyperbolicRouting",
       "file": "Vibe/D4LatticeQuantizationAndHyperbolicRouting.lean",
       "isLeanModule": true,
@@ -6083,6 +6166,29 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance",
+      "file": "Vibe/MeasurementTradeoffGlennieZeroAndEnvariance.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
     },
     {
       "module": "Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder",

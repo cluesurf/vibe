@@ -100,6 +100,7 @@ private theorem glennieH8Scaled_assoc_symm {R : Type} [Ring R] (x y z : R) :
   noncomm_ring
 
 /-- Universal vanishing of Glennie's degree-8 polynomial in every associative ring `R`. -/
+-- [helper]
 theorem glennieG8Scaled_assoc_zero {R : Type} [Ring R] (x y z : R) :
     glennieG8Scaled assocJMul x y z = 0 := by
   unfold glennieG8Scaled
@@ -175,18 +176,21 @@ def mul (a b : OctZ) : OctZ :=
     a.c4 * b.c3 - a.c5 * b.c2 + a.c6 * b.c1 + a.c7 * b.c0 ⟩
 
 /-- Degen-Graves-Cayley eight-square composition identity: `N(a * b) = N(a) * N(b)`. -/
+-- [helper]
 theorem normSq_mul (a b : OctZ) : normSq (mul a b) = normSq a * normSq b := by
   cases a; cases b
   unfold normSq dot mul
   ring
 
 /-- Left alternativity of octonions: `(a * a) * b = a * (a * b)`. -/
+-- [helper]
 theorem left_alternative (a b : OctZ) : mul (mul a a) b = mul a (mul a b) := by
   cases a; cases b
   unfold mul
   congr 1 <;> ring
 
 /-- Right alternativity of octonions: `(b * a) * a = b * (a * a)`. -/
+-- [helper]
 theorem right_alternative (a b : OctZ) : mul (mul b a) a = mul b (mul a a) := by
   cases a; cases b
   unfold mul
@@ -247,6 +251,7 @@ def witnessY : J3OctZ := ⟨0, 1, 0, OctZ.one, OctZ.e3, OctZ.e5⟩
 def witnessZ : J3OctZ := ⟨0, 0, 1, OctZ.e6, OctZ.one, OctZ.e1⟩
 
 /-- Exact Jordan commutativity `jmul x y = jmul y x` on all of `J_3(O_Z)`. -/
+-- [helper]
 theorem jmul_comm (x y : J3OctZ) : jmul x y = jmul y x := by
   rcases x with ⟨xd0, xd1, xd2, ⟨xa0, xa1, xa2, xa3, xa4, xa5, xa6, xa7⟩,
                  ⟨xb0, xb1, xb2, xb3, xb4, xb5, xb6, xb7⟩,
@@ -831,35 +836,71 @@ theorem thm_mtge_hyperbolic_18D_decoherence_suppression :
 
 /-! ## Section 5: Verified Rational Certificates & Tier C Measurement Boundary Countermodels -/
 
-/-- Abstract operational world sharing identical unitary dynamics, decohered reduced density matrix,
-    and envariance probabilities, while varying independently on single-shot actualization (`Key 8`)
-    and the experience-first starting premise (`AxiomE`). -/
-structure MeasurementOperationalWorld where
+/-- Exact third-person decohered reduced density matrix `diag(p0, p1)` shared across
+    unitary interpretations after `>= 18^D` hyperbolic bath decoherence and `S_M`-envariance. -/
+structure DecoheredReducedState where
   p0 : ℚ
   p1 : ℚ
-  singleShotActualizationKey8 : Bool
-  experienceFirstAxiomE : Bool
-  deriving DecidableEq
+  hsum : p0 + p1 = 1
+  h0 : 0 < p0
+  h1 : 0 < p1
 
-/-- World A: Operational Vibe world with explicit Born sampling (`Key 8`) and `AxiomE`. -/
-def worldOperationalKey8 : MeasurementOperationalWorld :=
-  ⟨3 / 4, 1 / 4, true, true⟩
+/-- Canonical `Z[zeta_9][1/6]` half-coin decohered reduced state `diag(3/4, 1/4)`. -/
+def halfCoinDecoheredState : DecoheredReducedState where
+  p0 := 3 / 4
+  p1 := 1 / 4
+  hsum := by norm_num
+  h0 := by norm_num
+  h1 := by norm_num
 
-/-- World B: Pure Everettian relative-state branching world with identical reduced state `diag(3/4, 1/4)`. -/
-def worldEverettianBranching : MeasurementOperationalWorld :=
-  ⟨3 / 4, 1 / 4, false, false⟩
+/-- Two mathematically distinct ontological completions of the same third-person reduced state:
+    either single-shot actualization selecting a definite outcome `o : Fin 2` (`Key 8`),
+    or pure relative-state branching retaining both branches without selection. -/
+inductive MeasurementOntology where
+  | singleShotActualization (selected : Fin 2)
+  | relativeStateBranching
 
-/-- Theorem 5 (Verified Rational Certificates Synced to Live Rust Outputs & Constructive Tier C
+/-- Operational measurement interpretation pairing a shared third-person decohered reduced state
+    with an ontological completion and Born frequency predictions. -/
+structure OperationalInterpretation where
+  reducedState : DecoheredReducedState
+  ontology : MeasurementOntology
+  predictedFreq : Fin 2 → ℚ
+  hborn0 : predictedFreq 0 = reducedState.p0
+  hborn1 : predictedFreq 1 = reducedState.p1
+
+/-- Predicate asserting that an interpretation actualizes a definite single outcome (`Key 8`). -/
+def hasSingleOutcome (m : OperationalInterpretation) : Prop :=
+  ∃ o : Fin 2, m.ontology = MeasurementOntology.singleShotActualization o
+
+/-- Interpretation A: Operational Born single-shot actualization selecting outcome `o`. -/
+def interpSingleShot (o : Fin 2) : OperationalInterpretation where
+  reducedState := halfCoinDecoheredState
+  ontology := MeasurementOntology.singleShotActualization o
+  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
+  hborn0 := rfl
+  hborn1 := rfl
+
+/-- Interpretation B: Pure relative-state branching with identical reduced state and frequencies. -/
+def interpRelativeBranching : OperationalInterpretation where
+  reducedState := halfCoinDecoheredState
+  ontology := MeasurementOntology.relativeStateBranching
+  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
+  hborn0 := rfl
+  hborn1 := rfl
+
+/-- Theorem 5 (Verified Rational Certificates Synced to Live Rust Outputs & Semantic Tier C
     Measurement Boundary Independence):
     1. Exact rational certificates matching live Rust/TS computations:
        - `J_3(O_Z)` Glennie witness `||128 G_8||_F^2 = 128^2 * 472 = 7733248` (`||G_8||_F^2 = 472 > 0`);
        - `Z[zeta_9][1/6]` half-coin Born probabilities `3/4 + 1/4 = 1`, purity deficit `2*(3/4)*(1/4) = 3/8`;
        - Hyperbolic `D = 10` capacity `18^5 = 1889568 > 10^6`.
-    2. Constructive Tier C Measurement Boundary: `worldOperationalKey8` and `worldEverettianBranching`
-       share identical Born weights `(3/4, 1/4)` and identical decohered reduced density matrix
-       `diag(3/4, 1/4)`, yet differ on BOTH `singleShotActualizationKey8` and `experienceFirstAxiomE` —
-       proving that unitary dynamics + `>= 18^D` decoherence + envariance do NOT logically determine
-       either single-shot actualization (`Key 8`) or `AxiomE`. -/
+    2. Semantic Tier C Measurement Boundary Independence: constructs two explicit
+       `OperationalInterpretation` models (`interpSingleShot 0` and `interpRelativeBranching`)
+       sharing the identical third-person decohered reduced state `diag(3/4, 1/4)` and identical
+       Born frequency map `Fin 2 -> ℚ`, yet satisfying mutually exclusive single-outcome predicates
+       (`hasSingleOutcome` vs `¬ hasSingleOutcome`), proving third-person decohered reduced states
+       and envariance frequencies do NOT logically determine single-shot actualization (`Key 8`). -/
 theorem thm_mtge_verified_certificates_and_tier_c_measurement_boundary :
     -- 1. Exact rational certificates synced to Rust JSON
     ((128 : ℤ) * 128 * 472 = 7733248 ∧
@@ -868,18 +909,15 @@ theorem thm_mtge_verified_certificates_and_tier_c_measurement_boundary :
      2 * (3 / 4 : ℚ) * (1 / 4 : ℚ) = 3 / 8 ∧
      (18 : ℕ) ^ 5 = 1889568 ∧
      (18 : ℕ) ^ 5 > 10 ^ 6) ∧
-    -- 2. Constructive Tier C measurement-boundary independence
-    (worldOperationalKey8.p0 = worldEverettianBranching.p0 ∧
-     worldOperationalKey8.p1 = worldEverettianBranching.p1 ∧
-     worldOperationalKey8.singleShotActualizationKey8 = true ∧
-     worldEverettianBranching.singleShotActualizationKey8 = false ∧
-     worldOperationalKey8.experienceFirstAxiomE = true ∧
-     worldEverettianBranching.experienceFirstAxiomE = false ∧
-     worldOperationalKey8 ≠ worldEverettianBranching) := by
-  refine ⟨by norm_num, rfl, rfl, rfl, rfl, rfl, rfl, ?_⟩
-  intro h
-  have hflag := congrArg MeasurementOperationalWorld.singleShotActualizationKey8 h
-  contradiction
+    -- 2. Semantic Tier C measurement-boundary independence (two models with identical reduced state & Born freqs)
+    (∃ (mSingle mBranch : OperationalInterpretation),
+      mSingle.reducedState = mBranch.reducedState ∧
+      mSingle.predictedFreq = mBranch.predictedFreq ∧
+      hasSingleOutcome mSingle ∧
+      ¬ hasSingleOutcome mBranch) := by
+  refine ⟨by norm_num, ⟨interpSingleShot 0, interpRelativeBranching, rfl, rfl, ⟨0, rfl⟩, ?_⟩⟩
+  rintro ⟨o, ho⟩
+  cases ho
 
 end MeasurementTradeoffGlennieZeroAndEnvariance
 end Vibe
