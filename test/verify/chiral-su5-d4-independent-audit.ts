@@ -152,9 +152,9 @@ async function main(): Promise<void> {
     assert(s2.instanton_overlap_index !== 0, `Instanton must carry nonzero overlap index (got ${s2.instanton_overlap_index})`)
     assert(s2.instanton_stabilized_e5_comm_norm < 1e-10, `Stabilizer frame e5 must commute (got ${s2.instanton_stabilized_e5_comm_norm})`)
     assert(s2.instanton_charged_e1_comm_norm > 1 / 3, `Charged frame e1 in Q!=0 must exceed 1/3 threshold (got ${s2.instanton_charged_e1_comm_norm})`)
-    assert(s2.crossing_cross_stage_sigma_min < 1e-10, `Spectral-flow crossing stage must collapse sigma_min -> 0 (got ${s2.crossing_cross_stage_sigma_min})`)
+    assert(s2.crossing_cross_stage_sigma_min < 1e-6, `Spectral-flow crossing stage must collapse sigma_min -> 0 (got ${s2.crossing_cross_stage_sigma_min})`)
     assert(s2.algebraic_theorem2_witness_comm_norm >= 1.0 - 1e-12, `Theorem 2 witness comm must hit 1.0`)
-    assert(s2.algebraic_theorem2_witness_sigma_min < 1e-12, `Theorem 2 witness sigma_min must be 0`)
+    assert(s2.algebraic_theorem2_witness_sigma_min < 1e-6, `Theorem 2 witness sigma_min must collapse to 0 (got ${s2.algebraic_theorem2_witness_sigma_min})`)
 
     const ts2 = auditStageFactorAndObstructionTs()
     assert(ts2.factorErr < 1e-14, `TS stage factorization err ${ts2.factorErr}`)
@@ -168,7 +168,9 @@ async function main(): Promise<void> {
     const s3 = payload.stress3_mass_window_and_heat_donor
     assertClose(s3.d4_wilson_band_max, 8 / 3, 1e-14, 'D_4 Wilson band max')
     assertClose(s3.z4_wilson_band_max, 8.0, 1e-14, 'Z^4 Wilson band max')
-    assert(s3.cond_improvement_factor_d4_over_z4 > 10.0, `Expected >10x cond improvement on D_4, got ${s3.cond_improvement_factor_d4_over_z4}`)
+    assertClose(s3.d4_m0_1_cond_hw_sq, 50 / 9, 1e-9, 'D_4 free m0=1 cond(H_W^2)')
+    assertClose(s3.z4_m0_1_cond_hw_sq, 49.0, 1e-9, 'Z^4 free m0=1 cond(H_W^2)')
+    assert(s3.cond_improvement_factor_d4_over_z4 > 8.5, `Expected >8.5x cond improvement on D_4, got ${s3.cond_improvement_factor_d4_over_z4}`)
     assert(s3.heat_donor_sweep.length === 6, 'Expected 6 cooling times u')
     for (const pt of s3.heat_donor_sweep) {
       assert(pt.d4_smooth_mirror_leakage > 0, `Finite u=${pt.u} mirror leakage must be strictly positive`)

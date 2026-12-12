@@ -1008,7 +1008,7 @@ fn run_wilson_mc_z4(
         })
         .collect();
 
-    let step_scale = (2.8 / beta.sqrt()).clamp(0.05, 0.8);
+    let step_scale = (0.65 / beta.sqrt()).clamp(0.03, 0.35);
     let mut accepted = 0usize;
     let mut proposed = 0usize;
 
@@ -1159,7 +1159,7 @@ fn run_wilson_mc_d4(
         }
     }
 
-    let step_scale = (2.4 / beta.sqrt()).clamp(0.05, 0.7);
+    let step_scale = (0.40 / beta.sqrt()).clamp(0.02, 0.25);
     let mut accepted = 0usize;
     let mut proposed = 0usize;
 
@@ -1403,8 +1403,8 @@ fn run_stress1_admissibility(is_smoke: bool, rng: &mut ChaCha20Rng) -> Stress1Ad
         });
     }
 
-    let n_sweeps_z4 = if is_smoke { 8 } else { 20 };
-    let n_sweeps_d4 = if is_smoke { 8 } else { 20 };
+    let n_sweeps_z4 = if is_smoke { 16 } else { 36 };
+    let n_sweeps_d4 = if is_smoke { 16 } else { 36 };
     let z4_mc_dims = if is_smoke { [2, 2, 2, 2] } else { [4, 4, 2, 2] };
     let d4_mc_dims = if is_smoke { [2, 2, 2, 2] } else { [4, 2, 2, 2] };
 
@@ -2673,11 +2673,19 @@ fn compute_spark_log(
         0.17392742256872693,
     ];
 
+    let p_conj = complex_conj(p);
     let mut integral = Complex64::ZERO;
     for (&t, &w) in NODES.iter().zip(WEIGHTS.iter()) {
         let mat = &eye + &diff * Complex64::new(t, 0.0);
         let sol = solve_matrix_faer(&mat, &diff);
-        integral += sol.trace() * Complex64::new(w, 0.0);
+        // Project onto the occupied chiral P^* subspace (relay commutes with P^*; full trace cancels Im(spark)!)
+        let mut tr_p = Complex64::ZERO;
+        for r in 0..n {
+            for c in 0..n {
+                tr_p += p_conj[(r, c)] * sol[(c, r)];
+            }
+        }
+        integral += tr_p * Complex64::new(w, 0.0);
     }
     integral * Complex64::new(0.5, 0.0)
 }

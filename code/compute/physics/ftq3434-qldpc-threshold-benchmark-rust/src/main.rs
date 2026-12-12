@@ -1217,8 +1217,6 @@ struct OrientedMetaGraph {
     v_adj_vert: Vec<usize>,
     v_adj_sign: Vec<u8>,
     max_deg: usize,
-    v_dist: Vec<u8>,
-    v_next_slot: Vec<i32>,
 }
 
 impl OrientedMetaGraph {
@@ -1286,33 +1284,6 @@ impl OrientedMetaGraph {
             v_adj_sign[iv] = 1;
         }
 
-        let mut v_dist = vec![255u8; n_verts * n_verts];
-        let mut v_next_slot = vec![-1i32; n_verts * n_verts];
-        let mut q = VecDeque::with_capacity(n_verts);
-        for dst in 0..n_verts {
-            v_dist[dst * n_verts + dst] = 0;
-            q.clear();
-            q.push_back(dst);
-            while let Some(cur) = q.pop_front() {
-                let d_cur = v_dist[cur * n_verts + dst];
-                for s in v_off[cur]..v_off[cur + 1] {
-                    let prev = v_adj_vert[s];
-                    if v_dist[prev * n_verts + dst] == 255 {
-                        v_dist[prev * n_verts + dst] = d_cur + 1;
-                        let mut back_s = -1i32;
-                        for ps in 0..(v_off[prev + 1] - v_off[prev]) {
-                            if v_adj_vert[v_off[prev] + ps] == cur {
-                                back_s = ps as i32;
-                                break;
-                            }
-                        }
-                        v_next_slot[prev * n_verts + dst] = back_s;
-                        q.push_back(prev);
-                    }
-                }
-            }
-        }
-
         Self {
             n_verts,
             n_edges,
@@ -1326,8 +1297,6 @@ impl OrientedMetaGraph {
             v_adj_vert,
             v_adj_sign,
             max_deg,
-            v_dist,
-            v_next_slot,
         }
     }
 
@@ -1515,9 +1484,11 @@ fn decode_meta_serial_bp_osd2(
             .unwrap_or(Ordering::Equal)
     });
 
-    // Pass 0a: Exact 1-edge isolated measurement-error annihilation where s_obs[e] matches charge.
+    let mut s_rem = s_obs.to_vec();
+
+    // Pass 0: Instant O(1) exact 1-edge readout erasure where s_rem[e] matches both endpoint charges.
     for &e in &cand_edges {
-        let val = s_obs[e];
+        let val = s_rem[e];
         if val == 0 {
             continue;
         }
@@ -1525,188 +1496,113 @@ fn decode_meta_serial_bp_osd2(
         let v = g.edge_v[e];
         if (sigma[u] + val) % 3 == 0 && (sigma[v] + 2 * val) % 3 == 0 {
             m_hat[e] = (m_hat[e] + val) % 3;
+            s_rem[e] = 0;
             sigma[u] = 0;
             sigma[v] = 0;
         }
     }
-    // Pass 0b: Any remaining distance-1 opposite-charge pair (e.g. a measurement flip that cancelled
-    // a true syndrome edge so s_obs[e] == 0) is restored as weight-1 before 2-hop/3-hop searches!
-    for &e in &cand_edges {
-        let u = g.edge_u[e];
-        let v = g.edge_v[e];
-        if sigma[u] == 0 || sigma[v] == 0 || (sigma[u] + sigma[v]) % 3 != 0 {
-            continue;
-        }
-        let val = sigma[v]; // M[u,e]=2, M[v,e]=1 => m_hat[e]=val cancels sigma[u]=2*val, sigma[v]=val
-        m_hat[e] = (m_hat[e] + val) % 3;
-        sigma[u] = 0;
-        sigma[v] = 0;
-    }
 
-    if use_osd2 {
-        for &e in &cand_edges {
-            let u = g.edge_u[e];
-            let v = g.edge_v[e];
-            if sigma[u] == 0 || sigma[v] == 0 {
-                continue;
-            }
-            let val = ws.post_val[e];
-            let nu = (sigma[u] + val) % 3;
-            let nv = (sigma[v] + 2 * val) % 3;
-            if nu == 0 && nv == 0 {
-                m_hat[e] = (m_hat[e] + val) % 3;
-                sigma[u] = 0;
-                sigma[v] = 0;
-            }
-        }
-        let active_now: Vec<usize> = (0..g.n_verts).filter(|&v| sigma[v] != 0).collect();
-        for &u in &active_now {
-            if sigma[u] == 0 {
-                continue;
-            }
-            let qu = sigma[u];
-            let mut best_pair: Option<(usize, u8, usize, u8, usize, f64)> = None;
-            for iu in g.v_off[u]..g.v_off[u + 1] {
-                let e1 = g.v_adj_edge[iu];
-                let w = g.v_adj_vert[iu];
-                if sigma[w] != 0 {
-                    continue;
-                }
-                let s1 = g.v_adj_sign[iu];
-                let d1 = if s1 == 2 { (3 - qu) % 3 } else { qu };
-                let sc1 = ws.post_err[e1] + if s_obs[e1] == d1 { 0.85 } else { 0.0 };
-                if sc1 < 0.15 {
-                    continue;
-                }
-                for iw in g.v_off[w]..g.v_off[w + 1] {
-                    let v = g.v_adj_vert[iw];
-                    if v == u || sigma[v] == 0 || (sigma[v] + qu) % 3 != 0 {
-                        continue;
-                    }
-                    let e2 = g.v_adj_edge[iw];
-                    let s2 = g.v_adj_sign[iw];
-                    let d2 = if s2 == 2 { (3 - qu) % 3 } else { qu };
-                    let sc2 = ws.post_err[e2] + if s_obs[e2] == d2 { 0.85 } else { 0.0 };
-                    let tot = sc1 + sc2;
-                    if tot > 0.75 && best_pair.map_or(true, |b| tot > b.5) {
-                        best_pair = Some((e1, d1, e2, d2, v, tot));
-                    }
-                }
-            }
-            if let Some((e1, d1, e2, d2, v, _)) = best_pair {
-                if sigma[u] == qu && sigma[v] == (3 - qu) % 3 {
-                    m_hat[e1] = (m_hat[e1] + d1) % 3;
-                    m_hat[e2] = (m_hat[e2] + d2) % 3;
-                    sigma[u] = 0;
-                    sigma[v] = 0;
-                }
-            }
-        }
-    }
+    // Weighted Dijkstra metacheck matching on the live residual syndrome `s_rem`:
+    //   edge cost = 5  if s_rem[e] == delta  (erasing noisy/mid-round nonzero check)
+    //             = 9  if s_rem[e] != 0      (modifying nonzero check)
+    //             = 11 if s_rem[e] == 0      (restoring cancelled edge: 11 < 3*5=15, 2*5=10 < 11!)
+    // Satisfies all 4 physical cases simultaneously:
+    //   1-edge readout (5), 2-edge mid-round deferral (10 < 22), cancelled 4-cycle edge (11 < 15)!
+    let _ = use_osd2;
+    let nv = g.n_verts;
+    let mut dist = vec![u32::MAX; nv];
+    let mut prev_v = vec![usize::MAX; nv];
+    let mut prev_e = vec![usize::MAX; nv];
+    let mut prev_d = vec![0u8; nv];
+    let mut heap: BinaryHeap<std::cmp::Reverse<(u32, usize)>> = BinaryHeap::new();
 
-    for &e in &cand_edges {
-        let u = g.edge_u[e];
-        let v = g.edge_v[e];
-        if sigma[u] == 0 && sigma[v] == 0 {
-            continue;
-        }
-        let val = ws.post_val[e];
-        let nu = (sigma[u] + val) % 3;
-        let nv = (sigma[v] + 2 * val) % 3;
-        let before = (sigma[u] != 0) as u8 + (sigma[v] != 0) as u8;
-        let after = (nu != 0) as u8 + (nv != 0) as u8;
-        if after < before {
-            m_hat[e] = (m_hat[e] + val) % 3;
-            sigma[u] = nu;
-            sigma[v] = nv;
-        }
-    }
-
-    let mut active: Vec<usize> = (0..g.n_verts).filter(|&v| sigma[v] != 0).collect();
-    while active.len() >= 2 {
-        let mut best_i = 0usize;
-        let mut best_j = 1usize;
-        let mut best_score = f64::INFINITY;
-        for i in 0..active.len() {
-            let u = active[i];
-            let su = sigma[u];
-            for j in (i + 1)..active.len() {
-                let v = active[j];
-                let d = g.v_dist[u * g.n_verts + v] as f64;
-                if d >= 250.0 {
-                    continue;
-                }
-                let opp = (su + sigma[v]) % 3 == 0;
-                let mut bonus = 0.0;
-                if d == 1.0 {
-                    for s in g.v_off[u]..g.v_off[u + 1] {
-                        if g.v_adj_vert[s] == v {
-                            let eid = g.v_adj_edge[s];
-                            let b = ws.post_err[eid]
-                                + if s_obs[eid] != 0 { 0.65 } else { 0.0 };
-                            if b > bonus {
-                                bonus = b;
-                            }
-                        }
-                    }
-                }
-                let sc = if opp { d } else { d + 0.5 } - bonus;
-                if sc < best_score {
-                    best_score = sc;
-                    best_i = i;
-                    best_j = j;
-                }
-            }
-        }
-        let u = active[best_i];
-        let v = active[best_j];
-        if g.v_dist[u * g.n_verts + v] >= 250 {
+    loop {
+        let active: Vec<usize> = (0..nv).filter(|&v| sigma[v] != 0).collect();
+        if active.len() < 2 {
             break;
         }
-        let q = sigma[u];
-        let mut cur = u;
-        while cur != v {
-            let mut chosen_idx: Option<usize> = None;
-            if g.v_dist[cur * g.n_verts + v] == 1 {
-                let mut best_bp = -1.0_f64;
+        let mut best_cost = u32::MAX;
+        let mut best_u = 0usize;
+        let mut best_v = 0usize;
+        let mut best_path: Vec<(usize, u8)> = Vec::new();
+
+        for &u in &active {
+            let q = sigma[u];
+            dist.fill(u32::MAX);
+            dist[u] = 0;
+            heap.clear();
+            heap.push(std::cmp::Reverse((0u32, u)));
+
+            let mut local_best_cost = best_cost;
+            let mut local_best_v: Option<usize> = None;
+
+            while let Some(std::cmp::Reverse((du, cur))) = heap.pop() {
+                if du > dist[cur] || du >= local_best_cost {
+                    continue;
+                }
+                if cur != u && sigma[cur] != 0 {
+                    let opp = (q + sigma[cur]) % 3 == 0;
+                    let total_c = if opp { du } else { du + 4 };
+                    if total_c < local_best_cost {
+                        local_best_cost = total_c;
+                        local_best_v = Some(cur);
+                    }
+                    if opp {
+                        // First opposite-charge vertex popped from Dijkstra is optimal for `u`
+                        break;
+                    }
+                }
                 for idx in g.v_off[cur]..g.v_off[cur + 1] {
-                    if g.v_adj_vert[idx] == v {
-                        let eid = g.v_adj_edge[idx];
-                        let sgn = g.v_adj_sign[idx];
-                        let want_delta = if sgn == 2 { (3 - q) % 3 } else { q };
-                        let sc = ws.post_err[eid]
-                            + if s_obs[eid] == want_delta {
-                                1.2
-                            } else if s_obs[eid] != 0 {
-                                0.5
-                            } else {
-                                0.0
-                            };
-                        if sc > best_bp {
-                            best_bp = sc;
-                            chosen_idx = Some(idx);
-                        }
+                    let eid = g.v_adj_edge[idx];
+                    let nxt = g.v_adj_vert[idx];
+                    let sgn = g.v_adj_sign[idx];
+                    let delta = if sgn == 2 { (3 - q) % 3 } else { q };
+                    let w = if s_rem[eid] == delta {
+                        5u32
+                    } else if s_rem[eid] != 0 {
+                        9u32
+                    } else {
+                        11u32
+                    };
+                    let nd = du + w;
+                    if nd < dist[nxt] && nd < local_best_cost {
+                        dist[nxt] = nd;
+                        prev_v[nxt] = cur;
+                        prev_e[nxt] = eid;
+                        prev_d[nxt] = delta;
+                        heap.push(std::cmp::Reverse((nd, nxt)));
                     }
                 }
             }
-            let idx = chosen_idx.unwrap_or_else(|| {
-                let sl = g.v_next_slot[cur * g.n_verts + v] as usize;
-                g.v_off[cur] + sl
-            });
-            let eid = g.v_adj_edge[idx];
-            let nxt = g.v_adj_vert[idx];
-            let sgn = g.v_adj_sign[idx];
-            let delta = if sgn == 2 { (3 - q) % 3 } else { q };
+
+            if let Some(v_hit) = local_best_v {
+                if local_best_cost < best_cost {
+                    best_cost = local_best_cost;
+                    best_u = u;
+                    best_v = v_hit;
+                    best_path.clear();
+                    let mut c = v_hit;
+                    while c != u {
+                        best_path.push((prev_e[c], prev_d[c]));
+                        c = prev_v[c];
+                    }
+                    if best_cost <= 5 {
+                        break;
+                    }
+                }
+            }
+        }
+
+        if best_cost == u32::MAX || best_path.is_empty() {
+            break;
+        }
+        let q = sigma[best_u];
+        for &(eid, delta) in &best_path {
             m_hat[eid] = (m_hat[eid] + delta) % 3;
-            cur = nxt;
+            s_rem[eid] = (s_rem[eid] + 3 - delta) % 3;
         }
-        sigma[u] = (sigma[u] + 3 - q) % 3;
-        sigma[v] = (sigma[v] + q) % 3;
-        active.remove(best_j);
-        active.remove(best_i);
-        if sigma[v] != 0 {
-            active.push(v);
-        }
+        sigma[best_u] = (sigma[best_u] + 3 - q) % 3;
+        sigma[best_v] = (sigma[best_v] + q) % 3;
     }
 }
 
@@ -2621,6 +2517,7 @@ fn eval_4d_circuit_single_shot(
     rounds: usize,
     trials: usize,
     repair_enabled: bool,
+    use_round_osd0: bool,
     base_seed: u64,
 ) -> Code4DSweepRow {
     let wx = code.hx.max_row_wt as i32;
@@ -2839,18 +2736,24 @@ fn eval_4d_circuit_single_shot(
                     code.mx.apply(&s_hat_x, &mut sig_chk_x);
                     viol_mx += sig_chk_x.iter().filter(|&&v| v != 0).count();
 
-                    // Two-stage single-shot X-sector decode (identical data decoder on/off; only M_X repair toggled!)
-                    run_gf3_serial_bp(
+                    // Two-stage single-shot X-sector decode (identical Stage-2 decoder on/off; only Stage-1 M_X repair toggled!)
+                    let bp_ok_x = run_gf3_serial_bp(
                         &code.hx,
                         &s_hat_x,
                         p_data_eff,
-                        round_soft_x,
+                        if use_round_osd0 { 0.0 } else { round_soft_x },
                         round_bp_iters,
                         0.55,
                         &mut ws_hx,
                         &mut e_hat_z,
                     );
-                    greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
+                    if !bp_ok_x {
+                        if use_round_osd0 {
+                            solve_gf3_osd2(&code.hx, &s_hat_x, &ws_hx.post_prob, 0, 0, &mut e_hat_z);
+                        } else {
+                            greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
+                        }
+                    }
                     for q in 0..code.n {
                         e_z[q] = (e_z[q] + 2 * e_hat_z[q]) % 3;
                     }
@@ -2878,17 +2781,23 @@ fn eval_4d_circuit_single_shot(
                     code.mz.apply(&s_hat_z, &mut sig_chk_z);
                     viol_mz += sig_chk_z.iter().filter(|&&v| v != 0).count();
 
-                    run_gf3_serial_bp(
+                    let bp_ok_z = run_gf3_serial_bp(
                         &code.hz,
                         &s_hat_z,
                         p_data_eff,
-                        round_soft_z,
+                        if use_round_osd0 { 0.0 } else { round_soft_z },
                         round_bp_iters,
                         0.55,
                         &mut ws_hz,
                         &mut e_hat_x,
                     );
-                    greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
+                    if !bp_ok_z {
+                        if use_round_osd0 {
+                            solve_gf3_osd2(&code.hz, &s_hat_z, &ws_hz.post_prob, 0, 0, &mut e_hat_x);
+                        } else {
+                            greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
+                        }
+                    }
                     for q in 0..code.n {
                         e_x[q] = (e_x[q] + 2 * e_hat_x[q]) % 3;
                     }
@@ -4428,7 +4337,10 @@ fn find_crossing(p_grid: &[f64], low_rates: &[f64], high_rates: &[f64]) -> Optio
     if hi_idx == 0 {
         return None;
     }
-    let lo_idx = hi_idx - 1;
+    let mut lo_idx = hi_idx - 1;
+    while lo_idx > 0 && high_rates[lo_idx] >= low_rates[lo_idx] {
+        lo_idx -= 1;
+    }
     let d0 = high_rates[lo_idx] - low_rates[lo_idx];
     let d1 = high_rates[hi_idx] - low_rates[hi_idx];
     if !(d0 < 0.0 && d1 > 0.0) {
