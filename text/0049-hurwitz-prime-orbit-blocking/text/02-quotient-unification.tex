@@ -1,0 +1,50 @@
+\section{Quotient Unification}
+\label{sec:unification}
+
+The distance-2 chromatic problem and inclined coarse-graining on $D_4$ meet at the exact same index-$25$ sublattice. Because the $24$ roots around the origin lie on the sphere of squared radius $2$, every pair in the closed unit ball $B_1(0) = \{0\} \cup D_4^{\mathrm{roots}}$ sits within nearest-neighbor graph distance $2$, forcing at least $25$ colors. Any sublattice $L \subset D_4$ tiling $D_4$ by disjoint translates of $B_1(0)$ therefore simultaneously supplies a perfect radius-$1$ tiling, an optimal $25$-coloring, and a $25$-site coarse-graining block.
+
+Consider the linear quotient homomorphism $h : D_4 \to \mathbb{F}_5^2$ on $x = (x_0, x_1, x_2, x_3) \in D_4$ and the left-multiplication matrix $L_{q_5}$ of the norm-$5$ Hurwitz quaternion $q_5 = 1 + 2i$ in the standard basis $(1, i, j, k)$:
+\begin{equation}
+\label{eq:color25-lq5}
+h(x) \;=\; \bigl(x_0 + 2x_1 \bmod 5,\; x_2 + 2x_3 \bmod 5\bigr),
+\qquad
+L_{q_5} \;=\;
+\begin{pmatrix}
+1 & -2 & 0 & 0 \\
+2 & 1 & 0 & 0 \\
+0 & 0 & 1 & -2 \\
+0 & 0 & 2 & 1
+\end{pmatrix}.
+\end{equation}
+Here $L_{q_5}^\top L_{q_5} = 5 I_4$ and $\det(L_{q_5}) = 25$, acting on the $(x_0, x_1)$ and $(x_2, x_3)$ planes as a $\sqrt{5}$ scaling paired with rotation $\theta_5 = \arccos(1/\sqrt{5})$. It preserves $D_4$ parity because the coordinate sum of $L_{q_5} x$ equals $3(x_0 + x_2) - (x_1 + x_3) \equiv x_0 + x_1 + x_2 + x_3 \pmod{2}$. Applying $h$ to $L_{q_5} x$ vanishes identically, and the converse holds constructively.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Distance-2 Coloring and Norm-5 Blocking Unification]
+\label{thm:unification}
+Let $h : D_4 \to \mathbb{F}_5^2$ and $L_{q_5}$ be defined by~\eqref{eq:color25-lq5}, and let $B_1(0) = \{0\} \cup D_4^{\mathrm{roots}}$. Then:
+\begin{enumerate}
+\item For every $x \in D_4$, $L_{q_5} x \in D_4$ and $h(L_{q_5} x) = (0, 0)$.
+\item For every $x \in D_4$, $h(x) = (0, 0)$ holds if and only if there exists $y \in D_4$ with $L_{q_5} y = x$, so $\ker(h) = L_{q_5} D_4 = q_5 D_4$.
+\item The map $h$ restricts to a bijection $B_1(0) \xrightarrow{\sim} \mathbb{F}_5^2$, establishing $D_4 / L_{q_5} D_4 \cong \mathbb{F}_5^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows from parity preservation and the algebraic identities
+\begin{equation}
+\label{eq:unif-fwd}
+(x_0 - 2x_1) + 2(2x_0 + x_1) \;=\; 5 x_0,
+\qquad
+(x_2 - 2x_3) + 2(2x_2 + x_3) \;=\; 5 x_2.
+\end{equation}
+For the reverse implication in Part~(2), if $x \in D_4$ satisfies $h(x) = (0, 0)$, write $x_0 + 2x_1 = 5a$ and $x_2 + 2x_3 = 5c$ ($a, c \in \mathbb{Z}$) and set $y = (a,\; x_1 - 2a,\; c,\; x_3 - 2c)$. Substituting into~\eqref{eq:color25-lq5} and noting $a \equiv x_0$, $c \equiv x_2 \pmod{2}$ gives
+\begin{equation}
+\label{eq:unif-preimage}
+L_{q_5} y \;=\; (5a - 2x_1,\, x_1,\, 5c - 2x_3,\, x_3) \;=\; x,
+\quad
+\sum_{\mu} y_\mu \;=\; x_1 + x_3 - a - c \;\equiv\; \sum_{\mu} x_\mu \;\equiv\; 0 \pmod{2},
+\end{equation}
+so $y \in D_4$ and $\ker(h) = L_{q_5} D_4$. For Part~(3), finite enumeration over all $25$ elements of $B_1(0)$ confirms every root $\pm e_\mu \pm e_\nu$ maps to a distinct nonzero pair in $\mathbb{F}_5^2$~\cite{pollard2026repo}.
+\end{proof}
+
+Independent exact integer arithmetic confirms zero discrepancies between $h(x) = (0, 0)$ and column Hermite normal form membership in $L_{q_5} D_4$ across all $3{,}281$ sites of $D_4 \cap [-4, 4]^4$~\cite{pollard2026repo}. The optimal $25$-color distance-2 schedule and norm-$5$ Hurwitz block are thus the exact same quotient group, with the $24$ roots forming a single transitive orbit under right multiplication by $2T$. Extending from $q_5$ to arbitrary $q \in \mathcal{H}$ determines exactly when right $2T$ action splits $(D_4 / q D_4) \setminus \{0\}$ into free orbits of size $24$.

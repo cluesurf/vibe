@@ -1,0 +1,65 @@
+name: Verification
+
+on:
+  push:
+    branches:
+      - make
+  pull_request:
+    branches:
+      - make
+  workflow_dispatch:
+
+concurrency:
+  group: verify-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify-core:
+    name: Exact Kernel, Assumption DAG & Paper DAG
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.8.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run zero-import BigInt base kernel (test/universe.ts)
+        run: pnpm exec tsx --no-warnings=ExperimentalWarning test/universe.ts
+
+      - name: Audit epistemic dependency DAG (check:dag)
+        run: pnpm run check:dag
+
+      - name: Audit LaTeX paper backward DAG (check:paper-dag)
+        run: pnpm run check:paper-dag
+
+  verify-rust:
+    name: Flagship Rust Verification Crates
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo artifacts
+        uses: Swatinem/rust-cache@v2
+
+      - name: Run Hurwitz prime-orbit and Chiral SU(5) D4 Rust tests
+        run: cargo test -p hurwitz-prime-orbit-blocking-rust -p chiral-su5-d4-independent-audit-rust

@@ -1,0 +1,32 @@
+\section{Scope}
+\label{sec:scope}
+
+The arithmetic identity $24 \mid (p^2 - 1)$ for primes $p \ge 5$ can invite loose numerological claims tying primes to $24$-cell spacetime geometry. Separating elementary arithmetic from genuine blocking utility requires two explicit boundaries formalized alongside Theorems~\ref{thm:unification}--\ref{thm:hierarchy}~\cite{pollard2026repo}: divisibility by $24$ and free $2T$ action depend only on $\gcd(m, 6) = 1$ (including composites), and every result here lives on flat Euclidean $D_4$ with polynomial volume $p^2$, whereas on the curved hyperbolic honeycomb $\{3, 4, 3, 4\}$~\cite{coxeter1956} each $24$-cell has $24$ octahedral facets with outward branching at least $18$, giving exponential shell growth at least $18^D$ at depth $D$~\cite{pollard2026repo}.
+
+\needspace{4\baselineskip}
+\begin{proposition}[Anti-Numerology and Hyperbolic Scope]
+\label{prop:scope}
+Two scope boundaries hold:
+\begin{enumerate}
+\item (\emph{Composite coprime-to-$6$ parity}) For all $a, b \in \mathbb{Z}$ coprime to $6$, $24 \mid ((ab)^2 - 1)$. Composites $m \in \{25, 35, 49, 55, 65, 77\}$ give $(m^2 - 1)/24 \in \{26, 51, 100, 126, 176, 247\}$, with free $2T$ action on $(D_4 / q_m D_4) \setminus \{0\}$ for $q_{25} = -3 + 4i$ ($26$ orbits) and $q_{35} = 1 + 3i + 3j + 4k$ ($51$ orbits).
+\item (\emph{Flat polynomial versus curved exponential growth}) Every prime $p \in \{5, 7, 11, 13, 17\}$ in Theorem~\ref{thm:hierarchy} satisfies $p^2 < 18^2 = 324$, strictly below the depth-$2$ outward shell bound of $\{3, 4, 3, 4\}$, so flat $D_4$ blocking does not construct a curved $\{3, 4, 3, 4\}$ lift.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Part~(1) follows from multiplicative closure of $(\mathbb{Z}/6\mathbb{Z})^\times$ and Theorems~\ref{thm:free-action}--\ref{thm:orbit-decomp} applied to $q_{25}$ and $q_{35}$. Part~(2) follows from $5^2 < 7^2 < 11^2 < 13^2 < 17^2 = 289 < 324 = 18^2$~\cite{pollard2026repo}.
+\end{proof}
+
+Removing numerology clarifies the exact payoff on $D_4$: Hurwitz arithmetic unifies optimal $25$-coloring with norm-$5$ blocking, splits all coprime-to-$6$ quotients into free $2T$ orbits, avoids iterated axis lock-in via infinite-order $\mathrm{SO}(4)$ rotations, and preserves $D_4$'s $O(a^4)$ coarse-Laplacian isotropy across every prime scale while nearly halving low-momentum Brillouin-zone aliasing relative to $\mathbb{Z}^4$.
+
+\paragraph{Open problems.}
+Four concrete directions remain open beyond flat Euclidean $D_4$:
+\begin{enumerate}
+\item (\emph{Curved hyperbolic blocking}) Constructing a symmetry-preserving multiscale blocking map on $\{3, 4, 3, 4\}$ matching exponential $18^D$ shell growth without boundary artifacts remains open.
+\item (\emph{Nonperturbative gauge blocking}) Extending scalar isotropy on $q_p D_4$ to interacting non-Abelian gauge fields requires gauge-covariant block-spin kernels and running control.
+\item (\emph{Multi-step composite flows}) Identifying composite Hurwitz blocking chains (such as $q_5^2$ with angle $2\theta_5$) that minimize accumulated Brillouin-zone aliasing remains open.
+\item (\emph{Growing-distance equivariant codes}) Replacing flat orbit indicators ($d = 2$) with curved $\{3, 4, 3, 4\}$ congruence quotients or homological products is needed for growing distance with $2T$ symmetry.
+\end{enumerate}
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

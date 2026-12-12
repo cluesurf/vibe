@@ -14,6 +14,10 @@
 <p align='center'>
   A discrete possible universe Ω
 </p>
+<p align='center'>
+  <a href='https://github.com/cluesurf/vibe/actions/workflows/verify.yml'><img src='https://github.com/cluesurf/vibe/actions/workflows/verify.yml/badge.svg?branch=make' alt='Verification CI'/></a>
+  <a href='https://github.com/cluesurf/vibe/actions/workflows/lean.yml'><img src='https://github.com/cluesurf/vibe/actions/workflows/lean.yml/badge.svg?branch=make' alt='Lean 4 Proof Verification'/></a>
+</p>
 <br/>
 <br/>
 <br/>
@@ -119,10 +123,18 @@ memoryless reversal (`normErr=0n, revDiff=0`), `576`-way rotational symmetry
 (`covDiff=0`), handedness turning on at `k* = 4` interacting ripples, and exact
 `T`, `CP`, and `CPT` symmetry alongside individual `C` and `P` breaking.
 
+Run additional fast standalone checks in under a minute (independent Rust crates, epistemic dependency DAG, and paper backward-DAG):
+
+```sh
+cargo test -p hurwitz-prime-orbit-blocking-rust -p chiral-su5-d4-independent-audit-rust
+pnpm install
+pnpm check:dag
+pnpm check:paper-dag
+```
+
 Run the full TypeScript verification suites and Lean `4.35.0` proof check:
 
 ```sh
-pnpm install
 pnpm check:verify
 pnpm check:lean
 ```
@@ -195,6 +207,17 @@ unsolved physics walls:
   the continuum Yang-Mills mass gap, dynamical chiral gauge theory, and
   non-perturbative 4D quantum gravity.
 
+### Known Obstructions and Open Walls
+
+| Boundary | Status | Certified Fact or Open Target |
+| :--- | :--- | :--- |
+| Fixed-clock 3+1D Lorentz symmetry (`B-41`) | Open wall | Fixed-clock `O_h × ℤ_t` stepping breaks 4D `W(F₄)` and generates radiative speed splitting far above Crab Nebula bounds, while bare 0-frame `U₀` is formally obstructed from spontaneously nucleating an internal 12-frame `A₄` orbit without frame-mixing/recoil coupling. |
+| Bare 0-link gauge fields, spinors, and Bell violation (`B-19`, `B-50`, `B-54`) | Proved obstruction | Unmodified 0-link `U₀` hits `ℤ₂²¹⁶` line-parity (no dynamical spin-1 gauge bosons), odd-dimension `3^k` determinant parity (no spin-1/2 spinors), and isotropic port dilution (`CHSH ≤ 1.8417 < 2`). Gauge fields, spinors, and Bell violation require link-bearing `U_*` and guided channels. |
+| Continuum Yang-Mills crossover and chiral gauge theory (`FP-03`, `FP-04`) | Open frontier | Strong-coupling `D₄` Dobrushin mass-gap bounds and weak-coupling Balaban UV bounds remain separated across intermediate coupling, and infinite-volume unquenched 3+1D chiral lattice gauge theory remains open. |
+| Dynamical nonlinear 4D quantum gravity (`FP-01`, `FP-02`) | Open frontier | Curved-space `D₄` overlap induced gravity exhibits a repulsive sign at canonical mass, linearized tensor Jacobson reconstruction remains conditional on boost covariance and local Gibbs modularity, and full continuum `Diff(M)` from unitary beats remains open. |
+| Single-shot measurement actualization (`FP-07`) | Postulate / No-go | Finite-ring unitary evolution over `ℤ[ζ₉][1/6]` preserves positive survival weight on atypical branches and cannot derive single-outcome collapse or unweighted Born sampling from typicality alone. The Born rule remains posited. |
+| Standard Model UV parameters (`FP-05`, `FP-06`, `FP-08`) | Open frontier | Zero-parameter derivations of `α`, `v`, `m_H`, quark and lepton Yukawas, CKM/PMNS angles, and vacuum selection for `Λ` remain open here as in standard physics. |
+
 Primary repository ledgers and inventories:
 
 - [Master Closure Ledger](note/master-closure-ledger.md) partitions every
@@ -252,6 +275,8 @@ Standalone brand-free mathematical physics preprints with full LaTeX sources
 under [`text/`](text/) and automated backward-DAG verification via
 `pnpm check:paper-dag`:
 
+- *Hurwitz Prime-Orbit Decomposition on the Four-Dimensional Root Lattice* ([source](text/0049-hurwitz-prime-orbit-blocking/)). Exact kernel unification equating the distance-2 25-coloring with norm-5 Hurwitz blocking on `D₄`, Bézout strictly free `2T`-orbit decomposition for `gcd(N(q), 6) = 1`, prime-scale irrational `SO(4)` rotations, multiscale `D₄` vs `ℤ⁴` isotropy, and anti-numerology scope boundaries.
+- [*Chiral `SU(5)` Lattice Overlap Fermions on the Four-Dimensional Root Lattice*](https://zenodo.org/records/25111713) ([source](text/0048-chiral-su5-overlap-fermions-on-d4/)). Independent Lean 4 and live numerical audit of `10 ⊕ 5̄` chiral `SU(5)` lattice overlap fermions on `D₄` vs `ℤ⁴`, covering ninefold Wilson doubler compression, coarsened-link admissibility cliffs, instanton staging singularities, reflection positivity, and heat-kernel mirror leakage.
 - [*Discrete Quantum Models on the Four-Dimensional `{3,4,3,4}` Hyperbolic Honeycomb*](https://zenodo.org/records/25051178) ([source](text/0047-single-shot-qldpc-quotients-and-dmrg/)). Mixed-`C₂` 4D ternary qLDPC single-shot decoding, `O⁺(5, 𝔽₁₁)` and `O⁺(5, 𝔽₂₃)` congruence quotients up to radius `4`, order-12 loopy `{3,4,3,4}` spin-glass and `Q₃` Kikuchi CVM thermodynamics, and matrix-free 24-qutrit MPO/DMRG with unitary `A₄` recoil locking.
 - [*Constructive Discrete Boundaries for Four-Dimensional Gravity and Chiral Fermions*](https://zenodo.org/records/25051152) ([source](text/0046-eprl-thimbles-scri-plus-and-overlap/)). Non-factorized 24D `SL(2, ℂ)⁴` EPRL Lefschetz-thimble quadrature and closed-interior `Δ₃` flatness suppression, nonlinear hyperboloidal `scri⁺` Bondi-Sachs backreaction and blind Schwarzschild `l = 2` ringdown, and unimodular curved `D₄` overlap fermions with 4D chiral gauge and SMG audits.
 - [*Modular Yukawa Rigidity and Quotiented Flux Landscapes on the Discrete Hyperbolic Honeycomb*](https://zenodo.org/records/25050367) ([source](text/0045-modular-rigidity-and-flux-landscapes/)). Orbifold fixed-point Yukawa rigidity, `2T = SL(2, 3)` covariant quark-lepton flavor at a dynamically stabilized de Sitter modulus, `2^J`-quotiented Bousso-Polchinski `M₆₄₀` flux neutralization, and Pell warp anchor sensitivity.

@@ -1,0 +1,22 @@
+\section{Introduction}
+\label{sec:intro}
+
+Four-dimensional lattice calculations normally default to the hypercubic grid $\mathbb{Z}^4$, whose eight axis neighbors fail to form a fourth-order spherical design and leave discrete Laplacians and block-spin steps with quadratic $O(a^2)$ rotational breaking. The four-dimensional checkerboard root lattice
+\begin{equation}
+\label{eq:d4-lattice}
+D_4 \;=\; \left\{\, x \in \mathbb{Z}^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2} \,\right\}
+\end{equation}
+eliminates that defect~\cite{celmaster1982,conway1999}. Its $24$ minimal nonzero vectors, the roots $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$) of squared length $2$, span a regular $24$-cell whose automorphism group $W(F_4)$ of order $1{,}152$ enforces exact quadratic and quartic isotropy, pushing rotational breaking to $O(a^4)$.
+
+Beyond its point symmetry, $D_4$ carries an associative noncommutative arithmetic. Identifying $\mathbb{R}^4$ with Hamilton's quaternions $\mathbb{H}$ under the norm $N(q) = q\bar{q} = a^2 + b^2 + c^2 + d^2$, the Hurwitz integer ring $\mathcal{H}$ consists of all $a + b i + c j + d k$ with coordinates either all integers or all half-integers~\cite{hurwitz1919,conway2003}. Inside $\mathcal{H}$, $D_4$ is the unique two-sided prime ideal of norm $2$, and the $24$ Hurwitz units form the binary tetrahedral group $2T$:
+\begin{equation}
+\label{eq:d4-ideal}
+D_4 \;=\; (1 + i)\mathcal{H} \;=\; \mathcal{H}(1 + i),
+\qquad
+2T \;=\; \mathcal{H}^\times \;=\; \left\{\, \pm 1,\, \pm i,\, \pm j,\, \pm k,\, \tfrac{1}{2}(\pm 1 \pm i \pm j \pm k) \,\right\}.
+\end{equation}
+Left multiplication by any nonzero $q \in \mathcal{H}$ maps $D_4$ onto a rotated, rescaled sublattice $q D_4 \subseteq D_4$ of index $N(q)^2$, while right multiplication by $2T$ commutes with left multiplication and descends to $D_4 / q D_4$.
+
+A concrete coincidence motivates analyzing these quotients systematically. Coloring $D_4$ so that no two sites within nearest-neighbor graph distance $2$ share a color requires at least $25$ colors, matching the $1 + 24$ vertices of the closed unit ball around the origin, and is achieved by a linear map into $\mathbb{F}_5^2$. Separately, left multiplication by $q_5 = 1 + 2i$ defines an inclined index-$25$ block-spin sublattice rotating $D_4$ by an irrational $\mathrm{SO}(4)$ angle.
+
+Combining constructive Lean~4 proofs with deterministic Rust integer-lattice verification~\cite{pollard2026repo}, we trace both constructions to one exact quotient identity and map the full Hurwitz blocking hierarchy. Sections~\ref{sec:unification}--\ref{sec:orbits} prove norm-$5$ unification and establish the B\'ezout mechanism governing free $2T$ orbits alongside fixed-point obstructions at norms $2$ and $3$. Sections~\ref{sec:blocking}--\ref{sec:schedules} construct infinite-order inclined blocking rotations, benchmark Voronoi isotropy and Brillouin-zone aliasing against $\mathbb{Z}^4$, and audit conflict-free schedules and equivariant CSS codes, while Section~\ref{sec:scope} marks the anti-numerology boundary and open hyperbolic lift to $\{3,4,3,4\}$~\cite{coxeter1956}.

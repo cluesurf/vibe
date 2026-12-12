@@ -1,0 +1,194 @@
+\section{Free Orbits}
+\label{sec:orbits}
+
+Geometrically, the $24$ units of $2T$ are the vertices of the unit $24$-cell on $S^3 \subset \mathbb{H}$. By associativity, right multiplication $x \mapsto x u$ ($u \in 2T$) commutes with left multiplication by any $q \in \mathcal{H}$ and descends to a group action on both $\mathcal{H} / q \mathcal{H}$ and $D_4 / q D_4$. A nonzero coset $x + q D_4$ is fixed by some non-identity unit $u \in 2T \setminus \{1\}$ if and only if $x(u - 1) \in q D_4$.
+
+The $24$-cell geometry restricts every chord $u - 1$ from $1 \in S^3$ to only four squared lengths: $1$ for the $8$ nearest half-integer vertices, $2$ for the $6$ orthogonal imaginary units, $3$ for the $8$ opposite half-integer vertices, and $4$ for the antipode $-1$. Because every prime divisor of $N(u - 1)$ lies in $\{2, 3\}$, B\'ezout's identity collapses any fixed point into $q D_4$ whenever $\gcd(N(q), 6) = 1$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Unit Difference Census and B\'ezout Free Action]
+\label{thm:free-action}
+Let $2T = \mathcal{H}^\times$ and $D_4 = (1 + i)\mathcal{H}$ be as in~\eqref{eq:d4-ideal}. Then:
+\begin{enumerate}
+\item Across the $23$ non-identity units $u \in 2T \setminus \{1\}$, the difference norm $N(u - 1)$ lies strictly in $\{1, 2, 3, 4\}$ with exact census
+\begin{equation}
+\label{eq:diff-census}
+\begin{aligned}
+N(u - 1) &= 1:\; 8 \text{ units } \tfrac{1}{2}(1 \pm i \pm j \pm k), &\qquad
+N(u - 1) &= 2:\; 6 \text{ units } \pm i, \pm j, \pm k, \\
+N(u - 1) &= 3:\; 8 \text{ units } \tfrac{1}{2}(-1 \pm i \pm j \pm k), &\qquad
+N(u - 1) &= 4:\; 1 \text{ unit } -1.
+\end{aligned}
+\end{equation}
+\item For every Hurwitz integer $q \in \mathcal{H}$ with $\gcd(N(q), 6) = 1$, right multiplication by $2T$ acts strictly freely on $(\mathcal{H} / q \mathcal{H}) \setminus \{0\}$ and on $(D_4 / q D_4) \setminus \{0\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For the $16$ half-integer units $u = \tfrac{1}{2}(s_0 + s_1 i + s_2 j + s_3 k)$ with $s_\mu \in \{\pm 1\}$, direct expansion yields
+\begin{equation}
+\label{eq:half-unit-diff}
+N(u - 1) \;=\; \frac{(s_0 - 2)^2 + s_1^2 + s_2^2 + s_3^2}{4} \;=\; \frac{(s_0 - 2)^2 + 3}{4},
+\end{equation}
+which equals $1$ for the eight choices with $s_0 = +1$ and $3$ for the eight with $s_0 = -1$. The six pure-imaginary units give norm $2$ and $-1$ gives norm $4$, proving Part~(1).
+
+For Part~(2), let $\gcd(N(q), 6) = 1$ and suppose $x(u - 1) = q y$ for $x, y \in D_4$ (respectively $\mathcal{H}$) and $u \in 2T \setminus \{1\}$. Setting $k = N(u - 1)$ and $m = N(q)$, multiplying on the right by $\overline{u - 1} \in \mathcal{H}$ and using $q\bar{q} = m$ yields
+\begin{equation}
+\label{eq:bezout-pair}
+k x \;=\; x(u - 1)\overline{(u - 1)} \;=\; q\bigl(y\,\overline{u - 1}\bigr),
+\qquad
+m x \;=\; (q\bar{q})x \;=\; q(\bar{q} x).
+\end{equation}
+Because $D_4$ is a two-sided ideal of $\mathcal{H}$, both $w_1 = \bar{q} x$ and $w_2 = y\,\overline{u - 1}$ lie in $D_4$ (respectively $\mathcal{H}$). By Part~(1), $k \in \{1, 2, 3, 4\}$, so $\gcd(m, 6) = 1$ implies $\gcd(m, k) = 1$. Choosing integers $\alpha, \beta$ with $\alpha m + \beta k = 1$ gives
+\begin{equation}
+\label{eq:bezout-combine}
+x \;=\; (\alpha m + \beta k)x \;=\; q(\alpha w_1 + \beta w_2) \;\in\; q D_4
+\end{equation}
+(respectively $q \mathcal{H}$), establishing strict freeness~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.67, transform shape]
+  % Outer frame
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.50) rectangle (16.45, 4.70);
+
+  % Panel (a): {0} U D4_roots -> F_5^2 bijection schematic
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 4.34) {(a) Norm-5 Bijection $B_1(0) \xrightarrow{\sim} \mathbb{F}_5^2$};
+
+  % Left 24-cell schematic: origin + ring of 24 root nodes
+  \draw[twZincRule, dashed, line width=0.65pt] (1.75, 2.12) circle (1.24);
+  \foreach \ang in {0,15,...,345} {
+    \fill[twBlue] ({1.75 + 1.24*cos(\ang)}, {2.12 + 1.24*sin(\ang)}) circle (1.9pt);
+  }
+  \fill[twEmerald] (1.75, 2.12) circle (3.0pt);
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (1.75, 1.74) {$0$};
+  \node[font=\scriptsize\bfseries, text=twBlue] at (1.75, 3.62) {$24$ roots ($1$ free $2T$ orbit)};
+  \node[font=\scriptsize, text=twZinc] at (1.75, 0.44) {$B_1(0) = \{0\} \cup D_4^{\mathrm{roots}}$};
+
+  % Bijection arrow (clear of both circle and 5x5 grid)
+  \draw[twZincInk, ->, line width=0.95pt] (3.24, 2.12) -- (4.72, 2.12);
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (3.98, 2.38) {$h$};
+  \node[font=\scriptsize, text=twZinc] at (3.98, 1.82) {$\bmod\, L_{q_5} D_4$};
+
+  % Right 5x5 grid of F_5^2
+  \foreach \ix in {0,1,2,3,4} {
+    \foreach \iy in {0,1,2,3,4} {
+      \pgfmathsetmacro{\gx}{4.98 + 0.42*\ix}
+      \pgfmathsetmacro{\gy}{1.28 + 0.42*\iy}
+      \ifnum\ix=0
+        \ifnum\iy=0
+          \fill[twEmerald] (\gx, \gy) rectangle ++(0.34, 0.34);
+        \else
+          \fill[twBlue!24] (\gx, \gy) rectangle ++(0.34, 0.34);
+          \draw[twBlue, line width=0.55pt] (\gx, \gy) rectangle ++(0.34, 0.34);
+        \fi
+      \else
+        \fill[twBlue!24] (\gx, \gy) rectangle ++(0.34, 0.34);
+        \draw[twBlue, line width=0.55pt] (\gx, \gy) rectangle ++(0.34, 0.34);
+      \fi
+    }
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (6.00, 3.62) {$D_4 / L_{q_5} D_4 \cong \mathbb{F}_5^2$};
+  \node[font=\scriptsize, text=twEmerald] at (5.15, 1.01) {$(0,0)$};
+  \node[font=\scriptsize, text=twZinc] at (6.00, 0.44) {$1$ zero, $24$ nonzero};
+
+  % Divider
+  \draw[twZincRule, line width=0.6pt] (7.52, -0.32) -- (7.52, 4.54);
+
+  % Panel (b): Unit difference norm bar chart {1:8, 2:6, 3:8, 4:1}
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.84, 4.34) {(b) Unit Difference Norms $N(u - 1)$};
+
+  % Axes
+  \draw[twZincInk, ->, line width=0.8pt] (8.92, 0.68) -- (15.95, 0.68);
+  \draw[twZincInk, ->, line width=0.8pt] (8.92, 0.68) -- (8.92, 3.88);
+
+  % Y ticks (0 to 8, scale 0.34 per unit)
+  \foreach \c in {0,2,4,6,8} {
+    \pgfmathsetmacro{\yy}{0.68 + 0.34*\c}
+    \draw[twZincInk, line width=0.6pt] (8.82, \yy) -- (8.92, \yy);
+    \draw[twZincRule!60, line width=0.4pt] (8.93, \yy) -- (15.80, \yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.76, \yy) {$\c$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (8.12, 2.22) {Units in $2T \setminus \{1\}$};
+
+  % Bars
+  \fill[twEmerald!28] (9.52, 0.68) rectangle (10.62, 3.40);
+  \draw[twEmerald, line width=0.9pt] (9.52, 0.68) rectangle (10.62, 3.40);
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (10.07, 3.60) {$8$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (10.07, 0.38) {$N = 1$};
+
+  \fill[twPink!22] (11.14, 0.68) rectangle (12.24, 2.72);
+  \draw[twPink, line width=0.9pt] (11.14, 0.68) rectangle (12.24, 2.72);
+  \node[font=\scriptsize\bfseries, text=twPink] at (11.69, 2.92) {$6$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (11.69, 0.38) {$N = 2$};
+
+  \fill[twViolet!22] (12.76, 0.68) rectangle (13.86, 3.40);
+  \draw[twViolet, line width=0.9pt] (12.76, 0.68) rectangle (13.86, 3.40);
+  \node[font=\scriptsize\bfseries, text=twViolet] at (13.31, 3.60) {$8$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (13.31, 0.38) {$N = 3$};
+
+  \fill[twPink!22] (14.38, 0.68) rectangle (15.48, 1.02);
+  \draw[twPink, line width=0.9pt] (14.38, 0.68) rectangle (15.48, 1.02);
+  \node[font=\scriptsize\bfseries, text=twPink] at (14.93, 1.22) {$1$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (14.93, 0.38) {$N = 4$};
+
+  % Bottom note
+  \node[font=\scriptsize, text=twZinc] at (12.00, -0.16) {Prime divisors in $\{2, 3\} \Rightarrow$ free $2T$ action for $\gcd(N(q), 6) = 1$};
+\end{tikzpicture}
+\caption{Geometric structure behind free $2T$ orbits on Hurwitz quotients~\cite{pollard2026repo}. (a) At $p = 5$, $B_1(0) = \{0\} \cup D_4^{\mathrm{roots}}$ maps bijectively onto $D_4 / L_{q_5} D_4 \cong \mathbb{F}_5^2$, with the $24$ roots forming a single free $2T$ orbit. (b) Every non-identity unit difference $u - 1$ has norm in $\{1, 2, 3, 4\}$, so only primes $2$ and $3$ can create nontrivial stabilizers.}
+\label{fig:unification-census}
+\end{figure}
+
+Figure~\ref{fig:unification-census} pairs the norm-$5$ bijection with the difference-norm census. Because $\lvert D_4 / q D_4 \rvert = N(q)^2$, strict freeness partitions the $N(q)^2 - 1$ nonzero cosets into exactly $(N(q)^2 - 1)/24$ orbits of size $24$, realizing $24 \mid (m^2 - 1)$ geometrically for all $\gcd(m, 6) = 1$, while primes $p = 2, 3$ divide $N(u - 1)$ and produce explicit fixed points.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Prime-Square Orbit Decomposition and Non-Free Controls]
+\label{thm:orbit-decomp}
+For every integer $m$ coprime to $6$ and every $q \in \mathcal{H}$ with $N(q) = m$:
+\begin{enumerate}
+\item $24 \mid (m^2 - 1)$, and $(D_4 / q D_4) \setminus \{0\}$ splits into $(m^2 - 1)/24$ free $2T$ orbits of size $24$. Across primes $p \in \{5, 7, 11, 13, 17, 19, 23\}$, the orbit counts are $\{1, 2, 5, 7, 12, 15, 22\}$.
+\item The prime $p = 5$ is the unique natural number with $p^2 = 1 + 24 \cdot 1$, making norm-$5$ quotients the unique prime-norm quotients whose nonzero cosets form a single transitive free $2T$ orbit.
+\item Freeness fails at $p = 2$ ($q_2 = 1 + i$, stabilizer order $8$) and $p = 3$ ($q_3 = 1 + i + j$, stabilizer order $3$) via the explicit nonzero fixed-point witnesses $1 + j \in D_4 \setminus q_2 D_4$ and $2 \in D_4 \setminus q_3 D_4$ with $u_3 = \tfrac{1}{2}(-1 - i + j - k)$:
+\begin{equation}
+\label{eq:nonfree-witnesses}
+(1 + j)(i - 1) \;=\; (1 + i)(i - j) \;\in\; q_2 D_4,
+\qquad
+2(u_3 - 1) \;=\; (1 + i + j)(-1 + i + j - k) \;\in\; q_3 D_4.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Every residue coprime to $6$ squares to $1 \pmod{24}$, giving $24 \mid (m^2 - 1)$, and Theorem~\ref{thm:free-action} splits the $m^2 - 1$ nonzero cosets into free orbits of size $24$. Uniqueness of $p = 5$ is immediate from $p^2 = 25$. For Part~(3), at $p = 2$, any $1 + j = q_2 z$ with $z \in D_4$ forces $N(z) = 1$, contradicting even $D_4$ squared norms. At $p = 3$, $3 = N(q_3) \nmid 4 = N(2)$, so $2 \notin q_3 D_4$. Direct multiplication confirms~\eqref{eq:nonfree-witnesses} with $i - j$ and $-1 + i + j - k$ in $D_4$~\cite{pollard2026repo}. For exact stabilizer orders, at $p = 2$ the sublattice $q_2 D_4 = (1 + i)^2\mathcal{H} = 2\mathcal{H}$ contains $(1 + j)(u - 1)$ for all $u \in Q_8 = \{\pm 1, \pm i, \pm j, \pm k\}$, while every $u \in 2T \setminus Q_8$ has odd $N(u - 1) \in \{1, 3\}$ coprime to $N(q_2) = 2$ and is excluded by the B\'ezout argument of Theorem~\ref{thm:free-action}, pinning $\lvert \mathrm{Stab}_{2T}(1 + j + q_2 D_4) \rvert = 8$. At $p = 3$, $u_3$ has order $3$ so $3 \mid \lvert \mathrm{Stab}_{2T}(2 + q_3 D_4) \rvert$. Conversely, if $2$ divided the stabilizer order then the unique involution $-1 \in 2T$ would fix $2$, forcing $-4 = 2(-1 - 1) \in q_3 D_4$, impossible since $3 \nmid 16 = N(-4)$, pinning $\lvert \mathrm{Stab}_{2T}(2 + q_3 D_4) \rvert = 3$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact coset and right-$2T$ orbit decomposition of $D_4 / q D_4$ by column Hermite normal form across non-free controls, primes, and composites (orbit sizes formatted as $\{\text{size} : \text{count}\}$)~\cite{pollard2026repo}.}
+\label{tab:orbits}
+\scriptsize
+\renewcommand{\arraystretch}{0.99}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}lllcrrrrr@{}}
+\toprule
+Label & Class & Quaternion $q$ & Norm $m$ & $\gcd(m,6)$ & $\lvert D_4/qD_4\rvert$ & Orbits & Orbit sizes & Max stab. \\
+\midrule
+$p = 2$ & Non-free control & $1 + i$ & $2$ & $2$ & $4$ & $1$ & $\{3 : 1\}$ & $8$ \\
+$p = 3$ & Non-free control & $1 + i + j$ & $3$ & $3$ & $9$ & $1$ & $\{8 : 1\}$ & $3$ \\
+\midrule
+$p = 5$ & Single-orbit prime & $1 + 2i$ & $5$ & $1$ & $25$ & $1$ & $\{24 : 1\}$ & $1$ \\
+$p = 7$ & Prime & $1 + i + j + 2k$ & $7$ & $1$ & $49$ & $2$ & $\{24 : 2\}$ & $1$ \\
+$p = 11$ & Prime & $1 + i + 3j$ & $11$ & $1$ & $121$ & $5$ & $\{24 : 5\}$ & $1$ \\
+$p = 13$ & Prime & $2 + 3i$ & $13$ & $1$ & $169$ & $7$ & $\{24 : 7\}$ & $1$ \\
+$p = 17$ & Prime & $1 + 4i$ & $17$ & $1$ & $289$ & $12$ & $\{24 : 12\}$ & $1$ \\
+$p = 19$ & Prime & $1 + i + j + 4k$ & $19$ & $1$ & $361$ & $15$ & $\{24 : 15\}$ & $1$ \\
+$p = 23$ & Prime & $1 + 2i + 3j + 3k$ & $23$ & $1$ & $529$ & $22$ & $\{24 : 22\}$ & $1$ \\
+\midrule
+$m = 25$ & Composite ($\gcd = 1$) & $-3 + 4i$ & $25$ & $1$ & $625$ & $26$ & $\{24 : 26\}$ & $1$ \\
+$m = 35$ & Composite ($\gcd = 1$) & $1 + 3i + 3j + 4k$ & $35$ & $1$ & $1{,}225$ & $51$ & $\{24 : 51\}$ & $1$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:orbits} confirms every orbit count and stabilizer order numerically via exact column Hermite normal form reduction in the canonical $D_4$ basis. Composite norms $m = 25$ and $m = 35$ exhibit the exact same trivial stabilizers as the primes, proving that $\gcd(m, 6) = 1$ rather than primality governs free $2T$ orbits. Turning from algebra to multiscale renormalization~\cite{wilson1975}, left multiplication by $q_p$ rescales $D_4$ by $\sqrt{p}$ while applying an orthogonal $\mathrm{SO}(4)$ rotation whose iteration behavior depends sharply on $\RePart(q_p)$.

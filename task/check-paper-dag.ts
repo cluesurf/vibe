@@ -181,6 +181,16 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0047-single-shot-qldpc-quotients-and-dmrg',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0048',
+    dir: 'text/0048-chiral-su5-overlap-fermions-on-d4',
+    mainTex: 'paper.tex',
+  },
+  {
+    id: '0049',
+    dir: 'text/0049-hurwitz-prime-orbit-blocking',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =
