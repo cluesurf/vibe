@@ -6,7 +6,7 @@
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 12583,
+  "definitionCount": 12585,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -7494,9 +7494,7 @@
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.bipSmul": "1a73378e760d19bf493f6ebe5173be82",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.cInner": "0e4565a90dc45bcae95ccbe402ae8ab5",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.cNormSq": "f512ce96164f764afe3891f96fbae845",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.DecoheredReducedState": "9ca7b4f2ae52800079c77fd02fd1d355",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.DecoheredReducedState.p0": "74c079f097841db87dcfb9f4840c57e3",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.DecoheredReducedState.p1": "7a374584bb94e72341026027ee1c3b46",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.cnotMeasurementArch": "1bca5d24ea1684d93db7d856f6a0c2fc",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.glennieG8Scaled": "abba069b01121c65ed71b50f79852e34",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.glennieH8Scaled": "b2296210489d1bb4671a078ffde0f7bb",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.halfCoinA": "fe73a70197126cb10672ed4fff93d78c",
@@ -7551,12 +7549,16 @@
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OctZ.sub": "e175005a89ded25208f3326cb0ee0065",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OctZ.zero": "adda970a9f207741bfe4d9bc091dd804",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.omegaZ9": "4a5cb974a84fc5a2e417707b76a3da2d",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation": "f7fa0de551b1dcdb3858b5a1b1f70598",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.ontology": "fdb64068359c9089b898ed4bf9a65b04",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.predictedFreq": "3ea999d80498fc878e6ba9b2d8ed103e",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.reducedState": "ceb376a013e24e7fbd32f19bf014e94a",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation": "9a33c30a81d71dc53ccae655d2977bee",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.alpha": "fa8d0f5827091fa97e116d0b341f4ecc",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.arch": "1d529fab04cdda8313e39e750fef5a22",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.beta": "093aeeb0ffafbe021f1f7d3839566761",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.ontology": "6015b6717bebee7121c8aad1849c049c",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.OperationalInterpretation.predictedFreq": "785ab229a18bae5c464faa9b3c29961b",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.powerLawProb": "14415c8b070cfc43b9946b1be990d5ba",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState": "343c88c4d8672253e7281e78d4146c3e",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.ptrOne": "a5259b225168ade9359aae91f07b1798",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.ptrZero": "b1c2974080ce91c0b2f78a8e552e2787",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity": "eea48a57ac8da4d32a2a6ab9be688eba",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho00": "4da2ae5a3b775a70bf6399805d055e87",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho01": "49523b54c5b61b0779b8326d321cdada",
@@ -17855,7 +17857,7 @@
     {
       "name": "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_4d_pl_diff_rigidity_and_yamabe_sign_boundary",
       "module": "Vibe.D4HawkingPagePLRigidityAndModularScaling",
-      "signature": "(∀ (eGrad rMin normSq : ℝ), 0 ≤ eGrad → 0 < rMin → 0 ≤ normSq → rMin / 4 * normSq ≤ Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq ∧ (0 < normSq → 0 < Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq) ∧ (Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq = 0 → normSq = 0)) ∧ (Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 (-1) = -12 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 1 = 12 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 (-1) / 4 = -3 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 1 / 4 = 3) ∧ (∀ (yInv cSob rMin vol : ℝ), 0 < cSob → 0 < rMin → 0 < vol → (∀ (eGrad l4 : ℝ), 0 ≤ eGrad → 0 < l4 → √l4 ≤ cSob * (6 * eGrad + rMin * vol)) → (∃ eGrad l4, 0 ≤ eGrad ∧ 0 < l4 ∧ yInv = (6 * eGrad + rMin * vol) / √l4) → 1 / cSob ≤ yInv ∧ 0 < yInv ∧ ¬yInv ≤ 0) ∧ 12 * √(8 / 3 * Real.pi ^ 2) = Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 ∧ 6156 / 100 < Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 < 6157 / 100 ∧ -3555 / 100 < Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef < -3554 / 100 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef < 0 ∧ 0 < Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4",
+      "signature": "(∀ (eGrad rMin normSq : ℝ), 0 ≤ eGrad → 0 < rMin → 0 ≤ normSq → rMin / 4 * normSq ≤ Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq ∧ (0 < normSq → 0 < Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq) ∧ (Vibe.D4HawkingPagePLRigidityAndModularScaling.lichnerowiczEnergy eGrad rMin normSq = 0 → normSq = 0)) ∧ (Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 (-1) = -12 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 1 = 12 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 (-1) / 4 = -3 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.constantCurvatureScalar 4 1 / 4 = 3) ∧ ((∀ {α : Type} (cSob rMin : ℝ) (eGrad l2 l4 : α → ℝ), 0 < cSob → 0 < rMin → (∀ (u : α), 0 ≤ eGrad u) → (∀ (u : α), 0 < l2 u) → (∀ (u : α), 0 < l4 u) → (∀ (u : α), √(l4 u) ≤ cSob * (6 * eGrad u + rMin * l2 u)) → ∀ (u : α), 1 / cSob ≤ (6 * eGrad u + rMin * l2 u) / √(l4 u) ∧ rMin * l2 u / √(l4 u) ≤ (6 * eGrad u + rMin * l2 u) / √(l4 u) ∧ 0 < rMin * l2 u / √(l4 u) ∧ 0 < (6 * eGrad u + rMin * l2 u) / √(l4 u) ∧ ¬(6 * eGrad u + rMin * l2 u) / √(l4 u) ≤ 0) ∧ 0 < 1 / 12 ∧ 0 < 12 ∧ √1 ≤ 1 / 12 * (6 * 0 + 12 * 1) ∧ (6 * 0 + 12 * 1) / √1 = 12) ∧ 12 * √(8 / 3 * Real.pi ^ 2) = Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 ∧ 6156 / 100 < Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4 < 6157 / 100 ∧ -3555 / 100 < Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef < -3554 / 100 ∧ Vibe.D4HawkingPagePLRigidityAndModularScaling.negativeYamabeRef < 0 ∧ 0 < Vibe.D4HawkingPagePLRigidityAndModularScaling.yamabeS4",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -22785,7 +22787,7 @@
     {
       "name": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_hyperbolic_18D_decoherence_suppression",
       "module": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance",
-      "signature": "((∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ (∀ (D : ℕ), 18 ^ D ≤ Vibe.ballShell D) ∧ Vibe.cuspShell 0 = 1 ∧ Vibe.cuspShell 1 = 18 ∧ Vibe.cuspShell 2 = 330 ∧ Vibe.cuspShell 3 = 6034 ∧ Vibe.ballShell 0 = 1 ∧ Vibe.ballShell 1 = 24 ∧ Vibe.ballShell 2 = 456 ∧ Vibe.ballShell 3 = 8376) ∧ (∀ (D : ℕ) (a b ov : ℝ), 0 ≤ a → 0 ≤ b → 0 ≤ ov → ov ≤ 1 / √↑(Vibe.cuspShell D) → a * b * ov ≤ a * b * (1 / √(18 ^ D)) ∧ 1 / √(18 ^ D) = Real.exp (-↑D / 2 * Real.log 18)) ∧ 1 / √(18 ^ 10) < 1 / 10 ^ 6 ∧ ∀ (p : ℝ), 0 < p → p < 1 → 1 - (p ^ 2 + (1 - p) ^ 2) = 2 * p * (1 - p) ∧ 0 < 1 - (p ^ 2 + (1 - p) ^ 2) ∧ (p, 1 - p) ≠ (1, 0) ∧ (p, 1 - p) ≠ (0, 1)",
+      "signature": "((∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ (∀ (D : ℕ), 18 ^ D ≤ Vibe.ballShell D) ∧ Vibe.cuspShell 0 = 1 ∧ Vibe.cuspShell 1 = 18 ∧ Vibe.cuspShell 2 = 330 ∧ Vibe.cuspShell 3 = 6034 ∧ Vibe.ballShell 0 = 1 ∧ Vibe.ballShell 1 = 24 ∧ Vibe.ballShell 2 = 456 ∧ Vibe.ballShell 3 = 8376) ∧ (∀ (D : ℕ) (a b ov : ℝ), 0 ≤ a → 0 ≤ b → ov ≤ 1 / √↑(Vibe.cuspShell D) → a * b * ov ≤ a * b * (1 / √(18 ^ D)) ∧ 1 / √(18 ^ D) = Real.exp (-↑D / 2 * Real.log 18)) ∧ 1 / √(18 ^ 10) < 1 / 10 ^ 6 ∧ ∀ (p : ℝ), 0 < p → p < 1 → 1 - (p ^ 2 + (1 - p) ^ 2) = 2 * p * (1 - p) ∧ 0 < 1 - (p ^ 2 + (1 - p) ^ 2) ∧ (p, 1 - p) ≠ (1, 0) ∧ (p, 1 - p) ≠ (0, 1)",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -22796,7 +22798,7 @@
     {
       "name": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_reversible_unitary_single_outcome_impossibility",
       "module": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance",
-      "signature": "(∀ {m : ℕ} (M : Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.MeasurementArchitecture m) (α β : ℂ),\n    α ≠ 0 →\n      β ≠ 0 →\n        Complex.normSq α + Complex.normSq β = 1 →\n          have ψ := M.evolve (Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState α β M.e0);\n          Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho00 ψ = Complex.normSq α ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho11 ψ = Complex.normSq β ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho01 ψ = 0 ∧ 1 - Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity ψ = 2 * Complex.normSq α * Complex.normSq β ∧ 0 < 1 - Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity ψ) ∧\n  (∀ {m : ℕ} (M : Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.MeasurementArchitecture m) (α β : ℂ), α ≠ 0 → β ≠ 0 → Complex.normSq α + Complex.normSq β = 1 → ∀ (a b : ℂ) (R : Fin m → ℂ), M.evolve (Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState α β M.e0) ≠ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState a b R) ∧ (∀ {Ω : Type} (f : Ω ≃ Ω) (x y : Ω), x ≠ y → f x ≠ f y) ∧ ∀ {Ω Δ : Type} [inst : Fintype Ω] [inst_1 : Fintype Δ] (g : Ω → Δ), Fintype.card Δ < Fintype.card Ω → ¬Function.Injective g",
+      "signature": "(∀ {m : ℕ} (M : Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.MeasurementArchitecture m) (α β : ℂ),\n    α ≠ 0 →\n      β ≠ 0 →\n        Complex.normSq α + Complex.normSq β = 1 →\n          have ψ := M.evolve (Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState α β M.e0);\n          Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho00 ψ = Complex.normSq α ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho11 ψ = Complex.normSq β ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho01 ψ = 0 ∧ 1 - Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity ψ = 2 * Complex.normSq α * Complex.normSq β ∧ 0 < 1 - Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity ψ) ∧\n  (∀ {m : ℕ} (M : Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.MeasurementArchitecture m) (α β : ℂ), α ≠ 0 → β ≠ 0 → ∀ (a b : ℂ) (R : Fin m → ℂ), M.evolve (Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState α β M.e0) ≠ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState a b R) ∧ (∀ {Ω : Type} (f : Ω ≃ Ω) (x y : Ω), x ≠ y → f x ≠ f y) ∧ ∀ {Ω Δ : Type} [inst : Fintype Ω] [inst_1 : Fintype Δ] (g : Ω → Δ), Fintype.card Δ < Fintype.card Ω → ¬Function.Injective g",
       "axioms": [
         "Classical.choice",
         "propext",
@@ -22807,13 +22809,13 @@
     {
       "name": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_verified_certificates_and_tier_c_measurement_boundary",
       "module": "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance",
-      "signature": "(128 * 128 * 472 = 7733248 ∧ 472 > 0 ∧ 3 / 4 + 1 / 4 = 1 ∧ 2 * (3 / 4) * (1 / 4) = 3 / 8 ∧ 18 ^ 5 = 1889568 ∧ 18 ^ 5 > 10 ^ 6) ∧ ∃ mSingle mBranch, mSingle.reducedState = mBranch.reducedState ∧ mSingle.predictedFreq = mBranch.predictedFreq ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.hasSingleOutcome mSingle ∧ ¬Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.hasSingleOutcome mBranch",
+      "signature": "((Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.glennieG8Scaled Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.J3OctZ.jmul Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.J3OctZ.witnessX Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.J3OctZ.witnessY Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.J3OctZ.witnessZ).frobNormSq = 7733248 ∧\n    have ψ := Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.cnotMeasurementArch.evolve (Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.prodState Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.halfCoinA Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.halfCoinB Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.cnotMeasurementArch.e0);\n    Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho00 ψ = 3 / 4 ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho11 ψ = 1 / 4 ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedRho01 ψ = 0 ∧ 1 - Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.reducedPurity ψ = 3 / 8 ∧ 18 ^ 5 ≤ Vibe.cuspShell 5 ∧ 10 ^ 6 < Vibe.cuspShell 5) ∧\n  ∃ mSingle mBranch, mSingle.arch = mBranch.arch ∧ mSingle.alpha = mBranch.alpha ∧ mSingle.beta = mBranch.beta ∧ mSingle.predictedFreq = mBranch.predictedFreq ∧ Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.hasSingleOutcome mSingle ∧ ¬Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.hasSingleOutcome mBranch",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "070020458056072d6a2f14d56c1c7f2352c9ba0687939b8962d9a497d51a42b8"
+      "defBodyHash": "6ba64c10573e84881d9cf779530b05829f68bf6babda5c24a8dd6cdc3bea8d49"
     },
     {
       "name": "Vibe.MixedC2SingleShotExpander4DQLDPCAndRamanujanDecoder.thm_m2ss_grs_twist_mds_isometry_and_4d_kunneth_exactness",
