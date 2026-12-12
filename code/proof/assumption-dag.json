@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 338,
-  "leanModuleCount": 252,
-  "theoremCount": 1870,
+  "moduleCount": 343,
+  "leanModuleCount": 257,
+  "theoremCount": 1905,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 169,
+    "frontier_boundary": 174,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 814,
+    "frontier_boundary": 849,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -208,6 +208,7 @@
     "Vibe.GeneralizedSymmetriesAndDoubleCopy",
     "Vibe.Geometry",
     "Vibe.HigherBlockD4YangMillsAndBalabanRG",
+    "Vibe.HigherConsciousnessIntegration",
     "Vibe.HolographicCode",
     "Vibe.HolographicCodeExt",
     "Vibe.HolographicCodes",
@@ -273,6 +274,8 @@
     "Vibe.MultiscaleHyperbolicSimulation",
     "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
     "Vibe.MultiscaleParticlesToAtoms",
+    "Vibe.NestedSelvesAndHierarchicalAgency",
+    "Vibe.NetworksOfMindAndCapabilityDynamics",
     "Vibe.NoContraction",
     "Vibe.NonAbelianBRSTAndSlavnovTaylor",
     "Vibe.NonAbelianLuscherAndChiralSMGScaling",
@@ -305,11 +308,13 @@
     "Vibe.RACGCartierFoataBijectionAndCensus",
     "Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization",
     "Vibe.RealHumanEEGUnityBoundaryAudit",
+    "Vibe.RelationalExperienceGeometry",
     "Vibe.RelativisticScatteringAndPositivity",
     "Vibe.RenormalizedUStarTTNAndMultiscaleAtoms",
     "Vibe.ReversibleBijectiveDBAndAscLog",
     "Vibe.ReversibleFluidicAndHoneycombPulseComputer",
     "Vibe.ReversibleInteractionNets3434",
+    "Vibe.ReversibleSelfVeilingAgency",
     "Vibe.Rule",
     "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
     "Vibe.SchurGap",
@@ -5143,6 +5148,28 @@
       ]
     },
     {
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "file": "Vibe/HigherConsciousnessIntegration.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ]
+    },
+    {
       "module": "Vibe.HolographicCode",
       "file": "Vibe/HolographicCode.lean",
       "isLeanModule": true,
@@ -6840,6 +6867,38 @@
       ]
     },
     {
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "file": "Vibe/NestedSelvesAndHierarchicalAgency.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "file": "Vibe/NetworksOfMindAndCapabilityDynamics.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.NoContraction",
       "file": "Vibe/NoContraction.lean",
       "isLeanModule": false,
@@ -7556,6 +7615,30 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.RelationalExperienceGeometry",
+      "file": "Vibe/RelationalExperienceGeometry.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.ReversibleSelfVeilingAgency"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.ReversibleSelfVeilingAgency"
+      ]
+    },
+    {
       "module": "Vibe.RelativisticScatteringAndPositivity",
       "file": "Vibe/RelativisticScatteringAndPositivity.lean",
       "isLeanModule": true,
@@ -7683,6 +7766,28 @@
         "Vibe.LatticeQuantizationAndHyperbolicCrypto",
         "Vibe.RACGCartierFoataBijectionAndCensus",
         "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "file": "Vibe/ReversibleSelfVeilingAgency.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
       ]
     },
     {

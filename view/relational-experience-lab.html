@@ -1,0 +1,1552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Relational Experience Geometry Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-violet { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    button.active-emerald { background: #065f46; border-color: var(--emerald-solid); color: #ecfdf5; }
+    button.active-blue { background: #1e3a8a; border-color: var(--blue-solid); color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: var(--rose-solid); color: #fff1f2; }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(7, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 1100px) {
+      .metrics { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    }
+    @media (max-width: 680px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-val {
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .metric-val-violet { color: var(--violet); }
+    .metric-val-emerald { color: var(--emerald); }
+    .metric-val-blue { color: var(--blue); }
+    .metric-val-rose { color: var(--rose); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .card-meta {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--bg);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    .readout {
+      padding: 10px 12px;
+      border-radius: 4px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .hl-row {
+      background: #27272a;
+      color: #f4f4f5;
+      font-weight: 600;
+    }
+    .tag-emerald { color: var(--emerald); font-weight: 600; }
+    .tag-violet { color: var(--violet); font-weight: 600; }
+    .tag-blue { color: var(--blue); font-weight: 600; }
+    .tag-rose { color: var(--rose); font-weight: 600; }
+
+    footer {
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    footer strong { color: var(--heading); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Relational Experience Geometry Lab</h1>
+        <p class="sub">Four-slot 60&#176; D&#8324; parity split, 14-cut integration invariance, A&#8322; modality geometry, and selective 24-port channel veiling</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-emerald" id="badgeCodebook">4,096 -&gt; 729 Joint Triples</span>
+        <span class="badge badge-violet" id="badgePsiState">State |&#936;_+&#10217; · &#10216;Z1 Z3&#10217; = +1</span>
+        <span class="badge badge-blue" id="badgeVeilState">24 / 24 Active · 0 Basket</span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="btnFlipSecond" class="active-blue">Flip Second Pair (v, -v) -&gt; F</button>
+      <button id="btnFlipBoth" class="active-rose">Global Sign Negation -&gt; V</button>
+      <button id="btnTogglePsi" class="active-violet">Toggle |&#936;_+&#10217; / |&#936;_-&#10217;</button>
+      <button id="btnDecohere">Decohere &#8484;[&#950;&#8329;] Triplet</button>
+      <button id="btnModeHexagon" class="active-emerald">A&#8322; Color Hexagon</button>
+      <button id="btnModePolar">180&#176; / 360&#176; Polar + Binding</button>
+      <button id="btnSelectiveVeil">Selective Veil S_veil (12 Semantic)</button>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-label">Net Charge Q</span>
+        <span class="metric-val metric-val-emerald" id="metricCharge">0</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Feature F (Even)</span>
+        <span class="metric-val metric-val-blue" id="metricFeature">+1</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Valence V (Odd)</span>
+        <span class="metric-val metric-val-rose" id="metricValence">+1</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Motif |P|&#178;</span>
+        <span class="metric-val metric-val-violet" id="metricNormSq">12</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Min Binding B_int</span>
+        <span class="metric-val metric-val-emerald" id="metricMinBinding">4.00 bits</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Triplet Overlap</span>
+        <span class="metric-val metric-val-violet" id="metricOverlap">0.000 (orthogonal)</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Sensory Active</span>
+        <span class="metric-val metric-val-emerald" id="metricSensoryActive">12 / 12 (0 erased)</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">1. Four-Slot 60&#176; D&#8324; Motif &amp; Parity Split</span>
+          <span class="card-meta">u &#183; v = 1/2 · |P|&#178; = 8 + 4F · 6-motif 24-port codebook</span>
+        </div>
+        <canvas id="canvasMotif" width="560" height="310"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#34d399"></i>Positive Tone (+1)</span>
+          <span><i class="swatch" style="background:#fb7185"></i>Negative Tone (-1)</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>Resultant P (|P|&#178; = 12 or 4)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>60&#176; Reference Frame</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>Tones (u, -u, v, -v)</th>
+              <th>Q</th>
+              <th>F = a&#183;b</th>
+              <th>V = a</th>
+              <th>|P|&#178;</th>
+            </tr>
+          </thead>
+          <tbody id="motifTableBody"></tbody>
+        </table>
+        <div class="readout" id="motifReadout">Checking 4,096 zero-charge 24-port assignments.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">2. Equal Integration, Different Content (All 14 Cuts)</span>
+          <span class="card-meta">S(X) = 2.00 · I(X:X&#7580;) = 4.00 · &#8484;[&#950;&#8329;][1/6] phase triplet</span>
+        </div>
+        <canvas id="canvasCuts" width="560" height="310"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#a78bfa"></i>|&#936;_+&#10217; / |&#936;_-&#10217; Mutual Info (4.00 bits)</span>
+          <span><i class="swatch" style="background:#34d399"></i>&#10216;Z1 Z3&#10217; = +1</span>
+          <span><i class="swatch" style="background:#fb7185"></i>&#10216;Z1 Z3&#10217; = -1</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>&#8484;[&#950;&#8329;] Triplet State</span>
+        </div>
+        <div class="readout" id="cutsReadout">Computing all 14 bipartition entropies.</div>
+        <div class="readout" id="phaseReadout">Checking Z[zeta_9][1/6] triplet orthogonality.</div>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">3. A&#8322; Color Hexagon, 180&#176;/360&#176; Topology &amp; Binding</span>
+          <span class="card-meta" id="panel3Meta">A&#8322; root distances {0, 2, 6, 8} + 3 meanings of Q = 0</span>
+        </div>
+        <canvas id="canvasModality" width="560" height="320"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#34d399"></i>A&#8322; Root / 180&#176; Axis</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>360&#176; Heading / Neighbors</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>Binding Separation</span>
+          <span><i class="swatch" style="background:#fb7185"></i>Zero-Charge Activity</span>
+        </div>
+        <div class="readout" id="modalityReadout">Initializing A2 hexagon and zero-charge activity audit.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">4. Selective Channel Veiling (12 Sensory + 12 Semantic)</span>
+          <span class="card-meta">S_veil = I&#8321;&#8322; &#8853; SWAP&#8321;&#8322; · S_veil&#178; = I · zero erasure</span>
+        </div>
+        <canvas id="canvasSelectiveVeil" width="560" height="320"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#34d399"></i>Active Sensory / Affect Port (Motifs 0..2)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>Active Semantic / Forecast Port (Motifs 3..5)</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>Isolated Bulk Basket (Sealed)</span>
+          <span><i class="swatch" style="background:#3f3f46"></i>Empty Slot</span>
+        </div>
+        <div class="readout" id="veilReadout">Selective channel veil ready.</div>
+      </section>
+    </div>
+
+    <footer>
+      <strong>Scope Boundary:</strong> Mathematical separability across 60&#176; D&#8324; parity splits, 14-cut entanglement invariants, A&#8322; root distances, non-factorizable bindings, and reversible selective veiling establishes structural and representational capacity inside deterministic unitary dynamics. It does not derive first-person phenomenal quality or select a unique psychophysical bridge rule. QualiaIndependence remains preserved, and the algebraic results stand independently of any philosophical postulate.
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    // Exact 6-motif partition of the 24 D4 root ports (u, -u, v, -v) with u . v = 1/2.
+    var SIX_MOTIFS = [
+      [0, 3, 4, 7],
+      [1, 2, 5, 6],
+      [8, 11, 16, 19],
+      [9, 10, 17, 18],
+      [12, 15, 20, 23],
+      [13, 14, 22, 21]
+    ];
+
+    // Exact 24 D4 roots in bare-beat buildD4Roots() ordering (pairs of +/- e_i +/- e_j).
+    var D4_ROOTS = [];
+    (function buildD4() {
+      var i, j, si, sj, v;
+      for (i = 0; i < 4; i += 1) {
+        for (j = i + 1; j < 4; j += 1) {
+          for (si = 1; si >= -1; si -= 2) {
+            for (sj = 1; sj >= -1; sj -= 2) {
+              v = [0, 0, 0, 0];
+              v[i] = si;
+              v[j] = sj;
+              D4_ROOTS.push(v);
+            }
+          }
+        }
+      }
+    })();
+
+    // Exhaustive 4,096 zero-charge 24-port codebook audit (deterministic, zero PRNG).
+    function audit24PortCodebook() {
+      var mask, m, a, b, fVals, vVals, r, x, w, key, totalZeroQ = 0, uniqueCount = 0;
+      var seen = {};
+      for (mask = 0; mask < 4096; mask += 1) {
+        fVals = [0, 0, 0, 0, 0, 0];
+        vVals = [0, 0, 0, 0, 0, 0];
+        var qSum = 0;
+        for (m = 0; m < 6; m += 1) {
+          a = ((mask >> (2 * m)) & 1) === 0 ? 1 : -1;
+          b = ((mask >> (2 * m + 1)) & 1) === 0 ? 1 : -1;
+          qSum += a + (-a) + b + (-b);
+          vVals[m] = a;
+          fVals[m] = a * b;
+        }
+        if (qSum === 0) totalZeroQ += 1;
+        key = '';
+        for (r = 0; r < 3; r += 1) {
+          x = (fVals[2 * r] + fVals[2 * r + 1]) / 2;
+          w = (vVals[2 * r] + vVals[2 * r + 1]) / 2;
+          key += String(x) + ',' + String(w) + '|';
+        }
+        if (!seen[key]) {
+          seen[key] = true;
+          uniqueCount += 1;
+        }
+      }
+      return {
+        assignments: 4096,
+        allZeroQ: totalZeroQ === 4096,
+        distinctJointTriples: uniqueCount
+      };
+    }
+
+    var CODEBOOK = audit24PortCodebook();
+
+    // Panel 2: Exact 4-slot states |Psi_+> and |Psi_-> and all 14 bipartition cuts.
+    function buildFourSlotTerms(fSign) {
+      var b1 = fSign > 0 ? 1 : -1;
+      return [
+        { roles: [0, 0, 1, 1], tones: [1, -1, b1, -b1] },
+        { roles: [0, 0, 1, 1], tones: [-1, 1, -b1, b1] },
+        { roles: [1, 1, 0, 0], tones: [1, -1, b1, -b1] },
+        { roles: [1, 1, 0, 0], tones: [-1, 1, -b1, b1] }
+      ];
+    }
+
+    function encodeSubset(term, mask) {
+      var s = '';
+      var i;
+      for (i = 0; i < 4; i += 1) {
+        if ((mask >> i) & 1) {
+          s += String(term.roles[i]) + ':' + String(term.tones[i]) + ',';
+        }
+      }
+      return s;
+    }
+
+    function subsetLabel(mask) {
+      var out = [];
+      var i;
+      for (i = 0; i < 4; i += 1) {
+        if ((mask >> i) & 1) out.push(String(i + 1));
+      }
+      return '{' + out.join(',') + '}';
+    }
+
+    function computeAll14Cuts(fSign) {
+      var terms = buildFourSlotTerms(fSign);
+      var cuts = [];
+      var mask, i, j, k;
+      var minMI = 999;
+
+      for (mask = 1; mask <= 14; mask += 1) {
+        var compMask = 15 ^ mask;
+        // Group terms by X basis string and build exact reduced density matrix rho_X = sum_{t1,t2} (1/4) delta(X^c) |x1><x2|
+        var xKeys = [];
+        var xIndex = {};
+        for (i = 0; i < 4; i += 1) {
+          var xk = encodeSubset(terms[i], mask);
+          if (xIndex[xk] === undefined) {
+            xIndex[xk] = xKeys.length;
+            xKeys.push(xk);
+          }
+        }
+        var dim = xKeys.length;
+        var rho = [];
+        for (i = 0; i < dim; i += 1) {
+          var row = [];
+          for (j = 0; j < dim; j += 1) row.push(0);
+          rho.push(row);
+        }
+        for (i = 0; i < 4; i += 1) {
+          var ck1 = encodeSubset(terms[i], compMask);
+          var xi1 = xIndex[encodeSubset(terms[i], mask)];
+          for (j = 0; j < 4; j += 1) {
+            var ck2 = encodeSubset(terms[j], compMask);
+            if (ck1 === ck2) {
+              var xi2 = xIndex[encodeSubset(terms[j], mask)];
+              rho[xi1][xi2] += 0.25;
+            }
+          }
+        }
+        // Check diagonal purity: off-diagonal vanishes for all 14 cuts.
+        var maxOffDiag = 0;
+        for (i = 0; i < dim; i += 1) {
+          for (j = 0; j < dim; j += 1) {
+            if (i !== j && Math.abs(rho[i][j]) > maxOffDiag) {
+              maxOffDiag = Math.abs(rho[i][j]);
+            }
+          }
+        }
+        var sx = 0;
+        for (k = 0; k < dim; k += 1) {
+          var p = rho[k][k];
+          if (p > 1e-12) sx -= p * (Math.log(p) / Math.LN2);
+        }
+        // Symmetric complement entropy S(X^c)
+        var sy = sx;
+        var mi = sx + sy;
+        if (mi < minMI) minMI = mi;
+        cuts.push({
+          mask: mask,
+          label: subsetLabel(mask),
+          sx: sx,
+          mi: mi,
+          maxOffDiag: maxOffDiag
+        });
+      }
+
+      // Compute <Z1 Z3> directly over the 4 terms
+      var z1z3 = 0;
+      for (i = 0; i < 4; i += 1) {
+        z1z3 += 0.25 * terms[i].tones[0] * terms[i].tones[2];
+      }
+
+      // Compute exact <Psi_+ | Psi_-> overlap directly over basis strings
+      var plusTerms = buildFourSlotTerms(1);
+      var minusTerms = buildFourSlotTerms(-1);
+      var overlapPM = 0;
+      for (i = 0; i < 4; i += 1) {
+        var fp = encodeSubset(plusTerms[i], 15);
+        for (j = 0; j < 4; j += 1) {
+          if (fp === encodeSubset(minusTerms[j], 15)) {
+            overlapPM += 0.25;
+          }
+        }
+      }
+
+      return {
+        cuts: cuts,
+        minBinding: minMI,
+        extCoupling: 0.0,
+        z1z3: z1z3,
+        overlapPlusMinus: overlapPM
+      };
+    }
+
+    // Panel 2B: Z[zeta_9][1/6] relative-phase triplet (omega = zeta_9^3 = exp(2*pi*i/3))
+    function computePhaseTriplet(decohered) {
+      var cos120 = -0.5;
+      var sin120 = Math.sqrt(3) / 2;
+      // psi_0 = [1, 1, 1]/sqrt(3), psi_1 = [1, w, w^2]/sqrt(3), psi_2 = [1, w^2, w]/sqrt(3)
+      var states = [
+        [[1, 0], [1, 0], [1, 0]],
+        [[1, 0], [cos120, sin120], [cos120, -sin120]],
+        [[1, 0], [cos120, -sin120], [cos120, sin120]]
+      ];
+      // Compute |<psi_0 | psi_1>|
+      var re = 0, im = 0, k;
+      for (k = 0; k < 3; k += 1) {
+        var a = states[0][k];
+        var b = states[1][k];
+        re += (a[0] * b[0] + a[1] * b[1]) / 3;
+        im += (a[0] * b[1] - a[1] * b[0]) / 3;
+      }
+      var coherentOverlap = Math.sqrt(re * re + im * im);
+      if (coherentOverlap < 1e-12) coherentOverlap = 0;
+      // Classical diagonal mixture overlap (fidelity sum sqrt(p_i q_i) for diag(1/3,1/3,1/3))
+      var decoheredOverlap = 1.0;
+      return {
+        states: states,
+        diagProbs: [1 / 3, 1 / 3, 1 / 3],
+        overlap: decohered ? decoheredOverlap : coherentOverlap,
+        traceDistance: decohered ? 0.0 : 1.0
+      };
+    }
+
+    // Panel 3: A2 color hexagon roots and distances + 3 meanings of Q = 0 + 180/360 polar + binding
+    var A2_VERTICES = [
+      { id: 'A', vec: [1, 0, -1], angleDeg: 0, color: '#fb7185' },
+      { id: 'B', vec: [0, 1, -1], angleDeg: 60, color: '#a78bfa' },
+      { id: 'C', vec: [-1, 1, 0], angleDeg: 120, color: '#60a5fa' },
+      { id: 'D', vec: [-1, 0, 1], angleDeg: 180, color: '#34d399' },
+      { id: 'E', vec: [0, -1, 1], angleDeg: 240, color: '#60a5fa' },
+      { id: 'F', vec: [1, -1, 0], angleDeg: 300, color: '#a78bfa' }
+    ];
+
+    function sqDist3(p, q) {
+      var d0 = p[0] - q[0];
+      var d1 = p[1] - q[1];
+      var d2 = p[2] - q[2];
+      return d0 * d0 + d1 * d1 + d2 * d2;
+    }
+
+    var ZERO_REGIMES = [
+      { name: 'Calm', pos: 0, neg: 0, q: 0, activity: 0, color: '#34d399' },
+      { name: 'Bittersweet', pos: 80, neg: -80, q: 0, activity: 160, color: '#60a5fa' },
+      { name: 'Conflict', pos: 1000, neg: -1000, q: 0, activity: 2000, color: '#fb7185' }
+    ];
+
+    // Panel 4: Selective Channel Veiling S_veil on canonical SIX_MOTIFS partition:
+    // motifs 0..2 = {0,1,2,3,4,5,6,7,8,11,16,19} (sensory / affect),
+    // motifs 3..5 = {9,10,12,13,14,15,17,18,20,21,22,23} (semantic / forecast).
+    var SENSORY_PORTS = [];
+    var SEMANTIC_PORTS = [];
+    var IS_SEMANTIC_PORT = new Array(24);
+    (function buildSelectivePartition() {
+      var m, k, p;
+      for (p = 0; p < 24; p += 1) IS_SEMANTIC_PORT[p] = false;
+      for (m = 0; m < 3; m += 1) {
+        for (k = 0; k < 4; k += 1) SENSORY_PORTS.push(SIX_MOTIFS[m][k]);
+      }
+      for (m = 3; m < 6; m += 1) {
+        for (k = 0; k < 4; k += 1) {
+          p = SIX_MOTIFS[m][k];
+          SEMANTIC_PORTS.push(p);
+          IS_SEMANTIC_PORT[p] = true;
+        }
+      }
+      SENSORY_PORTS.sort(function (x, y) { return x - y; });
+      SEMANTIC_PORTS.sort(function (x, y) { return x - y; });
+    })();
+
+    var BASE_ACTIVE = [];
+    var BASE_BASKET = [];
+    (function initSelectiveRegisters() {
+      var p;
+      for (p = 0; p < 24; p += 1) {
+        // Exact non-zero integer amplitudes (motifs 0..2 sensory: +/- 2..7, motifs 3..5 semantic: +/- 3..8)
+        var sign = (p % 2 === 0) ? 1 : -1;
+        BASE_ACTIVE.push(sign * (IS_SEMANTIC_PORT[p] ? (3 + (p % 6)) : (2 + (p % 6))));
+        BASE_BASKET.push(0);
+      }
+    })();
+
+    function applySelectiveSwap(reg) {
+      var nextActive = new Array(24);
+      var nextBasket = new Array(24);
+      var p;
+      for (p = 0; p < 24; p += 1) {
+        if (!IS_SEMANTIC_PORT[p]) {
+          nextActive[p] = reg.active[p];
+          nextBasket[p] = reg.basket[p];
+        } else {
+          nextActive[p] = reg.basket[p];
+          nextBasket[p] = reg.active[p];
+        }
+      }
+      return { active: nextActive, basket: nextBasket };
+    }
+
+    function registerNormSq(reg) {
+      var sum = 0, p;
+      for (p = 0; p < 24; p += 1) {
+        sum += reg.active[p] * reg.active[p] + reg.basket[p] * reg.basket[p];
+      }
+      return sum;
+    }
+
+    function registerLinearSum(reg) {
+      var sum = 0, p;
+      for (p = 0; p < 24; p += 1) {
+        sum += reg.active[p] + reg.basket[p];
+      }
+      return sum;
+    }
+
+    function countActivePorts(arr, ports) {
+      var c = 0, i;
+      for (i = 0; i < ports.length; i += 1) {
+        if (arr[ports[i]] !== 0) c += 1;
+      }
+      return c;
+    }
+
+    // Lab interactive state (100% deterministic)
+    var state = {
+      a: 1,
+      b: 1,
+      psiSign: 1,
+      decohered: false,
+      panel3Mode: 'hexagon',
+      selectiveVeiled: false,
+      veilSwapCount: 0,
+      reg: {
+        active: BASE_ACTIVE.slice(),
+        basket: BASE_BASKET.slice()
+      }
+    };
+
+    var BASE_NORM_SQ = registerNormSq(state.reg);
+    var BASE_SUM = registerLinearSum(state.reg);
+
+    function el(id) {
+      return document.getElementById(id);
+    }
+
+    function setText(id, txt) {
+      var node = el(id);
+      if (node) node.textContent = txt;
+    }
+
+    function setClass(id, cls) {
+      var node = el(id);
+      if (node) node.className = cls;
+    }
+
+    function formatSigned(n) {
+      return n > 0 ? '+' + String(n) : String(n);
+    }
+
+    function drawMotifCanvas(a, b, fVal, vVal, normSq) {
+      var canvas = el('canvasMotif');
+      if (!canvas || typeof canvas.getContext !== 'function') return;
+      var ctx = canvas.getContext('2d');
+      var W = canvas.width || 560;
+      var H = canvas.height || 310;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Left geometry: 60-degree D4 axes (u, -u) and (v, -v)
+      var cx = 150;
+      var cy = 152;
+      var R = 92;
+      var deg60 = Math.PI / 3;
+
+      // Reference circle
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      // Axis u (-u to +u, horizontal)
+      ctx.strokeStyle = '#3f3f46';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - R, cy);
+      ctx.lineTo(cx + R, cy);
+      ctx.stroke();
+
+      // Axis v (-v to +v, 60 degrees counter-clockwise)
+      var vx = Math.cos(deg60) * R;
+      var vy = -Math.sin(deg60) * R;
+      ctx.beginPath();
+      ctx.moveTo(cx - vx, cy - vy);
+      ctx.lineTo(cx + vx, cy + vy);
+      ctx.stroke();
+
+      // 60-degree arc highlight
+      ctx.strokeStyle = '#a78bfa';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(cx, cy, 34, -deg60, 0);
+      ctx.stroke();
+      ctx.fillStyle = '#a78bfa';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('60 deg', cx + 38, cy - 12);
+
+      // Resultant vector P = 2a u + 2b v projected onto the 2D plane spanned by u, v
+      var px = a * 1 + b * Math.cos(deg60);
+      var py = -b * Math.sin(deg60);
+      var pScale = 44;
+      ctx.strokeStyle = '#60a5fa';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.lineTo(cx + px * pScale, cy + py * pScale);
+      ctx.stroke();
+      ctx.fillStyle = '#60a5fa';
+      ctx.beginPath();
+      ctx.arc(cx + px * pScale, cy + py * pScale, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Four slot markers
+      var slots = [
+        { name: '+u', x: cx + R, y: cy, tone: a },
+        { name: '-u', x: cx - R, y: cy, tone: -a },
+        { name: '+v', x: cx + vx, y: cy + vy, tone: b },
+        { name: '-v', x: cx - vx, y: cy - vy, tone: -b }
+      ];
+      var i;
+      for (i = 0; i < slots.length; i += 1) {
+        var s = slots[i];
+        ctx.fillStyle = s.tone > 0 ? '#34d399' : '#fb7185';
+        ctx.beginPath();
+        ctx.arc(s.x, s.y, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#09090b';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(s.tone > 0 ? '+' : '-', s.x, s.y + 4);
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText(s.name, s.x, s.y + (s.y < cy ? -18 : 26));
+      }
+
+      // Right side: 6-motif 24-port partition grid
+      var rx = 305;
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('24-Port 6-Motif Partition', rx, 30);
+      ctx.fillStyle = '#a1a1aa';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('12 antipodal lines -> 6 motifs (Q=0)', rx, 48);
+
+      var m;
+      for (m = 0; m < 6; m += 1) {
+        var rowY = 66 + m * 32;
+        var rowIdx = Math.floor(m / 2) + 1;
+        var isFirst = m === 0;
+        ctx.fillStyle = isFirst ? '#27272a' : '#18181b';
+        ctx.fillRect(rx, rowY, 236, 26);
+        ctx.strokeStyle = isFirst ? '#60a5fa' : '#27272a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(rx, rowY, 236, 26);
+
+        ctx.fillStyle = isFirst ? '#60a5fa' : '#a1a1aa';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('R' + String(rowIdx) + ' M' + String(m + 1) + ' (' + SIX_MOTIFS[m].join(',') + ')', rx + 8, rowY + 17);
+
+        // Show 4 tone blocks for motif 1 (active) or neutral default for others
+        var ma = isFirst ? a : (m % 2 === 0 ? 1 : -1);
+        var mb = isFirst ? b : (m % 3 === 0 ? 1 : -1);
+        var mTones = [ma, -ma, mb, -mb];
+        var t;
+        for (t = 0; t < 4; t += 1) {
+          ctx.fillStyle = mTones[t] > 0 ? '#34d399' : '#fb7185';
+          ctx.fillRect(rx + 172 + t * 14, rowY + 6, 10, 14);
+        }
+      }
+
+      // Bottom summary badge inside canvas
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(rx, 264, 236, 30);
+      ctx.strokeStyle = '#3f3f46';
+      ctx.strokeRect(rx, 264, 236, 30);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('F=' + formatSigned(fVal) + '  V=' + formatSigned(vVal) + '  |P|^2=' + String(normSq) + '  4096->729', rx + 8, 283);
+    }
+
+    function drawCutsCanvas(cutsInfo, triplet, psiSign, decohered) {
+      var canvas = el('canvasCuts');
+      if (!canvas || typeof canvas.getContext !== 'function') return;
+      var ctx = canvas.getContext('2d');
+      var W = canvas.width || 560;
+      var H = canvas.height || 310;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+
+      // Left: All 14 bipartition cuts locked at I(X : X^c) = 4.00 bits
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('All 14 Bipartition Cuts: I(X:X^c) = 4.00 bits', 16, 26);
+
+      var chartX = 16;
+      var chartY = 44;
+      var chartW = 330;
+      var chartH = 178;
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(chartX, chartY, chartW, chartH);
+
+      var barW = 16;
+      var gap = 7;
+      var i;
+      for (i = 0; i < cutsInfo.cuts.length; i += 1) {
+        var cut = cutsInfo.cuts[i];
+        var bx = chartX + 8 + i * (barW + gap);
+        var bh = (cut.mi / 4.5) * (chartH - 28);
+        var by = chartY + chartH - 18 - bh;
+        ctx.fillStyle = psiSign > 0 ? '#a78bfa' : '#60a5fa';
+        ctx.fillRect(bx, by, barW, bh);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '9px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(String(i + 1), bx + barW / 2, chartY + chartH - 5);
+      }
+
+      // 4.00 bits reference line
+      var refY = chartY + chartH - 18 - (4.0 / 4.5) * (chartH - 28);
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(chartX, refY);
+      ctx.lineTo(chartX + chartW, refY);
+      ctx.stroke();
+
+      // Signed correlation readout bar below cuts
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(16, 234, 330, 60);
+      ctx.strokeStyle = psiSign > 0 ? '#10b981' : '#f43f5e';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(16, 234, 330, 60);
+
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Active State: ' + (psiSign > 0 ? '|Psi_+>' : '|Psi_->') + '   <Psi_+|Psi_-> = 0', 26, 256);
+      ctx.fillStyle = psiSign > 0 ? '#34d399' : '#fb7185';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.fillText('Correlator <Z1 Z3> = ' + formatSigned(cutsInfo.z1z3) + '   (E_ext = 0.00)', 26, 279);
+
+      // Right: Z[zeta_9][1/6] Relative-Phase Triplet
+      var px = 362;
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Z[zeta_9] Phase Triplet', px, 26);
+
+      var cx = 456;
+      var cy = 128;
+      var R = 64;
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, R, 0, Math.PI * 2);
+      ctx.stroke();
+
+      if (!decohered) {
+        // Three 120-degree phase spokes for omega = exp(2*pi*i/3)
+        var angles = [0, (2 * Math.PI) / 3, (4 * Math.PI) / 3];
+        var cols = ['#34d399', '#a78bfa', '#60a5fa'];
+        var labs = ['1', 'w', 'w^2'];
+        for (i = 0; i < 3; i += 1) {
+          var sx = cx + Math.cos(angles[i]) * R;
+          var sy = cy - Math.sin(angles[i]) * R;
+          ctx.strokeStyle = cols[i];
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(sx, sy);
+          ctx.stroke();
+          ctx.fillStyle = cols[i];
+          ctx.beginPath();
+          ctx.arc(sx, sy, 5, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(labs[i], cx + Math.cos(angles[i]) * (R + 16), cy - Math.sin(angles[i]) * (R + 16) + 4);
+        }
+      } else {
+        // Collapsed identical diagonal bars (1/3, 1/3, 1/3)
+        var barLabels = ['A', 'B', 'C'];
+        for (i = 0; i < 3; i += 1) {
+          var dbx = 392 + i * 44;
+          ctx.fillStyle = '#fb7185';
+          ctx.fillRect(dbx, 108, 30, 56);
+          ctx.fillStyle = '#f4f4f5';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText('1/3', dbx + 15, 102);
+          ctx.fillStyle = '#a1a1aa';
+          ctx.fillText(barLabels[i], dbx + 15, 178);
+        }
+      }
+
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(px, 234, 182, 60);
+      ctx.strokeStyle = decohered ? '#f43f5e' : '#8b5cf6';
+      ctx.strokeRect(px, 234, 182, 60);
+      ctx.fillStyle = decohered ? '#fb7185' : '#a78bfa';
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(decohered ? 'DECOHERED MIXTURE' : 'COHERENT ORTHOGONAL', px + 10, 256);
+      ctx.fillStyle = '#d4d4d8';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.fillText('Overlap = ' + triplet.overlap.toFixed(3), px + 10, 279);
+    }
+
+    function drawModalityCanvas(mode, vVal) {
+      var canvas = el('canvasModality');
+      if (!canvas || typeof canvas.getContext !== 'function') return;
+      var ctx = canvas.getContext('2d');
+      var W = canvas.width || 560;
+      var H = canvas.height || 320;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+
+      var i;
+      if (mode === 'hexagon') {
+        // Left: A2 root hexagon in sum=0 plane
+        var cx = 148;
+        var cy = 156;
+        var R = 92;
+
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('A2 Chromatic Root Hexagon', 16, 26);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Distances from A: {0, 2, 6, 8} (V=' + formatSigned(vVal) + ' inv.)', 16, 44);
+
+        // Draw hexagon perimeter
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (i = 0; i <= 6; i += 1) {
+          var vtx = A2_VERTICES[i % 6];
+          var rad = (vtx.angleDeg * Math.PI) / 180;
+          var hx = cx + Math.cos(rad) * R;
+          var hy = cy - Math.sin(rad) * R;
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.stroke();
+
+        // Draw center neutral point (0,0,0)
+        ctx.fillStyle = '#a1a1aa';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Draw 6 vertices and distance squared from A
+        for (i = 0; i < 6; i += 1) {
+          var vert = A2_VERTICES[i];
+          var vr = (vert.angleDeg * Math.PI) / 180;
+          var vx = cx + Math.cos(vr) * R;
+          var vy = cy - Math.sin(vr) * R;
+          var d2 = sqDist3(A2_VERTICES[0].vec, vert.vec);
+
+          // Line from A to each vertex
+          if (i > 0) {
+            ctx.strokeStyle = d2 === 2 ? '#34d399' : (d2 === 6 ? '#60a5fa' : '#fb7185');
+            ctx.lineWidth = 1;
+            ctx.beginPath();
+            ctx.moveTo(cx + R, cy);
+            ctx.lineTo(vx, vy);
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = vert.color;
+          ctx.beginPath();
+          ctx.arc(vx, vy, 12, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.fillStyle = '#09090b';
+          ctx.font = 'bold 11px ui-monospace, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillText(vert.id, vx, vy + 4);
+
+          ctx.fillStyle = '#d4d4d8';
+          ctx.font = '10px ui-monospace, monospace';
+          ctx.fillText('d2=' + String(d2), cx + Math.cos(vr) * (R + 24), cy - Math.sin(vr) * (R + 24) + 4);
+        }
+
+        // Right: Three Meanings of Q = 0 (Calm 0, Bittersweet 160, Conflict 2000)
+        var rx = 304;
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Three Meanings of Q = 0', rx, 26);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Identical net Q = 0, distinct activity N', rx, 44);
+
+        for (i = 0; i < ZERO_REGIMES.length; i += 1) {
+          var reg = ZERO_REGIMES[i];
+          var y0 = 72 + i * 74;
+          ctx.fillStyle = '#18181b';
+          ctx.fillRect(rx, y0, 240, 62);
+          ctx.strokeStyle = '#27272a';
+          ctx.strokeRect(rx, y0, 240, 62);
+
+          ctx.fillStyle = reg.color;
+          ctx.font = 'bold 12px ui-monospace, monospace';
+          ctx.fillText(reg.name + '  (Q = 0)', rx + 10, y0 + 20);
+          ctx.fillStyle = '#d4d4d8';
+          ctx.font = '11px ui-monospace, monospace';
+          ctx.fillText('Pos: +' + String(reg.pos) + '  Neg: ' + String(reg.neg) + '  Act: ' + String(reg.activity), rx + 10, y0 + 38);
+
+          // Log-scaled activity bar so 0, 160, 2000 are all clearly readable
+          var barFrac = reg.activity === 0 ? 0.02 : (Math.log(reg.activity + 1) / Math.log(2001));
+          ctx.fillStyle = '#27272a';
+          ctx.fillRect(rx + 10, y0 + 46, 220, 8);
+          ctx.fillStyle = reg.color;
+          ctx.fillRect(rx + 10, y0 + 46, Math.round(220 * barFrac), 8);
+        }
+      } else {
+        // Polar mode: 180-deg Polarization Axis vs 360-deg Heading + Non-Factorizable Binding
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('180 deg Axis vs 360 deg Heading', 16, 26);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Half-turn theta -> theta + 180 deg invariance split', 16, 44);
+
+        // Top-left circle: 180-deg polarization (cos 2theta, sin 2theta)
+        var c1x = 92;
+        var c1y = 124;
+        var r1 = 52;
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(c1x, c1y, r1, 0, Math.PI * 2);
+        ctx.stroke();
+        // Double-headed axis (invariant under 180 deg)
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(c1x - r1 + 6, c1y + 18);
+        ctx.lineTo(c1x + r1 - 6, c1y - 18);
+        ctx.stroke();
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(c1x + r1 - 6, c1y - 18, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.beginPath();
+        ctx.arc(c1x - r1 + 6, c1y + 18, 4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Axis: (cos 2t, sin 2t)', c1x, c1y + 72);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('t + 180 = SAME (d=0)', c1x, c1y + 86);
+
+        // Top-mid circle: 360-deg heading (cos theta, sin theta)
+        var c2x = 224;
+        var c2y = 124;
+        ctx.strokeStyle = '#3f3f46';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.arc(c2x, c2y, r1, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.strokeStyle = '#60a5fa';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(c2x, c2y);
+        ctx.lineTo(c2x + r1 - 6, c2y - 18);
+        ctx.stroke();
+        ctx.fillStyle = '#60a5fa';
+        ctx.beginPath();
+        ctx.arc(c2x + r1 - 6, c2y - 18, 5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(c2x, c2y);
+        ctx.lineTo(c2x - r1 + 6, c2y + 18);
+        ctx.stroke();
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#60a5fa';
+        ctx.fillText('Heading: (cos t, sin t)', c2x, c2y + 72);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillText('t + 180 = FLIPPED (d=2)', c2x, c2y + 86);
+
+        // Bottom-left: Ordered Proposition Role-Binding
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(16, 228, 266, 76);
+        ctx.strokeStyle = '#27272a';
+        ctx.strokeRect(16, 228, 266, 76);
+        ctx.fillStyle = '#a78bfa';
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Ordered Proposition Role-Binding', 26, 248);
+        ctx.fillStyle = '#d4d4d8';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('larger(A, B) != larger(B, A)', 26, 268);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('Same tokens {A,B}, swapped roles', 26, 288);
+
+        // Right: Non-Factorizable Feature Binding (Red Sq + Green Circ vs Green Sq + Red Circ)
+        var bx = 304;
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 12px ui-monospace, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillText('Feature Binding Non-Factorizability', bx, 26);
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '11px ui-monospace, monospace';
+        ctx.fillText('Identical marginals, orthogonal scenes', bx, 44);
+
+        // Scene 1 box
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(bx, 60, 240, 104);
+        ctx.strokeStyle = '#34d399';
+        ctx.strokeRect(bx, 60, 240, 104);
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.fillText('Scene 1: Rose Square + Emerald Circle', bx + 10, 80);
+        ctx.fillStyle = '#fb7185';
+        ctx.fillRect(bx + 36, 94, 42, 42);
+        ctx.fillStyle = '#34d399';
+        ctx.beginPath();
+        ctx.arc(bx + 158, 115, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#a1a1aa';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText('Marginal = {Rose:1, Em:1, Sq:1, Ci:1}', bx + 10, 154);
+
+        // Scene 2 box
+        ctx.fillStyle = '#18181b';
+        ctx.fillRect(bx, 180, 240, 104);
+        ctx.strokeStyle = '#a78bfa';
+        ctx.strokeRect(bx, 180, 240, 104);
+        ctx.fillStyle = '#f4f4f5';
+        ctx.font = 'bold 11px ui-monospace, monospace';
+        ctx.fillText('Scene 2: Emerald Square + Rose Circle', bx + 10, 200);
+        ctx.fillStyle = '#34d399';
+        ctx.fillRect(bx + 36, 214, 42, 42);
+        ctx.fillStyle = '#fb7185';
+        ctx.beginPath();
+        ctx.arc(bx + 158, 235, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#a78bfa';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.fillText('Identical marginals · Joint cov = -1', bx + 10, 274);
+      }
+    }
+
+    function drawSelectiveVeilCanvas(reg, veiled, swapCount) {
+      var canvas = el('canvasSelectiveVeil');
+      if (!canvas || typeof canvas.getContext !== 'function') return;
+      var ctx = canvas.getContext('2d');
+      var W = canvas.width || 560;
+      var H = canvas.height || 320;
+      ctx.clearRect(0, 0, W, H);
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+
+      ctx.fillStyle = '#f4f4f5';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('Active Local Shell (24 D4 Ports)', 16, 24);
+      ctx.fillStyle = '#60a5fa';
+      ctx.fillText('Isolated Bulk Basket (Motifs 3..5 Sealed)', 16, 186);
+
+      var i, p, col, row, x, y;
+      // Draw 12 Sensory/Affect ports (motifs 0..2: {0..8,11,16,19}) on top-left
+      ctx.fillStyle = '#34d399';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.fillText('Sensory / Affect (Motifs 0..2): Always Active', 16, 42);
+      for (i = 0; i < SENSORY_PORTS.length; i += 1) {
+        p = SENSORY_PORTS[i];
+        col = i % 4;
+        row = Math.floor(i / 4);
+        x = 16 + col * 64;
+        y = 50 + row * 36;
+        ctx.fillStyle = '#065f46';
+        ctx.fillRect(x, y, 58, 28);
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, 58, 28);
+        ctx.fillStyle = '#ecfdf5';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('S' + String(p) + ':' + formatSigned(reg.active[p]), x + 29, y + 18);
+      }
+
+      // Draw 12 Semantic/Predictive ports (motifs 3..5: {9,10,12..15,17,18,20..23}) on top-right
+      ctx.fillStyle = veiled ? '#a1a1aa' : '#a78bfa';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(veiled ? 'Semantic / Forecast (Motifs 3..5): Swapped Out' : 'Semantic / Forecast (Motifs 3..5): Active', 292, 42);
+      for (i = 0; i < SEMANTIC_PORTS.length; i += 1) {
+        p = SEMANTIC_PORTS[i];
+        col = i % 4;
+        row = Math.floor(i / 4);
+        x = 292 + col * 64;
+        y = 50 + row * 36;
+        var val = reg.active[p];
+        ctx.fillStyle = val !== 0 ? '#4c1d95' : '#18181b';
+        ctx.fillRect(x, y, 58, 28);
+        ctx.strokeStyle = val !== 0 ? '#a78bfa' : '#3f3f46';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, 58, 28);
+        ctx.fillStyle = val !== 0 ? '#f5f3ff' : '#71717a';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('P' + String(p) + ':' + (val !== 0 ? formatSigned(val) : '0'), x + 29, y + 18);
+      }
+
+      // Draw Bulk Basket (canonical semantic motifs 3..5)
+      for (i = 0; i < SEMANTIC_PORTS.length; i += 1) {
+        p = SEMANTIC_PORTS[i];
+        col = i % 6;
+        row = Math.floor(i / 6);
+        x = 16 + col * 88;
+        y = 198 + row * 38;
+        var bval = reg.basket[p];
+        ctx.fillStyle = bval !== 0 ? '#1e3a8a' : '#18181b';
+        ctx.fillRect(x, y, 80, 30);
+        ctx.strokeStyle = bval !== 0 ? '#60a5fa' : '#27272a';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(x, y, 80, 30);
+        ctx.fillStyle = bval !== 0 ? '#eff6ff' : '#71717a';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('B' + String(p) + ':' + (bval !== 0 ? formatSigned(bval) : '0'), x + 40, y + 19);
+      }
+
+      // Footer bar inside canvas
+      ctx.fillStyle = '#18181b';
+      ctx.fillRect(16, 280, 528, 28);
+      ctx.strokeStyle = '#3f3f46';
+      ctx.strokeRect(16, 280, 528, 28);
+      ctx.fillStyle = '#34d399';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(
+        'Swaps=' + String(swapCount) + '  S_veil^2=I  N_sensory=12  Delta||psi||^2=0  Erased=0',
+        26,
+        298
+      );
+    }
+
+    function renderAll() {
+      var a = state.a;
+      var b = state.b;
+      var qVal = a + (-a) + b + (-b);
+      var fVal = a * b;
+      var vVal = a;
+      var normSq = 8 + 4 * fVal;
+
+      // Panel 2 calculations
+      var cutsInfo = computeAll14Cuts(state.psiSign);
+      var triplet = computePhaseTriplet(state.decohered);
+
+      // Panel 4 calculations
+      var sensoryActive = countActivePorts(state.reg.active, SENSORY_PORTS);
+      var semanticActive = countActivePorts(state.reg.active, SEMANTIC_PORTS);
+      var basketStored = countActivePorts(state.reg.basket, SEMANTIC_PORTS);
+      var deltaNormSq = registerNormSq(state.reg) - BASE_NORM_SQ;
+      var deltaSum = registerLinearSum(state.reg) - BASE_SUM;
+      var reunitedExact = true;
+      var p;
+      for (p = 0; p < 24; p += 1) {
+        if (state.reg.active[p] !== BASE_ACTIVE[p] || state.reg.basket[p] !== BASE_BASKET[p]) {
+          reunitedExact = false;
+        }
+      }
+
+      // Top metrics
+      setText('metricCharge', String(qVal));
+      setText('metricFeature', formatSigned(fVal));
+      setText('metricValence', formatSigned(vVal));
+      setText('metricNormSq', String(normSq));
+      setText('metricMinBinding', cutsInfo.minBinding.toFixed(2) + ' bits');
+      setText(
+        'metricOverlap',
+        state.decohered
+          ? triplet.overlap.toFixed(3) + ' (1/3 mixed)'
+          : triplet.overlap.toFixed(3) + ' (orthogonal)'
+      );
+      setText(
+        'metricSensoryActive',
+        String(sensoryActive) + ' / 12 (0 erased)'
+      );
+
+      // Header badges
+      setText(
+        'badgeCodebook',
+        String(CODEBOOK.assignments) + ' -> ' + String(CODEBOOK.distinctJointTriples) + ' Joint Triples'
+      );
+      setText(
+        'badgePsiState',
+        'State ' + (state.psiSign > 0 ? '|Psi_+>' : '|Psi_->') + ' · <Z1 Z3> = ' + formatSigned(cutsInfo.z1z3)
+      );
+      setText(
+        'badgeVeilState',
+        state.selectiveVeiled
+          ? 'Veiled: ' + String(sensoryActive) + ' Sensory / ' + String(basketStored) + ' Basket'
+          : 'Open: ' + String(sensoryActive + semanticActive) + ' / 24 Active · 0 Basket'
+      );
+
+      // Button active styles
+      setClass('btnModeHexagon', state.panel3Mode === 'hexagon' ? 'active-emerald' : '');
+      setClass('btnModePolar', state.panel3Mode === 'polar' ? 'active-blue' : '');
+      setClass('btnDecohere', state.decohered ? 'active-rose' : '');
+      setClass('btnSelectiveVeil', state.selectiveVeiled ? 'active-violet' : '');
+      setClass('btnTogglePsi', state.psiSign > 0 ? 'active-violet' : 'active-blue');
+
+      // Motif table
+      var tbody = el('motifTableBody');
+      if (tbody) {
+        var configs = [
+          [1, 1],
+          [1, -1],
+          [-1, -1],
+          [-1, 1]
+        ];
+        var htmlRows = '';
+        var c;
+        for (c = 0; c < configs.length; c += 1) {
+          var ca = configs[c][0];
+          var cb = configs[c][1];
+          var cf = ca * cb;
+          var cv = ca;
+          var cNorm = 8 + 4 * cf;
+          var activeRow = (ca === a && cb === b);
+          var toneStr = (ca > 0 ? '+ - ' : '- + ') + (cb > 0 ? '+ -' : '- +');
+          htmlRows += '<tr' + (activeRow ? ' class="hl-row"' : '') + '>' +
+            '<td>' + toneStr + '</td>' +
+            '<td>0</td>' +
+            '<td class="' + (cf > 0 ? 'tag-emerald' : 'tag-blue') + '">' + formatSigned(cf) + '</td>' +
+            '<td class="' + (cv > 0 ? 'tag-violet' : 'tag-rose') + '">' + formatSigned(cv) + '</td>' +
+            '<td>' + String(cNorm) + '</td>' +
+            '</tr>';
+        }
+        tbody.innerHTML = htmlRows;
+      }
+
+      setText(
+        'motifReadout',
+        'Active motif (a=' + formatSigned(a) + ', b=' + formatSigned(b) + '): Q=' + String(qVal) +
+        ', F=' + formatSigned(fVal) + ' (even), V=' + formatSigned(vVal) + ' (odd), |P|^2=' + String(normSq) +
+        '. Exhaustive 24-port check: ' + String(CODEBOOK.assignments) + ' zero-charge assignments cover all ' +
+        String(CODEBOOK.distinctJointTriples) + ' independent (X, W) triples.'
+      );
+
+      setText(
+        'cutsReadout',
+        'Active state ' + (state.psiSign > 0 ? '|Psi_+>' : '|Psi_->') + ': all 14 nonempty cuts locked at S(X)=2.00 bits, ' +
+        'I(X:X^c)=4.00 bits, B_int=' + cutsInfo.minBinding.toFixed(2) + ' bits, E_ext=0.00 bits. ' +
+        '<Psi_+|Psi_->=' + cutsInfo.overlapPlusMinus.toFixed(3) + ', <Z1 Z3>=' + formatSigned(cutsInfo.z1z3) + '.'
+      );
+
+      setText(
+        'phaseReadout',
+        state.decohered
+          ? 'Z[zeta_9][1/6] triplet DECOHERED: off-diagonal phases erased -> all 3 states collapse to identical diagonal mixture (1/3, 1/3, 1/3), overlap = 1.000, trace distance = 0.000.'
+          : 'Z[zeta_9][1/6] triplet COHERENT: psi_0, psi_1, psi_2 share probabilities (1/3, 1/3, 1/3) yet remain mutually orthogonal (overlap = 0.000, trace distance = 1.000) via 1 + w + w^2 = 0.'
+      );
+
+      if (state.panel3Mode === 'hexagon') {
+        setText('panel3Meta', 'A2 root distances {0, 2, 6, 8} + 3 meanings of Q = 0');
+        setText(
+          'modalityReadout',
+          'A2 root hexagon: 6 chromatic rank states with squared distances {0, 2, 6, 8} from A=(1,0,-1), invariant under global sign reversal (current V=' +
+          formatSigned(vVal) + '). Three-zero activity split at Q=0: Calm=0 vs Bittersweet=160 vs Conflict=2000.'
+        );
+      } else {
+        setText('panel3Meta', '180 deg axis vs 360 deg heading + non-factorizable feature binding');
+        setText(
+          'modalityReadout',
+          'Modality topology: 180 deg polarization axis (cos 2t, sin 2t) repeats after half-turn (d=0) while 360 deg heading (cos t, sin t) flips antipodal (d=2). ' +
+          'Bound scenes share identical marginals {Rose:1, Emerald:1, Square:1, Circle:1} yet have opposite joint covariance (+1 vs -1).'
+        );
+      }
+
+      setText(
+        'veilReadout',
+        (state.selectiveVeiled ? 'SELECTIVE VEIL ENGAGED: ' : 'OPEN / REUNITED SHELL: ') +
+        'Sensory active = ' + String(sensoryActive) + '/12, Semantic active = ' + String(semanticActive) + '/12, ' +
+        'Bulk Basket = ' + String(basketStored) + '/12. Delta||psi||^2 = ' + String(deltaNormSq) +
+        ', DeltaSum = ' + String(deltaSum) + ', Erased = 0 bits' +
+        (state.veilSwapCount > 0 && !state.selectiveVeiled && reunitedExact ? ' (exact S_veil^2 = I reunion verified).' : '.')
+      );
+
+      drawMotifCanvas(a, b, fVal, vVal, normSq);
+      drawCutsCanvas(cutsInfo, triplet, state.psiSign, state.decohered);
+      drawModalityCanvas(state.panel3Mode, vVal);
+      drawSelectiveVeilCanvas(state.reg, state.selectiveVeiled, state.veilSwapCount);
+    }
+
+    function bindClick(id, handler) {
+      var node = el(id);
+      if (node && typeof node.addEventListener === 'function') {
+        node.addEventListener('click', handler);
+      }
+    }
+
+    bindClick('btnFlipSecond', function () {
+      state.b = -state.b;
+      renderAll();
+    });
+
+    bindClick('btnFlipBoth', function () {
+      state.a = -state.a;
+      state.b = -state.b;
+      renderAll();
+    });
+
+    bindClick('btnTogglePsi', function () {
+      state.psiSign = -state.psiSign;
+      renderAll();
+    });
+
+    bindClick('btnDecohere', function () {
+      state.decohered = !state.decohered;
+      renderAll();
+    });
+
+    bindClick('btnModeHexagon', function () {
+      state.panel3Mode = 'hexagon';
+      renderAll();
+    });
+
+    bindClick('btnModePolar', function () {
+      state.panel3Mode = 'polar';
+      renderAll();
+    });
+
+    bindClick('btnSelectiveVeil', function () {
+      state.reg = applySelectiveSwap(state.reg);
+      state.selectiveVeiled = !state.selectiveVeiled;
+      state.veilSwapCount += 1;
+      renderAll();
+    });
+
+    renderAll();
+  })();
+  </script>
+</body>
+</html>

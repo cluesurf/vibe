@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    338 active Lean 4.35.0 DAG modules (1,870 audited headline theorems across 309 manifest
+    343 active Lean 4.35.0 DAG modules (1,905 audited headline theorems across 314 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -288,6 +288,125 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact mask-selected 24-port D_4 swap involution (S_veil^2 = I) conserving signed charge,
+        squared ell^2 norm, and 4D D_4 momentum with lossless reunion after an active-only epoch.
+      declaration: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion"
+      file: "code/proof/Vibe/ReversibleSelfVeilingAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact causal interventional separation between live local steering and sealed pre-recorded
+        playback sharing identical baseline actions and identical pre-decision uncertainty.
+      declaration: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed"
+      file: "code/proof/Vibe/ReversibleSelfVeilingAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 4-slot 2-role orthogonal states |Psi_+> and |Psi_-> sharing identical single-slot
+        marginals and identical 14-cut entanglement (S(X) = 2 bits, I(X : X^c) = 4 bits, B_int = 4,
+        E_ext = 0) while strictly separated by signed relational correlator <Z_1 Z_3> = +1 vs -1.
+      declaration: "Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation"
+      file: "code/proof/Vibe/RelationalExperienceGeometry.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact partition of all 24 D_4 ports into 6 disjoint 60-degree dipole motifs, 4,096-state
+        zero-charge feature-by-valence bijection surjective onto all 729 ternary row-averaged
+        (X, W) pairs, and strict separation of three zero-charge regimes by activity N in {0, 160, 2000}.
+      declaration: "Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros"
+      file: "code/proof/Vibe/RelationalExperienceGeometry.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Quantum entanglement veiling via cyclic 9-role records: exact diag(1/3, 1/3, 1/3) local
+        collapse across all six Z[omega] phase states, exact S_3 local record permutation
+        no-signaling invariance, preserved global orthogonality, and bijective controlled reunion.
+      declaration: "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity"
+      file: "code/proof/Vibe/HigherConsciousnessIntegration.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact degree-4 D_4 Lagrange reconstruction kernel K(t) = (t + 1) t (4 t^2 - 1) / 6 over
+        all 576 root pairs (24 = 1 + 4 + 9 + 8 + 2), proving degree-2 family blindness (1/4 across
+        A, B, C) versus degree-4 4x chromatic split (1/4 on A vs 1/16 on B, C).
+      declaration: "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness"
+      file: "code/proof/Vibe/HigherConsciousnessIntegration.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact telescoping nesting-margin bound sum Delta(j) <= B(0) - E(n), uniform finite-margin
+        depth cap (n + 1) * eps <= B(0), and parent-child margin conservation under inter-child
+        coupling shifts for arbitrary finite laminar chains.
+      declaration: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound"
+      file: "code/proof/Vibe/NestedSelvesAndHierarchicalAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact Eisenstein bare-beat phase-selective antenna (1 vs 1/4, incoherent 5/8 at constant
+        (1/4, 3/4) local slot occupations) paired with the physical-closure no-hidden-channel
+        theorem Pi(U^[k] x) = Pi(U^[k] y).
+      declaration: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure"
+      file: "code/proof/Vibe/NestedSelvesAndHierarchicalAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact four-slot two-dipole Gaussian-rational state with universal 100% decoding D_z
+        and constant 1/4 basis probabilities across all unit-modulus z, product (z = +1, det
+        rho_A = 0) vs maximally mixed (z = -1, rho_A = (1/2) I_2) local reduction, and exact
+        (1/4) I_4 unconditioned mixture collapse.
+      declaration: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration"
+      file: "code/proof/Vibe/NetworksOfMindAndCapabilityDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact repeated-game cooperation threshold 3/(1 - delta) >= 5 + delta/(1 - delta) iff
+        delta >= 1/2, cooperative-insider extractive-outsider witness at delta = 3/4, and
+        universal bijective no-permanent-sink non-merging theorem U^[k] x != U^[k] y.
+      declaration: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin"
+      file: "code/proof/Vibe/NetworksOfMindAndCapabilityDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -313,6 +432,11 @@ alignment:
     - "Vibe.CuspSurfaceResolventAndLorentzCone"
     - "Vibe.D4YangMillsMeasureToGapProvenance"
     - "Vibe.HurwitzPrimeOrbitDecomposition"
+    - "Vibe.ReversibleSelfVeilingAgency"
+    - "Vibe.RelationalExperienceGeometry"
+    - "Vibe.HigherConsciousnessIntegration"
+    - "Vibe.NestedSelvesAndHierarchicalAgency"
+    - "Vibe.NetworksOfMindAndCapabilityDynamics"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -405,4 +529,144 @@ alignment:
     - source: "Hurwitz Unit Difference-Norm Census and Bezout Free 2T-Orbit Action"
       lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action"
       module: "Vibe.HurwitzPrimeOrbitDecomposition"
+      status: "proved"
+    - source: "24-Port D_4 Reversible Swap Involution and Lossless Reunion"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Causal Interventional Separation Between Live Steering and Sealed Playback"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Universal Pure-Outcome Dominance and Zero-Cost Last-Moment Timing"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Evolutionary Local Optimum Traps and Coordinated Two-Parameter Jump"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Non-Leaking Two-Level Commitment and Postulate Independence Scope Boundary"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Finite-Speed Lieb-Robinson Latency Veil and Exponential 18^D Hyperbolic Parallel Branches"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Experienced Openness C*U*A*S Interior Peak and Zero-Memory Character Persistence"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "60-Degree D_4 4-Slot Dipole Motif and Even/Odd Feature-Valence Parity Split"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_d4_sixty_degree_motif_and_parity_split"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "24-Port 6-Motif Zero-Charge Codebook (4,096 -> 729) and Three Activity-Separated Zeros"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Equal 14-Cut Integration (S = 2, B_int = 4) vs Distinct Relational Content (<Z_1 Z_3> = +-1)"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Cyclotomic Z[omega] Relative-Phase Triplet Orthogonality and Decoherence Collapse"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_cyclotomic_relative_phase_triplet_and_decoherence_collapse"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "A_2 Chromatic Root Hexagon, 180/360 Modality Topology, and Binding Non-Factorizability"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_a2_color_hexagon_modality_topology_and_binding_obstruction"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Appraisal Trajectory Separation (Calm/Relief/Disappointment) and Ordered Proposition Role-Binding"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Selective 12-Sensory/12-Semantic Channel Veiling and Two-Model QualiaIndependence Boundary"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Exact Degree-4 D_4 Lagrange Reconstruction Kernel and Degree-2 Family Blindness vs Degree-4 Split"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Six Z[omega] Family Phase States Forming Mutually Unbiased Bases and Exact Linear Decoherence"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_mub_six_phase_states_and_linear_decoherence"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Entanglement Veiling Local diag(1/3) Collapse, S_3 No-Signaling, and Bijective Controlled Reunion"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Nested Observer Distinction Refinement Lattice with Degree-2/4 and Local/Joint Separation Witnesses"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_nested_observer_distinction_refinement_lattice"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "SU(3) Non-Abelian Pocket Holonomy Order Sensitivity, Exact 4-Link Trace Gauge Invariance, and Spin Blindness"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Nine-Role Stirling-Bell Partition Explosion (B_9 = 21,147 vs 256) and Zero-False-Positive Bare Role Matcher"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Higher-Consciousness Operational Scope and Two-Model Phenomenal Bridge Independence"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Telescoping Nesting Margin Bound, Finite-Margin Depth Cap, and Parent-Child Coupling Tradeoff"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Eight-Slot Phase-Tuned Hierarchy Combinatorics (247 Regions, 3,025 Cuts) and Two-Beat Return Weights"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_tuned_seven_self_and_two_beat_return"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Phase-Selective Bare-Beat Antenna (1 vs 1/4, Incoherent 5/8) and Physical-Closure No-Hidden-Channel Theorem"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Synergistic Mod-3 Higher-Order Self, Child Privacy, 0%-Overlap Carrier Replacement, and Fission Non-Uniqueness"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_synergistic_higher_self_and_carrier_replacement"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Directional Outgoing Agency vs Symmetric Binding Divergence and Self-Prediction Disclosure Impossibility"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_directional_autonomy_vs_symmetric_binding_and_disclosure_nogo"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Five-Factor Ego Dissociation Non-Collapsibility and Overlapping-Team Laminarity Obstruction"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Passive Dyadic Nesting Control (2 c_n(r/2) < c_n(r)) and Two-Model QualiaIndependence Boundary"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Four-Slot Same-Answer Different-Integration Theorem and Unconditioned Mixture Collapse"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Consciousness-Intelligence 36-Class Orthogonality, Symbiotic Dominance, and Six-Model AI Underdetermination"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Sum-Hides-Harm Ledger, Teacher vs Captor Post-Withdrawal Separation, and Valence-Orientation Independence"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_capability_transfer_and_teacher_vs_captor_asymmetry"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Repeated-Game Cooperative Extraction Threshold (delta >= 1/2) and Bijective No-Permanent-Sink Theorem"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Pareto Maximal vs Greatest Separation, Budgeted Mutual Exclusion, and Source vs Subject Containment"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Five Pairwise Distinct Community Graphs on Fin 3 and Finite Signal-Speed 2d Round-Trip Bound"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_five_community_graphs_and_finite_speed_opposition"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Live Fork vs Static Replay Separation and Two-Model Mind Epistemic Scope Boundary"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
       status: "proved"

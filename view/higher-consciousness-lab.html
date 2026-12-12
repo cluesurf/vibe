@@ -1,0 +1,830 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Higher Consciousness, Multi-Level Integration, and Entanglement Veiling Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 16px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .val-violet { color: var(--violet); }
+    .val-emerald { color: var(--emerald); }
+    .val-blue { color: var(--blue); }
+    .val-rose { color: var(--rose); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 0;
+    }
+    .panel-tag {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-violet { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    button.active-emerald { background: #065f46; border-color: var(--emerald-solid); color: #ecfdf5; }
+    button.active-blue { background: #1e3a8a; border-color: var(--blue-solid); color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: var(--rose-solid); color: #fff1f2; }
+
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 180px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet-solid);
+      cursor: pointer;
+    }
+    .svg-frame {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .mono-note {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th, td {
+      padding: 6px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    td { color: var(--heading); }
+    .right { text-align: right; }
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Higher Consciousness and Multi-Level Integration Lab</h1>
+        <p class="sub">Exact D4 degree-4 harmonic ladder, M = I + (z - 1)J/12 MUB phase readout, SU(3) link-order holonomy, and quantum entanglement veiling</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">24 = 1+4+9+8+2</span>
+        <span class="badge badge-emerald">M^6 = 100% Lock</span>
+        <span class="badge badge-blue">SU(3) D in {0, +/-9/64}</span>
+        <span class="badge badge-rose">B9 = 21,147</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Key live metrics">
+      <div class="metric-card">
+        <div class="metric-label">Harmonic Rank</div>
+        <div class="metric-val val-violet" id="metricRank">24 / 24</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Mixer Contrast</div>
+        <div class="metric-val val-emerald" id="metricContrast">+0.2176</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">SU(3) Odd D</div>
+        <div class="metric-val val-blue" id="metricOddD">+9/64</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Local Pair P(A)</div>
+        <div class="metric-val val-rose" id="metricLocalFamilyA">33.33%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Joint Fidelity</div>
+        <div class="metric-val val-emerald" id="metricJointFidelity">1.0000</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">9-Role Bell B9</div>
+        <div class="metric-val val-violet" id="metricBell9">21,147</div>
+      </div>
+    </section>
+
+    <div class="grid-2">
+      <!-- PANEL 1: 24 = 1 + 4 + 9 + 8 + 2 RESOLUTION LADDER -->
+      <section class="panel" aria-label="D4 resolution ladder">
+        <div class="panel-head">
+          <h2 class="panel-title">1. D4 Degree-4 Resolution Ladder</h2>
+          <span class="panel-tag">K(t) = (t+1)t(4t^2 - 1)/6</span>
+        </div>
+        <div class="row">
+          <div class="slider-box">
+            <div class="slider-head">
+              <span>Observer Moment Degree</span>
+              <span id="labelDegree">Degree 4 (24 / 24)</span>
+            </div>
+            <input id="sliderDegree" type="range" min="0" max="4" step="1" value="4" />
+          </div>
+        </div>
+        <div class="svg-frame">
+          <svg id="svgLadder" viewBox="0 0 560 190" role="img" aria-label="D4 harmonic degree ladder"></svg>
+        </div>
+        <div class="mono-note" id="noteLadder"></div>
+      </section>
+
+      <!-- PANEL 2: BARE MIXER M = I + (z - 1)J/12 & DECOHERENCE -->
+      <section class="panel" aria-label="Bare pair mixer and decoherence">
+        <div class="panel-head">
+          <h2 class="panel-title">2. Bare Pair Mixer and Cavity Amplification</h2>
+          <span class="panel-tag">M = I + (z - 1)J/12</span>
+        </div>
+        <div class="row">
+          <button id="btnPhasePlus" class="active-emerald" type="button">A +120 deg (omega)</button>
+          <button id="btnPhaseMinus" type="button">A -120 deg (omega^2)</button>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span>Decoherence lambda</span>
+              <span id="labelLambda">0.00</span>
+            </div>
+            <input id="sliderLambda" type="range" min="0" max="100" step="1" value="0" />
+          </div>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span>Cavity Passes k</span>
+              <span id="labelPass">k = 1</span>
+            </div>
+            <input id="sliderPass" type="range" min="1" max="18" step="1" value="1" />
+          </div>
+        </div>
+        <div class="svg-frame">
+          <svg id="svgMixer" viewBox="0 0 560 190" role="img" aria-label="Family probability readout"></svg>
+        </div>
+        <div class="mono-note" id="noteMixer"></div>
+      </section>
+
+      <!-- PANEL 3: SU(3) LINK-ORDER INTERFEROMETER -->
+      <section class="panel" aria-label="SU(3) link-order interferometer">
+        <div class="panel-head">
+          <h2 class="panel-title">3. SU(3) Non-Abelian Link-Order Interferometer</h2>
+          <span class="panel-tag">P(q) = [5 - S Re(q* Tr W)] / 32</span>
+        </div>
+        <div class="row">
+          <button id="btnOrderId" type="button">X Xdag Z Zdag (I)</button>
+          <button id="btnOrderOmega" class="active-blue" type="button">X Z Xdag Zdag (omega I)</button>
+          <button id="btnOrderOmega2" type="button">Z X Zdag Xdag (omega^2 I)</button>
+        </div>
+        <div class="svg-frame">
+          <svg id="svgHolonomy" viewBox="0 0 560 190" role="img" aria-label="SU(3) holonomy probe bars"></svg>
+        </div>
+        <div class="mono-note" id="noteHolonomy"></div>
+      </section>
+
+      <!-- PANEL 4: QUANTUM ENTANGLEMENT VEILING & REUNION -->
+      <section class="panel" aria-label="Quantum entanglement veiling and reunion">
+        <div class="panel-head">
+          <h2 class="panel-title">4. Entanglement Veiling and Joint Reunion</h2>
+          <span class="panel-tag">Psi = (w|A>|RA> + |B>|RB> + |C>|RC>)/sqrt(3)</span>
+        </div>
+        <div class="row">
+          <button id="btnEntangleVeil" class="active-rose" type="button">Entangle Veil (Cyclic 9-Role)</button>
+          <button id="btnLocalRecordPermute" type="button">Permute Record Locally (S3)</button>
+          <button id="btnJointReunion" type="button">Joint Controlled Reunion</button>
+        </div>
+        <div class="svg-frame">
+          <svg id="svgVeil" viewBox="0 0 560 190" role="img" aria-label="Veiled vs reunited family contrast"></svg>
+        </div>
+        <div class="mono-note" id="noteVeil"></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Stirling-Bell role partition table">
+      <div class="panel-head">
+        <h2 class="panel-title">Nine-Role Equality Partition Growth (Exact Bounded Bell Numbers)</h2>
+        <span class="panel-tag">Role-Match Transverse Rate = 11|z-1|^2/144 vs 0</span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>Sample Length n</th>
+            <th class="right">2 Roles (Bounded Bell)</th>
+            <th class="right">9 Roles (Bounded Bell)</th>
+            <th class="right">Expansion Ratio</th>
+          </tr>
+        </thead>
+        <tbody id="bellTableBody"></tbody>
+      </table>
+    </section>
+
+    <div class="footer-note">
+      Offline deterministic verifier: zero network calls, zero pseudo-random numbers. Operational observer equivalence refines strictly with accessible comparisons (degree 2 to degree 4, ordinary probe to phase probe, local pair to joint pair-plus-record). Identifying operational distinction lattices with first-person felt quality remains an independent bridge postulate.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var PI = Math.PI;
+      var DEG_INC = [1, 4, 9, 8, 2];
+      var DEG_CUM = [1, 5, 14, 22, 24];
+      var DEG_DESC = [
+        "Degree 0 (rank 1): scalar total only. Direction, spread, and all A/B/C family contrasts are invisible.",
+        "Degree 1 (rank 5): adds 4D net directed flow. Opposite lines cancel, A/B/C family texture stays invisible.",
+        "Degree 2 (rank 14): adds 9 quadrupole components. E[(u.x)^2] = 1/4 across A, B, and C identically (family-blind).",
+        "Degree 3 (rank 22): adds 8 odd cubic components separating antipodal signs. Still blind to uniform family differences.",
+        "Degree 4 (rank 24): unlocks the final 2 chromatic family dimensions. E[(u.x)^4] splits 1/4 (A) vs 1/16 (B, C), exact 4x contrast."
+      ];
+
+      var S3_PERMS = [
+        { name: "id (0,1,2)", map: [0, 1, 2] },
+        { name: "swap (0,2,1)", map: [0, 2, 1] },
+        { name: "swap (1,0,2)", map: [1, 0, 2] },
+        { name: "cycle (1,2,0)", map: [1, 2, 0] },
+        { name: "cycle (2,0,1)", map: [2, 0, 1] },
+        { name: "swap (2,1,0)", map: [2, 1, 0] }
+      ];
+
+      var ORDERS = {
+        id: {
+          name: "X Xdag Z Zdag",
+          holonomy: "W = I",
+          probs: [4 / 64, 13 / 64, 13 / 64],
+          oddNum: 0,
+          oddLabel: "0",
+          desc: "Order 1 (W = I): P(1) = 4/64, P(omega) = 13/64, P(omega^2) = 13/64. Odd response D = 0."
+        },
+        omega: {
+          name: "X Z Xdag Zdag",
+          holonomy: "W = omega I",
+          probs: [13 / 64, 4 / 64, 13 / 64],
+          oddNum: 9,
+          oddLabel: "+9/64",
+          desc: "Order 2 (W = omega I): P(1) = 13/64, P(omega) = 4/64, P(omega^2) = 13/64. Odd response D = +9/64."
+        },
+        omega2: {
+          name: "Z X Zdag Xdag",
+          holonomy: "W = omega^2 I",
+          probs: [13 / 64, 13 / 64, 4 / 64],
+          oddNum: -9,
+          oddLabel: "-9/64",
+          desc: "Order 3 (W = omega^2 I): P(1) = 13/64, P(omega) = 13/64, P(omega^2) = 4/64. Odd response D = -9/64."
+        }
+      };
+
+      var state = {
+        degree: 4,
+        phaseSign: 1,
+        lambda: 0.0,
+        passes: 1,
+        orderKey: "omega",
+        veiled: true,
+        permIndex: 0
+      };
+
+      function cNew(re, im) { return { re: re, im: im }; }
+      function cAdd(a, b) { return { re: a.re + b.re, im: a.im + b.im }; }
+      function cMul(a, b) { return { re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re }; }
+      function cPolar(theta) { return { re: Math.cos(theta), im: Math.sin(theta) }; }
+      function cNormSq(a) { return a.re * a.re + a.im * a.im; }
+
+      function mixerProbs(phaseSign, lambda, passes) {
+        var w = cPolar(phaseSign > 0 ? (2 * PI / 3) : (-2 * PI / 3));
+        var zk = cPolar(passes * PI / 9);
+        var d = cMul(cNew((zk.re - 1) / 3, zk.im / 3), cAdd(w, cNew(2, 0)));
+        var pACoh = cNormSq(cAdd(w, d)) / 3;
+        var pBCoh = cNormSq(cAdd(cNew(1, 0), d)) / 3;
+        var damp = Math.pow(1 - lambda, passes);
+        var pA = damp * pACoh + (1 - damp) / 3;
+        var pB = damp * pBCoh + (1 - damp) / 3;
+        var pC = pB;
+        var contrast = pA - 0.5 * (pB + pC);
+        if (Math.abs(contrast) < 1e-12) contrast = 0;
+        return { pA: pA, pB: pB, pC: pC, contrast: contrast, damp: damp };
+      }
+
+      function stirling2(n, k) {
+        var dp = [];
+        for (var i = 0; i <= n; i++) {
+          dp[i] = [];
+          for (var j = 0; j <= k; j++) dp[i][j] = 0;
+        }
+        dp[0][0] = 1;
+        for (var i2 = 1; i2 <= n; i2++) {
+          var lim = Math.min(k, i2);
+          for (var j2 = 1; j2 <= lim; j2++) {
+            dp[i2][j2] = j2 * dp[i2 - 1][j2] + dp[i2 - 1][j2 - 1];
+          }
+        }
+        return dp[n][k];
+      }
+
+      function boundedBell(n, roles) {
+        var sum = 0;
+        var lim = Math.min(n, roles);
+        for (var k = 0; k <= lim; k++) sum += stirling2(n, k);
+        return sum;
+      }
+
+      function el(id) {
+        return document.getElementById(id);
+      }
+
+      function setText(id, txt) {
+        var node = el(id);
+        if (node) node.textContent = txt;
+      }
+
+      function setHtml(id, html) {
+        var node = el(id);
+        if (node) node.innerHTML = html;
+      }
+
+      function setActive(id, cls, on) {
+        var node = el(id);
+        if (!node || !node.classList) return;
+        node.classList.remove("active-violet", "active-emerald", "active-blue", "active-rose");
+        if (on) node.classList.add(cls);
+      }
+
+      function renderLadder() {
+        var deg = state.degree;
+        var cum = DEG_CUM[deg];
+        setText("metricRank", cum + " / 24");
+        setText("labelDegree", "Degree " + deg + " (" + cum + " / 24)");
+        setText("noteLadder", DEG_DESC[deg]);
+
+        var parts = [];
+        parts.push('<rect x="0" y="0" width="560" height="190" fill="#0c0c0f" />');
+        // Left: 5 degree bars (0..4)
+        var colors = ["#3b82f6", "#60a5fa", "#a78bfa", "#8b5cf6", "#10b981"];
+        for (var d = 0; d <= 4; d++) {
+          var x = 22 + d * 54;
+          var h = Math.round((DEG_INC[d] / 9) * 110);
+          var y = 148 - h;
+          var active = d <= deg;
+          var fill = active ? colors[d] : "#27272a";
+          parts.push('<rect x="' + x + '" y="' + y + '" width="36" height="' + h + '" fill="' + fill + '" />');
+          parts.push('<text x="' + (x + 18) + '" y="' + (y - 6) + '" text-anchor="middle" fill="' + (active ? "#f4f4f5" : "#71717a") + '" font-size="11" font-family="monospace">+' + DEG_INC[d] + '</text>');
+          parts.push('<text x="' + (x + 18) + '" y="168" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">d=' + d + '</text>');
+        }
+        // Right: Family moments panel (A, B, C)
+        var unlocked = deg >= 4;
+        var vals = unlocked ? [0.25, 0.0625, 0.0625] : (deg >= 2 ? [0.25, 0.25, 0.25] : [0.0, 0.0, 0.0]);
+        var fLabels = ["A", "B", "C"];
+        var fColors = unlocked ? ["#10b981", "#3f3f46", "#3f3f46"] : ["#60a5fa", "#60a5fa", "#60a5fa"];
+        parts.push('<text x="425" y="24" text-anchor="middle" fill="' + (unlocked ? "#34d399" : "#a1a1aa") + '" font-size="11" font-family="monospace">' + (unlocked ? "E[(u.x)^4]: 4x Split" : (deg >= 2 ? "E[(u.x)^2]: Blind" : "No Quadrupole")) + '</text>');
+        for (var f = 0; f < 3; f++) {
+          var fx = 340 + f * 68;
+          var fh = Math.round((vals[f] / 0.25) * 100);
+          var fy = 148 - fh;
+          parts.push('<rect x="' + fx + '" y="' + fy + '" width="44" height="' + Math.max(fh, 2) + '" fill="' + fColors[f] + '" />');
+          parts.push('<text x="' + (fx + 22) + '" y="' + (fy - 6) + '" text-anchor="middle" fill="#f4f4f5" font-size="11" font-family="monospace">' + (vals[f] === 0.25 ? "1/4" : (vals[f] === 0.0625 ? "1/16" : "0")) + '</text>');
+          parts.push('<text x="' + (fx + 22) + '" y="168" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Fam ' + fLabels[f] + '</text>');
+        }
+        setHtml("svgLadder", parts.join(""));
+      }
+
+      function renderMixer() {
+        var res = mixerProbs(state.phaseSign, state.lambda, state.passes);
+        var signStr = res.contrast >= 0 ? "+" : "";
+        setText("metricContrast", signStr + res.contrast.toFixed(4));
+        setText("labelLambda", state.lambda.toFixed(2));
+        setText("labelPass", "k = " + state.passes);
+        setActive("btnPhasePlus", "active-emerald", state.phaseSign > 0);
+        setActive("btnPhaseMinus", "active-violet", state.phaseSign < 0);
+
+        setText(
+          "noteMixer",
+          "P(A) = " + (res.pA * 100).toFixed(2) + "%, P(B) = " + (res.pB * 100).toFixed(2) +
+          "%, P(C) = " + (res.pC * 100).toFixed(2) + "% | Contrast = " + signStr + res.contrast.toFixed(4) +
+          " | Coherent k=6 (+120) or k=12 (-120) reaches 100.00%, k=18 revives M^18 = I."
+        );
+
+        var parts = [];
+        parts.push('<rect x="0" y="0" width="560" height="190" fill="#0c0c0f" />');
+        // Left: P(A), P(B), P(C) bars
+        var probs = [res.pA, res.pB, res.pC];
+        var fNames = ["P(A)", "P(B)", "P(C)"];
+        var cols = [state.phaseSign > 0 ? "#10b981" : "#8b5cf6", "#3b82f6", "#3b82f6"];
+        // Uniform 33.33% reference line
+        var yRef = 148 - Math.round((1 / 3) * 116);
+        parts.push('<line x1="16" y1="' + yRef + '" x2="220" y2="' + yRef + '" stroke="#52525b" stroke-dasharray="4 3" stroke-width="1" />');
+        for (var i = 0; i < 3; i++) {
+          var bx = 28 + i * 64;
+          var bh = Math.round(probs[i] * 116);
+          var by = 148 - bh;
+          parts.push('<rect x="' + bx + '" y="' + by + '" width="42" height="' + Math.max(bh, 2) + '" fill="' + cols[i] + '" />');
+          parts.push('<text x="' + (bx + 21) + '" y="' + (by - 6) + '" text-anchor="middle" fill="#f4f4f5" font-size="11" font-family="monospace">' + (probs[i] * 100).toFixed(1) + '%</text>');
+          parts.push('<text x="' + (bx + 21) + '" y="168" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">' + fNames[i] + '</text>');
+        }
+        // Right: 18-pass cavity curve P_k(A)
+        parts.push('<text x="392" y="22" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Cavity Pass Curve P_k(A) (k=1..18)</text>');
+        for (var k = 1; k <= 18; k++) {
+          var rk = mixerProbs(state.phaseSign, state.lambda, k);
+          var kx = 248 + (k - 1) * 16.5;
+          var kh = Math.round(rk.pA * 116);
+          var ky = 148 - kh;
+          var isCur = k === state.passes;
+          var kFill = isCur ? "#f43f5e" : (state.phaseSign > 0 ? "#10b981" : "#8b5cf6");
+          parts.push('<rect x="' + kx.toFixed(1) + '" y="' + ky + '" width="12" height="' + Math.max(kh, 2) + '" fill="' + kFill + '" />');
+        }
+        parts.push('<text x="254" y="168" fill="#a1a1aa" font-size="10" font-family="monospace">k=1</text>');
+        parts.push('<text x="332" y="168" fill="#34d399" font-size="10" font-family="monospace">k=6</text>');
+        parts.push('<text x="430" y="168" fill="#a78bfa" font-size="10" font-family="monospace">k=12</text>');
+        parts.push('<text x="518" y="168" fill="#a1a1aa" font-size="10" font-family="monospace">k=18</text>');
+        setHtml("svgMixer", parts.join(""));
+      }
+
+      function renderHolonomy() {
+        var ord = ORDERS[state.orderKey];
+        setText("metricOddD", ord.oddLabel);
+        setActive("btnOrderId", "active-blue", state.orderKey === "id");
+        setActive("btnOrderOmega", "active-blue", state.orderKey === "omega");
+        setActive("btnOrderOmega2", "active-blue", state.orderKey === "omega2");
+        setText("noteHolonomy", ord.desc + " Local SU(3) gauge relabeling leaves Tr(W) invariant, and cyclic shift X has Tr = 0 (spin-blind 5/32).");
+
+        var parts = [];
+        parts.push('<rect x="0" y="0" width="560" height="190" fill="#0c0c0f" />');
+        var labels = ["Probe q=1", "Probe q=omega", "Probe q=omega^2"];
+        var fracs = ord.probs.map(function (p) { return Math.round(p * 64) + "/64"; });
+        for (var i = 0; i < 3; i++) {
+          var bx = 36 + i * 112;
+          var bh = Math.round((ord.probs[i] / 0.25) * 115);
+          var by = 148 - bh;
+          var isDip = Math.round(ord.probs[i] * 64) === 4;
+          var fill = isDip ? "#f43f5e" : "#3b82f6";
+          parts.push('<rect x="' + bx + '" y="' + by + '" width="68" height="' + bh + '" fill="' + fill + '" />');
+          parts.push('<text x="' + (bx + 34) + '" y="' + (by - 6) + '" text-anchor="middle" fill="#f4f4f5" font-size="12" font-family="monospace">' + fracs[i] + '</text>');
+          parts.push('<text x="' + (bx + 34) + '" y="168" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">' + labels[i] + '</text>');
+        }
+        // Right: signed odd D indicator
+        var yZero = 92;
+        parts.push('<line x1="390" y1="' + yZero + '" x2="536" y2="' + yZero + '" stroke="#52525b" stroke-width="1" />');
+        var dh = Math.round((Math.abs(ord.oddNum) / 16) * 80);
+        var dy = ord.oddNum >= 0 ? (yZero - dh) : yZero;
+        var dCol = ord.oddNum > 0 ? "#10b981" : (ord.oddNum < 0 ? "#f43f5e" : "#71717a");
+        if (dh > 0) {
+          parts.push('<rect x="434" y="' + dy + '" width="56" height="' + dh + '" fill="' + dCol + '" />');
+        } else {
+          parts.push('<rect x="434" y="' + (yZero - 2) + '" width="56" height="4" fill="#71717a" />');
+        }
+        parts.push('<text x="462" y="28" text-anchor="middle" fill="#f4f4f5" font-size="11" font-family="monospace">Odd D = P(w^2)-P(w)</text>');
+        parts.push('<text x="462" y="168" text-anchor="middle" fill="' + dCol + '" font-size="12" font-family="monospace">D = ' + ord.oddLabel + '</text>');
+        setHtml("svgHolonomy", parts.join(""));
+      }
+
+      function renderVeil() {
+        var direct = mixerProbs(state.phaseSign, 0.0, 1);
+        var localP = state.veiled ? [1 / 3, 1 / 3, 1 / 3] : [direct.pA, direct.pB, direct.pC];
+        var localContrast = localP[0] - 0.5 * (localP[1] + localP[2]);
+        var jointFidelity = 1.0;
+        var perm = S3_PERMS[state.permIndex];
+
+        setText("metricLocalFamilyA", (localP[0] * 100).toFixed(2) + "%");
+        setText("metricJointFidelity", jointFidelity.toFixed(4));
+        setActive("btnEntangleVeil", "active-rose", state.veiled);
+        setActive("btnJointReunion", "active-emerald", !state.veiled);
+
+        if (state.veiled) {
+          setText(
+            "noteVeil",
+            "VEILED (Record perm " + perm.name + "): Reduced pair matrix rho_pair = diag(1/3, 1/3, 1/3). Local P(A) stays frozen at 33.33% under all 6 S3 record permutations (no-signaling), while joint fidelity remains 1.0000."
+          );
+        } else {
+          setText(
+            "noteVeil",
+            "REUNITED (Controlled uncomputation |p,r> -> |p,r-p>): Pure pair coherence restored! Bare mixer recovers P(A) = " +
+            (localP[0] * 100).toFixed(2) + "% (contrast " + (localContrast >= 0 ? "+" : "") + localContrast.toFixed(4) + ") with joint fidelity 1.0000."
+          );
+        }
+
+        var parts = [];
+        parts.push('<rect x="0" y="0" width="560" height="190" fill="#0c0c0f" />');
+        // Left: Local Pair Readout
+        parts.push('<text x="128" y="22" text-anchor="middle" fill="' + (state.veiled ? "#fb7185" : "#34d399") + '" font-size="11" font-family="monospace">' + (state.veiled ? "Local Pair (Veiled)" : "Local Pair (Reunited)") + '</text>');
+        var fNames = ["A", "B", "C"];
+        for (var i = 0; i < 3; i++) {
+          var bx = 32 + i * 64;
+          var bh = Math.round(localP[i] * 170);
+          var by = 148 - bh;
+          var fill = state.veiled ? "#f43f5e" : (i === 0 ? "#10b981" : "#3b82f6");
+          parts.push('<rect x="' + bx + '" y="' + by + '" width="44" height="' + bh + '" fill="' + fill + '" />');
+          parts.push('<text x="' + (bx + 22) + '" y="' + (by - 6) + '" text-anchor="middle" fill="#f4f4f5" font-size="11" font-family="monospace">' + (localP[i] * 100).toFixed(1) + '%</text>');
+          parts.push('<text x="' + (bx + 22) + '" y="168" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Fam ' + fNames[i] + '</text>');
+        }
+        // Right: Record Register State (Cyclic 9-role assignment)
+        parts.push('<text x="405" y="22" text-anchor="middle" fill="#a78bfa" font-size="11" font-family="monospace">' + (state.veiled ? "Cyclic Record (" + perm.name + ")" : "Disentangled Record |R_0>") + '</text>');
+        for (var r = 0; r < 3; r++) {
+          var ry = 42 + r * 36;
+          var recIdx = state.veiled ? perm.map[r] : 0;
+          var r0 = recIdx;
+          var r1 = (recIdx + 1) % 3;
+          var r2 = (recIdx + 2) % 3;
+          var tag = "Pair " + fNames[r] + " -> Roles (" + r0 + "," + r1 + "," + r2 + ")";
+          parts.push('<rect x="278" y="' + ry + '" width="256" height="26" fill="' + (state.veiled ? "#27272a" : "#064e3b") + '" stroke="#3f3f46" />');
+          parts.push('<text x="406" y="' + (ry + 17) + '" text-anchor="middle" fill="#f4f4f5" font-size="11" font-family="monospace">' + tag + '</text>');
+        }
+        setHtml("svgVeil", parts.join(""));
+      }
+
+      function renderBellTable() {
+        var b9 = boundedBell(9, 9);
+        setText("metricBell9", b9.toLocaleString("en-US"));
+        var rows = [];
+        for (var n = 2; n <= 9; n++) {
+          var b2 = boundedBell(n, 2);
+          var bn = boundedBell(n, 9);
+          var ratio = (bn / b2).toFixed(2) + "x";
+          rows.push(
+            "<tr><td>n = " + n + "</td><td class=\"right\">" + b2.toLocaleString("en-US") +
+            "</td><td class=\"right\">" + bn.toLocaleString("en-US") +
+            "</td><td class=\"right\">" + ratio + "</td></tr>"
+          );
+        }
+        setHtml("bellTableBody", rows.join(""));
+      }
+
+      function renderAll() {
+        renderLadder();
+        renderMixer();
+        renderHolonomy();
+        renderVeil();
+      }
+
+      function bindEvents() {
+        var sDeg = el("sliderDegree");
+        if (sDeg) {
+          sDeg.addEventListener("input", function (e) {
+            state.degree = parseInt(e.target.value, 10);
+            renderLadder();
+          });
+        }
+        var bPlus = el("btnPhasePlus");
+        if (bPlus) {
+          bPlus.addEventListener("click", function () {
+            state.phaseSign = 1;
+            renderMixer();
+            renderVeil();
+          });
+        }
+        var bMinus = el("btnPhaseMinus");
+        if (bMinus) {
+          bMinus.addEventListener("click", function () {
+            state.phaseSign = -1;
+            renderMixer();
+            renderVeil();
+          });
+        }
+        var sLam = el("sliderLambda");
+        if (sLam) {
+          sLam.addEventListener("input", function (e) {
+            state.lambda = parseInt(e.target.value, 10) / 100;
+            renderMixer();
+          });
+        }
+        var sPass = el("sliderPass");
+        if (sPass) {
+          sPass.addEventListener("input", function (e) {
+            state.passes = parseInt(e.target.value, 10);
+            renderMixer();
+          });
+        }
+        var bId = el("btnOrderId");
+        if (bId) {
+          bId.addEventListener("click", function () {
+            state.orderKey = "id";
+            renderHolonomy();
+          });
+        }
+        var bOm = el("btnOrderOmega");
+        if (bOm) {
+          bOm.addEventListener("click", function () {
+            state.orderKey = "omega";
+            renderHolonomy();
+          });
+        }
+        var bOm2 = el("btnOrderOmega2");
+        if (bOm2) {
+          bOm2.addEventListener("click", function () {
+            state.orderKey = "omega2";
+            renderHolonomy();
+          });
+        }
+        var bVeil = el("btnEntangleVeil");
+        if (bVeil) {
+          bVeil.addEventListener("click", function () {
+            state.veiled = true;
+            state.permIndex = 0;
+            renderVeil();
+          });
+        }
+        var bPerm = el("btnLocalRecordPermute");
+        if (bPerm) {
+          bPerm.addEventListener("click", function () {
+            state.veiled = true;
+            state.permIndex = (state.permIndex + 1) % S3_PERMS.length;
+            renderVeil();
+          });
+        }
+        var bReun = el("btnJointReunion");
+        if (bReun) {
+          bReun.addEventListener("click", function () {
+            state.veiled = false;
+            renderVeil();
+          });
+        }
+      }
+
+      renderBellTable();
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

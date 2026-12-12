@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1870,
+  "theoremCount": 1905,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 13129,
+  "definitionCount": 13464,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -6260,6 +6260,69 @@
     "Vibe.HigherBlockD4YangMillsAndBalabanRG.hbdVecSub": "d4b8240428cbb46ea88fd390c7a2b18f",
     "Vibe.HigherBlockD4YangMillsAndBalabanRG.hbdVecZero": "c2dec49e0769eab9e030ac9a49d25856",
     "Vibe.HigherBlockD4YangMillsAndBalabanRG.hbdVoronoiScaled128": "f2bbe6fe734259198cc6f4711100162a",
+    "Vibe.HigherConsciousnessIntegration.avgFamilyDotFourth": "3ac290abd6663d1996b11ac0b47cfb66",
+    "Vibe.HigherConsciousnessIntegration.avgFamilyDotSq": "1d520a773fccc73852abd5a22883ad49",
+    "Vibe.HigherConsciousnessIntegration.boundedBell": "db974f416dfb0ab60860a0f5364b7897",
+    "Vibe.HigherConsciousnessIntegration.centralOddResponse": "ce795f359c5f3fab5e380cde1419ba48",
+    "Vibe.HigherConsciousnessIntegration.centralReQConjTr": "df165ba98f5e6073c1ba7bf9fd4bf7e4",
+    "Vibe.HigherConsciousnessIntegration.cyclicRecordRole": "3f31e6e577a3d6552df8d80bbe15d53a",
+    "Vibe.HigherConsciousnessIntegration.dilutedFamilyProb": "34fa736a8811ab1da94b64e82531409e",
+    "Vibe.HigherConsciousnessIntegration.Eis": "f40230eef8a2902c7def28fdfd2bc371",
+    "Vibe.HigherConsciousnessIntegration.eisAdd": "defba34a015161b3fc3c201f44e87bac",
+    "Vibe.HigherConsciousnessIntegration.eisConj": "ccb1d1e3a19e486f6994d5d1780289a4",
+    "Vibe.HigherConsciousnessIntegration.EisMat3": "453132ac32f29bde93686ce6c433b3ef",
+    "Vibe.HigherConsciousnessIntegration.eisMatMul": "cafbda638f56ea03bd8fa2edbbc1aabc",
+    "Vibe.HigherConsciousnessIntegration.eisMul": "90b181dd9c8ba54fccf400dfa2f36144",
+    "Vibe.HigherConsciousnessIntegration.eisNormSq": "16805b3c770d57df42cab20abc8cf3b4",
+    "Vibe.HigherConsciousnessIntegration.eisOmega": "e2fdeaa9e805c598e2828e4c31549795",
+    "Vibe.HigherConsciousnessIntegration.eisOmegaSq": "422afedddd08298c15d87869f18fcf01",
+    "Vibe.HigherConsciousnessIntegration.eisScalarMat3": "5fa1e17bbd0ddc6abac8dd570240566f",
+    "Vibe.HigherConsciousnessIntegration.entangledPairRecord": "37faef8e94b543e9fc47140cb2b6782e",
+    "Vibe.HigherConsciousnessIntegration.familyContrast": "dfae61ed7b72986b7f317b6e9a1b7e84",
+    "Vibe.HigherConsciousnessIntegration.familyInner": "fbc0f8c1311cdcdd0770f55d452b574a",
+    "Vibe.HigherConsciousnessIntegration.familyMember": "70298c3da2ef8b2f78e5e6d98f4da080",
+    "Vibe.HigherConsciousnessIntegration.familyMember.match_1": "f50dd668ba989ad6f32272005e8de79f",
+    "Vibe.HigherConsciousnessIntegration.familyPhaseState": "8954c2301116dc8cfb97d90d18b4652d",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel": "78663d9d52ff5557477a09537a6903b6",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.bridgePolicy": "dc1d986223eb320db9774636eb584076",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.degree2Observer": "8c01f82fb0e70e904b4cf9499e6872d5",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.degree4Observer": "69f0b8c69690b2ecd94c29df4f4ae9dd",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.holonomyOddD": "dc62df23b345990dad31ec6ac8396d82",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.lagrangeGrid": "0037ae565f7e057785bd67cdf632a2dc",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.mubCrossOverlapSq": "8e1763b1b11563b7fd2d4cd48dd026fc",
+    "Vibe.HigherConsciousnessIntegration.HigherIntegrationModel.veiledLocalRhoRe": "3354529a4dbd9a1fd3f5ca53674d6adc",
+    "Vibe.HigherConsciousnessIntegration.intDot12": "b5c26d314bdb6859b5424e2f5d52089e",
+    "Vibe.HigherConsciousnessIntegration.intDot24": "9974d18df64fbfbdc791efa660a11db2",
+    "Vibe.HigherConsciousnessIntegration.jointInner": "cc8c7237c53068c92da71504567b5d16",
+    "Vibe.HigherConsciousnessIntegration.lagrangeKernelD4": "c01aecf538542b19c6c862525630bf52",
+    "Vibe.HigherConsciousnessIntegration.localRecordPermute": "3776b97dec672d54cd67a70681dae3ed",
+    "Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern": "d9efa928665eae1de63f87839b9da2ea",
+    "Vibe.HigherConsciousnessIntegration.modelRealizedComparison": "7f7a0a6b860d50a06142db332765b681",
+    "Vibe.HigherConsciousnessIntegration.obsDegree2": "a769f378337fedf2c7618753bd6c1603",
+    "Vibe.HigherConsciousnessIntegration.obsDegree4": "580e2826ac2adf4e564d35a43f92c0bb",
+    "Vibe.HigherConsciousnessIntegration.obsEquiv": "14c652d15e47a69f893526f611fc4350",
+    "Vibe.HigherConsciousnessIntegration.Observer": "d032849b0c3a9641ac4b47fdad9edee0",
+    "Vibe.HigherConsciousnessIntegration.Observer.comparisons": "d6c20aae7c04ea6df5c69ea38aafd3a6",
+    "Vibe.HigherConsciousnessIntegration.obsJoin": "42371934365e41cb0e876e75b97fe3f0",
+    "Vibe.HigherConsciousnessIntegration.obsJointPairRecord": "94c2519901bdf9fbde753f2b20923f34",
+    "Vibe.HigherConsciousnessIntegration.obsLocalPairOnly": "8d4e4384cb02774cb8c871aed41a6199",
+    "Vibe.HigherConsciousnessIntegration.PhenomenalBridgePolicy": "ee02644d03aaef031a4fb32bc5df1020",
+    "Vibe.HigherConsciousnessIntegration.pocketProb": "a6ab7e11607cbf6f513bbc4b0c5caec0",
+    "Vibe.HigherConsciousnessIntegration.reducedPairRhoIm": "4ff4e48016ee0d3dc49b45211c33ed26",
+    "Vibe.HigherConsciousnessIntegration.reducedPairRhoRe": "ab32eaa4846b3db77606fbe3e6e146e8",
+    "Vibe.HigherConsciousnessIntegration.stirling2": "55a2b8e8fc240af57b49db3e9f2acb86",
+    "Vibe.HigherConsciousnessIntegration.stirling2._f": "f7015ffe864096955af76c01b8a372ea",
+    "Vibe.HigherConsciousnessIntegration.stirling2.match_1": "dc0cf4956254e6e8c65bbdb013f30f65",
+    "Vibe.HigherConsciousnessIntegration.su3ClockZ": "7940a03c45d633300614e7045729d691",
+    "Vibe.HigherConsciousnessIntegration.su3ClockZ.match_1": "06c389b388377665d311b2d0efda67fa",
+    "Vibe.HigherConsciousnessIntegration.su3ClockZdag": "5849cfd117a9f697966c22af7c9cae80",
+    "Vibe.HigherConsciousnessIntegration.su3ShiftX": "143e99f7ba1aca449ea7d31917a380fd",
+    "Vibe.HigherConsciousnessIntegration.su3ShiftXdag": "ba061d04abdb20c651a416db27654bf7",
+    "Vibe.HigherConsciousnessIntegration.transverseRoleMatchWeight": "3a31119d455d554baf1f1792713ba4e4",
+    "Vibe.HigherConsciousnessIntegration.unitDot24": "f08a3c03bcef17e11602e2d400a11e76",
+    "Vibe.HigherConsciousnessIntegration.unveiledPairRecord": "a0415e61c4b6902ed5494d596f5d494f",
+    "Vibe.HigherConsciousnessIntegration.unveilRecordMap": "69fd706ff4613b182791465c6f39b5f1",
+    "Vibe.HigherConsciousnessIntegration.veilRecordMap": "af9b58b8435da102a082d3afda0c9d83",
     "Vibe.hitsN": "4e325ad0fdf03d849260769edd372ddf",
     "Vibe.HolographicMERAAndBetheSystolicD4.d4WalkEnd": "1a02f6bdbb4df4db30276f25ad6452e6",
     "Vibe.HolographicMERAAndBetheSystolicD4.d4WalkEnd._f": "2ccdc31206cdc60bfd124af170da8dc2",
@@ -8638,6 +8701,153 @@
     "Vibe.neg4": "cc91039ae13aa2930fa76ebc985ac9b0",
     "Vibe.negCoordVec": "98efeb5d4e65cc4a7ef619cc6b42a51d",
     "Vibe.negCoordVec.match_1": "adf3e9e214f443877f796c0f01d17b16",
+    "Vibe.NestedSelvesAndHierarchicalAgency.activeRel": "96307a1e9c5efba98b88e3913528a118",
+    "Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalMinus": "3470d24a9fdd7e4dbf00866135e24144",
+    "Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalPlus": "da3e62883013e74ddb20c95703d2e7d4",
+    "Vibe.NestedSelvesAndHierarchicalAgency.bareCoinA": "b4d8cc1f805e2f9cb46b3ac598fbcabf",
+    "Vibe.NestedSelvesAndHierarchicalAgency.bareCoinB": "0a935385414c0ee3a7c18109eef3e24a",
+    "Vibe.NestedSelvesAndHierarchicalAgency.bareCoinCross": "9eb73f97962d48361b77f00ccd19e645",
+    "Vibe.NestedSelvesAndHierarchicalAgency.binom": "8d7d74e0ab61d4e7f65f08d03ac92dc6",
+    "Vibe.NestedSelvesAndHierarchicalAgency.binom._f": "e9417a08f63853a3e44de3d7580050ca",
+    "Vibe.NestedSelvesAndHierarchicalAgency.binom.match_1": "fca777d3f8d557f5403e614f93a228a4",
+    "Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4": "6984693bbb5cbcbe8a8d721761cc3b73",
+    "Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4.s0": "8b68ada81fd0eb5990041d56616e07b8",
+    "Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4.s1": "8b9b7966c10f49d865c57f51d166e90b",
+    "Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4.s2": "a2f6588631c020dcdaca719e81ca3143",
+    "Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4.s3": "d5427960b8da11f9b349c4c9d4b46b38",
+    "Vibe.NestedSelvesAndHierarchicalAgency.carrierSwap": "58fc1efc4544723c0566801348bcfd2f",
+    "Vibe.NestedSelvesAndHierarchicalAgency.contrarianMod": "dbd16821141d7c0e472b369257687e69",
+    "Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm": "ad751e39d94324533aaf515ff434936e",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM": "28233680c9ab5a981832e9fab0a73a2f",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoAnarchicHand": "53a96048080731ea031766cc63845f65",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum": "a84aebfc71aaf9b702e725f5a005ef8e",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl": "ce8590ab62eb75328444586a598dde39",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting": "09c9bcbf7a3bf5f40ae99515eb0e96d7",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoNormal": "7ca5c72240a20ea67b6faec8f3f58791",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile": "f8f529241900fb45dfecbab1bd1023c8",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile.agency": "739246c97c86490b8d67afe5775ba27a",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile.narrative": "fe5a2fdf504f071501cb55f81d6f71e8",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile.ownership": "8d8e5825655e061294b46079374f6321",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile.perspective": "ddf4c8a1de6225a1d32144f8704df048",
+    "Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile.retention": "a58144edc3c9a748dd5bbb45ed3bc997",
+    "Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand": "7e201e5cf82d4df81d9f093c96ea1967",
+    "Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles": "6d1f0f1e8255eee760e1aabf55fb8316",
+    "Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles.match_1": "94f6000d76f28539391616508bd27a54",
+    "Vibe.NestedSelvesAndHierarchicalAgency.groupTeamA": "bc36aae5475f0da61e4c87258e250e75",
+    "Vibe.NestedSelvesAndHierarchicalAgency.groupTeamB": "d28ca57ba8fb7884c6661d88e80fbd97",
+    "Vibe.NestedSelvesAndHierarchicalAgency.IsLaminar3": "11ec7d37dc0becc2c561f3c08dbf1635",
+    "Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects": "c4d9c6a2bbb70e0516c1baa3a2e29dac",
+    "Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero": "4d82b4c9666d81fc8db2e3bc1e7099bf",
+    "Vibe.NestedSelvesAndHierarchicalAgency.multiSlotRegionCount8": "c5e532bafb508535e7d9226d725e0fd8",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel": "66f158b885052919dda321a65cdb971e",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.antennaMinusWeight": "e2c3bba01a2c34be2038643ed9aa301d",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.antennaPlusWeight": "e40f586e7d05bf4f55fe7d3ad100546e",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.bipartitionCount": "2a57337a1656529710320e9e1aad6946",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.carrierSwapMap": "210c7e22f7f3b1e7313cf87912cab20a",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.egoTable": "7629b9700a51d0357d5f5a914b7e426c",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.multiSlotCount": "95ce9782fb32ea6338bfd44a0d997412",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.subjectPolicy": "c705ae75c1483253c2a581ac6f7d875a",
+    "Vibe.NestedSelvesAndHierarchicalAgency.NestedAgencyModel.synergyMap": "052c7abde5ee3d686e617515660c0e1f",
+    "Vibe.NestedSelvesAndHierarchicalAgency.nestingMargin": "e4ba25dbb10a8a831ef50c6a756468a6",
+    "Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3": "05e179fb66550f2d5c89f8566d0cfeac",
+    "Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3": "8f1761dfc26a2ad17db65c665d2e5318",
+    "Vibe.NestedSelvesAndHierarchicalAgency.phaseTunedAmp": "719de6dd5ac43667f8c3400a439bbe92",
+    "Vibe.NestedSelvesAndHierarchicalAgency.QEis": "f37a60c2bfefc1bf3fc130fc2a1bc5a2",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisAdd": "ef19d33995847877bc2b377012bd378e",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisConj": "24fe4c0fe321b8f75cd39b5c348bf5ce",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisMul": "474a700267b5aa0529ff3cf6eb0acc98",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisNeg": "1ddc8ac651bb2b5e6446222b2f4778fd",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq": "df1ee84776062b2c2c439bc5a7779eef",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisOmega": "96c12797df9deea6e8578629b2468391",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisPow": "ab5e9311a6a5eba65418800b6422094d",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisPow._f": "dbaf5874cb71296ee9d0e935f32b8a85",
+    "Vibe.NestedSelvesAndHierarchicalAgency.qeisPow.match_1": "388e108bf359aef54a45c4fbf81cb794",
+    "Vibe.NestedSelvesAndHierarchicalAgency.spareRel": "9a571e2a00d98aa9e875b8d5784a40ec",
+    "Vibe.NestedSelvesAndHierarchicalAgency.SubjectOntologyPolicy": "3c329f9b72717f31c779c369d30546ce",
+    "Vibe.NestedSelvesAndHierarchicalAgency.symmetricFission": "c9c81c179157e58804b6dd46331422ff",
+    "Vibe.NestedSelvesAndHierarchicalAgency.totalInternalBipartitions8": "c10e8616e9903a354dd4559e171fd858",
+    "Vibe.NestedSelvesAndHierarchicalAgency.tritRel": "2a7eba81bab48723a111d2ce045350d6",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.AiConsciousnessModel": "ba1b98722c114c8a1cbcc5799c49e8f9",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.aiModelOfFin": "38d297f396fa1c3e85ca0b070a066551",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.aiModelOfFin.match_1": "b6a956ce920e80d7a5bdff58aeab596a",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.aiObservableTranscript": "6e24777eb4a8f7898409167195595500",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA": "be41907b135703fb72eacc3a12dc7a86",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.arrangementParetoB": "1cac76e3190be2682d2338ddae7040f7",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate": "b2dde01ac9ab359dad70d4c9dc376dbc",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord": "4f23242c43a68d5536746e46b8b232c4",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.CollectiveSubjectBridge": "38a94dc78a7b8abf7cd5fbf85dde86bc",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.communityGraph": "7dae18d20338e33d452738f7ed855618",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.communityGraph.match_1": "b16d3bff272c98ee6a58c33aab32f8cd",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.decodeFourSlot": "2bac8bda4f73645ab5fd3c534f1a2331",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.dipoleMatrixDet": "6d374dc9fb4c31fe67a2bb59ec46cd81",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.dipoleReducedDet": "826e66b751e599333ce51cfdd59edea2",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.dipoleReducedRho": "07f71439d649bfb0d2371ff59adc045f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.dom2": "8440b6fa462cfba801f7867808e1c48f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.durableGain": "a763696ce67e512b9c1690bdd63ba12e",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.ForesightConsentPolicy": "bc478b0b033de6ea53782173c1c17033",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.halfIdentity2": "545b1fab43de0ee40623c9ff20e95c7b",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.halfIdentity2._sparseCasesOn_1": "c7e7113a43927845052ed85cc091f4c4",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.halfIdentity2.match_1": "f3f254a967a2482ffe317c44b8387f5a",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.InterventionRecord": "cb00e74f485b8b959f89cfed4ab0ff28",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.InterventionRecord.assistedScore": "b7268ce6567c6fa1dd68bd6fbca93e1c",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.InterventionRecord.baselineScore": "65c66e23e158306a136b7d8b61a48291",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.InterventionRecord.postWithdrawalScore": "685bea41fa6c954adaca3d0303b89bdd",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.jointValue": "2645c533c14435a5acc09be3ef859b84",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin": "5fd50a81dfe3c695c0128dfcdc1bc6f4",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum": "7acff0a8f1234da8619de5f96e49a84f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.liveRespond": "ba170c7dbc83e905cfca68655dd57c10",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.maximalProperSubject4": "8f9209d4f6a0ce7e5ac02bf5336c4925",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel": "10c416e2a133080f40246172b4a14c58",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.captorAssistedScore": "c411ffdb756c7793ff6ea9c63e0b2cb6",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.collectiveBridge": "c4f4492a6aa70e3cc79c777a04172bb7",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.consentPolicy": "e1598cbd098b89a878cd86bd42629967",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.cooperativeDiscountThreshold": "999140fb9bf25f77562487266c3628ae",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.fourSlotMatchProb": "891795785c3d6d696148854dfd9161bc",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.observableTranscript": "bac7cca2af664ae71c637cf32a4948fe",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindDynamicsModel.teacherAssistedScore": "8cb541ceb5301e9b2a986492d72fd8de",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent": "aa4a4231cb8b718818239bb730efc633",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent": "2f712dca1a0dd90aa36fc68a837e9879",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindProfile": "2a2716dc292bd04597f5826a17478d3e",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindProfile.consciousness": "3fe27e9ceb4b0d0be68cdfc6dc7cb56e",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindProfile.intelligence": "347009553fae0e2835a1833c2698086f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindVector": "e0d4691c4df5aeda4b177d8d6290ff01",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindVector.c": "584e00fe115839edfb52fc6a538fffa4",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.MindVector.i": "f2edf883b647a2b922f1518aaad6ffa8",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorOptimalFederation": "923bc9c5f4a27905848041f755a5ac20",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorVividWitness": "5e74841d364ba502623754f7361d8bb1",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.Orientation2": "9f35d3552597590a7d5e71ab8354f889",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.orientExpandsOthers": "bbfc6e7878467b97cc3ab7300e5dee2a",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.orientShrinksOthers": "7f1bbf74991370b3a97fa58a6c429ff6",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary": "3a84fd3301005f60fd69cfd925961abf",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax": "e67d9547a48e7d8952933d2f8be3ea64",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation": "a54f37102bfff1d60c6f640e24f8826d",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness": "0becc826b37b3a0c5f265b4cb5efe22b",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.psiFourSlot": "cfe6e5fb28a9e322103210f4a35d4ead",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.QGauss": "899412f71facacf0d73435a1572386ab",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussAdd": "3b7ebec9c893ea758290cb002a3cc34c",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussConj": "b3b6c4463f8c34d94e81e1dbef783634",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussMul": "e76b4886b2ff40b9dfc654b990d06924",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussNormSq": "69de4e60c7bdc5b47e5d555d5e426cdb",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussScale": "3d8a2150b6aed4a2ca28e6c35e663499",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.qgaussSub": "2cefd76d769daf151199796971e551dc",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.quarterIdentity4": "e9f3c539e0cdeb673b3f31cef0445e4a",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment": "e78d5250a84b78656679c1b3314b9914",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.relControl": "187e837fb924e71819491591d0bdd84f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.relDependence": "5cd02639a3c2953f84c56589b0607b9e",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.relInclusion": "bbd6fbe913b8e63d306691ba83acbf4c",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.relInformation": "ff8d6311e0278c5bdfa9d2016fe8c5e6",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.signBit": "9b0effc004ad180fae87586df34018ca",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.signBit._sparseCasesOn_1": "b8c6dcd809c22e5cdde41b086d91009f",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.signBit.match_1": "c7642397bf7fc606cc9d108de019cd99",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.signXY": "717eeb6ee176ecc30bf9c6ef792a16ee",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.staticReplay": "300363cee29bfde2ba16a5420c01f3d5",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord": "96fe4ff2dc5bbcfe5d6f832cca7334b9",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.unconditionedDensity": "69bf17102c81d866318e3ad8d63cd239",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.Valence3": "931d9c2501a0f0a4b5c83a6e6e90489b",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.valencePain": "ad42edc91959eaca7725570b8c223fa1",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.valencePeace": "d8abb756777519e41c709efecf6b620b",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.valencePleasure": "1a483ca6e9da5c4baa5a33f6d6f31ec6",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.zFactor": "4113ef3a3a282d3d541022327ef86e30",
     "Vibe.Ninth": "7e206d5274320c516b025792d3fd2f0e",
     "Vibe.Ninth.add": "0fb58b01a2b63d182432a092f7ec549f",
     "Vibe.Ninth.c0": "89e81099ed25372f2e200dc3f08aa5ce",
@@ -9878,6 +10088,85 @@
     "Vibe.regionDressedOp": "715f82826fc548c093cc6942e646d0eb",
     "Vibe.regionLocalOp": "2520aa09e3518e6446d081ba97e43f23",
     "Vibe.regionRevOp": "702ba1e2f4eb93725546d82149d85be9",
+    "Vibe.RelationalExperienceGeometry.a2HexProfile": "d9a24671e6fe76ce403b4314f1ed6fa3",
+    "Vibe.RelationalExperienceGeometry.a2HexProfile.match_1": "c51d50996ca399022e62a3513a9637df",
+    "Vibe.RelationalExperienceGeometry.a2Root": "c4a028367ff9ee14f79c8bf2d87866c5",
+    "Vibe.RelationalExperienceGeometry.a2Root.match_1": "994ae191119f0800a5d616621bec5879",
+    "Vibe.RelationalExperienceGeometry.appraisalCalm": "86ee6dfe2d1ef36b0260d8420f884530",
+    "Vibe.RelationalExperienceGeometry.appraisalConsistent": "b793958642adb6d33a8c516e66227aa8",
+    "Vibe.RelationalExperienceGeometry.appraisalDisappointment": "b2b9412c19f6ef47e18048fa063ddfcc",
+    "Vibe.RelationalExperienceGeometry.appraisalRelief": "ddb4e28131d6c8d2a1b4fed05df4f043",
+    "Vibe.RelationalExperienceGeometry.AppraisalState": "18a2a2b25f08ee9c7407618a25dd0dcb",
+    "Vibe.RelationalExperienceGeometry.AppraisalState.deltaV": "6eb995fca36ed313261038629dfc491c",
+    "Vibe.RelationalExperienceGeometry.AppraisalState.vExpected": "32762cdfa344ce8877717b809bbc6ca9",
+    "Vibe.RelationalExperienceGeometry.AppraisalState.vNow": "c48068924ba4352c7f10873722b9f085",
+    "Vibe.RelationalExperienceGeometry.axisCode": "9a1a2a3c04c51c337fad1807a51c7594",
+    "Vibe.RelationalExperienceGeometry.bindSceneA": "faa86223a9f321ebef55c7a937842598",
+    "Vibe.RelationalExperienceGeometry.bindSceneB": "f45776574ac8a29d834a367275f85972",
+    "Vibe.RelationalExperienceGeometry.bittersweetZero24": "506ec0c3989aad42f2f12c2a6f650983",
+    "Vibe.RelationalExperienceGeometry.cfgIndex256": "4c7c96d37a041f6c72cf37a6cb5efac9",
+    "Vibe.RelationalExperienceGeometry.colorMarginal": "d6259c7954f24dd61d05e39f50d2d5c3",
+    "Vibe.RelationalExperienceGeometry.conflictZero24": "878323c217d61615e9925f111af86fde",
+    "Vibe.RelationalExperienceGeometry.cutMutualInfoBits": "b2e2affaec7268bb2107d62056cd1a3c",
+    "Vibe.RelationalExperienceGeometry.cutRestrictionCode": "3c2bb84b635c0b66c22007abefc882eb",
+    "Vibe.RelationalExperienceGeometry.dephasedDensity": "c680f83b4f2f77315089af40ae1473e6",
+    "Vibe.RelationalExperienceGeometry.dipoleRegister24": "2dee7044c7f94b33133643187fe60a74",
+    "Vibe.RelationalExperienceGeometry.dipoleRegister24.match_1": "d41bbe946bdbaae69e082d3de5b508f7",
+    "Vibe.RelationalExperienceGeometry.distSq3": "76d4383e82d404784ff605e51e27e921",
+    "Vibe.RelationalExperienceGeometry.dot4": "dae102596dae1ff2d8d52e617faab3ef",
+    "Vibe.RelationalExperienceGeometry.encodeDipole": "7f34bb7241140afd86398125395e255e",
+    "Vibe.RelationalExperienceGeometry.ExperienceGeometryModel": "b89698add24d10b90d5b432def36ce1a",
+    "Vibe.RelationalExperienceGeometry.ExperienceGeometryModel.a2DistSq": "c1fc656d6fee581558cc000d69704cf6",
+    "Vibe.RelationalExperienceGeometry.ExperienceGeometryModel.cutEntropyBits": "7acae4ada688451336a42ae82f512714",
+    "Vibe.RelationalExperienceGeometry.ExperienceGeometryModel.hueOrientation": "18c99348676b090609e05a0d798643b3",
+    "Vibe.RelationalExperienceGeometry.ExperienceGeometryModel.motifNormSq": "318822b0de901ed850a73db4c82645c5",
+    "Vibe.RelationalExperienceGeometry.flipPropositionAffect": "51d5016e9cc95032c58e921a3ec5369b",
+    "Vibe.RelationalExperienceGeometry.fourBranchInner": "5c456e3f8388a0300277377f98f90d19",
+    "Vibe.RelationalExperienceGeometry.halfTurn": "6c903f9296e8b1f4b22e42b2ee05fc89",
+    "Vibe.RelationalExperienceGeometry.headingCode": "d88f233653d83c69a1216a051148a09e",
+    "Vibe.RelationalExperienceGeometry.inCut4": "9cd17aa5f77082e8447906e3c3b1fe01",
+    "Vibe.RelationalExperienceGeometry.isUnitSign": "28452bf7011c021ae31c98162766c253",
+    "Vibe.RelationalExperienceGeometry.modelDirectHue": "bcc23a73809369478a8b333ade09fac4",
+    "Vibe.RelationalExperienceGeometry.modelInvertedHue": "d8bff7dc6cc92ce36456131f098b6650",
+    "Vibe.RelationalExperienceGeometry.motifDipoleVec": "0d59ecdf26a79d5c878e8ce347b49e11",
+    "Vibe.RelationalExperienceGeometry.motifFeature": "b44df7171ceeab88fea474435058d499",
+    "Vibe.RelationalExperienceGeometry.motifNetCharge": "baa84c9118d3807b4f52a9331983f3c8",
+    "Vibe.RelationalExperienceGeometry.motifPort": "3c8d83e86730404ca12ba0849da9fe8d",
+    "Vibe.RelationalExperienceGeometry.motifPort.match_1": "c2697981f03ec52fb9dc7cbbc27c4e0c",
+    "Vibe.RelationalExperienceGeometry.motifU": "d2206daa2839d542908014cc62c33823",
+    "Vibe.RelationalExperienceGeometry.motifV": "64ebb7d688b70373ec7f39826d496130",
+    "Vibe.RelationalExperienceGeometry.motifValence": "c06b2c252fd303d8dec6c94925ae60fd",
+    "Vibe.RelationalExperienceGeometry.netCharge24": "648ed6cce6c51388b7e3914e8d0e4f75",
+    "Vibe.RelationalExperienceGeometry.normSq4": "a1822eb3949f993a7fda869084d0383f",
+    "Vibe.RelationalExperienceGeometry.orderedLarger": "dc2256eaece19c6ef838dc4f0ee5dc97",
+    "Vibe.RelationalExperienceGeometry.pairedBindingReadout": "ec288e9b84e88eaa69f3fdcb299615df",
+    "Vibe.RelationalExperienceGeometry.phaseTriplet": "24dc4492d1696d627eea7e93865806ef",
+    "Vibe.RelationalExperienceGeometry.phaseTriplet.match_1": "c871c61f916d01c684671698d30d39bb",
+    "Vibe.RelationalExperienceGeometry.portToMotif": "0fadf38c1bfbca00fff4b02fc9681fa9",
+    "Vibe.RelationalExperienceGeometry.portToMotif.match_1": "888981f6a058804cb4afe35615b16105",
+    "Vibe.RelationalExperienceGeometry.psiMinusCfg": "f58474ef342d1da04599a10a60bcbf15",
+    "Vibe.RelationalExperienceGeometry.psiPlusCfg": "fdf36cc0d830558741948201ff8863e8",
+    "Vibe.RelationalExperienceGeometry.psiPlusCfg.match_1": "bb733ad8255a92eeca5fabf71a1ffd13",
+    "Vibe.RelationalExperienceGeometry.quietZero24": "055e2bb87350a47ac4d2e8def6bf92bb",
+    "Vibe.RelationalExperienceGeometry.rowTernary": "0a1ea027f966240978146f06c30149a2",
+    "Vibe.RelationalExperienceGeometry.rowTernary._sparseCasesOn_1": "0c867f35bdfaa6af5b7c063d0fc01fb0",
+    "Vibe.RelationalExperienceGeometry.rowTernary._sparseCasesOn_2": "76a1bf18815dc8364c7d7764d982f523",
+    "Vibe.RelationalExperienceGeometry.rowTernary.match_1": "a7cbe586a0f555b10a79ae615ae9ee76",
+    "Vibe.RelationalExperienceGeometry.rowTernaryPair": "c682a68f1193a18e65cc933d92249ff3",
+    "Vibe.RelationalExperienceGeometry.semanticOnlyMask24": "d01f92ee1ddee92ff647159b94acf44c",
+    "Vibe.RelationalExperienceGeometry.sensoryActivity24": "efa703602d233a94c0d5f2c9c51dd175",
+    "Vibe.RelationalExperienceGeometry.sensoryActivity24.match_1": "5561a226c0cec9cb3e6bd2d7e5496504",
+    "Vibe.RelationalExperienceGeometry.shapeMarginal": "b94e5cb9d8386b10177743a119ead2bd",
+    "Vibe.RelationalExperienceGeometry.signOfBool": "52453570eda908c4b8757c268b6cd279",
+    "Vibe.RelationalExperienceGeometry.slotRole": "e7a2072f41a19f1c13101473977140dd",
+    "Vibe.RelationalExperienceGeometry.slotToneSign": "2847d93755cfdff6a6478b5fe3e08087",
+    "Vibe.RelationalExperienceGeometry.tripletInner": "e003f7ea23478bda593ba75a93d0d097",
+    "Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits": "fcddc1d8b1d0005c247ad3046786a059",
+    "Vibe.RelationalExperienceGeometry.unsignedActivity24": "909cdefda098e6b17551f46f0e4bfc02",
+    "Vibe.RelationalExperienceGeometry.zOmegaAdd": "af9c269b77d5c64700c121773e8caf68",
+    "Vibe.RelationalExperienceGeometry.zOmegaConj": "bc87061f8c4d902fd80161e324a5795c",
+    "Vibe.RelationalExperienceGeometry.zOmegaMul": "bd370cefad4b37423f6747a01f4d7a97",
+    "Vibe.RelationalExperienceGeometry.zOmegaNormSq": "17f2953e7a25a55572824276929c4b1e",
     "Vibe.RelativisticScatteringAndPositivity.rspDeltaSoft": "918b9ab810f7458379ad1fbffa8303fe",
     "Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt": "f5b49b8b8096a5e390b12ae1e1c5b33a",
     "Vibe.RelativisticScatteringAndPositivity.rspDispersionA2": "fa00799d5745b429e35a9c8c38f8b58c",
@@ -10220,6 +10509,52 @@
     "Vibe.ReversibleInteractionNets3434.zxX3Scaled": "eda70721fb18648f57875ec3c7fef282",
     "Vibe.ReversibleInteractionNets3434.zxZ3": "36a1b5b330b534899f2f6e66dc7b51c0",
     "Vibe.ReversibleInteractionNets3434.zxZ3Loc6": "e566f167bba77e2ebd4e15a29209fe99",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation": "538535424d397387126d7c5dd8e124ba",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.continuityWitness": "a6156fddd72f69c23b7650f41cbcec41",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.livePolicy": "e54e0088de104bd4aad3d9b5d1f895e7",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.swapStep": "9d16f710fdd892e0b640eecbaeafa20f",
+    "Vibe.ReversibleSelfVeilingAgency.atDecisionRead4": "b1aa0d38d0166bce14409d286050dddd",
+    "Vibe.ReversibleSelfVeilingAgency.characterPolicy": "ca210e17c9b88082bc004635e015d73d",
+    "Vibe.ReversibleSelfVeilingAgency.cheatingPeekingSelector": "a775e55cd882b93ec3b00bfa518aa219",
+    "Vibe.ReversibleSelfVeilingAgency.commitVeilSelector": "19ffb787cbff412fc57275746cdc2572",
+    "Vibe.ReversibleSelfVeilingAgency.commitVeilSelector.match_1": "033f3e1cea00c9988acefbdbedf95c1f",
+    "Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4": "0b98cfed89a42d65cc15b177678e528c",
+    "Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy": "f30021a83814231a95625677f234b40d",
+    "Vibe.ReversibleSelfVeilingAgency.experiencedOpenness": "026d2725415edca637c5dbd726a1a361",
+    "Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4": "b1aa0d38d0166bce14409d286050dddd",
+    "Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3": "e107353e049d527c509cf73fa0db6b0b",
+    "Vibe.ReversibleSelfVeilingAgency.halfVeilMask24": "940f1140ab3cfa35c17fa2ecf15e0eb8",
+    "Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor": "021ead4e4c85a43cd37a7181d10713c7",
+    "Vibe.ReversibleSelfVeilingAgency.interpretationContinuous": "fbec23b8c8b0637e1998841f25ca58f9",
+    "Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous": "9e38f558eb3a2137b6384dba440ba19e",
+    "Vibe.ReversibleSelfVeilingAgency.isLatencyVeil": "82f36d65a9dce4b96cdf00bd59cf7060",
+    "Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5": "a7cae3334f205d5f099dde7ed31a8022",
+    "Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector": "920caa8eb0cc0a81993425307195e8d4",
+    "Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4": "98e346bda0606b317563f5d787517b38",
+    "Vibe.ReversibleSelfVeilingAgency.legUtility4": "ee4586bd1a34d0db862e288ed85aa626",
+    "Vibe.ReversibleSelfVeilingAgency.legUtility4.match_1": "5fe35a354b9144e31806a9195853adf2",
+    "Vibe.ReversibleSelfVeilingAgency.liveAction3": "7eb25d9583c2468f3aae99f9c71ca7aa",
+    "Vibe.ReversibleSelfVeilingAgency.liveAction3.match_1": "5990c8b26191dd3bae3d8de73013a7e6",
+    "Vibe.ReversibleSelfVeilingAgency.localEpochStep": "b1ca540e5fb74e93ba2475281439ba96",
+    "Vibe.ReversibleSelfVeilingAgency.obsLocal3": "2d7b02b79ffc0dd40e75123661c41993",
+    "Vibe.ReversibleSelfVeilingAgency.preDecisionObs4": "2db5ff3aea5f85a866e79e62f3a319a3",
+    "Vibe.ReversibleSelfVeilingAgency.PriorRegime": "142ecad3a0aeff829cae12b6f531bb95",
+    "Vibe.ReversibleSelfVeilingAgency.PriorRegime.casesOn": "7d77c02ef70948c741af805dc83f9992",
+    "Vibe.ReversibleSelfVeilingAgency.roundTripLatency": "8670dd7c6b53c7acbad661576d72601b",
+    "Vibe.ReversibleSelfVeilingAgency.sealedAction3": "fe44bef12031ca785d77a5abb41533f3",
+    "Vibe.ReversibleSelfVeilingAgency.tide4": "115136c79352b3bdbb6df1b14adb3e68",
+    "Vibe.ReversibleSelfVeilingAgency.totalD4Momentum": "b7d3c6ac544ae23f40bdff76109f2516",
+    "Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq": "25a65a79abcaf855e3590737fa95114c",
+    "Vibe.ReversibleSelfVeilingAgency.totalRegisterSum": "811a76c87d91ed4317fab70196509fae",
+    "Vibe.ReversibleSelfVeilingAgency.totalUtility4": "1bd560ca7af62ca9afc31f68fcd96250",
+    "Vibe.ReversibleSelfVeilingAgency.veilFitness": "e3a75ce0db043ab9ab2fa49aeceea9b0",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24": "032b3d0f7f9f7f30f4ca337ea16d904b",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.active": "60f4f9ac6c737f32fd656d4685fca939",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.basket": "60473a0d313b5e742e2fa7b0e3ce1333",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.record": "60f9eb3eefe90876ad2862d37ae1a349",
+    "Vibe.ReversibleSelfVeilingAgency.veilReunionCycle": "bdfa6ac3887e70c312426b1fac1fc406",
+    "Vibe.ReversibleSelfVeilingAgency.veilSwap": "1edb6780fe79dcf02be79e1aac56add3",
+    "Vibe.ReversibleSelfVeilingAgency.world3Bit": "486195f0b869048c6e3de653e4019073",
     "Vibe.revFullDock": "972880497088de1d762859138d846a02",
     "Vibe.revFullDock9": "f37539aa4e584ca52b580af92edcddca",
     "Vibe.revSig": "98e46e23bf0a8a34d08f5a792882c45f",
@@ -21523,6 +21858,83 @@
       "defBodyHash": "5ed1e9efb5c9f665afcd474b506c14e2c2c494fef1a6223ee82eb352b2a7cebc"
     },
     {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "(Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 1 = 1 ∧ Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 (1 / 2) = 0 ∧ Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 0 = 0 ∧ Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 (-1 / 2) = 0 ∧ Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 (-1) = 0 ∧ 1 + 4 + 9 + 8 + 2 = 24) ∧ (∀ (x : Fin 24 → ℚ) (u : Fin 24), ∑ i, x i * Vibe.HigherConsciousnessIntegration.lagrangeKernelD4 (Vibe.HigherConsciousnessIntegration.unitDot24 u i) = x u) ∧ ∀ (f g : Fin 3) (s : Fin 4), Vibe.HigherConsciousnessIntegration.avgFamilyDotSq g (Vibe.HigherConsciousnessIntegration.familyMember f s) = 1 / 4 ∧ Vibe.HigherConsciousnessIntegration.avgFamilyDotFourth g (Vibe.HigherConsciousnessIntegration.familyMember f s) = if g = f then 1 / 4 else 1 / 16",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9280020976a8a32b45564bd204107e3272140fe6ae00136fc8552eaf7d944216"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "((∀ (r role : Fin 3), {site | Vibe.HigherConsciousnessIntegration.cyclicRecordRole r site = role}.card = 1) ∧ ∀ (r₁ r₂ : Fin 3), r₁ ≠ r₂ → ∀ (site : Fin 3), Vibe.HigherConsciousnessIntegration.cyclicRecordRole r₁ site ≠ Vibe.HigherConsciousnessIntegration.cyclicRecordRole r₂ site) ∧ (∀ (f : Fin 3) (s : Bool) (p₁ p₂ : Fin 3), (Vibe.HigherConsciousnessIntegration.reducedPairRhoRe (Vibe.HigherConsciousnessIntegration.entangledPairRecord f s) p₁ p₂ = if p₁ = p₂ then 1 else 0) ∧ Vibe.HigherConsciousnessIntegration.reducedPairRhoIm (Vibe.HigherConsciousnessIntegration.entangledPairRecord f s) p₁ p₂ = 0) ∧ ((∀ (s : Bool) (f₁ f₂ : Fin 3), Vibe.HigherConsciousnessIntegration.jointInner (Vibe.HigherConsciousnessIntegration.entangledPairRecord f₁ s) (Vibe.HigherConsciousnessIntegration.entangledPairRecord f₂ s) = if f₁ = f₂ then (3, 0) else (0, 0)) ∧ (∀ (f₁ f₂ : Fin 3), Vibe.HigherConsciousnessIntegration.eisNormSq (Vibe.HigherConsciousnessIntegration.jointInner (Vibe.HigherConsciousnessIntegration.entangledPairRecord f₁ true) (Vibe.HigherConsciousnessIntegration.entangledPairRecord f₂ false)) = 3) ∧ Function.LeftInverse Vibe.HigherConsciousnessIntegration.veilRecordMap Vibe.HigherConsciousnessIntegration.unveilRecordMap ∧ Function.RightInverse Vibe.HigherConsciousnessIntegration.veilRecordMap Vibe.HigherConsciousnessIntegration.unveilRecordMap ∧ ∀ (f : Fin 3) (s : Bool) (p₁ p₂ : Fin 3), Vibe.HigherConsciousnessIntegration.reducedPairRhoRe (Vibe.HigherConsciousnessIntegration.unveiledPairRecord f s) p₁ p₂ = (Vibe.HigherConsciousnessIntegration.eisMul (Vibe.HigherConsciousnessIntegration.familyPhaseState f s p₁) (Vibe.HigherConsciousnessIntegration.eisConj (Vibe.HigherConsciousnessIntegration.familyPhaseState f s p₂))).1 ∧ Vibe.HigherConsciousnessIntegration.reducedPairRhoIm (Vibe.HigherConsciousnessIntegration.unveiledPairRecord f s) p₁ p₂ = (Vibe.HigherConsciousnessIntegration.eisMul (Vibe.HigherConsciousnessIntegration.familyPhaseState f s p₁) (Vibe.HigherConsciousnessIntegration.eisConj (Vibe.HigherConsciousnessIntegration.familyPhaseState f s p₂))).2) ∧ ∀ (σ : Fin 3 ≃ Fin 3) (ψ : Fin 3 → Fin 3 → Vibe.HigherConsciousnessIntegration.Eis) (p₁ p₂ : Fin 3), Vibe.HigherConsciousnessIntegration.reducedPairRhoRe (Vibe.HigherConsciousnessIntegration.localRecordPermute σ ψ) p₁ p₂ = Vibe.HigherConsciousnessIntegration.reducedPairRhoRe ψ p₁ p₂ ∧ Vibe.HigherConsciousnessIntegration.reducedPairRhoIm (Vibe.HigherConsciousnessIntegration.localRecordPermute σ ψ) p₁ p₂ = Vibe.HigherConsciousnessIntegration.reducedPairRhoIm ψ p₁ p₂",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f4bbe8f24e9f37c21e768346373ea476a6a455885d374f8ce3d76362633c3819"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.lagrangeGrid = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.lagrangeGrid ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.mubCrossOverlapSq = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.mubCrossOverlapSq ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.holonomyOddD = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.holonomyOddD ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.veiledLocalRhoRe = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.veiledLocalRhoRe ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.degree2Observer = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.degree2Observer ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.degree4Observer = Vibe.HigherConsciousnessIntegration.modelRealizedComparison.degree4Observer ∧ Vibe.HigherConsciousnessIntegration.modelIntrinsicPattern.bridgePolicy ≠ Vibe.HigherConsciousnessIntegration.modelRealizedComparison.bridgePolicy",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "bbe803933b8c186ace77a7400e582b826f5e75552bcb93fd588ad1b8773ccf46"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_mub_six_phase_states_and_linear_decoherence",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "(∀ (s : Bool) (f₁ f₂ : Fin 3), Vibe.HigherConsciousnessIntegration.familyInner (Vibe.HigherConsciousnessIntegration.familyPhaseState f₁ s) (Vibe.HigherConsciousnessIntegration.familyPhaseState f₂ s) = if f₁ = f₂ then (3, 0) else (0, 0)) ∧ (∀ (f₁ f₂ : Fin 3), ↑(Vibe.HigherConsciousnessIntegration.eisNormSq (Vibe.HigherConsciousnessIntegration.familyInner (Vibe.HigherConsciousnessIntegration.familyPhaseState f₁ true) (Vibe.HigherConsciousnessIntegration.familyPhaseState f₂ false))) / 9 = 1 / 3) ∧ (∀ (lam pA pB pC : ℚ), Vibe.HigherConsciousnessIntegration.familyContrast (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb lam pA) (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb lam pB) (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb lam pC) = (1 - lam) * Vibe.HigherConsciousnessIntegration.familyContrast pA pB pC) ∧ ∀ (pA pB pC : ℚ), Vibe.HigherConsciousnessIntegration.familyContrast (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb 1 pA) (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb 1 pB) (Vibe.HigherConsciousnessIntegration.dilutedFamilyProb 1 pC) = 0 ∧ Vibe.HigherConsciousnessIntegration.dilutedFamilyProb 1 pA = 1 / 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "5136f2d5fabc5b7a8bb5584fe55b138a6326e6b74233fc367b820d92e36a97c1"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_nested_observer_distinction_refinement_lattice",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "(∀ (S : Type) (obs : Vibe.HigherConsciousnessIntegration.Observer S), (∀ (s : S), Vibe.HigherConsciousnessIntegration.obsEquiv obs s s) ∧ (∀ (s₁ s₂ : S), Vibe.HigherConsciousnessIntegration.obsEquiv obs s₁ s₂ → Vibe.HigherConsciousnessIntegration.obsEquiv obs s₂ s₁) ∧ ∀ (s₁ s₂ s₃ : S), Vibe.HigherConsciousnessIntegration.obsEquiv obs s₁ s₂ → Vibe.HigherConsciousnessIntegration.obsEquiv obs s₂ s₃ → Vibe.HigherConsciousnessIntegration.obsEquiv obs s₁ s₃) ∧ (∀ (S : Type) (obs₁ obs₂ : Vibe.HigherConsciousnessIntegration.Observer S), (obs₁.comparisons ⊆ obs₂.comparisons → ∀ (s₁ s₂ : S), Vibe.HigherConsciousnessIntegration.obsEquiv obs₂ s₁ s₂ → Vibe.HigherConsciousnessIntegration.obsEquiv obs₁ s₁ s₂) ∧ ∀ (s₁ s₂ : S), Vibe.HigherConsciousnessIntegration.obsEquiv (Vibe.HigherConsciousnessIntegration.obsJoin obs₁ obs₂) s₁ s₂ ↔ Vibe.HigherConsciousnessIntegration.obsEquiv obs₁ s₁ s₂ ∧ Vibe.HigherConsciousnessIntegration.obsEquiv obs₂ s₁ s₂) ∧ (Vibe.HigherConsciousnessIntegration.obsDegree2.comparisons ⊆ Vibe.HigherConsciousnessIntegration.obsDegree4.comparisons ∧ Vibe.HigherConsciousnessIntegration.obsEquiv Vibe.HigherConsciousnessIntegration.obsDegree2 0 1 ∧ ¬Vibe.HigherConsciousnessIntegration.obsEquiv Vibe.HigherConsciousnessIntegration.obsDegree4 0 1) ∧ Vibe.HigherConsciousnessIntegration.obsLocalPairOnly.comparisons ⊆ Vibe.HigherConsciousnessIntegration.obsJointPairRecord.comparisons ∧ Vibe.HigherConsciousnessIntegration.obsEquiv Vibe.HigherConsciousnessIntegration.obsLocalPairOnly (0, true) (1, true) ∧ ¬Vibe.HigherConsciousnessIntegration.obsEquiv Vibe.HigherConsciousnessIntegration.obsJointPairRecord (0, true) (1, true)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "042cbe229141d249354b6ec815bfd8c33d02752788a20a82f7f1b473ae6981cb"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "(Vibe.HigherConsciousnessIntegration.boundedBell 3 2 = 4 ∧ Vibe.HigherConsciousnessIntegration.boundedBell 3 9 = 5 ∧ Vibe.HigherConsciousnessIntegration.boundedBell 9 2 = 256 ∧ Vibe.HigherConsciousnessIntegration.boundedBell 9 9 = 21147 ∧ 21147 > 82 * 256) ∧ 1 / 4 + 3 / 4 = 1 ∧ ∀ (c : ℚ), 0 < c → Vibe.HigherConsciousnessIntegration.transverseRoleMatchWeight c false = 0 ∧ 0 < Vibe.HigherConsciousnessIntegration.transverseRoleMatchWeight c true ∧ Vibe.HigherConsciousnessIntegration.transverseRoleMatchWeight c false < Vibe.HigherConsciousnessIntegration.transverseRoleMatchWeight c true",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "cab27ed38dca2939fdde1b7c5b01be61e61fb61ed9361cc762bb389314ffb53e"
+    },
+    {
+      "name": "Vibe.HigherConsciousnessIntegration.thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance",
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "signature": "((∀ (i j : Fin 3), Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul Vibe.HigherConsciousnessIntegration.su3ClockZdag Vibe.HigherConsciousnessIntegration.su3ClockZ) Vibe.HigherConsciousnessIntegration.su3ShiftXdag) Vibe.HigherConsciousnessIntegration.su3ShiftX i j = Vibe.HigherConsciousnessIntegration.eisScalarMat3 (1, 0) i j) ∧ (∀ (i j : Fin 3), Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul Vibe.HigherConsciousnessIntegration.su3ClockZdag Vibe.HigherConsciousnessIntegration.su3ShiftXdag) Vibe.HigherConsciousnessIntegration.su3ClockZ) Vibe.HigherConsciousnessIntegration.su3ShiftX i j = Vibe.HigherConsciousnessIntegration.eisScalarMat3 Vibe.HigherConsciousnessIntegration.eisOmega i j) ∧ ∀ (i j : Fin 3), Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul (Vibe.HigherConsciousnessIntegration.eisMatMul Vibe.HigherConsciousnessIntegration.su3ShiftXdag Vibe.HigherConsciousnessIntegration.su3ClockZdag) Vibe.HigherConsciousnessIntegration.su3ShiftX) Vibe.HigherConsciousnessIntegration.su3ClockZ i j = Vibe.HigherConsciousnessIntegration.eisScalarMat3 Vibe.HigherConsciousnessIntegration.eisOmegaSq i j) ∧ ((Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 0 0) = 4 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 0 1) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 0 2) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.centralOddResponse 0 = 0) ∧ (Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 1 0) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 1 1) = 4 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 1 2) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.centralOddResponse 1 = 9 / 64) ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 2 0) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 2 1) = 13 / 64 ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 (Vibe.HigherConsciousnessIntegration.centralReQConjTr 2 2) = 4 / 64 ∧ Vibe.HigherConsciousnessIntegration.centralOddResponse 2 = -9 / 64) ∧ (∀ {R : Type} [inst : CommRing R] (g gInv W : Matrix (Fin 3) (Fin 3) R), gInv * g = 1 → (g * W * gInv).trace = W.trace) ∧ (∀ {R : Type} [inst : CommRing R] (g0 g0i g1 g1i g2 g2i g3 g3i U1 U2 U3 U4 : Matrix (Fin 3) (Fin 3) R), g0i * g0 = 1 → g1i * g1 = 1 → g2i * g2 = 1 → g3i * g3 = 1 → (g0 * U1 * g1i * (g1 * U2 * g2i) * (g2 * U3 * g3i) * (g3 * U4 * g0i)).trace = (U1 * U2 * U3 * U4).trace) ∧ Vibe.HigherConsciousnessIntegration.pocketProb 1 0 = 5 / 32 ∧ Vibe.HigherConsciousnessIntegration.pocketProb (-1) 0 = 5 / 32",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "8c572f09b5d22892b17f77d6e0ddc4de2ffcb1846576c407a49d95d34b7d24fa"
+    },
+    {
       "name": "Vibe.HolographicMERAAndBetheSystolicD4.thm_hmbs_bethe_girth_zero_self_feedback_and_triality_frame_free",
       "module": "Vibe.HolographicMERAAndBetheSystolicD4",
       "signature": "(∀ {V : Type} [DecidableEq V] (adj : V → V → Bool) (R : ℕ), Vibe.HolographicMERAAndBetheSystolicD4.NoClosedNBWalk adj (2 * R) → ∀ (w : List V), Vibe.HolographicMERAAndBetheSystolicD4.IsNBWalk adj w → w.length ≤ 2 * R + 1 → w.Nodup) ∧ (∀ {V : Type} [DecidableEq V] (adj : V → V → Bool) (R : ℕ), Vibe.HolographicMERAAndBetheSystolicD4.NoClosedNBWalk adj (2 * R) → ∀ (a : V) (p : List V), Vibe.HolographicMERAAndBetheSystolicD4.IsNBWalk adj (a :: p) → 1 ≤ p.length → p.length ≤ 2 * R → a ∉ p) ∧ (∀ (c : Fin 3), (List.filter (fun a ↦ decide (Vibe.HolographicMERAAndBetheSystolicD4.hmbsTrialityFrame a = c)) (List.finRange 24)).length = 8) ∧ (∀ (a b : Fin 24), Vibe.HolographicMERAAndBetheSystolicD4.hmbsTrialityFrame a = Vibe.HolographicMERAAndBetheSystolicD4.hmbsTrialityFrame b → Vibe.adj24 a b = false) ∧ Vibe.cliques2_24.length = 96 ∧ ∀ ab ∈ Vibe.cliques2_24, Vibe.HolographicMERAAndBetheSystolicD4.hmbsTrialityFrame ab.1 ≠ Vibe.HolographicMERAAndBetheSystolicD4.hmbsTrialityFrame ab.2",
@@ -24748,6 +25160,160 @@
       "defBodyHash": "d2443bc8d0b43a521809d286c677cb257bc630718d68721c8edb50679f3e0eed"
     },
     {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_directional_autonomy_vs_symmetric_binding_and_disclosure_nogo",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "(∀ (B E hD : ℚ), 0 < hD → B - (E + hD) = B - E - hD ∧ B - (E + hD) < B - E ∧ (B - E < hD → B - (E + hD) < 0 ∧ 0 < hD)) ∧ (62 / 100 - 0 > 0 ∧ 62 / 100 - (0 + 1) < 0 ∧ 0 < 1) ∧ (∀ (p : Bool), (!p) ≠ p) ∧ ∀ (n : ℕ) (hn : 2 ≤ n) (p : Fin n), Vibe.NestedSelvesAndHierarchicalAgency.contrarianMod hn p ≠ p",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "1b82b4df64b85257945289afee768daf1032731903601ddc6b50a035b74316e8"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "(∀ (bOwn bAg : Bool), ∃ p, (p = Vibe.NestedSelvesAndHierarchicalAgency.egoNormal ∨ p = Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand ∨ p = Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl ∨ p = Vibe.NestedSelvesAndHierarchicalAgency.egoAnarchicHand) ∧ p.ownership = bOwn ∧ p.agency = bAg) ∧ (Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting.narrative = false ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting.perspective = true ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting.retention = true ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM.retention = false ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM.perspective = true) ∧ (Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting = 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand = 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl = 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM = 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoFactorSum Vibe.NestedSelvesAndHierarchicalAgency.egoAnarchicHand = 3 ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoMeditativeQuieting ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoRubberHand ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM ∧ Vibe.NestedSelvesAndHierarchicalAgency.egoIncongruentControl ≠ Vibe.NestedSelvesAndHierarchicalAgency.egoAmnesiaHM) ∧ ((∀ (i j : Fin 5), Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles i = Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles j → i = j) ∧ ∀ (f : Vibe.NestedSelvesAndHierarchicalAgency.EgoProfile → Bool), ∃ i j, i ≠ j ∧ f (Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles i) = f (Vibe.NestedSelvesAndHierarchicalAgency.fiveEgoProfiles j)) ∧ (1 ∈ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamA ∧ 1 ∈ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamB ∧ 0 ∈ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamA ∧ 0 ∉ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamB ∧ 2 ∈ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamB ∧ 2 ∉ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamA) ∧ ∀ (F : Finset (Finset (Fin 3))), Vibe.NestedSelvesAndHierarchicalAgency.IsLaminar3 F → ¬(Vibe.NestedSelvesAndHierarchicalAgency.groupTeamA ∈ F ∧ Vibe.NestedSelvesAndHierarchicalAgency.groupTeamB ∈ F)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "c114fffc1f43b2a0f2b266c98b40044b224cbd1c9926db505004b1dcb329f71a"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "(∀ (r : ℚ), 0 < r → r < 1 → ∀ (n : ℕ), 1 ≤ n → 0 < Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm r n ∧ Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm (r / 2) n ≤ Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm r n / 4 ∧ 2 * Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm (r / 2) n ≤ Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm r n / 2 ∧ 2 * Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm (r / 2) n < Vibe.NestedSelvesAndHierarchicalAgency.dyadicSeriesTerm r n) ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.multiSlotCount = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.multiSlotCount ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.bipartitionCount = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.bipartitionCount ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.antennaPlusWeight = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.antennaPlusWeight ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.antennaMinusWeight = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.antennaMinusWeight ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.synergyMap = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.synergyMap ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.carrierSwapMap = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.carrierSwapMap ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.egoTable = Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.egoTable ∧ Vibe.NestedSelvesAndHierarchicalAgency.modelExperientialManySubjects.subjectPolicy ≠ Vibe.NestedSelvesAndHierarchicalAgency.modelFunctionalSingleOrZero.subjectPolicy",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "504380ecf32a7b08fbc7afd99610e8c964c19dc0f9a87e80a1c85c0d54a5e878"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "((Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.bareCoinA = 1 / 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.bareCoinB = 3 / 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.bareCoinCross = (0, 0)) ∧ (Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq (Vibe.NestedSelvesAndHierarchicalAgency.qeisConj Vibe.NestedSelvesAndHierarchicalAgency.bareCoinA) = 1 / 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq (Vibe.NestedSelvesAndHierarchicalAgency.qeisConj Vibe.NestedSelvesAndHierarchicalAgency.bareCoinB) = 3 / 4 ∧ Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq (Vibe.NestedSelvesAndHierarchicalAgency.qeisNeg (Vibe.NestedSelvesAndHierarchicalAgency.qeisConj Vibe.NestedSelvesAndHierarchicalAgency.bareCoinB)) = 3 / 4) ∧ Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalPlus = (1, 0) ∧ Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalPlus = 1 ∧ Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalMinus = (-1 / 2, 0) ∧ Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalMinus = 1 / 4 ∧ (Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalPlus + Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.antennaArrivalMinus) / 2 = 5 / 8) ∧ ∀ {State Obs : Type} (U : State → State) (proj : State → Obs) (T : Obs → Obs), (∀ (x : State), proj (U x) = T (proj x)) → ∀ (x y : State), proj x = proj y → ∀ (k : ℕ), proj (U^[k] x) = proj (U^[k] y)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6fd1252481d02cbf33b7576575cc835c868f826b12503b2ce211d187d1a5ed08"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_tuned_seven_self_and_two_beat_return",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "(Vibe.NestedSelvesAndHierarchicalAgency.multiSlotRegionCount8 = 247 ∧ Vibe.NestedSelvesAndHierarchicalAgency.totalInternalBipartitions8 = 3025 ∧ 16 * 2 ^ 8 = 4096) ∧ (∀ (z : Vibe.NestedSelvesAndHierarchicalAgency.QEis), Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq z = 1 → ∀ (m : ℕ) (a b c d : Fin 2), Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq (Vibe.NestedSelvesAndHierarchicalAgency.phaseTunedAmp z m a b c d) = 1 / 16) ∧ (Vibe.NestedSelvesAndHierarchicalAgency.qeisNormSq Vibe.NestedSelvesAndHierarchicalAgency.qeisOmega = 1 ∧ Vibe.NestedSelvesAndHierarchicalAgency.phaseTunedAmp Vibe.NestedSelvesAndHierarchicalAgency.qeisOmega 1 0 1 1 0 ≠ Vibe.NestedSelvesAndHierarchicalAgency.phaseTunedAmp Vibe.NestedSelvesAndHierarchicalAgency.qeisOmega 0 0 1 1 0) ∧ (3 / 4) ^ 8 = 6561 / 65536 ∧ 6561 / 65536 < 11 / 100 ∧ (1 / 4) ^ 8 = 1 / 65536 ∧ 1 - (1 / 4) ^ 8 = 65535 / 65536 ∧ 9999 / 10000 < 65535 / 65536",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d0bdff433c8676a789501f312eeb7178b76bb400c7515784187dc27ce7a97a2a"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_synergistic_higher_self_and_carrier_replacement",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "((∀ (u v : Fin 3), {p | Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3 p = u ∧ Vibe.NestedSelvesAndHierarchicalAgency.tritRel (Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3 p) (Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3 p) = v}.card = 1 ∧ {p | Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3 p = u ∧ Vibe.NestedSelvesAndHierarchicalAgency.tritRel (Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3 p) (Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3 p) = v}.card = 1 ∧ {p | Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3 p = u ∧ Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3 p = v}.card = 1) ∧ (∀ (x₁ y₁ x₂ y₂ : Fin 3), (x₁ = x₂ ∧ Vibe.NestedSelvesAndHierarchicalAgency.tritRel x₁ y₁ = Vibe.NestedSelvesAndHierarchicalAgency.tritRel x₂ y₂ → y₁ = y₂) ∧ (y₁ = y₂ ∧ Vibe.NestedSelvesAndHierarchicalAgency.tritRel x₁ y₁ = Vibe.NestedSelvesAndHierarchicalAgency.tritRel x₂ y₂ → x₁ = x₂)) ∧ ∀ (r x : Fin 3), {y | Vibe.NestedSelvesAndHierarchicalAgency.tritRel x y = r}.card = 1 ∧ {p | Vibe.NestedSelvesAndHierarchicalAgency.tritRel (Vibe.NestedSelvesAndHierarchicalAgency.pairFirst3 p) (Vibe.NestedSelvesAndHierarchicalAgency.pairSecond3 p) = r}.card = 3) ∧ (∀ (U : Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4 → Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4) (c : Vibe.NestedSelvesAndHierarchicalAgency.CarrierState4) (k : ℕ), Vibe.NestedSelvesAndHierarchicalAgency.spareRel ((fun x ↦ Vibe.NestedSelvesAndHierarchicalAgency.carrierSwap (U (Vibe.NestedSelvesAndHierarchicalAgency.carrierSwap x)))^[k] (Vibe.NestedSelvesAndHierarchicalAgency.carrierSwap c)) = Vibe.NestedSelvesAndHierarchicalAgency.activeRel (U^[k] c)) ∧ (∀ {α β : Type} (U σ σInv : α → α) (obs : α → β), (∀ (s : α), σInv (σ s) = s) → ∀ (s : α) (k : ℕ), obs (σInv ((fun x ↦ σ (U (σInv x)))^[k] (σ s))) = obs (U^[k] s)) ∧ ∀ (P : Fin 3 → Prop) (x : Fin 3), 0 ≠ 1 ∧ Vibe.NestedSelvesAndHierarchicalAgency.symmetricFission x 0 = Vibe.NestedSelvesAndHierarchicalAgency.symmetricFission x 1 ∧ (P (Vibe.NestedSelvesAndHierarchicalAgency.symmetricFission x 0) ↔ P (Vibe.NestedSelvesAndHierarchicalAgency.symmetricFission x 1))",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a29047fc38733cfa72239e60606c7af904ed3e0572b63a668b299418b42c44ed"
+    },
+    {
+      "name": "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound",
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "signature": "(∀ (B E : ℕ → ℚ) (n : ℕ), (∀ j < n, B (j + 1) ≤ E j) → ∑ j ∈ Finset.range (n + 1), Vibe.NestedSelvesAndHierarchicalAgency.nestingMargin B E j ≤ B 0 - E n) ∧ (∀ (n : ℕ) (B E : Fin (n + 1) → ℚ), (∀ (j : Fin n), B j.succ ≤ E j.castSucc) → ∑ j, (B j - E j) ≤ B 0 - E (Fin.last n)) ∧ (∀ (n : ℕ) (B E : Fin (n + 1) → ℚ) (ε : ℚ), (∀ (j : Fin n), B j.succ ≤ E j.castSucc) → (∀ (j : Fin (n + 1)), ε ≤ B j - E j) → 0 ≤ E (Fin.last n) → ↑(n + 1) * ε ≤ B 0) ∧ (∀ (B0 E0 B1 E1 B2 E2 : ℚ), B1 ≤ E0 → B2 ≤ E1 → B0 - E0 + (B1 - E1) + (B2 - E2) ≤ B0 - E2) ∧ (∀ (B0 E0 B1 E1 B2 E2 B3 E3 : ℚ), B1 ≤ E0 → B2 ≤ E1 → B3 ≤ E2 → B0 - E0 + (B1 - E1) + (B2 - E2) + (B3 - E3) ≤ B0 - E3) ∧ ∀ (Bc Ec Bp Ep δ : ℚ), 0 < δ → Bp - Ep < Bp + δ - Ep ∧ Bc - (Ec + δ) < Bc - Ec ∧ Bc - (Ec + δ) + (Bp + δ - Ep) = Bc - Ec + (Bp - Ep)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "bc6308786b1a152fa419c32f5b0bc46e000c6be3bb31365e6fe099e4e23bbd32"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_capability_transfer_and_teacher_vs_captor_asymmetry",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate = 16 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA = 17 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementParetoB = 18 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate < Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate = 8 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA = 7 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementParetoB = 9 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA < Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementExtractiveA < Vibe.NetworksOfMindAndCapabilityDynamics.ledgerSum Vibe.NetworksOfMindAndCapabilityDynamics.arrangementParetoB ∧ Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementSeparate < Vibe.NetworksOfMindAndCapabilityDynamics.ledgerMin Vibe.NetworksOfMindAndCapabilityDynamics.arrangementParetoB) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord.assistedScore = Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord.assistedScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord.baselineScore = Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord.baselineScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord.baselineScore < Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord.postWithdrawalScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord.postWithdrawalScore < Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord.baselineScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.durableGain Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord = 5 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.durableGain Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord = -1 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.captorRecord.postWithdrawalScore < Vibe.NetworksOfMindAndCapabilityDynamics.teacherRecord.postWithdrawalScore) ∧ Fintype.card (Vibe.NetworksOfMindAndCapabilityDynamics.Valence3 × Vibe.NetworksOfMindAndCapabilityDynamics.Orientation2) = 6 ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.valencePeace, Vibe.NetworksOfMindAndCapabilityDynamics.orientShrinksOthers) ≠ (Vibe.NetworksOfMindAndCapabilityDynamics.valencePain, Vibe.NetworksOfMindAndCapabilityDynamics.orientExpandsOthers) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.valencePleasure, Vibe.NetworksOfMindAndCapabilityDynamics.orientShrinksOthers) ≠ (Vibe.NetworksOfMindAndCapabilityDynamics.valencePeace, Vibe.NetworksOfMindAndCapabilityDynamics.orientExpandsOthers)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f1fedd9219804fa1f51cb1f163b2fd05f3be40f4c8e01585ccc8965119f11f05"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(Fintype.card (Fin 6 × Fin 6) = 36 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness.consciousness = 5 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness.intelligence = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation.consciousness = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation.intelligence = 5 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax.consciousness = 5 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax.intelligence = 5 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary.consciousness = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary.intelligence = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileVividWitness ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileOptimalFederation ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary ∧ Vibe.NetworksOfMindAndCapabilityDynamics.profileJointMax ≠ Vibe.NetworksOfMindAndCapabilityDynamics.profileElementary ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorVividWitness.c > Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorOptimalFederation.c ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorOptimalFederation.i > Vibe.NetworksOfMindAndCapabilityDynamics.mindVectorVividWitness.i) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.jointValue 10 0 = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.jointValue 0 10 = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.jointValue (10 + 0) (0 + 10) = 100 ∧ 0 < Vibe.NetworksOfMindAndCapabilityDynamics.jointValue (10 + 0) (0 + 10) ∧ ∀ (vA sB : ℕ), 0 < vA → 0 < sB → Vibe.NetworksOfMindAndCapabilityDynamics.jointValue vA 0 = 0 ∧ Vibe.NetworksOfMindAndCapabilityDynamics.jointValue 0 sB = 0 ∧ 0 < Vibe.NetworksOfMindAndCapabilityDynamics.jointValue (vA + 0) (0 + sB)) ∧ Function.Injective Vibe.NetworksOfMindAndCapabilityDynamics.aiModelOfFin ∧ Fintype.card (Fin 6) = 6 ∧ ∀ (m1 m2 : Vibe.NetworksOfMindAndCapabilityDynamics.AiConsciousnessModel), Vibe.NetworksOfMindAndCapabilityDynamics.aiObservableTranscript m1 = Vibe.NetworksOfMindAndCapabilityDynamics.aiObservableTranscript m2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f3dd8c7061b04bdb9bb4ea13c89cb8dc8d68182367348068f1563a76547f2602"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(∀ (δ : ℚ), 0 ≤ δ → δ < 1 → (3 / (1 - δ) ≥ 5 + δ / (1 - δ) ↔ 1 / 2 ≤ δ)) ∧ (0 ≤ 3 / 4 ∧ 3 / 4 < 1 ∧ 1 / 2 ≤ 3 / 4 ∧ 3 / (1 - 3 / 4) = 12 ∧ 5 + 3 / 4 / (1 - 3 / 4) = 8 ∧ 5 + 3 / 4 / (1 - 3 / 4) ≤ 3 / (1 - 3 / 4) ∧ -2 < 0 ∧ -2 / (1 - 3 / 4) = -8 ∧ -2 / (1 - 3 / 4) < 0) ∧ ∀ (S : Type) (U : S → S), Function.Bijective U → ∀ (k : ℕ) (x y : S), x ≠ y → U^[k] x ≠ U^[k] y",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_five_community_graphs_and_finite_speed_opposition",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(Function.Injective Vibe.NetworksOfMindAndCapabilityDynamics.communityGraph ∧ (∀ (u v : Fin 3), Vibe.NetworksOfMindAndCapabilityDynamics.relInclusion u v = true → Vibe.NetworksOfMindAndCapabilityDynamics.relInclusion v u = false) ∧ (∀ (u v : Fin 3), Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment u v = Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment v u) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment 0 1 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment 1 0 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment 1 2 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relAlignment 2 0 = true) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.relInformation 0 1 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relControl 0 1 = false) ∧ (Vibe.NetworksOfMindAndCapabilityDynamics.relControl 1 2 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relInformation 1 2 = false) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relControl 1 2 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relDependence 2 1 = true ∧ Vibe.NetworksOfMindAndCapabilityDynamics.relDependence 1 2 = false) ∧ ∀ (d tDetect tRespond : ℕ), d ≤ tDetect → tDetect + d ≤ tRespond → 2 * d ≤ tRespond ∧ (1 ≤ d → 0 < 2 * d ∧ ∀ t < 2 * d, t < tRespond)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "6b67bbde5aa818bbe80850f00df942493af058c348d5eacbcf7c276e9230d273"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(Vibe.NetworksOfMindAndCapabilityDynamics.liveRespond true ≠ Vibe.NetworksOfMindAndCapabilityDynamics.liveRespond false ∧ Vibe.NetworksOfMindAndCapabilityDynamics.staticReplay true = Vibe.NetworksOfMindAndCapabilityDynamics.staticReplay false) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.fourSlotMatchProb = Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.fourSlotMatchProb ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.cooperativeDiscountThreshold = Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.cooperativeDiscountThreshold ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.observableTranscript = Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.observableTranscript ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.teacherAssistedScore = Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.teacherAssistedScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.captorAssistedScore = Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.captorAssistedScore ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.collectiveBridge ≠ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.collectiveBridge ∧ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelNoCollectiveNoConsent.consentPolicy ≠ Vibe.NetworksOfMindAndCapabilityDynamics.mindModelCollectiveAndConsent.consentPolicy",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "191476291c57805536bf872d27a49dafb47fac846cf4e7ad41b853de5063a3b5"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(∀ (z : Vibe.NetworksOfMindAndCapabilityDynamics.QGauss), Vibe.NetworksOfMindAndCapabilityDynamics.qgaussNormSq z = 1 → ∀ (x y : Bool), Vibe.NetworksOfMindAndCapabilityDynamics.decodeFourSlot z (Vibe.NetworksOfMindAndCapabilityDynamics.psiFourSlot x y z) x y = (1, 0) ∧ ∀ (u v : Bool), u ≠ x ∨ v ≠ y → Vibe.NetworksOfMindAndCapabilityDynamics.decodeFourSlot z (Vibe.NetworksOfMindAndCapabilityDynamics.psiFourSlot x y z) u v = (0, 0)) ∧ (∀ (z : Vibe.NetworksOfMindAndCapabilityDynamics.QGauss), Vibe.NetworksOfMindAndCapabilityDynamics.qgaussNormSq z = 1 → ∀ (x y a b : Bool), Vibe.NetworksOfMindAndCapabilityDynamics.qgaussNormSq (Vibe.NetworksOfMindAndCapabilityDynamics.psiFourSlot x y z a b) = 1 / 4) ∧ (∀ (x y : Bool), Vibe.NetworksOfMindAndCapabilityDynamics.dipoleMatrixDet x y (1, 0) = (0, 0) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.dipoleReducedDet x y (1, 0) = (0, 0) ∧ (∀ (a1 a2 : Bool), Vibe.NetworksOfMindAndCapabilityDynamics.dipoleReducedRho x y (-1, 0) a1 a2 = Vibe.NetworksOfMindAndCapabilityDynamics.halfIdentity2 a1 a2) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.dipoleReducedDet x y (-1, 0) = (1 / 4, 0)) ∧ ∀ (z : Vibe.NetworksOfMindAndCapabilityDynamics.QGauss), Vibe.NetworksOfMindAndCapabilityDynamics.qgaussNormSq z = 1 → ∀ (a1 b1 a2 b2 : Bool), Vibe.NetworksOfMindAndCapabilityDynamics.unconditionedDensity z a1 b1 a2 b2 = Vibe.NetworksOfMindAndCapabilityDynamics.quarterIdentity4 a1 b1 a2 b2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "5fa04e45cba44d17eca599f67d85ef8dddcdacfd4ab42a4f144dda8a5f425915"
+    },
+    {
+      "name": "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction",
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "signature": "(¬Vibe.NetworksOfMindAndCapabilityDynamics.dom2 (100, 60) (60, 100) ∧ ¬Vibe.NetworksOfMindAndCapabilityDynamics.dom2 (60, 100) (100, 60) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.dom2 (100, 60) (100, 100) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.dom2 (60, 100) (100, 100)) ∧ (∀ (f : ℕ → ℕ), (∀ (n : ℕ), f n < f (n + 1)) → ¬∃ m, ∀ (n : ℕ), f n ≤ f m) ∧ (∀ (K c i : ℕ), 2 ≤ K → c + i ≤ K → ¬(c = K ∧ i = K)) ∧ Vibe.NetworksOfMindAndCapabilityDynamics.maximalProperSubject4 ⊂ Finset.univ ∧ 3 ∉ Vibe.NetworksOfMindAndCapabilityDynamics.maximalProperSubject4 ∧ 3 ∈ Finset.univ",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d13035a8ef35645bd43cf3cf15aa4f0ad603774d0e477f05563f966661304ac1"
+    },
+    {
       "name": "Vibe.Ninth.gapSqZeta18_minpoly",
       "module": "Vibe.Algebra",
       "signature": "(((Vibe.Ninth.gapSqZeta18.pow 3).sub (Vibe.Ninth.scale 6 (Vibe.Ninth.gapSqZeta18.pow 2))).add (Vibe.Ninth.scale 9 Vibe.Ninth.gapSqZeta18)).sub Vibe.Ninth.one = Vibe.Ninth.zero",
@@ -26136,6 +26702,81 @@
       "defBodyHash": "715a89b8a7ff47371151b48747aa11f36e99949edf2fe8aaff33268fdd520d06"
     },
     {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "((∀ (k : Fin 6) (μ : Fin 4), Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨1, Vibe.RelationalExperienceGeometry.portToMotif._proof_5⟩) μ = -Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) μ ∧ Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨3, Vibe.RelationalExperienceGeometry.portToMotif._proof_7⟩) μ = -Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) μ) ∧ ∀ (k : Fin 6), Vibe.RelationalExperienceGeometry.dot4 (Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩)) (Vibe.Base.D4.root24 (Vibe.RelationalExperienceGeometry.motifPort k ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩)) = 1) ∧ (Function.Bijective Vibe.RelationalExperienceGeometry.encodeDipole ∧ 2 ^ 12 = 4096 ∧ 64 * 64 = 4096 ∧ (∀ (fv : (Fin 6 → Bool) × (Fin 6 → Bool)) (k : Fin 6), Vibe.RelationalExperienceGeometry.signOfBool (Vibe.RelationalExperienceGeometry.encodeDipole fv k).1 = Vibe.RelationalExperienceGeometry.signOfBool (fv.2 k) ∧ Vibe.RelationalExperienceGeometry.signOfBool (Vibe.RelationalExperienceGeometry.encodeDipole fv k).2 = Vibe.RelationalExperienceGeometry.signOfBool (fv.1 k) * Vibe.RelationalExperienceGeometry.signOfBool (fv.2 k)) ∧ ∀ (ab : Fin 6 → Bool × Bool), Vibe.RelationalExperienceGeometry.netCharge24 (Vibe.RelationalExperienceGeometry.dipoleRegister24 ab) = 0) ∧ (Function.Surjective Vibe.RelationalExperienceGeometry.rowTernaryPair ∧ 27 * 27 = 729) ∧ Vibe.RelationalExperienceGeometry.netCharge24 Vibe.RelationalExperienceGeometry.quietZero24 = 0 ∧ Vibe.RelationalExperienceGeometry.netCharge24 Vibe.RelationalExperienceGeometry.bittersweetZero24 = 0 ∧ Vibe.RelationalExperienceGeometry.netCharge24 Vibe.RelationalExperienceGeometry.conflictZero24 = 0 ∧ Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.quietZero24 = 0 ∧ Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.bittersweetZero24 = 160 ∧ Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.conflictZero24 = 2000 ∧ Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.quietZero24 < Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.bittersweetZero24 ∧ Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.bittersweetZero24 < Vibe.RelationalExperienceGeometry.unsignedActivity24 Vibe.RelationalExperienceGeometry.conflictZero24",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "7d69d7b57a119eb6ad583d98adc91c241ada8bc2e633f9b6b612245bfd24e9e2"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_a2_color_hexagon_modality_topology_and_binding_obstruction",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "((∀ (i : Fin 6), ∑ c, Vibe.RelationalExperienceGeometry.a2Root i c = 0) ∧ (∀ (i : Fin 6), Vibe.RelationalExperienceGeometry.distSq3 (Vibe.RelationalExperienceGeometry.a2Root ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_3⟩) (Vibe.RelationalExperienceGeometry.a2Root i) = Vibe.RelationalExperienceGeometry.a2HexProfile i) ∧ ∀ (i j : Fin 6), (Vibe.RelationalExperienceGeometry.distSq3 (fun c ↦ -Vibe.RelationalExperienceGeometry.a2Root i c) fun c ↦ -Vibe.RelationalExperienceGeometry.a2Root j c) = Vibe.RelationalExperienceGeometry.distSq3 (Vibe.RelationalExperienceGeometry.a2Root i) (Vibe.RelationalExperienceGeometry.a2Root j)) ∧ ((∀ (cs : ℤ × ℤ), Vibe.RelationalExperienceGeometry.axisCode (Vibe.RelationalExperienceGeometry.halfTurn cs) = Vibe.RelationalExperienceGeometry.axisCode cs) ∧ Vibe.RelationalExperienceGeometry.axisCode (Vibe.RelationalExperienceGeometry.halfTurn (1, 0)) = (1, 0) ∧ Vibe.RelationalExperienceGeometry.headingCode (Vibe.RelationalExperienceGeometry.halfTurn (1, 0)) = (-1, 0) ∧ Vibe.RelationalExperienceGeometry.headingCode (Vibe.RelationalExperienceGeometry.halfTurn (1, 0)) ≠ Vibe.RelationalExperienceGeometry.headingCode (1, 0)) ∧ (∀ (c : Bool), Vibe.RelationalExperienceGeometry.colorMarginal Vibe.RelationalExperienceGeometry.bindSceneA c = Vibe.RelationalExperienceGeometry.colorMarginal Vibe.RelationalExperienceGeometry.bindSceneB c) ∧ (∀ (s : Bool), Vibe.RelationalExperienceGeometry.shapeMarginal Vibe.RelationalExperienceGeometry.bindSceneA s = Vibe.RelationalExperienceGeometry.shapeMarginal Vibe.RelationalExperienceGeometry.bindSceneB s) ∧ Vibe.RelationalExperienceGeometry.pairedBindingReadout Vibe.RelationalExperienceGeometry.bindSceneA (false, false) = true ∧ Vibe.RelationalExperienceGeometry.pairedBindingReadout Vibe.RelationalExperienceGeometry.bindSceneB (false, false) = false ∧ Vibe.RelationalExperienceGeometry.pairedBindingReadout Vibe.RelationalExperienceGeometry.bindSceneA (false, false) ≠ Vibe.RelationalExperienceGeometry.pairedBindingReadout Vibe.RelationalExperienceGeometry.bindSceneB (false, false)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "a7e7745d5ffa03baacc86af23234c6d7f55145afc168fff25906cf14c4a1c29a"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "(Vibe.RelationalExperienceGeometry.appraisalConsistent Vibe.RelationalExperienceGeometry.appraisalCalm ∧ Vibe.RelationalExperienceGeometry.appraisalConsistent Vibe.RelationalExperienceGeometry.appraisalRelief ∧ Vibe.RelationalExperienceGeometry.appraisalConsistent Vibe.RelationalExperienceGeometry.appraisalDisappointment ∧ Vibe.RelationalExperienceGeometry.appraisalCalm.vNow = 0 ∧ Vibe.RelationalExperienceGeometry.appraisalRelief.vNow = 0 ∧ Vibe.RelationalExperienceGeometry.appraisalDisappointment.vNow = 0 ∧ Vibe.RelationalExperienceGeometry.appraisalCalm ≠ Vibe.RelationalExperienceGeometry.appraisalRelief ∧ Vibe.RelationalExperienceGeometry.appraisalCalm ≠ Vibe.RelationalExperienceGeometry.appraisalDisappointment ∧ Vibe.RelationalExperienceGeometry.appraisalRelief ≠ Vibe.RelationalExperienceGeometry.appraisalDisappointment ∧ Vibe.RelationalExperienceGeometry.appraisalDisappointment.deltaV < Vibe.RelationalExperienceGeometry.appraisalCalm.deltaV ∧ Vibe.RelationalExperienceGeometry.appraisalCalm.deltaV < Vibe.RelationalExperienceGeometry.appraisalRelief.deltaV) ∧ (¬∃ f, (∀ (a b : ℤ), f a b ↔ f b a) ∧ ∀ (a b : ℤ), f a b ↔ Vibe.RelationalExperienceGeometry.orderedLarger (a, b)) ∧ (∀ (a b : ℤ), a ≠ b → (a, b) ≠ (b, a)) ∧ (Vibe.RelationalExperienceGeometry.orderedLarger (3, 1) ∧ ¬Vibe.RelationalExperienceGeometry.orderedLarger (1, 3)) ∧ (∀ (a b c : ℤ), Vibe.RelationalExperienceGeometry.orderedLarger (a, b) → Vibe.RelationalExperienceGeometry.orderedLarger (b, c) → Vibe.RelationalExperienceGeometry.orderedLarger (a, c)) ∧ ∀ (p : ℤ × ℤ) (v : ℤ), (Vibe.RelationalExperienceGeometry.flipPropositionAffect (p, v)).1 = p ∧ (Vibe.RelationalExperienceGeometry.orderedLarger (Vibe.RelationalExperienceGeometry.flipPropositionAffect (p, v)).1 ↔ Vibe.RelationalExperienceGeometry.orderedLarger p)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "bb9152ce6240a964fae6dc8558ae7e68e0d6e76e2ae8078c100239fe19a99ff2"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_cyclotomic_relative_phase_triplet_and_decoherence_collapse",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "(Vibe.RelationalExperienceGeometry.zOmegaAdd (Vibe.RelationalExperienceGeometry.zOmegaAdd (1, 0) (0, 1)) (Vibe.RelationalExperienceGeometry.zOmegaMul (0, 1) (0, 1)) = (0, 0) ∧ ∀ (a : ℤ × ℤ), Vibe.RelationalExperienceGeometry.zOmegaMul a (Vibe.RelationalExperienceGeometry.zOmegaConj a) = (Vibe.RelationalExperienceGeometry.zOmegaNormSq a, 0)) ∧ (∀ (j k : Fin 3), Vibe.RelationalExperienceGeometry.tripletInner j k = if j = k then (3, 0) else (0, 0)) ∧ (∀ (j m : Fin 3), Vibe.RelationalExperienceGeometry.zOmegaNormSq (Vibe.RelationalExperienceGeometry.phaseTriplet j m) = 1) ∧ ∀ (j k r c : Fin 3), Vibe.RelationalExperienceGeometry.dephasedDensity j r c = Vibe.RelationalExperienceGeometry.dephasedDensity k r c ∧ Vibe.RelationalExperienceGeometry.dephasedDensity j r c = if r = c then (1, 0) else (0, 0)",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "4d1840c742b7366ffb69023da920859164fd2b4e427fa3719f49968c6cb4357e"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_d4_sixty_degree_motif_and_parity_split",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "(Vibe.RelationalExperienceGeometry.dot4 Vibe.RelationalExperienceGeometry.motifU Vibe.RelationalExperienceGeometry.motifV = 1 ∧ Vibe.RelationalExperienceGeometry.normSq4 Vibe.RelationalExperienceGeometry.motifU = 2 ∧ Vibe.RelationalExperienceGeometry.normSq4 Vibe.RelationalExperienceGeometry.motifV = 2) ∧ (∀ (a b : ℤ), Vibe.RelationalExperienceGeometry.motifNetCharge a b = 0 ∧ ∀ (μ : Fin 4), Vibe.RelationalExperienceGeometry.motifDipoleVec a b μ = 2 * a * Vibe.RelationalExperienceGeometry.motifU μ + 2 * b * Vibe.RelationalExperienceGeometry.motifV μ) ∧ (∀ (a b : ℤ), Vibe.RelationalExperienceGeometry.isUnitSign a → Vibe.RelationalExperienceGeometry.isUnitSign b → Vibe.RelationalExperienceGeometry.normSq4 (Vibe.RelationalExperienceGeometry.motifDipoleVec a b) = 16 + 8 * Vibe.RelationalExperienceGeometry.motifFeature a b) ∧ (Vibe.RelationalExperienceGeometry.normSq4 (Vibe.RelationalExperienceGeometry.motifDipoleVec 1 1) = 24 ∧ Vibe.RelationalExperienceGeometry.normSq4 (Vibe.RelationalExperienceGeometry.motifDipoleVec 1 (-1)) = 8 ∧ Vibe.RelationalExperienceGeometry.normSq4 (Vibe.RelationalExperienceGeometry.motifDipoleVec 1 1) ≠ Vibe.RelationalExperienceGeometry.normSq4 (Vibe.RelationalExperienceGeometry.motifDipoleVec 1 (-1))) ∧ ∀ (a b : ℤ), Vibe.RelationalExperienceGeometry.motifFeature (-a) (-b) = Vibe.RelationalExperienceGeometry.motifFeature a b ∧ Vibe.RelationalExperienceGeometry.motifValence (-a) (-b) = -Vibe.RelationalExperienceGeometry.motifValence a b ∧ Vibe.RelationalExperienceGeometry.motifFeature a (-b) = -Vibe.RelationalExperienceGeometry.motifFeature a b ∧ Vibe.RelationalExperienceGeometry.motifValence a (-b) = Vibe.RelationalExperienceGeometry.motifValence a b",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "cae624a5ab9f4012a5ac0c1eba3e132719305224ea241e9c262c2c7e33490fc9"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "(Vibe.RelationalExperienceGeometry.fourBranchInner Vibe.RelationalExperienceGeometry.psiPlusCfg Vibe.RelationalExperienceGeometry.psiPlusCfg = 4 ∧ Vibe.RelationalExperienceGeometry.fourBranchInner Vibe.RelationalExperienceGeometry.psiMinusCfg Vibe.RelationalExperienceGeometry.psiMinusCfg = 4 ∧ Vibe.RelationalExperienceGeometry.fourBranchInner Vibe.RelationalExperienceGeometry.psiPlusCfg Vibe.RelationalExperienceGeometry.psiMinusCfg = 0 ∧ (∀ (m : Fin 4), ∑ j, Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiPlusCfg m j) = 0 ∧ ∑ j, Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiMinusCfg m j) = 0) ∧ (∀ (m : Fin 4), Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) = Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨1, Vibe.RelationalExperienceGeometry.portToMotif._proof_5⟩) ∧ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) = Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨3, Vibe.RelationalExperienceGeometry.portToMotif._proof_7⟩) ∧ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) ≠ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) ∧ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) = Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨1, Vibe.RelationalExperienceGeometry.portToMotif._proof_5⟩) ∧ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) = Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨3, Vibe.RelationalExperienceGeometry.portToMotif._proof_7⟩) ∧ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) ≠ Vibe.RelationalExperienceGeometry.slotRole (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩)) ∧ (∀ (m : Fin 4), Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) * Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiPlusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) = 1) ∧ ∀ (m : Fin 4), Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨0, Vibe.RelationalExperienceGeometry.portToMotif._proof_4⟩) * Vibe.RelationalExperienceGeometry.slotToneSign (Vibe.RelationalExperienceGeometry.psiMinusCfg m ⟨2, Vibe.RelationalExperienceGeometry.portToMotif._proof_6⟩) = -1) ∧\n  (∀ (j v : Fin 4), (List.filter (fun m ↦ Vibe.RelationalExperienceGeometry.psiPlusCfg m j == v) (List.finRange 4)).length = 1 ∧ (List.filter (fun m ↦ Vibe.RelationalExperienceGeometry.psiMinusCfg m j == v) (List.finRange 4)).length = 1) ∧\n    (∀ (keep : Fin 4 → Bool) (c1 c2 : Fin 4 → Fin 4), Vibe.RelationalExperienceGeometry.cutRestrictionCode keep c1 = Vibe.RelationalExperienceGeometry.cutRestrictionCode keep c2 → ∀ (j : Fin 4), keep j = true → c1 j = c2 j) ∧\n      ∀ (mask : Fin 16),\n        1 ≤ ↑mask →\n          ↑mask ≤ 14 →\n            have rPX := (Finset.image (fun m ↦ Vibe.RelationalExperienceGeometry.cutRestrictionCode (Vibe.RelationalExperienceGeometry.inCut4 mask) (Vibe.RelationalExperienceGeometry.psiPlusCfg m)) Finset.univ).card;\n            have rPXc := (Finset.image (fun m ↦ Vibe.RelationalExperienceGeometry.cutRestrictionCode (fun j ↦ !Vibe.RelationalExperienceGeometry.inCut4 mask j) (Vibe.RelationalExperienceGeometry.psiPlusCfg m)) Finset.univ).card;\n            have rMX := (Finset.image (fun m ↦ Vibe.RelationalExperienceGeometry.cutRestrictionCode (Vibe.RelationalExperienceGeometry.inCut4 mask) (Vibe.RelationalExperienceGeometry.psiMinusCfg m)) Finset.univ).card;\n            have rMXc := (Finset.image (fun m ↦ Vibe.RelationalExperienceGeometry.cutRestrictionCode (fun j ↦ !Vibe.RelationalExperienceGeometry.inCut4 mask j) (Vibe.RelationalExperienceGeometry.psiMinusCfg m)) Finset.univ).card;\n            rPX = 4 ∧ rPXc = 4 ∧ rMX = 4 ∧ rMXc = 4 ∧ Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rPX = 2 ∧ Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rMX = 2 ∧ Vibe.RelationalExperienceGeometry.cutMutualInfoBits (Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rPX) (Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rPXc) 0 = 4 ∧ Vibe.RelationalExperienceGeometry.cutMutualInfoBits (Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rMX) (Vibe.RelationalExperienceGeometry.uniformSchmidtEntropyBits rMXc) 0 = 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "09f8239fa482324d6ec23e7ea11fb546481c295c2fa7ff6259748ef84aea0c45"
+    },
+    {
+      "name": "Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary",
+      "module": "Vibe.RelationalExperienceGeometry",
+      "signature": "(Vibe.Base.Fin24.countPred24 Vibe.RelationalExperienceGeometry.semanticOnlyMask24 = 12 ∧ ∀ (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), (∀ (i : Fin 24), Vibe.RelationalExperienceGeometry.semanticOnlyMask24 i = true → (Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 s).basket i = s.active i) ∧ (∀ (i : Fin 24), Vibe.RelationalExperienceGeometry.semanticOnlyMask24 i = false → (Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 s).active i = s.active i) ∧ Vibe.RelationalExperienceGeometry.sensoryActivity24 (Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 s).active = Vibe.RelationalExperienceGeometry.sensoryActivity24 s.active ∧ ((∀ (i : Fin 24), Vibe.RelationalExperienceGeometry.semanticOnlyMask24 i = false → s.active i ^ 2 = 1) → Vibe.RelationalExperienceGeometry.sensoryActivity24 (Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 s).active = 12) ∧ Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 (Vibe.ReversibleSelfVeilingAgency.veilSwap Vibe.RelationalExperienceGeometry.semanticOnlyMask24 s) = s) ∧ Vibe.RelationalExperienceGeometry.modelDirectHue.motifNormSq = Vibe.RelationalExperienceGeometry.modelInvertedHue.motifNormSq ∧ Vibe.RelationalExperienceGeometry.modelDirectHue.cutEntropyBits = Vibe.RelationalExperienceGeometry.modelInvertedHue.cutEntropyBits ∧ Vibe.RelationalExperienceGeometry.modelDirectHue.a2DistSq = Vibe.RelationalExperienceGeometry.modelInvertedHue.a2DistSq ∧ Vibe.RelationalExperienceGeometry.modelDirectHue.hueOrientation ≠ Vibe.RelationalExperienceGeometry.modelInvertedHue.hueOrientation",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "27b0cf2752d3bd288316b9b3dda6819feab66dccaa78f77c33978761b7c14cd8"
+    },
+    {
       "name": "Vibe.RelativisticScatteringAndPositivity.thm_rsp_bloch_nordsieck_ir_cancellation_and_weinberg_soft_theorem",
       "module": "Vibe.RelativisticScatteringAndPositivity",
       "signature": "((∀ (alpha B QSq deltaE lam CVirt CSoft : ℝ), 0 < QSq → 0 < deltaE → 0 < lam → Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt alpha B QSq lam CVirt + Vibe.RelativisticScatteringAndPositivity.rspDeltaSoft alpha B deltaE lam CSoft = alpha / Real.pi * B * Real.log (4 * deltaE ^ 2 / QSq) + (CVirt + CSoft)) ∧ (∀ (alpha B QSq deltaE lam1 lam2 CVirt CSoft : ℝ), 0 < QSq → 0 < deltaE → 0 < lam1 → 0 < lam2 → Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt alpha B QSq lam1 CVirt + Vibe.RelativisticScatteringAndPositivity.rspDeltaSoft alpha B deltaE lam1 CSoft = Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt alpha B QSq lam2 CVirt + Vibe.RelativisticScatteringAndPositivity.rspDeltaSoft alpha B deltaE lam2 CSoft) ∧ ∀ (alpha B QSq lam1 lam2 CVirt : ℝ), 0 < alpha → 0 < B → 0 < QSq → 0 < lam1 → lam1 < lam2 → Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt alpha B QSq lam1 CVirt < Vibe.RelativisticScatteringAndPositivity.rspDeltaVirt alpha B QSq lam2 CVirt) ∧ (∀ {n : ℕ} (eta Q : Fin n → ℝ) (p : Fin n → Fin 4 → ℝ) (k : Fin 4 → ℝ), (∀ (i : Fin n), Vibe.RelativisticScatteringAndPositivity.rspMinkDot (p i) k ≠ 0) → Vibe.RelativisticScatteringAndPositivity.rspSoftPhoton eta Q p k k = ∑ i, eta i * Q i ∧ (∀ (eps : Fin 4 → ℝ) (α : ℝ), (Vibe.RelativisticScatteringAndPositivity.rspSoftPhoton eta Q p k fun μ ↦ eps μ + α * k μ) = Vibe.RelativisticScatteringAndPositivity.rspSoftPhoton eta Q p k eps + α * ∑ i, eta i * Q i) ∧ (Vibe.RelativisticScatteringAndPositivity.rspSoftPhoton eta Q p k k = 0 ↔ ∑ i, eta i * Q i = 0)) ∧ ∀ {n : ℕ} (eta kappa : Fin n → ℝ) (p : Fin n → Fin 4 → ℝ) (k : Fin 4 → ℝ), (∀ (i : Fin n), Vibe.RelativisticScatteringAndPositivity.rspMinkDot (p i) k ≠ 0) → (∀ (xi : Fin 4 → ℝ), (Vibe.RelativisticScatteringAndPositivity.rspSoftGraviton eta kappa p k fun μ ν ↦ k μ * xi ν + xi μ * k ν) = 2 * Vibe.RelativisticScatteringAndPositivity.rspMinkDot (fun ν ↦ ∑ i, eta i * kappa i * p i ν) xi) ∧ ((∀ (xi : Fin 4 → ℝ), (Vibe.RelativisticScatteringAndPositivity.rspSoftGraviton eta kappa p k fun μ ν ↦ k μ * xi ν + xi μ * k ν) = 0) ↔ ∀ (ν : Fin 4), ∑ i, eta i * kappa i * p i ν = 0) ∧ (∀ (κ0 : ℝ), (∀ (i : Fin n), kappa i = κ0) → (∀ (ν : Fin 4), ∑ i, eta i * p i ν = 0) → ∀ (xi : Fin 4 → ℝ), (Vibe.RelativisticScatteringAndPositivity.rspSoftGraviton eta kappa p k fun μ ν ↦ k μ * xi ν + xi μ * k ν) = 0) ∧ ∀ (κ0 Δκ : ℝ) (i0 : Fin n), kappa i0 = κ0 + Δκ → (∀ (i : Fin n), i ≠ i0 → kappa i = κ0) → (∀ (ν : Fin 4), ∑ i, eta i * p i ν = 0) → Δκ ≠ 0 → eta i0 ≠ 0 → (∃ ν, p i0 ν ≠ 0) → ∃ xi, (Vibe.RelativisticScatteringAndPositivity.rspSoftGraviton eta kappa p k fun μ ν ↦ k μ * xi ν + xi μ * k ν) ≠ 0",
@@ -26397,6 +27038,80 @@
         "Quot.sound"
       ],
       "defBodyHash": "e9e0ef3b416a30a044c37ff9bde57522396d04c0ef05f76465f1cc9dd5f13965"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (w : Fin 8), Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1 = Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1) ∧ (∀ (m : Bool), {w | Vibe.ReversibleSelfVeilingAgency.obsLocal3 w = m}.card = 4 ∧ ∃ w1 w2, Vibe.ReversibleSelfVeilingAgency.obsLocal3 w1 = m ∧ Vibe.ReversibleSelfVeilingAgency.obsLocal3 w2 = m ∧ Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3 w1 ≠ Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3 w2) ∧ ({w | Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ {w | Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 0 ≠ Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 8) ∧ (∀ (c' : Fin 3) (w : Fin 8), Vibe.ReversibleSelfVeilingAgency.sealedAction3 w c' = Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1) ∧ ∀ (c' : Fin 3), {w | Vibe.ReversibleSelfVeilingAgency.sealedAction3 w c' ≠ Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1}.card = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "eb88e49520903e5b86f9ead17a068b4f873ee7e4857f716db9abc4ed1b13d666"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.Base.Fin24.countPred24 Vibe.ReversibleSelfVeilingAgency.halfVeilMask24 = 12 ∧ ∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.veilSwap mask (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = s) ∧ (∀ (mask : Fin 24 → Bool), Function.Bijective (Vibe.ReversibleSelfVeilingAgency.veilSwap mask)) ∧ (∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.totalRegisterSum (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = Vibe.ReversibleSelfVeilingAgency.totalRegisterSum s ∧ Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq s ∧ ∀ (μ : Fin 4), Vibe.ReversibleSelfVeilingAgency.totalD4Momentum (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) μ = Vibe.ReversibleSelfVeilingAgency.totalD4Momentum s μ) ∧ ∀ (mask : Fin 24 → Bool) (activeUpdate : (Fin 24 → ℤ) → Fin 24 → ℤ) (recordUpdate : (Fin 24 → ℤ) → ℤ → ℤ) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), (∀ (i : Fin 24), mask i = true → (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).active i = s.active i) ∧ (∀ (i : Fin 24), mask i = false → (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).active i = activeUpdate (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s).active i ∧ (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).basket i = s.basket i) ∧ (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).record = recordUpdate (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s).active s.record",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f214edd3665858ce22ef05b6667cdf9527d2a03adf083c74cfe64e652f25317f"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 4 4 = 48 ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 4 4) ∧ (Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1 = 35 ∧ ∀ (q : Fin 5 × Fin 5), Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5 (1, 1) q → Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 q.1 q.2 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1) ∧ (Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3 = 35 ∧ ∀ (q : Fin 5 × Fin 5), Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5 (3, 3) q → Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 q.1 q.2 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3) ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 = 36 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 4 4 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2",
+      "axioms": [
+        "propext"
+      ],
+      "defBodyHash": "31c4d73874afd8d6ffa8f3cd8fda7d3c2a362c6d6122ea2f15b8234eee8b982a"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (C U A S : ℕ), Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 0 U A S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C 0 A S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C U 0 S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C U A 0 = 0) ∧ (Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 = 69041250 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 = 891000 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 = 891000 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ 77 * Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ 77 * Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95) ∧ (∀ (h1 h2 : Fin 8) (cue : Bool) (v : Fin 3), Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h1 cue v = Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h2 cue v) ∧ (∀ (h : Fin 8), ∃ cue, Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue 0 ≠ Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue 2) ∧ ∀ (h : Fin 8) (v1 v2 : Fin 3), v1 ≠ v2 → ∃ cue, Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue v1 ≠ Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue v2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9c6154837c0fa1a8140ba72ba56fe8519922bac5c84e8d827c6b16bddc7f0932"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector Vibe.ReversibleSelfVeilingAgency.commitVeilSelector ∧ ¬Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector Vibe.ReversibleSelfVeilingAgency.cheatingPeekingSelector ∧ (∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.pureOutcome 0).1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.pureOutcome 0).2) ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.discoveryWeighted 0).1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.discoveryWeighted 0).2) ∧ (∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask s = Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.swapStep mask s ∧ Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask (Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask s) = s) ∧ (∀ (m : Bool) (c : Fin 3), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy m c = Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy m c) ∧ {w | Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ {w | Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ ∀ (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.continuityWitness s ≠ Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.continuityWitness s",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "39bea358debb22b6af3b51794f446c9738b3f3203da6205840bab8f673b5bfe8"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (tDecision dRet tEpoch : ℕ), Vibe.ReversibleSelfVeilingAgency.isLatencyVeil tDecision dRet tEpoch → (∀ k ≤ tDecision, k < Vibe.ReversibleSelfVeilingAgency.roundTripLatency dRet) ∧ Vibe.ReversibleSelfVeilingAgency.roundTripLatency dRet < tEpoch) ∧ (Vibe.ReversibleSelfVeilingAgency.isLatencyVeil 5 4 20 ∧ ∀ (d1 d2 : ℕ), d1 < d2 → Vibe.ReversibleSelfVeilingAgency.roundTripLatency d1 < Vibe.ReversibleSelfVeilingAgency.roundTripLatency d2) ∧ (∀ (D : ℕ), 18 ^ D < 18 ^ (D + 1)) ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 1 = 18 ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 2 = 324 ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 3 = 5832",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3d6f4cd5b9869387f3081901293743c3d0b9c58e2530555e2240a7850c0a7ab9"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 = 128 ∧ (∀ (π : Fin 16 → Fin 4 → Bool), Vibe.ReversibleSelfVeilingAgency.totalUtility4 π ≤ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4) ∧ ∀ (Obs : Type) (obs : Fin 16 → Fin 4 → Obs) (f : Obs → Bool), (Vibe.ReversibleSelfVeilingAgency.totalUtility4 fun w t ↦ f (obs w t)) ≤ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4) ∧ (Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 = Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 ∧ ∀ (t : Fin 4), ∃ w1 w2, Vibe.ReversibleSelfVeilingAgency.preDecisionObs4 w1 t = Vibe.ReversibleSelfVeilingAgency.preDecisionObs4 w2 t ∧ Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 w1 t ≠ Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 w2 t) ∧ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4 = 80 ∧ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4 < Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 ∧ ∀ (g : Bool → Fin 4 → Bool), (Vibe.ReversibleSelfVeilingAgency.totalUtility4 fun w t ↦ g (Vibe.ReversibleSelfVeilingAgency.tide4 w 0) t) ≤ 80",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b6494634a64fe49f518489507bf5d06fe502f77316d5fdbc1b2411766aaba510"
     },
     {
       "name": "Vibe.RuleCensus.gen_rule_census_cells_eq",

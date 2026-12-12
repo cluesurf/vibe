@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,870` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,905` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3122,7 +3122,62 @@ private def manifest_HurwitzPrimeOrbitDecomposition : List Unit := [
   checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_anti_numerology_scope_and_hyperbolic_boundary)
 ]
 
-/-- Complete `1,870`-theorem manifest aggregator summing ALL `309` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ReversibleSelfVeilingAgency` (7 headline theorems). -/
+private def manifest_ReversibleSelfVeilingAgency : List Unit := [
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches),
+  checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence)
+]
+
+/-- `Vibe.RelationalExperienceGeometry` (7 headline theorems). -/
+private def manifest_RelationalExperienceGeometry : List Unit := [
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_d4_sixty_degree_motif_and_parity_split),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_cyclotomic_relative_phase_triplet_and_decoherence_collapse),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_a2_color_hexagon_modality_topology_and_binding_obstruction),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary)
+]
+
+/-- `Vibe.HigherConsciousnessIntegration` (7 headline theorems). -/
+private def manifest_HigherConsciousnessIntegration : List Unit := [
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_mub_six_phase_states_and_linear_decoherence),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_nested_observer_distinction_refinement_lattice),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence)
+]
+
+/-- `Vibe.NestedSelvesAndHierarchicalAgency` (7 headline theorems). -/
+private def manifest_NestedSelvesAndHierarchicalAgency : List Unit := [
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_tuned_seven_self_and_two_beat_return),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_synergistic_higher_self_and_carrier_replacement),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_directional_autonomy_vs_symmetric_binding_and_disclosure_nogo),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary)
+]
+
+/-- `Vibe.NetworksOfMindAndCapabilityDynamics` (7 headline theorems). -/
+private def manifest_NetworksOfMindAndCapabilityDynamics : List Unit := [
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_capability_transfer_and_teacher_vs_captor_asymmetry),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_five_community_graphs_and_finite_speed_opposition),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary)
+]
+
+/-- Complete `1,905`-theorem manifest aggregator summing ALL `314` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3432,4 +3487,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4SolitonLorentzAndTypicalityNoGo.length +
   manifest_CuspSurfaceResolventAndLorentzCone.length +
   manifest_D4YangMillsMeasureToGapProvenance.length +
-  manifest_HurwitzPrimeOrbitDecomposition.length
+  manifest_HurwitzPrimeOrbitDecomposition.length +
+  manifest_ReversibleSelfVeilingAgency.length +
+  manifest_RelationalExperienceGeometry.length +
+  manifest_HigherConsciousnessIntegration.length +
+  manifest_NestedSelvesAndHierarchicalAgency.length +
+  manifest_NetworksOfMindAndCapabilityDynamics.length

@@ -1,0 +1,1651 @@
+{
+  "all_checks_passed": true,
+  "architecture": "Architecture VI: Reversible Epistemic Partitioning",
+  "causal_test": {
+    "all_sweep_points_separated": true,
+    "baseline_action_match_fraction": 1.0,
+    "baseline_c": 0,
+    "baseline_live_entropy_bits": 3.0,
+    "baseline_sealed_entropy_bits": 3.0,
+    "legs": 6,
+    "live_flips_bold": 96,
+    "live_flips_cautious": 128,
+    "live_interventional_flex": 0.29166666666666663,
+    "live_interventional_flex_bold": 0.25,
+    "live_interventional_flex_cautious": 0.3333333333333333,
+    "multi_point_sweep": [
+      {
+        "baseline_action_match_fraction": 1.0,
+        "baseline_live_entropy_bits": 4.0,
+        "baseline_sealed_entropy_bits": 4.0,
+        "live_flips_bold": 128,
+        "live_flips_cautious": 160,
+        "live_interventional_flex": 0.375,
+        "live_interventional_flex_bold": 0.3333333333333333,
+        "live_interventional_flex_cautious": 0.4166666666666667,
+        "pre_decision_entropy_diff": 0.0,
+        "sealed_flips_bold": 0,
+        "sealed_flips_cautious": 0,
+        "sealed_interventional_flex": 0.0,
+        "sealed_interventional_flex_bold": 0.0,
+        "sealed_interventional_flex_cautious": 0.0,
+        "separation_verified": true,
+        "veil_h": 3,
+        "veil_m": 1
+      },
+      {
+        "baseline_action_match_fraction": 1.0,
+        "baseline_live_entropy_bits": 3.0,
+        "baseline_sealed_entropy_bits": 3.0,
+        "live_flips_bold": 96,
+        "live_flips_cautious": 128,
+        "live_interventional_flex": 0.29166666666666663,
+        "live_interventional_flex_bold": 0.25,
+        "live_interventional_flex_cautious": 0.3333333333333333,
+        "pre_decision_entropy_diff": 0.0,
+        "sealed_flips_bold": 0,
+        "sealed_flips_cautious": 0,
+        "sealed_interventional_flex": 0.0,
+        "sealed_interventional_flex_bold": 0.0,
+        "sealed_interventional_flex_cautious": 0.0,
+        "separation_verified": true,
+        "veil_h": 4,
+        "veil_m": 2
+      },
+      {
+        "baseline_action_match_fraction": 1.0,
+        "baseline_live_entropy_bits": 2.0,
+        "baseline_sealed_entropy_bits": 2.0,
+        "live_flips_bold": 64,
+        "live_flips_cautious": 96,
+        "live_interventional_flex": 0.20833333333333331,
+        "live_interventional_flex_bold": 0.16666666666666666,
+        "live_interventional_flex_cautious": 0.25,
+        "pre_decision_entropy_diff": 0.0,
+        "sealed_flips_bold": 0,
+        "sealed_flips_cautious": 0,
+        "sealed_interventional_flex": 0.0,
+        "sealed_interventional_flex_bold": 0.0,
+        "sealed_interventional_flex_cautious": 0.0,
+        "separation_verified": true,
+        "veil_h": 5,
+        "veil_m": 3
+      }
+    ],
+    "perturbed_c_bold": 1,
+    "perturbed_c_cautious": -1,
+    "pre_decision_entropy_diff": 0.0,
+    "sealed_flips_bold": 0,
+    "sealed_flips_cautious": 0,
+    "sealed_interventional_flex": 0.0,
+    "sealed_interventional_flex_bold": 0.0,
+    "sealed_interventional_flex_cautious": 0.0,
+    "separation_verified": true,
+    "total_decisions": 384,
+    "veil_h": 4,
+    "veil_m": 2,
+    "worlds_tested": 64
+  },
+  "crossing_sweep": {
+    "deep_veil": {
+      "entropy_bits": 4.0,
+      "expected_utility": 3.04,
+      "h": 3,
+      "m": 1,
+      "pareto_optimal": true,
+      "post_decision_unresolved_legs": 4
+    },
+    "deep_veil_higher_entropy_lower_utility": true,
+    "full_foresight": {
+      "entropy_bits": 0.0,
+      "expected_utility": 5.04,
+      "h": 6,
+      "m": 6,
+      "pareto_optimal": false,
+      "post_decision_unresolved_legs": 0
+    },
+    "full_has_zero_entropy": true,
+    "grid": [
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 0,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 0,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 2,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 3,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 4,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 5,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 6,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 1,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 1,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 2,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 3,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 4,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 5,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 6,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 2,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 2,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 2.98,
+        "h": 2,
+        "m": 2,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 3,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 4,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 5,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 6,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 3,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 3,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 2.92,
+        "h": 2,
+        "m": 3,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 3.48,
+        "h": 3,
+        "m": 3,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 4,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 5,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 6,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 2.86,
+        "h": 2,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 3.42,
+        "h": 3,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 3.98,
+        "h": 4,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 4.54,
+        "h": 5,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 4.54,
+        "h": 6,
+        "m": 4,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 1
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.8,
+        "h": 2,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 3.36,
+        "h": 3,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 3.92,
+        "h": 4,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 4.48,
+        "h": 5,
+        "m": 5,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 5.04,
+        "h": 6,
+        "m": 5,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 1.68,
+        "h": 0,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.24,
+        "h": 1,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 2.8,
+        "h": 2,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 3.36,
+        "h": 3,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 3.92,
+        "h": 4,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 4.48,
+        "h": 5,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 0.0,
+        "expected_utility": 5.04,
+        "h": 6,
+        "m": 6,
+        "pareto_optimal": false,
+        "post_decision_unresolved_legs": 0
+      }
+    ],
+    "last_moment": {
+      "entropy_bits": 1.0,
+      "expected_utility": 5.04,
+      "h": 6,
+      "m": 5,
+      "pareto_optimal": true,
+      "post_decision_unresolved_legs": 0
+    },
+    "last_moment_all_legs": {
+      "entropy_bits": 6.0,
+      "expected_utility": 5.04,
+      "name": "last_moment_all_legs",
+      "utility_gap_vs_full": 0.0
+    },
+    "last_moment_matches_full_utility_exact": true,
+    "legs": 6,
+    "pareto_frontier": [
+      {
+        "entropy_bits": 1.0,
+        "expected_utility": 5.04,
+        "h": 6,
+        "m": 5,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 0
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 4,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 5,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 2.0,
+        "expected_utility": 4.04,
+        "h": 6,
+        "m": 3,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 2
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 3,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 4,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 5,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 3.0,
+        "expected_utility": 3.54,
+        "h": 6,
+        "m": 2,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 3
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 2,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 3,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 4,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 5,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 4.0,
+        "expected_utility": 3.04,
+        "h": 6,
+        "m": 1,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 4
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 2,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 3,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 4,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 5,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      },
+      {
+        "entropy_bits": 5.0,
+        "expected_utility": 2.54,
+        "h": 6,
+        "m": 0,
+        "pareto_optimal": true,
+        "post_decision_unresolved_legs": 5
+      }
+    ],
+    "regimes_count": 32,
+    "total_crossings": 100352,
+    "veil_pairs_count": 49,
+    "worlds_per_regime": 64
+  },
+  "d4_swap_audit": {
+    "all_cyclotomic_involutions_exact": true,
+    "all_cyclotomic_local_epoch_norms_conserved": true,
+    "all_cyclotomic_local_epochs_bijective": true,
+    "all_cyclotomic_norms_conserved": true,
+    "all_cyclotomic_reunions_exact": true,
+    "all_d4_momentum_conserved": true,
+    "all_involutions_exact": true,
+    "all_local_epochs_bijective": true,
+    "all_reunions_exact": true,
+    "all_roots_norm_sq_two": true,
+    "d4_root_count": 24,
+    "erased_bits": 0,
+    "max_delta_norm_sq": 0,
+    "max_delta_sum": 0,
+    "max_local_epoch_delta_norm_sq": 0,
+    "partitions": [
+      {
+        "active_ports": 0,
+        "basket_ports": 24,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 1,
+        "basket_ports": 23,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 2,
+        "basket_ports": 22,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 3,
+        "basket_ports": 21,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 4,
+        "basket_ports": 20,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 5,
+        "basket_ports": 19,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 6,
+        "basket_ports": 18,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 7,
+        "basket_ports": 17,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 8,
+        "basket_ports": 16,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 9,
+        "basket_ports": 15,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 10,
+        "basket_ports": 14,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 11,
+        "basket_ports": 13,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 12,
+        "basket_ports": 12,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 13,
+        "basket_ports": 11,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 14,
+        "basket_ports": 10,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 15,
+        "basket_ports": 9,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 16,
+        "basket_ports": 8,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 17,
+        "basket_ports": 7,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 18,
+        "basket_ports": 6,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 19,
+        "basket_ports": 5,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 20,
+        "basket_ports": 4,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 21,
+        "basket_ports": 3,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 22,
+        "basket_ports": 2,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 23,
+        "basket_ports": 1,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      },
+      {
+        "active_ports": 24,
+        "basket_ports": 0,
+        "cyclotomic_involution_exact": true,
+        "cyclotomic_local_epoch_bijective": true,
+        "cyclotomic_local_epoch_norm_exact": true,
+        "cyclotomic_norm_exact": true,
+        "cyclotomic_reunion_exact": true,
+        "delta_d4_momentum": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "delta_norm_sq": 0,
+        "delta_sum": 0,
+        "erased_bits": 0,
+        "involution_exact": true,
+        "local_epoch_bijective": true,
+        "local_epoch_delta_norm_sq": 0,
+        "reunion_exact": true
+      }
+    ],
+    "partitions_tested": 25
+  },
+  "deterministic_zero_prng": true,
+  "evolution_sweep": {
+    "discovery_cost_regime": {
+      "compute_cost": 0.06,
+      "full_foresight_fitness": 2.88,
+      "global_optimum_fitness": 4.6899999999999995,
+      "global_optimum_h": 2,
+      "global_optimum_m": 2,
+      "interior_veil_beats_full": true,
+      "lambda": 0.65,
+      "local_peak_trap_exists": true,
+      "local_peak_traps": [
+        {
+          "coordinated_jump_gain": 0.4499999999999993,
+          "fitness": 4.24,
+          "h": 3,
+          "jump_target_fitness": 4.6899999999999995,
+          "jump_target_h": 2,
+          "jump_target_m": 2,
+          "m": 3,
+          "max_neighbor_fitness": 3.33,
+          "neighbor_margin": 0.9100000000000001
+        },
+        {
+          "coordinated_jump_gain": 1.0199999999999996,
+          "fitness": 3.67,
+          "h": 4,
+          "jump_target_fitness": 4.6899999999999995,
+          "jump_target_h": 2,
+          "jump_target_m": 2,
+          "m": 4,
+          "max_neighbor_fitness": 2.8200000000000003,
+          "neighbor_margin": 0.8499999999999996
+        },
+        {
+          "coordinated_jump_gain": 1.709999999999999,
+          "fitness": 2.9800000000000004,
+          "h": 5,
+          "jump_target_fitness": 4.6899999999999995,
+          "jump_target_h": 2,
+          "jump_target_m": 2,
+          "m": 5,
+          "max_neighbor_fitness": 2.1900000000000004,
+          "neighbor_margin": 0.79
+        }
+      ],
+      "mismatch_weight": 1.8,
+      "pure_outcome_dominance_verified": false
+    },
+    "grid_size": 7,
+    "parameter_sweep": [
+      {
+        "compute_cost": 0.0,
+        "full_foresight_fitness": 5.04,
+        "global_optimum_fitness": 5.04,
+        "global_optimum_h": 6,
+        "global_optimum_m": 6,
+        "interior_veil_beats_full": false,
+        "lambda": 0.0,
+        "local_peak_trap_exists": false,
+        "local_peak_traps": [],
+        "mismatch_weight": 0.0,
+        "pure_outcome_dominance_verified": true
+      },
+      {
+        "compute_cost": 0.06,
+        "full_foresight_fitness": 2.88,
+        "global_optimum_fitness": 5.79,
+        "global_optimum_h": 6,
+        "global_optimum_m": 0,
+        "interior_veil_beats_full": true,
+        "lambda": 0.65,
+        "local_peak_trap_exists": false,
+        "local_peak_traps": [],
+        "mismatch_weight": 0.0,
+        "pure_outcome_dominance_verified": false
+      },
+      {
+        "compute_cost": 0.06,
+        "full_foresight_fitness": 2.88,
+        "global_optimum_fitness": 4.6899999999999995,
+        "global_optimum_h": 2,
+        "global_optimum_m": 2,
+        "interior_veil_beats_full": true,
+        "lambda": 0.65,
+        "local_peak_trap_exists": true,
+        "local_peak_traps": [
+          {
+            "coordinated_jump_gain": 0.4499999999999993,
+            "fitness": 4.24,
+            "h": 3,
+            "jump_target_fitness": 4.6899999999999995,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 3,
+            "max_neighbor_fitness": 3.33,
+            "neighbor_margin": 0.9100000000000001
+          },
+          {
+            "coordinated_jump_gain": 1.0199999999999996,
+            "fitness": 3.67,
+            "h": 4,
+            "jump_target_fitness": 4.6899999999999995,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 4,
+            "max_neighbor_fitness": 2.8200000000000003,
+            "neighbor_margin": 0.8499999999999996
+          },
+          {
+            "coordinated_jump_gain": 1.709999999999999,
+            "fitness": 2.9800000000000004,
+            "h": 5,
+            "jump_target_fitness": 4.6899999999999995,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 5,
+            "max_neighbor_fitness": 2.1900000000000004,
+            "neighbor_margin": 0.79
+          }
+        ],
+        "mismatch_weight": 1.8,
+        "pure_outcome_dominance_verified": false
+      },
+      {
+        "compute_cost": 0.06,
+        "full_foresight_fitness": 2.88,
+        "global_optimum_fitness": 6.34,
+        "global_optimum_h": 2,
+        "global_optimum_m": 2,
+        "interior_veil_beats_full": true,
+        "lambda": 1.2,
+        "local_peak_trap_exists": true,
+        "local_peak_traps": [
+          {
+            "coordinated_jump_gain": 1.0,
+            "fitness": 5.34,
+            "h": 3,
+            "jump_target_fitness": 6.34,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 3,
+            "max_neighbor_fitness": 4.9799999999999995,
+            "neighbor_margin": 0.3600000000000003
+          },
+          {
+            "coordinated_jump_gain": 2.12,
+            "fitness": 4.22,
+            "h": 4,
+            "jump_target_fitness": 6.34,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 4,
+            "max_neighbor_fitness": 3.92,
+            "neighbor_margin": 0.2999999999999998
+          },
+          {
+            "coordinated_jump_gain": 3.3599999999999994,
+            "fitness": 2.9800000000000004,
+            "h": 5,
+            "jump_target_fitness": 6.34,
+            "jump_target_h": 2,
+            "jump_target_m": 2,
+            "m": 5,
+            "max_neighbor_fitness": 2.74,
+            "neighbor_margin": 0.2400000000000002
+          }
+        ],
+        "mismatch_weight": 1.8,
+        "pure_outcome_dominance_verified": false
+      }
+    ],
+    "pure_outcome": {
+      "compute_cost": 0.0,
+      "full_foresight_fitness": 5.04,
+      "global_optimum_fitness": 5.04,
+      "global_optimum_h": 6,
+      "global_optimum_m": 6,
+      "interior_veil_beats_full": false,
+      "lambda": 0.0,
+      "local_peak_trap_exists": false,
+      "local_peak_traps": [],
+      "mismatch_weight": 0.0,
+      "pure_outcome_dominance_verified": true
+    }
+  },
+  "latency_veil_audit": {
+    "all_branch_counts_strictly_growing": true,
+    "all_latency_veils_hold": true,
+    "branch_depths_tested": 6,
+    "depth_witnesses": [
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 1,
+        "latency_veil_holds": true,
+        "round_trip_latency": 2,
+        "t_decision": 1,
+        "t_epoch": 8
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 2,
+        "latency_veil_holds": true,
+        "round_trip_latency": 4,
+        "t_decision": 3,
+        "t_epoch": 12
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 3,
+        "latency_veil_holds": true,
+        "round_trip_latency": 6,
+        "t_decision": 5,
+        "t_epoch": 16
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 4,
+        "latency_veil_holds": true,
+        "round_trip_latency": 8,
+        "t_decision": 7,
+        "t_epoch": 20
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 5,
+        "latency_veil_holds": true,
+        "round_trip_latency": 10,
+        "t_decision": 9,
+        "t_epoch": 24
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 6,
+        "latency_veil_holds": true,
+        "round_trip_latency": 12,
+        "t_decision": 11,
+        "t_epoch": 28
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 7,
+        "latency_veil_holds": true,
+        "round_trip_latency": 14,
+        "t_decision": 13,
+        "t_epoch": 32
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 8,
+        "latency_veil_holds": true,
+        "round_trip_latency": 16,
+        "t_decision": 15,
+        "t_epoch": 36
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 9,
+        "latency_veil_holds": true,
+        "round_trip_latency": 18,
+        "t_decision": 17,
+        "t_epoch": 40
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 10,
+        "latency_veil_holds": true,
+        "round_trip_latency": 20,
+        "t_decision": 19,
+        "t_epoch": 44
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 11,
+        "latency_veil_holds": true,
+        "round_trip_latency": 22,
+        "t_decision": 21,
+        "t_epoch": 48
+      },
+      {
+        "blocks_pre_decision": true,
+        "completes_inside_epoch": true,
+        "d_ret": 12,
+        "latency_veil_holds": true,
+        "round_trip_latency": 24,
+        "t_decision": 23,
+        "t_epoch": 52
+      }
+    ],
+    "depths_tested": 12,
+    "hyperbolic_branches": [
+      {
+        "branch_floor": 18,
+        "depth": 1,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 324,
+        "depth": 2,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 5832,
+        "depth": 3,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 104976,
+        "depth": 4,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 1889568,
+        "depth": 5,
+        "strictly_growing": true
+      },
+      {
+        "branch_floor": 34012224,
+        "depth": 6,
+        "strictly_growing": true
+      }
+    ],
+    "max_branch_floor_d6": 34012224,
+    "round_trip_strictly_monotone": true,
+    "v_lr_cells_per_beat": 1
+  },
+  "mode": "full",
+  "openness_and_character_audit": {
+    "boundary_collapse_verified": true,
+    "disposition_fidelity_fraction": 1.0,
+    "dispositions_tested": 3,
+    "distinct_disposition_pairs_separated": 3,
+    "hidden_histories_tested": 64,
+    "history_dependence_flips": 0,
+    "hyper_predictive_openness_f": 0.00891,
+    "interior_peak_strictly_dominates": true,
+    "peak_openness_f": 0.6904125,
+    "peak_regime_name": "veiled_interior_peak",
+    "primitive_openness_f": 0.00891,
+    "ratio_peak_over_hyper_predictive": 77.48737373737374,
+    "ratio_peak_over_primitive": 77.48737373737374,
+    "regimes": [
+      {
+        "a_pct": 20,
+        "c_pct": 5,
+        "name": "primitive_low_reasoning",
+        "openness_f": 0.00891,
+        "s_pct": 90,
+        "scaled_product": 891000,
+        "u_pct": 99
+      },
+      {
+        "a_pct": 45,
+        "c_pct": 25,
+        "name": "early_reactive",
+        "openness_f": 0.0961875,
+        "s_pct": 90,
+        "scaled_product": 9618750,
+        "u_pct": 95
+      },
+      {
+        "a_pct": 75,
+        "c_pct": 65,
+        "name": "moderate_deliberative",
+        "openness_f": 0.351,
+        "s_pct": 90,
+        "scaled_product": 35100000,
+        "u_pct": 80
+      },
+      {
+        "a_pct": 95,
+        "c_pct": 90,
+        "name": "veiled_interior_peak",
+        "openness_f": 0.6904125,
+        "s_pct": 95,
+        "scaled_product": 69041250,
+        "u_pct": 85
+      },
+      {
+        "a_pct": 98,
+        "c_pct": 98,
+        "name": "high_foresight_low_uncertainty",
+        "openness_f": 0.129654,
+        "s_pct": 90,
+        "scaled_product": 12965400,
+        "u_pct": 15
+      },
+      {
+        "a_pct": 99,
+        "c_pct": 100,
+        "name": "hyper_predictive_omniscient",
+        "openness_f": 0.00891,
+        "s_pct": 90,
+        "scaled_product": 891000,
+        "u_pct": 1
+      }
+    ],
+    "regimes_count": 6,
+    "zero_memory_character_persists": true
+  },
+  "sha256_hex": "6d13a2da39eb4b1b7541c444bab054e97f0df5d8c46445d59267a8b6326c638d"
+}

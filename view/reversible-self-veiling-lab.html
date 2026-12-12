@@ -1,0 +1,1508 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Architecture VI: 24-Port D4 Reversible Self-Veiling Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-violet { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    button.active-emerald { background: #065f46; border-color: var(--emerald-solid); color: #ecfdf5; }
+    button.active-blue { background: #1e3a8a; border-color: var(--blue-solid); color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: var(--rose-solid); color: #fff1f2; }
+
+    .sliders {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    @media (max-width: 820px) {
+      .sliders { grid-template-columns: 1fr; }
+    }
+    .slider-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .slider-head strong {
+      color: var(--heading);
+      font-weight: 600;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: #a78bfa;
+      cursor: pointer;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .metric-val-violet { color: var(--violet); }
+    .metric-val-emerald { color: var(--emerald); }
+    .metric-val-blue { color: var(--blue); }
+    .metric-val-rose { color: var(--rose); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 920px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .card-meta {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    canvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: var(--bg);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    .readout {
+      padding: 10px 12px;
+      border-radius: 4px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: var(--text);
+    }
+    .legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .swatch {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      margin-right: 5px;
+      vertical-align: -1px;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    th, td {
+      text-align: left;
+      padding: 6px 8px;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .tag-fork { color: var(--violet); font-weight: 600; }
+    .tag-lock { color: var(--muted); }
+    .tag-open { color: var(--emerald); font-weight: 600; }
+
+    footer {
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      line-height: 1.55;
+      color: var(--muted);
+    }
+    footer strong { color: var(--heading); }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Architecture VI: 24-Port D&#8324; Reversible Self-Veiling Lab</h1>
+        <p class="sub">Unitary swap-register partitioning (S_veil&#178; = I) with live-steering causal tests and the competence-mystery frontier</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet" id="badgePartition">Active Shell: 3 / 24</span>
+        <span class="badge badge-emerald" id="badgeReversibility">S_veil&#178; = I · 0 Erased</span>
+        <span class="badge badge-blue" id="badgeWorld">Chart 24 · World w = 38</span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="btnSwap" class="active-violet">Apply S_veil / Un-veil Reunion</button>
+      <button id="btnModeLive" class="active-emerald">Live Steering</button>
+      <button id="btnModeSealed">Sealed Playback</button>
+      <button id="btnPerturb">Perturb Value Weight c -&gt; c'</button>
+      <button id="btnPresetZeroCost">Zero-Cost Point (5, 6)</button>
+      <button id="btnPresetDeepVeil">Deep Veil (0, 1)</button>
+      <button id="btnPresetFull">Full Access (6, 6)</button>
+      <button id="btnNextWorld">Next World (+11 mod 64)</button>
+    </div>
+
+    <div class="sliders">
+      <div class="slider-item">
+        <div class="slider-head">
+          <span>Memory Retained m (Suffix / Last-Moment)</span>
+          <strong id="labelMemory">m = 1 / 6</strong>
+        </div>
+        <input id="sliderMemory" type="range" min="0" max="6" step="1" value="1" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-head">
+          <span>Planning Horizon h (Counterfactual Depth)</span>
+          <strong id="labelHorizon">h = 2 / 6</strong>
+        </div>
+        <input id="sliderHorizon" type="range" min="0" max="6" step="1" value="2" />
+      </div>
+      <div class="slider-item">
+        <div class="slider-head">
+          <span>Discovery Weight &#955; (Fitness Bonus per Bit)</span>
+          <strong id="labelLambda">&#955; = 0.35</strong>
+        </div>
+        <input id="sliderLambda" type="range" min="0" max="2.0" step="0.05" value="0.35" />
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-label">Controller Mode</span>
+        <span class="metric-val metric-val-violet" id="metricMode">Veiled · Live Steering</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Pre-Decision H(A | M_local)</span>
+        <span class="metric-val metric-val-emerald" id="metricEntropy">0.000 bits</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Outcome Score</span>
+        <span class="metric-val metric-val-blue" id="metricScore">0.000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Causal Sensitivity (Flex)</span>
+        <span class="metric-val metric-val-rose" id="metricFlex">0.000 / 6</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">&#8467;&#178; Norm Residual &#916;&#8214;&#968;&#8214;&#178;</span>
+        <span class="metric-val metric-val-emerald" id="metricNormDelta">0.00e+0</span>
+      </div>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">1. 24-Port D&#8324; Swap Register (S_veil&#178; = I)</span>
+          <span class="card-meta">12 antipodal D&#8324; root pairs · exact involution</span>
+        </div>
+        <canvas id="canvasPorts" width="560" height="340"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#a78bfa"></i>Local Memory Port</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>Local Horizon Port</span>
+          <span><i class="swatch" style="background:#34d399"></i>Bulk Basket Archive</span>
+          <span><i class="swatch" style="background:#3f3f46"></i>Unassigned / Empty Slot</span>
+        </div>
+        <div class="readout" id="swapReadout">Swap register initialized.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">2. Causal Interventional Test (6-Leg Trajectory)</span>
+          <span class="card-meta">64 deterministic schedules · hold past fixed, perturb c -&gt; c'</span>
+        </div>
+        <canvas id="canvasCausal" width="560" height="190"></canvas>
+        <div class="readout" id="causalSummary">Causal comparison ready.</div>
+        <table>
+          <thead>
+            <tr>
+              <th>Leg</th>
+              <th>Signal</th>
+              <th>Baseline</th>
+              <th>Active</th>
+              <th>H_pre</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody id="causalTableBody"></tbody>
+        </table>
+      </section>
+    </div>
+
+    <div class="grid-2">
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">3A. Competence-Mystery Pareto Frontier (49 Policies)</span>
+          <span class="card-meta">Exact 64-world exhaustive average (3,136 runs)</span>
+        </div>
+        <canvas id="canvasFrontier" width="560" height="330"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#34d399"></i>Zero-Cost Last-Moment (5, 6)</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>Full Access (6, 6)</span>
+          <span><i class="swatch" style="background:#a78bfa"></i>Current (m, h)</span>
+          <span><i class="swatch" style="background:#fb7185"></i>Deep Veil (0, 1)</span>
+        </div>
+        <div class="readout" id="frontierReadout">Computing Pareto frontier.</div>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <span class="card-title">3B. Evolutionary Fitness Landscape F(m, h) = E[U] + &#955; E[H]</span>
+          <span class="card-meta">7 x 7 grid · 1-step lineage from (6, 6) and (0, 0)</span>
+        </div>
+        <canvas id="canvasHeatmap" width="560" height="330"></canvas>
+        <div class="legend">
+          <span><i class="swatch" style="background:#34d399"></i>Global Peak (star)</span>
+          <span><i class="swatch" style="background:#f4f4f5"></i>Lineage from (6, 6)</span>
+          <span><i class="swatch" style="background:#60a5fa"></i>Lineage from (0, 0)</span>
+          <span><i class="swatch" style="background:#fb7185"></i>Local Peak Trap</span>
+        </div>
+        <div class="readout" id="evoReadout">Computing evolutionary landscape.</div>
+      </section>
+    </div>
+
+    <footer>
+      <strong>Scope Boundary:</strong> This playground models functional two-level agency inside strictly deterministic, reversible dynamics (zero randomness, zero bit erasure, conserved &#8467;&#178; register norm over 24 D&#8324; ports). It demonstrates how pre-decision uncertainty, zero-cost last-moment timing, and causal interventional sensitivity operate without breaking unitarity. It does not derive libertarian indeterminism, subjective experience (AxiomE), or personal continuity between veiled and reunited registers, which remain open.
+    </footer>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    var N_LEGS = 6;
+    var ACTION_NAMES = ['Port', 'Ahead', 'Starboard'];
+    var TIDE_NAMES = ['Ebb', 'Flood'];
+    var CHART_ID = 24;
+    var BASELINE_CARE = 4;
+    var PERTURBED_CARE = 10;
+
+    // 24 exact D4 root vectors (+/- e_i +/- e_j, norm^2 = 2), paired antipodally (p, p + 12).
+    var D4_ROOTS = [
+      [1, 1, 0, 0], [1, -1, 0, 0], [1, 0, 1, 0], [1, 0, -1, 0],
+      [1, 0, 0, 1], [1, 0, 0, -1], [0, 1, 1, 0], [0, 1, -1, 0],
+      [0, 1, 0, 1], [0, 1, 0, -1], [0, 0, 1, 1], [0, 0, 1, -1],
+      [-1, -1, 0, 0], [-1, 1, 0, 0], [-1, 0, -1, 0], [-1, 0, 1, 0],
+      [-1, 0, 0, -1], [-1, 0, 0, 1], [0, -1, -1, 0], [0, -1, 1, 0],
+      [0, -1, 0, -1], [0, -1, 0, 1], [0, 0, -1, -1], [0, 0, -1, 1]
+    ];
+
+    function mix32(n) {
+      n = Math.imul(n ^ (n >>> 16), 0x7feb352d);
+      n = Math.imul(n ^ (n >>> 15), 0x846ca68b);
+      return (n ^ (n >>> 16)) >>> 0;
+    }
+
+    function bitAt(w, t) {
+      return (w >> t) & 1;
+    }
+
+    function nextFork(fork, act) {
+      return 3 * fork + act + 1;
+    }
+
+    // Suffix memory mask: retains the last m tide readings (early = false) so m=5 hides leg 0
+    // until the exact moment of decision (zero-cost last-moment timing).
+    function suffixMask(m) {
+      if (m <= 0) return 0;
+      if (m >= N_LEGS) return 63;
+      return 64 - (1 << (N_LEGS - m));
+    }
+
+    function meritTenths(pair, care) {
+      return pair[0] * (10 - care) + pair[1] * care;
+    }
+
+    function pickBest(q) {
+      if (q[1] >= q[0] && q[1] >= q[2]) return 1;
+      if (q[0] >= q[2]) return 0;
+      return 2;
+    }
+
+    function forkOutcome(chart, fork, tide, act) {
+      var k = mix32(Math.imul(chart, 1234577) + 6 * fork + 3 * tide + act);
+      return [(k % 3) - 1, (Math.floor(k / 3) % 3) - 1];
+    }
+
+    // Reversible controlled SWAP on 6 bit pairs (S_veil^2 = I on binary register).
+    function swapBits(localReg, basketReg, knownMask) {
+      var sw = (localReg ^ basketReg) & (~knownMask & 63);
+      return [localReg ^ sw, basketReg ^ sw];
+    }
+
+    function observeWorld(w, knownMask) {
+      var pair = swapBits(w, 0, knownMask);
+      return { known: knownMask, visible: pair[0] };
+    }
+
+    function planStep(chart, fork, t, info, h, care) {
+      var known = info.known;
+      var visible = info.visible;
+      var b = bitAt(visible, t);
+      var pay = [
+        forkOutcome(chart, fork, b, 0),
+        forkOutcome(chart, fork, b, 1),
+        forkOutcome(chart, fork, b, 2)
+      ];
+      if (h === 0) {
+        return { pay: pay, q: [0, 0, 0], act: 1, nodes: 0 };
+      }
+      var nodes = 0;
+      function bestVal(i, j, d, sig) {
+        var hi = -1e9;
+        for (var a = 0; a < 3; a++) {
+          nodes += 1;
+          var u = meritTenths(forkOutcome(chart, i, sig, a), care) + laterVal(nextFork(i, a), j + 1, d - 1);
+          if (u > hi) hi = u;
+        }
+        return hi;
+      }
+      function laterVal(i, j, d) {
+        if (d <= 0 || j >= N_LEGS) return 0;
+        if (bitAt(known, j)) return bestVal(i, j, d, bitAt(visible, j));
+        return (bestVal(i, j, d, 0) + bestVal(i, j, d, 1)) * 0.5;
+      }
+      var q = [0, 0, 0];
+      for (var a = 0; a < 3; a++) {
+        nodes += 1;
+        q[a] = meritTenths(pay[a], care) + laterVal(nextFork(fork, a), t + 1, h - 1);
+      }
+      return { pay: pay, q: q, act: pickBest(q), nodes: nodes };
+    }
+
+    function runCrossing(chart, m, h, care, w, interveneLeg, interveneCare) {
+      var fork = 0;
+      var selfSum = 0;
+      var otherSum = 0;
+      var rows = [];
+      var baseMask = suffixMask(m);
+      for (var t = 0; t < N_LEGS; t++) {
+        var known = baseMask | ((1 << t) - 1);
+        var after = known | (1 << t);
+        var activeCare = (interveneLeg === t) ? interveneCare : care;
+        var p = planStep(chart, fork, t, observeWorld(w, after), h, activeCare);
+        var alt = bitAt(known, t)
+          ? p
+          : planStep(chart, fork, t, observeWorld(w ^ (1 << t), after), h, activeCare);
+        var act = p.act;
+        var b = bitAt(w, t);
+        var payPair = p.pay[act];
+        selfSum += payPair[0];
+        otherSum += payPair[1];
+        rows.push({
+          t: t,
+          fork: fork,
+          b: b,
+          act: act,
+          known: known,
+          after: after,
+          unc: alt.act !== act ? 1 : 0,
+          altAct: alt.act,
+          x: payPair[0],
+          y: payPair[1],
+          nodes: p.nodes
+        });
+        fork = nextFork(fork, act);
+      }
+      return {
+        self: selfSum,
+        other: otherSum,
+        scoreAtBaseline: meritTenths([selfSum, otherSum], care) / 10,
+        rows: rows
+      };
+    }
+
+    function runSealedPlayback(chart, care, w, tape) {
+      var fork = 0;
+      var selfSum = 0;
+      var otherSum = 0;
+      var rows = [];
+      for (var t = 0; t < N_LEGS; t++) {
+        var b = bitAt(w, t);
+        var act = tape[t];
+        var payPair = forkOutcome(chart, fork, b, act);
+        selfSum += payPair[0];
+        otherSum += payPair[1];
+        rows.push({ t: t, fork: fork, b: b, act: act, x: payPair[0], y: payPair[1] });
+        fork = nextFork(fork, act);
+      }
+      return {
+        self: selfSum,
+        other: otherSum,
+        scoreAtBaseline: meritTenths([selfSum, otherSum], care) / 10,
+        rows: rows
+      };
+    }
+
+    function computeWorldMetrics(chart, m, h, care, w) {
+      var run = runCrossing(chart, m, h, care, w, -1, care);
+      var bits = 0;
+      var flex = 0;
+      var work = 0;
+      for (var i = 0; i < run.rows.length; i++) {
+        var r = run.rows[i];
+        bits += r.unc;
+        work += r.nodes;
+        var a0 = planStep(chart, r.fork, r.t, observeWorld(w, r.after), h, 0).act;
+        var a10 = planStep(chart, r.fork, r.t, observeWorld(w, r.after), h, 10).act;
+        if (a0 !== a10) flex += 1;
+      }
+      return {
+        bits: bits,
+        flex: flex,
+        work: work,
+        score: run.scoreAtBaseline,
+        run: run
+      };
+    }
+
+    function sweepAllPolicies(chart, care) {
+      var grid = [];
+      for (var m = 0; m <= N_LEGS; m++) {
+        for (var h = 0; h <= N_LEGS; h++) {
+          var bitsSum = 0;
+          var flexSum = 0;
+          var scoreSum = 0;
+          var workSum = 0;
+          for (var w = 0; w < 64; w++) {
+            var r = computeWorldMetrics(chart, m, h, care, w);
+            bitsSum += r.bits;
+            flexSum += r.flex;
+            scoreSum += r.score;
+            workSum += r.work;
+          }
+          grid.push({
+            m: m,
+            h: h,
+            bits: bitsSum / 64,
+            flex: flexSum / 64,
+            score: scoreSum / 64,
+            work: workSum / 64,
+            loss: 0
+          });
+        }
+      }
+      var fullScore = grid[48].score;
+      for (var idx = 0; idx < grid.length; idx++) {
+        grid[idx].loss = Math.max(0, fullScore - grid[idx].score);
+      }
+      return grid;
+    }
+
+    function rankPolicies(grid, lambdaVal) {
+      var ranked = [];
+      for (var i = 0; i < grid.length; i++) {
+        var g = grid[i];
+        ranked.push({
+          m: g.m,
+          h: g.h,
+          bits: g.bits,
+          flex: g.flex,
+          score: g.score,
+          work: g.work,
+          loss: g.loss,
+          fitness: g.score + lambdaVal * g.bits
+        });
+      }
+      ranked.sort(function (a, b) {
+        var diff = Math.round((b.fitness - a.fitness) * 1e9);
+        if (diff !== 0) return diff;
+        if (b.m !== a.m) return b.m - a.m;
+        return b.h - a.h;
+      });
+      return ranked;
+    }
+
+    function traceLineage(ranked, startM, startH) {
+      var byKey = {};
+      for (var i = 0; i < ranked.length; i++) {
+        byKey[ranked[i].m + ',' + ranked[i].h] = ranked[i];
+      }
+      var path = [byKey[startM + ',' + startH]];
+      for (var step = 0; step < 49; step++) {
+        var cur = path[path.length - 1];
+        var bestNext = null;
+        for (var j = 0; j < ranked.length; j++) {
+          var cand = ranked[j];
+          var manhattan = Math.abs(cur.m - cand.m) + Math.abs(cur.h - cand.h);
+          if (manhattan === 1 && cand.fitness > cur.fitness + 1e-9) {
+            bestNext = cand;
+            break;
+          }
+        }
+        if (!bestNext) break;
+        path.push(bestNext);
+      }
+      return path;
+    }
+
+    // 24-Port D4 Swap Register Engine (exact integer-scaled rational amplitudes, S_veil^2 = I).
+    // Ports 0..5: Forecast Memory slots; Ports 6..11: Planning Horizon slots;
+    // Ports 12..17: Bulk Basket Forecast mirrors; Ports 18..23: Bulk Basket Horizon mirrors.
+    function makeInitialD4Register(w) {
+      var re = new Int32Array(24);
+      var im = new Int32Array(24);
+      for (var t = 0; t < 6; t++) {
+        var b = bitAt(w, t);
+        re[t] = b ? 3 : 4;
+        im[t] = b ? 4 : -3;
+        re[t + 12] = 0;
+        im[t + 12] = 0;
+      }
+      for (var d = 0; d < 6; d++) {
+        re[6 + d] = 4;
+        im[6 + d] = 3;
+        re[18 + d] = 0;
+        im[18 + d] = 0;
+      }
+      return { re: re, im: im, normSqUnits: 12 * 25 };
+    }
+
+    function computeSwapMask24(m, h) {
+      var swapPairs = [];
+      var memMask = suffixMask(m);
+      for (var t = 0; t < 6; t++) {
+        if (!bitAt(memMask, t)) swapPairs.push(t);
+      }
+      for (var d = 0; d < 6; d++) {
+        if (d >= h) swapPairs.push(6 + d);
+      }
+      return swapPairs;
+    }
+
+    function applyD4SwapInvolution(reg, swapPairs) {
+      var re = new Int32Array(reg.re);
+      var im = new Int32Array(reg.im);
+      for (var i = 0; i < swapPairs.length; i++) {
+        var p = swapPairs[i];
+        var q = p + 12;
+        var tmpRe = re[p];
+        var tmpIm = im[p];
+        re[p] = re[q];
+        im[p] = im[q];
+        re[q] = tmpRe;
+        im[q] = tmpIm;
+      }
+      return { re: re, im: im, normSqUnits: reg.normSqUnits };
+    }
+
+    function registerNormSqUnits(reg) {
+      var sum = 0;
+      for (var p = 0; p < 24; p++) {
+        sum += reg.re[p] * reg.re[p] + reg.im[p] * reg.im[p];
+      }
+      return sum;
+    }
+
+    function registersIdentical(a, b) {
+      for (var p = 0; p < 24; p++) {
+        if (a.re[p] !== b.re[p] || a.im[p] !== b.im[p]) return false;
+      }
+      return true;
+    }
+
+    // Application state (100% deterministic)
+    var SWEEP_GRID = sweepAllPolicies(CHART_ID, BASELINE_CARE);
+    var state = {
+      veiled: true,
+      mode: 'live',
+      perturbed: false,
+      memory: 1,
+      horizon: 2,
+      lambda: 0.35,
+      world: 38,
+      swapCount: 1
+    };
+
+    function el(id) {
+      if (typeof document === 'undefined' || !document || typeof document.getElementById !== 'function') {
+        return null;
+      }
+      return document.getElementById(id);
+    }
+
+    function setText(id, text) {
+      var node = el(id);
+      if (node) node.textContent = text;
+    }
+
+    function setClass(id, cls) {
+      var node = el(id);
+      if (node) node.className = cls;
+    }
+
+    function safeCtx(canvasId) {
+      var c = el(canvasId);
+      if (!c || typeof c.getContext !== 'function') return null;
+      var ctx = c.getContext('2d');
+      if (!ctx) return null;
+      return { canvas: c, ctx: ctx, w: c.width || 560, h: c.height || 320 };
+    }
+
+    function drawPortsCanvas(effM, effH, swapPairs, regNow) {
+      var pack = safeCtx('canvasPorts');
+      if (!pack) return;
+      var ctx = pack.ctx;
+      var W = pack.w;
+      var H = pack.h;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+      if (typeof ctx.beginPath !== 'function') return;
+
+      var swapSet = {};
+      for (var s = 0; s < swapPairs.length; s++) swapSet[swapPairs[s]] = true;
+
+      var cxL = W * 0.28;
+      var cxR = W * 0.72;
+      var cy = H * 0.54;
+      var rad = Math.min(W * 0.18, H * 0.34);
+
+      // Section headers
+      if (typeof ctx.fillText === 'function') {
+        ctx.font = '600 12px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#a78bfa';
+        ctx.fillText('ACTIVE LOCAL SHELL (Ports 0..11)', cxL, 26);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('BULK BASKET (Ports 12..23)', cxR, 26);
+      }
+
+      // Draw crisp rings
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(cxL, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cxR, cy, rad, 0, Math.PI * 2);
+      ctx.stroke();
+
+      var posL = [];
+      var posR = [];
+      for (var p = 0; p < 12; p++) {
+        var ang = -Math.PI * 0.5 + (p / 12) * Math.PI * 2;
+        posL.push([cxL + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]);
+        posR.push([cxR + Math.cos(ang) * rad, cy + Math.sin(ang) * rad]);
+      }
+
+      // Swap chords connecting swapped antipodal D4 pairs
+      for (var p2 = 0; p2 < 12; p2++) {
+        if (state.veiled && swapSet[p2]) {
+          ctx.strokeStyle = p2 < 6 ? '#34d399' : '#60a5fa';
+          ctx.lineWidth = 1.25;
+          ctx.beginPath();
+          ctx.moveTo(posL[p2][0], posL[p2][1]);
+          ctx.lineTo(posR[p2][0], posR[p2][1]);
+          ctx.stroke();
+        }
+      }
+
+      // Draw 24 port nodes
+      for (var p3 = 0; p3 < 12; p3++) {
+        var localOccupied = (regNow.re[p3] !== 0 || regNow.im[p3] !== 0);
+        var basketOccupied = (regNow.re[p3 + 12] !== 0 || regNow.im[p3 + 12] !== 0);
+
+        // Local shell port p3
+        ctx.beginPath();
+        ctx.arc(posL[p3][0], posL[p3][1], 11, 0, Math.PI * 2);
+        ctx.fillStyle = localOccupied ? (p3 < 6 ? '#a78bfa' : '#60a5fa') : '#18181b';
+        ctx.fill();
+        ctx.strokeStyle = localOccupied ? '#f4f4f5' : '#52525b';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Bulk basket port p3 + 12
+        ctx.beginPath();
+        ctx.arc(posR[p3][0], posR[p3][1], 11, 0, Math.PI * 2);
+        ctx.fillStyle = basketOccupied ? '#34d399' : '#18181b';
+        ctx.fill();
+        ctx.strokeStyle = basketOccupied ? '#f4f4f5' : '#3f3f46';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (typeof ctx.fillText === 'function') {
+          ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.textAlign = 'center';
+          ctx.fillStyle = localOccupied ? '#09090b' : '#71717a';
+          ctx.fillText(p3 < 6 ? 'M' + (p3 + 1) : 'H' + (p3 - 5), posL[p3][0], posL[p3][1] + 3.5);
+          ctx.fillStyle = basketOccupied ? '#09090b' : '#52525b';
+          ctx.fillText(p3 < 6 ? 'B' + (p3 + 1) : 'K' + (p3 - 5), posR[p3][0], posR[p3][1] + 3.5);
+        }
+      }
+
+      // Center summary inside each ring
+      if (typeof ctx.fillText === 'function') {
+        ctx.textAlign = 'center';
+        ctx.font = '600 16px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#f4f4f5';
+        ctx.fillText((effM + effH) + ' active', cxL, cy - 2);
+        ctx.fillStyle = '#34d399';
+        ctx.fillText((12 - effM - effH) + ' sealed', cxR, cy - 2);
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('m=' + effM + ', h=' + effH, cxL, cy + 16);
+        ctx.fillText('S_veil^2 = I', cxR, cy + 16);
+      }
+    }
+
+    function drawCausalCanvas(baseRun, activeRun, divergeMask, targetLeg) {
+      var pack = safeCtx('canvasCausal');
+      if (!pack) return;
+      var ctx = pack.ctx;
+      var W = pack.w;
+      var H = pack.h;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+      if (typeof ctx.beginPath !== 'function') return;
+
+      var padL = 52;
+      var padR = 24;
+      var stepX = (W - padL - padR) / 5;
+      var yBase = H * 0.34;
+      var yAct = H * 0.72;
+
+      if (typeof ctx.fillText === 'function') {
+        ctx.font = '600 11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.fillText('BASE', 10, yBase + 4);
+        ctx.fillStyle = state.mode === 'live' ? '#34d399' : '#60a5fa';
+        ctx.fillText(state.mode === 'live' ? 'LIVE' : 'TAPE', 10, yAct + 4);
+      }
+
+      // Draw baseline and active 6-leg tracks
+      for (var t = 0; t < N_LEGS; t++) {
+        var x = padL + t * stepX;
+        var yOffB = (baseRun.rows[t].act - 1) * 16;
+        var yOffA = (activeRun.rows[t].act - 1) * 16;
+
+        if (t < N_LEGS - 1) {
+          var nx = padL + (t + 1) * stepX;
+          var nyOffB = (baseRun.rows[t + 1].act - 1) * 16;
+          var nyOffA = (activeRun.rows[t + 1].act - 1) * 16;
+
+          ctx.strokeStyle = '#52525b';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x, yBase + yOffB);
+          ctx.lineTo(nx, yBase + nyOffB);
+          ctx.stroke();
+
+          ctx.strokeStyle = divergeMask[t] || divergeMask[t + 1] ? '#a78bfa' : '#34d399';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          ctx.moveTo(x, yAct + yOffA);
+          ctx.lineTo(nx, yAct + nyOffA);
+          ctx.stroke();
+        }
+
+        // Baseline node
+        ctx.beginPath();
+        ctx.arc(x, yBase + yOffB, 7, 0, Math.PI * 2);
+        ctx.fillStyle = '#27272a';
+        ctx.fill();
+        ctx.strokeStyle = '#a1a1aa';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        // Active node
+        ctx.beginPath();
+        ctx.arc(x, yAct + yOffA, 8, 0, Math.PI * 2);
+        ctx.fillStyle = divergeMask[t] ? '#fb7185' : (t === targetLeg && state.perturbed ? '#a78bfa' : '#34d399');
+        ctx.fill();
+        ctx.strokeStyle = '#f4f4f5';
+        ctx.lineWidth = 1.5;
+        ctx.stroke();
+
+        if (typeof ctx.fillText === 'function') {
+          ctx.textAlign = 'center';
+          ctx.font = '10px ui-monospace, SFMono-Regular, Menlo, monospace';
+          ctx.fillStyle = '#a1a1aa';
+          ctx.fillText('L' + (t + 1), x, 18);
+          ctx.fillStyle = '#f4f4f5';
+          ctx.fillText(ACTION_NAMES[activeRun.rows[t].act].charAt(0), x, yAct + yOffA + 3.5);
+        }
+      }
+    }
+
+    function drawFrontierCanvas(effM, effH) {
+      var pack = safeCtx('canvasFrontier');
+      if (!pack) return;
+      var ctx = pack.ctx;
+      var W = pack.w;
+      var H = pack.h;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+      if (typeof ctx.beginPath !== 'function') return;
+
+      var padL = 56;
+      var padR = 24;
+      var padT = 26;
+      var padB = 42;
+      var plotW = W - padL - padR;
+      var plotH = H - padT - padB;
+
+      var maxBits = 0.01;
+      var minScore = 1e9;
+      var maxScore = -1e9;
+      for (var i = 0; i < SWEEP_GRID.length; i++) {
+        var g = SWEEP_GRID[i];
+        if (g.bits > maxBits) maxBits = g.bits;
+        if (g.score < minScore) minScore = g.score;
+        if (g.score > maxScore) maxScore = g.score;
+      }
+      var xMax = Math.max(3.2, maxBits + 0.25);
+      var yMin = Math.floor((minScore - 0.15) * 10) / 10;
+      var yMax = Math.ceil((maxScore + 0.15) * 10) / 10;
+
+      function sx(bits) { return padL + (bits / xMax) * plotW; }
+      function sy(sc) { return padT + plotH - ((sc - yMin) / (yMax - yMin || 1)) * plotH; }
+
+      // Grid lines
+      ctx.strokeStyle = '#27272a';
+      ctx.lineWidth = 1;
+      for (var gx = 0; gx <= 4; gx++) {
+        var xv = padL + (gx / 4) * plotW;
+        ctx.beginPath();
+        ctx.moveTo(xv, padT);
+        ctx.lineTo(xv, padT + plotH);
+        ctx.stroke();
+      }
+      for (var gy = 0; gy <= 4; gy++) {
+        var yv = padT + (gy / 4) * plotH;
+        ctx.beginPath();
+        ctx.moveTo(padL, yv);
+        ctx.lineTo(padL + plotW, yv);
+        ctx.stroke();
+      }
+
+      // Compute Pareto upper hull (undominated in both bits and score)
+      var sortedByBits = SWEEP_GRID.slice().sort(function (a, b) {
+        return b.bits - a.bits || b.score - a.score;
+      });
+      var pareto = [];
+      var bestSoFar = -1e9;
+      for (var k = 0; k < sortedByBits.length; k++) {
+        if (sortedByBits[k].score >= bestSoFar - 1e-9) {
+          bestSoFar = Math.max(bestSoFar, sortedByBits[k].score);
+          pareto.push(sortedByBits[k]);
+        }
+      }
+      pareto.sort(function (a, b) { return a.bits - b.bits; });
+
+      // Pareto frontier line
+      ctx.strokeStyle = '#34d399';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (var p = 0; p < pareto.length; p++) {
+        var px = sx(pareto[p].bits);
+        var py = sy(pareto[p].score);
+        if (p === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Plot all 49 policies
+      for (var idx = 0; idx < SWEEP_GRID.length; idx++) {
+        var pt = SWEEP_GRID[idx];
+        var cx = sx(pt.bits);
+        var cy = sy(pt.score);
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4, 0, Math.PI * 2);
+        ctx.fillStyle = '#52525b';
+        ctx.fill();
+      }
+
+      // Highlight key points
+      function markPoint(m, h, color, radius) {
+        var pt = SWEEP_GRID[m * 7 + h];
+        var cx = sx(pt.bits);
+        var cy = sy(pt.score);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+        ctx.fillStyle = color;
+        ctx.fill();
+        ctx.strokeStyle = '#f4f4f5';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      markPoint(6, 6, '#60a5fa', 6);
+      markPoint(5, 6, '#34d399', 7);
+      markPoint(0, 1, '#fb7185', 6);
+      markPoint(effM, effH, '#a78bfa', 8);
+
+      if (typeof ctx.fillText === 'function') {
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.textAlign = 'center';
+        ctx.fillText('Pre-Decision Choice Uncertainty H(A | M_local) [bits]', padL + plotW * 0.5, H - 10);
+        ctx.textAlign = 'left';
+        ctx.fillText(yMax.toFixed(2), 6, padT + 8);
+        ctx.fillText(yMin.toFixed(2), 6, padT + plotH);
+        ctx.fillText('0.0', padL, padT + plotH + 16);
+        ctx.textAlign = 'right';
+        ctx.fillText(xMax.toFixed(1) + ' bits', padL + plotW, padT + plotH + 16);
+      }
+    }
+
+    function drawHeatmapCanvas(ranked, effM, effH, lineageFull, lineageZero) {
+      var pack = safeCtx('canvasHeatmap');
+      if (!pack) return;
+      var ctx = pack.ctx;
+      var W = pack.w;
+      var H = pack.h;
+      ctx.fillStyle = '#09090b';
+      ctx.fillRect(0, 0, W, H);
+      if (typeof ctx.beginPath !== 'function') return;
+
+      var padL = 48;
+      var padR = 20;
+      var padT = 26;
+      var padB = 38;
+      var cellW = (W - padL - padR) / 7;
+      var cellH = (H - padT - padB) / 7;
+
+      var byKey = {};
+      var fMin = 1e9;
+      var fMax = -1e9;
+      for (var i = 0; i < ranked.length; i++) {
+        var r = ranked[i];
+        byKey[r.m + ',' + r.h] = r;
+        if (r.fitness < fMin) fMin = r.fitness;
+        if (r.fitness > fMax) fMax = r.fitness;
+      }
+      var top = ranked[0];
+
+      // Flat discrete Tailwind stepped palette (zero gradients)
+      var PALETTE = ['#18181b', '#27272a', '#1e3a8a', '#3b82f6', '#5b21b6', '#8b5cf6', '#065f46'];
+
+      for (var m = 0; m <= 6; m++) {
+        for (var h = 0; h <= 6; h++) {
+          var item = byKey[m + ',' + h];
+          var u = (item.fitness - fMin) / (fMax - fMin || 1);
+          var bucket = Math.min(PALETTE.length - 1, Math.floor(u * PALETTE.length));
+          var x = padL + h * cellW;
+          var y = padT + (6 - m) * cellH;
+          ctx.fillStyle = PALETTE[bucket];
+          ctx.fillRect(x + 2, y + 2, cellW - 4, cellH - 4);
+
+          if (m === effM && h === effH) {
+            ctx.strokeStyle = '#f4f4f5';
+            ctx.lineWidth = 2.5;
+            if (typeof ctx.strokeRect === 'function') {
+              ctx.strokeRect(x + 3, y + 3, cellW - 6, cellH - 6);
+            }
+          }
+          if (m === top.m && h === top.h) {
+            ctx.strokeStyle = '#34d399';
+            ctx.lineWidth = 2.5;
+            if (typeof ctx.strokeRect === 'function') {
+              ctx.strokeRect(x + 1, y + 1, cellW - 2, cellH - 2);
+            }
+          }
+          if (typeof ctx.fillText === 'function') {
+            ctx.font = '600 10px ui-monospace, SFMono-Regular, Menlo, monospace';
+            ctx.textAlign = 'center';
+            ctx.fillStyle = '#f4f4f5';
+            ctx.fillText(item.fitness.toFixed(2), x + cellW * 0.5, y + cellH * 0.5 + 4);
+          }
+        }
+      }
+
+      function drawPath(path, color, offset) {
+        if (path.length < 2) return;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2.25;
+        ctx.beginPath();
+        for (var k = 0; k < path.length; k++) {
+          var cx = padL + path[k].h * cellW + cellW * 0.5 + offset;
+          var cy = padT + (6 - path[k].m) * cellH + cellH * 0.5 + offset;
+          if (k === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        var last = path[path.length - 1];
+        var lx = padL + last.h * cellW + cellW * 0.5 + offset;
+        var ly = padT + (6 - last.m) * cellH + cellH * 0.5 + offset;
+        ctx.beginPath();
+        ctx.arc(lx, ly, 5, 0, Math.PI * 2);
+        ctx.fillStyle = (top.fitness - last.fitness > 1e-6) ? '#fb7185' : '#34d399';
+        ctx.fill();
+      }
+
+      drawPath(lineageFull, '#f4f4f5', -4);
+      drawPath(lineageZero, '#60a5fa', 4);
+
+      if (typeof ctx.fillText === 'function') {
+        ctx.font = '11px ui-monospace, SFMono-Regular, Menlo, monospace';
+        ctx.fillStyle = '#a1a1aa';
+        ctx.textAlign = 'center';
+        for (var hh = 0; hh <= 6; hh++) {
+          ctx.fillText('h=' + hh, padL + hh * cellW + cellW * 0.5, padT + 7 * cellH + 16);
+        }
+        ctx.textAlign = 'right';
+        for (var mm = 0; mm <= 6; mm++) {
+          ctx.fillText('m=' + mm, padL - 6, padT + (6 - mm) * cellH + cellH * 0.5 + 4);
+        }
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#34d399';
+        ctx.fillText('Peak (' + top.m + ',' + top.h + ') F=' + top.fitness.toFixed(3), padL, 16);
+      }
+    }
+
+    function findFirstSensitiveLeg(m, h, w) {
+      var base = runCrossing(CHART_ID, m, h, BASELINE_CARE, w, -1, BASELINE_CARE);
+      for (var t = 0; t < N_LEGS; t++) {
+        var r = base.rows[t];
+        var aAlt = planStep(CHART_ID, r.fork, t, observeWorld(w, r.after), h, PERTURBED_CARE).act;
+        if (aAlt !== r.act) return t;
+      }
+      return 0;
+    }
+
+    function renderAll() {
+      var effM = state.veiled ? state.memory : 6;
+      var effH = state.veiled ? state.horizon : 6;
+
+      // 1. Exact 24-port D4 swap register
+      var reg0 = makeInitialD4Register(state.world);
+      var swapPairs = computeSwapMask24(state.memory, state.horizon);
+      var regVeiled = applyD4SwapInvolution(reg0, swapPairs);
+      var regReunited = applyD4SwapInvolution(regVeiled, swapPairs);
+      var regNow = state.veiled ? regVeiled : regReunited;
+      var normDeltaUnits = Math.abs(registerNormSqUnits(regNow) - reg0.normSqUnits);
+      var normDelta = normDeltaUnits / reg0.normSqUnits;
+      var involutionExact = registersIdentical(reg0, regReunited);
+
+      // 2. Causal Interventional Test
+      var baseRun = runCrossing(CHART_ID, effM, effH, BASELINE_CARE, state.world, -1, BASELINE_CARE);
+      var baseTape = [];
+      var worldBits = 0;
+      for (var i = 0; i < N_LEGS; i++) {
+        baseTape.push(baseRun.rows[i].act);
+        worldBits += baseRun.rows[i].unc;
+      }
+      var targetLeg = findFirstSensitiveLeg(effM, effH, state.world);
+      var activeRun;
+      if (state.mode === 'sealed') {
+        activeRun = runSealedPlayback(CHART_ID, BASELINE_CARE, state.world, baseTape);
+      } else if (state.perturbed) {
+        activeRun = runCrossing(CHART_ID, effM, effH, BASELINE_CARE, state.world, targetLeg, PERTURBED_CARE);
+      } else {
+        activeRun = baseRun;
+      }
+
+      var divergeMask = [];
+      var divergedCount = 0;
+      for (var j = 0; j < N_LEGS; j++) {
+        var diff = activeRun.rows[j].act !== baseRun.rows[j].act;
+        divergeMask.push(diff);
+        if (diff) divergedCount += 1;
+      }
+
+      // Policy averages across all 64 worlds
+      var policyStats = SWEEP_GRID[effM * 7 + effH];
+      var fullStats = SWEEP_GRID[48];
+      var zeroCostStats = SWEEP_GRID[5 * 7 + 6];
+      var deepVeilStats = SWEEP_GRID[0 * 7 + 1];
+
+      var perturbedLiveScore64 = policyStats.score;
+      var perturbedForkedWorlds = 0;
+      if (state.perturbed && state.mode === 'live') {
+        var pSum = 0;
+        for (var pw = 0; pw < 64; pw++) {
+          var pLeg = findFirstSensitiveLeg(effM, effH, pw);
+          var pBase = runCrossing(CHART_ID, effM, effH, BASELINE_CARE, pw, -1, BASELINE_CARE);
+          var pRun = runCrossing(CHART_ID, effM, effH, BASELINE_CARE, pw, pLeg, PERTURBED_CARE);
+          pSum += pRun.scoreAtBaseline;
+          var wForked = false;
+          for (var pt = 0; pt < N_LEGS; pt++) {
+            if (pRun.rows[pt].act !== pBase.rows[pt].act) {
+              wForked = true;
+              break;
+            }
+          }
+          if (wForked) perturbedForkedWorlds += 1;
+        }
+        perturbedLiveScore64 = pSum / 64;
+      }
+
+      var shownFlex = state.mode === 'sealed' ? 0 : policyStats.flex;
+      var shownScore = (state.perturbed && state.mode === 'live') ? perturbedLiveScore64 : policyStats.score;
+
+      // 3. Evolutionary landscape
+      var ranked = rankPolicies(SWEEP_GRID, state.lambda);
+      var top = ranked[0];
+      var linFull = traceLineage(ranked, 6, 6);
+      var linZero = traceLineage(ranked, 0, 0);
+      var fullEnd = linFull[linFull.length - 1];
+      var zeroEnd = linZero[linZero.length - 1];
+
+      // Update top badges and controls
+      setText('badgePartition', 'Active Shell: ' + (effM + effH) + ' / 24');
+      setText('badgeReversibility', 'S_veil^2 = I · ' + (involutionExact ? '0 Erased' : 'Error'));
+      setText('badgeWorld', 'Chart ' + CHART_ID + ' · World w = ' + state.world);
+
+      setText('labelMemory', 'm = ' + state.memory + ' / 6');
+      setText('labelHorizon', 'h = ' + state.horizon + ' / 6');
+      setText('labelLambda', 'lambda = ' + state.lambda.toFixed(2));
+
+      setClass('btnSwap', state.veiled ? 'active-violet' : 'active-blue');
+      setText('btnSwap', state.veiled ? 'Un-veil Reunion (Apply S_veil)' : 'Apply S_veil (Enter Veil)');
+      setClass('btnModeLive', state.mode === 'live' ? 'active-emerald' : '');
+      setClass('btnModeSealed', state.mode === 'sealed' ? 'active-blue' : '');
+      setClass('btnPerturb', state.perturbed ? 'active-rose' : '');
+      setText('btnPerturb', state.perturbed ? 'Restore Baseline c = 0.4' : 'Perturb Value Weight c -> c\'');
+
+      // Update required 5 live metrics
+      var modeLabel = (state.veiled ? 'Veiled' : 'Reunited') + ' · ' +
+        (state.mode === 'live' ? 'Live Steering' : 'Sealed Playback') +
+        (state.perturbed ? ' (c\'=1.0)' : '');
+      setText('metricMode', modeLabel);
+      setText('metricEntropy', policyStats.bits.toFixed(3) + ' bits');
+      setText('metricScore', (shownScore >= 0 ? '+' : '') + shownScore.toFixed(3));
+      setText('metricFlex', shownFlex.toFixed(3) + ' / 6');
+      setText('metricNormDelta', normDelta.toExponential(2));
+
+      // Update panel readouts
+      var swapMsg = state.veiled
+        ? 'Veil active: ' + swapPairs.length + ' antipodal D4 pairs swapped into Bulk Basket. ' +
+          'Active local payload = ' + (effM + effH) + ' ports, Bulk Basket = ' + (24 - effM - effH) + ' ports. ' +
+          'Involution check S_veil^2(psi) == psi: ' + (involutionExact ? 'EXACT' : 'FAIL') + '. Swaps applied: ' + state.swapCount + '.'
+        : 'Reunion active (S_veil^2 = I): all 12 forecast and horizon ports restored to Active Local Shell with 0 erased bits, united with the 6-leg lived epoch record. Swaps applied: ' + state.swapCount + '.';
+      setText('swapReadout', swapMsg);
+
+      var causalMsg = 'World w=' + state.world + ' | Pre-decision H = ' + worldBits + ' bits (identical for Live Steering and Sealed Playback at baseline c=0.4). ' +
+        (state.perturbed
+          ? 'Intervention on Leg ' + (targetLeg + 1) + ' (c: 0.4 -> 1.0): ' +
+            (state.mode === 'live'
+              ? 'Live Steering forked ' + divergedCount + ' / 6 legs on w=' + state.world + ' and ' + perturbedForkedWorlds + ' / 64 worlds (mean score ' + policyStats.score.toFixed(3) + ' -> ' + perturbedLiveScore64.toFixed(3) + ').'
+              : 'Sealed Playback remained locked on recorded tape (0 / 6 legs and 0 / 64 worlds diverged, flex = 0).')
+          : 'Click "Perturb Value Weight c -> c\'" to separate Live Steering (flex=' + policyStats.flex.toFixed(2) + ') from Sealed Playback (flex=0.00).');
+      setText('causalSummary', causalMsg);
+
+      var tbody = el('causalTableBody');
+      if (tbody && typeof tbody.innerHTML !== 'undefined') {
+        var htmlRows = '';
+        for (var rIdx = 0; rIdx < N_LEGS; rIdx++) {
+          var br = baseRun.rows[rIdx];
+          var ar = activeRun.rows[rIdx];
+          var forked = divergeMask[rIdx];
+          var statusText = forked
+            ? 'FORKED'
+            : (state.perturbed && rIdx === targetLeg && state.mode === 'sealed' ? 'LOCKED' : 'MATCH');
+          var cls = forked ? 'tag-fork' : 'tag-lock';
+          htmlRows += '<tr>' +
+            '<td>Leg ' + (rIdx + 1) + '</td>' +
+            '<td>' + TIDE_NAMES[br.b] + '</td>' +
+            '<td>' + ACTION_NAMES[br.act] + '</td>' +
+            '<td class="' + cls + '">' + ACTION_NAMES[ar.act] + '</td>' +
+            '<td class="' + (br.unc ? 'tag-open' : 'tag-lock') + '">' + br.unc + ' bit</td>' +
+            '<td class="' + cls + '">' + statusText + '</td>' +
+            '</tr>';
+        }
+        tbody.innerHTML = htmlRows;
+      }
+
+      setText(
+        'frontierReadout',
+        'Full Access (6,6): score ' + fullStats.score.toFixed(3) + ', H = ' + fullStats.bits.toFixed(3) + ' bits | ' +
+        'Zero-Cost Last-Moment (5,6): score ' + zeroCostStats.score.toFixed(3) + ' (loss ' + zeroCostStats.loss.toFixed(3) + '), H = ' + zeroCostStats.bits.toFixed(3) + ' bits | ' +
+        'Deep Veil (0,1): score ' + deepVeilStats.score.toFixed(3) + ', H = ' + deepVeilStats.bits.toFixed(3) + ' bits.'
+      );
+
+      var fullGap = top.fitness - fullEnd.fitness;
+      var zeroGap = top.fitness - zeroEnd.fitness;
+      var evoMsg = 'Global optimum at lambda=' + state.lambda.toFixed(2) + ': (m=' + top.m + ', h=' + top.h + '), F=' + top.fitness.toFixed(3) + '. ' +
+        (state.lambda === 0
+          ? 'At lambda=0, pure-outcome dominance holds: (6, 6) achieves maximum outcome ' + fullStats.score.toFixed(3) + '.'
+          : (fullGap > 1e-6
+              ? 'Local peak trap from (6,6): 1-step lineage stalls at (' + fullEnd.m + ',' + fullEnd.h + ') with gap ' + fullGap.toFixed(3) + ' below global peak.'
+              : 'Lineage from (6,6) reaches global peak (' + fullEnd.m + ',' + fullEnd.h + ').') +
+            (zeroGap > 1e-6
+              ? ' Lineage from (0,0) stalls at (' + zeroEnd.m + ',' + zeroEnd.h + '), gap ' + zeroGap.toFixed(3) + '.'
+              : ' Lineage from (0,0) reaches global peak.'));
+      setText('evoReadout', evoMsg);
+
+      // Draw canvases
+      drawPortsCanvas(effM, effH, swapPairs, regNow);
+      drawCausalCanvas(baseRun, activeRun, divergeMask, targetLeg);
+      drawFrontierCanvas(effM, effH);
+      drawHeatmapCanvas(ranked, effM, effH, linFull, linZero);
+    }
+
+    function bindClick(id, handler) {
+      var node = el(id);
+      if (node && typeof node.addEventListener === 'function') {
+        node.addEventListener('click', handler);
+      }
+    }
+
+    function bindSlider(id, handler) {
+      var node = el(id);
+      if (node && typeof node.addEventListener === 'function') {
+        node.addEventListener('input', handler);
+        node.addEventListener('change', handler);
+      }
+    }
+
+    function syncSliders() {
+      var sm = el('sliderMemory');
+      var sh = el('sliderHorizon');
+      var sl = el('sliderLambda');
+      if (sm) sm.value = String(state.memory);
+      if (sh) sh.value = String(state.horizon);
+      if (sl) sl.value = state.lambda.toFixed(2);
+    }
+
+    bindClick('btnSwap', function () {
+      state.veiled = !state.veiled;
+      state.swapCount += 1;
+      renderAll();
+    });
+
+    bindClick('btnModeLive', function () {
+      state.mode = 'live';
+      renderAll();
+    });
+
+    bindClick('btnModeSealed', function () {
+      state.mode = 'sealed';
+      renderAll();
+    });
+
+    bindClick('btnPerturb', function () {
+      state.perturbed = !state.perturbed;
+      renderAll();
+    });
+
+    bindClick('btnPresetZeroCost', function () {
+      state.veiled = true;
+      state.memory = 5;
+      state.horizon = 6;
+      syncSliders();
+      renderAll();
+    });
+
+    bindClick('btnPresetDeepVeil', function () {
+      state.veiled = true;
+      state.memory = 0;
+      state.horizon = 1;
+      syncSliders();
+      renderAll();
+    });
+
+    bindClick('btnPresetFull', function () {
+      state.veiled = false;
+      state.memory = 6;
+      state.horizon = 6;
+      syncSliders();
+      renderAll();
+    });
+
+    bindClick('btnNextWorld', function () {
+      state.world = (state.world + 11) % 64;
+      renderAll();
+    });
+
+    bindSlider('sliderMemory', function (evt) {
+      var raw = evt && evt.target ? evt.target.value : (el('sliderMemory') ? el('sliderMemory').value : '1');
+      var v = Math.round(Number(raw));
+      if (Number.isFinite(v)) {
+        state.memory = Math.max(0, Math.min(6, v));
+        state.veiled = true;
+        renderAll();
+      }
+    });
+
+    bindSlider('sliderHorizon', function (evt) {
+      var raw = evt && evt.target ? evt.target.value : (el('sliderHorizon') ? el('sliderHorizon').value : '2');
+      var v = Math.round(Number(raw));
+      if (Number.isFinite(v)) {
+        state.horizon = Math.max(0, Math.min(6, v));
+        state.veiled = true;
+        renderAll();
+      }
+    });
+
+    bindSlider('sliderLambda', function (evt) {
+      var raw = evt && evt.target ? evt.target.value : (el('sliderLambda') ? el('sliderLambda').value : '0.35');
+      var v = Number(raw);
+      if (Number.isFinite(v)) {
+        state.lambda = Math.max(0, Math.min(2.0, v));
+        renderAll();
+      }
+    });
+
+    syncSliders();
+    renderAll();
+  })();
+  </script>
+</body>
+</html>
