@@ -259,6 +259,7 @@ DEFAULT_RUST_CRATES=(
   "relational-experience-geometry-rust"
   "higher-consciousness-integration-rust"
   "nested-selves-hierarchical-agency-rust"
+  "networks-of-mind-capability-dynamics-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
@@ -288,7 +289,7 @@ Modes:
                  oracle cross-checks (check:oracles).
   --mode=rust    Build, unit-test, and run release smoke checks on the curated
                  pure-Rust scientific workspace (base + flagship engines)
-                 and registered Rust crates (229 physics crates,
+                 and registered Rust crates (230 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,

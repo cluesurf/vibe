@@ -47,7 +47,9 @@
     "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity",
     "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness",
     "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound",
-    "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure"
+    "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration",
+    "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin"
   ],
-  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,898-theorem transitive kernel AST freeze in code/proof/comparator.json."
+  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,905-theorem transitive kernel AST freeze in code/proof/comparator.json."
 }

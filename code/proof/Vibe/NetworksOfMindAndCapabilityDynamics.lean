@@ -630,7 +630,7 @@ private theorem alliance_threshold_iff (δ : ℚ) (hδ1 : δ < 1) :
     rw [hEq] at hdiv
     exact hdiv
 
-private theorem bijective_iterate_ne {S : Type*} (U : S → S) (hU : Function.Bijective U) :
+private theorem bijective_iterate_ne {S : Type} (U : S → S) (hU : Function.Bijective U) :
     ∀ (k : ℕ) (x y : S), x ≠ y → U^[k] x ≠ U^[k] y := by
   intro k
   induction k with

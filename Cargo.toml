@@ -238,6 +238,7 @@ members = [
   "code/compute/physics/relational-experience-geometry-rust",
   "code/compute/physics/higher-consciousness-integration-rust",
   "code/compute/physics/nested-selves-hierarchical-agency-rust",
+  "code/compute/physics/networks-of-mind-capability-dynamics-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [

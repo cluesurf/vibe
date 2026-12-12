@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,898` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,905` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3166,7 +3166,18 @@ private def manifest_NestedSelvesAndHierarchicalAgency : List Unit := [
   checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary)
 ]
 
-/-- Complete `1,898`-theorem manifest aggregator summing ALL `313` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.NetworksOfMindAndCapabilityDynamics` (7 headline theorems). -/
+private def manifest_NetworksOfMindAndCapabilityDynamics : List Unit := [
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_capability_transfer_and_teacher_vs_captor_asymmetry),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_five_community_graphs_and_finite_speed_opposition),
+  checkHeadline (@Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary)
+]
+
+/-- Complete `1,905`-theorem manifest aggregator summing ALL `314` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3480,4 +3491,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ReversibleSelfVeilingAgency.length +
   manifest_RelationalExperienceGeometry.length +
   manifest_HigherConsciousnessIntegration.length +
-  manifest_NestedSelvesAndHierarchicalAgency.length
+  manifest_NestedSelvesAndHierarchicalAgency.length +
+  manifest_NetworksOfMindAndCapabilityDynamics.length

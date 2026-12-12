@@ -1246,8 +1246,8 @@ pub struct SolverPoint {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct ParetoFrontierAudit {
-    pub core_a_b_incomparable: bool,
-    pub core_g_dominates_both: bool,
+    pub base_a_b_incomparable: bool,
+    pub base_g_dominates_both: bool,
     pub solver_count: usize,
     pub budgeted_pareto_front_size: usize,
     pub budgeted_dominated_count: usize,
@@ -1347,8 +1347,8 @@ pub fn run_pareto_god_source_and_finite_speed_audit() -> ParetoGodSourceAndFinit
     let a = (100u32, 60u32);
     let b = (60u32, 100u32);
     let g = (100u32, 100u32);
-    let core_a_b_incomparable = !dom2_u32(a, b) && !dom2_u32(b, a);
-    let core_g_dominates_both = dom2_u32(a, g) && dom2_u32(b, g);
+    let base_a_b_incomparable = !dom2_u32(a, b) && !dom2_u32(b, a);
+    let base_g_dominates_both = dom2_u32(a, g) && dom2_u32(b, g);
 
     let solver_specs: [(&str, u32, u32); 12] = [
         ("S01_witness_extreme", 100, 60),
@@ -1386,8 +1386,8 @@ pub fn run_pareto_god_source_and_finite_speed_audit() -> ParetoGodSourceAndFinit
         .collect();
 
     let pareto = ParetoFrontierAudit {
-        core_a_b_incomparable,
-        core_g_dominates_both,
+        base_a_b_incomparable,
+        base_g_dominates_both,
         solver_count: solver_specs.len(),
         budgeted_pareto_front_size: max_idx.len(),
         budgeted_dominated_count: solver_specs.len() - max_idx.len(),
@@ -1544,8 +1544,8 @@ pub fn run_pareto_god_source_and_finite_speed_audit() -> ParetoGodSourceAndFinit
         dependence_reverses_control,
     };
 
-    let passed = pareto.core_a_b_incomparable
-        && pareto.core_g_dominates_both
+    let passed = pareto.base_a_b_incomparable
+        && pareto.base_g_dominates_both
         && pareto.budgeted_pareto_front_size == 7
         && !pareto.budgeted_greatest_exists
         && pareto.with_joint_pareto_front_size == 1
@@ -1799,8 +1799,8 @@ mod tests {
     #[test]
     fn pareto_frontier_separates_maximal_from_greatest() {
         let a = run_pareto_god_source_and_finite_speed_audit();
-        assert!(a.pareto.core_a_b_incomparable);
-        assert!(a.pareto.core_g_dominates_both);
+        assert!(a.pareto.base_a_b_incomparable);
+        assert!(a.pareto.base_g_dominates_both);
         assert_eq!(a.pareto.solver_count, 12);
         assert_eq!(a.pareto.budgeted_pareto_front_size, 7);
         assert_eq!(a.pareto.budgeted_dominated_count, 5);

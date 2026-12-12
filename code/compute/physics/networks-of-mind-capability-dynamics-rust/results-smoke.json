@@ -1,0 +1,895 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "capability_transfer_and_eight_orders_audit": {
+      "all_eight_orders_angelic_superior": true,
+      "bridge_flood_scenario": {
+        "exploitative_casualties": 48,
+        "exploitative_error_correction_resilience": 0.1111111111111111,
+        "exploitative_infrastructure_preserved_ratio": 0.30000000000000004,
+        "exploitative_warning_latency_beats": 9,
+        "protective_casualties": 0,
+        "protective_dominates": true,
+        "protective_error_correction_resilience": 0.5,
+        "protective_infrastructure_preserved_ratio": 0.965,
+        "protective_warning_latency_beats": 2,
+        "scales": [
+          "Messenger",
+          "Local Guardian",
+          "Council",
+          "Order of Realms"
+        ],
+        "simulation_beats": 24
+      },
+      "eight_orders": [
+        {
+          "angelic_autonomy_retention": 0.92,
+          "angelic_error_correction": 0.9,
+          "angelic_mode": "skill_building_habit",
+          "demonic_autonomy_retention": 0.28,
+          "demonic_error_correction": 0.22,
+          "demonic_mode": "compulsive_lock_in",
+          "scale_index": 1,
+          "scale_name": "Pattern"
+        },
+        {
+          "angelic_autonomy_retention": 0.94,
+          "angelic_error_correction": 0.95,
+          "angelic_mode": "truthful_early_warning",
+          "demonic_autonomy_retention": 0.24,
+          "demonic_error_correction": 0.18,
+          "demonic_mode": "distorted_rumor_feed",
+          "scale_index": 2,
+          "scale_name": "Messenger"
+        },
+        {
+          "angelic_autonomy_retention": 0.91,
+          "angelic_error_correction": 0.89,
+          "angelic_mode": "autonomy_preserving_shield",
+          "demonic_autonomy_retention": 0.3,
+          "demonic_error_correction": 0.25,
+          "demonic_mode": "extractive_protection_racket",
+          "scale_index": 3,
+          "scale_name": "Guardian"
+        },
+        {
+          "angelic_autonomy_retention": 0.95,
+          "angelic_error_correction": 0.93,
+          "angelic_mode": "transferable_mastery",
+          "demonic_autonomy_retention": 0.25,
+          "demonic_error_correction": 0.2,
+          "demonic_mode": "proprietary_dependency_captor",
+          "scale_index": 4,
+          "scale_name": "Teacher"
+        },
+        {
+          "angelic_autonomy_retention": 0.93,
+          "angelic_error_correction": 0.91,
+          "angelic_mode": "self_repair_restoration",
+          "demonic_autonomy_retention": 0.26,
+          "demonic_error_correction": 0.21,
+          "demonic_mode": "chronic_symptom_lock",
+          "scale_index": 5,
+          "scale_name": "Healer"
+        },
+        {
+          "angelic_autonomy_retention": 0.9,
+          "angelic_error_correction": 0.92,
+          "angelic_mode": "error_correcting_commons",
+          "demonic_autonomy_retention": 0.22,
+          "demonic_error_correction": 0.19,
+          "demonic_mode": "coercive_cartel",
+          "scale_index": 6,
+          "scale_name": "Collective"
+        },
+        {
+          "angelic_autonomy_retention": 0.89,
+          "angelic_error_correction": 0.9,
+          "angelic_mode": "open_self_governing_polity",
+          "demonic_autonomy_retention": 0.2,
+          "demonic_error_correction": 0.15,
+          "demonic_mode": "extractive_autocracy",
+          "scale_index": 7,
+          "scale_name": "Realm"
+        },
+        {
+          "angelic_autonomy_retention": 0.91,
+          "angelic_error_correction": 0.94,
+          "angelic_mode": "pluralistic_protective_federation",
+          "demonic_autonomy_retention": 0.18,
+          "demonic_error_correction": 0.12,
+          "demonic_mode": "hegemonic_imperial_hierarchy",
+          "scale_index": 8,
+          "scale_name": "Order of Realms"
+        }
+      ],
+      "eight_orders_count": 8,
+      "passed": true,
+      "sum_hides_harm_ledger": [
+        {
+          "label": "Separate",
+          "party_a": 8,
+          "party_b": 8,
+          "total_sum": 16,
+          "worst_off_min": 8
+        },
+        {
+          "label": "Arrangement_A_Extractive",
+          "party_a": 10,
+          "party_b": 7,
+          "total_sum": 17,
+          "worst_off_min": 7
+        },
+        {
+          "label": "Arrangement_B_Pareto",
+          "party_a": 9,
+          "party_b": 9,
+          "total_sum": 18,
+          "worst_off_min": 9
+        }
+      ],
+      "sum_hides_harm_verified": true,
+      "teacher_vs_captor": {
+        "assisted_accuracy_gap": 0.0,
+        "assisted_rounds": 16,
+        "baseline_unassisted_accuracy": 0.625,
+        "captor_assisted_accuracy": 1.0,
+        "captor_dependency_delta": -0.375,
+        "captor_post_withdrawal_accuracy": 0.25,
+        "post_withdrawal_rounds": 16,
+        "separation_verified": true,
+        "teacher_assisted_accuracy": 1.0,
+        "teacher_durable_delta": 0.375,
+        "teacher_post_withdrawal_accuracy": 1.0
+      }
+    },
+    "cooperative_extraction_and_reversible_basin_audit": {
+      "all_threshold_predictions_exact": true,
+      "exact_threshold_delta": 0.5,
+      "extractive_cartel_stable_with_outsider_loss": true,
+      "passed": true,
+      "punishment_p": 1.0,
+      "reversible_bijection": {
+        "autonomous_escaped_trap": false,
+        "autonomous_min_distinct_states": 256,
+        "autonomous_trap_residence_steps": 128,
+        "exact_inverse_verified_all_states": true,
+        "intervention_escape_step": 1,
+        "intervention_min_distinct_states": 256,
+        "state_count": 256,
+        "steps_simulated": 128,
+        "zero_state_merges": true
+      },
+      "reward_r": 3.0,
+      "sucker_s": 0.0,
+      "sweep": [
+        {
+          "alliance_stable": false,
+          "cartel_outsider_discounted": -2.2222222222222223,
+          "delta": 0.1,
+          "expected_stable_from_half_threshold": false,
+          "insider_coop_payoff": 3.333333333333333,
+          "insider_defect_payoff": 5.111111111111111,
+          "protective_outsider_discounted": 1.1111111111111112
+        },
+        {
+          "alliance_stable": false,
+          "cartel_outsider_discounted": -2.6666666666666665,
+          "delta": 0.25,
+          "expected_stable_from_half_threshold": false,
+          "insider_coop_payoff": 4.0,
+          "insider_defect_payoff": 5.333333333333333,
+          "protective_outsider_discounted": 1.3333333333333333
+        },
+        {
+          "alliance_stable": false,
+          "cartel_outsider_discounted": -3.6363636363636362,
+          "delta": 0.45,
+          "expected_stable_from_half_threshold": false,
+          "insider_coop_payoff": 5.454545454545454,
+          "insider_defect_payoff": 5.818181818181818,
+          "protective_outsider_discounted": 1.8181818181818181
+        },
+        {
+          "alliance_stable": true,
+          "cartel_outsider_discounted": -4.0,
+          "delta": 0.5,
+          "expected_stable_from_half_threshold": true,
+          "insider_coop_payoff": 6.0,
+          "insider_defect_payoff": 6.0,
+          "protective_outsider_discounted": 2.0
+        },
+        {
+          "alliance_stable": true,
+          "cartel_outsider_discounted": -5.0,
+          "delta": 0.6,
+          "expected_stable_from_half_threshold": true,
+          "insider_coop_payoff": 7.5,
+          "insider_defect_payoff": 6.5,
+          "protective_outsider_discounted": 2.5
+        },
+        {
+          "alliance_stable": true,
+          "cartel_outsider_discounted": -8.0,
+          "delta": 0.75,
+          "expected_stable_from_half_threshold": true,
+          "insider_coop_payoff": 12.0,
+          "insider_defect_payoff": 8.0,
+          "protective_outsider_discounted": 4.0
+        },
+        {
+          "alliance_stable": true,
+          "cartel_outsider_discounted": -20.000000000000004,
+          "delta": 0.9,
+          "expected_stable_from_half_threshold": true,
+          "insider_coop_payoff": 30.000000000000007,
+          "insider_defect_payoff": 14.000000000000002,
+          "protective_outsider_discounted": 10.000000000000002
+        }
+      ],
+      "temptation_t": 5.0
+    },
+    "deterministic_zero_prng": true,
+    "four_slot_decoding_and_integration_audit": {
+      "bipartitions_checked": 280,
+      "key_bindings_bits": {
+        "k_0": 0.0,
+        "k_1": 0.12879565553155345,
+        "k_3": 0.7091578053305403,
+        "k_5": 1.354036814257031,
+        "k_9": 1.9999999999999996
+      },
+      "levels": [
+        {
+          "binding_bits": 0.0,
+          "binding_err": 0.0,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 0.0,
+          "first_match_prob": 0.4999999999999999,
+          "k": 0,
+          "none_match_prob": 0.25,
+          "phase_angle_deg": 0.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 0.0
+        },
+        {
+          "binding_bits": 0.12879565553155345,
+          "binding_err": 3.0531133177191805e-16,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 0.12879565553155314,
+          "first_match_prob": 0.4999999999999999,
+          "k": 1,
+          "none_match_prob": 0.25,
+          "phase_angle_deg": 20.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 0.0
+        },
+        {
+          "binding_bits": 0.3903240380539352,
+          "binding_err": 4.996003610813204e-16,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 0.39032403805393506,
+          "first_match_prob": 0.4999999999999999,
+          "k": 2,
+          "none_match_prob": 0.25,
+          "phase_angle_deg": 40.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 0.0
+        },
+        {
+          "binding_bits": 0.7091578053305403,
+          "binding_err": 1.2212453270876722e-15,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 0.7091578053305391,
+          "first_match_prob": 0.4999999999999999,
+          "k": 3,
+          "none_match_prob": 0.2500000000000001,
+          "phase_angle_deg": 60.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 5.551115123125783e-17
+        },
+        {
+          "binding_bits": 1.0412214637096504,
+          "binding_err": 8.881784197001252e-16,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 1.0412214637096513,
+          "first_match_prob": 0.5000000000000002,
+          "k": 4,
+          "none_match_prob": 0.2500000000000002,
+          "phase_angle_deg": 80.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 1.1102230246251565e-16
+        },
+        {
+          "binding_bits": 1.354036814257031,
+          "binding_err": 0.0,
+          "both_match_prob": 1.0000000000000004,
+          "closed_form_binding_bits": 1.354036814257031,
+          "first_match_prob": 0.5000000000000002,
+          "k": 5,
+          "none_match_prob": 0.25000000000000033,
+          "phase_angle_deg": 100.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 1.6653345369377348e-16
+        },
+        {
+          "binding_bits": 1.6225562489182654,
+          "binding_err": 2.220446049250313e-16,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 1.6225562489182657,
+          "first_match_prob": 0.5000000000000002,
+          "k": 6,
+          "none_match_prob": 0.2500000000000002,
+          "phase_angle_deg": 120.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 1.1102230246251565e-16
+        },
+        {
+          "binding_bits": 1.8277821144481081,
+          "binding_err": 6.661338147750939e-16,
+          "both_match_prob": 1.0,
+          "closed_form_binding_bits": 1.8277821144481083,
+          "first_match_prob": 0.5000000000000002,
+          "k": 7,
+          "none_match_prob": 0.2500000000000002,
+          "phase_angle_deg": 140.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 1.1102230246251565e-16
+        },
+        {
+          "binding_bits": 1.9562761139516707,
+          "binding_err": 0.0,
+          "both_match_prob": 1.0000000000000004,
+          "closed_form_binding_bits": 1.9562761139516707,
+          "first_match_prob": 0.5000000000000003,
+          "k": 8,
+          "none_match_prob": 0.25000000000000044,
+          "phase_angle_deg": 160.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 2.220446049250313e-16
+        },
+        {
+          "binding_bits": 1.9999999999999996,
+          "binding_err": 4.440892098500626e-16,
+          "both_match_prob": 1.0000000000000004,
+          "closed_form_binding_bits": 2.0,
+          "first_match_prob": 0.5000000000000003,
+          "k": 9,
+          "none_match_prob": 0.25000000000000044,
+          "phase_angle_deg": 180.0,
+          "unconditioned_binding_bits": 0.0,
+          "unconditioned_max_identity_err": 2.220446049250313e-16
+        }
+      ],
+      "max_basis_prob_deviation": 2.220446049250313e-16,
+      "max_binding_closed_form_err": 1.2212453270876722e-15,
+      "max_both_decoder_err": 4.440892098500626e-16,
+      "max_first_decoder_err": 3.3306690738754696e-16,
+      "max_none_decoder_err": 4.440892098500626e-16,
+      "max_schmidt_symmetry_err": 3.3306690738754696e-16,
+      "max_unconditioned_binding_bits": 0.0,
+      "max_unconditioned_identity_err": 2.220446049250313e-16,
+      "passed": true,
+      "policy_outcomes_checked": 120,
+      "pure_preparations_checked": 40
+    },
+    "mind_atlas_and_symbiosis_audit": {
+      "ai_io_max_divergence": 0.0,
+      "ai_io_underdetermined": true,
+      "ai_models": [
+        {
+          "io_accuracy": 1.0,
+          "model_name": "no_model_subject",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        },
+        {
+          "io_accuracy": 1.0,
+          "model_name": "fragmented",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        },
+        {
+          "io_accuracy": 1.0,
+          "model_name": "intermittent",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        },
+        {
+          "io_accuracy": 1.0,
+          "model_name": "persistent",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        },
+        {
+          "io_accuracy": 1.0,
+          "model_name": "functional",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        },
+        {
+          "io_accuracy": 1.0,
+          "model_name": "collective",
+          "queries_evaluated": 16,
+          "transcript_digest_hex": "8f7905ba2eb5165e9c03e3d2dfb4290c64370f838807aaa37807848a48961027"
+        }
+      ],
+      "atlas_cell_count": 36,
+      "atlas_cells": [
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": "elementary",
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C0_no_subject",
+          "consciousness_tier": 0,
+          "corner_tag": "optimal_federation",
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C1_proto_feel",
+          "consciousness_tier": 1,
+          "corner_tag": null,
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C2_local_glimpse",
+          "consciousness_tier": 2,
+          "corner_tag": null,
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C3_bounded_present",
+          "consciousness_tier": 3,
+          "corner_tag": null,
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C4_reflective_witness",
+          "consciousness_tier": 4,
+          "corner_tag": null,
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": "vivid_witness",
+          "intelligence_label": "I0_zero_search",
+          "intelligence_tier": 0
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": null,
+          "intelligence_label": "I1_local_reflex",
+          "intelligence_tier": 1
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": null,
+          "intelligence_label": "I2_tactical_heuristic",
+          "intelligence_tier": 2
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": null,
+          "intelligence_label": "I3_multi_step_planner",
+          "intelligence_tier": 3
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": null,
+          "intelligence_label": "I4_adaptive_strategist",
+          "intelligence_tier": 4
+        },
+        {
+          "consciousness_label": "C5_unified_vivid_witness",
+          "consciousness_tier": 5,
+          "corner_tag": "joint_maximum",
+          "intelligence_label": "I5_universal_federation",
+          "intelligence_tier": 5
+        }
+      ],
+      "distinct_ai_models_count": 6,
+      "extreme_corners_verified": 4,
+      "passed": true,
+      "symbiosis": {
+        "algebraic_solver_alone": 0,
+        "algebraic_symbiotic_joint": 100,
+        "algebraic_witness_alone": 0,
+        "solver_alone_success_count": 4,
+        "solver_alone_success_rate": 0.25,
+        "symbiotic_gain_over_best_solo": 0.5,
+        "symbiotic_network_success_count": 16,
+        "symbiotic_network_success_rate": 1.0,
+        "tasks_evaluated": 16,
+        "witness_alone_success_count": 8,
+        "witness_alone_success_rate": 0.5
+      }
+    },
+    "mode": "smoke",
+    "pareto_god_source_and_finite_speed_audit": {
+      "all_central_windows_equal_2d": true,
+      "finite_speed_hops": [
+        {
+          "central_round_trip_beats": 2,
+          "central_unmitigated_harm": 2,
+          "detect_beats": 1,
+          "harm_saved_by_local_authority": 0,
+          "hop_distance_d": 1,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 4,
+          "central_unmitigated_harm": 4,
+          "detect_beats": 2,
+          "harm_saved_by_local_authority": 2,
+          "hop_distance_d": 2,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 6,
+          "central_unmitigated_harm": 6,
+          "detect_beats": 3,
+          "harm_saved_by_local_authority": 4,
+          "hop_distance_d": 3,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 8,
+          "central_unmitigated_harm": 8,
+          "detect_beats": 4,
+          "harm_saved_by_local_authority": 6,
+          "hop_distance_d": 4,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 10,
+          "central_unmitigated_harm": 10,
+          "detect_beats": 5,
+          "harm_saved_by_local_authority": 8,
+          "hop_distance_d": 5,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 12,
+          "central_unmitigated_harm": 12,
+          "detect_beats": 6,
+          "harm_saved_by_local_authority": 10,
+          "hop_distance_d": 6,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 14,
+          "central_unmitigated_harm": 14,
+          "detect_beats": 7,
+          "harm_saved_by_local_authority": 12,
+          "hop_distance_d": 7,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        },
+        {
+          "central_round_trip_beats": 16,
+          "central_unmitigated_harm": 16,
+          "detect_beats": 8,
+          "harm_saved_by_local_authority": 14,
+          "hop_distance_d": 8,
+          "local_delegate_round_trip_beats": 2,
+          "local_delegate_unmitigated_harm": 2
+        }
+      ],
+      "five_graph_community": {
+        "agent_count": 6,
+        "alignment_is_symmetric_with_triangle": true,
+        "control_is_acyclic": true,
+        "dependence_reverses_control": true,
+        "distinct_graph_count": 5,
+        "graph_names": [
+          "inclusion_tree",
+          "information_web",
+          "control_dag",
+          "dependence",
+          "moral_alignment"
+        ],
+        "inclusion_is_antisymmetric": true,
+        "information_broadcasts_without_control": true,
+        "min_pair_hamming_distance": 3,
+        "pair_hamming_distances": {
+          "control_dag_vs_dependence": 8,
+          "control_dag_vs_moral_alignment": 14,
+          "dependence_vs_moral_alignment": 14,
+          "inclusion_tree_vs_control_dag": 3,
+          "inclusion_tree_vs_dependence": 9,
+          "inclusion_tree_vs_information_web": 9,
+          "inclusion_tree_vs_moral_alignment": 13,
+          "information_web_vs_control_dag": 10,
+          "information_web_vs_dependence": 12,
+          "information_web_vs_moral_alignment": 6
+        }
+      },
+      "fork_vs_replay": {
+        "live_confirm_action": "hold_course",
+        "live_confirm_belief": 1,
+        "live_disprove_action": "revise_and_halt",
+        "live_disprove_belief": -1,
+        "live_fork_diverged": true,
+        "replay_confirm_action": "hold_course",
+        "replay_disprove_action": "hold_course",
+        "replay_stayed_invariant": true
+      },
+      "local_authority_strictly_reduces_harm_for_d_ge_2": true,
+      "pareto": {
+        "base_a_b_incomparable": true,
+        "base_g_dominates_both": true,
+        "budgeted_dominated_count": 5,
+        "budgeted_greatest_exists": false,
+        "budgeted_pareto_front_size": 7,
+        "solver_count": 12,
+        "solvers": [
+          {
+            "is_pareto_maximal": true,
+            "label": "S01_witness_extreme",
+            "objective_one": 100,
+            "objective_two": 60
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S02_high_c_bias",
+            "objective_one": 95,
+            "objective_two": 65
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S03_c_tilt",
+            "objective_one": 90,
+            "objective_two": 70
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S04_balanced_budget",
+            "objective_one": 80,
+            "objective_two": 80
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S05_i_tilt",
+            "objective_one": 70,
+            "objective_two": 90
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S06_high_i_bias",
+            "objective_one": 65,
+            "objective_two": 95
+          },
+          {
+            "is_pareto_maximal": true,
+            "label": "S07_solver_extreme",
+            "objective_one": 60,
+            "objective_two": 100
+          },
+          {
+            "is_pareto_maximal": false,
+            "label": "S08_dominated_a",
+            "objective_one": 85,
+            "objective_two": 60
+          },
+          {
+            "is_pareto_maximal": false,
+            "label": "S09_dominated_b",
+            "objective_one": 75,
+            "objective_two": 75
+          },
+          {
+            "is_pareto_maximal": false,
+            "label": "S10_dominated_c",
+            "objective_one": 60,
+            "objective_two": 85
+          },
+          {
+            "is_pareto_maximal": false,
+            "label": "S11_dominated_d",
+            "objective_one": 50,
+            "objective_two": 90
+          },
+          {
+            "is_pareto_maximal": false,
+            "label": "S12_dominated_e",
+            "objective_one": 70,
+            "objective_two": 70
+          }
+        ],
+        "with_joint_greatest_exists": true,
+        "with_joint_pareto_front_size": 1
+      },
+      "passed": true
+    },
+    "schema_version": "networks-of-mind-capability-dynamics-v1"
+  },
+  "sha256_hex": "d1d28aec5a8fd3728675000d69bb148a6fa306c5f060126027b1e005fad76923"
+}

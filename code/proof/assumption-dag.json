@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 342,
-  "leanModuleCount": 256,
+  "moduleCount": 343,
+  "leanModuleCount": 257,
   "theoremCount": 1877,
   "maxDepth": 12,
   "allowedAxioms": [
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 173,
+    "frontier_boundary": 174,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -275,6 +275,7 @@
     "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
     "Vibe.MultiscaleParticlesToAtoms",
     "Vibe.NestedSelvesAndHierarchicalAgency",
+    "Vibe.NetworksOfMindAndCapabilityDynamics",
     "Vibe.NoContraction",
     "Vibe.NonAbelianBRSTAndSlavnovTaylor",
     "Vibe.NonAbelianLuscherAndChiralSMGScaling",
@@ -6864,6 +6865,18 @@
     {
       "module": "Vibe.NestedSelvesAndHierarchicalAgency",
       "file": "Vibe/NestedSelvesAndHierarchicalAgency.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.NetworksOfMindAndCapabilityDynamics",
+      "file": "Vibe/NetworksOfMindAndCapabilityDynamics.lean",
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",

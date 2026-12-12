@@ -395,6 +395,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/relational-experience-geometry.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/higher-consciousness-integration.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/nested-selves-hierarchical-agency.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/networks-of-mind-capability-dynamics.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

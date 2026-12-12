@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    342 active Lean 4.35.0 DAG modules (1,898 audited headline theorems across 313 manifest
+    343 active Lean 4.35.0 DAG modules (1,905 audited headline theorems across 314 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -382,6 +382,31 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact four-slot two-dipole Gaussian-rational state with universal 100% decoding D_z
+        and constant 1/4 basis probabilities across all unit-modulus z, product (z = +1, det
+        rho_A = 0) vs maximally mixed (z = -1, rho_A = (1/2) I_2) local reduction, and exact
+        (1/4) I_4 unconditioned mixture collapse.
+      declaration: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration"
+      file: "code/proof/Vibe/NetworksOfMindAndCapabilityDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact repeated-game cooperation threshold 3/(1 - delta) >= 5 + delta/(1 - delta) iff
+        delta >= 1/2, cooperative-insider extractive-outsider witness at delta = 3/4, and
+        universal bijective no-permanent-sink non-merging theorem U^[k] x != U^[k] y.
+      declaration: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin"
+      file: "code/proof/Vibe/NetworksOfMindAndCapabilityDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -411,6 +436,7 @@ alignment:
     - "Vibe.RelationalExperienceGeometry"
     - "Vibe.HigherConsciousnessIntegration"
     - "Vibe.NestedSelvesAndHierarchicalAgency"
+    - "Vibe.NetworksOfMindAndCapabilityDynamics"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -615,4 +641,32 @@ alignment:
     - source: "Passive Dyadic Nesting Control (2 c_n(r/2) < c_n(r)) and Two-Model QualiaIndependence Boundary"
       lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary"
       module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Four-Slot Same-Answer Different-Integration Theorem and Unconditioned Mixture Collapse"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_four_slot_same_answer_different_integration"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Consciousness-Intelligence 36-Class Orthogonality, Symbiotic Dominance, and Six-Model AI Underdetermination"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_consciousness_intelligence_orthogonality_and_symbiosis"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Sum-Hides-Harm Ledger, Teacher vs Captor Post-Withdrawal Separation, and Valence-Orientation Independence"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_capability_transfer_and_teacher_vs_captor_asymmetry"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Repeated-Game Cooperative Extraction Threshold (delta >= 1/2) and Bijective No-Permanent-Sink Theorem"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_cooperative_extraction_stability_and_reversible_basin"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Pareto Maximal vs Greatest Separation, Budgeted Mutual Exclusion, and Source vs Subject Containment"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Five Pairwise Distinct Community Graphs on Fin 3 and Finite Signal-Speed 2d Round-Trip Bound"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_five_community_graphs_and_finite_speed_opposition"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
+      status: "proved"
+    - source: "Live Fork vs Static Replay Separation and Two-Model Mind Epistemic Scope Boundary"
+      lean: "Vibe.NetworksOfMindAndCapabilityDynamics.thm_nmcd_fork_vs_replay_and_mind_scope_boundary"
+      module: "Vibe.NetworksOfMindAndCapabilityDynamics"
       status: "proved"
