@@ -1,33 +1,33 @@
 \section{Scope and Open Problems}
 \label{sec:scope}
 
-The divisibility relation $24 \mid (p^2 - 1)$ for every prime $p \ge 5$ often attracts loose numerological speculation linking prime numbers directly to $24$-dimensional lattices or $24$-cell spacetime geometries. Keeping algebraic facts cleanly separated from unwarranted physical extrapolation requires stating two explicit mathematical boundaries, both formalized alongside Theorems~\ref{thm:unification}--\ref{thm:hierarchy} in Lean~4~\cite{pollard2026repo}.
+The arithmetic identity $24 \mid (p^2 - 1)$ for primes $p \ge 5$ can invite loose numerological claims connecting primes directly to $24$-cell spacetime geometry. Separating elementary arithmetic from genuine four-dimensional blocking utility requires stating two explicit mathematical boundaries, both formalized in Lean~4 alongside Theorems~\ref{thm:unification}--\ref{thm:hierarchy}~\cite{pollard2026repo}.
 
-First, divisibility by $24$ is elementary modular arithmetic for every integer coprime to $6$, composite as well as prime, and the B\'ezout free-action mechanism of Theorem~\ref{thm:free-action} makes no use of primality whatsoever. Second, every Hurwitz blocking theorem established in Sections~\ref{sec:unification}--\ref{sec:schedules} lives on flat Euclidean $D_4$, where quotient block volume grows polynomially as $p^2$. On the paracompact four-dimensional hyperbolic honeycomb $\{3, 4, 3, 4\}$ tiled by regular $24$-cells meeting four per triangular ridge~\cite{coxeter1956}, outward shell counts grow exponentially as at least $18^D$ at combinatorial depth $D$, already overtaking every prime block volume up to $p = 17$ at depth $D = 2$.
+First, divisibility by $24$ holds for every integer coprime to $6$, composite as well as prime, and Theorem~\ref{thm:free-action} never uses primality. Second, all blocking results here live on flat Euclidean $D_4$, where block volume grows polynomially as $p^2$. On the paracompact hyperbolic honeycomb $\{3, 4, 3, 4\}$ tiled by regular $24$-cells meeting four per triangular ridge~\cite{coxeter1956}, outward shell counts grow exponentially as at least $18^D$ at combinatorial depth $D$, already surpassing every flat prime block up to $p = 17$ at depth $D = 2$.
 
 \needspace{4\baselineskip}
-\begin{theorem}[Anti-Numerology and Flat-versus-Hyperbolic Boundary]
+\begin{theorem}[Anti-Numerology and Hyperbolic Scope]
 \label{thm:scope}
-The following two scope boundaries hold constructively:
+Two scope boundaries hold constructively:
 \begin{enumerate}
-\item (\emph{Composite coprime-to-$6$ parity}) Whenever $a, b \in \mathbb{Z}$ are both coprime to $6$, their product satisfies $24 \mid ((ab)^2 - 1)$. In particular, the composite norms $m \in \{25, 35, 49, 55, 65, 77\}$ satisfy $(m^2 - 1)/24 \in \{26, 51, 100, 126, 176, 247\}$, and right multiplication by $2T$ acts strictly freely on $(D_4 / q_m D_4) \setminus \{0\}$ for composite witnesses $q_{25} = -3 + 4i$ ($26$ orbits) and $q_{35} = 1 + 3i + 3j + 4k$ ($51$ orbits).
-\item (\emph{Polynomial flat blocking versus exponential hyperbolic growth}) For every prime $p \in \{5, 7, 11, 13, 17\}$ in Theorem~\ref{thm:hierarchy}, the flat $D_4$ block volume obeys $p^2 < 18^2 = 324$, strictly below the depth-$2$ outward shell lower bound of $\{3, 4, 3, 4\}$. Establishing a flat-space Hurwitz blocking hierarchy on $D_4$ does not by itself construct a multiscale blocking map on curved $\{3, 4, 3, 4\}$.
+\item (\emph{Composite coprime-to-$6$ parity}) For all $a, b \in \mathbb{Z}$ coprime to $6$, $24 \mid ((ab)^2 - 1)$. Composites $m \in \{25, 35, 49, 55, 65, 77\}$ give $(m^2 - 1)/24 \in \{26, 51, 100, 126, 176, 247\}$, and right multiplication by $2T$ acts freely on $(D_4 / q_m D_4) \setminus \{0\}$ for $q_{25} = -3 + 4i$ ($26$ orbits) and $q_{35} = 1 + 3i + 3j + 4k$ ($51$ orbits).
+\item (\emph{Flat polynomial versus curved exponential growth}) Every prime $p \in \{5, 7, 11, 13, 17\}$ in Theorem~\ref{thm:hierarchy} satisfies $p^2 < 18^2 = 324$, strictly below the depth-$2$ outward shell bound of $\{3, 4, 3, 4\}$. Validity of flat $D_4$ blocking does not construct a multiscale lift on curved $\{3, 4, 3, 4\}$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-Part~(1) follows from closure of $(\mathbb{Z}/6\mathbb{Z})^\times$ under multiplication combined with Theorem~\ref{thm:free-action} and Theorem~\ref{thm:orbit-decomp} applied to $q_{25}$ ($N(q_{25}) = 25$, $\gcd(25, 6) = 1$) and $q_{35}$ ($N(q_{35}) = 35$, $\gcd(35, 6) = 1$). Part~(2) follows directly from $5^2 < 7^2 < 11^2 < 13^2 < 17^2 = 289 < 324 = 18^2$, recording explicitly that flat-lattice blocking validity does not logically entail a curved hyperbolic lift~\cite{pollard2026repo}.
+Part~(1) follows from multiplicative closure of $(\mathbb{Z}/6\mathbb{Z})^\times$ together with Theorems~\ref{thm:free-action} and~\ref{thm:orbit-decomp} applied to $q_{25}$ and $q_{35}$. Part~(2) follows directly from $5^2 < 7^2 < 11^2 < 13^2 < 17^2 = 289 < 324 = 18^2$, marking the open boundary between flat and curved blocking~\cite{pollard2026repo}.
 \end{proof}
 
-Stripping away numerology makes the genuine mathematical payoff of Hurwitz prime-orbit blocking on $D_4$ sharper rather than weaker. Nothing in $24 \mid (m^2 - 1)$ forces a $24$-cell universe. Instead, once one works on $D_4$ for its $O(a^4)$ rotational symmetry, the noncommutative arithmetic of $\mathcal{H}$ delivers four concrete, verified structural advantages over hypercubic blocking: exact unification of the optimal $25$-color distance-2 schedule with norm-$5$ blocking, strictly free $2T$-invariant quotient orbits for all norms coprime to $6$, infinite-order irrational $\mathrm{SO}(4)$ blocking rotations that avoid axis lock-in, and two orders of magnitude lower coarse-Laplacian anisotropy relative to $\mathbb{Z}^4$.
+Removing numerology clarifies the exact geometric payoff of Hurwitz blocking on $D_4$: once one works on $D_4$ for its $O(a^4)$ isotropy, Hurwitz arithmetic supplies exact unification of optimal $25$-coloring with norm-$5$ blocking, strictly free $2T$ orbits for all $\gcd(m, 6) = 1$, infinite-order irrational $\mathrm{SO}(4)$ rotations, and two orders of magnitude lower coarse-Laplacian anisotropy than $\mathbb{Z}^4$.
 
 \paragraph{Open problems.}
-Four concrete directions remain open beyond the flat Euclidean results proved here.
+Four concrete directions remain open beyond flat Euclidean $D_4$:
 \begin{enumerate}
-\item (\emph{Curved hyperbolic blocking}) Constructing an explicit, symmetry-preserving multiscale coarse-graining map on the curved honeycomb $\{3, 4, 3, 4\}$ that respects its exponential $18^D$ outward shell growth without introducing artificial boundary defects remains open.
-\item (\emph{Nonperturbative gauge blocking}) Lifting the scalar coarse-Laplacian isotropy bounds of Section~\ref{sec:blocking} to interacting four-dimensional non-Abelian gauge theories on $q_p D_4$ blocks requires gauge-covariant parallel-transported block-spin kernels and nonperturbative running control.
-\item (\emph{Composite versus prime RG flows}) Because composite norms such as $m = 25$ factor as $q_5^2$ (giving a single-step rotation angle $2\theta_5$ rather than a new prime scale), characterizing which composite Hurwitz blocking chains minimize accumulated Brillouin-zone aliasing across multi-step flows remains to be mapped.
-\item (\emph{Growing-distance equivariant codes}) Replacing the flat-quotient orbit indicators of Section~\ref{sec:schedules} (which lock at constant distance $d = 2$) with congruence quotients of curved $\{3, 4, 3, 4\}$ or four-dimensional homological products is needed to retain $2T$ symmetry alongside growing quantum code distance.
+\item (\emph{Curved hyperbolic blocking}) Constructing a symmetry-preserving multiscale blocking map on $\{3, 4, 3, 4\}$ that accommodates exponential $18^D$ shell growth without boundary artifacts remains open.
+\item (\emph{Nonperturbative gauge blocking}) Extending scalar coarse-Laplacian isotropy on $q_p D_4$ to interacting non-Abelian gauge fields requires gauge-covariant block-spin kernels and running control.
+\item (\emph{Multi-step composite flows}) Because composite norms factor across prime scales (such as $q_5^2$ with angle $2\theta_5$), identifying blocking chains that minimize accumulated aliasing remains open.
+\item (\emph{Growing-distance equivariant codes}) Replacing flat-quotient orbit indicators (locked at $d = 2$) with curved $\{3, 4, 3, 4\}$ congruence quotients or homological products is needed to combine $2T$ symmetry with growing quantum distance.
 \end{enumerate}
 
 \paragraph{Acknowledgments.}
