@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    339 active Lean 4.35.0 DAG modules (1,877 audited headline theorems across 310 manifest
+    340 active Lean 4.35.0 DAG modules (1,884 audited headline theorems across 311 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -310,6 +310,30 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 4-slot 2-role orthogonal states |Psi_+> and |Psi_-> sharing identical single-slot
+        marginals and identical 14-cut entanglement (S(X) = 2 bits, I(X : X^c) = 4 bits, B_int = 4,
+        E_ext = 0) while strictly separated by signed relational correlator <Z_1 Z_3> = +1 vs -1.
+      declaration: "Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation"
+      file: "code/proof/Vibe/RelationalExperienceGeometry.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact partition of all 24 D_4 ports into 6 disjoint 60-degree dipole motifs, 4,096-state
+        zero-charge feature-by-valence bijection surjective onto all 729 ternary row-averaged
+        (X, W) pairs, and strict separation of three zero-charge regimes by activity N in {0, 160, 2000}.
+      declaration: "Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros"
+      file: "code/proof/Vibe/RelationalExperienceGeometry.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -336,6 +360,7 @@ alignment:
     - "Vibe.D4YangMillsMeasureToGapProvenance"
     - "Vibe.HurwitzPrimeOrbitDecomposition"
     - "Vibe.ReversibleSelfVeilingAgency"
+    - "Vibe.RelationalExperienceGeometry"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -456,4 +481,32 @@ alignment:
     - source: "Experienced Openness C*U*A*S Interior Peak and Zero-Memory Character Persistence"
       lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence"
       module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "60-Degree D_4 4-Slot Dipole Motif and Even/Odd Feature-Valence Parity Split"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_d4_sixty_degree_motif_and_parity_split"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "24-Port 6-Motif Zero-Charge Codebook (4,096 -> 729) and Three Activity-Separated Zeros"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Equal 14-Cut Integration (S = 2, B_int = 4) vs Distinct Relational Content (<Z_1 Z_3> = +-1)"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Cyclotomic Z[omega] Relative-Phase Triplet Orthogonality and Decoherence Collapse"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_cyclotomic_relative_phase_triplet_and_decoherence_collapse"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "A_2 Chromatic Root Hexagon, 180/360 Modality Topology, and Binding Non-Factorizability"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_a2_color_hexagon_modality_topology_and_binding_obstruction"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Appraisal Trajectory Separation (Calm/Relief/Disappointment) and Ordered Proposition Role-Binding"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding"
+      module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Selective 12-Sensory/12-Semantic Channel Veiling and Two-Model QualiaIndependence Boundary"
+      lean: "Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary"
+      module: "Vibe.RelationalExperienceGeometry"
       status: "proved"

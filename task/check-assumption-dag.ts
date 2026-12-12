@@ -449,6 +449,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.D4YangMillsMeasureToGapProvenance',
   'Vibe.HurwitzPrimeOrbitDecomposition',
   'Vibe.ReversibleSelfVeilingAgency',
+  'Vibe.RelationalExperienceGeometry',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

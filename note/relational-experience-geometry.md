@@ -87,7 +87,19 @@ S_veil = I₁₂ (sensory 0..11) ⊕ SWAP₁₂ (semantic 12..23 <-> basket 12..
 
 Applying `S_veil` swaps all `12` predictive and semantic forecast ports into the isolated basket while leaving all `12` sensory and affect ports live (`N_sensory = 12`). Because every entry of `S_veil` lies in `{0, 1} ⊂ ℤ[ζ₉][1/6]`, the operation satisfies exact involution (`S_veil² = I`), exact norm conservation (`Δ‖ψ‖² = 0`), zero Landauer erasure (`0` erased bits), and lossless reunion on a second swap. The offline browser workbench [`view/relational-experience-lab.html`](../view/relational-experience-lab.html) executes all four constructions deterministically with zero external dependencies and zero PRNGs.
 
-## 6. Scope and Open Boundaries
+## 6. Verified Deterministic Rust Benchmarks
+
+The pure-Rust verifier crate `relational-experience-geometry-rust` (`results-full.json`, zero PRNG, zero `unsafe`) audits all five constructions exhaustively and confirms exact agreement with the Lean theorems:
+
+| Audit | Key Verified Measurements (`results-full.json`) | Status |
+| --- | --- | --- |
+| `codebook_audit` | `4,096/4,096` zero-charge dipole states (`24,576` motif evaluations, `|P|² ∈ {8, 24}` raw `D₄` / `{4.0, 12.0}` unit-normalized), `729/729` surjective ternary `(X, W)` coverage, `24/24` `2T` Hurwitz invariance (`max_norm_sq_err = 0.0`), three zeros `N ∈ {0, 160, 2,000}` | `PASS` |
+| `integration_content_audit` | `256 × 256` exact density matrices across `14/14` cuts (`S = 2.0` bits, `max_entropy_err = 0.0`, `I = 4.0` bits, `B_int = 4.0`, `E_ext = 0.0`), `⟨Ψ_+|Ψ_-⟩ = 0.0`, `⟨Z₁ Z₃⟩ = +1.0` vs `−1.0`, `ℤ[ζ₉]` triplet max off-diagonal overlap `7.40e-17` | `PASS` |
+| `beat_persistence_audit` | Reversible `D₄` beat propagation on `D₄ / 6 D₄` (`1,296` sites, `64` beats, unitarity error `3.27e-13`): `T_survive = 6` structured (`24`-slot, `4`-slot, `2T`-rotated) vs `0` scrambled (`3` valence), mean readout `+0.465` vs `−0.077`, `max_rotated_covariant_diff = 0.0` | `PASS` |
+| `chromatic_root_audit` | `A₂` 6-vertex hexagon (`{0, 2, 6, 8}`), `A₃` 12-vertex cuboctahedron (`{0:1, 2:4, 4:2, 6:4, 8:1}`, degree `4`), `180°` polarization (`1.58e-15`) vs `360°` heading (`1.11e-16`), 4-object binding (`0` shared bound pairs, identical marginals) | `PASS` |
+| `selective_veiling_audit` | `12/12` sensory ports active and `12/12` semantic ports masked across all `4,096/4,096` states (`N_sensory = 12`, `0` erased bits, exact `S_veil² = I` reunion and invariant conservation) | `PASS` |
+
+## 7. Scope and Open Boundaries
 
 Every theorem and computational audit in this dossier establishes **structural and representational separability** inside deterministic reversible dynamics. Three foundational boundaries remain candidly open:
 

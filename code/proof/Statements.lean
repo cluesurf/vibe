@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,877` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,884` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3133,7 +3133,18 @@ private def manifest_ReversibleSelfVeilingAgency : List Unit := [
   checkHeadline (@Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence)
 ]
 
-/-- Complete `1,877`-theorem manifest aggregator summing ALL `310` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.RelationalExperienceGeometry` (7 headline theorems). -/
+private def manifest_RelationalExperienceGeometry : List Unit := [
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_d4_sixty_degree_motif_and_parity_split),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_24port_orthogonal_codebook_and_three_zeros),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_equal_integration_distinct_content_four_slot_separation),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_cyclotomic_relative_phase_triplet_and_decoherence_collapse),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_a2_color_hexagon_modality_topology_and_binding_obstruction),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding),
+  checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary)
+]
+
+/-- Complete `1,884`-theorem manifest aggregator summing ALL `311` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3444,4 +3455,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CuspSurfaceResolventAndLorentzCone.length +
   manifest_D4YangMillsMeasureToGapProvenance.length +
   manifest_HurwitzPrimeOrbitDecomposition.length +
-  manifest_ReversibleSelfVeilingAgency.length
+  manifest_ReversibleSelfVeilingAgency.length +
+  manifest_RelationalExperienceGeometry.length
