@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 330,
-  "leanModuleCount": 244,
-  "theoremCount": 1830,
+  "moduleCount": 335,
+  "leanModuleCount": 249,
+  "theoremCount": 1855,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 161,
+    "frontier_boundary": 166,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 774,
+    "frontier_boundary": 799,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
