@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 339,
-  "leanModuleCount": 253,
+  "moduleCount": 340,
+  "leanModuleCount": 254,
   "theoremCount": 1877,
   "maxDepth": 12,
   "allowedAxioms": [
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 170,
+    "frontier_boundary": 171,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -305,6 +305,7 @@
     "Vibe.RACGCartierFoataBijectionAndCensus",
     "Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization",
     "Vibe.RealHumanEEGUnityBoundaryAudit",
+    "Vibe.RelationalExperienceGeometry",
     "Vibe.RelativisticScatteringAndPositivity",
     "Vibe.RenormalizedUStarTTNAndMultiscaleAtoms",
     "Vibe.ReversibleBijectiveDBAndAscLog",
@@ -7555,6 +7556,26 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.RelationalExperienceGeometry",
+      "file": "Vibe/RelationalExperienceGeometry.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.ReversibleSelfVeilingAgency"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24",
+        "Vibe.ReversibleSelfVeilingAgency"
+      ]
     },
     {
       "module": "Vibe.RelativisticScatteringAndPositivity",
