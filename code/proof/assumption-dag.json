@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 325,
-  "leanModuleCount": 239,
-  "theoremCount": 1805,
+  "moduleCount": 330,
+  "leanModuleCount": 244,
+  "theoremCount": 1830,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 156,
+    "frontier_boundary": 161,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 749,
+    "frontier_boundary": 774,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -146,6 +146,7 @@
     "Vibe.CyclotomicQutritUniversalGatesAndSurgery",
     "Vibe.D4BalabanCoercivityAndIntegratedArmGap",
     "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking",
+    "Vibe.D4EdgeBosonizationAndUnifiedRing",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling",
     "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
     "Vibe.D4HypercubePurityAndQutritGapBootstrap",
@@ -190,6 +191,7 @@
     "Vibe.FoliationFreeQCAAndRealDataFrontiers",
     "Vibe.FormalNPointD4OSAndPureIntervalSU3",
     "Vibe.FoundationalKernelClosure",
+    "Vibe.FractionalChernAnyonsGamowAndSpectralRadius",
     "Vibe.FreeWillArchitectures3434",
     "Vibe.Full24DEPRLHyperboloidalScriPlusAndNonConformalOverlap",
     "Vibe.FullSymmetryAndMinState",
@@ -287,6 +289,7 @@
     "Vibe.Quantum",
     "Vibe.QuantumAndLatticeCryptography3434",
     "Vibe.QuantumBoundary",
+    "Vibe.QuantumContextualityNoCloningAndBornGPT",
     "Vibe.QuantumDarwinismAndNonamenableKMS",
     "Vibe.QuantumGates",
     "Vibe.QuantumMemory",
@@ -314,6 +317,7 @@
     "Vibe.SpectralSharpExt",
     "Vibe.SpectralSurvivorKillAndExactB2Distance",
     "Vibe.SpectralTriple24Cell",
+    "Vibe.SpectralTripleUniquenessAndRiccatiDirac",
     "Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA",
     "Vibe.StandardModelCore",
     "Vibe.StandardModelMathlib",
@@ -334,6 +338,7 @@
     "Vibe.UniversalityObstructions",
     "Vibe.UnquenchedD4LorentzAnd4DToricThermalMemory",
     "Vibe.UnquenchedSpin7ChiralSMG",
+    "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov",
     "Vibe.VirtualS1FibrationAndQuantumPushforward3434",
     "Vibe.WalkInducedGravityAndHorizonEntropy",
     "Vibe.WarpHierarchyModuliAndEFTClosure",
@@ -3244,6 +3249,26 @@
       ]
     },
     {
+      "module": "Vibe.D4EdgeBosonizationAndUnifiedRing",
+      "file": "Vibe/D4EdgeBosonizationAndUnifiedRing.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
+      ]
+    },
+    {
       "module": "Vibe.D4HawkingPagePLRigidityAndModularScaling",
       "file": "Vibe/D4HawkingPagePLRigidityAndModularScaling.lean",
       "isLeanModule": true,
@@ -4565,6 +4590,26 @@
         "Vibe.SpectralSharp",
         "Vibe.Tone",
         "Vibe.Uniqueness4D"
+      ]
+    },
+    {
+      "module": "Vibe.FractionalChernAnyonsGamowAndSpectralRadius",
+      "file": "Vibe/FractionalChernAnyonsGamowAndSpectralRadius.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
       ]
     },
     {
@@ -7174,6 +7219,22 @@
       ]
     },
     {
+      "module": "Vibe.QuantumContextualityNoCloningAndBornGPT",
+      "file": "Vibe/QuantumContextualityNoCloningAndBornGPT.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.QuantumDarwinismAndNonamenableKMS",
       "file": "Vibe/QuantumDarwinismAndNonamenableKMS.lean",
       "isLeanModule": true,
@@ -7843,6 +7904,22 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.SpectralTripleUniquenessAndRiccatiDirac",
+      "file": "Vibe/SpectralTripleUniquenessAndRiccatiDirac.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.SpinEntangledOpenPlaneBellAndLocalPlaqQCA",
       "file": "Vibe/SpinEntangledOpenPlaneBellAndLocalPlaqQCA.lean",
       "isLeanModule": false,
@@ -8483,6 +8560,31 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov",
+      "file": "Vibe/UpstreamLGTOSAdaptersHaldaneAndPolyakov.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.OsterwalderSchraderContinuumMassGap"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.RealAnalysis",
+        "Vibe.Geometry",
+        "Vibe.OsterwalderSchraderContinuumMassGap",
+        "Vibe.YMContinuumReduction"
+      ]
     },
     {
       "module": "Vibe.VirtualS1FibrationAndQuantumPushforward3434",
