@@ -1,0 +1,151 @@
+\section{Admissibility}
+\label{sec:admissibility}
+
+Overlap locality and spectral-gap proofs require a uniform plaquette smoothness condition excluding gauge configurations where $H_W$ closes its gap~\cite{hernandez1999,luscher1999}. In the coarsened-link chiral $\mathrm{SU}(5)$ construction~\cite{openai2026chiral}, an admissible coarse plaquette must satisfy $\|I - P_{\mathrm{coarse}}\|_{\mathrm{op}} \le 1/60$ across $256$ fine sub-plaquettes, with configurations outside that mask assigned zero measure. We first formalize the exact arithmetic consequences of that coarsening factor and the associated binomial sign-series decay envelope.
+
+\begin{theorem}[Admissibility Cliff and Decay Envelope]
+\label{thm:admissibility}
+Let $e \in \mathbb{R}$ denote an elementary plaquette deviation and let $\varepsilon \in \mathbb{R}$ denote a coarse plaquette bound. Then:
+\begin{enumerate}
+\item (\emph{Admissibility cliff}) Satisfying the coarse bound across $256$ sub-plaquettes forces
+\begin{equation}
+\label{eq:plaq-cliff}
+256\, e \;\le\; \frac{1}{60} \quad\Longleftrightarrow\quad e \;\le\; \frac{1}{15{,}360} \;<\; \frac{7}{100{,}000}.
+\end{equation}
+\item (\emph{Binomial decay envelope}) For the worst-case sign-series base $\rho = 511/512$, the weight after $512$ hops remains above one-third and the implied analytic correlation length obeys
+\begin{equation}
+\label{eq:binomial-xi}
+\left(\frac{511}{512}\right)^{512} \;>\; \frac{1}{3},
+\qquad
+\xi_{\mathrm{analytic}} \;=\; \frac{1}{\ln(512/511)} \;\ge\; 511.
+\end{equation}
+\item (\emph{Spectral-gap collapse}) The linear gap lower bound $1 - 30\varepsilon$ satisfies $1 - 30\varepsilon \ge 1/2 \iff \varepsilon \le 1/60$, and collapses nonpositively ($1 - 30\varepsilon \le 0$) for every $\varepsilon \ge 1/30$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Parts~(1) and~(3) are linear equivalences over $\mathbb{R}$. For Part~(2), repeated application of $(1 - x)^m \le (1 - x/2)^{2m}$ (valid for $x \le 1$ because $1 - x \le 1 - x + x^2/4 = (1 - x/2)^2$) six times from $m = 8$ to $m = 512$ yields $(511/512)^{512} \ge (7/8)^8 > 1/3$. Meanwhile, $\ln(y) \le y - 1$ at $y = 512/511$ gives $\ln(512/511) \le 1/511$, hence $1/\ln(512/511) \ge 511$. All steps are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Thermalized $\mathrm{SU}(5)$ Wilson Metropolis Monte Carlo ensembles ($36$ sweeps, acceptance $75\%$ to $85\%$) compared against the $1/15{,}360$ coarsened admissibility cliff and $1/60$ coarse plaquette bound~\cite{pollard2026repo}.}
+\label{tab:mc-admissibility}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Lattice & $\beta$ & Plaquettes & Mean $\|I - P\|$ & Min $\|I - P\|$ & Viol.\ $1/15{,}360$ & Viol.\ $1/60$ & Mean / cliff & Est.\ $\beta_{\mathrm{cliff}}$ \\
+\midrule
+$\mathbb{Z}^4$ ($4{\times}4{\times}2{\times}2$) & $20$ & $384$ & $0.941$ & $0.546$ & $100\%$ & $100\%$ & $14{,}446\times$ & $4.17 \times 10^9$ \\
+$\mathbb{Z}^4$ ($4{\times}4{\times}2{\times}2$) & $30$ & $384$ & $0.793$ & $0.476$ & $100\%$ & $100\%$ & $12{,}187\times$ & $4.46 \times 10^9$ \\
+$\mathbb{Z}^4$ ($4{\times}4{\times}2{\times}2$) & $50$ & $384$ & $0.614$ & $0.413$ & $100\%$ & $100\%$ & $9{,}438\times$ & $4.45 \times 10^9$ \\
+$D_4$ ($4{\times}2{\times}2{\times}2$) & $20$ & $768$ & $0.654$ & $0.385$ & $100\%$ & $100\%$ & $10{,}052\times$ & $2.02 \times 10^9$ \\
+$D_4$ ($4{\times}2{\times}2{\times}2$) & $30$ & $768$ & $0.533$ & $0.317$ & $100\%$ & $100\%$ & $8{,}183\times$ & $2.01 \times 10^9$ \\
+$D_4$ ($4{\times}2{\times}2{\times}2$) & $50$ & $768$ & $0.433$ & $0.229$ & $100\%$ & $100\%$ & $6{,}656\times$ & $2.21 \times 10^9$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Theorem~\ref{thm:admissibility} reveals why a hard admissibility cutoff at $1/15{,}360 \approx 6.51 \times 10^{-5}$ creates an extreme physical mismatch with finite-coupling lattice gauge ensembles. In standard $\mathrm{SU}(5)$ Wilson Monte Carlo simulations at weak couplings $\beta \in \{20, 30, 50\}$ (Table~\ref{tab:mc-admissibility}), not a single elementary plaquette on either $\mathbb{Z}^4$ or $D_4$ falls below $1/60$, let alone $1/15{,}360$. Even at $\beta = 50$ on $D_4$, where triangular plaquettes are slightly smoother than square $\mathbb{Z}^4$ plaquettes, the mean operator-norm deviation is $0.433$, exceeding $1/15{,}360$ by a factor of $6{,}656$. Because typical plaquette fluctuations scale as $\beta^{-1/2}$ in the weak-coupling regime, suppressing typical deviations below $1/15{,}360$ requires bare couplings $\beta \approx 2.0 \times 10^9$ on $D_4$ and $\beta \approx 4.4 \times 10^9$ on $\mathbb{Z}^4$, deep inside the frozen perturbative limit and far outside any nonperturbative scaling window.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.45, 5.15);
+
+  % Left panel: MC plaquette norms vs admissibility cutoffs (log10 y in [-4.6, 0.4])
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.15, 4.78) {(a) Thermalized $\mathrm{SU}(5)$ Plaquette Norms};
+
+  % y = 0.55 + (val + 4.6) * 0.72 -> val=-4.6 at 0.55, val=0.4 at 4.15
+  \draw[twZincInk, ->, line width=0.8pt] (1.30, 0.55) -- (7.05, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (1.30, 0.55) -- (1.30, 4.35);
+
+  \foreach \lbl/\v in {10^{-4}/-4.0, 10^{-3}/-3.0, 10^{-2}/-2.0, 10^{-1}/-1.0, 1/0.0} {
+    \pgfmathsetmacro{\yy}{0.55 + (\v + 4.6)*0.72}
+    \draw[twZincInk, line width=0.6pt] (1.20, \yy) -- (1.30, \yy);
+    \draw[twZincRule!55, line width=0.4pt] (1.31, \yy) -- (6.95, \yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.16, \yy) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.30, 2.45) {Mean $\|I - P\|_{\mathrm{op}}$};
+
+  % Horizontal cutoff lines: 1/60 -> log10 = -1.778 -> y = 2.58; 1/15360 -> log10 = -4.186 -> y = 0.85
+  \fill[twEmerald!10] (1.31, 0.56) rectangle (6.95, 0.85);
+  \draw[twViolet, dashed, line width=0.85pt] (1.30, 2.58) -- (6.95, 2.58);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt] at (1.42, 2.34) {Coarse bound $1/60$};
+
+  \draw[twEmerald, line width=0.95pt] (1.30, 0.85) -- (6.95, 0.85);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (1.42, 1.07) {Admissibility cliff $1/15{,}360$};
+
+  % Bars / markers for beta = 20, 30, 50
+  \foreach \bx/\blbl/\zy/\dy in {2.35/\beta=20/3.84/3.73, 4.10/\beta=30/3.79/3.67, 5.85/\beta=50/3.71/3.60} {
+    \draw[twPink, line width=4.5pt] (\bx-0.26, 2.58) -- (\bx-0.26, \zy);
+    \fill[twPink] (\bx-0.26, \zy) circle (2.2pt);
+    \draw[twBlue, line width=4.5pt] (\bx+0.26, 2.58) -- (\bx+0.26, \dy);
+    \fill[twBlue] (\bx+0.26, \dy) circle (2.2pt);
+    \node[anchor=north, font=\scriptsize, text=twZincInk] at (\bx, 0.44) {$\blbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1.5pt, align=center] at (3.85, 1.72) {$100\%$ of MC plaquettes\\violate both bounds};
+  \draw[twZinc, <->, line width=0.75pt] (6.52, 0.88) -- (6.52, 3.56);
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (6.76, 2.22) {$\sim 10^4\times$};
+
+  % Divider
+  \draw[twZincRule, line width=0.6pt] (7.25, -0.35) -- (7.25, 4.95);
+
+  % Right panel: Interacting H_W spectral gap vs roughness
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.60, 4.78) {(b) Interacting $H_W$ Spectral Gap vs Roughness};
+
+  % Axes: 9 discrete roughness steps evenly spaced x = 8.65 + 0.88*i (i=0..8 -> 8.65..15.69), y in [0, 1.1] -> 0.55..4.15 (scale 3.27/unit)
+  \draw[twZincInk, ->, line width=0.8pt] (8.45, 0.55) -- (16.05, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (8.45, 0.55) -- (8.45, 4.35);
+
+  \foreach \g/\y in {0.0/0.55, 0.25/1.37, 0.50/2.19, 0.75/3.00, 1.00/3.82} {
+    \draw[twZincInk, line width=0.6pt] (8.36, \y) -- (8.45, \y);
+    \draw[twZincRule!55, line width=0.4pt] (8.46, \y) -- (15.90, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.32, \y) {$\g$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (7.58, 2.45) {Gap $\lambda_{\min}(|H_W|)$};
+
+  % Safe >= 0.5 threshold line
+  \draw[twEmerald, dashed, line width=0.85pt] (8.45, 2.19) -- (15.90, 2.19);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (8.60, 1.92) {Safe threshold $\ge 1/2$};
+
+  % X labels (braced so / is not split by foreach!)
+  \foreach \x/\lbl in {8.65/{10^{-5}}, 9.53/{1/15\mathrm{k}}, 11.29/{1/60}, 13.05/{0.2}, 13.93/{0.5}, 14.81/{1.0}, 15.69/{\mathrm{Haar}}} {
+    \draw[twZincInk, line width=0.6pt] (\x, 0.48) -- (\x, 0.55);
+    \node[anchor=north, font=\tiny, text=twZinc] at (\x, 0.44) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.20, -0.18) {Target plaquette roughness $\varepsilon$};
+
+  % D4 gap curve
+  \draw[twBlue, line width=1.2pt]
+    (8.65, 3.82) -- (9.53, 3.82) -- (10.41, 3.82) -- (11.29, 3.81) --
+    (12.17, 3.79) -- (13.05, 3.71) -- (13.93, 3.53) -- (14.81, 3.16) -- (15.69, 1.56);
+  \foreach \pt in {(8.65,3.82),(9.53,3.82),(10.41,3.82),(11.29,3.81),(12.17,3.79),(13.05,3.71),(13.93,3.53),(14.81,3.16),(15.69,1.56)} {
+    \fill[twBlue] \pt circle (1.9pt);
+  }
+
+  % Z4 gap curve
+  \draw[twPink, line width=1.2pt]
+    (8.65, 3.82) -- (9.53, 3.82) -- (10.41, 3.82) -- (11.29, 3.79) --
+    (12.17, 3.74) -- (13.05, 3.51) -- (13.93, 3.05) -- (14.81, 2.21) -- (15.69, 2.75);
+  \foreach \pt in {(8.65,3.82),(9.53,3.82),(10.41,3.82),(11.29,3.79),(12.17,3.74),(13.05,3.51),(13.93,3.05),(14.81,2.21),(15.69,2.75)} {
+    \fill[twPink] \pt circle (1.9pt);
+  }
+
+  % Cleanly separated callout below Haar point
+  \node[font=\scriptsize\bfseries, text=twBlue, fill=white, inner sep=1pt, anchor=east] at (15.80, 0.92) {$D_4$ Haar: $0.309$ (fails)};
+  \draw[twBlue, ->, line width=0.65pt] (15.42, 1.12) -- (15.66, 1.49);
+
+  % Legend cleanly separated on left
+  \draw[twBlue, line width=1.2pt] (8.65, 1.42) -- (9.12, 1.42);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.18, 1.42) {$D_4$ ($15$-color $H_W$)};
+  \draw[twPink, line width=1.2pt] (8.65, 1.04) -- (9.12, 1.04);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.18, 1.04) {$\mathbb{Z}^4$ ($15$-color $H_W$)};
+\end{tikzpicture}
+\caption{Admissibility cliff and spectral-gap behavior on $D_4$ and $\mathbb{Z}^4$~\cite{pollard2026repo}. (a) Every thermalized $\mathrm{SU}(5)$ Monte Carlo plaquette at $\beta \in \{20, 30, 50\}$ sits roughly four orders of magnitude above the $1/15{,}360$ coarsened admissibility cliff. (b) In controlled roughness sweeps of the $15$-color kernel $H_W$ ($m_0 = 1$), $D_4$ holds a wider spectral gap through moderate roughness ($\varepsilon = 1.0$: $0.798$ vs $0.508$), but drops below the $1/2$ safe threshold on maximally rough Haar-random links ($0.309$ vs $0.674$).}
+\label{fig:admissibility}
+\end{figure}
+
+Controlled link-roughness sweeps on periodic $2^4$ tori ($8$ $D_4$ sites and $16$ $\mathbb{Z}^4$ sites, where allowed momenta $p_\mu \in \{0,\pi\}$ yield free gap $1.0$ at $m_0 = 1$) from $\varepsilon = 10^{-5}$ to Haar-random $\mathrm{SU}(5)$ gauge fields sharpen this picture (Figure~\ref{fig:admissibility}b). Across every smooth and moderately rough background up to $\varepsilon = 1.0$, the $24$-neighbor averaging of $D_4$ protects the interacting $15$-color spectral gap substantially better than $\mathbb{Z}^4$ (holding $\lambda_{\min}(|H_W|) = 0.798$ vs $0.508$ at $\varepsilon = 1.0$, with squared condition number $5.04$ vs $185.6$). On maximally rough Haar-random links ($\varepsilon \approx 2.0$), however, the comparison reverses: the $D_4$ gap falls to $0.309$ (violating the safe $\ge 1/2$ threshold), whereas $\mathbb{Z}^4$ holds $0.674$. High coordination thus buffers moderate curvature fluctuations while amplifying destructive interference under completely disordered gauge fields.

@@ -1,0 +1,97 @@
+\section{Instanton Topology}
+\label{sec:topology}
+
+In the path-averaged $\mathrm{SU}(5)$ chiral construction~\cite{openai2026chiral}, the relative phase between chiral fermion determinants at different gauge-covariant frames $u \in S^9$ is mediated by the pairing staging operator
+\begin{equation}
+\label{eq:stage-def}
+\stage(P, C) \;=\; P C P^* + (I - P) C (I - P^*),
+\end{equation}
+where $P = \tfrac{1}{2}(I + \sgn H_W)$ is the overlap chiral projector, $P^*$ denotes its entrywise complex conjugate, and $C = C(u)$ is the unitary pairing operator built from~\eqref{eq:pairing-m}. Forming the relative logarithm across frames with $R = \stage(P, C_b)^{-1}\stage(P, C_a)$,
+\begin{equation}
+\label{eq:spark-def}
+\spark(P, C_a, C_b) \;=\; \frac{1}{2} \int_0^1 \Tr\!\Bigl(P^*\bigl(I + t(R - I)\bigr)^{-1}(R - I)\Bigr)\,dt,
+\end{equation}
+and path-averaging into $\accord(U)$ requires $\stage(P, C(u))$ to remain uniformly invertible across the frame manifold. We prove both the sharp Neumann invertibility margin and an exact algebraic rank-collapse obstruction triggered whenever topological zero modes shift the projector rank.
+
+\needspace{6\baselineskip}
+\begin{theorem}[Staging Invertibility and Rank Collapse]
+\label{thm:stage}
+Let $P$ be an idempotent ($P^2 = P$) and let $C$ be unitary ($C C^\dagger = C^\dagger C = I$). Then:
+\begin{enumerate}
+\item (\emph{Exact factorization}) For any finite-dimensional complex matrices $P, P^*, C$,
+\begin{equation}
+\label{eq:stage-factor}
+\stage(P, C)\, C^\dagger \;=\; I + (2P - I)\bigl(C P^* C^\dagger - P\bigr),
+\qquad
+(2P - I)^2 \;=\; I.
+\end{equation}
+\item (\emph{Banach-ring Neumann invertibility}) In any complete unital normed ring $R$ with $\|2P - I\| \le 1$, $\|C^{-1}\| \le 1$, and $\|P C - C P^*\| \le \delta < 1$, the operator $\stage(P, C)$ has a two-sided inverse obeying
+\begin{equation}
+\label{eq:stage-neumann}
+\bigl\|\stage(P, C)^{-1}\bigr\| \;\le\; \frac{1}{1 - \delta}.
+\end{equation}
+In particular, at $\delta = 1/3$, $\|\stage(P, C)^{-1}\| \le 3/2 \le 2$.
+\item (\emph{Spectral-flow rank-collapse obstruction}) If there exists a nonzero vector $v \ne 0$ satisfying $P v = v$ and $(C P^* C^\dagger) v = 0$, then
+\begin{equation}
+\label{eq:stage-collapse}
+C^\dagger v \ne 0,
+\quad
+\stage(P, C)(C^\dagger v) = 0,
+\quad
+\det\bigl(\stage(P, C)\bigr) = 0,
+\quad
+(C P^* C^\dagger - P) v = -v.
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Expanding $\stage(P, C) C^\dagger = P Q + (I - P)(I - Q)$ with $Q = C P^* C^\dagger$ and using $P^2 = P$ gives $I + 2PQ - 2P - Q + P = I + (2P - I)(Q - P)$, while $(2P - I)^2 = 4P^2 - 4P + I = I$. Setting $x = -(2P - I)(C P^* - P C)C^{-1}$ in a complete normed ring gives $\|x\| \le \delta < 1$, so $I - x$ is invertible by Neumann series with $\|(I - x)^{-1}\| \le (1 - \|x\|)^{-1} \le (1 - \delta)^{-1}$, yielding $\stage(P, C)^{-1} = C^{-1}(I - x)^{-1}$ and~\eqref{eq:stage-neumann}. For Part~(3), $C(C^\dagger v) = v \ne 0$ implies $C^\dagger v \ne 0$, and applying~\eqref{eq:stage-factor} to $v$ yields $\stage(P, C)(C^\dagger v) = v + (2P - I)(-v) = v - v = 0$, forcing $\det(\stage(P, C)) = 0$. All three parts are verified in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Nonzero Instanton Sectors on \texorpdfstring{$D_4$}{D4}}
+\label{subsec:instanton-d4}
+
+To test Theorem~\ref{thm:stage} in an interacting four-dimensional gauge background, we construct a full $4^4$ periodic $D_4$ torus ($128$ sites, $60$ spin-color components per site, Hilbert space dimension $7{,}680$) at $m_0 = 1.0$~\cite{pollard2026repo}. On a smooth $Q = 0$ background ($\max \|I - P_{\mathrm{plaq}}\|_{\mathrm{op}} = 0.0252$), the overlap index vanishes ($\Ind(D_{\mathrm{ov}}) = 0$), the commutator norm stays far below $1/3$ ($\|PC - CP^*\|_{\mathrm{op}} = 0.0107$), and $\sigma_{\min}(\stage) = 0.99994$.
+
+\begin{table}[tb]
+\centering
+\caption{Homotopy $s \in [0, 1]$ from $Q = 0$ to a smooth $\mathrm{SU}(2) \subset \mathrm{SU}(5)$ instanton ($\Ind(D_{\mathrm{ov}}) = 8$) on the $4^4$ $D_4$ torus ($128$ sites, $\dim = 7{,}680$, $m_0 = 1.0$)~\cite{pollard2026repo}.}
+\label{tab:instanton-homotopy}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.6pt}
+\begin{tabular}{@{}rrrrrrr@{}}
+\toprule
+$s$ & Gap $\lambda_{\min}(|H_W|)$ & $\Ind(D_{\mathrm{ov}})$ & $\|PC(e_5) - C(e_5)P^*\|$ & $\sigma_{\min}(\stage_{e_5})$ & $\|PC(e_1) - C(e_1)P^*\|$ & $\sigma_{\min}(\stage_{e_1})$ \\
+\midrule
+$0.00$ & $0.7071$ & $0$ & $8.32 \times 10^{-15}$ & $1.000000$ & $8.32 \times 10^{-15}$ & $1.000000$ \\
+$0.20$ & $0.5287$ & $0$ & $8.61 \times 10^{-15}$ & $1.000000$ & $0.3591$ & $0.933281$ \\
+$0.40$ & $0.2240$ & $0$ & $8.63 \times 10^{-15}$ & $1.000000$ & $0.6911$ & $0.722792$ \\
+$0.55$ & $0.0377$ & $0$ & $8.46 \times 10^{-15}$ & $1.000000$ & $0.9360$ & $0.351925$ \\
+$0.70$ & $0.2024$ & $8$ & $8.92 \times 10^{-15}$ & $1.000000$ & $1.0000$ & $0.000000$ \\
+$0.85$ & $0.4302$ & $8$ & $8.84 \times 10^{-15}$ & $1.000000$ & $1.0000$ & $1.30 \times 10^{-8}$ \\
+$1.00$ & $0.5176$ & $8$ & $9.04 \times 10^{-15}$ & $1.000000$ & $1.0000$ & $1.51 \times 10^{-8}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Embedding a smooth constant-flux $\mathrm{SU}(2) \subset \mathrm{SU}(5)$ instanton ($\max \|I - P_{\mathrm{plaq}}\|_{\mathrm{op}} = 0.390$, spectral gap $0.518$) drives the overlap index to $\Ind(D_{\mathrm{ov}}) = 8$, corresponding to four $\mathrm{SU}(2)$ doublets inside $\mathbf{10} \oplus \overline{\mathbf{5}}$ contributing $+2$ each (Table~\ref{tab:instanton-homotopy}). The staging operator then splits starkly according to frame charge:
+\begin{itemize}
+\item A neutral frame $u = e_5$ invariant under the $\mathrm{SU}(2)$ instanton pairs equal-index sectors ($q = +1 \leftrightarrow q = -1$ and $q = 0 \leftrightarrow q = 0$), preserving $\|P C(e_5) - C(e_5) P^*\|_{\mathrm{op}} = 9.04 \times 10^{-15}$ and $\sigma_{\min}(\stage) = 1.000000$ across the entire homotopy.
+\item Any charged frame such as $u = e_1$ mixes the $q = +1$ subspace (occupied rank $255$) with the neutral $q = 0$ subspace (occupied rank $256$) on the $512$-dimensional single-color block. By Theorem~\ref{thm:stage}(3), rank mismatch forces $\|P C(e_1) - C(e_1) P^*\|_{\mathrm{op}} = 1.000000$ and collapses $\sigma_{\min}(\stage)$ to numerical zero ($0.0$ at $s = 0.70$, $1.51 \times 10^{-8}$ at $s = 1.0$).
+\item Across the zero-mode crossing bracket $s = 0.55 \to 0.70$ (where $\lambda_{\min}(|H_W|)$ dips to $0.0377$ before jumping from $\Ind = 0$ to $\Ind = 8$), the cross-sector staging operator hits exact $\|PC - CP^*\|_{\mathrm{op}} = 1.0$, $\sigma_{\min} = 0.0$, and $|\det(\stage)| = 0.0$. Even parallel-transporting $e_1$ on an $8$-site torus leaves $\|PC - CP^*\|_{\mathrm{op}} = 0.9883$ ($\sigma_{\min} = 0.152$), nearly three times above the $1/3$ Neumann margin.
+\end{itemize}
+Physically, this obstruction means that uniform path-averaging of $\accord(U)$ over the full $S^9$ frame sphere cannot avoid exact zero-determinant singularities whenever gauge topology $Q \ne 0$ is active.
+
+\subsection{Anomaly Cancellation and Link Locality}
+\label{subsec:anomaly-locality}
+
+On the positive side, both the chiral anomaly Ward identity and single-link exponential locality hold cleanly on $D_4$~\cite{pollard2026repo}. Across $14$ deterministic $\mathfrak{su}(5)$ generators ($364$ ordered triples), the symmetric cubic anomaly tensor $d^{abc} = \tfrac{1}{2}\Tr(T^a \{T^b, T^c\})$ cancels to $3.89 \times 10^{-16}$ on $\mathbf{10} \oplus \overline{\mathbf{5}}$, while single-representation negative controls remain strongly anomalous ($0.300$ on $\mathbf{10}$-only and $0.300$ on $\overline{\mathbf{5}}$-only). On the full $4^4$ $D_4$ instanton torus with Cartan generator $H_A = \diag(1, 1, -2, 0, 0)$, the lattice covariant chiral anomaly Ward identity
+\begin{equation}
+\label{eq:ward-anomaly}
+\mathcal{A}_R(H_A) \;=\; -\frac{1}{2} \Tr\!\bigl(\rho_R(H_A)\,\sgn(H_W)\bigr)
+\end{equation}
+evaluates to $+2.0$ on $\mathbf{10}$-only, $-2.0$ on $\overline{\mathbf{5}}$-only, and exact $0.0$ on $\mathbf{10} \oplus \overline{\mathbf{5}}$, while finite local $\mathrm{SU}(5)$ gauge invariance of $\operatorname{Im}(\accord)$ holds to $9.24 \times 10^{-16}$.
+
+Finally, direct finite-difference measurement of single-link derivatives $|\partial_\ell \operatorname{Im}(\accord)|$ on a $10$-site periodic strip demonstrates that actual link locality is far tighter than the worst-case analytic binomial envelope of Theorem~\ref{thm:admissibility}. Fitting $|\partial_\ell \operatorname{Im}(\accord)| \propto e^{-r/\xi}$ across distances $r \in \{0, \dots, 5\}$ yields $\xi_{\mathrm{actual}} = 0.619$ ($\mu = 1.616$) on $D_4$ and $\xi_{\mathrm{actual}} = 0.200$ ($\mu = 4.988$) on $\mathbb{Z}^4$, compared with $\xi_{\mathrm{analytic}} = 1/\ln(512/511) = 511.50$. Thus the formal proof's $511/512$ decay base is conservative by $827\times$ on $D_4$ and $2{,}552\times$ on $\mathbb{Z}^4$, while $\mathbb{Z}^4$ exhibits a roughly threefold faster single-link decay rate than $D_4$ on this periodic strip.
