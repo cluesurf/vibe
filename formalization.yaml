@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    341 active Lean 4.35.0 DAG modules (1,891 audited headline theorems across 312 manifest
+    342 active Lean 4.35.0 DAG modules (1,898 audited headline theorems across 313 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -358,6 +358,30 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact telescoping nesting-margin bound sum Delta(j) <= B(0) - E(n), uniform finite-margin
+        depth cap (n + 1) * eps <= B(0), and parent-child margin conservation under inter-child
+        coupling shifts for arbitrary finite laminar chains.
+      declaration: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound"
+      file: "code/proof/Vibe/NestedSelvesAndHierarchicalAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact Eisenstein bare-beat phase-selective antenna (1 vs 1/4, incoherent 5/8 at constant
+        (1/4, 3/4) local slot occupations) paired with the physical-closure no-hidden-channel
+        theorem Pi(U^[k] x) = Pi(U^[k] y).
+      declaration: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure"
+      file: "code/proof/Vibe/NestedSelvesAndHierarchicalAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -386,6 +410,7 @@ alignment:
     - "Vibe.ReversibleSelfVeilingAgency"
     - "Vibe.RelationalExperienceGeometry"
     - "Vibe.HigherConsciousnessIntegration"
+    - "Vibe.NestedSelvesAndHierarchicalAgency"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -562,4 +587,32 @@ alignment:
     - source: "Higher-Consciousness Operational Scope and Two-Model Phenomenal Bridge Independence"
       lean: "Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence"
       module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Telescoping Nesting Margin Bound, Finite-Margin Depth Cap, and Parent-Child Coupling Tradeoff"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Eight-Slot Phase-Tuned Hierarchy Combinatorics (247 Regions, 3,025 Cuts) and Two-Beat Return Weights"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_tuned_seven_self_and_two_beat_return"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Phase-Selective Bare-Beat Antenna (1 vs 1/4, Incoherent 5/8) and Physical-Closure No-Hidden-Channel Theorem"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Synergistic Mod-3 Higher-Order Self, Child Privacy, 0%-Overlap Carrier Replacement, and Fission Non-Uniqueness"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_synergistic_higher_self_and_carrier_replacement"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Directional Outgoing Agency vs Symmetric Binding Divergence and Self-Prediction Disclosure Impossibility"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_directional_autonomy_vs_symmetric_binding_and_disclosure_nogo"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Five-Factor Ego Dissociation Non-Collapsibility and Overlapping-Team Laminarity Obstruction"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
+      status: "proved"
+    - source: "Passive Dyadic Nesting Control (2 c_n(r/2) < c_n(r)) and Two-Model QualiaIndependence Boundary"
+      lean: "Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary"
+      module: "Vibe.NestedSelvesAndHierarchicalAgency"
       status: "proved"

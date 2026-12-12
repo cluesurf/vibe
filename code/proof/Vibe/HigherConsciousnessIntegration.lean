@@ -125,7 +125,8 @@ private theorem lagrangeKernelD4_delta24 (i j : Fin 24) :
   unfold unitDot24
   rcases intDot24_values i j with h | h | h | h | h
   · have hij : i = j := (intDot24_eq_two_iff i j).mp h
-    simp only [hij, ↓reduceIte, h]
+    rw [h]
+    simp only [hij, ↓reduceIte]
     unfold lagrangeKernelD4
     norm_num
   · have hne : i ≠ j := by
@@ -574,7 +575,9 @@ private theorem obsDegree2_strict_refinement :
     exact Or.inl hf
   · intro f hf
     simp only [obsDegree2, Set.mem_singleton_iff] at hf
-    rw [hf, avgFamilyDotSq_eq_quarter 0 0 0, avgFamilyDotSq_eq_quarter 0 1 0]
+    rw [hf]
+    dsimp only
+    rw [avgFamilyDotSq_eq_quarter 0 0 0, avgFamilyDotSq_eq_quarter 0 1 0]
   · intro hEq
     have h4 := hEq (fun g => avgFamilyDotFourth g (familyMember 0 0))
       (by simp [obsDegree4])
@@ -721,7 +724,7 @@ private theorem su3_central_order_table :
       pocketProb 1 (centralReQConjTr 2 1) = 13 / 64 ∧
       pocketProb 1 (centralReQConjTr 2 2) = 4 / 64 ∧
       centralOddResponse 2 = -9 / 64) := by
-  unfold pocketProb centralOddResponse centralReQConjTr
+  unfold centralOddResponse pocketProb centralReQConjTr
   norm_num
 
 private theorem matrix3_trace_similarity_inv
@@ -831,7 +834,7 @@ private theorem transverse_zero_false_positive (c : ℚ) (hc : 0 < c) :
   unfold transverseRoleMatchWeight
   simp only [Bool.false_eq_true, ↓reduceIte]
   have hpos : (0 : ℚ) < 11 * c / 144 := by linarith
-  exact ⟨rfl, hpos, hpos⟩
+  exact ⟨trivial, hpos, hpos⟩
 
 /-- Theorem 6 (Nine-Role Bell Partition Explosion and Zero-False-Positive Bare Role Matcher):
     1. Exact Stirling-Bell partition counts for `n = 3` and `n = 9` samples give `4` (2 roles) vs

@@ -1,0 +1,1750 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "deterministic_zero_prng": true,
+    "directional_autonomy_and_ego_audit": {
+      "all_disclosed_predictions_falsified": true,
+      "baseline_binding_bits": 0.6225562489182657,
+      "contrarian_disclosure_checks": [
+        {
+          "alphabet_size_n": 2,
+          "falsification_rate": 1.0,
+          "predictions_tested": 2,
+          "truthful_hits": 0
+        },
+        {
+          "alphabet_size_n": 3,
+          "falsification_rate": 1.0,
+          "predictions_tested": 3,
+          "truthful_hits": 0
+        },
+        {
+          "alphabet_size_n": 4,
+          "falsification_rate": 1.0,
+          "predictions_tested": 4,
+          "truthful_hits": 0
+        },
+        {
+          "alphabet_size_n": 6,
+          "falsification_rate": 1.0,
+          "predictions_tested": 6,
+          "truthful_hits": 0
+        }
+      ],
+      "distinct_ego_profiles_count": 8,
+      "ego_profiles": [
+        {
+          "agency": true,
+          "name": "normal",
+          "narrative": true,
+          "ownership": true,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 31
+        },
+        {
+          "agency": true,
+          "name": "meditative_quieting",
+          "narrative": false,
+          "ownership": true,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 29
+        },
+        {
+          "agency": false,
+          "name": "rubber_hand",
+          "narrative": true,
+          "ownership": true,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 23
+        },
+        {
+          "agency": false,
+          "name": "anarchic_hand",
+          "narrative": true,
+          "ownership": false,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 7
+        },
+        {
+          "agency": false,
+          "name": "rem_dreaming",
+          "narrative": true,
+          "ownership": true,
+          "perspective": true,
+          "retention": false,
+          "signature_code": 22
+        },
+        {
+          "agency": true,
+          "name": "amnesia_hm",
+          "narrative": true,
+          "ownership": true,
+          "perspective": true,
+          "retention": false,
+          "signature_code": 30
+        },
+        {
+          "agency": true,
+          "name": "split_brain",
+          "narrative": true,
+          "ownership": false,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 15
+        },
+        {
+          "agency": false,
+          "name": "anesthesia_unresponsive",
+          "narrative": false,
+          "ownership": false,
+          "perspective": false,
+          "retention": false,
+          "signature_code": 0
+        }
+      ],
+      "narrative_quieting_preserves_perspective_and_retention": true,
+      "overlapping_team_laminarity_obstructed": true,
+      "ownership_agency_corners_covered": 4,
+      "passed": true,
+      "symmetric_flips_negative_while_outgoing_positive": true,
+      "trace_sweep": [
+        {
+          "decision_entropy_h_d_bits": 0.0,
+          "directional_asymmetry_bits": 0.0,
+          "directional_incoming_bits": 0.0,
+          "directional_outgoing_bits": 0.0,
+          "exterior_coupling_bits": 0.0,
+          "internal_binding_bits": 0.6225562489182657,
+          "label": "zero_trace",
+          "sign_divergence_witnessed": false,
+          "symmetric_margin_bits": 0.6225562489182657
+        },
+        {
+          "decision_entropy_h_d_bits": 0.25,
+          "directional_asymmetry_bits": 0.25,
+          "directional_incoming_bits": 0.0,
+          "directional_outgoing_bits": 0.25,
+          "exterior_coupling_bits": 0.25,
+          "internal_binding_bits": 0.6225562489182657,
+          "label": "quarter_bit",
+          "sign_divergence_witnessed": false,
+          "symmetric_margin_bits": 0.37255624891826566
+        },
+        {
+          "decision_entropy_h_d_bits": 0.5,
+          "directional_asymmetry_bits": 0.5,
+          "directional_incoming_bits": 0.0,
+          "directional_outgoing_bits": 0.5,
+          "exterior_coupling_bits": 0.5,
+          "internal_binding_bits": 0.6225562489182657,
+          "label": "half_bit",
+          "sign_divergence_witnessed": false,
+          "symmetric_margin_bits": 0.12255624891826566
+        },
+        {
+          "decision_entropy_h_d_bits": 1.0,
+          "directional_asymmetry_bits": 1.0,
+          "directional_incoming_bits": 0.0,
+          "directional_outgoing_bits": 1.0,
+          "exterior_coupling_bits": 1.0,
+          "internal_binding_bits": 0.6225562489182657,
+          "label": "one_bit_binary_decision",
+          "sign_divergence_witnessed": true,
+          "symmetric_margin_bits": -0.37744375108173434
+        },
+        {
+          "decision_entropy_h_d_bits": 1.584962500721156,
+          "directional_asymmetry_bits": 1.584962500721156,
+          "directional_incoming_bits": 0.0,
+          "directional_outgoing_bits": 1.584962500721156,
+          "exterior_coupling_bits": 1.584962500721156,
+          "internal_binding_bits": 0.6225562489182657,
+          "label": "one_trit_decision",
+          "sign_divergence_witnessed": true,
+          "symmetric_margin_bits": -0.9624062518028904
+        }
+      ]
+    },
+    "mode": "smoke",
+    "passive_dyadic_control_audit": {
+      "all_margins_strictly_positive": true,
+      "all_ratios_below_half": true,
+      "levels": [
+        {
+          "block_dipoles": 1,
+          "block_slots": 2,
+          "depth_h": 0,
+          "ext_to_int_ratio": 0.37744375108173434,
+          "exterior_upper_bound_bits": 0.37744375108173434,
+          "guaranteed_margin_bits": 0.6225562489182657,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 1.0
+        },
+        {
+          "block_dipoles": 2,
+          "block_slots": 4,
+          "depth_h": 1,
+          "ext_to_int_ratio": 0.482890464546785,
+          "exterior_upper_bound_bits": 0.0911319941500699,
+          "guaranteed_margin_bits": 0.09758988139079727,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.18872187554086717
+        },
+        {
+          "block_dipoles": 4,
+          "block_slots": 8,
+          "depth_h": 2,
+          "ext_to_int_ratio": 0.49600985106914325,
+          "exterior_upper_bound_bits": 0.0226011834230051,
+          "guaranteed_margin_bits": 0.022964813652029847,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.04556599707503495
+        },
+        {
+          "block_dipoles": 8,
+          "block_slots": 16,
+          "depth_h": 3,
+          "ext_to_int_ratio": 0.499018312973075,
+          "exterior_upper_bound_bits": 0.005639202211471517,
+          "guaranteed_margin_bits": 0.005661389500031033,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.01130059171150255
+        },
+        {
+          "block_dipoles": 16,
+          "block_slots": 32,
+          "depth_h": 4,
+          "ext_to_int_ratio": 0.49975554088971463,
+          "exterior_upper_bound_bits": 0.0014091112756902113,
+          "guaranteed_margin_bits": 0.001410489830045547,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.0028196011057357584
+        },
+        {
+          "block_dipoles": 32,
+          "block_slots": 64,
+          "depth_h": 5,
+          "ext_to_int_ratio": 0.4999389449664358,
+          "exterior_upper_bound_bits": 0.0003522348022544364,
+          "guaranteed_margin_bits": 0.0003523208355906693,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.0007045556378451057
+        },
+        {
+          "block_dipoles": 64,
+          "block_slots": 128,
+          "depth_h": 6,
+          "ext_to_int_ratio": 0.49998473996863124,
+          "exterior_upper_bound_bits": 0.00008805601300654331,
+          "guaranteed_margin_bits": 0.00008806138812067488,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.0001761174011272182
+        },
+        {
+          "block_dipoles": 128,
+          "block_slots": 256,
+          "depth_h": 7,
+          "ext_to_int_ratio": 0.49999618522906325,
+          "exterior_upper_bound_bits": 0.000022013835294876216,
+          "guaranteed_margin_bits": 0.00002201417120839544,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.000044028006503271655
+        },
+        {
+          "block_dipoles": 256,
+          "block_slots": 512,
+          "depth_h": 8,
+          "ext_to_int_ratio": 0.4999990463176411,
+          "exterior_upper_bound_bits": 5.503448326615867e-6,
+          "guaranteed_margin_bits": 5.503469320822241e-6,
+          "positive_margin": true,
+          "weakest_internal_bond_bits": 0.000011006917647438108
+        }
+      ],
+      "levels_checked": 9,
+      "max_block_slots": 512,
+      "passed": true,
+      "zero_agency_or_perception": true
+    },
+    "phase_hierarchy_and_return_audit": {
+      "incoherent_qualifying_count": 4,
+      "incoherent_qualifying_labels": [
+        "A",
+        "B",
+        "C",
+        "D"
+      ],
+      "internal_bipartitions_checked": 3025,
+      "m1_region_table": {
+        "A": {
+          "binding_bits": 1.6454210973347303,
+          "exterior_bits": 0.7091578053305391,
+          "label": "A",
+          "margin_bits": 0.9362632920041912,
+          "mask": 3,
+          "slot_count": 2
+        },
+        "AB": {
+          "binding_bits": 0.669272619069042,
+          "exterior_bits": 0.12879565553155273,
+          "label": "AB",
+          "margin_bits": 0.5404769635374893,
+          "mask": 15,
+          "slot_count": 4
+        },
+        "ABCD": {
+          "binding_bits": 0.12879565553155273,
+          "exterior_bits": 0.0,
+          "label": "ABCD",
+          "margin_bits": 0.12879565553155273,
+          "mask": 255,
+          "slot_count": 8
+        },
+        "B": {
+          "binding_bits": 1.620908455830452,
+          "exterior_bits": 0.758183088339095,
+          "label": "B",
+          "margin_bits": 0.8627253674913571,
+          "mask": 12,
+          "slot_count": 2
+        },
+        "C": {
+          "binding_bits": 1.6209084558304527,
+          "exterior_bits": 0.758183088339095,
+          "label": "C",
+          "margin_bits": 0.8627253674913578,
+          "mask": 48,
+          "slot_count": 2
+        },
+        "CD": {
+          "binding_bits": 0.66927261906904,
+          "exterior_bits": 0.12879565553155273,
+          "label": "CD",
+          "margin_bits": 0.5404769635374873,
+          "mask": 240,
+          "slot_count": 4
+        },
+        "D": {
+          "binding_bits": 1.6454210973347303,
+          "exterior_bits": 0.7091578053305386,
+          "label": "D",
+          "margin_bits": 0.9362632920041917,
+          "mask": 192,
+          "slot_count": 2
+        }
+      },
+      "max_basis_prob_deviation": 9.71445146547012e-17,
+      "multi_slot_regions_checked": 247,
+      "passed": true,
+      "phase_levels": [
+        {
+          "central_angle_deg": 0.0,
+          "is_laminar": true,
+          "m": 0,
+          "max_schmidt_symmetry_err": 8.881784197001252e-16,
+          "max_telescoping_violation": 1.3322676295501878e-15,
+          "qualifying_count": 6,
+          "qualifying_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "AB",
+            "CD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.709157805330539,
+              "label": "A",
+              "margin_bits": 0.9362632920041913,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.709157805330539,
+              "label": "B",
+              "margin_bits": 0.9362632920041913,
+              "mask": 12,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305385,
+              "label": "C",
+              "margin_bits": 0.9362632920041918,
+              "mask": 48,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305385,
+              "label": "D",
+              "margin_bits": 0.9362632920041918,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305398,
+              "exterior_bits": -9.61027951144476e-16,
+              "label": "AB",
+              "margin_bits": 0.7091578053305408,
+              "mask": 15,
+              "slot_count": 4
+            },
+            {
+              "binding_bits": 0.7091578053305398,
+              "exterior_bits": -9.61027951144476e-16,
+              "label": "CD",
+              "margin_bits": 0.7091578053305408,
+              "mask": 240,
+              "slot_count": 4
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "AB"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.645421097334732,
+              "slack_bits": -8.881784197001252e-16,
+              "telescoping_bound_bits": 1.6454210973347312
+            },
+            {
+              "chain_labels": [
+                "B",
+                "AB"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.645421097334732,
+              "slack_bits": -8.881784197001252e-16,
+              "telescoping_bound_bits": 1.6454210973347312
+            },
+            {
+              "chain_labels": [
+                "C",
+                "CD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347325,
+              "slack_bits": -1.3322676295501878e-15,
+              "telescoping_bound_bits": 1.6454210973347312
+            },
+            {
+              "chain_labels": [
+                "D",
+                "CD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347325,
+              "slack_bits": -1.3322676295501878e-15,
+              "telescoping_bound_bits": 1.6454210973347312
+            }
+          ],
+          "whole_margin_bits": -9.61027951144476e-16
+        },
+        {
+          "central_angle_deg": 20.0,
+          "is_laminar": true,
+          "m": 1,
+          "max_schmidt_symmetry_err": 1.3322676295501878e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 7,
+          "qualifying_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "AB",
+            "CD",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305391,
+              "label": "A",
+              "margin_bits": 0.9362632920041912,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.620908455830452,
+              "exterior_bits": 0.758183088339095,
+              "label": "B",
+              "margin_bits": 0.8627253674913571,
+              "mask": 12,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6209084558304527,
+              "exterior_bits": 0.758183088339095,
+              "label": "C",
+              "margin_bits": 0.8627253674913578,
+              "mask": 48,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305386,
+              "label": "D",
+              "margin_bits": 0.9362632920041917,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.669272619069042,
+              "exterior_bits": 0.12879565553155273,
+              "label": "AB",
+              "margin_bits": 0.5404769635374893,
+              "mask": 15,
+              "slot_count": 4
+            },
+            {
+              "binding_bits": 0.66927261906904,
+              "exterior_bits": 0.12879565553155273,
+              "label": "CD",
+              "margin_bits": 0.5404769635374873,
+              "mask": 240,
+              "slot_count": 4
+            },
+            {
+              "binding_bits": 0.12879565553155273,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.12879565553155273,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "AB",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6055359110732335,
+              "slack_bits": 0.03988518626149684,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "B",
+                "AB",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.5319979865603992,
+              "slack_bits": 0.08891046927005286,
+              "telescoping_bound_bits": 1.620908455830452
+            },
+            {
+              "chain_labels": [
+                "C",
+                "CD",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.5319979865603979,
+              "slack_bits": 0.08891046927005486,
+              "telescoping_bound_bits": 1.6209084558304527
+            },
+            {
+              "chain_labels": [
+                "D",
+                "CD",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6055359110732317,
+              "slack_bits": 0.03988518626149862,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.12879565553155273
+        },
+        {
+          "central_angle_deg": 40.0,
+          "is_laminar": true,
+          "m": 2,
+          "max_schmidt_symmetry_err": 8.881784197001252e-16,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 7,
+          "qualifying_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "AB",
+            "CD",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305394,
+              "label": "A",
+              "margin_bits": 0.9362632920041909,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.553262760609603,
+              "exterior_bits": 0.8934744787807944,
+              "label": "B",
+              "margin_bits": 0.6597882818288086,
+              "mask": 12,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.5532627606096026,
+              "exterior_bits": 0.8934744787807953,
+              "label": "C",
+              "margin_bits": 0.6597882818288072,
+              "mask": 48,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.709157805330539,
+              "label": "D",
+              "margin_bits": 0.9362632920041913,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.6061541230287,
+              "exterior_bits": 0.3903240380539338,
+              "label": "AB",
+              "margin_bits": 0.2158300849747662,
+              "mask": 15,
+              "slot_count": 4
+            },
+            {
+              "binding_bits": 0.6061541230287003,
+              "exterior_bits": 0.3903240380539338,
+              "label": "CD",
+              "margin_bits": 0.21583008497476652,
+              "mask": 240,
+              "slot_count": 4
+            },
+            {
+              "binding_bits": 0.3903240380539338,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.3903240380539338,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "AB",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.542417415032891,
+              "slack_bits": 0.1030036823018392,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "B",
+                "AB",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.2659424048575085,
+              "slack_bits": 0.28732035575209447,
+              "telescoping_bound_bits": 1.553262760609603
+            },
+            {
+              "chain_labels": [
+                "C",
+                "CD",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.2659424048575074,
+              "slack_bits": 0.28732035575209514,
+              "telescoping_bound_bits": 1.5532627606096026
+            },
+            {
+              "chain_labels": [
+                "D",
+                "CD",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.5424174150328915,
+              "slack_bits": 0.10300368230183876,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.3903240380539338
+        },
+        {
+          "central_angle_deg": 60.0,
+          "is_laminar": true,
+          "m": 3,
+          "max_schmidt_symmetry_err": 1.5543122344752192e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 5,
+          "qualifying_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305384,
+              "label": "A",
+              "margin_bits": 0.9362632920041919,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.456435556800404,
+              "exterior_bits": 1.0871288863991924,
+              "label": "B",
+              "margin_bits": 0.36930667040121157,
+              "mask": 12,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.456435556800404,
+              "exterior_bits": 1.0871288863991924,
+              "label": "C",
+              "margin_bits": 0.36930667040121157,
+              "mask": 48,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305386,
+              "label": "D",
+              "margin_bits": 0.9362632920041917,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305384,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305384,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "B",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.0784644757317499,
+              "slack_bits": 0.37797108106865407,
+              "telescoping_bound_bits": 1.456435556800404
+            },
+            {
+              "chain_labels": [
+                "C",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.0784644757317499,
+              "slack_bits": 0.37797108106865407,
+              "telescoping_bound_bits": 1.456435556800404
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.64542109733473,
+              "slack_bits": 2.220446049250313e-16,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305384
+        },
+        {
+          "central_angle_deg": 80.0,
+          "is_laminar": true,
+          "m": 4,
+          "max_schmidt_symmetry_err": 1.1102230246251565e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 5,
+          "qualifying_labels": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305392,
+              "label": "A",
+              "margin_bits": 0.9362632920041911,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.346214991126656,
+              "exterior_bits": 1.3075700177466878,
+              "label": "B",
+              "margin_bits": 0.038644973379968306,
+              "mask": 12,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.346214991126656,
+              "exterior_bits": 1.3075700177466874,
+              "label": "C",
+              "margin_bits": 0.03864497337996875,
+              "mask": 48,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305394,
+              "label": "D",
+              "margin_bits": 0.9362632920041909,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305392,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305392,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "B",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 0.7478027787105075,
+              "slack_bits": 0.5984122124161486,
+              "telescoping_bound_bits": 1.346214991126656
+            },
+            {
+              "chain_labels": [
+                "C",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 0.7478027787105079,
+              "slack_bits": 0.5984122124161482,
+              "telescoping_bound_bits": 1.346214991126656
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.64542109733473,
+              "slack_bits": 2.220446049250313e-16,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305392
+        },
+        {
+          "central_angle_deg": 100.0,
+          "is_laminar": true,
+          "m": 5,
+          "max_schmidt_symmetry_err": 1.3322676295501878e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 3,
+          "qualifying_labels": [
+            "A",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305383,
+              "label": "A",
+              "margin_bits": 0.936263292004192,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305378,
+              "label": "D",
+              "margin_bits": 0.9362632920041924,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305378,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305378,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347299,
+              "slack_bits": 4.440892098500626e-16,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305378
+        },
+        {
+          "central_angle_deg": 120.0,
+          "is_laminar": true,
+          "m": 6,
+          "max_schmidt_symmetry_err": 8.881784197001252e-16,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 3,
+          "qualifying_labels": [
+            "A",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347305,
+              "exterior_bits": 0.7091578053305387,
+              "label": "A",
+              "margin_bits": 0.9362632920041918,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347305,
+              "exterior_bits": 0.7091578053305381,
+              "label": "D",
+              "margin_bits": 0.9362632920041924,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305381,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305381,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347299,
+              "slack_bits": 6.661338147750939e-16,
+              "telescoping_bound_bits": 1.6454210973347305
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347305,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347305
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305381
+        },
+        {
+          "central_angle_deg": 140.0,
+          "is_laminar": true,
+          "m": 7,
+          "max_schmidt_symmetry_err": 8.881784197001252e-16,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 3,
+          "qualifying_labels": [
+            "A",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305387,
+              "label": "A",
+              "margin_bits": 0.9362632920041916,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305386,
+              "label": "D",
+              "margin_bits": 0.9362632920041917,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305386,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305386,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305386
+        },
+        {
+          "central_angle_deg": 160.0,
+          "is_laminar": true,
+          "m": 8,
+          "max_schmidt_symmetry_err": 1.3322676295501878e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 3,
+          "qualifying_labels": [
+            "A",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305383,
+              "label": "A",
+              "margin_bits": 0.936263292004192,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.6454210973347303,
+              "exterior_bits": 0.7091578053305385,
+              "label": "D",
+              "margin_bits": 0.9362632920041918,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305383,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305383,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347303,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.6454210973347303
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.64542109733473,
+              "slack_bits": 2.220446049250313e-16,
+              "telescoping_bound_bits": 1.6454210973347303
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305383
+        },
+        {
+          "central_angle_deg": 180.0,
+          "is_laminar": true,
+          "m": 9,
+          "max_schmidt_symmetry_err": 1.2212453270876722e-15,
+          "max_telescoping_violation": 0.0,
+          "qualifying_count": 3,
+          "qualifying_labels": [
+            "A",
+            "D",
+            "ABCD"
+          ],
+          "qualifying_regions": [
+            {
+              "binding_bits": 1.64542109733473,
+              "exterior_bits": 0.7091578053305387,
+              "label": "A",
+              "margin_bits": 0.9362632920041913,
+              "mask": 3,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 1.64542109733473,
+              "exterior_bits": 0.7091578053305378,
+              "label": "D",
+              "margin_bits": 0.9362632920041922,
+              "mask": 192,
+              "slot_count": 2
+            },
+            {
+              "binding_bits": 0.7091578053305378,
+              "exterior_bits": 0.0,
+              "label": "ABCD",
+              "margin_bits": 0.7091578053305378,
+              "mask": 255,
+              "slot_count": 8
+            }
+          ],
+          "telescoping_chains": [
+            {
+              "chain_labels": [
+                "A",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.6454210973347292,
+              "slack_bits": 8.881784197001252e-16,
+              "telescoping_bound_bits": 1.64542109733473
+            },
+            {
+              "chain_labels": [
+                "D",
+                "ABCD"
+              ],
+              "holds": true,
+              "margin_sum_bits": 1.64542109733473,
+              "slack_bits": 0.0,
+              "telescoping_bound_bits": 1.64542109733473
+            }
+          ],
+          "whole_margin_bits": 0.7091578053305378
+        }
+      ],
+      "two_beat_return": {
+        "at_least_one_err": 0.0,
+        "at_least_one_return_weight": 0.9999847412109375,
+        "exact_at_least_one_rational": 0.9999847412109375,
+        "exact_whole_return_rational": 0.1001129150390625,
+        "exact_zero_return_rational": 0.0000152587890625,
+        "passed": true,
+        "total_paths_checked": 4096,
+        "total_weight": 1.0,
+        "whole_return_err": 8.326672684688674e-17,
+        "whole_return_state_max_err": 0.0,
+        "whole_return_weight": 0.10011291503906242,
+        "zero_return_err": 3.3881317890172014e-20,
+        "zero_return_weight": 0.000015258789062500034
+      }
+    },
+    "phase_selective_antenna_audit": {
+      "bulk_delay_table": [
+        {
+          "hops_d": 1,
+          "one_way_min_beats": 1,
+          "round_trip_min_beats": 2
+        },
+        {
+          "hops_d": 2,
+          "one_way_min_beats": 2,
+          "round_trip_min_beats": 4
+        },
+        {
+          "hops_d": 3,
+          "one_way_min_beats": 3,
+          "round_trip_min_beats": 6
+        },
+        {
+          "hops_d": 4,
+          "one_way_min_beats": 4,
+          "round_trip_min_beats": 8
+        },
+        {
+          "hops_d": 5,
+          "one_way_min_beats": 5,
+          "round_trip_min_beats": 10
+        },
+        {
+          "hops_d": 6,
+          "one_way_min_beats": 6,
+          "round_trip_min_beats": 12
+        }
+      ],
+      "closure_compatible_count": 4,
+      "closure_incompatible_count": 3,
+      "coin_unitarity_err": 5.551115123125783e-17,
+      "contrast_ratio_plus_over_minus": 4.0000000000000036,
+      "incoherent_arrival_prob": 0.6249999999999999,
+      "max_closed_form_err": 4.440892098500626e-16,
+      "max_occ_drift": 4.440892098500626e-16,
+      "minus_arrival_prob": 0.24999999999999978,
+      "passed": true,
+      "phase_sweep": [
+        {
+          "abs_err": 0.0,
+          "angle_deg": 0.0,
+          "arrival_prob": 1.0,
+          "closed_form_prob": 1.0,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 0
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 10.0,
+          "arrival_prob": 0.9943029073795779,
+          "closed_form_prob": 0.9943029073795779,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 1
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 20.0,
+          "arrival_prob": 0.9773847327947157,
+          "closed_form_prob": 0.9773847327947156,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 2
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 30.0,
+          "arrival_prob": 0.9497595264191644,
+          "closed_form_prob": 0.9497595264191645,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 3
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 40.0,
+          "arrival_prob": 0.9122666661696166,
+          "closed_form_prob": 0.9122666661696168,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 4
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 50.0,
+          "arrival_prob": 0.8660453536324522,
+          "closed_form_prob": 0.8660453536324523,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 5
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 60.0,
+          "arrival_prob": 0.8125,
+          "closed_form_prob": 0.8125,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 6
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 70.0,
+          "arrival_prob": 0.7532575537471256,
+          "closed_form_prob": 0.7532575537471258,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 7
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 80.0,
+          "arrival_prob": 0.6901180666250988,
+          "closed_form_prob": 0.6901180666250989,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 8
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 90.0,
+          "arrival_prob": 0.625,
+          "closed_form_prob": 0.625,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 9
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 100.0,
+          "arrival_prob": 0.559881933374901,
+          "closed_form_prob": 0.5598819333749011,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 10
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 110.0,
+          "arrival_prob": 0.4967424462528741,
+          "closed_form_prob": 0.49674244625287434,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 11
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 120.0,
+          "arrival_prob": 0.43749999999999983,
+          "closed_form_prob": 0.43750000000000006,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 12
+        },
+        {
+          "abs_err": 1.6653345369377348e-16,
+          "angle_deg": 130.0,
+          "arrival_prob": 0.38395464636754756,
+          "closed_form_prob": 0.3839546463675477,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 13
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 140.0,
+          "arrival_prob": 0.3377333338303832,
+          "closed_form_prob": 0.3377333338303833,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 14
+        },
+        {
+          "abs_err": 1.6653345369377348e-16,
+          "angle_deg": 150.0,
+          "arrival_prob": 0.3002404735808354,
+          "closed_form_prob": 0.30024047358083555,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 15
+        },
+        {
+          "abs_err": 3.3306690738754696e-16,
+          "angle_deg": 160.0,
+          "arrival_prob": 0.27261526720528406,
+          "closed_form_prob": 0.2726152672052844,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 16
+        },
+        {
+          "abs_err": 4.440892098500626e-16,
+          "angle_deg": 170.0,
+          "arrival_prob": 0.25569709262042156,
+          "closed_form_prob": 0.255697092620422,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999997,
+          "step": 17
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 180.0,
+          "arrival_prob": 0.24999999999999978,
+          "closed_form_prob": 0.25,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 18
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 190.0,
+          "arrival_prob": 0.25569709262042184,
+          "closed_form_prob": 0.25569709262042195,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 19
+        },
+        {
+          "abs_err": 3.3306690738754696e-16,
+          "angle_deg": 200.0,
+          "arrival_prob": 0.272615267205284,
+          "closed_form_prob": 0.27261526720528434,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 20
+        },
+        {
+          "abs_err": 2.7755575615628914e-16,
+          "angle_deg": 210.0,
+          "arrival_prob": 0.3002404735808352,
+          "closed_form_prob": 0.3002404735808355,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 21
+        },
+        {
+          "abs_err": 2.7755575615628914e-16,
+          "angle_deg": 220.0,
+          "arrival_prob": 0.33773333383038284,
+          "closed_form_prob": 0.3377333338303831,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 22
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 230.0,
+          "arrival_prob": 0.3839546463675476,
+          "closed_form_prob": 0.3839546463675477,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 23
+        },
+        {
+          "abs_err": 1.6653345369377348e-16,
+          "angle_deg": 240.0,
+          "arrival_prob": 0.43749999999999967,
+          "closed_form_prob": 0.43749999999999983,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 24
+        },
+        {
+          "abs_err": 1.6653345369377348e-16,
+          "angle_deg": 250.0,
+          "arrival_prob": 0.4967424462528741,
+          "closed_form_prob": 0.4967424462528743,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 25
+        },
+        {
+          "abs_err": 3.3306690738754696e-16,
+          "angle_deg": 260.0,
+          "arrival_prob": 0.5598819333749008,
+          "closed_form_prob": 0.5598819333749011,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999997,
+          "step": 26
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 270.0,
+          "arrival_prob": 0.6249999999999999,
+          "closed_form_prob": 0.6249999999999999,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 27
+        },
+        {
+          "abs_err": 1.1102230246251565e-16,
+          "angle_deg": 280.0,
+          "arrival_prob": 0.6901180666250987,
+          "closed_form_prob": 0.6901180666250988,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 28
+        },
+        {
+          "abs_err": 3.3306690738754696e-16,
+          "angle_deg": 290.0,
+          "arrival_prob": 0.7532575537471256,
+          "closed_form_prob": 0.7532575537471259,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 29
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 300.0,
+          "arrival_prob": 0.8124999999999998,
+          "closed_form_prob": 0.8124999999999998,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 30
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 310.0,
+          "arrival_prob": 0.8660453536324524,
+          "closed_form_prob": 0.8660453536324522,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.75,
+          "step": 31
+        },
+        {
+          "abs_err": 3.3306690738754696e-16,
+          "angle_deg": 320.0,
+          "arrival_prob": 0.9122666661696163,
+          "closed_form_prob": 0.9122666661696166,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999996,
+          "step": 32
+        },
+        {
+          "abs_err": 2.220446049250313e-16,
+          "angle_deg": 330.0,
+          "arrival_prob": 0.9497595264191647,
+          "closed_form_prob": 0.9497595264191645,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 33
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 340.0,
+          "arrival_prob": 0.9773847327947156,
+          "closed_form_prob": 0.9773847327947156,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999998,
+          "step": 34
+        },
+        {
+          "abs_err": 0.0,
+          "angle_deg": 350.0,
+          "arrival_prob": 0.9943029073795779,
+          "closed_form_prob": 0.9943029073795779,
+          "occ_port_0": 0.2500000000000001,
+          "occ_port_1": 0.7499999999999999,
+          "step": 35
+        }
+      ],
+      "plus_arrival_prob": 1.0,
+      "seven_model_closure_audit": [
+        {
+          "model_id": 1,
+          "name": "physical_two_descriptions",
+          "physical_closure_compatible": true,
+          "requires_extra_subject": false,
+          "requires_new_channel": false,
+          "summary": "Physical and experiential variables describe the same closed mesh transition."
+        },
+        {
+          "model_id": 2,
+          "name": "selective_filter",
+          "physical_closure_compatible": true,
+          "requires_extra_subject": false,
+          "requires_new_channel": false,
+          "summary": "Attention and phase timing select which local distinctions enter integration."
+        },
+        {
+          "model_id": 3,
+          "name": "distributed_decoder",
+          "physical_closure_compatible": true,
+          "requires_extra_subject": false,
+          "requires_new_channel": false,
+          "summary": "Neural dynamics participate in encoding and decoding a distributed logical state."
+        },
+        {
+          "model_id": 4,
+          "name": "two_way_transceiver",
+          "physical_closure_compatible": false,
+          "requires_extra_subject": false,
+          "requires_new_channel": true,
+          "summary": "Requires non-closed local projection Pi with verifiable >= 2d-beat bulk round-trip."
+        },
+        {
+          "model_id": 5,
+          "name": "nested_perspective",
+          "physical_closure_compatible": true,
+          "requires_extra_subject": true,
+          "requires_new_channel": false,
+          "summary": "Local subject is a strict subregion inside a larger autonomous organization."
+        },
+        {
+          "model_id": 6,
+          "name": "embodiment_separate_partner",
+          "physical_closure_compatible": false,
+          "requires_extra_subject": true,
+          "requires_new_channel": true,
+          "summary": "Independent external sender requires an unclosed coupling and source verification."
+        },
+        {
+          "model_id": 7,
+          "name": "identity_interface",
+          "physical_closure_compatible": false,
+          "requires_extra_subject": true,
+          "requires_new_channel": true,
+          "summary": "External persistent carrier driving local reports requires unclosed Pi and durable carrier."
+        }
+      ],
+      "sweep_mean_arrival_prob": 0.6249999999999998,
+      "sweep_points_checked": 36
+    },
+    "schema_version": "nested-selves-hierarchical-agency-v1",
+    "synergistic_higher_self_audit": {
+      "control_tilt_rms": 1.0525327710178911,
+      "feedback_tilt_rms": 0.2721964010510114,
+      "fission_fusion": {
+        "fission_state_distance": 0.0,
+        "fission_successor_count": 2,
+        "fusion_history_order_ambiguous": true,
+        "fusion_joint_relation": 0,
+        "fusion_predecessor_count": 2,
+        "similarity_cannot_select_unique_successor": true
+      },
+      "logical_trajectory_max_err": 0.0,
+      "parent_memory_rms": 0.20124101663963725,
+      "passed": true,
+      "physical_overlap_across_swap": 0.0,
+      "replacement_events": 3,
+      "samples": [
+        {
+          "active_slot_pair": [
+            0,
+            1
+          ],
+          "beat": 0,
+          "control_tilt": 0.6731140009762893,
+          "feedback_tilt": 0.13311400097628928,
+          "logical_swap_err": 0.0,
+          "parent_memory": 0.18,
+          "relational_trit_r": 2
+        },
+        {
+          "active_slot_pair": [
+            2,
+            3
+          ],
+          "beat": 8,
+          "control_tilt": 1.3203184084977444,
+          "feedback_tilt": -0.12032068505237106,
+          "logical_swap_err": 0.0,
+          "parent_memory": 0.1740464771454316,
+          "relational_trit_r": 0
+        },
+        {
+          "active_slot_pair": [
+            0,
+            1
+          ],
+          "beat": 16,
+          "control_tilt": -1.4649032764552519,
+          "feedback_tilt": -0.07709516215557816,
+          "logical_swap_err": 0.0,
+          "parent_memory": -0.2817178345454455,
+          "relational_trit_r": 2
+        },
+        {
+          "active_slot_pair": [
+            2,
+            3
+          ],
+          "beat": 24,
+          "control_tilt": 1.1299271724463282,
+          "feedback_tilt": 0.16786166205036218,
+          "logical_swap_err": 0.0,
+          "parent_memory": 0.25680502528649135,
+          "relational_trit_r": 2
+        },
+        {
+          "active_slot_pair": [
+            2,
+            3
+          ],
+          "beat": 31,
+          "control_tilt": -0.7591285378621064,
+          "feedback_tilt": -0.2887554244059115,
+          "logical_swap_err": 0.0,
+          "parent_memory": -0.20115220731586803,
+          "relational_trit_r": 2
+        }
+      ],
+      "swap_period_beats": 8,
+      "synergy_and_privacy": {
+        "child_privacy_verified": true,
+        "cond_entropy_x_given_r_bits": 1.584962500721156,
+        "cond_entropy_y_given_r_bits": 1.584962500721156,
+        "log2_3_bits": 1.584962500721156,
+        "mi_x_y_bits": 0.0,
+        "mi_xy_to_z_bits": 1.584962500721156,
+        "mi_y_z_bits": 0.0,
+        "mi_z_x_bits": 0.0,
+        "pure_three_way_synergy_verified": true
+      },
+      "tilt_rms_reduction_ratio": 3.8668136939130195,
+      "total_beats": 32
+    }
+  },
+  "sha256_hex": "c28e77fba71f555e7e1a0825ab0ab32b7249476bceaaf0f4b5dd0330af7ac31e"
+}

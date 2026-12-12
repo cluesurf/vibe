@@ -484,6 +484,7 @@
         var pB = damp * pBCoh + (1 - damp) / 3;
         var pC = pB;
         var contrast = pA - 0.5 * (pB + pC);
+        if (Math.abs(contrast) < 1e-12) contrast = 0;
         return { pA: pA, pB: pB, pC: pC, contrast: contrast, damp: damp };
       }
 

@@ -258,6 +258,7 @@ DEFAULT_RUST_CRATES=(
   "reversible-self-veiling-agency-rust"
   "relational-experience-geometry-rust"
   "higher-consciousness-integration-rust"
+  "nested-selves-hierarchical-agency-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

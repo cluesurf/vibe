@@ -303,8 +303,6 @@ private theorem dipoleRegister24_zero_charge (ab : Fin 6 → Bool × Bool) :
       dipoleRegister24 ab (motifPort k ⟨3, by decide⟩) = 0
     unfold dipoleRegister24
     simp only [h0, h1, h2, h3]
-    change signOfBool (ab k).1 + (-signOfBool (ab k).1) +
-      signOfBool (ab k).2 + (-signOfBool (ab k).2) = 0
     ring
   simp only [hMotif, Finset.sum_const_zero]
 
@@ -746,9 +744,13 @@ theorem thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding :
       (∀ (p : ℤ × ℤ) (v : ℤ),
         (flipPropositionAffect (p, v)).1 = p ∧
         (orderedLarger (flipPropositionAffect (p, v)).1 ↔ orderedLarger p))) := by
-  refine ⟨⟨by decide, by decide, by decide, rfl, rfl, rfl, by decide, by decide, by decide,
-    by decide, by decide⟩,
-    ⟨fun _ hsym a b => hsym a b, ?_, ⟨by decide, by decide⟩, ?_, ?_⟩⟩
+  refine ⟨⟨by unfold appraisalConsistent appraisalCalm; norm_num,
+      by unfold appraisalConsistent appraisalRelief; norm_num,
+      by unfold appraisalConsistent appraisalDisappointment; norm_num,
+      rfl, rfl, rfl, by decide, by decide, by decide,
+      by decide, by decide⟩,
+    ⟨fun _ hsym a b => hsym a b, ?_,
+      ⟨by unfold orderedLarger; omega, by unfold orderedLarger; omega⟩, ?_, ?_⟩⟩
   · intro a b hne hEq
     exact hne (congrArg Prod.fst hEq)
   · intro a b c hab hbc

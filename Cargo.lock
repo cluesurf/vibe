@@ -2679,6 +2679,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "nested-selves-hierarchical-agency-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "non-amenable-thermo-rust"
 version = "0.1.0"
 dependencies = [

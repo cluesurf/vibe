@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,891` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,898` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3155,7 +3155,18 @@ private def manifest_HigherConsciousnessIntegration : List Unit := [
   checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence)
 ]
 
-/-- Complete `1,891`-theorem manifest aggregator summing ALL `312` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.NestedSelvesAndHierarchicalAgency` (7 headline theorems). -/
+private def manifest_NestedSelvesAndHierarchicalAgency : List Unit := [
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_telescoping_nesting_margin_bound),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_tuned_seven_self_and_two_beat_return),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_phase_selective_antenna_and_physical_closure),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_synergistic_higher_self_and_carrier_replacement),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_directional_autonomy_vs_symmetric_binding_and_disclosure_nogo),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction),
+  checkHeadline (@Vibe.NestedSelvesAndHierarchicalAgency.thm_nsha_passive_dyadic_nesting_control_and_subject_boundary)
+]
+
+/-- Complete `1,898`-theorem manifest aggregator summing ALL `313` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3468,4 +3479,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_HurwitzPrimeOrbitDecomposition.length +
   manifest_ReversibleSelfVeilingAgency.length +
   manifest_RelationalExperienceGeometry.length +
-  manifest_HigherConsciousnessIntegration.length
+  manifest_HigherConsciousnessIntegration.length +
+  manifest_NestedSelvesAndHierarchicalAgency.length

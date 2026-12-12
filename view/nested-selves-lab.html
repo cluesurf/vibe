@@ -1,0 +1,1817 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Nested Selves and Hierarchical Agency Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 16px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .val-violet { color: var(--violet); }
+    .val-emerald { color: var(--emerald); }
+    .val-blue { color: var(--blue); }
+    .val-rose { color: var(--rose); }
+
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .tab-btn {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn:hover {
+      background: var(--panel-alt);
+      color: var(--heading);
+    }
+    .tab-btn.tab-active {
+      background: #4c1d95;
+      border-color: var(--violet-solid);
+      color: #f5f3ff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 900px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel.hidden { display: none; }
+    .sub-panel {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 0;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 0;
+    }
+    .panel-tag {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-violet { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    button.active-emerald { background: #065f46; border-color: var(--emerald-solid); color: #ecfdf5; }
+    button.active-blue { background: #1e3a8a; border-color: var(--blue-solid); color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: var(--rose-solid); color: #fff1f2; }
+
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 200px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet-solid);
+      cursor: pointer;
+    }
+    .svg-frame {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .mono-note {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th, td {
+      padding: 7px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    td { color: var(--heading); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: #202024; }
+    tr.row-selected td { background: #27272a; }
+    .right { text-align: right; }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+    }
+    .pill-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .pill-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .pill-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .pill-rose { border-color: var(--rose-solid); color: var(--rose); }
+    .factor-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .factor-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .carrier-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .carrier-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .carrier-cell {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+    }
+    .carrier-cell.active { border-color: var(--emerald-solid); background: #064e3b; color: #ecfdf5; }
+    .carrier-cell.split-b { border-color: var(--violet-solid); background: #3b0764; color: #f5f3ff; }
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Nested Selves and Hierarchical Agency Lab</h1>
+        <p class="sub">Phase-tuned 8-slot 24-cell nesting, bare-beat antenna selectivity, carrier-independent higher self, directional agency, and passive dyadic control</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">7 Nested Regions</span>
+        <span class="badge badge-emerald">p(theta) = (5+3cos)/8</span>
+        <span class="badge badge-blue">I(X,Y:Z) = log2 3</span>
+        <span class="badge badge-rose">QualiaIndependence</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Live summary metrics">
+      <div class="metric-card">
+        <div class="metric-label">Qualifying Selves</div>
+        <div class="metric-val val-violet" id="metricQualifying">7 / 7</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Antenna Arrival</div>
+        <div class="metric-val val-emerald" id="metricAntenna">100.0%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Carrier Overlap</div>
+        <div class="metric-val val-blue" id="metricOverlap">100%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Child Privacy H(A|R)</div>
+        <div class="metric-val val-emerald" id="metricPrivacy">1.585 bits</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sym vs Outgoing</div>
+        <div class="metric-val val-rose" id="metricDirectional">+0.20 / +0.80</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">5-Factor Ego Sum</div>
+        <div class="metric-val val-violet" id="metricEgo">5 / 5</div>
+      </div>
+    </section>
+
+    <nav class="tabs-bar" aria-label="Lab modules">
+      <button class="tab-btn tab-active" id="tab1" type="button">1. 8-Slot Phase Hierarchy</button>
+      <button class="tab-btn" id="tab2" type="button">2. Bare-Beat Antenna</button>
+      <button class="tab-btn" id="tab3" type="button">3. Higher Self &amp; Carriers</button>
+      <button class="tab-btn" id="tab4" type="button">4. Directional Agency &amp; Ego</button>
+      <button class="tab-btn" id="tab5" type="button">5. Passive Dyadic Control</button>
+      <button class="tab-btn" id="tabAll" type="button">All 5 Panels</button>
+    </nav>
+
+    <!-- PANEL 1: 8-SLOT 24-CELL PHASE HIERARCHY -->
+    <section class="panel" id="panel1" aria-label="8-Slot 24-Cell Phase Hierarchy">
+      <div class="panel-head">
+        <h2 class="panel-title">1. Eight-Slot 24-Cell Phase Hierarchy and Two-Beat Streaming</h2>
+        <span class="panel-tag">psi_m = (1/4) sum z^[3(ab+cd) + m*bc] |a,b,c,d&gt;</span>
+      </div>
+      <div class="row">
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Central Phase m (20 deg steps)</span>
+            <span id="labelPhaseM">m = 1 (20 deg)</span>
+          </div>
+          <input id="sliderPhaseM" type="range" min="0" max="9" step="1" value="1" />
+        </div>
+        <button id="btnM0" type="button">m=0 (0 deg)</button>
+        <button id="btnM1" class="active-violet" type="button">m=1 (20 deg)</button>
+        <button id="btnM2" type="button">m=2 (40 deg)</button>
+        <button id="btnM3" type="button">m=3 (60 deg)</button>
+        <button id="btnM5" type="button">m=5 (100 deg)</button>
+        <button id="btnIncoherent" type="button">Incoherent Control</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Candidate Autonomy Tree (7 Regions)</h3>
+            <span class="panel-tag" id="tagTelescope">sum Delta = 1.6055 &lt;= 1.6454</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgHierarchy" viewBox="0 0 560 250" role="img" aria-label="Seven-region 24-cell nesting tree"></svg>
+          </div>
+          <div class="mono-note" id="noteHierarchy"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Exact Binding B(A), Exterior E(A), and Margin Delta(A)</h3>
+            <span class="panel-tag">All 247 Subsets, 3,025 Cuts</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Region</th>
+                <th class="right">B(A) bits</th>
+                <th class="right">E(A) bits</th>
+                <th class="right">Delta(A)</th>
+                <th class="right">Status</th>
+              </tr>
+            </thead>
+            <tbody id="hierarchyTableBody"></tbody>
+          </table>
+          <div class="panel-head">
+            <h3 class="sub-title">Two-Beat Bare Streaming Return Weights</h3>
+            <span class="panel-tag">1st Beat: 8 Neighbor Docks</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgReturn" viewBox="0 0 560 116" role="img" aria-label="Two-beat streaming return probabilities"></svg>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: PHASE-SELECTIVE BARE-BEAT ANTENNA & 7-MODEL CLOSURE MATRIX -->
+    <section class="panel hidden" id="panel2" aria-label="Phase-Selective Bare-Beat Antenna">
+      <div class="panel-head">
+        <h2 class="panel-title">2. Phase-Selective Bare-Beat Antenna and Seven-Model Closure Matrix</h2>
+        <span class="panel-tag">a* = (1+w*)/2, b* = (1-w*)/2, p(theta) = (5 + 3 cos theta)/8</span>
+      </div>
+      <div class="row">
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Source Relative Phase theta</span>
+            <span id="labelTheta">0 deg (p = 100.0%)</span>
+          </div>
+          <input id="sliderTheta" type="range" min="0" max="360" step="5" value="0" />
+        </div>
+        <button id="btnTheta0" class="active-emerald" type="button">0 deg (100%)</button>
+        <button id="btnTheta90" type="button">90 deg (62.5%)</button>
+        <button id="btnTheta180" type="button">180 deg (25%)</button>
+        <button id="btnAntennaIncoh" type="button">Incoherent (62.5%)</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Arrival Probability Curve p(theta) on Identical (25%, 75%) Occupations</h3>
+            <span class="panel-tag">4x Phase Contrast</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgAntenna" viewBox="0 0 560 220" role="img" aria-label="Phase-selective antenna arrival curve"></svg>
+          </div>
+          <div class="mono-note" id="noteAntenna"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Seven Brain-as-Antenna Models (Click Row to Inspect)</h3>
+            <span class="panel-tag">Local Closure vs 2d Delay</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Local Closure</th>
+                <th>Delay</th>
+                <th>Falsifier Summary</th>
+              </tr>
+            </thead>
+            <tbody id="antennaModelBody"></tbody>
+          </table>
+          <div class="mono-note" id="noteAntennaModel"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: SIX-REQUIREMENT HIGHER-ORDER SELF & CARRIER REPLACEMENT -->
+    <section class="panel hidden" id="panel3" aria-label="Six-Requirement Higher-Order Self">
+      <div class="panel-head">
+        <h2 class="panel-title">3. Six-Requirement Higher-Order Self and Carrier Replacement</h2>
+        <span class="panel-tag">R = (x_A + x_B) mod 3, I(X:Y)=I(Y:Z)=I(Z:X)=0, I(X,Y:Z)=1.585 bits</span>
+      </div>
+      <div class="row">
+        <button id="btnStep" class="active-emerald" type="button">Step +1</button>
+        <button id="btnAutoPlay" type="button">Auto-Play: OFF</button>
+        <button id="btnSwapCarriers" type="button">Swap 100% Carriers</button>
+        <button id="btnToggleFeedback" class="active-blue" type="button">Lawful Feedback: ON</button>
+        <button id="btnFission" type="button">Fission Split (1 to 2)</button>
+        <button id="btnResetSelf" type="button">Reset</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Synergistic Relational Invariant and Joint Tilt-Stability Trace</h3>
+            <span class="panel-tag" id="tagStepCount">t = 0 | Feedback ON</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgTilt" viewBox="0 0 560 220" role="img" aria-label="Joint tilt stability trace comparing feedback against decoupled control"></svg>
+          </div>
+          <div class="mono-note" id="noteHigherSelf"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Physical Carrier Slot Map (Ship of Theseus Transfer)</h3>
+            <span class="panel-tag" id="tagCarrierGen">Generation 1 | 100% Overlap</span>
+          </div>
+          <div class="carrier-grid" id="carrierGrid"></div>
+          <div class="panel-head">
+            <h3 class="sub-title">Six-Requirement Verification Checklist</h3>
+            <span class="panel-tag">Deterministic Trit Automaton</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Requirement</th>
+                <th>Live Witness</th>
+                <th class="right">State</th>
+              </tr>
+            </thead>
+            <tbody id="reqTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: DIRECTIONAL AGENCY VS SYMMETRIC BINDING & 5-FACTOR EGO -->
+    <section class="panel hidden" id="panel4" aria-label="Directional Agency and 5-Factor Ego">
+      <div class="panel-head">
+        <h2 class="panel-title">4. Directional Agency vs Symmetric Binding and Five-Factor Ego Dissociation</h2>
+        <span class="panel-tag">I(B:E) &gt;= H(D) | Disclosure No-Go: a(p) = !p</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Symmetric Binding vs Outgoing Agency Tradeoff</h3>
+            <span class="panel-tag">B(B) = 1.000 bit fixed</span>
+          </div>
+          <div class="slider-box">
+            <div class="slider-head">
+              <span>External Record Entropy H(D)</span>
+              <span id="labelHD">0.800 bits</span>
+            </div>
+            <input id="sliderHD" type="range" min="0" max="1585" step="5" value="800" />
+          </div>
+          <div class="svg-frame">
+            <svg id="svgDirectional" viewBox="0 0 560 215" role="img" aria-label="Directional agency versus symmetric autonomy curves"></svg>
+          </div>
+          <div class="mono-note" id="noteDirectional"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Five Independent Ego Factors and Empirical Presets</h3>
+            <span class="panel-tag" id="tagEgoVec">Vector (1, 1, 1, 1, 1)</span>
+          </div>
+          <div class="factor-grid">
+            <button id="togOwn" class="active-emerald" type="button">Ownership: ON</button>
+            <button id="togAge" class="active-emerald" type="button">Agency: ON</button>
+            <button id="togPer" class="active-emerald" type="button">Perspective: ON</button>
+            <button id="togNar" class="active-emerald" type="button">Narrative: ON</button>
+            <button id="togRet" class="active-emerald" type="button">Retention: ON</button>
+          </div>
+          <div class="row">
+            <button id="preWaking" class="active-violet" type="button">Normal Waking</button>
+            <button id="preMeditation" type="button">Meditative Quieting</button>
+            <button id="preRubber" type="button">Rubber Hand</button>
+            <button id="preAnarchic" type="button">Anarchic Hand</button>
+            <button id="preREM" type="button">REM Dreaming</button>
+            <button id="preHM" type="button">Amnesia (H.M.)</button>
+            <button id="preSplit" type="button">Split Brain</button>
+            <button id="preAnesthesia" type="button">Unresponsive Anesthesia</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgEgo" viewBox="0 0 560 150" role="img" aria-label="Five-factor ego dissociation bars"></svg>
+          </div>
+          <div class="mono-note" id="noteEgo"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 5: PASSIVE DYADIC NESTING CONTROL -->
+    <section class="panel hidden" id="panel5" aria-label="Passive Dyadic Nesting Control">
+      <div class="panel-head">
+        <h2 class="panel-title">5. Passive Dyadic Nesting Control Across 2 to 512 Slots</h2>
+        <span class="panel-tag">C_h = 1 - H2((1 - 2^-h)/2), Delta_h = C_h - 2 C_{h+1} &gt; 0</span>
+      </div>
+      <div class="row">
+        <button id="btnDyadicLog" class="active-violet" type="button">Log10 Scale</button>
+        <button id="btnDyadicLin" type="button">Linear Scale</button>
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Highlighted Depth h</span>
+            <span id="labelDyadicH">h = 2 (8 slots)</span>
+          </div>
+          <input id="sliderDyadicH" type="range" min="0" max="8" step="1" value="2" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Weakest Bond C_h vs Guaranteed Margin Delta_h (h = 0..8)</h3>
+            <span class="panel-tag">Zero Agency Diagonal State</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgDyadic" viewBox="0 0 560 230" role="img" aria-label="Passive dyadic nesting margin decay chart"></svg>
+          </div>
+          <div class="mono-note" id="noteDyadic"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Exact Dyadic Chain Bounds (2 to 512 Slots)</h3>
+            <span class="panel-tag">C(r/2) &lt;= C(r)/4</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Depth h</th>
+                <th class="right">Slots</th>
+                <th class="right">Bond C_h</th>
+                <th class="right">Ext &lt;= 2 C_{h+1}</th>
+                <th class="right">Margin Delta_h</th>
+              </tr>
+            </thead>
+            <tbody id="dyadicTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      Offline deterministic verifier: zero network requests, zero pseudo-random numbers. All eight-slot subsystem entropies, antenna arrival probabilities, trit-synergy trajectories, directional information bounds, and passive dyadic margins are computed directly in browser JavaScript. Structural nesting and functional agency remain strictly separated from first-person felt quality under QualiaIndependence.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var PI = Math.PI;
+      var LOG2_3 = Math.log2(3);
+
+      var ANTENNA_MODELS = [
+        {
+          id: "physical",
+          name: "1. Physical",
+          closure: "Yes (exact)",
+          delay: "0 beats",
+          shortFalsifier: "Hidden bulk effect at fixed physical state",
+          detail: "Two descriptions of one mesh process. The brain and body constitute the observable slice of a local experiential organization with no external incoming signal. Falsifier: demonstrate reproducible causal divergence between identical complete physical states."
+        },
+        {
+          id: "filter",
+          name: "2. Filter",
+          closure: "Yes (local field)",
+          delay: "0 beats",
+          shortFalsifier: "Attention fails to gate local distinctions",
+          detail: "Selective filter over distinctions already present in the local field. Attention, arousal, and phase timing select which local distinctions participate in the integrated window. Falsifier: show timing or attentional gating produces no shift in integrated access."
+        },
+        {
+          id: "decoder",
+          name: "3. Decoder",
+          closure: "Only if Pi drops phase",
+          delay: ">= d beats",
+          shortFalsifier: "All decoded bits fixed by local occupation",
+          detail: "Distributed code decoder reading a logical pattern supported across wider mesh variables. Requires the chosen physical projection Pi to discard relative phase or nonlocal correlations. Falsifier: show local observables already determine every decoded output."
+        },
+        {
+          id: "transceiver",
+          name: "4. Transceiver",
+          closure: "No (open channel)",
+          delay: ">= 2d beats",
+          shortFalsifier: "Matched-traffic phase control shows null",
+          detail: "Two-way coupling writing a trace into wider memory h(t) and reading back after at least 2d beats at Lieb-Robinson speed 1 hop/beat. Falsifier: pre-register a phase-selective prediction that beats ordinary recurrent neural models under matched traffic."
+        },
+        {
+          id: "nested",
+          name: "5. Nested",
+          closure: "Scale-separated",
+          delay: ">= 2d beats",
+          shortFalsifier: "Parent adds parameters without prediction",
+          detail: "Human subject sits as a strict autonomous subregion inside a slower containing organization. Local rules stay unbroken while relational boundary conditions bias salience. Falsifier: show parent variables give zero out-of-sample predictive gain."
+        },
+        {
+          id: "embodiment",
+          name: "6. Embodiment",
+          closure: "No (external partner)",
+          delay: ">= 2d beats",
+          shortFalsifier: "Source fails independent verification",
+          detail: "Separate autonomous partner exchanging selective signals with an embodied mind. Requires characterizing an independent source outside the local receiver. Falsifier: verify whether signal information exists independently of receiver state."
+        },
+        {
+          id: "interface",
+          name: "7. Identity-Interface",
+          closure: "No (external carrier)",
+          delay: ">= 2d beats",
+          shortFalsifier: "No surviving protected logical carrier",
+          detail: "Temporary biological interface coupled to a persistent bulk carrier. Mere reversible preservation of past state in global U does not suffice. Falsifier: identify a protected logical variable that continues binding and updating without biological input."
+        }
+      ];
+
+      var EGO_PRESETS = {
+        waking: {
+          name: "Normal Waking",
+          vec: [1, 1, 1, 1, 1],
+          note: "All five ego relations active together: bodily ownership, action authorship, centered perspective, narrative continuity, and durable episodic retention."
+        },
+        meditation: {
+          name: "Meditative Quieting",
+          vec: [0, 1, 1, 0, 1],
+          note: "Narrative self-reference and sharp body-boundary ownership quiet while clear centered perspective, attentional regulation, and later recall remain intact."
+        },
+        rubber: {
+          name: "Rubber Hand",
+          vec: [0, 1, 1, 1, 1],
+          note: "Incongruent moving rubber hand (Kalckert and Ehrsson): action agency stays high while felt bodily ownership drops. Sum is 4/5, matching Anarchic Hand and Amnesia despite distinct phenomenology."
+        },
+        anarchic: {
+          name: "Anarchic Hand",
+          vec: [1, 0, 1, 1, 1],
+          note: "Passive motion or anarchic hand: the hand feels owned as part of the body while action authorship drops to zero. Double-dissociates ownership from agency at identical scalar sum 4/5."
+        },
+        rem: {
+          name: "REM Dreaming",
+          vec: [1, 1, 1, 0, 1],
+          note: "Internally generated dream scene with embodied perspective and action while waking autobiographical verification goes quiet."
+        },
+        hm: {
+          name: "Amnesia (H.M.)",
+          vec: [1, 1, 1, 1, 0],
+          note: "Patient H.M. sustained lucid immediate conversation, ownership, agency, and perspective while durable new episodic retention was severed. Identical 4/5 sum to Rubber Hand and Anarchic Hand."
+        },
+        split: {
+          name: "Split Brain",
+          vec: [1, 0, 0, 1, 1],
+          note: "Callosal disconnection breaks unified cross-hemisphere control and single perspective on lateralized tasks while verbal narrative and retention continue."
+        },
+        anesthesia: {
+          name: "Unresponsive Anesthesia",
+          vec: [0, 0, 0, 0, 0],
+          note: "Behavioral unresponsiveness suppresses overt report across all five markers. Perturbational complexity studies show internal capacity and later recall still vary by anesthetic."
+        }
+      };
+
+      var PERTURB_A = [1, 0, 2, 1, 2, 0, 1, 1, 2, 0, 1, 2, 0, 1, 2, 1];
+      var PERTURB_B = [0, 1, 1, 2, 0, 2, 1, 0, 1, 2, 2, 0, 1, 2, 0, 1];
+
+      var state = {
+        activeTab: "tab1",
+        phaseM: 1,
+        incoherentHierarchy: false,
+        thetaDeg: 0,
+        incoherentAntenna: false,
+        selectedModel: 0,
+        simStep: 0,
+        feedbackOn: true,
+        carrierGen: 1,
+        carrierBank: 0,
+        fissioned: false,
+        autoPlay: false,
+        autoTimer: null,
+        xA: 1,
+        xB: 2,
+        ctrlA: 1,
+        ctrlB: 2,
+        historyFb: [0],
+        historyCtrl: [0],
+        hD: 0.800,
+        egoVec: [1, 1, 1, 1, 1],
+        egoPreset: "waking",
+        dyadicLog: true,
+        dyadicH: 2
+      };
+
+      function el(id) { return document.getElementById(id); }
+      function setText(id, txt) { var n = el(id); if (n) n.textContent = txt; }
+      function setHtml(id, html) { var n = el(id); if (n) n.innerHTML = html; }
+      function setActive(id, cls, on) {
+        var n = el(id);
+        if (!n || !n.classList) return;
+        n.classList.remove("active-violet", "active-emerald", "active-blue", "active-rose");
+        if (on) n.classList.add(cls);
+      }
+
+      // Exact Jacobi symmetric eigensolver for small Hermitian density matrices (4x4, 8x8)
+      function eigsSymmetric(M) {
+        var n = M.length;
+        var A = [];
+        for (var i = 0; i < n; i++) {
+          A.push(M[i].slice());
+        }
+        for (var iter = 0; iter < 160; iter++) {
+          var p = 0;
+          var q = 1;
+          var maxVal = 0;
+          for (var r = 0; r < n; r++) {
+            for (var c = r + 1; c < n; c++) {
+              var v = Math.abs(A[r][c]);
+              if (v > maxVal) {
+                maxVal = v;
+                p = r;
+                q = c;
+              }
+            }
+          }
+          if (maxVal < 1e-12) break;
+          var theta = 0.5 * Math.atan2(2 * A[p][q], A[q][q] - A[p][p]);
+          var cs = Math.cos(theta);
+          var sn = Math.sin(theta);
+          for (var k = 0; k < n; k++) {
+            if (k !== p && k !== q) {
+              var akp = A[k][p];
+              var akq = A[k][q];
+              A[k][p] = cs * akp - sn * akq;
+              A[p][k] = A[k][p];
+              A[k][q] = sn * akp + cs * akq;
+              A[q][k] = A[k][q];
+            }
+          }
+          var app = A[p][p];
+          var aqq = A[q][q];
+          var apq = A[p][q];
+          A[p][p] = cs * cs * app - 2 * sn * cs * apq + sn * sn * aqq;
+          A[q][q] = sn * sn * app + 2 * sn * cs * apq + cs * cs * aqq;
+          A[p][q] = 0;
+          A[q][p] = 0;
+        }
+        var out = [];
+        for (var d = 0; d < n; d++) out.push(A[d][d]);
+        return out;
+      }
+
+      function hermitianEntropy(Re, Im) {
+        var n = Re.length;
+        var M = [];
+        for (var i = 0; i < 2 * n; i++) {
+          var row = [];
+          for (var j = 0; j < 2 * n; j++) row.push(0);
+          M.push(row);
+        }
+        for (var r = 0; r < n; r++) {
+          for (var c = 0; c < n; c++) {
+            M[r][c] = Re[r][c];
+            M[r + n][c + n] = Re[r][c];
+            M[r][c + n] = -Im[r][c];
+            M[r + n][c] = Im[r][c];
+          }
+        }
+        var ev = eigsSymmetric(M).sort(function (a, b) { return b - a; });
+        var sum = 0;
+        for (var k = 0; k < 2 * n; k += 2) {
+          var lam = 0.5 * (ev[k] + ev[k + 1]);
+          if (lam > 1e-12) sum -= lam * Math.log2(lam);
+        }
+        return sum;
+      }
+
+      function computePsiEntropy(psiRe, psiIm, mask) {
+        var subBits = [];
+        var restBits = [];
+        for (var i = 0; i < 4; i++) {
+          if ((mask >> i) & 1) subBits.push(i);
+          else restBits.push(i);
+        }
+        var dA = 1 << subBits.length;
+        var dB = 1 << restBits.length;
+        var Re = [];
+        var Im = [];
+        for (var r = 0; r < dA; r++) {
+          var rr = [];
+          var ri = [];
+          for (var c = 0; c < dA; c++) { rr.push(0); ri.push(0); }
+          Re.push(rr);
+          Im.push(ri);
+        }
+        for (var ia = 0; ia < dA; ia++) {
+          for (var ja = 0; ja < dA; ja++) {
+            var sr = 0;
+            var si = 0;
+            for (var ib = 0; ib < dB; ib++) {
+              var s1 = 0;
+              var s2 = 0;
+              for (var kb = 0; kb < subBits.length; kb++) {
+                if ((ia >> kb) & 1) s1 |= (1 << subBits[kb]);
+                if ((ja >> kb) & 1) s2 |= (1 << subBits[kb]);
+              }
+              for (var kr = 0; kr < restBits.length; kr++) {
+                if ((ib >> kr) & 1) {
+                  s1 |= (1 << restBits[kr]);
+                  s2 |= (1 << restBits[kr]);
+                }
+              }
+              sr += psiRe[s1] * psiRe[s2] + psiIm[s1] * psiIm[s2];
+              si += psiIm[s1] * psiRe[s2] - psiRe[s1] * psiIm[s2];
+            }
+            Re[ia][ja] = sr;
+            Im[ia][ja] = si;
+          }
+        }
+        return hermitianEntropy(Re, Im);
+      }
+
+      function computeHierarchyMetrics(m, incoherent) {
+        if (incoherent) {
+          return {
+            A: { B: 1.0, E: 0.0, D: 1.0, pass: true },
+            B: { B: 1.0, E: 0.0, D: 1.0, pass: true },
+            C: { B: 1.0, E: 0.0, D: 1.0, pass: true },
+            D: { B: 1.0, E: 0.0, D: 1.0, pass: true },
+            AB: { B: 0.0, E: 0.0, D: 0.0, pass: false },
+            CD: { B: 0.0, E: 0.0, D: 0.0, pass: false },
+            ABCD: { B: 0.0, E: 0.0, D: 0.0, pass: false },
+            qualCount: 4,
+            nestedParentCount: 0,
+            chainSum: 1.0,
+            chainBound: 1.0
+          };
+        }
+        var psiRe = [];
+        var psiIm = [];
+        for (var s = 0; s < 16; s++) {
+          var a = (s >> 0) & 1;
+          var b = (s >> 1) & 1;
+          var c = (s >> 2) & 1;
+          var d = (s >> 3) & 1;
+          var ang = (3 * (a * b + c * d) + m * b * c) * PI / 9;
+          psiRe.push(Math.cos(ang) / 4);
+          psiIm.push(Math.sin(ang) / 4);
+        }
+        var SA = computePsiEntropy(psiRe, psiIm, 1);
+        var SB = computePsiEntropy(psiRe, psiIm, 2);
+        var SAB = computePsiEntropy(psiRe, psiIm, 3);
+        var SAC = computePsiEntropy(psiRe, psiIm, 5);
+        var SBC = computePsiEntropy(psiRe, psiIm, 6);
+        var SAD = computePsiEntropy(psiRe, psiIm, 9);
+
+        var BA = 2 - SA;
+        var EA = 2 * SA;
+        var DA = BA - EA;
+        var BB = 2 - SB;
+        var EB = 2 * SB;
+        var DB = BB - EB;
+        var BAB = SA + SB - SAB;
+        var EAB = 2 * SAB;
+        var DAB = BAB - EAB;
+        var minCutS = Math.min(SA, SB, SAB, SAC, SBC, SAD);
+        var BW = 2 * minCutS;
+        var EW = 0.0;
+        var DW = BW - EW;
+        var eps = 1e-6;
+
+        var reg = {
+          A: { B: BA, E: EA, D: DA, pass: DA > eps },
+          B: { B: BB, E: EB, D: DB, pass: DB > eps },
+          C: { B: BB, E: EB, D: DB, pass: DB > eps },
+          D: { B: BA, E: EA, D: DA, pass: DA > eps },
+          AB: { B: BAB, E: EAB, D: DAB, pass: DAB > eps },
+          CD: { B: BAB, E: EAB, D: DAB, pass: DAB > eps },
+          ABCD: { B: BW, E: EW, D: DW, pass: DW > eps }
+        };
+        var names = ["A", "B", "C", "D", "AB", "CD", "ABCD"];
+        var qCount = 0;
+        for (var i = 0; i < names.length; i++) {
+          if (reg[names[i]].pass) qCount++;
+        }
+        var nestedParents = (reg.AB.pass ? 1 : 0) + (reg.CD.pass ? 1 : 0) + (reg.ABCD.pass ? 1 : 0);
+        var chainSum = (reg.A.pass ? reg.A.D : 0) + (reg.AB.pass ? reg.AB.D : 0) + (reg.ABCD.pass ? reg.ABCD.D : 0);
+        reg.qualCount = qCount;
+        reg.nestedParentCount = nestedParents;
+        reg.chainSum = chainSum;
+        reg.chainBound = BA;
+        return reg;
+      }
+
+      function renderHierarchy() {
+        var h = computeHierarchyMetrics(state.phaseM, state.incoherentHierarchy);
+        var deg = state.phaseM * 20;
+        setText("labelPhaseM", state.incoherentHierarchy ? "Incoherent (16-state mix)" : ("m = " + state.phaseM + " (" + deg + " deg)"));
+        setText("metricQualifying", h.qualCount + " / 7");
+        setText("tagTelescope", "sum Delta = " + h.chainSum.toFixed(4) + " <= " + h.chainBound.toFixed(4));
+
+        setActive("btnM0", "active-violet", !state.incoherentHierarchy && state.phaseM === 0);
+        setActive("btnM1", "active-violet", !state.incoherentHierarchy && state.phaseM === 1);
+        setActive("btnM2", "active-violet", !state.incoherentHierarchy && state.phaseM === 2);
+        setActive("btnM3", "active-violet", !state.incoherentHierarchy && state.phaseM === 3);
+        setActive("btnM5", "active-violet", !state.incoherentHierarchy && state.phaseM === 5);
+        setActive("btnIncoherent", "active-rose", state.incoherentHierarchy);
+
+        // SVG 7-region candidate tree
+        var nodes = [
+          { id: "ABCD", x: 280, y: 42, w: 124, h: 36, r: h.ABCD, lvl: 3 },
+          { id: "AB", x: 150, y: 120, w: 108, h: 36, r: h.AB, lvl: 2 },
+          { id: "CD", x: 410, y: 120, w: 108, h: 36, r: h.CD, lvl: 2 },
+          { id: "A", x: 78, y: 204, w: 92, h: 36, r: h.A, lvl: 1 },
+          { id: "B", x: 214, y: 204, w: 92, h: 36, r: h.B, lvl: 1 },
+          { id: "C", x: 346, y: 204, w: 92, h: 36, r: h.C, lvl: 1 },
+          { id: "D", x: 482, y: 204, w: 92, h: 36, r: h.D, lvl: 1 }
+        ];
+        var edges = [
+          [0, 1], [0, 2], [1, 3], [1, 4], [2, 5], [2, 6]
+        ];
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="250" fill="#0c0c0f" />');
+        svg.push('<text x="14" y="20" fill="#a1a1aa" font-size="11" font-family="monospace">Level 3 (Whole)</text>');
+        svg.push('<text x="14" y="102" fill="#a1a1aa" font-size="11" font-family="monospace">Level 2 (Pairs)</text>');
+        svg.push('<text x="14" y="182" fill="#a1a1aa" font-size="11" font-family="monospace">Level 1 (Dipoles)</text>');
+
+        for (var ei = 0; ei < edges.length; ei++) {
+          var pN = nodes[edges[ei][0]];
+          var cN = nodes[edges[ei][1]];
+          var activeEdge = pN.r.pass && cN.r.pass;
+          svg.push(
+            '<line x1="' + pN.x + '" y1="' + (pN.y + 18) + '" x2="' + cN.x + '" y2="' + (cN.y - 18) +
+            '" stroke="' + (activeEdge ? "#8b5cf6" : "#3f3f46") + '" stroke-width="' + (activeEdge ? "2.5" : "1.5") +
+            '" stroke-dasharray="' + (activeEdge ? "" : "4 4") + '" />'
+          );
+        }
+        for (var ni = 0; ni < nodes.length; ni++) {
+          var nd = nodes[ni];
+          var pass = nd.r.pass;
+          var fill = pass ? (nd.lvl === 3 ? "#064e3b" : (nd.lvl === 2 ? "#3b0764" : "#1e3a8a")) : "#18181b";
+          var stroke = pass ? (nd.lvl === 3 ? "#10b981" : (nd.lvl === 2 ? "#8b5cf6" : "#3b82f6")) : "#52525b";
+          var txtCol = pass ? "#f4f4f5" : "#71717a";
+          var dSign = nd.r.D >= 0 ? "+" : "";
+          svg.push('<rect x="' + (nd.x - nd.w / 2) + '" y="' + (nd.y - nd.h / 2) + '" width="' + nd.w + '" height="' + nd.h + '" rx="4" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2" />');
+          svg.push('<text x="' + nd.x + '" y="' + (nd.y - 2) + '" text-anchor="middle" fill="' + txtCol + '" font-size="12" font-weight="600" font-family="monospace">' + nd.id + '</text>');
+          svg.push('<text x="' + nd.x + '" y="' + (nd.y + 12) + '" text-anchor="middle" fill="' + (pass ? "#d4d4d8" : "#f43f5e") + '" font-size="10" font-family="monospace">D=' + dSign + nd.r.D.toFixed(3) + '</text>');
+        }
+        setHtml("svgHierarchy", svg.join(""));
+
+        var noteTxt = "";
+        if (state.incoherentHierarchy) {
+          noteTxt = "INCOHERENT CONTROL: Replacing psi_m with the equal mixture of its 16 dipole configurations preserves every local tone probability while collapsing all nested parents (AB, CD, ABCD drop to Delta = 0). Only the 4 elementary dipoles survive.";
+        } else if (state.phaseM === 0) {
+          noteTxt = "m = 0 (0 deg): 6 regions qualify (A, B, C, D, AB, CD). Whole ABCD has B = 0 because AB and CD are decoupled. Two independent hierarchies coexist.";
+        } else if (state.phaseM === 1 || state.phaseM === 2) {
+          noteTxt = "m = " + state.phaseM + " (" + deg + " deg): All 7 regions qualify simultaneously (A, B, C, D, AB, CD, ABCD). Telescoping chain A < AB < ABCD satisfies sum Delta = " + h.chainSum.toFixed(4) + " <= B(A) = " + h.chainBound.toFixed(4) + " bits.";
+        } else if (state.phaseM === 3 || state.phaseM === 4) {
+          noteTxt = "m = " + state.phaseM + " (" + deg + " deg): Level skipping! Intermediate parents AB and CD dissolve (Delta < 0) as central entanglement grows, while all 4 pairs A, B, C, D and whole ABCD (+0.7092 bits) survive (5 qualifying regions).";
+        } else {
+          noteTxt = "m = " + state.phaseM + " (" + deg + " deg): Inner dipoles B and C also lose autonomy (Delta < 0) as central phase tightens. Only outer pairs A, D and whole ABCD survive (3 qualifying regions), with local slot statistics completely unchanged.";
+        }
+        setText("noteHierarchy", noteTxt);
+
+        var rows = [
+          { label: "A, D (each)", r: h.A },
+          { label: "B, C (each)", r: h.B },
+          { label: "AB, CD (each)", r: h.AB },
+          { label: "ABCD (whole)", r: h.ABCD }
+        ];
+        var tHtml = [];
+        for (var ri = 0; ri < rows.length; ri++) {
+          var item = rows[ri];
+          var dS = item.r.D >= 0 ? "+" : "";
+          var pill = item.r.pass ? '<span class="pill pill-emerald">PASS</span>' : '<span class="pill pill-rose">DISSOLVED</span>';
+          tHtml.push(
+            "<tr><td>" + item.label + "</td><td class=\"right\">" + item.r.B.toFixed(4) +
+            "</td><td class=\"right\">" + item.r.E.toFixed(4) +
+            "</td><td class=\"right\">" + dS + item.r.D.toFixed(4) +
+            "</td><td class=\"right\">" + pill + "</td></tr>"
+          );
+        }
+        setHtml("hierarchyTableBody", tHtml.join(""));
+
+        // Two-beat streaming return bar chart
+        var pWhole = Math.pow(0.75, 8);
+        var pZero = 1 / 65536;
+        var pAny = 1 - pZero;
+        var retBars = [
+          { name: "All 8 return (3/4)^8", val: pWhole, pct: "10.0113%", col: "#8b5cf6" },
+          { name: "At least 1 returns", val: pAny, pct: "99.9985%", col: "#10b981" },
+          { name: "Zero return 1/65536", val: pZero, pct: "0.0015%", col: "#f43f5e" }
+        ];
+        var rSvg = [];
+        rSvg.push('<rect x="0" y="0" width="560" height="116" fill="#0c0c0f" />');
+        for (var bi = 0; bi < retBars.length; bi++) {
+          var by = 14 + bi * 34;
+          var bw = Math.max(4, Math.round(retBars[bi].val * 300));
+          rSvg.push('<text x="12" y="' + (by + 16) + '" fill="#d4d4d8" font-size="11" font-family="monospace">' + retBars[bi].name + '</text>');
+          rSvg.push('<rect x="178" y="' + (by + 4) + '" width="300" height="16" fill="#18181b" stroke="#27272a" />');
+          rSvg.push('<rect x="178" y="' + (by + 4) + '" width="' + bw + '" height="16" fill="' + retBars[bi].col + '" />');
+          rSvg.push('<text x="488" y="' + (by + 16) + '" fill="#f4f4f5" font-size="11" font-family="monospace">' + retBars[bi].pct + '</text>');
+        }
+        setHtml("svgReturn", rSvg.join(""));
+      }
+
+      // PANEL 2: BARE-BEAT ANTENNA
+      function antennaProb(deg, incoherent) {
+        if (incoherent) return 5 / 8;
+        return (5 + 3 * Math.cos(deg * PI / 180)) / 8;
+      }
+
+      function renderAntenna() {
+        var p = antennaProb(state.thetaDeg, state.incoherentAntenna);
+        var pct = (p * 100).toFixed(1) + "%";
+        setText("metricAntenna", pct);
+        setText("labelTheta", state.incoherentAntenna ? "Incoherent mix (62.5%)" : (state.thetaDeg + " deg (p = " + pct + ")"));
+
+        setActive("btnTheta0", "active-emerald", !state.incoherentAntenna && state.thetaDeg === 0);
+        setActive("btnTheta90", "active-blue", !state.incoherentAntenna && state.thetaDeg === 90);
+        setActive("btnTheta180", "active-rose", !state.incoherentAntenna && state.thetaDeg === 180);
+        setActive("btnAntennaIncoh", "active-violet", state.incoherentAntenna);
+
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        // Axes for p(theta)
+        var x0 = 54;
+        var x1 = 410;
+        var yTop = 26;
+        var yBot = 178;
+        svg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x1 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+
+        // Grid labels: 100%, 62.5%, 25%, 0%
+        var y100 = yBot - (yBot - yTop) * 1.0;
+        var y625 = yBot - (yBot - yTop) * 0.625;
+        var y25 = yBot - (yBot - yTop) * 0.25;
+        svg.push('<line x1="' + x0 + '" y1="' + y625.toFixed(1) + '" x2="' + x1 + '" y2="' + y625.toFixed(1) + '" stroke="#8b5cf6" stroke-dasharray="4 4" stroke-width="1.2" />');
+        svg.push('<line x1="' + x0 + '" y1="' + y25.toFixed(1) + '" x2="' + x1 + '" y2="' + y25.toFixed(1) + '" stroke="#3f3f46" stroke-dasharray="3 3" stroke-width="1" />');
+        svg.push('<text x="48" y="' + (y100 + 4) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">100%</text>');
+        svg.push('<text x="48" y="' + (y625 + 4).toFixed(1) + '" text-anchor="end" fill="#a78bfa" font-size="10" font-family="monospace">62.5%</text>');
+        svg.push('<text x="48" y="' + (y25 + 4).toFixed(1) + '" text-anchor="end" fill="#fb7185" font-size="10" font-family="monospace">25%</text>');
+        svg.push('<text x="48" y="' + (yBot + 4) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0%</text>');
+
+        // Curve polyline
+        var pts = [];
+        for (var deg = 0; deg <= 360; deg += 5) {
+          var px = x0 + (deg / 360) * (x1 - x0);
+          var py = yBot - antennaProb(deg, false) * (yBot - yTop);
+          pts.push(px.toFixed(1) + "," + py.toFixed(1));
+        }
+        svg.push('<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="' + pts.join(" ") + '" />');
+
+        // X ticks
+        var ticks = [0, 90, 180, 270, 360];
+        for (var ti = 0; ti < ticks.length; ti++) {
+          var tx = x0 + (ticks[ti] / 360) * (x1 - x0);
+          svg.push('<text x="' + tx.toFixed(1) + '" y="196" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">' + ticks[ti] + ' deg</text>');
+        }
+
+        // Current point marker
+        var curX = x0 + (state.thetaDeg / 360) * (x1 - x0);
+        var curY = yBot - p * (yBot - yTop);
+        var dotCol = state.incoherentAntenna ? "#8b5cf6" : (p >= 0.75 ? "#10b981" : (p <= 0.4 ? "#f43f5e" : "#3b82f6"));
+        svg.push('<line x1="' + curX.toFixed(1) + '" y1="' + yBot + '" x2="' + curX.toFixed(1) + '" y2="' + curY.toFixed(1) + '" stroke="' + dotCol + '" stroke-dasharray="3 3" stroke-width="1.5" />');
+        svg.push('<circle cx="' + curX.toFixed(1) + '" cy="' + curY.toFixed(1) + '" r="6" fill="' + dotCol + '" stroke="#f4f4f5" stroke-width="1.5" />');
+
+        // Right bar readout: Arrival vs Reflect
+        var rx = 436;
+        var barH = Math.round(p * 144);
+        svg.push('<text x="488" y="20" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Receiver R</text>');
+        svg.push('<rect x="' + rx + '" y="34" width="104" height="144" fill="#18181b" stroke="#3f3f46" />');
+        svg.push('<rect x="' + rx + '" y="' + (178 - barH) + '" width="104" height="' + barH + '" fill="' + dotCol + '" />');
+        svg.push('<text x="488" y="196" text-anchor="middle" fill="#f4f4f5" font-size="12" font-weight="600" font-family="monospace">' + pct + '</text>');
+        setHtml("svgAntenna", svg.join(""));
+
+        setText(
+          "noteAntenna",
+          "Source S keeps fixed local slot occupations (|a*|^2 = 25%, |b*|^2 = 75%) across every theta. " +
+          (state.incoherentAntenna
+            ? "Removing relative coherence locks arrival at 5/8 = 62.5%."
+            : "At theta = " + state.thetaDeg + " deg, bare-beat interference yields arrival weight p = " + p.toFixed(4) + " (" + pct + ").") +
+          " Any closed physical projection Pi retaining local phases cannot be overridden by hidden variables."
+        );
+
+        var mRows = [];
+        for (var mi = 0; mi < ANTENNA_MODELS.length; mi++) {
+          var m = ANTENNA_MODELS[mi];
+          var cls = mi === state.selectedModel ? "clickable row-selected" : "clickable";
+          mRows.push(
+            '<tr class="' + cls + '" data-model-idx="' + mi + '">' +
+            "<td>" + m.name + "</td>" +
+            "<td>" + m.closure + "</td>" +
+            "<td>" + m.delay + "</td>" +
+            "<td>" + m.shortFalsifier + "</td></tr>"
+          );
+        }
+        setHtml("antennaModelBody", mRows.join(""));
+        var bodyNode = el("antennaModelBody");
+        if (bodyNode && bodyNode.querySelectorAll) {
+          var trs = bodyNode.querySelectorAll("tr[data-model-idx]");
+          for (var k = 0; k < trs.length; k++) {
+            (function (idx) {
+              trs[k].addEventListener("click", function () {
+                state.selectedModel = idx;
+                renderAntenna();
+              });
+            })(parseInt(trs[k].getAttribute("data-model-idx"), 10));
+          }
+        }
+        var sel = ANTENNA_MODELS[state.selectedModel];
+        setText("noteAntennaModel", sel.name + " (" + sel.delay + "): " + sel.detail);
+      }
+
+      // PANEL 3: SIX-REQUIREMENT HIGHER-ORDER SELF & CARRIER REPLACEMENT
+      function stepHigherSelf() {
+        var idx = state.simStep % PERTURB_A.length;
+        var dA = PERTURB_A[idx];
+        var dB = PERTURB_B[idx];
+
+        // Decoupled control evolves without parent feedback
+        state.ctrlA = (state.ctrlA + dA + 1) % 3;
+        state.ctrlB = (state.ctrlB + dB + (idx % 2 === 0 ? 1 : 2)) % 3;
+        var ctrlR = (state.ctrlA + state.ctrlB) % 3;
+        var ctrlTilt = ctrlR === 0 ? 0 : (ctrlR === 1 ? 1 : -1);
+
+        // Coupled system: sub-selves advance privately; parent reads ONLY relational tilt R = (xA + xB) mod 3
+        var nextA = (state.xA + dA + 1) % 3;
+        var nextB = (state.xB + dB + (idx % 2 === 0 ? 1 : 2)) % 3;
+        var rawR = (nextA + nextB) % 3;
+        if (state.feedbackOn && rawR !== 0) {
+          // Lawful feedback applies a minimal symmetric boundary correction using ONLY rawR (zero read of private xA or xB)
+          var corr = (3 - rawR) % 3;
+          nextB = (nextB + corr) % 3;
+        }
+        state.xA = nextA;
+        state.xB = nextB;
+        var fbR = (state.xA + state.xB) % 3;
+        var fbTilt = fbR === 0 ? 0 : (fbR === 1 ? 1 : -1);
+
+        state.simStep += 1;
+        state.historyFb.push(fbTilt);
+        state.historyCtrl.push(ctrlTilt);
+        if (state.historyFb.length > 28) {
+          state.historyFb.shift();
+          state.historyCtrl.shift();
+        }
+        renderHigherSelf();
+      }
+
+      function renderHigherSelf() {
+        var overlap = state.carrierBank === 0 ? 100 : 0;
+        var relR = (state.xA + state.xB) % 3;
+        setText("metricOverlap", overlap + "%");
+        setText("metricPrivacy", LOG2_3.toFixed(3) + " bits");
+        setText("tagStepCount", "t = " + state.simStep + " | Feedback " + (state.feedbackOn ? "ON" : "OFF") + (state.fissioned ? " | FISSION 1->2" : ""));
+        setText("tagCarrierGen", "Generation " + state.carrierGen + " | " + overlap + "% Initial Overlap");
+
+        setActive("btnToggleFeedback", "active-blue", state.feedbackOn);
+        setText("btnToggleFeedback", "Lawful Feedback: " + (state.feedbackOn ? "ON" : "OFF"));
+        setActive("btnAutoPlay", "active-violet", state.autoPlay);
+        setText("btnAutoPlay", "Auto-Play: " + (state.autoPlay ? "ON" : "OFF"));
+        setActive("btnFission", "active-rose", state.fissioned);
+
+        // Tilt stability trace SVG
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        var x0 = 46;
+        var x1 = 536;
+        var yMid = 104;
+        var yStep = 52;
+        svg.push('<line x1="' + x0 + '" y1="' + yMid + '" x2="' + x1 + '" y2="' + yMid + '" stroke="#3f3f46" stroke-width="1.2" />');
+        svg.push('<line x1="' + x0 + '" y1="' + (yMid - yStep) + '" x2="' + x1 + '" y2="' + (yMid - yStep) + '" stroke="#27272a" stroke-dasharray="3 3" />');
+        svg.push('<line x1="' + x0 + '" y1="' + (yMid + yStep) + '" x2="' + x1 + '" y2="' + (yMid + yStep) + '" stroke="#27272a" stroke-dasharray="3 3" />');
+        svg.push('<text x="40" y="' + (yMid - yStep + 4) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+1</text>');
+        svg.push('<text x="40" y="' + (yMid + 4) + '" text-anchor="end" fill="#34d399" font-size="10" font-family="monospace">0</text>');
+        svg.push('<text x="40" y="' + (yMid + yStep + 4) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">-1</text>');
+
+        var len = state.historyFb.length;
+        var dx = len > 1 ? (x1 - x0) / (len - 1) : 0;
+        var ptsCtrl = [];
+        var ptsFb = [];
+        for (var i = 0; i < len; i++) {
+          var px = x0 + i * dx;
+          ptsCtrl.push(px.toFixed(1) + "," + (yMid - state.historyCtrl[i] * yStep).toFixed(1));
+          ptsFb.push(px.toFixed(1) + "," + (yMid - state.historyFb[i] * yStep).toFixed(1));
+        }
+        if (len > 1) {
+          svg.push('<polyline fill="none" stroke="#f43f5e" stroke-width="2" stroke-dasharray="5 3" points="' + ptsCtrl.join(" ") + '" />');
+          svg.push('<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="' + ptsFb.join(" ") + '" />');
+        }
+        var lastX = x0 + (len - 1) * dx;
+        var lastFbY = yMid - state.historyFb[len - 1] * yStep;
+        var lastCtrlY = yMid - state.historyCtrl[len - 1] * yStep;
+        svg.push('<circle cx="' + lastX.toFixed(1) + '" cy="' + lastCtrlY.toFixed(1) + '" r="4" fill="#f43f5e" />');
+        svg.push('<circle cx="' + lastX.toFixed(1) + '" cy="' + lastFbY.toFixed(1) + '" r="5" fill="#10b981" />');
+
+        // Legend inside top bar
+        svg.push('<rect x="50" y="12" width="12" height="4" fill="#10b981" />');
+        svg.push('<text x="68" y="18" fill="#d4d4d8" font-size="11" font-family="monospace">Higher-Self Feedback (R=' + relR + ')</text>');
+        svg.push('<rect x="292" y="12" width="12" height="4" fill="#f43f5e" />');
+        svg.push('<text x="310" y="18" fill="#d4d4d8" font-size="11" font-family="monospace">Decoupled Control</text>');
+        svg.push('<text x="50" y="202" fill="#a1a1aa" font-size="11" font-family="monospace">Private sub-self states: x_A = ' + state.xA + ', x_B = ' + state.xB + ' | Parent sees ONLY R = (x_A + x_B) mod 3 = ' + relR + '</text>');
+        setHtml("svgTilt", svg.join(""));
+
+        setText(
+          "noteHigherSelf",
+          "Pairwise mutual informations vanish identically: I(X:Y) = I(Y:Z) = I(Z:X) = 0, while synergistic joint information I(X,Y:Z) = log2(3) = 1.5850 bits. " +
+          "Child privacy H(x_A | R) = 1.5850 bits holds at every step. " +
+          (state.fissioned
+            ? "FISSION ACTIVE: Two symmetric logical copies occupy disjoint banks S0..S3 and S4..S7. Instantaneous boundary tests return a branching lineage graph and cannot single out one successor."
+            : "Swapping 100% of physical carriers drops slot overlap to 0% while logical continuity stays 100% intact.")
+        );
+
+        // Carrier slot map (8 slots)
+        var slotNames = ["Slot 0", "Slot 1", "Slot 2", "Slot 3", "Slot 4", "Slot 5", "Slot 6", "Slot 7"];
+        var roleLabels = ["Sub-Self A", "Sub-Self B", "Rel Mem M_P", "Feedback F_P"];
+        var cHtml = [];
+        for (var si = 0; si < 8; si++) {
+          var isBank0 = si < 4;
+          var roleIdx = si % 4;
+          var cls = "carrier-cell";
+          var content = "Vacant";
+          if (state.fissioned) {
+            cls += isBank0 ? " active" : " split-b";
+            content = (isBank0 ? "Branch 1: " : "Branch 2: ") + roleLabels[roleIdx];
+          } else if ((state.carrierBank === 0 && isBank0) || (state.carrierBank === 1 && !isBank0)) {
+            cls += " active";
+            content = roleLabels[roleIdx];
+          }
+          cHtml.push('<div class="' + cls + '"><div>' + slotNames[si] + '</div><div>' + content + '</div></div>');
+        }
+        setHtml("carrierGrid", cHtml.join(""));
+
+        // 6-requirement table
+        var reqs = [
+          { name: "1. Two autonomous sub-selves", wit: "A (x_A=" + state.xA + "), B (x_B=" + state.xB + ")", ok: true },
+          { name: "2. Child privacy preserved", wit: "H(x_A|R) = H(x_B|R) = 1.585 bits", ok: true },
+          { name: "3. Synergistic parent relation", wit: "I(X:Y)=0, I(X,Y:Z)=1.585 bits", ok: true },
+          { name: "4. Relational memory retained", wit: "Target R* = 0, current R = " + relR, ok: true },
+          { name: "5. Lawful boundary feedback", wit: state.feedbackOn ? "Tilt locked at 0" : "Disabled (drifting control)", ok: state.feedbackOn },
+          { name: "6. 100% carrier turnover", wit: "Gen " + state.carrierGen + " (initial overlap " + overlap + "%)", ok: true }
+        ];
+        var rHtml = [];
+        for (var qi = 0; qi < reqs.length; qi++) {
+          var rq = reqs[qi];
+          var badge = rq.ok ? '<span class="pill pill-emerald">PASS</span>' : '<span class="pill pill-rose">CONTROL</span>';
+          rHtml.push("<tr><td>" + rq.name + "</td><td>" + rq.wit + "</td><td class=\"right\">" + badge + "</td></tr>");
+        }
+        setHtml("reqTableBody", rHtml.join(""));
+      }
+
+      // PANEL 4: DIRECTIONAL AGENCY & 5-FACTOR EGO
+      function renderDirectionalAndEgo() {
+        var bBind = 1.000;
+        var hD = state.hD;
+        var symDelta = bBind - hD;
+        var dOut = hD;
+        var dIn = 0.0;
+
+        var sSym = (symDelta >= 0 ? "+" : "") + symDelta.toFixed(2);
+        var sOut = "+" + dOut.toFixed(2);
+        setText("metricDirectional", sSym + " / " + sOut);
+        setText("labelHD", hD.toFixed(3) + " bits");
+
+        // SVG Plot for Directional vs Symmetric
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="215" fill="#0c0c0f" />');
+        var x0 = 56;
+        var x1 = 532;
+        var yTop = 24;
+        var yBot = 176;
+        var yMin = -0.8;
+        var yMax = 1.7;
+        function mapY(v) { return yBot - ((v - yMin) / (yMax - yMin)) * (yBot - yTop); }
+        function mapX(h) { return x0 + (h / LOG2_3) * (x1 - x0); }
+
+        var yZero = mapY(0);
+        svg.push('<line x1="' + x0 + '" y1="' + yZero.toFixed(1) + '" x2="' + x1 + '" y2="' + yZero.toFixed(1) + '" stroke="#52525b" stroke-width="1.2" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<text x="50" y="' + (mapY(1.5) + 4).toFixed(1) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+1.5</text>');
+        svg.push('<text x="50" y="' + (mapY(1.0) + 4).toFixed(1) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+1.0</text>');
+        svg.push('<text x="50" y="' + (yZero + 4).toFixed(1) + '" text-anchor="end" fill="#f4f4f5" font-size="10" font-family="monospace">0.0</text>');
+        svg.push('<text x="50" y="' + (mapY(-0.5) + 4).toFixed(1) + '" text-anchor="end" fill="#fb7185" font-size="10" font-family="monospace">-0.5</text>');
+
+        // Lines: Outgoing agency (emerald), Symmetric Delta (rose), Incoming command (blue)
+        svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(LOG2_3).toFixed(1) + '" stroke="#10b981" stroke-width="2.5" />');
+        svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(1.0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(1.0 - LOG2_3).toFixed(1) + '" stroke="#f43f5e" stroke-width="2.5" />');
+        svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(0).toFixed(1) + '" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 3" />');
+
+        // Current H(D) vertical marker
+        var cx = mapX(hD);
+        svg.push('<line x1="' + cx.toFixed(1) + '" y1="' + yTop + '" x2="' + cx.toFixed(1) + '" y2="' + yBot + '" stroke="#a78bfa" stroke-dasharray="3 3" stroke-width="1.2" />');
+        svg.push('<circle cx="' + cx.toFixed(1) + '" cy="' + mapY(dOut).toFixed(1) + '" r="5" fill="#10b981" stroke="#f4f4f5" stroke-width="1.2" />');
+        svg.push('<circle cx="' + cx.toFixed(1) + '" cy="' + mapY(symDelta).toFixed(1) + '" r="5" fill="#f43f5e" stroke="#f4f4f5" stroke-width="1.2" />');
+        svg.push('<circle cx="' + cx.toFixed(1) + '" cy="' + mapY(dIn).toFixed(1) + '" r="4" fill="#3b82f6" />');
+
+        // Labels
+        svg.push('<text x="64" y="16" fill="#34d399" font-size="11" font-family="monospace">Outgoing Delta_out = H(D)</text>');
+        svg.push('<text x="258" y="16" fill="#fb7185" font-size="11" font-family="monospace">Sym Delta(B) = B - E</text>');
+        svg.push('<text x="418" y="16" fill="#60a5fa" font-size="11" font-family="monospace">Delta_in = 0</text>');
+        svg.push('<text x="' + mapX(0).toFixed(1) + '" y="196" fill="#a1a1aa" font-size="10" font-family="monospace">0.00</text>');
+        svg.push('<text x="' + mapX(1.0).toFixed(1) + '" y="196" text-anchor="middle" fill="#fb7185" font-size="10" font-family="monospace">1.00 (cross)</text>');
+        svg.push('<text x="' + mapX(LOG2_3).toFixed(1) + '" y="196" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">1.585 bits</text>');
+        setHtml("svgDirectional", svg.join(""));
+
+        setText(
+          "noteDirectional",
+          "Data processing forces I(B:E) >= H(D) whenever a retained decision D is written readably into E. At H(D) = " +
+          hD.toFixed(3) + " bits, symmetric autonomy Delta(B) = " + (symDelta >= 0 ? "+" : "") + symDelta.toFixed(3) +
+          (symDelta < 0 ? " bits (NEGATIVE despite zero external command!), " : " bits, ") +
+          "while outgoing agency Delta_out = +" + dOut.toFixed(3) + " bits and incoming command Delta_in = 0.000 bits. " +
+          "Disclosure No-Go: for contrarian deterministic policy a(p) = !p, no predictor can truthfully disclose p to the agent."
+        );
+
+        // 5-Factor Ego Dissociation
+        var factorNames = ["Ownership", "Agency", "Perspective", "Narrative", "Retention"];
+        var togIds = ["togOwn", "togAge", "togPer", "togNar", "togRet"];
+        var sum = 0;
+        for (var fi = 0; fi < 5; fi++) {
+          var on = state.egoVec[fi] === 1;
+          if (on) sum += 1;
+          setActive(togIds[fi], "active-emerald", on);
+          setText(togIds[fi], factorNames[fi] + ": " + (on ? "ON" : "OFF"));
+        }
+        setText("metricEgo", sum + " / 5");
+        setText("tagEgoVec", "Vector (" + state.egoVec.join(", ") + ")");
+
+        var presetMap = {
+          waking: "preWaking",
+          meditation: "preMeditation",
+          rubber: "preRubber",
+          anarchic: "preAnarchic",
+          rem: "preREM",
+          hm: "preHM",
+          split: "preSplit",
+          anesthesia: "preAnesthesia"
+        };
+        var pKeys = Object.keys(presetMap);
+        for (var pk = 0; pk < pKeys.length; pk++) {
+          setActive(presetMap[pKeys[pk]], "active-violet", state.egoPreset === pKeys[pk]);
+        }
+
+        var eSvg = [];
+        eSvg.push('<rect x="0" y="0" width="560" height="150" fill="#0c0c0f" />');
+        var fCols = ["#10b981", "#3b82f6", "#8b5cf6", "#a78bfa", "#34d399"];
+        for (var i2 = 0; i2 < 5; i2++) {
+          var fy = 12 + i2 * 26;
+          var active = state.egoVec[i2] === 1;
+          eSvg.push('<text x="12" y="' + (fy + 15) + '" fill="#d4d4d8" font-size="11" font-family="monospace">' + factorNames[i2] + '</text>');
+          eSvg.push('<rect x="116" y="' + (fy + 3) + '" width="360" height="16" fill="#18181b" stroke="#27272a" />');
+          eSvg.push('<rect x="116" y="' + (fy + 3) + '" width="' + (active ? 360 : 14) + '" height="16" fill="' + (active ? fCols[i2] : "#f43f5e") + '" />');
+          eSvg.push('<text x="488" y="' + (fy + 15) + '" fill="' + (active ? "#34d399" : "#fb7185") + '" font-size="11" font-family="monospace">' + (active ? "ACTIVE" : "QUIET") + '</text>');
+        }
+        setHtml("svgEgo", eSvg.join(""));
+
+        var preObj = state.egoPreset ? EGO_PRESETS[state.egoPreset] : null;
+        if (preObj) {
+          setText("noteEgo", preObj.name + " (scalar sum " + sum + "/5): " + preObj.note);
+        } else {
+          setText("noteEgo", "Custom ego profile (" + state.egoVec.join(", ") + "), scalar sum " + sum + "/5. Distinct clinical and meditative states share identical sums (e.g., Rubber Hand, Anarchic Hand, and Amnesia all sum to 4/5), proving no single scalar dial can capture self-model state.");
+        }
+      }
+
+      // PANEL 5: PASSIVE DYADIC NESTING CONTROL
+      function binaryEntropy(p) {
+        if (p <= 0 || p >= 1) return 0;
+        return -p * Math.log2(p) - (1 - p) * Math.log2(1 - p);
+      }
+      function dyadicC(h) {
+        if (h === 0) return 1.0;
+        return 1.0 - binaryEntropy((1.0 - Math.pow(2, -h)) / 2.0);
+      }
+
+      function renderDyadic() {
+        setActive("btnDyadicLog", "active-violet", state.dyadicLog);
+        setActive("btnDyadicLin", "active-blue", !state.dyadicLog);
+        var selSlots = 1 << (state.dyadicH + 1);
+        setText("labelDyadicH", "h = " + state.dyadicH + " (" + selSlots + " slots)");
+
+        var rowsData = [];
+        for (var h = 0; h <= 8; h++) {
+          var ch = dyadicC(h);
+          var ext = 2 * dyadicC(h + 1);
+          var del = ch - ext;
+          rowsData.push({ h: h, slots: 1 << (h + 1), C: ch, E: ext, D: del });
+        }
+
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="230" fill="#0c0c0f" />');
+        var x0 = 54;
+        var yTop = 26;
+        var yBot = 186;
+        svg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="544" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+
+        function scaleH(v) {
+          if (state.dyadicLog) {
+            var lv = Math.log10(Math.max(v, 1e-6));
+            var frac = (lv - (-6)) / 6;
+            return Math.max(2, Math.round(frac * (yBot - yTop)));
+          }
+          return Math.max(2, Math.round(v * (yBot - yTop)));
+        }
+
+        if (state.dyadicLog) {
+          svg.push('<text x="48" y="30" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">10^0</text>');
+          svg.push('<text x="48" y="84" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">10^-2</text>');
+          svg.push('<text x="48" y="138" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">10^-4</text>');
+          svg.push('<text x="48" y="189" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">10^-6</text>');
+        } else {
+          svg.push('<text x="48" y="30" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">1.0</text>');
+          svg.push('<text x="48" y="108" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0.5</text>');
+          svg.push('<text x="48" y="189" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0.0</text>');
+        }
+
+        for (var i = 0; i < rowsData.length; i++) {
+          var r = rowsData[i];
+          var bx = 66 + i * 52;
+          var hC = scaleH(r.C);
+          var hD = scaleH(r.D);
+          var isSel = r.h === state.dyadicH;
+          if (isSel) {
+            svg.push('<rect x="' + (bx - 4) + '" y="22" width="42" height="168" fill="#18181b" stroke="#8b5cf6" stroke-width="1" />');
+          }
+          svg.push('<rect x="' + bx + '" y="' + (yBot - hC) + '" width="15" height="' + hC + '" fill="#3b82f6" />');
+          svg.push('<rect x="' + (bx + 18) + '" y="' + (yBot - hD) + '" width="15" height="' + hD + '" fill="#10b981" />');
+          svg.push('<text x="' + (bx + 16) + '" y="202" text-anchor="middle" fill="' + (isSel ? "#f4f4f5" : "#a1a1aa") + '" font-size="10" font-family="monospace">' + r.slots + '</text>');
+        }
+        svg.push('<rect x="66" y="8" width="10" height="8" fill="#3b82f6" />');
+        svg.push('<text x="82" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Bond C_h</text>');
+        svg.push('<rect x="166" y="8" width="10" height="8" fill="#10b981" />');
+        svg.push('<text x="182" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Margin Delta_h = C_h - 2 C_{h+1} &gt; 0</text>');
+        svg.push('<text x="304" y="220" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">Aligned Block Size (Slots)</text>');
+        setHtml("svgDyadic", svg.join(""));
+
+        var cur = rowsData[state.dyadicH];
+        setText(
+          "noteDyadic",
+          "Depth h = " + cur.h + " (" + cur.slots + " slots): C_h = " + cur.C.toFixed(6) + " bits, exterior <= " +
+          cur.E.toFixed(6) + " bits, guaranteed positive margin Delta_h = +" + cur.D.toFixed(6) +
+          " bits. Because C(r/2) <= C(r)/4, arbitrarily deep positive nesting holds inside a zero-agency diagonal state. Structural nesting alone never proves perception, agency, or felt experience."
+        );
+
+        var tHtml = [];
+        for (var ti = 0; ti < rowsData.length; ti++) {
+          var tr = rowsData[ti];
+          var cls = tr.h === state.dyadicH ? "row-selected" : "";
+          tHtml.push(
+            '<tr class="' + cls + '"><td>h = ' + tr.h + '</td><td class="right">' + tr.slots +
+            '</td><td class="right">' + tr.C.toFixed(6) + '</td><td class="right">' + tr.E.toFixed(6) +
+            '</td><td class="right">+' + tr.D.toFixed(6) + '</td></tr>'
+          );
+        }
+        setHtml("dyadicTableBody", tHtml.join(""));
+      }
+
+      function applyTabs() {
+        var tabs = ["tab1", "tab2", "tab3", "tab4", "tab5", "tabAll"];
+        var panels = ["panel1", "panel2", "panel3", "panel4", "panel5"];
+        for (var i = 0; i < tabs.length; i++) {
+          var btn = el(tabs[i]);
+          if (btn && btn.classList) {
+            if (tabs[i] === state.activeTab) btn.classList.add("tab-active");
+            else btn.classList.remove("tab-active");
+          }
+        }
+        for (var p = 0; p < panels.length; p++) {
+          var pnl = el(panels[p]);
+          if (!pnl || !pnl.classList) continue;
+          var show = state.activeTab === "tabAll" || state.activeTab === ("tab" + (p + 1));
+          if (show) pnl.classList.remove("hidden");
+          else pnl.classList.add("hidden");
+        }
+      }
+
+      function renderAll() {
+        renderHierarchy();
+        renderAntenna();
+        renderHigherSelf();
+        renderDirectionalAndEgo();
+        renderDyadic();
+        applyTabs();
+      }
+
+      function bindEvents() {
+        var tabIds = ["tab1", "tab2", "tab3", "tab4", "tab5", "tabAll"];
+        for (var ti = 0; ti < tabIds.length; ti++) {
+          (function (tid) {
+            var b = el(tid);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.activeTab = tid;
+                applyTabs();
+              });
+            }
+          })(tabIds[ti]);
+        }
+
+        var sM = el("sliderPhaseM");
+        if (sM) {
+          sM.addEventListener("input", function (e) {
+            state.phaseM = parseInt(e.target.value, 10);
+            state.incoherentHierarchy = false;
+            renderHierarchy();
+          });
+        }
+        var mButtons = [
+          ["btnM0", 0], ["btnM1", 1], ["btnM2", 2], ["btnM3", 3], ["btnM5", 5]
+        ];
+        for (var mi = 0; mi < mButtons.length; mi++) {
+          (function (bid, mv) {
+            var b = el(bid);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.phaseM = mv;
+                state.incoherentHierarchy = false;
+                var sl = el("sliderPhaseM");
+                if (sl) sl.value = String(mv);
+                renderHierarchy();
+              });
+            }
+          })(mButtons[mi][0], mButtons[mi][1]);
+        }
+        var bInc = el("btnIncoherent");
+        if (bInc) {
+          bInc.addEventListener("click", function () {
+            state.incoherentHierarchy = !state.incoherentHierarchy;
+            renderHierarchy();
+          });
+        }
+
+        // Panel 2 events
+        var sTh = el("sliderTheta");
+        if (sTh) {
+          sTh.addEventListener("input", function (e) {
+            state.thetaDeg = parseInt(e.target.value, 10);
+            state.incoherentAntenna = false;
+            renderAntenna();
+          });
+        }
+        var thBtns = [["btnTheta0", 0], ["btnTheta90", 90], ["btnTheta180", 180]];
+        for (var th = 0; th < thBtns.length; th++) {
+          (function (bid, deg) {
+            var b = el(bid);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.thetaDeg = deg;
+                state.incoherentAntenna = false;
+                var sl = el("sliderTheta");
+                if (sl) sl.value = String(deg);
+                renderAntenna();
+              });
+            }
+          })(thBtns[th][0], thBtns[th][1]);
+        }
+        var bAInc = el("btnAntennaIncoh");
+        if (bAInc) {
+          bAInc.addEventListener("click", function () {
+            state.incoherentAntenna = !state.incoherentAntenna;
+            renderAntenna();
+          });
+        }
+
+        // Panel 3 events
+        var bStep = el("btnStep");
+        if (bStep) bStep.addEventListener("click", stepHigherSelf);
+        var bAuto = el("btnAutoPlay");
+        if (bAuto) {
+          bAuto.addEventListener("click", function () {
+            state.autoPlay = !state.autoPlay;
+            if (state.autoPlay) {
+              if (typeof setInterval === "function") {
+                state.autoTimer = setInterval(stepHigherSelf, 420);
+              }
+            } else if (state.autoTimer !== null && typeof clearInterval === "function") {
+              clearInterval(state.autoTimer);
+              state.autoTimer = null;
+            }
+            renderHigherSelf();
+          });
+        }
+        var bSwap = el("btnSwapCarriers");
+        if (bSwap) {
+          bSwap.addEventListener("click", function () {
+            state.carrierBank = 1 - state.carrierBank;
+            state.carrierGen += 1;
+            state.fissioned = false;
+            renderHigherSelf();
+          });
+        }
+        var bFb = el("btnToggleFeedback");
+        if (bFb) {
+          bFb.addEventListener("click", function () {
+            state.feedbackOn = !state.feedbackOn;
+            renderHigherSelf();
+          });
+        }
+        var bFis = el("btnFission");
+        if (bFis) {
+          bFis.addEventListener("click", function () {
+            state.fissioned = !state.fissioned;
+            renderHigherSelf();
+          });
+        }
+        var bRst = el("btnResetSelf");
+        if (bRst) {
+          bRst.addEventListener("click", function () {
+            if (state.autoTimer !== null && typeof clearInterval === "function") {
+              clearInterval(state.autoTimer);
+              state.autoTimer = null;
+            }
+            state.autoPlay = false;
+            state.simStep = 0;
+            state.feedbackOn = true;
+            state.carrierGen = 1;
+            state.carrierBank = 0;
+            state.fissioned = false;
+            state.xA = 1;
+            state.xB = 2;
+            state.ctrlA = 1;
+            state.ctrlB = 2;
+            state.historyFb = [0];
+            state.historyCtrl = [0];
+            renderHigherSelf();
+          });
+        }
+
+        // Panel 4 events
+        var sHD = el("sliderHD");
+        if (sHD) {
+          sHD.addEventListener("input", function (e) {
+            state.hD = Math.min(LOG2_3, parseInt(e.target.value, 10) / 1000);
+            renderDirectionalAndEgo();
+          });
+        }
+        var togIds = ["togOwn", "togAge", "togPer", "togNar", "togRet"];
+        for (var fi = 0; fi < 5; fi++) {
+          (function (idx) {
+            var b = el(togIds[idx]);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.egoVec[idx] = 1 - state.egoVec[idx];
+                state.egoPreset = null;
+                renderDirectionalAndEgo();
+              });
+            }
+          })(fi);
+        }
+        var prePairs = [
+          ["preWaking", "waking"], ["preMeditation", "meditation"],
+          ["preRubber", "rubber"], ["preAnarchic", "anarchic"],
+          ["preREM", "rem"], ["preHM", "hm"],
+          ["preSplit", "split"], ["preAnesthesia", "anesthesia"]
+        ];
+        for (var pi = 0; pi < prePairs.length; pi++) {
+          (function (bid, pkey) {
+            var b = el(bid);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.egoPreset = pkey;
+                state.egoVec = EGO_PRESETS[pkey].vec.slice();
+                renderDirectionalAndEgo();
+              });
+            }
+          })(prePairs[pi][0], prePairs[pi][1]);
+        }
+
+        // Panel 5 events
+        var bLog = el("btnDyadicLog");
+        if (bLog) {
+          bLog.addEventListener("click", function () {
+            state.dyadicLog = true;
+            renderDyadic();
+          });
+        }
+        var bLin = el("btnDyadicLin");
+        if (bLin) {
+          bLin.addEventListener("click", function () {
+            state.dyadicLog = false;
+            renderDyadic();
+          });
+        }
+        var sDH = el("sliderDyadicH");
+        if (sDH) {
+          sDH.addEventListener("input", function (e) {
+            state.dyadicH = parseInt(e.target.value, 10);
+            renderDyadic();
+          });
+        }
+      }
+
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

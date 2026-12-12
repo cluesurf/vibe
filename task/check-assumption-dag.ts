@@ -451,6 +451,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.ReversibleSelfVeilingAgency',
   'Vibe.RelationalExperienceGeometry',
   'Vibe.HigherConsciousnessIntegration',
+  'Vibe.NestedSelvesAndHierarchicalAgency',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

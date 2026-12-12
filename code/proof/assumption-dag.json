@@ -1,8 +1,8 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 340,
-  "leanModuleCount": 254,
+  "moduleCount": 342,
+  "leanModuleCount": 256,
   "theoremCount": 1877,
   "maxDepth": 12,
   "allowedAxioms": [
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 171,
+    "frontier_boundary": 173,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -208,6 +208,7 @@
     "Vibe.GeneralizedSymmetriesAndDoubleCopy",
     "Vibe.Geometry",
     "Vibe.HigherBlockD4YangMillsAndBalabanRG",
+    "Vibe.HigherConsciousnessIntegration",
     "Vibe.HolographicCode",
     "Vibe.HolographicCodeExt",
     "Vibe.HolographicCodes",
@@ -273,6 +274,7 @@
     "Vibe.MultiscaleHyperbolicSimulation",
     "Vibe.MultiscaleManyAtomD4CrystalAndFMM",
     "Vibe.MultiscaleParticlesToAtoms",
+    "Vibe.NestedSelvesAndHierarchicalAgency",
     "Vibe.NoContraction",
     "Vibe.NonAbelianBRSTAndSlavnovTaylor",
     "Vibe.NonAbelianLuscherAndChiralSMGScaling",
@@ -5145,6 +5147,24 @@
       ]
     },
     {
+      "module": "Vibe.HigherConsciousnessIntegration",
+      "file": "Vibe/HigherConsciousnessIntegration.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.Base.Fin24"
+      ]
+    },
+    {
       "module": "Vibe.HolographicCode",
       "file": "Vibe/HolographicCode.lean",
       "isLeanModule": true,
@@ -6840,6 +6860,18 @@
         "Vibe.Base.D4Roots",
         "Vibe.Base.Q8"
       ]
+    },
+    {
+      "module": "Vibe.NestedSelvesAndHierarchicalAgency",
+      "file": "Vibe/NestedSelvesAndHierarchicalAgency.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 0,
+      "axiomUnion": [],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.NoContraction",
