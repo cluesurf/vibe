@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    340 active Lean 4.35.0 DAG modules (1,884 audited headline theorems across 311 manifest
+    341 active Lean 4.35.0 DAG modules (1,891 audited headline theorems across 312 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -334,6 +334,30 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Quantum entanglement veiling via cyclic 9-role records: exact diag(1/3, 1/3, 1/3) local
+        collapse across all six Z[omega] phase states, exact S_3 local record permutation
+        no-signaling invariance, preserved global orthogonality, and bijective controlled reunion.
+      declaration: "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity"
+      file: "code/proof/Vibe/HigherConsciousnessIntegration.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact degree-4 D_4 Lagrange reconstruction kernel K(t) = (t + 1) t (4 t^2 - 1) / 6 over
+        all 576 root pairs (24 = 1 + 4 + 9 + 8 + 2), proving degree-2 family blindness (1/4 across
+        A, B, C) versus degree-4 4x chromatic split (1/4 on A vs 1/16 on B, C).
+      declaration: "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness"
+      file: "code/proof/Vibe/HigherConsciousnessIntegration.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -361,6 +385,7 @@ alignment:
     - "Vibe.HurwitzPrimeOrbitDecomposition"
     - "Vibe.ReversibleSelfVeilingAgency"
     - "Vibe.RelationalExperienceGeometry"
+    - "Vibe.HigherConsciousnessIntegration"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -509,4 +534,32 @@ alignment:
     - source: "Selective 12-Sensory/12-Semantic Channel Veiling and Two-Model QualiaIndependence Boundary"
       lean: "Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary"
       module: "Vibe.RelationalExperienceGeometry"
+      status: "proved"
+    - source: "Exact Degree-4 D_4 Lagrange Reconstruction Kernel and Degree-2 Family Blindness vs Degree-4 Split"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Six Z[omega] Family Phase States Forming Mutually Unbiased Bases and Exact Linear Decoherence"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_mub_six_phase_states_and_linear_decoherence"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Entanglement Veiling Local diag(1/3) Collapse, S_3 No-Signaling, and Bijective Controlled Reunion"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Nested Observer Distinction Refinement Lattice with Degree-2/4 and Local/Joint Separation Witnesses"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_nested_observer_distinction_refinement_lattice"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "SU(3) Non-Abelian Pocket Holonomy Order Sensitivity, Exact 4-Link Trace Gauge Invariance, and Spin Blindness"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Nine-Role Stirling-Bell Partition Explosion (B_9 = 21,147 vs 256) and Zero-False-Positive Bare Role Matcher"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher"
+      module: "Vibe.HigherConsciousnessIntegration"
+      status: "proved"
+    - source: "Higher-Consciousness Operational Scope and Two-Model Phenomenal Bridge Independence"
+      lean: "Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence"
+      module: "Vibe.HigherConsciousnessIntegration"
       status: "proved"

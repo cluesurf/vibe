@@ -257,6 +257,7 @@ DEFAULT_RUST_CRATES=(
   "hurwitz-prime-orbit-blocking-rust"
   "reversible-self-veiling-agency-rust"
   "relational-experience-geometry-rust"
+  "higher-consciousness-integration-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

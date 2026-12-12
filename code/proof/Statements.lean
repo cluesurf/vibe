@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,884` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,891` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3144,7 +3144,18 @@ private def manifest_RelationalExperienceGeometry : List Unit := [
   checkHeadline (@Vibe.RelationalExperienceGeometry.thm_reg_selective_channel_veiling_and_qualia_independence_boundary)
 ]
 
-/-- Complete `1,884`-theorem manifest aggregator summing ALL `311` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.HigherConsciousnessIntegration` (7 headline theorems). -/
+private def manifest_HigherConsciousnessIntegration : List Unit := [
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_mub_six_phase_states_and_linear_decoherence),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_nested_observer_distinction_refinement_lattice),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher),
+  checkHeadline (@Vibe.HigherConsciousnessIntegration.thm_hci_higher_consciousness_scope_and_qualia_bridge_independence)
+]
+
+/-- Complete `1,891`-theorem manifest aggregator summing ALL `312` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3456,4 +3467,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4YangMillsMeasureToGapProvenance.length +
   manifest_HurwitzPrimeOrbitDecomposition.length +
   manifest_ReversibleSelfVeilingAgency.length +
-  manifest_RelationalExperienceGeometry.length
+  manifest_RelationalExperienceGeometry.length +
+  manifest_HigherConsciousnessIntegration.length

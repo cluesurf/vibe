@@ -393,6 +393,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/hurwitz-prime-orbit-blocking.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/reversible-self-veiling-agency.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/relational-experience-geometry.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/higher-consciousness-integration.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

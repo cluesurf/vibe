@@ -1932,6 +1932,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "higher-consciousness-integration-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "holographic-mera-rg-compiler-rust"
 version = "0.1.0"
 dependencies = [
