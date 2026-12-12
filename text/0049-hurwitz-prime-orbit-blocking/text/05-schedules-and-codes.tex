@@ -1,34 +1,34 @@
-\section{Schedules and Codes}
+\section{Quotient Operators}
 \label{sec:schedules}
 
-Parallel updates of local lattice dynamics on $D_4$ require a color schedule in which no site shares a color with any neighbor (distance-$1$) or second neighbor (distance-$2$), preventing read-write conflicts across simultaneous updates. Because the closed unit ball $B_1(0)$ contains $25$ vertices within pairwise distance $2$, any proper distance-2 coloring requires at least $25$ colors ($\chi_2(D_4) \ge 25$).
+Parallel updates of local lattice dynamics on $D_4$ require a color schedule in which no site shares a color with any neighbor (distance-$1$) or second neighbor (distance-$2$). Because the closed unit ball $B_1(0)$ contains $25$ vertices within pairwise distance $2$, any proper distance-2 coloring needs at least $25$ colors ($\chi_2(D_4) \ge 25$).
 
-A squared-norm bound pinpoints when $x \mapsto x \bmod q_p D_4$ delivers a zero-collision schedule. Every nonzero vector in $D_4$ has even squared norm at least $2$, so every nonzero vector in $q_p D_4$ satisfies
+Every nonzero vector in $D_4$ has even squared norm at least $2$, so every nonzero vector in $q_p D_4$ satisfies
 \begin{equation}
 \label{eq:sublattice-min-norm}
 \lvert q_p y \rvert^2 \;=\; p\,\lvert y \rvert^2 \;\ge\; 2p
 \qquad
 (y \in D_4 \setminus \{0\}).
 \end{equation}
-Any nonzero distance-$2$ displacement is a sum of two roots $r_1 + r_2 \ne 0$ with squared norm at most $(\sqrt{2} + \sqrt{2})^2 = 8$. Whenever $2p > 8$, that is for every prime $p \ge 5$, no nonzero distance-1 or distance-2 displacement can enter $q_p D_4$. By contrast, $p = 2$ ($2p = 4$) and $p = 3$ ($2p = 6$) both collide with two-root sums. Exhaustive checks over all $24 \times 24$ root pairs record $168$ distance-2 collisions at $p = 2$, $48$ at $p = 3$, and exact zero collisions across $p \in \{5, 7, 11, 13\}$, proving $p = 5$ attains the sharp minimum $\chi_2(D_4) = 25$~\cite{pollard2026repo}.
+Any nonzero distance-$2$ displacement is a sum of two roots $r_1 + r_2 \ne 0$ with squared norm at most $8$. Whenever $2p > 8$ ($p \ge 5$), no nonzero distance-1 or distance-2 displacement enters $q_p D_4$, whereas $p = 2$ and $p = 3$ admit colliding two-root sums. Exhaustive checks over all $24 \times 24$ root pairs (Table~\ref{tab:schedules-codes}) confirm zero collisions for $p \ge 5$ and establish $p = 5$ as the sharp minimum $\chi_2(D_4) = 25$~\cite{pollard2026repo}.
 
-The quotients $D_4 / q_p D_4$ also carry two natural $2T$-equivariant linear operators: the $24$-regular Cayley adjacency matrix $A_p$ on all $p^2$ cosets, and the $m_p \times (p^2 - 1)$ binary orbit-indicator matrix $H_{\mathrm{orb}}$ whose $m_p = (p^2 - 1)/24$ rows mark the disjoint free $2T$ orbits on $(D_4 / q_p D_4) \setminus \{0\}$. Because right multiplication by every $u \in 2T$ permutes $D_4^{\mathrm{roots}}$ and fixes every $2T$ orbit setwise, the permutation matrices $P_u$ satisfy
+The quotients $D_4 / q_p D_4$ also carry two $2T$-equivariant linear operators: the $24$-regular Cayley adjacency matrix $A_p$ on all $p^2$ cosets (spectral gap $24 - \lambda_2(A_p)$), and the $m_p \times (p^2 - 1)$ binary orbit-indicator matrix $H_{\mathrm{orb}}$ whose $m_p = (p^2 - 1)/24$ rows mark the disjoint free $2T$ orbits on $(D_4 / q_p D_4) \setminus \{0\}$. Letting $P_u$ denote the $p^2 \times p^2$ right-multiplication permutation of $u \in 2T$ on $D_4 / q_p D_4$ and $\widetilde{P}_u$ its $(p^2 - 1) \times (p^2 - 1)$ restriction to nonzero cosets, invariance of $D_4^{\mathrm{roots}}$ and of each $2T$ orbit enforces
 \begin{equation}
 \label{eq:2t-commutation}
 P_u A_p \;=\; A_p P_u,
 \qquad
-H_{\mathrm{orb}} P_u \;=\; H_{\mathrm{orb}}
+H_{\mathrm{orb}} \widetilde{P}_u \;=\; H_{\mathrm{orb}}
 \qquad
 (\forall u \in 2T),
 \end{equation}
-verified to exact $0.0$ residual ($< 10^{-15}$) across all $24$ units and all $p \in \{5, 7, 11, 13\}$~\cite{pollard2026repo}.
+verified to exact zero residual across all $24$ units and all $p \in \{5, 7, 11, 13\}$~\cite{pollard2026repo}.
 
 \begin{table}[tb]
 \centering
-\caption{Distance-2 parallel schedule collisions, Cayley graph ranks and spectral gaps, and $2T$-orbit CSS code parameters on $D_4 / q_p D_4$~\cite{pollard2026repo}.}
+\caption{Distance-2 parallel schedule collisions, Cayley graph ranks and spectral gaps $24 - \lambda_2(A_p)$, and $2T$-orbit CSS code parameters on $D_4 / q_p D_4$~\cite{pollard2026repo}.}
 \label{tab:schedules-codes}
 \scriptsize
-\renewcommand{\arraystretch}{1.00}
+\renewcommand{\arraystretch}{0.99}
 \setlength{\tabcolsep}{4.2pt}
 \begin{tabular}{@{}rrrrrrrrr@{}}
 \toprule
@@ -45,7 +45,7 @@ $13$ & $169$ & $0$ & $7$ & $14.22$ & $72$ & $168$ & $[[168,\, 154,\, 2]]$ & $11/
 \end{tabular}
 \end{table}
 
-Because every row of $H_{\mathrm{orb}}$ has weight $24$ on a disjoint orbit support, its Gram matrix obeys $H_{\mathrm{orb}} H_{\mathrm{orb}}^\top = 24\,I_{m_p}$, which vanishes over both $\mathbb{F}_2$ and $\mathbb{F}_3$. Setting $H_X = H_Z = H_{\mathrm{orb}}$ yields self-orthogonal Calderbank--Shor--Steane (CSS) quantum codes~\cite{calderbank1996,steane1996} over both qubits ($\mathbb{F}_2$) and qutrits ($\mathbb{F}_3$) with parameters
+Because every row of $H_{\mathrm{orb}}$ has weight $24$ on a disjoint support, $H_{\mathrm{orb}} H_{\mathrm{orb}}^\top = 24\,I_{m_p}$ vanishes over both $\mathbb{F}_2$ and $\mathbb{F}_3$. Setting $H_X = H_Z = H_{\mathrm{orb}}$ yields self-orthogonal Calderbank--Shor--Steane (CSS) quantum codes~\cite{calderbank1996,steane1996} over qubits ($\mathbb{F}_2$) and qutrits ($\mathbb{F}_3$) with
 \begin{equation}
 \label{eq:css-params}
 n \;=\; 24 m_p,
@@ -56,6 +56,6 @@ k \;=\; n - 2 m_p \;=\; 22 m_p,
 \qquad
 d \;=\; 2.
 \end{equation}
-In contrast, the Cayley matrices $A_p$ are not self-orthogonal over $\mathbb{F}_2$ or $\mathbb{F}_3$ at any tested prime, and their $\mathbb{F}_2$ rank drops at $p = 13$ (Table~\ref{tab:schedules-codes}).
+By contrast, $A_p$ is not self-orthogonal over $\mathbb{F}_2$ or $\mathbb{F}_3$ at any tested prime, with rank drops at $p = 7$ (both $\mathbb{F}_2$ and $\mathbb{F}_3$ ranks fall to $24$ of $49$) and at $p = 13$ (where only $\mathbb{F}_2$ drops to $72$ versus $168$, Table~\ref{tab:schedules-codes}).
 
-The exact constant distance $d = 2$ in~\eqref{eq:css-params} sets a firm coding boundary. Every column of $H_{\mathrm{orb}}$ has weight $1$, excluding weight-$1$ vectors from $\ker(H_{\mathrm{orb}})$ ($d \ge 2$), while every nonzero vector in $\row(H_{\mathrm{orb}})$ has Hamming weight a positive multiple of $24$. Choosing any two sites $a, b$ inside one size-$24$ orbit produces a weight-$2$ codeword ($e_a + e_b$ over $\mathbb{F}_2$, $e_a - e_b$ over $\mathbb{F}_3$) in $\ker(H_{\mathrm{orb}}) \setminus \row(H_{\mathrm{orb}})$, pinning $d = 2$ for every $p$. These flat-quotient CSS codes therefore provide clean finite $2T$-equivariant testbeds rather than asymptotically growing quantum low-density parity-check (qLDPC) codes~\cite{breuckmann2021}, which require curved hyperbolic quotients or higher-dimensional homological products.
+Constant distance $d = 2$ in~\eqref{eq:css-params} marks a firm coding boundary. Because the $m_p$ rows of $H_{\mathrm{orb}}$ have disjoint supports, $[[24 m_p, 22 m_p, 2]]$ decomposes as $m_p$ uncoupled copies of the single-orbit $[[24, 22, 2]]$ parity-check code: column weight $1$ forces $d \ge 2$, nonzero row combinations have weight a multiple of $24$, and any two sites $a, b$ in one orbit give a weight-$2$ codeword ($e_a + e_b$ over $\mathbb{F}_2$, $e_a - e_b$ over $\mathbb{F}_3$) in $\ker(H_{\mathrm{orb}}) \setminus \row(H_{\mathrm{orb}})$. These flat-quotient codes therefore provide finite $2T$-equivariant testbeds rather than growing-distance quantum low-density parity-check (qLDPC) codes~\cite{breuckmann2021}, which require curved hyperbolic quotients or homological products.
