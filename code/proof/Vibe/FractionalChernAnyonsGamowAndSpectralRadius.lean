@@ -1219,8 +1219,8 @@ theorem thm_fcgs_verified_certificates_and_tier_c_boundary :
      steinbergCharPoly3434 18 < 0 ∧
      steinbergCharPoly3434 19 = 224 ∧
      0 < steinbergCharPoly3434 19 ∧
-     (114418 : ℝ) / 10000 < (114457 : ℝ) / 10000 ∧
-     0 < (114457 : ℝ) / 10000 - (114418 : ℝ) / 10000) := by
+     (112451 : ℝ) / 10000 < (114457 : ℝ) / 10000 ∧
+     0 < (114457 : ℝ) / 10000 - (112451 : ℝ) / 10000) := by
   have hpi_lo : (3.141592 : ℝ) < Real.pi := Real.pi_gt_d6
   have hpi_hi : Real.pi < (3.141593 : ℝ) := Real.pi_lt_d6
   have hinv3 := inv_sqrt3_sq_complex

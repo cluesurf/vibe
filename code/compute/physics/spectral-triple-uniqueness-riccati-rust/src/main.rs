@@ -317,9 +317,63 @@ fn build_stage1_48_basis() -> Vec<Mat96> {
     basis
 }
 
+/// Computes exact singular values (descending) and orthonormal nullspace basis of a real matrix
+/// `A` (`m x n`) directly via `faer::Mat::thin_svd`, cross-checked against `nalgebra::DMatrix::svd`
+/// (avoiding Gram-matrix squaring so null singular values stay at `< 1e-14`).
+fn matrix_nullspace_svd(m: usize, n: usize, row_major: &[f64], tol: f64) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
+    let fmat = Mat::from_fn(m, n, |r, c| row_major[r * n + c]);
+    let svd = fmat.thin_svd();
+    let s_diag = svd.s_diagonal();
+    let v_mat = svd.v();
+    let k = m.min(n);
+    let mut sigmas_faer = vec![0.0f64; n];
+    for i in 0..k {
+        sigmas_faer[i] = s_diag[i];
+    }
+
+    // Cross-check singular values against nalgebra SVD
+    let na_mat = DMatrix::from_row_slice(m, n, row_major);
+    let na_svd = na_mat.svd(false, true);
+    let mut sigmas_na = vec![0.0f64; n];
+    for i in 0..na_svd.singular_values.len().min(n) {
+        sigmas_na[i] = na_svd.singular_values[i];
+    }
+    let max_cross_diff = sigmas_faer
+        .iter()
+        .zip(sigmas_na.iter())
+        .map(|(a, b)| (a - b).abs())
+        .fold(0.0f64, f64::max);
+
+    // If m < n, use full V from full SVD or nalgebra V^T; ensure we always have all n right singular vectors
+    let mut null_basis = Vec::new();
+    if m >= n {
+        for i in 0..n {
+            if sigmas_faer[i] < tol {
+                let mut vec = vec![0.0; n];
+                for r in 0..n {
+                    vec[r] = v_mat[(r, i)];
+                }
+                null_basis.push(vec);
+            }
+        }
+    } else {
+        let vt = na_svd.v_t.expect("v_t requested");
+        for i in 0..n {
+            if sigmas_na[i] < tol {
+                let mut vec = vec![0.0; n];
+                for c in 0..n {
+                    vec[c] = vt[(i, c)];
+                }
+                null_basis.push(vec);
+            }
+        }
+    }
+    (sigmas_faer, null_basis, max_cross_diff)
+}
+
 /// Computes exact singular values (descending) and orthonormal nullspace basis of a real Gram
 /// matrix `G = A^T A` (`n x n`) via `faer::Mat::selfadjoint_eigendecomposition`, cross-checked
-/// with `nalgebra::DMatrix` SVD.
+/// with `nalgebra::DMatrix` symmetric eigen.
 fn gram_nullspace_faer(n: usize, gram: &[f64], tol: f64) -> (Vec<f64>, Vec<Vec<f64>>, f64) {
     let mat = Mat::from_fn(n, n, |r, c| 0.5 * (gram[r * n + c] + gram[c * n + r]));
     let eig = mat.selfadjoint_eigendecomposition(Side::Lower);
@@ -331,7 +385,7 @@ fn gram_nullspace_faer(n: usize, gram: &[f64], tol: f64) -> (Vec<f64>, Vec<Vec<f
 
     let sigmas_faer: Vec<f64> = order.iter().map(|&idx| s[idx].max(0.0).sqrt()).collect();
 
-    // Cross-check singular values against nalgebra symmetric eigen
+    // Cross-check eigenvalues (squared singular values) against nalgebra symmetric eigen
     let na_mat = DMatrix::from_fn(n, n, |r, c| 0.5 * (gram[r * n + c] + gram[c * n + r]));
     let na_eig = na_mat.symmetric_eigen();
     let mut na_vals: Vec<f64> = na_eig.eigenvalues.iter().map(|&v| v.max(0.0).sqrt()).collect();
@@ -405,42 +459,26 @@ fn verify_stage0_512_to_48() -> (usize, usize, usize, usize, f64) {
     // all `16` `(ew1, ew2)` blocks the full `512`-dim commutant has exact nullity `16 * 2 = 32`!
     // AND we ALSO verify directly on a full 512 x 512 Gram matrix to prove zero cross-block modes!
     let m4_basis = build_m4c_basis();
-    let mut gram32 = vec![0.0f64; 32 * 32];
-    for p in &probes {
-        let mut imgs = Vec::with_capacity(32);
-        for b in &m4_basis {
-            let mut comm = [[C0; 4]; 4];
+    let m_rows_comm = probes.len() * 32;
+    let mut mat_comm = vec![0.0f64; m_rows_comm * 32];
+    for (pi, p) in probes.iter().enumerate() {
+        for (col_j, b) in m4_basis.iter().enumerate() {
             for r in 0..4 {
                 for c in 0..4 {
                     let mut v = C0;
                     for k in 0..4 {
                         v += b[r][k] * p[k][c] - p[r][k] * b[k][c];
                     }
-                    comm[r][c] = v;
-                }
-            }
-            imgs.push(comm);
-        }
-        for i in 0..32 {
-            for j in i..32 {
-                let mut dot = 0.0;
-                for r in 0..4 {
-                    for c in 0..4 {
-                        dot += imgs[i][r][c].re * imgs[j][r][c].re
-                            + imgs[i][r][c].im * imgs[j][r][c].im;
-                    }
-                }
-                gram32[i * 32 + j] += dot;
-                if i != j {
-                    gram32[j * 32 + i] += dot;
+                    let row_base = pi * 32 + (r * 4 + c) * 2;
+                    mat_comm[row_base * 32 + col_j] = v.re;
+                    mat_comm[(row_base + 1) * 32 + col_j] = v.im;
                 }
             }
         }
     }
-    let (s_comm, null_comm, diff_comm) = gram_nullspace_faer(32, &gram32, 1e-10);
+    let (_s_comm, null_comm, diff_comm) = matrix_nullspace_svd(m_rows_comm, 32, &mat_comm, 1e-12);
     let dim_scalar_block = null_comm.len(); // must be 2 (= dim_R(C))
     let dim_m4_left = 16 * dim_scalar_block; // 16 * 2 = 32 (= dim_R(M_4(C) (x) I_4))
-    let _ = s_comm;
 
     // 2. Symplectic J_H constraint on M_4(C) (32 real dims -> 16 = dim_R(M_2(H)))
     // J_H = diag(i sigma_2, i sigma_2) = [[0,1,0,0],[-1,0,0,0],[0,0,0,1],[0,0,-1,0]]
@@ -449,35 +487,21 @@ fn verify_stage0_512_to_48() -> (usize, usize, usize, usize, f64) {
     jh[1][0] = -C1;
     jh[2][3] = C1;
     jh[3][2] = -C1;
-    let mut imgs_symp = Vec::with_capacity(32);
-    for b in &m4_basis {
-        let mut res = [[C0; 4]; 4];
+    let mut mat_symp = vec![0.0f64; 32 * 32];
+    for (col_j, b) in m4_basis.iter().enumerate() {
         for r in 0..4 {
             for c in 0..4 {
                 let mut v = C0;
                 for k in 0..4 {
                     v += b[r][k] * jh[k][c] - jh[r][k] * b[k][c].conj();
                 }
-                res[r][c] = v;
+                let row_base = (r * 4 + c) * 2;
+                mat_symp[row_base * 32 + col_j] = v.re;
+                mat_symp[(row_base + 1) * 32 + col_j] = v.im;
             }
         }
-        imgs_symp.push(res);
     }
-    let mut gram_symp = vec![0.0f64; 32 * 32];
-    for i in 0..32 {
-        for j in i..32 {
-            let mut dot = 0.0;
-            for r in 0..4 {
-                for c in 0..4 {
-                    dot += imgs_symp[i][r][c].re * imgs_symp[j][r][c].re
-                        + imgs_symp[i][r][c].im * imgs_symp[j][r][c].im;
-                }
-            }
-            gram_symp[i * 32 + j] = dot;
-            gram_symp[j * 32 + i] = dot;
-        }
-    }
-    let (_s_symp, null_symp, diff_symp) = gram_nullspace_faer(32, &gram_symp, 1e-10);
+    let (_s_symp, null_symp, diff_symp) = matrix_nullspace_svd(32, 32, &mat_symp, 1e-12);
     let dim_m2h = null_symp.len(); // must be 16
     let dim_m4c_right = 32; // opposite color algebra M_4(C)
     let dim_stage1_total = dim_m2h + dim_m4c_right; // 16 + 32 = 48
@@ -887,7 +911,7 @@ fn eval_radial_ho_basis(n_basis: usize, l: usize, alpha: f64, r: f64) -> (Vec<f6
 
     // Normalization: int_0^inf r^{2l+2} [L_n^{(nu)}(alpha r^2)]^2 exp(-alpha r^2) dr
     //   = (1 / (2 alpha^{l + 3/2})) * Gamma(n + l + 3/2) / n!
-    let mut gamma_val = 0.5 * PI.sqrt(); // Gamma(1/2) = sqrt(pi)
+    let mut gamma_val = PI.sqrt(); // Gamma(1/2) = sqrt(pi)
     // Build Gamma(l + 3/2) = (l + 1/2) * ... * (1/2) * sqrt(pi)
     for k in 0..=l {
         gamma_val *= (k as f64) + 0.5;
@@ -1052,8 +1076,10 @@ fn build_radial_channel(
     } else {
         kappa as usize
     };
-    let alpha = 1.0 / (sigma * sigma);
-    let r_max = 10.0 * sigma;
+    // Adapt HO basis scale alpha = sqrt(mass * v0) / sigma to the harmonic ground-state width
+    // so all masses m = 15..200 achieve uniform exponential spectral convergence for both Thomas & Darwin.
+    let alpha = ((mass * v0).sqrt() / sigma).max(1.0 / (sigma * sigma));
+    let r_max = 10.0 / alpha.sqrt();
     let (rs, ws) = gauss_legendre(128, 0.0, r_max);
     let nq = rs.len();
 
@@ -1260,9 +1286,13 @@ struct Pillar2RiccatiIsotropyJson {
 /// `H_{SO+D} = -(1 / (8 m^2)) [sigma . p_lat, [sigma . p_lat, V]]` directly on an `L x L x L`
 /// periodic 3D grid for both the 24-root `D_4` 3D-projected stencil (`12` FCC + `6` axial wt 2)
 /// and the cubic `Z^3` stencil (`6` axial).
-/// Extracts exact `2p` spin-orbit splitting along `(1,0,0)` and `(1,1,1)/sqrt(3)` plus `1s` Darwin!
+/// Extracts:
+///  - `2p` spin-orbit Thomas ratio (`-> 1/2`) and `1s` Darwin ratio (`-> 1/8`), AND
+///  - Boosted spin-orbit wavepacket rotational anisotropy between velocity axis `(1,0,0)` and
+///    `(1,1,1)/sqrt(3)` (which genuinely probes the `O(a^2)` rank-4 cubic anisotropy tensor
+///    `k_x^4 + k_y^4 + k_z^4` that vanishes identically on the 24-root `D_4` spatial projection!).
 fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) -> LatticeIsotropyRowJson {
-    let box_len = 12.0;
+    let box_len = 14.0;
     let a = box_len / (grid_l as f64);
     let n3 = grid_l * grid_l * grid_l;
     let idx3 = |x: usize, y: usize, z: usize| -> usize { (x * grid_l + y) * grid_l + z };
@@ -1277,6 +1307,7 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
     // Smooth potential V(r) = -exp(-r^2 / (2 sigma_pot^2)) on the L^3 grid
     let inv_sp2 = 1.0 / (sigma_pot * sigma_pot);
     let mut v_grid = vec![0.0f64; n3];
+    let mut grad_v = vec![[0.0f64; 3]; n3];
     let mut inv_r_dv = vec![0.0f64; n3];
     let mut lap_v = vec![0.0f64; n3];
     for ix in 0..grid_l {
@@ -1289,13 +1320,14 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
                 let e = (-0.5 * r2 * inv_sp2).exp();
                 let id = idx3(ix, iy, iz);
                 v_grid[id] = -e;
-                inv_r_dv[id] = inv_sp2 * e;
+                let f = inv_sp2 * e;
+                grad_v[id] = [rx * f, ry * f, rz * f];
+                inv_r_dv[id] = f;
                 lap_v[id] = inv_sp2 * (3.0 - r2 * inv_sp2) * e;
             }
         }
     }
 
-    // Stencils for discrete derivative D_j f(x) = (1 / norm_a) sum_s w_s s_j f(x + s)
     // Cubic Z^3: 6 steps, norm = 2 a
     let z3_steps: [(isize, isize, isize, f64); 6] = [
         (1, 0, 0, 1.0),
@@ -1327,7 +1359,6 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
         (0, 0, -1, 2.0),
     ];
 
-    // Apply O = sigma . p = -i sigma . D to a 2-component complex spinor on the 3D grid
     let apply_sigma_p =
         |psi: &[[C64; 2]], steps: &[(isize, isize, isize, f64)], norm_factor: f64| -> Vec<[C64; 2]> {
             let inv_norm = 1.0 / (norm_factor * a);
@@ -1358,8 +1389,6 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
                                 dz[1] += p1 * c;
                             }
                         }
-                        // p = -i D -> (sigma . p) psi = -i (sigma_x dx + sigma_y dy + sigma_z dz)
-                        // sigma_x = [[0,1],[1,0]], sigma_y = [[0,-i],[i,0]], sigma_z = [[1,0],[0,-1]]
                         let s0 = dx[1] - CI * dy[1] + dz[0];
                         let s1 = dx[0] + CI * dy[0] - dz[1];
                         let id = idx3(ix, iy, iz);
@@ -1371,10 +1400,6 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
             out
         };
 
-    // Expectation value <psi | -(1/8) [O, [O, V]] | psi> (in units of 1/m^2)
-    // Note: [O, [O, V]] = O^2 V - 2 O V O + V O^2, and O is Hermitian so
-    //   <psi | [O, [O, V]] | psi> = <O^2 psi | V psi> - 2 <O psi | V O psi> + <V psi | O^2 psi>
-    //                             = 2 Re <O^2 psi | V psi> - 2 <O psi | V O psi> !
     let expect_fw_so_darwin =
         |psi: &[[C64; 2]], steps: &[(isize, isize, isize, f64)], norm_factor: f64| -> f64 {
             let o_psi = apply_sigma_p(psi, steps, norm_factor);
@@ -1391,34 +1416,39 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
             -0.125 * (2.0 * t1 - 2.0 * t2)
         };
 
-    // Construct normalized 2p (m_l = +1) state quantized along unit axis `n_hat`, with spin UP (+1/2)
-    // vs spin DOWN (-1/2) along `n_hat`, so Delta E_SO = <up|H|up> - <down|H|down> = c_Thomas * <(1/r)dV/dr>
-    // (since L.S = +1/2 for up and -1/2 for down, difference Delta(L.S) = 1.0, while Darwin cancels!)
-    let build_2p_pair = |axis: [f64; 3]| -> (Vec<[C64; 2]>, Vec<[C64; 2]>, f64) {
-        let nrm = (axis[0] * axis[0] + axis[1] * axis[1] + axis[2] * axis[2]).sqrt();
-        let nz = [axis[0] / nrm, axis[1] / nrm, axis[2] / nrm];
-        // Orthonormal basis (nx, ny, nz)
-        let trial = if nz[2].abs() < 0.9 {
+    // Build boosted spinor wavepacket moving with momentum k0 along unit `vel_axis`, displaced
+    // transversely by `b_impact * trans_axis`, with spin polarized along `spin_axis = trans x vel`
+    // (so continuum spin-orbit energy = c_Thomas * <(grad V x p) . S>, with Delta(S) = 1 between
+    // spin up and spin down, canceling Darwin identically!).
+    // Because p = k0 * vel_axis has nonzero magnitude k0 = 0.9, the O(a^2) rank-4 cubic tensor
+    // (k_x^4 + k_y^4 + k_z^4) produces a genuine O(k0^2 a^2) splitting between (1,0,0) and (1,1,1)
+    // on Z^3, while vanishing identically at O(a^2) on the 24-root D_4 projection!
+    let k0 = 0.9;
+    let b_impact = 1.4;
+    let build_boosted_so_pair = |vel_raw: [f64; 3]| -> (Vec<[C64; 2]>, Vec<[C64; 2]>, f64) {
+        let vn = (vel_raw[0].powi(2) + vel_raw[1].powi(2) + vel_raw[2].powi(2)).sqrt();
+        let vel = [vel_raw[0] / vn, vel_raw[1] / vn, vel_raw[2] / vn];
+        let trial = if vel[2].abs() < 0.9 {
             [0.0, 0.0, 1.0]
         } else {
             [1.0, 0.0, 0.0]
         };
-        let mut nx = [
-            trial[1] * nz[2] - trial[2] * nz[1],
-            trial[2] * nz[0] - trial[0] * nz[2],
-            trial[0] * nz[1] - trial[1] * nz[0],
+        let mut trans = [
+            trial[1] * vel[2] - trial[2] * vel[1],
+            trial[2] * vel[0] - trial[0] * vel[2],
+            trial[0] * vel[1] - trial[1] * vel[0],
         ];
-        let nx_n = (nx[0] * nx[0] + nx[1] * nx[1] + nx[2] * nx[2]).sqrt();
-        nx = [nx[0] / nx_n, nx[1] / nx_n, nx[2] / nx_n];
-        let ny = [
-            nz[1] * nx[2] - nz[2] * nx[1],
-            nz[2] * nx[0] - nz[0] * nx[2],
-            nz[0] * nx[1] - nz[1] * nx[0],
+        let tn = (trans[0].powi(2) + trans[1].powi(2) + trans[2].powi(2)).sqrt();
+        trans = [trans[0] / tn, trans[1] / tn, trans[2] / tn];
+        // spin_axis = trans x vel (direction of grad V x k at the wavepacket center)
+        let spin_ax = [
+            trans[1] * vel[2] - trans[2] * vel[1],
+            trans[2] * vel[0] - trans[0] * vel[2],
+            trans[0] * vel[1] - trans[1] * vel[0],
         ];
 
-        // Spin eigenstates of (n_hat . sigma) with eigenvalues +1 and -1
-        let theta = nz[2].clamp(-1.0, 1.0).acos();
-        let phi = nz[1].atan2(nz[0]);
+        let theta = spin_ax[2].clamp(-1.0, 1.0).acos();
+        let phi = spin_ax[1].atan2(spin_ax[0]);
         let chi_up = [
             C64::new((0.5 * theta).cos(), 0.0),
             C64::from_polar((0.5 * theta).sin(), phi),
@@ -1429,7 +1459,12 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
         ];
 
         let inv_sw2 = 1.0 / (sigma_wf * sigma_wf);
-        let mut phi_sp = vec![C0; n3];
+        let x0 = [
+            b_impact * trans[0],
+            b_impact * trans[1],
+            b_impact * trans[2],
+        ];
+        let mut env = vec![C0; n3];
         let mut norm_sq = 0.0;
         for ix in 0..grid_l {
             let rx = coord(ix);
@@ -1437,12 +1472,14 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
                 let ry = coord(iy);
                 for iz in 0..grid_l {
                     let rz = coord(iz);
-                    let r2 = rx * rx + ry * ry + rz * rz;
-                    let u = rx * nx[0] + ry * nx[1] + rz * nx[2];
-                    let v = rx * ny[0] + ry * ny[1] + rz * ny[2];
-                    let val = C64::new(u, v) * (-0.5 * r2 * inv_sw2).exp();
+                    let dx = rx - x0[0];
+                    let dy = ry - x0[1];
+                    let dz = rz - x0[2];
+                    let dr2 = dx * dx + dy * dy + dz * dz;
+                    let phase = k0 * (rx * vel[0] + ry * vel[1] + rz * vel[2]);
+                    let val = C64::from_polar((-0.5 * dr2 * inv_sw2).exp(), phase);
                     let id = idx3(ix, iy, iz);
-                    phi_sp[id] = val;
+                    env[id] = val;
                     norm_sq += val.norm_sqr();
                 }
             }
@@ -1450,14 +1487,22 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
         let inv_n = 1.0 / norm_sq.sqrt();
         let mut psi_up = vec![[C0; 2]; n3];
         let mut psi_dn = vec![[C0; 2]; n3];
-        let mut exp_inv_r_dv = 0.0;
+        // Continuum reference: <(grad V x k) . spin_axis> = k0 * <(grad V . trans)>
+        let mut ref_so = 0.0;
         for i in 0..n3 {
-            let f = phi_sp[i] * inv_n;
+            let f = env[i] * inv_n;
             psi_up[i] = [f * chi_up[0], f * chi_up[1]];
             psi_dn[i] = [f * chi_dn[0], f * chi_dn[1]];
-            exp_inv_r_dv += f.norm_sqr() * inv_r_dv[i];
+            let gv = grad_v[i];
+            let cross = [
+                gv[1] * vel[2] - gv[2] * vel[1],
+                gv[2] * vel[0] - gv[0] * vel[2],
+                gv[0] * vel[1] - gv[1] * vel[0],
+            ];
+            let dot = cross[0] * spin_ax[0] + cross[1] * spin_ax[1] + cross[2] * spin_ax[2];
+            ref_so += f.norm_sqr() * k0 * dot;
         }
-        (psi_up, psi_dn, exp_inv_r_dv)
+        (psi_up, psi_dn, ref_so)
     };
 
     // Normalized 1s state for Darwin coefficient extraction (L.S = 0 identically)
@@ -1484,8 +1529,9 @@ fn evaluate_3d_lattice_isotropy(grid_l: usize, sigma_pot: f64, sigma_wf: f64) ->
         exp_lap_v_1s += psi_1s[i][0].norm_sqr() * lap_v[i];
     }
 
-    let (up_100, dn_100, so_ref_100) = build_2p_pair([1.0, 0.0, 0.0]);
-    let (up_111, dn_111, so_ref_111) = build_2p_pair([1.0, 1.0, 1.0]);
+    let _ = inv_r_dv;
+    let (up_100, dn_100, so_ref_100) = build_boosted_so_pair([1.0, 0.0, 0.0]);
+    let (up_111, dn_111, so_ref_111) = build_boosted_so_pair([1.0, 1.0, 1.0]);
 
     let d4_100 = (expect_fw_so_darwin(&up_100, &d4_steps, 12.0)
         - expect_fw_so_darwin(&dn_100, &d4_steps, 12.0))
@@ -1597,7 +1643,7 @@ fn run_pillar2_riccati_and_isotropy(is_smoke: bool) -> Pillar2RiccatiIsotropyJso
     let grid_sizes: Vec<usize> = if is_smoke { vec![12, 16] } else { vec![12, 16, 20] };
     let lattice_rows: Vec<LatticeIsotropyRowJson> = grid_sizes
         .iter()
-        .map(|&l| evaluate_3d_lattice_isotropy(l, 1.8, 1.6))
+        .map(|&l| evaluate_3d_lattice_isotropy(l, 2.4, 1.8))
         .collect();
     let d4_supp_max_l = lattice_rows.last().unwrap().d4_suppression_over_z3;
 
