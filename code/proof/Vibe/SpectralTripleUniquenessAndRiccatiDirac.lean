@@ -20,20 +20,22 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Spectral-Triple `A_SM` Uniqueness and Curved `D_4` Riccati Dirac Precession
 
-Scope: Exact Chamseddine-Connes even-algebra dimension classification (`2 a^2 = 16 <-> a = 2`,
-real-dimension reduction `512 -> 48 -> 40 -> 24`) and constructive `32 x 32` Gaussian-rational
-matrix-commutator uniqueness proof that chirality grading `[a, gamma_F] = 0` and Majorana
-order-one `[[D_Maj, pi(a)], b^o] = 0` uniquely isolate `A_SM = C (+) H (+) M_3(C)` (`Theorem 1`);
-exact unimodularity `det_{H_Pbar}(u) = 1` deriving all six Standard Model hypercharges
-`{0, -1, -1/2, +2/3, -1/3, +1/6}`, anomaly cancellation, and exact `Z_6` gauge-group kernel of
-order `6` over Eisenstein rationals `Q[zeta_6]` (`Theorem 2`); abstract noncommutative ring
-Foldy-Wouthuysen and Hermitianized Riccati positive-negative energy decoupling through `O(1/m^3)`,
-plus explicit Pauli algebra specializing `-(1/(8 m^2)) [sigma.p, [sigma.p, V]]` to the exact `1/2`
-Thomas spin-orbit coefficient and `1/8` Darwin contact coefficient (`Theorem 3`); exact curved
-isotropic-Schwarzschild Dirac Foldy-Wouthuysen geodetic precession coefficient `1/2 + gamma_PPN`
-(`= 3/2` in GR, `= 1/2` for pure time dilation) paired with the 24-root `D_4` spatial-projection
-4th-order isotropy theorem `T_xxxx - 3 T_xxyy = 0` vs cubic `Z^3` defect `2 != 0` (`Theorem 4`);
-and definition-connected invariants with constructive Tier-C independence witnesses (`Theorem 5`).
+Scope: Exact Chamseddine-Connes even-algebra dimension classification (`2 a^2 = 32 <-> a = 4`
+for `H_F^{(1)} = C^{16} (+) C^{16}` with `a = 2 k <-> k = 2` fixing `M_k(H) (+) M_{2k}(C) =
+M_2(H) (+) M_4(C)`, real-dimension reduction `512 -> 48 -> 40 -> 24`) and constructive `32 x 32`
+Gaussian-rational matrix-commutator uniqueness proof that chirality grading `[a, gamma_F] = 0`
+and Majorana order-one `[[D_Maj, pi(a)], b^o] = 0` uniquely isolate `A_SM = C (+) H (+) M_3(C)`
+(`Theorem 1`); exact unimodularity `det_{H_Pbar}(u) = 1` deriving all six Standard Model
+hypercharges `{0, -1, -1/2, +2/3, -1/3, +1/6}`, anomaly cancellation, and exact `Z_6` gauge-group
+kernel of order `6` over Eisenstein rationals `Q[zeta_6]` (`Theorem 2`); abstract noncommutative
+ring Foldy-Wouthuysen and Hermitianized Riccati positive-negative energy decoupling through
+`O(1/m^3)`, plus explicit Pauli algebra specializing `-(1/(8 m^2)) [sigma.p, [sigma.p, V]]` to
+the exact `1/2` Thomas spin-orbit coefficient and `1/8` Darwin contact coefficient (`Theorem 3`);
+exact curved isotropic-Schwarzschild Dirac Foldy-Wouthuysen geodetic precession coefficient
+`1/2 + gamma_PPN` (`= 3/2` in GR, `= 1/2` for pure time dilation) paired with the 24-root `D_4`
+spatial-projection 4th-order isotropy theorem `T_xxxx - 3 T_xxyy = 0` vs cubic `Z^3` defect
+`2 != 0` (`Theorem 4`); and definition-connected invariants with constructive Tier-C independence
+witnesses (`Theorem 5`).
 
 Does not prove: A derivation of the continuous Yukawa mass spectrum (`OP-20`), dynamical emergence
 of a macroscopic curved spacetime hierarchy `R_curv >> a` (`OP-09`), or UV-complete quantum gravity.
@@ -214,20 +216,29 @@ def isSMSubalgebraElement (a : LRElement) : Prop :=
   (∀ j : Fin 4, j.val ≠ 0 → a.col 0 j = qZero ∧ a.col j 0 = qZero) ∧
   a.col 0 0 = a.ew 0 0
 
-private theorem unique_a_two_sq : ∀ a : ℕ, 2 * a ^ 2 = 16 ↔ a = 2 := by
-  intro a
+private theorem unique_a_two_sq :
+    (∀ a : ℕ, 2 * a ^ 2 = 32 ↔ a = 4) ∧ (∀ k : ℕ, 4 * k ^ 2 = 16 ↔ k = 2) := by
   constructor
-  · intro h
-    cases a with
-    | zero => omega
-    | succ a =>
-      cases a with
-      | zero => omega
-      | succ a =>
-        cases a with
-        | zero => rfl
-        | succ a => nlinarith
-  · intro h; subst h; norm_num
+  · intro a
+    constructor
+    · intro h
+      rcases a with _ | _ | _ | _ | _ | a
+      · omega
+      · omega
+      · omega
+      · omega
+      · rfl
+      · nlinarith
+    · intro h; subst h; norm_num
+  · intro k
+    constructor
+    · intro h
+      rcases k with _ | _ | _ | k
+      · omega
+      · omega
+      · rfl
+      · nlinarith
+    · intro h; subst h; norm_num
 
 private theorem chirality_even_blocks (A : Fin 4 → Fin 4 → QComplex) (hEven : isChiralityEvenEW A) :
     ∀ i j : Fin 4, ((i.val < 2 ∧ 2 ≤ j.val) ∨ (2 ≤ i.val ∧ j.val < 2)) → A i j = qZero := by
@@ -253,7 +264,7 @@ private theorem maj_order_one_forces_sm
     have h := hOO (1, 0) (1, 0)
     have h10 : ¬ ((1 : ℕ) = 0) := by omega
     simp only [majOrderOneUR, majCommUR, Fin.val_one, Fin.val_zero, h10,
-      ↓reduceIte, and_self, and_true, qSub, qZero, qMul] at h
+      ↓reduceIte, and_self, qSub, qZero, qMul] at h
     have hre := congrArg QComplex.re h
     have him := congrArg QComplex.im h
     have hprod : qMul mR (qMul (a.ew 1 0) (a.ew 1 0)) = qZero := by
@@ -266,7 +277,7 @@ private theorem maj_order_one_forces_sm
   have hColRow : ∀ j : Fin 4, j.val ≠ 0 → a.col 0 j = qZero := by
     intro j hj
     have h := hOO (0, j) (0, j)
-    simp only [majOrderOneUR, majCommUR, hj, Fin.val_zero, ↓reduceIte, and_self, true_and,
+    simp only [majOrderOneUR, majCommUR, hj, Fin.val_zero, ↓reduceIte, and_self,
       qSub, qZero, qMul] at h
     have hre := congrArg QComplex.re h
     have him := congrArg QComplex.im h
@@ -276,7 +287,7 @@ private theorem maj_order_one_forces_sm
   have hColCol : ∀ j : Fin 4, j.val ≠ 0 → a.col j 0 = qZero := by
     intro j hj
     have h := hOOStar (0, j) (0, j)
-    simp only [majOrderOneUR, majCommUR, lrStar, hj, Fin.val_zero, ↓reduceIte, and_self, true_and,
+    simp only [majOrderOneUR, majCommUR, lrStar, hj, Fin.val_zero, ↓reduceIte, and_self,
       qSub, qZero, qMul, qConj] at h
     have hre := congrArg QComplex.re h
     have him := congrArg QComplex.im h
@@ -307,17 +318,18 @@ private theorem sm_satisfies_maj_order_one
     intro r' c'
     unfold majCommUR
     split_ifs with hrc h1 h2 h2
-    · rw [ha.2.2.2]; ext <;> simp [qSub, qMul, qZero]
+    · have hr0 : r'.1 = 0 := Fin.ext h1
+      have hc0 : c'.2 = 0 := Fin.ext h2
+      rw [hr0, hc0, ha.2.2.2]; ext <;> simp [qSub, qMul, qZero]
     · have hcne : c'.2.val ≠ 0 := h2
       rw [(ha.2.2.1 c'.2 hcne).1]; ext <;> simp [qSub, qMul, qZero]
     · have hrne : r'.1.val ≠ 0 := h1
       have hew0 : a.ew r'.1 0 = qZero := by
         have hval := r'.1.isLt
-        by_cases h1eq : r'.1 = 1
-        · subst h1eq; exact ha.1
-        · have hge2 : 2 ≤ r'.1.val := by
-            have : r'.1.val ≠ 1 := fun hv => h1eq (Fin.ext hv)
-            omega
+        by_cases h1eq : r'.1.val = 1
+        · have hf1 : r'.1 = 1 := Fin.ext h1eq
+          rw [hf1]; exact ha.1
+        · have hge2 : 2 ≤ r'.1.val := by omega
           exact chirality_even_blocks a.ew a.hQuat.1 r'.1 0 (Or.inr ⟨hge2, by omega⟩)
       rw [hew0]; ext <;> simp [qSub, qMul, qZero]
     · ext <;> simp [qSub, qMul, qZero]
@@ -327,8 +339,9 @@ private theorem sm_satisfies_maj_order_one
   ext <;> simp [qSub, qZero]
 
 /-- **Theorem 1 (`thm_stur_chamseddine_connes_even_algebra_dim_classification`):**
-    (a) Unique positive integer `a = 2` solves `2 a^2 = 16`, fixing the Chamseddine-Connes
-    symplectic-even algebra `M_2(H) (+) M_4(C)` of real dimension `48`;
+    (a) Unique positive integer `a = 4` solves `2 a^2 = 32` (`dim H_F^{(1)} = 32`), with
+    symplectic even index `a = 2 k`, `4 k^2 = 16 <-> k = 2`, fixing the Chamseddine-Connes
+    algebra `M_2(H) (+) M_4(C)` of real dimension `48`;
     (b) Exact real-dimension reduction chain `512 -> 48 -> 40 -> 24`
     (`M_16(C) -> M_2(H) (+) M_4(C) -> H_R (+) H_L (+) M_4(C) -> C (+) H (+) M_3(C)`);
     (c) Chirality grading `[A, gamma_EW] = 0` annihilates all off-diagonal chiral blocks;
@@ -337,7 +350,7 @@ private theorem sm_satisfies_maj_order_one
     `a` lies in `A_SM = C (+) H (+) M_3(C)`. -/
 theorem thm_stur_chamseddine_connes_even_algebra_dim_classification
     (mR : QComplex) (hmR : mR ≠ qZero) :
-    (∀ a : ℕ, 2 * a ^ 2 = 16 ↔ a = 2) ∧
+    ((∀ a : ℕ, 2 * a ^ 2 = 32 ↔ a = 4) ∧ (∀ k : ℕ, 4 * k ^ 2 = 16 ↔ k = 2)) ∧
     (fullM16RealDim = 512 ∧ ccEvenAlgebraRealDim 2 = 48 ∧
       patiSalamRealDim = 40 ∧ standardModelRealDim = 24) ∧
     (∀ (A : Fin 4 → Fin 4 → QComplex), isChiralityEvenEW A →
@@ -458,9 +471,7 @@ private theorem sixthRoot_unit (k : Fin 6) : eMul (sixthRoot k) (eConj (sixthRoo
 
 private theorem sixthRoot_injective : ∀ i j : Fin 6, sixthRoot i = sixthRoot j → i = j := by
   intro i j h
-  fin_cases i <;> fin_cases j <;> simp_all [sixthRoot, ePow, eMul, eOmega, eOne] <;>
-    (try exact absurd (congrArg EisensteinQ.a h) (by norm_num)) <;>
-    (try exact absurd (congrArg EisensteinQ.b h) (by norm_num))
+  fin_cases i <;> fin_cases j <;> simp_all [sixthRoot, ePow, eMul, eOmega, eOne] <;> norm_num at h
 
 private theorem sixthRoot_in_kernel (k : Fin 6) :
     let mu := sixthRoot k
@@ -767,7 +778,7 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
       rw [ringComm_add_right, ringComm_smul_left, ringComm_smul_left, ringComm_smul_right,
         fw_comm_betaO_beta β O hβ2 hβO, fw_comm_betaO_O β O hβO, hn2R, h2R,
         smul_smul, smul_smul, smul_smul]
-      have h1 : (1 : ℚ) / (2 * m) * (m * -2) = -1 := by field_simp [hm]
+      have h1 : (1 : ℚ) / (2 * m) * m * -2 = -1 := by field_simp [hm]
       have h2 : (1 : ℚ) / (2 * m) * 2 = 1 / m := by field_simp [hm]
       rw [h1, h2]
     have hc2 : ringComm (((1 : ℚ) / (2 * m)) • (β * O))
@@ -776,8 +787,8 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
       rw [ringComm_add_right, ringComm_smul_left, ringComm_smul_left, ringComm_smul_right,
         ringComm_smul_right, fw_comm_betaO_O β O hβO, fw_comm_betaO_betaO2 β O hβ2 hβO,
         h2R, hn2R, smul_smul, smul_smul, smul_smul, smul_smul]
-      have h1 : (1 : ℚ) / (2 * m) * (-1 * 2) = -1 / m := by field_simp [hm]
-      have h2 : (1 : ℚ) / (2 * m) * (1 / m * -2) = -1 / m ^ 2 := by field_simp [hm]
+      have h1 : (1 : ℚ) / (2 * m) * -1 * 2 = -1 / m := by field_simp [hm]
+      have h2 : (1 : ℚ) / (2 * m) * (1 / m) * -2 = -1 / m ^ 2 := by field_simp [hm]
       rw [h1, h2]
     have hc3 : ringComm (((1 : ℚ) / (2 * m)) • (β * O))
         ((-(1 : ℚ) / m) • (β * (O * O)) + (-(1 : ℚ) / m ^ 2) • (O * O * O)) =
@@ -785,8 +796,8 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
       rw [ringComm_add_right, ringComm_smul_left, ringComm_smul_left, ringComm_smul_right,
         ringComm_smul_right, fw_comm_betaO_betaO2 β O hβ2 hβO, fw_comm_betaO_O3 β O hβO,
         hn2R, h2R, smul_smul, smul_smul, smul_smul, smul_smul]
-      have h1 : (1 : ℚ) / (2 * m) * (-1 / m * -2) = 1 / m ^ 2 := by field_simp [hm]
-      have h2 : (1 : ℚ) / (2 * m) * (-1 / m ^ 2 * 2) = -1 / m ^ 3 := by field_simp [hm]
+      have h1 : (1 : ℚ) / (2 * m) * (-1 / m) * -2 = 1 / m ^ 2 := by field_simp [hm]
+      have h2 : (1 : ℚ) / (2 * m) * (-1 / m ^ 2) * 2 = -1 / m ^ 3 := by field_simp [hm]
       rw [h1, h2]
     have hcomm_O4 : ringComm (β * O) (β * (O * O * O * O)) = -(2 : R) * (O * O * O * O * O) := by
       have hOβ : O * β = -(β * O) := eq_neg_of_add_eq_zero_right hβO
@@ -808,7 +819,7 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
               rw [hOβ, hO4β]
         _ = -((β * β) * (O * O * O * O * O)) - (β * β) * (O * O * O * O * O) := by
               simp only [neg_mul, mul_neg, mul_assoc]
-        _ = -(O * O * O * O * O) - (O * O * O * O * O) := by rw [hβ2, one_mul, one_mul]
+        _ = -(O * O * O * O * O) - (O * O * O * O * O) := by rw [hβ2, one_mul]
         _ = -(2 : R) * (O * O * O * O * O) := by rw [neg_mul, two_mul]; abel
     have hc4 : ringComm (((1 : ℚ) / (2 * m)) • (β * O))
         (((1 : ℚ) / m ^ 2) • (O * O * O) + (-(1 : ℚ) / m ^ 3) • (β * (O * O * O * O))) =
@@ -816,8 +827,8 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
       rw [ringComm_add_right, ringComm_smul_left, ringComm_smul_left, ringComm_smul_right,
         ringComm_smul_right, fw_comm_betaO_O3 β O hβO, hcomm_O4, h2R, hn2R,
         smul_smul, smul_smul, smul_smul, smul_smul]
-      have h1 : (1 : ℚ) / (2 * m) * (1 / m ^ 2 * 2) = 1 / m ^ 3 := by field_simp [hm]
-      have h2 : (1 : ℚ) / (2 * m) * (-1 / m ^ 3 * -2) = 1 / m ^ 4 := by field_simp [hm]
+      have h1 : (1 : ℚ) / (2 * m) * (1 / m ^ 2) * 2 = 1 / m ^ 3 := by field_simp [hm]
+      have h2 : (1 : ℚ) / (2 * m) * (-1 / m ^ 3) * -2 = 1 / m ^ 4 := by field_simp [hm]
       rw [h1, h2]
     dsimp only
     rw [hc1, hc2, hc3, hc4]
@@ -847,7 +858,7 @@ theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
     rw [ringComm_smul_left, fw_comm_betaO_E β O E hβE, ringComm_smul_left, ringComm_smul_right,
       fw_comm_betaO_betaOE β O E hβ2 hβO hβE, smul_neg, smul_neg, smul_neg,
       smul_smul, smul_smul]
-    have hcoeff : (1 : ℚ) / 2 * (1 / (2 * m) * (1 / (2 * m))) = 1 / (8 * m ^ 2) := by
+    have hcoeff : (1 : ℚ) / 2 * (1 / (2 * m)) * (1 / (2 * m)) = 1 / (8 * m ^ 2) := by
       field_simp [hm]; ring
     rw [hcoeff, sub_eq_add_neg]
   · intro lapV radialLS
@@ -963,7 +974,8 @@ private theorem curved_dirac_fw_linear_coupling
   constructor
   · have hA1β : (P + (gammaPPN / 2) • (Φ * P + P * Φ)) * β =
         -(β * (P + (gammaPPN / 2) • (Φ * P + P * Φ))) := by
-      rw [add_mul, smul_mul_assoc, hPβ, hΦPβ, mul_add, mul_smul_comm]
+      rw [add_mul, smul_mul_assoc, hPβ, hΦPβ]
+      simp only [mul_add, mul_smul_comm]
       module
     rw [hβOddComm _ hA1β]
     simp only [mul_add, add_mul, mul_smul_comm, smul_mul_assoc, mul_assoc]
@@ -1045,7 +1057,8 @@ structure TierCSpectralRiccatiWitness where
     continuous Yukawa couplings (`OP-20`) and dynamical macroscopic curvature hierarchy `R_curv >> a`
     (`OP-09`) genuinely open. -/
 theorem thm_stur_verified_certificates_and_tier_c_boundary :
-    (2 * 2 ^ 2 = 16 ∧
+    (2 * 4 ^ 2 = 32 ∧
+     4 * 2 ^ 2 = 16 ∧
      fullM16RealDim = 512 ∧
      ccEvenAlgebraRealDim 2 = 48 ∧
      patiSalamRealDim = 40 ∧
@@ -1064,7 +1077,7 @@ theorem thm_stur_verified_certificates_and_tier_c_boundary :
       w1.yTop ≠ w2.yTop ∧
       w1.phiScale ≠ w2.phiScale) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨by norm_num, rfl, rfl, rfl, rfl, Fintype.card_fin 6,
+  · refine ⟨by norm_num, by norm_num, rfl, rfl, rfl, rfl, Fintype.card_fin 6,
       by norm_num [smHyperchargeFromUnimod], by norm_num [smHyperchargeFromUnimod],
       by norm_num [geodeticCoeff], by norm_num [geodeticCoeff], ?_⟩
     rw [d4_spatial_fourth_moment_isotropic, d4_spatial_fourth_moment_isotropic]

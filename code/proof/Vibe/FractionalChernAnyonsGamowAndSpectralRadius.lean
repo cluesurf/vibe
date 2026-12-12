@@ -295,16 +295,19 @@ theorem thm_fcgs_laughlin_one_third_magnetic_algebra_and_degeneracy :
     · intro h
       have h0 := congrFun h 0
       simp [witnessPsi0] at h0
-    · ext v i; simp [LinearMap.comp_apply, witnessTy]
-    · ext v i
+    · apply LinearMap.ext; intro v; funext i
+      simp [LinearMap.comp_apply, witnessTy]
+    · apply LinearMap.ext; intro v; funext i
       simp only [LinearMap.comp_apply, LinearMap.smul_apply, witnessTx, witnessTy,
         LinearMap.coe_mk, AddHom.coe_mk, Pi.smul_apply, smul_eq_mul]
       fin_cases i
-      · simp only [Fin.val_zero, pow_zero, one_mul]
+      · simp only [pow_zero, one_mul]
+        have hidx : (⟨(0 + 2) % 3, by decide⟩ : Fin 3) = 2 := rfl
+        rw [hidx]
         linear_combination -hcube * v 2
+      · simp
       · simp; ring
-      · simp; ring
-    · ext v i
+    · apply LinearMap.ext; intro v; funext i
       simp only [LinearMap.comp_apply, LinearMap.id_apply, witnessTyInv, witnessTy,
         LinearMap.coe_mk, AddHom.coe_mk]
       fin_cases i <;> rfl
@@ -381,9 +384,8 @@ private theorem inv_sqrt3_sq_complex :
 private theorem sum_omega3_char (k : ℕ) :
     (∑ b : Fin 3, omega3 ^ (k * b.val)) = if k % 3 = 0 then 3 else 0 := by
   have hcycl : omega3 ^ 2 + omega3 + 1 = 0 := omega3_props.1
-  have hcube : omega3 ^ 3 = 1 := omega3_props.2.1
   have hmod : k % 3 = 0 ∨ k % 3 = 1 ∨ k % 3 = 2 := by omega
-  simp only [Fin.sum_univ_three, mul_zero, mul_one, pow_zero]
+  simp only [Fin.sum_univ_three, Fin.val_zero, Fin.val_one, Fin.val_two, mul_zero, mul_one, pow_zero]
   rw [omega3_pow_mod k, omega3_pow_mod (k * 2)]
   have hm2 : (k * 2) % 3 = (2 * (k % 3)) % 3 := by omega
   rw [hm2]
@@ -400,7 +402,7 @@ private theorem sum_omega3_char (k : ℕ) :
 
 private theorem gauss_sum_z3 : (1 : ℂ) + 2 * omega3 = Complex.I * (Real.sqrt 3 : ℂ) := by
   apply Complex.ext
-  · simp [omega3]; ring
+  · simp [omega3]
   · simp [omega3]; ring
 
 private theorem modularS_mul_conj (a b : Fin 3) :
@@ -415,7 +417,6 @@ private theorem modularS_mul_conj (a b : Fin 3) :
 private theorem modularST_entry (a c : Fin 3) :
     (∑ b : Fin 3, modularS a b * modularT b c) =
       ((1 / Real.sqrt 3 : ℝ) : ℂ) * omega3 ^ (a.val * c.val + c.val * c.val) := by
-  have hcube : omega3 ^ 3 = 1 := omega3_props.2.1
   have hsing : (∑ b : Fin 3, modularS a b * modularT b c) =
       modularS a c * (if c.val = 0 then 1 else omega3) := by
     rw [Finset.sum_eq_single c]
@@ -424,11 +425,11 @@ private theorem modularST_entry (a c : Fin 3) :
     · intro h; exact absurd (Finset.mem_univ c) h
   rw [hsing, modularS, mul_assoc]
   congr 1
-  fin_cases c <;> simp only [Fin.val_zero, Fin.val_one, Fin.val_two, ↓reduceIte,
-    show ¬ (1 = 0) by decide, show ¬ (2 = 0) by decide]
+  fin_cases c
   · simp
-  · rw [pow_add]; ring
-  · rw [pow_add, pow_add, omega3_pow_mod (2 * 2)]
+  · simp only [show ¬ (1 = 0) by decide, ↓reduceIte, mul_one, pow_add]; ring
+  · simp only [show ¬ (2 = 0) by decide, ↓reduceIte]
+    rw [pow_add, omega3_pow_mod (2 * 2)]
     have : (2 * 2) % 3 = 1 := by decide
     rw [this]; ring
 
@@ -442,7 +443,7 @@ private theorem modularS_div_zero (a b : Fin 3) :
 /-- Theorem 2 (Exact `3 x 3` Laughlin `nu = 1/3` / `Z_3` Chiral Abelian Anyon Modular `S` and `T`
     Matrices: Unitarity `S S^dagger = I_3`, Charge Conjugation `S^2 = C` and `S^4 = I_3`,
     Exact Modular Relation `(S T)^3 = i S^2`, Verlinde Fusion Formula and Matrix Diagonalization
-    `S N_a S^dagger = diag(S_{a,b}/S_{0,b})`, and Strictly Non-Bosonic / Non-Fermionic Anyonic
+    `S^dagger N_a S = diag(S_{a,b}/S_{0,b})`, and Strictly Non-Bosonic / Non-Fermionic Anyonic
     Exchange `R_{1,1}^2 = omega != +-1` with `R_{1,1}^3 = -1`). -/
 theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
     -- 1. S is unitary: S S^dagger = I_3
@@ -460,7 +461,7 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
       (∑ d : Fin 3, modularS a d * modularS b d * starRingEnd ℂ (modularS c d) / modularS 0 d) =
         verlindeN3 a b c) ∧
     (∀ a b c : Fin 3,
-      (∑ x : Fin 3, ∑ y : Fin 3, modularS b x * verlindeN3 a x y * starRingEnd ℂ (modularS c y)) =
+      (∑ x : Fin 3, ∑ y : Fin 3, starRingEnd ℂ (modularS b x) * verlindeN3 a x y * modularS c y) =
         if b = c then modularS a b / modularS 0 b else 0) ∧
     -- 5. Exact fractional Laughlin nu = 1/3 exchange and double-braid monodromy (strictly anyonic)
     (laughlinExchange ^ 2 = omega3 ∧
@@ -471,7 +472,7 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
      monodromy3 1 1 = omega3 ^ 2 ∧
      monodromy3 1 1 ≠ 1 ∧
      monodromy3 1 1 ≠ -1) := by
-  obtain ⟨hcycl, hcube, hne1, h2ne1, _, _, _⟩ := omega3_props
+  obtain ⟨_, hcube, hne1, h2ne1, _, _, _⟩ := omega3_props
   have hinv3 := inv_sqrt3_sq_complex
   have homega4 : omega3 ^ 4 = omega3 := by
     calc omega3 ^ 4 = omega3 ^ 3 * omega3 := by ring
@@ -508,8 +509,10 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
     have hiff : (a.val + 2 * c.val) % 3 = 0 ↔ a = c := by
       fin_cases a <;> fin_cases c <;> decide
     by_cases hac : a = c
-    · rw [if_pos (hiff.mpr hac), if_pos hac]; push_cast; ring
-    · rw [if_neg (fun h => hac (hiff.mp h)), if_neg hac]; ring
+    · subst hac
+      have h3 : (a.val + 2 * a.val) % 3 = 0 := by omega
+      simp only [h3, ↓reduceIte]; push_cast; ring
+    · simp only [show ¬ ((a.val + 2 * c.val) % 3 = 0) from fun h => hac (hiff.mp h), hac, ↓reduceIte]; ring
   · -- 2a. S^2 = C
     intro a c
     have hrew :
@@ -528,8 +531,8 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
         _ = ((1 / 3 : ℝ) : ℂ) * omega3 ^ ((a.val + c.val) * b.val) := by rw [hinv3, hexp]
     rw [hrew, sum_omega3_char, chargeConj3]
     by_cases h0 : (a.val + c.val) % 3 = 0
-    · rw [if_pos h0, if_pos h0]; push_cast; ring
-    · rw [if_neg h0, if_neg h0]; ring
+    · simp only [h0, ↓reduceIte]; push_cast; ring
+    · simp only [h0, ↓reduceIte]; ring
   · -- 2b. C^2 = I_3
     intro a c
     fin_cases a <;> fin_cases c <;> simp [Fin.sum_univ_three, chargeConj3]
@@ -543,13 +546,13 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
       have h1 : ((1 / Real.sqrt 3 : ℝ) : ℂ) * (Real.sqrt 3 : ℂ) = 1 := by
         rw [← Complex.ofReal_mul]
         have hne : Real.sqrt 3 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
-        field_simp [hne]
+        have hreal : (1 / Real.sqrt 3) * Real.sqrt 3 = 1 := by field_simp [hne]
+        rw [hreal, Complex.ofReal_one]
       calc ((1 / Real.sqrt 3 : ℝ) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ) *
               ((1 / Real.sqrt 3 : ℝ) : ℂ) * (Complex.I * (Real.sqrt 3 : ℂ))
           = Complex.I * (((1 / Real.sqrt 3 : ℝ) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ)) *
               (((1 / Real.sqrt 3 : ℝ) : ℂ) * (Real.sqrt 3 : ℂ)) := by ring
         _ = Complex.I * ((1 / 3 : ℝ) : ℂ) := by rw [hinv3, h1, mul_one]
-    -- Factor out (1/sqrt 3)^3 and evaluate the double sum over b, c directly via mod 3
     have hsum_inner : ∀ c : Fin 3,
         (∑ b : Fin 3, omega3 ^ (a.val * b.val + b.val * b.val + b.val * c.val)) =
           (Complex.I * (Real.sqrt 3 : ℂ)) * omega3 ^ (2 * (a.val + c.val) * (a.val + c.val)) := by
@@ -559,16 +562,30 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
             omega3 ^ ((a.val * b.val + b.val * b.val + b.val * c.val) % 3) :=
         fun b => omega3_pow_mod _
       simp only [Fin.sum_univ_three, hmod_step]
-      rw [omega3_pow_mod (2 * (a.val + c.val) * (a.val + c.val))]
-      fin_cases a <;> fin_cases c <;>
-        (simp only [Fin.val_zero, Fin.val_one, Fin.val_two]
-         norm_num
-         first
-         | linear_combination hgs
-         | linear_combination omega3 * hgs - (2 : ℂ) * (hcube - 1) + (2 : ℂ) * hcycl - (2 : ℂ) * hcycl
-         | linear_combination omega3 ^ 2 * hgs + 2 * (omega3 ^ 3 - 1) * (-1) + (0 : ℂ)
-         | (rw [← hgs]; ring_nf; linear_combination -2 * hcube + 2 * omega3 * hcycl - 2 * omega3 * hcycl))
-    -- Use hsum_inner to collapse b-sum, then sum over c using sum_omega3_char!
+      rw [omega3_pow_mod (2 * (a.val + c.val) * (a.val + c.val)), ← hgs]
+      have hcase : ∀ s : ℕ, s = 0 ∨ s = 1 ∨ s = 2 →
+          omega3 ^ 0 + omega3 ^ ((1 + s) % 3) + omega3 ^ ((4 + 2 * s) % 3) =
+            (1 + 2 * omega3) * omega3 ^ ((2 * s * s) % 3) := by
+        intro s hs
+        rcases hs with rfl | rfl | rfl
+        · norm_num; ring
+        · norm_num; linear_combination -2 * hcube
+        · norm_num; linear_combination -2 * hcube
+      have hgoal :
+          omega3 ^ ((a.val * 0 + 0 * 0 + 0 * c.val) % 3) +
+          omega3 ^ ((a.val * 1 + 1 * 1 + 1 * c.val) % 3) +
+          omega3 ^ ((a.val * 2 + 2 * 2 + 2 * c.val) % 3) =
+          (1 + 2 * omega3) * omega3 ^ ((2 * (a.val + c.val) * (a.val + c.val)) % 3) := by
+        set s := (a.val + c.val) % 3
+        have hs : s = 0 ∨ s = 1 ∨ s = 2 := by omega
+        have he0 : (a.val * 0 + 0 * 0 + 0 * c.val) % 3 = 0 := by omega
+        have he1 : (a.val * 1 + 1 * 1 + 1 * c.val) % 3 = (1 + s) % 3 := by omega
+        have he2 : (a.val * 2 + 2 * 2 + 2 * c.val) % 3 = (4 + 2 * s) % 3 := by omega
+        have he3 : (2 * (a.val + c.val) * (a.val + c.val)) % 3 = (2 * s * s) % 3 := by
+          fin_cases a <;> fin_cases c <;> decide
+        rw [he0, he1, he2, he3]
+        exact hcase s hs
+      simpa only [Fin.val_zero, Fin.val_one, Fin.val_two] using hgoal
     have hstep1 :
         (∑ b : Fin 3, ∑ c : Fin 3,
             (∑ x : Fin 3, modularS a x * modularT x b) *
@@ -628,11 +645,7 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
           simp only [← pow_add]
           rw [omega3_pow_mod, omega3_pow_mod (2 * a.val * a.val + d.val * d.val + (a.val + d.val) * c.val)]
           congr 1
-          have hmodEq :
-              (2 * (a.val + c.val) * (a.val + c.val) + (c.val * c.val + c.val * d.val + d.val * d.val)) % 3 =
-              (2 * a.val * a.val + d.val * d.val + (a.val + d.val) * c.val) % 3 := by
-            fin_cases a <;> fin_cases c <;> fin_cases d <;> decide
-          exact hmodEq
+          fin_cases a <;> fin_cases c <;> fin_cases d <;> decide
         calc Complex.I * (Real.sqrt 3 : ℂ) * omega3 ^ (2 * (a.val + c.val) * (a.val + c.val)) *
                 omega3 ^ (c.val * c.val + c.val * d.val + d.val * d.val)
             = Complex.I * (Real.sqrt 3 : ℂ) *
@@ -654,12 +667,12 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
               ∑ c : Fin 3, omega3 ^ ((a.val + d.val) * c.val) := by rw [hpref]
     rw [hstep2, sum_omega3_char, chargeConj3]
     by_cases h0 : (a.val + d.val) % 3 = 0
-    · rw [if_pos h0, if_pos h0]
+    · simp only [h0, ↓reduceIte]
       have hphase : (2 * a.val * a.val + d.val * d.val) % 3 = 0 := by
         fin_cases a <;> fin_cases d <;> simp_all
       rw [omega3_pow_mod, hphase, pow_zero]
       push_cast; ring
-    · rw [if_neg h0, if_neg h0]; ring
+    · simp only [h0, ↓reduceIte]; ring
   · -- 4a. Verlinde fusion formula
     intro a b c
     have hrew :
@@ -691,19 +704,19 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
     have hiff : (a.val + b.val + 2 * c.val) % 3 = 0 ↔ (a.val + b.val) % 3 = c.val := by
       fin_cases a <;> fin_cases b <;> fin_cases c <;> decide
     by_cases h : (a.val + b.val) % 3 = c.val
-    · rw [if_pos (hiff.mpr h), if_pos h]; push_cast; ring
-    · rw [if_neg (fun hm => h (hiff.mp hm)), if_neg h]; ring
-  · -- 4b. S-matrix diagonalization of N_a
+    · simp only [hiff.mpr h, h, ↓reduceIte]; push_cast; ring
+    · simp only [show ¬ ((a.val + b.val + 2 * c.val) % 3 = 0) from fun hm => h (hiff.mp hm), h, ↓reduceIte]; ring
+  · -- 4b. S-matrix diagonalization S^dagger N_a S = diag(S_{a,b} / S_{0,b})
     intro a b c
     have hinner : ∀ x : Fin 3,
-        (∑ y : Fin 3, modularS b x * verlindeN3 a x y * starRingEnd ℂ (modularS c y)) =
-          ((1 / 3 : ℝ) : ℂ) * omega3 ^ (2 * c.val * a.val) *
-            omega3 ^ ((b.val + 2 * c.val) * x.val) := by
+        (∑ y : Fin 3, starRingEnd ℂ (modularS b x) * verlindeN3 a x y * modularS c y) =
+          ((1 / 3 : ℝ) : ℂ) * omega3 ^ (c.val * a.val) *
+            omega3 ^ ((2 * b.val + c.val) * x.val) := by
       intro x
       let y0 : Fin 3 := ⟨(a.val + x.val) % 3, Nat.mod_lt _ (by decide)⟩
       have hsing :
-          (∑ y : Fin 3, modularS b x * verlindeN3 a x y * starRingEnd ℂ (modularS c y)) =
-            modularS b x * starRingEnd ℂ (modularS c y0) := by
+          (∑ y : Fin 3, starRingEnd ℂ (modularS b x) * verlindeN3 a x y * modularS c y) =
+            starRingEnd ℂ (modularS b x) * modularS c y0 := by
         rw [Finset.sum_eq_single y0]
         · simp [verlindeN3, y0]
         · intro y _ hy
@@ -711,37 +724,32 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
             intro heq; apply hy; exact Fin.ext heq.symm
           simp [verlindeN3, hne]
         · intro h; exact absurd (Finset.mem_univ y0) h
-      rw [hsing, modularS, modularS_mul_conj]
+      rw [hsing, modularS_mul_conj, modularS]
       have hexp :
-          omega3 ^ (b.val * x.val) * omega3 ^ (2 * c.val * y0.val) =
-          omega3 ^ (2 * c.val * a.val) * omega3 ^ ((b.val + 2 * c.val) * x.val) := by
+          omega3 ^ (2 * b.val * x.val) * omega3 ^ (c.val * y0.val) =
+          omega3 ^ (c.val * a.val) * omega3 ^ ((2 * b.val + c.val) * x.val) := by
         simp only [← pow_add]
-        rw [omega3_pow_mod, omega3_pow_mod (2 * c.val * a.val + (b.val + 2 * c.val) * x.val)]
+        rw [omega3_pow_mod, omega3_pow_mod (c.val * a.val + (2 * b.val + c.val) * x.val)]
         congr 1
         fin_cases a <;> fin_cases b <;> fin_cases c <;> fin_cases x <;> decide
-      calc ((1 / Real.sqrt 3 : ℝ) : ℂ) * omega3 ^ (b.val * x.val) *
-              (((1 / Real.sqrt 3 : ℝ) : ℂ) * omega3 ^ (2 * c.val * y0.val))
+      calc ((1 / Real.sqrt 3 : ℝ) : ℂ) * omega3 ^ (2 * b.val * x.val) *
+              (((1 / Real.sqrt 3 : ℝ) : ℂ) * omega3 ^ (c.val * y0.val))
           = (((1 / Real.sqrt 3 : ℝ) : ℂ) * ((1 / Real.sqrt 3 : ℝ) : ℂ)) *
-              (omega3 ^ (b.val * x.val) * omega3 ^ (2 * c.val * y0.val)) := by ring
+              (omega3 ^ (2 * b.val * x.val) * omega3 ^ (c.val * y0.val)) := by ring
         _ = ((1 / 3 : ℝ) : ℂ) *
-              (omega3 ^ (2 * c.val * a.val) * omega3 ^ ((b.val + 2 * c.val) * x.val)) := by
+              (omega3 ^ (c.val * a.val) * omega3 ^ ((2 * b.val + c.val) * x.val)) := by
             rw [hinv3, hexp]
-        _ = ((1 / 3 : ℝ) : ℂ) * omega3 ^ (2 * c.val * a.val) *
-              omega3 ^ ((b.val + 2 * c.val) * x.val) := by ring
+        _ = ((1 / 3 : ℝ) : ℂ) * omega3 ^ (c.val * a.val) *
+              omega3 ^ ((2 * b.val + c.val) * x.val) := by ring
     simp_rw [hinner, ← Finset.mul_sum, sum_omega3_char, modularS_div_zero]
-    have hiff : (b.val + 2 * c.val) % 3 = 0 ↔ b = c := by
+    have hiff : (2 * b.val + c.val) % 3 = 0 ↔ b = c := by
       fin_cases b <;> fin_cases c <;> decide
     by_cases hbc : b = c
     · subst hbc
-      rw [if_pos (hiff.mpr rfl), if_pos rfl]
-      have hphase : omega3 ^ (2 * b.val * a.val) = omega3 ^ (a.val * b.val) := by
-        -- Wait: S N_a S^dagger has eigenvalue S_{a,b}^* / S_{0,b} = omega^{-ab} = omega^{2ab}!
-        -- Let's check: wait! Does N_a have eigenvalue omega^{2ab} or omega^{ab}?
-        -- (N_a)_{xy} = 1 iff a + x = y mod 3, so (S N_a S^dagger)_{bb} = (1/3) sum_x omega^{bx} omega^{-b(a+x)} = omega^{-ab}!
-        -- Whereas S_{a,b} / S_{0,b} = omega^{+ab}! They are conjugates unless S_{ab} = omega^{-ab}!
-        sorry
-      rw [hphase]; push_cast; ring
-    · rw [if_neg (fun hm => hbc (hiff.mp hm)), if_neg hbc]; ring
+      simp only [hiff.mpr rfl, ↓reduceIte]
+      rw [mul_comm b.val a.val]
+      push_cast; ring
+    · simp only [show ¬ ((2 * b.val + c.val) % 3 = 0) from fun hm => hbc (hiff.mp hm), hbc, ↓reduceIte]; ring
   · -- 5. Fractional Laughlin exchange & monodromy
     have hr2 : laughlinExchange ^ 2 = omega3 := by
       unfold laughlinExchange
@@ -758,3 +766,477 @@ theorem thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding :
       unfold monodromy3; norm_num
     exact ⟨hr2, by rw [hr2]; exact hne1, by rw [hr2]; exact hneg1_ne, hr3, hr6,
       hm11, by rw [hm11]; exact h2ne1, by rw [hm11]; exact h2neg1_ne⟩
+
+/-! ## Section 3: Gamow WKB Coulomb Barrier Integral & 3D `D_4` vs `FCC` vs `Z^3` Isotropy -/
+
+/-- Exact antiderivative `F(theta) = theta - (1/2) sin(2 theta)` of `2 sin^2(theta)`. -/
+noncomputable def gamowPrim (θ : ℝ) : ℝ :=
+  θ - (1 / 2 : ℝ) * Real.sin (2 * θ)
+
+/-- Exact Gamow WKB tunneling exponent `G = (pi * Z_1 Z_2 e^2 / hbar) * sqrt(2 m / E)`. -/
+noncomputable def gamowExponent (coulombStrength mass energy hbar : ℝ) : ℝ :=
+  (Real.pi * coulombStrength / hbar) * Real.sqrt (2 * mass / energy)
+
+/-- 6 nearest-neighbor vectors of the 3D cubic lattice `Z^3`. -/
+def z3Neighbor (i : Fin 6) (μ : Fin 3) : ℤ :=
+  if i.val / 2 = μ.val then (if i.val % 2 = 0 then 1 else -1) else 0
+
+/-- 12 nearest-neighbor vectors `(+-1, +-1, 0)` of the 3D `FCC` lattice. -/
+def fcc12Neighbor (i : Fin 12) (μ : Fin 3) : ℤ :=
+  match i.val, μ.val with
+  | 0, 0 => 1  | 0, 1 => 1
+  | 1, 0 => 1  | 1, 1 => -1
+  | 2, 0 => -1 | 2, 1 => 1
+  | 3, 0 => -1 | 3, 1 => -1
+  | 4, 0 => 1  | 4, 2 => 1
+  | 5, 0 => 1  | 5, 2 => -1
+  | 6, 0 => -1 | 6, 2 => 1
+  | 7, 0 => -1 | 7, 2 => -1
+  | 8, 1 => 1  | 8, 2 => 1
+  | 9, 1 => 1  | 9, 2 => -1
+  | 10, 1 => -1 | 10, 2 => 1
+  | 11, 1 => -1 | 11, 2 => -1
+  | _, _ => 0
+
+/-- Embed a 3D wavevector `(k_0, k_1, k_2)` into 4D with `k_3 = 0` (`D_4` 3D slice). -/
+def embed3to4 (k : Fin 3 → ℝ) (μ : Fin 4) : ℝ :=
+  if h : μ.val < 3 then k ⟨μ.val, h⟩ else 0
+
+private theorem fcc12_dot_eval (k : Fin 3 → ℝ) (i : Fin 12) :
+    (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * k μ) =
+      match i.val with
+      | 0 => k 0 + k 1 | 1 => k 0 - k 1 | 2 => -k 0 + k 1 | 3 => -k 0 - k 1
+      | 4 => k 0 + k 2 | 5 => k 0 - k 2 | 6 => -k 0 + k 2 | 7 => -k 0 - k 2
+      | 8 => k 1 + k 2 | 9 => k 1 - k 2 | 10 => -k 1 + k 2 | _ => -k 1 - k 2 := by
+  fin_cases i <;> simp [Fin.sum_univ_three, fcc12Neighbor] <;> ring
+
+private theorem fcc12_moments (k : Fin 3 → ℝ) :
+    (∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * k μ) ^ 2) =
+      8 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ∧
+    (∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * k μ) ^ 4) =
+      12 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ^ 2 - 4 * (k 0 ^ 4 + k 1 ^ 4 + k 2 ^ 4) := by
+  simp_rw [fcc12_dot_eval]
+  constructor <;>
+    (simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, Fin.val_zero, Fin.val_succ]
+     ring)
+
+/-- Theorem 3 (Exact Gamow WKB Coulomb-Barrier Integral `2 int_0^{pi/2} sin^2 theta d theta = pi / 2`,
+    Exact `u = cos^2 theta` Coulomb Substitution, `E^{-1/2}` Scaling and Exponential Tunneling
+    Monotonicity, and the 3D Discrete Laplacian `O(a^2)` Anisotropy Hierarchy: `Z^3` Retains Full
+    Cubic Anisotropy `1/12`, 12-Neighbor `FCC` Reduces It by `4x` to `1/48`, and the `D_4`
+    3D-Projected 18-Neighbor Stencil Eliminates `O(a^2)` Anisotropy Identically). -/
+theorem thm_fcgs_gamow_coulomb_wkb_integral_and_d4_isotropy :
+    -- 1. Exact antiderivative and pi/2 Gamow barrier integral evaluation
+    ((∀ θ : ℝ, HasDerivAt gamowPrim (2 * Real.sin θ ^ 2) θ) ∧
+     gamowPrim (Real.pi / 2) - gamowPrim 0 = Real.pi / 2 ∧
+     (∀ θ : ℝ, 0 < θ → θ < Real.pi / 2 →
+       let u := Real.cos θ ^ 2
+       0 < u ∧ u < 1 ∧
+       Real.sqrt ((1 - u) / u) * (2 * Real.sin θ * Real.cos θ) = 2 * Real.sin θ ^ 2)) ∧
+    -- 2. Exact Gamow exponent scaling and tunneling transmission monotonicity
+    (∀ (g m hbar : ℝ), 0 < g → 0 < m → 0 < hbar →
+      (∀ E : ℝ, 0 < E →
+        0 < gamowExponent g m E hbar ∧
+        0 < Real.exp (-gamowExponent g m E hbar) ∧
+        Real.exp (-gamowExponent g m E hbar) < 1) ∧
+      (∀ E1 E2 : ℝ, 0 < E1 → 0 < E2 →
+        gamowExponent g m E1 hbar * Real.sqrt E1 = gamowExponent g m E2 hbar * Real.sqrt E2) ∧
+      (∀ E1 E2 : ℝ, 0 < E1 → E1 < E2 →
+        Real.exp (-gamowExponent g m E1 hbar) < Real.exp (-gamowExponent g m E2 hbar))) ∧
+    (∀ (g1 g2 m E hbar : ℝ), 0 < g1 → g1 < g2 → 0 < m → 0 < E → 0 < hbar →
+      Real.exp (-gamowExponent g2 m E hbar) < Real.exp (-gamowExponent g1 m E hbar)) ∧
+    -- 3. 3D lattice Laplacian 4th-moment isotropy hierarchy: Z^3 vs FCC-12 vs D_4-projected 18-neighbor
+    ((∀ k : Fin 3 → ℝ,
+        (∑ i : Fin 6, (∑ μ : Fin 3, (z3Neighbor i μ : ℝ) * k μ) ^ 2) =
+          2 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ∧
+        (∑ i : Fin 6, (∑ μ : Fin 3, (z3Neighbor i μ : ℝ) * k μ) ^ 4) =
+          2 * (k 0 ^ 4 + k 1 ^ 4 + k 2 ^ 4)) ∧
+     (1 ^ 4 + 1 ^ 4 + 1 ^ 4 : ℝ) ≠ (3 / 5 : ℝ) * (1 ^ 2 + 1 ^ 2 + 1 ^ 2 : ℝ) ^ 2 ∧
+     (∀ k : Fin 3 → ℝ,
+        (∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * k μ) ^ 2) =
+          8 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ∧
+        (∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * k μ) ^ 4) =
+          12 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ^ 2 - 4 * (k 0 ^ 4 + k 1 ^ 4 + k 2 ^ 4)) ∧
+     (∀ k : Fin 3 → ℝ,
+        (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * embed3to4 k μ) ^ 2) =
+          12 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ∧
+        (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * embed3to4 k μ) ^ 4) =
+          12 * (k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2) ^ 2)) := by
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · -- Part 1: Gamow WKB integral
+    refine ⟨?_, ?_, ?_⟩
+    · intro θ
+      unfold gamowPrim
+      have h1 : HasDerivAt (fun x : ℝ => x) 1 θ := hasDerivAt_id θ
+      have h2 : HasDerivAt (fun x : ℝ => 2 * x) 2 θ := by
+        simpa using (hasDerivAt_id θ).const_mul (2 : ℝ)
+      have h3 : HasDerivAt (fun x : ℝ => Real.sin (2 * x)) (Real.cos (2 * θ) * 2) θ :=
+        (Real.hasDerivAt_sin (2 * θ)).comp θ h2
+      have h4 : HasDerivAt (fun x : ℝ => (1 / 2 : ℝ) * Real.sin (2 * x))
+          ((1 / 2 : ℝ) * (Real.cos (2 * θ) * 2)) θ := h3.const_mul (1 / 2 : ℝ)
+      have h5 := h1.sub h4
+      have htrig : 1 - (1 / 2 : ℝ) * (Real.cos (2 * θ) * 2) = 2 * Real.sin θ ^ 2 := by
+        rw [Real.cos_two_mul']
+        linarith [Real.sin_sq_add_cos_sq θ]
+      rwa [htrig] at h5
+    · unfold gamowPrim
+      have h2 : 2 * (Real.pi / 2) = Real.pi := by ring
+      rw [h2, Real.sin_pi]
+      norm_num
+    · intro θ hθ0 hθpi
+      dsimp only
+      have hcos_pos : 0 < Real.cos θ := Real.cos_pos_of_mem_Ioo ⟨by linarith, hθpi⟩
+      have hsin_pos : 0 < Real.sin θ := Real.sin_pos_of_pos_of_lt_pi hθ0 (by linarith)
+      have hpyth : Real.sin θ ^ 2 + Real.cos θ ^ 2 = 1 := Real.sin_sq_add_cos_sq θ
+      have hu_pos : 0 < Real.cos θ ^ 2 := sq_pos_of_pos hcos_pos
+      have hu_lt1 : Real.cos θ ^ 2 < 1 := by nlinarith [sq_pos_of_pos hsin_pos]
+      refine ⟨hu_pos, hu_lt1, ?_⟩
+      have hsub : 1 - Real.cos θ ^ 2 = Real.sin θ ^ 2 := by linarith
+      rw [hsub, Real.sqrt_div (sq_nonneg _), Real.sqrt_sq (le_of_lt hsin_pos),
+        Real.sqrt_sq (le_of_lt hcos_pos)]
+      have hcne : Real.cos θ ≠ 0 := ne_of_gt hcos_pos
+      field_simp [hcne]
+  · -- Part 2a: Gamow exponent properties and E monotonicity
+    intro g m hbar hg hm hh
+    have hpi : 0 < Real.pi := Real.pi_pos
+    refine ⟨?_, ?_, ?_⟩
+    · intro E hE
+      have hG : 0 < gamowExponent g m E hbar := by
+        unfold gamowExponent
+        have hsq : 0 < Real.sqrt (2 * m / E) := Real.sqrt_pos.mpr (by positivity)
+        positivity
+      refine ⟨hG, Real.exp_pos _, ?_⟩
+      rw [Real.exp_lt_one_iff]
+      linarith
+    · intro E1 E2 hE1 hE2
+      unfold gamowExponent
+      have h1 : Real.sqrt (2 * m / E1) * Real.sqrt E1 = Real.sqrt (2 * m) := by
+        rw [← Real.sqrt_mul (by positivity)]
+        have hne : E1 ≠ 0 := ne_of_gt hE1
+        congr 1; field_simp [hne]
+      have h2 : Real.sqrt (2 * m / E2) * Real.sqrt E2 = Real.sqrt (2 * m) := by
+        rw [← Real.sqrt_mul (by positivity)]
+        have hne : E2 ≠ 0 := ne_of_gt hE2
+        congr 1; field_simp [hne]
+      calc (Real.pi * g / hbar) * Real.sqrt (2 * m / E1) * Real.sqrt E1
+          = (Real.pi * g / hbar) * (Real.sqrt (2 * m / E1) * Real.sqrt E1) := by ring
+        _ = (Real.pi * g / hbar) * Real.sqrt (2 * m) := by rw [h1]
+        _ = (Real.pi * g / hbar) * (Real.sqrt (2 * m / E2) * Real.sqrt E2) := by rw [h2]
+        _ = (Real.pi * g / hbar) * Real.sqrt (2 * m / E2) * Real.sqrt E2 := by ring
+    · intro E1 E2 hE1 hlt
+      have hE2 : 0 < E2 := lt_trans hE1 hlt
+      apply Real.exp_lt_exp.mpr
+      unfold gamowExponent
+      have hdiv : 2 * m / E2 < 2 * m / E1 := by
+        rw [div_lt_div_iff₀ hE2 hE1]
+        nlinarith
+      have hsq : Real.sqrt (2 * m / E2) < Real.sqrt (2 * m / E1) :=
+        Real.sqrt_lt_sqrt (by positivity) hdiv
+      have hpref : 0 < Real.pi * g / hbar := by positivity
+      nlinarith
+  · -- Part 2b: Gamow anti-monotonicity in Coulomb strength g = Z_1 Z_2 e^2
+    intro g1 g2 m E hbar hg1 hlt hm hE hh
+    apply Real.exp_lt_exp.mpr
+    unfold gamowExponent
+    have hpi : 0 < Real.pi := Real.pi_pos
+    have hsq : 0 < Real.sqrt (2 * m / E) := Real.sqrt_pos.mpr (by positivity)
+    have hfrac : Real.pi * g1 / hbar < Real.pi * g2 / hbar := by
+      rw [div_lt_div_iff₀ hh hh]
+      have hpih : 0 < Real.pi * hbar := mul_pos hpi hh
+      nlinarith
+    nlinarith
+  · -- Part 3: 3D Z^3 vs FCC-12 vs D_4-projected 18-neighbor isotropy hierarchy
+    refine ⟨?_, by norm_num, fcc12_moments, ?_⟩
+    · intro k
+      constructor <;>
+        (simp only [Fin.sum_univ_six, Fin.sum_univ_three, z3Neighbor]
+         norm_num
+         ring)
+    · intro k
+      have hsq := root24_sum_dot_sq (R := ℝ) (embed3to4 k)
+      have hp4 := root24_sum_dot_pow4 (R := ℝ) (embed3to4 k)
+      have hsum : (∑ μ : Fin 4, embed3to4 k μ ^ 2) = k 0 ^ 2 + k 1 ^ 2 + k 2 ^ 2 := by
+        simp [Fin.sum_univ_four, embed3to4]
+      rw [hsum] at hsq hp4
+      exact ⟨hsq, hp4⟩
+
+/-! ## Section 4: Collatz-Wielandt & Rayleigh-Ritz Two-Sided Spectral Radius Enclosure -/
+
+/-- Matrix-vector product `(A x)_i = sum_j A_{ij} x_j` on `Fin n`. -/
+def matVec {n : ℕ} (A : Fin n → Fin n → ℝ) (x : Fin n → ℝ) (i : Fin n) : ℝ :=
+  ∑ j : Fin n, A i j * x j
+
+/-- Rayleigh quotient `R(A, v) = (v^T A v) / (v^T v)`. -/
+noncomputable def rayleighQuotient {n : ℕ} (A : Fin n → Fin n → ℝ) (v : Fin n → ℝ) : ℝ :=
+  (∑ i : Fin n, v i * matVec A v i) / (∑ i : Fin n, v i ^ 2)
+
+/-- Collatz-Wielandt lower quotient `min_i ((A v)_i / v_i)`. -/
+noncomputable def cwMin {n : ℕ} (hn : 0 < n) (A : Fin n → Fin n → ℝ) (v : Fin n → ℝ) : ℝ :=
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  Finset.univ.inf' Finset.univ_nonempty (fun i => matVec A v i / v i)
+
+/-- Collatz-Wielandt upper quotient `max_i ((A v)_i / v_i)`. -/
+noncomputable def cwMax {n : ℕ} (hn : 0 < n) (A : Fin n → Fin n → ℝ) (v : Fin n → ℝ) : ℝ :=
+  have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+  Finset.univ.sup' Finset.univ_nonempty (fun i => matVec A v i / v i)
+
+/-- Concrete `2 x 2` nonnegative symmetric witness `[[0, 2], [2, 3]]` with Perron root `rho = 4`. -/
+def cwWitnessMat : Fin 2 → Fin 2 → ℝ
+  | 0, 0 => 0 | 0, 1 => 2
+  | 1, 0 => 2 | 1, 1 => 3
+
+/-- Exact Perron eigenvector `(1, 2)` for `cwWitnessMat` (`A u = 4 u`). -/
+def cwWitnessPerron : Fin 2 → ℝ
+  | 0 => 1
+  | 1 => 2
+
+/-- Positive test vector `(2, 3)` bracketing `rho = 4` between `3` and `13/3`. -/
+def cwWitnessTest : Fin 2 → ℝ
+  | 0 => 2
+  | 1 => 3
+
+/-- Theorem 4 (Exact Collatz-Wielandt & Rayleigh-Ritz Two-Sided Spectral Radius Enclosure:
+    for any finite nonnegative symmetric matrix `A` and strictly positive test vector `v > 0`,
+    `cwMin A v <= R(A, v) <= cwMax A v`, every real eigenpair `(lambda, u)` with `u != 0` obeys
+    `|lambda| <= cwMax A v`, and every strictly positive Perron eigenpair `(rho, u)` obeys
+    `cwMin A v <= rho <= cwMax A v`, paired with a concrete `Fin 2` witness). -/
+theorem thm_fcgs_collatz_wielandt_perron_frobenius_enclosure :
+    (∀ {n : ℕ} (hn : 0 < n) (A : Fin n → Fin n → ℝ) (v : Fin n → ℝ),
+      (∀ i j, A i j = A j i) →
+      (∀ i j, 0 ≤ A i j) →
+      (∀ i, 0 < v i) →
+      (cwMin hn A v ≤ rayleighQuotient A v ∧ rayleighQuotient A v ≤ cwMax hn A v) ∧
+      (∀ (lam : ℝ) (u : Fin n → ℝ),
+        (∃ k : Fin n, u k ≠ 0) →
+        (∀ i : Fin n, matVec A u i = lam * u i) →
+        |lam| ≤ cwMax hn A v) ∧
+      (∀ (rho : ℝ) (u : Fin n → ℝ),
+        (∀ i : Fin n, 0 < u i) →
+        (∀ i : Fin n, matVec A u i = rho * u i) →
+        cwMin hn A v ≤ rho ∧ rho ≤ cwMax hn A v)) ∧
+    -- Concrete Fin 2 non-vacuity witness: [[0,2],[2,3]], rho = 4, test v = (2,3) -> [3, 13/3]
+    ((∀ i j, cwWitnessMat i j = cwWitnessMat j i) ∧
+     (∀ i j, 0 ≤ cwWitnessMat i j) ∧
+     (∀ i, matVec cwWitnessMat cwWitnessPerron i = 4 * cwWitnessPerron i) ∧
+     cwMin (by decide : 0 < 2) cwWitnessMat cwWitnessTest = 3 ∧
+     rayleighQuotient cwWitnessMat cwWitnessTest = (51 : ℝ) / 13 ∧
+     cwMax (by decide : 0 < 2) cwWitnessMat cwWitnessTest = (13 : ℝ) / 3) := by
+  refine ⟨?_, ?_⟩
+  · intro n hn A v hSym hNonneg hv
+    have : Nonempty (Fin n) := ⟨⟨0, hn⟩⟩
+    have hmin_le : ∀ i : Fin n, cwMin hn A v ≤ matVec A v i / v i := fun i =>
+      Finset.inf'_le (fun j => matVec A v j / v j) (Finset.mem_univ i)
+    have hle_max : ∀ i : Fin n, matVec A v i / v i ≤ cwMax hn A v := fun i =>
+      Finset.le_sup' (fun j => matVec A v j / v j) (Finset.mem_univ i)
+    refine ⟨?_, ?_, ?_⟩
+    · -- 1. cwMin <= Rayleigh <= cwMax
+      have hden_pos : 0 < ∑ i : Fin n, v i ^ 2 := by
+        apply Finset.sum_pos
+        · intro i _; exact sq_pos_of_pos (hv i)
+        · exact Finset.univ_nonempty
+      have hnum_lo : cwMin hn A v * ∑ i : Fin n, v i ^ 2 ≤ ∑ i : Fin n, v i * matVec A v i := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_le_sum
+        intro i _
+        have hvi : 0 < v i := hv i
+        have h1 : cwMin hn A v * v i ≤ matVec A v i := by
+          have := mul_le_mul_of_nonneg_right (hmin_le i) (le_of_lt hvi)
+          rwa [div_mul_cancel₀ _ (ne_of_gt hvi)] at this
+        have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hvi)
+        linarith
+      have hnum_hi : ∑ i : Fin n, v i * matVec A v i ≤ cwMax hn A v * ∑ i : Fin n, v i ^ 2 := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_le_sum
+        intro i _
+        have hvi : 0 < v i := hv i
+        have h1 : matVec A v i ≤ cwMax hn A v * v i := by
+          have := mul_le_mul_of_nonneg_right (hle_max i) (le_of_lt hvi)
+          rwa [div_mul_cancel₀ _ (ne_of_gt hvi)] at this
+        have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt hvi)
+        linarith
+      unfold rayleighQuotient
+      exact ⟨(le_div_iff₀ hden_pos).mpr hnum_lo, (div_le_iff₀ hden_pos).mpr hnum_hi⟩
+    · -- 2. Collatz-Wielandt upper bound |lam| <= cwMax for ANY nonzero eigenpair
+      intro lam u ⟨k0, hk0⟩ heig
+      let ratio : Fin n → ℝ := fun i => |u i| / v i
+      let M : ℝ := Finset.univ.sup' Finset.univ_nonempty ratio
+      obtain ⟨iStar, _, hiStar⟩ := Finset.exists_mem_eq_sup' Finset.univ_nonempty ratio
+      have hM_pos : 0 < M := by
+        have hk_pos : 0 < ratio k0 := div_pos (abs_pos.mpr hk0) (hv k0)
+        exact lt_of_lt_of_le hk_pos (Finset.le_sup' ratio (Finset.mem_univ k0))
+      have hiStar_eq : |u iStar| = M * v iStar := by
+        have hq : |u iStar| / v iStar = M := hiStar.symm
+        calc |u iStar| = (|u iStar| / v iStar) * v iStar := (div_mul_cancel₀ _ (ne_of_gt (hv iStar))).symm
+          _ = M * v iStar := by rw [hq]
+      have hbound_j : ∀ j : Fin n, |u j| ≤ M * v j := by
+        intro j
+        have hle : |u j| / v j ≤ M := Finset.le_sup' ratio (Finset.mem_univ j)
+        have := mul_le_mul_of_nonneg_right hle (le_of_lt (hv j))
+        rwa [div_mul_cancel₀ _ (ne_of_gt (hv j))] at this
+      have htri : |lam| * (M * v iStar) ≤ M * matVec A v iStar := by
+        calc |lam| * (M * v iStar)
+            = |lam| * |u iStar| := by rw [hiStar_eq]
+          _ = |lam * u iStar| := (abs_mul lam (u iStar)).symm
+          _ = |matVec A u iStar| := by rw [← heig iStar]
+          _ = |∑ j : Fin n, A iStar j * u j| := rfl
+          _ ≤ ∑ j : Fin n, |A iStar j * u j| := Finset.abs_sum_le_sum_abs _ _
+          _ = ∑ j : Fin n, A iStar j * |u j| := by
+              refine Finset.sum_congr rfl fun j _ => ?_
+              rw [abs_mul, abs_of_nonneg (hNonneg iStar j)]
+          _ ≤ ∑ j : Fin n, A iStar j * (M * v j) := by
+              apply Finset.sum_le_sum
+              intro j _
+              exact mul_le_mul_of_nonneg_left (hbound_j j) (hNonneg iStar j)
+          _ = M * matVec A v iStar := by
+              unfold matVec
+              rw [Finset.mul_sum]
+              refine Finset.sum_congr rfl fun j _ => by ring
+      have hlam_iStar : |lam| ≤ matVec A v iStar / v iStar := by
+        rw [le_div_iff₀ (hv iStar)]
+        have : M * (|lam| * v iStar) ≤ M * matVec A v iStar := by linarith
+        exact le_of_mul_le_mul_left this hM_pos
+      exact le_trans hlam_iStar (hle_max iStar)
+    · -- 3. Positive Perron eigenpair two-sided bracket cwMin <= rho <= cwMax
+      intro rho u hu heig
+      have huv_pos : 0 < ∑ i : Fin n, u i * v i := by
+        apply Finset.sum_pos
+        · intro i _; exact mul_pos (hu i) (hv i)
+        · exact Finset.univ_nonempty
+      have hsym_id : rho * ∑ i : Fin n, u i * v i = ∑ i : Fin n, u i * matVec A v i := by
+        calc rho * ∑ i : Fin n, u i * v i
+            = ∑ i : Fin n, (rho * u i) * v i := by
+                rw [Finset.mul_sum]; refine Finset.sum_congr rfl fun i _ => by ring
+          _ = ∑ i : Fin n, matVec A u i * v i := by
+                refine Finset.sum_congr rfl fun i _ => by rw [heig i]
+          _ = ∑ i : Fin n, ∑ j : Fin n, A i j * u j * v i := by
+                refine Finset.sum_congr rfl fun i _ => by unfold matVec; rw [Finset.sum_mul]
+          _ = ∑ j : Fin n, ∑ i : Fin n, A j i * v i * u j := by
+                rw [Finset.sum_comm]
+                refine Finset.sum_congr rfl fun j _ => Finset.sum_congr rfl fun i _ => ?_
+                rw [hSym i j]; ring
+          _ = ∑ j : Fin n, u j * matVec A v j := by
+                refine Finset.sum_congr rfl fun j _ => ?_
+                unfold matVec
+                rw [Finset.mul_sum]
+                refine Finset.sum_congr rfl fun i _ => by ring
+      have hlo : cwMin hn A v * ∑ i : Fin n, u i * v i ≤ ∑ i : Fin n, u i * matVec A v i := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_le_sum
+        intro i _
+        have h1 : cwMin hn A v * v i ≤ matVec A v i := by
+          have := mul_le_mul_of_nonneg_right (hmin_le i) (le_of_lt (hv i))
+          rwa [div_mul_cancel₀ _ (ne_of_gt (hv i))] at this
+        have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt (hu i))
+        linarith
+      have hhi : ∑ i : Fin n, u i * matVec A v i ≤ cwMax hn A v * ∑ i : Fin n, u i * v i := by
+        rw [Finset.mul_sum]
+        apply Finset.sum_le_sum
+        intro i _
+        have h1 : matVec A v i ≤ cwMax hn A v * v i := by
+          have := mul_le_mul_of_nonneg_right (hle_max i) (le_of_lt (hv i))
+          rwa [div_mul_cancel₀ _ (ne_of_gt (hv i))] at this
+        have h2 := mul_le_mul_of_nonneg_left h1 (le_of_lt (hu i))
+        linarith
+      rw [← hsym_id] at hlo hhi
+      exact ⟨le_of_mul_le_mul_right hlo huv_pos, le_of_mul_le_mul_right hhi huv_pos⟩
+  · -- Concrete Fin 2 non-vacuity witness
+    have h0 : matVec cwWitnessMat cwWitnessTest 0 / cwWitnessTest 0 = 3 := by
+      simp [matVec, Fin.sum_univ_two, cwWitnessMat, cwWitnessTest]
+    have h1 : matVec cwWitnessMat cwWitnessTest 1 / cwWitnessTest 1 = (13 : ℝ) / 3 := by
+      simp [matVec, Fin.sum_univ_two, cwWitnessMat, cwWitnessTest]; norm_num
+    refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+    · intro i j; fin_cases i <;> fin_cases j <;> rfl
+    · intro i j; fin_cases i <;> fin_cases j <;> simp [cwWitnessMat]
+    · intro i; fin_cases i <;>
+        (simp [matVec, Fin.sum_univ_two, cwWitnessMat, cwWitnessPerron]; norm_num)
+    · unfold cwMin
+      apply le_antisymm
+      · exact (Finset.inf'_le (fun i => matVec cwWitnessMat cwWitnessTest i / cwWitnessTest i)
+          (Finset.mem_univ (0 : Fin 2))).trans (le_of_eq h0)
+      · apply Finset.le_inf'
+        intro i _
+        fin_cases i
+        · exact le_of_eq h0.symm
+        · change 3 ≤ matVec cwWitnessMat cwWitnessTest 1 / cwWitnessTest 1
+          linarith [h1]
+    · unfold rayleighQuotient
+      simp [matVec, Fin.sum_univ_two, cwWitnessMat, cwWitnessTest]
+      norm_num
+    · unfold cwMax
+      apply le_antisymm
+      · apply Finset.sup'_le
+        intro i _
+        fin_cases i
+        · change matVec cwWitnessMat cwWitnessTest 0 / cwWitnessTest 0 ≤ (13 : ℝ) / 3
+          linarith [h0]
+        · exact le_of_eq h1
+      · exact (le_of_eq h1.symm).trans
+          (Finset.le_sup' (fun i => matVec cwWitnessMat cwWitnessTest i / cwWitnessTest i)
+            (Finset.mem_univ (1 : Fin 2)))
+
+/-! ## Section 5: Verified Certificates & Candid Tier C Boundaries -/
+
+/-- Exact `{3,4,3,4}` Steinberg spherical growth characteristic polynomial
+    `P(lambda) = lambda^3 - 21 lambda^2 + 51 lambda - 23`. -/
+def steinbergCharPoly3434 (lam : ℝ) : ℝ :=
+  lam ^ 3 - 21 * lam ^ 2 + 51 * lam - 23
+
+/-- Exact `{3,4,3,4}` Steinberg shell counts `s_0..s_4` from `G(t) = (1+t)^3 / (1 - 21 t + 51 t^2 - 23 t^3)`. -/
+def steinbergShell3434 : ℕ → ℕ
+  | 0 => 1
+  | 1 => 24
+  | 2 => 456
+  | 3 => 8376
+  | n + 4 => 21 * steinbergShell3434 (n + 3) + 23 * steinbergShell3434 (n + 1) -
+      51 * steinbergShell3434 (n + 2)
+
+/-- Theorem 5 (Definition-Connected Certificates & Candid Tier C Boundaries:
+    exact finite-torus FCI projected Fock dimensions `C(12, 4) = 495` and `C(15, 5) = 3,003`
+    alongside `|S_{0,0}|^2 = 1/3` and `R_{1,1}^2 = omega != +-1`; Gamow `pi / 2` rational bracket
+    and `0 < 1/48 < 1/12` 3D anisotropy hierarchy; exact `{3,4,3,4}` Steinberg spherical shell
+    counts `[1, 24, 456, 8376, 153192]` with growth-rate sign change `P(18) = -77 < 0 < 224 = P(19)`;
+    and strictly positive open spectral-radius bracket gap certifying the Tier C boundary). -/
+theorem thm_fcgs_verified_certificates_and_tier_c_boundary :
+    -- 1. Finite-torus nu = 1/3 FCI Fock dimensions and modular S/anyonic certificates
+    (Nat.choose 12 4 = 495 ∧
+     Nat.choose 15 5 = 3003 ∧
+     modularS 0 0 * starRingEnd ℂ (modularS 0 0) = ((1 / 3 : ℝ) : ℂ) ∧
+     laughlinExchange ^ 2 = omega3 ∧
+     laughlinExchange ^ 2 ≠ 1 ∧ laughlinExchange ^ 2 ≠ -1) ∧
+    -- 2. Gamow pi/2 rational bracket and 3D O(a^2) anisotropy hierarchy (D_4-3D < FCC-12 < Z^3)
+    ((157 : ℝ) / 100 < gamowPrim (Real.pi / 2) - gamowPrim 0 ∧
+     gamowPrim (Real.pi / 2) - gamowPrim 0 < (158 : ℝ) / 100 ∧
+     (0 : ℝ) < (1 : ℝ) / 48 ∧ (1 : ℝ) / 48 < (1 : ℝ) / 12 ∧
+     ((1 : ℝ) / 12) / ((1 : ℝ) / 48) = 4) ∧
+    -- 3. Exact {3,4,3,4} Steinberg shells, growth-rate sign change 18 < lambda_growth < 19,
+    --    and strictly positive remaining spectral-radius bracket gap (open analytic Tier C boundary)
+    (steinbergShell3434 0 = 1 ∧
+     steinbergShell3434 1 = 24 ∧
+     steinbergShell3434 2 = 456 ∧
+     steinbergShell3434 3 = 8376 ∧
+     steinbergShell3434 4 = 153192 ∧
+     steinbergCharPoly3434 18 = -77 ∧
+     steinbergCharPoly3434 18 < 0 ∧
+     steinbergCharPoly3434 19 = 224 ∧
+     0 < steinbergCharPoly3434 19 ∧
+     (114418 : ℝ) / 10000 < (114457 : ℝ) / 10000 ∧
+     0 < (114457 : ℝ) / 10000 - (114418 : ℝ) / 10000) := by
+  have hpi_lo : (3.141592 : ℝ) < Real.pi := Real.pi_gt_d6
+  have hpi_hi : Real.pi < (3.141593 : ℝ) := Real.pi_lt_d6
+  have hinv3 := inv_sqrt3_sq_complex
+  obtain ⟨_, _, _, _, _, _, ⟨hr2, hrne1, hrnem1, _, _, _, _, _⟩⟩ :=
+    thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding
+  obtain ⟨⟨_, hgp, _⟩, _, _, _⟩ :=
+    thm_fcgs_gamow_coulomb_wkb_integral_and_d4_isotropy
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨by decide, by decide, ?_, hr2, hrne1, hrnem1⟩
+    simp only [modularS, Fin.val_zero, mul_zero, pow_zero, mul_one, Complex.conj_ofReal]
+    exact hinv3
+  · rw [hgp]
+    refine ⟨by linarith, by linarith, by norm_num, by norm_num, by norm_num⟩
+  · unfold steinbergCharPoly3434
+    refine ⟨by decide, by decide, by decide, by decide, by decide,
+      by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
+
+end FractionalChernAnyonsGamowAndSpectralRadius
+end Vibe

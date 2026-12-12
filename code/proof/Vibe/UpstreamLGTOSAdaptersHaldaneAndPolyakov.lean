@@ -3,7 +3,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Analysis.Real.Sqrt
-public import Mathlib.Data.Complex.Basic
+public import Mathlib.Basic.Complex.Basic
 public import Mathlib.Data.Fin.VecNotation
 public import Mathlib.Data.Finset.Basic
 public import Mathlib.Data.Fintype.BigOperators
@@ -104,11 +104,13 @@ def d4TriHolonomy {V G : Type} [Group G]
   U p.e01 * U p.e12 * U p.e20
 
 /-- Unnormalized `lgt` Wilson plaquette cost `n - Re Tr(rep(U_p))`. -/
-def lgtWilsonCost {G : Type} (n : ℕ) (rep : G →* Matrix (Fin n) (Fin n) ℂ) (Up : G) : ℝ :=
+noncomputable def lgtWilsonCost {G : Type} [Group G] (n : ℕ)
+    (rep : G →* Matrix (Fin n) (Fin n) ℂ) (Up : G) : ℝ :=
   (n : ℝ) - (Matrix.trace (rep Up)).re
 
 /-- Normalized Yang-Mills Wilson plaquette cost `1 - Re Tr(rep(U_p)) / n`. -/
-def ymNormWilsonCost {G : Type} (n : ℕ) (rep : G →* Matrix (Fin n) (Fin n) ℂ) (Up : G) : ℝ :=
+noncomputable def ymNormWilsonCost {G : Type} [Group G] (n : ℕ)
+    (rep : G →* Matrix (Fin n) (Fin n) ℂ) (Up : G) : ℝ :=
   1 - (Matrix.trace (rep Up)).re / (n : ℝ)
 
 private theorem d4_holonomy_gauge_covariant {V G : Type} [Group G]
@@ -145,8 +147,8 @@ theorem thm_ulhp_lgt_d4_gauge_connection_holonomy_and_cost_bridge :
         lgtWilsonCost n rep (d4TriHolonomy U p) ∧
       ymNormWilsonCost n rep (d4TriHolonomy (d4GaugeTransform g U) p) =
         ymNormWilsonCost n rep (d4TriHolonomy U p)) ∧
-    (∀ (G : Type) [Group G] (n : ℕ) (hn : 0 < n) (rep : G →* Matrix (Fin n) (Fin n) ℂ)
-      (Up : G) (beta : ℝ),
+    (∀ (G : Type) [Group G] (n : ℕ), 0 < n →
+      ∀ (rep : G →* Matrix (Fin n) (Fin n) ℂ) (Up : G) (beta : ℝ),
       lgtWilsonCost n rep Up = (n : ℝ) * ymNormWilsonCost n rep Up ∧
       beta * lgtWilsonCost n rep Up = (beta * (n : ℝ)) * ymNormWilsonCost n rep Up) := by
   refine ⟨?_, ?_, ?_⟩
@@ -240,7 +242,7 @@ private theorem osr_to_upstream {X : Type} [DecidableEq X] (K : X → X → ℂ)
     rw [← hEq]
     exact hK.2 s c
 
-private theorem upstream_to_osr {X : Type} (K : X → X → ℂ)
+private theorem upstream_to_osr {X : Type} [DecidableEq X] (K : X → X → ℂ)
     (hUp : UpstreamNNKernel K) : OsrIsOSPositive K := by
   refine ⟨?_, ?_⟩
   · intro x y
@@ -249,10 +251,10 @@ private theorem upstream_to_osr {X : Type} (K : X → X → ℂ)
     have hHerm := (hUp 2 f v).1
     have hEntry := congrFun (congrFun hHerm 1) 0
     simp only [Matrix.conjTranspose_apply, Matrix.of_apply, f, Matrix.cons_val_zero,
-      Matrix.cons_val_one, Matrix.head_cons] at hEntry
+      Matrix.cons_val_one] at hEntry
     exact hEntry.symm
   · intro s c
-    refine Trunc.inductionOn (Fintype.truncEquivFin { x // x ∈ s }) fun e => ?_
+    refine Trunc.induction_on (Fintype.truncEquivFin { x // x ∈ s }) fun e => ?_
     let m : ℕ := Fintype.card { x // x ∈ s }
     let f : Fin m → X := fun i => (e.symm i).1
     let v : Fin m → ℂ := fun i => c (e.symm i).1
@@ -308,12 +310,8 @@ theorem thm_ulhp_os_kernel_equivalence_and_borchers_rp :
       unfold osBorchersInner osrBilin
       rw [Fintype.sum_prod_type]
       refine Finset.sum_congr rfl fun a _ => ?_
+      simp_rw [Fintype.sum_prod_type]
       rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun b _ => ?_
-      rw [Fintype.sum_prod_type]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      refine Finset.sum_congr rfl fun j _ => ?_
-      rfl
     rw [hEq]
     exact hK.2 Finset.univ c
 
@@ -326,7 +324,7 @@ def knabeWindowCount (n d : ℕ) : ℕ :=
 
 /-- Knabe's (1988) thermodynamic spectral-gap lower-bound functional
     `(n / (n - 1)) * (Delta_n - 1 / n)`. -/
-def knabeLowerBound (n : ℕ) (deltaN : ℝ) : ℝ :=
+noncomputable def knabeLowerBound (n : ℕ) (deltaN : ℝ) : ℝ :=
   ((n : ℝ) / ((n : ℝ) - 1)) * (deltaN - 1 / (n : ℝ))
 
 /-- Theorem 3 (Knabe's 1988 Frustration-Free Spectral-Gap Bootstrap Theorem):
@@ -346,13 +344,13 @@ theorem thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap :
       knabeWindowCount n 0 = n ∧
       knabeWindowCount n 1 = n - 1 ∧
       (∀ d : ℕ, 2 ≤ d → knabeWindowCount n d ≤ n - 2 ∧ knabeWindowCount n d < n - 1)) ∧
-    (∀ (n : ℕ) (hn : 2 ≤ n) (E1 E2 Qadj Qdisj Qloc deltaN : ℝ),
+    (∀ (n : ℕ), 2 ≤ n → ∀ (E1 E2 Qadj Qdisj Qloc deltaN : ℝ),
       E2 = E1 + Qadj + Qdisj →
       (n : ℝ) * deltaN * E1 ≤ (n : ℝ) * E1 + ((n : ℝ) - 1) * Qadj + Qloc →
       Qloc ≤ ((n : ℝ) - 1) * Qdisj →
       ((n : ℝ) * deltaN - 1) * E1 ≤ ((n : ℝ) - 1) * E2 ∧
       knabeLowerBound n deltaN * E1 ≤ E2) ∧
-    (∀ (n : ℕ) (hn : 2 ≤ n) (E Qadj Qdisj Qloc deltaN : ℝ),
+    (∀ (n : ℕ), 2 ≤ n → ∀ (E Qadj Qdisj Qloc deltaN : ℝ),
       0 < E →
       E ^ 2 = E + Qadj + Qdisj →
       (n : ℝ) * deltaN * E ≤ (n : ℝ) * E + ((n : ℝ) - 1) * Qadj + Qloc →
@@ -377,13 +375,13 @@ theorem thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap :
     have hnm1_pos : 0 < (n : ℝ) - 1 := by linarith
     have hn_ne : (n : ℝ) ≠ 0 := by linarith
     have hnm1_ne : (n : ℝ) - 1 ≠ 0 := ne_of_gt hnm1_pos
-    have hCore : ((n : ℝ) * deltaN - 1) * E1 ≤ ((n : ℝ) - 1) * E2 := by
+    have hMain : ((n : ℝ) * deltaN - 1) * E1 ≤ ((n : ℝ) - 1) * E2 := by
       have hSub : ((n : ℝ) - 1) * E2 = ((n : ℝ) - 1) * E1 + ((n : ℝ) - 1) * Qadj +
           ((n : ℝ) - 1) * Qdisj := by
         rw [hExp]
         ring
       linarith
-    refine ⟨hCore, ?_⟩
+    refine ⟨hMain, ?_⟩
     have hEqLB : knabeLowerBound n deltaN = ((n : ℝ) * deltaN - 1) / ((n : ℝ) - 1) := by
       unfold knabeLowerBound
       field_simp [hn_ne, hnm1_ne]
@@ -401,7 +399,7 @@ theorem thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap :
     have hn_pos : 0 < (n : ℝ) := by linarith
     have hn_ne : (n : ℝ) ≠ 0 := ne_of_gt hn_pos
     have hnm1_ne : (n : ℝ) - 1 ≠ 0 := ne_of_gt hnm1_pos
-    have hCore : ((n : ℝ) * deltaN - 1) * E ≤ ((n : ℝ) - 1) * E ^ 2 := by
+    have hMain : ((n : ℝ) * deltaN - 1) * E ≤ ((n : ℝ) - 1) * E ^ 2 := by
       have hSub : ((n : ℝ) - 1) * E ^ 2 = ((n : ℝ) - 1) * E + ((n : ℝ) - 1) * Qadj +
           ((n : ℝ) - 1) * Qdisj := by
         rw [hExp]
@@ -441,7 +439,7 @@ theorem thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap :
 
 /-- Exact continuum `S^3` vector single-particle partition function
     `z_V(x) = (6 x^2 - 2 x^3) / (1 - x)^3 = sum_{l >= 1} 2 l (l + 2) x^(l + 1)`. -/
-def zvS3 (x : ℝ) : ℝ :=
+noncomputable def zvS3 (x : ℝ) : ℝ :=
   (6 * x ^ 2 - 2 * x ^ 3) / (1 - x) ^ 3
 
 /-- Exact analytic `S^3` pure-gauge Hagedorn temperature `x_H = 2 - sqrt 3`. -/
@@ -450,7 +448,7 @@ noncomputable def xHagedornS3 : ℝ :=
 
 /-- Free 1-loop `SU(infinity)` Polyakov-loop effective action on `S^1 x S^3`:
     `S_1loop(x, u1, u2) = (1 - z_V(x)) u1^2 + (1 / 2) (1 - z_V(x^2)) u2^2`. -/
-def polyakov1Loop (x u1 u2 : ℝ) : ℝ :=
+noncomputable def polyakov1Loop (x u1 u2 : ℝ) : ℝ :=
   (1 - zvS3 x) * u1 ^ 2 + (1 / 2) * (1 - zvS3 (x ^ 2)) * u2 ^ 2
 
 /-- Two-loop effective single-mode Polyakov potential `V_2loop(a, b2, c, r) = a r^2 + b2 r^4 + c r^6`. -/
@@ -661,13 +659,13 @@ def ulhpCandidTierCBoundary : UlhpTierCBoundary where
   free1LoopPolyakovQuarticMarginallyZero := true
 
 /-- Concrete 1D constant OS-positive kernel witness `K(i, j) = 1`. -/
-def ulhpConstOneKernel (i j : Fin 2) : ℂ := 1
+def ulhpConstOneKernel (_ _ : Fin 2) : ℂ := 1
 
 /-- Theorem 5 (Verified Exact Certificates and Candid Tier-C Boundary Ledger):
     Directly ties Sections 1 to 4 to concrete verified witnesses:
     (1) `lgtWilsonCost` vs `ymNormWilsonCost` scaling at `n = 2` (`SU(2)`) and `n = 3` (`SU(3)`);
     (2) Concrete `UpstreamNNKernel ulhpConstOneKernel` witness via `OsrIsOSPositive`;
-    (3) Concrete Knabe spin-1 AKLT rational lower-bound certificates at `n = 2, 3, 6`;
+    (3) Concrete Knabe spin-1 AKLT rational lower-bound certificates at `n = 2, 3, 6, 7`;
     (4) Concrete `S^3` Hagedorn certificate `zvS3 xHagedornS3 = 1` with `0.2679 < x_H < 0.2680`;
     (5) Candid Tier-C boundary record explicitly marking all four open analytic boundaries `false`. -/
 theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
@@ -677,8 +675,9 @@ theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
       lgtWilsonCost 3 rep3 Up = 3 * ymNormWilsonCost 3 rep3 Up) ∧
     UpstreamNNKernel ulhpConstOneKernel ∧
     (knabeLowerBound 2 (1 / 2) = 0 ∧
-      knabeLowerBound 3 (4489 / 10000) = 5201 / 30000 ∧
-      knabeLowerBound 6 (3865 / 10000) = 1319 / 5000) ∧
+      knabeLowerBound 3 (4489 / 10000) = 3467 / 20000 ∧
+      knabeLowerBound 6 (3865 / 10000) = 1319 / 5000 ∧
+      knabeLowerBound 7 (3793 / 10000) = 5517 / 20000) ∧
     (zvS3 xHagedornS3 = 1 ∧
       (2679 : ℝ) / 10000 < xHagedornS3 ∧ xHagedornS3 < (2680 : ℝ) / 10000) ∧
     (ulhpCandidTierCBoundary.lgtFullHaarMeasurePiProved = false ∧
@@ -711,8 +710,10 @@ theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
         ring
       rw [hFact]
       simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
-      nlinarith
-  · refine ⟨?_, ?_, ?_⟩
+      linarith [mul_self_nonneg (∑ i ∈ s, c i).re, mul_self_nonneg (∑ i ∈ s, c i).im]
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · unfold knabeLowerBound
+      norm_num
     · unfold knabeLowerBound
       norm_num
     · unfold knabeLowerBound

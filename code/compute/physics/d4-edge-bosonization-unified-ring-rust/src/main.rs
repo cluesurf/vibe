@@ -14,9 +14,8 @@ use base::d4::{d4_roots_24, dot4_i32};
 use base::json::to_pretty_json_deterministic;
 use base::quat::hurwitz_2t_24;
 use clap::Parser;
-use num_bigint::BigInt;
+use num_bigint::{BigInt, Sign};
 use num_complex::Complex64;
-use num_traits::{One, Signed, ToPrimitive, Zero};
 use serde::Serialize;
 use std::collections::{BTreeMap, BTreeSet};
 use std::f64::consts::PI;
@@ -838,9 +837,25 @@ fn run_pillar2(complex: &Cell24Complex) -> Pillar2CkrEdgeBosonization {
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord)]
 struct Z72Big([BigInt; 24]);
 
+fn big_zero() -> BigInt {
+    BigInt::from(0)
+}
+
+fn big_one() -> BigInt {
+    BigInt::from(1)
+}
+
+fn big_is_zero(x: &BigInt) -> bool {
+    x.sign() == Sign::NoSign
+}
+
+fn big_to_f64(x: &BigInt) -> f64 {
+    x.to_string().parse::<f64>().unwrap_or(0.0)
+}
+
 impl Z72Big {
     fn zero() -> Self {
-        Self(std::array::from_fn(|_| BigInt::zero()))
+        Self(std::array::from_fn(|_| big_zero()))
     }
 
     fn one() -> Self {
@@ -848,19 +863,19 @@ impl Z72Big {
     }
 
     fn from_int(v: i64) -> Self {
-        let mut arr = std::array::from_fn(|_| BigInt::zero());
+        let mut arr = std::array::from_fn(|_| big_zero());
         arr[0] = BigInt::from(v);
         Self(arr)
     }
 
     fn zeta() -> Self {
-        let mut arr = std::array::from_fn(|_| BigInt::zero());
-        arr[1] = BigInt::one();
+        let mut arr = std::array::from_fn(|_| big_zero());
+        arr[1] = big_one();
         Self(arr)
     }
 
     fn is_zero(&self) -> bool {
-        self.0.iter().all(|x| x.is_zero())
+        self.0.iter().all(big_is_zero)
     }
 
     fn add(&self, rhs: &Self) -> Self {
@@ -880,23 +895,23 @@ impl Z72Big {
     }
 
     fn mul(&self, rhs: &Self) -> Self {
-        let mut conv: Vec<BigInt> = (0..47).map(|_| BigInt::zero()).collect();
+        let mut conv: Vec<BigInt> = (0..47).map(|_| big_zero()).collect();
         for i in 0..24 {
-            if self.0[i].is_zero() {
+            if big_is_zero(&self.0[i]) {
                 continue;
             }
             for j in 0..24 {
-                if !rhs.0[j].is_zero() {
+                if !big_is_zero(&rhs.0[j]) {
                     conv[i + j] += &self.0[i] * &rhs.0[j];
                 }
             }
         }
-        let mut out = std::array::from_fn(|_| BigInt::zero());
+        let mut out = std::array::from_fn(|_| big_zero());
         for r in 0..12 {
             let c36 = if r + 36 < 47 {
                 conv[r + 36].clone()
             } else {
-                BigInt::zero()
+                big_zero()
             };
             out[r] = &conv[r] - &conv[r + 24] - c36;
         }
@@ -923,7 +938,7 @@ impl Z72Big {
 
     /// Exact complex conjugation `zeta_72^k -> zeta_72^{-k}` modulo `x^24 - x^12 + 1`.
     fn conj(&self) -> Self {
-        let mut out = std::array::from_fn(|_| BigInt::zero());
+        let mut out = std::array::from_fn(|_| big_zero());
         out[0] = &self.0[0] + &self.0[12];
         for r in 1..12 {
             out[r] = self.0[12 - r].clone();
@@ -938,7 +953,7 @@ impl Z72Big {
     fn max_abs_coeff_bits(&self) -> u64 {
         self.0
             .iter()
-            .map(|c| c.abs().bits())
+            .map(|c| c.magnitude().bits())
             .max()
             .unwrap_or(0)
     }
@@ -947,8 +962,8 @@ impl Z72Big {
         let mut re = 0.0f64;
         let mut im = 0.0f64;
         for k in 0..24 {
-            if !self.0[k].is_zero() {
-                let c = self.0[k].to_f64().unwrap_or(0.0);
+            if !big_is_zero(&self.0[k]) {
+                let c = big_to_f64(&self.0[k]);
                 let ang = 2.0 * PI * (k as f64) / 72.0;
                 re += c * ang.cos();
                 im += c * ang.sin();
@@ -997,13 +1012,13 @@ impl Z72Loc {
         }
         let two = BigInt::from(2);
         let three = BigInt::from(3);
-        while self.p2 > 0 && self.num.0.iter().all(|c| (c % &two).is_zero()) {
+        while self.p2 > 0 && self.num.0.iter().all(|c| big_is_zero(&(c % &two))) {
             for c in &mut self.num.0 {
                 *c /= &two;
             }
             self.p2 -= 1;
         }
-        while self.p3 > 0 && self.num.0.iter().all(|c| (c % &three).is_zero()) {
+        while self.p3 > 0 && self.num.0.iter().all(|c| big_is_zero(&(c % &three))) {
             for c in &mut self.num.0 {
                 *c /= &three;
             }
@@ -1062,17 +1077,17 @@ impl Z72Loc {
     }
 
     fn sqrt2() -> Self {
-        let mut arr = std::array::from_fn(|_| BigInt::zero());
-        arr[3] = BigInt::one();
-        arr[9] = BigInt::one();
-        arr[15] = -BigInt::one();
+        let mut arr = std::array::from_fn(|_| big_zero());
+        arr[3] = big_one();
+        arr[9] = big_one();
+        arr[15] = -big_one();
         Self::new(Z72Big(arr), 0, 0)
     }
 
     fn sqrt3() -> Self {
-        let mut arr = std::array::from_fn(|_| BigInt::zero());
+        let mut arr = std::array::from_fn(|_| big_zero());
         arr[6] = BigInt::from(2);
-        arr[18] = -BigInt::one();
+        arr[18] = -big_one();
         Self::new(Z72Big(arr), 0, 0)
     }
 }

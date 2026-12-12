@@ -157,7 +157,28 @@ structure PauliStr (n : ℕ) where
   phase : ZMod 4
   xMask : Fin n → Bool
   zMask : Fin n → Bool
-  deriving DecidableEq
+
+/-- Fast structural Boolean equality on `PauliStr n`. -/
+def pauliEq {n : ℕ} (p q : PauliStr n) : Bool :=
+  decide (p.phase = q.phase) &&
+  (List.finRange n).all (fun k => (p.xMask k == q.xMask k) && (p.zMask k == q.zMask k))
+
+/-- Helper: `pauliEq` reflects exact equality of `PauliStr n`. -/
+-- [helper]
+private theorem pauliEq_iff {n : ℕ} (p q : PauliStr n) : pauliEq p q = true ↔ p = q := by
+  cases p with | mk pp xp zp =>
+  cases q with | mk pq xq zq =>
+  unfold pauliEq
+  simp only [Bool.and_eq_true, decide_eq_true_eq, List.all_eq_true, beq_iff_eq,
+    List.mem_finRange, true_implies, PauliStr.mk.injEq]
+  constructor
+  · rintro ⟨hph, hxz⟩
+    refine ⟨hph, funext fun k => (hxz k).1, funext fun k => (hxz k).2⟩
+  · rintro ⟨hph, hx, hz⟩
+    exact ⟨hph, fun k => ⟨congrFun hx k, congrFun hz k⟩⟩
+
+instance {n : ℕ} : DecidableEq (PauliStr n) :=
+  fun p q => decidable_of_iff (pauliEq p q = true) (pauliEq_iff p q)
 
 /-- Identity operator `I` on `n` qubits. -/
 def pauliId (n : ℕ) : PauliStr n :=
@@ -171,7 +192,7 @@ def pauliNegId (n : ℕ) : PauliStr n :=
 def pauliNeg {n : ℕ} (p : PauliStr n) : PauliStr n :=
   ⟨p.phase + 2, p.xMask, p.zMask⟩
 
-/-- Parity count `sum_{k : Fin n} (if a k && b k then 1 else 0)` modulo 2 as `ℕ`. -/
+/-- Parity count `sum_{k : Fin n} (if a k && b k then 1 else 0)` as `ℕ`. -/
 def maskDot {n : ℕ} (a b : Fin n → Bool) : ℕ :=
   (List.finRange n).countP (fun k => a k && b k)
 
@@ -185,11 +206,18 @@ def pauliMul {n : ℕ} (p q : PauliStr n) : PauliStr n :=
 def pauliSymp {n : ℕ} (p q : PauliStr n) : ℕ :=
   (maskDot p.zMask q.xMask + maskDot p.xMask q.zMask) % 2
 
+/-- Helper: Symmetry of `maskDot`. -/
+-- [helper]
+private theorem maskDot_comm {n : ℕ} (a b : Fin n → Bool) : maskDot a b = maskDot b a := by
+  unfold maskDot
+  congr 1
+  funext k
+  exact Bool.and_comm (a k) (b k)
+
 /-- Helper: `2 * (k : ZMod 4)` depends only on `k % 2`. -/
 -- [helper]
 private theorem two_mul_nat_zmod4 (k : ℕ) :
     (2 : ZMod 4) * (k : ZMod 4) = if k % 2 = 0 then 0 else 2 := by
-  have h : k = 2 * (k / 2) + k % 2 := (Nat.div_add_mod k 2).symm
   rcases Nat.mod_two_eq_zero_or_one k with h0 | h1
   · rw [h0]; simp only [↓reduceIte]
     have hk : k = 2 * (k / 2) := by omega
@@ -215,47 +243,6 @@ private theorem pauliMul_self_eq_id {n : ℕ} (p : PauliStr n)
     rw [hdisj]
     simp only [Nat.cast_zero, mul_zero, add_zero, Bool.xor_self]
 
-/-- Helper: Associativity of exact `n`-qubit Pauli-string multiplication. -/
--- [helper]
-private theorem pauliMul_assoc {n : ℕ} (a b c : PauliStr n) :
-    pauliMul (pauliMul a b) c = pauliMul a (pauliMul b c) := by
-  cases a with | mk pa xa za =>
-  cases b with | mk pb xb zb =>
-  cases c with | mk pc xc zc =>
-  unfold pauliMul
-  simp only [PauliStr.mk.injEq]
-  refine ⟨?_, ?_, ?_⟩
-  · have hmod :
-        (maskDot za xb + maskDot (fun k => xor (za k) (zb k)) xc) % 2 =
-        (maskDot zb xc + maskDot za (fun k => xor (xb k) (xc k))) % 2 := by
-      unfold maskDot
-      have hlist : ∀ (l : List (Fin n)),
-          (l.countP (fun k => za k && xb k) + l.countP (fun k => xor (za k) (zb k) && xc k)) % 2 =
-          (l.countP (fun k => zb k && xc k) + l.countP (fun k => za k && xor (xb k) (xc k))) % 2 := by
-        intro l
-        induction l with
-        | nil => simp
-        | cons h t ih =>
-          simp only [List.countP_cons]
-          cases za h <;> cases xb h <;> cases zb h <;> cases xc h <;> simp <;> omega
-      exact hlist (List.finRange n)
-    have hz :
-        (2 : ZMod 4) * ((maskDot za xb + maskDot (fun k => xor (za k) (zb k)) xc : ℕ) : ZMod 4) =
-        (2 : ZMod 4) * ((maskDot zb xc + maskDot za (fun k => xor (xb k) (xc k)) : ℕ) : ZMod 4) := by
-      rw [two_mul_nat_zmod4, two_mul_nat_zmod4, hmod]
-    push_cast at hz
-    have h1 : pa + pb + 2 * (maskDot za xb : ZMod 4) + pc +
-        2 * (maskDot (fun k => xor (za k) (zb k)) xc : ZMod 4) =
-        pa + pb + pc + 2 * ((maskDot za xb : ZMod 4) +
-          (maskDot (fun k => xor (za k) (zb k)) xc : ZMod 4)) := by ring
-    have h2 : pa + (pb + pc + 2 * (maskDot zb xc : ZMod 4)) +
-        2 * (maskDot za (fun k => xor (xb k) (xc k)) : ZMod 4) =
-        pa + pb + pc + 2 * ((maskDot zb xc : ZMod 4) +
-          (maskDot za (fun k => xor (xb k) (xc k)) : ZMod 4)) := by ring
-    rw [h1, h2, hz]
-  · funext k; cases xa k <;> cases xb k <;> cases xc k <;> rfl
-  · funext k; cases za k <;> cases zb k <;> cases zc k <;> rfl
-
 /-- Helper: Commutation / anticommutation relation of any two Pauli strings from `pauliSymp`. -/
 -- [helper]
 private theorem pauliMul_comm_symp {n : ℕ} (p q : PauliStr n) :
@@ -265,6 +252,8 @@ private theorem pauliMul_comm_symp {n : ℕ} (p q : PauliStr n) :
   cases q with | mk pq xq zq =>
   unfold pauliSymp pauliMul pauliNeg
   dsimp only
+  have hsym : maskDot xp zq = maskDot zq xp := maskDot_comm xp zq
+  rw [hsym]
   constructor
   · intro h0
     simp only [PauliStr.mk.injEq]
@@ -292,8 +281,7 @@ private theorem pauliMul_comm_symp {n : ℕ} (p q : PauliStr n) :
     · funext k; exact Bool.xor_comm (xp k) (xq k)
     · funext k; exact Bool.xor_comm (zp k) (zq k)
 
-/-- General CKR edge-fermion algebra on any finite graph with `vCount` vertices and `eCount`
-    oriented edges `edgeEnds : Fin eCount → Fin vCount × Fin vCount` (with `tail < head`). -/
+/-- General CKR vertex parity operator `V_v = prod_{e touching v} Z_e`. -/
 def ckrVertexOp {vCount eCount : ℕ} (edgeEnds : Fin eCount → Fin vCount × Fin vCount)
     (v : Fin vCount) : PauliStr eCount :=
   ⟨0, fun _ => false, fun e => decide ((edgeEnds e).1 = v ∨ (edgeEnds e).2 = v)⟩
@@ -323,8 +311,7 @@ def tJunctionExchange {n : ℕ} (u1 u2 u3 : PauliStr n) : PauliStr n :=
   pauliMul (pauliMul (pauliMul u2 u3) (pauliMul u1 u2)) (pauliMul u3 u1)
 
 /-- Canonical octahedral 3-cell `c = 0` of the 24-cell (`v_0 = +1`):
-    6 vertices `0..5` corresponding to 24-cell roots `(1,±1,0,0), (1,0,±1,0), (1,0,0,±1)`
-    ordered `(0,1,2,3,4,5) = (0,1,4,5,8,9)` with antipodal pairs `(0,1), (2,3), (4,5)`. -/
+    6 vertices `0..5` corresponding to 24-cell roots `(1,±1,0,0), (1,0,±1,0), (1,0,0,±1)`. -/
 def oct0VertexMap (i : Fin 6) : Fin 24 :=
   match i.val with
   | 0 => ⟨0, by decide⟩
@@ -344,14 +331,14 @@ def oct0Edges (e : Fin 12) : Fin 6 × Fin 6 :=
 /-- The `8` triangular faces `(e01, e12, e02, vMid)` of octahedral 3-cell `c = 0`. -/
 def oct0Faces (f : Fin 8) : Fin 12 × Fin 12 × Fin 12 × Fin 6 :=
   match f.val with
-  | 0 => (0, 8,  2, 2) -- (0,2,4): e02=0, e24=8, e04=2, mid=2
-  | 1 => (0, 9,  3, 2) -- (0,2,5): e02=0, e25=9, e05=3, mid=2
-  | 2 => (1, 10, 2, 3) -- (0,3,4): e03=1, e34=10, e04=2, mid=3
-  | 3 => (1, 11, 3, 3) -- (0,3,5): e03=1, e35=11, e05=3, mid=3
-  | 4 => (4, 8,  6, 2) -- (1,2,4): e12=4, e24=8, e14=6, mid=2
-  | 5 => (4, 9,  7, 2) -- (1,2,5): e12=4, e25=9, e15=7, mid=2
-  | 6 => (5, 10, 6, 3) -- (1,3,4): e13=5, e34=10, e14=6, mid=3
-  | _ => (5, 11, 7, 3) -- (1,3,5): e13=5, e35=11, e15=7, mid=3
+  | 0 => (0, 8,  2, 2)
+  | 1 => (0, 9,  3, 2)
+  | 2 => (1, 10, 2, 3)
+  | 3 => (1, 11, 3, 3)
+  | 4 => (4, 8,  6, 2)
+  | 5 => (4, 9,  7, 2)
+  | 6 => (5, 10, 6, 3)
+  | _ => (5, 11, 7, 3)
 
 /-- Product of all `8` face flux stabilizers `B_f` around the boundary of octahedral cell `c = 0`. -/
 def oct0FaceFluxProduct : PauliStr 12 :=
@@ -398,12 +385,7 @@ private theorem maskDot_single_left {n : ℕ} (e : Fin n) (m : Fin n → Bool) :
 -- [helper]
 private theorem maskDot_single_right {n : ℕ} (m : Fin n → Bool) (e : Fin n) :
     maskDot m (fun k => decide (k = e)) = if m e then 1 else 0 := by
-  have heq : maskDot m (fun k => decide (k = e)) = maskDot (fun k => decide (k = e)) m := by
-    unfold maskDot
-    congr 1
-    funext k
-    exact Bool.and_comm (m k) (decide (k = e))
-  rw [heq, maskDot_single_left]
+  rw [maskDot_comm, maskDot_single_left]
 
 /-- Theorem 2 (Exact `Z_2` Chen-Kapustin-Radicevic Edge-Fermion Algebra and `-1` Braiding:
     general simplicial-complex laws `U_e^2 = I`, `V_v^2 = I`, `{U_e, V_v} = 0` for `v in d(e)`,
@@ -447,10 +429,10 @@ theorem thm_debu_ckr_edge_fermion_algebra_and_minus_one_braiding :
           pauliMul (ckrFaceOp oct0Edges b01 b12 b02 bv) (ckrFaceOp oct0Edges a01 a12 a02 av)) ∧
      oct0FaceFluxProduct = pauliId 12) ∧
     -- 4. Exact -1 fermionic T-junction and plaquette reversed-path exchange vs +1 bosonic control
-    (let u0 := ckrEdgeOp oct0Edges ⟨0, by decide⟩ -- edge (0, 2)
-     let u1 := ckrEdgeOp oct0Edges ⟨1, by decide⟩ -- edge (0, 3)
-     let u2 := ckrEdgeOp oct0Edges ⟨2, by decide⟩ -- edge (0, 4)
-     let u8 := ckrEdgeOp oct0Edges ⟨8, by decide⟩ -- edge (2, 4)
+    (let u0 := ckrEdgeOp oct0Edges ⟨0, by decide⟩
+     let u1 := ckrEdgeOp oct0Edges ⟨1, by decide⟩
+     let u2 := ckrEdgeOp oct0Edges ⟨2, by decide⟩
+     let u8 := ckrEdgeOp oct0Edges ⟨8, by decide⟩
      let v2 := ckrVertexOp oct0Edges ⟨2, by decide⟩
      let u12Flux := pauliMul u8 v2
      let b0 := bosonicEdgeOp (eCount := 12) ⟨0, by decide⟩
@@ -508,88 +490,105 @@ theorem thm_debu_ckr_edge_fermion_algebra_and_minus_one_braiding :
 
 /-! ## Section 3: Exact Degree-24 Cyclotomic Ring `Z[zeta_72] = Z[x] / (x^24 - x^12 + 1)` -/
 
-/-- Exact element `sum_{k=0}^{23} coeff k * zeta_72^k` in `Z[zeta_72] = Z[x] / (x^24 - x^12 + 1)`. -/
-def Z72 := Fin 24 → ℤ
+/-- Exact concrete element of `Z[zeta_72] = Z[x] / (x^24 - x^12 + 1)` stored as a length-24 `List ℤ`. -/
+structure Z72 where
+  coeffs : List ℤ
+  deriving DecidableEq
 
-instance : DecidableEq Z72 := inferInstanceAs (DecidableEq (Fin 24 → ℤ))
+/-- Coefficient accessor `a_k` (`0` out of bounds). -/
+def z72Get (a : Z72) (k : ℕ) : ℤ :=
+  a.coeffs.getD k 0
+
+/-- Construct a canonical length-24 `Z72` from a coefficient function `ℕ → ℤ`. -/
+def z72OfFn (f : ℕ → ℤ) : Z72 :=
+  ⟨(List.range 24).map f⟩
 
 /-- Zero element of `Z[zeta_72]`. -/
-def z72Zero : Z72 := fun _ => 0
+def z72Zero : Z72 := z72OfFn fun _ => 0
 
 /-- Unit `1` of `Z[zeta_72]`. -/
-def z72One : Z72 := fun k => if k.val = 0 then 1 else 0
+def z72One : Z72 := z72OfFn fun k => if k = 0 then 1 else 0
 
 /-- Primitive 72nd root generator `zeta_72 = x`. -/
-def z72Zeta : Z72 := fun k => if k.val = 1 then 1 else 0
+def z72Zeta : Z72 := z72OfFn fun k => if k = 1 then 1 else 0
 
 /-- Integer scalar multiple `s * a` in `Z[zeta_72]`. -/
-def z72Scale (s : ℤ) (a : Z72) : Z72 := fun k => s * a k
+def z72Scale (s : ℤ) (a : Z72) : Z72 :=
+  z72OfFn fun k => s * z72Get a k
 
 /-- Addition in `Z[zeta_72]`. -/
-def z72Add (a b : Z72) : Z72 := fun k => a k + b k
+def z72Add (a b : Z72) : Z72 :=
+  z72OfFn fun k => z72Get a k + z72Get b k
 
 /-- Subtraction in `Z[zeta_72]`. -/
-def z72Sub (a b : Z72) : Z72 := fun k => a k - b k
+def z72Sub (a b : Z72) : Z72 :=
+  z72OfFn fun k => z72Get a k - z72Get b k
 
 /-- Negation in `Z[zeta_72]`. -/
-def z72Neg (a : Z72) : Z72 := fun k => -a k
+def z72Neg (a : Z72) : Z72 :=
+  z72OfFn fun k => -z72Get a k
 
 /-- Raw polynomial product coefficient `c_m = sum_{i + j = m} a_i * b_j` for `0 <= m <= 46`. -/
 def z72Conv (a b : Z72) (m : ℕ) : ℤ :=
   (List.finRange 24).foldl
     (fun acc i =>
-      if h : i.val ≤ m ∧ m - i.val < 24 then
-        acc + a i * b ⟨m - i.val, h.2⟩
+      if i.val ≤ m ∧ m - i.val < 24 then
+        acc + z72Get a i.val * z72Get b (m - i.val)
       else acc)
     0
 
 /-- Exact multiplication in `Z[zeta_72]` modulo `Phi_72(x) = x^24 - x^12 + 1`:
     for `r < 12`, `out[r] = c[r] - c[r+24] - c[r+36]`;
     for `12 <= r < 24`, `out[r] = c[r] + c[r+12]`. -/
-def z72Mul (a b : Z72) : Z72 := fun r =>
-  if r.val < 12 then
-    z72Conv a b r.val - z72Conv a b (r.val + 24) - z72Conv a b (r.val + 36)
-  else
-    z72Conv a b r.val + z72Conv a b (r.val + 12)
+def z72Mul (a b : Z72) : Z72 :=
+  z72OfFn fun r =>
+    if r < 12 then
+      z72Conv a b r - z72Conv a b (r + 24) - z72Conv a b (r + 36)
+    else
+      z72Conv a b r + z72Conv a b (r + 12)
 
-/-- Exact nonnegative integer power in `Z[zeta_72]`. -/
+/-- Exact nonnegative integer power in `Z[zeta_72]` via repeated squaring. -/
 def z72Pow (a : Z72) : ℕ → Z72
   | 0 => z72One
-  | n + 1 => z72Mul (z72Pow a n) a
+  | n + 1 =>
+    let half := z72Pow a ((n + 1) / 2)
+    let sq := z72Mul half half
+    if (n + 1) % 2 = 0 then sq else z72Mul sq a
+
+/-- Single-pass check that `zeta_72^k != 1` for all `1 <= k <= 71` and `zeta_72^72 = 1`. -/
+def z72Order72Verify : Bool :=
+  let (ok, finalVal) :=
+    (List.range 71).foldl
+      (fun (st : Bool × Z72) _ =>
+        let nxt := z72Mul st.2 z72Zeta
+        (st.1 && decide (nxt ≠ z72One), nxt))
+      (true, z72One)
+  ok && decide (z72Mul finalVal z72Zeta = z72One)
 
 /-- Exact complex conjugation `zeta_72^k -> zeta_72^{-k}` in `Z[zeta_72]`. -/
-def z72Conj (a : Z72) : Z72 := fun r =>
-  if r.val = 0 then
-    a ⟨0, by decide⟩ + a ⟨12, by decide⟩
-  else if h1 : r.val < 12 then
-    a ⟨12 - r.val, by omega⟩
-  else if r.val = 12 then
-    -a ⟨12, by decide⟩
-  else
-    -a ⟨24 - r.val, by omega⟩ - a ⟨36 - r.val, by omega⟩
+def z72Conj (a : Z72) : Z72 :=
+  z72OfFn fun r =>
+    if r = 0 then z72Get a 0 + z72Get a 12
+    else if r < 12 then z72Get a (12 - r)
+    else if r = 12 then -z72Get a 12
+    else -z72Get a (24 - r) - z72Get a (36 - r)
 
 /-- Exact embedding of `zeta_9 = zeta_72^8` inside `Z[zeta_72]`. -/
-def zeta9Embed : Z72 := fun k => if k.val = 8 then 1 else 0
+def zeta9Embed : Z72 := z72OfFn fun k => if k = 8 then 1 else 0
 
 /-- Exact embedding of `omega = zeta_72^24 = x^12 - 1` inside `Z[zeta_72]`. -/
-def omegaEmbed : Z72 := fun k =>
-  if k.val = 0 then -1 else if k.val = 12 then 1 else 0
+def omegaEmbed : Z72 := z72OfFn fun k => if k = 0 then -1 else if k = 12 then 1 else 0
 
 /-- Exact embedding of imaginary unit `i = zeta_72^18` inside `Z[zeta_72]`. -/
-def iEmbed : Z72 := fun k => if k.val = 18 then 1 else 0
+def iEmbed : Z72 := z72OfFn fun k => if k = 18 then 1 else 0
 
 /-- Exact embedding of `sqrt(2) = zeta_72^9 + zeta_72^{-9} = x^3 + x^9 - x^15` inside `Z[zeta_72]`. -/
-def sqrt2Embed : Z72 := fun k =>
-  if k.val = 3 then 1
-  else if k.val = 9 then 1
-  else if k.val = 15 then -1
-  else 0
+def sqrt2Embed : Z72 := z72OfFn fun k =>
+  if k = 3 then 1 else if k = 9 then 1 else if k = 15 then -1 else 0
 
 /-- Exact embedding of `sqrt(3) = 2 x^6 - x^18` inside `Z[zeta_72]`. -/
-def sqrt3Embed : Z72 := fun k =>
-  if k.val = 6 then 2
-  else if k.val = 18 then -1
-  else 0
+def sqrt3Embed : Z72 := z72OfFn fun k =>
+  if k = 6 then 2 else if k = 18 then -1 else 0
 
 /-- Theorem 3 (Unified Degree-24 Cyclotomic Ring `Z[zeta_72]`:
     `phi(72) = 24`, exact minimal-polynomial reduction `zeta_72^24 = zeta_72^12 - 1`,
@@ -603,7 +602,7 @@ theorem thm_debu_cyclotomic_72_unifies_z9_hurwitz_i_and_sqrt2 :
     z72Pow z72Zeta 24 = z72Sub (z72Pow z72Zeta 12) z72One ∧
     z72Pow z72Zeta 36 = z72Neg z72One ∧
     z72Pow z72Zeta 72 = z72One ∧
-    ((List.range 71).all fun k => decide (z72Pow z72Zeta (k + 1) ≠ z72One)) = true ∧
+    z72Order72Verify = true ∧
     (zeta9Embed = z72Pow z72Zeta 8 ∧
      z72Add (z72Add (z72Pow zeta9Embed 6) (z72Pow zeta9Embed 3)) z72One = z72Zero ∧
      z72Pow zeta9Embed 9 = z72One ∧
@@ -630,91 +629,102 @@ theorem thm_debu_cyclotomic_72_unifies_z9_hurwitz_i_and_sqrt2 :
 
 /-! ## Section 4: Minimality of Conductor `72` and Constructive Field Obstructions -/
 
-/-- Exact element of `Z[zeta_9] = Z[x] / (x^6 + x^3 + 1)`. -/
-def Z9 := Fin 6 → ℤ
+/-- Exact element of `Z[zeta_9] = Z[x] / (x^6 + x^3 + 1)` stored as a length-6 `List ℤ`. -/
+structure Z9 where
+  coeffs : List ℤ
+  deriving DecidableEq
+
+/-- Coefficient accessor for `Z[zeta_9]`. -/
+def z9Get (a : Z9) (k : ℕ) : ℤ := a.coeffs.getD k 0
+
+/-- Construct a canonical length-6 `Z9`. -/
+def z9OfFn (f : ℕ → ℤ) : Z9 := ⟨(List.range 6).map f⟩
 
 /-- Unit `1` of `Z[zeta_9]`. -/
-def z9One : Z9 := fun k => if k.val = 0 then 1 else 0
+def z9One : Z9 := z9OfFn fun k => if k = 0 then 1 else 0
 
 /-- Integer scalar multiple in `Z[zeta_9]`. -/
-def z9Scale (s : ℤ) (a : Z9) : Z9 := fun k => s * a k
+def z9Scale (s : ℤ) (a : Z9) : Z9 := z9OfFn fun k => s * z9Get a k
 
 /-- Raw polynomial product coefficient for `Z[zeta_9]` (`0 <= m <= 10`). -/
 def z9Conv (a b : Z9) (m : ℕ) : ℤ :=
   (List.finRange 6).foldl
     (fun acc i =>
-      if h : i.val ≤ m ∧ m - i.val < 6 then
-        acc + a i * b ⟨m - i.val, h.2⟩
-      else acc)
+      if i.val ≤ m ∧ m - i.val < 6 then acc + z9Get a i.val * z9Get b (m - i.val) else acc)
     0
 
 /-- Exact multiplication in `Z[zeta_9]` modulo `x^6 + x^3 + 1`. -/
-def z9Mul (a b : Z9) : Z9 := fun r =>
-  if r.val < 3 then
-    z9Conv a b r.val - z9Conv a b (r.val + 6) + z9Conv a b (r.val + 9)
-  else
-    z9Conv a b r.val - z9Conv a b (r.val + 3)
+def z9Mul (a b : Z9) : Z9 :=
+  z9OfFn fun r =>
+    if r < 3 then z9Conv a b r - z9Conv a b (r + 6) + z9Conv a b (r + 9)
+    else z9Conv a b r - z9Conv a b (r + 3)
 
-/-- Exact element of `Z[zeta_36] = Z[x] / (x^12 - x^6 + 1)`. -/
-def Z36 := Fin 12 → ℤ
+/-- Exact element of `Z[zeta_36] = Z[x] / (x^12 - x^6 + 1)` stored as a length-12 `List ℤ`. -/
+structure Z36 where
+  coeffs : List ℤ
+  deriving DecidableEq
+
+/-- Coefficient accessor for `Z[zeta_36]`. -/
+def z36Get (a : Z36) (k : ℕ) : ℤ := a.coeffs.getD k 0
+
+/-- Construct a canonical length-12 `Z36`. -/
+def z36OfFn (f : ℕ → ℤ) : Z36 := ⟨(List.range 12).map f⟩
 
 /-- Unit `1` of `Z[zeta_36]`. -/
-def z36One : Z36 := fun k => if k.val = 0 then 1 else 0
+def z36One : Z36 := z36OfFn fun k => if k = 0 then 1 else 0
 
 /-- Integer scalar multiple in `Z[zeta_36]`. -/
-def z36Scale (s : ℤ) (a : Z36) : Z36 := fun k => s * a k
+def z36Scale (s : ℤ) (a : Z36) : Z36 := z36OfFn fun k => s * z36Get a k
 
 /-- Raw polynomial product coefficient for `Z[zeta_36]` (`0 <= m <= 22`). -/
 def z36Conv (a b : Z36) (m : ℕ) : ℤ :=
   (List.finRange 12).foldl
     (fun acc i =>
-      if h : i.val ≤ m ∧ m - i.val < 12 then
-        acc + a i * b ⟨m - i.val, h.2⟩
-      else acc)
+      if i.val ≤ m ∧ m - i.val < 12 then acc + z36Get a i.val * z36Get b (m - i.val) else acc)
     0
 
 /-- Exact multiplication in `Z[zeta_36]` modulo `x^12 - x^6 + 1`. -/
-def z36Mul (a b : Z36) : Z36 := fun r =>
-  if r.val < 6 then
-    z36Conv a b r.val - z36Conv a b (r.val + 12) - z36Conv a b (r.val + 18)
-  else
-    z36Conv a b r.val + z36Conv a b (r.val + 6)
+def z36Mul (a b : Z36) : Z36 :=
+  z36OfFn fun r =>
+    if r < 6 then z36Conv a b r - z36Conv a b (r + 12) - z36Conv a b (r + 18)
+    else z36Conv a b r + z36Conv a b (r + 6)
 
 /-- Modular ring homomorphism `ev19 : Z[zeta_9] -> ZMod 19` sending `zeta_9 |-> 4`
-    (`4^6 + 4^3 + 1 = 4161 = 219 * 19 == 0 mod 19`). -/
+    (`4^6 + 4^3 + 1 == 0 mod 19`). -/
 def ev19 (a : Z9) : ZMod 19 :=
-  ∑ k : Fin 6, (a k : ZMod 19) * (4 : ZMod 19) ^ k.val
+  ∑ k : Fin 6, (z9Get a k.val : ZMod 19) * (4 : ZMod 19) ^ k.val
 
 /-- Modular ring homomorphism `ev37 : Z[zeta_36] -> ZMod 37` sending `zeta_36 |-> 2`
-    (`2^12 - 2^6 + 1 = 4033 = 109 * 37 == 0 mod 37`). -/
+    (`2^12 - 2^6 + 1 == 0 mod 37`). -/
 def ev37 (a : Z36) : ZMod 37 :=
-  ∑ k : Fin 12, (a k : ZMod 37) * (2 : ZMod 37) ^ k.val
+  ∑ k : Fin 12, (z36Get a k.val : ZMod 37) * (2 : ZMod 37) ^ k.val
 
 /-- Modular ring homomorphism `ev73 : Z[zeta_72] -> ZMod 73` sending `zeta_72 |-> 5`
     (`5^24 - 5^12 + 1 == 0 mod 73`). -/
 def ev73 (a : Z72) : ZMod 73 :=
-  ∑ k : Fin 24, (a k : ZMod 73) * (5 : ZMod 73) ^ k.val
+  ∑ k : Fin 24, (z72Get a k.val : ZMod 73) * (5 : ZMod 73) ^ k.val
 
-/-- Helper: Convolution expansion for finite-degree polynomial evaluation over any `CommRing`. -/
+/-- Helper: Reading back `((List.range d).map f).getD k 0` for `k < d`. -/
 -- [helper]
-private theorem conv_cast_eq {d : ℕ} {R : Type} [CommRing R]
-    (a b : Fin d → ℤ) (m : ℕ) :
-    (((List.finRange d).foldl
-      (fun acc i =>
-        if h : i.val ≤ m ∧ m - i.val < d then
-          acc + a i * b ⟨m - i.val, h.2⟩
-        else acc)
-      (0 : ℤ)) : R) =
-    ∑ i : Fin d, ∑ j : Fin d, if i.val + j.val = m then (a i : R) * (b j : R) else 0 := by
+private theorem getD_map_range {d : ℕ} (f : ℕ → ℤ) (k : ℕ) (hk : k < d) :
+    ((List.range d).map f).getD k 0 = f k := by
+  rw [List.getD_eq_getElem?_getD, List.getElem?_map, List.getElem?_range hk]
+  rfl
+
+/-- Helper: Generic integer convolution `foldl` cast into any `CommRing R`. -/
+-- [helper]
+private theorem conv_foldl_cast {d : ℕ} {R : Type} [CommRing R]
+    (fa fb : ℕ → ℤ) (m : ℕ) :
+    let raw : ℤ := (List.finRange d).foldl
+      (fun acc i => if i.val ≤ m ∧ m - i.val < d then acc + fa i.val * fb (m - i.val) else acc) 0
+    (raw : R) =
+      ∑ i : Fin d, ∑ j : Fin d, if i.val + j.val = m then (fa i.val : R) * (fb j.val : R) else 0 := by
+  dsimp only
   have hfold : ∀ (l : List (Fin d)) (init : ℤ),
       l.foldl
-        (fun acc i =>
-          if h : i.val ≤ m ∧ m - i.val < d then
-            acc + a i * b ⟨m - i.val, h.2⟩
-          else acc)
+        (fun acc i => if i.val ≤ m ∧ m - i.val < d then acc + fa i.val * fb (m - i.val) else acc)
         init =
-      init + (l.map fun i =>
-        if h : i.val ≤ m ∧ m - i.val < d then a i * b ⟨m - i.val, h.2⟩ else 0).sum := by
+      init + (l.map fun i => if i.val ≤ m ∧ m - i.val < d then fa i.val * fb (m - i.val) else 0).sum := by
     intro l
     induction l with
     | nil => intro init; simp
@@ -726,293 +736,258 @@ private theorem conv_cast_eq {d : ℕ} {R : Type} [CommRing R]
   rw [hfold, zero_add]
   have hsum :
       ((List.finRange d).map fun i =>
-        if h : i.val ≤ m ∧ m - i.val < d then a i * b ⟨m - i.val, h.2⟩ else 0).sum =
-      ∑ i : Fin d, if h : i.val ≤ m ∧ m - i.val < d then a i * b ⟨m - i.val, h.2⟩ else 0 := by
+        if i.val ≤ m ∧ m - i.val < d then fa i.val * fb (m - i.val) else 0).sum =
+      ∑ i : Fin d, if i.val ≤ m ∧ m - i.val < d then fa i.val * fb (m - i.val) else 0 := by
     rw [Fin.sum_univ_def]
   rw [hsum, Int.cast_sum]
   refine Finset.sum_congr rfl fun i _ => ?_
   by_cases h : i.val ≤ m ∧ m - i.val < d
-  · simp only [h, ↓reduceDIte, Int.cast_mul]
+  · simp only [h, ↓reduceIte, Int.cast_mul]
     symm
     rw [Finset.sum_eq_single ⟨m - i.val, h.2⟩]
     · have heq : i.val + (m - i.val) = m := by omega
       simp [heq]
     · intro j _ hne
       have hneq : i.val + j.val ≠ m := by
-        intro heq
-        apply hne
-        ext
-        omega
+        intro heq; apply hne; ext; omega
       simp [hneq]
     · intro hnot; exact absurd (Finset.mem_univ _) hnot
-  · simp only [h, ↓reduceDIte, Int.cast_zero]
+  · simp only [h, ↓reduceIte, Int.cast_zero]
     symm
     refine Finset.sum_eq_zero fun j _ => ?_
     have hneq : i.val + j.val ≠ m := by
-      intro heq
-      apply h
-      exact ⟨by omega, by omega⟩
+      intro heq; apply h; exact ⟨by omega, by omega⟩
     simp [hneq]
 
 /-- Helper: `ev19` is multiplicative on `Z[zeta_9]`. -/
 -- [helper]
 private theorem ev19_mul (a b : Z9) : ev19 (z9Mul a b) = ev19 a * ev19 b := by
-  unfold ev19 z9Mul z9Conv
-  have hterm : ∀ r : Fin 6,
-      ((if r.val < 3 then
-          ((List.finRange 6).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 6 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 6).foldl
-            (fun acc i => if h : i.val ≤ r.val + 6 ∧ r.val + 6 - i.val < 6 then acc + a i * b ⟨r.val + 6 - i.val, h.2⟩ else acc) 0) +
-          ((List.finRange 6).foldl
-            (fun acc i => if h : i.val ≤ r.val + 9 ∧ r.val + 9 - i.val < 6 then acc + a i * b ⟨r.val + 9 - i.val, h.2⟩ else acc) 0)
-        else
-          ((List.finRange 6).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 6 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 6).foldl
-            (fun acc i => if h : i.val ≤ r.val + 3 ∧ r.val + 3 - i.val < 6 then acc + a i * b ⟨r.val + 3 - i.val, h.2⟩ else acc) 0)) : ZMod 19) *
-        (4 : ZMod 19) ^ r.val =
+  unfold ev19
+  have hget : ∀ r : Fin 6,
+      z9Get (z9Mul a b) r.val =
+        if r.val < 3 then z9Conv a b r.val - z9Conv a b (r.val + 6) + z9Conv a b (r.val + 9)
+        else z9Conv a b r.val - z9Conv a b (r.val + 3) := by
+    intro r
+    unfold z9Get z9Mul z9OfFn
+    exact getD_map_range _ r.val r.isLt
+  simp_rw [hget]
+  have hconv : ∀ m : ℕ, (z9Conv a b m : ZMod 19) =
       ∑ i : Fin 6, ∑ j : Fin 6,
-        (if r.val < 3 then
-          ((if i.val + j.val = r.val then (a i : ZMod 19) * (b j : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 6 then (a i : ZMod 19) * (b j : ZMod 19) else 0) +
-           (if i.val + j.val = r.val + 9 then (a i : ZMod 19) * (b j : ZMod 19) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 19) * (b j : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 3 then (a i : ZMod 19) * (b j : ZMod 19) else 0))) *
-        (4 : ZMod 19) ^ r.val := by
+        if i.val + j.val = m then (z9Get a i.val : ZMod 19) * (z9Get b j.val : ZMod 19) else 0 :=
+    fun m => conv_foldl_cast (d := 6) (R := ZMod 19) (z9Get a) (z9Get b) m
+  have hterm : ∀ r : Fin 6,
+      ((if r.val < 3 then z9Conv a b r.val - z9Conv a b (r.val + 6) + z9Conv a b (r.val + 9)
+        else z9Conv a b r.val - z9Conv a b (r.val + 3)) : ZMod 19) * (4 : ZMod 19) ^ r.val =
+      ∑ i : Fin 6, ∑ j : Fin 6,
+        (z9Get a i.val : ZMod 19) * (z9Get b j.val : ZMod 19) *
+          ((if r.val < 3 then
+              ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
+               (if i.val + j.val = r.val + 6 then (1 : ZMod 19) else 0) +
+               (if i.val + j.val = r.val + 9 then (1 : ZMod 19) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
+               (if i.val + j.val = r.val + 3 then (1 : ZMod 19) else 0))) *
+            (4 : ZMod 19) ^ r.val) := by
     intro r
     split_ifs with hr
-    · simp only [Int.cast_add, Int.cast_sub, conv_cast_eq]
+    · rw [Int.cast_add, Int.cast_sub, hconv, hconv, hconv]
       simp_rw [← Finset.sum_sub_distrib, ← Finset.sum_add_distrib, Finset.sum_mul]
-    · simp only [Int.cast_sub, conv_cast_eq]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
+    · rw [Int.cast_sub, hconv, hconv]
       simp_rw [← Finset.sum_sub_distrib, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
   simp_rw [hterm]
   rw [Finset.sum_comm]
-  have hswap :
-      (∑ i : Fin 6, ∑ r : Fin 6, ∑ j : Fin 6,
-        (if r.val < 3 then
-          ((if i.val + j.val = r.val then (a i : ZMod 19) * (b j : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 6 then (a i : ZMod 19) * (b j : ZMod 19) else 0) +
-           (if i.val + j.val = r.val + 9 then (a i : ZMod 19) * (b j : ZMod 19) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 19) * (b j : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 3 then (a i : ZMod 19) * (b j : ZMod 19) else 0))) *
-        (4 : ZMod 19) ^ r.val) =
-      ∑ i : Fin 6, ∑ j : Fin 6, (a i : ZMod 19) * (b j : ZMod 19) *
-        (∑ r : Fin 6,
-          (if r.val < 3 then
-            ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
-             (if i.val + j.val = r.val + 6 then (1 : ZMod 19) else 0) +
-             (if i.val + j.val = r.val + 9 then (1 : ZMod 19) else 0))
-          else
-            ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
-             (if i.val + j.val = r.val + 3 then (1 : ZMod 19) else 0))) *
-          (4 : ZMod 19) ^ r.val) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
+  have hswap : ∀ i : Fin 6,
+      (∑ r : Fin 6, ∑ j : Fin 6,
+        (z9Get a i.val : ZMod 19) * (z9Get b j.val : ZMod 19) *
+          ((if r.val < 3 then
+              ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
+               (if i.val + j.val = r.val + 6 then (1 : ZMod 19) else 0) +
+               (if i.val + j.val = r.val + 9 then (1 : ZMod 19) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
+               (if i.val + j.val = r.val + 3 then (1 : ZMod 19) else 0))) *
+            (4 : ZMod 19) ^ r.val)) =
+      ∑ j : Fin 6, (z9Get a i.val : ZMod 19) * (z9Get b j.val : ZMod 19) *
+        ((4 : ZMod 19) ^ i.val * (4 : ZMod 19) ^ j.val) := by
+    intro i
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    split_ifs <;> ring
-  rw [hswap]
-  have hpow : ∀ i j : Fin 6,
-      (∑ r : Fin 6,
-        (if r.val < 3 then
-          ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 6 then (1 : ZMod 19) else 0) +
-           (if i.val + j.val = r.val + 9 then (1 : ZMod 19) else 0))
-        else
-          ((if i.val + j.val = r.val then (1 : ZMod 19) else 0) -
-           (if i.val + j.val = r.val + 3 then (1 : ZMod 19) else 0))) *
-        (4 : ZMod 19) ^ r.val) = (4 : ZMod 19) ^ i.val * (4 : ZMod 19) ^ j.val := by
-    decide
-  simp_rw [hpow, Finset.sum_mul, Finset.mul_sum]
+    rw [← Finset.mul_sum]
+    congr 1
+    have hpow : ∀ t : Fin 11,
+        (∑ r : Fin 6,
+          (if r.val < 3 then
+            ((if t.val = r.val then (1 : ZMod 19) else 0) -
+             (if t.val = r.val + 6 then (1 : ZMod 19) else 0) +
+             (if t.val = r.val + 9 then (1 : ZMod 19) else 0))
+          else
+            ((if t.val = r.val then (1 : ZMod 19) else 0) -
+             (if t.val = r.val + 3 then (1 : ZMod 19) else 0))) *
+          (4 : ZMod 19) ^ r.val) = (4 : ZMod 19) ^ t.val := by
+      decide
+    have hlt : i.val + j.val < 11 := by omega
+    simpa [pow_add] using hpow ⟨i.val + j.val, hlt⟩
+  simp_rw [hswap, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 /-- Helper: `ev37` is multiplicative on `Z[zeta_36]`. -/
 -- [helper]
 private theorem ev37_mul (a b : Z36) : ev37 (z36Mul a b) = ev37 a * ev37 b := by
-  unfold ev37 z36Mul z36Conv
-  have hterm : ∀ r : Fin 12,
-      ((if r.val < 6 then
-          ((List.finRange 12).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 12 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 12).foldl
-            (fun acc i => if h : i.val ≤ r.val + 12 ∧ r.val + 12 - i.val < 12 then acc + a i * b ⟨r.val + 12 - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 12).foldl
-            (fun acc i => if h : i.val ≤ r.val + 18 ∧ r.val + 18 - i.val < 12 then acc + a i * b ⟨r.val + 18 - i.val, h.2⟩ else acc) 0)
-        else
-          ((List.finRange 12).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 12 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) +
-          ((List.finRange 12).foldl
-            (fun acc i => if h : i.val ≤ r.val + 6 ∧ r.val + 6 - i.val < 12 then acc + a i * b ⟨r.val + 6 - i.val, h.2⟩ else acc) 0)) : ZMod 37) *
-        (2 : ZMod 37) ^ r.val =
+  unfold ev37
+  have hget : ∀ r : Fin 12,
+      z36Get (z36Mul a b) r.val =
+        if r.val < 6 then z36Conv a b r.val - z36Conv a b (r.val + 12) - z36Conv a b (r.val + 18)
+        else z36Conv a b r.val + z36Conv a b (r.val + 6) := by
+    intro r
+    unfold z36Get z36Mul z36OfFn
+    exact getD_map_range _ r.val r.isLt
+  simp_rw [hget]
+  have hconv : ∀ m : ℕ, (z36Conv a b m : ZMod 37) =
       ∑ i : Fin 12, ∑ j : Fin 12,
-        (if r.val < 6 then
-          ((if i.val + j.val = r.val then (a i : ZMod 37) * (b j : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 12 then (a i : ZMod 37) * (b j : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 18 then (a i : ZMod 37) * (b j : ZMod 37) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 37) * (b j : ZMod 37) else 0) +
-           (if i.val + j.val = r.val + 6 then (a i : ZMod 37) * (b j : ZMod 37) else 0))) *
-        (2 : ZMod 37) ^ r.val := by
+        if i.val + j.val = m then (z36Get a i.val : ZMod 37) * (z36Get b j.val : ZMod 37) else 0 :=
+    fun m => conv_foldl_cast (d := 12) (R := ZMod 37) (z36Get a) (z36Get b) m
+  have hterm : ∀ r : Fin 12,
+      ((if r.val < 6 then z36Conv a b r.val - z36Conv a b (r.val + 12) - z36Conv a b (r.val + 18)
+        else z36Conv a b r.val + z36Conv a b (r.val + 6)) : ZMod 37) * (2 : ZMod 37) ^ r.val =
+      ∑ i : Fin 12, ∑ j : Fin 12,
+        (z36Get a i.val : ZMod 37) * (z36Get b j.val : ZMod 37) *
+          ((if r.val < 6 then
+              ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) -
+               (if i.val + j.val = r.val + 12 then (1 : ZMod 37) else 0) -
+               (if i.val + j.val = r.val + 18 then (1 : ZMod 37) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) +
+               (if i.val + j.val = r.val + 6 then (1 : ZMod 37) else 0))) *
+            (2 : ZMod 37) ^ r.val) := by
     intro r
     split_ifs with hr
-    · simp only [Int.cast_sub, conv_cast_eq]
+    · rw [Int.cast_sub, Int.cast_sub, hconv, hconv, hconv]
       simp_rw [← Finset.sum_sub_distrib, Finset.sum_mul]
-    · simp only [Int.cast_add, conv_cast_eq]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
+    · rw [Int.cast_add, hconv, hconv]
       simp_rw [← Finset.sum_add_distrib, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
   simp_rw [hterm]
   rw [Finset.sum_comm]
-  have hswap :
-      (∑ i : Fin 12, ∑ r : Fin 12, ∑ j : Fin 12,
-        (if r.val < 6 then
-          ((if i.val + j.val = r.val then (a i : ZMod 37) * (b j : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 12 then (a i : ZMod 37) * (b j : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 18 then (a i : ZMod 37) * (b j : ZMod 37) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 37) * (b j : ZMod 37) else 0) +
-           (if i.val + j.val = r.val + 6 then (a i : ZMod 37) * (b j : ZMod 37) else 0))) *
-        (2 : ZMod 37) ^ r.val) =
-      ∑ i : Fin 12, ∑ j : Fin 12, (a i : ZMod 37) * (b j : ZMod 37) *
-        (∑ r : Fin 12,
-          (if r.val < 6 then
-            ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) -
-             (if i.val + j.val = r.val + 12 then (1 : ZMod 37) else 0) -
-             (if i.val + j.val = r.val + 18 then (1 : ZMod 37) else 0))
-          else
-            ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) +
-             (if i.val + j.val = r.val + 6 then (1 : ZMod 37) else 0))) *
-          (2 : ZMod 37) ^ r.val) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
+  have hswap : ∀ i : Fin 12,
+      (∑ r : Fin 12, ∑ j : Fin 12,
+        (z36Get a i.val : ZMod 37) * (z36Get b j.val : ZMod 37) *
+          ((if r.val < 6 then
+              ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) -
+               (if i.val + j.val = r.val + 12 then (1 : ZMod 37) else 0) -
+               (if i.val + j.val = r.val + 18 then (1 : ZMod 37) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) +
+               (if i.val + j.val = r.val + 6 then (1 : ZMod 37) else 0))) *
+            (2 : ZMod 37) ^ r.val)) =
+      ∑ j : Fin 12, (z36Get a i.val : ZMod 37) * (z36Get b j.val : ZMod 37) *
+        ((2 : ZMod 37) ^ i.val * (2 : ZMod 37) ^ j.val) := by
+    intro i
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    split_ifs <;> ring
-  rw [hswap]
-  have hpow : ∀ i j : Fin 12,
-      (∑ r : Fin 12,
-        (if r.val < 6 then
-          ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 12 then (1 : ZMod 37) else 0) -
-           (if i.val + j.val = r.val + 18 then (1 : ZMod 37) else 0))
-        else
-          ((if i.val + j.val = r.val then (1 : ZMod 37) else 0) +
-           (if i.val + j.val = r.val + 6 then (1 : ZMod 37) else 0))) *
-        (2 : ZMod 37) ^ r.val) = (2 : ZMod 37) ^ i.val * (2 : ZMod 37) ^ j.val := by
-    intro i; fin_cases i <;> decide
-  simp_rw [hpow, Finset.sum_mul, Finset.mul_sum]
+    rw [← Finset.mul_sum]
+    congr 1
+    have hpow : ∀ t : Fin 23,
+        (∑ r : Fin 12,
+          (if r.val < 6 then
+            ((if t.val = r.val then (1 : ZMod 37) else 0) -
+             (if t.val = r.val + 12 then (1 : ZMod 37) else 0) -
+             (if t.val = r.val + 18 then (1 : ZMod 37) else 0))
+          else
+            ((if t.val = r.val then (1 : ZMod 37) else 0) +
+             (if t.val = r.val + 6 then (1 : ZMod 37) else 0))) *
+          (2 : ZMod 37) ^ r.val) = (2 : ZMod 37) ^ t.val := by
+      decide
+    have hlt : i.val + j.val < 23 := by omega
+    simpa [pow_add] using hpow ⟨i.val + j.val, hlt⟩
+  simp_rw [hswap, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 /-- Helper: `ev73` is multiplicative on `Z[zeta_72]`. -/
 -- [helper]
 private theorem ev73_mul (a b : Z72) : ev73 (z72Mul a b) = ev73 a * ev73 b := by
-  unfold ev73 z72Mul z72Conv
-  have hterm : ∀ r : Fin 24,
-      ((if r.val < 12 then
-          ((List.finRange 24).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 24 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 24).foldl
-            (fun acc i => if h : i.val ≤ r.val + 24 ∧ r.val + 24 - i.val < 24 then acc + a i * b ⟨r.val + 24 - i.val, h.2⟩ else acc) 0) -
-          ((List.finRange 24).foldl
-            (fun acc i => if h : i.val ≤ r.val + 36 ∧ r.val + 36 - i.val < 24 then acc + a i * b ⟨r.val + 36 - i.val, h.2⟩ else acc) 0)
-        else
-          ((List.finRange 24).foldl
-            (fun acc i => if h : i.val ≤ r.val ∧ r.val - i.val < 24 then acc + a i * b ⟨r.val - i.val, h.2⟩ else acc) 0) +
-          ((List.finRange 24).foldl
-            (fun acc i => if h : i.val ≤ r.val + 12 ∧ r.val + 12 - i.val < 24 then acc + a i * b ⟨r.val + 12 - i.val, h.2⟩ else acc) 0)) : ZMod 73) *
-        (5 : ZMod 73) ^ r.val =
+  unfold ev73
+  have hget : ∀ r : Fin 24,
+      z72Get (z72Mul a b) r.val =
+        if r.val < 12 then z72Conv a b r.val - z72Conv a b (r.val + 24) - z72Conv a b (r.val + 36)
+        else z72Conv a b r.val + z72Conv a b (r.val + 12) := by
+    intro r
+    unfold z72Get z72Mul z72OfFn
+    exact getD_map_range _ r.val r.isLt
+  simp_rw [hget]
+  have hconv : ∀ m : ℕ, (z72Conv a b m : ZMod 73) =
       ∑ i : Fin 24, ∑ j : Fin 24,
-        (if r.val < 12 then
-          ((if i.val + j.val = r.val then (a i : ZMod 73) * (b j : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 24 then (a i : ZMod 73) * (b j : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 36 then (a i : ZMod 73) * (b j : ZMod 73) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 73) * (b j : ZMod 73) else 0) +
-           (if i.val + j.val = r.val + 12 then (a i : ZMod 73) * (b j : ZMod 73) else 0))) *
-        (5 : ZMod 73) ^ r.val := by
+        if i.val + j.val = m then (z72Get a i.val : ZMod 73) * (z72Get b j.val : ZMod 73) else 0 :=
+    fun m => conv_foldl_cast (d := 24) (R := ZMod 73) (z72Get a) (z72Get b) m
+  have hterm : ∀ r : Fin 24,
+      ((if r.val < 12 then z72Conv a b r.val - z72Conv a b (r.val + 24) - z72Conv a b (r.val + 36)
+        else z72Conv a b r.val + z72Conv a b (r.val + 12)) : ZMod 73) * (5 : ZMod 73) ^ r.val =
+      ∑ i : Fin 24, ∑ j : Fin 24,
+        (z72Get a i.val : ZMod 73) * (z72Get b j.val : ZMod 73) *
+          ((if r.val < 12 then
+              ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) -
+               (if i.val + j.val = r.val + 24 then (1 : ZMod 73) else 0) -
+               (if i.val + j.val = r.val + 36 then (1 : ZMod 73) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) +
+               (if i.val + j.val = r.val + 12 then (1 : ZMod 73) else 0))) *
+            (5 : ZMod 73) ^ r.val) := by
     intro r
     split_ifs with hr
-    · simp only [Int.cast_sub, conv_cast_eq]
+    · rw [Int.cast_sub, Int.cast_sub, hconv, hconv, hconv]
       simp_rw [← Finset.sum_sub_distrib, Finset.sum_mul]
-    · simp only [Int.cast_add, conv_cast_eq]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
+    · rw [Int.cast_add, hconv, hconv]
       simp_rw [← Finset.sum_add_distrib, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by split_ifs <;> ring
   simp_rw [hterm]
   rw [Finset.sum_comm]
-  have hswap :
-      (∑ i : Fin 24, ∑ r : Fin 24, ∑ j : Fin 24,
-        (if r.val < 12 then
-          ((if i.val + j.val = r.val then (a i : ZMod 73) * (b j : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 24 then (a i : ZMod 73) * (b j : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 36 then (a i : ZMod 73) * (b j : ZMod 73) else 0))
-        else
-          ((if i.val + j.val = r.val then (a i : ZMod 73) * (b j : ZMod 73) else 0) +
-           (if i.val + j.val = r.val + 12 then (a i : ZMod 73) * (b j : ZMod 73) else 0))) *
-        (5 : ZMod 73) ^ r.val) =
-      ∑ i : Fin 24, ∑ j : Fin 24, (a i : ZMod 73) * (b j : ZMod 73) *
-        (∑ r : Fin 24,
-          (if r.val < 12 then
-            ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) -
-             (if i.val + j.val = r.val + 24 then (1 : ZMod 73) else 0) -
-             (if i.val + j.val = r.val + 36 then (1 : ZMod 73) else 0))
-          else
-            ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) +
-             (if i.val + j.val = r.val + 12 then (1 : ZMod 73) else 0))) *
-          (5 : ZMod 73) ^ r.val) := by
-    refine Finset.sum_congr rfl fun i _ => ?_
+  have hswap : ∀ i : Fin 24,
+      (∑ r : Fin 24, ∑ j : Fin 24,
+        (z72Get a i.val : ZMod 73) * (z72Get b j.val : ZMod 73) *
+          ((if r.val < 12 then
+              ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) -
+               (if i.val + j.val = r.val + 24 then (1 : ZMod 73) else 0) -
+               (if i.val + j.val = r.val + 36 then (1 : ZMod 73) else 0))
+            else
+              ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) +
+               (if i.val + j.val = r.val + 12 then (1 : ZMod 73) else 0))) *
+            (5 : ZMod 73) ^ r.val)) =
+      ∑ j : Fin 24, (z72Get a i.val : ZMod 73) * (z72Get b j.val : ZMod 73) *
+        ((5 : ZMod 73) ^ i.val * (5 : ZMod 73) ^ j.val) := by
+    intro i
     rw [Finset.sum_comm]
     refine Finset.sum_congr rfl fun j _ => ?_
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    split_ifs <;> ring
-  rw [hswap]
-  have hpow : ∀ i j : Fin 24,
-      (∑ r : Fin 24,
-        (if r.val < 12 then
-          ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 24 then (1 : ZMod 73) else 0) -
-           (if i.val + j.val = r.val + 36 then (1 : ZMod 73) else 0))
-        else
-          ((if i.val + j.val = r.val then (1 : ZMod 73) else 0) +
-           (if i.val + j.val = r.val + 12 then (1 : ZMod 73) else 0))) *
-        (5 : ZMod 73) ^ r.val) = (5 : ZMod 73) ^ i.val * (5 : ZMod 73) ^ j.val := by
-    intro i j
-    have h24 : (5 : ZMod 73) ^ 24 = (5 : ZMod 73) ^ 12 - 1 := by decide
-    have h36 : (5 : ZMod 73) ^ 36 = -1 := by decide
-    have hsum_single : ∀ (m : ℕ), m < 47 →
+    rw [← Finset.mul_sum]
+    congr 1
+    have hpow : ∀ t : Fin 47,
         (∑ r : Fin 24,
           (if r.val < 12 then
-            ((if m = r.val then (1 : ZMod 73) else 0) -
-             (if m = r.val + 24 then (1 : ZMod 73) else 0) -
-             (if m = r.val + 36 then (1 : ZMod 73) else 0))
+            ((if t.val = r.val then (1 : ZMod 73) else 0) -
+             (if t.val = r.val + 24 then (1 : ZMod 73) else 0) -
+             (if t.val = r.val + 36 then (1 : ZMod 73) else 0))
           else
-            ((if m = r.val then (1 : ZMod 73) else 0) +
-             (if m = r.val + 12 then (1 : ZMod 73) else 0))) *
-          (5 : ZMod 73) ^ r.val) = (5 : ZMod 73) ^ m := by
-      intro m hm
-      have hm_fin : ∀ t : Fin 47,
-          (∑ r : Fin 24,
-            (if r.val < 12 then
-              ((if t.val = r.val then (1 : ZMod 73) else 0) -
-               (if t.val = r.val + 24 then (1 : ZMod 73) else 0) -
-               (if t.val = r.val + 36 then (1 : ZMod 73) else 0))
-            else
-              ((if t.val = r.val then (1 : ZMod 73) else 0) +
-               (if t.val = r.val + 12 then (1 : ZMod 73) else 0))) *
-            (5 : ZMod 73) ^ r.val) = (5 : ZMod 73) ^ t.val := by
-        decide
-      exact hm_fin ⟨m, hm⟩
-    have hij : i.val + j.val < 47 := by omega
-    rw [hsum_single (i.val + j.val) hij, pow_add]
-  simp_rw [hpow, Finset.sum_mul, Finset.mul_sum]
+            ((if t.val = r.val then (1 : ZMod 73) else 0) +
+             (if t.val = r.val + 12 then (1 : ZMod 73) else 0))) *
+          (5 : ZMod 73) ^ r.val) = (5 : ZMod 73) ^ t.val := by
+      decide
+    have hlt : i.val + j.val < 47 := by omega
+    simpa [pow_add] using hpow ⟨i.val + j.val, hlt⟩
+  simp_rw [hswap, Finset.sum_mul, Finset.mul_sum]
   refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => by ring
 
 /-- Helper: `ev19 (z9Scale s z9One) = s`. -/
 -- [helper]
 private theorem ev19_scale_one (s : ℤ) : ev19 (z9Scale s z9One) = (s : ZMod 19) := by
-  unfold ev19 z9Scale z9One
+  unfold ev19
+  have hget : ∀ k : Fin 6, z9Get (z9Scale s z9One) k.val = if k.val = 0 then s else 0 := by
+    intro k
+    unfold z9Get z9Scale z9One z9OfFn
+    rw [getD_map_range _ k.val k.isLt, getD_map_range _ k.val k.isLt]
+    split_ifs <;> ring
+  simp_rw [hget]
   rw [Finset.sum_eq_single ⟨0, by decide⟩]
   · simp
   · intro k _ hk
@@ -1023,7 +998,13 @@ private theorem ev19_scale_one (s : ℤ) : ev19 (z9Scale s z9One) = (s : ZMod 19
 /-- Helper: `ev37 (z36Scale s z36One) = s`. -/
 -- [helper]
 private theorem ev37_scale_one (s : ℤ) : ev37 (z36Scale s z36One) = (s : ZMod 37) := by
-  unfold ev37 z36Scale z36One
+  unfold ev37
+  have hget : ∀ k : Fin 12, z36Get (z36Scale s z36One) k.val = if k.val = 0 then s else 0 := by
+    intro k
+    unfold z36Get z36Scale z36One z36OfFn
+    rw [getD_map_range _ k.val k.isLt, getD_map_range _ k.val k.isLt]
+    split_ifs <;> ring
+  simp_rw [hget]
   rw [Finset.sum_eq_single ⟨0, by decide⟩]
   · simp
   · intro k _ hk
@@ -1034,7 +1015,13 @@ private theorem ev37_scale_one (s : ℤ) : ev37 (z36Scale s z36One) = (s : ZMod 
 /-- Helper: `ev73 (z72Scale s z72One) = s`. -/
 -- [helper]
 private theorem ev73_scale_one (s : ℤ) : ev73 (z72Scale s z72One) = (s : ZMod 73) := by
-  unfold ev73 z72Scale z72One
+  unfold ev73
+  have hget : ∀ k : Fin 24, z72Get (z72Scale s z72One) k.val = if k.val = 0 then s else 0 := by
+    intro k
+    unfold z72Get z72Scale z72One z72OfFn
+    rw [getD_map_range _ k.val k.isLt, getD_map_range _ k.val k.isLt]
+    split_ifs <;> ring
+  simp_rw [hget]
   rw [Finset.sum_eq_single ⟨0, by decide⟩]
   · simp
   · intro k _ hk
