@@ -273,7 +273,7 @@ export function verifyToric4DMetacheckDecouplingTs(
   ]
   const step = (c: readonly [number, number, number, number], d: number): [number, number, number, number] => {
     const out: [number, number, number, number] = [c[0], c[1], c[2], c[3]]
-    out[d] = (out[d] + 1) % L
+    out[d] = (out[d]! + 1) % L
     return out
   }
   const pairIdx = (a: number, b: number): number =>
@@ -539,7 +539,8 @@ export function validateStimTextTs(
         ez[q] = 0
       }
       if (!injected && opts.injectNoiselessXFlipQubit !== undefined) {
-        ex[opts.injectNoiselessXFlipQubit] ^= 1
+        const qFlip = opts.injectNoiselessXFlipQubit
+        ex[qFlip] = (ex[qFlip] ?? 0) ^ 1
         injected = true
       }
     } else if (op === 'H') {
@@ -571,8 +572,8 @@ export function validateStimTextTs(
         }
         used.add(c)
         used.add(t)
-        ex[t] ^= ex[c]!
-        ez[c] ^= ez[t]!
+        ex[t] = (ex[t] ?? 0) ^ (ex[c] ?? 0)
+        ez[c] = (ez[c] ?? 0) ^ (ez[t] ?? 0)
       }
     } else if (op === 'M' || op === 'MR') {
       for (const tok of targets) {
