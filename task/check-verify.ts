@@ -378,6 +378,11 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/d4-hurwitz-o4-wave-lorentz.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-hawking-page-modular-scaling.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/measurement-tradeoff-glennie.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/d4-edge-bosonization-unified-ring.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/quantum-contextuality-born-gpt.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/spectral-triple-uniqueness-riccati.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/fci-anyons-gamow-spectral-radius.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/upstream-lgt-os-haldane-polyakov.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

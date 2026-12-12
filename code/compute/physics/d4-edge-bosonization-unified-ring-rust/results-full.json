@@ -1,0 +1,141 @@
+{
+  "mode": "full",
+  "module": "d4-edge-bosonization-unified-ring",
+  "pillar1_polytope_incidence_homology": {
+    "all_triangles_shared_by_two_cells": true,
+    "betti_euler_sum": 0,
+    "d1_d2_mod2_nonzero_entries": 0,
+    "d2_d3_mod2_nonzero_entries": 0,
+    "edge_count": 96,
+    "euler_characteristic": 0,
+    "gf2_rank_d1": 23,
+    "gf2_rank_d2": 73,
+    "gf2_rank_d3": 23,
+    "matches_s3_z2_homology": true,
+    "max_vertex_degree": 8,
+    "min_vertex_degree": 8,
+    "octahedral_cell_count": 24,
+    "triangle_count": 96,
+    "uniform_cell_edges": 12,
+    "uniform_cell_triangles": 8,
+    "uniform_cell_vertices": 6,
+    "vertex_count": 24,
+    "z2_betti_numbers": [
+      1,
+      0,
+      0,
+      1
+    ]
+  },
+  "pillar2_ckr_edge_bosonization": {
+    "all_24_octahedral_flux_products_identity": true,
+    "b_f_commutes_all_u_e": true,
+    "b_f_commutes_all_v_v": true,
+    "b_f_involutions_passed": 96,
+    "b_f_mutually_commute_all_pairs": true,
+    "full_24cell_edge_qubits": 96,
+    "matches_24_vertex_even_fock_dim": true,
+    "octahedral_dynamical_boson_exchange_overlap": 1.0,
+    "octahedral_dynamical_fermion_exchange_overlap": -0.9999999999999999,
+    "octahedral_exchange_trajectory_occupancies": [
+      [
+        2,
+        3
+      ],
+      [
+        0,
+        3
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        0,
+        4
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        0,
+        2
+      ],
+      [
+        2,
+        3
+      ]
+    ],
+    "octahedral_flux_products_passed": 24,
+    "octahedral_hilbert_dim": 4096,
+    "octahedral_matches_6_vertex_even_fock_32": true,
+    "octahedral_max_step_flux_violation": 1.1102230246251565e-16,
+    "octahedral_physical_subspace_dim": 32,
+    "physical_fock_log2_dim": 23,
+    "plaquette_bosonic_plus_one_passed": 96,
+    "plaquette_reversed_path_minus_one_passed": 96,
+    "stabilizer_gf2_rank": 73,
+    "t_junction_bosonic_plus_one_passed": 24,
+    "t_junction_fermionic_minus_one_passed": 24,
+    "t_junction_vertices_tested": 24,
+    "u_e_involutions_passed": 96,
+    "u_e_max_pauli_weight": 9,
+    "u_u_disjoint_commuting_pairs": 7776,
+    "u_u_disjoint_exact": true,
+    "u_v_commutation_exact": true,
+    "u_v_incident_anticommuting_pairs": 192,
+    "u_v_nonincident_commuting_pairs": 2112,
+    "v_v_global_parity_product_is_identity": true,
+    "v_v_involutions_passed": 24
+  },
+  "pillar3_unified_cyclotomic_ring_72": {
+    "d4_self_dual_q_exact_orthogonal": true,
+    "hurwitz_2t_all_det_one": true,
+    "hurwitz_2t_all_exact_unitary": true,
+    "hurwitz_2t_closure_products_verified": 576,
+    "hurwitz_2t_count": 24,
+    "hurwitz_2t_max_float_drift": 6.123233995736766e-17,
+    "hurwitz_2t_rho2_neg1_is_neg_eye": true,
+    "hurwitz_2t_spinor_g3_neg_eye_g6_eye": true,
+    "imag_i_sq_minus_one": true,
+    "lcm_9_8": 72,
+    "lps_s5_embeddable_in_z_zeta72_inv6": false,
+    "lps_s5_f64_max_unitarity_err": 1.1102230246251565e-16,
+    "lps_s5_generator_count": 6,
+    "lps_s5_required_conductor": 360,
+    "lps_s5_required_totient": 96,
+    "minimal_conductor": 72,
+    "mod19_z9_lacks_i_and_sqrt2": true,
+    "mod37_z36_lacks_sqrt2": true,
+    "mod73_z72_lacks_sqrt5": true,
+    "o41_boost_exact_minkowski_preserved": true,
+    "o41_boost_max_coeff_bits": 30,
+    "o41_boost_max_float_drift": 0.0,
+    "o41_boost_powers_all_exact": true,
+    "o41_boost_powers_verified": 12,
+    "o41_rotated_d4_boost_exact_minkowski_preserved": true,
+    "omega_relation_zero": true,
+    "sqrt2_sq_two_and_real": true,
+    "sqrt3_sq_three_and_real": true,
+    "totient_phi_72": 24,
+    "u0_half_coin_exact_unitary": true,
+    "u0_iterated_exact_unitary": true,
+    "u0_iterated_steps": 36,
+    "u0_m3_qutrit_exact_unitary": true,
+    "u0_max_float_unitarity_drift": 0.0,
+    "u0_zeta9_phased_m3_exact_unitary": true,
+    "zeta72_exact_order_72": true,
+    "zeta72_phi72_relation_zero": true,
+    "zeta9_phi9_relation_zero": true
+  },
+  "tier_c_boundary": {
+    "full_interacting_3p1d_fermion_continuum_proved": false,
+    "lps_s5_contained_in_z_zeta72_inv6": false,
+    "minimal_conductor_72_unifies_z9_hurwitz_2t_and_o41_sqrt2": true,
+    "spontaneous_4d_confining_self_carriers_proved": false,
+    "unified_dynamical_rule_u_unified_proved": false
+  },
+  "wall_ms": 10.622665999999999
+}
+
