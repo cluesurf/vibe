@@ -1,0 +1,826 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>D4 3D Zero-Snapshot Reversible FDTD WebGPU Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --emerald: #10b981;
+      --violet: #8b5cf6;
+      --blue: #3b82f6;
+      --rose: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-emerald { border-color: #10b981; color: #34d399; }
+    .badge-violet { border-color: #8b5cf6; color: #c4b5fd; }
+    .badge-blue { border-color: #3b82f6; color: #93c5fd; }
+    .badge-rose { border-color: #f43f5e; color: #fda4af; }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+      padding: 12px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    button {
+      padding: 7px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-emerald { background: #065f46; border-color: #10b981; color: #ecfdf5; }
+    button.active-violet { background: #4c1d95; border-color: #8b5cf6; color: #f5f3ff; }
+    button.active-blue { background: #1e3a8a; border-color: #3b82f6; color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: #f43f5e; color: #fff1f2; }
+
+    .slider-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      margin-left: auto;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .slider-wrap input[type="range"] {
+      width: 130px;
+      accent-color: #8b5cf6;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 820px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .card-title {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .card-meta {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    canvas {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      display: block;
+      background: #09090b;
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      image-rendering: pixelated;
+      cursor: crosshair;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 820px) {
+      .metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .metric-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .banner {
+      padding: 10px 14px;
+      border-radius: 4px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      color: #d4d4d8;
+    }
+    .banner-ok { border-color: #10b981; color: #34d399; }
+    .banner-note { border-color: #3b82f6; color: #93c5fd; }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>3D D&#8324; Zero-Snapshot Reversible FDTD Lab</h1>
+        <p class="sub">Side-by-side 3D 18-neighbor D&#8324; vs 6-neighbor Z&#179; exact integer lifting-Verlet with heterogeneous layers and bit-exact rewind</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-blue" id="backendBadge">Backend: CPU Exact Fallback</span>
+        <span class="badge badge-emerald" id="snapshotsBadge">Snapshots: 0 bytes</span>
+        <span class="badge badge-violet" id="gridBadge">Volume: 32x32x32</span>
+      </div>
+    </header>
+
+    <div class="controls">
+      <button id="btnPlayPause" class="active-emerald">Run</button>
+      <button id="btnRewindToggle">Mode: Forward (+1)</button>
+      <button id="btnStepFwd">Step +16</button>
+      <button id="btnRewindZero">Rewind to Tick 0</button>
+      <button id="btnLayerToggle">Media: Homogeneous</button>
+      <button id="btnReset">Reset Pulse</button>
+      <label class="slider-wrap">
+        Z-Slice <span id="sliceLabel">16</span>/31
+        <input id="sliceSlider" type="range" min="0" max="31" value="16" />
+      </label>
+    </div>
+
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">D&#8324; 3D 18-Neighbor Isotropic Lifting-Verlet</span>
+          <span class="card-meta">2*axial + 1*face - 24*c | O(k&#8308;a&#8308;)</span>
+        </div>
+        <canvas id="canvasD4" width="320" height="320"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-head">
+          <span class="card-title">Cubic Z&#179; 3D 6-Neighbor FDTD</span>
+          <span class="card-meta">1*axial - 6*c | O(k&#178;a&#178;)</span>
+        </div>
+        <canvas id="canvasZ3" width="320" height="320"></canvas>
+      </div>
+    </div>
+
+    <div class="metrics">
+      <div class="metric">
+        <span class="metric-label">Tick / Direction</span>
+        <span class="metric-val" id="tickVal">0 (FWD)</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">D&#8324; Initial FNV-1a</span>
+        <span class="metric-val" id="hashInitD4">0000000000000000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">D&#8324; Live FNV-1a</span>
+        <span class="metric-val" id="hashLiveD4">0000000000000000</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Rewind Bit Errors</span>
+        <span class="metric-val" id="bitErrorsD4">0 bit errors</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">D&#8324; 3D Anisotropy</span>
+        <span class="metric-val" id="anisoD4">0.00%</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Z&#179; 3D Anisotropy</span>
+        <span class="metric-val" id="anisoZ3">0.00%</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Isotropy Gain (Z&#179;/D&#8324;)</span>
+        <span class="metric-val" id="anisoRatio">1.0x</span>
+      </div>
+      <div class="metric">
+        <span class="metric-label">Velocity Contrast</span>
+        <span class="metric-val" id="mediaStatus">Uniform c&#178;=48/256</span>
+      </div>
+    </div>
+
+    <div class="banner banner-ok" id="verifyBanner">
+      Ready. Click either 3D slice canvas to drop a pulse, toggle 2-layer heterogeneous velocity media, or rewind with 0 snapshots stored.
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // =========================================================================
+      // EMBEDDED 3D WEBGPU WGSL COMPUTE SHADERS (D4 18-NBR & Z3 6-NBR LIFTING)
+      // =========================================================================
+      const WGSL_3D_LIFTING_SHADER = [
+        'struct Lift3DParams {',
+        '  nx: u32,',
+        '  ny: u32,',
+        '  nz: u32,',
+        '  stencil_mode: u32,',
+        '  scale_den: i32,',
+        '  pad0: u32,',
+        '  pad1: u32,',
+        '  pad2: u32,',
+        '};',
+        '@group(0) @binding(0) var<uniform> params: Lift3DParams;',
+        '@group(0) @binding(1) var<storage, read_write> q_buf: array<i32>;',
+        '@group(0) @binding(2) var<storage, read_write> p_buf: array<i32>;',
+        '@group(0) @binding(3) var<storage, read> c2_buf: array<i32>;',
+        '',
+        'fn idx3(x: u32, y: u32, z: u32, ny: u32, nz: u32) -> u32 {',
+        '  return (x * ny + y) * nz + z;',
+        '}',
+        '',
+        'fn force_3d_i32(x: u32, y: u32, z: u32) -> i32 {',
+        '  let nx = params.nx;',
+        '  let ny = params.ny;',
+        '  let nz = params.nz;',
+        '  let xm = (x + nx - 1u) % nx;',
+        '  let xp = (x + 1u) % nx;',
+        '  let ym = (y + ny - 1u) % ny;',
+        '  let yp = (y + 1u) % ny;',
+        '  let zm = (z + nz - 1u) % nz;',
+        '  let zp = (z + 1u) % nz;',
+        '  let i = idx3(x, y, z, ny, nz);',
+        '  let c = q_buf[i];',
+        '  let axial = q_buf[idx3(xm, y, z, ny, nz)] + q_buf[idx3(xp, y, z, ny, nz)]',
+        '            + q_buf[idx3(x, ym, z, ny, nz)] + q_buf[idx3(x, yp, z, ny, nz)]',
+        '            + q_buf[idx3(x, y, zm, ny, nz)] + q_buf[idx3(x, y, zp, ny, nz)];',
+        '  if (params.stencil_mode == 0u) {',
+        '    let fxy = q_buf[idx3(xm, ym, z, ny, nz)] + q_buf[idx3(xm, yp, z, ny, nz)]',
+        '            + q_buf[idx3(xp, ym, z, ny, nz)] + q_buf[idx3(xp, yp, z, ny, nz)];',
+        '    let fxz = q_buf[idx3(xm, y, zm, ny, nz)] + q_buf[idx3(xm, y, zp, ny, nz)]',
+        '            + q_buf[idx3(xp, y, zm, ny, nz)] + q_buf[idx3(xp, y, zp, ny, nz)];',
+        '    let fyz = q_buf[idx3(x, ym, zm, ny, nz)] + q_buf[idx3(x, ym, zp, ny, nz)]',
+        '            + q_buf[idx3(x, yp, zm, ny, nz)] + q_buf[idx3(x, yp, zp, ny, nz)];',
+        '    let lap_d4 = 2 * axial + (fxy + fxz + fyz) - 24 * c;',
+        '    return (c2_buf[i] * lap_d4) / (6 * params.scale_den);',
+        '  }',
+        '  let lap_z3 = axial - 6 * c;',
+        '  return (c2_buf[i] * lap_z3) / params.scale_den;',
+        '}',
+        '',
+        '@compute @workgroup_size(4, 4, 4)',
+        'fn step_forward_p(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  if (gid.x >= params.nx || gid.y >= params.ny || gid.z >= params.nz) { return; }',
+        '  let i = idx3(gid.x, gid.y, gid.z, params.ny, params.nz);',
+        '  p_buf[i] = p_buf[i] + force_3d_i32(gid.x, gid.y, gid.z);',
+        '}',
+        '',
+        '@compute @workgroup_size(4, 4, 4)',
+        'fn step_forward_q(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  if (gid.x >= params.nx || gid.y >= params.ny || gid.z >= params.nz) { return; }',
+        '  let i = idx3(gid.x, gid.y, gid.z, params.ny, params.nz);',
+        '  q_buf[i] = q_buf[i] + p_buf[i];',
+        '}',
+        '',
+        '@compute @workgroup_size(4, 4, 4)',
+        'fn step_backward_q(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  if (gid.x >= params.nx || gid.y >= params.ny || gid.z >= params.nz) { return; }',
+        '  let i = idx3(gid.x, gid.y, gid.z, params.ny, params.nz);',
+        '  q_buf[i] = q_buf[i] - p_buf[i];',
+        '}',
+        '',
+        '@compute @workgroup_size(4, 4, 4)',
+        'fn step_backward_p(@builtin(global_invocation_id) gid: vec3<u32>) {',
+        '  if (gid.x >= params.nx || gid.y >= params.ny || gid.z >= params.nz) { return; }',
+        '  let i = idx3(gid.x, gid.y, gid.z, params.ny, params.nz);',
+        '  p_buf[i] = p_buf[i] - force_3d_i32(gid.x, gid.y, gid.z);',
+        '}',
+      ].join('\n');
+
+      const SIDE = 32;
+      const N_SITES = SIDE * SIDE * SIDE;
+      const SCALE_DEN = 256;
+      const PULSE_AMP = 65536;
+      const FNV_OFFSET = 0xcbf29ce484222325n;
+      const FNV_PRIME = 0x100000001b3n;
+      const MASK64 = 0xffffffffffffffffn;
+
+      function idx3(x, y, z) {
+        return (x * SIDE + y) * SIDE + z;
+      }
+
+      function wrappedDelta(coord, center, side) {
+        let d = coord - center;
+        const half = side >> 1;
+        if (d > half) d -= side;
+        if (d <= -half) d += side;
+        return d;
+      }
+
+      function fnv1a64Pair(q, p) {
+        let h = FNV_OFFSET;
+        for (let pass = 0; pass < 2; pass++) {
+          const arr = pass === 0 ? q : p;
+          for (let i = 0; i < arr.length; i++) {
+            let v = BigInt.asUintN(64, BigInt(arr[i]));
+            for (let b = 0; b < 8; b++) {
+              h ^= (v >> BigInt(b * 8)) & 0xffn;
+              h = (h * FNV_PRIME) & MASK64;
+            }
+          }
+        }
+        return h.toString(16).padStart(16, '0');
+      }
+
+      function createEngine(isD4) {
+        return {
+          isD4,
+          q: new Int32Array(N_SITES),
+          p: new Int32Array(N_SITES),
+          f: new Int32Array(N_SITES),
+          c2: new Int32Array(N_SITES),
+        };
+      }
+
+      function applyMediaProfile(eng, layered) {
+        const zIf = SIDE >> 1;
+        const cx = SIDE >> 1;
+        const cy = SIDE >> 1;
+        const cz = (SIDE >> 1) - 4;
+        for (let x = 0; x < SIDE; x++) {
+          for (let y = 0; y < SIDE; y++) {
+            for (let z = 0; z < SIDE; z++) {
+              let v = 48;
+              if (layered) {
+                v = z < zIf ? 40 : 68;
+                const dx = x - cx;
+                const dy = y - cy;
+                const dz = z - cz;
+                if (dx * dx + dy * dy + dz * dz <= 4) {
+                  v = 76;
+                }
+              }
+              eng.c2[idx3(x, y, z)] = v;
+            }
+          }
+        }
+      }
+
+      function seedCenterPulse(eng) {
+        eng.q.fill(0);
+        eng.p.fill(0);
+        const c = SIDE >> 1;
+        const radSq = 12;
+        const denom = radSq * radSq * radSq;
+        for (let x = 0; x < SIDE; x++) {
+          const dx = wrappedDelta(x, c, SIDE);
+          for (let y = 0; y < SIDE; y++) {
+            const dy = wrappedDelta(y, c, SIDE);
+            for (let z = 0; z < SIDE; z++) {
+              const dz = wrappedDelta(z, c, SIDE);
+              const r2 = dx * dx + dy * dy + dz * dz;
+              if (r2 < radSq) {
+                const rem = radSq - r2;
+                eng.q[idx3(x, y, z)] = Math.trunc((PULSE_AMP * rem * rem * rem) / denom);
+              }
+            }
+          }
+        }
+      }
+
+      function computeForceCpu(eng) {
+        const q = eng.q;
+        const f = eng.f;
+        const c2 = eng.c2;
+        const isD4 = eng.isD4;
+        const den = isD4 ? 6 * SCALE_DEN : SCALE_DEN;
+        for (let x = 0; x < SIDE; x++) {
+          const xm = x === 0 ? SIDE - 1 : x - 1;
+          const xp = x === SIDE - 1 ? 0 : x + 1;
+          for (let y = 0; y < SIDE; y++) {
+            const ym = y === 0 ? SIDE - 1 : y - 1;
+            const yp = y === SIDE - 1 ? 0 : y + 1;
+            for (let z = 0; z < SIDE; z++) {
+              const zm = z === 0 ? SIDE - 1 : z - 1;
+              const zp = z === SIDE - 1 ? 0 : z + 1;
+              const i = idx3(x, y, z);
+              const c0 = q[i];
+              const axial =
+                q[idx3(xm, y, z)] + q[idx3(xp, y, z)] +
+                q[idx3(x, ym, z)] + q[idx3(x, yp, z)] +
+                q[idx3(x, y, zm)] + q[idx3(x, y, zp)];
+              let lap = 0;
+              if (isD4) {
+                const fxy =
+                  q[idx3(xm, ym, z)] + q[idx3(xm, yp, z)] +
+                  q[idx3(xp, ym, z)] + q[idx3(xp, yp, z)];
+                const fxz =
+                  q[idx3(xm, y, zm)] + q[idx3(xm, y, zp)] +
+                  q[idx3(xp, y, zm)] + q[idx3(xp, y, zp)];
+                const fyz =
+                  q[idx3(x, ym, zm)] + q[idx3(x, ym, zp)] +
+                  q[idx3(x, yp, zm)] + q[idx3(x, yp, zp)];
+                lap = 2 * axial + (fxy + fxz + fyz) - 24 * c0;
+              } else {
+                lap = axial - 6 * c0;
+              }
+              f[i] = Math.trunc((c2[i] * lap) / den);
+            }
+          }
+        }
+      }
+
+      function stepForwardCpu(eng) {
+        computeForceCpu(eng);
+        for (let i = 0; i < N_SITES; i++) {
+          const pn = (eng.p[i] + eng.f[i]) | 0;
+          eng.p[i] = pn;
+          eng.q[i] = (eng.q[i] + pn) | 0;
+        }
+      }
+
+      function stepBackwardCpu(eng) {
+        for (let i = 0; i < N_SITES; i++) {
+          eng.q[i] = (eng.q[i] - eng.p[i]) | 0;
+        }
+        computeForceCpu(eng);
+        for (let i = 0; i < N_SITES; i++) {
+          eng.p[i] = (eng.p[i] - eng.f[i]) | 0;
+        }
+      }
+
+      function applyPulseAt(eng, cx, cy, cz, sign) {
+        const amp = sign * 32768;
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = (cx + dx + SIDE) % SIDE;
+          for (let dy = -1; dy <= 1; dy++) {
+            const y = (cy + dy + SIDE) % SIDE;
+            for (let dz = -1; dz <= 1; dz++) {
+              const z = (cz + dz + SIDE) % SIDE;
+              const d2 = dx * dx + dy * dy + dz * dz;
+              if (d2 <= 2) {
+                const w = d2 === 0 ? amp : d2 === 1 ? Math.trunc(amp / 2) : Math.trunc(amp / 4);
+                const i = idx3(x, y, z);
+                eng.p[i] = (eng.p[i] + w) | 0;
+              }
+            }
+          }
+        }
+      }
+
+      // State
+      const d4 = createEngine(true);
+      const z3 = createEngine(false);
+      let q0D4 = new Int32Array(N_SITES);
+      let p0D4 = new Int32Array(N_SITES);
+      let initHashD4 = '';
+      let tick = 0;
+      let running = false;
+      let rewindMode = false;
+      let layeredMedia = false;
+      let sliceZ = 16;
+      const impulseLog = [];
+
+      // Optional WebGPU accelerator handle (validated asynchronously if available)
+      let gpuState = null;
+
+      // DOM refs
+      const backendBadge = document.getElementById('backendBadge');
+      const btnPlayPause = document.getElementById('btnPlayPause');
+      const btnRewindToggle = document.getElementById('btnRewindToggle');
+      const btnStepFwd = document.getElementById('btnStepFwd');
+      const btnRewindZero = document.getElementById('btnRewindZero');
+      const btnLayerToggle = document.getElementById('btnLayerToggle');
+      const btnReset = document.getElementById('btnReset');
+      const sliceSlider = document.getElementById('sliceSlider');
+      const sliceLabel = document.getElementById('sliceLabel');
+      const canvasD4 = document.getElementById('canvasD4');
+      const canvasZ3 = document.getElementById('canvasZ3');
+      const tickVal = document.getElementById('tickVal');
+      const hashInitD4El = document.getElementById('hashInitD4');
+      const hashLiveD4El = document.getElementById('hashLiveD4');
+      const bitErrorsD4El = document.getElementById('bitErrorsD4');
+      const anisoD4El = document.getElementById('anisoD4');
+      const anisoZ3El = document.getElementById('anisoZ3');
+      const anisoRatioEl = document.getElementById('anisoRatio');
+      const mediaStatusEl = document.getElementById('mediaStatus');
+      const verifyBanner = document.getElementById('verifyBanner');
+
+      function measureAnisotropy(eng) {
+        const c = SIDE >> 1;
+        // Equal-radius 3D pair r = 6: (6,0,0) vs (4,4,2) since 36 = 16+16+4
+        const a = eng.q[idx3((c + 6) % SIDE, c, c)];
+        const b = eng.q[idx3((c + 4) % SIDE, (c + 4) % SIDE, (c + 2) % SIDE)];
+        let mx = 1;
+        for (let i = 0; i < N_SITES; i++) {
+          const av = Math.abs(eng.q[i]);
+          if (av > mx) mx = av;
+        }
+        return Math.abs(a - b) / mx;
+      }
+
+      function countBitErrorsD4() {
+        let errs = 0;
+        for (let i = 0; i < N_SITES; i++) {
+          if (d4.q[i] !== q0D4[i]) errs++;
+          if (d4.p[i] !== p0D4[i]) errs++;
+        }
+        return errs;
+      }
+
+      function renderSlice(canvas, eng, accentPos, accentNeg) {
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const w = canvas.width;
+        const h = canvas.height;
+        const cellW = w / SIDE;
+        const cellH = h / SIDE;
+        ctx.fillStyle = '#09090b';
+        ctx.fillRect(0, 0, w, h);
+
+        let maxAbs = 1;
+        for (let x = 0; x < SIDE; x++) {
+          for (let y = 0; y < SIDE; y++) {
+            const v = Math.abs(eng.q[idx3(x, y, sliceZ)]);
+            if (v > maxAbs) maxAbs = v;
+          }
+        }
+        const scale = Math.max(maxAbs, 2048);
+
+        for (let x = 0; x < SIDE; x++) {
+          for (let y = 0; y < SIDE; y++) {
+            const i = idx3(x, y, sliceZ);
+            const v = eng.q[i] / scale;
+            if (Math.abs(v) < 0.015) {
+              if (layeredMedia && eng.c2[i] >= 68) {
+                ctx.fillStyle = eng.c2[i] >= 76 ? '#27272a' : '#18181b';
+                ctx.fillRect(x * cellW, y * cellH, cellW, cellH);
+              }
+              continue;
+            }
+            const mag = Math.min(1, Math.abs(v));
+            if (v > 0) {
+              ctx.fillStyle = mag > 0.55 ? accentPos[0] : mag > 0.22 ? accentPos[1] : accentPos[2];
+            } else {
+              ctx.fillStyle = mag > 0.55 ? accentNeg[0] : mag > 0.22 ? accentNeg[1] : accentNeg[2];
+            }
+            ctx.fillRect(x * cellW, y * cellH, cellW, cellH);
+          }
+        }
+      }
+
+      function updateReadouts() {
+        const liveHash = fnv1a64Pair(d4.q, d4.p);
+        tickVal.textContent = tick + (rewindMode ? ' (REW)' : ' (FWD)');
+        hashInitD4El.textContent = initHashD4;
+        hashLiveD4El.textContent = liveHash;
+        if (tick === 0) {
+          const errs = countBitErrorsD4();
+          bitErrorsD4El.textContent = errs + ' bit errors';
+          if (errs === 0 && liveHash === initHashD4) {
+            verifyBanner.textContent = 'EXACT BIT-FOR-BIT MATCH at tick 0 | 0 snapshots stored | FNV-1a=' + liveHash;
+            verifyBanner.className = 'banner banner-ok';
+          }
+        } else {
+          bitErrorsD4El.textContent = 'active (tick ' + tick + ')';
+        }
+
+        const aD4 = measureAnisotropy(d4);
+        const aZ3 = measureAnisotropy(z3);
+        anisoD4El.textContent = (aD4 * 100).toFixed(3) + '%';
+        anisoZ3El.textContent = (aZ3 * 100).toFixed(3) + '%';
+        anisoRatioEl.textContent = aD4 > 1e-9 ? (aZ3 / aD4).toFixed(1) + 'x' : 'exact';
+        mediaStatusEl.textContent = layeredMedia ? '2-Layer 40/68 + Scatter 76' : 'Uniform c2=48/256';
+
+        renderSlice(canvasD4, d4, ['#10b981', '#059669', '#065f46'], ['#8b5cf6', '#7c3aed', '#4c1d95']);
+        renderSlice(canvasZ3, z3, ['#3b82f6', '#2563eb', '#1e3a8a'], ['#f43f5e', '#e11d48', '#881337']);
+      }
+
+      function advanceOneTick() {
+        for (let k = 0; k < impulseLog.length; k++) {
+          const ev = impulseLog[k];
+          if (ev.tick === tick && !ev.applied) {
+            applyPulseAt(d4, ev.x, ev.y, ev.z, 1);
+            applyPulseAt(z3, ev.x, ev.y, ev.z, 1);
+            ev.applied = true;
+          }
+        }
+        stepForwardCpu(d4);
+        stepForwardCpu(z3);
+        tick += 1;
+      }
+
+      function rewindOneTick() {
+        if (tick <= 0) return;
+        stepBackwardCpu(d4);
+        stepBackwardCpu(z3);
+        tick -= 1;
+        for (let k = impulseLog.length - 1; k >= 0; k--) {
+          const ev = impulseLog[k];
+          if (ev.tick === tick && ev.applied) {
+            applyPulseAt(d4, ev.x, ev.y, ev.z, -1);
+            applyPulseAt(z3, ev.x, ev.y, ev.z, -1);
+            ev.applied = false;
+          }
+        }
+      }
+
+      function resetAll() {
+        applyMediaProfile(d4, layeredMedia);
+        applyMediaProfile(z3, layeredMedia);
+        seedCenterPulse(d4);
+        seedCenterPulse(z3);
+        q0D4 = new Int32Array(d4.q);
+        p0D4 = new Int32Array(d4.p);
+        initHashD4 = fnv1a64Pair(d4.q, d4.p);
+        tick = 0;
+        impulseLog.length = 0;
+        verifyBanner.textContent = 'Reset 32x32x32 3D volume | initial FNV-1a=' + initHashD4 + ' | 0 snapshots stored';
+        verifyBanner.className = 'banner banner-note';
+        updateReadouts();
+      }
+
+      async function initWebGpuIfAvailable() {
+        if (typeof navigator === 'undefined' || !navigator.gpu) return;
+        try {
+          const adapter = await navigator.gpu.requestAdapter();
+          if (!adapter) return;
+          const device = await adapter.requestDevice();
+          const shaderModule = device.createShaderModule({ code: WGSL_3D_LIFTING_SHADER });
+          const info = await shaderModule.getCompilationInfo();
+          const hasError = info.messages.some((m) => m.type === 'error');
+          if (hasError) return;
+          gpuState = { device, shaderModule };
+          backendBadge.textContent = 'Backend: CPU Exact (3D WGSL Compiled)';
+          backendBadge.className = 'badge badge-emerald';
+        } catch (_err) {
+          // Graceful CPU exact fallback remains active
+        }
+      }
+
+      btnPlayPause.addEventListener('click', function () {
+        running = !running;
+        btnPlayPause.textContent = running ? 'Pause' : 'Run';
+        btnPlayPause.className = running ? 'active-rose' : 'active-emerald';
+      });
+
+      btnRewindToggle.addEventListener('click', function () {
+        rewindMode = !rewindMode;
+        btnRewindToggle.textContent = rewindMode ? 'Mode: Rewind (-1)' : 'Mode: Forward (+1)';
+        btnRewindToggle.className = rewindMode ? 'active-violet' : '';
+        updateReadouts();
+      });
+
+      btnStepFwd.addEventListener('click', function () {
+        for (let s = 0; s < 16; s++) {
+          if (rewindMode) rewindOneTick();
+          else advanceOneTick();
+        }
+        updateReadouts();
+      });
+
+      btnRewindZero.addEventListener('click', function () {
+        while (tick > 0) {
+          rewindOneTick();
+        }
+        updateReadouts();
+      });
+
+      btnLayerToggle.addEventListener('click', function () {
+        layeredMedia = !layeredMedia;
+        btnLayerToggle.textContent = layeredMedia ? 'Media: 2-Layer + Scatterer' : 'Media: Homogeneous';
+        btnLayerToggle.className = layeredMedia ? 'active-blue' : '';
+        resetAll();
+      });
+
+      btnReset.addEventListener('click', function () {
+        resetAll();
+      });
+
+      sliceSlider.addEventListener('input', function () {
+        sliceZ = Math.max(0, Math.min(SIDE - 1, Number(sliceSlider.value) || 0));
+        sliceLabel.textContent = String(sliceZ);
+        updateReadouts();
+      });
+
+      function onCanvasClick(evt) {
+        const rect = evt.currentTarget.getBoundingClientRect();
+        const fx = (evt.clientX - rect.left) / Math.max(1, rect.width);
+        const fy = (evt.clientY - rect.top) / Math.max(1, rect.height);
+        const gx = Math.max(0, Math.min(SIDE - 1, Math.floor(fx * SIDE)));
+        const gy = Math.max(0, Math.min(SIDE - 1, Math.floor(fy * SIDE)));
+        impulseLog.push({ tick, x: gx, y: gy, z: sliceZ, applied: true });
+        applyPulseAt(d4, gx, gy, sliceZ, 1);
+        applyPulseAt(z3, gx, gy, sliceZ, 1);
+        verifyBanner.textContent = 'Injected 3D impulse at (' + gx + ',' + gy + ',' + sliceZ + ') | tick=' + tick + ' | 0 snapshots stored';
+        verifyBanner.className = 'banner banner-note';
+        updateReadouts();
+      }
+      canvasD4.addEventListener('click', onCanvasClick);
+      canvasZ3.addEventListener('click', onCanvasClick);
+
+      function frameLoop() {
+        if (running) {
+          if (rewindMode) {
+            if (tick > 0) rewindOneTick();
+            else running = false;
+          } else {
+            advanceOneTick();
+          }
+          updateReadouts();
+        }
+        if (typeof requestAnimationFrame === 'function') {
+          requestAnimationFrame(frameLoop);
+        }
+      }
+
+      resetAll();
+      initWebGpuIfAvailable();
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(frameLoop);
+      }
+    })();
+  </script>
+</body>
+</html>

@@ -247,6 +247,11 @@ DEFAULT_RUST_CRATES=(
   "spectral-triple-uniqueness-riccati-rust"
   "fci-anyons-gamow-spectral-radius-rust"
   "upstream-lgt-os-haldane-polyakov-rust"
+  "e8-frontier-llm-benchmark-rust"
+  "d4-reversible-fdtd-engine-rust"
+  "ftq3434-qldpc-threshold-benchmark-rust"
+  "chiral-su5-d4-independent-audit-rust"
+  "d4-gpu-soliton-lorentz-typicality-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
