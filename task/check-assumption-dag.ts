@@ -447,6 +447,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.D4SolitonLorentzAndTypicalityNoGo',
   'Vibe.CuspSurfaceResolventAndLorentzCone',
   'Vibe.D4YangMillsMeasureToGapProvenance',
+  'Vibe.HurwitzPrimeOrbitDecomposition',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

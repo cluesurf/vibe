@@ -128,6 +128,7 @@ members = [
   "code/compute/physics/higher-block-d4-ym-rust",
   "code/compute/physics/human-sleep-unity-valence-rust",
   "code/compute/physics/husk-confinement-4p1d-rust",
+  "code/compute/physics/hurwitz-prime-orbit-blocking-rust",
   "code/compute/physics/hyperbolic-bound-states-spin1-rust",
   "code/compute/physics/hyperbolic-dense-gauge-peterweyl-rust",
   "code/compute/physics/hyperbolic-hierarchy-d4-matching-rust",

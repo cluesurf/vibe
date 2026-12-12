@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,865` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,870` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3113,7 +3113,16 @@ private def manifest_D4YangMillsMeasureToGapProvenance : List Unit := [
   checkHeadline (@Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall)
 ]
 
-/-- Complete `1,865`-theorem manifest aggregator summing ALL `308` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.HurwitzPrimeOrbitDecomposition` (5 headline theorems). -/
+private def manifest_HurwitzPrimeOrbitDecomposition : List Unit := [
+  checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking),
+  checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action),
+  checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_prime_square_orbit_decomposition_and_p5_uniqueness),
+  checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_prime_scale_hierarchy_irrational_rotations),
+  checkHeadline (@Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_anti_numerology_scope_and_hyperbolic_boundary)
+]
+
+/-- Complete `1,870`-theorem manifest aggregator summing ALL `309` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3422,4 +3431,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_ChiralSU5D4AuditAndObstructions.length +
   manifest_D4SolitonLorentzAndTypicalityNoGo.length +
   manifest_CuspSurfaceResolventAndLorentzCone.length +
-  manifest_D4YangMillsMeasureToGapProvenance.length
+  manifest_D4YangMillsMeasureToGapProvenance.length +
+  manifest_HurwitzPrimeOrbitDecomposition.length

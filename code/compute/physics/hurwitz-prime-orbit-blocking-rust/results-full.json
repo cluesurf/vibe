@@ -1,0 +1,609 @@
+{
+  "mode": "full",
+  "module": "hurwitz-prime-orbit-blocking",
+  "study1_orbit_decomposition": {
+    "all_coprime6_strictly_free": true,
+    "ker_color25_unification": {
+      "all_color_zero_in_mq5_d4": true,
+      "all_mq5_images_have_color_zero": true,
+      "ball1_bijects_to_f5_sq": true,
+      "ball1_size": 25,
+      "checked_lattice_box_points": 3281,
+      "quotient_size": 25
+    },
+    "non_free_controls_have_stabilizers": true,
+    "quotients": [
+      {
+        "all_nonzero_orbits_size_24": false,
+        "expected_orbits_formula": null,
+        "gcd_with_6": 2,
+        "is_single_transitive_orbit": false,
+        "kind": "negative_control",
+        "label": "p=2",
+        "max_stabilizer_order": 8,
+        "nonzero_size": 3,
+        "norm": 2,
+        "orbit_count": 1,
+        "orbit_size_histogram": {
+          "3": 1
+        },
+        "q": [
+          1,
+          1,
+          0,
+          0
+        ],
+        "quotient_size": 4
+      },
+      {
+        "all_nonzero_orbits_size_24": false,
+        "expected_orbits_formula": null,
+        "gcd_with_6": 3,
+        "is_single_transitive_orbit": false,
+        "kind": "negative_control",
+        "label": "p=3",
+        "max_stabilizer_order": 3,
+        "nonzero_size": 8,
+        "norm": 3,
+        "orbit_count": 1,
+        "orbit_size_histogram": {
+          "8": 1
+        },
+        "q": [
+          1,
+          1,
+          1,
+          0
+        ],
+        "quotient_size": 9
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 1,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": true,
+        "kind": "prime",
+        "label": "p=5",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 24,
+        "norm": 5,
+        "orbit_count": 1,
+        "orbit_size_histogram": {
+          "24": 1
+        },
+        "q": [
+          1,
+          2,
+          0,
+          0
+        ],
+        "quotient_size": 25
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 2,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=7",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 48,
+        "norm": 7,
+        "orbit_count": 2,
+        "orbit_size_histogram": {
+          "24": 2
+        },
+        "q": [
+          1,
+          1,
+          1,
+          2
+        ],
+        "quotient_size": 49
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 5,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=11",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 120,
+        "norm": 11,
+        "orbit_count": 5,
+        "orbit_size_histogram": {
+          "24": 5
+        },
+        "q": [
+          1,
+          1,
+          3,
+          0
+        ],
+        "quotient_size": 121
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 7,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=13",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 168,
+        "norm": 13,
+        "orbit_count": 7,
+        "orbit_size_histogram": {
+          "24": 7
+        },
+        "q": [
+          2,
+          3,
+          0,
+          0
+        ],
+        "quotient_size": 169
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 12,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=17",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 288,
+        "norm": 17,
+        "orbit_count": 12,
+        "orbit_size_histogram": {
+          "24": 12
+        },
+        "q": [
+          1,
+          4,
+          0,
+          0
+        ],
+        "quotient_size": 289
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 15,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=19",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 360,
+        "norm": 19,
+        "orbit_count": 15,
+        "orbit_size_histogram": {
+          "24": 15
+        },
+        "q": [
+          1,
+          1,
+          1,
+          4
+        ],
+        "quotient_size": 361
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 22,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "prime",
+        "label": "p=23",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 528,
+        "norm": 23,
+        "orbit_count": 22,
+        "orbit_size_histogram": {
+          "24": 22
+        },
+        "q": [
+          1,
+          2,
+          3,
+          3
+        ],
+        "quotient_size": 529
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 26,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "composite_coprime6",
+        "label": "m=25",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 624,
+        "norm": 25,
+        "orbit_count": 26,
+        "orbit_size_histogram": {
+          "24": 26
+        },
+        "q": [
+          -3,
+          4,
+          0,
+          0
+        ],
+        "quotient_size": 625
+      },
+      {
+        "all_nonzero_orbits_size_24": true,
+        "expected_orbits_formula": 51,
+        "gcd_with_6": 1,
+        "is_single_transitive_orbit": false,
+        "kind": "composite_coprime6",
+        "label": "m=35",
+        "max_stabilizer_order": 1,
+        "nonzero_size": 1224,
+        "norm": 35,
+        "orbit_count": 51,
+        "orbit_size_histogram": {
+          "24": 51
+        },
+        "q": [
+          1,
+          3,
+          3,
+          4
+        ],
+        "quotient_size": 1225
+      }
+    ],
+    "unique_single_orbit_prime": 5,
+    "unit_diff_census": {
+      "non_identity_units": 23,
+      "norm_counts": {
+        "1": 8,
+        "2": 6,
+        "3": 8,
+        "4": 1
+      },
+      "total_units": 24
+    }
+  },
+  "study2_multiscale_rg": {
+    "d4_beats_z4_isotropy_factor_at_k050": 179.25680150044786,
+    "d4_prime_blocks": [
+      {
+        "all_strict_voronoi_shells_2t_invariant": true,
+        "block_size": 25,
+        "bz_aliasing_max_low_k": 0.032629622263656,
+        "bz_aliasing_rms_low_k": 0.015791310806383636,
+        "coarse_d4_anisotropy_k025": 5.4324134517958676e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605875278,
+        "coarse_d4_anisotropy_k100": 0.0014179433974451667,
+        "coarse_d4_dispersion_rel_err_k050": 0.020623487419293846,
+        "cos_two_theta_exact": "-3/5",
+        "p": 5,
+        "q": [
+          1,
+          2,
+          0,
+          0
+        ],
+        "rotation_angle_rad": 1.1071487177940904,
+        "rotation_orthogonality_err": 2.220446049250313e-16,
+        "scale_factor": 2.23606797749979,
+        "voronoi_boundary_tie_cosets": 0,
+        "voronoi_norm_sq_shell_histogram": {
+          "0": 1,
+          "2": 24
+        }
+      },
+      {
+        "all_strict_voronoi_shells_2t_invariant": true,
+        "block_size": 49,
+        "bz_aliasing_max_low_k": 0.02859886938133814,
+        "bz_aliasing_rms_low_k": 0.011673426526430733,
+        "coarse_d4_anisotropy_k025": 5.432413452883991e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605866775,
+        "coarse_d4_anisotropy_k100": 0.0014179433974454382,
+        "coarse_d4_dispersion_rel_err_k050": 0.020623487419293627,
+        "cos_two_theta_exact": "-5/7",
+        "p": 7,
+        "q": [
+          1,
+          1,
+          1,
+          2
+        ],
+        "rotation_angle_rad": 1.183199640139716,
+        "rotation_orthogonality_err": 5.728686258851893e-16,
+        "scale_factor": 2.6457513110645907,
+        "voronoi_boundary_tie_cosets": 0,
+        "voronoi_norm_sq_shell_histogram": {
+          "0": 1,
+          "2": 24,
+          "4": 24
+        }
+      },
+      {
+        "all_strict_voronoi_shells_2t_invariant": true,
+        "block_size": 121,
+        "bz_aliasing_max_low_k": 0.025401197767362983,
+        "bz_aliasing_rms_low_k": 0.006583035656570275,
+        "coarse_d4_anisotropy_k025": 5.432413450582193e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605873859,
+        "coarse_d4_anisotropy_k100": 0.0014179433974452868,
+        "coarse_d4_dispersion_rel_err_k050": 0.02062348741929375,
+        "cos_two_theta_exact": "-9/11",
+        "p": 11,
+        "q": [
+          1,
+          1,
+          3,
+          0
+        ],
+        "rotation_angle_rad": 1.2645189576252271,
+        "rotation_orthogonality_err": 0.0,
+        "scale_factor": 3.3166247903554,
+        "voronoi_boundary_tie_cosets": 24,
+        "voronoi_norm_sq_shell_histogram": {
+          "0": 1,
+          "2": 24,
+          "4": 24,
+          "6": 72
+        }
+      },
+      {
+        "all_strict_voronoi_shells_2t_invariant": true,
+        "block_size": 169,
+        "bz_aliasing_max_low_k": 0.028472694458498093,
+        "bz_aliasing_rms_low_k": 0.0062047573902078434,
+        "coarse_d4_anisotropy_k025": 5.432413449549871e-6,
+        "coarse_d4_anisotropy_k050": 0.00008725816605883777,
+        "coarse_d4_anisotropy_k100": 0.0014179433974452413,
+        "coarse_d4_dispersion_rel_err_k050": 0.020623487419293665,
+        "cos_two_theta_exact": "-5/13",
+        "p": 13,
+        "q": [
+          2,
+          3,
+          0,
+          0
+        ],
+        "rotation_angle_rad": 0.982793723247329,
+        "rotation_orthogonality_err": 0.0,
+        "scale_factor": 3.605551275463989,
+        "voronoi_boundary_tie_cosets": 0,
+        "voronoi_norm_sq_shell_histogram": {
+          "0": 1,
+          "2": 24,
+          "4": 24,
+          "6": 96,
+          "8": 24
+        }
+      }
+    ],
+    "p5_has_tightest_coarse_uv_resolution": true,
+    "z4_controls": [
+      {
+        "block_size": 16,
+        "bz_aliasing_max_low_k": 0.06245931784238014,
+        "bz_aliasing_rms_low_k": 0.016124573777746187,
+        "coarse_z4_anisotropy_k025": 0.0039072929743877785,
+        "coarse_z4_anisotropy_k050": 0.015641619752486964,
+        "coarse_z4_anisotropy_k100": 0.06276147767957276,
+        "scale_l": 2
+      },
+      {
+        "block_size": 81,
+        "bz_aliasing_max_low_k": 0.04921359374124318,
+        "bz_aliasing_rms_low_k": 0.007599671657261709,
+        "coarse_z4_anisotropy_k025": 0.003907292974387807,
+        "coarse_z4_anisotropy_k050": 0.015641619752487047,
+        "coarse_z4_anisotropy_k100": 0.06276147767957266,
+        "scale_l": 3
+      },
+      {
+        "block_size": 256,
+        "bz_aliasing_max_low_k": 0.04552378815824273,
+        "bz_aliasing_rms_low_k": 0.004371204558472737,
+        "coarse_z4_anisotropy_k025": 0.0039072929743877785,
+        "coarse_z4_anisotropy_k050": 0.015641619752486964,
+        "coarse_z4_anisotropy_k100": 0.06276147767957276,
+        "scale_l": 4
+      }
+    ]
+  },
+  "study3_schedules_and_codes": {
+    "all_2t_commutation_residuals_below_1e_15": true,
+    "flat_quotient_codes_give_asymptotic_distance_scaling": false,
+    "p5_achieves_sharp_minimum": true,
+    "quotient_codes": [
+      {
+        "candid_distance_verdict": "Small finite flat-quotient code: 2T-orbit CSS yields [[24, 22, 2]] (rate 11/12, constant d=2, no asymptotic distance growth)",
+        "cayley_2t_commutation_max_residual": 0.0,
+        "cayley_gf2_rank": 24,
+        "cayley_gf2_self_orthogonal": false,
+        "cayley_gf3_rank": 24,
+        "cayley_gf3_self_orthogonal": false,
+        "cayley_plus_id_gf2_rank": 1,
+        "cayley_plus_id_gf3_rank": 1,
+        "cayley_spectral_gap_real": 25.00000000000001,
+        "free_2t_orbits": 1,
+        "n_nonzero": 24,
+        "n_total": 25,
+        "orbit_check_2t_invariance_max_residual": 0.0,
+        "orbit_css_d_exact": 2,
+        "orbit_css_gf2_self_orthogonal": true,
+        "orbit_css_gf3_self_orthogonal": true,
+        "orbit_css_k": 22,
+        "orbit_css_n": 24,
+        "orbit_css_rate": 0.9166666666666666,
+        "p": 5
+      },
+      {
+        "candid_distance_verdict": "Small finite flat-quotient code: 2T-orbit CSS yields [[48, 44, 2]] (rate 11/12, constant d=2, no asymptotic distance growth)",
+        "cayley_2t_commutation_max_residual": 0.0,
+        "cayley_gf2_rank": 24,
+        "cayley_gf2_self_orthogonal": false,
+        "cayley_gf3_rank": 24,
+        "cayley_gf3_self_orthogonal": false,
+        "cayley_plus_id_gf2_rank": 25,
+        "cayley_plus_id_gf3_rank": 25,
+        "cayley_spectral_gap_real": 21.0,
+        "free_2t_orbits": 2,
+        "n_nonzero": 48,
+        "n_total": 49,
+        "orbit_check_2t_invariance_max_residual": 0.0,
+        "orbit_css_d_exact": 2,
+        "orbit_css_gf2_self_orthogonal": true,
+        "orbit_css_gf3_self_orthogonal": true,
+        "orbit_css_k": 44,
+        "orbit_css_n": 48,
+        "orbit_css_rate": 0.9166666666666666,
+        "p": 7
+      },
+      {
+        "candid_distance_verdict": "Small finite flat-quotient code: 2T-orbit CSS yields [[120, 110, 2]] (rate 11/12, constant d=2, no asymptotic distance growth)",
+        "cayley_2t_commutation_max_residual": 0.0,
+        "cayley_gf2_rank": 120,
+        "cayley_gf2_self_orthogonal": false,
+        "cayley_gf3_rank": 120,
+        "cayley_gf3_self_orthogonal": false,
+        "cayley_plus_id_gf2_rank": 121,
+        "cayley_plus_id_gf3_rank": 121,
+        "cayley_spectral_gap_real": 15.966183948213487,
+        "free_2t_orbits": 5,
+        "n_nonzero": 120,
+        "n_total": 121,
+        "orbit_check_2t_invariance_max_residual": 0.0,
+        "orbit_css_d_exact": 2,
+        "orbit_css_gf2_self_orthogonal": true,
+        "orbit_css_gf3_self_orthogonal": true,
+        "orbit_css_k": 110,
+        "orbit_css_n": 120,
+        "orbit_css_rate": 0.9166666666666666,
+        "p": 11
+      },
+      {
+        "candid_distance_verdict": "Small finite flat-quotient code: 2T-orbit CSS yields [[168, 154, 2]] (rate 11/12, constant d=2, no asymptotic distance growth)",
+        "cayley_2t_commutation_max_residual": 0.0,
+        "cayley_gf2_rank": 72,
+        "cayley_gf2_self_orthogonal": false,
+        "cayley_gf3_rank": 168,
+        "cayley_gf3_self_orthogonal": false,
+        "cayley_plus_id_gf2_rank": 169,
+        "cayley_plus_id_gf3_rank": 169,
+        "cayley_spectral_gap_real": 14.21729802914394,
+        "free_2t_orbits": 7,
+        "n_nonzero": 168,
+        "n_total": 169,
+        "orbit_check_2t_invariance_max_residual": 0.0,
+        "orbit_css_d_exact": 2,
+        "orbit_css_gf2_self_orthogonal": true,
+        "orbit_css_gf3_self_orthogonal": true,
+        "orbit_css_k": 154,
+        "orbit_css_n": 168,
+        "orbit_css_rate": 0.9166666666666666,
+        "p": 13
+      }
+    ],
+    "schedules": [
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 168,
+        "distance2_conflict_free": false,
+        "num_colors": 4,
+        "p": 2,
+        "q": [
+          1,
+          1,
+          0,
+          0
+        ]
+      },
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 48,
+        "distance2_conflict_free": false,
+        "num_colors": 9,
+        "p": 3,
+        "q": [
+          1,
+          1,
+          1,
+          0
+        ]
+      },
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 0,
+        "distance2_conflict_free": true,
+        "num_colors": 25,
+        "p": 5,
+        "q": [
+          1,
+          2,
+          0,
+          0
+        ]
+      },
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 0,
+        "distance2_conflict_free": true,
+        "num_colors": 49,
+        "p": 7,
+        "q": [
+          1,
+          1,
+          1,
+          2
+        ]
+      },
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 0,
+        "distance2_conflict_free": true,
+        "num_colors": 121,
+        "p": 11,
+        "q": [
+          1,
+          1,
+          3,
+          0
+        ]
+      },
+      {
+        "distance1_collisions": 0,
+        "distance1_conflict_free": true,
+        "distance2_collisions": 0,
+        "distance2_conflict_free": true,
+        "num_colors": 169,
+        "p": 13,
+        "q": [
+          2,
+          3,
+          0,
+          0
+        ]
+      }
+    ],
+    "sharp_minimum_distance2_colors": 25
+  },
+  "tier_c_honesty": {
+    "bezout_free_action_coprime6_proved": true,
+    "curved_3434_hyperbolic_blocking_lift_proved": false,
+    "divisibility_24_divides_m2_minus_1_holds_for_composites": true,
+    "divisibility_alone_forces_24cell_universe": false,
+    "flat_quotient_codes_yield_asymptotic_qldpc_distance": false,
+    "ker_25_coloring_eq_norm5_blocking_proved": true,
+    "p5_unique_single_orbit_prime_proved": true
+  },
+  "wall_ms": 569.579208
+}
+

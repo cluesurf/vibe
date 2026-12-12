@@ -254,6 +254,7 @@ DEFAULT_RUST_CRATES=(
   "d4-gpu-soliton-lorentz-typicality-rust"
   "cusp-surface-resolvent-rust"
   "d4-ym-measure-provenance-rust"
+  "hurwitz-prime-orbit-blocking-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
