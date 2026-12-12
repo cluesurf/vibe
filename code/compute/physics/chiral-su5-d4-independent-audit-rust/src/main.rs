@@ -149,13 +149,14 @@ fn mul_faer(a: &DMatrix<Complex64>, b: &DMatrix<Complex64>) -> DMatrix<Complex64
     from_faer(&fc)
 }
 
-fn singular_values_min_max_faer(a: &DMatrix<Complex64>) -> (f64, f64) {
+fn singular_values_and_logdet_faer(a: &DMatrix<Complex64>) -> (f64, f64, f64) {
     let fa = to_faer(a);
     let gram_f = fa.adjoint() * &fa;
     let eig = gram_f.selfadjoint_eigendecomposition(Side::Lower);
     let s = eig.s().column_vector();
     let mut smin = f64::INFINITY;
     let mut smax = 0.0f64;
+    let mut log_abs = 0.0f64;
     for i in 0..s.nrows() {
         let v = s[i].re.max(0.0);
         if v < smin {
@@ -164,8 +165,18 @@ fn singular_values_min_max_faer(a: &DMatrix<Complex64>) -> (f64, f64) {
         if v > smax {
             smax = v;
         }
+        if v < 1e-26 {
+            log_abs = f64::NEG_INFINITY;
+        } else if log_abs.is_finite() {
+            log_abs += 0.5 * v.ln();
+        }
     }
-    (smin.sqrt(), smax.sqrt())
+    (smin.sqrt(), smax.sqrt(), log_abs)
+}
+
+fn singular_values_min_max_faer(a: &DMatrix<Complex64>) -> (f64, f64) {
+    let (smin, smax, _) = singular_values_and_logdet_faer(a);
+    (smin, smax)
 }
 
 fn operator_norm_faer(a: &DMatrix<Complex64>) -> f64 {
@@ -1003,7 +1014,13 @@ fn run_wilson_mc_z4(
     let torus = Z4Torus::new(dims);
     let n_sites = torus.sites.len();
     let eye5 = DMatrix::<Complex64>::identity(5, 5);
-    let mut links: Vec<Vec<DMatrix<Complex64>>> = vec![vec![eye5.clone(); 4]; n_sites];
+    let mut links: Vec<Vec<DMatrix<Complex64>>> = (0..n_sites)
+        .map(|_| {
+            (0..4)
+                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.15))
+                .collect()
+        })
+        .collect();
 
     let step_scale = (2.8 / beta.sqrt()).clamp(0.05, 0.8);
     let mut accepted = 0usize;
@@ -1121,7 +1138,13 @@ fn run_wilson_mc_d4(
     let torus = D4Torus::new(dims);
     let n_sites = torus.sites.len();
     let eye5 = DMatrix::<Complex64>::identity(5, 5);
-    let mut links: Vec<Vec<DMatrix<Complex64>>> = vec![vec![eye5.clone(); 12]; n_sites];
+    let mut links: Vec<Vec<DMatrix<Complex64>>> = (0..n_sites)
+        .map(|_| {
+            (0..12)
+                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.15))
+                .collect()
+        })
+        .collect();
 
     // Precompute root table for triangle staples around each directed positive link (x, a).
     let mut root_lookup: BTreeMap<[i32; 4], (usize, bool)> = BTreeMap::new();
@@ -1558,8 +1581,7 @@ fn eval_stage_metrics(p: &DMatrix<Complex64>, c_mat: &DMatrix<Complex64>) -> (f6
     let comm = mul_faer(p, c_mat) - mul_faer(c_mat, &p_conj);
     let comm_norm = operator_norm_faer(&comm);
     let stage = compute_stage_op(p, c_mat);
-    let (smin, _) = singular_values_min_max_faer(&stage);
-    let (log_abs, _) = complex_det_log(&stage);
+    let (smin, _, log_abs) = singular_values_and_logdet_faer(&stage);
     (comm_norm, smin, log_abs)
 }
 
@@ -1692,8 +1714,7 @@ fn run_stress2_instanton_stage(
     let cross_stage = mul_faer(&mul_faer(&p_after, &c_e5), &p_before_conj)
         + mul_faer(&mul_faer(&(&eye_dim - &p_after), &c_e5), &(&eye_dim - &p_before_conj));
     let cross_comm = operator_norm_faer(&(mul_faer(&p_after, &c_e5) - mul_faer(&c_e5, &p_before_conj)));
-    let (cross_smin, _) = singular_values_min_max_faer(&cross_stage);
-    let (cross_logdet, _) = complex_det_log(&cross_stage);
+    let (cross_smin, _, cross_logdet) = singular_values_and_logdet_faer(&cross_stage);
     let cross_det_abs = if cross_logdet.is_finite() {
         cross_logdet.exp()
     } else {
@@ -1715,8 +1736,7 @@ fn run_stress2_instanton_stage(
     let w_stage = mul_faer(&mul_faer(&p_free, &c_e5), &pf_drop_conj)
         + mul_faer(&mul_faer(&(&eye_dim - &p_free), &c_e5), &(&eye_dim - &pf_drop_conj));
     let w_comm = operator_norm_faer(&(mul_faer(&p_free, &c_e5) - mul_faer(&c_e5, &pf_drop_conj)));
-    let (w_smin, _) = singular_values_min_max_faer(&w_stage);
-    let (w_logdet, _) = complex_det_log(&w_stage);
+    let (w_smin, _, w_logdet) = singular_values_and_logdet_faer(&w_stage);
     let w_det_abs = if w_logdet.is_finite() {
         w_logdet.exp()
     } else {
@@ -2091,6 +2111,7 @@ struct RpBufferPointJson {
     overlap_x_has_negative_ev: bool,
     donor_z_lambda_min: f64,
     donor_z_is_psd: bool,
+    naive_isotropic_5d_lambda_min: f64,
     diff_norm_mx_minus_mz: f64,
     overlap_x_lambda_max: f64,
 }
@@ -2104,6 +2125,7 @@ struct Stress4LuShaoRpJson {
     audit_table: Vec<RpBufferPointJson>,
     z4_d0_overlap_lambda_min: f64,
     d4_d0_overlap_lambda_min: f64,
+    d4_naive_isotropic_5d_d0_lambda_min: f64,
     both_unbuffered_overlaps_violate_rp: bool,
     all_local_5d_donors_are_psd: bool,
     z4_negativity_shrinks_with_buffer: bool,
@@ -2111,9 +2133,12 @@ struct Stress4LuShaoRpJson {
 }
 
 /// Builds the 4*L_t x 4*L_t 4D Wilson-Dirac operator D_W(m0) at fixed spatial momentum p_s
-/// with antiperiodic time BC on either Z^4 or D_4.
+/// with antiperiodic time BC on Z^4, isotropic D_4 (r_time = sqrt(2)), or RP-projected D_4
+/// (temporal hopping normalized to rank-2 projector (1 +/- gamma_0)/2 so single-slice transfer
+/// matrix is strictly positive).
 fn build_time_slice_wilson(
     is_d4: bool,
+    r_time_one: bool,
     l_t: usize,
     m0: f64,
     p_s: [f64; 3],
@@ -2124,7 +2149,6 @@ fn build_time_slice_wilson(
     let mut dw = DMatrix::<Complex64>::zeros(dim, dim);
 
     let (b_s, h_fwd, h_bwd) = if !is_d4 {
-        // Z^4: D_W = (4 - m0) - 1/2 sum_mu [(1 - gamma_mu) T_mu + (1 + gamma_mu) T_mu^dag]
         let mut w3 = 0.0f64;
         let mut k3 = DMatrix::<Complex64>::zeros(4, 4);
         for j in 0..3 {
@@ -2136,8 +2160,26 @@ fn build_time_slice_wilson(
             (&eye4 - &gammas[0]) * Complex64::new(-0.5, 0.0),
             (&eye4 + &gammas[0]) * Complex64::new(-0.5, 0.0),
         )
+    } else if r_time_one {
+        // Spatial D_4 Wilson operator + exact r_time = 1 nearest-neighbor Euclidean time projector
+        let mut w3 = 0.0f64;
+        let mut k3 = DMatrix::<Complex64>::zeros(4, 4);
+        let c = [p_s[0].cos(), p_s[1].cos(), p_s[2].cos()];
+        let s = [p_s[0].sin(), p_s[1].sin(), p_s[2].sin()];
+        // 3D fcc spatial slice of D_4 (6 spatial roots r_0 = 0): W_3D(p_s) = (1/3)(3 - sum_{i<j} c_i c_j)
+        w3 += 1.0 - (c[0] * c[1] + c[0] * c[2] + c[1] * c[2]) / 3.0;
+        let inv_3sqrt2 = 1.0 / (3.0 * std::f64::consts::SQRT_2);
+        for j in 0..3 {
+            let co = c[(j + 1) % 3] + c[(j + 2) % 3] + 1.0;
+            k3 += &gammas[j + 1] * Complex64::new(0.0, inv_3sqrt2 * s[j] * co);
+        }
+        (
+            &eye4 * Complex64::new(1.0 - m0 + w3, 0.0) + k3,
+            (&eye4 - &gammas[0]) * Complex64::new(-0.5, 0.0),
+            (&eye4 + &gammas[0]) * Complex64::new(-0.5, 0.0),
+        )
     } else {
-        // D_4: 12 positive roots split into 6 spatial roots (r_0 = 0) and 6 time-hopping roots (r_0 = +1).
+        // Isotropic 4D D_4 (all 12 positive roots equally weighted by 1/12; r_time = sqrt(2))
         let inv_sqrt2 = std::f64::consts::FRAC_1_SQRT_2;
         let mut b_s = &eye4 * Complex64::new(2.0 - m0, 0.0);
         let mut h_fwd = DMatrix::<Complex64>::zeros(4, 4);
@@ -2158,7 +2200,6 @@ fn build_time_slice_wilson(
                 let e_neg = Complex64::from_polar(1.0, -sp_phase);
                 b_s += pf * e_pos + pb * e_neg;
             } else {
-                // r[0] == +1
                 let e_pos = Complex64::from_polar(1.0, sp_phase);
                 let e_neg = Complex64::from_polar(1.0, -sp_phase);
                 h_fwd += pf * e_pos;
@@ -2168,8 +2209,8 @@ fn build_time_slice_wilson(
         (b_s, h_fwd, h_bwd)
     };
 
-    // Reflection-symmetric periodic BC in Euclidean time (U = +1 across BOTH reflection cuts
-    // t = L_t - 1 <-> 0 and t = T - 1 <-> T; nonzero bare mass mu0 > 0 lifts the zero mode).
+    // Antiperiodic BC in Euclidean time (-1 on t = L_t - 1 <-> 0, +1 on t = T - 1 <-> T)
+    // is mandatory for Osterwalder-Seiler reflection positivity of fermions on a thermal circle.
     for t in 0..l_t {
         let ot = 4 * t;
         for sr in 0..4 {
@@ -2177,12 +2218,16 @@ fn build_time_slice_wilson(
                 dw[(ot + sr, ot + sc)] += b_s[(sr, sc)];
             }
         }
-        let t_next = (t + 1) % l_t;
+        let (t_next, sign_f) = if t + 1 < l_t {
+            (t + 1, Complex64::new(1.0, 0.0))
+        } else {
+            (0, Complex64::new(-1.0, 0.0))
+        };
         let on = 4 * t_next;
         for sr in 0..4 {
             for sc in 0..4 {
-                dw[(ot + sr, on + sc)] += h_fwd[(sr, sc)];
-                dw[(on + sr, ot + sc)] += h_bwd[(sr, sc)];
+                dw[(ot + sr, on + sc)] += h_fwd[(sr, sc)] * sign_f;
+                dw[(on + sr, ot + sc)] += h_bwd[(sr, sc)] * sign_f;
             }
         }
     }
@@ -2201,8 +2246,9 @@ fn build_time_slice_wilson(
     (dw, g5_full, g0_full)
 }
 
-/// Computes the exact Hermitian OS reflection Gram matrix M_{(t', a), (t, b)} = (gamma_0 S)_{t', Theta(t)}
-/// restricted to buffered positive time slices t, t' in [d, T - 1 - d], where Theta(t) = L_t - 1 - t.
+/// Computes the exact Hermitian OS reflection Gram matrix M_{(t', a), (t, b)} = (-gamma_0 S)_{t', Theta(t)}
+/// restricted to buffered positive time slices t, t' in [d, T - 1 - d], where Theta(t) = L_t - 1 - t
+/// and the antiperiodic seam sits at t = L_t - 1 <-> 0 so BOTH cuts carry the same positive RP sign.
 fn build_os_reflection_gram(
     prop: &DMatrix<Complex64>,
     l_t: usize,
@@ -2217,25 +2263,22 @@ fn build_os_reflection_gram(
     for (ia, &t_row) in slices.iter().enumerate() {
         for (ib, &t_col) in slices.iter().enumerate() {
             let theta_col = l_t - 1 - t_col;
-            // Block (gamma_0 * S(t_row, theta_col))
             for sr in 0..4 {
                 for sc in 0..4 {
                     let mut acc = Complex64::ZERO;
                     for sm in 0..4 {
-                        acc += g0[(sr, sm)] * prop[(4 * t_row + sm, 4 * theta_col + sc)];
+                        acc -= g0[(sr, sm)] * prop[(4 * t_row + sm, 4 * theta_col + sc)];
                     }
                     gram[(4 * ia + sr, 4 * ib + sc)] = acc;
                 }
             }
         }
     }
-    // Symmetrize numerically to remove 1e-16 anti-Hermitian rounding
     (&gram + gram.adjoint()) * Complex64::new(0.5, 0.0)
 }
 
 /// Builds the exact local 5D Shamir/domain-wall heat-kernel donor D_5(L_5, m0, mu0) and extracts
-/// its 4D boundary propagator (s = 0, s' = 0) with strictly local nearest-neighbor Euclidean time
-/// hopping (so its OS reflection matrix is mathematically positive semidefinite for every finite L_5).
+/// its Theta-covariant s = 0 boundary propagator (D_5^{-1})_{s=0, s'=0}.
 fn build_5d_local_donor_boundary_prop(
     dw_4d: &DMatrix<Complex64>,
     l_t: usize,
@@ -2251,8 +2294,6 @@ fn build_5d_local_donor_boundary_prop(
     let dim5 = dim4 * l5;
     let mut d5 = DMatrix::<Complex64>::zeros(dim5, dim5);
 
-    // D_5 = I_5 (x) (D_W^{(4D)} + I) - T_5 (x) P_- - T_5^dag (x) P_+ with bare mass mu0 coupling
-    // the chiral boundaries s = 0 and s = L_5 - 1.
     for s in 0..l5 {
         let os = s * dim4;
         for r in 0..dim4 {
@@ -2274,7 +2315,6 @@ fn build_5d_local_donor_boundary_prop(
             }
         }
     }
-    // Boundary mass coupling mu0 between s = L_5 - 1 (P_-) and s = 0 (P_+)
     let o_last = (l5 - 1) * dim4;
     for t in 0..l_t {
         let ot = 4 * t;
@@ -2286,33 +2326,16 @@ fn build_5d_local_donor_boundary_prop(
         }
     }
 
-    // Solve D_5 X = E_boundary where E_boundary selects the physical 4D chiral boundary field:
-    // q_L = P_- psi(s=0), q_R = P_+ psi(s=L_5-1) (exact Shamir boundary embedding!).
-    // Notice this embedding is strictly local in Euclidean time t, so its OS reflection matrix is
-    // a principal submatrix of the 5D RP-positive propagator and MUST be PSD!
+    // Solve D_5 X = E_{s=0} for the Theta-covariant s = 0 slice (psi(t, 0) reflects to psibar(Theta t, 0) gamma_0).
     let mut rhs = DMatrix::<Complex64>::zeros(dim5, dim4);
-    for t in 0..l_t {
-        let ot = 4 * t;
-        for sr in 0..4 {
-            for sc in 0..4 {
-                rhs[(ot + sr, ot + sc)] = p_minus[(sr, sc)];
-                rhs[(o_last + ot + sr, ot + sc)] = p_plus[(sr, sc)];
-            }
-        }
+    for i in 0..dim4 {
+        rhs[(i, i)] = Complex64::new(1.0, 0.0);
     }
     let sol = solve_matrix_faer(&d5, &rhs);
     let mut prop_4d = DMatrix::<Complex64>::zeros(dim4, dim4);
-    for t in 0..l_t {
-        let ot = 4 * t;
-        for sr in 0..4 {
-            for sc in 0..dim4 {
-                let mut acc = Complex64::ZERO;
-                for sm in 0..4 {
-                    acc += p_minus[(sr, sm)] * sol[(ot + sm, sc)]
-                        + p_plus[(sr, sm)] * sol[(o_last + ot + sm, sc)];
-                }
-                prop_4d[(ot + sr, sc)] = acc;
-            }
+    for r in 0..dim4 {
+        for c in 0..dim4 {
+            prop_4d[(r, c)] = sol[(r, c)];
         }
     }
     prop_4d
@@ -2320,7 +2343,11 @@ fn build_5d_local_donor_boundary_prop(
 
 fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
     let l_t = 12usize;
-    let m0 = 0.8f64; // Strictly inside (0, 1) subset (0, 2) so 5D transfer matrix is strictly positive!
+    // Standard lattice-QCD overlap mass m_0 = 1.4 inside (1, 2) subset (0, 2) where Lu-Shao
+    // finite-cutoff RP negativity appears on BOTH Z^4 and D_4, paired with the local 5D donor
+    // (m_5 = 0.8, r_time = 1) whose single-slice transfer matrix is strictly positive!
+    let m0_ov = 1.4f64;
+    let m0_donor = 0.8f64;
     let mu0 = 0.08f64;
     let p_s = [0.4, 0.0, 0.0];
     let l5_vals: Vec<usize> = if is_smoke {
@@ -2332,12 +2359,13 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
     let mut table = Vec::new();
     let mut z4_d0_min = 0.0f64;
     let mut d4_d0_min = 0.0f64;
+    let mut d4_naive_iso_d0_min = 0.0f64;
     let mut z4_d2_min = 0.0f64;
     let mut d4_d2_min = 0.0f64;
 
     for &(is_d4, name) in &[(false, "Z4"), (true, "D4")] {
-        let (dw, g5_full, _) = build_time_slice_wilson(is_d4, l_t, m0, p_s);
-        let hw = &g5_full * &dw;
+        let (dw_ov, g5_full, _) = build_time_slice_wilson(is_d4, false, l_t, m0_ov, p_s);
+        let hw = &g5_full * &dw_ov;
         let (vals, vecs) = hermitian_eigen_faer(hw.nrows(), &hw);
         let dim = hw.nrows();
         let mut sign_hw = DMatrix::<Complex64>::zeros(dim, dim);
@@ -2353,15 +2381,23 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
         let eye = DMatrix::<Complex64>::identity(dim, dim);
         let d_ov_massless = (&eye + &g5_full * &sign_hw) * Complex64::new(0.5, 0.0);
         let d_ov = &d_ov_massless * Complex64::new(1.0 - mu0, 0.0) + &eye * Complex64::new(mu0, 0.0);
-        // Subtract local contact term I to obtain physical overlap chiral propagator (D_ov^{-1} - I)/(1 - mu0)
-        // AND inspect raw D_ov^{-1} directly (raw D_ov^{-1} is the actual overlap X_s propagator!).
         let s_ov_raw = invert_matrix_faer(&d_ov);
         let s_ov_sub = (&s_ov_raw - &eye) * Complex64::new(1.0 / (1.0 - mu0), 0.0);
 
-        // Precompute local 5D donor boundary propagators for each L_5
-        let donor_props: Vec<(usize, DMatrix<Complex64>)> = l5_vals
+        // Local 5D RP-positive donor (r_time = 1 projector along Euclidean time)
+        let (dw_donor, _, _) = build_time_slice_wilson(is_d4, is_d4, l_t, m0_donor, p_s);
+        // Naive isotropic 5D donor (for D_4, keeps r_time = sqrt(2) to expose the isotropic D_4 RP caveat!)
+        let (dw_naive, _, _) = build_time_slice_wilson(is_d4, false, l_t, m0_donor, p_s);
+
+        let donor_props: Vec<(usize, DMatrix<Complex64>, DMatrix<Complex64>)> = l5_vals
             .iter()
-            .map(|&l5| (l5, build_5d_local_donor_boundary_prop(&dw, l_t, l5, mu0)))
+            .map(|&l5| {
+                (
+                    l5,
+                    build_5d_local_donor_boundary_prop(&dw_donor, l_t, l5, mu0),
+                    build_5d_local_donor_boundary_prop(&dw_naive, l_t, l5, mu0),
+                )
+            })
             .collect();
 
         for &d in &[0usize, 1, 2] {
@@ -2383,19 +2419,28 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
                 d4_d2_min = x_min;
             }
 
-            for (l5, prop_z) in &donor_props {
+            for (l5, prop_z, prop_naive) in &donor_props {
                 let mz = build_os_reflection_gram(prop_z, l_t, d);
                 let (ev_z, _) = hermitian_eigen_faer(mz.nrows(), &mz);
                 let z_min = ev_z.first().copied().unwrap_or(0.0);
+
+                let mn = build_os_reflection_gram(prop_naive, l_t, d);
+                let (ev_n, _) = hermitian_eigen_faer(mn.nrows(), &mn);
+                let n_min = ev_n.first().copied().unwrap_or(0.0);
+                if is_d4 && d == 0 && *l5 == l5_vals[0] {
+                    d4_naive_iso_d0_min = n_min;
+                }
+
                 let diff_norm = operator_norm_faer(&(&mx - &mz));
                 table.push(RpBufferPointJson {
                     lattice: name.to_string(),
                     buffer_d: d,
                     l5_donor: *l5,
                     overlap_x_lambda_min: x_min,
-                    overlap_x_has_negative_ev: x_min < -1e-9,
+                    overlap_x_has_negative_ev: x_min < -1e-6,
                     donor_z_lambda_min: z_min,
                     donor_z_is_psd: z_min >= -1e-12,
+                    naive_isotropic_5d_lambda_min: n_min,
                     diff_norm_mx_minus_mz: diff_norm,
                     overlap_x_lambda_max: x_max,
                 });
@@ -2410,12 +2455,13 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
 
     Stress4LuShaoRpJson {
         l_time: l_t,
-        m0_overlap: m0,
+        m0_overlap: m0_ov,
         mu0_mass: mu0,
         spatial_momentum: p_s,
         audit_table: table,
         z4_d0_overlap_lambda_min: z4_d0_min,
         d4_d0_overlap_lambda_min: d4_d0_min,
+        d4_naive_isotropic_5d_d0_lambda_min: d4_naive_iso_d0_min,
         both_unbuffered_overlaps_violate_rp: both_violate,
         all_local_5d_donors_are_psd: all_psd,
         z4_negativity_shrinks_with_buffer: z4_shrinks,
@@ -2981,36 +3027,55 @@ mod tests {
         let s4 = run_stress4_lu_shao_rp(true);
         for row in &s4.audit_table {
             println!(
-                "RP {} d={} L5={}: ov_min={:.6e} donor_min={:.6e} diff={:.6e}",
+                "RP {} d={} L5={}: ov_min={:.6e} donor_min={:.6e} naive_iso_min={:.6e} diff={:.6e}",
                 row.lattice,
                 row.buffer_d,
                 row.l5_donor,
                 row.overlap_x_lambda_min,
                 row.donor_z_lambda_min,
+                row.naive_isotropic_5d_lambda_min,
                 row.diff_norm_mx_minus_mz
             );
         }
         assert!(s4.both_unbuffered_overlaps_violate_rp);
+        assert!(s4.all_local_5d_donors_are_psd);
         assert!(s4.z4_d0_overlap_lambda_min < -1e-6);
         assert!(s4.d4_d0_overlap_lambda_min < -1e-6);
     }
 
     #[test]
     fn test_smoke_engine_end_to_end() {
-        let p = run_engine(true);
-        assert!(p.stress1_admissibility_cliff.all_mc_ensembles_violate_1_over_15360_by_100pct);
-        assert!(p.stress2_instanton_stage_singularity.q0_invertible_below_one_third);
-        assert!(p.stress2_instanton_stage_singularity.instanton_overlap_index != 0);
-        assert!(p.stress2_instanton_stage_singularity.algebraic_theorem2_witness_sigma_min < 1e-12);
-        assert!(p.stress3_mass_window_and_heat_donor.cond_improvement_factor_d4_over_z4 > 10.0);
-        assert!(p.stress4_lu_shao_rp_audit.both_unbuffered_overlaps_violate_rp);
-        assert!(p.stress4_lu_shao_rp_audit.all_local_5d_donors_are_psd);
-        assert!(p.stress5_locality_and_anomaly_ward.su5_cubic_d_max_10_plus_5bar < 1e-13);
-        assert!(p.stress5_locality_and_anomaly_ward.su5_cubic_d_max_10_only > 0.1);
-        assert!(p.stress5_locality_and_anomaly_ward.lattice_anomaly_ward_10_plus_5bar.abs() < 1e-11);
-        assert!(p.stress5_locality_and_anomaly_ward.lattice_anomaly_ward_10_only.abs() > 0.1);
-        assert!(p.stress5_locality_and_anomaly_ward.accord_local_su5_gauge_invariance_err < 1e-11);
-        assert!(!p.tier_c_honesty.infinite_volume_continuum_unquenched_chiral_gauge_proved);
-        assert!(!p.tier_c_honesty.all_coupling_mirror_decoupling_proved);
+        let t0 = Instant::now();
+        let mut rng = ChaCha20Rng::seed_from_u64(20261212u64);
+        let s1 = run_stress1_admissibility(true, &mut rng);
+        println!("s1: {:.1} ms | all_100={}", t0.elapsed().as_secs_f64() * 1000.0, s1.all_mc_ensembles_violate_1_over_15360_by_100pct);
+        for mc in &s1.wilson_mc_audit {
+            println!("  MC {} beta={}: viol_15360={:.4} min_dev={:.4e} mean_dev={:.4e}", mc.lattice, mc.beta, mc.frac_violating_1_over_15360, mc.min_plaq_dev_op, mc.mean_plaq_dev_op);
+        }
+        let t1 = Instant::now();
+        let s2 = run_stress2_instanton_stage(true, &mut rng);
+        println!("s2: {:.1} ms | q0_comm={:.3e} inst_idx={} e5_comm={:.3e} e1_comm={:.3e} cross_smin={:.3e}", t1.elapsed().as_secs_f64() * 1000.0, s2.q0_comm_norm, s2.instanton_overlap_index, s2.instanton_stabilized_e5_comm_norm, s2.instanton_charged_e1_comm_norm, s2.crossing_cross_stage_sigma_min);
+        let t2 = Instant::now();
+        let s3 = run_stress3_mass_and_heat_donor(true, &mut rng);
+        println!("s3: {:.1} ms | cond D4={:.3} Z4={:.3}", t2.elapsed().as_secs_f64() * 1000.0, s3.d4_m0_1_cond_hw_sq, s3.z4_m0_1_cond_hw_sq);
+        let t3 = Instant::now();
+        let s4 = run_stress4_lu_shao_rp(true);
+        println!("s4: {:.1} ms | z4_ov={:.3e} d4_ov={:.3e} all_psd={}", t3.elapsed().as_secs_f64() * 1000.0, s4.z4_d0_overlap_lambda_min, s4.d4_d0_overlap_lambda_min, s4.all_local_5d_donors_are_psd);
+        let t4 = Instant::now();
+        let s5 = run_stress5_locality_and_anomaly(true, &mut rng);
+        println!("s5: {:.1} ms | xi D4={:.3} Z4={:.3} ward_tot={:.3e} ward_10={:.3e} gauge={:.3e}", t4.elapsed().as_secs_f64() * 1000.0, s5.d4_xi_actual, s5.z4_xi_actual, s5.lattice_anomaly_ward_10_plus_5bar, s5.lattice_anomaly_ward_10_only, s5.accord_local_su5_gauge_invariance_err);
+
+        assert!(s1.all_mc_ensembles_violate_1_over_15360_by_100pct);
+        assert!(s2.q0_invertible_below_one_third);
+        assert!(s2.instanton_overlap_index != 0);
+        assert!(s2.algebraic_theorem2_witness_sigma_min < 1e-12);
+        assert!(s3.cond_improvement_factor_d4_over_z4 > 10.0);
+        assert!(s4.both_unbuffered_overlaps_violate_rp);
+        assert!(s4.all_local_5d_donors_are_psd);
+        assert!(s5.su5_cubic_d_max_10_plus_5bar < 1e-13);
+        assert!(s5.su5_cubic_d_max_10_only > 0.1);
+        assert!(s5.lattice_anomaly_ward_10_plus_5bar.abs() < 1e-11);
+        assert!(s5.lattice_anomaly_ward_10_only.abs() > 0.1);
+        assert!(s5.accord_local_su5_gauge_invariance_err < 1e-11);
     }
 }

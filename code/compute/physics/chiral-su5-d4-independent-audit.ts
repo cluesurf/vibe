@@ -431,11 +431,13 @@ export interface ChiralSu5AuditPayload {
       overlap_x_has_negative_ev: boolean
       donor_z_lambda_min: number
       donor_z_is_psd: boolean
+      naive_isotropic_5d_lambda_min: number
       diff_norm_mx_minus_mz: number
       overlap_x_lambda_max: number
     }>
     z4_d0_overlap_lambda_min: number
     d4_d0_overlap_lambda_min: number
+    d4_naive_isotropic_5d_d0_lambda_min: number
     both_unbuffered_overlaps_violate_rp: boolean
     all_local_5d_donors_are_psd: boolean
     z4_negativity_shrinks_with_buffer: boolean

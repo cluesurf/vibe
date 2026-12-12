@@ -524,11 +524,11 @@ function recordMutant(killed: boolean, label: string, detail: string): void {
     `orthErr=${mut.h8OrthogonalityMaxErr.toExponential(2)}`,
   )
 }
+const mutantBaseline = runTsOfflineFrontierQuantization(true, { maxRowsPerTile: 16 })
 // M3: Disabling WHT64 rotation leaves heavy-tailed kurtosis > 12 and degrades E8 2-bit Voronoi MSE
 {
-  const baseSmoke = ALLOW_SMOKE ? tsOff : runTsOfflineFrontierQuantization(true)
-  const mut = runTsOfflineFrontierQuantization(true, { disableWht: true })
-  const baseMse = baseSmoke.methods.find((m) => m.method === 'e8_2bit_voronoi_wht')!.mse
+  const mut = runTsOfflineFrontierQuantization(true, { disableWht: true, maxRowsPerTile: 16 })
+  const baseMse = mutantBaseline.methods.find((m) => m.method === 'e8_2bit_voronoi_wht')!.mse
   const mutMse = mut.methods.find((m) => m.method === 'e8_2bit_voronoi_wht')!.mse
   const ratio = mutMse / baseMse
   recordMutant(
@@ -558,9 +558,11 @@ function recordMutant(killed: boolean, label: string, detail: string): void {
 }
 // M6: Truncating 6 FP16 scale mantissa bits degrades E8 4-bit Voronoi MSE
 {
-  const baseSmoke = ALLOW_SMOKE ? tsOff : runTsOfflineFrontierQuantization(true)
-  const mut = runTsOfflineFrontierQuantization(true, { truncateF16MantissaBits: 6 })
-  const baseMse = baseSmoke.methods.find((m) => m.method === 'e8_4bit_voronoi_wht')!.mse
+  const mut = runTsOfflineFrontierQuantization(true, {
+    truncateF16MantissaBits: 6,
+    maxRowsPerTile: 16,
+  })
+  const baseMse = mutantBaseline.methods.find((m) => m.method === 'e8_4bit_voronoi_wht')!.mse
   const mutMse = mut.methods.find((m) => m.method === 'e8_4bit_voronoi_wht')!.mse
   const ratio = mutMse / baseMse
   recordMutant(

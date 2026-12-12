@@ -596,6 +596,7 @@ export function runTsE8AlgebraAudit(options?: {
     let defects = 0
     let normSqSum = 0
     const maskAll = bits === 4 ? 0xffffffff : ((1 << (8 * bits)) - 1) >>> 0
+    const useFast = (options?.voronoiBasisDelta ?? 0) === 0 && (options?.voronoiDitherOffset ?? 0) === 0
     for (let step = 0; step < 4096; step++) {
       const raw =
         bits === 2
@@ -604,13 +605,24 @@ export function runTsE8AlgebraAudit(options?: {
             ? step * 4093
             : Math.imul(step, 1_048_573) >>> 0
       const c = (raw & maskAll) >>> 0
-      const dec = e8VoronoiDecode(c, bits, {
-        basisDelta: options?.voronoiBasisDelta,
-        ditherOffset: options?.voronoiDitherOffset,
-      })
-      for (let k = 0; k < 8; k++) normSqSum += at(dec, k) ** 2
-      const u = dec.map((v) => roundHalfAwayFromZero(v * 2.0))
-      if (e8VoronoiEncode(u, bits) !== c) defects++
+      if (useFast) {
+        e8VoronoiDecodeFast(c, bits, SCR_DEC)
+        for (let k = 0; k < 8; k++) {
+          const v = SCR_DEC[k]!
+          normSqSum += v * v
+          const q2 = v * 2.0
+          SCR_U[k] = q2 >= 0 ? Math.floor(q2 + 0.5) : -Math.floor(-q2 + 0.5)
+        }
+        if (e8VoronoiEncodeFast(SCR_U, bits) !== c) defects++
+      } else {
+        const dec = e8VoronoiDecode(c, bits, {
+          basisDelta: options?.voronoiBasisDelta,
+          ditherOffset: options?.voronoiDitherOffset,
+        })
+        for (let k = 0; k < 8; k++) normSqSum += at(dec, k) ** 2
+        const u = dec.map((v) => roundHalfAwayFromZero(v * 2.0))
+        if (e8VoronoiEncode(u, bits) !== c) defects++
+      }
     }
     return { defects, meanNormSq: normSqSum / 4096 }
   }
@@ -622,17 +634,28 @@ export function runTsE8AlgebraAudit(options?: {
   const empPts = deterministicGaussian(nEmp * 8, 2027)
   let sumZ8 = 0
   let sumE8 = 0
+  const replaceCubic = options?.replaceE8WithCubicInShaping ?? false
   for (let b = 0; b < nEmp; b++) {
-    const x = [0, 0, 0, 0, 0, 0, 0, 0]
-    for (let k = 0; k < 8; k++) x[k] = empPts[b * 8 + k]! * 3.5
-    const qe = options?.replaceE8WithCubicInShaping
-      ? x.map((v) => roundHalfAwayFromZero(v))
-      : quantizeE8(x)
-    for (let k = 0; k < 8; k++) {
-      const ez = x[k]! - roundHalfAwayFromZero(x[k]!)
-      const ee = x[k]! - qe[k]!
-      sumZ8 += ez * ez
-      sumE8 += ee * ee
+    const base = b * 8
+    for (let k = 0; k < 8; k++) SCR_Y[k] = empPts[base + k]! * 3.5
+    if (replaceCubic) {
+      for (let k = 0; k < 8; k++) {
+        const xk = SCR_Y[k]!
+        const r = xk >= 0 ? Math.floor(xk + 0.5) : -Math.floor(-xk + 0.5)
+        const e = xk - r
+        sumZ8 += e * e
+        sumE8 += e * e
+      }
+    } else {
+      quantizeE8Into(SCR_Y, SCR_DEC)
+      for (let k = 0; k < 8; k++) {
+        const xk = SCR_Y[k]!
+        const r = xk >= 0 ? Math.floor(xk + 0.5) : -Math.floor(-xk + 0.5)
+        const ez = xk - r
+        const ee = xk - SCR_DEC[k]!
+        sumZ8 += ez * ez
+        sumE8 += ee * ee
+      }
     }
   }
   const gZ8Emp = sumZ8 / (nEmp * 8)
@@ -744,23 +767,11 @@ export interface TsOfflineFrontierQuantSummary {
   readonly methods: readonly TsQuantMethodMetrics[]
 }
 
-function optimalF16Scale(
-  src: Float64Array,
-  off: number,
-  qRaw: readonly number[],
-  truncateMantissaBits: number,
-): number {
-  let dot = 0
-  let qq = 0
-  for (let i = 0; i < qRaw.length; i++) {
-    const x = src[off + i]!
-    const q = at(qRaw, i)
-    dot += x * q
-    qq += q * q
-  }
-  const alpha = qq > 1e-18 ? dot / qq : 1.0
-  return roundToF16(alpha, truncateMantissaBits)
-}
+const SCR_QLV256 = new Float64Array(256)
+const SCR_QLV64 = new Float64Array(64)
+const SCR_QINT64 = new Float64Array(64)
+const SCR_SUBSC16 = new Float64Array(16)
+const SCR_SUBMN16 = new Float64Array(16)
 
 function quantizeGroupIq2Xxs(
   src: Float64Array,
@@ -771,23 +782,23 @@ function quantizeGroupIq2Xxs(
   let ss = 0
   for (let i = 0; i < 256; i++) ss += src[off + i]! ** 2
   const rms = Math.max(Math.sqrt(ss / 256), 1e-12)
-  const qLv = new Array<number>(256)
+  const invRms = 1.0 / rms
   for (let i = 0; i < 256; i++) {
-    const x = src[off + i]! / rms
+    const x = src[off + i]! * invRms
     let best: number = IQ2_LEVELS[0]
     let bestD = Math.abs(x - best)
     for (let k = 1; k < 4; k++) {
-      const lv = at(IQ2_LEVELS, k)
+      const lv = IQ2_LEVELS[k]!
       const d = Math.abs(x - lv)
       if (d < bestD) {
         bestD = d
         best = lv
       }
     }
-    qLv[i] = best
+    SCR_QLV256[i] = best
   }
-  const sc = optimalF16Scale(src, off, qLv, truncBits)
-  for (let i = 0; i < 256; i++) dst[i] = qLv[i]! * sc
+  const sc = optimalF16ScaleF64(src, off, SCR_QLV256, 256, truncBits)
+  for (let i = 0; i < 256; i++) dst[i] = SCR_QLV256[i]! * sc
 }
 
 function quantizeSuperblockQ2K(
@@ -796,8 +807,6 @@ function quantizeSuperblockQ2K(
   dst: Float64Array,
   truncBits: number,
 ): void {
-  const subScales = new Float64Array(16)
-  const subMins = new Float64Array(16)
   let maxSc = 1e-12
   let maxMn = 1e-12
   for (let sub = 0; sub < 16; sub++) {
@@ -810,17 +819,17 @@ function quantizeSuperblockQ2K(
     }
     const sc = Math.max(vmax - vmin, 1e-12) / 3.0
     const mn = Math.max(-vmin, 0.0)
-    subScales[sub] = sc
-    subMins[sub] = mn
+    SCR_SUBSC16[sub] = sc
+    SCR_SUBMN16[sub] = mn
     if (sc > maxSc) maxSc = sc
     if (mn > maxMn) maxMn = mn
   }
   const d = roundToF16(maxSc / 15.0, truncBits)
   const dmin = roundToF16(maxMn / 15.0, truncBits)
   for (let sub = 0; sub < 16; sub++) {
-    const scQ = d > 1e-12 ? Math.min(15, Math.max(0, roundHalfAwayFromZero(subScales[sub]! / d))) : 0
+    const scQ = d > 1e-12 ? Math.min(15, Math.max(0, roundHalfAwayFromZero(SCR_SUBSC16[sub]! / d))) : 0
     const mnQ =
-      dmin > 1e-12 ? Math.min(15, Math.max(0, roundHalfAwayFromZero(subMins[sub]! / dmin))) : 0
+      dmin > 1e-12 ? Math.min(15, Math.max(0, roundHalfAwayFromZero(SCR_SUBMN16[sub]! / dmin))) : 0
     const effD = d * scQ
     const effM = dmin * mnQ
     for (let k = 0; k < 16; k++) {
@@ -850,26 +859,26 @@ function quantizeGroupNf4(
     baseSc = 1e-12
     for (let i = 0; i < 64; i++) baseSc = Math.max(baseSc, Math.abs(src[off + i]!))
   }
-  const qLv = new Array<number>(64)
+  const invBaseSc = 1.0 / baseSc
   for (let i = 0; i < 64; i++) {
-    const x = src[off + i]! / baseSc
+    const x = src[off + i]! * invBaseSc
     let best: number = NF4_LEVELS[0]
     let bestD = Math.abs(x - best)
     for (let k = 1; k < 16; k++) {
-      const lv = at(NF4_LEVELS, k)
+      const lv = NF4_LEVELS[k]!
       const d = Math.abs(x - lv)
       if (d < bestD) {
         bestD = d
         best = lv
       }
     }
-    qLv[i] = best
+    SCR_QLV64[i] = best
   }
   const sc =
     clipMult !== null
-      ? optimalF16Scale(src, off, qLv, truncBits)
+      ? optimalF16ScaleF64(src, off, SCR_QLV64, 64, truncBits)
       : roundToF16(baseSc, truncBits)
-  for (let i = 0; i < 64; i++) dst[i] = qLv[i]! * sc
+  for (let i = 0; i < 64; i++) dst[i] = SCR_QLV64[i]! * sc
 }
 
 function quantizeGroupQ4K(
@@ -900,9 +909,9 @@ function quantizeGroupQ4K(
     }
   }
   const stepRaw = Math.max(vmaxRaw - vminRaw, 1e-12) / 15.0
-  const qInt = new Array<number>(64)
+  const invStep = 1.0 / stepRaw
   for (let i = 0; i < 64; i++) {
-    qInt[i] = Math.min(15, Math.max(0, roundHalfAwayFromZero((src[off + i]! - vminRaw) / stepRaw)))
+    SCR_QINT64[i] = Math.min(15, Math.max(0, roundHalfAwayFromZero((src[off + i]! - vminRaw) * invStep)))
   }
   let finalMin: number
   let finalStep: number
@@ -912,7 +921,7 @@ function quantizeGroupQ4K(
     let sx = 0
     let sqx = 0
     for (let i = 0; i < 64; i++) {
-      const q = qInt[i]!
+      const q = SCR_QINT64[i]!
       const x = src[off + i]!
       sq += q
       sq2 += q * q
@@ -933,7 +942,7 @@ function quantizeGroupQ4K(
     finalMin = roundToF16(vminRaw, truncBits)
     finalStep = roundToF16(stepRaw, truncBits)
   }
-  for (let i = 0; i < 64; i++) dst[i] = finalMin + qInt[i]! * finalStep
+  for (let i = 0; i < 64; i++) dst[i] = finalMin + SCR_QINT64[i]! * finalStep
 }
 
 // Pre-allocated scratch buffers for zero-allocation hot-loop E8 Voronoi quantization
@@ -1200,9 +1209,10 @@ export function runTsOfflineFrontierQuantization(
   options?: {
     readonly disableWht?: boolean
     readonly truncateF16MantissaBits?: number
+    readonly maxRowsPerTile?: number
   },
 ): TsOfflineFrontierQuantSummary {
-  const tileSpecs: readonly (readonly [number, number, number])[] = smoke
+  const rawSpecs: readonly (readonly [number, number, number])[] = smoke
     ? [
         [32, 4096, 101],
         [32, 3584, 307],
@@ -1213,6 +1223,11 @@ export function runTsOfflineFrontierQuantization(
         [64, 3584, 307],
         [16, 18944, 409],
       ]
+  const tileSpecs = rawSpecs.map(([r, c, s]) => [
+    options?.maxRowsPerTile ? Math.min(r, options.maxRowsPerTile) : r,
+    c,
+    s,
+  ] as const)
 
   const nM = METHOD_NAMES.length
   const counts = new Float64Array(nM)

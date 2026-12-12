@@ -153,21 +153,35 @@ theorem thm_dslt_4d_d4_gauss_law_and_waveguide_free_binding_bound :
 
 /-! ## Section 2: 24-Neighbor `A_4` `Sym^2_0(R^4)` Isotropy, Lyapunov Contraction & `1/24` Jitter -/
 
+/-- Doubled integer `A_4` quaternions `2 * q_g` (entries in `{0, ±1, ±2}`). -/
+def a4Quat2 (g : Fin 12) : Fin 4 → ℤ :=
+  match g.1 with
+  | 0 => ![2, 0, 0, 0]
+  | 1 => ![0, 2, 0, 0]
+  | 2 => ![0, 0, 2, 0]
+  | 3 => ![0, 0, 0, 2]
+  | 4 => ![1, 1, 1, 1]
+  | 5 => ![1, 1, 1, -1]
+  | 6 => ![1, 1, -1, 1]
+  | 7 => ![1, 1, -1, -1]
+  | 8 => ![1, -1, 1, 1]
+  | 9 => ![1, -1, 1, -1]
+  | 10 => ![1, -1, -1, 1]
+  | _ => ![1, -1, -1, -1]
+
 /-- The 12 unit quaternions representing `A_4 = 2T / {+-1}` with exact rational entries. -/
 def a4Quat (g : Fin 12) : Fin 4 → ℚ :=
-  match g.1 with
-  | 0 => ![1, 0, 0, 0]
-  | 1 => ![0, 1, 0, 0]
-  | 2 => ![0, 0, 1, 0]
-  | 3 => ![0, 0, 0, 1]
-  | 4 => ![1 / 2, 1 / 2, 1 / 2, 1 / 2]
-  | 5 => ![1 / 2, 1 / 2, 1 / 2, -1 / 2]
-  | 6 => ![1 / 2, 1 / 2, -1 / 2, 1 / 2]
-  | 7 => ![1 / 2, 1 / 2, -1 / 2, -1 / 2]
-  | 8 => ![1 / 2, -1 / 2, 1 / 2, 1 / 2]
-  | 9 => ![1 / 2, -1 / 2, 1 / 2, -1 / 2]
-  | 10 => ![1 / 2, -1 / 2, -1 / 2, 1 / 2]
-  | _ => ![1 / 2, -1 / 2, -1 / 2, -1 / 2]
+  fun i => (a4Quat2 g i : ℚ) / 2
+
+/-- Integer left-isoclinic matrix `2 * L(q)` for doubled quaternion `2 q`. -/
+def quatLeftMatInt (q2 : Fin 4 → ℤ) : Fin 4 → Fin 4 → ℤ :=
+  let a := q2 0; let b := q2 1; let c := q2 2; let d := q2 3
+  fun i j =>
+    match i.1, j.1 with
+    | 0, 0 => a  | 0, 1 => -b | 0, 2 => -c | 0, 3 => -d
+    | 1, 0 => b  | 1, 1 => a  | 1, 2 => -d | 1, 3 => c
+    | 2, 0 => c  | 2, 1 => d  | 2, 2 => a  | 2, 3 => -b
+    | _, 0 => d  | _, 1 => -c | _, 2 => b  | _, _ => a
 
 /-- Left-isoclinic `SO(4)` action matrix `L(q)` for quaternion `q = (a, b, c, d)`. -/
 def quatLeftMat (q : Fin 4 → ℚ) : Fin 4 → Fin 4 → ℚ :=
@@ -179,8 +193,8 @@ def quatLeftMat (q : Fin 4 → ℚ) : Fin 4 → Fin 4 → ℚ :=
     | 2, 0 => c  | 2, 1 => d  | 2, 2 => a  | 2, 3 => -b
     | _, 0 => d  | _, 1 => -c | _, 2 => b  | _, _ => a
 
-/-- Nine canonical basis tensors spanning the 9-dimensional traceless symmetric space `Sym^2_0(R^4)`. -/
-def sym2ZeroBasis (b : Fin 9) : Fin 4 → Fin 4 → ℚ :=
+/-- Integer nine canonical basis tensors spanning `Sym^2_0(R^4)`. -/
+def sym2ZeroBasisInt (b : Fin 9) : Fin 4 → Fin 4 → ℤ :=
   fun i j =>
     match b.1 with
     | 0 => if i = 0 ∧ j = 0 then 1 else if i = 1 ∧ j = 1 then -1 else 0
@@ -193,9 +207,17 @@ def sym2ZeroBasis (b : Fin 9) : Fin 4 → Fin 4 → ℚ :=
     | 7 => if (i = 1 ∧ j = 3) ∨ (i = 3 ∧ j = 1) then 1 else 0
     | _ => if (i = 2 ∧ j = 3) ∨ (i = 3 ∧ j = 2) then 1 else 0
 
+/-- Nine canonical basis tensors spanning the 9-dimensional traceless symmetric space `Sym^2_0(R^4)`. -/
+def sym2ZeroBasis (b : Fin 9) : Fin 4 → Fin 4 → ℚ :=
+  fun i j => (sym2ZeroBasisInt b i j : ℚ)
+
 /-- Conjugated 4x4 quadrupole tensor `L(q_g) B L(q_g)^T`. -/
 def conjQuad4 (g : Fin 12) (B : Fin 4 → Fin 4 → ℚ) : Fin 4 → Fin 4 → ℚ :=
   let L := quatLeftMat (a4Quat g)
+  fun i j => ∑ k : Fin 4, ∑ l : Fin 4, L i k * B k l * L j l
+
+private def conjQuad4Int (g : Fin 12) (B : Fin 4 → Fin 4 → ℤ) : Fin 4 → Fin 4 → ℤ :=
+  let L := quatLeftMatInt (a4Quat2 g)
   fun i j => ∑ k : Fin 4, ∑ l : Fin 4, L i k * B k l * L j l
 
 /-- 9-component traceless quadrupole vector in `Sym^2_0(R^4)`. -/
@@ -230,9 +252,33 @@ def lyapPhi24 {V : Type} [Fintype V] (adj : V → V → Bool) (Q : V → Quad9) 
 def diagJitterCov24 (σSq : ℚ) (μ ν : Fin 24) : ℚ :=
   if μ = ν then σSq else 0
 
+private theorem quatLeftMat_a4Quat_eq (g : Fin 12) (i j : Fin 4) :
+    quatLeftMat (a4Quat g) i j = (quatLeftMatInt (a4Quat2 g) i j : ℚ) / 2 := by
+  fin_cases i <;> fin_cases j <;> simp [quatLeftMat, quatLeftMatInt, a4Quat] <;> ring
+
+private theorem a4_frame_sum_isotropy_int :
+    ∀ (b : Fin 9) (i j : Fin 4),
+      (∑ g : Fin 12, conjQuad4Int g (sym2ZeroBasisInt b) i j) = 0 := by
+  decide
+
 private theorem a4_frame_sum_isotropy (b : Fin 9) (i j : Fin 4) :
     (∑ g : Fin 12, conjQuad4 g (sym2ZeroBasis b) i j) = 0 := by
-  fin_cases b <;> fin_cases i <;> fin_cases j <;> decide
+  have h4 :
+      (4 : ℚ) * (∑ g : Fin 12, conjQuad4 g (sym2ZeroBasis b) i j) =
+        ((∑ g : Fin 12, conjQuad4Int g (sym2ZeroBasisInt b) i j : ℤ) : ℚ) := by
+    rw [Finset.mul_sum, Int.cast_sum]
+    refine Finset.sum_congr rfl (fun g _ => ?_)
+    unfold conjQuad4 conjQuad4Int sym2ZeroBasis
+    simp_rw [quatLeftMat_a4Quat_eq]
+    rw [Finset.mul_sum, Int.cast_sum]
+    refine Finset.sum_congr rfl (fun k _ => ?_)
+    rw [Finset.mul_sum, Int.cast_sum]
+    refine Finset.sum_congr rfl (fun l _ => ?_)
+    push_cast
+    ring
+  rw [a4_frame_sum_isotropy_int b i j] at h4
+  push_cast at h4
+  linarith
 
 private theorem lyapPhi24_single_site_diff {V : Type} [Fintype V] [DecidableEq V]
     (adj : V → V → Bool)
@@ -301,12 +347,13 @@ private theorem lyapPhi24_single_site_diff {V : Type} [Fintype V] [DecidableEq V
       rw [← Finset.sum_sub_distrib]
       by_cases hux : u = x
       · subst hux
-        rw [if_pos rfl, Finset.mul_sum]
+        simp only [↓reduceIte]
+        rw [Finset.mul_sum]
         refine Finset.sum_congr rfl (fun v _ => ?_)
         by_cases hvx : v = u
         · subst hvx; simp [hirr]
         · simp [Q', hvx]; split_ifs <;> ring
-      · rw [if_neg hux]
+      · simp only [hux, ↓reduceIte]
         have hterm : ∀ v : V,
             (if adj u v then Q' u k * Q' v k else 0) - (if adj u v then Q u k * Q v k else 0) =
               if v = x then (if adj u x then Q u k * (qNew k - Q x k) else 0) else 0 := by
@@ -421,17 +468,18 @@ theorem thm_dslt_24nbr_a4_lyapunov_contraction_on_sym2_traceless :
           (1 / 576 : ℚ) * σSq := by
       intro μ
       unfold diagJitterCov24
-      have hpt : ∀ ν : Fin 24,
-          (1 / 24 : ℚ) * (1 / 24 : ℚ) * (if μ = ν then σSq else 0) =
-            if ν = μ then (1 / 576 : ℚ) * σSq else 0 := by
-        intro ν
+      have hpt :
+          (∑ ν : Fin 24, (1 / 24 : ℚ) * (1 / 24 : ℚ) * (if μ = ν then σSq else 0)) =
+            ∑ ν : Fin 24, if ν = μ then (1 / 576 : ℚ) * σSq else 0 := by
+        refine Finset.sum_congr rfl (fun ν _ => ?_)
         by_cases h : ν = μ
-        · subst h; simp; ring
+        · subst h; simp only [↓reduceIte]; ring
         · have h' : μ ≠ ν := Ne.symm h
-          simp [h, h']
-      simp [hpt]
+          simp only [h, h', ↓reduceIte, mul_zero]
+      rw [hpt, Finset.sum_ite_eq']
+      simp only [Finset.mem_univ, ↓reduceIte]
     simp_rw [hInner]
-    simp
+    simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
     ring
 
 /-! ## Section 3: Exact Binomial Variance, Chebyshev Typicality & `{3,4,3,4}` `>= 18^D` Cusp -/
@@ -442,7 +490,7 @@ def binomWeight (p : ℚ) (M k : ℕ) : ℚ :=
 
 /-- Total Born weight of atypical branches with `|k / M - p| >= eps`. -/
 def atypicalMass (p : ℚ) (M : ℕ) (ε : ℚ) : ℚ :=
-  ∑ k ∈ (Finset.range (M + 1)).filter (fun k => |((k : ℚ) / (M : ℚ)) - p| ≥ ε),
+  ∑ k ∈ (Finset.range (M + 1)).filter (fun k : ℕ => |((k : ℚ) / (M : ℚ)) - p| ≥ ε),
     binomWeight p M k
 
 private theorem binomWeight_nonneg {p : ℚ} (hp0 : 0 ≤ p) (hp1 : p ≤ 1) (M k : ℕ) :
@@ -460,7 +508,7 @@ private theorem binomWeight_sum_one (p : ℚ) (M : ℕ) :
     have : p + (1 - p) = 1 := by ring
     rw [this, one_pow]
   rw [h1] at h
-  rw [← h]
+  rw [h]
   refine Finset.sum_congr rfl (fun k _ => ?_)
   unfold binomWeight
   ring
@@ -558,7 +606,7 @@ private theorem chebyshev_atypical_bound {p : ℚ} (hp0 : 0 ≤ p) (hp1 : p ≤ 
     linarith
   have hMne : (M : ℚ) ≠ 0 := ne_of_gt hMpos
   have hDenPos : (0 : ℚ) < ((M : ℚ) * ε) ^ 2 := by positivity
-  let S := (Finset.range (M + 1)).filter (fun k => |((k : ℚ) / (M : ℚ)) - p| ≥ ε)
+  let S := (Finset.range (M + 1)).filter (fun k : ℕ => |((k : ℚ) / (M : ℚ)) - p| ≥ ε)
   have hLower :
       ((M : ℚ) * ε) ^ 2 * atypicalMass p M ε ≤
         ∑ k ∈ S, ((k : ℚ) - (M : ℚ) * p) ^ 2 * binomWeight p M k := by
@@ -568,7 +616,7 @@ private theorem chebyshev_atypical_bound {p : ℚ} (hp0 : 0 ≤ p) (hp1 : p ≤ 
     have hcond : ε ≤ |(k : ℚ) / (M : ℚ) - p| := (Finset.mem_filter.mp hk).2
     have hEqAbs : |(k : ℚ) - (M : ℚ) * p| = (M : ℚ) * |(k : ℚ) / (M : ℚ) - p| := by
       have hinner : (k : ℚ) - (M : ℚ) * p = (M : ℚ) * ((k : ℚ) / (M : ℚ) - p) := by
-        field_simp [hMne]
+        rw [mul_sub, mul_div_cancel₀ _ hMne]
       rw [hinner, abs_mul, abs_of_pos hMpos]
     have hAbsGe : (M : ℚ) * ε ≤ |(k : ℚ) - (M : ℚ) * p| := by
       rw [hEqAbs]
@@ -635,7 +683,7 @@ def unweightedWeight (M k : ℕ) : ℚ :=
 
 /-- Unweighted fraction of branches landing inside the Born-typical band `|k / M - 3/4| < 1/8`. -/
 def unweightedMassInBornBand (M : ℕ) : ℚ :=
-  ∑ k ∈ (Finset.range (M + 1)).filter (fun k => |((k : ℚ) / (M : ℚ)) - (3 / 4 : ℚ)| < (1 / 8 : ℚ)),
+  ∑ k ∈ (Finset.range (M + 1)).filter (fun k : ℕ => |((k : ℚ) / (M : ℚ)) - (3 / 4 : ℚ)| < (1 / 8 : ℚ)),
     unweightedWeight M k
 
 private theorem unweightedWeight_eq_binomHalf (M k : ℕ) (hk : k ≤ M) :
@@ -691,9 +739,9 @@ theorem thm_dslt_typicality_cannot_derive_single_shot_nogo :
     intro hM
     -- Every k with |k/M - 3/4| < 1/8 satisfies |k/M - 1/2| >= 1/8
     let Sborn := (Finset.range (M + 1)).filter
-      (fun k => |((k : ℚ) / (M : ℚ)) - (3 / 4 : ℚ)| < (1 / 8 : ℚ))
+      (fun k : ℕ => |((k : ℚ) / (M : ℚ)) - (3 / 4 : ℚ)| < (1 / 8 : ℚ))
     let SatypHalf := (Finset.range (M + 1)).filter
-      (fun k => |((k : ℚ) / (M : ℚ)) - (1 / 2 : ℚ)| ≥ (1 / 8 : ℚ))
+      (fun k : ℕ => |((k : ℚ) / (M : ℚ)) - (1 / 2 : ℚ)| ≥ (1 / 8 : ℚ))
     have hSub : Sborn ⊆ SatypHalf := by
       intro k hk
       rcases Finset.mem_filter.mp hk with ⟨hr, hlt⟩
@@ -719,8 +767,9 @@ theorem thm_dslt_typicality_cannot_derive_single_shot_nogo :
       have hMne : (M : ℚ) ≠ 0 := by
         have : (1 : ℚ) ≤ (M : ℚ) := by exact_mod_cast hM
         linarith
-      field_simp [hMne]
-      norm_num
+      have hDne : (M : ℚ) * (1 / 8 : ℚ) ^ 2 ≠ 0 := by positivity
+      rw [div_eq_div_iff hDne hMne]
+      ring
     rw [hSimp] at hCheb
     exact le_trans hLeAtyp hCheb
   · intro M p hM hp0 hp1

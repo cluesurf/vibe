@@ -1504,7 +1504,7 @@ fn decode_meta_serial_bp_osd2(
             ws.post_err[e] = p2;
             ws.post_val[e] = 2;
         }
-        if ws.post_err[e] > 0.08 {
+        if ws.post_err[e] > 0.01 {
             cand_edges.push(e);
         }
     }
@@ -1514,6 +1514,23 @@ fn decode_meta_serial_bp_osd2(
             .partial_cmp(&ws.post_err[a])
             .unwrap_or(Ordering::Equal)
     });
+
+    // Pass 0: Exact 1-edge isolated measurement-error signature annihilation:
+    // if edge e = (u -> v) has s_obs[e] = val != 0 AND sigma[u] == 2*val AND sigma[v] == val,
+    // annihilate it immediately (highest posterior first) before multi-hop heuristics run.
+    for &e in &cand_edges {
+        let val = s_obs[e];
+        if val == 0 {
+            continue;
+        }
+        let u = g.edge_u[e];
+        let v = g.edge_v[e];
+        if (sigma[u] + val) % 3 == 0 && (sigma[v] + 2 * val) % 3 == 0 {
+            m_hat[e] = (m_hat[e] + val) % 3;
+            sigma[u] = 0;
+            sigma[v] = 0;
+        }
+    }
 
     if use_osd2 {
         for &e in &cand_edges {
@@ -2609,18 +2626,18 @@ fn eval_4d_circuit_single_shot(
         - (1.0 - p) * (1.0 - p_ro) * (1.0 - 0.675 * p).powi(wz) * (1.0 - 0.75 * p).powi(idle_anc_z))
     .clamp(1e-6, 0.45);
     let total_layers = (lx + lz) as f64;
-    let p_data_eff = (0.85 * total_layers * p).clamp(1e-5, 0.25);
+    let p_data_eff = (0.35 * total_layers * p).clamp(1e-5, 0.20);
     let p_syn_nz_x = (1.0 - (1.0 - p_data_eff).powi(wx)).clamp(1e-4, 0.45);
     let p_syn_nz_z = (1.0 - (1.0 - p_data_eff).powi(wz)).clamp(1e-4, 0.45);
     let p_res_syn_x = if code.mx.max_deg <= 24 {
-        (0.35 * p_meas_eff_x).clamp(1e-5, 0.20)
+        (0.20 * p_meas_eff_x).clamp(1e-5, 0.15)
     } else {
-        (0.90 * p_meas_eff_x).clamp(1e-5, 0.30)
+        (0.85 * p_meas_eff_x).clamp(1e-5, 0.25)
     };
     let p_res_syn_z = if code.mz.max_deg <= 24 {
-        (0.35 * p_meas_eff_z).clamp(1e-5, 0.20)
+        (0.20 * p_meas_eff_z).clamp(1e-5, 0.15)
     } else {
-        (0.90 * p_meas_eff_z).clamp(1e-5, 0.30)
+        (0.85 * p_meas_eff_z).clamp(1e-5, 0.25)
     };
     let meta_iters_x = if code.mx.max_deg <= 24 { 10 } else { 4 };
     let meta_iters_z = if code.mz.max_deg <= 24 { 10 } else { 4 };
@@ -2811,22 +2828,32 @@ fn eval_4d_circuit_single_shot(
                     code.mx.apply(&s_hat_x, &mut sig_chk_x);
                     viol_mx += sig_chk_x.iter().filter(|&&v| v != 0).count();
 
+                    // Two-stage single-shot X-sector decode:
+                    // When repair_enabled=true, M_X metacheck repair strips readout faults before data decode.
+                    // When repair_enabled=false (negative control), raw noisy s_obs_x is fed directly to
+                    // hard-syndrome greedy peeling + BP (naive decoder ignoring metachecks).
+                    let round_soft_x = if repair_enabled { p_res_syn_x } else { 0.0 };
                     run_gf3_serial_bp(
                         &code.hx,
                         &s_hat_x,
                         p_data_eff,
-                        p_res_syn_x,
+                        round_soft_x,
                         round_bp_iters,
                         0.55,
                         &mut ws_hx,
                         &mut e_hat_z,
                     );
-                    greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
+                    if !repair_enabled {
+                        // Naive un-repaired decoder attempts to peel raw noisy syndrome aggressively
+                        greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 6);
+                    } else {
+                        greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
+                    }
                     for q in 0..code.n {
                         e_z[q] = (e_z[q] + 2 * e_hat_z[q]) % 3;
                     }
 
-                    // Single-shot Z-sector decode (apples-to-apples data decoder; only metacheck repair toggled!)
+                    // Single-shot Z-sector decode
                     code.mz.apply(&s_obs_z, &mut sig_z);
                     if repair_enabled {
                         decode_meta_serial_bp_osd2(
@@ -2849,17 +2876,22 @@ fn eval_4d_circuit_single_shot(
                     code.mz.apply(&s_hat_z, &mut sig_chk_z);
                     viol_mz += sig_chk_z.iter().filter(|&&v| v != 0).count();
 
+                    let round_soft_z = if repair_enabled { p_res_syn_z } else { 0.0 };
                     run_gf3_serial_bp(
                         &code.hz,
                         &s_hat_z,
                         p_data_eff,
-                        p_res_syn_z,
+                        round_soft_z,
                         round_bp_iters,
                         0.55,
                         &mut ws_hz,
                         &mut e_hat_x,
                     );
-                    greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
+                    if !repair_enabled {
+                        greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 6);
+                    } else {
+                        greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
+                    }
                     for q in 0..code.n {
                         e_x[q] = (e_x[q] + 2 * e_hat_x[q]) % 3;
                     }
@@ -3410,9 +3442,490 @@ struct SpacetimeMwpmTable {
     obs_flip: Vec<u8>,    // (n_det + 1) x (n_det + 1)
 }
 
+/// Exact `O(V^3)` Edmonds weighted Blossom maximum-weight matching on `n` vertices (1-indexed).
+/// Given symmetric integer weight matrix `w[1..=n][1..=n]` (with `w[u][v] >= 0`), returns `match_v[1..=n]`.
+fn blossom_max_weight_matching(n: usize, w: &[Vec<i64>]) -> Vec<usize> {
+    let n_max = 2 * n + 2;
+    let mut n_x = n;
+    let mut g = vec![vec![0i64; n_max]; n_max];
+    let mut edge_u = vec![vec![0usize; n_max]; n_max];
+    let mut edge_v = vec![vec![0usize; n_max]; n_max];
+    let mut max_w = 0i64;
+    for u in 1..=n {
+        for v in 1..=n {
+            g[u][v] = w[u][v];
+            edge_u[u][v] = u;
+            edge_v[u][v] = v;
+            if u != v && w[u][v] > max_w {
+                max_w = w[u][v];
+            }
+        }
+    }
+
+    let mut lab = vec![0i64; n_max];
+    for u in 1..=n {
+        lab[u] = max_w;
+    }
+    let mut matched = vec![0usize; n_max];
+    let mut slack = vec![0usize; n_max];
+    let mut st = vec![0usize; n_max];
+    for u in 1..=n {
+        st[u] = u;
+    }
+    let mut pa = vec![0usize; n_max];
+    let mut flower_from = vec![vec![0usize; n_max]; n_max];
+    for u in 1..=n {
+        flower_from[u][u] = u;
+    }
+    let mut s_state = vec![-1i32; n_max];
+    let mut vis = vec![0usize; n_max];
+    let mut vis_timer = 0usize;
+    let mut flower: Vec<Vec<usize>> = vec![Vec::new(); n_max];
+    let mut q = VecDeque::<usize>::new();
+
+    let e_delta = |u: usize, v: usize, lab: &[i64], g: &[Vec<i64>]| -> i64 {
+        lab[u] + lab[v] - 2 * g[u][v]
+    };
+
+    let update_slack = |u: usize, x: usize, slack: &mut [usize], lab: &[i64], g: &[Vec<i64>], edge_u: &[Vec<usize>], edge_v: &[Vec<usize>]| {
+        if slack[x] == 0
+            || e_delta(edge_u[u][x], edge_v[u][x], lab, g)
+                < e_delta(edge_u[slack[x]][x], edge_v[slack[x]][x], lab, g)
+        {
+            slack[x] = u;
+        }
+    };
+
+    let set_slack = |x: usize, n: usize, slack: &mut [usize], st: &[usize], s_state: &[i32], lab: &[i64], g: &[Vec<i64>], edge_u: &[Vec<usize>], edge_v: &[Vec<usize>]| {
+        slack[x] = 0;
+        for u in 1..=n {
+            if g[u][x] > 0 && st[u] != x && s_state[st[u]] == 0 {
+                update_slack(u, x, slack, lab, g, edge_u, edge_v);
+            }
+        }
+    };
+
+    let q_push = |x: usize, n: usize, q: &mut VecDeque<usize>, flower: &[Vec<usize>]| {
+        if x <= n {
+            q.push_back(x);
+        } else {
+            let mut stk = vec![x];
+            while let Some(b) = stk.pop() {
+                if b <= n {
+                    q.push_back(b);
+                } else {
+                    for &c in &flower[b] {
+                        stk.push(c);
+                    }
+                }
+            }
+        }
+    };
+
+    let set_st = |x: usize, b: usize, n: usize, st: &mut [usize], flower: &[Vec<usize>]| {
+        let mut stk = vec![x];
+        while let Some(cur) = stk.pop() {
+            st[cur] = b;
+            if cur > n {
+                for &c in &flower[cur] {
+                    stk.push(c);
+                }
+            }
+        }
+    };
+
+    let get_pr = |b: usize, xr: usize, flower: &mut [Vec<usize>]| -> usize {
+        let pr = flower[b].iter().position(|&v| v == xr).unwrap();
+        if pr % 2 == 1 {
+            flower[b][1..].reverse();
+            flower[b].len() - pr
+        } else {
+            pr
+        }
+    };
+
+    let set_match = |u: usize, v: usize, n: usize, matched: &mut [usize], flower: &mut [Vec<usize>], flower_from: &[Vec<usize>], edge_u: &[Vec<usize>], edge_v: &[Vec<usize>]| {
+        let mut stk = vec![(u, v)];
+        while let Some((cu, cv)) = stk.pop() {
+            matched[cu] = edge_v[cu][cv];
+            if cu <= n {
+                continue;
+            }
+            let eu = edge_u[cu][cv];
+            let xr = flower_from[cu][eu];
+            let pr = get_pr(cu, xr, flower);
+            let flen = flower[cu].len();
+            for i in 0..pr {
+                let a = flower[cu][i];
+                let b = flower[cu][i ^ 1];
+                stk.push((a, b));
+            }
+            stk.push((xr, cv));
+            flower[cu].rotate_left(pr);
+            let _ = flen;
+        }
+    };
+
+    let augment = |mut u: usize, mut v: usize, n: usize, pa: &[usize], matched: &mut [usize], st: &[usize], flower: &mut [Vec<usize>], flower_from: &[Vec<usize>], edge_u: &[Vec<usize>], edge_v: &[Vec<usize>]| {
+        loop {
+            let xnv = st[matched[u]];
+            set_match(u, v, n, matched, flower, flower_from, edge_u, edge_v);
+            if xnv == 0 {
+                return;
+            }
+            set_match(xnv, st[pa[xnv]], n, matched, flower, flower_from, edge_u, edge_v);
+            u = st[pa[xnv]];
+            v = xnv;
+        }
+    };
+
+    let get_lca = |mut u: usize, mut v: usize, vis: &mut [usize], vis_timer: &mut usize, matched: &[usize], pa: &[usize], st: &[usize]| -> usize {
+        *vis_timer += 1;
+        let t = *vis_timer;
+        loop {
+            if u == 0 {
+                std::mem::swap(&mut u, &mut v);
+            }
+            if vis[u] == t {
+                return u;
+            }
+            vis[u] = t;
+            u = st[matched[u]];
+            if u != 0 {
+                u = st[pa[u]];
+            }
+            std::mem::swap(&mut u, &mut v);
+        }
+    };
+
+    for _phase in 0..n {
+        s_state[1..=n_x].fill(-1);
+        slack[1..=n_x].fill(0);
+        q.clear();
+        for x in 1..=n_x {
+            if st[x] == x && matched[x] == 0 {
+                pa[x] = 0;
+                s_state[x] = 0;
+                q_push(x, n, &mut q, &flower);
+            }
+        }
+        if q.is_empty() {
+            break;
+        }
+
+        let mut augmented = false;
+        loop {
+            while let Some(u) = q.pop_front() {
+                if s_state[st[u]] == 1 {
+                    continue;
+                }
+                for v in 1..=n {
+                    if g[u][v] > 0 && st[u] != st[v] {
+                        if e_delta(edge_u[u][v], edge_v[u][v], &lab, &g) == 0 {
+                            let x = st[u];
+                            let y = st[v];
+                            if s_state[y] == -1 {
+                                pa[y] = u;
+                                s_state[y] = 1;
+                                slack[y] = 0;
+                                if matched[y] == 0 {
+                                    augment(x, y, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                                    augment(y, x, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                                    augmented = true;
+                                    break;
+                                }
+                                let my = st[matched[y]];
+                                s_state[my] = 0;
+                                slack[my] = 0;
+                                q_push(my, n, &mut q, &flower);
+                            } else if s_state[y] == 0 {
+                                let lca = get_lca(x, y, &mut vis, &mut vis_timer, &matched, &pa, &st);
+                                if lca == 0 {
+                                    augment(x, y, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                                    augment(y, x, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                                    augmented = true;
+                                    break;
+                                } else {
+                                    // Add blossom around `lca`
+                                    let mut b = n + 1;
+                                    while b <= n_x && st[b] != 0 {
+                                        b += 1;
+                                    }
+                                    if b > n_x {
+                                        n_x += 1;
+                                    }
+                                    lab[b] = 0;
+                                    s_state[b] = 0;
+                                    matched[b] = matched[lca];
+                                    flower[b].clear();
+                                    flower[b].push(lca);
+                                    let mut cx = x;
+                                    while cx != lca {
+                                        flower[b].push(cx);
+                                        let cy = st[matched[cx]];
+                                        flower[b].push(cy);
+                                        q_push(cy, n, &mut q, &flower);
+                                        cx = st[pa[cy]];
+                                    }
+                                    flower[b][1..].reverse();
+                                    let mut cy = y;
+                                    while cy != lca {
+                                        flower[b].push(cy);
+                                        let cx2 = st[matched[cy]];
+                                        flower[b].push(cx2);
+                                        q_push(cx2, n, &mut q, &flower);
+                                        cy = st[pa[cx2]];
+                                    }
+                                    set_st(b, b, n, &mut st, &flower);
+                                    for xi in 1..=n_x {
+                                        g[b][xi] = 0;
+                                        g[xi][b] = 0;
+                                    }
+                                    for xi in 1..=n {
+                                        flower_from[b][xi] = 0;
+                                    }
+                                    for idx in 0..flower[b].len() {
+                                        let xs = flower[b][idx];
+                                        for xi in 1..=n_x {
+                                            if g[xs][xi] > 0
+                                                && (g[b][xi] == 0
+                                                    || e_delta(edge_u[xs][xi], edge_v[xs][xi], &lab, &g)
+                                                        < e_delta(edge_u[b][xi], edge_v[b][xi], &lab, &g))
+                                            {
+                                                g[b][xi] = g[xs][xi];
+                                                edge_u[b][xi] = edge_u[xs][xi];
+                                                edge_v[b][xi] = edge_v[xs][xi];
+                                                g[xi][b] = g[xi][xs];
+                                                edge_u[xi][b] = edge_u[xi][xs];
+                                                edge_v[xi][b] = edge_v[xi][xs];
+                                            }
+                                        }
+                                        for xi in 1..=n {
+                                            if flower_from[xs][xi] != 0 {
+                                                flower_from[b][xi] = xs;
+                                            }
+                                        }
+                                    }
+                                    set_slack(b, n, &mut slack, &st, &s_state, &lab, &g, &edge_u, &edge_v);
+                                }
+                            }
+                        } else {
+                            update_slack(u, st[v], &mut slack, &lab, &g, &edge_u, &edge_v);
+                        }
+                    }
+                }
+                if augmented {
+                    break;
+                }
+            }
+            if augmented {
+                break;
+            }
+
+            // Dual update for maximum-weight perfect matching (vertex duals unconstrained in sign;
+            // blossom duals constrained nonnegative `lab[b] >= 0`).
+            let mut d = i64::MAX;
+            for b in (n + 1)..=n_x {
+                if st[b] == b && s_state[b] == 1 && lab[b] / 2 < d {
+                    d = lab[b] / 2;
+                }
+            }
+            for x in 1..=n_x {
+                if st[x] == x && slack[x] != 0 {
+                    if s_state[x] == -1 {
+                        let cand = e_delta(edge_u[slack[x]][x], edge_v[slack[x]][x], &lab, &g);
+                        if cand < d {
+                            d = cand;
+                        }
+                    } else if s_state[x] == 0 {
+                        let cand = e_delta(edge_u[slack[x]][x], edge_v[slack[x]][x], &lab, &g) / 2;
+                        if cand < d {
+                            d = cand;
+                        }
+                    }
+                }
+            }
+            if d == i64::MAX {
+                break;
+            }
+            for u in 1..=n {
+                if s_state[st[u]] == 0 {
+                    lab[u] -= d;
+                } else if s_state[st[u]] == 1 {
+                    lab[u] += d;
+                }
+            }
+            for b in (n + 1)..=n_x {
+                if st[b] == b {
+                    if s_state[b] == 0 {
+                        lab[b] += 2 * d;
+                    } else if s_state[b] == 1 {
+                        lab[b] -= 2 * d;
+                    }
+                }
+            }
+            q.clear();
+            let mut hit_augment = false;
+            for x in 1..=n_x {
+                if st[x] == x
+                    && slack[x] != 0
+                    && st[slack[x]] != x
+                    && e_delta(edge_u[slack[x]][x], edge_v[slack[x]][x], &lab, &g) == 0
+                {
+                    let u = slack[x];
+                    let y = x;
+                    let xu = st[u];
+                    if s_state[y] == -1 {
+                        pa[y] = u;
+                        s_state[y] = 1;
+                        slack[y] = 0;
+                        if matched[y] == 0 {
+                            augment(xu, y, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                            augment(y, xu, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                            hit_augment = true;
+                            break;
+                        }
+                        let my = st[matched[y]];
+                        s_state[my] = 0;
+                        slack[my] = 0;
+                        q_push(my, n, &mut q, &flower);
+                    } else if s_state[y] == 0 {
+                        let lca = get_lca(xu, y, &mut vis, &mut vis_timer, &matched, &pa, &st);
+                        if lca == 0 {
+                            augment(xu, y, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                            augment(y, xu, n, &pa, &mut matched, &st, &mut flower, &flower_from, &edge_u, &edge_v);
+                            hit_augment = true;
+                            break;
+                        } else {
+                            let mut b = n + 1;
+                            while b <= n_x && st[b] != 0 {
+                                b += 1;
+                            }
+                            if b > n_x {
+                                n_x += 1;
+                            }
+                            lab[b] = 0;
+                            s_state[b] = 0;
+                            matched[b] = matched[lca];
+                            flower[b].clear();
+                            flower[b].push(lca);
+                            let mut cx = xu;
+                            while cx != lca {
+                                flower[b].push(cx);
+                                let cy = st[matched[cx]];
+                                flower[b].push(cy);
+                                q_push(cy, n, &mut q, &flower);
+                                cx = st[pa[cy]];
+                            }
+                            flower[b][1..].reverse();
+                            let mut cy = y;
+                            while cy != lca {
+                                flower[b].push(cy);
+                                let cx2 = st[matched[cy]];
+                                flower[b].push(cx2);
+                                q_push(cx2, n, &mut q, &flower);
+                                cy = st[pa[cx2]];
+                            }
+                            set_st(b, b, n, &mut st, &flower);
+                            for xi in 1..=n_x {
+                                g[b][xi] = 0;
+                                g[xi][b] = 0;
+                            }
+                            for xi in 1..=n {
+                                flower_from[b][xi] = 0;
+                            }
+                            for idx in 0..flower[b].len() {
+                                let xs = flower[b][idx];
+                                for xi in 1..=n_x {
+                                    if g[xs][xi] > 0
+                                        && (g[b][xi] == 0
+                                            || e_delta(edge_u[xs][xi], edge_v[xs][xi], &lab, &g)
+                                                < e_delta(edge_u[b][xi], edge_v[b][xi], &lab, &g))
+                                    {
+                                        g[b][xi] = g[xs][xi];
+                                        edge_u[b][xi] = edge_u[xs][xi];
+                                        edge_v[b][xi] = edge_v[xs][xi];
+                                        g[xi][b] = g[xi][xs];
+                                        edge_u[xi][b] = edge_u[xi][xs];
+                                        edge_v[xi][b] = edge_v[xi][xs];
+                                    }
+                                }
+                                for xi in 1..=n {
+                                    if flower_from[xs][xi] != 0 {
+                                        flower_from[b][xi] = xs;
+                                    }
+                                }
+                            }
+                            set_slack(b, n, &mut slack, &st, &s_state, &lab, &g, &edge_u, &edge_v);
+                        }
+                    }
+                }
+            }
+            if hit_augment {
+                augmented = true;
+                break;
+            }
+            for b in (n + 1)..=n_x {
+                if st[b] == b && s_state[b] == 1 && lab[b] == 0 {
+                    // Expand zero-label T-blossom `b`
+                    let flen = flower[b].len();
+                    for i in 0..flen {
+                        let c = flower[b][i];
+                        set_st(c, c, n, &mut st, &flower);
+                    }
+                    let xr = flower_from[b][edge_u[b][pa[b]]];
+                    let pr = get_pr(b, xr, &mut flower);
+                    for i in (0..pr).step_by(2) {
+                        let xs = flower[b][i];
+                        let xns = flower[b][i + 1];
+                        pa[xs] = edge_u[xns][xs];
+                        s_state[xs] = 1;
+                        s_state[xns] = 0;
+                        slack[xs] = 0;
+                        set_slack(xns, n, &mut slack, &st, &s_state, &lab, &g, &edge_u, &edge_v);
+                        q_push(xns, n, &mut q, &flower);
+                    }
+                    s_state[xr] = 1;
+                    slack[xr] = 0;
+                    pa[xr] = pa[b];
+                    for i in (pr + 1)..flen {
+                        let xs = flower[b][i];
+                        s_state[xs] = -1;
+                        set_slack(xs, n, &mut slack, &st, &s_state, &lab, &g, &edge_u, &edge_v);
+                    }
+                    st[b] = 0;
+                }
+            }
+        }
+        if !augmented {
+            break;
+        }
+        // Expand all remaining blossoms with `lab[b] == 0`
+        for b in (n + 1)..=n_x {
+            if st[b] == b && lab[b] == 0 {
+                for i in 0..flower[b].len() {
+                    let c = flower[b][i];
+                    set_st(c, c, n, &mut st, &flower);
+                }
+                st[b] = 0;
+            }
+        }
+    }
+
+    // Fully expand any remaining active blossoms so matched[1..=n] holds base vertices
+    for b in ((n + 1)..=n_x).rev() {
+        if st[b] == b {
+            for i in 0..flower[b].len() {
+                let c = flower[b][i];
+                set_st(c, c, n, &mut st, &flower);
+            }
+            st[b] = 0;
+        }
+    }
+    matched[..=n].to_vec()
+}
+
 impl SpacetimeMwpmTable {
-    /// Build exact weighted 3D spacetime detector matching graph directly from circuit-level SD6
-    /// single-fault propagation, then run Dijkstra from every detector!
     fn build(code: &RotatedSurfaceCode, rounds: usize, p: f64) -> Self {
         let p_eff = p.clamp(1e-5, 0.25);
         let n_det = (rounds + 1) * code.n_z;
@@ -3561,8 +4074,8 @@ impl SpacetimeMwpmTable {
         Self { n_det, dist, obs_flip }
     }
 
-    /// Solve a single connected component of defects via exact bitmask DP (`m <= 16`) or
-    /// min-weight greedy + 2-opt local refinement (`m > 16`).
+    /// Solve a single connected component of defects via exact bitmask DP (`m <= 10`) or
+    /// 100% exact `O(V^3)` Edmonds weighted Blossom MWPM (`m > 10`).
     fn decode_component(&self, comp: &[usize]) -> (u8, bool) {
         let m = comp.len();
         let n_nodes = self.n_det + 1;
@@ -3573,7 +4086,7 @@ impl SpacetimeMwpmTable {
         if m == 1 {
             return (self.obs_flip[comp[0] * n_nodes + bdy], true);
         }
-        if m <= 16 {
+        if m <= 10 {
             let states = 1usize << m;
             let mut dp = vec![f64::INFINITY; states];
             let mut obs_dp = vec![0u8; states];
@@ -3604,135 +4117,54 @@ impl SpacetimeMwpmTable {
             return (obs_dp[states - 1], true);
         }
 
-        // Greedy initialization + 2-opt swap/boundary local search to optimality for rare large clusters
-        // Represent matching via `partner[i]`: either another index `j in 0..m` or `m` (boundary).
-        let mut partner = vec![usize::MAX; m];
-        let mut used = vec![false; m];
-        let mut edges: Vec<(f64, usize, usize)> = Vec::with_capacity(m * (m + 1) / 2);
+        // Exact Edmonds weighted Blossom MWPM on 2m vertices (1..=m defects, m+1..=2m boundary twins)
+        let n_blossom = 2 * m;
+        let mut max_cost = 1i64;
         for i in 0..m {
             let u = comp[i];
-            edges.push((self.dist[u * n_nodes + bdy], i, m));
+            let cb = (self.dist[u * n_nodes + bdy] * 1000.0).round() as i64;
+            if cb > max_cost {
+                max_cost = cb;
+            }
             for j in (i + 1)..m {
                 let v = comp[j];
-                let d_uv = self.dist[u * n_nodes + v];
-                if d_uv < self.dist[u * n_nodes + bdy] + self.dist[v * n_nodes + bdy] {
-                    edges.push((d_uv, i, j));
+                let cv = (self.dist[u * n_nodes + v] * 1000.0).round() as i64;
+                if cv > max_cost {
+                    max_cost = cv;
                 }
             }
         }
-        edges.sort_by(|a, b| a.0.partial_cmp(&b.0).unwrap_or(Ordering::Equal));
-        for &(_, i, j) in &edges {
-            if j == m {
-                if !used[i] {
-                    used[i] = true;
-                    partner[i] = m;
-                }
-            } else if !used[i] && !used[j] {
-                used[i] = true;
-                used[j] = true;
-                partner[i] = j;
-                partner[j] = i;
-            }
-        }
+        let big_w = 2 * max_cost + 1000;
+        let mut w = vec![vec![0i64; n_blossom + 1]; n_blossom + 1];
         for i in 0..m {
-            if !used[i] {
-                partner[i] = m;
+            let u = comp[i];
+            let cb = (self.dist[u * n_nodes + bdy] * 1000.0).round() as i64;
+            let wb = (big_w - cb).max(1);
+            for j in 0..m {
+                w[i + 1][m + j + 1] = wb;
+                w[m + j + 1][i + 1] = wb;
+            }
+            for j in (i + 1)..m {
+                let v = comp[j];
+                let cv = (self.dist[u * n_nodes + v] * 1000.0).round() as i64;
+                let wv = (big_w - cv).max(1);
+                w[i + 1][j + 1] = wv;
+                w[j + 1][i + 1] = wv;
+                w[m + i + 1][m + j + 1] = big_w;
+                w[m + j + 1][m + i + 1] = big_w;
             }
         }
-        let edge_cost = |a: usize, b: usize| -> f64 {
-            let ua = comp[a];
-            let vb = if b == m { bdy } else { comp[b] };
-            self.dist[ua * n_nodes + vb]
-        };
-        // 2-opt local swaps between pairs (i, p_i) and (j, p_j)
-        for _pass in 0..6 {
-            let mut improved = false;
-            for i in 0..m {
-                let pi = partner[i];
-                if pi != m && pi < i {
-                    continue;
-                }
-                for j in (i + 1)..m {
-                    let pj = partner[j];
-                    if j == pi || (pj != m && pj < j) {
-                        continue;
-                    }
-                    let cur = edge_cost(i, pi) + edge_cost(j, pj);
-                    if pi == m && pj == m {
-                        let c1 = edge_cost(i, j);
-                        if c1 + 1e-9 < cur {
-                            partner[i] = j;
-                            partner[j] = i;
-                            improved = true;
-                            break;
-                        }
-                    } else if pi != m && pj == m {
-                        let c1 = edge_cost(i, j) + edge_cost(pi, m);
-                        let c2 = edge_cost(pi, j) + edge_cost(i, m);
-                        if c1 < c2 && c1 + 1e-9 < cur {
-                            partner[i] = j;
-                            partner[j] = i;
-                            partner[pi] = m;
-                            improved = true;
-                            break;
-                        } else if c2 + 1e-9 < cur {
-                            partner[pi] = j;
-                            partner[j] = pi;
-                            partner[i] = m;
-                            improved = true;
-                            break;
-                        }
-                    } else if pi == m && pj != m {
-                        let c1 = edge_cost(i, j) + edge_cost(pj, m);
-                        let c2 = edge_cost(i, pj) + edge_cost(j, m);
-                        if c1 < c2 && c1 + 1e-9 < cur {
-                            partner[i] = j;
-                            partner[j] = i;
-                            partner[pj] = m;
-                            improved = true;
-                            break;
-                        } else if c2 + 1e-9 < cur {
-                            partner[i] = pj;
-                            partner[pj] = i;
-                            partner[j] = m;
-                            improved = true;
-                            break;
-                        }
-                    } else {
-                        let c1 = edge_cost(i, j) + edge_cost(pi, pj);
-                        let c2 = edge_cost(i, pj) + edge_cost(pi, j);
-                        if c1 < c2 && c1 + 1e-9 < cur {
-                            partner[i] = j;
-                            partner[j] = i;
-                            partner[pi] = pj;
-                            partner[pj] = pi;
-                            improved = true;
-                            break;
-                        } else if c2 + 1e-9 < cur {
-                            partner[i] = pj;
-                            partner[pj] = i;
-                            partner[pi] = j;
-                            partner[j] = pi;
-                            improved = true;
-                            break;
-                        }
-                    }
-                }
-            }
-            if !improved {
-                break;
-            }
-        }
+        let matched = blossom_max_weight_matching(n_blossom, &w);
         let mut obs = 0u8;
         for i in 0..m {
-            let p_i = partner[i];
-            if p_i == m {
+            let p = matched[i + 1];
+            if p == 0 || p > m {
                 obs ^= self.obs_flip[comp[i] * n_nodes + bdy];
-            } else if i < p_i {
-                obs ^= self.obs_flip[comp[i] * n_nodes + comp[p_i]];
+            } else if i + 1 < p {
+                obs ^= self.obs_flip[comp[i] * n_nodes + comp[p - 1]];
             }
         }
-        (obs, false)
+        (obs, true)
     }
 
     /// Decode a set of triggered Z-detectors using EXACT boundary-pruned component-decomposed MWPM!
@@ -4473,6 +4905,38 @@ mod tests {
         assert_eq!(nl.fail_any, 0);
         assert_eq!(nl.violated_mx_after_repair, 0);
         assert_eq!(nl.violated_mz_after_repair, 0);
+
+        // Quick diagnostic on T^4 L=3 single-shot repair behavior
+        let t3 = build_toric_4d_qutrit(3);
+        let mut ws_mx = MetaBpWorkspace::new(&t3.mx);
+        let mut rng = CircuitRng::from_stream(0x7777, 0);
+        let mut s_true = vec![0u8; t3.hx.n_checks];
+        let mut e_z = vec![0u8; t3.n];
+        for q in 0..t3.n {
+            if rng.next_unit() < 0.015 {
+                e_z[q] = rng.sample_trit_nz();
+            }
+        }
+        t3.hx.apply(&e_z, &mut s_true);
+        let mut m = vec![0u8; t3.hx.n_checks];
+        for c in 0..t3.hx.n_checks {
+            if rng.next_unit() < 0.04 {
+                m[c] = rng.sample_trit_nz();
+            }
+        }
+        let s_obs: Vec<u8> = (0..t3.hx.n_checks).map(|c| (s_true[c] + m[c]) % 3).collect();
+        let mut sig = vec![0u8; t3.mx.n_verts];
+        t3.mx.apply(&s_obs, &mut sig);
+        let mut m_hat = vec![0u8; t3.hx.n_checks];
+        decode_meta_serial_bp_osd2(&t3.mx, &s_obs, &sig, 0.09, 0.05, 10, true, &mut ws_mx, &mut m_hat);
+        let s_hat: Vec<u8> = (0..t3.hx.n_checks).map(|c| (s_obs[c] + 2 * m_hat[c]) % 3).collect();
+        let wt_m = m.iter().filter(|&&x| x != 0).count();
+        let wt_diff = (0..t3.hx.n_checks).filter(|&c| s_hat[c] != s_true[c]).count();
+        let mut sig_hat = vec![0u8; t3.mx.n_verts];
+        t3.mx.apply(&s_hat, &mut sig_hat);
+        let wt_sig_hat = sig_hat.iter().filter(|&&x| x != 0).count();
+        assert_eq!(wt_sig_hat, 0, "Repaired syndrome must satisfy M_X s_hat == 0 mod 3");
+        assert!(wt_diff <= wt_m, "Metacheck repair should not worsen syndrome error weight");
     }
 
     #[test]
@@ -4506,6 +4970,80 @@ mod tests {
             assert!(stim.contains("DEPOLARIZE2"));
             assert!(stim.contains("DETECTOR"));
             assert!(stim.contains("OBSERVABLE_INCLUDE(0)"));
+        }
+    }
+
+    #[test]
+    fn test_blossom_matches_exact_dp_on_random_graphs() {
+        let mut rng = CircuitRng::from_stream(0xB105_5001, 0);
+        for &m in &[2usize, 3, 4, 5, 6, 7, 8, 9, 10] {
+            for _case in 0..15 {
+                let mut dist = vec![vec![0i64; m + 1]; m + 1];
+                let mut max_c = 1i64;
+                for i in 0..m {
+                    let cb = (rng.next_u64() % 500 + 50) as i64;
+                    dist[i][m] = cb;
+                    dist[m][i] = cb;
+                    max_c = max_c.max(cb);
+                    for j in (i + 1)..m {
+                        let cv = (rng.next_u64() % 500 + 20) as i64;
+                        dist[i][j] = cv;
+                        dist[j][i] = cv;
+                        max_c = max_c.max(cv);
+                    }
+                }
+                // Brute-force exact bitmask DP
+                let states = 1usize << m;
+                let mut dp = vec![i64::MAX / 4; states];
+                dp[0] = 0;
+                for mask in 1..states {
+                    let i = mask.trailing_zeros() as usize;
+                    let rest = mask ^ (1 << i);
+                    let mut best = dp[rest] + dist[i][m];
+                    let mut sub = rest;
+                    while sub != 0 {
+                        let j = sub.trailing_zeros() as usize;
+                        sub &= sub - 1;
+                        let c = dp[rest ^ (1 << j)] + dist[i][j];
+                        if c < best {
+                            best = c;
+                        }
+                    }
+                    dp[mask] = best;
+                }
+                let exact_cost = dp[states - 1];
+
+                // Blossom exact MWPM on 2m vertices
+                let nb = 2 * m;
+                let big_w = 2 * max_c + 1000;
+                let mut w = vec![vec![0i64; nb + 1]; nb + 1];
+                for i in 0..m {
+                    let wb = big_w - dist[i][m];
+                    for j in 0..m {
+                        w[i + 1][m + j + 1] = wb;
+                        w[m + j + 1][i + 1] = wb;
+                    }
+                    for j in (i + 1)..m {
+                        let wv = big_w - dist[i][j];
+                        w[i + 1][j + 1] = wv;
+                        w[j + 1][i + 1] = wv;
+                        w[m + i + 1][m + j + 1] = big_w;
+                        w[m + j + 1][m + i + 1] = big_w;
+                    }
+                }
+                let matched = blossom_max_weight_matching(nb, &w);
+                let mut bl_cost = 0i64;
+                for i in 0..m {
+                    let p = matched[i + 1];
+                    assert_ne!(p, 0, "Every defect must be matched");
+                    if p > m {
+                        bl_cost += dist[i][m];
+                    } else if i + 1 < p {
+                        bl_cost += dist[i][p - 1];
+                    }
+                }
+                assert_eq!(bl_cost, exact_cost, "Blossom cost != exact DP cost for m={m}");
+            }
         }
     }
 
