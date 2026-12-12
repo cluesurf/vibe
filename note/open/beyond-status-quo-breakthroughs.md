@@ -73,7 +73,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 
 **Why Standard Methods Stall:** Modular flavor fits (`2T = SL(2, 3)`) still leave `3` to `7` continuous superpotential couplings unconstrained. Meanwhile, standard Connes-Chamseddine Noncommutative Geometry (NCG) chooses its finite algebra `A_F = ℂ ⊕ ℍ ⊕ M₃(ℂ)` by hand to fit the Standard Model.
 
-**The Revolutionary Leap:** Stop choosing `A_F` by hand. Build the **canonical finite spectral triple `(A_24, H_24, D_24)` directly from the 24-cell's own geometry** (`24` vertices carrying `2T = SL(2, 3)`, `D₄` triality, and the `Spin(10)/ℤ₆` embedding on the `16`-dimensional chiral spinor space):
+**The Revolutionary Leap:** Stop choosing `A_F` by hand. Build the **canonical finite spectral triple `(A_24, H_24, D_24)` directly from the 24-cell's own geometry** (`24` vertices carrying `2T = SL(2, 3)`, `D₄` triality, and the `(SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10)` embedding on the `16`-dimensional chiral spinor space):
 - Compute the exact discrete Dirac operator `D_24` induced by the 24-cell adjacency, octonionic/Hurwitz quaternionic multiplication, and `ℤ[ζ₉]` phase structure.
 - Evaluate the exact Seeley-DeWitt Spectral Action moments `Tr(D_24²)`, `Tr(D_24⁴)`, and `a₀, a₂, a₄` directly from the finite matrix spectrum.
 - Extract **zero-free-parameter predictions** for: (a) gauge coupling unification ratios `(g₁ : g₂ : g₃)`, (b) the Higgs quartic-to-gauge ratio `λ_H / g₂²` and resulting tree/RGE Higgs mass `m_H`, and (c) eigenvalue hierarchy ratios in the fermion sector.

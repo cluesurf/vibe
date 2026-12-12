@@ -27,12 +27,12 @@ import Mathlib.Tactic.Ring
 /-!
 # Vibe Theory: Asymmetric Chiral Gauging on 5D `D_4` Domain-Wall SMG and Non-Perturbative `W(F_4)` Lorentz Protection
 
-Scope: Exact 1+1D 3-4-5-0 and 3+1D Spin(10)/Z_6 anomaly cancellation, Golterman-Shamir Ward and Luttinger-zero identities, 5D Kaplan-Shamir overlap profiles, and finite-BZ W(F_4) Schwinger-Dyson isotropy.
+Scope: Exact 1+1D 3-4-5-0 and 3+1D (SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10) anomaly cancellation, Golterman-Shamir Ward and Luttinger-zero identities, 5D Kaplan-Shamir overlap profiles, and finite-BZ W(F_4) Schwinger-Dyson isotropy.
 Does not prove: Infinite-volume continuum chiral lattice gauge quantization or all-order real-time Lorentzian QFT protection.
 
 Lean `4.35.0` + Mathlib `v4.35.0` formal verification module proving five machine-checked headline
 theorems covering asymmetric chiral gauge anomaly cancellation (`1+1D` `3-4-5-0` and `3+1D`
-`Spin(10)/Z_6`), the Golterman-Shamir Luttinger-zero Ward-Takahashi identity and spectral residue
+`(SU(3) x SU(2) x U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)`), the Golterman-Shamir Luttinger-zero Ward-Takahashi identity and spectral residue
 separation, discrete 5D Kaplan-Shamir left-right asymmetric gauge overlap profiles, non-perturbative
 `W(F_4)` Lorentz protection of quadratic and quartic dispersion tensors beyond any loop order,
 and strong-coupling finite-BZ Schwinger-Dyson fixed-point isotropy and contraction.
@@ -48,7 +48,7 @@ and strong-coupling finite-BZ Schwinger-Dyson fixed-point isotropy and contracti
      of any `U(1)`-invariant Dirac or charged Majorana bilinear mass term (`{3, 4} cap {5, 0} = empty`),
      exact existence of the two linearly independent mutually commuting `U(1)`-neutral 6-fermion
      Haldane null-vector Higgsless SMG operators `l_1 = (-1, 2, 1, 2)` and `l_2 = (2, 1, 2, -1)`
-     (`q . l_a = 0`, `l_a^T K l_b = 0`), plus complete `3+1D` `Spin(10)/Z_6` 16-Weyl anomaly
+     (`q . l_a = 0`, `l_a^T K l_b = 0`), plus complete `3+1D` `(SU(3) x SU(2) x U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)` 16-Weyl anomaly
      cancellation bridged to `Vibe.Base.Spin10` and `U(1)_{B-L}` neutrality contrasted against both
      15-Weyl anomalous controls (missing `e_R^c` with `sum (6Y)^3 = -216 != 0`, `sum (6Y) = -6 != 0`
      and missing `nu_R^c` with `sum (3(B-L))^3 = -27 != 0`, `sum (3(B-L)) = -3 != 0`).
@@ -113,7 +113,7 @@ namespace ChiralGaugeSMGAndNonPertLorentz
 
 open scoped Matrix
 
-/-! ## Section 1: Asymmetric Chiral `3-4-5-0` and `Spin(10)/Z_6` Anomaly Cancellation -/
+/-! ## Section 1: Asymmetric Chiral `3-4-5-0` and `(SU(3) x SU(2) x U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)` Anomaly Cancellation -/
 
 /-- Left-handed `U(1)` charges `(3, 4)` of the `1+1D` Wang-Wen `3-4-5-0` chiral model. -/
 def cglChiral3450L (i : Fin 2) : ℤ :=
@@ -221,7 +221,7 @@ private theorem cgl_spin10_bl_identities :
     (∑ f : Fin 16, cglY6MissingER f) = -6 := by
   decide
 
-/-- Headline Theorem 1 (Asymmetric Chiral `1+1D` `3-4-5-0` and `3+1D` `Spin(10)/Z_6` Anomaly
+/-- Headline Theorem 1 (Asymmetric Chiral `1+1D` `3-4-5-0` and `3+1D` `(SU(3) x SU(2) x U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)` Anomaly
     Cancellation, No-Bilinear Obstruction, Haldane Null-Vector SMG Operators, and Anomalous Controls):
     1. Exact `3-4-5-0` quadratic gauge (`3^2 + 4^2 - 5^2 - 0^2 = 0`) and gravitational (`2 - 2 = 0`)
        anomaly cancellation, contrasted against anomalous `(3, 4)` vs `(4, 0)` (`9 != 0`) and
@@ -230,7 +230,7 @@ private theorem cgl_spin10_bl_identities :
        (`{3, 4} cap {5, 0} = empty`, `q_L + q_L != 0`, `q_L + q_R != 0`), paired with the two
        linearly independent mutually commuting `U(1)`-neutral 6-fermion Haldane null-vector SMG
        operators `l_1 = (-1, 2, 1, 2)` and `l_2 = (2, 1, 2, -1)`.
-    3. Complete `3+1D` `Spin(10)/Z_6` 16-Weyl anomaly cancellation across all Standard Model and
+    3. Complete `3+1D` `(SU(3) x SU(2) x U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)` 16-Weyl anomaly cancellation across all Standard Model and
        `U(1)_{B-L}` anomalies via `Vibe.Base.Spin10`, contrasted against both 15-Weyl anomalous
        controls: missing `e_R^c` (`sum (6Y)^3 = -216 != 0`, `sum (6Y) = -6 != 0`) and missing
        `nu_R^c` (`sum (3(B-L))^3 = -27 != 0`, `sum (3(B-L)) = -3 != 0`). -/

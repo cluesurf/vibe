@@ -180,7 +180,7 @@ unsolved physics walls:
 - **Tier B (scoped extensions).** Results proved when explicit local rules,
   gauge links, or continuum bridges are added, including reversible Turing
   universality, 4D `D₄` reflection positivity and strong-coupling mass gaps,
-  `Spin(10)/ℤ₆` anomaly cancellation, compact 4D hyperbolic qutrit qLDPC codes,
+  `((SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10))` anomaly cancellation, compact 4D hyperbolic qutrit qLDPC codes,
   reversible agency rollouts venting scratch wake into `≥ 18^D` shells, and the
   quantum laminarity, Petz Markov-blanket recovery, and site-relabeling
   equivariance theorems in

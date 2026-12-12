@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    330 active Lean 4.35.0 modules (1,830 audited headline theorems across 301 manifest
+    338 active Lean 4.35.0 DAG modules (1,870 audited headline theorems across 309 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -242,6 +242,29 @@ status:
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
     - description: >-
+        24-cell facet-to-cusp incidence (6 cusps/facet, max 3 shared, 0 antipodal) forcing the
+        universal unmarked turning-coin leakage bound P_bar_stay <= (1 + p_f) / 2.
+      declaration: "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_universal_turning_coin_leakage_bound"
+      file: "code/proof/Vibe/CuspSurfaceResolventAndLorentzCone.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Compositional Fin-5 D_4 B_17/S_13 block-boundary incidence-to-Dobrushin contraction,
+        rational stability margin, (1-r)/2 <= (-log r)/2 lower bound, and 5-class dropped-coupling
+        negative control over outward-rounded oscillation records.
+      declaration: "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_measure_to_matrix_dobrushin_gap_chain"
+      file: "code/proof/Vibe/D4YangMillsMeasureToGapProvenance.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
         Exact unification ker(h) = M_{q_5} D_4 equating the distance-2 25-coloring with norm-5
         Hurwitz inclined blocking on D_4 and proving the 25 = 1 + 24 bijection of {0} U D_4_roots
         onto ZMod 5 x ZMod 5.
@@ -287,6 +310,8 @@ alignment:
     - "Vibe.HyperbolicQLDPCThresholdBounds"
     - "Vibe.ChiralSU5D4AuditAndObstructions"
     - "Vibe.D4SolitonLorentzAndTypicalityNoGo"
+    - "Vibe.CuspSurfaceResolventAndLorentzCone"
+    - "Vibe.D4YangMillsMeasureToGapProvenance"
     - "Vibe.HurwitzPrimeOrbitDecomposition"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
@@ -364,6 +389,14 @@ alignment:
     - source: "Hyperbolic Typicality vs Single-Shot Measurement No-Go"
       lean: "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
       module: "Vibe.D4SolitonLorentzAndTypicalityNoGo"
+      status: "proved"
+    - source: "24-Cell Facet-Cusp Incidence and Universal Turning-Coin Leakage Bound"
+      lean: "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_universal_turning_coin_leakage_bound"
+      module: "Vibe.CuspSurfaceResolventAndLorentzCone"
+      status: "proved"
+    - source: "Compositional Fin-5 D_4 B_17/S_13 Incidence-to-Dobrushin Contraction Chain (Imported Outward-Rounded Envelopes)"
+      lean: "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_measure_to_matrix_dobrushin_gap_chain"
+      module: "Vibe.D4YangMillsMeasureToGapProvenance"
       status: "proved"
     - source: "Hurwitz Norm-5 Blocking and Distance-2 25-Coloring Quotient Unification"
       lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking"

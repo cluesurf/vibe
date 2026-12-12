@@ -8,7 +8,7 @@
 
 Gauge dynamics and formalized field-theory identities leave the matter sector conspicuously unexplained. Observed quarks and leptons arrive with seemingly eccentric fractional hypercharges ($+1/6, -2/3, +1/3, -1/2, +1$), cancel six independent quantum anomalies simultaneously, carry half-integer spin obeying fermionic exchange antisymmetry, lock weak-boson masses to the custodial ratio $\rho = 1$, and repeat in exactly three generations. On a discrete four-dimensional honeycomb built from regular $24$-cells and ternary tones, which pieces of that Standard Model architecture follow from exact finite representation theory, and where do continuous effective-theory inputs begin?
 
-This chapter separates those layers cleanly. Exact integer representation theory in $\mathrm{Spin}(10)/\mathbb{Z}_6$ explains charge quantization, anomaly cancellation, the grand unified (GUT) Weinberg angle $\sin^2\theta_W = 3/8$, and Pati--Salam proton stability. Pairing outer $D_4$ triality with primitive K\"ahler flux isolates three generations uniquely on an internal $D_4$ orbifold fiber, while binary tetrahedral double covers, three-dimensional $\{4,3,4\}$ bosonization, custodial $SO(5)/SO(4)$ breaking, Glashow--Iliopoulos--Maiani (GIM) cancellation, and a $592$-component $SO(10)$ Higgs Hessian certificate complete the algebraic skeleton~\cite{georgi1975,fritzsch1975,pati1974,pollard2026repo}.
+This chapter separates those layers cleanly. Exact integer representation theory in $(\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1))/\mathbb{Z}_6 \subseteq \mathrm{SU}(5) \subseteq \mathrm{Spin}(10)$ explains charge quantization, anomaly cancellation, the grand unified (GUT) Weinberg angle $\sin^2\theta_W = 3/8$, and Pati--Salam proton stability. Pairing outer $D_4$ triality with primitive K\"ahler flux isolates three generations uniquely on an internal $D_4$ orbifold fiber, while binary tetrahedral double covers, three-dimensional $\{4,3,4\}$ bosonization, custodial $SO(5)/SO(4)$ breaking, Glashow--Iliopoulos--Maiani (GIM) cancellation, and a $592$-component $SO(10)$ Higgs Hessian certificate complete the algebraic skeleton~\cite{georgi1975,fritzsch1975,pati1974,pollard2026repo}.
 
 \intuitionbox{Why Fractional Charges and Three Copies Lock Together}{A proton built from three quarks carries exact electric charge $+1$ only because quark hypercharges sit in sixths synchronized with color triality and weak isospin. Quantum anomalies act like six independent accounting checksums: drop a single fermion state or shift one charge, and gauge consistency fails immediately. Inside a $24$-cell, three-fold outer symmetry turns the smallest anomaly-free magnetic flux into exactly three zero-mode copies, splitting them into one singlet and one doublet before any mass parameters are chosen.}
 
@@ -91,9 +91,9 @@ Solving for $(M_{\mathrm{PS}}, M_{\mathrm{GUT}}, \alpha_{\mathrm{GUT}})$ from th
   >=Stealth,
   font=\footnotesize
 ]
-  % Left panel: Spin(10)/Z_6 16-Weyl Anomaly Wheel
+  % Left panel: G_SM <= SU(5) <= Spin(10) 16-Weyl Anomaly Wheel
   \begin{scope}[shift={(0,0)}]
-    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.30, 4.18) {(a) $\mathrm{Spin}(10)/\mathbb{Z}_6$ $16$-Weyl anomaly wheel};
+    \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (-0.30, 4.18) {(a) $G_{\mathrm{SM}} \subseteq \mathrm{Spin}(10)$ $16$-Weyl anomaly wheel};
     \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.78) rectangle (7.45, 3.88);
 
     % Center hub
@@ -171,7 +171,7 @@ Solving for $(M_{\mathrm{PS}}, M_{\mathrm{GUT}}, \alpha_{\mathrm{GUT}})$ from th
   \end{scope}
 \end{tikzpicture}%
 }
-\caption{(a)~All $16$ left-handed Weyl states of one $\mathrm{Spin}(10)/\mathbb{Z}_6$ generation cancelling all five local anomalies and Witten $SU(2)_L$ parity simultaneously. (b)~Two-loop Machacek--Vaughn coupling running through the intermediate Pati--Salam scale $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ (where hypercharge matches via $\alpha_1^{-1} = \frac{3}{5}\alpha_{2R}^{-1} + \frac{2}{5}\alpha_4^{-1}$, shown by the dotted vertical step) to $M_{\mathrm{GUT}} \approx 7.95 \times 10^{15}\,\mathrm{GeV}$, protecting the proton via $3B + L$ conservation below $M_{\mathrm{GUT}}$.}
+\caption{(a)~All $16$ left-handed Weyl states of one $(\mathrm{SU}(3) \times \mathrm{SU}(2) \times \mathrm{U}(1))/\mathbb{Z}_6 \subseteq \mathrm{SU}(5) \subseteq \mathrm{Spin}(10)$ generation cancelling all five local anomalies and Witten $SU(2)_L$ parity simultaneously. (b)~Two-loop Machacek--Vaughn coupling running through the intermediate Pati--Salam scale $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$ (where hypercharge matches via $\alpha_1^{-1} = \frac{3}{5}\alpha_{2R}^{-1} + \frac{2}{5}\alpha_4^{-1}$, shown by the dotted vertical step) to $M_{\mathrm{GUT}} \approx 7.95 \times 10^{15}\,\mathrm{GeV}$, protecting the proton via $3B + L$ conservation below $M_{\mathrm{GUT}}$.}
 \label{fig:ch21-spin10-ps}
 \end{figure}
 
@@ -244,7 +244,7 @@ Giving masses to the $W^\pm$ and $Z^0$ bosons while keeping the photon strictly 
 \toprule
 Sector & Certified Structure & Negative Control / Exclusion & Open Boundary \\
 \midrule
-$16$-Weyl & $\mathrm{Spin}(10)/\mathbb{Z}_6$, $6/6$ anomalies, $\sin^2\theta_W = 3/8$ & Quark-only $3$ doublets fails Witten parity & Derivation of $G_{\mathrm{SM}}$ from bare $U$ \\
+$16$-Weyl & $G_{\mathrm{SM}} \subseteq \mathrm{SU}(5) \subseteq \mathrm{Spin}(10)$, $6/6$ anomalies, $\sin^2\theta_W = 3/8$ & Quark-only $3$ doublets fails Witten parity & Derivation of $G_{\mathrm{SM}}$ from bare $U$ \\
 \addlinespace[2pt]
 Unification & 2-loop PS $M_{\mathrm{PS}} = 1.436 \times 10^{11}\,\mathrm{GeV}$, $\tau_p \approx 9.3 \times 10^{34}\,\mathrm{yr}$ & Minimal $SU(5)$ ($7.14 \times 10^{23}\,\mathrm{yr}$) ruled out & 3-for-3 inversion and heavy threshold masses \\
 \addlinespace[2pt]
