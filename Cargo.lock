@@ -947,6 +947,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "d4-edge-bosonization-unified-ring-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "d4-gpu-soliton-lorentz-typicality-rust"
 version = "0.1.0"
 dependencies = [
@@ -1551,6 +1566,20 @@ dependencies = [
  "num-traits",
  "pulp 0.18.22",
  "reborrow",
+]
+
+[[package]]
+name = "fci-anyons-gamow-spectral-radius-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
@@ -2961,6 +2990,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "quantum-contextuality-born-gpt-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "num-rational",
+ "rand",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "quantum-darwinism-kms-rust"
 version = "0.1.0"
 dependencies = [
@@ -3368,6 +3413,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "spectral-triple-uniqueness-riccati-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "num-rational",
+ "rand",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "spin-entangled-open2d-plaq-qca-rust"
 version = "0.1.0"
 dependencies = [
@@ -3630,6 +3691,21 @@ dependencies = [
  "clap",
  "nalgebra",
  "num-complex",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "upstream-lgt-os-haldane-polyakov-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "num-rational",
  "rayon",
  "serde",
  "serde_json",

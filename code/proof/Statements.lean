@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,805` public headline theorems exported by the
+Referee-auditable manifest referencing all `1,855` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3005,6 +3005,51 @@ private def manifest_MeasurementTradeoffGlennieZeroAndEnvariance : List Unit := 
   checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_verified_certificates_and_tier_c_measurement_boundary)
 ]
 
+/-- `Vibe.D4EdgeBosonizationAndUnifiedRing` (5 headline theorems). -/
+private def manifest_D4EdgeBosonizationAndUnifiedRing : List Unit := [
+  checkHeadline (@Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_24cell_polytope_incidence_and_euler_zero),
+  checkHeadline (@Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_ckr_edge_fermion_algebra_and_minus_one_braiding),
+  checkHeadline (@Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_cyclotomic_72_unifies_z9_hurwitz_i_and_sqrt2),
+  checkHeadline (@Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_minimality_of_conductor_72_obstruction),
+  checkHeadline (@Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_verified_24cell_ring_certificates_and_tier_c_boundary)
+]
+
+/-- `Vibe.QuantumContextualityNoCloningAndBornGPT` (5 headline theorems). -/
+private def manifest_QuantumContextualityNoCloningAndBornGPT : List Unit := [
+  checkHeadline (@Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_peres_mermin_magic_square_contextuality),
+  checkHeadline (@Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_cabello_18ray_d4_kochen_specker_obstruction),
+  checkHeadline (@Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_unitary_no_cloning_and_no_deleting),
+  checkHeadline (@Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_multipartite_gpt_marginal_consistency_excludes_mu_sq),
+  checkHeadline (@Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_qutrit_yu_oh_and_tier_c_contextuality_boundary)
+]
+
+/-- `Vibe.SpectralTripleUniquenessAndRiccatiDirac` (5 headline theorems). -/
+private def manifest_SpectralTripleUniquenessAndRiccatiDirac : List Unit := [
+  checkHeadline (@Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_chamseddine_connes_even_algebra_dim_classification),
+  checkHeadline (@Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_unimodularity_and_z6_quotient_uniqueness),
+  checkHeadline (@Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin),
+  checkHeadline (@Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_geodetic_de_sitter_three_halves_and_d4_isotropy),
+  checkHeadline (@Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_verified_certificates_and_tier_c_boundary)
+]
+
+/-- `Vibe.FractionalChernAnyonsGamowAndSpectralRadius` (5 headline theorems). -/
+private def manifest_FractionalChernAnyonsGamowAndSpectralRadius : List Unit := [
+  checkHeadline (@Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_laughlin_one_third_magnetic_algebra_and_degeneracy),
+  checkHeadline (@Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding),
+  checkHeadline (@Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_gamow_coulomb_wkb_integral_and_d4_isotropy),
+  checkHeadline (@Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_collatz_wielandt_perron_frobenius_enclosure),
+  checkHeadline (@Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_verified_certificates_and_tier_c_boundary)
+]
+
+/-- `Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov` (5 headline theorems). -/
+private def manifest_UpstreamLGTOSAdaptersHaldaneAndPolyakov : List Unit := [
+  checkHeadline (@Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_lgt_d4_gauge_connection_holonomy_and_cost_bridge),
+  checkHeadline (@Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_os_kernel_equivalence_and_borchers_rp),
+  checkHeadline (@Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap),
+  checkHeadline (@Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_bare_ym_ammpv_hagedorn_and_marginal_quartic),
+  checkHeadline (@Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_verified_certificates_and_tier_c_boundary)
+]
+
 /-- `Vibe.E8FrontierVoronoiRateDistortion` (5 headline theorems). -/
 private def manifest_E8FrontierVoronoiRateDistortion : List Unit := [
   checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_e8_lattice_even_norm_and_kissing_240),
@@ -3050,7 +3095,7 @@ private def manifest_D4SolitonLorentzAndTypicalityNoGo : List Unit := [
   checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_verified_certificates_and_tier_c_boundary)
 ]
 
-/-- Complete `1,830`-theorem manifest aggregator summing ALL `301` active theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `1,855`-theorem manifest aggregator summing ALL `306` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3348,6 +3393,11 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4HurwitzInclinedO4AndCurvedWaveStability.length +
   manifest_D4HawkingPagePLRigidityAndModularScaling.length +
   manifest_MeasurementTradeoffGlennieZeroAndEnvariance.length +
+  manifest_D4EdgeBosonizationAndUnifiedRing.length +
+  manifest_QuantumContextualityNoCloningAndBornGPT.length +
+  manifest_SpectralTripleUniquenessAndRiccatiDirac.length +
+  manifest_FractionalChernAnyonsGamowAndSpectralRadius.length +
+  manifest_UpstreamLGTOSAdaptersHaldaneAndPolyakov.length +
   manifest_E8FrontierVoronoiRateDistortion.length +
   manifest_D4ReversibleFDTDAndRTM.length +
   manifest_HyperbolicQLDPCThresholdBounds.length +
