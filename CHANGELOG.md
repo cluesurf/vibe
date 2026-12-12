@@ -2,6 +2,37 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
+## [2.25.0] - 2026-12-11
+
+### Added
+
+- **Fifteen machine-checked Lean `4.35.0` modules (`320 → 335` DAG modules, `249` Lean module-system files, `1,780 → 1,855` audited headline theorems, `12,401 → 13,022` transitive kernel-AST definitions, `0` warnings, `0 sorry`, `0` custom axioms, `0 native_decide`), fifteen Rust compute crates, fifteen TypeScript parity modules and standalone verification suites, one offline 3D `D₄` FDTD browser lab, one 12-page arXiv/Zenodo preprint (`text/0048-chiral-su5-overlap-fermions-on-d4/`), and a unified open-problems catalog (`PRs #138, #140, #141, #142`):**
+  - **Standardized Rust Compute Base (`PR #138`, `code/compute/base`):** Consolidated shared cyclotomic, `D₄`/`E₈` lattice, quaternion, linear-algebra, JSON, CLI, and deterministic RNG primitives across workspace Rust crates with full parity checks against the prior standalone implementations.
+  - **4D `D₄` Purity Doubling, Chiral `SU(5)` Pfaffian Blocking, Hurwitz `O(4)` Curved Wave Stability, Hawking-Page PL Rigidity, and Measurement Trade-Offs (`PR #140`):**
+    - `Vibe.D4HypercubePurityAndQutritGapBootstrap` (`d4-purity-qutrit-bootstrap-rust`, `test/verify/d4-purity-qutrit-bootstrap.ts`)
+    - `Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking` (`d4-chiral-su5-pfaffian-rust`, `test/verify/d4-chiral-su5-pfaffian.ts`)
+    - `Vibe.D4HurwitzInclinedO4AndCurvedWaveStability` (`d4-hurwitz-o4-wave-lorentz-rust`, `test/verify/d4-hurwitz-o4-wave-lorentz.ts`)
+    - `Vibe.D4HawkingPagePLRigidityAndModularScaling` (`d4-hawking-page-modular-scaling-rust`, `test/verify/d4-hawking-page-modular-scaling.ts`)
+    - `Vibe.MeasurementTradeoffGlennieZeroAndEnvariance` (`measurement-tradeoff-glennie-rust`, `test/verify/measurement-tradeoff-glennie.ts`)
+  - **4D `D₄` Edge Bosonization, Quantum Contextuality and GPT Born Bounds, Spectral-Triple Uniqueness, Fractional Chern Anyons, and Upstream LGT/OS Adapters (`PR #141`):**
+    - `Vibe.D4EdgeBosonizationAndUnifiedRing` (`d4-edge-bosonization-unified-ring-rust`, `test/verify/d4-edge-bosonization-unified-ring.ts`)
+    - `Vibe.QuantumContextualityNoCloningAndBornGPT` (`quantum-contextuality-born-gpt-rust`, `test/verify/quantum-contextuality-born-gpt.ts`)
+    - `Vibe.SpectralTripleUniquenessAndRiccatiDirac` (`spectral-triple-uniqueness-riccati-rust`, `test/verify/spectral-triple-uniqueness-riccati.ts`)
+    - `Vibe.FractionalChernAnyonsGamowAndSpectralRadius` (`fci-anyons-gamow-spectral-radius-rust`, `test/verify/fci-anyons-gamow-spectral-radius.ts`)
+    - `Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov` (`upstream-lgt-os-haldane-polyakov-rust`, `test/verify/upstream-lgt-os-haldane-polyakov.ts`)
+  - **Frontier GPU Benchmarks, Independent Chiral `SU(5)` Audit on `D₄`, 4D Metal Soliton/Lorentz/Typicality Suite, and Complete Open-Problems Catalog (`PR #142`):**
+    - **Independent Chiral `SU(5)` Audit on `D₄` vs `ℤ⁴` (`Vibe.ChiralSU5D4AuditAndObstructions`, `chiral-su5-d4-independent-audit-rust`, `test/verify/chiral-su5-d4-independent-audit.ts`, `note/chiral-su5-d4-independent-audit.md`):** Audited path-averaged overlap staging operators, `10 ⊕ 5̄` anomaly cancellation, `9×` `D₄` Wilson doubler-band compression (`8.82×` lower free overlap condition number), the `1/15,360` coarsened-link hard mask, nonzero-topology instanton staging zeros, finite-cutoff reflection positivity (including the `r_time = 1` `D₄` hopping caveat), and finite-time heat-kernel mirror leakage.
+    - **Apple Silicon Metal `E₈` Voronoi 7B/8B Frontier LLM Benchmark (`Vibe.E8FrontierVoronoiRateDistortion`, `e8-frontier-llm-benchmark-rust`, `test/verify/e8-frontier-llm-benchmark.ts`):** Extended the fused `E₈` Voronoi + WHT + Metal kernel to 7B/8B-scale decoding and rate-distortion benchmarking against scalar quantization baselines.
+    - **Standalone Reversible 3D `D₄` FDTD Engine & Browser Lab (`Vibe.D4ReversibleFDTDAndRTM`, `d4-reversible-fdtd-engine-rust`, `test/verify/d4-reversible-fdtd-engine.ts`, `view/d4-reversible-fdtd-lab.html`):** Packaged bit-exact zero-snapshot reversible lifting-Verlet `D₄` wave propagation and reverse-time migration against cubic `ℤ³` FDTD.
+    - **`FTQ-3434` Hyperbolic Qutrit qLDPC Threshold Benchmark (`Vibe.HyperbolicQLDPCThresholdBounds`, `ftq3434-qldpc-threshold-benchmark-rust`, `test/verify/ftq3434-qldpc-threshold-benchmark.ts`):** Benchmarked 4D hyperbolic qLDPC threshold curves and circuit-level error-correction metrics against rotated 2D surface codes.
+    - **4D Metal `U_*` Soliton Collider, `A₄` Lorentz Locking, and Born Typicality No-Go (`Vibe.D4SolitonLorentzAndTypicalityNoGo`, `d4-gpu-soliton-lorentz-typicality-rust`, `test/verify/d4-gpu-soliton-lorentz-typicality.ts`):** Scaled 4D `D₄` dynamical-link Metal shaders alongside formal bounds isolating the irreducible single-shot Born sampling axiom.
+    - **Unified Open-Problems Catalog (`note/open/complete-open-problems-catalog.md`):** Consolidated all remaining open mathematical, physical, and empirical frontiers with explicit status boundaries.
+  - **Standalone Brand-Free Preprint `0048` (`text/0048-chiral-su5-overlap-fermions-on-d4/paper.pdf`):** Compiled a 12-page US Letter arXiv/Zenodo-ready LaTeX paper (*Chiral `SU(5)` Lattice Overlap Fermions on the Four-Dimensional Root Lattice*, `0` LaTeX/BibTeX warnings, `0` overfull hboxes, Zenodo draft DOI `10.5281/zenodo.25111713`) surviving 3 blind PhD Mentor Board rounds with unanimous `CLEAN PASS`.
+
+### Fixed
+
+- Resolved 4 strict `noUncheckedIndexedAccess` TypeScript build errors in `code/compute/physics/ftq3434-qldpc-threshold-benchmark.ts` so `pnpm make` compiles cleanly for `@cluesurf/vibe@2.25.0`.
+
 ## [2.22.0] - 2026-12-10
 
 ### Added
