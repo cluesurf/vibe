@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1870,
+  "theoremCount": 1877,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 13129,
+  "definitionCount": 13175,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -10220,6 +10220,52 @@
     "Vibe.ReversibleInteractionNets3434.zxX3Scaled": "eda70721fb18648f57875ec3c7fef282",
     "Vibe.ReversibleInteractionNets3434.zxZ3": "36a1b5b330b534899f2f6e66dc7b51c0",
     "Vibe.ReversibleInteractionNets3434.zxZ3Loc6": "e566f167bba77e2ebd4e15a29209fe99",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation": "538535424d397387126d7c5dd8e124ba",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.continuityWitness": "a6156fddd72f69c23b7650f41cbcec41",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.livePolicy": "e54e0088de104bd4aad3d9b5d1f895e7",
+    "Vibe.ReversibleSelfVeilingAgency.AgencyInterpretation.swapStep": "9d16f710fdd892e0b640eecbaeafa20f",
+    "Vibe.ReversibleSelfVeilingAgency.atDecisionRead4": "b1aa0d38d0166bce14409d286050dddd",
+    "Vibe.ReversibleSelfVeilingAgency.characterPolicy": "ca210e17c9b88082bc004635e015d73d",
+    "Vibe.ReversibleSelfVeilingAgency.cheatingPeekingSelector": "a775e55cd882b93ec3b00bfa518aa219",
+    "Vibe.ReversibleSelfVeilingAgency.commitVeilSelector": "19ffb787cbff412fc57275746cdc2572",
+    "Vibe.ReversibleSelfVeilingAgency.commitVeilSelector.match_1": "033f3e1cea00c9988acefbdbedf95c1f",
+    "Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4": "0b98cfed89a42d65cc15b177678e528c",
+    "Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy": "f30021a83814231a95625677f234b40d",
+    "Vibe.ReversibleSelfVeilingAgency.experiencedOpenness": "026d2725415edca637c5dbd726a1a361",
+    "Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4": "b1aa0d38d0166bce14409d286050dddd",
+    "Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3": "e107353e049d527c509cf73fa0db6b0b",
+    "Vibe.ReversibleSelfVeilingAgency.halfVeilMask24": "940f1140ab3cfa35c17fa2ecf15e0eb8",
+    "Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor": "021ead4e4c85a43cd37a7181d10713c7",
+    "Vibe.ReversibleSelfVeilingAgency.interpretationContinuous": "fbec23b8c8b0637e1998841f25ca58f9",
+    "Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous": "9e38f558eb3a2137b6384dba440ba19e",
+    "Vibe.ReversibleSelfVeilingAgency.isLatencyVeil": "82f36d65a9dce4b96cdf00bd59cf7060",
+    "Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5": "a7cae3334f205d5f099dde7ed31a8022",
+    "Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector": "920caa8eb0cc0a81993425307195e8d4",
+    "Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4": "98e346bda0606b317563f5d787517b38",
+    "Vibe.ReversibleSelfVeilingAgency.legUtility4": "ee4586bd1a34d0db862e288ed85aa626",
+    "Vibe.ReversibleSelfVeilingAgency.legUtility4.match_1": "5fe35a354b9144e31806a9195853adf2",
+    "Vibe.ReversibleSelfVeilingAgency.liveAction3": "7eb25d9583c2468f3aae99f9c71ca7aa",
+    "Vibe.ReversibleSelfVeilingAgency.liveAction3.match_1": "5990c8b26191dd3bae3d8de73013a7e6",
+    "Vibe.ReversibleSelfVeilingAgency.localEpochStep": "b1ca540e5fb74e93ba2475281439ba96",
+    "Vibe.ReversibleSelfVeilingAgency.obsLocal3": "2d7b02b79ffc0dd40e75123661c41993",
+    "Vibe.ReversibleSelfVeilingAgency.preDecisionObs4": "2db5ff3aea5f85a866e79e62f3a319a3",
+    "Vibe.ReversibleSelfVeilingAgency.PriorRegime": "142ecad3a0aeff829cae12b6f531bb95",
+    "Vibe.ReversibleSelfVeilingAgency.PriorRegime.casesOn": "7d77c02ef70948c741af805dc83f9992",
+    "Vibe.ReversibleSelfVeilingAgency.roundTripLatency": "8670dd7c6b53c7acbad661576d72601b",
+    "Vibe.ReversibleSelfVeilingAgency.sealedAction3": "fe44bef12031ca785d77a5abb41533f3",
+    "Vibe.ReversibleSelfVeilingAgency.tide4": "115136c79352b3bdbb6df1b14adb3e68",
+    "Vibe.ReversibleSelfVeilingAgency.totalD4Momentum": "b7d3c6ac544ae23f40bdff76109f2516",
+    "Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq": "25a65a79abcaf855e3590737fa95114c",
+    "Vibe.ReversibleSelfVeilingAgency.totalRegisterSum": "811a76c87d91ed4317fab70196509fae",
+    "Vibe.ReversibleSelfVeilingAgency.totalUtility4": "1bd560ca7af62ca9afc31f68fcd96250",
+    "Vibe.ReversibleSelfVeilingAgency.veilFitness": "e3a75ce0db043ab9ab2fa49aeceea9b0",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24": "032b3d0f7f9f7f30f4ca337ea16d904b",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.active": "60f4f9ac6c737f32fd656d4685fca939",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.basket": "60473a0d313b5e742e2fa7b0e3ce1333",
+    "Vibe.ReversibleSelfVeilingAgency.VeilRegister24.record": "60f9eb3eefe90876ad2862d37ae1a349",
+    "Vibe.ReversibleSelfVeilingAgency.veilReunionCycle": "bdfa6ac3887e70c312426b1fac1fc406",
+    "Vibe.ReversibleSelfVeilingAgency.veilSwap": "1edb6780fe79dcf02be79e1aac56add3",
+    "Vibe.ReversibleSelfVeilingAgency.world3Bit": "486195f0b869048c6e3de653e4019073",
     "Vibe.revFullDock": "972880497088de1d762859138d846a02",
     "Vibe.revFullDock9": "f37539aa4e584ca52b580af92edcddca",
     "Vibe.revSig": "98e46e23bf0a8a34d08f5a792882c45f",
@@ -26397,6 +26443,80 @@
         "Quot.sound"
       ],
       "defBodyHash": "e9e0ef3b416a30a044c37ff9bde57522396d04c0ef05f76465f1cc9dd5f13965"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (w : Fin 8), Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1 = Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1) ∧ (∀ (m : Bool), {w | Vibe.ReversibleSelfVeilingAgency.obsLocal3 w = m}.card = 4 ∧ ∃ w1 w2, Vibe.ReversibleSelfVeilingAgency.obsLocal3 w1 = m ∧ Vibe.ReversibleSelfVeilingAgency.obsLocal3 w2 = m ∧ Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3 w1 ≠ Vibe.ReversibleSelfVeilingAgency.fullOptimalAction3 w2) ∧ ({w | Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ {w | Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 0 ≠ Vibe.ReversibleSelfVeilingAgency.liveAction3 (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 8) ∧ (∀ (c' : Fin 3) (w : Fin 8), Vibe.ReversibleSelfVeilingAgency.sealedAction3 w c' = Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1) ∧ ∀ (c' : Fin 3), {w | Vibe.ReversibleSelfVeilingAgency.sealedAction3 w c' ≠ Vibe.ReversibleSelfVeilingAgency.sealedAction3 w 1}.card = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "eb88e49520903e5b86f9ead17a068b4f873ee7e4857f716db9abc4ed1b13d666"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.Base.Fin24.countPred24 Vibe.ReversibleSelfVeilingAgency.halfVeilMask24 = 12 ∧ ∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.veilSwap mask (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = s) ∧ (∀ (mask : Fin 24 → Bool), Function.Bijective (Vibe.ReversibleSelfVeilingAgency.veilSwap mask)) ∧ (∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.totalRegisterSum (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = Vibe.ReversibleSelfVeilingAgency.totalRegisterSum s ∧ Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) = Vibe.ReversibleSelfVeilingAgency.totalRegisterNormSq s ∧ ∀ (μ : Fin 4), Vibe.ReversibleSelfVeilingAgency.totalD4Momentum (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s) μ = Vibe.ReversibleSelfVeilingAgency.totalD4Momentum s μ) ∧ ∀ (mask : Fin 24 → Bool) (activeUpdate : (Fin 24 → ℤ) → Fin 24 → ℤ) (recordUpdate : (Fin 24 → ℤ) → ℤ → ℤ) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), (∀ (i : Fin 24), mask i = true → (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).active i = s.active i) ∧ (∀ (i : Fin 24), mask i = false → (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).active i = activeUpdate (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s).active i ∧ (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).basket i = s.basket i) ∧ (Vibe.ReversibleSelfVeilingAgency.veilReunionCycle mask activeUpdate recordUpdate s).record = recordUpdate (Vibe.ReversibleSelfVeilingAgency.veilSwap mask s).active s.record",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f214edd3665858ce22ef05b6667cdf9527d2a03adf083c74cfe64e652f25317f"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 4 4 = 48 ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 4 4) ∧ (Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1 = 35 ∧ ∀ (q : Fin 5 × Fin 5), Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5 (1, 1) q → Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 q.1 q.2 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1) ∧ (Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3 = 35 ∧ ∀ (q : Fin 5 × Fin 5), Vibe.ReversibleSelfVeilingAgency.isManhattanNeighbor5 (3, 3) q → Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 q.1 q.2 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3) ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 = 36 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 1 1 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 3 3 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 4 4 < Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2 ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 2 2",
+      "axioms": [
+        "propext"
+      ],
+      "defBodyHash": "31c4d73874afd8d6ffa8f3cd8fda7d3c2a362c6d6122ea2f15b8234eee8b982a"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_experienced_openness_interior_peak_and_character_persistence",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (C U A S : ℕ), Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 0 U A S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C 0 A S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C U 0 S = 0 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness C U A 0 = 0) ∧ (Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 = 69041250 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 = 891000 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 = 891000 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ 77 * Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 5 99 20 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95 ∧ 77 * Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 100 1 99 90 < Vibe.ReversibleSelfVeilingAgency.experiencedOpenness 90 85 95 95) ∧ (∀ (h1 h2 : Fin 8) (cue : Bool) (v : Fin 3), Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h1 cue v = Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h2 cue v) ∧ (∀ (h : Fin 8), ∃ cue, Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue 0 ≠ Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue 2) ∧ ∀ (h : Fin 8) (v1 v2 : Fin 3), v1 ≠ v2 → ∃ cue, Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue v1 ≠ Vibe.ReversibleSelfVeilingAgency.evalZeroMemoryPolicy h cue v2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9c6154837c0fa1a8140ba72ba56fe8519922bac5c84e8d827c6b16bddc7f0932"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector Vibe.ReversibleSelfVeilingAgency.commitVeilSelector ∧ ¬Vibe.ReversibleSelfVeilingAgency.isNonLeakingSelector Vibe.ReversibleSelfVeilingAgency.cheatingPeekingSelector ∧ (∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 0 0 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.pureOutcome 0).1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.pureOutcome 0).2) ∧ ∀ (m h : Fin 5), Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 m h ≤ Vibe.ReversibleSelfVeilingAgency.veilFitness 4 1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.discoveryWeighted 0).1 (Vibe.ReversibleSelfVeilingAgency.commitVeilSelector Vibe.ReversibleSelfVeilingAgency.PriorRegime.discoveryWeighted 0).2) ∧ (∀ (mask : Fin 24 → Bool) (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask s = Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.swapStep mask s ∧ Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask (Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.swapStep mask s) = s) ∧ (∀ (m : Bool) (c : Fin 3), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy m c = Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy m c) ∧ {w | Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ {w | Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 2 ≠ Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.livePolicy (Vibe.ReversibleSelfVeilingAgency.obsLocal3 w) 1}.card = 4 ∧ ∀ (s : Vibe.ReversibleSelfVeilingAgency.VeilRegister24), Vibe.ReversibleSelfVeilingAgency.interpretationContinuous.continuityWitness s ≠ Vibe.ReversibleSelfVeilingAgency.interpretationDiscontinuous.continuityWitness s",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "39bea358debb22b6af3b51794f446c9738b3f3203da6205840bab8f673b5bfe8"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(∀ (tDecision dRet tEpoch : ℕ), Vibe.ReversibleSelfVeilingAgency.isLatencyVeil tDecision dRet tEpoch → (∀ k ≤ tDecision, k < Vibe.ReversibleSelfVeilingAgency.roundTripLatency dRet) ∧ Vibe.ReversibleSelfVeilingAgency.roundTripLatency dRet < tEpoch) ∧ (Vibe.ReversibleSelfVeilingAgency.isLatencyVeil 5 4 20 ∧ ∀ (d1 d2 : ℕ), d1 < d2 → Vibe.ReversibleSelfVeilingAgency.roundTripLatency d1 < Vibe.ReversibleSelfVeilingAgency.roundTripLatency d2) ∧ (∀ (D : ℕ), 18 ^ D < 18 ^ (D + 1)) ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 1 = 18 ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 2 = 324 ∧ Vibe.ReversibleSelfVeilingAgency.hyperbolicBranchFloor 3 = 5832",
+      "axioms": [
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3d6f4cd5b9869387f3081901293743c3d0b9c58e2530555e2240a7850c0a7ab9"
+    },
+    {
+      "name": "Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing",
+      "module": "Vibe.ReversibleSelfVeilingAgency",
+      "signature": "(Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 = 128 ∧ (∀ (π : Fin 16 → Fin 4 → Bool), Vibe.ReversibleSelfVeilingAgency.totalUtility4 π ≤ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4) ∧ ∀ (Obs : Type) (obs : Fin 16 → Fin 4 → Obs) (f : Obs → Bool), (Vibe.ReversibleSelfVeilingAgency.totalUtility4 fun w t ↦ f (obs w t)) ≤ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4) ∧ (Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 = Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 ∧ ∀ (t : Fin 4), ∃ w1 w2, Vibe.ReversibleSelfVeilingAgency.preDecisionObs4 w1 t = Vibe.ReversibleSelfVeilingAgency.preDecisionObs4 w2 t ∧ Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 w1 t ≠ Vibe.ReversibleSelfVeilingAgency.lastMomentPolicy4 w2 t) ∧ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4 = 80 ∧ Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.deepVeilPolicy4 < Vibe.ReversibleSelfVeilingAgency.totalUtility4 Vibe.ReversibleSelfVeilingAgency.fullForesightPolicy4 ∧ ∀ (g : Bool → Fin 4 → Bool), (Vibe.ReversibleSelfVeilingAgency.totalUtility4 fun w t ↦ g (Vibe.ReversibleSelfVeilingAgency.tide4 w 0) t) ≤ 80",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b6494634a64fe49f518489507bf5d06fe502f77316d5fdbc1b2411766aaba510"
     },
     {
       "name": "Vibe.RuleCensus.gen_rule_census_cells_eq",
