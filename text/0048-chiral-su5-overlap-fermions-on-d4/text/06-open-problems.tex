@@ -1,56 +1,58 @@
 \section{Open Problems}
 \label{sec:open}
 
-We first collect the verified algebraic and analytic invariants from Sections~\ref{sec:geometry}--\ref{sec:rp} alongside the upstream $\mathrm{SU}(5)$ anomaly balance and one-loop $\beta$-function coefficient into a single summary certificate.
-
-\needspace{6\baselineskip}
-\begin{theorem}[Combined Audit Certificate]
-\label{thm:certificate}
-The following five formal invariants hold simultaneously:
-\begin{enumerate}
-\item (\emph{Admissibility and decay}) The coarsened plaquette limit is $1/15{,}360$ and $(511/512)^{512} > 1/3$.
-\item (\emph{Explicit zero-determinant crossing witness}) For the $2 \times 2$ projectors $P_0 = \diag(1, 0)$, $P_0^* = \diag(0, 1)$, and $C = I_2$, $P_0^2 = P_0$ while $\stage(P_0, I_2) = 0$ and $\det(\stage(P_0, I_2)) = 0$.
-\item (\emph{Heat-kernel leakage witness}) At $u = 1$, $w(1, 0) = 1/2$ and $w(1, -1) > 0$.
-\item (\emph{Upper-band compression ratio}) At $m_0 = 1$, $M_{D_4}(1, (\pi,\pi,0,0)) = 5/3$ and $M_{\mathbb{Z}^4}(1, (\pi,\pi,\pi,\pi)) = 7$, with Wilson band ratio $W_{D_4}(\pi,\pi,0,0) / W_{\mathbb{Z}^4}(\pi,\pi,\pi,\pi) = 1/3$.
-\item (\emph{Chiral $\mathrm{SU}(5)$ anomaly balance}) The cubic anomaly coefficients satisfy $A(\mathbf{10}) + A(\overline{\mathbf{5}}) = 0$ with $A(\mathbf{10}) \ne 0$ and $A(\overline{\mathbf{5}}) \ne 0$, and three chiral $\mathbf{10} \oplus \overline{\mathbf{5}}$ generations yield one-loop coefficient $b_0 = 43/3$.
-\end{enumerate}
-\end{theorem}
-
-\begin{proof}
-Parts~(1), (3), and~(4) specialize Theorems~\ref{thm:admissibility}, \ref{thm:heat-rp}, and~\ref{thm:doublers}. Part~(2) follows directly from $P_0 I_2 P_0^* + (I_2 - P_0) I_2 (I_2 - P_0^*) = 0$. Part~(5) follows from the $\mathrm{SU}(5)$ representation index identities $A(\mathbf{10}) = +1$, $A(\overline{\mathbf{5}}) = -1$, $T(\mathbf{10}) = 3/2$, $T(\overline{\mathbf{5}}) = 1/2$, and
+Table~\ref{tab:summary-invariants} collects the five machine-checked invariants established across Sections~\ref{sec:geometry}--\ref{sec:rp} together with the exact $\mathrm{SU}(5)$ anomaly balance and one-loop $\beta$-function coefficient. In particular, the explicit two-projector witness $P_0 = \diag(1, 0)$, $\widetilde{P}_0 = \diag(0, 1)$, and $C = I_2$ satisfies $P_0^2 = P_0$ while $\stage(P_0, \widetilde{P}_0; I_2) = 0$ and $\det(\stage(P_0, \widetilde{P}_0; I_2)) = 0$ (equivalently, on a single real projector $P_0 = P_0^* = \diag(1, 0)$ with unitary pairing $C = \sigma_1$, $\stage(P_0, \sigma_1) = 0$). On the gauge-representation side, $A(\mathbf{10}) = +1$, $A(\overline{\mathbf{5}}) = -1$, $T(\mathbf{10}) = 3/2$, and $T(\overline{\mathbf{5}}) = 1/2$ cancel cubic anomalies while giving the three-generation $\mathrm{SU}(5)$ one-loop coefficient
 \begin{equation}
 \label{eq:su5-b0}
 b_0 \;=\; \frac{11}{3}(5) - \frac{2}{3} \cdot 3 \cdot \left(\frac{3}{2} + \frac{1}{2}\right) \;=\; \frac{55}{3} - 4 \;=\; \frac{43}{3}.
 \end{equation}
-Every clause is compiled and machine-checked in Lean~4 without gaps or custom axioms~\cite{pollard2026repo}.
-\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Summary of verified algebraic, spectral, and topological invariants linking Sections~\ref{sec:geometry}--\ref{sec:rp}~\cite{pollard2026repo}.}
+\label{tab:summary-invariants}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lll@{}}
+\toprule
+Domain & Verified invariant & Physical implication \\
+\midrule
+Mass bands & $W_{D_4} \in [0, 8/3]$ vs $[0, 8]$, $M_{D_4}(1) = 5/3$ vs $7$ & $9\times$ doubler compression, $8.82\times$ lower $\kappa(H_W^2)$ \\
+Admissibility & $256 e \le 1/60 \iff e \le 1/15{,}360$, $(511/512)^{512} > 1/3$ & Hard mask excludes bare Wilson MC at $\beta \le 50$ \\
+Staging & $P_0 = \diag(1,0)$, $\widetilde{P}_0 = \diag(0,1) \Rightarrow \stage = 0$ & Exact zero-determinant crossing on charged frames \\
+Heat donor & $w(1, 0) = 1/2$, $w(1, -1) > 0$, $G_Z \ge 0 \Rightarrow G_X \ge -\delta$ & Persistent mirror leakage at every finite $\tau$ \\
+$\mathrm{SU}(5)$ matter & $A(\mathbf{10}) + A(\overline{\mathbf{5}}) = 0$ ($A \ne 0$ individually), $b_0 = 43/3$ & Anomaly-free three-generation $\mathbf{10} \oplus \overline{\mathbf{5}}$ sector \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Architectural Implications}
 \label{subsec:implications}
 
-Comparing $D_4$ directly against $\mathbb{Z}^4$ yields four actionable design rules for constructing four-dimensional chiral lattice gauge theories on the root lattice.
+Comparing $D_4$ directly against $\mathbb{Z}^4$ yields four concrete design tradeoffs for constructing four-dimensional chiral lattice gauge theories on the root lattice.
 
-\paragraph{Exploit $D_4$ overlap conditioning inside $0 < m_0 < 2$.}
-Compressing all $71$ doublers into $[2, 8/3]$ cuts the free overlap squared condition number by $8.82\times$ at $m_0 = 1$ ($\kappa = 50/9$ vs $49$) while preserving exact $O(a^2)$ rotational isotropy. Because $12$ doublers cross simultaneously at $m_0 = 2$ and the trivial phase begins at $m_0 = 8/3$, choosing $m_0 \approx 1$ maximizes spectral margin on both sides.
+\paragraph{Balance $D_4$ overlap conditioning against stencil cost inside $0 < m_0 < 2$.}
+Compressing all $71$ doublers into $[2, 8/3]$ lowers the free overlap squared condition number by $8.82\times$ at $m_0 = 1$ ($\kappa = 50/9$ vs $49$, reducing CG iterations by $\sim 2.97\times$) while eliminating $O(a^2)$ rotational breaking. That gain trades against $3\times$ higher stencil coordination ($24$ vs $8$ neighbors per site) and a sharp $m_0 = 2$ doubler wall, so $D_4$ overlap simulations should sit near $m_0 \approx 1$.
 
-\paragraph{Replace the $1/15{,}360$ hard mask with smooth link smearing or blocking.}
-Any hard admissibility cutoff at $1/15{,}360$ eliminates $100\%$ of thermalized finite-$\beta$ Wilson Monte Carlo ensembles and requires bare couplings above $10^9$. Practical nonperturbative formulations must couple overlap fermions to smoothly gradient-flowed, stout-smeared, or renormalization-group-blocked gauge fields so moderate roughness remains inside the gap-protected regime of Figure~\ref{fig:admissibility}b.
+\paragraph{Replace hard $1/15{,}360$ masks with smooth smearing or barrier actions.}
+While conservative plaquette bounds simplify ultraviolet existence proofs, any hard cutoff at $1/15{,}360$ (or $1/60$) eliminates $100\%$ of unmodified finite-$\beta$ Wilson Monte Carlo ensembles. Nonperturbative simulations must instead use smoothly gradient-flowed, stout-smeared, renormalization-group-blocked, or barrier-weighted gauge actions that keep typical curvature fluctuations inside the gap-protected regime.
 
-\paragraph{Build topological-sector-aware determinant-line measures.}
-Because uniform $S^9$ frame averaging encounters exact $\det(\stage) = 0$ singularities on charged frames whenever $\Ind(D_{\mathrm{ov}}) \ne 0$, extending the fermion measure beyond $Q = 0$ requires restricting frames to sector stabilizers, sewing local coordinate patches across the instanton determinant line bundle, or formulating the phase directly via gauge-covariant anomaly inflow~\cite{luscher2000}.
+\paragraph{Construct topological-sector-aware determinant-line measures.}
+Because uniform $S^9$ averaging over constant frames hits exact $\det(\stage) = 0$ singularities on charged frames whenever $\Ind(D_{\mathrm{ov}}) \ne 0$, extending the fermion measure beyond $Q = 0$ requires saturating zero modes with 't~Hooft insertions, restricting to stabilizer patches, exploring spacetime-dependent gauge-covariant frames $u(x)$, or formulating the phase directly via gauge-covariant anomaly inflow~\cite{luscher2000}.
 
-\paragraph{Enforce $r_{\mathrm{time}} = 1$ temporal projection for $D_4$ reflection-positivity donors.}
-Isotropic $24$-neighbor $D_4$ temporal hopping carries $r_{\mathrm{time}} = \sqrt{2} \ne 1$ and breaks reflection positivity even inside a local five-dimensional Shamir donor ($\lambda_{\min} = -0.01018$ at $d = 0$). Positivity-preserving $D_4$ auxiliary transfers therefore require projecting Euclidean time links to the rank-$2$ projector $\tfrac{1}{2}(I \pm \gamma_0)$ or using a two-slab Trotterized transfer matrix.
+\paragraph{Navigate the $r_{\mathrm{time}} = 1$ versus $W(F_4)$ isotropy tradeoff on $D_4$.}
+Isotropic $24$-neighbor $D_4$ temporal hopping carries $r_{\mathrm{time}} = \sqrt{2} \ne 1$ and leaves residual negativity even inside a local five-dimensional Shamir donor ($\lambda_{\min} = -0.01018$ at $d = 0$). Restoring strict single-slice positivity via vertical $\mathbb{Z}$-time links ($r_{\mathrm{time}} = 1$) between three-dimensional $\mathrm{FCC}$ spatial slices succeeds to machine precision, but explicitly breaks four-dimensional $W(F_4)$ spacetime isotropy. Preserving both isotropy and positivity therefore requires an anisotropic tuning or a two-slab Trotterized transfer matrix.
 
 \subsection{Remaining Boundaries}
 \label{subsec:boundaries}
 
 Four fundamental mathematical-physics problems remain open across both $\mathbb{Z}^4$ and $D_4$~\cite{pollard2026repo}:
 \begin{enumerate}
-\item (\emph{Infinite-volume continuum unquenched chiral existence}) Neither the coarsened-link $1/15{,}360$ architecture nor finite-volume $D_4$ overlap simulations establish an infinite-volume, unquenched continuum limit of four-dimensional non-Abelian chiral gauge theory across dynamical topology sectors.
-\item (\emph{All-coupling mirror-fermion decoupling}) Proving that finite-$u$ or finite-$L_5$ mirror states decouple dynamically across intermediate and strong couplings without fine tuning or accidental zero-mode surges remains open.
-\item (\emph{Nonperturbative running normalization}) Connecting the algebraic coefficient $b_0 = 43/3$ to a fully controlled nonperturbative renormalization-group trajectory with dynamical chiral fermions remains open.
-\item (\emph{Finite-cutoff reflection positivity}) Reconciling exact Ginsparg--Wilson chirality with finite-cutoff reflection positivity without taking an auxiliary ultraviolet limit remains obstructed by the Lu--Shao no-go theorem~\cite{lushao2026} on both lattices.
+\item (\emph{Infinite-volume continuum unquenched chiral existence}) Neither coarsened-link $1/15{,}360$ constructions nor finite-volume $D_4$ overlap audits establish an infinite-volume, unquenched continuum limit of four-dimensional non-Abelian chiral gauge theory across dynamical topology sectors.
+\item (\emph{All-coupling mirror-fermion decoupling}) Proving that finite-$\tau$ or finite-$L_5$ mirror states decouple dynamically across intermediate and strong couplings without fine tuning or zero-mode surges remains open.
+\item (\emph{Nonperturbative running normalization}) Connecting the algebraic coefficient $b_0 = 43/3$ to a controlled nonperturbative renormalization-group trajectory with dynamical chiral fermions remains open.
+\item (\emph{Finite-cutoff reflection positivity}) Reconciling exact Ginsparg--Wilson chirality with finite-cutoff reflection positivity without an auxiliary ultraviolet limit remains obstructed by the Lu--Shao no-go theorem~\cite{lushao2026} on both lattices.
 \end{enumerate}
 
 \paragraph{Acknowledgments.}

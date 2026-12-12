@@ -1,53 +1,63 @@
 \section{Reflection Positivity}
 \label{sec:rp}
 
-Osterwalder--Schrader reflection positivity guarantees a positive-semidefinite inner product on Euclidean half-space functionals and hence a physical Hilbert space with a self-adjoint Hamiltonian~\cite{osterwalder1978}. Lu and Shao~\cite{lushao2026} recently proved that unbuffered chiral overlap Weyl fermions violate reflection positivity at finite lattice spacing because the Ginsparg--Wilson chiral projector $P = \tfrac{1}{2}(I + \sgn H_W)$ is nonlocal in Euclidean time and leaks across the reflection cut. Proposed workarounds introduce an auxiliary five-dimensional or finite-time heat-kernel donor functional $Z_s$ that is reflection-positive at finite cutoff and approaches the target overlap functional $X_s$ as a cooling parameter $u$ or fifth-dimension extent $L_5$ diverges~\cite{openai2026chiral}. We prove the exact quantitative envelope of both the heat-kernel donor and the two-functional positivity transfer.
+Osterwalder--Schrader reflection positivity guarantees a positive-semidefinite inner product on Euclidean half-space functionals and hence a physical Hilbert space with a self-adjoint Hamiltonian~\cite{osterwalder1978}. Lu and Shao~\cite{lushao2026} recently proved that unbuffered chiral overlap Weyl fermions violate reflection positivity at finite lattice spacing because the Ginsparg--Wilson chiral projector $P = \tfrac{1}{2}(I + \sgn H_W)$ is nonlocal in Euclidean time and leaks across the reflection cut. Proposed workarounds introduce an auxiliary five-dimensional or finite-time heat-kernel donor functional $Z_s$ that is reflection-positive at finite cutoff and approaches the target overlap functional $X_s$ as a cooling time $\tau$ or fifth-dimension extent $L_5$ diverges~\cite{ymgroup2026chiral}. We record the exact envelope of both the heat-kernel donor and the two-functional positivity transfer.
 
-\begin{theorem}[Mirror Leakage and Positivity Transfer]
-\label{thm:heat-rp}
-For real cooling time $u$ and Hermitian eigenvalue $\lambda \in \mathbb{R}$, define the finite-time heat-kernel donor weight
+\needspace{6\baselineskip}
+\begin{proposition}[Mirror Leakage and Positivity Transfer]
+\label{prop:heat-rp}
+For real cooling time $\tau$ and Hermitian eigenvalue $\lambda \in \mathbb{R}$, define the finite-time heat-kernel donor weight
 \begin{equation}
 \label{eq:heat-weight}
-w(u, \lambda) \;=\; \frac{e^{u\lambda}}{e^{u\lambda} + e^{-u\lambda}}.
+w(\tau, \lambda) \;=\; \frac{e^{\tau\lambda}}{e^{\tau\lambda} + e^{-\tau\lambda}}.
 \end{equation}
 Then:
 \begin{enumerate}
-\item (\emph{Closed form and symmetry}) For all $u, \lambda \in \mathbb{R}$,
+\item (\emph{Closed form and symmetry}) For all $\tau, \lambda \in \mathbb{R}$,
 \begin{equation}
 \label{eq:heat-closed}
-w(u, \lambda) \;=\; \frac{1}{1 + e^{-2u\lambda}},
+w(\tau, \lambda) \;=\; \frac{1}{1 + e^{-2\tau\lambda}},
 \qquad
-1 - w(u, \lambda) \;=\; \frac{1}{1 + e^{2u\lambda}},
+1 - w(\tau, \lambda) \;=\; \frac{1}{1 + e^{2\tau\lambda}},
 \qquad
-w(u, -\lambda) \;=\; 1 - w(u, \lambda).
+w(\tau, -\lambda) \;=\; 1 - w(\tau, \lambda).
 \end{equation}
-\item (\emph{Positive-mode convergence}) Whenever $u > 0$ and $\lambda \ge \Delta > 0$,
+\item (\emph{Positive-mode convergence}) Whenever $\tau > 0$ and $\lambda \ge \Delta > 0$,
 \begin{equation}
 \label{eq:heat-pos-conv}
-0 \;<\; 1 - w(u, \lambda) \;<\; e^{-2u\Delta}.
+0 \;<\; 1 - w(\tau, \lambda) \;<\; e^{-2\tau\Delta}.
 \end{equation}
-\item (\emph{Persistent mirror leakage}) For every finite $u \in \mathbb{R}$ and every $\lambda \in \mathbb{R}$, $w(u, -\lambda) > 0$. At any zero-mode crossing $\lambda = 0$, $w(u, 0) = 1/2$, and whenever $0 \le u$, $0 \le \lambda$, and $u\lambda \le 1/2$, the mirror weight obeys $w(u, -\lambda) > 1/4$.
-\item (\emph{Sharp two-functional reflection-positivity transfer}) For any real reflection expectations $G_X, G_Z$ and discrepancy $\delta \ge 0$ satisfying $G_Z \ge 0$ and $|G_X - G_Z| \le \delta$,
+\item (\emph{Persistent mirror leakage}) For every finite $\tau, \lambda \in \mathbb{R}$, $w(\tau, -\lambda) > 0$. At any zero-mode crossing $\lambda = 0$, $w(\tau, 0) = 1/2$, and whenever $\tau \ge 0$, $\lambda \ge 0$, and $\tau\lambda \le 1/2$, $w(\tau, -\lambda) > 1/4$.
+\item (\emph{Sharp two-functional transfer}) For any real expectations $G_X, G_Z$ and discrepancy $\delta \ge 0$ obeying $G_Z \ge 0$ and $|G_X - G_Z| \le \delta$,
 \begin{equation}
 \label{eq:rp-transfer}
 G_X \;\ge\; -\delta,
 \end{equation}
-and for every $\delta > 0$ the lower bound is attained sharply by $G_Z = 0$, $G_X = -\delta < 0$.
+attained sharply for every $\delta > 0$ at $G_Z = 0$, $G_X = -\delta < 0$.
 \end{enumerate}
-\end{theorem}
+\end{proposition}
 
 \begin{proof}
-Multiplying numerator and denominator of~\eqref{eq:heat-weight} by $e^{-u\lambda}$ gives~\eqref{eq:heat-closed}. For $\lambda \ge \Delta > 0$ and $u > 0$, $1 + e^{2u\lambda} > e^{2u\Delta} > 0$, yielding~\eqref{eq:heat-pos-conv}. Positivity of the exponential forces $w(u, -\lambda) = (1 + e^{2u\lambda})^{-1} > 0$ for all finite $u$, $w(u, 0) = 1/2$, and when $2u\lambda \le 1$, $1 + e^{2u\lambda} \le 1 + e < 4$ gives $w(u, -\lambda) > 1/4$. Finally, $G_Z - G_X \le |G_X - G_Z| \le \delta$ and $G_Z \ge 0$ give $G_X \ge -\delta$, saturated at $(G_Z, G_X) = (0, -\delta)$. All steps are proved in Lean~4~\cite{pollard2026repo}.
+Multiplying~\eqref{eq:heat-weight} by $e^{-\tau\lambda}/e^{-\tau\lambda}$ gives~\eqref{eq:heat-closed}. For $\lambda \ge \Delta > 0$ and $\tau > 0$, $1 + e^{2\tau\lambda} > e^{2\tau\Delta}$ yields~\eqref{eq:heat-pos-conv}. Exponential positivity forces $w(\tau, -\lambda) > 0$, $w(\tau, 0) = 1/2$, and for $2\tau\lambda \le 1$ we have $1 + e^{2\tau\lambda} \le 1 + e < 4$, hence $w(\tau, -\lambda) > 1/4$. Finally, $G_Z - G_X \le |G_X - G_Z| \le \delta$ with $G_Z \ge 0$ gives $G_X \ge -\delta$. All steps are verified in Lean~4~\cite{pollard2026repo}.
 \end{proof}
 
 \subsection{Finite-Cutoff Audit}
 \label{subsec:rp-audit}
 
-To measure the actual finite-cutoff negativity predicted by Lu and Shao~\cite{lushao2026} and test the two-functional donor transfer directly, we compute the Euclidean time-reflection Gram matrix $K_{t', t} = (-\gamma_0 S)_{t', \Theta(t)}$ on a thermal circle of length $L_t = 12$ with antiperiodic temporal boundary conditions, fixed spatial momentum $p_s = (0.4, 0, 0)$, overlap parameters $m_0 = 1.0$ and $\mu_0 = 0.08$, and restricted to buffered half-space time slices $t, t' \in [d, L_t/2 - 1 - d]$ for $d \in \{0, 1, 2\}$~\cite{pollard2026repo}. For the overlap Weyl field $\hat{\psi}_L = \hat{P}_- \psi$, we form $M_X(d) = R_d [\hat{P}_- K_{\mathrm{ov}} \hat{P}_-] R_d$. For the strictly time-local five-dimensional Shamir domain-wall donor ($m_0^{\mathrm{donor}} = 0.8$, $\mu_0 = 0.08$, $L_5 \in \{6, 12, 24\}$), we extract the $\Theta$-covariant $s = 0$ boundary propagator and project with local $P_- = \tfrac{1}{2}(I - \gamma_5)$ to form $M_Z(d)$.
+To measure the finite-cutoff negativity directly on $\mathbb{Z}^4$ and $D_4$, we form the Hermitian Euclidean time-reflection Gram matrices on a thermal circle of length $L_t = 12$ (antiperiodic temporal boundary conditions, reflection $\Theta(t) = L_t - 1 - t$) at fixed spatial momentum $p_s = (0.4, 0, 0)$ with infrared mass regulator $\mu_0 = 0.08$:
+\begin{equation}
+\label{eq:os-gram}
+K_{t', t}(S) = (-\gamma_0 S)_{t', \Theta(t)},
+\quad
+M_X(d) = R_d\bigl[\hat{P}_- K(S_{\mathrm{ov}}) \hat{P}_-\bigr]R_d,
+\quad
+M_Z(d) = R_d\bigl[P_- K(S_{5\mathrm{D}}) P_-\bigr]R_d,
+\end{equation}
+where $R_d$ restricts to buffered half-space slices $t, t' \in [d, L_t/2 - 1 - d]$ ($d \in \{0, 1, 2\}$), $S_{\mathrm{ov}} = (D_{\mathrm{ov}}(\mu_0)^{-1} - I)/(1 - \mu_0)$ is the subtracted massive overlap propagator at $m_0 = 1.0$ with nonlocal Ginsparg--Wilson projector $\hat{P}_- = \tfrac{1}{2}(I - \hat{\gamma}_5) = P$, and $S_{5\mathrm{D}}$ is the $\Theta$-covariant $s = 0$ boundary propagator of a strictly time-local five-dimensional Shamir domain-wall donor ($L_5 \in \{6, 12, 24\}$, $m_0^{\mathrm{donor}} = 0.8$) projected by local $P_- = \tfrac{1}{2}(I - \gamma_5)$~\cite{shamir1993,pollard2026repo}. Because $M_X$ and $M_Z$ use distinct kernels and Wilson shifts ($m_0 = 1.0$ vs $m_0^{\mathrm{donor}} = 0.8$), the operator-norm gap $\|M_X - M_Z\|_{\mathrm{op}}$ mixes finite-cutoff nonlocality with kernel-matching mismatch, making Proposition~\ref{prop:heat-rp}(4) a qualitative envelope here rather than a tight lower bound on $\lambda_{\min}(M_X)$.
 
 \begin{table}[tb]
 \centering
-\caption{Direct finite-cutoff reflection-positivity audit at $L_t = 12$, $p_s = (0.4, 0, 0)$, $m_0 = 1.0$, $m_0^{\mathrm{donor}} = 0.8$, $\mu_0 = 0.08$, and $L_5 = 24$~\cite{pollard2026repo}. Negative eigenvalues in $M_X(d)$ confirm Lu--Shao~\cite{lushao2026} on both lattices, while naive isotropic $24$-neighbor $D_4$ ($r_{\mathrm{time}} = \sqrt{2}$) breaks positivity even inside the local $5\mathrm{D}$ donor.}
+\caption{Finite-cutoff reflection-positivity audit ($L_t = 12$, $p_s = (0.4, 0, 0)$, $m_0 = 1.0$, $m_0^{\mathrm{donor}} = 0.8$, $\mu_0 = 0.08$, $L_5 = 24$)~\cite{pollard2026repo}. Negative eigenvalues in $M_X(d)$ confirm Lu--Shao~\cite{lushao2026} on both lattices, while naive isotropic $24$-neighbor $D_4$ ($r_{\mathrm{time}} = \sqrt{2}$) breaks positivity even inside the local $5\mathrm{D}$ donor.}
 \label{tab:lu-shao-rp}
 \scriptsize
 \renewcommand{\arraystretch}{1.02}
@@ -61,32 +71,32 @@ $\mathbb{Z}^4$ & $1$ & $-0.01084$ & $-1.36 \times 10^{-18}$ & $-1.36 \times 10^{
 $\mathbb{Z}^4$ & $2$ & $-0.0000321$ & $-2.31 \times 10^{-19}$ & $-2.31 \times 10^{-19}$ & $0.481$ \\
 $D_4$ & $0$ & $-0.57369$ & $-4.18 \times 10^{-18}$ & $-0.01018$ & $2.622$ \\
 $D_4$ & $1$ & $-0.04107$ & $-1.43 \times 10^{-18}$ & $-0.000172$ & $1.399$ \\
-$D_4$ & $2$ & $-0.00199$ & $0.00 \times 10^{0}$ & $-0.0000696$ & $0.504$ \\
+$D_4$ & $2$ & $-0.00199$ & $0$ & $-0.0000696$ & $0.504$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:lu-shao-rp} exposes two distinct structural results:
+Table~\ref{tab:lu-shao-rp} establishes two structural results:
 \begin{enumerate}
-\item On both $\mathbb{Z}^4$ and $D_4$, unbuffered overlap Weyl fields exhibit large negative eigenvalues at $d = 0$ ($-0.4559$ on $\mathbb{Z}^4$ and $-0.5737$ on $D_4$), directly confirming that finite-cutoff overlap reflection positivity fails on both geometries. Separating operators from the reflection plane by $d = 2$ suppresses negativity exponentially (by $14{,}200\times$ on $\mathbb{Z}^4$ and $288\times$ on $D_4$) while shrinking $\|M_X(d) - M_Z(d)\|_{\mathrm{op}}$ monotonically, consistent with Theorem~\ref{thm:heat-rp}(4).
-\item The audit uncovers a $D_4$-specific caveat absent on $\mathbb{Z}^4$. In the isotropic $24$-neighbor $D_4$ Wilson kernel~\eqref{eq:d4-hw}, every time-crossing root satisfies $r_0 = \pm 1$ and $|r| = \sqrt{2}$, so the temporal Dirac projection $-\tfrac{1}{2}(I - \gamma_0/\sqrt{2})$ carries effective temporal Wilson parameter $r_{\mathrm{time}} = \sqrt{2} \ne 1$ and is not a rank-$2$ projector. Consequently, even a strictly time-local five-dimensional Shamir $D_4$ donor retains negative eigenvalues ($-0.01018$ at $d = 0$, $-0.000172$ at $d = 1$, $-0.0000696$ at $d = 2$). Projecting temporal hopping to the rank-$2$ projector $\tfrac{1}{2}(I \pm \gamma_0)$ ($r_{\mathrm{time}} = 1$) immediately restores positive semidefiniteness to machine precision ($\lambda_{\min}(M_Z) \ge -2.59 \times 10^{-17}$) across all $18$ tested $(L_5, d)$ configurations.
+\item On both $\mathbb{Z}^4$ and $D_4$, unbuffered overlap Weyl fields exhibit large negative eigenvalues at $d = 0$, directly confirming the Lu--Shao obstruction on both lattices. Separating operators by $d = 2$ suppresses negativity exponentially ($14{,}200\times$ on $\mathbb{Z}^4$ versus $288\times$ on $D_4$) while shrinking $\|M_X(d) - M_Z(d)\|_{\mathrm{op}}$ monotonically.
+\item The audit exposes a $D_4$-specific caveat absent on $\mathbb{Z}^4$. Summing the six $r_0 = +1$ time-crossing roots of the isotropic $24$-neighbor kernel~\eqref{eq:d4-hw} yields forward temporal hopping $-\tfrac{1}{6}(\sum_{j=1}^3 \cos p_j)(I - \gamma_0/\sqrt{2}) + \tfrac{i}{6\sqrt{2}}\sum_{j=1}^3 \sin p_j \gamma_j$ (reducing at $p_s = 0$ to $-\tfrac{1}{2}(I - \gamma_0/\sqrt{2})$), which carries effective temporal Wilson parameter $r_{\mathrm{time}} = \sqrt{2} \ne 1$ and is not a rank-$2$ projector. Consequently, even a strictly time-local five-dimensional Shamir $D_4$ donor retains negative eigenvalues across $d = 0, 1, 2$ (Table~\ref{tab:lu-shao-rp}). Replacing the diagonal $D_4$ time-crossing links with vertical nearest-neighbor $\mathbb{Z}$-time links ($\tfrac{1}{2}(I \pm \gamma_0)$, $r_{\mathrm{time}} = 1$) connecting three-dimensional $\mathrm{FCC}$ spatial slices restores positive semidefiniteness to machine precision ($\lambda_{\min}(M_Z) \ge -2.59 \times 10^{-17}$) across all $18$ tested $(\text{lattice}, L_5, d)$ configurations, at the explicit cost of breaking exact $W(F_4)$ four-dimensional spacetime isotropy.
 \end{enumerate}
 
 \subsection{Mirror Leakage}
 \label{subsec:mirror-leakage}
 
-At any finite cooling time $u$, the smoothed heat-kernel projector $P_u = \tfrac{1}{2}(I + \tanh(u H_W))$ retains mirror-mode weight $w(u, -|\lambda|)$ on every negative-eigenvalue mode of $H_W$, together with identical chiral handedness distortion $\|\gamma_5(P_u - P)\|_{\mathrm{op}} = \|P_u - P\|_{\mathrm{op}}$ (since $\gamma_5$ is unitary). Table~\ref{tab:mirror-leakage} and Figure~\ref{fig:homotopy-leakage} compare smooth ($\varepsilon = 0.01$) and maximally rough (Haar-random) interacting $\mathrm{SU}(5)$ gauge backgrounds on $2^4$ tori.
+At any finite cooling time $\tau$, the smoothed heat-kernel projector $P_\tau = \tfrac{1}{2}(I + \tanh(\tau H_W))$ retains mirror-mode weight $w(\tau, -|\lambda|)$ on every negative eigenvalue of $H_W$, with identical chiral handedness distortion $\|\gamma_5(P_\tau - P)\|_{\mathrm{op}} = \|P_\tau - P\|_{\mathrm{op}}$. Table~\ref{tab:mirror-leakage} and Figure~\ref{fig:homotopy-leakage}b compare smooth ($\varepsilon = 0.01$) and rough (Haar-random) interacting $\mathrm{SU}(5)$ backgrounds on $2^4$ tori.
 
 \begin{table}[tb]
 \centering
-\caption{Maximum mirror-mode leakage $w(u, -|\lambda|)$ of the finite-time heat-kernel donor $P_u$ on smooth ($\varepsilon = 0.01$) and rough (Haar) $\mathrm{SU}(5)$ backgrounds on $D_4$ and $\mathbb{Z}^4$~\cite{pollard2026repo}.}
+\caption{Maximum mirror-mode leakage $w(\tau, -|\lambda|)$ of the finite-time heat-kernel donor $P_\tau$ on smooth ($\varepsilon = 0.01$) and rough (Haar) $\mathrm{SU}(5)$ backgrounds on $D_4$ and $\mathbb{Z}^4$~\cite{pollard2026repo}.}
 \label{tab:mirror-leakage}
 \scriptsize
 \renewcommand{\arraystretch}{1.02}
 \setlength{\tabcolsep}{5.0pt}
 \begin{tabular}{@{}rrrrr@{}}
 \toprule
-Cooling $u$ & $D_4$ smooth ($\Delta = 0.998$) & $D_4$ rough ($\Delta = 0.307$) & $\mathbb{Z}^4$ smooth ($\Delta = 0.996$) & $\mathbb{Z}^4$ rough ($\Delta = 0.691$) \\
+Cooling $\tau$ & $D_4$ smooth ($\Delta = 0.998$) & $D_4$ rough ($\Delta = 0.307$) & $\mathbb{Z}^4$ smooth ($\Delta = 0.996$) & $\mathbb{Z}^4$ rough ($\Delta = 0.691$) \\
 \midrule
 $0.5$ & $2.69 \times 10^{-1}$ & $4.22 \times 10^{-1}$ & $2.70 \times 10^{-1}$ & $3.30 \times 10^{-1}$ \\
 $1.0$ & $1.20 \times 10^{-1}$ & $3.47 \times 10^{-1}$ & $1.20 \times 10^{-1}$ & $1.95 \times 10^{-1}$ \\
@@ -100,121 +110,124 @@ $25.0$ & $2.15 \times 10^{-22}$ & $1.42 \times 10^{-7}$ & $2.37 \times 10^{-22}$
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
   \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.45, 5.15);
 
   % Left Panel: Instanton Homotopy on 4^4 D4 torus
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.15, 4.78) {(a) Instanton Homotopy on $4^4$ $D_4$};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.10, 4.78) {(a) Instanton Homotopy on $4^4$ $D_4$};
 
-  % x: s in [0, 1] -> 1.15..6.85 (scale 5.70), y in [0, 1.05] -> 0.55..4.15 (scale 3.43)
-  \draw[twZincInk, ->, line width=0.8pt] (1.15, 0.55) -- (7.00, 0.55);
-  \draw[twZincInk, ->, line width=0.8pt] (1.15, 0.55) -- (1.15, 4.35);
+  % y-axis at x=1.50, ticks at 1.38, label at 0.22; s in [0, 1] -> 1.50..6.85 (scale 5.35)
+  \draw[twZincInk, ->, line width=0.8pt] (1.50, 0.55) -- (7.00, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (1.50, 0.55) -- (1.50, 4.35);
 
-  % Shade Ind = 8 region (s >= 0.625 -> x = 4.71..6.85)
-  \fill[twPink!9] (4.71, 0.56) rectangle (6.85, 4.15);
-  \draw[twPink, dashed, line width=0.75pt] (4.71, 0.55) -- (4.71, 4.15);
-  \node[font=\scriptsize\bfseries, text=twZinc] at (2.93, 4.24) {$\Ind = 0$};
-  \node[font=\scriptsize\bfseries, text=twPink] at (5.78, 4.24) {$\Ind = 8$};
+  % Shade Ind = 8 region (s >= 0.625 -> x = 1.50 + 5.35*0.625 = 4.84..6.85)
+  \fill[twPink!9] (4.84, 0.56) rectangle (6.85, 4.15);
+  \draw[twPink, dashed, line width=0.75pt] (4.84, 0.55) -- (4.84, 4.15);
+  \node[font=\scriptsize\bfseries, text=twZinc] at (3.17, 4.24) {$\Ind = 0$};
+  \node[font=\scriptsize\bfseries, text=twPink] at (5.85, 4.24) {$\Ind = 8$};
 
-  \foreach \sv/\x in {0.0/1.15, 0.2/2.29, 0.4/3.43, 0.6/4.57, 0.8/5.71, 1.0/6.85} {
+  \foreach \sv/\x in {0.0/1.50, 0.2/2.57, 0.4/3.64, 0.6/4.71, 0.8/5.78, 1.0/6.85} {
     \draw[twZincInk, line width=0.6pt] (\x, 0.48) -- (\x, 0.55);
     \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.44) {$\sv$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk] at (4.00, -0.18) {Homotopy parameter $s$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (4.18, -0.18) {Homotopy parameter $s$};
 
   \foreach \v/\y in {0.0/0.55, 0.25/1.41, 0.50/2.26, 0.75/3.12, 1.00/3.98} {
-    \draw[twZincInk, line width=0.6pt] (1.06, \y) -- (1.15, \y);
-    \draw[twZincRule!55, line width=0.4pt] (1.16, \y) -- (6.85, \y);
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.02, \y) {$\v$};
+    \draw[twZincInk, line width=0.6pt] (1.41, \y) -- (1.50, \y);
+    \draw[twZincRule!55, line width=0.4pt] (1.51, \y) -- (6.85, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.37, \y) {$\v$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.30, 2.45) {$\sigma_{\min}(\stage)$ / Gap};
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.24, 2.45) {$\sigma_{\min}$ / Gap};
 
-  % e5 curve (flat at 1.0 -> y = 3.98)
-  \draw[twEmerald, line width=1.2pt] (1.15, 3.98) -- (6.85, 3.98);
-  \foreach \x in {1.15, 2.29, 3.43, 4.285, 5.14, 5.995, 6.85} {
+  % e5 curve (flat at 1.0 -> y = 3.98): s = 0, 0.2, 0.4, 0.55, 0.70, 0.85, 1.0
+  % x = 1.50, 2.57, 3.64, 4.4425, 5.245, 6.0475, 6.85
+  \draw[twEmerald, line width=1.2pt] (1.50, 3.98) -- (6.85, 3.98);
+  \foreach \x in {1.50, 2.57, 3.64, 4.44, 5.25, 6.05, 6.85} {
     \fill[twEmerald] (\x, 3.98) circle (1.8pt);
   }
 
-  % e1 curve: (0,1.0), (0.2,0.933), (0.4,0.723), (0.55,0.352), (0.70,0.0), (0.85,0.0), (1.0,0.0)
+  % e1 curve
   \draw[twPink, line width=1.25pt]
-    (1.15, 3.98) -- (2.29, 3.75) -- (3.43, 3.03) -- (4.285, 1.76) --
-    (5.14, 0.55) -- (5.995, 0.55) -- (6.85, 0.55);
-  \foreach \pt in {(1.15,3.98),(2.29,3.75),(3.43,3.03),(4.285,1.76),(5.14,0.55),(5.995,0.55),(6.85,0.55)} {
+    (1.50, 3.98) -- (2.57, 3.75) -- (3.64, 3.03) -- (4.44, 1.76) --
+    (5.25, 0.55) -- (6.05, 0.55) -- (6.85, 0.55);
+  \foreach \pt in {(1.50,3.98),(2.57,3.75),(3.64,3.03),(4.44,1.76),(5.25,0.55),(6.05,0.55),(6.85,0.55)} {
     \fill[twPink] \pt circle (1.9pt);
   }
 
-  % hw_gap dashed curve: (0,0.707), (0.2,0.529), (0.4,0.224), (0.55,0.038), (0.70,0.202), (0.85,0.430), (1.0,0.518)
+  % hw_gap dashed curve
   \draw[twBlue, dashed, line width=1.05pt]
-    (1.15, 2.97) -- (2.29, 2.36) -- (3.43, 1.32) -- (4.285, 0.68) --
-    (5.14, 1.24) -- (5.995, 2.02) -- (6.85, 2.33);
-  \foreach \pt in {(1.15,2.97),(2.29,2.36),(3.43,1.32),(4.285,0.68),(5.14,1.24),(5.995,2.02),(6.85,2.33)} {
+    (1.50, 2.97) -- (2.57, 2.36) -- (3.64, 1.32) -- (4.44, 0.68) --
+    (5.25, 1.24) -- (6.05, 2.02) -- (6.85, 2.33);
+  \foreach \pt in {(1.50,2.97),(2.57,2.36),(3.64,1.32),(4.44,0.68),(5.25,1.24),(6.05,2.02),(6.85,2.33)} {
     \fill[twBlue] \pt circle (1.6pt);
   }
 
-  % Labels inside left panel
-  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (1.35, 3.68) {$u = e_5$ (neutral)};
-  \node[anchor=west, font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (4.85, 0.90) {$u = e_1$: $\det = 0$};
-  \node[anchor=west, font=\scriptsize, text=twBlue, fill=white, inner sep=1pt] at (4.85, 2.66) {Gap $\lambda_{\min}(|H_W|)$};
+  % Labels cleanly inside left panel
+  \node[anchor=west, font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1pt] at (1.66, 3.66) {$u = e_5$ (neutral)};
+  \node[anchor=east, font=\scriptsize\bfseries, text=twPink, fill=white, inner sep=1pt] at (6.80, 0.90) {$u = e_1$: $\det = 0$};
+  \node[anchor=east, font=\scriptsize, text=twBlue, fill=white, inner sep=1pt] at (6.80, 2.74) {$H_W$ gap};
 
   % Divider
   \draw[twZincRule, line width=0.6pt] (7.25, -0.35) -- (7.25, 4.95);
 
-  % Right Panel: Heat-Kernel Mirror Leakage vs Cooling u in [0, 10]
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.60, 4.78) {(b) Heat-Kernel Donor Mirror Leakage};
+  % Right Panel: Heat-Kernel Mirror Leakage vs Cooling tau in [0, 10]
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.55, 4.78) {(b) Heat-Kernel Donor Mirror Leakage};
 
-  % x: u in [0, 10] -> 8.65..15.85 (scale 0.72/unit); y = log10(w) in [-9, 0] -> 0.55..4.15 (scale 0.40/decade)
-  \draw[twZincInk, ->, line width=0.8pt] (8.65, 0.55) -- (16.05, 0.55);
-  \draw[twZincInk, ->, line width=0.8pt] (8.65, 0.55) -- (8.65, 4.35);
+  % y-axis at x=8.90, ticks at 8.78, label at 7.62; tau in [0, 10] -> 8.90..15.85 (scale 0.695/unit)
+  \draw[twZincInk, ->, line width=0.8pt] (8.90, 0.55) -- (16.10, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (8.90, 0.55) -- (8.90, 4.42);
 
-  \foreach \uv/\x in {0/8.65, 2/10.09, 4/11.53, 6/12.97, 8/14.41, 10/15.85} {
+  \foreach \uv/\x in {0/8.90, 2/10.29, 4/11.68, 6/13.07, 8/14.46, 10/15.85} {
     \draw[twZincInk, line width=0.6pt] (\x, 0.48) -- (\x, 0.55);
     \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.44) {$\uv$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.25, -0.18) {Cooling parameter $u$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.40, -0.18) {Cooling parameter $\tau$};
 
   \foreach \lbl/\dec in {10^{-8}/-8, 10^{-6}/-6, 10^{-4}/-4, 10^{-2}/-2, 1/0} {
     \pgfmathsetmacro{\yy}{4.15 + \dec * 0.40}
-    \draw[twZincInk, line width=0.6pt] (8.56, \yy) -- (8.65, \yy);
-    \draw[twZincRule!55, line width=0.4pt] (8.66, \yy) -- (15.85, \yy);
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.52, \yy) {$\lbl$};
+    \draw[twZincInk, line width=0.6pt] (8.81, \yy) -- (8.90, \yy);
+    \draw[twZincRule!55, line width=0.4pt] (8.91, \yy) -- (15.85, \yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.77, \yy) {$\lbl$};
   }
   \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (7.62, 2.45) {Mirror leakage $w$};
 
-  % Zero-mode ceiling w(u,0) = 1/2 -> log10 = -0.301 -> y = 4.03
-  \draw[twViolet, dashed, line width=0.85pt] (8.65, 4.03) -- (15.85, 4.03);
-  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt] at (11.80, 3.84) {Zero-mode ceiling $1/2$};
+  % Zero-mode ceiling w(tau,0) = 1/2 -> y = 4.03
+  \draw[twViolet, dashed, line width=0.85pt] (8.90, 4.03) -- (15.85, 4.03);
+  \node[anchor=west, font=\scriptsize\bfseries, text=twViolet, fill=white, inner sep=1pt] at (11.85, 3.83) {Zero-mode ceiling $1/2$};
 
-  % D4 rough: (0.5,-0.375->4.00), (1,-0.459->3.97), (2,-0.656->3.89), (5,-1.388->3.59), (10,-2.740->3.05)
+  % D4 rough: x = 8.90 + 0.695*tau -> (0.5->9.25, 1->9.60, 2->10.29, 5->12.38, 10->15.85)
   \draw[twBlue, line width=1.25pt]
-    (9.01, 4.00) -- (9.37, 3.97) -- (10.09, 3.89) -- (12.25, 3.59) -- (15.85, 3.05);
-  \foreach \pt in {(9.01,4.00),(9.37,3.97),(10.09,3.89),(12.25,3.59),(15.85,3.05)} {
+    (9.25, 4.00) -- (9.60, 3.97) -- (10.29, 3.89) -- (12.38, 3.59) -- (15.85, 3.05);
+  \foreach \pt in {(9.25,4.00),(9.60,3.97),(10.29,3.89),(12.38,3.59),(15.85,3.05)} {
     \fill[twBlue] \pt circle (1.9pt);
   }
 
-  % Z4 rough: (0.5,-0.482->3.96), (1,-0.710->3.87), (2,-1.257->3.65), (5,-3.080->2.92), (10,-6.160->1.69)
+  % Z4 rough
   \draw[twPink, line width=1.25pt]
-    (9.01, 3.96) -- (9.37, 3.87) -- (10.09, 3.65) -- (12.25, 2.92) -- (15.85, 1.69);
-  \foreach \pt in {(9.01,3.96),(9.37,3.87),(10.09,3.65),(12.25,2.92),(15.85,1.69)} {
+    (9.25, 3.96) -- (9.60, 3.87) -- (10.29, 3.65) -- (12.38, 2.92) -- (15.85, 1.69);
+  \foreach \pt in {(9.25,3.96),(9.60,3.87),(10.29,3.65),(12.38,2.92),(15.85,1.69)} {
     \fill[twPink] \pt circle (1.9pt);
   }
 
-  % D4 smooth (= Z4 smooth to 2%): (0.5,-0.570->3.92), (1,-0.922->3.78), (2,-1.741->3.45), (5,-4.334->2.42), (10,-8.667->0.68)
+  % Smooth D4 / Z4
   \draw[twEmerald, line width=1.15pt]
-    (9.01, 3.92) -- (9.37, 3.78) -- (10.09, 3.45) -- (12.25, 2.42) -- (15.85, 0.68);
-  \foreach \pt in {(9.01,3.92),(9.37,3.78),(10.09,3.45),(12.25,2.42),(15.85,0.68)} {
+    (9.25, 3.92) -- (9.60, 3.78) -- (10.29, 3.45) -- (12.38, 2.42) -- (15.85, 0.68);
+  \foreach \pt in {(9.25,3.92),(9.60,3.78),(10.29,3.45),(12.38,2.42),(15.85,0.68)} {
     \fill[twEmerald] \pt circle (1.8pt);
   }
 
-  % Legend in open lower-left space
-  \draw[twBlue, line width=1.25pt] (8.85, 1.72) -- (9.35, 1.72);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.42, 1.72) {$D_4$ rough ($\Delta = 0.307$)};
-  \draw[twPink, line width=1.25pt] (8.85, 1.34) -- (9.35, 1.34);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.42, 1.34) {$\mathbb{Z}^4$ rough ($\Delta = 0.691$)};
-  \draw[twEmerald, line width=1.15pt] (8.85, 0.96) -- (9.35, 0.96);
-  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.42, 0.96) {Smooth $D_4$ / $\mathbb{Z}^4$ ($\Delta \approx 1.0$)};
+  % Legend
+  \draw[twBlue, line width=1.25pt] (9.08, 1.72) -- (9.52, 1.72);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.58, 1.72) {$D_4$ rough ($\Delta = 0.307$)};
+  \draw[twPink, line width=1.25pt] (9.08, 1.34) -- (9.52, 1.34);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.58, 1.34) {$\mathbb{Z}^4$ rough ($\Delta = 0.691$)};
+  \draw[twEmerald, line width=1.15pt] (9.08, 0.96) -- (9.52, 0.96);
+  \node[anchor=west, font=\scriptsize, text=twZincInk] at (9.58, 0.96) {Smooth $D_4$ / $\mathbb{Z}^4$ ($\Delta \approx 1.0$)};
 \end{tikzpicture}
-\caption{Topological staging collapse and finite-$u$ mirror leakage~\cite{pollard2026repo}. (a) Crossing into the $\Ind = 8$ instanton sector collapses $\sigma_{\min}(\stage)$ identically to $0$ on the charged frame $u = e_1$ while leaving the neutral frame $u = e_5$ invariant. (b) Finite-$u$ heat-kernel mirror leakage stays strictly positive for every finite $u$ and surges on rough gauge fields where the $H_W$ gap narrows.}
+\caption{Topological staging collapse and finite-$\tau$ mirror leakage~\cite{pollard2026repo}. (a) Crossing into the $\Ind = 8$ instanton sector collapses $\sigma_{\min}(\stage)$ identically to $0$ on the charged frame $u = e_1$ while leaving the neutral frame $u = e_5$ invariant. (b) Finite-$\tau$ heat-kernel mirror leakage stays strictly positive for every finite $\tau$ and surges on rough gauge fields where the $H_W$ gap narrows.}
 \label{fig:homotopy-leakage}
 \end{figure}
 
-At moderate cooling $u = 1.0$, smooth backgrounds already carry $12.0\%$ mirror-mode leakage on both lattices, while rough backgrounds surge to $34.7\%$ on $D_4$ ($\Delta = 0.307$) and $19.5\%$ on $\mathbb{Z}^4$ ($\Delta = 0.691$). Even at $u = 10$, rough $D_4$ retains $1.82 \times 10^{-3}$ mirror contamination compared with $2.15 \times 10^{-9}$ on smooth $D_4$. Because rough gauge fluctuations in any unmasked nonperturbative ensemble repeatedly drive eigenvalues of $H_W$ toward zero, mirror leakage approaches the universal ceiling $1/2$ at fixed $u$, proving that decoupling mirror fermions requires either controlling small eigenvalues dynamically or removing the hard cutoff smoothly before taking $u \to \infty$.
+At moderate cooling $\tau = 1.0$, smooth backgrounds already carry $12.0\%$ mirror-mode leakage on both lattices, while rough backgrounds surge to $34.7\%$ on $D_4$ ($\Delta = 0.307$) and $19.5\%$ on $\mathbb{Z}^4$ ($\Delta = 0.691$). Even at $\tau = 10$, rough $D_4$ retains $1.82 \times 10^{-3}$ mirror contamination compared with $2.15 \times 10^{-9}$ on smooth $D_4$. Because rough gauge fluctuations in any unmasked nonperturbative ensemble repeatedly drive eigenvalues of $H_W$ toward zero, mirror leakage approaches the universal ceiling $1/2$ at fixed $\tau$, indicating that fixed-$\tau$ heat-kernel smoothing alone cannot decouple mirror states without controlling small eigenvalues dynamically before taking $\tau \to \infty$.
+
+\FloatBarrier

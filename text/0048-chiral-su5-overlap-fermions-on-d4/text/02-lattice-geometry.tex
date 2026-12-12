@@ -6,7 +6,7 @@ We compare the standard four-dimensional hypercubic lattice $\mathbb{Z}^4$ (eigh
 \label{eq:d4-def}
 D_4 \;=\; \left\{\, x \in \mathbb{Z}^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2} \,\right\},
 \end{equation}
-whose $24$ minimal nonzero vectors are the roots $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$) of squared length $2$, split into $12$ positive link directions $r_0, \dots, r_{11} \in D_4^+$. The $D_4$ root system carries the Weyl symmetry group $W(F_4)$ of order $1{,}152$ and satisfies exact quadratic and quartic isotropy~\cite{celmaster1982,conway1999}:
+whose $24$ minimal nonzero vectors are the roots $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$) of squared length $2$, split into $12$ positive link directions $r_0, \dots, r_{11} \in D_4^+$. The $D_4$ root system has point symmetry (automorphism) group $W(F_4)$ of order $1{,}152$ and satisfies exact quadratic and quartic isotropy~\cite{celmaster1982,conway1999}:
 \begin{align}
 \label{eq:d4-iso-2}
 \sum_{k=0}^{11} r_{k,\mu}\, r_{k,\nu} &\;=\; 6\,\delta_{\mu\nu}, \\
@@ -15,7 +15,7 @@ whose $24$ minimal nonzero vectors are the roots $\pm e_\mu \pm e_\nu$ ($0 \le \
 \end{align}
 Because $D_4$ eliminates $O(a^2)$ hypercubic rotational breaking automatically, comparing chiral overlap fermions on $D_4$ and $\mathbb{Z}^4$ separates artifacts of cubic anisotropy from fundamental features of the Ginsparg--Wilson construction.
 
-\subsection{Representation and Overlap Kernel}
+\subsection{Overlap Kernel}
 \label{subsec:kernel}
 
 A single chiral $\mathrm{SU}(5)$ generation transforms in the $15$-dimensional reducible representation $\rho_1(g) = \Lambda^2(g) \oplus \bar{g}$ acting on $\mathbf{10} \oplus \overline{\mathbf{5}}$. For any unit frame vector $u \in S^9 \subset \mathbb{C}^5$, the $15 \times 15$ complex symmetric unitary pairing matrix $M(u)$ couples the antisymmetric two-index pairs $(a,b)$ ($0 \le a < b \le 4$) and the antifundamental indices $c, d \in \{0,\dots,4\}$ through
@@ -27,7 +27,7 @@ M(u)_{(ab),10+c} = \delta_{ac} u_b - \delta_{bc} u_a,
 \qquad
 M(u)_{10+c,10+d} = -\bar{u}_c \bar{u}_d.
 \end{equation}
-Combined with the antisymmetric Euclidean charge-conjugation matrix $J_{\mathrm{spin}}$ on spinor indices, $C(u) = J_{\mathrm{spin}} \otimes M(u)$ is unitary and intertwines $\rho_1(g)$ with its complex conjugate under simultaneous gauge rotation of $u \mapsto g u$.
+Combined with the antisymmetric Euclidean charge-conjugation matrix $J_{\mathrm{spin}}$ on spinor indices, $C(u) = J_{\mathrm{spin}} \otimes M(u)$ is unitary and intertwines $\rho_1(g)$ with its complex conjugate under simultaneous gauge rotation $u \mapsto g u$.
 
 On a periodic $D_4$ torus with gauge links $U_{x, r_k} \in \mathrm{SU}(5)$, the $24$-neighbor Hermitian Wilson--Dirac kernel $H_W^{D_4} = \gamma_5 D_W^{D_4}(m_0)$ uses unit-normalized root projections $\gamma_{\hat{r}_k} = 2^{-1/2} \sum_\mu r_{k,\mu} \gamma_\mu$:
 \begin{equation}
@@ -46,10 +46,10 @@ D_{\mathrm{ov}} \;=\; \frac{1}{2}\bigl(I + \gamma_5 \sgn(H_W)\bigr),
 P \;=\; \frac{1}{2}\bigl(I + \sgn(H_W)\bigr).
 \end{equation}
 
-\subsection{Free Mass Bands and Doubler Compression}
+\subsection{Doubler Compression}
 \label{subsec:doublers}
 
-In the free gauge background $U \equiv I$, Fourier transformation yields
+Because $D_4$ has index $2$ in $\mathbb{Z}^4$, its reciprocal lattice $D_4^* = \mathbb{Z}^4 \cup (\mathbb{Z}^4 + (\tfrac{1}{2},\tfrac{1}{2},\tfrac{1}{2},\tfrac{1}{2}))$ identifies $p \sim p + G$ with $G = (\pi,\pi,\pi,\pi) \in 2\pi D_4^*$ inside the Brillouin zone $\mathrm{BZ}(D_4) = \mathbb{R}^4 / 2\pi D_4^*$. In the free background $U \equiv I$, Fourier transformation yields
 \begin{equation}
 \label{eq:free-dispersion}
 D_W(p) \;=\; i \sum_{\mu=0}^3 \gamma_\mu S_\mu(p) + W(p) - m_0,
@@ -66,38 +66,52 @@ W_{D_4}(p) &\;=\; \frac{1}{6} \sum_{k=0}^{11} \bigl(1 - \cos(r_k \cdot p)\bigr) 
 while the $D_4$ kinetic vector is
 \begin{equation}
 \label{eq:d4-kinetic}
-S_\mu^{D_4}(p) \;=\; \frac{1}{3\sqrt{2}}\,\sin p_\mu \sum_{\nu \ne \mu} \cos p_\nu \;=\; \frac{1}{\sqrt{2}}\,p_\mu + O(p^3).
+S_\mu^{D_4}(p) \;=\; \frac{1}{3\sqrt{2}}\,\sin p_\mu \sum_{\nu \ne \mu} \cos p_\nu \;=\; \frac{1}{\sqrt{2}}\,p_\mu + O(p^3),
 \end{equation}
-The cosine-product identity in~\eqref{eq:wilson-d4} severely caps the ultraviolet top of the $D_4$ Wilson spectrum.
+corresponding to effective Wilson parameter $r_{\mathrm{eff}} = \sqrt{2}$ in canonical kinetic units (leaving $\kappa(H_W^2)$ invariant under overall rescaling). The cosine-product identity in~\eqref{eq:wilson-d4} caps the ultraviolet top of the $D_4$ Wilson spectrum cleanly.
 
-\needspace{5\baselineskip}
+\needspace{4\baselineskip}
 \begin{theorem}[Free Wilson--Dirac Mass Bands]
 \label{thm:doublers}
-For every $p \in \mathbb{R}^4$ and every real mass parameter $m_0 \in \mathbb{R}$:
+For every $p \in \mathbb{R}^4$ and every real mass shift $m_0 \in \mathbb{R}$:
 \begin{enumerate}
-\item (\emph{Hypercubic spectrum}) $0 \le W_{\mathbb{Z}^4}(p) \le 8$, with exact values $W_{\mathbb{Z}^4} \in \{0, 2, 4, 6, 8\}$ at the five corner orbits $(0,0,0,0)$, $(\pi,0,0,0)$, $(\pi,\pi,0,0)$, $(\pi,\pi,\pi,0)$, and $(\pi,\pi,\pi,\pi)$. The $16$ corner multiplicities satisfy $1 + 4 + 6 + 4 + 1 = 16$ with net chirality $1 - 4 + 6 - 4 + 1 = 0$, and $M_{\mathbb{Z}^4}(m_0, p) = W_{\mathbb{Z}^4}(p) - m_0$ separates the origin ($< 0$) from all doublers ($> 0$) if and only if $0 < m_0 < 2$.
-\item (\emph{Root-lattice spectrum}) $0 \le W_{D_4}(p) \le 8/3$, with exact values $W_{D_4} = 0$ at $(0,0,0,0)$; $W_{D_4} = 2$ at $(\pi,0,0,0)$, $(\pi/2,\pi/2,\pi/2,\pi/2)$, and $(\pi,\pi,\pi,0)$; $W_{D_4} = 9/4$ at $(0, 2\pi/3, 2\pi/3, 2\pi/3)$; $W_{D_4} = 7/3$ at $(0, \pi, \pi/2, \pi/2)$; and $W_{D_4} = 8/3$ at $(\pi,\pi,0,0)$. The $72$ momentum-space zero multiplicities satisfy $1 + 4 + 8 + 32 + 24 + 3 = 72$ with net chirality $1 - 4 - 8 + 32 - 24 + 3 = 0$, and the sign-change bracket on these representatives holds if and only if $0 < m_0 < 2$.
-\item (\emph{Ninefold doubler-band compression}) The doubler mass window on $D_4$ has width $8/3 - 2 = 2/3$, whereas on $\mathbb{Z}^4$ it has width $8 - 2 = 6$, yielding an exact compression ratio of $9$.
+\item (\emph{Hypercubic spectrum}) $0 \le W_{\mathbb{Z}^4}(p) \le 8$, with exact values $W_{\mathbb{Z}^4} \in \{0, 2, 4, 6, 8\}$ at the five corner orbits of $\mathrm{BZ}(\mathbb{Z}^4)$. The $16$ zeroes satisfy $1 + 4 + 6 + 4 + 1 = 16$ with net chirality $1 - 4 + 6 - 4 + 1 = 0$, and $W_{\mathbb{Z}^4}(p) - m_0$ separates the origin ($< 0$) from all $15$ doublers ($> 0$) if and only if $0 < m_0 < 2$.
+\item (\emph{Root-lattice spectrum}) $0 \le W_{D_4}(p) \le 8/3$, and the kinetic vector $S_\mu^{D_4}(p) = 0$ vanishes on exactly six $W(F_4)$ orbits in $\mathrm{BZ}(D_4)$ totaling $72$ zeroes of net chirality $0$:
+\begin{equation}
+\label{eq:d4-orbits}
+\begin{array}{@{}l@{\quad}c@{\quad}c@{\quad}c@{}}
+\text{Representative } p \in \mathrm{BZ}(D_4) & W_{D_4}(p) & \text{Multiplicity} & \text{Jacobian chirality} \\
+\hline
+(0, 0, 0, 0) & 0 & 1 & +1 \\
+(\pi, 0, 0, 0) \equiv (0, \pi, \pi, \pi) & 2 & 4 & -1 \\
+(\pi/2, \pi/2, \pi/2, \pi/2) & 2 & 8 & -1 \\
+(0, 2\pi/3, 2\pi/3, 2\pi/3) & 9/4 & 32 & +1 \\
+(0, \pi, \pi/2, \pi/2) & 7/3 & 24 & -1 \\
+(\pi, \pi, 0, 0) & 8/3 & 3 & +1
+\end{array}
+\end{equation}
+The sign-change bracket separating $p = 0$ from all $71$ doublers holds if and only if $0 < m_0 < 2$.
+\item (\emph{Ninefold doubler-band compression}) The $D_4$ doubler mass band $[2, 8/3]$ has width $2/3$, whereas the $\mathbb{Z}^4$ band $[2, 8]$ has width $6$, giving an exact compression ratio of $9$.
 \end{enumerate}
 \end{theorem}
 
 \begin{proof}
-The $\mathbb{Z}^4$ bounds follow from $0 \le 1 - \cos p_\mu \le 2$. On $D_4$, nonnegativity is immediate from~\eqref{eq:wilson-d4}. Setting $c_\mu = \cos p_\mu \in [-1, 1]$, we expand
+The $\mathbb{Z}^4$ bounds follow from $0 \le 1 - \cos p_\mu \le 2$. On $D_4$, nonnegativity is immediate from~\eqref{eq:wilson-d4}. Setting $c_\mu = \cos p_\mu \in [-1, 1]$ gives
 \begin{equation}
 \label{eq:d4-upper-proof}
 \sum_{0 \le a < b \le 3} c_a c_b \;=\; \frac{1}{2}\!\left[\Bigl(\sum_{\mu=0}^3 c_\mu\Bigr)^2 - \sum_{\mu=0}^3 c_\mu^2\right] \;\ge\; -\frac{1}{2} \sum_{\mu=0}^3 c_\mu^2 \;\ge\; -2,
 \end{equation}
-so $W_{D_4}(p) \le 2 - (-2)/3 = 8/3$, attained at $p = (\pi, \pi, 0, 0)$ where $(c_0, c_1, c_2, c_3) = (-1, -1, 1, 1)$. Direct substitution evaluates all five $\mathbb{Z}^4$ corners and all seven $D_4$ high-symmetry representatives, giving the shared sign-change bracket $0 < m_0 < 2$ and the ratio $6 / (2/3) = 9$. Every inequality and evaluation is verified in Lean~4~\cite{pollard2026repo}, while exhaustive Brillouin-zone root enumeration of $S_\mu^{D_4}(p) = 0$ and Jacobian chirality verification across all six orbits are confirmed numerically on an $L = 12$ grid containing $0$, $\pi/2$, $2\pi/3$, and $\pi$ exactly.
+so $W_{D_4}(p) \le 8/3$, attained at $(\pi, \pi, 0, 0)$. To classify all zeroes of $S_\mu^{D_4}(p) = 0$ in $\mathrm{BZ}(D_4)$, let $k$ count the coordinates with $\sin p_\mu \ne 0$. For $k = 0$, $c_\mu \in \{\pm 1\}$ gives $16/2 = 8$ points modulo $G = (\pi,\pi,\pi,\pi)$ splitting into multiplicities $1, 4, 3$. Case $k = 1$ is impossible because three $\pm 1$ cosines cannot sum to $0$. Case $k = 2$ forces the two $\pm 1$ cosines to cancel and the remaining two to vanish ($24$ points). Case $k = 3$ forces three equal cosines $c_1 = c_2 = c_3 = -c_0/2$ ($32$ points), and case $k = 4$ forces $c_\mu = 0$ ($16/2 = 8$ points). Evaluating the $4 \times 4$ Jacobian $\sgn\det(\partial S_\mu^{D_4}/\partial p_\nu)$ on each orbit yields $1 - 4 - 8 + 32 - 24 + 3 = 0$. The global bounds, representative values, $(0, 2)$ bracket, integer chirality sums, and ratio $6/(2/3) = 9$ are formalized in Lean~4~\cite{pollard2026repo}, while $\min_p H_W(p)^2$, $\max_p H_W(p)^2$, and $\kappa(H_W^2)$ are swept numerically on an $L = 12$ momentum grid containing $0$, $\pi/2$, $2\pi/3$, and $\pi$ exactly.
 \end{proof}
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.76, transform shape]
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
   % Outer border
   \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.45, 5.15);
 
   % Left Panel: Free Wilson Doubler Mass Bands
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.15, 4.78) {(a) Free Wilson Mass Bands $W(p)$};
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.10, 4.78) {(a) Free Wilson Mass Bands $W(p)$};
 
   % Vertical W axis
   \draw[twZincInk, ->, line width=0.8pt] (1.10, 0.55) -- (1.10, 4.35);
@@ -105,30 +119,30 @@ so $W_{D_4}(p) \le 2 - (-2)/3 = 8/3$, attained at $p = (\pi, \pi, 0, 0)$ where $
     \draw[twZincInk, line width=0.6pt] (1.00, \y) -- (1.10, \y);
     \node[anchor=east, font=\scriptsize, text=twZinc] at (0.94, \y) {$\w$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.35, 2.45) {$W(p)$};
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.32, 2.45) {$W(p)$};
 
   % Single-flavor window band (0 < m_0 < 2)
-  \fill[twEmerald!10] (1.12, 0.55) rectangle (6.85, 1.45);
-  \draw[twEmerald, dashed, line width=0.75pt] (1.10, 1.45) -- (6.85, 1.45);
-  \node[font=\scriptsize\bfseries, text=twEmerald] at (4.00, 1.00) {Shared single-flavor window $0 < m_0 < 2$};
+  \fill[twEmerald!10] (1.12, 0.55) rectangle (7.02, 1.45);
+  \draw[twEmerald, dashed, line width=0.75pt] (1.10, 1.45) -- (7.02, 1.45);
+  \node[font=\scriptsize\bfseries, text=twEmerald] at (4.08, 1.00) {Single-flavor window $0 < m_0 < 2$};
 
   % Z4 doubler band [2, 8]
-  \fill[twPink!14] (1.68, 1.45) rectangle (3.52, 4.15);
-  \draw[twPink, line width=0.85pt] (1.68, 1.45) rectangle (3.52, 4.15);
+  \fill[twPink!14] (1.55, 1.45) rectangle (3.25, 4.15);
+  \draw[twPink, line width=0.85pt] (1.55, 1.45) rectangle (3.25, 4.15);
   \foreach \y in {1.45, 2.35, 3.25, 4.15} {
-    \draw[twPink, line width=0.85pt] (1.68, \y) -- (3.52, \y);
+    \draw[twPink, line width=0.85pt] (1.55, \y) -- (3.25, \y);
   }
-  \fill[twEmerald] (2.60, 0.55) circle (2.5pt);
-  \node[font=\scriptsize\bfseries, text=twPink, align=center, fill=white, inner sep=1.5pt] at (2.60, 2.80) {$15$ doublers\\width $6$};
-  \node[font=\scriptsize\bfseries, text=twZincInk] at (2.60, 0.16) {$\mathbb{Z}^4$};
+  \fill[twEmerald] (2.40, 0.55) circle (2.5pt);
+  \node[font=\scriptsize\bfseries, text=twPink, align=center, fill=white, inner sep=1.2pt] at (2.40, 2.80) {$15$ doublers\\width $6$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (2.40, 0.16) {$\mathbb{Z}^4$};
 
   % D4 doubler band [2, 8/3] (y = 1.45 to 1.75)
-  \fill[twBlue!18] (4.55, 1.45) rectangle (6.05, 1.75);
-  \draw[twBlue, line width=0.95pt] (4.55, 1.45) rectangle (6.05, 1.75);
-  \fill[twEmerald] (5.30, 0.55) circle (2.5pt);
-  \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (5.30, 2.48) {$71$ doublers in $[2, 8/3]$\\width $2/3$ ($9\times$ narrower)};
-  \draw[twBlue, ->, line width=0.7pt] (5.30, 2.12) -- (5.30, 1.78);
-  \node[font=\scriptsize\bfseries, text=twZincInk] at (5.30, 0.16) {$D_4$};
+  \fill[twBlue!18] (4.60, 1.45) rectangle (6.10, 1.75);
+  \draw[twBlue, line width=0.95pt] (4.60, 1.45) rectangle (6.10, 1.75);
+  \fill[twEmerald] (5.35, 0.55) circle (2.5pt);
+  \node[font=\scriptsize\bfseries, text=twBlue, align=center] at (5.35, 2.52) {$71$ doublers in $[2, 8/3]$\\width $2/3$ ($9\times$)};
+  \draw[twBlue, ->, line width=0.7pt] (5.35, 2.15) -- (5.35, 1.78);
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (5.35, 0.16) {$D_4$};
 
   % Divider
   \draw[twZincRule, line width=0.6pt] (7.25, -0.35) -- (7.25, 4.95);
@@ -136,49 +150,49 @@ so $W_{D_4}(p) \le 2 - (-2)/3 = 8/3$, attained at $p = (\pi, \pi, 0, 0)$ where $
   % Right Panel: Condition Number log10 kappa(H_W^2) vs m_0
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.60, 4.78) {(b) Free Overlap Conditioning $\kappa(H_W^2)$ vs $m_0$};
 
-  % Axes: x in [0, 7.8] -> 8.55..15.95 (scale 0.949/unit), y = log10(kappa) in [0, 4] -> 0.55..4.15 (0.90/unit)
-  \draw[twZincInk, ->, line width=0.8pt] (8.55, 0.55) -- (16.05, 0.55);
-  \draw[twZincInk, ->, line width=0.8pt] (8.55, 0.55) -- (8.55, 4.35);
+  % Axes
+  \draw[twZincInk, ->, line width=0.8pt] (8.60, 0.55) -- (16.05, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (8.60, 0.55) -- (8.60, 4.35);
 
   % Vertical single-flavor band m0 in [0, 2]
-  \fill[twEmerald!10] (8.56, 0.56) rectangle (10.45, 4.15);
-  \draw[twEmerald, dashed, line width=0.65pt] (10.45, 0.55) -- (10.45, 4.15);
+  \fill[twEmerald!10] (8.61, 0.56) rectangle (10.50, 4.15);
+  \draw[twEmerald, dashed, line width=0.65pt] (10.50, 0.55) -- (10.50, 4.15);
 
-  \foreach \m/\x in {0/8.55, 1/9.50, 2/10.45, 4/12.35, 6/14.25, 7.5/15.67} {
+  \foreach \m/\x in {0/8.60, 1/9.55, 2/10.50, 4/12.40, 6/14.30, 7.5/15.72} {
     \draw[twZincInk, line width=0.6pt] (\x, 0.48) -- (\x, 0.55);
     \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.44) {$\m$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.30, -0.18) {Wilson mass $m_0$};
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.32, -0.18) {Wilson mass $m_0$};
 
   \foreach \k/\y in {1/0.55, 10/1.45, 10^2/2.35, 10^3/3.25, 10^4/4.15} {
-    \draw[twZincInk, line width=0.6pt] (8.46, \y) -- (8.55, \y);
-    \draw[twZincRule!60, line width=0.4pt] (8.56, \y) -- (15.90, \y);
-    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.42, \y) {$\k$};
+    \draw[twZincInk, line width=0.6pt] (8.51, \y) -- (8.60, \y);
+    \draw[twZincRule!60, line width=0.4pt] (8.61, \y) -- (15.90, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.46, \y) {$\k$};
   }
-  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (7.68, 2.45) {$\kappa(H_W^2)$};
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (7.66, 2.45) {$\kappa(H_W^2)$};
 
-  % Z4 curve: x = 8.55 + 0.949*m0, y = 0.55 + 0.90*log10(kappa)
+  % Z4 curve: x = 8.60 + 0.949*m0
   \draw[twPink, line width=1.15pt]
-    (8.74, 3.41) -- (9.02, 2.67) -- (9.50, 2.07) -- (9.97, 2.56) --
-    (10.35, 3.76) -- (10.54, 3.74) -- (10.73, 2.85) -- (10.92, 2.42) --
-    (11.21, 2.01) -- (11.87, 2.27) -- (13.30, 1.81) -- (15.67, 2.67);
-  \foreach \pt in {(8.74,3.41),(9.02,2.67),(9.50,2.07),(9.97,2.56),(10.35,3.76),(10.54,3.74),(10.73,2.85),(10.92,2.42),(11.21,2.01),(11.87,2.27),(13.30,1.81),(15.67,2.67)} {
+    (8.79, 3.41) -- (9.07, 2.67) -- (9.55, 2.07) -- (10.02, 2.56) --
+    (10.40, 3.76) -- (10.59, 3.74) -- (10.78, 2.85) -- (10.97, 2.42) --
+    (11.26, 2.01) -- (11.92, 2.27) -- (13.35, 1.81) -- (15.72, 2.67);
+  \foreach \pt in {(8.79,3.41),(9.07,2.67),(9.55,2.07),(10.02,2.56),(10.40,3.76),(10.59,3.74),(10.78,2.85),(10.97,2.42),(11.26,2.01),(11.92,2.27),(13.35,1.81),(15.72,2.67)} {
     \fill[twPink] \pt circle (1.8pt);
   }
 
   % D4 curve
   \draw[twBlue, line width=1.15pt]
-    (8.74, 2.51) -- (9.02, 1.70) -- (9.50, 1.22) -- (9.97, 1.41) --
-    (10.35, 2.85) -- (10.54, 2.93) -- (10.73, 3.86) -- (10.92, 2.67) --
-    (11.21, 2.93) -- (11.87, 1.67) -- (13.30, 1.15) -- (15.67, 0.89);
-  \foreach \pt in {(8.74,2.51),(9.02,1.70),(9.50,1.22),(9.97,1.41),(10.35,2.85),(10.54,2.93),(10.73,3.86),(10.92,2.67),(11.21,2.93),(11.87,1.67),(13.30,1.15),(15.67,0.89)} {
+    (8.79, 2.51) -- (9.07, 1.70) -- (9.55, 1.22) -- (10.02, 1.41) --
+    (10.40, 2.85) -- (10.59, 2.93) -- (10.78, 3.86) -- (10.97, 2.67) --
+    (11.26, 2.93) -- (11.92, 1.67) -- (13.35, 1.15) -- (15.72, 0.89);
+  \foreach \pt in {(8.79,2.51),(9.07,1.70),(9.55,1.22),(10.02,1.41),(10.40,2.85),(10.59,2.93),(10.78,3.86),(10.97,2.67),(11.26,2.93),(11.92,1.67),(13.35,1.15),(15.72,0.89)} {
     \fill[twBlue] \pt circle (1.8pt);
   }
 
   % Callout at m0 = 1.0
-  \draw[twEmerald, line width=0.9pt, <->] (9.50, 1.29) -- (9.50, 2.00);
+  \draw[twEmerald, line width=0.9pt, <->] (9.55, 1.29) -- (9.55, 2.00);
   \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1.2pt, anchor=west] at (11.25, 0.92) {$m_0 = 1$: $50/9$ vs $49$ ($8.82\times$)};
-  \draw[twEmerald, ->, line width=0.65pt] (11.20, 0.95) -- (9.58, 1.20);
+  \draw[twEmerald, ->, line width=0.65pt] (11.20, 0.95) -- (9.63, 1.20);
 
   % Legend
   \draw[twPink, line width=1.15pt] (12.85, 3.88) -- (13.35, 3.88);
@@ -190,11 +204,11 @@ so $W_{D_4}(p) \le 2 - (-2)/3 = 8/3$, attained at $p = (\pi, \pi, 0, 0)$ where $
 \label{fig:doubler-cond}
 \end{figure}
 
-Figure~\ref{fig:doubler-cond} displays the direct practical consequence of Theorem~\ref{thm:doublers} for overlap fermion simulations. At the midpoint $m_0 = 1$ of the single-flavor window, $\max_p |H_W^{\mathbb{Z}^4}(p)| = 7$ and $\min_p |H_W^{\mathbb{Z}^4}(p)| = 1$, giving $\kappa((H_W^{\mathbb{Z}^4})^2) = 49$. On $D_4$, the upper bound drops to $8/3 - 1 = 5/3$ while the minimum gap across the Brillouin zone is $1/\sqrt{2}$, yielding
+Figure~\ref{fig:doubler-cond} displays the direct numerical consequence of Theorem~\ref{thm:doublers} for overlap fermion kernels. At $m_0 = 1$, $\max_p |H_W^{\mathbb{Z}^4}(p)| = 7$ and $\min_p |H_W^{\mathbb{Z}^4}(p)| = 1$, giving $\kappa((H_W^{\mathbb{Z}^4})^2) = 49$. On $D_4$, the upper bound falls to $8/3 - 1 = 5/3$ while the minimum gap $1/\sqrt{2}$ is attained at $p = (\pi/2, 0, 0, 0)$ (where $W_{D_4} = m_0 = 1$ and $|S^{D_4}| = 1/\sqrt{2}$), yielding
 \begin{equation}
 \label{eq:cond-improvement}
 \kappa\!\left(\bigl(H_W^{D_4}\bigr)^2\right) \;=\; \frac{(5/3)^2}{1/2} \;=\; \frac{50}{9} \;\approx\; 5.556,
 \qquad
 \frac{\kappa\!\left((H_W^{\mathbb{Z}^4})^2\right)}{\kappa\!\left((H_W^{D_4})^2\right)} \;=\; \frac{441}{50} \;=\; 8.82.
 \end{equation}
-Because polynomial and Zolotarev rational approximations to $\sgn(H_W)$ converge at a rate governed by $\sqrt{\kappa(H_W^2)}$, $D_4$ substantially reduces the spectral spread that drives overlap inversion cost. The tradeoff is equally sharp: crossing $m_0 = 2$ hits $12$ doublers simultaneously (jumping the net chirality from $+1$ to $-11$), and by $m_0 > 8/3$ the operator enters the topologically trivial phase with net chirality $0$. Practical $D_4$ overlap simulations must therefore stay strictly inside $0 < m_0 < 2$.
+Because Chebyshev polynomial degrees and inner multi-shift conjugate-gradient iterations for $\sgn(H_W)$ scale as $O(\sqrt{\kappa(H_W^2)})$ (reducing iterations by $\sqrt{8.82} \approx 2.97\times$, while Zolotarev pole counts scale logarithmically as $O(\ln \kappa)$), $D_4$ narrows the spectral spread substantially. That conditioning gain carries a direct computational tradeoff: each $H_W^{D_4}$ matrix-vector product touches $24$ nearest neighbors versus $8$ on $\mathbb{Z}^4$ ($3\times$ stencil cost per site), nearly offsetting the $2.97\times$ CG reduction per lattice site while retaining exact $O(a^2)$ rotational isotropy. In addition, crossing $m_0 = 2$ triggers $12$ doublers simultaneously (jumping net chirality from $+1$ to $-11$) and $m_0 > 8/3$ enters the trivial phase, so $D_4$ overlap simulations must stay strictly inside $0 < m_0 < 2$.
