@@ -33,12 +33,12 @@ degenerate eigenstates, a concrete `Fin 3 -> C` witness, and `6 pi` flux periodi
 exact `3 x 3` modular `S` and `T` matrices proving `S S^dagger = I_3`, `S^2 = C`, `S^4 = I_3`,
 `(S T)^3 = i S^2`, Verlinde fusion diagonalization, and fractional exchange `R_{1,1}^2 = omega != +-1`
 (`Theorem 2`); exact Gamow WKB Coulomb barrier integral `2 int_0^{pi/2} sin^2 theta d theta = pi / 2`,
-strict `E^{-1/2}` tunneling monotonicity, and the 3D `O(a^2)` anisotropy hierarchy comparing `Z^3`
-(`1/12`), 12-neighbor `FCC` (`1/48`), and the exact `D_4` 3D-projected 18-neighbor stencil (`0`)
-(`Theorem 3`); exact finite-dimensional symmetric nonnegative Collatz-Wielandt / Rayleigh-Ritz
-two-sided spectral radius enclosure (`Theorem 4`); and definition-connected certificates for torus
-Fock dimensions, `{3,4,3,4}` Steinberg growth `18 < lambda_growth < 19`, and Tier C boundaries
-(`Theorem 5`).
+strict `E^{-1/2}` tunneling monotonicity, and the 3D `O(a^2)` anisotropy hierarchy at unit
+Cartesian spacing comparing `Z^3` (`1/12`), 12-neighbor `FCC` (`1/24`, `2x` reduction), and the
+exact `D_4` 3D-projected 18-neighbor stencil (`0`) (`Theorem 3`); exact finite-dimensional
+symmetric nonnegative Collatz-Wielandt / Rayleigh-Ritz two-sided spectral radius enclosure
+(`Theorem 4`); and definition-connected certificates for torus Fock dimensions, `{3,4,3,4}`
+Steinberg growth `18 < lambda_growth < 19`, and Collatz-Wielandt bracket gap (`Theorem 5`).
 
 Does not prove: A thermodynamic `N_e -> infinity` continuum FCI spectral gap from finite-torus
 exact diagonalization, ab-initio nuclear QCD alpha-cluster formation potentials beyond WKB Coulomb
@@ -822,9 +822,9 @@ private theorem fcc12_moments (k : Fin 3 → ℝ) :
 
 /-- Theorem 3 (Exact Gamow WKB Coulomb-Barrier Integral `2 int_0^{pi/2} sin^2 theta d theta = pi / 2`,
     Exact `u = cos^2 theta` Coulomb Substitution, `E^{-1/2}` Scaling and Exponential Tunneling
-    Monotonicity, and the 3D Discrete Laplacian `O(a^2)` Anisotropy Hierarchy: `Z^3` Retains Full
-    Cubic Anisotropy `1/12`, 12-Neighbor `FCC` Reduces It by `4x` to `1/48`, and the `D_4`
-    3D-Projected 18-Neighbor Stencil Eliminates `O(a^2)` Anisotropy Identically). -/
+    Monotonicity, and the 3D Discrete Laplacian `O(a^2)` Anisotropy Hierarchy at Unit Cartesian
+    Grid Spacing: `Z^3` Retains Full Cubic Anisotropy `1/12`, 12-Neighbor `FCC` Reduces It by `2x`
+    to `1/24`, and the `D_4` 3D-Projected 18-Neighbor Stencil Eliminates `O(a^2)` Anisotropy). -/
 theorem thm_fcgs_gamow_coulomb_wkb_integral_and_d4_isotropy :
     -- 1. Exact antiderivative and pi/2 Gamow barrier integral evaluation
     ((∀ θ : ℝ, HasDerivAt gamowPrim (2 * Real.sin θ ^ 2) θ) ∧
@@ -1193,9 +1193,10 @@ def steinbergShell3434 : ℕ → ℕ
 /-- Theorem 5 (Definition-Connected Certificates & Candid Tier C Boundaries:
     exact finite-torus FCI projected Fock dimensions `C(12, 4) = 495` and `C(15, 5) = 3,003`
     alongside `|S_{0,0}|^2 = 1/3` and `R_{1,1}^2 = omega != +-1`; Gamow `pi / 2` rational bracket
-    and `0 < 1/48 < 1/12` 3D anisotropy hierarchy; exact `{3,4,3,4}` Steinberg spherical shell
-    counts `[1, 24, 456, 8376, 153192]` with growth-rate sign change `P(18) = -77 < 0 < 224 = P(19)`;
-    and strictly positive open spectral-radius bracket gap certifying the Tier C boundary). -/
+    and definition-derived `D_4-3D (0) < FCC-12 (1/24) < Z^3 (1/12)` 4th-moment anisotropy spread
+    between axial `(1,0,0)` and diagonal `(1,1,1)/sqrt(3)` unit directions; exact `{3,4,3,4}`
+    Steinberg spherical shell counts `[1, 24, 456, 8376, 153192]` with growth-rate sign change
+    `P(18) = -77 < 0 < 224 = P(19)`; and definition-connected Collatz-Wielandt bracket gap). -/
 theorem thm_fcgs_verified_certificates_and_tier_c_boundary :
     -- 1. Finite-torus nu = 1/3 FCI Fock dimensions and modular S/anyonic certificates
     (Nat.choose 12 4 = 495 ∧
@@ -1203,13 +1204,21 @@ theorem thm_fcgs_verified_certificates_and_tier_c_boundary :
      modularS 0 0 * starRingEnd ℂ (modularS 0 0) = ((1 / 3 : ℝ) : ℂ) ∧
      laughlinExchange ^ 2 = omega3 ∧
      laughlinExchange ^ 2 ≠ 1 ∧ laughlinExchange ^ 2 ≠ -1) ∧
-    -- 2. Gamow pi/2 rational bracket and 3D O(a^2) anisotropy hierarchy (D_4-3D < FCC-12 < Z^3)
+    -- 2. Gamow pi/2 rational bracket and definition-derived 3D O(a^2) directional spread
+    --    at unit Cartesian spacing (|c_Z3| = 1/12, |c_FCC12| = 1/24 = 2x smaller, |c_D4| = 0)
     ((157 : ℝ) / 100 < gamowPrim (Real.pi / 2) - gamowPrim 0 ∧
      gamowPrim (Real.pi / 2) - gamowPrim 0 < (158 : ℝ) / 100 ∧
-     (0 : ℝ) < (1 : ℝ) / 48 ∧ (1 : ℝ) / 48 < (1 : ℝ) / 12 ∧
-     ((1 : ℝ) / 12) / ((1 : ℝ) / 48) = 4) ∧
+     (let kAx : Fin 3 → ℝ := ![1, 0, 0]
+      let kDg : Fin 3 → ℝ := ![1, 1, 1]
+      let z3Ax := (1 / 24 : ℝ) * ∑ i : Fin 6, (∑ μ : Fin 3, (z3Neighbor i μ : ℝ) * kAx μ) ^ 4
+      let z3Dg := (1 / 24 : ℝ) * (1 / 9 : ℝ) * ∑ i : Fin 6, (∑ μ : Fin 3, (z3Neighbor i μ : ℝ) * kDg μ) ^ 4
+      let fccAx := (1 / 24 : ℝ) * (1 / 4 : ℝ) * ∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * kAx μ) ^ 4
+      let fccDg := (1 / 24 : ℝ) * (1 / 4 : ℝ) * (1 / 9 : ℝ) * ∑ i : Fin 12, (∑ μ : Fin 3, (fcc12Neighbor i μ : ℝ) * kDg μ) ^ 4
+      z3Ax - z3Dg = (1 : ℝ) / 18 ∧
+      fccDg - fccAx = (1 : ℝ) / 36 ∧
+      (z3Ax - z3Dg) / (fccDg - fccAx) = 2)) ∧
     -- 3. Exact {3,4,3,4} Steinberg shells, growth-rate sign change 18 < lambda_growth < 19,
-    --    and strictly positive remaining spectral-radius bracket gap (open analytic Tier C boundary)
+    --    and definition-connected Collatz-Wielandt bracket enclosure with positive width
     (steinbergShell3434 0 = 1 ∧
      steinbergShell3434 1 = 24 ∧
      steinbergShell3434 2 = 456 ∧
@@ -1219,24 +1228,33 @@ theorem thm_fcgs_verified_certificates_and_tier_c_boundary :
      steinbergCharPoly3434 18 < 0 ∧
      steinbergCharPoly3434 19 = 224 ∧
      0 < steinbergCharPoly3434 19 ∧
-     (112451 : ℝ) / 10000 < (114457 : ℝ) / 10000 ∧
-     0 < (114457 : ℝ) / 10000 - (112451 : ℝ) / 10000) := by
+     cwMin (by decide : 0 < 2) cwWitnessMat cwWitnessTest <
+       cwMax (by decide : 0 < 2) cwWitnessMat cwWitnessTest ∧
+     0 < cwMax (by decide : 0 < 2) cwWitnessMat cwWitnessTest -
+         cwMin (by decide : 0 < 2) cwWitnessMat cwWitnessTest) := by
   have hpi_lo : (3.141592 : ℝ) < Real.pi := Real.pi_gt_d6
   have hpi_hi : Real.pi < (3.141593 : ℝ) := Real.pi_lt_d6
   have hinv3 := inv_sqrt3_sq_complex
   obtain ⟨_, _, _, _, _, _, ⟨hr2, hrne1, hrnem1, _, _, _, _, _⟩⟩ :=
     thm_fcgs_laughlin_modular_s_t_matrices_and_anyon_braiding
-  obtain ⟨⟨_, hgp, _⟩, _, _, _⟩ :=
+  obtain ⟨⟨_, hgp, _⟩, _, _, ⟨hz3, _, hfcc, _⟩⟩ :=
     thm_fcgs_gamow_coulomb_wkb_integral_and_d4_isotropy
+  obtain ⟨_, ⟨_, _, _, hcwMin, _, hcwMax⟩⟩ :=
+    thm_fcgs_collatz_wielandt_perron_frobenius_enclosure
   refine ⟨?_, ?_, ?_⟩
   · refine ⟨by decide, by decide, ?_, hr2, hrne1, hrnem1⟩
     simp only [modularS, Fin.val_zero, mul_zero, pow_zero, mul_one, Complex.conj_ofReal]
     exact hinv3
   · rw [hgp]
-    refine ⟨by linarith, by linarith, by norm_num, by norm_num, by norm_num⟩
+    refine ⟨by linarith, by linarith, ?_⟩
+    dsimp only
+    rw [(hz3 ![1, 0, 0]).2, (hz3 ![1, 1, 1]).2, (hfcc ![1, 0, 0]).2, (hfcc ![1, 1, 1]).2]
+    norm_num
   · unfold steinbergCharPoly3434
     refine ⟨by decide, by decide, by decide, by decide, by decide,
-      by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
+      by norm_num, by norm_num, by norm_num, by norm_num, ?_, ?_⟩
+    · rw [hcwMin, hcwMax]; norm_num
+    · rw [hcwMin, hcwMax]; norm_num
 
 end FractionalChernAnyonsGamowAndSpectralRadius
 end Vibe

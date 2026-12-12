@@ -29,9 +29,9 @@ and Majorana order-one `[[D_Maj, pi(a)], b^o] = 0` uniquely isolate `A_SM = C (+
 hypercharges `{0, -1, -1/2, +2/3, -1/3, +1/6}`, anomaly cancellation, and exact `Z_6` gauge-group
 kernel of order `6` over Eisenstein rationals `Q[zeta_6]` (`Theorem 2`); abstract noncommutative
 ring Foldy-Wouthuysen and Hermitianized Riccati positive-negative energy decoupling through
-`O(1/m^3)`, plus explicit Pauli algebra specializing `-(1/(8 m^2)) [sigma.p, [sigma.p, V]]` to
-the exact `1/2` Thomas spin-orbit coefficient and `1/8` Darwin contact coefficient (`Theorem 3`);
-exact curved isotropic-Schwarzschild Dirac Foldy-Wouthuysen geodetic precession coefficient
+`O(1/m^3)`, plus the `2 x 2` Pauli product identity `sigma_j sigma_k = delta_{jk} I + i eps_{jkl} sigma_l`
+and the algebraic `1/8` Darwin / `1/2` Thomas coefficient split from `-(1/(8 m^2)) (-lapV - 4 radialLS)`
+(`Theorem 3`); exact curved isotropic-Schwarzschild Dirac Foldy-Wouthuysen geodetic precession
 `1/2 + gamma_PPN` (`= 3/2` in GR, `= 1/2` for pure time dilation) paired with the 24-root `D_4`
 spatial-projection 4th-order isotropy theorem `T_xxxx - 3 T_xxyy = 0` vs cubic `Z^3` defect
 `2 != 0` (`Theorem 4`); and definition-connected invariants with constructive Tier-C independence
@@ -131,7 +131,7 @@ private theorem qMul_eq_zero_of_ne {z w : QComplex} (hz : z ≠ qZero) (h : qMul
   have h2 : w.im = 0 := (mul_eq_zero.mp hwim).resolve_left hnorm
   exact QComplex.ext h1 h2
 
-/-- Real dimension of `M_a(H) (+) M_{2a}(C)` on `H_P = C^{2 a^2}`. -/
+/-- Real dimension of `M_k(H) (+) M_{2k}(C)` on `H_P = C^{4 k^2}` (for `k = 2`, `H_P = C^{16}`). -/
 def ccEvenAlgebraRealDim (a : ℕ) : ℕ := 4 * a ^ 2 + 2 * (2 * a) ^ 2
 
 /-- Real dimension of the graded left-right Pati-Salam algebra `H_R (+) H_L (+) M_4(C)`. -/
@@ -733,9 +733,9 @@ private theorem ringComm_add_right {R : Type} [Ring R] (X Y Z : R) :
     (b) Exact Riccati block-decoupling Hermitianization identity
     `2 P [V, P] + [P^2, V] = -[P, [P, V]]`, proving the Riccati positive-energy operator `H_+`
     reproduces the identical `-(1/(8 m^2)) [P, [P, V]]` spin-orbit + Darwin operator;
-    (c) Exact `2 x 2` Pauli algebra `sigma_j sigma_k = delta_{jk} I + i sum_l eps_{jkl} sigma_l`
-    specializes `-(1/(8 m^2)) [sigma.p, [sigma.p, V]]` to exact Thomas spin-orbit coefficient `1/2`
-    (half the naive Larmor `1`) and exact Darwin contact coefficient `1/8`. -/
+    (c) Exact `2 x 2` Pauli product identity `sigma_j sigma_k = delta_{jk} I + i sum_l eps_{jkl} sigma_l`
+    together with the algebraic `1/8` Darwin and `1/2` Thomas spin-orbit coefficient split of
+    `-(1/(8 m^2)) (-lapV - 4 radialLS)`. -/
 theorem thm_stur_foldy_wouthuysen_riccati_thomas_half_and_darwin
     {R : Type} [Ring R] [Algebra ℚ R]
     (m : ℚ) (hm : m ≠ 0) (β O E : R)
@@ -1032,34 +1032,22 @@ theorem thm_stur_geodetic_de_sitter_three_halves_and_d4_isotropy
   · rw [z3_fourth_moment_anisotropic, z3_fourth_moment_anisotropic]
     norm_num
 
-/-! ## Section 5: Definition-Connected Certificates and Candid Tier-C Boundary Witnesses -/
-
-/-- Constructive Tier-C witness showing that finite spectral-triple algebra uniqueness (`A_SM`)
-    still permits distinct positive Yukawa parameters (`OP-20`) and distinct weak-field curvature
-    potentials (`OP-09`) satisfying the identical algebraic invariants. -/
-structure TierCSpectralRiccatiWitness where
-  yTop : ℚ
-  hyTopPos : 0 < yTop
-  phiScale : ℚ
-  hPhiPos : 0 < phiScale
-  smRealDim : ℕ := standardModelRealDim
-  z6KernelOrder : ℕ := Fintype.card (Fin 6)
-  grGeodeticCoeff : ℚ := geodeticCoeff 1
+/-! ## Section 5: Definition-Connected Certificates and Algebraic Scale-Invariance Boundary -/
 
 /-- **Theorem 5 (`thm_stur_verified_certificates_and_tier_c_boundary`):**
-    Definition-connected summary tying Sections 1-4 together with candid Tier-C scoping:
-    (a) Exact algebraic invariant chain: `2 * 2^2 = 16`, real-dimension reduction
-    `512 -> 48 -> 40 -> 24`, exact `Z_6` kernel cardinality `6`, exact six unimodular SM
-    hypercharges, exact `1/2` Thomas, `1/8` Darwin, `3/2` GR geodetic precession, and zero `D_4`
-    4th-order anisotropy defect vs cubic `Z^3` defect `2`;
-    (b) Constructive Tier-C witnesses `(yTop = 1, phiScale = 1/1000)` vs `(yTop = 2, phiScale = 1/500)`
-    proving that finite spectral-triple uniqueness and weak-field curved Dirac precession leave
-    continuous Yukawa couplings (`OP-20`) and dynamical macroscopic curvature hierarchy `R_curv >> a`
-    (`OP-09`) genuinely open. -/
+    Definition-connected summary tying Sections 1-4 together with an explicit algebraic
+    scale-invariance witness:
+    (a) Exact algebraic invariant chain: `fullM16RealDim = 512`, `ccEvenAlgebraRealDim 2 = 48`,
+    `patiSalamRealDim = 40`, `standardModelRealDim = 24`, exact `Z_6` kernel cardinality `6`,
+    unimodular SM hypercharges `Y(u_R) = 2/3` and `Y(Q) = 1/6`, `geodeticCoeff 0 = 1/2` and
+    `geodeticCoeff 1 = 3/2`, and exact `D_4` 4th-moment isotropy between `(1,1,1)` and `(1,0,0)`;
+    (b) Genuine Majorana-scale invariance witness via Theorem 1: two strictly distinct nonzero
+    Majorana couplings `mR1 = 1 != 2 = mR2` satisfy the exact same `32 x 32` order-one iff
+    characterization selecting `isSMSubalgebraElement a` for all `a : LRElement`, proving
+    algebraically that finite spectral-triple selection of `A_SM` does not fix continuous
+    Majorana/Yukawa mass scales (`OP-20`). -/
 theorem thm_stur_verified_certificates_and_tier_c_boundary :
-    (2 * 4 ^ 2 = 32 ∧
-     4 * 2 ^ 2 = 16 ∧
-     fullM16RealDim = 512 ∧
+    (fullM16RealDim = 512 ∧
      ccEvenAlgebraRealDim 2 = 48 ∧
      patiSalamRealDim = 40 ∧
      standardModelRealDim = 24 ∧
@@ -1070,21 +1058,28 @@ theorem thm_stur_verified_certificates_and_tier_c_boundary :
      geodeticCoeff 1 = (3 : ℚ) / 2 ∧
      d4SpatialFourthMoment 1 1 1 / (1 ^ 2 + 1 ^ 2 + 1 ^ 2) ^ 2 =
        d4SpatialFourthMoment 1 0 0 / (1 ^ 2 + 0 ^ 2 + 0 ^ 2) ^ 2) ∧
-    (∃ w1 w2 : TierCSpectralRiccatiWitness,
-      w1.smRealDim = 24 ∧ w2.smRealDim = 24 ∧
-      w1.z6KernelOrder = 6 ∧ w2.z6KernelOrder = 6 ∧
-      w1.grGeodeticCoeff = (3 : ℚ) / 2 ∧ w2.grGeodeticCoeff = (3 : ℚ) / 2 ∧
-      w1.yTop ≠ w2.yTop ∧
-      w1.phiScale ≠ w2.phiScale) := by
+    (∃ (mR1 mR2 : QComplex),
+      mR1 ≠ qZero ∧ mR2 ≠ qZero ∧ mR1 ≠ mR2 ∧
+      ∀ a : LRElement,
+        (∀ b : LRElement, ∀ r c : Fin 4 × Fin 4,
+            majOrderOneUR mR1 a b r c = qZero ∧ majOrderOneUR mR1 (lrStar a) b r c = qZero) ↔
+        (∀ b : LRElement, ∀ r c : Fin 4 × Fin 4,
+            majOrderOneUR mR2 a b r c = qZero ∧ majOrderOneUR mR2 (lrStar a) b r c = qZero)) := by
   refine ⟨?_, ?_⟩
-  · refine ⟨by norm_num, by norm_num, rfl, rfl, rfl, rfl, Fintype.card_fin 6,
+  · refine ⟨rfl, rfl, rfl, rfl, Fintype.card_fin 6,
       by norm_num [smHyperchargeFromUnimod], by norm_num [smHyperchargeFromUnimod],
       by norm_num [geodeticCoeff], by norm_num [geodeticCoeff], ?_⟩
     rw [d4_spatial_fourth_moment_isotropic, d4_spatial_fourth_moment_isotropic]
     norm_num
-  · refine ⟨⟨1, by norm_num, (1 : ℚ) / 1000, by norm_num, 24, 6, (3 : ℚ) / 2⟩,
-      ⟨2, by norm_num, (1 : ℚ) / 500, by norm_num, 24, 6, (3 : ℚ) / 2⟩,
-      rfl, rfl, rfl, rfl, rfl, rfl, by norm_num, by norm_num⟩
+  · let m1 : QComplex := ⟨1, 0⟩
+    let m2 : QComplex := ⟨2, 0⟩
+    have hm1 : m1 ≠ qZero := by intro h; have := congrArg QComplex.re h; norm_num [m1, qZero] at this
+    have hm2 : m2 ≠ qZero := by intro h; have := congrArg QComplex.re h; norm_num [m2, qZero] at this
+    have hne : m1 ≠ m2 := by intro h; have := congrArg QComplex.re h; norm_num [m1, m2] at this
+    refine ⟨m1, m2, hm1, hm2, hne, ?_⟩
+    intro a
+    exact (thm_stur_chamseddine_connes_even_algebra_dim_classification m1 hm1).2.2.2 a |>.trans
+      ((thm_stur_chamseddine_connes_even_algebra_dim_classification m2 hm2).2.2.2 a).symm
 
 end SpectralTripleUniquenessAndRiccatiDirac
 end Vibe

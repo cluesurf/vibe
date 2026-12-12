@@ -1490,32 +1490,15 @@ def hyperbolicBoost2 : Mat2Z72 :=
 def minkowskiEta2 : Mat2Z72 :=
   ⟨z72Neg z72One, z72Zero, z72Zero, z72One⟩
 
-/-- Lightweight record of a local 24-cell kinematic ring-unified system over `Z[zeta_72][1/6]`,
-    used to witness the conservative-expansion Tier-C boundary (`OP-01`). -/
-structure LocalRingUnifiedExtension where
-  vertexCount : ℕ
-  edgeCount : ℕ
-  triangleCount : ℕ
-  cellCount : ℕ
-  conductor : ℕ
-  dynamicalCoupling : ℤ
-
-/-- Trivial (uncoupled) local extension over the exact 24-cell and `Z[zeta_72][1/6]`. -/
-def trivialLocalExtension : LocalRingUnifiedExtension :=
-  ⟨24, edges24.length, triangles24.length, 24, 72, 0⟩
-
-/-- Nontrivial coupled local extension over the exact same 24-cell and `Z[zeta_72][1/6]`. -/
-def coupledLocalExtension : LocalRingUnifiedExtension :=
-  ⟨24, edges24.length, triangles24.length, 24, 72, 1⟩
-
 /-- Theorem 5 (Verified `Z[zeta_72]` Unitarity and Lorentz Boost Certificates plus
-    Conservative-Expansion Tier-C Boundary:
+    Algebraic Unitarity Non-Uniqueness Boundary:
     exact `Z[zeta_72]` unitarity and `720`-degree spinor order (`g^3 = -I`, `g^6 = +I`) of the
     Hurwitz `2T` generator `(1 + i + j + k) / 2`, exact unitarity of the `U_0` half-coin `D`,
     exact `O^+(4,1; Z[sqrt(2)])` Lorentz invariance `B_2^T eta_2 B_2 = eta_2` and `det B_2 = 1`,
-    and a non-tautological conservative-expansion witness proving that unifying the 24-cell
-    complex and `Z[zeta_72][1/6]` ring admits distinct dynamical couplings and therefore does not
-    by itself uniquely determine a confining `U_unified` rule on infinite `{3,4,3,4}`). -/
+    and an explicit algebraic non-uniqueness witness showing that the exact 24-cell complex and
+    `Z[zeta_72][1/6]` ring support multiple strictly distinct `2 x 2` unitary local transition coins
+    (`2 I_2` vs `2 D = u0HalfCoin2`, both obeying `M^dag M = 4 I_2`), so fixing the ring and
+    polytope alone does not uniquely select a dynamical confining rule `U_unified` (`OP-01`)). -/
 theorem thm_debu_verified_24cell_ring_certificates_and_tier_c_boundary :
     -- 1. Hurwitz 2T spinor generator in Z[zeta_72]: unitary (2g)^dag (2g) = 4 I_2, det = 4, (2g)^3 = -8 I_2, (2g)^6 = 64 I_2
     (mat2Mul (mat2Dag hurwitz2TGen2) hurwitz2TGen2 = mat2Scalar 4 ∧
@@ -1528,19 +1511,13 @@ theorem thm_debu_verified_24cell_ring_certificates_and_tier_c_boundary :
     -- 3. O^+(4,1; Z[sqrt(2)]) boost B_2 = [[3, 2 sqrt(2)], [2 sqrt(2), 3]]: det = 1 and B_2^T eta B_2 = eta
     (mat2Det hyperbolicBoost2 = z72One ∧
      mat2Mul (mat2Mul hyperbolicBoost2 minkowskiEta2) hyperbolicBoost2 = minkowskiEta2) ∧
-    -- 4. Conservative-expansion Tier-C witness: identical (V, E, F, C, conductor) = (24, 96, 96, 24, 72)
-    --    yet strictly distinct dynamical couplings (0 != 1), leaving OP-01 open
-    (trivialLocalExtension.vertexCount = 24 ∧
-     trivialLocalExtension.edgeCount = 96 ∧
-     trivialLocalExtension.triangleCount = 96 ∧
-     trivialLocalExtension.cellCount = 24 ∧
-     trivialLocalExtension.conductor = 72 ∧
-     coupledLocalExtension.vertexCount = trivialLocalExtension.vertexCount ∧
-     coupledLocalExtension.edgeCount = trivialLocalExtension.edgeCount ∧
-     coupledLocalExtension.triangleCount = trivialLocalExtension.triangleCount ∧
-     coupledLocalExtension.cellCount = trivialLocalExtension.cellCount ∧
-     coupledLocalExtension.conductor = trivialLocalExtension.conductor ∧
-     trivialLocalExtension.dynamicalCoupling ≠ coupledLocalExtension.dynamicalCoupling) := by
+    -- 4. Algebraic Tier-C non-uniqueness witness: two strictly distinct 2x2 unitaries over Z[zeta_72]
+    --    (trivial identity 2 I_2 vs half-coin 2 D) on the identical 24-cell (96 edges, 96 triangles)
+    (edges24.length = 96 ∧
+     triangles24.length = 96 ∧
+     mat2Mul (mat2Dag (mat2Scalar 2)) (mat2Scalar 2) = mat2Scalar 4 ∧
+     mat2Mul (mat2Dag u0HalfCoin2) u0HalfCoin2 = mat2Scalar 4 ∧
+     mat2Scalar 2 ≠ u0HalfCoin2) := by
   have hg3 : mat2Mul (mat2Mul hurwitz2TGen2 hurwitz2TGen2) hurwitz2TGen2 = mat2Scalar (-8) := by
     decide
   have hg6 : mat2Mul (mat2Mul (mat2Mul hurwitz2TGen2 hurwitz2TGen2) hurwitz2TGen2)
@@ -1550,8 +1527,7 @@ theorem thm_debu_verified_24cell_ring_certificates_and_tier_c_boundary :
   refine ⟨⟨by decide, by decide, hg3, hg6⟩,
           by decide,
           ⟨by decide, by decide⟩,
-          ⟨by decide, by decide, by decide, by decide, by decide,
-           by decide, by decide, by decide, by decide, by decide, by decide⟩⟩
+          ⟨by decide, by decide, by decide, by decide, by decide⟩⟩
 
 end D4EdgeBosonizationAndUnifiedRing
 end Vibe

@@ -1112,17 +1112,18 @@ inductive ContextualityActualizationMode where
   | singleShotActualization (selected : Fin 2)
   | relativeStateBranching
 
-/-- Conservative-expansion Tier C record carrying the realized `Z[zeta_9][1/6]` half-coin state,
-    its Born `q = 2` no-signaling marginals `(3/4, 1/4)`, its exact Peres-Mermin/Cabello/Yu-Oh
-    contextuality witnesses, and an explicit actualization mode datum. -/
+/-- Conservative-expansion operational interpretation pairing the realized `Z[zeta_9][1/6]`
+    half-coin state, its Born `q = 2` no-signaling marginal `3/4`, and proof-linked Peres-Mermin,
+    Cabello 18-ray `D_4`, and Yu-Oh 13-ray qutrit invariants with an explicit actualization datum.
+    Scope: a conservative-expansion witness showing that fixing these third-person operational
+    invariants leaves an added single-outcome selection datum unconstrained (`Key 8`). -/
 structure ContextualityBornModel where
   state : Fin 2 × Fin 2 → ℂ
   marginal0 : ℝ
   hmarg0 : marginal0 = bornAliceMarginal state 0
-  pmQuantumScore : ℕ
-  cabelloTetrads : ℕ
-  yuOhQuantumNum : ℕ
-  yuOhQuantumDen : ℕ
+  hpmCol2 : pmColProd 2 = mat4NegId
+  hcabelloMult : ∀ r : Fin 18, cabelloRayMultiplicity r = 2
+  hyuOhOp : yuOhOperator72 = mat3ScaleId 600
   actualization : ContextualityActualizationMode
 
 /-- Predicate asserting single-shot actualization (`Key 8`). -/
@@ -1133,20 +1134,18 @@ noncomputable def modelSingleShot (o : Fin 2) : ContextualityBornModel where
   state := halfCoinBipartite
   marginal0 := 3 / 4
   hmarg0 := muSq_halfCoin_exact_marginals.2.2.1.symm
-  pmQuantumScore := 6
-  cabelloTetrads := 9
-  yuOhQuantumNum := 25
-  yuOhQuantumDen := 3
+  hpmCol2 := by decide
+  hcabelloMult := by decide
+  hyuOhOp := by decide
   actualization := ContextualityActualizationMode.singleShotActualization o
 
 noncomputable def modelRelativeBranching : ContextualityBornModel where
   state := halfCoinBipartite
   marginal0 := 3 / 4
   hmarg0 := muSq_halfCoin_exact_marginals.2.2.1.symm
-  pmQuantumScore := 6
-  cabelloTetrads := 9
-  yuOhQuantumNum := 25
-  yuOhQuantumDen := 3
+  hpmCol2 := by decide
+  hcabelloMult := by decide
+  hyuOhOp := by decide
   actualization := ContextualityActualizationMode.relativeStateBranching
 
 /-- Theorem 5 (Yu-Oh 13-Ray Qutrit Contextuality, Definition-Connected Certificates & Tier C Boundary):
@@ -1161,8 +1160,10 @@ noncomputable def modelRelativeBranching : ContextualityBornModel where
        - Cabello 18-ray `D_4` double-counting (`9` tetrads, `18` rays, exact multiplicity `2`);
        - Vibe `Z[zeta_9][1/6]` qutrit half-coin non-cloning overlap `3/4 != 0, 1`;
        - Exact rational `mu_sq` marginal defect `351/4081 != 0` vs Born `q = 2` invariance `3/4 = 3/4`.
-    3. Conservative-expansion Tier C boundary: contextuality, no-cloning, and Born `q = 2` uniqueness
-       still leave single-shot actualization (`Key 8`) as an explicit operational postulate. -/
+    3. Conservative-expansion Tier C interpretation witness: exhibits two proof-linked
+       `ContextualityBornModel` interpretations sharing the identical half-coin state, Born
+       marginal `3/4`, and contextuality invariants while carrying opposite single-outcome
+       selection data (`Key 8` stays an explicit operational postulate). -/
 theorem thm_qcnb_qutrit_yu_oh_and_tier_c_contextuality_boundary :
     -- 1. Yu-Oh 13-ray qutrit (C^3) state-independent contextuality
     (yuOhProjSum6 = mat3ScaleId 26 ∧
@@ -1184,20 +1185,16 @@ theorem thm_qcnb_qutrit_yu_oh_and_tier_c_contextuality_boundary :
      cInner halfCoinQutrit0 halfCoinQutrit1 = (3 / 4 : ℂ) ∧
      muSqAliceMarginal0 (localBobAction halfCoinBobUnitaryDag halfCoinBipartite) -
        muSqAliceMarginal0 halfCoinBipartite = 351 / 4081) ∧
-    -- 3. Conservative-expansion Tier C single-shot actualization boundary
+    -- 3. Conservative-expansion Tier C single-shot actualization witness
     (∃ (mSingle mBranch : ContextualityBornModel),
       mSingle.state = mBranch.state ∧
       mSingle.marginal0 = mBranch.marginal0 ∧
-      mSingle.pmQuantumScore = mBranch.pmQuantumScore ∧
-      mSingle.cabelloTetrads = mBranch.cabelloTetrads ∧
-      mSingle.yuOhQuantumNum = mBranch.yuOhQuantumNum ∧
-      mSingle.yuOhQuantumDen = mBranch.yuOhQuantumDen ∧
       hasActualizedOutcome mSingle ∧
       ¬ hasActualizedOutcome mBranch) := by
   refine ⟨⟨by decide, by decide, by decide, by decide,
            yuOh_classical_bound, by decide, yuOh_triad_complete_bound, by decide⟩,
           ⟨by decide, by decide, by decide, halfCoinQutrit_inners.2.2, ?_⟩,
-          ⟨modelSingleShot 0, modelRelativeBranching, rfl, rfl, rfl, rfl, rfl, rfl, ⟨0, rfl⟩, ?_⟩⟩
+          ⟨modelSingleShot 0, modelRelativeBranching, rfl, rfl, ⟨0, rfl⟩, ?_⟩⟩
   · have hm := muSq_halfCoin_exact_marginals
     rw [hm.1, hm.2.1]; norm_num
   · rintro ⟨o, ho⟩

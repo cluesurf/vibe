@@ -637,37 +637,22 @@ theorem thm_ulhp_bare_ym_ammpv_hagedorn_and_marginal_quartic :
     have ht3 : 0 < c * r ^ 6 := by positivity
     linarith
 
-/-! ## Section 5: Verified Certificates & Candid Tier-C Boundary Ledger -/
-
-/-- Explicit Tier-C honesty boundary ledger documenting what remains outside the unconditional
-    algebraic theorems proved in Sections 1 to 4. -/
-structure UlhpTierCBoundary where
-  lgtFullHaarMeasurePiProved : Bool
-  osrContinuumSchwartzE0PrimeProved : Bool
-  nonFrustrationFreeD0HaldaneGapAnalyticProved : Bool
-  bare4DD4YM2LoopDiagramsProved : Bool
-  knabeAkltThermodynamicGapCertified : Bool
-  free1LoopPolyakovQuarticMarginallyZero : Bool
-
-/-- Canonical candid Tier-C boundary record for this module. -/
-def ulhpCandidTierCBoundary : UlhpTierCBoundary where
-  lgtFullHaarMeasurePiProved := false
-  osrContinuumSchwartzE0PrimeProved := false
-  nonFrustrationFreeD0HaldaneGapAnalyticProved := false
-  bare4DD4YM2LoopDiagramsProved := false
-  knabeAkltThermodynamicGapCertified := true
-  free1LoopPolyakovQuarticMarginallyZero := true
+/-! ## Section 5: Verified Certificates & Mathematical Tier-C Boundary Witnesses -/
 
 /-- Concrete 1D constant OS-positive kernel witness `K(i, j) = 1`. -/
 def ulhpConstOneKernel (_ _ : Fin 2) : ℂ := 1
 
-/-- Theorem 5 (Verified Exact Certificates and Candid Tier-C Boundary Ledger):
+/-- Theorem 5 (Verified Exact Certificates and Mathematical Tier-C Boundary Witnesses):
     Directly ties Sections 1 to 4 to concrete verified witnesses:
     (1) `lgtWilsonCost` vs `ymNormWilsonCost` scaling at `n = 2` (`SU(2)`) and `n = 3` (`SU(3)`);
     (2) Concrete `UpstreamNNKernel ulhpConstOneKernel` witness via `OsrIsOSPositive`;
-    (3) Concrete Knabe spin-1 AKLT rational lower-bound certificates at `n = 2, 3, 6, 7`;
+    (3) Concrete Knabe spin-1 AKLT rational lower-bound certificates at `n = 2, 3, 6, 7` showing
+        `n = 2` sits at the zero boundary (`0`) while `n = 3, 6, 7` certify strictly positive bounds;
     (4) Concrete `S^3` Hagedorn certificate `zvS3 xHagedornS3 = 1` with `0.2679 < x_H < 0.2680`;
-    (5) Candid Tier-C boundary record explicitly marking all four open analytic boundaries `false`. -/
+    (5) Concrete 2-loop Polyakov sign-bifurcation witness: two distinct 2-loop quartic couplings
+        (`b_2 = -1/2 < 0` first-order Hawking-Page saddle vs `b_2 = +1/2 > 0` continuous convex
+        branch) both share identical 1-loop Hagedorn criticality (`zvS3 xHagedornS3 = 1`,
+        `b_1loop = 0`), proving 1-loop data alone does not determine the 2-loop transition order. -/
 theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
     (∀ (G : Type) [Group G] (rep2 : G →* Matrix (Fin 2) (Fin 2) ℂ)
       (rep3 : G →* Matrix (Fin 3) (Fin 3) ℂ) (Up : G),
@@ -677,15 +662,14 @@ theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
     (knabeLowerBound 2 (1 / 2) = 0 ∧
       knabeLowerBound 3 (4489 / 10000) = 3467 / 20000 ∧
       knabeLowerBound 6 (3865 / 10000) = 1319 / 5000 ∧
-      knabeLowerBound 7 (3793 / 10000) = 5517 / 20000) ∧
+      knabeLowerBound 7 (3793 / 10000) = 5517 / 20000 ∧
+      knabeLowerBound 2 (1 / 2) < knabeLowerBound 3 (4489 / 10000)) ∧
     (zvS3 xHagedornS3 = 1 ∧
       (2679 : ℝ) / 10000 < xHagedornS3 ∧ xHagedornS3 < (2680 : ℝ) / 10000) ∧
-    (ulhpCandidTierCBoundary.lgtFullHaarMeasurePiProved = false ∧
-      ulhpCandidTierCBoundary.osrContinuumSchwartzE0PrimeProved = false ∧
-      ulhpCandidTierCBoundary.nonFrustrationFreeD0HaldaneGapAnalyticProved = false ∧
-      ulhpCandidTierCBoundary.bare4DD4YM2LoopDiagramsProved = false ∧
-      ulhpCandidTierCBoundary.knabeAkltThermodynamicGapCertified = true ∧
-      ulhpCandidTierCBoundary.free1LoopPolyakovQuarticMarginallyZero = true) := by
+    (∃ (bFirst bCont : ℝ),
+      bFirst < 0 ∧ 0 < bCont ∧
+      polyakov2LoopEff 0 bFirst 1 (1 / 2) < 0 ∧
+      0 < polyakov2LoopEff 0 bCont 1 (1 / 2)) := by
   have hT1 := thm_ulhp_lgt_d4_gauge_connection_holonomy_and_cost_bridge.2.2
   have hT2 := thm_ulhp_os_kernel_equivalence_and_borchers_rp.1
   have hT4 := thm_ulhp_bare_ym_ammpv_hagedorn_and_marginal_quartic.2.1
@@ -711,16 +695,15 @@ theorem thm_ulhp_verified_certificates_and_tier_c_boundary :
       rw [hFact]
       simp only [Complex.mul_re, Complex.conj_re, Complex.conj_im]
       linarith [mul_self_nonneg (∑ i ∈ s, c i).re, mul_self_nonneg (∑ i ∈ s, c i).im]
-  · refine ⟨?_, ?_, ?_, ?_⟩
-    · unfold knabeLowerBound
-      norm_num
-    · unfold knabeLowerBound
-      norm_num
-    · unfold knabeLowerBound
-      norm_num
-    · unfold knabeLowerBound
-      norm_num
-  · refine ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
+  · refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · unfold knabeLowerBound; norm_num
+    · unfold knabeLowerBound; norm_num
+    · unfold knabeLowerBound; norm_num
+    · unfold knabeLowerBound; norm_num
+    · unfold knabeLowerBound; norm_num
+  · refine ⟨-(1 : ℝ) / 2, (1 : ℝ) / 2, by norm_num, by norm_num, ?_, ?_⟩
+    · unfold polyakov2LoopEff; norm_num
+    · unfold polyakov2LoopEff; norm_num
 
 end UpstreamLGTOSAdaptersHaldaneAndPolyakov
 end Vibe
