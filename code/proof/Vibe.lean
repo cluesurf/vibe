@@ -299,6 +299,11 @@ import Vibe.UStarSolitonCollider
 import Vibe.HolographicMERARGCompiler
 import Vibe.UStarUniquenessClassification
 import Vibe.E8MetalNeonLLMEngine
+import Vibe.D4HypercubePurityAndQutritGapBootstrap
+import Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking
+import Vibe.D4HurwitzInclinedO4AndCurvedWaveStability
+import Vibe.D4HawkingPagePLRigidityAndModularScaling
+import Vibe.MeasurementTradeoffGlennieZeroAndEnvariance
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -566,6 +571,11 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.HolographicMERARGCompiler`: Exact `W(F_4)` and `O_h` isometry and disentangler spectral preservation, bounded causal cone width and exponential `2^{20}` scale compression, `W(F_4)/O_h` RG isotropy invariance, verified 20-scale RG and untuned `sigma_c^2 = 0` Hydrogen ratio bounds, and non-perturbative entanglement wall boundary
 - `Vibe.UStarUniquenessClassification`: Full `24 x 24` `D_4` Bose-Mesner multiplication closure and primitive idempotent orthogonality (`dim = 5`), `U(1)^5` coin torus and half-coin `D` rigidity, palindromic Strang `T`/`CPT` invariance, `24`-element `2T` Hamilton group closure and all-8-conductor prime splitting (`m = 9` unique), and exact surviving moduli collapse (`18^4 -> 48 -> 16 -> 8/4 -> 1`)
 - `Vibe.E8MetalNeonLLMEngine`: Exact `E_8` doubled-integer basis inverse and `240`-root count, Walsh-Hadamard Parseval orthogonality, `e8ShellCount 5 = 56881` theta-series and explicit LUT bits-per-weight accounting, verified `SmolLM2-135M` matched `+WHT+clip+gain` Pareto bounds, and hardware/scale Tier C boundary
+- `Vibe.D4HypercubePurityAndQutritGapBootstrap`: Unconditional 1D spectral purity squaring `p(2L) <= 4 p(L)^2`, 4D hypercube purity-doubling contraction `Delta^(4)(2n) <= 1468 Delta^(4)(n)^2` with doubly-exponential uniform doubled-volume mass gap `gap >= (log 2)/n_0`, 1D space-time two-purity bootstrap (`44 <= 64`) for periodic qutrit chains, Gelfand-Naimark pure-phase clustering decomposition, 3D heat-trace spatial doubling pole isolation, and gapless crossover Tier C boundary
+- `Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking`: Exact `15 x 15` symmetric unitary `SU(5)` pairing matrix `M(u)` for all unit `u` in `C^5` with `det M(e_5) = +1`, anomaly cancellation and `b_0 = 43/3`, Pfaffian basis invariance and path-averaged logarithm phase frame independence, auxiliary-functional UV-limit RP theorem bypassing finite-cutoff Lu-Shao obstructions, Berezin-unit Grassmann Schur-Woodbury blocking with graded antiperiodic RP, and anomalous `10`-only / continuum chiral Tier C boundary
+- `Vibe.D4HurwitzInclinedO4AndCurvedWaveStability`: Norm-5 Hurwitz (`S_5`) inclined blocking on `D_4` (`det = 25`, exact parity preservation, mod-5 Gaussian irrational rotation angle, dyadic independence), `W(F_4)`-averaged collinear outer-shell stress-flux vanishing for gapless `O(4)` restoration, curved-sheet conserved PSD tensor `A_0 = chi chi*` and global analytic `D_4` transverse Hessian dominance (`|k| a < sqrt(6)`) over `Z^4`'s `pi/sqrt(2)` pinch, 24-neighbor coupled `A_4` asynchronous jitter contraction (`min = 1/25`) vs Kuramoto phase-slip breakdown, and fixed-clock Tier C boundary
+- `Vibe.D4HawkingPagePLRigidityAndModularScaling`: Exact Polyakov-loop `u_2` Gaussian elimination and `b < 0` first-order Hawking-Page three-saddle trichotomy (`barrier = (-b)^3 / (54 c^2)`), 4D `PL = DIFF` Lichnerowicz and Yamabe-sign boundary (`Y(S^4) = 8 sqrt(6) pi` vs negative Yamabe PSC obstruction), Sakharov `xi_H` vs curved `D_4` overlap induced-gravity regulator sign map, exact spinless modular bootstrap ceiling `9.12 < Lambda_V < 9.13` (`> 31%` gap above `c/12`), and gapped vs Haar qutrit modular locality scaling boundary
+- `Vibe.MeasurementTradeoffGlennieZeroAndEnvariance`: Exact universal associative Glennie degree-8 zero (`G_8 = 0` over every associative ring `[Ring R]`) vs constructive integer Albert `J_3(O_Z)` witness (`||G_8||_F^2 = 472`) proving Albert non-embeddability, four-way reversible unitary single-outcome impossibility (`1 - Tr(rho_S^2) = 2 |alpha|^2 |beta|^2 > 0`), exact `Z[zeta_9][1/6]` half-coin envariance and Born `q = 2` uniqueness, `{3,4,3,4}` `>= 18^D` hyperbolic decoherence suppression (`D = 10 < 10^{-6}`), and explicit `Key 8` / `AxiomE` Tier C boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

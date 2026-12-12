@@ -75,7 +75,9 @@ site dependency:
 - **Audit what is proved versus open.** [Master Closure Ledger](note/master-closure-ledger.md)
   partitions bare-rule theorems, scoped extensions, open physics frontiers, and
   starting postulates, paired with the
+  [Complete Open Problems Catalog](note/open/complete-open-problems-catalog.md),
   [Complete Open Problems and Closure Roadmap](note/open/complete-closure-roadmap.md),
+  [Formalization Metadata (`v0.4`)](formalization.yaml),
   [QFT and Standard Model Coverage Inventory](note/open/qft-sm-master-coverage-inventory.md),
   [Testable Predictions and Experimental Program](note/open/testable-predictions-and-experiments.md),
   [Open Challenges](note/open-challenges.md), and

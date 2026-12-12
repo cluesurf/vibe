@@ -916,6 +916,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "d4-chiral-su5-pfaffian-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rand",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "d4-gravity-gr-rust"
 version = "0.1.0"
 dependencies = [
@@ -924,6 +939,35 @@ dependencies = [
  "nalgebra",
  "num-complex",
  "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-hawking-page-modular-scaling-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "rand",
+ "rand_chacha",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-hurwitz-o4-wave-lorentz-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rand",
+ "rand_chacha",
  "serde",
  "serde_json",
 ]
@@ -974,6 +1018,19 @@ version = "0.1.0"
 dependencies = [
  "base",
  "clap",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-purity-qutrit-bootstrap-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
  "serde",
  "serde_json",
 ]
@@ -2202,6 +2259,19 @@ version = "0.1.0"
 dependencies = [
  "base",
  "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "measurement-tradeoff-glennie-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
  "num-complex",
  "serde",
  "serde_json",
