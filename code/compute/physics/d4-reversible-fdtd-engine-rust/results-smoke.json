@@ -1,0 +1,175 @@
+{
+  "mode": "smoke",
+  "module": "d4-reversible-fdtd-engine",
+  "pillar1_3d_dispersion_and_isotropy": {
+    "dispersion_3d": {
+      "c2_dt2": 0.1875,
+      "cfl_c2_dt2_gain_ratio": 2.25,
+      "d4_cfl_c2_dt2_limit": 0.75,
+      "d4_slope_order": 4.006048345538205,
+      "rows": [
+        {
+          "d4_anisotropy": 0.0002701363339782075,
+          "d4_v_100": 0.4239242495406245,
+          "d4_v_110": 0.42403878182272814,
+          "d4_v_111": 0.4239756273532311,
+          "improvement_factor": 64.38191630763743,
+          "k_mag": 0.7853981633974483,
+          "wavelength_cells": 8.0,
+          "z3_anisotropy": 0.017391894845836947,
+          "z3_v_100": 0.42392424954062446,
+          "z3_v_110": 0.42950297324039616,
+          "z3_v_111": 0.43137261744702254
+        },
+        {
+          "d4_anisotropy": 0.00001660762450403192,
+          "d4_v_100": 0.43074909203949135,
+          "d4_v_110": 0.43075624581591143,
+          "d4_v_111": 0.430752278820619,
+          "improvement_factor": 258.90524538729363,
+          "k_mag": 0.39269908169872414,
+          "wavelength_cells": 16.0,
+          "z3_anisotropy": 0.004299801097516416,
+          "z3_v_100": 0.43074909203949135,
+          "z3_v_110": 0.43214123284250566,
+          "z3_v_111": 0.43260588404648437
+        },
+        {
+          "d4_anisotropy": 1.0336340343644532e-6,
+          "d4_v_100": 0.4324473536760255,
+          "d4_v_110": 0.4324478006685508,
+          "d4_v_111": 0.43244755245345645,
+          "improvement_factor": 1037.0485647376092,
+          "k_mag": 0.19634954084936207,
+          "wavelength_cells": 32.0,
+          "z3_anisotropy": 0.0010719286918016008,
+          "z3_v_100": 0.4324473536760255,
+          "z3_v_110": 0.4327952077089248,
+          "z3_v_111": 0.43291119642914916
+        },
+        {
+          "d4_anisotropy": 6.453415627387072e-8,
+          "d4_v_100": 0.4328713998302133,
+          "d4_v_110": 0.4328714277652047,
+          "d4_v_111": 0.43287141224754894,
+          "improvement_factor": 4149.634618209077,
+          "k_mag": 0.09817477042468103,
+          "wavelength_cells": 64.0,
+          "z3_anisotropy": 0.0002677931689309685,
+          "z3_v_100": 0.4328713998302133,
+          "z3_v_110": 0.432958351668852,
+          "z3_v_111": 0.43298733794496125
+        }
+      ],
+      "z3_cfl_c2_dt2_limit": 0.3333333333333333,
+      "z3_slope_order": 2.004060988204002
+    },
+    "live_wavefront_3d": {
+      "d4_equal_radius_rel_diff": 0.013523918580087264,
+      "d4_exact_bit_match": true,
+      "d4_forward_digest_hex": "dd30ec8f84d11f21",
+      "d4_initial_digest_hex": "70d9ae8d9308f22c",
+      "d4_m_site_steps_per_sec": 210.2459542311257,
+      "d4_rewind_p_mismatches": 0,
+      "d4_rewind_q_mismatches": 0,
+      "d4_rewound_digest_hex": "70d9ae8d9308f22c",
+      "isotropy_improvement_ratio": 26.432424773235642,
+      "probe_radius": 12,
+      "side": 48,
+      "site_count": 110592,
+      "ticks": 30,
+      "wall_ms": 76.413667,
+      "z3_equal_radius_rel_diff": 0.3574699605075204,
+      "z3_m_site_steps_per_sec": 187.04207527764765
+    }
+  },
+  "pillar2_zero_snapshot_heterogeneous_rtm": {
+    "cross_language_parity": {
+      "d4_exact_bit_match": true,
+      "d4_forward_digest_hex": "d19a14589252c4ed",
+      "d4_initial_digest_hex": "821cef49c9fb9c7c",
+      "d4_rewound_digest_hex": "821cef49c9fb9c7c",
+      "side": 12,
+      "ticks": 36,
+      "z3_exact_bit_match": true,
+      "z3_forward_digest_hex": "30ae366645cc2d25",
+      "z3_initial_digest_hex": "821cef49c9fb9c7c",
+      "z3_rewound_digest_hex": "821cef49c9fb9c7c",
+      "z_interface": 6
+    },
+    "rtm_3d": {
+      "background_median_abs": 1505,
+      "depth_localization_error_cells": 0,
+      "extrapolated_512cube_4000step_tb_saved": 4.294967296,
+      "forward_snapshot_bytes_conventional": 19922944,
+      "forward_snapshot_bytes_rewind": 0,
+      "forward_snapshots_stored_rewind": 0,
+      "peak_image_abs": 6908,
+      "peak_to_background_ratio": 5.527546448306793,
+      "rtm_exact_image_parity": true,
+      "rtm_image_max_abs_diff_vs_stored": 0,
+      "rtm_image_mismatched_voxels": 0,
+      "rtm_image_rewind_digest_hex": "50dc2ac5a289598c",
+      "rtm_image_stored_digest_hex": "50dc2ac5a289598c",
+      "side": 32,
+      "site_count": 32768,
+      "source_exact_bit_match": true,
+      "source_initial_digest_hex": "fc31bff590c22325",
+      "source_rewind_p_mismatches": 0,
+      "source_rewind_q_mismatches": 0,
+      "source_rewound_digest_hex": "fc31bff590c22325",
+      "source_terminal_digest_hex": "3a4023a6fdc2b94b",
+      "ticks": 76,
+      "wall_ms": 222.54991700000002,
+      "z_interface": 24,
+      "z_peak_localized": 14,
+      "z_receiver": 4,
+      "z_scatter_true": 14,
+      "z_source": 4
+    }
+  },
+  "pillar3_energy_sponge_and_controls": {
+    "float32_control": {
+      "drifted_fraction": 0.995849609375,
+      "drifted_sites": 4079,
+      "exact_match": false,
+      "max_abs_error_after_rewind": 0.125,
+      "side": 16,
+      "site_count": 4096,
+      "ticks": 80
+    },
+    "sponge_boundary": {
+      "boundary_strip_bytes_ratio_vs_volume": 0.25,
+      "energy_absorption_fraction": 0.9749818100162828,
+      "margin": 5,
+      "reflective_final_energy": 5.68067503243674,
+      "side": 24,
+      "sponge_breaks_zero_snapshot_reversibility": true,
+      "sponge_final_energy": 0.1421202071972609,
+      "sponge_rewind_rel_l2_error": 0.9564349520445214,
+      "ticks": 56
+    },
+    "symplectic_energy": {
+      "side": 8,
+      "stable_c2_dt2_max": 0.45,
+      "stable_energy_final": 3.5374264970147133,
+      "stable_energy_initial": 3.5374264970147196,
+      "stable_energy_positive_all_steps": true,
+      "stable_lambda_max_bound": 2.4,
+      "stable_max_rel_drift": 3.138504858156313e-15,
+      "ticks": 80,
+      "unstable_blew_up": true,
+      "unstable_c2_dt2_max": 0.9,
+      "unstable_lambda_max_exceeds_4": true,
+      "unstable_max_abs_q_growth": 1877923673.8909025
+    }
+  },
+  "tier_c_honesty": {
+    "absorbing_boundary_requires_surface_strip_storage": true,
+    "absorbing_cpml_breaks_strict_zero_snapshot_reversibility": true,
+    "exact_interior_reversibility_proved_in_lean": true,
+    "full_3d_elastic_nonlinear_anisotropic_crust_modeled": false,
+    "zero_snapshot_rtm_parity_verified": true
+  },
+  "wall_ms": 370.06904099999997
+}
