@@ -19,7 +19,7 @@ Architecture I shows that a reversible planner inside an unchanged unitary subst
 
 ## 2. Six Mathematical Mechanisms and Three Distinct Models
 
-To prevent any conflation between proof abstractions, numerical ensembles, and browser visualizations, Architecture VI parameterizes each veil by retained past-leg memory depth `m ∈ {0..6}` and advance-leg foresight horizon `h ∈ {0..6}` (restricted to `Fin 5 × Fin 5` in the Lean evolutionary grid) and separates three explicit formal models:
+To prevent any conflation between proof abstractions, numerical ensembles, and browser visualizations, Architecture VI parameterizes each veil by retained advance-forecast memory `m ∈ {0..6}` (pre-crossing legs retained in local memory: prefix in Rust, suffix in Chart 24) and planning horizon `h ∈ {0..6}` (active planning leg cutoff in Rust, counterfactual DP lookahead depth in Chart 24, restricted to `Fin 5 × Fin 5` in the Lean evolutionary grid) and separates three explicit formal models:
 
 1. **Lean 4 constructive models (`code/proof/Vibe/ReversibleSelfVeilingAgency.lean`):** Exact finite-domain proofs over a 48-port bipartite `D₄` register (`Fin 24` active paired with `Fin 24` basket), a 3-leg `Fin 8` causal separation witness, a 4-leg `Fin 16` timing and outcome-dominance model, and a `Fin 5 × Fin 5` integer evolutionary grid combining a quadratic mismatch penalty `-9(m − h)²` with a bilinear planning cost `-c_cost · m h`.
 2. **Rust 32-regime binary-tide verifier (`code/compute/physics/reversible-self-veiling-agency-rust`):** Exhaustive deterministic 6-leg (`64`-world) ensemble across `32` binary tide payoff regimes (`100,352` crossings) over `(m, h) ∈ {0..6}²` using `veiled_leg_action`, prefix memory order, bijective `ℓ²`-norm-conserving cyclic shift evolution, multi-`(m, h)` causal sweeps, and multi-parameter evolutionary sweeps over `F(m, h) = E[U] + λ E[H] − c_cost · m h − w_mis (m − h)²`, where `c_cost` is the bilinear evaluation cost and `w_mis` is the quadratic mismatch weight.
@@ -108,7 +108,7 @@ The deterministic Rust verifier crate (`code/compute/physics/reversible-self-vei
 | Last-Moment Timing | `(5, 6)` (`1` leg) / all `6` legs | `5.04` (`0.0` loss) | `1.0` / `6.0` | `0` unresolved legs |
 | Deep Veil | `(1, 3)` across `32 × 64` | `3.04` | `4.0` | `4` unresolved legs |
 | Causal Test (Primary + Sweep) | `(1, 3)`, `(2, 4)`, `(3, 5)` | `1.0000` baseline match | `4.0`, `3.0`, `2.0` (`Δ = 0.0`) | `0.3750`, `0.2917`, `0.2083` live vs `0.0000` sealed |
-| Evolutionary Pure Outcome | `λ = 0.00, c_cost = 0.00, w_mis = 0.00` | `5.04` at `(6, 6)` / `(5, 6)` tie | `0.0` | `0` local peak traps |
+| Evolutionary Pure Outcome | `λ = 0.00, c_cost = 0.00, w_mis = 0.00` | `5.04` at `(6, 6)` / `(5, 6)` tie | `0.0 / 1.0` | `0` local peak traps |
 | Evolutionary Zero-Mismatch | `λ = 0.65, c_cost = 0.06, w_mis = 0.00` | `5.79` at `(0, 6)` vs `2.88` full | `5.0` | `0` local peak traps |
 | Evolutionary Discovery + Ridge | `λ = 0.65, c_cost = 0.06, w_mis = 1.80` | `4.69` at `(2, 2)` vs `2.88` full | `3.0` | `3` interior traps (`1 ≤ m, h ≤ 5`): `(3, 3)`, `(4, 4)`, `(5, 5)` |
 | Evolutionary High Discovery | `λ = 1.20, c_cost = 0.06, w_mis = 1.80` | `6.34` at `(2, 2)` vs `2.88` full | `3.0` | `3` interior traps (`1 ≤ m, h ≤ 5`): `(3, 3)`, `(4, 4)`, `(5, 5)` |
