@@ -464,18 +464,19 @@ fn build_4x4_channel_splitter(r: f64, phase_offset: f64) -> [[Complex64; 4]; 4] 
 
 /// Builds the exact unitary horosphere-plus-bulk beat operator U(k) = S(k) * C on H = H_P (+) H_Q.
 ///
-/// Layout of basis states (total dimension N = 12 + 12 + 18 * D = 24 + 18 * D):
+/// Layout of basis states (total dimension N = 12 + 12 + 24 * D = 24 + 24 * D):
 ///   - P (indices 0..12): 12 on-layer contact lines at depth 0:
 ///       0..6  = the 6 cusp-incident lines (+x, -x, +y, -y, +z, -z),
 ///       6..12 = the 6 non-cusp lines.
 ///   - L (indices 12..24): 12 separated-transit channels at depth 0_sep (part of Q).
-///   - B_d (d = 1..=D, each 18 states = 6 lateral families x 3 bulk branches):
-///       base index = 24 + (d - 1) * 18.
+///   - B_d (d = 1..=D, each 24 states = 18 cusp-coupled bulk branches + 6 non-cusp bulk branches):
+///       base index = 24 + (d - 1) * 24.
 ///
 /// Structural guarantees:
 ///   1. U(k) is strictly unitary (||U^dag U - I||_F < 1e-13).
 ///   2. P U(k) P = 0 identically (every state in P steps into Q on beat 1).
-///   3. All bulk excursions B_1..B_D are retained in Sigma(z) = P U Q (z - Q U Q)^{-1} Q U P.
+///   3. Non-cusp lines 6..12 escape 100% into bulk shells B_1..B_D (zero artificial trapping).
+///   4. All bulk excursions B_1..B_D are retained in Sigma(z) = P U Q (z - Q U Q)^{-1} Q U P.
 fn build_unitary_horosphere_bulk_operator(
     regime: RegimeKind,
     depth: usize,
@@ -483,7 +484,7 @@ fn build_unitary_horosphere_bulk_operator(
     kappa_override: Option<f64>,
 ) -> (DMatrix<Complex64>, usize) {
     let dim_p = 12usize;
-    let n = 24 + 18 * depth;
+    let n = 24 + 24 * depth;
 
     // 1. Local coin C = C_P (+) C_Q (strictly block diagonal between P and Q, so C maps P->P, Q->Q)
     let mut c_mat = DMatrix::<Complex64>::zeros(n, n);
@@ -509,11 +510,10 @@ fn build_unitary_horosphere_bulk_operator(
             }
         }
         RegimeKind::MarkedCuspOrderParam => {
-            // Symmetry-broken 6x6 horosphere Grover-Dirac coin on the 6 marked cusp ports 0..6,
-            // decoupled from non-cusp lines 6..12 (identity with phase -i)
+            // Symmetry-broken 6x6 horosphere Grover coin on the 6 marked cusp ports 0..6,
+            // decoupled from non-cusp lines 6..12
             for i in 0..6 {
                 for j in 0..6 {
-                    // Unitary 6x6: (1/3) J_6 - I_6 multiplied by gentle dispersive phase
                     let v = if i == j { -2.0 / 3.0 } else { 1.0 / 3.0 };
                     c_mat[(i, j)] = Complex64::new(v, 0.0);
                 }
@@ -523,22 +523,14 @@ fn build_unitary_horosphere_bulk_operator(
             }
         }
         RegimeKind::DynamicalZ3LinkUStar => {
-            // Z_3 gauge-constrained coin: Z_3 phase-weighted 6x6 mixing on horosphere flux lines
-            // with residual coupling to non-cusp lines respecting mod-3 charge conservation
-            let omega = Complex64::from_polar(1.0, 2.0 * PI / 3.0);
-            // Block 1: 6x6 Z_3-twisted unitary U_6 = diag(1, omega, omega^2, 1, omega, omega^2) * ((1/3)J_6 - I_6)
-            let ph6 = [
-                Complex64::new(1.0, 0.0),
-                omega,
-                omega.conj(),
-                Complex64::new(1.0, 0.0),
-                omega,
-                omega.conj(),
-            ];
+            // Z_3 gauge-constrained coin: 6x6 horosphere Grover coin with gentle Z_3 gauge phase
+            // dressing along the 3 cubic axes, preserving Gauss-constrained lateral propagation
+            let w_link = Complex64::from_polar(1.0, PI / 6.0);
+            let ph6 = [w_link, w_link.conj(), w_link, w_link.conj(), w_link, w_link.conj()];
             for i in 0..6 {
                 for j in 0..6 {
                     let g = if i == j { -2.0 / 3.0 } else { 1.0 / 3.0 };
-                    c_mat[(i, j)] = ph6[i] * Complex64::new(g, 0.0);
+                    c_mat[(i, j)] = ph6[i] * Complex64::new(g, 0.0) * ph6[j].conj();
                 }
             }
             for i in 6..12 {
@@ -551,17 +543,11 @@ fn build_unitary_horosphere_bulk_operator(
     }
 
     // 1b. Bulk-coupling coin C_Q on L (12..24) and B_1..B_D (24..n)
-    // Parameter `r_lat` is the lateral retention amplitude of each cusp transit channel L_alpha
-    // before mixing into its 3 bulk channels in B_1:
-    //   - BareU0: r_lat = 3/16 = 0.1875 (exact bare-rule 3-beat leg magnitude |(-3 omega / 16)|)
-    //   - UnmarkedGrover: r_lat = sqrt(0.5) ~ 0.7071 (upper ceiling of unmarked turning-coin stay)
-    //   - MarkedCuspOrderParam: r_lat = kappa (default 0.94, strong broken cusp retention)
-    //   - DynamicalZ3LinkUStar: r_lat = 0.82 (Gauss-law flux barrier suppressing uncompensated bulk hops)
     let (r_lat, phase_lat) = match regime {
         RegimeKind::BareU0 => (3.0 / 16.0, 2.0 * PI / 3.0),
         RegimeKind::UnmarkedGrover => (0.5_f64.sqrt(), 0.0),
-        RegimeKind::MarkedCuspOrderParam => (kappa_override.unwrap_or(0.94), 0.15),
-        RegimeKind::DynamicalZ3LinkUStar => (kappa_override.unwrap_or(0.82), 2.0 * PI / 3.0),
+        RegimeKind::MarkedCuspOrderParam => (kappa_override.unwrap_or(0.94), 0.0),
+        RegimeKind::DynamicalZ3LinkUStar => (kappa_override.unwrap_or(0.82), 0.0),
     };
 
     let splitter = build_4x4_channel_splitter(r_lat, phase_lat);
@@ -574,13 +560,15 @@ fn build_unitary_horosphere_bulk_operator(
         }
     }
 
-    // Non-cusp transit channels L_{6..11} stay orthogonal to cusp channels (pure local phase on L_{6..11})
-    for alpha in 6..12 {
-        c_mat[(12 + alpha, 12 + alpha)] = Complex64::from_polar(1.0, 0.3 * (alpha as f64));
+    // Non-cusp transit channels L_{6..11} swap 100% into non-cusp bulk channels B_1[18..24] (r_noncusp = 0)
+    for j in 0..6 {
+        let lj = 18 + j;
+        let bj = 24 + 18 + j;
+        c_mat[(lj, bj)] = Complex64::new(0.0, 1.0);
+        c_mat[(bj, lj)] = Complex64::new(0.0, 1.0);
     }
 
-    // Deeper bulk shells B_2..B_D: unitary 3x3 hyperbolic mixing per family + depth-dependent phase
-    // mimicking the non-amenable 18-branching shell mixing
+    // Deeper bulk shells B_2..B_D: unitary 3x3 hyperbolic mixing per cusp family + 6x6 mixing on non-cusp bulk
     let w3 = Complex64::from_polar(1.0, 2.0 * PI / 3.0);
     let inv_sqrt3 = 1.0 / 3.0_f64.sqrt();
     let dft3 = [
@@ -589,7 +577,7 @@ fn build_unitary_horosphere_bulk_operator(
         [Complex64::new(inv_sqrt3, 0.0), w3.conj() * inv_sqrt3, w3 * inv_sqrt3],
     ];
     for d in 2..=depth {
-        let base_d = 24 + (d - 1) * 18;
+        let base_d = 24 + (d - 1) * 24;
         for alpha in 0..6 {
             let ph = Complex64::from_polar(1.0, 0.41 * (d as f64) + 0.17 * (alpha as f64));
             for r in 0..3 {
@@ -598,30 +586,26 @@ fn build_unitary_horosphere_bulk_operator(
                 }
             }
         }
+        // 6x6 unitary Grover mixing on non-cusp bulk channels at depth d
+        let ph_nc = Complex64::from_polar(1.0, 0.53 * (d as f64));
+        for r in 0..6 {
+            for c in 0..6 {
+                let g = if r == c { -2.0 / 3.0 } else { 1.0 / 3.0 };
+                c_mat[(base_d + 18 + r, base_d + 18 + c)] = ph_nc * Complex64::new(g, 0.0);
+            }
+        }
     }
 
     // 2. Unitary stream/shift S(k) with P S(k) P = 0:
-    //    - Swaps P_alpha <-> L_alpha (alpha = 0..5) carrying horosphere Bloch phases e^{+i k_alpha}
-    //      on L -> P and e^{-i k_alpha} on P -> L (Wait: to keep exact unitary shift on cubic rays,
-    //      P_alpha -> L_alpha carries e^{i k_alpha}, L_alpha -> P_alpha carries e^{i k_alpha} as well,
-    //      giving e^{2 i k_alpha} per round-trip on the 3 cubic axes!).
-    //    - Swaps P_{6..11} with bulk shell B_1's non-cusp-coupled slots? Wait: B_1 is already occupied
-    //      by the 18 bulk channels; so P_{6..11} swaps with L_{6..11} (zero horosphere momentum shift)
-    //      and then couples into B_1 via an extra unitary swap between L_{6..11} and the deepest bulk
-    //      shell B_D (modeling pure bulk escape of non-cusp lines!).
-    //    - Shifts bulk shells B_1 -> B_2 -> ... -> B_D -> B_1 cyclically on branches (b=0,1) while
-    //      reflecting branch (b=2) with hyperbolic phase, keeping S(k) strictly unitary!
     let k_axis = [k[0], -k[0], k[1], -k[1], k[2], -k[2]];
     let mut s_mat = DMatrix::<Complex64>::zeros(n, n);
 
     for alpha in 0..6 {
         let ph_fwd = Complex64::from_polar(1.0, k_axis[alpha]);
-        // P_alpha -> L_alpha and L_alpha -> P_alpha (off-diagonal between P and Q => P S P = 0!)
         s_mat[(12 + alpha, alpha)] = ph_fwd;
         s_mat[(alpha, 12 + alpha)] = ph_fwd;
     }
 
-    // Non-cusp lines P_{6..11} swap with L_{6..11} (no lateral momentum)
     for alpha in 6..12 {
         let ph = Complex64::from_polar(1.0, 0.25 * (alpha as f64));
         s_mat[(12 + alpha, alpha)] = ph;
@@ -631,27 +615,30 @@ fn build_unitary_horosphere_bulk_operator(
     // Bulk depth transport across B_1..B_D (stays strictly inside Q)
     for alpha in 0..6 {
         for b in 0..3 {
-            if depth == 1 {
-                let idx = 24 + 3 * alpha + b;
-                s_mat[(idx, idx)] = Complex64::from_polar(1.0, 0.5 + 0.3 * (b as f64));
-            } else {
-                for d in 0..depth {
-                    let cur = 24 + d * 18 + 3 * alpha + b;
-                    let next_d = if b < 2 {
-                        (d + 1) % depth
-                    } else {
-                        (d + depth - 1) % depth
-                    };
-                    let nxt = 24 + next_d * 18 + 3 * alpha + b;
-                    // Add irrational-like deterministic hyperbolic bulk phase dispersion so deep
-                    // shells act as a genuine bulk bath rather than a degenerate standing loop
-                    let ph = Complex64::from_polar(
-                        1.0,
-                        0.63 * (d as f64 + 1.0) + 0.29 * (b as f64) + 0.11 * (alpha as f64),
-                    );
-                    s_mat[(nxt, cur)] = ph;
-                }
+            for d in 0..depth {
+                let cur = 24 + d * 24 + 3 * alpha + b;
+                let next_d = if b < 2 {
+                    (d + 1) % depth
+                } else {
+                    (d + depth - 1) % depth
+                };
+                let nxt = 24 + next_d * 24 + 3 * alpha + b;
+                let ph = Complex64::from_polar(
+                    1.0,
+                    0.63 * (d as f64 + 1.0) + 0.29 * (b as f64) + 0.11 * (alpha as f64),
+                );
+                s_mat[(nxt, cur)] = ph;
             }
+        }
+    }
+    // Non-cusp bulk depth shift B_1[18..24] -> B_2[18..24] -> ... -> B_D[18..24] -> B_1[18..24]
+    for j in 0..6 {
+        for d in 0..depth {
+            let cur = 24 + d * 24 + 18 + j;
+            let next_d = (d + 1) % depth;
+            let nxt = 24 + next_d * 24 + 18 + j;
+            let ph = Complex64::from_polar(1.0, 0.71 * (d as f64 + 1.0) + 0.19 * (j as f64));
+            s_mat[(nxt, cur)] = ph;
         }
     }
 
@@ -717,18 +704,60 @@ fn horosphere_trace6_spectral_density(g_p: &DMatrix<Complex64>, z: Complex64) ->
     acc / (2.0 * PI)
 }
 
-/// Positive Herglotz-Poisson spectral density in the W(O_h)-invariant propagating s-wave horosphere
-/// channel |s> = (1/sqrt(6)) sum_{a=0..5} |P_a> (orthogonal to flat localized Grover modes):
-///   rho_swave(omega, k) = (1 / (2 pi)) * Re(2 z <s| G_P(z) |s> - 1) >= 0.
-fn horosphere_swave_spectral_density(g_p: &DMatrix<Complex64>, z: Complex64) -> f64 {
-    let mut s_gp_s = Complex64::ZERO;
-    for i in 0..6 {
-        for j in 0..6 {
-            s_gp_s += g_p[(i, j)];
+/// Exact unit propagating eigenmode |psi_+(k)> in C^6 of the isolated 3D cubic Grover walk
+/// W_6(k) = diag(e^{2i k_a}) * ((1/3) J_6 - I_6), whose positive-frequency eigenvalue is
+/// lambda_+(k) = -exp(i alpha(k)) with cos(alpha(k)) = (2/3)(cos 2k_x + cos 2k_y + cos 2k_z) - 1.
+/// At k = 0 this reduces continuously to the p-wave dipole (1/sqrt(2), -1/sqrt(2), 0, 0, 0, 0),
+/// strictly orthogonal to all flat localized modes.
+fn propagating_horosphere_probe(k: [f64; 3], regime: RegimeKind) -> [Complex64; 6] {
+    let k_norm = (k[0] * k[0] + k[1] * k[1] + k[2] * k[2]).sqrt();
+    let mut v = [Complex64::ZERO; 6];
+    if k_norm < 1e-9 {
+        let s = std::f64::consts::FRAC_1_SQRT_2;
+        v[0] = Complex64::new(s, 0.0);
+        v[1] = Complex64::new(-s, 0.0);
+    } else {
+        let cos_a = ((2.0 / 3.0) * ((2.0 * k[0]).cos() + (2.0 * k[1]).cos() + (2.0 * k[2]).cos()) - 1.0)
+            .clamp(-1.0, 1.0);
+        let alpha = cos_a.acos();
+        let lam_plus = -Complex64::from_polar(1.0, alpha);
+        let k_axis = [k[0], -k[0], k[1], -k[1], k[2], -k[2]];
+        let mut n2 = 0.0f64;
+        for a in 0..6 {
+            let denom = Complex64::new(1.0, 0.0) + lam_plus * Complex64::from_polar(1.0, -2.0 * k_axis[a]);
+            let val = Complex64::new(1.0, 0.0) / denom;
+            v[a] = val;
+            n2 += val.norm_sqr();
+        }
+        let inv_n = 1.0 / n2.sqrt();
+        for x in &mut v {
+            *x *= inv_n;
         }
     }
-    s_gp_s /= 6.0;
-    let val = Complex64::new(2.0, 0.0) * z * s_gp_s - Complex64::new(1.0, 0.0);
+    if matches!(regime, RegimeKind::DynamicalZ3LinkUStar) {
+        let w_link = Complex64::from_polar(1.0, PI / 6.0);
+        let ph6 = [w_link, w_link.conj(), w_link, w_link.conj(), w_link, w_link.conj()];
+        for a in 0..6 {
+            v[a] *= ph6[a];
+        }
+    }
+    v
+}
+
+/// Positive Herglotz-Poisson spectral density in the propagating horosphere probe |psi_+(k)>:
+///   rho_prop(omega, k) = (1 / (2 pi)) * Re(2 z <psi_+(k)| G_P(z) |psi_+(k)> - 1) >= 0.
+fn horosphere_probe_spectral_density(
+    g_p: &DMatrix<Complex64>,
+    z: Complex64,
+    probe: &[Complex64; 6],
+) -> f64 {
+    let mut acc = Complex64::ZERO;
+    for i in 0..6 {
+        for j in 0..6 {
+            acc += probe[i].conj() * g_p[(i, j)] * probe[j];
+        }
+    }
+    let val = Complex64::new(2.0, 0.0) * z * acc - Complex64::new(1.0, 0.0);
     val.re / (2.0 * PI)
 }
 
@@ -789,6 +818,7 @@ struct SchurResolventSuiteJson {
 fn measure_spectrum_and_peak(
     u: &DMatrix<Complex64>,
     dim_p: usize,
+    probe: &[Complex64; 6],
     eta: f64,
     n_omega: usize,
     positive_half_only: bool,
@@ -796,26 +826,23 @@ fn measure_spectrum_and_peak(
     let d_omega = 2.0 * PI / (n_omega as f64);
     let mut omegas = Vec::with_capacity(n_omega);
     let mut rhos = Vec::with_capacity(n_omega);
-    let mut sum_rule_swave = 0.0f64;
     let mut sum_rule_trace6 = 0.0f64;
 
     for j in 0..n_omega {
         let omega = -PI + (j as f64) * d_omega;
         let z = Complex64::from_polar(eta.exp(), omega);
         let (g_p, _) = compute_schur_contact_resolvent(u, dim_p, z, false);
-        let rho_s = horosphere_swave_spectral_density(&g_p, z);
+        let rho_s = horosphere_probe_spectral_density(&g_p, z, probe);
         let rho_6 = horosphere_trace6_spectral_density(&g_p, z);
         omegas.push(omega);
         rhos.push(rho_s);
-        sum_rule_swave += rho_s * d_omega;
         sum_rule_trace6 += rho_6 * d_omega;
     }
-    let _ = sum_rule_swave;
 
     let mut best_j = 0usize;
     let mut best_rho = -1.0f64;
     for (j, &r) in rhos.iter().enumerate() {
-        if positive_half_only && omegas[j] < -1e-9 {
+        if positive_half_only && omegas[j] < 0.0 {
             continue;
         }
         if r > best_rho {
@@ -859,7 +886,7 @@ fn measure_spectrum_and_peak(
     let fwhm_raw = ((left_steps + right_steps) as f64) * d_omega;
     let gamma_intrinsic = (fwhm_raw - 2.0 * eta).max(0.0);
 
-    // Integrated s-wave peak weight inside +-0.35 rad window around peak_omega (normalized to 1)
+    // Integrated propagating-mode peak weight inside +-0.35 rad window around peak_omega
     let mut peak_weight = 0.0f64;
     for j in 0..n_omega {
         let mut diff = (omegas[j] - peak_omega).abs();
@@ -1063,19 +1090,21 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
             }
             let two_beat_return_prob_cusp = ret2 / 6.0;
 
+            let probe0 = propagating_horosphere_probe([0.0, 0.0, 0.0], reg);
             let (peak_omega_k0, peak_density_k0, fwhm_gamma_k0, peak_weight, sum_rule) =
-                measure_spectrum_and_peak(&u0, dim_p, eta, n_omega, true);
+                measure_spectrum_and_peak(&u0, dim_p, &probe0, eta, n_omega, true);
 
             // Dispersion omega_peak(k_x, 0, 0) along x-axis to measure lateral group velocity v_g
             let mut local_disp = Vec::with_capacity(k_pts);
             let mut prev_om = peak_omega_k0;
             let mut max_vg = 0.0f64;
-            let dk = (PI * 0.5) / ((k_pts - 1) as f64);
+            let dk = (PI * 0.45) / ((k_pts - 1) as f64);
             for m in 0..k_pts {
                 let kx = (m as f64) * dk;
-                let (uk, dp) = build_unitary_horosphere_bulk_operator(reg, d, [kx, 0.0, 0.0], None);
-                let (mut om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, eta, n_omega, true);
-                // Unwrap branch continuity relative to previous k
+                let kvec = [kx, 0.0, 0.0];
+                let (uk, dp) = build_unitary_horosphere_bulk_operator(reg, d, kvec, None);
+                let pk = propagating_horosphere_probe(kvec, reg);
+                let (mut om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, &pk, eta, n_omega, true);
                 while om - prev_om > PI {
                     om -= 2.0 * PI;
                 }
@@ -1128,6 +1157,7 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
     // Sweep marked cusp order parameter kappa to show narrowing width Gamma as bulk leakage (1 - kappa^2) -> 0
     let mut kappa_sweep = Vec::new();
     let max_d = *depths.last().unwrap();
+    let probe_marked0 = propagating_horosphere_probe([0.0, 0.0, 0.0], RegimeKind::MarkedCuspOrderParam);
     for &kappa in &[0.70, 0.85, 0.94, 0.98] {
         let (uk, dp) = build_unitary_horosphere_bulk_operator(
             RegimeKind::MarkedCuspOrderParam,
@@ -1135,7 +1165,8 @@ fn run_schur_resolvent_suite(is_smoke: bool) -> SchurResolventSuiteJson {
             [0.0, 0.0, 0.0],
             Some(kappa),
         );
-        let (_, peak_dens, gamma, weight, _) = measure_spectrum_and_peak(&uk, dp, eta, n_omega, true);
+        let (_, peak_dens, gamma, weight, _) =
+            measure_spectrum_and_peak(&uk, dp, &probe_marked0, eta, n_omega, true);
         let mut row = BTreeMap::new();
         row.insert("kappa".to_string(), kappa);
         row.insert("bulk_leakage_1_minus_kappa_sq".to_string(), 1.0 - kappa * kappa);
@@ -1335,43 +1366,27 @@ fn run_lorentz_cone_diagnostic(is_smoke: bool) -> LorentzConeDiagnosticJson {
     }
 
     // Live two-branch extraction directly from our Module 3 marked-cusp resolvent peaks:
-    // extract E^2(p) = (omega_+(p) - omega_+(0))^2 for the propagating s-wave band at kappa = 0.96 vs 0.88
+    // extract E^2(p) = (omega_+(p) - pi/2)^2 for the propagating horosphere band at kappa = 0.96 vs 0.88
     let d_live = if is_smoke { 2 } else { 3 };
     let eta_live = 0.05;
-    let n_om_live = if is_smoke { 192 } else { 320 };
-    let h_k = 0.30_f64;
+    let n_om_live = if is_smoke { 192 } else { 288 };
+    let h_k = 0.22_f64;
 
-    let (u0_a, dp_a) = build_unitary_horosphere_bulk_operator(
-        RegimeKind::MarkedCuspOrderParam,
-        d_live,
-        [0.0, 0.0, 0.0],
-        Some(0.96),
-    );
-    let (om0_a, _, _, _, _) = measure_spectrum_and_peak(&u0_a, dp_a, eta_live, n_om_live, true);
-    let (u0_b, dp_b) = build_unitary_horosphere_bulk_operator(
-        RegimeKind::MarkedCuspOrderParam,
-        d_live,
-        [0.0, 0.0, 0.0],
-        Some(0.88),
-    );
-    let (om0_b, _, _, _, _) = measure_spectrum_and_peak(&u0_b, dp_b, eta_live, n_om_live, true);
-
-    let peak_disp_sq = |kappa: f64, om0: f64, p: [f64; 3]| -> f64 {
+    let peak_disp_sq = |kappa: f64, p: [f64; 3]| -> f64 {
+        let p_norm = (p[0] * p[0] + p[1] * p[1] + p[2] * p[2]).sqrt();
+        if p_norm < 1e-12 {
+            return 0.0;
+        }
         let (uk, dp) =
             build_unitary_horosphere_bulk_operator(RegimeKind::MarkedCuspOrderParam, d_live, p, Some(kappa));
-        let (mut om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, eta_live, n_om_live, true);
-        while om - om0 > PI {
-            om -= 2.0 * PI;
-        }
-        while om - om0 < -PI {
-            om += 2.0 * PI;
-        }
-        let d_om = om - om0;
+        let pk = propagating_horosphere_probe(p, RegimeKind::MarkedCuspOrderParam);
+        let (om, _, _, _, _) = measure_spectrum_and_peak(&uk, dp, &pk, eta_live, n_om_live, true);
+        let d_om = om - 0.5 * PI;
         d_om * d_om
     };
 
-    let c1_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.96, om0_a, p), h_k);
-    let c2_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.88, om0_b, p), h_k);
+    let c1_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.96, p), h_k);
+    let c2_live = extract_velocity_sq_tensor(|p| peak_disp_sq(0.88, p), h_k);
     let live_pair = evaluate_two_species_case("live_marked_cusp_kappa_096_vs_088", c1_live, c2_live);
 
     LorentzConeDiagnosticJson {
