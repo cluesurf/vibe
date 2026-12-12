@@ -252,6 +252,7 @@ DEFAULT_RUST_CRATES=(
   "ftq3434-qldpc-threshold-benchmark-rust"
   "chiral-su5-d4-independent-audit-rust"
   "d4-gpu-soliton-lorentz-typicality-rust"
+  "hurwitz-prime-orbit-blocking-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

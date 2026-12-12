@@ -241,6 +241,16 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact unification ker(h) = M_{q_5} D_4 equating the distance-2 25-coloring with norm-5
+        Hurwitz blocking on D_4, plus Bezout strictly free 2T-orbit decomposition for gcd(N(q), 6) = 1.
+      declaration: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking"
+      file: "code/proof/Vibe/HurwitzPrimeOrbitDecomposition.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -263,6 +273,7 @@ alignment:
     - "Vibe.HyperbolicQLDPCThresholdBounds"
     - "Vibe.ChiralSU5D4AuditAndObstructions"
     - "Vibe.D4SolitonLorentzAndTypicalityNoGo"
+    - "Vibe.HurwitzPrimeOrbitDecomposition"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -339,4 +350,8 @@ alignment:
     - source: "Hyperbolic Typicality vs Single-Shot Measurement No-Go"
       lean: "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
       module: "Vibe.D4SolitonLorentzAndTypicalityNoGo"
+      status: "proved"
+    - source: "Hurwitz Prime-Norm Quotient 25-Coloring Unification and Free 2T Orbits"
+      lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking"
+      module: "Vibe.HurwitzPrimeOrbitDecomposition"
       status: "proved"

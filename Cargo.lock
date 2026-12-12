@@ -1932,6 +1932,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "hurwitz-prime-orbit-blocking-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "husk-confinement-4p1d-rust"
 version = "0.1.0"
 dependencies = [

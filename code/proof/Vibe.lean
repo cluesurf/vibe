@@ -314,6 +314,7 @@ import Vibe.D4ReversibleFDTDAndRTM
 import Vibe.HyperbolicQLDPCThresholdBounds
 import Vibe.ChiralSU5D4AuditAndObstructions
 import Vibe.D4SolitonLorentzAndTypicalityNoGo
+import Vibe.HurwitzPrimeOrbitDecomposition
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -596,6 +597,7 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.HyperbolicQLDPCThresholdBounds`: Exact `GF(3)` SD6 circuit-level 1/2-qutrit depolarizing normalization (`9/8` marginal ratio) and `SUM_3` conjugation, `M_Z H_Z = 0` single-shot syndrome decoupling, matched-logical spacetime overhead advantage (`59.89x` native / `29.94x` 2-qubit-encoded for `M_Davis [[720, 176, 6]]_3`), Wilson CI + Hoeffding finite-sample bounds, and Tier C asymptotic threshold boundary
 - `Vibe.ChiralSU5D4AuditAndObstructions`: Coarsened-link admissibility cliff (`e <= 1/15360`) and `(511/512)^512 > 1/3` binomial correlation length, `stage(P, C)` Neumann invertibility (`<= 3/2`) and exact rank-collapse kernel vector at `P v = v, Q v = 0`, finite-`u` heat-kernel donor mirror-mode leakage and two-functional RP transfer `G_X >= -delta`, `D_4` vs `Z^4` Wilson doubler mass windows (`[2, 8/3]` vs `[2, 8]`), and Tier C chiral continuum boundary
 - `Vibe.D4SolitonLorentzAndTypicalityNoGo`: 4D `D_4` 24-neighbor `Z_3` Gauss-law commutation and waveguide-free confining barrier (`g_conf > 24 J_hop`), 24-neighbor `A_4` `Sym^2_0(R^4)` isotropy and `1/24` jitter contraction, `{3,4,3,4}` `>= 18^D` Chebyshev typicality concentration on `Z[zeta_9][1/6]` half-coins, Typicality-vs-Single-Shot No-Go (all-0/all-1 positive survival + unweighted counting `1/2 != 3/4` circularity), and Tier C semiclassical-GPU boundary
+- `Vibe.HurwitzPrimeOrbitDecomposition`: Exact unification `ker(h) = M_{q_5} D_4` equating the distance-2 25-coloring with norm-5 Hurwitz blocking (`{0} U D_4_roots -> ZMod 5 x ZMod 5` bijection), exact 23-element Hurwitz unit difference-norm census `{1: 8, 2: 6, 3: 8, 4: 1}` and Bezout free-action theorem for `gcd(N(q), 6) = 1`, prime-square orbit counts `{1, 2, 5, 7, 12, 15, 22}` with `p = 5` single-orbit uniqueness and `p = 2, 3` fixed-point witnesses, infinite-order irrational `SO(4)` prime blocking hierarchy `p in {5, 7, 11, 13, 17}`, and candid anti-numerology / curved `{3,4,3,4}` Tier C boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

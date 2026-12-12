@@ -35,7 +35,9 @@
     "Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection",
     "Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation",
     "Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction",
-    "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
+    "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo",
+    "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_ker_25_coloring_eq_norm5_hurwitz_blocking",
+    "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action"
   ],
-  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,855-theorem transitive kernel AST freeze in code/proof/comparator.json."
+  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,860-theorem transitive kernel AST freeze in code/proof/comparator.json."
 }
