@@ -309,6 +309,11 @@ import Vibe.QuantumContextualityNoCloningAndBornGPT
 import Vibe.SpectralTripleUniquenessAndRiccatiDirac
 import Vibe.FractionalChernAnyonsGamowAndSpectralRadius
 import Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov
+import Vibe.E8FrontierVoronoiRateDistortion
+import Vibe.D4ReversibleFDTDAndRTM
+import Vibe.HyperbolicQLDPCThresholdBounds
+import Vibe.ChiralSU5D4AuditAndObstructions
+import Vibe.D4SolitonLorentzAndTypicalityNoGo
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -586,6 +591,11 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.SpectralTripleUniquenessAndRiccatiDirac`: Chamseddine-Connes even-algebra real-dimension reduction (`512 -> 48 -> 40 -> 24`) and `32 x 32` Majorana order-one iff characterization of `A_SM = C (+) H (+) M_3(C)`, unimodularity hypercharge derivation and exact `Z_6` kernel, abstract noncommutative Foldy-Wouthuysen / Riccati `1/2` Thomas spin-orbit and `1/8` Darwin decoupling, `3/2` curved Schwarzschild de Sitter geodetic precession with 24-root `D_4` 4th-order isotropy vs `Z^3`, and Tier C Yukawa/curvature boundary
 - `Vibe.FractionalChernAnyonsGamowAndSpectralRadius`: `nu = 1/3` torus magnetic translation algebra forcing 3-fold degeneracy and `6 pi` flux flow (`sigma_xy = 1/3`), exact `3 x 3` Laughlin modular `S`/`T` matrices and `2 pi / 3` anyon braiding, exact WKB Gamow `pi/2` integral and `D_4 < FCC-12 < Z^3` 3D anisotropy hierarchy, Collatz-Wielandt / Rayleigh-Ritz Perron-Frobenius spectral enclosure, and Tier C continuum/spectral boundary
 - `Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov`: `D_4` triangular-plaquette `LGT` gauge connection covariance and `lgtCost = n * ymNormCost` normalization bridge, two-way `OsrIsOSPositive <-> UpstreamNNKernel` equivalence and finite-arity Borchers reflection positivity, Knabe frustration-free spectral-gap bootstrap (`E >= (n/(n-1))(Delta_n - 1/n)`), `S^3` pure-YM `z_V(2 - sqrt 3) = 1` Hagedorn and free 1-loop `b_1loop = 0` marginality, and Tier C continuum/2-loop boundary
+- `Vibe.E8FrontierVoronoiRateDistortion`: Exact `E_8` `112 + 128 = 240` roots and `D_4 (+) D_4 subset E_8` embedding, `H_8` Walsh-Hadamard orthogonal energy conservation and `8x` spike flattening, exact 7B/8B bit-packed VRAM roofs (`< 2.5 GB` at 2.25 bpw), analytical `G(Z^8)/G(E_8) = 1080/929 > 1.1625` (`> 0.65 dB`) shaping gain, and Tier C hardware/perplexity boundary
+- `Vibe.D4ReversibleFDTDAndRTM`: Heterogeneous integer lifting-Verlet exact bijection `forall T` with `0` snapshots, 3D `D_4` 18-neighbor `(1/12)|k|^4` fourth-order isotropy vs cubic `Z^3` `3:1` anisotropy, staggered symplectic energy invariance under `lambda_max < 4`, zero-snapshot heterogeneous Reverse-Time Migration adjoint identity, and dissipative CPML Tier C boundary
+- `Vibe.HyperbolicQLDPCThresholdBounds`: Exact `GF(3)` SD6 circuit-level 1/2-qutrit depolarizing normalization (`9/8` marginal ratio) and `SUM_3` conjugation, `M_Z H_Z = 0` single-shot syndrome decoupling, matched-logical spacetime overhead advantage (`59.89x` native / `29.94x` 2-qubit-encoded for `M_Davis [[720, 176, 6]]_3`), Wilson CI + Hoeffding finite-sample bounds, and Tier C asymptotic threshold boundary
+- `Vibe.ChiralSU5D4AuditAndObstructions`: Coarsened-link admissibility cliff (`e <= 1/15360`) and `(511/512)^512 > 1/3` binomial correlation length, `stage(P, C)` Neumann invertibility (`<= 3/2`) and exact rank-collapse kernel vector at `P v = v, Q v = 0`, finite-`u` heat-kernel donor mirror-mode leakage and two-functional RP transfer `G_X >= -delta`, `D_4` vs `Z^4` Wilson doubler mass windows (`[2, 8/3]` vs `[2, 8]`), and Tier C chiral continuum boundary
+- `Vibe.D4SolitonLorentzAndTypicalityNoGo`: 4D `D_4` 24-neighbor `Z_3` Gauss-law commutation and waveguide-free confining barrier (`g_conf > 24 J_hop`), 24-neighbor `A_4` `Sym^2_0(R^4)` isotropy and `1/24` jitter contraction, `{3,4,3,4}` `>= 18^D` Chebyshev typicality concentration on `Z[zeta_9][1/6]` half-coins, Typicality-vs-Single-Shot No-Go (all-0/all-1 positive survival + unweighted counting `1/2 != 3/4` circularity), and Tier C semiclassical-GPU boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

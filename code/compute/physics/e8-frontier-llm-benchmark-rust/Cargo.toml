@@ -1,0 +1,13 @@
+[package]
+name = "e8-frontier-llm-benchmark-rust"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+half.workspace = true
+rayon.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

@@ -187,6 +187,60 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact analytical E_8 Voronoi second-moment shaping gain G(Z^8) / G(E_8) = 1080 / 929 > 1.1625
+        (> 0.65 dB) over scalar cubic quantization in R^8.
+      declaration: "Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_second_moment_vs_scalar_cubic_gain"
+      file: "code/proof/Vibe/E8FrontierVoronoiRateDistortion.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 1-step and all-time integer lifting-Verlet bijection for arbitrary spatially varying
+        heterogeneous media with zero stored wavefield snapshots.
+      declaration: "Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection"
+      file: "code/proof/Vibe/D4ReversibleFDTDAndRTM.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Single-shot GF(3) metacheck syndrome conservation M_Z (H_Z e + m) = M_Z m (mod 3)
+        decoupling measurement errors from arbitrary data errors.
+      declaration: "Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation"
+      file: "code/proof/Vibe/HyperbolicQLDPCThresholdBounds.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Neumann-series invertibility of stage(P, C) for ||P C - C P^*|| < 1 and exact zero-determinant
+        kernel vector collapse whenever a spectral crossing maps P v = v to Q v = 0.
+      declaration: "Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction"
+      file: "code/proof/Vibe/ChiralSU5D4AuditAndObstructions.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Typicality-vs-Single-Shot No-Go theorem proving strict positive survival of atypical all-0
+        and all-1 branches for every finite M and unweighted branch-counting circularity (1/2 != 3/4).
+      declaration: "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
+      file: "code/proof/Vibe/D4SolitonLorentzAndTypicalityNoGo.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -204,6 +258,11 @@ alignment:
     - "Vibe.SpectralTripleUniquenessAndRiccatiDirac"
     - "Vibe.FractionalChernAnyonsGamowAndSpectralRadius"
     - "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov"
+    - "Vibe.E8FrontierVoronoiRateDistortion"
+    - "Vibe.D4ReversibleFDTDAndRTM"
+    - "Vibe.HyperbolicQLDPCThresholdBounds"
+    - "Vibe.ChiralSU5D4AuditAndObstructions"
+    - "Vibe.D4SolitonLorentzAndTypicalityNoGo"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -260,4 +319,24 @@ alignment:
     - source: "Knabe Frustration-Free Spectral-Gap Bootstrap"
       lean: "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap"
       module: "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov"
+      status: "proved"
+    - source: "E_8 Voronoi Second-Moment Shaping Gain Over Z^8"
+      lean: "Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_second_moment_vs_scalar_cubic_gain"
+      module: "Vibe.E8FrontierVoronoiRateDistortion"
+      status: "proved"
+    - source: "Heterogeneous Integer Lifting-Verlet Zero-Snapshot Bijection"
+      lean: "Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection"
+      module: "Vibe.D4ReversibleFDTDAndRTM"
+      status: "proved"
+    - source: "Single-Shot GF(3) Metacheck Syndrome Conservation"
+      lean: "Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation"
+      module: "Vibe.HyperbolicQLDPCThresholdBounds"
+      status: "proved"
+    - source: "Chiral SU(5) stage(P, C) Invertibility and Rank-Collapse Obstruction"
+      lean: "Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction"
+      module: "Vibe.ChiralSU5D4AuditAndObstructions"
+      status: "proved"
+    - source: "Hyperbolic Typicality vs Single-Shot Measurement No-Go"
+      lean: "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
+      module: "Vibe.D4SolitonLorentzAndTypicalityNoGo"
       status: "proved"

@@ -30,7 +30,12 @@
     "Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_cabello_18ray_d4_kochen_specker_obstruction",
     "Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_chamseddine_connes_even_algebra_dim_classification",
     "Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_collatz_wielandt_perron_frobenius_enclosure",
-    "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap"
+    "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap",
+    "Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_second_moment_vs_scalar_cubic_gain",
+    "Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection",
+    "Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation",
+    "Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction",
+    "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
   ],
-  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,830-theorem transitive kernel AST freeze in code/proof/comparator.json."
+  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,855-theorem transitive kernel AST freeze in code/proof/comparator.json."
 }

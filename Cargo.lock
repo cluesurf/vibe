@@ -499,6 +499,22 @@ dependencies = [
 ]
 
 [[package]]
+name = "chiral-su5-d4-independent-audit-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "nalgebra",
+ "num-complex",
+ "rand",
+ "rand_chacha",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "circuit-qutrit-qldpc-rust"
 version = "0.1.0"
 dependencies = [
@@ -946,6 +962,21 @@ dependencies = [
 ]
 
 [[package]]
+name = "d4-gpu-soliton-lorentz-typicality-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "faer",
+ "num-complex",
+ "rand",
+ "rand_chacha",
+ "rayon",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "d4-gravity-gr-rust"
 version = "0.1.0"
 dependencies = [
@@ -1046,6 +1077,17 @@ dependencies = [
  "faer",
  "nalgebra",
  "num-complex",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "d4-reversible-fdtd-engine-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rayon",
  "serde",
  "serde_json",
 ]
@@ -1324,6 +1366,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "e8-frontier-llm-benchmark-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "half",
+ "rayon",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "e8-llm-quant-and-lwe-rust"
 version = "0.1.0"
 dependencies = [
@@ -1589,6 +1644,19 @@ version = "0.1.0"
 dependencies = [
  "base",
  "clap",
+ "serde_json",
+]
+
+[[package]]
+name = "ftq3434-qldpc-threshold-benchmark-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "rand",
+ "rand_chacha",
+ "rayon",
+ "serde",
  "serde_json",
 ]
 

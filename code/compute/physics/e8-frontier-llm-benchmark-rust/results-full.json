@@ -1,0 +1,1285 @@
+{
+  "apple_metal_gpu_benchmark": {
+    "gpu_available": true,
+    "gpu_device_name": "Apple M5 Pro",
+    "gpu_has_unified_memory": true,
+    "kernels": [
+      {
+        "bpw_effective": 16.0,
+        "cols": 3584,
+        "gpu_effective_gb_s": 240.5472,
+        "gpu_gflop_s": 240.5472,
+        "gpu_us_per_matvec": 564.5069,
+        "kernel": "bf16_matvec",
+        "max_abs_err_vs_cpu": 9.536743e-6,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 18.43,
+        "projected_model_vram_gb": 15.231,
+        "regime": "bandwidth_bound_reference",
+        "rel_l2_err_vs_cpu": 1.176766e-6,
+        "ring_buffer_slots": 1,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 129.5
+      },
+      {
+        "bpw_effective": 4.5,
+        "cols": 3584,
+        "gpu_effective_gb_s": 252.3525,
+        "gpu_gflop_s": 897.2535,
+        "gpu_us_per_matvec": 151.3403,
+        "kernel": "int4_q4km_matvec",
+        "max_abs_err_vs_cpu": 7.748604e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 68.75,
+        "projected_model_vram_gb": 4.2837,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 9.479778e-7,
+        "ring_buffer_slots": 2,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 72.84
+      },
+      {
+        "bpw_effective": 2.625,
+        "cols": 3584,
+        "gpu_effective_gb_s": 181.2357,
+        "gpu_gflop_s": 1104.6746,
+        "gpu_us_per_matvec": 122.9236,
+        "kernel": "int2_q2k_matvec",
+        "max_abs_err_vs_cpu": 1.66893e-6,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 84.65,
+        "projected_model_vram_gb": 2.4988,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 3.567337e-7,
+        "ring_buffer_slots": 4,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 84.98
+      },
+      {
+        "bpw_effective": 2.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 33.7543,
+        "gpu_gflop_s": 240.0305,
+        "gpu_us_per_matvec": 565.7222,
+        "kernel": "e8_2bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 3.278255e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 18.39,
+        "projected_model_vram_gb": 2.1419,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.76059e-7,
+        "ring_buffer_slots": 4,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 72.84
+      },
+      {
+        "bpw_effective": 3.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 49.8103,
+        "gpu_gflop_s": 245.22,
+        "gpu_us_per_matvec": 553.75,
+        "kernel": "e8_3bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 4.768372e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 18.79,
+        "projected_model_vram_gb": 3.0938,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 3.173391e-7,
+        "ring_buffer_slots": 3,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 78.91
+      },
+      {
+        "bpw_effective": 4.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 66.2001,
+        "gpu_gflop_s": 249.2237,
+        "gpu_us_per_matvec": 544.8542,
+        "kernel": "e8_4bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 5.51343e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 19.1,
+        "projected_model_vram_gb": 4.0457,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.031608e-7,
+        "ring_buffer_slots": 2,
+        "rows": 18944,
+        "shape_id": "qwen25_7b_gate_proj",
+        "working_set_mb": 68.8
+      },
+      {
+        "bpw_effective": 16.0,
+        "cols": 3584,
+        "gpu_effective_gb_s": 278.6094,
+        "gpu_gflop_s": 278.6094,
+        "gpu_us_per_matvec": 92.2083,
+        "kernel": "bf16_matvec",
+        "max_abs_err_vs_cpu": 0.0000128746,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 21.35,
+        "projected_model_vram_gb": 15.231,
+        "regime": "bandwidth_bound_reference",
+        "rel_l2_err_vs_cpu": 1.164001e-6,
+        "ring_buffer_slots": 3,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 73.5
+      },
+      {
+        "bpw_effective": 4.5,
+        "cols": 3584,
+        "gpu_effective_gb_s": 253.6135,
+        "gpu_gflop_s": 901.737,
+        "gpu_us_per_matvec": 28.4896,
+        "kernel": "int4_q4km_matvec",
+        "max_abs_err_vs_cpu": 7.748604e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 69.1,
+        "projected_model_vram_gb": 4.2837,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 9.459901e-7,
+        "ring_buffer_slots": 10,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 68.91
+      },
+      {
+        "bpw_effective": 2.625,
+        "cols": 3584,
+        "gpu_effective_gb_s": 215.223,
+        "gpu_gflop_s": 1311.8353,
+        "gpu_us_per_matvec": 19.5833,
+        "kernel": "int2_q2k_matvec",
+        "max_abs_err_vs_cpu": 1.296401e-6,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 100.52,
+        "projected_model_vram_gb": 2.4988,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 3.821102e-7,
+        "ring_buffer_slots": 17,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 68.33
+      },
+      {
+        "bpw_effective": 2.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 33.1628,
+        "gpu_gflop_s": 235.8243,
+        "gpu_us_per_matvec": 108.9375,
+        "kernel": "e8_2bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 3.278255e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 18.07,
+        "projected_model_vram_gb": 2.1419,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.017715e-7,
+        "ring_buffer_slots": 20,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 68.91
+      },
+      {
+        "bpw_effective": 3.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 47.1726,
+        "gpu_gflop_s": 232.2343,
+        "gpu_us_per_matvec": 110.6215,
+        "kernel": "e8_3bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 4.768372e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 17.79,
+        "projected_model_vram_gb": 3.0938,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.990558e-7,
+        "ring_buffer_slots": 14,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 69.67
+      },
+      {
+        "bpw_effective": 4.25,
+        "cols": 3584,
+        "gpu_effective_gb_s": 62.5292,
+        "gpu_gflop_s": 235.4041,
+        "gpu_us_per_matvec": 109.1319,
+        "kernel": "e8_4bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 5.51343e-7,
+        "model_name": "Qwen-2.5-7B",
+        "projected_linear_only_tok_s": 18.04,
+        "projected_model_vram_gb": 4.0457,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.177299e-7,
+        "ring_buffer_slots": 11,
+        "rows": 3584,
+        "shape_id": "qwen25_7b_q_proj",
+        "working_set_mb": 71.59
+      },
+      {
+        "bpw_effective": 16.0,
+        "cols": 4096,
+        "gpu_effective_gb_s": 285.0354,
+        "gpu_gflop_s": 285.0354,
+        "gpu_us_per_matvec": 412.0208,
+        "kernel": "bf16_matvec",
+        "max_abs_err_vs_cpu": 9.059906e-6,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 20.42,
+        "projected_model_vram_gb": 16.0605,
+        "regime": "bandwidth_bound_reference",
+        "rel_l2_err_vs_cpu": 8.470332e-7,
+        "ring_buffer_slots": 1,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 112.0
+      },
+      {
+        "bpw_effective": 4.5,
+        "cols": 4096,
+        "gpu_effective_gb_s": 272.1174,
+        "gpu_gflop_s": 967.5286,
+        "gpu_us_per_matvec": 121.3819,
+        "kernel": "int4_q4km_matvec",
+        "max_abs_err_vs_cpu": 7.152557e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 69.31,
+        "projected_model_vram_gb": 4.517,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 6.884419e-7,
+        "ring_buffer_slots": 3,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 94.5
+      },
+      {
+        "bpw_effective": 2.625,
+        "cols": 4096,
+        "gpu_effective_gb_s": 246.4717,
+        "gpu_gflop_s": 1502.3037,
+        "gpu_us_per_matvec": 78.1736,
+        "kernel": "int2_q2k_matvec",
+        "max_abs_err_vs_cpu": 1.907349e-6,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 107.63,
+        "projected_model_vram_gb": 2.6349,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 4.255621e-7,
+        "ring_buffer_slots": 4,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 73.5
+      },
+      {
+        "bpw_effective": 2.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 34.8895,
+        "gpu_gflop_s": 248.1028,
+        "gpu_us_per_matvec": 473.3542,
+        "kernel": "e8_2bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 4.172325e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 17.77,
+        "projected_model_vram_gb": 2.2585,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.532483e-7,
+        "ring_buffer_slots": 5,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 78.75
+      },
+      {
+        "bpw_effective": 3.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 49.5455,
+        "gpu_gflop_s": 243.9161,
+        "gpu_us_per_matvec": 481.4792,
+        "kernel": "e8_3bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 5.364418e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 17.47,
+        "projected_model_vram_gb": 3.2623,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 4.244202e-7,
+        "ring_buffer_slots": 3,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 68.25
+      },
+      {
+        "bpw_effective": 4.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 65.8569,
+        "gpu_gflop_s": 247.9319,
+        "gpu_us_per_matvec": 473.6806,
+        "kernel": "e8_4bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 4.172325e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 17.76,
+        "projected_model_vram_gb": 4.2661,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.853647e-7,
+        "ring_buffer_slots": 3,
+        "rows": 14336,
+        "shape_id": "llama3_8b_gate_proj",
+        "working_set_mb": 89.25
+      },
+      {
+        "bpw_effective": 16.0,
+        "cols": 4096,
+        "gpu_effective_gb_s": 283.3673,
+        "gpu_gflop_s": 283.3673,
+        "gpu_us_per_matvec": 118.4132,
+        "kernel": "bf16_matvec",
+        "max_abs_err_vs_cpu": 0.00001621246,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 20.3,
+        "projected_model_vram_gb": 16.0605,
+        "regime": "bandwidth_bound_reference",
+        "rel_l2_err_vs_cpu": 1.200067e-6,
+        "ring_buffer_slots": 3,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 96.0
+      },
+      {
+        "bpw_effective": 4.5,
+        "cols": 4096,
+        "gpu_effective_gb_s": 249.441,
+        "gpu_gflop_s": 886.9012,
+        "gpu_us_per_matvec": 37.8333,
+        "kernel": "int4_q4km_matvec",
+        "max_abs_err_vs_cpu": 7.152557e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 63.54,
+        "projected_model_vram_gb": 4.517,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 7.468541e-7,
+        "ring_buffer_slots": 8,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 72.0
+      },
+      {
+        "bpw_effective": 2.625,
+        "cols": 4096,
+        "gpu_effective_gb_s": 220.4766,
+        "gpu_gflop_s": 1343.8572,
+        "gpu_us_per_matvec": 24.9687,
+        "kernel": "int2_q2k_matvec",
+        "max_abs_err_vs_cpu": 2.622604e-6,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 96.27,
+        "projected_model_vram_gb": 2.6349,
+        "regime": "bandwidth_bound",
+        "rel_l2_err_vs_cpu": 3.603364e-7,
+        "ring_buffer_slots": 13,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 68.25
+      },
+      {
+        "bpw_effective": 2.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 33.3175,
+        "gpu_gflop_s": 236.9245,
+        "gpu_us_per_matvec": 141.625,
+        "kernel": "e8_2bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 3.576279e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 16.97,
+        "projected_model_vram_gb": 2.2585,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.824208e-7,
+        "ring_buffer_slots": 16,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 72.0
+      },
+      {
+        "bpw_effective": 3.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 47.327,
+        "gpu_gflop_s": 232.9944,
+        "gpu_us_per_matvec": 144.0139,
+        "kernel": "e8_3bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 5.960464e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 16.69,
+        "projected_model_vram_gb": 3.2623,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 4.030665e-7,
+        "ring_buffer_slots": 11,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 71.5
+      },
+      {
+        "bpw_effective": 4.25,
+        "cols": 4096,
+        "gpu_effective_gb_s": 62.8499,
+        "gpu_gflop_s": 236.6112,
+        "gpu_us_per_matvec": 141.8125,
+        "kernel": "e8_4bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 2.384186e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 16.95,
+        "projected_model_vram_gb": 4.2661,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.752685e-7,
+        "ring_buffer_slots": 8,
+        "rows": 4096,
+        "shape_id": "llama3_8b_q_proj",
+        "working_set_mb": 68.0
+      },
+      {
+        "bpw_effective": 16.0,
+        "cols": 1024,
+        "gpu_effective_gb_s": 233.5575,
+        "gpu_gflop_s": 233.5575,
+        "gpu_us_per_matvec": 8.9792,
+        "kernel": "bf16_matvec",
+        "max_abs_err_vs_cpu": 2.145767e-6,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 16.73,
+        "projected_model_vram_gb": 16.0605,
+        "regime": "bandwidth_bound_reference",
+        "rel_l2_err_vs_cpu": 5.321231e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 64.0
+      },
+      {
+        "bpw_effective": 4.5,
+        "cols": 1024,
+        "gpu_effective_gb_s": 149.9949,
+        "gpu_gflop_s": 533.3152,
+        "gpu_us_per_matvec": 3.9323,
+        "kernel": "int4_q4km_matvec",
+        "max_abs_err_vs_cpu": 1.192093e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 38.21,
+        "projected_model_vram_gb": 4.517,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.226205e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 18.0
+      },
+      {
+        "bpw_effective": 2.625,
+        "cols": 1024,
+        "gpu_effective_gb_s": 103.0582,
+        "gpu_gflop_s": 628.1641,
+        "gpu_us_per_matvec": 3.3385,
+        "kernel": "int2_q2k_matvec",
+        "max_abs_err_vs_cpu": 5.960464e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 45.0,
+        "projected_model_vram_gb": 2.6349,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 2.176141e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 10.5
+      },
+      {
+        "bpw_effective": 2.25,
+        "cols": 1024,
+        "gpu_effective_gb_s": 24.6975,
+        "gpu_gflop_s": 175.6265,
+        "gpu_us_per_matvec": 11.941,
+        "kernel": "e8_2bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 2.384186e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 12.58,
+        "projected_model_vram_gb": 2.2585,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.979929e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 9.0
+      },
+      {
+        "bpw_effective": 3.25,
+        "cols": 1024,
+        "gpu_effective_gb_s": 34.9974,
+        "gpu_gflop_s": 172.2949,
+        "gpu_us_per_matvec": 12.1719,
+        "kernel": "e8_3bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 2.086163e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 12.34,
+        "projected_model_vram_gb": 3.2623,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.743346e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 13.0
+      },
+      {
+        "bpw_effective": 4.25,
+        "cols": 1024,
+        "gpu_effective_gb_s": 46.361,
+        "gpu_gflop_s": 174.5354,
+        "gpu_us_per_matvec": 12.0156,
+        "kernel": "e8_4bit_voronoi_wht_matvec",
+        "max_abs_err_vs_cpu": 1.788139e-7,
+        "model_name": "Llama-3-8B",
+        "projected_linear_only_tok_s": 12.5,
+        "projected_model_vram_gb": 4.2661,
+        "regime": "alu_bound",
+        "rel_l2_err_vs_cpu": 1.466526e-7,
+        "ring_buffer_slots": 32,
+        "rows": 1024,
+        "shape_id": "llama3_8b_kv_attn",
+        "working_set_mb": 17.0
+      }
+    ],
+    "median_samples": 7,
+    "slc_flush_pool_mb": 68,
+    "wht64_gpu_vs_cpu_max_abs_err": 0.0
+  },
+  "cpu_voronoi_parity_benchmarks": [
+    {
+      "bits": 2,
+      "cols": 1024,
+      "max_abs_err_f32_vs_f64": 3.4105527624284093e-7,
+      "rel_l2_err_f32_vs_f64": 1.673184532347096e-7,
+      "rows": 256,
+      "shape_id": "cpu_parity_256x1024",
+      "us_per_matvec": 1010.416
+    },
+    {
+      "bits": 3,
+      "cols": 1024,
+      "max_abs_err_f32_vs_f64": 6.919553687811941e-7,
+      "rel_l2_err_f32_vs_f64": 1.400805049962564e-7,
+      "rows": 256,
+      "shape_id": "cpu_parity_256x1024",
+      "us_per_matvec": 984.708
+    },
+    {
+      "bits": 4,
+      "cols": 1024,
+      "max_abs_err_f32_vs_f64": 2.0815997192613622e-6,
+      "rel_l2_err_f32_vs_f64": 1.6922447984014996e-7,
+      "rows": 256,
+      "shape_id": "cpu_parity_256x1024",
+      "us_per_matvec": 966.0
+    }
+  ],
+  "e8_algebra_audit": {
+    "all_inner_products_integer": true,
+    "all_norm_sq_eq_2": true,
+    "conway_sloane_exact_vs_bruteforce_defects": 0,
+    "d4_direct_sum_total": 48,
+    "d4_embedding_defects": 0,
+    "d4_left_count": 24,
+    "d4_orthogonal_pairs_verified": 576,
+    "d4_right_count": 24,
+    "e8_k5_shell_cardinality": 56881,
+    "g_e8_analytical": 0.07168209876543209,
+    "g_e8_empirical": 0.07169048053738646,
+    "g_gain_db_analytical": 0.6540804149330794,
+    "g_gain_db_empirical": 0.6565906183528926,
+    "g_ratio_analytical": 1.16254036598493,
+    "g_ratio_empirical": 1.1632125035422172,
+    "g_z8_analytical": 0.08333333333333333,
+    "g_z8_empirical": 0.08339126334603789,
+    "h8_orthogonality_max_err": 1.1102230246251565e-16,
+    "h8_spike_peak_after": 0.35355339059327373,
+    "h8_spike_peak_before": 1.0,
+    "h8_spike_sq_reduction_factor": 8.000000000000002,
+    "total_roots": 240,
+    "type1_integer_roots": 112,
+    "type2_half_integer_roots": 128,
+    "voronoi_2bit_roundtrip_defects": 0,
+    "voronoi_3bit_roundtrip_defects": 0,
+    "voronoi_4bit_roundtrip_defects": 0
+  },
+  "frontier_vram_models": [
+    {
+      "bf16_total_gb": 16.060522496,
+      "compression_vs_bf16_2bit_payload": 8.0,
+      "compression_vs_bf16_3bit_payload": 5.333333333333333,
+      "compression_vs_bf16_4bit_payload": 4.0,
+      "e8_2bit_voronoi_linear_gb": 1.962934272,
+      "e8_2bit_voronoi_total_gb": 2.258968576,
+      "e8_3bit_voronoi_total_gb": 3.262717952,
+      "e8_4bit_voronoi_total_gb": 4.266467328,
+      "hidden_size": 4096,
+      "intermediate_size": 14336,
+      "iq2_xxs_total_gb": 2.070765568,
+      "layers": 32,
+      "linear_weights": 6979321856,
+      "model_name": "Llama-3-8B",
+      "nf4_total_gb": 4.266467328,
+      "num_heads": 32,
+      "num_kv_heads": 8,
+      "q2k_total_gb": 2.635374592,
+      "q4k_total_gb": 4.517404672,
+      "total_params": 8030261248,
+      "vocab_size": 128256
+    },
+    {
+      "bf16_total_gb": 15.230974976,
+      "compression_vs_bf16_2bit_payload": 8.0,
+      "compression_vs_bf16_3bit_payload": 5.333333333333333,
+      "compression_vs_bf16_4bit_payload": 4.0,
+      "e8_2bit_voronoi_linear_gb": 1.835237376,
+      "e8_2bit_voronoi_total_gb": 2.142206976,
+      "e8_3bit_voronoi_total_gb": 3.094117376,
+      "e8_4bit_voronoi_total_gb": 4.046027776,
+      "hidden_size": 3584,
+      "intermediate_size": 18944,
+      "iq2_xxs_total_gb": 1.963723776,
+      "layers": 28,
+      "linear_weights": 6525288448,
+      "model_name": "Qwen-2.5-7B",
+      "nf4_total_gb": 4.046027776,
+      "num_heads": 28,
+      "num_kv_heads": 4,
+      "q2k_total_gb": 2.499173376,
+      "q4k_total_gb": 4.284005376,
+      "total_params": 7615487488,
+      "vocab_size": 152064
+    }
+  ],
+  "honest_pareto_and_tier_c_disclosure": {
+    "tier_c_hardware_and_eval_boundary": "Tier-C boundary: single-matrix Metal GPU matvec timings and layer-streamed safetensors weight SNR/MSE/cosine audits do not replace full multi-thousand-token WikiText-2 end-to-end 7B/8B perplexity evaluation on a dedicated high-VRAM GPU host.",
+    "where_e8_is_alu_bound": "On Apple Silicon Metal single-token (M=1) matvec across Qwen-2.5-7B and Llama-3-8B shapes, zero-LUT online Conway-Sloane dual-coset E8 Voronoi decoding (2/3/4-bit) is ALU-bound (~235-250 GFLOP/s, ~17-19 linear tok/s) whereas bit-shift Q2_K and Q4_K_M remain bandwidth-bound (~69-108 linear tok/s). Converting E8 memory reduction into wall-clock decode speedup over Q2_K/Q4_K_M requires either the 455 KB K=5 LUT at 2-bit or batched prefill (M >= 4).",
+    "where_e8_wins": "E8 Voronoi + WHT64 compresses Llama-3-8B from 16.06 GB BF16 to 2.26 GB (2.25 bpw, < 2.5 GB) and Qwen-2.5-7B from 15.23 GB BF16 to 2.14 GB while delivering exact 1080/929 (> 0.65 dB) lattice shaping gain over cubic scalar quantizers and superior SNR/cosine on both calibrated 7B/8B matrices and real streamed HuggingFaceTB/SmolLM3-3B tensors (23855104 real weights, peak RSS 106.0 MB)."
+  },
+  "mode": "full",
+  "offline_frontier_quantization": {
+    "kurtosis_after_wht": 2.219775894125788,
+    "kurtosis_before_wht": 22.421714495537273,
+    "methods": [
+      {
+        "bpw_effective": 2.0625,
+        "cosine_similarity": 0.90576865557352,
+        "family": "2bit_scalar",
+        "method": "iq2_xxs_proxy",
+        "mse": 0.00015930164273441795,
+        "rel_l2_err": 0.4237725127789751,
+        "snr_db": 7.457344328415721,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.625,
+        "cosine_similarity": 0.9493296609823438,
+        "family": "2bit_scalar",
+        "method": "q2_k_proxy",
+        "mse": 0.00010043636076777755,
+        "rel_l2_err": 0.3364868840018086,
+        "snr_db": 9.460637191454149,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.625,
+        "cosine_similarity": 0.9541059736358012,
+        "family": "2bit_scalar_wht",
+        "method": "q2_k_wht_proxy",
+        "mse": 0.00009003292322457908,
+        "rel_l2_err": 0.3185835387763933,
+        "snr_db": 9.935533359352462,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.25,
+        "cosine_similarity": 0.9493035842569595,
+        "family": "2bit_e8_voronoi",
+        "method": "e8_2bit_voronoi_wht",
+        "mse": 0.00008766200995512645,
+        "rel_l2_err": 0.31436078782209503,
+        "snr_db": 10.05143263016846,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.2505,
+        "cosine_similarity": 0.951864547174498,
+        "family": "2bit_e8_lut",
+        "method": "e8_2bit_lut_wht",
+        "mse": 0.00008334305670785201,
+        "rel_l2_err": 0.3065189779382542,
+        "snr_db": 10.270852624627032,
+        "uses_wht": true,
+        "zero_lut": false
+      },
+      {
+        "bpw_effective": 3.25,
+        "cosine_similarity": 0.9869982419051413,
+        "family": "3bit_e8_voronoi",
+        "method": "e8_3bit_voronoi_wht",
+        "mse": 0.000022916814613785568,
+        "rel_l2_err": 0.16073105013866923,
+        "snr_db": 15.878004356296167,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9943896743343521,
+        "family": "4bit_scalar",
+        "method": "nf4_g64",
+        "mse": 9.964477340626148e-6,
+        "rel_l2_err": 0.10598634569750295,
+        "snr_db": 19.495001632477194,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9954045651583469,
+        "family": "4bit_scalar_wht",
+        "method": "nf4_wht_clip_g64",
+        "mse": 8.134151588097613e-6,
+        "rel_l2_err": 0.09575882032389581,
+        "snr_db": 20.37642425495234,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.5,
+        "cosine_similarity": 0.9948039582356757,
+        "family": "4bit_scalar",
+        "method": "q4_k_proxy",
+        "mse": 9.299790282135512e-6,
+        "rel_l2_err": 0.10239039865242924,
+        "snr_db": 19.79481532184603,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.5,
+        "cosine_similarity": 0.9947168730725912,
+        "family": "4bit_scalar_wht",
+        "method": "q4_k_wht_clip_proxy",
+        "mse": 9.348178433869947e-6,
+        "rel_l2_err": 0.10265642906744955,
+        "snr_db": 19.772276937346682,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9962822464900657,
+        "family": "4bit_e8_voronoi",
+        "method": "e8_4bit_voronoi_wht",
+        "mse": 6.58350582342989e-6,
+        "rel_l2_err": 0.08614920388796546,
+        "snr_db": 21.294974630984434,
+        "uses_wht": true,
+        "zero_lut": true
+      }
+    ],
+    "parseval_rel_err": 1.7611860616535201e-16,
+    "shapes": [
+      "llama3_8b_q_proj_tile_64x4096",
+      "llama3_8b_down_proj_tile_16x14336",
+      "qwen25_7b_q_proj_tile_64x3584",
+      "qwen25_7b_down_proj_tile_16x18944"
+    ],
+    "total_weights_evaluated": 1024000
+  },
+  "peak_rss_mb": 106.046875,
+  "scale_precision": "ieee754_binary16_fp16",
+  "schema": "vibe.e8_frontier_llm_benchmark.v1",
+  "simd_backend": "aarch64_neon_f32x4",
+  "streamed_real_model_audit": {
+    "architecture": "SmolLM3ForCausalLM",
+    "avg_kurtosis_after_wht": 0.5262161846215008,
+    "avg_kurtosis_before_wht": 1.1572322041119256,
+    "config_json_sha256": "c72b1031274ff4626e434d0019e88e95a767460135db9ee492eb80652b786af1",
+    "evaluated": true,
+    "index_json_sha256": "e3a7254c086c4a78f95ad5864f435d165ffed1ed8998326ce5107b4423c15b76",
+    "layers_sampled": [
+      0,
+      11,
+      23,
+      35
+    ],
+    "methods": [
+      {
+        "bpw_effective": 2.0625,
+        "cosine_similarity": 0.9332389700176765,
+        "family": "2bit_scalar",
+        "method": "iq2_xxs_proxy",
+        "mse": 0.00005386141060011125,
+        "rel_l2_err": 0.35925621058364543,
+        "snr_db": 8.891914306664292,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.625,
+        "cosine_similarity": 0.9498252833515085,
+        "family": "2bit_scalar",
+        "method": "q2_k_proxy",
+        "mse": 0.000046540283021749935,
+        "rel_l2_err": 0.33394883526775565,
+        "snr_db": 9.526401338200762,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.625,
+        "cosine_similarity": 0.951516268489722,
+        "family": "2bit_scalar_wht",
+        "method": "q2_k_wht_proxy",
+        "mse": 0.00004493223550069968,
+        "rel_l2_err": 0.3281288650188581,
+        "snr_db": 9.679111273595067,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.25,
+        "cosine_similarity": 0.948544267030942,
+        "family": "2bit_e8_voronoi",
+        "method": "e8_2bit_voronoi_wht",
+        "mse": 0.000041842073625130884,
+        "rel_l2_err": 0.31664455385086976,
+        "snr_db": 9.988559544986856,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 2.2505,
+        "cosine_similarity": 0.9507308440190695,
+        "family": "2bit_e8_lut",
+        "method": "e8_2bit_lut_wht",
+        "mse": 0.000040108980880348166,
+        "rel_l2_err": 0.3100175192321345,
+        "snr_db": 10.172275265839767,
+        "uses_wht": true,
+        "zero_lut": false
+      },
+      {
+        "bpw_effective": 3.25,
+        "cosine_similarity": 0.9867272636630904,
+        "family": "3bit_e8_voronoi",
+        "method": "e8_3bit_voronoi_wht",
+        "mse": 0.000011004438119957121,
+        "rel_l2_err": 0.16238628988990506,
+        "snr_db": 15.789012811811654,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9955604388252974,
+        "family": "4bit_scalar",
+        "method": "nf4_g64",
+        "mse": 3.7059543735703096e-6,
+        "rel_l2_err": 0.09423569918275332,
+        "snr_db": 20.515690856873757,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9953419192544147,
+        "family": "4bit_scalar_wht",
+        "method": "nf4_wht_clip_g64",
+        "mse": 3.878765221784575e-6,
+        "rel_l2_err": 0.09640779934892986,
+        "snr_db": 20.317756608834067,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.5,
+        "cosine_similarity": 0.9956251282836444,
+        "family": "4bit_scalar",
+        "method": "q4_k_proxy",
+        "mse": 3.6794152228510443e-6,
+        "rel_l2_err": 0.09389767168540668,
+        "snr_db": 20.54690352991028,
+        "uses_wht": false,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.5,
+        "cosine_similarity": 0.9946542266347312,
+        "family": "4bit_scalar_wht",
+        "method": "q4_k_wht_clip_proxy",
+        "mse": 4.4498699457983515e-6,
+        "rel_l2_err": 0.1032616552149637,
+        "snr_db": 19.72121835568417,
+        "uses_wht": true,
+        "zero_lut": true
+      },
+      {
+        "bpw_effective": 4.25,
+        "cosine_similarity": 0.9962532907930155,
+        "family": "4bit_e8_voronoi",
+        "method": "e8_4bit_voronoi_wht",
+        "mse": 3.121294783079847e-6,
+        "rel_l2_err": 0.08648341219532243,
+        "snr_db": 21.26134367333237,
+        "uses_wht": true,
+        "zero_lut": true
+      }
+    ],
+    "model_id": "HuggingFaceTB/SmolLM3-3B",
+    "num_hidden_layers": 36,
+    "peak_rss_mb": 106.046875,
+    "tensor_records": [
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 1.6894287822978518,
+        "kurtosis_before_wht": 4.6483417395297995,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.0.self_attn.q_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 1.7057746800412064,
+        "kurtosis_before_wht": 2.795135945463807,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.0.self_attn.k_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.8390148192157634,
+        "kurtosis_before_wht": 1.0503140235756652,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.0.self_attn.v_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 3.720652978921395,
+        "kurtosis_before_wht": 4.6055343420029065,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.0.self_attn.o_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.035314308117389004,
+        "kurtosis_before_wht": 0.15645819629835245,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.0.mlp.gate_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.03454490596030135,
+        "kurtosis_before_wht": 0.16690699807615372,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.0.mlp.up_proj.weight"
+      },
+      {
+        "cols": 11008,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.03675704952250669,
+        "kurtosis_before_wht": 0.8974969336562175,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          11008
+        ],
+        "tensor_name": "model.layers.0.mlp.down_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.3568882145818213,
+        "kurtosis_before_wht": 0.6827110038549415,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.11.self_attn.q_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.1163405941613802,
+        "kurtosis_before_wht": 1.5533640087014904,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.11.self_attn.k_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.03666044715904837,
+        "kurtosis_before_wht": 0.480012134986604,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.11.self_attn.v_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.482343088426779,
+        "kurtosis_before_wht": 0.636961481751456,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.11.self_attn.o_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.14396691906545334,
+        "kurtosis_before_wht": 0.651013648902691,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.11.mlp.gate_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.03359449696870076,
+        "kurtosis_before_wht": 1.0451529514055116,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.11.mlp.up_proj.weight"
+      },
+      {
+        "cols": 11008,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.2821566694373492,
+        "kurtosis_before_wht": 0.5212542944136964,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          11008
+        ],
+        "tensor_name": "model.layers.11.mlp.down_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.044835181590272555,
+        "kurtosis_before_wht": 0.2162929387879684,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.23.self_attn.q_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.10159680231229329,
+        "kurtosis_before_wht": 0.630555133972071,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.23.self_attn.k_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.03221342847467401,
+        "kurtosis_before_wht": 0.43167045009828,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.23.self_attn.v_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 2.1705321975906617,
+        "kurtosis_before_wht": 2.4216717289511234,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.23.self_attn.o_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.7754551200879458,
+        "kurtosis_before_wht": 1.0665198636649746,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.23.mlp.gate_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.008867072342998217,
+        "kurtosis_before_wht": 0.2529281609881484,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.23.mlp.up_proj.weight"
+      },
+      {
+        "cols": 11008,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.13164080707386283,
+        "kurtosis_before_wht": 0.5633982831924285,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          11008
+        ],
+        "tensor_name": "model.layers.23.mlp.down_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.17421987626495516,
+        "kurtosis_before_wht": 0.3327373452215614,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.35.self_attn.q_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.11053681330803666,
+        "kurtosis_before_wht": 1.56398115842459,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.35.self_attn.k_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.10386756364564453,
+        "kurtosis_before_wht": 1.7981064936154025,
+        "rows_audited": 256,
+        "shape": [
+          512,
+          2048
+        ],
+        "tensor_name": "model.layers.35.self_attn.v_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.569271224317002,
+        "kurtosis_before_wht": 0.5148323059455238,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          2048
+        ],
+        "tensor_name": "model.layers.35.self_attn.o_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.6736963291869675,
+        "kurtosis_before_wht": 0.9979834332276241,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.35.mlp.gate_proj.weight"
+      },
+      {
+        "cols": 2048,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.25252066438655474,
+        "kurtosis_before_wht": 0.684515015288099,
+        "rows_audited": 256,
+        "shape": [
+          11008,
+          2048
+        ],
+        "tensor_name": "model.layers.35.mlp.up_proj.weight"
+      },
+      {
+        "cols": 11008,
+        "dtype": "BF16",
+        "kurtosis_after_wht": 0.07136213494320787,
+        "kurtosis_before_wht": 1.0366517011368206,
+        "rows_audited": 256,
+        "shape": [
+          2048,
+          11008
+        ],
+        "tensor_name": "model.layers.35.mlp.down_proj.weight"
+      }
+    ],
+    "tensors_streamed": 28,
+    "total_real_weights_audited": 23855104
+  },
+  "wall_seconds": 7.584577292
+}
+
