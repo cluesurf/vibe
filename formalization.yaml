@@ -369,7 +369,7 @@ alignment:
       lean: "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_universal_turning_coin_leakage_bound"
       module: "Vibe.CuspSurfaceResolventAndLorentzCone"
       status: "proved"
-    - source: "End-to-End D_4 Haar-Measure-to-Dobrushin Mass-Gap Provenance Chain"
+    - source: "Compositional Fin-5 D_4 B_17/S_13 Incidence-to-Dobrushin Contraction Chain (Imported Outward-Rounded Envelopes)"
       lean: "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_measure_to_matrix_dobrushin_gap_chain"
       module: "Vibe.D4YangMillsMeasureToGapProvenance"
       status: "proved"

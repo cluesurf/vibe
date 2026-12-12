@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1855,
+  "theoremCount": 1865,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 13022,
+  "definitionCount": 13109,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -2703,6 +2703,31 @@
     "Vibe.cuspLateralLinks.match_1": "9d1d5ed48abfe849aeacea14577dced6",
     "Vibe.cuspLayerFacets": "0b00426a01f8c15a53f1371498af4137",
     "Vibe.cuspShell": "c0e50ddfdcf2be42be332b193108a54f",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.altGeodesicWord": "35cb1b232d0b6ad0bc26089bcb420181",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.altGeodesicWord._f": "cb78a3c7c88e4e7a51e6ed7802720bdf",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.altGeodesicWord.match_1": "3aeb5e13510184ddb1b399fc636cd0ae",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.avgCuspStay": "4ad2aedf42ed541a360898c9685d46d3",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.cuspFacetCount": "06784d6eb34fb7fcbda217ec48673709",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.cuspJSet": "fd8c647ccac6b8d5268564c3cfbcacfa",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.d4Root": "4678d70956d5dbbaaa18177768944d2b",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.d4Root.match_1": "243ce2c1cef53c01803f853ad979cdce",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.dot4": "1c9fd92ac61f493375eff05b964744ac",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.dualCusp": "a9fc7ea562e0b7b1ea2cf7ff31393a36",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.facetHitsCusp": "736142464730f131d0dc86181d2f036e",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.frontCeiling3n": "767d12f8533a41e11cd73a35a2e5200a",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.inCuspJ": "15b3b8d9c68d0a0db11d477a33894f72",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeOne": "625d4ed2958fcf1bbf8b01e7734492b8",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeQuarter": "42bec9f75a6c4ad0be0a2de4a71968b1",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.IsSymPosDef": "c9b7742a148ff002628855510309ad87",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot": "84781580a64f880bdeeaaefd25216b94",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.pairProb3n": "832b02941fcb76a0bde350993771fd51",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.reduceStep": "20317376eb0275a822e43bf57a5a1215",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.reduceStep.match_1": "c667533a74af907674e578ae585c5403",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.reduceWord": "74b848dd9b8c2d08892c7066251355dd",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.reduceWord._f": "62a6b5bcbbb3dbaa8d84ad91a23b9383",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.retractJ": "3dfb9d56306b15f73c37ad520bb06df8",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.sharedCuspCount": "e93de429653f2e37449abe3b069f170c",
+    "Vibe.CuspSurfaceResolventAndLorentzCone.transferPairLine": "52d56d1866745debe3856ea6909e4480",
     "Vibe.cuspVertex": "64f8bcf1d765f98f71ed5ea5795ca0e8",
     "Vibe.cuspWarpedColumn": "eea12b2e01df68649eeee91f41d54a81",
     "Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0": "362cb8f28c1fce5ac2c6d150e873a525",
@@ -3540,6 +3565,68 @@
     "Vibe.D4YangMillsMassGapAnd24CellGauge.dymZ9BeatC1": "0febed857eb0025bd9aecca7e0c000e0",
     "Vibe.D4YangMillsMassGapAnd24CellGauge.dymZ9BeatC2": "062b862ee0bc68a358155eb52990b70c",
     "Vibe.D4YangMillsMassGapAnd24CellGauge.dymZeta9": "8a5b62b51281cd30788692ea9bb05a99",
+    "Vibe.D4YangMillsMeasureToGapProvenance.blockBoundaryTotal": "70207f9d83fd9fdb484aa413b7fad382",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BlockKind": "c4537f4fccded070640cc946eb6dab8f",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BlockKind.casesOn": "178a822ac0750dd7d6a269e26b55e686",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BlockKind.ctorIdx": "88e3adb6506cc53cda668dfe2a0dde3b",
+    "Vibe.D4YangMillsMeasureToGapProvenance.blockRowSum": "303f62744bc45ddb462898535c344c2a",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BoundaryCouplingClass": "5d15422a8ad8ddf6c3cac17cc244fabb",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BoundaryCouplingClass.dst": "051ac7dc833acda8bb4cab0ac847c297",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BoundaryCouplingClass.isDirectHub": "996b669e58090cb4dc63fc33907384ab",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BoundaryCouplingClass.multiplicity": "4eacf5e3ba747da9f2692ef4a7271048",
+    "Vibe.D4YangMillsMeasureToGapProvenance.BoundaryCouplingClass.src": "42ad7ed7bb15e39256bb669a75a790f5",
+    "Vibe.D4YangMillsMeasureToGapProvenance.boxReflectAxis0": "5e52ef06460d3661c8bce745e4cbb040",
+    "Vibe.D4YangMillsMeasureToGapProvenance.classOscBound": "ba601445ef39c9b909de9a0f2c4b9230",
+    "Vibe.D4YangMillsMeasureToGapProvenance.classOscBound.match_1": "56dfa7780d9e10bb13ae8dab624563ce",
+    "Vibe.D4YangMillsMeasureToGapProvenance.d4BoundaryClass": "f0741ecd5319e9dbd00b6bad996cb35e",
+    "Vibe.D4YangMillsMeasureToGapProvenance.d4BoundaryClass.match_1": "7f75cf6739d509b6d9d9ddaf170c03e9",
+    "Vibe.D4YangMillsMeasureToGapProvenance.d4Parity": "3f39a1919fd3ed805482ba772c10f7d3",
+    "Vibe.D4YangMillsMeasureToGapProvenance.d4RootSupportCount": "c7a616b0e181a8dee298aeefdd2439fd",
+    "Vibe.D4YangMillsMeasureToGapProvenance.dropOneCoupling": "7985d8e4c385899088b1fe1ad03a463f",
+    "Vibe.D4YangMillsMeasureToGapProvenance.freeD4HwSq": "74164631a33debcad18469a86d8b7051",
+    "Vibe.D4YangMillsMeasureToGapProvenance.freeZ4HwSq": "f525cb5a1358f6f0ef1bcc3a7a78951b",
+    "Vibe.D4YangMillsMeasureToGapProvenance.incidenceEntry": "770ec9f0e7c1e70b541e4c224422d78e",
+    "Vibe.D4YangMillsMeasureToGapProvenance.instDecidableEqBlockKind": "1caa8e318c8f8e66f5abbcacba81d6f5",
+    "Vibe.D4YangMillsMeasureToGapProvenance.massGapLower": "969c6c003cedfb3f57e0a74d6a3d996e",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2Le": "d07a56f9d5037b42209cb64806789d09",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2Mul": "86842f99f29e8f353a1f05f2f394d008",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2One": "04a38c48de0468481b2ffe2af09c2377",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2Pow": "7bc5dc42de6c3eef1a7cfae6a7d43e4a",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2Pow._f": "21455249f16b3d90a420f019bedf0ffb",
+    "Vibe.D4YangMillsMeasureToGapProvenance.mat2Pow.match_1": "bc50384a2d54d99d4ee80ba578b786c0",
+    "Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q": "2ab0676d46ad6b20ca72bd8e1e135861",
+    "Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q.a00": "c23b12f431cd503fd581029152020312",
+    "Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q.a01": "827e6925ee6cded7839999d75f7f4cd6",
+    "Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q.a10": "5ea5daba37f4bc10fe504167d627e28b",
+    "Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q.a11": "6be23e818c7a00a85c72cebbdf097097",
+    "Vibe.D4YangMillsMeasureToGapProvenance.matrixFromIncidence": "b28cd3203bf8acd707e5ddc2b346d3c6",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation": "948a5117576c466f83211d737ef13416",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation.d00S13": "41a08810b9570620bde41595f36dc717",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation.d0aB17": "e4b67220de6ff4371075c89f9f99d846",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation.d0aS13": "1695cee2ff21d134232104ae8ef40e07",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation.matHi": "6fc6214258cd5179adc9b623173290f4",
+    "Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation.trueMatrix": "57e0c6078536e68f11911c0869d83d16",
+    "Vibe.D4YangMillsMeasureToGapProvenance.smHyperchargeY": "695a07bb577bac66a8b6ff228d912cb9",
+    "Vibe.D4YangMillsMeasureToGapProvenance.soundBoundaryEnumeration": "e1f7c14b448628fa579c4740468c25f5",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su2Beta0346Osc": "8cf8a299f9dbeab326be1a39027f4ce2",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su2Beta0347FailMat": "1c8bae12cdc762587c929e0ea3b0d893",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su2CubedFactorDoublets": "7db4324fbbd0275facfe7f02d0171c32",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su2CubedTrifundamentalCount": "07b0e36e8f177ab5fc23163d06352e9c",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su3Beta0635Osc": "6e2e6661cf8f621612af4dcfd18ed915",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su3Beta0636FailMat": "732fa37b6692f09c5489ed048f815a73",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su5ChiralTracePow": "148423fb0dc3d7f09238e3ada168b947",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su5Degree5Witness": "cee8c186ace0e61092b7743bac694bd3",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su5Rep10TracePow": "69fa2023c7faa8f9a6b0510fdc363b08",
+    "Vibe.D4YangMillsMeasureToGapProvenance.su5Rep5BarTracePow": "a8210aa3fa910edc8d103bb84fc9ea3b",
+    "Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount": "86dc037aff308990761dc44c97e0fa23",
+    "Vibe.D4YangMillsMeasureToGapProvenance.u1TorusBlindSpotCharge": "e1c301f90cdaa533dad451cff5b5c52e",
+    "Vibe.D4YangMillsMeasureToGapProvenance.wb4ReflectAxis": "81d024f51119702079188c62c0416147",
+    "Vibe.D4YangMillsMeasureToGapProvenance.wd4ReflectDiagMinus": "c30c19974ac655f09f6c6c619cf8a51b",
+    "Vibe.D4YangMillsMeasureToGapProvenance.wd4ReflectDiagPlus": "ff47baac2d572b3139a2069506a1645c",
+    "Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound": "9eeb2edb5fbf843c2ba893205ca88be7",
+    "Vibe.D4YangMillsMeasureToGapProvenance.yuanAdmissibilityLimit": "677e93afb495d55bcdf36c1c00bdb12a",
+    "Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta": "f5526486b2ecbd5744c19436791815fa",
+    "Vibe.D4YangMillsMeasureToGapProvenance.z4NeighborSupportCount": "5c42e09004e09d498abb786ccae69c10",
     "Vibe.darkChargeZ3": "dca4dbce16c907f3bdad380f28bd6d2e",
     "Vibe.DarkMatterUVClosureAndWarpCC.dmwcAlpBirefringence": "7a32dfe6ee6ceb3e1d2ebc615813202f",
     "Vibe.DarkMatterUVClosureAndWarpCC.dmwcAlpMatterOnset": "72899430f2c9030a0852681d2c107c8b",
@@ -18111,6 +18198,59 @@
       "defBodyHash": "4b9282778b2b81e8a6b802f9b92cab3a17357aa3cba411b135bf9fe1127d9138"
     },
     {
+      "name": "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_coxeter_retraction_one_particle_cusp_lock",
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "signature": "(Vibe.CuspSurfaceResolventAndLorentzCone.cuspJSet.card = 6 ∧ ∀ (a : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.inCuspJ a = true ↔ a ∈ Vibe.CuspSurfaceResolventAndLorentzCone.cuspJSet) ∧ ((∀ (a : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot (Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot a) = a) ∧ ∀ (a : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.inCuspJ a = true → Vibe.CuspSurfaceResolventAndLorentzCone.inCuspJ (Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot a) = false) ∧ ((∀ (a : Fin 24) (t : ℕ), (Vibe.CuspSurfaceResolventAndLorentzCone.reduceWord (Vibe.CuspSurfaceResolventAndLorentzCone.retractJ (Vibe.CuspSurfaceResolventAndLorentzCone.altGeodesicWord a t))).length ≤ 1) ∧ ∀ (a : Fin 24) (w : List (Fin 24)), (∀ x ∈ w, x = a ∨ x = Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot a) → (Vibe.CuspSurfaceResolventAndLorentzCone.reduceWord (Vibe.CuspSurfaceResolventAndLorentzCone.retractJ w)).length ≤ 1) ∧ ∀ (t d : ℕ), d ≤ 1 → d % 2 = t % 2 → d ≤ 1 ∧ (t % 2 = 0 → d = 0) ∧ (t % 2 = 1 → d = 1) ∧ ¬2 ≤ d",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "8798b7c7d6ae500f79cc04629edbf8d6cb39e2955e9d9d5d03ab9961afb12eea"
+    },
+    {
+      "name": "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_individual_line_parity_and_3n_pair_ceiling",
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "signature": "((∀ (a b : ℕ), (a + b) % 2 = (b + a) % 2) ∧ (∀ (k : ℕ), (k + 2) % 2 = k % 2) ∧ ∀ (occ : Fin 12 → ℕ) (l1 l2 l : Fin 12), 2 ≤ occ l1 → Vibe.CuspSurfaceResolventAndLorentzCone.transferPairLine occ l1 l2 l % 2 = occ l % 2) ∧ (∀ (z : ℂ), Complex.normSq z = 1 → Complex.normSq (1 + (z - 1) / 12) = 1 - 11 * Complex.normSq ((z - 1) / 12)) ∧ (∀ (q : ℚ), 0 < q → q ≤ 1 / 1000 → (∀ (n : ℕ), 1 ≤ n → 0 < Vibe.CuspSurfaceResolventAndLorentzCone.pairProb3n q n ∧ Vibe.CuspSurfaceResolventAndLorentzCone.pairProb3n q n ≤ Vibe.CuspSurfaceResolventAndLorentzCone.frontCeiling3n q n) ∧ ∀ (n : ℕ), 1 ≤ n → Vibe.CuspSurfaceResolventAndLorentzCone.frontCeiling3n q (n + 1) < 1 / 1000 * Vibe.CuspSurfaceResolventAndLorentzCone.frontCeiling3n q n) ∧ ∀ (q : ℚ), 0 ≤ q → q ≤ 84 / 100000 → Vibe.CuspSurfaceResolventAndLorentzCone.frontCeiling3n q 4 < 1 / 10 ^ 10",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e81948105964af2067ed3b1ccb19ce96afb7a14214b35f3cf2ecdd802723e020"
+    },
+    {
+      "name": "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_schur_compressed_resolvent_identity",
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "signature": "∀ {R : Type} [inst : Ring R] (P Q U z R_Q G_P : R),\n  P + Q = 1 →\n    P * P = P →\n      Q * Q = Q →\n        P * Q = 0 →\n          Q * P = 0 →\n            P * U * P = 0 →\n              z * P = P * z →\n                (z - Q * U * Q) * R_Q = Q →\n                  Q * R_Q = R_Q →\n                    (z - P * U * Q * R_Q * Q * U * P) * G_P = P →\n                      P * G_P = G_P →\n                        have X := G_P + R_Q * Q * U * P * G_P;\n                        P * (z - U) * X = P ∧ Q * (z - U) * X = 0 ∧ (z - U) * X = P ∧ P * X = G_P ∧ ∀ (R_full : R), R_full * (z - U) = 1 → P * R_full * P = G_P",
+      "axioms": [
+        "propext"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_two_species_generalized_lorentz_cone",
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "signature": "(∀ (C1 C2 S Sinv : Matrix (Fin 3) (Fin 3) ℝ) (α lam : ℝ) (v : Fin 3 → ℝ), S * Sinv = 1 → Sinv * S = 1 → α ≠ 0 → (C2.mulVec v = lam • C1.mulVec v ↔ (α ^ 2 • (S.transpose * C2 * S)).mulVec (Sinv.mulVec v) = lam • (α ^ 2 • (S.transpose * C1 * S)).mulVec (Sinv.mulVec v))) ∧ ((∀ (C1 C2 : Matrix (Fin 3) (Fin 3) ℝ), Vibe.CuspSurfaceResolventAndLorentzCone.IsSymPosDef C1 → C1 = C2 → ∀ (v : Fin 3 → ℝ) (lam : ℝ), v ≠ 0 → C2.mulVec v = lam • C1.mulVec v → lam = 1) ∧ ∀ (C1 C2 V Vinv : Matrix (Fin 3) (Fin 3) ℝ), V * Vinv = 1 → C2 * V = C1 * V → C1 = C2) ∧ Vibe.CuspSurfaceResolventAndLorentzCone.IsSymPosDef Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeOne ∧ Vibe.CuspSurfaceResolventAndLorentzCone.IsSymPosDef Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeQuarter ∧ (∀ (R : Matrix (Fin 3) (Fin 3) ℝ), R.transpose * R = 1 → R.transpose * Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeOne * R = Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeOne ∧ R.transpose * Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeQuarter * R = Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeQuarter) ∧ ∀ (v : Fin 3 → ℝ) (lam : ℝ), v ≠ 0 → (Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeQuarter.mulVec v = lam • Vibe.CuspSurfaceResolventAndLorentzCone.isotropicConeOne.mulVec v ↔ lam = 1 / 4)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3fa13452e5dda3edfbfc4450bf72a4ccc48bb358f2d605a0af34583087387b8a"
+    },
+    {
+      "name": "Vibe.CuspSurfaceResolventAndLorentzCone.thm_csrl_universal_turning_coin_leakage_bound",
+      "module": "Vibe.CuspSurfaceResolventAndLorentzCone",
+      "signature": "((∀ (f : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.sharedCuspCount f f = 6) ∧ (∀ (c : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.cuspFacetCount c = 6) ∧ (∀ (f g : Fin 24), f ≠ g → Vibe.CuspSurfaceResolventAndLorentzCone.sharedCuspCount f g ≤ 3) ∧ ∀ (f : Fin 24), Vibe.CuspSurfaceResolventAndLorentzCone.sharedCuspCount f (Vibe.CuspSurfaceResolventAndLorentzCone.oppSlot f) = 0) ∧ ∀ (f : Fin 24) (p : Fin 24 → ℚ), (∀ (g : Fin 24), 0 ≤ p g) → ∑ g, p g = 1 → Vibe.CuspSurfaceResolventAndLorentzCone.avgCuspStay f p ≤ (1 + p f) / 2 ∧ (Vibe.CuspSurfaceResolventAndLorentzCone.avgCuspStay f p = 1 ↔ p f = 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "cc5f92e1e9d591e23151fc5a14792acfa976254329560fdb2bcee939080aa2d5"
+    },
+    {
       "name": "Vibe.CyclotomicBornSubgroupAndEinselection3434.thm_cbe_cyclotomic_m3_equivariance_excludes_non_born_power_laws",
       "module": "Vibe.CyclotomicBornSubgroupAndEinselection3434",
       "signature": "((Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.FreeWillArchitectures3434.cyclotomicM3 * Vibe.FreeWillArchitectures3434.cyclotomicM3 = 1 ∧ Vibe.FreeWillArchitectures3434.cyclotomicM3 * Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.FreeWillArchitectures3434.cyclotomicM3 = 1) ∧ (∀ (j : Fin 3), Vibe.FreeWillArchitectures3434.cyclotomicM3.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet3_0 j = Vibe.FreeWillArchitectures3434.cyclotomicScale3 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.FreeWillArchitectures3434.cyclotomicM3.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet3_0 j) = Vibe.NinthLoc6.inv3) ∧ (Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD * Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD = 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD * Vibe.FreeWillArchitectures3434.ninthConjTranspose Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD = 1) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨0, ⋯⟩ = Vibe.NinthLoc6.coinDiag ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨1, ⋯⟩ = Vibe.NinthLoc6.coinOff ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨0, ⋯⟩) = Vibe.NinthLoc6.mk (Vibe.Ninth.ofInt 27) 2 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.ninthModSq (Vibe.CyclotomicBornSubgroupAndEinselection3434.cyclotomicCoinD.mulVec Vibe.CyclotomicBornSubgroupAndEinselection3434.basisKet2_0 ⟨1, ⋯⟩) = Vibe.NinthLoc6.mk (Vibe.Ninth.ofInt 9) 2) ∧ (∀ (n : ℕ) (u : Vibe.BornMeasureUniqueness3434.SignedPermUnitary n) (q : ℝ) (ψ : Fin n → ℝ), ((Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q fun j ↦ Vibe.BornMeasureUniqueness3434.applySignedPerm u ψ j ^ 2) = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q fun j ↦ ψ j ^ 2) ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq fun j ↦ Vibe.BornMeasureUniqueness3434.applySignedPerm u ψ j ^ 2) = Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq fun j ↦ ψ j ^ 2) ∧ (∀ (q : ℝ), Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1 / 3, 1 / 3, 1 / 3] = Vibe.BornMeasureUniqueness3434.rpowPos 3 (1 - q / 2) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0, 0] = 1 ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1 / 3, 1 / 3, 1 / 3] = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0, 0] ↔ q = 2)) ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 2 ![1 / 3, 1 / 3, 1 / 3] - 1 = 0 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![1 / 3, 1 / 3, 1 / 3] - 1 = √3 - 1 ∧ 0 < Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![1 / 3, 1 / 3, 1 / 3] - 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 4 ![1 / 3, 1 / 3, 1 / 3] - 1 = -(2 / 3) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1 / 3, 1 / 3, 1 / 3] - Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1, 0, 0] = 2) ∧ (∀ (q : ℝ), Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0] = 1 ∧ (Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![3 / 4, 1 / 4] = Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq q ![1, 0] ↔ q = 2)) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 2 ![3 / 4, 1 / 4] - 1 = 0 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![3 / 4, 1 / 4] - 1 = (√3 - 1) / 2 ∧ 0 < Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 1 ![3 / 4, 1 / 4] - 1 ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.totalLQNormFromSq 4 ![3 / 4, 1 / 4] - 1 = -(3 / 8) ∧ Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![3 / 4, 1 / 4] - Vibe.CyclotomicBornSubgroupAndEinselection3434.supportCountFromSq ![1, 0] = 1",
@@ -19175,6 +19315,61 @@
         "Quot.sound"
       ],
       "defBodyHash": "35ee31862e4c367389bda40585caac9f629b3d39f929ad12920eb4fa3a06341b"
+    },
+    {
+      "name": "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_d4_block_boundary_incidence_and_dropped_coupling_control",
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "signature": "(Vibe.D4YangMillsMeasureToGapProvenance.blockBoundaryTotal Vibe.D4YangMillsMeasureToGapProvenance.BlockKind.b17 Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount = 144 ∧ Vibe.D4YangMillsMeasureToGapProvenance.blockBoundaryTotal Vibe.D4YangMillsMeasureToGapProvenance.BlockKind.s13 Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount = 134 ∧ ∑ c, Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount c = 278) ∧ Vibe.D4YangMillsMeasureToGapProvenance.soundBoundaryEnumeration Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount ∧ (∀ (k : Fin 5), ¬Vibe.D4YangMillsMeasureToGapProvenance.soundBoundaryEnumeration (Vibe.D4YangMillsMeasureToGapProvenance.dropOneCoupling k)) ∧ ∀ (k : Fin 5) (d0aB17 d0aS13 d00S13 : ℚ), 0 < d0aB17 → 0 < d0aS13 → 0 < d00S13 → Vibe.D4YangMillsMeasureToGapProvenance.blockRowSum (Vibe.D4YangMillsMeasureToGapProvenance.d4BoundaryClass k).src (Vibe.D4YangMillsMeasureToGapProvenance.dropOneCoupling k) d0aB17 d0aS13 d00S13 < Vibe.D4YangMillsMeasureToGapProvenance.blockRowSum (Vibe.D4YangMillsMeasureToGapProvenance.d4BoundaryClass k).src Vibe.D4YangMillsMeasureToGapProvenance.trueD4BoundaryCount d0aB17 d0aS13 d00S13",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "0a914b00c2a8433a3969c14482706ca55e029fcec9044415f8b8fd015851e0e3"
+    },
+    {
+      "name": "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_measure_to_matrix_dobrushin_gap_chain",
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "signature": "((∀ (osc : Vibe.D4YangMillsMeasureToGapProvenance.SingleLinkConditionalOscillation) (w r : ℚ), 0 < w → 0 ≤ r → r < 1 → Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound osc.matHi w ≤ r → (∀ (k : ℕ), Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound (Vibe.D4YangMillsMeasureToGapProvenance.mat2Pow osc.trueMatrix k) w ≤ r ^ k) ∧ 0 < Vibe.D4YangMillsMeasureToGapProvenance.massGapLower r ∧ ∀ (M' : Vibe.D4YangMillsMeasureToGapProvenance.Mat2Q) (ε : ℚ), 0 ≤ ε → ε < (1 - r) / (1 + max w (1 / w)) → M'.a00 ≤ osc.matHi.a00 + ε ∧ M'.a01 ≤ osc.matHi.a01 + ε ∧ M'.a10 ≤ osc.matHi.a10 + ε ∧ M'.a11 ≤ osc.matHi.a11 + ε → Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound M' w < 1) ∧ ∀ (r : ℚ), 0 < r → ↑(Vibe.D4YangMillsMeasureToGapProvenance.massGapLower r) ≤ -Real.log ↑r / 2) ∧ (Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound Vibe.D4YangMillsMeasureToGapProvenance.su2Beta0346Osc.matHi (11362 / 10000) ≤ 9934749 / 10000000 ∧ 326 / 100000 < Vibe.D4YangMillsMeasureToGapProvenance.massGapLower (9934749 / 10000000) ∧ 305 / 100000 < (1 - 9934749 / 10000000) / (1 + max (11362 / 10000) (1 / (11362 / 10000))) ∧ ∀ (w : ℚ), 0 < w → 1 < Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound Vibe.D4YangMillsMeasureToGapProvenance.su2Beta0347FailMat w) ∧ Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound Vibe.D4YangMillsMeasureToGapProvenance.su3Beta0635Osc.matHi (104956 / 100000) ≤ 9953439 / 10000000 ∧ 232 / 100000 < Vibe.D4YangMillsMeasureToGapProvenance.massGapLower (9953439 / 10000000) ∧ 227 / 100000 < (1 - 9953439 / 10000000) / (1 + max (104956 / 100000) (1 / (104956 / 100000))) ∧ ∀ (w : ℚ), 0 < w → 1 < Vibe.D4YangMillsMeasureToGapProvenance.weightedRowBound Vibe.D4YangMillsMeasureToGapProvenance.su3Beta0636FailMat w",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b6a954831bacaad15f652bcfeb3c236c707fe92c90bb5d7b7335c26330770095"
+    },
+    {
+      "name": "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_spin10_center_z4_and_faithful_sm_quotient",
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "signature": "(Fintype.card (ZMod 4) = 4 ∧ ¬6 ∣ 4 ∧ ∀ (f : ZMod 6 → ZMod 4), ¬Function.Injective f) ∧ ((∀ (k : Fin 6), ↑↑k = 0 ∧ ↑↑k = 0 ∧ ↑↑k = 0 ↔ ↑k = 0) ∧ ∀ (f : Fin 16), ↑(2 * (Vibe.Base.Spin10.weyl16 f).triality + 3 * (Vibe.Base.Spin10.weyl16 f).isDoublet + (Vibe.Base.Spin10.weyl16 f).sixY) = 0) ∧ (∀ (f : Fin 16), Vibe.Base.Spin10.chargeQ f = Vibe.Base.Spin10.weakT3 f + Vibe.D4YangMillsMeasureToGapProvenance.smHyperchargeY f / 2) ∧ (∀ (f : Fin 16), (Vibe.Base.Spin10.weyl16 f).triality = 0 → ↑(Vibe.Base.Spin10.weyl16 f).sixQ = 0) ∧ ∀ (f : Fin 16), (Vibe.Base.Spin10.weyl16 f).triality ≠ 0 → Vibe.Base.Spin10.chargeQ f = 2 / 3 ∨ Vibe.Base.Spin10.chargeQ f = -(1 / 3) ∨ Vibe.Base.Spin10.chargeQ f = -(2 / 3) ∨ Vibe.Base.Spin10.chargeQ f = 1 / 3",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f108cbd173109bf7a8b36836ab5f2dcc16cd7be227b43b460e9b25c66ff73fea"
+    },
+    {
+      "name": "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_yuan_ordered_trace_and_d4_transfer_obstructions",
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "signature": "(Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.anomalyTen + Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.anomalyFiveBar = 0 ∧ ∑ f, Vibe.Base.Spin10.su2Weight f = 8 ∧ (∀ (x : Fin 5 → ℤ), ∑ i, x i = 0 → Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta x 1 = 0 ∧ Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta x 2 = 0 ∧ Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta x 3 = 0 ∧ Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta x 4 = 0) ∧ ∑ i, Vibe.D4YangMillsMeasureToGapProvenance.su5Degree5Witness i = 0 ∧ Vibe.D4YangMillsMeasureToGapProvenance.yuanOrderedTraceDelta Vibe.D4YangMillsMeasureToGapProvenance.su5Degree5Witness 5 ≠ 0) ∧ ((∀ (p : Fin 4 → ℝ), 0 ≤ Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermD4 p ∧ Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermD4 p ≤ 8 / 3) ∧ (∀ (p : Fin 4 → ℝ), 0 ≤ Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermZ4 p ∧ Vibe.ChiralSU5D4AuditAndObstructions.wilsonTermZ4 p ≤ 8) ∧ (8 - 2) / (8 / 3 - 2) = 9 ∧ Vibe.D4YangMillsMeasureToGapProvenance.freeD4HwSq 1 ![Real.pi, Real.pi, 0, 0] / Vibe.D4YangMillsMeasureToGapProvenance.freeD4HwSq 1 ![Real.pi / 2, 0, 0, 0] = 50 / 9 ∧ Vibe.D4YangMillsMeasureToGapProvenance.freeZ4HwSq 1 ![Real.pi, Real.pi, Real.pi, Real.pi] / Vibe.D4YangMillsMeasureToGapProvenance.freeZ4HwSq 1 ![0, 0, 0, 0] = 49) ∧ ((∀ (r : Fin 24), Vibe.D4YangMillsMeasureToGapProvenance.d4RootSupportCount r = 2) ∧ (∀ (i : Fin 8), Vibe.D4YangMillsMeasureToGapProvenance.z4NeighborSupportCount i = 1) ∧ ∀ (r : Fin 24) (μ : Fin 4), Vibe.Base.D4.root24 r μ ≠ 0 → ∃ ν, ν ≠ μ ∧ Vibe.Base.D4.root24 r ν ≠ 0) ∧ (∀ (L : ℤ), L % 2 = 1 → ∀ (x : Fin 4 → ℤ), Vibe.D4YangMillsMeasureToGapProvenance.d4Parity x = 0 → Vibe.D4YangMillsMeasureToGapProvenance.d4Parity (Vibe.D4YangMillsMeasureToGapProvenance.boxReflectAxis0 L x) = 1) ∧ ∀ (x : Fin 4 → ℤ), Vibe.D4YangMillsMeasureToGapProvenance.d4Parity x = 0 → (∀ (μ : Fin 4), Vibe.D4YangMillsMeasureToGapProvenance.d4Parity (Vibe.D4YangMillsMeasureToGapProvenance.wb4ReflectAxis μ x) = 0) ∧ (∀ (μ ν : Fin 4), Vibe.D4YangMillsMeasureToGapProvenance.d4Parity (Vibe.D4YangMillsMeasureToGapProvenance.wd4ReflectDiagPlus μ ν x) = 0) ∧ ∀ (μ ν : Fin 4), μ ≠ ν → Vibe.D4YangMillsMeasureToGapProvenance.d4Parity (Vibe.D4YangMillsMeasureToGapProvenance.wd4ReflectDiagMinus μ ν x) = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "db76bbe90eabcf13e0d4208b87e0d260014974271756d4a604104a8ef06c9554"
+    },
+    {
+      "name": "Vibe.D4YangMillsMeasureToGapProvenance.thm_ymmp_yuan_torus_blind_spots_and_admissibility_wall",
+      "module": "Vibe.D4YangMillsMeasureToGapProvenance",
+      "signature": "(∑ i, Vibe.D4YangMillsMeasureToGapProvenance.u1TorusBlindSpotCharge i ^ 3 = 0 ∧ ∑ i, Vibe.D4YangMillsMeasureToGapProvenance.u1TorusBlindSpotCharge i = 6 ∧ ∑ i, Vibe.D4YangMillsMeasureToGapProvenance.u1TorusBlindSpotCharge i ≠ 0) ∧ ((∀ (a : Fin 3), Vibe.D4YangMillsMeasureToGapProvenance.su2CubedFactorDoublets a = 4 ∧ Vibe.D4YangMillsMeasureToGapProvenance.su2CubedFactorDoublets a % 2 = 0) ∧ Vibe.D4YangMillsMeasureToGapProvenance.su2CubedTrifundamentalCount % 2 = 1) ∧ 0 < Vibe.D4YangMillsMeasureToGapProvenance.yuanAdmissibilityLimit ∧ 1 / 10 / Vibe.D4YangMillsMeasureToGapProvenance.yuanAdmissibilityLimit = 10 ^ 10 ∧ 6500000 < 1 / 15360 / Vibe.D4YangMillsMeasureToGapProvenance.yuanAdmissibilityLimit",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b622a76a128ba8f89531c3b2877608e200051d6f017c1c702fc24a53c6de2535"
     },
     {
       "name": "Vibe.DarkMatterUVClosureAndWarpCC.thm_dmwc_inelastic_recoil_kinematic_cutoff",

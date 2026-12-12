@@ -222,8 +222,8 @@ def matrixFromIncidence (counts : Fin 5 → ℕ) (d0aB17 d0aS13 d00S13 : ℚ) : 
    incidenceEntry .s13 .b17 counts d0aB17 d0aS13 d00S13,
    incidenceEntry .s13 .s13 counts d0aB17 d0aS13 d00S13⟩
 
-/-- Abstract finite-volume Haar product measure conditional oscillation witness linking single-link
-    triangle bounds (`d0aB17`, `d0aS13`, `d00S13`), a sound `D_4` boundary enumeration (`counts`),
+/-- Abstract conditional oscillation witness linking imported multi-link `B_17`/`S_13` cluster
+    oscillation bounds (`d0aB17`, `d0aS13`, `d00S13`), a sound `D_4` boundary enumeration (`counts`),
     and an outward-rounded `2 × 2` Dobrushin enclosure matrix (`matHi`). -/
 structure SingleLinkConditionalOscillation where
   d0aB17 : ℚ

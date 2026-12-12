@@ -538,7 +538,7 @@ theorem thm_csrl_universal_turning_coin_leakage_bound :
     excursion or surface self-energy term is dropped. -/
 theorem thm_csrl_schur_compressed_resolvent_identity
     {R : Type} [Ring R] (P Q U z R_Q G_P : R)
-    (hPQ : P + Q = 1) (hP2 : P * P = P) (hQ2 : Q * Q = Q)
+    (hPQ : P + Q = 1) (_hP2 : P * P = P) (hQ2 : Q * Q = Q)
     (hPQ0 : P * Q = 0) (hQP0 : Q * P = 0)
     (hPUP : P * U * P = 0) (hzP : z * P = P * z)
     (hRQ : (z - Q * U * Q) * R_Q = Q) (hQRQ : Q * R_Q = R_Q)

@@ -22,6 +22,8 @@ export interface Su2HaarQuadratureCheck {
   readonly a1_haar_gl: number
   readonly a1_bessel_exact: number
   readonly a1_abs_diff: number
+  readonly single_link_tv_gl: number
+  readonly single_link_tv_pinsker_ub: number
   readonly haar_unit_integral_err: number
 }
 
@@ -34,6 +36,8 @@ export interface Su3HaarQuadratureCheck {
   readonly a1_haar_gl: number
   readonly a1_bars_green_exact: number
   readonly a1_abs_diff: number
+  readonly single_link_tv_gl: number
+  readonly single_link_tv_pinsker_ub: number
   readonly haar_unit_integral_err: number
 }
 
@@ -119,7 +123,7 @@ export interface TrisectionAndParityAudit {
   readonly z4_transverse_fraction: number
   readonly odd_box_l3_d4_parity_violations: number
   readonly odd_box_l5_d4_parity_violations: number
-  readonly wd4_axis_reflections_violations: number
+  readonly wb4_axis_reflections_violations: number
   readonly wd4_diag_plus_reflections_violations: number
   readonly wd4_diag_minus_reflections_violations: number
 }
@@ -127,6 +131,7 @@ export interface TrisectionAndParityAudit {
 export interface D4YmMeasureProvenancePayload {
   readonly module: string
   readonly mode: string
+  readonly oscillation_envelope_provenance: string
   readonly boundary_classes: readonly BoundaryClassSpec[]
   readonly b17_total_couplings: number
   readonly s13_total_couplings: number
@@ -144,7 +149,12 @@ export interface D4YmMeasureProvenancePayload {
   readonly yuan_admissibility_limit: number
   readonly coarsened_plaq_limit: number
   readonly hjl_spectral_gap_sweep: readonly HjlSpectralGapPoint[]
+  readonly free_bz_grid_n: number
+  readonly free_d4_bz_min_hw_sq: number
+  readonly free_d4_bz_max_hw_sq: number
   readonly free_d4_cond_hw_sq_m1: number
+  readonly free_z4_bz_min_hw_sq: number
+  readonly free_z4_bz_max_hw_sq: number
   readonly free_z4_cond_hw_sq_m1: number
   readonly trisection_and_parity_audit: TrisectionAndParityAudit
 }
@@ -241,24 +251,34 @@ export function besselISeriesTs(n: number, x: number): number {
   return sum
 }
 
-export function su2ExactHaarTs(beta: number): { readonly z: number; readonly a1: number } {
-  const twoB = 2.0 * beta
-  const i1 = besselISeriesTs(1, twoB)
-  const i2 = besselISeriesTs(2, twoB)
-  return {
-    z: twoB > 0 ? (2.0 * i1) / twoB : 1.0,
-    a1: twoB > 0 ? i2 / i1 : 0.0,
-  }
+// Exact SU(2) single-link Wilson action exp((beta/2) Re Tr U) = exp(beta cos(theta)):
+// Z(beta) = 2 I_1(beta) / beta, a_1(beta) = I_2(beta) / I_1(beta), Pinsker TV <= sqrt(beta a_1).
+export function su2ExactHaarTs(beta: number): {
+  readonly z: number
+  readonly a1: number
+  readonly tvPinskerUb: number
+} {
+  const i1 = besselISeriesTs(1, beta)
+  const i2 = besselISeriesTs(2, beta)
+  const z = beta > 0 ? (2.0 * i1) / beta : 1.0
+  const a1 = beta > 0 ? i2 / i1 : 0.0
+  return { z, a1, tvPinskerUb: Math.sqrt(beta * a1) }
 }
 
-export function su3BarsGreenExactTs(beta: number): { readonly z: number; readonly a1: number } {
-  const twoX = (2.0 * beta) / 3.0
+// Exact SU(3) single-link Wilson action exp((beta/3) Re Tr U):
+// Bars-Green Bessel argument is beta / 3 (NOT 2 beta / 3), Pinsker TV <= sqrt(0.75 * beta * a_1).
+export function su3BarsGreenExactTs(beta: number): {
+  readonly z: number
+  readonly a1: number
+  readonly tvPinskerUb: number
+} {
+  const bOver3 = beta / 3.0
   const coeff = (p: number, q: number): number => {
     const shifts: readonly [number, number, number] = [p + q, q, 0]
     let tot = 0
     for (let n = -16; n <= 16; n += 1) {
       const m = (i: number, j: number): number =>
-        besselISeriesTs(Math.abs((shifts[i] ?? 0) + (j - i) + n), twoX)
+        besselISeriesTs(Math.abs((shifts[i] ?? 0) + (j - i) + n), bOver3)
       const m00 = m(0, 0)
       const m01 = m(0, 1)
       const m02 = m(0, 2)
@@ -277,7 +297,8 @@ export function su3BarsGreenExactTs(beta: number): { readonly z: number; readonl
   }
   const c00 = coeff(0, 0)
   const c10 = coeff(1, 0)
-  return { z: c00, a1: c10 / (3.0 * c00) }
+  const a1 = c10 / (3.0 * c00)
+  return { z: c00, a1, tvPinskerUb: Math.sqrt(0.75 * beta * a1) }
 }
 
 export function auditSpin10CenterTs(): Spin10CenterAudit {
@@ -397,7 +418,7 @@ export function auditD4TrisectionAndParityTs(): {
   readonly d4CutCrossing: number
   readonly d4CutTransverse: number
   readonly oddBoxL3Violations: number
-  readonly wd4AxisViolations: number
+  readonly wb4AxisViolations: number
   readonly wd4DiagPlusViolations: number
   readonly wd4DiagMinusViolations: number
 } {
@@ -407,7 +428,7 @@ export function auditD4TrisectionAndParityTs(): {
   let d4CutCrossing = 0
   let d4CutTransverse = 0
   let oddBoxL3Violations = 0
-  let wd4AxisViolations = 0
+  let wb4AxisViolations = 0
   let wd4DiagPlusViolations = 0
   let wd4DiagMinusViolations = 0
   for (const r of roots) {
@@ -419,7 +440,7 @@ export function auditD4TrisectionAndParityTs(): {
     for (let mu = 0; mu < 4; mu += 1) {
       const v: [number, number, number, number] = [r[0], r[1], r[2], r[3]]
       v[mu] = -(v[mu] ?? 0)
-      if (!isEven(v)) wd4AxisViolations += 1
+      if (!isEven(v)) wb4AxisViolations += 1
     }
     for (let mu = 0; mu < 4; mu += 1) {
       for (let nu = mu + 1; nu < 4; nu += 1) {
@@ -439,7 +460,7 @@ export function auditD4TrisectionAndParityTs(): {
     d4CutCrossing,
     d4CutTransverse,
     oddBoxL3Violations,
-    wd4AxisViolations,
+    wb4AxisViolations,
     wd4DiagPlusViolations,
     wd4DiagMinusViolations,
   }

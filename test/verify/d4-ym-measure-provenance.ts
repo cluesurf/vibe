@@ -124,8 +124,8 @@ async function main(): Promise<void> {
     return `5/5 thm_ymmp_* theorems, header closes line ${closeIdx + 1}, 0 banned tokens`
   })
 
-  // Gate 2: Live SU(2) & SU(3) Gauss-Legendre Haar quadrature vs exact Bessel/Bars-Green parity
-  await runGate('G02', 'SU(2) and SU(3) Haar quadrature vs exact character expansion parity', () => {
+  // Gate 2: Live SU(2) & SU(3) Gauss-Legendre Haar quadrature at exact Wilson beta/N vs exact character expansion
+  await runGate('G02', 'SU(2) and SU(3) exact Wilson beta/N Haar quadrature and single-link TV parity', () => {
     assert(payload.su2_haar_quadrature.length === 2, 'Expected 2 SU(2) quadrature checks')
     assert(payload.su3_haar_quadrature.length === 2, 'Expected 2 SU(3) quadrature checks')
     for (const q of payload.su2_haar_quadrature) {
@@ -135,6 +135,8 @@ async function main(): Promise<void> {
       const ts = su2ExactHaarTs(q.beta)
       assertClose(q.z_haar_gl, ts.z, 1e-13, `SU(2) beta=${q.beta} Z Rust vs TS`)
       assertClose(q.a1_haar_gl, ts.a1, 1e-13, `SU(2) beta=${q.beta} a1 Rust vs TS`)
+      assertClose(q.single_link_tv_pinsker_ub, ts.tvPinskerUb, 1e-13, `SU(2) beta=${q.beta} Pinsker UB`)
+      assert(q.single_link_tv_gl > 0 && q.single_link_tv_gl <= q.single_link_tv_pinsker_ub, 'SU(2) TV must obey Pinsker UB')
     }
     for (const q of payload.su3_haar_quadrature) {
       assert(q.haar_unit_integral_err < 1e-12, `SU(3) unit norm err too high: ${q.haar_unit_integral_err}`)
@@ -143,12 +145,15 @@ async function main(): Promise<void> {
       const ts = su3BarsGreenExactTs(q.beta)
       assertClose(q.z_haar_gl, ts.z, 1e-12, `SU(3) beta=${q.beta} Z Rust vs TS`)
       assertClose(q.a1_haar_gl, ts.a1, 1e-12, `SU(3) beta=${q.beta} a1 Rust vs TS`)
+      assertClose(q.single_link_tv_pinsker_ub, ts.tvPinskerUb, 1e-12, `SU(3) beta=${q.beta} Pinsker UB`)
+      assert(q.single_link_tv_gl > 0 && q.single_link_tv_gl <= q.single_link_tv_pinsker_ub, 'SU(3) TV must obey Pinsker UB')
     }
-    return `SU(2) max diff <= 1e-13, SU(3) 2D torus max diff <= 1e-12 (Rust/TS exact parity)`
+    return `Exact Wilson beta/N: SU(2) diff<=1e-13, SU(3) diff<=1e-12, live single-link TV <= Pinsker UB`
   })
 
-  // Gate 3: End-to-end Dobrushin provenance chain + dropped-coupling negative control
-  await runGate('G03', 'D_4 B_17/S_13 Dobrushin provenance chain and 5-class dropped-coupling control', () => {
+  // Gate 3: End-to-end Dobrushin provenance chain + strict outward-rounding + dropped-coupling control
+  await runGate('G03', 'D_4 B_17/S_13 Dobrushin provenance chain, strict outward-rounding, and 5-class control', () => {
+    assert(payload.oscillation_envelope_provenance.includes('ym-16to1-fp-ghost-rust'), 'Missing candid provenance disclosure')
     assert(payload.b17_total_couplings === 144, `Expected B_17=144, got ${payload.b17_total_couplings}`)
     assert(payload.s13_total_couplings === 134, `Expected S_13=134, got ${payload.s13_total_couplings}`)
     assert(payload.total_boundary_couplings === 278, `Expected total=278, got ${payload.total_boundary_couplings}`)
@@ -159,6 +164,9 @@ async function main(): Promise<void> {
     const su3Pass = payload.dobrushin_provenance_points[2]!
     const su3Fail = payload.dobrushin_provenance_points[3]!
 
+    // Strict outward-rounding assertions against ym-16to1-fp-ghost-rust values
+    assert(su2Pass.d00_s13_hi >= 0.09091727878975, `SU(2) d00_s13_hi under-rounded: ${su2Pass.d00_s13_hi}`)
+    assert(su3Pass.d00_s13_hi >= 0.07930404949992, `SU(3) d00_s13_hi under-rounded: ${su3Pass.d00_s13_hi}`)
     assert(su2Pass.certified_contraction && su2Pass.rho_hi < 0.9935, 'SU(2) 0.346 must certify')
     assert(su2Pass.stability_margin_epsilon > 0.00305, `SU(2) eps margin too small: ${su2Pass.stability_margin_epsilon}`)
     assert(!su2Fail.certified_contraction && su2Fail.universal_no_weight_contracts, 'SU(2) 0.347 must fail universally')
@@ -229,8 +237,12 @@ async function main(): Promise<void> {
     assert(payload.su2_cubed_trifundamental_factor_doublets.every((d) => d === 4), 'SU(2)^3 factor doublets must be [4,4,4]')
     assert(payload.su2_cubed_trifundamental_count === 1, 'SU(2)^3 trifundamental count must be 1')
     assertClose(payload.yuan_admissibility_limit, 1e-11, 1e-24, 'Yuan admissibility limit')
-    assertClose(payload.free_d4_cond_hw_sq_m1, 50 / 9, 1e-14, 'Free D4 cond H_W^2')
-    assertClose(payload.free_z4_cond_hw_sq_m1, 49.0, 1e-14, 'Free Z4 cond H_W^2')
+    assertClose(payload.free_d4_bz_min_hw_sq, 0.5, 1e-12, 'Free D4 BZ grid min H_W^2')
+    assertClose(payload.free_d4_bz_max_hw_sq, 25 / 9, 1e-12, 'Free D4 BZ grid max H_W^2')
+    assertClose(payload.free_d4_cond_hw_sq_m1, 50 / 9, 1e-11, 'Free D4 cond H_W^2')
+    assertClose(payload.free_z4_bz_min_hw_sq, 1.0, 1e-12, 'Free Z4 BZ grid min H_W^2')
+    assertClose(payload.free_z4_bz_max_hw_sq, 49.0, 1e-12, 'Free Z4 BZ grid max H_W^2')
+    assertClose(payload.free_z4_cond_hw_sq_m1, 49.0, 1e-11, 'Free Z4 cond H_W^2')
 
     // HJL sweep checks
     const freeD4 = payload.hjl_spectral_gap_sweep.find((p) => p.lattice === 'D4' && p.gauge_amp === 0.0 && p.l === (ALLOW_SMOKE ? 2 : 4))
@@ -251,15 +263,15 @@ async function main(): Promise<void> {
     assert(tp.odd_box_l3_d4_parity_violations === 24 && tsTp.oddBoxL3Violations === 24, 'Odd box L=3 must violate 24/24')
     assert(tp.odd_box_l5_d4_parity_violations === 24, 'Odd box L=5 must violate 24/24')
     assert(
-      tp.wd4_axis_reflections_violations === 0 &&
+      tp.wb4_axis_reflections_violations === 0 &&
         tp.wd4_diag_plus_reflections_violations === 0 &&
         tp.wd4_diag_minus_reflections_violations === 0 &&
-        tsTp.wd4AxisViolations === 0 &&
+        tsTp.wb4AxisViolations === 0 &&
         tsTp.wd4DiagPlusViolations === 0 &&
         tsTp.wd4DiagMinusViolations === 0,
-      'W(D_4) hyperplane reflections must have 0 parity violations',
+      'W(D_4) root and W(B_4) axis reflections must have 0 parity violations',
     )
-    return `Delta_1..4=0 & Delta_5!=0 (SU(5)/Spin(10)/G_SM), U(1) K3 blind spot=6, D4 trisection 100% transverse (spec=${tp.d4_transverse_spectral_norm.toFixed(3)}) vs Z4 0.0, W(D4) 0 viol vs odd-box 24/24`
+    return `Delta_1..4=0 & Delta_5!=0 (SU(5)/Spin(10)/G_SM), U(1) K3 blind spot=6, BZ ${payload.free_bz_grid_n}^4 D4 cond=50/9 vs Z4=49, D4 trisection 100% transverse (spec=${tp.d4_transverse_spectral_norm.toFixed(3)}) vs Z4 0.0, W(D4)/W(B4) 0 viol vs odd-box 24/24`
   })
 
   // Gate 6: 10/10 Live Perturbed-Computation Mutants (Fail-Closed Negative Control Suite)

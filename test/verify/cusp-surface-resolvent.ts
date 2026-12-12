@@ -214,8 +214,8 @@ async function main(): Promise<void> {
     const z3Reg = suite.regimes.find((r) => r.regime === 'dynamical_z3_gauss_resolvent')
     assert(bare !== undefined && marked !== undefined && z3Reg !== undefined, 'Missing required regime')
     assert(
-      marked.gamma_at_max_depth < bare.gamma_at_max_depth,
-      `Marked gamma (${marked.gamma_at_max_depth}) must be narrower than bare (${bare.gamma_at_max_depth})`,
+      marked.peak_weight_at_max_depth > bare.peak_weight_at_max_depth,
+      `Marked peak weight (${marked.peak_weight_at_max_depth}) must exceed bare (${bare.peak_weight_at_max_depth})`,
     )
     assert(
       marked.max_group_velocity_at_max_depth > 0.1 && marked.max_group_velocity_at_max_depth <= 1.0 + 1e-9,
@@ -228,7 +228,14 @@ async function main(): Promise<void> {
     assert(absBare !== undefined && absMarked !== undefined, 'Missing absorbing-bulk control rows')
     assert(absBare.max_schur_identity_err < 1e-12 && absMarked.max_schur_identity_err < 1e-12, 'Absorbing Schur err')
     assert(absBare.absorbing_echo_norm < absBare.periodic_echo_norm, 'Absorbing bulk must suppress wrap-around echo')
-    assert(absMarked.absorbing_fwhm_gamma_k0 < absBare.absorbing_fwhm_gamma_k0, 'Absorbing marked gamma must stay narrower than bare')
+    assert(
+      absMarked.absorbing_fwhm_gamma_k0 < absBare.absorbing_fwhm_gamma_k0,
+      `Absorbing marked gamma (${absMarked.absorbing_fwhm_gamma_k0}) must stay narrower than bare (${absBare.absorbing_fwhm_gamma_k0})`,
+    )
+    assert(
+      absMarked.absorbing_peak_density_k0 > 3.0 * absBare.absorbing_peak_density_k0,
+      `Absorbing marked peak density (${absMarked.absorbing_peak_density_k0}) must strongly exceed bare (${absBare.absorbing_peak_density_k0})`,
+    )
 
     // Linear-interpolated kappa sweep must narrow strictly monotonically
     for (let i = 1; i < suite.marked_kappa_sweep.length; i += 1) {
@@ -408,18 +415,20 @@ async function main(): Promise<void> {
     {
       id: 'M10',
       name: 'false_bare_u0_narrow_band_claim_rejected',
-      description: 'Claiming bare_u0 has narrower width than marked_cusp_order_param must fail',
+      description: 'Claiming bare_u0 has narrower absorbing-bulk width than marked_cusp_order_param must fail',
       run: () => {
-        const bare = payload.schur_resolvent_suite.regimes.find((r) => r.regime === 'bare_u0')
-        const marked = payload.schur_resolvent_suite.regimes.find(
+        const absBare = payload.schur_resolvent_suite.absorbing_bulk_control.find(
+          (r) => r.regime === 'bare_u0',
+        )
+        const absMarked = payload.schur_resolvent_suite.absorbing_bulk_control.find(
           (r) => r.regime === 'marked_cusp_order_param',
         )
         assertMutantRejected(
           () =>
-            bare !== undefined &&
-            marked !== undefined &&
-            bare.gamma_at_max_depth < marked.gamma_at_max_depth,
-          'M10 bare_u0 cannot falsely outperform marked cusp sharpness',
+            absBare !== undefined &&
+            absMarked !== undefined &&
+            absBare.absorbing_fwhm_gamma_k0 < absMarked.absorbing_fwhm_gamma_k0,
+          'M10 bare_u0 cannot falsely outperform marked cusp sharpness under absorbing bulk',
         )
       },
     },

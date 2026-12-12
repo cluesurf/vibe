@@ -4,30 +4,30 @@
 
 This technical dossier documents three tightly linked results verified in Lean `4.35.0` ([`D4YangMillsMeasureToGapProvenance.lean`](../code/proof/Vibe/D4YangMillsMeasureToGapProvenance.lean)), deterministic pure Rust ([`d4-ym-measure-provenance-rust`](../code/compute/physics/d4-ym-measure-provenance-rust/src/main.rs)), and standalone TypeScript ([`d4-ym-measure-provenance.ts`](../test/verify/d4-ym-measure-provenance.ts)):
 
-1. **Compositional Haar-to-Dobrushin Provenance (`OP-11`, `OP-42`):** Replaces disconnected decimal inequalities with an end-to-end compositional chain linking live `SU(2)` and `SU(3)` Haar-measure quadratures, explicit `Fin 5`-indexed `D_4` `B_17` / `S_13` block-boundary coupling enumeration (`144 + 134 = 278`), outward-rounded `2 x 2` Dobrushin contraction, inductive `k`-step clustering, rational stability budgets, and a 5-class dropped-coupling mutation negative control.
+1. **Compositional Incidence-to-Dobrushin Provenance (`OP-11`, `OP-42`):** Pairs live `SU(2)` and `SU(3)` single-link Wilson Haar quadratures (`exp((beta/N) Re Tr U)` with live single-link TV and Pinsker upper bounds) with an end-to-end Lean compositional chain assembling imported outward-rounded multi-link `B_17`/`S_13` oscillation envelopes through explicit `Fin 5`-indexed `D_4` boundary incidence (`144 + 134 = 278`), inductive `k`-step contraction, exact `(1 - r)/2 <= (-Real.log r)/2` gap lower bounds, rational stability budgets, and a 5-class dropped-coupling mutation negative control.
 2. **Exact `Spin(10)` Center vs Standard Model Quotient Correction (`OP-12`):** Proves `|Z(Spin(10))| = 4` with `6 ∤ 4` and zero injections `ZMod 6 -> ZMod 4`, refuting the invalid shorthand `Spin(10)/Z_6` and establishing the faithful quotient `(SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10)` across all 16 Weyl states with exact electric charge quantization `Q = T_3 + Y_SM / 2`.
-3. **Xing-Bo Yuan (`arXiv:2612.01398`) `D_4` Transfer vs Obstruction Audit (`OP-12`):** Audits ordered-trace vanishing (`Delta_k = 0` for `k <= 4`, `Delta_5 != 0`), `D_4` vs `Z^4` overlap Hermitian Wilson-Dirac spectral compression (`50/9` vs `49` at `M = 1`), single-axis trisection transverse cross-coupling (`100%` on `D_4` vs `0%` on `Z^4`), odd-box vs `W(D_4)` hyperplane reflection parity, flat-torus gravitational and torsion blind spots, and the `10^-11` admissibility wall.
+3. **Xing-Bo Yuan (`arXiv:2612.01398`) `D_4` Transfer vs Obstruction Audit (`OP-12`):** Audits ordered-trace vanishing (`Delta_k = 0` for `k <= 4`, `Delta_5 != 0`), `D_4` vs `Z^4` overlap Hermitian Wilson-Dirac spectral compression (`50/9` vs `49` at `M = 1`), single-axis trisection transverse cross-coupling (`100%` on `D_4` vs `0%` on `Z^4`), odd-box vs `W(D_4)` root-hyperplane (`x_mu = +- x_nu`, order 192) and `W(B_4) subset W(F_4)` axis (`x_mu = 0`, order 384) reflection parity, flat-torus gravitational and torsion blind spots, and the `10^-11` admissibility wall.
 
-**Explicit Open Boundaries:** Nothing in this note proves the continuum 4D Yang-Mills mass gap as `a -> 0+`, closes the intermediate `[beta_c, beta_UV]` crossover windows (`SU(2)` above `0.346`, `SU(3)` above `0.635`), or constructs an infinite-volume unquenched 3+1D chiral lattice gauge theory at realistic finite `beta`.
+**Explicit Open Boundaries:** Single-link Haar quadratures are computed live at the exact Wilson coupling `beta/N`, whereas the multi-link `B_17`/`S_13` cluster oscillation envelopes (`d0a_b17`, `d0a_s13`, `d00_s13`) are imported with strict outward-rounded rational certification from `ym-16to1-fp-ghost-rust` rather than derived from the 1-link Haar integral. Nothing in this note proves the continuum 4D Yang-Mills mass gap as `a -> 0+`, closes the intermediate `[beta_c, beta_UV]` crossover windows (`SU(2)` above `0.346`, `SU(3)` above `0.635`), or constructs an infinite-volume unquenched 3+1D chiral lattice gauge theory at realistic finite `beta`.
 
 ---
 
-## 1. Haar-Measure-to-Dobrushin Provenance Chain and Dropped-Coupling Control
+## 1. Wilson Haar Quadrature, `Fin 5` Provenance Chain, and Dropped-Coupling Control
 
-### 1.1 Live Haar Quadrature Cross-Checks
+### 1.1 Live Exact Wilson `beta/N` Single-Link Haar Quadratures and TV Bounds
 
-Before entering block-boundary assembly, the Rust verifier evaluates the single-link Haar integrals directly by deterministic Gauss-Legendre quadrature and cross-checks them against exact character expansions (independent Rust and TypeScript implementations agree to `<= 10^-12`):
+At the exact Wilson action weight `exp((beta/N) Re Tr U)` (`exp(beta cos theta)` for `SU(2)` and `exp((beta/3) Re Tr U)` for `SU(3)`), the Rust verifier computes `Z(beta)`, `a_1(beta)`, the exact worst-case single-link conditional total-variation oscillation `d_tv(beta)`, and the closed-form Schur/Pinsker upper bound (`sqrt(beta a_1)` for `SU(2)` and `sqrt((3/4) beta a_1)` for `SU(3)`), cross-checked against exact Bessel / Bars-Green expansions in both Rust and TypeScript:
 
-| Group | `beta` | Quadrature | `|Z_GL - Z_exact|` | `|a_1_GL - a_1_exact|` | Unit-Haar Error |
-| :---: | :---: | :--- | :---: | :---: | :---: |
-| `SU(2)` | `0.346` | 64-pt Gauss-Legendre on `sin^2(theta) dtheta` | `2.22e-16` | `1.39e-16` | `2.22e-16` |
-| `SU(2)` | `0.347` | 64-pt Gauss-Legendre on `sin^2(theta) dtheta` | `2.22e-16` | `8.33e-17` | `2.22e-16` |
-| `SU(3)` | `0.635` | `32 x 32` 2D Weyl-torus Gauss-Legendre | `4.44e-16` | `1.25e-16` | `0.00e+00` |
-| `SU(3)` | `0.636` | `32 x 32` 2D Weyl-torus Gauss-Legendre | `6.66e-16` | `2.78e-17` | `0.00e+00` |
+| Group | `beta` | Quadrature (`exp((beta/N) Re Tr U)`) | `|Z_GL - Z_exact|` | `|a_1_GL - a_1_exact|` | Live Single-Link TV | Pinsker UB |
+| :---: | :---: | :--- | :---: | :---: | :---: | :---: |
+| `SU(2)` | `0.346` | 64-pt Gauss-Legendre on `sin^2(theta) dtheta` | `0.00e+00` | `5.55e-17` | `0.145936` | `0.172571` |
+| `SU(2)` | `0.347` | 64-pt Gauss-Legendre on `sin^2(theta) dtheta` | `4.44e-16` | `5.55e-17` | `0.146352` | `0.173067` |
+| `SU(3)` | `0.635` | `32 x 32` 2D Weyl-torus Gauss-Legendre | `6.66e-16` | `5.55e-17` | `0.103365` | `0.132988` |
+| `SU(3)` | `0.636` | `32 x 32` 2D Weyl-torus Gauss-Legendre | `2.22e-15` | `4.86e-17` | `0.103532` | `0.133202` |
 
 ### 1.2 Explicit `Fin 5` Boundary-Coupling Incidence and Contraction Enclosures
 
-Rather than hardcoding scalar matrix entries, both the Lean module (`thm_ymmp_d4_block_boundary_incidence_and_dropped_coupling_control`, `thm_ymmp_measure_to_matrix_dobrushin_gap_chain`) and the Rust/TS engines assemble the `2 x 2` block Dobrushin matrix explicitly over the five `D_4` boundary-triangle coupling classes:
+Multi-link `B_17`/`S_13` cluster oscillation envelopes (`d0a_b17`, `d0a_s13`, `d00_s13`) are imported with strict outward rounding (`SU(2)` `d00_s13 = 90917279 / 10^9 >= 0.09091727878975`; `SU(3)` `d00_s13 = 79304050 / 10^9 >= 0.07930404949992`) from `ym-16to1-fp-ghost-rust` and assembled into the `2 x 2` block Dobrushin matrix explicitly over the five `D_4` boundary-triangle coupling classes in Lean (`thm_ymmp_d4_block_boundary_incidence_and_dropped_coupling_control`, `thm_ymmp_measure_to_matrix_dobrushin_gap_chain`), Rust, and TypeScript:
 
 - Class `0`: `B_17 -> B_17` arm-mediated `d0a` (`80` couplings)
 - Class `1`: `B_17 -> S_13` arm-mediated `d0a` (`64` couplings), giving `B_17` total `80 + 64 = 144`
@@ -35,14 +35,14 @@ Rather than hardcoding scalar matrix entries, both the Lean module (`thm_ymmp_d4
 - Class `3`: `S_13 -> S_13` direct hub `d00` (`2` couplings)
 - Class `4`: `S_13 -> S_13` arm-mediated `d0a` (`114` couplings), giving `S_13` total `18 + 2 + 114 = 134` and grand total `278`
 
-From any `SingleLinkConditionalOscillation` witness satisfying `soundBoundaryEnumeration` and outward-rounded dominance `matrixFromIncidence <= matHi`, Lean proves by induction on `k : Nat` that `weightedRowBound (mat2Pow M_true k) w <= r^k`, yields the explicit clustering mass-gap lower bound `massGapLower r = (1 - r)/2 > 0`, and certifies rational contraction stability for every entrywise perturbation `0 <= epsilon < (1 - r)/(1 + max(w, 1/w))`. For the failure points, Lean proves the determinant obstruction `(1 - m00)(1 - m11) < m01 * m10`, ruling out contraction for every positive weight `w > 0`:
+From any `SingleLinkConditionalOscillation` witness satisfying `soundBoundaryEnumeration` and outward-rounded dominance `matrixFromIncidence <= matHi`, Lean proves by induction on `k : Nat` that `weightedRowBound (mat2Pow M_true k) w <= r^k`, proves the exact real-analytic inequality `(1 - r)/2 <= (-Real.log r)/2` for every `0 < r`, and certifies rational contraction stability for every entrywise perturbation `0 <= epsilon < (1 - r)/(1 + max(w, 1/w))`. For the failure points (`beta = 0.347` and `0.636`), Lean assembles the lower-envelope matrix via `matrixFromIncidence` and proves `(1 - m00)(1 - m11) < m01 * m10`, ruling out contraction of *this Dobrushin upper-bound matrix* for every positive weight `w > 0` (without claiming that the physical Yang-Mills measure lacks a mass gap at those couplings):
 
-| Group | `beta` | Weight `w` | `rho_hi` | Certified | Rational Gap `(1 - rho)/2` | Stability Budget `epsilon` | Universal Failure `(forall w > 0)` |
+| Group | `beta` | Weight `w` | `rho_hi` | Certified | Rational Gap `(1 - rho)/2` | Stability Budget `epsilon` | Matrix Failure `(forall w > 0)` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `SU(2)` | `0.346` | `1.13620` | `0.993475` | Pass | `0.003263` (`log`: `0.003273`) | `0.003055` (`> 0.00305`) | No |
 | `SU(2)` | `0.347` | `1.14099` | `1.003052` | Fail | `0.0` | `0.0` | Yes (`det margin = +1.635e-3`) |
 | `SU(3)` | `0.635` | `1.04956` | `0.995344` | Pass | `0.002328` (`log`: `0.002334`) | `0.002272` (`> 0.00227`) | No |
-| `SU(3)` | `0.636` | `1.05178` | `1.000469` | Fail | `0.0` | `0.0` | Yes (`det margin = +2.578e-4`) |
+| `SU(3)` | `0.636` | `1.05178` | `1.000469` | Fail | `0.0` | `0.0` | Yes (`det margin = +2.579e-4`) |
 
 ### 1.3 Dropped-Coupling Mutation Negative Control
 
@@ -81,7 +81,7 @@ In addition, the `SU(2)^3` trifundamental `2 (x) 2 (x) 2` has even doublet multi
 
 ### 3.2 `D_4` vs `Z^4` Overlap HJL Spectral Compression and Admissibility Wall
 
-At `M = 1`, the free Hermitian Wilson-Dirac squared operator `H_W^2` on `D_4` achieves global minimum `1/2` at `(pi/2, 0, 0, 0)` and global maximum `25/9` at `(pi, pi, 0, 0)`, giving condition number `50/9 = 5.556` compared to `49.0` on `Z^4` (an `8.82x` reduction, paired with `9x` doubler-band compression `[2, 8/3]` vs `[2, 8]`). Across smooth deterministic `SU(2)` backgrounds on `4^4`:
+At `M = 1`, Lean evaluates `freeD4HwSq 1` at the two extremal Brillouin-zone points `(pi/2, 0, 0, 0)` (`1/2`) and `(pi, pi, 0, 0)` (`25/9`) alongside `freeZ4HwSq 1` at `(0, 0, 0, 0)` (`1`) and `(pi, pi, pi, pi)` (`49`), proving the exact extremal ratios `50/9 = 5.556` vs `49.0` (`8.82x` reduction, paired with `9x` doubler-band compression `[2, 8/3]` vs `[2, 8]`), while Rust confirms those values are the global extremes across the full `32^4` Brillouin-zone grid (`min = 0.500000`, `max = 2.777778` on `D_4`; `min = 1.000000`, `max = 49.000000` on `Z^4`). Across smooth deterministic `SU(2)` backgrounds on `4^4`:
 
 | Gauge Amp | `D_4` Max Plaq Dev | `D_4` `lambda_min(H_W^2)` | `D_4` `cond(H_W^2)` | `Z^4` Max Plaq Dev | `Z^4` `lambda_min(H_W^2)` | `Z^4` `cond(H_W^2)` |
 | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
@@ -98,9 +98,9 @@ Even with this `8.8x` to `13.3x` conditioning advantage on `D_4`, Yuan's analyti
 Yuan's lattice construction relies on single-axis rectangular trisections and coordinate-box reflections. On `D_4`, two concrete geometric obstructions block a naive drop-in transfer:
 
 1. **Transverse Cross-Coupling (`100%` vs `0%`):** Every `D_4` root `(+-1, +-1, 0, 0)` has coordinate support size `2` (never `1`, unlike `Z^4`). All `12/12` `D_4` roots crossing any single-axis slab cut `x_0 = c` simultaneously step `+-1` along a transverse coordinate, giving transverse cut-coupling fraction `1.0` (`||T_{cut, perp}||_F = 3.2660`, spectral norm `1.000`) compared to `0.0` (`0/2` crossing directions) on `Z^4`.
-2. **Reflection Parity (`24/24` Violations vs `0`):** Odd-length coordinate-box reflection `x_0 -> L - x_0` (`L = 3, 5`) breaks `D_4` even-sum parity (`sum x_i = 0 mod 2`) on `24/24` roots and every `D_4` lattice site. In contrast, all three `W(D_4)` hyperplane reflection families (`x_mu = 0`, `x_mu = x_nu`, `x_mu = -x_nu`) preserve `D_4` parity with `0` violations across all `24` roots.
+2. **Reflection Parity (`24/24` Violations vs `0`):** Odd-length coordinate-box reflection `x_0 -> L - x_0` (`L = 3, 5`) breaks `D_4` even-sum parity (`sum x_i = 0 mod 2`) on `24/24` roots and every `D_4` lattice site. In contrast, all `W(D_4)` root-hyperplane reflections (`x_mu = +- x_nu`, order `192`, even sign flips) and the outer coordinate-axis reflections `x_mu = 0` in `W(B_4) subset W(F_4)` (order `384`, single sign flips) preserve `D_4` parity with `0` violations across all `24` roots.
 
-Any future adaptation of Yuan's gauge-invariant Weyl-measure strategy to 4D `D_4` must therefore replace single-axis rectangular trisections with `W(D_4)` hyperplane domain decompositions while confronting the `epsilon_Yuan < 10^-11` finite-`beta` admissibility wall.
+Any future adaptation of Yuan's gauge-invariant Weyl-measure strategy to 4D `D_4` must therefore replace single-axis rectangular trisections with `W(D_4)` / `W(B_4)` hyperplane domain decompositions while confronting the `epsilon_Yuan < 10^-11` finite-`beta` admissibility wall.
 
 ---
 
