@@ -33,9 +33,9 @@ fn main() {
 
     // Pillar 2: Live 3D Zero-Snapshot Heterogeneous Reverse-Time Migration (RTM) Imaging
     let rtm_3d = if is_smoke {
-        run_zero_snapshot_rtm_benchmark(32, 76)
+        run_zero_snapshot_rtm_benchmark(32, 84)
     } else {
-        run_zero_snapshot_rtm_benchmark(48, 108)
+        run_zero_snapshot_rtm_benchmark(48, 148)
     };
     let cross_language_parity = run_cross_language_parity_anchor();
 

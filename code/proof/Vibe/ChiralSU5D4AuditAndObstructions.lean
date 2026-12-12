@@ -65,10 +65,10 @@ open scoped Matrix
 /-! ## Section 1: Admissibility Cliff, Binomial Decay Envelope, and Spectral-Gap Failure -/
 
 /-- Elementary plaquette bound forced by `PlaqBound` (`1/60`) across `256` sub-plaquettes. -/
-def coarsenedPlaqLimit : ℝ := 1 / 15360
+noncomputable def coarsenedPlaqLimit : ℝ := 1 / 15360
 
 /-- Worst-case binomial sign-series decay base `rho = 511 / 512`. -/
-def binomialDecayBase : ℝ := 511 / 512
+noncomputable def binomialDecayBase : ℝ := 511 / 512
 
 -- [helper]
 private theorem half_step_pow_ge (x : ℝ) (hx : 0 ≤ 1 - x) (m : ℕ) :
@@ -95,18 +95,18 @@ private theorem binomial_511_512_pow_512_gt_one_third :
     half_step_pow_ge (1 / 8) (by norm_num) 8
   have hbase : (1 / 3 : ℝ) < (1 - (1 / 8 : ℝ)) ^ 8 := by norm_num
   have h1' : (1 - (1 / 256 : ℝ)) ^ 256 ≤ (511 / 512 : ℝ) ^ 512 := by
-    convert h1 using 1 <;> norm_num
+    convert h1 using 1; norm_num
   have h2' : (1 - (1 / 128 : ℝ)) ^ 128 ≤ (1 - (1 / 256 : ℝ)) ^ 256 := by
-    convert h2 using 1 <;> norm_num
+    convert h2 using 1; norm_num
   have h3' : (1 - (1 / 64 : ℝ)) ^ 64 ≤ (1 - (1 / 128 : ℝ)) ^ 128 := by
-    convert h3 using 1 <;> norm_num
+    convert h3 using 1; norm_num
   have h4' : (1 - (1 / 32 : ℝ)) ^ 32 ≤ (1 - (1 / 64 : ℝ)) ^ 64 := by
-    convert h4 using 1 <;> norm_num
+    convert h4 using 1; norm_num
   have h5' : (1 - (1 / 16 : ℝ)) ^ 16 ≤ (1 - (1 / 32 : ℝ)) ^ 32 := by
-    convert h5 using 1 <;> norm_num
+    convert h5 using 1; norm_num
   have h6' : (1 - (1 / 8 : ℝ)) ^ 8 ≤ (1 - (1 / 16 : ℝ)) ^ 16 := by
-    convert h6 using 1 <;> norm_num
-  linarith
+    convert h6 using 1; norm_num
+  exact lt_of_lt_of_le hbase (le_trans h6' (le_trans h5' (le_trans h4' (le_trans h3' (le_trans h2' h1')))))
 
 -- [helper]
 private theorem binomial_correlation_length_ge_511 :
@@ -160,7 +160,6 @@ private theorem stageOp_mul_conjTranspose {n : ℕ} (P Pconj C : Matrix (Fin n) 
       P * (C * Pconj * Cᴴ) + (1 - P) * (1 - C * Pconj * Cᴴ) := by
     simp only [Matrix.add_mul, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_one, Matrix.one_mul,
       Matrix.mul_assoc, hC]
-    abel
   rw [h1]
   set Q : Matrix (Fin n) (Fin n) ℂ := C * Pconj * Cᴴ
   have h2P : (2 • P) * P = 2 • P := by
@@ -184,6 +183,7 @@ private theorem involution_two_P_sub_one {n : ℕ} (P : Matrix (Fin n) (Fin n) �
     (2 • P - 1) * (2 • P - 1) = 1 := by
   have h2P : (2 • P) * (2 • P) = 4 • P := by
     rw [Matrix.smul_mul, Matrix.mul_smul, hP, smul_smul]
+    rfl
   have hsum : (4 • P) = (2 • P) + (2 • P) := by
     rw [← add_smul]
   simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one, h2P, hsum]
@@ -199,7 +199,6 @@ private theorem stageOp_ring_factor {R : Type} [Ring R] (P Pconj C Cinv : R)
   have hL : (P * C * Pconj + (1 - P) * C * (1 - Pconj)) * Cinv =
       P * (C * Pconj * Cinv) + (1 - P) * (1 - C * Pconj * Cinv) := by
     simp only [add_mul, mul_sub, sub_mul, mul_one, one_mul, mul_assoc, hCCinv]
-    abel
   rw [hL, ← hQ]
   set Q : R := C * Pconj * Cinv
   have h2P : (2 • P) * P = 2 • P := by rw [smul_mul_assoc, hP]
@@ -271,8 +270,19 @@ private theorem stageOp_neumann_invertible {R : Type} [NormedRing R] [CompleteSp
       _ = Cinv * (1 * C) := by rw [u.inv_mul]
       _ = Cinv * C := by rw [one_mul]
       _ = 1 := hCinvC
-  · have hinv_le : ‖(↑u⁻¹ : R)‖ ≤ (1 - ‖x‖)⁻¹ := by
-      simpa [u] using NormedRing.norm_units_oneSub_inv_le x hx_lt
+  · have hinv_eq : (↑u⁻¹ : R) = 1 + x * (↑u⁻¹ : R) := by
+      have hmul : (1 - x) * (↑u⁻¹ : R) = 1 := u.mul_inv
+      rw [sub_mul, one_mul] at hmul
+      exact eq_add_of_sub_eq hmul
+    have hinv_le : ‖(↑u⁻¹ : R)‖ ≤ (1 - ‖x‖)⁻¹ := by
+      have htri : ‖(↑u⁻¹ : R)‖ ≤ 1 + ‖x‖ * ‖(↑u⁻¹ : R)‖ := by
+        calc
+          ‖(↑u⁻¹ : R)‖ = ‖(1 : R) + x * (↑u⁻¹ : R)‖ := congrArg norm hinv_eq
+          _ ≤ ‖(1 : R)‖ + ‖x * (↑u⁻¹ : R)‖ := norm_add_le _ _
+          _ ≤ 1 + ‖x‖ * ‖(↑u⁻¹ : R)‖ := by rw [norm_one]; linarith [norm_mul_le x (↑u⁻¹ : R)]
+      have hpos : 0 < 1 - ‖x‖ := by linarith
+      rw [← one_div, le_div_iff₀ hpos]
+      nlinarith
     have hmono : (1 - ‖x‖)⁻¹ ≤ (1 - δ)⁻¹ := by
       have hpos : 0 < 1 - δ := by linarith
       exact inv_anti₀ hpos (by linarith)
@@ -300,9 +310,9 @@ private theorem stageOp_rank_obstruction {n : ℕ} (P Pconj C : Matrix (Fin n) (
   have hDiff : (C * Pconj * Cᴴ - P).mulVec v = -v := by
     rw [Matrix.sub_mulVec, hQv, hPv, zero_sub]
   have hstage_zero : (stageOp P Pconj C).mulVec (Cᴴ.mulVec v) = 0 := by
-    rw [← Matrix.mulVec_mulVec, stageOp_mul_conjTranspose P Pconj C hP hCC,
-      Matrix.add_mulVec, Matrix.one_mulVec, Matrix.mulVec_mulVec, hDiff, Matrix.mulVec_neg,
-      Matrix.sub_mulVec, Matrix.smul_mulVec_assoc, Matrix.one_mulVec, hPv, two_smul]
+    rw [Matrix.mulVec_mulVec, stageOp_mul_conjTranspose P Pconj C hP hCC,
+      Matrix.add_mulVec, Matrix.one_mulVec, ← Matrix.mulVec_mulVec, hDiff, Matrix.mulVec_neg,
+      two_smul, Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.one_mulVec, hPv]
     ext i
     simp
   have hdet_zero : (stageOp P Pconj C).det = 0 := by
@@ -391,8 +401,7 @@ private theorem heatDonorWeight_closed_form (u lam : ℝ) :
       1 - Real.exp (u * lam) / (Real.exp (u * lam) + Real.exp (-(u * lam))) := by
     rw [h2]
     have he1 : u * -lam = -(u * lam) := by ring
-    have he2 : -(u * -lam) = u * lam := by ring
-    rw [he1, he2]
+    rw [he1, neg_neg]
     have hsub : 1 - Real.exp (u * lam) / (Real.exp (u * lam) + Real.exp (-(u * lam))) =
         Real.exp (-(u * lam)) / (Real.exp (u * lam) + Real.exp (-(u * lam))) := by
       field_simp [hden]; ring
@@ -668,12 +677,13 @@ theorem thm_csau_verified_audit_certificates_and_tier_c_boundary :
       fin_cases i <;> fin_cases j <;>
         simp [stageOp, stageCrossingWitnessP, stageCrossingWitnessPconj, Matrix.mul_apply]
     refine ⟨hP2, hS0, ?_⟩
-    rw [hS0, Matrix.det_zero (by decide : Nonempty (Fin 2))]
+    rw [hS0, Matrix.det_zero]
   · have hD4_1 := (h4.2.2.1 1).2.2.2.2.2.2
     have hZ4_1 := (h4.1.2.1 1).2.2.2.2
     have hD4_0 := (h4.2.2.1 0).2.2.2.2.2.2
     have hZ4_0 := (h4.1.2.1 0).2.2.2.2
-    unfold wilsonMassD4 wilsonMassZ4 at hD4_0 hZ4_0
+    unfold wilsonMassD4 at hD4_0
+    unfold wilsonMassZ4 at hZ4_0
     refine ⟨by linarith, by linarith, ?_⟩
     have htD : wilsonTermD4 ![Real.pi, Real.pi, 0, 0] = 8 / 3 := by linarith
     have htZ : wilsonTermZ4 ![Real.pi, Real.pi, Real.pi, Real.pi] = 8 := by linarith

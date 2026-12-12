@@ -208,7 +208,7 @@ export function calibratedFrontierWeights(rows: number, cols: number, seedOffset
     const rowBase = r * cols
     for (let c = 0; c < cols; c++) {
       const outlierMult =
-        c % 64 === 7 && r % 16 === 3 ? 5.5 : c % 128 === 19 ? 1.85 : 1.0
+        c % 64 === 7 && r % 8 === 3 ? 8.5 : c % 128 === 19 ? 2.2 : 1.0
       out[rowBase + c] = gMain[rowBase + c]! * scaleRow * outlierMult
     }
   }
@@ -938,7 +938,7 @@ function quantizeGroupE8ShellK5(
   let ss = 0
   for (let i = 0; i < 64; i++) ss += src[off + i]! ** 2
   const rms = Math.max(Math.sqrt(ss / 64), 1e-12)
-  const s = rms * 0.72
+  const s = rms * 1.12
   const maxNorm2 = 10.0 + 1e-6
   const rLim = Math.sqrt(10.0)
   const qRaw = new Array<number>(64)
@@ -1015,7 +1015,7 @@ function quantizeGroupE8Voronoi(
   dst: Float64Array,
   truncBits: number,
 ): void {
-  const mults = bits === 2 ? [0.72, 0.86, 1.02] : bits === 3 ? [0.36] : [0.19]
+  const mults = bits === 2 ? [0.88, 1.08, 1.32] : bits === 3 ? [0.58, 0.72] : [0.32, 0.40]
   let bestErr = Infinity
   let bestOut = new Float64Array(64)
   for (const m of mults) {

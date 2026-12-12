@@ -464,7 +464,8 @@ pub fn phase_speed_3d(stencil: StencilKind, k: [f64; 3], c2_dt2: f64) -> f64 {
             let mut s = 0.0;
             for &(dx, dy, dz, w) in &D4_18_STENCIL {
                 let dot = k[0] * (dx as f64) + k[1] * (dy as f64) + k[2] * (dz as f64);
-                s += (w as f64) * (1.0 - dot.cos());
+                let sh = (0.5 * dot).sin();
+                s += (w as f64) * (2.0 * sh * sh);
             }
             s / 6.0
         }
@@ -472,7 +473,8 @@ pub fn phase_speed_3d(stencil: StencilKind, k: [f64; 3], c2_dt2: f64) -> f64 {
             let mut s = 0.0;
             for &(dx, dy, dz, w) in &Z3_6_STENCIL {
                 let dot = k[0] * (dx as f64) + k[1] * (dy as f64) + k[2] * (dz as f64);
-                s += (w as f64) * (1.0 - dot.cos());
+                let sh = (0.5 * dot).sin();
+                s += (w as f64) * (2.0 * sh * sh);
             }
             s
         }

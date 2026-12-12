@@ -680,9 +680,10 @@
       function advanceOneTick() {
         for (let k = 0; k < impulseLog.length; k++) {
           const ev = impulseLog[k];
-          if (ev.tick === tick) {
+          if (ev.tick === tick && !ev.applied) {
             applyPulseAt(d4, ev.x, ev.y, ev.z, 1);
             applyPulseAt(z3, ev.x, ev.y, ev.z, 1);
+            ev.applied = true;
           }
         }
         stepForwardCpu(d4);
@@ -697,9 +698,10 @@
         tick -= 1;
         for (let k = impulseLog.length - 1; k >= 0; k--) {
           const ev = impulseLog[k];
-          if (ev.tick === tick) {
+          if (ev.tick === tick && ev.applied) {
             applyPulseAt(d4, ev.x, ev.y, ev.z, -1);
             applyPulseAt(z3, ev.x, ev.y, ev.z, -1);
+            ev.applied = false;
           }
         }
       }
@@ -788,7 +790,7 @@
         const fy = (evt.clientY - rect.top) / Math.max(1, rect.height);
         const gx = Math.max(0, Math.min(SIDE - 1, Math.floor(fx * SIDE)));
         const gy = Math.max(0, Math.min(SIDE - 1, Math.floor(fy * SIDE)));
-        impulseLog.push({ tick, x: gx, y: gy, z: sliceZ });
+        impulseLog.push({ tick, x: gx, y: gy, z: sliceZ, applied: true });
         applyPulseAt(d4, gx, gy, sliceZ, 1);
         applyPulseAt(z3, gx, gy, sliceZ, 1);
         updateReadouts();

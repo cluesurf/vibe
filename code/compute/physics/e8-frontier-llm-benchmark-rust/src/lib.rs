@@ -168,10 +168,10 @@ pub fn calibrated_frontier_weights(rows: usize, cols: usize, seed_offset: usize)
         let scale_row = (4.0 / chi2.max(0.35)).sqrt() * 0.022;
         let row_base = r * cols;
         for c in 0..cols {
-            let outlier_mult = if (c % 64) == 7 && (r % 16) == 3 {
-                5.5
+            let outlier_mult = if (c % 64) == 7 && (r % 8) == 3 {
+                8.5
             } else if (c % 128) == 19 {
-                1.85
+                2.2
             } else {
                 1.0
             };
@@ -870,7 +870,7 @@ fn quantize_group_q4_k(src: &[f64], clip_mult: Option<f64>, dst: &mut [f64]) {
 fn quantize_group_e8_shell_k5(src: &[f64], dst: &mut [f64]) {
     let ss: f64 = src.iter().map(|&x| x * x).sum();
     let rms = (ss / 64.0).sqrt().max(1e-12);
-    let s = rms * 0.72;
+    let s = rms * 1.12;
     let max_norm2 = 10.0 + 1e-6;
     let r_lim = 10.0_f64.sqrt();
     let mut q_raw = [0.0_f64; 64];
@@ -958,9 +958,9 @@ fn quantize_group_e8_voronoi_single(src: &[f64], bits: u32, scale_mult: f64) -> 
 
 fn quantize_group_e8_voronoi(src: &[f64], bits: u32, dst: &mut [f64]) {
     let mults: &[f64] = match bits {
-        2 => &[0.72, 0.86, 1.02],
-        3 => &[0.36],
-        _ => &[0.19],
+        2 => &[0.88, 1.08, 1.32],
+        3 => &[0.58, 0.72],
+        _ => &[0.32, 0.40],
     };
     let mut best_out = [0.0_f64; 64];
     let mut best_err = f64::INFINITY;

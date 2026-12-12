@@ -6,70 +6,70 @@
       "c2_dt2": 0.1875,
       "cfl_c2_dt2_gain_ratio": 2.25,
       "d4_cfl_c2_dt2_limit": 0.75,
-      "d4_slope_order": 4.006048345538205,
+      "d4_slope_order": 4.006048346613197,
       "rows": [
         {
           "d4_anisotropy": 0.0002701363339782075,
           "d4_v_100": 0.4239242495406245,
           "d4_v_110": 0.42403878182272814,
-          "d4_v_111": 0.4239756273532311,
-          "improvement_factor": 64.38191630763743,
+          "d4_v_111": 0.423975627353231,
+          "improvement_factor": 64.38191630763647,
           "k_mag": 0.7853981633974483,
           "wavelength_cells": 8.0,
-          "z3_anisotropy": 0.017391894845836947,
-          "z3_v_100": 0.42392424954062446,
-          "z3_v_110": 0.42950297324039616,
-          "z3_v_111": 0.43137261744702254
+          "z3_anisotropy": 0.017391894845836687,
+          "z3_v_100": 0.4239242495406245,
+          "z3_v_110": 0.42950297324039627,
+          "z3_v_111": 0.4313726174470225
         },
         {
           "d4_anisotropy": 0.00001660762450403192,
           "d4_v_100": 0.43074909203949135,
           "d4_v_110": 0.43075624581591143,
-          "d4_v_111": 0.430752278820619,
-          "improvement_factor": 258.90524538729363,
+          "d4_v_111": 0.43075227882061906,
+          "improvement_factor": 258.90524538736327,
           "k_mag": 0.39269908169872414,
           "wavelength_cells": 16.0,
-          "z3_anisotropy": 0.004299801097516416,
-          "z3_v_100": 0.43074909203949135,
-          "z3_v_110": 0.43214123284250566,
-          "z3_v_111": 0.43260588404648437
+          "z3_anisotropy": 0.004299801097517572,
+          "z3_v_100": 0.4307490920394913,
+          "z3_v_110": 0.43214123284250555,
+          "z3_v_111": 0.4326058840464848
         },
         {
-          "d4_anisotropy": 1.0336340343644532e-6,
-          "d4_v_100": 0.4324473536760255,
-          "d4_v_110": 0.4324478006685508,
-          "d4_v_111": 0.43244755245345645,
-          "improvement_factor": 1037.0485647376092,
+          "d4_anisotropy": 1.0336340335942637e-6,
+          "d4_v_100": 0.4324473536760253,
+          "d4_v_110": 0.4324478006685503,
+          "d4_v_111": 0.4324475524534563,
+          "improvement_factor": 1037.0485655079867,
           "k_mag": 0.19634954084936207,
           "wavelength_cells": 32.0,
-          "z3_anisotropy": 0.0010719286918016008,
-          "z3_v_100": 0.4324473536760255,
-          "z3_v_110": 0.4327952077089248,
-          "z3_v_111": 0.43291119642914916
+          "z3_anisotropy": 0.0010719286917991655,
+          "z3_v_100": 0.4324473536760253,
+          "z3_v_110": 0.43279520770892393,
+          "z3_v_111": 0.43291119642914794
         },
         {
-          "d4_anisotropy": 6.453415627387072e-8,
-          "d4_v_100": 0.4328713998302133,
-          "d4_v_110": 0.4328714277652047,
-          "d4_v_111": 0.43287141224754894,
-          "improvement_factor": 4149.634618209077,
+          "d4_anisotropy": 6.453415806922151e-8,
+          "d4_v_100": 0.43287139983021516,
+          "d4_v_110": 0.4328714277652074,
+          "d4_v_111": 0.4328714122475485,
+          "improvement_factor": 4149.634502737727,
           "k_mag": 0.09817477042468103,
           "wavelength_cells": 64.0,
-          "z3_anisotropy": 0.0002677931689309685,
-          "z3_v_100": 0.4328713998302133,
-          "z3_v_110": 0.432958351668852,
-          "z3_v_111": 0.43298733794496125
+          "z3_anisotropy": 0.00026779316892917187,
+          "z3_v_100": 0.43287139983021516,
+          "z3_v_110": 0.43295835166885654,
+          "z3_v_111": 0.43298733794496236
         }
       ],
       "z3_cfl_c2_dt2_limit": 0.3333333333333333,
-      "z3_slope_order": 2.004060988204002
+      "z3_slope_order": 2.0040609882076676
     },
     "live_wavefront_3d": {
       "d4_equal_radius_rel_diff": 0.010703501735093966,
       "d4_exact_bit_match": true,
       "d4_forward_digest_hex": "cbaf5d66e1087680",
       "d4_initial_digest_hex": "d33e38defddb332c",
-      "d4_m_site_steps_per_sec": 288.3118350947043,
+      "d4_m_site_steps_per_sec": 385.71165084349065,
       "d4_rewind_p_mismatches": 0,
       "d4_rewind_q_mismatches": 0,
       "d4_rewound_digest_hex": "d33e38defddb332c",
@@ -78,9 +78,9 @@
       "side": 64,
       "site_count": 262144,
       "ticks": 34,
-      "wall_ms": 123.962625,
+      "wall_ms": 92.47645899999999,
       "z3_equal_radius_rel_diff": 0.2316439169139466,
-      "z3_m_site_steps_per_sec": 307.0064455572156
+      "z3_m_site_steps_per_sec": 506.8201167343231
     }
   },
   "pillar2_zero_snapshot_heterogeneous_rtm": {
@@ -98,19 +98,19 @@
       "z_interface": 6
     },
     "rtm_3d": {
-      "background_median_abs": 133,
-      "depth_localization_error_cells": 3,
+      "background_median_abs": 3427,
+      "depth_localization_error_cells": 0,
       "extrapolated_512cube_4000step_tb_saved": 4.294967296,
-      "forward_snapshot_bytes_conventional": 95551488,
+      "forward_snapshot_bytes_conventional": 130940928,
       "forward_snapshot_bytes_rewind": 0,
       "forward_snapshots_stored_rewind": 0,
-      "peak_image_abs": 658,
-      "peak_to_background_ratio": 20.65872111616762,
+      "peak_image_abs": 24135,
+      "peak_to_background_ratio": 20.738408374562386,
       "rtm_exact_image_parity": true,
       "rtm_image_max_abs_diff_vs_stored": 0,
       "rtm_image_mismatched_voxels": 0,
-      "rtm_image_rewind_digest_hex": "ea7d7fd84bf9bb46",
-      "rtm_image_stored_digest_hex": "ea7d7fd84bf9bb46",
+      "rtm_image_rewind_digest_hex": "fa01945f48b16062",
+      "rtm_image_stored_digest_hex": "fa01945f48b16062",
       "side": 48,
       "site_count": 110592,
       "source_exact_bit_match": true,
@@ -118,11 +118,11 @@
       "source_rewind_p_mismatches": 0,
       "source_rewind_q_mismatches": 0,
       "source_rewound_digest_hex": "1d3bf0660ebe2325",
-      "source_terminal_digest_hex": "cef168cbc806322a",
-      "ticks": 108,
-      "wall_ms": 482.027125,
+      "source_terminal_digest_hex": "36bd3455bc036bb7",
+      "ticks": 148,
+      "wall_ms": 512.22725,
       "z_interface": 36,
-      "z_peak_localized": 18,
+      "z_peak_localized": 21,
       "z_receiver": 4,
       "z_scatter_true": 21,
       "z_source": 4
@@ -171,5 +171,5 @@
     "full_3d_elastic_nonlinear_anisotropic_crust_modeled": false,
     "zero_snapshot_rtm_parity_verified": true
   },
-  "wall_ms": 748.049375
+  "wall_ms": 720.797459
 }
