@@ -732,7 +732,7 @@
           const hasError = info.messages.some((m) => m.type === 'error');
           if (hasError) return;
           gpuState = { device, shaderModule };
-          backendBadge.textContent = 'Backend: WebGPU 3D WGSL Verified';
+          backendBadge.textContent = 'Backend: CPU Exact (3D WGSL Compiled)';
           backendBadge.className = 'badge badge-emerald';
         } catch (_err) {
           // Graceful CPU exact fallback remains active
@@ -793,6 +793,8 @@
         impulseLog.push({ tick, x: gx, y: gy, z: sliceZ, applied: true });
         applyPulseAt(d4, gx, gy, sliceZ, 1);
         applyPulseAt(z3, gx, gy, sliceZ, 1);
+        verifyBanner.textContent = 'Injected 3D impulse at (' + gx + ',' + gy + ',' + sliceZ + ') | tick=' + tick + ' | 0 snapshots stored';
+        verifyBanner.className = 'banner banner-note';
         updateReadouts();
       }
       canvasD4.addEventListener('click', onCanvasClick);

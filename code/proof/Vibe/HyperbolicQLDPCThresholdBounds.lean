@@ -24,17 +24,17 @@ import Mathlib.Tactic.Ring
 Scope: Exact `GF(3)` SD6 circuit-level depolarizing channel normalization (`1 + 8` 1-qutrit and
 `1 + 80` 2-qutrit Pauli weights), strict positivity on `(0, 1)`, exact marginal 1-qutrit error
 rate `(72/80) p = (9/10) p` vs 2-qubit `(12/15) p = (4/5) p` (`9/8` honest penalty ratio), and
-exact `SUM_3` Pauli conjugation homomorphism, symplectic preservation, and order-3 involution over
-`ZMod 3` (`Theorem 1`); exact `GF(3)` 4D chain-complex metacheck syndrome conservation
+exact `SUM_3` Pauli conjugation homomorphism, symplectic preservation, and order-3 automorphism over
+`ZMod 3` (`Theorem 1`). Exact `GF(3)` 4D chain-complex metacheck syndrome conservation
 `M_Z H_Z = 0` proving `M_Z (H_Z e + m) = M_Z m` identically independent of data error `e`, exact
-repaired-syndrome conservation, CSS commutativity, and `2D` `M_Z = 0` contrast (`Theorem 2`);
-exact spacetime-volume formulas comparing single-shot `[[n, k, d]]_3` 4D hyperbolic blocks against
+repaired-syndrome conservation, CSS commutativity, and `2D` `M_Z = 0` contrast (`Theorem 2`).
+Exact spacetime-volume formulas comparing single-shot `[[n, k, d]]_3` 4D hyperbolic blocks against
 `k` distance-`d_s` 2D rotated surface patches with verified rational bounds for
 `M_Davis [[720, 176, 6]]_3` (`11.97x` spatial, `59.88x` spacetime, and `> 5.9x`/`> 29x` under
-2-qubit-per-qutrit encoding) (`Theorem 3`); exact Wilson score interval bounds `[0, 1]`, sample
+2-qubit-per-qutrit encoding) (`Theorem 3`). Exact Wilson score interval bounds `[0, 1]`, sample
 inclusion, width `<= z / sqrt(N)`, first-principles finite-sample Hoeffding inequality
 `P(|p_hat - p| >= eps) <= 2 exp(-2 N eps^2)` on `Fin N -> Bool`, and threshold-crossing
-monotonicity (`Theorem 4`); and verified parameter certificates paired with constructive finite-size
+monotonicity (`Theorem 4`). Verified parameter certificates paired with constructive finite-size
 asymptotic and hardware-calibration boundary countermodels (`Theorem 5`).
 
 Does not prove: An analytic infinite-volume asymptotic circuit-level threshold proof for the
@@ -922,19 +922,25 @@ noncomputable def finiteSizeDriftCountermodel (n : ℕ) (p : ℝ) : ℝ :=
 def hardwareBreakevenHolds (alpha_hw p2 : ℝ) : Prop :=
   (9 / 10 : ℝ) * (alpha_hw * p2) < (4 / 5 : ℝ) * p2
 
-/-- **Theorem 5:** Definition-connected verified rational certificates tying Sections 1–4 directly
-    to `M_Davis [[720, 176, 6]]_3` (`k/n = 11/45 > 13/72`), `9/8` qutrit-vs-qubit 2-body marginal
-    penalty, `539/45 > 11.97x` spatial and `539/9 > 59.88x` spacetime advantage, paired with two
-    constructive Tier-C boundary countermodels:
+/-- Code encoding rate `k / n` for an `[[n, k, d]]` stabilizer code. -/
+noncomputable def codeRate (k n : ℕ) : ℝ :=
+  (k : ℝ) / (n : ℝ)
+
+/-- **Theorem 5:** Definition-connected verified rational certificates tying Sections 1-4 directly
+    to `M_Davis [[720, 176, 6]]_3` (`codeRate 176 720 = 11/45 > 13/72`), the `9/8` qutrit-vs-qubit
+    2-body marginal ratio derived from `gf3Pauli2Prob` and `gf2Pauli2Prob`, `539/45 > 11.97x`
+    spatial and `539/9 > 59.88x` spacetime advantage, paired with two constructive Tier-C boundary
+    countermodels:
     (1) Finite-size Monte Carlo curves up to `n <= 2000` cannot certify an infinite-volume
     asymptotic threshold (`OP-39`), witnessed by a curve `< 1/100` for all `n <= 2000` at
-    `p = 1/200` yet exceeding `1/2` at `n = 2_000_000`;
+    `p = 1/200` yet exceeding `1/2` at `n = 2_000_000`.
     (2) Hardware-specific physical gate calibration: comparing physical qutrit `SUM_3` noise
     `p_3 = alpha_hw * p_2` against 2-qubit `CNOT` noise `p_2 > 0` requires `alpha_hw < 8/9` for
     per-gate marginal noise parity and fails whenever `alpha_hw >= 8/9` (e.g. `alpha_hw = 1`). -/
 theorem thm_hqtb_verified_certificates_and_tier_c_threshold_boundary :
-    ((176 : ℝ) / (720 : ℝ) = 11 / 45 ∧ (13 / 72 : ℝ) < (176 : ℝ) / (720 : ℝ)) ∧
-    (((9 / 10 : ℝ) / (4 / 5 : ℝ)) = 9 / 8) ∧
+    (codeRate 176 720 = 11 / 45 ∧ (13 / 72 : ℝ) < codeRate 176 720) ∧
+    (∀ p : ℝ, p ≠ 0 →
+      (72 * gf3Pauli2Prob p ⟨1, by decide⟩) / (12 * gf2Pauli2Prob p ⟨1, by decide⟩) = 9 / 8) ∧
     (spatialOverheadRatio 720 176 5 = 539 / 45 ∧
      spacetimeOverheadRatio 720 176 5 = 539 / 9 ∧
      spatialOverheadRatio (2 * 720) 176 5 = 539 / 90 ∧
@@ -945,8 +951,12 @@ theorem thm_hqtb_verified_certificates_and_tier_c_threshold_boundary :
       (hardwareBreakevenHolds alpha_hw p2 ↔ alpha_hw < 8 / 9)) ∧
     (∀ p2 : ℝ, 0 < p2 → ¬ hardwareBreakevenHolds 1 p2) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · norm_num
-  · norm_num
+  · unfold codeRate; norm_num
+  · intro p hp
+    unfold gf3Pauli2Prob gf2Pauli2Prob
+    simp only [one_ne_zero, ↓reduceIte]
+    field_simp [hp]
+    ring
   · unfold spatialOverheadRatio spacetimeOverheadRatio surfaceSpacetimeVol surfacePatchQubits
     norm_num
   · constructor

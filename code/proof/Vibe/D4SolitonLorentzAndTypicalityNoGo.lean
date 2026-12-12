@@ -102,10 +102,37 @@ private theorem sum_linkStepIn (E : Fin 24 → ℤ) (ν₀ : Fin 24) :
     simp [hpt]
   linarith
 
+/-- Active nonzero electric-link count on a 24-port cut. -/
+def activePortCount (E : Fin 24 → ℤ) : ℕ :=
+  (Finset.univ.filter (fun μ : Fin 24 => E μ ≠ 0)).card
+
+private theorem activePortCount_pos_of_gauss (q_enc : ℤ) (E : Fin 24 → ℤ)
+    (hq : q_enc % 3 ≠ 0) (hG : z3GaussOp q_enc E = 0) :
+    1 ≤ activePortCount E := by
+  by_contra hlt
+  have hzero : activePortCount E = 0 := by omega
+  unfold activePortCount at hzero
+  have hempty : Finset.univ.filter (fun μ : Fin 24 => E μ ≠ 0) = ∅ :=
+    Finset.card_eq_zero.mp hzero
+  have hall0 : ∀ μ : Fin 24, E μ = 0 := by
+    intro μ
+    by_contra hne
+    have hmem : μ ∈ Finset.univ.filter (fun ν : Fin 24 => E ν ≠ 0) :=
+      Finset.mem_filter.mpr ⟨Finset.mem_univ μ, hne⟩
+    rw [hempty] at hmem
+    exact Finset.notMem_empty μ hmem
+  have hsum0 : (∑ μ : Fin 24, E μ) = 0 := by
+    simp [hall0]
+  unfold z3GaussOp at hG
+  rw [hsum0, sub_zero] at hG
+  exact hq hG
+
 /-- Headline Theorem 1 (`B-19`): Exact 24-port `D_4` `Z_3` Kogut-Susskind Gauss invariance
     (`G_x` and `G_y` preserved mod 3, hence `[H_KS, G_x] = 0` on every gauge-invariant hop)
-    plus exact waveguide-free confining energy barrier `>= g_conf * R` binding an opposite-charge
-    pair whenever `g_conf > 24 * J_hop`, versus zero barrier at `g_conf = 0`. -/
+    plus a Gauss-law cut derivation proving that `R` disjoint 24-port cuts enclosing nonzero
+    `Z_3` charge (`q_enc % 3 != 0`) force at least `R` active electric links and hence the
+    waveguide-free confining energy barrier `>= g_conf * R > 24 * J_hop * R` whenever
+    `g_conf > 24 * J_hop`, versus zero barrier at `g_conf = 0`. -/
 theorem thm_dslt_4d_d4_gauss_law_and_waveguide_free_binding_bound :
     (∀ (q_x q_y : ℤ) (Ex Ey : Fin 24 → ℤ) (μ₀ ν₀ : Fin 24) (h_mat : ℚ),
       z3GaussOp (q_x - 1) (linkStepOut Ex μ₀) = z3GaussOp q_x Ex ∧
@@ -114,8 +141,11 @@ theorem thm_dslt_4d_d4_gauss_law_and_waveguide_free_binding_bound :
         (z3GaussOp q_x Ex : ℚ) * h_mat = 0 ∧
       h_mat * (z3GaussOp (q_y + 1) (linkStepIn Ey ν₀) : ℚ) -
         (z3GaussOp q_y Ey : ℚ) * h_mat = 0) ∧
-    (∀ (g_conf J_hop : ℚ) (R activeLinks : ℕ),
-      0 < g_conf → R ≤ activeLinks →
+    (∀ (g_conf J_hop : ℚ) (R : ℕ) (q_enc : Fin R → ℤ) (layers : Fin R → Fin 24 → ℤ),
+      0 < g_conf →
+      (∀ r : Fin R, q_enc r % 3 ≠ 0 ∧ z3GaussOp (q_enc r) (layers r) = 0) →
+      let activeLinks := ∑ r : Fin R, activePortCount (layers r)
+      R ≤ activeLinks ∧
       electricFluxEnergy g_conf activeLinks ≥ g_conf * (R : ℚ) ∧
       (g_conf > 24 * J_hop → 1 ≤ R →
         electricFluxEnergy g_conf activeLinks > 24 * J_hop * (R : ℚ))) ∧
@@ -135,12 +165,18 @@ theorem thm_dslt_4d_d4_gauss_law_and_waveguide_free_binding_bound :
     refine ⟨hx, hy, ?_, ?_⟩
     · rw [hx]; ring
     · rw [hy]; ring
-  · intro g_conf J_hop R activeLinks hg hR
-    have hRrat : (R : ℚ) ≤ (activeLinks : ℚ) := by exact_mod_cast hR
-    have hbar : electricFluxEnergy g_conf activeLinks ≥ g_conf * (R : ℚ) := by
+  · intro g_conf J_hop R q_enc layers hg hcuts
+    dsimp only
+    have hR : R ≤ ∑ r : Fin R, activePortCount (layers r) := by
+      have h1 : (∑ _r : Fin R, (1 : ℕ)) ≤ ∑ r : Fin R, activePortCount (layers r) :=
+        Finset.sum_le_sum (fun r _ => activePortCount_pos_of_gauss (q_enc r) (layers r) (hcuts r).1 (hcuts r).2)
+      simpa using h1
+    have hRrat : (R : ℚ) ≤ ((∑ r : Fin R, activePortCount (layers r) : ℕ) : ℚ) := by
+      exact_mod_cast hR
+    have hbar : electricFluxEnergy g_conf (∑ r : Fin R, activePortCount (layers r)) ≥ g_conf * (R : ℚ) := by
       unfold electricFluxEnergy
       nlinarith
-    refine ⟨hbar, ?_⟩
+    refine ⟨hR, hbar, ?_⟩
     intro hbind hR1
     have hRpos : (0 : ℚ) < (R : ℚ) := by
       have : (1 : ℚ) ≤ (R : ℚ) := by exact_mod_cast hR1
@@ -695,9 +731,9 @@ private theorem unweightedWeight_eq_binomHalf (M k : ℕ) (hk : k ≤ M) :
 
 /-- Headline Theorem 4 (`OP-31` No-Go):
     (A) Every finite `M` preserves strictly positive atypical all-0 (`p^M > 0`) and all-1
-        (`(1-p)^M > 0`) branch amplitudes;
+        (`(1-p)^M > 0`) branch amplitudes.
     (B) Unweighted branch counting sums to `2^M` with mean frequency `1/2 != 3/4` and assigns
-        vanishing weight `<= 16 / M` to the `p = 3/4` typical band `|k/M - 3/4| < 1/8`;
+        vanishing weight `<= 16 / M` to the `p = 3/4` typical band `|k/M - 3/4| < 1/8`.
     (C) No strictly positive normalized branch distribution for `M >= 1` satisfies a single
         definite outcome (`w k0 = 1`), proving single-shot actualization requires an external
         bridge postulate (Born Key 8 or Cournot/envar-actualization axiom). -/
@@ -815,31 +851,56 @@ def dsltM200BornTypMass : ℚ := 999929 / 1000000
 def dsltM200UnweightedBornBand : ℚ := 145 / 1000000
 
 /-- Headline Theorem 5: Definition-connected verification certificates tying Sections 1-4
-    to exact algebraic constants (`24` neighbors, `p = 3/4`, `p(1-p) = 3/16`, `1/2 != 3/4`),
-    live 4D `L = 12` (`20,736`-site) soliton binding and waveguide-free propagation ratios,
-    and explicit Tier-C boundary separation (`20,736 << 3^10 << 3^20736`). -/
+    directly to `z3GaussOp`, `electricFluxEnergy`, `conjQuad4`, `diagJitterCov24`,
+    `atypicalMass`, `cuspShell`, `unweightedMassInBornBand`, and `binomWeight`, paired with
+    synced `results-full.json` empirical boundary ratios and explicit Tier-C Hilbert-space
+    separation (`20,736 < 3^10 < 3^20736`). -/
 theorem thm_dslt_verified_certificates_and_tier_c_boundary :
-    dsltL8Sites = 4096 ∧
-    dsltL12Sites = 20736 ∧
-    (3 / 4 : ℚ) * (1 - 3 / 4) = 3 / 16 ∧
-    (1 / 2 : ℚ) ≠ (3 / 4 : ℚ) ∧
-    dsltSolitonBoundBallMassL12 > 1500 * dsltSolitonFreeBallMassL12 ∧
-    dsltPropDispN0L12 > 5 / 2 ∧
-    dsltPropR2L12 > 99 / 100 ∧
-    dsltPropSolitonBallMassL12 > 28 * dsltPropFreeBallMassL12 ∧
-    dsltM200BornTypMass > 9999 / 10000 ∧
-    dsltM200UnweightedBornBand < 2 / 10000 ∧
-    dsltL12Sites < 3 ^ 10 ∧
-    3 ^ 10 < 3 ^ dsltL12Sites := by
-  refine ⟨by decide, by decide, by norm_num, by norm_num,
-          by norm_num [dsltSolitonBoundBallMassL12, dsltSolitonFreeBallMassL12],
-          by norm_num [dsltPropDispN0L12],
-          by norm_num [dsltPropR2L12],
-          by norm_num [dsltPropSolitonBallMassL12, dsltPropFreeBallMassL12],
-          by norm_num [dsltM200BornTypMass],
-          by norm_num [dsltM200UnweightedBornBand],
-          by decide, ?_⟩
-  exact Nat.pow_lt_pow_right (by decide) (by decide)
+    -- 1. Section 1 & 2 definition-connected invariants (Gauss barrier, A_4 isotropy, 1/24 variance)
+    (z3GaussOp 1 (fun _ => 0) ≠ 0 ∧
+     electricFluxEnergy 4 12 = 48 ∧
+     electricFluxEnergy 4 12 > 24 * (1 / 8 : ℚ) * 12 ∧
+     (∀ b : Fin 9, ∀ i j : Fin 4, (∑ g : Fin 12, conjQuad4 g (sym2ZeroBasis b) i j) = 0) ∧
+     (∑ μ : Fin 24, ∑ ν : Fin 24, (1 / 24 : ℚ) * (1 / 24 : ℚ) * diagJitterCov24 1 μ ν) = 1 / 24) ∧
+    -- 2. Section 3 & 4 definition-connected M = 200 typicality vs single-shot no-go bounds
+    (atypicalMass (3 / 4) 200 (1 / 8) ≤ (3 / 50 : ℚ) ∧
+     2 ^ (4 * 4) ≤ cuspShell 4 ∧
+     unweightedMassInBornBand 200 ≤ (2 / 25 : ℚ) ∧
+     0 < binomWeight (3 / 4) 200 200 ∧
+     ¬ ∃ k₀ ∈ Finset.range 201, binomWeight (3 / 4) 200 k₀ = 1) ∧
+    -- 3. Synced results-full.json empirical boundary ratios and Tier-C Hilbert-space separation
+    (dsltL8Sites = 4096 ∧
+     dsltL12Sites = 20736 ∧
+     dsltSolitonBoundBallMassL12 > 1500 * dsltSolitonFreeBallMassL12 ∧
+     dsltPropDispN0L12 > 5 / 2 ∧
+     dsltPropR2L12 > 99 / 100 ∧
+     dsltPropSolitonBallMassL12 > 28 * dsltPropFreeBallMassL12 ∧
+     dsltM200BornTypMass > 9999 / 10000 ∧
+     dsltM200UnweightedBornBand < 2 / 10000 ∧
+     dsltL12Sites < 3 ^ 10 ∧
+     3 ^ 10 < 3 ^ dsltL12Sites) := by
+  obtain ⟨hA4Iso, _, hVar⟩ := thm_dslt_24nbr_a4_lyapunov_contraction_on_sym2_traceless
+  obtain ⟨_, hCheb, _, hCusp⟩ := thm_dslt_hyperbolic_18d_chebyshev_typicality_concentration
+  obtain ⟨hPos, hUnw, hNoSingle⟩ := thm_dslt_typicality_cannot_derive_single_shot_nogo
+  refine ⟨?_, ?_, ?_⟩
+  · refine ⟨?_, ?_, ?_, hA4Iso, ?_⟩
+    · unfold z3GaussOp; decide
+    · unfold electricFluxEnergy; norm_num
+    · unfold electricFluxEnergy; norm_num
+    · simpa using hVar 1
+  · refine ⟨?_, hCusp 4, ?_, (hPos 200 (3 / 4) (by norm_num) (by norm_num)).2.1,
+            hNoSingle 200 (3 / 4) (by decide) (by norm_num) (by norm_num)⟩
+    · exact le_trans (hCheb 200 (1 / 8) (by decide) (by norm_num)) (by norm_num)
+    · exact le_trans ((hUnw 200).2.2.2 (by decide)) (by norm_num)
+  · refine ⟨by decide, by decide,
+            by norm_num [dsltSolitonBoundBallMassL12, dsltSolitonFreeBallMassL12],
+            by norm_num [dsltPropDispN0L12],
+            by norm_num [dsltPropR2L12],
+            by norm_num [dsltPropSolitonBallMassL12, dsltPropFreeBallMassL12],
+            by norm_num [dsltM200BornTypMass],
+            by norm_num [dsltM200UnweightedBornBand],
+            by decide, ?_⟩
+    exact Nat.pow_lt_pow_right (by decide) (by decide)
 
 end D4SolitonLorentzAndTypicalityNoGo
 end Vibe

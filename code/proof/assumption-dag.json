@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 325,
-  "leanModuleCount": 239,
-  "theoremCount": 1805,
+  "moduleCount": 330,
+  "leanModuleCount": 244,
+  "theoremCount": 1830,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 156,
+    "frontier_boundary": 161,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 749,
+    "frontier_boundary": 774,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -83,6 +83,7 @@
     "Vibe.ChiralGaugeSMG4D",
     "Vibe.ChiralGaugeSMGAndNonPertLorentz",
     "Vibe.ChiralOverlapLuscherAndGaugedSMG",
+    "Vibe.ChiralSU5D4AuditAndObstructions",
     "Vibe.ChiralUniversality",
     "Vibe.ChiralWalkAndCurvedHorizon",
     "Vibe.Chirality",
@@ -157,6 +158,8 @@
     "Vibe.D4PerfectActionAndOptimalBlocking",
     "Vibe.D4PlasticPeierlsAndNonlinearBalaban",
     "Vibe.D4ReflectionPositivityAndQuantumLinkDTheory",
+    "Vibe.D4ReversibleFDTDAndRTM",
+    "Vibe.D4SolitonLorentzAndTypicalityNoGo",
     "Vibe.D4SuperlogBalabanExistenceAndChessboardRP",
     "Vibe.D4TomboulisCenterVortex",
     "Vibe.D4YangMillsMassGapAnd24CellGauge",
@@ -177,6 +180,7 @@
     "Vibe.DynamicalModuliAndOverconstrainedFlavor",
     "Vibe.DynamicalQECAndGaugeClosure",
     "Vibe.DynamicalQuantumLinkQCA",
+    "Vibe.E8FrontierVoronoiRateDistortion",
     "Vibe.E8MetalNeonLLMEngine",
     "Vibe.E8QuantizationAndPhi729Security",
     "Vibe.ExactSU3SynthesisAndQLDPCSurgery",
@@ -216,6 +220,7 @@
     "Vibe.HyperbolicMorphismsAndDistortion",
     "Vibe.HyperbolicQLDPCDistanceScaling3434",
     "Vibe.HyperbolicQLDPCScalingAndVaidyaHorizon",
+    "Vibe.HyperbolicQLDPCThresholdBounds",
     "Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD",
     "Vibe.HyperbolicRadionAndModularFlavor",
     "Vibe.HyperbolicSingleShotQutritQLDPC",
@@ -1533,6 +1538,28 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.ChiralSU5D4AuditAndObstructions",
+      "file": "Vibe/ChiralSU5D4AuditAndObstructions.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 2,
+      "directVibeImports": [
+        "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.LinearAlgebra",
+        "Vibe.Base.Spin10",
+        "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking"
+      ]
     },
     {
       "module": "Vibe.ChiralUniversality",
@@ -3504,6 +3531,45 @@
       ]
     },
     {
+      "module": "Vibe.D4ReversibleFDTDAndRTM",
+      "file": "Vibe/D4ReversibleFDTDAndRTM.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.D4SolitonLorentzAndTypicalityNoGo",
+      "file": "Vibe/D4SolitonLorentzAndTypicalityNoGo.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.D4SuperlogBalabanExistenceAndChessboardRP",
       "file": "Vibe/D4SuperlogBalabanExistenceAndChessboardRP.lean",
       "isLeanModule": true,
@@ -4098,6 +4164,22 @@
         "Vibe.Rule",
         "Vibe.Tone"
       ]
+    },
+    {
+      "module": "Vibe.E8FrontierVoronoiRateDistortion",
+      "file": "Vibe/E8FrontierVoronoiRateDistortion.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.E8MetalNeonLLMEngine",
@@ -5324,6 +5406,22 @@
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
       ]
+    },
+    {
+      "module": "Vibe.HyperbolicQLDPCThresholdBounds",
+      "file": "Vibe/HyperbolicQLDPCThresholdBounds.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.HyperbolicQuantumAlgorithmsAndQutritQCD",

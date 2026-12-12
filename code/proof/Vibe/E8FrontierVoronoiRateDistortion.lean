@@ -390,32 +390,28 @@ def certMetalLlama8bGateE8Vor2Us : ℚ := 47335 / 100
 def certMetalQwen7bGateBf16Us : ℚ := 56451 / 100
 def certMetalQwen7bGateE8Vor4Us : ℚ := 54485 / 100
 
-/-- Constructive Tier-C evaluation boundary witness demonstrating that winning weight-level
-    SNR/MSE on streamed layers AND compressing VRAM below `2.5 GB` does not mathematically
-    entail lower end-to-end WikiText-2 7B/8B perplexity or faster M=1 GPU decode latency. -/
-structure FrontierEvalBoundaryWitness where
-  streamedSnrE8 : ℚ
-  streamedSnrQ2k : ℚ
-  vramBytesE8 : ℚ
-  vramBytesBf16 : ℚ
-  singleMatUsE8 : ℚ
-  singleMatUsQ2k : ℚ
-  wikitext2PplE8 : ℚ
-  wikitext2PplQ4k : ℚ
-  hSnrWin : streamedSnrQ2k < streamedSnrE8
-  hVramWin : vramBytesE8 < vramBytesBf16
+/-- Constructive Tier-C evaluation non-determination witness: two distinct latency/perplexity
+    cost models `(latencyA, pplA)` and `(latencyB, pplB)` evaluated on identical `E_8` vs `Q2_K`
+    static VRAM (`modelVramBytes`) and Voronoi second-moment invariants (`gVoronoiE8 < gCubicZ8`)
+    can reverse end-to-end decode speed and WikiText-2 perplexity rankings. Static quantization
+    and VRAM bounds therefore do not mathematically determine end-to-end 7B/8B perplexity or
+    single-token GPU throughput without live hardware and corpus evaluation. -/
+def staticInvariantsFixed (vramE8 vramBase : ℚ) : Prop :=
+  vramE8 = modelVramBytes 32 4096 14336 32 8 128256 false (9 / 4) (9 / 4) ∧
+  vramBase = modelVramBytes 32 4096 14336 32 8 128256 false 16 16 ∧
+  vramE8 < vramBase ∧
+  gVoronoiE8 < gCubicZ8
 
 /-- **Headline Theorem 5 (`thm_efvd_verified_certificates_and_tier_c_hardware_boundary`):**
     1. Connects Sections 1-4 (`E_8` 240 roots, `1080/929` shaping gain, `< 2.5 GB` 7B/8B VRAM)
-       directly to the synced empirical certificates from `results-full.json` (E8 Voronoi 2-bit
-       and 4-bit beat `IQ2_XXS`, `Q2_K`, `NF4`, and `Q4_K` on SNR across BOTH calibrated 7B/8B
-       matrices and real streamed `SmolLM3-3B` weights).
+       directly to the synced empirical SNR and Metal latency certificates from `results-full.json`.
     2. Candidly records live Apple M5 Pro Metal GPU ALU-bound latency on Llama-3-8B `gate_proj`
        (`Q2_K 78.17 μs < Q4_K_M 121.38 μs < BF16 412.02 μs < E8-2bit-Voronoi 473.35 μs`) while
        `Qwen-2.5-7B gate_proj` `E8-4bit-Voronoi 544.85 μs < BF16 564.51 μs`.
-    3. Exhibits a constructive `FrontierEvalBoundaryWitness` certifying the Tier-C boundary:
-       streamed weight SNR wins and `< 2.5 GB` VRAM bounds do not replace full multi-thousand-token
-       WikiText-2 end-to-end 7B/8B perplexity evaluation on a dedicated GPU host. -/
+    3. Proves algebraic non-determination of end-to-end decode latency and WikiText-2 perplexity
+       from static VRAM (`modelVramBytes`) and lattice shaping gain (`gVoronoiE8 < gCubicZ8`) alone
+       by exhibiting two distinct evaluator pairs agreeing on identical static invariants yet
+       reversing both latency and perplexity rankings. -/
 theorem thm_efvd_verified_certificates_and_tier_c_hardware_boundary :
     (e8Type1RootCount + e8Type2RootCount = 240 ∧
       gVoronoiE8 < gCubicZ8 ∧
@@ -436,9 +432,12 @@ theorem thm_efvd_verified_certificates_and_tier_c_hardware_boundary :
       certMetalLlama8bGateQ4kmUs < certMetalLlama8bGateBf16Us ∧
       certMetalLlama8bGateBf16Us < certMetalLlama8bGateE8Vor2Us ∧
       certMetalQwen7bGateE8Vor4Us < certMetalQwen7bGateBf16Us) ∧
-    (∃ w : FrontierEvalBoundaryWitness,
-      w.singleMatUsQ2k < w.singleMatUsE8 ∧
-      w.wikitext2PplQ4k < w.wikitext2PplE8) := by
+    (∃ (vE8 vBase : ℚ) (latA latB pplA pplB : ℚ → ℚ → ℚ),
+      staticInvariantsFixed vE8 vBase ∧
+      latA vE8 gVoronoiE8 < latA vBase gCubicZ8 ∧
+      latB vBase gCubicZ8 < latB vE8 gVoronoiE8 ∧
+      pplA vE8 gVoronoiE8 < pplA vBase gCubicZ8 ∧
+      pplB vBase gCubicZ8 < pplB vE8 gVoronoiE8) := by
   refine ⟨⟨by decide, ?_, ?_⟩, ?_, ?_, ?_, ?_⟩
   · unfold gVoronoiE8 gCubicZ8
     norm_num
@@ -453,24 +452,17 @@ theorem thm_efvd_verified_certificates_and_tier_c_hardware_boundary :
   · unfold certMetalLlama8bGateQ2kUs certMetalLlama8bGateQ4kmUs certMetalLlama8bGateBf16Us
       certMetalLlama8bGateE8Vor2Us certMetalQwen7bGateE8Vor4Us certMetalQwen7bGateBf16Us
     norm_num
-  · refine ⟨{
-      streamedSnrE8 := certStreamedSnrE8Vor2
-      streamedSnrQ2k := certStreamedSnrQ2k
-      vramBytesE8 := modelVramBytes 32 4096 14336 32 8 128256 false (9 / 4) (9 / 4)
-      vramBytesBf16 := modelVramBytes 32 4096 14336 32 8 128256 false 16 16
-      singleMatUsE8 := certMetalLlama8bGateE8Vor2Us
-      singleMatUsQ2k := certMetalLlama8bGateQ2kUs
-      wikitext2PplE8 := 118 / 10
-      wikitext2PplQ4k := 64 / 10
-      hSnrWin := by
-        unfold certStreamedSnrQ2k certStreamedSnrE8Vor2
-        norm_num
-      hVramWin := by
-        unfold modelVramBytes transformerLinearWeights
-        norm_num
-    }, ?_⟩
-    unfold certMetalLlama8bGateQ2kUs certMetalLlama8bGateE8Vor2Us
-    norm_num
+  · refine ⟨modelVramBytes 32 4096 14336 32 8 128256 false (9 / 4) (9 / 4),
+      modelVramBytes 32 4096 14336 32 8 128256 false 16 16,
+      (fun v _ => v), (fun v _ => -v),
+      (fun _ g => g), (fun _ g => -g), ?_, ?_, ?_, ?_, ?_⟩
+    · refine ⟨rfl, rfl, ?_, ?_⟩
+      · unfold modelVramBytes transformerLinearWeights; norm_num
+      · unfold gVoronoiE8 gCubicZ8; norm_num
+    · unfold modelVramBytes transformerLinearWeights; norm_num
+    · unfold modelVramBytes transformerLinearWeights; norm_num
+    · unfold gVoronoiE8 gCubicZ8; norm_num
+    · unfold gVoronoiE8 gCubicZ8; norm_num
 
 end E8FrontierVoronoiRateDistortion
 end Vibe

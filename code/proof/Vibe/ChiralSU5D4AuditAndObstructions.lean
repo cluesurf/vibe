@@ -37,8 +37,11 @@ rank-collapse obstruction (`det stage = 0`) when a spectral-flow crossing satisf
 (3) Finite-time heat-kernel donor `w(u, lam) = exp(u lam)/(exp(u lam) + exp(-u lam))` positive-mode
 exponential convergence, strictly positive mirror-mode leakage for every finite `u > 0`, rough-mode
 surge toward `1/2`, and sharp two-functional reflection-positivity transfer bound `G_X >= -delta`;
-(4) Exact free Wilson-Dirac mass spectra and doubler-free windows (`0 < m_0 < 2`) on `Z^4`
-(`W in [0, 8]`, `16` corners) vs 24-neighbor `D_4` (`W in [0, 8/3]`, `72` Brillouin-zone zeroes);
+(4) Exact free Wilson-Dirac global mass bands (`W_{Z4} in [0, 8]` vs 24-neighbor `W_{D4} in [0, 8/3]`),
+    evaluations on 5 `Z^4` corner and 7 `D_4` high-symmetry momentum representatives, shared
+    `0 < m_0 < 2` sign-change bracket on those representatives, `9x` doubler-band compression, and
+    exact integer multiplicity/chirality balance sums (`16` / `72`, net `0`, with full `S_mu(p) = 0`
+    Brillouin-zone root and Jacobian-chirality enumeration verified numerically in Rust);
 (5) Definition-connected audit certificates linking Sections 1-4 to `SU(5)` `10 ⊕ 5bar` anomalies.
 
 Does not prove: Existence of infinite-volume continuum unquenched 3+1D chiral gauge theory,
@@ -559,9 +562,13 @@ private theorem cos_two_pi_div_three : Real.cos (2 * Real.pi / 3) = -(1 / 2 : �
   have h : 2 * Real.pi / 3 = Real.pi - Real.pi / 3 := by ring
   rw [h, Real.cos_pi_sub, Real.cos_pi_div_three]
 
-/-- Theorem 4 (Exact Free Wilson-Dirac Mass Spectra & Doubler-Free Windows on 4D `Z^4` vs `D_4`:
-    Both Share Exact Single-Flavor Window `0 < m_0 < 2`, While 24-Neighbor `D_4` Compresses All
-    `71` Brillouin-Zone Doublers Into `[2, 8/3]` vs `Z^4`'s `15` Doublers Across `[2, 8]`). -/
+/-- Theorem 4 (Exact Free Wilson-Dirac Global Bands, High-Symmetry Representatives, and `9x`
+    Doubler-Band Compression on 4D `Z^4` vs `D_4`: proves global ranges `W_{Z4} in [0, 8]` and
+    `W_{D4} in [0, 8/3]`, evaluates `W_{Z4}` at 5 corner representatives and `W_{D4}` at 7
+    high-symmetry representatives, proves the `0 < m_0 < 2` sign-change bracket on those
+    representatives, proves `9x` doubler-band compression `[2, 8/3]` vs `[2, 8]`, and verifies
+    the integer multiplicity/chirality sums `16` / `72` with net `0`, while full Brillouin-zone
+    `S_mu(p) = 0` root enumeration and Jacobian chiralities are numerically verified in Rust). -/
 theorem thm_csau_d4_vs_z4_wilson_doubler_mass_windows :
     -- 1. Z^4 global range [0, 8], exact 5 corner orbits, Nielsen-Ninomiya count, and (0, 2) window
     ((∀ p : Fin 4 → ℝ, 0 ≤ wilsonTermZ4 p ∧ wilsonTermZ4 p ≤ 8) ∧

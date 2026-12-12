@@ -192,6 +192,60 @@ def validate_stim_circuit(record: Dict[str, Any]) -> Dict[str, Any]:
     if any(v != 0 for v in noiseless_obs_flips.values()):
         raise ValueError(f"Noiseless OBSERVABLE flip detected: {noiseless_obs_flips}")
 
+    # Non-trivial single-fault Pauli-frame propagation test: inject an X error on data qubit 0
+    # immediately after the initial reset and verify the Pauli frame propagates non-trivially
+    # through CX/H/M gates and triggers at least one DETECTOR (proving the frame is live).
+    fault_ex = [0] * n_qubits
+    fault_ez = [0] * n_qubits
+    fault_meas: List[int] = []
+    fault_det_triggers = 0
+    injected_after_reset = False
+    for raw_line in stim_text.splitlines():
+        line = raw_line.strip()
+        if not line or line.startswith("#"):
+            continue
+        m = OP_RE.match(line)
+        if not m:
+            continue
+        op, target_str = m.group(1), m.group(3)
+        targets = target_str.split() if target_str else []
+        if op == "R":
+            for tok in targets:
+                q = int(tok)
+                fault_ex[q] = 0
+                fault_ez[q] = 0
+            if not injected_after_reset:
+                fault_ex[0] = 1
+                injected_after_reset = True
+        elif op == "H":
+            for tok in targets:
+                q = int(tok)
+                fault_ex[q], fault_ez[q] = fault_ez[q], fault_ex[q]
+        elif op == "CX":
+            for idx in range(0, len(targets), 2):
+                c = int(targets[idx])
+                t = int(targets[idx + 1])
+                fault_ex[t] ^= fault_ex[c]
+                fault_ez[c] ^= fault_ez[t]
+        elif op in ("M", "MR"):
+            for tok in targets:
+                q = int(tok)
+                fault_meas.append(fault_ex[q])
+                if op == "MR":
+                    fault_ex[q] = 0
+                    fault_ez[q] = 0
+        elif op == "DETECTOR":
+            parity = 0
+            for tok in targets:
+                rm = REC_RE.match(tok)
+                if rm:
+                    parity ^= fault_meas[len(fault_meas) + int(rm.group(1))]
+            if parity != 0:
+                fault_det_triggers += 1
+
+    if fault_det_triggers == 0:
+        raise ValueError("Single-fault X(q0) Pauli-frame test triggered 0 detectors (expected > 0)")
+
     return {
         "d": record["d"],
         "n_qubits": n_qubits,
@@ -202,7 +256,8 @@ def validate_stim_circuit(record: Dict[str, Any]) -> Dict[str, Any]:
         "n_dep1": dep1_count,
         "n_dep2": dep2_count,
         "n_ticks": ticks,
-        "noiseless_verified": True,
+        "fault_det_triggers": fault_det_triggers,
+        "syntax_and_fault_frame_verified": True,
     }
 
 
@@ -319,12 +374,12 @@ def print_markdown_report(
 
     print("## 4. Emitted .stim Circuit Validation")
     print()
-    print("| d | Qubits | Detectors | Measurements | CNOTs | DEPOLARIZE2 | Noiseless Frame |")
-    print("| ---: | ---: | ---: | ---: | ---: | ---: | :---: |")
+    print("| d | Qubits | Detectors | Measurements | CNOTs | DEPOLARIZE2 | Single-Fault Det | Syntax & Fault Frame |")
+    print("| ---: | ---: | ---: | ---: | ---: | ---: | ---: | :---: |")
     for sc in stim_checks:
         print(
             f"| {sc['d']} | {sc['n_qubits']} | {sc['n_detectors']} | {sc['n_measurements']} | "
-            f"{sc['n_cnot_gates']} | {sc['n_dep2']} | PASS |"
+            f"{sc['n_cnot_gates']} | {sc['n_dep2']} | {sc['fault_det_triggers']} | PASS |"
         )
     print()
     if has_stim:
@@ -337,8 +392,9 @@ def print_markdown_report(
     else:
         print(
             "Note: `stim`/`pymatching` Python packages not installed in this interpreter; "
-            "all `.stim` syntax, qubit bounds, CNOT-layer collision checks, `rec[-k]` bounds, "
-            "and noiseless Pauli-frame checks PASSED via pure-Python verifier."
+            "pure-Python fallback verified `.stim` syntax, qubit bounds, CNOT-layer collision checks, "
+            "`rec[-k]` bounds, and live single-fault X(q0) Pauli-frame detector propagation "
+            "(install `stim` + `pymatching` for full stabilizer sampling)."
         )
 
 
