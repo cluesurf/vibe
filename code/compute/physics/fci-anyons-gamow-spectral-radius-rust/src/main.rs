@@ -779,7 +779,7 @@ impl LatticeStencil3D {
             // -Delta psi = sum w_r (psi(x) - psi(x+r))
             // Cubic: sum (r.k)^2 = 2 |k|^2 -> weight 1.0 gives |k|^2 - (1/12) sum k_i^4
             LatticeStencil3D::CubicZ3 => axial.iter().map(|&d| (d, 1.0)).collect(),
-            // FCC-12: sum (r.k)^2 = 8 |k|^2 -> weight 0.25 gives |k|^2 - (1/16)|k|^4 + (1/48) sum k_i^4
+            // FCC-12: sum (r.k)^2 = 8 |k|^2 -> weight 0.25 gives |k|^2 - (1/8)|k|^4 + (1/24) sum k_i^4 (2x anisotropy cut vs Z^3's 1/12)
             LatticeStencil3D::Fcc12 => fcc.iter().map(|&d| (d, 0.25)).collect(),
             // D_4 3D projection (k_4=0): sum_{D4} (r.k)^2 = 12 |k|^2, sum (r.k)^4 = 12 |k|^4 (ZERO O(a^2) anisotropy!)
             // 12 FCC edges at weight 1/6, 6 axial edges (multiplicity 2 from w=+-1) at weight 2/6 = 1/3
