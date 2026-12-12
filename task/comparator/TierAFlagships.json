@@ -25,7 +25,12 @@
     "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_spinless_modular_bootstrap_ceiling",
     "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings",
-    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_reversible_unitary_single_outcome_impossibility"
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_reversible_unitary_single_outcome_impossibility",
+    "Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_second_moment_vs_scalar_cubic_gain",
+    "Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection",
+    "Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation",
+    "Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction",
+    "Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo"
   ],
-  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,805-theorem transitive kernel AST freeze in code/proof/comparator.json."
+  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,830-theorem transitive kernel AST freeze in code/proof/comparator.json."
 }

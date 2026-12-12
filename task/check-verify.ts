@@ -378,6 +378,11 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/d4-hurwitz-o4-wave-lorentz.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-hawking-page-modular-scaling.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/measurement-tradeoff-glennie.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/e8-frontier-llm-benchmark.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/d4-reversible-fdtd-engine.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/ftq3434-qldpc-threshold-benchmark.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/chiral-su5-d4-independent-audit.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/d4-gpu-soliton-lorentz-typicality.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

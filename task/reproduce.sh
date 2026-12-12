@@ -242,6 +242,11 @@ DEFAULT_RUST_CRATES=(
   "d4-hurwitz-o4-wave-lorentz-rust"
   "d4-hawking-page-modular-scaling-rust"
   "measurement-tradeoff-glennie-rust"
+  "e8-frontier-llm-benchmark-rust"
+  "d4-reversible-fdtd-engine-rust"
+  "ftq3434-qldpc-threshold-benchmark-rust"
+  "chiral-su5-d4-independent-audit-rust"
+  "d4-gpu-soliton-lorentz-typicality-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

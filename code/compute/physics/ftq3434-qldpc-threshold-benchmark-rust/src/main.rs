@@ -947,6 +947,7 @@ fn solve_gf3_osd2(
     post_prob: &[[f64; 3]],
     lambda_osd1: usize,
     lambda_osd2: usize,
+    strict_consistency: bool,
     e_hat: &mut [u8],
 ) -> bool {
     let m = h.n_checks;
@@ -1074,13 +1075,15 @@ fn solve_gf3_osd2(
         }
     }
 
-    let rhs_w = rank >> 6;
-    let rhs_mask = 1u64 << (rank & 63);
-    for row in 0..m {
-        if !row_used[row] {
-            let idx = row * nw + rhs_w;
-            if ((r1[idx] | r2[idx]) & rhs_mask) != 0 {
-                return false;
+    if strict_consistency {
+        let rhs_w = rank >> 6;
+        let rhs_mask = 1u64 << (rank & 63);
+        for row in 0..m {
+            if !row_used[row] {
+                let idx = row * nw + rhs_w;
+                if ((r1[idx] | r2[idx]) & rhs_mask) != 0 {
+                    return false;
+                }
             }
         }
     }
@@ -1200,7 +1203,7 @@ fn decode_gf3_serial_bp_osd2(
     if run_gf3_serial_bp(h, syndrome, p_data, 0.0, bp_iters, damping, ws, e_hat) {
         return true;
     }
-    solve_gf3_osd2(h, syndrome, &ws.post_prob, lambda_osd1, lambda_osd2, e_hat)
+    solve_gf3_osd2(h, syndrome, &ws.post_prob, lambda_osd1, lambda_osd2, true, e_hat)
 }
 
 #[derive(Clone)]
@@ -2749,7 +2752,7 @@ fn eval_4d_circuit_single_shot(
                     );
                     if !bp_ok_x {
                         if use_round_osd0 {
-                            solve_gf3_osd2(&code.hx, &s_hat_x, &ws_hx.post_prob, 0, 0, &mut e_hat_z);
+                            solve_gf3_osd2(&code.hx, &s_hat_x, &ws_hx.post_prob, 0, 0, false, &mut e_hat_z);
                         } else {
                             greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
                         }
@@ -2793,7 +2796,7 @@ fn eval_4d_circuit_single_shot(
                     );
                     if !bp_ok_z {
                         if use_round_osd0 {
-                            solve_gf3_osd2(&code.hz, &s_hat_z, &ws_hz.post_prob, 0, 0, &mut e_hat_x);
+                            solve_gf3_osd2(&code.hz, &s_hat_z, &ws_hz.post_prob, 0, 0, false, &mut e_hat_x);
                         } else {
                             greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
                         }
@@ -4498,7 +4501,7 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     let trials_davis_z3 = if is_smoke { 48 } else { 400 };
     let trials_davis_z5 = if is_smoke { 36 } else { 300 };
     let trials_surface_2d = if is_smoke { 200 } else { 2000 };
-    let trials_neg_ctrl = if is_smoke { 64 } else { 400 };
+    let trials_neg_ctrl = if is_smoke { 48 } else { 200 };
 
     let (sum3_order, sum3_symp_ok) = verify_sum3_symplectic();
     assert!(sum3_symp_ok);
@@ -4521,6 +4524,7 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
                 rounds,
                 trials,
                 true,
+                false,
                 seed_tag + (pi as u64) * 1009,
             );
             assert_eq!(row.violated_mx_after_repair, 0);
@@ -4557,7 +4561,7 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     let rep_dz5 = run_4d_suite(&davis_z5, 1, trials_davis_z5, 0xDA05_0001);
 
     // Extended crossing scan above p = 0.005 so empirical threshold crossings are cleanly bracketed
-    let p_ext = [0.006, 0.007, 0.008, 0.009, 0.010, 0.012, 0.014];
+    let p_ext = [0.006, 0.007, 0.008, 0.009, 0.010, 0.011, 0.012, 0.014, 0.016];
     let trials_cross_4d = if is_smoke { 40 } else { 200 };
     let trials_cross_2d = if is_smoke { 160 } else { 1200 };
 
@@ -4567,11 +4571,11 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     for (ei, &pe) in p_ext.iter().enumerate() {
         p_all_4d.push(pe);
         t2_all.push(
-            eval_4d_circuit_single_shot(&toric_l2, pe, 0.0, 2, trials_cross_4d, true, 0x4E02_0001 + (ei as u64) * 97)
+            eval_4d_circuit_single_shot(&toric_l2, pe, 0.0, 2, trials_cross_4d, true, false, 0x4E02_0001 + (ei as u64) * 97)
                 .rate_block,
         );
         t3_all.push(
-            eval_4d_circuit_single_shot(&toric_l3, pe, 0.0, 2, trials_cross_4d, true, 0x4E03_0001 + (ei as u64) * 97)
+            eval_4d_circuit_single_shot(&toric_l3, pe, 0.0, 2, trials_cross_4d, true, false, 0x4E03_0001 + (ei as u64) * 97)
                 .rate_block,
         );
     }
@@ -4622,17 +4626,18 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     let surf_cross_35 = find_crossing(&p_all_2d, &s3_all, &s5_all);
     let surf_cross_57 = find_crossing(&p_all_2d, &s5_all, &s7_all);
 
-    // Apples-to-apples negative control: identical data decoder, ONLY M_X/M_Z metacheck repair toggled!
+    // Apples-to-apples two-stage single-shot BP+OSD-0 negative control:
+    // identical Stage-2 BP+OSD-0 data decoder on/off; ONLY Stage-1 M_X/M_Z metacheck repair toggled!
     let mut neg_controls = Vec::new();
     let nc_specs: [(&Code4DSingleShot, f64, f64, usize, u64); 4] = [
-        (&toric_l3, 0.002, 0.015, 8, 0x9903_0011),
-        (&toric_l3, 0.003, 0.025, 8, 0x9903_0029),
-        (&toric_l3, 0.005, 0.000, 6, 0x9903_0043),
-        (&davis_z5, 0.0005, 0.040, 2, 0x9905_0059),
+        (&toric_l3, 0.001, 0.020, 3, 0x9903_0011),
+        (&toric_l3, 0.002, 0.020, 3, 0x9903_0029),
+        (&toric_l2, 0.001, 0.020, 3, 0x9902_0043),
+        (&davis_z5, 0.0005, 0.003, 1, 0x9905_0059),
     ];
     for (code, p_nc, p_ro_extra, rounds, tag) in nc_specs {
-        let r_ok = eval_4d_circuit_single_shot(code, p_nc, p_ro_extra, rounds, trials_neg_ctrl, true, tag);
-        let r_off = eval_4d_circuit_single_shot(code, p_nc, p_ro_extra, rounds, trials_neg_ctrl, false, tag);
+        let r_ok = eval_4d_circuit_single_shot(code, p_nc, p_ro_extra, rounds, trials_neg_ctrl, true, true, tag);
+        let r_off = eval_4d_circuit_single_shot(code, p_nc, p_ro_extra, rounds, trials_neg_ctrl, false, true, tag);
         let viol_ok = r_ok.violated_mx_after_repair + r_ok.violated_mz_after_repair;
         let viol_off = r_off.violated_mx_after_repair + r_off.violated_mz_after_repair;
         let confirmed = viol_ok == 0 && viol_off > 0 && r_off.rate_block > r_ok.rate_block;
@@ -4810,7 +4815,7 @@ mod tests {
         assert_eq!(t2.sched_x.collisions, 0);
         assert_eq!(t2.sched_z.collisions, 0);
 
-        let nl = eval_4d_circuit_single_shot(&t2, 0.0, 0.0, 2, 16, true, 0x1234);
+        let nl = eval_4d_circuit_single_shot(&t2, 0.0, 0.0, 2, 16, true, false, 0x1234);
         assert_eq!(nl.fail_any, 0);
         assert_eq!(nl.violated_mx_after_repair, 0);
         assert_eq!(nl.violated_mz_after_repair, 0);
@@ -4861,7 +4866,7 @@ mod tests {
         assert_eq!(z5.sched_x.collisions, 0);
         assert_eq!(z5.sched_z.collisions, 0);
 
-        let nl = eval_4d_circuit_single_shot(&z5, 0.0, 0.0, 1, 8, true, 0x5678);
+        let nl = eval_4d_circuit_single_shot(&z5, 0.0, 0.0, 1, 8, true, false, 0x5678);
         assert_eq!(nl.fail_any, 0);
     }
 

@@ -304,6 +304,11 @@ import Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking
 import Vibe.D4HurwitzInclinedO4AndCurvedWaveStability
 import Vibe.D4HawkingPagePLRigidityAndModularScaling
 import Vibe.MeasurementTradeoffGlennieZeroAndEnvariance
+import Vibe.E8FrontierVoronoiRateDistortion
+import Vibe.D4ReversibleFDTDAndRTM
+import Vibe.HyperbolicQLDPCThresholdBounds
+import Vibe.ChiralSU5D4AuditAndObstructions
+import Vibe.D4SolitonLorentzAndTypicalityNoGo
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
@@ -576,6 +581,11 @@ proof modules (`Vibe/FockBeat.lean` is a thin re-export facade over `Vibe/Fock/{
 - `Vibe.D4HurwitzInclinedO4AndCurvedWaveStability`: Norm-5 Hurwitz (`S_5`) inclined blocking on `D_4` (`det = 25`, exact parity preservation, mod-5 Gaussian irrational rotation angle, dyadic independence), `W(F_4)`-averaged collinear outer-shell stress-flux vanishing for gapless `O(4)` restoration, curved-sheet conserved PSD tensor `A_0 = chi chi*` and global analytic `D_4` transverse Hessian dominance (`|k| a < sqrt(6)`) over `Z^4`'s `pi/sqrt(2)` pinch, 24-neighbor coupled `A_4` asynchronous jitter contraction (`min = 1/25`) vs Kuramoto phase-slip breakdown, and fixed-clock Tier C boundary
 - `Vibe.D4HawkingPagePLRigidityAndModularScaling`: Exact Polyakov-loop `u_2` Gaussian elimination and `b < 0` first-order Hawking-Page three-saddle trichotomy (`barrier = (-b)^3 / (54 c^2)`), 4D `PL = DIFF` Lichnerowicz and Yamabe-sign boundary (`Y(S^4) = 8 sqrt(6) pi` vs negative Yamabe PSC obstruction), Sakharov `xi_H` vs curved `D_4` overlap induced-gravity regulator sign map, exact spinless modular bootstrap ceiling `9.12 < Lambda_V < 9.13` (`> 31%` gap above `c/12`), and gapped vs Haar qutrit modular locality scaling boundary
 - `Vibe.MeasurementTradeoffGlennieZeroAndEnvariance`: Exact universal associative Glennie degree-8 zero (`G_8 = 0` over every associative ring `[Ring R]`) vs constructive integer Albert `J_3(O_Z)` witness (`||G_8||_F^2 = 472`) proving Albert non-embeddability, four-way reversible unitary single-outcome impossibility (`1 - Tr(rho_S^2) = 2 |alpha|^2 |beta|^2 > 0`), exact `Z[zeta_9][1/6]` half-coin envariance and Born `q = 2` uniqueness, `{3,4,3,4}` `>= 18^D` hyperbolic decoherence suppression (`D = 10 < 10^{-6}`), and explicit `Key 8` / `AxiomE` Tier C boundary
+- `Vibe.E8FrontierVoronoiRateDistortion`: Exact `E_8` `112 + 128 = 240` roots and `D_4 (+) D_4 subset E_8` embedding, `H_8` Walsh-Hadamard orthogonal energy conservation and `8x` spike flattening, exact 7B/8B bit-packed VRAM roofs (`< 2.5 GB` at 2.25 bpw), analytical `G(Z^8)/G(E_8) = 1080/929 > 1.1625` (`> 0.65 dB`) shaping gain, and Tier C hardware/perplexity boundary
+- `Vibe.D4ReversibleFDTDAndRTM`: Heterogeneous integer lifting-Verlet exact bijection `forall T` with `0` snapshots, 3D `D_4` 18-neighbor `(1/12)|k|^4` fourth-order isotropy vs cubic `Z^3` `3:1` anisotropy, staggered symplectic energy invariance under `lambda_max < 4`, zero-snapshot heterogeneous Reverse-Time Migration adjoint identity, and dissipative CPML Tier C boundary
+- `Vibe.HyperbolicQLDPCThresholdBounds`: Exact `GF(3)` SD6 circuit-level 1/2-qutrit depolarizing normalization (`9/8` marginal ratio) and `SUM_3` conjugation, `M_Z H_Z = 0` single-shot syndrome decoupling, matched-logical spacetime overhead advantage (`59.89x` native / `29.94x` 2-qubit-encoded for `M_Davis [[720, 176, 6]]_3`), Wilson CI + Hoeffding finite-sample bounds, and Tier C asymptotic threshold boundary
+- `Vibe.ChiralSU5D4AuditAndObstructions`: Coarsened-link admissibility cliff (`e <= 1/15360`) and `(511/512)^512 > 1/3` binomial correlation length, `stage(P, C)` Neumann invertibility (`<= 3/2`) and exact rank-collapse kernel vector at `P v = v, Q v = 0`, finite-`u` heat-kernel donor mirror-mode leakage and two-functional RP transfer `G_X >= -delta`, `D_4` vs `Z^4` Wilson doubler mass windows (`[2, 8/3]` vs `[2, 8]`), and Tier C chiral continuum boundary
+- `Vibe.D4SolitonLorentzAndTypicalityNoGo`: 4D `D_4` 24-neighbor `Z_3` Gauss-law commutation and waveguide-free confining barrier (`g_conf > 24 J_hop`), 24-neighbor `A_4` `Sym^2_0(R^4)` isotropy and `1/24` jitter contraction, `{3,4,3,4}` `>= 18^D` Chebyshev typicality concentration on `Z[zeta_9][1/6]` half-coins, Typicality-vs-Single-Shot No-Go (all-0/all-1 positive survival + unweighted counting `1/2 != 3/4` circularity), and Tier C semiclassical-GPU boundary
 
 Zero `sorry`, zero `axiom`, zero `native_decide`, machine-checked by Lean `4.35.0` with Mathlib `v4.35.0`.
 -/

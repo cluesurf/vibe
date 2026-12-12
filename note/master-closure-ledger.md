@@ -121,10 +121,10 @@ Two fundamental physics open frontiers tracked in [physics-problems.json](data/p
 All numerical and formal gates follow [verification-discipline.md](verification-discipline.md).
 
 ```sh
-# Full strict standalone verification suite (307/307 suites + in-memory mutants)
+# Full strict standalone verification suite (312/312 suites + in-memory mutants)
 pnpm check:verify
 
-# Full Lean 4.35.0 kernel and comparator audit (325 active modules, 1,805 headlines across 296 active manifest lists)
+# Full Lean 4.35.0 kernel and comparator audit (330 active modules, 1,830 headlines across 301 active manifest lists)
 pnpm check:lean
 
 # Direct 41-item ledger partition, relative link, and 6-gate audit (DQG-G1 through DQG-G6)

@@ -3005,7 +3005,52 @@ private def manifest_MeasurementTradeoffGlennieZeroAndEnvariance : List Unit := 
   checkHeadline (@Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_verified_certificates_and_tier_c_measurement_boundary)
 ]
 
-/-- Complete `1,805`-theorem manifest aggregator summing ALL `296` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.E8FrontierVoronoiRateDistortion` (5 headline theorems). -/
+private def manifest_E8FrontierVoronoiRateDistortion : List Unit := [
+  checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_e8_lattice_even_norm_and_kissing_240),
+  checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_wht_orthogonal_energy_and_outlier_flattening),
+  checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_bit_packing_and_7b_8b_vram_bounds),
+  checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_voronoi_second_moment_vs_scalar_cubic_gain),
+  checkHeadline (@Vibe.E8FrontierVoronoiRateDistortion.thm_efvd_verified_certificates_and_tier_c_hardware_boundary)
+]
+
+/-- `Vibe.D4ReversibleFDTDAndRTM` (5 headline theorems). -/
+private def manifest_D4ReversibleFDTDAndRTM : List Unit := [
+  checkHeadline (@Vibe.D4ReversibleFDTDAndRTM.thm_drfr_heterogeneous_integer_lifting_verlet_bijection),
+  checkHeadline (@Vibe.D4ReversibleFDTDAndRTM.thm_drfr_3d_d4_18nbr_fourth_order_isotropy_vs_z3),
+  checkHeadline (@Vibe.D4ReversibleFDTDAndRTM.thm_drfr_discrete_energy_conservation_and_cfl_stability),
+  checkHeadline (@Vibe.D4ReversibleFDTDAndRTM.thm_drfr_zero_snapshot_rtm_adjoint_imaging_identity),
+  checkHeadline (@Vibe.D4ReversibleFDTDAndRTM.thm_drfr_verified_certificates_and_tier_c_boundary)
+]
+
+/-- `Vibe.HyperbolicQLDPCThresholdBounds` (5 headline theorems). -/
+private def manifest_HyperbolicQLDPCThresholdBounds : List Unit := [
+  checkHeadline (@Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_gf3_circuit_depolarizing_channel_normalization),
+  checkHeadline (@Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_single_shot_metacheck_syndrome_conservation),
+  checkHeadline (@Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_matched_logical_spacetime_overhead_advantage),
+  checkHeadline (@Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_wilson_binomial_confidence_and_threshold_crossing),
+  checkHeadline (@Vibe.HyperbolicQLDPCThresholdBounds.thm_hqtb_verified_certificates_and_tier_c_threshold_boundary)
+]
+
+/-- `Vibe.ChiralSU5D4AuditAndObstructions` (5 headline theorems). -/
+private def manifest_ChiralSU5D4AuditAndObstructions : List Unit := [
+  checkHeadline (@Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_admissibility_cliff_and_binomial_correlation_length),
+  checkHeadline (@Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_stage_invertibility_threshold_and_rank_obstruction),
+  checkHeadline (@Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_finite_u_heat_donor_mirror_leakage_and_lu_shao_gap),
+  checkHeadline (@Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_d4_vs_z4_wilson_doubler_mass_windows),
+  checkHeadline (@Vibe.ChiralSU5D4AuditAndObstructions.thm_csau_verified_audit_certificates_and_tier_c_boundary)
+]
+
+/-- `Vibe.D4SolitonLorentzAndTypicalityNoGo` (5 headline theorems). -/
+private def manifest_D4SolitonLorentzAndTypicalityNoGo : List Unit := [
+  checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_4d_d4_gauss_law_and_waveguide_free_binding_bound),
+  checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_24nbr_a4_lyapunov_contraction_on_sym2_traceless),
+  checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_hyperbolic_18d_chebyshev_typicality_concentration),
+  checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_typicality_cannot_derive_single_shot_nogo),
+  checkHeadline (@Vibe.D4SolitonLorentzAndTypicalityNoGo.thm_dslt_verified_certificates_and_tier_c_boundary)
+]
+
+/-- Complete `1,830`-theorem manifest aggregator summing ALL `301` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3302,4 +3347,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4ChiralSU5PfaffianAndGrassmannBlocking.length +
   manifest_D4HurwitzInclinedO4AndCurvedWaveStability.length +
   manifest_D4HawkingPagePLRigidityAndModularScaling.length +
-  manifest_MeasurementTradeoffGlennieZeroAndEnvariance.length
+  manifest_MeasurementTradeoffGlennieZeroAndEnvariance.length +
+  manifest_E8FrontierVoronoiRateDistortion.length +
+  manifest_D4ReversibleFDTDAndRTM.length +
+  manifest_HyperbolicQLDPCThresholdBounds.length +
+  manifest_ChiralSU5D4AuditAndObstructions.length +
+  manifest_D4SolitonLorentzAndTypicalityNoGo.length

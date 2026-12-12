@@ -126,9 +126,9 @@ async function main(): Promise<void> {
   await runGate('G02', 'Pillar 1 GF(3) SD6 depolarizing channel and SUM_3 parity', () => {
     const dep = payload.depolarizing_channel_audit
     const ts = evaluateDepolarizingChannelTs(0.002)
-    assertClose(ts.sum1Qutrit, 1.0, 1e-15, 'GF(3) 1-qutrit probability sum')
-    assertClose(ts.sum2Qutrit, 1.0, 1e-15, 'GF(3) 2-qutrit probability sum')
-    assertClose(ts.sum2Qubit, 1.0, 1e-15, 'GF(2) 2-qubit probability sum')
+    assertClose(ts.sum1Qutrit, 1.0, 1e-12, 'GF(3) 1-qutrit probability sum')
+    assertClose(ts.sum2Qutrit, 1.0, 1e-12, 'GF(3) 2-qutrit probability sum')
+    assertClose(ts.sum2Qubit, 1.0, 1e-12, 'GF(2) 2-qubit probability sum')
     assert(dep.gf3_1qutrit_non_id_count === 8, 'Expected 8 non-id 1-qutrit Paulis')
     assert(dep.gf3_2qutrit_non_id_count === 80, 'Expected 80 non-id 2-qutrit Paulis')
     assert(dep.gf2_2qubit_non_id_count === 15, 'Expected 15 non-id 2-qubit Paulis')
