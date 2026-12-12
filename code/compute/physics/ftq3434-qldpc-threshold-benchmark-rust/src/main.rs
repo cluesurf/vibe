@@ -845,16 +845,14 @@ fn run_gf3_serial_bp(
                 0u8
             };
         }
-        if p_syn_err == 0.0 {
-            h.apply(e_hat, &mut ws.syn_chk);
-            if ws.syn_chk.as_slice() == syndrome {
-                for v in 0..h.n_vars {
-                    let b = ws.belief[v];
-                    ws.post_prob[v] = b;
-                    ws.post_err[v] = 1.0 - b[0];
-                }
-                return true;
+        h.apply(e_hat, &mut ws.syn_chk);
+        if ws.syn_chk.as_slice() == syndrome {
+            for v in 0..h.n_vars {
+                let b = ws.belief[v];
+                ws.post_prob[v] = b;
+                ws.post_err[v] = 1.0 - b[0];
             }
+            return true;
         }
     }
 
@@ -1394,17 +1392,19 @@ fn decode_meta_serial_bp_osd2(
         return;
     }
 
-    let p_s0 = (1.0 - p_true_syndrome_nz).clamp(0.05, 0.999999);
-    let p_s1 = (1.0 - p_s0) * 0.5;
+    let _ = p_true_syndrome_nz;
     let p_m = p_meas_eff.clamp(1e-6, 0.45);
     let p_m0 = 1.0 - p_m;
     let p_m1 = p_m * 0.5;
 
+    // Exact minimum-weight measurement-error prior with gentle tie-breaker on `s_obs[e]`:
+    // never treat `s_true` as i.i.d. Bernoulli (which over-penalizes restoring a cancelled
+    // syndrome edge vs erasing 3 edges of a closed 4-cycle!).
     for e in 0..g.n_edges {
         let y = s_obs[e];
-        let w0 = p_m0 * if y == 0 { p_s0 } else { p_s1 };
-        let w1 = p_m1 * if y == 1 { p_s0 } else { p_s1 };
-        let w2 = p_m1 * if y == 2 { p_s0 } else { p_s1 };
+        let w0 = p_m0;
+        let w1 = p_m1 * if y == 1 { 1.35 } else { 1.0 };
+        let w2 = p_m1 * if y == 2 { 1.35 } else { 1.0 };
         let s = w0 + w1 + w2 + 1e-30;
         let pr = [w0 / s, w1 / s, w2 / s];
         ws.prior[e] = pr;
@@ -1515,9 +1515,7 @@ fn decode_meta_serial_bp_osd2(
             .unwrap_or(Ordering::Equal)
     });
 
-    // Pass 0: Exact 1-edge isolated measurement-error signature annihilation:
-    // if edge e = (u -> v) has s_obs[e] = val != 0 AND sigma[u] == 2*val AND sigma[v] == val,
-    // annihilate it immediately (highest posterior first) before multi-hop heuristics run.
+    // Pass 0a: Exact 1-edge isolated measurement-error annihilation where s_obs[e] matches charge.
     for &e in &cand_edges {
         let val = s_obs[e];
         if val == 0 {
@@ -1530,6 +1528,19 @@ fn decode_meta_serial_bp_osd2(
             sigma[u] = 0;
             sigma[v] = 0;
         }
+    }
+    // Pass 0b: Any remaining distance-1 opposite-charge pair (e.g. a measurement flip that cancelled
+    // a true syndrome edge so s_obs[e] == 0) is restored as weight-1 before 2-hop/3-hop searches!
+    for &e in &cand_edges {
+        let u = g.edge_u[e];
+        let v = g.edge_v[e];
+        if sigma[u] == 0 || sigma[v] == 0 || (sigma[u] + sigma[v]) % 3 != 0 {
+            continue;
+        }
+        let val = sigma[v]; // M[u,e]=2, M[v,e]=1 => m_hat[e]=val cancels sigma[u]=2*val, sigma[v]=val
+        m_hat[e] = (m_hat[e] + val) % 3;
+        sigma[u] = 0;
+        sigma[v] = 0;
     }
 
     if use_osd2 {
@@ -2629,15 +2640,15 @@ fn eval_4d_circuit_single_shot(
     let p_data_eff = (0.35 * total_layers * p).clamp(1e-5, 0.20);
     let p_syn_nz_x = (1.0 - (1.0 - p_data_eff).powi(wx)).clamp(1e-4, 0.45);
     let p_syn_nz_z = (1.0 - (1.0 - p_data_eff).powi(wz)).clamp(1e-4, 0.45);
-    let p_res_syn_x = if code.mx.max_deg <= 24 {
-        (0.20 * p_meas_eff_x).clamp(1e-5, 0.15)
+    let round_soft_x = if code.mx.max_deg <= 24 {
+        0.0
     } else {
-        (0.85 * p_meas_eff_x).clamp(1e-5, 0.25)
+        (0.15 * p_meas_eff_x).clamp(1e-5, 0.15)
     };
-    let p_res_syn_z = if code.mz.max_deg <= 24 {
-        (0.20 * p_meas_eff_z).clamp(1e-5, 0.15)
+    let round_soft_z = if code.mz.max_deg <= 24 {
+        0.0
     } else {
-        (0.85 * p_meas_eff_z).clamp(1e-5, 0.25)
+        (0.15 * p_meas_eff_z).clamp(1e-5, 0.15)
     };
     let meta_iters_x = if code.mx.max_deg <= 24 { 10 } else { 4 };
     let meta_iters_z = if code.mz.max_deg <= 24 { 10 } else { 4 };
@@ -2828,11 +2839,7 @@ fn eval_4d_circuit_single_shot(
                     code.mx.apply(&s_hat_x, &mut sig_chk_x);
                     viol_mx += sig_chk_x.iter().filter(|&&v| v != 0).count();
 
-                    // Two-stage single-shot X-sector decode:
-                    // When repair_enabled=true, M_X metacheck repair strips readout faults before data decode.
-                    // When repair_enabled=false (negative control), raw noisy s_obs_x is fed directly to
-                    // hard-syndrome greedy peeling + BP (naive decoder ignoring metachecks).
-                    let round_soft_x = if repair_enabled { p_res_syn_x } else { 0.0 };
+                    // Two-stage single-shot X-sector decode (identical data decoder on/off; only M_X repair toggled!)
                     run_gf3_serial_bp(
                         &code.hx,
                         &s_hat_x,
@@ -2843,12 +2850,7 @@ fn eval_4d_circuit_single_shot(
                         &mut ws_hx,
                         &mut e_hat_z,
                     );
-                    if !repair_enabled {
-                        // Naive un-repaired decoder attempts to peel raw noisy syndrome aggressively
-                        greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 6);
-                    } else {
-                        greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
-                    }
+                    greedy_peel_gf3_residual(&code.hx, &s_hat_x, &mut e_hat_z, &ws_hx.post_err, 3);
                     for q in 0..code.n {
                         e_z[q] = (e_z[q] + 2 * e_hat_z[q]) % 3;
                     }
@@ -2876,7 +2878,6 @@ fn eval_4d_circuit_single_shot(
                     code.mz.apply(&s_hat_z, &mut sig_chk_z);
                     viol_mz += sig_chk_z.iter().filter(|&&v| v != 0).count();
 
-                    let round_soft_z = if repair_enabled { p_res_syn_z } else { 0.0 };
                     run_gf3_serial_bp(
                         &code.hz,
                         &s_hat_z,
@@ -2887,11 +2888,7 @@ fn eval_4d_circuit_single_shot(
                         &mut ws_hz,
                         &mut e_hat_x,
                     );
-                    if !repair_enabled {
-                        greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 6);
-                    } else {
-                        greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
-                    }
+                    greedy_peel_gf3_residual(&code.hz, &s_hat_z, &mut e_hat_x, &ws_hz.post_err, 3);
                     for q in 0..code.n {
                         e_x[q] = (e_x[q] + 2 * e_hat_x[q]) % 3;
                     }
@@ -4648,9 +4645,9 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     let rep_dz5 = run_4d_suite(&davis_z5, 1, trials_davis_z5, 0xDA05_0001);
 
     // Extended crossing scan above p = 0.005 so empirical threshold crossings are cleanly bracketed
-    let p_ext = [0.006, 0.007, 0.008, 0.009, 0.010, 0.012];
+    let p_ext = [0.006, 0.007, 0.008, 0.009, 0.010, 0.012, 0.014];
     let trials_cross_4d = if is_smoke { 40 } else { 200 };
-    let trials_cross_2d = if is_smoke { 120 } else { 600 };
+    let trials_cross_2d = if is_smoke { 160 } else { 1200 };
 
     let mut p_all_4d = p_grid.clone();
     let mut t2_all: Vec<f64> = rep_t2.sweep.iter().map(|r| r.rate_block).collect();
@@ -4716,10 +4713,10 @@ fn run_benchmark(is_smoke: bool) -> BenchmarkPayload {
     // Apples-to-apples negative control: identical data decoder, ONLY M_X/M_Z metacheck repair toggled!
     let mut neg_controls = Vec::new();
     let nc_specs: [(&Code4DSingleShot, f64, f64, usize, u64); 4] = [
-        (&toric_l3, 0.002, 0.04, 6, 0x9903_0011),
-        (&toric_l3, 0.003, 0.04, 6, 0x9903_0029),
-        (&toric_l3, 0.005, 0.00, 6, 0x9903_0043),
-        (&davis_z5, 0.0005, 0.04, 2, 0x9905_0059),
+        (&toric_l3, 0.002, 0.015, 8, 0x9903_0011),
+        (&toric_l3, 0.003, 0.025, 8, 0x9903_0029),
+        (&toric_l3, 0.005, 0.000, 6, 0x9903_0043),
+        (&davis_z5, 0.0005, 0.040, 2, 0x9905_0059),
     ];
     for (code, p_nc, p_ro_extra, rounds, tag) in nc_specs {
         let r_ok = eval_4d_circuit_single_shot(code, p_nc, p_ro_extra, rounds, trials_neg_ctrl, true, tag);

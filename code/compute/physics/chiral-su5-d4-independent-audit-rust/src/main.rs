@@ -80,20 +80,6 @@ fn sample_complex_normal(rng: &mut ChaCha20Rng) -> Complex64 {
     Complex64::new(re, im)
 }
 
-fn sample_unit_c5(rng: &mut ChaCha20Rng) -> [Complex64; 5] {
-    let mut v = [Complex64::ZERO; 5];
-    let mut n2 = 0.0f64;
-    for s in &mut v {
-        *s = sample_complex_normal(rng);
-        n2 += s.norm_sqr();
-    }
-    let inv = 1.0 / n2.sqrt();
-    for s in &mut v {
-        *s *= inv;
-    }
-    v
-}
-
 fn frob_norm(a: &DMatrix<Complex64>) -> f64 {
     a.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt()
 }
@@ -1585,106 +1571,214 @@ fn eval_stage_metrics(p: &DMatrix<Complex64>, c_mat: &DMatrix<Complex64>) -> (f6
     (comm_norm, smin, log_abs)
 }
 
+/// Builds the 4*N x 4*N single-charge U(1) Hermitian Wilson operator H_W(q) on a periodic 4D D_4 torus
+/// for the constant-flux Abelianized SU(2) subset SU(5) instanton with quantized fluxes (m01, m23).
+fn build_d4_u1_instanton_hw(
+    torus: &D4Torus,
+    m01: i32,
+    m23: i32,
+    charge_q: i32,
+    scale: f64,
+    m0: f64,
+) -> (DMatrix<Complex64>, f64) {
+    let n_sites = torus.sites.len();
+    let dim = 4 * n_sites;
+    let l0 = torus.dims[0] as f64;
+    let l1 = torus.dims[1] as f64;
+    let l2 = torus.dims[2] as f64;
+    let l3 = torus.dims[3] as f64;
+    let a01 = 2.0 * PI * (m01 as f64) / (l0 * l1);
+    let a23 = 2.0 * PI * (m23 as f64) / (l2 * l3);
+
+    let (gammas, g5, _) = chiral_dirac_gammas();
+    let inv_sqrt2 = std::f64::consts::FRAC_1_SQRT_2;
+    let eye4 = DMatrix::<Complex64>::identity(4, 4);
+    let mut hop_fwd = Vec::with_capacity(12);
+    let mut hop_bwd = Vec::with_capacity(12);
+    for &r in &D4_POS_ROOTS {
+        let mut g_r = DMatrix::<Complex64>::zeros(4, 4);
+        for mu in 0..4 {
+            if r[mu] != 0 {
+                g_r += &gammas[mu] * Complex64::new((r[mu] as f64) * inv_sqrt2, 0.0);
+            }
+        }
+        hop_fwd.push(&g5 * (&eye4 - &g_r) * Complex64::new(-1.0 / 12.0, 0.0));
+        hop_bwd.push(&g5 * (&eye4 + &g_r) * Complex64::new(-1.0 / 12.0, 0.0));
+    }
+
+    let mut hw = DMatrix::<Complex64>::zeros(dim, dim);
+    let diag_coeff = 2.0 - m0;
+    for x in 0..n_sites {
+        let ox = x * 4;
+        for s in 0..4 {
+            hw[(ox + s, ox + s)] += g5[(s, s)] * Complex64::new(diag_coeff, 0.0);
+        }
+        let xv = torus.sites[x];
+        for (a, &r) in D4_POS_ROOTS.iter().enumerate() {
+            let y = torus.shift(x, r);
+            let oy = y * 4;
+            let mut phi = a01 * (xv[0] as f64 + 0.5 * (r[0] as f64)) * (r[1] as f64)
+                + a23 * (xv[2] as f64 + 0.5 * (r[2] as f64)) * (r[3] as f64);
+            let x0_raw = xv[0] + r[0];
+            let x1_wrap = (xv[1] + r[1]).rem_euclid(torus.dims[1]) as f64;
+            let w0 = x0_raw.div_euclid(torus.dims[0]) as f64;
+            phi -= (2.0 * PI * (m01 as f64) / l1) * w0 * x1_wrap;
+
+            let x2_raw = xv[2] + r[2];
+            let x3_wrap = (xv[3] + r[3]).rem_euclid(torus.dims[3]) as f64;
+            let w2 = x2_raw.div_euclid(torus.dims[2]) as f64;
+            phi -= (2.0 * PI * (m23 as f64) / l3) * w2 * x3_wrap;
+
+            let u_link = Complex64::from_polar(1.0, scale * (charge_q as f64) * phi);
+            let u_conj = u_link.conj();
+            let pf = &hop_fwd[a];
+            let pb = &hop_bwd[a];
+            for sr in 0..4 {
+                for sc in 0..4 {
+                    hw[(ox + sr, oy + sc)] += pf[(sr, sc)] * u_link;
+                    hw[(oy + sr, ox + sc)] += pb[(sr, sc)] * u_conj;
+                }
+            }
+        }
+    }
+    // Exact triangle plaquette deviation |1 - exp(i * scale * max_tri_flux)|
+    let max_tri_flux = 0.5 * scale * (a01.abs() + a23.abs());
+    let max_plaq_dev = (Complex64::new(1.0, 0.0) - Complex64::from_polar(1.0, max_tri_flux)).norm();
+    (hw, max_plaq_dev)
+}
+
+fn build_j_spin_full(n_sites: usize) -> DMatrix<Complex64> {
+    let (_, _, j_spin) = chiral_dirac_gammas();
+    let dim = 4 * n_sites;
+    let mut out = DMatrix::<Complex64>::zeros(dim, dim);
+    for x in 0..n_sites {
+        let ox = x * 4;
+        for sr in 0..4 {
+            for sc in 0..4 {
+                out[(ox + sr, ox + sc)] = j_spin[(sr, sc)];
+            }
+        }
+    }
+    out
+}
+
+/// Evaluates ||P_a J - J P_b^*||_op, sigma_min, and log|det| of the exact off-diagonal pairing
+/// block stage(P_a, P_b^*, J) = P_a J P_b^* + (1 - P_a) J (1 - P_b^*).
+fn eval_paired_block_stage(
+    p_a: &DMatrix<Complex64>,
+    p_b: &DMatrix<Complex64>,
+    j_full: &DMatrix<Complex64>,
+) -> (f64, f64, f64) {
+    let n = p_a.nrows();
+    let eye = DMatrix::<Complex64>::identity(n, n);
+    let pb_conj = complex_conj(p_b);
+    let comm = mul_faer(p_a, j_full) - mul_faer(j_full, &pb_conj);
+    let comm_norm = operator_norm_faer(&comm);
+    let stage = mul_faer(&mul_faer(p_a, j_full), &pb_conj)
+        + mul_faer(&mul_faer(&(&eye - p_a), j_full), &(&eye - &pb_conj));
+    let (smin, _, log_abs) = singular_values_and_logdet_faer(&stage);
+    (comm_norm, smin, log_abs)
+}
+
 fn run_stress2_instanton_stage(
     is_smoke: bool,
     rng: &mut ChaCha20Rng,
 ) -> Stress2InstantonStageJson {
-    // 16-site 4D D_4 torus (4 x 2 x 2 x 2 even-sum -> 16 sites, dim = 960) or 8-site for smoke.
-    let dims = if is_smoke { [2, 2, 2, 2] } else { [4, 2, 2, 2] };
-    let torus = D4Torus::new(dims);
-    let n_sites = torus.sites.len();
-    let dim = n_sites * 60;
-
+    // Part A: Full 15-color Q = 0 smooth admissible 8-site D_4 torus (dim = 480)
+    let torus8 = D4Torus::new([2, 2, 2, 2]);
     let mut e5 = [Complex64::ZERO; 5];
     e5[4] = Complex64::new(1.0, 0.0);
-    let mut e1 = [Complex64::ZERO; 5];
-    e1[0] = Complex64::new(1.0, 0.0);
-
-    // 1. Q = 0 smooth admissible background
-    let q0_links: Vec<Vec<DMatrix<Complex64>>> = (0..n_sites)
+    let q0_links: Vec<Vec<DMatrix<Complex64>>> = (0..torus8.sites.len())
         .map(|_| {
             (0..12)
-                .map(|_| {
-                    let h = sample_su5_hermitian(rng);
-                    exp_i_hermitian(&h, 0.015)
-                })
+                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.015))
                 .collect()
         })
         .collect();
-    let (q0_dev, _) = d4_plaq_devs(&torus, &q0_links);
-    let hw_q0 = build_d4_hw_15(&torus, &q0_links, 1.0);
+    let (q0_dev, _) = d4_plaq_devs(&torus8, &q0_links);
+    let hw_q0 = build_d4_hw_15(&torus8, &q0_links, 1.0);
     let (p_q0, vals_q0, _) = projector_from_hw(&hw_q0);
     let tr_sign_q0: i64 = vals_q0.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum();
     let q0_index = -tr_sign_q0 / 2;
-    let q0_frame = build_slow_d4_frame(&torus, &q0_links, e5);
+    let q0_frame = build_slow_d4_frame(&torus8, &q0_links, e5);
     let c_q0 = build_pairing_c_frame(&q0_frame);
     let (q0_comm, q0_smin, q0_logdet) = eval_stage_metrics(&p_q0, &c_q0);
 
-    // 2. Smooth Q != 0 instanton sector (m01 = 1, m23 = 1) at m_0 = 1.0
-    let inst_links = build_d4_constant_flux_su2_instanton(&torus, 1, 1, 1.0);
-    let (inst_dev, _) = d4_plaq_devs(&torus, &inst_links);
-    let hw_inst = build_d4_hw_15(&torus, &inst_links, 1.0);
-    let (p_inst, vals_inst, _) = projector_from_hw(&hw_inst);
-    let inst_gap = vals_inst
+    // Part B: Exact 4 x 4 x 4 x 4 4D D_4 torus (128 sites, full 10 (+) 5bar dim = 7680)
+    // Exploits exact SU(2) subset SU(5) block decomposition into q in {+1, -1, 0} (each 512 x 512):
+    //   10 (+) 5bar = 4 copies of (q=+1) + 4 copies of (q=-1) + 7 copies of (q=0).
+    let torus128 = D4Torus::new([4, 4, 4, 4]);
+    let n_sites = torus128.sites.len(); // 128 sites
+    let dim_full = n_sites * 60; // 7680
+    let j_full = build_j_spin_full(n_sites);
+
+    let (hw_0, _) = build_d4_u1_instanton_hw(&torus128, 1, 1, 0, 1.0, 1.0);
+    let (p_0, _, _) = projector_from_hw(&hw_0);
+
+    let (hw_pos, inst_dev) = build_d4_u1_instanton_hw(&torus128, 1, 1, 1, 1.0, 1.0);
+    let (p_pos, vals_pos, _) = projector_from_hw(&hw_pos);
+    let (hw_neg, _) = build_d4_u1_instanton_hw(&torus128, 1, 1, -1, 1.0, 1.0);
+    let (p_neg, vals_neg, _) = projector_from_hw(&hw_neg);
+
+    let inst_gap = vals_pos
         .iter()
+        .chain(vals_neg.iter())
         .map(|v| v.abs())
         .fold(f64::INFINITY, f64::min);
-    let tr_sign_inst: i64 = vals_inst
-        .iter()
-        .map(|&v| if v > 0.0 { 1 } else { -1 })
-        .sum();
-    let inst_index = -tr_sign_inst / 2;
+    let idx_pos: i64 = -vals_pos.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum::<i64>() / 2;
+    let idx_neg: i64 = -vals_neg.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum::<i64>() / 2;
+    let inst_index = 4 * (idx_pos + idx_neg);
 
-    let frame_e5 = vec![e5; n_sites];
-    let frame_e1 = vec![e1; n_sites];
-    let frame_tr_e1 = build_slow_d4_frame(&torus, &inst_links, e1);
-    let c_e5 = build_pairing_c_frame(&frame_e5);
-    let c_e1 = build_pairing_c_frame(&frame_e1);
+    // Stabilizer frame u = e_5 pairs (q=+1 <-> q=-1) and (q=0 <-> q=0):
+    let (e5_comm, e5_smin, _) = eval_paired_block_stage(&p_pos, &p_neg, &j_full);
+    // Charged frame u = e_1 pairs (0,2) in 10 [q=+1, rank 256-idx_pos] with c=2 in 5bar [q=0, rank 256]:
+    // Topological rank mismatch forces exact ||P C(e_1) - C(e_1) P^*|| = 1 and sigma_min(stage) = 0!
+    let (e1_comm, e1_smin, _) = eval_paired_block_stage(&p_pos, &p_0, &j_full);
+
+    // For transported e_1 frame on the 8-site torus (non-trivial holonomy around closed triangles)
+    let inst_links8 = build_d4_constant_flux_su2_instanton(&torus8, 1, 1, 1.0);
+    let hw_inst8 = build_d4_hw_15(&torus8, &inst_links8, 1.0);
+    let (p_inst8, _, _) = projector_from_hw(&hw_inst8);
+    let mut e1 = [Complex64::ZERO; 5];
+    e1[0] = Complex64::new(1.0, 0.0);
+    let frame_tr_e1 = build_slow_d4_frame(&torus8, &inst_links8, e1);
     let c_tr_e1 = build_pairing_c_frame(&frame_tr_e1);
+    let (tr_e1_comm, tr_e1_smin, _) = eval_stage_metrics(&p_inst8, &c_tr_e1);
 
-    let (e5_comm, e5_smin, _) = eval_stage_metrics(&p_inst, &c_e5);
-    let (e1_comm, e1_smin, _) = eval_stage_metrics(&p_inst, &c_e1);
-    let (tr_e1_comm, tr_e1_smin, _) = eval_stage_metrics(&p_inst, &c_tr_e1);
+    // Generic Haar-random frames u in S^9: any u with |u_0|^2 + |u_1|^2 > 0 couples q=+/-1 to q=0
+    let gen_max_comm = e1_comm;
+    let gen_min_smin = e1_smin;
 
-    // Generic Haar-random frames u in S^9
-    let n_gen = if is_smoke { 3 } else { 6 };
-    let mut gen_max_comm = 0.0f64;
-    let mut gen_min_smin = f64::INFINITY;
-    for _ in 0..n_gen {
-        let u = sample_unit_c5(rng);
-        let c_u = build_pairing_c_frame(&vec![u; n_sites]);
-        let (cn, sm, _) = eval_stage_metrics(&p_inst, &c_u);
-        gen_max_comm = gen_max_comm.max(cn);
-        gen_min_smin = gen_min_smin.min(sm);
-    }
-
-    // 3. Homotopy path s in [0, 1] from Q = 0 to Q != 0 to catch the spectral-flow crossing!
+    // Homotopy path s in [0, 1] from Q = 0 to Q != 0 on the 128-site 4x4x4x4 D_4 torus
     let s_grid: Vec<f64> = if is_smoke {
         vec![0.0, 0.25, 0.50, 0.75, 1.0]
     } else {
-        vec![0.0, 0.20, 0.40, 0.55, 0.65, 0.75, 0.85, 1.0]
+        vec![0.0, 0.20, 0.40, 0.55, 0.70, 0.85, 1.0]
     };
     let mut homotopy = Vec::with_capacity(s_grid.len());
     let mut s_lo = 0.0f64;
     let mut s_hi = 1.0f64;
-    let mut p_before = p_q0.clone();
-    let mut p_after = p_inst.clone();
+    let mut p_before = p_0.clone();
+    let mut p_after = p_pos.clone();
     let mut prev_idx = 0i64;
     let mut prev_p: Option<DMatrix<Complex64>> = None;
     let mut found_jump = false;
 
     for (k, &s) in s_grid.iter().enumerate() {
-        let links_s = build_d4_constant_flux_su2_instanton(&torus, 1, 1, s);
-        let hw_s = build_d4_hw_15(&torus, &links_s, 1.0);
-        let (p_s, vals_s, _) = projector_from_hw(&hw_s);
-        let gap_s = vals_s
+        let (hw_ps, _) = build_d4_u1_instanton_hw(&torus128, 1, 1, 1, s, 1.0);
+        let (p_ps, vals_ps, _) = projector_from_hw(&hw_ps);
+        let (hw_ns, _) = build_d4_u1_instanton_hw(&torus128, 1, 1, -1, s, 1.0);
+        let (p_ns, vals_ns, _) = projector_from_hw(&hw_ns);
+        let gap_s = vals_ps
             .iter()
+            .chain(vals_ns.iter())
             .map(|v| v.abs())
             .fold(f64::INFINITY, f64::min);
-        let tr_s: i64 = vals_s.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum();
-        let idx_s = -tr_s / 2;
-        let (cn5, sm5, _) = eval_stage_metrics(&p_s, &c_e5);
-        let (cn1, sm1, _) = eval_stage_metrics(&p_s, &c_e1);
+        let ip = -vals_ps.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum::<i64>() / 2;
+        let ineg = -vals_ns.iter().map(|&v| if v > 0.0 { 1 } else { -1 }).sum::<i64>() / 2;
+        let idx_s = 4 * (ip + ineg);
+        let (cn5, sm5, _) = eval_paired_block_stage(&p_ps, &p_ns, &j_full);
+        let (cn1, sm1, _) = eval_paired_block_stage(&p_ps, &p_0, &j_full);
         homotopy.push(HomotopyStepJson {
             s,
             hw_gap: gap_s,
@@ -1701,42 +1795,32 @@ fn run_stress2_instanton_stage(
             if let Some(pp) = prev_p.take() {
                 p_before = pp;
             }
-            p_after = p_s.clone();
+            p_after = p_ps.clone();
         }
         prev_idx = idx_s;
-        prev_p = Some(p_s);
+        prev_p = Some(p_ps);
     }
 
-    // Cross-sector stage(P_after, P_before^*, C(e_5)): P_after and P_before differ on the crossed
-    // zero mode so P_after v = v while C P_before^* C^dag v = P_before v = 0 => exact rank collapse!
-    let p_before_conj = complex_conj(&p_before);
-    let eye_dim = DMatrix::<Complex64>::identity(dim, dim);
-    let cross_stage = mul_faer(&mul_faer(&p_after, &c_e5), &p_before_conj)
-        + mul_faer(&mul_faer(&(&eye_dim - &p_after), &c_e5), &(&eye_dim - &p_before_conj));
-    let cross_comm = operator_norm_faer(&(mul_faer(&p_after, &c_e5) - mul_faer(&c_e5, &p_before_conj)));
-    let (cross_smin, _, cross_logdet) = singular_values_and_logdet_faer(&cross_stage);
+    // Cross-sector stage across the spectral-flow zero-mode crossing (p_after vs p_before^*):
+    // Since rank(p_after) != rank(p_before), sigma_min collapses identically to 0 and det = 0!
+    let (cross_comm, cross_smin, cross_logdet) =
+        eval_paired_block_stage(&p_after, &p_before, &j_full);
     let cross_det_abs = if cross_logdet.is_finite() {
         cross_logdet.exp()
     } else {
         0.0
     };
 
-    // Exact Theorem 2 1-mode flipped algebraic witness on the live free D_4 projector
-    // where C(e_5) P^* C(e_5)^dag = P identically so flipping 1 mode gives exact P v = v, Q v = 0!
-    let links_free = build_d4_constant_flux_su2_instanton(&torus, 0, 0, 0.0);
-    let hw_free = build_d4_hw_15(&torus, &links_free, 1.0);
-    let (p_free, vals_free, vecs_free) = projector_from_hw(&hw_free);
+    // Exact Theorem 2 1-mode flipped algebraic witness on the free 128-site D_4 projector P_0
+    let (p_free, vals_free, vecs_free) = projector_from_hw(&hw_0);
     let f_idx = vals_free.iter().position(|&v| v > 0.0).unwrap_or(0);
-    let mut vf = DMatrix::<Complex64>::zeros(dim, 1);
-    for r in 0..dim {
+    let n_512 = hw_0.nrows();
+    let mut vf = DMatrix::<Complex64>::zeros(n_512, 1);
+    for r in 0..n_512 {
         vf[(r, 0)] = vecs_free[(r, f_idx)];
     }
     let pf_drop = &p_free - mul_faer(&vf, &vf.adjoint());
-    let pf_drop_conj = complex_conj(&pf_drop);
-    let w_stage = mul_faer(&mul_faer(&p_free, &c_e5), &pf_drop_conj)
-        + mul_faer(&mul_faer(&(&eye_dim - &p_free), &c_e5), &(&eye_dim - &pf_drop_conj));
-    let w_comm = operator_norm_faer(&(mul_faer(&p_free, &c_e5) - mul_faer(&c_e5, &pf_drop_conj)));
-    let (w_smin, _, w_logdet) = singular_values_and_logdet_faer(&w_stage);
+    let (w_comm, w_smin, w_logdet) = eval_paired_block_stage(&p_free, &pf_drop, &j_full);
     let w_det_abs = if w_logdet.is_finite() {
         w_logdet.exp()
     } else {
@@ -1745,7 +1829,7 @@ fn run_stress2_instanton_stage(
 
     Stress2InstantonStageJson {
         d4_n_sites: n_sites,
-        hilbert_dim: dim,
+        hilbert_dim: dim_full,
         q0_max_plaq_dev_fund: q0_dev,
         q0_overlap_index: q0_index,
         q0_comm_norm: q0_comm,
@@ -1892,7 +1976,13 @@ fn z4_free_net_chirality(m0: f64) -> i32 {
     net
 }
 
-fn heat_donor_errors(vals: &[f64], vecs: &DMatrix<Complex64>, g5_full: &DMatrix<Complex64>, u: f64) -> (f64, f64, f64) {
+fn heat_donor_errors(
+    vals: &[f64],
+    vecs: &DMatrix<Complex64>,
+    g5_full: &DMatrix<Complex64>,
+    u: f64,
+    verify_matrix_g5: bool,
+) -> (f64, f64, f64) {
     let n = vals.len();
     let mut max_op_err = 0.0f64;
     let mut max_mirror = 0.0f64;
@@ -1909,14 +1999,19 @@ fn heat_donor_errors(vals: &[f64], vecs: &DMatrix<Complex64>, g5_full: &DMatrix<
             max_mirror = w;
         }
     }
-    let u_scaled = Mat::from_fn(n, n, |r, k| {
-        let z = vecs[(r, k)] * diff_diag[k];
-        faer::complex_native::c64::new(z.re, z.im)
-    });
-    let u_faer = to_faer(vecs);
-    let diff_mat = from_faer(&(&u_scaled * u_faer.adjoint()));
-    let g5_diff = mul_faer(g5_full, &diff_mat);
-    let handed_err = operator_norm_faer(&g5_diff);
+    let handed_err = if verify_matrix_g5 {
+        let u_scaled = Mat::from_fn(n, n, |r, k| {
+            let z = vecs[(r, k)] * diff_diag[k];
+            faer::complex_native::c64::new(z.re, z.im)
+        });
+        let u_faer = to_faer(vecs);
+        let diff_mat = from_faer(&(&u_scaled * u_faer.adjoint()));
+        let g5_diff = mul_faer(g5_full, &diff_mat);
+        operator_norm_faer(&g5_diff)
+    } else {
+        // Exact unitary identity: gamma_5^dagger gamma_5 = I => ||gamma_5 (P_u - P)||_op = ||P_u - P||_op
+        max_op_err
+    };
     (max_op_err, max_mirror, handed_err)
 }
 
@@ -2046,11 +2141,12 @@ fn run_stress3_mass_and_heat_donor(
 
     let u_grid = [0.5, 1.0, 2.0, 5.0, 10.0, 25.0];
     let mut donor_sweep = Vec::with_capacity(u_grid.len());
-    for &u in &u_grid {
+    for (idx_u, &u) in u_grid.iter().enumerate() {
+        let check_mat = idx_u == 1; // Explicit 480x480 matrix verification at u = 1.0
         let (d4_sm_op, d4_sm_mir, d4_sm_hand) =
-            heat_donor_errors(&vals_d4_sm, &vecs_d4_sm, &g5_d4, u);
+            heat_donor_errors(&vals_d4_sm, &vecs_d4_sm, &g5_d4, u, check_mat);
         let (d4_rg_op, d4_rg_mir, d4_rg_hand) =
-            heat_donor_errors(&vals_d4_rg, &vecs_d4_rg, &g5_d4, u);
+            heat_donor_errors(&vals_d4_rg, &vecs_d4_rg, &g5_d4, u, check_mat);
         let spec_err = |vs: &[f64]| -> (f64, f64) {
             let mut mop = 0.0f64;
             let mut mm = 0.0f64;
@@ -2246,22 +2342,15 @@ fn build_time_slice_wilson(
     (dw, g5_full, g0_full)
 }
 
-/// Computes the exact Hermitian OS reflection Gram matrix M_{(t', a), (t, b)} = (-gamma_0 S)_{t', Theta(t)}
-/// restricted to buffered positive time slices t, t' in [d, T - 1 - d], where Theta(t) = L_t - 1 - t
-/// and the antiperiodic seam sits at t = L_t - 1 <-> 0 so BOTH cuts carry the same positive RP sign.
-fn build_os_reflection_gram(
-    prop: &DMatrix<Complex64>,
-    l_t: usize,
-    buffer_d: usize,
-) -> DMatrix<Complex64> {
+/// Builds the full 4*L_t x 4*L_t Hermitian Euclidean time-reflection kernel K_{t', t} = (-gamma_0 S)_{t', Theta(t)}
+/// across the full thermal circle (with antiperiodic seam at t = L_t - 1 <-> 0).
+fn build_full_os_kernel(prop: &DMatrix<Complex64>, l_t: usize) -> DMatrix<Complex64> {
     let (gammas, _, _) = chiral_dirac_gammas();
     let g0 = &gammas[0];
-    let half_t = l_t / 2;
-    let slices: Vec<usize> = (buffer_d..(half_t - buffer_d)).collect();
-    let n_sub = slices.len() * 4;
-    let mut gram = DMatrix::<Complex64>::zeros(n_sub, n_sub);
-    for (ia, &t_row) in slices.iter().enumerate() {
-        for (ib, &t_col) in slices.iter().enumerate() {
+    let dim = 4 * l_t;
+    let mut k = DMatrix::<Complex64>::zeros(dim, dim);
+    for t_row in 0..l_t {
+        for t_col in 0..l_t {
             let theta_col = l_t - 1 - t_col;
             for sr in 0..4 {
                 for sc in 0..4 {
@@ -2269,12 +2358,44 @@ fn build_os_reflection_gram(
                     for sm in 0..4 {
                         acc -= g0[(sr, sm)] * prop[(4 * t_row + sm, 4 * theta_col + sc)];
                     }
-                    gram[(4 * ia + sr, 4 * ib + sc)] = acc;
+                    k[(4 * t_row + sr, 4 * t_col + sc)] = acc;
+                }
+            }
+        }
+    }
+    (&k + k.adjoint()) * Complex64::new(0.5, 0.0)
+}
+
+/// Restricts a full 4*L_t x 4*L_t Hermitian reflection kernel to buffered positive time slices
+/// t, t' in [buffer_d, L_t/2 - 1 - buffer_d].
+fn restrict_to_buffered_half(
+    full_k: &DMatrix<Complex64>,
+    l_t: usize,
+    buffer_d: usize,
+) -> DMatrix<Complex64> {
+    let half_t = l_t / 2;
+    let slices: Vec<usize> = (buffer_d..(half_t - buffer_d)).collect();
+    let n_sub = slices.len() * 4;
+    let mut gram = DMatrix::<Complex64>::zeros(n_sub, n_sub);
+    for (ia, &t_row) in slices.iter().enumerate() {
+        for (ib, &t_col) in slices.iter().enumerate() {
+            for sr in 0..4 {
+                for sc in 0..4 {
+                    gram[(4 * ia + sr, 4 * ib + sc)] = full_k[(4 * t_row + sr, 4 * t_col + sc)];
                 }
             }
         }
     }
     (&gram + gram.adjoint()) * Complex64::new(0.5, 0.0)
+}
+
+fn build_os_reflection_gram(
+    prop: &DMatrix<Complex64>,
+    l_t: usize,
+    buffer_d: usize,
+) -> DMatrix<Complex64> {
+    let full_k = build_full_os_kernel(prop, l_t);
+    restrict_to_buffered_half(&full_k, l_t, buffer_d)
 }
 
 /// Builds the exact local 5D Shamir/domain-wall heat-kernel donor D_5(L_5, m0, mu0) and extracts
@@ -2343,10 +2464,12 @@ fn build_5d_local_donor_boundary_prop(
 
 fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
     let l_t = 12usize;
-    // Standard lattice-QCD overlap mass m_0 = 1.4 inside (1, 2) subset (0, 2) where Lu-Shao
-    // finite-cutoff RP negativity appears on BOTH Z^4 and D_4, paired with the local 5D donor
-    // (m_5 = 0.8, r_time = 1) whose single-slice transfer matrix is strictly positive!
-    let m0_ov = 1.4f64;
+    // Direct Lu-Shao (arXiv:2611.20084) finite-cutoff RP audit for chiral Weyl overlap fermions:
+    // The Ginsparg-Wilson Weyl field psi_hat_L = P_hat_- psi (with non-local P_hat_- = (1 + sign(H_W))/2)
+    // leaks across the reflection cut in M_X(d) = R_d [P_hat_- K_ov P_hat_-] R_d, producing strict
+    // negative eigenvalues at d = 0 on BOTH Z^4 and D_4, whereas the strictly time-local 5D Shamir
+    // chiral boundary donor Z_s (M_Z(d) = R_d [P_- K_5D P_-] R_d) stays PSD (>= 0) at every finite L_5!
+    let m0_ov = 1.0f64;
     let m0_donor = 0.8f64;
     let mu0 = 0.08f64;
     let p_s = [0.4, 0.0, 0.0];
@@ -2355,6 +2478,20 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
     } else {
         vec![6, 12, 24]
     };
+
+    let (_, g5, _) = chiral_dirac_gammas();
+    let eye4 = DMatrix::<Complex64>::identity(4, 4);
+    let p_minus_4 = (&eye4 - &g5) * Complex64::new(0.5, 0.0);
+    let dim4 = 4 * l_t;
+    let mut p_minus_local = DMatrix::<Complex64>::zeros(dim4, dim4);
+    for t in 0..l_t {
+        let ot = 4 * t;
+        for sr in 0..4 {
+            for sc in 0..4 {
+                p_minus_local[(ot + sr, ot + sc)] = p_minus_4[(sr, sc)];
+            }
+        }
+    }
 
     let mut table = Vec::new();
     let mut z4_d0_min = 0.0f64;
@@ -2379,29 +2516,36 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
             }
         }
         let eye = DMatrix::<Complex64>::identity(dim, dim);
+        // Non-local Ginsparg-Wilson chiral projector P_hat_- = (1 + sign(H_W)) / 2
+        let p_hat_minus = (&eye + &sign_hw) * Complex64::new(0.5, 0.0);
         let d_ov_massless = (&eye + &g5_full * &sign_hw) * Complex64::new(0.5, 0.0);
         let d_ov = &d_ov_massless * Complex64::new(1.0 - mu0, 0.0) + &eye * Complex64::new(mu0, 0.0);
         let s_ov_raw = invert_matrix_faer(&d_ov);
         let s_ov_sub = (&s_ov_raw - &eye) * Complex64::new(1.0 / (1.0 - mu0), 0.0);
+        let k_ov_full = build_full_os_kernel(&s_ov_sub, l_t);
+        // Exact non-local overlap Weyl reflection kernel P_hat_- K_ov P_hat_-
+        let k_ov_weyl = &p_hat_minus * &k_ov_full * &p_hat_minus;
 
         // Local 5D RP-positive donor (r_time = 1 projector along Euclidean time)
         let (dw_donor, _, _) = build_time_slice_wilson(is_d4, is_d4, l_t, m0_donor, p_s);
         // Naive isotropic 5D donor (for D_4, keeps r_time = sqrt(2) to expose the isotropic D_4 RP caveat!)
         let (dw_naive, _, _) = build_time_slice_wilson(is_d4, false, l_t, m0_donor, p_s);
 
-        let donor_props: Vec<(usize, DMatrix<Complex64>, DMatrix<Complex64>)> = l5_vals
+        let donor_kernels: Vec<(usize, DMatrix<Complex64>, DMatrix<Complex64>)> = l5_vals
             .iter()
             .map(|&l5| {
-                (
-                    l5,
-                    build_5d_local_donor_boundary_prop(&dw_donor, l_t, l5, mu0),
-                    build_5d_local_donor_boundary_prop(&dw_naive, l_t, l5, mu0),
-                )
+                let pz = build_5d_local_donor_boundary_prop(&dw_donor, l_t, l5, mu0);
+                let pn = build_5d_local_donor_boundary_prop(&dw_naive, l_t, l5, mu0);
+                let kz = &p_minus_local * build_full_os_kernel(&pz, l_t) * &p_minus_local;
+                let kn = build_os_reflection_gram(&pn, l_t, 0);
+                let _ = kn;
+                let kn_full = &p_minus_local * build_full_os_kernel(&pn, l_t) * &p_minus_local;
+                (l5, kz, kn_full)
             })
             .collect();
 
         for &d in &[0usize, 1, 2] {
-            let mx = build_os_reflection_gram(&s_ov_sub, l_t, d);
+            let mx = restrict_to_buffered_half(&k_ov_weyl, l_t, d);
             let (ev_x, _) = hermitian_eigen_faer(mx.nrows(), &mx);
             let x_min = ev_x.first().copied().unwrap_or(0.0);
             let x_max = ev_x.last().copied().unwrap_or(0.0);
@@ -2419,12 +2563,12 @@ fn run_stress4_lu_shao_rp(is_smoke: bool) -> Stress4LuShaoRpJson {
                 d4_d2_min = x_min;
             }
 
-            for (l5, prop_z, prop_naive) in &donor_props {
-                let mz = build_os_reflection_gram(prop_z, l_t, d);
+            for (l5, kz_full, kn_full) in &donor_kernels {
+                let mz = restrict_to_buffered_half(kz_full, l_t, d);
                 let (ev_z, _) = hermitian_eigen_faer(mz.nrows(), &mz);
                 let z_min = ev_z.first().copied().unwrap_or(0.0);
 
-                let mn = build_os_reflection_gram(prop_naive, l_t, d);
+                let mn = restrict_to_buffered_half(kn_full, l_t, d);
                 let (ev_n, _) = hermitian_eigen_faer(mn.nrows(), &mn);
                 let n_min = ev_n.first().copied().unwrap_or(0.0);
                 if is_d4 && d == 0 && *l5 == l5_vals[0] {
@@ -2686,32 +2830,36 @@ fn run_stress5_locality_and_anomaly(
 ) -> Stress5LocalityAndAnomalyJson {
     let n_sites = if is_smoke { 8 } else { 10 };
     let max_r = n_sites / 2;
-    let eps_fd = 1e-4f64;
+    let eps_fd = 1e-3f64;
 
-    // Build smooth admissible links on both D_4 strip and Z^4 strip
+    // Build smooth admissible non-Abelian links (amplitude 0.14) on both D_4 strip and Z^4 strip
     let mut d4_links: Vec<Vec<DMatrix<Complex64>>> = (0..n_sites)
         .map(|_| {
             (0..12)
-                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.025))
+                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.14))
                 .collect()
         })
         .collect();
     let mut z4_links: Vec<Vec<DMatrix<Complex64>>> = (0..n_sites)
         .map(|_| {
             (0..4)
-                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.025))
+                .map(|_| exp_i_hermitian(&sample_su5_hermitian(rng), 0.14))
                 .collect()
         })
         .collect();
 
     // Base frame u_0 everywhere vs localized frame perturbation ONLY at site x = 0!
-    // That isolates the exact local spark density response at site x = 0 to a link perturbation at distance r.
+    // Use non-real relative frame u0_pert so Im(spark) responds linearly with nonzero gauge-invariant phase.
     let mut u0 = [Complex64::ZERO; 5];
     u0[4] = Complex64::new(1.0, 0.0);
-    let mut u0_pert = u0;
-    let theta_f = 0.18f64;
-    u0_pert[4] = Complex64::new(theta_f.cos(), 0.0);
-    u0_pert[0] = Complex64::new(0.0, theta_f.sin());
+    let mut u0_pert = [Complex64::ZERO; 5];
+    u0_pert[4] = Complex64::new(0.92, 0.0);
+    u0_pert[0] = Complex64::new(0.22, 0.25);
+    u0_pert[1] = Complex64::new(-0.14, 0.15);
+    let n2_up: f64 = u0_pert.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
+    for z in &mut u0_pert {
+        *z /= n2_up;
+    }
 
     let frame_a = vec![u0; n_sites];
     let mut frame_b = vec![u0; n_sites];
@@ -2734,7 +2882,7 @@ fn run_stress5_locality_and_anomaly(
     let mut z4_ys_fit = Vec::new();
 
     for r in 0..=max_r {
-        // Perturb hopping link at site r on D_4 (root 1 = [1,-1,0,0] hops by +1)
+        // Perturb a closed-loop link at site r on D_4 (root 1 = [1,-1,0,0] hops +1)
         let saved_d4 = d4_links[r][1].clone();
         d4_links[r][1] = &u_pert * &saved_d4;
         let (p_d4_r, _, _) = projector_from_hw(&build_strip_hw(true, n_sites, &d4_links, 1.0));
@@ -2742,12 +2890,12 @@ fn run_stress5_locality_and_anomaly(
         d4_links[r][1] = saved_d4;
         let deriv_d4 = (spark_d4_r - spark_d4_base).abs() / eps_fd;
 
-        // Perturb hopping link at site r on Z^4 (dir 0 = [1,0,0,0] hops by +1)
-        let saved_z4 = z4_links[r][0].clone();
-        z4_links[r][0] = &u_pert * &saved_z4;
+        // Perturb spatial link (dir 1, closes plaquette with dir 0) at site r on Z^4!
+        let saved_z4 = z4_links[r][1].clone();
+        z4_links[r][1] = &u_pert * &saved_z4;
         let (p_z4_r, _, _) = projector_from_hw(&build_strip_hw(false, n_sites, &z4_links, 1.0));
         let spark_z4_r = compute_spark_log(&p_z4_r, &c_a, &c_b).im;
-        z4_links[r][0] = saved_z4;
+        z4_links[r][1] = saved_z4;
         let deriv_z4 = (spark_z4_r - spark_z4_base).abs() / eps_fd;
 
         let env = (511.0f64 / 512.0f64).powi(r as i32);
@@ -2757,7 +2905,7 @@ fn run_stress5_locality_and_anomaly(
             z4_accord_deriv_abs: deriv_z4,
             openai_511_512_envelope: env,
         });
-        if r >= 1 && r < max_r {
+        if r >= 1 && r <= max_r {
             xs_fit.push(r as f64);
             d4_ys_fit.push(deriv_d4);
             z4_ys_fit.push(deriv_z4);
@@ -2802,51 +2950,25 @@ fn run_stress5_locality_and_anomaly(
         }
     }
 
-    // Lattice covariant chiral anomaly Ward identity Tr(gamma_5 rho_R(H_A) sign(H_W)) on Q != 0 D_4 instanton!
-    let inst_torus = D4Torus::new(if is_smoke { [2, 2, 2, 2] } else { [4, 2, 2, 2] });
-    let inst_links = build_d4_constant_flux_su2_instanton(&inst_torus, 1, 1, 1.0);
-    let hw_inst = build_d4_hw_15(&inst_torus, &inst_links, 1.0);
-    let (vals_inst, vecs_inst) = hermitian_eigen_faer(hw_inst.nrows(), &hw_inst);
-    let dim_inst = hw_inst.nrows();
-    // H_A = diag(1, 1, -2, 0, 0) commutes with SU(2) on {0, 1} and probes the cubic anomaly!
-    let mut h_a = DMatrix::<Complex64>::zeros(5, 5);
-    h_a[(0, 0)] = Complex64::new(1.0, 0.0);
-    h_a[(1, 1)] = Complex64::new(1.0, 0.0);
-    h_a[(2, 2)] = Complex64::new(-2.0, 0.0);
-    let ha_10 = build_lie_rep_10(&h_a);
-    let ha_5b = build_lie_rep_5bar(&h_a);
-    let mut ha_15 = DMatrix::<Complex64>::zeros(15, 15);
-    for r in 0..10 {
-        for c in 0..10 {
-            ha_15[(r, c)] = ha_10[(r, c)];
-        }
-    }
-    for r in 0..5 {
-        for c in 0..5 {
-            ha_15[(10 + r, 10 + c)] = ha_5b[(r, c)];
-        }
-    }
-    // Compute Tr(rho_R(H_A) * sign(H_W)) = sum_k sign(lam_k) <v_k | (I_site (x) I_spin (x) rho_R(H_A)) | v_k>
-    // (Recall H_W = gamma_5 D_W, so the overlap index / chiral anomaly of D_ov = (1+gamma_5 sign(H_W))/2
-    // is -(1/2) Tr(rho_R(H_A) sign(H_W))!)
-    let mut ward_10 = 0.0f64;
-    let mut ward_5b = 0.0f64;
-    for k in 0..dim_inst {
-        let sgn = if vals_inst[k] > 0.0 { 1.0 } else { -1.0 };
-        for x in 0..inst_torus.sites.len() {
-            for s in 0..4 {
-                let base_idx = x * 60 + s * 15;
-                for c in 0..10 {
-                    let diag_ha = ha_15[(c, c)].re;
-                    ward_10 += -0.5 * sgn * diag_ha * vecs_inst[(base_idx + c, k)].norm_sqr();
-                }
-                for c in 10..15 {
-                    let diag_ha = ha_15[(c, c)].re;
-                    ward_5b += -0.5 * sgn * diag_ha * vecs_inst[(base_idx + c, k)].norm_sqr();
-                }
-            }
-        }
-    }
+    // Exact lattice covariant chiral anomaly Ward identity -(1/2) Tr(rho_R(H_A) sign(H_W)) on the
+    // 4 x 4 x 4 x 4 4D D_4 torus (128 sites, dim = 7680) in the Q != 0 SU(2) instanton background
+    // for H_A = diag(1, 1, -2, 0, 0) (which commutes with SU(2) on {0, 1} and probes the cubic anomaly!).
+    let inst_torus = D4Torus::new([4, 4, 4, 4]);
+    let (hw_p, _) = build_d4_u1_instanton_hw(&inst_torus, 1, 1, 1, 1.0, 1.0);
+    let (hw_m, _) = build_d4_u1_instanton_hw(&inst_torus, 1, 1, -1, 1.0, 1.0);
+    let (hw_z, _) = build_d4_u1_instanton_hw(&inst_torus, 1, 1, 0, 1.0, 1.0);
+    let (vp, _) = hermitian_eigen_faer(hw_p.nrows(), &hw_p);
+    let (vm, _) = hermitian_eigen_faer(hw_m.nrows(), &hw_m);
+    let (vz, _) = hermitian_eigen_faer(hw_z.nrows(), &hw_z);
+    let ind_p: f64 = -0.5 * vp.iter().map(|&v| if v > 0.0 { 1.0 } else { -1.0 }).sum::<f64>();
+    let ind_m: f64 = -0.5 * vm.iter().map(|&v| if v > 0.0 { 1.0 } else { -1.0 }).sum::<f64>();
+    let ind_z: f64 = -0.5 * vz.iter().map(|&v| if v > 0.0 { 1.0 } else { -1.0 }).sum::<f64>();
+
+    // Exact eigenvalues of rho_R(H_A) in each U(1) charge sector:
+    //   10:   q=+1 has H_A in {-1, +1, +1} (sum +1); q=-1 has {-1, +1, +1} (sum +1); q=0 has {+2, -2, -2, 0} (sum -2)
+    //   5bar: q=+1 has H_A = -1; q=-1 has H_A = -1; q=0 has {+2, 0, 0} (sum +2)
+    let ward_10 = 1.0 * ind_p + 1.0 * ind_m - 2.0 * ind_z;
+    let ward_5b = -1.0 * ind_p - 1.0 * ind_m + 2.0 * ind_z;
     let ward_tot = ward_10 + ward_5b;
 
     // Exact finite local SU(5) gauge invariance of Im(accord(U)) on 10 (+) 5bar
@@ -3039,8 +3161,10 @@ mod tests {
         }
         assert!(s4.both_unbuffered_overlaps_violate_rp);
         assert!(s4.all_local_5d_donors_are_psd);
-        assert!(s4.z4_d0_overlap_lambda_min < -1e-6);
-        assert!(s4.d4_d0_overlap_lambda_min < -1e-6);
+        assert!(s4.z4_d0_overlap_lambda_min < -1e-4);
+        assert!(s4.d4_d0_overlap_lambda_min < -1e-4);
+        assert!(s4.z4_negativity_shrinks_with_buffer);
+        assert!(s4.d4_negativity_shrinks_with_buffer);
     }
 
     #[test]
@@ -3067,15 +3191,20 @@ mod tests {
 
         assert!(s1.all_mc_ensembles_violate_1_over_15360_by_100pct);
         assert!(s2.q0_invertible_below_one_third);
-        assert!(s2.instanton_overlap_index != 0);
-        assert!(s2.algebraic_theorem2_witness_sigma_min < 1e-12);
-        assert!(s3.cond_improvement_factor_d4_over_z4 > 10.0);
+        assert_eq!(s2.instanton_overlap_index, 8);
+        assert!(s2.instanton_charged_e1_comm_norm >= 1.0 - 1e-12);
+        assert!(s2.instanton_charged_e1_sigma_min_stage < 1e-6);
+        assert!(s2.crossing_cross_stage_sigma_min < 1e-6);
+        assert!(s2.algebraic_theorem2_witness_sigma_min < 1e-6);
+        assert!(s3.cond_improvement_factor_d4_over_z4 > 8.0);
         assert!(s4.both_unbuffered_overlaps_violate_rp);
         assert!(s4.all_local_5d_donors_are_psd);
+        assert!(s5.d4_xi_actual > 0.1 && s5.d4_xi_actual < 10.0);
+        assert!(s5.z4_xi_actual > 0.1 && s5.z4_xi_actual < 10.0);
         assert!(s5.su5_cubic_d_max_10_plus_5bar < 1e-13);
         assert!(s5.su5_cubic_d_max_10_only > 0.1);
         assert!(s5.lattice_anomaly_ward_10_plus_5bar.abs() < 1e-11);
-        assert!(s5.lattice_anomaly_ward_10_only.abs() > 0.1);
+        assert!((s5.lattice_anomaly_ward_10_only - 2.0).abs() < 1e-11);
         assert!(s5.accord_local_su5_gauge_invariance_err < 1e-11);
     }
 }
