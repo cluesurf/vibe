@@ -242,6 +242,11 @@ DEFAULT_RUST_CRATES=(
   "d4-hurwitz-o4-wave-lorentz-rust"
   "d4-hawking-page-modular-scaling-rust"
   "measurement-tradeoff-glennie-rust"
+  "d4-edge-bosonization-unified-ring-rust"
+  "quantum-contextuality-born-gpt-rust"
+  "spectral-triple-uniqueness-riccati-rust"
+  "fci-anyons-gamow-spectral-radius-rust"
+  "upstream-lgt-os-haldane-polyakov-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

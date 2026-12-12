@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    325 active Lean 4.35.0 modules (1,805 audited headline theorems across 296 manifest
+    330 active Lean 4.35.0 modules (1,830 audited headline theorems across 301 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -132,6 +132,59 @@ status:
         - "propext"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        4D 24-cell Z_2 CKR edge-fermion algebra with dynamical -1 octahedral braiding and
+        minimal degree-24 unified cyclotomic ring Z[zeta_72] unifying zeta_9, i, and sqrt(2).
+      declaration: "Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_cyclotomic_72_unifies_z9_hurwitz_i_and_sqrt2"
+      file: "code/proof/Vibe/D4EdgeBosonizationAndUnifiedRing.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Pure-integer Peres-Mermin magic square, Cabello 18-ray D_4 Kochen-Specker parity
+        obstruction, standalone unitary No-Cloning, and universal L^q bipartite Born uniqueness.
+      declaration: "Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_cabello_18ray_d4_kochen_specker_obstruction"
+      file: "code/proof/Vibe/QuantumContextualityNoCloningAndBornGPT.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Chamseddine-Connes even-algebra reduction (512 -> 48 -> 40 -> 24) and 32 x 32
+        Majorana order-one iff characterization uniquely selecting A_SM = C (+) H (+) M_3(C).
+      declaration: "Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_chamseddine_connes_even_algebra_dim_classification"
+      file: "code/proof/Vibe/SpectralTripleUniquenessAndRiccatiDirac.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Laughlin nu = 1/3 torus magnetic translation degeneracy, modular S/T anyon braiding,
+        Gamow WKB pi/2 isotropy, and Collatz-Wielandt Perron-Frobenius spectral enclosure.
+      declaration: "Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_collatz_wielandt_perron_frobenius_enclosure"
+      file: "code/proof/Vibe/FractionalChernAnyonsGamowAndSpectralRadius.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Two-way OS-positive kernel equivalence adapter matching upstream LGT/OSreconstruction
+        interfaces and Knabe frustration-free spectral-gap lower bound bootstrap.
+      declaration: "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap"
+      file: "code/proof/Vibe/UpstreamLGTOSAdaptersHaldaneAndPolyakov.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -144,6 +197,11 @@ alignment:
     - "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability"
     - "Vibe.D4HawkingPagePLRigidityAndModularScaling"
     - "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance"
+    - "Vibe.D4EdgeBosonizationAndUnifiedRing"
+    - "Vibe.QuantumContextualityNoCloningAndBornGPT"
+    - "Vibe.SpectralTripleUniquenessAndRiccatiDirac"
+    - "Vibe.FractionalChernAnyonsGamowAndSpectralRadius"
+    - "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -180,4 +238,24 @@ alignment:
     - source: "Universal Associative Glennie G_8 = 0 vs Albert J_3(O) Non-Embeddability"
       lean: "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings"
       module: "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance"
+      status: "proved"
+    - source: "Minimal Unified Degree-24 Cyclotomic Ring Z[zeta_72]"
+      lean: "Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_cyclotomic_72_unifies_z9_hurwitz_i_and_sqrt2"
+      module: "Vibe.D4EdgeBosonizationAndUnifiedRing"
+      status: "proved"
+    - source: "Cabello 18-Ray D_4 Kochen-Specker Parity Obstruction"
+      lean: "Vibe.QuantumContextualityNoCloningAndBornGPT.thm_qcnb_cabello_18ray_d4_kochen_specker_obstruction"
+      module: "Vibe.QuantumContextualityNoCloningAndBornGPT"
+      status: "proved"
+    - source: "24-Cell Spectral Triple A_SM Order-One Uniqueness"
+      lean: "Vibe.SpectralTripleUniquenessAndRiccatiDirac.thm_stur_chamseddine_connes_even_algebra_dim_classification"
+      module: "Vibe.SpectralTripleUniquenessAndRiccatiDirac"
+      status: "proved"
+    - source: "Collatz-Wielandt Perron-Frobenius Spectral Enclosure"
+      lean: "Vibe.FractionalChernAnyonsGamowAndSpectralRadius.thm_fcgs_collatz_wielandt_perron_frobenius_enclosure"
+      module: "Vibe.FractionalChernAnyonsGamowAndSpectralRadius"
+      status: "proved"
+    - source: "Knabe Frustration-Free Spectral-Gap Bootstrap"
+      lean: "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov.thm_ulhp_knabe_frustration_free_spectral_gap_bootstrap"
+      module: "Vibe.UpstreamLGTOSAdaptersHaldaneAndPolyakov"
       status: "proved"
