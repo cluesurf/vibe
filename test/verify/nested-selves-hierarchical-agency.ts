@@ -2,6 +2,7 @@
 // Fail-closed verifier for Nested Selves and Hierarchical Agency on the 24-Cell
 // Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -111,7 +112,11 @@ interface DecisionTraceSweepRow {
   label: string
   decision_entropy_h_d_bits: number
   internal_binding_bits: number
+  joint_entropy_h_b_bits: number
+  joint_entropy_h_e_bits: number
+  joint_entropy_h_be_bits: number
   exterior_coupling_bits: number
+  data_processing_inequality_holds: boolean
   symmetric_margin_bits: number
   directional_outgoing_bits: number
   directional_incoming_bits: number
@@ -133,7 +138,29 @@ interface EgoProfileRow {
   perspective: boolean
   narrative: boolean
   retention: boolean
+  factor_sum: number
   signature_code: number
+}
+
+interface GainSensitivityRow {
+  label: string
+  k_prop: number
+  k_mem: number
+  feedback_tilt_rms: number
+  control_tilt_rms: number
+  tilt_rms_reduction_ratio: number
+  logical_trajectory_max_err: number
+}
+
+interface HigherSelfBeatSample {
+  beat: number
+  active_slot_pair: [number, number]
+  active_mem_slot: number
+  relational_trit_r: number
+  feedback_tilt: number
+  control_tilt: number
+  parent_memory: number
+  logical_swap_err: number
 }
 
 interface NestedSelvesPayload {
@@ -188,6 +215,7 @@ interface NestedSelvesPayload {
     control_tilt_rms: number
     tilt_rms_reduction_ratio: number
     parent_memory_rms: number
+    gain_sensitivity_sweep: GainSensitivityRow[]
     synergy_and_privacy: {
       mi_x_y_bits: number
       mi_y_z_bits: number
@@ -207,6 +235,7 @@ interface NestedSelvesPayload {
       fusion_joint_relation: number
       fusion_history_order_ambiguous: boolean
     }
+    samples: HigherSelfBeatSample[]
     passed: boolean
   }
   directional_autonomy_and_ego_audit: {
@@ -217,6 +246,7 @@ interface NestedSelvesPayload {
     all_disclosed_predictions_falsified: boolean
     ego_profiles: EgoProfileRow[]
     distinct_ego_profiles_count: number
+    sum_four_distinct_profiles_count: number
     ownership_agency_corners_covered: number
     narrative_quieting_preserves_perspective_and_retention: boolean
     overlapping_team_laminarity_obstructed: boolean
@@ -328,7 +358,7 @@ function binomTs(n: number, k: number): number {
   return Math.round(num / den)
 }
 
-function auditEightSlotCombinatoricsAndReturnTs() {
+function auditEightSlotCombinatoricsAndReturnTs(opts?: { breakCoinNormalization?: boolean }) {
   const multiSlotRegions = (1 << 8) - 1 - 8
   let totalBipartitions = 0
   for (let s = 2; s <= 8; s += 1) {
@@ -337,7 +367,8 @@ function auditEightSlotCombinatoricsAndReturnTs() {
 
   const w = cPolar((2 * Math.PI) / 3)
   const coinA = cNew((1 + w.re) * 0.5, w.im * 0.5)
-  const coinB = cNew((1 - w.re) * 0.5, -w.im * 0.5)
+  const scaleB = opts?.breakCoinNormalization ? 1.08 : 1.0
+  const coinB = cNew((1 - w.re) * 0.5 * scaleB, -w.im * 0.5 * scaleB)
   const z = cPolar(Math.PI / 9)
 
   let paths = 0
@@ -374,6 +405,13 @@ function auditEightSlotCombinatoricsAndReturnTs() {
     }
   }
 
+  const exactUnitaryReturn =
+    paths === 4096 &&
+    Math.abs(totalWeight - 1.0) < 1e-13 &&
+    Math.abs(wholeReturnWeight - 6561 / 65536) < 1e-14 &&
+    Math.abs(zeroReturnWeight - 1 / 65536) < 1e-15 &&
+    Math.abs(atLeastOneReturnWeight - 65535 / 65536) < 1e-14
+
   return {
     multiSlotRegions,
     totalBipartitions,
@@ -382,6 +420,137 @@ function auditEightSlotCombinatoricsAndReturnTs() {
     wholeReturnWeight,
     zeroReturnWeight,
     atLeastOneReturnWeight,
+    exactUnitaryReturn,
+  }
+}
+
+function jacobiEigsSymTs(mat: number[][]): number[] {
+  const n = mat.length
+  const a = mat.map((row) => row.slice())
+  for (let iter = 0; iter < 160; iter += 1) {
+    let p = 0
+    let q = 1
+    let maxVal = 0
+    for (let r = 0; r < n; r += 1) {
+      for (let c = r + 1; c < n; c += 1) {
+        const v = Math.abs(a[r]![c]!)
+        if (v > maxVal) {
+          maxVal = v
+          p = r
+          q = c
+        }
+      }
+    }
+    if (maxVal < 1e-13) break
+    const theta = 0.5 * Math.atan2(2 * a[p]![q]!, a[q]![q]! - a[p]![p]!)
+    const cs = Math.cos(theta)
+    const sn = Math.sin(theta)
+    for (let k = 0; k < n; k += 1) {
+      if (k !== p && k !== q) {
+        const akp = a[k]![p]!
+        const akq = a[k]![q]!
+        a[k]![p] = cs * akp - sn * akq
+        a[p]![k] = a[k]![p]!
+        a[k]![q] = sn * akp + cs * akq
+        a[q]![k] = a[k]![q]!
+      }
+    }
+    const app = a[p]![p]!
+    const aqq = a[q]![q]!
+    const apq = a[p]![q]!
+    a[p]![p] = cs * cs * app - 2 * sn * cs * apq + sn * sn * aqq
+    a[q]![q] = sn * sn * app + 2 * sn * cs * apq + cs * cs * aqq
+    a[p]![q] = 0
+    a[q]![p] = 0
+  }
+  return a.map((row, idx) => row[idx]!)
+}
+
+function auditPhaseMatrixHierarchyTs(opts?: { corruptPhaseMatrix?: boolean }) {
+  // Build psi_m (m = 1) over 4 logical dipoles (a, b, c, d), compute reduced density matrices
+  // for A, B, AB, and ABCD; if corruptPhaseMatrix=true, zero off-diagonal coherences (incoherent collapse).
+  const psiRe: number[] = []
+  const psiIm: number[] = []
+  for (let s = 0; s < 16; s += 1) {
+    const a = (s >> 0) & 1
+    const b = (s >> 1) & 1
+    const c = (s >> 2) & 1
+    const d = (s >> 3) & 1
+    const ang = (3 * (a * b + c * d) + 1 * b * c) * (Math.PI / 9)
+    psiRe.push(Math.cos(ang) * 0.25)
+    psiIm.push(Math.sin(ang) * 0.25)
+  }
+
+  const reducedEntropy = (mask: number): number => {
+    const subBits: number[] = []
+    const restBits: number[] = []
+    for (let i = 0; i < 4; i += 1) {
+      if ((mask >> i) & 1) subBits.push(i)
+      else restBits.push(i)
+    }
+    const dA = 1 << subBits.length
+    const dB = 1 << restBits.length
+    const Re: number[][] = Array.from({ length: dA }, () => Array(dA).fill(0))
+    const Im: number[][] = Array.from({ length: dA }, () => Array(dA).fill(0))
+    for (let ia = 0; ia < dA; ia += 1) {
+      for (let ja = 0; ja < dA; ja += 1) {
+        if (opts?.corruptPhaseMatrix && ia !== ja) continue
+        let sr = 0
+        let si = 0
+        for (let ib = 0; ib < dB; ib += 1) {
+          let s1 = 0
+          let s2 = 0
+          for (let kb = 0; kb < subBits.length; kb += 1) {
+            if ((ia >> kb) & 1) s1 |= 1 << subBits[kb]!
+            if ((ja >> kb) & 1) s2 |= 1 << subBits[kb]!
+          }
+          for (let kr = 0; kr < restBits.length; kr += 1) {
+            if ((ib >> kr) & 1) {
+              s1 |= 1 << restBits[kr]!
+              s2 |= 1 << restBits[kr]!
+            }
+          }
+          sr += psiRe[s1]! * psiRe[s2]! + psiIm[s1]! * psiIm[s2]!
+          si += psiIm[s1]! * psiRe[s2]! - psiRe[s1]! * psiIm[s2]!
+        }
+        Re[ia]![ja] = sr
+        Im[ia]![ja] = si
+      }
+    }
+    const big: number[][] = Array.from({ length: 2 * dA }, () => Array(2 * dA).fill(0))
+    for (let r = 0; r < dA; r += 1) {
+      for (let c = 0; c < dA; c += 1) {
+        big[r]![c] = Re[r]![c]!
+        big[r + dA]![c + dA] = Re[r]![c]!
+        big[r]![c + dA] = -Im[r]![c]!
+        big[r + dA]![c] = Im[r]![c]!
+      }
+    }
+    const ev = jacobiEigsSymTs(big).sort((x, y) => y - x)
+    let h = 0
+    for (let k = 0; k < 2 * dA; k += 2) {
+      const lam = 0.5 * (ev[k]! + ev[k + 1]!)
+      if (lam > 1e-13) h -= lam * Math.log2(lam)
+    }
+    return h
+  }
+
+  const sA = reducedEntropy(1)
+  const sB = reducedEntropy(2)
+  const sAB = reducedEntropy(3)
+  const sABCD = reducedEntropy(15)
+  const bAB = sA + sB - sAB
+  const eAB = sAB + sAB - sABCD
+  const deltaAB = bAB - eAB
+  const deltaABCD = 2 * sAB - sABCD
+  return {
+    sA,
+    sB,
+    sAB,
+    sABCD,
+    deltaAB,
+    deltaABCD,
+    hasNestedParents: deltaAB > 1e-6 && deltaABCD > 1e-6,
   }
 }
 
@@ -502,17 +671,18 @@ function binaryEntropyTs(p: number): number {
   return -p * Math.log2(p) - (1 - p) * Math.log2(1 - p)
 }
 
-function dyadicEdgeInfoTs(h: number): number {
+function dyadicEdgeInfoTs(h: number, ratioBase = 2.0): number {
   if (h === 0) return 1.0
-  const r = Math.pow(2, -h)
+  const r = Math.pow(ratioBase, -h)
   return 1.0 - binaryEntropyTs((1 - r) * 0.5)
 }
 
-function auditPassiveDyadicTs() {
+function auditPassiveDyadicTs(opts?: { corruptDyadicRatio?: boolean }) {
+  const ratioBase = opts?.corruptDyadicRatio ? 1.15 : 2.0
   const levels: { h: number; slots: number; c: number; ext: number; margin: number; ratio: number }[] = []
   for (let h = 0; h <= 8; h += 1) {
-    const c = dyadicEdgeInfoTs(h)
-    const ext = 2 * dyadicEdgeInfoTs(h + 1)
+    const c = dyadicEdgeInfoTs(h, ratioBase)
+    const ext = 2 * dyadicEdgeInfoTs(h + 1, ratioBase)
     const margin = c - ext
     levels.push({ h, slots: 1 << (h + 1), c, ext, margin, ratio: ext / c })
   }
@@ -535,23 +705,175 @@ function auditTelescopingChainTs(
   return { marginSum, bound, holds: marginSum <= bound + 1e-12 }
 }
 
-function auditPhysicalClosureTs(steps: number): boolean {
-  // Concrete closed dynamics: State = (obs, hidden) in Z_6 x Z_4, Pi(o, h) = o, U(o, h) = ((o + 1) mod 6, (h + 1) mod 4)
+function auditPhysicalClosureTs(steps: number, opts?: { breakProjectionClosure?: boolean }): boolean {
+  // Concrete dynamics: State = (obs, hidden) in Z_6 x Z_4, proj(o, h) = o.
+  // Closed law: U(o, h) = ((o + 1) mod 6, (h + 1) mod 4).
+  // Unclosed perturbation: U(o, h) = ((o + h + 1) mod 6, (h + 1) mod 4).
   let x: [number, number] = [2, 0]
   let y: [number, number] = [2, 3]
   for (let k = 0; k <= steps; k += 1) {
     if (x[0] !== y[0]) return false
-    x = [(x[0] + 1) % 6, (x[1] + 1) % 4]
-    y = [(y[0] + 1) % 6, (y[1] + 1) % 4]
+    const leakX = opts?.breakProjectionClosure ? x[1] : 0
+    const leakY = opts?.breakProjectionClosure ? y[1] : 0
+    x = [(x[0] + leakX + 1) % 6, (x[1] + 1) % 4]
+    y = [(y[0] + leakY + 1) % 6, (y[1] + 1) % 4]
   }
   return true
 }
 
-function auditContrarianDisclosureTs(alphabetSizes: readonly number[]): number {
+function auditCarrierSwapAndFeedbackTs(opts?: { breakSlotRotation?: boolean }) {
+  interface Sim {
+    tritSlots: [number, number, number, number]
+    loadSlots: [number, number, number, number]
+    parentMemSlots: [number, number]
+    activeHi: boolean
+    activeMemSlot: number
+  }
+  const makeInit = (): Sim => ({
+    tritSlots: [1, 2, 0, 0],
+    loadSlots: [0.35, -0.25, 0.0, 0.0],
+    parentMemSlots: [0.0, 0.0],
+    activeHi: false,
+    activeMemSlot: 0,
+  })
+  const swapCarrier = (s: Sim, omitMemSwap: boolean): void => {
+    const t0 = s.tritSlots[0]
+    const t1 = s.tritSlots[1]
+    s.tritSlots[0] = s.tritSlots[2]
+    s.tritSlots[1] = s.tritSlots[3]
+    s.tritSlots[2] = t0
+    s.tritSlots[3] = t1
+    const l0 = s.loadSlots[0]
+    const l1 = s.loadSlots[1]
+    s.loadSlots[0] = s.loadSlots[2]
+    s.loadSlots[1] = s.loadSlots[3]
+    s.loadSlots[2] = l0
+    s.loadSlots[3] = l1
+    if (!omitMemSwap) {
+      const m0 = s.parentMemSlots[0]
+      s.parentMemSlots[0] = s.parentMemSlots[1]
+      s.parentMemSlots[1] = m0
+    }
+    s.activeHi = !s.activeHi
+    s.activeMemSlot = 1 - s.activeMemSlot
+  }
+  const stepSim = (s: Sim, beat: number, withFeedback: boolean): void => {
+    const i = s.activeHi ? 2 : 0
+    const j = s.activeHi ? 3 : 1
+    const dA = 0.28 * Math.sin(0.37 * beat) + 0.14 * Math.cos(0.19 * beat + 0.4)
+    const dB = -0.24 * Math.sin(0.31 * beat + 0.8) + 0.12 * Math.cos(0.23 * beat)
+    const r = (s.tritSlots[i]! + s.tritSlots[j]!) % 3
+    const tiltNow = s.loadSlots[i]! - s.loadSlots[j]!
+    const memNow = s.parentMemSlots[s.activeMemSlot]!
+    const u = withFeedback ? -0.45 * tiltNow - 0.25 * memNow : 0.0
+    s.parentMemSlots[s.activeMemSlot] = 0.7 * memNow + 0.3 * tiltNow
+    s.loadSlots[i] = 0.82 * s.loadSlots[i]! + dA + u
+    s.loadSlots[j] = 0.82 * s.loadSlots[j]! + dB - u
+    const shiftA = ((beat % 3) + 1) % 3
+    const shiftB = withFeedback && r !== 0 ? (3 - r) % 3 : (beat * 2 + 1) % 3
+    s.tritSlots[i] = (s.tritSlots[i]! + shiftA) % 3
+    s.tritSlots[j] = (s.tritSlots[j]! + shiftB) % 3
+  }
+  const unswapped = makeInit()
+  const swapped = makeInit()
+  const ctrl = makeInit()
+  let maxErr = 0
+  let sumFb = 0
+  let sumCtrl = 0
+  for (let beat = 0; beat < 64; beat += 1) {
+    if (beat > 0 && beat % 8 === 0) {
+      swapCarrier(swapped, Boolean(opts?.breakSlotRotation))
+    }
+    stepSim(unswapped, beat, true)
+    stepSim(swapped, beat, true)
+    stepSim(ctrl, beat, false)
+    const iu = unswapped.activeHi ? 2 : 0
+    const ju = unswapped.activeHi ? 3 : 1
+    const is = swapped.activeHi ? 2 : 0
+    const js = swapped.activeHi ? 3 : 1
+    const tiltU = unswapped.loadSlots[iu]! - unswapped.loadSlots[ju]!
+    const tiltS = swapped.loadSlots[is]! - swapped.loadSlots[js]!
+    const memErr = Math.abs(
+      unswapped.parentMemSlots[unswapped.activeMemSlot]! -
+        swapped.parentMemSlots[swapped.activeMemSlot]!,
+    )
+    maxErr = Math.max(maxErr, Math.abs(tiltU - tiltS), memErr)
+    sumFb += tiltS * tiltS
+    const tiltC = ctrl.loadSlots[0]! - ctrl.loadSlots[1]!
+    sumCtrl += tiltC * tiltC
+  }
+  const fbRms = Math.sqrt(sumFb / 64)
+  const ctrlRms = Math.sqrt(sumCtrl / 64)
+  const ratio = ctrlRms / fbRms
+  return {
+    maxErr,
+    fbRms,
+    ctrlRms,
+    ratio,
+    exactSwapAndStabilized: maxErr < 1e-14 && ratio > 3.5,
+  }
+}
+
+function auditDirectionalJointDistributionTs(opts?: { corruptRecordChannel?: boolean }) {
+  // Explicit finite joint table P(B = (s, d), D = d, E = e) for 1-bit binary decision p_D = [0.5, 0.5]
+  const pD = [0.5, 0.5]
+  const k = pD.length
+  const margB = new Array<number>(2 * k).fill(0)
+  const margE = new Array<number>(k).fill(0)
+  const jointBE = new Array<number>(2 * k * k).fill(0)
+  for (let d = 0; d < k; d += 1) {
+    for (let s = 0; s < 2; s += 1) {
+      const b = 2 * d + s
+      if (opts?.corruptRecordChannel) {
+        // Independent exterior channel: E is independent of D
+        for (let e = 0; e < k; e += 1) {
+          const prob = 0.5 * pD[d]! * (1 / k)
+          margB[b]! += prob
+          margE[e]! += prob
+          jointBE[b * k + e]! += prob
+        }
+      } else {
+        const e = d
+        const prob = 0.5 * pD[d]!
+        margB[b]! += prob
+        margE[e]! += prob
+        jointBE[b * k + e]! += prob
+      }
+    }
+  }
+  const shannon = (arr: number[]): number => {
+    let h = 0
+    for (const p of arr) {
+      if (p > 1e-15) h -= p * Math.log2(p)
+    }
+    return h
+  }
+  const hD = shannon(pD)
+  const hB = shannon(margB)
+  const hE = shannon(margE)
+  const hBE = shannon(jointBE)
+  const iBE = hB + hE - hBE
+  const baselineB = 1.0 - 2.0 * dyadicEdgeInfoTs(1)
+  const symMargin = baselineB - iBE
+  return {
+    hD,
+    hB,
+    hE,
+    hBE,
+    iBE,
+    symMargin,
+    dpiAndSignFlipHold: iBE + 1e-14 >= hD && symMargin < 0 && iBE > 0,
+  }
+}
+
+function auditContrarianDisclosureTs(
+  alphabetSizes: readonly number[],
+  opts?: { disableContrarianShift?: boolean },
+): number {
   let totalHits = 0
   for (const n of alphabetSizes) {
     for (let pred = 0; pred < n; pred += 1) {
-      const action = (pred + 1) % n
+      const action = opts?.disableContrarianShift ? pred : (pred + 1) % n
       if (action === pred) totalHits += 1
     }
   }
@@ -589,8 +911,11 @@ interface MockDomElement {
   triggerInput: (nextValue: string) => void
 }
 
-function makeMockElement(id: string): MockDomElement {
+function makeMockElement(id: string, attrs?: Record<string, string>): MockDomElement {
   const classes = new Set<string>()
+  const attrMap = attrs ?? {}
+  let cachedRows: MockDomElement[] = []
+  let cachedRowsHtml = ''
   const el: MockDomElement = {
     id,
     textContent: '',
@@ -615,11 +940,24 @@ function makeMockElement(id: string): MockDomElement {
       list.push(fn)
       this.listeners[ev] = list
     },
-    querySelectorAll() {
+    querySelectorAll(sel: string) {
+      if (sel === 'tr[data-model-idx]') {
+        if (cachedRowsHtml !== el.innerHTML) {
+          cachedRowsHtml = el.innerHTML
+          cachedRows = []
+          const re = /<tr\b[^>]*data-model-idx="(\d+)"[^>]*>/gi
+          let m: RegExpExecArray | null
+          while ((m = re.exec(el.innerHTML)) !== null) {
+            const idxStr = m[1] ?? '0'
+            cachedRows.push(makeMockElement(`${id}:tr:${idxStr}`, { 'data-model-idx': idxStr }))
+          }
+        }
+        return cachedRows
+      }
       return []
     },
-    getAttribute() {
-      return null
+    getAttribute(name: string) {
+      return attrMap[name] ?? null
     },
     click() {
       const list = this.listeners['click'] ?? []
@@ -636,6 +974,24 @@ function makeMockElement(id: string): MockDomElement {
     },
   }
   return el
+}
+
+function verifyPayloadSha256(rawJson: string, expectedHex: string, label: string): void {
+  const lines = rawJson.split('\n')
+  const startIdx = lines.findIndex((l) => l === '  "payload": {')
+  assert(startIdx >= 0, `${label}: missing canonical "payload": { block`)
+  const endIdx = lines.findIndex((l, idx) => idx > startIdx && l === '  },')
+  assert(endIdx > startIdx, `${label}: missing closing "  }," for payload block`)
+  const inner = lines.slice(startIdx + 1, endIdx).map((l) => {
+    assert(l.startsWith('  '), `${label}: unexpected indent inside payload block`)
+    return l.slice(2)
+  })
+  const canonicalPayload = ['{', ...inner, '}', ''].join('\n')
+  const computedHex = createHash('sha256').update(canonicalPayload, 'utf8').digest('hex')
+  assert(
+    computedHex === expectedHex,
+    `${label}: recomputed payload SHA-256 ${computedHex} != artifact sha256_hex ${expectedHex}`,
+  )
 }
 
 function runLabInMockVm(html: string, filename: string): Map<string, MockDomElement> {
@@ -772,6 +1128,17 @@ function assertRustReportInvariants(report: NestedSelvesReport, expectedMode: 'f
   assert(syn.logical_trajectory_max_err === 0.0, `${expectedMode}: logical trajectory err must be 0`)
   assert(syn.feedback_tilt_rms < syn.control_tilt_rms, `${expectedMode}: feedback RMS must beat control`)
   assert(syn.tilt_rms_reduction_ratio > 1.5, `${expectedMode}: tilt RMS reduction <= 1.5`)
+  assert(syn.gain_sensitivity_sweep.length === 3, `${expectedMode}: expected 3 gain sensitivity points`)
+  for (const g of syn.gain_sensitivity_sweep) {
+    assert(
+      g.tilt_rms_reduction_ratio > 1.5 && g.logical_trajectory_max_err === 0.0,
+      `${expectedMode}: gain sweep point ${g.label} failed`,
+    )
+  }
+  assert(
+    syn.samples.length >= 2 && syn.samples[0]!.active_mem_slot === 0 && syn.samples[1]!.active_mem_slot === 1,
+    `${expectedMode}: parent memory slot did not rotate across carrier swap`,
+  )
   assert(syn.synergy_and_privacy.pure_three_way_synergy_verified === true, `${expectedMode}: synergy failed`)
   assert(syn.synergy_and_privacy.child_privacy_verified === true, `${expectedMode}: child privacy failed`)
   assert(syn.fission_fusion.fission_successor_count === 2, `${expectedMode}: fission successors != 2`)
@@ -783,6 +1150,11 @@ function assertRustReportInvariants(report: NestedSelvesReport, expectedMode: 'f
   assert(dir.passed === true, `${expectedMode}: directional_autonomy_and_ego_audit failed`)
   assertClose(dir.baseline_binding_bits, 0.6225562489, 1e-6, `${expectedMode} baseline_binding_bits`)
   assert(dir.trace_sweep.length === 5, `${expectedMode}: expected 5 trace sweep rows`)
+  for (const row of dir.trace_sweep) {
+    assert(row.data_processing_inequality_holds === true, `${expectedMode}: DPI failed on ${row.label}`)
+    const miCheck = row.joint_entropy_h_b_bits + row.joint_entropy_h_e_bits - row.joint_entropy_h_be_bits
+    assertClose(miCheck, row.exterior_coupling_bits, 1e-14, `${expectedMode}: joint I(B:E) check on ${row.label}`)
+  }
   assert(
     dir.symmetric_flips_negative_while_outgoing_positive === true,
     `${expectedMode}: symmetric/outgoing divergence flag false`,
@@ -792,9 +1164,17 @@ function assertRustReportInvariants(report: NestedSelvesReport, expectedMode: 'f
   assert(
     dir.ego_profiles.length === 8 &&
       dir.distinct_ego_profiles_count === 8 &&
+      dir.sum_four_distinct_profiles_count === 4 &&
       dir.ownership_agency_corners_covered === 4,
     `${expectedMode}: unexpected 5-factor ego counts`,
   )
+  const expectedSums = [5, 4, 4, 4, 4, 3, 3, 0]
+  for (let i = 0; i < 8; i += 1) {
+    assert(
+      dir.ego_profiles[i]!.factor_sum === expectedSums[i],
+      `${expectedMode}: ego profile ${dir.ego_profiles[i]!.name} factor_sum=${dir.ego_profiles[i]!.factor_sum} != ${expectedSums[i]}`,
+    )
+  }
   assert(
     dir.narrative_quieting_preserves_perspective_and_retention === true,
     `${expectedMode}: meditative quieting invariant failed`,
@@ -863,6 +1243,7 @@ async function main(): Promise<void> {
       [/^\s*import Mathlib\s*$/m, 'import Mathlib'],
       [/\bopen Classical\b/, 'open Classical'],
       [/Type\*/, 'Type*'],
+      [/\u03A0/, 'capital-Pi'],
     ]
     for (const [re, label] of bannedPatterns) {
       assert(!re.test(stripped), `Banned Lean token found: ${label}`)
@@ -892,19 +1273,23 @@ async function main(): Promise<void> {
     }
 
     assert(existsSync(smokePath), `Missing smoke artifact: ${smokePath}`)
-    const smokeReport = JSON.parse(readFileSync(smokePath, 'utf8')) as NestedSelvesReport
+    const smokeRaw = readFileSync(smokePath, 'utf8')
+    const smokeReport = JSON.parse(smokeRaw) as NestedSelvesReport
+    verifyPayloadSha256(smokeRaw, smokeReport.sha256_hex, 'smoke')
     assertRustReportInvariants(smokeReport, 'smoke')
 
     let fullSummary = 'smoke-only'
     if (!ALLOW_SMOKE || existsSync(fullPath)) {
       assert(existsSync(fullPath), `Missing full artifact: ${fullPath}`)
-      const fullReport = JSON.parse(readFileSync(fullPath, 'utf8')) as NestedSelvesReport
+      const fullRaw = readFileSync(fullPath, 'utf8')
+      const fullReport = JSON.parse(fullRaw) as NestedSelvesReport
+      verifyPayloadSha256(fullRaw, fullReport.sha256_hex, 'full')
       assertRustReportInvariants(fullReport, 'full')
       const syn = fullReport.payload.synergistic_higher_self_audit
       fullSummary = `full=${syn.total_beats} beats/${syn.replacement_events} swaps/RMS ${syn.tilt_rms_reduction_ratio.toFixed(2)}x`
     }
 
-    return `Cargo.toml curated, 0 unsafe/PRNG, 247 regions/3025 cuts, 4x antenna, 9-depth dyadic, smoke + ${fullSummary}`
+    return `Cargo.toml curated, SHA-256 recomputed & matched, 0 unsafe/PRNG, 247 regions/3025 cuts, 4x antenna, 9-depth dyadic, smoke + ${fullSummary}`
   })
 
   // G03: Independent TS cross-check vs Rust artifact parity
@@ -980,7 +1365,7 @@ async function main(): Promise<void> {
     assert(getText('metricAntenna') === '100.0%', `Unexpected initial metricAntenna: ${getText('metricAntenna')}`)
     assert(getText('metricOverlap') === '100%', `Unexpected initial metricOverlap: ${getText('metricOverlap')}`)
     assert(getText('metricPrivacy') === '1.585 bits', `Unexpected initial metricPrivacy: ${getText('metricPrivacy')}`)
-    assert(getText('metricDirectional') === '+0.20 / +0.80', `Unexpected initial metricDirectional: ${getText('metricDirectional')}`)
+    assert(getText('metricDirectional') === '-0.18 / +0.80', `Unexpected initial metricDirectional: ${getText('metricDirectional')}`)
     assert(getText('metricEgo') === '5 / 5', `Unexpected initial metricEgo: ${getText('metricEgo')}`)
 
     // Panel 1: phase buttons, slider, incoherent control
@@ -997,7 +1382,7 @@ async function main(): Promise<void> {
     els.get('btnM1')?.click()
     assert(getText('metricQualifying') === '7 / 7', `btnM1 restore failed: ${getText('metricQualifying')}`)
 
-    // Panel 2: antenna angle presets, slider, incoherent toggle
+    // Panel 2: antenna angle presets, slider, incoherent toggle, and 7-model table row clicks
     els.get('btnTheta180')?.click()
     assert(getText('metricAntenna') === '25.0%', `btnTheta180 failed: ${getText('metricAntenna')}`)
     els.get('btnTheta90')?.click()
@@ -1008,6 +1393,19 @@ async function main(): Promise<void> {
     assert(getText('metricAntenna') === '25.0%', `sliderTheta=180 failed: ${getText('metricAntenna')}`)
     els.get('btnTheta0')?.click()
     assert(getText('metricAntenna') === '100.0%', `btnTheta0 restore failed: ${getText('metricAntenna')}`)
+    const modelRows = els.get('antennaModelBody')?.querySelectorAll('tr[data-model-idx]') ?? []
+    assert(modelRows.length === 7, `Expected 7 clickable antenna model rows, got ${modelRows.length}`)
+    modelRows[3]?.click()
+    assert(
+      getText('noteAntennaModel').includes('4. Transceiver'),
+      `Panel 2 row 3 click failed: ${getText('noteAntennaModel')}`,
+    )
+    const modelRowsAfter3 = els.get('antennaModelBody')?.querySelectorAll('tr[data-model-idx]') ?? []
+    modelRowsAfter3[6]?.click()
+    assert(
+      getText('noteAntennaModel').includes('7. Identity-Interface'),
+      `Panel 2 row 6 click failed: ${getText('noteAntennaModel')}`,
+    )
 
     // Panel 3: carrier swap, step, feedback toggle, fission, reset
     els.get('btnSwapCarriers')?.click()
@@ -1024,23 +1422,33 @@ async function main(): Promise<void> {
     assert(getText('metricOverlap') === '100%', `btnResetSelf overlap failed: ${getText('metricOverlap')}`)
     assert(getText('tagStepCount').includes('t = 0'), `btnResetSelf step failed: ${getText('tagStepCount')}`)
 
-    // Panel 4: directional agency slider + 5-factor ego presets & toggles
+    // Panel 4: directional agency slider (baseline B(B)=0.6226) + all 8 canonical 5-factor ego presets & toggles
+    els.get('sliderHD')?.triggerInput('250')
+    assert(getText('metricDirectional') === '+0.37 / +0.25', `sliderHD=250 failed: ${getText('metricDirectional')}`)
+    els.get('sliderHD')?.triggerInput('1000')
+    assert(getText('metricDirectional') === '-0.38 / +1.00', `sliderHD=1000 failed: ${getText('metricDirectional')}`)
     els.get('sliderHD')?.triggerInput('1200')
-    assert(getText('metricDirectional') === '-0.20 / +1.20', `sliderHD=1200 failed: ${getText('metricDirectional')}`)
+    assert(getText('metricDirectional') === '-0.58 / +1.20', `sliderHD=1200 failed: ${getText('metricDirectional')}`)
     els.get('sliderHD')?.triggerInput('800')
-    assert(getText('metricDirectional') === '+0.20 / +0.80', `sliderHD=800 restore failed: ${getText('metricDirectional')}`)
+    assert(getText('metricDirectional') === '-0.18 / +0.80', `sliderHD=800 restore failed: ${getText('metricDirectional')}`)
+    els.get('preMeditation')?.click()
+    assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (1, 1, 1, 0, 1)', `preMeditation failed: ${getText('tagEgoVec')}`)
     els.get('preRubber')?.click()
-    assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (0, 1, 1, 1, 1)', `preRubber failed: ${getText('tagEgoVec')}`)
-    els.get('preAnarchic')?.click()
-    assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (1, 0, 1, 1, 1)', `preAnarchic failed: ${getText('tagEgoVec')}`)
+    assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (1, 0, 1, 1, 1)', `preRubber failed: ${getText('tagEgoVec')}`)
+    els.get('preSplit')?.click()
+    assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (0, 1, 1, 1, 1)', `preSplit failed: ${getText('tagEgoVec')}`)
     els.get('preHM')?.click()
     assert(getText('metricEgo') === '4 / 5' && getText('tagEgoVec') === 'Vector (1, 1, 1, 1, 0)', `preHM failed: ${getText('tagEgoVec')}`)
+    els.get('preAnarchic')?.click()
+    assert(getText('metricEgo') === '3 / 5' && getText('tagEgoVec') === 'Vector (0, 0, 1, 1, 1)', `preAnarchic failed: ${getText('tagEgoVec')}`)
+    els.get('preREM')?.click()
+    assert(getText('metricEgo') === '3 / 5' && getText('tagEgoVec') === 'Vector (1, 0, 1, 1, 0)', `preREM failed: ${getText('tagEgoVec')}`)
     els.get('preAnesthesia')?.click()
-    assert(getText('metricEgo') === '0 / 5', `preAnesthesia failed: ${getText('metricEgo')}`)
+    assert(getText('metricEgo') === '0 / 5' && getText('tagEgoVec') === 'Vector (0, 0, 0, 0, 0)', `preAnesthesia failed: ${getText('metricEgo')}`)
     els.get('togOwn')?.click()
     assert(getText('metricEgo') === '1 / 5', `togOwn failed: ${getText('metricEgo')}`)
     els.get('preWaking')?.click()
-    assert(getText('metricEgo') === '5 / 5', `preWaking restore failed: ${getText('metricEgo')}`)
+    assert(getText('metricEgo') === '5 / 5' && getText('tagEgoVec') === 'Vector (1, 1, 1, 1, 1)', `preWaking restore failed: ${getText('metricEgo')}`)
 
     // Panel 5: passive dyadic controls + tab switching
     els.get('btnDyadicLin')?.click()
@@ -1133,25 +1541,29 @@ async function main(): Promise<void> {
     },
     {
       id: 'M02',
-      name: 'incoherent_16_state_mixture_cannot_preserve_nested_parents',
-      description: 'Claiming the incoherent mixture retains nested parent regions (> 4 qualifying) fails against Rust audit',
+      name: 'corrupting_psi_m_phase_matrix_collapses_nested_parents',
+      description: 'Zeroing off-diagonal phase coherences in psi_1 reduced density matrices collapses AB and ABCD margins to 0',
       run: () => {
-        const ph = report.payload.phase_hierarchy_and_return_audit
+        const base = auditPhaseMatrixHierarchyTs()
+        assert(base.hasNestedParents, 'M02 baseline coherent psi_1 must have nested parents')
+        const mut = auditPhaseMatrixHierarchyTs({ corruptPhaseMatrix: true })
         assertMutantRejected(
-          () => ph.incoherent_qualifying_count > 4,
-          'M02 incoherent mixture erases all multi-dipole parents (only 4 dipoles survive)',
+          () => mut.hasNestedParents,
+          'M02 dephasing psi_m phase matrix erases all multi-dipole nested parents',
         )
       },
     },
     {
       id: 'M03',
-      name: 'conflating_local_return_activity_with_whole_state_recovery',
-      description: 'Claiming 2-beat whole-state return weight (3/4)^8 exceeds 50% fails against exact 6561/65536 (~10.01%)',
+      name: 'breaking_two_beat_coin_normalization_violates_unitarity_and_return_weights',
+      description: 'Scaling bare-beat reversal coin by 1.08x breaks 4,096-path unitarity and exact (3/4)^8 whole-state return',
       run: () => {
-        const comb = auditEightSlotCombinatoricsAndReturnTs()
+        const base = auditEightSlotCombinatoricsAndReturnTs()
+        assert(base.exactUnitaryReturn, 'M03 baseline 2-beat return must be unitary')
+        const mut = auditEightSlotCombinatoricsAndReturnTs({ breakCoinNormalization: true })
         assertMutantRejected(
-          () => comb.wholeReturnWeight > 0.5,
-          'M03 exact 2-beat whole-state return (3/4)^8 = 6561/65536 (~10.01%) << 99.9985% local activity',
+          () => mut.exactUnitaryReturn,
+          'M03 perturbing bare-beat coin normalization breaks 4,096-path unitarity and (3/4)^8 weight',
         )
       },
     },
@@ -1169,13 +1581,14 @@ async function main(): Promise<void> {
     },
     {
       id: 'M05',
-      name: 'physical_closure_forbids_hidden_trajectory_divergence',
-      description: 'Claiming closed Pi(U x) = T(Pi x) allows divergent projections from identical initial Pi(x) = Pi(y) fails',
+      name: 'nonclosed_projection_breaks_hidden_trajectory_invariance',
+      description: 'Injecting hidden coordinate h into observable update (o + h + 1) mod 6 breaks proj(U^k x) = proj(U^k y)',
       run: () => {
-        const closedMatches = auditPhysicalClosureTs(12)
+        assert(auditPhysicalClosureTs(12), 'M05 closed baseline must preserve proj(U^k x) = proj(U^k y)')
+        const mut = auditPhysicalClosureTs(12, { breakProjectionClosure: true })
         assertMutantRejected(
-          () => !closedMatches,
-          'M05 exact physical-closure no-hidden-channel invariance Pi(U^k x) = Pi(U^k y)',
+          () => mut,
+          'M05 unclosed projection leaks hidden state into future observable trajectories',
         )
       },
     },
@@ -1193,49 +1606,56 @@ async function main(): Promise<void> {
     },
     {
       id: 'M07',
-      name: 'decoupled_control_cannot_match_higher_self_tilt_stabilization',
-      description: 'Claiming decoupled control achieves equal or lower tilt RMS than lawful relational feedback fails',
+      name: 'broken_carrier_slot_rotation_corrupts_logical_trajectory',
+      description: 'Omitting parent_mem_slots swap during 8-beat carrier rotation introduces nonzero trajectory error',
       run: () => {
-        const syn = report.payload.synergistic_higher_self_audit
+        const base = auditCarrierSwapAndFeedbackTs()
+        assert(base.exactSwapAndStabilized, 'M07 baseline carrier swap must keep 0.0 trajectory error')
+        const mut = auditCarrierSwapAndFeedbackTs({ breakSlotRotation: true })
         assertMutantRejected(
-          () => syn.control_tilt_rms <= syn.feedback_tilt_rms,
-          'M07 lawful relational feedback reduces tilt RMS by 3.96x over decoupled control',
+          () => mut.exactSwapAndStabilized,
+          'M07 breaking carrier-swap slot rotation destroys 0.0 logical trajectory continuity',
         )
       },
     },
     {
       id: 'M08',
-      name: 'claim_symmetric_autonomy_stays_positive_under_1bit_outgoing_record',
-      description: 'Claiming symmetric Delta(B) = B - E stays positive when writing H(D) = 1.0 bit at B = 0.6226 fails',
+      name: 'corrupted_joint_record_channel_breaks_dpi_and_sign_divergence',
+      description: 'Decorrelating E from D in the finite joint (B, D, E) table drops I(B:E) below H(D) and prevents symmetric flip',
       run: () => {
-        const oneBitRow = report.payload.directional_autonomy_and_ego_audit.trace_sweep[3]!
+        const base = auditDirectionalJointDistributionTs()
+        assert(base.dpiAndSignFlipHold, 'M08 baseline joint (B,D,E) must satisfy I(B:E) >= H(D) and sign flip')
+        const mut = auditDirectionalJointDistributionTs({ corruptRecordChannel: true })
         assertMutantRejected(
-          () => oneBitRow.symmetric_margin_bits >= 0,
-          'M08 directional outgoing agency flips symmetric Delta(B) negative (-0.3774) at Delta_in = 0',
+          () => mut.dpiAndSignFlipHold,
+          'M08 decorrelating exterior record E from D breaks I(B:E) >= H(D) and sign-flip witness',
         )
       },
     },
     {
       id: 'M09',
-      name: 'contrarian_disclosure_predictor_cannot_score_truthful_hit',
-      description: 'Claiming a disclosed prediction can match contrarian policy a(p) = (p + 1) mod n fails across all n >= 2',
+      name: 'disabling_contrarian_shift_allows_truthful_prediction_hits',
+      description: 'Replacing contrarian policy (p + 1) mod n with identity action = p breaks 0-hit disclosure impossibility',
       run: () => {
-        const hits = auditContrarianDisclosureTs([2, 3, 4, 6])
+        assert(auditContrarianDisclosureTs([2, 3, 4, 6]) === 0, 'M09 baseline contrarian must yield 0 hits')
+        const mutHits = auditContrarianDisclosureTs([2, 3, 4, 6], { disableContrarianShift: true })
         assertMutantRejected(
-          () => hits > 0,
-          'M09 self-prediction disclosure impossibility (0 truthful hits across n in {2,3,4,6})',
+          () => mutHits === 0,
+          'M09 disabling contrarian shift yields truthful prediction hits (> 0)',
         )
       },
     },
     {
       id: 'M10',
-      name: 'overlapping_teams_fail_laminarity_and_passive_dyadic_stays_positive',
-      description: 'Claiming overlapping teams {0,1} and {1,2} are laminar or passive dyadic chain lacks positive margin fails',
+      name: 'corrupting_dyadic_correlation_ratio_destroys_positive_margins',
+      description: 'Replacing dyadic correlation decay r/2 with r/1.15 violates C(r/2) <= C(r)/4 and drives Delta_h negative',
       run: () => {
-        const dy = auditPassiveDyadicTs()
+        const base = auditPassiveDyadicTs()
+        assert(base.allPositive && base.allBelowHalf, 'M10 baseline passive dyadic must have all positive margins')
+        const mut = auditPassiveDyadicTs({ corruptDyadicRatio: true })
         assertMutantRejected(
-          () => isLaminarPairTs(0b011, 0b110) || !dy.allPositive,
-          'M10 overlapping-team laminarity obstruction and passive dyadic positive-margin control',
+          () => mut.allPositive && mut.allBelowHalf,
+          'M10 corrupting dyadic correlation ratio breaks Delta_h = C_h - 2 C_{h+1} > 0',
         )
       },
     },

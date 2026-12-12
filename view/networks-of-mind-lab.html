@@ -1171,7 +1171,7 @@
       })();
 
       // Reversible 256-state affine bijection: f(x) = (53x + 37) mod 256
-      // Multiplicative inverse of 53 mod 256 is 229 because 53 * 229 = 12137 = 47 * 256 + 1 + 104? Wait: compute exact inverse!
+      // Exact multiplicative inverse of 53 mod 256 computed deterministically at startup
       var BIJ_A = 53;
       var BIJ_B = 37;
       var BIJ_AINV = 1;

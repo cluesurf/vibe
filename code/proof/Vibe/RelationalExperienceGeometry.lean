@@ -388,29 +388,36 @@ theorem thm_reg_24port_orthogonal_codebook_and_three_zeros :
 
 /-! ## Section 3: Equal Integration vs Distinct Content on 4-Slot 2-Role Quantum States -/
 
-/-- Tone sign `Z_j ∈ {-1, +1}` of local basis state `s : Fin 4` (`0,1 ↦ -1`, `2,3 ↦ +1`). -/
+/-- Tone sign `Z_j ∈ {-1, +1}` of local basis state `s : Fin 4` encoding
+    `0 = (+, role 0)`, `1 = (-, role 0)`, `2 = (+, role 1)`, `3 = (-, role 1)`. -/
 def slotToneSign (s : Fin 4) : ℤ :=
-  if s.val < 2 then -1 else 1
+  if s.val % 2 = 0 then 1 else -1
 
-/-- The 4 orthogonal support configurations of `|Psi_+>` on `(Fin 4 → Fin 4)` with complementary
-    roles across `(0, 1)` and `(2, 3)` and aligned tones (`Z_1 Z_3 = +1`). -/
+/-- Role label `r_j ∈ {0, 1}` of local basis state `s : Fin 4` (`0, 1 ↦ role 0`; `2, 3 ↦ role 1`). -/
+def slotRole (s : Fin 4) : Fin 2 :=
+  ⟨s.val / 2, by omega⟩
+
+/-- The 4 orthogonal zero-net-charge (`Q = 0`) support configurations of `|Psi_+>` on
+    `(Fin 4 → Fin 4)` with roles `(0, 0, 1, 1)` / `(1, 1, 0, 0)`, dipole tones `(+,-,+,-)` /
+    `(-,+,-,+)`, and aligned 1-indexed correlator `Z_1 Z_3 = +1` (0-indexed slots `0` and `2`). -/
 def psiPlusCfg (m : Fin 4) (j : Fin 4) : Fin 4 :=
-  match m.val, j.val with
-  | 0, 0 => ⟨0, by decide⟩ | 0, 1 => ⟨1, by decide⟩ | 0, 2 => ⟨0, by decide⟩ | 0, 3 => ⟨1, by decide⟩
-  | 1, 0 => ⟨1, by decide⟩ | 1, 1 => ⟨0, by decide⟩ | 1, 2 => ⟨1, by decide⟩ | 1, 3 => ⟨0, by decide⟩
-  | 2, 0 => ⟨2, by decide⟩ | 2, 1 => ⟨3, by decide⟩ | 2, 2 => ⟨2, by decide⟩ | 2, 3 => ⟨3, by decide⟩
-  | 3, 0 => ⟨3, by decide⟩ | 3, 1 => ⟨2, by decide⟩ | 3, 2 => ⟨3, by decide⟩ | 3, 3 => ⟨2, by decide⟩
-  | _, _ => ⟨0, by decide⟩
-
-/-- The 4 orthogonal support configurations of `|Psi_->` on `(Fin 4 → Fin 4)` with identical
-    single-slot marginals and identical Schmidt ranks across all 14 cuts, yet anti-aligned tones
-    (`Z_1 Z_3 = -1`). -/
-def psiMinusCfg (m : Fin 4) (j : Fin 4) : Fin 4 :=
   match m.val, j.val with
   | 0, 0 => ⟨0, by decide⟩ | 0, 1 => ⟨1, by decide⟩ | 0, 2 => ⟨2, by decide⟩ | 0, 3 => ⟨3, by decide⟩
   | 1, 0 => ⟨1, by decide⟩ | 1, 1 => ⟨0, by decide⟩ | 1, 2 => ⟨3, by decide⟩ | 1, 3 => ⟨2, by decide⟩
   | 2, 0 => ⟨2, by decide⟩ | 2, 1 => ⟨3, by decide⟩ | 2, 2 => ⟨0, by decide⟩ | 2, 3 => ⟨1, by decide⟩
   | 3, 0 => ⟨3, by decide⟩ | 3, 1 => ⟨2, by decide⟩ | 3, 2 => ⟨1, by decide⟩ | 3, 3 => ⟨0, by decide⟩
+  | _, _ => ⟨0, by decide⟩
+
+/-- The 4 orthogonal zero-net-charge (`Q = 0`) support configurations of `|Psi_->` on
+    `(Fin 4 → Fin 4)` with identical roles `(0, 0, 1, 1)` / `(1, 1, 0, 0)`, dipole tones
+    `(+,-,-,+)` / `(-,+,+,-)`, identical single-slot marginals and 14-cut Schmidt ranks, yet
+    anti-aligned 1-indexed correlator `Z_1 Z_3 = -1` (0-indexed slots `0` and `2`). -/
+def psiMinusCfg (m : Fin 4) (j : Fin 4) : Fin 4 :=
+  match m.val, j.val with
+  | 0, 0 => ⟨0, by decide⟩ | 0, 1 => ⟨1, by decide⟩ | 0, 2 => ⟨3, by decide⟩ | 0, 3 => ⟨2, by decide⟩
+  | 1, 0 => ⟨1, by decide⟩ | 1, 1 => ⟨0, by decide⟩ | 1, 2 => ⟨2, by decide⟩ | 1, 3 => ⟨3, by decide⟩
+  | 2, 0 => ⟨2, by decide⟩ | 2, 1 => ⟨3, by decide⟩ | 2, 2 => ⟨1, by decide⟩ | 2, 3 => ⟨0, by decide⟩
+  | 3, 0 => ⟨3, by decide⟩ | 3, 1 => ⟨2, by decide⟩ | 3, 2 => ⟨0, by decide⟩ | 3, 3 => ⟨1, by decide⟩
   | _, _ => ⟨0, by decide⟩
 
 /-- Flat base-4 index `0..255` of a 4-slot basis configuration `cfg : Fin 4 → Fin 4`. -/
@@ -471,34 +478,98 @@ private theorem psiMinus_cut_injective (mask : Fin 16) (hlo : 1 ≤ mask.val) (h
     decide
   exact hall mask hlo hhi
 
+private theorem cutRestrictionCode_eq_imp (keep : Fin 4 → Bool) (c1 c2 : Fin 4 → Fin 4)
+    (h : cutRestrictionCode keep c1 = cutRestrictionCode keep c2) :
+    ∀ j : Fin 4, keep j = true → c1 j = c2 j := by
+  unfold cutRestrictionCode at h
+  have bound : ∀ (b : Bool) (x : Fin 4), (if b then x.val + 1 else 0) < 5 := by
+    intro b x
+    cases b
+    · rw [if_neg Bool.false_ne_true]
+      omega
+    · rw [if_pos rfl]
+      exact Nat.succ_lt_succ x.isLt
+  have h0 := bound (keep ⟨0, by decide⟩) (c1 ⟨0, by decide⟩)
+  have h1 := bound (keep ⟨1, by decide⟩) (c1 ⟨1, by decide⟩)
+  have h2 := bound (keep ⟨2, by decide⟩) (c1 ⟨2, by decide⟩)
+  have h3 := bound (keep ⟨3, by decide⟩) (c1 ⟨3, by decide⟩)
+  have g0 := bound (keep ⟨0, by decide⟩) (c2 ⟨0, by decide⟩)
+  have g1 := bound (keep ⟨1, by decide⟩) (c2 ⟨1, by decide⟩)
+  have g2 := bound (keep ⟨2, by decide⟩) (c2 ⟨2, by decide⟩)
+  have g3 := bound (keep ⟨3, by decide⟩) (c2 ⟨3, by decide⟩)
+  have e0 : (if keep ⟨0, by decide⟩ then (c1 ⟨0, by decide⟩).val + 1 else 0) =
+            (if keep ⟨0, by decide⟩ then (c2 ⟨0, by decide⟩).val + 1 else 0) := by omega
+  have e1 : (if keep ⟨1, by decide⟩ then (c1 ⟨1, by decide⟩).val + 1 else 0) =
+            (if keep ⟨1, by decide⟩ then (c2 ⟨1, by decide⟩).val + 1 else 0) := by omega
+  have e2 : (if keep ⟨2, by decide⟩ then (c1 ⟨2, by decide⟩).val + 1 else 0) =
+            (if keep ⟨2, by decide⟩ then (c2 ⟨2, by decide⟩).val + 1 else 0) := by omega
+  have e3 : (if keep ⟨3, by decide⟩ then (c1 ⟨3, by decide⟩).val + 1 else 0) =
+            (if keep ⟨3, by decide⟩ then (c2 ⟨3, by decide⟩).val + 1 else 0) := by omega
+  intro j hj
+  rcases j with ⟨jv, hjv⟩
+  match jv, hjv, hj with
+  | 0, _, hj =>
+    change keep ⟨0, by decide⟩ = true at hj
+    rw [if_pos hj, if_pos hj] at e0
+    exact Fin.ext (Nat.succ.inj e0)
+  | 1, _, hj =>
+    change keep ⟨1, by decide⟩ = true at hj
+    rw [if_pos hj, if_pos hj] at e1
+    exact Fin.ext (Nat.succ.inj e1)
+  | 2, _, hj =>
+    change keep ⟨2, by decide⟩ = true at hj
+    rw [if_pos hj, if_pos hj] at e2
+    exact Fin.ext (Nat.succ.inj e2)
+  | 3, _, hj =>
+    change keep ⟨3, by decide⟩ = true at hj
+    rw [if_pos hj, if_pos hj] at e3
+    exact Fin.ext (Nat.succ.inj e3)
+  | _ + 4, hjv, _ => omega
+
 private theorem image_card_four_of_injective (f : Fin 4 → ℕ) (hf : Function.Injective f) :
     (Finset.univ.image f).card = 4 := by
   rw [Finset.card_image_of_injective Finset.univ hf]
   decide
 
 /-- Theorem 3 (Equal Integration vs Distinct Content on 4-Slot 2-Role Quantum States):
-    For the exact 4-slot 2-role states `|Psi_+>` and `|Psi_->`:
-    1. Strict orthogonality and norm: `‖Psi_+‖^2 = 4`, `‖Psi_-‖^2 = 4`, `⟨Psi_+ | Psi_-⟩ = 0`, and
-       the internal correlation witness `Z_1 Z_3` equals `+1` on every branch of `|Psi_+>` and `-1`
-       on every branch of `|Psi_->`.
-    2. Identical single-slot marginals: every slot `j : Fin 4` visits every local basis state
+    For the exact zero-net-charge 4-slot 2-role states `|Psi_+>` and `|Psi_->`:
+    1. Every branch lies in the `Q = 0` dipole sector with paired opposite roles across `(0, 1)`
+       and `(2, 3)`.
+    2. Strict orthogonality and norm: `‖Psi_+‖^2 = 4`, `‖Psi_-‖^2 = 4`, `⟨Psi_+ | Psi_-⟩ = 0`, and
+       the 1-indexed internal correlation witness `Z_1 Z_3` (0-indexed slots `0` and `2`) equals
+       `+1` on every branch of `|Psi_+>` and `-1` on every branch of `|Psi_->`.
+    3. Identical single-slot marginals: every slot `j : Fin 4` visits every local basis state
        `v : Fin 4` with exact multiplicity `1` (uniform weight `1/4`) in both states.
-    3. Identical 14-cut entanglement spectrum: across all `14` nonempty proper subsets `X ⊂ Fin 4`,
-       both the `X` and `X^c` support restrictions have exact cardinality `4` (4 equal Schmidt
-       weights `1/4`), yielding identically `S(X) = 2` bits, `I(X : X^c) = 4` bits, minimum
-       internal binding `B_int = 4` bits, and exterior coupling `E_ext = 0` bits for both states. -/
+    4. Identical 14-cut entanglement spectrum: across all `14` nonempty proper subsets `X ⊂ Fin 4`,
+       both the `X` and `X^c` support restrictions (injectively encoded via `cutRestrictionCode`)
+       have exact cardinality `4` (4 equal Schmidt weights `1/4`), yielding identically `S(X) = 2`
+       bits, `I(X : X^c) = 4` bits, minimum internal binding `B_int = 4` bits, and exterior
+       coupling `E_ext = 0` bits for both states. -/
 theorem thm_reg_equal_integration_distinct_content_four_slot_separation :
     (fourBranchInner psiPlusCfg psiPlusCfg = 4 ∧
       fourBranchInner psiMinusCfg psiMinusCfg = 4 ∧
       fourBranchInner psiPlusCfg psiMinusCfg = 0 ∧
-      (∀ m : Fin 4, slotToneSign (psiPlusCfg m ⟨1, by decide⟩) *
-                    slotToneSign (psiPlusCfg m ⟨3, by decide⟩) = 1) ∧
-      (∀ m : Fin 4, slotToneSign (psiMinusCfg m ⟨1, by decide⟩) *
-                    slotToneSign (psiMinusCfg m ⟨3, by decide⟩) = -1)) ∧
+      (∀ m : Fin 4,
+        (∑ j : Fin 4, slotToneSign (psiPlusCfg m j)) = 0 ∧
+        (∑ j : Fin 4, slotToneSign (psiMinusCfg m j)) = 0) ∧
+      (∀ m : Fin 4,
+        slotRole (psiPlusCfg m ⟨0, by decide⟩) = slotRole (psiPlusCfg m ⟨1, by decide⟩) ∧
+        slotRole (psiPlusCfg m ⟨2, by decide⟩) = slotRole (psiPlusCfg m ⟨3, by decide⟩) ∧
+        slotRole (psiPlusCfg m ⟨0, by decide⟩) ≠ slotRole (psiPlusCfg m ⟨2, by decide⟩) ∧
+        slotRole (psiMinusCfg m ⟨0, by decide⟩) = slotRole (psiMinusCfg m ⟨1, by decide⟩) ∧
+        slotRole (psiMinusCfg m ⟨2, by decide⟩) = slotRole (psiMinusCfg m ⟨3, by decide⟩) ∧
+        slotRole (psiMinusCfg m ⟨0, by decide⟩) ≠ slotRole (psiMinusCfg m ⟨2, by decide⟩)) ∧
+      (∀ m : Fin 4, slotToneSign (psiPlusCfg m ⟨0, by decide⟩) *
+                    slotToneSign (psiPlusCfg m ⟨2, by decide⟩) = 1) ∧
+      (∀ m : Fin 4, slotToneSign (psiMinusCfg m ⟨0, by decide⟩) *
+                    slotToneSign (psiMinusCfg m ⟨2, by decide⟩) = -1)) ∧
     (∀ j v : Fin 4,
       ((List.finRange 4).filter (fun m => psiPlusCfg m j == v)).length = 1 ∧
       ((List.finRange 4).filter (fun m => psiMinusCfg m j == v)).length = 1) ∧
-    (∀ mask : Fin 16, 1 ≤ mask.val → mask.val ≤ 14 →
+    ((∀ keep : Fin 4 → Bool, ∀ c1 c2 : Fin 4 → Fin 4,
+        cutRestrictionCode keep c1 = cutRestrictionCode keep c2 →
+          ∀ j : Fin 4, keep j = true → c1 j = c2 j) ∧
+      ∀ mask : Fin 16, 1 ≤ mask.val → mask.val ≤ 14 →
       let rPX := (Finset.univ.image (fun m : Fin 4 =>
         cutRestrictionCode (inCut4 mask) (psiPlusCfg m))).card
       let rPXc := (Finset.univ.image (fun m : Fin 4 =>
@@ -512,7 +583,7 @@ theorem thm_reg_equal_integration_distinct_content_four_slot_separation :
       uniformSchmidtEntropyBits rMX = 2 ∧
       cutMutualInfoBits (uniformSchmidtEntropyBits rPX) (uniformSchmidtEntropyBits rPXc) 0 = 4 ∧
       cutMutualInfoBits (uniformSchmidtEntropyBits rMX) (uniformSchmidtEntropyBits rMXc) 0 = 4) := by
-  refine ⟨by decide, by decide, ?_⟩
+  refine ⟨by decide, by decide, ⟨cutRestrictionCode_eq_imp, ?_⟩⟩
   intro mask hlo hhi
   have hp := psiPlus_cut_injective mask hlo hhi
   have hm := psiMinus_cut_injective mask hlo hhi
@@ -723,7 +794,7 @@ def flipPropositionAffect (x : (ℤ × ℤ) × ℤ) : (ℤ × ℤ) × ℤ :=
 /-- Theorem 6 (Appraisal Trajectory Separation and Asymmetric Thought Role-Binding):
     1. `Calm (0, 0, 0)`, `Relief (0, -1, 1)`, and `Disappointment (0, 1, -1)` all satisfy
        `deltaV = vNow - vExpected` and share `vNow = 0`, yet are pairwise distinct via `deltaV`.
-    2. Any symmetric bag-of-tokens map `f(a, b) = f(b, a)` collapses `(a, b)` and `(b, a)`, whereas
+    2. No symmetric predicate `f(a, b) ↔ f(b, a)` can represent `orderedLarger (a, b)`, whereas
        ordered role binding `(a, b)` separates `(a, b) ≠ (b, a)` whenever `a ≠ b`, separates
        `orderedLarger (3, 1)` from `¬ orderedLarger (1, 3)`, satisfies transitivity
        `a > b → b > c → a > c`, and remains strictly invariant under affect-sign flip `V ↦ -V`. -/
@@ -737,7 +808,8 @@ theorem thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding :
       appraisalRelief ≠ appraisalDisappointment ∧
       appraisalDisappointment.deltaV < appraisalCalm.deltaV ∧
       appraisalCalm.deltaV < appraisalRelief.deltaV) ∧
-    ((∀ (f : ℤ → ℤ → ℤ), (∀ a b : ℤ, f a b = f b a) → ∀ a b : ℤ, f a b = f b a) ∧
+    ((¬ ∃ f : ℤ → ℤ → Prop,
+        (∀ a b : ℤ, f a b ↔ f b a) ∧ (∀ a b : ℤ, f a b ↔ orderedLarger (a, b))) ∧
       (∀ a b : ℤ, a ≠ b → (a, b) ≠ (b, a)) ∧
       (orderedLarger (3, 1) ∧ ¬ orderedLarger (1, 3)) ∧
       (∀ a b c : ℤ, orderedLarger (a, b) → orderedLarger (b, c) → orderedLarger (a, c)) ∧
@@ -749,8 +821,14 @@ theorem thm_reg_appraisal_trajectory_and_asymmetric_thought_role_binding :
       by unfold appraisalConsistent appraisalDisappointment; norm_num,
       rfl, rfl, rfl, by decide, by decide, by decide,
       by decide, by decide⟩,
-    ⟨fun _ hsym a b => hsym a b, ?_,
+    ⟨?_, ?_,
       ⟨by unfold orderedLarger; omega, by unfold orderedLarger; omega⟩, ?_, ?_⟩⟩
+  · rintro ⟨f, hsym, hord⟩
+    have h1 : f 3 1 := (hord 3 1).mpr (by unfold orderedLarger; omega)
+    have h2 : f 1 3 := (hsym 3 1).mp h1
+    have h3 : orderedLarger (1, 3) := (hord 1 3).mp h2
+    unfold orderedLarger at h3
+    omega
   · intro a b hne hEq
     exact hne (congrArg Prod.fst hEq)
   · intro a b c hab hbc

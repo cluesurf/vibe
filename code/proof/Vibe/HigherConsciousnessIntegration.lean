@@ -16,26 +16,26 @@ import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Higher Consciousness, Multi-Level Integration, and Quantum Entanglement Veiling
+# Vibe Theory: Multi-Level Observer Resolution, Integration, and Entanglement Veiling
 
-Scope: Seven constructive theorems formalizing multi-level relational integration on the 24-port
-`D_4` geometry and four-vertex `SU(3)` pocket:
-(1) exact degree-4 Lagrange reconstruction kernel (`24 = 1 + 4 + 9 + 8 + 2`) with degree-2 family
-blindness (`1/4` across `A, B, C`) vs degree-4 `4x` chromatic split (`1/4` vs `1/16`);
-(2) six `Z[omega]` family phase states forming two Mutually Unbiased Bases (`0` within triad,
-`1/3` across triads) with exact linear decoherence visibility `C(lambda) = (1 - lambda) C(0)`;
-(3) entanglement veiling via cyclic 9-role records (`diag(1/3, 1/3, 1/3)` local erasure, global
-orthogonality preservation, bijective controlled reunion, and `S_3` no-signaling invariance);
-(4) nested observer distinction refinement lattice with monotone refinement, join law, and strict
-degree-2/degree-4 and local/joint separation witnesses;
-(5) `SU(3)` non-Abelian holonomy order sensitivity (`I, omega I, omega^2 I` yielding `4/64`,
-`13/64`, `D in {0, +9/64, -9/64}`), exact 4-link matrix trace gauge invariance, and spin blindness;
-(6) exact 9-role Bell-number partition growth (`B_9 = 21,147` vs `256` for 2 roles) and zero-false-
-positive bare-beat role matching;
+Scope: Seven constructive theorems formalizing operational integration on the 24-port `D_4`
+geometry and four-vertex `SU(3)` pocket:
+(1) exact degree-4 Lagrange kernel, `1+4+9+8+2=24` arithmetic (monomial SVD ranks in Rust), and
+degree-2 blindness (`1/4`) vs degree-4 `4x` three-family split (`1/4` vs `1/16`);
+(2) six `Z[omega]` family phase states forming two MUBs (`0` within, `1/3` across) and linear
+decoherence `C(lambda) = (1 - lambda) C(0)`;
+(3) cyclic 3-role records, local `diag(1/3,1/3,1/3)` erasure, global orthogonality, bijective
+reunion, and `S_3` record-permutation no-signaling;
+(4) nested observer distinction refinement lattice with degree-2/4 and local/joint witnesses;
+(5) exact `Z[omega]` holonomy products (`I, omega I, omega^2 I`), closed-form `pocketProb` table
+(3-beat ring simulation in Rust), polymorphic `CommRing` 4-link trace invariance, spin blindness;
+(6) exact Bell counts (`B_9 = 21,147` vs `256`) and bare pair-collision contrast formula
+`11 c / 144 > 0` vs `0`;
 (7) two-model phenomenal bridge independence separating operational equivalence from felt qualia.
 
 Does not prove: Psychophysical derivation of felt qualia (`AxiomE`), empirical neural calibration,
-or full continuum compilation of the controlled record-uncomputation gate into the native beat.
+monomial SVD ranks or 3-beat pocket evolution (checked in Rust), or native beat compilation of the
+controlled record-uncomputation gate.
 
 Seven public headline theorems:
 1. `Vibe.HigherConsciousnessIntegration.thm_hci_d4_degree4_lagrange_kernel_and_family_blindness`
@@ -249,12 +249,13 @@ private theorem avgFamilyDotFourth_eq_split (f g : Fin 3) (s : Fin 4) :
 
 /-- Theorem 1 (Degree-4 `D_4` Lagrange Reconstruction and Family Blindness):
     1. `lagrangeKernelD4` equals `1` at `t = 1` and vanishes identically at `t ∈ {1/2, 0, -1/2, -1}`,
-       matching the exact `24 = 1 + 4 + 9 + 8 + 2` spherical-harmonic degree sum and certifying
-       exact pointwise reconstruction of any 24-port scalar field from degree `≤ 4` moments.
+       verifying the arithmetic partition `1 + 4 + 9 + 8 + 2 = 24` (monomial SVD ranks are audited
+       in Rust) and certifying exact pointwise reconstruction of any 24-port scalar field from
+       degree `≤ 4` inner-product moments.
     2. For every reference line `x` in any family `f ∈ {A, B, C}`, the degree-2 average
        `E[(u · x)^2]` equals `1/4` identically across all three families (quadrupole family
        blindness), whereas the degree-4 average `E[(u · x)^4]` equals `1/4` for the matching family
-       and `1/16` for the other two (`4×` chromatic split unlocked strictly at degree 4). -/
+       and `1/16` for the other two (`4×` three-family frame split unlocked strictly at degree 4). -/
 theorem thm_hci_d4_degree4_lagrange_kernel_and_family_blindness :
     (lagrangeKernelD4 1 = 1 ∧
       lagrangeKernelD4 (1 / 2) = 0 ∧
@@ -463,16 +464,16 @@ private theorem localRecordPermute_preserves_reducedPairRho
   · unfold reducedPairRhoIm localRecordPermute
     exact Equiv.sum_comp σ (fun r => (eisMul (ψ p₁ r) (eisConj (ψ p₂ r))).2)
 
-/-- Theorem 3 (Entanglement Veiling, Local Collapse, and No-Signaling Reunion Necessity):
-    1. The three cyclic 9-role record assignments have identical species counts and are mutually
-       orthogonal on every recording site.
-    2. Tracing out the record yields `ρ_pair = I_3` (normalized `diag(1/3, 1/3, 1/3)`) identically
-       for all six phase states `Ψ(f, ±)`, erasing the relative phase locally.
+/-- Theorem 3 (Entanglement Veiling, Local Collapse, and `S_3` Record-Permutation No-Signaling):
+    1. The three cyclic 3-role record assignments (drawn from the 9-role alphabet) have identical
+       species counts and are mutually orthogonal on every recording site.
+    2. Tracing out the record yields unnormalized `ρ_pair = I_3` (normalizing to `diag(1/3, 1/3, 1/3)`)
+       identically for all six phase states `Ψ(f, ±)`, erasing the relative phase locally.
     3. Global distinctions remain intact in the joint space (exact orthogonality within each triad
        and squared overlap `3 / 9 = 1 / 3` across triads), and the bijective controlled
        uncomputation `unveilRecordMap` restores the full pure-state off-diagonal phase matrix.
-    4. Any bijection `σ : Fin 3 ≃ Fin 3` acting solely on the record leaves `ρ_pair` strictly
-       invariant, proving that regaining veiled distinctions requires joint pair-record reunion. -/
+    4. Every permutation `σ : Fin 3 ≃ Fin 3` (`S_3`) acting solely on the record register leaves
+       `ρ_pair` strictly invariant (record-permutation no-signaling). -/
 theorem thm_hci_entanglement_veiling_local_collapse_and_reunion_necessity :
     ((∀ r role : Fin 3,
         (Finset.univ.filter (fun site : Fin 3 => cyclicRecordRole r site = role)).card = 1) ∧
@@ -727,13 +728,13 @@ private theorem su3_central_order_table :
   unfold centralOddResponse pocketProb centralReQConjTr
   norm_num
 
-private theorem matrix3_trace_similarity_inv
-    (g gInv W : Matrix (Fin 3) (Fin 3) ℚ) (hInv : gInv * g = 1) :
+private theorem matrix3_trace_similarity_inv {R : Type} [CommRing R]
+    (g gInv W : Matrix (Fin 3) (Fin 3) R) (hInv : gInv * g = 1) :
     Matrix.trace (g * W * gInv) = Matrix.trace W := by
-  rw [Matrix.trace_mul_comm, ← Matrix.mul_assoc, hInv, Matrix.one_mul]
+  rw [Matrix.trace_mul_comm (g * W) gInv, ← Matrix.mul_assoc, hInv, Matrix.one_mul]
 
-private theorem matrix3_four_link_gauge_inv
-    (g0 g0i g1 g1i g2 g2i g3 g3i U1 U2 U3 U4 : Matrix (Fin 3) (Fin 3) ℚ)
+private theorem matrix3_four_link_gauge_inv {R : Type} [CommRing R]
+    (g0 g0i g1 g1i g2 g2i g3 g3i U1 U2 U3 U4 : Matrix (Fin 3) (Fin 3) R)
     (h0 : g0i * g0 = 1) (h1 : g1i * g1 = 1) (h2 : g2i * g2 = 1) (h3 : g3i * g3 = 1) :
     Matrix.trace
       ((g0 * U1 * g1i) * (g1 * U2 * g2i) * (g2 * U3 * g3i) * (g3 * U4 * g0i)) =
@@ -757,14 +758,16 @@ private theorem pocketProb_zero_trace_spin_blind :
   norm_num
 
 /-- Theorem 5 (`SU(3)` Non-Abelian Holonomy Order Sensitivity and Gauge Invariance):
-    1. Reordering the same four `SU(3)` link generators `{X, X†, Z, Z†}` produces the three exact
-       central holonomies `I`, `ω I`, and `ω^2 I`.
-    2. In the 3-beat pocket interferometer, the three traversal orders yield exact probabilities
-       `(4/64, 13/64, 13/64)`, `(13/64, 4/64, 13/64)`, `(13/64, 13/64, 4/64)` and signed odd
-       responses `D ∈ {0, +9/64, -9/64}`, strictly separating all three temporal orders even while
-       the ordinary probe merges orders `1` and `2`.
-    3. Matrix trace similarity and full 4-vertex local gauge transformations leave `Tr(W)` strictly
-       invariant, and trace-zero loops (`Re Tr(W) = 0`) exhibit exact spin blindness (`5/32`). -/
+    1. Reordering the same four `ℤ[ω]` Weyl-Heisenberg `SU(3)` link generators `{X, X†, Z, Z†}`
+       produces the three exact central holonomies `I`, `ω I`, and `ω^2 I`.
+    2. Evaluating the closed-form pocket interference law `pocketProb` (whose full 3-beat ring
+       unitary simulation across all 252 cases is verified in Rust) yields `(4/64, 13/64, 13/64)`,
+       `(13/64, 4/64, 13/64)`, `(13/64, 13/64, 4/64)` and signed odd responses
+       `D ∈ {0, +9/64, -9/64}`, strictly separating all three temporal orders even while `P(1)`
+       merges orders `1` and `2`.
+    3. Over any commutative ring `R` (`CommRing R`, covering `ℚ`, `ℤ[ω]`, `ℤ[ζ_9][1/6]`, and `ℂ`),
+       matrix trace similarity and 4-vertex local gauge conjugation leave `Tr(W)` strictly
+       invariant, and trace-zero loops (`Re Tr(W) = 0`) yield `5/32` for both spin signs. -/
 theorem thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance :
     ((∀ i j : Fin 3,
         eisMatMul (eisMatMul (eisMatMul su3ClockZdag su3ClockZ) su3ShiftXdag) su3ShiftX i j =
@@ -787,9 +790,10 @@ theorem thm_hci_su3_nonabelian_holonomy_order_sensitivity_and_gauge_invariance :
         pocketProb 1 (centralReQConjTr 2 1) = 13 / 64 ∧
         pocketProb 1 (centralReQConjTr 2 2) = 4 / 64 ∧
         centralOddResponse 2 = -9 / 64)) ∧
-    (∀ (g gInv W : Matrix (Fin 3) (Fin 3) ℚ),
+    (∀ {R : Type} [CommRing R] (g gInv W : Matrix (Fin 3) (Fin 3) R),
       gInv * g = 1 → Matrix.trace (g * W * gInv) = Matrix.trace W) ∧
-    (∀ (g0 g0i g1 g1i g2 g2i g3 g3i U1 U2 U3 U4 : Matrix (Fin 3) (Fin 3) ℚ),
+    (∀ {R : Type} [CommRing R]
+      (g0 g0i g1 g1i g2 g2i g3 g3i U1 U2 U3 U4 : Matrix (Fin 3) (Fin 3) R),
       g0i * g0 = 1 → g1i * g1 = 1 → g2i * g2 = 1 → g3i * g3 = 1 →
       Matrix.trace ((g0 * U1 * g1i) * (g1 * U2 * g2i) * (g2 * U3 * g3i) * (g3 * U4 * g0i)) =
         Matrix.trace (U1 * U2 * U3 * U4)) ∧
@@ -840,10 +844,9 @@ private theorem transverse_zero_false_positive (c : ℚ) (hc : 0 < c) :
     1. Exact Stirling-Bell partition counts for `n = 3` and `n = 9` samples give `4` (2 roles) vs
        `5` (9 roles) at `n = 3`, and `256` (2 roles) vs `B_9 = 21,147` (9 roles, `> 82 × 256`) at
        `n = 9`.
-    2. In the bare single-line pair collision, mismatched roles produce identically `0` transverse
-       scattering (keeping/swapping on the same line with probabilities `1/4` and `3/4`, summing
-       to `1`), whereas matched roles produce strictly positive transverse weight for every
-       `|z - 1|^2 > 0`, giving a zero-false-positive native equality witness. -/
+    2. Certifies the bare pair-collision selection contrast formula `transverseRoleMatchWeight`:
+       mismatched roles yield `0` transverse weight (on-line keep/swap `1/4 + 3/4 = 1`), whereas
+       matched roles yield strictly positive `11 c / 144 > 0` for every `c = |z - 1|^2 > 0`. -/
 theorem thm_hci_nine_role_bell_partition_explosion_and_zero_false_positive_matcher :
     (boundedBell 3 2 = 4 ∧
       boundedBell 3 9 = 5 ∧

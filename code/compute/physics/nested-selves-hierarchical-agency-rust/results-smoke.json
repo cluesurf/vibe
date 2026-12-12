@@ -35,6 +35,7 @@
       "ego_profiles": [
         {
           "agency": true,
+          "factor_sum": 5,
           "name": "normal",
           "narrative": true,
           "ownership": true,
@@ -44,6 +45,7 @@
         },
         {
           "agency": true,
+          "factor_sum": 4,
           "name": "meditative_quieting",
           "narrative": false,
           "ownership": true,
@@ -53,6 +55,7 @@
         },
         {
           "agency": false,
+          "factor_sum": 4,
           "name": "rubber_hand",
           "narrative": true,
           "ownership": true,
@@ -61,7 +64,28 @@
           "signature_code": 23
         },
         {
+          "agency": true,
+          "factor_sum": 4,
+          "name": "split_brain",
+          "narrative": true,
+          "ownership": false,
+          "perspective": true,
+          "retention": true,
+          "signature_code": 15
+        },
+        {
+          "agency": true,
+          "factor_sum": 4,
+          "name": "amnesia_hm",
+          "narrative": true,
+          "ownership": true,
+          "perspective": true,
+          "retention": false,
+          "signature_code": 30
+        },
+        {
           "agency": false,
+          "factor_sum": 3,
           "name": "anarchic_hand",
           "narrative": true,
           "ownership": false,
@@ -71,6 +95,7 @@
         },
         {
           "agency": false,
+          "factor_sum": 3,
           "name": "rem_dreaming",
           "narrative": true,
           "ownership": true,
@@ -79,25 +104,8 @@
           "signature_code": 22
         },
         {
-          "agency": true,
-          "name": "amnesia_hm",
-          "narrative": true,
-          "ownership": true,
-          "perspective": true,
-          "retention": false,
-          "signature_code": 30
-        },
-        {
-          "agency": true,
-          "name": "split_brain",
-          "narrative": true,
-          "ownership": false,
-          "perspective": true,
-          "retention": true,
-          "signature_code": 15
-        },
-        {
           "agency": false,
+          "factor_sum": 0,
           "name": "anesthesia_unresponsive",
           "narrative": false,
           "ownership": false,
@@ -110,59 +118,80 @@
       "overlapping_team_laminarity_obstructed": true,
       "ownership_agency_corners_covered": 4,
       "passed": true,
+      "sum_four_distinct_profiles_count": 4,
       "symmetric_flips_negative_while_outgoing_positive": true,
       "trace_sweep": [
         {
+          "data_processing_inequality_holds": true,
           "decision_entropy_h_d_bits": 0.0,
           "directional_asymmetry_bits": 0.0,
           "directional_incoming_bits": 0.0,
           "directional_outgoing_bits": 0.0,
           "exterior_coupling_bits": 0.0,
           "internal_binding_bits": 0.6225562489182657,
+          "joint_entropy_h_b_bits": 1.0,
+          "joint_entropy_h_be_bits": 1.0,
+          "joint_entropy_h_e_bits": 0.0,
           "label": "zero_trace",
           "sign_divergence_witnessed": false,
           "symmetric_margin_bits": 0.6225562489182657
         },
         {
+          "data_processing_inequality_holds": true,
           "decision_entropy_h_d_bits": 0.25,
           "directional_asymmetry_bits": 0.25,
           "directional_incoming_bits": 0.0,
           "directional_outgoing_bits": 0.25,
           "exterior_coupling_bits": 0.25,
           "internal_binding_bits": 0.6225562489182657,
+          "joint_entropy_h_b_bits": 1.25,
+          "joint_entropy_h_be_bits": 1.25,
+          "joint_entropy_h_e_bits": 0.25,
           "label": "quarter_bit",
           "sign_divergence_witnessed": false,
           "symmetric_margin_bits": 0.37255624891826566
         },
         {
+          "data_processing_inequality_holds": true,
           "decision_entropy_h_d_bits": 0.5,
           "directional_asymmetry_bits": 0.5,
           "directional_incoming_bits": 0.0,
           "directional_outgoing_bits": 0.5,
           "exterior_coupling_bits": 0.5,
           "internal_binding_bits": 0.6225562489182657,
+          "joint_entropy_h_b_bits": 1.5,
+          "joint_entropy_h_be_bits": 1.5,
+          "joint_entropy_h_e_bits": 0.5,
           "label": "half_bit",
           "sign_divergence_witnessed": false,
           "symmetric_margin_bits": 0.12255624891826566
         },
         {
+          "data_processing_inequality_holds": true,
           "decision_entropy_h_d_bits": 1.0,
           "directional_asymmetry_bits": 1.0,
           "directional_incoming_bits": 0.0,
           "directional_outgoing_bits": 1.0,
           "exterior_coupling_bits": 1.0,
           "internal_binding_bits": 0.6225562489182657,
+          "joint_entropy_h_b_bits": 2.0,
+          "joint_entropy_h_be_bits": 2.0,
+          "joint_entropy_h_e_bits": 1.0,
           "label": "one_bit_binary_decision",
           "sign_divergence_witnessed": true,
           "symmetric_margin_bits": -0.37744375108173434
         },
         {
+          "data_processing_inequality_holds": true,
           "decision_entropy_h_d_bits": 1.584962500721156,
           "directional_asymmetry_bits": 1.584962500721156,
           "directional_incoming_bits": 0.0,
           "directional_outgoing_bits": 1.584962500721156,
           "exterior_coupling_bits": 1.584962500721156,
           "internal_binding_bits": 0.6225562489182657,
+          "joint_entropy_h_b_bits": 2.584962500721156,
+          "joint_entropy_h_be_bits": 2.584962500721156,
+          "joint_entropy_h_e_bits": 1.584962500721156,
           "label": "one_trit_decision",
           "sign_divergence_witnessed": true,
           "symmetric_margin_bits": -0.9624062518028904
@@ -1663,6 +1692,35 @@
         "fusion_predecessor_count": 2,
         "similarity_cannot_select_unique_successor": true
       },
+      "gain_sensitivity_sweep": [
+        {
+          "control_tilt_rms": 1.0525327710178911,
+          "feedback_tilt_rms": 0.4405029153397896,
+          "k_mem": 0.15,
+          "k_prop": 0.25,
+          "label": "conservative",
+          "logical_trajectory_max_err": 0.0,
+          "tilt_rms_reduction_ratio": 2.389388887939599
+        },
+        {
+          "control_tilt_rms": 1.0525327710178911,
+          "feedback_tilt_rms": 0.2721964010510114,
+          "k_mem": 0.25,
+          "k_prop": 0.45,
+          "label": "baseline",
+          "logical_trajectory_max_err": 0.0,
+          "tilt_rms_reduction_ratio": 3.8668136939130195
+        },
+        {
+          "control_tilt_rms": 1.0525327710178911,
+          "feedback_tilt_rms": 0.1981645542711785,
+          "k_mem": 0.35,
+          "k_prop": 0.65,
+          "label": "strong",
+          "logical_trajectory_max_err": 0.0,
+          "tilt_rms_reduction_ratio": 5.311407859437624
+        }
+      ],
       "logical_trajectory_max_err": 0.0,
       "parent_memory_rms": 0.20124101663963725,
       "passed": true,
@@ -1670,6 +1728,7 @@
       "replacement_events": 3,
       "samples": [
         {
+          "active_mem_slot": 0,
           "active_slot_pair": [
             0,
             1
@@ -1682,6 +1741,7 @@
           "relational_trit_r": 2
         },
         {
+          "active_mem_slot": 1,
           "active_slot_pair": [
             2,
             3
@@ -1694,6 +1754,7 @@
           "relational_trit_r": 0
         },
         {
+          "active_mem_slot": 0,
           "active_slot_pair": [
             0,
             1
@@ -1706,6 +1767,7 @@
           "relational_trit_r": 2
         },
         {
+          "active_mem_slot": 1,
           "active_slot_pair": [
             2,
             3
@@ -1718,6 +1780,7 @@
           "relational_trit_r": 2
         },
         {
+          "active_mem_slot": 1,
           "active_slot_pair": [
             2,
             3
@@ -1746,5 +1809,5 @@
       "total_beats": 32
     }
   },
-  "sha256_hex": "c28e77fba71f555e7e1a0825ab0ab32b7249476bceaaf0f4b5dd0330af7ac31e"
+  "sha256_hex": "eaa23061cce7e3a7c3c784b77caf501be3d340cbeb681cc69daa760547ae5fde"
 }

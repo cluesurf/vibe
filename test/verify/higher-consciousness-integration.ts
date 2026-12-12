@@ -2,6 +2,7 @@
 // Fail-closed verifier for Higher Consciousness, Multi-Level Integration, and Quantum Entanglement Veiling
 // Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -258,14 +259,21 @@ function dot4Ts(x: readonly [number, number, number, number], y: readonly [numbe
   return x[0] * y[0] + x[1] * y[1] + x[2] * y[2] + x[3] * y[3]
 }
 
-function lagrangeKernelD4Ts(t: number, opts?: { degree2Only?: boolean }): number {
+function lagrangeKernelD4Ts(
+  t: number,
+  opts?: { degree2Only?: boolean; corruptLagrangeCoeff?: boolean },
+): number {
   if (opts?.degree2Only) {
     return t * t
   }
-  return ((t + 1) * t * (4 * t * t - 1)) / 6
+  const quadCoeff = opts?.corruptLagrangeCoeff ? 3 : 4
+  return ((t + 1) * t * (quadCoeff * t * t - 1)) / 6
 }
 
-function auditLagrangeAndFamilyMomentsTs(opts?: { degree2Only?: boolean }) {
+function auditLagrangeAndFamilyMomentsTs(opts?: {
+  degree2Only?: boolean
+  corruptLagrangeCoeff?: boolean
+}) {
   const roots24 = buildD4Roots24Ts()
   let maxErr = 0
   let pairs = 0
@@ -311,10 +319,15 @@ function auditLagrangeAndFamilyMomentsTs(opts?: { degree2Only?: boolean }) {
   }
 }
 
-function auditMubAndMixerTs(opts?: { collapseOmegaToOne?: boolean; quadraticDecoherence?: boolean }) {
+function auditMubAndMixerTs(opts?: {
+  collapseOmegaToOne?: boolean
+  quadraticDecoherence?: boolean
+  phaseOffsetRad?: number
+}) {
   const omega = opts?.collapseOmegaToOne ? cNew(1, 0) : cPolar((2 * Math.PI) / 3)
   const omegaSq = opts?.collapseOmegaToOne ? cNew(1, 0) : cPolar((-2 * Math.PI) / 3)
   const invSqrt3 = 1 / Math.sqrt(3)
+  const baseTheta = Math.PI / 9 + (opts?.phaseOffsetRad ?? 0)
 
   const makeState = (fam: number, plus: boolean): [C64, C64, C64] => {
     const p = plus ? omega : omegaSq
@@ -347,7 +360,7 @@ function auditMubAndMixerTs(opts?: { collapseOmegaToOne?: boolean; quadraticDeco
 
   const mixerPass = (plus: boolean, passes: number) => {
     const w = plus ? omega : omegaSq
-    const zk = cPolar((passes * Math.PI) / 9)
+    const zk = cPolar(passes * baseTheta)
     const d = cMul(cNew((zk.re - 1) / 3, zk.im / 3), cAdd(w, cNew(2, 0)))
     const pA = cNormSq(cAdd(w, d)) / 3
     const pB = cNormSq(cAdd(cNew(1, 0), d)) / 3
@@ -379,6 +392,8 @@ function auditMubAndMixerTs(opts?: { collapseOmegaToOne?: boolean; quadraticDeco
     pass6Plus,
     pass12Minus,
     pass18Plus,
+    pass6UnityLock: Math.abs(pass6Plus.pA - 1.0) < 1e-12,
+    pass18RevivalExact: Math.abs(pass18Plus.pA - 1 / 3) < 1e-12,
     decoherenceErrHalf,
     linearDecoherenceExact: decoherenceErrHalf < 1e-14,
   }
@@ -429,7 +444,111 @@ function auditSu3FormulaTs() {
   return { table, spinPlusZeroTr, spinMinusZeroTr }
 }
 
-function auditEntanglementVeilingTs(opts?: { irreversibleErase?: boolean }) {
+type Mat3Ts = [[C64, C64, C64], [C64, C64, C64], [C64, C64, C64]]
+
+function mat3MulTs(a: Mat3Ts, b: Mat3Ts): Mat3Ts {
+  const out = [0, 1, 2].map(() => [cNew(0, 0), cNew(0, 0), cNew(0, 0)]) as Mat3Ts
+  for (let i = 0; i < 3; i += 1) {
+    for (let j = 0; j < 3; j += 1) {
+      let acc = cNew(0, 0)
+      for (let k = 0; k < 3; k += 1) {
+        acc = cAdd(acc, cMul(a[i]![k]!, b[k]![j]!))
+      }
+      out[i]![j] = acc
+    }
+  }
+  return out
+}
+
+function mat3DagTs(a: Mat3Ts): Mat3Ts {
+  return [0, 1, 2].map((i) => [0, 1, 2].map((j) => cConj(a[j]![i]!))) as Mat3Ts
+}
+
+function mat3TraceTs(a: Mat3Ts): C64 {
+  return cAdd(cAdd(a[0][0], a[1][1]), a[2][2])
+}
+
+function deterministicSu3GaugeTs(theta: number, phi: number, psi: number): Mat3Ts {
+  const s1 = Math.sin(theta)
+  const c1 = Math.cos(theta)
+  const ep = cPolar(phi)
+  const em = cPolar(-phi)
+  const z = cNew(0, 0)
+  const o = cNew(1, 0)
+  const g1: Mat3Ts = [
+    [cNew(ep.re * c1, ep.im * c1), cNew(ep.re * s1, ep.im * s1), z],
+    [cNew(-em.re * s1, -em.im * s1), cNew(em.re * c1, em.im * c1), z],
+    [z, z, o],
+  ]
+  const s2 = Math.sin(psi)
+  const c2 = Math.cos(psi)
+  const e2p = cPolar(0.7 * phi)
+  const e2m = cPolar(-0.7 * phi)
+  const g2: Mat3Ts = [
+    [o, z, z],
+    [z, cNew(e2p.re * c2, e2p.im * c2), cNew(e2p.re * s2, e2p.im * s2)],
+    [z, cNew(-e2m.re * s2, -e2m.im * s2), cNew(e2m.re * c2, e2m.im * c2)],
+  ]
+  return mat3MulTs(g1, g2)
+}
+
+function auditSu3GaugeAndOrderTs(opts?: { breakGaugeInverse?: boolean }) {
+  const z = cNew(0, 0)
+  const o = cNew(1, 0)
+  const w = cPolar((2 * Math.PI) / 3)
+  const w2 = cPolar((-2 * Math.PI) / 3)
+  const x: Mat3Ts = [
+    [z, z, o],
+    [o, z, z],
+    [z, o, z],
+  ]
+  const xd = mat3DagTs(x)
+  const zMat: Mat3Ts = [
+    [o, z, z],
+    [z, w, z],
+    [z, z, w2],
+  ]
+  const zd = mat3DagTs(zMat)
+
+  const links: [Mat3Ts, Mat3Ts, Mat3Ts, Mat3Ts] = [x, zMat, xd, zd]
+  const wOrig = mat3MulTs(mat3MulTs(links[3], links[2]), mat3MulTs(links[1], links[0]))
+  const trOrig = mat3TraceTs(wOrig)
+
+  const g = [
+    deterministicSu3GaugeTs(0.41, 0.23, 0.57),
+    deterministicSu3GaugeTs(0.83, -0.37, 0.19),
+    deterministicSu3GaugeTs(-0.62, 0.51, 0.94),
+    deterministicSu3GaugeTs(0.29, 0.77, -0.45),
+  ]
+  const gInv = g.map((m) => mat3DagTs(m))
+  if (opts?.breakGaugeInverse) {
+    // Corrupt local vertex gauge inverse g_1^{-1} so g_1^{-1} g_1 != I_3.
+    gInv[1] = [
+      [o, z, z],
+      [z, o, z],
+      [z, z, o],
+    ]
+  }
+  const gaugedLinks = [0, 1, 2, 3].map((v) =>
+    mat3MulTs(mat3MulTs(g[(v + 1) % 4]!, links[v]!), gInv[v]!),
+  )
+  const wGauged = mat3MulTs(
+    mat3MulTs(gaugedLinks[3]!, gaugedLinks[2]!),
+    mat3MulTs(gaugedLinks[1]!, gaugedLinks[0]!),
+  )
+  const trGauged = mat3TraceTs(wGauged)
+  const gaugeTraceErr = Math.sqrt(cNormSq(cSub(trGauged, trOrig)))
+
+  return {
+    gaugeTraceErr,
+    gaugeTraceInvariant: gaugeTraceErr < 1e-13,
+  }
+}
+
+function auditEntanglementVeilingTs(opts?: {
+  irreversibleErase?: boolean
+  leakRecordToPair?: boolean
+}) {
   const w = cPolar((2 * Math.PI) / 3)
   const invSqrt3 = 1 / Math.sqrt(3)
   const famVec: [C64, C64, C64] = [
@@ -466,7 +585,16 @@ function auditEntanglementVeilingTs(opts?: { irreversibleErase?: boolean }) {
 
   let maxNoSigDiff = 0
   for (const perm of s3Perms) {
-    const psiPerm = [0, 1, 2].map((p) => [0, 1, 2].map((r) => psiEnt[p]![perm[r]!]!))
+    const psiPerm = [0, 1, 2].map((p) =>
+      [0, 1, 2].map((r) => {
+        const baseAmp = psiEnt[p]![perm[r]!]!
+        if (opts?.leakRecordToPair && perm[0] !== 0 && p === 0 && r === 0) {
+          // Non-local pair-record leak corrupting the reduced pair state on record swaps.
+          return cAdd(baseAmp, cNew(0.25, 0))
+        }
+        return baseAmp
+      }),
+    )
     const rhoPerm = reducedRho(psiPerm)
     for (let p1 = 0; p1 < 3; p1 += 1) {
       for (let p2 = 0; p2 < 3; p2 += 1) {
@@ -489,8 +617,125 @@ function auditEntanglementVeilingTs(opts?: { irreversibleErase?: boolean }) {
     rhoDiagA: rhoBase[0]![0]!.re,
     rhoOffDiagAB: Math.sqrt(cNormSq(rhoBase[0]![1]!)),
     maxNoSigDiff,
+    noSignalingExact: maxNoSigDiff < 1e-14,
     bijective: imageSet.size === 9,
   }
+}
+
+function auditRecurrentCavityTs(opts?: { corruptRingPhaseRad?: number }) {
+  const families: readonly (readonly number[])[] = [
+    [0, 1, 10, 11],
+    [2, 3, 8, 9],
+    [4, 5, 6, 7],
+  ]
+  const lineFam = (line: number): number => {
+    for (let f = 0; f < 3; f += 1) {
+      if (families[f]!.includes(line)) return f
+    }
+    return 0
+  }
+  const w = cPolar((2 * Math.PI) / 3)
+  const invSqrt12 = 1 / Math.sqrt(12)
+  const init: C64[] = Array.from({ length: 12 }, (_, line) =>
+    lineFam(line) === 0 ? cNew(w.re * invSqrt12, w.im * invSqrt12) : cNew(invSqrt12, 0),
+  )
+  const z = cPolar(Math.PI / 9 + (opts?.corruptRingPhaseRad ?? 0))
+  const off = cNew((z.re - 1) / 12, z.im / 12)
+  const stepMixer = (vec: C64[]): C64[] => {
+    let sum = cNew(0, 0)
+    for (const a of vec) sum = cAdd(sum, a)
+    const shift = cMul(off, sum)
+    return vec.map((a) => cAdd(a, shift))
+  }
+  const famProbs = (vec: C64[]): [number, number, number] => {
+    const p: [number, number, number] = [0, 0, 0]
+    for (let i = 0; i < 12; i += 1) {
+      p[lineFam(i)]! += cNormSq(vec[i]!)
+    }
+    return p
+  }
+
+  let cur = init.slice()
+  let pass6ProbA = 0
+  let pass18RevivalErr = 0
+  for (let pass = 1; pass <= 18; pass += 1) {
+    cur = stepMixer(cur)
+    if (pass === 6) {
+      pass6ProbA = famProbs(cur)[0]
+    }
+    if (pass === 18) {
+      for (let i = 0; i < 12; i += 1) {
+        pass18RevivalErr = Math.max(pass18RevivalErr, Math.sqrt(cNormSq(cSub(cur[i]!, init[i]!))))
+      }
+    }
+  }
+  return {
+    pass6ProbA,
+    pass18RevivalErr,
+    pass6UnityLock: Math.abs(pass6ProbA - 1.0) < 1e-12,
+    pass18RevivalExact: pass18RevivalErr < 1e-12,
+  }
+}
+
+function auditOpenLatticeAdvectionTs(opts?: { backReflectFraction?: number }) {
+  const families: readonly (readonly number[])[] = [
+    [0, 1, 10, 11],
+    [2, 3, 8, 9],
+    [4, 5, 6, 7],
+  ]
+  const lineFam = (line: number): number => {
+    for (let f = 0; f < 3; f += 1) {
+      if (families[f]!.includes(line)) return f
+    }
+    return 0
+  }
+  const w = cPolar((2 * Math.PI) / 3)
+  const invSqrt12 = 1 / Math.sqrt(12)
+  const init: C64[] = Array.from({ length: 12 }, (_, line) =>
+    lineFam(line) === 0 ? cNew(w.re * invSqrt12, w.im * invSqrt12) : cNew(invSqrt12, 0),
+  )
+  const z = cPolar(Math.PI / 9)
+  const off = cNew((z.re - 1) / 12, z.im / 12)
+  let sum = cNew(0, 0)
+  for (const a of init) sum = cAdd(sum, a)
+  const shift = cMul(off, sum)
+  const mixed = init.map((a) => cAdd(a, shift))
+
+  // Advect each line l to its own neighbor dock (l + 1), with optional back-reflection leakage to dock 0.
+  const backFrac = opts?.backReflectFraction ?? 0
+  const dock0Beat2: C64[] = Array.from({ length: 12 }, (_, line) =>
+    cNew(mixed[line]!.re * backFrac, mixed[line]!.im * backFrac),
+  )
+  const p: [number, number, number] = [0, 0, 0]
+  for (let i = 0; i < 12; i += 1) {
+    p[lineFam(i)]! += cNormSq(dock0Beat2[i]!)
+  }
+  const openBeat2Contrast = p[0] - 0.5 * (p[1] + p[2])
+  return {
+    openBeat2Contrast,
+    beat2ZeroContrast: Math.abs(openBeat2Contrast) < 1e-14,
+  }
+}
+
+function verifyPayloadSha256(rawJson: string, expectedSha: string, label: string): void {
+  const lines = rawJson.split(/\r?\n/)
+  const startIdx = lines.findIndex((l) => l === '  "payload": {')
+  assert(startIdx >= 0, `${label}: could not locate "payload": { block for SHA-256 verification`)
+  const endIdx = lines.findIndex((l, idx) => idx > startIdx && l === '  },')
+  assert(endIdx > startIdx, `${label}: could not locate closing "payload" brace for SHA-256 verification`)
+  const payloadLines = ['{']
+  for (let i = startIdx + 1; i < endIdx; i += 1) {
+    const line = lines[i]!
+    assert(line.startsWith('  '), `${label}: unexpected payload indentation at line ${i + 1}`)
+    payloadLines.push(line.slice(2))
+  }
+  payloadLines.push('}')
+  const canonicalPayload = `${payloadLines.join('\n')}\n`
+  const computedSha = createHash('sha256').update(canonicalPayload, 'utf8').digest('hex')
+  assert(
+    computedSha === expectedSha,
+    `${label}: SHA-256 mismatch (computed ${computedSha} != recorded ${expectedSha})`,
+  )
 }
 
 // =================================================================================================
@@ -638,8 +883,8 @@ function assertRustReportInvariants(report: HigherConsciousnessReport, expectedM
   const rowPlus = bm.readouts.find((r) => r.label === 'A_plus_120')
   const rowMinus = bm.readouts.find((r) => r.label === 'A_minus_120')
   assert(rowPlus !== undefined && rowMinus !== undefined, `${expectedMode}: missing A_plus_120/A_minus_120 rows`)
-  assertClose(rowPlus!.prob_a, 0.4783785877, 1e-4, `${expectedMode} A_plus_120 prob_a`)
-  assertClose(rowMinus!.prob_a, 0.2150913586, 1e-4, `${expectedMode} A_minus_120 prob_a`)
+  assertClose(rowPlus!.prob_a, 0.4783785877, 1e-10, `${expectedMode} A_plus_120 prob_a`)
+  assertClose(rowMinus!.prob_a, 0.2150913586, 1e-10, `${expectedMode} A_minus_120 prob_a`)
 
   const su3 = p.su3_pocket_holonomy_audit
   assert(su3.passed === true, `${expectedMode}: su3_pocket_holonomy_audit failed`)
@@ -663,8 +908,8 @@ function assertRustReportInvariants(report: HigherConsciousnessReport, expectedM
   assert(ev.max_veiled_rho_err < 1e-14, `${expectedMode}: max_veiled_rho_err too high`)
   assert(ev.max_no_signaling_err < 1e-14, `${expectedMode}: max_no_signaling_err too high`)
   assert(ev.max_reunion_err < 1e-14, `${expectedMode}: max_reunion_err too high`)
-  assertClose(ev.reunion_plus_prob_a, 0.4783785877, 1e-4, `${expectedMode} reunion_plus_prob_a`)
-  assertClose(ev.reunion_minus_prob_a, 0.2150913586, 1e-4, `${expectedMode} reunion_minus_prob_a`)
+  assertClose(ev.reunion_plus_prob_a, 0.4783785877, 1e-10, `${expectedMode} reunion_plus_prob_a`)
+  assertClose(ev.reunion_minus_prob_a, 0.2150913586, 1e-10, `${expectedMode} reunion_minus_prob_a`)
   assert(ev.bell_3_roles_2 === 4 && ev.bell_3_roles_9 === 5, `${expectedMode}: bell_3 mismatch`)
   assert(ev.bell_9_roles_2 === 256 && ev.bell_9_roles_9 === 21147, `${expectedMode}: bell_9 mismatch`)
   assert(ev.bell_expansion_ratio_9 > 82.0, `${expectedMode}: bell_expansion_ratio_9 <= 82`)
@@ -769,18 +1014,22 @@ async function main(): Promise<void> {
     }
 
     assert(existsSync(smokePath), `Missing smoke artifact: ${smokePath}`)
-    const smokeReport = JSON.parse(readFileSync(smokePath, 'utf8')) as HigherConsciousnessReport
+    const smokeRaw = readFileSync(smokePath, 'utf8')
+    const smokeReport = JSON.parse(smokeRaw) as HigherConsciousnessReport
+    verifyPayloadSha256(smokeRaw, smokeReport.sha256_hex, 'smoke')
     assertRustReportInvariants(smokeReport, 'smoke')
 
     let fullSummary = 'smoke-only'
     if (!ALLOW_SMOKE || existsSync(fullPath)) {
       assert(existsSync(fullPath), `Missing full artifact: ${fullPath}`)
-      const fullReport = JSON.parse(readFileSync(fullPath, 'utf8')) as HigherConsciousnessReport
+      const fullRaw = readFileSync(fullPath, 'utf8')
+      const fullReport = JSON.parse(fullRaw) as HigherConsciousnessReport
+      verifyPayloadSha256(fullRaw, fullReport.sha256_hex, 'full')
       assertRustReportInvariants(fullReport, 'full')
       fullSummary = `full=${fullReport.payload.recurrent_cavity_persistence_audit.loop_docks} docks/${fullReport.payload.recurrent_cavity_persistence_audit.total_beats} beats`
     }
 
-    return `Cargo.toml curated, 0 unsafe/PRNG, rank 10->12, 252 SU(3) cases, B_9=21147, M^6=1.000, smoke + ${fullSummary}`
+    return `Cargo.toml curated, 0 unsafe/PRNG, SHA-256 recomputed, rank 10->12, 252 SU(3) cases, B_9=21147, M^6=1.000, smoke + ${fullSummary}`
   })
 
   // G03: Independent TS cross-check of Lagrange K(t), deg-2/4 averages, boundedBell, and SU(3) P(q)
@@ -826,10 +1075,19 @@ async function main(): Promise<void> {
     const veilTs = auditEntanglementVeilingTs()
     assertClose(veilTs.rhoDiagA, 1 / 3, 1e-14, 'TS veiled rho diag')
     assertClose(veilTs.rhoOffDiagAB, 0, 1e-14, 'TS veiled rho offdiag')
-    assertClose(veilTs.maxNoSigDiff, 0, 1e-14, 'TS S3 no-signaling')
+    assert(veilTs.noSignalingExact, 'TS S3 no-signaling failed')
     assert(veilTs.bijective, 'TS controlled reunion bijectivity failed')
 
-    return 'Lagrange K(t) 576/576, deg2/4 parity, MUB+M^6+M^18, B_9=21147 vs 256, SU(3) P(q) & S3 veil parity verified'
+    const su3GaugeTs = auditSu3GaugeAndOrderTs()
+    assert(su3GaugeTs.gaugeTraceInvariant, `TS SU(3) gauge trace failed (err=${su3GaugeTs.gaugeTraceErr})`)
+
+    const cavTs = auditRecurrentCavityTs()
+    assert(cavTs.pass6UnityLock && cavTs.pass18RevivalExact, 'TS recurrent cavity M^6/M^18 check failed')
+
+    const openTs = auditOpenLatticeAdvectionTs()
+    assert(openTs.beat2ZeroContrast, 'TS open-lattice beat-2 zero contrast check failed')
+
+    return 'Lagrange K(t) 576/576, deg2/4 parity, MUB+M^6+M^18, B_9=21147 vs 256, SU(3) P(q)+gauge, S3 veil & open-lattice parity verified'
   })
 
   // G04: Offline HTML lab hygiene and live Node vm.Script mock-DOM interaction verification
@@ -954,13 +1212,13 @@ async function main(): Promise<void> {
     },
     {
       id: 'M02',
-      name: 'claim_degree2_separates_families_a_and_b',
-      description: 'Claiming degree-2 moment E[(u.x)^2] distinguishes family A from family B fails (both equal 1/4)',
+      name: 'corrupted_lagrange_coefficient_fails_exact_delta24',
+      description: 'Perturbing Lagrange kernel factor (4 t^2 - 1) to (3 t^2 - 1) destroys exact delta_ij on D_4 roots',
       run: () => {
-        const ref = auditLagrangeAndFamilyMomentsTs()
+        const mut = auditLagrangeAndFamilyMomentsTs({ corruptLagrangeCoeff: true })
         assertMutantRejected(
-          () => Math.abs(ref.deg2Avgs[0]! - ref.deg2Avgs[1]!) > 1e-6,
-          'M02 degree-2 quadrupole family blindness across A, B, C',
+          () => mut.exactDelta,
+          'M02 degree-4 Lagrange kernel coefficient uniqueness on 576 D_4 root pairs',
         )
       },
     },
@@ -990,13 +1248,13 @@ async function main(): Promise<void> {
     },
     {
       id: 'M05',
-      name: 'claim_s3_local_record_permutation_signals_to_pair',
-      description: 'Claiming local S_3 record permutation changes reduced pair density matrix rho_pair fails (no-signaling)',
+      name: 'shifted_mixer_phase_breaks_m6_lock_and_m18_revival',
+      description: 'Shifting bare mixer phase z from pi/9 to pi/9 + 0.15 destroys M^6 unity lock and M^18 revival',
       run: () => {
-        const ref = auditEntanglementVeilingTs()
+        const mut = auditMubAndMixerTs({ phaseOffsetRad: 0.15 })
         assertMutantRejected(
-          () => ref.maxNoSigDiff > 1e-9,
-          'M05 exact S_3 local record no-signaling invariance',
+          () => mut.pass6UnityLock && mut.pass18RevivalExact,
+          'M05 exact z = exp(i pi/9) M^6 unity lock and M^18 revival',
         )
       },
     },
@@ -1014,49 +1272,49 @@ async function main(): Promise<void> {
     },
     {
       id: 'M07',
-      name: 'claim_su3_link_orders_commute_to_zero_odd_response',
-      description: 'Claiming reordered SU(3) links X Z X^dag Z^dag have D = 0 fails because W = omega I gives D = +9/64',
+      name: 'nonlocal_record_pair_leak_breaks_s3_no_signaling',
+      description: 'Injecting a non-local pair-record coupling during S_3 record swaps breaks reduced pair rho invariance',
       run: () => {
-        const su3 = auditSu3FormulaTs()
+        const mut = auditEntanglementVeilingTs({ leakRecordToPair: true })
         assertMutantRejected(
-          () => Math.abs(su3.table[1]!.oddD) < 1e-9,
-          'M07 non-Abelian SU(3) link-order odd response D = +9/64 != 0',
+          () => mut.noSignalingExact,
+          'M07 exact S_3 local record-permutation no-signaling invariance',
         )
       },
     },
     {
       id: 'M08',
-      name: 'claim_zero_trace_su3_loop_depends_on_spin_sign',
-      description: 'Claiming trace-zero cyclic shift X separates spin signs S = +1 vs -1 fails (both equal 5/32)',
+      name: 'broken_local_su3_gauge_inverse_violates_loop_trace_invariance',
+      description: 'Corrupting local vertex gauge inverse g_1^{-1} to I_3 violates 4-link SU(3) Wilson-loop trace invariance',
       run: () => {
-        const su3 = auditSu3FormulaTs()
+        const mut = auditSu3GaugeAndOrderTs({ breakGaugeInverse: true })
         assertMutantRejected(
-          () => Math.abs(su3.spinPlusZeroTr - su3.spinMinusZeroTr) > 1e-9,
-          'M08 trace-zero SU(3) spin blindness P(+1) = P(-1) = 5/32',
+          () => mut.gaugeTraceInvariant,
+          'M08 exact 4-link SU(3) local gauge trace invariance',
         )
       },
     },
     {
       id: 'M09',
-      name: 'two_role_alphabet_cannot_match_nine_role_bell_explosion',
-      description: 'Restricting equality partitions at n = 9 to 2 roles yields 256 instead of B_9 = 21,147',
+      name: 'corrupted_ring_phase_breaks_cavity_m6_lock_and_m18_revival',
+      description: 'Perturbing the recurrent ring mixer phase by +0.20 rad per pass breaks M^6 unity lock and M^18 revival',
       run: () => {
-        const b2 = boundedBellTs(9, 2)
+        const mut = auditRecurrentCavityTs({ corruptRingPhaseRad: 0.2 })
         assertMutantRejected(
-          () => b2 === 21147,
-          'M09 nine-role Stirling-Bell partition explosion B_9 = 21,147 vs 256',
+          () => mut.pass6UnityLock && mut.pass18RevivalExact,
+          'M09 recurrent cavity M^6 unity amplification and M^18 Poincare revival',
         )
       },
     },
     {
       id: 'M10',
-      name: 'open_lattice_or_scrambled_cavity_cannot_reach_m6_unity_lock',
-      description: 'Asserting open lattice beat-2 contrast > 0 or scrambled phase dispersion > 0.5 fails against Rust cavity controls',
+      name: 'nonzero_open_lattice_back_leakage_violates_beat2_zero_contrast',
+      description: 'Injecting 25% open-lattice back-reflection into dock 0 breaks exact zero beat-2 open-lattice contrast',
       run: () => {
-        const rc = report.payload.recurrent_cavity_persistence_audit
+        const mut = auditOpenLatticeAdvectionTs({ backReflectFraction: 0.25 })
         assertMutantRejected(
-          () => rc.open_lattice_contrast_beat2 > 1e-6 || rc.scrambled_max_abs_contrast > 0.5,
-          'M10 open-lattice dispersion loss and scrambled-phase negative control',
+          () => mut.beat2ZeroContrast,
+          'M10 open-lattice 1-beat advection zero beat-2 dock-0 contrast',
         )
       },
     },

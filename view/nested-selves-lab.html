@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Nested Selves and Hierarchical Agency Lab</title>
+  <title>Nested Boundaries and Hierarchical Agency Lab</title>
   <style>
     :root {
       --bg: #09090b;
@@ -347,8 +347,8 @@
   <div class="shell">
     <header>
       <div>
-        <h1>Nested Selves and Hierarchical Agency Lab</h1>
-        <p class="sub">Phase-tuned 8-slot 24-cell nesting, bare-beat antenna selectivity, carrier-independent higher self, directional agency, and passive dyadic control</p>
+        <h1>Nested Boundaries and Hierarchical Agency Lab</h1>
+        <p class="sub">Phase-tuned 8-slot 24-cell nesting, bare-beat antenna selectivity, carrier-independent synergistic controller, directional agency, and passive dyadic control</p>
       </div>
       <div class="badges">
         <span class="badge badge-violet">7 Nested Regions</span>
@@ -360,7 +360,7 @@
 
     <section class="metrics-strip" aria-label="Live summary metrics">
       <div class="metric-card">
-        <div class="metric-label">Qualifying Selves</div>
+        <div class="metric-label">Qualifying Regions</div>
         <div class="metric-val val-violet" id="metricQualifying">7 / 7</div>
       </div>
       <div class="metric-card">
@@ -377,7 +377,7 @@
       </div>
       <div class="metric-card">
         <div class="metric-label">Sym vs Outgoing</div>
-        <div class="metric-val val-rose" id="metricDirectional">+0.20 / +0.80</div>
+        <div class="metric-val val-rose" id="metricDirectional">-0.18 / +0.80</div>
       </div>
       <div class="metric-card">
         <div class="metric-label">5-Factor Ego Sum</div>
@@ -571,7 +571,7 @@
         <div class="sub-panel">
           <div class="panel-head">
             <h3 class="sub-title">Symmetric Binding vs Outgoing Agency Tradeoff</h3>
-            <span class="panel-tag">B(B) = 1.000 bit fixed</span>
+            <span class="panel-tag">B(B) = 0.6226 bits fixed</span>
           </div>
           <div class="slider-box">
             <div class="slider-head">
@@ -742,42 +742,42 @@
         waking: {
           name: "Normal Waking",
           vec: [1, 1, 1, 1, 1],
-          note: "All five ego relations active together: bodily ownership, action authorship, centered perspective, narrative continuity, and durable episodic retention."
+          note: "All five ego relations active together: bodily ownership, action authorship, centered perspective, narrative continuity, and durable episodic retention (sum 5/5)."
         },
         meditation: {
           name: "Meditative Quieting",
-          vec: [0, 1, 1, 0, 1],
-          note: "Narrative self-reference and sharp body-boundary ownership quiet while clear centered perspective, attentional regulation, and later recall remain intact."
+          vec: [1, 1, 1, 0, 1],
+          note: "Autobiographical narrative quiets while bodily ownership, attentional agency, centered perspective, and later retention remain intact. Sum is 4/5, matching Rubber Hand, Split Brain, and Amnesia despite distinct phenomenology."
         },
         rubber: {
           name: "Rubber Hand",
-          vec: [0, 1, 1, 1, 1],
-          note: "Incongruent moving rubber hand (Kalckert and Ehrsson): action agency stays high while felt bodily ownership drops. Sum is 4/5, matching Anarchic Hand and Amnesia despite distinct phenomenology."
-        },
-        anarchic: {
-          name: "Anarchic Hand",
           vec: [1, 0, 1, 1, 1],
-          note: "Passive motion or anarchic hand: the hand feels owned as part of the body while action authorship drops to zero. Double-dissociates ownership from agency at identical scalar sum 4/5."
+          note: "Passive moving rubber hand: bodily ownership is felt without motor agency while perspective, narrative, and retention remain active. Sum is 4/5, matching Meditative Quieting, Split Brain, and Amnesia."
         },
-        rem: {
-          name: "REM Dreaming",
-          vec: [1, 1, 1, 0, 1],
-          note: "Internally generated dream scene with embodied perspective and action while waking autobiographical verification goes quiet."
+        split: {
+          name: "Split Brain",
+          vec: [0, 1, 1, 1, 1],
+          note: "Incongruent control / split-brain dissociation: motor agency holds without unified limb ownership while perspective, narrative, and retention stay active. Double-dissociates ownership from agency at identical scalar sum 4/5."
         },
         hm: {
           name: "Amnesia (H.M.)",
           vec: [1, 1, 1, 1, 0],
-          note: "Patient H.M. sustained lucid immediate conversation, ownership, agency, and perspective while durable new episodic retention was severed. Identical 4/5 sum to Rubber Hand and Anarchic Hand."
+          note: "Patient H.M. sustained lucid immediate conversation, ownership, agency, perspective, and narrative while durable new episodic retention was severed. Identical 4/5 sum to Meditative Quieting, Rubber Hand, and Split Brain."
         },
-        split: {
-          name: "Split Brain",
-          vec: [1, 0, 0, 1, 1],
-          note: "Callosal disconnection breaks unified cross-hemisphere control and single perspective on lateralized tasks while verbal narrative and retention continue."
+        anarchic: {
+          name: "Anarchic Hand",
+          vec: [0, 0, 1, 1, 1],
+          note: "Disowned alien/anarchic limb profile: neither limb ownership nor motor authorship is attributed while perspective, narrative, and retention remain active (sum 3/5)."
+        },
+        rem: {
+          name: "REM Dreaming",
+          vec: [1, 0, 1, 1, 0],
+          note: "Internally generated dream scene with embodied ownership, perspective, and narrative flow while waking motor agency and external episodic retention drop out (sum 3/5)."
         },
         anesthesia: {
           name: "Unresponsive Anesthesia",
           vec: [0, 0, 0, 0, 0],
-          note: "Behavioral unresponsiveness suppresses overt report across all five markers. Perturbational complexity studies show internal capacity and later recall still vary by anesthetic."
+          note: "Behavioral unresponsiveness suppresses overt report across all five markers (sum 0/5). Perturbational complexity studies show internal capacity and later recall still vary by anesthetic."
         }
       };
 
@@ -1371,7 +1371,7 @@
 
       // PANEL 4: DIRECTIONAL AGENCY & 5-FACTOR EGO
       function renderDirectionalAndEgo() {
-        var bBind = 1.000;
+        var bBind = 1.0 - 2.0 * dyadicC(1); // 0.622556 bits, matching Rust baseline_binding_bits
         var hD = state.hD;
         var symDelta = bBind - hD;
         var dOut = hD;
@@ -1389,7 +1389,7 @@
         var x1 = 532;
         var yTop = 24;
         var yBot = 176;
-        var yMin = -0.8;
+        var yMin = -1.1;
         var yMax = 1.7;
         function mapY(v) { return yBot - ((v - yMin) / (yMax - yMin)) * (yBot - yTop); }
         function mapX(h) { return x0 + (h / LOG2_3) * (x1 - x0); }
@@ -1398,13 +1398,13 @@
         svg.push('<line x1="' + x0 + '" y1="' + yZero.toFixed(1) + '" x2="' + x1 + '" y2="' + yZero.toFixed(1) + '" stroke="#52525b" stroke-width="1.2" />');
         svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
         svg.push('<text x="50" y="' + (mapY(1.5) + 4).toFixed(1) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+1.5</text>');
-        svg.push('<text x="50" y="' + (mapY(1.0) + 4).toFixed(1) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+1.0</text>');
+        svg.push('<text x="50" y="' + (mapY(0.6226) + 4).toFixed(1) + '" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">+0.62</text>');
         svg.push('<text x="50" y="' + (yZero + 4).toFixed(1) + '" text-anchor="end" fill="#f4f4f5" font-size="10" font-family="monospace">0.0</text>');
-        svg.push('<text x="50" y="' + (mapY(-0.5) + 4).toFixed(1) + '" text-anchor="end" fill="#fb7185" font-size="10" font-family="monospace">-0.5</text>');
+        svg.push('<text x="50" y="' + (mapY(-0.96) + 4).toFixed(1) + '" text-anchor="end" fill="#fb7185" font-size="10" font-family="monospace">-0.96</text>');
 
         // Lines: Outgoing agency (emerald), Symmetric Delta (rose), Incoming command (blue)
         svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(LOG2_3).toFixed(1) + '" stroke="#10b981" stroke-width="2.5" />');
-        svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(1.0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(1.0 - LOG2_3).toFixed(1) + '" stroke="#f43f5e" stroke-width="2.5" />');
+        svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(bBind).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(bBind - LOG2_3).toFixed(1) + '" stroke="#f43f5e" stroke-width="2.5" />');
         svg.push('<line x1="' + mapX(0).toFixed(1) + '" y1="' + mapY(0).toFixed(1) + '" x2="' + mapX(LOG2_3).toFixed(1) + '" y2="' + mapY(0).toFixed(1) + '" stroke="#3b82f6" stroke-width="2" stroke-dasharray="6 3" />');
 
         // Current H(D) vertical marker
@@ -1419,13 +1419,14 @@
         svg.push('<text x="258" y="16" fill="#fb7185" font-size="11" font-family="monospace">Sym Delta(B) = B - E</text>');
         svg.push('<text x="418" y="16" fill="#60a5fa" font-size="11" font-family="monospace">Delta_in = 0</text>');
         svg.push('<text x="' + mapX(0).toFixed(1) + '" y="196" fill="#a1a1aa" font-size="10" font-family="monospace">0.00</text>');
-        svg.push('<text x="' + mapX(1.0).toFixed(1) + '" y="196" text-anchor="middle" fill="#fb7185" font-size="10" font-family="monospace">1.00 (cross)</text>');
+        svg.push('<text x="' + mapX(bBind).toFixed(1) + '" y="196" text-anchor="middle" fill="#fb7185" font-size="10" font-family="monospace">0.62 (cross)</text>');
         svg.push('<text x="' + mapX(LOG2_3).toFixed(1) + '" y="196" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">1.585 bits</text>');
         setHtml("svgDirectional", svg.join(""));
 
         setText(
           "noteDirectional",
-          "Data processing forces I(B:E) >= H(D) whenever a retained decision D is written readably into E. At H(D) = " +
+          "Data processing forces I(B:E) >= H(D) whenever a retained decision D is written readably into E. With baseline B(B) = " +
+          bBind.toFixed(4) + " bits and H(D) = " +
           hD.toFixed(3) + " bits, symmetric autonomy Delta(B) = " + (symDelta >= 0 ? "+" : "") + symDelta.toFixed(3) +
           (symDelta < 0 ? " bits (NEGATIVE despite zero external command!), " : " bits, ") +
           "while outgoing agency Delta_out = +" + dOut.toFixed(3) + " bits and incoming command Delta_in = 0.000 bits. " +
@@ -1477,7 +1478,7 @@
         if (preObj) {
           setText("noteEgo", preObj.name + " (scalar sum " + sum + "/5): " + preObj.note);
         } else {
-          setText("noteEgo", "Custom ego profile (" + state.egoVec.join(", ") + "), scalar sum " + sum + "/5. Distinct clinical and meditative states share identical sums (e.g., Rubber Hand, Anarchic Hand, and Amnesia all sum to 4/5), proving no single scalar dial can capture self-model state.");
+          setText("noteEgo", "Custom ego profile (" + state.egoVec.join(", ") + "), scalar sum " + sum + "/5. Distinct clinical and meditative states share identical sums (e.g., Meditative Quieting, Rubber Hand, Split Brain, and Amnesia all sum to 4/5), proving no single scalar dial can capture self-model state.");
         }
       }
 

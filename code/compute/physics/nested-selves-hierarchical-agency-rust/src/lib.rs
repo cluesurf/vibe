@@ -930,11 +930,23 @@ pub struct SynergyAndPrivacyCheck {
 pub struct HigherSelfBeatSample {
     pub beat: usize,
     pub active_slot_pair: [usize; 2],
+    pub active_mem_slot: usize,
     pub relational_trit_r: u8,
     pub feedback_tilt: f64,
     pub control_tilt: f64,
     pub parent_memory: f64,
     pub logical_swap_err: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct GainSensitivityRow {
+    pub label: String,
+    pub k_prop: f64,
+    pub k_mem: f64,
+    pub feedback_tilt_rms: f64,
+    pub control_tilt_rms: f64,
+    pub tilt_rms_reduction_ratio: f64,
+    pub logical_trajectory_max_err: f64,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -958,6 +970,7 @@ pub struct SynergisticHigherSelfAudit {
     pub control_tilt_rms: f64,
     pub tilt_rms_reduction_ratio: f64,
     pub parent_memory_rms: f64,
+    pub gain_sensitivity_sweep: Vec<GainSensitivityRow>,
     pub synergy_and_privacy: SynergyAndPrivacyCheck,
     pub fission_fusion: FissionFusionLineageCheck,
     pub samples: Vec<HigherSelfBeatSample>,
@@ -1034,8 +1047,9 @@ fn compute_synergy_and_privacy_check() -> SynergyAndPrivacyCheck {
 struct CarrierSimState {
     trit_slots: [u8; 4],
     load_slots: [f64; 4],
-    parent_memory: f64,
+    parent_mem_slots: [f64; 2],
     active_hi: bool,
+    active_mem_slot: usize,
 }
 
 impl CarrierSimState {
@@ -1045,6 +1059,14 @@ impl CarrierSimState {
         } else {
             (0, 1)
         }
+    }
+
+    fn parent_memory(&self) -> f64 {
+        self.parent_mem_slots[self.active_mem_slot]
+    }
+
+    fn set_parent_memory(&mut self, value: f64) {
+        self.parent_mem_slots[self.active_mem_slot] = value;
     }
 
     fn relational_trit(&self) -> u8 {
@@ -1057,16 +1079,19 @@ impl CarrierSimState {
         self.load_slots[i] - self.load_slots[j]
     }
 
-    /// Exact 100% carrier replacement swapping active `(0, 1) <-> (2, 3)` (0% slot overlap).
+    /// Exact 100% carrier replacement swapping ALL dynamic registers `(A, B, M_P)`:
+    /// active child pair `(0, 1) <-> (2, 3)` and parent memory slot `0 <-> 1` (`0%` physical overlap).
     fn swap_carrier(&mut self) {
         self.trit_slots.swap(0, 2);
         self.trit_slots.swap(1, 3);
         self.load_slots.swap(0, 2);
         self.load_slots.swap(1, 3);
+        self.parent_mem_slots.swap(0, 1);
         self.active_hi = !self.active_hi;
+        self.active_mem_slot = 1 - self.active_mem_slot;
     }
 
-    fn step(&mut self, beat: usize, with_parent_feedback: bool) {
+    fn step(&mut self, beat: usize, with_parent_feedback: bool, k_prop: f64, k_mem: f64) {
         let (i, j) = self.active_indices();
         let t = beat as f64;
         // Deterministic external load disturbances (zero PRNG)
@@ -1076,14 +1101,15 @@ impl CarrierSimState {
         // Parent reads ONLY relational observables (R and tilt = l_A - l_B), never individual private states
         let r = self.relational_trit();
         let tilt_now = self.load_slots[i] - self.load_slots[j];
+        let mem_now = self.parent_memory();
         let u_parent = if with_parent_feedback {
-            -0.45 * tilt_now - 0.25 * self.parent_memory
+            -k_prop * tilt_now - k_mem * mem_now
         } else {
             0.0
         };
 
-        // Update slow persistent parent memory from relational tilt alone
-        self.parent_memory = 0.70 * self.parent_memory + 0.30 * tilt_now;
+        // Update slow persistent parent memory in its active physical slot from relational tilt alone
+        self.set_parent_memory(0.70 * mem_now + 0.30 * tilt_now);
 
         // Autonomous local child updates + lawful local feedback bias (+u to A, -u to B)
         self.load_slots[i] = 0.82 * self.load_slots[i] + d_a + u_parent;
@@ -1101,17 +1127,83 @@ impl CarrierSimState {
     }
 }
 
+fn run_gain_sensitivity_point(
+    label: &str,
+    total_beats: usize,
+    swap_period_beats: usize,
+    k_prop: f64,
+    k_mem: f64,
+) -> GainSensitivityRow {
+    let init = CarrierSimState {
+        trit_slots: [1, 2, 0, 0],
+        load_slots: [0.35, -0.25, 0.0, 0.0],
+        parent_mem_slots: [0.0, 0.0],
+        active_hi: false,
+        active_mem_slot: 0,
+    };
+    let mut unswapped_fb = init;
+    let mut swapped_fb = init;
+    let mut control_no_fb = init;
+
+    let mut max_err = 0.0f64;
+    let mut sum_fb_sq = 0.0f64;
+    let mut sum_ctrl_sq = 0.0f64;
+
+    for beat in 0..total_beats {
+        if beat > 0 && beat % swap_period_beats == 0 {
+            swapped_fb.swap_carrier();
+        }
+        unswapped_fb.step(beat, true, k_prop, k_mem);
+        swapped_fb.step(beat, true, k_prop, k_mem);
+        control_no_fb.step(beat, false, k_prop, k_mem);
+
+        let tilt_u = unswapped_fb.tilt();
+        let tilt_s = swapped_fb.tilt();
+        let mem_err = (unswapped_fb.parent_memory() - swapped_fb.parent_memory()).abs();
+        let trit_err = if unswapped_fb.relational_trit() == swapped_fb.relational_trit() {
+            0.0
+        } else {
+            1.0
+        };
+        max_err = max_err
+            .max((tilt_u - tilt_s).abs())
+            .max(mem_err)
+            .max(trit_err);
+
+        let ctrl_tilt = control_no_fb.tilt();
+        sum_fb_sq += tilt_s * tilt_s;
+        sum_ctrl_sq += ctrl_tilt * ctrl_tilt;
+    }
+
+    let feedback_tilt_rms = (sum_fb_sq / (total_beats as f64)).sqrt();
+    let control_tilt_rms = (sum_ctrl_sq / (total_beats as f64)).sqrt();
+    let tilt_rms_reduction_ratio = control_tilt_rms / feedback_tilt_rms;
+
+    GainSensitivityRow {
+        label: label.to_string(),
+        k_prop,
+        k_mem,
+        feedback_tilt_rms,
+        control_tilt_rms,
+        tilt_rms_reduction_ratio,
+        logical_trajectory_max_err: max_err,
+    }
+}
+
 pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAudit {
     let total_beats = if smoke { 32usize } else { 64usize };
     let swap_period_beats = 8usize;
+    let base_k_prop = 0.45f64;
+    let base_k_mem = 0.25f64;
 
     let synergy_and_privacy = compute_synergy_and_privacy_check();
 
     let init = CarrierSimState {
         trit_slots: [1, 2, 0, 0],
         load_slots: [0.35, -0.25, 0.0, 0.0],
-        parent_memory: 0.0,
+        parent_mem_slots: [0.0, 0.0],
         active_hi: false,
+        active_mem_slot: 0,
     };
 
     let mut unswapped_fb = init;
@@ -1135,15 +1227,15 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
             replacement_events += 1;
         }
 
-        unswapped_fb.step(beat, true);
-        swapped_fb.step(beat, true);
-        control_no_fb.step(beat, false);
+        unswapped_fb.step(beat, true, base_k_prop, base_k_mem);
+        swapped_fb.step(beat, true, base_k_prop, base_k_mem);
+        control_no_fb.step(beat, false, base_k_prop, base_k_mem);
 
         let r_unswapped = unswapped_fb.relational_trit();
         let r_swapped = swapped_fb.relational_trit();
         let tilt_unswapped = unswapped_fb.tilt();
         let tilt_swapped = swapped_fb.tilt();
-        let mem_err = (unswapped_fb.parent_memory - swapped_fb.parent_memory).abs();
+        let mem_err = (unswapped_fb.parent_memory() - swapped_fb.parent_memory()).abs();
         let trit_err = if r_unswapped == r_swapped { 0.0 } else { 1.0 };
         let logical_swap_err = (tilt_unswapped - tilt_swapped)
             .abs()
@@ -1154,15 +1246,16 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
         let ctrl_tilt = control_no_fb.tilt();
         sum_fb_tilt_sq += tilt_swapped * tilt_swapped;
         sum_ctrl_tilt_sq += ctrl_tilt * ctrl_tilt;
-        sum_parent_mem_sq += swapped_fb.parent_memory * swapped_fb.parent_memory;
+        let p_mem = swapped_fb.parent_memory();
+        sum_parent_mem_sq += p_mem * p_mem;
 
         if beat == fission_beat {
             fission_branch_0 = swapped_fb;
             fission_branch_1 = swapped_fb;
-            fission_branch_1.swap_carrier(); // disjoint carrier, identical logical state
+            fission_branch_1.swap_carrier(); // disjoint carrier (A, B, M_P), identical logical state
         } else if beat > fission_beat {
-            fission_branch_0.step(beat, true);
-            fission_branch_1.step(beat, true);
+            fission_branch_0.step(beat, true, base_k_prop, base_k_mem);
+            fission_branch_1.step(beat, true, base_k_prop, base_k_mem);
         }
 
         if beat % 8 == 0 || beat + 1 == total_beats {
@@ -1170,10 +1263,11 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
             samples.push(HigherSelfBeatSample {
                 beat,
                 active_slot_pair: [i, j],
+                active_mem_slot: swapped_fb.active_mem_slot,
                 relational_trit_r: r_swapped,
                 feedback_tilt: tilt_swapped,
                 control_tilt: ctrl_tilt,
-                parent_memory: swapped_fb.parent_memory,
+                parent_memory: p_mem,
                 logical_swap_err,
             });
         }
@@ -1184,9 +1278,23 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
     let tilt_rms_reduction_ratio = control_tilt_rms / feedback_tilt_rms;
     let parent_memory_rms = (sum_parent_mem_sq / (total_beats as f64)).sqrt();
 
+    let gain_sensitivity_sweep = vec![
+        run_gain_sensitivity_point("conservative", total_beats, swap_period_beats, 0.25, 0.15),
+        run_gain_sensitivity_point("baseline", total_beats, swap_period_beats, 0.45, 0.25),
+        run_gain_sensitivity_point("strong", total_beats, swap_period_beats, 0.65, 0.35),
+    ];
+    let gain_sweep_ok = gain_sensitivity_sweep.len() == 3
+        && gain_sensitivity_sweep.iter().all(|g| {
+            g.feedback_tilt_rms < g.control_tilt_rms
+                && g.tilt_rms_reduction_ratio > 1.5
+                && g.logical_trajectory_max_err == 0.0
+        })
+        && (gain_sensitivity_sweep[1].tilt_rms_reduction_ratio - tilt_rms_reduction_ratio).abs()
+            < 1e-14;
+
     let fission_state_distance = (fission_branch_0.tilt() - fission_branch_1.tilt())
         .abs()
-        .max((fission_branch_0.parent_memory - fission_branch_1.parent_memory).abs())
+        .max((fission_branch_0.parent_memory() - fission_branch_1.parent_memory()).abs())
         .max(
             if fission_branch_0.relational_trit() == fission_branch_1.relational_trit() {
                 0.0
@@ -1215,6 +1323,7 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
         && feedback_tilt_rms < control_tilt_rms
         && tilt_rms_reduction_ratio > 1.5
         && parent_memory_rms > 0.01
+        && gain_sweep_ok
         && fission_fusion.similarity_cannot_select_unique_successor
         && fission_fusion.fusion_history_order_ambiguous;
 
@@ -1228,6 +1337,7 @@ pub fn run_synergistic_higher_self_audit(smoke: bool) -> SynergisticHigherSelfAu
         control_tilt_rms,
         tilt_rms_reduction_ratio,
         parent_memory_rms,
+        gain_sensitivity_sweep,
         synergy_and_privacy,
         fission_fusion,
         samples,
@@ -1244,7 +1354,11 @@ pub struct DecisionTraceSweepRow {
     pub label: String,
     pub decision_entropy_h_d_bits: f64,
     pub internal_binding_bits: f64,
+    pub joint_entropy_h_b_bits: f64,
+    pub joint_entropy_h_e_bits: f64,
+    pub joint_entropy_h_be_bits: f64,
     pub exterior_coupling_bits: f64,
+    pub data_processing_inequality_holds: bool,
     pub symmetric_margin_bits: f64,
     pub directional_outgoing_bits: f64,
     pub directional_incoming_bits: f64,
@@ -1268,6 +1382,7 @@ pub struct EgoProfileRow {
     pub perspective: bool,
     pub narrative: bool,
     pub retention: bool,
+    pub factor_sum: u8,
     pub signature_code: u8,
 }
 
@@ -1280,40 +1395,108 @@ pub struct DirectionalAutonomyAndEgoAudit {
     pub all_disclosed_predictions_falsified: bool,
     pub ego_profiles: Vec<EgoProfileRow>,
     pub distinct_ego_profiles_count: usize,
+    pub sum_four_distinct_profiles_count: usize,
     pub ownership_agency_corners_covered: usize,
     pub narrative_quieting_preserves_perspective_and_retention: bool,
     pub overlapping_team_laminarity_obstructed: bool,
     pub passed: bool,
 }
 
+fn solve_binary_prob_for_entropy(target_bits: f64) -> f64 {
+    if target_bits <= 0.0 {
+        return 0.0;
+    }
+    if target_bits >= 1.0 {
+        return 0.5;
+    }
+    let mut lo = 0.0f64;
+    let mut hi = 0.5f64;
+    for _ in 0..80 {
+        let mid = 0.5 * (lo + hi);
+        if binary_entropy_bits(mid) < target_bits {
+            lo = mid;
+        } else {
+            hi = mid;
+        }
+    }
+    0.5 * (lo + hi)
+}
+
+fn shannon_entropy_from_probs(probs: &[f64]) -> f64 {
+    let mut h = 0.0f64;
+    for &p in probs {
+        if p > 1e-15 {
+            h -= p * p.log2();
+        }
+    }
+    h
+}
+
+/// Computes exact `(H(D), H(B), H(E), H(B, E), I(B : E))` from an explicit finite joint table
+/// `P(B = (s, d), D = d, E = e)` where bubble `B` retains private bit `s in {0, 1}` (uniform,
+/// independent of `D`) alongside decision `d` (`p_d`) and writes readable exterior record `e = d`.
+fn compute_joint_bde_entropies(p_d: &[f64]) -> (f64, f64, f64, f64, f64) {
+    let k = p_d.len();
+    let mut marg_d = vec![0.0f64; k];
+    let mut marg_b = vec![0.0f64; 2 * k];
+    let mut marg_e = vec![0.0f64; k];
+    let mut joint_be = vec![0.0f64; (2 * k) * k];
+
+    for (d, &pd) in p_d.iter().enumerate() {
+        for s in 0..2usize {
+            let b = 2 * d + s;
+            let e = d;
+            let prob = 0.5 * pd;
+            marg_d[d] += prob;
+            marg_b[b] += prob;
+            marg_e[e] += prob;
+            joint_be[b * k + e] += prob;
+        }
+    }
+
+    let h_d = shannon_entropy_from_probs(&marg_d);
+    let h_b = shannon_entropy_from_probs(&marg_b);
+    let h_e = shannon_entropy_from_probs(&marg_e);
+    let h_be = shannon_entropy_from_probs(&joint_be);
+    let i_b_e = h_b + h_e - h_be;
+    (h_d, h_b, h_e, h_be, i_b_e)
+}
+
 pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudit {
     // Baseline dipole margin from Experiment 2 (h = 0: 1 - 2 C_1 = 0.622556 bits)
     let baseline_binding_bits = 1.0 - 2.0 * dyadic_edge_info_bits(1);
-    let log2_3 = 3.0f64.log2();
 
-    let sweep_points = [
-        ("zero_trace", 0.0f64),
-        ("quarter_bit", 0.25f64),
-        ("half_bit", 0.50f64),
-        ("one_bit_binary_decision", 1.0f64),
-        ("one_trit_decision", log2_3),
+    let p_quarter = solve_binary_prob_for_entropy(0.25);
+    let p_half = solve_binary_prob_for_entropy(0.50);
+    let sweep_distributions: Vec<(&str, Vec<f64>)> = vec![
+        ("zero_trace", vec![1.0, 0.0]),
+        ("quarter_bit", vec![p_quarter, 1.0 - p_quarter]),
+        ("half_bit", vec![p_half, 1.0 - p_half]),
+        ("one_bit_binary_decision", vec![0.5, 0.5]),
+        ("one_trit_decision", vec![1.0 / 3.0, 1.0 / 3.0, 1.0 / 3.0]),
     ];
 
-    let mut trace_sweep = Vec::with_capacity(sweep_points.len());
-    for &(label, h_d) in &sweep_points {
-        let exterior_coupling_bits = h_d;
+    let mut trace_sweep = Vec::with_capacity(sweep_distributions.len());
+    for (label, p_d) in &sweep_distributions {
+        let (h_d, h_b, h_e, h_be, i_b_e) = compute_joint_bde_entropies(p_d);
+        let data_processing_inequality_holds = i_b_e + 1e-14 >= h_d;
+        let exterior_coupling_bits = i_b_e;
         let symmetric_margin_bits = baseline_binding_bits - exterior_coupling_bits;
-        let directional_outgoing_bits = h_d;
+        let directional_outgoing_bits = i_b_e;
         let directional_incoming_bits = 0.0;
         let directional_asymmetry_bits = directional_outgoing_bits - directional_incoming_bits;
         let sign_divergence_witnessed =
             symmetric_margin_bits < 0.0 && directional_asymmetry_bits > 0.0;
 
         trace_sweep.push(DecisionTraceSweepRow {
-            label: label.to_string(),
+            label: (*label).to_string(),
             decision_entropy_h_d_bits: h_d,
             internal_binding_bits: baseline_binding_bits,
+            joint_entropy_h_b_bits: h_b,
+            joint_entropy_h_e_bits: h_e,
+            joint_entropy_h_be_bits: h_be,
             exterior_coupling_bits,
+            data_processing_inequality_holds,
             symmetric_margin_bits,
             directional_outgoing_bits,
             directional_incoming_bits,
@@ -1322,6 +1505,9 @@ pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudi
         });
     }
 
+    let all_dpi_hold = trace_sweep
+        .iter()
+        .all(|r| r.data_processing_inequality_holds);
     let symmetric_flips_negative_while_outgoing_positive = trace_sweep[0].symmetric_margin_bits
         > 0.6
         && trace_sweep[3].sign_divergence_witnessed
@@ -1349,28 +1535,38 @@ pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudi
         .iter()
         .all(|c| c.truthful_hits == 0 && (c.falsification_rate - 1.0).abs() < 1e-15);
 
+    // Canonical unified 5-factor ego profiles: (ownership, agency, perspective, narrative, retention)
     let raw_profiles: [(&str, bool, bool, bool, bool, bool); 8] = [
         ("normal", true, true, true, true, true),
         ("meditative_quieting", true, true, true, false, true),
         ("rubber_hand", true, false, true, true, true),
+        ("split_brain", false, true, true, true, true),
+        ("amnesia_hm", true, true, true, true, false),
         ("anarchic_hand", false, false, true, true, true),
         ("rem_dreaming", true, false, true, true, false),
-        ("amnesia_hm", true, true, true, true, false),
-        ("split_brain", false, true, true, true, true),
         ("anesthesia_unresponsive", false, false, false, false, false),
     ];
 
     let mut ego_profiles = Vec::with_capacity(8);
     let mut distinct_sigs = BTreeSet::new();
+    let mut sum_four_sigs = BTreeSet::new();
     let mut oa_corners = BTreeSet::new();
 
     for &(name, ownership, agency, perspective, narrative, retention) in &raw_profiles {
+        let factor_sum = (ownership as u8)
+            + (agency as u8)
+            + (perspective as u8)
+            + (narrative as u8)
+            + (retention as u8);
         let sig = ((ownership as u8) << 4)
             | ((agency as u8) << 3)
             | ((perspective as u8) << 2)
             | ((narrative as u8) << 1)
             | (retention as u8);
         distinct_sigs.insert(sig);
+        if factor_sum == 4 {
+            sum_four_sigs.insert(sig);
+        }
         oa_corners.insert((ownership, agency));
         ego_profiles.push(EgoProfileRow {
             name: name.to_string(),
@@ -1379,6 +1575,7 @@ pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudi
             perspective,
             narrative,
             retention,
+            factor_sum,
             signature_code: sig,
         });
     }
@@ -1393,9 +1590,11 @@ pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudi
     let inter = g1 & g2;
     let overlapping_team_laminarity_obstructed = inter != 0 && inter != g1 && inter != g2;
 
-    let passed = symmetric_flips_negative_while_outgoing_positive
+    let passed = all_dpi_hold
+        && symmetric_flips_negative_while_outgoing_positive
         && all_disclosed_predictions_falsified
         && distinct_sigs.len() == 8
+        && sum_four_sigs.len() == 4
         && oa_corners.len() == 4
         && narrative_quieting_preserves_perspective_and_retention
         && overlapping_team_laminarity_obstructed;
@@ -1408,6 +1607,7 @@ pub fn run_directional_autonomy_and_ego_audit() -> DirectionalAutonomyAndEgoAudi
         all_disclosed_predictions_falsified,
         ego_profiles,
         distinct_ego_profiles_count: distinct_sigs.len(),
+        sum_four_distinct_profiles_count: sum_four_sigs.len(),
         ownership_agency_corners_covered: oa_corners.len(),
         narrative_quieting_preserves_perspective_and_retention,
         overlapping_team_laminarity_obstructed,
@@ -1612,6 +1812,14 @@ mod tests {
         assert_eq!(full.logical_trajectory_max_err, 0.0);
         assert!(full.feedback_tilt_rms < full.control_tilt_rms);
         assert!(full.tilt_rms_reduction_ratio > 1.5);
+        assert_eq!(full.gain_sensitivity_sweep.len(), 3);
+        assert!(full
+            .gain_sensitivity_sweep
+            .iter()
+            .all(|g| g.tilt_rms_reduction_ratio > 1.5 && g.logical_trajectory_max_err == 0.0));
+        // Confirm active_mem_slot alternates across swaps
+        assert_eq!(full.samples[0].active_mem_slot, 0);
+        assert_eq!(full.samples[1].active_mem_slot, 1);
     }
 
     #[test]
@@ -1630,9 +1838,10 @@ mod tests {
         let a = run_directional_autonomy_and_ego_audit();
         assert!(a.passed);
         assert!(a.symmetric_flips_negative_while_outgoing_positive);
+        assert!(a.trace_sweep.iter().all(|r| r.data_processing_inequality_holds));
         assert!(a.trace_sweep[0].symmetric_margin_bits > 0.62);
         assert!(a.trace_sweep[3].symmetric_margin_bits < -0.37);
-        assert!(a.trace_sweep[3].directional_asymmetry_bits == 1.0);
+        assert!((a.trace_sweep[3].directional_asymmetry_bits - 1.0).abs() < 1e-14);
         assert!(a.trace_sweep[4].symmetric_margin_bits < -0.96);
         assert!(a.all_disclosed_predictions_falsified);
     }
@@ -1642,7 +1851,16 @@ mod tests {
         let a = run_directional_autonomy_and_ego_audit();
         assert_eq!(a.ego_profiles.len(), 8);
         assert_eq!(a.distinct_ego_profiles_count, 8);
+        assert_eq!(a.sum_four_distinct_profiles_count, 4);
         assert_eq!(a.ownership_agency_corners_covered, 4);
+        assert_eq!(a.ego_profiles[0].factor_sum, 5);
+        assert_eq!(a.ego_profiles[1].factor_sum, 4);
+        assert_eq!(a.ego_profiles[2].factor_sum, 4);
+        assert_eq!(a.ego_profiles[3].factor_sum, 4);
+        assert_eq!(a.ego_profiles[4].factor_sum, 4);
+        assert_eq!(a.ego_profiles[5].factor_sum, 3);
+        assert_eq!(a.ego_profiles[6].factor_sum, 3);
+        assert_eq!(a.ego_profiles[7].factor_sum, 0);
         assert!(a.narrative_quieting_preserves_perspective_and_retention);
         assert!(a.overlapping_team_laminarity_obstructed);
     }

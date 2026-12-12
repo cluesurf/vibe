@@ -360,9 +360,12 @@ pub struct PhaseTripletAudit {
 #[derive(Clone, Debug, Serialize)]
 pub struct IntegrationContentAudit {
     pub hilbert_dim: usize,
+    pub all_branches_zero_charge: bool,
     pub overlap_abs: f64,
     pub purity_plus: f64,
     pub purity_minus: f64,
+    pub s_total_plus: f64,
+    pub s_total_minus: f64,
     pub z1_z3_plus: f64,
     pub z1_z3_minus: f64,
     pub single_slot_marginals_identical: bool,
@@ -427,11 +430,17 @@ fn von_neumann_entropy_bits(rho_x: &DMatrix<f64>) -> f64 {
     let eig = SymmetricEigen::new(rho_x.clone());
     let mut s = 0.0f64;
     for &lam in eig.eigenvalues.iter() {
+        assert!(
+            lam <= 1.0 + 1e-11,
+            "density matrix eigenvalue exceeded 1.0: {}",
+            lam
+        );
         if lam > 1e-12 {
-            s -= lam * lam.log2();
+            let p = lam.min(1.0);
+            s -= p * p.log2();
         }
     }
-    s
+    s.max(0.0)
 }
 
 fn run_phase_triplet_audit() -> PhaseTripletAudit {
@@ -506,18 +515,30 @@ fn run_phase_triplet_audit() -> PhaseTripletAudit {
 
 pub fn run_integration_content_audit() -> IntegrationContentAudit {
     const DIM: usize = 256;
+    // Local 4-state dipole basis: 0=(+, role 0), 1=(-, role 0), 2=(+, role 1), 3=(-, role 1).
+    let tone_sign = |s: usize| -> f64 { if s % 2 == 0 { 1.0 } else { -1.0 } };
+
     let psi_plus_cfgs: [[usize; 4]; 4] = [
-        [0, 1, 0, 1],
-        [1, 0, 1, 0],
-        [2, 3, 2, 3],
-        [3, 2, 3, 2],
-    ];
-    let psi_minus_cfgs: [[usize; 4]; 4] = [
         [0, 1, 2, 3],
         [1, 0, 3, 2],
         [2, 3, 0, 1],
         [3, 2, 1, 0],
     ];
+    let psi_minus_cfgs: [[usize; 4]; 4] = [
+        [0, 1, 3, 2],
+        [1, 0, 2, 3],
+        [2, 3, 1, 0],
+        [3, 2, 0, 1],
+    ];
+
+    let mut all_branches_zero_charge = true;
+    for cfg in psi_plus_cfgs.iter().chain(psi_minus_cfgs.iter()) {
+        let q: f64 = cfg.iter().map(|&s| tone_sign(s)).sum();
+        assert!(q.abs() < 1e-14, "every dipole branch must satisfy Q = 0");
+        if q.abs() >= 1e-14 {
+            all_branches_zero_charge = false;
+        }
+    }
 
     let mut psi_plus = vec![0.0f64; DIM];
     let mut psi_minus = vec![0.0f64; DIM];
@@ -557,13 +578,13 @@ pub fn run_integration_content_audit() -> IntegrationContentAudit {
     let purity_plus = (&rho_plus * &rho_plus).trace();
     let purity_minus = (&rho_minus * &rho_minus).trace();
 
-    // Exact <Z_1 Z_3> expectation values (tone sign: 0,1 -> -1; 2,3 -> +1)
+    // Exact 1-indexed <Z_1 Z_3> expectation values (0-indexed slots 0 and 2)
     let mut z1_z3_plus = 0.0f64;
     let mut z1_z3_minus = 0.0f64;
     for idx in 0..DIM {
         let cfg = index_to_cfg_4(idx);
-        let z1 = if cfg[1] < 2 { -1.0 } else { 1.0 };
-        let z3 = if cfg[3] < 2 { -1.0 } else { 1.0 };
+        let z1 = tone_sign(cfg[0]);
+        let z3 = tone_sign(cfg[2]);
         z1_z3_plus += rho_plus[(idx, idx)] * z1 * z3;
         z1_z3_minus += rho_minus[(idx, idx)] * z1 * z3;
     }
@@ -595,8 +616,11 @@ pub fn run_integration_content_audit() -> IntegrationContentAudit {
         s_minus_map.insert(mask, von_neumann_entropy_bits(&rm));
     }
 
-    let e_ext_plus = (1.0 - purity_plus).abs();
-    let e_ext_minus = (1.0 - purity_minus).abs();
+    // True total von Neumann entropies S(rho) and exterior coupling E_ext = 2 * S(rho)
+    let s_total_plus = von_neumann_entropy_bits(&rho_plus);
+    let s_total_minus = von_neumann_entropy_bits(&rho_minus);
+    let e_ext_plus = 2.0 * s_total_plus;
+    let e_ext_minus = 2.0 * s_total_minus;
 
     let mut cuts = Vec::with_capacity(14);
     let mut max_entropy_err_from_two = 0.0f64;
@@ -607,8 +631,8 @@ pub fn run_integration_content_audit() -> IntegrationContentAudit {
         let comp = 15u8 ^ mask;
         let sp = s_plus_map[&mask];
         let sm = s_minus_map[&mask];
-        let ip = sp + s_plus_map[&comp] - e_ext_plus;
-        let im = sm + s_minus_map[&comp] - e_ext_minus;
+        let ip = sp + s_plus_map[&comp] - s_total_plus;
+        let im = sm + s_minus_map[&comp] - s_total_minus;
         max_entropy_err_from_two = max_entropy_err_from_two
             .max((sp - 2.0).abs())
             .max((sm - 2.0).abs());
@@ -633,24 +657,30 @@ pub fn run_integration_content_audit() -> IntegrationContentAudit {
 
     let phase_triplet = run_phase_triplet_audit();
 
-    let passed = overlap_abs < 1e-14
+    let passed = all_branches_zero_charge
+        && overlap_abs < 1e-14
         && (purity_plus - 1.0).abs() < 1e-14
         && (purity_minus - 1.0).abs() < 1e-14
+        && s_total_plus < 1e-12
+        && s_total_minus < 1e-12
         && (z1_z3_plus - 1.0).abs() < 1e-14
         && (z1_z3_minus + 1.0).abs() < 1e-14
         && single_slot_marginals_identical
         && max_entropy_err_from_two < 1e-12
         && (b_int_plus - 4.0).abs() < 1e-12
         && (b_int_minus - 4.0).abs() < 1e-12
-        && e_ext_plus < 1e-14
-        && e_ext_minus < 1e-14
+        && e_ext_plus < 1e-12
+        && e_ext_minus < 1e-12
         && phase_triplet.passed;
 
     IntegrationContentAudit {
         hilbert_dim: DIM,
+        all_branches_zero_charge,
         overlap_abs,
         purity_plus,
         purity_minus,
+        s_total_plus,
+        s_total_minus,
         z1_z3_plus,
         z1_z3_minus,
         single_slot_marginals_identical,
@@ -717,12 +747,39 @@ pub struct BeatTracePoint {
 }
 
 #[derive(Clone, Debug, Serialize)]
+pub struct BeatSensitivityRecord {
+    pub theta_context_rad: f64,
+    pub alpha_parity_rad: f64,
+    pub beat0_readout_structured: f64,
+    pub beat0_readout_scrambled: f64,
+    pub t_survive_24slot_feature: usize,
+    pub t_survive_24slot_valence: usize,
+    pub t_survive_scrambled: usize,
+    pub mean_f_readout_structured: f64,
+    pub mean_f_readout_scrambled: f64,
+    pub feature_outlives_valence: bool,
+    pub structured_beats_scrambled: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+pub struct ScrambledPermutationRecord {
+    pub label: String,
+    pub stride: usize,
+    pub offset: usize,
+    pub beat0_readout: f64,
+    pub t_survive: usize,
+    pub mean_f_readout: f64,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct BeatPersistenceAudit {
     pub lattice_k: usize,
     pub lattice_sites: usize,
     pub total_beats: usize,
     pub theta_context_rad: f64,
     pub alpha_parity_rad: f64,
+    pub beat0_readout_structured: f64,
+    pub beat0_readout_scrambled: f64,
     pub max_unitarity_norm_err: f64,
     pub t_survive_4slot_feature: usize,
     pub t_survive_24slot_feature: usize,
@@ -735,6 +792,8 @@ pub struct BeatPersistenceAudit {
     pub feature_outlives_valence: bool,
     pub structured_beats_scrambled: bool,
     pub rotated_frame_covariant: bool,
+    pub parameter_sensitivity_sweep: Vec<BeatSensitivityRecord>,
+    pub scrambled_permutation_sweep: Vec<ScrambledPermutationRecord>,
     pub trace_sample: Vec<BeatTracePoint>,
     pub passed: bool,
 }
@@ -814,6 +873,99 @@ fn step_reversible_d4_beat(
     state.copy_from_slice(&next_state);
 }
 
+fn build_scrambled_motifs(stride: usize, offset: usize) -> [[usize; 4]; NUM_MOTIFS] {
+    let mut out = [[0usize; 4]; NUM_MOTIFS];
+    let mut seen = BTreeSet::new();
+    for m in 0..NUM_MOTIFS {
+        for s in 0..4 {
+            let flat = m * 4 + s;
+            let p = (stride * flat + offset) % NUM_PORTS;
+            assert!(seen.insert(p), "scrambled grouping must be a bijection on 24 ports");
+            out[m][s] = p;
+        }
+    }
+    assert_eq!(seen.len(), NUM_PORTS);
+    out
+}
+
+fn run_sensitivity_pair(
+    init_origin: &[Complex64; NUM_PORTS],
+    n_sites: usize,
+    total_beats: usize,
+    neighbors: &[[usize; NUM_PORTS]],
+    antipodes: &[usize; NUM_PORTS],
+    motifs: &[[usize; 4]; NUM_MOTIFS],
+    scrambled_motifs: &[[usize; 4]; NUM_MOTIFS],
+    target_f: &[f64; NUM_MOTIFS],
+    target_v: &[f64; NUM_MOTIFS],
+    theta_ctx: f64,
+    alpha_parity: f64,
+) -> BeatSensitivityRecord {
+    let mut state = vec![[Complex64::new(0.0, 0.0); NUM_PORTS]; n_sites];
+    state[0] = *init_origin;
+
+    let mut beat0_readout_structured = 0.0f64;
+    let mut beat0_readout_scrambled = 0.0f64;
+    let mut t_survive_24slot_feature = 0usize;
+    let mut t_survive_24slot_valence = 0usize;
+    let mut t_survive_scrambled = 0usize;
+    let mut alive_24f = true;
+    let mut alive_24v = true;
+    let mut alive_scr = true;
+    let mut sum_f_struct = 0.0f64;
+    let mut sum_f_scr = 0.0f64;
+
+    for beat in 0..=total_beats {
+        let (_, f24, v24) = read_motif_fidelities(&state[0], motifs, target_f, target_v);
+        let (_, f_scr, _) = read_motif_fidelities(&state[0], scrambled_motifs, target_f, target_v);
+
+        if beat == 0 {
+            beat0_readout_structured = f24;
+            beat0_readout_scrambled = f_scr;
+        }
+        if alive_24f && f24 >= 0.5 {
+            t_survive_24slot_feature = beat;
+        } else {
+            alive_24f = false;
+        }
+        if alive_24v && v24 >= 0.5 {
+            t_survive_24slot_valence = beat;
+        } else {
+            alive_24v = false;
+        }
+        if alive_scr && f_scr >= 0.5 {
+            t_survive_scrambled = beat;
+        } else {
+            alive_scr = false;
+        }
+        sum_f_struct += f24;
+        sum_f_scr += f_scr;
+
+        if beat < total_beats {
+            step_reversible_d4_beat(&mut state, neighbors, antipodes, theta_ctx, alpha_parity);
+        }
+    }
+
+    let mean_f_readout_structured = sum_f_struct / ((total_beats + 1) as f64);
+    let mean_f_readout_scrambled = sum_f_scr / ((total_beats + 1) as f64);
+    let feature_outlives_valence = t_survive_24slot_feature > t_survive_24slot_valence;
+    let structured_beats_scrambled = mean_f_readout_structured > mean_f_readout_scrambled + 0.3;
+
+    BeatSensitivityRecord {
+        theta_context_rad: theta_ctx,
+        alpha_parity_rad: alpha_parity,
+        beat0_readout_structured,
+        beat0_readout_scrambled,
+        t_survive_24slot_feature,
+        t_survive_24slot_valence,
+        t_survive_scrambled,
+        mean_f_readout_structured,
+        mean_f_readout_scrambled,
+        feature_outlives_valence,
+        structured_beats_scrambled,
+    }
+}
+
 pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
     let roots = d4_roots_24();
     let motifs = build_motif_indices(&roots);
@@ -858,15 +1010,20 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
         state_struct[0][motifs[m][2]] = Complex64::new(b, 0.0);
         state_struct[0][motifs[m][3]] = Complex64::new(-b, 0.0);
     }
+    let init_origin = state_struct[0];
 
-    // Deterministic scrambled grouping of 24 ports (bijection p -> (7*p + 5) % 24)
-    let mut scrambled_motifs = [[0usize; 4]; NUM_MOTIFS];
-    for m in 0..NUM_MOTIFS {
-        for s in 0..4 {
-            let flat = m * 4 + s;
-            scrambled_motifs[m][s] = (7 * flat + 5) % NUM_PORTS;
-        }
-    }
+    // Three deterministic scrambled port bijections p -> (stride * flat + offset) % 24
+    let scrambled_specs: [(&str, usize, usize); 3] = [
+        ("perm_7x_plus_5", 7, 5),
+        ("perm_5x_plus_3", 5, 3),
+        ("perm_11x_plus_1", 11, 1),
+    ];
+    let scrambled_sets: [[[usize; 4]; NUM_MOTIFS]; 3] = [
+        build_scrambled_motifs(scrambled_specs[0].1, scrambled_specs[0].2),
+        build_scrambled_motifs(scrambled_specs[1].1, scrambled_specs[1].2),
+        build_scrambled_motifs(scrambled_specs[2].1, scrambled_specs[2].2),
+    ];
+    let scrambled_motifs = scrambled_sets[0];
 
     // Exact 2T Hurwitz half-integer rotation q = (1 + i + j + k) / 2 inducing exact port permutation
     let q_rot = Quat::new(0.5, 0.5, 0.5, 0.5);
@@ -894,6 +1051,8 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
         .map(|z| z.norm_sqr())
         .sum();
 
+    let mut beat0_readout_structured = 0.0f64;
+    let mut beat0_readout_scrambled = 0.0f64;
     let mut max_unitarity_norm_err = 0.0f64;
     let mut max_rotated_covariant_diff = 0.0f64;
     let mut t_survive_4slot_feature = 0usize;
@@ -908,6 +1067,12 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
     let mut alive_rot = true;
     let mut sum_f_struct = 0.0f64;
     let mut sum_f_scr = 0.0f64;
+
+    let mut scr_beat0 = [0.0f64; 3];
+    let mut scr_alive = [true; 3];
+    let mut scr_t_survive = [0usize; 3];
+    let mut scr_sum_f = [0.0f64; 3];
+
     let mut trace_sample = Vec::new();
     let sample_stride = if is_smoke { 3 } else { 8 };
 
@@ -928,6 +1093,25 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
             read_motif_fidelities(&state_struct[0], &scrambled_motifs, &target_f, &target_v);
         let (_, f_rot, _) =
             read_motif_fidelities(&state_rot[0], &rotated_motifs, &target_f, &target_v);
+
+        if beat == 0 {
+            beat0_readout_structured = f24;
+            beat0_readout_scrambled = f_scr;
+        }
+
+        for idx in 0..3 {
+            let (_, fs, _) =
+                read_motif_fidelities(&state_struct[0], &scrambled_sets[idx], &target_f, &target_v);
+            if beat == 0 {
+                scr_beat0[idx] = fs;
+            }
+            if scr_alive[idx] && fs >= 0.5 {
+                scr_t_survive[idx] = beat;
+            } else {
+                scr_alive[idx] = false;
+            }
+            scr_sum_f[idx] += fs;
+        }
 
         let rot_diff = (f_rot - f24).abs();
         if rot_diff > max_rotated_covariant_diff {
@@ -1000,10 +1184,72 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
     let rotated_frame_covariant = max_rotated_covariant_diff < 1e-12
         && t_survive_rotated_covariant == t_survive_24slot_feature;
 
+    let scrambled_permutation_sweep: Vec<ScrambledPermutationRecord> = (0..3)
+        .map(|idx| ScrambledPermutationRecord {
+            label: scrambled_specs[idx].0.to_string(),
+            stride: scrambled_specs[idx].1,
+            offset: scrambled_specs[idx].2,
+            beat0_readout: scr_beat0[idx],
+            t_survive: scr_t_survive[idx],
+            mean_f_readout: scr_sum_f[idx] / ((total_beats + 1) as f64),
+        })
+        .collect();
+
+    // Multi-parameter sensitivity sweep across 3 (theta_ctx, alpha_parity) pairs
+    let sweep_low = run_sensitivity_pair(
+        &init_origin,
+        n_sites,
+        total_beats,
+        &neighbors,
+        &antipodes,
+        &motifs,
+        &scrambled_motifs,
+        &target_f,
+        &target_v,
+        0.10,
+        0.20,
+    );
+    let sweep_mid = BeatSensitivityRecord {
+        theta_context_rad: theta_ctx,
+        alpha_parity_rad: alpha_parity,
+        beat0_readout_structured,
+        beat0_readout_scrambled,
+        t_survive_24slot_feature,
+        t_survive_24slot_valence,
+        t_survive_scrambled,
+        mean_f_readout_structured,
+        mean_f_readout_scrambled,
+        feature_outlives_valence,
+        structured_beats_scrambled,
+    };
+    let sweep_high = run_sensitivity_pair(
+        &init_origin,
+        n_sites,
+        total_beats,
+        &neighbors,
+        &antipodes,
+        &motifs,
+        &scrambled_motifs,
+        &target_f,
+        &target_v,
+        0.18,
+        0.28,
+    );
+    let parameter_sensitivity_sweep = vec![sweep_low, sweep_mid, sweep_high];
+
+    let all_sweeps_pass = parameter_sensitivity_sweep
+        .iter()
+        .all(|r| r.feature_outlives_valence && r.structured_beats_scrambled);
+    let all_scrambled_beaten = scrambled_permutation_sweep
+        .iter()
+        .all(|r| mean_f_readout_structured > r.mean_f_readout + 0.3 && r.t_survive == 0);
+
     let passed = max_unitarity_norm_err < 1e-11
         && feature_outlives_valence
         && structured_beats_scrambled
-        && rotated_frame_covariant;
+        && rotated_frame_covariant
+        && all_sweeps_pass
+        && all_scrambled_beaten;
 
     BeatPersistenceAudit {
         lattice_k: k_lat,
@@ -1011,6 +1257,8 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
         total_beats,
         theta_context_rad: theta_ctx,
         alpha_parity_rad: alpha_parity,
+        beat0_readout_structured,
+        beat0_readout_scrambled,
         max_unitarity_norm_err,
         t_survive_4slot_feature,
         t_survive_24slot_feature,
@@ -1023,6 +1271,8 @@ pub fn run_beat_persistence_audit(is_smoke: bool) -> BeatPersistenceAudit {
         feature_outlives_valence,
         structured_beats_scrambled,
         rotated_frame_covariant,
+        parameter_sensitivity_sweep,
+        scrambled_permutation_sweep,
         trace_sample,
         passed,
     }
@@ -1467,16 +1717,19 @@ mod tests {
     fn test_integration_14_cuts_equal_content_distinct() {
         let res = run_integration_content_audit();
         assert!(res.passed);
+        assert!(res.all_branches_zero_charge);
         assert_eq!(res.cut_count, 14);
         assert!(res.overlap_abs < 1e-14);
+        assert!(res.s_total_plus < 1e-12);
+        assert!(res.s_total_minus < 1e-12);
         assert!((res.z1_z3_plus - 1.0).abs() < 1e-14);
         assert!((res.z1_z3_minus + 1.0).abs() < 1e-14);
         assert!(res.single_slot_marginals_identical);
         assert!(res.max_entropy_err_from_two < 1e-12);
         assert!((res.b_int_plus - 4.0).abs() < 1e-12);
         assert!((res.b_int_minus - 4.0).abs() < 1e-12);
-        assert!(res.e_ext_plus < 1e-14);
-        assert!(res.e_ext_minus < 1e-14);
+        assert!(res.e_ext_plus < 1e-12);
+        assert!(res.e_ext_minus < 1e-12);
     }
 
     #[test]
@@ -1497,6 +1750,10 @@ mod tests {
         assert_eq!(res.lattice_k, 4);
         assert_eq!(res.lattice_sites, 256);
         assert_eq!(res.total_beats, 24);
+        assert!((res.beat0_readout_structured - 1.0).abs() < 1e-14);
+        assert!(res.beat0_readout_scrambled < 0.5);
+        assert_eq!(res.parameter_sensitivity_sweep.len(), 3);
+        assert_eq!(res.scrambled_permutation_sweep.len(), 3);
         assert!(res.max_unitarity_norm_err < 1e-11);
         assert!(res.feature_outlives_valence);
         assert!(res.structured_beats_scrambled);

@@ -288,7 +288,7 @@ Modes:
                  oracle cross-checks (check:oracles).
   --mode=rust    Build, unit-test, and run release smoke checks on the curated
                  pure-Rust scientific workspace (base + flagship engines)
-                 and registered Rust crates (207 physics crates,
+                 and registered Rust crates (229 physics crates,
                  task/free-will-architectures-rust, and code/kernel/crate), or
                  one crate via --crate=<name>.
   --mode=full    Run every structural, privacy, DAG, paper-DAG, Lean, mutant,
@@ -578,7 +578,21 @@ run_single_rust_crate() {
   fi
 
   local main_rs="${crate_dir}/src/main.rs"
-  if [ -f "${main_rs}" ] && grep -q -- '--mode' "${main_rs}"; then
+  local lib_rs="${crate_dir}/src/lib.rs"
+  local has_mode=0
+  local has_smoke=0
+  local src_file
+  for src_file in "${main_rs}" "${lib_rs}"; do
+    if [ -f "${src_file}" ]; then
+      if grep -qE -- '--mode|RunArgs::parse' "${src_file}"; then
+        has_mode=1
+      elif grep -q -- '--smoke' "${src_file}"; then
+        has_smoke=1
+      fi
+    fi
+  done
+
+  if [ "${has_mode}" -eq 1 ]; then
     local rust_out_dir="${OUT_DIR}/rust"
     mkdir -p "${rust_out_dir}"
     local out_json="${rust_out_dir}/${crate_name}-smoke.json"
@@ -592,7 +606,7 @@ run_single_rust_crate() {
       python3 -m json.tool "${out_json}" >/dev/null
     fi
     echo "  -> verified smoke JSON (${out_json})"
-  elif [ -f "${main_rs}" ] && grep -q -- '--smoke' "${main_rs}"; then
+  elif [ "${has_smoke}" -eq 1 ]; then
     local rust_out_dir="${OUT_DIR}/rust"
     mkdir -p "${rust_out_dir}"
     local out_json="${rust_out_dir}/${crate_name}-smoke.json"

@@ -562,6 +562,14 @@ structure EgoProfile where
   retention : Bool
   deriving DecidableEq
 
+/-- Additive scalar count of active factors in an `EgoProfile` (`0..5`). -/
+def egoFactorSum (p : EgoProfile) : ℕ :=
+  (if p.ownership then 1 else 0) +
+  (if p.agency then 1 else 0) +
+  (if p.perspective then 1 else 0) +
+  (if p.narrative then 1 else 0) +
+  (if p.retention then 1 else 0)
+
 /-- Baseline waking self-model profile with all five factors active. -/
 def egoNormal : EgoProfile := ⟨true, true, true, true, true⟩
 
@@ -650,8 +658,10 @@ private theorem overlapping_groups_not_laminar :
     1. Ownership and agency are mutually independent across explicit empirical profiles (all 4
        combinations realized), narrative identity can drop to `false` while perspective and
        retention remain `true` (`egoMeditativeQuieting`), durable retention can drop to `false`
-       while perspective remains `true` (`egoAmnesiaHM`), and no single scalar boolean projection
-       can distinguish the 5 pairwise-distinct profiles.
+       while perspective remains `true` (`egoAmnesiaHM`), four pairwise-distinct profiles share
+       identical additive factor sum `egoFactorSum = 4` (with `egoAnarchicHand` at `3`), proving
+       no additive scalar sum separates them, and no single boolean projection distinguishes the 5
+       pairwise-distinct profiles.
     2. Two overlapping non-nested groups `groupTeamA = {0, 1}` and `groupTeamB = {1, 2}` sharing
        member `1` with distinct exclusive members `0` and `2` cannot simultaneously belong to any
        laminar family of autonomous boundaries in the same factorization. -/
@@ -665,6 +675,17 @@ theorem thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction :
       egoMeditativeQuieting.retention = true ∧
       egoAmnesiaHM.retention = false ∧
       egoAmnesiaHM.perspective = true) ∧
+    (egoFactorSum egoMeditativeQuieting = 4 ∧
+      egoFactorSum egoRubberHand = 4 ∧
+      egoFactorSum egoIncongruentControl = 4 ∧
+      egoFactorSum egoAmnesiaHM = 4 ∧
+      egoFactorSum egoAnarchicHand = 3 ∧
+      egoMeditativeQuieting ≠ egoRubberHand ∧
+      egoMeditativeQuieting ≠ egoIncongruentControl ∧
+      egoMeditativeQuieting ≠ egoAmnesiaHM ∧
+      egoRubberHand ≠ egoIncongruentControl ∧
+      egoRubberHand ≠ egoAmnesiaHM ∧
+      egoIncongruentControl ≠ egoAmnesiaHM) ∧
     ((∀ i j : Fin 5, fiveEgoProfiles i = fiveEgoProfiles j → i = j) ∧
       ∀ f : EgoProfile → Bool,
         ∃ i j : Fin 5, i ≠ j ∧ f (fiveEgoProfiles i) = f (fiveEgoProfiles j)) ∧
@@ -675,6 +696,7 @@ theorem thm_nsha_dissociable_ego_factors_and_nonoverlapping_team_obstruction :
         ¬ (groupTeamA ∈ F ∧ groupTeamB ∈ F)) :=
   ⟨ownership_agency_four_corners,
    ⟨rfl, rfl, rfl, rfl, rfl⟩,
+   by decide,
    ⟨fiveEgoProfiles_injective, no_scalar_bool_separates_five_ego⟩,
    ⟨by decide, overlapping_groups_not_laminar⟩⟩
 
@@ -821,10 +843,12 @@ def modelFunctionalSingleOrZero : NestedAgencyModel where
   subjectPolicy := SubjectOntologyPolicy.functionalSingleOrZeroSubject
 
 /-- Theorem 7 (Passive Dyadic Nesting Control and Structural-to-Phenomenal Scope Boundary):
-    1. Passive Dyadic Geometric Nesting Control: for every `r ∈ (0, 1)` and every series index
-       `n ≥ 1`, `c_n(r / 2) ≤ c_n(r) / 4`, so `2 * c_n(r / 2) ≤ c_n(r) / 2 < c_n(r)` strictly at
-       every order and every finite depth; arbitrarily deep positive autonomy margins therefore
-       arise in passive diagonal classical chains with zero agency or perception.
+    1. Passive Dyadic Geometric Nesting Control: on the Maclaurin convergence domain `0 < r < 1`
+       of the binary symmetric mutual-information series `C(r) = (1 / ln 2) ∑_{n ≥ 1} c_n(r)`
+       (evaluated at `r = 2^{-h} ∈ (0, 1)` for every dyadic scale `h ≥ 1`), every series index
+       `n ≥ 1` satisfies `c_n(r / 2) ≤ c_n(r) / 4`, hence `2 * c_n(r / 2) ≤ c_n(r) / 2 < c_n(r)`
+       strictly at every order; arbitrarily deep positive autonomy margins therefore arise in
+       passive diagonal classical chains with zero agency or perception.
     2. Structural-to-Phenomenal Scope Boundary (`QualiaIndependence`): `modelExperientialManySubjects`
        and `modelFunctionalSingleOrZero` agree identically on every structural count, routing weight,
        synergistic relation, carrier-replacement map, and ego-dissociation table while differing on

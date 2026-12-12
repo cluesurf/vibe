@@ -61,7 +61,7 @@
       "max_decoherence_linear_err": 2.7755575615628914e-17,
       "max_within_triad_overlap_err": 4.440892098500626e-16,
       "mixer_unitarity_err": 3.2456341295873895e-16,
-      "negative_tone_pair_contrast_diff": 0.0,
+      "negative_tone_pair_contrast_diff": 2.7755575615628914e-16,
       "passed": true,
       "readouts": [
         {
@@ -114,7 +114,7 @@
           "prob_c": 0.21509135861378753
         }
       ],
-      "role_match_324_trials_detect_prob": 0.9501657441176834,
+      "role_match_324_trials_detect_prob": 0.9501657441176831,
       "role_match_transverse_prob": 0.009213627379930664,
       "role_mismatch_transverse_prob": 0.0
     },
@@ -804,5 +804,5 @@
       "passed": true
     }
   },
-  "sha256_hex": "4f092184a352b348d2af87016231753cdfd1c518825444b6f5172f976d94be6b"
+  "sha256_hex": "3cee71669b99ddd147d2bc33b002761dea413ff1d46cf573dc5a3499c590d7bc"
 }

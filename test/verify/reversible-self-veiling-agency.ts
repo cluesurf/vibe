@@ -2,6 +2,7 @@
 // Fail-closed verifier for Architecture VI: Reversible Epistemic Partitioning
 // Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -32,11 +33,35 @@ interface D4PartitionAudit {
   delta_norm_sq: number
   delta_sum: number
   delta_d4_momentum: [number, number, number, number]
+  local_epoch_bijective: boolean
+  local_epoch_delta_norm_sq: number
   reunion_exact: boolean
   cyclotomic_involution_exact: boolean
   cyclotomic_norm_exact: boolean
+  cyclotomic_local_epoch_bijective: boolean
+  cyclotomic_local_epoch_norm_exact: boolean
   cyclotomic_reunion_exact: boolean
   erased_bits: number
+}
+
+interface CausalPointSummary {
+  veil_m: number
+  veil_h: number
+  baseline_live_entropy_bits: number
+  baseline_sealed_entropy_bits: number
+  pre_decision_entropy_diff: number
+  baseline_action_match_fraction: number
+  live_flips_bold: number
+  live_flips_cautious: number
+  live_interventional_flex_bold: number
+  live_interventional_flex_cautious: number
+  live_interventional_flex: number
+  sealed_flips_bold: number
+  sealed_flips_cautious: number
+  sealed_interventional_flex_bold: number
+  sealed_interventional_flex_cautious: number
+  sealed_interventional_flex: number
+  separation_verified: boolean
 }
 
 interface VeilPointSummary {
@@ -88,9 +113,13 @@ interface ReversibleSelfVeilingReport {
     max_delta_norm_sq: number
     max_delta_sum: number
     all_d4_momentum_conserved: boolean
+    all_local_epochs_bijective: boolean
+    max_local_epoch_delta_norm_sq: number
     all_reunions_exact: boolean
     all_cyclotomic_involutions_exact: boolean
     all_cyclotomic_norms_conserved: boolean
+    all_cyclotomic_local_epochs_bijective: boolean
+    all_cyclotomic_local_epoch_norms_conserved: boolean
     all_cyclotomic_reunions_exact: boolean
     erased_bits: number
     partitions: D4PartitionAudit[]
@@ -140,11 +169,14 @@ interface ReversibleSelfVeilingReport {
     sealed_interventional_flex_cautious: number
     sealed_interventional_flex: number
     separation_verified: boolean
+    all_sweep_points_separated: boolean
+    multi_point_sweep: CausalPointSummary[]
   }
   evolution_sweep: {
     grid_size: number
     pure_outcome: EvolutionRegimeResult
     discovery_cost_regime: EvolutionRegimeResult
+    parameter_sweep: EvolutionRegimeResult[]
   }
   latency_veil_audit: {
     v_lr_cells_per_beat: number
@@ -314,12 +346,19 @@ function regD4MomentumTs(
   return mom
 }
 
-function localEpochTs(s: VeilRegTs, opts?: { corruptBasket?: boolean }): VeilRegTs {
+function localEpochTs(
+  s: VeilRegTs,
+  opts?: { corruptBasket?: boolean; singularLocalEpoch?: boolean },
+): VeilRegTs {
   const nextActive = new Array<number>(24)
   const nextBasket = s.basket.slice()
   let livedDelta = 0
   for (let i = 0; i < 24; i += 1) {
-    nextActive[i] = s.active[i]! + s.active[(i + 1) % 24]! + 1
+    if (opts?.singularLocalEpoch) {
+      nextActive[i] = s.active[i]! + s.active[(i + 1) % 24]! + 1
+    } else {
+      nextActive[i] = s.active[(i + 1) % 24]!
+    }
     livedDelta += s.active[i]!
   }
   if (opts?.corruptBasket) {
@@ -328,10 +367,22 @@ function localEpochTs(s: VeilRegTs, opts?: { corruptBasket?: boolean }): VeilReg
   return { active: nextActive, basket: nextBasket, record: s.record + livedDelta }
 }
 
+function localEpochInvTs(s: VeilRegTs): VeilRegTs {
+  const prevActive = new Array<number>(24)
+  let livedDelta = 0
+  for (let i = 0; i < 24; i += 1) {
+    const v = s.active[(i + 23) % 24]!
+    prevActive[i] = v
+    livedDelta += v
+  }
+  return { active: prevActive, basket: s.basket.slice(), record: s.record - livedDelta }
+}
+
 function auditD4SwapTs(opts?: {
   eraseMasked?: boolean
   flipSign?: boolean
   corruptBasket?: boolean
+  singularLocalEpoch?: boolean
 }) {
   const roots = buildD4Roots24()
   const allNorm2 = roots.every((r) => r[0] * r[0] + r[1] * r[1] + r[2] * r[2] + r[3] * r[3] === 2)
@@ -352,6 +403,8 @@ function auditD4SwapTs(opts?: {
   let maxDeltaNorm = 0
   let maxDeltaSum = 0
   let allMomentum = true
+  let allLocalEpochsBijective = true
+  let maxLocalEpochDeltaNorm = 0
   let allReunions = true
 
   for (let activeK = 0; activeK <= 24; activeK += 1) {
@@ -378,6 +431,15 @@ function auditD4SwapTs(opts?: {
     }
 
     const epoch = localEpochTs(veiled, opts)
+    const invEpoch = localEpochInvTs(epoch)
+    const bijOk =
+      invEpoch.record === veiled.record &&
+      invEpoch.active.every((v, i) => v === veiled.active[i]) &&
+      invEpoch.basket.every((v, i) => v === veiled.basket[i])
+    allLocalEpochsBijective &&= bijOk
+    const dLocalNorm = Math.abs(regNormSqTs(epoch) - regNormSqTs(veiled))
+    maxLocalEpochDeltaNorm = Math.max(maxLocalEpochDeltaNorm, dLocalNorm)
+
     const reunited = swapRegisterTs(epoch, mask, opts)
     let reunionOk = true
     for (let i = 0; i < 24; i += 1) {
@@ -398,6 +460,8 @@ function auditD4SwapTs(opts?: {
     maxDeltaNorm,
     maxDeltaSum,
     allMomentum,
+    allLocalEpochsBijective,
+    maxLocalEpochDeltaNorm,
     allReunions,
   }
 }
@@ -429,6 +493,7 @@ function veiledLegActionTs(
   m: number,
   h: number,
   prefC: number,
+  opts?: { concealDecisionLeg?: boolean },
 ): boolean {
   const tide = ((world >> leg) & 1) === 1
   if (leg < m) {
@@ -438,7 +503,7 @@ function veiledLegActionTs(
     }
     return prefC > 0
   }
-  if (leg === m) {
+  if (leg === m && !opts?.concealDecisionLeg) {
     if (leg < h) return tide
     return prefC > 0
   }
@@ -477,7 +542,7 @@ function exactConditionalEntropyTs(trajectories: readonly number[], m: number): 
   return hSum / numGroups
 }
 
-function runCrossingSweepTs(smoke: boolean) {
+function runCrossingSweepTs(smoke: boolean, opts?: { concealDecisionLeg?: boolean }) {
   const regimes = buildRegimesTs(smoke)
   const grid: { m: number; h: number; expectedUtility: number; entropyBits: number }[] = []
   let totalCrossings = 0
@@ -491,7 +556,7 @@ function runCrossingSweepTs(smoke: boolean) {
         for (let w = 0; w < 64; w += 1) {
           let traj = 0
           for (let leg = 0; leg < 6; leg += 1) {
-            const act = veiledLegActionTs(w, leg, m, h, 0)
+            const act = veiledLegActionTs(w, leg, m, h, 0, opts)
             if (act) traj |= 1 << leg
             const tide = ((w >> leg) & 1) === 1
             utilCentiSum += act ? (tide ? r.favCenti : r.roughCenti) : r.safeCenti
@@ -512,9 +577,14 @@ function runCrossingSweepTs(smoke: boolean) {
   return { regimesCount: regimes.length, totalCrossings, grid }
 }
 
-function runCausalTestTs(opts?: { freezePrefC?: boolean }) {
-  const m = 2
-  const h = 4
+function runCausalTestTs(opts?: {
+  veilM?: number
+  veilH?: number
+  freezePrefC?: boolean
+  leakPrefCToSealed?: boolean
+}) {
+  const m = opts?.veilM ?? 2
+  const h = opts?.veilH ?? 4
   const totalDecisions = 64 * 6
   const liveBase: number[] = new Array(64)
   const sealedBase: number[] = new Array(64)
@@ -530,17 +600,17 @@ function runCausalTestTs(opts?: { freezePrefC?: boolean }) {
       const a0 = veiledLegActionTs(w, leg, m, h, 0)
       const aBold = veiledLegActionTs(w, leg, m, h, opts?.freezePrefC ? 0 : 1)
       const aCaut = veiledLegActionTs(w, leg, m, h, opts?.freezePrefC ? 0 : -1)
+      // Sealed playback ignores c and replays a0 unless mutated by leakPrefCToSealed
+      const aSealedBold = opts?.leakPrefCToSealed ? aBold : a0
+      const aSealedCaut = opts?.leakPrefCToSealed ? aCaut : a0
       if (a0) {
         lb |= 1 << leg
         sb |= 1 << leg
       }
       if (aBold !== a0) liveBoldFlips += 1
       if (aCaut !== a0) liveCautFlips += 1
-      // Sealed playback ignores c and replays a0
-      if (a0 !== a0) {
-        sealedBoldFlips += 1
-        sealedCautFlips += 1
-      }
+      if (aSealedBold !== a0) sealedBoldFlips += 1
+      if (aSealedCaut !== a0) sealedCautFlips += 1
     }
     liveBase[w] = lb
     sealedBase[w] = sb
@@ -552,12 +622,16 @@ function runCausalTestTs(opts?: { freezePrefC?: boolean }) {
   const sealedFlex = 0.5 * (sealedBoldFlips / totalDecisions + sealedCautFlips / totalDecisions)
 
   return {
+    veilM: m,
+    veilH: h,
     liveH,
     sealedH,
     entropyDiff: Math.abs(liveH - sealedH),
     liveBoldFlips,
     liveCautFlips,
     liveFlex,
+    sealedBoldFlips,
+    sealedCautFlips,
     sealedFlex,
   }
 }
@@ -567,12 +641,17 @@ function evaluateEvolutionTs(
   lambda: number,
   computeCost: number,
   mismatchWeight: number,
+  opts?: { corruptDropMismatch?: boolean },
 ) {
+  const effectiveMismatch = opts?.corruptDropMismatch ? 0 : mismatchWeight
   const surface: number[][] = Array.from({ length: 7 }, () => new Array<number>(7).fill(0))
   for (const p of grid) {
     const dm = p.m - p.h
     surface[p.m]![p.h] =
-      p.expectedUtility + lambda * p.entropyBits - computeCost * p.m * p.h - mismatchWeight * dm * dm
+      p.expectedUtility +
+      lambda * p.entropyBits -
+      computeCost * p.m * p.h -
+      effectiveMismatch * dm * dm
   }
   let bestM = 0
   let bestH = 0
@@ -610,6 +689,81 @@ function evaluateEvolutionTs(
     pureOutcomeDominance: Math.abs(surface[6]![6]! - bestFit) < 1e-12,
     traps,
   }
+}
+
+function runLatencyVeilTs(opts?: { decisionExceedsRoundTrip?: boolean }) {
+  let allVeilsHold = true
+  let roundTripMonotone = true
+  let prevRt = 0
+  for (let dRet = 1; dRet <= 12; dRet += 1) {
+    const roundTrip = 2 * dRet
+    const tDecision = opts?.decisionExceedsRoundTrip ? roundTrip : roundTrip - 1
+    const tEpoch = 4 * dRet + 4
+    let blocksPre = true
+    for (let k = 0; k <= tDecision; k += 1) {
+      if (!(k < roundTrip)) blocksPre = false
+    }
+    const completesInEpoch = roundTrip < tEpoch
+    const holds = blocksPre && completesInEpoch
+    if (roundTrip <= prevRt) roundTripMonotone = false
+    prevRt = roundTrip
+    allVeilsHold &&= holds
+  }
+  return { allVeilsHold, roundTripMonotone }
+}
+
+function runZeroMemoryCharacterTs(opts?: { leakHiddenHistory?: boolean }) {
+  const evalPolicy = (hist: number, cue: boolean, disp: number): boolean => {
+    const base = disp === 0 ? false : disp === 1 ? cue : true
+    if (opts?.leakHiddenHistory && (hist & 1) === 1) {
+      return !base
+    }
+    return base
+  }
+  let historyFlips = 0
+  let fidelityMatches = 0
+  const totalEvals = 64 * 3 * 2
+  for (let hist = 0; hist < 64; hist += 1) {
+    for (let disp = 0; disp < 3; disp += 1) {
+      for (const cue of [false, true]) {
+        const act = evalPolicy(hist, cue, disp)
+        const refAct = evalPolicy(0, cue, disp)
+        const expected = disp === 0 ? false : disp === 1 ? cue : true
+        if (act !== refAct) historyFlips += 1
+        if (act === expected) fidelityMatches += 1
+      }
+    }
+  }
+  let pairsSeparated = 0
+  for (let d1 = 0; d1 < 3; d1 += 1) {
+    for (let d2 = d1 + 1; d2 < 3; d2 += 1) {
+      const sep = [false, true].some((cue) => evalPolicy(0, cue, d1) !== evalPolicy(0, cue, d2))
+      if (sep) pairsSeparated += 1
+    }
+  }
+  return {
+    historyFlips,
+    fidelity: fidelityMatches / totalEvals,
+    pairsSeparated,
+  }
+}
+
+function verifyArtifactSha256(rawJson: string, expectedHex: string, label: string): void {
+  const trailingRe = /,\r?\n  "sha256_hex": "[0-9a-f]{64}"(?=\r?\n\}\r?\n?$)/
+  const leadingOrMidRe = /\r?\n  "sha256_hex": "[0-9a-f]{64}",/
+  let canonical: string
+  if (trailingRe.test(rawJson)) {
+    canonical = rawJson.replace(trailingRe, '')
+  } else if (leadingOrMidRe.test(rawJson)) {
+    canonical = rawJson.replace(leadingOrMidRe, '')
+  } else {
+    throw new Error(`${label}: could not locate canonical top-level sha256_hex field`)
+  }
+  const actualHex = createHash('sha256').update(canonical, 'utf8').digest('hex')
+  assert(
+    actualHex === expectedHex,
+    `${label}: canonical SHA-256 mismatch (computed ${actualHex} != recorded ${expectedHex})`,
+  )
 }
 
 // =================================================================================================
@@ -738,8 +892,16 @@ function assertRustPayloadInvariants(payload: ReversibleSelfVeilingReport, expec
   assert(d4.max_delta_sum === 0, `${expectedMode}: max_delta_sum=${d4.max_delta_sum}`)
   assert(d4.all_involutions_exact && d4.all_reunions_exact && d4.all_d4_momentum_conserved, `${expectedMode}: integer swap invariant failed`)
   assert(
-    d4.all_cyclotomic_involutions_exact && d4.all_cyclotomic_norms_conserved && d4.all_cyclotomic_reunions_exact,
-    `${expectedMode}: cyclotomic Z[zeta_9] swap invariant failed`,
+    d4.all_local_epochs_bijective && d4.max_local_epoch_delta_norm_sq === 0,
+    `${expectedMode}: integer local epoch shift must be bijective and norm-conserving`,
+  )
+  assert(
+    d4.all_cyclotomic_involutions_exact &&
+      d4.all_cyclotomic_norms_conserved &&
+      d4.all_cyclotomic_local_epochs_bijective &&
+      d4.all_cyclotomic_local_epoch_norms_conserved &&
+      d4.all_cyclotomic_reunions_exact,
+    `${expectedMode}: cyclotomic Z[zeta_9] swap/shift invariant failed`,
   )
 
   const cs = payload.crossing_sweep
@@ -768,8 +930,11 @@ function assertRustPayloadInvariants(payload: ReversibleSelfVeilingReport, expec
   assert(ct.live_interventional_flex > 0, `${expectedMode}: live_interventional_flex must be > 0`)
   assertClose(ct.live_interventional_flex, 7 / 24, 1e-12, `${expectedMode} live flex`)
   assert(ct.sealed_interventional_flex === 0, `${expectedMode}: sealed_interventional_flex=${ct.sealed_interventional_flex}`)
+  assert(ct.all_sweep_points_separated === true, `${expectedMode}: all_sweep_points_separated must be true`)
+  assert(ct.multi_point_sweep.length === 3, `${expectedMode}: expected 3 multi_point_sweep points`)
 
   const ev = payload.evolution_sweep
+  assert(ev.parameter_sweep.length === 4, `${expectedMode}: expected 4 evolution parameter_sweep points`)
   assert(ev.pure_outcome.pure_outcome_dominance_verified === true, `${expectedMode}: pure_outcome_dominance_verified must be true`)
   assert(ev.pure_outcome.global_optimum_m === 6 && ev.pure_outcome.global_optimum_h === 6, `${expectedMode}: pure_outcome opt must be (6,6)`)
   assert(ev.discovery_cost_regime.local_peak_trap_exists === true, `${expectedMode}: local_peak_trap_exists must be true`)
@@ -887,18 +1052,22 @@ async function main(): Promise<void> {
     }
 
     assert(existsSync(smokePath), `Missing smoke artifact: ${smokePath}`)
-    const smokePayload = JSON.parse(readFileSync(smokePath, 'utf8')) as ReversibleSelfVeilingReport
+    const smokeRaw = readFileSync(smokePath, 'utf8')
+    const smokePayload = JSON.parse(smokeRaw) as ReversibleSelfVeilingReport
+    verifyArtifactSha256(smokeRaw, smokePayload.sha256_hex, 'results-smoke.json')
     assertRustPayloadInvariants(smokePayload, 'smoke')
 
     let fullSummary = 'smoke-only'
     if (!ALLOW_SMOKE || existsSync(fullPath)) {
       assert(existsSync(fullPath), `Missing full artifact: ${fullPath}`)
-      const fullPayload = JSON.parse(readFileSync(fullPath, 'utf8')) as ReversibleSelfVeilingReport
+      const fullRaw = readFileSync(fullPath, 'utf8')
+      const fullPayload = JSON.parse(fullRaw) as ReversibleSelfVeilingReport
+      verifyArtifactSha256(fullRaw, fullPayload.sha256_hex, 'results-full.json')
       assertRustPayloadInvariants(fullPayload, 'full')
       fullSummary = `full=${fullPayload.crossing_sweep.total_crossings} crossings`
     }
 
-    return `Cargo.toml curated, 0 unsafe/PRNG, smoke=${smokePayload.crossing_sweep.total_crossings} + ${fullSummary}, 0 erased bits`
+    return `Cargo.toml curated, 0 unsafe/PRNG, canonical SHA-256 verified, smoke=${smokePayload.crossing_sweep.total_crossings} + ${fullSummary}, 0 erased bits`
   })
 
   // G03: Independent TS cross-verification of D_4 swap involution, causal split, sweep & evolution
@@ -907,8 +1076,14 @@ async function main(): Promise<void> {
     assert(d4Ts.rootCount === 24 && d4Ts.allNorm2, 'TS D4 roots check failed')
     assert(d4Ts.partitionsTested === 25, 'TS expected 25 partitions')
     assert(
-      d4Ts.allInvolutions && d4Ts.maxDeltaNorm === 0 && d4Ts.maxDeltaSum === 0 && d4Ts.allMomentum && d4Ts.allReunions,
-      'TS 24-port swap involution invariants failed',
+      d4Ts.allInvolutions &&
+        d4Ts.maxDeltaNorm === 0 &&
+        d4Ts.maxDeltaSum === 0 &&
+        d4Ts.allMomentum &&
+        d4Ts.allLocalEpochsBijective &&
+        d4Ts.maxLocalEpochDeltaNorm === 0 &&
+        d4Ts.allReunions,
+      'TS 48-port bipartite swap/shift involution invariants failed',
     )
 
     const ctTs = runCausalTestTs()
@@ -920,6 +1095,14 @@ async function main(): Promise<void> {
     assert(ctTs.liveCautFlips === ctRs.live_flips_cautious, 'causal cautious flips parity')
     assertClose(ctTs.liveFlex, ctRs.live_interventional_flex, 1e-12, 'causal live flex parity')
     assert(ctTs.sealedFlex === 0 && ctRs.sealed_interventional_flex === 0, 'causal sealed flex must be 0')
+
+    // Multi-point causal sweep parity across (1,3), (2,4), (3,5)
+    for (const pt of ctRs.multi_point_sweep) {
+      const ptTs = runCausalTestTs({ veilM: pt.veil_m, veilH: pt.veil_h })
+      assertClose(ptTs.liveH, pt.baseline_live_entropy_bits, 1e-12, `causal(${pt.veil_m},${pt.veil_h}) live H`)
+      assertClose(ptTs.liveFlex, pt.live_interventional_flex, 1e-12, `causal(${pt.veil_m},${pt.veil_h}) live flex`)
+      assert(ptTs.sealedFlex === 0 && pt.sealed_interventional_flex === 0, `causal(${pt.veil_m},${pt.veil_h}) sealed flex`)
+    }
 
     const isSmoke = payload.mode === 'smoke'
     const sweepTs = runCrossingSweepTs(isSmoke)
@@ -943,7 +1126,17 @@ async function main(): Promise<void> {
     const trapCoords = discTs.traps.map((t) => `${t.m},${t.h}`).join(';')
     assert(trapCoords === '3,3;4,4;5,5', `Unexpected trap coords: ${trapCoords}`)
 
+    // Multi-parameter evolution sweep parity across all 4 regimes
+    for (const reg of payload.evolution_sweep.parameter_sweep) {
+      const regTs = evaluateEvolutionTs(sweepTs.grid, reg.lambda, reg.compute_cost, reg.mismatch_weight)
+      assert(regTs.bestM === reg.global_optimum_m && regTs.bestH === reg.global_optimum_h, `evo sweep opt coord mismatch (${reg.lambda},${reg.compute_cost},${reg.mismatch_weight})`)
+      assertClose(regTs.bestFit, reg.global_optimum_fitness, 1e-12, `evo sweep opt fitness (${reg.lambda},${reg.compute_cost},${reg.mismatch_weight})`)
+      assert(regTs.traps.length === reg.local_peak_traps.length, `evo sweep trap count mismatch (${reg.lambda},${reg.compute_cost},${reg.mismatch_weight})`)
+    }
+
     // Independent TS cross-check of latency_veil_audit (d_ret = 1..12, 18^D for D = 1..6)
+    const lvTs = runLatencyVeilTs()
+    assert(lvTs.allVeilsHold && lvTs.roundTripMonotone, 'TS latency veil check failed')
     const lvRs = payload.latency_veil_audit
     for (let d = 1; d <= 12; d += 1) {
       const w = lvRs.depth_witnesses[d - 1]!
@@ -957,7 +1150,7 @@ async function main(): Promise<void> {
       assert(b.strictly_growing === true, `branch growth false at ${depth}`)
     }
 
-    // Independent TS cross-check of openness_and_character_audit (6 regimes + 64 hidden histories)
+    // Independent TS cross-check of openness_and_character_audit (6 profiles + 64 hidden histories)
     const ocRs = payload.openness_and_character_audit
     const expectedRegimes: readonly [string, number, number, number, number][] = [
       ['primitive_low_reasoning', 5, 99, 20, 90],
@@ -974,28 +1167,12 @@ async function main(): Promise<void> {
       assert(r.name === name && r.scaled_product === prod, `openness regime ${name} product mismatch`)
       assertClose(r.openness_f, prod / 1e8, 1e-12, `openness regime ${name} F parity`)
     }
-    const evalZeroMemoryTs = (_hist: number, cue: boolean, disp: number) =>
-      disp === 0 ? false : disp === 1 ? cue : true
-    let tsHistFlips = 0
-    for (let hist = 0; hist < 64; hist += 1) {
-      for (let disp = 0; disp < 3; disp += 1) {
-        for (const cue of [false, true]) {
-          if (evalZeroMemoryTs(hist, cue, disp) !== evalZeroMemoryTs(0, cue, disp)) tsHistFlips += 1
-        }
-      }
-    }
-    let tsPairsSeparated = 0
-    for (let d1 = 0; d1 < 3; d1 += 1) {
-      for (let d2 = d1 + 1; d2 < 3; d2 += 1) {
-        const sep = [false, true].some((cue) => evalZeroMemoryTs(0, cue, d1) !== evalZeroMemoryTs(0, cue, d2))
-        if (sep) tsPairsSeparated += 1
-      }
-    }
-    assert(tsHistFlips === 0 && ocRs.history_dependence_flips === 0, 'zero-memory history flip mismatch')
-    assert(tsPairsSeparated === 3 && ocRs.distinct_disposition_pairs_separated === 3, 'disposition separation mismatch')
-    assert(ocRs.zero_memory_character_persists === true && ocRs.disposition_fidelity_fraction === 1.0, 'character persistence failed')
+    const charTs = runZeroMemoryCharacterTs()
+    assert(charTs.historyFlips === 0 && ocRs.history_dependence_flips === 0, 'zero-memory history flip mismatch')
+    assert(charTs.pairsSeparated === 3 && ocRs.distinct_disposition_pairs_separated === 3, 'disposition separation mismatch')
+    assert(charTs.fidelity === 1.0 && ocRs.zero_memory_character_persists === true && ocRs.disposition_fidelity_fraction === 1.0, 'character persistence failed')
 
-    return `25/25 D4 swap partitions exact, ${sweepTs.totalCrossings} crossings parity < 1e-12, live flex ${ctTs.liveFlex.toFixed(4)} vs sealed 0.0000, traps (${trapCoords}), 12 latency veils, 77.487x openness peak`
+    return `25/25 D4 swap+shift partitions exact, ${sweepTs.totalCrossings} crossings parity < 1e-12, 3-pt causal sweep + 4-regime evo sweep exact, 12 latency veils, 64-history memoryless policy exact`
   })
 
   // G04: Offline HTML lab hygiene and live Node vm.Script mock-DOM interaction verification
@@ -1064,7 +1241,32 @@ async function main(): Promise<void> {
     els.get('sliderLambda')?.setSliderValue('1.20')
     assert(getText('evoReadout').includes('Local peak trap'), `Expected Local peak trap at lambda=1.20: ${getText('evoReadout')}`)
 
-    return `Zero-CDN flat CSS clean; VM verified swap, live/sealed flex (3.984 vs 0.000), perturb (${perturbedScore}), zero-cost (5,6), and lambda=0/1.20`
+    // Exercise preset buttons and world cycling button
+    els.get('btnPresetDeepVeil')?.click()
+    assert(getText('labelMemory') === 'm = 0 / 6', `btnPresetDeepVeil memory mismatch: ${getText('labelMemory')}`)
+    assert(getText('labelHorizon') === 'h = 1 / 6', `btnPresetDeepVeil horizon mismatch: ${getText('labelHorizon')}`)
+    assert(getText('metricScore') === '+1.559', `btnPresetDeepVeil score mismatch: ${getText('metricScore')}`)
+    assert(getText('metricEntropy') === '3.125 bits', `btnPresetDeepVeil entropy mismatch: ${getText('metricEntropy')}`)
+
+    els.get('btnPresetZeroCost')?.click()
+    assert(getText('labelMemory') === 'm = 5 / 6', `btnPresetZeroCost memory mismatch: ${getText('labelMemory')}`)
+    assert(getText('labelHorizon') === 'h = 6 / 6', `btnPresetZeroCost horizon mismatch: ${getText('labelHorizon')}`)
+    assert(getText('metricScore') === '+3.319', `btnPresetZeroCost score mismatch: ${getText('metricScore')}`)
+    assert(getText('metricEntropy') === '0.375 bits', `btnPresetZeroCost entropy mismatch: ${getText('metricEntropy')}`)
+
+    els.get('btnPresetFull')?.click()
+    assert(getText('metricMode').includes('Reunited'), `btnPresetFull mode mismatch: ${getText('metricMode')}`)
+    assert(getText('metricScore') === '+3.319', `btnPresetFull score mismatch: ${getText('metricScore')}`)
+    assert(getText('metricEntropy') === '0.000 bits', `btnPresetFull entropy mismatch: ${getText('metricEntropy')}`)
+
+    const worldBefore = getText('badgeWorld')
+    assert(worldBefore.includes('w = 38'), `Expected initial w = 38 in badgeWorld: ${worldBefore}`)
+    els.get('btnNextWorld')?.click()
+    assert(getText('badgeWorld').includes('w = 49'), `Expected w = 49 after btnNextWorld: ${getText('badgeWorld')}`)
+    els.get('btnNextWorld')?.click()
+    assert(getText('badgeWorld').includes('w = 60'), `Expected w = 60 after second btnNextWorld: ${getText('badgeWorld')}`)
+
+    return `Zero-CDN flat CSS clean; VM verified swap, live/sealed flex (3.984 vs 0.000), perturb (${perturbedScore}), presets (Deep Veil/Zero-Cost/Full), btnNextWorld (38->49->60), and lambda=0/1.20`
   })
 
   // G05: Dossier prose hygiene, scope honesty, Rust number sync, and view/index.html link
@@ -1078,8 +1280,9 @@ async function main(): Promise<void> {
     const bannedWordRe = new RegExp('\\bco' + 're\\b', 'i')
     assert(!bannedWordRe.test(note), 'Forbidden terminology found in dossier')
     assert(note.includes('Scope and Open Boundaries'), 'Dossier missing Scope and Open Boundaries section')
+    assert(note.includes('How to Reproduce'), 'Dossier missing How to Reproduce section')
     assert(note.includes('AxiomE'), 'Dossier missing explicit AxiomE separation')
-    for (const token of ['100,352', '5.04', '3.04', '0.2917', '4.69', '0.6904125', '77.487', '34,012,224']) {
+    for (const token of ['100,352', '5.04', '3.04', '0.2917', '4.69', '0.6904125', '34,012,224']) {
       assert(note.includes(token), `Dossier missing verified Rust benchmark token: ${token}`)
     }
 
@@ -1091,7 +1294,7 @@ async function main(): Promise<void> {
       'view/index.html does not link reversible-self-veiling-lab.html',
     )
 
-    return '0 em-dashes, 0 semicolons, 0 banned words, Rust numbers synced, AxiomE boundary & view/index.html link verified'
+    return '0 em-dashes, 0 semicolons, 0 banned words, Rust numbers synced, How to Reproduce & AxiomE boundary & view/index.html link verified'
   })
 
   // G06: 10/10 live perturbed-computation mutant negative-control suite
@@ -1135,13 +1338,13 @@ async function main(): Promise<void> {
     },
     {
       id: 'M04',
-      name: 'claim_sealed_playback_has_nonzero_flex',
-      description: 'Asserting sealed pre-recorded playback responds to value perturbation c -> c_prime fails',
+      name: 'leaking_pref_c_into_sealed_playback_breaks_separation',
+      description: 'Perturbing sealed playback so it leaks prefC produces sealedFlex > 0 and fails live-vs-sealed separation',
       run: () => {
-        const mut = runCausalTestTs()
+        const mut = runCausalTestTs({ leakPrefCToSealed: true })
         assertMutantRejected(
-          () => mut.sealedFlex > 0,
-          'M04 sealed playback zero interventional flex',
+          () => mut.sealedFlex === 0 && mut.liveFlex > mut.sealedFlex,
+          'M04 sealed playback zero interventional flex under live perturbation',
         )
       },
     },
@@ -1159,71 +1362,65 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'claim_full_foresight_has_positive_entropy',
-      description: 'Full foresight (6, 6) has zero pre-decision uncertainty across all 64 worlds',
+      name: 'corrupting_evolution_mismatch_eliminates_diagonal_traps',
+      description: 'Perturbing evaluateEvolutionTs by dropping the quadratic mismatch term eliminates the 3 local peak traps and shifts optimum from (2,2)',
       run: () => {
-        const full = sweepFullRef.grid.find((p) => p.m === 6 && p.h === 6)!
+        const mut = evaluateEvolutionTs(sweepFullRef.grid, 0.65, 0.06, 1.8, {
+          corruptDropMismatch: true,
+        })
         assertMutantRejected(
-          () => full.entropyBits > 0,
-          'M06 full foresight zero pre-decision entropy',
+          () => mut.traps.length === 3 && mut.bestM === 2 && mut.bestH === 2,
+          'M06 evolutionary local-peak trap detection on perturbed fitness grid',
         )
       },
     },
     {
       id: 'M07',
-      name: 'claim_interior_veil_beats_full_at_zero_lambda_cost',
-      description: 'Under pure outcome (lambda = 0, cost = 0), no interior veil (m < 6) beats full access (6, 6)',
+      name: 'enlarging_t_decision_breaks_latency_veil',
+      description: 'Perturbing tDecision to equal 2 * dRet inside runLatencyVeilTs violates T_decision < 2 * d_ret < T_epoch',
       run: () => {
-        const pure = evaluateEvolutionTs(sweepFullRef.grid, 0.0, 0.0, 0.0)
-        const bestInterior = Math.max(
-          ...sweepFullRef.grid.filter((p) => p.m < 6).map((p) => p.expectedUtility),
-        )
+        const mut = runLatencyVeilTs({ decisionExceedsRoundTrip: true })
         assertMutantRejected(
-          () => bestInterior > pure.fullFit + 1e-12,
-          'M07 universal pure-outcome dominance of full access',
+          () => mut.allVeilsHold,
+          'M07 finite-speed latency veil inequality T_decision < 2 * d_ret < T_epoch',
         )
       },
     },
     {
       id: 'M08',
-      name: 'post_decision_concealment_breaks_zero_cost_timing',
-      description: 'Concealing past the decision instant at (4, 6) incurs strict utility loss vs full access (4.54 < 5.04)',
+      name: 'concealing_decision_leg_breaks_zero_cost_timing',
+      description: 'Perturbing veiledLegActionTs to withhold the decision-instant leg causes (5, 6) utility to fall below full access (5.04)',
       run: () => {
-        const full = sweepFullRef.grid.find((p) => p.m === 6 && p.h === 6)!
-        const postDec = sweepFullRef.grid.find((p) => p.m === 4 && p.h === 6)!
+        const mutSweep = runCrossingSweepTs(true, { concealDecisionLeg: true })
+        const full = mutSweep.grid.find((p) => p.m === 6 && p.h === 6)!
+        const lastMoment = mutSweep.grid.find((p) => p.m === 5 && p.h === 6)!
         assertMutantRejected(
-          () => Math.abs(postDec.expectedUtility - full.expectedUtility) < 1e-9,
+          () => Math.abs(lastMoment.expectedUtility - full.expectedUtility) < 1e-9,
           'M08 zero-cost timing requires disclosure at or before decision instant',
         )
       },
     },
     {
       id: 'M09',
-      name: 'zero_mismatch_eliminates_evolutionary_traps',
-      description: 'Removing discovery/cost/mismatch parameters collapses the 3 local peak traps to 0',
+      name: 'singular_local_epoch_breaks_bijectivity_and_norm',
+      description: 'Replacing bijective cyclic shift with singular a_i + a_{i+1} + 1 breaks local epoch invertibility and ell^2 norm conservation',
       run: () => {
-        const flat = evaluateEvolutionTs(sweepFullRef.grid, 0.0, 0.0, 0.0)
+        const mut = auditD4SwapTs({ singularLocalEpoch: true })
         assertMutantRejected(
-          () => flat.traps.length >= 3,
-          'M09 evolutionary local peak traps require higher-order regime',
+          () => mut.allLocalEpochsBijective && mut.maxLocalEpochDeltaNorm === 0,
+          'M09 bijective ell^2-norm-conserving local epoch evolution',
         )
       },
     },
     {
       id: 'M10',
-      name: 'peeking_selector_violates_non_leakage',
-      description: 'A schedule-peeking veil selector varies with hidden schedule bit 0 and leaks hidden bits',
+      name: 'history_leaking_memoryless_policy_causes_flips',
+      description: 'Perturbing the m = 0 character policy to depend on hidden_history causes nonzero history flips and fails memoryless invariance',
       run: () => {
-        const peekingSel = (w: number): [number, number] => ((w & 1) === 1 ? [6, 6] : [0, 0])
-        let nonLeaking = true
-        for (let w = 1; w < 64; w += 1) {
-          const [m0, h0] = peekingSel(0)
-          const [mw, hw] = peekingSel(w)
-          if (m0 !== mw || h0 !== hw) nonLeaking = false
-        }
+        const mut = runZeroMemoryCharacterTs({ leakHiddenHistory: true })
         assertMutantRejected(
-          () => nonLeaking,
-          'M10 non-leaking higher-order veil commitment',
+          () => mut.historyFlips === 0 && mut.fidelity === 1.0 && mut.pairsSeparated === 3,
+          'M10 memoryless policy invariance across 64 hidden histories',
         )
       },
     },

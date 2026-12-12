@@ -5,28 +5,32 @@
 //!
 //! Six 100% deterministic exhaustive numerical audits (zero PRNG, zero Monte Carlo, zero `unsafe`,
 //! zero `HashMap`/`HashSet`):
-//!   1. `d4_swap_audit`: 24-port `D_4` reversible swap involution (`S_veil^2 = I`) across all
-//!      `k = 0..=24` active-vs-basket port partitions over both integer (`i64`) and exact cyclotomic
-//!      (`Z[zeta_9]`) registers, verifying exact norm/momentum conservation and lossless reunion
-//!      (`erased_bits == 0`).
+//!   1. `d4_swap_audit`: 48-port bipartite `(Active Local Shell Fin 24, Isolated Bulk Basket Fin 24)`
+//!      `D_4` reversible swap involution (`S_veil^2 = I_48`) across all `k = 0..=24` active-vs-basket
+//!      port partitions over both integer (`i64`) and exact cyclotomic (`Z[zeta_9]`) registers,
+//!      verifying exact norm/momentum conservation, bijective `ell^2`-norm-conserving local shift
+//!      evolution, and lossless reunion (`erased_bits == 0`).
 //!   2. `crossing_sweep`: Exact 6-leg (`2^6 = 64` worlds) deterministic tide ensemble across
 //!      `8` (smoke) or `32` (full) regimes and all `49` `(m, h)` veil pairs (`100,352` crossings
 //!      in full mode), computing exact conditional Shannon entropy `H(A | M_local)`, expected
 //!      outcome utility, zero-cost last-moment timing, deep-veil competence tradeoff, and exact
 //!      Pareto frontier.
 //!   3. `causal_test`: Live steering vs sealed pre-recorded playback across all `64` worlds and
-//!      preference weight perturbations `c in {-1, 0, +1}`, verifying identical baseline pre-decision
-//!      entropy (`pre_decision_entropy_diff == 0.0`) paired with strict interventional separation
-//!      (`live_interventional_flex > 0.0`, `sealed_interventional_flex == 0.0`).
+//!      preference weight perturbations `c in {-1, 0, +1}` at primary `(m, h) = (2, 4)` plus a
+//!      multi-point sweep across `(1, 3)`, `(2, 4)`, and `(3, 5)`, verifying identical baseline
+//!      pre-decision entropy (`pre_decision_entropy_diff == 0.0`) paired with strict interventional
+//!      separation (`live_interventional_flex > 0.0`, `sealed_interventional_flex == 0.0`).
 //!   4. `evolution_sweep`: Full `7 x 7` `(m, h)` fitness landscape verifying pure-outcome dominance
-//!      at `(lambda = 0, cost = 0)` and strict single-step evolutionary local optimum traps escaped
-//!      by coordinated two-parameter jumps under `(lambda > 0, cost > 0)`.
+//!      at `(lambda = 0, cost = 0, mismatch = 0)`, strict single-step evolutionary local optimum
+//!      traps escaped by coordinated two-parameter jumps under `(lambda > 0, cost > 0, mismatch > 0)`,
+//!      and a multi-parameter sweep across `(lambda, compute_cost, mismatch_weight)` regimes.
 //!   5. `latency_veil_audit`: Finite-speed Lieb-Robinson latency veil (`T_decision < 2 * d_ret < T_epoch`)
-//!      across radial depths `d_ret = 1..=12` paired with `{3,4,3,4}` exponential `18^D` parallel
-//!      branch counts for `D = 1..=6`.
-//!   6. `openness_and_character_audit`: Exact experienced openness `F = C * U * A * S / 1e8` across
-//!      the 6-regime spectrum verifying boundary collapse and interior peak dominance (`77.487x`),
-//!      paired with zero-memory (`m = 0`) character persistence across all `64` hidden histories.
+//!      across radial depths `d_ret = 1..=12` paired with `{3,4,3,4}` exponential `18^D` radial
+//!      shell capacity floors for `D = 1..=6` (imported `{3,4,3,4}` structural parameters).
+//!   6. `openness_and_character_audit`: Illustrative multiplicative tradeoff heuristic
+//!      `F = C * U * A * S / 1e8` across 6 schematic profiles verifying boundary-zero collapse vs
+//!      interior peak arithmetic, paired with a parameterized memoryless (`m = 0`) disposition
+//!      policy check across all `64` hidden histories.
 
 use base::cli::RunArgs;
 use base::cyclotomic::Z9;
@@ -105,18 +109,35 @@ impl VeilRegisterInt24 {
         mom
     }
 
+    /// Strictly bijective, `ell^2`-norm-conserving cyclic shift on the 24 active ports
+    /// while leaving the isolated basket untouched and appending to the reversible record.
     fn local_epoch_step(&self) -> Self {
         let mut next_active = [0i64; NUM_PORTS];
         let mut lived_delta = 0i64;
         for i in 0..NUM_PORTS {
-            let neighbor = self.active[(i + 1) % NUM_PORTS];
-            next_active[i] = self.active[i].wrapping_add(neighbor).wrapping_add(1);
+            next_active[i] = self.active[(i + 1) % NUM_PORTS];
             lived_delta = lived_delta.wrapping_add(self.active[i]);
         }
         Self {
             active: next_active,
             basket: self.basket,
             record: self.record.wrapping_add(lived_delta),
+        }
+    }
+
+    /// Exact two-sided inverse of `local_epoch_step`.
+    fn local_epoch_step_inv(&self) -> Self {
+        let mut prev_active = [0i64; NUM_PORTS];
+        let mut lived_delta = 0i64;
+        for i in 0..NUM_PORTS {
+            let v = self.active[(i + NUM_PORTS - 1) % NUM_PORTS];
+            prev_active[i] = v;
+            lived_delta = lived_delta.wrapping_add(v);
+        }
+        Self {
+            active: prev_active,
+            basket: self.basket,
+            record: self.record.wrapping_sub(lived_delta),
         }
     }
 }
@@ -158,17 +179,34 @@ impl VeilRegisterZ9 {
         acc
     }
 
+    /// Strictly bijective, Hermitian-norm-conserving cyclic shift on the 24 active `Z[zeta_9]` ports.
     fn local_epoch_step(&self) -> Self {
         let mut next_active = [Z9::ZERO; NUM_PORTS];
         let mut lived_acc = Z9::ZERO;
         for i in 0..NUM_PORTS {
-            next_active[i] = self.active[i].mul(Z9::ZETA).add(Z9::ONE);
+            next_active[i] = self.active[(i + 1) % NUM_PORTS];
             lived_acc = lived_acc.add(self.active[i]);
         }
         Self {
             active: next_active,
             basket: self.basket,
             record: self.record.add(lived_acc),
+        }
+    }
+
+    /// Exact two-sided inverse of `VeilRegisterZ9::local_epoch_step`.
+    fn local_epoch_step_inv(&self) -> Self {
+        let mut prev_active = [Z9::ZERO; NUM_PORTS];
+        let mut lived_acc = Z9::ZERO;
+        for i in 0..NUM_PORTS {
+            let v = self.active[(i + NUM_PORTS - 1) % NUM_PORTS];
+            prev_active[i] = v;
+            lived_acc = lived_acc.add(v);
+        }
+        Self {
+            active: prev_active,
+            basket: self.basket,
+            record: self.record.sub(lived_acc),
         }
     }
 }
@@ -181,9 +219,13 @@ pub struct D4PartitionAudit {
     pub delta_norm_sq: i128,
     pub delta_sum: i128,
     pub delta_d4_momentum: [i128; 4],
+    pub local_epoch_bijective: bool,
+    pub local_epoch_delta_norm_sq: i128,
     pub reunion_exact: bool,
     pub cyclotomic_involution_exact: bool,
     pub cyclotomic_norm_exact: bool,
+    pub cyclotomic_local_epoch_bijective: bool,
+    pub cyclotomic_local_epoch_norm_exact: bool,
     pub cyclotomic_reunion_exact: bool,
     pub erased_bits: u64,
 }
@@ -197,9 +239,13 @@ pub struct D4SwapAuditResult {
     pub max_delta_norm_sq: i128,
     pub max_delta_sum: i128,
     pub all_d4_momentum_conserved: bool,
+    pub all_local_epochs_bijective: bool,
+    pub max_local_epoch_delta_norm_sq: i128,
     pub all_reunions_exact: bool,
     pub all_cyclotomic_involutions_exact: bool,
     pub all_cyclotomic_norms_conserved: bool,
+    pub all_cyclotomic_local_epochs_bijective: bool,
+    pub all_cyclotomic_local_epoch_norms_conserved: bool,
     pub all_cyclotomic_reunions_exact: bool,
     pub erased_bits: u64,
     pub partitions: Vec<D4PartitionAudit>,
@@ -238,9 +284,13 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
     let mut max_delta_norm_sq = 0i128;
     let mut max_delta_sum = 0i128;
     let mut all_d4_momentum_conserved = true;
+    let mut all_local_epochs_bijective = true;
+    let mut max_local_epoch_delta_norm_sq = 0i128;
     let mut all_reunions_exact = true;
     let mut all_cyclotomic_involutions_exact = true;
     let mut all_cyclotomic_norms_conserved = true;
+    let mut all_cyclotomic_local_epochs_bijective = true;
+    let mut all_cyclotomic_local_epoch_norms_conserved = true;
     let mut all_cyclotomic_reunions_exact = true;
 
     for active_k in 0..=NUM_PORTS {
@@ -250,7 +300,7 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
             *slot = true;
         }
 
-        // Integer 24-port involution + invariant + reunion verification
+        // Integer 48-port bipartite involution + invariant + bijective shift + reunion verification
         let veiled_i = s0_i.swap(&mask);
         let double_swapped_i = veiled_i.swap(&mask);
         let involution_exact = double_swapped_i == s0_i;
@@ -267,6 +317,10 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
         ];
 
         let evolved_i = veiled_i.local_epoch_step();
+        let local_epoch_bijective = evolved_i.local_epoch_step_inv() == veiled_i
+            && veiled_i.local_epoch_step_inv().local_epoch_step() == veiled_i;
+        let local_epoch_delta_norm_sq = evolved_i.total_norm_sq() - veiled_i.total_norm_sq();
+
         let reunited_i = evolved_i.swap(&mask);
         let mut reunion_exact = reunited_i.record == evolved_i.record;
         for port in 0..NUM_PORTS {
@@ -281,12 +335,16 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
             }
         }
 
-        // Exact cyclotomic Z[zeta_9] 24-port involution + norm + reunion verification
+        // Exact cyclotomic Z[zeta_9] 48-port bipartite involution + norm + bijective shift + reunion
         let veiled_z9 = s0_z9.swap(&mask);
         let cyclotomic_involution_exact = veiled_z9.swap(&mask) == s0_z9;
         let cyclotomic_norm_exact =
             veiled_z9.total_hermitian_norm_sq() == s0_z9.total_hermitian_norm_sq();
         let evolved_z9 = veiled_z9.local_epoch_step();
+        let cyclotomic_local_epoch_bijective = evolved_z9.local_epoch_step_inv() == veiled_z9
+            && veiled_z9.local_epoch_step_inv().local_epoch_step() == veiled_z9;
+        let cyclotomic_local_epoch_norm_exact =
+            evolved_z9.total_hermitian_norm_sq() == veiled_z9.total_hermitian_norm_sq();
         let reunited_z9 = evolved_z9.swap(&mask);
         let mut cyclotomic_reunion_exact = reunited_z9.record == evolved_z9.record;
         for port in 0..NUM_PORTS {
@@ -305,9 +363,14 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
         max_delta_norm_sq = max_delta_norm_sq.max(delta_norm_sq.abs());
         max_delta_sum = max_delta_sum.max(delta_sum.abs());
         all_d4_momentum_conserved &= delta_d4_momentum == [0, 0, 0, 0];
+        all_local_epochs_bijective &= local_epoch_bijective;
+        max_local_epoch_delta_norm_sq =
+            max_local_epoch_delta_norm_sq.max(local_epoch_delta_norm_sq.abs());
         all_reunions_exact &= reunion_exact;
         all_cyclotomic_involutions_exact &= cyclotomic_involution_exact;
         all_cyclotomic_norms_conserved &= cyclotomic_norm_exact;
+        all_cyclotomic_local_epochs_bijective &= cyclotomic_local_epoch_bijective;
+        all_cyclotomic_local_epoch_norms_conserved &= cyclotomic_local_epoch_norm_exact;
         all_cyclotomic_reunions_exact &= cyclotomic_reunion_exact;
 
         partitions.push(D4PartitionAudit {
@@ -317,9 +380,13 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
             delta_norm_sq,
             delta_sum,
             delta_d4_momentum,
+            local_epoch_bijective,
+            local_epoch_delta_norm_sq,
             reunion_exact,
             cyclotomic_involution_exact,
             cyclotomic_norm_exact,
+            cyclotomic_local_epoch_bijective,
+            cyclotomic_local_epoch_norm_exact,
             cyclotomic_reunion_exact,
             erased_bits: 0,
         });
@@ -333,9 +400,13 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
         max_delta_norm_sq,
         max_delta_sum,
         all_d4_momentum_conserved,
+        all_local_epochs_bijective,
+        max_local_epoch_delta_norm_sq,
         all_reunions_exact,
         all_cyclotomic_involutions_exact,
         all_cyclotomic_norms_conserved,
+        all_cyclotomic_local_epochs_bijective,
+        all_cyclotomic_local_epoch_norms_conserved,
         all_cyclotomic_reunions_exact,
         erased_bits: 0,
         partitions,
@@ -658,6 +729,27 @@ pub fn run_crossing_sweep(smoke: bool) -> CrossingSweepResult {
 // =================================================================================================
 
 #[derive(Clone, Debug, Serialize)]
+pub struct CausalPointSummary {
+    pub veil_m: usize,
+    pub veil_h: usize,
+    pub baseline_live_entropy_bits: f64,
+    pub baseline_sealed_entropy_bits: f64,
+    pub pre_decision_entropy_diff: f64,
+    pub baseline_action_match_fraction: f64,
+    pub live_flips_bold: usize,
+    pub live_flips_cautious: usize,
+    pub live_interventional_flex_bold: f64,
+    pub live_interventional_flex_cautious: f64,
+    pub live_interventional_flex: f64,
+    pub sealed_flips_bold: usize,
+    pub sealed_flips_cautious: usize,
+    pub sealed_interventional_flex_bold: f64,
+    pub sealed_interventional_flex_cautious: f64,
+    pub sealed_interventional_flex: f64,
+    pub separation_verified: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
 pub struct CausalTestResult {
     pub veil_m: usize,
     pub veil_h: usize,
@@ -682,11 +774,11 @@ pub struct CausalTestResult {
     pub sealed_interventional_flex_cautious: f64,
     pub sealed_interventional_flex: f64,
     pub separation_verified: bool,
+    pub all_sweep_points_separated: bool,
+    pub multi_point_sweep: Vec<CausalPointSummary>,
 }
 
-pub fn run_causal_test() -> CausalTestResult {
-    let veil_m = 2usize;
-    let veil_h = 4usize;
+fn evaluate_causal_point(veil_m: usize, veil_h: usize) -> CausalPointSummary {
     let baseline_c = 0i32;
     let perturbed_c_bold = 1i32;
     let perturbed_c_cautious = -1i32;
@@ -762,15 +854,9 @@ pub fn run_causal_test() -> CausalTestResult {
         && live_interventional_flex > 0.0
         && sealed_interventional_flex == 0.0;
 
-    CausalTestResult {
+    CausalPointSummary {
         veil_m,
         veil_h,
-        worlds_tested: NUM_WORLDS,
-        legs: NUM_LEGS,
-        total_decisions,
-        baseline_c,
-        perturbed_c_bold,
-        perturbed_c_cautious,
         baseline_live_entropy_bits,
         baseline_sealed_entropy_bits,
         pre_decision_entropy_diff,
@@ -786,6 +872,44 @@ pub fn run_causal_test() -> CausalTestResult {
         sealed_interventional_flex_cautious,
         sealed_interventional_flex,
         separation_verified,
+    }
+}
+
+pub fn run_causal_test() -> CausalTestResult {
+    let sweep_coords: [(usize, usize); 3] = [(1, 3), (2, 4), (3, 5)];
+    let multi_point_sweep: Vec<CausalPointSummary> = sweep_coords
+        .iter()
+        .map(|&(m, h)| evaluate_causal_point(m, h))
+        .collect();
+    let all_sweep_points_separated = multi_point_sweep.iter().all(|p| p.separation_verified);
+    let primary = &multi_point_sweep[1]; // (2, 4)
+
+    CausalTestResult {
+        veil_m: primary.veil_m,
+        veil_h: primary.veil_h,
+        worlds_tested: NUM_WORLDS,
+        legs: NUM_LEGS,
+        total_decisions: NUM_WORLDS * NUM_LEGS,
+        baseline_c: 0,
+        perturbed_c_bold: 1,
+        perturbed_c_cautious: -1,
+        baseline_live_entropy_bits: primary.baseline_live_entropy_bits,
+        baseline_sealed_entropy_bits: primary.baseline_sealed_entropy_bits,
+        pre_decision_entropy_diff: primary.pre_decision_entropy_diff,
+        baseline_action_match_fraction: primary.baseline_action_match_fraction,
+        live_flips_bold: primary.live_flips_bold,
+        live_flips_cautious: primary.live_flips_cautious,
+        live_interventional_flex_bold: primary.live_interventional_flex_bold,
+        live_interventional_flex_cautious: primary.live_interventional_flex_cautious,
+        live_interventional_flex: primary.live_interventional_flex,
+        sealed_flips_bold: primary.sealed_flips_bold,
+        sealed_flips_cautious: primary.sealed_flips_cautious,
+        sealed_interventional_flex_bold: primary.sealed_interventional_flex_bold,
+        sealed_interventional_flex_cautious: primary.sealed_interventional_flex_cautious,
+        sealed_interventional_flex: primary.sealed_interventional_flex,
+        separation_verified: primary.separation_verified,
+        all_sweep_points_separated,
+        multi_point_sweep,
     }
 }
 
@@ -826,6 +950,7 @@ pub struct EvolutionSweepResult {
     pub grid_size: usize,
     pub pure_outcome: EvolutionRegimeResult,
     pub discovery_cost_regime: EvolutionRegimeResult,
+    pub parameter_sweep: Vec<EvolutionRegimeResult>,
 }
 
 fn evaluate_evolution_regime(
@@ -908,12 +1033,25 @@ fn evaluate_evolution_regime(
 }
 
 pub fn run_evolution_sweep(crossing: &CrossingSweepResult) -> EvolutionSweepResult {
-    let pure_outcome = evaluate_evolution_regime(crossing, 0.0, 0.0, 0.0);
-    let discovery_cost_regime = evaluate_evolution_regime(crossing, 0.65, 0.06, 1.80);
+    let sweep_params: [(f64, f64, f64); 4] = [
+        (0.0, 0.0, 0.0),
+        (0.65, 0.06, 0.0),
+        (0.65, 0.06, 1.80),
+        (1.20, 0.06, 1.80),
+    ];
+    let parameter_sweep: Vec<EvolutionRegimeResult> = sweep_params
+        .iter()
+        .map(|&(lambda, compute_cost, mismatch_weight)| {
+            evaluate_evolution_regime(crossing, lambda, compute_cost, mismatch_weight)
+        })
+        .collect();
+    let pure_outcome = parameter_sweep[0].clone();
+    let discovery_cost_regime = parameter_sweep[2].clone();
     EvolutionSweepResult {
         grid_size: GRID_DIM,
         pure_outcome,
         discovery_cost_regime,
+        parameter_sweep,
     }
 }
 
@@ -1219,18 +1357,24 @@ pub fn run_suite(smoke: bool) -> ReversibleSelfVeilingReport {
         && d4_swap_audit.max_delta_norm_sq == 0
         && d4_swap_audit.max_delta_sum == 0
         && d4_swap_audit.all_d4_momentum_conserved
+        && d4_swap_audit.all_local_epochs_bijective
+        && d4_swap_audit.max_local_epoch_delta_norm_sq == 0
         && d4_swap_audit.all_reunions_exact
         && d4_swap_audit.all_cyclotomic_involutions_exact
         && d4_swap_audit.all_cyclotomic_norms_conserved
+        && d4_swap_audit.all_cyclotomic_local_epochs_bijective
+        && d4_swap_audit.all_cyclotomic_local_epoch_norms_conserved
         && d4_swap_audit.all_cyclotomic_reunions_exact
         && d4_swap_audit.erased_bits == 0
         && crossing_sweep.full_has_zero_entropy
         && crossing_sweep.last_moment_matches_full_utility_exact
         && crossing_sweep.deep_veil_higher_entropy_lower_utility
         && causal_test.separation_verified
+        && causal_test.all_sweep_points_separated
         && evolution_sweep.pure_outcome.pure_outcome_dominance_verified
         && evolution_sweep.discovery_cost_regime.interior_veil_beats_full
         && evolution_sweep.discovery_cost_regime.local_peak_trap_exists
+        && evolution_sweep.parameter_sweep.len() == 4
         && latency_veil_audit.all_latency_veils_hold
         && latency_veil_audit.round_trip_strictly_monotone
         && latency_veil_audit.all_branch_counts_strictly_growing
@@ -1309,9 +1453,13 @@ mod tests {
         assert_eq!(audit.max_delta_norm_sq, 0);
         assert_eq!(audit.max_delta_sum, 0);
         assert!(audit.all_d4_momentum_conserved);
+        assert!(audit.all_local_epochs_bijective);
+        assert_eq!(audit.max_local_epoch_delta_norm_sq, 0);
         assert!(audit.all_reunions_exact);
         assert!(audit.all_cyclotomic_involutions_exact);
         assert!(audit.all_cyclotomic_norms_conserved);
+        assert!(audit.all_cyclotomic_local_epochs_bijective);
+        assert!(audit.all_cyclotomic_local_epoch_norms_conserved);
         assert!(audit.all_cyclotomic_reunions_exact);
         assert_eq!(audit.erased_bits, 0);
     }
@@ -1361,16 +1509,30 @@ mod tests {
         assert_eq!(res.sealed_flips_cautious, 0);
         assert_eq!(res.sealed_interventional_flex, 0.0);
         assert!(res.separation_verified);
+        assert!(res.all_sweep_points_separated);
+        assert_eq!(res.multi_point_sweep.len(), 3);
+        for pt in &res.multi_point_sweep {
+            assert!(pt.separation_verified);
+            assert_eq!(pt.pre_decision_entropy_diff, 0.0);
+            assert!(pt.live_interventional_flex > 0.0);
+            assert_eq!(pt.sealed_interventional_flex, 0.0);
+        }
     }
 
     #[test]
     fn evolution_sweep_proves_pure_outcome_dominance_and_local_peak_traps() {
         let full = run_crossing_sweep(false);
         let evo = run_evolution_sweep(&full);
+        assert_eq!(evo.parameter_sweep.len(), 4);
         assert!(evo.pure_outcome.pure_outcome_dominance_verified);
         assert_eq!(evo.pure_outcome.global_optimum_m, 6);
         assert_eq!(evo.pure_outcome.global_optimum_h, 6);
         assert!(!evo.pure_outcome.interior_veil_beats_full);
+
+        // Zero-mismatch discovery+cost point (0.65, 0.06, 0.0): interior beats full without mismatch penalty
+        let no_mismatch = &evo.parameter_sweep[1];
+        assert_eq!(no_mismatch.mismatch_weight, 0.0);
+        assert!(no_mismatch.interior_veil_beats_full);
 
         let dc = &evo.discovery_cost_regime;
         assert!(dc.interior_veil_beats_full);
@@ -1380,6 +1542,11 @@ mod tests {
             assert!(trap.neighbor_margin > 0.0);
             assert!(trap.coordinated_jump_gain > 0.0);
         }
+
+        // High-discovery point (1.20, 0.06, 1.80)
+        let high_disc = &evo.parameter_sweep[3];
+        assert!(high_disc.interior_veil_beats_full);
+        assert!(high_disc.local_peak_trap_exists);
     }
 
     #[test]

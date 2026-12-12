@@ -176,17 +176,19 @@ private theorem veilReunionCycle_unmasked_evolved
     rw [hi]
     rfl
 
-/-- Theorem 1 (24-Port `D_4` Swap Involution, Exact Invariants, and Lossless Reunion):
-    For every port mask `mask : Fin 24 → Bool` and register state `s : VeilRegister24`:
+/-- Theorem 1 (48-Port Bipartite `D_4` Swap Involution, Exact Invariants, and Lossless Reunion):
+    On the 48-port bipartite register `(active : Fin 24 → ℤ, basket : Fin 24 → ℤ)` pairing each
+    active slot with a matching-root isolated basket slot (zero leakage between active and basket
+    circuits during the veiled epoch), for every port mask `mask : Fin 24 → Bool` and state `s`:
     1. `veilSwap mask` is an exact involution (`veilSwap mask (veilSwap mask s) = s`) and a
        bijection on `VeilRegister24` (zero Landauer erasure), with `halfVeilMask24` partitioning
-       the 24 `D_4` ports cleanly into `12` masked and `12` active slots.
+       the 24 `D_4` root pairs cleanly into `12` masked and `12` unmasked slots.
     2. `veilSwap mask` conserves total register sum, total squared `ell^2` norm, and all four
-       `D_4` root-weighted momentum components.
-    3. After any local active-only epoch update `(activeUpdate, recordUpdate)`, applying
-       `veilSwap mask` restores every masked forecast slot identically alongside the newly lived
-       trajectory record while retaining evolved unmasked active ports and untouched unmasked
-       basket ports. -/
+       `D_4` root-weighted momentum components because swapped slots share the same `D_4` root.
+    3. Under strict zero-leakage basket isolation during any local active-only epoch update
+       `(activeUpdate, recordUpdate)`, applying `veilSwap mask` restores every masked forecast slot
+       identically alongside the lived trajectory record while retaining evolved unmasked active
+       ports and untouched unmasked basket ports. -/
 theorem thm_rsva_d4_swap_involution_and_lossless_reunion :
     (Vibe.Base.Fin24.countPred24 halfVeilMask24 = 12 ∧
      ∀ (mask : Fin 24 → Bool) (s : VeilRegister24),
@@ -457,11 +459,13 @@ private theorem veilFitness_global_opt_22 :
   decide
 
 /-- Theorem 4 (Evolutionary Local Optimum Trap and Coordinated Two-Parameter Jump):
-    On the `5 x 5` veil-parameter fitness landscape `veilFitness`:
+    On the `5 x 5` integer veil-parameter fitness landscape `veilFitness`, which explicitly
+    combines matched competence `12 * min(m, h)`, the quadratic mismatch penalty `-9 * (m - h)^2`,
+    linear discovery weight `lam * (8 - m - h)`, and bilinear planning cost `-cost * m * h`:
     1. At `lam = 0, cost = 0`, unrestricted foresight `(4, 4)` maximizes fitness (`48`).
-    2. At `lam = 4, cost = 1`, both interior suboptimal veils `(1, 1)` and `(3, 3)` (`fitness = 35`)
-       are strict single-step Manhattan local optima whose four orthogonal neighbors all have
-       strictly lower fitness.
+    2. At `lam = 4, cost = 1` (with the explicit `-9 * (m - h)^2` mismatch penalty active), both
+       interior suboptimal veils `(1, 1)` and `(3, 3)` (`fitness = 35`) are strict single-step
+       Manhattan local optima whose four orthogonal neighbors all have strictly lower fitness.
     3. A coordinated two-parameter jump to `(2, 2)` achieves strictly higher fitness (`36 > 35`),
        which is the global interior optimum strictly dominating full foresight `(4, 4)` (`32`). -/
 theorem thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump :
@@ -619,15 +623,19 @@ private theorem hyperbolicBranchFloor_strictMono (D : ℕ) :
   rw [Nat.pow_succ]
   omega
 
-/-- Theorem 6 (Finite-Speed Lieb-Robinson Latency Veil and Hyperbolic Parallel Branch Capacity):
+/-- Theorem 6 (Finite-Speed Lieb-Robinson Latency Veil and Hyperbolic Bulk Shell Capacity):
+    Taking the `{3,4,3,4}` structural parameters proved in `FockBeat` (`v_LR = 1` cell per beat)
+    and `CuspGrowth` (radial shell lower bound `18 ^ D`) as imported inputs:
     1. Whenever `isLatencyVeil tDecision dRet tEpoch` holds, every step `k ≤ tDecision` satisfies
        `k < roundTripLatency dRet` (causally preventing archived bulk knowledge from returning
        before the decision deadline without erasing any bit) while retrieval still completes
        strictly inside the epoch (`roundTripLatency dRet < tEpoch`).
     2. Concrete witness `isLatencyVeil 5 4 20` (`5 < 8 < 20`) and strict monotonicity of round-trip
        latency in radial storage distance `dRet`.
-    3. On `{3,4,3,4}`, the parallel branch capacity floor `18 ^ D` increases strictly at every
-       radial depth `D` with exact values `18`, `324`, and `5832` at depths `1`, `2`, and `3`. -/
+    3. Using the imported `18 ^ D` radial shell capacity floor on `{3,4,3,4}`, available bulk
+       register shell capacity increases strictly at every radial depth `D` with exact values
+       `18`, `324`, and `5832` at depths `1`, `2`, and `3` (a geometric volume capacity floor, not
+       a multi-agent dynamical simulation). -/
 theorem thm_rsva_lieb_robinson_latency_veil_and_hyperbolic_branches :
     (∀ (tDecision dRet tEpoch : ℕ), isLatencyVeil tDecision dRet tEpoch →
       (∀ k : ℕ, k ≤ tDecision → k < roundTripLatency dRet) ∧
@@ -689,16 +697,18 @@ private theorem evalZeroMemoryPolicy_distinct_dispositions :
   · exact ⟨false, fun hEq => by change true = false at hEq; cases hEq⟩
   · exact absurd rfl hne
 
-/-- Theorem 7 (Experienced Openness Interior Peak and Zero-Memory Character Persistence):
-    1. Boundary collapse: setting any single factor (`C`, `U`, `A`, or `S`) to zero collapses
-       `experiencedOpenness` identically to `0`.
-    2. Strict interior dominance: the self-veiled interior regime `(90, 85, 95, 95)` attains
-       `69041250`, strictly exceeding both the primitive low-reasoning endpoint `(5, 99, 20, 90)`
-       (`891000`) and the hyper-predictive omniscient endpoint `(100, 1, 99, 90)` (`891000`) by
-       more than `77x` (`69041250 > 77 * 891000`).
-    3. Zero-memory (`m = 0`) character persistence: `evalZeroMemoryPolicy` is strictly invariant
-       across all hidden episodic histories `h1 h2 : Fin 8`, yet distinct embedded dispositions
-       `v1 ≠ v2` (including witness `0` vs `2`) produce distinct observable actions on witness cues. -/
+/-- Theorem 7 (Schematic Multiplicative Tradeoff Heuristic and Memoryless Policy Separation):
+    1. Boundary collapse: for the schematic multiplicative tradeoff heuristic `C * U * A * S`
+       (illustrative integer arithmetic over four functional factors, not a phenomenal derivation),
+       setting any single factor (`C`, `U`, `A`, or `S`) to zero collapses the product to `0`.
+    2. Schematic interior comparison: on chosen illustrative profiles, the interior profile
+       `(90, 85, 95, 95)` evaluates to `69041250`, exceeding both endpoint profiles
+       `(5, 99, 20, 90)` (`891000`) and `(100, 1, 99, 90)` (`891000`) by a factor above `77`
+       (`69041250 > 77 * 891000`).
+    3. Parameterized memoryless (`m = 0`) policy check: `evalZeroMemoryPolicy` is invariant across
+       all hidden episodic histories `h1 h2 : Fin 8`, yet distinct embedded dispositions `v1 ≠ v2`
+       (including witness `0` vs `2`) produce distinct observable actions on witness cues without
+       requiring episodic state. -/
 theorem thm_rsva_experienced_openness_interior_peak_and_character_persistence :
     (∀ C U A S : ℕ,
       experiencedOpenness 0 U A S = 0 ∧

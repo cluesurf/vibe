@@ -2,6 +2,7 @@
 // Fail-closed verifier for Relational Experience Geometry on the 24-Port D_4 Register
 // Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
 
+import { createHash } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -44,6 +45,29 @@ interface BeatTraceSample {
   total_norm_sq: number
 }
 
+interface BeatSensitivityEntry {
+  theta_context_rad: number
+  alpha_parity_rad: number
+  beat0_readout_structured: number
+  beat0_readout_scrambled: number
+  t_survive_24slot_feature: number
+  t_survive_24slot_valence: number
+  t_survive_scrambled: number
+  mean_f_readout_structured: number
+  mean_f_readout_scrambled: number
+  feature_outlives_valence: boolean
+  structured_beats_scrambled: boolean
+}
+
+interface ScrambledPermutationEntry {
+  label: string
+  stride: number
+  offset: number
+  beat0_readout: number
+  t_survive: number
+  mean_f_readout: number
+}
+
 interface RelationalExperienceReport {
   crate_name: string
   mode: string
@@ -78,6 +102,7 @@ interface RelationalExperienceReport {
   integration_content_audit: {
     passed: boolean
     hilbert_dim: number
+    all_branches_zero_charge: boolean
     cut_count: number
     cuts: CutEntry[]
     max_entropy_err_from_two: number
@@ -88,6 +113,8 @@ interface RelationalExperienceReport {
     overlap_abs: number
     purity_plus: number
     purity_minus: number
+    s_total_plus: number
+    s_total_minus: number
     single_slot_marginals_identical: boolean
     single_slot_max_diff: number
     z1_z3_plus: number
@@ -105,6 +132,8 @@ interface RelationalExperienceReport {
     passed: boolean
     alpha_parity_rad: number
     theta_context_rad: number
+    beat0_readout_structured: number
+    beat0_readout_scrambled: number
     lattice_k: number
     lattice_sites: number
     total_beats: number
@@ -120,6 +149,8 @@ interface RelationalExperienceReport {
     t_survive_4slot_feature: number
     t_survive_rotated_covariant: number
     t_survive_scrambled: number
+    parameter_sensitivity_sweep: BeatSensitivityEntry[]
+    scrambled_permutation_sweep: ScrambledPermutationEntry[]
     trace_sample: BeatTraceSample[]
   }
   chromatic_root_audit: {
@@ -212,6 +243,7 @@ function normSq4Ts(x: readonly [number, number, number, number]): number {
 function evalFourSlotMotifTs(opts?: {
   orthogonalSecond?: boolean
   unbalancedSign?: boolean
+  corruptValenceNegation?: boolean
 }) {
   const u: [number, number, number, number] = [1, 1, 0, 0]
   const v: [number, number, number, number] = opts?.orthogonalSecond ? [0, 0, 1, 1] : [1, 0, 1, 0]
@@ -231,7 +263,8 @@ function evalFourSlotMotifTs(opts?: {
         t0 * u[2] + t1 * -u[2] + t2 * v[2] + t3 * -v[2],
         t0 * u[3] + t1 * -u[3] + t2 * v[3] + t3 * -v[3],
       ]
-      records.push({ a, b, q, f: a * b, val: a, normSq: normSq4Ts(p) })
+      const val = opts?.corruptValenceNegation ? Math.abs(a) : a
+      records.push({ a, b, q, f: a * b, val, normSq: normSq4Ts(p) })
     }
   }
 
@@ -257,7 +290,10 @@ function evalFourSlotMotifTs(opts?: {
   }
 }
 
-function enumerate4096CodebookTs(opts?: { dropSixthMotif?: boolean }) {
+function enumerate4096CodebookTs(opts?: {
+  dropSixthMotif?: boolean
+  breakMotifBalance?: boolean
+}) {
   const numMotifs = opts?.dropSixthMotif ? 5 : 6
   const totalStates = 1 << (2 * numMotifs)
   let zeroChargeCount = 0
@@ -270,7 +306,8 @@ function enumerate4096CodebookTs(opts?: { dropSixthMotif?: boolean }) {
     for (let m = 0; m < numMotifs; m += 1) {
       const a = ((mask >> (2 * m)) & 1) === 0 ? 1 : -1
       const b = ((mask >> (2 * m + 1)) & 1) === 0 ? 1 : -1
-      q += a + -a + b + -b
+      const oppA = opts?.breakMotifBalance && m === 0 ? a : -a
+      q += a + oppA + b + -b
       vVals[m] = a
       fVals[m] = a * b
     }
@@ -299,54 +336,102 @@ function enumerate4096CodebookTs(opts?: { dropSixthMotif?: boolean }) {
   }
 }
 
-function auditFourSlotEntanglementTs() {
-  const buildTerms = (fSign: 1 | -1): { roles: [number, number, number, number]; tones: [number, number, number, number] }[] => [
-    { roles: [0, 0, 1, 1], tones: [1, -1, fSign, -fSign] },
-    { roles: [0, 0, 1, 1], tones: [-1, 1, -fSign, fSign] },
-    { roles: [1, 1, 0, 0], tones: [1, -1, fSign, -fSign] },
-    { roles: [1, 1, 0, 0], tones: [-1, 1, -fSign, fSign] },
+function auditHurwitz2TInvarianceTs(opts?: { corruptQuaternion?: boolean }) {
+  // Left quaternion multiplication by Hurwitz unit q = (0.5, 0.5, 0.5, 0.5) in 2T
+  const q: [number, number, number, number] = opts?.corruptQuaternion
+    ? [0.5, 0.6, 0.5, 0.5]
+    : [0.5, 0.5, 0.5, 0.5]
+  const qMul = (
+    a: readonly [number, number, number, number],
+    b: readonly [number, number, number, number],
+  ): [number, number, number, number] => [
+    a[0] * b[0] - a[1] * b[1] - a[2] * b[2] - a[3] * b[3],
+    a[0] * b[1] + a[1] * b[0] + a[2] * b[3] - a[3] * b[2],
+    a[0] * b[2] - a[1] * b[3] + a[2] * b[0] + a[3] * b[1],
+    a[0] * b[3] + a[1] * b[2] - a[2] * b[1] + a[3] * b[0],
   ]
-  const plus = buildTerms(1)
-  const minus = buildTerms(-1)
 
-  const encode = (t: { roles: number[]; tones: number[] }, mask: number): string => {
+  const u: [number, number, number, number] = [1, 1, 0, 0]
+  const v: [number, number, number, number] = [1, 0, 1, 0]
+  let maxNormSqErr = 0
+  let integerClosure = true
+
+  for (const a of [-1, 1]) {
+    for (const b of [-1, 1]) {
+      const p: [number, number, number, number] = [
+        2 * a * u[0] + 2 * b * v[0],
+        2 * a * u[1] + 2 * b * v[1],
+        2 * a * u[2] + 2 * b * v[2],
+        2 * a * u[3] + 2 * b * v[3],
+      ]
+      const rp = qMul(q, p)
+      maxNormSqErr = Math.max(maxNormSqErr, Math.abs(normSq4Ts(rp) - normSq4Ts(p)))
+      for (const c of rp) {
+        if (Math.abs(c - Math.round(c)) > 1e-12) integerClosure = false
+      }
+    }
+  }
+  return { maxNormSqErr, normSqInvariant: maxNormSqErr < 1e-12 && integerClosure }
+}
+
+function auditFourSlotEntanglementTs() {
+  // Exact Q = 0 dipole local basis: 0=(+, role 0), 1=(-, role 0), 2=(+, role 1), 3=(-, role 1)
+  const toneSign = (s: number): number => (s % 2 === 0 ? 1 : -1)
+  const psiPlusCfgs: readonly [number, number, number, number][] = [
+    [0, 1, 2, 3],
+    [1, 0, 3, 2],
+    [2, 3, 0, 1],
+    [3, 2, 1, 0],
+  ]
+  const psiMinusCfgs: readonly [number, number, number, number][] = [
+    [0, 1, 3, 2],
+    [1, 0, 2, 3],
+    [2, 3, 1, 0],
+    [3, 2, 0, 1],
+  ]
+
+  const allBranchesZeroCharge = [...psiPlusCfgs, ...psiMinusCfgs].every(
+    (cfg) => toneSign(cfg[0]) + toneSign(cfg[1]) + toneSign(cfg[2]) + toneSign(cfg[3]) === 0,
+  )
+
+  const encode = (cfg: readonly [number, number, number, number], mask: number): string => {
     let s = ''
     for (let i = 0; i < 4; i += 1) {
-      if ((mask >> i) & 1) s += `${t.roles[i]}:${t.tones[i]},`
+      if ((mask >> i) & 1) s += `${cfg[i]},`
     }
     return s
   }
 
   let overlap = 0
-  for (const p of plus) {
+  for (const p of psiPlusCfgs) {
     const kp = encode(p, 15)
-    for (const m of minus) {
+    for (const m of psiMinusCfgs) {
       if (kp === encode(m, 15)) overlap += 0.25
     }
   }
 
-  const z1z3Plus = plus.reduce((acc, t) => acc + 0.25 * t.tones[0] * t.tones[2], 0)
-  const z1z3Minus = minus.reduce((acc, t) => acc + 0.25 * t.tones[0] * t.tones[2], 0)
+  // 1-indexed Z_1 Z_3 evaluated on 0-indexed slots 0 and 2
+  const z1z3Plus = psiPlusCfgs.reduce((acc, cfg) => acc + 0.25 * toneSign(cfg[0]) * toneSign(cfg[2]), 0)
+  const z1z3Minus = psiMinusCfgs.reduce((acc, cfg) => acc + 0.25 * toneSign(cfg[0]) * toneSign(cfg[2]), 0)
 
-  const cutEntropies = (terms: typeof plus): number[] => {
+  const cutEntropies = (cfgs: readonly [number, number, number, number][]): number[] => {
     const ent: number[] = []
     for (let mask = 1; mask <= 14; mask += 1) {
       const compMask = 15 ^ mask
-      const xSet = new Set(terms.map((t) => encode(t, mask)))
-      const cSet = new Set(terms.map((t) => encode(t, compMask)))
-      // Exact uniform rank-4 check when both X and X^c take 4 distinct orthogonal basis strings
+      const xSet = new Set(cfgs.map((c) => encode(c, mask)))
+      const cSet = new Set(cfgs.map((c) => encode(c, compMask)))
       const rank = Math.min(xSet.size, cSet.size)
       ent.push(Math.log2(rank))
     }
     return ent
   }
 
-  const entPlus = cutEntropies(plus)
-  const entMinus = cutEntropies(minus)
+  const entPlus = cutEntropies(psiPlusCfgs)
+  const entMinus = cutEntropies(psiMinusCfgs)
   const allCutsTwoBits = entPlus.every((s) => Math.abs(s - 2) < 1e-12) && entMinus.every((s) => Math.abs(s - 2) < 1e-12)
   const minBinding = Math.min(...entPlus.map((s) => 2 * s))
 
-  return { overlap, z1z3Plus, z1z3Minus, allCutsTwoBits, minBinding }
+  return { allBranchesZeroCharge, overlap, z1z3Plus, z1z3Minus, allCutsTwoBits, minBinding }
 }
 
 function auditZOmegaTripletTs(opts?: { collapseOmegaToOne?: boolean }) {
@@ -374,7 +459,7 @@ function auditZOmegaTripletTs(opts?: { collapseOmegaToOne?: boolean }) {
   return { maxOffDiag, orthogonal: maxOffDiag < 1e-12 }
 }
 
-function auditA2AndA3Ts() {
+function auditA2AndA3Ts(opts?: { corruptA2Negation?: boolean }) {
   const a2: [number, number, number][] = [
     [1, 0, -1],
     [0, 1, -1],
@@ -392,8 +477,12 @@ function auditA2AndA3Ts() {
   let a2NegIso = true
   for (let i = 0; i < a2.length; i += 1) {
     for (let j = 0; j < a2.length; j += 1) {
-      const ni: [number, number, number] = [-a2[i]![0], -a2[i]![1], -a2[i]![2]]
-      const nj: [number, number, number] = [-a2[j]![0], -a2[j]![1], -a2[j]![2]]
+      const ni: [number, number, number] = opts?.corruptA2Negation
+        ? [-2 * a2[i]![0], -a2[i]![1], -a2[i]![2]]
+        : [-a2[i]![0], -a2[i]![1], -a2[i]![2]]
+      const nj: [number, number, number] = opts?.corruptA2Negation
+        ? [-2 * a2[j]![0], -a2[j]![1], -a2[j]![2]]
+        : [-a2[j]![0], -a2[j]![1], -a2[j]![2]]
       if (distSq3(ni, nj) !== distSq3(a2[i]!, a2[j]!)) a2NegIso = false
     }
   }
@@ -469,13 +558,20 @@ function auditBindingTs() {
   }
 }
 
-function auditSelectiveVeilTs(opts?: { eraseSemantic?: boolean }) {
-  const active0 = Array.from({ length: 24 }, (_, i) => ((i % 2 === 0 ? 1 : -1) * (i < 12 ? 2 + (i % 6) : 3 + (i % 6))))
-  const basket0 = new Array<number>(24).fill(0)
+const SENSORY_MOTIF_PORTS = new Set([0, 1, 2, 3, 4, 5, 6, 7, 8, 11, 16, 19])
+const SEMANTIC_MOTIF_PORTS = new Set([9, 10, 12, 13, 14, 15, 17, 18, 20, 21, 22, 23])
+
+function auditSelectiveVeilTs(opts?: { eraseSemantic?: boolean; leakSemanticPort?: boolean }) {
+  const active0 = Array.from({ length: 24 }, (_, i) =>
+    (i % 2 === 0 ? 1 : -1) * (SENSORY_MOTIF_PORTS.has(i) ? 2 + (i % 6) : 3 + (i % 6)),
+  )
+  const basket0 = Array.from({ length: 24 }, (_, i) => (i + 1) * (i % 2 === 0 ? 10 : -10))
   const swap = (a: readonly number[], b: readonly number[]): { a: number[]; b: number[] } => {
     const na = a.slice()
     const nb = b.slice()
-    for (let p = 12; p < 24; p += 1) {
+    for (let p = 0; p < 24; p += 1) {
+      const isSemantic = SEMANTIC_MOTIF_PORTS.has(p) && !(opts?.leakSemanticPort && p === 9)
+      if (!isSemantic) continue
       if (opts?.eraseSemantic) {
         na[p] = 0
       } else {
@@ -491,12 +587,15 @@ function auditSelectiveVeilTs(opts?: { eraseSemantic?: boolean }) {
   const norm0 = normSq(active0, basket0)
   const s1 = swap(active0, basket0)
   const s2 = swap(s1.a, s1.b)
-  const sensoryPreserved = active0.slice(0, 12).every((v, i) => s1.a[i] === v)
-  const sensoryActiveCount = s1.a.slice(0, 12).filter((v) => v !== 0).length
+  const sensoryPreserved = [...SENSORY_MOTIF_PORTS].every((p) => s1.a[p] === active0[p])
+  const sensoryActiveCount = [...SENSORY_MOTIF_PORTS].filter((p) => s1.a[p] !== 0).length
+  const semanticMaskedAll = [...SEMANTIC_MOTIF_PORTS].every(
+    (p) => s1.b[p] === active0[p] && s1.a[p] === basket0[p],
+  )
   const involutionExact =
     s2.a.every((v, i) => v === active0[i]) && s2.b.every((v, i) => v === basket0[i])
   const normConserved = normSq(s1.a, s1.b) === norm0 && normSq(s2.a, s2.b) === norm0
-  return { sensoryPreserved, sensoryActiveCount, involutionExact, normConserved }
+  return { sensoryPreserved, sensoryActiveCount, semanticMaskedAll, involutionExact, normConserved }
 }
 
 // =================================================================================================
@@ -602,11 +701,29 @@ function runLabInMockVm(html: string, filename: string): Map<string, MockDomElem
 // Rust Payload Invariant Checker
 // =================================================================================================
 
-function assertRustPayloadInvariants(payload: RelationalExperienceReport, expectedMode: 'full' | 'smoke'): void {
+function assertPayloadSha256Exact(rawText: string, payload: RelationalExperienceReport, expectedMode: 'full' | 'smoke'): void {
+  const needle = `"payload_sha256": "${payload.payload_sha256}"`
+  assert(rawText.includes(needle), `${expectedMode}: payload_sha256 field not found verbatim in JSON`)
+  const zeroed = rawText.replace(needle, `"payload_sha256": ""`)
+  const recomputed = createHash('sha256').update(zeroed, 'utf8').digest('hex')
+  assert(
+    recomputed === payload.payload_sha256,
+    `${expectedMode}: SHA-256 mismatch (expected ${payload.payload_sha256}, recomputed ${recomputed})`,
+  )
+}
+
+function assertRustPayloadInvariants(
+  payload: RelationalExperienceReport,
+  expectedMode: 'full' | 'smoke',
+  rawText?: string,
+): void {
   assert(payload.crate_name === 'relational-experience-geometry-rust', `Unexpected crate_name=${payload.crate_name}`)
   assert(payload.mode === expectedMode, `Expected mode ${expectedMode}, got ${payload.mode}`)
   assert(payload.all_passed === true, `${expectedMode}: all_passed must be true`)
   assert(/^[0-9a-f]{64}$/.test(payload.payload_sha256), `${expectedMode}: invalid payload_sha256`)
+  if (rawText !== undefined) {
+    assertPayloadSha256Exact(rawText, payload, expectedMode)
+  }
 
   const cb = payload.codebook_audit
   assert(cb.passed === true && cb.bijection_verified === true, `${expectedMode}: codebook_audit failed`)
@@ -630,7 +747,7 @@ function assertRustPayloadInvariants(payload: RelationalExperienceReport, expect
   )
 
   const ic = payload.integration_content_audit
-  assert(ic.passed === true && ic.hilbert_dim === 256, `${expectedMode}: integration_content_audit failed`)
+  assert(ic.passed === true && ic.hilbert_dim === 256 && ic.all_branches_zero_charge === true, `${expectedMode}: integration_content_audit failed`)
   assert(ic.cut_count === 14 && ic.cuts.length === 14, `${expectedMode}: expected 14 cuts`)
   for (const c of ic.cuts) {
     assertClose(c.s_plus_bits, 2.0, 1e-12, `${expectedMode} cut ${c.mask} s_plus`)
@@ -639,6 +756,8 @@ function assertRustPayloadInvariants(payload: RelationalExperienceReport, expect
     assertClose(c.i_minus_bits, 4.0, 1e-12, `${expectedMode} cut ${c.mask} i_minus`)
   }
   assertClose(ic.max_entropy_err_from_two, 0.0, 1e-12, `${expectedMode} max_entropy_err_from_two`)
+  assertClose(ic.s_total_plus, 0.0, 1e-12, `${expectedMode} s_total_plus`)
+  assertClose(ic.s_total_minus, 0.0, 1e-12, `${expectedMode} s_total_minus`)
   assertClose(ic.b_int_plus, 4.0, 1e-12, `${expectedMode} b_int_plus`)
   assertClose(ic.b_int_minus, 4.0, 1e-12, `${expectedMode} b_int_minus`)
   assertClose(ic.e_ext_plus, 0.0, 1e-12, `${expectedMode} e_ext_plus`)
@@ -664,6 +783,20 @@ function assertRustPayloadInvariants(payload: RelationalExperienceReport, expect
   const expectedBeats = expectedMode === 'full' ? 64 : 24
   assert(bp.passed === true, `${expectedMode}: beat_persistence_audit failed`)
   assert(bp.lattice_k === expectedK && bp.total_beats === expectedBeats, `${expectedMode}: unexpected lattice_k/total_beats`)
+  assertClose(bp.beat0_readout_structured, 1.0, 1e-12, `${expectedMode} beat0_readout_structured`)
+  assert(bp.beat0_readout_scrambled < 0.5, `${expectedMode}: beat0_readout_scrambled expected < 0.5`)
+  assert(bp.parameter_sensitivity_sweep.length === 3, `${expectedMode}: expected 3 sensitivity sweep entries`)
+  assert(
+    bp.parameter_sensitivity_sweep.every((s) => s.feature_outlives_valence && s.structured_beats_scrambled),
+    `${expectedMode}: parameter sensitivity sweep failed`,
+  )
+  assert(bp.scrambled_permutation_sweep.length === 3, `${expectedMode}: expected 3 scrambled permutations`)
+  assert(
+    bp.scrambled_permutation_sweep.every(
+      (s) => s.t_survive === 0 && bp.mean_f_readout_structured > s.mean_f_readout + 0.3,
+    ),
+    `${expectedMode}: scrambled permutation sweep failed`,
+  )
   assert(bp.t_survive_24slot_feature > 0 && bp.t_survive_scrambled === 0, `${expectedMode}: structured T_survive must beat scrambled 0`)
   assert(
     bp.t_survive_4slot_feature === bp.t_survive_24slot_feature &&
@@ -801,18 +934,20 @@ async function main(): Promise<void> {
     }
 
     assert(existsSync(smokePath), `Missing smoke artifact: ${smokePath}`)
-    const smokePayload = JSON.parse(readFileSync(smokePath, 'utf8')) as RelationalExperienceReport
-    assertRustPayloadInvariants(smokePayload, 'smoke')
+    const smokeRaw = readFileSync(smokePath, 'utf8')
+    const smokePayload = JSON.parse(smokeRaw) as RelationalExperienceReport
+    assertRustPayloadInvariants(smokePayload, 'smoke', smokeRaw)
 
     let fullSummary = 'smoke-only'
     if (!ALLOW_SMOKE || existsSync(fullPath)) {
       assert(existsSync(fullPath), `Missing full artifact: ${fullPath}`)
-      const fullPayload = JSON.parse(readFileSync(fullPath, 'utf8')) as RelationalExperienceReport
-      assertRustPayloadInvariants(fullPayload, 'full')
+      const fullRaw = readFileSync(fullPath, 'utf8')
+      const fullPayload = JSON.parse(fullRaw) as RelationalExperienceReport
+      assertRustPayloadInvariants(fullPayload, 'full', fullRaw)
       fullSummary = `full=${fullPayload.beat_persistence_audit.lattice_sites} sites/${fullPayload.beat_persistence_audit.total_beats} beats`
     }
 
-    return `Cargo.toml curated, 0 unsafe/PRNG, 4096->729 codebook, 14 cuts B_int=4, smoke + ${fullSummary}, 12/12 sensory veil`
+    return `Cargo.toml curated, 0 unsafe/PRNG, SHA-256 recomputed, 4096->729 codebook, 14 cuts Q=0 B_int=4, smoke + ${fullSummary}, 12/12 sensory veil`
   })
 
   // G03: Independent TS cross-verification of 60° motif, 4,096 codebook, 14 cuts, A_2/A_3, and half-turn split
@@ -828,6 +963,9 @@ async function main(): Promise<void> {
       'TS 4-slot 60-degree motif parity split failed',
     )
 
+    const hurwitzTs = auditHurwitz2TInvarianceTs()
+    assert(hurwitzTs.normSqInvariant, `TS 2T Hurwitz invariance failed: err=${hurwitzTs.maxNormSqErr}`)
+
     const cbTs = enumerate4096CodebookTs()
     assert(cbTs.totalStates === 4096 && cbTs.zeroChargeCount === 4096, 'TS 4,096 zero-charge enumeration failed')
     assert(cbTs.ternaryCovered === 729, `TS ternary coverage expected 729, got ${cbTs.ternaryCovered}`)
@@ -837,12 +975,13 @@ async function main(): Promise<void> {
 
     const entTs = auditFourSlotEntanglementTs()
     assert(
-      entTs.overlap === 0 &&
+      entTs.allBranchesZeroCharge &&
+        entTs.overlap === 0 &&
         entTs.z1z3Plus === 1 &&
         entTs.z1z3Minus === -1 &&
         entTs.allCutsTwoBits &&
         Math.abs(entTs.minBinding - 4.0) < 1e-12,
-      'TS 14-cut entanglement separation failed',
+      'TS 14-cut Q=0 entanglement separation failed',
     )
 
     const tripTs = auditZOmegaTripletTs()
@@ -872,11 +1011,15 @@ async function main(): Promise<void> {
 
     const veilTs = auditSelectiveVeilTs()
     assert(
-      veilTs.sensoryPreserved && veilTs.sensoryActiveCount === 12 && veilTs.involutionExact && veilTs.normConserved,
+      veilTs.sensoryPreserved &&
+        veilTs.sensoryActiveCount === 12 &&
+        veilTs.semanticMaskedAll &&
+        veilTs.involutionExact &&
+        veilTs.normConserved,
       'TS selective 12/12 channel veiling failed',
     )
 
-    return `60-deg parity exact, 4096->729 histogram parity, 14/14 cuts B_int=4.0, A2 {0,2,6,8} & A3 12-vertex parity, 180/360 split`
+    return `60-deg parity exact, 2T invariant, 4096->729 histogram parity, 14/14 Q=0 cuts B_int=4.0, A2 {0,2,6,8} & A3 12-vertex parity, 180/360 split`
   })
 
   // G04: Offline HTML lab hygiene and live Node vm.Script mock-DOM interaction verification
@@ -958,8 +1101,9 @@ async function main(): Promise<void> {
     const bannedWordRe = new RegExp('\\bco' + 're\\b', 'i')
     assert(!bannedWordRe.test(note), 'Forbidden terminology found in dossier')
     assert(note.includes('Scope and Open Boundaries'), 'Dossier missing Scope and Open Boundaries section')
+    assert(note.includes('How to Reproduce'), 'Dossier missing How to Reproduce section')
     assert(note.includes('QualiaIndependence'), 'Dossier missing explicit QualiaIndependence boundary')
-    for (const token of ['4,096', '729', '7.40e-17', '+0.465', '0.077', '1,296', 'cuboctahedron', 'max_rotated_covariant_diff = 0.0']) {
+    for (const token of ['4,096', '729', '7.40e-17', '+0.465', '0.077', '1,296', 'cuboctahedron', 'max_rotated_covariant_diff = 0.0', '{0..8, 11, 16, 19}']) {
       assert(note.includes(token), `Dossier missing verified Rust benchmark token: ${token}`)
     }
 
@@ -1002,28 +1146,25 @@ async function main(): Promise<void> {
     },
     {
       id: 'M03',
-      name: 'claim_global_negation_flips_even_feature',
-      description: 'Asserting global sign negation flips F = a*b fails because F is strictly even',
+      name: 'breaking_motif_zero_charge_balance_fails_codebook_audit',
+      description: 'Perturbing motif 0 opposition (-a -> +a) inside the 4,096 codebook enumerator breaks Q = 0 across all states',
       run: () => {
-        const ref = evalFourSlotMotifTs()
-        const fPos = 1 * 1
-        const fNeg = -1 * -1
+        const mut = enumerate4096CodebookTs({ breakMotifBalance: true })
         assertMutantRejected(
-          () => ref.globalNegationSplitsParity && fNeg === -fPos,
-          'M03 even parity of F under global negation',
+          () => mut.zeroChargeCount === 4096,
+          'M03 4,096/4,096 zero-charge codebook balance',
         )
       },
     },
     {
       id: 'M04',
-      name: 'claim_second_pair_reversal_flips_valence',
-      description: 'Asserting second-pair reversal (a, b) -> (a, -b) flips V = a fails because V is unaffected',
+      name: 'corrupting_valence_polarity_negation_fails_parity_split',
+      description: 'Replacing signed valence V = a with unsigned |a| inside the dipole kernel breaks odd valence reversal under global negation',
       run: () => {
-        const vBefore = 1
-        const vAfter = 1
+        const mut = evalFourSlotMotifTs({ corruptValenceNegation: true })
         assertMutantRejected(
-          () => vAfter === -vBefore,
-          'M04 invariance of V under second-pair reversal',
+          () => mut.globalNegationSplitsParity,
+          'M04 odd valence polarity split under global negation',
         )
       },
     },
@@ -1041,13 +1182,13 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'claim_psi_plus_and_psi_minus_have_identical_correlator',
-      description: 'Claiming equal-integration states |Psi_+> and |Psi_-> share <Z_1 Z_3> fails (+1 != -1)',
+      name: 'corrupting_2t_quaternion_breaks_norm_sq_invariance',
+      description: 'Perturbing a Hurwitz 2T quaternion component (0.5 -> 0.6) breaks |P|^2 norm invariance and D_4 integer closure',
       run: () => {
-        const ref = auditFourSlotEntanglementTs()
+        const mut = auditHurwitz2TInvarianceTs({ corruptQuaternion: true })
         assertMutantRejected(
-          () => Math.abs(ref.z1z3Plus - ref.z1z3Minus) < 1e-9,
-          'M06 signed relational correlator separation <Z_1 Z_3> = +1 vs -1',
+          () => mut.normSqInvariant,
+          'M06 2T Hurwitz quaternion norm-squared invariance',
         )
       },
     },
@@ -1065,25 +1206,25 @@ async function main(): Promise<void> {
     },
     {
       id: 'M08',
-      name: 'claim_360deg_heading_invariant_under_half_turn',
-      description: 'Asserting 360-degree heading (cos t, sin t) is invariant under theta -> theta + pi fails',
+      name: 'corrupting_a2_sign_inversion_breaks_metric_isometry',
+      description: 'Perturbing A_2 sign inversion (-x, -y, -z) to anisotropic (-2x, -y, -z) breaks A_2 distance-matrix isometry',
       run: () => {
-        const mod = auditHalfTurnModalityTs(36)
+        const mut = auditA2AndA3Ts({ corruptA2Negation: true })
         assertMutantRejected(
-          () => mod.headingHalfTurnInvariant,
-          'M08 360-degree heading reverses under half-turn',
+          () => mut.a2NegIso,
+          'M08 A_2 chromatic root sign-inversion metric isometry',
         )
       },
     },
     {
       id: 'M09',
-      name: 'claim_marginals_separate_bound_scenes',
-      description: 'Claiming single-feature marginal histograms distinguish {Red Sq, Green Circ} vs {Green Sq, Red Circ} fails',
+      name: 'leaking_semantic_motif_port_fails_selective_veil_mask',
+      description: 'Leaving semantic port 9 unmasked in the active sensory register fails complete motifs 3..5 selective veiling',
       run: () => {
-        const bind = auditBindingTs()
+        const mut = auditSelectiveVeilTs({ leakSemanticPort: true })
         assertMutantRejected(
-          () => !bind.marginalsEqual,
-          'M09 feature-binding non-factorizability under identical marginals',
+          () => mut.semanticMaskedAll,
+          'M09 selective semantic-only channel veiling of motifs 3..5',
         )
       },
     },

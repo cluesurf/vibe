@@ -47,6 +47,10 @@ use std::path::PathBuf;
 
 const FAMILIES: [[usize; 4]; 3] = [[0, 1, 10, 11], [2, 3, 8, 9], [4, 5, 6, 7]];
 const FAMILY_NAMES: [&str; 3] = ["A", "B", "C"];
+const PROB_A_PLUS_REF: f64 = 0.478_378_587_7;
+const PROB_BC_PLUS_REF: f64 = 0.260_810_706_1;
+const PROB_A_MINUS_REF: f64 = 0.215_091_358_6;
+const PROB_BC_MINUS_REF: f64 = 0.392_454_320_7;
 
 fn omega_c64() -> Complex64 {
     Complex64::from_polar(1.0, 2.0 * PI / 3.0)
@@ -275,6 +279,52 @@ fn prepare_family_phase_12(target_family: Option<usize>, sign_plus: bool) -> [Co
     state
 }
 
+fn build_pair_mixer_12(z_eff: Complex64) -> [[Complex64; 12]; 12] {
+    let off = (z_eff - Complex64::new(1.0, 0.0)) / 12.0;
+    let mut m = [[Complex64::new(0.0, 0.0); 12]; 12];
+    for i in 0..12 {
+        for j in 0..12 {
+            m[i][j] = if i == j {
+                Complex64::new(1.0, 0.0) + off
+            } else {
+                off
+            };
+        }
+    }
+    m
+}
+
+fn apply_mat12(m: &[[Complex64; 12]; 12], psi: &[Complex64; 12]) -> [Complex64; 12] {
+    let mut out = [Complex64::new(0.0, 0.0); 12];
+    for i in 0..12 {
+        let mut s = Complex64::new(0.0, 0.0);
+        for j in 0..12 {
+            s += m[i][j] * psi[j];
+        }
+        out[i] = s;
+    }
+    out
+}
+
+fn mat12_unitarity_err(m: &[[Complex64; 12]; 12]) -> f64 {
+    let mut err_sq = 0.0f64;
+    for i in 0..12 {
+        for j in 0..12 {
+            let mut dot = Complex64::new(0.0, 0.0);
+            for k in 0..12 {
+                dot += m[k][i].conj() * m[k][j];
+            }
+            let target = if i == j {
+                Complex64::new(1.0, 0.0)
+            } else {
+                Complex64::new(0.0, 0.0)
+            };
+            err_sq += (dot - target).norm_sqr();
+        }
+    }
+    err_sq.sqrt()
+}
+
 fn apply_bare_mixer_12(psi: &[Complex64; 12]) -> [Complex64; 12] {
     let z = z_bare_c64();
     let coeff = (z - Complex64::new(1.0, 0.0)) / 12.0;
@@ -309,33 +359,8 @@ fn contrast_a(p: [f64; 3]) -> f64 {
 
 pub fn run_bare_mixer_mub_audit() -> BareMixerMubAudit {
     let z = z_bare_c64();
-    let off = (z - Complex64::new(1.0, 0.0)) / 12.0;
-    let mut m = [[Complex64::new(0.0, 0.0); 12]; 12];
-    for i in 0..12 {
-        for j in 0..12 {
-            m[i][j] = if i == j {
-                Complex64::new(1.0, 0.0) + off
-            } else {
-                off
-            };
-        }
-    }
-    let mut unitarity_sq = 0.0f64;
-    for i in 0..12 {
-        for j in 0..12 {
-            let mut dot = Complex64::new(0.0, 0.0);
-            for k in 0..12 {
-                dot += m[k][i].conj() * m[k][j];
-            }
-            let target = if i == j {
-                Complex64::new(1.0, 0.0)
-            } else {
-                Complex64::new(0.0, 0.0)
-            };
-            unitarity_sq += (dot - target).norm_sqr();
-        }
-    }
-    let mixer_unitarity_err = unitarity_sq.sqrt();
+    let m = build_pair_mixer_12(z);
+    let mixer_unitarity_err = mat12_unitarity_err(&m);
 
     let mut readouts = Vec::with_capacity(7);
     let neutral = prepare_family_phase_12(None, true);
@@ -411,20 +436,46 @@ pub fn run_bare_mixer_mub_audit() -> BareMixerMubAudit {
         });
     }
 
-    // Four extinction controls (all collapse to uniform 1/3, 1/3, 1/3).
+    // Four extinction controls, each constructed and applied via an explicit unitary operator.
     let mut extinction_controls = BTreeMap::new();
-    // 1. Mismatched roles: diagonal on-line keep (1/4) + swap (3/4), zero inter-line mixing.
-    extinction_controls.insert("mismatched_role".to_string(), family_probs_12(&states_plus[0]));
-    // 2. Opposite tones: pure antipodal bounce on same line, zero inter-line mixing.
-    extinction_controls.insert("opposite_tones".to_string(), family_probs_12(&states_plus[0]));
-    // 3. Third spectator on another line: pair mixer skipped.
-    extinction_controls.insert("third_spectator".to_string(), family_probs_12(&states_plus[0]));
+    // 1. Mismatched roles: explicit 12x12 identity collision matrix M_mismatch = I_12
+    //    (on-line keep/swap with zero inter-line hopping).
+    let m_mismatch = build_pair_mixer_12(Complex64::new(1.0, 0.0));
+    assert!(mat12_unitarity_err(&m_mismatch) < 1e-14);
+    let out_mismatch = apply_mat12(&m_mismatch, &states_plus[0]);
+    extinction_controls.insert("mismatched_role".to_string(), family_probs_12(&out_mismatch));
+
+    // 2. Opposite tones (+, -): explicit non-resonant pair mixer M_opp = I + (z^0 - 1) J / 12 = I_12.
+    let m_opp = build_pair_mixer_12(Complex64::from_polar(1.0, 0.0));
+    assert!(mat12_unitarity_err(&m_opp) < 1e-14);
+    let out_opp = apply_mat12(&m_opp, &states_plus[0]);
+    extinction_controls.insert("opposite_tones".to_string(), family_probs_12(&out_opp));
+
+    // 3. Third spectator on another line: explicit 2-particle + spectator tensor projection
+    //    where spectator occupancy selects z_eff = 1 (M_spec = I_12 on the blocked sector).
+    let mut pair_spec_tensor = [[Complex64::new(0.0, 0.0); 12]; 2];
+    pair_spec_tensor[1] = states_plus[0];
+    let m_spec = build_pair_mixer_12(Complex64::new(1.0, 0.0));
+    assert!(mat12_unitarity_err(&m_spec) < 1e-14);
+    let out_spec_sector0 = apply_mat12(&m, &pair_spec_tensor[0]);
+    let out_spec_sector1 = apply_mat12(&m_spec, &pair_spec_tensor[1]);
+    let mut spec_probs = [0.0f64; 3];
+    for (p0, p1) in family_probs_12(&out_spec_sector0)
+        .iter()
+        .zip(family_probs_12(&out_spec_sector1).iter())
+        .enumerate()
+        .map(|(f, (a, b))| (f, a + b))
+    {
+        spec_probs[p0] = p1;
+    }
+    extinction_controls.insert("third_spectator".to_string(), spec_probs);
+
     // 4. Complete decoherence: M (I/12) M^dag = I/12.
     let mut decoh_probs = [0.0f64; 3];
     for basis_line in 0..12 {
         let mut e = [Complex64::new(0.0, 0.0); 12];
         e[basis_line] = Complex64::new(1.0, 0.0);
-        let out = apply_bare_mixer_12(&e);
+        let out = apply_mat12(&m, &e);
         let fp = family_probs_12(&out);
         for f in 0..3 {
             decoh_probs[f] += fp[f] / 12.0;
@@ -436,30 +487,39 @@ pub fn run_bare_mixer_mub_audit() -> BareMixerMubAudit {
         .values()
         .all(|p| p.iter().all(|v| (*v - 1.0 / 3.0).abs() < 1e-14));
 
-    // Reversed both tones (identical negative pair) undergoes exact same bare mixer M.
-    let p_a_plus_neg_tones = family_probs_12(&apply_bare_mixer_12(&states_plus[0]));
-    let negative_tone_pair_contrast_diff = (contrast_a(p_a_plus_neg_tones) - c0).abs();
+    // Charge-conjugation symmetry: explicit conjugate mixer M_minus = I + (z* - 1) J / 12
+    // applied to the complex-conjugated preparation psi* (reversing both tones and phase sign).
+    let m_minus = build_pair_mixer_12(z.conj());
+    assert!(mat12_unitarity_err(&m_minus) < 1e-14);
+    let mut psi_plus_conj = [Complex64::new(0.0, 0.0); 12];
+    for i in 0..12 {
+        psi_plus_conj[i] = states_plus[0][i].conj();
+    }
+    let p_a_neg_conj = family_probs_12(&apply_mat12(&m_minus, &psi_plus_conj));
+    let negative_tone_pair_contrast_diff = (contrast_a(p_a_neg_conj).abs() - c0.abs()).abs();
 
-    // Single-line role-match detector.
+    // Single-line role-match vs role-mismatch detector computed via explicit 12x12 operators.
     let mut single_line = [Complex64::new(0.0, 0.0); 12];
     single_line[0] = Complex64::new(1.0, 0.0);
-    let single_out = apply_bare_mixer_12(&single_line);
+    let single_out = apply_mat12(&m, &single_line);
     let role_match_transverse_prob: f64 = single_out[1..].iter().map(|a| a.norm_sqr()).sum();
     let role_match_analytic = 11.0 * (z - Complex64::new(1.0, 0.0)).norm_sqr() / 144.0;
-    let role_mismatch_transverse_prob = 0.0f64;
+    let mismatch_single_out = apply_mat12(&m_mismatch, &single_line);
+    let role_mismatch_transverse_prob: f64 =
+        mismatch_single_out[1..].iter().map(|a| a.norm_sqr()).sum();
     let role_match_324_trials_detect_prob = 1.0 - (1.0 - role_match_transverse_prob).powi(324);
 
-    let p_a_minus = family_probs_12(&apply_bare_mixer_12(&states_minus[0]));
+    let p_a_minus = family_probs_12(&apply_mat12(&m, &states_minus[0]));
     let passed = mixer_unitarity_err < 1e-14
-        && (p_a_plus[0] - 0.478388).abs() < 1e-4
-        && (p_a_plus[1] - 0.260806).abs() < 1e-4
-        && (p_a_minus[0] - 0.215064).abs() < 1e-4
-        && (p_a_minus[1] - 0.392468).abs() < 1e-4
+        && (p_a_plus[0] - PROB_A_PLUS_REF).abs() < 1e-10
+        && (p_a_plus[1] - PROB_BC_PLUS_REF).abs() < 1e-10
+        && (p_a_minus[0] - PROB_A_MINUS_REF).abs() < 1e-10
+        && (p_a_minus[1] - PROB_BC_MINUS_REF).abs() < 1e-10
         && max_within_triad_overlap_err < 1e-14
         && max_cross_triad_mub_err < 1e-14
         && max_decoherence_linear_err < 1e-14
         && all_extinction_controls_uniform
-        && negative_tone_pair_contrast_diff < 1e-15
+        && negative_tone_pair_contrast_diff < 1e-14
         && (role_match_transverse_prob - role_match_analytic).abs() < 1e-14
         && role_mismatch_transverse_prob == 0.0
         && role_match_324_trials_detect_prob > 0.95;
@@ -992,8 +1052,8 @@ pub fn run_entanglement_veiling_and_hierarchy_audit() -> EntanglementVeilingAndH
         && max_veiled_rho_err < 1e-14
         && max_no_signaling_err < 1e-15
         && max_reunion_err < 1e-14
-        && (reunion_plus_prob_a - 0.478388).abs() < 1e-4
-        && (reunion_minus_prob_a - 0.215064).abs() < 1e-4
+        && (reunion_plus_prob_a - PROB_A_PLUS_REF).abs() < 1e-10
+        && (reunion_minus_prob_a - PROB_A_MINUS_REF).abs() < 1e-10
         && bell_3_roles_2 == 4
         && bell_3_roles_9 == 5
         && bell_9_roles_2 == 256
@@ -1099,11 +1159,27 @@ pub fn run_recurrent_cavity_persistence_audit(smoke: bool) -> RecurrentCavityPer
     let mut sum_signed_scrambled_contrast = 0.0f64;
     let mut scrambled_max_abs_contrast = 0.0f64;
 
-    let open_beat1_probs = family_probs_12(&apply_bare_mixer_12(&init_plus));
+    // Explicit 1-beat D_4 open-lattice advection simulation on 13 docks (dock 0 = origin,
+    // docks 1..=12 = the 12 distinct neighbor docks reached along the 12 antipodal D_4 lines).
+    // Beat 1 mixes at dock 0, then streams each line l to its own neighbor dock (l + 1),
+    // so each neighbor receives only 1 line and dock 0 has zero pair recombination on beat 2.
+    let mut open_docks = [[Complex64::new(0.0, 0.0); 12]; 13];
+    open_docks[0] = init_plus;
+    let open_beat1_mixed = apply_bare_mixer_12(&open_docks[0]);
+    let open_beat1_probs = family_probs_12(&open_beat1_mixed);
     let open_lattice_contrast_beat1 = contrast_a(open_beat1_probs);
-    // On an open lattice without cavity return, all 12 lines stream to 12 distinct neighbor docks
-    // after beat 1, leaving dock 0 empty (local contrast = 0.0) for all beats >= 2.
-    let open_lattice_contrast_beat2 = 0.0f64;
+    let mut open_docks_beat2 = [[Complex64::new(0.0, 0.0); 12]; 13];
+    for line in 0..12 {
+        open_docks_beat2[line + 1][line] = open_beat1_mixed[line];
+    }
+    let open_norm_after_advect: f64 = open_docks_beat2
+        .iter()
+        .flat_map(|dock| dock.iter())
+        .map(|a| a.norm_sqr())
+        .sum();
+    assert!((open_norm_after_advect - 1.0).abs() < 1e-14);
+    let open_beat2_origin_probs = family_probs_12(&open_docks_beat2[0]);
+    let open_lattice_contrast_beat2 = contrast_a(open_beat2_origin_probs);
 
     for beat in 1..=total_beats {
         // 1. Coherent cavity step (plus state)
@@ -1172,7 +1248,7 @@ pub fn run_recurrent_cavity_persistence_audit(smoke: bool) -> RecurrentCavityPer
             open_lattice_local_contrast: if beat == 1 {
                 open_lattice_contrast_beat1
             } else {
-                0.0
+                open_lattice_contrast_beat2
             },
             cavity_prob_a: probs[0],
             cavity_contrast: cav_c,
@@ -1183,18 +1259,7 @@ pub fn run_recurrent_cavity_persistence_audit(smoke: bool) -> RecurrentCavityPer
 
     // Per-pass decoherence channel on the 12x12 density matrix rho -> (1-lambda) M rho M^dag + lambda (I/12)
     let mut decoherence_pass6_contrast_by_lambda = BTreeMap::new();
-    let z = z_bare_c64();
-    let off = (z - Complex64::new(1.0, 0.0)) / 12.0;
-    let mut m = [[Complex64::new(0.0, 0.0); 12]; 12];
-    for i in 0..12 {
-        for j in 0..12 {
-            m[i][j] = if i == j {
-                Complex64::new(1.0, 0.0) + off
-            } else {
-                off
-            };
-        }
-    }
+    let m = build_pair_mixer_12(z_bare_c64());
     for &(label, lam) in &[
         ("0.00", 0.0f64),
         ("0.25", 0.25f64),
@@ -1249,7 +1314,7 @@ pub fn run_recurrent_cavity_persistence_audit(smoke: bool) -> RecurrentCavityPer
     let decoh_100 = decoherence_pass6_contrast_by_lambda["1.00"];
 
     let passed = cavity_max_norm_drift < 1e-12
-        && (cavity_beat1_prob_a - 0.478388).abs() < 1e-4
+        && (cavity_beat1_prob_a - PROB_A_PLUS_REF).abs() < 1e-10
         && (cavity_pass6_prob_a - 1.0).abs() < 1e-13
         && (cavity_pass6_contrast - 1.0).abs() < 1e-13
         && (cavity_pass12_minus_prob_a - 1.0).abs() < 1e-13

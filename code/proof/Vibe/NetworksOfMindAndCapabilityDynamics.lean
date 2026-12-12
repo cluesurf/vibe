@@ -721,7 +721,7 @@ theorem thm_nmcd_pareto_maximal_vs_greatest_and_god_source_distinction :
 
 /-- Graph 1: Laminar antisymmetric inclusion chain `0 -> 1 -> 2` (transitive). -/
 def relInclusion (u v : Fin 3) : Bool :=
-  u.val < v.val
+  Nat.blt u.val v.val
 
 /-- Graph 2: Symmetric non-laminar alignment triangle on `Fin 3`. -/
 def relAlignment (u v : Fin 3) : Bool :=
