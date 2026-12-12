@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 343,
-  "leanModuleCount": 257,
-  "theoremCount": 1905,
+  "moduleCount": 344,
+  "leanModuleCount": 258,
+  "theoremCount": 1913,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 174,
+    "frontier_boundary": 175,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 849,
+    "frontier_boundary": 857,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -188,6 +188,7 @@
     "Vibe.E8QuantizationAndPhi729Security",
     "Vibe.ExactSU3SynthesisAndQLDPCSurgery",
     "Vibe.ExpanderQLDPCAndNonAbelian3434Quotients",
+    "Vibe.ExperientialCodingAndWisdomTree",
     "Vibe.ExperientialUnityBoundary",
     "Vibe.FaultTolerantHyperbolicQutritComputer",
     "Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint",
@@ -4339,6 +4340,43 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Base.D4Roots"
+      ]
+    },
+    {
+      "module": "Vibe.ExperientialCodingAndWisdomTree",
+      "file": "Vibe/ExperientialCodingAndWisdomTree.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 8,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 7,
+      "directVibeImports": [
+        "Vibe.BulkHuskNavigation",
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.SpectralAndContours"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.BulkHuskNavigation",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Fock.Beat",
+        "Vibe.Fock.Gates",
+        "Vibe.Fock.Ring",
+        "Vibe.Fock.State",
+        "Vibe.Geometry",
+        "Vibe.HyperbolicTreeOfKnowledge",
+        "Vibe.Rule",
+        "Vibe.SchurGap",
+        "Vibe.SpectralAndContours",
+        "Vibe.SpectralSharp",
+        "Vibe.SpectralSharpExt",
+        "Vibe.Tone"
       ]
     },
     {
