@@ -5,7 +5,6 @@
 [workspace]
 resolver = "2"
 members = [
-  "code/compute/base",
   "code/compute/physics/d4-loop-bootstrap-sdp-rust",
   "code/compute/physics/d4-tomboulis-center-vortex-rust",
   "code/compute/physics/spectral-triple-24cell-rust",
@@ -242,6 +241,7 @@ members = [
   "task/free-will-architectures-rust",
 ]
 exclude = [
+  "code/compute/base",
   "code/kernel/crate",
 ]
 
@@ -251,7 +251,11 @@ license = "MIT"
 repository = "https://github.com/cluesurf/vibe"
 
 [workspace.dependencies]
-base = { path = "code/compute/base" }
+base = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
+cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
+coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
+qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
+regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"

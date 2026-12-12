@@ -229,6 +229,7 @@ dependencies = [
 [[package]]
 name = "base"
 version = "0.1.0"
+source = "git+https://github.com/cluesurf/work.git?rev=c87bba4cc9981f027e931f8dfbf1919b85697afb#c87bba4cc9981f027e931f8dfbf1919b85697afb"
 dependencies = [
  "clap",
  "faer",
