@@ -3,7 +3,7 @@
   "toolchain": "leanprover/lean4:v4.35.0",
   "moduleCount": 343,
   "leanModuleCount": 257,
-  "theoremCount": 1877,
+  "theoremCount": 1905,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 821,
+    "frontier_boundary": 849,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -5153,8 +5153,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 1,
       "directVibeImports": [
         "Vibe.Base.D4Roots",
@@ -6868,8 +6872,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
@@ -6880,8 +6888,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
@@ -7608,8 +7620,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 7,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 2,
       "directVibeImports": [
         "Vibe.Base.D4Roots",
