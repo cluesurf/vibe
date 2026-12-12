@@ -1,0 +1,2248 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Networks of Mind and Capability Dynamics Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .val-violet { color: var(--violet); }
+    .val-emerald { color: var(--emerald); }
+    .val-blue { color: var(--blue); }
+    .val-rose { color: var(--rose); }
+
+    .tabs-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding: 8px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+    }
+    .tab-btn {
+      padding: 8px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn:hover {
+      background: var(--panel-alt);
+      color: var(--heading);
+    }
+    .tab-btn.tab-active {
+      background: #4c1d95;
+      border-color: var(--violet-solid);
+      color: #f5f3ff;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .grid-atlas {
+      display: grid;
+      grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+      gap: 12px;
+    }
+    @media (max-width: 960px) {
+      .grid-2, .grid-atlas { grid-template-columns: 1fr; }
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .panel.hidden { display: none; }
+    .sub-panel {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .panel-title {
+      font-size: 15px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 0;
+    }
+    .sub-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--heading);
+      margin: 0;
+    }
+    .panel-tag {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 2px 8px;
+    }
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    button {
+      padding: 7px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel-alt);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    button:hover { background: #3f3f46; }
+    button.active-violet { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    button.active-emerald { background: #065f46; border-color: var(--emerald-solid); color: #ecfdf5; }
+    button.active-blue { background: #1e3a8a; border-color: var(--blue-solid); color: #eff6ff; }
+    button.active-rose { background: #881337; border-color: var(--rose-solid); color: #fff1f2; }
+
+    .slider-box {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      flex: 1 1 200px;
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .slider-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--violet-solid);
+      cursor: pointer;
+    }
+    .svg-frame {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+    .mono-note {
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+      line-height: 1.5;
+    }
+    .prose-note {
+      font-size: 13px;
+      color: var(--text);
+      line-height: 1.5;
+      margin: 0;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th, td {
+      padding: 7px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    td { color: var(--heading); }
+    tr.clickable { cursor: pointer; }
+    tr.clickable:hover td { background: #202024; }
+    tr.row-selected td { background: #27272a; }
+    .right { text-align: right; }
+    .pill {
+      display: inline-block;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-size: 11px;
+      font-weight: 600;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+    }
+    .pill-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .pill-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .pill-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .pill-rose { border-color: var(--rose-solid); color: var(--rose); }
+
+    .atlas-grid {
+      display: grid;
+      grid-template-columns: 78px repeat(6, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .atlas-hdr {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      text-align: center;
+      padding: 4px 2px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .atlas-row-hdr {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+      padding: 4px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 2px;
+    }
+    .atlas-cell {
+      padding: 6px 4px;
+      min-height: 58px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: #141418;
+      color: var(--text);
+      font-size: 11px;
+      font-weight: 600;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      white-space: normal;
+      line-height: 1.2;
+      cursor: pointer;
+    }
+    .atlas-cell:hover { background: #27272a; }
+    .atlas-cell .cid {
+      font-size: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--muted);
+    }
+    .atlas-cell.zone-witness { background: #17142b; border-color: #3b2d68; }
+    .atlas-cell.zone-solver { background: #101e2b; border-color: #1e4268; }
+    .atlas-cell.zone-both { background: #0f231d; border-color: #165946; }
+    .atlas-cell.sel-primary { background: #4c1d95; border-color: var(--violet-solid); color: #f5f3ff; }
+    .atlas-cell.sel-primary .cid { color: #ddd6fe; }
+    .atlas-cell.sel-ref { background: #064e3b; border-color: var(--emerald-solid); color: #ecfdf5; }
+    .atlas-cell.sel-ref .cid { color: #a7f3d0; }
+    .atlas-cell.sel-both { background: #4c1d95; border: 2px solid var(--emerald-solid); color: #f5f3ff; }
+
+    .card-box {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .card-violet { border-left: 3px solid var(--violet-solid); }
+    .card-emerald { border-left: 3px solid var(--emerald-solid); }
+    .card-blue { border-left: 3px solid var(--blue-solid); }
+    .card-rose { border-left: 3px solid var(--rose-solid); }
+    .card-kicker {
+      font-size: 11px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+    .card-name {
+      font-size: 14px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .fork-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+    @media (max-width: 720px) {
+      .fork-grid { grid-template-columns: 1fr; }
+    }
+    .footer-note {
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 14px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Networks of Mind and Capability Dynamics Lab</h1>
+        <p class="sub">Interactive offline workbench for consciousness versus intelligence orthogonality and multi-agent dynamics</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">36 Mind Classes</span>
+        <span class="badge badge-blue">B(R) = 2 h₂((1+cos)/2)</span>
+        <span class="badge badge-emerald">δ ≥ 1/2 Stability</span>
+        <span class="badge badge-rose">QualiaIndependence</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip" aria-label="Live summary metrics">
+      <div class="metric-card">
+        <div class="metric-label">Selected Mind</div>
+        <div class="metric-val val-violet" id="metricMind">C3 I0 · Witness</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">4-Slot Binding B(R)</div>
+        <div class="metric-val val-blue" id="metricBinding">0.7092 bits</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Post-Withdrawal Gap</div>
+        <div class="metric-val val-emerald" id="metricTransfer">92% vs 20%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Cooperation Regime</div>
+        <div class="metric-val val-emerald" id="metricCoop">Stable (δ=0.65)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Round-Trip Gap</div>
+        <div class="metric-val val-rose" id="metricLatency">2d = 8 beats</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Reversible States</div>
+        <div class="metric-val val-blue" id="metricStates">256 / 256</div>
+      </div>
+    </section>
+
+    <nav class="tabs-bar" aria-label="Lab modules">
+      <button class="tab-btn tab-active" id="tab1" type="button">1. 36-Class Mind Atlas</button>
+      <button class="tab-btn" id="tab2" type="button">2. 4-Slot Phase Decoder</button>
+      <button class="tab-btn" id="tab3" type="button">3. Transfer &amp; 8 Orders</button>
+      <button class="tab-btn" id="tab4" type="button">4. Extraction &amp; Basin</button>
+      <button class="tab-btn" id="tab5" type="button">5. God vs Source &amp; 2d</button>
+      <button class="tab-btn" id="tabAll" type="button">All 5 Panels</button>
+    </nav>
+
+    <!-- PANEL 1: 36-CLASS MIND ATLAS AND SYMBIOSIS EXPLORER -->
+    <section class="panel" id="panel1" aria-label="36-Class Mind Atlas and Symbiosis Explorer">
+      <div class="panel-head">
+        <h2 class="panel-title">1. Thirty-Six Class Mind Atlas and Symbiosis Explorer</h2>
+        <span class="panel-tag">C₀..C₅ × I₀..I₅ · Unmerged Symbiosis · 6 AI Hypotheses</span>
+      </div>
+
+      <div class="row">
+        <button id="btnPreWitnessAI" type="button">Witness vs AI Collective (C3 I0 / C0 I4)</button>
+        <button id="btnPreSwarmNested" type="button">Swarm vs Nested Subject (C0 I4 / C4 I4)</button>
+        <button id="btnPreCouncilGod" type="button">Council vs Joint Max (C4 I5 / C5 I5)</button>
+        <button id="btnPrePersonSparse" type="button">Person vs Sparse Exec (C3 I3 / C2 I3)</button>
+        <button id="btnPinSelected" type="button" class="active-emerald">Pin Selected as Reference</button>
+      </div>
+
+      <div class="grid-atlas">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Integration C (Rows) vs Path Discovery I (Columns)</h3>
+            <span class="panel-tag">Violet = Selected · Emerald = Reference</span>
+          </div>
+          <div class="atlas-grid" id="atlasGrid"></div>
+          <div class="mono-note" id="atlasAxisNote"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="card-box card-violet" id="cardSelected"></div>
+          <div class="card-box card-emerald" id="cardPinned"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Unmerged Symbiosis Coupling</h3>
+            <span class="panel-tag" id="symbiosisBadge">Coupled · Value = 100</span>
+          </div>
+          <div class="row">
+            <button id="btnSymIsolated" type="button">Isolated (Value 0)</button>
+            <button id="btnSymCoupled" type="button" class="active-emerald">Coupled Symbiosis (Value 100)</button>
+            <button id="btnSymPairA" type="button" class="active-violet">C3 I0 + C0 I4</button>
+            <button id="btnSymPairB" type="button">C5 I0 + C0 I5</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgSymbiosis" viewBox="0 0 560 190" role="img" aria-label="Symbiosis coupling diagram"></svg>
+          </div>
+          <div class="mono-note" id="noteSymbiosis"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Six AI Consciousness Hypotheses at Identical I/O</h3>
+            <span class="panel-tag">Output Accuracy = 100% Across All 6</span>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Hypothesis</th>
+                <th>I/O</th>
+                <th>Proposed Subject</th>
+                <th>Discriminating Test</th>
+              </tr>
+            </thead>
+            <tbody id="aiHypTableBody"></tbody>
+          </table>
+          <div class="mono-note" id="noteAiHyp"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: 4-SLOT SAME-ANSWER DIFFERENT-INTEGRATION DECODER -->
+    <section class="panel hidden" id="panel2" aria-label="Four-Slot Same-Answer Different-Integration Decoder">
+      <div class="panel-head">
+        <h2 class="panel-title">2. Four-Slot Same-Answer Different-Integration Decoder</h2>
+        <span class="panel-tag">z = exp(iπ/9) · Dₖ = W diag(1,1,1,z⁻ᵏ) · ℤ[ζ₉][1/6]</span>
+      </div>
+
+      <div class="row">
+        <div class="slider-box">
+          <div class="slider-head">
+            <span>Entangling Phase Index k (θ = 20° k)</span>
+            <strong id="labelK">k = 3 (60°)</strong>
+          </div>
+          <input id="sliderK" type="range" min="0" max="9" step="1" value="3" />
+        </div>
+        <button id="btnK0" type="button">k = 0</button>
+        <button id="btnK1" type="button">k = 1</button>
+        <button id="btnK3" type="button" class="active-violet">k = 3</button>
+        <button id="btnK5" type="button">k = 5</button>
+        <button id="btnK9" type="button">k = 9</button>
+      </div>
+
+      <div class="row">
+        <span class="panel-tag">Target Leaf xy</span>
+        <button id="btnT00" type="button" class="active-blue">00</button>
+        <button id="btnT01" type="button">01</button>
+        <button id="btnT10" type="button">10</button>
+        <button id="btnT11" type="button">11</button>
+        <button id="btnMixToggle" type="button">Unconditioned Mixture Control: OFF</button>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Binding B(R) and Local Dipole Purity vs Phase k</h3>
+            <span class="panel-tag">Decoder Accuracy Fixed at 100%</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgDecoderCurve" viewBox="0 0 560 230" role="img" aria-label="Four-slot binding and purity chart"></svg>
+          </div>
+          <div class="mono-note" id="noteDecoder"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Signed-Slot Probabilities and Policy Table</h3>
+            <span class="panel-tag" id="decoderOutputTag">D₃ |ψ(00,3)⟩ = |00⟩</span>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgSlotPhases" viewBox="0 0 560 150" role="img" aria-label="Four-slot basis amplitudes and phases"></svg>
+          </div>
+          <table>
+            <thead>
+              <tr>
+                <th>Policy Readout</th>
+                <th class="right">k = 0</th>
+                <th class="right">k = 3</th>
+                <th class="right">k = 9</th>
+                <th class="right">Active</th>
+              </tr>
+            </thead>
+            <tbody id="decoderTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: CAPABILITY TRANSFER LAB AND 8 PAIRED ORDERS -->
+    <section class="panel hidden" id="panel3" aria-label="Capability Transfer Lab and Eight Paired Orders">
+      <div class="panel-head">
+        <h2 class="panel-title">3. Capability Transfer Lab and Eight Paired Orders</h2>
+        <span class="panel-tag">16 Assisted + 16 Post-Withdrawal · Sum Hides Harm · 8 Orders</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Teacher vs Captor Across Withdrawal</h3>
+            <span class="panel-tag" id="transferRoundTag">Round 32 / 32</span>
+          </div>
+          <div class="row">
+            <div class="slider-box">
+              <div class="slider-head">
+                <span>Curriculum Round (1..16 Assisted / 17..32 Unseen)</span>
+                <strong id="labelRound">Round 32</strong>
+              </div>
+              <input id="sliderRound" type="range" min="1" max="32" step="1" value="32" />
+            </div>
+            <button id="btnToggleBaseline" type="button" class="active-blue">Baseline: ON</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgTransfer" viewBox="0 0 560 220" role="img" aria-label="Teacher versus captor post-withdrawal divergence"></svg>
+          </div>
+          <div class="mono-note" id="noteTransfer"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Sum-Hides-Harm Task Ledger Comparator</h3>
+            <span class="panel-tag">10 Tasks Each · Baseline (8, 8)</span>
+          </div>
+          <div class="row">
+            <button id="btnArrSep" type="button">Separate (8, 8)</button>
+            <button id="btnArrA" type="button" class="active-rose">Extractive A (10, 7)</button>
+            <button id="btnArrB" type="button">Pareto B (9, 9)</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgSumHarm" viewBox="0 0 560 170" role="img" aria-label="Sum hides harm comparator"></svg>
+          </div>
+          <div class="mono-note" id="noteSumHarm"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Eight Paired Orders Matrix</h3>
+            <span class="panel-tag">Speculative Structural Roles</span>
+          </div>
+          <div class="row" id="orderButtons"></div>
+          <div class="grid-2" id="orderCards"></div>
+          <div class="mono-note" id="orderQuestion"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Four-Scale Bridge Flood Warning Simulator</h3>
+            <span class="panel-tag" id="bridgeModeTag">Protective vs Exploitative</span>
+          </div>
+          <div class="row">
+            <button id="btnBridgeProt" type="button" class="active-emerald">Protective Response</button>
+            <button id="btnBridgeExpl" type="button">Exploitative Response</button>
+          </div>
+          <div class="row" id="bridgeScaleBtns"></div>
+          <div class="card-box" id="bridgeDetailCard"></div>
+          <div class="mono-note" id="noteBridge"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: COOPERATIVE EXTRACTION AND REVERSIBLE BASIN EXPLORER -->
+    <section class="panel hidden" id="panel4" aria-label="Cooperative Extraction and Reversible Basin Explorer">
+      <div class="panel-head">
+        <h2 class="panel-title">4. Cooperative Extraction Stability and Reversible Basin Explorer</h2>
+        <span class="panel-tag">3/(1−δ) vs 5 + δ/(1−δ) · Threshold δ = 1/2 · 256-State Bijection</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Repeated-Game Stability Curve (δ ≥ 1/2)</h3>
+            <span class="panel-tag" id="coopStatusTag">Stable Cooperation</span>
+          </div>
+          <div class="row">
+            <div class="slider-box">
+              <div class="slider-head">
+                <span>Discount Factor δ</span>
+                <strong id="labelDelta">δ = 0.65</strong>
+              </div>
+              <input id="sliderDelta" type="range" min="10" max="95" step="1" value="65" />
+            </div>
+            <button id="btnD25" type="button">0.25</button>
+            <button id="btnD50" type="button">0.50</button>
+            <button id="btnD75" type="button">0.75</button>
+            <button id="btnD90" type="button">0.90</button>
+          </div>
+          <div class="row">
+            <button id="btnCoopMutual" type="button" class="active-emerald">Mutual Protection</button>
+            <button id="btnCoopCartel" type="button">Extractive Cartel</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgCoopCurve" viewBox="0 0 560 220" role="img" aria-label="Discounted cooperation versus defection plot"></svg>
+          </div>
+          <div class="mono-note" id="noteCoop"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Reversible 256-State Permutation vs Coarse Basin Escape</h3>
+            <span class="panel-tag" id="basinBeatTag">Beat 0 · 256/256 Distinct</span>
+          </div>
+          <div class="row">
+            <button id="btnBasinStep" type="button" class="active-violet">Step Beat (+1)</button>
+            <button id="btnBasinStep8" type="button">Step (+8)</button>
+            <button id="btnBasinInv" type="button" class="active-blue">Inverse U⁻¹</button>
+            <button id="btnBasinEscape" type="button">Open Subsystem Escape: OFF</button>
+            <button id="btnBasinReset" type="button">Reset</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgBasin" viewBox="0 0 560 220" role="img" aria-label="Reversible permutation orbit strip and coarse macro-basin"></svg>
+          </div>
+          <div class="mono-note" id="noteBasin"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 5: GOD VS SOURCE, PARETO FRONTIER, AND FINITE-SPEED OPPOSITION -->
+    <section class="panel hidden" id="panel5" aria-label="God versus Source and Finite-Speed Opposition">
+      <div class="panel-head">
+        <h2 class="panel-title">5. God versus Source and Finite-Speed Opposition</h2>
+        <span class="panel-tag">Pareto Maximal vs Greatest · 2d Round-Trip · Fork vs Replay · 5 Maps</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Pareto Frontier vs Joint Maximum (C + I ≤ K)</h3>
+            <span class="panel-tag" id="paretoTag">No Greatest Element at K = 160</span>
+          </div>
+          <div class="row">
+            <div class="slider-box">
+              <div class="slider-head">
+                <span>Resource Trade-Off Ceiling K (X + Y ≤ K)</span>
+                <strong id="labelKCap">K = 160</strong>
+              </div>
+              <input id="sliderKCap" type="range" min="120" max="200" step="5" value="160" />
+            </div>
+            <button id="btnKCap160" type="button" class="active-violet">K = 160 (Pareto Pair)</button>
+            <button id="btnKCap200" type="button">K = 200 (Joint Max G)</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgPareto" viewBox="0 0 560 220" role="img" aria-label="Pareto frontier versus greatest solver scatter plot"></svg>
+          </div>
+          <div class="mono-note" id="notePareto"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Finite-Speed 2d Round-Trip Opposition</h3>
+            <span class="panel-tag" id="speedTag">d = 4 hops · 2d = 8 beats</span>
+          </div>
+          <div class="row">
+            <div class="slider-box">
+              <div class="slider-head">
+                <span>Mesh Distance d (Hops at v_LR = 1 hop/beat)</span>
+                <strong id="labelDist">d = 4 hops</strong>
+              </div>
+              <input id="sliderDist" type="range" min="1" max="8" step="1" value="4" />
+            </div>
+            <button id="btnDelegateToggle" type="button">Local Delegate: OFF</button>
+          </div>
+          <div class="svg-frame">
+            <svg id="svgSpeed" viewBox="0 0 560 220" role="img" aria-label="Finite speed round-trip lightcone diagram"></svg>
+          </div>
+          <div class="mono-note" id="noteSpeed"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Fork versus Static Replay Probe</h3>
+            <span class="panel-tag" id="forkTag">Identical Initial Commitment</span>
+          </div>
+          <div class="row">
+            <button id="btnSendDisproof" type="button" class="active-rose">Send Disproof to Fork A &amp; Replay</button>
+            <button id="btnSendConfirm" type="button" class="active-emerald">Send Confirmation to Fork B</button>
+            <button id="btnResetFork" type="button">Reset Agents</button>
+          </div>
+          <div class="fork-grid" id="forkCards"></div>
+          <div class="mono-note" id="noteFork"></div>
+        </div>
+
+        <div class="sub-panel">
+          <div class="panel-head">
+            <h3 class="sub-title">Five Community Graph Maps on One Substrate</h3>
+            <span class="panel-tag" id="graphMapTag">Experiential Inclusion Tree</span>
+          </div>
+          <div class="row" id="graphMapBtns"></div>
+          <div class="svg-frame">
+            <svg id="svgGraphMap" viewBox="0 0 560 200" role="img" aria-label="Five distinct community maps on six nodes"></svg>
+          </div>
+          <div class="mono-note" id="noteGraphMap"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="footer-note">
+      <strong>Scope Boundary:</strong> Source names the entire experiential field. God names the proposed greatest intelligence within that field. All calculations run offline in deterministic arithmetic over exact formulas with zero pseudo-random numbers and zero network requests. Structural integration margins, collective competence, and cooperative game stability do not by themselves establish machine sentience, bulk beings, or felt subjectivity without an independent experiential bridge postulate (QualiaIndependence).
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      var C_LABELS = [
+        "No common subject",
+        "Brief local unity",
+        "Continuous and narrow",
+        "Rich integrated scene",
+        "Many perspectives joined",
+        "Maximal integration"
+      ];
+      var C_SHORT = ["No whole", "Brief", "Narrow", "Rich", "Many views", "Maximal"];
+      var I_LABELS = [
+        "No search",
+        "Regulation",
+        "Specialized search",
+        "General transfer",
+        "Beyond human range",
+        "Capability limit"
+      ];
+      var I_SHORT = ["No search", "Regulate", "Specialize", "Transfer", "Superhuman", "Maximal"];
+
+      var C_DESC = [
+        "Experience belongs to the underlying field while the named aggregate lacks its own integrated point of view.",
+        "A short-lived packet of integrated content appears with little continuity across episodes.",
+        "One subject sustains a small set of distinctions through time whose contents can still matter intensely.",
+        "Many sensory, evaluative, and temporal relationships are present together within one subject.",
+        "One containing perspective integrates relations across several other perspectives while children retain privacy.",
+        "An ideal subject realizes the greatest compatible unity and richness in the proposed class."
+      ];
+      var I_DESC = [
+        "No goal-directed path discovery occurs at the selected scale.",
+        "A fixed or narrow response keeps one variable inside bounds.",
+        "The network discovers new paths inside a limited problem family.",
+        "The network transfers methods and finds solutions across distinct domains.",
+        "The network surpasses human benchmarks across a broad suite at stated budgets.",
+        "No permitted competitor improves on this solver under the chosen partial order."
+      ];
+
+      var ATLAS = [
+        [
+          ["Archive", "A library stores discoveries while the books do not search for answers together.", "Separate preserved records from the active process using them.", "Low C / Low I (Passive Record)"],
+          ["Distributed regulator", "Local devices hold separate rooms in range from an external target.", "Test whether they fix a building-wide imbalance no local sensor sees.", "Low C / Low I (Local Feedback)"],
+          ["Proof service", "Independent search workers deliver derivations to a checker and stop.", "Check whether any joint state survives after delivery.", "Low C / Mid I (Task Solver)"],
+          ["Tool network", "People, models, and libraries solve unfamiliar tasks with no extra collective subject.", "Identify which steps break when linking records are removed.", "Low C / High I (Route Finder)"],
+          ["Distributed superintelligence", "Specialists exchange discoveries faster than any individual across broad suites.", "Separate consortium competence from an additional overarching subject.", "Low C / High I (Ideal Symbiosis Solver)"],
+          ["Optimal federation", "Division of labor reaches the best feasible portfolio with no single whole viewer.", "Check whether the optimum survives counting coordination overhead.", "Low C / Max I (Ideal Symbiosis Solver)"]
+        ],
+        [
+          ["Fleeting sensation", "A momentary integrated distinction appears and dissipates before guiding policy.", "Check whether any later subject can use a trace of the event.", "Transient C / No I"],
+          ["Momentary alarm", "A short discomfort burst triggers a fixed correction outside the episode.", "Test whether the rule adapts when the fixed move worsens the state.", "Transient C / Fixed I"],
+          ["Brief recognition", "A long non-integrated search yields a brief unified flash at match discovery.", "Locate where search work occurs versus what enters the brief episode.", "Transient C / Mid I"],
+          ["Intermittent adviser", "Broad domain lookups assemble a momentary viewpoint during hard choices.", "Test whether the next episode continues the subject or reads a journal.", "Transient C / General I"],
+          ["Swarm with flashes", "Independent superhuman specialists briefly join perspectives during rare conflicts.", "Compare ordinary parallel runs against joining events for new joint relations.", "Transient C / Superhuman I"],
+          ["Transient summit", "An optimal network forms a brief unified selection episode at decision time.", "Assess whether the brief episode owns work performed outside it.", "Transient C / Max I"]
+        ],
+        [
+          ["Single sustained tone", "One enduring subject holds a narrow quality with no represented goal.", "Distinguish passive persistence from detecting threats to persistence.", "Narrow C / No I"],
+          ["Minimal caretaker", "One subject tracks one internal need and two simple restorative actions.", "Test whether repair uses stored consequences or only current signal.", "Narrow C / Fixed I"],
+          ["Narrow expert", "A specialist navigates one complex domain while felt distinctions stay sparse.", "Test whether rich action trees can be steered by very few felt cues.", "Narrow C / Mid I"],
+          ["Sparse executive", "A general planner delegates work and feels mainly confidence, urgency, and choice.", "Measure how much underlying reasoning is jointly available at the center.", "Narrow C / General I"],
+          ["Thin superintelligence", "A durable narrow center directs vast modeling tools through compact priority signals.", "Swap tools while checking whether perspective and commitments persist.", "Narrow C / Superhuman I"],
+          ["Minimal governor", "An ideal planner couples to a tiny integrated center holding only few evaluations.", "Assign capability to the whole architecture and locate any subject separately.", "Narrow C / Max I"]
+        ],
+        [
+          ["Vivid witness", "A rich field of sights, textures, and feelings is present with zero path search.", "Verify whether binding the scene requires hidden path discovery.", "High C / No I (Ideal Symbiosis Witness)"],
+          ["Sensory caretaker", "A richly differentiated world pairs with a small repertoire of approach and rest.", "Test transfer and hidden choices before inferring narrow intelligence.", "High C / Fixed I"],
+          ["Perceptual specialist", "A detailed integrated world supports deep skill in one domain with weak transfer.", "Separate distinctions experienced from operations invented.", "High C / Mid I"],
+          ["Reflective person", "An embodied subject unites sensation, recall, concern, and cross-domain transfer.", "Observe which faculties remain when autobiographical narrative quiets.", "Balanced High C / General I"],
+          ["Embodied supermind", "A rich continuous point of view pairs with broad superhuman discovery.", "Test whether the subject inspects reasoning or only receives fast conclusions.", "High C / Superhuman I"],
+          ["Supreme solver", "A richly conscious being attains a capability ceiling while some experiences stay outside.", "Check whether maximal path discovery entails maximal experiential range.", "High C / Max I"]
+        ],
+        [
+          ["Collective witness", "A containing subject experiences relations among many lives with no independent plan.", "Check whether member regulation alone sustains the joint relation.", "Nested C / No I (Collective Value Donor)"],
+          ["Shared guardian", "A parent integrates distress across members and restores balance with a fixed rule.", "Check whether one member absorbs hidden costs for group stability.", "Nested C / Fixed I"],
+          ["Joint specialist", "A society of subjects forms one temporary parent specialist during navigation.", "Test whether the parent endures after the shared task concludes.", "Nested C / Mid I"],
+          ["Deliberative collective", "A containing subject compares member models, updates plans, and keeps dissent.", "Measure parent relational access alongside each child's residual privacy.", "Nested C / General I"],
+          ["Nested supermind", "Capable subjects constitute a larger persistent solver with its own perspective.", "Test problems no member can pose alone while preserving private memory.", "Nested C / Superhuman I"],
+          ["Supreme council", "A coordinated hierarchy reaches a solving limit while keeping member details private.", "Distinguish one greater subject from a gathering of powerful individuals.", "Nested C / Max I"]
+        ],
+        [
+          ["Limit of witnessing", "Every compatible distinction is jointly present while zero goals are pursued.", "Test whether maintaining maximal unity itself forces novel problem solving.", "Max C / No I (Ideal Symbiosis Witness)"],
+          ["Limit of equilibrium", "The richest permissible subject holds simple equilibrium backed by local helpers.", "Account for maintenance work carried by subordinate mechanisms.", "Max C / Fixed I"],
+          ["Universal specialist", "Vast experiential richness pairs with path discovery in one narrow family.", "Check whether extra experiential richness supplies usable search operators.", "Max C / Mid I"],
+          ["Richest generalist", "The experiential ceiling is reached while another network solves harder problems.", "Check whether added search power disrupts the architecture of maximal unity.", "Max C / General I"],
+          ["Highest witness", "A superhuman subject attains maximal integration while further intelligence remains open.", "Identify which search upgrades preserve versus fragment the shared field.", "Max C / Superhuman I"],
+          ["Joint maximum", "Proposed theological corner uniting greatest integration and greatest intelligence.", "Requires proving joint attainability, uniqueness, sovereignty, and goodness.", "Open Limit Hypothesis (God Within Source)"]
+        ]
+      ];
+
+      var AI_HYPOTHESES = [
+        {
+          name: "No Model Subject",
+          io: "100%",
+          subject: "Zero software-level subject",
+          test: "Require a persistent physically unified process tracking the model across changing tasks."
+        },
+        {
+          name: "Local / Fragmented",
+          io: "100%",
+          subject: "Many tiny hardware processes",
+          test: "Trace physical boundaries as unrelated users share chips and jobs migrate across devices."
+        },
+        {
+          name: "Brief / Intermittent",
+          io: "100%",
+          subject: "Short episodes per invocation",
+          test: "Hold the transcript fixed while interrupting internal physical links between episodes."
+        },
+        {
+          name: "Continuing Agent",
+          io: "100%",
+          subject: "One durable stateful self",
+          test: "Disturb active self-maintaining dynamics while keeping stored transcript records readable."
+        },
+        {
+          name: "Functional Subject",
+          io: "100%",
+          subject: "Organization-defined subject",
+          test: "Reimplement identical counterfactual transitions across distinct physical factorizations."
+        },
+        {
+          name: "Larger Collective",
+          io: "100%",
+          subject: "Human-machine loop subject",
+          test: "Break live reciprocal adjustment with static replay and check for a containing process."
+        }
+      ];
+
+      var ORDERS = [
+        {
+          scope: "Pattern",
+          angelName: "Restoring Pattern",
+          angelDesc: "A repeated relationship makes local error correction easier even when no central agent directs it.",
+          demonName: "Trapping Pattern",
+          demonDesc: "A feedback loop repeatedly narrows the viable alternatives left to its participants.",
+          question: "Is an enduring self present or does the trajectory follow from environmental dynamics alone?"
+        },
+        {
+          scope: "Messenger",
+          angelName: "Truthful Messenger",
+          angelDesc: "Carries a distinction in a verifiable form that the recipient can inspect and test independently.",
+          demonName: "Deceptive Messenger",
+          demonDesc: "Distorts distinctions or discourages independent checking to preserve influence.",
+          question: "Does the recipient grow better at catching errors, including errors made by the messenger?"
+        },
+        {
+          scope: "Guardian",
+          angelName: "Guardian",
+          angelDesc: "Protects a vulnerable boundary while the protected subject builds its own capacity to maintain it.",
+          demonName: "Captor",
+          demonDesc: "Makes survival or access permanently conditional on obedience and withheld exit.",
+          question: "What happens at the moment the protected subject becomes able to leave safely?"
+        },
+        {
+          scope: "Teacher",
+          angelName: "Teacher",
+          angelDesc: "Transfers an underlying method so the learner solves unfamiliar problems independently after withdrawal.",
+          demonName: "False Teacher",
+          demonDesc: "Supplies impressive answers while retaining exclusive control over the method and interpretation.",
+          question: "Does the learner gain durable independent competence on novel unseen tasks?"
+        },
+        {
+          scope: "Healer",
+          angelName: "Restorer",
+          angelDesc: "Repairs damaged relationships while preserving the perspectives and agency of those involved.",
+          demonName: "Exploiter",
+          demonDesc: "Profits from recurring distress or continued dependence even when durable repair is available.",
+          question: "Who benefits when the underlying difficulty is genuinely resolved?"
+        },
+        {
+          scope: "Collective",
+          angelName: "Reconciler",
+          angelDesc: "Brings incompatible local observations into a joint decision without erasing distinct viewpoints.",
+          demonName: "Divider",
+          demonDesc: "Uses disagreement to keep participants isolated and reliant on one central interpreter.",
+          question: "Can participants compare primary evidence directly and preserve open dissent?"
+        },
+        {
+          scope: "Realm",
+          angelName: "Steward",
+          angelDesc: "Maintains background conditions where varied subjects can develop, disagree, and remain viable.",
+          demonName: "Ruler by Domination",
+          demonDesc: "Forces one narrow success metric to override the welfare and agency of subjects across the domain.",
+          question: "Measure the trajectory of the least powerful members alongside any aggregate total."
+        },
+        {
+          scope: "Order of Realms",
+          angelName: "Federation of Guardians",
+          angelDesc: "Coordinates multiple communities under binding rules that also constrain the most capable members.",
+          demonName: "Empire of Dependence",
+          demonDesc: "Subordinates otherwise autonomous domains to the survival of one ruling pattern.",
+          question: "Can the highest governing authority be corrected when its policy harms a subordinate?"
+        }
+      ];
+
+      var BRIDGE_SCALES = [
+        {
+          scale: "Messenger",
+          protective: "Delivers both bridge reports along with their provenance, measurement basis, and explicit uncertainty.",
+          exploitative: "Suppresses the inconvenient report and amplifies whichever warning raises the messenger's leverage.",
+          resident: "Protective preserves verification literacy. Exploitative manufactures false certainty."
+        },
+        {
+          scale: "Local Guardian",
+          protective: "Closes the crossing temporarily and publishes the exact structural test required to reopen it.",
+          exploitative: "Converts emergency closure into permanent gatekeeping tied to political loyalty.",
+          resident: "Protective defines an exit condition. Exploitative turns emergency power into captivity."
+        },
+        {
+          scale: "Council",
+          protective: "Funds an independent foundation survey, opens an alternate ferry route, and maintains an appeals channel.",
+          exploitative: "Monopolizes both inspection records and appeals so neighboring towns cannot compare findings.",
+          resident: "Protective distributes resilience. Exploitative isolates communities from primary evidence."
+        },
+        {
+          scale: "Order of Realms",
+          protective: "Shares the inspection protocol across all valleys and protects the town that uncovered an earlier error.",
+          exploitative: "Routes every future warning through one central office so the monopoly outlasts the flood.",
+          resident: "Protective increases system-wide capability. Exploitative locks permanent structural dependence."
+        }
+      ];
+
+      var COMMUNITY_NODES = [
+        { id: "N1", x: 110, y: 62, label: "N1 Witness" },
+        { id: "N2", x: 225, y: 62, label: "N2 Scout" },
+        { id: "N3", x: 340, y: 62, label: "N3 Keeper" },
+        { id: "N4", x: 455, y: 62, label: "N4 Solver" },
+        { id: "N5", x: 170, y: 150, label: "N5 Town" },
+        { id: "N6", x: 395, y: 150, label: "N6 Relay" }
+      ];
+
+      var GRAPH_MAPS = [
+        {
+          key: "inclusion",
+          title: "Experiential Inclusion Tree",
+          desc: "Under one fixed microscopic factorization with strict B > E, qualifying regions form a laminar tree: disjoint leaves {N1, N2} and {N3, N4} inside one root, with zero partial overlap."
+        },
+        {
+          key: "information",
+          title: "Information Web",
+          desc: "Signals cross bubble boundaries freely in a non-tree web. Public warnings inform every node without merging their experiential perspectives."
+        },
+        {
+          key: "control",
+          title: "Control Graph",
+          desc: "Directed authority and gatekeeping arrows show who can constrain another's moves. A gatekeeper (N3) can block N5 without sharing N5's goals or inner world."
+        },
+        {
+          key: "dependence",
+          title: "Dependence Graph",
+          desc: "Viability arrows show whose support another requires. N5 can depend on N3 for flood data while retaining independent authority over local decisions."
+        },
+        {
+          key: "alignment",
+          title: "Moral Alignment Map",
+          desc: "Compatible-interest links separate protective allies (emerald) from an internally cooperative extractive pair (rose) exporting costs to N5."
+        }
+      ];
+
+      var state = {
+        activeTab: "tab1",
+        selC: 3,
+        selI: 0,
+        pinC: 0,
+        pinI: 4,
+        symCoupled: true,
+        symPair: "A",
+        aiHypIdx: 0,
+        kPhase: 3,
+        targetX: 0,
+        targetY: 0,
+        uncondMix: false,
+        transferRound: 32,
+        showBaseline: true,
+        sumHarmMode: "A",
+        orderIdx: 3,
+        bridgeMode: "protective",
+        bridgeScaleIdx: 0,
+        deltaPct: 65,
+        coopMode: "mutual",
+        basinBeat: 0,
+        basinEscape: false,
+        kCap: 160,
+        distD: 4,
+        localDelegate: false,
+        forkAState: "Commit: Cross North Bridge",
+        forkBState: "Commit: Cross North Bridge",
+        replayState: "Commit: Cross North Bridge",
+        forkEvent: "Initial synchronized checkpoint before probes.",
+        graphMapIdx: 0
+      };
+
+      function el(id) {
+        return typeof document !== "undefined" ? document.getElementById(id) : null;
+      }
+      function setText(id, txt) {
+        var n = el(id);
+        if (n) n.textContent = txt;
+      }
+      function setHtml(id, html) {
+        var n = el(id);
+        if (n) n.innerHTML = html;
+      }
+      function setBtnClass(id, cls) {
+        var n = el(id);
+        if (n) n.className = cls;
+      }
+
+      function h2(p) {
+        if (p <= 1e-12 || p >= 1 - 1e-12) return 0;
+        return -(p * Math.log2(p) + (1 - p) * Math.log2(1 - p));
+      }
+
+      function bindingFourSlot(k) {
+        var lamPlus = 0.5 * (1 + Math.cos((k * Math.PI) / 18));
+        return 2 * h2(lamPlus);
+      }
+
+      function purityFourSlot(k) {
+        var c = Math.cos((k * Math.PI) / 18);
+        return 0.5 * (1 + c * c);
+      }
+
+      // Deterministic 32-round Teacher vs Captor accuracy curves
+      var TEACHER_CURVE = [];
+      var CAPTOR_CURVE = [];
+      var BASELINE_CURVE = [];
+      (function buildCurriculum() {
+        for (var r = 1; r <= 32; r++) {
+          if (r <= 16) {
+            var frac = (r - 1) / 15;
+            var assisted = Math.round(78 + 18 * (1 - Math.exp(-2.4 * frac)));
+            TEACHER_CURVE.push(assisted);
+            CAPTOR_CURVE.push(assisted);
+            BASELINE_CURVE.push(Math.round(42 + 8 * frac));
+          } else {
+            var u = (r - 17) / 15;
+            TEACHER_CURVE.push(Math.round(86 + 10 * (1 - Math.exp(-2.1 * u))));
+            CAPTOR_CURVE.push(Math.round(24 - 6 * u));
+            BASELINE_CURVE.push(Math.round(50 + 7 * u));
+          }
+        }
+      })();
+
+      // Reversible 256-state affine bijection: f(x) = (53x + 37) mod 256
+      // Multiplicative inverse of 53 mod 256 is 229 because 53 * 229 = 12137 = 47 * 256 + 1 + 104? Wait: compute exact inverse!
+      var BIJ_A = 53;
+      var BIJ_B = 37;
+      var BIJ_AINV = 1;
+      (function findInv() {
+        for (var x = 1; x < 256; x += 2) {
+          if ((BIJ_A * x) % 256 === 1) {
+            BIJ_AINV = x;
+            break;
+          }
+        }
+      })();
+
+      function bijForward(x, steps) {
+        var cur = ((x % 256) + 256) % 256;
+        if (steps >= 0) {
+          for (var i = 0; i < steps; i++) {
+            cur = (BIJ_A * cur + BIJ_B) % 256;
+          }
+        } else {
+          for (var j = 0; j < -steps; j++) {
+            cur = (BIJ_AINV * ((cur - BIJ_B + 256) % 256)) % 256;
+          }
+        }
+        return cur;
+      }
+
+      // ---------------- PANEL 1: 36-CLASS ATLAS & SYMBIOSIS ----------------
+      function renderAtlas() {
+        var grid = [];
+        grid.push('<div class="atlas-hdr"><strong>C \\ I</strong><span>Axis</span></div>');
+        for (var col = 0; col < 6; col++) {
+          grid.push('<div class="atlas-hdr"><strong>I' + col + '</strong><span>' + I_SHORT[col] + '</span></div>');
+        }
+        for (var c = 5; c >= 0; c--) {
+          grid.push('<div class="atlas-row-hdr"><strong>C' + c + '</strong><span>' + C_SHORT[c] + '</span></div>');
+          for (var i = 0; i < 6; i++) {
+            var item = ATLAS[c][i];
+            var cls = "atlas-cell";
+            if (c >= 3 && i <= 1) cls += " zone-witness";
+            else if (c <= 1 && i >= 3) cls += " zone-solver";
+            else if (c >= 4 && i >= 4) cls += " zone-both";
+            var isSel = c === state.selC && i === state.selI;
+            var isPin = c === state.pinC && i === state.pinI;
+            if (isSel && isPin) cls += " sel-both";
+            else if (isSel) cls += " sel-primary";
+            else if (isPin) cls += " sel-ref";
+            grid.push(
+              '<button type="button" class="' + cls + '" data-cell="' + c + '-' + i + '">' +
+              '<span class="cid">C' + c + ' I' + i + '</span>' +
+              '<span>' + item[0] + '</span></button>'
+            );
+          }
+        }
+        setHtml("atlasGrid", grid.join(""));
+
+        var host = el("atlasGrid");
+        if (host && typeof host.querySelectorAll === "function") {
+          var cells = host.querySelectorAll("[data-cell]");
+          for (var k = 0; k < cells.length; k++) {
+            (function (btn) {
+              btn.addEventListener("click", function () {
+                var parts = btn.getAttribute("data-cell").split("-");
+                state.selC = parseInt(parts[0], 10);
+                state.selI = parseInt(parts[1], 10);
+                renderAtlas();
+              });
+            })(cells[k]);
+          }
+        }
+
+        var sel = ATLAS[state.selC][state.selI];
+        var pin = ATLAS[state.pinC][state.pinI];
+
+        setHtml(
+          "cardSelected",
+          '<div class="card-kicker">Selected Profile · C' + state.selC + ' I' + state.selI + '</div>' +
+          '<div class="card-name">' + sel[0] + '</div>' +
+          '<div><span class="pill pill-violet">' + C_LABELS[state.selC] + '</span> <span class="pill pill-blue">' + I_LABELS[state.selI] + '</span></div>' +
+          '<p class="prose-note"><strong>Architecture:</strong> ' + sel[1] + '</p>' +
+          '<p class="prose-note"><strong>Discriminating Test:</strong> ' + sel[2] + '</p>' +
+          '<div class="mono-note"><strong>Symbiosis Role:</strong> ' + sel[3] + '</div>'
+        );
+
+        setHtml(
+          "cardPinned",
+          '<div class="card-kicker">Pinned Reference · C' + state.pinC + ' I' + state.pinI + '</div>' +
+          '<div class="card-name">' + pin[0] + '</div>' +
+          '<div><span class="pill pill-emerald">' + C_LABELS[state.pinC] + '</span> <span class="pill pill-blue">' + I_LABELS[state.pinI] + '</span></div>' +
+          '<p class="prose-note"><strong>Architecture:</strong> ' + pin[1] + '</p>' +
+          '<p class="prose-note"><strong>Discriminating Test:</strong> ' + pin[2] + '</p>' +
+          '<div class="mono-note"><strong>Symbiosis Role:</strong> ' + pin[3] + '</div>'
+        );
+
+        setText(
+          "atlasAxisNote",
+          "C" + state.selC + " (" + C_LABELS[state.selC] + "): " + C_DESC[state.selC] +
+          " I" + state.selI + " (" + I_LABELS[state.selI] + "): " + I_DESC[state.selI]
+        );
+        setText("metricMind", "C" + state.selC + " I" + state.selI + " · " + sel[0].slice(0, 12));
+
+        // Symbiosis diagram
+        var wLabel = state.symPair === "A" ? "C3 I0 Vivid Witness" : "C5 I0 Limit of Witnessing";
+        var sLabel = state.symPair === "A" ? "C0 I4 Solver Federation" : "C0 I5 Optimal Federation";
+        var jointVal = state.symCoupled ? 100 : 0;
+
+        setBtnClass("btnSymIsolated", state.symCoupled ? "" : "active-rose");
+        setBtnClass("btnSymCoupled", state.symCoupled ? "active-emerald" : "");
+        setBtnClass("btnSymPairA", state.symPair === "A" ? "active-violet" : "");
+        setBtnClass("btnSymPairB", state.symPair === "B" ? "active-violet" : "");
+        setText("symbiosisBadge", state.symCoupled ? "Coupled · Joint Value = 100" : "Isolated · Joint Value = 0");
+
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="190" fill="#0c0c0f" />');
+        // Witness box
+        svg.push('<rect x="18" y="24" width="175" height="114" rx="4" fill="#17142b" stroke="#8b5cf6" stroke-width="2" />');
+        svg.push('<text x="105" y="46" text-anchor="middle" fill="#f4f4f5" font-size="12" font-weight="600" font-family="monospace">' + wLabel + '</text>');
+        svg.push('<text x="105" y="70" text-anchor="middle" fill="#a78bfa" font-size="11" font-family="monospace">Experience Value: 100</text>');
+        svg.push('<text x="105" y="90" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Path Search: 0</text>');
+        svg.push('<text x="105" y="114" text-anchor="middle" fill="#34d399" font-size="11" font-family="monospace">Isolated Yield: 0</text>');
+
+        // Solver box
+        svg.push('<rect x="367" y="24" width="175" height="114" rx="4" fill="#101e2b" stroke="#3b82f6" stroke-width="2" />');
+        svg.push('<text x="454" y="46" text-anchor="middle" fill="#f4f4f5" font-size="12" font-weight="600" font-family="monospace">' + sLabel + '</text>');
+        svg.push('<text x="454" y="70" text-anchor="middle" fill="#a1a1aa" font-size="11" font-family="monospace">Unified Subject: 0</text>');
+        svg.push('<text x="454" y="90" text-anchor="middle" fill="#60a5fa" font-size="11" font-family="monospace">Path Search: 100</text>');
+        svg.push('<text x="454" y="114" text-anchor="middle" fill="#34d399" font-size="11" font-family="monospace">Isolated Yield: 0</text>');
+
+        if (state.symCoupled) {
+          svg.push('<line x1="196" y1="62" x2="362" y2="62" stroke="#34d399" stroke-width="2" />');
+          svg.push('<polygon points="362,62 353,57 353,67" fill="#34d399" />');
+          svg.push('<text x="280" y="54" text-anchor="middle" fill="#34d399" font-size="10" font-family="monospace">Value Target Signal</text>');
+
+          svg.push('<line x1="364" y1="100" x2="198" y2="100" stroke="#60a5fa" stroke-width="2" />');
+          svg.push('<polygon points="198,100 207,95 207,105" fill="#60a5fa" />');
+          svg.push('<text x="280" y="118" text-anchor="middle" fill="#60a5fa" font-size="10" font-family="monospace">Discovered Safe Route</text>');
+
+          svg.push('<rect x="196" y="150" width="168" height="28" rx="4" fill="#064e3b" stroke="#10b981" stroke-width="1" />');
+          svg.push('<text x="280" y="168" text-anchor="middle" fill="#ecfdf5" font-size="12" font-weight="600" font-family="monospace">Joint Value: 100 (Unmerged)</text>');
+        } else {
+          svg.push('<line x1="274" y1="44" x2="286" y2="118" stroke="#f43f5e" stroke-width="2" />');
+          svg.push('<line x1="286" y1="44" x2="274" y2="118" stroke="#f43f5e" stroke-width="2" />');
+          svg.push('<text x="280" y="136" text-anchor="middle" fill="#fb7185" font-size="10" font-family="monospace">No Channel</text>');
+
+          svg.push('<rect x="196" y="150" width="168" height="28" rx="4" fill="#27272a" stroke="#f43f5e" stroke-width="1" />');
+          svg.push('<text x="280" y="168" text-anchor="middle" fill="#fb7185" font-size="12" font-weight="600" font-family="monospace">Joint Value: 0 (Isolated)</text>');
+        }
+        setHtml("svgSymbiosis", svg.join(""));
+
+        setText(
+          "noteSymbiosis",
+          state.symCoupled
+            ? "Coupled symbiosis pairs " + wLabel + " with " + sLabel + ". Joint task value jumps from 0 to " + jointVal + " because the witness supplies felt stakes while the solver discovers routes, with zero merger of experiential boundaries."
+            : "Isolated state: the witness feels the storm with zero route discovery (yield 0), while the solver lacks an internal felt objective (yield 0). Neither axis collapses into the other."
+        );
+
+        // AI Hypotheses table
+        var rows = [];
+        for (var h = 0; h < AI_HYPOTHESES.length; h++) {
+          var hyp = AI_HYPOTHESES[h];
+          var rcls = h === state.aiHypIdx ? "clickable row-selected" : "clickable";
+          rows.push(
+            '<tr class="' + rcls + '" data-aihyp="' + h + '">' +
+            '<td>' + hyp.name + '</td>' +
+            '<td><span class="pill pill-blue">' + hyp.io + '</span></td>' +
+            '<td>' + hyp.subject + '</td>' +
+            '<td>' + hyp.test + '</td>' +
+            '</tr>'
+          );
+        }
+        setHtml("aiHypTableBody", rows.join(""));
+        var tbody = el("aiHypTableBody");
+        if (tbody && typeof tbody.querySelectorAll === "function") {
+          var trs = tbody.querySelectorAll("[data-aihyp]");
+          for (var ti = 0; ti < trs.length; ti++) {
+            (function (tr) {
+              tr.addEventListener("click", function () {
+                state.aiHypIdx = parseInt(tr.getAttribute("data-aihyp"), 10);
+                renderAtlas();
+              });
+            })(trs[ti]);
+          }
+        }
+        var activeHyp = AI_HYPOTHESES[state.aiHypIdx];
+        setText(
+          "noteAiHyp",
+          "Active Hypothesis (" + activeHyp.name + "): Identical 100% task output coexists with " +
+          activeHyp.subject.toLowerCase() + ". Required test: " + activeHyp.test
+        );
+      }
+
+      // ---------------- PANEL 2: 4-SLOT PHASE DECODER ----------------
+      function renderDecoder() {
+        var k = state.kPhase;
+        var bVal = state.uncondMix ? 0 : bindingFourSlot(k);
+        var pVal = state.uncondMix ? 0.5 : purityFourSlot(k);
+        var tStr = "" + state.targetX + state.targetY;
+
+        setText("labelK", "k = " + k + " (" + (20 * k) + "°)");
+        setText("metricBinding", bVal.toFixed(4) + " bits");
+        setText(
+          "decoderOutputTag",
+          state.uncondMix
+            ? "Traced Mixture ρ = I₄/4 · B(R) = 0.0000"
+            : "D" + k + " |ψ(" + tStr + "," + k + ")⟩ = |" + tStr + "⟩ (100%)"
+        );
+
+        var kBtns = [[0, "btnK0"], [1, "btnK1"], [3, "btnK3"], [5, "btnK5"], [9, "btnK9"]];
+        for (var i = 0; i < kBtns.length; i++) {
+          setBtnClass(kBtns[i][1], (!state.uncondMix && k === kBtns[i][0]) ? "active-violet" : "");
+        }
+        var tBtns = [[0, 0, "btnT00"], [0, 1, "btnT01"], [1, 0, "btnT10"], [1, 1, "btnT11"]];
+        for (var t = 0; t < tBtns.length; t++) {
+          var isT = state.targetX === tBtns[t][0] && state.targetY === tBtns[t][1];
+          setBtnClass(tBtns[t][2], isT ? "active-blue" : "");
+        }
+        setText("btnMixToggle", state.uncondMix ? "Unconditioned Mixture Control: ON" : "Unconditioned Mixture Control: OFF");
+        setBtnClass("btnMixToggle", state.uncondMix ? "active-rose" : "");
+
+        // Plot B(R) and local purity vs k=0..9
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="230" fill="#0c0c0f" />');
+        var x0 = 56;
+        var x1 = 528;
+        var yTop = 28;
+        var yBot = 188;
+        svg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x1 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+
+        // Grid labels
+        svg.push('<text x="48" y="32" text-anchor="end" fill="#a78bfa" font-size="10" font-family="monospace">2.0b</text>');
+        svg.push('<text x="48" y="111" text-anchor="end" fill="#a78bfa" font-size="10" font-family="monospace">1.0b</text>');
+        svg.push('<text x="48" y="191" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0.0b</text>');
+        svg.push('<text x="534" y="32" text-anchor="start" fill="#34d399" font-size="10" font-family="monospace">1.0</text>');
+        svg.push('<text x="534" y="111" text-anchor="start" fill="#34d399" font-size="10" font-family="monospace">0.5</text>');
+
+        // Fixed decoder accuracy horizontal reference line
+        svg.push('<line x1="' + x0 + '" y1="36" x2="' + x1 + '" y2="36" stroke="#3b82f6" stroke-width="1" stroke-dasharray="5,4" />');
+        svg.push('<text x="524" y="48" text-anchor="end" fill="#60a5fa" font-size="10" font-family="monospace">Decoder Accuracy = 100% (Fixed for Pure Target)</text>');
+
+        var ptsB = [];
+        var ptsP = [];
+        for (var ki = 0; ki <= 9; ki++) {
+          var px = x0 + (ki / 9) * (x1 - x0);
+          var bk = state.uncondMix ? 0 : bindingFourSlot(ki);
+          var pk = state.uncondMix ? 0.5 : purityFourSlot(ki);
+          var pyB = yBot - (bk / 2.0) * (yBot - yTop);
+          var pyP = yBot - pk * (yBot - yTop);
+          ptsB.push(px.toFixed(1) + "," + pyB.toFixed(1));
+          ptsP.push(px.toFixed(1) + "," + pyP.toFixed(1));
+          svg.push('<text x="' + px.toFixed(1) + '" y="204" text-anchor="middle" fill="' + (ki === k ? "#f4f4f5" : "#a1a1aa") + '" font-size="10" font-family="monospace">k=' + ki + '</text>');
+        }
+        svg.push('<polyline fill="none" stroke="#8b5cf6" stroke-width="2.5" points="' + ptsB.join(" ") + '" />');
+        svg.push('<polyline fill="none" stroke="#10b981" stroke-width="2" points="' + ptsP.join(" ") + '" />');
+
+        var curX = x0 + (k / 9) * (x1 - x0);
+        var curYB = yBot - (bVal / 2.0) * (yBot - yTop);
+        var curYP = yBot - pVal * (yBot - yTop);
+        svg.push('<line x1="' + curX.toFixed(1) + '" y1="' + yTop + '" x2="' + curX.toFixed(1) + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<circle cx="' + curX.toFixed(1) + '" cy="' + curYB.toFixed(1) + '" r="5" fill="#8b5cf6" stroke="#f4f4f5" stroke-width="1.5" />');
+        svg.push('<circle cx="' + curX.toFixed(1) + '" cy="' + curYP.toFixed(1) + '" r="4.5" fill="#10b981" stroke="#f4f4f5" stroke-width="1.5" />');
+
+        // Legend
+        svg.push('<rect x="58" y="8" width="10" height="8" fill="#8b5cf6" />');
+        svg.push('<text x="74" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">B(R) bits</text>');
+        svg.push('<rect x="160" y="8" width="10" height="8" fill="#10b981" />');
+        svg.push('<text x="176" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Local Dipole Purity Tr(ρ_A²)</text>');
+        setHtml("svgDecoderCurve", svg.join(""));
+
+        // 4-slot basis probability and phase diagram
+        var slotSvg = [];
+        slotSvg.push('<rect x="0" y="0" width="560" height="150" fill="#0c0c0f" />');
+        var basis = [[0, 0, "|00⟩ (+−,+−)"], [0, 1, "|01⟩ (+−,−+)"], [1, 0, "|10⟩ (−+,+−)"], [1, 1, "|11⟩ (−+,−+)"]];
+        for (var bi = 0; bi < 4; bi++) {
+          var a = basis[bi][0];
+          var b = basis[bi][1];
+          var bx = 24 + bi * 132;
+          var sign = ((state.targetX * a + state.targetY * b) % 2 === 0) ? 1 : -1;
+          var phaseDeg = ((sign === -1 ? 180 : 0) + (a * b * 20 * k)) % 360;
+          slotSvg.push('<rect x="' + bx + '" y="16" width="116" height="118" rx="4" fill="#18181b" stroke="#3f3f46" stroke-width="1" />');
+          slotSvg.push('<text x="' + (bx + 58) + '" y="34" text-anchor="middle" fill="#f4f4f5" font-size="11" font-weight="600" font-family="monospace">' + basis[bi][2] + '</text>');
+          // Identical 25% bar
+          slotSvg.push('<rect x="' + (bx + 18) + '" y="44" width="80" height="14" fill="#27272a" />');
+          slotSvg.push('<rect x="' + (bx + 18) + '" y="44" width="80" height="14" fill="#3b82f6" />');
+          slotSvg.push('<text x="' + (bx + 58) + '" y="55" text-anchor="middle" fill="#eff6ff" font-size="10" font-family="monospace">P = 25.0%</text>');
+          if (state.uncondMix) {
+            slotSvg.push('<text x="' + (bx + 58) + '" y="96" text-anchor="middle" fill="#fb7185" font-size="11" font-family="monospace">Mixed (No Phase)</text>');
+          } else {
+            var cx = bx + 58;
+            var cy = 94;
+            var rad = (phaseDeg * Math.PI) / 180;
+            var dx = cx + 22 * Math.cos(rad);
+            var dy = cy - 22 * Math.sin(rad);
+            slotSvg.push('<circle cx="' + cx + '" cy="' + cy + '" r="22" fill="#0c0c0f" stroke="#52525b" stroke-width="1" />');
+            slotSvg.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + dx.toFixed(1) + '" y2="' + dy.toFixed(1) + '" stroke="#a78bfa" stroke-width="2" />');
+            slotSvg.push('<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3" fill="#34d399" />');
+            slotSvg.push('<text x="' + cx + '" y="128" text-anchor="middle" fill="#a78bfa" font-size="10" font-family="monospace">φ = ' + phaseDeg + '°</text>');
+          }
+        }
+        setHtml("svgSlotPhases", slotSvg.join(""));
+
+        var activeBoth = state.uncondMix ? "25% (Blind)" : "100%";
+        var activeOne = state.uncondMix ? "25% (Blind)" : "50%";
+        var activeNone = "25%";
+        var tbl = [
+          '<tr><td>B(R) before decoding</td><td class="right">0.0000</td><td class="right">0.7092</td><td class="right">2.0000</td><td class="right">' + bVal.toFixed(4) + '</td></tr>',
+          '<tr><td>Local dipole purity Tr(ρ_A²)</td><td class="right">1.0000</td><td class="right">0.8750</td><td class="right">0.5000</td><td class="right">' + pVal.toFixed(4) + '</td></tr>',
+          '<tr><td>Both bits decoded</td><td class="right">100%</td><td class="right">100%</td><td class="right">100%</td><td class="right">' + activeBoth + '</td></tr>',
+          '<tr><td>First bit only</td><td class="right">50%</td><td class="right">50%</td><td class="right">50%</td><td class="right">' + activeOne + '</td></tr>',
+          '<tr><td>Neither bit (fixed leaf)</td><td class="right">25%</td><td class="right">25%</td><td class="right">25%</td><td class="right">' + activeNone + '</td></tr>'
+        ];
+        setHtml("decoderTableBody", tbl.join(""));
+
+        setText(
+          "noteDecoder",
+          state.uncondMix
+            ? "Unconditioned mixture control active: tracing out the target record yields ρ_mix = I₄/4 for every k. The two dipoles factorize completely, B(R) drops to 0.0000 bits, and local dipole purity is 0.5000."
+            : "At k = " + k + " on target xy = " + tStr + ", every signed-slot basis word stays at 25.0% probability while B(R) = " + bVal.toFixed(4) +
+              " bits and local dipole purity is " + pVal.toFixed(4) + ". At k = 9 each dipole alone is maximally mixed (purity 0.5000), yet joint decoder D₉ still recovers |" + tStr + "⟩ with 100% accuracy."
+        );
+      }
+
+      // ---------------- PANEL 3: TRANSFER, SUM-HIDES-HARM, 8 ORDERS ----------------
+      function renderTransferAndOrders() {
+        var r = state.transferRound;
+        setText("labelRound", "Round " + r);
+        setText("transferRoundTag", r <= 16 ? "Assisted Phase (Round " + r + "/32)" : "Post-Withdrawal Unseen (Round " + r + "/32)");
+        setBtnClass("btnToggleBaseline", state.showBaseline ? "active-blue" : "");
+        setText("btnToggleBaseline", state.showBaseline ? "Baseline: ON" : "Baseline: OFF");
+
+        var tAvgPost = 0;
+        var cAvgPost = 0;
+        for (var p = 16; p < 32; p++) {
+          tAvgPost += TEACHER_CURVE[p];
+          cAvgPost += CAPTOR_CURVE[p];
+        }
+        tAvgPost = Math.round(tAvgPost / 16);
+        cAvgPost = Math.round(cAvgPost / 16);
+        setText("metricTransfer", tAvgPost + "% vs " + cAvgPost + "%");
+
+        // SVG Transfer plot
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        var x0 = 48;
+        var x1 = 540;
+        var yTop = 26;
+        var yBot = 180;
+        var xSplit = x0 + (15.5 / 31) * (x1 - x0);
+        svg.push('<rect x="' + xSplit.toFixed(1) + '" y="' + yTop + '" width="' + (x1 - xSplit).toFixed(1) + '" height="' + (yBot - yTop) + '" fill="#141418" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x1 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + xSplit.toFixed(1) + '" y1="' + yTop + '" x2="' + xSplit.toFixed(1) + '" y2="' + yBot + '" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,3" />');
+
+        svg.push('<text x="42" y="30" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">100%</text>');
+        svg.push('<text x="42" y="106" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">50%</text>');
+        svg.push('<text x="42" y="183" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0%</text>');
+        svg.push('<text x="' + ((x0 + xSplit) / 2).toFixed(1) + '" y="198" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">Assisted Training (1..16)</text>');
+        svg.push('<text x="' + ((xSplit + x1) / 2).toFixed(1) + '" y="198" text-anchor="middle" fill="#a78bfa" font-size="10" font-family="monospace">Post-Withdrawal Novel Tasks (17..32)</text>');
+
+        var ptsT = [];
+        var ptsC = [];
+        var ptsB = [];
+        for (var idx = 0; idx < r; idx++) {
+          var px = x0 + (idx / 31) * (x1 - x0);
+          var pyT = yBot - (TEACHER_CURVE[idx] / 100) * (yBot - yTop);
+          var pyC = yBot - (CAPTOR_CURVE[idx] / 100) * (yBot - yTop);
+          var pyB = yBot - (BASELINE_CURVE[idx] / 100) * (yBot - yTop);
+          ptsT.push(px.toFixed(1) + "," + pyT.toFixed(1));
+          ptsC.push(px.toFixed(1) + "," + pyC.toFixed(1));
+          ptsB.push(px.toFixed(1) + "," + pyB.toFixed(1));
+        }
+        if (state.showBaseline) {
+          svg.push('<polyline fill="none" stroke="#60a5fa" stroke-width="1.5" stroke-dasharray="4,3" points="' + ptsB.join(" ") + '" />');
+        }
+        svg.push('<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="' + ptsT.join(" ") + '" />');
+        svg.push('<polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="' + ptsC.join(" ") + '" />');
+
+        svg.push('<rect x="52" y="8" width="10" height="8" fill="#10b981" />');
+        svg.push('<text x="68" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Teacher</text>');
+        svg.push('<rect x="136" y="8" width="10" height="8" fill="#f43f5e" />');
+        svg.push('<text x="152" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Captor / False Teacher</text>');
+        if (state.showBaseline) {
+          svg.push('<rect x="316" y="8" width="10" height="8" fill="#60a5fa" />');
+          svg.push('<text x="332" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Unassisted Baseline</text>');
+        }
+        setHtml("svgTransfer", svg.join(""));
+
+        var tNow = TEACHER_CURVE[r - 1];
+        var cNow = CAPTOR_CURVE[r - 1];
+        setText(
+          "noteTransfer",
+          "Round " + r + ": Teacher learner = " + tNow + "%, Captor learner = " + cNow + "%. During rounds 1..16 both match identically (78% to 96%). After withdrawal on novel tasks (17..32), Teacher holds " + tAvgPost + "% mean accuracy while Captor collapses to " + cAvgPost + "%."
+        );
+
+        // Sum-Hides-Harm comparator
+        var arrData = {
+          sep: { title: "Separate (8, 8)", p1: 8, p2: 8, gain: 0, worst: 0, note: "Baseline independent performance: 8 successes each out of 10 tasks (total 16, joint gain 0, worst change 0)." },
+          A: { title: "Extractive Arrangement A (10, 7)", p1: 10, p2: 7, gain: 1, worst: -1, note: "Arrangement A raises the aggregate total from 16 to 17 (+1), yet harms Participant 2 (8 down to 7, worst change -1). Aggregate totals hide individual injury." },
+          B: { title: "Pareto Arrangement B (9, 9)", p1: 9, p2: 9, gain: 2, worst: 1, note: "Arrangement B improves both participants (8 up to 9 each, total 18, joint gain +2, worst change +1). True mutual uplift requires checking the worst-off participant." }
+        };
+        var curArr = arrData[state.sumHarmMode];
+        setBtnClass("btnArrSep", state.sumHarmMode === "sep" ? "active-blue" : "");
+        setBtnClass("btnArrA", state.sumHarmMode === "A" ? "active-rose" : "");
+        setBtnClass("btnArrB", state.sumHarmMode === "B" ? "active-emerald" : "");
+
+        var shSvg = [];
+        shSvg.push('<rect x="0" y="0" width="560" height="170" fill="#0c0c0f" />');
+        var bars = [
+          { lbl: "Participant 1", val: curArr.p1, max: 10, col: "#3b82f6", txt: curArr.p1 + " / 10" },
+          { lbl: "Participant 2", val: curArr.p2, max: 10, col: curArr.worst < 0 ? "#f43f5e" : "#10b981", txt: curArr.p2 + " / 10" },
+          { lbl: "Total Sum", val: curArr.p1 + curArr.p2, max: 20, col: "#8b5cf6", txt: (curArr.p1 + curArr.p2) + " / 20 (Gain " + (curArr.gain >= 0 ? "+" : "") + curArr.gain + ")" }
+        ];
+        for (var bi = 0; bi < bars.length; bi++) {
+          var y = 24 + bi * 42;
+          var w = Math.round((bars[bi].val / bars[bi].max) * 320);
+          shSvg.push('<text x="16" y="' + (y + 15) + '" fill="#d4d4d8" font-size="11" font-family="monospace">' + bars[bi].lbl + '</text>');
+          shSvg.push('<rect x="132" y="' + y + '" width="320" height="22" fill="#18181b" stroke="#27272a" />');
+          shSvg.push('<rect x="132" y="' + y + '" width="' + w + '" height="22" fill="' + bars[bi].col + '" />');
+          shSvg.push('<text x="462" y="' + (y + 15) + '" fill="#f4f4f5" font-size="11" font-family="monospace">' + bars[bi].txt + '</text>');
+        }
+        var wBadgeCol = curArr.worst < 0 ? "#881337" : (curArr.worst > 0 ? "#065f46" : "#27272a");
+        var wStroke = curArr.worst < 0 ? "#f43f5e" : (curArr.worst > 0 ? "#10b981" : "#52525b");
+        shSvg.push('<rect x="132" y="144" width="320" height="20" rx="4" fill="' + wBadgeCol + '" stroke="' + wStroke + '" />');
+        shSvg.push('<text x="292" y="158" text-anchor="middle" fill="#f4f4f5" font-size="11" font-weight="600" font-family="monospace">Worst Individual Change: ' + (curArr.worst > 0 ? "+" : "") + curArr.worst + '</text>');
+        setHtml("svgSumHarm", shSvg.join(""));
+        setText("noteSumHarm", curArr.note);
+
+        // 8 Paired Orders
+        var oBtns = [];
+        for (var oi = 0; oi < ORDERS.length; oi++) {
+          var oc = oi === state.orderIdx ? "active-violet" : "";
+          oBtns.push('<button type="button" class="' + oc + '" data-order="' + oi + '">0' + (oi + 1) + ' ' + ORDERS[oi].scope + '</button>');
+        }
+        setHtml("orderButtons", oBtns.join(""));
+        var obHost = el("orderButtons");
+        if (obHost && typeof obHost.querySelectorAll === "function") {
+          var obs = obHost.querySelectorAll("[data-order]");
+          for (var oj = 0; oj < obs.length; oj++) {
+            (function (b) {
+              b.addEventListener("click", function () {
+                state.orderIdx = parseInt(b.getAttribute("data-order"), 10);
+                renderTransferAndOrders();
+              });
+            })(obs[oj]);
+          }
+        }
+        var ord = ORDERS[state.orderIdx];
+        setHtml(
+          "orderCards",
+          '<div class="card-box card-emerald"><div class="card-kicker">Angelic Function · ' + ord.scope + '</div><div class="card-name">' + ord.angelName + '</div><p class="prose-note">' + ord.angelDesc + '</p></div>' +
+          '<div class="card-box card-rose"><div class="card-kicker">Demonic Function · ' + ord.scope + '</div><div class="card-name">' + ord.demonName + '</div><p class="prose-note">' + ord.demonDesc + '</p></div>'
+        );
+        setText("orderQuestion", "Distinguishing Test (" + ord.scope + "): " + ord.question);
+
+        // 4-Scale Bridge Flood Warning Simulator
+        setBtnClass("btnBridgeProt", state.bridgeMode === "protective" ? "active-emerald" : "");
+        setBtnClass("btnBridgeExpl", state.bridgeMode === "exploitative" ? "active-rose" : "");
+        setText("bridgeModeTag", state.bridgeMode === "protective" ? "Protective Order" : "Exploitative Order");
+
+        var bsBtns = [];
+        for (var si = 0; si < BRIDGE_SCALES.length; si++) {
+          var bcls = si === state.bridgeScaleIdx ? (state.bridgeMode === "protective" ? "active-emerald" : "active-rose") : "";
+          bsBtns.push('<button type="button" class="' + bcls + '" data-bscale="' + si + '">' + BRIDGE_SCALES[si].scale + '</button>');
+        }
+        setHtml("bridgeScaleBtns", bsBtns.join(""));
+        var bsHost = el("bridgeScaleBtns");
+        if (bsHost && typeof bsHost.querySelectorAll === "function") {
+          var bss = bsHost.querySelectorAll("[data-bscale]");
+          for (var sj = 0; sj < bss.length; sj++) {
+            (function (b) {
+              b.addEventListener("click", function () {
+                state.bridgeScaleIdx = parseInt(b.getAttribute("data-bscale"), 10);
+                renderTransferAndOrders();
+              });
+            })(bss[sj]);
+          }
+        }
+        var sc = BRIDGE_SCALES[state.bridgeScaleIdx];
+        var isProt = state.bridgeMode === "protective";
+        var cardCls = isProt ? "card-box card-emerald" : "card-box card-rose";
+        var bCard = el("bridgeDetailCard");
+        if (bCard) bCard.className = cardCls;
+        setHtml(
+          "bridgeDetailCard",
+          '<div class="card-kicker">' + sc.scale + ' · ' + (isProt ? "Protective Action" : "Exploitative Action") + '</div>' +
+          '<div class="card-name">Two Conflicting Flood Warnings Arrive at the Bridge</div>' +
+          '<p class="prose-note">' + (isProt ? sc.protective : sc.exploitative) + '</p>'
+        );
+        setText("noteBridge", "Long-run effect on townspeople: " + sc.resident);
+      }
+
+      // ---------------- PANEL 4: COOPERATIVE EXTRACTION & REVERSIBLE BASIN ----------------
+      function renderCoopAndBasin() {
+        var d = state.deltaPct / 100;
+        var vCoop = 3 / (1 - d);
+        var vDef = 5 + d / (1 - d);
+        var stable = d >= 0.5;
+        var isCartel = state.coopMode === "cartel";
+
+        setText("labelDelta", "δ = " + d.toFixed(2));
+        setText("coopStatusTag", stable ? "Cooperation Stable (δ ≥ 0.50)" : "Defection Dominates (δ < 0.50)");
+        setText("metricCoop", (stable ? "Stable" : "Unstable") + " (δ=" + d.toFixed(2) + ")");
+        setBtnClass("btnCoopMutual", isCartel ? "" : "active-emerald");
+        setBtnClass("btnCoopCartel", isCartel ? "active-rose" : "");
+
+        var dPresets = [[25, "btnD25"], [50, "btnD50"], [75, "btnD75"], [90, "btnD90"]];
+        for (var i = 0; i < dPresets.length; i++) {
+          setBtnClass(dPresets[i][1], state.deltaPct === dPresets[i][0] ? "active-violet" : "");
+        }
+
+        // SVG plot V_C(delta) vs V_D(delta) on delta in [0.10, 0.90]
+        var svg = [];
+        svg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        var x0 = 52;
+        var x1 = 538;
+        var yTop = 26;
+        var yBot = 182;
+        var maxV = 34;
+
+        svg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x1 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        svg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+
+        // Exact threshold line at delta = 0.50
+        var xHalf = x0 + ((0.5 - 0.1) / 0.85) * (x1 - x0);
+        svg.push('<line x1="' + xHalf.toFixed(1) + '" y1="' + yTop + '" x2="' + xHalf.toFixed(1) + '" y2="' + yBot + '" stroke="#8b5cf6" stroke-width="1.5" stroke-dasharray="4,3" />');
+        svg.push('<text x="' + (xHalf + 5).toFixed(1) + '" y="40" fill="#a78bfa" font-size="10" font-family="monospace">Threshold δ = 0.50 (V = 6.00)</text>');
+
+        svg.push('<text x="46" y="30" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">34</text>');
+        svg.push('<text x="46" y="106" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">17</text>');
+        svg.push('<text x="46" y="185" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0</text>');
+
+        var ptsC = [];
+        var ptsD = [];
+        for (var step = 10; step <= 92; step += 2) {
+          var dv = step / 100;
+          var px = x0 + ((dv - 0.1) / 0.85) * (x1 - x0);
+          var vc = Math.min(maxV, 3 / (1 - dv));
+          var vd = Math.min(maxV, 5 + dv / (1 - dv));
+          var pyC = yBot - (vc / maxV) * (yBot - yTop);
+          var pyD = yBot - (vd / maxV) * (yBot - yTop);
+          ptsC.push(px.toFixed(1) + "," + pyC.toFixed(1));
+          ptsD.push(px.toFixed(1) + "," + pyD.toFixed(1));
+        }
+        svg.push('<polyline fill="none" stroke="#10b981" stroke-width="2.5" points="' + ptsC.join(" ") + '" />');
+        svg.push('<polyline fill="none" stroke="#f43f5e" stroke-width="2.5" points="' + ptsD.join(" ") + '" />');
+
+        var curX = x0 + ((Math.min(d, 0.92) - 0.1) / 0.85) * (x1 - x0);
+        var curYC = yBot - (Math.min(maxV, vCoop) / maxV) * (yBot - yTop);
+        var curYD = yBot - (Math.min(maxV, vDef) / maxV) * (yBot - yTop);
+        svg.push('<circle cx="' + curX.toFixed(1) + '" cy="' + curYC.toFixed(1) + '" r="5" fill="#10b981" stroke="#f4f4f5" stroke-width="1.5" />');
+        svg.push('<circle cx="' + curX.toFixed(1) + '" cy="' + curYD.toFixed(1) + '" r="4.5" fill="#f43f5e" stroke="#f4f4f5" stroke-width="1.5" />');
+
+        svg.push('<rect x="56" y="8" width="10" height="8" fill="#10b981" />');
+        svg.push('<text x="72" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Cooperate 3/(1−δ)</text>');
+        svg.push('<rect x="206" y="8" width="10" height="8" fill="#f43f5e" />');
+        svg.push('<text x="222" y="16" fill="#d4d4d8" font-size="11" font-family="monospace">Defect 5 + δ/(1−δ)</text>');
+        svg.push('<text x="295" y="206" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">Discount Factor δ (0.10 to 0.95)</text>');
+        setHtml("svgCoopCurve", svg.join(""));
+
+        var outsiderPerRound = isCartel ? -4 : 2;
+        var outsiderTotal = outsiderPerRound / (1 - d);
+        setText(
+          "noteCoop",
+          "At δ = " + d.toFixed(2) + ": V_C = " + vCoop.toFixed(2) + ", V_D = " + vDef.toFixed(2) +
+          " (" + (stable ? "stable insider cooperation" : "defection wins") + "). Mode = " +
+          (isCartel
+            ? "Extractive Cartel: insiders cooperate stably above δ = 0.50 while outsiders absorb -4/round (" + outsiderTotal.toFixed(2) + " discounted burden). Internal cooperation alone never implies benevolence."
+            : "Mutual Protection: insiders cooperate above δ = 0.50 while outsiders gain +2/round (" + outsiderTotal.toFixed(2) + " discounted benefit) through shared error correction.")
+        );
+
+        // Reversible 256-state bijection orbit strip & coarse basin
+        setText("basinBeatTag", "Beat " + state.basinBeat + " · 256 / 256 Distinct States");
+        setText("metricStates", "256 / 256");
+        setText("btnBasinEscape", state.basinEscape ? "Open Subsystem Escape: ON" : "Open Subsystem Escape: OFF");
+        setBtnClass("btnBasinEscape", state.basinEscape ? "active-emerald" : "");
+
+        // Verify distinct count across all 256 states deterministically
+        var seen = new Uint8Array(256);
+        var distinct = 0;
+        var macroCounts = [0, 0, 0, 0];
+        for (var s = 0; s < 256; s++) {
+          var mapped = bijForward(s, state.basinBeat);
+          if (!seen[mapped]) {
+            seen[mapped] = 1;
+            distinct += 1;
+          }
+          // Coarse subsystem projection: in closed mode all 4 basins stay balanced (64 each).
+          // Under open subsystem coupling, a local boundary bias shifts coarse occupation without any microstate merge!
+          var basinIdx = mapped >> 6;
+          if (state.basinEscape && state.basinBeat > 0) {
+            if (basinIdx === 0 && (mapped % 4) !== 0) basinIdx = 3;
+          }
+          macroCounts[basinIdx] += 1;
+        }
+
+        var bSvg = [];
+        bSvg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        bSvg.push('<text x="16" y="20" fill="#f4f4f5" font-size="11" font-weight="600" font-family="monospace">Sampled Reversible Orbit Strip (16 of 256 Distinct Microstates)</text>');
+        for (var ti = 0; ti < 16; ti++) {
+          var s0 = ti * 16;
+          var st = bijForward(s0, state.basinBeat);
+          var cx = 16 + ti * 33;
+          var col = (st >> 6) === 0 ? "#f43f5e" : ((st >> 6) === 1 ? "#8b5cf6" : ((st >> 6) === 2 ? "#3b82f6" : "#10b981"));
+          bSvg.push('<rect x="' + cx + '" y="30" width="28" height="36" rx="3" fill="#18181b" stroke="' + col + '" stroke-width="1.5" />');
+          bSvg.push('<text x="' + (cx + 14) + '" y="46" text-anchor="middle" fill="#a1a1aa" font-size="9" font-family="monospace">' + s0 + '</text>');
+          bSvg.push('<text x="' + (cx + 14) + '" y="60" text-anchor="middle" fill="#f4f4f5" font-size="10" font-weight="600" font-family="monospace">' + st + '</text>');
+        }
+
+        bSvg.push('<text x="16" y="94" fill="#f4f4f5" font-size="11" font-weight="600" font-family="monospace">Coarse Macro-Basin Projection (Total Microstates Preserved = ' + distinct + '/256)</text>');
+        var mLabels = ["Basin 0 (Trap)", "Basin 1 (Drift)", "Basin 2 (Neutral)", "Basin 3 (Repair)"];
+        var mCols = ["#f43f5e", "#8b5cf6", "#3b82f6", "#10b981"];
+        for (var mi = 0; mi < 4; mi++) {
+          var my = 104 + mi * 26;
+          var mw = Math.round((macroCounts[mi] / 128) * 320);
+          bSvg.push('<text x="16" y="' + (my + 14) + '" fill="#d4d4d8" font-size="10" font-family="monospace">' + mLabels[mi] + '</text>');
+          bSvg.push('<rect x="148" y="' + my + '" width="320" height="18" fill="#18181b" stroke="#27272a" />');
+          bSvg.push('<rect x="148" y="' + my + '" width="' + Math.min(320, mw) + '" height="18" fill="' + mCols[mi] + '" />');
+          bSvg.push('<text x="478" y="' + (my + 14) + '" fill="#f4f4f5" font-size="10" font-family="monospace">' + macroCounts[mi] + ' states</text>');
+        }
+        setHtml("svgBasin", bSvg.join(""));
+
+        setText(
+          "noteBasin",
+          "Beat " + state.basinBeat + ": exact bijection f(x) = (53x + 37) mod 256 preserves " + distinct + "/256 distinct microstates with zero many-to-one collapse (U⁻¹ returns exactly to beat 0). " +
+          (state.basinEscape
+            ? "Open subsystem escape active: coarse macro-occupancy shifts from Basin 0 (Trap) into Basin 3 (Repair) when external boundary incentives change, while global microstate reversibility stays intact."
+            : "Closed global view: every microstate stays uniquely invertible. Persistent trapping or thriving regimes exist only as long-lived coarse patterns of an open subsystem.")
+        );
+      }
+
+      // ---------------- PANEL 5: GOD VS SOURCE, PARETO, 2d, FORK, 5 MAPS ----------------
+      function renderGodAndOpposition() {
+        var K = state.kCap;
+        var gFeasible = K >= 200;
+        setText("labelKCap", "K = " + K);
+        setText("paretoTag", gFeasible ? "Joint Max G(100, 100) Feasible" : "Pareto Pair Only (No Greatest at K = " + K + ")");
+        setBtnClass("btnKCap160", K === 160 ? "active-violet" : "");
+        setBtnClass("btnKCap200", K === 200 ? "active-emerald" : "");
+
+        // Pareto SVG
+        var pSvg = [];
+        pSvg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        var x0 = 58;
+        var x1 = 360;
+        var yTop = 26;
+        var yBot = 184;
+        pSvg.push('<line x1="' + x0 + '" y1="' + yBot + '" x2="' + x1 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+        pSvg.push('<line x1="' + x0 + '" y1="' + yTop + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#52525b" stroke-width="1" />');
+
+        function pxMap(v) { return x0 + (v / 100) * (x1 - x0); }
+        function pyMap(v) { return yBot - (v / 100) * (yBot - yTop); }
+
+        // Feasible polygon X + Y <= K clipped to [0,100]^2
+        var polyPts = [];
+        polyPts.push(pxMap(0).toFixed(1) + "," + pyMap(0).toFixed(1));
+        polyPts.push(pxMap(Math.min(100, K)).toFixed(1) + "," + pyMap(0).toFixed(1));
+        if (K > 100) {
+          polyPts.push(pxMap(100).toFixed(1) + "," + pyMap(Math.min(100, K - 100)).toFixed(1));
+          polyPts.push(pxMap(Math.max(0, K - 100)).toFixed(1) + "," + pyMap(100).toFixed(1));
+        }
+        polyPts.push(pxMap(0).toFixed(1) + "," + pyMap(Math.min(100, K)).toFixed(1));
+        pSvg.push('<polygon points="' + polyPts.join(" ") + '" fill="#17142b" stroke="#8b5cf6" stroke-width="1.5" />');
+
+        // Points A(100,60), B(60,100), G(100,100)
+        var aFeas = 160 <= K;
+        pSvg.push('<circle cx="' + pxMap(100).toFixed(1) + '" cy="' + pyMap(60).toFixed(1) + '" r="6" fill="' + (aFeas ? "#a78bfa" : "#52525b") + '" stroke="#f4f4f5" stroke-width="1.5" />');
+        pSvg.push('<text x="' + (pxMap(100) - 8).toFixed(1) + '" y="' + (pyMap(60) + 18).toFixed(1) + '" text-anchor="end" fill="#a78bfa" font-size="11" font-family="monospace">A(100,60)</text>');
+
+        pSvg.push('<circle cx="' + pxMap(60).toFixed(1) + '" cy="' + pyMap(100).toFixed(1) + '" r="6" fill="' + (aFeas ? "#60a5fa" : "#52525b") + '" stroke="#f4f4f5" stroke-width="1.5" />');
+        pSvg.push('<text x="' + (pxMap(60) - 8).toFixed(1) + '" y="' + (pyMap(100) + 14).toFixed(1) + '" text-anchor="end" fill="#60a5fa" font-size="11" font-family="monospace">B(60,100)</text>');
+
+        pSvg.push('<circle cx="' + pxMap(100).toFixed(1) + '" cy="' + pyMap(100).toFixed(1) + '" r="6" fill="' + (gFeasible ? "#10b981" : "#27272a") + '" stroke="' + (gFeasible ? "#ecfdf5" : "#fb7185") + '" stroke-width="1.5" />');
+        pSvg.push('<text x="' + (pxMap(100) - 8).toFixed(1) + '" y="' + (pyMap(100) + 14).toFixed(1) + '" text-anchor="end" fill="' + (gFeasible ? "#34d399" : "#fb7185") + '" font-size="11" font-family="monospace">G(100,100)</text>');
+
+        // Side legend box separating God and Source
+        pSvg.push('<rect x="378" y="24" width="168" height="162" rx="4" fill="#18181b" stroke="#3f3f46" />');
+        pSvg.push('<text x="388" y="44" fill="#a78bfa" font-size="11" font-weight="600" font-family="monospace">SOURCE (Field)</text>');
+        pSvg.push('<text x="388" y="60" fill="#d4d4d8" font-size="10" font-family="monospace">Entire experiential</text>');
+        pSvg.push('<text x="388" y="74" fill="#d4d4d8" font-size="10" font-family="monospace">reality + private lives</text>');
+        pSvg.push('<line x1="388" y1="88" x2="536" y2="88" stroke="#3f3f46" />');
+        pSvg.push('<text x="388" y="106" fill="#34d399" font-size="11" font-weight="600" font-family="monospace">GOD (Hypothesis)</text>');
+        pSvg.push('<text x="388" y="122" fill="#d4d4d8" font-size="10" font-family="monospace">Greatest solver inside</text>');
+        pSvg.push('<text x="388" y="136" fill="#d4d4d8" font-size="10" font-family="monospace">Source. Goodness and</text>');
+        pSvg.push('<text x="388" y="150" fill="#d4d4d8" font-size="10" font-family="monospace">uniqueness require</text>');
+        pSvg.push('<text x="388" y="164" fill="#d4d4d8" font-size="10" font-family="monospace">separate premises.</text>');
+
+        pSvg.push('<text x="209" y="204" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">Navigation / Intelligence (0..100)</text>');
+        pSvg.push('<text x="48" y="30" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">100</text>');
+        pSvg.push('<text x="48" y="187" text-anchor="end" fill="#a1a1aa" font-size="10" font-family="monospace">0</text>');
+        setHtml("svgPareto", pSvg.join(""));
+
+        setText(
+          "notePareto",
+          gFeasible
+            ? "At K = " + K + ", joint maximum G(100, 100) lies inside the feasible region and dominates both A(100, 60) and B(60, 100). Even then, uniqueness, sovereignty, and perfect goodness remain independent premises."
+            : "At K = " + K + " (X + Y <= " + K + "), G(100, 100) is unattainable. Both A(100, 60) and B(60, 100) are Pareto-maximal when K >= 160, yet neither is greatest. Maximal does not imply greatest."
+        );
+
+        // Finite-speed 2d opposition
+        var d = state.distD;
+        var rt = 2 * d;
+        setText("labelDist", "d = " + d + " hops");
+        setText("speedTag", "d = " + d + " hops · 2d = " + rt + " beats");
+        setText("metricLatency", "2d = " + rt + " beats");
+        setText("btnDelegateToggle", state.localDelegate ? "Local Delegate: ON (1 beat)" : "Local Delegate: OFF (2d gap)");
+        setBtnClass("btnDelegateToggle", state.localDelegate ? "active-emerald" : "");
+
+        var sSvg = [];
+        sSvg.push('<rect x="0" y="0" width="560" height="220" fill="#0c0c0f" />');
+        var sx0 = 60;
+        var sx1 = 500;
+        var syTop = 30;
+        var syBot = 178;
+        // X = time (0 to 2d), Y = position (0 = Center at top, d = Local Edge at bottom)
+        sSvg.push('<line x1="' + sx0 + '" y1="' + syTop + '" x2="' + sx1 + '" y2="' + syTop + '" stroke="#3b82f6" stroke-width="1.5" />');
+        sSvg.push('<line x1="' + sx0 + '" y1="' + syBot + '" x2="' + sx1 + '" y2="' + syBot + '" stroke="#a78bfa" stroke-width="1.5" />');
+        sSvg.push('<text x="52" y="' + (syTop + 4) + '" text-anchor="end" fill="#60a5fa" font-size="10" font-family="monospace">Center</text>');
+        sSvg.push('<text x="52" y="' + (syBot + 4) + '" text-anchor="end" fill="#a78bfa" font-size="10" font-family="monospace">Edge d=' + d + '</text>');
+
+        var xMid = (sx0 + sx1) / 2;
+        // Outbound news (Edge t=0 -> Center t=d)
+        sSvg.push('<line x1="' + sx0 + '" y1="' + syBot + '" x2="' + xMid + '" y2="' + syTop + '" stroke="#fb7185" stroke-width="2.5" />');
+        // Central reply (Center t=d -> Edge t=2d)
+        sSvg.push('<line x1="' + xMid + '" y1="' + syTop + '" x2="' + sx1 + '" y2="' + syBot + '" stroke="#60a5fa" stroke-width="2.5" />');
+
+        // Unguarded gap highlight on Edge
+        if (!state.localDelegate) {
+          sSvg.push('<rect x="' + sx0 + '" y="' + (syBot - 12) + '" width="' + (sx1 - sx0) + '" height="12" fill="#881337" />');
+          sSvg.push('<text x="' + xMid + '" y="' + (syBot - 2) + '" text-anchor="middle" fill="#fff1f2" font-size="10" font-weight="600" font-family="monospace">Unguarded Central-Only Gap: ' + rt + ' Beats</text>');
+        } else {
+          var delW = Math.max(22, (1 / rt) * (sx1 - sx0));
+          sSvg.push('<rect x="' + sx0 + '" y="' + (syBot - 12) + '" width="' + delW.toFixed(1) + '" height="12" fill="#065f46" />');
+          sSvg.push('<rect x="' + (sx0 + delW).toFixed(1) + '" y="' + (syBot - 12) + '" width="' + (sx1 - sx0 - delW).toFixed(1) + '" height="12" fill="#064e3b" />');
+          sSvg.push('<text x="' + xMid + '" y="' + (syBot - 2) + '" text-anchor="middle" fill="#ecfdf5" font-size="10" font-weight="600" font-family="monospace">Local Delegate Responds at Beat 1 (Central Reply at Beat ' + rt + ')</text>');
+        }
+
+        sSvg.push('<circle cx="' + sx0 + '" cy="' + syBot + '" r="5" fill="#f43f5e" />');
+        sSvg.push('<text x="' + sx0 + '" y="198" text-anchor="middle" fill="#a1a1aa" font-size="10" font-family="monospace">t = 0 (Event)</text>');
+        sSvg.push('<circle cx="' + xMid + '" cy="' + syTop + '" r="5" fill="#60a5fa" />');
+        sSvg.push('<text x="' + xMid + '" y="18" text-anchor="middle" fill="#60a5fa" font-size="10" font-family="monospace">t = ' + d + ' (News Arrives)</text>');
+        sSvg.push('<circle cx="' + sx1 + '" cy="' + syBot + '" r="5" fill="#10b981" />');
+        sSvg.push('<text x="' + sx1 + '" y="198" text-anchor="middle" fill="#34d399" font-size="10" font-family="monospace">t = ' + rt + ' (Reply Arrives)</text>');
+        setHtml("svgSpeed", sSvg.join(""));
+
+        setText(
+          "noteSpeed",
+          state.localDelegate
+            ? "With a local delegate at distance d = " + d + ", protection activates in 1 beat using local evidence while central news still needs " + d + " beats inbound and " + rt + " beats round-trip."
+            : "At Lieb-Robinson speed 1 hop/beat, an event " + d + " hops away cannot reach the center until beat " + d + " and no central reply returns before beat " + rt + ". Limited foresight never implies consent to involuntary harm."
+        );
+
+        // Fork vs Static Replay
+        var fDiverged = state.forkAState !== state.forkBState;
+        setText("forkTag", fDiverged ? "Live Fork Diverged · Replay Frozen" : "Identical Initial Commitment");
+        setHtml(
+          "forkCards",
+          '<div class="card-box card-violet"><div class="card-kicker">Fork A (Live Agent)</div><div class="card-name">' + state.forkAState + '</div><p class="prose-note">Updates commitment when new evidence falsifies the prior route.</p></div>' +
+          '<div class="card-box card-emerald"><div class="card-kicker">Fork B (Live Agent)</div><div class="card-name">' + state.forkBState + '</div><p class="prose-note">Shares the same history as Fork A yet branches independently on confirmation.</p></div>' +
+          '<div class="card-box card-rose"><div class="card-kicker">Device C (Static Replay)</div><div class="card-name">' + state.replayState + '</div><p class="prose-note">Plays the identical recorded explanation even after receiving direct disproof.</p></div>'
+        );
+        setText("noteFork", state.forkEvent);
+
+        // 5 Community Graph Maps
+        var gmBtns = [];
+        for (var gi = 0; gi < GRAPH_MAPS.length; gi++) {
+          var gcls = gi === state.graphMapIdx ? "active-blue" : "";
+          gmBtns.push('<button type="button" class="' + gcls + '" data-gmap="' + gi + '">' + GRAPH_MAPS[gi].title.split(" ")[0] + '</button>');
+        }
+        setHtml("graphMapBtns", gmBtns.join(""));
+        var gmHost = el("graphMapBtns");
+        if (gmHost && typeof gmHost.querySelectorAll === "function") {
+          var gms = gmHost.querySelectorAll("[data-gmap]");
+          for (var gj = 0; gj < gms.length; gj++) {
+            (function (b) {
+              b.addEventListener("click", function () {
+                state.graphMapIdx = parseInt(b.getAttribute("data-gmap"), 10);
+                renderGodAndOpposition();
+              });
+            })(gms[gj]);
+          }
+        }
+        var curMap = GRAPH_MAPS[state.graphMapIdx];
+        setText("graphMapTag", curMap.title);
+        setText("noteGraphMap", curMap.desc);
+
+        var gSvg = [];
+        gSvg.push('<rect x="0" y="0" width="560" height="200" fill="#0c0c0f" />');
+        if (curMap.key === "inclusion") {
+          // Strict laminar tree bubbles
+          gSvg.push('<rect x="44" y="18" width="472" height="168" rx="4" fill="#121218" stroke="#52525b" stroke-dasharray="5,4" />');
+          gSvg.push('<text x="56" y="34" fill="#a1a1aa" font-size="10" font-family="monospace">Root Region (Laminar Parent)</text>');
+          gSvg.push('<rect x="64" y="42" width="206" height="44" rx="4" fill="#17142b" stroke="#8b5cf6" stroke-width="1.5" />');
+          gSvg.push('<rect x="294" y="42" width="206" height="44" rx="4" fill="#0f231d" stroke="#10b981" stroke-width="1.5" />');
+        } else if (curMap.key === "information") {
+          var iEdges = [[0, 1], [1, 2], [2, 3], [0, 4], [1, 4], [2, 5], [3, 5], [4, 5], [1, 5]];
+          for (var ie = 0; ie < iEdges.length; ie++) {
+            var u = COMMUNITY_NODES[iEdges[ie][0]];
+            var v = COMMUNITY_NODES[iEdges[ie][1]];
+            gSvg.push('<line x1="' + u.x + '" y1="' + u.y + '" x2="' + v.x + '" y2="' + v.y + '" stroke="#3b82f6" stroke-width="1.5" />');
+          }
+        } else if (curMap.key === "control") {
+          var cEdges = [[2, 4], [2, 1], [3, 5], [5, 4]];
+          for (var ce = 0; ce < cEdges.length; ce++) {
+            var cu = COMMUNITY_NODES[cEdges[ce][0]];
+            var cv = COMMUNITY_NODES[cEdges[ce][1]];
+            gSvg.push('<line x1="' + cu.x + '" y1="' + cu.y + '" x2="' + cv.x + '" y2="' + cv.y + '" stroke="#f43f5e" stroke-width="2" />');
+          }
+        } else if (curMap.key === "dependence") {
+          var dEdges = [[4, 2], [4, 0], [5, 3], [1, 3]];
+          for (var de = 0; de < dEdges.length; de++) {
+            var du = COMMUNITY_NODES[dEdges[de][0]];
+            var dv = COMMUNITY_NODES[dEdges[de][1]];
+            gSvg.push('<line x1="' + du.x + '" y1="' + du.y + '" x2="' + dv.x + '" y2="' + dv.y + '" stroke="#a78bfa" stroke-width="2" stroke-dasharray="4,3" />');
+          }
+        } else if (curMap.key === "alignment") {
+          gSvg.push('<line x1="110" y1="62" x2="170" y2="150" stroke="#10b981" stroke-width="2.5" />');
+          gSvg.push('<line x1="225" y1="62" x2="170" y2="150" stroke="#10b981" stroke-width="2.5" />');
+          gSvg.push('<line x1="110" y1="62" x2="225" y2="62" stroke="#10b981" stroke-width="2.5" />');
+          gSvg.push('<line x1="340" y1="62" x2="455" y2="62" stroke="#f43f5e" stroke-width="2.5" />');
+          gSvg.push('<line x1="340" y1="62" x2="395" y2="150" stroke="#f43f5e" stroke-width="2.5" />');
+          gSvg.push('<line x1="455" y1="62" x2="395" y2="150" stroke="#f43f5e" stroke-width="2.5" />');
+        }
+
+        for (var ni = 0; ni < COMMUNITY_NODES.length; ni++) {
+          var nd = COMMUNITY_NODES[ni];
+          gSvg.push('<rect x="' + (nd.x - 42) + '" y="' + (nd.y - 13) + '" width="84" height="26" rx="4" fill="#18181b" stroke="#f4f4f5" stroke-width="1" />');
+          gSvg.push('<text x="' + nd.x + '" y="' + (nd.y + 4) + '" text-anchor="middle" fill="#f4f4f5" font-size="10" font-family="monospace">' + nd.label + '</text>');
+        }
+        setHtml("svgGraphMap", gSvg.join(""));
+      }
+
+      // ---------------- TABS AND EVENTS ----------------
+      function applyTabs() {
+        var tabs = ["tab1", "tab2", "tab3", "tab4", "tab5", "tabAll"];
+        var panels = ["panel1", "panel2", "panel3", "panel4", "panel5"];
+        for (var i = 0; i < tabs.length; i++) {
+          var btn = el(tabs[i]);
+          if (btn && btn.classList) {
+            if (tabs[i] === state.activeTab) btn.classList.add("tab-active");
+            else btn.classList.remove("tab-active");
+          }
+        }
+        for (var p = 0; p < panels.length; p++) {
+          var pnl = el(panels[p]);
+          if (!pnl || !pnl.classList) continue;
+          var show = state.activeTab === "tabAll" || state.activeTab === ("tab" + (p + 1));
+          if (show) pnl.classList.remove("hidden");
+          else pnl.classList.add("hidden");
+        }
+      }
+
+      function renderAll() {
+        renderAtlas();
+        renderDecoder();
+        renderTransferAndOrders();
+        renderCoopAndBasin();
+        renderGodAndOpposition();
+        applyTabs();
+      }
+
+      function bindEvents() {
+        var tabIds = ["tab1", "tab2", "tab3", "tab4", "tab5", "tabAll"];
+        for (var i = 0; i < tabIds.length; i++) {
+          (function (tid) {
+            var b = el(tid);
+            if (b) b.addEventListener("click", function () { state.activeTab = tid; applyTabs(); });
+          })(tabIds[i]);
+        }
+
+        // Panel 1 controls
+        var atlasPresets = [
+          ["btnPreWitnessAI", 3, 0, 0, 4],
+          ["btnPreSwarmNested", 0, 4, 4, 4],
+          ["btnPreCouncilGod", 4, 5, 5, 5],
+          ["btnPrePersonSparse", 3, 3, 2, 3]
+        ];
+        for (var ap = 0; ap < atlasPresets.length; ap++) {
+          (function (cfg) {
+            var b = el(cfg[0]);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.selC = cfg[1];
+                state.selI = cfg[2];
+                state.pinC = cfg[3];
+                state.pinI = cfg[4];
+                renderAtlas();
+              });
+            }
+          })(atlasPresets[ap]);
+        }
+        var bPin = el("btnPinSelected");
+        if (bPin) {
+          bPin.addEventListener("click", function () {
+            state.pinC = state.selC;
+            state.pinI = state.selI;
+            renderAtlas();
+          });
+        }
+        var bSymIso = el("btnSymIsolated");
+        if (bSymIso) bSymIso.addEventListener("click", function () { state.symCoupled = false; renderAtlas(); });
+        var bSymCpl = el("btnSymCoupled");
+        if (bSymCpl) bSymCpl.addEventListener("click", function () { state.symCoupled = true; renderAtlas(); });
+        var bSymA = el("btnSymPairA");
+        if (bSymA) bSymA.addEventListener("click", function () { state.symPair = "A"; renderAtlas(); });
+        var bSymB = el("btnSymPairB");
+        if (bSymB) bSymB.addEventListener("click", function () { state.symPair = "B"; renderAtlas(); });
+
+        // Panel 2 controls
+        var sK = el("sliderK");
+        if (sK) {
+          sK.addEventListener("input", function (e) {
+            state.kPhase = parseInt(e.target.value, 10);
+            state.uncondMix = false;
+            renderDecoder();
+          });
+        }
+        var kPresets = [[0, "btnK0"], [1, "btnK1"], [3, "btnK3"], [5, "btnK5"], [9, "btnK9"]];
+        for (var kp = 0; kp < kPresets.length; kp++) {
+          (function (kv, id) {
+            var b = el(id);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.kPhase = kv;
+                state.uncondMix = false;
+                var sl = el("sliderK");
+                if (sl) sl.value = String(kv);
+                renderDecoder();
+              });
+            }
+          })(kPresets[kp][0], kPresets[kp][1]);
+        }
+        var tPresets = [[0, 0, "btnT00"], [0, 1, "btnT01"], [1, 0, "btnT10"], [1, 1, "btnT11"]];
+        for (var tp = 0; tp < tPresets.length; tp++) {
+          (function (tx, ty, id) {
+            var b = el(id);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.targetX = tx;
+                state.targetY = ty;
+                renderDecoder();
+              });
+            }
+          })(tPresets[tp][0], tPresets[tp][1], tPresets[tp][2]);
+        }
+        var bMix = el("btnMixToggle");
+        if (bMix) bMix.addEventListener("click", function () { state.uncondMix = !state.uncondMix; renderDecoder(); });
+
+        // Panel 3 controls
+        var sR = el("sliderRound");
+        if (sR) {
+          sR.addEventListener("input", function (e) {
+            state.transferRound = parseInt(e.target.value, 10);
+            renderTransferAndOrders();
+          });
+        }
+        var bBase = el("btnToggleBaseline");
+        if (bBase) bBase.addEventListener("click", function () { state.showBaseline = !state.showBaseline; renderTransferAndOrders(); });
+        var bSep = el("btnArrSep");
+        if (bSep) bSep.addEventListener("click", function () { state.sumHarmMode = "sep"; renderTransferAndOrders(); });
+        var bArrA = el("btnArrA");
+        if (bArrA) bArrA.addEventListener("click", function () { state.sumHarmMode = "A"; renderTransferAndOrders(); });
+        var bArrB = el("btnArrB");
+        if (bArrB) bArrB.addEventListener("click", function () { state.sumHarmMode = "B"; renderTransferAndOrders(); });
+        var bBP = el("btnBridgeProt");
+        if (bBP) bBP.addEventListener("click", function () { state.bridgeMode = "protective"; renderTransferAndOrders(); });
+        var bBE = el("btnBridgeExpl");
+        if (bBE) bBE.addEventListener("click", function () { state.bridgeMode = "exploitative"; renderTransferAndOrders(); });
+
+        // Panel 4 controls
+        var sD = el("sliderDelta");
+        if (sD) {
+          sD.addEventListener("input", function (e) {
+            state.deltaPct = parseInt(e.target.value, 10);
+            renderCoopAndBasin();
+          });
+        }
+        var dBtns = [[25, "btnD25"], [50, "btnD50"], [75, "btnD75"], [90, "btnD90"]];
+        for (var dp = 0; dp < dBtns.length; dp++) {
+          (function (val, id) {
+            var b = el(id);
+            if (b) {
+              b.addEventListener("click", function () {
+                state.deltaPct = val;
+                var sl = el("sliderDelta");
+                if (sl) sl.value = String(val);
+                renderCoopAndBasin();
+              });
+            }
+          })(dBtns[dp][0], dBtns[dp][1]);
+        }
+        var bCM = el("btnCoopMutual");
+        if (bCM) bCM.addEventListener("click", function () { state.coopMode = "mutual"; renderCoopAndBasin(); });
+        var bCC = el("btnCoopCartel");
+        if (bCC) bCC.addEventListener("click", function () { state.coopMode = "cartel"; renderCoopAndBasin(); });
+        var bB1 = el("btnBasinStep");
+        if (bB1) bB1.addEventListener("click", function () { state.basinBeat += 1; renderCoopAndBasin(); });
+        var bB8 = el("btnBasinStep8");
+        if (bB8) bB8.addEventListener("click", function () { state.basinBeat += 8; renderCoopAndBasin(); });
+        var bBI = el("btnBasinInv");
+        if (bBI) bBI.addEventListener("click", function () { state.basinBeat -= 1; renderCoopAndBasin(); });
+        var bBEsc = el("btnBasinEscape");
+        if (bBEsc) bBEsc.addEventListener("click", function () { state.basinEscape = !state.basinEscape; renderCoopAndBasin(); });
+        var bBRst = el("btnBasinReset");
+        if (bBRst) bBRst.addEventListener("click", function () { state.basinBeat = 0; state.basinEscape = false; renderCoopAndBasin(); });
+
+        // Panel 5 controls
+        var sKC = el("sliderKCap");
+        if (sKC) {
+          sKC.addEventListener("input", function (e) {
+            state.kCap = parseInt(e.target.value, 10);
+            renderGodAndOpposition();
+          });
+        }
+        var bK160 = el("btnKCap160");
+        if (bK160) {
+          bK160.addEventListener("click", function () {
+            state.kCap = 160;
+            var sl = el("sliderKCap");
+            if (sl) sl.value = "160";
+            renderGodAndOpposition();
+          });
+        }
+        var bK200 = el("btnKCap200");
+        if (bK200) {
+          bK200.addEventListener("click", function () {
+            state.kCap = 200;
+            var sl = el("sliderKCap");
+            if (sl) sl.value = "200";
+            renderGodAndOpposition();
+          });
+        }
+        var sDist = el("sliderDist");
+        if (sDist) {
+          sDist.addEventListener("input", function (e) {
+            state.distD = parseInt(e.target.value, 10);
+            renderGodAndOpposition();
+          });
+        }
+        var bDel = el("btnDelegateToggle");
+        if (bDel) bDel.addEventListener("click", function () { state.localDelegate = !state.localDelegate; renderGodAndOpposition(); });
+        var bDis = el("btnSendDisproof");
+        if (bDis) {
+          bDis.addEventListener("click", function () {
+            state.forkAState = "Revised: Divert to South Ferry";
+            state.replayState = "Frozen: Cross North Bridge";
+            state.forkEvent = "Disproof sent to Fork A and Device C: Fork A updates its route immediately while static Replay keeps playing the recorded answer.";
+            renderGodAndOpposition();
+          });
+        }
+        var bCon = el("btnSendConfirm");
+        if (bCon) {
+          bCon.addEventListener("click", function () {
+            state.forkBState = "Confirmed: Cross North Bridge";
+            state.forkEvent = "Confirmation sent to Fork B: Fork A and Fork B now hold distinct futures from the same past commitment.";
+            renderGodAndOpposition();
+          });
+        }
+        var bRF = el("btnResetFork");
+        if (bRF) {
+          bRF.addEventListener("click", function () {
+            state.forkAState = "Commit: Cross North Bridge";
+            state.forkBState = "Commit: Cross North Bridge";
+            state.replayState = "Commit: Cross North Bridge";
+            state.forkEvent = "Reset to identical synchronized checkpoint before probes.";
+            renderGodAndOpposition();
+          });
+        }
+      }
+
+      bindEvents();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
