@@ -1,0 +1,209 @@
+\section{Multiscale Blocking}
+\label{sec:blocking}
+
+Left multiplication by a Lipschitz quaternion $q = a + b i + c j + d k \in \mathbb{Z}^4$ acts on $\mathbb{R}^4$ through the integer matrix
+\begin{equation}
+\label{eq:left-quat-mat}
+L_q \;=\;
+\begin{pmatrix}
+a & -b & -c & -d \\
+b & a & -d & c \\
+c & d & a & -b \\
+d & -c & b & a
+\end{pmatrix},
+\qquad
+L_q^\top L_q \;=\; N(q) I_4,
+\qquad
+\det(L_q) \;=\; N(q)^2.
+\end{equation}
+When $a + b + c + d$ is odd, $L_q$ preserves the $D_4$ checkerboard parity in both directions ($x \in D_4 \iff L_q x \in D_4$), so $q D_4$ is an exact rotated and rescaled copy of $D_4$ at scale $\sqrt{N(q)}$ with normalized rotation $R_q = N(q)^{-1/2} L_q \in \mathrm{SO}(4)$.
+
+Choosing the real part $a = \RePart(q)$ carefully matters structurally. A naive choice of norm-$5$ quaternion such as the pure-imaginary element $q = i + 2j$ satisfies $q^2 = -5$, giving $L_q^2 = -5 I_4$ and $R_q^4 = I_4$. Iterating that blocking map cycles back to the exact initial lattice orientation after just four steps, locking coordinate axes across scales just like hypercubic blocking. Requiring $\RePart(q_p) = a \ne 0$ with $p \nmid 2a$ breaks this finite-order trap completely: the eigenvalues of $R_{q_p}$ are $e^{\pm i \theta_p}$ with $\cos\theta_p = a/\sqrt{p}$, so $\cos(2\theta_p) = (2a^2 - p)/p$ avoids every rational angle permitted by Niven's theorem~\cite{niven1956}. Even without invoking Niven's theorem, an elementary modular power recurrence proves directly in integer arithmetic that $R_{q_p}^k \ne I_4$ for every $k \ge 1$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Prime-Scale Blocking Hierarchy and Infinite-Order Rotations]
+\label{thm:hierarchy}
+For each prime $p \in \{5, 7, 11, 13, 17\}$, define the Lipschitz quaternion
+\begin{equation}
+\label{eq:prime-quats}
+q_5 = 1 + 2i, \quad
+q_7 = 1 + i + j + 2k, \quad
+q_{11} = 1 + i + 3j, \quad
+q_{13} = 2 + 3i, \quad
+q_{17} = 1 + 4i,
+\end{equation}
+with left-multiplication matrix $L_{q_p}$ as in~\eqref{eq:left-quat-mat} and normalized rotation $R_p = p^{-1/2} L_{q_p} \in \mathrm{SO}(4)$. Then each $q_p$ satisfies:
+\begin{enumerate}
+\item Exact scaled orthogonality $L_{q_p}^\top L_{q_p} = p I_4$, determinant $\det(L_{q_p}) = p^2$, and exact parity preservation $x \in D_4 \iff L_{q_p} x \in D_4$.
+\item Strict infinite order in $\mathrm{SO}(4)$: $R_p^k \ne I_4$ for every integer $k \ge 1$.
+\item Niven rational-angle exclusion: the double-angle cosines
+\begin{equation}
+\label{eq:cos-two-theta}
+\cos(2\theta_p) \;=\; \frac{2a^2 - p}{p} \;\in\; \left\{-\frac{3}{5},\; -\frac{5}{7},\; -\frac{9}{11},\; -\frac{5}{13},\; -\frac{15}{17}\right\}
+\end{equation}
+all lie strictly outside $\{-1, -1/2, 0, 1/2, 1\}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Scaled orthogonality and $\det(L_{q_p}) = p^2$ follow directly from~\eqref{eq:left-quat-mat} since $a^2 + b^2 + c^2 + d^2 = p$. For any $x \in \mathbb{Z}^4$, summing the four components of $L_{q_p} x$ yields
+\begin{equation}
+\label{eq:lq-parity}
+\sum_{\mu=0}^3 (L_{q_p} x)_\mu \;=\; (a + b + c + d)\sum_{\mu=0}^3 x_\mu - 2(b + c)x_1 - 2(c + d)x_2 - 2(b + d)x_3.
+\end{equation}
+Since $a + b + c + d$ is odd for all five quaternions in~\eqref{eq:prime-quats}, the sum modulo $2$ is invariant, proving Part~(1).
+
+For Part~(2), squaring $q = a + v$ with $v = \ImPart(q)$ and $|v|^2 = p - a^2$ gives $L_q^2 = (2a^2 - p) I_4 + 2a L_v$. By induction on $n \ge 0$, every even power takes the exact form $L_q^{2n} = c_n I_4 + d_n L_v$ with $(c_0, d_0) = (1, 0)$ and
+\begin{equation}
+\label{eq:even-pow-rec}
+c_{n+1} \;=\; (2a^2 - p)c_n - 2a(p - a^2)d_n,
+\qquad
+d_{n+1} \;=\; 2a c_n + (2a^2 - p)d_n.
+\end{equation}
+Subtracting $a d_{n+1}$ from $c_{n+1}$ collapses the recurrence cleanly modulo $p$:
+\begin{equation}
+\label{eq:mod-p-invariant}
+c_{n+1} - a d_{n+1} \;=\; -p(c_n + a d_n) \;\equiv\; 0 \pmod{p},
+\qquad
+d_{n+1} \;\equiv\; 4a^2 d_n \pmod{p}.
+\end{equation}
+At $n = 1$, we have $c_1 - a d_1 = -p$ and $d_1 = 2a$, which is not divisible by $p$ because $0 < a < p$ and $p$ is odd. For every prime in~\eqref{eq:prime-quats}, $4a^2$ is invertible modulo $p$, so induction via~\eqref{eq:mod-p-invariant} shows $p \nmid d_n$ and hence $d_n \ne 0$ for all $n \ge 1$. If $R_p^k = I_4$ held for some $k \ge 1$, then $R_p^{2k} = I_4$ would force its $(1, 0)$ entry $p^{-k} d_k b$ to vanish. Because $b \ne 0$ in every case of~\eqref{eq:prime-quats}, this is impossible. Part~(3) follows by direct rational evaluation~\cite{pollard2026repo}.
+\end{proof}
+
+To quantify the physical performance of this prime-scale hierarchy as a renormalization-group blocking map, we construct exact Voronoi minimum-norm fundamental domains $B_p \subset D_4$ for each quotient $D_4 / q_p D_4$ ($p \in \{5, 7, 11, 13\}$) and compare them against standard hypercubic $\mathbb{Z}^4$ blocks of side $L \in \{2, 3, 4\}$~\cite{pollard2026repo}. Because $L_{q_p} = \sqrt{p}\, R_p$ rotates $D_4$ by $R_p \in \mathrm{SO}(4)$, every $D_4$ momentum probe is rotated by $R_p$ across a fixed suite of ten four-dimensional symmetry directions so both $D_4$ and $\mathbb{Z}^4$ are evaluated identically on their exact lattice symmetry extrema.
+
+The coarse-grained lattice Laplacians at momentum $k$ are defined on the rotated $12$ positive roots $r'_j = L_{q_p} r_j$ of $q_p D_4$ and the scaled coordinate axes of $L\mathbb{Z}^4$ by
+\begin{equation}
+\label{eq:coarse-laplacians}
+\Delta_{D_4, p}(k) \;=\; \frac{1}{3p} \sum_{j=0}^{11} \bigl(1 - \cos(r'_j \cdot k)\bigr),
+\qquad
+\Delta_{\mathbb{Z}^4, L}(k) \;=\; \frac{2}{L^2} \sum_{\mu=0}^{3} \bigl(1 - \cos(L k_\mu)\bigr),
+\end{equation}
+normalized so both match $|k|^2$ in the long-wavelength limit. Setting the matched coarse momentum $k_c = \sqrt{p}\,k$ on $D_4$ (and $k_c = L k$ on $\mathbb{Z}^4$), we measure directional anisotropy as $(\max \Delta - \min \Delta) / \operatorname{mean}(\Delta)$ over the ten symmetry directions, together with low-momentum Brillouin-zone aliasing $\max_{G \ne 0} \lvert W_p(k + G) \rvert$ across nonzero coarse reciprocal vectors $G$ at $|k_c| = 0.25$. Table~\ref{tab:rg-blocks} and Figure~\ref{fig:rg-isotropy} summarize the results.
+
+\begin{table}[tb]
+\centering
+\caption{Voronoi block structure, Brillouin-zone aliasing peak at matched $|k_c| = 0.25$, and symmetry-aligned coarse-Laplacian anisotropy comparing $D_4$ prime blocking against hypercubic $\mathbb{Z}^4$ controls~\cite{pollard2026repo}.}
+\label{tab:rg-blocks}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lrlrrr@{}}
+\toprule
+Lattice / Scale & Block $\lvert B \rvert$ & Voronoi shell histogram ($\lvert x \rvert^2 : \text{count}$) & Tie cosets & BZ alias max & Anisotropy ($|k_c|=0.50$) \\
+\midrule
+$D_4$, $p = 5$ ($\sqrt{5}$) & $25$ & $\{0:1,\; 2:24\}$ & $0$ & $3.263 \times 10^{-2}$ & $8.726 \times 10^{-5}$ \\
+$D_4$, $p = 7$ ($\sqrt{7}$) & $49$ & $\{0:1,\; 2:24,\; 4:24\}$ & $0$ & $2.860 \times 10^{-2}$ & $8.726 \times 10^{-5}$ \\
+$D_4$, $p = 11$ ($\sqrt{11}$) & $121$ & $\{0:1,\; 2:24,\; 4:24,\; 6:72\}$ & $24$ & $2.540 \times 10^{-2}$ & $8.726 \times 10^{-5}$ \\
+$D_4$, $p = 13$ ($\sqrt{13}$) & $169$ & $\{0:1,\; 2:24,\; 4:24,\; 6:96,\; 8:24\}$ & $0$ & $2.847 \times 10^{-2}$ & $8.726 \times 10^{-5}$ \\
+\midrule
+$\mathbb{Z}^4$, $L = 2$ & $16$ & hypercube $2^4$ & --- & $6.246 \times 10^{-2}$ & $1.564 \times 10^{-2}$ \\
+$\mathbb{Z}^4$, $L = 3$ & $81$ & hypercube $3^4$ & --- & $4.921 \times 10^{-2}$ & $1.564 \times 10^{-2}$ \\
+$\mathbb{Z}^4$, $L = 4$ & $256$ & hypercube $4^4$ & --- & $4.552 \times 10^{-2}$ & $1.564 \times 10^{-2}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
+  % Outer frame
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.45, 5.15);
+
+  % Panel (a): Log-log Coarse Laplacian Anisotropy vs |k_c|
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.10, 4.78) {(a) Coarse-Laplacian Anisotropy vs Coarse Momentum};
+
+  % Axes: x in [1.35, 7.10], y in [0.60, 4.30] (y_log from -6 to -1, 0.70 per decade)
+  \draw[twZincInk, ->, line width=0.8pt] (1.35, 0.60) -- (7.25, 0.60);
+  \draw[twZincInk, ->, line width=0.8pt] (1.35, 0.60) -- (1.35, 4.35);
+
+  % Horizontal gridlines for 10^-6 .. 10^-1
+  \foreach \exp/\y in {-6/0.60, -5/1.30, -4/2.00, -3/2.70, -2/3.40, -1/4.10} {
+    \draw[twZincInk, line width=0.6pt] (1.25, \y) -- (1.35, \y);
+    \draw[twZincRule!60, line width=0.4pt] (1.36, \y) -- (7.10, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.20, \y) {$10^{\exp}$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.35, 2.40) {Directional spread};
+
+  % X ticks: |k_c| = 0.25 (x=2.25), 0.50 (x=4.35), 1.00 (x=6.45)
+  \foreach \lbl/\x in {0.25/2.25, 0.50/4.35, 1.00/6.45} {
+    \draw[twZincInk, line width=0.6pt] (\x, 0.52) -- (\x, 0.60);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.48) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (4.35, -0.18) {Matched coarse momentum $\lvert k_c \rvert$};
+
+  % Z^4 curve: y = 0.60 + 0.70*(y_log + 6)
+  % k=0.25: y_log=-2.408 -> y=3.114
+  % k=0.50: y_log=-1.806 -> y=3.536
+  % k=1.00: y_log=-1.202 -> y=3.959
+  \draw[twPink, line width=1.25pt] (2.25, 3.11) -- (4.35, 3.54) -- (6.45, 3.96);
+  \foreach \pt in {(2.25,3.11),(4.35,3.54),(6.45,3.96)} {
+    \fill[twPink] \pt circle (2.3pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twPink] at (2.40, 3.92) {$\mathbb{Z}^4$ ($O(k_c^2)$, $L = 2, 3, 4$)};
+
+  % D_4 curve:
+  % k=0.25: y_log=-5.265 -> y=1.115
+  % k=0.50: y_log=-4.059 -> y=1.959
+  % k=1.00: y_log=-2.848 -> y=2.806
+  \draw[twBlue, line width=1.25pt] (2.25, 1.11) -- (4.35, 1.96) -- (6.45, 2.81);
+  \foreach \pt in {(2.25,1.11),(4.35,1.96),(6.45,2.81)} {
+    \fill[twBlue] \pt circle (2.3pt);
+  }
+  \node[anchor=west, font=\scriptsize\bfseries, text=twBlue] at (3.25, 1.12) {$D_4$ ($O(k_c^4)$, $p = 5, 7, 11, 13$)};
+
+  % Vertical suppression arrows
+  \draw[twEmerald, <->, line width=0.85pt] (2.25, 1.22) -- (2.25, 3.00);
+  \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1.2pt] at (2.25, 2.12) {$719.3\times$};
+
+  \draw[twEmerald, <->, line width=0.85pt] (4.35, 2.07) -- (4.35, 3.43);
+  \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1.2pt] at (4.35, 2.75) {$179.3\times$};
+
+  \draw[twEmerald, <->, line width=0.85pt] (6.45, 2.92) -- (6.45, 3.85);
+  \node[font=\scriptsize\bfseries, text=twEmerald, fill=white, inner sep=1.2pt] at (6.45, 3.38) {$44.3\times$};
+
+  % Divider
+  \draw[twZincRule, line width=0.6pt] (7.60, -0.35) -- (7.60, 4.95);
+
+  % Panel (b): BZ Aliasing Peak Comparison at |k_c| = 0.25
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (7.92, 4.78) {(b) Peak BZ Aliasing $\max_{G \ne 0} \lvert W(k+G) \rvert$ ($|k_c|=0.25$)};
+
+  % Axes: y from 0.00 to 0.07 (scale 48 per unit -> 0.07 -> 3.36, base y=0.72 -> top=4.08)
+  \draw[twZincInk, ->, line width=0.8pt] (9.10, 0.72) -- (16.10, 0.72);
+  \draw[twZincInk, ->, line width=0.8pt] (9.10, 0.72) -- (9.10, 4.30);
+
+  \foreach \val/\lbl in {0.00/0.00, 0.02/0.02, 0.04/0.04, 0.06/0.06} {
+    \pgfmathsetmacro{\yy}{0.72 + 48.0*\val}
+    \draw[twZincInk, line width=0.6pt] (9.00, \yy) -- (9.10, \yy);
+    \draw[twZincRule!60, line width=0.4pt] (9.11, \yy) -- (15.95, \yy);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.94, \yy) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (8.05, 2.40) {Max aliasing amplitude};
+
+  % D4 bars (blue): p=5 (0.03263), p=7 (0.02860), p=11 (0.02540), p=13 (0.02847)
+  % Z4 bars (pink): L=2 (0.06246), L=3 (0.04921), L=4 (0.04552)
+  \foreach \x/\v/\lbl in {9.42/0.03263/$p{=}5$, 10.30/0.02860/$p{=}7$, 11.18/0.02540/$p{=}11$, 12.06/0.02847/$p{=}13$} {
+    \pgfmathsetmacro{\topy}{0.72 + 48.0*\v}
+    \fill[twBlue!24] (\x, 0.72) rectangle ({\x + 0.62}, \topy);
+    \draw[twBlue, line width=0.85pt] (\x, 0.72) rectangle ({\x + 0.62}, \topy);
+    \node[font=\scriptsize, text=twZincInk] at ({\x + 0.31}, 0.44) {\lbl};
+  }
+  \node[font=\scriptsize\bfseries, text=twBlue] at (11.05, 2.75) {$D_4$ Voronoi blocks};
+
+  \foreach \x/\v/\lbl in {13.20/0.06246/$L{=}2$, 14.08/0.04921/$L{=}3$, 14.96/0.04552/$L{=}4$} {
+    \pgfmathsetmacro{\topy}{0.72 + 48.0*\v}
+    \fill[twPink!22] (\x, 0.72) rectangle ({\x + 0.62}, \topy);
+    \draw[twPink, line width=0.85pt] (\x, 0.72) rectangle ({\x + 0.62}, \topy);
+    \node[font=\scriptsize, text=twZincInk] at ({\x + 0.31}, 0.44) {\lbl};
+  }
+  \node[font=\scriptsize\bfseries, text=twPink] at (14.40, 4.02) {$\mathbb{Z}^4$ hypercubes};
+
+  \node[font=\scriptsize, text=twZinc] at (12.60, -0.18) {Voronoi $D_4$ blocks cut peak low-$k$ aliasing nearly in half vs $\mathbb{Z}^4$};
+\end{tikzpicture}
+\caption{Multiscale rotational isotropy and Brillouin-zone aliasing on $D_4$ prime blocks against $\mathbb{Z}^4$ hypercubes~\cite{pollard2026repo}. (a) Under $R_p$-aligned probes, all four $D_4$ prime scales collapse onto a single $O(k_c^4)$ curve, suppressing rotational anisotropy relative to $O(k_c^2)$ $\mathbb{Z}^4$ blocking by $719.3\times$ at $|k_c| = 0.25$, $179.3\times$ at $|k_c| = 0.50$, and $44.3\times$ at $|k_c| = 1.00$. (b) Peak low-momentum Brillouin-zone aliasing at matched $|k_c| = 0.25$ is roughly halved on every $D_4$ Voronoi block compared with $\mathbb{Z}^4$.}
+\label{fig:rg-isotropy}
+\end{figure}
+
+Three concrete geometric behaviors emerge from Table~\ref{tab:rg-blocks} and Figure~\ref{fig:rg-isotropy}. First, every Voronoi minimum-norm shell across $p \in \{5, 7, 11, 13\}$ is strictly invariant under right multiplication by $2T$. At $p = 5, 7, 13$, every coset possesses a unique shortest lattice representative ($0$ boundary ties). At $p = 11$, exactly $24$ boundary cosets at squared norm $|x|^2 = 6$ exhibit multi-vector ties, which preserve full $2T$ symmetry when assigned equal-weight Voronoi quadrature. Second, because $q_p D_4$ is an exact rotated copy of $D_4$, coarse-Laplacian anisotropy in matched coarse units $k_c$ is strictly isometric across all four primes ($5.432 \times 10^{-6}$ at $|k_c| = 0.25$, $8.726 \times 10^{-5}$ at $|k_c| = 0.50$, and $1.418 \times 10^{-3}$ at $|k_c| = 1.00$), beating $\mathbb{Z}^4$ by $719.3\times$, $179.3\times$, and $44.3\times$ as $|k_c|$ doubles because the leading anisotropy scales as $O(k_c^4)$ rather than $O(k_c^2)$. Third, at fixed fine momentum $|k| = 0.20$, coarse ultraviolet dispersion error increases strictly monotonically with $p$, making $p = 5$ (scale factor $\sqrt{5} \approx 2.236$) the tightest-resolution prime blocking step in the hierarchy.
+
+Beyond coarse-graining continuous fields, the exact same quotient spaces $D_4 / q_p D_4$ govern discrete local updates and finite-quotient coding structures on $D_4$. Checking how these quotients separate nearby vertices and organize parity checks reveals both an optimal parallel-scheduling threshold and a sharp limitation for quantum error correction.

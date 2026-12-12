@@ -1,0 +1,138 @@
+\usepackage[english]{babel}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,shapes.geometric}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{amsfonts}
+\usepackage[thmmarks, amsmath]{ntheorem}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{parskip}
+\usepackage{microtype}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{longtable}
+\usepackage{xcolor}
+\usepackage{placeins}
+\usepackage{flafter}
+\usepackage{needspace}
+\usepackage[hyphens]{url}
+\usepackage[labelfont=bf,font=small,skip=4pt]{caption}
+\usepackage[margin=1.00in]{geometry}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage[nocompress]{cite}
+\usepackage[
+    pdfauthor={Lance Pollard},
+    pdftitle={Hurwitz Prime-Orbit Decomposition on the Four-Dimensional Root Lattice},
+    pdfsubject={Exact algebraic, geometric, and numerical study of Hurwitz prime-norm quotient orbits on the four-dimensional D4 root lattice: 25-coloring unification, Bezout free binary-tetrahedral orbits, inclined infinite-order multiscale blocking, conflict-free schedules, and equivariant quotient codes},
+    pdfkeywords={D4 root lattice, Hurwitz quaternions, binary tetrahedral group, distance-2 coloring, multiscale blocking, lattice isotropy, parallel schedules, CSS codes, Lean 4},
+    pdfcreator={Lance Pollard},
+    pdfproducer={pdfLaTeX},
+    colorlinks=true,
+    linkcolor=black,
+    urlcolor=black,
+    citecolor=black
+]{hyperref}
+
+\hypersetup{
+    pdfinfo={
+        ContactEmail={lancejpollard@gmail.com},
+        Copyright={Copyright (C) 2026 Lance Pollard}
+    }
+}
+\AtBeginDocument{\def\UrlBreaks{\do\/\do-}\def\UrlBigBreaks{}\def\UrlNoBreaks{\do:\do(\do[\do\{\do<}}
+
+\usepackage{etoolbox}
+\apptocmd{\thebibliography}{\footnotesize\sloppy\setlength{\parskip}{0pt}\setlength{\itemsep}{-1.8pt plus 0.1pt}\interlinepenalty=10000}{}{}
+\frenchspacing
+
+\definecolor{twViolet}{HTML}{6D28D9}
+\definecolor{twBlue}{HTML}{1D4ED8}
+\definecolor{twEmerald}{HTML}{047857}
+\definecolor{twPink}{HTML}{BE185D}
+\definecolor{twZincInk}{HTML}{27272A}
+\definecolor{twZinc}{HTML}{52525B}
+\definecolor{twZincRule}{HTML}{D4D4D8}
+
+\widowpenalty=10000
+\clubpenalty=10000
+\renewcommand{\topfraction}{0.92}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.06}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{bottomnumber}{2}
+\setcounter{totalnumber}{4}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.20em}
+\setlength{\textfloatsep}{5.5pt plus 0.8pt minus 0.8pt}
+\setlength{\intextsep}{5.2pt plus 0.8pt minus 0.8pt}
+\setlength{\floatsep}{5.0pt plus 0.8pt minus 0.8pt}
+\tolerance=1000
+\emergencystretch=1.5em
+\relpenalty=9000
+\setlength{\parfillskip}{0pt plus 1fil}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}
+\fancyfoot[C]{-- \thepage\ --}
+\setlength{\footskip}{32pt}
+\fancypagestyle{plain}{
+  \fancyhf{}
+  \fancyfoot[C]{-- \thepage\ --}
+  \renewcommand{\headrulewidth}{0pt}
+}
+
+\apptocmd{\normalsize}{%
+  \setlength{\abovedisplayskip}{3.6pt plus 0.7pt minus 0.6pt}%
+  \setlength{\belowdisplayskip}{3.6pt plus 0.7pt minus 0.6pt}%
+  \setlength{\abovedisplayshortskip}{2.4pt plus 0.5pt minus 0.5pt}%
+  \setlength{\belowdisplayshortskip}{2.8pt plus 0.5pt minus 0.5pt}%
+}{}{}
+\setlength{\lineskiplimit}{-1pt}
+\setlist[itemize]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.6pt,leftmargin=1.4em}
+\setlist[enumerate]{before=\vspace{0pt},after=\vspace{-2pt},itemsep=0.6pt,leftmargin=1.6em}
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.4pt}
+
+\titleformat{\section}{\large\bfseries\boldmath}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\normalsize\bfseries\boldmath}{\thesubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{5.0pt plus 0.8pt minus 0.6pt}{1.4pt plus 0.3pt minus 0.2pt}
+\titlespacing*{\subsection}{0pt}{3.4pt plus 0.6pt minus 0.4pt}{0.9pt plus 0.2pt minus 0.2pt}
+\titlespacing*{\paragraph}{0pt}{2.4pt plus 0.4pt minus 0.2pt}{0.55em}
+
+\setstretch{0.975}
+
+\theoremheaderfont{\bfseries}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremindent0pt
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{definition}[theorem]{Definition}
+
+\theoremstyle{nonumberplain}
+\theoremheaderfont{\itshape}
+\theorembodyfont{\normalfont}
+\theoremseparator{.}
+\theoremsymbol{\ensuremath{\square}}
+\newtheorem{proof}{Proof}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator{\row}{row}
+\DeclareMathOperator{\RePart}{Re}
+\DeclareMathOperator{\ImPart}{Im}
+
+\title{\vspace{-2.1em}
+  {\LARGE\bfseries\boldmath Hurwitz Prime-Orbit Decomposition\\[2pt] on the Four-Dimensional Root Lattice}
+}
+\author{Lance Pollard \\ \small lancejpollard@gmail.com}
+\date{\vspace{-0.3em}December 2026\vspace{-0.5em}}

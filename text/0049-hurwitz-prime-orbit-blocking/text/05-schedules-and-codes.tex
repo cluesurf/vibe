@@ -1,0 +1,66 @@
+\section{Schedules and Codes}
+\label{sec:schedules}
+
+Parallel updates of local lattice dynamics or cellular automata on $D_4$ require a color schedule in which no site shares a color with any neighbor (distance-$1$) or any neighbor of a neighbor (distance-$2$), so that all sites of a given color can update simultaneously without read-write conflicts. On $D_4$, each site has $24$ nearest neighbors, forming a closed unit ball $B_1(0)$ of $25$ vertices whose pairwise graph distances are at most $2$. Consequently, any distance-2 proper coloring requires at least $25$ colors ($\chi_2(D_4) \ge 25$).
+
+A simple squared-norm bound explains exactly when the Hurwitz quotient map $x \mapsto x \bmod q_p D_4$ supplies a zero-collision distance-2 schedule. Every nonzero vector in $D_4$ has even squared norm at least $2$, so every nonzero vector in $q_p D_4$ has squared norm
+\begin{equation}
+\label{eq:sublattice-min-norm}
+\lvert q_p y \rvert^2 \;=\; p\,\lvert y \rvert^2 \;\ge\; 2p
+\qquad
+(y \in D_4 \setminus \{0\}).
+\end{equation}
+Meanwhile, any distance-$1$ step is a single root $r_1$ of squared norm $2$, and any nonzero distance-$2$ displacement is a sum of two roots $r_1 + r_2 \ne 0$ whose squared norm satisfies $\lvert r_1 + r_2 \rvert^2 \le (\sqrt{2} + \sqrt{2})^2 = 8$. Whenever $2p > 8$, that is for every prime $p \ge 5$, no nonzero vector of squared norm at most $8$ can lie in $q_p D_4$. Therefore every $p \ge 5$ guarantees zero distance-1 and zero distance-2 collisions simultaneously, while $p = 2$ ($2p = 4 \le 8$) and $p = 3$ ($2p = 6 \le 8$) admit nonzero two-root sums directly inside $q_p D_4$. Direct enumeration across all $24 \times 24$ root pairs confirms $168$ distance-2 collisions at $p = 2$, $48$ collisions at $p = 3$, and exact zero collisions for all $p \in \{5, 7, 11, 13\}$, establishing $p = 5$ as the sharp minimum with $\chi_2(D_4) = 25$ colors~\cite{pollard2026repo}.
+
+The same finite quotients $D_4 / q_p D_4$ naturally define two families of $2T$-equivariant linear operators: the $24$-regular Cayley adjacency matrix $A_p$ indexed by all $p^2$ cosets (connecting $c$ to $c + r$ for each root $r \in D_4^{\mathrm{roots}}$), and the $m_p \times (p^2 - 1)$ binary orbit-indicator matrix $H_{\mathrm{orb}}$ whose $m_p = (p^2 - 1)/24$ rows are the characteristic vectors of the disjoint free $2T$ orbits on $(D_4 / q_p D_4) \setminus \{0\}$. Because right multiplication by $u \in 2T$ maps $D_4^{\mathrm{roots}}$ bijectively onto itself and preserves every $2T$ orbit, every right-multiplication permutation matrix $P_u$ satisfies
+\begin{equation}
+\label{eq:2t-commutation}
+P_u A_p \;=\; A_p P_u,
+\qquad
+H_{\mathrm{orb}} P_u \;=\; H_{\mathrm{orb}}
+\qquad
+(\forall u \in 2T).
+\end{equation}
+In deterministic double-precision verification across all $24$ units $u \in 2T$ and all $p \in \{5, 7, 11, 13\}$, both commutation residuals vanish identically ($0.0$, below $10^{-15}$).
+
+\begin{table}[tb]
+\centering
+\caption{Distance-2 parallel schedule collision counts, Cayley graph ranks and spectral gaps, and $2T$-orbit CSS code parameters on $D_4 / q_p D_4$~\cite{pollard2026repo}.}
+\label{tab:schedules-codes}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{4.2pt}
+\begin{tabular}{@{}rrrrrrrrrr@{}}
+\toprule
+Prime $p$ & Colors $p^2$ & Dist-2 coll. & Free orbits $m_p$ & $A_p$ gap & $\rank_{\mathbb{F}_2}(A_p)$ & $\rank_{\mathbb{F}_3}(A_p)$ & Orbit CSS code & Rate \\
+\midrule
+$2$ & $4$ & $168$ & non-free & --- & --- & --- & --- & --- \\
+$3$ & $9$ & $48$ & non-free & --- & --- & --- & --- & --- \\
+\midrule
+$5$ & $25$ & $0$ & $1$ & $25.00$ & $24$ & $24$ & $[[24,\, 22,\, 2]]$ & $11/12$ \\
+$7$ & $49$ & $0$ & $2$ & $21.00$ & $24$ & $24$ & $[[48,\, 44,\, 2]]$ & $11/12$ \\
+$11$ & $121$ & $0$ & $5$ & $15.97$ & $120$ & $120$ & $[[120,\, 110,\, 2]]$ & $11/12$ \\
+$13$ & $169$ & $0$ & $7$ & $14.22$ & $72$ & $168$ & $[[168,\, 154,\, 2]]$ & $11/12$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:schedules-codes} summarizes both the scheduling audit and the finite-field coding properties. Because every row of $H_{\mathrm{orb}}$ has support on a single size-$24$ orbit and distinct rows have disjoint supports, the Gram matrix satisfies
+\begin{equation}
+\label{eq:css-orthog}
+H_{\mathrm{orb}} H_{\mathrm{orb}}^\top \;=\; 24\, I_{m_p} \;\equiv\; 0 \pmod{2} \text{ and } \pmod{3}.
+\end{equation}
+Setting $H_X = H_Z = H_{\mathrm{orb}}$ therefore produces valid self-orthogonal Calderbank--Shor--Steane (CSS) quantum codes~\cite{calderbank1996,steane1996} over both $\mathbb{F}_2$ (qubits) and $\mathbb{F}_3$ (qutrits) with parameters
+\begin{equation}
+\label{eq:css-params}
+n \;=\; p^2 - 1 \;=\; 24 m_p,
+\qquad
+k \;=\; n - 2 m_p \;=\; 22 m_p,
+\qquad
+\frac{k}{n} \;=\; \frac{11}{12},
+\qquad
+d \;=\; 2.
+\end{equation}
+By contrast, the Cayley adjacency matrices $A_p$ are not self-orthogonal over either $\mathbb{F}_2$ or $\mathbb{F}_3$ at any tested prime, and their $\mathbb{F}_2$ rank drops sharply at $p = 13$ ($72$ versus $168$ over $\mathbb{F}_3$).
+
+A candid scaling assessment is essential here. The exact CSS distance $d = 2$ in~\eqref{eq:css-params} is proved directly for every prime $p \ge 5$: every column of $H_{\mathrm{orb}}$ has weight $1$, which forbids any weight-$1$ vector from lying in $\ker(H_{\mathrm{orb}})$ ($d \ge 2$), while every nonzero vector in $\row(H_{\mathrm{orb}})$ has Hamming weight a positive multiple of $24$. Picking any two distinct sites $a, b$ inside the same size-$24$ orbit gives a weight-$2$ vector ($e_a + e_b$ over $\mathbb{F}_2$, or $e_a - e_b$ over $\mathbb{F}_3$) lying in $\ker(H_{\mathrm{orb}}) \setminus \row(H_{\mathrm{orb}})$, pinning $d = 2$ identically across all $p$. Consequently, these flat-quotient $2T$-orbit CSS codes do not yield asymptotically growing quantum low-density parity-check (qLDPC) distance $d = \Omega(n^\alpha)$~\cite{breuckmann2021}. Their concrete utility lies in small finite $2T$-equivariant code testbeds and optimal conflict-free parallel schedules, whereas growing-distance qLDPC families require non-Euclidean hyperbolic quotients or higher-dimensional homological products.

@@ -1,0 +1,25 @@
+\section{Introduction}
+\label{sec:intro}
+
+Four-dimensional lattice calculations normally default to the hypercubic grid $\mathbb{Z}^4$, where every site touches eight nearest neighbors along the coordinate axes. That simplicity carries a persistent geometric penalty: the eight axis vectors fail to form a fourth-order spherical design, so discrete Laplacians, propagators, and block-spin coarse-graining steps all inherit quadratic $O(a^2)$ rotational breaking along the coordinate axes. The four-dimensional checkerboard root lattice
+\begin{equation}
+\label{eq:d4-lattice}
+D_4 \;=\; \left\{\, x \in \mathbb{Z}^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2} \,\right\}
+\end{equation}
+eliminates that defect immediately~\cite{celmaster1982,conway1999}. Its $24$ minimal nonzero vectors, the roots $\pm e_\mu \pm e_\nu$ ($0 \le \mu < \nu \le 3$) of squared length $2$, span a regular $24$-cell whose automorphism group $W(F_4)$ of order $1{,}152$ enforces exact quadratic and quartic rotational isotropy, pushing lattice rotational breaking to $O(a^4)$.
+
+Beyond its point symmetry, $D_4$ carries an associative noncommutative arithmetic that $\mathbb{Z}^4$ lacks. Identifying $\mathbb{R}^4$ with Hamilton's quaternions $\mathbb{H}$, the ring $\mathcal{H}$ of Hurwitz quaternion integers consists of all $a + b i + c j + d k$ whose four coordinates are either all integers or all half-integers~\cite{hurwitz1919,conway2003}. Inside $\mathcal{H}$, the lattice $D_4$ is the unique two-sided prime ideal of norm $2$,
+\begin{equation}
+\label{eq:d4-ideal}
+D_4 \;=\; (1 + i)\mathcal{H} \;=\; \mathcal{H}(1 + i),
+\end{equation}
+and the $24$ Hurwitz units form the binary tetrahedral group
+\begin{equation}
+\label{eq:2t-group}
+2T \;=\; \left\{\, \pm 1,\, \pm i,\, \pm j,\, \pm k,\, \tfrac{1}{2}(\pm 1 \pm i \pm j \pm k) \,\right\} \;\subset\; \mathcal{H}^\times.
+\end{equation}
+Because $D_4$ is a two-sided ideal, left multiplication by any nonzero Hurwitz integer $q \in \mathcal{H}$ maps $D_4$ onto a rescaled, rotated sublattice $q D_4 \subseteq D_4$ of index $N(q)^2$, while right multiplication by $2T$ preserves both $D_4$ and $q D_4$ and therefore descends cleanly to the finite quotient $D_4 / q D_4$.
+
+This paper investigates the exact structure of these Hurwitz quotients $D_4 / q D_4$ across primes, composites, and non-coprime controls, combining constructive machine-checked Lean~4 proofs with deterministic Rust arithmetic verification~\cite{pollard2026repo}. A striking coincidence motivates the inquiry. On one hand, coloring $D_4$ so that no two sites within graph distance $2$ share a color requires at least $25$ colors, matching the $1 + 24$ vertices of the closed unit ball around the origin, and is achieved by a simple linear map into $\mathbb{F}_5^2$. On the other hand, left multiplication by the norm-$5$ quaternion $q_5 = 1 + 2i$ defines an inclined block-spin sublattice of index $25$ whose normalized action is an irrational $\mathrm{SO}(4)$ rotation. Both constructions partition $D_4$ into $25$ classes, raising an immediate structural question: are these two index-$25$ decompositions merely coincidental in size, or are they algebraically identical, and what happens across the full prime-norm hierarchy $N(q) = p$?
+
+Five main results settle this question completely. First, Section~\ref{sec:unification} proves that the distance-2 $25$-coloring homomorphism and norm-$5$ Hurwitz blocking define the exact same quotient $\ker(h) = M_{q_5} D_4$, sending the closed unit ball $\{0\} \cup D_4^{\mathrm{roots}}$ bijectively onto $\mathbb{F}_5^2$. Second, Section~\ref{sec:orbits} classifies all $23$ non-identity Hurwitz unit differences $u - 1$, proves via a B\'ezout argument that right multiplication by $2T$ acts strictly freely on $(D_4 / q D_4) \setminus \{0\}$ whenever $\gcd(N(q), 6) = 1$, establishes $p = 5$ as the unique single-orbit prime, and exhibits explicit fixed-point obstructions at $p = 2$ and $p = 3$. Third, Section~\ref{sec:blocking} constructs explicit inclined blocking matrices $L_{q_p}$ for prime norms up to $p = 17$, proves infinite-order irrational $\mathrm{SO}(4)$ rotation by an exact modular power recurrence (contrasting against finite-order pure-imaginary quaternions), and measures Voronoi shell symmetry, Brillouin-zone aliasing, and $O(a^4)$ coarse-Laplacian isotropy against $\mathbb{Z}^4$. Fourth, Section~\ref{sec:schedules} proves that prime quotients with $p \ge 5$ yield zero-collision distance-2 parallel schedules (with $p = 5$ sharp) and $2T$-equivariant CSS codes of constant distance $d = 2$. Fifth, Section~\ref{sec:scope} enforces an explicit anti-numerology boundary separating elementary modular divisibility from genuine four-dimensional geometry, and records the open boundary between flat polynomial blocking on $D_4$ and exponential shell growth on the curved hyperbolic honeycomb $\{3,4,3,4\}$~\cite{coxeter1956}.

@@ -1,0 +1,83 @@
+\section{Quotient Unification}
+\label{sec:unification}
+
+The distance-2 chromatic problem and inclined coarse-graining on $D_4$ appear to belong to separate areas of discrete geometry, yet they meet at the exact same index-$25$ sublattice. Before writing any equations, the geometric picture makes the link transparent. Around the origin of $D_4$, the $24$ nearest neighbors lie on the sphere of squared radius $2$, and every pair of distinct roots lies within graph distance $2$ of one another. Any proper distance-2 coloring of $D_4$ must therefore assign $25$ distinct colors to the closed unit neighborhood
+\begin{equation}
+\label{eq:ball1}
+B_1(0) \;=\; \{0\} \cup D_4^{\mathrm{roots}},
+\qquad
+\lvert B_1(0) \rvert \;=\; 25.
+\end{equation}
+If a sublattice $L \subset D_4$ tiles $D_4$ perfectly by disjoint translates of $B_1(0)$, then every site in $D_4$ has a unique residue in $B_1(0)$ modulo $L$, so $L$ simultaneously defines a perfect radius-$1$ tiling, an optimal distance-2 coloring, and a $25$-site coarse-graining block.
+
+To verify that norm-$5$ Hurwitz multiplication supplies this exact sublattice, consider the linear quotient homomorphism $h : D_4 \to \mathbb{F}_5^2$ defined on integer coordinates $x = (x_0, x_1, x_2, x_3) \in D_4$ by
+\begin{equation}
+\label{eq:color25-map}
+h(x) \;=\; \bigl(x_0 + 2x_1 \bmod 5,\; x_2 + 2x_3 \bmod 5\bigr).
+\end{equation}
+Separately, left multiplication on $\mathbb{H} \cong \mathbb{R}^4$ by the norm-$5$ Hurwitz quaternion $q_5 = 1 + 2i$ is represented in the standard basis $(1, i, j, k)$ by the $4 \times 4$ block-diagonal integer matrix
+\begin{equation}
+\label{eq:mq5-matrix}
+M_{q_5} \;=\;
+\begin{pmatrix}
+1 & -2 & 0 & 0 \\
+2 & 1 & 0 & 0 \\
+0 & 0 & 1 & -2 \\
+0 & 0 & 2 & 1
+\end{pmatrix},
+\qquad
+M_{q_5}^\top M_{q_5} \;=\; 5 I_4,
+\qquad
+\det(M_{q_5}) \;=\; 25.
+\end{equation}
+The two $2 \times 2$ blocks act identically on the $(x_0, x_1)$ and $(x_2, x_3)$ coordinate planes, rotating each by $\theta_5 = \arccos(1/\sqrt{5})$ while stretching lengths by $\sqrt{5}$. Multiplying any vector $x \in D_4$ by $M_{q_5}$ preserves the $D_4$ parity condition because the coordinate sum changes only by even multiples of the entries:
+\begin{equation}
+\label{eq:mq5-parity}
+(x_0 - 2x_1) + (2x_0 + x_1) + (x_2 - 2x_3) + (2x_2 + x_3)
+\;=\;
+3(x_0 + x_2) - (x_1 + x_3)
+\;\equiv\;
+x_0 + x_1 + x_2 + x_3 \pmod{2}.
+\end{equation}
+Moreover, applying $h$ to $M_{q_5} x$ eliminates the odd coordinates immediately, yielding $(5x_0, 5x_2) \equiv (0, 0) \pmod{5}$. The converse holds constructively without any appeal to index counting alone.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Distance-2 Coloring and Norm-5 Blocking Unification]
+\label{thm:unification}
+Let $h : D_4 \to \mathbb{F}_5^2$ be the linear map~\eqref{eq:color25-map} and $M_{q_5}$ be the left-multiplication matrix~\eqref{eq:mq5-matrix} of $q_5 = 1 + 2i$. Then:
+\begin{enumerate}
+\item For every $x \in D_4$, the image $M_{q_5} x$ lies in $D_4$ and satisfies $h(M_{q_5} x) = (0, 0)$.
+\item For every $x \in D_4$, $h(x) = (0, 0)$ holds if and only if there exists $y \in D_4$ with $M_{q_5} y = x$. Consequently, $\ker(h) = M_{q_5} D_4$.
+\item The restriction of $h$ to the closed unit neighborhood $B_1(0) = \{0\} \cup D_4^{\mathrm{roots}}$ in~\eqref{eq:ball1} is a bijection onto $\mathbb{F}_5^2$, establishing the exact quotient isomorphism $D_4 / M_{q_5} D_4 \cong \mathbb{F}_5^2$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Part~(1) follows directly from~\eqref{eq:mq5-parity} and the identity
+\begin{equation}
+\label{eq:unif-fwd}
+(x_0 - 2x_1) + 2(2x_0 + x_1) \;=\; 5 x_0,
+\qquad
+(x_2 - 2x_3) + 2(2x_2 + x_3) \;=\; 5 x_2.
+\end{equation}
+For the reverse implication in Part~(2), suppose $x \in D_4$ satisfies $h(x) = (0, 0)$. Then there exist integers $a, c \in \mathbb{Z}$ such that $x_0 + 2x_1 = 5a$ and $x_2 + 2x_3 = 5c$. Define the explicit preimage
+\begin{equation}
+\label{eq:unif-preimage}
+y \;=\; (a,\; x_1 - 2a,\; c,\; x_3 - 2c).
+\end{equation}
+A direct substitution into~\eqref{eq:mq5-matrix} gives
+\begin{equation}
+\label{eq:unif-check}
+M_{q_5} y \;=\; (5a - 2x_1,\; x_1,\; 5c - 2x_3,\; x_3) \;=\; (x_0, x_1, x_2, x_3) \;=\; x.
+\end{equation}
+To verify $y \in D_4$, observe that $a \equiv x_0 + 2x_1 \equiv x_0 \pmod{2}$ and $c \equiv x_2 + 2x_3 \equiv x_2 \pmod{2}$, whence
+\begin{equation}
+\label{eq:unif-parity}
+y_0 + y_1 + y_2 + y_3 \;=\; x_1 + x_3 - a - c \;\equiv\; x_0 + x_1 + x_2 + x_3 \;\equiv\; 0 \pmod{2}.
+\end{equation}
+Thus $y \in D_4$, proving $\ker(h) = M_{q_5} D_4$. Finally, for Part~(3), every root $\pm e_\mu \pm e_\nu$ lies in $D_4$ and maps under~\eqref{eq:color25-map} to a distinct nonzero pair in $\mathbb{F}_5^2$ (for example, $e_0 \pm e_1 \mapsto (1 \pm 2, 0) \in \{(3, 0), (4, 0)\}$ and $e_0 \pm e_2 \mapsto (1, \pm 1)$). Direct finite enumeration over all $25$ elements of $B_1(0)$ confirms injectivity and surjectivity onto $\mathbb{F}_5^2$~\cite{pollard2026repo}.
+\end{proof}
+
+As an independent computational check in exact integer arithmetic, reducing all $3{,}281$ sites of $D_4 \cap [-4, 4]^4$ through the column Hermite normal form of $M_{q_5}$ in the canonical $D_4$ lattice basis confirms zero discrepancies between $h(x) = (0, 0)$ and membership in $M_{q_5} D_4$~\cite{pollard2026repo}. In practical terms, Theorem~\ref{thm:unification} shows that the $25$-color distance-2 update schedule on $D_4$ and the norm-$5$ Hurwitz coarse-graining block are not parallel constructions that happen to share the number $25$: they are literally the same quotient group, with the $24$ roots of the $24$-cell serving as the exact nonzero coset representatives.
+
+This identification immediately raises a deeper algebraic question. At $p = 5$, the $24$ nonzero cosets of $D_4 / M_{q_5} D_4$ coincide with the $24$ vertices of a single $24$-cell, which form one transitive orbit under right multiplication by the binary tetrahedral unit group $2T$. Does right multiplication by $2T$ continue to partition the nonzero cosets into clean, fixed-point-free orbits of size $24$ when $q_5$ is replaced by higher prime norms or composite norms, and exactly when does that freeness break down?
