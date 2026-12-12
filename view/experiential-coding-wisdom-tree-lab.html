@@ -1,0 +1,978 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Experiential Coding and Wisdom Tree Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 15px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .val-violet { color: var(--violet); }
+    .val-emerald { color: var(--emerald); }
+    .val-blue { color: var(--blue); }
+    .val-rose { color: var(--rose); }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--violet-solid);
+      border-color: var(--violet-solid);
+      color: #ffffff;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel.hidden { display: none; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn {
+      padding: 6px 12px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+    }
+    .btn.active {
+      background: var(--blue-solid);
+      border-color: var(--blue-solid);
+      color: #ffffff;
+    }
+    .btn.erased {
+      background: var(--rose-solid);
+      border-color: var(--rose-solid);
+      color: #ffffff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .box {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .box-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .grid-64 {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+    }
+    .cell-64 {
+      padding: 6px 4px;
+      border-radius: 4px;
+      text-align: center;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 11px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--heading);
+    }
+    .cell-64.pow2 {
+      border-color: var(--violet-solid);
+      color: var(--violet);
+      font-weight: 700;
+    }
+    .cell-64.v0 { background: #18181b; }
+    .cell-64.v1 { background: #1e293b; }
+    .cell-64.v2 { background: #2e1065; }
+    .banks-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 860px) {
+      .banks-grid { grid-template-columns: 1fr; }
+    }
+    .slot-row {
+      display: grid;
+      grid-template-columns: repeat(8, minmax(0, 1fr));
+      gap: 4px;
+      margin-top: 8px;
+    }
+    .slot-btn {
+      padding: 6px 2px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel);
+      color: var(--heading);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .slot-btn.err {
+      border-color: var(--rose-solid);
+      background: #4c0519;
+      color: var(--rose);
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th, td {
+      padding: 7px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .note {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin: 0;
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Experiential Coding and Wisdom Tree Lab</h1>
+        <p class="sub">Offline deterministic sandbox for 6-trit seed unfolding, 24-slot 3-bank balanced-dipole error correction, Potter base-9 addressing, same-cusp word rigidity, and causal mechanism separation.</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">GF(3)^6 -> 64 / 24</span>
+        <span class="badge badge-emerald">d_min = 32 / 6</span>
+        <span class="badge badge-blue">Zero CDN · Deterministic</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip">
+      <div class="metric-card">
+        <div class="metric-label">Seed Space</div>
+        <div class="metric-val val-violet" id="mSeedSpace">729 seeds</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">64-Event Min Dist</div>
+        <div class="metric-val val-emerald" id="mSeedDist">d_min = 32</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">24-Slot Charge</div>
+        <div class="metric-val val-blue" id="mCharge">Q = 0</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Radius-2 Decoding</div>
+        <div class="metric-val val-emerald" id="mDecodeStatus">Exact (0 err)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Potter Base-9 Code</div>
+        <div class="metric-val val-violet" id="mPotterCode">2358</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Cusp Light Cone</div>
+        <div class="metric-val val-rose" id="mLightCone">60 > 6 beats</div>
+      </div>
+    </section>
+
+    <nav class="tabs" id="tabBar">
+      <button class="tab-btn active" id="tab1" data-tab="panel1">1. 6-Trit Seed Unfolder</button>
+      <button class="tab-btn" id="tab2" data-tab="panel2">2. 24-Slot Dipole Code</button>
+      <button class="tab-btn" id="tab3" data-tab="panel3">3. Wisdom Tree &amp; DAG</button>
+      <button class="tab-btn" id="tab4" data-tab="panel4">4. Cusp vs Scalar Arch</button>
+      <button class="tab-btn" id="tab5" data-tab="panel5">5. Reader &amp; Causal Lab</button>
+      <button class="tab-btn" id="tabAll" data-tab="all">All Panels</button>
+    </nav>
+
+    <!-- Panel 1: 6-Trit Seed Unfolder -->
+    <section class="panel" id="panel1">
+      <div class="panel-head">
+        <h2>Panel 1: 6-Trit Seed to 64-Event Linear Unfolder</h2>
+        <div class="controls">
+          <div id="seedControls" class="controls"></div>
+          <button class="btn active" id="btnMediumMusic" data-medium="music">Music</button>
+          <button class="btn" id="btnMediumMovement" data-medium="movement">Movement</button>
+          <button class="btn" id="btnMediumValence" data-medium="valence">Valence</button>
+        </div>
+      </div>
+      <div class="grid-64" id="grid64"></div>
+      <p class="note" id="noteSeed"></p>
+    </section>
+
+    <!-- Panel 2: 24-Cell 3-Bank Balanced Dipole Code -->
+    <section class="panel hidden" id="panel2">
+      <div class="panel-head">
+        <h2>Panel 2: 24-Slot Three-Bank Balanced-Dipole Code</h2>
+        <div class="controls">
+          <button class="btn" id="btnEraseA">Erase Bank A</button>
+          <button class="btn" id="btnEraseB">Erase Bank B</button>
+          <button class="btn" id="btnEraseC">Erase Bank C</button>
+          <button class="btn" id="btnInject1">Inject 1 Slot Error</button>
+          <button class="btn" id="btnInject2">Inject 2 Slot Errors</button>
+          <button class="btn" id="btnClearErr">Reset Errors</button>
+        </div>
+      </div>
+      <div class="banks-grid" id="banksContainer"></div>
+      <div class="box">
+        <div class="box-title">Live Recovery and Charge Audit</div>
+        <p class="note" id="noteDipole"></p>
+      </div>
+    </section>
+
+    <!-- Panel 3: Wisdom Tree + Potter Base-9 + Diamond DAG -->
+    <section class="panel hidden" id="panel3">
+      <div class="panel-head">
+        <h2>Panel 3: 8-Branch x 6-Category Wisdom Tree and Diamond DAG</h2>
+        <div class="controls">
+          <label class="slider-wrap">Branch <input type="range" id="sliderBranch" min="1" max="8" value="3" /><span id="valBranch">3</span></label>
+          <label class="slider-wrap">Category <input type="range" id="sliderCat" min="1" max="6" value="2" /><span id="valCat">2</span></label>
+          <label class="slider-wrap">Leaf <input type="range" id="sliderLeaf" min="1" max="8" value="1" /><span id="valLeaf">1</span></label>
+          <label class="slider-wrap">Diamond d <input type="range" id="sliderDag" min="1" max="10" value="6" /><span id="valDag">6</span></label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">Potter Base-9 Width-4 Subtree Containment</div>
+          <p class="note" id="notePotter"></p>
+          <div id="svgPotter"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Diamond-DAG Minimal Vertices vs Universal-Cover Prefixes</div>
+          <div id="svgDiamond"></div>
+          <p class="note" id="noteDiamond"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 4: Same-Cusp Parabolic Distance vs Scalar Arch -->
+    <section class="panel hidden" id="panel4">
+      <div class="panel-head">
+        <h2>Panel 4: Same-Cusp Parabolic Word Rigidity vs Continuum Scalar Arch</h2>
+        <div class="controls">
+          <label class="slider-wrap">Scale D <input type="range" id="sliderScaleD" min="1" max="4" value="2" /><span id="valScaleD">2</span></label>
+          <label class="slider-wrap">r_A <input type="range" id="sliderRa" min="0" max="8" value="3" /><span id="valRa">3</span></label>
+          <label class="slider-wrap">r_B <input type="range" id="sliderRb" min="0" max="8" value="3" /><span id="valRb">3</span></label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">Discrete W(Gamma_24) Same-Cusp Length vs Continuum Scalar Arch</div>
+          <div id="svgCusp"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Scale Table and Light-Cone Lower Bound</div>
+          <table>
+            <thead>
+              <tr><th>D</th><th>R</th><th>Scalar Arch</th><th>Exact 2R</th><th>Light Cone</th></tr>
+            </thead>
+            <tbody id="cuspTableBody"></tbody>
+          </table>
+          <p class="note" id="noteCusp" style="margin-top:8px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Panel 5: 6-Stage Reader Curriculum & 3-Mechanism Counterfactual Lab -->
+    <section class="panel hidden" id="panel5">
+      <div class="panel-head">
+        <h2>Panel 5: Six-Stage Reader Curriculum and Three-Mechanism Counterfactual Lab</h2>
+        <div class="controls">
+          <button class="btn active" id="btnScBase" data-sc="baseline">Baseline</button>
+          <button class="btn" id="btnScNovel" data-sc="novel">Novel Target</button>
+          <button class="btn" id="btnScAbsent" data-sc="absent">Sender Absent</button>
+          <button class="btn" id="btnScDestroy" data-sc="destroyed">Record Destroyed</button>
+          <label class="slider-wrap">4-Choice p <input type="range" id="sliderProb" min="25" max="100" value="40" /><span id="valProb">0.40</span></label>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">Six-Stage Reader Scores (S_3 Syntax Tie vs Stage-4 Grounding Break)</div>
+          <div id="svgReaders"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Counterfactual Mechanism Matrix and Channel Capacity</div>
+          <table>
+            <thead>
+              <tr><th>Mechanism</th><th>Baseline</th><th>Novel</th><th>No Sender</th><th>No Record</th></tr>
+            </thead>
+            <tbody id="mechTableBody"></tbody>
+          </table>
+          <p class="note" id="noteCausal" style="margin-top:8px;"></p>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>Every calculation runs offline with zero external scripts and zero pseudo-random generators.</span>
+      <span>Classical coding invariants never imply bare-streaming persistence or superluminal shortcuts.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      var MEDIA = {
+        music: { name: 'Music', vocab: ['rest', 'lift', 'drop'] },
+        movement: { name: 'Movement', vocab: ['still', 'step', 'turn'] },
+        valence: { name: 'Valence', vocab: ['calm', 'open', 'tight'] }
+      };
+      var BRANCH_NAMES = [
+        'Perception', 'Memory', 'Logic', 'Craft',
+        'Dialogue', 'Care', 'Restraint', 'Stewardship'
+      ];
+      var CAT_NAMES = [
+        'Signals', 'Patterns', 'Boundaries', 'Counterfactuals', 'Transfer', 'Recovery'
+      ];
+      var CUSP_SCALES = [
+        { d: 1, r: 5, arch: 4, exact: 10 },
+        { d: 2, r: 33, arch: 6, exact: 66 },
+        { d: 3, r: 197, arch: 8, exact: 394 },
+        { d: 4, r: 1153, arch: 10, exact: 2306 }
+      ];
+
+      var state = {
+        seed: [1, 2, 0, 1, 2, 1],
+        medium: 'music',
+        erased: [false, false, false],
+        slotFlips: {},
+        branch: 3,
+        cat: 2,
+        leaf: 1,
+        dagD: 6,
+        scaleD: 2,
+        rA: 3,
+        rB: 3,
+        scenario: 'baseline',
+        probPct: 40,
+        activeTab: 'panel1'
+      };
+
+      function evalSeed64(seed) {
+        var out = new Array(64);
+        for (var i = 0; i < 64; i++) {
+          var acc = 0;
+          for (var j = 0; j < 6; j++) {
+            if ((i >> j) & 1) acc += seed[j];
+          }
+          out[i] = acc % 3;
+        }
+        return out;
+      }
+
+      function encode12(s) {
+        var sA = (s[0] + s[1]) % 3;
+        var dA = (s[0] + 2 * s[1]) % 3;
+        var sB = (s[2] + s[3]) % 3;
+        var dB = (s[2] + 2 * s[3]) % 3;
+        var sC = (s[4] + s[5]) % 3;
+        var dC = (s[4] + 2 * s[5]) % 3;
+        return [s[0], s[1], sB, dC, s[2], s[3], sC, dA, s[4], s[5], sA, dB];
+      }
+
+      function dipolePair(t) {
+        if (t === 0) return [0, 0];
+        if (t === 1) return [1, -1];
+        return [-1, 1];
+      }
+
+      function encode24(s) {
+        var tr = encode12(s);
+        var out = new Array(24);
+        for (var k = 0; k < 12; k++) {
+          var p = dipolePair(tr[k]);
+          out[2 * k] = p[0];
+          out[2 * k + 1] = p[1];
+        }
+        return out;
+      }
+
+      function decodeNearest24(received) {
+        var bestDist = 999;
+        var bestSeed = [0, 0, 0, 0, 0, 0];
+        var tieCount = 0;
+        for (var idx = 0; idx < 729; idx++) {
+          var x = idx;
+          var cand = [0, 0, 0, 0, 0, 0];
+          for (var j = 0; j < 6; j++) {
+            cand[j] = x % 3;
+            x = Math.floor(x / 3);
+          }
+          var cw = encode24(cand);
+          var d = 0;
+          for (var i = 0; i < 24; i++) {
+            if (cw[i] !== received[i]) d++;
+          }
+          if (d < bestDist) {
+            bestDist = d;
+            bestSeed = cand;
+            tieCount = 1;
+          } else if (d === bestDist) {
+            tieCount++;
+          }
+        }
+        return { seed: bestSeed, dist: bestDist, unique: tieCount === 1 };
+      }
+
+      function recoverBank(trits, erasedBank) {
+        if (erasedBank === 0) {
+          var sA = trits[10], dA = trits[7];
+          return [(2 * (sA + dA)) % 3, (2 * (sA + 2 * dA)) % 3, trits[4], trits[5], trits[8], trits[9]];
+        }
+        if (erasedBank === 1) {
+          var sB = trits[2], dB = trits[11];
+          return [trits[0], trits[1], (2 * (sB + dB)) % 3, (2 * (sB + 2 * dB)) % 3, trits[8], trits[9]];
+        }
+        var sC = trits[6], dC = trits[3];
+        return [trits[0], trits[1], trits[4], trits[5], (2 * (sC + dC)) % 3, (2 * (sC + 2 * dC)) % 3];
+      }
+
+      function potterCode(path) {
+        var code = 0;
+        var powers = [729, 81, 9, 1];
+        for (var i = 0; i < path.length; i++) {
+          code += path[i] * powers[i];
+        }
+        return code;
+      }
+
+      function mi4Choice(p) {
+        var t1 = p > 0 ? p * Math.log2(p) : 0;
+        var q = (1 - p) / 3;
+        var t2 = q > 0 ? (1 - p) * Math.log2(q) : 0;
+        return 2 + t1 + t2;
+      }
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      function renderPanel1() {
+        var ctrl = byId('seedControls');
+        var htmlBtns = '';
+        for (var j = 0; j < 6; j++) {
+          htmlBtns += '<button class="btn" data-trit="' + j + '">s' + j + '=' + state.seed[j] + '</button>';
+        }
+        ctrl.innerHTML = htmlBtns;
+        var btns = ctrl.querySelectorAll('[data-trit]');
+        for (var b = 0; b < btns.length; b++) {
+          (function (el) {
+            el.addEventListener('click', function () {
+              var idx = parseInt(el.getAttribute('data-trit'), 10);
+              state.seed[idx] = (state.seed[idx] + 1) % 3;
+              state.slotFlips = {};
+              renderAll();
+            });
+          })(btns[b]);
+        }
+
+        var seq = evalSeed64(state.seed);
+        var vocab = MEDIA[state.medium].vocab;
+        var gridHtml = '';
+        var pow2Set = { 1: 1, 2: 1, 4: 1, 8: 1, 16: 1, 32: 1 };
+        var wt = 0;
+        for (var i = 0; i < 64; i++) {
+          var v = seq[i];
+          if (v !== 0) wt++;
+          var cls = 'cell-64 v' + v + (pow2Set[i] ? ' pow2' : '');
+          gridHtml += '<div class="' + cls + '">#' + i + '<br/>' + vocab[v] + ' (' + v + ')</div>';
+        }
+        byId('grid64').innerHTML = gridHtml;
+        var rec = [seq[1], seq[2], seq[4], seq[8], seq[16], seq[32]];
+        byId('noteSeed').textContent =
+          'Active seed [' + state.seed.join(',') + '] unfolded into 64 ' + MEDIA[state.medium].name +
+          ' events (weight ' + wt + '/64; minimum nonzero weight across all 728 nonzero seeds is 32). ' +
+          'Power-of-two probe recovery [seq[1],seq[2],seq[4],seq[8],seq[16],seq[32]] = [' + rec.join(',') + '] (exact match).';
+        byId('mSeedDist').textContent = 'wt=' + wt + ' (min 32)';
+      }
+
+      function renderPanel2() {
+        var trits = encode12(state.seed);
+        var cleanSlots = encode24(state.seed);
+        var rxSlots = cleanSlots.slice();
+        var flipKeys = Object.keys(state.slotFlips);
+        for (var k = 0; k < flipKeys.length; k++) {
+          var pos = parseInt(flipKeys[k], 10);
+          rxSlots[pos] = state.slotFlips[pos];
+        }
+
+        var netCharge = 0;
+        for (var i = 0; i < 24; i++) netCharge += cleanSlots[i];
+        byId('mCharge').textContent = 'Q = ' + netCharge;
+
+        var bankNames = ['Bank A (aA, bA, sB, dC)', 'Bank B (aB, bB, sC, dA)', 'Bank C (aC, bC, sA, dB)'];
+        var html = '';
+        for (var b = 0; b < 3; b++) {
+          var isErased = state.erased[b];
+          html += '<div class="box"><div class="box-title">' + bankNames[b] + (isErased ? ' [ERASED]' : '') + '</div>';
+          html += '<div class="note">Trits: [' + trits.slice(4 * b, 4 * b + 4).join(', ') + ']</div>';
+          html += '<div class="slot-row">';
+          for (var s = 0; s < 8; s++) {
+            var slotIdx = 8 * b + s;
+            var val = rxSlots[slotIdx];
+            var isErr = val !== cleanSlots[slotIdx];
+            var label = isErased ? 'X' : (val > 0 ? '+1' : String(val));
+            html += '<button class="slot-btn' + (isErr || isErased ? ' err' : '') + '" data-slot="' + slotIdx + '">' + label + '</button>';
+          }
+          html += '</div></div>';
+        }
+        byId('banksContainer').innerHTML = html;
+
+        var slotBtns = byId('banksContainer').querySelectorAll('[data-slot]');
+        for (var sb = 0; sb < slotBtns.length; sb++) {
+          (function (el) {
+            el.addEventListener('click', function () {
+              var idx = parseInt(el.getAttribute('data-slot'), 10);
+              var cur = state.slotFlips[idx] !== undefined ? state.slotFlips[idx] : cleanSlots[idx];
+              var next = cur === 0 ? 1 : (cur === 1 ? -1 : 0);
+              if (next === cleanSlots[idx]) {
+                delete state.slotFlips[idx];
+              } else {
+                state.slotFlips[idx] = next;
+              }
+              renderAll();
+            });
+          })(slotBtns[sb]);
+        }
+
+        var erasedCount = (state.erased[0] ? 1 : 0) + (state.erased[1] ? 1 : 0) + (state.erased[2] ? 1 : 0);
+        var errCount = 0;
+        for (var p = 0; p < 24; p++) {
+          if (rxSlots[p] !== cleanSlots[p]) errCount++;
+        }
+
+        var msg = '';
+        if (erasedCount === 1) {
+          var eb = state.erased[0] ? 0 : (state.erased[1] ? 1 : 2);
+          var recB = recoverBank(trits, eb);
+          msg = 'Single-bank erasure (Bank ' + ['A', 'B', 'C'][eb] + '): exact 100% recovery -> [' + recB.join(',') + '] via 2(s+d) and 2(s-d) mod 3.';
+          byId('mDecodeStatus').textContent = '1-Bank OK';
+        } else if (erasedCount >= 2) {
+          msg = 'Multi-bank erasure (' + erasedCount + ' banks lost): impossible to invert uniquely because 1 surviving bank has only 3^4 = 81 states < 729 = 3^6 seeds (9-to-1 collision fibers).';
+          byId('mDecodeStatus').textContent = '81 < 729 Fail';
+        } else {
+          var dec = decodeNearest24(rxSlots);
+          var ok = dec.unique && dec.seed.join(',') === state.seed.join(',');
+          msg = 'Active slot errors: ' + errCount + '/24 (d_min = 6, radius-2 balls disjoint across all 840,537 words). Nearest-codeword decoder -> [' + dec.seed.join(',') + '] (' + (ok ? 'EXACT RECOVERY' : 'RADIUS EXCEEDED') + ').';
+          byId('mDecodeStatus').textContent = ok ? ('Exact (' + errCount + ' err)') : ('Err > 2 (' + errCount + ')');
+        }
+        byId('noteDipole').textContent = msg;
+
+        byId('btnEraseA').classList.toggle('erased', state.erased[0]);
+        byId('btnEraseB').classList.toggle('erased', state.erased[1]);
+        byId('btnEraseC').classList.toggle('erased', state.erased[2]);
+      }
+
+      function renderPanel3() {
+        byId('valBranch').textContent = String(state.branch);
+        byId('valCat').textContent = String(state.cat);
+        byId('valLeaf').textContent = String(state.leaf);
+        byId('valDag').textContent = String(state.dagD);
+
+        var code = potterCode([state.branch, state.cat, state.leaf]);
+        var parentLo = potterCode([state.branch, state.cat]);
+        var parentHi = parentLo + 81;
+        byId('mPotterCode').textContent = String(code);
+        byId('notePotter').textContent =
+          'Path [' + state.branch + ', ' + state.cat + ', ' + state.leaf + '] (' +
+          BRANCH_NAMES[state.branch - 1] + ' / ' + CAT_NAMES[state.cat - 1] + ' / Leaf ' + state.leaf +
+          ') maps to base-9 width-4 code ' + code + ' inside parent subtree [' + parentLo + ', ' + parentHi + ').';
+
+        var frac = (code - parentLo) / 81;
+        var barX = Math.round(20 + frac * 420);
+        byId('svgPotter').innerHTML =
+          '<svg viewBox="0 0 480 90" xmlns="http://www.w3.org/2000/svg">' +
+          '<rect x="20" y="24" width="420" height="24" fill="#27272a" rx="4"/>' +
+          '<rect x="' + (barX - 4) + '" y="18" width="8" height="36" fill="#8b5cf6" rx="2"/>' +
+          '<text x="20" y="72" fill="#a1a1aa" font-size="12" font-family="monospace">' + parentLo + '</text>' +
+          '<text x="' + barX + '" y="14" fill="#a78bfa" font-size="12" font-family="monospace" text-anchor="middle">' + code + '</text>' +
+          '<text x="440" y="72" fill="#a1a1aa" font-size="12" font-family="monospace" text-anchor="end">' + parentHi + '</text>' +
+          '</svg>';
+
+        var d = state.dagD;
+        var verts = 3 * d + 1;
+        var sinks = Math.pow(2, d);
+        var prefixes = 4 * sinks - 3;
+        var maxVal = prefixes;
+        var wV = Math.max(8, Math.round((verts / maxVal) * 320));
+        var wS = Math.max(8, Math.round((sinks / maxVal) * 320));
+        var wP = 320;
+        byId('svgDiamond').innerHTML =
+          '<svg viewBox="0 0 480 120" xmlns="http://www.w3.org/2000/svg">' +
+          '<text x="10" y="28" fill="#d4d4d8" font-size="12" font-family="monospace">Vertices 3d+1</text>' +
+          '<rect x="135" y="14" width="' + wV + '" height="18" fill="#10b981" rx="2"/>' +
+          '<text x="' + (142 + wV) + '" y="28" fill="#34d399" font-size="12" font-family="monospace">' + verts + '</text>' +
+          '<text x="10" y="64" fill="#d4d4d8" font-size="12" font-family="monospace">Sink Paths 2^d</text>' +
+          '<rect x="135" y="50" width="' + wS + '" height="18" fill="#3b82f6" rx="2"/>' +
+          '<text x="' + (142 + wS) + '" y="64" fill="#60a5fa" font-size="12" font-family="monospace">' + sinks + '</text>' +
+          '<text x="10" y="100" fill="#d4d4d8" font-size="12" font-family="monospace">Prefixes 4*2^d-3</text>' +
+          '<rect x="135" y="86" width="' + wP + '" height="18" fill="#8b5cf6" rx="2"/>' +
+          '<text x="' + (142 + wP) + '" y="100" fill="#a78bfa" font-size="12" font-family="monospace">' + prefixes + '</text>' +
+          '</svg>';
+        byId('noteDiamond').textContent =
+          'At d = ' + d + ' diamond stages: minimal DAG stores ' + verts + ' vertices, while universal-cover tree replication expands to ' +
+          sinks + ' sink paths and ' + prefixes + ' total prefixes.';
+      }
+
+      function renderPanel4() {
+        byId('valScaleD').textContent = String(state.scaleD);
+        byId('valRa').textContent = String(state.rA);
+        byId('valRb').textContent = String(state.rB);
+
+        var row = CUSP_SCALES[state.scaleD - 1];
+        var lc = Math.max(0, row.exact - state.rA - state.rB);
+        byId('mLightCone').textContent = lc + ' > ' + row.arch + ' beats';
+
+        var rowsHtml = '';
+        for (var i = 0; i < CUSP_SCALES.length; i++) {
+          var s = CUSP_SCALES[i];
+          var sLc = Math.max(0, s.exact - state.rA - state.rB);
+          rowsHtml += '<tr><td>' + s.d + '</td><td>' + s.r + '</td><td>' + s.arch + '</td><td>' + s.exact + '</td><td>' + sLc + '</td></tr>';
+        }
+        byId('cuspTableBody').innerHTML = rowsHtml;
+
+        var logMax = Math.log10(2306);
+        var bars = '';
+        for (var j = 0; j < CUSP_SCALES.length; j++) {
+          var sc = CUSP_SCALES[j];
+          var y = 18 + j * 34;
+          var wArch = Math.max(10, Math.round((Math.log10(sc.arch) / logMax) * 300));
+          var wExact = Math.max(10, Math.round((Math.log10(sc.exact) / logMax) * 300));
+          bars += '<text x="8" y="' + (y + 12) + '" fill="#d4d4d8" font-size="11" font-family="monospace">R=' + sc.r + '</text>';
+          bars += '<rect x="75" y="' + y + '" width="' + wExact + '" height="10" fill="#f43f5e" rx="2"/>';
+          bars += '<text x="' + (82 + wExact) + '" y="' + (y + 9) + '" fill="#fb7185" font-size="10" font-family="monospace">2R=' + sc.exact + '</text>';
+          bars += '<rect x="75" y="' + (y + 13) + '" width="' + wArch + '" height="10" fill="#3b82f6" rx="2"/>';
+          bars += '<text x="' + (82 + wArch) + '" y="' + (y + 22) + '" fill="#60a5fa" font-size="10" font-family="monospace">arch=' + sc.arch + '</text>';
+        }
+        byId('svgCusp').innerHTML = '<svg viewBox="0 0 480 164" xmlns="http://www.w3.org/2000/svg">' + bars + '</svg>';
+        byId('noteCusp').textContent =
+          'At R = ' + row.r + ' (D = ' + row.d + '): continuum H^4 scalar arch is ' + row.arch +
+          ' hops, whereas exact discrete W(Gamma_24) same-cusp word length is 2R = ' + row.exact +
+          ' hops across all three {4,3,4} axes, giving causal light-cone lower bound ' + row.exact +
+          ' - ' + state.rA + ' - ' + state.rB + ' = ' + lc + ' beats.';
+      }
+
+      function renderPanel5() {
+        var p = state.probPct / 100;
+        byId('valProb').textContent = p.toFixed(2);
+        var mi = mi4Choice(p);
+
+        var readers = [
+          { name: 'Reader A (Dict)', scores: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], color: '#10b981' },
+          { name: 'Reader B (Learner)', scores: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], color: '#3b82f6' },
+          { name: 'Reader C (S3 Perm)', scores: [1.0, 1.0, 1.0, 0.35, 0.0, 0.0], color: '#f43f5e' }
+        ];
+        var stageLabels = ['S1 Seg', 'S2 Shift', 'S3 Seed', 'S4 Ground', 'S5 Cond', 'S6 Teach'];
+        var svg = '<svg viewBox="0 0 480 170" xmlns="http://www.w3.org/2000/svg">';
+        for (var st = 0; st < 6; st++) {
+          var gx = 32 + st * 72;
+          svg += '<text x="' + (gx + 24) + '" y="156" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="middle">' + stageLabels[st] + '</text>';
+          for (var r = 0; r < 3; r++) {
+            var h = Math.round(readers[r].scores[st] * 110);
+            var bx = gx + r * 16;
+            var by = 136 - h;
+            svg += '<rect x="' + bx + '" y="' + by + '" width="13" height="' + Math.max(2, h) + '" fill="' + readers[r].color + '" rx="2"/>';
+          }
+        }
+        svg += '</svg>';
+        byId('svgReaders').innerHTML = svg;
+
+        var rows = [
+          { name: 'Live Causal Channel', b: true, n: true, a: false, d: false },
+          { name: 'Persistent Shared Record', b: true, n: false, a: true, d: false },
+          { name: 'Shared History', b: true, n: false, a: false, d: true }
+        ];
+        var tbody = '';
+        for (var m = 0; m < rows.length; m++) {
+          var rw = rows[m];
+          tbody += '<tr><td>' + rw.name + '</td><td>' + (rw.b ? 'PASS' : 'FAIL') + '</td><td>' +
+            (rw.n ? 'PASS' : 'FAIL') + '</td><td>' + (rw.a ? 'PASS' : 'FAIL') + '</td><td>' + (rw.d ? 'PASS' : 'FAIL') + '</td></tr>';
+        }
+        byId('mechTableBody').innerHTML = tbody;
+
+        var scDesc = {
+          baseline: 'Baseline shared cue: all 3 mechanisms tie at 100% success (observational equivalence).',
+          novel: 'Novel unrecorded post-separation target: only Live Causal Channel succeeds.',
+          absent: 'Sender absent with recorded target: only Persistent Shared Record succeeds.',
+          destroyed: 'Origin cue with record destroyed and sender absent: only Shared History succeeds.'
+        };
+        byId('noteCausal').textContent =
+          scDesc[state.scenario] + ' | 4-Choice channel capacity at p = ' + p.toFixed(2) + ': I(X;Y) = ' + mi.toFixed(6) +
+          ' bits/trial | Two-cue junction: 50% -> 100% | Condition-sensitive wisdom: 8 vs 3 (always help) vs 2 (always withhold).';
+      }
+
+      function renderTabs() {
+        var ids = ['panel1', 'panel2', 'panel3', 'panel4', 'panel5'];
+        for (var i = 0; i < ids.length; i++) {
+          var p = byId(ids[i]);
+          if (state.activeTab === 'all' || state.activeTab === ids[i]) {
+            p.classList.remove('hidden');
+          } else {
+            p.classList.add('hidden');
+          }
+        }
+        var tIds = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tabAll'];
+        for (var t = 0; t < tIds.length; t++) {
+          var b = byId(tIds[t]);
+          b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
+        }
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderPanel1();
+        renderPanel2();
+        renderPanel3();
+        renderPanel4();
+        renderPanel5();
+      }
+
+      var tabIds = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tabAll'];
+      for (var t = 0; t < tabIds.length; t++) {
+        (function (id) {
+          byId(id).addEventListener('click', function () {
+            state.activeTab = byId(id).getAttribute('data-tab');
+            renderTabs();
+          });
+        })(tabIds[t]);
+      }
+
+      var medIds = ['btnMediumMusic', 'btnMediumMovement', 'btnMediumValence'];
+      for (var m = 0; m < medIds.length; m++) {
+        (function (id) {
+          byId(id).addEventListener('click', function () {
+            state.medium = byId(id).getAttribute('data-medium');
+            for (var k = 0; k < medIds.length; k++) {
+              byId(medIds[k]).classList.toggle('active', medIds[k] === id);
+            }
+            renderPanel1();
+          });
+        })(medIds[m]);
+      }
+
+      byId('btnEraseA').addEventListener('click', function () { state.erased[0] = !state.erased[0]; renderPanel2(); });
+      byId('btnEraseB').addEventListener('click', function () { state.erased[1] = !state.erased[1]; renderPanel2(); });
+      byId('btnEraseC').addEventListener('click', function () { state.erased[2] = !state.erased[2]; renderPanel2(); });
+      byId('btnInject1').addEventListener('click', function () {
+        var cw = encode24(state.seed);
+        state.erased = [false, false, false];
+        state.slotFlips = {};
+        state.slotFlips[0] = cw[0] === 0 ? 1 : 0;
+        renderPanel2();
+      });
+      byId('btnInject2').addEventListener('click', function () {
+        var cw = encode24(state.seed);
+        state.erased = [false, false, false];
+        state.slotFlips = {};
+        state.slotFlips[0] = cw[0] === 0 ? 1 : 0;
+        state.slotFlips[9] = cw[9] === 0 ? 1 : 0;
+        renderPanel2();
+      });
+      byId('btnClearErr').addEventListener('click', function () {
+        state.erased = [false, false, false];
+        state.slotFlips = {};
+        renderPanel2();
+      });
+
+      byId('sliderBranch').addEventListener('input', function (e) { state.branch = parseInt(e.target.value, 10); renderPanel3(); });
+      byId('sliderCat').addEventListener('input', function (e) { state.cat = parseInt(e.target.value, 10); renderPanel3(); });
+      byId('sliderLeaf').addEventListener('input', function (e) { state.leaf = parseInt(e.target.value, 10); renderPanel3(); });
+      byId('sliderDag').addEventListener('input', function (e) { state.dagD = parseInt(e.target.value, 10); renderPanel3(); });
+
+      byId('sliderScaleD').addEventListener('input', function (e) { state.scaleD = parseInt(e.target.value, 10); renderPanel4(); });
+      byId('sliderRa').addEventListener('input', function (e) { state.rA = parseInt(e.target.value, 10); renderPanel4(); });
+      byId('sliderRb').addEventListener('input', function (e) { state.rB = parseInt(e.target.value, 10); renderPanel4(); });
+
+      var scIds = ['btnScBase', 'btnScNovel', 'btnScAbsent', 'btnScDestroy'];
+      for (var sIdx = 0; sIdx < scIds.length; sIdx++) {
+        (function (id) {
+          byId(id).addEventListener('click', function () {
+            state.scenario = byId(id).getAttribute('data-sc');
+            for (var k = 0; k < scIds.length; k++) {
+              byId(scIds[k]).classList.toggle('active', scIds[k] === id);
+            }
+            renderPanel5();
+          });
+        })(scIds[sIdx]);
+      }
+      byId('sliderProb').addEventListener('input', function (e) { state.probPct = parseInt(e.target.value, 10); renderPanel5(); });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

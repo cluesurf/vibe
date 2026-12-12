@@ -1538,6 +1538,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "experiential-coding-wisdom-tree-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "experiential-unity-boundary-rust"
 version = "0.1.0"
 dependencies = [
