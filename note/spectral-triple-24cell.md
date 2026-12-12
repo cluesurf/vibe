@@ -2,7 +2,7 @@
 
 ## Scope and Executive Verdict
 
-This note audits the canonical Connes-Chamseddine finite spectral triple `(A_F, H_F, D_F)` induced by the 24-cell's binary tetrahedral (`2T = SL(2, 3)`), `D_4` triality, and `Spin(10) / Z_6` geometry, confronting zero-free-parameter spectral-action predictions directly against PDG 2026 electroweak, strong-coupling, Higgs-mass, and fermion-mass data via 2-loop Standard Model RGEs and coupled 2-loop SM + 1-loop `(y_nu, lambda_{H sigma}, lambda_sigma)` portal RGEs.
+This note audits the canonical Connes-Chamseddine finite spectral triple `(A_F, H_F, D_F)` induced by the 24-cell's binary tetrahedral (`2T = SL(2, 3)`), `D_4` triality, and `(SU(3) × SU(2) × U(1))/Z_6 ⊆ SU(5) ⊆ Spin(10)` geometry, confronting zero-free-parameter spectral-action predictions directly against PDG 2026 electroweak, strong-coupling, Higgs-mass, and fermion-mass data via 2-loop Standard Model RGEs and coupled 2-loop SM + 1-loop `(y_nu, lambda_{H sigma}, lambda_sigma)` portal RGEs.
 
 The audit separates exact structural locks from candid zero-fit falsifications:
 
