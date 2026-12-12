@@ -613,7 +613,15 @@ export function evaluateGamowWkbAndIsotropyTs(opts?: {
   const kDiag: [number, number, number] = [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3)]
 
   const stZ3: [number, number, number, number][] = axial.map(([x, y, z]) => [x, y, z, 1 / 24])
-  const stFcc: [number, number, number, number][] = fcc.map(([x, y, z]) => [x, y, z, 1 / 96])
+  // Normalize FCC-12 nearest-neighbor vectors to unit bond length |r| = 1: r = (1/sqrt(2)) (+-1, +-1, 0)
+  // Then sum (r.k)^2 = 4 |k|^2 -> weight 1/48 gives |k|^2 - (1/16)|k|^4 + (1/48) sum k_i^4 (4x smaller O(a^2) anisotropy than Z^3!)
+  const invS2 = Math.SQRT1_2
+  const stFcc: [number, number, number, number][] = fcc.map(([x, y, z]) => [
+    x * invS2,
+    y * invS2,
+    z * invS2,
+    1 / 48,
+  ])
   const wAxD4 = opts?.corruptD4AxialWeight ?? 1 / 3
   const stD4: [number, number, number, number][] = [
     ...fcc.map(([x, y, z]): [number, number, number, number] => [x, y, z, 1 / 6]),
@@ -692,17 +700,96 @@ export function evaluate3434SpectralMirrorTs(opts?: {
     den += v[i]! * v[i]!
   }
 
-  // Depth-1 4-state Nagnibeda-Schur row sums on W(Gamma_24):
-  // State 0 (k=0): 24 upward edges to flag 0 (k=1)
-  // State 1 (k=1): 1 down (flag 0), 15 up to flag 0 (k=1), 8 up to flag 1 (k=2)
-  // State 2 (k=2): 2 down (flag 1), 14 up to flag 0 (k=1), 6 up to flag 1 (k=2), 2 up to flag 2 (k=3)
-  // State 3 (k=3): 3 down (flag 2), 15 up to flag 0 (k=1), 6 up to flag 1 (k=2)
-  const p = opts?.useUniformDepth1Weights ? [1.0, 1.0, 1.0] : [0.4968833, 0.369682, 0.313764]
-  const r0 = 24 * p[0]!
-  const r1 = 1 / p[0]! + 15 * p[0]! + 8 * p[1]!
-  const r2 = 2 / p[1]! + 14 * p[0]! + 6 * p[1]! + 2 * p[2]!
-  const r3 = 3 / p[2]! + 15 * p[0]! + 6 * p[1]!
-  const d1Upper = Math.max(r0, r1, r2, r3)
+  // Exact Depth-1 4-state transition counts derived directly from the 24 D_4 roots:
+  const d4Roots: [number, number, number, number][] = [
+    [1, 1, 0, 0], [1, -1, 0, 0], [-1, 1, 0, 0], [-1, -1, 0, 0],
+    [1, 0, 1, 0], [1, 0, -1, 0], [-1, 0, 1, 0], [-1, 0, -1, 0],
+    [1, 0, 0, 1], [1, 0, 0, -1], [-1, 0, 0, 1], [-1, 0, 0, -1],
+    [0, 1, 1, 0], [0, 1, -1, 0], [0, -1, 1, 0], [0, -1, -1, 0],
+    [0, 1, 0, 1], [0, 1, 0, -1], [0, -1, 0, 1], [0, -1, 0, -1],
+    [0, 0, 1, 1], [0, 0, 1, -1], [0, 0, -1, 1], [0, 0, -1, -1],
+  ]
+  const adjMask = new Int32Array(24)
+  for (let a = 0; a < 24; a += 1) {
+    for (let b = 0; b < 24; b += 1) {
+      const ra = d4Roots[a]!
+      const rb = d4Roots[b]!
+      if (ra[0] * rb[0] + ra[1] * rb[1] + ra[2] * rb[2] + ra[3] * rb[3] === 1) {
+        adjMask[a]! |= 1 << b
+      }
+    }
+  }
+  const popcount = (x: number): number => {
+    let v = x
+    let c = 0
+    while (v !== 0) {
+      v &= v - 1
+      c += 1
+    }
+    return c
+  }
+  // Canonical cliques of size k = 0, 1, 2, 3: 0, {0}, {0,4}, {0,4,8}
+  const canon = [0, 1, 1 | (1 << 4), 1 | (1 << 4) | (1 << 8)]
+  const upCnt: number[][] = Array.from({ length: 4 }, () => [0, 0, 0])
+  for (let k = 0; k < 4; k += 1) {
+    const c0 = canon[k]!
+    for (let b = 0; b < 24; b += 1) {
+      if ((c0 & (1 << b)) !== 0) continue
+      const nk = popcount((1 << b) | (c0 & adjMask[b]!))
+      upCnt[k]![nk - 1]! += 1
+    }
+  }
+  const evalD1Upper = (p: [number, number, number]): number => {
+    let mx = 0
+    for (let k = 0; k < 4; k += 1) {
+      let s = k === 0 ? 0 : k / p[k - 1]!
+      for (let j = 0; j < 3; j += 1) s += upCnt[k]![j]! * p[j]!
+      if (s > mx) mx = s
+    }
+    return mx
+  }
+  let d1Upper: number
+  if (opts?.useUniformDepth1Weights) {
+    d1Upper = evalD1Upper([1.0, 1.0, 1.0])
+  } else {
+    // Exact Nagnibeda-Schur minimax fixed-point solver on the 4-state Depth-1 graph:
+    // p_j = (j + 1) / bv[j + 1], balancing downward budget bv[k] against upward row sum aSum[k].
+    const bv = [0, 6.0, 6.0, 6.0]
+    const w = [0, 1 / 3, 1 / 3, 1 / 3]
+    let best = 24.0
+    for (let it = 0; it < 300; it += 1) {
+      const p: [number, number, number] = [1 / bv[1]!, 2 / bv[2]!, 3 / bv[3]!]
+      const aSum = [0, 0, 0, 0]
+      let ms = 0
+      for (let k = 0; k < 4; k += 1) {
+        let a = 0
+        for (let j = 0; j < 3; j += 1) a += upCnt[k]![j]! * p[j]!
+        aSum[k] = a
+        const sv = k === 0 ? a : a + bv[k]!
+        if (sv > ms) ms = sv
+      }
+      if (ms < best) best = ms
+      const wNext = [0, 0, 0, 0]
+      let sw = 0
+      for (let k = 1; k < 4; k += 1) {
+        let den = 0
+        for (let v = 1; v < 4; v += 1) den += upCnt[v]![k - 1]! * w[v]!
+        wNext[k] = (den * p[k - 1]!) / bv[k]!
+        sw += wNext[k]!
+      }
+      let sumA = 0
+      let sumB = 0
+      for (let k = 1; k < 4; k += 1) {
+        w[k] = 0.5 * w[k]! + 0.5 * (wNext[k]! / sw)
+        bv[k] = 0.5 * bv[k]! + 0.5 * (ms - aSum[k]!)
+        sumA += w[k]! * aSum[k]!
+        sumB += w[k]! * bv[k]!
+      }
+      const sb = Math.sqrt(sumA / sumB)
+      for (let k = 1; k < 4; k += 1) bv[k]! *= sb
+    }
+    d1Upper = best
+  }
 
   return {
     steinbergShells: shells,

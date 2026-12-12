@@ -824,7 +824,7 @@ fn solve_3d_gamow_scattering(
     let n_tot = side * side * side;
     let offsets = stencil.offsets();
     let diag_lap: f64 = offsets.iter().map(|&(_, w)| w).sum();
-    let r_cap_start = (half as f64) - 3.0;
+    let r_cap_start = (half as f64) - 4.0;
     let r_cap_span = (half as f64) - r_cap_start;
     let r_tp = if z_coulomb > 0.0 && energy > 0.0 {
         z_coulomb / energy
@@ -1062,7 +1062,7 @@ fn run_pillar2_gamow(is_smoke: bool) -> GamowPillarJson {
     let side = 2 * half + 1;
     let z_coulomb = 10.0f64;
     let r0_well = 1.6f64;
-    let w_cap_max = 1.2f64;
+    let w_cap_max = 1.0f64;
     let energies = [1.65f64, 2.00, 2.40, 2.90, 3.50];
     let idx3 = |dx: isize, dy: isize, dz: isize| -> usize {
         let x = (dx + half as isize) as usize;
