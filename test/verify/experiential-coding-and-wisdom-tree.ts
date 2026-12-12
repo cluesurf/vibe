@@ -1,6 +1,6 @@
 #!/usr/bin/env tsx
 // Fail-closed verifier for Experiential Coding and Wisdom Tree on the 24-Cell.
-// Supports --json and --allow-smoke. Runs 10/10 live perturbed-computation mutants.
+// Supports --json and --allow-smoke. Runs 11/11 live perturbed-computation mutants.
 
 import { spawnSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
@@ -71,9 +71,11 @@ interface ExperientialCodingPayload {
     passed: boolean
   }
   unitary_streaming_persistence_audit: {
-    ring_docks: number
+    lattice_side: number
+    lattice_docks: number
     ports_per_dock: number
     beats_simulated: number
+    inscribed_16cell_verified: boolean
     wf4_coin_orthogonality_err: number
     max_unitary_norm_err: number
     initial_dipole_codeword_fidelity: number
@@ -118,8 +120,11 @@ interface ExperientialCodingPayload {
   }
   six_stage_reader_curriculum_audit: {
     curriculum_seed_count: number
+    unseen_transfer_seed_count: number
     readers: Array<{
       reader_name: string
+      initial_internal_labeling: [number, number, number]
+      grounded_decode_map: [number, number, number]
       stage1_segment_acc: number
       stage2_shift_rule_acc: number
       stage3_seed_recovery_acc: number
@@ -127,6 +132,7 @@ interface ExperientialCodingPayload {
       stage5_condition_discernment_acc: number
       stage6_teaching_transfer_acc: number
     }>
+    uniform_always_help_stage5_acc: number
     syntax_stages_indistinguishable_across_readers: boolean
     grounding_breaks_s3_for_reader_b: boolean
     ungrounded_reader_c_fails_grounding: boolean
@@ -138,6 +144,7 @@ interface ExperientialCodingPayload {
     counterfactual_matrix_is_identity: boolean
     triad_secrets_tested: number
     triad_full_recoveries: number
+    all_three_pairs_bijective: boolean
     single_agent_max_mutual_info_bits: number
     two_agent_max_mutual_info_bits: number
     triad_mutual_info_bits: number
@@ -223,7 +230,7 @@ function seedFromIdxTs(idx: number): number[] {
   return s
 }
 
-function evalSeed64Ts(s: readonly number[], corruptBit0 = false): number[] {
+function evalSeed64Ts(s: readonly number[]): number[] {
   const out = new Array<number>(64)
   for (let i = 0; i < 64; i++) {
     let acc = 0
@@ -232,10 +239,11 @@ function evalSeed64Ts(s: readonly number[], corruptBit0 = false): number[] {
     }
     out[i] = acc % 3
   }
-  if (corruptBit0) {
-    out[1] = (out[1]! + 1) % 3
-  }
   return out
+}
+
+function recoverSeedPow2Ts(seq: readonly number[]): number[] {
+  return [seq[1]!, seq[2]!, seq[4]!, seq[8]!, seq[16]!, seq[32]!]
 }
 
 function encode12Ts(s: readonly number[]): number[] {
@@ -254,18 +262,22 @@ function dipolePairTs(t: number): [number, number] {
   return [-1, 1]
 }
 
-function encode24Ts(s: readonly number[], corruptFlipDipoleSign = false): number[] {
+function encode24WithDipoleTs(
+  s: readonly number[],
+  dipoleFn: (t: number) => [number, number],
+): number[] {
   const tr = encode12Ts(s)
   const slots = new Array<number>(24)
   for (let k = 0; k < 12; k++) {
-    const [a, b] = dipolePairTs(tr[k]!)
+    const [a, b] = dipoleFn(tr[k]!)
     slots[2 * k] = a
     slots[2 * k + 1] = b
   }
-  if (corruptFlipDipoleSign) {
-    slots[1] = slots[0]! === 0 ? 1 : slots[0]!
-  }
   return slots
+}
+
+function encode24Ts(s: readonly number[]): number[] {
+  return encode24WithDipoleTs(s, dipolePairTs)
 }
 
 function recoverMissingBankTs(tr: readonly number[], erasedBank: 0 | 1 | 2): number[] {
@@ -371,6 +383,9 @@ function assertRustReportInvariants(
   const u = p.unitary_streaming_persistence_audit
   assert(
     u.passed &&
+      u.lattice_side === 14 &&
+      u.lattice_docks === 19208 &&
+      u.inscribed_16cell_verified === true &&
       u.wf4_coin_orthogonality_err < 1e-13 &&
       u.max_unitary_norm_err < 1e-13 &&
       !u.bare_streaming_preserves_codeword &&
@@ -382,6 +397,9 @@ function assertRustReportInvariants(
   assert(
     c.passed &&
       c.cusp_rows.length === 4 &&
+      c.cusp_rows.every((r) => r.all_three_axes_verified) &&
+      c.diamond_rows.length === 10 &&
+      c.diamond_rows.every((r) => r.bfs_verified) &&
       c.light_cone_min_beats === 60 &&
       c.potter_sample_code === 2358 &&
       c.potter_parent_lower === 2349 &&
@@ -389,11 +407,16 @@ function assertRustReportInvariants(
     'Exp 4 failed',
   )
 
+  const cur = p.six_stage_reader_curriculum_audit
   assert(
-    p.six_stage_reader_curriculum_audit.passed &&
-      p.six_stage_reader_curriculum_audit.syntax_stages_indistinguishable_across_readers &&
-      p.six_stage_reader_curriculum_audit.grounding_breaks_s3_for_reader_b &&
-      p.six_stage_reader_curriculum_audit.ungrounded_reader_c_fails_grounding,
+    cur.passed &&
+      cur.syntax_stages_indistinguishable_across_readers &&
+      cur.grounding_breaks_s3_for_reader_b &&
+      cur.ungrounded_reader_c_fails_grounding &&
+      cur.reader_b_teaching_transfer_exact &&
+      Math.abs(cur.uniform_always_help_stage5_acc - 0.5) < 1e-12 &&
+      cur.readers[1]?.initial_internal_labeling.join(',') === '2,0,1' &&
+      cur.readers[1]?.grounded_decode_map.join(',') === '1,2,0',
     'Exp 5 failed',
   )
 
@@ -403,7 +426,9 @@ function assertRustReportInvariants(
       m.baseline_all_tied &&
       m.counterfactual_matrix_is_identity &&
       m.triad_full_recoveries === 729 &&
-      Math.abs(m.single_agent_max_mutual_info_bits) < 1e-12,
+      m.all_three_pairs_bijective === true &&
+      Math.abs(m.single_agent_max_mutual_info_bits) < 1e-12 &&
+      Math.abs(m.two_agent_max_mutual_info_bits) < 1e-12,
     'Exp 6 failed',
   )
 
@@ -807,6 +832,8 @@ async function main(): Promise<void> {
 
     // Exercise interactive controls across all 5 panels
     els.get('tab2')?.click()
+    els.get('btnInject1')?.click()
+    assert(els.get('mDecodeStatus')?.textContent === 'Exact (1 err)', '1-slot error injection failed')
     els.get('btnEraseA')?.click()
     assert(els.get('mDecodeStatus')?.textContent === '1-Bank OK', 'Single-bank erasure toggle failed')
     els.get('btnEraseB')?.click()
@@ -820,18 +847,37 @@ async function main(): Promise<void> {
     assert(els.get('noteDiamond')?.textContent.includes('4093') ?? false, 'Diamond DAG d=10 update failed')
 
     els.get('tab4')?.click()
+    els.get('sliderScaleD')?.triggerInput('1')
+    els.get('sliderRa')?.triggerInput('8')
+    els.get('sliderRb')?.triggerInput('8')
+    assert(
+      els.get('mLightCone')?.textContent === '0 < 4 beats',
+      `Dynamic light-cone relation failed at D=1,rA=8,rB=8: got ${els.get('mLightCone')?.textContent}`,
+    )
     els.get('sliderScaleD')?.triggerInput('4')
     assert(els.get('noteCusp')?.textContent.includes('2306') ?? false, 'Cusp scale D=4 update failed')
 
     els.get('tab5')?.click()
     els.get('btnScNovel')?.click()
     assert(els.get('noteCausal')?.textContent.includes('Live Causal Channel') ?? false, 'Novel scenario toggle failed')
+    assert(
+      els.get('noteCausal')?.textContent.includes('0.3671875') ?? false,
+      'Panel 5 must compute live Reader C Stage 4 score (0.3671875)',
+    )
+    const readerSvg = els.get('svgReaders')?.innerHTML ?? ''
+    assert(
+      readerSvg.includes('Reader A (Dict)') &&
+        readerSvg.includes('Reader B (Learner)') &&
+        readerSvg.includes('Reader C (S3 Perm)') &&
+        readerSvg.includes('0.37'),
+      'Panel 5 SVG must include flat legend and live numeric bar label 0.37',
+    )
 
     els.get('tabAll')?.click()
     for (const cid of ['grid64', 'banksContainer', 'svgPotter', 'svgDiamond', 'svgCusp', 'cuspTableBody', 'svgReaders', 'mechTableBody']) {
       assert((els.get(cid)?.innerHTML.length ?? 0) > 30, `Empty rendered DOM container: ${cid}`)
     }
-    return 'Zero-CDN flat CSS clean; VM verified interactive controls across all 5 panels and 8 DOM containers'
+    return 'Zero-CDN flat CSS clean; VM verified interactive controls, dynamic light-cone relation, live Panel 5 curriculum, and 8 DOM containers'
   })
 
   // G05: Dossier prose hygiene, reconciliation sync, and view/index.html link
@@ -859,7 +905,9 @@ async function main(): Promise<void> {
       '840,537',
       '531,441',
       '0.078072',
-      '0.2841',
+      '0.1539',
+      '19,208',
+      '0.3671875',
       '2358',
       '2,306',
       'thm_ecwt_classical_code_vs_physical_persistence_scope_boundary',
@@ -880,18 +928,24 @@ async function main(): Promise<void> {
     return '0 em-dashes, 0 semicolons, 0 heading commas, bulk-husk reconciled, view/index.html linked'
   })
 
-  // G06: 10/10 live perturbed-computation mutant negative-control suite
+  // G06: 11/11 live perturbed-computation mutant negative-control suite
   const mutants: readonly MutantCase[] = [
     {
       id: 'M01',
-      name: 'corrupted_seed_digit_breaks_pow2_recovery',
-      description: 'Corrupting position 1 of evalSeed breaks exact power-of-two seed recovery',
+      name: 'perturbed_trajectory_symbol_breaks_pow2_decoder',
+      description: 'Perturbing coordinate 1 of a live unfolded 64-event trajectory breaks recoverSeedPow2Ts across seeds',
       run: () => {
         const s = [1, 2, 0, 1, 2, 1]
-        const good = evalSeed64Ts(s, false)
-        assert(good[1] === s[0], 'Baseline pow2[0] must match')
-        const bad = evalSeed64Ts(s, true)
-        assertMutantRejected(() => bad[1] === s[0], 'M01 corrupted seed digit breaks pow2 recovery')
+        const cleanSeq = evalSeed64Ts(s)
+        const cleanRec = recoverSeedPow2Ts(cleanSeq)
+        assert(cleanRec.every((v, k) => v === s[k]), 'Baseline pow2 decoder must match seed')
+        const perturbedSeq = cleanSeq.slice()
+        perturbedSeq[1] = (perturbedSeq[1]! + 1) % 3
+        const badRec = recoverSeedPow2Ts(perturbedSeq)
+        assertMutantRejected(
+          () => badRec.every((v, k) => v === s[k]),
+          'M01 perturbed trajectory symbol must fail recoverSeedPow2Ts',
+        )
       },
     },
     {
@@ -906,15 +960,21 @@ async function main(): Promise<void> {
     },
     {
       id: 'M03',
-      name: 'flipped_dipole_charge_breaks_zero_net_charge',
-      description: 'Flipping one dipole slot breaks the Q = 0 signed charge conservation law',
+      name: 'unbalanced_dipole_encoder_breaks_zero_net_charge',
+      description: 'Replacing balanced dipole 1 -> (+1,-1) with unbalanced 1 -> (+1,+1) breaks Q = 0 across the 729-seed codebook',
       run: () => {
-        const good = encode24Ts([1, 2, 0, 1, 2, 1], false)
-        assert(good.reduce((a, b) => a + b, 0) === 0, 'Baseline charge must be 0')
-        const bad = encode24Ts([1, 2, 0, 1, 2, 1], true)
+        const allCleanZero = Array.from({ length: 729 }, (_, idx) =>
+          encode24Ts(seedFromIdxTs(idx)).reduce((a, b) => a + b, 0),
+        ).every((q) => q === 0)
+        assert(allCleanZero, 'Baseline 729-seed codebook must satisfy Q = 0')
+        const unbalancedDipole = (t: number): [number, number] =>
+          t === 0 ? [0, 0] : t === 1 ? [1, 1] : [-1, 1]
+        const allMutantZero = Array.from({ length: 729 }, (_, idx) =>
+          encode24WithDipoleTs(seedFromIdxTs(idx), unbalancedDipole).reduce((a, b) => a + b, 0),
+        ).every((q) => q === 0)
         assertMutantRejected(
-          () => bad.reduce((a, b) => a + b, 0) === 0,
-          'M03 flipped dipole sign breaks Q = 0',
+          () => allMutantZero,
+          'M03 unbalanced dipole encoder must break Q = 0 conservation',
         )
       },
     },
@@ -926,7 +986,7 @@ async function main(): Promise<void> {
         const s0 = [0, 0, 0, 0, 0, 0]
         const cw0 = encode24Ts(s0)
         const cw1 = encode24Ts([1, 0, 0, 0, 0, 0])
-        // Flip 3 of the 6 differing slots from cw0 toward cw1 -> exact midpoint (dist 3 to both!)
+        // Flip 3 of the 6 differing slots from cw0 toward cw1 -> exact midpoint (dist 3 to both)
         const rx = cw0.slice()
         let flipped = 0
         for (let i = 0; i < 24 && flipped < 3; i++) {
@@ -955,15 +1015,24 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'witness_tag_erasure_collides_autobiography_and_empathy',
-      description: 'Dropping the witness field collapses [0,0,0] autobiography and [1,0,0] empathy identically',
+      name: 'witness_tag_erasure_collapses_27_provenance_records_to_9',
+      description: 'Projecting all 27 (witness, narrator, reader) records through witness erasure collapses injectivity 27 -> 9',
       run: () => {
-        const auto = [0, 0, 0]
-        const emp = [1, 0, 0]
-        assert(auto.join(',') !== emp.join(','), 'Full provenance must distinguish autobiography and empathy')
+        const fullRecords: Array<[number, number, number]> = []
+        for (let w = 0; w < 3; w++) {
+          for (let n = 0; n < 3; n++) {
+            for (let r = 0; r < 3; r++) {
+              fullRecords.push([w, n, r])
+            }
+          }
+        }
+        const fullKeys = new Set(fullRecords.map(([w, n, r]) => `${w},${n},${r}`))
+        assert(fullKeys.size === 27, 'Full 3-field provenance must have 27 distinct records')
+        const eraseWitnessTs = ([_w, n, r]: [number, number, number]) => `${n},${r}`
+        const erasedKeys = new Set(fullRecords.map(eraseWitnessTs))
         assertMutantRejected(
-          () => auto.slice(1).join(',') !== emp.slice(1).join(','),
-          'M06 witness erasure destroys provenance injectivity',
+          () => erasedKeys.size === fullRecords.length,
+          'M06 witness erasure must break injectivity across 27 provenance records',
         )
       },
     },
@@ -982,28 +1051,65 @@ async function main(): Promise<void> {
     {
       id: 'M08',
       name: 'uniform_always_help_loses_to_condition_sensitive_wisdom',
-      description: 'Collapsing condition-sensitive policy (score 8) to uniform alwaysHelp (score 3) fails dominance',
+      description: 'Evaluating all 4 live policy functions over paired crisis/autonomy contexts proves uniform alwaysHelp loses to condition-sensitive wisdom',
       run: () => {
-        const alwaysHelpScore = 4 + -1
-        const conditionSensitiveScore = 4 + 4
+        type SupportCase = 'crisis' | 'autonomy'
+        type Action = 'help' | 'withhold'
+        const utility = (c: SupportCase, a: Action): number => {
+          if (c === 'crisis') return a === 'help' ? 4 : -2
+          return a === 'help' ? -1 : 4
+        }
+        const evalPolicy = (pi: (c: SupportCase) => Action): number =>
+          utility('crisis', pi('crisis')) + utility('autonomy', pi('autonomy'))
+        const conditionSensitive = (c: SupportCase): Action => (c === 'crisis' ? 'help' : 'withhold')
+        const alwaysHelp = (_c: SupportCase): Action => 'help'
+        const alwaysWithhold = (_c: SupportCase): Action => 'withhold'
+        const inverted = (c: SupportCase): Action => (c === 'crisis' ? 'withhold' : 'help')
+        const allScores = [alwaysHelp, alwaysWithhold, conditionSensitive, inverted].map(evalPolicy)
+        const maxScore = Math.max(...allScores)
+        assert(evalPolicy(conditionSensitive) === maxScore && maxScore === 8, 'Condition-sensitive policy must uniquely maximize score at 8')
         assertMutantRejected(
-          () => alwaysHelpScore >= conditionSensitiveScore,
-          'M08 uniform alwaysHelp strictly loses to condition-sensitive wisdom',
+          () => evalPolicy(alwaysHelp) >= maxScore,
+          'M08 uniform alwaysHelp must strictly lose to condition-sensitive wisdom',
         )
       },
     },
     {
       id: 'M09',
       name: 'wrong_uncompute_sign_breaks_reversible_bijection',
-      description: 'Using +f(x) instead of +2*f(x) mod 3 fails to restore the ancilla register y',
+      description: 'Running the live 6-trit oracle write/uncompute with +f(x) instead of +2*f(x) mod 3 fails round-trip inversion',
       run: () => {
-        const y = 1
-        const fx = 2
-        const written = (y + fx) % 3
-        const goodUncompute = (written + 2 * fx) % 3
-        const badUncompute = (written + fx) % 3
-        assert(goodUncompute === y, 'Exact uncompute must restore y')
-        assertMutantRejected(() => badUncompute === y, 'M09 wrong uncompute sign breaks exact inversion')
+        const oracleF = (x: readonly number[]): number[] => [
+          (x[0]! + x[1]!) % 3,
+          (x[1]! + 2 * x[2]!) % 3,
+          (x[2]! + x[3]! + 1) % 3,
+          (x[3]! + x[4]!) % 3,
+          (x[4]! + 2 * x[5]!) % 3,
+          (x[5]! + x[0]! + 2) % 3,
+        ]
+        const writeReg = (x: readonly number[], y: readonly number[]): number[] => {
+          const fx = oracleF(x)
+          return y.map((v, j) => (v + fx[j]!) % 3)
+        }
+        const uncomputeWithCoeff = (x: readonly number[], z: readonly number[], coeff: number): number[] => {
+          const fx = oracleF(x)
+          return z.map((v, j) => (v + coeff * fx[j]!) % 3)
+        }
+        const checkRoundTrip = (coeff: number): boolean => {
+          for (let xi = 0; xi < 27; xi++) {
+            const x = seedFromIdxTs(xi)
+            const y = seedFromIdxTs((xi * 17 + 5) % 729)
+            const written = writeReg(x, y)
+            const restored = uncomputeWithCoeff(x, written, coeff)
+            if (!restored.every((v, j) => v === y[j])) return false
+          }
+          return true
+        }
+        assert(checkRoundTrip(2), 'Exact +2*f(x) mod 3 uncompute must restore every register')
+        assertMutantRejected(
+          () => checkRoundTrip(1),
+          'M09 wrong +1*f(x) uncompute sign must fail register round-trip',
+        )
       },
     },
     {
@@ -1025,14 +1131,43 @@ async function main(): Promise<void> {
         }, 'M10 tampered payload must fail canonical SHA-256 verification')
       },
     },
+    {
+      id: 'M11',
+      name: 'mutated_json_payload_rejected_by_assert_rust_report_invariants',
+      description: 'Mutating live Rust JSON report invariants (radius-2 collision or bare streaming persistence) is rejected by assertRustReportInvariants',
+      run: () => {
+        assert(reportBox.current !== null, 'Live Rust report must be present')
+        const mutatedCollision = JSON.parse(JSON.stringify(reportBox.current)) as ExperientialCodingReport
+        mutatedCollision.payload.dipole_24slot_code_audit.exhaustive_radius2_collisions = 1
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutatedCollision, 'smoke')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M11a mutated radius-2 collision count must be rejected by assertRustReportInvariants')
+
+        const mutatedStreaming = JSON.parse(JSON.stringify(reportBox.current)) as ExperientialCodingReport
+        mutatedStreaming.payload.unitary_streaming_persistence_audit.bare_streaming_preserves_codeword = true
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutatedStreaming, 'smoke')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M11b mutated bare_streaming_preserves_codeword=true must be rejected by assertRustReportInvariants')
+      },
+    },
   ]
 
   let mutantSummary = { killed: 0, survived: 0, total: mutants.length }
-  await runGate('G06', '10/10 live perturbed-computation mutant suite', async () => {
+  await runGate('G06', '11/11 live perturbed-computation mutant suite', async () => {
     const res = await runMutantSuite(mutants)
     mutantSummary = { killed: res.killed, survived: res.survived, total: res.total }
     const survivors = res.results.filter((r) => !r.killed).map((r) => `${r.id}(${r.reason})`)
-    assert(res.survived === 0 && res.killed === 10, `Mutants survived: ${survivors.join(', ')}`)
+    assert(res.survived === 0 && res.killed === 11, `Mutants survived: ${survivors.join(', ')}`)
     return `${res.killed}/${res.total} live computational mutants killed (0 survived)`
   })
 

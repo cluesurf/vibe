@@ -655,7 +655,7 @@
         var rec = [seq[1], seq[2], seq[4], seq[8], seq[16], seq[32]];
         byId('noteSeed').textContent =
           'Active seed [' + state.seed.join(',') + '] unfolded into 64 ' + MEDIA[state.medium].name +
-          ' events (weight ' + wt + '/64; minimum nonzero weight across all 728 nonzero seeds is 32). ' +
+          ' events (weight ' + wt + '/64, minimum nonzero weight across all 728 nonzero seeds is 32). ' +
           'Power-of-two probe recovery [seq[1],seq[2],seq[4],seq[8],seq[16],seq[32]] = [' + rec.join(',') + '] (exact match).';
         byId('mSeedDist').textContent = 'wt=' + wt + ' (min 32)';
       }
@@ -795,7 +795,8 @@
 
         var row = CUSP_SCALES[state.scaleD - 1];
         var lc = Math.max(0, row.exact - state.rA - state.rB);
-        byId('mLightCone').textContent = lc + ' > ' + row.arch + ' beats';
+        var rel = lc > row.arch ? ' > ' : (lc === row.arch ? ' = ' : ' < ');
+        byId('mLightCone').textContent = lc + rel + row.arch + ' beats';
 
         var rowsHtml = '';
         for (var i = 0; i < CUSP_SCALES.length; i++) {
@@ -826,26 +827,190 @@
           ' - ' + state.rA + ' - ' + state.rB + ' = ' + lc + ' beats.';
       }
 
+      var CURRICULUM_SEEDS = [
+        [1, 0, 0, 0, 0, 0], [0, 1, 2, 0, 1, 0], [1, 2, 1, 2, 1, 2], [2, 1, 0, 2, 1, 0],
+        [1, 1, 1, 0, 2, 2], [2, 0, 1, 1, 0, 2], [0, 2, 2, 1, 1, 0], [1, 2, 0, 1, 2, 1],
+        [2, 2, 1, 0, 1, 1], [1, 0, 2, 2, 0, 1], [0, 1, 1, 2, 2, 1], [2, 1, 2, 0, 2, 0]
+      ];
+      var UNSEEN_SEEDS = [
+        [1, 1, 2, 0, 1, 2], [2, 0, 2, 1, 2, 1], [0, 2, 1, 2, 0, 2],
+        [1, 2, 2, 1, 0, 1], [2, 1, 1, 0, 2, 2], [0, 1, 0, 2, 1, 2]
+      ];
+
+      function groundOutcome(t) {
+        var r = t % 3;
+        return r === 0 ? 0 : (r === 1 ? 1 : -1);
+      }
+
+      function detectRecursiveHalving(mapped) {
+        var halves = [32, 16, 8, 4, 2, 1];
+        for (var hIdx = 0; hIdx < halves.length; hIdx++) {
+          var half = halves[hIdx];
+          var step = 2 * half;
+          var expected = (mapped[half] + 3 - mapped[0]) % 3;
+          for (var start = 0; start < 64; start += step) {
+            for (var off = 0; off < half; off++) {
+              var i = start + off;
+              if (((mapped[i + half] + 3 - mapped[i]) % 3) !== expected) return false;
+            }
+          }
+        }
+        return true;
+      }
+
+      function reconstructFromProbes(mapped) {
+        var origin = mapped[0];
+        var diffs = new Array(6);
+        for (var k = 0; k < 6; k++) {
+          diffs[k] = (mapped[1 << k] + 3 - origin) % 3;
+        }
+        var pred = new Array(64);
+        for (var i = 0; i < 64; i++) {
+          var acc = origin;
+          for (var b = 0; b < 6; b++) {
+            if ((i >> b) & 1) acc += diffs[b];
+          }
+          pred[i] = acc % 3;
+        }
+        return pred;
+      }
+
+      function solveGroundingBijection(calibration) {
+        var decode = [0, 0, 0];
+        for (var c = 0; c < 3; c++) {
+          var internalSym = calibration[c][0];
+          var obs = calibration[c][1];
+          for (var cand = 0; cand < 3; cand++) {
+            if (groundOutcome(cand) === obs) {
+              decode[internalSym] = cand;
+              break;
+            }
+          }
+        }
+        return decode;
+      }
+
+      function runReaderCurriculum(name, initLabeling, usesGrounding, color) {
+        var segOk = 0, shiftOk = 0, seedOk = 0;
+        for (var sIdx = 0; sIdx < CURRICULUM_SEEDS.length; sIdx++) {
+          var seq = evalSeed64(CURRICULUM_SEEDS[sIdx]);
+          var mapped = new Array(64);
+          for (var i = 0; i < 64; i++) mapped[i] = initLabeling[seq[i]];
+
+          if (detectRecursiveHalving(mapped)) segOk++;
+
+          var allShifts = true;
+          for (var k = 0; k < 6; k++) {
+            var mask = 1 << k;
+            var expDiff = (mapped[mask] + 3 - mapped[0]) % 3;
+            for (var p = 0; p < 64; p++) {
+              if ((p & mask) === 0 && (((mapped[p | mask] + 3 - mapped[p]) % 3) !== expDiff)) {
+                allShifts = false;
+              }
+            }
+          }
+          if (allShifts) shiftOk++;
+
+          var recon = reconstructFromProbes(mapped);
+          var eqAll = true;
+          for (var q = 0; q < 64; q++) {
+            if (recon[q] !== mapped[q]) { eqAll = false; break; }
+          }
+          if (eqAll) seedOk++;
+        }
+
+        var decodeMap = usesGrounding
+          ? solveGroundingBijection([
+              [initLabeling[0], groundOutcome(0)],
+              [initLabeling[1], groundOutcome(1)],
+              [initLabeling[2], groundOutcome(2)]
+            ])
+          : [0, 1, 2];
+
+        var groundOk = 0, totalEv = 0;
+        for (var gIdx = 0; gIdx < CURRICULUM_SEEDS.length; gIdx++) {
+          var gSeq = evalSeed64(CURRICULUM_SEEDS[gIdx]);
+          for (var e = 0; e < 64; e++) {
+            totalEv++;
+            var decoded = decodeMap[initLabeling[gSeq[e]]];
+            if (groundOutcome(decoded) === groundOutcome(gSeq[e])) groundOk++;
+          }
+        }
+
+        var condOk = 0;
+        for (var tr = 0; tr < 8; tr++) {
+          var crisis = (tr % 2) === 0;
+          var cueSym = crisis ? 1 : 2;
+          var predHelp = groundOutcome(decodeMap[initLabeling[cueSym]]) > 0;
+          if (predHelp === crisis) condOk++;
+        }
+
+        var studentInit = [1, 2, 0];
+        var teacherCal = [];
+        for (var raw = 0; raw < 3; raw++) {
+          teacherCal.push([studentInit[raw], groundOutcome(decodeMap[initLabeling[raw]])]);
+        }
+        var studentDecode = solveGroundingBijection(teacherCal);
+        var transferOk = 0;
+        for (var uIdx = 0; uIdx < UNSEEN_SEEDS.length; uIdx++) {
+          var uSeq = evalSeed64(UNSEEN_SEEDS[uIdx]);
+          var uObs = new Array(64);
+          for (var u = 0; u < 64; u++) uObs[u] = studentInit[uSeq[u]];
+          var uRecon = reconstructFromProbes(uObs);
+          var allExact = true;
+          for (var v = 0; v < 64; v++) {
+            if (groundOutcome(studentDecode[uRecon[v]]) !== groundOutcome(uSeq[v])) {
+              allExact = false;
+              break;
+            }
+          }
+          if (allExact) transferOk++;
+        }
+
+        var nSeeds = CURRICULUM_SEEDS.length;
+        return {
+          name: name,
+          color: color,
+          scores: [
+            segOk / nSeeds,
+            shiftOk / nSeeds,
+            seedOk / nSeeds,
+            groundOk / totalEv,
+            condOk / 8,
+            transferOk / UNSEEN_SEEDS.length
+          ]
+        };
+      }
+
       function renderPanel5() {
         var p = state.probPct / 100;
         byId('valProb').textContent = p.toFixed(2);
         var mi = mi4Choice(p);
 
         var readers = [
-          { name: 'Reader A (Dict)', scores: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], color: '#10b981' },
-          { name: 'Reader B (Learner)', scores: [1.0, 1.0, 1.0, 1.0, 1.0, 1.0], color: '#3b82f6' },
-          { name: 'Reader C (S3 Perm)', scores: [1.0, 1.0, 1.0, 0.35, 0.0, 0.0], color: '#f43f5e' }
+          runReaderCurriculum('Reader A (Dict)', [0, 1, 2], true, '#10b981'),
+          runReaderCurriculum('Reader B (Learner)', [2, 0, 1], true, '#3b82f6'),
+          runReaderCurriculum('Reader C (S3 Perm)', [0, 2, 1], false, '#f43f5e')
         ];
         var stageLabels = ['S1 Seg', 'S2 Shift', 'S3 Seed', 'S4 Ground', 'S5 Cond', 'S6 Teach'];
-        var svg = '<svg viewBox="0 0 480 170">';
+        var svg = '<svg viewBox="0 0 480 202">';
+        // Flat SVG legend
+        for (var lg = 0; lg < 3; lg++) {
+          var lx = 24 + lg * 154;
+          svg += '<rect x="' + lx + '" y="8" width="10" height="10" fill="' + readers[lg].color + '" rx="2"/>';
+          svg += '<text x="' + (lx + 15) + '" y="17" fill="#d4d4d8" font-size="10" font-family="monospace">' + readers[lg].name + '</text>';
+        }
         for (var st = 0; st < 6; st++) {
-          var gx = 32 + st * 72;
-          svg += '<text x="' + (gx + 24) + '" y="156" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="middle">' + stageLabels[st] + '</text>';
+          var gx = 24 + st * 74;
+          svg += '<text x="' + (gx + 28) + '" y="192" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="middle">' + stageLabels[st] + '</text>';
           for (var r = 0; r < 3; r++) {
-            var h = Math.round(readers[r].scores[st] * 110);
-            var bx = gx + r * 16;
-            var by = 136 - h;
-            svg += '<rect x="' + bx + '" y="' + by + '" width="13" height="' + Math.max(2, h) + '" fill="' + readers[r].color + '" rx="2"/>';
+            var scVal = readers[r].scores[st];
+            var h = Math.round(scVal * 124);
+            var bx = gx + r * 20;
+            var by = 172 - h;
+            svg += '<rect x="' + bx + '" y="' + by + '" width="15" height="' + Math.max(2, h) + '" fill="' + readers[r].color + '" rx="2"/>';
+            var valTxt = scVal === 1 ? '1.0' : (scVal === 0 ? '0.0' : scVal.toFixed(2));
+            svg += '<text x="' + (bx + 7.5) + '" y="' + (by - 4) + '" fill="' + readers[r].color + '" font-size="8.5" font-family="monospace" text-anchor="middle">' + valTxt + '</text>';
           }
         }
         svg += '</svg>';
@@ -871,8 +1036,8 @@
           destroyed: 'Origin cue with record destroyed and sender absent: only Shared History succeeds.'
         };
         byId('noteCausal').textContent =
-          scDesc[state.scenario] + ' | 4-Choice channel capacity at p = ' + p.toFixed(2) + ': I(X;Y) = ' + mi.toFixed(6) +
-          ' bits/trial | Two-cue junction: 50% -> 100% | Condition-sensitive wisdom: 8 vs 3 (always help) vs 2 (always withhold).';
+          scDesc[state.scenario] + ' | 4-Choice channel capacity at p = ' + p.toFixed(2) + ': I(X : Y) = ' + mi.toFixed(6) +
+          ' bits/trial | Reader C Stage 4 live = ' + readers[2].scores[3].toFixed(7) + ' | Two-cue junction: 50% -> 100% | Condition-sensitive wisdom: 8 vs 3 (always help) vs 2 (always withhold).';
       }
 
       function renderTabs() {
@@ -924,9 +1089,9 @@
         })(medIds[m]);
       }
 
-      byId('btnEraseA').addEventListener('click', function () { state.erased[0] = !state.erased[0]; renderPanel2(); });
-      byId('btnEraseB').addEventListener('click', function () { state.erased[1] = !state.erased[1]; renderPanel2(); });
-      byId('btnEraseC').addEventListener('click', function () { state.erased[2] = !state.erased[2]; renderPanel2(); });
+      byId('btnEraseA').addEventListener('click', function () { state.slotFlips = {}; state.erased[0] = !state.erased[0]; renderPanel2(); });
+      byId('btnEraseB').addEventListener('click', function () { state.slotFlips = {}; state.erased[1] = !state.erased[1]; renderPanel2(); });
+      byId('btnEraseC').addEventListener('click', function () { state.slotFlips = {}; state.erased[2] = !state.erased[2]; renderPanel2(); });
       byId('btnInject1').addEventListener('click', function () {
         var cw = encode24(state.seed);
         state.erased = [false, false, false];

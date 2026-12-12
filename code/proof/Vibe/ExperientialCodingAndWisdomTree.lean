@@ -32,12 +32,15 @@ and physical persistence scope boundaries:
 (2) 24-slot 3-bank balanced-dipole code: charge `0`, 100% single-bank recovery (`A,B,C`), sharp 2-bank
     impossibility (`81 < 729`), and exact minimum slot distance `>= 6` (`= 6`, disjoint radius-2 balls);
 (3) continuum-`H^4` scalar arch (`4,6,8,10`) vs exact discrete `W(Gamma_24)` same-cusp parabolic word
-    length `2R` (`10,66,394,2306`), causal light-cone bound (`60 > 6`), and Potter/diamond-DAG bridge;
+    length `2R` (`10,66,394,2306`) across all three `{4,3,4}` cusp axes (`{0,1}`, `{4,5}`, `{8,9}`),
+    causal light-cone bound (`60 > 6`), and Potter/diamond-DAG bridge;
 (4) three-mechanism causal intervention separation (Shared History, Shared Record, Live Channel);
 (5) reversible ternary write/uncompute bijection on `X x Fin 3` and 3-field provenance witness collision;
 (6) `S_3` label-permutation equivariance on 64-event trajectories and external grounding necessity;
 (7) two-cue context disambiguation (`1/2 -> 1`) and condition-sensitive wisdom dominance (`8 > 3, 2`);
-(8) two-model classical-code vs bare-streaming persistence and causality scope boundary.
+(8) dynamical transition-map two-model separation over `Fin 24 -> ℤ` (`stabilizedStep` fixed point vs
+    bijective charge/norm-conserving `bareShiftStep` leaving the codebook with zero overlap) plus
+    causal metric no-shortcut witness.
 
 Does not prove: Phenomenal experience from classical codes (`AxiomE`), dynamical persistence under
 bare unitary streaming without active stabilizers, empirical telepathy, or superluminal signaling.
@@ -601,128 +604,140 @@ theorem thm_ecwt_twenty_four_slot_dipole_code_charge_zero_bank_recovery_and_dist
 
 /-! ## Section 3: Parabolic Cusp Word Rigidity vs Scalar Arch and Tree Addressing -/
 
-/-- Exact same-cusp parabolic translation word `(F_1 F_0)^R` of length `2 R` in `L_cusp`. -/
-def parabolicAxisWord : ℕ → List (Fin 24)
+/-- First `{4,3,4}` cusp axis pair `(0, 1)` inside `L_cusp`. -/
+def cuspAxisX : Fin 24 × Fin 24 :=
+  (⟨0, by decide⟩, ⟨1, by decide⟩)
+
+/-- Second `{4,3,4}` cusp axis pair `(4, 5)` inside `L_cusp`. -/
+def cuspAxisY : Fin 24 × Fin 24 :=
+  (⟨4, by decide⟩, ⟨5, by decide⟩)
+
+/-- Third `{4,3,4}` cusp axis pair `(8, 9)` inside `L_cusp`. -/
+def cuspAxisZ : Fin 24 × Fin 24 :=
+  (⟨8, by decide⟩, ⟨9, by decide⟩)
+
+/-- Exact same-cusp parabolic translation word `(F_b F_a)^R` of length `2 R` along axis `(a, b)`. -/
+def parabolicAxisWord (a b : Fin 24) : ℕ → List (Fin 24)
   | 0 => []
-  | r + 1 => ⟨1, by decide⟩ :: ⟨0, by decide⟩ :: parabolicAxisWord r
+  | r + 1 => b :: a :: parabolicAxisWord a b r
 
 /-- Homomorphic reflection action of `W(Gamma_24)` onto `D_infinity` acting on `ℤ`
-    via `F_0(n) = -n`, `F_1(n) = 1 - n`, and `F_a(n) = n` for `a notin {0, 1}`. -/
-def stepDInf (a : Fin 24) (n : ℤ) : ℤ :=
-  if a.val = 0 then -n
-  else if a.val = 1 then 1 - n
+    for any non-adjacent pair `(a, b)` via `F_a(n) = -n`, `F_b(n) = 1 - n`,
+    and `F_x(n) = n` for `x notin {a, b}`. -/
+def stepDInf (a b x : Fin 24) (n : ℤ) : ℤ :=
+  if x = a then -n
+  else if x = b then 1 - n
   else n
 
-/-- Left-to-right action of a Coxeter word on `ℤ` via `stepDInf`. -/
-def actDInf (w : List (Fin 24)) (n : ℤ) : ℤ :=
-  w.foldl (fun acc a => stepDInf a acc) n
+/-- Left-to-right action of a Coxeter word on `ℤ` via `stepDInf a b`. -/
+def actDInf (a b : Fin 24) (w : List (Fin 24)) (n : ℤ) : ℤ :=
+  w.foldl (fun acc x => stepDInf a b x acc) n
 
 /-- 1-Lipschitz word-length potential on `ℤ`: `0 -> 0, 1 -> 1, -1 -> 2, 2 -> 3, -2 -> 4, ...`. -/
 def psiDInf (n : ℤ) : ℕ :=
   if n ≤ 0 then Int.natAbs (2 * n) else Int.natAbs (2 * n - 1)
 
-private theorem stepDInf_involutive (a : Fin 24) (n : ℤ) :
-    stepDInf a (stepDInf a n) = n := by
+private theorem stepDInf_involutive (a b x : Fin 24) (n : ℤ) :
+    stepDInf a b x (stepDInf a b x n) = n := by
   unfold stepDInf
   split_ifs <;> omega
 
-private theorem stepDInf_comm_of_adj (a b : Fin 24) (hab : Vibe.adj24 a b = true) (n : ℤ) :
-    stepDInf b (stepDInf a n) = stepDInf a (stepDInf b n) := by
-  by_cases ha0 : a.val = 0
-  · by_cases hb0 : b.val = 0
-    · have hEq : a = b := Fin.ext (ha0.trans hb0.symm)
-      rw [hEq]
-    · by_cases hb1 : b.val = 1
-      · have ha' : a = ⟨0, by decide⟩ := Fin.ext ha0
-        have hb' : b = ⟨1, by decide⟩ := Fin.ext hb1
-        rw [ha', hb'] at hab
-        have hF : Vibe.adj24 ⟨0, by decide⟩ ⟨1, by decide⟩ = false := by decide
-        rw [hF] at hab
-        cases hab
+private theorem stepDInf_comm_of_adj (a b x y : Fin 24)
+    (hNonAdj : Vibe.adj24 a b = false) (hNonAdjSym : Vibe.adj24 b a = false)
+    (hxy : Vibe.adj24 x y = true) (n : ℤ) :
+    stepDInf a b y (stepDInf a b x n) = stepDInf a b x (stepDInf a b y n) := by
+  by_cases hxa : x = a
+  · by_cases hya : y = a
+    · rw [hxa, hya]
+    · by_cases hyb : y = b
+      · rw [hxa, hyb] at hxy
+        rw [hNonAdj] at hxy
+        cases hxy
       · unfold stepDInf
-        simp [ha0, hb0, hb1]
-  · by_cases ha1 : a.val = 1
-    · by_cases hb0 : b.val = 0
-      · have ha' : a = ⟨1, by decide⟩ := Fin.ext ha1
-        have hb' : b = ⟨0, by decide⟩ := Fin.ext hb0
-        rw [ha', hb'] at hab
-        have hF : Vibe.adj24 ⟨1, by decide⟩ ⟨0, by decide⟩ = false := by decide
-        rw [hF] at hab
-        cases hab
-      · by_cases hb1 : b.val = 1
-        · have hEq : a = b := Fin.ext (ha1.trans hb1.symm)
-          rw [hEq]
+        simp [hxa, hya, hyb]
+  · by_cases hxb : x = b
+    · by_cases hya : y = a
+      · rw [hxb, hya] at hxy
+        rw [hNonAdjSym] at hxy
+        cases hxy
+      · by_cases hyb : y = b
+        · rw [hxb, hyb]
         · unfold stepDInf
-          simp [ha1, hb0, hb1]
+          simp [hxb, hya, hyb]
     · unfold stepDInf
-      simp [ha0, ha1]
+      simp [hxa, hxb]
 
-private theorem actDInf_append (u v : List (Fin 24)) (n : ℤ) :
-    actDInf (u ++ v) n = actDInf v (actDInf u n) := by
+private theorem actDInf_append (a b : Fin 24) (u v : List (Fin 24)) (n : ℤ) :
+    actDInf a b (u ++ v) n = actDInf a b v (actDInf a b u n) := by
   unfold actDInf
   exact List.foldl_append
 
-private theorem actDInf_respects_racg {u v : List (Fin 24)} (h : Vibe.ScRACGEq u v) :
-    ∀ n : ℤ, actDInf u n = actDInf v n := by
+private theorem actDInf_respects_racg (a b : Fin 24)
+    (hNonAdj : Vibe.adj24 a b = false) (hNonAdjSym : Vibe.adj24 b a = false)
+    {u v : List (Fin 24)} (h : Vibe.ScRACGEq u v) :
+    ∀ n : ℤ, actDInf a b u n = actDInf a b v n := by
   induction h with
   | refl _ => intro _; rfl
   | symm _ ih => intro n; exact (ih n).symm
   | trans _ _ ih1 ih2 => intro n; exact (ih1 n).trans (ih2 n)
-  | cancel p s a =>
+  | cancel p s x =>
       intro n
       rw [actDInf_append, actDInf_append]
-      change actDInf s (stepDInf a (stepDInf a (actDInf p n))) = actDInf s (actDInf p n)
+      change actDInf a b s (stepDInf a b x (stepDInf a b x (actDInf a b p n))) =
+        actDInf a b s (actDInf a b p n)
       rw [stepDInf_involutive]
-  | swap p s a b hab =>
+  | swap p s x y hxy =>
       intro n
       rw [actDInf_append, actDInf_append]
-      change actDInf s (stepDInf b (stepDInf a (actDInf p n))) =
-        actDInf s (stepDInf a (stepDInf b (actDInf p n)))
-      rw [stepDInf_comm_of_adj a b hab]
+      change actDInf a b s (stepDInf a b y (stepDInf a b x (actDInf a b p n))) =
+        actDInf a b s (stepDInf a b x (stepDInf a b y (actDInf a b p n)))
+      rw [stepDInf_comm_of_adj a b x y hNonAdj hNonAdjSym hxy]
 
-private theorem psiDInf_step_le (a : Fin 24) (n : ℤ) :
-    psiDInf (stepDInf a n) ≤ psiDInf n + 1 := by
+private theorem psiDInf_step_le (a b x : Fin 24) (n : ℤ) :
+    psiDInf (stepDInf a b x n) ≤ psiDInf n + 1 := by
   unfold stepDInf psiDInf
   split_ifs <;> omega
 
-private theorem psiDInf_actDInf_le (w : List (Fin 24)) :
-    ∀ n : ℤ, psiDInf (actDInf w n) ≤ psiDInf n + w.length := by
+private theorem psiDInf_actDInf_le (a b : Fin 24) (w : List (Fin 24)) :
+    ∀ n : ℤ, psiDInf (actDInf a b w n) ≤ psiDInf n + w.length := by
   induction w with
   | nil => intro n; simp [actDInf]
-  | cons a rest ih =>
+  | cons x rest ih =>
       intro n
-      have hStep := psiDInf_step_le a n
-      have hRest := ih (stepDInf a n)
-      change psiDInf (actDInf rest (stepDInf a n)) ≤ psiDInf n + (rest.length + 1)
+      have hStep := psiDInf_step_le a b x n
+      have hRest := ih (stepDInf a b x n)
+      change psiDInf (actDInf a b rest (stepDInf a b x n)) ≤ psiDInf n + (rest.length + 1)
       omega
 
-private theorem parabolicAxisWord_layer (R : ℕ) :
-    (parabolicAxisWord R).all Vibe.isLayerFacet = true := by
+private theorem parabolicAxisWord_layer (a b : Fin 24)
+    (ha : Vibe.isLayerFacet a = true) (hb : Vibe.isLayerFacet b = true) (R : ℕ) :
+    (parabolicAxisWord a b R).all Vibe.isLayerFacet = true := by
   induction R with
   | zero => rfl
   | succ r ih =>
-      simp only [parabolicAxisWord, List.all_cons, ih, Bool.and_true]
-      decide
+      simp only [parabolicAxisWord, List.all_cons, ha, hb, ih, Bool.and_true]
 
-private theorem parabolicAxisWord_act (R : ℕ) (n : ℤ) :
-    actDInf (parabolicAxisWord R) n = n - (R : ℤ) := by
+private theorem parabolicAxisWord_act (a b : Fin 24) (hne : a ≠ b) (R : ℕ) (n : ℤ) :
+    actDInf a b (parabolicAxisWord a b R) n = n - (R : ℤ) := by
   induction R generalizing n with
   | zero => simp [parabolicAxisWord, actDInf]
   | succ r ih =>
-      change actDInf (parabolicAxisWord r) (stepDInf ⟨0, by decide⟩ (stepDInf ⟨1, by decide⟩ n)) =
+      change actDInf a b (parabolicAxisWord a b r) (stepDInf a b a (stepDInf a b b n)) =
         n - ((r + 1 : ℕ) : ℤ)
-      have hPair : stepDInf ⟨0, by decide⟩ (stepDInf ⟨1, by decide⟩ n) = n - 1 := by
+      have hPair : stepDInf a b a (stepDInf a b b n) = n - 1 := by
         unfold stepDInf
-        simp
+        simp only [Ne.symm hne, ↓reduceIte]
+        omega
       rw [hPair, ih (n - 1)]
       omega
 
-private theorem parabolicAxisWord_no_shortcut (R : ℕ) (u : List (Fin 24))
-    (hEq : Vibe.ScRACGEq (parabolicAxisWord R) u) :
+private theorem parabolicAxisWord_no_shortcut (a b : Fin 24) (hne : a ≠ b)
+    (hNonAdj : Vibe.adj24 a b = false) (hNonAdjSym : Vibe.adj24 b a = false)
+    (R : ℕ) (u : List (Fin 24)) (hEq : Vibe.ScRACGEq (parabolicAxisWord a b R) u) :
     2 * R ≤ u.length := by
-  have hAct := actDInf_respects_racg hEq 0
-  rw [parabolicAxisWord_act] at hAct
-  have hLe := psiDInf_actDInf_le u 0
+  have hAct := actDInf_respects_racg a b hNonAdj hNonAdjSym hEq 0
+  rw [parabolicAxisWord_act a b hne] at hAct
+  have hLe := psiDInf_actDInf_le a b u 0
   rw [← hAct] at hLe
   have hPsi0 : psiDInf 0 = 0 := by decide
   have hPsiR : psiDInf (0 - (R : ℤ)) = 2 * R := by
@@ -730,12 +745,24 @@ private theorem parabolicAxisWord_no_shortcut (R : ℕ) (u : List (Fin 24))
     split_ifs <;> omega
   omega
 
+private theorem parabolicAxisWord_rigid_and_convex (a b : Fin 24) (hne : a ≠ b)
+    (hNonAdj : Vibe.adj24 a b = false) (hNonAdjSym : Vibe.adj24 b a = false)
+    (ha : Vibe.isLayerFacet a = true) (hb : Vibe.isLayerFacet b = true)
+    (R : ℕ) (u : List (Fin 24)) (hEq : Vibe.ScRACGEq (parabolicAxisWord a b R) u) :
+    2 * R ≤ u.length ∧
+      ∃ u' : List (Fin 24), u'.all Vibe.isLayerFacet = true ∧
+        Vibe.ScRACGEqCusp (parabolicAxisWord a b R) u' ∧ u'.length ≤ u.length := by
+  refine ⟨parabolicAxisWord_no_shortcut a b hne hNonAdj hNonAdjSym R u hEq, ?_⟩
+  exact Vibe.thm_sc_parabolic_word_convexity.2.2.2.2.2
+    (parabolicAxisWord a b R) u (parabolicAxisWord_layer a b ha hb R) hEq
+
 /-- Theorem 3 (Parabolic Cusp No-Shortcut vs Scalar Arch, Causal Light Cone, and Tree Addressing):
     1. Bridges `Vibe.BulkHuskNavigation.dtsArchHops` (`4, 6, 8, 10` at `R = 5, 33, 197, 1153`)
        against exact same-cusp parabolic word length `2 R` (`10, 66, 394, 2306`).
-    2. Proves unconditionally via `Vibe.thm_sc_parabolic_word_convexity` and the `W(Gamma_24) -> D_inf`
-       homomorphism that EVERY ambient `W(Gamma_24)` word equivalent to `(F_1 F_0)^R` has length
-       `>= 2 R` (zero discrete same-cusp bulk shortcuts).
+    2. Proves unconditionally via `Vibe.thm_sc_parabolic_word_convexity` and the parameterized
+       `W(Gamma_24) -> D_inf` homomorphism that EVERY ambient `W(Gamma_24)` word equivalent to
+       `(F_b F_a)^R` along ALL THREE `{4,3,4}` cusp axes `(0, 1)`, `(4, 5)`, and `(8, 9)` has
+       length `>= 2 R` (zero discrete same-cusp bulk shortcuts).
     3. Proves the universal triangle-inequality causal light-cone lower bound `d(A,B) - rA - rB <= d(x,y)`
        (instantiated at `66 - 3 - 3 = 60 > 6`).
     4. Bridges `Vibe.HyperbolicTreeOfKnowledge` on base-9 wisdom-tree addressing (`[3,2,1] -> 2358`
@@ -745,11 +772,21 @@ theorem thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch :
       Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 ∧ Vibe.BulkHuskNavigation.huskWalkHops 33 = 66 ∧
       Vibe.BulkHuskNavigation.dtsArchHops 197 3 = 8 ∧ Vibe.BulkHuskNavigation.huskWalkHops 197 = 394 ∧
       Vibe.BulkHuskNavigation.dtsArchHops 1153 4 = 10 ∧ Vibe.BulkHuskNavigation.huskWalkHops 1153 = 2306) ∧
-    (∀ (R : ℕ) (u : List (Fin 24)),
-      Vibe.ScRACGEq (parabolicAxisWord R) u →
-        2 * R ≤ u.length ∧
-        ∃ u' : List (Fin 24), u'.all Vibe.isLayerFacet = true ∧
-          Vibe.ScRACGEqCusp (parabolicAxisWord R) u' ∧ u'.length ≤ u.length) ∧
+    ((∀ (R : ℕ) (u : List (Fin 24)),
+        Vibe.ScRACGEq (parabolicAxisWord cuspAxisX.1 cuspAxisX.2 R) u →
+          2 * R ≤ u.length ∧
+          ∃ u' : List (Fin 24), u'.all Vibe.isLayerFacet = true ∧
+            Vibe.ScRACGEqCusp (parabolicAxisWord cuspAxisX.1 cuspAxisX.2 R) u' ∧ u'.length ≤ u.length) ∧
+      (∀ (R : ℕ) (u : List (Fin 24)),
+        Vibe.ScRACGEq (parabolicAxisWord cuspAxisY.1 cuspAxisY.2 R) u →
+          2 * R ≤ u.length ∧
+          ∃ u' : List (Fin 24), u'.all Vibe.isLayerFacet = true ∧
+            Vibe.ScRACGEqCusp (parabolicAxisWord cuspAxisY.1 cuspAxisY.2 R) u' ∧ u'.length ≤ u.length) ∧
+      (∀ (R : ℕ) (u : List (Fin 24)),
+        Vibe.ScRACGEq (parabolicAxisWord cuspAxisZ.1 cuspAxisZ.2 R) u →
+          2 * R ≤ u.length ∧
+          ∃ u' : List (Fin 24), u'.all Vibe.isLayerFacet = true ∧
+            Vibe.ScRACGEqCusp (parabolicAxisWord cuspAxisZ.1 cuspAxisZ.2 R) u' ∧ u'.length ≤ u.length)) ∧
     (∀ (dAB dAx dxy dyB rA rB : ℕ),
       dAB ≤ dAx + dxy + dyB → dAx ≤ rA → dyB ≤ rB → dAB - rA - rB ≤ dxy) ∧
     (66 - 3 - 3 = 60 ∧ 6 < 66 - 3 - 3) ∧
@@ -758,12 +795,14 @@ theorem thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch :
       Vibe.HyperbolicTreeOfKnowledge.subtreeUpper 9 4 [3, 2] = 2430 ∧
       (Vibe.HyperbolicTreeOfKnowledge.diamondVertices 4).card = 13) := by
   refine ⟨⟨by decide, by decide, by decide, by decide, by decide, by decide, by decide, by decide⟩,
-    ?_, ?_, ⟨by omega, by omega⟩,
+    ⟨?_, ?_, ?_⟩, ?_, ⟨by omega, by omega⟩,
     ⟨by decide, by decide, by decide, by unfold Vibe.HyperbolicTreeOfKnowledge.diamondVertices; simp⟩⟩
-  · intro R u hEq
-    refine ⟨parabolicAxisWord_no_shortcut R u hEq, ?_⟩
-    exact Vibe.thm_sc_parabolic_word_convexity.2.2.2.2.2
-      (parabolicAxisWord R) u (parabolicAxisWord_layer R) hEq
+  · exact parabolicAxisWord_rigid_and_convex cuspAxisX.1 cuspAxisX.2
+      (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact parabolicAxisWord_rigid_and_convex cuspAxisY.1 cuspAxisY.2
+      (by decide) (by decide) (by decide) (by decide) (by decide)
+  · exact parabolicAxisWord_rigid_and_convex cuspAxisZ.1 cuspAxisZ.2
+      (by decide) (by decide) (by decide) (by decide) (by decide)
   · intro dAB dAx dxy dyB rA rB hTri hA hB
     omega
 
@@ -1129,33 +1168,27 @@ theorem thm_ecwt_two_cue_context_disambiguation_and_condition_sensitive_wisdom :
 
 /-! ## Section 8: Classical Code vs Physical Persistence Scope Boundary -/
 
-/-- Structural model bundling classical 24-slot code invariants with dynamical persistence and
-    causal-speed claims. -/
-structure CodingPhysicsModel where
-  codeMinSlotDist : ℕ
-  singleBankRecoverable : Bool
-  bareStreamingPersists : Bool
-  superluminalShortcut : Bool
-  deriving DecidableEq
+/-- Model 1 (stabilizer-protected fixed point): bijective transition map leaving every 24-slot
+    codeword invariant with zero slot drift. -/
+def stabilizedStep (w : Fin 24 → ℤ) : Fin 24 → ℤ :=
+  w
 
-/-- Passive classical code embedded in bare streaming: distance 6 and single-bank recovery hold,
-    bare streaming disperses codewords, and graph-distance causality holds. -/
-def modelBareDispersion : CodingPhysicsModel :=
-  ⟨6, true, false, false⟩
+/-- Cyclic 2-slot dipole index shift on `Fin 24`. -/
+def shiftIdx2 (i : Fin 24) : Fin 24 :=
+  ⟨(i.val + 2) % 24, Nat.mod_lt _ (by decide)⟩
 
-/-- Actively stabilized physical memory: identical classical coding invariants and causality,
-    but sustained by an external active stabilizer cycle rather than bare streaming alone. -/
-def modelActiveStabilized : CodingPhysicsModel :=
-  ⟨6, true, true, false⟩
+/-- Exact inverse cyclic 2-slot dipole index shift on `Fin 24`. -/
+def shiftIdx2Inv (i : Fin 24) : Fin 24 :=
+  ⟨(i.val + 22) % 24, Nat.mod_lt _ (by decide)⟩
 
-/-- Unphysical signaling control sharing identical classical code parameters while falsely
-    claiming superluminal shortcuts. -/
-def modelSuperluminalControl : CodingPhysicsModel :=
-  ⟨6, true, false, true⟩
-
-/-- Single-step bare slot streaming shift advancing each 24-slot coordinate by 2 slots mod 24. -/
+/-- Model 2 (local cyclic-dipole dispersion): bijective, charge-conserving, norm-conserving
+    transition map advancing every 24-slot coordinate by 2 slots mod 24. -/
 def bareShiftStep (w : Fin 24 → ℤ) (slot : Fin 24) : ℤ :=
-  w ⟨(slot.val + 2) % 24, Nat.mod_lt _ (by decide)⟩
+  w (shiftIdx2 slot)
+
+/-- Exact inverse transition map of `bareShiftStep`. -/
+def bareShiftStepInv (w : Fin 24 → ℤ) (slot : Fin 24) : ℤ :=
+  w (shiftIdx2Inv slot)
 
 /-- Squared Euclidean norm of a 24-slot signed integer state. -/
 def normSq24 (w : Fin 24 → ℤ) : ℤ :=
@@ -1165,35 +1198,121 @@ def normSq24 (w : Fin 24 → ℤ) : ℤ :=
 def inner24 (u v : Fin 24 → ℤ) : ℤ :=
   ∑ i : Fin 24, u i * v i
 
+private theorem shiftIdx2_left_inv (i : Fin 24) : shiftIdx2Inv (shiftIdx2 i) = i := by
+  apply Fin.ext
+  unfold shiftIdx2Inv shiftIdx2
+  dsimp only
+  omega
+
+private theorem shiftIdx2_right_inv (i : Fin 24) : shiftIdx2 (shiftIdx2Inv i) = i := by
+  apply Fin.ext
+  unfold shiftIdx2Inv shiftIdx2
+  dsimp only
+  omega
+
+private theorem shiftIdx2_bijective : Function.Bijective shiftIdx2 := by
+  constructor
+  · intro i j h
+    rw [← shiftIdx2_left_inv i, ← shiftIdx2_left_inv j, h]
+  · intro j
+    exact ⟨shiftIdx2Inv j, shiftIdx2_right_inv j⟩
+
+private theorem bareShiftStep_left_inv (w : Fin 24 → ℤ) :
+    bareShiftStepInv (bareShiftStep w) = w := by
+  funext slot
+  unfold bareShiftStepInv bareShiftStep
+  rw [shiftIdx2_right_inv]
+
+private theorem bareShiftStep_right_inv (w : Fin 24 → ℤ) :
+    bareShiftStep (bareShiftStepInv w) = w := by
+  funext slot
+  unfold bareShiftStep bareShiftStepInv
+  rw [shiftIdx2_left_inv]
+
+private theorem bareShiftStep_bijective : Function.Bijective bareShiftStep := by
+  constructor
+  · intro u v h
+    rw [← bareShiftStep_left_inv u, ← bareShiftStep_left_inv v, h]
+  · intro v
+    exact ⟨bareShiftStepInv v, bareShiftStep_right_inv v⟩
+
+private theorem sum_shiftIdx2 (g : Fin 24 → ℤ) :
+    (∑ i : Fin 24, g (shiftIdx2 i)) = ∑ i : Fin 24, g i :=
+  Fintype.sum_bijective shiftIdx2 shiftIdx2_bijective (fun i => g (shiftIdx2 i)) g (fun _ => rfl)
+
+private theorem stabilizedStep_zero_dist (s : Seed6) :
+    slotDist24 (stabilizedStep (encode24 s)) (encode24 s) = 0 := by
+  unfold slotDist24 stabilizedStep
+  simp
+
+private theorem dipolePair_fst_eq_zero (t : Fin 3) (h : (dipolePair t).1 = 0) : t = 0 := by
+  fin_cases t <;> first | rfl | (revert h; decide)
+
+private theorem bareShiftStep_leaves_codebook (s : Seed6) :
+    bareShiftStep (encode24 seedUnit0) ≠ encode24 s := by
+  intro hEq
+  have h8 : bareShiftStep (encode24 seedUnit0) ⟨8, by decide⟩ = encode24 s ⟨8, by decide⟩ :=
+    congrFun hEq ⟨8, by decide⟩
+  have h8L : bareShiftStep (encode24 seedUnit0) ⟨8, by decide⟩ = 0 := by decide
+  have h8R : encode24 s ⟨8, by decide⟩ = (dipolePair (s 2)).1 := rfl
+  rw [h8L, h8R] at h8
+  have hs2 : s 2 = 0 := dipolePair_fst_eq_zero (s 2) h8.symm
+  have h10 : bareShiftStep (encode24 seedUnit0) ⟨10, by decide⟩ = encode24 s ⟨10, by decide⟩ :=
+    congrFun hEq ⟨10, by decide⟩
+  have h10L : bareShiftStep (encode24 seedUnit0) ⟨10, by decide⟩ = 0 := by decide
+  have h10R : encode24 s ⟨10, by decide⟩ = (dipolePair (s 3)).1 := rfl
+  rw [h10L, h10R] at h10
+  have hs3 : s 3 = 0 := dipolePair_fst_eq_zero (s 3) h10.symm
+  have h22 : bareShiftStep (encode24 seedUnit0) ⟨22, by decide⟩ = encode24 s ⟨22, by decide⟩ :=
+    congrFun hEq ⟨22, by decide⟩
+  have h22L : bareShiftStep (encode24 seedUnit0) ⟨22, by decide⟩ = 1 := by decide
+  have h22R : encode24 s ⟨22, by decide⟩ = (dipolePair (tritSub (s 2) (s 3))).1 := rfl
+  rw [h22L, h22R, hs2, hs3] at h22
+  revert h22
+  decide
+
 /-- Theorem 8 (Classical Code vs Physical Persistence Scope Boundary):
-    1. Two-model independence: `modelBareDispersion`, `modelActiveStabilized`, and
-       `modelSuperluminalControl` share identical classical 24-slot coding invariants
-       (`codeMinSlotDist = 6`, `singleBankRecoverable = true`) while separating on
-       `bareStreamingPersists` (`false` vs `true`) and `superluminalShortcut` (`false` vs `true`).
-    2. Concrete dynamical witness: on the weight-6 codeword `encode24 seedUnit0`, a single bare
-       2-slot streaming shift conserves exact norm (`normSq = 6`) yet drops overlap with the
-       initial codeword from `6` to `0`, demonstrating that classical recoverability does not
-       imply bare-streaming persistence without active stabilization. -/
+    Genuine dynamical transition-map two-model separation over `Fin 24 -> ℤ` with zero uncoupled
+    boolean flags:
+    1. Model 1 (`stabilizedStep`): bijective, charge-conserving fixed-point map keeping every
+       codeword `encode24 s` invariant with exact slot distance `0`.
+    2. Model 2 (`bareShiftStep`): bijective, charge-conserving, norm-conserving local cyclic-dipole
+       dispersion map that strictly ejects `encode24 seedUnit0` from the entire `729`-word codebook
+       (`forall s, bareShiftStep (encode24 seedUnit0) != encode24 s`) with zero inner-product overlap.
+    3. Causal metric separation: at `R = 33`, every discrete `W(Gamma_24)` word equivalent to
+       `(F_1 F_0)^33` has length `>= 66 > 6 = dtsArchHops 33 2`, proving classical 24-slot
+       recoverability neither forces bare-streaming persistence nor implies superluminal shortcuts. -/
 theorem thm_ecwt_classical_code_vs_physical_persistence_scope_boundary :
-    (modelBareDispersion.codeMinSlotDist = 6 ∧
-      modelActiveStabilized.codeMinSlotDist = 6 ∧
-      modelSuperluminalControl.codeMinSlotDist = 6 ∧
-      modelBareDispersion.singleBankRecoverable = true ∧
-      modelActiveStabilized.singleBankRecoverable = true ∧
-      modelSuperluminalControl.singleBankRecoverable = true ∧
-      modelBareDispersion.bareStreamingPersists = false ∧
-      modelActiveStabilized.bareStreamingPersists = true ∧
-      modelBareDispersion.bareStreamingPersists ≠ modelActiveStabilized.bareStreamingPersists ∧
-      modelBareDispersion.superluminalShortcut = false ∧
-      modelSuperluminalControl.superluminalShortcut = true ∧
-      modelBareDispersion.superluminalShortcut ≠ modelSuperluminalControl.superluminalShortcut) ∧
-    (normSq24 (encode24 seedUnit0) = 6 ∧
-      normSq24 (bareShiftStep (encode24 seedUnit0)) = 6 ∧
+    (Function.Bijective stabilizedStep ∧
+      (∀ w : Fin 24 → ℤ, (∑ i : Fin 24, stabilizedStep w i) = ∑ i : Fin 24, w i) ∧
+      (∀ s : Seed6, stabilizedStep (encode24 s) = encode24 s) ∧
+      (∀ s : Seed6, slotDist24 (stabilizedStep (encode24 s)) (encode24 s) = 0)) ∧
+    (Function.Bijective bareShiftStep ∧
+      (∀ w : Fin 24 → ℤ, (∑ i : Fin 24, bareShiftStep w i) = ∑ i : Fin 24, w i) ∧
+      (∀ w : Fin 24 → ℤ, normSq24 (bareShiftStep w) = normSq24 w) ∧
+      normSq24 (encode24 seedUnit0) = 6 ∧
+      (∀ s : Seed6, bareShiftStep (encode24 seedUnit0) ≠ encode24 s) ∧
       inner24 (encode24 seedUnit0) (bareShiftStep (encode24 seedUnit0)) = 0 ∧
       inner24 (encode24 seedUnit0) (bareShiftStep (encode24 seedUnit0)) <
-        normSq24 (encode24 seedUnit0)) := by
-  exact ⟨⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl, by decide, rfl, rfl, by decide⟩,
-    ⟨by decide, by decide, by decide, by decide⟩⟩
+        normSq24 (encode24 seedUnit0)) ∧
+    (Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 ∧
+      ∀ u : List (Fin 24),
+        Vibe.ScRACGEq (parabolicAxisWord cuspAxisX.1 cuspAxisX.2 33) u →
+          66 ≤ u.length ∧ Vibe.BulkHuskNavigation.dtsArchHops 33 2 < u.length) := by
+  refine ⟨⟨⟨fun _ _ h => h, fun y => ⟨y, rfl⟩⟩, fun _ => rfl, fun _ => rfl, stabilizedStep_zero_dist⟩,
+    ⟨bareShiftStep_bijective,
+      fun w => sum_shiftIdx2 w,
+      fun w => sum_shiftIdx2 (fun i => w i * w i),
+      by decide,
+      bareShiftStep_leaves_codebook,
+      by decide,
+      by decide⟩,
+    ⟨by decide, ?_⟩⟩
+  intro u hEq
+  have hLen := parabolicAxisWord_no_shortcut cuspAxisX.1 cuspAxisX.2
+    (by decide) (by decide) (by decide) 33 u hEq
+  have hArch : Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 := by decide
+  omega
 
 end ExperientialCodingAndWisdomTree
 end Vibe

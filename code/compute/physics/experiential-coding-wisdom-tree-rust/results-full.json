@@ -114,28 +114,28 @@
           "vertices_3d_plus_1": 19
         },
         {
-          "bfs_verified": false,
+          "bfs_verified": true,
           "sink_paths_2pow_d": 128,
           "stages_d": 7,
           "universal_cover_prefixes": 509,
           "vertices_3d_plus_1": 22
         },
         {
-          "bfs_verified": false,
+          "bfs_verified": true,
           "sink_paths_2pow_d": 256,
           "stages_d": 8,
           "universal_cover_prefixes": 1021,
           "vertices_3d_plus_1": 25
         },
         {
-          "bfs_verified": false,
+          "bfs_verified": true,
           "sink_paths_2pow_d": 512,
           "stages_d": 9,
           "universal_cover_prefixes": 2045,
           "vertices_3d_plus_1": 28
         },
         {
-          "bfs_verified": false,
+          "bfs_verified": true,
           "sink_paths_2pow_d": 1024,
           "stages_d": 10,
           "universal_cover_prefixes": 4093,
@@ -282,6 +282,16 @@
       "reader_b_teaching_transfer_exact": true,
       "readers": [
         {
+          "grounded_decode_map": [
+            0,
+            1,
+            2
+          ],
+          "initial_internal_labeling": [
+            0,
+            1,
+            2
+          ],
           "reader_name": "Reader A (Full Dictionary)",
           "stage1_segment_acc": 1.0,
           "stage2_shift_rule_acc": 1.0,
@@ -291,6 +301,16 @@
           "stage6_teaching_transfer_acc": 1.0
         },
         {
+          "grounded_decode_map": [
+            1,
+            2,
+            0
+          ],
+          "initial_internal_labeling": [
+            2,
+            0,
+            1
+          ],
           "reader_name": "Reader B (Untutored Shift-Rule Learner)",
           "stage1_segment_acc": 1.0,
           "stage2_shift_rule_acc": 1.0,
@@ -300,6 +320,16 @@
           "stage6_teaching_transfer_acc": 1.0
         },
         {
+          "grounded_decode_map": [
+            0,
+            1,
+            2
+          ],
+          "initial_internal_labeling": [
+            0,
+            2,
+            1
+          ],
           "reader_name": "Reader C (Permuted S3 Ungrounded)",
           "stage1_segment_acc": 1.0,
           "stage2_shift_rule_acc": 1.0,
@@ -310,9 +340,12 @@
         }
       ],
       "syntax_stages_indistinguishable_across_readers": true,
-      "ungrounded_reader_c_fails_grounding": true
+      "ungrounded_reader_c_fails_grounding": true,
+      "uniform_always_help_stage5_acc": 0.5,
+      "unseen_transfer_seed_count": 6
     },
     "three_mechanism_and_triad_secret_audit": {
+      "all_three_pairs_bijective": true,
       "baseline_all_tied": true,
       "counterfactual_matrix_is_identity": true,
       "mechanisms": [
@@ -339,11 +372,11 @@
         }
       ],
       "passed": true,
-      "single_agent_max_mutual_info_bits": 0.0,
+      "single_agent_max_mutual_info_bits": 2.1316282072803006e-14,
       "triad_full_recoveries": 729,
       "triad_mutual_info_bits": 9.509775004326936,
       "triad_secrets_tested": 729,
-      "two_agent_max_mutual_info_bits": 0.0
+      "two_agent_max_mutual_info_bits": 2.1316282072803006e-14
     },
     "unfamiliar_ending_capacity_and_wisdom_audit": {
       "capacity_sweep": [
@@ -422,8 +455,8 @@
           "beat": 1,
           "dipole_codeword_fidelity": 0.0,
           "dipole_dock0_prob": 0.0,
-          "dipole_norm_err": 2.220446049250313e-16,
-          "dipole_participation_ratio": 11.480314960629924,
+          "dipole_norm_err": 0.0,
+          "dipole_participation_ratio": 11.664000000000005,
           "spike_dock0_prob": 0.0,
           "spike_initial_fidelity": 0.0,
           "spike_norm_err": 2.220446049250313e-16,
@@ -431,10 +464,10 @@
         },
         {
           "beat": 2,
-          "dipole_codeword_fidelity": 0.1371742112482853,
-          "dipole_dock0_prob": 0.17361111111111116,
-          "dipole_norm_err": 1.1102230246251565e-15,
-          "dipole_participation_ratio": 25.319232611659555,
+          "dipole_codeword_fidelity": 0.0402472946197226,
+          "dipole_dock0_prob": 0.1736111111111111,
+          "dipole_norm_err": 8.881784197001252e-16,
+          "dipole_participation_ratio": 25.29607779318245,
           "spike_dock0_prob": 0.17361111111111124,
           "spike_initial_fidelity": 0.030140817901234577,
           "spike_norm_err": 1.4432899320127035e-15,
@@ -442,10 +475,10 @@
         },
         {
           "beat": 3,
-          "dipole_codeword_fidelity": 0.0006096631611034902,
-          "dipole_dock0_prob": 0.0017146776406035665,
-          "dipole_norm_err": 1.199040866595169e-14,
-          "dipole_participation_ratio": 72.23124565683848,
+          "dipole_codeword_fidelity": 0.0048942403766363525,
+          "dipole_dock0_prob": 0.005486968449931412,
+          "dipole_norm_err": 8.659739592076221e-15,
+          "dipole_participation_ratio": 76.87528668336505,
           "spike_dock0_prob": 0.0061728395061728366,
           "spike_initial_fidelity": 0.0013717421124828531,
           "spike_norm_err": 3.241851231905457e-14,
@@ -453,49 +486,51 @@
         },
         {
           "beat": 4,
-          "dipole_codeword_fidelity": 0.33765724245568307,
-          "dipole_dock0_prob": 0.35454848757096863,
-          "dipole_norm_err": 1.0880185641326534e-14,
-          "dipole_participation_ratio": 7.849028610301136,
+          "dipole_codeword_fidelity": 0.22695862642281203,
+          "dipole_dock0_prob": 0.2915312562514289,
+          "dipole_norm_err": 1.6209256159527285e-14,
+          "dipole_participation_ratio": 11.501678144698385,
           "spike_dock0_prob": 0.27759860736025394,
           "spike_initial_fidelity": 0.20676703642752287,
           "spike_norm_err": 5.651035195342047e-14,
-          "spike_participation_ratio": 12.62518153555767
+          "spike_participation_ratio": 12.625881567880088
         },
         {
           "beat": 5,
-          "dipole_codeword_fidelity": 1.440658511481052e-6,
-          "dipole_dock0_prob": 0.001075857682814273,
-          "dipole_norm_err": 1.609823385706477e-14,
-          "dipole_participation_ratio": 59.649635975147184,
+          "dipole_codeword_fidelity": 0.0007859600712967203,
+          "dipole_dock0_prob": 0.0016217992684042068,
+          "dipole_norm_err": 1.9872992140790302e-14,
+          "dipole_participation_ratio": 76.10521222216009,
           "spike_dock0_prob": 0.003917859796524918,
           "spike_initial_fidelity": 0.0001339591906721537,
-          "spike_norm_err": 9.992007221626409e-15,
-          "spike_participation_ratio": 17.41824034541181
+          "spike_norm_err": 4.773959005888173e-14,
+          "spike_participation_ratio": 17.422660365162887
         },
         {
           "beat": 6,
-          "dipole_codeword_fidelity": 0.2840970425809264,
-          "dipole_dock0_prob": 0.30720027362901225,
-          "dipole_norm_err": 2.2870594307278225e-14,
-          "dipole_participation_ratio": 10.441344061482127,
+          "dipole_codeword_fidelity": 0.15394537270461653,
+          "dipole_dock0_prob": 0.23649787830692873,
+          "dipole_norm_err": 7.893685705084863e-14,
+          "dipole_participation_ratio": 17.45121601209359,
           "spike_dock0_prob": 0.2349801337693324,
           "spike_initial_fidelity": 0.15107623982942867,
-          "spike_norm_err": 2.4424906541753444e-14,
-          "spike_participation_ratio": 17.575932382843046
+          "spike_norm_err": 1.4654943925052066e-14,
+          "spike_participation_ratio": 17.588658878366378
         }
       ],
       "beats_simulated": 6,
-      "final_dipole_codeword_fidelity": 0.2840970425809264,
-      "final_dipole_dock0_prob": 0.30720027362901225,
+      "final_dipole_codeword_fidelity": 0.15394537270461653,
+      "final_dipole_dock0_prob": 0.23649787830692873,
       "final_spike_dock0_prob": 0.2349801337693324,
       "initial_dipole_codeword_fidelity": 1.0000000000000004,
-      "max_unitary_norm_err": 5.651035195342047e-14,
+      "inscribed_16cell_verified": true,
+      "lattice_docks": 19208,
+      "lattice_side": 14,
+      "max_unitary_norm_err": 7.893685705084863e-14,
       "passed": true,
       "ports_per_dock": 24,
-      "ring_docks": 2048,
       "wf4_coin_orthogonality_err": 8.839535352959489e-16
     }
   },
-  "payload_sha256": "5f1bebbebacff4c110a64f7ab3aee42b7f4e99919b56ba74c9f06bba60bb63cb"
+  "payload_sha256": "9591b5a18bf0026996b8affa75d4526eac482699775d982dafabb088abb75a38"
 }

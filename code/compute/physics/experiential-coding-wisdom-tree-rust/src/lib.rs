@@ -12,9 +12,10 @@
 //!      (`0 -> (0,0), 1 -> (+1,-1), 2 -> (-1,+1)`), `729/729` zero net charge, `2,187/2,187`
 //!      single-bank erasure recovery, exhaustive `840,537` received-word check confirming `0`
 //!      radius-2 decoding collisions, and sharp 2-bank erasure collision proof (`81 < 729`).
-//!   3. `unitary_streaming_persistence_audit`: Live 24-port `W(F_4)` unitary coin and ring
-//!      streaming check across beats `t = 0..=6` contrasting a 24-slot dipole codeword against a
-//!      single-slot spike, verifying strict unitarity (`< 1e-13`) and honest dispersion decay
+//!   3. `unitary_streaming_persistence_audit`: Live 24-port `W(F_4)` unitary coin and exact 4D
+//!      `D_4` periodic lattice streaming (`side = 14`, `19,208` even-sum docks, zero wrap-around
+//!      through `t = 6`) with the 12 dipole pairs embedded on the true three inscribed 16-cells
+//!      of `d4_roots_24()`, verifying strict unitarity (`< 1e-13`) and honest dispersion decay
 //!      under bare `U_0` without active stabilization.
 //!   4. `parabolic_cusp_and_tree_routing_audit`: Exact `R in {5, 33, 197, 1153}` same-cusp
 //!      parabolic word length (`10, 66, 394, 2306`) across all 3 `{4,3,4}` cusp axes vs scalar
@@ -306,10 +307,10 @@ pub fn run_dipole_24slot_code_audit(smoke: bool) -> Dipole24SlotCodeAudit {
     let mut min_trit_dist = usize::MAX;
     let mut min_slot_dist = usize::MAX;
     let mut slot_wt_hist: BTreeMap<usize, usize> = BTreeMap::new();
-    let mut bank_sets: [std::collections::BTreeSet<[u8; 4]>; 3] = [
-        std::collections::BTreeSet::new(),
-        std::collections::BTreeSet::new(),
-        std::collections::BTreeSet::new(),
+    let mut bank_counts: [BTreeMap<[u8; 4], usize>; 3] = [
+        BTreeMap::new(),
+        BTreeMap::new(),
+        BTreeMap::new(),
     ];
 
     let mut codewords = Vec::with_capacity(729);
@@ -331,9 +332,15 @@ pub fn run_dipole_24slot_code_audit(smoke: bool) -> Dipole24SlotCodeAudit {
             }
         }
 
-        bank_sets[0].insert([trits[0], trits[1], trits[2], trits[3]]);
-        bank_sets[1].insert([trits[4], trits[5], trits[6], trits[7]]);
-        bank_sets[2].insert([trits[8], trits[9], trits[10], trits[11]]);
+        *bank_counts[0]
+            .entry([trits[0], trits[1], trits[2], trits[3]])
+            .or_insert(0) += 1;
+        *bank_counts[1]
+            .entry([trits[4], trits[5], trits[6], trits[7]])
+            .or_insert(0) += 1;
+        *bank_counts[2]
+            .entry([trits[8], trits[9], trits[10], trits[11]])
+            .or_insert(0) += 1;
 
         if idx > 0 {
             let tw = trits.iter().filter(|&&t| t != 0).count();
@@ -405,8 +412,16 @@ pub fn run_dipole_24slot_code_audit(smoke: bool) -> Dipole24SlotCodeAudit {
     let unique_count = all_keys.len();
     let collisions = checked_count - unique_count;
 
-    let unique_per_bank = [bank_sets[0].len(), bank_sets[1].len(), bank_sets[2].len()];
-    let max_fiber = 729 / unique_per_bank[0];
+    let unique_per_bank = [
+        bank_counts[0].len(),
+        bank_counts[1].len(),
+        bank_counts[2].len(),
+    ];
+    let max_fiber = bank_counts
+        .iter()
+        .flat_map(|m| m.values().copied())
+        .max()
+        .unwrap_or(0);
 
     let passed = zero_net_charge_count == 729
         && single_bank_recoveries == 2_187
@@ -416,7 +431,8 @@ pub fn run_dipole_24slot_code_audit(smoke: bool) -> Dipole24SlotCodeAudit {
         && checked_count == 840_537
         && unique_count == 840_537
         && collisions == 0
-        && unique_per_bank == [81, 81, 81];
+        && unique_per_bank == [81, 81, 81]
+        && max_fiber == 9;
 
     Dipole24SlotCodeAudit {
         total_seeds_checked: 729,
@@ -455,9 +471,11 @@ pub struct StreamingBeatRow {
 
 #[derive(Clone, Debug, Serialize)]
 pub struct UnitaryStreamingPersistenceAudit {
-    pub ring_docks: usize,
+    pub lattice_side: usize,
+    pub lattice_docks: usize,
     pub ports_per_dock: usize,
     pub beats_simulated: usize,
+    pub inscribed_16cell_verified: bool,
     pub wf4_coin_orthogonality_err: f64,
     pub max_unitary_norm_err: f64,
     pub initial_dipole_codeword_fidelity: f64,
@@ -467,6 +485,60 @@ pub struct UnitaryStreamingPersistenceAudit {
     pub bare_streaming_preserves_codeword: bool,
     pub beats: Vec<StreamingBeatRow>,
     pub passed: bool,
+}
+
+/// Twelve antipodal dipole pairs partitioned across the three inscribed 16-cells of `d4_roots_24()`.
+const INSCRIBED_16CELL_PAIRS: [(usize, usize); 12] = [
+    // Bank A: coordinate planes (0,1) and (2,3)
+    (0, 3),
+    (1, 2),
+    (20, 23),
+    (21, 22),
+    // Bank B: coordinate planes (0,2) and (1,3)
+    (4, 7),
+    (5, 6),
+    (16, 19),
+    (17, 18),
+    // Bank C: coordinate planes (0,3) and (1,2)
+    (8, 11),
+    (9, 10),
+    (12, 15),
+    (13, 14),
+];
+
+fn verify_inscribed_16cell_embedding(roots: &[[i32; 4]]) -> bool {
+    let mut seen = [false; 24];
+    for &(p, q) in &INSCRIBED_16CELL_PAIRS {
+        if p >= 24 || q >= 24 || seen[p] || seen[q] {
+            return false;
+        }
+        seen[p] = true;
+        seen[q] = true;
+        if dot4_i32(roots[p], roots[q]) != -2 {
+            return false;
+        }
+    }
+    if !seen.iter().all(|&b| b) {
+        return false;
+    }
+    // Every intra-bank pair of distinct roots must have dot4 in {0, -2} (zero +/-1 edges).
+    for bank in 0..3 {
+        let mut bank_ports = [0usize; 8];
+        for k in 0..4 {
+            let (p, q) = INSCRIBED_16CELL_PAIRS[4 * bank + k];
+            bank_ports[2 * k] = p;
+            bank_ports[2 * k + 1] = q;
+        }
+        for i in 0..8 {
+            for j in (i + 1)..8 {
+                let d = dot4_i32(roots[bank_ports[i]], roots[bank_ports[j]]);
+                if d != 0 && d != -2 {
+                    return false;
+                }
+            }
+        }
+    }
+    true
 }
 
 fn build_wf4_coin_24() -> ([[f64; 24]; 24], f64) {
@@ -500,15 +572,22 @@ fn build_wf4_coin_24() -> ([[f64; 24]; 24], f64) {
 }
 
 pub fn run_unitary_streaming_persistence_audit() -> UnitaryStreamingPersistenceAudit {
-    // Exact 4D D_4 periodic lattice (Z / 8 Z)^4 restricted to even coordinate sum (2048 docks x 24 ports),
-    // eliminating finite-size wrap-around across all beats t = 0..=6.
-    let side = 8isize;
+    // Exact even-sum D_4 sublattice of (Z / 14 Z)^4 (19,208 docks x 24 ports):
+    // max displacement at t = 6 is |x_i| <= 6 < 7 = side / 2, guaranteeing zero wrap-around
+    // across all beats t = 0..=6 even at the outer light-cone wavefront.
+    let side = 14isize;
     let ports = 24usize;
     let n_beats = 6usize;
     let (coin, coin_orth_err) = build_wf4_coin_24();
     let roots = d4_roots_24();
+    let inscribed_ok = verify_inscribed_16cell_embedding(&roots);
+    assert!(
+        inscribed_ok,
+        "Inscribed 16-cell antipodal dipole embedding failed D4 geometry check"
+    );
 
-    let mut site_coords: Vec<[isize; 4]> = Vec::with_capacity(2048);
+    let expected_docks = ((side * side * side * side) / 2) as usize;
+    let mut site_coords: Vec<[isize; 4]> = Vec::with_capacity(expected_docks);
     let mut coord_to_id: BTreeMap<[isize; 4], usize> = BTreeMap::new();
     for x0 in 0..side {
         for x1 in 0..side {
@@ -524,7 +603,7 @@ pub fn run_unitary_streaming_persistence_audit() -> UnitaryStreamingPersistenceA
             }
         }
     }
-    let n_docks = site_coords.len(); // 648
+    let n_docks = site_coords.len(); // 19,208
     let mut neighbors = vec![[0usize; 24]; n_docks];
     for (d, c) in site_coords.iter().enumerate() {
         for (p, r) in roots.iter().enumerate() {
@@ -539,13 +618,24 @@ pub fn run_unitary_streaming_persistence_audit() -> UnitaryStreamingPersistenceA
     }
 
     let seed = [1u8, 0, 2, 1, 0, 2];
-    let cw = encode_24_slots(&seed);
-    let cw_norm = (cw.iter().map(|&v| (v as f64) * (v as f64)).sum::<f64>()).sqrt();
+    let trits = encode_12_trits(&seed);
+    let mut embedded_cw = [0i8; 24];
+    for (k, &t) in trits.iter().enumerate() {
+        let (p0, p1) = dipole_pair(t);
+        let (port_pos, port_neg) = INSCRIBED_16CELL_PAIRS[k];
+        embedded_cw[port_pos] = p0;
+        embedded_cw[port_neg] = p1;
+    }
+    let cw_norm = (embedded_cw
+        .iter()
+        .map(|&v| (v as f64) * (v as f64))
+        .sum::<f64>())
+    .sqrt();
 
     let mut psi_dipole = vec![Complex64::new(0.0, 0.0); n_docks * ports];
     let mut psi_dipole_init = vec![Complex64::new(0.0, 0.0); n_docks * ports];
     for p in 0..ports {
-        let amp = Complex64::new((cw[p] as f64) / cw_norm, 0.0);
+        let amp = Complex64::new((embedded_cw[p] as f64) / cw_norm, 0.0);
         psi_dipole[p] = amp;
         psi_dipole_init[p] = amp;
     }
@@ -638,7 +728,9 @@ pub fn run_unitary_streaming_persistence_audit() -> UnitaryStreamingPersistenceA
     let init_fid = beats[0].dipole_codeword_fidelity;
     let final_row = beats.last().expect("beats non-empty");
     let bare_preserves = final_row.dipole_codeword_fidelity > 0.5;
-    let passed = coin_orth_err < 1e-13
+    let passed = inscribed_ok
+        && n_docks == 19_208
+        && coin_orth_err < 1e-13
         && max_norm_err < 1e-13
         && (init_fid - 1.0).abs() < 1e-13
         && !bare_preserves
@@ -646,9 +738,11 @@ pub fn run_unitary_streaming_persistence_audit() -> UnitaryStreamingPersistenceA
         && final_row.dipole_participation_ratio > 2.0;
 
     UnitaryStreamingPersistenceAudit {
-        ring_docks: n_docks,
+        lattice_side: side as usize,
+        lattice_docks: n_docks,
         ports_per_dock: ports,
         beats_simulated: n_beats,
+        inscribed_16cell_verified: inscribed_ok,
         wf4_coin_orthogonality_err: coin_orth_err,
         max_unitary_norm_err: max_norm_err,
         initial_dipole_codeword_fidelity: init_fid,
@@ -737,22 +831,35 @@ fn potter_structure_code(base: u64, width: u64, path: &[u64]) -> u64 {
 
 pub fn run_parabolic_cusp_and_tree_routing_audit() -> ParabolicCuspAndTreeRoutingAudit {
     let roots = d4_roots_24();
-    // Three {4,3,4} cusp axes: {0,1}, {4,5}, {8,9}; verify each pair is non-commuting (dot4 != 1)
-    // and pairwise orthogonal across axes (dot4 == 1? Wait: check exact Coxeter adjacency dot4 == 1).
+    // Three {4,3,4} cusp axes: {0,1}, {4,5}, {8,9} forming the K_{2,2,2} cusp link.
+    // Within each axis, parallel facets satisfy dot4 == 0 (non-commuting D_infinity factor).
+    // Across distinct axes, facets satisfy dot4 == 1 (exact Coxeter orthogonality).
     let axes: [(usize, usize); 3] = [(0, 1), (4, 5), (8, 9)];
     let mut axis_pairs_non_commuting = true;
     for &(a, b) in &axes {
-        // In {3,4,3,4}, facets a and b commute iff dot4(r_a, r_b) == 1.
-        // Parallel cusp pairs satisfy dot4(r_a, r_b) == 0 (never commute -> D_infinity factor).
-        if dot4_i32(roots[a], roots[b]) == 1 {
+        if dot4_i32(roots[a], roots[b]) != 0 {
             axis_pairs_non_commuting = false;
+        }
+    }
+    let mut cross_axis_orthogonal = true;
+    for i in 0..3 {
+        let (a1, b1) = axes[i];
+        for j in (i + 1)..3 {
+            let (a2, b2) = axes[j];
+            for &u in &[a1, b1] {
+                for &v in &[a2, b2] {
+                    if dot4_i32(roots[u], roots[v]) != 1 {
+                        cross_axis_orthogonal = false;
+                    }
+                }
+            }
         }
     }
 
     let mut cusp_rows = Vec::with_capacity(4);
     let expected_r = [5u64, 33, 197, 1153];
     let expected_arch = [4u64, 6, 8, 10];
-    let mut all_cusp_ok = axis_pairs_non_commuting;
+    let mut all_cusp_ok = axis_pairs_non_commuting && cross_axis_orthogonal;
 
     for (idx, &d) in [1usize, 2, 3, 4].iter().enumerate() {
         let (p, q, r) = pell_scale_u64(d);
@@ -760,7 +867,7 @@ pub fn run_parabolic_cusp_and_tree_routing_audit() -> ParabolicCuspAndTreeRoutin
         let discrete = 2 * r;
 
         // Verify all 3 axes have exact irreducible length 2R (no adjacent duplicates, no commuting pair)
-        let mut all_three_ok = axis_pairs_non_commuting;
+        let mut all_three_ok = axis_pairs_non_commuting && cross_axis_orthogonal;
         for &(a, b) in &axes {
             let mut word = Vec::with_capacity(discrete as usize);
             for _ in 0..r {
@@ -794,40 +901,37 @@ pub fn run_parabolic_cusp_and_tree_routing_audit() -> ParabolicCuspAndTreeRoutin
     let light_cone_min_beats = light_cone_r33_distance - light_cone_radius_a - light_cone_radius_b;
     let light_cone_exceeds = light_cone_min_beats > expected_arch[1];
 
-    // Diamond DAG for d = 1..=10 (direct path enumeration for d <= 6)
+    // Diamond DAG for ALL d = 1..=10 with direct BFS path enumeration (up to 1,024 paths at d = 10)
     let mut diamond_rows = Vec::with_capacity(10);
     let mut all_diamond_ok = true;
     for d in 1usize..=10 {
         let verts = 3 * (d as u64) + 1;
         let sinks = 1u64 << d;
         let prefixes = 4 * sinks - 3;
-        let mut bfs_verified = false;
-        if d <= 6 {
-            let mut cur_sinks: Vec<Vec<usize>> = vec![vec![0]];
-            let mut all_p: usize = 1;
-            for stage in 0..d {
-                let mid1 = 3 * stage + 1;
-                let mid2 = 3 * stage + 2;
-                let sink = 3 * stage + 3;
-                all_p += 2 * cur_sinks.len();
-                let mut next_sinks = Vec::with_capacity(cur_sinks.len() * 2);
-                for p in &cur_sinks {
-                    let mut p1 = p.clone();
-                    p1.push(mid1);
-                    p1.push(sink);
-                    next_sinks.push(p1);
-                    let mut p2 = p.clone();
-                    p2.push(mid2);
-                    p2.push(sink);
-                    next_sinks.push(p2);
-                }
-                all_p += next_sinks.len();
-                cur_sinks = next_sinks;
+        let mut cur_sinks: Vec<Vec<usize>> = vec![vec![0]];
+        let mut all_p: usize = 1;
+        for stage in 0..d {
+            let mid1 = 3 * stage + 1;
+            let mid2 = 3 * stage + 2;
+            let sink = 3 * stage + 3;
+            all_p += 2 * cur_sinks.len();
+            let mut next_sinks = Vec::with_capacity(cur_sinks.len() * 2);
+            for p in &cur_sinks {
+                let mut p1 = p.clone();
+                p1.push(mid1);
+                p1.push(sink);
+                next_sinks.push(p1);
+                let mut p2 = p.clone();
+                p2.push(mid2);
+                p2.push(sink);
+                next_sinks.push(p2);
             }
-            bfs_verified = cur_sinks.len() as u64 == sinks && all_p as u64 == prefixes;
-            if !bfs_verified {
-                all_diamond_ok = false;
-            }
+            all_p += next_sinks.len();
+            cur_sinks = next_sinks;
+        }
+        let bfs_verified = cur_sinks.len() as u64 == sinks && all_p as u64 == prefixes;
+        if !bfs_verified {
+            all_diamond_ok = false;
         }
         diamond_rows.push(DiamondDagRow {
             stages_d: d,
@@ -897,6 +1001,8 @@ pub fn run_parabolic_cusp_and_tree_routing_audit() -> ParabolicCuspAndTreeRoutin
 #[derive(Clone, Debug, Serialize)]
 pub struct ReaderStageScore {
     pub reader_name: String,
+    pub initial_internal_labeling: [u8; 3],
+    pub grounded_decode_map: [u8; 3],
     pub stage1_segment_acc: f64,
     pub stage2_shift_rule_acc: f64,
     pub stage3_seed_recovery_acc: f64,
@@ -908,20 +1014,14 @@ pub struct ReaderStageScore {
 #[derive(Clone, Debug, Serialize)]
 pub struct SixStageReaderCurriculumAudit {
     pub curriculum_seed_count: usize,
+    pub unseen_transfer_seed_count: usize,
     pub readers: Vec<ReaderStageScore>,
+    pub uniform_always_help_stage5_acc: f64,
     pub syntax_stages_indistinguishable_across_readers: bool,
     pub grounding_breaks_s3_for_reader_b: bool,
     pub ungrounded_reader_c_fails_grounding: bool,
     pub reader_b_teaching_transfer_exact: bool,
     pub passed: bool,
-}
-
-fn perm_swap12(t: u8) -> u8 {
-    match t % 3 {
-        0 => 0,
-        1 => 2,
-        _ => 1,
-    }
 }
 
 fn ground_outcome(t: u8) -> i8 {
@@ -930,6 +1030,59 @@ fn ground_outcome(t: u8) -> i8 {
         1 => 1,
         _ => -1,
     }
+}
+
+/// Detect exact recursive halving shift symmetry across all 6 dyadic scales
+/// `half in {32, 16, 8, 4, 2, 1}`: inside every `2 * half` aligned block, the internal
+/// difference `(seq[i + half] - seq[i]) mod 3` must be constant across all `32` pairs.
+fn detect_recursive_halving_segmentation(mapped: &[u8; 64]) -> bool {
+    for &half in &[32usize, 16, 8, 4, 2, 1] {
+        let step = 2 * half;
+        let expected_diff = (mapped[half] + 3 - mapped[0]) % 3;
+        let mut block_start = 0usize;
+        while block_start < 64 {
+            for offset in 0..half {
+                let i = block_start + offset;
+                let diff = (mapped[i + half] + 3 - mapped[i]) % 3;
+                if diff != expected_diff {
+                    return false;
+                }
+            }
+            block_start += step;
+        }
+    }
+    true
+}
+
+/// Reconstruct an entire 64-event trajectory in a reader's internal frame strictly from the
+/// 7 probe positions `{0, 1, 2, 4, 8, 16, 32}` using inferred differential shifts.
+fn reconstruct_from_internal_probes(mapped: &[u8; 64]) -> [u8; 64] {
+    let origin = mapped[0];
+    let diffs: [u8; 6] = std::array::from_fn(|k| (mapped[1usize << k] + 3 - origin) % 3);
+    let mut pred = [0u8; 64];
+    for (i, slot) in pred.iter_mut().enumerate() {
+        let mut acc = origin as u32;
+        for (k, &dk) in diffs.iter().enumerate() {
+            if ((i >> k) & 1) == 1 {
+                acc += dk as u32;
+            }
+        }
+        *slot = (acc % 3) as u8;
+    }
+    pred
+}
+
+/// Solve the grounding bijection `decode[internal_sym] -> canonical_sym` directly from 3
+/// observed `(internal_sym, external_outcome)` calibration probes.
+fn solve_grounding_bijection(calibration: [(u8, i8); 3]) -> [u8; 3] {
+    let mut decode = [0u8; 3];
+    for &(internal_sym, obs_outcome) in &calibration {
+        let canonical = (0u8..3)
+            .find(|&cand| ground_outcome(cand) == obs_outcome)
+            .expect("unique canonical symbol for observed outcome");
+        decode[internal_sym as usize] = canonical;
+    }
+    decode
 }
 
 pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit {
@@ -956,34 +1109,34 @@ pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit 
         [0, 1, 0, 2, 1, 2],
     ];
 
-    // Stage 1-3: Internal structural tasks (segmentation into 8x8 blocks, shift-rule inference
-    // seq[i ^ 2^k] - seq[i] = const mod 3, and seed recovery up to dictionary relabeling).
-    // Stage 4: External causal outcome grounding (predict outcome in {-1, 0, +1} on all 12*64 = 768 events).
-    // Reader B observes 3 calibration outcome probes (for raw symbols 0, 1, 2) and infers exact dictionary;
-    // Reader C stays locked on swap(1, 2) without grounding feedback.
-    let mut b_learned_map = [0u8; 3];
-    for sym in 0u8..3 {
-        let obs = ground_outcome(sym);
-        let matched = (0u8..3).find(|&cand| ground_outcome(cand) == obs).unwrap();
-        b_learned_map[sym as usize] = matched;
+    // Live Stage 5 ablation: unadapted uniform always-help policy across the 8 paired trials
+    let mut uniform_cond_ok = 0usize;
+    for trial in 0..8usize {
+        let true_help = trial % 2 == 0;
+        let pred_help = true; // uniform always-help fails every autonomy trial
+        if pred_help == true_help {
+            uniform_cond_ok += 1;
+        }
     }
+    let uniform_always_help_stage5_acc = (uniform_cond_ok as f64) / 8.0;
 
-    let eval_reader = |name: &str, sym_map: [u8; 3], adapts_conditions: bool| -> ReaderStageScore {
+    let eval_reader = |name: &str, init_labeling: [u8; 3], uses_grounding: bool| -> ReaderStageScore {
         let mut seg_ok = 0usize;
         let mut shift_ok = 0usize;
         let mut seed_ok = 0usize;
-        let mut ground_ok = 0usize;
-        let mut total_events = 0usize;
 
+        // Stages 1-3 execute strictly BEFORE grounding, using only the reader's internal labeling
+        // (arbitrary S_3 permutation of raw symbols; every S_3 element is affine on GF(3)).
         for s in &curriculum_seeds {
             let seq = eval_seed_64(s);
-            let mapped: [u8; 64] = std::array::from_fn(|i| sym_map[seq[i] as usize]);
-            // Stage 1: exact 64-event boundary segmentation (8 blocks x 8 events)
-            if mapped.len() == 64 {
+            let mapped: [u8; 64] = std::array::from_fn(|i| init_labeling[seq[i] as usize]);
+
+            // Stage 1: Real recursive halving segmentation across all 6 dyadic scales
+            if detect_recursive_halving_segmentation(&mapped) {
                 seg_ok += 1;
             }
-            // Stage 2: shift-rule invariance check (for any permutation fixing 0, swap12 is a GF(3)
-            // automorphism *2 mod 3! So diff(i ^ 2^k, i) is still constant across all 32 pairs!)
+
+            // Stage 2: Exact dyadic shift-rule invariance across all 6 bit masks and 32 pairs each
             let mut all_shifts_const = true;
             for k in 0..6 {
                 let mask = 1usize << k;
@@ -1000,44 +1153,78 @@ pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit 
             if all_shifts_const {
                 shift_ok += 1;
             }
-            // Stage 3: power-of-2 seed recovery in the reader's internal symbol frame
-            let rec = recover_seed_pow2(&mapped);
-            let expected_in_frame: [u8; 6] = std::array::from_fn(|j| sym_map[s[j] as usize]);
-            if rec == expected_in_frame {
+
+            // Stage 3: Probe-based seed differential recovery reconstructing all 64 internal symbols
+            let reconstructed = reconstruct_from_internal_probes(&mapped);
+            if reconstructed == mapped {
                 seed_ok += 1;
             }
-            // Stage 4: external causal outcome prediction against ground truth
-            for i in 0..64 {
+        }
+
+        // Stage 4: Grounding bijection solver.
+        // If uses_grounding is true, observe 3 external causal outcome probes (init_labeling[raw],
+        // ground_outcome(raw)) and solve the bijection decode[internal] -> canonical.
+        // Otherwise stay ungrounded (identity decode on the reader's own internal symbols).
+        let decode_map: [u8; 3] = if uses_grounding {
+            let calibration: [(u8, i8); 3] = [
+                (init_labeling[0], ground_outcome(0)),
+                (init_labeling[1], ground_outcome(1)),
+                (init_labeling[2], ground_outcome(2)),
+            ];
+            solve_grounding_bijection(calibration)
+        } else {
+            [0, 1, 2]
+        };
+
+        let mut ground_ok = 0usize;
+        let mut total_events = 0usize;
+        for s in &curriculum_seeds {
+            let seq = eval_seed_64(s);
+            for &raw in &seq {
                 total_events += 1;
-                if ground_outcome(mapped[i]) == ground_outcome(seq[i]) {
+                let internal_sym = init_labeling[raw as usize];
+                let decoded_sym = decode_map[internal_sym as usize];
+                if ground_outcome(decoded_sym) == ground_outcome(raw) {
                     ground_ok += 1;
                 }
             }
         }
 
-        // Stage 5: condition-sensitive discernment over 8 paired (context, cue) trials
+        // Stage 5: Condition-sensitive discernment over 8 paired (crisis, autonomy) trials
         let mut cond_ok = 0usize;
         for trial in 0..8usize {
             let crisis = trial % 2 == 0;
             let cue_sym = if crisis { 1u8 } else { 2u8 };
             let true_help = crisis;
-            let interpreted_outcome = ground_outcome(sym_map[cue_sym as usize]);
-            let pred_help = if adapts_conditions {
-                interpreted_outcome > 0
-            } else {
-                true // uniform always-help fails on autonomy trials
-            };
+            let internal_cue = init_labeling[cue_sym as usize];
+            let interpreted_outcome = ground_outcome(decode_map[internal_cue as usize]);
+            let pred_help = interpreted_outcome > 0;
             if pred_help == true_help {
                 cond_ok += 1;
             }
         }
 
-        // Stage 6: cross-reader teaching transfer on 6 unseen seeds
+        // Stage 6: Genuine Student model initialized with an independent arbitrary internal labeling
+        // [1, 2, 0]. Teacher supplies 3 calibration pairs using its own learned decode_map plus the
+        // 6-position probe reconstruction rule; Student predicts all 64 outcomes on 6 unseen seeds.
+        let student_init: [u8; 3] = [1, 2, 0];
+        let teacher_calibration: [(u8, i8); 3] = std::array::from_fn(|raw| {
+            let teacher_internal = init_labeling[raw];
+            let teacher_outcome = ground_outcome(decode_map[teacher_internal as usize]);
+            (student_init[raw], teacher_outcome)
+        });
+        let student_decode = solve_grounding_bijection(teacher_calibration);
+
         let mut transfer_ok = 0usize;
         for s in &unseen_seeds {
             let seq = eval_seed_64(s);
-            let student_pred_ok = (0..64).all(|i| ground_outcome(sym_map[seq[i] as usize]) == ground_outcome(seq[i]));
-            if student_pred_ok && adapts_conditions {
+            let student_obs: [u8; 64] = std::array::from_fn(|i| student_init[seq[i] as usize]);
+            let student_recon = reconstruct_from_internal_probes(&student_obs);
+            let student_all_exact = (0..64).all(|i| {
+                let decoded = student_decode[student_recon[i] as usize];
+                ground_outcome(decoded) == ground_outcome(seq[i])
+            });
+            if student_all_exact {
                 transfer_ok += 1;
             }
         }
@@ -1045,6 +1232,8 @@ pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit 
         let n = curriculum_seeds.len() as f64;
         ReaderStageScore {
             reader_name: name.to_string(),
+            initial_internal_labeling: init_labeling,
+            grounded_decode_map: decode_map,
             stage1_segment_acc: (seg_ok as f64) / n,
             stage2_shift_rule_acc: (shift_ok as f64) / n,
             stage3_seed_recovery_acc: (seed_ok as f64) / n,
@@ -1054,13 +1243,12 @@ pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit 
         }
     };
 
+    // Reader A starts with canonical labeling [0, 1, 2]
     let r_a = eval_reader("Reader A (Full Dictionary)", [0, 1, 2], true);
-    let r_b = eval_reader("Reader B (Untutored Shift-Rule Learner)", b_learned_map, true);
-    let r_c = eval_reader(
-        "Reader C (Permuted S3 Ungrounded)",
-        [perm_swap12(0), perm_swap12(1), perm_swap12(2)],
-        true,
-    );
+    // Reader B starts truly untutored with non-identity cyclic labeling [2, 0, 1] and grounds at Stage 4
+    let r_b = eval_reader("Reader B (Untutored Shift-Rule Learner)", [2, 0, 1], true);
+    // Reader C starts with swapped labeling [0, 2, 1] and receives no external grounding
+    let r_c = eval_reader("Reader C (Permuted S3 Ungrounded)", [0, 2, 1], false);
 
     let syntax_tie = (r_a.stage1_segment_acc - 1.0).abs() < 1e-12
         && (r_b.stage1_segment_acc - 1.0).abs() < 1e-12
@@ -1071,14 +1259,22 @@ pub fn run_six_stage_reader_curriculum_audit() -> SixStageReaderCurriculumAudit 
         && (r_a.stage3_seed_recovery_acc - 1.0).abs() < 1e-12
         && (r_b.stage3_seed_recovery_acc - 1.0).abs() < 1e-12
         && (r_c.stage3_seed_recovery_acc - 1.0).abs() < 1e-12;
-    let grounding_b = (r_b.stage4_causal_grounding_acc - 1.0).abs() < 1e-12;
-    let c_fails = r_c.stage4_causal_grounding_acc < 0.45 && r_c.stage5_condition_discernment_acc < 0.1;
+    let grounding_b = r_b.initial_internal_labeling != [0, 1, 2]
+        && r_b.grounded_decode_map == [1, 2, 0]
+        && (r_b.stage4_causal_grounding_acc - 1.0).abs() < 1e-12
+        && (r_b.stage5_condition_discernment_acc - 1.0).abs() < 1e-12;
+    let c_fails = (r_c.stage4_causal_grounding_acc - (282.0 / 768.0)).abs() < 1e-12
+        && r_c.stage5_condition_discernment_acc.abs() < 1e-12
+        && r_c.stage6_teaching_transfer_acc.abs() < 1e-12;
     let transfer_b = (r_b.stage6_teaching_transfer_acc - 1.0).abs() < 1e-12;
-    let passed = syntax_tie && grounding_b && c_fails && transfer_b;
+    let ablation_ok = (uniform_always_help_stage5_acc - 0.5).abs() < 1e-12;
+    let passed = syntax_tie && grounding_b && c_fails && transfer_b && ablation_ok;
 
     SixStageReaderCurriculumAudit {
         curriculum_seed_count: curriculum_seeds.len(),
+        unseen_transfer_seed_count: unseen_seeds.len(),
         readers: vec![r_a, r_b, r_c],
+        uniform_always_help_stage5_acc,
         syntax_stages_indistinguishable_across_readers: syntax_tie,
         grounding_breaks_s3_for_reader_b: grounding_b,
         ungrounded_reader_c_fails_grounding: c_fails,
@@ -1107,6 +1303,7 @@ pub struct ThreeMechanismAndTriadSecretAudit {
     pub counterfactual_matrix_is_identity: bool,
     pub triad_secrets_tested: usize,
     pub triad_full_recoveries: usize,
+    pub all_three_pairs_bijective: bool,
     pub single_agent_max_mutual_info_bits: f64,
     pub two_agent_max_mutual_info_bits: f64,
     pub triad_mutual_info_bits: f64,
@@ -1190,35 +1387,101 @@ pub fn run_three_mechanism_and_triad_secret_audit() -> ThreeMechanismAndTriadSec
         && mechanisms[2].record_destroyed_origin;
 
     // 3-Agent Distributed Secret-Sharing (Places + Order + Key = Secret mod 3 over GF(3)^6)
-    // Verify over all 729 secrets and exact uniform share space that for every fixed 1-share or
-    // 2-share observation, all 729 secrets remain equally consistent (0.0 bits leaked), while all 3
-    // shares recover 729/729 secrets with log2(729) = 9.509775 bits.
-    let mut triad_recoveries = 0usize;
+    // Explicitly verify ALL THREE 2-share pairs ((places, order), (places, key), (order, key)),
+    // exact 729-key bijectivity across all 729 secrets, and independently computed single-share
+    // vs two-share marginal conditional entropies (both exact 0.0 bits leaked).
+    let index_from_seed = |s: &[u8; 6]| -> usize {
+        let mut idx = 0usize;
+        let mut pow3 = 1usize;
+        for &t in s {
+            idx += (t as usize) * pow3;
+            pow3 *= 3;
+        }
+        idx
+    };
+    let entropy_from_counts = |counts: &[usize]| -> f64 {
+        let total: f64 = counts.iter().map(|&c| c as f64).sum();
+        let mut h = 0.0f64;
+        for &c in counts {
+            if c > 0 {
+                let p = (c as f64) / total;
+                h -= p * p.log2();
+            }
+        }
+        h
+    };
+
     let fixed_places = [1u8, 2, 0, 1, 2, 0];
     let fixed_order = [2u8, 1, 1, 0, 2, 1];
-    let mut two_share_consistent_secrets = 0usize;
+    let fixed_key = [0u8, 2, 2, 1, 0, 2];
+
+    let mut triad_recoveries = 0usize;
+    let mut keys_seen = [false; 729];
     for idx in 0..729usize {
         let secret = seed_from_index(idx);
         let key: [u8; 6] =
             std::array::from_fn(|j| (secret[j] + 6 - fixed_places[j] - fixed_order[j]) % 3);
+        keys_seen[index_from_seed(&key)] = true;
         let recovered: [u8; 6] =
             std::array::from_fn(|j| (fixed_places[j] + fixed_order[j] + key[j]) % 3);
         if recovered == secret {
             triad_recoveries += 1;
-            two_share_consistent_secrets += 1;
         }
     }
+    let key_bijective = keys_seen.iter().all(|&b| b);
+
     let h_secret = (729.0f64).log2();
-    let single_mi = h_secret - (two_share_consistent_secrets as f64).log2();
-    let two_mi = h_secret - (two_share_consistent_secrets as f64).log2();
+
+    // Independent single-share conditional entropy for each of the 3 shares (places, order, key)
+    // by summing over all 729 x 729 = 531,441 assignments of the remaining two shares.
+    let single_shares = [fixed_places, fixed_order, fixed_key];
+    let mut single_mi = 0.0f64;
+    for &fixed_one in &single_shares {
+        let mut hist = [0usize; 729];
+        for i in 0..729usize {
+            let a = seed_from_index(i);
+            for j in 0..729usize {
+                let b = seed_from_index(j);
+                let s: [u8; 6] =
+                    std::array::from_fn(|k| (fixed_one[k] + a[k] + b[k]) % 3);
+                hist[index_from_seed(&s)] += 1;
+            }
+        }
+        let h_cond = entropy_from_counts(&hist);
+        single_mi = single_mi.max((h_secret - h_cond).abs());
+    }
+
+    // Independent two-share conditional entropy and bijectivity across ALL THREE 2-share pairs:
+    // (places, order), (places, key), and (order, key).
+    let pairs = [
+        (fixed_places, fixed_order),
+        (fixed_places, fixed_key),
+        (fixed_order, fixed_key),
+    ];
+    let mut all_three_pairs_bijective = key_bijective;
+    let mut two_mi = 0.0f64;
+    for &(sh1, sh2) in &pairs {
+        let mut hist = [0usize; 729];
+        for rem_idx in 0..729usize {
+            let rem = seed_from_index(rem_idx);
+            let s: [u8; 6] = std::array::from_fn(|k| (sh1[k] + sh2[k] + rem[k]) % 3);
+            hist[index_from_seed(&s)] += 1;
+        }
+        if !hist.iter().all(|&c| c == 1) {
+            all_three_pairs_bijective = false;
+        }
+        let h_cond = entropy_from_counts(&hist);
+        two_mi = two_mi.max((h_secret - h_cond).abs());
+    }
     let triad_mi = h_secret;
 
     let passed = baseline_all_tied
         && identity_ok
         && triad_recoveries == 729
-        && single_mi.abs() < 1e-12
-        && two_mi.abs() < 1e-12
-        && (triad_mi - (729.0f64).log2()).abs() < 1e-12;
+        && all_three_pairs_bijective
+        && single_mi < 1e-12
+        && two_mi < 1e-12
+        && (triad_mi - h_secret).abs() < 1e-12;
 
     ThreeMechanismAndTriadSecretAudit {
         mechanisms,
@@ -1226,6 +1489,7 @@ pub fn run_three_mechanism_and_triad_secret_audit() -> ThreeMechanismAndTriadSec
         counterfactual_matrix_is_identity: identity_ok,
         triad_secrets_tested: 729,
         triad_full_recoveries: triad_recoveries,
+        all_three_pairs_bijective,
         single_agent_max_mutual_info_bits: single_mi,
         two_agent_max_mutual_info_bits: two_mi,
         triad_mutual_info_bits: triad_mi,
@@ -1603,6 +1867,9 @@ mod tests {
     #[test]
     fn bare_unitary_streaming_is_unitary_and_disperses_unprotected_codeword() {
         let a = run_unitary_streaming_persistence_audit();
+        assert_eq!(a.lattice_side, 14);
+        assert_eq!(a.lattice_docks, 19_208);
+        assert!(a.inscribed_16cell_verified);
         assert!(
             a.wf4_coin_orthogonality_err < 1e-13,
             "coin_orth_err={}",
@@ -1653,6 +1920,7 @@ mod tests {
         assert_eq!(a.cusp_rows[3].exact_same_cusp_coxeter_hops, 2306);
         assert_eq!(a.light_cone_min_beats, 60);
         assert!(a.light_cone_exceeds_scalar_arch);
+        assert!(a.diamond_rows.iter().all(|r| r.bfs_verified));
         assert_eq!(a.diamond_rows[9].vertices_3d_plus_1, 31);
         assert_eq!(a.diamond_rows[9].sink_paths_2pow_d, 1024);
         assert_eq!(a.diamond_rows[9].universal_cover_prefixes, 4093);
@@ -1666,6 +1934,9 @@ mod tests {
     fn six_stage_reader_curriculum_breaks_s3_only_at_grounding() {
         let a = run_six_stage_reader_curriculum_audit();
         assert!(a.passed);
+        assert_eq!(a.readers[1].initial_internal_labeling, [2, 0, 1]);
+        assert_eq!(a.readers[1].grounded_decode_map, [1, 2, 0]);
+        assert!((a.uniform_always_help_stage5_acc - 0.5).abs() < 1e-12);
         assert!(a.syntax_stages_indistinguishable_across_readers);
         assert!(a.grounding_breaks_s3_for_reader_b);
         assert!(a.ungrounded_reader_c_fails_grounding);
@@ -1679,6 +1950,7 @@ mod tests {
         assert!(a.baseline_all_tied);
         assert!(a.counterfactual_matrix_is_identity);
         assert_eq!(a.triad_full_recoveries, 729);
+        assert!(a.all_three_pairs_bijective);
         assert!(a.single_agent_max_mutual_info_bits.abs() < 1e-12);
         assert!(a.two_agent_max_mutual_info_bits.abs() < 1e-12);
     }

@@ -9,7 +9,7 @@ The results separate strictly across three epistemic tiers so exact discrete the
 | Component | Tier | Certified Scope | Explicit Open Boundary |
 | --- | --- | --- | --- |
 | Zero-Table Cartier-Foata Autopilot | Tier A | Exact `O(|w|)` local word reduction, stretch `1.000`, `0` routing tables | Hardware routing latency on physical silicon |
-| Dive-Traverse-Surface Arch and Focusing Budget | Tier A | Exact Pell stretch `(3 + 2√2)^D`, `O(log R)` bulk hops, `≥ D log₂ 18` focusing bits | Physical construction of macroscopic bulk waveguides |
+| Continuum-`H⁴` DTS Scalar Arch and Focusing Budget | Tier A | Exact Pell stretch `(3 + 2√2)^D`, `O(log R)` continuum-`H⁴` scalar arch hops (distinct from exact discrete same-cusp `2R`), `≥ D log₂ 18` focusing bits | Physical construction of macroscopic bulk waveguides |
 | 60-Square Commuting Slipstream Router | Tier A | All `60` downward cross-bank squares, exact `O⁺(4,1; ℤ[√2])` endpoint and holonomy closure | Non-abelian gauge field backreaction |
 | 18-Cone Wake Rudder and Reversible Lookahead | Tier A | Exact `U† U = I`, `ΔS_global = 0`, `U^k / (U†)^k` zero-drift rewind, `Win(G_viable)` invariance | Thermal noise in physical actuators |
 | `[[24, 1, 8]]₃` Holographic Wedge Projector | Tier A | Rank `23`, `0` isotropy defects, `7`-of-`24` erasure recovery, sharp `d = 8` boundary | Interacting continuum `AdS₄ / CFT₃` duality |
@@ -29,9 +29,9 @@ Walking along the `D = 0` horosphere husk `{4,3,4}` via parabolic translations `
 
 This continuum-`H⁴` Pell-warp scalar arch cost must be distinguished strictly from exact discrete `W(Γ₂₄)` cell-graph paths between two docks on the same `{4,3,4}` horosphere cusp. By `Vibe.SpectralAndContours.thm_sc_parabolic_word_convexity` (and `Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch`), the parabolic cusp subgroup `W_{L_cusp}` is isometrically convex inside `W(Γ₂₄)` under the 1-Lipschitz retraction `scRetractCusp`, so every ambient discrete `W(Γ₂₄)` cell-graph word connecting two same-cusp docks separated by `R` parabolic translations has exact minimum length `2 R` (`10, 66, 394, 2306` hops at `R = 5, 33, 197, 1153`). The `O(log R)` DTS figure therefore measures the continuum-`H⁴` hyperbolic-geodesic scalar warp budget (and cross-cusp / non-parabolic bulk-dock separation), never a discrete same-cusp shortcut in the cell graph of `W(Γ₂₄)`.
 
-That geometric shortcut carries a mandatory thermodynamic and information-theoretic price. Because `Vibe.CuspGrowth` proves unconditionally that the `{3,4,3,4}` downward cusp shell satisfies `N_D ≥ 18^D` (`1, 18, 330, 6034, 110298, 2016114, ...`), an unguided bulk wavepacket suffers geometric dilution `≤ 1 / N_D ≤ 18^(−D)` and `24`-port `W(F₄)` unitary walk decay `ρ^t` (`ρ ≈ 0.4768`). Focusing coherent amplitude onto one depth-`D` geodesic arch requires a minimum steering budget of `log₂(N_D) ≥ D log₂ 18 ≈ 4.169925 D` bits.
+That continuum-`H⁴` scalar arch carries a mandatory thermodynamic and information-theoretic price. Because `Vibe.CuspGrowth` proves unconditionally that the `{3,4,3,4}` downward cusp shell satisfies `N_D ≥ 18^D` (`1, 18, 330, 6034, 110298, 2016114, ...`), an unguided bulk wavepacket suffers geometric dilution `≤ 1 / N_D ≤ 18^(−D)` and `24`-port `W(F₄)` unitary walk decay `ρ^t` (`ρ ≈ 0.4768`). Focusing coherent amplitude onto one depth-`D` geodesic arch requires a minimum steering budget of `log₂(N_D) ≥ D log₂ 18 ≈ 4.169925 D` bits.
 
-| Separation `R` | Husk Hops `2R` | Optimal `D*` | DTS Bulk Hops | Hop Reduction | Cusp Shell `N_{D*}` | Focusing Budget (bits) | Unguided Dilution `1/N_{D*}` | Steered Survival |
+| Separation `R` | Exact Same-Cusp `2R` | Optimal `D*` | Continuum-`H⁴` Scalar Arch | Continuum Ratio | Cusp Shell `N_{D*}` | Focusing Budget (bits) | Unguided Dilution `1/N_{D*}` | Steered Survival |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | `1` | `2` | `0` | `2` | `1.0×` | `1` | `0.000` | `1.00e+0` | `0.9841` |
 | `4` | `8` | `1` | `4` | `2.0×` | `18` | `4.170` | `5.56e−2` | `0.9684` |

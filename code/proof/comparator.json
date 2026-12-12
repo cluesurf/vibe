@@ -6,7 +6,7 @@
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 13548,
+  "definitionCount": 13545,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -4775,15 +4775,13 @@
     "Vibe.ExperientialCodingAndWisdomTree.bankATrits": "41b002f6b78f0c93fc361bb4df1acdfa",
     "Vibe.ExperientialCodingAndWisdomTree.bankBTrits": "3f8f9b6e1e4c6f6f29b89229122fbcca",
     "Vibe.ExperientialCodingAndWisdomTree.bankCTrits": "fc10679cc70fb12ca8064ef4923b1fdb",
-    "Vibe.ExperientialCodingAndWisdomTree.bareShiftStep": "9d8f7522655c0f071b4b8445cd1a05ce",
+    "Vibe.ExperientialCodingAndWisdomTree.bareShiftStep": "6ef8ea223182e6a12d61573c8319c924",
     "Vibe.ExperientialCodingAndWisdomTree.bitOf": "59efa683ee15c0df15ff7ea9872718d6",
-    "Vibe.ExperientialCodingAndWisdomTree.CodingPhysicsModel": "c3d5280a0bd6ae7e7357f338fad8c249",
-    "Vibe.ExperientialCodingAndWisdomTree.CodingPhysicsModel.bareStreamingPersists": "929ec7d8e0f36c325347a25c855028d9",
-    "Vibe.ExperientialCodingAndWisdomTree.CodingPhysicsModel.codeMinSlotDist": "b2a79857c0ca8b872e9b75d23456c242",
-    "Vibe.ExperientialCodingAndWisdomTree.CodingPhysicsModel.singleBankRecoverable": "efeab7941e9b840d9b65789825a750f8",
-    "Vibe.ExperientialCodingAndWisdomTree.CodingPhysicsModel.superluminalShortcut": "c92cbaf8bc28f536edad795569a66031",
     "Vibe.ExperientialCodingAndWisdomTree.CoordinationMechanism": "6c6d216a0564e8b46f13d52ba1467c59",
     "Vibe.ExperientialCodingAndWisdomTree.CoordinationMechanism.casesOn": "bf1b97cd0e40244b79fbfd816b925972",
+    "Vibe.ExperientialCodingAndWisdomTree.cuspAxisX": "793b39a39a22db4490b4c28cce0e030f",
+    "Vibe.ExperientialCodingAndWisdomTree.cuspAxisY": "ad518f57f6199bdf8f88a451749f3d16",
+    "Vibe.ExperientialCodingAndWisdomTree.cuspAxisZ": "47bc8837f8feb60756fef5cfb2f63d8a",
     "Vibe.ExperientialCodingAndWisdomTree.dipolePair": "e9aa652bb3fd78846213d5c1a7495c83",
     "Vibe.ExperientialCodingAndWisdomTree.dipolePair.match_1": "33bbfb55f392db4d2ccf795219500d20",
     "Vibe.ExperientialCodingAndWisdomTree.encode12": "1746901335f279a4cb149b2d41c65ceb",
@@ -4805,13 +4803,10 @@
     "Vibe.ExperientialCodingAndWisdomTree.mechanismPredict": "d0357fea1066df47b7644115c851213e",
     "Vibe.ExperientialCodingAndWisdomTree.mechanismPredict.match_1": "c72375a74c4238868abc84d81151df8d",
     "Vibe.ExperientialCodingAndWisdomTree.mechanismSucceeds": "3af465f09b9e572e37fc3fad8dcc3bb1",
-    "Vibe.ExperientialCodingAndWisdomTree.modelActiveStabilized": "6950523b67e40d5397452ce26058b25e",
-    "Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion": "1f87e165c98ce9de3ef45a86d00b15ed",
-    "Vibe.ExperientialCodingAndWisdomTree.modelSuperluminalControl": "956b3199a1b5685f587b61c00cdea752",
     "Vibe.ExperientialCodingAndWisdomTree.normSq24": "276889de2d8ed72fc6ce9aedde7b5346",
     "Vibe.ExperientialCodingAndWisdomTree.pairWisdomScore": "f6a368bc87bceb875f82e21bd7a66d7a",
-    "Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord": "9a864d2ebcde84a17cbfa5aaf872b844",
-    "Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord._f": "8f3eaf2d094c7e55aa14e94f48806e60",
+    "Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord": "60c8e8fad4b51dabb53752afc2aa2aba",
+    "Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord._f": "8dbabf920403e27af512ed5a3e2c69e5",
     "Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord.match_1": "8edc00f3531bc627aad3b65958ee1bc6",
     "Vibe.ExperientialCodingAndWisdomTree.permS3": "d031e9d71c0f701fc839e1498949454e",
     "Vibe.ExperientialCodingAndWisdomTree.permS3.match_1": "77ae6458afd35d2a3f5851906098cf09",
@@ -4843,8 +4838,10 @@
     "Vibe.ExperientialCodingAndWisdomTree.seedBankACollision.match_1": "48f38ae4ea8e1dcaf991bb9b0cfc75cd",
     "Vibe.ExperientialCodingAndWisdomTree.seedUnit0": "28fff83123f70d2feea6e8bcae5bc25a",
     "Vibe.ExperientialCodingAndWisdomTree.seedZero": "b04714006943a0eccc9bdd658cb4e3ab",
+    "Vibe.ExperientialCodingAndWisdomTree.shiftIdx2": "3237ba81b2379d7a2a55c56da5bc698d",
     "Vibe.ExperientialCodingAndWisdomTree.singleCueCorrectCount": "879f094746365d2217f2042f774d4725",
     "Vibe.ExperientialCodingAndWisdomTree.slotDist24": "dac3e8a59029c0fa900f76fe52a4b655",
+    "Vibe.ExperientialCodingAndWisdomTree.stabilizedStep": "92364c36940798316e4fa0163a0ff990",
     "Vibe.ExperientialCodingAndWisdomTree.SupportCase": "0e58e926091dd87aecd179c8563ca8e9",
     "Vibe.ExperientialCodingAndWisdomTree.SupportCase.casesOn": "ed99e6d073646408a45137497cdde6e7",
     "Vibe.ExperientialCodingAndWisdomTree.ternaryUncompute": "e7d1ac8a0cab6ee5904534883cbce710",
@@ -21152,13 +21149,13 @@
     {
       "name": "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_classical_code_vs_physical_persistence_scope_boundary",
       "module": "Vibe.ExperientialCodingAndWisdomTree",
-      "signature": "(Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.codeMinSlotDist = 6 ∧ Vibe.ExperientialCodingAndWisdomTree.modelActiveStabilized.codeMinSlotDist = 6 ∧ Vibe.ExperientialCodingAndWisdomTree.modelSuperluminalControl.codeMinSlotDist = 6 ∧ Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.singleBankRecoverable = true ∧ Vibe.ExperientialCodingAndWisdomTree.modelActiveStabilized.singleBankRecoverable = true ∧ Vibe.ExperientialCodingAndWisdomTree.modelSuperluminalControl.singleBankRecoverable = true ∧ Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.bareStreamingPersists = false ∧ Vibe.ExperientialCodingAndWisdomTree.modelActiveStabilized.bareStreamingPersists = true ∧ Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.bareStreamingPersists ≠ Vibe.ExperientialCodingAndWisdomTree.modelActiveStabilized.bareStreamingPersists ∧ Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.superluminalShortcut = false ∧ Vibe.ExperientialCodingAndWisdomTree.modelSuperluminalControl.superluminalShortcut = true ∧ Vibe.ExperientialCodingAndWisdomTree.modelBareDispersion.superluminalShortcut ≠ Vibe.ExperientialCodingAndWisdomTree.modelSuperluminalControl.superluminalShortcut) ∧ Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) = 6 ∧ Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) = 6 ∧ Vibe.ExperientialCodingAndWisdomTree.inner24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) = 0 ∧ Vibe.ExperientialCodingAndWisdomTree.inner24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) < Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)",
+      "signature": "(Function.Bijective Vibe.ExperientialCodingAndWisdomTree.stabilizedStep ∧ (∀ (w : Fin 24 → ℤ), ∑ i, Vibe.ExperientialCodingAndWisdomTree.stabilizedStep w i = ∑ i, w i) ∧ (∀ (s : Vibe.ExperientialCodingAndWisdomTree.Seed6), Vibe.ExperientialCodingAndWisdomTree.stabilizedStep (Vibe.ExperientialCodingAndWisdomTree.encode24 s) = Vibe.ExperientialCodingAndWisdomTree.encode24 s) ∧ ∀ (s : Vibe.ExperientialCodingAndWisdomTree.Seed6), Vibe.ExperientialCodingAndWisdomTree.slotDist24 (Vibe.ExperientialCodingAndWisdomTree.stabilizedStep (Vibe.ExperientialCodingAndWisdomTree.encode24 s)) (Vibe.ExperientialCodingAndWisdomTree.encode24 s) = 0) ∧ (Function.Bijective Vibe.ExperientialCodingAndWisdomTree.bareShiftStep ∧ (∀ (w : Fin 24 → ℤ), ∑ i, Vibe.ExperientialCodingAndWisdomTree.bareShiftStep w i = ∑ i, w i) ∧ (∀ (w : Fin 24 → ℤ), Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep w) = Vibe.ExperientialCodingAndWisdomTree.normSq24 w) ∧ Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) = 6 ∧ (∀ (s : Vibe.ExperientialCodingAndWisdomTree.Seed6), Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) ≠ Vibe.ExperientialCodingAndWisdomTree.encode24 s) ∧ Vibe.ExperientialCodingAndWisdomTree.inner24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) = 0 ∧ Vibe.ExperientialCodingAndWisdomTree.inner24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0) (Vibe.ExperientialCodingAndWisdomTree.bareShiftStep (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) < Vibe.ExperientialCodingAndWisdomTree.normSq24 (Vibe.ExperientialCodingAndWisdomTree.encode24 Vibe.ExperientialCodingAndWisdomTree.seedUnit0)) ∧ Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 ∧ ∀ (u : List (Fin 24)), Vibe.ScRACGEq (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.2 33) u → 66 ≤ u.length ∧ Vibe.BulkHuskNavigation.dtsArchHops 33 2 < u.length",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "f7d9529e7f0ae1261e3e6097679b36fab5541ea9a14be5bad843d90c7f1d6315"
+      "defBodyHash": "2dc5f3b2cd7d93bcff8d94bf7da028847ad3b7bdd2b10d6434287f63570b5993"
     },
     {
       "name": "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_label_permutation_equivariance_and_grounding_necessity",
@@ -21174,13 +21171,13 @@
     {
       "name": "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_parabolic_cusp_no_shortcut_vs_scalar_arch",
       "module": "Vibe.ExperientialCodingAndWisdomTree",
-      "signature": "(Vibe.BulkHuskNavigation.dtsArchHops 5 1 = 4 ∧ Vibe.BulkHuskNavigation.huskWalkHops 5 = 10 ∧ Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 ∧ Vibe.BulkHuskNavigation.huskWalkHops 33 = 66 ∧ Vibe.BulkHuskNavigation.dtsArchHops 197 3 = 8 ∧ Vibe.BulkHuskNavigation.huskWalkHops 197 = 394 ∧ Vibe.BulkHuskNavigation.dtsArchHops 1153 4 = 10 ∧ Vibe.BulkHuskNavigation.huskWalkHops 1153 = 2306) ∧ (∀ (R : ℕ) (u : List (Fin 24)), Vibe.ScRACGEq (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord R) u → 2 * R ≤ u.length ∧ ∃ u', u'.all Vibe.isLayerFacet = true ∧ Vibe.ScRACGEqCusp (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord R) u' ∧ u'.length ≤ u.length) ∧ (∀ (dAB dAx dxy dyB rA rB : ℕ), dAB ≤ dAx + dxy + dyB → dAx ≤ rA → dyB ≤ rB → dAB - rA - rB ≤ dxy) ∧ (66 - 3 - 3 = 60 ∧ 6 < 66 - 3 - 3) ∧ Vibe.HyperbolicTreeOfKnowledge.structureCode 9 4 [3, 2, 1] = 2358 ∧ Vibe.HyperbolicTreeOfKnowledge.structureCode 9 4 [3, 2] = 2349 ∧ Vibe.HyperbolicTreeOfKnowledge.subtreeUpper 9 4 [3, 2] = 2430 ∧ (Vibe.HyperbolicTreeOfKnowledge.diamondVertices 4).card = 13",
+      "signature": "(Vibe.BulkHuskNavigation.dtsArchHops 5 1 = 4 ∧ Vibe.BulkHuskNavigation.huskWalkHops 5 = 10 ∧ Vibe.BulkHuskNavigation.dtsArchHops 33 2 = 6 ∧ Vibe.BulkHuskNavigation.huskWalkHops 33 = 66 ∧ Vibe.BulkHuskNavigation.dtsArchHops 197 3 = 8 ∧ Vibe.BulkHuskNavigation.huskWalkHops 197 = 394 ∧ Vibe.BulkHuskNavigation.dtsArchHops 1153 4 = 10 ∧ Vibe.BulkHuskNavigation.huskWalkHops 1153 = 2306) ∧ ((∀ (R : ℕ) (u : List (Fin 24)), Vibe.ScRACGEq (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.2 R) u → 2 * R ≤ u.length ∧ ∃ u', u'.all Vibe.isLayerFacet = true ∧ Vibe.ScRACGEqCusp (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisX.2 R) u' ∧ u'.length ≤ u.length) ∧ (∀ (R : ℕ) (u : List (Fin 24)), Vibe.ScRACGEq (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisY.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisY.2 R) u → 2 * R ≤ u.length ∧ ∃ u', u'.all Vibe.isLayerFacet = true ∧ Vibe.ScRACGEqCusp (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisY.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisY.2 R) u' ∧ u'.length ≤ u.length) ∧ ∀ (R : ℕ) (u : List (Fin 24)), Vibe.ScRACGEq (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisZ.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisZ.2 R) u → 2 * R ≤ u.length ∧ ∃ u', u'.all Vibe.isLayerFacet = true ∧ Vibe.ScRACGEqCusp (Vibe.ExperientialCodingAndWisdomTree.parabolicAxisWord Vibe.ExperientialCodingAndWisdomTree.cuspAxisZ.1 Vibe.ExperientialCodingAndWisdomTree.cuspAxisZ.2 R) u' ∧ u'.length ≤ u.length) ∧ (∀ (dAB dAx dxy dyB rA rB : ℕ), dAB ≤ dAx + dxy + dyB → dAx ≤ rA → dyB ≤ rB → dAB - rA - rB ≤ dxy) ∧ (66 - 3 - 3 = 60 ∧ 6 < 66 - 3 - 3) ∧ Vibe.HyperbolicTreeOfKnowledge.structureCode 9 4 [3, 2, 1] = 2358 ∧ Vibe.HyperbolicTreeOfKnowledge.structureCode 9 4 [3, 2] = 2349 ∧ Vibe.HyperbolicTreeOfKnowledge.subtreeUpper 9 4 [3, 2] = 2430 ∧ (Vibe.HyperbolicTreeOfKnowledge.diamondVertices 4).card = 13",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "270e5b2627095c6bb002f06afb4504b3b5bbfa1b1634a1a38035e5fd799a1afe"
+      "defBodyHash": "1bc638909da1548581147a5e8e1f03229586d0a68749b923f9a822d7105fdb31"
     },
     {
       "name": "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_reversible_ternary_write_uncompute_and_provenance_separation",
