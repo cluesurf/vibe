@@ -3218,6 +3218,17 @@ dependencies = [
 ]
 
 [[package]]
+name = "reversible-self-veiling-agency-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "rustfft"
 version = "6.4.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"

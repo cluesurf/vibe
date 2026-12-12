@@ -234,6 +234,7 @@ members = [
   "code/compute/physics/yukawa-hierarchy-rust",
   "code/compute/physics/cusp-surface-resolvent-rust",
   "code/compute/physics/d4-ym-measure-provenance-rust",
+  "code/compute/physics/reversible-self-veiling-agency-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
