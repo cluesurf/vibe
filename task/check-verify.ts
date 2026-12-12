@@ -391,6 +391,7 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'base', relPath: 'test/verify/cusp-surface-resolvent.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/d4-ym-measure-provenance.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/hurwitz-prime-orbit-blocking.ts', strictStandalone: true },
+  { group: 'agency', relPath: 'test/verify/reversible-self-veiling-agency.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

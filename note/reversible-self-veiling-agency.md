@@ -60,17 +60,38 @@ Under the higher-order fitness objective `F(m, h) = E[U] + λ · E[H]` on the `7
 - At `λ = 0`, pure-outcome dominance holds and `(6, 6)` is globally optimal.
 - For `λ > 0`, the landscape develops strict non-monotonic ridges where a single-step lineage starting from `(6, 6)` or `(0, 0)` can stall at a **local fitness peak** strictly below the global optimum `(m*, h*)`. Reaching the global peak from a trapped basin requires a coordinated multi-parameter jump in `(m, h)`, illustrating the formal gap between myopic local adaptation and higher-order partition selection.
 
-## 3. Interactive Verification Lab and Chart 24 Reference Benchmarks
+## 3. Verified Exhaustive Rust Benchmark (`100,352` Crossings)
 
-The offline browser workbench [`view/reversible-self-veiling-lab.html`](../view/reversible-self-veiling-lab.html) implements all four mechanisms with zero external dependencies and zero pseudo-random number generators:
+The deterministic Rust verifier crate (`code/compute/physics/reversible-self-veiling-agency-rust`, zero PRNG, zero `unsafe`) audits all four mechanisms exhaustively across `32` payoff regimes, `64` deterministic 6-leg binary tide worlds, and all `49` `(m, h)` veil pairs (`100,352` crossings in full mode, `25,088` across `8` regimes in smoke mode):
+
+- **24-port `D₄` swap involution (`d4_swap_audit`):** Across all `25` active/basket partitions (`k = 0..24` over both `i64` and exact cyclotomic `ℤ[ζ₉]` registers, all `24` `D₄` roots of squared norm `2`), `S_veil² = I`, `erased_bits = 0`, `max_delta_norm_sq = 0`, `max_delta_sum = 0`, exact 4D `D₄` momentum conservation, and lossless reunion after local active-only evolution hold identically.
+- **Competence-mystery crossing sweep (`crossing_sweep`):** Averaged across all `32 × 64 = 2,048` regime-world pairs per `(m, h)` point:
+  - Full foresight `(6, 6)` achieves expected utility `5.04` with pre-decision entropy `H = 0.0` bits.
+  - Zero-cost last-moment timing `(5, 6)` matches full foresight exactly (`5.04`, utility gap `0.0`) while restoring `H = 1.0` bit of pre-decision entropy, and all-leg last-moment disclosure (`last_moment_all_legs`) achieves `5.04` (`0.0` gap) with `H = 6.0` bits across all 6 legs.
+  - Deep veil `(1, 3)` trades expected utility down to `3.04` (`4` post-decision unresolved legs) while raising pre-decision entropy to `H = 4.0` bits.
+- **Causal interventional separation (`causal_test` at `(m, h) = (2, 4)`, `64` worlds, `384` decisions):** At baseline `c = 0`, Live Steering and Sealed Playback match on `100%` of baseline actions (`1.0000`) with identical pre-decision conditional entropy (`3.0` bits, difference `0.0`). Under value perturbations `c = +1` (bold) and `c = -1` (cautious), Live Steering flips `96 / 384` (`0.2500`) and `128 / 384` (`0.3333`) decisions for a mean live interventional flex of `0.2917` (`7/24`), whereas Sealed Playback flips `0 / 384` in both directions (`0.0000` flex).
+- **Evolutionary `7 × 7` fitness landscape (`evolution_sweep`):** At pure outcome (`λ = 0.00`, `cost = 0.00`, `mismatch = 0.00`), full foresight `(6, 6)` uniquely maximizes fitness at `5.04` with `0` local peak traps. Under the discovery-and-cost regime (`λ = 0.65`, `cost = 0.06`, `mismatch = 1.80`), the global optimum moves to the interior self-veiled point `(2, 2)` at fitness `4.69` (beating full foresight `(6, 6)` at `2.88`), while `3` strict Manhattan-distance-`1` local peak traps arise at `(3, 3)` (`F = 4.24`, jump gain `+0.45`), `(4, 4)` (`F = 3.67`, jump gain `+1.02`), and `(5, 5)` (`F = 2.98`, jump gain `+1.71`), each strictly fitter than all four orthogonal neighbors yet requiring a coordinated multi-parameter jump to reach `(2, 2)`.
+
+| Rust Benchmark Metric (`results-full.json`) | Point / Regime | Expected Utility / Fitness | Pre-Decision `H` (Bits) | Causal Flex / Traps |
+| --- | --- | ---: | ---: | --- |
+| Full Foresight | `(6, 6)` across `32 × 64` | `5.04` | `0.0` | `0` unresolved legs |
+| Last-Moment Timing | `(5, 6)` (`1` leg) / all `6` legs | `5.04` (`0.0` loss) | `1.0` / `6.0` | `0` unresolved legs |
+| Deep Veil | `(1, 3)` across `32 × 64` | `3.04` | `4.0` | `4` unresolved legs |
+| Causal Test (Live vs Sealed) | `(2, 4)`, `384` decisions | `1.0000` baseline match | `3.0` vs `3.0` (`Δ = 0.0`) | `0.2917` live vs `0.0000` sealed |
+| Evolutionary Pure Outcome | `λ = 0.00, cost = 0.00` | `5.04` at `(6, 6)` | `0.0` | `0` local peak traps |
+| Evolutionary Discovery + Cost | `λ = 0.65, cost = 0.06, w = 1.80` | `4.69` at `(2, 2)` vs `2.88` full | `3.0` | `3` traps: `(3, 3)`, `(4, 4)`, `(5, 5)` |
+
+## 4. Interactive Verification Lab (Single-Regime Chart 24 Model)
+
+The offline browser workbench [`view/reversible-self-veiling-lab.html`](../view/reversible-self-veiling-lab.html) implements a separate single-regime 3-action interactive model (Chart `24`, `364` decision forks, `c₀ = 0.4`, suffix memory order, `49 × 64 = 3,136` crossings, and linear fitness `F(m, h) = E[U] + λ · E[H]`) with zero external dependencies and zero pseudo-random number generators so all four mechanisms can be manipulated directly in the browser. Its numerical scores differ from the 32-regime binary crossing ensemble in Section 3 because it uses a single 3-action payoff tree rather than averaging across 32 binary tide regimes, while exhibiting the exact same qualitative laws:
 
 1. **24-Port `D₄` Swap Register:** Visualizes the `12` antipodal port pairs, applies `S_veil` and reunion `S_veil² = I` live, and checks `Δ‖ψ‖² = 0` and exact register identity.
 2. **Causal Interventional Test:** Compares Live Steering against Sealed Playback across all `64` deterministic worlds under `c₀ → c'` value perturbations.
-3. **Competence-Mystery Frontier and `7 × 7` Evolutionary Grid:** Sweeps all `49 × 64 = 3,136` crossings live, highlighting Full Access `(6, 6)`, Zero-Cost Last-Moment `(5, 6)`, Deep Veil `(0, 1)`, and single-step evolutionary lineages vs global peaks as `λ` varies.
+3. **Competence-Mystery Frontier and `7 × 7` Evolutionary Grid:** Sweeps all `49 × 64 = 3,136` Chart `24` crossings live, highlighting Full Access `(6, 6)`, Zero-Cost Last-Moment `(5, 6)`, Deep Veil `(0, 1)`, and single-step evolutionary lineages vs global peaks as `λ` varies.
 
-Exact 64-world averages on reference Chart `24` (`c₀ = 0.4`, suffix memory order, exact integer-scaled `D₄` swap register):
+Exact 64-world averages on the browser playground's single-regime Chart `24` model (`c₀ = 0.4`, suffix memory order, exact integer-scaled `D₄` swap register):
 
-| Configuration | Controller | `E[U]` (Score) | Loss vs Full | `E[H]` (Bits) | Causal Flex (`flex / 6`) | `Δ‖ψ‖²` |
+| Configuration (Chart 24 Playground) | Controller | `E[U]` (Score) | Loss vs Full | `E[H]` (Bits) | Causal Flex (`flex / 6`) | `Δ‖ψ‖²` |
 | --- | --- | ---: | ---: | ---: | ---: | ---: |
 | Full Access `(6, 6)` | Live Steering | `+3.319` | `0.000` | `0.000` | `2.672` | `0.00e+0` |
 | Zero-Cost Last-Moment `(5, 6)` | Live Steering | `+3.319` | `0.000` | `0.375` | `2.672` | `0.00e+0` |
@@ -78,9 +99,9 @@ Exact 64-world averages on reference Chart `24` (`c₀ = 0.4`, suffix memory ord
 | Default Veil `(1, 2)` | Sealed Playback | `+2.231` | `1.088` | `3.188` | `0.000` | `0.00e+0` |
 | Deep Veil `(0, 1)` | Live Steering | `+1.559` | `1.760` | `3.125` | `3.844` | `0.00e+0` |
 
-At `λ = 0.00`, `(6, 6)` achieves maximum fitness `F = 3.319`. At `λ = 1.20`, the global fitness optimum moves to `(0, 3)` (`F = 7.909`), while a single-step evolutionary lineage initialized at `(6, 6)` stalls at the local peak `(0, 6)` with a `2.059` fitness gap below the global optimum.
+On the Chart `24` playground, at `λ = 0.00`, `(6, 6)` achieves maximum fitness `F = 3.319`. At `λ = 1.20`, the global fitness optimum moves to `(0, 3)` (`F = 7.909`), while a single-step evolutionary lineage initialized at `(6, 6)` stalls at the local peak `(0, 6)` with a `2.059` fitness gap below the global optimum.
 
-## 4. Scope and Open Boundaries
+## 5. Scope and Open Boundaries
 
 Architecture VI is strictly a formal and computational model of **functional two-level agency** inside deterministic reversible dynamics. Three foundational boundaries remain candidly open:
 

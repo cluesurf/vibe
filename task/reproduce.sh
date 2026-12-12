@@ -255,6 +255,7 @@ DEFAULT_RUST_CRATES=(
   "cusp-surface-resolvent-rust"
   "d4-ym-measure-provenance-rust"
   "hurwitz-prime-orbit-blocking-rust"
+  "reversible-self-veiling-agency-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )

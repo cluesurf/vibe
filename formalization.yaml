@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    338 active Lean 4.35.0 DAG modules (1,870 audited headline theorems across 309 manifest
+    339 active Lean 4.35.0 DAG modules (1,875 audited headline theorems across 310 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -288,6 +288,28 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact mask-selected 24-port D_4 swap involution (S_veil^2 = I) conserving signed charge,
+        squared ell^2 norm, and 4D D_4 momentum with lossless reunion after an active-only epoch.
+      declaration: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion"
+      file: "code/proof/Vibe/ReversibleSelfVeilingAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact causal interventional separation between live local steering and sealed pre-recorded
+        playback sharing identical baseline actions and identical pre-decision uncertainty.
+      declaration: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed"
+      file: "code/proof/Vibe/ReversibleSelfVeilingAgency.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -313,6 +335,7 @@ alignment:
     - "Vibe.CuspSurfaceResolventAndLorentzCone"
     - "Vibe.D4YangMillsMeasureToGapProvenance"
     - "Vibe.HurwitzPrimeOrbitDecomposition"
+    - "Vibe.ReversibleSelfVeilingAgency"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -405,4 +428,24 @@ alignment:
     - source: "Hurwitz Unit Difference-Norm Census and Bezout Free 2T-Orbit Action"
       lean: "Vibe.HurwitzPrimeOrbitDecomposition.thm_hpod_hurwitz_unit_difference_norms_and_free_action"
       module: "Vibe.HurwitzPrimeOrbitDecomposition"
+      status: "proved"
+    - source: "24-Port D_4 Reversible Swap Involution and Lossless Reunion"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_d4_swap_involution_and_lossless_reunion"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Causal Interventional Separation Between Live Steering and Sealed Playback"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_causal_interventional_separation_live_vs_sealed"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Universal Pure-Outcome Dominance and Zero-Cost Last-Moment Timing"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_pure_outcome_dominance_and_zero_cost_timing"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Evolutionary Local Optimum Traps and Coordinated Two-Parameter Jump"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_evolutionary_local_optimum_trap_and_coordinated_jump"
+      module: "Vibe.ReversibleSelfVeilingAgency"
+      status: "proved"
+    - source: "Non-Leaking Two-Level Commitment and Postulate Independence Scope Boundary"
+      lean: "Vibe.ReversibleSelfVeilingAgency.thm_rsva_functional_two_level_agency_and_scope_boundary"
+      module: "Vibe.ReversibleSelfVeilingAgency"
       status: "proved"

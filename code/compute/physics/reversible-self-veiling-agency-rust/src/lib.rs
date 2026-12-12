@@ -342,32 +342,33 @@ pub fn run_d4_swap_audit() -> D4SwapAuditResult {
 
 #[derive(Clone, Copy, Debug)]
 struct TideRegime {
-    fav_cross_reward: f64,
-    rough_cross_penalty: f64,
-    harbor_safe_payoff: f64,
+    /// Payoffs in exact integer centi-units (`100` = `1.00`) to avoid floating-point summation drift.
+    fav_cross_centi: i64,
+    rough_cross_centi: i64,
+    harbor_safe_centi: i64,
 }
 
 fn build_regimes(smoke: bool) -> Vec<TideRegime> {
-    let fav_grid: &[f64] = if smoke {
-        &[1.10, 1.70]
+    let fav_grid: &[i64] = if smoke {
+        &[110, 170]
     } else {
-        &[1.10, 1.30, 1.50, 1.70]
+        &[110, 130, 150, 170]
     };
-    let rough_grid: &[f64] = if smoke {
-        &[-0.30, -0.90]
+    let rough_grid: &[i64] = if smoke {
+        &[-30, -90]
     } else {
-        &[-0.30, -0.50, -0.70, -0.90]
+        &[-30, -50, -70, -90]
     };
-    let safe_grid: &[f64] = &[0.20, 0.36];
+    let safe_grid: &[i64] = &[20, 36];
 
     let mut out = Vec::with_capacity(fav_grid.len() * rough_grid.len() * safe_grid.len());
-    for &fav_cross_reward in fav_grid {
-        for &rough_cross_penalty in rough_grid {
-            for &harbor_safe_payoff in safe_grid {
+    for &fav_cross_centi in fav_grid {
+        for &rough_cross_centi in rough_grid {
+            for &harbor_safe_centi in safe_grid {
                 out.push(TideRegime {
-                    fav_cross_reward,
-                    rough_cross_penalty,
-                    harbor_safe_payoff,
+                    fav_cross_centi,
+                    rough_cross_centi,
+                    harbor_safe_centi,
                 });
             }
         }
@@ -381,15 +382,15 @@ fn world_tide(world: usize, leg: usize) -> bool {
 }
 
 #[inline]
-fn leg_payoff(regime: TideRegime, tide: bool, cross: bool) -> f64 {
+fn leg_payoff_centi(regime: TideRegime, tide: bool, cross: bool) -> i64 {
     if cross {
         if tide {
-            regime.fav_cross_reward
+            regime.fav_cross_centi
         } else {
-            regime.rough_cross_penalty
+            regime.rough_cross_centi
         }
     } else {
-        regime.harbor_safe_payoff
+        regime.harbor_safe_centi
     }
 }
 
@@ -433,18 +434,18 @@ fn veiled_leg_action(world: usize, leg: usize, m: usize, h: usize, pref_c: i32) 
     }
 }
 
-/// Evaluates the exact 6-leg action trajectory bitmask (`6` bits) and total utility for one crossing.
-fn run_crossing(regime: TideRegime, world: usize, m: usize, h: usize, pref_c: i32) -> (u8, f64) {
+/// Evaluates the exact 6-leg action trajectory bitmask (`6` bits) and total centi-utility for one crossing.
+fn run_crossing(regime: TideRegime, world: usize, m: usize, h: usize, pref_c: i32) -> (u8, i64) {
     let mut traj = 0u8;
-    let mut utility = 0.0f64;
+    let mut utility_centi = 0i64;
     for leg in 0..NUM_LEGS {
         let action = veiled_leg_action(world, leg, m, h, pref_c);
         if action {
             traj |= 1u8 << leg;
         }
-        utility += leg_payoff(regime, world_tide(world, leg), action);
+        utility_centi += leg_payoff_centi(regime, world_tide(world, leg), action);
     }
-    (traj, utility)
+    (traj, utility_centi)
 }
 
 /// Exact conditional Shannon entropy `H(A_{0..5} | M_local)` in bits over the uniform 64-world
@@ -518,21 +519,22 @@ pub fn run_crossing_sweep(smoke: bool) -> CrossingSweepResult {
 
     for m in 0..GRID_DIM {
         for h in 0..GRID_DIM {
-            let mut utility_sum = 0.0f64;
+            let mut utility_centi_sum = 0i64;
             let mut entropy_sum = 0.0f64;
 
             for &regime in &regimes {
                 let mut trajectories = [0u8; NUM_WORLDS];
                 for world in 0..NUM_WORLDS {
-                    let (traj, u) = run_crossing(regime, world, m, h, 0);
+                    let (traj, u_centi) = run_crossing(regime, world, m, h, 0);
                     trajectories[world] = traj;
-                    utility_sum += u;
+                    utility_centi_sum += u_centi;
                     total_crossings += 1;
                 }
                 entropy_sum += exact_conditional_entropy_bits(&trajectories, m);
             }
 
-            let expected_utility = utility_sum / ((regimes_count * NUM_WORLDS) as f64);
+            let expected_utility =
+                (utility_centi_sum as f64) / ((regimes_count * NUM_WORLDS * 100) as f64);
             let entropy_bits = entropy_sum / (regimes_count as f64);
             let post_decision_unresolved_legs = if m >= NUM_LEGS {
                 0
@@ -594,7 +596,7 @@ pub fn run_crossing_sweep(smoke: bool) -> CrossingSweepResult {
     let deep_veil = find_point(1, 3);
 
     // Explicit all-leg last-moment disclosure: every leg t is withheld until decision instant t
-    let mut lm_all_utility_sum = 0.0f64;
+    let mut lm_all_utility_centi_sum = 0i64;
     let mut lm_all_trajectories = [0u8; NUM_WORLDS];
     for &regime in &regimes {
         for world in 0..NUM_WORLDS {
@@ -604,12 +606,13 @@ pub fn run_crossing_sweep(smoke: bool) -> CrossingSweepResult {
                 if tide {
                     traj |= 1u8 << leg;
                 }
-                lm_all_utility_sum += leg_payoff(regime, tide, tide);
+                lm_all_utility_centi_sum += leg_payoff_centi(regime, tide, tide);
             }
             lm_all_trajectories[world] = traj;
         }
     }
-    let lm_all_expected_utility = lm_all_utility_sum / ((regimes_count * NUM_WORLDS) as f64);
+    let lm_all_expected_utility =
+        (lm_all_utility_centi_sum as f64) / ((regimes_count * NUM_WORLDS * 100) as f64);
     let lm_all_entropy_bits = exact_conditional_entropy_bits(&lm_all_trajectories, 0);
     let last_moment_all_legs = TimingStrategySummary {
         name: "last_moment_all_legs".to_string(),
@@ -620,7 +623,7 @@ pub fn run_crossing_sweep(smoke: bool) -> CrossingSweepResult {
 
     let full_has_zero_entropy = full_foresight.entropy_bits == 0.0;
     let last_moment_matches_full_utility_exact =
-        (last_moment.expected_utility - full_foresight.expected_utility).abs() < 1e-12
+        last_moment.expected_utility == full_foresight.expected_utility
             && last_moment.entropy_bits > 0.0;
     let deep_veil_higher_entropy_lower_utility =
         deep_veil.entropy_bits > last_moment.entropy_bits
@@ -839,7 +842,9 @@ fn evaluate_evolution_regime(
     let mut best_fit = f64::NEG_INFINITY;
     for m in 0..GRID_DIM {
         for h in 0..GRID_DIM {
-            if surface[m][h] > best_fit + 1e-12 {
+            if surface[m][h] > best_fit + 1e-12
+                || ((surface[m][h] - best_fit).abs() <= 1e-12 && m + h > best_m + best_h)
+            {
                 best_fit = surface[m][h];
                 best_m = m;
                 best_h = h;
@@ -1045,12 +1050,12 @@ mod tests {
         assert_eq!(full.regimes_count, 32);
         assert_eq!(full.total_crossings, 100_352);
         assert_eq!(full.full_foresight.entropy_bits, 0.0);
-        assert!((full.last_moment.expected_utility - full.full_foresight.expected_utility).abs() < 1e-12);
+        assert_eq!(full.last_moment.expected_utility, full.full_foresight.expected_utility);
         assert!(full.last_moment.entropy_bits > 0.0);
         assert!(full.deep_veil.entropy_bits > full.last_moment.entropy_bits);
         assert!(full.deep_veil.expected_utility < full.full_foresight.expected_utility);
-        assert!(full.last_moment_all_legs.utility_gap_vs_full < 1e-12);
-        assert!((full.last_moment_all_legs.entropy_bits - 6.0).abs() < 1e-12);
+        assert_eq!(full.last_moment_all_legs.utility_gap_vs_full, 0.0);
+        assert_eq!(full.last_moment_all_legs.entropy_bits, 6.0);
     }
 
     #[test]
@@ -1082,6 +1087,8 @@ mod tests {
         let full = run_crossing_sweep(false);
         let evo = run_evolution_sweep(&full);
         assert!(evo.pure_outcome.pure_outcome_dominance_verified);
+        assert_eq!(evo.pure_outcome.global_optimum_m, 6);
+        assert_eq!(evo.pure_outcome.global_optimum_h, 6);
         assert!(!evo.pure_outcome.interior_veil_beats_full);
 
         let dc = &evo.discovery_cost_regime;
