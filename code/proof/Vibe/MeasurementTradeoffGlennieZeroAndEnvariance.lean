@@ -507,7 +507,7 @@ theorem thm_mtge_reversible_unitary_single_outcome_impossibility :
       0 < 1 - reducedPurity ψ) ∧
     -- 2. Strict impossibility of ANY separable or single-outcome post-measurement state
     (∀ {m : ℕ} (M : MeasurementArchitecture m) (α β : ℂ),
-      α ≠ 0 → β ≠ 0 → Complex.normSq α + Complex.normSq β = 1 →
+      α ≠ 0 → β ≠ 0 →
       ∀ (a b : ℂ) (R : Fin m → ℂ),
         M.evolve (prodState α β M.e0) ≠ prodState a b R) ∧
     -- 3. Deterministic bijective no-contraction & finite pigeonhole impossibility
@@ -550,7 +550,7 @@ theorem thm_mtge_reversible_unitary_single_outcome_impossibility :
       positivity
     exact ⟨h00, h11, h01, hdef, hdef.symm ▸ hpos⟩
   · -- Part 2: strict non-separability (cannot equal ANY (a|0> + b|1>) ⊗ R, including single-outcome eigenstates)
-    intro m M α β hα hβ _ a b R heq
+    intro m M α β hα hβ a b R heq
     rw [hPost M α β] at heq
     unfold prodState at heq
     have h1 : (fun k => α * M.e0' k) = (fun k => a * R k) := congrArg Prod.fst heq
@@ -787,7 +787,7 @@ theorem thm_mtge_hyperbolic_18D_decoherence_suppression :
      ballShell 0 = 1 ∧ ballShell 1 = 24 ∧ ballShell 2 = 456 ∧ ballShell 3 = 8376) ∧
     -- 2. Exponential off-diagonal coherence suppression <= |alpha| * |beta| * 18^{-D/2}
     (∀ (D : ℕ) (a b ov : ℝ),
-      0 ≤ a → 0 ≤ b → 0 ≤ ov →
+      0 ≤ a → 0 ≤ b →
       ov ≤ 1 / Real.sqrt (cuspShell D : ℝ) →
       a * b * ov ≤ a * b * (1 / Real.sqrt ((18 : ℝ) ^ D)) ∧
       1 / Real.sqrt ((18 : ℝ) ^ D) = Real.exp (-(D : ℝ) / 2 * Real.log 18)) ∧
@@ -802,7 +802,7 @@ theorem thm_mtge_hyperbolic_18D_decoherence_suppression :
            by decide, by decide, by decide, by decide,
            by decide, by decide, by decide, by decide⟩, ?_, ?_, ?_⟩
   · -- Part 2: Exponential decoherence bound
-    intro D a b ov ha hb _ hov
+    intro D a b ov ha hb hov
     have h18_pos : (0 : ℝ) < (18 : ℝ) ^ D := by positivity
     have hshell_ge : ((18 : ℝ) ^ D) ≤ (cuspShell D : ℝ) := by
       exact_mod_cast thm_unconditional_cusp_shell_exp D
@@ -834,90 +834,159 @@ theorem thm_mtge_hyperbolic_18D_decoherence_suppression :
     · intro h; have := congrArg Prod.fst h; linarith
     · intro h; have := congrArg Prod.fst h; linarith
 
-/-! ## Section 5: Verified Rational Certificates & Tier C Measurement Boundary Countermodels -/
+/-! ## Section 5: Connected Formal Certificates & Conservative-Expansion Tier C Measurement Countermodel -/
 
-/-- Exact third-person decohered reduced density matrix `diag(p0, p1)` shared across
-    unitary interpretations after `>= 18^D` hyperbolic bath decoherence and `S_M`-envariance. -/
-structure DecoheredReducedState where
-  p0 : ℚ
-  p1 : ℚ
-  hsum : p0 + p1 = 1
-  h0 : 0 < p0
-  h1 : 0 < p1
+/-- Canonical basis pointer `|0>_E = (1, 0)` on `Fin 2 -> ℂ`. -/
+def ptrZero : Fin 2 → ℂ := fun k => if k = 0 then 1 else 0
 
-/-- Canonical `Z[zeta_9][1/6]` half-coin decohered reduced state `diag(3/4, 1/4)`. -/
-def halfCoinDecoheredState : DecoheredReducedState where
-  p0 := 3 / 4
-  p1 := 1 / 4
-  hsum := by norm_num
-  h0 := by norm_num
-  h1 := by norm_num
+/-- Canonical basis pointer `|1>_E = (0, 1)` on `Fin 2 -> ℂ`. -/
+def ptrOne : Fin 2 → ℂ := fun k => if k = 1 then 1 else 0
 
-/-- Two mathematically distinct ontological completions of the same third-person reduced state:
-    either single-shot actualization selecting a definite outcome `o : Fin 2` (`Key 8`),
-    or pure relative-state branching retaining both branches without selection. -/
+/-- Concrete calibrated 2-pointer CNOT measurement unitary `U_CNOT` realizing `MeasurementArchitecture 2`:
+    maps `|0> ⊗ e` to `|0> ⊗ e` and swaps pointer entries on the `|1>` branch. -/
+def cnotMeasurementArch : MeasurementArchitecture 2 where
+  evolve := fun ψ => (ψ.1, fun k => ψ.2 (if k = 0 then 1 else 0))
+  e0 := ptrZero
+  e0' := ptrZero
+  e1' := ptrOne
+  linear_unitary := by
+    intro α β ψ φ
+    unfold bipAdd bipSmul
+    ext k <;> simp
+  calibrated_0 := by
+    unfold prodState ptrZero
+    ext k <;> simp
+  calibrated_1 := by
+    unfold prodState ptrZero ptrOne
+    ext k <;> fin_cases k <;> simp
+  pointer_norm_0 := by
+    unfold cNormSq ptrZero
+    simp
+  pointer_norm_1 := by
+    unfold cNormSq ptrOne
+    simp
+  pointer_orth := by
+    unfold cInner ptrZero ptrOne
+    simp
+
+/-- Two distinct ontological completions attached conservatively to the same realized
+    unitary measurement dynamics and Born frequency map: either single-shot actualization
+    selecting an outcome `o : Fin 2` (`Key 8`), or pure relative-state branching. -/
 inductive MeasurementOntology where
   | singleShotActualization (selected : Fin 2)
   | relativeStateBranching
 
-/-- Operational measurement interpretation pairing a shared third-person decohered reduced state
-    with an ontological completion and Born frequency predictions. -/
+/-- Conservative-expansion operational model pairing a concrete `MeasurementArchitecture 2`,
+    normalized input amplitudes `(alpha, beta)`, the resulting entangled post-measurement state
+    `postState = arch.evolve (prodState alpha beta arch.e0)` with exact Born-matched reduced
+    density matrix `diag(predictedFreq 0, predictedFreq 1)`, and an ontological completion. -/
 structure OperationalInterpretation where
-  reducedState : DecoheredReducedState
+  arch : MeasurementArchitecture 2
+  alpha : ℂ
+  beta : ℂ
+  hnorm : Complex.normSq alpha + Complex.normSq beta = 1
+  predictedFreq : Fin 2 → ℝ
+  hborn0 : predictedFreq 0 = reducedRho00 (arch.evolve (prodState alpha beta arch.e0))
+  hborn1 : predictedFreq 1 = reducedRho11 (arch.evolve (prodState alpha beta arch.e0))
+  hdecohere : reducedRho01 (arch.evolve (prodState alpha beta arch.e0)) = 0
   ontology : MeasurementOntology
-  predictedFreq : Fin 2 → ℚ
-  hborn0 : predictedFreq 0 = reducedState.p0
-  hborn1 : predictedFreq 1 = reducedState.p1
 
 /-- Predicate asserting that an interpretation actualizes a definite single outcome (`Key 8`). -/
 def hasSingleOutcome (m : OperationalInterpretation) : Prop :=
   ∃ o : Fin 2, m.ontology = MeasurementOntology.singleShotActualization o
 
-/-- Interpretation A: Operational Born single-shot actualization selecting outcome `o`. -/
-def interpSingleShot (o : Fin 2) : OperationalInterpretation where
-  reducedState := halfCoinDecoheredState
+-- [helper]
+theorem halfCoin_postState_rho :
+    let ψ := cnotMeasurementArch.evolve (prodState halfCoinA halfCoinB cnotMeasurementArch.e0)
+    reducedRho00 ψ = 3 / 4 ∧
+    reducedRho11 ψ = 1 / 4 ∧
+    reducedRho01 ψ = 0 ∧
+    1 - reducedPurity ψ = 3 / 8 := by
+  have h1 := thm_mtge_cyclotomic_envariance_born_uniqueness.2.2.2
+  have hA : Complex.normSq halfCoinA = 3 / 4 := h1.2.1
+  have hB : Complex.normSq halfCoinB = 1 / 4 := h1.2.2.1
+  have hsum : Complex.normSq halfCoinA + Complex.normSq halfCoinB = 1 := h1.2.2.2
+  have hAne : halfCoinA ≠ 0 := by
+    intro h0; rw [h0, map_zero] at hA; norm_num at hA
+  have hBne : halfCoinB ≠ 0 := by
+    intro h0; rw [h0, map_zero] at hB; norm_num at hB
+  have hM := thm_mtge_reversible_unitary_single_outcome_impossibility.1
+    cnotMeasurementArch halfCoinA halfCoinB hAne hBne hsum
+  dsimp only at hM ⊢
+  refine ⟨?_, ?_, hM.2.2.1, ?_⟩
+  · rw [hM.1, hA]
+  · rw [hM.2.1, hB]
+  · rw [hM.2.2.2.1, hA, hB]; norm_num
+
+/-- Interpretation A: Operational Born single-shot actualization over `cnotMeasurementArch` on
+    the exact `Z[zeta_9][1/6]` half-coin state `(halfCoinA, halfCoinB)`. -/
+noncomputable def interpSingleShot (o : Fin 2) : OperationalInterpretation where
+  arch := cnotMeasurementArch
+  alpha := halfCoinA
+  beta := halfCoinB
+  hnorm := thm_mtge_cyclotomic_envariance_born_uniqueness.2.2.2.2.2.2
+  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
+  hborn0 := by simp [halfCoin_postState_rho.1]
+  hborn1 := by simp [halfCoin_postState_rho.2.1]
+  hdecohere := halfCoin_postState_rho.2.2.1
   ontology := MeasurementOntology.singleShotActualization o
-  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
-  hborn0 := rfl
-  hborn1 := rfl
 
-/-- Interpretation B: Pure relative-state branching with identical reduced state and frequencies. -/
-def interpRelativeBranching : OperationalInterpretation where
-  reducedState := halfCoinDecoheredState
+/-- Interpretation B: Pure relative-state branching over the exact same `cnotMeasurementArch`,
+    half-coin amplitudes, post-measurement entangled state, reduced density, and Born frequencies. -/
+noncomputable def interpRelativeBranching : OperationalInterpretation where
+  arch := cnotMeasurementArch
+  alpha := halfCoinA
+  beta := halfCoinB
+  hnorm := thm_mtge_cyclotomic_envariance_born_uniqueness.2.2.2.2.2.2
+  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
+  hborn0 := by simp [halfCoin_postState_rho.1]
+  hborn1 := by simp [halfCoin_postState_rho.2.1]
+  hdecohere := halfCoin_postState_rho.2.2.1
   ontology := MeasurementOntology.relativeStateBranching
-  predictedFreq := fun i => if i = 0 then 3 / 4 else 1 / 4
-  hborn0 := rfl
-  hborn1 := rfl
 
-/-- Theorem 5 (Verified Rational Certificates Synced to Live Rust Outputs & Semantic Tier C
-    Measurement Boundary Independence):
-    1. Exact rational certificates matching live Rust/TS computations:
-       - `J_3(O_Z)` Glennie witness `||128 G_8||_F^2 = 128^2 * 472 = 7733248` (`||G_8||_F^2 = 472 > 0`);
-       - `Z[zeta_9][1/6]` half-coin Born probabilities `3/4 + 1/4 = 1`, purity deficit `2*(3/4)*(1/4) = 3/8`;
-       - Hyperbolic `D = 10` capacity `18^5 = 1889568 > 10^6`.
-    2. Semantic Tier C Measurement Boundary Independence: constructs two explicit
-       `OperationalInterpretation` models (`interpSingleShot 0` and `interpRelativeBranching`)
-       sharing the identical third-person decohered reduced state `diag(3/4, 1/4)` and identical
-       Born frequency map `Fin 2 -> ℚ`, yet satisfying mutually exclusive single-outcome predicates
-       (`hasSingleOutcome` vs `¬ hasSingleOutcome`), proving third-person decohered reduced states
-       and envariance frequencies do NOT logically determine single-shot actualization (`Key 8`). -/
+/-- Theorem 5 (Definition-Connected Formal Certificates & Conservative-Expansion Tier C Measurement
+    Boundary Witness):
+    1. Connects directly to the formalized objects of Sections 1–4:
+       - `J_3(O_Z)` Albert witness `J3OctZ.frobNormSq (glennieG8Scaled ...) = 128^2 * 472 = 7733248`;
+       - `Z[zeta_9][1/6]` half-coin evolved under `cnotMeasurementArch`: `reducedRho00 = 3/4`,
+         `reducedRho11 = 1/4`, `reducedRho01 = 0`, and purity deficit `1 - reducedPurity = 3/8`;
+       - Hyperbolic `{3,4,3,4}` cusp shell `18^5 <= cuspShell 5` and `10^6 < cuspShell 5`.
+    2. Conservative-Expansion Tier C Countermodel Witness: exhibits two `OperationalInterpretation`
+       structures (`interpSingleShot 0` and `interpRelativeBranching`) sharing the identical
+       unitary `MeasurementArchitecture 2` (`cnotMeasurementArch`), identical `Z[zeta_9][1/6]`
+       amplitudes `(halfCoinA, halfCoinB)`, identical entangled post-measurement state, identical
+       decohered reduced density matrix `diag(3/4, 1/4)`, and identical Born frequency map, yet
+       carrying opposite single-outcome predicates (`hasSingleOutcome` vs `¬ hasSingleOutcome`).
+       Scope: a conservative-expansion countermodel showing that fixing the unitary architecture,
+       state, reduced density, and Born frequencies leaves an added single-outcome selection datum
+       unconstrained (`Key 8` stays an explicit Tier C operational postulate). -/
 theorem thm_mtge_verified_certificates_and_tier_c_measurement_boundary :
-    -- 1. Exact rational certificates synced to Rust JSON
-    ((128 : ℤ) * 128 * 472 = 7733248 ∧
-     (472 : ℚ) > 0 ∧
-     (3 / 4 : ℚ) + (1 / 4 : ℚ) = 1 ∧
-     2 * (3 / 4 : ℚ) * (1 / 4 : ℚ) = 3 / 8 ∧
-     (18 : ℕ) ^ 5 = 1889568 ∧
-     (18 : ℕ) ^ 5 > 10 ^ 6) ∧
-    -- 2. Semantic Tier C measurement-boundary independence (two models with identical reduced state & Born freqs)
+    -- 1. Definition-connected certificates tying Sections 1-4 directly to the Rust/TS outputs
+    (J3OctZ.frobNormSq (glennieG8Scaled J3OctZ.jmul J3OctZ.witnessX J3OctZ.witnessY J3OctZ.witnessZ) = 7733248 ∧
+     let ψ := cnotMeasurementArch.evolve (prodState halfCoinA halfCoinB cnotMeasurementArch.e0)
+     reducedRho00 ψ = 3 / 4 ∧
+     reducedRho11 ψ = 1 / 4 ∧
+     reducedRho01 ψ = 0 ∧
+     1 - reducedPurity ψ = 3 / 8 ∧
+     (18 : ℕ) ^ 5 ≤ cuspShell 5 ∧
+     10 ^ 6 < cuspShell 5) ∧
+    -- 2. Conservative-expansion Tier C witness over identical unitary architecture & Born frequencies
     (∃ (mSingle mBranch : OperationalInterpretation),
-      mSingle.reducedState = mBranch.reducedState ∧
+      mSingle.arch = mBranch.arch ∧
+      mSingle.alpha = mBranch.alpha ∧
+      mSingle.beta = mBranch.beta ∧
       mSingle.predictedFreq = mBranch.predictedFreq ∧
       hasSingleOutcome mSingle ∧
       ¬ hasSingleOutcome mBranch) := by
-  refine ⟨by norm_num, ⟨interpSingleShot 0, interpRelativeBranching, rfl, rfl, ⟨0, rfl⟩, ?_⟩⟩
-  rintro ⟨o, ho⟩
-  cases ho
+  refine ⟨?_, ⟨interpSingleShot 0, interpRelativeBranching, rfl, rfl, rfl, rfl, ⟨0, rfl⟩, ?_⟩⟩
+  · have hg := thm_mtge_glennie_degree8_zero_for_all_associative_rings.2.2.1.2.2.2.2.2.2
+    have hc5 : (18 : ℕ) ^ 5 ≤ cuspShell 5 := thm_unconditional_cusp_shell_exp 5
+    have h18_5 : 10 ^ 6 < (18 : ℕ) ^ 5 := by decide
+    refine ⟨by omega, halfCoin_postState_rho.1, halfCoin_postState_rho.2.1,
+            halfCoin_postState_rho.2.2.1, halfCoin_postState_rho.2.2.2,
+            hc5, lt_of_lt_of_le h18_5 hc5⟩
+  · rintro ⟨o, ho⟩
+    cases ho
 
 end MeasurementTradeoffGlennieZeroAndEnvariance
 end Vibe

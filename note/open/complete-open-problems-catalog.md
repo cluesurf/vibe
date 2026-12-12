@@ -1,6 +1,6 @@
 # Complete Open Problems Catalog of Vibe Theory
 
-Zero-duplicate master catalog of all **42 open problems** across **8 domains** of Vibe Theory (`v2.23.0` frontier baseline: `325` active Lean `4.35.0` modules, `1,805` audited headline theorems, `307` strict standalone mutated verification suites, `214` domain pure-Rust crates across `217` workspace members).
+Zero-duplicate master catalog of all **42 open problems** across **8 domains** of Vibe Theory (post-`v2.22.0` branch baseline: `325` active Lean `4.35.0` modules, `1,805` audited headline theorems, `307` strict standalone mutated verification suites, `216` executable domain pure-Rust crates plus `1` shared `base` library crate across `217` workspace members).
 
 This catalog synthesizes every remaining open wall from:
 1. All `19` foundational items in [open-problems-attack-plan.md](open-problems-attack-plan.md) (`FP-01..FP-14`, `VR-01..VR-05`) and [master-closure-ledger.md](../master-closure-ledger.md);

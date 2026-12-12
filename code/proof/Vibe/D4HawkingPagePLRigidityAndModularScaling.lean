@@ -257,7 +257,7 @@ theorem thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy :
     have h3 : 0 < c * r ^ 6 := by positivity
     linarith
 
-/-! ## Section 2: 4D `PL = DIFF` Rigidity & Yamabe-Sign Obstruction Boundary -/
+/-! ## Section 2: Lichnerowicz Positivity & 4D Yamabe-Sign Obstruction Boundary -/
 
 /-- Constant sectional-curvature scalar curvature `R(d, K) = d (d - 1) K`. -/
 def constantCurvatureScalar (d : ℕ) (K : ℝ) : ℝ :=
@@ -275,10 +275,10 @@ noncomputable def yamabeS4 : ℝ :=
 noncomputable def negativeYamabeRef : ℝ :=
   -(8 * Real.sqrt 2 * Real.pi)
 
-/-- Theorem 2 (4D `PL = DIFF` Rigidity, Lichnerowicz Spinor-Kernel Vanishing for `R > 0`,
-    Hyperbolic `{3,4,3,4}` vs `S^4` Scalar Curvature Sign Contrast, Exact 4D Yamabe-Sign
-    Obstruction Against Positive Scalar Curvature, and Rational Brackets on `Y(S^4) = 8 sqrt(6) pi`
-    vs Negative Yamabe Classes). -/
+/-- Theorem 2 (Lichnerowicz Spinor-Kernel Vanishing for `R > 0`, Hyperbolic `{3,4,3,4}` vs `S^4`
+    Scalar Curvature Sign Contrast, Non-Vacuous 4D Yamabe-Sign Sobolev Obstruction, and Rational
+    Brackets on `Y(S^4) = 8 sqrt(6) pi` vs Negative Yamabe Classes; classical 4D `PL = DIFF`
+    rigidity is external context, not formalized here). -/
 theorem thm_dhpm_4d_pl_diff_rigidity_and_yamabe_sign_boundary :
     -- 1. Lichnerowicz positivity: R_min > 0 forces strict spectral gap (R_min / 4) and ker D = 0
     (∀ (eGrad rMin normSq : ℝ), 0 ≤ eGrad → 0 < rMin → 0 ≤ normSq →
@@ -290,16 +290,24 @@ theorem thm_dhpm_4d_pl_diff_rigidity_and_yamabe_sign_boundary :
      constantCurvatureScalar 4 1 = 12 ∧
      constantCurvatureScalar 4 (-1) / 4 = -3 ∧
      constantCurvatureScalar 4 1 / 4 = 3) ∧
-    -- 3. 4D Yamabe-sign Sobolev obstruction: any conformal class admitting a metric with
-    --    scalar curvature rMin > 0 and 4D Sobolev bound sqrt(l4) <= cSob * (6 * eGrad + rMin * vol)
-    --    for all positive test factors forces every realized Yamabe quotient yInv >= 1 / cSob > 0
-    --    (hence strictly obstructing yInv <= 0)
-    (∀ (yInv cSob rMin vol : ℝ), 0 < cSob → 0 < rMin → 0 < vol →
-      (∀ (eGrad l4 : ℝ), 0 ≤ eGrad → 0 < l4 →
-        Real.sqrt l4 ≤ cSob * (6 * eGrad + rMin * vol)) →
-      (∃ (eGrad l4 : ℝ), 0 ≤ eGrad ∧ 0 < l4 ∧
-        yInv = (6 * eGrad + rMin * vol) / Real.sqrt l4) →
-      1 / cSob ≤ yInv ∧ 0 < yInv ∧ ¬ (yInv ≤ 0)) ∧
+    -- 3. Non-vacuous 4D Yamabe-sign Sobolev obstruction: over any test-function family (eGrad, l2, l4)
+    --    on a positive-scalar-curvature metric (rMin > 0) obeying the 4D Sobolev bound
+    --    sqrt(l4 u) <= cSob * (6 * eGrad u + rMin * l2 u), every Yamabe quotient is strictly bounded
+    --    below by max(1 / cSob, rMin * l2 u / sqrt(l4 u)) > 0 (obstructing Y <= 0), paired with a
+    --    concrete satisfiable unit-volume constant-mode witness proving non-vacuity
+    ((∀ {α : Type} (cSob rMin : ℝ) (eGrad l2 l4 : α → ℝ),
+        0 < cSob → 0 < rMin →
+        (∀ u, 0 ≤ eGrad u) → (∀ u, 0 < l2 u) → (∀ u, 0 < l4 u) →
+        (∀ u, Real.sqrt (l4 u) ≤ cSob * (6 * eGrad u + rMin * l2 u)) →
+        ∀ u,
+          1 / cSob ≤ (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) ∧
+          (rMin * l2 u) / Real.sqrt (l4 u) ≤ (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) ∧
+          0 < (rMin * l2 u) / Real.sqrt (l4 u) ∧
+          0 < (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) ∧
+          ¬ ((6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) ≤ 0)) ∧
+     ((0 : ℝ) < (1 / 12 : ℝ) ∧ (0 : ℝ) < 12 ∧
+      Real.sqrt 1 ≤ (1 / 12 : ℝ) * (6 * 0 + 12 * 1) ∧
+      (6 * (0 : ℝ) + 12 * 1) / Real.sqrt 1 = 12)) ∧
     -- 4. Exact S^4 Yamabe identity Y(S^4) = 12 sqrt(8 pi^2 / 3) = 8 sqrt(6) pi and tight bounds
     (12 * Real.sqrt ((8 / 3 : ℝ) * Real.pi ^ 2) = yamabeS4 ∧
      (6156 : ℝ) / 100 < yamabeS4 ∧ yamabeS4 < (6157 : ℝ) / 100 ∧
@@ -323,17 +331,24 @@ theorem thm_dhpm_4d_pl_diff_rigidity_and_yamabe_sign_boundary :
   · -- Part 2: Constant-curvature 4D contrast
     unfold constantCurvatureScalar
     norm_num
-  · -- Part 3: Yamabe-sign Sobolev obstruction against positive scalar curvature
-    intro yInv cSob rMin vol hcSob _hrMin _hvol hSob
-    rintro ⟨eGrad, l4, heGrad, hl4, hy_eq⟩
-    have hsq_pos : 0 < Real.sqrt l4 := Real.sqrt_pos.mpr hl4
-    have hbound : Real.sqrt l4 ≤ cSob * (6 * eGrad + rMin * vol) := hSob eGrad l4 heGrad hl4
-    have hge : 1 / cSob ≤ (6 * eGrad + rMin * vol) / Real.sqrt l4 := by
-      rw [div_le_div_iff₀ hcSob hsq_pos]
-      linarith
-    rw [← hy_eq] at hge
-    have hpos : 0 < yInv := lt_of_lt_of_le (by positivity) hge
-    exact ⟨hge, hpos, not_le_of_gt hpos⟩
+  · -- Part 3: Non-vacuous 4D Yamabe-sign Sobolev obstruction + satisfiable constant-mode witness
+    refine ⟨?_, ?_⟩
+    · intro α cSob rMin eGrad l2 l4 hcSob hrMin heGrad hl2 hl4 hSob u
+      have hsq_pos : 0 < Real.sqrt (l4 u) := Real.sqrt_pos.mpr (hl4 u)
+      have hbound : Real.sqrt (l4 u) ≤ cSob * (6 * eGrad u + rMin * l2 u) := hSob u
+      have hge_sob : 1 / cSob ≤ (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) := by
+        rw [div_le_div_iff₀ hcSob hsq_pos]
+        linarith
+      have hge_rmin : (rMin * l2 u) / Real.sqrt (l4 u) ≤ (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) := by
+        have hnum : rMin * l2 u ≤ 6 * eGrad u + rMin * l2 u := by linarith [heGrad u]
+        exact div_le_div_of_nonneg_right hnum (le_of_lt hsq_pos)
+      have hrmin_pos : 0 < (rMin * l2 u) / Real.sqrt (l4 u) := by
+        have hl2u : 0 < l2 u := hl2 u
+        positivity
+      have hpos : 0 < (6 * eGrad u + rMin * l2 u) / Real.sqrt (l4 u) :=
+        lt_of_lt_of_le hrmin_pos hge_rmin
+      exact ⟨hge_sob, hge_rmin, hrmin_pos, hpos, not_le_of_gt hpos⟩
+    · norm_num
   · -- Part 4: Exact Y(S^4) identity & rational brackets
     have hpi_lo : (3.141592 : ℝ) < Real.pi := Real.pi_gt_d6
     have hpi_hi : Real.pi < (3.141593 : ℝ) := Real.pi_lt_d6
@@ -565,10 +580,10 @@ def diagTrace4 (v : Fin 4 → ℝ) : ℝ :=
 def diagNormSq4 (v : Fin 4 → ℝ) : ℝ :=
   ∑ i : Fin 4, (v i) ^ 2
 
-/-- Theorem 5 (Verified Rational & Combinatorial Certificates Synced to Live Rust Outputs,
-    Exact `D_4` 24-Port Odd-Divisor Shell Multiplicities and `O(4)` Isotropy Bridge, Exact `SU(3)`
-    Qutrit Multi-Body Operator-Basis Combinatorics Explaining Haar-Random `>= 3`-Body Dominance at
-    `L = 6, 8, 10`, and Explicit 4D Ricci/Weyl Curvature Tensor Tier C Witness). -/
+/-- Theorem 5 (Representative Rational & Combinatorial Certificates, Exact `D_4` 24-Port Odd-Divisor
+    Shell Multiplicities and `O(4)` Isotropy Bridge, Exact `SU(3)` Qutrit Multi-Body Operator-Basis
+    Combinatorics Explaining Haar-Random `>= 3`-Body Dominance at `L = 6, 8, 10`, and Explicit 4D
+    Ricci/Weyl Curvature Tensor Tier C Witness). -/
 theorem thm_dhpm_verified_certificates_and_tier_c_gravity_boundary :
     -- 1. Exact D_4 24-cell shell multiplicity sequence via odd-divisor sum & rank-2/rank-4 O(4) isotropy
     ((d4ThetaShellCount 1 = 24 ∧ d4ThetaShellCount 2 = 24 ∧ d4ThetaShellCount 3 = 96 ∧
