@@ -1,0 +1,31 @@
+{
+  "schema": "comparator-target-v1",
+  "toolchain": "leanprover/lean4:v4.35.0",
+  "solution_module": "Vibe",
+  "enable_nanoda": true,
+  "permitted_axioms": [
+    "propext",
+    "Quot.sound",
+    "Classical.choice"
+  ],
+  "theorem_names": [
+    "Vibe.thm_coxeter_classify_paracompact_4d",
+    "Vibe.thm_d4_rank4_so4_isotropy",
+    "Vibe.thm_z4_fails_rank4_isotropy",
+    "Vibe.thm_d4_no_straddling_triangles",
+    "Vibe.thm_unconditional_cusp_shell_exp",
+    "Vibe.thm1_v1_eternal_stationarity",
+    "Vibe.thm1_light_cone_empty_outside",
+    "Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_4d_hypercube_purity_doubling_contraction",
+    "Vibe.D4HypercubePurityAndQutritGapBootstrap.thm_dhpb_1d_spacetime_two_purity_bootstrap",
+    "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_su5_symmetric_unitary_pairing_matrix_and_anomalies",
+    "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.thm_dcsp_auxiliary_functional_uv_limit_rp",
+    "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_hurwitz_s5_inclined_blocking_sublattice_and_irrational_rotation",
+    "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability.thm_dhow_curved_sheet_conserved_tensor_a0_and_d4_hessian_dominance",
+    "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_polyakov_quartic_sign_hawking_page_trichotomy",
+    "Vibe.D4HawkingPagePLRigidityAndModularScaling.thm_dhpm_spinless_modular_bootstrap_ceiling",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_glennie_degree8_zero_for_all_associative_rings",
+    "Vibe.MeasurementTradeoffGlennieZeroAndEnvariance.thm_mtge_reversible_unitary_single_outcome_impossibility"
+  ],
+  "notes": "Flagship Tier-A and frontier theorem bundle configured for independent dual-kernel replay (Lean 4.35.0 kernel + nanoda/con-ron) paired with the full 1,805-theorem transitive kernel AST freeze in code/proof/comparator.json."
+}

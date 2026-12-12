@@ -1,0 +1,161 @@
+{
+  "mode": "full",
+  "module": "d4-chiral-su5-pfaffian",
+  "pillar1_su5_pairing_matrix": {
+    "anomaly_a_10": 1,
+    "anomaly_a_5bar": -1,
+    "anomaly_a_total": 0,
+    "beta0_su5_3gen": 14.333333333333334,
+    "dynkin_t_10": 1.5,
+    "dynkin_t_5bar": 0.5,
+    "max_det_err": 3.554447978966673e-15,
+    "max_equivariance_err_frob": 1.9645069521034097e-14,
+    "max_rho1_det_err": 2.8951074449790722e-15,
+    "max_symmetry_err_frob": 0.0,
+    "max_unitarity_err_frob": 1.8725130404233256e-15,
+    "n_canonical_frames": 5,
+    "n_random_samples": 48
+  },
+  "pillar2_overlap_log_phase": {
+    "admissible_plaquette_dev_max": 0.05384511543613432,
+    "cocycle_additivity_err": 2.5090229553584396e-15,
+    "doubler_min_d_ov_sq": 0.9999645549292175,
+    "frame_independence_psi_err": 3.0792431378842496e-15,
+    "gw_relation_err_frob": 7.19019989905002e-14,
+    "hilbert_dim": 480,
+    "hw_spectral_gap_admissible": 0.9884825499455847,
+    "local_su5_gauge_covariance_err": 1.6250646570963809e-15,
+    "locality_decay_rate_mu": 1.7911161141763559,
+    "locality_profile": [
+      {
+        "commutator_norm_frob": 0.19141856561102105,
+        "geodesic_distance": 0,
+        "phase_density_norm": 0.19141856561102089
+      },
+      {
+        "commutator_norm_frob": 0.191418348092628,
+        "geodesic_distance": 1,
+        "phase_density_norm": 0.19141834809262817
+      },
+      {
+        "commutator_norm_frob": 0.008914802529689837,
+        "geodesic_distance": 2,
+        "phase_density_norm": 0.008914802529689833
+      },
+      {
+        "commutator_norm_frob": 0.0009626504556516071,
+        "geodesic_distance": 3,
+        "phase_density_norm": 0.000962650455651607
+      },
+      {
+        "commutator_norm_frob": 0.0008879081237823532,
+        "geodesic_distance": 4,
+        "phase_density_norm": 0.0008879081237823542
+      },
+      {
+        "commutator_norm_frob": 0.0000517884385940947,
+        "geodesic_distance": 5,
+        "phase_density_norm": 0.000051788438594094656
+      }
+    ],
+    "low_lying_min_d_ov_sq": 2.6826726964573586e-9,
+    "max_d_ca_minus_ca_op": 0.023341388162150537,
+    "max_frame_covariant_var": 0.04769237595765013,
+    "max_path_step_op_err": 0.2505769191263516,
+    "mirror_gap_ratio": 372749369.03399915,
+    "n_auxiliary_frames": 5,
+    "n_sites": 8,
+    "neg_ctrl_10_only_anomaly_sum": 1.0,
+    "neg_ctrl_10_only_min_sv": 0.0,
+    "neg_ctrl_10_only_rank": 6,
+    "neg_ctrl_10_only_unitarity_err": 2.0,
+    "neg_ctrl_10_plus_5bar_anomaly_sum": 0.0,
+    "neg_ctrl_nonadmissible_breaks_lemma_117_2": true,
+    "neg_ctrl_nonadmissible_d_ca_err": 0.4114580497376849,
+    "neg_ctrl_nonadmissible_hw_gap": 0.5394243830583025,
+    "neg_ctrl_nonadmissible_plaquette_dev": 1.9999999996275837,
+    "occupied_basis_unitary_invariance_err": 2.368014966436333e-13,
+    "occupied_rank": 240,
+    "path_exp_vs_pfaffian_ratio_err": 1.985768059434468e-14
+  },
+  "pillar3_auxiliary_uv_rp": {
+    "all_aux_nonnegative": true,
+    "all_overlap_negative_at_finite_a": false,
+    "diff_shrinks_monotonically": true,
+    "ghost_neg_ctrl_stays_negative": true,
+    "overlap_negativity_shrinks_monotonically": true,
+    "physical_extent_t": 2.0,
+    "physical_mass_m": 0.6,
+    "spacing_ladder": [
+      {
+        "aux_wilson_rp_lambda_min": -1.0049204908640178e-16,
+        "diff_norm_op": 0.004035846704137507,
+        "ghost_neg_ctrl_diff_op": 0.24724817207782845,
+        "ghost_neg_ctrl_lambda_min": -0.2460053499024814,
+        "n_time_slices": 8,
+        "overlap_rp_lambda_min": 0.00005666262388611375,
+        "spacing_a": 0.25
+      },
+      {
+        "aux_wilson_rp_lambda_min": -1.0547432788425272e-16,
+        "diff_norm_op": 0.002640679905015607,
+        "ghost_neg_ctrl_diff_op": 0.24872195226468716,
+        "ghost_neg_ctrl_lambda_min": -0.24816724659072842,
+        "n_time_slices": 12,
+        "overlap_rp_lambda_min": 3.7718142562269296e-7,
+        "spacing_a": 0.16666666666666666
+      },
+      {
+        "aux_wilson_rp_lambda_min": -1.0908659656384921e-16,
+        "diff_norm_op": 0.001963234342053186,
+        "ghost_neg_ctrl_diff_op": 0.24927116420324993,
+        "ghost_neg_ctrl_lambda_min": -0.24895774141530994,
+        "n_time_slices": 16,
+        "overlap_rp_lambda_min": 2.2675762576242703e-9,
+        "spacing_a": 0.125
+      },
+      {
+        "aux_wilson_rp_lambda_min": -1.2509209887649214e-16,
+        "diff_norm_op": 0.0012946665264019339,
+        "ghost_neg_ctrl_diff_op": 0.2496728563195619,
+        "ghost_neg_ctrl_lambda_min": -0.24953270374635128,
+        "n_time_slices": 24,
+        "overlap_rp_lambda_min": 6.654655645922073e-14,
+        "spacing_a": 0.08333333333333333
+      },
+      {
+        "aux_wilson_rp_lambda_min": -1.1013623013952605e-16,
+        "diff_norm_op": 0.0009647850150425198,
+        "ghost_neg_ctrl_diff_op": 0.24981528416942073,
+        "ghost_neg_ctrl_lambda_min": -0.2497361587484023,
+        "n_time_slices": 32,
+        "overlap_rp_lambda_min": -3.952063735691216e-16,
+        "spacing_a": 0.0625
+      }
+    ],
+    "spatial_momentum_norm": 0.4301162633521313
+  },
+  "pillar4_grassmann_blocking": {
+    "coarse_dim": 15,
+    "coarse_sites": 1,
+    "color_dim": 15,
+    "d_eff_inv_vs_i_plus_q_dinv_qdag_err_frob": 2.5210144402225668e-15,
+    "fine_dim": 240,
+    "fine_sites_per_block": 16,
+    "gauge_covariance_d_eff_err_frob": 1.4489252721099143e-15,
+    "graded_rp_degrees_checked": 16,
+    "graded_rp_sign_law_max_err": 0.0,
+    "log_det_partition_preservation_err": 4.263372061223796e-14,
+    "schur_woodbury_left_err_frob": 1.5296758421797288e-15,
+    "schur_woodbury_right_err_frob": 1.5296758421797288e-15
+  },
+  "seed": 15331765050791034882,
+  "tier_c_honesty": {
+    "all_coupling_mirror_decoupling_proved": false,
+    "auxiliary_uv_limit_rp_bypass_proved": true,
+    "berezin_unit_grassmann_blocking_proved": true,
+    "finite_volume_su5_pfaffian_phase_verified": true,
+    "infinite_volume_continuum_unquenched_chiral_gauge_proved": false
+  },
+  "wall_ms": 10733.232167
+}

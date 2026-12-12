@@ -373,6 +373,11 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/e8-metal-neon-llm-engine.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/universe-gpu-lab.ts', strictStandalone: true },
   { group: 'base', relPath: 'test/verify/browser-visualizers-and-epistemic-map.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-purity-qutrit-bootstrap.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/d4-chiral-su5-pfaffian.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-hurwitz-o4-wave-lorentz.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/d4-hawking-page-modular-scaling.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/measurement-tradeoff-glennie.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

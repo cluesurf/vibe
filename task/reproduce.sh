@@ -237,6 +237,11 @@ DEFAULT_RUST_CRATES=(
   "holographic-mera-rg-compiler-rust"
   "u-star-uniqueness-classification-rust"
   "e8-metal-neon-llm-engine-rust"
+  "d4-purity-qutrit-bootstrap-rust"
+  "d4-chiral-su5-pfaffian-rust"
+  "d4-hurwitz-o4-wave-lorentz-rust"
+  "d4-hawking-page-modular-scaling-rust"
+  "measurement-tradeoff-glennie-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
