@@ -14,6 +14,11 @@ name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4"
 rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 
+[[require]]
+name = "work"
+git = "https://github.com/cluesurf/work.git"
+rev = "c87bba4cc9981f027e931f8dfbf1919b85697afb"
+
 [[lean_lib]]
 name = "Vibe"
 roots = ["Vibe"]

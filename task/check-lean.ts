@@ -2471,7 +2471,7 @@ function buildKernelInspectorSource(
     'open Lean Meta',
     '',
     'private def cmpIsTrackedMod (modName : String) : Bool :=',
-    '  modName.startsWith "Vibe." || modName == "Vibe" || modName == "<local>"',
+    '  modName.startsWith "Vibe." || modName == "Vibe" || modName.startsWith "Work." || modName == "Work" || modName == "<local>"',
     '',
     'private def cmpMix64 (h : UInt64) (x : UInt64) : UInt64 :=',
     '  (h ^^^ x) * 0x100000001b3',
