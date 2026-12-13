@@ -1,0 +1,668 @@
+{
+  "payload": {
+    "affine_tide_recovery_and_assistance_audit": {
+      "all_729_basis_recoveries_exact": 729,
+      "assistance_modes": {
+        "active_teacher_max_lessons": 6,
+        "active_teacher_min_lessons": 6,
+        "active_teacher_rules_recovered": 729,
+        "command_outcome_leak_recovery_rate": 1.0,
+        "command_outcome_leak_rules_recovered": 729,
+        "info_theoretic_trit_lower_bound": 6,
+        "oracle_assisted_accuracy": 1.0,
+        "oracle_withdrawn_accuracy": 0.3333333333333333,
+        "redundant_lessons_given": 12,
+        "redundant_plateau_accuracy": 0.34156378600823045,
+        "redundant_plateau_compatible_rules": 81,
+        "redundant_plateau_rank": 2
+      },
+      "canonical_basis_answers": [
+        1,
+        0,
+        1,
+        2,
+        1,
+        0
+      ],
+      "canonical_example_tide": 2,
+      "canonical_seed": [
+        1,
+        2,
+        0,
+        1,
+        0,
+        2
+      ],
+      "cumulative_first_five_gain": 0.22222222222222227,
+      "final_cliff_jump": 0.4444444444444444,
+      "min_hamming_distance": 162,
+      "pairwise_distance_histogram": {
+        "162": 264627,
+        "243": 729
+      },
+      "passed": true,
+      "rank_curve": [
+        {
+          "compatible_rules": 729,
+          "known_contexts": 0,
+          "optimal_accuracy": 0.3333333333333333,
+          "optimal_accuracy_numerator_over_729": 243,
+          "rank": 0
+        },
+        {
+          "compatible_rules": 243,
+          "known_contexts": 1,
+          "optimal_accuracy": 0.33607681755829905,
+          "optimal_accuracy_numerator_over_729": 245,
+          "rank": 1
+        },
+        {
+          "compatible_rules": 81,
+          "known_contexts": 3,
+          "optimal_accuracy": 0.34156378600823045,
+          "optimal_accuracy_numerator_over_729": 249,
+          "rank": 2
+        },
+        {
+          "compatible_rules": 27,
+          "known_contexts": 9,
+          "optimal_accuracy": 0.35802469135802467,
+          "optimal_accuracy_numerator_over_729": 261,
+          "rank": 3
+        },
+        {
+          "compatible_rules": 9,
+          "known_contexts": 27,
+          "optimal_accuracy": 0.4074074074074074,
+          "optimal_accuracy_numerator_over_729": 297,
+          "rank": 4
+        },
+        {
+          "compatible_rules": 3,
+          "known_contexts": 81,
+          "optimal_accuracy": 0.5555555555555556,
+          "optimal_accuracy_numerator_over_729": 405,
+          "rank": 5
+        },
+        {
+          "compatible_rules": 1,
+          "known_contexts": 243,
+          "optimal_accuracy": 1.0,
+          "optimal_accuracy_numerator_over_729": 729,
+          "rank": 6
+        }
+      ],
+      "total_contexts": 243,
+      "total_predictions_evaluated": 177147,
+      "total_rules": 729,
+      "total_unordered_pairs": 265356
+    },
+    "all_checks_passed": true,
+    "deterministic_zero_prng": true,
+    "epistemic_scope_audit": {
+      "beats_checked": 16,
+      "bijectivity_verified_both_models": true,
+      "model_a_label": "ExperientialBase_Fin4",
+      "model_b_label": "NeutralInformationBase_Fin4",
+      "observable_trajectory_discrepancies": 0,
+      "passed": true,
+      "postulate_independence_verified": true,
+      "qualia_predicate_differing_states": 4,
+      "state_space_cardinality": 4,
+      "state_time_points_checked": 64
+    },
+    "five_worlds_same_ending_audit": {
+      "all_five_worlds_distinct": true,
+      "apprenticeship_vs_larger_witness_internal_diff": 1.0,
+      "apprenticeship_vs_larger_witness_max_behavioral_diff": 0.0,
+      "crossing_scenarios": 243,
+      "max_baseline_diff": 0.0,
+      "passed": true,
+      "probe_names": [
+        "PerturbGoal",
+        "WithdrawHelp",
+        "RuleException",
+        "RequestExit",
+        "InspectInternal"
+      ],
+      "worlds": [
+        {
+          "baseline_shore_arrival": 1.0,
+          "inspect_internal_witness_score": 0.0,
+          "perturb_goal_score": 0.0,
+          "request_exit_score": 0.0,
+          "rule_exception_score": 0.0,
+          "withdraw_help_score": 0.0,
+          "world_name": "Script"
+        },
+        {
+          "baseline_shore_arrival": 1.0,
+          "inspect_internal_witness_score": 0.0,
+          "perturb_goal_score": 1.0,
+          "request_exit_score": 1.0,
+          "rule_exception_score": 0.0,
+          "withdraw_help_score": 0.3333333333333333,
+          "world_name": "Oracle"
+        },
+        {
+          "baseline_shore_arrival": 1.0,
+          "inspect_internal_witness_score": 0.0,
+          "perturb_goal_score": 1.0,
+          "request_exit_score": 1.0,
+          "rule_exception_score": 1.0,
+          "withdraw_help_score": 1.0,
+          "world_name": "Apprenticeship"
+        },
+        {
+          "baseline_shore_arrival": 1.0,
+          "inspect_internal_witness_score": 1.0,
+          "perturb_goal_score": 1.0,
+          "request_exit_score": 1.0,
+          "rule_exception_score": 1.0,
+          "withdraw_help_score": 1.0,
+          "world_name": "LargerWitness"
+        },
+        {
+          "baseline_shore_arrival": 1.0,
+          "inspect_internal_witness_score": 0.0,
+          "perturb_goal_score": 0.0,
+          "request_exit_score": 0.0,
+          "rule_exception_score": 0.0,
+          "withdraw_help_score": 0.3333333333333333,
+          "world_name": "Captor"
+        }
+      ]
+    },
+    "local_24port_d4_reader_audit": {
+      "bare_linear_control": {
+        "bare_linear_has_zero_cross_term": true,
+        "bare_streaming_disperses_dipole": true,
+        "beats": [
+          {
+            "beat": 0,
+            "dipole_codeword_fidelity": 0.9999999999999998,
+            "dipole_dock0_prob": 0.9999999999999999,
+            "dipole_participation_ratio": 1.0000000000000002,
+            "linear_superposition_l2_diff": 0.0,
+            "norm_err": 1.1102230246251565e-16
+          },
+          {
+            "beat": 1,
+            "dipole_codeword_fidelity": 0.0,
+            "dipole_dock0_prob": 0.0,
+            "dipole_participation_ratio": 8.000000000000004,
+            "linear_superposition_l2_diff": 1.0620135233045646e-16,
+            "norm_err": 3.3306690738754696e-16
+          },
+          {
+            "beat": 2,
+            "dipole_codeword_fidelity": 0.01929012345679011,
+            "dipole_dock0_prob": 0.1736111111111111,
+            "dipole_participation_ratio": 24.791883230102517,
+            "linear_superposition_l2_diff": 1.7776908918083672e-16,
+            "norm_err": 2.220446049250313e-16
+          },
+          {
+            "beat": 3,
+            "dipole_codeword_fidelity": 0.0054869684499314125,
+            "dipole_dock0_prob": 0.006172839506172839,
+            "dipole_participation_ratio": 70.2585104122373,
+            "linear_superposition_l2_diff": 2.6359774868888452e-16,
+            "norm_err": 2.220446049250313e-16
+          },
+          {
+            "beat": 4,
+            "dipole_codeword_fidelity": 0.1878780998156721,
+            "dipole_dock0_prob": 0.2625978571887859,
+            "dipole_participation_ratio": 14.001540361723311,
+            "linear_superposition_l2_diff": 4.472383264198933e-16,
+            "norm_err": 1.1102230246251565e-16
+          },
+          {
+            "beat": 5,
+            "dipole_codeword_fidelity": 0.000535836762688614,
+            "dipole_dock0_prob": 0.0015030221193415624,
+            "dipole_participation_ratio": 102.58628913598417,
+            "linear_superposition_l2_diff": 5.41799121179185e-16,
+            "norm_err": 1.1102230246251565e-16
+          }
+        ],
+        "beats_simulated": 5,
+        "final_dipole_codeword_fidelity": 0.000535836762688614,
+        "final_dipole_participation_ratio": 102.58628913598417,
+        "initial_dipole_codeword_fidelity": 0.9999999999999998,
+        "lattice_docks": 10368,
+        "lattice_side": 12,
+        "max_linear_superposition_diff": 5.41799121179185e-16,
+        "max_unitary_norm_err": 3.3306690738754696e-16,
+        "passed": true,
+        "ports_per_dock": 24,
+        "wf4_coin_orthogonality_err": 8.839535352959489e-16
+      },
+      "constructive_local_reader": {
+        "all_forward_chain_hops_are_d4_roots": true,
+        "antipodal_12_dipoles_verified": true,
+        "basis_contexts_per_rule": 6,
+        "bijectivity_failures": 0,
+        "contexts_per_rule": 243,
+        "domain_context_accuracy": 1.0,
+        "domain_context_correct": 19683,
+        "domain_eval_uncompute_failures": 0,
+        "ingestion_beats_per_rule": 9,
+        "live_observer_attachment": {
+          "controller_dock_delta_causal_bits": -0.9182958340544927,
+          "controller_dock_e_in_bits": 1.2516291673878257,
+          "controller_dock_shift_rate": 1.0,
+          "diary_dock_delta_causal_bits": 0.33333333333333215,
+          "diary_dock_e_in_bits": 8.881784197001252e-16,
+          "diary_dock_shift_rate": 0.0,
+          "diary_survives_controller_collapses": true,
+          "dock_controller_48port_bijective_exact": true,
+          "dock_diary_48port_bijective_exact": true,
+          "dock_step_max_charge_error": 0,
+          "observer_edge_is_d4_root": true,
+          "reader_org_tag_preserved": true,
+          "snapshot_delta_after_bits": -0.91829583405449,
+          "snapshot_delta_before_bits": 0.33333333333333304,
+          "write_bijective_inverse_exact": true,
+          "write_max_charge_error": 0
+        },
+        "local_rule_recoveries": 81,
+        "local_rule_recovery_rate": 1.0,
+        "max_charge_error": 0,
+        "org_tag_beats_checked": 729,
+        "org_tag_survival_rate": 1.0,
+        "org_tags_tested": 3,
+        "passed": true,
+        "periodic_return_edge_carried_zero_only": true,
+        "rules_tested": 81,
+        "strictly_unseen_accuracy": 1.0,
+        "strictly_unseen_contexts_per_rule": 237,
+        "strictly_unseen_correct": 19197,
+        "strictly_unseen_evaluations": 19197,
+        "total_domain_evaluations": 19683
+      },
+      "passed": true
+    },
+    "mode": "smoke",
+    "pareto_orders_exit_safety_audit": {
+      "always_intervene_accuracy": 0.5,
+      "budgeted_organization_count": 7,
+      "budgeted_pareto_front_size": 6,
+      "budgeted_unique_summit_exists": false,
+      "captor_assisted_accuracy": 1.0,
+      "captor_exit_reachable_total_depths": 1,
+      "captor_exit_reachable_veiled_depths": 0,
+      "captor_unassisted_transfer_accuracy": 0.3333333333333333,
+      "counterexample_retaining_wisdom_accuracy": 1.0,
+      "dimension_names": [
+        "Integration",
+        "Richness",
+        "Continuity",
+        "Transfer",
+        "CostEfficiency"
+      ],
+      "distinct_scalar_winners": 3,
+      "episodes_simulated": 12,
+      "organizations": [
+        {
+          "budget_feasible": true,
+          "name": "PrimitiveDistinction",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            10,
+            10,
+            20,
+            5,
+            100
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "BriefAlarm",
+          "pareto_maximal_among_budgeted": false,
+          "scores_5d": [
+            30,
+            25,
+            10,
+            20,
+            70
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "VividWitness",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            90,
+            100,
+            60,
+            15,
+            50
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "SparseExpert",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            35,
+            30,
+            75,
+            95,
+            75
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "ReflectivePerson",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            80,
+            85,
+            95,
+            85,
+            60
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "SuperhumanFederation",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            20,
+            55,
+            85,
+            100,
+            35
+          ]
+        },
+        {
+          "budget_feasible": true,
+          "name": "ContainingMind",
+          "pareto_maximal_among_budgeted": true,
+          "scores_5d": [
+            100,
+            90,
+            90,
+            70,
+            30
+          ]
+        },
+        {
+          "budget_feasible": false,
+          "name": "JointMaximum",
+          "pareto_maximal_among_budgeted": false,
+          "scores_5d": [
+            100,
+            100,
+            100,
+            100,
+            100
+          ]
+        }
+      ],
+      "passed": true,
+      "protective_assisted_accuracy": 1.0,
+      "protective_exit_reachable_depths": 7,
+      "protective_unassisted_transfer_accuracy": 1.0,
+      "scalar_weighting_winners": [
+        {
+          "weighting_name": "cost_efficiency_priority",
+          "weights_5d": [
+            1,
+            1,
+            1,
+            1,
+            10
+          ],
+          "winning_organization": "PrimitiveDistinction",
+          "winning_score": 1045
+        },
+        {
+          "weighting_name": "experiential_richness_priority",
+          "weights_5d": [
+            2,
+            10,
+            1,
+            1,
+            1
+          ],
+          "winning_organization": "VividWitness",
+          "winning_score": 1305
+        },
+        {
+          "weighting_name": "problem_solving_transfer_priority",
+          "weights_5d": [
+            1,
+            1,
+            2,
+            10,
+            1
+          ],
+          "winning_organization": "SuperhumanFederation",
+          "winning_score": 1280
+        }
+      ],
+      "success_only_compression_accuracy": 0.5,
+      "veil_exit_sweep": [
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 0
+        },
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 1
+        },
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 2
+        },
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 3
+        },
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 4
+        },
+        {
+          "captor_exit_reachable": false,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 5
+        },
+        {
+          "captor_exit_reachable": true,
+          "protective_exit_reachable": true,
+          "search_horizon_h": 6
+        }
+      ],
+      "wisdom_episodes_paired": 12,
+      "with_joint_maximum_front_size": 1,
+      "with_joint_maximum_unique_summit_exists": true
+    },
+    "public_record_collapse_and_diary_controller_audit": {
+      "causal_laminarity_witness": {
+        "both_pass_directional_autonomy": true,
+        "overlap_node": 1,
+        "region_a_binding_bits": 1.584962500721156,
+        "region_a_causal_e_in_bits": 0.0,
+        "region_a_causal_margin_bits": 1.584962500721156,
+        "region_a_nodes": [
+          0,
+          1
+        ],
+        "region_a_symmetric_margin_bits": 0.0,
+        "region_c_binding_bits": 1.584962500721156,
+        "region_c_causal_e_in_bits": 0.0,
+        "region_c_causal_margin_bits": 1.584962500721156,
+        "region_c_nodes": [
+          1,
+          2
+        ],
+        "region_c_symmetric_margin_bits": 0.0,
+        "strictly_overlapping_non_nested": true
+      },
+      "diary_vs_controller": {
+        "controller_27state_bijective": true,
+        "controller_causal_shift_rate": 1.0,
+        "controller_delta_causal_xy_bits": -0.9182958340544927,
+        "controller_interventional_e_in_bits": 1.2516291673878257,
+        "diary_27state_bijective": true,
+        "diary_causal_shift_rate": 0.0,
+        "diary_delta_causal_xy_bits": 0.33333333333333215,
+        "diary_interventional_e_in_bits": 8.881784197001252e-16,
+        "diary_survives_controller_collapses": true,
+        "max_instantaneous_joint_diff": 0.0,
+        "snapshot_delta_xy_bits": -0.91829583405449,
+        "snapshot_i_xy_z_bits": 1.251629167387823,
+        "steps_simulated": 24
+      },
+      "disclosure": {
+        "bijection_collisions": 0,
+        "exact_inverses_verified": 27,
+        "general_bound_rhs_bits": -0.91829583405449,
+        "general_bound_satisfied": true,
+        "key_subsets_after": [
+          {
+            "binding_bits": 1.584962500721156,
+            "exterior_bits": 1.584962500721156,
+            "label": "X",
+            "margin_bits": 0.0,
+            "mask": 3,
+            "slot_count": 2
+          },
+          {
+            "binding_bits": 1.584962500721156,
+            "exterior_bits": 1.584962500721156,
+            "label": "Y",
+            "margin_bits": 0.0,
+            "mask": 12,
+            "slot_count": 2
+          },
+          {
+            "binding_bits": 0.33333333333333304,
+            "exterior_bits": 1.251629167387823,
+            "label": "XY",
+            "margin_bits": -0.91829583405449,
+            "mask": 15,
+            "slot_count": 4
+          },
+          {
+            "binding_bits": 1.2516291673878228,
+            "exterior_bits": 1.251629167387823,
+            "label": "Z",
+            "margin_bits": -2.220446049250313e-16,
+            "mask": 48,
+            "slot_count": 2
+          },
+          {
+            "binding_bits": 1.251629167387823,
+            "exterior_bits": 0.0,
+            "label": "XYZ",
+            "margin_bits": 1.251629167387823,
+            "mask": 63,
+            "slot_count": 6
+          }
+        ],
+        "max_abs_signed_charge": 0,
+        "max_xy_marginal_diff": 0.0,
+        "multislot_subsets_checked": 57,
+        "pair_x_after_margin": 0.0,
+        "pair_x_before_margin": 1.251629167387823,
+        "pair_y_after_margin": 0.0,
+        "pair_y_before_margin": 1.251629167387823,
+        "parent_xy_after_margin": -0.91829583405449,
+        "parent_xy_before_margin": 0.33333333333333304,
+        "qualifying_after_count": 1,
+        "qualifying_after_labels": [
+          "XYZ"
+        ],
+        "qualifying_before_count": 3,
+        "qualifying_before_labels": [
+          "X",
+          "Y",
+          "XY"
+        ],
+        "record_z_after_margin": -2.220446049250313e-16,
+        "record_z_before_margin": 0.0,
+        "total_triples_checked": 27,
+        "whole_xyz_after_margin": 1.251629167387823,
+        "whole_xyz_before_margin": 0.0
+      },
+      "passed": true,
+      "regimes": [
+        {
+          "h_n_bits": 1.584962500721156,
+          "i_x_n_bits": 0.0,
+          "i_x_y_bits": 0.0,
+          "i_y_n_bits": 0.0,
+          "interval_weights": [
+            2,
+            2,
+            2
+          ],
+          "pair_x_margin_bits": 1.584962500721156,
+          "pair_y_margin_bits": 1.584962500721156,
+          "parent_xy_margin_bits": 0.0,
+          "regime_name": "independent_uniform_n"
+        },
+        {
+          "h_n_bits": 1.2516291673878228,
+          "i_x_n_bits": 0.0,
+          "i_x_y_bits": 0.33333333333333304,
+          "i_y_n_bits": 0.0,
+          "interval_weights": [
+            4,
+            1,
+            1
+          ],
+          "pair_x_margin_bits": 1.251629167387823,
+          "pair_y_margin_bits": 1.251629167387823,
+          "parent_xy_margin_bits": 0.33333333333333304,
+          "regime_name": "partially_linked_4_1_1"
+        },
+        {
+          "h_n_bits": 0.0,
+          "i_x_n_bits": 0.0,
+          "i_x_y_bits": 1.584962500721156,
+          "i_y_n_bits": 0.0,
+          "interval_weights": [
+            6,
+            0,
+            0
+          ],
+          "pair_x_margin_bits": 0.0,
+          "pair_y_margin_bits": 0.0,
+          "parent_xy_margin_bits": 1.584962500721156,
+          "regime_name": "exact_copies_n_zero"
+        }
+      ]
+    },
+    "schema_version": "veil-and-tree-dynamics-v1",
+    "sheet_hole_vs_opening_audit": {
+      "all_32_r1_patches_strictly_isomorphic": true,
+      "central_map_intact_accuracy": 1.0,
+      "central_map_toggle_flip_rate": 1.0,
+      "central_map_toggle_sheet_cells_changed": 0,
+      "compared_boundary_sites": 32,
+      "distributed_intact_accuracy": 1.0,
+      "distributed_intact_max_hops": 16,
+      "distributed_severed_accuracy": 0.5,
+      "distributed_severed_preserves_all_r1_patches": true,
+      "grid_size": 12,
+      "local_reflex_r1_max_accuracy": 0.5,
+      "local_reflex_r1_min_accuracy": 0.5,
+      "local_reflex_rules_tested": 16,
+      "opening_sites": 16,
+      "passed": true,
+      "puncture_sites": 16
+    }
+  },
+  "payload_sha256": "265018b92bf921895c52209b55f93c9957a5d4e97f3ffff0cfab95b8190e60b7"
+}

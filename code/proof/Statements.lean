@@ -3189,7 +3189,18 @@ private def manifest_ExperientialCodingAndWisdomTree : List Unit := [
   checkHeadline (@Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_classical_code_vs_physical_persistence_scope_boundary)
 ]
 
-/-- Complete `1,913`-theorem manifest aggregator summing ALL `315` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.VeilAndTreeDynamics` (7 headline theorems). -/
+private def manifest_VeilAndTreeDynamics : List Unit := [
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_interval_synergy_record_collapse_and_diary_vs_controller),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_affine_tide_rule_distance_162_and_sudden_recovery),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_local_24port_d4_reader_vs_linear_superposition_wall),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_five_worlds_same_ending_counterfactual_separation),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_sheet_hole_vs_opening_locality_obstruction),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_pareto_non_totality_exit_safety_and_counterexample_wisdom),
+  checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_epistemic_scope_and_qualia_independence_boundary)
+]
+
+/-- Complete `1,920`-theorem manifest aggregator summing ALL `316` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3505,4 +3516,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_HigherConsciousnessIntegration.length +
   manifest_NestedSelvesAndHierarchicalAgency.length +
   manifest_NetworksOfMindAndCapabilityDynamics.length +
-  manifest_ExperientialCodingAndWisdomTree.length
+  manifest_ExperientialCodingAndWisdomTree.length +
+  manifest_VeilAndTreeDynamics.length

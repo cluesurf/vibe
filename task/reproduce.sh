@@ -261,6 +261,7 @@ DEFAULT_RUST_CRATES=(
   "nested-selves-hierarchical-agency-rust"
   "networks-of-mind-capability-dynamics-rust"
   "experiential-coding-wisdom-tree-rust"
+  "veil-and-tree-dynamics-rust"
   "task/free-will-architectures-rust"
   "code/kernel/crate"
 )
