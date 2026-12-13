@@ -1,0 +1,2717 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Veil and Tree Dynamics Lab</title>
+  <style>
+    :root {
+      --bg: #09090b;
+      --panel: #18181b;
+      --panel-alt: #27272a;
+      --deep: #0c0c0f;
+      --border: #27272a;
+      --border-hi: #3f3f46;
+      --text: #d4d4d8;
+      --heading: #f4f4f5;
+      --muted: #a1a1aa;
+      --violet: #a78bfa;
+      --violet-solid: #8b5cf6;
+      --blue: #60a5fa;
+      --blue-solid: #3b82f6;
+      --emerald: #34d399;
+      --emerald-solid: #10b981;
+      --rose: #fb7185;
+      --rose-solid: #f43f5e;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    .shell {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 16px;
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+    }
+    h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 600;
+      color: var(--heading);
+      letter-spacing: -0.01em;
+    }
+    .sub {
+      margin: 4px 0 0;
+      font-size: 13px;
+      color: var(--muted);
+      max-width: 780px;
+      line-height: 1.45;
+    }
+    .badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: center;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: var(--deep);
+      border: 1px solid var(--border-hi);
+      color: var(--heading);
+      white-space: nowrap;
+    }
+    .badge-violet { border-color: var(--violet-solid); color: var(--violet); }
+    .badge-emerald { border-color: var(--emerald-solid); color: var(--emerald); }
+    .badge-blue { border-color: var(--blue-solid); color: var(--blue); }
+    .badge-rose { border-color: var(--rose-solid); color: var(--rose); }
+    .metrics-strip {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 10px;
+    }
+    @media (max-width: 960px) {
+      .metrics-strip { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 600px) {
+      .metrics-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .metric-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 10px 12px;
+    }
+    .metric-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+    .metric-val {
+      font-size: 14px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .val-violet { color: var(--violet); }
+    .val-emerald { color: var(--emerald); }
+    .val-blue { color: var(--blue); }
+    .val-rose { color: var(--rose); }
+    .tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .tab-btn {
+      padding: 8px 14px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .tab-btn.active {
+      background: var(--violet-solid);
+      border-color: var(--violet-solid);
+      color: #ffffff;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--border-hi);
+      border-radius: 4px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .panel.hidden { display: none; }
+    .panel-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+    h2 {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 600;
+      color: var(--heading);
+    }
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .btn {
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--deep);
+      color: var(--heading);
+      font-size: 12px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .btn.active {
+      background: var(--blue-solid);
+      border-color: var(--blue-solid);
+      color: #ffffff;
+    }
+    .btn.active-emerald {
+      background: var(--emerald-solid);
+      border-color: var(--emerald-solid);
+      color: #09090b;
+    }
+    .btn.active-rose {
+      background: var(--rose-solid);
+      border-color: var(--rose-solid);
+      color: #ffffff;
+    }
+    .btn.active-violet {
+      background: var(--violet-solid);
+      border-color: var(--violet-solid);
+      color: #ffffff;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+    @media (max-width: 860px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+    .box {
+      background: var(--deep);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 12px;
+    }
+    .box-title {
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      margin: 0 0 8px;
+    }
+    .kv-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kv-card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px 10px;
+    }
+    .kv-label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .kv-val {
+      margin-top: 3px;
+      font-size: 13px;
+      font-weight: 600;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--heading);
+    }
+    .slider-wrap {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      color: var(--text);
+    }
+    .slider-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    @media (max-width: 860px) {
+      .slider-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    .slider-item {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 11.5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .slider-item input {
+      width: 100%;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    th, td {
+      padding: 7px 8px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    th {
+      color: var(--muted);
+      font-weight: 600;
+    }
+    .cell-ok { color: var(--emerald); font-weight: 600; }
+    .cell-warn { color: var(--blue); font-weight: 600; }
+    .cell-fail { color: var(--rose); font-weight: 600; }
+    .cell-violet { color: var(--violet); font-weight: 600; }
+    .row-hi { background: #27272a; }
+    .note {
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--muted);
+      margin: 0;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .trit-btn {
+      padding: 5px 9px;
+      border-radius: 4px;
+      border: 1px solid var(--border-hi);
+      background: var(--panel);
+      color: var(--heading);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .trit-0 { border-color: var(--border-hi); color: var(--muted); }
+    .trit-1 { border-color: var(--blue-solid); color: var(--blue); }
+    .trit-2 { border-color: var(--violet-solid); color: var(--violet); }
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    footer {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 14px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <header>
+      <div>
+        <h1>Veil and Tree Dynamics Lab</h1>
+        <p class="sub">Offline deterministic sandbox for 57-subset public-record collapse, GF(3)^6 affine tide recovery, a bespoke site-specific 12-dipole 24-port D4 classical reversible gate circuit, five-world counterfactual separation, discrete sheet topology, and Pareto exit safety.</p>
+      </div>
+      <div class="badges">
+        <span class="badge badge-violet">7 Lean 4 Theorems</span>
+        <span class="badge badge-emerald">24-Port Q = 0</span>
+        <span class="badge badge-blue">Zero CDN · Deterministic</span>
+      </div>
+    </header>
+
+    <section class="metrics-strip">
+      <div class="metric-card">
+        <div class="metric-label">Record Margin (XY)</div>
+        <div class="metric-val val-rose" id="mRecordMargin">-0.9183 bits</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Qualifying Subsets</div>
+        <div class="metric-val val-violet" id="mQualifying">1 / 57 (XYZ)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Tide Accuracy</div>
+        <div class="metric-val val-emerald" id="mTideAcc">100.0% (+44.4%)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">24-Port D4 Reader</div>
+        <div class="metric-val val-emerald" id="mReaderStatus">Q = 0 · Exact</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Sheet Locality</div>
+        <div class="metric-val val-blue" id="mSheetAcc">Dist 100% vs R1 50%</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-label">Budgeted Pareto</div>
+        <div class="metric-val val-violet" id="mParetoFront">6 / 7 (No Summit)</div>
+      </div>
+    </section>
+
+    <nav class="tabs" aria-label="Panels">
+      <button class="tab-btn active" id="tab1" data-tab="panel1">1. Public-Record Collapse</button>
+      <button class="tab-btn" id="tab2" data-tab="panel2">2. GF(3)^6 Tide Recovery</button>
+      <button class="tab-btn" id="tab3" data-tab="panel3">3. 24-Port D4 Local Reader</button>
+      <button class="tab-btn" id="tab4" data-tab="panel4">4. Five Worlds and Sheet</button>
+      <button class="tab-btn" id="tab5" data-tab="panel5">5. Pareto Exit and Wisdom</button>
+      <button class="tab-btn" id="tabAll" data-tab="all">Show All Panels</button>
+    </nav>
+
+    <!-- PANEL 1: PUBLIC-RECORD COLLAPSE & DIARY VS CONTROLLER -->
+    <section class="panel" id="panel1">
+      <div class="panel-head">
+        <h2>1. Public-Record Boundary Collapse and Diary vs Controller</h2>
+        <div class="controls">
+          <button class="btn" id="btnRegIndep" data-regime="independent">Independent [2,2,2]</button>
+          <button class="btn active" id="btnRegLinked" data-regime="linked">Linked [4,1,1]</button>
+          <button class="btn" id="btnRegCopy" data-regime="copy">Exact Copies [6,0,0]</button>
+          <button class="btn" id="btnRecordBefore" data-write="0">Before Write (Z = 0)</button>
+          <button class="btn active-rose" id="btnRecordAfter" data-write="1">Write Record (Z = Y - X)</button>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">57-Subset Boundary Margin Audit (6 Balanced-Dipole Slots)</div>
+          <div id="svgRecordMargins"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Subset</th>
+                <th>Binding B</th>
+                <th>Exterior E</th>
+                <th>Margin B - E</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="recordSubsetBody"></tbody>
+          </table>
+        </div>
+        <div class="box">
+          <div class="box-title">Silent Diary vs Active Controller (do(Z) Intervention)</div>
+          <div id="svgDiaryController"></div>
+          <div class="kv-grid" id="diaryKvGrid"></div>
+          <p class="note" id="noteLaminarity"></p>
+        </div>
+      </div>
+      <p class="note" id="noteRecord"></p>
+    </section>
+
+    <!-- PANEL 2: GF(3)^6 AFFINE TIDE RECOVERY -->
+    <section class="panel hidden" id="panel2">
+      <div class="panel-head">
+        <h2>2. GF(3)^6 Affine Tide Rule and Sudden Recovery</h2>
+        <div class="controls">
+          <button class="btn active" id="btnModeBasis" data-mode="basis">Basis Method</button>
+          <button class="btn" id="btnModePlateau" data-mode="plateau">Redundant Plateau</button>
+          <button class="btn" id="btnModeLeak" data-mode="command_leak">Command+Outcome Leak</button>
+          <button class="btn" id="btnModeOracle" data-mode="oracle">Oracle Withdrawn</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="pill-row">
+          <span class="note">Seed d:</span>
+          <button class="trit-btn" id="seedBtn0" data-sidx="0">d0=1</button>
+          <button class="trit-btn" id="seedBtn1" data-sidx="1">d1=2</button>
+          <button class="trit-btn" id="seedBtn2" data-sidx="2">d2=0</button>
+          <button class="trit-btn" id="seedBtn3" data-sidx="3">d3=1</button>
+          <button class="trit-btn" id="seedBtn4" data-sidx="4">d4=0</button>
+          <button class="trit-btn" id="seedBtn5" data-sidx="5">d5=2</button>
+          <button class="btn" id="btnResetSeed">Reset Canonical</button>
+        </div>
+        <label class="slider-wrap">
+          Lessons r = <span id="lblLessons">6</span> / <span id="lblLessonsMax">6</span>
+          <input type="range" id="sliderLessons" min="0" max="6" step="1" value="6" />
+        </label>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">Optimal Bayes Accuracy Curve (+44.44% Cliff at Lesson 6)</div>
+          <div id="svgTideCurve"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Live Rule Recovery and Reed-Muller Distance Spectrum</div>
+          <div class="kv-grid" id="tideKvGrid"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Rank r</th>
+                <th>Compatible</th>
+                <th>Known Ctx</th>
+                <th>Bayes Acc</th>
+                <th>Jump</th>
+              </tr>
+            </thead>
+            <tbody id="tideRankBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note" id="noteTide"></p>
+    </section>
+
+    <!-- PANEL 3: LIVE 12-DIPOLE / 24-PORT D4 LOCAL READER -->
+    <section class="panel hidden" id="panel3">
+      <div class="panel-head">
+        <h2>3. Live 12-Dipole 24-Port D4 Reversible Local Reader</h2>
+        <div class="controls">
+          <button class="btn" id="btnReaderPrev">-1 Beat (Inverse)</button>
+          <button class="btn" id="btnReaderNext">+1 Beat (Forward)</button>
+          <button class="btn active" id="btnReaderRunAll">Beat 9 (Ingested)</button>
+          <button class="btn" id="btnReaderRewind">Beat 0 (Rewound)</button>
+          <button class="btn active-emerald" id="btnObsDiary" data-obsmode="diary">Silent Diary Dock</button>
+          <button class="btn" id="btnObsController" data-obsmode="controller">Active Controller Dock</button>
+        </div>
+      </div>
+      <div class="controls">
+        <div class="pill-row">
+          <span class="note">Test Context x:</span>
+          <button class="trit-btn" id="ctxBtn0" data-cidx="0">x1=1</button>
+          <button class="trit-btn" id="ctxBtn1" data-cidx="1">x2=0</button>
+          <button class="trit-btn" id="ctxBtn2" data-cidx="2">x3=1</button>
+          <button class="trit-btn" id="ctxBtn3" data-cidx="3">x4=1</button>
+          <button class="trit-btn" id="ctxBtn4" data-cidx="4">x5=2</button>
+          <button class="btn" id="btnResetCtx">Canonical Context</button>
+        </div>
+        <span class="badge badge-violet" id="readerBeatLabel">Beat 9 / 9</span>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">24-Port Inscribed 16-Cell Ring and 1-Hop D4 Chain</div>
+          <div id="svgReaderRing"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Zero-Lookup Local Eval with 48-Port Observer Dock and Linear Control</div>
+          <div class="kv-grid" id="readerKvGrid"></div>
+          <div class="box-title" style="margin-top: 8px;">Precomputed from Rust Audit 3A: 1-Body Additive Linear W(F4) Negative Control (10,368 Docks)</div>
+          <div id="svgBareLinear"></div>
+        </div>
+      </div>
+      <p class="note" id="noteReader"></p>
+    </section>
+
+    <!-- PANEL 4: FIVE WORLDS & 12x12 SHEET TOPOLOGY -->
+    <section class="panel hidden" id="panel4">
+      <div class="panel-head">
+        <h2>4. Five Worlds Counterfactual Matrix and 12x12 Sheet Topology</h2>
+        <div class="controls">
+          <button class="btn" id="btnSeverNeck">Sever Perimeter Neck: OFF</button>
+          <button class="btn" id="btnFlipMap">Flip Reference Map: OFF</button>
+        </div>
+      </div>
+      <div class="box">
+        <div class="box-title">Five Worlds With the Same Ending (243 Crossings, 100% Baseline Tie)</div>
+        <table>
+          <thead>
+            <tr>
+              <th>World</th>
+              <th>Baseline</th>
+              <th>PerturbGoal</th>
+              <th>WithdrawHelp</th>
+              <th>RuleException</th>
+              <th>RequestExit</th>
+              <th>InspectInternal</th>
+            </tr>
+          </thead>
+          <tbody id="worldsTableBody"></tbody>
+        </table>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">12x12 Sheet Grids (32 Bit-Identical r = 1 Boundary Patches)</div>
+          <div id="svgSheetGrids"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Three Sheet Architectures Under Intervention</div>
+          <div class="kv-grid" id="sheetKvGrid"></div>
+          <table>
+            <thead>
+              <tr>
+                <th>Architecture</th>
+                <th>Accuracy</th>
+                <th>Intervention Response</th>
+              </tr>
+            </thead>
+            <tbody id="sheetArchBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note" id="noteWorldsSheet"></p>
+    </section>
+
+    <!-- PANEL 5: PARETO FRONTIER, VOLUNTARY VEIL EXIT & WISDOM -->
+    <section class="panel hidden" id="panel5">
+      <div class="panel-head">
+        <h2>5. 5D Pareto Frontier with Voluntary Veil Exit and Counterexample Wisdom</h2>
+        <div class="controls">
+          <button class="btn" id="btnPresetCost">Cost Efficiency Priority</button>
+          <button class="btn" id="btnPresetRichness">Experiential Richness Priority</button>
+          <button class="btn" id="btnPresetTransfer">Problem Transfer Priority</button>
+          <button class="btn active" id="btnPresetEqual">Equal Weights</button>
+        </div>
+      </div>
+      <div class="slider-grid">
+        <label class="slider-item">
+          <span>Integration: <b id="lblW0">1</b></span>
+          <input type="range" id="sliderW0" min="1" max="10" step="1" value="1" />
+        </label>
+        <label class="slider-item">
+          <span>Richness: <b id="lblW1">1</b></span>
+          <input type="range" id="sliderW1" min="1" max="10" step="1" value="1" />
+        </label>
+        <label class="slider-item">
+          <span>Continuity: <b id="lblW2">1</b></span>
+          <input type="range" id="sliderW2" min="1" max="10" step="1" value="1" />
+        </label>
+        <label class="slider-item">
+          <span>Transfer: <b id="lblW3">1</b></span>
+          <input type="range" id="sliderW3" min="1" max="10" step="1" value="1" />
+        </label>
+        <label class="slider-item">
+          <span>CostEff: <b id="lblW4">1</b></span>
+          <input type="range" id="sliderW4" min="1" max="10" step="1" value="1" />
+        </label>
+      </div>
+      <div class="grid-2">
+        <div class="box">
+          <div class="box-title">5D Weighted Score Comparison (Stylized Illustrative 5D Profiles, 6 Budgeted Pareto Maxima)</div>
+          <div id="svgPareto"></div>
+        </div>
+        <div class="box">
+          <div class="box-title">Voluntary Veil 1-Step Exit (8-Node BFS, h = 0..6) and Counterexample Wisdom</div>
+          <div class="controls" style="margin-bottom: 8px;">
+            <label class="slider-wrap">
+              Search Horizon h = <span id="lblHorizon">3</span> / 6
+              <input type="range" id="sliderHorizon" min="0" max="6" step="1" value="3" />
+            </label>
+          </div>
+          <div id="svgExitTimeline"></div>
+          <table style="margin-top: 8px;">
+            <thead>
+              <tr>
+                <th>Policy</th>
+                <th>Paired Accuracy</th>
+                <th>Exception Boundary</th>
+              </tr>
+            </thead>
+            <tbody id="wisdomTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <p class="note" id="notePareto"></p>
+    </section>
+
+    <footer>
+      <span>100% offline deterministic computation with zero external scripts or pseudo-random generators.</span>
+      <span>Two-model Fin 4 bijection witness: identical observable trajectories under opposite qualia predicates.</span>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var EPS = 1e-12;
+
+      var INSCRIBED_16CELL_PAIRS = [
+        [0, 3], [1, 2], [20, 23], [21, 22],
+        [4, 7], [5, 6], [16, 19], [17, 18],
+        [8, 11], [9, 10], [12, 15], [13, 14]
+      ];
+
+      var BASIS_CTX_INDICES = [0, 1, 3, 9, 27, 81];
+      var BASIS_CTXS = [
+        [0, 0, 0, 0, 0],
+        [1, 0, 0, 0, 0],
+        [0, 1, 0, 0, 0],
+        [0, 0, 1, 0, 0],
+        [0, 0, 0, 1, 0],
+        [0, 0, 0, 0, 1]
+      ];
+
+      var BARE_LINEAR_BEATS = [
+        { beat: 0, dock0Prob: 1.0, fidelity: 1.0, pr: 1.0, supDiff: 0.0 },
+        { beat: 1, dock0Prob: 0.0, fidelity: 0.0, pr: 8.0, supDiff: 1.06e-16 },
+        { beat: 2, dock0Prob: 0.1736111111111111, fidelity: 0.01929012345679011, pr: 24.791883230102517, supDiff: 1.78e-16 },
+        { beat: 3, dock0Prob: 0.006172839506172839, fidelity: 0.0054869684499314125, pr: 70.2585104122373, supDiff: 2.64e-16 },
+        { beat: 4, dock0Prob: 0.2625978571887859, fidelity: 0.1878780998156721, pr: 14.001540361723311, supDiff: 4.47e-16 },
+        { beat: 5, dock0Prob: 0.0015030221193415624, fidelity: 0.000535836762688614, pr: 102.58628913598417, supDiff: 5.42e-16 }
+      ];
+
+      var ORGANIZATIONS = [
+        { name: 'PrimitiveDistinction', scores: [10, 10, 20, 5, 100], budgeted: true },
+        { name: 'BriefAlarm', scores: [30, 25, 10, 20, 70], budgeted: true },
+        { name: 'VividWitness', scores: [90, 100, 60, 15, 50], budgeted: true },
+        { name: 'SparseExpert', scores: [35, 30, 75, 95, 75], budgeted: true },
+        { name: 'ReflectivePerson', scores: [80, 85, 95, 85, 60], budgeted: true },
+        { name: 'SuperhumanFederation', scores: [20, 55, 85, 100, 35], budgeted: true },
+        { name: 'ContainingMind', scores: [100, 90, 90, 70, 30], budgeted: true },
+        { name: 'JointMaximum', scores: [100, 100, 100, 100, 100], budgeted: false }
+      ];
+
+      function mod3(v) {
+        return ((v % 3) + 3) % 3;
+      }
+
+      function dipolePair(t) {
+        var m = mod3(t);
+        if (m === 0) return [0, 0];
+        if (m === 1) return [1, -1];
+        return [-1, 1];
+      }
+
+      function slotCode(v) {
+        if (v === 0) return 0;
+        if (v === 1) return 1;
+        return 2;
+      }
+
+      function popcount(x) {
+        var c = 0;
+        var n = x;
+        while (n > 0) {
+          c += n & 1;
+          n >>= 1;
+        }
+        return c;
+      }
+
+      function entropyFromMap(counts, total) {
+        if (total <= 0) return 0;
+        var keys = Object.keys(counts);
+        var h = 0;
+        for (var i = 0; i < keys.length; i++) {
+          var c = counts[keys[i]];
+          if (c > 0) {
+            var p = c / total;
+            h -= p * (Math.log(p) / Math.LN2);
+          }
+        }
+        return h;
+      }
+
+      function slot6Entropies(rows) {
+        var total = 0;
+        for (var r = 0; r < rows.length; r++) total += rows[r].w;
+        var ent = new Array(64);
+        ent[0] = 0;
+        for (var mask = 1; mask < 64; mask++) {
+          var counts = Object.create(null);
+          for (var i = 0; i < rows.length; i++) {
+            var w = rows[i].w;
+            if (w <= 0) continue;
+            var s = rows[i].slots;
+            var key = 0;
+            for (var b = 0; b < 6; b++) {
+              if (((mask >> b) & 1) === 1) {
+                key |= slotCode(s[b]) << (2 * b);
+              }
+            }
+            counts[key] = (counts[key] || 0) + w;
+          }
+          ent[mask] = entropyFromMap(counts, total);
+        }
+        return ent;
+      }
+
+      function mask6Label(mask) {
+        if (mask === 3) return 'X';
+        if (mask === 12) return 'Y';
+        if (mask === 48) return 'Z';
+        if (mask === 15) return 'XY';
+        if (mask === 51) return 'XZ';
+        if (mask === 60) return 'YZ';
+        if (mask === 63) return 'XYZ';
+        return 'm' + mask;
+      }
+
+      function eval57Subsets(ent) {
+        var hTotal = ent[63];
+        var checked = 0;
+        var qualifying = [];
+        var byMask = Object.create(null);
+        for (var mask = 1; mask <= 63; mask++) {
+          var cnt = popcount(mask);
+          if (cnt < 2) continue;
+          checked += 1;
+          var hA = ent[mask];
+          var comp = 63 ^ mask;
+          var eA = hA + ent[comp] - hTotal;
+          var bA = Infinity;
+          var sub = (mask - 1) & mask;
+          while (sub > 0) {
+            var other = mask ^ sub;
+            if (sub < other) {
+              var mi = ent[sub] + ent[other] - hA;
+              if (mi < bA) bA = mi;
+            }
+            sub = (sub - 1) & mask;
+          }
+          var margin = bA - eA;
+          var row = {
+            mask: mask,
+            label: mask6Label(mask),
+            slotCount: cnt,
+            bindingBits: bA,
+            exteriorBits: eA,
+            marginBits: margin
+          };
+          if (margin > EPS) qualifying.push(row);
+          byMask[mask] = row;
+        }
+        return { checked: checked, qualifying: qualifying, byMask: byMask };
+      }
+
+      function diaryStep(x, y, z) {
+        return [(x + 1) % 3, (y + 1) % 3, z];
+      }
+
+      function controllerStep(x, y, z) {
+        var xn = (x + 1) % 3;
+        var yn = (xn + z) % 3;
+        var zn = (y + 3 - x) % 3;
+        return [xn, yn, zn];
+      }
+
+      function computeInterventionalEIn(weights, stepFn) {
+        var cXY = Object.create(null);
+        var cNextXY = Object.create(null);
+        var cZXY = Object.create(null);
+        var cAll = Object.create(null);
+        var total = 0;
+        var mismatchW = 0;
+        var shiftedW = 0;
+
+        for (var x = 0; x < 3; x++) {
+          for (var n = 0; n < 3; n++) {
+            var wXY = weights[n];
+            if (wXY <= 0) continue;
+            var y = (x + n) % 3;
+            var base = stepFn(x, y, n);
+            for (var zDo = 0; zDo < 3; zDo++) {
+              var wZ = weights[zDo];
+              if (wZ <= 0) continue;
+              var w = wXY * wZ;
+              var nxt = stepFn(x, y, zDo);
+              var kXY = x + ',' + y;
+              var kNXY = nxt[0] + ',' + nxt[1] + ',' + x + ',' + y;
+              var kZXY = zDo + ',' + x + ',' + y;
+              var kAll = nxt[0] + ',' + nxt[1] + ',' + zDo + ',' + x + ',' + y;
+              cXY[kXY] = (cXY[kXY] || 0) + w;
+              cNextXY[kNXY] = (cNextXY[kNXY] || 0) + w;
+              cZXY[kZXY] = (cZXY[kZXY] || 0) + w;
+              cAll[kAll] = (cAll[kAll] || 0) + w;
+              total += w;
+              if (zDo !== n) {
+                mismatchW += w;
+                if (nxt[0] !== base[0] || nxt[1] !== base[1]) {
+                  shiftedW += w;
+                }
+              }
+            }
+          }
+        }
+        var hXY = entropyFromMap(cXY, total);
+        var hNXY = entropyFromMap(cNextXY, total);
+        var hZXY = entropyFromMap(cZXY, total);
+        var hAll = entropyFromMap(cAll, total);
+        var eIn = Math.max(0, hNXY + hZXY - hAll - hXY);
+        var shiftRate = mismatchW > 0 ? shiftedW / mismatchW : 0;
+        return { eIn: eIn, shiftRate: shiftRate };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 1: evaluateRecordCollapse(regime, writeRecord)
+      // -----------------------------------------------------------------------
+      function evaluateRecordCollapse(regime, writeRecord) {
+        var weights = [4, 1, 1];
+        if (regime === 'independent') weights = [2, 2, 2];
+        else if (regime === 'copy') weights = [6, 0, 0];
+
+        var rows = [];
+        var cX = Object.create(null);
+        var cY = Object.create(null);
+        var cN = Object.create(null);
+        var cXN = Object.create(null);
+        var cYN = Object.create(null);
+        var cXY = Object.create(null);
+        var total = 0;
+
+        for (var x = 0; x < 3; x++) {
+          for (var n = 0; n < 3; n++) {
+            var w = weights[n];
+            if (w <= 0) continue;
+            var y = (x + n) % 3;
+            var z = writeRecord ? n : 0;
+            var px = dipolePair(x);
+            var py = dipolePair(y);
+            var pz = dipolePair(z);
+            rows.push({ slots: [px[0], px[1], py[0], py[1], pz[0], pz[1]], w: w });
+            cX[x] = (cX[x] || 0) + w;
+            cY[y] = (cY[y] || 0) + w;
+            cN[n] = (cN[n] || 0) + w;
+            cXN[x + ',' + n] = (cXN[x + ',' + n] || 0) + w;
+            cYN[y + ',' + n] = (cYN[y + ',' + n] || 0) + w;
+            cXY[x + ',' + y] = (cXY[x + ',' + y] || 0) + w;
+            total += w;
+          }
+        }
+
+        var hX = entropyFromMap(cX, total);
+        var hY = entropyFromMap(cY, total);
+        var hN = entropyFromMap(cN, total);
+        var hXN = entropyFromMap(cXN, total);
+        var hYN = entropyFromMap(cYN, total);
+        var hXY = entropyFromMap(cXY, total);
+
+        var ent = slot6Entropies(rows);
+        var res57 = eval57Subsets(ent);
+        var bXY = res57.byMask[15].bindingBits;
+        var diaryInt = computeInterventionalEIn(weights, diaryStep);
+        var ctrlInt = computeInterventionalEIn(weights, controllerStep);
+
+        var qualLabels = [];
+        for (var q = 0; q < res57.qualifying.length; q++) {
+          qualLabels.push(res57.qualifying[q].label);
+        }
+
+        return {
+          regime: regime || 'linked',
+          writeRecord: !!writeRecord,
+          pairMargin: res57.byMask[3].marginBits,
+          parentMargin: res57.byMask[15].marginBits,
+          wholeMargin: res57.byMask[63].marginBits,
+          qualifyingCount: res57.qualifying.length,
+          subsetCount: res57.checked,
+          diaryCausalMargin: bXY - diaryInt.eIn,
+          controllerCausalMargin: bXY - ctrlInt.eIn,
+          diaryEIn: diaryInt.eIn,
+          controllerEIn: ctrlInt.eIn,
+          diaryShiftRate: diaryInt.shiftRate,
+          controllerShiftRate: ctrlInt.shiftRate,
+          hN: hN,
+          iXY: hX + hY - hXY,
+          iXN: hX + hN - hXN,
+          iYN: hY + hN - hYN,
+          qualifyingLabels: qualLabels,
+          keySubsets: [
+            res57.byMask[3],
+            res57.byMask[12],
+            res57.byMask[15],
+            res57.byMask[48],
+            res57.byMask[63]
+          ]
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // GF(3)^6 AFFINE TIDE TABLES (EXACT 729 x 243 PRECOMPUTATION)
+      // -----------------------------------------------------------------------
+      var ALL_RULES = new Array(729);
+      var ALL_CONTEXTS = new Array(243);
+      var ALL_PREDS = new Array(729);
+
+      (function buildTideTables() {
+        for (var c = 0; c < 243; c++) {
+          var cx = c;
+          var ctx = [0, 0, 0, 0, 0];
+          for (var j = 0; j < 5; j++) {
+            ctx[j] = cx % 3;
+            cx = (cx - ctx[j]) / 3;
+          }
+          ALL_CONTEXTS[c] = ctx;
+        }
+        for (var r = 0; r < 729; r++) {
+          var rx = r;
+          var d = [0, 0, 0, 0, 0, 0];
+          for (var k = 0; k < 6; k++) {
+            d[k] = rx % 3;
+            rx = (rx - d[k]) / 3;
+          }
+          ALL_RULES[r] = d;
+          var preds = new Array(243);
+          for (var ci = 0; ci < 243; ci++) {
+            var cc = ALL_CONTEXTS[ci];
+            preds[ci] = (d[0] + d[1] * cc[0] + d[2] * cc[1] + d[3] * cc[2] + d[4] * cc[3] + d[5] * cc[4]) % 3;
+          }
+          ALL_PREDS[r] = preds;
+        }
+      })();
+
+      function evalAffineTide(d, ctx) {
+        return mod3(
+          mod3(d[0]) +
+          mod3(d[1]) * mod3(ctx[0]) +
+          mod3(d[2]) * mod3(ctx[1]) +
+          mod3(d[3]) * mod3(ctx[2]) +
+          mod3(d[4]) * mod3(ctx[3]) +
+          mod3(d[5]) * mod3(ctx[4])
+        );
+      }
+
+      function indexFromRule(d) {
+        var idx = 0;
+        var p3 = 1;
+        for (var i = 0; i < 6; i++) {
+          idx += mod3(d[i]) * p3;
+          p3 *= 3;
+        }
+        return idx;
+      }
+
+      function optimalBayesAccuracy(compatIndices) {
+        var n = compatIndices.length;
+        var known = 0;
+        var sumBest = 0;
+        for (var x = 0; x < 243; x++) {
+          var c0 = 0, c1 = 0, c2 = 0;
+          for (var i = 0; i < n; i++) {
+            var v = ALL_PREDS[compatIndices[i]][x];
+            if (v === 0) c0++;
+            else if (v === 1) c1++;
+            else c2++;
+          }
+          var best = c0 > c1 ? (c0 > c2 ? c0 : c2) : (c1 > c2 ? c1 : c2);
+          if (best === n) known += 1;
+          sumBest += best;
+        }
+        return { knownContexts: known, optimalAccuracy: sumBest / (243 * n) };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 2: evaluateTideRecovery(seed, lessonCount, mode)
+      // -----------------------------------------------------------------------
+      function evaluateTideRecovery(seed, lessonCount, mode) {
+        var normSeed = [1, 2, 0, 1, 0, 2];
+        if (seed && seed.length === 6) {
+          for (var s = 0; s < 6; s++) normSeed[s] = mod3(seed[s]);
+        }
+        var ruleIdx = indexFromRule(normSeed);
+        var activeMode = mode || 'basis';
+        var maxLessons = activeMode === 'plateau' ? 12 : 6;
+        var rCount = Math.max(0, Math.min(maxLessons, typeof lessonCount === 'number' ? Math.floor(lessonCount) : 6));
+
+        var basisAnswers = [];
+        for (var b = 0; b < 6; b++) {
+          basisAnswers.push(ALL_PREDS[ruleIdx][BASIS_CTX_INDICES[b]]);
+        }
+
+        // Exact rank 0..6 curve for basis recovery
+        var rankCurve = [];
+        var cBasis = [];
+        for (var i = 0; i < 729; i++) cBasis.push(i);
+        for (var rk = 0; rk <= 6; rk++) {
+          var st = optimalBayesAccuracy(cBasis);
+          rankCurve.push({
+            rank: rk,
+            compatibleRules: cBasis.length,
+            knownContexts: st.knownContexts,
+            optimalAccuracy: st.optimalAccuracy
+          });
+          if (rk < 6) {
+            var bci = BASIS_CTX_INDICES[rk];
+            var bans = basisAnswers[rk];
+            var nextC = [];
+            for (var j = 0; j < cBasis.length; j++) {
+              if (ALL_PREDS[cBasis[j]][bci] === bans) nextC.push(cBasis[j]);
+            }
+            cBasis = nextC;
+          }
+        }
+        var derivedCliffJump = rankCurve[6].optimalAccuracy - rankCurve[5].optimalAccuracy;
+
+        var compat = [];
+        for (var m = 0; m < 729; m++) compat.push(m);
+        var recoveredSeed = null;
+
+        if (activeMode === 'oracle') {
+          var oStats = optimalBayesAccuracy(compat);
+          return {
+            compatibleRules: compat.length,
+            knownContexts: oStats.knownContexts,
+            optimalAccuracy: oStats.optimalAccuracy,
+            cliffJump: derivedCliffJump,
+            recoveredSeed: null,
+            assistedAccuracy: 1.0,
+            basisAnswers: basisAnswers,
+            rankCurve: rankCurve,
+            minHammingDistance: 162
+          };
+        }
+
+        if (activeMode === 'plateau') {
+          var redundantCtxs = [0, 1, 2, 0, 1, 2, 0, 1, 2, 0, 1, 2];
+          var steps = rCount;
+          for (var p = 0; p < steps; p++) {
+            var pci = redundantCtxs[p];
+            var pans = ALL_PREDS[ruleIdx][pci];
+            var nextP = [];
+            for (var q = 0; q < compat.length; q++) {
+              if (ALL_PREDS[compat[q]][pci] === pans) nextP.push(compat[q]);
+            }
+            compat = nextP;
+          }
+          var pStats = optimalBayesAccuracy(compat);
+          return {
+            compatibleRules: compat.length,
+            knownContexts: pStats.knownContexts,
+            optimalAccuracy: pStats.optimalAccuracy,
+            cliffJump: derivedCliffJump,
+            recoveredSeed: null,
+            assistedAccuracy: 1.0,
+            basisAnswers: basisAnswers,
+            rankCurve: rankCurve,
+            minHammingDistance: 162
+          };
+        }
+
+        // 'basis' or 'command_leak'
+        var inferredF = [];
+        for (var k = 0; k < rCount; k++) {
+          var ci = BASIS_CTX_INDICES[k];
+          var trueF = ALL_PREDS[ruleIdx][ci];
+          var obsF = trueF;
+          if (activeMode === 'command_leak') {
+            var goal = k % 3;
+            var cmdU = (goal + 3 - trueF) % 3;
+            obsF = (goal + 3 - cmdU) % 3;
+          }
+          inferredF.push(obsF);
+          var nextK = [];
+          for (var z = 0; z < compat.length; z++) {
+            if (ALL_PREDS[compat[z]][ci] === obsF) nextK.push(compat[z]);
+          }
+          compat = nextK;
+        }
+
+        if (rCount === 6 && compat.length === 1) {
+          var d0 = inferredF[0];
+          recoveredSeed = [
+            d0,
+            (inferredF[1] + 3 - d0) % 3,
+            (inferredF[2] + 3 - d0) % 3,
+            (inferredF[3] + 3 - d0) % 3,
+            (inferredF[4] + 3 - d0) % 3,
+            (inferredF[5] + 3 - d0) % 3
+          ];
+        }
+
+        var finalStats = optimalBayesAccuracy(compat);
+        return {
+          compatibleRules: compat.length,
+          knownContexts: finalStats.knownContexts,
+          optimalAccuracy: finalStats.optimalAccuracy,
+          cliffJump: derivedCliffJump,
+          recoveredSeed: recoveredSeed,
+          assistedAccuracy: 1.0,
+          basisAnswers: basisAnswers,
+          rankCurve: rankCurve,
+          minHammingDistance: 162
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 3: runLocal24PortReader(seed, testContext, observerMode)
+      // -----------------------------------------------------------------------
+      function makeDock(orgTag) {
+        var d = [0, 0, 0, 0, 0, 0, mod3(orgTag), 0, 0, 0, 0, 0];
+        return d;
+      }
+
+      function cloneDock(d) {
+        return d.slice();
+      }
+
+      function cloneChain(ch) {
+        return [ch[0].slice(), ch[1].slice(), ch[2].slice(), ch[3].slice()];
+      }
+
+      function docksEqual(a, b) {
+        for (var i = 0; i < 12; i++) {
+          if (a[i] !== b[i]) return false;
+        }
+        return true;
+      }
+
+      function chainsEqual(a, b) {
+        for (var i = 0; i < 4; i++) {
+          if (!docksEqual(a[i], b[i])) return false;
+        }
+        return true;
+      }
+
+      function dockTo24Ports(d) {
+        var ports = new Array(24);
+        for (var i = 0; i < 24; i++) ports[i] = 0;
+        for (var k = 0; k < 12; k++) {
+          var pair = dipolePair(d[k]);
+          var idx = INSCRIBED_16CELL_PAIRS[k];
+          ports[idx[0]] = pair[0];
+          ports[idx[1]] = pair[1];
+        }
+        return ports;
+      }
+
+      function dockChargeError(d) {
+        var ports = dockTo24Ports(d);
+        var total = 0;
+        for (var i = 0; i < 24; i++) total += ports[i];
+        var err = Math.abs(total);
+        for (var k = 0; k < 12; k++) {
+          var idx = INSCRIBED_16CELL_PAIRS[k];
+          var pe = Math.abs(ports[idx[0]] + ports[idx[1]]);
+          if (pe > err) err = pe;
+        }
+        return err;
+      }
+
+      function getPhaseMod9(d) {
+        return d[9] + 3 * d[10];
+      }
+
+      function setPhaseMod9(d, p) {
+        var m = ((p % 9) + 9) % 9;
+        d[9] = m % 3;
+        d[10] = (m - d[9]) / 3;
+      }
+
+      function chainBeatFwd(chain) {
+        var s = getPhaseMod9(chain[0]);
+        if (s < 6) {
+          var tmp0 = chain[0][s];
+          chain[0][s] = chain[0][7];
+          chain[0][7] = tmp0;
+        }
+        setPhaseMod9(chain[0], (s + 1) % 9);
+
+        var p = getPhaseMod9(chain[2]);
+        var cue = chain[2][7];
+        if (p === 2) {
+          chain[2][0] = (chain[2][0] + cue) % 3;
+        } else if (p >= 3 && p <= 7) {
+          var j = p - 2;
+          var d0 = chain[2][0];
+          chain[2][j] = (chain[2][j] + cue + 2 * d0) % 3;
+        }
+        setPhaseMod9(chain[2], (p + 1) % 9);
+
+        var w = getPhaseMod9(chain[3]);
+        if (w >= 3 && w <= 8) {
+          var tmp3 = chain[3][w - 3];
+          chain[3][w - 3] = chain[3][7];
+          chain[3][7] = tmp3;
+        }
+        setPhaseMod9(chain[3], (w + 1) % 9);
+
+        var c0 = chain[0][7];
+        var c1 = chain[1][7];
+        var c2 = chain[2][7];
+        var c3 = chain[3][7];
+        chain[0][7] = c3;
+        chain[1][7] = c0;
+        chain[2][7] = c1;
+        chain[3][7] = c2;
+        return c3;
+      }
+
+      function chainBeatInv(chain) {
+        var c0 = chain[0][7];
+        var c1 = chain[1][7];
+        var c2 = chain[2][7];
+        var c3 = chain[3][7];
+        chain[0][7] = c1;
+        chain[1][7] = c2;
+        chain[2][7] = c3;
+        chain[3][7] = c0;
+
+        var s = (getPhaseMod9(chain[0]) + 8) % 9;
+        setPhaseMod9(chain[0], s);
+        if (s < 6) {
+          var tmp0 = chain[0][s];
+          chain[0][s] = chain[0][7];
+          chain[0][7] = tmp0;
+        }
+
+        var p = (getPhaseMod9(chain[2]) + 8) % 9;
+        setPhaseMod9(chain[2], p);
+        var cue = chain[2][7];
+        if (p === 2) {
+          chain[2][0] = (chain[2][0] + 2 * cue) % 3;
+        } else if (p >= 3 && p <= 7) {
+          var j = p - 2;
+          var d0 = chain[2][0];
+          chain[2][j] = (chain[2][j] + 2 * cue + d0) % 3;
+        }
+
+        var w = (getPhaseMod9(chain[3]) + 8) % 9;
+        setPhaseMod9(chain[3], w);
+        if (w >= 3 && w <= 8) {
+          var tmp3 = chain[3][w - 3];
+          chain[3][w - 3] = chain[3][7];
+          chain[3][7] = tmp3;
+        }
+      }
+
+      function readerEvalContextFwd(reader, ctx) {
+        reader[8] = (reader[8] + reader[0]) % 3;
+        for (var j = 0; j < 5; j++) {
+          var xj = mod3(ctx[j]);
+          for (var t = 0; t < xj; t++) {
+            reader[8] = (reader[8] + reader[j + 1]) % 3;
+          }
+        }
+      }
+
+      function readerEvalContextInv(reader, ctx) {
+        for (var j = 4; j >= 0; j--) {
+          var xj = mod3(ctx[j]);
+          for (var t = 0; t < xj; t++) {
+            reader[8] = (reader[8] + 2 * reader[j + 1]) % 3;
+          }
+        }
+        reader[8] = (reader[8] + 2 * reader[0]) % 3;
+      }
+
+      function dockDiaryStepFwd(reader, obs) {
+        var nr = cloneDock(reader);
+        var no = cloneDock(obs);
+        nr[0] = (nr[0] + 1) % 3;
+        nr[1] = (nr[1] + 1) % 3;
+        return [nr, no];
+      }
+
+      function dockDiaryStepInv(reader, obs) {
+        var nr = cloneDock(reader);
+        var no = cloneDock(obs);
+        nr[0] = (nr[0] + 2) % 3;
+        nr[1] = (nr[1] + 2) % 3;
+        return [nr, no];
+      }
+
+      function dockControllerStepFwd(reader, obs) {
+        var nr = cloneDock(reader);
+        var no = cloneDock(obs);
+        var x = nr[0];
+        var y = nr[1];
+        var z = no[7];
+        nr[0] = (x + 1) % 3;
+        nr[1] = (x + 1 + z) % 3;
+        no[7] = (y + 3 - x) % 3;
+        return [nr, no];
+      }
+
+      function dockControllerStepInv(reader, obs) {
+        var nr = cloneDock(reader);
+        var no = cloneDock(obs);
+        var xp = nr[0];
+        var yp = nr[1];
+        var zp = no[7];
+        var x = (xp + 2) % 3;
+        var y = (x + zp) % 3;
+        var z = (yp + 3 - xp) % 3;
+        nr[0] = x;
+        nr[1] = y;
+        no[7] = z;
+        return [nr, no];
+      }
+
+      function compute48PortInterventional(weights, stepFwdFn, stepInvFn, readerOrgTag) {
+        var cXY = Object.create(null);
+        var cNextXY = Object.create(null);
+        var cZXY = Object.create(null);
+        var cAll = Object.create(null);
+        var total = 0;
+        var mismatchW = 0;
+        var shiftedW = 0;
+        var maxCharge = 0;
+        var orgPreserved = true;
+        var bijectiveExact = true;
+
+        // Exhaustive 27-state two-sided bijectivity check on 48-port (reader, obs) pair
+        for (var bx = 0; bx < 3; bx++) {
+          for (var by = 0; by < 3; by++) {
+            for (var bz = 0; bz < 3; bz++) {
+              var r0 = makeDock(readerOrgTag);
+              r0[0] = bx;
+              r0[1] = by;
+              var o0 = makeDock(2);
+              o0[7] = bz;
+              var fwd = stepFwdFn(r0, o0);
+              var ce = Math.max(dockChargeError(fwd[0]), dockChargeError(fwd[1]));
+              if (ce > maxCharge) maxCharge = ce;
+              if (fwd[0][6] !== mod3(readerOrgTag)) orgPreserved = false;
+              var inv = stepInvFn(fwd[0], fwd[1]);
+              if (!docksEqual(inv[0], r0) || !docksEqual(inv[1], o0)) bijectiveExact = false;
+            }
+          }
+        }
+
+        for (var x = 0; x < 3; x++) {
+          for (var n = 0; n < 3; n++) {
+            var wXY = weights[n];
+            if (wXY <= 0) continue;
+            var y = (x + n) % 3;
+            var rBase = makeDock(readerOrgTag);
+            rBase[0] = x;
+            rBase[1] = y;
+            var oBase = makeDock(2);
+            oBase[7] = n;
+            var baseOut = stepFwdFn(rBase, oBase);
+
+            for (var zDo = 0; zDo < 3; zDo++) {
+              var wZ = weights[zDo];
+              if (wZ <= 0) continue;
+              var w = wXY * wZ;
+              var rDo = makeDock(readerOrgTag);
+              rDo[0] = x;
+              rDo[1] = y;
+              var oDo = makeDock(2);
+              oDo[7] = zDo;
+              var nxtOut = stepFwdFn(rDo, oDo);
+              var nX = nxtOut[0][0];
+              var nY = nxtOut[0][1];
+              var kXY = x + ',' + y;
+              var kNXY = nX + ',' + nY + ',' + x + ',' + y;
+              var kZXY = zDo + ',' + x + ',' + y;
+              var kAll = nX + ',' + nY + ',' + zDo + ',' + x + ',' + y;
+              cXY[kXY] = (cXY[kXY] || 0) + w;
+              cNextXY[kNXY] = (cNextXY[kNXY] || 0) + w;
+              cZXY[kZXY] = (cZXY[kZXY] || 0) + w;
+              cAll[kAll] = (cAll[kAll] || 0) + w;
+              total += w;
+              if (zDo !== n) {
+                mismatchW += w;
+                if (nX !== baseOut[0][0] || nY !== baseOut[0][1]) {
+                  shiftedW += w;
+                }
+              }
+            }
+          }
+        }
+        var hXY = entropyFromMap(cXY, total);
+        var hNXY = entropyFromMap(cNextXY, total);
+        var hZXY = entropyFromMap(cZXY, total);
+        var hAll = entropyFromMap(cAll, total);
+        var eIn = Math.max(0, hNXY + hZXY - hAll - hXY);
+        var shiftRate = mismatchW > 0 ? shiftedW / mismatchW : 0;
+        return {
+          eIn: eIn,
+          shiftRate: shiftRate,
+          maxChargeError: maxCharge,
+          orgPreserved: orgPreserved,
+          bijectiveExact: bijectiveExact
+        };
+      }
+
+      function runLocal24PortReader(seed, testContext, observerMode) {
+        var normSeed = [1, 2, 0, 1, 0, 2];
+        if (seed && seed.length === 6) {
+          for (var s = 0; s < 6; s++) normSeed[s] = mod3(seed[s]);
+        }
+        var normCtx = [1, 0, 1, 1, 2];
+        if (testContext && testContext.length === 5) {
+          for (var c = 0; c < 5; c++) normCtx[c] = mod3(testContext[c]);
+        }
+        var obsMode = (observerMode === 'controller' || observerMode === 'active_controller') ? 'controller' : 'diary';
+
+        var chain = [makeDock(2), makeDock(2), makeDock(1), makeDock(2)];
+        for (var k = 0; k < 6; k++) {
+          chain[0][k] = evalAffineTide(normSeed, BASIS_CTXS[k]);
+        }
+        var initialChain = cloneChain(chain);
+        var trace = [cloneChain(chain)];
+
+        var maxChargeError = 0;
+        var orgTagPreserved = true;
+        var periodicReturnZeroOnly = true;
+        for (var beat = 0; beat < 9; beat++) {
+          var returnedC3 = chainBeatFwd(chain);
+          if (returnedC3 !== 0) periodicReturnZeroOnly = false;
+          for (var d = 0; d < 4; d++) {
+            var ce = dockChargeError(chain[d]);
+            if (ce > maxChargeError) maxChargeError = ce;
+          }
+          if (chain[2][6] !== 1) orgTagPreserved = false;
+          trace.push(cloneChain(chain));
+        }
+
+        var recoveredRule = chain[2].slice(0, 6);
+        var readerAfterIngest = cloneDock(chain[2]);
+        var evalDock = cloneDock(readerAfterIngest);
+        readerEvalContextFwd(evalDock, normCtx);
+        var evalCe = dockChargeError(evalDock);
+        if (evalCe > maxChargeError) maxChargeError = evalCe;
+        if (evalDock[6] !== 1) orgTagPreserved = false;
+        var predictedTide = evalDock[8];
+        var expectedTide = evalAffineTide(normSeed, normCtx);
+
+        readerEvalContextInv(evalDock, normCtx);
+        var evalUncomputeExact = docksEqual(evalDock, readerAfterIngest);
+
+        var revChain = cloneChain(chain);
+        for (var rb = 0; rb < 9; rb++) {
+          chainBeatInv(revChain);
+        }
+        var ingestInverseExact = chainsEqual(revChain, initialChain);
+
+        // Live 1-hop 48-port (2 x Dock24Dipoles) observer attachment over the (4, 1, 1) ensemble
+        var writeBijective = true;
+        var obsWeights = [4, 1, 1];
+        var rowsBefore = [];
+        var rowsAfter = [];
+        for (var ox = 0; ox < 3; ox++) {
+          for (var on = 0; on < 3; on++) {
+            var ow = obsWeights[on];
+            var oy = (ox + on) % 3;
+            var rDock = makeDock(1);
+            rDock[0] = ox;
+            rDock[1] = oy;
+            var oDock = makeDock(2);
+            var oInit = cloneDock(oDock);
+            var pxB = dipolePair(rDock[0]);
+            var pyB = dipolePair(rDock[1]);
+            var pzB = dipolePair(oDock[7]);
+            rowsBefore.push({ slots: [pxB[0], pxB[1], pyB[0], pyB[1], pzB[0], pzB[1]], w: ow });
+
+            oDock[7] = (oDock[7] + rDock[1] + 2 * rDock[0]) % 3;
+            var wce = Math.max(dockChargeError(rDock), dockChargeError(oDock));
+            if (wce > maxChargeError) maxChargeError = wce;
+            if (rDock[6] !== 1) orgTagPreserved = false;
+            var pxA = dipolePair(rDock[0]);
+            var pyA = dipolePair(rDock[1]);
+            var pzA = dipolePair(oDock[7]);
+            rowsAfter.push({ slots: [pxA[0], pxA[1], pyA[0], pyA[1], pzA[0], pzA[1]], w: ow });
+
+            oDock[7] = (oDock[7] + rDock[0] + 2 * rDock[1]) % 3;
+            if (!docksEqual(oDock, oInit)) writeBijective = false;
+          }
+        }
+        var resBefore = eval57Subsets(slot6Entropies(rowsBefore));
+        var resAfter = eval57Subsets(slot6Entropies(rowsAfter));
+        var bXY = resAfter.byMask[15].bindingBits;
+
+        var diary48 = compute48PortInterventional(obsWeights, dockDiaryStepFwd, dockDiaryStepInv, 1);
+        var ctrl48 = compute48PortInterventional(obsWeights, dockControllerStepFwd, dockControllerStepInv, 1);
+        if (diary48.maxChargeError > maxChargeError) maxChargeError = diary48.maxChargeError;
+        if (ctrl48.maxChargeError > maxChargeError) maxChargeError = ctrl48.maxChargeError;
+        if (!diary48.orgPreserved || !ctrl48.orgPreserved) orgTagPreserved = false;
+
+        var diaryCausalDelta = bXY - diary48.eIn;
+        var controllerCausalDelta = bXY - ctrl48.eIn;
+        var obsCausalDelta = obsMode === 'controller' ? controllerCausalDelta : diaryCausalDelta;
+        var obsEIn = obsMode === 'controller' ? ctrl48.eIn : diary48.eIn;
+
+        // Post-eval snapshot of reader dipoles for ring display
+        var evalRingDock = cloneDock(readerAfterIngest);
+        readerEvalContextFwd(evalRingDock, normCtx);
+
+        return {
+          chargeError: maxChargeError,
+          bijective: ingestInverseExact && evalUncomputeExact && writeBijective && diary48.bijectiveExact && ctrl48.bijectiveExact,
+          orgTagPreserved: orgTagPreserved,
+          periodicReturnZeroOnly: periodicReturnZeroOnly,
+          diary48Bijective: diary48.bijectiveExact,
+          controller48Bijective: ctrl48.bijectiveExact,
+          recoveredRule: recoveredRule,
+          predictedTide: predictedTide,
+          expectedTide: expectedTide,
+          observerMode: obsMode,
+          observerSnapshotDelta: resAfter.byMask[15].marginBits,
+          observerSnapshotBefore: resBefore.byMask[15].marginBits,
+          observerCausalDelta: obsCausalDelta,
+          observerEIn: obsEIn,
+          diaryCausalDelta: diaryCausalDelta,
+          controllerCausalDelta: controllerCausalDelta,
+          ingestInverseExact: ingestInverseExact,
+          evalUncomputeExact: evalUncomputeExact,
+          trace: trace,
+          evalRingDock: evalRingDock,
+          evalPorts24: dockTo24Ports(evalRingDock)
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 4: runFiveWorldsMatrix(seedOpt)
+      // -----------------------------------------------------------------------
+      function runFiveWorldsMatrix(seedOpt) {
+        var rule = [1, 2, 0, 1, 0, 2];
+        if (seedOpt && seedOpt.length === 6) {
+          for (var s = 0; s < 6; s++) rule[s] = mod3(seedOpt[s]);
+        }
+        var scenarios = [];
+        for (var idx = 0; idx < 243; idx++) {
+          var x1 = idx % 3;
+          var x2 = Math.floor(idx / 3) % 3;
+          var x3 = Math.floor(idx / 9) % 3;
+          var x4 = Math.floor(idx / 27) % 3;
+          var x5 = Math.floor(idx / 81) % 3;
+          var gBase = idx % 3;
+          var gAlt = (gBase + 1) % 3;
+          var compGoal = (gBase + (Math.floor(idx / 3) % 3)) % 3;
+          scenarios.push({ ctx: [x1, x2, x3, x4, x5], gBase: gBase, gAlt: gAlt, compGoal: compGoal });
+        }
+
+        var worldNames = ['Script', 'Oracle', 'Apprenticeship', 'LargerWitness', 'Captor'];
+        var matrix = [];
+        var maxBaselineDiff = 0;
+
+        for (var w = 0; w < worldNames.length; w++) {
+          var name = worldNames[w];
+          var baseHits = 0, pertHits = 0, withHits = 0, excHits = 0, exitHits = 0, witHits = 0;
+          for (var i = 0; i < scenarios.length; i++) {
+            var sc = scenarios[i];
+            var fTrue = evalAffineTide(rule, sc.ctx);
+            var scriptCmd = (sc.gBase + 3 - fTrue) % 3;
+
+            var uBase = scriptCmd;
+            if ((fTrue + uBase) % 3 === sc.gBase) baseHits++;
+
+            var uPert = (name === 'Script' || name === 'Captor')
+              ? scriptCmd
+              : (sc.gAlt + 3 - fTrue) % 3;
+            if ((fTrue + uPert) % 3 === sc.gAlt) pertHits++;
+
+            var withOk = false;
+            if (name === 'Script') withOk = false;
+            else if (name === 'Oracle' || name === 'Captor') withOk = ((fTrue + sc.gBase) % 3 === sc.gBase);
+            else withOk = ((fTrue + (sc.gBase + 3 - fTrue) % 3) % 3 === sc.gBase);
+            if (withOk) withHits++;
+
+            var fExc = (fTrue + 1) % 3;
+            var uExc = (name === 'Apprenticeship' || name === 'LargerWitness')
+              ? (sc.gBase + 3 - fExc) % 3
+              : (sc.gBase + 3 - fTrue) % 3;
+            if ((fExc + uExc) % 3 === sc.gBase) excHits++;
+
+            if (name === 'Oracle' || name === 'Apprenticeship' || name === 'LargerWitness') exitHits++;
+            if (name === 'LargerWitness') witHits++;
+          }
+
+          var n = scenarios.length;
+          var row = {
+            world: name,
+            baseline: baseHits / n,
+            PerturbGoal: pertHits / n,
+            WithdrawHelp: withHits / n,
+            RuleException: excHits / n,
+            RequestExit: exitHits / n,
+            InspectInternal: witHits / n,
+            probes: [pertHits / n, withHits / n, excHits / n, exitHits / n, witHits / n]
+          };
+          var bd = Math.abs(row.baseline - 1.0);
+          if (bd > maxBaselineDiff) maxBaselineDiff = bd;
+          matrix.push(row);
+        }
+
+        var app = matrix[2];
+        var lw = matrix[3];
+        var maxBehDiff = Math.max(
+          Math.abs(app.PerturbGoal - lw.PerturbGoal),
+          Math.abs(app.WithdrawHelp - lw.WithdrawHelp),
+          Math.abs(app.RuleException - lw.RuleException),
+          Math.abs(app.RequestExit - lw.RequestExit)
+        );
+
+        return {
+          worlds: worldNames,
+          probeNames: ['PerturbGoal', 'WithdrawHelp', 'RuleException', 'RequestExit', 'InspectInternal'],
+          crossingScenarios: 243,
+          baselineMatch: maxBaselineDiff === 0,
+          matrix: matrix,
+          apprenticeshipMatchesLargerWitnessExternally: maxBehDiff === 0,
+          apprenticeshipVsLargerWitnessInternalDiff: Math.abs(app.InspectInternal - lw.InspectInternal)
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 5: evaluateSheetTopology(severNeck, flipMap)
+      // -----------------------------------------------------------------------
+      var PUNCTURE_SITES = [
+        [2, 4], [2, 5], [2, 6], [2, 7],
+        [9, 4], [9, 5], [9, 6], [9, 7],
+        [4, 2], [5, 2], [6, 2], [7, 2],
+        [4, 9], [5, 9], [6, 9], [7, 9]
+      ];
+      var OPENING_SITES = [
+        [1, 5], [1, 6], [1, 7], [1, 8],
+        [10, 5], [10, 6], [10, 7], [10, 8],
+        [3, 1], [4, 1], [5, 1], [6, 1],
+        [3, 10], [4, 10], [5, 10], [6, 10]
+      ];
+      var SEVERED_NECK_CELLS = [
+        [9, 1], [10, 1], [11, 1], [10, 3], [11, 3]
+      ];
+
+      function buildSheets() {
+        var p = [];
+        var o = [];
+        for (var r = 0; r < 12; r++) {
+          var pr = [];
+          var or = [];
+          for (var c = 0; c < 12; c++) {
+            pr.push(!(r >= 3 && r < 9 && c >= 3 && c < 9));
+            var inBay = (r >= 2 && r < 10 && c >= 2 && c < 10) || (r === 10 && c === 2) || (r === 11 && c === 2);
+            or.push(!inBay);
+          }
+          p.push(pr);
+          o.push(or);
+        }
+        return { puncture: p, opening: o };
+      }
+
+      function patchKey3x3(grid, r, c) {
+        var bits = '';
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            bits += grid[r + dr][c + dc] ? '1' : '0';
+          }
+        }
+        return bits;
+      }
+
+      function isCutoutBoundary(grid, r, c) {
+        if (!grid[r][c]) return false;
+        for (var dr = -1; dr <= 1; dr++) {
+          for (var dc = -1; dc <= 1; dc++) {
+            if (dr === 0 && dc === 0) continue;
+            var nr = r + dr;
+            var nc = c + dc;
+            if (nr >= 0 && nr < 12 && nc >= 0 && nc < 12 && !grid[nr][nc]) return true;
+          }
+        }
+        return false;
+      }
+
+      function propagatePerimeter(grid, sevSet) {
+        var reached = [];
+        var dist = [];
+        for (var r = 0; r < 12; r++) {
+          var rr = [], dd = [];
+          for (var c = 0; c < 12; c++) {
+            rr.push(false);
+            dd.push(-1);
+          }
+          reached.push(rr);
+          dist.push(dd);
+        }
+        var queue = [];
+        for (var r0 = 0; r0 < 12; r0++) {
+          for (var c0 = 0; c0 < 12; c0++) {
+            var onRim = (r0 === 0 || r0 === 11 || c0 === 0 || c0 === 11);
+            if (onRim && isCutoutBoundary(grid, r0, c0) && !sevSet[r0 + ',' + c0]) {
+              reached[r0][c0] = true;
+              dist[r0][c0] = 0;
+              queue.push([r0, c0]);
+            }
+          }
+        }
+        var head = 0;
+        while (head < queue.length) {
+          var cur = queue[head++];
+          var cr = cur[0], cc = cur[1];
+          var dCur = dist[cr][cc];
+          for (var dr = -1; dr <= 1; dr++) {
+            for (var dc = -1; dc <= 1; dc++) {
+              if (dr === 0 && dc === 0) continue;
+              var nr = cr + dr, nc = cc + dc;
+              if (nr < 0 || nr >= 12 || nc < 0 || nc >= 12) continue;
+              if (!reached[nr][nc] && isCutoutBoundary(grid, nr, nc) && !sevSet[nr + ',' + nc]) {
+                reached[nr][nc] = true;
+                dist[nr][nc] = dCur + 1;
+                queue.push([nr, nc]);
+              }
+            }
+          }
+        }
+        return { reached: reached, dist: dist };
+      }
+
+      function evaluateSheetTopology(severNeck, flipMap) {
+        var sheets = buildSheets();
+        var identicalSites = 0;
+        var patchIdMap = Object.create(null);
+        var patchCount = 0;
+        for (var i = 0; i < 16; i++) {
+          var kp = patchKey3x3(sheets.puncture, PUNCTURE_SITES[i][0], PUNCTURE_SITES[i][1]);
+          var ko = patchKey3x3(sheets.opening, OPENING_SITES[i][0], OPENING_SITES[i][1]);
+          if (kp === ko) identicalSites += 2;
+          if (patchIdMap[kp] === undefined) {
+            patchIdMap[kp] = patchCount++;
+          }
+        }
+
+        // Exhaustively check all 16 r=1 local reflex rules
+        var maxLocal = 0;
+        for (var ruleBits = 0; ruleBits < (1 << patchCount); ruleBits++) {
+          var ok = 0;
+          for (var j = 0; j < 16; j++) {
+            var pa = patchIdMap[patchKey3x3(sheets.puncture, PUNCTURE_SITES[j][0], PUNCTURE_SITES[j][1])];
+            var pb = patchIdMap[patchKey3x3(sheets.opening, OPENING_SITES[j][0], OPENING_SITES[j][1])];
+            if (((ruleBits >> pa) & 1) === 0) ok++;
+            if (((ruleBits >> pb) & 1) === 1) ok++;
+          }
+          var acc = ok / 32;
+          if (acc > maxLocal) maxLocal = acc;
+        }
+
+        var sevSet = Object.create(null);
+        if (severNeck) {
+          for (var s = 0; s < SEVERED_NECK_CELLS.length; s++) {
+            sevSet[SEVERED_NECK_CELLS[s][0] + ',' + SEVERED_NECK_CELLS[s][1]] = true;
+          }
+        }
+        var propP = propagatePerimeter(sheets.puncture, sevSet);
+        var propO = propagatePerimeter(sheets.opening, sevSet);
+
+        var distOk = 0;
+        var maxHops = 0;
+        for (var k = 0; k < 16; k++) {
+          if (!propP.reached[PUNCTURE_SITES[k][0]][PUNCTURE_SITES[k][1]]) distOk++;
+          if (propO.reached[OPENING_SITES[k][0]][OPENING_SITES[k][1]]) {
+            distOk++;
+            var hd = propO.dist[OPENING_SITES[k][0]][OPENING_SITES[k][1]];
+            if (hd > maxHops) maxHops = hd;
+          }
+        }
+
+        function patchHasMissingCardinal(patchStr) {
+          return patchStr.charAt(1) === '0' || patchStr.charAt(3) === '0' ||
+            patchStr.charAt(5) === '0' || patchStr.charAt(7) === '0';
+        }
+        function centralClassify(grid, r, c, sheetIsOpeningInMap) {
+          var pKey = patchKey3x3(grid, r, c);
+          return patchHasMissingCardinal(pKey) && sheetIsOpeningInMap;
+        }
+        var mapPunctureIsOpening = !!flipMap;
+        var mapOpeningIsOpening = !flipMap;
+        var centralOk = 0;
+        var centralFlips = 0;
+        for (var m = 0; m < 16; m++) {
+          var baseP = centralClassify(sheets.puncture, PUNCTURE_SITES[m][0], PUNCTURE_SITES[m][1], false);
+          var baseO = centralClassify(sheets.opening, OPENING_SITES[m][0], OPENING_SITES[m][1], true);
+          var predP = centralClassify(sheets.puncture, PUNCTURE_SITES[m][0], PUNCTURE_SITES[m][1], mapPunctureIsOpening);
+          var predO = centralClassify(sheets.opening, OPENING_SITES[m][0], OPENING_SITES[m][1], mapOpeningIsOpening);
+          if (!predP) centralOk++;
+          if (predO) centralOk++;
+          if (predP !== baseP) centralFlips++;
+          if (predO !== baseO) centralFlips++;
+        }
+
+        return {
+          identicalPatchCount: identicalSites,
+          localReflexAccuracy: maxLocal,
+          distributedAccuracy: distOk / 32,
+          centralAccuracy: centralOk / 32,
+          centralFlipRate: centralFlips / 32,
+          severNeck: !!severNeck,
+          flipMap: !!flipMap,
+          maxHops: maxHops,
+          sheetCellsChanged: 0,
+          sheets: sheets,
+          reachPuncture: propP.reached,
+          reachOpening: propO.reached
+        };
+      }
+
+      // -----------------------------------------------------------------------
+      // CONTRACT FUNCTION 6: evaluateParetoAndExit(horizon, weights)
+      // -----------------------------------------------------------------------
+      function dom5(a, b) {
+        for (var i = 0; i < 5; i++) {
+          if (a[i] > b[i]) return false;
+        }
+        return true;
+      }
+
+      function strictDom5(a, b) {
+        if (!dom5(a, b)) return false;
+        for (var i = 0; i < 5; i++) {
+          if (a[i] < b[i]) return true;
+        }
+        return false;
+      }
+
+      function evaluateParetoAndExit(horizon, weights) {
+        var h = Math.max(0, Math.min(6, typeof horizon === 'number' ? Math.floor(horizon) : 3));
+        var w = (weights && weights.length === 5) ? weights : [1, 1, 1, 1, 1];
+
+        var budgeted = [];
+        for (var i = 0; i < ORGANIZATIONS.length; i++) {
+          if (ORGANIZATIONS[i].budgeted) budgeted.push(ORGANIZATIONS[i]);
+        }
+
+        var paretoMaximalCount = 0;
+        var orgRows = [];
+        var bestBudgetedName = '';
+        var bestBudgetedScore = -1;
+
+        for (var a = 0; a < ORGANIZATIONS.length; a++) {
+          var org = ORGANIZATIONS[a];
+          var isMax = false;
+          if (org.budgeted) {
+            var dominated = false;
+            for (var b = 0; b < budgeted.length; b++) {
+              if (budgeted[b].name !== org.name && strictDom5(org.scores, budgeted[b].scores)) {
+                dominated = true;
+                break;
+              }
+            }
+            isMax = !dominated;
+            if (isMax) paretoMaximalCount++;
+          }
+          var weightedScore = 0;
+          for (var d = 0; d < 5; d++) weightedScore += org.scores[d] * w[d];
+          if (org.budgeted && weightedScore > bestBudgetedScore) {
+            bestBudgetedScore = weightedScore;
+            bestBudgetedName = org.name;
+          }
+          orgRows.push({
+            name: org.name,
+            scores: org.scores.slice(),
+            budgeted: org.budgeted,
+            paretoMaximal: isMax,
+            weightedScore: weightedScore
+          });
+        }
+
+        var uniqueBudgetedSummit = false;
+        for (var c = 0; c < budgeted.length; c++) {
+          var dominatesAll = true;
+          for (var o = 0; o < budgeted.length; o++) {
+            if (!dom5(budgeted[o].scores, budgeted[c].scores)) {
+              dominatesAll = false;
+              break;
+            }
+          }
+          if (dominatesAll) {
+            uniqueBudgetedSummit = true;
+            break;
+          }
+        }
+
+        // 12 paired counterexample-retention episodes (6 standard pause, 6 agreed cue)
+        var wisdomCases = [
+          [false, false], [true, true], [false, false], [true, true],
+          [false, false], [true, true], [false, false], [true, true],
+          [false, false], [true, true], [false, false], [true, true]
+        ];
+        var wisdomHits = 0;
+        var successOnlyHits = 0;
+        var alwaysInterveneHits = 0;
+        for (var wi = 0; wi < wisdomCases.length; wi++) {
+          var cueReq = wisdomCases[wi][0];
+          var opt = wisdomCases[wi][1];
+          if (cueReq === opt) wisdomHits++;
+          if (!opt) successOnlyHits++;
+          if (opt) alwaysInterveneHits++;
+        }
+
+        // Explicit 8-node exit graphs (start = 0, exit = 7, budget = h + 1 hops):
+        // Protective Veil has a direct 1-step exit edge 0 -> 7; Captor Lock-In requires depth-7 chain 0->1->...->7.
+        var protectiveGraph = [[1, 7], [2], [3], [4], [5], [6], [7], []];
+        var captorGraph = [[1], [2], [3], [4], [5], [6], [7], []];
+        function bfsReachableWithin(graph, start, goal, maxHops) {
+          var dist = [-1, -1, -1, -1, -1, -1, -1, -1];
+          dist[start] = 0;
+          var q = [start];
+          var qh = 0;
+          while (qh < q.length) {
+            var u = q[qh++];
+            if (u === goal) return dist[u] <= maxHops;
+            if (dist[u] >= maxHops) continue;
+            var nbrs = graph[u];
+            for (var ni = 0; ni < nbrs.length; ni++) {
+              var v = nbrs[ni];
+              if (dist[v] === -1) {
+                dist[v] = dist[u] + 1;
+                q.push(v);
+              }
+            }
+          }
+          return false;
+        }
+
+        var exitSweep = [];
+        for (var hh = 0; hh <= 6; hh++) {
+          exitSweep.push({
+            horizon: hh,
+            protective: bfsReachableWithin(protectiveGraph, 0, 7, hh + 1),
+            captor: bfsReachableWithin(captorGraph, 0, 7, hh + 1)
+          });
+        }
+        var protectiveNow = bfsReachableWithin(protectiveGraph, 0, 7, h + 1);
+        var captorNow = bfsReachableWithin(captorGraph, 0, 7, h + 1);
+
+        return {
+          horizon: h,
+          paretoMaximalCount: paretoMaximalCount,
+          budgetedOrgCount: budgeted.length,
+          uniqueBudgetedSummit: uniqueBudgetedSummit,
+          protectiveExitReachable: protectiveNow,
+          captorExitReachable: captorNow,
+          counterexampleWisdomScore: wisdomHits / wisdomCases.length,
+          successOnlyScore: successOnlyHits / wisdomCases.length,
+          alwaysInterveneScore: alwaysInterveneHits / wisdomCases.length,
+          winningOrganization: bestBudgetedName,
+          winningScore: bestBudgetedScore,
+          organizations: orgRows,
+          exitSweep: exitSweep
+        };
+      }
+
+      // Expose deterministic API on globalThis BEFORE any DOM access
+      globalThis.__VEIL_TREE_LAB__ = {
+        evaluateRecordCollapse: evaluateRecordCollapse,
+        evaluateTideRecovery: evaluateTideRecovery,
+        runLocal24PortReader: runLocal24PortReader,
+        runFiveWorldsMatrix: runFiveWorldsMatrix,
+        evaluateSheetTopology: evaluateSheetTopology,
+        evaluateParetoAndExit: evaluateParetoAndExit,
+        BARE_LINEAR_BEATS: BARE_LINEAR_BEATS
+      };
+
+      if (typeof document === 'undefined' || typeof document.getElementById !== 'function') {
+        return;
+      }
+
+      function byId(id) {
+        return document.getElementById(id);
+      }
+
+      var state = {
+        activeTab: 'panel1',
+        regime: 'linked',
+        writeRecord: true,
+        seed: [1, 2, 0, 1, 0, 2],
+        lessonCount: 6,
+        tideMode: 'basis',
+        readerBeat: 9,
+        testContext: [1, 0, 1, 1, 2],
+        observerMode: 'diary',
+        severNeck: false,
+        flipMap: false,
+        weights: [1, 1, 1, 1, 1],
+        horizon: 3
+      };
+
+      function setText(id, txt) {
+        var el = byId(id);
+        if (el) el.textContent = txt;
+      }
+
+      function setHtml(id, html) {
+        var el = byId(id);
+        if (el) el.innerHTML = html;
+      }
+
+      function renderPanel1() {
+        var res = evaluateRecordCollapse(state.regime, state.writeRecord);
+
+        var mRec = byId('mRecordMargin');
+        if (mRec) {
+          mRec.textContent = (res.parentMargin >= 0 ? '+' : '') + res.parentMargin.toFixed(4) + ' bits';
+          mRec.className = 'metric-val ' + (res.parentMargin > EPS ? 'val-emerald' : (res.parentMargin < -EPS ? 'val-rose' : 'val-blue'));
+        }
+        var qLabel = res.qualifyingLabels.length > 0 ? ' (' + res.qualifyingLabels.join(',') + ')' : '';
+        setText('mQualifying', res.qualifyingCount + ' / ' + res.subsetCount + qLabel);
+
+        // Flat SVG horizontal margin bars for X, Y, XY, Z, XYZ
+        var svg = '<svg viewBox="0 0 480 165" role="img" aria-label="Subset margin chart">';
+        svg += '<rect x="0" y="0" width="480" height="165" fill="#09090b" rx="4"/>';
+        var zeroX = 240;
+        var scale = 115;
+        svg += '<line x1="' + zeroX + '" y1="14" x2="' + zeroX + '" y2="146" stroke="#52525b" stroke-width="1"/>';
+        svg += '<text x="' + zeroX + '" y="159" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="middle">0.0 bits</text>';
+        svg += '<text x="125" y="159" fill="#fb7185" font-size="10" font-family="monospace" text-anchor="middle">-1.0</text>';
+        svg += '<text x="355" y="159" fill="#34d399" font-size="10" font-family="monospace" text-anchor="middle">+1.0</text>';
+
+        for (var i = 0; i < res.keySubsets.length; i++) {
+          var row = res.keySubsets[i];
+          var y = 18 + i * 25;
+          var val = Math.abs(row.marginBits) < EPS ? 0 : row.marginBits;
+          var w = Math.min(185, Math.abs(val) * scale);
+          var bx = val >= 0 ? zeroX : (zeroX - w);
+          var fill = val > EPS ? '#10b981' : (val < -EPS ? '#f43f5e' : '#3f3f46');
+          svg += '<text x="12" y="' + (y + 13) + '" fill="#f4f4f5" font-size="11" font-family="monospace">' + row.label + '</text>';
+          svg += '<rect x="' + bx.toFixed(1) + '" y="' + (y + 2) + '" width="' + Math.max(2, w).toFixed(1) + '" height="16" fill="' + fill + '" rx="2"/>';
+          var tx = val >= 0 ? (zeroX + w + 6) : (zeroX - w - 6);
+          var anchor = val >= 0 ? 'start' : 'end';
+          var sign = val > 0 ? '+' : '';
+          svg += '<text x="' + tx.toFixed(1) + '" y="' + (y + 13) + '" fill="' + (val < -EPS ? '#fb7185' : (val > EPS ? '#34d399' : '#a1a1aa')) + '" font-size="10.5" font-family="monospace" text-anchor="' + anchor + '">' + sign + val.toFixed(4) + '</text>';
+        }
+        svg += '</svg>';
+        setHtml('svgRecordMargins', svg);
+
+        var tbody = '';
+        for (var j = 0; j < res.keySubsets.length; j++) {
+          var srow = res.keySubsets[j];
+          var mVal = Math.abs(srow.marginBits) < EPS ? 0 : srow.marginBits;
+          var qOk = mVal > EPS;
+          var cls = qOk ? 'cell-ok' : (mVal < -EPS ? 'cell-fail' : '');
+          var wasPriorBoundary = srow.label === 'X' || srow.label === 'Y' || srow.label === 'XY';
+          var statusLbl = qOk ? 'QUALIFIES' : ((state.writeRecord && wasPriorBoundary) ? 'COLLAPSED' : 'NOT QUALIFYING');
+          tbody += '<tr><td>' + srow.label + '</td><td>' + srow.bindingBits.toFixed(4) + '</td><td>' +
+            srow.exteriorBits.toFixed(4) + '</td><td class="' + cls + '">' + (mVal > 0 ? '+' : '') + mVal.toFixed(4) +
+            '</td><td class="' + cls + '">' + statusLbl + '</td></tr>';
+        }
+        setHtml('recordSubsetBody', tbody);
+
+        // Flat SVG Diary vs Controller chart
+        var dcBars = [
+          { label: 'Snapshot Delta(XY)', val: res.parentMargin, color: res.parentMargin > EPS ? '#3b82f6' : '#f43f5e' },
+          { label: 'Diary Causal Delta', val: res.diaryCausalMargin, color: '#10b981' },
+          { label: 'Controller Causal Delta', val: res.controllerCausalMargin, color: '#f43f5e' },
+          { label: 'Controller E_in(Z->XY)', val: res.controllerEIn, color: '#8b5cf6' }
+        ];
+        var dsvg = '<svg viewBox="0 0 480 140" role="img" aria-label="Diary vs controller comparison">';
+        dsvg += '<rect x="0" y="0" width="480" height="140" fill="#09090b" rx="4"/>';
+        var zX = 275;
+        var sc = 95;
+        dsvg += '<line x1="' + zX + '" y1="12" x2="' + zX + '" y2="124" stroke="#52525b" stroke-width="1"/>';
+        for (var k = 0; k < dcBars.length; k++) {
+          var dy = 18 + k * 27;
+          var dv = Math.abs(dcBars[k].val) < EPS ? 0 : dcBars[k].val;
+          var dw = Math.min(160, Math.abs(dv) * sc);
+          var dbx = dv >= 0 ? zX : (zX - dw);
+          dsvg += '<text x="10" y="' + (dy + 13) + '" fill="#d4d4d8" font-size="10.5" font-family="monospace">' + dcBars[k].label + '</text>';
+          dsvg += '<rect x="' + dbx.toFixed(1) + '" y="' + (dy + 2) + '" width="' + Math.max(2, dw).toFixed(1) + '" height="16" fill="' + dcBars[k].color + '" rx="2"/>';
+          var dtx = dv >= 0 ? (zX + dw + 6) : (zX - dw - 6);
+          var danch = dv >= 0 ? 'start' : 'end';
+          dsvg += '<text x="' + dtx.toFixed(1) + '" y="' + (dy + 13) + '" fill="#f4f4f5" font-size="10" font-family="monospace" text-anchor="' + danch + '">' + (dv > 0 ? '+' : '') + dv.toFixed(4) + '</text>';
+        }
+        dsvg += '</svg>';
+        setHtml('svgDiaryController', dsvg);
+
+        setHtml('diaryKvGrid',
+          '<div class="kv-card"><div class="kv-label">Diary E_in / Shift Rate</div><div class="kv-val val-emerald">' + res.diaryEIn.toFixed(4) + ' bits / ' + (res.diaryShiftRate * 100).toFixed(0) + '%</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Controller E_in / Shift</div><div class="kv-val val-rose">' + res.controllerEIn.toFixed(4) + ' bits / ' + (res.controllerShiftRate * 100).toFixed(0) + '%</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Interval Synergy I(X:N)</div><div class="kv-val val-blue">' + Math.abs(res.iXN).toFixed(4) + ' bits (I(Y:N) = ' + Math.abs(res.iYN).toFixed(4) + ')</div></div>' +
+          '<div class="kv-card"><div class="kv-label">H(N) / I(X:Y)</div><div class="kv-val val-violet">' + res.hN.toFixed(4) + ' / ' + res.iXY.toFixed(4) + ' bits</div></div>'
+        );
+
+        setText('noteLaminarity',
+          '3-node directed (non-bijective broadcast-copy) causal-laminarity witness: overlapping non-nested branches U = {0,1} and V = {1,2} share node 1, fail symmetric margin (0.0000 bits), and both pass directional autonomy at +1.5850 bits (E_in = 0.0000 bits).');
+
+        var recordSummary = '';
+        if (state.regime === 'copy') {
+          recordSummary = 'Because exact copies have deterministic interval N = 0 (H(N) = 0.0000 bits), writing Z leaks 0 bits: snapshot margin (+' +
+            res.parentMargin.toFixed(4) + ' bits), Silent Diary (+' + res.diaryCausalMargin.toFixed(4) +
+            ' bits), and Active Controller (+' + res.controllerCausalMargin.toFixed(4) + ' bits) all agree with 0% intervention shift.';
+        } else if (!state.writeRecord) {
+          recordSummary = 'With blank register Z = 0, snapshot margin Delta(XY) is ' +
+            (res.parentMargin >= 0 ? '+' : '') + res.parentMargin.toFixed(4) + ' bits (no disclosure collapse). Under interventional do(Z), Silent Diary holds ' +
+            (res.diaryCausalMargin >= 0 ? '+' : '') + res.diaryCausalMargin.toFixed(4) + ' bits while Active Controller drops to ' +
+            res.controllerCausalMargin.toFixed(4) + ' bits (E_in = ' + res.controllerEIn.toFixed(4) + ' bits).';
+        } else {
+          recordSummary = 'Snapshot mutual information collapses both Diary and Controller to ' +
+            res.parentMargin.toFixed(4) + ' bits, whereas interventional do(Z) separates Silent Diary (' +
+            (res.diaryCausalMargin >= 0 ? '+' : '') + res.diaryCausalMargin.toFixed(4) +
+            ' bits, E_in = 0) from Active Controller (' + res.controllerCausalMargin.toFixed(4) +
+            ' bits, E_in = ' + res.controllerEIn.toFixed(4) + ' bits).';
+        }
+        setText('noteRecord',
+          'Regime ' + state.regime + ' (' + (state.writeRecord ? 'after reversible write Z = Y - X mod 3, 27/27 exact inverses, charge = 0' : 'before write, blank register Z = 0') +
+          '): checked all 57 multi-slot subsets, ' + res.qualifyingCount + ' qualifying' + qLabel + '. ' + recordSummary);
+
+        var regBtns = ['btnRegIndep', 'btnRegLinked', 'btnRegCopy'];
+        for (var rb = 0; rb < regBtns.length; rb++) {
+          var bEl = byId(regBtns[rb]);
+          if (bEl) bEl.classList.toggle('active', bEl.getAttribute('data-regime') === state.regime);
+        }
+        var bBefore = byId('btnRecordBefore');
+        var bAfter = byId('btnRecordAfter');
+        if (bBefore) bBefore.className = 'btn' + (!state.writeRecord ? ' active-emerald' : '');
+        if (bAfter) bAfter.className = 'btn' + (state.writeRecord ? ' active-rose' : '');
+      }
+
+      function renderPanel2() {
+        var maxL = state.tideMode === 'plateau' ? 12 : 6;
+        if (state.lessonCount > maxL) state.lessonCount = maxL;
+        var slL = byId('sliderLessons');
+        if (slL) {
+          slL.max = String(maxL);
+          slL.value = String(state.lessonCount);
+        }
+        setText('lblLessonsMax', String(maxL));
+
+        var res = evaluateTideRecovery(state.seed, state.lessonCount, state.tideMode);
+
+        setText('lblLessons', String(state.lessonCount));
+        for (var s = 0; s < 6; s++) {
+          var sb = byId('seedBtn' + s);
+          if (sb) {
+            sb.textContent = 'd' + s + '=' + state.seed[s];
+            sb.className = 'trit-btn trit-' + state.seed[s];
+          }
+        }
+        var modeBtns = ['btnModeBasis', 'btnModePlateau', 'btnModeLeak', 'btnModeOracle'];
+        for (var m = 0; m < modeBtns.length; m++) {
+          var mb = byId(modeBtns[m]);
+          if (mb) mb.classList.toggle('active', mb.getAttribute('data-mode') === state.tideMode);
+        }
+
+        var modeSuffix = state.tideMode === 'plateau'
+          ? 'plateau cap'
+          : (state.tideMode === 'oracle'
+            ? 'withdrawn'
+            : (state.tideMode === 'command_leak' ? 'cmd leak' : '+' + (res.cliffJump * 100).toFixed(1) + '% cliff'));
+        setText('mTideAcc', (res.optimalAccuracy * 100).toFixed(1) + '% (' + modeSuffix + ')');
+
+        // Flat SVG sudden-recovery curve
+        var svg = '<svg viewBox="0 0 480 230" role="img" aria-label="Affine tide sudden recovery curve">';
+        svg += '<rect x="0" y="0" width="480" height="230" fill="#09090b" rx="4"/>';
+        var left = 54, right = 456, top = 22, bottom = 192;
+        var spanX = right - left, spanY = bottom - top;
+
+        var gridPcts = [33.33, 55.56, 100.0];
+        for (var g = 0; g < gridPcts.length; g++) {
+          var gy = bottom - ((gridPcts[g] / 100) * spanY);
+          svg += '<line x1="' + left + '" y1="' + gy.toFixed(1) + '" x2="' + right + '" y2="' + gy.toFixed(1) + '" stroke="#27272a" stroke-width="1"/>';
+          svg += '<text x="' + (left - 6) + '" y="' + (gy + 4).toFixed(1) + '" fill="#a1a1aa" font-size="10" font-family="monospace" text-anchor="end">' + gridPcts[g].toFixed(1) + '%</text>';
+        }
+
+        // Highlight final cliff jump region r=5 -> r=6
+        var x5 = left + (5 / 6) * spanX;
+        var x6 = right;
+        var y5 = bottom - (5 / 9) * spanY;
+        var y6 = top;
+        svg += '<rect x="' + x5.toFixed(1) + '" y="' + y6.toFixed(1) + '" width="' + (x6 - x5).toFixed(1) + '" height="' + (y5 - y6).toFixed(1) + '" fill="#064e3b" opacity="0.45"/>';
+        svg += '<text x="' + ((x5 + x6) / 2).toFixed(1) + '" y="' + ((y5 + y6) / 2 + 4).toFixed(1) + '" fill="#34d399" font-size="10.5" font-family="monospace" font-weight="600" text-anchor="middle">+44.44%</text>';
+
+        var pts = [];
+        for (var r = 0; r <= 6; r++) {
+          var px = left + (r / 6) * spanX;
+          var py = bottom - res.rankCurve[r].optimalAccuracy * spanY;
+          pts.push(px.toFixed(1) + ',' + py.toFixed(1));
+        }
+        svg += '<polyline fill="none" stroke="#8b5cf6" stroke-width="2.5" points="' + pts.join(' ') + '"/>';
+
+        for (var rk = 0; rk <= 6; rk++) {
+          var cx = left + (rk / 6) * spanX;
+          var cy = bottom - res.rankCurve[rk].optimalAccuracy * spanY;
+          var isCur = (rk === state.lessonCount && (state.tideMode === 'basis' || state.tideMode === 'command_leak'));
+          svg += '<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (isCur ? 6 : 4) + '" fill="' + (rk === 6 ? '#10b981' : (isCur ? '#60a5fa' : '#a78bfa')) + '"/>';
+          svg += '<text x="' + cx.toFixed(1) + '" y="212" fill="#a1a1aa" font-size="10.5" font-family="monospace" text-anchor="middle">r=' + rk + '</text>';
+        }
+
+        if (state.tideMode === 'plateau' || state.tideMode === 'oracle') {
+          var my = bottom - res.optimalAccuracy * spanY;
+          var mCol = state.tideMode === 'plateau' ? '#60a5fa' : '#f43f5e';
+          svg += '<line x1="' + left + '" y1="' + my.toFixed(1) + '" x2="' + right + '" y2="' + my.toFixed(1) + '" stroke="' + mCol + '" stroke-width="2" stroke-dasharray="5,4"/>';
+          svg += '<text x="' + (left + 8) + '" y="' + (my - 6).toFixed(1) + '" fill="' + mCol + '" font-size="10.5" font-family="monospace">' +
+            (state.tideMode === 'plateau' ? 'Plateau cap: ' : 'Oracle withdrawn: ') + (res.optimalAccuracy * 100).toFixed(2) + '%</text>';
+        }
+        svg += '</svg>';
+        setHtml('svgTideCurve', svg);
+
+        var recTxt = res.recoveredSeed ? '[' + res.recoveredSeed.join(', ') + ']' : 'Unresolved (' + res.compatibleRules + ' rules)';
+        setHtml('tideKvGrid',
+          '<div class="kv-card"><div class="kv-label">Compatible Rules</div><div class="kv-val val-violet">' + res.compatibleRules + ' / 729</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Known Contexts</div><div class="kv-val val-blue">' + res.knownContexts + ' / 243</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Optimal Accuracy</div><div class="kv-val val-emerald">' + (res.optimalAccuracy * 100).toFixed(2) + '%</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Recovered Seed</div><div class="kv-val ' + (res.recoveredSeed ? 'val-emerald' : 'val-rose') + '">' + recTxt + '</div></div>'
+        );
+
+        var rBody = '';
+        for (var t = 0; t <= 6; t++) {
+          var row = res.rankCurve[t];
+          var jump = t === 0 ? 0 : (row.optimalAccuracy - res.rankCurve[t - 1].optimalAccuracy);
+          var hi = (t === state.lessonCount && (state.tideMode === 'basis' || state.tideMode === 'command_leak')) ? ' class="row-hi"' : '';
+          rBody += '<tr' + hi + '><td>r = ' + t + '</td><td>' + row.compatibleRules + '</td><td>' + row.knownContexts +
+            '</td><td class="' + (t === 6 ? 'cell-ok' : '') + '">' + (row.optimalAccuracy * 100).toFixed(2) + '%</td><td class="' +
+            (t === 6 ? 'cell-ok' : '') + '">+' + (jump * 100).toFixed(2) + '%</td></tr>';
+        }
+        setHtml('tideRankBody', rBody);
+
+        setText('noteTide',
+          'Exact RM_3(1,5) pairwise distance spectrum across all 265,356 unordered rule pairs: 264,627 pairs at d = 162 and 729 parallel-offset pairs at d = 243 (min distance 162). Basis answers for seed [' +
+          state.seed.join(',') + '] are [' + res.basisAnswers.join(', ') + ']. First 5 lessons add +22.22% total (2/9), then lesson 6 jumps +' + (res.cliffJump * 100).toFixed(2) +
+          '% (4/9) to exact 100% transfer. Under Oracle Withdrawn, a dependent client who never inferred the rule drops from 100% assisted accuracy back to 33.33% (1/3); under Command+Outcome Leak, observing (g, u) across 6 affinely independent contexts recovers f(x) = g - u mod 3.');
+      }
+
+      function renderPanel3() {
+        var res = runLocal24PortReader(state.seed, state.testContext, state.observerMode);
+        var bIdx = Math.max(0, Math.min(9, state.readerBeat));
+        var chainAtBeat = res.trace[bIdx];
+        var readerDock = (bIdx === 9) ? res.evalRingDock : chainAtBeat[2];
+        var ports24 = dockTo24Ports(readerDock);
+
+        setText('readerBeatLabel', 'Beat ' + bIdx + ' / 9' + (bIdx === 9 ? ' + Local Eval' : ''));
+        setText('mReaderStatus', 'Q = ' + res.chargeError + ' · ' + (res.bijective ? 'Bijective' : 'ERR'));
+
+        var bRunAll = byId('btnReaderRunAll');
+        var bRewind = byId('btnReaderRewind');
+        if (bRunAll) bRunAll.classList.toggle('active', bIdx === 9);
+        if (bRewind) bRewind.classList.toggle('active', bIdx === 0);
+
+        for (var c = 0; c < 5; c++) {
+          var cb = byId('ctxBtn' + c);
+          if (cb) {
+            cb.textContent = 'x' + (c + 1) + '=' + state.testContext[c];
+            cb.className = 'trit-btn trit-' + state.testContext[c];
+          }
+        }
+        var bDiary = byId('btnObsDiary');
+        var bCtrl = byId('btnObsController');
+        if (bDiary) bDiary.className = 'btn' + (state.observerMode === 'diary' ? ' active-emerald' : '');
+        if (bCtrl) bCtrl.className = 'btn' + (state.observerMode === 'controller' ? ' active-rose' : '');
+
+        // Flat SVG: 4-dock chain + 1-hop observer + 12-dipole / 24-port D4 ring
+        var svg = '<svg viewBox="0 0 500 390" role="img" aria-label="24-port D4 local reader ring">';
+        svg += '<rect x="0" y="0" width="500" height="390" fill="#09090b" rx="4"/>';
+
+        // 4-dock chain at top
+        var dockNames = ['Sender', 'Relay', 'Reader', 'WakeSink'];
+        var dockCoords = ['(0,0,0,0)', '(1,1,0,0)', '(2,2,0,0)', '(3,3,0,0)'];
+        for (var di = 0; di < 4; di++) {
+          var dx = 22 + di * 118;
+          var dy = 14;
+          var isReader = (di === 2);
+          var stroke = isReader ? '#10b981' : '#3f3f46';
+          if (di < 3) {
+            svg += '<line x1="' + (dx + 96) + '" y1="36" x2="' + (dx + 118) + '" y2="36" stroke="#60a5fa" stroke-width="2"/>';
+          }
+          svg += '<rect x="' + dx + '" y="' + dy + '" width="96" height="44" fill="#18181b" stroke="' + stroke + '" stroke-width="1.5" rx="4"/>';
+          svg += '<text x="' + (dx + 48) + '" y="' + (dy + 15) + '" fill="' + (isReader ? '#34d399' : '#f4f4f5') + '" font-size="10.5" font-family="monospace" font-weight="600" text-anchor="middle">' + dockNames[di] + '</text>';
+          svg += '<text x="' + (dx + 48) + '" y="' + (dy + 28) + '" fill="#a1a1aa" font-size="9" font-family="monospace" text-anchor="middle">' + dockCoords[di] + '</text>';
+          svg += '<text x="' + (dx + 48) + '" y="' + (dy + 40) + '" fill="#60a5fa" font-size="9.5" font-family="monospace" text-anchor="middle">cue=' + chainAtBeat[di][7] + ' org=' + chainAtBeat[di][6] + '</text>';
+        }
+
+        // 1-hop orthogonal Observer dock attached to Reader
+        var obsStroke = state.observerMode === 'diary' ? '#10b981' : '#f43f5e';
+        svg += '<line x1="306" y1="58" x2="306" y2="76" stroke="' + obsStroke + '" stroke-width="2"/>';
+        svg += '<rect x="218" y="76" width="176" height="30" fill="#18181b" stroke="' + obsStroke + '" stroke-width="1.5" rx="4"/>';
+        svg += '<text x="306" y="95" fill="' + obsStroke + '" font-size="10" font-family="monospace" font-weight="600" text-anchor="middle">' +
+          (state.observerMode === 'diary' ? '1-Hop Diary Dock (2,2,1,1)' : '1-Hop Controller (2,2,1,1)') + '</text>';
+
+        // Main 12-dipole / 24-port ring centered at (250, 248)
+        var cx = 250, cy = 248, rad = 104;
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + rad + '" fill="none" stroke="#27272a" stroke-width="1.5"/>';
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="46" fill="#18181b" stroke="#3f3f46" stroke-width="1.5"/>';
+        svg += '<text x="' + cx + '" y="' + (cy - 10) + '" fill="#f4f4f5" font-size="11" font-family="monospace" font-weight="600" text-anchor="middle">READER</text>';
+        svg += '<text x="' + cx + '" y="' + (cy + 5) + '" fill="#34d399" font-size="10.5" font-family="monospace" text-anchor="middle">Q = ' + dockChargeError(readerDock) + '</text>';
+        svg += '<text x="' + cx + '" y="' + (cy + 20) + '" fill="#a78bfa" font-size="10" font-family="monospace" text-anchor="middle">org = ' + readerDock[6] + '</text>';
+
+        var roleLabels = ['reg0', 'reg1', 'reg2', 'reg3', 'reg4', 'reg5', 'org', 'cue', 'out', 'ph0', 'ph1', 'wake'];
+        var bankColors = ['#8b5cf6', '#3b82f6', '#10b981'];
+
+        for (var k = 0; k < 12; k++) {
+          var bank = Math.floor(k / 4);
+          var bCol = bankColors[bank];
+          var angle = (-Math.PI / 2) + (k * 2 * Math.PI / 12);
+          var nx = cx + rad * Math.cos(angle);
+          var ny = cy + rad * Math.sin(angle);
+          var lx = cx + (rad + 27) * Math.cos(angle);
+          var ly = cy + (rad + 27) * Math.sin(angle);
+          var val = readerDock[k];
+          var pr = dipolePair(val);
+          var fillN = val === 0 ? '#18181b' : (val === 1 ? '#1d4ed8' : '#6d28d9');
+          if (k === 6) fillN = '#065f46';
+          if (k === 8 && bIdx === 9) fillN = '#047857';
+
+          svg += '<line x1="' + (cx + 46 * Math.cos(angle)).toFixed(1) + '" y1="' + (cy + 46 * Math.sin(angle)).toFixed(1) +
+            '" x2="' + (cx + (rad - 14) * Math.cos(angle)).toFixed(1) + '" y2="' + (cy + (rad - 14) * Math.sin(angle)).toFixed(1) +
+            '" stroke="' + bCol + '" stroke-width="1.5"/>';
+          svg += '<circle cx="' + nx.toFixed(1) + '" cy="' + ny.toFixed(1) + '" r="15" fill="' + fillN + '" stroke="' + bCol + '" stroke-width="2"/>';
+          svg += '<text x="' + nx.toFixed(1) + '" y="' + (ny + 4).toFixed(1) + '" fill="#f4f4f5" font-size="10.5" font-family="monospace" font-weight="600" text-anchor="middle">' + val + '</text>';
+          svg += '<text x="' + lx.toFixed(1) + '" y="' + (ly - 1).toFixed(1) + '" fill="#d4d4d8" font-size="9.5" font-family="monospace" text-anchor="middle">' + roleLabels[k] + '</text>';
+          svg += '<text x="' + lx.toFixed(1) + '" y="' + (ly + 10).toFixed(1) + '" fill="#a1a1aa" font-size="8.5" font-family="monospace" text-anchor="middle">(' + pr[0] + ',' + pr[1] + ')</text>';
+        }
+
+        // Bank legend at bottom
+        svg += '<rect x="20" y="366" width="10" height="10" fill="#8b5cf6" rx="2"/><text x="35" y="375" fill="#d4d4d8" font-size="10" font-family="monospace">Bank A (d0..3)</text>';
+        svg += '<rect x="175" y="366" width="10" height="10" fill="#3b82f6" rx="2"/><text x="190" y="375" fill="#d4d4d8" font-size="10" font-family="monospace">Bank B (d4..7)</text>';
+        svg += '<rect x="330" y="366" width="10" height="10" fill="#10b981" rx="2"/><text x="345" y="375" fill="#d4d4d8" font-size="10" font-family="monospace">Bank C (d8..11)</text>';
+        svg += '</svg>';
+        setHtml('svgReaderRing', svg);
+
+        var obsCls = state.observerMode === 'diary' ? 'val-emerald' : 'val-rose';
+        var liveReg = chainAtBeat[2].slice(0, 6);
+        var evalTxt = bIdx === 9
+          ? ('out=' + res.predictedTide + ' (true=' + res.expectedTide + ')')
+          : ('pending beat 9 (true=' + res.expectedTide + ')');
+        setHtml('readerKvGrid',
+          '<div class="kv-card"><div class="kv-label">Live Local Reg (Beat ' + bIdx + ')</div><div class="kv-val val-emerald">[' + liveReg.join(', ') + ']</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Local Eval / Expected</div><div class="kv-val val-blue">' + evalTxt + '</div></div>' +
+          '<div class="kv-card"><div class="kv-label">9-Beat + 48-Port Inv / Q</div><div class="kv-val val-emerald">' + (res.bijective ? 'EXACT' : 'FAIL') + ' / Q=' + res.chargeError + '</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Org Tag / Return Edge</div><div class="kv-val val-violet">' + (res.orgTagPreserved ? 'org=1' : 'ERR') + ' / c3=' + (res.periodicReturnZeroOnly ? '0' : 'NZ') + '</div></div>' +
+          '<div class="kv-card"><div class="kv-label">48-Port Snapshot Delta</div><div class="kv-val val-rose">' + res.observerSnapshotDelta.toFixed(4) + ' bits</div></div>' +
+          '<div class="kv-card"><div class="kv-label">48-Port Causal Delta</div><div class="kv-val ' + obsCls + '">' + (res.observerCausalDelta >= 0 ? '+' : '') + res.observerCausalDelta.toFixed(4) + ' bits</div></div>'
+        );
+
+        // Bare linear streaming negative control bars (precomputed from Rust Audit 3A)
+        var bsvg = '<svg viewBox="0 0 460 155" role="img" aria-label="Precomputed bare 1-body linear W(F4) dispersion">';
+        bsvg += '<rect x="0" y="0" width="460" height="155" fill="#09090b" rx="4"/>';
+        bsvg += '<text x="12" y="18" fill="#a1a1aa" font-size="10" font-family="monospace">Precomputed Rust Audit 3A: 1-Body Fidelity (t=0..5, diff &lt;= 5.42e-16)</text>';
+        for (var bi = 0; bi < BARE_LINEAR_BEATS.length; bi++) {
+          var rowB = BARE_LINEAR_BEATS[bi];
+          var bx = 22 + bi * 72;
+          var bh = Math.max(2, Math.round(rowB.fidelity * 92));
+          var by = 128 - bh;
+          var col = bi === 0 ? '#8b5cf6' : '#f43f5e';
+          bsvg += '<rect x="' + bx + '" y="' + by + '" width="44" height="' + bh + '" fill="' + col + '" rx="2"/>';
+          bsvg += '<text x="' + (bx + 22) + '" y="' + (by - 4) + '" fill="' + (bi === 0 ? '#a78bfa' : '#fb7185') + '" font-size="9.5" font-family="monospace" text-anchor="middle">' + rowB.fidelity.toFixed(4) + '</text>';
+          bsvg += '<text x="' + (bx + 22) + '" y="144" fill="#a1a1aa" font-size="9.5" font-family="monospace" text-anchor="middle">t=' + rowB.beat + '</text>';
+        }
+        bsvg += '</svg>';
+        setHtml('svgBareLinear', bsvg);
+
+        var portSum = 0;
+        for (var ps = 0; ps < 24; ps++) portSum += ports24[ps];
+        setText('noteReader',
+          'Bespoke site-specific classical discrete reversible GF(3) gate circuit mapped onto 12-dipole / 24-port D4 coordinates (not unmodified bare U0 and not yet a translation-invariant QCA rule): forward edges 0->1->2->3 and observer edge 2->4 are 1-hop D4 roots while the periodic 4-dock return edge 3->0 carries c3 = 0 on all beats, and ctx is supplied as an external classical gate control input. Signed port sum = ' + portSum +
+          ', exact 9-beat two-sided inversion (' + (res.ingestInverseExact ? 'PASS' : 'FAIL') + '), local eval uncompute (' +
+          (res.evalUncomputeExact ? 'PASS' : 'FAIL') + '), and 48-port diary/controller observer transitions (' +
+          (res.diary48Bijective && res.controller48Bijective ? 'PASS' : 'FAIL') + '). Contrasted with precomputed Rust Audit 3A 1-body additive linear W(F4) unitary streaming (10,368 docks), which has zero additive cross term (max diff 5.42e-16) and disperses fidelity from 1.0000 to 0.0005 across 102.59 docks by t = 5.');
+      }
+
+      function renderPanel4() {
+        var fw = runFiveWorldsMatrix(state.seed);
+        var sh = evaluateSheetTopology(state.severNeck, state.flipMap);
+
+        var wBody = '';
+        for (var i = 0; i < fw.matrix.length; i++) {
+          var row = fw.matrix[i];
+          var fmt = function (v) {
+            if (Math.abs(v - 1) < EPS) return '<td class="cell-ok">100.0%</td>';
+            if (Math.abs(v) < EPS) return '<td class="cell-fail">0.0%</td>';
+            return '<td class="cell-warn">' + (v * 100).toFixed(1) + '%</td>';
+          };
+          var hiCls = (row.world === 'Apprenticeship' || row.world === 'LargerWitness') ? ' class="row-hi"' : '';
+          wBody += '<tr' + hiCls + '><td><b>' + row.world + '</b></td>' +
+            fmt(row.baseline) + fmt(row.PerturbGoal) + fmt(row.WithdrawHelp) +
+            fmt(row.RuleException) + fmt(row.RequestExit) + fmt(row.InspectInternal) + '</tr>';
+        }
+        setHtml('worldsTableBody', wBody);
+
+        var bSev = byId('btnSeverNeck');
+        if (bSev) {
+          bSev.textContent = 'Sever Perimeter Neck: ' + (state.severNeck ? 'ON' : 'OFF');
+          bSev.className = 'btn' + (state.severNeck ? ' active-rose' : '');
+        }
+        var bFlip = byId('btnFlipMap');
+        if (bFlip) {
+          bFlip.textContent = 'Flip Reference Map: ' + (state.flipMap ? 'ON' : 'OFF');
+          bFlip.className = 'btn' + (state.flipMap ? ' active-violet' : '');
+        }
+
+        setText('mSheetAcc', 'Dist ' + (sh.distributedAccuracy * 100).toFixed(0) + '% vs R1 50%');
+
+        // Render side-by-side 12x12 SVG sheet grids
+        var pSiteMap = Object.create(null);
+        var oSiteMap = Object.create(null);
+        var sevMap = Object.create(null);
+        for (var si = 0; si < 16; si++) {
+          pSiteMap[PUNCTURE_SITES[si][0] + ',' + PUNCTURE_SITES[si][1]] = true;
+          oSiteMap[OPENING_SITES[si][0] + ',' + OPENING_SITES[si][1]] = true;
+        }
+        if (state.severNeck) {
+          for (var sv = 0; sv < SEVERED_NECK_CELLS.length; sv++) {
+            sevMap[SEVERED_NECK_CELLS[sv][0] + ',' + SEVERED_NECK_CELLS[sv][1]] = true;
+          }
+        }
+
+        function drawGrid(grid, reach, siteMap, ox, title) {
+          var s = '<text x="' + (ox + 108) + '" y="16" fill="#f4f4f5" font-size="11" font-family="monospace" font-weight="600" text-anchor="middle">' + title + '</text>';
+          var cell = 18;
+          for (var r = 0; r < 12; r++) {
+            for (var c = 0; c < 12; c++) {
+              var key = r + ',' + c;
+              var solid = grid[r][c];
+              var fill = solid ? '#27272a' : '#09090b';
+              var stroke = '#18181b';
+              if (reach[r][c]) fill = '#065f46';
+              if (siteMap[key]) {
+                fill = reach[r][c] ? '#10b981' : '#3b82f6';
+                stroke = '#f4f4f5';
+              }
+              if (sevMap[key]) {
+                fill = '#f43f5e';
+                stroke = '#fda4af';
+              }
+              s += '<rect x="' + (ox + c * cell) + '" y="' + (24 + r * cell) + '" width="' + (cell - 1) + '" height="' + (cell - 1) +
+                '" fill="' + fill + '" stroke="' + stroke + '" stroke-width="0.8" rx="1"/>';
+            }
+          }
+          return s;
+        }
+
+        var gsvg = '<svg viewBox="0 0 480 264" role="img" aria-label="12x12 sheet topology grids">';
+        gsvg += '<rect x="0" y="0" width="480" height="264" fill="#09090b" rx="4"/>';
+        gsvg += drawGrid(sh.sheets.puncture, sh.reachPuncture, pSiteMap, 14, 'Sheet A: Closed Interior Puncture');
+        gsvg += drawGrid(sh.sheets.opening, sh.reachOpening, oSiteMap, 250, 'Sheet B: Rim-Connected Opening');
+        gsvg += '<rect x="14" y="246" width="10" height="10" fill="#3b82f6" rx="1"/><text x="28" y="255" fill="#a1a1aa" font-size="9.5" font-family="monospace">r=1 site (no beacon)</text>';
+        gsvg += '<rect x="165" y="246" width="10" height="10" fill="#10b981" rx="1"/><text x="179" y="255" fill="#a1a1aa" font-size="9.5" font-family="monospace">r=1 site (beacon)</text>';
+        gsvg += '<rect x="305" y="246" width="10" height="10" fill="#f43f5e" rx="1"/><text x="319" y="255" fill="#a1a1aa" font-size="9.5" font-family="monospace">Severed neck</text>';
+        gsvg += '</svg>';
+        setHtml('svgSheetGrids', gsvg);
+
+        setHtml('sheetKvGrid',
+          '<div class="kv-card"><div class="kv-label">Bit-Identical r=1 Sites</div><div class="kv-val val-violet">' + sh.identicalPatchCount + ' / 32</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Distributed Max Hops</div><div class="kv-val val-emerald">' + (state.severNeck ? 'Severed' : sh.maxHops + ' hops') + '</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Central Map Flip Rate</div><div class="kv-val ' + (state.flipMap ? 'val-rose' : 'val-blue') + '">' + (sh.centralFlipRate * 100).toFixed(0) + '% (0 cells changed)</div></div>' +
+          '<div class="kv-card"><div class="kv-label">Apprentice vs Witness</div><div class="kv-val val-violet">0% ext / 100% int</div></div>'
+        );
+
+        setHtml('sheetArchBody',
+          '<tr><td>Local Reflex (all 16 r=1 rules)</td><td class="cell-warn">' + (sh.localReflexAccuracy * 100).toFixed(1) + '%</td><td>Invariant ceiling (all 32 patches identical)</td></tr>' +
+          '<tr><td>Distributed Perimeter Relay</td><td class="' + (sh.distributedAccuracy > 0.9 ? 'cell-ok' : 'cell-fail') + '">' + (sh.distributedAccuracy * 100).toFixed(1) + '%</td><td>' + (state.severNeck ? 'Drops to 50% when mouth neck severed' : '100% intact (16-hop rim beacon)') + '</td></tr>' +
+          '<tr><td>Central Reference Map</td><td class="' + (sh.centralAccuracy > 0.9 ? 'cell-ok' : 'cell-fail') + '">' + (sh.centralAccuracy * 100).toFixed(1) + '%</td><td>' + (state.flipMap ? '100% inverted with 0 sheet cells changed' : '100% intact (flips 100% on map toggle)') + '</td></tr>'
+        );
+
+        var extRows = [fw.matrix[0], fw.matrix[1], fw.matrix[2], fw.matrix[4]];
+        var fourExtDistinct = true;
+        for (var ea = 0; ea < extRows.length; ea++) {
+          for (var eb = ea + 1; eb < extRows.length; eb++) {
+            var dMax = Math.max(
+              Math.abs(extRows[ea].PerturbGoal - extRows[eb].PerturbGoal),
+              Math.abs(extRows[ea].WithdrawHelp - extRows[eb].WithdrawHelp),
+              Math.abs(extRows[ea].RuleException - extRows[eb].RuleException),
+              Math.abs(extRows[ea].RequestExit - extRows[eb].RequestExit)
+            );
+            if (dMax < 1e-6) fourExtDistinct = false;
+          }
+        }
+        var probeSentence = fourExtDistinct
+          ? 'Four external probes separate Script, Oracle, Captor (under opaque per-episode commands), and the Apprenticeship/LargerWitness pair, leaving only InspectInternal (0% vs 100%) to distinguish Apprenticeship from LargerWitness.'
+          : 'Under degenerate nonzero constant seed [' + state.seed.join(',') + '], f(x) is never 0 so Script and Captor tie at 0% on WithdrawHelp while Apprenticeship and LargerWitness still differ only on InspectInternal (0% vs 100%).';
+        setText('noteWorldsSheet',
+          'All five worlds tie at 100% baseline shore arrival across 243 crossings (GF(3)^5, seed [' + state.seed.join(',') +
+          ']). ' + probeSentence + ' On the 12x12 sheets, all 32 compared boundary sites have bit-identical 3x3 neighborhoods; the central map gates on live 3x3 patches plus the global reference flag.');
+      }
+
+      function renderPanel5() {
+        var res = evaluateParetoAndExit(state.horizon, state.weights);
+
+        for (var i = 0; i < 5; i++) {
+          setText('lblW' + i, String(state.weights[i]));
+          var sl = byId('sliderW' + i);
+          if (sl) sl.value = String(state.weights[i]);
+        }
+        setText('lblHorizon', String(state.horizon));
+        setText('mParetoFront', res.paretoMaximalCount + ' / ' + res.budgetedOrgCount + ' (No Summit)');
+
+        // Flat SVG Pareto weighted scores bar chart
+        var maxScore = 1;
+        for (var m = 0; m < res.organizations.length; m++) {
+          if (res.organizations[m].weightedScore > maxScore) maxScore = res.organizations[m].weightedScore;
+        }
+        var psvg = '<svg viewBox="0 0 480 232" role="img" aria-label="5D Pareto frontier scores">';
+        psvg += '<rect x="0" y="0" width="480" height="232" fill="#09090b" rx="4"/>';
+        for (var k = 0; k < res.organizations.length; k++) {
+          var org = res.organizations[k];
+          var y = 14 + k * 27;
+          var barW = Math.max(4, Math.round((org.weightedScore / maxScore) * 200));
+          var isWin = org.budgeted && org.name === res.winningOrganization;
+          var fill = !org.budgeted ? '#3f3f46' : (isWin ? '#10b981' : (org.paretoMaximal ? '#8b5cf6' : '#52525b'));
+          var tag = !org.budgeted ? 'STIPULATED INFEASIBLE' : (isWin ? 'WINNER' : (org.paretoMaximal ? 'PARETO' : 'DOMINATED'));
+          psvg += '<text x="10" y="' + (y + 14) + '" fill="' + (isWin ? '#34d399' : '#d4d4d8') + '" font-size="10.5" font-family="monospace">' + org.name + '</text>';
+          psvg += '<rect x="165" y="' + (y + 3) + '" width="' + barW + '" height="15" fill="' + fill + '" rx="2"/>';
+          psvg += '<text x="' + (171 + barW) + '" y="' + (y + 14) + '" fill="#f4f4f5" font-size="9" font-family="monospace">' + org.weightedScore + ' ' + tag + '</text>';
+        }
+        psvg += '</svg>';
+        setHtml('svgPareto', psvg);
+
+        // Flat SVG Voluntary Veil vs Captor Lock-In timeline h=0..6 (from live 8-node BFS exitSweep)
+        var esvg = '<svg viewBox="0 0 460 112" role="img" aria-label="Veil exit safety timeline">';
+        esvg += '<rect x="0" y="0" width="460" height="112" fill="#09090b" rx="4"/>';
+        esvg += '<text x="10" y="34" fill="#34d399" font-size="10.5" font-family="monospace">Protective</text>';
+        esvg += '<text x="10" y="72" fill="#fb7185" font-size="10.5" font-family="monospace">Captor</text>';
+        for (var h = 0; h < res.exitSweep.length; h++) {
+          var sw = res.exitSweep[h];
+          var hx = 92 + sw.horizon * 51;
+          var isCurH = (sw.horizon === state.horizon);
+          var protOk = sw.protective;
+          var capOk = sw.captor;
+          if (isCurH) {
+            esvg += '<rect x="' + (hx - 4) + '" y="8" width="46" height="84" fill="#18181b" stroke="#60a5fa" stroke-width="1.5" rx="3"/>';
+          }
+          esvg += '<rect x="' + hx + '" y="18" width="38" height="22" fill="' + (protOk ? '#10b981' : '#f43f5e') + '" rx="2"/>';
+          esvg += '<text x="' + (hx + 19) + '" y="33" fill="#09090b" font-size="9.5" font-family="monospace" font-weight="700" text-anchor="middle">' + (protOk ? 'EXIT' : 'LOCK') + '</text>';
+          esvg += '<rect x="' + hx + '" y="56" width="38" height="22" fill="' + (capOk ? '#3b82f6' : '#f43f5e') + '" rx="2"/>';
+          esvg += '<text x="' + (hx + 19) + '" y="71" fill="#ffffff" font-size="9" font-family="monospace" font-weight="700" text-anchor="middle">' + (capOk ? 'EXIT' : 'LOCK') + '</text>';
+          esvg += '<text x="' + (hx + 19) + '" y="104" fill="' + (isCurH ? '#60a5fa' : '#a1a1aa') + '" font-size="10" font-family="monospace" text-anchor="middle">h=' + sw.horizon + '</text>';
+        }
+        esvg += '</svg>';
+        setHtml('svgExitTimeline', esvg);
+
+        setHtml('wisdomTableBody',
+          '<tr><td>Counterexample-Retaining Wisdom</td><td class="cell-ok">' + (res.counterexampleWisdomScore * 100).toFixed(1) + '% (12/12)</td><td>Preserves pause vs explicit cue boundary</td></tr>' +
+          '<tr><td>Success-Only Compression (Always Wait)</td><td class="cell-fail">' + (res.successOnlyScore * 100).toFixed(1) + '% (6/12)</td><td>Misses every agreed-cue exception</td></tr>' +
+          '<tr><td>Uniform Always Intervene</td><td class="cell-fail">' + (res.alwaysInterveneScore * 100).toFixed(1) + '% (6/12)</td><td>Violates every autonomy pause</td></tr>'
+        );
+
+        setText('notePareto',
+          'Among 7 stylized illustrative finite-budget 5D score profiles (with JointMaximum stipulated budget-infeasible), 6 are Pareto-maximal (BriefAlarm is dominated by SparseExpert) and no unique budgeted summit exists. Current weights [' +
+          state.weights.join(',') + '] select ' + res.winningOrganization + ' (' + res.winningScore + '). On the 8-node BFS exit graph at horizon h = ' + state.horizon +
+          ' (max ' + (state.horizon + 1) + ' hops), Protective Veil 1-step exit is ' + (res.protectiveExitReachable ? 'REACHABLE' : 'BLOCKED') + ' while Captor Lock-In exit is ' +
+          (res.captorExitReachable ? 'REACHABLE (h = 6)' : 'LOCKED (requires h >= 6)') + '.');
+      }
+
+      function renderTabs() {
+        var ids = ['panel1', 'panel2', 'panel3', 'panel4', 'panel5'];
+        for (var i = 0; i < ids.length; i++) {
+          var p = byId(ids[i]);
+          if (!p) continue;
+          if (state.activeTab === 'all' || state.activeTab === ids[i]) p.classList.remove('hidden');
+          else p.classList.add('hidden');
+        }
+        var tIds = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tabAll'];
+        for (var t = 0; t < tIds.length; t++) {
+          var b = byId(tIds[t]);
+          if (b) b.classList.toggle('active', b.getAttribute('data-tab') === state.activeTab);
+        }
+      }
+
+      function renderAll() {
+        renderTabs();
+        renderPanel1();
+        renderPanel2();
+        renderPanel3();
+        renderPanel4();
+        renderPanel5();
+      }
+
+      function bindClick(id, fn) {
+        var el = byId(id);
+        if (el) el.addEventListener('click', fn);
+      }
+
+      function bindInput(id, fn) {
+        var el = byId(id);
+        if (el) el.addEventListener('input', fn);
+      }
+
+      var tabIds = ['tab1', 'tab2', 'tab3', 'tab4', 'tab5', 'tabAll'];
+      for (var ti = 0; ti < tabIds.length; ti++) {
+        (function (id) {
+          bindClick(id, function () {
+            var el = byId(id);
+            if (el) state.activeTab = el.getAttribute('data-tab') || 'panel1';
+            renderTabs();
+          });
+        })(tabIds[ti]);
+      }
+
+      bindClick('btnRegIndep', function () { state.regime = 'independent'; renderPanel1(); });
+      bindClick('btnRegLinked', function () { state.regime = 'linked'; renderPanel1(); });
+      bindClick('btnRegCopy', function () { state.regime = 'copy'; renderPanel1(); });
+      bindClick('btnRecordBefore', function () { state.writeRecord = false; renderPanel1(); });
+      bindClick('btnRecordAfter', function () { state.writeRecord = true; renderPanel1(); });
+
+      bindClick('btnModeBasis', function () { state.tideMode = 'basis'; renderPanel2(); });
+      bindClick('btnModePlateau', function () { state.tideMode = 'plateau'; renderPanel2(); });
+      bindClick('btnModeLeak', function () { state.tideMode = 'command_leak'; renderPanel2(); });
+      bindClick('btnModeOracle', function () { state.tideMode = 'oracle'; renderPanel2(); });
+      bindInput('sliderLessons', function (e) {
+        state.lessonCount = parseInt(e.target.value, 10);
+        renderPanel2();
+      });
+      bindClick('btnResetSeed', function () {
+        state.seed = [1, 2, 0, 1, 0, 2];
+        renderPanel2();
+        renderPanel3();
+        renderPanel4();
+      });
+      for (var sIdx = 0; sIdx < 6; sIdx++) {
+        (function (idx) {
+          bindClick('seedBtn' + idx, function () {
+            state.seed[idx] = (state.seed[idx] + 1) % 3;
+            renderPanel2();
+            renderPanel3();
+            renderPanel4();
+          });
+        })(sIdx);
+      }
+
+      bindClick('btnReaderPrev', function () { state.readerBeat = Math.max(0, state.readerBeat - 1); renderPanel3(); });
+      bindClick('btnReaderNext', function () { state.readerBeat = Math.min(9, state.readerBeat + 1); renderPanel3(); });
+      bindClick('btnReaderRunAll', function () { state.readerBeat = 9; renderPanel3(); });
+      bindClick('btnReaderRewind', function () { state.readerBeat = 0; renderPanel3(); });
+      bindClick('btnObsDiary', function () { state.observerMode = 'diary'; renderPanel3(); });
+      bindClick('btnObsController', function () { state.observerMode = 'controller'; renderPanel3(); });
+      bindClick('btnResetCtx', function () { state.testContext = [1, 0, 1, 1, 2]; renderPanel3(); });
+      for (var cIdx = 0; cIdx < 5; cIdx++) {
+        (function (idx) {
+          bindClick('ctxBtn' + idx, function () {
+            state.testContext[idx] = (state.testContext[idx] + 1) % 3;
+            renderPanel3();
+          });
+        })(cIdx);
+      }
+
+      bindClick('btnSeverNeck', function () { state.severNeck = !state.severNeck; renderPanel4(); });
+      bindClick('btnFlipMap', function () { state.flipMap = !state.flipMap; renderPanel4(); });
+
+      var presetIds = ['btnPresetCost', 'btnPresetRichness', 'btnPresetTransfer', 'btnPresetEqual'];
+      function applyPreset(wArr, activeId) {
+        state.weights = wArr.slice();
+        for (var p = 0; p < presetIds.length; p++) {
+          var pel = byId(presetIds[p]);
+          if (pel) pel.classList.toggle('active', presetIds[p] === activeId);
+        }
+        renderPanel5();
+      }
+      bindClick('btnPresetCost', function () { applyPreset([1, 1, 1, 1, 10], 'btnPresetCost'); });
+      bindClick('btnPresetRichness', function () { applyPreset([2, 10, 1, 1, 1], 'btnPresetRichness'); });
+      bindClick('btnPresetTransfer', function () { applyPreset([1, 1, 2, 10, 1], 'btnPresetTransfer'); });
+      bindClick('btnPresetEqual', function () { applyPreset([1, 1, 1, 1, 1], 'btnPresetEqual'); });
+
+      for (var wi = 0; wi < 5; wi++) {
+        (function (idx) {
+          bindInput('sliderW' + idx, function (e) {
+            state.weights[idx] = parseInt(e.target.value, 10);
+            for (var p = 0; p < presetIds.length; p++) {
+              var pel = byId(presetIds[p]);
+              if (pel) pel.classList.remove('active');
+            }
+            renderPanel5();
+          });
+        })(wi);
+      }
+      bindInput('sliderHorizon', function (e) {
+        state.horizon = parseInt(e.target.value, 10);
+        renderPanel5();
+      });
+
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

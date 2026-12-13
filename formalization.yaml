@@ -39,7 +39,7 @@ classification:
 
 status:
   scope: >-
-    344 active Lean 4.35.0 DAG modules (1,913 audited headline theorems across 315 manifest
+    345 active Lean 4.35.0 DAG modules (1,920 audited headline theorems across 316 manifest
     lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
     code/proof/comparator.json, and acyclic epistemic layer DAG in
     code/proof/assumption-dag.json.
@@ -431,6 +431,32 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact 18-case balanced-dipole interval synergy, 27-state reversible public-record write
+        bijection, pointwise diary-vs-controller orbit equality on z = y - x with z-invariance vs
+        z-sensitivity, rational collapse inequality (1/3 - 5/4 = -11/12 < 0), and static 2-edge
+        directed fork non-nesting witness.
+      declaration: "Vibe.VeilAndTreeDynamics.thm_vtd_interval_synergy_record_collapse_and_diary_vs_controller"
+      file: "code/proof/Vibe/VeilAndTreeDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Abstract Q-linear map additivity identity U(m + s) - U(m) - U(s) = 0 contrasted against a
+        single-dock Fin 24 12-dipole balanced-charge (Q = 0) reversible algebra preserving org_tag,
+        recovering any GF(3)^6 rule across six sequential loadCue injections, and evaluating
+        evalTide locally.
+      declaration: "Vibe.VeilAndTreeDynamics.thm_vtd_local_24port_d4_reader_vs_linear_superposition_wall"
+      file: "code/proof/Vibe/VeilAndTreeDynamics.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -462,6 +488,7 @@ alignment:
     - "Vibe.NestedSelvesAndHierarchicalAgency"
     - "Vibe.NetworksOfMindAndCapabilityDynamics"
     - "Vibe.ExperientialCodingAndWisdomTree"
+    - "Vibe.VeilAndTreeDynamics"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -726,4 +753,32 @@ alignment:
     - source: "Classical 24-Slot Code vs Bare-Streaming Physical Persistence and Causality Scope Boundary"
       lean: "Vibe.ExperientialCodingAndWisdomTree.thm_ecwt_classical_code_vs_physical_persistence_scope_boundary"
       module: "Vibe.ExperientialCodingAndWisdomTree"
+      status: "proved"
+    - source: "Balanced-Dipole Interval Synergy, Public-Record Boundary Collapse, Diary vs Controller Dynamics, and Causal-Laminarity Non-Nesting"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_interval_synergy_record_collapse_and_diary_vs_controller"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Affine Tide Rule RM_3(1,5) Distance 162 Dichotomy, Sudden Recovery Cliff (4/9 vs 2/9), and Command-Outcome Leak"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_affine_tide_rule_distance_162_and_sudden_recovery"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Single-Dock 24-Port 12-Dipole Reversible Algebra vs 1-Body Additive Linear Superposition Wall"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_local_24port_d4_reader_vs_linear_superposition_wall"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Five Worlds With the Same Ending Counterfactual Intervention Separation and Larger-Witness Equivalence"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_five_worlds_same_ending_counterfactual_separation"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Abstract Sheet Hole vs Opening r=1 Locality Obstruction and Bool-Gated Policy Separation"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_sheet_hole_vs_opening_locality_obstruction"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Multidimensional Capability Pareto Non-Totality, 1-Step Protective Veil Exit Safety, and Counterexample-Retention Wisdom"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_pareto_non_totality_exit_safety_and_counterexample_wisdom"
+      module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "Veil and Tree Operational Dynamics Two-Model QualiaIndependence Scope Boundary"
+      lean: "Vibe.VeilAndTreeDynamics.thm_vtd_epistemic_scope_and_qualia_independence_boundary"
+      module: "Vibe.VeilAndTreeDynamics"
       status: "proved"
