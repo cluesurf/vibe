@@ -235,6 +235,9 @@ Primary repository ledgers and inventories:
 - [Open Challenges](note/open-challenges.md) and the
   [Open Physics Problems Registry](note/data/physics-problems.json) list
   falsification targets and literature bounds.
+- [Citations and References](note/citations.md) catalogs every deduplicated
+  empirical dataset, peer-reviewed paper, preprint, and verification tool
+  cited across the repository.
 - [Lean Proof Rigor Audit](note/lean-proof-rigor-audit.md) and
   [Rust Audit Receipts](note/rust-audit-receipts.md) document formal proof
   hygiene and independent Rust verification receipts across
