@@ -30,11 +30,11 @@ import Mathlib.Tactic.Ring
 
 Scope: Six constructive formal bridge theorems unifying all six Wave-3 and Wave-4 `Work.*`
 frontier modules directly onto Vibe Theory's Key 1 (`Physics is the husk, experience is the bulk`)
-3D `D_4` horosphere / 4D `{3,4,3,4}` honeycomb architecture:
+flat `D_4` stand-in and 4D `{3,4,3,4}` honeycomb architecture:
 (1) `VR-01` & `VR-04`: 0-link bare-`U` Gauss freeze and 24-port ballistic Bell dispersal (`η = 1/24`,
-    `S_GM < 2`) vs optimal `8 × 4` `D_4` triangle partition (`χ_P = 8`), `i`-phased 5-state `SO(5)`
-    `SU(2)` dynamical QCA, strict causal light cone + string breaking (`L < 2m/σ`), and
-    waveguide-free flux-tube Bell violation (`η > 2/3`, `S_GM > 2.20` on `z_perp = 22`).
+    `S_GM < 2`) vs optimal `8 × 4` `D_4` triangle partition (`χ_P = 8`, depth `9` / `34`), `i`-phased
+    5-state `SO(5)` `SU(2)` dynamical QCA, disjoint-layer light cone + `L = 3` string-breaking
+    ground-state crossing, and waveguide-free flux-tube Bell violation (`η > 2/3`, `S_GM > 2.20`).
 (2) `FP-01`, `FP-02`, & `Key 1`: Perturbative 1-loop induced-gravity Weyl-ghost no-go (`L > 5`,
     `5/L^2` Higgs-scalaron seesaw) forcing an architectural pivot from naive 1-loop husk gravity to
     ghost-free `D_4` nonlocal IDG2, discrete `AdS_5` horosphere RS-II graviton localization
@@ -52,16 +52,16 @@ frontier modules directly onto Vibe Theory's Key 1 (`Physics is the husk, experi
     benchmark) inelastic Majorana splitting eliminating Galactic-halo tree-level `Z`-exchange
     (`δm_kin < 377 keV` on `Xe-131`), replacing Vibe's LZ-2024-excluded pure-Dirac `V_{q=2}` twin.
 (6) Non-frustration-free spectral-gap stability bridge (`λ ∈ (0, 1/500]` pure-elementary Lean
-    `6,666.7×` over Gaussian baseline, `M = 11` weighted open-chain Knabe `γ_open ≥ 651/1000`,
-    Möbius-Euler conformal map) paired with explicit constructive Tier C open-boundary witnesses
-    (`(λ_*, 1]`, 4D continuum YM mass gap, 4D graviton S-matrix, zero-input `α`/`v`/`Λ_int`, and
-    two-model `AxiomE` / `Key 8` experiential-bulk independence).
+    `6,666.7×` over Gaussian baseline, general operator-level + `M = 11` weighted open-chain Knabe
+    `γ_open ≥ 651/1000`, Möbius-Euler conformal map) paired with explicit Tier C open-boundary
+    witnesses (`(λ_*, 1]`, 4D continuum YM mass gap, 4D graviton S-matrix, zero-input `α`/`v`/`Λ_int`,
+    Key 6 flat-to-hyperbolic bridge, and Key 8 posited Born rule / `AxiomE` independence).
 
 Does not prove: Closure across `(λ_*, 1]` along the Haldane path, an unconditional 4D continuum
 Yang-Mills mass gap (`FP-03`), full non-perturbative 4D graviton S-matrix amplitudes (`FP-01`),
-zero-input derivations of `α_em`, `v`, or `Λ_int` (`FP-05`/`FP-06`/`FP-12`), dynamical 3+1D
-collapse from bare beats (`FP-02`), or derivation of first-person experience (`AxiomE`/`Key 8`)
-from third-person husk physics.
+zero-input derivations of `α_em`, `v`, or `Λ_int` (`FP-05`/`FP-06`/`FP-12`), the Key 6 curved
+`{3,4,3,4}` continuum bridge beyond one dock over one beat, or derivation of the Born rule /
+`AxiomE` (`Key 8`, posited rather than derived).
 
 Six public headline theorems:
 1. `Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_vibe_husk_link_qca_and_waveguide_free_bell_dichotomy`
@@ -132,12 +132,17 @@ theorem thm_uhp_vibe_husk_link_qca_and_waveguide_free_bell_dichotomy :
      (∀ v a : Fin 3, matComm (gTriSu2 v a) pTriSu2 = 0 ∧ matComm (gTriSu2 v a) hElecTriSu2 = 0) ∧
      (∀ g2 κ Δt : ℝ, 0 < g2 → 0 < Δt → Δt < 8 * Real.pi / (9 * g2) →
         0 < floquetGapSu2 g2 κ Δt)) ∧
-    -- (4) Strict causal light cone & string-breaking length ceiling L < 2m/σ
-    ((∀ θ : ℝ,
+    -- (4) Strict causal light cone (disjoint-layer cancellation + brickwall) & L = 3 string-breaking crossing
+    ((∀ {n : Type} [Fintype n] [DecidableEq n] (W_in W_out O : Matrix n n ℂ),
+        W_outᴴ * W_out = 1 → W_out * O = O * W_out → W_in * W_out = W_out * W_in →
+        (W_in * W_out)ᴴ * O * (W_in * W_out) = W_inᴴ * O * W_in) ∧
+     (∀ θ : ℝ,
         matComm ((uOdd4 θ * uEven4 θ)ᴴ * zSite4 0 * (uOdd4 θ * uEven4 θ)) (zSite4 3) = 0) ∧
-     (∀ g2 m : ℝ, ∀ L : ℕ, 0 < g2 → 0 < m → 1 ≤ L →
-        (2 * m > (g2 / 2) * (L : ℝ) → (g2 / 2) * (L : ℝ) < 2 * m) ∧
-        (2 * m < (g2 / 2) * (L : ℝ) → 2 * m < (g2 / 2) * (L : ℝ)))) ∧
+     (∀ g2 m : ℝ, 0 < g2 → 0 < m →
+        (2 * m > (3 / 2) * g2 →
+          ∀ i : Fin 5, i ≠ 0 → stringBreakEnergyL3 g2 m 0 < stringBreakEnergyL3 g2 m i) ∧
+        (2 * m < (3 / 2) * g2 →
+          ∀ i : Fin 5, i ≠ 4 → stringBreakEnergyL3 g2 m 4 < stringBreakEnergyL3 g2 m i))) ∧
     -- (5) VR-04: Bare 24-port dispersal failure vs waveguide-free flux-tube Eberhard & CHSH violation
     (((1 / 24 : ℝ) < 1 / 16 ∧ (1 / 16 : ℝ) < 2 / 3 ∧
         sGargMermin (1 / 24) < 2 ∧ sGargMermin (1 / 16) < 2) ∧
@@ -159,10 +164,7 @@ theorem thm_uhp_vibe_husk_link_qca_and_waveguide_free_bell_dichotomy :
   · refine ⟨⟨h3.2.2.2.1.1, h3.2.2.2.1.2.2⟩, h3.2.2.2.2.1, ?_⟩
     intro g2 κ Δt hg2 hpos hlt
     exact (h6.2.2.1 g2 κ Δt hg2).2.2.2.1 hpos hlt
-  · refine ⟨h4.2.1, ?_⟩
-    intro g2 m L hg2 hm hL
-    have hsb := h4.2.2.1 g2 m L hg2 hm hL
-    exact ⟨hsb.2.2.1, hsb.2.2.2⟩
+  · exact ⟨h4.1, h4.2.1, h4.2.2.2⟩
   · refine ⟨h5.2.2.2.2.1, ?_, h5.2.2.2.1, ?_⟩
     · intro η hlo hhi
       exact (h5.2.1 η hlo hhi).2
@@ -584,13 +586,24 @@ theorem thm_uhp_nonff_spectral_gap_bridge_and_honest_tier_c_boundaries :
         s.alphaTot ≤ s.α_cap ∧
         (∀ j : ℕ, 0 ≤ s.errorSeq j ∧ s.errorSeq j ≤ s.E_1 * s.ρ ^ j) ∧
         (17 / 25 : ℝ) ≤ (1 - s.alphaTot) * s.Δ_0) ∧
-    -- (2) Weighted open-chain Knabe M = 11 certificate (γ_open ≥ 651/1000)
-    ((∑ r : Fin 11, knabeWeightsM11 r) = 203 ∧
-     knabeAutocorr knabeWeightsM11 0 = 3791 ∧
-     knabeAutocorr knabeWeightsM11 1 = 3556 ∧
-     (∀ d : ℕ, 2 ≤ d → knabeAutocorr knabeWeightsM11 d ≤ 3250) ∧
-     (∀ γ11 : ℝ, 137291 / 10000 ≤ γ11 →
-       (651 / 1000 : ℝ) ≤ (203 * γ11 - 2 * (3791 - 3556)) / 3556)) ∧
+    -- (2) General operator-level weighted open-chain Knabe inequality + M = 11 certificate (γ_open ≥ 651/1000)
+    ((∀ {D N_b M : ℕ} (_hM : 1 ≤ M) (w : Fin M → ℝ)
+        (P : Fin N_b → Matrix (Fin D) (Fin D) ℝ),
+        (∀ a : Fin N_b, (P a)ᵀ = P a) →
+        (∀ a : Fin N_b, P a * P a = P a) →
+        (∀ a b : Fin N_b, 2 ≤ natDist a.val b.val → P a * P b = P b * P a) →
+        (∀ d : ℕ, 2 ≤ d → knabeAutocorr w d ≤ knabeAutocorr w 1) →
+        let H := ∑ a : Fin N_b, P a
+        ((∑ u : Fin (N_b + M - 1), knabeWindow w P u) = (∑ r : Fin M, w r) • H) ∧
+        Work.HaldaneGapIntervalClosureAndSDP.IsPSDOn
+          (knabeAutocorr w 1 • (H * H) + (knabeAutocorr w 0 - knabeAutocorr w 1) • H -
+            (∑ u : Fin (N_b + M - 1), knabeWindow w P u * knabeWindow w P u))) ∧
+     ((∑ r : Fin 11, knabeWeightsM11 r) = 203 ∧
+      knabeAutocorr knabeWeightsM11 0 = 3791 ∧
+      knabeAutocorr knabeWeightsM11 1 = 3556 ∧
+      (∀ d : ℕ, 2 ≤ d → knabeAutocorr knabeWeightsM11 d ≤ 3250) ∧
+      (∀ γ11 : ℝ, 137291 / 10000 ≤ γ11 →
+        (651 / 1000 : ℝ) ≤ (203 * γ11 - 2 * (3791 - 3556)) / 3556))) ∧
     -- (3) Exact Möbius-Euler conformal branch-point clearance at c = 3/5
     (1 / (1 + (3 / 5 : ℝ)) ^ 2 = (1 / 16) * mobiusEulerModSq (3 / 5) (-1) 0 ∧
      1 / (1 + (3 / 5 : ℝ)) ^ 2 < (1 / 2) * mobiusEulerModSq (3 / 5) (-4164 / 10000) (7212 / 10000) ∧
@@ -602,27 +615,31 @@ theorem thm_uhp_nonff_spectral_gap_bridge_and_honest_tier_c_boundaries :
      (∀ x : Fin 4, huskCycle4 (huskCycle4 (huskCycle4 (huskCycle4 x))) = x) ∧
      (huskModelExperiential.hasExperientialBulk ≠ huskModelPureHusk.hasExperientialBulk) ∧
      (huskModelExperiential.uvScaleRatio ≠ huskModelPureHusk.uvScaleRatio)) := by
-  have hKnabe := thm_hhdg_weighted_open_chain_knabe_gap_certificate
-    (D := 1) (N_b := 1) (M := 1) (by omega) (fun _ => 1)
-    (fun _ => (1 : Matrix (Fin 1) (Fin 1) ℝ))
-    (fun _ => by simp)
-    (fun _ => by simp)
-    (fun a b hab => by
-      exfalso
-      have ha : a.val = 0 := by omega
-      have hb : b.val = 0 := by omega
-      rw [ha, hb] at hab
-      simp [natDist] at hab)
-    (fun d hd => by
-      have hne : d ≠ 0 := by omega
-      unfold knabeAutocorr
-      simp [hne])
   have hEuler := thm_hhdg_homotopy_disentangler_unification_and_euler_conformal_map
-  refine ⟨?_, hKnabe.2.2.1, ⟨hEuler.2.2.2.1.1, hEuler.2.2.2.1.2.1.2, hEuler.2.2.2.1.2.2.2⟩, ?_⟩
+  refine ⟨?_, ⟨?_, ?_⟩, ⟨hEuler.2.2.2.1.1, hEuler.2.2.2.1.2.1.2, hEuler.2.2.2.1.2.2.2⟩, ?_⟩
   · intro lam hlam0 hlamHi
     obtain ⟨s, hD0, hG, _, _, _, _, _, hAlp, hErr, hGap⟩ :=
       thm_hhdg_unconditional_lean_two_stage_2000e6_certificate lam hlam0 hlamHi
     exact ⟨s, hD0, hG, hAlp, hErr, hGap⟩
+  · intro D N_b M hM w P hSym hProj hComm hAuto
+    have hK := thm_hhdg_weighted_open_chain_knabe_gap_certificate hM w P hSym hProj hComm hAuto
+    exact ⟨hK.1, hK.2.1⟩
+  · have hK0 := thm_hhdg_weighted_open_chain_knabe_gap_certificate
+      (D := 1) (N_b := 1) (M := 1) (by omega) (fun _ => 1)
+      (fun _ => (1 : Matrix (Fin 1) (Fin 1) ℝ))
+      (fun _ => by simp)
+      (fun _ => by simp)
+      (fun a b hab => by
+        exfalso
+        have ha : a.val = 0 := by omega
+        have hb : b.val = 0 := by omega
+        rw [ha, hb] at hab
+        simp [natDist] at hab)
+      (fun d hd => by
+        have hne : d ≠ 0 := by omega
+        unfold knabeAutocorr
+        simp [hne])
+    exact hK0.2.2.1
   · refine ⟨by norm_num, by norm_num, fun _ => rfl, ?_, by decide, by norm_num [huskModelExperiential, huskModelPureHusk]⟩
     intro x
     fin_cases x <;> decide

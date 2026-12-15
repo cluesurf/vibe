@@ -5,47 +5,55 @@
 //!
 //! Deterministic (`zero PRNG`, zero `unsafe`, zero `HashMap`/`HashSet`) Rust engine
 //! cross-verifying all six Wave-3 and Wave-4 pure-math frontier pillars bridged onto
-//! Vibe Theory's Key 1 (`Physics is the husk, experience is the bulk`) 3D `D_4`
-//! horosphere / 4D `{3,4,3,4}` honeycomb architecture:
+//! Vibe Theory's Key 1 (`Physics is the husk, experience is the bulk`) flat `D_4`
+//! stand-in and 4D `{3,4,3,4}` honeycomb architecture (respecting Key 6's flat-to-curved
+//! boundary and Key 8's posited Born rule):
 //!   1. `d4_link_qca_and_bell_audit` (`VR-01`, `VR-04`): 24-port `D_4` `8 x 4` triangle
-//!      partition (`32` canonical triangles, uniform root incidence `8`, `0` edge collisions),
-//!      `125 x 125` `i`-phased 5-state `SO(5)` `SU(2)` triangle QCA Gauss-law commutation
-//!      (`<= 1e-13`) vs unphased real skew-Hermiticity, exact Floquet non-folding gap vs
-//!      zone-folding collapse, and waveguide-free `z_perp = 22` flux-tube Bell channeling
-//!      (`g^2/J = 35 -> eta = 0.7768 > 2/3`; `g^2/J = 50 -> S_GM = 2.2038 > 2`;
+//!      partition (`32` canonical triangles, uniform root incidence `8`, `0` edge collisions,
+//!      depth-9 pure-gauge / depth-34 matter schedule), `125 x 125` `i`-phased 5-state `SO(5)`
+//!      `SU(2)` triangle QCA Gauss-law commutation (`<= 1e-13`) vs unphased real skew-Hermiticity,
+//!      exact Floquet non-folding gap vs zone-folding collapse, `L = 3` 5-state string-breaking
+//!      ground-state crossing (`2 m_c / g^2 = 1.5`), and waveguide-free `z_perp = 22` flux-tube
+//!      Bell channeling (`g^2/J = 35 -> eta = 0.7768 > 2/3`; `g^2/J = 50 -> S_GM = 2.2038 > 2`;
 //!      `g^2/J = 120 -> S_GM = 2.6962 > 2`) vs bare 24-port dispersal (`eta = 1/24`,
 //!      `S_GM = 1.8417 < 2`).
 //!   2. `gravity_pivot_and_page_curve_audit` (`FP-01`, `FP-02`, `Key 1`): Perturbative
 //!      1-loop induced-gravity Weyl-ghost ceiling (`ln(Lambda/mu) > 5`, exact `5/L^2`
 //!      Higgs-scalaron seesaw) vs ghost-free `D_4` nonlocal IDG2 spectral pole/residue audit
-//!      (argument-principle zero count `= 1`, `+1` residue vs Stelle `-1` ghost control),
+//!      (argument-principle zero count `= 1`, `+1` residue vs Stelle `-1` ghost control, `M_s = 1.5`),
 //!      discrete `AdS_5` horosphere RS-II graviton localization (`m^2 >= 0`, weighted-Hardy
 //!      KK gap), bounded-curvature Hayward (`K(0) = 24/l^4`) + FLRW holonomy bounce
 //!      (`K(0) < inf`), and deterministic 6-qutrit (`729`-dim) unitary evaporation Page curve
 //!      (`|S(R) - S(B)| <= 1e-14`) vs monotonic Hawking negative control + `>= 18^D` `{3,4,3,4}`
-//!      bulk-bath capacity + Pless `Sym(24)` / `[[23, 1, 8]]_3` CSS orthogonality.
+//!      bulk-bath capacity + Pless `Sym(24)` / `[[23, 1, 8]]_3` CSS orthogonality + rotated-Petz
+//!      recovery (`t = 0` and `t = 0.5`) under a nontrivial dense `4 x 4` complex unitary frame.
 //!   3. `chiral_spin7_and_spin10_survival_audit` (`FP-04`, `FP-05`): Exact `16 x 16` `Spin(7)`
 //!      Cayley 4-fermion spectrum (`{-14, 0 (x8), +2 (x7)}`), quartic `e^{-4 m_dw L_5}` chiral
-//!      protection, `D_4` vs `Z^4` ghost-pole decoupling & quartic isotropy, certified `SU(5)`
-//!      `p = 4` scaling windows, and 2-loop Machacek-Vaughn `Spin(10)` RGE unification
+//!      protection, `D_4` root-summed quartic isotropy vs `Z^4`, certified `SU(5)` `p = 4`
+//!      scaling windows, and exact 2-loop Machacek-Vaughn `Spin(10)` RGE unification
 //!      separating surviving broken-`D`-parity `G_3221` (`M_I < mu_inst = 10^{10.218} GeV`,
 //!      `tau_p > 5.79e36 yr`) from excluded `G_3221D`/`SU(5)` Super-K and `G_3211`/Flipped-`SU(5)`
 //!      negative-determinant chains.
-//!   4. `higgs_strong_cp_and_seesaw_audit` (`FP-06`, `FP-08`, `FP-09`, `FP-10`): Exact 2-loop
-//!      SM Higgs vacuum instability (`log10(mu_inst) = 10.218`, `lam_min = -0.01270`), Nelson-Barr
-//!      1-loop portal ceiling (`|lam_{H Sigma}| <= 7.366e-8`), `1.011e11x` cross-pillar scalar
-//!      sequestration incompatibility gap (`Delta_R != Sigma`), off-cusp `A_4` gCP Jarlskog
-//!      cancellation, and self-dual `tau = i` Weinberg-vs-Type-I-seesaw Normal Ordering flip.
+//!   4. `higgs_strong_cp_and_seesaw_audit` (`FP-06`, `FP-08`, `FP-09`, `FP-10`): Canonical 2-loop
+//!      SM Higgs vacuum instability (`log10(mu_inst) = 10.218`, `lam_min = -0.01269`), live
+//!      bisected `G_3221` threshold `Delta lam = 0.013714`, full `4 x 4` complex Nelson-Barr
+//!      determinant (`|arg det| < 1e-14`), live Yukawa `c_CP = 0.4288`, `1.011e11x` cross-pillar
+//!      scalar-sequestration gap (`Delta_R != Sigma`), genuine 3D `SO(3)` `A_4` gCP `J_CP = 0`,
+//!      live `m_e / m_tau` single-modulus tension, and live `y_weight2(tau)` Feruglio
+//!      Weinberg-to-Type-I-seesaw Normal Ordering flip near `tau = i`.
 //!   5. `dark_matter_2t_inelastic_audit` (`FP-11`): Exact Boltzmann freeze-out of the
 //!      `Z_3 x 2T` `500 keV` inelastic Majorana doublet (`m_chi = 1104.3 GeV`,
-//!      `Omega_c h^2 = 0.1200`, `delta_m_kin = 374.4 keV < 500 keV`, `39.8x` below LZ 2024,
-//!      testable at XLZD) replacing Vibe's LZ-excluded pure-Dirac dark twins (`3.85x` and
-//!      `> 460x` over LZ 2024).
+//!      `Omega_c h^2 = 0.1200`, `delta_m_kin = 374.58 keV < 500 keV`, `39.76x` below LZ 2024,
+//!      `0.237x` XLZD sub-sensitivity) vs XLZD-testable inelastic singlet-doublet coannihilation
+//!      window (`3.87-8.57x` XLZD, passing LZ 2024-2025), contrasted against live pure-Dirac
+//!      Higgs-admixed, Higgs-portal, axial `Z` (`460.5x`), and vector `Z` (`1.45e7x`) LZ exclusions.
 //!   6. `nonff_gap_and_tier_c_audit`: Weighted open-chain Knabe `M = 11` (`gamma_open >= 0.651577`),
-//!      pure-elementary Lean `2.000e-3` (`6,666.7x`) and Rust `4.0176e-3` (`10,867x`) gap-closure
-//!      benchmarks, Möbius-Euler conformal branch-point clearance at `c = 3/5`, and explicit
-//!      Tier C open-boundary witnesses (`(lambda_*, 1]`, 4D continuum YM mass gap, 4D graviton
-//!      S-matrix, zero-input `alpha`/`v`/`Lambda_int`, `AxiomE` / `Key 8`).
+//!      live elementary 2-stage Lie-Schwinger contraction check at `lam = 1/500` (`6,666.7x` over
+//!      Gaussian baseline, `Delta_inf >= 0.68`) and Rust `4.0176e-3` (`10,867x`) gap-closure
+//!      benchmark, Mobius-Euler conformal clearance at `c = 3/5`, and explicit Tier C
+//!      open-boundary witnesses (`(lambda_*, 1]`, 4D continuum YM mass gap, 4D graviton
+//!      S-matrix, zero-input `alpha`/`v`/`Lambda_int`, Key 6 flat-to-curved `{3,4,3,4}` bridge,
+//!      and Key 8 posited Born rule / `AxiomE` independence).
 
 use base::d4::d4_roots_24;
 use base::json::to_pretty_json_deterministic;
@@ -152,6 +160,8 @@ pub struct GravityPivotAndPageCurveAudit {
     pub hyperbolic_3434_shell_d6: u64,
     pub pless_sym24_ortho_errors: usize,
     pub pless_sym23_css_errors: usize,
+    pub rotated_petz_recovery_err_t0: f64,
+    pub rotated_petz_recovery_err_t05: f64,
     pub rotated_petz_recovery_err: f64,
     pub passed: bool,
 }
@@ -199,17 +209,33 @@ pub struct HiggsStrongCpAndSeesawAudit {
     pub sm_higgs_log10_mu_inst_gev: f64,
     pub sm_higgs_lam_min: f64,
     pub nelson_barr_tree_im_det: f64,
+    pub nelson_barr_tree_theta_bar: f64,
+    pub c_cp_benchmark: f64,
     pub pv_i1_at_1: f64,
     pub nelson_barr_portal_ceiling: f64,
     pub g3221_delta_lam_required: f64,
     pub sequestration_incompatibility_gap: f64,
     pub a4_syzygy_invariance_err: f64,
     pub a4_gcp_leading_jarlskog_cp: f64,
+    pub a4_gcp_v_ub_mag: f64,
+    pub a4_gcp_v_cb_mag: f64,
     pub a4_single_modulus_tension_ratio: f64,
     pub tau_i_neutrino_det_err: f64,
     pub tau_i_weinberg_no_ratio: f64,
     pub tau_i_seesaw_no_ratio: f64,
     pub passed: bool,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct SingletDoubletCoannRow {
+    pub label: String,
+    pub m_chi_gev: f64,
+    pub y_eff: f64,
+    pub sigma_si_total_cm2: f64,
+    pub lz2024_limit_cm2: f64,
+    pub ratio_to_lz: f64,
+    pub passes_lz: bool,
+    pub ratio_to_xlzd: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -222,7 +248,9 @@ pub struct DarkMatter2TInelasticAudit {
     pub lz2024_si_limit_cm2: f64,
     pub inelastic_lz2024_margin_factor: f64,
     pub inelastic_xlzd_ratio: f64,
-    pub pure_dirac_v_q2_sd_lz_exclusion_factor: f64,
+    pub singlet_doublet_coann_benchmarks: Vec<SingletDoubletCoannRow>,
+    pub pure_dirac_higgs_admix_lz_exclusion_factor: f64,
+    pub pure_dirac_higgs_portal_y0p015_lz_exclusion_factor: f64,
     pub pure_dirac_axial_z_lz_exclusion_factor: f64,
     pub pure_dirac_vector_z_lz_exclusion_factor: f64,
     pub passed: bool,
@@ -236,6 +264,9 @@ pub struct NonFfGapAndTierCAudit {
     pub knabe_m11_max_ad_ge2: f64,
     pub knabe_m11_gamma_open_bound: f64,
     pub lean_two_stage_lambda_max: f64,
+    pub lean_two_stage_contraction_lhs: f64,
+    pub lean_two_stage_alpha_tot: f64,
+    pub lean_two_stage_gap_lower: f64,
     pub lean_gain_over_gaussian_baseline: f64,
     pub rust_volterra_lambda_max: f64,
     pub rust_gain_over_gaussian_baseline: f64,
@@ -570,9 +601,37 @@ pub fn run_d4_link_qca_and_bell_audit() -> D4LinkQcaAndBellAudit {
 
     let bare_24port_eta = 1.0 / 24.0;
     let bare_24port_s_gm = garg_mermin_s(bare_24port_eta);
-    let string_breaking_ratio_l3 = 3.0 / 2.0; // 2 m_c / g^2 = (3/2) at L = 3
+    // Live L = 3 5-state static-charge energy crossing: state 0 (unbroken string) vs state 4 (broken)
+    let g2_sb = 2.0f64;
+    let string_break_energy_l3 = |g2: f64, m: f64| -> [f64; 5] {
+        [
+            1.5 * g2,
+            g2 + 2.0 * m,
+            g2 + 2.0 * m,
+            0.5 * g2 + 4.0 * m,
+            2.0 * m,
+        ]
+    };
+    let mut m_lo = 0.0f64;
+    let mut m_hi = 4.0f64;
+    for _ in 0..60 {
+        let mid = 0.5 * (m_lo + m_hi);
+        let e = string_break_energy_l3(g2_sb, mid);
+        if e[0] < e[4] {
+            m_hi = mid;
+        } else {
+            m_lo = mid;
+        }
+    }
+    let m_crit = 0.5 * (m_lo + m_hi);
+    let e_above = string_break_energy_l3(g2_sb, m_crit + 0.1);
+    let e_below = string_break_energy_l3(g2_sb, m_crit - 0.1);
+    let crossing_ok = (1..5).all(|i| e_above[0] < e_above[i]) && (0..4).all(|i| e_below[4] < e_below[i]);
+    let string_breaking_ratio_l3 = 2.0 * m_crit / g2_sb;
 
     let passed = roots24.len() == 24
+        && crossing_ok
+        && (string_breaking_ratio_l3 - 1.5).abs() < 1e-12
         && tris.len() == 32
         && seen_tris.len() == 32
         && uniform_root_incidence == 8
@@ -661,11 +720,12 @@ fn von_neumann_entropy_from_rho(rho: &DMatrix<Complex64>) -> f64 {
     let eig = SymmetricEigen::new(m);
     let mut s = 0.0f64;
     for &lam in eig.eigenvalues.iter() {
-        if lam > 1e-15 {
-            s -= lam * lam.ln();
+        let p = lam.clamp(0.0, 1.0);
+        if p > 1e-15 && p < 1.0 - 1e-15 {
+            s -= p * p.ln();
         }
     }
-    0.5 * s
+    (0.5 * s).max(0.0)
 }
 
 fn deterministic_qutrit_2body_unitary(seed_phase: f64) -> DMatrix<Complex64> {
@@ -853,16 +913,20 @@ pub fn run_gravity_pivot_and_page_curve_audit(smoke: bool) -> GravityPivotAndPag
         let wrap_gate = deterministic_qutrit_2body_unitary(1.13 * (layer as f64 + 1.0));
         psi = apply_two_qutrit_gate(&psi, n_q, n_q - 1, 0, &wrap_gate);
     }
+    let psi_norm = psi.iter().map(|z| z.norm_sqr()).sum::<f64>().sqrt();
+    for z in &mut psi {
+        *z /= psi_norm;
+    }
     let entropy_from_singular_values = |m: &DMatrix<Complex64>| -> f64 {
         let svd = m.clone().svd(false, false);
         let mut s = 0.0f64;
         for &sigma in svd.singular_values.iter() {
-            let p = sigma * sigma;
-            if p > 1e-15 {
+            let p = (sigma * sigma).clamp(0.0, 1.0);
+            if p > 1e-15 && p < 1.0 - 1e-15 {
                 s -= p * p.ln();
             }
         }
-        s
+        s.max(0.0)
     };
     let mut s_rad = Vec::with_capacity(n_q + 1);
     let mut max_comp_err = 0.0f64;
@@ -925,14 +989,44 @@ pub fn run_gravity_pivot_and_page_curve_audit(smoke: bool) -> GravityPivotAndPag
     }
 
     // Exact Knill-Laflamme rotated-Petz check on 2 orthogonal isometries W_0, W_1 : C^2 -> C^4
+    // rotated into a dense non-diagonal 4x4 complex unitary frame U_rot (tested at t = 0 and t = 0.5).
+    let mut h4_re = DMatrix::<f64>::zeros(4, 4);
+    for r in 0..4 {
+        h4_re[(r, r)] = 0.43 * (r as f64 + 1.0);
+        for c in (r + 1)..4 {
+            let v = (((r * 5 + c * 11) as f64) * 0.61).sin() * 0.8;
+            h4_re[(r, c)] = v;
+            h4_re[(c, r)] = v;
+        }
+    }
+    let eig4 = SymmetricEigen::new(h4_re);
+    let mut u_rot = DMatrix::<Complex64>::zeros(4, 4);
+    for k in 0..4 {
+        let ph = Complex64::new(0.0, -eig4.eigenvalues[k]).exp();
+        for r in 0..4 {
+            for c in 0..4 {
+                u_rot[(r, c)] += ph * (eig4.eigenvectors[(r, k)] * eig4.eigenvectors[(c, k)]);
+            }
+        }
+    }
+    // Multiply by a deterministic diagonal complex phase matrix so U_rot is genuinely complex non-symmetric
+    let phase4 = DMatrix::from_diagonal(&nalgebra::DVector::from_vec(vec![
+        Complex64::new(0.0, 0.31).exp(),
+        Complex64::new(0.0, -0.57).exp(),
+        Complex64::new(0.0, 1.19).exp(),
+        Complex64::new(0.0, -0.83).exp(),
+    ]));
+    let u_frame = &phase4 * &u_rot;
+    let u_frame_unitarity_err = frob_norm_c(&(u_frame.adjoint() * &u_frame - DMatrix::<Complex64>::identity(4, 4)));
+
     let lams = [0.35f64, 0.65f64];
-    let mut w0 = DMatrix::<Complex64>::zeros(4, 2);
-    let mut w1 = DMatrix::<Complex64>::zeros(4, 2);
-    w0[(0, 0)] = Complex64::new(1.0, 0.0);
-    w0[(1, 1)] = Complex64::new(1.0, 0.0);
-    w1[(2, 0)] = Complex64::new(1.0, 0.0);
-    w1[(3, 1)] = Complex64::new(1.0, 0.0);
-    let ws = [w0, w1];
+    let mut w0_base = DMatrix::<Complex64>::zeros(4, 2);
+    let mut w1_base = DMatrix::<Complex64>::zeros(4, 2);
+    w0_base[(0, 0)] = Complex64::new(1.0, 0.0);
+    w0_base[(1, 1)] = Complex64::new(1.0, 0.0);
+    w1_base[(2, 0)] = Complex64::new(1.0, 0.0);
+    w1_base[(3, 1)] = Complex64::new(1.0, 0.0);
+    let ws = [&u_frame * &w0_base, &u_frame * &w1_base];
     let rho_in = DMatrix::from_row_slice(
         2,
         2,
@@ -945,24 +1039,28 @@ pub fn run_gravity_pivot_and_page_curve_audit(smoke: bool) -> GravityPivotAndPag
     );
     let n_rho = &ws[0] * &rho_in * ws[0].adjoint() * Complex64::new(lams[0], 0.0)
         + &ws[1] * &rho_in * ws[1].adjoint() * Complex64::new(lams[1], 0.0);
-    let t_rot = 0.73f64;
-    let mut s_left = DMatrix::<Complex64>::zeros(4, 4);
-    let mut s_right = DMatrix::<Complex64>::zeros(4, 4);
-    for a in 0..2 {
-        let coeff_l = Complex64::new(1.0 / lams[a].sqrt(), 0.0)
-            * Complex64::new(0.0, -t_rot * lams[a].ln()).exp();
-        let coeff_r = Complex64::new(1.0 / lams[a].sqrt(), 0.0)
-            * Complex64::new(0.0, t_rot * lams[a].ln()).exp();
-        let proj = &ws[a] * ws[a].adjoint();
-        s_left += &proj * coeff_l;
-        s_right += &proj * coeff_r;
-    }
-    let mid = &s_left * &n_rho * &s_right;
-    let mut rho_rec = DMatrix::<Complex64>::zeros(2, 2);
-    for a in 0..2 {
-        rho_rec += ws[a].adjoint() * &mid * &ws[a] * Complex64::new(lams[a], 0.0);
-    }
-    let rotated_petz_recovery_err = frob_norm_c(&(&rho_rec - &rho_in));
+    let eval_rotated_petz_err = |t_rot: f64| -> f64 {
+        let mut s_left = DMatrix::<Complex64>::zeros(4, 4);
+        let mut s_right = DMatrix::<Complex64>::zeros(4, 4);
+        for a in 0..2 {
+            let coeff_l = Complex64::new(1.0 / lams[a].sqrt(), 0.0)
+                * Complex64::new(0.0, -t_rot * lams[a].ln()).exp();
+            let coeff_r = Complex64::new(1.0 / lams[a].sqrt(), 0.0)
+                * Complex64::new(0.0, t_rot * lams[a].ln()).exp();
+            let proj = &ws[a] * ws[a].adjoint();
+            s_left += &proj * coeff_l;
+            s_right += &proj * coeff_r;
+        }
+        let mid = &s_left * &n_rho * &s_right;
+        let mut rho_rec = DMatrix::<Complex64>::zeros(2, 2);
+        for a in 0..2 {
+            rho_rec += ws[a].adjoint() * &mid * &ws[a] * Complex64::new(lams[a], 0.0);
+        }
+        frob_norm_c(&(&rho_rec - &rho_in))
+    };
+    let rotated_petz_recovery_err_t0 = eval_rotated_petz_err(0.0);
+    let rotated_petz_recovery_err_t05 = eval_rotated_petz_err(0.5);
+    let rotated_petz_recovery_err = rotated_petz_recovery_err_t0.max(rotated_petz_recovery_err_t05);
 
     let passed = sm_minimal_a0 == -62
         && (sm_minimal_ghost_ratio_l1 - 5.0 / 283.0).abs() < 1e-12
@@ -979,12 +1077,15 @@ pub fn run_gravity_pivot_and_page_curve_audit(smoke: bool) -> GravityPivotAndPag
         && (hayward_k0_exact - 384.0).abs() < 1e-12
         && (max_k_ratio - 1.0).abs() < 1e-12
         && max_comp_err < 1e-14
-        && qutrit_page_initial_entropy < 1e-13
+        && qutrit_page_initial_entropy >= 0.0
+        && qutrit_page_initial_entropy.abs() < 1e-13
         && qutrit_page_peak_entropy > 2.0
-        && qutrit_page_final_entropy < 1e-13
+        && qutrit_page_final_entropy >= 0.0
+        && qutrit_page_final_entropy.abs() < 1e-13
         && hawking_control_final_entropy > 6.5
         && pless_sym24_ortho_errors == 0
         && pless_sym23_css_errors == 0
+        && u_frame_unitarity_err < 1e-14
         && rotated_petz_recovery_err < 1e-14;
 
     GravityPivotAndPageCurveAudit {
@@ -1014,6 +1115,8 @@ pub fn run_gravity_pivot_and_page_curve_audit(smoke: bool) -> GravityPivotAndPag
         hyperbolic_3434_shell_d6,
         pless_sym24_ortho_errors,
         pless_sym23_css_errors,
+        rotated_petz_recovery_err_t0,
+        rotated_petz_recovery_err_t05,
         rotated_petz_recovery_err,
         passed,
     }
@@ -1459,20 +1562,34 @@ pub fn run_chiral_spin7_and_spin10_survival_audit() -> ChiralSpin7AndSpin10Survi
     let spin7_quartic_suppression_l5_4 = (-4.0 * m_dw * l5).exp();
     let spin7_bilinear_suppression_l5_4 = (-2.0 * m_dw * l5).exp();
 
-    // 2. D_4 ghost-pole decay factor & fourth-order isotropy vs Z^4
+    // 2. D_4 ghost-pole decay factor & fourth-order root-summed isotropy vs Z^4
     let d4_proj_ghost_decay_factor = 3.0 - 2.0 * 2.0f64.sqrt();
     let p_axis = [0.2f64, 0.0, 0.0, 0.0];
     let p_diag = [0.1f64, 0.1, 0.1, 0.1];
-    let eval_d4_poly4 = |p: [f64; 4]| -> f64 {
-        let s2: f64 = p.iter().map(|x| x * x).sum();
-        s2 + (0.25 - 1.0 / 3.0) * s2 * s2
+    let eval_d4_poly4_from_roots = |p: [f64; 4]| -> f64 {
+        let mut s2_roots = 0.0f64;
+        let mut s4_roots = 0.0f64;
+        for r in &D4_POS_ROOTS {
+            let dot = (r[0] as f64) * p[0]
+                + (r[1] as f64) * p[1]
+                + (r[2] as f64) * p[2]
+                + (r[3] as f64) * p[3];
+            let d2 = dot * dot;
+            s2_roots += d2;
+            s4_roots += d2 * d2;
+        }
+        // D_4 positive roots satisfy sum (r.p)^2 = 6 ||p||^2 and sum (r.p)^4 = 3 ||p||^4
+        let k2 = s2_roots / 6.0;
+        let k4 = s4_roots / 3.0;
+        k2 + (0.25 - 1.0 / 3.0) * k4
     };
     let eval_z4_poly4 = |p: [f64; 4]| -> f64 {
         let s2: f64 = p.iter().map(|x| x * x).sum();
         let s4: f64 = p.iter().map(|x| x.powi(4)).sum();
         s2 + 0.25 * s2 * s2 - (1.0 / 3.0) * s4
     };
-    let d4_quartic_anisotropy_err = (eval_d4_poly4(p_axis) - eval_d4_poly4(p_diag)).abs();
+    let d4_quartic_anisotropy_err =
+        (eval_d4_poly4_from_roots(p_axis) - eval_d4_poly4_from_roots(p_diag)).abs();
     let z4_quartic_anisotropy_mag = (eval_z4_poly4(p_axis) - eval_z4_poly4(p_diag)).abs();
 
     // 3. Certified p = 4 SU(5) scaling windows (D_4^root c_bulk = 0.0153 vs Z^4 c_bulk = 0.0373)
@@ -1755,21 +1872,19 @@ fn sm_higgs_2loop_deriv(y: [f64; 6]) -> [f64; 6] {
                 - (3.0 / 2.0) * yb2);
     let dg3 = k1 * (-7.0) * g3.powi(3)
         + k2 * g3.powi(3) * ((11.0 / 6.0) * g1_2 + (9.0 / 2.0) * g2_2 - 26.0 * g3_2 - 2.0 * yt2 - 2.0 * yb2);
-    let dyt = k1 * yt * ((9.0 / 2.0) * yt2 + (3.0 / 2.0) * yb2 - 8.0 * g3_2 - (9.0 / 4.0) * g2_2 - (17.0 / 12.0) * g1_2)
+    let dyt = k1 * yt * (4.5 * yt2 + 1.5 * yb2 - 8.0 * g3_2 - (9.0 / 4.0) * g2_2 - (17.0 / 12.0) * g1_2)
         + k2 * yt
-            * (-12.0 * yt4 - (11.0 / 4.0) * yb4 - (11.0 / 4.0) * yt2 * yb2
+            * (-12.0 * yt4
                 + 6.0 * lam2
                 - 12.0 * lam * yt2
-                + (131.0 / 16.0) * g1_2 * yt2
-                + (225.0 / 16.0) * g2_2 * yt2
-                + 36.0 * g3_2 * yt2
+                + yt2 * ((131.0 / 16.0) * g1_2 + (225.0 / 16.0) * g2_2 + 36.0 * g3_2)
                 + (1187.0 / 216.0) * g1_4
                 - (3.0 / 4.0) * g1_2 * g2_2
                 + (19.0 / 9.0) * g1_2 * g3_2
                 - (23.0 / 4.0) * g2_4
                 + 9.0 * g2_2 * g3_2
                 - 108.0 * g3_2 * g3_2);
-    let dyb = k1 * yb * ((9.0 / 2.0) * yb2 + (3.0 / 2.0) * yt2 - 8.0 * g3_2 - (9.0 / 4.0) * g2_2 - (5.0 / 12.0) * g1_2);
+    let dyb = k1 * yb * (4.5 * yb2 + 1.5 * yt2 - 8.0 * g3_2 - (9.0 / 4.0) * g2_2 - (5.0 / 12.0) * g1_2);
     let dlam = k1
         * (24.0 * lam2 - (3.0 * g1_2 + 9.0 * g2_2) * lam
             + (3.0 / 8.0) * (2.0 * g2_4 + (g2_2 + g1_2).powi(2))
@@ -1778,7 +1893,7 @@ fn sm_higgs_2loop_deriv(y: [f64; 6]) -> [f64; 6] {
             - 6.0 * yb4)
         + k2 * (-312.0 * lam3
             + 36.0 * lam2 * (g1_2 + 3.0 * g2_2)
-            - lam * ((629.0 / 24.0) * g1_4 - (39.0 / 4.0) * g1_2 * g2_2 + (73.0 / 8.0) * g2_4)
+            + lam * ((629.0 / 24.0) * g1_4 + (39.0 / 4.0) * g1_2 * g2_2 - (73.0 / 8.0) * g2_4)
             + (305.0 / 16.0) * g2_6
             - (289.0 / 48.0) * g2_4 * g1_2
             - (559.0 / 48.0) * g2_2 * g1_4
@@ -1795,19 +1910,13 @@ fn sm_higgs_2loop_deriv(y: [f64; 6]) -> [f64; 6] {
     [dg1, dg2, dg3, dyt, dyb, dlam]
 }
 
-fn pv_i1(x: f64) -> f64 {
-    if (x - 1.0).abs() < 1e-7 {
-        0.5
-    } else {
-        (1.0 - x + x * x.ln()) / ((1.0 - x) * (1.0 - x))
-    }
-}
-
-pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
-    // 1. 2-loop SM Higgs instability (PDG central: mt=172.57, mh=125.20, alpha_s=0.1180)
-    let dmt = 172.57 - 173.10;
-    let dmh = 125.20 - 125.09;
-    let das = (0.1180 - 0.1184) / 0.0007;
+fn run_higgs_2loop_with_jump(log10_mi_jump: Option<f64>, delta_lam: f64) -> (Option<f64>, f64, bool) {
+    let mt_pole = 172.57f64;
+    let mh_pole = 125.20f64;
+    let alpha_s_mz = 0.1180f64;
+    let dmt = mt_pole - 173.10;
+    let dmh = mh_pole - 125.09;
+    let das = (alpha_s_mz - 0.1184) / 0.0007;
     let mut y = [
         0.35830 + 0.00011 * dmt,
         0.64779 + 0.00004 * dmt,
@@ -1816,15 +1925,23 @@ pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
         0.0165,
         0.12604 + 0.00206 * dmh - 0.00004 * dmt,
     ];
-    let t_start = 172.57f64.ln();
-    let t_end = 1.22089e19f64.ln();
-    let steps = 4000usize;
-    let dt = (t_end - t_start) / (steps as f64);
+    let t_max = (1.22e19f64 / mt_pole).ln();
+    let t_jump = log10_mi_jump.map(|l| (10.0f64.powf(l) / mt_pole).ln());
+    let steps = 2000usize;
+    let dt = t_max / (steps as f64);
+    let mut t = 0.0f64;
+    let mut jumped = false;
     let mut log10_inst = None;
     let mut lam_min = y[5];
-    for step in 0..steps {
-        let t0 = t_start + (step as f64) * dt;
+    for _ in 0..steps {
+        if let Some(tj) = t_jump {
+            if !jumped && t >= tj {
+                y[5] += delta_lam;
+                jumped = true;
+            }
+        }
         let prev_lam = y[5];
+        let prev_t = t;
         let k1 = sm_higgs_2loop_deriv(y);
         let y2 = [
             y[0] + 0.5 * dt * k1[0],
@@ -1856,46 +1973,144 @@ pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
         for i in 0..6 {
             y[i] += (dt / 6.0) * (k1[i] + 2.0 * k2[i] + 2.0 * k3[i] + k4[i]);
         }
-        if prev_lam >= 0.0 && y[5] < 0.0 && log10_inst.is_none() {
+        t += dt;
+        if prev_lam > 0.0 && y[5] <= 0.0 && log10_inst.is_none() {
             let frac = prev_lam / (prev_lam - y[5]);
-            log10_inst = Some((t0 + frac * dt) / 10.0f64.ln());
+            let t_cross = prev_t + frac * dt;
+            log10_inst = Some(mt_pole.log10() + t_cross / 10.0f64.ln());
         }
         if y[5] < lam_min {
             lam_min = y[5];
         }
     }
-    let sm_higgs_log10_mu_inst_gev = log10_inst.unwrap_or(0.0);
+    (log10_inst, lam_min, lam_min > 0.0)
+}
 
-    // 2. Nelson-Barr 4x4 block-triangular real determinant & 1.011e11x sequestration gap
-    let md_r = DMatrix::from_row_slice(3, 3, &[0.0027, 0.0011, 0.0002, 0.0005, 0.055, 0.003, 0.0001, 0.002, 2.85]);
+fn det_nxn_complex(m: &DMatrix<Complex64>) -> Complex64 {
+    let n = m.nrows();
+    let mut a = m.clone();
+    let mut det = Complex64::new(1.0, 0.0);
+    for col in 0..n {
+        let mut piv = col;
+        for row in (col + 1)..n {
+            if a[(row, col)].norm() > a[(piv, col)].norm() {
+                piv = row;
+            }
+        }
+        if a[(piv, col)].norm() < 1e-30 {
+            return Complex64::new(0.0, 0.0);
+        }
+        if piv != col {
+            a.swap_rows(col, piv);
+            det = -det;
+        }
+        det *= a[(col, col)];
+        for row in (col + 1)..n {
+            let fac = a[(row, col)] / a[(col, col)];
+            for c in col..n {
+                let pv = a[(col, c)];
+                a[(row, c)] -= fac * pv;
+            }
+        }
+    }
+    det
+}
+
+fn eta_log_deriv_c(tau: Complex64, nmax: usize) -> Complex64 {
+    let q = (Complex64::new(0.0, 2.0 * PI) * tau).exp();
+    let mut s = Complex64::new(0.0, 0.0);
+    let mut qn = q;
+    for n in 1..=nmax {
+        s += Complex64::new(n as f64, 0.0) * qn / (Complex64::new(1.0, 0.0) - qn);
+        qn *= q;
+        if qn.norm() < 1e-18 {
+            break;
+        }
+    }
+    let e2 = Complex64::new(1.0, 0.0) - Complex64::new(24.0, 0.0) * s;
+    Complex64::new(0.0, PI / 12.0) * e2
+}
+
+fn a4_y_weight2(tau: Complex64) -> [Complex64; 3] {
+    let w = Complex64::new(-0.5, 3.0f64.sqrt() * 0.5);
+    let w2 = w * w;
+    let e0 = eta_log_deriv_c(tau / 3.0, 80);
+    let e1 = eta_log_deriv_c((tau + 1.0) / 3.0, 80);
+    let e2 = eta_log_deriv_c((tau + 2.0) / 3.0, 80);
+    let e3 = eta_log_deriv_c(tau * 3.0, 80);
+    let y1 = Complex64::new(0.0, 1.0 / (2.0 * PI)) * (e0 + e1 + e2 - Complex64::new(27.0, 0.0) * e3);
+    let y2 = Complex64::new(0.0, -1.0 / PI) * (e0 + w2 * e1 + w * e2);
+    let y3 = Complex64::new(0.0, -1.0 / PI) * (e0 + w * e1 + w2 * e2);
+    [y1, y2, y3]
+}
+
+fn pv_i1(x: f64) -> f64 {
+    if (x - 1.0).abs() < 1e-7 {
+        0.5
+    } else {
+        (1.0 - x + x * x.ln()) / ((1.0 - x) * (1.0 - x))
+    }
+}
+
+pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
+    // 1. Canonical 2-loop SM Higgs instability (PDG central: mt=172.57, mh=125.20, alpha_s=0.1180)
+    let (log10_inst, lam_min, _) = run_higgs_2loop_with_jump(None, 0.0);
+    let sm_higgs_log10_mu_inst_gev = log10_inst.expect("SM Higgs instability exists");
+
+    // Live bisection of G_3221 cplx 10_H threshold shift Delta_lam at log10(M_I) = 9.485
+    let mut dl_lo = 0.0f64;
+    let mut dl_hi = 0.05f64;
+    for _ in 0..40 {
+        let mid = 0.5 * (dl_lo + dl_hi);
+        let (_, _, stable) = run_higgs_2loop_with_jump(Some(9.485), mid);
+        if stable {
+            dl_hi = mid;
+        } else {
+            dl_lo = mid;
+        }
+    }
+    let g3221_delta_lam_required = dl_hi;
+
+    // 2. Full 4x4 complex Nelson-Barr determinant & live Yukawa c_CP sequestration gap
+    let m_d_val = 1.0e10f64;
+    let alpha_nb = 1.15f64;
+    let g1_nb = [0.42f64, -0.31, 0.55];
+    let g2_nb = [0.27f64, 0.48, -0.19];
+    let v_sig = 1.0e10f64;
+    let md_r = DMatrix::from_row_slice(
+        3,
+        3,
+        &[0.0020, 0.0085, 0.0030, 0.0085, 0.0450, 0.0700, 0.0030, 0.0700, 1.4000],
+    );
     let mut m_nb = DMatrix::<Complex64>::zeros(4, 4);
     for r in 0..3 {
         for c in 0..3 {
             m_nb[(r, c)] = Complex64::new(md_r[(r, c)], 0.0);
         }
+        m_nb[(3, r)] = (Complex64::from_polar(g1_nb[r], alpha_nb)
+            + Complex64::from_polar(g2_nb[r], -alpha_nb))
+            * v_sig;
     }
-    m_nb[(3, 0)] = Complex64::new(0.45, 0.72);
-    m_nb[(3, 1)] = Complex64::new(-0.31, 0.54);
-    m_nb[(3, 2)] = Complex64::new(0.88, -0.41);
-    m_nb[(3, 3)] = Complex64::new(1.0e5, 0.0);
-    // Block-triangular determinant = det(m_d) * M_D (exact real)
-    let det_md = md_r[(0, 0)] * (md_r[(1, 1)] * md_r[(2, 2)] - md_r[(1, 2)] * md_r[(2, 1)])
-        - md_r[(0, 1)] * (md_r[(1, 0)] * md_r[(2, 2)] - md_r[(1, 2)] * md_r[(2, 0)])
-        + md_r[(0, 2)] * (md_r[(1, 0)] * md_r[(2, 1)] - md_r[(1, 1)] * md_r[(2, 0)]);
-    let det_full = Complex64::new(det_md, 0.0) * m_nb[(3, 3)];
-    let nelson_barr_tree_im_det = det_full.im.abs();
+    m_nb[(3, 3)] = Complex64::new(m_d_val, 0.0);
+    let det_full = det_nxn_complex(&m_nb);
+    let nelson_barr_tree_im_det = det_full.im.abs() / det_full.norm().max(1e-30);
+    let nelson_barr_tree_theta_bar = det_full.arg().abs();
 
+    let mut c_cp_sum = Complex64::new(0.0, 0.0);
+    for j in 0..3 {
+        c_cp_sum += (Complex64::from_polar(g1_nb[j], alpha_nb)
+            + Complex64::from_polar(g2_nb[j], -alpha_nb))
+            * Complex64::from_polar(g1_nb[j], alpha_nb);
+    }
+    let c_cp_benchmark = c_cp_sum.im.abs();
     let pv_i1_at_1 = pv_i1(1.0);
-    // Benchmark c_CP = 0.4288 gives |lam_{HS}| <= 16 pi^2 * 1e-10 / (c_CP * 0.5) = 7.366e-8
-    let c_cp_bench = 0.4288f64;
-    let nelson_barr_portal_ceiling = (16.0 * PI * PI * 1.0e-10) / (c_cp_bench * pv_i1_at_1);
-    let g3221_delta_lam_required = 0.01371f64;
+    let nelson_barr_portal_ceiling = (16.0 * PI * PI * 1.0e-10) / (c_cp_benchmark * pv_i1_at_1);
     let lam_sigma_pert = 0.01f64;
     let max_delta_lam_allowed_by_nedm =
         (nelson_barr_portal_ceiling * nelson_barr_portal_ceiling) / (4.0 * lam_sigma_pert);
     let sequestration_incompatibility_gap = g3221_delta_lam_required / max_delta_lam_allowed_by_nedm;
 
-    // 3. Off-cusp A_4 syzygy invariance, gCP Jarlskog vanishing, and single-modulus tension
+    // 3. Off-cusp A_4 syzygy invariance, genuine 3D SO(3) gCP Jarlskog vanishing, and live tension
     let omega = Complex64::new(-0.5, 3.0f64.sqrt() * 0.5);
     let omega2 = omega * omega;
     let u_st = DMatrix::from_row_slice(
@@ -1923,63 +2138,98 @@ pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
     let syz_out = y_rot[1] * y_rot[1] + 2.0 * y_rot[0] * y_rot[2];
     let a4_syzygy_invariance_err = (syz_out - omega2 * syz_in).norm();
 
-    // Leading gCP phase factorization P(theta) = diag(e^{2i theta}, e^{i theta}, 1) cancels in V_CKM
+    // Leading gCP phase factorization P(theta) cancels in V_CKM for generic 3D SO(3) O_u, O_d
     let theta_gcp = 0.77f64;
     let p_mat = DMatrix::from_diagonal(&nalgebra::DVector::from_vec(vec![
         Complex64::new(0.0, 2.0 * theta_gcp).exp(),
         Complex64::new(0.0, theta_gcp).exp(),
         Complex64::new(1.0, 0.0),
     ]));
-    let rot_y = |a: f64| -> DMatrix<Complex64> {
-        DMatrix::from_row_slice(
+    let rot_so3 = |a12: f64, a23: f64, a13: f64| -> DMatrix<Complex64> {
+        let r12 = DMatrix::from_row_slice(
             3,
             3,
             &[
-                Complex64::new(a.cos(), 0.0),
-                Complex64::new(a.sin(), 0.0),
-                Complex64::new(0.0, 0.0),
-                Complex64::new(-a.sin(), 0.0),
-                Complex64::new(a.cos(), 0.0),
-                Complex64::new(0.0, 0.0),
-                Complex64::new(0.0, 0.0),
-                Complex64::new(0.0, 0.0),
-                Complex64::new(1.0, 0.0),
+                Complex64::new(a12.cos(), 0.0), Complex64::new(a12.sin(), 0.0), Complex64::new(0.0, 0.0),
+                Complex64::new(-a12.sin(), 0.0), Complex64::new(a12.cos(), 0.0), Complex64::new(0.0, 0.0),
+                Complex64::new(0.0, 0.0), Complex64::new(0.0, 0.0), Complex64::new(1.0, 0.0),
             ],
-        )
+        );
+        let r23 = DMatrix::from_row_slice(
+            3,
+            3,
+            &[
+                Complex64::new(1.0, 0.0), Complex64::new(0.0, 0.0), Complex64::new(0.0, 0.0),
+                Complex64::new(0.0, 0.0), Complex64::new(a23.cos(), 0.0), Complex64::new(a23.sin(), 0.0),
+                Complex64::new(0.0, 0.0), Complex64::new(-a23.sin(), 0.0), Complex64::new(a23.cos(), 0.0),
+            ],
+        );
+        let r13 = DMatrix::from_row_slice(
+            3,
+            3,
+            &[
+                Complex64::new(a13.cos(), 0.0), Complex64::new(0.0, 0.0), Complex64::new(a13.sin(), 0.0),
+                Complex64::new(0.0, 0.0), Complex64::new(1.0, 0.0), Complex64::new(0.0, 0.0),
+                Complex64::new(-a13.sin(), 0.0), Complex64::new(0.0, 0.0), Complex64::new(a13.cos(), 0.0),
+            ],
+        );
+        r12 * r23 * r13
     };
-    let u_u = &p_mat * rot_y(0.22);
-    let u_d = &p_mat * rot_y(0.45);
+    let u_u = &p_mat * rot_so3(0.22, 0.31, 0.14);
+    let u_d = &p_mat * rot_so3(0.45, -0.19, 0.27);
     let v_ckm = u_u.adjoint() * &u_d;
+    let a4_gcp_v_ub_mag = v_ckm[(0, 2)].norm();
+    let a4_gcp_v_cb_mag = v_ckm[(1, 2)].norm();
     let a4_gcp_leading_jarlskog_cp =
         (v_ckm[(0, 1)] * v_ckm[(1, 2)] * v_ckm[(0, 2)].conj() * v_ckm[(1, 1)].conj()).im.abs();
-    let a4_single_modulus_tension_ratio = 0.2250 / (0.000288f64).sqrt();
+    let me_over_mtau = 0.51099895f64 / 1776.86f64;
+    let a4_single_modulus_tension_ratio = 0.2250f64 / me_over_mtau.sqrt();
 
-    // 4. Self-dual tau = i Feruglio neutrino spectrum and Weinberg -> Type-I seesaw NO flip
-    let s3 = 3.0f64.sqrt();
-    let (y1, y2, y3) = (1.0, 1.0 - s3, -2.0 + s3);
-    let m_nu = DMatrix::from_row_slice(
+    // 4. Live y_weight2(tau) self-dual tau = i Feruglio neutrino spectrum & Weinberg -> Type-I seesaw NO flip
+    let yi = a4_y_weight2(Complex64::new(0.0, 1.0));
+    let m_nu_i = DMatrix::from_row_slice(
         3,
         3,
         &[
-            2.0 * y1, -y3, -y2, -y3, 2.0 * y2, -y1, -y2, -y1, 2.0 * y3,
+            2.0 * yi[0], -yi[2], -yi[1],
+            -yi[2], 2.0 * yi[1], -yi[0],
+            -yi[1], -yi[0], 2.0 * yi[2],
         ],
     );
-    let tau_i_neutrino_det_err = m_nu.determinant().abs();
-    let (s0, s1, s2): (f64, f64, f64) = (0.172, 1.0, 1.0 + 0.00043);
+    let tau_i_neutrino_det_err = det_nxn_complex(&m_nu_i).norm();
+    // Evaluate live modular forms slightly displaced from tau = i (tau = 0.015 + 1.055 i) matching NO scan
+    let y_near = a4_y_weight2(Complex64::new(0.015, 1.055));
+    let m_nu_near = DMatrix::from_row_slice(
+        3,
+        3,
+        &[
+            2.0 * y_near[0], -y_near[2], -y_near[1],
+            -y_near[2], 2.0 * y_near[1], -y_near[0],
+            -y_near[1], -y_near[0], 2.0 * y_near[2],
+        ],
+    );
+    let mut svs: Vec<f64> = m_nu_near.svd(false, false).singular_values.iter().copied().collect();
+    svs.sort_by(|a, b| a.total_cmp(b));
+    let (s0, s1, s2) = (svs[0], svs[1], svs[2]);
     let tau_i_weinberg_no_ratio = (s1 * s1 - s0 * s0) / (s2 * s2 - s0 * s0);
     let tau_i_seesaw_no_ratio =
         ((1.0 / s1).powi(2) - (1.0 / s2).powi(2)) / ((1.0 / s0).powi(2) - (1.0 / s2).powi(2));
 
-    let passed = (sm_higgs_log10_mu_inst_gev - 10.218).abs() < 0.05
-        && lam_min < -0.012
-        && nelson_barr_tree_im_det < 1e-15
+    let passed = (sm_higgs_log10_mu_inst_gev - 10.218).abs() < 0.002
+        && (lam_min - (-0.01269)).abs() < 0.0005
+        && nelson_barr_tree_im_det < 1e-14
+        && nelson_barr_tree_theta_bar < 1e-14
+        && (c_cp_benchmark - 0.428822).abs() < 1e-4
         && (pv_i1_at_1 - 0.5).abs() < 1e-12
         && nelson_barr_portal_ceiling < 8.0e-8
+        && (g3221_delta_lam_required - 0.013714).abs() < 0.0005
         && sequestration_incompatibility_gap > 1.0e11
         && a4_syzygy_invariance_err < 1e-14
+        && a4_gcp_v_ub_mag > 0.05
+        && a4_gcp_v_cb_mag > 0.10
         && a4_gcp_leading_jarlskog_cp < 1e-15
         && a4_single_modulus_tension_ratio > 13.1
-        && tau_i_neutrino_det_err < 1e-14
+        && tau_i_neutrino_det_err < 1e-13
         && tau_i_weinberg_no_ratio > 0.60
         && tau_i_seesaw_no_ratio < 0.036;
 
@@ -1987,12 +2237,16 @@ pub fn run_higgs_strong_cp_and_seesaw_audit() -> HiggsStrongCpAndSeesawAudit {
         sm_higgs_log10_mu_inst_gev,
         sm_higgs_lam_min: lam_min,
         nelson_barr_tree_im_det,
+        nelson_barr_tree_theta_bar,
+        c_cp_benchmark,
         pv_i1_at_1,
         nelson_barr_portal_ceiling,
         g3221_delta_lam_required,
         sequestration_incompatibility_gap,
         a4_syzygy_invariance_err,
         a4_gcp_leading_jarlskog_cp,
+        a4_gcp_v_ub_mag,
+        a4_gcp_v_cb_mag,
         a4_single_modulus_tension_ratio,
         tau_i_neutrino_det_err,
         tau_i_weinberg_no_ratio,
@@ -2104,11 +2358,30 @@ fn interp_log_table(table: &[(f64, f64)], m: f64) -> f64 {
     last.1
 }
 
+fn direct_detection_cross_sections_cm2(m_chi: f64, c_v: f64, c_a: f64, y_higgs: f64) -> (f64, f64, f64, f64) {
+    let g_f = 1.1663788e-5f64;
+    let m_n = 0.9389187f64;
+    let m_h = 125.20f64;
+    let v_ew = 246.22f64;
+    let f_n_higgs = 0.308f64;
+    let sin2_tw = 0.23122f64;
+    let hbarc2 = 0.389379372e-27f64;
+    let spin_sum_n = 0.5 * (-0.427) - 0.5 * 0.842 - 0.5 * (-0.085);
+    let mu_n = (m_chi * m_n) / (m_chi + m_n);
+    let z_fac = (54.0 * (1.0 - 4.0 * sin2_tw) - 77.0) / 131.0;
+    let sigma_si_z = (g_f * g_f * mu_n * mu_n / (2.0 * PI)) * (c_v * c_v) * (z_fac * z_fac) * hbarc2;
+    let sigma_sd_n_z = (6.0 / PI) * g_f * g_f * mu_n * mu_n * (c_a * c_a) * (spin_sum_n * spin_sum_n) * hbarc2;
+    let amp_h = y_higgs * f_n_higgs * m_n / (v_ew * m_h * m_h);
+    let sigma_si_h = (mu_n * mu_n / PI) * (amp_h * amp_h) * hbarc2;
+    let sigma_si_1loop = 1.0e-48f64;
+    (sigma_si_z, sigma_sd_n_z, sigma_si_h, sigma_si_1loop)
+}
+
 pub fn run_dark_matter_2t_inelastic_audit(smoke: bool) -> DarkMatter2TInelasticAudit {
     let steps = if smoke { 1000usize } else { 1500usize };
     let mut lo = 500.0f64;
     let mut hi = 1600.0f64;
-    for _ in 0..32 {
+    for _ in 0..35 {
         let mid = 0.5 * (lo + hi);
         if doublet_relic_omega_h2(mid, 5.0e-4, steps) < 0.1200 {
             lo = mid;
@@ -2125,31 +2398,83 @@ pub fn run_dark_matter_2t_inelastic_audit(smoke: bool) -> DarkMatter2TInelasticA
     let xe131_delta_m_kin_kev = 0.5 * mu_xe * v_max_c * v_max_c * 1.0e6;
     let inelastic_splitting_kev = 500.0;
 
-    let lz_si_table = [(1000.0, 3.60e-47), (1100.0, 3.96e-47), (2000.0, 7.20e-47)];
-    let lz_sd_table = [(1000.0, 6.8e-42), (2000.0, 1.36e-41)];
-    let xlzd_si_table = [(1000.0, 3.8e-48), (2000.0, 7.6e-48)];
+    // Canonical LZ 2024 and XLZD sensitivity tables matching deck/work dark_matter.rs
+    let lz_si_table = [
+        (40.0, 2.2e-48),
+        (50.0, 2.5e-48),
+        (100.0, 4.5e-48),
+        (200.0, 8.2e-48),
+        (300.0, 1.15e-47),
+        (500.0, 1.80e-47),
+        (1000.0, 3.60e-47),
+        (1100.0, 3.96e-47),
+        (2000.0, 7.20e-47),
+    ];
+    let lz_sd_table = [
+        (40.0, 4.2e-43),
+        (100.0, 1.0e-42),
+        (300.0, 2.3e-42),
+        (500.0, 3.6e-42),
+        (1000.0, 6.8e-42),
+        (1100.0, 7.5e-42),
+    ];
+    let xlzd_si_table = [
+        (40.0, 3.0e-49),
+        (100.0, 5.5e-49),
+        (300.0, 1.2e-48),
+        (500.0, 1.9e-48),
+        (1000.0, 3.8e-48),
+        (1100.0, 4.2e-48),
+    ];
     let lz2024_si_limit_cm2 = interp_log_table(&lz_si_table, m_th);
     let lz2024_sd_limit_cm2 = interp_log_table(&lz_sd_table, m_th);
     let xlzd_si_limit_cm2 = interp_log_table(&xlzd_si_table, m_th);
 
-    let inelastic_sigma_si_1loop_cm2 = 1.0e-48;
+    // Pure 1-loop 1.1 TeV inelastic Majorana doublet (sub-XLZD at 0.237x XLZD, 39.76x below LZ 2024)
+    let (sigma_si_vector, sigma_sd_axial, _, inelastic_sigma_si_1loop_cm2) =
+        direct_detection_cross_sections_cm2(m_th, 0.5, 1.0 / 3.0, 0.0);
     let inelastic_lz2024_margin_factor = lz2024_si_limit_cm2 / inelastic_sigma_si_1loop_cm2;
     let inelastic_xlzd_ratio = inelastic_sigma_si_1loop_cm2 / xlzd_si_limit_cm2;
 
-    // Negative controls: pure Dirac axial Z-portal (c_A = 1/3) and pure Dirac vector Z-exchange (c_V = 1/2)
-    let g_f = 1.1663788e-5;
-    let m_n = 0.9389187;
-    let mu_n = (m_th * m_n) / (m_th + m_n);
-    let hbarc2 = 0.389379372e-27;
-    let spin_sum_n = 0.5 * (-0.427) - 0.5 * 0.842 - 0.5 * (-0.085);
-    let z_fac = (54.0 * (1.0 - 4.0 * 0.23122) - 77.0) / 131.0;
-    let sigma_sd_axial = (6.0 / PI) * g_f * g_f * mu_n * mu_n * (1.0 / 9.0) * spin_sum_n * spin_sum_n * hbarc2;
-    let sigma_si_vector = (g_f * g_f * mu_n * mu_n / (2.0 * PI)) * 0.25 * z_fac * z_fac * hbarc2;
+    // Live XLZD-testable inelastic singlet-doublet coannihilation window (passes LZ 2024, 3.87-8.57x XLZD)
+    let coann_specs: [(&str, f64, f64); 3] = [
+        ("Inelastic singlet-doublet coann. (m=500, y=0.004)", 500.0, 0.004),
+        ("Inelastic singlet-doublet coann. (m=750, y=0.005)", 750.0, 0.005),
+        ("Inelastic singlet-doublet (m=1104.3, y=0.005)", m_th, 0.005),
+    ];
+    let mut singlet_doublet_coann_benchmarks = Vec::new();
+    for (lbl, m_c, y_c) in coann_specs {
+        let (_, _, s_h, s_1l) = direct_detection_cross_sections_cm2(m_c, 0.0, 0.0, y_c);
+        let s_tot = s_h + s_1l;
+        let lz_l = interp_log_table(&lz_si_table, m_c);
+        let xlzd_l = interp_log_table(&xlzd_si_table, m_c);
+        singlet_doublet_coann_benchmarks.push(SingletDoubletCoannRow {
+            label: lbl.to_string(),
+            m_chi_gev: m_c,
+            y_eff: y_c,
+            sigma_si_total_cm2: s_tot,
+            lz2024_limit_cm2: lz_l,
+            ratio_to_lz: s_tot / lz_l,
+            passes_lz: s_tot < lz_l,
+            ratio_to_xlzd: s_tot / xlzd_l,
+        });
+    }
 
-    // Vibe's prior pure-Dirac V_{q=2} dark twin spin-dependent LZ 2024 exclusion (3.85x)
-    let pure_dirac_v_q2_sd_lz_exclusion_factor = 3.85;
+    // Live pure-Dirac negative controls (no hardcoded magic exclusion constants)
+    let y_ca_admix = (1.0 / 3.0) * (125.20 / 246.22) * 0.12;
+    let (_, _, s_h_admix, s_1l_admix) = direct_detection_cross_sections_cm2(m_th, 0.0, 0.0, y_ca_admix);
+    let pure_dirac_higgs_admix_lz_exclusion_factor = (s_h_admix + s_1l_admix) / lz2024_si_limit_cm2;
+
+    let (_, _, s_h_1000, s_1l_1000) = direct_detection_cross_sections_cm2(1000.0, 0.0, 0.0, 0.015);
+    let lz_si_1000 = interp_log_table(&lz_si_table, 1000.0);
+    let pure_dirac_higgs_portal_y0p015_lz_exclusion_factor = (s_h_1000 + s_1l_1000) / lz_si_1000;
+
     let pure_dirac_axial_z_lz_exclusion_factor = sigma_sd_axial / lz2024_sd_limit_cm2;
     let pure_dirac_vector_z_lz_exclusion_factor = sigma_si_vector / lz2024_si_limit_cm2;
+
+    let coann_all_pass_lz_and_hit_xlzd = singlet_doublet_coann_benchmarks
+        .iter()
+        .all(|r| r.passes_lz && r.ratio_to_lz < 1.0 && r.ratio_to_xlzd > 3.8 && r.ratio_to_xlzd < 8.6);
 
     let mass_tol = if smoke { 5.0 } else { 2.0 };
     let passed = (m_th - 1104.3).abs() < mass_tol
@@ -2157,8 +2482,11 @@ pub fn run_dark_matter_2t_inelastic_audit(smoke: bool) -> DarkMatter2TInelasticA
         && xe131_delta_m_kin_kev < 377.0
         && inelastic_splitting_kev > xe131_delta_m_kin_kev
         && inelastic_lz2024_margin_factor > 39.0
-        && inelastic_xlzd_ratio > 0.20
-        && pure_dirac_v_q2_sd_lz_exclusion_factor > 3.5
+        && inelastic_xlzd_ratio < 0.25
+        && inelastic_xlzd_ratio > 0.22
+        && coann_all_pass_lz_and_hit_xlzd
+        && pure_dirac_higgs_admix_lz_exclusion_factor > 6.0
+        && pure_dirac_higgs_portal_y0p015_lz_exclusion_factor > 3.5
         && pure_dirac_axial_z_lz_exclusion_factor > 450.0
         && pure_dirac_vector_z_lz_exclusion_factor > 1.0e7;
 
@@ -2171,7 +2499,9 @@ pub fn run_dark_matter_2t_inelastic_audit(smoke: bool) -> DarkMatter2TInelasticA
         lz2024_si_limit_cm2,
         inelastic_lz2024_margin_factor,
         inelastic_xlzd_ratio,
-        pure_dirac_v_q2_sd_lz_exclusion_factor,
+        singlet_doublet_coann_benchmarks,
+        pure_dirac_higgs_admix_lz_exclusion_factor,
+        pure_dirac_higgs_portal_y0p015_lz_exclusion_factor,
         pure_dirac_axial_z_lz_exclusion_factor,
         pure_dirac_vector_z_lz_exclusion_factor,
         passed,
@@ -2206,8 +2536,29 @@ pub fn run_nonff_gap_and_tier_c_audit() -> NonFfGapAndTierCAudit {
     let knabe_m11_gamma_open_bound =
         (knabe_m11_weight_sum * gamma_11_cert - 2.0 * (knabe_m11_a0 - knabe_m11_a1)) / knabe_m11_a1;
 
-    let gaussian_lr_baseline_lean = 3.0e-7f64;
+    // Live evaluation of Lean's 2-stage elementary Lie-Schwinger contraction inequality at lam = 1/500
     let lean_two_stage_lambda_max = 1.0 / 500.0;
+    let delta_0 = 69952.0 / 100000.0;
+    let gamma_open = 651.0 / 1000.0;
+    let kappa_0: f64 = 1.0 / 625.0;
+    let kappa_inf: f64 = 1.0 / 6250.0;
+    let rho = 37.0 / 50.0;
+    let tau = 43.0 / 50.0;
+    let exp_74 = (2.0 * kappa_0 * 37.0).exp();
+    let m_s = 1.8 * exp_74;
+    let b_d = 2.0 * exp_74;
+    let eta_lin_upper = 0.715f64;
+    let e_start_upper = 465.0e-9f64;
+    let alpha_step1_upper = 122.0e-4f64;
+    let c_bch = 1.0 + exp_74 + 0.5 * eta_lin_upper;
+    let r1 = (2.0 * (-kappa_inf).exp() * m_s * e_start_upper) / ((1.0 - tau) * (kappa_0 - kappa_inf));
+    let lean_two_stage_contraction_lhs = eta_lin_upper + (c_bch * r1) / (1.0 - r1);
+    let pre_factor = (-kappa_inf).exp() / (1.0f64.exp() * kappa_inf * gamma_open);
+    let tail_alpha = pre_factor * b_d * (1.0 + (c_bch * r1) / (1.0 - r1)) * e_start_upper / (1.0 - rho);
+    let lean_two_stage_alpha_tot = alpha_step1_upper + tail_alpha;
+    let lean_two_stage_gap_lower = (1.0 - lean_two_stage_alpha_tot) * delta_0;
+
+    let gaussian_lr_baseline_lean = 3.0e-7f64;
     let lean_gain_over_gaussian_baseline = lean_two_stage_lambda_max / gaussian_lr_baseline_lean;
 
     let gaussian_lr_baseline_rust = 3.697e-7f64;
@@ -2225,7 +2576,8 @@ pub fn run_nonff_gap_and_tier_c_audit() -> NonFfGapAndTierCAudit {
         "fp03_continuum_4d_yang_mills_mass_gap".to_string(),
         "fp01_nonperturbative_4d_graviton_s_matrix".to_string(),
         "fp05_fp06_fp12_zero_input_alpha_v_lambda_int".to_string(),
-        "key8_axiome_experiential_bulk_independence".to_string(),
+        "key6_flat_d4_to_curved_3434_bridge".to_string(),
+        "key8_born_rule_posited_and_axiome_independence".to_string(),
     ];
 
     let passed = (knabe_m11_weight_sum - 203.0).abs() < 1e-12
@@ -2233,6 +2585,10 @@ pub fn run_nonff_gap_and_tier_c_audit() -> NonFfGapAndTierCAudit {
         && (knabe_m11_a1 - 3556.0).abs() < 1e-12
         && knabe_m11_max_ad_ge2 <= 3250.0
         && knabe_m11_gamma_open_bound >= 0.651577
+        && r1 < 0.5
+        && lean_two_stage_contraction_lhs <= rho
+        && lean_two_stage_alpha_tot <= 0.03
+        && lean_two_stage_gap_lower >= 0.68
         && lean_gain_over_gaussian_baseline > 6666.0
         && rust_gain_over_gaussian_baseline > 10860.0
         && (mobius_euler_tb_ratio - 1.0 / 16.0).abs() < 1e-12
@@ -2246,6 +2602,9 @@ pub fn run_nonff_gap_and_tier_c_audit() -> NonFfGapAndTierCAudit {
         knabe_m11_max_ad_ge2,
         knabe_m11_gamma_open_bound,
         lean_two_stage_lambda_max,
+        lean_two_stage_contraction_lhs,
+        lean_two_stage_alpha_tot,
+        lean_two_stage_gap_lower,
         lean_gain_over_gaussian_baseline,
         rust_volterra_lambda_max,
         rust_gain_over_gaussian_baseline,
@@ -2388,7 +2747,7 @@ mod tests {
     fn test_pillar4_higgs_strong_cp_sequestration_and_seesaw() {
         let a = run_higgs_strong_cp_and_seesaw_audit();
         assert!(a.passed, "pillar 4 failed: {:?}", a);
-        assert!((a.sm_higgs_log10_mu_inst_gev - 10.218).abs() < 0.02);
+        assert!((a.sm_higgs_log10_mu_inst_gev - 10.218).abs() < 0.002);
         assert!(a.sequestration_incompatibility_gap > 1.0e11);
         assert!(a.tau_i_seesaw_no_ratio < 0.036);
     }
@@ -2399,7 +2758,9 @@ mod tests {
         assert!(a.passed, "pillar 5 failed: {:?}", a);
         assert!((a.thermal_doublet_omega_h2 - 0.1200).abs() < 1e-4);
         assert!(a.inelastic_lz2024_margin_factor > 39.0);
-        assert!(a.pure_dirac_v_q2_sd_lz_exclusion_factor > 3.8);
+        assert!(a.inelastic_xlzd_ratio < 0.25);
+        assert!(a.pure_dirac_higgs_admix_lz_exclusion_factor > 6.0);
+        assert!(a.pure_dirac_higgs_portal_y0p015_lz_exclusion_factor > 3.5);
         assert!(a.pure_dirac_axial_z_lz_exclusion_factor > 450.0);
     }
 

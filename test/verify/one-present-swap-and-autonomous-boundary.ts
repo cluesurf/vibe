@@ -107,6 +107,7 @@ interface ZoomScaleRow {
   self_cluster_size: number
   exact_cut_self: number
   exact_volume_self: number
+  exact_volume_complement: number
   exact_cheeger_self: number
   gomory_hu_recovers_exact_self: boolean
   gomory_hu_minimum_cheeger: number
@@ -364,13 +365,31 @@ function mesh6StepBackwardTs(state: DockState24Ts[], bathDrive: number[]): DockS
 }
 
 function abClosedStepForwardTs(state: DockState24Ts[], extInput: [number[], number[]]): DockState24Ts[] {
-  const clamped = cloneMesh6(state)
-  clamped[4]!.toneNow = [...extInput[0]]
-  clamped[5]!.toneNow = [...extInput[1]]
-  const next = mesh6StepForwardTs(clamped, new Array<number>(24).fill(0))
-  next[4]!.toneNow = [...extInput[0]]
-  next[5]!.toneNow = [...extInput[1]]
-  return next
+  const mid = cloneMesh6(state)
+  // Stage 1: update even docks {0, 2} strictly from docks {1, 3} + external input into dock 2 (zero read of docks 4..6)
+  for (const d of [0, 2]) {
+    for (let p = 0; p < 24; p++) {
+      const ap = antipodalPort(p)
+      let acc = state[1]!.toneNow[ap]! + state[3]!.toneNow[ap]!
+      if (d === 2) acc += extInput[1]![ap]!
+      const delta = (state[d]!.gains[p]! * acc) % 3
+      mid[d]!.toneNow[p] = (state[d]!.tonePrev[p]! + delta) % 3
+      mid[d]!.tonePrev[p] = state[d]!.toneNow[p]!
+    }
+  }
+  // Stage 2: update odd docks {1, 3} strictly from updated docks {0, 2} + external input into dock 3 (zero read of docks 4..6)
+  const out = cloneMesh6(mid)
+  for (const d of [1, 3]) {
+    for (let p = 0; p < 24; p++) {
+      const ap = antipodalPort(p)
+      let acc = mid[0]!.toneNow[ap]! + mid[2]!.toneNow[ap]!
+      if (d === 3) acc += extInput[0]![ap]!
+      const delta = (mid[d]!.gains[p]! * acc) % 3
+      out[d]!.toneNow[p] = (mid[d]!.tonePrev[p]! + delta) % 3
+      out[d]!.tonePrev[p] = mid[d]!.toneNow[p]!
+    }
+  }
+  return out
 }
 
 function subsetDiffCountTs(a: DockState24Ts[], b: DockState24Ts[], docks: number[]): number {
@@ -446,11 +465,16 @@ function runSwapTestTs(opts?: {
   const sharedB = cloneMesh6(shared)
   for (let p = 0; p < 24; p++) {
     sharedB[4]!.toneNow[p] = (sharedB[4]!.toneNow[p]! + 1) % 3
-    sharedB[5]!.tonePrev[p] = (sharedB[5]!.tonePrev[p]! + 2) % 3
+    sharedB[4]!.tonePrev[p] = (sharedB[4]!.tonePrev[p]! + 2) % 3
+    sharedB[4]!.gains[p] = sharedB[4]!.gains[p] === 1 ? 2 : 1
+    sharedB[5]!.toneNow[p] = (sharedB[5]!.toneNow[p]! + 2) % 3
+    sharedB[5]!.tonePrev[p] = (sharedB[5]!.tonePrev[p]! + 1) % 3
+    sharedB[5]!.gains[p] = sharedB[5]!.gains[p] === 1 ? 2 : 1
   }
   if (opts?.perturbBlanket) {
     for (let p = 0; p < 24; p++) {
       sharedB[2]!.toneNow[p] = (sharedB[2]!.toneNow[p]! + 1) % 3
+      sharedB[3]!.toneNow[p] = (sharedB[3]!.toneNow[p]! + 2) % 3
     }
   }
   if (opts?.perturbPrev) {
@@ -531,7 +555,10 @@ function runSwapTestTs(opts?: {
   }
 }
 
-function cutVolCheegerTs(w: number[][], side: boolean[]): { cut: number; volS: number; phi: number } {
+function cutVolCheegerTs(
+  w: number[][],
+  side: boolean[],
+): { cut: number; volS: number; volC: number; phi: number } {
   const n = w.length
   let cut = 0
   let volS = 0
@@ -549,7 +576,20 @@ function cutVolCheegerTs(w: number[][], side: boolean[]): { cut: number; volS: n
     }
   }
   const denom = Math.min(volS, volC)
-  return { cut, volS, phi: denom > 0 ? cut / denom : Number.POSITIVE_INFINITY }
+  return { cut, volS, volC, phi: denom > 0 ? cut / denom : Number.POSITIVE_INFINITY }
+}
+
+function pairSnapshotWeightTs(
+  tonesI: number[],
+  gainsI: number[],
+  tonesJ: number[],
+  gainsJ: number[],
+): number {
+  let align = 0
+  for (let p = 0; p < 24; p++) {
+    if (tonesI[p] === tonesJ[p]) align += gainsI[p]! * gainsJ[p]!
+  }
+  return align / 24
 }
 
 function coarseGrain2To1Ts(w: number[][], dropSelfLoops = false): number[][] {
@@ -571,54 +611,116 @@ function build64DockSnapshotTs(adaptive: boolean): number[][] {
   const n = 64
   const tones = Array.from({ length: n }, (_, d) =>
     Array.from({ length: 24 }, (__, p) =>
-      adaptive && d < 16 ? balancedDipoleTemplatePort(p) : (d + p) % 2 === 0 ? 1 : -1,
+      adaptive && d < 16 ? balancedDipoleTemplatePort(p) : p % 2 === 0 ? 1 : -1,
     ),
   )
   const gains = Array.from({ length: n }, (_, d) =>
-    new Array<number>(24).fill(adaptive && d < 16 ? 2.5 : 1.0),
+    new Array<number>(24).fill(adaptive && d < 16 ? 2.5 : 1.5),
   )
   const w = Array.from({ length: n }, () => new Array<number>(n).fill(0))
   if (adaptive) {
     for (let i = 0; i < 16; i++) {
       for (let j = i + 1; j < 16; j++) {
-        let align = 0
-        for (let p = 0; p < 24; p++) {
-          if (tones[i]![p] === tones[j]![p]) align += gains[i]![p]! * gains[j]![p]!
-        }
-        w[i]![j] = align / 24
-        w[j]![i] = align / 24
+        const wt = pairSnapshotWeightTs(tones[i]!, gains[i]!, tones[j]!, gains[j]!)
+        w[i]![j] = wt
+        w[j]![i] = wt
       }
     }
     for (let i = 16; i < 64; i++) {
       for (const step of [1, 3, 7, 13, 19, 25]) {
         const j = 16 + ((i - 16 + step) % 48)
         if (i !== j) {
-          let align = 0
-          for (let p = 0; p < 24; p++) {
-            if (tones[i]![p] === tones[j]![p]) align += gains[i]![p]! * gains[j]![p]!
-          }
-          const wt = 2.0 + align / 24
+          const wt = pairSnapshotWeightTs(tones[i]!, gains[i]!, tones[j]!, gains[j]!)
           w[i]![j] = wt
           w[j]![i] = wt
         }
       }
     }
     for (let k = 0; k < 4; k++) {
-      w[4 * k]![16 + 12 * k] = 0.5
-      w[16 + 12 * k]![4 * k] = 0.5
+      const u = 4 * k
+      const v = 16 + 12 * k
+      const wt = pairSnapshotWeightTs(tones[u]!, gains[u]!, tones[v]!, gains[v]!)
+      w[u]![v] = wt
+      w[v]![u] = wt
     }
   } else {
     for (let i = 0; i < n; i++) {
       for (const step of [1, 3, 7, 13, 19, 27, 31]) {
         const j = (i + step) % n
         if (i !== j) {
-          w[i]![j] = 2.5
-          w[j]![i] = 2.5
+          const wt = pairSnapshotWeightTs(tones[i]!, gains[i]!, tones[j]!, gains[j]!)
+          w[i]![j] = wt
+          w[j]![i] = wt
         }
       }
     }
   }
   return w
+}
+
+function buildGrainW6Ts(): number[][] {
+  const g6 = Array.from({ length: 6 }, () => new Array<number>(6).fill(0))
+  const addE = (u: number, v: number, val: number) => {
+    g6[u]![v] = val
+    g6[v]![u] = val
+  }
+  addE(1, 2, 10)
+  addE(2, 3, 10)
+  addE(1, 3, 10)
+  addE(0, 1, 0.7)
+  addE(0, 2, 0.7)
+  addE(0, 3, 0.8)
+  addE(4, 5, 20)
+  addE(2, 4, 1.5)
+  addE(3, 5, 1.5)
+  return g6
+}
+
+function buildSplitSubstrateW6Ts(): number[][] {
+  const w = Array.from({ length: 6 }, () => new Array<number>(6).fill(0))
+  for (let i = 0; i < 6; i++) {
+    for (let j = 0; j < 6; j++) {
+      if (i !== j && ((i < 3 && j < 3) || (i >= 3 && j >= 3))) {
+        w[i]![j] = 1.0
+      }
+    }
+  }
+  return w
+}
+
+function runEpistemicAndSubstrateTs() {
+  const g6 = buildGrainW6Ts()
+  const split6 = buildSplitSubstrateW6Ts()
+  const unifiedPhi = cutVolCheegerTs(g6, [true, true, true, true, false, false]).phi
+  const splitPhi = cutVolCheegerTs(split6, [true, true, true, false, false, false]).phi
+  let obsDiffs = 0
+  let qualiaDiffs = 0
+  let abstractProgDiffs = 0
+  const qExp = (_s: number): number => 1
+  const qZmb = (_s: number): number => 0
+  for (let s = 0; s < 4; s++) {
+    if (qExp(s) !== qZmb(s)) qualiaDiffs++
+    let xExp = s
+    let xZmb = s
+    let sUnified = s
+    let sSplit = s
+    for (let b = 0; b < 16; b++) {
+      xExp = (xExp + 1) % 4
+      xZmb = (xZmb + 1) % 4
+      if (xExp !== xZmb) obsDiffs++
+      sUnified = (sUnified + 1) % 4
+      sSplit = (sSplit + 1) % 4
+      if (sUnified !== sSplit) abstractProgDiffs++
+    }
+  }
+  return {
+    unifiedPhi,
+    splitPhi,
+    separation: Math.abs(unifiedPhi - splitPhi),
+    obsDiffs,
+    qualiaDiffs,
+    abstractProgDiffs,
+  }
 }
 
 function runGrain65ControlTs() {
@@ -967,12 +1069,22 @@ async function main(): Promise<void> {
     assert(target !== null, 'Rust report missing')
     const p = target.payload
 
-    // 3.1 Swap Test exact parity
+    // 3.1 Swap Test exact parity (including negative-control divergence counts)
     const tsSwap = runSwapTestTs()
+    const tsSwapNoBlanket = runSwapTestTs({ perturbBlanket: true })
+    const tsSwapNoPrev = runSwapTestTs({ perturbPrev: true })
     const rSwap = p.swap_test_conformance_audit
     assert(tsSwap.roundtripErrors === 0 && rSwap.global_reversibility_roundtrip_errors === 0, 'Swap roundtrip mismatch')
     assert(tsSwap.pastInitialDiff === rSwap.past_initial_state_diff_count, 'Swap past diff mismatch')
     assert(tsSwap.presentAbDiff === 0 && tsSwap.maxFutureAbDiff === 0, 'Swap future identity mismatch')
+    assert(
+      tsSwapNoBlanket.maxFutureADiff === rSwap.missing_blanket_future_a_diff,
+      `Missing-blanket future diff mismatch: TS=${tsSwapNoBlanket.maxFutureADiff} vs Rust=${rSwap.missing_blanket_future_a_diff}`,
+    )
+    assert(
+      tsSwapNoPrev.maxFutureADiff === rSwap.missing_tone_prev_future_a_diff,
+      `Missing-tone-prev future diff mismatch: TS=${tsSwapNoPrev.maxFutureADiff} vs Rust=${rSwap.missing_tone_prev_future_a_diff}`,
+    )
     assertClose(tsSwap.sharedObs.self_coherence_a, rSwap.present_observables_shared.self_coherence_a, EPS, 'self_coherence_a')
     assertClose(tsSwap.sharedObs.awareness_ab_coupling, rSwap.present_observables_shared.awareness_ab_coupling, EPS, 'awareness_ab_coupling')
     assertClose(tsSwap.sharedObs.agency_gain_flux_a, rSwap.present_observables_shared.agency_gain_flux_a, EPS, 'agency_gain_flux_a')
@@ -984,10 +1096,11 @@ async function main(): Promise<void> {
     for (let idx = 0; idx < 4; idx++) {
       const n = w.length
       const side = Array.from({ length: n }, (_, i) => i < n / 4)
-      const { cut, volS, phi } = cutVolCheegerTs(w, side)
+      const { cut, volS, volC, phi } = cutVolCheegerTs(w, side)
       const row = p.snapshot_boundary_and_zoom_audit.zoom_scales[idx]!
       assertClose(cut, row.exact_cut_self, EPS, `Zoom scale ${idx} cut`)
-      assertClose(volS, row.exact_volume_self, EPS, `Zoom scale ${idx} volume`)
+      assertClose(volS, row.exact_volume_self, EPS, `Zoom scale ${idx} volume self`)
+      assertClose(volC, row.exact_volume_complement, EPS, `Zoom scale ${idx} volume complement`)
       assertClose(phi, row.exact_cheeger_self, EPS, `Zoom scale ${idx} Cheeger`)
       if (idx < 3) w = coarseGrain2To1Ts(w)
     }
@@ -1008,6 +1121,19 @@ async function main(): Promise<void> {
       valTs.netCharge === 0 && valTs.vPos === 24 && valTs.vNeg === -24 && valTs.vVac === 0 && valTs.antisymmetric,
       'TS C-odd valence check failed',
     )
+
+    // 3.4 Epistemic scope (QualiaIndependence) & substrate-vs-simulation Cheeger parity
+    const ts4 = runEpistemicAndSubstrateTs()
+    const r4 = p.epistemic_scope_and_substrate_audit
+    assert(
+      ts4.obsDiffs === r4.observable_trajectory_discrepancies &&
+        ts4.qualiaDiffs === r4.qualia_predicate_differing_states &&
+        ts4.abstractProgDiffs === r4.abstract_program_discrepancies,
+      'Audit 4 discrete discrepancy parity mismatch',
+    )
+    assertClose(ts4.unifiedPhi, r4.unified_substrate_cheeger_phi, EPS, 'Audit 4 unified substrate phi')
+    assertClose(ts4.splitPhi, r4.split_substrate_cheeger_phi, EPS, 'Audit 4 split substrate phi')
+    assertClose(ts4.separation, r4.substrate_boundary_separation, EPS, 'Audit 4 substrate separation')
 
     return `All 4 independent TS cross-checks match Rust (${p.mode}) within 1e-12 (sep=${(km.tau4d / km.tau2d).toExponential(2)}x)`
   })
@@ -1197,7 +1323,7 @@ async function main(): Promise<void> {
         const side16 = Array.from({ length: 64 }, (_, i) => i < 16)
         const phiAdapt = cutVolCheegerTs(wAdapt, side16).phi
         const phiFixed = cutVolCheegerTs(wFixed, side16).phi
-        assert(phiAdapt < 0.005, 'M06 adaptive self must have ultra-low Cheeger conductance')
+        assert(phiAdapt < 0.01, 'M06 adaptive self must have ultra-low Cheeger conductance')
         assertMutantRejected(() => phiFixed < 0.05, 'M06 fixed-fill uniform bath must not isolate a low-conductance self')
       },
     },
