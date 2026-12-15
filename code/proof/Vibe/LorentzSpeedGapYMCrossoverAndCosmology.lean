@@ -21,6 +21,7 @@ public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Work.Base.D4Roots
+public import Work.Base.LinearAlgebra
 public import Work.D4LorentzProtectionAndObstructions
 public import Work.D4UnitaryClocksAndLorentzRG
 public import Work.D4YMMassGapAndCrossoverBridge
@@ -89,36 +90,30 @@ open Work.HyperbolicAutonomousQECAndStateBoundaries
     linear `O(k^3 a)` Lorentz-invariance violation identically at tree level. -/
 private theorem d4_antipodal_cubic_moment_zero (p : Fin 4 → ℝ) :
     (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * p μ) ^ 3) = 0 := by
-  have hPair : ∀ r : Fin 12,
-      (∑ μ : Fin 4, (root24 ⟨r.val + 12, by omega⟩ μ : ℝ) * p μ) =
-        -(∑ μ : Fin 4, (root24 ⟨r.val, by omega⟩ μ : ℝ) * p μ) := by
-    intro r
-    have hNeg : ∀ μ : Fin 4, root24 ⟨r.val + 12, by omega⟩ μ = -(root24 ⟨r.val, by omega⟩ μ) := by
-      intro μ
-      fin_cases r <;> fin_cases μ <;> decide
-    calc
-      (∑ μ : Fin 4, (root24 ⟨r.val + 12, by omega⟩ μ : ℝ) * p μ)
-          = ∑ μ : Fin 4, (-((root24 ⟨r.val, by omega⟩ μ : ℝ) * p μ)) := by
-              refine Finset.sum_congr rfl fun μ _ => ?_
-              rw [hNeg μ]
-              simp only [Int.cast_neg]
-              ring
-      _ = -(∑ μ : Fin 4, (root24 ⟨r.val, by omega⟩ μ : ℝ) * p μ) := by
-              rw [Finset.sum_neg_distrib]
-  rw [Fin.sum_univ_add (a := 12) (b := 12)]
-  have hSecond :
-      (∑ r : Fin 12, (∑ μ : Fin 4, (root24 (Fin.natAdd 12 r) μ : ℝ) * p μ) ^ 3) =
-        -(∑ r : Fin 12, (∑ μ : Fin 4, (root24 (Fin.castAdd 12 r) μ : ℝ) * p μ) ^ 3) := by
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun r _ => ?_
-    have hIdx1 : (Fin.natAdd 12 r : Fin 24) = ⟨r.val + 12, by omega⟩ := by
-      ext; simp [Fin.natAdd, Nat.add_comm]
-    have hIdx0 : (Fin.castAdd 12 r : Fin 24) = ⟨r.val, by omega⟩ := by
-      ext; simp [Fin.castAdd]
-    rw [hIdx1, hIdx0, hPair r]
-    ring
-  rw [hSecond]
-  ring
+  have hExpand :
+      (∑ r : Fin 24, (∑ μ : Fin 4, (root24 r μ : ℝ) * p μ) ^ 3) =
+        ∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4,
+          (((∑ r : Fin 24, root24 r μ * root24 r ν * root24 r ρ : ℤ) : ℝ)) *
+            (p μ * p ν * p ρ) := by
+    have hCube : ∀ r : Fin 24,
+        (∑ μ : Fin 4, (root24 r μ : ℝ) * p μ) ^ 3 =
+          ∑ μ : Fin 4, ∑ ν : Fin 4, ∑ ρ : Fin 4,
+            ((root24 r μ * root24 r ν * root24 r ρ : ℤ) : ℝ) * (p μ * p ν * p ρ) := by
+      intro r
+      simp only [Fin.sum_univ_four, Int.cast_mul]
+      ring
+    simp_rw [hCube]
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun μ _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun ν _ => ?_
+    rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun ρ _ => ?_
+    rw [← Finset.sum_mul, Int.cast_sum]
+  rw [hExpand]
+  refine Finset.sum_eq_zero fun μ _ => Finset.sum_eq_zero fun ν _ => Finset.sum_eq_zero fun ρ _ => ?_
+  rw [root24_moment3 μ ν ρ]
+  simp
 
 /-- **Headline Theorem 1 (`VR-02` `D_4` Lorentz Ward Protection, Unitary Clocks, and RG Slow-Running Wall).**
     Directly invokes `Work.D4LorentzProtectionAndObstructions` and `Work.D4UnitaryClocksAndLorentzRG`
@@ -373,14 +368,14 @@ theorem thm_lyc_d4_chiral_su5_qnonzero_rp_witten_and_polar_trivialization :
        (5264 : ℝ) / 10000 ≤ cpv → cpv ≤ (5265 : ℝ) / 10000 →
        0 < 1 - c5d ∧ 0 < 1 - cpv ∧ 1 - c5d / cpv < -((199 : ℝ) / 10000))) ∧
     -- (3) 5D Shamir Link-RP projectors vs BNO Möbius O(c_5) asymmetry & odd-reflection scalar obstruction
-    ((Work.D4ChiralSU5QNonZeroRPAndMeasure.invProjPlus Work.D4ChiralSU5QNonZeroRPAndMeasure.gamma0 *
-      Work.D4ChiralSU5QNonZeroRPAndMeasure.invProjMinus Work.D4ChiralSU5QNonZeroRPAndMeasure.gamma0 = 0) ∧
+    ((Work.Base.LA.invProjPlus Work.D4ChiralSU5QNonZeroRPAndMeasure.gamma0 *
+      Work.Base.LA.invProjMinus Work.D4ChiralSU5QNonZeroRPAndMeasure.gamma0 = 0) ∧
      (∀ {n : ℕ} (ΓL DW γ5 : Matrix (Fin n) (Fin n) ℂ),
        ΓLᴴ = ΓL → ΓL * ΓL = 1 → γ5ᴴ = γ5 → γ5 * γ5 = 1 →
        ΓL * γ5 = -γ5 * ΓL → ΓL * DWᴴ * ΓL = DW →
        ∀ c5 : ℂ, c5 ≠ 0 → star c5 = c5 → DW * γ5 ≠ γ5 * DW →
-         ΓL * (c5 • (DW * Work.D4ChiralSU5QNonZeroRPAndMeasure.invProjPlus γ5))ᴴ * ΓL ≠
-           c5 • (DW * Work.D4ChiralSU5QNonZeroRPAndMeasure.invProjMinus γ5)) ∧
+         ΓL * (c5 • (DW * Work.Base.LA.invProjPlus γ5))ᴴ * ΓL ≠
+           c5 • (DW * Work.Base.LA.invProjMinus γ5)) ∧
      ((!![(1 : ℝ), 1; 1, Real.exp (-2)] : Matrix (Fin 2) (Fin 2) ℝ).det < 0)) ∧
     -- (4) Exact finite-spacing SU(2) real structure, Ω_{SU(2)} = 0, & Z_2 Witten SU(5) cancellation
     ((∀ {N : ℕ} (P D1 D2 : Matrix (Fin N) (Fin N) ℝ),
@@ -615,7 +610,7 @@ theorem thm_lyc_hyperbolic_typicality_vs_single_shot_nogo_and_tier_c_walls :
          ∃ T : Nat, 0 < T ∧ T ≤ N ∧ Ufin^[T] s0 = s0 ∧
            (∀ t : Nat, Ufin^[t + T] s0 = Ufin^[t] s0))) ∧
     -- (4) Key 8: Irreducible Born single-shot actualization axiom separation (Born rule posited, not derived)
-    (∀ (p q : Nat) (hp : 0 < p) (hq : 0 < q),
+    (∀ (p q : Nat) (hp : 0 < p), 0 < q →
       let M1 := modelSingleShotActualization p q hp
       let M2 := modelUnitaryBranching p q hp
       M1.dynamics = M2.dynamics ∧
