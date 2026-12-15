@@ -1,0 +1,16 @@
+[package]
+name = "lorentz-speed-gap-ym-crossover-cosmology-rust"
+version = "0.1.0"
+edition.workspace = true
+
+[dependencies]
+base.workspace = true
+clap.workspace = true
+nalgebra.workspace = true
+num-complex.workspace = true
+num-bigint.workspace = true
+num-rational.workspace = true
+num-traits.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true

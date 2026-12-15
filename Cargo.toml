@@ -242,6 +242,8 @@ members = [
   "code/compute/physics/veil-and-tree-dynamics-rust",
   "code/compute/physics/one-present-swap-and-autonomous-boundary-rust",
   "code/compute/physics/unified-husk-physics-from-work-rust",
+  "code/compute/physics/curved-3434-gauge-bell-and-horosphere-rust",
+  "code/compute/physics/lorentz-speed-gap-ym-crossover-cosmology-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
