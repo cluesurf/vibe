@@ -40,7 +40,9 @@ onto Vibe Theory's 24-port `D_4` / `{3,4,3,4}` 3-tone (`-1, 0, +1`) reversible s
 (4) `thm_ops_toom_membrane_erosion_and_ternary_pless_holographic_floor`: 2D Toom-NEC bounding
     triangle erosion vs 1D majority string freeze, sharp `p_c = 1/2` majority contraction, and
     24-port ternary `[24, 12, 9]_3` Pless self-orthogonality / punctured `[[23, 1, 8]]_3` CSS
-    orthogonality paired with explicit weight-6 covering-radius coset witness;
+    orthogonality paired with explicit weight-6 non-codeword witness `u_6` (`G u_6 ≠ 0`,
+    supported on `{0, 1, 2, 12, 13, 14}`; exhaustive `3^12`-codeword coset distance `d(u_6, C) = 6`
+    is verified in Rust, matching Delsarte's external-distance ceiling `ρ(C) ≤ s(C^⊥) = 6`);
 (5) `thm_ops_c_odd_valence_neutrality_and_autonomous_sign_preservation`: 24-port `D_4` antipodal
     dipole C-odd valence (`V(-s) = -V(s)`, `V(0) = 0`, `Q = 0`, `Key 5`), exact charge/valence
     conservation under `veilSwap`, and exponential persistence of C-odd valence sign coherence
@@ -328,10 +330,12 @@ theorem thm_ops_bare_3434_ballistic_dispersal_vs_4d_autonomous_persistence :
 
 /-! ## Section 4: 2D Toom-NEC Membrane Erosion and 24-Port Ternary Pless Holographic Floor -/
 
-/-- Explicit weight-6 coset representative `u_6 ∈ (ℤ/3ℤ)^24` witnessing the covering-radius wall
-    `ρ(C) = 6 < 9` for any coupled 24-port symmetric ternary CSS code built inside `[24, 12, 9]_3`. -/
+/-- Explicit weight-6 non-codeword vector `u_6 ∈ (ℤ/3ℤ)^24` supported on ports `{0, 1, 2, 12, 13, 14}`
+    (`G u_6 ≠ 0`). Exhaustive `3^12`-codeword coset distance `d(u_6, C) = 6` (`ρ(C) ≥ 6`) is
+    verified in the deterministic Rust engine, while `ρ(C) ≤ 6` follows from Delsarte's
+    external-distance bound (`s(C^⊥) = 6` from the six nonzero weights `{9, 12, 15, 18, 21, 24}`). -/
 def plessWeight6Witness : Fin 24 → ZMod 3 :=
-  fun i => if i.val < 6 then 1 else 0
+  fun i => if i.val < 3 ∨ (12 ≤ i.val ∧ i.val < 15) then 1 else 0
 
 /-- Hamming weight of a 24-port ternary vector over `ℤ/3ℤ`. -/
 def hammingWeight24 (v : Fin 24 → ZMod 3) : ℕ :=
@@ -343,9 +347,17 @@ def plessWeight9Codeword : Fin 24 → ZMod 3 :=
 
 private lemma plessWeight6_check :
     hammingWeight24 plessWeight6Witness = 6 ∧
+    plessGenG *ᵥ plessWeight6Witness ≠ 0 ∧
     hammingWeight24 plessWeight9Codeword = 9 ∧
     (∑ j : Fin 24, plessGenG ⟨0, by decide⟩ j * plessWeight9Codeword j) = 0 := by
-  decide
+  refine ⟨by decide, ?_, by decide, by decide⟩
+  intro hzero
+  have hrow1 : (plessGenG *ᵥ plessWeight6Witness) ⟨1, by decide⟩ = 0 :=
+    congrFun hzero ⟨1, by decide⟩
+  have hne : (plessGenG *ᵥ plessWeight6Witness) ⟨1, by decide⟩ ≠ 0 := by
+    unfold Matrix.mulVec dotProduct plessGenG plessPaleyS12 paleyChi11 plessWeight6Witness
+    decide
+  exact hne hrow1
 
 /-- **Headline Theorem 4 (`thm_ops_toom_membrane_erosion_and_ternary_pless_holographic_floor`).**
     Directly invokes `Work.HyperbolicAutonomousQECAndStateBoundaries.thm_hqb_toom_ca_membrane_erosion_and_1d_string_obstruction`
@@ -358,8 +370,10 @@ private lemma plessWeight6_check :
     3. Sharp majority noise contraction `p - (3p^2 - 2p^3) = p(1 - p)(1 - 2p)` at threshold `1/2`.
     4. Exact 24-port ternary `[24, 12, 9]_3` Pless self-orthogonality `G G^T = 0 (mod 3)`,
        punctured `[[23, 1, 8]]_3` CSS orthogonality `C_short ⊥ C_punc`, explicit weight-9
-       orthogonal codeword, and explicit weight-6 coset representative witnessing the covering-radius
-       ceiling `6 < 9`. -/
+       orthogonal codeword, and explicit weight-6 non-codeword witness `u_6` on
+       `{0, 1, 2, 12, 13, 14}` with certified nonzero syndrome `G u_6 ≠ 0` (whose exhaustive
+       `3^12`-codeword coset distance `d(u_6, C) = 6` is verified in Rust, pairing with Delsarte's
+       `s(C^⊥) = 6` bound). -/
 theorem thm_ops_toom_membrane_erosion_and_ternary_pless_holographic_floor :
     (∀ (x0 y0 S : ℤ) (E0 : ℤ × ℤ → Prop),
       (∀ p, E0 p → toomTri x0 y0 S p) →
@@ -378,11 +392,13 @@ theorem thm_ops_toom_membrane_erosion_and_ternary_pless_holographic_floor :
           (∑ i : Fin 12, u i * plessGenG i k.castSucc) *
           (∑ j : Fin 12, v j * plessGenG j k.castSucc) = 0) ∧
       hammingWeight24 plessWeight6Witness = 6 ∧
+      plessGenG *ᵥ plessWeight6Witness ≠ 0 ∧
       hammingWeight24 plessWeight9Codeword = 9 ∧
       (∑ j : Fin 24, plessGenG ⟨0, by decide⟩ j * plessWeight9Codeword j) = 0) := by
   have hToom := thm_hqb_toom_ca_membrane_erosion_and_1d_string_obstruction
   exact ⟨hToom.1, hToom.2.1, hToom.2.2.1,
-    ⟨hToom.2.2.2.1, hToom.2.2.2.2, plessWeight6_check.1, plessWeight6_check.2.1, plessWeight6_check.2.2⟩⟩
+    ⟨hToom.2.2.2.1, hToom.2.2.2.2, plessWeight6_check.1, plessWeight6_check.2.1,
+      plessWeight6_check.2.2.1, plessWeight6_check.2.2.2⟩⟩
 
 /-! ## Section 5: 24-Port `D_4` C-Odd Valence Neutrality and Autonomous Sign Preservation (`Key 5`) -/
 

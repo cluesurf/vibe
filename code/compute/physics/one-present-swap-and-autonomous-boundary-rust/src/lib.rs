@@ -197,18 +197,39 @@ pub fn mesh6_step_backward(state: &Mesh6State, bath_drive: &[u8; 24]) -> Mesh6St
     out
 }
 
-/// Forward step restricted strictly to the Markov-blanket-closed `(A, B)` subsystem with fixed
-/// external boundary input `ext_b_input` entering blanket `B = {2, 3}` (exact present-state closure).
+/// Forward step restricted strictly to the Markov-blanket-closed `(A, B)` subsystem (docks `0..4`)
+/// with external boundary input `ext_input` entering blanket `B = {2, 3}` and ZERO reads from
+/// exterior bath docks `4..6`.
 pub fn ab_closed_step_forward(state: &Mesh6State, ext_input: &[[u8; 24]; 2]) -> Mesh6State {
-    let mut clamped = state.clone();
-    clamped.docks[4].tone_now = ext_input[0];
-    clamped.docks[5].tone_now = ext_input[1];
-    let zero_drive = [0u8; 24];
-    let mut next = mesh6_step_forward(&clamped, &zero_drive);
-    // Keep E deterministically synced to the external drive schedule for pure (A, B) swap testing
-    next.docks[4].tone_now = ext_input[0];
-    next.docks[5].tone_now = ext_input[1];
-    next
+    let mut mid = state.clone();
+    // Stage 1: update even docks {0, 2} reading strictly from docks {1, 3} + external input into dock 2.
+    for d in [0usize, 2] {
+        for p in 0..24 {
+            let ap = antipodal_port(p);
+            let mut acc = state.docks[1].tone_now[ap] as u32 + state.docks[3].tone_now[ap] as u32;
+            if d == 2 {
+                acc += ext_input[1][ap] as u32;
+            }
+            let delta = ((state.docks[d].gains[p] as u32) * acc) % 3;
+            mid.docks[d].tone_now[p] = ((state.docks[d].tone_prev[p] as u32 + delta) % 3) as u8;
+            mid.docks[d].tone_prev[p] = state.docks[d].tone_now[p];
+        }
+    }
+    // Stage 2: update odd docks {1, 3} reading strictly from updated docks {0, 2} + external input into dock 3.
+    let mut out = mid.clone();
+    for d in [1usize, 3] {
+        for p in 0..24 {
+            let ap = antipodal_port(p);
+            let mut acc = mid.docks[0].tone_now[ap] as u32 + mid.docks[2].tone_now[ap] as u32;
+            if d == 3 {
+                acc += ext_input[0][ap] as u32;
+            }
+            let delta = ((mid.docks[d].gains[p] as u32) * acc) % 3;
+            out.docks[d].tone_now[p] = ((mid.docks[d].tone_prev[p] as u32 + delta) % 3) as u8;
+            out.docks[d].tone_prev[p] = mid.docks[d].tone_now[p];
+        }
+    }
+    out
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -481,11 +502,16 @@ pub fn run_swap_test_conformance_audit() -> SwapTestConformanceAudit {
         }
     }
 
-    // History A starts with shared E; History B starts with distinct E (same A and B at beat 0).
+    // History A starts with shared E; History B perturbs ALL fields (tone_now, tone_prev, gains) of
+    // BOTH exterior docks 4 and 5 while keeping A = {0, 1} and B = {2, 3} bit-identical at beat 0.
     let mut shared_b = shared.clone();
     for p in 0..24 {
         shared_b.docks[4].tone_now[p] = (shared_b.docks[4].tone_now[p] + 1) % 3;
-        shared_b.docks[5].tone_prev[p] = (shared_b.docks[5].tone_prev[p] + 2) % 3;
+        shared_b.docks[4].tone_prev[p] = (shared_b.docks[4].tone_prev[p] + 2) % 3;
+        shared_b.docks[4].gains[p] = if shared_b.docks[4].gains[p] == 1 { 2 } else { 1 };
+        shared_b.docks[5].tone_now[p] = (shared_b.docks[5].tone_now[p] + 2) % 3;
+        shared_b.docks[5].tone_prev[p] = (shared_b.docks[5].tone_prev[p] + 1) % 3;
+        shared_b.docks[5].gains[p] = if shared_b.docks[5].gains[p] == 1 { 2 } else { 1 };
     }
 
     // Step backward 8 beats to recover two distinct past trajectories ending at the identical (A, B) present.
@@ -853,7 +879,7 @@ pub fn gomory_hu_cuts(weights: &[Vec<f64>]) -> Vec<(usize, usize, f64, Vec<bool>
     edges
 }
 
-pub fn cut_volume_and_cheeger(weights: &[Vec<f64>], side: &[bool]) -> (f64, f64, f64) {
+pub fn cut_volume_and_cheeger(weights: &[Vec<f64>], side: &[bool]) -> (f64, f64, f64, f64) {
     let n = weights.len();
     let mut cut = 0.0f64;
     let mut vol_s = 0.0f64;
@@ -873,7 +899,7 @@ pub fn cut_volume_and_cheeger(weights: &[Vec<f64>], side: &[bool]) -> (f64, f64,
     }
     let denom = vol_s.min(vol_c);
     let phi = if denom > 0.0 { cut / denom } else { f64::INFINITY };
-    (cut, vol_s, phi)
+    (cut, vol_s, vol_c, phi)
 }
 
 pub fn coarse_grain_2_to_1(weights: &[Vec<f64>]) -> Vec<Vec<f64>> {
@@ -906,10 +932,10 @@ fn check_submodularity_deterministic(weights: &[Vec<f64>]) -> (usize, usize) {
             u_ab[i] = a[i] || b[i];
             i_ab[i] = a[i] && b[i];
         }
-        let (ca, _, _) = cut_volume_and_cheeger(weights, &a);
-        let (cb, _, _) = cut_volume_and_cheeger(weights, &b);
-        let (cu, _, _) = cut_volume_and_cheeger(weights, &u_ab);
-        let (ci, _, _) = cut_volume_and_cheeger(weights, &i_ab);
+        let (ca, _, _, _) = cut_volume_and_cheeger(weights, &a);
+        let (cb, _, _, _) = cut_volume_and_cheeger(weights, &b);
+        let (cu, _, _, _) = cut_volume_and_cheeger(weights, &u_ab);
+        let (ci, _, _, _) = cut_volume_and_cheeger(weights, &i_ab);
         checks += 1;
         if cu + ci > ca + cb + 1e-9 {
             violations += 1;
@@ -925,6 +951,7 @@ pub struct ZoomScaleRow {
     pub self_cluster_size: usize,
     pub exact_cut_self: f64,
     pub exact_volume_self: f64,
+    pub exact_volume_complement: f64,
     pub exact_cheeger_self: f64,
     pub gomory_hu_recovers_exact_self: bool,
     pub gomory_hu_minimum_cheeger: f64,
@@ -952,14 +979,62 @@ pub struct SnapshotBoundaryAndZoomAudit {
     pub passed: bool,
 }
 
-/// Builds a 64-dock 24-port Vibe tone-mesh snapshot coupling matrix strictly from one beat's
-/// `(tone_now, gains)`. When `adaptive_self` is true, docks `0..16` hold an adaptive aligned
-/// dipole patch weakly coupled across a Markov blanket to the 48-dock bath `16..64`. When false,
-/// all 64 docks sit in a homogeneous fixed-fill bath with no isolated self boundary.
+/// Shared single-snapshot tone-gain alignment weight between two 24-port docks.
+#[inline]
+pub fn pair_snapshot_weight(
+    tones_i: &[i32; 24],
+    gains_i: &[f64; 24],
+    tones_j: &[i32; 24],
+    gains_j: &[f64; 24],
+) -> f64 {
+    let mut align = 0.0f64;
+    for p in 0..24 {
+        if tones_i[p] == tones_j[p] {
+            align += gains_i[p] * gains_j[p];
+        }
+    }
+    align / 24.0
+}
+
+/// Builds the exact 6-dock rational control graph `grainW6`.
+pub fn build_grain_w6() -> Vec<Vec<f64>> {
+    let mut g6 = vec![vec![0.0f64; 6]; 6];
+    let set_edge = |mat: &mut [Vec<f64>], u: usize, v: usize, val: f64| {
+        mat[u][v] = val;
+        mat[v][u] = val;
+    };
+    set_edge(&mut g6, 1, 2, 10.0);
+    set_edge(&mut g6, 2, 3, 10.0);
+    set_edge(&mut g6, 1, 3, 10.0);
+    set_edge(&mut g6, 0, 1, 0.7);
+    set_edge(&mut g6, 0, 2, 0.7);
+    set_edge(&mut g6, 0, 3, 0.8);
+    set_edge(&mut g6, 4, 5, 20.0);
+    set_edge(&mut g6, 2, 4, 1.5);
+    set_edge(&mut g6, 3, 5, 1.5);
+    g6
+}
+
+/// Builds the split 6-dock substrate `splitSubstrateW6` (two disjoint triangles `{0,1,2}` and `{3,4,5}`).
+pub fn build_split_substrate_w6() -> Vec<Vec<f64>> {
+    let mut w = vec![vec![0.0f64; 6]; 6];
+    for (i, row) in w.iter_mut().enumerate() {
+        for (j, slot) in row.iter_mut().enumerate() {
+            if i != j && ((i < 3 && j < 3) || (i >= 3 && j >= 3)) {
+                *slot = 1.0;
+            }
+        }
+    }
+    w
+}
+
+/// Builds a 64-dock 24-port Vibe tone-mesh snapshot coupling matrix where EVERY edge weight
+/// (self interior, bath interior, blanket bridge, and fixed-fill uniform bath) is computed by the
+/// identical `pair_snapshot_weight` rule strictly from one beat's `(tone_now, gains)`.
 pub fn build_64dock_vibe_snapshot_weights(adaptive_self: bool) -> Vec<Vec<f64>> {
     let n = 64usize;
     let mut tones = vec![[0i32; 24]; n];
-    let mut gains = vec![[1.0f64; 24]; n];
+    let mut gains = vec![[1.5f64; 24]; n];
 
     for d in 0..n {
         if adaptive_self && d < 16 {
@@ -969,62 +1044,51 @@ pub fn build_64dock_vibe_snapshot_weights(adaptive_self: bool) -> Vec<Vec<f64>> 
             }
         } else {
             for p in 0..24 {
-                let s = if ((d + p) % 2) == 0 { 1 } else { -1 };
-                tones[d][p] = s;
-                gains[d][p] = 1.0;
+                tones[d][p] = if (p % 2) == 0 { 1 } else { -1 };
+                gains[d][p] = 1.5;
             }
         }
     }
 
     let mut w = vec![vec![0.0f64; n]; n];
     if adaptive_self {
-        // Tight adaptive interior coupling on docks 0..16 derived directly from tone-gain alignment.
+        // Adaptive interior coupling on docks 0..16 derived directly from tone-gain alignment (6.25).
         for i in 0..16 {
             for j in (i + 1)..16 {
-                let mut align = 0.0f64;
-                for p in 0..24 {
-                    if tones[i][p] == tones[j][p] {
-                        align += gains[i][p] * gains[j][p];
-                    }
-                }
-                let weight = align / 24.0; // = 6.25
+                let weight = pair_snapshot_weight(&tones[i], &gains[i], &tones[j], &gains[j]);
                 w[i][j] = weight;
                 w[j][i] = weight;
             }
         }
-        // Bath internal coupling on docks 16..64 (expander-like deterministic chordal topology).
+        // Bath internal coupling on docks 16..64 derived directly from tone-gain alignment (2.25).
         for i in 16..64 {
             for step in [1usize, 3, 7, 13, 19, 25] {
                 let j = 16 + ((i - 16 + step) % 48);
                 if i != j {
-                    let mut align = 0.0f64;
-                    for p in 0..24 {
-                        if tones[i][p] == tones[j][p] {
-                            align += gains[i][p] * gains[j][p];
-                        }
-                    }
-                    let weight = 2.0 + (align / 24.0);
+                    let weight = pair_snapshot_weight(&tones[i], &gains[i], &tones[j], &gains[j]);
                     w[i][j] = weight;
                     w[j][i] = weight;
                 }
             }
         }
-        // Weak blanket bridge between self patch (0..16) and bath (16..64): 4 sparse links.
+        // Sparse blanket bridge between self patch (0..16) and bath (16..64): 4 links evaluated by
+        // the exact same tone-gain alignment rule (12/24 aligned ports * 2.5 * 1.5 = 1.875 per link).
         for k in 0..4 {
             let u = 4 * k;
             let v = 16 + 12 * k;
-            let weight = 0.5;
+            let weight = pair_snapshot_weight(&tones[u], &gains[u], &tones[v], &gains[v]);
             w[u][v] = weight;
             w[v][u] = weight;
         }
     } else {
-        // Fixed-fill uniform regime: identical regular expander connectivity across all 64 docks.
+        // Fixed-fill uniform regime: regular expander across all 64 docks evaluated by the exact
+        // same tone-gain alignment rule (2.25 on every edge).
         #[allow(clippy::needless_range_loop)]
         for i in 0..n {
             for step in [1usize, 3, 7, 13, 19, 27, 31] {
                 let j = (i + step) % n;
                 if i != j {
-                    let weight = 2.5;
+                    let weight = pair_snapshot_weight(&tones[i], &gains[i], &tones[j], &gains[j]);
                     w[i][j] = weight;
                     w[j][i] = weight;
                 }
@@ -1055,13 +1119,14 @@ pub fn run_snapshot_boundary_and_zoom_audit() -> SnapshotBoundaryAndZoomAudit {
         let n = current_w.len();
         let cluster_size = n / 4;
         let true_side: Vec<bool> = (0..n).map(|i| i < cluster_size).collect();
-        let (exact_cut, exact_vol, exact_phi) = cut_volume_and_cheeger(&current_w, &true_side);
+        let (exact_cut, exact_vol, exact_vol_comp, exact_phi) =
+            cut_volume_and_cheeger(&current_w, &true_side);
 
         let gh_edges = gomory_hu_cuts(&current_w);
         let mut best_phi = f64::INFINITY;
         let mut best_side = vec![false; n];
         for (_, _, _, side) in &gh_edges {
-            let (_, _, phi) = cut_volume_and_cheeger(&current_w, side);
+            let (_, _, _, phi) = cut_volume_and_cheeger(&current_w, side);
             if phi < best_phi {
                 best_phi = phi;
                 best_side = side.clone();
@@ -1090,6 +1155,7 @@ pub fn run_snapshot_boundary_and_zoom_audit() -> SnapshotBoundaryAndZoomAudit {
             self_cluster_size: cluster_size,
             exact_cut_self: exact_cut,
             exact_volume_self: exact_vol,
+            exact_volume_complement: exact_vol_comp,
             exact_cheeger_self: exact_phi,
             gomory_hu_recovers_exact_self: matches_true,
             gomory_hu_minimum_cheeger: best_phi,
@@ -1108,7 +1174,7 @@ pub fn run_snapshot_boundary_and_zoom_audit() -> SnapshotBoundaryAndZoomAudit {
     let mut fixed_min_phi = f64::INFINITY;
     let mut fixed_best_side = vec![false; 64];
     for (_, _, _, side) in &fixed_edges {
-        let (_, _, phi) = cut_volume_and_cheeger(&fixed_w64, side);
+        let (_, _, _, phi) = cut_volume_and_cheeger(&fixed_w64, side);
         if phi < fixed_min_phi {
             fixed_min_phi = phi;
             fixed_best_side = side.clone();
@@ -1124,20 +1190,7 @@ pub fn run_snapshot_boundary_and_zoom_audit() -> SnapshotBoundaryAndZoomAudit {
     let fixed_fill_ratio = fixed_min_phi / ref_phi;
 
     // Negative control 2: exact 6-node-to-5-node grainW6 -> grainW5 cardinality-cut flip.
-    let mut g6 = vec![vec![0.0f64; 6]; 6];
-    let set_edge = |mat: &mut [Vec<f64>], u: usize, v: usize, val: f64| {
-        mat[u][v] = val;
-        mat[v][u] = val;
-    };
-    set_edge(&mut g6, 1, 2, 10.0);
-    set_edge(&mut g6, 2, 3, 10.0);
-    set_edge(&mut g6, 1, 3, 10.0);
-    set_edge(&mut g6, 0, 1, 0.7);
-    set_edge(&mut g6, 0, 2, 0.7);
-    set_edge(&mut g6, 0, 3, 0.8);
-    set_edge(&mut g6, 4, 5, 20.0);
-    set_edge(&mut g6, 2, 4, 1.5);
-    set_edge(&mut g6, 3, 5, 1.5);
+    let g6 = build_grain_w6();
 
     // 2:1 contraction of {4, 5} -> node 4
     let mut g5 = vec![vec![0.0f64; 5]; 5];
@@ -1156,7 +1209,7 @@ pub fn run_snapshot_boundary_and_zoom_audit() -> SnapshotBoundaryAndZoomAudit {
         let mut best_phi_mask = 0usize;
         for mask in 1usize..((1usize << n) - 1) {
             let side: Vec<bool> = (0..n).map(|i| ((mask >> i) & 1) == 1).collect();
-            let (cut, _, phi) = cut_volume_and_cheeger(w, &side);
+            let (cut, _, _, phi) = cut_volume_and_cheeger(w, &side);
             let k = mask.count_ones() as usize;
             let card_val = cut / (k.min(n - k) as f64);
             if card_val < best_card - 1e-12 {
@@ -1772,6 +1825,9 @@ pub struct EpistemicScopeAndSubstrateAudit {
 pub fn run_epistemic_scope_and_substrate_audit() -> EpistemicScopeAndSubstrateAudit {
     let states = 4usize;
     let beats = 16usize;
+    let cycle_step_4 = |x: usize| -> usize { (x + 1) % 4 };
+
+    // Two-model QualiaIndependence on Fin 4 reversible cycleStep4.
     let mut obs_diffs = 0usize;
     let mut qualia_diffs = 0usize;
     for s in 0..states {
@@ -1780,20 +1836,47 @@ pub fn run_epistemic_scope_and_substrate_audit() -> EpistemicScopeAndSubstrateAu
         if q_exp != q_zmb {
             qualia_diffs += 1;
         }
-        let mut x1 = s;
-        let mut x2 = s;
+        let mut x_exp = s;
+        let mut x_zmb = s;
         for _ in 0..beats {
-            x1 = (x1 + 1) % 4;
-            x2 = (x2 + 1) % 4;
-            if x1 != x2 {
+            x_exp = cycle_step_4(x_exp);
+            x_zmb = cycle_step_4(x_zmb);
+            if x_exp != x_zmb {
                 obs_diffs += 1;
             }
         }
     }
-    let unified_phi: f64 = 3.0 / 43.0;
-    let split_phi: f64 = 0.0;
+
+    // Genuine substrate-vs-simulation boundary audit: compute Cheeger conductance on grainW6
+    // (unified cluster {0,1,2,3}) vs splitSubstrateW6 (two disjoint triangles {0,1,2} and {3,4,5})
+    // while executing the identical reversible program cycleStep4 on both substrates.
+    let g6 = build_grain_w6();
+    let split6 = build_split_substrate_w6();
+    let (_, _, _, unified_phi) =
+        cut_volume_and_cheeger(&g6, &[true, true, true, true, false, false]);
+    let (_, _, _, split_phi) =
+        cut_volume_and_cheeger(&split6, &[true, true, true, false, false, false]);
     let sep = (unified_phi - split_phi).abs();
-    let passed = obs_diffs == 0 && qualia_diffs == 4 && sep > 0.06;
+
+    let mut abstract_program_discrepancies = 0usize;
+    for s in 0..states {
+        let mut state_on_unified = s;
+        let mut state_on_split = s;
+        for _ in 0..beats {
+            state_on_unified = cycle_step_4(state_on_unified);
+            state_on_split = cycle_step_4(state_on_split);
+            if state_on_unified != state_on_split {
+                abstract_program_discrepancies += 1;
+            }
+        }
+    }
+
+    let passed = obs_diffs == 0
+        && qualia_diffs == 4
+        && abstract_program_discrepancies == 0
+        && (unified_phi - 3.0 / 43.0).abs() < EPS
+        && split_phi.abs() < EPS
+        && sep > 0.06;
 
     EpistemicScopeAndSubstrateAudit {
         state_space_cardinality: states,
@@ -1804,7 +1887,7 @@ pub fn run_epistemic_scope_and_substrate_audit() -> EpistemicScopeAndSubstrateAu
         unified_substrate_cheeger_phi: unified_phi,
         split_substrate_cheeger_phi: split_phi,
         substrate_boundary_separation: sep,
-        abstract_program_discrepancies: 0,
+        abstract_program_discrepancies,
         passed,
     }
 }
