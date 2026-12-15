@@ -3200,7 +3200,47 @@ private def manifest_VeilAndTreeDynamics : List Unit := [
   checkHeadline (@Vibe.VeilAndTreeDynamics.thm_vtd_epistemic_scope_and_qualia_independence_boundary)
 ]
 
-/-- Complete `1,920`-theorem manifest aggregator summing ALL `316` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.OnePresentSwapAndAutonomousBoundary` (6 headline theorems). -/
+private def manifest_OnePresentSwapAndAutonomousBoundary : List Unit := [
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_one_present_global_reversibility_and_swap_epiphenomenality),
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_parameter_free_laminar_self_boundary_and_zoom_invariance),
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_bare_3434_ballistic_dispersal_vs_4d_autonomous_persistence),
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_toom_membrane_erosion_and_ternary_pless_holographic_floor),
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_c_odd_valence_neutrality_and_autonomous_sign_preservation),
+  checkHeadline (@Vibe.OnePresentSwapAndAutonomousBoundary.thm_ops_two_model_qualia_and_present_state_scope_boundary)
+]
+
+/-- `Vibe.UnifiedHuskPhysicsFromWork` (6 headline theorems). -/
+private def manifest_UnifiedHuskPhysicsFromWork : List Unit := [
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_vibe_husk_link_qca_and_waveguide_free_bell_dichotomy),
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_induced_gravity_weyl_ghost_pivot_to_horosphere_rs2_and_page_curve),
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_chiral_spin7_d4_continuum_and_spin10_survival_windows),
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_higgs_strong_cp_scalar_sequestration_and_seesaw_flip),
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_2t_inelastic_majorana_dark_sector_clears_lz2024),
+  checkHeadline (@Vibe.UnifiedHuskPhysicsFromWork.thm_uhp_nonff_spectral_gap_bridge_and_honest_tier_c_boundaries)
+]
+
+/-- `Vibe.Curved3434GaugeBellAndHorosphereBridge` (6 headline theorems). -/
+private def manifest_Curved3434GaugeBellAndHorosphereBridge : List Unit := [
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_key6_one_dock_coincidence_and_radius2_hyperbolic_divergence),
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_3434_dynamical_quantum_link_qca_and_gauss_law),
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_hyperbolic_flux_tube_bell_vs_exponential_ballistic_collapse),
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_busemann_poisson_horosphere_projection_and_cmc_stability),
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_hyperbolic_2systole_peierls_barrier_and_3434_potts_bracket),
+  checkHeadline (@Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_key6_and_key8_tier_c_scope_boundary)
+]
+
+/-- `Vibe.LorentzSpeedGapYMCrossoverAndCosmology` (6 headline theorems). -/
+private def manifest_LorentzSpeedGapYMCrossoverAndCosmology : List Unit := [
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_d4_lorentz_ward_unitary_clock_protection_and_rg_wall),
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_d4_ym_orbit_rp_kp_hurwitz_and_balaban_bridge),
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_d4_chiral_su5_qnonzero_rp_witten_and_polar_trivialization),
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_weinberg_nogo_and_4d_unimodular_radiative_cancellation),
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_3434_cmb_log_periodic_visibility_and_past_hypothesis_sink),
+  checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_hyperbolic_typicality_vs_single_shot_nogo_and_tier_c_walls)
+]
+
+/-- Complete `1,944`-theorem manifest aggregator summing ALL `320` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3517,4 +3557,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_NestedSelvesAndHierarchicalAgency.length +
   manifest_NetworksOfMindAndCapabilityDynamics.length +
   manifest_ExperientialCodingAndWisdomTree.length +
-  manifest_VeilAndTreeDynamics.length
+  manifest_VeilAndTreeDynamics.length +
+  manifest_OnePresentSwapAndAutonomousBoundary.length +
+  manifest_UnifiedHuskPhysicsFromWork.length +
+  manifest_Curved3434GaugeBellAndHorosphereBridge.length +
+  manifest_LorentzSpeedGapYMCrossoverAndCosmology.length

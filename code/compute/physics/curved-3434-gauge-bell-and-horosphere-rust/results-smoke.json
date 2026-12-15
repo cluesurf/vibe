@@ -13,7 +13,7 @@
           "depth": 1,
           "flat_d4_shell": 24,
           "floor_18_pow_l": 18,
-          "qwalk_per_site_prob": 0.023870163395647143
+          "qwalk_shell_avg_prob": 0.020116629845661326
         },
         {
           "bare_18_pow_neg_l": 0.0030864197530864196,
@@ -24,7 +24,7 @@
           "depth": 2,
           "flat_d4_shell": 144,
           "floor_18_pow_l": 324,
-          "qwalk_per_site_prob": 0.0010326845117743992
+          "qwalk_shell_avg_prob": 0.0009215423915973331
         },
         {
           "bare_18_pow_neg_l": 0.00017146776406035664,
@@ -35,7 +35,7 @@
           "depth": 3,
           "flat_d4_shell": 456,
           "floor_18_pow_l": 5832,
-          "qwalk_per_site_prob": 0.00004857887218539271
+          "qwalk_shell_avg_prob": 0.000045984490782978255
         },
         {
           "bare_18_pow_neg_l": 9.525986892242037e-6,
@@ -46,7 +46,7 @@
           "depth": 4,
           "flat_d4_shell": 1056,
           "floor_18_pow_l": 104976,
-          "qwalk_per_site_prob": 2.3692522021321752e-6
+          "qwalk_shell_avg_prob": 2.3445805097136497e-6
         },
         {
           "bare_18_pow_neg_l": 5.292214940134464e-7,
@@ -57,7 +57,7 @@
           "depth": 5,
           "flat_d4_shell": 2040,
           "floor_18_pow_l": 1889568,
-          "qwalk_per_site_prob": 1.1758896610809447e-7
+          "qwalk_shell_avg_prob": 1.201988192707586e-7
         },
         {
           "bare_18_pow_neg_l": 2.9401194111858137e-8,
@@ -68,10 +68,12 @@
           "depth": 6,
           "flat_d4_shell": 3504,
           "floor_18_pow_l": 34012224,
-          "qwalk_per_site_prob": 6.196186180255597e-9
+          "qwalk_shell_avg_prob": 6.6047340589874446e-9
         }
       ],
+      "bipartite_24reg_errors": 0,
       "broken_meson_ground_idx_below": 4,
+      "e_1_2_edge_count": 552,
       "flux_tube_zperp22_rows": [
         {
           "analytic_star_bound": 0.0,
@@ -128,6 +130,48 @@
           "garg_mermin_s": 2.6962001160972853
         }
       ],
+      "hyperbolic_tree_geodesic_rows": [
+        {
+          "length": 1,
+          "min_tube_retention_g0": 0.000035680188478166875,
+          "min_tube_retention_g120": 0.9760224360191444,
+          "min_tube_retention_g50": 0.8731084858429141,
+          "s_gm_g120": 2.6955655166301717,
+          "s_gm_g50": 2.1883650323232158
+        },
+        {
+          "length": 2,
+          "min_tube_retention_g0": 0.009140049608769848,
+          "min_tube_retention_g120": 0.9760230001079122,
+          "min_tube_retention_g50": 0.873482671394588,
+          "s_gm_g120": 2.695568576986115,
+          "s_gm_g50": 2.1900239046839207
+        },
+        {
+          "length": 3,
+          "min_tube_retention_g0": 0.009099858493179345,
+          "min_tube_retention_g120": 0.9767513315120331,
+          "min_tube_retention_g50": 0.8734827480887205,
+          "s_gm_g120": 2.699522563307616,
+          "s_gm_g50": 2.190024244829701
+        },
+        {
+          "length": 4,
+          "min_tube_retention_g0": 0.009099960292217987,
+          "min_tube_retention_g120": 0.9769121279966216,
+          "min_tube_retention_g50": 0.8734827480625122,
+          "s_gm_g120": 2.700396190167753,
+          "s_gm_g50": 2.190024244713465
+        },
+        {
+          "length": 5,
+          "min_tube_retention_g0": 0.0090999601269401,
+          "min_tube_retention_g120": 0.9769121279966096,
+          "min_tube_retention_g50": 0.8734827480625186,
+          "s_gm_g120": 2.7003961901676883,
+          "s_gm_g50": 2.1900242447134928
+        }
+      ],
       "multi_dock_geodesic_rows": [
         {
           "length": 1,
@@ -171,6 +215,7 @@
         }
       ],
       "passed": true,
+      "radial_hamiltonian_spectral_radius": 0.4203016365147602,
       "string_breaking_critical_ratio_l3": 1.5,
       "unbroken_tube_ground_idx_above": 0
     },
@@ -178,16 +223,21 @@
       "evolution_beats": 20,
       "passed": true,
       "su2_p_tri_hermiticity_err": 0.0,
+      "su2_p_tri_real_frob_norm": 8.0,
       "su2_p_tri_real_skew_err": 0.0,
       "su2_single_tri_dim": 125,
+      "su2_single_tri_elec_gauss_err": 0.0,
       "su2_single_tri_max_gauss_comm_err": 2.5903641770725926e-15,
+      "su2_single_tri_plaq_gauss_err": 2.5029396822177586e-15,
       "su2_single_tri_unitarity_err": 5.3188762925507556e-14,
-      "su2_two_tri_bad_control_gauss_err": 0.715983887642411,
+      "su2_two_tri_bad_control_gauss_err": 1.0,
       "su2_two_tri_holonomy_oscillation_amp": 1.5304553738304554,
       "su2_two_tri_inter_plaq_transfer_max": 0.7375715738983832,
-      "su2_two_tri_max_gauss_comm_err": 4.1527700328542706e-16,
+      "su2_two_tri_max_gauss_comm_err": 9.714473488301786e-16,
       "su2_two_tri_patch_dim": 3125,
-      "su2_two_tri_unitarity_err": 1.7763568394002505e-15,
+      "su2_two_tri_plaq_comm_norm": 6.0,
+      "su2_two_tri_states_tested": 32,
+      "su2_two_tri_unitarity_err": 4.139807031262912e-15,
       "u1_bad_control_gauss_err": 25.45584412271576,
       "u1_holonomy_oscillation_amp": 2.2209361494998925,
       "u1_max_gauss_comm_err": 0.0,
@@ -211,7 +261,11 @@
       "dec_betti_1": 0,
       "dec_d1_d0_nilpotency_err": 0.0,
       "dec_l0_match_err": 0.0,
+      "equidistant_jacobi_q": -0.75,
+      "equidistant_r3": -1.5,
       "gauss_codazzi_horosphere_r3": 0.0,
+      "geodesic_sphere_jacobi_l1": 0.0,
+      "geodesic_sphere_jacobi_l2": 3.75,
       "green_g0_m1": 0.1533799533799534,
       "green_inverse_residual_err": 1.0264873465241823e-15,
       "harish_chandra_reflection_max_err": 4.440892098500626e-16,
@@ -234,7 +288,9 @@
       "potts3_beta_upper_vol": 0.16009647847651895,
       "s4_double_comm_nontrivial": true,
       "tetracode_min_distance": 3,
+      "tetracode_product_codewords_checked": 80,
       "tetracode_product_distance": 9,
+      "tetracode_product_parity_errors": 0,
       "tier_c_open_boundaries": [
         "Infinite-volume curved {3,4,3,4} continuum non-Abelian gauge theory and mass gap remain open (finite curved-patch / local-star theorems proved)",
         "Multi-site curved {3,4,3,4} dynamical string-breaking scattering beyond the L=3 local threshold remains open",
@@ -273,5 +329,5 @@
     },
     "mode": "smoke"
   },
-  "payload_sha256": "31916abcebb63b788223aad7434fa44d848a907ffe7ef0a7c7aa069a4024383f"
+  "payload_sha256": "9e40dedeb617d55a81f8b1949b06f3224457121ef233253634a64b18a74918e9"
 }

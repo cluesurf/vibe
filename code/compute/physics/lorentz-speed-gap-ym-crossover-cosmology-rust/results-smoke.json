@@ -24,11 +24,13 @@
     "d4_chiral_su5_witten_and_polar": {
       "cartan_su5_tr_mixing_ratio_alpha_neg1_11": -0.6666666666666667,
       "d4_link_reflection_hyperplanes": 0,
-      "d4_proj_ghost_decay_rate": 0.1715728752538097,
+      "d4_proj_ghost_decay_factor": 0.1715728752538097,
       "d4_proj_ghost_factorization_max_err": 2.6645352591003757e-15,
-      "hadamard_l5_6_c5d": 0.53705,
-      "hadamard_l5_6_cpv": 0.52645,
-      "hadamard_l5_6_lambda_min": -0.020134865609269692,
+      "d4_proj_ghost_pole_energy": 1.762747174039086,
+      "hadamard_ht_herm_err": 3.541480250426705e-15,
+      "hadamard_l5_6_c5d": 0.5370171015584736,
+      "hadamard_l5_6_cpv": 0.5264161596959958,
+      "hadamard_l5_6_lambda_min": -0.020137949162882585,
       "passed": true,
       "polar_coisometry_projector_err": 1.1706009903444313e-16,
       "polar_coisometry_trivialization_err": 2.4532694666933987e-18,
@@ -50,12 +52,12 @@
       "oh_fixed_axis_splitting_norm": 0.8660254037844386,
       "passed": true,
       "rg_decades_span": 17.0,
-      "rg_qcd_r30_wall_survival": 0.025447604101958163,
+      "rg_qcd_r30_wall_survival": 0.025447604145597203,
       "rg_qcd_su3_17dec_survival": 0.14087218329695136,
       "rg_qed_pure_17dec_survival": 0.8289094446163298,
-      "rg_qed_sm_r3_survival": 0.25327856188386416,
+      "rg_qed_sm_r3_survival": 0.25327856188386544,
       "rg_rk4_steps": 2000,
-      "rg_rk4_vs_analytic_max_err": 2.419175970658216e-13,
+      "rg_rk4_vs_analytic_max_err": 4.36390402980269e-11,
       "t2_cesaro_sym2_0_4d_max_err": 0.0,
       "t2_group_order": 24,
       "z4_pinch_hessian_val": 6.123233995736765e-17,
@@ -66,6 +68,7 @@
       "balaban_d4_cond": 1.6,
       "balaban_d4_max_eig": 5.333333333333333,
       "balaban_d4_min_eig": 3.333333333333333,
+      "balaban_d4_outer_points_evaluated": 1224,
       "balaban_grid_n": 12,
       "balaban_z4_cond": 8.000000000000002,
       "balaban_z4_max_eig": 16.0,
@@ -79,7 +82,9 @@
       "kp_z4_radius_opt": 0.011101381921373643,
       "midplane_landing_in_d4_count": 0,
       "miller_char_n2_r1_4_m2": -0.013888888888888888,
-      "miller_char_n2_r2_min_m0_10": 0.012345679012345692,
+      "miller_char_n2_r2_all_11_positive": true,
+      "miller_char_n2_r2_min_m0_10": 0.000038686762517664124,
+      "miller_char_n4_r1_2_m2": -0.06790123456790123,
       "orbit1_normals_verified": 12,
       "orbit1_straddling_triangles": 0,
       "orbit2_equatorial_square_straddles": true,
@@ -99,6 +104,7 @@
       "tier_c_open_boundaries": [
         "All-loop radiative Lorentz invariance (VR-02) without exact W(F_4) symmetry or boost-covariant clock protection",
         "Continuum 4D Yang-Mills mass gap (FP-03) in the a -> 0 scaling limit beyond discrete Kotecky-Preiss and Balaban coercivity",
+        "Non-perturbative finite-spacing chiral SU(5) Q != 0 Luscher measure integrability, chiral Monte Carlo sign problem, and infinite-volume Spin(7) mirror-wall mass gap (FP-04)",
         "Unfixed unimodular integration constant Lambda_int (FP-12) after radiative vacuum-energy cancellation",
         "Dynamical dark energy DESI w_0-w_a deviation from LambdaCDM (FP-12/FP-13)",
         "Key 6 flat D_4 stand-in vs curved 4D {3,4,3,4} honeycomb continuum bridge beyond one dock over one beat",
@@ -191,5 +197,5 @@
       "weinberg_pde_max_err": 1.0064431628531207e-16
     }
   },
-  "payload_sha256": "13906becbdd23d52658795b07e96c83909360c4725cf4222a9b602817f04ee18"
+  "payload_sha256": "3b4dad236c68227f95e8f4bf7ad2d5bb25851ae9e6125972a1efddb1db2a0129"
 }

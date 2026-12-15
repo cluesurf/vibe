@@ -10,20 +10,28 @@
 //!      (`|S_0|=1, |S_1|=24, |S_2|=456, |B_2|=481`) vs flat `D_4` (`|B_2|=169`, ratio `481/169 > 2.84`).
 //!   2. Live curved `{3,4,3,4}` hyperbolic-corner quantum-link QCA:
 //!      2-triangle `U(1)` spin-1 curved hinge (`243`-dim exact dense unitary), plus
-//!      1-triangle (`125`-dim dense) and 2-triangle (`3125`-dim exact) `i`-phased `SO(5)` `SU(2)`
-//!      curved hinge verifying `[U_curved, G_v^a] = 0` (`< 1e-13`), non-gauge-invariant control
-//!      (`> 0.5`), and live inter-plaquette holonomy / glueball oscillation across the shared hinge.
+//!      1-triangle (`125`-dim exact operator Frobenius norm for `U_plaq_tri`, `U_elec_tri`, and
+//!      `U_single_tri`, with `||P_real||_F > 1.0`) and 2-triangle (`3125`-dim exact) `i`-phased
+//!      `SO(5)` `SU(2)` curved hinge verifying genuine `||U^dag U psi - psi|| / ||psi|| < 1e-13`,
+//!      `||(U G_v^a - G_v^a U) psi|| / ||psi|| < 1e-13`, and `||[P_1, P_2] psi|| / ||psi|| > 0.5`
+//!      across a 32-state deterministic multi-sector spanning ensemble covering every link state `0..4`
+//!      on every link `0..4`, non-gauge-invariant control (`> 0.5`), and live inter-plaquette holonomy
+//!      transfer across the shared hinge.
 //!   3. Live curved `{3,4,3,4}` geodesic flux-tube Bell vs bare `18^{-L}` exponential dispersal:
-//!      bare Steinberg shell & radial quantum-walk collapse (`L = 1..6`, `S_GM < 2`) vs self-confined
-//!      `z_perp = 22` single-dock and multi-dock curved-geodesic flux-tube retention clearing Eberhard
-//!      (`eta > 2/3`) and Garg-Mermin CHSH (`S_GM > 2.20 -> 2.696`) below string breaking `L < 2m / sigma`.
+//!      exact bipartite Steinberg inter-shell edge counts `E(d, d+1)` (`E(1,2) = 552`, `deg_in(2) = 23/19`),
+//!      exact symmetric radial adjacency `H_rad` with spectral radius `rho(H_rad) < 1` (Kesten gap),
+//!      shell-averaged quantum-walk decay (`L = 1..6`, `S_GM < 2`), vs 1-excitation effective 1D
+//!      geodesic-chain + depth-1 bright-doorway (`z_perp = 22`) proxy AND depth-3 hyperbolic branching
+//!      transverse tree (`22 -> 18 -> 18`, `4L`-dim) clearing Eberhard (`eta > 2/3`) and Garg-Mermin
+//!      CHSH (`S_GM > 2.20 -> 2.696`) below string breaking `L < 2m / sigma`.
 //!   4. Live `dC_24` Bose-Mesner spectrum, discrete exterior calculus `d_1 d_0 = 0`, `L_0`/`L_1`
 //!      Hodge Laplacians (`beta_0 = 1, beta_1 = 0`), exact rational Green's inverse `(L_0 + I) G(1) = I`,
 //!      Busemann-Poisson cocycle & continuum `H^4` harmonic horosphere flux conservation (`|phi_3 - 1| < 1e-13`),
-//!      Gauss-Codazzi CMC stability (`q_J = 0`), and 18-point `D_3` quartic `O(3)` isotropy.
+//!      Gauss-Codazzi CMC trichotomy (horosphere `q_J = 0`, equidistant `R^(3) < 0, q_J < 0`, geodesic
+//!      sphere `l = 1` zero mode vs `l = 2` positive eigenvalue), and 18-point `D_3` quartic `O(3)` isotropy.
 //!   5. Live `{3,4,3,4}` `Gamma_24` clique census, Poincare cubic growth rate `lambda_vol`, `T_no4` SAW
-//!      bound `mu_no4 < 22.98552 < 23`, `[4,2,3]_3` tetracode distance `3`/`9`, `S_4` vs `Heisenberg3(3)`
-//!      metabelian 2-systole dichotomy, and `{3,4,3,4}` Ising / 3-state Potts critical brackets.
+//!      bound `mu_no4 < 22.98552 < 23`, exhaustive 80-codeword `[4,2,3]_3` tensor-product distance `9`,
+//!      `S_4` vs `Heisenberg3(3)` metabelian 2-systole dichotomy, and `{3,4,3,4}` Ising / 3-state Potts brackets.
 
 use base::d4::d4_roots_24;
 use base::json::to_pretty_json_deterministic;
@@ -97,12 +105,17 @@ pub struct CurvedPatchGaugeQcaAudit {
     pub u1_holonomy_oscillation_amp: f64,
     pub su2_single_tri_dim: usize,
     pub su2_p_tri_hermiticity_err: f64,
+    pub su2_p_tri_real_frob_norm: f64,
     pub su2_p_tri_real_skew_err: f64,
     pub su2_single_tri_unitarity_err: f64,
+    pub su2_single_tri_plaq_gauss_err: f64,
+    pub su2_single_tri_elec_gauss_err: f64,
     pub su2_single_tri_max_gauss_comm_err: f64,
     pub su2_two_tri_patch_dim: usize,
+    pub su2_two_tri_states_tested: usize,
     pub su2_two_tri_unitarity_err: f64,
     pub su2_two_tri_max_gauss_comm_err: f64,
+    pub su2_two_tri_plaq_comm_norm: f64,
     pub su2_two_tri_bad_control_gauss_err: f64,
     pub su2_two_tri_holonomy_oscillation_amp: f64,
     pub su2_two_tri_inter_plaq_transfer_max: f64,
@@ -120,7 +133,7 @@ pub struct BareDispersalDepthRow {
     pub bare_18_pow_neg_l: f64,
     pub bare_d4_eta: f64,
     pub bare_3434_s_gm: f64,
-    pub qwalk_per_site_prob: f64,
+    pub qwalk_shell_avg_prob: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -145,10 +158,24 @@ pub struct MultiDockGeodesicRow {
 }
 
 #[derive(Debug, Clone, Serialize)]
+pub struct HyperbolicTreeGeodesicRow {
+    pub length: usize,
+    pub min_tube_retention_g0: f64,
+    pub min_tube_retention_g50: f64,
+    pub min_tube_retention_g120: f64,
+    pub s_gm_g50: f64,
+    pub s_gm_g120: f64,
+}
+
+#[derive(Debug, Clone, Serialize)]
 pub struct CurvedGeodesicBellVsBareAudit {
+    pub e_1_2_edge_count: u64,
+    pub bipartite_24reg_errors: usize,
+    pub radial_hamiltonian_spectral_radius: f64,
     pub bare_dispersal_rows: Vec<BareDispersalDepthRow>,
     pub flux_tube_zperp22_rows: Vec<FluxTubeCouplingRow>,
     pub multi_dock_geodesic_rows: Vec<MultiDockGeodesicRow>,
+    pub hyperbolic_tree_geodesic_rows: Vec<HyperbolicTreeGeodesicRow>,
     pub string_breaking_critical_ratio_l3: f64,
     pub unbroken_tube_ground_idx_above: usize,
     pub broken_meson_ground_idx_below: usize,
@@ -177,6 +204,10 @@ pub struct HorosphereBusemannAndHodgeAudit {
     pub harish_chandra_reflection_max_err: f64,
     pub gauss_codazzi_horosphere_r3: f64,
     pub cmc_jacobi_potential_horosphere: f64,
+    pub equidistant_r3: f64,
+    pub equidistant_jacobi_q: f64,
+    pub geodesic_sphere_jacobi_l1: f64,
+    pub geodesic_sphere_jacobi_l2: f64,
     pub d3_18pt_quartic_anisotropy_err: f64,
     pub boundary_directions_tested: usize,
     pub passed: bool,
@@ -191,6 +222,8 @@ pub struct Hyperbolic2SystoleAndPottsAudit {
     pub poincare_lambda_vol: f64,
     pub transfer_no4_perron_mu: f64,
     pub tetracode_min_distance: usize,
+    pub tetracode_product_codewords_checked: usize,
+    pub tetracode_product_parity_errors: usize,
     pub tetracode_product_distance: usize,
     pub heisenberg3_mod3_double_comm_trivial_all: bool,
     pub s4_double_comm_nontrivial: bool,
@@ -967,18 +1000,24 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
         + kron3_c(&id5, &id5, &ops.e2_mat);
 
     let su2_p_tri_hermiticity_err = frob_norm_c(&(&p_tri - p_tri.adjoint()));
+    let su2_p_tri_real_frob_norm = frob_norm_c(&p_tri_real);
     let su2_p_tri_real_skew_err = frob_norm_c(&(&p_tri_real + p_tri_real.adjoint()));
 
     let kappa_su2 = 0.35f64;
     let g2_su2 = 1.6f64;
     let dt_su2 = 0.40f64;
     let u_plaq_tri = exp_neg_i_hermitian(&p_tri, kappa_su2 * dt_su2);
+    let u_plaq_tri_dag = u_plaq_tri.adjoint();
     let u_elec_tri = exp_neg_i_hermitian(&h_elec_tri, 0.5 * g2_su2 * dt_su2);
     let u_single_tri = &u_plaq_tri * &u_elec_tri;
     let id125 = DMatrix::<Complex64>::identity(125, 125);
     let su2_single_tri_unitarity_err =
         frob_norm_c(&(u_single_tri.adjoint() * &u_single_tri - &id125));
 
+    // Exact 125 x 125 operator Frobenius-norm Gauss-law check for U_plaq_tri, U_elec_tri, and U_single_tri
+    // (applies symmetrically to both individual triangle factors U_{Delta1} and U_{Delta2}).
+    let mut su2_single_tri_plaq_gauss_err = 0.0f64;
+    let mut su2_single_tri_elec_gauss_err = 0.0f64;
     let mut su2_single_tri_max_gauss_comm_err = 0.0f64;
     for v in 0..3 {
         for a in 0..3 {
@@ -987,6 +1026,10 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
                 1 => kron3_c(&id5, &ops.l_ops[a], &id5) + kron3_c(&ops.r_ops[a], &id5, &id5),
                 _ => kron3_c(&id5, &id5, &ops.l_ops[a]) + kron3_c(&id5, &ops.r_ops[a], &id5),
             };
+            su2_single_tri_plaq_gauss_err =
+                su2_single_tri_plaq_gauss_err.max(frob_norm_c(&mat_comm_c(&u_plaq_tri, &g_va)));
+            su2_single_tri_elec_gauss_err =
+                su2_single_tri_elec_gauss_err.max(frob_norm_c(&mat_comm_c(&u_elec_tri, &g_va)));
             su2_single_tri_max_gauss_comm_err =
                 su2_single_tri_max_gauss_comm_err.max(frob_norm_c(&mat_comm_c(&u_single_tri, &g_va)));
         }
@@ -995,6 +1038,7 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
     // 2-triangle curved hinge (dim = 5^5 = 3125), exact diagonal U_E + exact 3-link U_{Delta1}, U_{Delta2}
     let dim5 = 3125usize;
     let mut u_e_diag = Vec::with_capacity(dim5);
+    let mut u_e_diag_conj = Vec::with_capacity(dim5);
     for s0 in 0..5 {
         for s1 in 0..5 {
             for s2 in 0..5 {
@@ -1006,7 +1050,9 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
                             + ops.e2_diag[s3]
                             + ops.e2_diag[s4];
                         let phase = -0.5 * g2_su2 * dt_su2 * e_tot;
-                        u_e_diag.push(Complex64::new(phase.cos(), phase.sin()));
+                        let z = Complex64::new(phase.cos(), phase.sin());
+                        u_e_diag.push(z);
+                        u_e_diag_conj.push(z.conj());
                     }
                 }
             }
@@ -1021,9 +1067,22 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
         let s_1 = apply_3link_op(&u_plaq_tri, 5, [0, 1, 2], &s_e);
         apply_3link_op(&u_plaq_tri, 5, [3, 4, 2], &s_1)
     };
+    let apply_u_curved_su2_dag = |state: &[Complex64]| -> Vec<Complex64> {
+        let s_2 = apply_3link_op(&u_plaq_tri_dag, 5, [3, 4, 2], state);
+        let s_1 = apply_3link_op(&u_plaq_tri_dag, 5, [0, 1, 2], &s_2);
+        let mut out = vec![Complex64::new(0.0, 0.0); dim5];
+        for k in 0..dim5 {
+            out[k] = u_e_diag_conj[k] * s_1[k];
+        }
+        out
+    };
 
-    // Deterministic test states covering vacuum, excited singlet, and non-singlet sectors
-    let mut test_states: Vec<Vec<Complex64>> = Vec::new();
+    // Deterministic 32-state multi-sector spanning ensemble covering:
+    //   - vacuum |0,0,0,0,0> and excited singlet P_1 |0> (2 states),
+    //   - all 20 single-link excited basis states (link l in 0..5, state s in 1..=4, covering every
+    //     link state 0..4 on every link 0..4),
+    //   - 10 multi-link non-singlet basis & superposition states across all 5 links and 4 vertices.
+    let mut test_states: Vec<Vec<Complex64>> = Vec::with_capacity(32);
     let mut vac = vec![Complex64::new(0.0, 0.0); dim5];
     vac[0] = Complex64::new(1.0, 0.0);
     test_states.push(vac.clone());
@@ -1032,19 +1091,66 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
     let p1_unit: Vec<Complex64> = p1_vac.iter().map(|z| *z / p1_norm).collect();
     test_states.push(p1_unit.clone());
 
-    let mut non_singlet = vec![Complex64::new(0.0, 0.0); dim5];
-    for &idx in &[1usize, 7, 31, 129, 626, 1555, 2401] {
-        non_singlet[idx] = Complex64::new(1.0 / (7.0f64).sqrt(), 0.0);
+    let strides5 = [625usize, 125, 25, 5, 1];
+    for &stride in &strides5 {
+        for s in 1..5usize {
+            let mut basis = vec![Complex64::new(0.0, 0.0); dim5];
+            basis[s * stride] = Complex64::new(1.0, 0.0);
+            test_states.push(basis);
+        }
     }
-    test_states.push(non_singlet);
+    let encode5 = |s: [usize; 5]| -> usize {
+        s[0] * 625 + s[1] * 125 + s[2] * 25 + s[3] * 5 + s[4]
+    };
+    let multi_basis_tuples: [[usize; 5]; 5] = [
+        [1, 2, 3, 4, 1],
+        [2, 3, 4, 1, 2],
+        [3, 4, 1, 2, 3],
+        [4, 1, 2, 3, 4],
+        [1, 0, 4, 0, 2],
+    ];
+    for tup in multi_basis_tuples {
+        let mut st = vec![Complex64::new(0.0, 0.0); dim5];
+        st[encode5(tup)] = Complex64::new(1.0, 0.0);
+        test_states.push(st);
+    }
+    let multi_superpositions: [&[([usize; 5], f64, f64)]; 5] = [
+        &[([0, 0, 1, 0, 0], 1.0, 0.0), ([1, 1, 2, 0, 0], 0.0, 1.0), ([0, 2, 3, 3, 4], -1.0, 0.5)],
+        &[([1, 2, 0, 3, 4], 1.0, 0.0), ([4, 3, 2, 1, 0], 0.5, -0.5)],
+        &[([2, 0, 2, 0, 2], 0.0, 1.0), ([0, 3, 4, 1, 0], 1.0, 0.25)],
+        &[([3, 1, 4, 2, 0], 1.0, -0.5), ([0, 4, 1, 3, 2], 0.5, 1.0)],
+        &[([1, 3, 2, 4, 1], 1.0, 0.0), ([2, 4, 3, 1, 4], -0.5, 0.5), ([4, 2, 1, 3, 0], 0.25, -1.0)],
+    ];
+    for terms in multi_superpositions {
+        let mut st = vec![Complex64::new(0.0, 0.0); dim5];
+        for &(tup, re, im) in terms {
+            st[encode5(tup)] = Complex64::new(re, im);
+        }
+        let nrm = vec_norm_c(&st);
+        for z in &mut st {
+            *z /= nrm;
+        }
+        test_states.push(st);
+    }
+    let su2_two_tri_states_tested = test_states.len();
 
     let mut su2_two_tri_unitarity_err = 0.0f64;
     let mut su2_two_tri_max_gauss_comm_err = 0.0f64;
+    let mut su2_two_tri_plaq_comm_norm = 0.0f64;
     for st in &test_states {
         let n_in = vec_norm_c(st);
         let u_st = apply_u_curved_su2(st);
-        let n_out = vec_norm_c(&u_st);
-        su2_two_tri_unitarity_err = su2_two_tri_unitarity_err.max((n_out - n_in).abs());
+        let udag_u_st = apply_u_curved_su2_dag(&u_st);
+        let unit_err = vec_sub_norm_c(&udag_u_st, st) / n_in;
+        su2_two_tri_unitarity_err = su2_two_tri_unitarity_err.max(unit_err);
+
+        let p2_st = apply_3link_op(&p_tri, 5, [3, 4, 2], st);
+        let p1_p2_st = apply_3link_op(&p_tri, 5, [0, 1, 2], &p2_st);
+        let p1_st = apply_3link_op(&p_tri, 5, [0, 1, 2], st);
+        let p2_p1_st = apply_3link_op(&p_tri, 5, [3, 4, 2], &p1_st);
+        su2_two_tri_plaq_comm_norm =
+            su2_two_tri_plaq_comm_norm.max(vec_sub_norm_c(&p1_p2_st, &p2_p1_st) / n_in);
+
         for v in 0..4 {
             for a in 0..3 {
                 let g_st = apply_so5_gauss(&ops, v, a, st);
@@ -1108,11 +1214,16 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
         && u1_plaquette_comm_norm > 1.0
         && u1_holonomy_oscillation_amp > 0.1
         && su2_p_tri_hermiticity_err < 1e-13
+        && su2_p_tri_real_frob_norm > 1.0
         && su2_p_tri_real_skew_err < 1e-13
         && su2_single_tri_unitarity_err < 1e-12
+        && su2_single_tri_plaq_gauss_err < 1e-13
+        && su2_single_tri_elec_gauss_err < 1e-13
         && su2_single_tri_max_gauss_comm_err < 1e-13
+        && su2_two_tri_states_tested == 32
         && su2_two_tri_unitarity_err < 1e-13
         && su2_two_tri_max_gauss_comm_err < 1e-13
+        && su2_two_tri_plaq_comm_norm > 0.5
         && su2_two_tri_bad_control_gauss_err > 0.5
         && su2_two_tri_holonomy_oscillation_amp > 0.05
         && su2_two_tri_inter_plaq_transfer_max > 1e-3;
@@ -1126,12 +1237,17 @@ pub fn run_curved_patch_gauge_qca_audit(smoke: bool) -> CurvedPatchGaugeQcaAudit
         u1_holonomy_oscillation_amp,
         su2_single_tri_dim: 125,
         su2_p_tri_hermiticity_err,
+        su2_p_tri_real_frob_norm,
         su2_p_tri_real_skew_err,
         su2_single_tri_unitarity_err,
+        su2_single_tri_plaq_gauss_err,
+        su2_single_tri_elec_gauss_err,
         su2_single_tri_max_gauss_comm_err,
         su2_two_tri_patch_dim: dim5,
+        su2_two_tri_states_tested,
         su2_two_tri_unitarity_err,
         su2_two_tri_max_gauss_comm_err,
+        su2_two_tri_plaq_comm_norm,
         su2_two_tri_bad_control_gauss_err,
         su2_two_tri_holonomy_oscillation_amp,
         su2_two_tri_inter_plaq_transfer_max,
@@ -1164,8 +1280,11 @@ fn steinberg_shells_upto(max_d: usize) -> Vec<u64> {
     shells
 }
 
-/// Exact multi-dock curved-geodesic flux-tube chain of `length` docks embedded in `{3,4,3,4}`
-/// with `z_perp = 22` transverse hyperbolic branches per dock (collective bright doorway basis).
+/// 1-excitation effective 1D geodesic-chain + depth-1 bright-doorway (`z_perp = 22`)
+/// transverse-confinement proxy of `length` docks (bounds transverse leakage out of the tube
+/// subspace at 1-hop resolution while assuming ideal longitudinal delivery; multi-hop curved
+/// `{3,4,3,4}` transverse escape and full curved 4D many-body gauge-QCA Bell transport remain
+/// open at Tier C).
 fn min_geodesic_chain_retention(length: usize, g2_over_j: f64, steps: usize) -> f64 {
     let dim = 2 * length;
     let mut h = DMatrix::<f64>::zeros(dim, dim);
@@ -1177,7 +1296,7 @@ fn min_geodesic_chain_retention(length: usize, g2_over_j: f64, steps: usize) -> 
             h[(x, x + 1)] = 1.0;
             h[(x + 1, x)] = 1.0;
         }
-        // Transverse coupling to bright doorway of z_perp = 22 hyperbolic branches
+        // Transverse coupling to depth-1 bright doorway of z_perp = 22 branches
         let door = length + x;
         h[(x, door)] = sqrt_z;
         h[(door, x)] = sqrt_z;
@@ -1202,22 +1321,93 @@ fn min_geodesic_chain_retention(length: usize, g2_over_j: f64, steps: usize) -> 
     min_ret
 }
 
+/// 1-excitation depth-3 hyperbolic branching transverse tree proxy (`4L`-dim): each geodesic dock `x`
+/// couples to a depth-1 doorway (`z_perp = 22`, energy `g^2/2`) which branches outward at depth-2
+/// (`18`, energy `g^2`) and depth-3 (`18`, energy `3 g^2 / 2`), testing multi-hop hyperbolic
+/// transverse escape (`g^2/J = 0` vs confining `g^2/J = 50, 120`).
+fn min_hyperbolic_tree_geodesic_retention(length: usize, g2_over_j: f64, steps: usize) -> f64 {
+    let dim = 4 * length;
+    let mut h = DMatrix::<f64>::zeros(dim, dim);
+    let sqrt_22 = 22.0f64.sqrt();
+    let sqrt_18 = 18.0f64.sqrt();
+    for x in 0..length {
+        if x + 1 < length {
+            h[(x, x + 1)] = 1.0;
+            h[(x + 1, x)] = 1.0;
+        }
+        let d1 = length + x;
+        let d2 = 2 * length + x;
+        let d3 = 3 * length + x;
+        h[(x, d1)] = sqrt_22;
+        h[(d1, x)] = sqrt_22;
+        h[(d1, d1)] = 0.5 * g2_over_j;
+        h[(d1, d2)] = sqrt_18;
+        h[(d2, d1)] = sqrt_18;
+        h[(d2, d2)] = g2_over_j;
+        h[(d2, d3)] = sqrt_18;
+        h[(d3, d2)] = sqrt_18;
+        h[(d3, d3)] = 1.5 * g2_over_j;
+    }
+    let eig = SymmetricEigen::new(h);
+    let mut min_ret = 1.0f64;
+    for step in 1..=steps {
+        let t = (step as f64) * 0.03;
+        let mut tube_prob = 0.0f64;
+        for x in 0..length {
+            let mut amp = Complex64::new(0.0, 0.0);
+            for k in 0..dim {
+                let phase = -eig.eigenvalues[k] * t;
+                let e_it = Complex64::new(phase.cos(), phase.sin());
+                amp += e_it * (eig.eigenvectors[(x, k)] * eig.eigenvectors[(0, k)]);
+            }
+            tube_prob += amp.norm_sqr();
+        }
+        min_ret = min_ret.min(tube_prob);
+    }
+    min_ret
+}
+
 pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBellVsBareAudit {
     let steinberg = steinberg_shells_upto(8);
     let d4_shells = flat_d4_bfs_shells(6);
 
-    // Build exact radial symmetric adjacency on Steinberg shells 0..=8 (weighted by exact shell growth)
+    // Compute exact inter-shell edge counts E(d, d+1) from bipartite 24-regular Steinberg recurrence:
+    // E(0, 1) = 24, E(d, d+1) = 24 * |S_d| - E(d-1, d), so E(1, 2) = 552 and deg_in(2) = 552/456 = 23/19.
     let rdim = 9usize;
+    let mut inter_shell_edges = vec![0u64; rdim - 1];
+    inter_shell_edges[0] = 24;
+    let mut bipartite_24reg_errors = 0usize;
+    if inter_shell_edges[0] != 24 * steinberg[0] {
+        bipartite_24reg_errors += 1;
+    }
+    for d in 1..(rdim - 1) {
+        let total_deg = 24 * steinberg[d];
+        if total_deg <= inter_shell_edges[d - 1] {
+            bipartite_24reg_errors += 1;
+        } else {
+            inter_shell_edges[d] = total_deg - inter_shell_edges[d - 1];
+            if inter_shell_edges[d - 1] + inter_shell_edges[d] != total_deg || inter_shell_edges[d] == 0 {
+                bipartite_24reg_errors += 1;
+            }
+        }
+    }
+    let e_1_2_edge_count = inter_shell_edges[1];
+
+    // Exact symmetric radial projection of A/24 onto radial shell basis |d>:
+    // <d+1 | A/24 | d> = E(d, d+1) / (24 * sqrt(|S_d| * |S_{d+1}|)) = sqrt(deg_out * deg_in) / 24.
     let mut h_rad = DMatrix::<f64>::zeros(rdim, rdim);
     for d in 0..(rdim - 1) {
-        let ratio = (steinberg[d + 1] as f64) / (steinberg[d] as f64);
-        // Symmetric radial hopping amplitude sqrt(deg_out * deg_in) / 24 on radial shell basis
-        // Outward branching from d to d+1 is ratio; inward is 1 on tree-like bulk:
-        let hop = ratio.sqrt() / 24.0;
+        let hop = (inter_shell_edges[d] as f64)
+            / (24.0 * ((steinberg[d] as f64) * (steinberg[d + 1] as f64)).sqrt());
         h_rad[(d, d + 1)] = hop;
         h_rad[(d + 1, d)] = hop;
     }
     let eig_rad = SymmetricEigen::new(h_rad);
+    let radial_hamiltonian_spectral_radius = eig_rad
+        .eigenvalues
+        .iter()
+        .map(|x| x.abs())
+        .fold(0.0f64, f64::max);
 
     let mut bare_dispersal_rows = Vec::new();
     for l in 1..=6 {
@@ -1228,7 +1418,7 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
         let bare_d4 = 1.0 / (d4_shells[l] as f64);
         let bare_s_gm = garg_mermin_s(bare_eta);
 
-        // Max per-site quantum-walk arrival probability at shell L over t in [0, 30]
+        // Max radial shell-averaged quantum-walk arrival probability at shell L over t in [0, 30]
         let mut max_shell_prob = 0.0f64;
         for step in 1..=120 {
             let t = (step as f64) * 0.25;
@@ -1240,7 +1430,7 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
             }
             max_shell_prob = max_shell_prob.max(amp.norm_sqr());
         }
-        let qwalk_per_site_prob = max_shell_prob / (s_l as f64);
+        let qwalk_shell_avg_prob = max_shell_prob / (s_l as f64);
 
         bare_dispersal_rows.push(BareDispersalDepthRow {
             depth: l,
@@ -1251,7 +1441,7 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
             bare_18_pow_neg_l: bare_18,
             bare_d4_eta: bare_d4,
             bare_3434_s_gm: bare_s_gm,
-            qwalk_per_site_prob,
+            qwalk_shell_avg_prob,
         });
     }
 
@@ -1287,9 +1477,10 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
         });
     }
 
-    // Multi-dock curved geodesic flux-tube chain (L = 1..5) with z_perp = 22 branches per dock
+    // Multi-dock 1-excitation effective 1D geodesic-chain + depth-1 bright doorway (L = 1..5)
     let chain_steps = if smoke { 150 } else { 500 };
     let mut multi_dock_geodesic_rows = Vec::new();
+    let mut hyperbolic_tree_geodesic_rows = Vec::new();
     for length in 1..=5 {
         let r0 = min_geodesic_chain_retention(length, 0.0, chain_steps);
         let r50 = min_geodesic_chain_retention(length, 50.0, chain_steps);
@@ -1301,6 +1492,18 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
             min_tube_retention_g120: r120,
             s_gm_g50: garg_mermin_s(r50),
             s_gm_g120: garg_mermin_s(r120),
+        });
+
+        let t0 = min_hyperbolic_tree_geodesic_retention(length, 0.0, chain_steps);
+        let t50 = min_hyperbolic_tree_geodesic_retention(length, 50.0, chain_steps);
+        let t120 = min_hyperbolic_tree_geodesic_retention(length, 120.0, chain_steps);
+        hyperbolic_tree_geodesic_rows.push(HyperbolicTreeGeodesicRow {
+            length,
+            min_tube_retention_g0: t0,
+            min_tube_retention_g50: t50,
+            min_tube_retention_g120: t120,
+            s_gm_g50: garg_mermin_s(t50),
+            s_gm_g120: garg_mermin_s(t120),
         });
     }
 
@@ -1324,12 +1527,16 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
     let broken_meson_ground_idx_below = eval_sb_ground(2.0, 1.0); // 2m/g^2 = 1.0 < 1.5
     let string_breaking_critical_ratio_l3 = 1.5;
 
+    let radial_ok = e_1_2_edge_count == 552
+        && bipartite_24reg_errors == 0
+        && radial_hamiltonian_spectral_radius > 0.399
+        && radial_hamiltonian_spectral_radius < 1.0;
     let bare_ok = bare_dispersal_rows.iter().all(|r| {
         r.curved_3434_shell >= r.floor_18_pow_l
             && r.bare_3434_eta <= r.bare_18_pow_neg_l + 1e-15
             && r.bare_3434_eta < 2.0 / 3.0
             && r.bare_3434_s_gm < 2.0
-            && r.qwalk_per_site_prob <= r.bare_3434_eta + 1e-15
+            && r.qwalk_shell_avg_prob <= r.bare_3434_eta + 1e-15
     });
     let flux_ok = !flux_tube_zperp22_rows[0].beats_eberhard
         && !flux_tube_zperp22_rows[1].beats_eberhard
@@ -1344,16 +1551,27 @@ pub fn run_curved_geodesic_bell_vs_bare_audit(smoke: bool) -> CurvedGeodesicBell
             && r.s_gm_g50 > 2.10
             && r.s_gm_g120 > 2.60
     });
+    let tree_ok = hyperbolic_tree_geodesic_rows.iter().all(|r| {
+        r.min_tube_retention_g0 < 0.05
+            && r.min_tube_retention_g50 > 0.85
+            && r.min_tube_retention_g120 > 0.96
+            && r.s_gm_g50 > 2.10
+            && r.s_gm_g120 > 2.60
+    });
     let sb_ok = unbroken_tube_ground_idx_above == 0 && broken_meson_ground_idx_below == 4;
 
     CurvedGeodesicBellVsBareAudit {
+        e_1_2_edge_count,
+        bipartite_24reg_errors,
+        radial_hamiltonian_spectral_radius,
         bare_dispersal_rows,
         flux_tube_zperp22_rows,
         multi_dock_geodesic_rows,
+        hyperbolic_tree_geodesic_rows,
         string_breaking_critical_ratio_l3,
         unbroken_tube_ground_idx_above,
         broken_meson_ground_idx_below,
-        passed: bare_ok && flux_ok && chain_ok && sb_ok,
+        passed: radial_ok && bare_ok && flux_ok && chain_ok && tree_ok && sb_ok,
     }
 }
 
@@ -1557,15 +1775,25 @@ pub fn run_horosphere_busemann_and_hodge_audit(smoke: bool) -> HorosphereBuseman
             harish_chandra_reflection_max_err.max((p_s - p_dual).abs());
     }
 
-    // Horosphere Gauss-Codazzi curvature & CMC Jacobi potential at kappa = 0, L = 1
-    let d_dim = 3.0f64;
-    let l_ads = 1.0f64;
-    let kappa = 0.0f64;
-    let gauss_codazzi_horosphere_r3 = -(d_dim * (d_dim - 1.0)) / (l_ads * l_ads)
-        + (d_dim * (1.0 / l_ads + kappa)).powi(2)
-        - d_dim * (1.0 / l_ads + kappa).powi(2);
-    let cmc_jacobi_potential_horosphere =
-        d_dim * (1.0 / l_ads + kappa).powi(2) - d_dim / (l_ads * l_ads);
+    // Horosphere Gauss-Codazzi curvature & CMC Jacobi trichotomy (d = 3)
+    let eval_umbilical_r3 = |d: f64, l_val: f64, k_val: f64| -> f64 {
+        -(d * (d - 1.0)) / (l_val * l_val)
+            + (d * (1.0 / l_val + k_val)).powi(2)
+            - d * (1.0 / l_val + k_val).powi(2)
+    };
+    let eval_jacobi_q = |d: f64, l_val: f64, k_val: f64| -> f64 {
+        d * (1.0 / l_val + k_val).powi(2) - d / (l_val * l_val)
+    };
+    let eval_sphere_jacobi_eig = |d: f64, l_val: f64, k_val: f64, ell: f64| -> f64 {
+        let k_sec = (1.0 / l_val + k_val).powi(2) - 1.0 / (l_val * l_val);
+        ell * (ell + d - 1.0) * k_sec - eval_jacobi_q(d, l_val, k_val)
+    };
+    let gauss_codazzi_horosphere_r3 = eval_umbilical_r3(3.0, 1.0, 0.0);
+    let cmc_jacobi_potential_horosphere = eval_jacobi_q(3.0, 1.0, 0.0);
+    let equidistant_r3 = eval_umbilical_r3(3.0, 2.0, -0.5);
+    let equidistant_jacobi_q = eval_jacobi_q(3.0, 2.0, -0.5);
+    let geodesic_sphere_jacobi_l1 = eval_sphere_jacobi_eig(3.0, 2.0, 0.5, 1.0);
+    let geodesic_sphere_jacobi_l2 = eval_sphere_jacobi_eig(3.0, 2.0, 0.5, 2.0);
 
     // 18-point (8, 1) D_3 / FCC horosphere-slice quartic O(3) isotropy check
     let d3_nn: [[f64; 3]; 12] = [
@@ -1626,6 +1854,10 @@ pub fn run_horosphere_busemann_and_hodge_audit(smoke: bool) -> HorosphereBuseman
         && harish_chandra_reflection_max_err < 1e-13
         && gauss_codazzi_horosphere_r3.abs() < 1e-15
         && cmc_jacobi_potential_horosphere.abs() < 1e-15
+        && equidistant_r3 < -1.0
+        && equidistant_jacobi_q < -0.5
+        && geodesic_sphere_jacobi_l1.abs() < 1e-15
+        && geodesic_sphere_jacobi_l2 > 3.0
         && d3_18pt_quartic_anisotropy_err < 1e-13;
 
     HorosphereBusemannAndHodgeAudit {
@@ -1649,6 +1881,10 @@ pub fn run_horosphere_busemann_and_hodge_audit(smoke: bool) -> HorosphereBuseman
         harish_chandra_reflection_max_err,
         gauss_codazzi_horosphere_r3,
         cmc_jacobi_potential_horosphere,
+        equidistant_r3,
+        equidistant_jacobi_q,
+        geodesic_sphere_jacobi_l1,
+        geodesic_sphere_jacobi_l2,
         d3_18pt_quartic_anisotropy_err,
         boundary_directions_tested: dirs.len(),
         passed,
@@ -1764,7 +2000,7 @@ pub fn run_hyperbolic_2systole_and_potts_audit() -> Hyperbolic2SystoleAndPottsAu
     }
     let transfer_no4_perron_mu = mu;
 
-    // Exact [4, 2, 3]_3 ternary tetracode minimum distance over ZMod 3
+    // Exact [4, 2, 3]_3 ternary tetracode minimum distance & exhaustive 80-codeword 4x4 product code
     let h_tetra = [[1u8, 1, 1, 0], [1, 2, 0, 1]];
     let mut tetracode_min_distance = usize::MAX;
     for mask in 1..81u32 {
@@ -1781,7 +2017,54 @@ pub fn run_hyperbolic_2systole_and_potts_audit() -> Hyperbolic2SystoleAndPottsAu
             tetracode_min_distance = tetracode_min_distance.min(wt);
         }
     }
-    let tetracode_product_distance = tetracode_min_distance * tetracode_min_distance;
+    // Exhaustive enumeration of all 3^4 - 1 = 80 nonzero 4x4 matrices M in ker(H) (x) ker(H)
+    // verifying H M = 0 and M H^T = 0 (mod 3) directly and measuring exact minimum Hamming weight.
+    let tetra_basis: [[u8; 4]; 2] = [[1, 0, 2, 2], [0, 1, 2, 1]];
+    let mut tetracode_product_codewords_checked = 0usize;
+    let mut tetracode_product_parity_errors = 0usize;
+    let mut tetracode_product_distance = usize::MAX;
+    for mask in 1..81u32 {
+        let c = [
+            [(mask % 3) as u8, ((mask / 3) % 3) as u8],
+            [((mask / 9) % 3) as u8, ((mask / 27) % 3) as u8],
+        ];
+        let mut m = [[0u8; 4]; 4];
+        let mut wt = 0usize;
+        for i in 0..4 {
+            for j in 0..4 {
+                let mut val = 0u8;
+                for a in 0..2 {
+                    for b in 0..2 {
+                        val = (val + c[a][b] * tetra_basis[a][i] * tetra_basis[b][j]) % 3;
+                    }
+                }
+                m[i][j] = val;
+                if val != 0 {
+                    wt += 1;
+                }
+            }
+        }
+        tetracode_product_codewords_checked += 1;
+        // Verify H M = 0 and M H^T = 0 over ZMod 3
+        let mut parity_ok = true;
+        for h_row in &h_tetra {
+            for (col, m_row) in m.iter().enumerate() {
+                let mut hm = 0u8;
+                let mut mht = 0u8;
+                for k in 0..4 {
+                    hm = (hm + h_row[k] * m[k][col]) % 3;
+                    mht = (mht + m_row[k] * h_row[k]) % 3;
+                }
+                if hm != 0 || mht != 0 {
+                    parity_ok = false;
+                }
+            }
+        }
+        if !parity_ok {
+            tetracode_product_parity_errors += 1;
+        }
+        tetracode_product_distance = tetracode_product_distance.min(wt);
+    }
 
     // Exhaustive metabelian check on Heisenberg3(3) (27 elements; check commutator subgroup pairs!)
     let mut comm_elems: BTreeSet<[u8; 3]> = BTreeSet::new();
@@ -1836,6 +2119,8 @@ pub fn run_hyperbolic_2systole_and_potts_audit() -> Hyperbolic2SystoleAndPottsAu
         && transfer_no4_perron_mu < 22.98552
         && transfer_no4_perron_mu > 22.98
         && tetracode_min_distance == 3
+        && tetracode_product_codewords_checked == 80
+        && tetracode_product_parity_errors == 0
         && tetracode_product_distance == 9
         && heisenberg3_mod3_double_comm_trivial_all
         && s4_double_comm_nontrivial
@@ -1853,6 +2138,8 @@ pub fn run_hyperbolic_2systole_and_potts_audit() -> Hyperbolic2SystoleAndPottsAu
         poincare_lambda_vol,
         transfer_no4_perron_mu,
         tetracode_min_distance,
+        tetracode_product_codewords_checked,
+        tetracode_product_parity_errors,
         tetracode_product_distance,
         heisenberg3_mod3_double_comm_trivial_all,
         s4_double_comm_nontrivial,
@@ -1968,8 +2255,14 @@ mod tests {
         assert!(a.passed, "curved patch QCA failed: {:?}", a);
         assert!(a.u1_max_gauss_comm_err < 1e-13);
         assert!(a.u1_bad_control_gauss_err > 0.5);
+        assert!(a.su2_p_tri_real_frob_norm > 1.0);
+        assert!(a.su2_single_tri_plaq_gauss_err < 1e-13);
+        assert!(a.su2_single_tri_elec_gauss_err < 1e-13);
         assert!(a.su2_single_tri_max_gauss_comm_err < 1e-13);
+        assert_eq!(a.su2_two_tri_states_tested, 32);
+        assert!(a.su2_two_tri_unitarity_err < 1e-13);
         assert!(a.su2_two_tri_max_gauss_comm_err < 1e-13);
+        assert!(a.su2_two_tri_plaq_comm_norm > 0.5);
         assert!(a.su2_two_tri_bad_control_gauss_err > 0.5);
         assert!(a.su2_two_tri_inter_plaq_transfer_max > 1e-3);
     }
@@ -1978,7 +2271,11 @@ mod tests {
     fn test_curved_geodesic_flux_tube_bell_vs_bare_collapse() {
         let a = run_curved_geodesic_bell_vs_bare_audit(true);
         assert!(a.passed, "curved geodesic Bell audit failed: {:?}", a);
+        assert_eq!(a.e_1_2_edge_count, 552);
+        assert_eq!(a.bipartite_24reg_errors, 0);
+        assert!(a.radial_hamiltonian_spectral_radius < 1.0);
         assert_eq!(a.bare_dispersal_rows.len(), 6);
+        assert_eq!(a.hyperbolic_tree_geodesic_rows.len(), 5);
         assert!(a.flux_tube_zperp22_rows[2].beats_eberhard);
         assert!(a.flux_tube_zperp22_rows[3].garg_mermin_s > 2.20);
         assert!(a.flux_tube_zperp22_rows[5].garg_mermin_s > 2.69);
@@ -1992,6 +2289,10 @@ mod tests {
         assert_eq!(a.dec_betti_0, 1);
         assert_eq!(a.dec_betti_1, 0);
         assert!(a.horosphere_harmonic_flux_err < 1e-13);
+        assert!(a.equidistant_r3 < -1.0);
+        assert!(a.equidistant_jacobi_q < -0.5);
+        assert!(a.geodesic_sphere_jacobi_l1.abs() < 1e-15);
+        assert!(a.geodesic_sphere_jacobi_l2 > 3.0);
     }
 
     #[test]
@@ -2000,6 +2301,8 @@ mod tests {
         assert!(a.passed, "2-systole/Potts audit failed: {:?}", a);
         assert_eq!(a.gamma24_unordered_3cliques, 96);
         assert_eq!(a.gamma24_unordered_4cliques, 0);
+        assert_eq!(a.tetracode_product_codewords_checked, 80);
+        assert_eq!(a.tetracode_product_parity_errors, 0);
         assert_eq!(a.tetracode_product_distance, 9);
     }
 

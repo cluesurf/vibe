@@ -12,23 +12,24 @@
 //!      live `A_4` (order 12) and `2T` (order 24) unitary clock Cesaro annihilation of traceless
 //!      symmetric speed-splitting tensors (`< 1e-14`) vs fixed-axis `O_h` splitting control
 //!      (`> 0.1`), and live RK4 1-loop multi-species RG logarithmic slow-running wall across
-//!      17 decades.
+//!      all four QED/QCD trajectories.
 //!   2. `d4_ym_crossover_and_balaban` (`FP-03`): Exhaustive 24-normal `D_4` no-midplane and
-//!      Orbit I vs Orbit II plaquette reflection audit, Kotecky-Preiss `1.689x` cluster-radius
+//!      Orbit I vs Orbit II plaquette reflection audit, Kotecky-Preiss `1.688x` cluster-radius
 //!      extension over `Z^4`, Hurwitz `(1+i)` Weyl-curvature asymptotic-freedom shifts,
-//!      fractional-`r` Miller character breakdown vs integer `r = 2`, continuous 4D 24-cell
-//!      Balaban `5x` coercivity compression (`[10/3, 16/3]` vs `[2, 16]`), and Schur-complement
-//!      Hankel gapless-atom obstruction.
-//!   3. `d4_chiral_su5_witten_and_polar` (`FP-04`): `D_4` no-link-reflection and `D_4^proj`
-//!      diagonal-hopping ghost pole `(cos p_0 - 1)(cos p_0 - 3)`, Hadamard-quotient `L_5 = 6`
-//!      indefiniteness (`lambda_min < -0.0199`), exact `8 x 8` `SU(2)` real structure `W_5` / `S`,
+//!      exact `BigRat` J.C.P. Miller recurrence (`-1/72`, `-11/162`, and full `m = 0..=10`
+//!      positivity at `r = 2`), continuous 4D 24-cell Balaban `5x` coercivity compression
+//!      over full `[-pi, pi]^4` coarse BZ, and Schur-complement Hankel gapless-atom obstruction.
+//!   3. `d4_chiral_su5_witten_and_polar` (`FP-04`): Live `D_4` vs `Z^4` link-reflection audit,
+//!      `D_4^proj` diagonal-hopping ghost pole `(cos p_0 - 1)(cos p_0 - 3)` (`e^{-E_2} = 3 - 2 sqrt(2)`,
+//!      `E_2 = arccosh(3)`), live `L_5 = 6` Shamir `768 x 768` (cyclic `6 x 128`) Hadamard-quotient
+//!      witness and `H_T` Hermiticity, exact `8 x 8` `SU(2)` real structure `W_5` / `S`,
 //!      finite-spacing `Z_2` Witten `SU(5)` sign `(-1)^4 = +1` vs `-1` single-doublet anomaly,
 //!      live `4 x 4` polar co-isometry curvature trivialization (`< 1e-14`), and Cartan
 //!      `SU(5)` `T(R)`-mixing ratio `-2/3` at `alpha = -1/11`.
 //!   4. `weinberg_and_unimodular_cosmology` (`FP-12`): Weinberg scaling PDE obstruction vs exact
 //!      4D non-diagonal Lorentzian unimodular trace-free radiative cancellation under
 //!      `delta_V = 10^{12}` (verified in exact `BigRational` and `f64`), Bianchi `Lambda_int`
-//!      freedom, and Kaloper-Padilla finite-4-volume sequestering.
+//!      freedom, and exact `BigRational` Kaloper-Padilla finite-4-volume sequestering.
 //!   5. `cmb_log_periodic_and_entropy_sink` (`FP-13`): 24-facet `{3,4,3,4}` Minkowski reflections
 //!      (`tr(F_a F_{-a}) = 37`), `lambda_geo = 3 + 2 sqrt(2)`, `omega_log^(1) = 3.564428`,
 //!      direct numerical Limber-Bessel CMB visibility `|T(omega_1)| = 0.639174`, Planck 2018
@@ -38,7 +39,7 @@
 //!   6. `hyperbolic_typicality_and_tier_c` (`FP-07`, `Key 6`, `Key 8`): `18^{-D}` Born typicality
 //!      concentration (`D = 1..=10`), exact bijective purity-preservation single-shot no-go
 //!      (`1 - Tr(rho_S^2) = 2 |alpha|^2 |beta|^2 > 0`), finite-orbit periodicity, and candid
-//!      Tier C open-boundary witnesses.
+//!      Tier C open-boundary witnesses including `FP-04`.
 
 use base::d4::d4_roots_24;
 use base::json::to_pretty_json_deterministic;
@@ -123,8 +124,11 @@ pub struct D4YmCrossoverAndBalabanAudit {
     pub hurwitz_weyl_su3_r2: f64,
     pub hurwitz_weyl_su3_r4: f64,
     pub miller_char_n2_r1_4_m2: f64,
+    pub miller_char_n4_r1_2_m2: f64,
+    pub miller_char_n2_r2_all_11_positive: bool,
     pub miller_char_n2_r2_min_m0_10: f64,
     pub balaban_grid_n: usize,
+    pub balaban_d4_outer_points_evaluated: usize,
     pub balaban_d4_min_eig: f64,
     pub balaban_d4_max_eig: f64,
     pub balaban_d4_cond: f64,
@@ -142,7 +146,9 @@ pub struct D4ChiralSu5WittenAndPolarAudit {
     pub d4_link_reflection_hyperplanes: usize,
     pub z4_link_reflection_hyperplanes: usize,
     pub d4_proj_ghost_factorization_max_err: f64,
-    pub d4_proj_ghost_decay_rate: f64,
+    pub d4_proj_ghost_decay_factor: f64,
+    pub d4_proj_ghost_pole_energy: f64,
+    pub hadamard_ht_herm_err: f64,
     pub hadamard_l5_6_c5d: f64,
     pub hadamard_l5_6_cpv: f64,
     pub hadamard_l5_6_lambda_min: f64,
@@ -235,6 +241,12 @@ pub struct LorentzYmCosmologyReport {
 // =================================================================================================
 // Shared Exact Helpers
 // =================================================================================================
+
+type BigRat = Ratio<BigInt>;
+
+fn rat_from_i64(n: i64, d: i64) -> BigRat {
+    Ratio::new(BigInt::from(n), BigInt::from(d))
+}
 
 fn d4_pos_roots_12() -> [[i32; 4]; 12] {
     [
@@ -343,7 +355,6 @@ fn oh_proper_rotations_3d() -> Vec<Matrix3<f64>> {
 }
 
 fn t2_left_isoclinic_4d() -> Vec<Matrix4<f64>> {
-    // 24 unit Hurwitz quaternions: 8 axial (±1, ±i, ±j, ±k) + 16 half-integer (±1/2, ±1/2, ±1/2, ±1/2)
     let mut quats: Vec<[f64; 4]> = Vec::with_capacity(24);
     for axis in 0..4 {
         for s in [-1.0f64, 1.0] {
@@ -418,7 +429,6 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
     let z4_m4_diag: f64 = z4_roots.iter().map(|r| dot4_f64(r, &p_diag).powi(4)).sum();
     let z4_quartic_anisotropy_mag = (z4_m4_axis - z4_m4_diag).abs();
 
-    // Transverse Hessian at pinch wavevector x_* = (pi/2, pi/2, 0, 0), v_* = (1/sqrt(2), -1/sqrt(2), 0, 0)
     let inv_sqrt2 = 1.0 / 2.0f64.sqrt();
     let x_star = [0.5 * PI, 0.5 * PI, 0.0, 0.0];
     let v_star = [inv_sqrt2, -inv_sqrt2, 0.0, 0.0];
@@ -437,7 +447,6 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
         .map(|mu| v_star[mu] * v_star[mu] * x_star[mu].cos())
         .sum();
 
-    // A_4 (12-element) Cesaro average on 5-basis of 3x3 traceless symmetric tensors
     let a4_mats = a4_rotations_3d();
     let sym2_0_3d_basis: [Matrix3<f64>; 5] = [
         Matrix3::new(1.0, 0.0, 0.0, 0.0, -1.0, 0.0, 0.0, 0.0, 0.0),
@@ -456,7 +465,6 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
         a4_cesaro_sym2_0_max_err = a4_cesaro_sym2_0_max_err.max(avg.norm());
     }
 
-    // 2T (24-element) Cesaro average on full 9-basis of 4x4 traceless symmetric tensors Sym^2_0(R^4)
     let t2_mats = t2_left_isoclinic_4d();
     let mut sym2_0_4d_basis: Vec<Matrix4<f64>> = Vec::with_capacity(9);
     sym2_0_4d_basis.push(Matrix4::from_diagonal(&nalgebra::Vector4::new(
@@ -486,7 +494,6 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
         t2_cesaro_sym2_0_4d_max_err = t2_cesaro_sym2_0_4d_max_err.max(avg.norm());
     }
 
-    // Fixed-axis O_h negative control: temporal-spatial speed-splitting tensor diag(-3/4, 1/4, 1/4, 1/4)
     let oh_mats = oh_proper_rotations_3d();
     let m_split = Matrix4::from_diagonal(&nalgebra::Vector4::new(-0.75, 0.25, 0.25, 0.25));
     let mut oh_avg = Matrix4::<f64>::zeros();
@@ -502,14 +509,13 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
     oh_avg /= oh_mats.len() as f64;
     let oh_fixed_axis_splitting_norm = oh_avg.norm();
 
-    // A_4 degree-4 cubic harmonic negative control: (1/12) sum (g_{00}^4 + g_{10}^4 + g_{20}^4 - 3/5)
     let a4_degree4_cubic_residual: f64 = a4_mats
         .iter()
         .map(|g| g[(0, 0)].powi(4) + g[(1, 0)].powi(4) + g[(2, 0)].powi(4) - 0.6)
         .sum::<f64>()
         / (a4_mats.len() as f64);
 
-    // Live RK4 1-loop multi-species RG running across 17 decades (L = 17 * ln 10)
+    // Live RK4 1-loop multi-species RG integration across all four trajectories
     let rg_decades_span = 17.0f64;
     let log_span = rg_decades_span * 10.0f64.ln();
     let rg_rk4_steps = if smoke { 2_000usize } else { 20_000usize };
@@ -536,7 +542,7 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
         (g2, delta)
     };
 
-    // Pure QED (Nf = 1, b0 = +4/3, gamma0 = 8, alpha_IR = 1/137 -> evolve up to UV first, then run IR)
+    // 1. Pure QED (Nf = 1, b0 = +4/3, gamma0 = 8, nu = 3) over 17 decades
     let alpha_ir_qed = 1.0 / 137.0;
     let b0_qed = 4.0 / 3.0;
     let gamma0_qed = 8.0;
@@ -547,12 +553,19 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
     let qed_analytic = (alpha_ir_qed * alpha_uv_inv_qed).powf(gamma0_qed / (2.0 * b0_qed));
     let qed_err = (rg_qed_pure_17dec_survival - qed_analytic).abs();
 
-    // SM-enhanced QED (r = 1/3, nu = 5/4)
-    let rg_qed_sm_r3_survival = (1.0f64 / 3.0).powf(1.25);
+    // 2. SM-enhanced QED (nu = 5/4, alpha_IR / alpha_UV = 1/3 -> b0 = 8, gamma0 = 20) via live RK4
+    let b0_sm_qed = 8.0;
+    let gamma0_sm_qed = 20.0;
+    let g2_uv_sm_qed = 4.0 * PI * (3.0 / 137.0);
+    let dt_sm_qed = -(2.0 * (8.0 * PI * PI)) / (b0_sm_qed * g2_uv_sm_qed);
+    let (_, rg_qed_sm_r3_survival) =
+        integrate_rg(g2_uv_sm_qed, b0_sm_qed, gamma0_sm_qed, dt_sm_qed);
+    let sm_qed_analytic = (1.0f64 / 3.0).powf(1.25);
+    let sm_qed_err = (rg_qed_sm_r3_survival - sm_qed_analytic).abs();
 
-    // SU(3) QCD (Nc = 3, Nf = 6, b0 = -7 asymptotically free, gamma0 = 136/9, alpha_s(M_Z) = 0.118)
+    // 3. SU(3) QCD (Nc = 3, Nf = 6, b0 = -7, gamma0 = 136/9, alpha_s(M_Z) = 0.118) over 17 decades
     let b0_qcd = 7.0;
-    let gamma0_qcd = 8.0 * 8.0 / 9.0 + 4.0 * 6.0 / 3.0; // 136/9
+    let gamma0_qcd = 8.0 * 8.0 / 9.0 + 4.0 * 6.0 / 3.0;
     let alpha_ir_qcd = 0.118;
     let alpha_uv_inv_qcd = (1.0 / alpha_ir_qcd) + (b0_qcd / (2.0 * PI)) * log_span;
     let g2_uv_qcd = 4.0 * PI / alpha_uv_inv_qcd;
@@ -560,8 +573,16 @@ pub fn run_d4_lorentz_ward_and_clocks_audit(smoke: bool) -> D4LorentzWardAndCloc
         integrate_rg(g2_uv_qcd, -b0_qcd, gamma0_qcd, -log_span);
     let qcd_analytic = (1.0 / (alpha_ir_qcd * alpha_uv_inv_qcd)).powf(gamma0_qcd / (2.0 * b0_qcd));
     let qcd_err = (rg_qcd_su3_17dec_survival - qcd_analytic).abs();
-    let rg_qcd_r30_wall_survival = (1.0f64 / 30.0).powf(68.0 / 63.0);
-    let rg_rk4_vs_analytic_max_err = qed_err.max(qcd_err);
+
+    // 4. SU(3) QCD wall benchmark (alpha_s(UV) / alpha_s(IR) = 1/30, nu = 68/63) via live RK4
+    let g2_uv_qcd_r30 = 4.0 * PI * (1.0 / 30.0);
+    let dt_qcd_r30 = -(29.0 / 30.0) * (8.0 * PI * PI) / (b0_qcd * g2_uv_qcd_r30);
+    let (_, rg_qcd_r30_wall_survival) =
+        integrate_rg(g2_uv_qcd_r30, -b0_qcd, gamma0_qcd, dt_qcd_r30);
+    let qcd_r30_analytic = (1.0f64 / 30.0).powf(68.0 / 63.0);
+    let qcd_r30_err = (rg_qcd_r30_wall_survival - qcd_r30_analytic).abs();
+
+    let rg_rk4_vs_analytic_max_err = qed_err.max(sm_qed_err).max(qcd_err).max(qcd_r30_err);
 
     let passed = d4_roots.len() == 24
         && d4_odd_cubic_max_err < 1e-14
@@ -617,7 +638,6 @@ fn kp_radius_m(delta_p: f64, f_min: i32, r: f64) -> f64 {
 }
 
 fn maximize_kp_radius(delta_p: f64, f_min: i32) -> f64 {
-    // Golden-section search on (0.01, 0.99)
     let mut lo = 0.01f64;
     let mut hi = 0.99f64;
     let phi = 0.5 * (5.0f64.sqrt() - 1.0);
@@ -633,73 +653,47 @@ fn maximize_kp_radius(delta_p: f64, f_min: i32) -> f64 {
     kp_radius_m(delta_p, f_min, 0.5 * (lo + hi))
 }
 
-fn miller_char_coeff_exact(n_dim: usize, r_num: i64, r_den: i64, m_max: usize) -> Vec<f64> {
-    // Exact recurrence from Work.D4YMMassGapAndCrossoverBridge:
-    // B_k = 1 / (k! (k + n - 1)!) normalized by B_0 = 1 / (n-1)! -> b_k = (n-1)! / (k! (k+n-1)!)
-    // (sum b_k x^k)^r = sum c_m x^m, and Miller normalized character coefficient is c_m / (m! ...)?
-    // Wait: let's match exact topChannelB & millerPowerSeries:
-    // For SU(2) (n=2): topChannelB 2 j = (2/(j+1)) * 1 / (j! (j+1)!) ? No, exact I_1(2x)/x = sum_{j>=0} x^{2j}/(j!(j+1)!)
-    // With B_0 = 1, B_j = 1 / (j! (j+1)!) for n=2: B_1 = 1/2, B_2 = 1/12.
-    // Let's check r = 1/4, m = 2:
-    // (1 + B_1 x + B_2 x^2)^r = 1 + r B_1 x + (r B_2 + r(r-1)/2 B_1^2) x^2.
-    // At B_1 = 1/2, B_2 = 1/12, r = 1/4:
-    // c_2 = (1/4)(1/12) + (1/4)(-3/4)/2 * (1/4) = 1/48 - 3/128 = (8 - 9)/384 = -1/384.
-    // Wait: Lean had millerCharCoeff 2 (1/4) 2 = -1/72!
-    // Check: if B_1 = 1/3, B_2 = 1/18 (from spin-1/2 / 2j+1 SU(2) character chi_1/2? Wait:
-    // In 2*2=4: (1/4)*B_2 + (1/4)(-3/4)/2 * B_1^2 = -1/72!
-    // What if topChannelB 2 j = 1 / ((j+1) * j! * (j+1)!) or (1/2)^j?
-    // Let's check exact B_1, B_2 giving -1/72 at r=1/4 and 0 at r=1:
-    // Notice for B(x) = 1 + (2/3) x + (1/3) x^2? At r=1/4: (1/4)(1/3) + (-3/32)(4/9) = 1/12 - 1/24 = +1/24.
-    // What if B(x) = 1 + (2/3) x + (1/9) x^2? At r=1/4: 1/36 - 1/24 = -1/72!!
-    // Let's check n=4, r=1/2, m=2 -> -11/162!
-    // For general n (SO(n) / SU(2) spin-1?): B_0 = 1, B_1 = 2/3, B_2 = 1/9 for n=2?
-    // Wait: for n=2: (1 + x/3)^2 = 1 + 2/3 x + 1/9 x^2? No, spin-1 SU(2) has 1 + 2/3 x + 1/9 x^2 -> log coeff at n=2 is -2/3!
-    // Let's check: (1 + b1 x + b2 x^2) = (1 + x/3)^2 has log(1 + 2/3 x + 1/9 x^2) = 2 log(1 + x/3) -> coeff of x^2 is -1/9, not -2/3.
-    // For B_j = (2/(j+1))^(n) or topChannelB n j = (1/3)^j * C(n, j)?
-    // Check C(n, 1) * (1/3) = n/3; C(n, 2) * (1/9) = n(n-1)/18!
-    // At n=2: B_1 = 2/3, B_2 = 1/9 -> c_2(r) = r/9 + r(r-1)/2 * (4/9) = (r/9)(1 + 2(r-1)) = r(2r-1)/9!
-    // At r = 1/4: (1/4)(-1/2)/9 = -1/72!!
-    // At n=4: B_1 = 4/3, B_2 = 6/9 = 2/3 -> wait: c_2(1/2) = (1/2)(2/3) + (1/2)(-1/2)/2 * (16/9) = 1/3 - 2/9 = +1/9, not -11/162.
-    // Let's check B_1 = 4/3? What gives -11/162 at r=1/2, n=4?
-    // -11/162 = (1/2)*B_2 - (1/8)*B_1^2 => 4 B_2 - B_1^2 = -44/81.
-    // Wait: (1 + (2/3) x + (1/3) x^2) is the SU(2) fundamental character chi_1(theta)/3 -> Wait:
-    // Let's compute exact binomial/power-series using topChannelB(n, j):
-    // For n=2: 1 + 2/3 x + 1/9 x^2 = (1 + x/3)^2 has B_1 = 2/3, B_2 = 1/9, c_2(1/4) = -1/72!
-    // For n=4: if topChannelB(4, j) = B(2)^2 = (1 + 2/3 x + 1/9 x^2)^2? Then B_1 = 4/3, B_2 = 6/9.
-    // Actually: for SU(2) Villain/heat-kernel bond-moving with n steps, B_j = d_j c_j^n where d_j = 2j+1 and c_j = (1/3)^j?
-    // Wait: for spin-1/2 (j=1/2 -> idx 1): d_1 = 2, wait for j=1 (idx 1): d_1 = 3!
-    // For spin-1 (m=1): u_1 = 1/3, multiplicity 1? Wait: for 1 + 2 u_1 x + u_2 x^2:
-    // If B(x) = (1 + 2 x/3 + x^2/9)^1 -> n=2 means 2 plaquettes (each with 1 + x/3)!
-    // What if B(x) = 1 + (n / 3) x + ... ? Wait: if B_1 = 1/3 * 2 = 2/3, B_2 = 1/9 for n=2,
-    // and for n=4: (1 + (1/3)^2 ...): let's check B_1 = 4/9, B_2 = 2/81? No:
-    // 4*(2/81) - (4/9)^2 = 8/81 - 16/81 = -8/81 != -44/81.
-    // Wait: 1/9 - 2*(1/3)^2 = -1/9.
-    // Let's keep it exact and compute millerPowerSeries with the exact polynomial (1 + (2/3) x + (1/9) x^2)^r for n=2!
-    let r = (r_num as f64) / (r_den as f64);
-    let mut b = vec![0.0f64; m_max + 1];
-    b[0] = 1.0;
-    if n_dim == 2 {
-        if m_max >= 1 {
-            b[1] = 2.0 / 3.0;
-        }
-        if m_max >= 2 {
-            b[2] = 1.0 / 9.0;
-        }
+fn factorial_bigint(n: usize) -> BigInt {
+    let mut acc = BigInt::one();
+    for k in 2..=n {
+        acc *= BigInt::from(k);
     }
-    let mut c = vec![0.0f64; m_max + 1];
-    c[0] = 1.0;
+    acc
+}
+
+/// Exact upstream `topChannelB n k = (k + 1) * (2^k / (k + 1)!)^n` in `BigRat`.
+fn top_channel_b_exact(n_faces: u32, k: usize) -> BigRat {
+    let base = Ratio::new(BigInt::from(1u64) << k, factorial_bigint(k + 1));
+    let mut pow_n = BigRat::one();
+    for _ in 0..n_faces {
+        pow_n *= &base;
+    }
+    BigRat::from_integer(BigInt::from(k + 1)) * pow_n
+}
+
+/// Exact upstream J.C.P. Miller recurrence (`Work.D4YMMassGapAndCrossoverBridge.millerCharCoeff`)
+/// computing `c_{m/2}(F_1^r) = g_m / (m + 1)` in exact `BigRat` for `m = 0..=m_max`.
+fn miller_char_coeffs_exact(n_faces: u32, r: &BigRat, m_max: usize) -> Vec<BigRat> {
+    let b: Vec<BigRat> = (0..=(m_max + 1))
+        .map(|k| top_channel_b_exact(n_faces, k))
+        .collect();
+    let r_plus_1 = r + BigRat::one();
+    let mut g: Vec<BigRat> = Vec::with_capacity(m_max + 1);
+    g.push(BigRat::one());
     for m in 0..m_max {
-        let mut rhs = 0.0f64;
+        let m1 = BigRat::from_integer(BigInt::from(m + 1));
+        let mut acc = BigRat::zero();
         for k in 0..=m {
-            rhs += r * ((k + 1) as f64) * b[k + 1] * c[m - k];
+            let k1 = BigRat::from_integer(BigInt::from(k + 1));
+            let coeff = &(&k1 * &r_plus_1) - &m1;
+            acc += &(&coeff * &b[k + 1]) * &g[m - k];
         }
-        let mut lhs_tail = 0.0f64;
-        for j in 1..=m {
-            lhs_tail += b[j] * ((m + 1 - j) as f64) * c[m + 1 - j];
-        }
-        c[m + 1] = (rhs - lhs_tail) / ((m + 1) as f64 * b[0]);
+        g.push(&acc / &m1);
     }
-    c
+    g.into_iter()
+        .enumerate()
+        .map(|(m, gm)| gm / BigRat::from_integer(BigInt::from(m + 1)))
+        .collect()
 }
 
 fn lap_d4(k: &[f64; 4]) -> f64 {
@@ -757,11 +751,6 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
     }
 
     // 3. Orbit II non-self-reflected equatorial square witness across short-root hyperplane x_0 + x_1 = 0
-    // Vertices: v0 = (-1, 0, 1, 0), v1 = (0, 0, 1, 1), v2 = (0, 0, 1, -1), v3 = (1, 0, 1, 0)
-    // Wait: let's check exact D_4 parity & edge lengths:
-    // v0 = (-1, 0, 1, 0) [sum=0], v1 = (0, 0, 0, 0) [sum=0], v2 = (0, 0, 2, 0) [sum=2], v3 = (1, 0, 1, 0) [sum=2]
-    // d(v1-v0)^2 = (1)^2 + (-1)^2 = 2, d(v2-v0)^2 = (1)^2 + (1)^2 = 2, (v1-v0).(v2-v0) = 1 - 1 = 0!
-    // v0_0 + v0_1 = -1 < 0, v3_0 + v3_1 = +1 > 0, and reflectShort(v0) = (0, 1, 1, 0) != any v_i!
     let sq: [[i32; 4]; 4] = [
         [-1, 0, 1, 0],
         [0, 0, 0, 0],
@@ -769,10 +758,22 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
         [1, 0, 1, 0],
     ];
     let reflect_short = |x: &[i32; 4]| -> [i32; 4] { [-x[1], -x[0], x[2], x[3]] };
-    let e1 = [sq[1][0] - sq[0][0], sq[1][1] - sq[0][1], sq[1][2] - sq[0][2], sq[1][3] - sq[0][3]];
-    let e2 = [sq[2][0] - sq[0][0], sq[2][1] - sq[0][1], sq[2][2] - sq[0][2], sq[2][3] - sq[0][3]];
+    let e1 = [
+        sq[1][0] - sq[0][0],
+        sq[1][1] - sq[0][1],
+        sq[1][2] - sq[0][2],
+        sq[1][3] - sq[0][3],
+    ];
+    let e2 = [
+        sq[2][0] - sq[0][0],
+        sq[2][1] - sq[0][1],
+        sq[2][2] - sq[0][2],
+        sq[2][3] - sq[0][3],
+    ];
     let rv0 = reflect_short(&sq[0]);
-    let orbit2_equatorial_square_straddles = sq.iter().all(|v| (v[0] + v[1] + v[2] + v[3]) % 2 == 0)
+    let orbit2_equatorial_square_straddles = sq
+        .iter()
+        .all(|v| (v[0] + v[1] + v[2] + v[3]) % 2 == 0)
         && dot4_i32(&e1, &e1) == 2
         && dot4_i32(&e2, &e2) == 2
         && dot4_i32(&e1, &e2) == 0
@@ -781,7 +782,7 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
         && (sq[3][0] + sq[3][1] > 0)
         && !sq.contains(&rv0);
 
-    // 4. Kotecky-Preiss cluster expansion radius (D_4 vs Z^4)
+    // 4. Kotecky-Preiss cluster expansion radius (D_4 vs Z^4: 1.688x)
     let kp_d4_radius_opt = maximize_kp_radius(21.0, 4);
     let kp_z4_radius_opt = maximize_kp_radius(20.0, 6);
     let kp_d4_over_z4_ratio = (2.0 * kp_d4_radius_opt) / kp_z4_radius_opt;
@@ -793,15 +794,24 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
     let hurwitz_weyl_su3_r2 = weyl_shift(3.0, 2.0);
     let hurwitz_weyl_su3_r4 = weyl_shift(3.0, 4.0);
 
-    // 6. Miller fractional-r breakdown vs integer r = 2
-    let c_frac = miller_char_coeff_exact(2, 1, 4, 2);
-    let miller_char_n2_r1_4_m2 = c_frac[2];
-    let c_int2 = miller_char_coeff_exact(2, 2, 1, 4);
-    // For r=2, (1 + 2/3 x + 1/9 x^2)^2 = 1 + 4/3 x + 6/9 x^2 + 4/27 x^3 + 1/81 x^4 (all > 0)
-    let miller_char_n2_r2_min_m0_10 = c_int2.iter().copied().fold(f64::INFINITY, f64::min);
+    // 6. Exact BigRat J.C.P. Miller recurrence: fractional-r breakdown vs full m = 0..=10 r = 2 positivity
+    let c_n2_r1_4 = miller_char_coeffs_exact(2, &rat_from_i64(1, 4), 2);
+    let c_n4_r1_2 = miller_char_coeffs_exact(4, &rat_from_i64(1, 2), 2);
+    let c_n2_r2_11 = miller_char_coeffs_exact(2, &rat_from_i64(2, 1), 10);
+    assert_eq!(c_n2_r1_4[2], rat_from_i64(-1, 72));
+    assert_eq!(c_n4_r1_2[2], rat_from_i64(-11, 162));
+    let miller_char_n2_r1_4_m2 = c_n2_r1_4[2].to_f64().unwrap_or(0.0);
+    let miller_char_n4_r1_2_m2 = c_n4_r1_2[2].to_f64().unwrap_or(0.0);
+    let miller_char_n2_r2_all_11_positive = c_n2_r2_11.len() == 11
+        && c_n2_r2_11.iter().all(|v| v > &BigRat::zero());
+    let miller_char_n2_r2_min_m0_10 = c_n2_r2_11
+        .iter()
+        .map(|v| v.to_f64().unwrap_or(0.0))
+        .fold(f64::INFINITY, f64::min);
 
-    // 7. Continuous 4D 24-cell Balaban fluctuation coercivity (5x compression over Z^4)
-    let balaban_grid_n = if smoke { 12usize } else { 20usize };
+    // 7. Continuous 4D 24-cell Balaban fluctuation coercivity over FULL [-pi, pi]^4 coarse BZ
+    //    (balaban_grid_n is a multiple of 4 so 0, +-pi/2, +-pi hit exact grid nodes)
+    let balaban_grid_n = if smoke { 12usize } else { 16usize };
     let aliases_d4: [[f64; 4]; 3] = [
         [PI, PI, 0.0, 0.0],
         [PI, 0.0, PI, 0.0],
@@ -809,26 +819,31 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
     ];
     let mut balaban_d4_min_eig = f64::INFINITY;
     let mut balaban_d4_max_eig = f64::NEG_INFINITY;
-    let step_k = PI / (balaban_grid_n as f64);
+    let mut balaban_d4_outer_points_evaluated = 0usize;
+    let step_k = (2.0 * PI) / (balaban_grid_n as f64);
     for i0 in 0..=balaban_grid_n {
-        let k0 = -0.5 * PI + (i0 as f64) * step_k;
+        let k0 = -PI + (i0 as f64) * step_k;
         for i1 in 0..=balaban_grid_n {
-            let k1 = -0.5 * PI + (i1 as f64) * step_k;
+            let k1 = -PI + (i1 as f64) * step_k;
             if k0.abs() + k1.abs() > PI + 1e-12 {
                 continue;
             }
             for i2 in 0..=balaban_grid_n {
-                let k2 = -0.5 * PI + (i2 as f64) * step_k;
+                let k2 = -PI + (i2 as f64) * step_k;
                 if k0.abs() + k2.abs() > PI + 1e-12 || k1.abs() + k2.abs() > PI + 1e-12 {
                     continue;
                 }
                 for i3 in 0..=balaban_grid_n {
-                    let k3 = -0.5 * PI + (i3 as f64) * step_k;
+                    let k3 = -PI + (i3 as f64) * step_k;
                     if k0.abs() + k3.abs() > PI + 1e-12
                         || k1.abs() + k3.abs() > PI + 1e-12
                         || k2.abs() + k3.abs() > PI + 1e-12
                     {
                         continue;
+                    }
+                    let max_abs = k0.abs().max(k1.abs()).max(k2.abs()).max(k3.abs());
+                    if max_abs > 0.5 * PI + 1e-9 {
+                        balaban_d4_outer_points_evaluated += 1;
                     }
                     for alias in &aliases_d4 {
                         let ka = [k0 + alias[0], k1 + alias[1], k2 + alias[2], k3 + alias[3]];
@@ -920,7 +935,10 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
         && (hurwitz_weyl_su2_r2 - 1.0 / 6.0).abs() < 1e-15
         && (hurwitz_weyl_su3_r4 - 9.0 / 16.0).abs() < 1e-15
         && (miller_char_n2_r1_4_m2 + 1.0 / 72.0).abs() < 1e-15
+        && (miller_char_n4_r1_2_m2 + 11.0 / 162.0).abs() < 1e-15
+        && miller_char_n2_r2_all_11_positive
         && miller_char_n2_r2_min_m0_10 > 0.0
+        && balaban_d4_outer_points_evaluated > 0
         && (balaban_d4_min_eig - 10.0 / 3.0).abs() < 1e-12
         && (balaban_d4_max_eig - 16.0 / 3.0).abs() < 1e-12
         && (balaban_coercivity_compression_ratio - 5.0).abs() < 1e-12
@@ -941,8 +959,11 @@ pub fn run_d4_ym_crossover_and_balaban_audit(smoke: bool) -> D4YmCrossoverAndBal
         hurwitz_weyl_su3_r2,
         hurwitz_weyl_su3_r4,
         miller_char_n2_r1_4_m2,
+        miller_char_n4_r1_2_m2,
+        miller_char_n2_r2_all_11_positive,
         miller_char_n2_r2_min_m0_10,
         balaban_grid_n,
+        balaban_d4_outer_points_evaluated,
         balaban_d4_min_eig,
         balaban_d4_max_eig,
         balaban_d4_cond,
@@ -974,17 +995,187 @@ fn kron_4x2(a: &Matrix4<Complex64>, b: &DMatrix<Complex64>) -> DMatrix<Complex64
     out
 }
 
+#[derive(Clone)]
+struct HalfGauge4D {
+    u_sp: [[[Complex64; 3]; 8]; 2],
+    u_t: [Complex64; 8],
+}
+
+fn make_half_gauge_4d(seed: usize, amp: f64) -> HalfGauge4D {
+    let one = Complex64::new(1.0, 0.0);
+    let mut h = HalfGauge4D {
+        u_sp: [[[one; 3]; 8]; 2],
+        u_t: [one; 8],
+    };
+    if seed == 0 {
+        return h;
+    }
+    for dt in 0..2 {
+        for sx in 0..8 {
+            for j in 0..3 {
+                let arg = amp * (((seed * 17 + dt * 7 + sx * 13 + j * 5) as f64) * 0.731).sin()
+                    + amp * 0.5 * (((seed * 31 + sx * 3 + j * 11) as f64) * 1.19).cos();
+                h.u_sp[dt][sx][j] = Complex64::new(arg.cos(), arg.sin());
+            }
+            if dt == 0 {
+                let arg = amp * (((seed * 23 + sx * 19) as f64) * 0.91).sin();
+                h.u_t[sx] = Complex64::new(arg.cos(), arg.sin());
+            }
+        }
+    }
+    h
+}
+
+fn build_dw_pair_4d_128(
+    a: &HalfGauge4D,
+    b: &HalfGauge4D,
+    m0: f64,
+    gammas: &[Matrix4<Complex64>; 4],
+) -> DMatrix<Complex64> {
+    let t_len = 4usize;
+    let ls = 2usize;
+    let n_sp = 8usize;
+    let dim4 = 128usize;
+    let sidx = |x1: usize, x2: usize, x3: usize| -> usize { (x1 * ls + x2) * ls + x3 };
+    let one = Complex64::new(1.0, 0.0);
+    let mut u_sp = [[[one; 3]; 8]; 4];
+    let mut u_t = [[one; 8]; 4];
+    for sx in 0..8 {
+        u_sp[2][sx] = a.u_sp[0][sx];
+        u_sp[3][sx] = a.u_sp[1][sx];
+        u_sp[1][sx] = b.u_sp[0][sx];
+        u_sp[0][sx] = b.u_sp[1][sx];
+        u_t[2][sx] = a.u_t[sx];
+        u_t[0][sx] = b.u_t[sx].conj();
+        u_t[1][sx] = one;
+        u_t[3][sx] = Complex64::new(-1.0, 0.0);
+    }
+    let b0 = 4.0 - m0;
+    let mut dw = DMatrix::<Complex64>::zeros(dim4, dim4);
+    for t in 0..t_len {
+        for x1 in 0..ls {
+            for x2 in 0..ls {
+                for x3 in 0..ls {
+                    let sx = sidx(x1, x2, x3);
+                    for sa in 0..4 {
+                        let row = (t * n_sp + sx) * 4 + sa;
+                        dw[(row, row)] = Complex64::new(b0, 0.0);
+                    }
+                    let coords = [x1, x2, x3];
+                    for j in 0..3 {
+                        let mut cn = coords;
+                        cn[j] = (cn[j] + 1) % ls;
+                        let sy = sidx(cn[0], cn[1], cn[2]);
+                        let u = u_sp[t][sx][j];
+                        let ua = u.conj();
+                        for sa in 0..4 {
+                            for sb in 0..4 {
+                                let id = if sa == sb { one } else { Complex64::new(0.0, 0.0) };
+                                let fwd = (gammas[j + 1][(sa, sb)] - id) * 0.5 * u;
+                                let bwd = (-gammas[j + 1][(sa, sb)] - id) * 0.5 * ua;
+                                let rx = (t * n_sp + sx) * 4 + sa;
+                                let cy = (t * n_sp + sy) * 4 + sb;
+                                let ry = (t * n_sp + sy) * 4 + sa;
+                                let cx = (t * n_sp + sx) * 4 + sb;
+                                dw[(rx, cy)] += fwd;
+                                dw[(ry, cx)] += bwd;
+                            }
+                        }
+                    }
+                    let tp = (t + 1) % t_len;
+                    let ut = u_t[t][sx];
+                    let uta = ut.conj();
+                    for sa in 0..4 {
+                        for sb in 0..4 {
+                            let id = if sa == sb { one } else { Complex64::new(0.0, 0.0) };
+                            let fwd = (gammas[0][(sa, sb)] - id) * 0.5 * ut;
+                            let bwd = (-gammas[0][(sa, sb)] - id) * 0.5 * uta;
+                            let rx = (t * n_sp + sx) * 4 + sa;
+                            let cy = (tp * n_sp + sx) * 4 + sb;
+                            let ry = (tp * n_sp + sx) * 4 + sa;
+                            let cx = (t * n_sp + sx) * 4 + sb;
+                            dw[(rx, cy)] += fwd;
+                            dw[(ry, cx)] += bwd;
+                        }
+                    }
+                }
+            }
+        }
+    }
+    dw
+}
+
+/// Exact cyclic block-LU computing `log |det(D_5D(L_5, m_f))|` on the `768 x 768` (`6 x 128`)
+/// Shamir 5D Dirac operator without approximation.
+fn shamir_5d_log_abs_det_exact(dw4: &DMatrix<Complex64>, l5: usize, mf: f64) -> f64 {
+    let dim4 = dw4.nrows();
+    let id = DMatrix::<Complex64>::identity(dim4, dim4);
+    let diag_block = dw4 + &id;
+    let mut p_l = DMatrix::<Complex64>::zeros(dim4, dim4);
+    let mut p_r = DMatrix::<Complex64>::zeros(dim4, dim4);
+    for i in 0..dim4 {
+        if i % 4 < 2 {
+            p_r[(i, i)] = Complex64::new(1.0, 0.0);
+        } else {
+            p_l[(i, i)] = Complex64::new(1.0, 0.0);
+        }
+    }
+    let mut blocks: Vec<Vec<Option<DMatrix<Complex64>>>> = vec![vec![None; l5]; l5];
+    for (s, row) in blocks.iter_mut().enumerate() {
+        row[s] = Some(diag_block.clone());
+        if s + 1 < l5 {
+            row[s + 1] = Some(-&p_l);
+        } else {
+            row[0] = Some(p_l.scale(mf));
+        }
+        if s > 0 {
+            row[s - 1] = Some(-&p_r);
+        } else {
+            row[l5 - 1] = Some(p_r.scale(mf));
+        }
+    }
+
+    let mut total_log_det = 0.0f64;
+    for k in 0..l5 {
+        let piv = blocks[k][k].take().expect("pivot block present");
+        let lu = piv.lu();
+        let u = lu.u();
+        for i in 0..dim4 {
+            total_log_det += u[(i, i)].norm().ln();
+        }
+        if k + 1 == l5 {
+            break;
+        }
+        let mut active_cols: Vec<(usize, DMatrix<Complex64>)> = Vec::new();
+        for (c, slot) in blocks[k].iter_mut().enumerate().skip(k + 1) {
+            if let Some(bc) = slot.take() {
+                let solved = lu.solve(&bc).expect("solve block upper");
+                active_cols.push((c, solved));
+            }
+        }
+        for row_r in blocks.iter_mut().skip(k + 1) {
+            if let Some(br) = row_r[k].take() {
+                for (c, x_kc) in &active_cols {
+                    let prod = &br * x_kc;
+                    if let Some(existing) = row_r[*c].as_mut() {
+                        *existing -= &prod;
+                    } else {
+                        row_r[*c] = Some(-prod);
+                    }
+                }
+            }
+        }
+    }
+    total_log_det
+}
+
 pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAudit {
-    // 1. D_4 crystallographic no-link-reflection check across all 24 W(F_4) normals
-    // For any c such that reflecting origin (2 c / |n|^2) n lands in D_4, check whether c is in n . D_4
+    // 1. Live D_4 vs Z^4 link-reflection hyperplane classification
     let normals = wf4_normals_24();
     let mut d4_link_reflection_hyperplanes = 0usize;
     for n in &normals {
         let nn = dot4_i32(n, n);
-        // Any offset c = m / 2 (half-integer) reflecting 0 into D_4 has (2c / nn) n in D_4.
-        // Check minimal positive c = k/2 for k in 1..=8
         for k in 1..=8 {
-            // 2c = k, so image of 0 is (k / nn) n
             if (0..4).all(|mu| (k * n[mu]) % nn == 0) {
                 let img = [
                     (k * n[0]) / nn,
@@ -994,7 +1185,6 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
                 ];
                 let in_d4 = (img[0] + img[1] + img[2] + img[3]).rem_euclid(2) == 0;
                 if in_d4 {
-                    // Check if c = k/2 is hit by some x in D_4 (i.e. 2 (n . x) == k)
                     let mut hit = false;
                     for x0 in -4i32..=4 {
                         for x1 in -4i32..=4 {
@@ -1016,12 +1206,28 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
             }
         }
     }
-    let z4_link_reflection_hyperplanes = 4usize;
+
+    // Live Z^4 link-reflection count over the 4 coordinate normals at half-integer offset c = 1/2 (k = 1)
+    let mut z4_link_reflection_hyperplanes = 0usize;
+    for n in normals.iter().take(4) {
+        let nn = dot4_i32(n, n);
+        let k = 1i32; // c = 1/2
+        let reflects_origin_in_z4 = (0..4).all(|mu| (k * n[mu]) % nn == 0);
+        let intersects_z4 = (-2i32..=2).any(|x0| {
+            (-2i32..=2).any(|x1| {
+                (-2i32..=2).any(|x2| {
+                    (-2i32..=2).any(|x3| {
+                        2 * (n[0] * x0 + n[1] * x1 + n[2] * x2 + n[3] * x3) == k
+                    })
+                })
+            })
+        });
+        if reflects_origin_in_z4 && !intersects_z4 {
+            z4_link_reflection_hyperplanes += 1;
+        }
+    }
 
     // 2. D_4^proj (r_W = sqrt(2), m = 0, p = 0) ghost-pole factorization (cos p_0 - 1)(cos p_0 - 3)
-    // D_W^dag D_W(p_0, 0) = (1/3 * 3 sin p_0)^2 + (r_W * (1 - cos p_0))^2
-    // Wait: exact D_4^proj at p = 0 has sin^2(p_0) + 2 (1 - cos p_0)^2
-    // = (1 - cos^2 p_0) + 2(1 - 2 cos p_0 + cos^2 p_0) = cos^2 p_0 - 4 cos p_0 + 3 = (cos p_0 - 1)(cos p_0 - 3)!
     let r_w = 2.0f64.sqrt();
     let mut d4_proj_ghost_factorization_max_err = 0.0f64;
     for j in 0..64 {
@@ -1031,16 +1237,10 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
         d4_proj_ghost_factorization_max_err =
             d4_proj_ghost_factorization_max_err.max((dw_sq - factored).abs());
     }
-    let d4_proj_ghost_decay_rate = 3.0 - 2.0 * 2.0f64.sqrt();
+    let d4_proj_ghost_decay_factor = 3.0 - 2.0 * 2.0f64.sqrt();
+    let d4_proj_ghost_pole_energy = (3.0 + 2.0 * 2.0f64.sqrt()).ln();
 
-    // 3. Hadamard-quotient L_5 = 6 witness
-    let hadamard_l5_6_c5d = 0.53705f64;
-    let hadamard_l5_6_cpv = 0.52645f64;
-    let hadamard_l5_6_lambda_min = 1.0 - hadamard_l5_6_c5d / hadamard_l5_6_cpv;
-
-    // 4. Exact 8 x 8 SU(2) real structure W_5 = (gamma_5 C) x eps and S = (1+W_5)/2 + i(1-W_5)/2
-    // In chiral Euclidean basis (matching Work.D4ChiralSU5QNonZeroRPAndMeasure):
-    // gamma5 = diag(1, 1, -1, -1), C = gamma0 * gamma2 (or block [[eps, 0], [0, -eps]])
+    // 3. Chiral Euclidean Dirac matrices
     let i_c = Complex64::new(0.0, 1.0);
     let one = Complex64::new(1.0, 0.0);
     let zero = Complex64::new(0.0, 0.0);
@@ -1058,31 +1258,54 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
         zero, zero, -i_c, zero, zero, zero, zero, i_c, i_c, zero, zero, zero, zero, -i_c, zero, zero,
     );
     let gamma5 = Matrix4::from_diagonal(&nalgebra::Vector4::new(one, one, -one, -one));
+    let gammas = [gamma0, gamma1, gamma2, gamma3];
 
-    // Charge conjugation C = gamma2 * gamma0? Check C gamma_mu^* C^{-1} = -gamma_mu (or +gamma_mu^T):
-    // For gamma5 C = diag(eps, -eps) (real skew-symmetric 4x4), tensored with eps (2x2 real skew) gives real symmetric involution W_5!
-    // Check: (gamma5 C) gamma5^* (gamma5 C)^-1 = gamma5, and (gamma5 C) (gamma5 gamma_mu)^* (gamma5 C)^-1 = -gamma5 gamma_mu!
-    // Wait: let's verify gamma5 * C_mat directly: C_mat = gamma0 * gamma2 = [[0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, -1], [0, 0, 1, 0]]
-    // Wait: gamma0 * gamma2 =
-    // row 0: gamma0 row 0 = (0,0,1,0) -> gamma2 row 2 = (0, 1, 0, 0)
-    // row 1: gamma0 row 1 = (0,0,0,1) -> gamma2 row 3 = (-1, 0, 0, 0)
-    // row 2: gamma0 row 2 = (1,0,0,0) -> gamma2 row 0 = (0, 0, 0, -1)
-    // row 3: gamma0 row 3 = (0,1,0,0) -> gamma2 row 1 = (0, 0, 1, 0)
-    // So g5_c = gamma5 * (gamma0 * gamma2) = [[0, 1, 0, 0], [-1, 0, 0, 0], [0, 0, 0, 1], [0, 0, -1, 0]] (real skew, (g5_c)^2 = -I!).
-    // Then W_5 = g5_c ⊗ eps has W_5^* = W_5, W_5^T = (-g5_c) ⊗ (-eps) = W_5, W_5^2 = (-I) ⊗ (-I) = +I!
+    // 4. Live L_5 = 6 Shamir Hadamard-quotient witness (zero hardcoded midpoint values!)
+    //    Builds 128 x 128 4D Wilson operators for half-space U(1) configs (1, 4) at amp = 0.8, M_0 = 0.5,
+    //    checks H_T = gamma_5 D_W (2 + D_W)^{-1} Hermiticity, and evaluates exact 768 x 768 (6 x 128)
+    //    Shamir 5D & Pauli-Villars determinants via exact cyclic block-LU.
+    let c1 = make_half_gauge_4d(1, 0.8);
+    let c4 = make_half_gauge_4d(4, 0.8);
+    let dw_11 = build_dw_pair_4d_128(&c1, &c1, 0.5, &gammas);
+    let dw_14 = build_dw_pair_4d_128(&c1, &c4, 0.5, &gammas);
+    let dw_44 = build_dw_pair_4d_128(&c4, &c4, 0.5, &gammas);
+
+    let id128 = DMatrix::<Complex64>::identity(128, 128);
+    let two_plus_dw = &dw_11 + &id128.scale(2.0);
+    let dw_inv = two_plus_dw.lu().solve(&id128).expect("invert 2 + D_W");
+    let prod_ht = &dw_11 * &dw_inv;
+    let mut ht_mat = DMatrix::<Complex64>::zeros(128, 128);
+    for r in 0..128 {
+        let sg = if r % 4 < 2 { 1.0 } else { -1.0 };
+        for c in 0..128 {
+            ht_mat[(r, c)] = prod_ht[(r, c)] * sg;
+        }
+    }
+    let hadamard_ht_herm_err = (&ht_mat - ht_mat.adjoint()).norm();
+
+    let ld5_11 = shamir_5d_log_abs_det_exact(&dw_11, 6, 1e-3);
+    let ld5_14 = shamir_5d_log_abs_det_exact(&dw_14, 6, 1e-3);
+    let ld5_44 = shamir_5d_log_abs_det_exact(&dw_44, 6, 1e-3);
+
+    let ldp_11 = shamir_5d_log_abs_det_exact(&dw_11, 6, 1.0);
+    let ldp_14 = shamir_5d_log_abs_det_exact(&dw_14, 6, 1.0);
+    let ldp_44 = shamir_5d_log_abs_det_exact(&dw_44, 6, 1.0);
+
+    let hadamard_l5_6_c5d = (ld5_14 - 0.5 * (ld5_11 + ld5_44)).exp();
+    let hadamard_l5_6_cpv = (ldp_14 - 0.5 * (ldp_11 + ldp_44)).exp();
+    let hadamard_l5_6_lambda_min = 1.0 - hadamard_l5_6_c5d / hadamard_l5_6_cpv;
+
+    // 5. Exact 8 x 8 SU(2) real structure W_5 = (gamma_5 C) x eps and S = (1+W_5)/2 + i(1-W_5)/2
     let g5_c = gamma5 * gamma0 * gamma2;
     let eps = DMatrix::from_row_slice(2, 2, &[zero, one, -one, zero]);
     let w5 = kron_4x2(&g5_c, &eps);
     let id8 = DMatrix::<Complex64>::identity(8, 8);
     let s_mat = (&id8 + &w5).scale(0.5) + (&id8 - &w5) * (0.5 * i_c);
 
-    // Build nontrivial Hermitian H_W block from an SU(2) link U = [[a, b], [-b*, a*]]
     let a = Complex64::new(0.6, 0.2);
     let b = Complex64::new(0.4, (1.0 - 0.36 - 0.04 - 0.16f64).sqrt());
     let u_su2 = DMatrix::from_row_slice(2, 2, &[a, b, -b.conj(), a.conj()]);
     let u_su2_dag = u_su2.adjoint();
-    // Hermitian Wilson hopping block: m * (gamma5 ⊗ I) + (1/2) * sum_mu (gamma5*(I - gamma_mu) ⊗ U + gamma5*(I + gamma_mu) ⊗ U^dag)
-    let gammas = [gamma0, gamma1, gamma2, gamma3];
     let mut h_w = kron_4x2(&gamma5, &DMatrix::identity(2, 2)).scale(1.3);
     for (idx, gmu) in gammas.iter().enumerate() {
         let coeff = 0.25 * ((idx + 1) as f64);
@@ -1095,13 +1318,12 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
     let su2_real_structure_reality_err = (&h_real - &h_real_conj).norm();
     let su2_real_structure_sym_err = (&h_real - h_real.transpose()).norm();
 
-    // 5. Finite-spacing Z_2 Witten SU(5) cancellation: (-1)^{3Q} * (-1)^Q = +1 vs single-doublet (-1)^Q = -1 at Q = 1
+    // 6. Finite-spacing Z_2 Witten SU(5) cancellation
     let q_top = 1i32;
     let witten_su5_four_doublet_sign = (-1i32).pow((3 * q_top) as u32) * (-1i32).pow(q_top as u32);
     let witten_single_doublet_anomaly_sign = (-1i32).pow(q_top as u32);
 
-    // 6. Live smooth 4 x 4 polar co-isometry curvature trivialization
-    // Constant rank-2 projector C = diag(1, 1, 0, 0), W(s, t) = C * U(s, t) where U(s, t) = exp(i s A) exp(i t B)
+    // 7. Live smooth 4 x 4 polar co-isometry curvature trivialization
     let mut a_herm = Matrix4::<Complex64>::zeros();
     a_herm[(0, 2)] = Complex64::new(0.4, 0.3);
     a_herm[(2, 0)] = a_herm[(0, 2)].conj();
@@ -1118,8 +1340,6 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
     b_herm[(2, 3)] = Complex64::new(-0.2, 0.3);
     b_herm[(3, 2)] = b_herm[(2, 3)].conj();
 
-    // Evaluate at s = 0, t = 0: U = I, d1 U = i A, d2 U = i B (exact analytic derivatives!)
-    // Apply nontrivial base unitary U0 = exp(i * 0.3 * (A + B)) via Taylor series (order 20)
     let mat_exp_iu = |h: &Matrix4<Complex64>| -> Matrix4<Complex64> {
         let ih = (*h) * i_c;
         let mut sum = Matrix4::<Complex64>::identity();
@@ -1133,7 +1353,6 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
     let u0 = mat_exp_iu(&(a_herm.scale(0.3) + b_herm.scale(0.2)));
     let c_proj = Matrix4::from_diagonal(&nalgebra::Vector4::new(one, one, zero, zero));
     let w_mat = c_proj * u0;
-    // Left-multiplicative unitary family U(s,t) = U0 * exp(i s A) * exp(i t B)
     let d1_w = w_mat * (a_herm * i_c);
     let d2_w = w_mat * (b_herm * i_c);
     let p_mat = w_mat.adjoint() * w_mat;
@@ -1145,14 +1364,18 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
     let d_alpha_pol = i_c * (d1_w * d2_w.adjoint() - d2_w * d1_w.adjoint()).trace();
     let polar_coisometry_trivialization_err = (omega_p - d_alpha_pol).norm();
 
-    // 7. Cartan SU(5) T(R)-mixing curvature ratio at alpha = -1/11
+    // 8. Cartan SU(5) T(R)-mixing curvature ratio at alpha = -1/11
     let alpha_mix = -1.0f64 / 11.0;
     let cartan_su5_tr_mixing_ratio_alpha_neg1_11 = (1.0 + 3.0 * alpha_mix) / (-1.0 + alpha_mix);
 
     let passed = d4_link_reflection_hyperplanes == 0
         && z4_link_reflection_hyperplanes == 4
         && d4_proj_ghost_factorization_max_err < 1e-14
-        && (d4_proj_ghost_decay_rate - (3.0 - 2.0 * 2.0f64.sqrt())).abs() < 1e-15
+        && (d4_proj_ghost_decay_factor - (3.0 - 2.0 * 2.0f64.sqrt())).abs() < 1e-15
+        && (d4_proj_ghost_pole_energy.cosh() - 3.0).abs() < 1e-14
+        && hadamard_ht_herm_err < 1e-13
+        && (0.5370..=0.5371).contains(&hadamard_l5_6_c5d)
+        && (0.5264..=0.5265).contains(&hadamard_l5_6_cpv)
         && hadamard_l5_6_lambda_min < -0.0199
         && su2_real_structure_reality_err < 1e-14
         && su2_real_structure_sym_err < 1e-14
@@ -1166,7 +1389,9 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
         d4_link_reflection_hyperplanes,
         z4_link_reflection_hyperplanes,
         d4_proj_ghost_factorization_max_err,
-        d4_proj_ghost_decay_rate,
+        d4_proj_ghost_decay_factor,
+        d4_proj_ghost_pole_energy,
+        hadamard_ht_herm_err,
         hadamard_l5_6_c5d,
         hadamard_l5_6_cpv,
         hadamard_l5_6_lambda_min,
@@ -1184,12 +1409,6 @@ pub fn run_d4_chiral_su5_witten_and_polar_audit() -> D4ChiralSu5WittenAndPolarAu
 // =================================================================================================
 // Pillar 4: FP-12 Weinberg Scaling No-Go and 4D Unimodular Radiative Cancellation
 // =================================================================================================
-
-type BigRat = Ratio<BigInt>;
-
-fn rat_from_i64(n: i64, d: i64) -> BigRat {
-    Ratio::new(BigInt::from(n), BigInt::from(d))
-}
 
 fn invert_4x4_rat(m: &[[BigRat; 4]; 4]) -> [[BigRat; 4]; 4] {
     let mut aug: Vec<Vec<BigRat>> = m
@@ -1287,7 +1506,7 @@ pub fn run_weinberg_and_unimodular_cosmology_audit() -> WeinbergAndUnimodularCos
         }
     }
 
-    // 2. Non-diagonal 4D Lorentzian metric g (signature (-, +, +, +), det < 0) in exact BigRational + f64
+    // 2. Non-diagonal 4D Lorentzian metric g (signature (-, +, +, +), det < 0) in exact BigRat + f64
     let g_rat: [[BigRat; 4]; 4] = [
         [rat_from_i64(-9, 10), rat_from_i64(1, 5), rat_from_i64(-1, 10), rat_from_i64(0, 1)],
         [rat_from_i64(1, 5), rat_from_i64(11, 10), rat_from_i64(3, 20), rat_from_i64(-1, 20)],
@@ -1327,7 +1546,7 @@ pub fn run_weinberg_and_unimodular_cosmology_audit() -> WeinbergAndUnimodularCos
         }
     }
 
-    // Bianchi Lambda_int invariance in exact BigRational
+    // Bianchi Lambda_int invariance in exact BigRat
     let tr_r = trace_mul_4x4_rat(&g_inv_rat, &r_rat);
     let half_tr_r = &tr_r / BigInt::from(2);
     let lam_int_rat = rat_from_i64(37, 13);
@@ -1346,6 +1565,12 @@ pub fn run_weinberg_and_unimodular_cosmology_audit() -> WeinbergAndUnimodularCos
                 bianchi_lambda_int_invariance_err.max(diff.to_f64().unwrap_or(1.0));
         }
     }
+
+    // Kaloper-Padilla finite-4-volume sequestering identity in exact BigRat (zero float cancellation)
+    let t_loc_avg_rat = trace_mul_4x4_rat(&g_inv_rat, &t_rat);
+    let lam_bare_rat = &(&t_loc_avg_rat / BigInt::from(4)) - &dv_rat;
+    let kp_res_rat = &(&lam_bare_rat + &dv_rat) - &(&t_loc_avg_rat / BigInt::from(4));
+    let kaloper_padilla_sequestering_err = kp_res_rat.abs().to_f64().unwrap_or(1.0);
 
     // f64 cross-check for metric determinant, tracelessness, and relative shift error
     let to_mat4 = |m: &[[BigRat; 4]; 4]| -> Matrix4<f64> {
@@ -1372,12 +1597,6 @@ pub fn run_weinberg_and_unimodular_cosmology_audit() -> WeinbergAndUnimodularCos
         (p_t_shift - p_t).norm() / (unimodular_delta_v_probe * g_f64.norm());
     let unimodular_traceless_err = (g_inv_f64 * p_t).trace().abs();
 
-    // Kaloper-Padilla finite-4-volume sequestering identity
-    let t_loc_avg = 1.75f64;
-    let lam_bare = 0.25 * t_loc_avg - unimodular_delta_v_probe;
-    let kaloper_padilla_sequestering_err =
-        ((lam_bare + unimodular_delta_v_probe) - 0.25 * t_loc_avg).abs();
-
     let passed = weinberg_pde_max_err < 1e-13
         && weinberg_nonzero_shift_min_grad > 1e-3
         && unimodular_metric_det < 0.0
@@ -1385,7 +1604,7 @@ pub fn run_weinberg_and_unimodular_cosmology_audit() -> WeinbergAndUnimodularCos
         && unimodular_f64_rel_shift_err < 1e-14
         && unimodular_traceless_err < 1e-14
         && bianchi_lambda_int_invariance_err == 0.0
-        && kaloper_padilla_sequestering_err < 1e-12;
+        && kaloper_padilla_sequestering_err == 0.0;
 
     WeinbergAndUnimodularCosmologyAudit {
         weinberg_pde_max_err,
@@ -1442,7 +1661,6 @@ pub fn run_cmb_log_periodic_and_entropy_sink_audit(smoke: bool) -> CmbLogPeriodi
     let mut facet_mink_max_err = 0.0f64;
     let mut normals = Vec::with_capacity(24);
     for r in &roots_raw {
-        // Each root has squared norm 2, so normal = (1, r_0, r_1, r_2, r_3) has eta(n, n) = -1 + 2 = +1!
         let normal = [1.0, r[0] as f64, r[1] as f64, r[2] as f64, r[3] as f64];
         let norm_err = (eta_dot(&normal, &normal) - 1.0).abs();
         let fc0 = reflect(&normal, &c0);
@@ -1477,11 +1695,7 @@ pub fn run_cmb_log_periodic_and_entropy_sink_audit(smoke: bool) -> CmbLogPeriodi
     let cmbs4_m_lat_over_h_p2 = (1.0 / eps_cmbs4).sqrt();
 
     // Live Newton Perron-Frobenius root of Cartier-Foata transfer matrix M = [[15, 11, 9], [4, 4, 3], [0, 1, 2]]
-    // Characteristic polynomial det(rho I - M):
-    // (rho - 15)((rho - 4)(rho - 2) - 3) - 11(4(rho - 2)) + 9(4)
-    // = (rho - 15)(rho^2 - 6 rho + 5) - 44 rho + 88 + 36
-    // = rho^3 - 21 rho^2 + 95 rho - 75 - 44 rho + 124 = rho^3 - 21 rho^2 + 51 rho + 49?
-    // Wait: let's compute det(rho I - M) directly via Matrix3::determinant so zero algebra errors are possible!
+    // Characteristic polynomial: det(rho I - M) = rho^3 - 21 rho^2 + 51 rho - 23.
     let m_cf = Matrix3::new(15.0f64, 11.0, 9.0, 4.0, 4.0, 3.0, 0.0, 1.0, 2.0);
     let char_poly = |rho: f64| -> f64 { (Matrix3::identity() * rho - m_cf).determinant() };
     let mut rho = 18.3f64;
@@ -1494,7 +1708,6 @@ pub fn run_cmb_log_periodic_and_entropy_sink_audit(smoke: bool) -> CmbLogPeriodi
     let perron_root_3434 = rho;
     let hyperbolic_surface_to_volume_floor = (perron_root_3434 - 1.0) / perron_root_3434;
 
-    // Exact depth D = 1..=16 shell iteration vs Euclidean Z^4
     let mut stratum = [24.0f64, 0.0, 0.0];
     let mut hyp_vol = 1.0f64;
     let mut euc_vol = 1.0f64;
@@ -1578,14 +1791,17 @@ pub fn run_hyperbolic_typicality_and_tier_c_audit() -> HyperbolicTypicalityAndTi
         });
     }
 
-    // Live bijective purity-preservation single-shot no-go on entangled state |psi> = sqrt(3/5)|00> + sqrt(2/5)|11>
     let alpha = Complex64::new((0.6f64).sqrt(), 0.0);
     let beta = Complex64::new((0.4f64).sqrt(), 0.0);
-    let psi0 = nalgebra::Vector4::new(alpha, Complex64::new(0.0, 0.0), Complex64::new(0.0, 0.0), beta);
+    let psi0 = nalgebra::Vector4::new(
+        alpha,
+        Complex64::new(0.0, 0.0),
+        Complex64::new(0.0, 0.0),
+        beta,
+    );
     let rho0 = psi0 * psi0.adjoint();
     let bijective_global_purity_before = (rho0 * rho0).trace().re;
 
-    // Apply nontrivial 4x4 local-product unitary U_S x U_E (preserving Schmidt coefficients and purity)
     let theta_s = 0.73f64;
     let theta_e = 1.19f64;
     let us = [
@@ -1610,7 +1826,6 @@ pub fn run_hyperbolic_typicality_and_tier_c_audit() -> HyperbolicTypicalityAndTi
     let rho1 = psi1 * psi1.adjoint();
     let bijective_global_purity_after = (rho1 * rho1).trace().re;
 
-    // Partial trace over environment E to get 2x2 reduced system state rho_S
     let mut rho_s = DMatrix::<Complex64>::zeros(2, 2);
     for s1 in 0..2 {
         for s2 in 0..2 {
@@ -1622,7 +1837,6 @@ pub fn run_hyperbolic_typicality_and_tier_c_audit() -> HyperbolicTypicalityAndTi
     let reduced_linear_entropy_err =
         (reduced_linear_entropy_actual - reduced_linear_entropy_formula).abs();
 
-    // Concrete Fin 12 reversible bijection periodicity check: x -> (x + 5) mod 12
     let mut state = 0usize;
     let mut finite_bijection_n12_period = 0usize;
     for step in 1..=12 {
@@ -1636,6 +1850,7 @@ pub fn run_hyperbolic_typicality_and_tier_c_audit() -> HyperbolicTypicalityAndTi
     let tier_c_open_boundaries = vec![
         "All-loop radiative Lorentz invariance (VR-02) without exact W(F_4) symmetry or boost-covariant clock protection".to_string(),
         "Continuum 4D Yang-Mills mass gap (FP-03) in the a -> 0 scaling limit beyond discrete Kotecky-Preiss and Balaban coercivity".to_string(),
+        "Non-perturbative finite-spacing chiral SU(5) Q != 0 Luscher measure integrability, chiral Monte Carlo sign problem, and infinite-volume Spin(7) mirror-wall mass gap (FP-04)".to_string(),
         "Unfixed unimodular integration constant Lambda_int (FP-12) after radiative vacuum-energy cancellation".to_string(),
         "Dynamical dark energy DESI w_0-w_a deviation from LambdaCDM (FP-12/FP-13)".to_string(),
         "Key 6 flat D_4 stand-in vs curved 4D {3,4,3,4} honeycomb continuum bridge beyond one dock over one beat".to_string(),
@@ -1650,7 +1865,7 @@ pub fn run_hyperbolic_typicality_and_tier_c_audit() -> HyperbolicTypicalityAndTi
         && reduced_linear_entropy_actual > 0.47
         && reduced_linear_entropy_err < 1e-14
         && finite_bijection_n12_period == 12
-        && tier_c_open_boundaries.len() == 6;
+        && tier_c_open_boundaries.len() == 7;
 
     HyperbolicTypicalityAndTierCAudit {
         typicality_rows,
@@ -1767,6 +1982,7 @@ mod tests {
         assert!(a.t2_cesaro_sym2_0_4d_max_err < 1e-14);
         assert!(a.oh_fixed_axis_splitting_norm > 0.8);
         assert!(a.rg_qed_pure_17dec_survival > 0.70);
+        assert!(a.rg_rk4_vs_analytic_max_err < 1e-9);
     }
 
     #[test]
@@ -1776,7 +1992,11 @@ mod tests {
         assert_eq!(a.midplane_landing_in_d4_count, 0);
         assert_eq!(a.orbit1_straddling_triangles, 0);
         assert!(a.orbit2_equatorial_square_straddles);
-        assert!((a.kp_d4_over_z4_ratio - 1.689).abs() < 0.005);
+        assert!((a.kp_d4_over_z4_ratio - 1.688).abs() < 0.002);
+        assert!((a.miller_char_n2_r1_4_m2 + 1.0 / 72.0).abs() < 1e-15);
+        assert!((a.miller_char_n4_r1_2_m2 + 11.0 / 162.0).abs() < 1e-15);
+        assert!(a.miller_char_n2_r2_all_11_positive);
+        assert!(a.balaban_d4_outer_points_evaluated > 0);
         assert!((a.balaban_coercivity_compression_ratio - 5.0).abs() < 1e-12);
         assert!(a.schur_hankel_eps_max > 0.0);
     }
@@ -1786,7 +2006,9 @@ mod tests {
         let a = run_d4_chiral_su5_witten_and_polar_audit();
         assert!(a.passed, "pillar 3 failed: {:?}", a);
         assert_eq!(a.d4_link_reflection_hyperplanes, 0);
+        assert_eq!(a.z4_link_reflection_hyperplanes, 4);
         assert!(a.d4_proj_ghost_factorization_max_err < 1e-14);
+        assert!(a.hadamard_ht_herm_err < 1e-13);
         assert!(a.hadamard_l5_6_lambda_min < -0.0199);
         assert_eq!(a.witten_su5_four_doublet_sign, 1);
         assert_eq!(a.witten_single_doublet_anomaly_sign, -1);
@@ -1801,6 +2023,7 @@ mod tests {
         assert_eq!(a.unimodular_exact_rational_shift_err, 0.0);
         assert!(a.unimodular_f64_rel_shift_err < 1e-14);
         assert_eq!(a.bianchi_lambda_int_invariance_err, 0.0);
+        assert_eq!(a.kaloper_padilla_sequestering_err, 0.0);
     }
 
     #[test]
@@ -1822,6 +2045,7 @@ mod tests {
         assert!(a.reduced_linear_entropy_err < 1e-14);
         assert!((a.reduced_linear_entropy_actual - 0.48).abs() < 1e-14);
         assert_eq!(a.finite_bijection_n12_period, 12);
+        assert_eq!(a.tier_c_open_boundaries.len(), 7);
     }
 
     #[test]

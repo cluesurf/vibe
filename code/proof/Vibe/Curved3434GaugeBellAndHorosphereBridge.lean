@@ -25,43 +25,17 @@ import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
 
 /-!
-# Vibe Theory: Curved `{3,4,3,4}` Gauge QCA, Flux-Tube Bell, Horosphere, and 2-Systole Bridge
+# Vibe Theory: Curved `{3,4,3,4}` Gauge QCA and Horosphere Bridge
 
-Scope: Six constructive formal bridge theorems pushing directly past the flat `D_4` stand-in onto
-the curved 4D `{3,4,3,4}` hyperbolic honeycomb (`Key 1`, `Key 6`, `Key 8`, `VR-01`, `VR-04`):
-(1) `Key 6` exact one-dock / one-beat coincidence (`24`-neighbor `W(F_4)` valence, `8 x 4`
-    triangular plaquette partition, `χ_P = 8`) vs exact radius-2 hyperbolic divergence
-    (`|B_2({3,4,3,4})| = 1 + 24 + 456 = 481` vs `|B_2(D_4)| = 1 + 24 + 144 = 169`, ratio
-    `481/169 = 37/13 > 2.84`, and `tr(F_a F_{-a}) = 37` vs flat `tr(I_5) = 5`);
-(2) Curved `{3,4,3,4}` dynamical quantum-link QCA and exact all-time Gauss-law preservation
-    (`[U_curved, G_v^a] = 0`) lifting `0`-link freeze and `i`-phased `SO(5)` `SU(2)` triangle
-    plaquettes onto curved 24-cell patches and finite quotients;
-(3) Curved `{3,4,3,4}` unconfined bare exponential ballistic collapse (`|S_L| >= 18^L`,
-    `η_bare(L) <= 18^{-L}`, `S_GM < 2`) vs waveguide-free geodesic flux-tube channeling
-    (`z_perp = 22`, `η_tube >= g^4 / (g^4 + 352 J^2)`, Eberhard `g^2/J > √704`, CHSH
-    `S_GM > 2.20` for `g^2/J >= 50`) below the string-breaking ceiling `L < 2m / σ`;
-(4) Key 1 bulk-to-husk Busemann-Poisson cocycle, continuum `ℍ⁴` spherical reflection gap,
-    `∂C_24` Bose-Mesner / exact rational two-loop Green's function / Hodge-de Rham Euler
-    cancellation, and horosphere Gauss-Codazzi CMC Jacobi stability + `D_3` quartic isotropy;
-(5) Curved `{3,4,3,4}` topological shielding via `ZMod 3` 4-complex CSS/metachecks, metabelian
-    2-systole collapse vs non-metabelian lifts, 4D Peierls barriers, and `{3,4,3,4}` SAW /
-    GKS / Ising / 3-state Potts critical brackets;
-(6) Candid Tier C boundary separating finite curved-patch / local-star theorems from infinite-
-    volume curved continuum non-Abelian gauge theory, multi-site curved string breaking, and
-    `Key 8` (Born rule posited rather than derived, `AxiomE` independent).
+Scope: Six constructive bridge theorems on the curved 4D `{3,4,3,4}` honeycomb (`Key 1`, `Key 6`, `Key 8`, `VR-01`, `VR-04`):
+(1) `Key 6` one-dock coincidence (`W(F_4)` valence `24`, `8 x 4` edge-disjoint triangle layers, uniform incidence `8`) vs radius-2 divergence (`|B_2({3,4,3,4})| = 481` vs exact root-sum `|B_2(D_4)| = 169`, `481/169 = 37/13 > 2.84`, exact non-commutation converse, and `tr(F_a F_{-a}) = 37 != 5`);
+(2) Curved `{3,4,3,4}` dynamical quantum-link QCA lifting `0`-link freeze and `i`-phased `SO(5)` `SU(2)` triangles to general finite-patch all-time Gauss-law conservation `[U_curved, G_v^a] = 0`;
+(3) Bare `{3,4,3,4}` exponential ballistic collapse (`eta_bare(L) <= 18^{-L}`, `S_GM < 2`) vs 1-excitation effective 1D geodesic-chain + bright-doorway (`z_perp = 22`) transverse-confinement proxy (`eta_tube >= g^4/(g^4 + 352 J^2)`) below `L < 2m / sigma`;
+(4) Key 1 Busemann-Poisson cocycle, `H^4` spherical gap, `∂C_24` Bose-Mesner / two-loop Green's / Hodge-de Rham Euler cancellation, and horosphere Gauss-Codazzi CMC stability + `D_3` isotropy;
+(5) `ZMod 3` 4-complex CSS/metachecks, metabelian 2-systole collapse vs `S_4` lifts, 4D Peierls barriers, and `{3,4,3,4}` SAW / GKS / Ising / 3-state Potts critical brackets;
+(6) Candid Tier C scope boundary (`Key 6` curved continuum and `Key 8` posited Born rule / `AxiomE`).
 
-Does not prove: Infinite-volume curved `{3,4,3,4}` continuum non-Abelian gauge theory or mass gap,
-multi-site curved dynamical string-breaking scattering amplitudes, asymptotically good linear-
-distance 4D qLDPC codes from congruence covers alone, or derivation of the Born rule / `AxiomE`
-(`Key 8`, posited rather than derived).
-
-Six public headline theorems:
-1. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_key6_one_dock_coincidence_and_radius2_hyperbolic_divergence`
-2. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_3434_dynamical_quantum_link_qca_and_gauss_law`
-3. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_hyperbolic_flux_tube_bell_vs_exponential_ballistic_collapse`
-4. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_busemann_poisson_horosphere_projection_and_cmc_stability`
-5. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_hyperbolic_2systole_peierls_barrier_and_3434_potts_bracket`
-6. `Vibe.Curved3434GaugeBellAndHorosphereBridge.thm_c34_curved_key6_and_key8_tier_c_scope_boundary`
+Does not prove: Infinite-volume curved `{3,4,3,4}` continuum non-Abelian gauge theory or mass gap, full curved 4D many-body gauge-QCA Bell transport or multi-hop transverse escape beyond the 1-excitation doorway proxy, multi-site curved string-breaking scattering, asymptotically good 4D congruence qLDPC codes, or derivation of the Born rule / `AxiomE` (`Key 8`, posited rather than derived).
 -/
 
 set_option autoImplicit false
@@ -168,48 +142,108 @@ private theorem curved3434_ordered_comm_and_noncomm_counts :
       0 = 360) := by
   refine ⟨by decide, by decide⟩
 
+private theorem nonadj_reflections_do_not_commute :
+    ∀ a b : Fin 24, a ≠ b → Vibe.adj24 a b = false →
+      Vibe.mat5Mul (Vibe.faceReflection a) (Vibe.faceReflection b) ≠
+        Vibe.mat5Mul (Vibe.faceReflection b) (Vibe.faceReflection a) := by
+  intro a b hab hna hComm
+  have hCab : Vibe.isCanonLen2 a b = true := by
+    unfold Vibe.isCanonLen2
+    rw [decide_eq_true hab, hna]
+    rfl
+  have hCba : Vibe.isCanonLen2 b a = true := by
+    have hnaSym : Vibe.adj24 b a = false := by
+      have hSym : ∀ x y : Fin 24, Vibe.adj24 x y = Vibe.adj24 y x := by decide
+      rw [hSym, hna]
+    unfold Vibe.isCanonLen2
+    rw [decide_eq_true (Ne.symm hab), hnaSym]
+    rfl
+  have hVecEq :
+      Vibe.mat5Vec (Vibe.faceReflection a) (Vibe.mat5Vec (Vibe.faceReflection b) Vibe.baseCenter) =
+        Vibe.mat5Vec (Vibe.faceReflection b) (Vibe.mat5Vec (Vibe.faceReflection a) Vibe.baseCenter) := by
+    have hMat := congrArg Matrix.of hComm
+    rw [Vibe.toMat5_mul, Vibe.toMat5_mul] at hMat
+    rw [Vibe.mat5Vec_eq_mulVec, Vibe.mat5Vec_eq_mulVec, Vibe.mat5Vec_eq_mulVec, Vibe.mat5Vec_eq_mulVec,
+      Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hMat]
+  have hEq := Vibe.thm_direct_o41_ball_shells_0_1_2.2.2.2.2.2 a b b a hCab hCba hVecEq
+  exact hab hEq.1
+
 /-- **Headline Theorem 1 (`Key 6` One-Dock Coincidence and Radius-2 Hyperbolic Divergence).**
     Formally proves Vibe Theory's `Key 6` dichotomy directly from `Work.Base.Coxeter3434`,
     `Work.D4DynamicalQCAGaugeConfinement`, `Vibe.CoxeterTransport`, `Vibe.CuspGrowth`, and
     `Work.Coxeter3434SpectralAnalysis`:
-    (1) **1-dock / 1-beat coincidence:** Curved `{3,4,3,4}` has finite parabolic cell stabilizer
+    (1) **1-dock / 1-beat coincidence:** Curved `{3,4,3,4}` has finite parabolic dock stabilizer
         `F_4 = {3,4,3}` (`|F_4| = 1152`, `|F_4|/|B_3| = 24` facets, f-vector `(24, 96, 96, 24)`,
         Euler `0`, Lorentzian `(4, 1)` Gram minors `(1, 3/4, 1/4, 1/16, -1/16)`), exact
         `24`-neighbor `D_4` Gram isomorphism `2 B(d_a, d_b) = 2 (r_a · r_b)`, and identical
-        `8 × 4` triangular plaquette incidence (`χ_P = 8`, `32` triangles, depths `9` / `34`);
+        `8 × 4` triangular plaquette partition (uniform root incidence `8`, universal
+        infinite-lattice edge-disjointness per layer, `χ_P = 8`, depths `9` / `34`);
     (2) **Radius-2 hyperbolic divergence:** Exact `O^+(4,1; ℤ[√2])` ball shells give
         `|S_0| = 1, |S_1| = 24, |S_2| = 456` so `|B_2({3,4,3,4})| = 1 + 24 + 456 = 481`, strictly
-        exceeding flat `D_4`'s exact `|B_2(D_4)| = 1 + 24 + 144 = 169` (`481 > 169`, exact ratio
-        `481 / 169 = 37 / 13 > 2.84`);
+        exceeding flat `D_4`'s formally root-sum-certified `|B_2(D_4)| = 1 + 24 + 144 = 169`
+        (`481 > 169`, exact ratio `481 / 169 = 37 / 13 > 2.84`);
     (3) **Broken translational commutativity in `O^+(4,1; ℤ[√2])`:** Every facet reflection obeys
         `F_a^2 = I_5`, orthogonal pairs commute (`192` ordered / `96` unordered curved 4-cycles),
-        `360` ordered (`180` unordered) pairs fail to commute, and every antipodal reflection pair
-        satisfies `tr(F_a F_{-a}) = 37 ≠ 5 = tr(I_5)`. -/
+        every distinct non-adjacent pair fails to commute (`360` ordered / `180` unordered), and
+        every antipodal reflection pair satisfies `tr(F_a F_{-a}) = 37 ≠ 5 = tr(I_5)`. -/
 theorem thm_c34_key6_one_dock_coincidence_and_radius2_hyperbolic_divergence :
-    -- (1) Exact 1-dock / 1-beat coincidence: F_4 cell valence 24, Gram isomorphism, 8 x 4 triangle partition
+    -- (1) Exact 1-dock / 1-beat coincidence: F_4 dock valence 24, Gram isomorphism, 8 x 4 edge-disjoint partition
     ((f4Order = 1152 ∧ f4Order / b3Order = cell24Facets ∧
       cell24Vertices = 24 ∧ cell24Edges = 96 ∧ cell24Faces = 96 ∧ cell24Facets = 24 ∧
       gramMinor 4 = 1 / 16 ∧ gramMinor 5 = -(1 / 16 : ℚ)) ∧
      (∀ a b : Fin 24,
        Vibe.twiceForm (Vibe.facetDir a) (Vibe.facetDir b) =
          Vibe.ZSqrt2.ofInt (2 * Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b))) ∧
-     ((∀ p1 p2 : Fin 8, ∀ s1 s2 : Fin 4,
+     ((∀ r : Fin 12,
+         (Finset.univ.filter (fun t : Fin 32 =>
+           d4TriRoot t 0 = r ∨ d4TriRoot t 1 = r ∨ d4TriRoot t 2 = r)).card = 8) ∧
+      (∀ p1 p2 : Fin 8, ∀ s1 s2 : Fin 4,
          d4PlaqLayer p1 s1 = d4PlaqLayer p2 s2 → p1 = p2 ∧ s1 = s2) ∧
       (∀ t : Fin 32, ∃ p : Fin 8, ∃ s : Fin 4, d4PlaqLayer p s = t) ∧
+      (∀ p : Fin 8, ∀ s1 s2 : Fin 4, ∀ k1 k2 : Fin 3, ∀ x y : Fin 4 → ℤ,
+         d4TriEdge (d4PlaqLayer p s1) x k1 = d4TriEdge (d4PlaqLayer p s2) y k2 →
+         s1 = s2 ∧ k1 = k2 ∧ x = y) ∧
       (1 + 8 = 9 ∧ 1 + 1 + 24 + 8 = 34))) ∧
-    -- (2) Radius-2 hyperbolic divergence: |B_2({3,4,3,4})| = 481 vs |B_2(D_4)| = 169 (481/169 > 2.84)
+    -- (2) Radius-2 hyperbolic divergence: |B_2({3,4,3,4})| = 481 vs exact root-sum |B_2(D_4)| = 169
     ((steinbergShell 0 = 1 ∧ steinbergShell 1 = 24 ∧ steinbergShell 2 = 456 ∧
       steinbergShell 0 + steinbergShell 1 + steinbergShell 2 = 481) ∧
      ((List.finRange 24).foldl
        (fun acc a => acc + ((List.finRange 24).filter (fun b => Vibe.isCanonLen2 a b)).length) 0 = 456) ∧
-     (flatD4Shell1Card = 24 ∧ flatD4Shell2Card = 144 ∧ flatD4Ball2Card = 169 ∧
+     ((∀ a : Fin 24,
+         isD4Sphere1Vec (Work.Base.D4.root24 a 0) (Work.Base.D4.root24 a 1)
+           (Work.Base.D4.root24 a 2) (Work.Base.D4.root24 a 3) = true) ∧
+      (∀ a b : Fin 24,
+         isD4Ball2Vec
+           (Work.Base.D4.root24 a 0 + Work.Base.D4.root24 b 0)
+           (Work.Base.D4.root24 a 1 + Work.Base.D4.root24 b 1)
+           (Work.Base.D4.root24 a 2 + Work.Base.D4.root24 b 2)
+           (Work.Base.D4.root24 a 3 + Work.Base.D4.root24 b 3) = true) ∧
+      (∀ c0 c1 c2 c3 : Fin 5,
+         let x0 : ℤ := (c0.val : ℤ) - 2
+         let x1 : ℤ := (c1.val : ℤ) - 2
+         let x2 : ℤ := (c2.val : ℤ) - 2
+         let x3 : ℤ := (c3.val : ℤ) - 2
+         isD4Ball2Vec x0 x1 x2 x3 = true →
+         (x0 = 0 ∧ x1 = 0 ∧ x2 = 0 ∧ x3 = 0) ∨
+         (∃ a : Fin 24,
+           Work.Base.D4.root24 a 0 = x0 ∧ Work.Base.D4.root24 a 1 = x1 ∧
+           Work.Base.D4.root24 a 2 = x2 ∧ Work.Base.D4.root24 a 3 = x3) ∨
+         (∃ a b : Fin 24,
+           Work.Base.D4.root24 a 0 + Work.Base.D4.root24 b 0 = x0 ∧
+           Work.Base.D4.root24 a 1 + Work.Base.D4.root24 b 1 = x1 ∧
+           Work.Base.D4.root24 a 2 + Work.Base.D4.root24 b 2 = x2 ∧
+           Work.Base.D4.root24 a 3 + Work.Base.D4.root24 b 3 = x3)) ∧
+      flatD4Shell1Card = 24 ∧ flatD4Shell2Card = 144 ∧ flatD4Ball2Card = 169 ∧
       1 + flatD4Shell1Card + flatD4Shell2Card = flatD4Ball2Card) ∧
      (flatD4Ball2Card < steinbergShell 0 + steinbergShell 1 + steinbergShell 2 ∧
       ((481 : ℚ) / 169 = 37 / 13 ∧ (284 / 100 : ℚ) < (481 : ℚ) / 169))) ∧
-    -- (3) Non-commuting O^+(4,1; Z[sqrt(2)]) reflections & antipodal trace tr(F_a F_{-a}) = 37 != 5
+    -- (3) Exact O^+(4,1; Z[sqrt(2)]) reflection commutation iff, non-commuting pairs, & antipodal trace 37
     ((∀ a : Fin 24, Vibe.mat5Mul (Vibe.faceReflection a) (Vibe.faceReflection a) = Vibe.mat5Id) ∧
      (∀ a b : Fin 24, Vibe.adj24 a b = true →
        Vibe.mat5Mul (Vibe.faceReflection a) (Vibe.faceReflection b) =
+         Vibe.mat5Mul (Vibe.faceReflection b) (Vibe.faceReflection a)) ∧
+     (∀ a b : Fin 24, a ≠ b → Vibe.adj24 a b = false →
+       Vibe.mat5Mul (Vibe.faceReflection a) (Vibe.faceReflection b) ≠
          Vibe.mat5Mul (Vibe.faceReflection b) (Vibe.faceReflection a)) ∧
      ((List.finRange 24).foldl
        (fun acc a => acc + ((List.finRange 24).filter fun b => decide (a ≠ b) && Vibe.adj24 a b).length) 0 = 192 ∧
@@ -223,18 +257,22 @@ theorem thm_c34_key6_one_dock_coincidence_and_radius2_hyperbolic_divergence :
   have hD4 := thm_dqgc_d4_optimal_edge_and_plaquette_coloring_partition
   have hSte := thm_csa_spectral_radius_schur_bracket_and_steinberg_growth.2.2.1.1
   have hO41 := Vibe.thm_direct_o41_ball_shells_0_1_2
-  refine ⟨⟨?_, Vibe.thm_24_facet_dirs_isomorphic_to_d4, ⟨hD4.2.2.2.1.1, hD4.2.2.2.1.2, hD4.2.2.2.2.2⟩⟩,
+  refine ⟨⟨?_, Vibe.thm_24_facet_dirs_isomorphic_to_d4,
+      ⟨hD4.2.2.1, hD4.2.2.2.1.1, hD4.2.2.2.1.2, hD4.2.2.2.2.1, hD4.2.2.2.2.2⟩⟩,
     ?_, ?_⟩
   · exact ⟨rfl, f4_index_b3_eq_facets.1, cell24_f_vector_and_euler.1, cell24_f_vector_and_euler.2.1,
       cell24_f_vector_and_euler.2.2.1, cell24_f_vector_and_euler.2.2.2.1,
       gramMinor_lorentzian_signature.2.2.2.1, gramMinor_lorentzian_signature.2.2.2.2.1⟩
   · refine ⟨⟨hSte.1, hSte.2.1, hSte.2.2.1, by rw [hSte.1, hSte.2.1, hSte.2.2.1]⟩,
       hO41.2.2.2.1,
-      ⟨flatD4_shell_cards.1, flatD4_shell_cards.2.1, flatD4_shell_cards.2.2,
+      ⟨flatD4_ball2_exact_root_sum_match.1, flatD4_ball2_exact_root_sum_match.2.1,
+        flatD4_ball2_exact_root_sum_match.2.2,
+        flatD4_shell_cards.1, flatD4_shell_cards.2.1, flatD4_shell_cards.2.2,
         by rw [flatD4_shell_cards.1, flatD4_shell_cards.2.1, flatD4_shell_cards.2.2]⟩,
       ⟨by rw [hSte.1, hSte.2.1, hSte.2.2.1, flatD4_shell_cards.2.2]; omega, by norm_num⟩⟩
   · refine ⟨fun a => Vibe.thm_reflection_involution (Vibe.facetNormal a) (Vibe.thm_24_facets_geometry.2.2.1 a),
       Vibe.thm_orthogonal_reflections_commute.2,
+      nonadj_reflections_do_not_commute,
       curved3434_ordered_comm_and_noncomm_counts,
       fun a => ?_⟩
     have hTr := antipodal_reflection_trace_37 a
@@ -297,13 +335,13 @@ private theorem list_prod_unitary {ι : Type} [Fintype ι] [DecidableEq ι]
         skew-Hermiticity `P_△^{real} + (P_△^{real})† = 0`), exact commutation with all `9` vertex
         `SU(2)` Gauss generators (`[G_v^a, P_△] = 0`, `[G_v^a, H_E] = 0`), and non-folding Floquet
         gap positivity on `(0, 8π / (9 g²))`;
-    (3) General curved `{3,4,3,4}` finite-patch / quotient discrete-time QCA Gauss-law theorem:
-        for ANY finite list of local unitary layers `layers` (`U_jᴴ U_j = 1`) whose gates commute
-        with every vertex Gauss generator `G_v^a` (`[U_j, G_v^a] = 0`), the full curved beat
-        `U_curved = layers.prod` is unitary, satisfies exact step commutation `[U_curved, G_v^a] = 0`,
-        and preserves every Gauss generator in the Heisenberg picture for ALL discrete beats `t : ℕ`
-        (`(U_curvedᴴ)^t * G_v^a * U_curved^t = G_v^a`), together with disjoint-layer light-cone
-        cancellation;
+    (3) General finite-patch composition theorem: for ANY finite list of local unitary layers
+        `layers` (`U_jᴴ U_j = 1`) whose gates commute with every vertex Gauss generator `G_v^a`
+        (`[U_j, G_v^a] = 0`), the composed beat `U_curved = layers.prod` is unitary, satisfies
+        `[U_curved, G_v^a] = 0`, and preserves every Gauss generator in the Heisenberg picture for
+        ALL discrete beats `t : ℕ` (`(U_curvedᴴ)^t * G_v^a * U_curved^t = G_v^a`), together with
+        disjoint-layer light-cone cancellation (instantiated numerically on concrete `243`-dim
+        `U(1)` and `3125`-dim `SO(5)` `SU(2)` 2-triangle curved hinges in the paired Rust engine);
     (4) Exact `24`-cell triangular face & `Γ_24` 3-clique incidence (`96` triangular faces on
         `∂C_24`, `96` unordered / `576` ordered 3-cliques, `0` 4-cliques). -/
 theorem thm_c34_curved_3434_dynamical_quantum_link_qca_and_gauss_law :
@@ -390,13 +428,15 @@ private theorem sGargMermin_lt_two_of_le_inv18 (η : ℝ) (h0 : 0 < η) (hHi : �
         so bare single-target survival collapses exponentially as `η_bare(L) = 1 / |S_L| ≤ 18^{-L}`
         with `η_bare(L) < 2 / 3` and `sGargMermin (η_bare(L)) < 2` for EVERY depth `L ≥ 1`
         (and `1 / 24 < 1 / 16 < 2 / 3`, `sGargMermin (1 / 24) < 2` at `L = 1`);
-    (2) **Self-confined curved-geodesic flux-tube channeling (`z_⊥ = 24 - 2 = 22` transverse branches):**
-        At every dock along a `{3,4,3,4}` geodesic, transverse leakage into the `z_⊥ = 22`
-        hyperbolic branches is dynamically suppressed to
+    (2) **1-excitation effective 1D geodesic-chain + bright-doorway (`z_⊥ = 24 - 2 = 22`)
+        transverse-confinement proxy:** Bounds 1-hop transverse leakage out of the tube subspace
+        into the `z_⊥ = 22` transverse branches per dock (assuming ideal longitudinal delivery;
+        multi-hop curved `{3,4,3,4}` transverse escape and full curved 4D many-body gauge-QCA Bell
+        transport remain open at Tier C) via
         `η_tube ≥ g^4 / (g^4 + 16 * 22 * J^2) = g^4 / (g^4 + 352 J^2)` (where `g2 = g^2`), clearing
         the Eberhard bound (`η_tube > 2/3` and `chDirectEberhard η_tube > 0` for `g^2 / J > √704`)
         and loophole-free Garg-Mermin CHSH (`sGargMermin η_tube > 2.20 > 2` for `g^2 / J ≥ 50`,
-        with `sGargMermin 1 = 2 √2`) WITHOUT external waveguides;
+        with `sGargMermin 1 = 2 √2`) without external waveguides;
     (3) **Exact string-breaking ceiling (`L < 2 m / σ`):** Linear string energy `(g^2 / 2) L`
         remains strictly below pair creation `2 m` iff `L < 2 m / (g^2 / 2)`, instantiated at
         `L = 3` (`2 m > (3/2) g^2` keeps the unbroken flux tube as unique ground state of
