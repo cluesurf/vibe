@@ -240,6 +240,8 @@ members = [
   "code/compute/physics/networks-of-mind-capability-dynamics-rust",
   "code/compute/physics/experiential-coding-wisdom-tree-rust",
   "code/compute/physics/veil-and-tree-dynamics-rust",
+  "code/compute/physics/one-present-swap-and-autonomous-boundary-rust",
+  "code/compute/physics/unified-husk-physics-from-work-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
@@ -253,11 +255,11 @@ license = "MIT"
 repository = "https://github.com/cluesurf/vibe"
 
 [workspace.dependencies]
-base = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
-cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
-coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
-qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
-regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "f6c2dc1e78724db6cdb38aa8b95dfd283321ff77" }
+base = { git = "https://github.com/cluesurf/work.git", rev = "f7c08f15b4b334aee3e7fb8da1304ae89a0bb270" }
+cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "f7c08f15b4b334aee3e7fb8da1304ae89a0bb270" }
+coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "f7c08f15b4b334aee3e7fb8da1304ae89a0bb270" }
+qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "f7c08f15b4b334aee3e7fb8da1304ae89a0bb270" }
+regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "f7c08f15b4b334aee3e7fb8da1304ae89a0bb270" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"

@@ -229,7 +229,7 @@ dependencies = [
 [[package]]
 name = "base"
 version = "0.1.0"
-source = "git+https://github.com/cluesurf/work.git?rev=f6c2dc1e78724db6cdb38aa8b95dfd283321ff77#f6c2dc1e78724db6cdb38aa8b95dfd283321ff77"
+source = "git+https://github.com/cluesurf/work.git?rev=f7c08f15b4b334aee3e7fb8da1304ae89a0bb270#f7c08f15b4b334aee3e7fb8da1304ae89a0bb270"
 dependencies = [
  "clap",
  "faer",
@@ -2880,6 +2880,19 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "384b8ab6d37215f3c5301a95a4accb5d64aa607f1fcb26a11b5303878451b4fe"
 
 [[package]]
+name = "one-present-swap-and-autonomous-boundary-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "open3d-gauge-bell-qca-rust"
 version = "0.1.0"
 dependencies = [
@@ -3750,6 +3763,22 @@ name = "unicode-ident"
 version = "1.0.27"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "a2c754d6c33795a1c324727428e5a7dedb5b06195f9890bdbcba760d3e246563"
+
+[[package]]
+name = "unified-husk-physics-from-work-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "sha2",
+]
 
 [[package]]
 name = "unified-link-bell-qca-rust"
