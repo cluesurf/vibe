@@ -129,9 +129,9 @@ dependencies = [
 
 [[package]]
 name = "autocfg"
-version = "1.5.1"
+version = "1.5.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53"
+checksum = "107d767ae7f210ff0fc54d5c3a5b82d419af40bac5d038cc0a8a85c1c9720d0c"
 
 [[package]]
 name = "autonomous-local-4d-qec-rust"
@@ -229,7 +229,7 @@ dependencies = [
 [[package]]
 name = "base"
 version = "0.1.0"
-source = "git+https://github.com/cluesurf/work.git?rev=f7c08f15b4b334aee3e7fb8da1304ae89a0bb270#f7c08f15b4b334aee3e7fb8da1304ae89a0bb270"
+source = "git+https://github.com/cluesurf/work.git?rev=769e1f80fc776645ad31b0e900a84fcd1402e54c#769e1f80fc776645ad31b0e900a84fcd1402e54c"
 dependencies = [
  "clap",
  "faer",
@@ -399,9 +399,9 @@ dependencies = [
 
 [[package]]
 name = "cc"
-version = "1.13.0"
+version = "1.14.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "53b4e5299ae8fd0d9e848f3efafd5b4feed729b8c731df9d62375cb1efdc3f4e"
+checksum = "e2c83b047f9bcb5587644e37662f4d130495e397921920a78a9f7508bb9f9fc9"
 dependencies = [
  "find-msvc-tools",
  "shlex",
@@ -745,6 +745,11 @@ dependencies = [
 ]
 
 [[package]]
+name = "coxeter-3434"
+version = "0.1.0"
+source = "git+https://github.com/cluesurf/work.git?rev=769e1f80fc776645ad31b0e900a84fcd1402e54c#769e1f80fc776645ad31b0e900a84fcd1402e54c"
+
+[[package]]
 name = "coxeter-crdt-dht-rust"
 version = "0.1.0"
 dependencies = [
@@ -820,6 +825,20 @@ version = "0.1.0"
 dependencies = [
  "base",
  "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "curved-3434-nonabelian-bell-horosphere-rg-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "coxeter-3434",
  "nalgebra",
  "num-complex",
  "serde",
@@ -971,6 +990,20 @@ dependencies = [
  "rand_chacha",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "d4-crossover-dobrushin-congruence-cosmology-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "coxeter-3434",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -1635,9 +1668,9 @@ dependencies = [
 
 [[package]]
 name = "find-msvc-tools"
-version = "0.1.17"
+version = "0.1.18"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f35b0b9b788e7109a8eb0607f5c8a13495edee3ef8e246f60f0664a7cd25b277"
+checksum = "4bdf85a5bc8b49a7a104626cda0d7687a65acf630529b5486b88f92a0d1160c1"
 
 [[package]]
 name = "firstrow-d4-molecules-and-reversible-adjoint-rust"
@@ -2934,6 +2967,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "orthogonal-d4-chiral-su5-spin7-smg-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "os-continuum-massgap-audit-rust"
 version = "0.1.0"
 dependencies = [
@@ -3949,6 +3995,19 @@ dependencies = [
 
 [[package]]
 name = "warp-hierarchy-eft-closure-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
+name = "warped-thick-slice-lorentz-closure-rust"
 version = "0.1.0"
 dependencies = [
  "base",

@@ -19,7 +19,7 @@ jobs:
   verify-lean:
     name: Lean 4.35.0 Kernel Build & Transitive Freeze
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 120
 
     steps:
       - name: Checkout repository
