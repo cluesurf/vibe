@@ -232,7 +232,7 @@ interface BallDepthRow {
   bubble_lean_bound_d3_18_imp: number
   bubble_aniso_z3: number
   bubble_aniso_d3_18: number
-  isotropy_gain_d3_18_over_z3: number
+  isotropy_gain_d3_18_over_z3: number | null
 }
 
 interface FullBzDepthRow {
@@ -250,7 +250,7 @@ interface FullBzDepthRow {
   bubble_sub_err_d3_18: number
   bubble_full_bz_aniso_z3: number
   bubble_full_bz_aniso_d3_18: number
-  full_bz_isotropy_gain_d3_18_over_z3: number
+  full_bz_isotropy_gain_d3_18_over_z3: number | null
   one_loop_g_ren_d3_18: number
 }
 
@@ -653,6 +653,70 @@ function diamondHingeSu2DimTs(extA = 1, extB = 1): number {
   return total
 }
 
+function flatStrip3Su2SectorDimTs(): { paritySubgraphs: number; sectorDim: number } {
+  const l = 3
+  const vCount = 2 * l + 2 // 8
+  const w = (k: number): number => l + 1 + k
+  const edges: [number, number][] = []
+  for (let k = 0; k < l; k++) edges.push([k, k + 1])
+  edges.push([0, w(0)])
+  for (let k = 1; k <= l; k++) edges.push([w(k), k])
+  for (let k = 0; k < l; k++) edges.push([w(k), w(k + 1)])
+  for (let k = 0; k < l; k++) edges.push([k, w(k + 1)])
+  const eCount = edges.length // 13
+  let paritySubgraphs = 0
+  let sectorDim = 0
+  for (let mask = 0; mask < 1 << eCount; mask++) {
+    const deg = new Int32Array(vCount)
+    for (let e = 0; e < eCount; e++) {
+      if ((mask & (1 << e)) !== 0) {
+        const [a, b] = edges[e]!
+        deg[a] = deg[a]! + 1
+        deg[b] = deg[b]! + 1
+      }
+    }
+    let ok = true
+    let prod = 1
+    for (let v = 0; v < vCount; v++) {
+      const k = deg[v]! + (v === 0 || v === l ? 1 : 0)
+      if (k % 2 !== 0) {
+        ok = false
+        break
+      }
+      prod *= catalanIntertwinerDimTs(k)
+    }
+    if (ok) {
+      paritySubgraphs += 1
+      sectorDim += prod
+    }
+  }
+  return { paritySubgraphs, sectorDim }
+}
+
+function so5CasimirDiagTs(): number[] {
+  const Lx = cmatZero(5)
+  const Ly = cmatZero(5)
+  const Lz = cmatZero(5)
+  // Left SU(2) generators on 5-state SO(5) link {|0>, |++>, |+->, |-+>, |-->}
+  cmatSet(Lx, 1, 3, cOf(0.5))
+  cmatSet(Lx, 3, 1, cOf(0.5))
+  cmatSet(Lx, 2, 4, cOf(0.5))
+  cmatSet(Lx, 4, 2, cOf(0.5))
+  cmatSet(Ly, 1, 3, cOf(0, -0.5))
+  cmatSet(Ly, 3, 1, cOf(0, 0.5))
+  cmatSet(Ly, 2, 4, cOf(0, -0.5))
+  cmatSet(Ly, 4, 2, cOf(0, 0.5))
+  cmatSet(Lz, 1, 1, cOf(0.5))
+  cmatSet(Lz, 2, 2, cOf(0.5))
+  cmatSet(Lz, 3, 3, cOf(-0.5))
+  cmatSet(Lz, 4, 4, cOf(-0.5))
+  const e2 = cmatZero(5)
+  cmatAdd(e2, cmatMul(Lx, Lx))
+  cmatAdd(e2, cmatMul(Ly, Ly))
+  cmatAdd(e2, cmatMul(Lz, Lz))
+  return [0, 1, 2, 3, 4].map((i) => e2.re[i * 5 + i]!)
+}
+
 function curvedFan3Su2SectorDimTs(): { paritySubgraphs: number; sectorDim: number } {
   const l = 3
   const vCount = 3 * l + 1 // 10
@@ -743,8 +807,127 @@ function lapD318ImpTs(k: readonly [number, number, number], a: number): number {
   return l + ((a * a) / 9) * l * l
 }
 
-function horodeckiChshTs(px: number, pz: number): number {
-  return 2 * Math.sqrt((1 - 2 * px) ** 2 + (1 - 2 * pz) ** 2)
+function sym3EigenvaluesDesc(m: readonly [number, number, number, number, number, number, number, number, number]): [number, number, number] {
+  const a = [...m]
+  for (let iter = 0; iter < 40; iter++) {
+    let p = 0
+    let q = 1
+    let maxOff = Math.abs(a[1]!)
+    for (const [i, j] of [
+      [0, 1],
+      [0, 2],
+      [1, 2],
+    ] as const) {
+      const v = Math.abs(a[i * 3 + j]!)
+      if (v > maxOff) {
+        maxOff = v
+        p = i
+        q = j
+      }
+    }
+    if (maxOff < 1e-15) break
+    const app = a[p * 3 + p]!
+    const aqq = a[q * 3 + q]!
+    const apq = a[p * 3 + q]!
+    const theta = 0.5 * Math.atan2(2 * apq, aqq - app)
+    const c = Math.cos(theta)
+    const s = Math.sin(theta)
+    const next = [...a]
+    for (let r = 0; r < 3; r++) {
+      if (r === p || r === q) continue
+      const arp = a[r * 3 + p]!
+      const arq = a[r * 3 + q]!
+      const nrp = c * arp - s * arq
+      const nrq = s * arp + c * arq
+      next[r * 3 + p] = nrp
+      next[p * 3 + r] = nrp
+      next[r * 3 + q] = nrq
+      next[q * 3 + r] = nrq
+    }
+    next[p * 3 + p] = c * c * app - 2 * s * c * apq + s * s * aqq
+    next[q * 3 + q] = s * s * app + 2 * s * c * apq + c * c * aqq
+    next[p * 3 + q] = 0
+    next[q * 3 + p] = 0
+    for (let idx = 0; idx < 9; idx++) a[idx] = next[idx]!
+  }
+  const eigs = [a[0]!, a[4]!, a[8]!].sort((x, y) => y - x)
+  return [eigs[0]!, eigs[1]!, eigs[2]!]
+}
+
+function horodeckiChshFromRho4x4Ts(rho: CMat): number {
+  const paulis: [CMat, CMat, CMat] = [cmatZero(2), cmatZero(2), cmatZero(2)]
+  // sigma_x, sigma_y, sigma_z
+  cmatSet(paulis[0], 0, 1, cOf(1))
+  cmatSet(paulis[0], 1, 0, cOf(1))
+  cmatSet(paulis[1], 0, 1, cOf(0, -1))
+  cmatSet(paulis[1], 1, 0, cOf(0, 1))
+  cmatSet(paulis[2], 0, 0, cOf(1))
+  cmatSet(paulis[2], 1, 1, cOf(-1))
+
+  const T = new Float64Array(9)
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      const pi = paulis[i]!
+      const pj = paulis[j]!
+      // Tr(rho * (sigma_i x sigma_j))
+      let trRe = 0
+      for (let r = 0; r < 4; r++) {
+        const ra = r >> 1
+        const rb = r & 1
+        for (let c = 0; c < 4; c++) {
+          const ca = c >> 1
+          const cb = c & 1
+          const rhoRc = cOf(rho.re[r * 4 + c]!, rho.im[r * 4 + c]!)
+          const sigCr = cMul(
+            cOf(pi.re[ca * 2 + ra]!, pi.im[ca * 2 + ra]!),
+            cOf(pj.re[cb * 2 + rb]!, pj.im[cb * 2 + rb]!),
+          )
+          trRe += cMul(rhoRc, sigCr).re
+        }
+      }
+      T[i * 3 + j] = trRe
+    }
+  }
+  const m = [0, 0, 0, 0, 0, 0, 0, 0, 0] as [
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+    number,
+  ]
+  for (let i = 0; i < 3; i++) {
+    for (let j = 0; j < 3; j++) {
+      let s = 0
+      for (let k = 0; k < 3; k++) s += T[k * 3 + i]! * T[k * 3 + j]!
+      m[i * 3 + j] = s
+    }
+  }
+  const [u1, u2] = sym3EigenvaluesDesc(m)
+  return 2 * Math.sqrt(Math.max(0, u1 + u2))
+}
+
+function buildBellDephasedBitflipRho4x4Ts(px: number, pz: number): CMat {
+  // Exact 4x4 Bell-diagonal density matrix after independent bit-flip (px) and phase-flip (pz)
+  // acting on |Phi+> = (|00> + |11>) / sqrt(2):
+  //   rho = (1-px)(1-pz)|Phi+><Phi+| + (1-px)pz|Phi-><Phi-| + px(1-pz)|Psi+><Psi+| + px pz|Psi-><Psi-|
+  const wPp = (1 - px) * (1 - pz)
+  const wPm = (1 - px) * pz
+  const wSp = px * (1 - pz)
+  const wSm = px * pz
+  const rho = cmatZero(4)
+  cmatSet(rho, 0, 0, cOf(0.5 * (wPp + wPm)))
+  cmatSet(rho, 3, 3, cOf(0.5 * (wPp + wPm)))
+  cmatSet(rho, 0, 3, cOf(0.5 * (wPp - wPm)))
+  cmatSet(rho, 3, 0, cOf(0.5 * (wPp - wPm)))
+  cmatSet(rho, 1, 1, cOf(0.5 * (wSp + wSm)))
+  cmatSet(rho, 2, 2, cOf(0.5 * (wSp + wSm)))
+  cmatSet(rho, 1, 2, cOf(0.5 * (wSp - wSm)))
+  cmatSet(rho, 2, 1, cOf(0.5 * (wSp - wSm)))
+  return rho
 }
 
 function gargMerminTs(sH: number, eta: number): number {
@@ -791,7 +974,7 @@ function assertRustReportInvariants(
       p1.hinge_qca_gauss_comm_err_singlet < 1e-13 &&
       p1.hinge_qca_gauss_comm_err_nonsinglet < 1e-13 &&
       p1.plaquette_noncommutator_norm_singlet > 0.05,
-    `${expectedMode}: Pillar 1 invariants failed`,
+    `${expectedMode}: non-Abelian hinge Gauss invariants failed`,
   )
 
   const p2 = p.nonabelian_many_body_bell
@@ -807,17 +990,25 @@ function assertRustReportInvariants(
       p2.max_norm_drift < 1e-12 &&
       p2.max_rho_trace_err < 1e-12 &&
       p2.max_meson_baryon_partition_err < 1e-12 &&
+      p2.scan.length >= 4 &&
+      p2.scan.every(
+        (pt) => Math.abs(pt.meson_pair_count_avg + pt.baryon_site_avg - pt.total_pair_count_avg) < 1e-11,
+      ) &&
       p2.confined_benchmark.avg_horodecki_chsh > 2.75 &&
       p2.confined_benchmark.avg_garg_mermin_eta_90 > 2.26 &&
       p2.broken_benchmark.avg_horodecki_chsh < 1.0 &&
       p2.u1_cluster_b_benchmark.full_bulk_hilbert_dim === 32_768 &&
       p2.u1_cluster_b_benchmark.gauss_invariant_bulk_dim === 67,
-    `${expectedMode}: Pillar 2 invariants failed`,
+    `${expectedMode}: SU(2) many-body Bell and string-breaking invariants failed`,
   )
 
   const p3 = p.nonabelian_curved_vs_flat
+  const strongRow = p3.coupling_scan[p3.coupling_scan.length - 1]
+  const l3Row = p3.length_scan_g2[2]
   assert(
     p3.passed &&
+      l3Row !== undefined &&
+      strongRow !== undefined &&
       p3.curved_fan3_su2_sector_dim === 883 &&
       p3.flat_strip3_su2_sector_dim === 169 &&
       p3.curved_fan4_u1_sector_dim === 153 &&
@@ -825,14 +1016,21 @@ function assertRustReportInvariants(
       p3.u1_l4_gap_rel_advantage > 0.67 &&
       p3.l1_exact_dense_cross_check_err < 1e-13 &&
       p3.length_scan_g2.length === 3 &&
-      p3.length_scan_g2[2]!.outer_detour_flat === 5 &&
-      p3.length_scan_g2[2]!.outer_detour_curved === 7 &&
-      p3.length_scan_g2[2]!.su2_gap_rel_advantage > 0.64 &&
-      p3.length_scan_g2[2]!.su2_gap_diff_curved_minus_flat > 0.8,
-    `${expectedMode}: Pillar 3 invariants failed`,
+      l3Row.outer_detour_flat === 5 &&
+      l3Row.outer_detour_curved === 7 &&
+      l3Row.curved_su2.transverse_gap - l3Row.flat_su2.transverse_gap > 0.8 &&
+      (l3Row.curved_su2.transverse_gap - l3Row.flat_su2.transverse_gap) / l3Row.flat_su2.transverse_gap > 0.64 &&
+      l3Row.su2_gap_rel_advantage > 0.64 &&
+      l3Row.su2_gap_diff_curved_minus_flat > 0.8 &&
+      l3Row.su2_over_u1_potential_ratio_curved > 1.35 &&
+      Math.abs(strongRow.sigma_ratio_su2_over_u1_curved - 1.5) < 0.05,
+    `${expectedMode}: curved-fan vs flat-strip confinement invariants failed`,
   )
 
   const p4 = p.interacting_horosphere
+  const g0 = p4.full_bz_rows[0]?.full_bz_isotropy_gain_d3_18_over_z3
+  const g1 = p4.full_bz_rows[1]?.full_bz_isotropy_gain_d3_18_over_z3
+  const g2 = p4.full_bz_rows[2]?.full_bz_isotropy_gain_d3_18_over_z3
   assert(
     p4.passed &&
       p4.ball_quadrature_check_err < 1e-11 &&
@@ -844,10 +1042,13 @@ function assertRustReportInvariants(
       p4.all_resolvent_d3_18_imp_within_lean_bound &&
       p4.all_ball_d3_18_within_lean_bound &&
       p4.all_ball_d3_18_imp_within_lean_bound &&
-      p4.full_bz_rows[0]!.full_bz_isotropy_gain_d3_18_over_z3 > 25 &&
-      p4.full_bz_rows[1]!.full_bz_isotropy_gain_d3_18_over_z3 > 900 &&
-      p4.full_bz_rows[2]!.full_bz_isotropy_gain_d3_18_over_z3 > 30_000,
-    `${expectedMode}: Pillar 4 invariants failed`,
+      typeof g0 === 'number' &&
+      g0 > 25 &&
+      typeof g1 === 'number' &&
+      g1 > 900 &&
+      typeof g2 === 'number' &&
+      g2 > 30_000,
+    `${expectedMode}: interacting horosphere phi^4 RG invariants failed`,
   )
 
   const p5 = p.ads_bf_and_bare_u_control
@@ -859,7 +1060,7 @@ function assertRustReportInvariants(
       p5.bare_u_unconfined_control.length === 6 &&
       p5.bare_u_unconfined_control.every((r) => !r.violates_bell && r.eta_bare < 2 / 3) &&
       p5.tier_c_open_boundaries.length >= 5,
-    `${expectedMode}: Pillar 5 invariants failed`,
+    `${expectedMode}: AdS_5 BF bound and bare-U negative control invariants failed`,
   )
 }
 
