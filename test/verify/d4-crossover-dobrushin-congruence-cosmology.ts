@@ -113,14 +113,17 @@ interface MixedActionCharacterRow {
   orbit2_character_rp_holds: boolean
 }
 
-interface SinglePlaquettePeakRow {
+interface SinglePlaquetteCrossoverCvRow {
   beta_a: number
-  peak_beta_f: number
-  peak_cv_single_plaquette: number
-  drop_pct_vs_beta_a_zero: number
+  cv_at_beta_f_1_75: number
+  cv_at_beta_f_2_50: number
+  drop_pct_at_1_75_vs_beta_a_zero: number
+  drop_pct_at_2_50_vs_beta_a_zero: number
 }
 
 interface FssVolumeBenchmarkRow {
+  fss_benchmark_source: string
+  computed_live_in_crate: boolean
   beta_a: number
   cv_peak_l3: number
   cv_peak_l4: number
@@ -141,12 +144,15 @@ interface MixedAdjointRpAndFssAudit {
   torus_counts_l3_l4_l6: [number, number, number][]
   character_rows: MixedActionCharacterRow[]
   neg_ba_spin1_analytic_err: number
-  single_plaquette_peaks: SinglePlaquettePeakRow[]
-  single_plaquette_drop_at_ba_neg0p3_pct: number
+  single_plaquette_cv_at_crossover: SinglePlaquetteCrossoverCvRow[]
+  single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct: number
+  single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct: number
   first_order_cv_ratio_6_over_4: number
   first_order_cv_ratio_6_over_3: number
   binder_single_phase_val: number
   binder_bimodal_deficit_val: number
+  fss_benchmark_source: string
+  fss_benchmarks_computed_live_in_crate: boolean
   fss_volume_benchmarks: FssVolumeBenchmarkRow[]
   fss_z_score_min: number
   fss_z_score_max: number
@@ -475,9 +481,32 @@ function mixedCharacterCoeffTs(betaF: number, betaA: number, twoJ: number, steps
   return (acc * dt) / (twoJ + 1)
 }
 
-function d4AxialMatrixTs(): {
+function singlePlaquetteCvTs(betaF: number, betaA: number, steps = 1024): number {
+  const dt = Math.PI / steps
+  let z = 0
+  let es = 0
+  let es2 = 0
+  for (let i = 0; i < steps; i++) {
+    const theta = (i + 0.5) * dt
+    const sinT = Math.sin(theta)
+    const cosT = Math.cos(theta)
+    const act = betaF * (1 - cosT) + betaA * (1 - (4 * cosT * cosT - 1) / 3)
+    const w = Math.exp(-act) * sinT * sinT * dt
+    z += w
+    es += w * act
+    es2 += w * act * act
+  }
+  const m1 = es / z
+  const m2 = es2 / z
+  return Math.max(0, m2 - m1 * m1)
+}
+
+function d4AxialMatrixTs(
+  roots: readonly [number, number, number, number][] = D4_ALL_ROOTS,
+): {
   posPartition: [number, number, number]
   mat2x2: [[number, number], [number, number]]
+  uniformRows: boolean
   perronRoot: number
   betaD4Cert: number
   betaZ4Cert: number
@@ -491,37 +520,19 @@ function d4AxialMatrixTs(): {
     return 2
   }
   const posPartition: [number, number, number] = [0, 0, 0]
-  for (const r of D4_POS_ROOTS) {
-    posPartition[kind(r)]!++
+  for (const r of roots) {
+    const firstNz = r.find((x) => x !== 0) ?? 0
+    if (firstNz > 0) posPartition[kind(r)]!++
   }
   let rowA: [number, number] | null = null
   let rowB: [number, number] | null = null
-  for (const e of D4_ALL_ROOTS) {
+  let uniformRows = true
+  for (const e of roots) {
     const ke = kind(e)
     if (ke === 0) continue
-    const neighbors = new Set<string>()
-    for (const r of D4_ALL_ROOTS) {
-      if (dot4Ts(e, r) !== 1) continue
-      const diff: [number, number, number, number] = [
-        e[0] - r[0],
-        e[1] - r[1],
-        e[2] - r[2],
-        e[3] - r[3],
-      ]
-      for (const other of [r, diff]) {
-        const ko = kind(other)
-        if (ko !== 0) {
-          // Canonicalize up to sign
-          const firstNz = other.find((x) => x !== 0) ?? 1
-          const canon = firstNz > 0 ? other : other.map((x) => -x)
-          neighbors.add(`${ko}:${canon.join(',')}:${dot4Ts(e, other) === 1 ? 'a' : 'b'}`)
-        }
-      }
-    }
-    // Count distinct (triangle, opposite-link) incidences directly: each triangle on e has 2 other links
     let n1 = 0
     let n2 = 0
-    for (const r of D4_ALL_ROOTS) {
+    for (const r of roots) {
       if (dot4Ts(e, r) !== 1) continue
       const diff: [number, number, number, number] = [
         e[0] - r[0],
@@ -535,19 +546,107 @@ function d4AxialMatrixTs(): {
         else if (ko === 2) n2++
       }
     }
-    // Each root r with dot(e, r) = 1 defines one distinct triangle {0, e, r} with opposite links r and e-r
     const row: [number, number] = [n1, n2]
-    if (ke === 1) rowA = row
-    else rowB = row
+    if (ke === 1) {
+      if (rowA !== null && (rowA[0] !== row[0] || rowA[1] !== row[1])) uniformRows = false
+      rowA = row
+    } else {
+      if (rowB !== null && (rowB[0] !== row[0] || rowB[1] !== row[1])) uniformRows = false
+      rowB = row
+    }
   }
-  const mat2x2: [[number, number], [number, number]] = [rowA!, rowB!]
+  const mat2x2: [[number, number], [number, number]] = [rowA ?? [0, 0], rowB ?? [0, 0]]
   const tr = mat2x2[0][0] + mat2x2[1][1]
   const det = mat2x2[0][0] * mat2x2[1][1] - mat2x2[0][1] * mat2x2[1][0]
-  const perronRoot = 0.5 * (tr + Math.sqrt(tr * tr - 4 * det))
+  const perronRoot = 0.5 * (tr + Math.sqrt(Math.max(0, tr * tr - 4 * det)))
   const betaD4Cert = (2 * Math.sqrt(3)) / perronRoot
   const betaZ4Cert = (2 * Math.sqrt(3)) / 14
   const d4OverZ4Ratio = (2 * betaD4Cert) / betaZ4Cert
-  return { posPartition, mat2x2, perronRoot, betaD4Cert, betaZ4Cert, d4OverZ4Ratio }
+  return { posPartition, mat2x2, uniformRows, perronRoot, betaD4Cert, betaZ4Cert, d4OverZ4Ratio }
+}
+
+function besselITs(n: number, x: number): number {
+  const half = 0.5 * x
+  let factN = 1
+  for (let j = 2; j <= n; j++) factN *= j
+  let term = Math.pow(half, n) / factN
+  let sum = term
+  for (let k = 1; k <= 80; k++) {
+    term *= (half * half) / (k * (n + k))
+    sum += term
+    if (term <= 1e-17 * sum) break
+  }
+  return sum
+}
+
+function su2CharRatiosTs(beta: number, maxTwoJ: number): number[] {
+  const i1 = besselITs(1, beta)
+  const out = [1]
+  for (let twoJ = 1; twoJ <= maxTwoJ; twoJ++) {
+    out.push(besselITs(twoJ + 1, beta) / i1)
+  }
+  return out
+}
+
+function hurwitzD4StepTs(u: readonly number[]): number[] {
+  const mMax = u.length - 1
+  const raw = new Array<number>(mMax + 1).fill(0)
+  for (let m = 0; m <= mMax; m++) {
+    let acc = 0
+    for (let m1 = 0; m1 <= mMax; m1++) {
+      const u1 = u[m1]!
+      const m2Lo = Math.abs(m1 - m)
+      const m2Hi = Math.min(mMax, m1 + m)
+      for (let m2 = m2Lo; m2 <= m2Hi; m2 += 2) {
+        acc += (m1 + 1) * (m2 + 1) * u1 * u[m2]!
+      }
+    }
+    raw[m] = acc
+  }
+  const denom0 = raw[0]!
+  const out = [1]
+  for (let m = 1; m <= mMax; m++) {
+    const v = raw[m]! / ((m + 1) * denom0)
+    out.push(v * v)
+  }
+  return out
+}
+
+function unimodularProject4x4Ts(mat: readonly number[][], traceFactor: number): number[][] {
+  let tr = 0
+  for (let i = 0; i < 4; i++) tr += mat[i]![i]!
+  return mat.map((row, i) => row.map((val, j) => val - (i === j ? traceFactor * tr : 0)))
+}
+
+function g3221OneLoopMzResidualTs(
+  alphaGutInv: number,
+  log10Mi: number,
+  log10Mgut: number,
+): number {
+  const ln10 = Math.LN10
+  const tSm = (log10Mi - Math.log10(91.1876)) * ln10
+  const tLr = (log10Mgut - log10Mi) * ln10
+  const inv2pi = 1 / (2 * Math.PI)
+  // 1-loop G_{3221} (LR with bidoublet + Delta_R): b_BL=11/2, b_2L=-3, b_2R=-7/3, b_3C=-7
+  const aBlInv = alphaGutInv + (11 / 2) * inv2pi * tLr
+  const a2LInv = alphaGutInv + -3 * inv2pi * tLr
+  const a2RInv = alphaGutInv + (-7 / 3) * inv2pi * tLr
+  const a3CInv = alphaGutInv + -7 * inv2pi * tLr
+  // Match at M_I: alpha_1^{-1} = (3/5) alpha_2R^{-1} + (2/5) alpha_BL^{-1}
+  const a1MiInv = 0.6 * a2RInv + 0.4 * aBlInv
+  // 1-loop SM running down to M_Z: b_1=41/10, b_2=-19/6, b_3=-7
+  const a1MzInv = a1MiInv + (41 / 10) * inv2pi * tSm
+  const a2MzInv = a2LInv + (-19 / 6) * inv2pi * tSm
+  const a3MzInv = a3CInv + -7 * inv2pi * tSm
+  // Experimental PDG M_Z inverse couplings
+  const a1Exp = (3 / 5) * 127.951 * (1 - 0.23122)
+  const a2Exp = 127.951 * 0.23122
+  const a3Exp = 1 / 0.118
+  return Math.max(
+    Math.abs(a1MzInv - a1Exp),
+    Math.abs(a2MzInv - a2Exp),
+    Math.abs(a3MzInv - a3Exp),
+  )
 }
 
 function balabanExtremaTs(gridN = 8): {
@@ -726,11 +825,36 @@ function assertRustReportInvariants(
   assert(m1.orbit1_normals_verified === 12, 'Orbit-I normals must be 12')
   assert(m1.orbit1_straddling_triangles === 0, 'Orbit-I straddling triangles must be 0')
   assert(
-    m1.single_plaquette_drop_at_ba_neg0p3_pct > 5.0 &&
-      m1.single_plaquette_drop_at_ba_neg0p3_pct < 8.0 &&
-      m1.single_plaquette_peaks[2]!.drop_pct_vs_beta_a_zero > m1.single_plaquette_drop_at_ba_neg0p3_pct,
-    'Single-plaquette peak smoothing must drop monotonically with negative beta_A (~6.39% at -0.3, ~11.0% at -0.5)',
+    m1.single_plaquette_cv_at_crossover.length === 3 &&
+      m1.single_plaquette_cv_at_crossover[1]!.cv_at_beta_f_1_75 <
+        m1.single_plaquette_cv_at_crossover[0]!.cv_at_beta_f_1_75 &&
+      m1.single_plaquette_cv_at_crossover[2]!.cv_at_beta_f_1_75 <
+        m1.single_plaquette_cv_at_crossover[1]!.cv_at_beta_f_1_75 &&
+      m1.single_plaquette_cv_at_crossover[1]!.cv_at_beta_f_2_50 <
+        m1.single_plaquette_cv_at_crossover[0]!.cv_at_beta_f_2_50 &&
+      m1.single_plaquette_cv_at_crossover[2]!.cv_at_beta_f_2_50 <
+        m1.single_plaquette_cv_at_crossover[1]!.cv_at_beta_f_2_50 &&
+      m1.single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct > 20.0 &&
+      m1.single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct > 17.0,
+    'Single-plaquette crossover C_V must decrease monotonically with negative beta_A at beta_F=1.75 and 2.50',
   )
+  assert(
+    m1.fss_benchmark_source === 'upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc' &&
+      m1.fss_benchmarks_computed_live_in_crate === false,
+    'Imported Work MC FSS table must declare explicit upstream provenance (computed_live_in_crate = false)',
+  )
+  for (const row of m1.fss_volume_benchmarks) {
+    assert(
+      row.fss_benchmark_source === 'upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc' &&
+        row.computed_live_in_crate === false,
+      `FSS row beta_A=${row.beta_a} missing explicit provenance`,
+    )
+    const ratioLive = row.cv_peak_l6 / row.cv_peak_l4
+    const zLive = (81 / 16 - ratioLive) / row.ratio_l6_over_l4_stderr
+    assertClose(ratioLive, row.ratio_l6_over_l4, 1e-12, `FSS ratio beta_A=${row.beta_a}`)
+    assertClose(zLive, row.z_score_below_first_order, 1e-9, `FSS z-score beta_A=${row.beta_a}`)
+    assert(zLive > 9.5, `FSS row beta_A=${row.beta_a} must exclude first-order 81/16 by > 9.5 sigma`)
+  }
   assert(m1.fss_z_score_min > 9.5 && m1.fss_z_score_max > 12.0, 'FSS z-scores must lie in [9.6, 12.2]')
 
   // Pillar 2
@@ -925,6 +1049,20 @@ async function main(): Promise<void> {
     assert(c1NegBa < 0, 'Pillar 1 c1(0.0, -0.3) must be negative')
     assertClose(c1NegBa, p1.character_rows[2]!.c1, 1e-10, 'Pillar 1 c1(0, -0.3) TS vs Rust')
     assert(Math.abs(c1Eps - c1Lin) / Math.abs(c1Lin) < 1e-3, 'Pillar 1 small-beta_A spin-1 analytic formula')
+    for (const row of p1.single_plaquette_cv_at_crossover) {
+      assertClose(
+        singlePlaquetteCvTs(1.75, row.beta_a),
+        row.cv_at_beta_f_1_75,
+        1e-10,
+        `Pillar 1 single-plaquette C_V(1.75, ${row.beta_a})`,
+      )
+      assertClose(
+        singlePlaquetteCvTs(2.5, row.beta_a),
+        row.cv_at_beta_f_2_50,
+        1e-10,
+        `Pillar 1 single-plaquette C_V(2.50, ${row.beta_a})`,
+      )
+    }
     assertClose(81 / 16, p1.first_order_cv_ratio_6_over_4, EPS, 'Pillar 1 81/16 first-order ratio')
     for (const row of p1.fss_volume_benchmarks) {
       const zTs = (81 / 16 - row.ratio_l6_over_l4) / row.ratio_l6_over_l4_stderr
@@ -984,9 +1122,9 @@ async function main(): Promise<void> {
     assertClose(1 / lam, p4.lambda_inv_exact, EPS, 'Pillar 4 lambda^-1 = 3-2sqrt(2)')
     assertClose(64 / (3 * Math.PI), p4.max_perturbative_threshold_shift_at_ln2, 1e-12, 'Pillar 4 64/(3pi) cap')
     assertClose(128, p4.total_heavy_scalar_s2_real, EPS, 'Pillar 4 S_2^{real} = 128')
-    const vOverMgut = 246.22 / 10 ** 16.187886874392875
+    const vOverMgut = 246.22 / 10 ** p4.threshold_scenarios[0]!.log10_mgut_gev
     const mis18 = (Math.abs(lam ** -18 - vOverMgut) / vOverMgut) * 100
-    assertClose(mis18, p4.d18_v_over_mgut_mismatch_pct, 0.05, 'Pillar 4 D=18 v/M_GUT mismatch ~3.90%')
+    assertClose(mis18, p4.d18_v_over_mgut_mismatch_pct, 1e-9, 'Pillar 4 D=18 v/M_GUT mismatch ~3.90%')
 
     return `All 4 physics sectors cross-checked live in TS (${p.mode}): Orbit-I 0 straddling + FSS 9.6-12.2 sigma, axial 4+4sqrt(7) + 25.47x lift + Balaban 5^k, Serre 1/1152 + M_5 J=3120 + BP J_*=630, Spin(10) S_2=128 + D=18 radion 3.90%`
   })
@@ -1144,46 +1282,72 @@ async function main(): Promise<void> {
     },
     {
       id: 'M02',
-      name: 'first_order_volume_scaling_rejected_by_three_volume_fss',
-      description: 'First-order C_V(6)/C_V(4) = 81/16 = 5.0625 is rejected > 9.6 sigma by observed L=3,4,6 crossover saturation',
+      name: 'first_order_volume_scaling_mutation_rejected_by_invariants',
+      description: 'Cloning results.json and pushing L=6 C_V peak to first-order 5.0625 * C_V(4) is rejected live by assertRustReportInvariants',
       run: () => {
         const fullRep = reportBox.full
-        assert(fullRep !== null, 'M02 full report required')
-        const rows = fullRep.payload.mixed_adjoint_rp_and_fss.fss_volume_benchmarks
-        assert(rows.every((r) => r.z_score_below_first_order > 9.5), 'M02 baseline FSS excludes 5.0625 at > 9.5 sigma')
-        assertMutantRejected(
-          () => rows.some((r) => Math.abs(r.ratio_l6_over_l4 - 81 / 16) <= 3 * r.ratio_l6_over_l4_stderr),
-          'M02 first-order 81/16 scaling must lie outside 3-sigma of L=6/L=4 saturation',
-        )
+        assert(fullRep !== null && reportBox.fullRaw.length > 0, 'M02 full report required')
+        const mutated = JSON.parse(reportBox.fullRaw) as CrossoverDobrushinCosmologyReport
+        const row0 = mutated.payload.mixed_adjoint_rp_and_fss.fss_volume_benchmarks[0]!
+        row0.cv_peak_l6 = (81 / 16) * row0.cv_peak_l4
+        row0.ratio_l6_over_l4 = row0.cv_peak_l6 / row0.cv_peak_l4
+        row0.z_score_below_first_order = (81 / 16 - row0.ratio_l6_over_l4) / row0.ratio_l6_over_l4_stderr
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M02 first-order L=6 C_V mutation must fail assertRustReportInvariants')
       },
     },
     {
       id: 'M03',
-      name: 'wrong_axial_matrix_or_z4_degree_loses_perron_4_plus_4sqrt7',
-      description: 'Dropping the 16 transversal couplings from [[8,6],[16,0]] drops Perron root from 14.583 to 8.0 and breaks exact D_4 axial incidence',
+      name: 'dropping_d4_root_orbit_breaks_axial_perron_4_plus_4sqrt7',
+      description: 'Dropping a root pair inside live d4AxialMatrixTs(roots) breaks uniform [[8,6],[16,0]] incidence and Perron root 4 + 4 sqrt(7)',
       run: () => {
-        const ax = d4AxialMatrixTs()
-        assert(Math.abs(ax.perronRoot - (4 + 4 * Math.sqrt(7))) < 1e-12, 'M03 exact Perron root holds')
-        const mutatedPerron = 0.5 * (8 + Math.sqrt(64 - 4 * (8 * 0 - 6 * 0)))
+        const axGood = d4AxialMatrixTs(D4_ALL_ROOTS)
+        assert(
+          axGood.uniformRows && Math.abs(axGood.perronRoot - (4 + 4 * Math.sqrt(7))) < 1e-12,
+          'M03 full 24-root D_4 yields uniform [[8,6],[16,0]] and Perron 4 + 4 sqrt(7)',
+        )
+        const axDropped = d4AxialMatrixTs(D4_ALL_ROOTS.slice(2))
         assertMutantRejected(
-          () => Math.abs(mutatedPerron - (4 + 4 * Math.sqrt(7))) < 1e-6,
-          'M03 mutated axial matrix [[8,6],[0,0]] must fail Perron root 4 + 4 sqrt(7)',
+          () => axDropped.uniformRows && Math.abs(axDropped.perronRoot - (4 + 4 * Math.sqrt(7))) < 1e-6,
+          'M03 dropping 2 roots from D_4 must break uniform axial incidence and Perron root 4 + 4 sqrt(7)',
         )
       },
     },
     {
       id: 'M04',
-      name: 'degraded_s3_poincare_gap_breaks_25x_dobrushin_lift',
-      description: 'Degrading S^3 Barta-Poincare gap from lambda_1 = 3 to lambda_1 = 1 drops certified beta_D4 from 0.2375 to 0.1371 (< 15x lift)',
+      name: 'perturbed_barta_poincare_trial_and_sub25x_lift_rejected',
+      description: 'Perturbing Barta-Poincare trial parameter c away from kappa/5 violates lambda_1 >= 3 on S^3, and mutating Dobrushin lift below 25x fails assertRustReportInvariants',
       run: () => {
-        const ax = d4AxialMatrixTs()
-        const betaGood = (2 * Math.sqrt(3)) / ax.perronRoot
-        const betaDegraded = (2 * Math.sqrt(1)) / ax.perronRoot
-        assert(betaGood / 0.009327 > 25.46, 'M04 certified lambda_1=3 gives >25.46x lift')
+        const minBartaTrans = (kappa: number, c: number): number => {
+          let m = Infinity
+          for (let i = 0; i <= 40; i++) {
+            const u0 = -1 + 0.05 * i
+            const q = 3 + (kappa - 5 * c) * u0 + c * (kappa - c) * (1 - u0 * u0)
+            if (q < m) m = q
+          }
+          return m
+        }
+        assert(minBartaTrans(2.0, 2.0 / 5.0) >= 3.0 - 1e-14, 'M04 optimal c = kappa/5 clears Barta gap >= 3')
         assertMutantRejected(
-          () => betaDegraded / 0.009327 > 25.0,
-          'M04 degraded lambda_1=1 Poincare gap must fail 25x Dobrushin lift',
+          () => minBartaTrans(2.0, 0.0) >= 3.0 - 1e-12,
+          'M04 perturbed Barta parameter c = 0 at kappa = 2 must violate >= 3 gap floor',
         )
+        const mutated = JSON.parse(reportBox.fullRaw) as CrossoverDobrushinCosmologyReport
+        mutated.payload.s3_barta_dobrushin_and_balaban.lift_factor_axial_over_kp = 14.7
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M04 degraded sub-25x Dobrushin lift must fail assertRustReportInvariants')
       },
     },
     {
@@ -1203,19 +1367,32 @@ async function main(): Promise<void> {
     },
     {
       id: 'M06',
-      name: 'hurwitz_beta_2p2_fails_single_step_contraction',
-      description: 'Interval-certified Hurwitz blocking contracts in 1 step at beta=1.8 but expands at beta=2.2 (step1_contracts = false)',
+      name: 'live_hurwitz_cg_square_step_and_spin_truncation_fault',
+      description: 'Live TS Hurwitz (r=2, n=2) CG-square blocking matches Rust 2j<=40 at beta=1.8 (contracts) and beta=2.2 (expands), while severing spin modes to 2j<=2 breaks accuracy',
       run: () => {
         const fullRep = reportBox.full
         assert(fullRep !== null, 'M06 full report required')
         const rows = fullRep.payload.s3_barta_dobrushin_and_balaban.hurwitz_rows
-        const r18 = rows.find((r) => Math.abs(r.beta_d4 - 1.8) < 1e-9)
-        const r22 = rows.find((r) => Math.abs(r.beta_d4 - 2.2) < 1e-9)
-        assert(r18 !== undefined && r18.step1_contracts === true, 'M06 beta=1.8 must contract at step 1')
-        assert(r22 !== undefined, 'M06 beta=2.2 row required')
+        const r18 = rows.find((r) => Math.abs(r.beta_d4 - 1.8) < 1e-9)!
+        const r32 = rows.find((r) => Math.abs(r.beta_d4 - 3.2) < 1e-9)!
+        const u18Full = hurwitzD4StepTs(su2CharRatiosTs(1.8, 40))[1]!
+        const u32Full = hurwitzD4StepTs(su2CharRatiosTs(3.2, 40))[1]!
+        assert(
+          u18Full >= r18.hurwitz_step1_u_half.lo - 1e-12 &&
+            u18Full <= r18.hurwitz_step1_u_half.hi + 1e-12 &&
+            u18Full < r18.u_half.lo,
+          'M06 live TS 2j<=40 Hurwitz step at beta=1.8 matches Rust and contracts',
+        )
+        assert(
+          u32Full >= r32.hurwitz_step1_u_half.lo - 1e-12 &&
+            u32Full <= r32.hurwitz_step1_u_half.hi + 1e-12 &&
+            u32Full > r32.u_half.hi,
+          'M06 live TS 2j<=40 Hurwitz step at beta=3.2 matches Rust and expands on step 1',
+        )
+        const u32Trunc = hurwitzD4StepTs(su2CharRatiosTs(3.2, 2))[1]!
         assertMutantRejected(
-          () => r22.hurwitz_step1_u_half.hi < r22.u_half.lo,
-          'M06 beta=2.2 must NOT contract on step 1',
+          () => Math.abs(u32Trunc - u32Full) < 1e-6,
+          'M06 severing Hurwitz spin truncation to 2j<=2 at beta=3.2 must fail accuracy against 2j<=40',
         )
       },
     },
@@ -1250,53 +1427,78 @@ async function main(): Promise<void> {
     },
     {
       id: 'M09',
-      name: 'unprojected_stress_tensor_fails_1e12_radiative_shift_cancellation',
-      description: 'Trace-free unimodular projection cancels T -> T + 10^12 I identically, while unprojected T shifts by 2*10^12',
+      name: 'corrupted_4x4_unimodular_projector_factor_fails_traceless_cancellation',
+      description: 'Live 4x4 unimodular projector P_{1/4}(M) cancels 10^12 I_4 to <1e-14, while corrupting the factor to 1/3 leaves nonzero trace and O(10^12) shift',
       run: () => {
-        const tDiag = [1.4, 0.8, 0.9, 1.1]
+        const t0 = [
+          [1.4, -0.3, 0.25, 0.1],
+          [-0.3, 0.8, 0.2, -0.125],
+          [0.25, 0.2, 0.9, 0.15],
+          [0.1, -0.125, 0.15, 1.1],
+        ]
         const dv = 1e12
-        const proj = (d: number[]): number[] => {
-          const avg = (d[0]! + d[1]! + d[2]! + d[3]!) / 4
-          return d.map((x) => x - avg)
+        const tShift = t0.map((row, i) => row.map((v, j) => v + (i === j ? dv : 0)))
+        const pGood0 = unimodularProject4x4Ts(t0, 0.25)
+        const pGood1 = unimodularProject4x4Ts(tShift, 0.25)
+        let goodDiff = 0
+        for (let i = 0; i < 4; i++) {
+          for (let j = 0; j < 4; j++) goodDiff = Math.max(goodDiff, Math.abs(pGood1[i]![j]! - pGood0[i]![j]!))
         }
-        const p0 = proj(tDiag)
-        const p1 = proj(tDiag.map((x) => x + dv))
-        const projErr = Math.max(...p0.map((x, i) => Math.abs(x - p1[i]!))) / dv
-        assert(projErr < 1e-14, 'M09 unimodular projection cancels dv=1e12')
-        const rawErr = Math.max(...tDiag.map((x) => Math.abs(x + dv - x)))
+        assert(goodDiff / dv < 1e-14, 'M09 exact 1/4 projector cancels dv=1e12 identically')
+        const pBad1 = unimodularProject4x4Ts(tShift, 1 / 3)
+        const trBad = pBad1[0]![0]! + pBad1[1]![1]! + pBad1[2]![2]! + pBad1[3]![3]!
         assertMutantRejected(
-          () => rawErr < 1e-6,
-          'M09 unprojected T + 10^12 I must NOT cancel radiative vacuum shift',
+          () => Math.abs(trBad) / dv < 1e-6,
+          'M09 corrupted 1/3 unimodular projector must leave non-vanishing trace -(1/3) dv',
         )
       },
     },
     {
       id: 'M10',
-      name: 'bare_self_dual_alpha_inv_2_violates_perturbative_spin10_cap',
-      description: 'Compact Spin(10) heavy-threshold budget S_2^{real}=128 caps shift at 64/(3pi)=6.79, far below 43.54 needed from bare alpha_sd^-1=2',
+      name: 'live_g3221_rge_under_bare_sd2_fails_mz_coupling_matching',
+      description: 'Live G_{3221} + SM RG evaluator matches M_Z couplings around alpha_GUT^-1 = 45.5 but fails by >30 when bare alpha_sd^-1 = 2 + maximal cap 6.79 is injected',
       run: () => {
-        const cap = 64 / (3 * Math.PI)
-        const deficit = 45.5366 - 2.0
-        assert(cap < 6.8 && deficit > 43.5, 'M10 perturbative cap < deficit')
+        const fullRep = reportBox.full
+        assert(fullRep !== null, 'M10 full report required')
+        const sc0 = fullRep.payload.horosphere_radion_and_spin10.threshold_scenarios[0]!
+        const resGood = g3221OneLoopMzResidualTs(sc0.alpha_gut_inv, sc0.log10_mi_gev, sc0.log10_mgut_gev)
+        const resBareMaxCap = g3221OneLoopMzResidualTs(
+          2.0 + 64 / (3 * Math.PI),
+          sc0.log10_mi_gev,
+          sc0.log10_mgut_gev,
+        )
+        assert(resGood < 5.0, `M10 baseline 1-loop G_3221 residual stays near 2-loop match (got ${resGood})`)
         assertMutantRejected(
-          () => cap >= deficit,
-          'M10 bare alpha_sd^-1 = 2 must remain blocked by perturbative Spin(10) cap',
+          () => resBareMaxCap < 30.0,
+          'M10 injecting bare alpha_sd^-1 = 2 + maximal perturbative cap 6.79 must fail M_Z coupling matching by >30',
         )
       },
     },
     {
       id: 'M11',
-      name: 'wrong_horosphere_depth_d17_or_d19_misses_v_over_mgut',
-      description: 'Horosphere radion warping lambda^-D matches v/M_GUT to 3.90% at D=18, while D=17 and D=19 miss by >80%',
+      name: 'wrong_horosphere_depth_d17_d19_and_mutated_report_rejected',
+      description: 'Computing v/M_GUT live from threshold_scenarios[0].log10_mgut_gev matches D=18 to 3.90%, misses D=17/19 by >80%, and fails assertRustReportInvariants if mutated',
       run: () => {
+        const fullRep = reportBox.full
+        assert(fullRep !== null && reportBox.fullRaw.length > 0, 'M11 full report required')
         const lam = 3 + 2 * Math.SQRT2
-        const target = 246.22 / 10 ** 16.187886874392875
+        const target = 246.22 / 10 ** fullRep.payload.horosphere_radion_and_spin10.threshold_scenarios[0]!.log10_mgut_gev
         const mis = (d: number): number => (Math.abs(lam ** -d - target) / target) * 100
         assert(mis(18) < 4.5, 'M11 D=18 matches v/M_GUT within 4.5%')
         assertMutantRejected(
           () => mis(17) < 20 || mis(19) < 20,
           'M11 wrong depths D=17 and D=19 must miss v/M_GUT by > 20%',
         )
+        const mutated = JSON.parse(reportBox.fullRaw) as CrossoverDobrushinCosmologyReport
+        mutated.payload.horosphere_radion_and_spin10.d18_v_over_mgut_mismatch_pct = mis(17)
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M11b substituting D=17 mismatch into d18_v_over_mgut_mismatch_pct must fail assertRustReportInvariants')
       },
     },
     {

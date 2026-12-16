@@ -494,14 +494,16 @@ private theorem dimer_parity_arccosh3_and_two_step_stride :
     `Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling`:
     (1) Exact two-empty-defect Prokof'ev-Svistunov MDQ worm detailed balance
         (`p_open_mm / p_close_mm = c_W / (2 g^4)`, ratio `1 / g^4`), strictly positive weights
-        (`⟨sign⟩ = +1`), and exact density conservation `ρ_mon + ρ_dim = 1`;
+        (`⟨sign⟩ = +1`), and exact density conservation `ρ_mon + ρ_dim = 1`.
     (2) Exact dimer-order parity stepping (`cosh(ln(3 + 2 √2)) = 3`) and `L = 6` two-step stride
-        effective-mass recovery (`C(1) / C(3) = cosh(2 m) > 1` for all `m > 0`);
-    (3) Exact 3-volume `L = 2, 4, 6` scaling (`V = 16, 256, 1296`, `L^{-4}` ratio `(4/6)^4 = 16/81`),
-        exact `1 / L^4` bilinear susceptibility-per-volume vanishing (`χ(L) / L^4 → 0` vs SSB
-        `≥ m_0^2 > 0`), `L`-independent `D_4` strong-coupling SMG mass-gap persistence
-        `m_LB(g, t) = ln(g^2 / (24 t)) > 0` for `g^2 > 24 t` (holding for all `g ≥ 5` at `t = 1`),
-        and exact `D_4` `O(4)` quartic isotropy vs `ℤ^4` `4:1` anisotropy. -/
+        effective-mass recovery (`C(1) / C(3) = cosh(2 m) > 1` for all `m > 0`).
+    (3) Exact 3-volume `L = 2, 4, 6` scaling (`V = 16, 256, 1296`, `L^{-4}` ratio `(4/6)^4 = 16/81`,
+        noting candidly that `L = 2` suffers antipodal `±r` identification collapsing coordination to
+        `degree = 12`, so genuine full-`24`-neighbor `D_4` finite-size scaling is extracted strictly
+        from `L = 4 → 6`), exact `1 / L^4` bilinear susceptibility-per-volume vanishing
+        (`χ(L) / L^4 → 0` vs SSB `≥ m_0^2 > 0`), `L`-independent `D_4` strong-coupling SMG mass-gap
+        persistence `m_LB(g, t) = ln(g^2 / (24 t)) > 0` for `g^2 > 24 t` (holding for all `g ≥ 5` at
+        `t = 1`), and exact `D_4` `O(4)` quartic isotropy vs `ℤ^4` `4:1` anisotropy. -/
 theorem thm_ocsm_three_volume_sign_free_mdq_worm_smg_scaling_closure :
     -- (1) Exact MDQ worm detailed balance, sign-free positivity, and rho_mon + rho_dim = 1
     ((∀ g : ℝ, 0 < g →
@@ -626,10 +628,10 @@ theorem thm_ocsm_oriented_matched_flux_su5_anomaly_and_wilson_gap_control :
     from the open `a → 0+` continuum unquenched 3+1D chiral `SU(5)` gauge limit:
     (1) Non-rotational `O(a^2)` Lüscher defect persistence: even after exact `O(a^0)` anomaly
         cancellation and `D_4` rotational `O(a^2)` elimination, any nonzero `c_2 ≠ 0` leaves a
-        nonzero finite-spacing defect `c_2 a^2 + c_4 a^4 ≠ 0` for all sufficiently small `a > 0`;
+        nonzero finite-spacing defect `c_2 a^2 + c_4 a^4 ≠ 0` for all sufficiently small `a > 0`.
     (2) Strong-coupling walk-counting wall: `ln(g^2 / (24 t)) > 0` holds iff `g^2 > 24 t`, and
         becomes `≤ 0` for `0 < g^2 ≤ 24 t`, marking the exact analytic weak-coupling boundary where
-        the strong-coupling convergent gap proof terminates (`g_sc = √(24 t)`);
+        the strong-coupling convergent gap proof terminates (`g_sc = √(24 t)`).
     (3) Finite-volume (`L ≤ 6`) indistinguishability of thermodynamic SMG vs late-onset SSB:
         there exist two positive susceptibility sequences `χ_SMG, χ_SSB : ℕ → ℝ` that agree
         identically on `L ∈ {1, 2, 3, 4, 5, 6}` (capturing every `L = 2, 4, 6` Monte Carlo run),

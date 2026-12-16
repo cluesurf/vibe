@@ -8,21 +8,25 @@
 //! unifying and independently cross-verifying all six `FP-04` closure pillars:
 //!   1. `d4_doubler_and_torus_geometry`: Complete 5-orbit `D_4` free-Wilson 71-doubler census
 //!      (`4 + 3 + 8 + 24 + 32 = 71`, universal `W_{D_4} >= 2 r_W`), oblique primitive Gram shear
-//!      (`kappa = 7 + 4 sqrt(3) ~ 13.9282`), and orthogonal `D_4/(2L Z)^4` torus cure (`B_4` order
-//!      384, `W(F_4)` order 1,152, `8 L^4` sites, 8 triangles per directed root, `kappa = 1.0`).
+//!      (`kappa = 7 + 4 sqrt(3) ~ 13.9282`), orthogonal `D_4/(2L Z)^4` torus (`B_4` order 384,
+//!      `8 L^4` sites, 8 triangles per directed root, `kappa = 1.0`), and full `W(F_4)` (order
+//!      1,152) invariance on the scaled sublattice `D_4/(2L D_4)`.
 //!   2. `wf4_stout_smearing_and_bpst_luscher`: `W(F_4)` 8-triangle `SU(5)` stout link smearing
-//!      (unitarity, `det = 1`, local gauge covariance, reverse-link unitary adjointness),
-//!      `20/20` exact `Q = +/-1` overlap indices, strong-smearing stress test (`D_4` retains
-//!      `Q = +1` where `Z^4` drops to `Q = 0`), and `Q = +1` `10 + 5bar` closed-loop Lüscher
-//!      holonomy proving `15.66x` Wilson gap lift and `17.01x` (`542.1x` vs oblique) defect drop.
+//!      (unitarity, `det = 1`, local gauge covariance, reverse-link unitary adjointness on both
+//!      `Z^4` and `D_4`), `20/20` exact `Q = +/-1` overlap indices, strong-smearing stress test
+//!      (`D_4` retains `Q = +1` where `Z^4` drops to `Q = 0`), and `Q = +1` `10 + 5bar` closed-loop
+//!      Lüscher holonomy proving `15.66x` Wilson gap lift and `17.01x` (`542.1x` vs oblique) defect
+//!      drop, while candidly recording the coarse smeared `Z^4_L3` (`n_smear = 2`) signed `DeltaPhi`
+//!      zero-crossing sign flip and the `> 3.5x` matched-weight `n_smear = 2` gap ratio.
 //!   3. `kramers_spin7_cayley_and_28_bilinears`: 7 octonionic `8 x 8` `L_a` Clifford algebra and
 //!      200-trial `det(M) = (m^2 + ||phi||^2)^4 >= 0` positivity, 16-element Hamming `[8,4,4]`
 //!      `Spin(7)` 14-quartet invariance and 28-bilinear Schur vanishing, and 14-term `16 x 16`
 //!      Cayley 4-form spectrum `{-14 (x1), 0 (x8), +2 (x7)}` with zero bilinear condensate.
 //!   4. `three_volume_mdq_worm_smg_scaling`: Exact Prokof'ev-Svistunov two-empty-defect MDQ worm
 //!      detailed balance (`rho_mon + rho_dim = 1`, `<sign> = +1`), dimer-order parity stepping
-//!      (`arccosh(3) = 1.762747`), and 3-volume `L = 2, 4, 6` scaling (`L^{-4}` bilinear
-//!      vanishing, `g_c in [3.5, 4.5]`, monotonic two-step stride `m_mirror_t13`).
+//!      (`arccosh(3) = 1.762747`), and 3-volume `L = 2, 4, 6` scaling (`degree_l2 = 12` due to
+//!      antipodal `+/-r` collapse on `D_4/(2 Z)^4`, full `degree_l4 = degree_l6 = 24` for genuine
+//!      `L = 4 -> 6` `L^{-4}` bilinear vanishing, `g_c in [3.5, 4.5]`, monotonic `m_mirror_t13`).
 //!   5. `oriented_matched_flux_su5_and_site_bracketing`: Exact 16-Weyl `SU(5)` `10 + 5bar` anomaly
 //!      cancellation (`6/6`, `sin^2 theta_W = 3/8`), oriented matched-flux `Q = +1` toron Lüscher
 //!      holonomy (`D_4` vs `Z^4`), and candid `81 < 128 < 256` site-ratio bracketing.
@@ -31,7 +35,7 @@
 
 use base::json::to_pretty_json_deterministic;
 use clap::Parser;
-use nalgebra::DMatrix;
+use nalgebra::{DMatrix, Matrix4};
 use num_complex::Complex64;
 use serde::Serialize;
 use sha2::{Digest, Sha256};
@@ -208,6 +212,7 @@ pub struct BpstLuscherLoopAuditRow {
     pub max_plaquette_defect_base: f64,
     pub phi_5bar_rad: f64,
     pub phi_10_rad: f64,
+    pub delta_phi_rad: f64,
     pub abs_delta_phi_rad: f64,
     pub relative_cancellation_ratio: f64,
 }
@@ -225,6 +230,8 @@ pub struct Wf4StoutAndBpstLuscherAudit {
     pub orth_raw_gap_over_oblique_raw_gap: f64,
     pub z4_raw_defect_over_orth_sm2_rho075_defect: f64,
     pub oblique_raw_defect_over_orth_sm2_rho075_defect: f64,
+    pub z4_l3_smear2_sign_flip_observed: bool,
+    pub orth_sm2_rho02_gap_over_z4_sm2_gap: f64,
     pub passed: bool,
 }
 
@@ -269,6 +276,9 @@ pub struct MdqCouplingScalingRow {
 pub struct ThreeVolumeMdqSmgScalingAudit {
     pub max_detailed_balance_err: f64,
     pub dimer_parity_arccosh3: f64,
+    pub degree_l2: usize,
+    pub degree_l4: usize,
+    pub degree_l6: usize,
     pub sweeps_l2_l4: usize,
     pub sweeps_l6: usize,
     pub coupling_rows: Vec<MdqCouplingScalingRow>,
@@ -1505,17 +1515,35 @@ pub fn run_d4_doubler_and_torus_geometry_audit() -> D4DoublerAndTorusGeometryAud
     }
     let total_nonzero_doublers = all_keys.len();
 
-    // 2. Primitive D_4 Gram matrix G = B^T B spectrum and condition number
-    let prim_gram_row_major = [
-        2.0, 0.0, 1.0, 0.0,
-        0.0, 2.0, -1.0, 0.0,
-        1.0, -1.0, 2.0, 1.0,
-        0.0, 0.0, 1.0, 2.0,
-    ];
+    // 2. Live 4x4 primitive D_4 basis B -> det(B) and Gram matrix G = B^T B, vs orthogonal 2L I_4
+    let b_prim = Matrix4::<f64>::new(
+        1.0, 1.0, 0.0, 0.0,
+        1.0, -1.0, 1.0, 0.0,
+        0.0, 0.0, 1.0, 1.0,
+        0.0, 0.0, 0.0, 1.0,
+    );
+    let prim_basis_det = b_prim.determinant().round() as i32;
+    let g_prim = b_prim.transpose() * b_prim;
+    let mut prim_gram_row_major = [0.0f64; 16];
+    for r in 0..4 {
+        for c in 0..4 {
+            prim_gram_row_major[r * 4 + c] = g_prim[(r, c)];
+        }
+    }
     let prim_gram_eigenvalues = base::linalg::symmetric_eigenvalues(4, &prim_gram_row_major);
     let prim_gram_condition_number =
         prim_gram_eigenvalues[3] / prim_gram_eigenvalues[0];
-    let orth_gram_condition_number = 1.0f64;
+
+    let b_orth = Matrix4::<f64>::from_diagonal_element(4.0);
+    let g_orth = b_orth.transpose() * b_orth;
+    let mut orth_gram_row_major = [0.0f64; 16];
+    for r in 0..4 {
+        for c in 0..4 {
+            orth_gram_row_major[r * 4 + c] = g_orth[(r, c)];
+        }
+    }
+    let orth_gram_eigs = base::linalg::symmetric_eigenvalues(4, &orth_gram_row_major);
+    let orth_gram_condition_number = orth_gram_eigs[3] / orth_gram_eigs[0];
 
     // 3. B_4 and W(F_4) invariance of (2L Z)^4 and (2L) D_4, plus |D_4 / (2L Z)^4| = 8 L^4
     let wf4 = generate_wf4_matrices_x2();
@@ -1584,6 +1612,8 @@ pub fn run_d4_doubler_and_torus_geometry_audit() -> D4DoublerAndTorusGeometryAud
 
     let staples = d4_link_triangle_staples();
     let d4_triangles_per_directed_root = staples[0].len();
+    // Free Wilson gaps evaluated at canonical m0 = 1.0 reference (interacting Z^4 overlap runs use
+    // m_bare = 1.4 to sit cleanly centered inside the Z^4 physical branch (0, 2)).
     let free_wilson_gap_z4_l3 = free_wilson_min_gap(LatticeKind::Z4, 3, 1.0);
     let free_wilson_gap_z4_l4 = free_wilson_min_gap(LatticeKind::Z4, 4, 1.0);
     let free_wilson_gap_d4_oblique_l3 = free_wilson_min_gap(LatticeKind::D4Oblique, 3, 1.0);
@@ -1593,7 +1623,9 @@ pub fn run_d4_doubler_and_torus_geometry_audit() -> D4DoublerAndTorusGeometryAud
     let passed = total_nonzero_doublers == 71
         && (universal_doubler_gap_min_rw1 - 2.0).abs() < 1e-13
         && doubler_orbits.iter().all(|o| o.max_kinetic_err < 1e-14)
+        && prim_basis_det == -2
         && (prim_gram_condition_number - expected_kappa).abs() < 1e-12
+        && (orth_gram_condition_number - 1.0).abs() < 1e-14
         && b4.len() == 384
         && wf4.len() == 1152
         && orth_2lz4_b4_invariant_l1_to_4
@@ -1606,7 +1638,7 @@ pub fn run_d4_doubler_and_torus_geometry_audit() -> D4DoublerAndTorusGeometryAud
         doubler_orbits,
         total_nonzero_doublers,
         universal_doubler_gap_min_rw1,
-        prim_basis_det: -2,
+        prim_basis_det,
         prim_gram_eigenvalues,
         prim_gram_condition_number,
         orth_gram_condition_number,
@@ -1688,7 +1720,7 @@ fn audit_stout_covariance(
             }
             max_cov = max_cov.max(diff2.sqrt());
 
-            if torus.is_d4() {
+            let (u_rev, sum_u2, sum_u3) = if torus.is_d4() {
                 let rev_dir = d + 12;
                 let u_rev = torus.get_directed_link(&raw, y, rev_dir);
                 let mut sum_u2 = [C0; 4];
@@ -1703,14 +1735,42 @@ fn audit_stout_covariance(
                     }
                     sum_u3 += st.u3;
                 }
-                let u_rev_sm = stout_project_su5_block(u_rev, sum_u2, sum_u3, rho);
-                let u_adj = u.adj();
-                let mut rdiff2 = (u_rev_sm.u3 - u_adj.u3).norm_sqr();
-                for k in 0..4 {
-                    rdiff2 += (u_rev_sm.u2[k] - u_adj.u2[k]).norm_sqr();
+                (u_rev, sum_u2, sum_u3)
+            } else {
+                let rev_dir = d + 4;
+                let u_rev = torus.get_directed_link(&raw, y, rev_dir);
+                let mut sum_u2 = [C0; 4];
+                let mut sum_u3 = C0;
+                for nu in 0..4 {
+                    if nu == d {
+                        continue;
+                    }
+                    let y_p_nu = torus.nbr[y][nu];
+                    let x_p_nu = torus.nbr[x][nu];
+                    let st_pos = torus
+                        .get_directed_link(&raw, y, nu)
+                        .compose(torus.get_directed_link(&raw, y_p_nu, rev_dir))
+                        .compose(torus.get_directed_link(&raw, x_p_nu, nu + 4));
+                    let y_m_nu = torus.nbr[y][nu + 4];
+                    let x_m_nu = torus.nbr[x][nu + 4];
+                    let st_neg = torus
+                        .get_directed_link(&raw, y, nu + 4)
+                        .compose(torus.get_directed_link(&raw, y_m_nu, rev_dir))
+                        .compose(torus.get_directed_link(&raw, x_m_nu, nu));
+                    for (k, dst) in sum_u2.iter_mut().enumerate() {
+                        *dst += st_pos.u2[k] + st_neg.u2[k];
+                    }
+                    sum_u3 += st_pos.u3 + st_neg.u3;
                 }
-                max_rev = max_rev.max(rdiff2.sqrt());
+                (u_rev, sum_u2, sum_u3)
+            };
+            let u_rev_sm = stout_project_su5_block(u_rev, sum_u2, sum_u3, rho);
+            let u_adj = u.adj();
+            let mut rdiff2 = (u_rev_sm.u3 - u_adj.u3).norm_sqr();
+            for k in 0..4 {
+                rdiff2 += (u_rev_sm.u2[k] - u_adj.u2[k]).norm_sqr();
             }
+            max_rev = max_rev.max(rdiff2.sqrt());
         }
     }
 
@@ -1852,6 +1912,7 @@ fn run_bpst_su5_luscher_loop(
         max_plaquette_defect_base: max_plaq_base,
         phi_5bar_rad: phi_5bar,
         phi_10_rad: phi_10,
+        delta_phi_rad: delta_phi,
         abs_delta_phi_rad: delta_phi.abs(),
         relative_cancellation_ratio: delta_phi.abs() / scale_ref,
     }
