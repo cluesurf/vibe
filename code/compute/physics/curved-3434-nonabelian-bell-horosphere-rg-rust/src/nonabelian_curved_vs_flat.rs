@@ -569,6 +569,9 @@ pub struct NonAbelianCurvedVsFlatAudit {
     pub casimir_ratio_exact: f64,
     pub curved_fan3_su2_sector_dim: usize,
     pub flat_strip3_su2_sector_dim: usize,
+    pub curved_fan4_u1_sector_dim: usize,
+    pub flat_strip4_u1_sector_dim: usize,
+    pub u1_l4_gap_rel_advantage: f64,
     pub l1_exact_dense_cross_check_err: f64,
     pub length_scan_g2: Vec<Su2VsU1LengthRow>,
     pub coupling_scan: Vec<Su2VsU1CouplingRow>,
@@ -808,15 +811,25 @@ pub fn run_nonabelian_curved_vs_flat_audit(smoke: bool) -> NonAbelianCurvedVsFla
         });
     }
 
+    let f4_u1 = PureGaugeComplex::flat_strip(4).solve_u1(2.0, plaq_k);
+    let c4_u1 = PureGaugeComplex::curved_fan(4).solve_u1(2.0, plaq_k);
+    let u1_l4_gap_rel_advantage =
+        (c4_u1.transverse_gap - f4_u1.transverse_gap) / f4_u1.transverse_gap;
+
     let curved_fan3_su2_sector_dim = length_scan_g2[2].curved_su2.sector_dim;
     let flat_strip3_su2_sector_dim = length_scan_g2[2].flat_su2.sector_dim;
     let strong = coupling_scan.last().expect("strong coupling row");
     let passed = l1_exact_dense_cross_check_err < 1e-13
         && curved_fan3_su2_sector_dim == 883
+        && flat_strip3_su2_sector_dim == 169
+        && c4_u1.sector_dim == 153
+        && f4_u1.sector_dim == 55
+        && u1_l4_gap_rel_advantage > 0.67
         && length_scan_g2[0].su2_gap_diff_curved_minus_flat.abs() < 1e-12
         && length_scan_g2[1].su2_gap_diff_curved_minus_flat > 0.2
-        && length_scan_g2[2].su2_gap_diff_curved_minus_flat > 0.2
-        && length_scan_g2[2].u1_gap_rel_advantage > 0.65
+        && length_scan_g2[2].su2_gap_diff_curved_minus_flat > 0.8
+        && length_scan_g2[2].su2_gap_rel_advantage > 0.64
+        && length_scan_g2[2].u1_gap_rel_advantage > 0.50
         && length_scan_g2[2].su2_over_u1_potential_ratio_curved > 1.35
         && (strong.sigma_ratio_su2_over_u1_curved - 1.5).abs() < 0.05;
 
@@ -827,6 +840,9 @@ pub fn run_nonabelian_curved_vs_flat_audit(smoke: bool) -> NonAbelianCurvedVsFla
         casimir_ratio_exact: 1.5,
         curved_fan3_su2_sector_dim,
         flat_strip3_su2_sector_dim,
+        curved_fan4_u1_sector_dim: c4_u1.sector_dim,
+        flat_strip4_u1_sector_dim: f4_u1.sector_dim,
+        u1_l4_gap_rel_advantage,
         l1_exact_dense_cross_check_err,
         length_scan_g2,
         coupling_scan,

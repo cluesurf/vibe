@@ -941,8 +941,8 @@ pub fn run_nonabelian_many_body_bell_audit(smoke: bool) -> NonAbelianManyBodyBel
     let lam_z = 0.90;
     let lam_x = 1.05;
     let dt = 0.075;
-    let qca_steps = if smoke { 60usize } else { 100usize };
-    let sample_start = if smoke { 15usize } else { 25usize };
+    let qca_steps = 100usize;
+    let sample_start = 25usize;
 
     let u_hops: Vec<DMatrix<NComplex<f64>>> = hop_mats
         .iter()

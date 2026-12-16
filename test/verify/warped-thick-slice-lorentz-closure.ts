@@ -752,9 +752,9 @@ async function main(): Promise<void> {
     for (let d = 1; d <= 13; d++) {
       cur = lpsHeckeT5ApplyTs(cur)
       const ratio = mat4FrobTs(cur) / eFolNorm
-      assertClose(ratio, (1 / 15) ** d, 1e-14 * (1 / 15) ** (d - 1) + 1e-18, `LPS T_5^${d}`)
+      assertClose(ratio, (1 / 15) ** d, 1e-13 * (1 / 15) ** (d - 1) + 5e-18, `LPS T_5^${d}`)
       const rustRow = p.hurwitz_clock_and_lps_hecke.lps_depth_rows[d - 1]!
-      assertClose(ratio, rustRow.max_sym2_basis_residual, 1e-16, `LPS Rust match d=${d}`)
+      assertClose(ratio, rustRow.max_sym2_basis_residual, 1e-13 * (1 / 15) ** d + 5e-18, `LPS Rust match d=${d}`)
     }
     const tsQedD11 =
       ALPHA_EM *

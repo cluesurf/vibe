@@ -171,9 +171,12 @@ mod tests {
         let st = run_nonabelian_curved_vs_flat_audit(false);
         assert!(st.passed, "pillar 3 failed");
         assert_eq!(st.curved_fan3_su2_sector_dim, 883);
+        assert_eq!(st.curved_fan4_u1_sector_dim, 153);
+        assert_eq!(st.flat_strip4_u1_sector_dim, 55);
         assert!(st.l1_exact_dense_cross_check_err < 1e-13);
-        assert!(st.length_scan_g2[2].u1_gap_rel_advantage > 0.65);
-        assert!(st.length_scan_g2[2].su2_gap_diff_curved_minus_flat > 0.2);
+        assert!(st.u1_l4_gap_rel_advantage > 0.67);
+        assert!(st.length_scan_g2[2].su2_gap_rel_advantage > 0.64);
+        assert!(st.length_scan_g2[2].su2_gap_diff_curved_minus_flat > 0.8);
     }
 
     #[test]

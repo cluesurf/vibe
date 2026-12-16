@@ -348,8 +348,7 @@ pub fn run_ads_bf_and_bare_u_control_audit(smoke: bool) -> AdsBfAndBareUControlA
     }
 
     let mut bare_u_unconfined_control = Vec::new();
-    for l in 1..=6usize {
-        let s_l = shells[l];
+    for (l, &s_l) in shells.iter().enumerate().skip(1).take(6) {
         let floor_18 = 18u64.pow(l as u32);
         let eta = 1.0 / (s_l as f64);
         let eta_floor = 1.0 / (floor_18 as f64);

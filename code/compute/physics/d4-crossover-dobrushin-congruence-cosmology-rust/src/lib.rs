@@ -420,6 +420,7 @@ pub struct CongruenceM5AndBpAudit {
     pub optimal_j_q_0_10: usize,
     pub optimal_log10_delta_lambda_q_0_10: f64,
     pub direct_orthant_j4_count: usize,
+    pub direct_orthant_j4_strict_pos_count: usize,
     pub direct_orthant_j4_asymptotic: f64,
     pub unimodular_delta_v_cancellation_err: f64,
     pub passed: bool,
@@ -908,7 +909,8 @@ fn f64_hurwitz_d4_step(u: &[f64]) -> Vec<f64> {
     let mut out = Vec::with_capacity(m_max + 1);
     out.push(1.0);
     for (m, &raw_m) in raw.iter().enumerate().skip(1) {
-        out.push(raw_m / (((m + 1) as f64) * denom0));
+        let v = raw_m / (((m + 1) as f64) * denom0);
+        out.push(v * v);
     }
     out
 }
@@ -1657,7 +1659,14 @@ fn find_q_crit_at_r1() -> f64 {
     0.5 * (lo + hi)
 }
 
-fn count_orthant_shell(qs: &[f64], idx: usize, acc_r2: f64, r2_lo: f64, r2_hi: f64) -> usize {
+fn count_orthant_shell(
+    qs: &[f64],
+    n_start: usize,
+    idx: usize,
+    acc_r2: f64,
+    r2_lo: f64,
+    r2_hi: f64,
+) -> usize {
     if acc_r2 > r2_hi {
         return 0;
     }
@@ -1667,9 +1676,9 @@ fn count_orthant_shell(qs: &[f64], idx: usize, acc_r2: f64, r2_lo: f64, r2_hi: f
     let q = qs[idx];
     let n_max = ((r2_hi - acc_r2).max(0.0).sqrt() / q).floor() as usize;
     let mut total = 0_usize;
-    for n in 0..=n_max {
+    for n in n_start..=n_max {
         let qn = q * (n as f64);
-        total += count_orthant_shell(qs, idx + 1, acc_r2 + qn * qn, r2_lo, r2_hi);
+        total += count_orthant_shell(qs, n_start, idx + 1, acc_r2 + qn * qn, r2_lo, r2_hi);
     }
     total
 }
@@ -1690,8 +1699,24 @@ fn run_congruence_m5_and_bp_audit(smoke: bool) -> CongruenceM5AndBpAudit {
         }
     }
     let ideal_24cell_euler = serre_euler.mul(Rat128::from_int(F4_ORDER as i128));
-    // Vertex-figure {4,3,4} Gram determinant: d1=1, d2=1-1/2=1/2, d3=1/2-1/4=1/4, d4=1/4-(1/2)*(1/2)=0.
-    let d4_minor_num = 1_i64 - 1_i64; // 0 exact
+    // Vertex-figure {4,3,4} Gram determinant via exact tridiagonal recurrence on COXETER_MATRIX[1..5].
+    let cos2_pi_over = |m: u32| -> Rat128 {
+        match m {
+            2 => Rat128::from_int(0),
+            3 => Rat128::new(1, 4),
+            4 => Rat128::new(1, 2),
+            _ => unreachable!("unexpected Coxeter order {m}"),
+        }
+    };
+    let mut d_prev2 = Rat128::from_int(1);
+    let mut d_prev1 = Rat128::from_int(1);
+    for idx in 1..4_usize {
+        let c2 = cos2_pi_over(COXETER_MATRIX[idx][idx + 1]);
+        let d_cur = d_prev1.add(Rat128::new(-c2.num, c2.den).mul(d_prev2));
+        d_prev2 = d_prev1;
+        d_prev1 = d_cur;
+    }
+    let d4_minor_num = i64::try_from(d_prev1.num).expect("exact Gram det fits i64");
     let vol_24cell = 4.0 * PI * PI / 3.0;
 
     let (gens_i, _gram_l, u_star_i) = build_coxeter3434_integer_generators();
@@ -1754,13 +1779,16 @@ fn run_congruence_m5_and_bp_audit(smoke: bool) -> CongruenceM5AndBpAudit {
     let (opt_j_005, opt_l_005) = optimal_even_j_and_log10(0.05);
     let (opt_j_010, opt_l_010) = optimal_even_j_and_log10(0.10);
 
-    // Direct orthant integer-point shell count for J = 4.
-    let qs4: [f64; 4] = [0.23, 0.27, 0.31, 0.37];
-    let q_gm4 = (qs4[0] * qs4[1] * qs4[2] * qs4[3]).powf(0.25);
+    // Direct orthant integer-point shell count for J = 4 (strict interior n_i >= 1 brackets
+    // 2^{-J} * Vol_shell / prod(q_i) from below; non-negative n_i >= 0 brackets from above).
+    let qs4: [f64; 4] = [0.17, 0.19, 0.23, 0.29];
+    let q_prod4 = qs4[0] * qs4[1] * qs4[2] * qs4[3];
     let r4 = 3.5_f64;
-    let dl4 = 0.3_f64;
-    let count4 = count_orthant_shell(&qs4, 0, 0.0, r4 * r4, r4 * r4 + dl4);
-    let asymp4 = (PI * PI * r4 * r4 * dl4) / (16.0 * q_gm4.powi(4));
+    let dl4 = 0.30_f64;
+    let count4 = count_orthant_shell(&qs4, 0, 0, 0.0, r4 * r4, r4 * r4 + dl4);
+    let count4_pos = count_orthant_shell(&qs4, 1, 0, 0.0, r4 * r4, r4 * r4 + dl4);
+    let vol_shell4 = (PI * PI / 2.0) * ((r4 * r4 + dl4).powi(2) - (r4 * r4).powi(2));
+    let asymp4 = vol_shell4 / (16.0 * q_prod4);
 
     // Unimodular trace-free radiative shift cancellation check at delta_V = 1e12.
     let t0 = nalgebra::Matrix4::new(
@@ -1789,7 +1817,9 @@ fn run_congruence_m5_and_bp_audit(smoke: bool) -> CongruenceM5AndBpAudit {
         && opt_l_005 < -137.0
         && opt_j_010 == 158
         && opt_l_010 > -36.0
-        && (count4 as f64) > 0.85 * asymp4
+        && (count4_pos as f64) < asymp4
+        && (count4 as f64) > asymp4
+        && (count4_pos as f64) > 0.80 * asymp4
         && (count4 as f64) < 1.25 * asymp4
         && unimod_err < 1e-14;
 
@@ -1817,6 +1847,7 @@ fn run_congruence_m5_and_bp_audit(smoke: bool) -> CongruenceM5AndBpAudit {
         optimal_j_q_0_10: opt_j_010,
         optimal_log10_delta_lambda_q_0_10: opt_l_010,
         direct_orthant_j4_count: count4,
+        direct_orthant_j4_strict_pos_count: count4_pos,
         direct_orthant_j4_asymptotic: asymp4,
         unimodular_delta_v_cancellation_err: unimod_err,
         passed,

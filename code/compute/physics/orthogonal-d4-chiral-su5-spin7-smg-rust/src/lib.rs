@@ -1243,14 +1243,14 @@ fn d4_wilson_term(r_w: f64, p: [f64; 4]) -> f64 {
 fn d4_kinetic_norm(p: [f64; 4]) -> f64 {
     let c = [p[0].cos(), p[1].cos(), p[2].cos(), p[3].cos()];
     let mut max_k = 0.0f64;
-    for mu in 0..4 {
+    for (mu, &pmu) in p.iter().enumerate() {
         let mut s = 0.0;
         for (nu, &cv) in c.iter().enumerate() {
             if nu != mu {
                 s += cv;
             }
         }
-        let k_mu = (1.0 / 3.0) * p[mu].sin() * s;
+        let k_mu = (1.0 / 3.0) * pmu.sin() * s;
         max_k = max_k.max(k_mu.abs());
     }
     max_k
@@ -1380,14 +1380,14 @@ fn free_wilson_min_gap(kind: LatticeKind, l_param: i32, m0: f64) -> f64 {
                             }
                             let c = [p[0].cos(), p[1].cos(), p[2].cos(), p[3].cos()];
                             let mut k2 = 0.0;
-                            for mu in 0..4 {
+                            for (mu, &pmu) in p.iter().enumerate() {
                                 let mut sum_c = 0.0;
                                 for (nu, &cv) in c.iter().enumerate() {
                                     if nu != mu {
                                         sum_c += cv;
                                     }
                                 }
-                                let km = (1.0 / 3.0) * p[mu].sin() * sum_c;
+                                let km = (1.0 / 3.0) * pmu.sin() * sum_c;
                                 k2 += km * km;
                             }
                             let w = d4_wilson_term(1.0, p);
@@ -1412,14 +1412,14 @@ fn free_wilson_min_gap(kind: LatticeKind, l_param: i32, m0: f64) -> f64 {
                             ];
                             let c = [p[0].cos(), p[1].cos(), p[2].cos(), p[3].cos()];
                             let mut k2 = 0.0;
-                            for mu in 0..4 {
+                            for (mu, &pmu) in p.iter().enumerate() {
                                 let mut sum_c = 0.0;
                                 for (nu, &cv) in c.iter().enumerate() {
                                     if nu != mu {
                                         sum_c += cv;
                                     }
                                 }
-                                let km = (1.0 / 3.0) * p[mu].sin() * sum_c;
+                                let km = (1.0 / 3.0) * pmu.sin() * sum_c;
                                 k2 += km * km;
                             }
                             let w = d4_wilson_term(1.0, p);
@@ -2117,7 +2117,7 @@ fn mul_pauli4(a: (usize, usize, usize), b: (usize, usize, usize)) -> (usize, usi
 
 fn majorana_pauli4(idx: usize) -> (usize, usize, usize) {
     let q = idx / 2;
-    if idx % 2 == 0 {
+    if idx.is_multiple_of(2) {
         (1 << q, (1 << q) - 1, 0)
     } else {
         (1 << q, (1 << (q + 1)) - 1, 1)
@@ -2141,7 +2141,7 @@ fn lc_sign(xs: &[usize]) -> i64 {
             }
         }
     }
-    if inv % 2 == 0 { 1 } else { -1 }
+    if inv.is_multiple_of(2) { 1 } else { -1 }
 }
 
 pub fn run_kramers_spin7_and_28_bilinears_audit() -> KramersSpin7And28BilinearsAudit {
@@ -2149,19 +2149,18 @@ pub fn run_kramers_spin7_and_28_bilinears_audit() -> KramersSpin7And28BilinearsA
     let l_mats = octonion_left_matrices();
     let mut max_skew_err = 0.0f64;
     let mut max_clifford_err = 0.0f64;
-    for a in 0..7 {
-        for i in 0..8 {
-            for j in 0..8 {
-                max_skew_err = max_skew_err.max((l_mats[a][i][j] + l_mats[a][j][i]).abs());
+    for (a, mat_a) in l_mats.iter().enumerate() {
+        for (i, row_i) in mat_a.iter().enumerate() {
+            for (j, &val_ij) in row_i.iter().enumerate() {
+                max_skew_err = max_skew_err.max((val_ij + mat_a[j][i]).abs());
             }
         }
-        for b in 0..7 {
+        for (b, mat_b) in l_mats.iter().enumerate() {
             for i in 0..8 {
                 for j in 0..8 {
                     let mut ac = 0.0;
-                    for k in 0..8 {
-                        ac += l_mats[a][i][k] * l_mats[b][k][j]
-                            + l_mats[b][i][k] * l_mats[a][k][j];
+                    for (k, (&aik, &bik)) in mat_a[i].iter().zip(mat_b[i].iter()).enumerate() {
+                        ac += aik * mat_b[k][j] + bik * mat_a[k][j];
                     }
                     let target = if a == b && i == j { -2.0 } else { 0.0 };
                     max_clifford_err = max_clifford_err.max((ac - target).abs());
@@ -2255,17 +2254,21 @@ pub fn run_kramers_spin7_and_28_bilinears_audit() -> KramersSpin7And28BilinearsA
     let mut h_int = [[0i64; 16]; 16];
     for &(quad, sign) in &terms {
         let p = prod_majoranas4(&quad);
-        let phase_sign: i64 = if p.2 % 4 == 0 { 1 } else { -1 };
-        for col in 0..16 {
-            let row = col ^ p.0;
-            let z_sign: i64 = if (col & p.1).count_ones() % 2 == 0 { 1 } else { -1 };
-            h_int[row][col] += (-sign) * phase_sign * z_sign;
+        let phase_sign: i64 = if p.2.is_multiple_of(4) { 1 } else { -1 };
+        for (row, h_row) in h_int.iter_mut().enumerate() {
+            let col = row ^ p.0;
+            let z_sign: i64 = if (col & p.1).count_ones().is_multiple_of(2) {
+                1
+            } else {
+                -1
+            };
+            h_row[col] += (-sign) * phase_sign * z_sign;
         }
     }
     let mut h_f64 = vec![0.0f64; 256];
-    for r in 0..16 {
-        for c in 0..16 {
-            h_f64[r * 16 + c] = h_int[r][c] as f64;
+    for (r, h_row) in h_int.iter().enumerate() {
+        for (c, &val) in h_row.iter().enumerate() {
+            h_f64[r * 16 + c] = val as f64;
         }
     }
     let eigs = base::linalg::symmetric_eigenvalues(16, &h_f64);
@@ -2284,11 +2287,15 @@ pub fn run_kramers_spin7_and_28_bilinears_audit() -> KramersSpin7And28BilinearsA
             let p = prod_majoranas4(&[a, b]);
             let mut tr_acc = 0i64;
             let mut cond_acc = 0i64;
-            for col in 0..16 {
+            for (col, &gs_col) in gs.iter().enumerate() {
                 let row = col ^ p.0;
-                let z_sign: i64 = if (col & p.1).count_ones() % 2 == 0 { 1 } else { -1 };
+                let z_sign: i64 = if (col & p.1).count_ones().is_multiple_of(2) {
+                    1
+                } else {
+                    -1
+                };
                 tr_acc += z_sign * h_int[col][row];
-                cond_acc += z_sign * gs[row] * gs[col];
+                cond_acc += z_sign * gs[row] * gs_col;
             }
             cayley_16x16_max_bilinear_trace_abs =
                 cayley_16x16_max_bilinear_trace_abs.max(tr_acc.abs());
@@ -2590,9 +2597,9 @@ fn run_mdq_worm_single(
     let chi_over_v = chi / (n_sites as f64);
 
     let mut hist_tot = vec![0u64; l_side];
-    for b in 0..n_blocks {
-        for dt in 0..l_side {
-            hist_tot[dt] += blk_hist[b][dt];
+    for b_hist in &blk_hist {
+        for (dst, &src) in hist_tot.iter_mut().zip(b_hist.iter()) {
+            *dst += src;
         }
     }
     let sym_c = |h: &[u64], z_n: u64, t: usize| -> f64 {
@@ -2911,7 +2918,7 @@ pub fn run_oriented_su5_anomaly_and_bracketing_audit(
         && n_doublets == 4;
 
     // sin^2(theta_W)|_GUT = Tr(T3^2) / Tr(Q^2) = 72 / 192 = 3/8
-    let gut_sin2_theta_w = 72.0 / 192.0;
+    let gut_sin2_theta_w = 72.0f64 / 192.0;
     let dynkin_2t_5bar = 1i32;
     let dynkin_2t_10 = 3i32;
     let witten_su5_all_q_sign = (-1i32).pow((dynkin_2t_10 + dynkin_2t_5bar) as u32);
