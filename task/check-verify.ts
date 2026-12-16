@@ -402,6 +402,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/unified-husk-physics-from-work.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/curved-3434-gauge-bell-and-horosphere.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/lorentz-speed-gap-ym-crossover-cosmology.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/warped-thick-slice-lorentz-closure.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-3434-nonabelian-bell-horosphere-rg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/orthogonal-d4-chiral-su5-spin7-smg.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/d4-crossover-dobrushin-congruence-cosmology.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

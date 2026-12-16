@@ -3240,7 +3240,47 @@ private def manifest_LorentzSpeedGapYMCrossoverAndCosmology : List Unit := [
   checkHeadline (@Vibe.LorentzSpeedGapYMCrossoverAndCosmology.thm_lyc_hyperbolic_typicality_vs_single_shot_nogo_and_tier_c_walls)
 ]
 
-/-- Complete `1,944`-theorem manifest aggregator summing ALL `320` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.WarpedThickSliceLorentzClosure` (6 headline theorems). -/
+private def manifest_WarpedThickSliceLorentzClosure : List Unit := [
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_wf4_all_loop_sym2_sym4_annihilation_on_vibe_dock),
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positivity),
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_hurwitz_irrational_clock_and_six_prime_lps_hecke_crab_clearance),
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_warped_3434_horosphere_spin2_bulk_crab_clearance),
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_dual_route_lorentz_closure_and_negative_controls),
+  checkHeadline (@Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_tier_c_interacting_clover_and_continuum_scope_boundary)
+]
+
+/-- `Vibe.Curved3434NonAbelianBellAndHorosphereRG` (6 headline theorems). -/
+private def manifest_Curved3434NonAbelianBellAndHorosphereRG : List Unit := [
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_3434_nonabelian_su2_intertwiner_gauss_closure),
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_many_body_bell_survival_and_dynamical_string_breaking),
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage),
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_nested_d3_horosphere_o4_norm_resolvent_and_phi4_loop_rg),
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock),
+  checkHeadline (@Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_key6_key8_continuum_and_born_scope_boundary)
+]
+
+/-- `Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG` (6 headline theorems). -/
+private def manifest_OrthogonalD4ChiralSU5AndSignFreeSpin7SMG : List Unit := [
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_d4_five_orbit_71_doubler_universal_gap_and_gram_shear_cure),
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_wf4_covariant_stout_smearing_and_bpst_luscher_advantage),
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_kramers_octonionic_sign_free_spin7_and_28_bilinear_vanishing),
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_three_volume_sign_free_mdq_worm_smg_scaling_closure),
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_oriented_matched_flux_su5_anomaly_and_wilson_gap_control),
+  checkHeadline (@Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_fp04_continuum_chiral_su5_scope_boundary)
+]
+
+/-- `Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology` (6 headline theorems). -/
+private def manifest_D4CrossoverDobrushinLiftAndCongruenceCosmology : List Unit := [
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_mixed_adjoint_d4_rp_and_three_volume_crossover_saturation),
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_s3_barta_poincare_25x_dobrushin_lift_and_multistep_balaban),
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_explicit_congruence_m5_3120_cusps_bousso_polchinski_closure),
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_horosphere_radion_and_spin10_heavy_threshold_uv_closure),
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_unified_fp03_fp12_fp05_cross_sector_consistency),
+  checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_clay_window_and_zero_input_cc_scope_boundary)
+]
+
+/-- Complete `1,968`-theorem manifest aggregator summing ALL `324` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3561,4 +3601,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_OnePresentSwapAndAutonomousBoundary.length +
   manifest_UnifiedHuskPhysicsFromWork.length +
   manifest_Curved3434GaugeBellAndHorosphereBridge.length +
-  manifest_LorentzSpeedGapYMCrossoverAndCosmology.length
+  manifest_LorentzSpeedGapYMCrossoverAndCosmology.length +
+  manifest_WarpedThickSliceLorentzClosure.length +
+  manifest_Curved3434NonAbelianBellAndHorosphereRG.length +
+  manifest_OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.length +
+  manifest_D4CrossoverDobrushinLiftAndCongruenceCosmology.length
