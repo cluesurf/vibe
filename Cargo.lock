@@ -815,6 +815,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "curved-3434-gauge-bell-and-horosphere-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "curved-bg-d4-balaban-rust"
 version = "0.1.0"
 dependencies = [
@@ -2339,6 +2352,22 @@ dependencies = [
  "rustfft",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "lorentz-speed-gap-ym-crossover-cosmology-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-bigint",
+ "num-complex",
+ "num-rational",
+ "num-traits",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]

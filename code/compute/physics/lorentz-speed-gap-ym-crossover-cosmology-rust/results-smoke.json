@@ -1,0 +1,201 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "cmb_log_periodic_and_entropy_sink": {
+      "cmb_limber_visibility_fundamental": 0.6391738515359638,
+      "cmbs4_m_lat_over_h_p1": 250.0,
+      "cmbs4_m_lat_over_h_p2": 15.811388300841896,
+      "euclidean_z4_surface_to_volume_d16": 0.21994445443465405,
+      "facet_count": 24,
+      "facet_mink_max_err": 0.0,
+      "hyperbolic_surface_to_volume_d16": 0.9452915374355736,
+      "hyperbolic_surface_to_volume_floor": 0.9452915374355731,
+      "lambda_geo_exact": 5.82842712474619,
+      "limber_sample_count": 5000,
+      "omega_log_fundamental": 3.564427956382738,
+      "opposite_reflection_trace": 37.0,
+      "passed": true,
+      "perron_root_3434": 18.278707774365984,
+      "planck_m_lat_over_h_p1": 40.0,
+      "planck_m_lat_over_h_p2": 6.324555320336759,
+      "single_step_geodesic_length": 1.762747174039086
+    },
+    "crate_name": "lorentz-speed-gap-ym-crossover-cosmology-rust",
+    "d4_chiral_su5_witten_and_polar": {
+      "cartan_su5_tr_mixing_ratio_alpha_neg1_11": -0.6666666666666667,
+      "d4_link_reflection_hyperplanes": 0,
+      "d4_proj_ghost_decay_factor": 0.1715728752538097,
+      "d4_proj_ghost_factorization_max_err": 2.6645352591003757e-15,
+      "d4_proj_ghost_pole_energy": 1.762747174039086,
+      "hadamard_ht_herm_err": 3.541480250426705e-15,
+      "hadamard_l5_6_c5d": 0.5370171015584736,
+      "hadamard_l5_6_cpv": 0.5264161596959958,
+      "hadamard_l5_6_lambda_min": -0.020137949162882585,
+      "passed": true,
+      "polar_coisometry_projector_err": 1.1706009903444313e-16,
+      "polar_coisometry_trivialization_err": 2.4532694666933987e-18,
+      "su2_real_structure_reality_err": 0.0,
+      "su2_real_structure_sym_err": 3.236828524569469e-16,
+      "witten_single_doublet_anomaly_sign": -1,
+      "witten_su5_four_doublet_sign": 1,
+      "z4_link_reflection_hyperplanes": 4
+    },
+    "d4_lorentz_ward_and_clocks": {
+      "a4_cesaro_sym2_0_max_err": 0.0,
+      "a4_degree4_cubic_residual": 0.39999999999999997,
+      "a4_group_order": 12,
+      "d4_odd_cubic_max_err": 1.5449880957918438e-18,
+      "d4_pinch_hessian_val": 0.33333333333333326,
+      "d4_quad_isotropy_err": 0.0,
+      "d4_quartic_isotropy_err": 0.0,
+      "d4_root_count": 24,
+      "oh_fixed_axis_splitting_norm": 0.8660254037844386,
+      "passed": true,
+      "rg_decades_span": 17.0,
+      "rg_qcd_r30_wall_survival": 0.025447604145597203,
+      "rg_qcd_su3_17dec_survival": 0.14087218329695136,
+      "rg_qed_pure_17dec_survival": 0.8289094446163298,
+      "rg_qed_sm_r3_survival": 0.25327856188386544,
+      "rg_rk4_steps": 2000,
+      "rg_rk4_vs_analytic_max_err": 4.36390402980269e-11,
+      "t2_cesaro_sym2_0_4d_max_err": 0.0,
+      "t2_group_order": 24,
+      "z4_pinch_hessian_val": 6.123233995736765e-17,
+      "z4_quartic_anisotropy_mag": 0.0024000000000000002
+    },
+    "d4_ym_crossover_and_balaban": {
+      "balaban_coercivity_compression_ratio": 5.000000000000001,
+      "balaban_d4_cond": 1.6,
+      "balaban_d4_max_eig": 5.333333333333333,
+      "balaban_d4_min_eig": 3.333333333333333,
+      "balaban_d4_outer_points_evaluated": 1224,
+      "balaban_grid_n": 12,
+      "balaban_z4_cond": 8.000000000000002,
+      "balaban_z4_max_eig": 16.0,
+      "balaban_z4_min_eig": 1.9999999999999996,
+      "hurwitz_weyl_su2_r2": 0.16666666666666666,
+      "hurwitz_weyl_su2_r4": 0.25,
+      "hurwitz_weyl_su3_r2": 0.375,
+      "hurwitz_weyl_su3_r4": 0.5625,
+      "kp_d4_over_z4_ratio": 1.6879588678871231,
+      "kp_d4_radius_opt": 0.009369338029992215,
+      "kp_z4_radius_opt": 0.011101381921373643,
+      "midplane_landing_in_d4_count": 0,
+      "miller_char_n2_r1_4_m2": -0.013888888888888888,
+      "miller_char_n2_r2_all_11_positive": true,
+      "miller_char_n2_r2_min_m0_10": 0.000038686762517664124,
+      "miller_char_n4_r1_2_m2": -0.06790123456790123,
+      "orbit1_normals_verified": 12,
+      "orbit1_straddling_triangles": 0,
+      "orbit2_equatorial_square_straddles": true,
+      "passed": true,
+      "schur_hankel_eps_max": 0.021454923848264286,
+      "schur_hankel_subtracted_min_eig": 0.00021528556806079405,
+      "wf4_normal_count": 24
+    },
+    "hyperbolic_typicality_and_tier_c": {
+      "bijective_global_purity_after": 1.0000000000000007,
+      "bijective_global_purity_before": 1.0000000000000002,
+      "finite_bijection_n12_period": 12,
+      "passed": true,
+      "reduced_linear_entropy_actual": 0.47999999999999965,
+      "reduced_linear_entropy_err": 4.440892098500626e-16,
+      "reduced_linear_entropy_formula": 0.4800000000000001,
+      "tier_c_open_boundaries": [
+        "All-loop radiative Lorentz invariance (VR-02) without exact W(F_4) symmetry or boost-covariant clock protection",
+        "Continuum 4D Yang-Mills mass gap (FP-03) in the a -> 0 scaling limit beyond discrete Kotecky-Preiss and Balaban coercivity",
+        "Non-perturbative finite-spacing chiral SU(5) Q != 0 Luscher measure integrability, chiral Monte Carlo sign problem, and infinite-volume Spin(7) mirror-wall mass gap (FP-04)",
+        "Unfixed unimodular integration constant Lambda_int (FP-12) after radiative vacuum-energy cancellation",
+        "Dynamical dark energy DESI w_0-w_a deviation from LambdaCDM (FP-12/FP-13)",
+        "Key 6 flat D_4 stand-in vs curved 4D {3,4,3,4} honeycomb continuum bridge beyond one dock over one beat",
+        "Key 8 Born rule posited rather than derived and AxiomE experiential-bulk independence from reversible husk dynamics"
+      ],
+      "typicality_rows": [
+        {
+          "chebyshev_concentration_delta_0p05": 0.0,
+          "depth": 1,
+          "hoeffding_concentration_delta_0p05": 0.0,
+          "inv_18_d": 0.05555555555555555,
+          "shell_floor_18_d": 18.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.6913580246913581,
+          "depth": 2,
+          "hoeffding_concentration_delta_0p05": 0.6042026018327707,
+          "inv_18_d": 0.0030864197530864196,
+          "shell_floor_18_d": 324.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9828532235939643,
+          "depth": 3,
+          "hoeffding_concentration_delta_0p05": 0.9999999999995665,
+          "inv_18_d": 0.00017146776406035664,
+          "shell_floor_18_d": 5832.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9990474013107759,
+          "depth": 4,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 9.525986892242037e-6,
+          "shell_floor_18_d": 104976.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999470778505987,
+          "depth": 5,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 5.292214940134464e-7,
+          "shell_floor_18_d": 1889568.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999970598805888,
+          "depth": 6,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 2.9401194111858137e-8,
+          "shell_floor_18_d": 34012224.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999998366600327,
+          "depth": 7,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 1.6333996728810076e-9,
+          "shell_floor_18_d": 612220032.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999999909255574,
+          "depth": 8,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 9.074442627116708e-11,
+          "shell_floor_18_d": 11019960576.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999999994958643,
+          "depth": 9,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 5.041357015064838e-12,
+          "shell_floor_18_d": 198359290368.0
+        },
+        {
+          "chebyshev_concentration_delta_0p05": 0.9999999999719925,
+          "depth": 10,
+          "hoeffding_concentration_delta_0p05": 1.0,
+          "inv_18_d": 2.8007538972582435e-13,
+          "shell_floor_18_d": 3570467226624.0
+        }
+      ]
+    },
+    "mode": "smoke",
+    "weinberg_and_unimodular_cosmology": {
+      "bianchi_lambda_int_invariance_err": 0.0,
+      "kaloper_padilla_sequestering_err": 0.0,
+      "passed": true,
+      "unimodular_delta_v_probe": 1000000000000.0,
+      "unimodular_exact_rational_shift_err": 0.0,
+      "unimodular_f64_rel_shift_err": 2.1542136436780407e-16,
+      "unimodular_metric_det": -1.5884000000000003,
+      "unimodular_traceless_err": 1.1102230246251565e-16,
+      "weinberg_nonzero_shift_min_grad": 0.006249060405086178,
+      "weinberg_pde_max_err": 1.0064431628531207e-16
+    }
+  },
+  "payload_sha256": "3b4dad236c68227f95e8f4bf7ad2d5bb25851ae9e6125972a1efddb1db2a0129"
+}

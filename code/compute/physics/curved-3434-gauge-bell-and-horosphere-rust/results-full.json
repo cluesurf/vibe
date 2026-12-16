@@ -1,0 +1,335 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "crate_name": "curved-3434-gauge-bell-and-horosphere-rust",
+    "curved_geodesic_bell_vs_bare": {
+      "bare_dispersal_rows": [
+        {
+          "bare_18_pow_neg_l": 0.05555555555555555,
+          "bare_3434_eta": 0.041666666666666664,
+          "bare_3434_s_gm": 1.8417160193137958,
+          "bare_d4_eta": 0.041666666666666664,
+          "curved_3434_shell": 24,
+          "depth": 1,
+          "flat_d4_shell": 24,
+          "floor_18_pow_l": 18,
+          "qwalk_shell_avg_prob": 0.020116629845661326
+        },
+        {
+          "bare_18_pow_neg_l": 0.0030864197530864196,
+          "bare_3434_eta": 0.0021929824561403508,
+          "bare_3434_s_gm": 1.9912512909122266,
+          "bare_d4_eta": 0.006944444444444444,
+          "curved_3434_shell": 456,
+          "depth": 2,
+          "flat_d4_shell": 144,
+          "floor_18_pow_l": 324,
+          "qwalk_shell_avg_prob": 0.0009215423915973331
+        },
+        {
+          "bare_18_pow_neg_l": 0.00017146776406035664,
+          "bare_3434_eta": 0.00011938872970391595,
+          "bare_3434_s_gm": 1.9995225139039852,
+          "bare_d4_eta": 0.0021929824561403508,
+          "curved_3434_shell": 8376,
+          "depth": 3,
+          "flat_d4_shell": 456,
+          "floor_18_pow_l": 5832,
+          "qwalk_shell_avg_prob": 0.000045984490782978255
+        },
+        {
+          "bare_18_pow_neg_l": 9.525986892242037e-6,
+          "bare_3434_eta": 6.527756018591049e-6,
+          "bare_3434_s_gm": 1.9999738891816725,
+          "bare_d4_eta": 0.000946969696969697,
+          "curved_3434_shell": 153192,
+          "depth": 4,
+          "flat_d4_shell": 1056,
+          "floor_18_pow_l": 104976,
+          "qwalk_shell_avg_prob": 2.3445805097136497e-6
+        },
+        {
+          "bare_18_pow_neg_l": 5.292214940134464e-7,
+          "bare_3434_eta": 3.570989849818451e-7,
+          "bare_3434_s_gm": 1.999998571604676,
+          "bare_d4_eta": 0.0004901960784313725,
+          "curved_3434_shell": 2800344,
+          "depth": 5,
+          "flat_d4_shell": 2040,
+          "floor_18_pow_l": 1889568,
+          "qwalk_shell_avg_prob": 1.201988192707586e-7
+        },
+        {
+          "bare_18_pow_neg_l": 2.9401194111858137e-8,
+          "bare_3434_eta": 1.9536179832879703e-8,
+          "bare_3434_s_gm": 1.9999999218552826,
+          "bare_d4_eta": 0.00028538812785388126,
+          "curved_3434_shell": 51187080,
+          "depth": 6,
+          "flat_d4_shell": 3504,
+          "floor_18_pow_l": 34012224,
+          "qwalk_shell_avg_prob": 6.6047340589874446e-9
+        }
+      ],
+      "bipartite_24reg_errors": 0,
+      "broken_meson_ground_idx_below": 4,
+      "e_1_2_edge_count": 552,
+      "flux_tube_zperp22_rows": [
+        {
+          "analytic_star_bound": 0.0,
+          "beats_eberhard": false,
+          "beats_garg_mermin_chsh": false,
+          "eberhard_rational_ch": 0.0,
+          "exact_min_eta": 4.93654762290241e-7,
+          "g2_over_j": 0.0,
+          "garg_mermin_s": 1.9999980253821275
+        },
+        {
+          "analytic_star_bound": 0.5319148936170213,
+          "beats_eberhard": false,
+          "beats_garg_mermin_chsh": false,
+          "eberhard_rational_ch": 0.0,
+          "exact_min_eta": 0.531916894121857,
+          "g2_over_j": 20.0,
+          "garg_mermin_s": 1.2384662634151582
+        },
+        {
+          "analytic_star_bound": 0.7767913760304376,
+          "beats_eberhard": true,
+          "beats_garg_mermin_chsh": false,
+          "eberhard_rational_ch": 0.0020247583888506437,
+          "exact_min_eta": 0.7767916438562996,
+          "g2_over_j": 35.0,
+          "garg_mermin_s": 1.8063317393473457
+        },
+        {
+          "analytic_star_bound": 0.876577840112202,
+          "beats_eberhard": true,
+          "beats_garg_mermin_chsh": true,
+          "eberhard_rational_ch": 0.015701458071204637,
+          "exact_min_eta": 0.8765778428039002,
+          "g2_over_j": 50.0,
+          "garg_mermin_s": 2.2037975401996532
+        },
+        {
+          "analytic_star_bound": 0.9478672985781991,
+          "beats_eberhard": true,
+          "beats_garg_mermin_chsh": true,
+          "eberhard_rational_ch": 0.0395178869041194,
+          "exact_min_eta": 0.9478673013826677,
+          "g2_over_j": 80.0,
+          "garg_mermin_s": 2.5466428344666916
+        },
+        {
+          "analytic_star_bound": 0.9761388286334056,
+          "beats_eberhard": true,
+          "beats_garg_mermin_chsh": true,
+          "eberhard_rational_ch": 0.05316137458780717,
+          "exact_min_eta": 0.9761388298955871,
+          "g2_over_j": 120.0,
+          "garg_mermin_s": 2.696197054487272
+        }
+      ],
+      "hyperbolic_tree_geodesic_rows": [
+        {
+          "length": 1,
+          "min_tube_retention_g0": 2.5044639509946164e-6,
+          "min_tube_retention_g120": 0.9759948923218655,
+          "min_tube_retention_g50": 0.8726785659228342,
+          "s_gm_g120": 2.6954160872959116,
+          "s_gm_g50": 2.186460742641105
+        },
+        {
+          "length": 2,
+          "min_tube_retention_g0": 0.0006389639744011054,
+          "min_tube_retention_g120": 0.9760230001079122,
+          "min_tube_retention_g50": 0.8722875845314774,
+          "s_gm_g120": 2.695568576986115,
+          "s_gm_g50": 2.1847304772125606
+        },
+        {
+          "length": 3,
+          "min_tube_retention_g0": 0.0025988892002069292,
+          "min_tube_retention_g120": 0.9765788625194607,
+          "min_tube_retention_g50": 0.8729591505147235,
+          "s_gm_g120": 2.6985857958198993,
+          "s_gm_g50": 2.1877033632741516
+        },
+        {
+          "length": 4,
+          "min_tube_retention_g0": 0.0018139867367992207,
+          "min_tube_retention_g120": 0.9768893036022136,
+          "min_tube_retention_g50": 0.8734827480625122,
+          "s_gm_g120": 2.7002721672512213,
+          "s_gm_g50": 2.190024244713465
+        },
+        {
+          "length": 5,
+          "min_tube_retention_g0": 0.003397410677083692,
+          "min_tube_retention_g120": 0.9769121279966096,
+          "min_tube_retention_g50": 0.8734827480625186,
+          "s_gm_g120": 2.7003961901676883,
+          "s_gm_g50": 2.1900242447134928
+        }
+      ],
+      "multi_dock_geodesic_rows": [
+        {
+          "length": 1,
+          "min_tube_retention_g0": 5.085515752925705e-6,
+          "min_tube_retention_g120": 0.9761388298955862,
+          "min_tube_retention_g50": 0.876578406776204,
+          "s_gm_g120": 2.6961970544872673,
+          "s_gm_g50": 2.203800058328766
+        },
+        {
+          "length": 2,
+          "min_tube_retention_g0": 0.01139418881332171,
+          "min_tube_retention_g120": 0.9762574082095155,
+          "min_tube_retention_g50": 0.876464065932113,
+          "s_gm_g120": 2.69684057934728,
+          "s_gm_g50": 2.2032895907393426
+        },
+        {
+          "length": 3,
+          "min_tube_retention_g0": 0.011389247426355897,
+          "min_tube_retention_g120": 0.976128564397405,
+          "min_tube_retention_g50": 0.8766250194239941,
+          "s_gm_g120": 2.6961413499846096,
+          "s_gm_g50": 2.2040081938218545
+        },
+        {
+          "length": 4,
+          "min_tube_retention_g0": 0.011389345594562037,
+          "min_tube_retention_g120": 0.9768510643275045,
+          "min_tube_retention_g50": 0.8766250193950919,
+          "s_gm_g120": 2.700064394420253,
+          "s_gm_g50": 2.204008193692793
+        },
+        {
+          "length": 5,
+          "min_tube_retention_g0": 0.011389345467325484,
+          "min_tube_retention_g120": 0.9768510643274918,
+          "min_tube_retention_g50": 0.8766250193950968,
+          "s_gm_g120": 2.700064394420184,
+          "s_gm_g50": 2.2040081936928155
+        }
+      ],
+      "passed": true,
+      "radial_hamiltonian_spectral_radius": 0.4203016365147602,
+      "string_breaking_critical_ratio_l3": 1.5,
+      "unbroken_tube_ground_idx_above": 0
+    },
+    "curved_patch_gauge_qca": {
+      "evolution_beats": 40,
+      "passed": true,
+      "su2_p_tri_hermiticity_err": 0.0,
+      "su2_p_tri_real_frob_norm": 8.0,
+      "su2_p_tri_real_skew_err": 0.0,
+      "su2_single_tri_dim": 125,
+      "su2_single_tri_elec_gauss_err": 0.0,
+      "su2_single_tri_max_gauss_comm_err": 2.5903641770725926e-15,
+      "su2_single_tri_plaq_gauss_err": 2.5029396822177586e-15,
+      "su2_single_tri_unitarity_err": 5.3188762925507556e-14,
+      "su2_two_tri_bad_control_gauss_err": 1.0,
+      "su2_two_tri_holonomy_oscillation_amp": 2.6867654698814727,
+      "su2_two_tri_inter_plaq_transfer_max": 0.862129150156822,
+      "su2_two_tri_max_gauss_comm_err": 9.714473488301786e-16,
+      "su2_two_tri_patch_dim": 3125,
+      "su2_two_tri_plaq_comm_norm": 6.0,
+      "su2_two_tri_states_tested": 32,
+      "su2_two_tri_unitarity_err": 4.139807031262912e-15,
+      "u1_bad_control_gauss_err": 25.45584412271576,
+      "u1_holonomy_oscillation_amp": 2.228275801489082,
+      "u1_max_gauss_comm_err": 0.0,
+      "u1_patch_dim": 243,
+      "u1_plaquette_comm_norm": 8.0,
+      "u1_unitarity_err": 1.65933337641372e-13
+    },
+    "horosphere_busemann_and_hodge": {
+      "bose_mesner_l0_max_eig_err": 1.2434497875801753e-14,
+      "boundary_directions_tested": 24,
+      "busemann_cocycle_max_err": 1.5987211554602254e-14,
+      "cell24_edges": 96,
+      "cell24_faces": 96,
+      "cell24_vertices": 24,
+      "cmc_jacobi_potential_horosphere": 0.0,
+      "cusp_census_down1": 12,
+      "cusp_census_down2": 6,
+      "cusp_census_stay": 6,
+      "d3_18pt_quartic_anisotropy_err": 5.684341886080802e-14,
+      "dec_betti_0": 1,
+      "dec_betti_1": 0,
+      "dec_d1_d0_nilpotency_err": 0.0,
+      "dec_l0_match_err": 0.0,
+      "equidistant_jacobi_q": -0.75,
+      "equidistant_r3": -1.5,
+      "gauss_codazzi_horosphere_r3": 0.0,
+      "geodesic_sphere_jacobi_l1": 0.0,
+      "geodesic_sphere_jacobi_l2": 3.75,
+      "green_g0_m1": 0.1533799533799534,
+      "green_inverse_residual_err": 1.0264873465241823e-15,
+      "harish_chandra_reflection_max_err": 1.7763568394002505e-15,
+      "horosphere_harmonic_flux_err": 6.661338147750939e-16,
+      "lambda_cusp_s1": 11.200000000000006,
+      "lambda_cusp_s2": 7.573333333333329,
+      "passed": true
+    },
+    "hyperbolic_2systole_and_potts": {
+      "gamma24_regular_degree": 8,
+      "gamma24_unordered_2cliques": 96,
+      "gamma24_unordered_3cliques": 96,
+      "gamma24_unordered_4cliques": 0,
+      "heisenberg3_mod3_double_comm_trivial_all": true,
+      "ising_beta_lower_saw": 0.04353313833596111,
+      "ising_beta_upper_vol": 0.054763141890726674,
+      "passed": true,
+      "poincare_lambda_vol": 18.278707774365984,
+      "potts3_beta_lower_bethe": 0.127833371509885,
+      "potts3_beta_upper_vol": 0.16009647847651895,
+      "s4_double_comm_nontrivial": true,
+      "tetracode_min_distance": 3,
+      "tetracode_product_codewords_checked": 80,
+      "tetracode_product_distance": 9,
+      "tetracode_product_parity_errors": 0,
+      "tier_c_open_boundaries": [
+        "Infinite-volume curved {3,4,3,4} continuum non-Abelian gauge theory and mass gap remain open (finite curved-patch / local-star theorems proved)",
+        "Multi-site curved {3,4,3,4} dynamical string-breaking scattering beyond the L=3 local threshold remains open",
+        "Asymptotically good linear-distance 4D qLDPC codes from hyperbolic 24-cell congruence manifolds alone remain open",
+        "Key 6: Flat D_4 stand-in results agree with curved {3,4,3,4} only over one dock and one beat; radius-2 balls diverge 481 vs 169",
+        "Key 8: The Born rule is posited rather than derived, and the experiential-bulk postulate AxiomE is independent of third-person curved-husk dynamics"
+      ],
+      "transfer_no4_perron_mu": 22.985515628533435
+    },
+    "key6_exact_3434_vs_d4": {
+      "antipodal_trace_errors": 0,
+      "antipodal_trace_value": 37,
+      "curved_3434_ball_r2": 481,
+      "curved_3434_shells": [
+        1,
+        24,
+        456,
+        8376
+      ],
+      "curved_4cycle_errors": 0,
+      "facet_count": 24,
+      "flat_d4_ball_r2": 169,
+      "flat_d4_shells": [
+        1,
+        24,
+        144,
+        456
+      ],
+      "identity_trace_value": 5,
+      "involutive_errors": 0,
+      "lorentz_errors": 0,
+      "ordered_commuting_pairs": 192,
+      "ordered_noncommuting_pairs": 360,
+      "passed": true,
+      "radius2_volume_ratio": 2.8461538461538463,
+      "unordered_commuting_pairs": 96,
+      "unordered_noncommuting_pairs": 180
+    },
+    "mode": "full"
+  },
+  "payload_sha256": "207055f3d0e50f553278c1c1686b5452a61c4409bf4b78858c8b0d860ee0e13b"
+}

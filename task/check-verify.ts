@@ -400,6 +400,8 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'agency', relPath: 'test/verify/veil-and-tree-dynamics.ts', strictStandalone: true },
   { group: 'agency', relPath: 'test/verify/one-present-swap-and-autonomous-boundary.ts', strictStandalone: true },
   { group: 'gravity', relPath: 'test/verify/unified-husk-physics-from-work.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/curved-3434-gauge-bell-and-horosphere.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/lorentz-speed-gap-ym-crossover-cosmology.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [
