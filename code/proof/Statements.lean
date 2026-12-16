@@ -3280,7 +3280,47 @@ private def manifest_D4CrossoverDobrushinLiftAndCongruenceCosmology : List Unit 
   checkHeadline (@Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_clay_window_and_zero_input_cc_scope_boundary)
 ]
 
-/-- Complete `1,968`-theorem manifest aggregator summing ALL `324` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.HyperbolicBorelCongruenceLorentzProtection` (6 headline theorems). -/
+private def manifest_HyperbolicBorelCongruenceLorentzProtection : List Unit := [
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_flat_vs_hyperbolic_lorentz_dichotomy),
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_coxeter3434_presentation_and_zsqrt2_boosts),
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_fuchsian_2_4_inf_subgroup_and_irreducibility),
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_burger_sarnak_congruence_spectral_transfer),
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_crab_nebula_unconditional_exponential_clearance),
+  checkHeadline (@Vibe.HyperbolicBorelCongruenceLorentzProtection.thm_vibe_hbc_master_certificate_and_three_tier_scope_boundary)
+]
+
+/-- `Vibe.E8TrialityAlbertThreeGenerations` (6 headline theorems). -/
+private def manifest_E8TrialityAlbertThreeGenerations : List Unit := [
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_d4_triality_s3_uniqueness_and_e8_gluing),
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_three_identical_chiral_16l_generations_and_mirror),
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_spin10_16l_anomalies_weinberg_3_8_and_a4_unification),
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_canonical_higgs_quartic_cauchy_schwarz_and_sigma_shift),
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_octonions_albert_freudenthal_koide_cone_and_hierarchy),
+  checkHeadline (@Vibe.E8TrialityAlbertThreeGenerations.thm_vibe_e8a_unified_master_certificate_and_three_tier_scope_boundary)
+]
+
+/-- `Vibe.ReversibleNonAmenableQuantumNecessity` (6 headline theorems). -/
+private def manifest_ReversibleNonAmenableQuantumNecessity : List Unit := [
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_lp_born_rule_uniqueness_on_vibe_mixer),
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_complex_field_local_tomography_uniqueness),
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_renou_complex_qm_network_witness),
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_qutrit_d3_kochen_specker_gleason_minimality),
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_nonamenable_3434_pointer_selection_and_purity),
+  checkHeadline (@Vibe.ReversibleNonAmenableQuantumNecessity.thm_vibe_rnq_master_quantum_necessity_and_scope_boundary)
+]
+
+/-- `Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure` (6 headline theorems). -/
+private def manifest_DiscreteEntanglementGravityAndSpin10ChiralMeasure : List Unit := [
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_24cell_regge_schlafli_length_vs_area_and_gn),
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_klein_bkm_fisher_and_horosphere_de_sitter),
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_spin10_16L_complete_anomaly_cancellation),
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_pfaffian_factorization_and_charge_conjugation),
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_simplex4_coboundary_16cell_and_luscher_berry),
+  checkHeadline (@Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure.thm_vibe_deg_master_certificate_and_three_tier_scope_boundary)
+]
+
+/-- Complete `1,992`-theorem manifest aggregator summing ALL `328` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3605,4 +3645,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_WarpedThickSliceLorentzClosure.length +
   manifest_Curved3434NonAbelianBellAndHorosphereRG.length +
   manifest_OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.length +
-  manifest_D4CrossoverDobrushinLiftAndCongruenceCosmology.length
+  manifest_D4CrossoverDobrushinLiftAndCongruenceCosmology.length +
+  manifest_HyperbolicBorelCongruenceLorentzProtection.length +
+  manifest_E8TrialityAlbertThreeGenerations.length +
+  manifest_ReversibleNonAmenableQuantumNecessity.length +
+  manifest_DiscreteEntanglementGravityAndSpin10ChiralMeasure.length

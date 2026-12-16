@@ -1,0 +1,131 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "crate_name": "discrete-entanglement-gravity-spin10-rust",
+    "entanglement_gn_and_horosphere": {
+      "gn_qutrit_over_qubit": 0.6309297535714574,
+      "gn_ratio_analytic_error": 0.0,
+      "horosphere_h_continuous_lam18": 0.9634572526320548,
+      "horosphere_h_discrete_lam18": 1.6207413942088964,
+      "horosphere_lambda_bulk_lam18": -2.7847496329479213,
+      "horosphere_lambda_eff_lam18": 2.7847496329479213,
+      "horosphere_max_recurrence_error": 3.4058504983281763e-16,
+      "passed": true,
+      "qutrit_first_order_stationarity": 3.191891195797325e-13,
+      "qutrit_max_decomp_error": 2.498001805406602e-16,
+      "qutrit_min_relative_entropy": 7.216449660063518e-16,
+      "qutrit_second_order_bkm_fisher": 0.36302107703223285,
+      "two_qutrit_second_order_bkm_fisher": 0.19689432045888466
+    },
+    "luscher_berry_stokes": {
+      "anomalous_10_only_boundary_berry": 41.88790204787995,
+      "anomalous_10_only_boundary_pancharatnam": 41.887902250697614,
+      "anomalous_10_only_holonomy": 41.887902047863484,
+      "anomalous_10_stokes_berry_diff": 1.646327518756152e-11,
+      "anomalous_10_stokes_pancharatnam_diff": 2.0283412993649108e-7,
+      "passed": true,
+      "spin10_16l_boundary_berry_err": 1.3590795155948854e-11,
+      "spin10_16l_boundary_pancharatnam_err": 1.173106318641537e-6,
+      "spin10_16l_loop_holonomy_err": 5.384758894218723e-16,
+      "spin10_16l_orbit_curvature_max": 4.926614671774132e-15,
+      "su5_10_plus_5bar_boundary_berry_err": 1.3591239245158704e-11,
+      "su5_10_plus_5bar_boundary_pancharatnam_err": 1.1731063195297153e-6,
+      "su5_10_plus_5bar_loop_holonomy_err": 8.058777217185413e-16
+    },
+    "mode": "full",
+    "regge_24cell_schlafli": {
+      "boundary_hinges": 192,
+      "curved_max_interior_deficit": 0.21167717799221375,
+      "edges": 144,
+      "euler_characteristic": 1,
+      "flat_facet_junction_extrinsic_error": 8.881784197001252e-16,
+      "flat_max_interior_deficit": 1.7763568394002505e-15,
+      "flat_oct_interior_extrinsic_error": 4.440892098500626e-16,
+      "hinges": 312,
+      "interior_hinges": 120,
+      "length_vs_area_excess": 168,
+      "max_fd_regge_hs_variation_error_curved": 3.638422896301563e-11,
+      "max_fd_regge_hs_variation_error_flat": 2.984168467889958e-11,
+      "max_global_schlafli_error_curved": 3.116430724592334e-15,
+      "max_global_schlafli_error_flat": 2.4272519216547103e-14,
+      "max_local_schlafli_error_curved": 1.9984014443252818e-15,
+      "max_local_schlafli_error_flat": 1.3600232051658168e-15,
+      "passed": true,
+      "regular_4volume": 7.999999999999991,
+      "regular_4volume_error": 8.881784197001252e-15,
+      "simplices_4d": 96,
+      "tetrahedra": 288,
+      "vertices": 25
+    },
+    "simplicial_cs_transgression": {
+      "d4_finest_o_a2_ratio": 4.039681853169549,
+      "max_d4_advantage_factor": 2.1030027097088126,
+      "min_d4_advantage_factor": 1.8914892392383187,
+      "passed": true,
+      "points": [
+        {
+          "d4_advantage_factor": 1.8914892392383187,
+          "d4_c2": 0.004914704854745447,
+          "d4_d3_omega3": 0.005031987709800557,
+          "d4_rel_defect": 0.023863661912854463,
+          "spacing_a": 0.4,
+          "z4_c2": 0.004843664615737415,
+          "z4_d3_omega3": 0.005062297269678697,
+          "z4_rel_defect": 0.04513785971698553
+        },
+        {
+          "d4_advantage_factor": 2.044419424845581,
+          "d4_c2": 0.00034633587073397914,
+          "d4_d3_omega3": 0.0003481340728257033,
+          "d4_rel_defect": 0.005192075795999118,
+          "spacing_a": 0.2,
+          "z4_c2": 0.00034499609642509277,
+          "z4_d3_omega3": 0.0003486581543008524,
+          "z4_rel_defect": 0.010614780612611178
+        },
+        {
+          "d4_advantage_factor": 2.0907929504552856,
+          "d4_c2": 0.000022305300094241145,
+          "d4_d3_omega3": 0.000022333161095856687,
+          "d4_rel_defect": 0.0012490753990230317,
+          "spacing_a": 0.1,
+          "z4_c2": 0.000022283362921368742,
+          "z4_d3_omega3": 0.000022341557216938977,
+          "z4_rel_defect": 0.0026115580388644775
+        },
+        {
+          "d4_advantage_factor": 2.1030027097088126,
+          "d4_c2": 1.4045765778792023e-6,
+          "d4_d3_omega3": 1.4050108749632899e-6,
+          "d4_rel_defect": 0.00030920142833599693,
+          "spacing_a": 0.05,
+          "z4_c2": 1.4042297803460598e-6,
+          "z4_d3_omega3": 1.4051428827851187e-6,
+          "z4_rel_defect": 0.0006502514416364367
+        }
+      ],
+      "z4_finest_o_a2_ratio": 4.016227987579965
+    },
+    "spin10_pfaffian_128": {
+      "c32_conjugation_max_err": 0.0,
+      "c4_conjugation_max_err": 0.0,
+      "cd_skew_symmetry_err": 0.0,
+      "cl10_clifford_max_err": 0.0,
+      "cl4_clifford_max_err": 0.0,
+      "passed": true,
+      "pfaffian_norm": 32362.801785955737,
+      "pfaffian_sq_vs_det_rel_err": 1.6296517362038968e-15,
+      "so10_16l_cubic_anomaly_max": 0.0,
+      "su5_10_cubic_sum": 480,
+      "su5_16l_cubic_sum": 0,
+      "su5_5bar_cubic_sum": -480
+    },
+    "tier_c_scope_boundaries": [
+      "Euclidean 4D Schlafli identity is taken as a calculus hypothesis in Lean and verified numerically to < 1e-14 via Cayley-Menger in Rust.",
+      "Second-order BKM Fisher positivity F_2 >= 0 is proved unconditionally; identifying F_2 with Hollands-Wald gravitational canonical energy remains a conditional Iyer-Wald symplectic bridge.",
+      "Global all-sector (Q in Z) non-perturbative construction of a local Luscher chiral measure current j_mu(U) at finite lattice spacing remains explicitly open.",
+      "Continuum diffeomorphism-invariant scaling limit of 4D Length-Regge gravity and unquenched 4D chiral Spin(10) gauge theory remain open Tier-C targets."
+    ]
+  },
+  "payload_sha256": "8b0951236ae36ffd7266e182908e4331af83e461e3154f6c67f44ec5ecf017c7"
+}

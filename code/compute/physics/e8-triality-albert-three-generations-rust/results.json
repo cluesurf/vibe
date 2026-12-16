@@ -1,0 +1,174 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "crate_name": "e8-triality-albert-three-generations-rust",
+    "d4_triality_and_e8_gluing": {
+      "all_auts_fix_center_node": true,
+      "cell24_a0_trace_1": 24.0,
+      "cell24_a2_trace_laplacian": 192.00000000000003,
+      "cell24_a4_trace_laplacian_sq": 1728.0000000000014,
+      "cell24_distinct_eigenvalues": [
+        [
+          0,
+          1
+        ],
+        [
+          4,
+          4
+        ],
+        [
+          8,
+          9
+        ],
+        [
+          10,
+          8
+        ],
+        [
+          12,
+          2
+        ]
+      ],
+      "d4_dynkin_aut_order": 6,
+      "d4_root_sector_counts": [
+        8,
+        8,
+        8
+      ],
+      "d4_sector_isotropy_exact": true,
+      "diagonal_triality_coset_cycle_exact": true,
+      "diagonal_triality_order3_exact": true,
+      "diagonal_triality_preserves_e8": true,
+      "dual_weight_cycle_exact": true,
+      "dual_weight_sector_counts": [
+        8,
+        8,
+        8
+      ],
+      "e8_all_inner_products_valid": true,
+      "e8_all_norm_sq_8": true,
+      "e8_distinct_count": 240,
+      "e8_root_count": 240,
+      "passed": true,
+      "s3_dihedral_err": 0.0,
+      "triality_det": 1.0,
+      "triality_order3_err": 0.0,
+      "triality_orthog_err": 0.0,
+      "weyl_reflection_closure_exact": true,
+      "weyl_reflection_pairs_checked": 57600
+    },
+    "mode": "full",
+    "negative_controls": {
+      "all_negative_controls_verified": true,
+      "bare_d4_triality_mixes_8v_8s_8c": true,
+      "down_quark_koide_excess": 0.06476098476627057,
+      "mirror_involution_forces_48_antichiral_states": true,
+      "sm_desert_alpha_s_deficit": -0.043804743441711924,
+      "sm_desert_sin2_w_deficit": -0.020562255752142544,
+      "up_quark_koide_excess": 0.18231411099439454
+    },
+    "octonions_and_albert_koide": {
+      "albert_max_cayley_hamilton_err": 2.285442029169549e-14,
+      "albert_max_traceless_norm_err": 7.105427357601002e-15,
+      "albert_trials": 500,
+      "cone_ratio_t2_over_6s_down": 1.241130500261086,
+      "cone_ratio_t2_over_6s_leptons": 0.9999815347731277,
+      "cone_ratio_t2_over_6s_up": 2.2072245385108578,
+      "oct_max_8square_err": 1.4210854715202004e-14,
+      "oct_max_flex_err": 3.733924484159807e-15,
+      "oct_max_left_alt_err": 4.334137781101951e-15,
+      "oct_max_re_assoc_err": 1.7763568394002505e-15,
+      "oct_max_right_alt_err": 4.328446199157271e-15,
+      "oct_nonassoc_witness_norm_sq": 4.0,
+      "oct_trials": 1000,
+      "passed": true,
+      "q_down_quarks": 0.7314276514329372,
+      "q_e_mu_tau": 0.6666605114773855,
+      "q_e_mu_tau_abs_diff_two_thirds": 6.155189281153994e-6,
+      "q_up_quarks": 0.8489807776610612
+    },
+    "spin10_16l_anomalies_and_rg": {
+      "alpha_s_mz_predicted_from_m12": 0.07419525655828807,
+      "alpha_u12_inv": 42.197931230738355,
+      "alpha_u_noncircular_inv": 41.382419827943316,
+      "canonical_lam_h_over_g2_sq_top": 1.3333333333333333,
+      "cauchy_schwarz_floor_b_over_a_sq": 0.041666666666666664,
+      "chamseddine_connes_lam_cc_over_g2_sq_top": 0.3333333333333333,
+      "delta_alpha3_inv_at_m12": -4.903688583356384,
+      "k1_gut": "5/3",
+      "log10_m12_gev": 13.037157221177745,
+      "log10_m_noncircular_gev": 14.62068844737254,
+      "passed": true,
+      "pdg_alpha_s_mz": 0.118,
+      "pdg_sin2_theta_w_mz": 0.23122,
+      "pdg_sin_theta_13": 0.1483,
+      "reactor_overshoot_percent": 7.2818784672779495,
+      "sin2_theta_w_mu": "3/8",
+      "sin2_theta_w_mz_noncircular": 0.21065774424785746,
+      "sin2_theta_w_mz_roundtrip": 0.23105426615958222,
+      "sin_theta_13_cabibbo_sum_rule": 0.15909902576697318,
+      "state_count": 16,
+      "su2_doublet_count": 4,
+      "su3_cubic_net": 0,
+      "tbm_orthogonality_err": 3.8459253727671276e-16,
+      "top_dominated_b_over_a_sq": 0.3333333333333333,
+      "tr_t3_sq": "2",
+      "tr_t3_sq_y": "0",
+      "tr_tc3_sq": "2",
+      "tr_tc3_sq_y": "0",
+      "tr_y": "0",
+      "tr_y3": "0",
+      "tr_y_sq": "10/3"
+    },
+    "three_chiral_16l_generations": {
+      "all_48_states_positive_chirality": true,
+      "all_three_16l_weight_sets_identical": true,
+      "antigen_27bar_counts": [
+        27,
+        27,
+        27
+      ],
+      "e6_root_count": 72,
+      "gen_10_counts": [
+        10,
+        10,
+        10
+      ],
+      "gen_16l_counts": [
+        16,
+        16,
+        16
+      ],
+      "gen_1_counts": [
+        1,
+        1,
+        1
+      ],
+      "gen_27_counts": [
+        27,
+        27,
+        27
+      ],
+      "mirror_involution_all_48_antichiral": true,
+      "passed": true,
+      "q_psi_cubic_sums": [
+        0,
+        0,
+        0
+      ],
+      "q_psi_linear_sums": [
+        0,
+        0,
+        0
+      ],
+      "su3_root_count": 6
+    },
+    "tier_c_scope_boundaries": [
+      "Dynamical symmetry breaking selecting E_8 -> E_6 x SU(3)_F -> Spin(10) x U(1)_psi x SU(3)_F from the bare 24-cell action remains open",
+      "Chiral orbifold or domain-wall projection eliminating the E_8 mirror generations (27_bar, 3_bar) forced by x -> -x remains open",
+      "Dynamical selection of the J_3(O) Jordan-Koide 45-degree cone T^2 = 6S for charged leptons (and the measured departure of down/up quarks) remains open",
+      "Intermediate threshold physics closing the pure SM desert 2-loop RG gap (sin^2 theta_W(M_Z) = 0.21066 vs 0.23122, alpha_s = 0.07420 vs 0.1180) and first-principles Yukawa hierarchies / electroweak VEV remain open"
+    ]
+  },
+  "payload_sha256": "9d6b62b4dd07fc6a23cc76ca474a93a82bf13fd9c881668892607900f618885c"
+}

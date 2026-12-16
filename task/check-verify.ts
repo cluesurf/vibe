@@ -406,6 +406,10 @@ const SUITE_REGISTRY: readonly SuiteSpec[] = [
   { group: 'gravity', relPath: 'test/verify/curved-3434-nonabelian-bell-horosphere-rg.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/orthogonal-d4-chiral-su5-spin7-smg.ts', strictStandalone: true },
   { group: 'standard-model', relPath: 'test/verify/d4-crossover-dobrushin-congruence-cosmology.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/hyperbolic-borel-congruence-lorentz.ts', strictStandalone: true },
+  { group: 'standard-model', relPath: 'test/verify/e8-triality-albert-three-generations.ts', strictStandalone: true },
+  { group: 'base', relPath: 'test/verify/reversible-nonamenable-quantum-necessity.ts', strictStandalone: true },
+  { group: 'gravity', relPath: 'test/verify/discrete-entanglement-gravity-spin10.ts', strictStandalone: true },
 ]
 
 const VALID_GROUPS: readonly GroupSelection[] = [

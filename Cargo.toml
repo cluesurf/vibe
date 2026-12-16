@@ -248,6 +248,10 @@ members = [
   "code/compute/physics/curved-3434-nonabelian-bell-horosphere-rg-rust",
   "code/compute/physics/orthogonal-d4-chiral-su5-spin7-smg-rust",
   "code/compute/physics/d4-crossover-dobrushin-congruence-cosmology-rust",
+  "code/compute/physics/hyperbolic-borel-congruence-lorentz-rust",
+  "code/compute/physics/e8-triality-albert-three-generations-rust",
+  "code/compute/physics/reversible-nonamenable-quantum-necessity-rust",
+  "code/compute/physics/discrete-entanglement-gravity-spin10-rust",
   "task/free-will-architectures-rust",
 ]
 exclude = [
@@ -261,11 +265,11 @@ license = "MIT"
 repository = "https://github.com/cluesurf/vibe"
 
 [workspace.dependencies]
-base = { git = "https://github.com/cluesurf/work.git", rev = "769e1f80fc776645ad31b0e900a84fcd1402e54c" }
-cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "769e1f80fc776645ad31b0e900a84fcd1402e54c" }
-coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "769e1f80fc776645ad31b0e900a84fcd1402e54c" }
-qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "769e1f80fc776645ad31b0e900a84fcd1402e54c" }
-regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "769e1f80fc776645ad31b0e900a84fcd1402e54c" }
+base = { git = "https://github.com/cluesurf/work.git", rev = "5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0" }
+cyclotomic9 = { git = "https://github.com/cluesurf/work.git", rev = "5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0" }
+coxeter-3434 = { git = "https://github.com/cluesurf/work.git", rev = "5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0" }
+qutrit-zx-spinor2t = { git = "https://github.com/cluesurf/work.git", rev = "5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0" }
+regge-dec-24cell = { git = "https://github.com/cluesurf/work.git", rev = "5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0" }
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
 nalgebra = "0.33"

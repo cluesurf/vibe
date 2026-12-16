@@ -229,7 +229,7 @@ dependencies = [
 [[package]]
 name = "base"
 version = "0.1.0"
-source = "git+https://github.com/cluesurf/work.git?rev=769e1f80fc776645ad31b0e900a84fcd1402e54c#769e1f80fc776645ad31b0e900a84fcd1402e54c"
+source = "git+https://github.com/cluesurf/work.git?rev=5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0#5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0"
 dependencies = [
  "clap",
  "faer",
@@ -747,7 +747,7 @@ dependencies = [
 [[package]]
 name = "coxeter-3434"
 version = "0.1.0"
-source = "git+https://github.com/cluesurf/work.git?rev=769e1f80fc776645ad31b0e900a84fcd1402e54c#769e1f80fc776645ad31b0e900a84fcd1402e54c"
+source = "git+https://github.com/cluesurf/work.git?rev=5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0#5f5ed3c9575488c7fbe8dc07f5a46c63dd7a65e0"
 
 [[package]]
 name = "coxeter-crdt-dht-rust"
@@ -1287,6 +1287,19 @@ dependencies = [
 ]
 
 [[package]]
+name = "discrete-entanglement-gravity-spin10-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
+]
+
+[[package]]
 name = "discrete-flavor-couplings-strongcp-rust"
 version = "0.1.0"
 dependencies = [
@@ -1481,6 +1494,19 @@ dependencies = [
  "clap",
  "serde",
  "serde_json",
+]
+
+[[package]]
+name = "e8-triality-albert-three-generations-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-rational",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -2047,6 +2073,18 @@ dependencies = [
  "clap",
  "num-complex",
  "serde_json",
+]
+
+[[package]]
+name = "hyperbolic-borel-congruence-lorentz-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
@@ -3368,6 +3406,19 @@ dependencies = [
  "base",
  "clap",
  "serde_json",
+]
+
+[[package]]
+name = "reversible-nonamenable-quantum-necessity-rust"
+version = "0.1.0"
+dependencies = [
+ "base",
+ "clap",
+ "nalgebra",
+ "num-complex",
+ "serde",
+ "serde_json",
+ "sha2",
 ]
 
 [[package]]
