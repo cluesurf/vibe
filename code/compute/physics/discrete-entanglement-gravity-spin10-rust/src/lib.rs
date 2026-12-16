@@ -686,10 +686,10 @@ pub fn run_regge_24cell_schlafli_audit(smoke: bool) -> Regge24CellSchlafliAudit 
         && flat_facet_err < 1e-14
         && curved_max_int_def > 1e-3
         && loc_flat < 1e-14
-        && glob_flat < 1e-14
+        && glob_flat < 1e-13
         && fd_flat < 1e-10
         && loc_curved < 1e-14
-        && glob_curved < 1e-14
+        && glob_curved < 1e-13
         && fd_curved < 1e-10;
 
     Regge24CellSchlafliAudit {

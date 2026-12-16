@@ -1,0 +1,256 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "complex_field_and_renou": {
+      "bell_outcome_probabilities": [
+        0.25000000000000006,
+        0.25000000000000006,
+        0.25000000000000006,
+        0.25000000000000006
+      ],
+      "complex_score": 8.485281374238573,
+      "exact_six_sqrt_two": 8.485281374238571,
+      "local_tomography_rows": [
+        {
+          "dim_c_n2": 16,
+          "dim_c_sq": 16,
+          "dim_h_n2": 28,
+          "dim_h_sq": 36,
+          "dim_r_n2": 10,
+          "dim_r_sq": 9,
+          "n": 2
+        },
+        {
+          "dim_c_n2": 81,
+          "dim_c_sq": 81,
+          "dim_h_n2": 153,
+          "dim_h_sq": 225,
+          "dim_r_n2": 45,
+          "dim_r_sq": 36,
+          "n": 3
+        },
+        {
+          "dim_c_n2": 256,
+          "dim_c_sq": 256,
+          "dim_h_n2": 496,
+          "dim_h_sq": 784,
+          "dim_r_n2": 136,
+          "dim_r_sq": 100,
+          "n": 4
+        },
+        {
+          "dim_c_n2": 625,
+          "dim_c_sq": 625,
+          "dim_h_n2": 1225,
+          "dim_h_sq": 2025,
+          "dim_r_n2": 325,
+          "dim_r_sq": 225,
+          "n": 5
+        },
+        {
+          "dim_c_n2": 1296,
+          "dim_c_sq": 1296,
+          "dim_h_n2": 2556,
+          "dim_h_sq": 4356,
+          "dim_r_n2": 666,
+          "dim_r_sq": 441,
+          "n": 6
+        },
+        {
+          "dim_c_n2": 2401,
+          "dim_c_sq": 2401,
+          "dim_h_n2": 4753,
+          "dim_h_sq": 8281,
+          "dim_r_n2": 1225,
+          "dim_r_sq": 784,
+          "n": 7
+        },
+        {
+          "dim_c_n2": 4096,
+          "dim_c_sq": 4096,
+          "dim_h_n2": 8128,
+          "dim_h_sq": 14400,
+          "dim_r_n2": 2080,
+          "dim_r_sq": 1296,
+          "n": 8
+        },
+        {
+          "dim_c_n2": 6561,
+          "dim_c_sq": 6561,
+          "dim_h_n2": 13041,
+          "dim_h_sq": 23409,
+          "dim_r_n2": 3321,
+          "dim_r_sq": 2025,
+          "n": 9
+        },
+        {
+          "dim_c_n2": 10000,
+          "dim_c_sq": 10000,
+          "dim_h_n2": 19900,
+          "dim_h_sq": 36100,
+          "dim_r_n2": 5050,
+          "dim_r_sq": 3025,
+          "n": 10
+        },
+        {
+          "dim_c_n2": 331776,
+          "dim_c_sq": 331776,
+          "dim_h_n2": 662976,
+          "dim_h_sq": 1272384,
+          "dim_r_n2": 166176,
+          "dim_r_sq": 90000,
+          "n": 24
+        }
+      ],
+      "passed": true,
+      "per_outcome_chsh_xy": [
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907
+      ],
+      "per_outcome_chsh_xz": [
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907
+      ],
+      "per_outcome_chsh_yz": [
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907,
+        2.8284271247461907
+      ],
+      "real_qm_upper_bound": 7.6605,
+      "strict_gap": 0.8247813742385732
+    },
+    "crate_name": "reversible-nonamenable-quantum-necessity-rust",
+    "kochen_specker_minimality": {
+      "d2_tested_antipodal_pairs": 1000,
+      "d2_valid_binary_pairs": 1000,
+      "d3_noncontextual_colorings": 0,
+      "d3_orthogonal_pairs": 72,
+      "d3_orthogonal_triads": 16,
+      "d3_ray_count": 33,
+      "passed": true
+    },
+    "lp_born_uniqueness": {
+      "defect_rows": [
+        {
+          "cyclotomic_24x24_max_defect": 4.834201724352386,
+          "hadamard_2x2_max_defect": 0.5857864376269049,
+          "p": 1.0,
+          "signed_perm_24x24_max_defect": 0.0
+        },
+        {
+          "cyclotomic_24x24_max_defect": 0.7985171133070201,
+          "hadamard_2x2_max_defect": 0.17318748959510422,
+          "p": 1.5,
+          "signed_perm_24x24_max_defect": 0.0
+        },
+        {
+          "cyclotomic_24x24_max_defect": 4.440892098500626e-16,
+          "hadamard_2x2_max_defect": 0.0,
+          "p": 2.0,
+          "signed_perm_24x24_max_defect": 0.0
+        },
+        {
+          "cyclotomic_24x24_max_defect": 0.4169389207268137,
+          "hadamard_2x2_max_defect": 0.15429251247822195,
+          "p": 3.0,
+          "signed_perm_24x24_max_defect": 0.0
+        },
+        {
+          "cyclotomic_24x24_max_defect": 0.5352702271555525,
+          "hadamard_2x2_max_defect": 0.22500644737037412,
+          "p": 4.0,
+          "signed_perm_24x24_max_defect": 0.0
+        }
+      ],
+      "m24_defect_at_p2": 4.440892098500626e-16,
+      "m24_is_non_permutation": true,
+      "m24_min_defect_p_ne_2": 0.4169389207268137,
+      "m24_unitarity_frob_err": 1.0543922706457648e-15,
+      "passed": true
+    },
+    "mode": "full",
+    "negative_controls": {
+      "all_negative_controls_verified": true,
+      "d2_admits_noncontextual_valuation": true,
+      "quat_local_tomography_deficit_n3": 72,
+      "real_local_tomography_excess_n3": 9,
+      "signed_perm_24x24_max_defect_all_p": 0.0,
+      "z4_exceeds_18pow_at_d2": true
+    },
+    "nonamenable_pointer_selection": {
+      "delta": 0.2,
+      "m24_evolution_steps": 20,
+      "m24_max_purity_drift": 2.3314683517128287e-15,
+      "m24_max_trace_drift": 1.9984014443252818e-15,
+      "passed": true,
+      "scaling_rows": [
+        {
+          "amenable_z4_coherence_log10": -7.849711053652568,
+          "amenable_z4_volume": 81,
+          "depth": 1,
+          "exact_cusp_shell_volume": 18,
+          "lower_bound_18_pow_d": 18,
+          "nonamenable_18pow_coherence_log10": -1.744380234145015,
+          "nonamenable_cusp_coherence_log10": -1.744380234145015
+        },
+        {
+          "amenable_z4_coherence_log10": -60.56875813003524,
+          "amenable_z4_volume": 625,
+          "depth": 2,
+          "exact_cusp_shell_volume": 330,
+          "lower_bound_18_pow_d": 324,
+          "nonamenable_18pow_coherence_log10": -31.39884421461027,
+          "nonamenable_cusp_coherence_log10": -31.98030429265861
+        },
+        {
+          "amenable_z4_coherence_log10": -232.6809412323434,
+          "amenable_z4_volume": 2401,
+          "depth": 3,
+          "exact_cusp_shell_volume": 6034,
+          "lower_bound_18_pow_d": 5832,
+          "nonamenable_18pow_coherence_log10": -565.1791958629849,
+          "nonamenable_cusp_coherence_log10": -584.7550184906123
+        },
+        {
+          "amenable_z4_coherence_log10": -635.826595345858,
+          "amenable_z4_volume": 6561,
+          "depth": 4,
+          "exact_cusp_shell_volume": 110298,
+          "lower_bound_18_pow_d": 104976,
+          "nonamenable_18pow_coherence_log10": -10173.225525533728,
+          "nonamenable_cusp_coherence_log10": -10688.980614762604
+        },
+        {
+          "amenable_z4_coherence_log10": -1418.8595004509536,
+          "amenable_z4_volume": 14641,
+          "depth": 5,
+          "exact_cusp_shell_volume": 2016114,
+          "lower_bound_18_pow_d": 1889568,
+          "nonamenable_18pow_coherence_log10": -183118.0594596071,
+          "nonamenable_cusp_coherence_log10": -195381.6339657246
+        },
+        {
+          "amenable_z4_coherence_log10": -2767.8468815230985,
+          "amenable_z4_volume": 28561,
+          "depth": 6,
+          "exact_cusp_shell_volume": 36851978,
+          "lower_bound_18_pow_d": 34012224,
+          "nonamenable_18pow_coherence_log10": -3296125.0702729276,
+          "nonamenable_cusp_coherence_log10": -3571325.667352608
+        }
+      ]
+    },
+    "scope_boundaries": [
+      "Linear state-space structure and operational local tomography are explicit input postulates; the theorems prove what is uniquely forced given those postulates",
+      "The real-QM SDP ceiling T_R <= 7.6605 is cited from Renou et al. (Nature 2021) rather than re-proved inside Lean; Lean and Rust prove exact complex achievability T_C = 6*sqrt(2) > 7.6605",
+      "Global unitary evolution U rho U^dagger preserves exact trace and purity Tr(rho^2) identically; single-shot stochastic outcome actualization (collapse) is not derived from global unitarity alone",
+      "Non-amenable {3,4,3,4} pointer-basis selection proves doubly-exponential off-diagonal coherence contraction in reduced subsystems relative to amenable Z^4 while keeping global dynamics strictly reversible"
+    ]
+  },
+  "payload_sha256": "0e9779513667851fa77140a26f848b1ea5eb6215e3bffa097823daf3db70099a"
+}

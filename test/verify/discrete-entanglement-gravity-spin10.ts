@@ -728,7 +728,8 @@ async function main(): Promise<void> {
     box.raw = liveRes.stdout
     box.report = liveReport
 
-    if (!ALLOW_SMOKE && existsSync(resultsJsonPath)) {
+    if (!ALLOW_SMOKE) {
+      assert(existsSync(resultsJsonPath), `Missing committed artifact: ${resultsJsonPath}`)
       const savedRaw = readFileSync(resultsJsonPath, 'utf8')
       const savedReport = JSON.parse(savedRaw) as RustReport
       verifyPayloadSha256(savedRaw, savedReport.payload_sha256, 'results.json')

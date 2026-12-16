@@ -134,7 +134,7 @@ private theorem vibeEisensteinU2C_non_permutation :
         `24`-port dock `ℂ^{24}`) uniquely forces `p = 2` (the Born rule `|ψ|²`).
     (3) Vibe's explicit `ℤ[ζ₉][1/6]` mixer factors `G_3` (`3 × 3` qutrit Grover) and `U_2`
         (`2 × 2` Eisenstein unitary) are exact non-permutation unitaries alongside `Vibe.Rule`'s
-        exact `ℤ[ω]` coin `C`, `8 × 8` Frame-Grover `F-G`, and `12 × 12` `M_pair(ζ_18)`. -/
+        exact `ℤ[ω]` coin `C` and `8 × 8` Frame-Grover `F-G`. -/
 theorem thm_vibe_rnq_lp_born_rule_uniqueness_on_vibe_mixer :
     (∀ (n : ℕ) (p : ℝ), 0 < p → p ≠ 2 →
       (∀ M : Matrix (Fin n) (Fin n) ℝ, IsRealLpIsometry M p →

@@ -1,0 +1,223 @@
+{
+  "payload": {
+    "all_checks_passed": true,
+    "burger_sarnak_transfer": {
+      "blomer_brumley_clears_crab_at_r90": true,
+      "blomer_brumley_lambda1_exceeds_one": true,
+      "passed": true,
+      "tiers": [
+        {
+          "clearing_radius": 140,
+          "clears_crab_bound": true,
+          "exp_at_radius": 6.305116760146989e-16,
+          "kappa_lower": 0.25,
+          "kappa_lower_den": 4,
+          "kappa_lower_num": 1,
+          "lambda1_lower": 0.6875,
+          "lambda1_lower_den": 16,
+          "lambda1_lower_num": 11,
+          "name": "Selberg (1965)",
+          "theta_den": 4,
+          "theta_num": 1
+        },
+        {
+          "clearing_radius": 90,
+          "clears_crab_bound": true,
+          "exp_at_radius": 5.393052158919442e-16,
+          "kappa_lower": 0.390625,
+          "kappa_lower_den": 64,
+          "kappa_lower_num": 25,
+          "lambda1_lower": 1.019287109375,
+          "lambda1_lower_den": 4096,
+          "lambda1_lower_num": 4175,
+          "name": "Kim-Sarnak / Blomer-Brumley",
+          "theta_den": 64,
+          "theta_num": 7
+        },
+        {
+          "clearing_radius": 70,
+          "clears_crab_bound": true,
+          "exp_at_radius": 6.305116760146989e-16,
+          "kappa_lower": 0.5,
+          "kappa_lower_den": 2,
+          "kappa_lower_num": 1,
+          "lambda1_lower": 1.25,
+          "lambda1_lower_den": 4,
+          "lambda1_lower_num": 5,
+          "name": "Ramanujan-Selberg (conjectural)",
+          "theta_den": 1,
+          "theta_num": 0
+        }
+      ]
+    },
+    "coxeter_presentation": {
+      "adjacent_braid_3_4_3_4_exact": true,
+      "all_five_lorentz_orthochronous_involutions": true,
+      "all_four_boosts_in_z_sqrt2": true,
+      "boost_cosh_phi": 3,
+      "boost_trace_5d": 9,
+      "facet_reflections_count": 24,
+      "non_adjacent_commuting_six_exact": true,
+      "passed": true
+    },
+    "crate_name": "hyperbolic-borel-congruence-lorentz-rust",
+    "dichotomy_rank": {
+      "gamma_3434_hyperbolic": {
+        "ambient_dim": 14,
+        "exact_nullity": 0,
+        "exact_rank": 14,
+        "group_name": "Gamma = [3,4,3,4]",
+        "svd_max_singular_value": 39.55363796418539,
+        "svd_min_singular_value": 0.35239557592610044
+      },
+      "gamma_e4_minkowski_3_1": {
+        "ambient_dim": 9,
+        "exact_nullity": 0,
+        "exact_rank": 9,
+        "group_name": "Gamma_{e4} [3+1D hyperbolic]",
+        "svd_max_singular_value": 36.898185896033375,
+        "svd_min_singular_value": 1.3336322317173692
+      },
+      "passed": true,
+      "wb3_flat_z3": {
+        "ambient_dim": 9,
+        "exact_nullity": 1,
+        "exact_rank": 8,
+        "group_name": "W(B3) [flat Z^3]",
+        "svd_max_singular_value": 3.7416573867739418,
+        "svd_min_singular_value": 0.0
+      },
+      "wb4_flat_z4": {
+        "ambient_dim": 14,
+        "exact_nullity": 1,
+        "exact_rank": 13,
+        "group_name": "W(B4) [flat Z^4]",
+        "svd_max_singular_value": 4.1790072523432835,
+        "svd_min_singular_value": 0.0
+      },
+      "wf4_flat_d4": {
+        "ambient_dim": 14,
+        "exact_nullity": 1,
+        "exact_rank": 13,
+        "group_name": "W(F4) [flat D4]",
+        "svd_max_singular_value": 3.5406904831422255,
+        "svd_min_singular_value": 0.0
+      }
+    },
+    "dynamic_control_mixing": {
+      "degree": 24,
+      "max_flat_control_deviation_from_one": 0.0,
+      "orbit_size": 2450,
+      "passed": true,
+      "prime": 7,
+      "rows": [
+        {
+          "depth": 1,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.2031633591058814
+        },
+        {
+          "depth": 2,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.0597652290962358
+        },
+        {
+          "depth": 3,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.02206447318064694
+        },
+        {
+          "depth": 4,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.00932709491990355
+        },
+        {
+          "depth": 5,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.004234911287185194
+        },
+        {
+          "depth": 6,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.0019987605062336848
+        },
+        {
+          "depth": 7,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.0009648849556516453
+        },
+        {
+          "depth": 8,
+          "flat_wb4_control_ratio": 1.0,
+          "flat_wf4_control_ratio": 1.0,
+          "hyperbolic_x7_l2_ratio": 0.0004722601016419824
+        }
+      ]
+    },
+    "fuchsian_subgroup": {
+      "boost1_trace_3d": 7,
+      "boost2_trace_3d": 7,
+      "boost_commutator_12_entry_b1b2": 8,
+      "boost_commutator_12_entry_b2b1": 0,
+      "generators_fix_e3_e4": true,
+      "non_commuting_irreducible": true,
+      "parabolic_cusp_det": 1,
+      "parabolic_cusp_nilpotent_cubed_zero": true,
+      "parabolic_cusp_trace": 3,
+      "passed": true,
+      "triangle_area_over_pi": 0.25,
+      "triangle_relations_2_4_inf_exact": true
+    },
+    "mode": "full",
+    "property_tau_tower": {
+      "max_ritz_residual": 5.2356956852904296e-14,
+      "min_spectral_gap": 0.3811593166246091,
+      "passed": true,
+      "quotients": [
+        {
+          "degree": 24,
+          "field_label": "F_9 = F_3[sqrt(2)]",
+          "lanczos_steps": 7,
+          "mu1_abs": 0.5833333333333335,
+          "mu1_negative": -0.25000000000000017,
+          "mu1_positive": 0.5833333333333335,
+          "negative_residual": 1.66503434851073e-14,
+          "orbit_size": 90,
+          "orthogonality_error": 2.4429549552179547e-16,
+          "positive_residual": 1.6608300792331427e-14,
+          "prime": 3,
+          "ramanujan_bound": 0.3996526269427266,
+          "spectral_gap": 0.4166666666666665
+        },
+        {
+          "degree": 24,
+          "field_label": "F_7 (sqrt(2) = 3)",
+          "lanczos_steps": 80,
+          "mu1_abs": 0.6188406833753909,
+          "mu1_negative": -0.4697882174014747,
+          "mu1_positive": 0.6188406833753909,
+          "negative_residual": 5.2356956852904296e-14,
+          "orbit_size": 2450,
+          "orthogonality_error": 6.400242514092471e-17,
+          "positive_residual": 1.4946028546894465e-15,
+          "prime": 7,
+          "ramanujan_bound": 0.3996526269427266,
+          "spectral_gap": 0.3811593166246091
+        }
+      ]
+    },
+    "scope_boundaries": [
+      "Tier 1 (Machine-checked Lean 4.35.0 + exact Q(sqrt(2)) Rust): Flat O(4)/W(B4)/W(F4) dim=1 obstruction vs {3,4,3,4} dim=0 annihilation, (2,4,infinity) Fuchsian subgroup, Burger-Sarnak transfer algebra (4175/4096 > 1, kappa = 25/64, R = 90), and deterministic X_3/X_7 Property (tau) spectral gaps.",
+      "Tier 2 (Cited classical theorems): Burger-Sarnak (1991) SO(2,1) -> SO(4,1) functoriality and Kim-Sarnak (2003) / Blomer-Brumley (2011) theta = 7/64 over number fields.",
+      "Tier 3 (Open): Exact value of lambda_1([3,4,3,4]) above 4175/4096 and non-perturbative interacting 4D Lorentzian QFT renormalization on dynamical {3,4,3,4}."
+    ]
+  },
+  "payload_sha256": "6e1c132611d41fd7d9dc12fa3e8da7da68dde52f5df308f016a4c45063273eea"
+}

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 353,
-  "leanModuleCount": 267,
-  "theoremCount": 1968,
+  "moduleCount": 357,
+  "leanModuleCount": 271,
+  "theoremCount": 1992,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 184,
+    "frontier_boundary": 188,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 912,
+    "frontier_boundary": 936,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -171,6 +171,7 @@
     "Vibe.D4YangMillsMeasureToGapProvenance",
     "Vibe.DarkMatterUVClosureAndWarpCC",
     "Vibe.DehnFillingSystoleAndSU3Margin",
+    "Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure",
     "Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit",
     "Vibe.DiscreteToContinuousHomomorphism",
     "Vibe.DistributedAssociativeMemory3434",
@@ -189,6 +190,7 @@
     "Vibe.E8FrontierVoronoiRateDistortion",
     "Vibe.E8MetalNeonLLMEngine",
     "Vibe.E8QuantizationAndPhi729Security",
+    "Vibe.E8TrialityAlbertThreeGenerations",
     "Vibe.ExactSU3SynthesisAndQLDPCSurgery",
     "Vibe.ExpanderQLDPCAndNonAbelian3434Quotients",
     "Vibe.ExperientialCodingAndWisdomTree",
@@ -222,6 +224,7 @@
     "Vibe.HurwitzPrimeOrbitDecomposition",
     "Vibe.HuskConfinementAnd4p1DLocalization",
     "Vibe.HyperOptimizedTernaryQuantumAlgorithms",
+    "Vibe.HyperbolicBorelCongruenceLorentzProtection",
     "Vibe.HyperbolicBoundStatesAndSpin1Obstruction",
     "Vibe.HyperbolicDataStructuresAndModelRanking",
     "Vibe.HyperbolicDenseGaugeAndDualPeterWeyl",
@@ -321,6 +324,7 @@
     "Vibe.ReversibleBijectiveDBAndAscLog",
     "Vibe.ReversibleFluidicAndHoneycombPulseComputer",
     "Vibe.ReversibleInteractionNets3434",
+    "Vibe.ReversibleNonAmenableQuantumNecessity",
     "Vibe.ReversibleSelfVeilingAgency",
     "Vibe.Rule",
     "Vibe.SO5QuantumLinkSignAnd5DCoulomb",
@@ -3882,6 +3886,30 @@
       ]
     },
     {
+      "module": "Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure",
+      "file": "Vibe/DiscreteEntanglementGravityAndSpin10ChiralMeasure.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit",
       "file": "Vibe/DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit.lean",
       "isLeanModule": true,
@@ -4393,6 +4421,31 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.E8TrialityAlbertThreeGenerations",
+      "file": "Vibe/E8TrialityAlbertThreeGenerations.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.Geometry",
+        "Vibe.Tone"
       ]
     },
     {
@@ -5521,6 +5574,33 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.HyperbolicBorelCongruenceLorentzProtection",
+      "file": "Vibe/HyperbolicBorelCongruenceLorentzProtection.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Chirality",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Tone"
       ]
     },
     {
@@ -7977,6 +8057,32 @@
         "Vibe.HyperbolicTreeOfKnowledge",
         "Vibe.LatticeQuantizationAndHyperbolicCrypto",
         "Vibe.RACGCartierFoataBijectionAndCensus",
+        "Vibe.Tone"
+      ]
+    },
+    {
+      "module": "Vibe.ReversibleNonAmenableQuantumNecessity",
+      "file": "Vibe/ReversibleNonAmenableQuantumNecessity.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.Rule"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.Rule",
         "Vibe.Tone"
       ]
     },
