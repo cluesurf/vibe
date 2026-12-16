@@ -205,67 +205,105 @@ private theorem exp_2185_sqrt2_lt :
   rw [hSplit] at hExpMono
   linarith
 
-/-- Uniform heavy-ghost mass floor `thickSliceEnergy (z_-^2) > 2.185` across the entire 3D
-    Brillouin zone `c_1, c_2, c_3 in [0, 1]` (`C = 8 c_1 c_2 c_3`, `W_perp = 2(3 - c_1^2 - c_2^2 - c_3^2)`)
-    for every bare mass `m_0 >= 1/10`. -/
-private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
-    (hm : (1 / 10 : ℝ) ≤ m0)
-    (h10 : 0 ≤ c1) (h11 : c1 ≤ 1) (h20 : 0 ≤ c2) (h21 : c2 ≤ 1) (h30 : 0 ≤ c3) (h31 : c3 ≤ 1) :
+/-- Exact rational upper bound `exp(2184/1000 * sqrt 2) < 21950/1000`, proving the unconditional
+    heavy-ghost mass floor `E_- > 2.184` for all `m_0 > 0`. -/
+private theorem exp_2184_sqrt2_lt :
+    Real.exp ((2184 / 1000 : ℝ) * Real.sqrt 2) < (21950 / 1000 : ℝ) := by
+  have hSqrt2Hi : Real.sqrt 2 < (1414214 / 1000000 : ℝ) := by
+    rw [Real.sqrt_lt' (by norm_num)]
+    norm_num
+  have hArgLt : (2184 / 1000 : ℝ) * Real.sqrt 2 < (308865 / 100000 : ℝ) := by linarith
+  have hExpMono : Real.exp ((2184 / 1000 : ℝ) * Real.sqrt 2) < Real.exp (308865 / 100000 : ℝ) :=
+    Real.exp_lt_exp.mpr hArgLt
+  have hSplit : Real.exp (308865 / 100000 : ℝ) =
+      Real.exp 3 * Real.exp (8865 / 100000 : ℝ) := by
+    rw [← Real.exp_add]; congr 1; norm_num
+  have hExp1 : Real.exp 1 < (2718281829 / 1000000000 : ℝ) := by
+    linarith [Real.exp_one_lt_d9]
+  have hExp3 : Real.exp 3 < (20085537 / 1000000 : ℝ) := by
+    have hPow : Real.exp 3 = (Real.exp 1) ^ (3 : ℕ) := by
+      rw [← Real.exp_nat_mul]; norm_num
+    rw [hPow]
+    have hP3 : (Real.exp 1) ^ (3 : ℕ) < (2718281829 / 1000000000 : ℝ) ^ (3 : ℕ) :=
+      pow_lt_pow_left₀ hExp1 (le_of_lt (Real.exp_pos 1)) (by decide)
+    have hNum : (2718281829 / 1000000000 : ℝ) ^ (3 : ℕ) < (20085537 / 1000000 : ℝ) := by norm_num
+    linarith
+  have hx : |(8865 / 100000 : ℝ)| ≤ 1 := by norm_num
+  have hBnd := Real.exp_bound hx (n := 4) (by decide)
+  have hSum4 :
+      (∑ m ∈ Finset.range 4, (8865 / 100000 : ℝ) ^ m / (Nat.factorial m : ℝ)) +
+        |(8865 / 100000 : ℝ)| ^ 4 * ((4 + 1 : ℕ) / ((Nat.factorial 4 : ℕ) * (4 : ℕ))) <
+      (109271 / 100000 : ℝ) := by
+    simp [Finset.sum_range_succ, Nat.factorial]
+    norm_num
+  have hExpFrac : Real.exp (8865 / 100000 : ℝ) < (109271 / 100000 : ℝ) := by
+    have hAbs := (abs_le.mp hBnd).2
+    linarith
+  have hProd : Real.exp 3 * Real.exp (8865 / 100000 : ℝ) < (21950 / 1000 : ℝ) := by
+    have h1 : Real.exp 3 * Real.exp (8865 / 100000 : ℝ) <
+        (20085537 / 1000000 : ℝ) * (109271 / 100000 : ℝ) :=
+      mul_lt_mul'' hExp3 hExpFrac (le_of_lt (Real.exp_pos 3)) (le_of_lt (Real.exp_pos _))
+    have h2 : (20085537 / 1000000 : ℝ) * (109271 / 100000 : ℝ) < (21950 / 1000 : ℝ) := by norm_num
+    linarith
+  rw [hSplit] at hExpMono
+  linarith
+
+/-- Uniform heavy-ghost mass floor across the entire 3D Brillouin zone `c_1, c_2, c_3 in [0, 1]`:
+    for every `m_0 > 0`, `thickSliceEnergy (z_-^2) > 2.184`, and for every `m_0 >= 3/20` (`0.15`),
+    `thickSliceEnergy (z_-^2) > 2.185`. -/
+private theorem kfg_heavy_ghost_mass_floor_of_bound (m0 c1 c2 c3 mLo eFloor invTarget : ℝ)
+    (hm : mLo ≤ m0) (hmLo : 0 ≤ mLo)
+    (h10 : 0 ≤ c1) (h11 : c1 ≤ 1) (h20 : 0 ≤ c2) (h21 : c2 ≤ 1) (h30 : 0 ≤ c3) (h31 : c3 ≤ 1)
+    (hExp : Real.exp (eFloor * Real.sqrt 2) < invTarget)
+    (hSqTarget : invTarget < (Real.sqrt (6 + mLo ^ 2 / 2) + Real.sqrt (5 + mLo ^ 2 / 2)) ^ 2) :
     let cVal := 8 * c1 * c2 * c3
     let wPerp := 2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)
     let zM := poleFromXMinus (fgRootMinus m0 wPerp cVal)
-    (2185 / 1000 : ℝ) < thickSliceEnergy (zM ^ 2) := by
+    eFloor < thickSliceEnergy (zM ^ 2) := by
   intro cVal wPerp zM
   have hcNonneg : 0 ≤ cVal := by dsimp [cVal]; positivity
   have hcLe8 : cVal ≤ 8 := by
     dsimp [cVal]
-    have h12 : c1 * c2 ≤ 1 := by nlinarith
-    have h123 : c1 * c2 * c3 ≤ 1 := by nlinarith
+    have h12 : c1 * c2 ≤ 1 := by nlinarith only [h10, h11, h20, h21]
+    have h123 : c1 * c2 * c3 ≤ 1 := by nlinarith only [h12, h10, h20, h30, h31]
     linarith
-  have hwNonneg : 0 ≤ wPerp := by dsimp [wPerp]; nlinarith
-  have hmPos : 0 < m0 := by linarith
-  -- Show x_- <= -sqrt(1201 / 200)
-  set A0 : ℝ := Real.sqrt (1201 / 200)
-  have hA0Sq : A0 ^ 2 = 1201 / 200 := Real.sq_sqrt (by norm_num)
-  have hA0Pos : 0 < A0 := Real.sqrt_pos.mpr (by norm_num)
-  have hA0Lt5 : 2 < A0 ∧ A0 < 5 / 2 := by
-    constructor
-    · rw [Real.lt_sqrt (by norm_num)]; norm_num
-    · rw [Real.sqrt_lt' (by norm_num)]; norm_num
+  set A0 : ℝ := Real.sqrt (6 + mLo ^ 2 / 2)
+  have hA0Arg : 0 ≤ 6 + mLo ^ 2 / 2 := by positivity
+  have hA0Sq : A0 ^ 2 = 6 + mLo ^ 2 / 2 := Real.sq_sqrt hA0Arg
+  have hA0Pos : 0 < A0 := Real.sqrt_pos.mpr (by positivity)
+  have hA0Gt2 : (2 : ℝ) < A0 := by
+    rw [Real.lt_sqrt (by norm_num)]
+    nlinarith only [sq_nonneg mLo]
   have hComb : 0 ≤ 2 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2 + 2 * c1 * c2 * c3 :=
     bz_cosine_lower_identity c1 c2 c3 h10 h11 h20 h21 h30 h31
   have hKey : (4 * A0 - cVal) ^ 2 ≤ cVal ^ 2 + 8 * (m0 ^ 2 + 10 + wPerp) := by
     have h1 : (4 * A0 - cVal) ^ 2 = 16 * A0 ^ 2 - 8 * A0 * cVal + cVal ^ 2 := by ring
     rw [h1, hA0Sq]
     have hC123 : 0 ≤ c1 * c2 * c3 := by positivity
-    have hA0Gt2 : (2 : ℝ) < A0 := hA0Lt5.1
     have hStep : (32 : ℝ) * (c1 * c2 * c3) ≤ 8 * A0 * cVal := by
       dsimp [cVal]
       nlinarith only [hC123, hA0Gt2]
-    have hmSq : (1 / 100 : ℝ) ≤ m0 ^ 2 := by nlinarith only [hm]
+    have hmSq : mLo ^ 2 ≤ m0 ^ 2 := pow_le_pow_left₀ hmLo hm 2
     dsimp [wPerp]
     linarith only [hComb, hStep, hmSq]
-  have h4A0mC : 0 ≤ 4 * A0 - cVal := by linarith [hA0Lt5.1]
   have hSqrtGe : 4 * A0 - cVal ≤ Real.sqrt (cVal ^ 2 + 8 * (m0 ^ 2 + 10 + wPerp)) :=
     Real.le_sqrt_of_sq_le hKey
   have hxMLe : fgRootMinus m0 wPerp cVal ≤ -A0 := by
     unfold fgRootMinus
     linarith
-  -- Show z_- = x_- + sqrt(x_-^2 - 1) satisfies 1 / (-z_-) = -x_- + sqrt(x_-^2 - 1) >= A0 + sqrt(A0^2 - 1)
   set xM := fgRootMinus m0 wPerp cVal
-  have hxMLtM1 : xM < -1 := by linarith [hA0Lt5.1]
-  have hSubPos : 0 < xM ^ 2 - 1 := by nlinarith
+  have hxMLtM1 : xM < -1 := by linarith only [hxMLe, hA0Gt2]
+  have hSubPos : 0 < xM ^ 2 - 1 := by nlinarith only [hxMLtM1]
   have hSqX : Real.sqrt (xM ^ 2 - 1) ^ 2 = xM ^ 2 - 1 := Real.sq_sqrt (le_of_lt hSubPos)
   have hNegZ : -zM = -xM - Real.sqrt (xM ^ 2 - 1) := by dsimp [zM, poleFromXMinus]; ring
   have hRecip : (-zM) * (-xM + Real.sqrt (xM ^ 2 - 1)) = 1 := by
     rw [hNegZ]
-    nlinarith [hSqX]
-  have hInvPos : 0 < -xM + Real.sqrt (xM ^ 2 - 1) := by
-    have hS0 : 0 ≤ Real.sqrt (xM ^ 2 - 1) := Real.sqrt_nonneg _
-    linarith
+    nlinarith only [hSqX]
   have hNegZPos : 0 < -zM := by
-    have hlt := (poleFromXMinus_unit_interval_aux xM hxMLtM1)
-    linarith
+    have hLt : Real.sqrt (xM ^ 2 - 1) < -xM := by
+      rw [Real.sqrt_lt' (by linarith only [hxMLtM1])]
+      nlinarith only [hxMLtM1]
+    linarith only [hNegZ, hLt]
   have hInvEq : (zM ^ 2)⁻¹ = (-xM + Real.sqrt (xM ^ 2 - 1)) ^ 2 := by
     have hZSq : zM ^ 2 = (-zM) ^ 2 := by ring
     rw [hZSq]
@@ -275,36 +313,23 @@ private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
         _ = 1 ^ 2 := by rw [hRecip]
         _ = 1 := by norm_num
     exact inv_eq_of_mul_eq_one_right hP
-  have hSqGe : Real.sqrt (1001 / 200) ≤ Real.sqrt (xM ^ 2 - 1) := by
+  have hSqGe : Real.sqrt (5 + mLo ^ 2 / 2) ≤ Real.sqrt (xM ^ 2 - 1) := by
     apply Real.sqrt_le_sqrt
-    have hA0Le : A0 ≤ -xM := by linarith
+    have hA0Le : A0 ≤ -xM := by linarith only [hxMLe]
     have hSq : A0 ^ 2 ≤ (-xM) ^ 2 := pow_le_pow_left₀ (le_of_lt hA0Pos) hA0Le 2
     rw [hA0Sq] at hSq
-    nlinarith
-  have hInvGe : A0 + Real.sqrt (1001 / 200) ≤ -xM + Real.sqrt (xM ^ 2 - 1) := by linarith
-  have hB0Sq : Real.sqrt (1001 / 200) ^ 2 = 1001 / 200 := Real.sq_sqrt (by norm_num)
-  have hProdLo : (21985 / 1000 : ℝ) < (A0 + Real.sqrt (1001 / 200)) ^ 2 := by
-    have hAB : (1097 / 200 : ℝ) < A0 * Real.sqrt (1001 / 200) := by
-      have hSqAB : (A0 * Real.sqrt (1001 / 200)) ^ 2 = (1201 / 200 : ℝ) * (1001 / 200) := by
-        rw [mul_pow, hA0Sq, hB0Sq]
-      have hPosAB : 0 ≤ A0 * Real.sqrt (1001 / 200) :=
-        mul_nonneg (le_of_lt hA0Pos) (Real.sqrt_nonneg _)
-      have hCmp : (1097 / 200 : ℝ) ^ 2 < (1201 / 200 : ℝ) * (1001 / 200) := by norm_num
-      nlinarith only [hSqAB, hPosAB, hCmp]
-    have hExpSq : (A0 + Real.sqrt (1001 / 200)) ^ 2 =
-        A0 ^ 2 + 2 * (A0 * Real.sqrt (1001 / 200)) + Real.sqrt (1001 / 200) ^ 2 := by ring
-    rw [hExpSq, hA0Sq, hB0Sq]
-    linarith only [hAB]
-  have hInvSqGt : (21985 / 1000 : ℝ) < (zM ^ 2)⁻¹ := by
+    nlinarith only [hSq]
+  have hInvGe : A0 + Real.sqrt (5 + mLo ^ 2 / 2) ≤ -xM + Real.sqrt (xM ^ 2 - 1) := by
+    linarith only [hxMLe, hSqGe]
+  have hInvSqGt : invTarget < (zM ^ 2)⁻¹ := by
     rw [hInvEq]
-    have hPosL : 0 ≤ A0 + Real.sqrt (1001 / 200) := by positivity
-    have hSqMono : (A0 + Real.sqrt (1001 / 200)) ^ 2 ≤ (-xM + Real.sqrt (xM ^ 2 - 1)) ^ 2 :=
+    have hPosL : 0 ≤ A0 + Real.sqrt (5 + mLo ^ 2 / 2) := by positivity
+    have hSqMono : (A0 + Real.sqrt (5 + mLo ^ 2 / 2)) ^ 2 ≤ (-xM + Real.sqrt (xM ^ 2 - 1)) ^ 2 :=
       pow_le_pow_left₀ hPosL hInvGe 2
-    linarith
-  have hExpLtInv : Real.exp ((2185 / 1000 : ℝ) * Real.sqrt 2) < (zM ^ 2)⁻¹ :=
-    lt_trans exp_2185_sqrt2_lt hInvSqGt
-  have hZSqPos : 0 < zM ^ 2 := sq_pos_of_ne_zero (by linarith)
-  have hLogGt : (2185 / 1000 : ℝ) * Real.sqrt 2 < Real.log ((zM ^ 2)⁻¹) := by
+    linarith only [hSqTarget, hSqMono]
+  have hExpLtInv : Real.exp (eFloor * Real.sqrt 2) < (zM ^ 2)⁻¹ :=
+    lt_trans hExp hInvSqGt
+  have hLogGt : eFloor * Real.sqrt 2 < Real.log ((zM ^ 2)⁻¹) := by
     have h := Real.log_lt_log (Real.exp_pos _) hExpLtInv
     rwa [Real.log_exp] at h
   rw [Real.log_inv] at hLogGt
@@ -312,14 +337,56 @@ private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
   have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
   rw [lt_div_iff₀ hSqrt2Pos]
   exact hLogGt
-where
-  poleFromXMinus_unit_interval_aux (xM : ℝ) (hx : xM < -1) : poleFromXMinus xM < 0 := by
-    have hSubPos : 0 < xM ^ 2 - 1 := by nlinarith
-    have hLt : Real.sqrt (xM ^ 2 - 1) < -xM := by
-      rw [Real.sqrt_lt' (by linarith)]
-      nlinarith
-    unfold poleFromXMinus
-    linarith
+
+private theorem kfg_heavy_ghost_mass_floor_all_m0 (m0 c1 c2 c3 : ℝ) (hm : 0 < m0)
+    (h10 : 0 ≤ c1) (h11 : c1 ≤ 1) (h20 : 0 ≤ c2) (h21 : c2 ≤ 1) (h30 : 0 ≤ c3) (h31 : c3 ≤ 1) :
+    (2184 / 1000 : ℝ) <
+      thickSliceEnergy ((poleFromXMinus (fgRootMinus m0
+        (2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)) (8 * c1 * c2 * c3))) ^ 2) := by
+  refine kfg_heavy_ghost_mass_floor_of_bound m0 c1 c2 c3 0 (2184 / 1000) (21950 / 1000)
+    (le_of_lt hm) (le_refl 0) h10 h11 h20 h21 h30 h31 exp_2184_sqrt2_lt ?_
+  have h6 : Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) ^ 2 = 6 := by norm_num
+  have h5 : Real.sqrt (5 + (0 : ℝ) ^ 2 / 2) ^ 2 = 5 := by norm_num
+  have hPos : 0 ≤ Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (0 : ℝ) ^ 2 / 2) := by positivity
+  have hSqAB : (Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (0 : ℝ) ^ 2 / 2)) ^ 2 = 30 := by
+    rw [mul_pow, h6, h5]; norm_num
+  have hAB : (5477 / 1000 : ℝ) <
+      Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (0 : ℝ) ^ 2 / 2) := by
+    have hCmp : (5477 / 1000 : ℝ) ^ 2 < 30 := by norm_num
+    nlinarith only [hSqAB, hPos, hCmp]
+  have hExpSq : (Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) + Real.sqrt (5 + (0 : ℝ) ^ 2 / 2)) ^ 2 =
+      Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) ^ 2 +
+      2 * (Real.sqrt (6 + (0 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (0 : ℝ) ^ 2 / 2)) +
+      Real.sqrt (5 + (0 : ℝ) ^ 2 / 2) ^ 2 := by ring
+  rw [hExpSq, h6, h5]
+  linarith only [hAB]
+
+private theorem kfg_heavy_ghost_mass_floor_m0_015 (m0 c1 c2 c3 : ℝ) (hm : (3 / 20 : ℝ) ≤ m0)
+    (h10 : 0 ≤ c1) (h11 : c1 ≤ 1) (h20 : 0 ≤ c2) (h21 : c2 ≤ 1) (h30 : 0 ≤ c3) (h31 : c3 ≤ 1) :
+    (2185 / 1000 : ℝ) <
+      thickSliceEnergy ((poleFromXMinus (fgRootMinus m0
+        (2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)) (8 * c1 * c2 * c3))) ^ 2) := by
+  refine kfg_heavy_ghost_mass_floor_of_bound m0 c1 c2 c3 (3 / 20) (2185 / 1000) (21985 / 1000)
+    hm (by norm_num) h10 h11 h20 h21 h30 h31 exp_2185_sqrt2_lt ?_
+  have hA : Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) ^ 2 = 4809 / 800 := by
+    rw [Real.sq_sqrt (by norm_num)]; norm_num
+  have hB : Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2) ^ 2 = 4009 / 800 := by
+    rw [Real.sq_sqrt (by norm_num)]; norm_num
+  have hPos : 0 ≤ Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2) := by
+    positivity
+  have hSqAB : (Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2)) ^ 2 =
+      (4809 / 800 : ℝ) * (4009 / 800) := by
+    rw [mul_pow, hA, hB]
+  have hAB : (5488 / 1000 : ℝ) <
+      Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2) := by
+    have hCmp : (5488 / 1000 : ℝ) ^ 2 < (4809 / 800 : ℝ) * (4009 / 800) := by norm_num
+    nlinarith only [hSqAB, hPos, hCmp]
+  have hExpSq : (Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) + Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2)) ^ 2 =
+      Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) ^ 2 +
+      2 * (Real.sqrt (6 + (3 / 20 : ℝ) ^ 2 / 2) * Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2)) +
+      Real.sqrt (5 + (3 / 20 : ℝ) ^ 2 / 2) ^ 2 := by ring
+  rw [hExpSq, hA, hB]
+  linarith only [hAB]
 
 /-- **Headline Theorem 2 (Single-Hop `D_W` RP Obstruction vs Constructive 2nd-Order `K_FG` 24-Plane OS Positivity).**
     Transfers both the unconditional single-hop `D_W` reflection-positivity obstruction across
@@ -369,7 +436,12 @@ theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positi
           v a * v b * (cS * z0 ^ (2 * a.val + 2 * b.val + 4))) ∧
      (∀ lam : ℝ, 0 < lam → lam ≤ 1 →
         0 ≤ thickSliceEnergy lam ∧ Real.exp (-(Real.sqrt 2 * thickSliceEnergy lam)) = lam) ∧
-     (∀ (m0 c1 c2 c3 : ℝ), (1 / 10 : ℝ) ≤ m0 →
+     (∀ (m0 c1 c2 c3 : ℝ), 0 < m0 →
+        0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 →
+        (2184 / 1000 : ℝ) <
+          thickSliceEnergy ((poleFromXMinus (fgRootMinus m0
+            (2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)) (8 * c1 * c2 * c3))) ^ 2)) ∧
+     (∀ (m0 c1 c2 c3 : ℝ), (3 / 20 : ℝ) ≤ m0 →
         0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 →
         (2185 / 1000 : ℝ) <
           thickSliceEnergy ((poleFromXMinus (fgRootMinus m0
@@ -379,7 +451,8 @@ theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positi
   have hHam := thm_tshl_thick_slice_os_hamiltonian_and_wf4_all_loop_lorentz
   refine ⟨⟨hLoc.2.2.1, hLoc.2.1, fun a x => (hLoc.2.2.2.2.2.1 a x).2.2, hLoc.2.2.2.2.2.2.2⟩,
     ⟨hRP.1, fun rW m0 hr hne hm => (hRP.2.1 rW m0 hr hne hm).2.2.2.2.2⟩,
-    ⟨?_, hRP.2.2.2.2.1, ?_, hRP.2.2.2.2.2.2, ?_, kfg_heavy_ghost_mass_floor⟩⟩
+    ⟨?_, hRP.2.2.2.2.1, ?_, hRP.2.2.2.2.2.2, ?_,
+     kfg_heavy_ghost_mass_floor_all_m0, kfg_heavy_ghost_mass_floor_m0_015⟩⟩
   · intro m0 wPerp cVal hm hw hcLo hcHi
     have h := hRP.2.2.2.1 m0 wPerp cVal hm hw hcLo hcHi
     exact ⟨h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2⟩

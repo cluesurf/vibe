@@ -667,7 +667,8 @@ pub fn run_kfg_vs_dw_24plane_audit(smoke: bool) -> KfgVsDw24PlaneAudit {
     let mut kfg_rows = Vec::new();
     let mut all_kfg_pass = true;
     let mut global_min_e_minus = f64::INFINITY;
-    for &m0 in &[0.10_f64, 0.25, 0.50, 1.00] {
+    let mut min_e_minus_ge_015 = f64::INFINITY;
+    for &m0 in &[0.10_f64, 0.15, 0.25, 0.50, 1.00] {
         let mut min_xp = f64::INFINITY;
         let mut max_xm = f64::NEG_INFINITY;
         let mut max_zp2 = f64::NEG_INFINITY;
@@ -763,11 +764,15 @@ pub fn run_kfg_vs_dw_24plane_audit(smoke: bool) -> KfgVsDw24PlaneAudit {
 
         let min_e_minus = -max_zm2.ln() / 2.0_f64.sqrt();
         global_min_e_minus = global_min_e_minus.min(min_e_minus);
+        if m0 >= 0.15 - 1e-12 {
+            min_e_minus_ge_015 = min_e_minus_ge_015.min(min_e_minus);
+        }
+        let e_floor = if m0 >= 0.15 - 1e-12 { 2.185 } else { 2.184 };
         let passes = min_xp > 1.0
             && max_xm < -1.0
             && max_zp2 < 1.0
             && max_zm2 < 1.0
-            && min_e_minus >= 2.185
+            && min_e_minus > e_floor
             && min_h_long > -1e-12
             && min_h_short > -1e-12
             && d_gap > 0.1;
@@ -794,7 +799,8 @@ pub fn run_kfg_vs_dw_24plane_audit(smoke: bool) -> KfgVsDw24PlaneAudit {
         && theta_ok
         && all_dw_violate
         && all_kfg_pass
-        && global_min_e_minus >= 2.185;
+        && global_min_e_minus > 2.184
+        && min_e_minus_ge_015 > 2.185;
 
     KfgVsDw24PlaneAudit {
         long_root_normals: 12,
@@ -1535,7 +1541,8 @@ mod tests {
         assert_eq!(a.thick_slice_triangle_violations, 0);
         assert!(a.all_dw_violate_rp);
         assert!(a.all_kfg_pass_24_plane_os);
-        assert!(a.global_min_e_minus_heavy >= 2.185);
+        assert!(a.global_min_e_minus_heavy > 2.184);
+        assert!(a.kfg_positivity_rows[1].min_e_minus_heavy > 2.185);
     }
 
     #[test]

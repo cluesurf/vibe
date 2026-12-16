@@ -757,12 +757,12 @@ fn run_u1_cluster_b_benchmark() -> U1ClusterBBenchmark {
     }
 
     let eval_mass = |mass: f64| -> (f64, f64) {
-        let g_sq = 4.0;
-        let dt = 0.08;
-        let j_hop = 0.9;
-        let k_plaq = 0.35;
-        let lam_z = 0.9;
-        let lam_x = 1.05;
+        let g_sq: f64 = 4.0;
+        let dt: f64 = 0.08;
+        let j_hop: f64 = 0.9;
+        let k_plaq: f64 = 0.35;
+        let lam_z: f64 = 0.9;
+        let lam_x: f64 = 1.05;
         let sz_a = [1.0, 1.0, -1.0, -1.0];
         let sz_b = [1.0, -1.0, 1.0, -1.0];
         let ch = (dt * j_hop).cos();

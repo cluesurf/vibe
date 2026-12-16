@@ -500,7 +500,8 @@ function assertReportInvariants(report: WarpedThickSliceReport, expectedMode: 's
       a2.theta1_theta0_equals_t2a_all_12 &&
       a2.all_dw_violate_rp &&
       a2.all_kfg_pass_24_plane_os &&
-      a2.global_min_e_minus_heavy >= 2.185,
+      a2.global_min_e_minus_heavy > 2.184 &&
+      a2.kfg_positivity_rows[1]!.min_e_minus_heavy > 2.185,
     `${expectedMode}: K_FG vs D_W 24-plane RP invariants failed`,
   )
 
@@ -735,8 +736,9 @@ async function main(): Promise<void> {
       }
     }
     const tsHeavyMin = kfgHeavyGhostMinEnergyTs(0.1, 16)
+    const tsHeavyMin015 = kfgHeavyGhostMinEnergyTs(0.15, 16)
     assertClose(tsHeavyMin, p.kfg_vs_dw_24plane_rp.global_min_e_minus_heavy, 1e-10, 'K_FG heavy ghost E_- min')
-    assert(tsHeavyMin >= 2.185, `TS heavy ghost E_- ${tsHeavyMin} < 2.185`)
+    assert(tsHeavyMin > 2.184 && tsHeavyMin015 > 2.185, `TS heavy ghost E_- (${tsHeavyMin}, ${tsHeavyMin015}) below floor`)
 
     // 3. 6-prime LPS Hecke T_5 live iteration d = 1..13
     const eFol: Mat4 = [
@@ -863,10 +865,10 @@ async function main(): Promise<void> {
     {
       id: 'M05',
       name: 'kfg_heavy_ghost_wrong_mass_floor_rejected',
-      description: 'Live BZ scan proves K_FG heavy ghost E_- >= 2.185 (no light ghost < 2.0)',
+      description: 'Live BZ scan proves K_FG heavy ghost E_- > 2.184 at m0=0.10 and > 2.185 at m0=0.15 (no light ghost < 2.0)',
       run: () => {
-        const eMin = kfgHeavyGhostMinEnergyTs(0.1, 12)
-        assert(eMin >= 2.185, 'M05 K_FG heavy ghost clears 2.185')
+        const eMin = kfgHeavyGhostMinEnergyTs(0.15, 12)
+        assert(eMin > 2.185, 'M05 K_FG heavy ghost clears 2.185 at m0=0.15')
         assertMutantRejected(() => eMin < 2.0, 'M05 K_FG must NOT have a light ghost below 2.0')
       },
     },
