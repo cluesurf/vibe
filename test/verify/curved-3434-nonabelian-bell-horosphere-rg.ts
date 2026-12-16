@@ -1214,13 +1214,22 @@ async function main(): Promise<void> {
       )
     }
 
-    // 3. Live TS CurvedFan(3) exact 256 parity subgraphs -> 883 spin-network sector
+    // 3. Live TS FlatStrip(3) = 169 & CurvedFan(3) = 883 exact Catalan spin-network sectors
+    const fs3 = flatStrip3Su2SectorDimTs()
+    assert(fs3.paritySubgraphs === 64, `TS FlatStrip(3) parity subgraphs ${fs3.paritySubgraphs} != 64`)
+    assert(fs3.sectorDim === 169, `TS FlatStrip(3) sector dim ${fs3.sectorDim} != 169`)
+    assert(p.nonabelian_curved_vs_flat.flat_strip3_su2_sector_dim === 169, 'Rust FlatStrip(3) != 169')
     const cf3 = curvedFan3Su2SectorDimTs()
     assert(cf3.paritySubgraphs === 256, `TS CurvedFan(3) parity subgraphs ${cf3.paritySubgraphs} != 256`)
     assert(cf3.sectorDim === 883, `TS CurvedFan(3) sector dim ${cf3.sectorDim} != 883`)
     assert(p.nonabelian_curved_vs_flat.curved_fan3_su2_sector_dim === 883, 'Rust CurvedFan(3) != 883')
 
-    // 4. Live TS nested D_3 horosphere resolvent, tad_fac, & continuum 1-loop phi^4 identities
+    // 4. Live TS SO(5) Casimir E^2 = 3/4 on fundamental links (3:2 ratio over U(1) 1/2)
+    const casimirDiag = so5CasimirDiagTs()
+    assertClose(casimirDiag[0]!, 0, EPS, 'SO(5) singlet link Casimir')
+    for (let i = 1; i < 5; i++) assertClose(casimirDiag[i]!, 0.75, EPS, `SO(5) fundamental link Casimir[${i}]`)
+
+    // 5. Live TS nested D_3 horosphere resolvent, tad_fac, & continuum 1-loop phi^4 identities
     const lam = 3 + 2 * Math.SQRT2
     assertClose(lam, p.interacting_horosphere.lambda_3434, EPS, 'lambda_3434')
     assertClose(1 + 1 / 16, p.interacting_horosphere.tad_fac_exact, EPS, 'tad_fac = 1/m^4 + 1/M^4')
@@ -1257,7 +1266,7 @@ async function main(): Promise<void> {
       )
     }
 
-    return `All 5 independent TS cross-checks match Rust (${p.mode}): SO(5) 80/125 algebra + 139 intertwiners, non-overlapping meson+baryon, CurvedFan(3)=883, D3-18/Imp resolvent + phi^4 1-loop, AdS_5 BF -9/4 + bare-U 18^-L`
+    return `All independent TS cross-checks match Rust (${p.mode}): SO(5) 80/125 algebra + E^2=3/4 + 139 intertwiners, non-overlapping meson+baryon, FlatStrip(3)=169 vs CurvedFan(3)=883, D3-18/Imp resolvent + phi^4 1-loop, AdS_5 BF -9/4 + bare-U 18^-L`
   })
 
   // Gate 4: lean4_kernel_and_axioms_crosscheck
@@ -1280,6 +1289,17 @@ async function main(): Promise<void> {
     }
 
     const stripped = src.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
+    // Verify genuine symbol invocations from Vibe.CoxeterTransport and Vibe.CuspGrowth (not dead imports)
+    assert(
+      stripped.includes('Vibe.thm_coxeter_word_lorentz_and_inverse') &&
+        stripped.includes('Vibe.thm_cusp_dock0_split_and_ratio'),
+      'Lean proofs must genuinely invoke Vibe.CoxeterTransport theorems (not unused import)',
+    )
+    assert(
+      stripped.includes('Vibe.thm_unconditional_cusp_shell_exp') &&
+        stripped.includes('Vibe.thm_cusp_layer_stabilizer_exact'),
+      'Lean proofs must genuinely invoke Vibe.CuspGrowth theorems',
+    )
     const pubMatches = [...stripped.matchAll(/^theorem\s+([A-Za-z0-9_']+)/gm)].map((m) => m[1] ?? '')
     assert(
       pubMatches.length === 6,
@@ -1297,6 +1317,7 @@ async function main(): Promise<void> {
       [/\badmit\b/, 'admit'],
       [/^\s*axiom\b/m, 'axiom'],
       [/^\s*opaque\b/m, 'opaque'],
+      [/^\s*(?:private\s+)?partial\b/m, 'partial'],
       [/\bnative_decide\b/, 'native_decide'],
       [/\bunsafe\b/, 'unsafe'],
       [/\bimplemented_by\b/, 'implemented_by'],
@@ -1354,36 +1375,63 @@ async function main(): Promise<void> {
       }
     }
 
-    return `5/5 upstream imports + 6/6 thm_cnbh_* theorems verified live via Lean 4.35.0 #print axioms strictly in [propext, Classical.choice, Quot.sound] (docblock closed line ${closeIdx + 1} < 60, 0 banned tokens)`
+    return `5/5 upstream imports + Vibe.CoxeterTransport/CuspGrowth invocations + 6/6 thm_cnbh_* theorems verified live via Lean 4.35.0 #print axioms strictly in [propext, Classical.choice, Quot.sound] (docblock closed line ${closeIdx + 1} < 60, 0 banned tokens)`
   })
 
-  // Gate 5: cross_pillar_lock_and_tier_c_honesty
-  await runGate('G05', 'cross_pillar_lock_and_tier_c_honesty', () => {
+  // Gate 5: cross_sector_lock_and_tier_c_honesty
+  await runGate('G05', 'cross_sector_lock_and_tier_c_honesty', () => {
     const art = reportBox.artifact
     assert(art !== null, 'results.json missing')
     const p = art.payload
-    const leanSrc = readFileSync(leanPath, 'utf8')
+    const leanCode = readFileSync(leanPath, 'utf8')
+      .replace(/\/-[\s\S]*?-\//g, '')
+      .replace(/--.*$/gm, '')
 
-    // Verify exact Lean <-> Rust numerical cross-locks
-    assert(p.nonabelian_vertex_and_hinge.bare_hinge_hilbert_dim === 800_000 && leanSrc.includes('800000'), '800k hinge mismatch')
-    assert(p.nonabelian_many_body_bell.bare_color_bulk_dim === 3_200_000 && leanSrc.includes('3200000'), '3.2M color bulk mismatch')
-    assert(p.nonabelian_many_body_bell.su2_gauss_invariant_bulk_dim === 139 && leanSrc.includes('139'), '139 intertwiner mismatch')
-    assert(p.nonabelian_curved_vs_flat.curved_fan3_su2_sector_dim === 883 && leanSrc.includes('883'), '883 CurvedFan(3) mismatch')
-    assert(p.ads_bf_and_bare_u_control.bf_bound_exact === -2.25 && leanSrc.includes('9 / 4'), 'AdS_5 BF -9/4 mismatch')
+    // Verify exact Lean <-> Rust numerical cross-locks against comment-stripped Lean code
+    assert(
+      p.nonabelian_vertex_and_hinge.bare_hinge_hilbert_dim === 800_000 &&
+        /4 \^ 4 \* 5 \^ 5 = 800000/.test(leanCode),
+      '800k hinge mismatch',
+    )
+    assert(
+      p.nonabelian_many_body_bell.bare_color_bulk_dim === 3_200_000 &&
+        /2 \^ 2 \* 4 \^ 4 \* 5 \^ 5 = 3200000/.test(leanCode),
+      '3.2M color bulk mismatch',
+    )
+    assert(
+      p.nonabelian_many_body_bell.su2_gauss_invariant_bulk_dim === 139 &&
+        /diamondHingeSu2PhysDim = 139/.test(leanCode),
+      '139 intertwiner mismatch',
+    )
+    assert(
+      p.nonabelian_curved_vs_flat.flat_strip3_su2_sector_dim === 169 &&
+        /flatStrip3Su2SectorDim = 169/.test(leanCode),
+      '169 FlatStrip(3) mismatch',
+    )
+    assert(
+      p.nonabelian_curved_vs_flat.curved_fan3_su2_sector_dim === 883 &&
+        /curvedFan3Su2SectorDim = 883/.test(leanCode),
+      '883 CurvedFan(3) mismatch',
+    )
+    assert(
+      p.ads_bf_and_bare_u_control.bf_bound_exact === -2.25 &&
+        /-\(9 \/ 4 : ℝ\)/.test(leanCode),
+      'AdS_5 BF -9/4 mismatch',
+    )
 
     // Verify full-BZ D=0..2 anisotropy gains match converged smooth O_h quadrature expectations
     const g0 = p.interacting_horosphere.full_bz_rows[0]!.full_bz_isotropy_gain_d3_18_over_z3
     const g1 = p.interacting_horosphere.full_bz_rows[1]!.full_bz_isotropy_gain_d3_18_over_z3
     const g2 = p.interacting_horosphere.full_bz_rows[2]!.full_bz_isotropy_gain_d3_18_over_z3
-    assert(g0 > 28 && g0 < 31, `Expected D=0 full-BZ gain ~29.3x, got ${g0}`)
-    assert(g1 > 940 && g1 < 1010, `Expected D=1 full-BZ gain ~974x, got ${g1}`)
-    assert(g2 > 32_000 && g2 < 35_500, `Expected D=2 full-BZ gain ~33,682x, got ${g2}`)
+    assert(typeof g0 === 'number' && g0 > 28 && g0 < 31, `Expected D=0 full-BZ gain ~29.3x, got ${String(g0)}`)
+    assert(typeof g1 === 'number' && g1 > 940 && g1 < 1010, `Expected D=1 full-BZ gain ~974x, got ${String(g1)}`)
+    assert(typeof g2 === 'number' && g2 > 32_000 && g2 < 35_500, `Expected D=2 full-BZ gain ~33,682x, got ${String(g2)}`)
 
     // Verify candid Tier C open boundaries cover continuum S->infinity & Key 8 Born rule
     const joined = p.ads_bf_and_bare_u_control.tier_c_open_boundaries.join(' ')
     assert(joined.includes('S -> infinity') && joined.includes('Key 8') && joined.includes('AxiomE'), 'Tier C boundary missing continuum/Key 8/AxiomE disclosures')
 
-    return `Lean <-> Rust cross-lock verified: 800k/3.2M->139, CurvedFan(3)=883, full-BZ gains (${g0.toFixed(1)}x, ${g1.toFixed(0)}x, ${g2.toFixed(0)}x), BF=-9/4, candid Tier C boundaries`
+    return `Lean <-> Rust cross-lock verified (comment-stripped): 800k/3.2M->139, FlatStrip(3)=169 < CurvedFan(3)=883, full-BZ gains (${g0.toFixed(1)}x, ${g1.toFixed(0)}x, ${g2.toFixed(0)}x), BF=-9/4, candid Tier C boundaries`
   })
 
   // Gate 6: 12 genuinely live computational mutants across all 6 theorems + SHA-256 tamper
@@ -1432,75 +1480,149 @@ async function main(): Promise<void> {
     {
       id: 'M04',
       name: 'bare_u_unconfined_collapse_fails_bell_chsh',
-      description: 'Bare {3,4,3,4} single-target efficiencies 1/24 and 1/456 collapse strictly below S_GM = 2',
+      description: 'Live Coxeter {3,4,3,4} shell efficiencies 1/S_L collapse strictly below S_GM = 2 and mutating bare-U control fails invariants',
       run: () => {
-        const sConf = gargMerminTs(2.795, 0.9)
+        const art = reportBox.artifact
+        assert(art !== null && reportBox.artifactRaw.length > 0, 'M04 results.json required')
+        const rows = art.payload.ads_bf_and_bare_u_control.bare_u_unconfined_control
+        const sConf = gargMerminTs(art.payload.nonabelian_many_body_bell.confined_benchmark.avg_horodecki_chsh, 0.9)
         assert(sConf > 2.26, 'M04 confined S_GM(0.90) > 2.26')
-        const sBare1 = gargMerminTs(2 * Math.SQRT2, 1 / 24)
-        const sBare2 = gargMerminTs(2 * Math.SQRT2, 1 / 456)
-        assertMutantRejected(
-          () => sBare1 > 2.0 || sBare2 > 2.0,
-          'M04 unconfined bare-U efficiencies must fail Garg-Mermin CHSH > 2',
-        )
+        for (const r of rows) {
+          const sLive = gargMerminTs(2 * Math.SQRT2, 1 / r.shell_3434_count)
+          assert(sLive < 2.0, `M04 live Coxeter L=${r.depth_l} must stay below 2`)
+        }
+        const mutated = JSON.parse(reportBox.artifactRaw) as CurvedNonAbelianReport
+        mutated.payload.ads_bf_and_bare_u_control.bare_u_unconfined_control[0]!.eta_bare = 0.9
+        mutated.payload.ads_bf_and_bare_u_control.bare_u_unconfined_control[0]!.violates_bell = true
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M04 unconfined bare-U claiming Bell violation must be rejected by assertRustReportInvariants')
       },
     },
     {
       id: 'M05',
-      name: 'broken_string_decoherence_kills_horodecki_chsh',
-      description: 'Screened pair-creation decoherence (p_x = p_z = 0.35) kills Horodecki CHSH <= 2',
+      name: 'broken_string_decoherence_kills_4x4_rho_horodecki_chsh',
+      description: 'Exact 4x4 two-qubit density-matrix Horodecki eigensolver collapses S_H <= 2 under screened pair-creation decoherence',
       run: () => {
-        assert(horodeckiChshTs(0.02, 0.02) > 2.5, 'M05 confined window keeps S_H > 2.5')
-        const sBroken = horodeckiChshTs(0.35, 0.35)
+        const rhoConf = buildBellDephasedBitflipRho4x4Ts(0.02, 0.02)
+        const rhoBroken = buildBellDephasedBitflipRho4x4Ts(0.35, 0.35)
+        const sConf = horodeckiChshFromRho4x4Ts(rhoConf)
+        const sBroken = horodeckiChshFromRho4x4Ts(rhoBroken)
+        assert(sConf > 2.5, `M05 4x4 density matrix confined S_H=${sConf} must exceed 2.5`)
         assertMutantRejected(
           () => sBroken > 2.0,
-          'M05 broken-string decoherence must collapse S_H <= 2',
+          'M05 4x4 density matrix under broken-string decoherence must collapse S_H <= 2',
         )
+        const mutated = JSON.parse(reportBox.artifactRaw) as CurvedNonAbelianReport
+        mutated.payload.nonabelian_many_body_bell.broken_benchmark.avg_horodecki_chsh = 2.4
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M05 mutating broken-string CHSH above 2.0 must fail assertRustReportInvariants')
       },
     },
     {
       id: 'M06',
-      name: 'double_counting_baryon_breaks_nonoverlapping_partition',
-      description: 'Counting baryon site (exc=2) inside meson count breaks meson + baryon == total_pair identity',
+      name: 'double_counting_baryon_breaks_81_state_and_live_scan_partition',
+      description: 'Exhausts all 3^4 = 81 Fin 4 -> Fin 3 hinge configs and mutates a live Rust scan row to double-count baryons in meson_pair_count_avg',
       run: () => {
-        const exc = [1, 2, 1, 0] // 2 doublet sites (1 meson pair) + 1 baryon site => total_exc = 4 => 2 pairs
-        const mesonGood = exc.filter((e) => e === 1).length * 0.5
-        const baryonGood = exc.filter((e) => e === 2).length
-        const total = exc.reduce((a, b) => a + b, 0) * 0.5
-        assert(Math.abs(mesonGood + baryonGood - total) < 1e-12, 'M06 non-overlapping partition holds')
-        const mesonBad = exc.filter((e) => e >= 1).length * 0.5
-        assertMutantRejected(
-          () => Math.abs(mesonBad + baryonGood - total) < 1e-12,
-          'M06 overlapping meson/baryon count must violate partition identity',
-        )
+        let checked = 0
+        let baryonConfigs = 0
+        let badFailures = 0
+        for (let a = 0; a < 3; a++) {
+          for (let b = 0; b < 3; b++) {
+            for (let c = 0; c < 3; c++) {
+              for (let d = 0; d < 3; d++) {
+                const exc = [a, b, c, d]
+                const mesonGood = exc.filter((e) => e === 1).length * 0.5
+                const baryonGood = exc.filter((e) => e === 2).length
+                const total = (a + b + c + d) * 0.5
+                assert(Math.abs(mesonGood + baryonGood - total) < 1e-12, `M06 exact partition failed on ${exc}`)
+                const mesonBad = exc.filter((e) => e >= 1).length * 0.5
+                if (baryonGood > 0) {
+                  baryonConfigs += 1
+                  if (Math.abs(mesonBad + baryonGood - total) > 1e-9) badFailures += 1
+                }
+                checked += 1
+              }
+            }
+          }
+        }
+        assert(checked === 81 && baryonConfigs === 65 && badFailures === 65, 'M06 all 65 baryon configs must fail overlapping meson count')
+
+        const mutated = JSON.parse(reportBox.artifactRaw) as CurvedNonAbelianReport
+        const row0 = mutated.payload.nonabelian_many_body_bell.scan[0]!
+        row0.meson_pair_count_avg += row0.baryon_site_avg * 0.5
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M06 live scan row double-counting baryons must be rejected by assertRustReportInvariants')
       },
     },
     {
       id: 'M07',
-      name: 'flat_strip3_loses_curved_fan3_gap_advantage',
-      description: 'FlatStrip(3) detuning (2*sigma) fails CurvedFan(3) > +68% two-channel transverse gap advantage',
+      name: 'flat_strip3_loses_curved_fan3_sector_and_gap_advantage',
+      description: 'Live FlatStrip(3)=169 vs CurvedFan(3)=883 enumeration plus mutating curved_su2.transverse_gap to flat_su2.transverse_gap fails invariants',
       run: () => {
-        const twoChan = (d: number, k: number): number => Math.sqrt(d * d + 4 * k * k)
-        const gFlat = twoChan(3, 0.5)
-        const gCurv = twoChan(6, 0.5)
-        assert(gCurv / gFlat > 1.68, 'M07 CurvedFan(3) exceeds +68% gap advantage')
+        const fs3 = flatStrip3Su2SectorDimTs()
+        const cf3 = curvedFan3Su2SectorDimTs()
+        assert(fs3.sectorDim === 169 && cf3.sectorDim === 883 && fs3.sectorDim < cf3.sectorDim, 'M07 baseline 169 < 883')
         assertMutantRejected(
-          () => gFlat / gFlat > 1.68,
-          'M07 FlatStrip(3) cannot achieve CurvedFan(3) +68% transverse gap advantage',
+          () => fs3.sectorDim === cf3.sectorDim,
+          'M07 FlatStrip(3) spin-network sector (169) cannot match CurvedFan(3) (883)',
         )
+        const mutated = JSON.parse(reportBox.artifactRaw) as CurvedNonAbelianReport
+        const l3 = mutated.payload.nonabelian_curved_vs_flat.length_scan_g2[2]!
+        l3.curved_su2.transverse_gap = l3.flat_su2.transverse_gap
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M07 replacing curved_su2.transverse_gap with flat_su2.transverse_gap must fail assertRustReportInvariants')
       },
     },
     {
       id: 'M08',
-      name: 'u1_casimir_fails_su2_3_to_2_ratio_and_mc3_at_l2',
-      description: 'Substituting U(1) 1/2 coupling for SU(2) C_2 = 3/4 breaks 3:2 ratio and L=2 string-breaking mass m_c=3',
+      name: 'u1_casimir_fails_so5_casimir_and_live_ratio_invariant',
+      description: 'Live 5x5 SO(5) Casimir operator E^2 = 3/4 rejects U(1) 1/2 substitution and mutating live SU(2)/U(1) ratios fails invariants',
       run: () => {
-        const mcSu2 = 0.5 * (0.75 * 4.0 * 2) // 3.0
-        const mcU1 = 0.5 * (0.5 * 4.0 * 2) // 2.0
-        assert(Math.abs(mcSu2 - 3.0) < 1e-12, 'M08 SU(2) L=2 critical mass is 3.0')
+        const e2Diag = so5CasimirDiagTs()
+        const fundCasimir = e2Diag[1]!
+        assertClose(fundCasimir / 0.5, 1.5, EPS, 'M08 exact SO(5) Casimir ratio 3/2')
         assertMutantRejected(
-          () => Math.abs(mcU1 - 3.0) < 1e-6,
-          'M08 U(1) coupling must fail SU(2) L=2 critical mass m_c = 3.0',
+          () => Math.abs(fundCasimir - 0.5) < 1e-6,
+          'M08 live SO(5) Casimir eigenvalue (3/4) must reject U(1) value (1/2)',
         )
+        const mutated = JSON.parse(reportBox.artifactRaw) as CurvedNonAbelianReport
+        const lastRow =
+          mutated.payload.nonabelian_curved_vs_flat.coupling_scan[
+            mutated.payload.nonabelian_curved_vs_flat.coupling_scan.length - 1
+          ]!
+        lastRow.sigma_ratio_su2_over_u1_curved = 1.0
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M08 mutating strong-coupling sigma_ratio_su2_over_u1_curved to 1.0 must fail assertRustReportInvariants')
       },
     },
     {
@@ -1624,7 +1746,7 @@ async function main(): Promise<void> {
     console.log('\nCurved {3,4,3,4} Non-Abelian Bell & Interacting Horosphere RG Verifier')
     console.log('======================================================================')
     for (const g of gates) {
-      console.log(`[${g.passed ? 'PASS' : 'FAIL'}] ${g.id} ${g.name} (${g.ms} ms) — ${g.detail}`)
+      console.log(`[${g.passed ? 'PASS' : 'FAIL'}] ${g.id} ${g.name} (${g.ms} ms): ${g.detail}`)
     }
     console.log(
       `\nSummary: ${gates.length - failed.length}/${gates.length} gates passed, ` +
