@@ -25,7 +25,7 @@
 //!   4. `three_volume_mdq_worm_smg_scaling`: Exact Prokof'ev-Svistunov two-empty-defect MDQ worm
 //!      detailed balance (`rho_mon + rho_dim = 1`, `<sign> = +1`), dimer-order parity stepping
 //!      (`arccosh(3) = 1.762747`), and 3-volume `L = 2, 4, 6` scaling (`degree_l2 = 12` due to
-//!      antipodal `+/-r` collapse on `D_4/(2 Z)^4`, full `degree_l4 = degree_l6 = 24` for genuine
+//!      antipodal `+/-r` collapse on `D_4/(2 D_4)`, full `degree_l4 = degree_l6 = 24` for genuine
 //!      `L = 4 -> 6` `L^{-4}` bilinear vanishing, `g_c in [3.5, 4.5]`, monotonic `m_mirror_t13`).
 //!   5. `oriented_matched_flux_su5_and_site_bracketing`: Exact 16-Weyl `SU(5)` `10 + 5bar` anomaly
 //!      cancellation (`6/6`, `sin^2 theta_W = 3/8`), oriented matched-flux `Q = +1` toron Lüscher
@@ -2774,7 +2774,7 @@ pub fn run_three_volume_mdq_smg_scaling_audit(smoke: bool) -> ThreeVolumeMdqSmgS
     let t2 = MdqD4Torus::new(2);
     let t4 = MdqD4Torus::new(4);
     let t6 = MdqD4Torus::new(6);
-    // Candid coordination audit: on L = 2, antipodal +/-r identification on D_4/(2 Z)^4 collapses
+    // Candid coordination audit: on L = 2, antipodal +/-r identification on D_4/(2 D_4) collapses
     // unique neighbor degree from 24 to 12, whereas L = 4 and L = 6 preserve all 24 D_4 neighbors.
     let degree_l2 = t2.degree;
     let degree_l4 = t4.degree;

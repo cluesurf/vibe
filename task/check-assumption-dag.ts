@@ -459,6 +459,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.UnifiedHuskPhysicsFromWork',
   'Vibe.Curved3434GaugeBellAndHorosphereBridge',
   'Vibe.LorentzSpeedGapYMCrossoverAndCosmology',
+  'Vibe.WarpedThickSliceLorentzClosure',
+  'Vibe.Curved3434NonAbelianBellAndHorosphereRG',
+  'Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG',
+  'Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,
