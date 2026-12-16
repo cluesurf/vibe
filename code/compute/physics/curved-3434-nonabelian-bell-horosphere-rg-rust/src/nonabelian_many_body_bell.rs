@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Pillar 2: LIVE Non-Abelian `SU(2)` (`3,200,000 -> 139` intertwiners) and Abelian `U(1)`
+//! Live Non-Abelian `SU(2)` (`3,200,000 -> 139` intertwiners) and Abelian `U(1)`
 //! (`32,768 -> 67` Cluster B) Many-Body Curved `{3,4,3,4}` Bell Survival and Dynamical
 //! Non-Overlapping Meson/Baryon String Breaking.
 

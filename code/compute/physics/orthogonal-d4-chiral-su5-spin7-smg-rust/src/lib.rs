@@ -1988,16 +1988,58 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
             handles.push(scope.spawn(move || {
                 let n01 = 1i32;
                 let n23 = if torus.is_d4() { -target_q } else { target_q };
-                let hw = build_hw_matrix(torus, 1, 1.0, m_bare, |x, d| {
+                let mut u1_links = vec![vec![C1; torus.n_pos_dirs]; torus.n_sites];
+                for (x, row) in u1_links.iter_mut().enumerate() {
                     let c = torus.coords[x];
-                    let dc = if torus.is_d4() {
-                        d4_to_primitive_basis(torus.dir_roots[d])
+                    for (d, cell) in row.iter_mut().enumerate() {
+                        let dc = if torus.is_d4() {
+                            d4_to_primitive_basis(torus.dir_roots[d])
+                        } else {
+                            torus.dir_roots[d]
+                        };
+                        let ph = constant_flux_u1_phase(torus.l_param, c, dc, n01, n23);
+                        *cell = Complex64::from_polar(1.0, ph);
+                    }
+                }
+                let get_u1 = |x: usize, dir: usize| -> Complex64 {
+                    if dir < torus.n_pos_dirs {
+                        u1_links[x][dir]
                     } else {
-                        torus.dir_roots[d]
-                    };
-                    let ph = constant_flux_u1_phase(torus.l_param, c, dc, n01, n23);
-                    vec![Complex64::from_polar(1.0, ph)]
-                });
+                        let pos = dir - torus.n_pos_dirs;
+                        let y = torus.nbr[x][dir];
+                        u1_links[y][pos].conj()
+                    }
+                };
+                let mut max_plaq = 0.0f64;
+                if torus.is_d4() {
+                    for (x, row) in u1_links.iter().enumerate() {
+                        for (r_dir, &u_r) in row.iter().enumerate() {
+                            let u_r_adj = u_r.conj();
+                            for &(s_dir, t_dir) in &torus.d4_tri_staples[r_dir] {
+                                let u_s = get_u1(x, s_dir);
+                                let z = torus.nbr[x][s_dir];
+                                let u_t = get_u1(z, t_dir);
+                                let p = u_s * u_t * u_r_adj;
+                                max_plaq = max_plaq.max((C1 - p).norm());
+                            }
+                        }
+                    }
+                } else {
+                    for x in 0..torus.n_sites {
+                        for mu in 0..4 {
+                            let y = torus.nbr[x][mu];
+                            for nu in (mu + 1)..4 {
+                                let z = torus.nbr[x][nu];
+                                let p = u1_links[x][mu]
+                                    * u1_links[y][nu]
+                                    * u1_links[z][mu].conj()
+                                    * u1_links[x][nu].conj();
+                                max_plaq = max_plaq.max((C1 - p).norm());
+                            }
+                        }
+                    }
+                }
+                let hw = build_hw_matrix(torus, 1, 1.0, m_bare, |x, d| vec![u1_links[x][d]]);
                 let (ind, min_abs) = overlap_index_and_gap(torus.n_sites * 4, &hw);
                 OverlapIndexCheckRow {
                     background: "tHooft_Toron_U1".to_string(),
@@ -2008,7 +2050,7 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
                     target_q,
                     ind_d_ov: ind,
                     min_abs_hw: min_abs,
-                    max_plaquette_defect: 0.0,
+                    max_plaquette_defect: max_plaq,
                 }
             }));
         }
@@ -2041,16 +2083,18 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
     let strong_smear_d4_orth_l2_ind = orth_stress_row.ind_d_ov;
     let strong_smear_d4_orth_l2_gap = orth_stress_row.min_abs_hw;
 
-    // Live Q = +1 SU(5) 10 + 5bar closed-loop Lüscher holonomy (4-step loop)
-    let mut loop_jobs: Vec<(&SymmetricGaugeTorus, f64, f64, usize, f64)> = vec![
+    // Live Q = +1 SU(5) 10 + 5bar closed-loop Lüscher holonomy (4-step loop).
+    // Includes coarse smeared Z^4_L3 (n_smear = 2, rho = 0.16/6) alongside matched-weight
+    // D4_Orthogonal_L2 (n_smear = 2, rho = 0.02) to candidly expose Z^4_L3's signed DeltaPhi
+    // zero-crossing sign flip and Wilson-gap shrinkage vs orthogonal D_4's gap retention.
+    let loop_jobs: Vec<(&SymmetricGaugeTorus, f64, f64, usize, f64)> = vec![
         (&z4_l3, 1.4, 2.2, 0, 0.0),
+        (&z4_l3, 1.4, 2.2, 2, rho_z4),
         (&d4_obl_l3, 1.0, 1.72, 0, 0.0),
         (&d4_orth_l2, 1.0, 2.2, 0, 0.0),
+        (&d4_orth_l2, 1.0, 2.2, 2, rho_d4),
         (&d4_orth_l2, 1.0, 2.2, 2, 0.075),
     ];
-    if !smoke {
-        loop_jobs.push((&d4_orth_l2, 1.0, 2.2, 2, rho_d4));
-    }
     let mut luscher_loops = Vec::with_capacity(loop_jobs.len());
     for &(torus, m_bare, m_inst, n_sm, rho) in &loop_jobs {
         luscher_loops.push(run_bpst_su5_luscher_loop(
@@ -2059,9 +2103,11 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
     }
 
     let z4_raw = &luscher_loops[0];
-    let obl_raw = &luscher_loops[1];
-    let orth_raw = &luscher_loops[2];
-    let orth_sm2_075 = &luscher_loops[3];
+    let z4_sm2 = &luscher_loops[1];
+    let obl_raw = &luscher_loops[2];
+    let orth_raw = &luscher_loops[3];
+    let orth_sm2_02 = &luscher_loops[4];
+    let orth_sm2_075 = &luscher_loops[5];
 
     let orth_raw_gap_over_oblique_raw_gap =
         orth_raw.min_abs_hw_along_loop / obl_raw.min_abs_hw_along_loop;
@@ -2069,6 +2115,9 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
         z4_raw.relative_cancellation_ratio / orth_sm2_075.relative_cancellation_ratio;
     let oblique_raw_defect_over_orth_sm2_rho075_defect =
         obl_raw.relative_cancellation_ratio / orth_sm2_075.relative_cancellation_ratio;
+    let z4_l3_smear2_sign_flip_observed = z4_raw.delta_phi_rad * z4_sm2.delta_phi_rad < 0.0;
+    let orth_sm2_rho02_gap_over_z4_sm2_gap =
+        orth_sm2_02.min_abs_hw_along_loop / z4_sm2.min_abs_hw_along_loop;
 
     let cov_ok = covariance_audits.iter().all(|c| {
         c.max_unitarity_err < 1e-13
@@ -2079,16 +2128,23 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
     let loops_ok = luscher_loops
         .iter()
         .all(|r| r.index_q_10 == 3 && r.index_q_5bar == 1);
+    let toron_plaq_ok = index_checks
+        .iter()
+        .filter(|r| r.background == "tHooft_Toron_U1")
+        .all(|r| r.max_plaquette_defect > 0.1);
     let passed = cov_ok
         && exact_index_passed_count == exact_index_total_count
         && (smoke || exact_index_total_count == 20)
+        && toron_plaq_ok
         && strong_smear_z4_l3_ind == 0
         && strong_smear_d4_orth_l2_ind == 1
         && strong_smear_d4_orth_l2_gap > 0.17
         && loops_ok
         && orth_raw_gap_over_oblique_raw_gap > 15.5
         && z4_raw_defect_over_orth_sm2_rho075_defect > 16.5
-        && oblique_raw_defect_over_orth_sm2_rho075_defect > 500.0;
+        && oblique_raw_defect_over_orth_sm2_rho075_defect > 500.0
+        && z4_l3_smear2_sign_flip_observed
+        && orth_sm2_rho02_gap_over_z4_sm2_gap > 3.5;
 
     Wf4StoutAndBpstLuscherAudit {
         covariance_audits,
@@ -2102,6 +2158,8 @@ pub fn run_wf4_stout_and_bpst_luscher_audit(smoke: bool) -> Wf4StoutAndBpstLusch
         orth_raw_gap_over_oblique_raw_gap,
         z4_raw_defect_over_orth_sm2_rho075_defect,
         oblique_raw_defect_over_orth_sm2_rho075_defect,
+        z4_l3_smear2_sign_flip_observed,
+        orth_sm2_rho02_gap_over_z4_sm2_gap,
         passed,
     }
 }
@@ -2716,6 +2774,11 @@ pub fn run_three_volume_mdq_smg_scaling_audit(smoke: bool) -> ThreeVolumeMdqSmgS
     let t2 = MdqD4Torus::new(2);
     let t4 = MdqD4Torus::new(4);
     let t6 = MdqD4Torus::new(6);
+    // Candid coordination audit: on L = 2, antipodal +/-r identification on D_4/(2 Z)^4 collapses
+    // unique neighbor degree from 24 to 12, whereas L = 4 and L = 6 preserve all 24 D_4 neighbors.
+    let degree_l2 = t2.degree;
+    let degree_l4 = t4.degree;
+    let degree_l6 = t6.degree;
 
     let n_blocks = if smoke { 10 } else { 20 };
     let spb_24 = if smoke { 20 } else { 80 };
@@ -2792,6 +2855,9 @@ pub fn run_three_volume_mdq_smg_scaling_audit(smoke: bool) -> ThreeVolumeMdqSmgS
 
     let passed = max_detailed_balance_err < 1e-14
         && (dimer_parity_arccosh3 - (3.0 + 2.0 * 2.0f64.sqrt()).ln()).abs() < 1e-14
+        && degree_l2 == 12
+        && degree_l4 == 24
+        && degree_l6 == 24
         && all_sign_exact_plus_one
         && max_density_conservation_err < 1e-14
         && g7_l4_to_l6_exponent < -3.8
@@ -2804,6 +2870,9 @@ pub fn run_three_volume_mdq_smg_scaling_audit(smoke: bool) -> ThreeVolumeMdqSmgS
     ThreeVolumeMdqSmgScalingAudit {
         max_detailed_balance_err,
         dimer_parity_arccosh3,
+        degree_l2,
+        degree_l4,
+        degree_l6,
         sweeps_l2_l4,
         sweeps_l6,
         coupling_rows,
@@ -2948,18 +3017,17 @@ fn run_oriented_toron_su5_loop(
     }
 }
 
-pub fn run_oriented_su5_anomaly_and_bracketing_audit(
-    smoke: bool,
-) -> OrientedSu5AnomalyAndBracketingAudit {
-    // 1. Exact 16-Weyl Spin(10) / SU(5) 10 + 5bar anomaly table
-    // (color_dim, weak_dim, six_y, is_doublet, color_sign, color_weight)
-    let multiplets: [(i32, i32, i32, i32, i32, i32); 6] = [
-        (3, 2, 1, 1, 1, 1),   // Q_L
-        (3, 1, -4, 0, -1, 1), // u_R^c
-        (3, 1, 2, 0, -1, 1),  // d_R^c
-        (1, 2, -3, 1, 0, 0),  // L_L
-        (1, 1, 6, 0, 0, 0),   // e_R^c
-        (1, 1, 0, 0, 0, 0),   // nu_R^c
+pub fn run_oriented_su5_anomaly_and_bracketing_audit() -> OrientedSu5AnomalyAndBracketingAudit {
+    // 1. Exact 16-Weyl Spin(10) / SU(5) 10 + 5bar multiplet & state weight tables
+    // (color_dim, weak_dim, six_y, is_doublet, color_sign, color_weight, su5_rep_tag)
+    // su5_rep_tag: 10 => in 10, -5 => in 5bar, 1 => singlet nu_R^c
+    let multiplets: [(i32, i32, i32, i32, i32, i32, i32); 6] = [
+        (3, 2, 1, 1, 1, 1, 10),   // Q_L
+        (3, 1, -4, 0, -1, 1, 10), // u_R^c
+        (3, 1, 2, 0, -1, 1, -5),  // d_R^c
+        (1, 2, -3, 1, 0, 0, -5),  // L_L
+        (1, 1, 6, 0, 0, 0, 10),   // e_R^c
+        (1, 1, 0, 0, 0, 0, 1),    // nu_R^c
     ];
     let weyl_state_count: usize = multiplets
         .iter()
@@ -2978,10 +3046,30 @@ pub fn run_oriented_su5_anomaly_and_bracketing_audit(
         && y_cubic == 0
         && n_doublets == 4;
 
-    // sin^2(theta_W)|_GUT = Tr(T3^2) / Tr(Q^2) = 72 / 192 = 3/8
-    let gut_sin2_theta_w = 72.0f64 / 192.0;
-    let dynkin_2t_5bar = 1i32;
-    let dynkin_2t_10 = 3i32;
+    // Live evaluation of sin^2(theta_W)|_GUT = Tr(T_3^2) / Tr(Q^2) and SU(2) subset SU(5)
+    // Dynkin indices 2 T(R) = sum_{states in R} (2 T_3)^2 / 2 from all 16 explicit Weyl states.
+    let mut sum_three_two_t3_sq = 0i32;
+    let mut sum_six_q_sq = 0i32;
+    let mut sum_two_t3_sq_5bar = 0i32;
+    let mut sum_two_t3_sq_10 = 0i32;
+    for &(c_dim, w_dim, six_y, _, _, _, rep_tag) in &multiplets {
+        let two_t3_vals: &[i32] = if w_dim == 2 { &[1, -1] } else { &[0] };
+        for _ in 0..c_dim {
+            for &two_t3 in two_t3_vals {
+                let six_q = 3 * two_t3 + six_y;
+                sum_three_two_t3_sq += (3 * two_t3).pow(2);
+                sum_six_q_sq += six_q.pow(2);
+                if rep_tag == -5 {
+                    sum_two_t3_sq_5bar += two_t3 * two_t3;
+                } else if rep_tag == 10 {
+                    sum_two_t3_sq_10 += two_t3 * two_t3;
+                }
+            }
+        }
+    }
+    let gut_sin2_theta_w = (sum_three_two_t3_sq as f64) / (sum_six_q_sq as f64);
+    let dynkin_2t_5bar = sum_two_t3_sq_5bar / 2;
+    let dynkin_2t_10 = sum_two_t3_sq_10 / 2;
     let witten_su5_all_q_sign = (-1i32).pow((dynkin_2t_10 + dynkin_2t_5bar) as u32);
 
     // 2. Oriented matched-flux Q = +1 't Hooft toron Lüscher loop on L = 2 (Z^4 vs D_4)
@@ -2992,20 +3080,12 @@ pub fn run_oriented_su5_anomaly_and_bracketing_audit(
     let toron_d4_over_z4_defect_ratio_l2 =
         toron_d4_l2.abs_delta_phi_rad / toron_z4_l2.abs_delta_phi_rad;
 
-    // 3. Candid 81 < 128 < 256 site-ratio bracketing (live Z^4_L4 raw BPST gap in full mode)
-    let z4_l4_raw_bpst_gap = if smoke {
-        // In smoke mode, evaluate Z^4_L3 as fast check and record exact Z^4_L4 free-Wilson vs BPST bound
-        // Wait: Z^4_L4 (256 sites -> 2048x2048 Hermitian) takes ~1.5s in release, fast enough even in full!
-        // Use fast L=3 free-gap proxy in smoke, live Z^4_L4 BPST eigenvalue in full.
-        free_wilson_min_gap(LatticeKind::Z4, 4, 1.4)
-    } else {
-        let z4_l4 = SymmetricGaugeTorus::new(LatticeKind::Z4, 4);
-        let raw_l4 = build_bpst_su5_links(&z4_l4, 1, 2.2, [0.37, 0.53, 0.71, 0.89], 0.0, 0.0);
-        let hw_l4 = build_hw_matrix(&z4_l4, 2, 1.0, 1.4, |x, d| raw_l4[x][d].u2.to_vec());
-        let (ind_l4, min_l4) = overlap_index_and_gap(z4_l4.n_sites * 8, &hw_l4);
-        assert_eq!(ind_l4, 1);
-        min_l4
-    };
+    // 3. Candid 81 < 128 < 256 site-ratio bracketing with live Z^4_L4 raw BPST overlap gap
+    let z4_l4 = SymmetricGaugeTorus::new(LatticeKind::Z4, 4);
+    let raw_l4 = build_bpst_su5_links(&z4_l4, 1, 2.2, [0.37, 0.53, 0.71, 0.89], 0.0, 0.0);
+    let hw_l4 = build_hw_matrix(&z4_l4, 2, 1.0, 1.4, |x, d| raw_l4[x][d].u2.to_vec());
+    let (ind_l4, z4_l4_raw_bpst_gap) = overlap_index_and_gap(z4_l4.n_sites * 8, &hw_l4);
+    assert_eq!(ind_l4, 1);
 
     let toron_loops = vec![toron_z4_l2, toron_d4_l2];
     let torons_ok = toron_loops
@@ -3113,7 +3193,7 @@ pub fn run_suite(smoke: bool) -> OrthogonalD4ChiralSu5Spin7SmgReport {
     let kramers_spin7_cayley_and_28_bilinears = run_kramers_spin7_and_28_bilinears_audit();
     let three_volume_mdq_worm_smg_scaling = run_three_volume_mdq_smg_scaling_audit(smoke);
     let oriented_matched_flux_su5_and_site_bracketing =
-        run_oriented_su5_anomaly_and_bracketing_audit(smoke);
+        run_oriented_su5_anomaly_and_bracketing_audit();
     let fp04_tier_c_scope_boundary = run_fp04_tier_c_scope_boundary_audit();
 
     let all_checks_passed = d4_doubler_and_torus_geometry.passed
@@ -3215,6 +3295,13 @@ mod tests {
         assert!(a.orth_raw_gap_over_oblique_raw_gap > 15.5);
         assert!(a.z4_raw_defect_over_orth_sm2_rho075_defect > 16.5);
         assert!(a.oblique_raw_defect_over_orth_sm2_rho075_defect > 500.0);
+        assert!(a.z4_l3_smear2_sign_flip_observed);
+        assert!(a.orth_sm2_rho02_gap_over_z4_sm2_gap > 3.5);
+        assert!(a
+            .index_checks
+            .iter()
+            .filter(|r| r.background == "tHooft_Toron_U1")
+            .all(|r| r.max_plaquette_defect > 0.1));
     }
 
     #[test]
@@ -3233,6 +3320,9 @@ mod tests {
     fn test_pillar4_three_volume_mdq_smg_scaling() {
         let a = run_three_volume_mdq_smg_scaling_audit(true);
         assert!(a.passed, "pillar 4 failed: {:?}", a);
+        assert_eq!(a.degree_l2, 12);
+        assert_eq!(a.degree_l4, 24);
+        assert_eq!(a.degree_l6, 24);
         assert!(a.all_sign_exact_plus_one);
         assert!(a.max_density_conservation_err < 1e-14);
         assert!(a.m_mirror_t13_monotonic_g4_to_g7);
@@ -3241,12 +3331,15 @@ mod tests {
 
     #[test]
     fn test_pillar5_oriented_su5_and_bracketing() {
-        let a = run_oriented_su5_anomaly_and_bracketing_audit(true);
+        let a = run_oriented_su5_anomaly_and_bracketing_audit();
         assert!(a.passed, "pillar 5 failed: {:?}", a);
         assert_eq!(a.weyl_state_count, 16);
         assert!(a.six_anomalies_zero);
+        assert_eq!(a.dynkin_2t_5bar, 1);
+        assert_eq!(a.dynkin_2t_10, 3);
         assert_eq!(a.witten_su5_all_q_sign, 1);
         assert!(a.toron_d4_over_z4_defect_ratio_l2 < 1e-3);
+        assert!(a.z4_l4_raw_bpst_gap > 0.25 && a.z4_l4_raw_bpst_gap < 0.35);
     }
 
     #[test]

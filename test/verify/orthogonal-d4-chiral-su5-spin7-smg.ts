@@ -172,6 +172,7 @@ interface BpstLuscherLoopAuditRow {
   max_plaquette_defect_base: number
   phi_5bar_rad: number
   phi_10_rad: number
+  delta_phi_rad: number
   abs_delta_phi_rad: number
   relative_cancellation_ratio: number
 }
@@ -188,6 +189,8 @@ interface Wf4StoutAndBpstLuscherAudit {
   orth_raw_gap_over_oblique_raw_gap: number
   z4_raw_defect_over_orth_sm2_rho075_defect: number
   oblique_raw_defect_over_orth_sm2_rho075_defect: number
+  z4_l3_smear2_sign_flip_observed: boolean
+  orth_sm2_rho02_gap_over_z4_sm2_gap: number
   passed: boolean
 }
 
@@ -229,6 +232,9 @@ interface MdqCouplingScalingRow {
 interface ThreeVolumeMdqSmgScalingAudit {
   max_detailed_balance_err: number
   dimer_parity_arccosh3: number
+  degree_l2: number
+  degree_l4: number
+  degree_l6: number
   sweeps_l2_l4: number
   sweeps_l6: number
   coupling_rows: MdqCouplingScalingRow[]
@@ -545,6 +551,132 @@ function mdqDetailedBalanceErrTs(g: number, closeDimScale = 1.0): number {
   )
 }
 
+function gramCond4x4Ts(basis: number[][]): number {
+  const g: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
+  for (let i = 0; i < 4; i++) {
+    for (let j = 0; j < 4; j++) {
+      let s = 0
+      for (let k = 0; k < 4; k++) s += basis[k]![i]! * basis[k]![j]!
+      g[i]![j] = s
+    }
+  }
+  // Exact 4x4 symmetric Jacobi eigensolver
+  const a = g.map((r) => [...r])
+  for (let sweep = 0; sweep < 40; sweep++) {
+    for (let p = 0; p < 4; p++) {
+      for (let q = p + 1; q < 4; q++) {
+        const apq = a[p]![q]!
+        if (Math.abs(apq) < 1e-15) continue
+        const tau = (a[q]![q]! - a[p]![p]!) / (2 * apq)
+        const t = Math.sign(tau || 1) / (Math.abs(tau) + Math.sqrt(1 + tau * tau))
+        const c = 1 / Math.sqrt(1 + t * t)
+        const s = t * c
+        const app = a[p]![p]!
+        const aqq = a[q]![q]!
+        a[p]![p] = app - t * apq
+        a[q]![q] = aqq + t * apq
+        a[p]![q] = 0
+        a[q]![p] = 0
+        for (let r = 0; r < 4; r++) {
+          if (r === p || r === q) continue
+          const arp = a[r]![p]!
+          const arq = a[r]![q]!
+          a[r]![p] = c * arp - s * arq
+          a[p]![r] = a[r]![p]!
+          a[r]![q] = s * arp + c * arq
+          a[q]![r] = a[r]![q]!
+        }
+      }
+    }
+  }
+  const eigs = [a[0]![0]!, a[1]![1]!, a[2]![2]!, a[3]![3]!].sort((x, y) => x - y)
+  return eigs[3]! / eigs[0]!
+}
+
+interface Cpx {
+  re: number
+  im: number
+}
+const cAdd = (a: Cpx, b: Cpx): Cpx => ({ re: a.re + b.re, im: a.im + b.im })
+const cSub = (a: Cpx, b: Cpx): Cpx => ({ re: a.re - b.re, im: a.im - b.im })
+const cMul = (a: Cpx, b: Cpx): Cpx => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re })
+const cConj = (a: Cpx): Cpx => ({ re: a.re, im: -a.im })
+const cAbs = (a: Cpx): number => Math.hypot(a.re, a.im)
+const cPolar = (r: number, th: number): Cpx => ({ re: r * Math.cos(th), im: r * Math.sin(th) })
+
+function su5BlockStoutDetErrTs(projectTrace: boolean): number {
+  // Concrete SU(5) block link U = diag(u2, u3, u3, u3) with det(u2) * u3^3 = 1
+  const alpha = 0.27
+  const ph2 = cPolar(1, -3 * alpha)
+  const u3 = cPolar(1, 2 * alpha)
+  // Unit quaternion SU(2) base
+  const qNorm = Math.hypot(0.5, 0.4, -0.3, 0.7)
+  const [qa, qb, qc, qd] = [0.5 / qNorm, 0.4 / qNorm, -0.3 / qNorm, 0.7 / qNorm]
+  const u2: [Cpx, Cpx, Cpx, Cpx] = [
+    cMul(ph2, { re: qa, im: qd }),
+    cMul(ph2, { re: qc, im: qb }),
+    cMul(ph2, { re: -qc, im: qb }),
+    cMul(ph2, { re: qa, im: -qd }),
+  ]
+  const u2Adj: [Cpx, Cpx, Cpx, Cpx] = [cConj(u2[0]), cConj(u2[2]), cConj(u2[1]), cConj(u2[3])]
+  // Non-trivial staple C = diag(c2, c3, c3, c3)
+  const c2: [Cpx, Cpx, Cpx, Cpx] = [
+    { re: 0.91, im: 0.24 },
+    { re: -0.18, im: 0.35 },
+    { re: 0.22, im: 0.29 },
+    { re: 0.84, im: -0.31 },
+  ]
+  const c3: Cpx = { re: 0.78, im: 0.42 }
+  // Omega = C U^H
+  const om2: [Cpx, Cpx, Cpx, Cpx] = [
+    cAdd(cMul(c2[0], u2Adj[0]), cMul(c2[1], u2Adj[2])),
+    cAdd(cMul(c2[0], u2Adj[1]), cMul(c2[1], u2Adj[3])),
+    cAdd(cMul(c2[2], u2Adj[0]), cMul(c2[3], u2Adj[2])),
+    cAdd(cMul(c2[2], u2Adj[1]), cMul(c2[3], u2Adj[3])),
+  ]
+  const om3 = cMul(c3, cConj(u3))
+  const rho = 0.08
+  // Hermitian raw generator H = (i/2)(Omega^H - Omega) * rho
+  const om2Adj: [Cpx, Cpx, Cpx, Cpx] = [cConj(om2[0]), cConj(om2[2]), cConj(om2[1]), cConj(om2[3])]
+  const iHalf: Cpx = { re: 0, im: 0.5 * rho }
+  const h2: [Cpx, Cpx, Cpx, Cpx] = [
+    cMul(iHalf, cSub(om2Adj[0], om2[0])),
+    cMul(iHalf, cSub(om2Adj[1], om2[1])),
+    cMul(iHalf, cSub(om2Adj[2], om2[2])),
+    cMul(iHalf, cSub(om2Adj[3], om2[3])),
+  ]
+  const h3Re = rho * om3.im
+  const trRaw = h2[0].re + h2[3].re + 3 * h3Re
+  const shift = projectTrace ? trRaw / 5 : 0
+  const q00 = h2[0].re - shift
+  const q11 = h2[3].re - shift
+  const q01 = h2[1]
+  const q3 = h3Re - shift
+  // Exact 2x2 Hermitian exponential exp(i Q_2) = exp(i t) (cos(r) I + i (sin(r)/r) (Q_2 - t I))
+  const t = 0.5 * (q00 + q11)
+  const dz = 0.5 * (q00 - q11)
+  const r = Math.hypot(dz, q01.re, q01.im)
+  const cr = Math.cos(r)
+  const sr = r > 1e-14 ? Math.sin(r) / r : 1
+  const et = cPolar(1, t)
+  const e2: [Cpx, Cpx, Cpx, Cpx] = [
+    cMul(et, { re: cr, im: sr * dz }),
+    cMul(et, cMul({ re: 0, im: sr }, q01)),
+    cMul(et, cMul({ re: 0, im: sr }, cConj(q01))),
+    cMul(et, { re: cr, im: -sr * dz }),
+  ]
+  const u2New: [Cpx, Cpx, Cpx, Cpx] = [
+    cAdd(cMul(e2[0], u2[0]), cMul(e2[1], u2[2])),
+    cAdd(cMul(e2[0], u2[1]), cMul(e2[1], u2[3])),
+    cAdd(cMul(e2[2], u2[0]), cMul(e2[3], u2[2])),
+    cAdd(cMul(e2[2], u2[1]), cMul(e2[3], u2[3])),
+  ]
+  const u3New = cMul(cPolar(1, q3), u3)
+  const det2 = cSub(cMul(u2New[0], u2New[3]), cMul(u2New[1], u2New[2]))
+  const det5 = cMul(det2, cMul(u3New, cMul(u3New, u3New)))
+  return cAbs(cSub(det5, { re: 1, im: 0 }))
+}
+
 function assertRustReportInvariants(
   report: OrthogonalD4ChiralSu5Spin7SmgReport,
   expectedMode: 'smoke' | 'full',
@@ -576,16 +708,26 @@ function assertRustReportInvariants(
   )
 
   const p2 = p.wf4_stout_smearing_and_bpst_luscher
+  const toronRows = p2.index_checks.filter((r) => r.background === 'tHooft_Toron_U1')
+  const z4RawLoop = p2.luscher_loops.find((r) => r.lattice_label === 'Z^4_L3' && r.n_smear === 0)
+  const z4Sm2Loop = p2.luscher_loops.find((r) => r.lattice_label === 'Z^4_L3' && r.n_smear === 2)
   assert(
     p2.passed &&
       p2.exact_index_passed_count === p2.exact_index_total_count &&
       (expectedMode === 'smoke' ? p2.exact_index_total_count === 16 : p2.exact_index_total_count === 20) &&
+      toronRows.length === 4 &&
+      toronRows.every((r) => r.max_plaquette_defect > 0.1) &&
       p2.strong_smear_z4_l3_ind === 0 &&
       p2.strong_smear_d4_orth_l2_ind === 1 &&
       p2.strong_smear_d4_orth_l2_gap > 0.17 &&
       p2.orth_raw_gap_over_oblique_raw_gap > 15.5 &&
       p2.z4_raw_defect_over_orth_sm2_rho075_defect > 16.5 &&
       p2.oblique_raw_defect_over_orth_sm2_rho075_defect > 500.0 &&
+      p2.z4_l3_smear2_sign_flip_observed === true &&
+      p2.orth_sm2_rho02_gap_over_z4_sm2_gap > 3.5 &&
+      z4RawLoop !== undefined &&
+      z4Sm2Loop !== undefined &&
+      z4RawLoop.delta_phi_rad * z4Sm2Loop.delta_phi_rad < 0 &&
       p2.covariance_audits.every(
         (c) =>
           c.max_unitarity_err < 1e-13 &&
@@ -623,6 +765,9 @@ function assertRustReportInvariants(
     p4.passed &&
       p4.max_detailed_balance_err < 1e-14 &&
       Math.abs(p4.dimer_parity_arccosh3 - Math.acosh(3)) < 1e-14 &&
+      p4.degree_l2 === 12 &&
+      p4.degree_l4 === 24 &&
+      p4.degree_l6 === 24 &&
       p4.all_sign_exact_plus_one &&
       p4.max_density_conservation_err < 1e-14 &&
       p4.g7_l4_to_l6_exponent < -3.8 &&
@@ -630,7 +775,10 @@ function assertRustReportInvariants(
       p4.gc_lower_bracket === 3.5 &&
       p4.gc_upper_bracket === 4.5 &&
       p4.m_mirror_t13_monotonic_g4_to_g7 &&
-      p4.all_g_ge_5_exceed_sc_bound,
+      p4.all_g_ge_5_exceed_sc_bound &&
+      p4.coupling_rows
+        .filter((r) => r.coupling_g >= 5.0)
+        .every((r) => r.m_mirror_l6_t13 > r.analytic_sc_lower_bound),
     `${expectedMode}: Pillar 4 invariants failed`,
   )
 
@@ -817,14 +965,28 @@ async function main(): Promise<void> {
     assert(triCounts.every((c) => c === 8), 'Pillar 1 every D_4 root must lie in 8 triangles')
     assertClose(p1.prim_gram_condition_number, 7 + 4 * Math.sqrt(3), 1e-11, 'Pillar 1 kappa(G)')
 
-    // Pillar 2: Independent ratio recomputation from raw Rust loop rows
+    // Pillar 2: Independent ratio & sign-flip recomputation from raw Rust loop rows
     const p2 = p.wf4_stout_smearing_and_bpst_luscher
     const z4Raw = p2.luscher_loops.find((r) => r.lattice_label === 'Z^4_L3' && r.n_smear === 0)!
+    const z4Sm2 = p2.luscher_loops.find((r) => r.lattice_label === 'Z^4_L3' && r.n_smear === 2)!
     const oblRaw = p2.luscher_loops.find((r) => r.lattice_label === 'D4_Oblique_L3' && r.n_smear === 0)!
     const orthRaw = p2.luscher_loops.find((r) => r.lattice_label === 'D4_Orthogonal_L2' && r.n_smear === 0)!
+    const orthSm02 = p2.luscher_loops.find(
+      (r) => r.lattice_label === 'D4_Orthogonal_L2' && r.n_smear === 2 && Math.abs(r.rho - 0.02) < 1e-9,
+    )!
     const orthSm = p2.luscher_loops.find(
       (r) => r.lattice_label === 'D4_Orthogonal_L2' && r.n_smear === 2 && Math.abs(r.rho - 0.075) < 1e-9,
     )!
+    for (const row of p2.luscher_loops) {
+      assertClose(Math.abs(row.delta_phi_rad), row.abs_delta_phi_rad, EPS, `Pillar 2 |delta_phi| (${row.lattice_label})`)
+    }
+    assert(z4Raw.delta_phi_rad * z4Sm2.delta_phi_rad < 0, 'Pillar 2 Z^4_L3 n_smear=2 signed DeltaPhi sign flip')
+    assertClose(
+      orthSm02.min_abs_hw_along_loop / z4Sm2.min_abs_hw_along_loop,
+      p2.orth_sm2_rho02_gap_over_z4_sm2_gap,
+      EPS,
+      'Pillar 2 matched-weight n_smear=2 gap ratio',
+    )
     assertClose(
       orthRaw.min_abs_hw_along_loop / oblRaw.min_abs_hw_along_loop,
       p2.orth_raw_gap_over_oblique_raw_gap,
@@ -917,6 +1079,11 @@ async function main(): Promise<void> {
 
     for (const imp of REQUIRED_IMPORTS) {
       assert(src.includes(`import ${imp}`), `Missing required import: ${imp}`)
+    }
+
+    const docBlocks = [...src.matchAll(/\/-[!-][\s\S]*?-\//g)].map((m) => m[0] ?? '')
+    for (const block of docBlocks) {
+      assert(!block.includes(';'), `Prose semicolon forbidden in Lean docstring: ${block.slice(0, 80)}`)
     }
 
     const stripped = src.replace(/\/-[\s\S]*?-\//g, '').replace(/--.*$/gm, '')
@@ -1049,42 +1216,66 @@ async function main(): Promise<void> {
     {
       id: 'M02',
       name: 'oblique_primitive_gram_shear_fails_orthogonal_kappa_1',
-      description: 'Primitive D_4 Gram matrix kappa = 7 + 4 sqrt(3) = 13.928 fails orthogonal kappa = 1 criterion',
+      description: 'Live G = B^T B computation confirms kappa(2L I_4)=1, kappa(B_prim)=13.93, and shear-injected orthogonal basis fails kappa <= 1.01',
       run: () => {
-        const kappaObl = (2 + Math.sqrt(3)) / (2 - Math.sqrt(3))
-        assert(Math.abs(kappaObl - (7 + 4 * Math.sqrt(3))) < 1e-13, 'M02 exact oblique Gram kappa')
+        const bOrth: number[][] = [
+          [4, 0, 0, 0],
+          [0, 4, 0, 0],
+          [0, 0, 4, 0],
+          [0, 0, 0, 4],
+        ]
+        const bPrim: number[][] = [
+          [1, 1, 0, 0],
+          [1, -1, 1, 0],
+          [0, 0, 1, 1],
+          [0, 0, 0, 1],
+        ]
+        const kappaOrth = gramCond4x4Ts(bOrth)
+        const kappaPrim = gramCond4x4Ts(bPrim)
+        assertClose(kappaOrth, 1.0, 1e-13, 'M02 live orthogonal Gram kappa = 1')
+        assertClose(kappaPrim, 7 + 4 * Math.sqrt(3), 1e-11, 'M02 live primitive Gram kappa = 7 + 4 sqrt(3)')
+        const bSheared = bOrth.map((r) => [...r])
+        bSheared[0]![1] = 2.0
+        const kappaSheared = gramCond4x4Ts(bSheared)
         assertMutantRejected(
-          () => kappaObl <= 1.01,
-          'M02 oblique primitive D_4 Gram condition number (13.93) must fail orthogonal kappa=1 bound',
+          () => kappaSheared <= 1.01,
+          'M02a shear-injected orthogonal basis must fail kappa(G) <= 1.01 bound',
+        )
+        assertMutantRejected(
+          () => kappaPrim <= 1.01,
+          'M02b primitive D_4 basis (kappa=13.93) must fail kappa(G) <= 1.01 bound',
         )
       },
     },
     {
       id: 'M03',
       name: 'zero_momentum_and_perturbed_doubler_violate_doubler_gap_and_kinetic_zero',
-      description: 'p = 0 fails W_{D_4} >= 2 r_W and perturbed orbit-5 momentum breaks K_mu(p) = 0',
+      description: 'Perturbed orbit-5 momentum independently fails K_mu(p)=0 and p=0 independently fails W_{D_4} >= 2 r_W',
       run: () => {
         const rep5: [number, number, number, number] = [0, (2 * Math.PI) / 3, (2 * Math.PI) / 3, (2 * Math.PI) / 3]
         assert(d4KineticMaxTs(rep5) < 1e-14 && d4WilsonTs(1, rep5) >= 2.0, 'M03 orbit-5 doubler satisfies K=0, W>=2')
         const pert: [number, number, number, number] = [0.25, (2 * Math.PI) / 3, (2 * Math.PI) / 3, (2 * Math.PI) / 3]
         assertMutantRejected(
-          () => d4KineticMaxTs(pert) < 1e-9 && d4WilsonTs(1, [0, 0, 0, 0]) >= 2.0,
-          'M03 perturbed doubler and p=0 must fail kinetic-zero and W>=2 bounds',
+          () => d4KineticMaxTs(pert) < 1e-9,
+          'M03a perturbed orbit-5 momentum must fail K_mu(p) = 0 check',
+        )
+        assertMutantRejected(
+          () => d4WilsonTs(1, [0, 0, 0, 0]) >= 2.0,
+          'M03b p = 0 must fail W_{D_4} >= 2 r_W doubler lower bound',
         )
       },
     },
     {
       id: 'M04',
-      name: 'unprojected_stout_generator_breaks_su5_tracelessness',
-      description: 'Omitting -(Tr(raw)/5) I_5 from SU(5) stout generator yields nonzero trace breaking det(U\') = 1',
+      name: 'unprojected_stout_generator_breaks_su5_det_one',
+      description: 'Live SU(5) block stout exponentiation U\' = exp(i Q) U gives |det(U\'_proj) - 1| < 1e-13 while unprojected Q_raw fails |det(U\'_raw) - 1| < 1e-9',
       run: () => {
-        const rawDiag = [0.12, -0.04, 0.05, 0.05, 0.05]
-        const trRaw = rawDiag.reduce((a, b) => a + b, 0)
-        const proj = rawDiag.map((v) => v - trRaw / 5)
-        assert(Math.abs(proj.reduce((a, b) => a + b, 0)) < 1e-14, 'M04 projected Q is traceless')
+        const detErrProj = su5BlockStoutDetErrTs(true)
+        const detErrRaw = su5BlockStoutDetErrTs(false)
+        assert(detErrProj < 1e-13, `M04 trace-projected SU(5) stout det err must be < 1e-13, got ${detErrProj}`)
         assertMutantRejected(
-          () => Math.abs(trRaw) < 1e-12,
-          'M04 unprojected raw generator must fail SU(5) tracelessness',
+          () => detErrRaw < 1e-9,
+          'M04 unprojected raw stout generator must violate det(exp(i Q_raw) U) = 1',
         )
       },
     },
@@ -1199,13 +1390,36 @@ async function main(): Promise<void> {
     },
     {
       id: 'M11',
-      name: 'subthreshold_coupling_fails_strong_coupling_gap_bound',
-      description: 'Below g_sc = sqrt(24), analytic walk-counting m_LB = ln(g^2 / 24) turns negative',
+      name: 'strong_coupling_gap_and_finite_volume_smg_ssb_boundary_faults',
+      description: 'Mutating g=5.0 m_mirror_l6_t13 below ln(25/24) fails assertRustReportInvariants, and late-onset SSB chi_SSB(7)/7^4 violates C0/7^4 SMG bound',
       run: () => {
-        assert(Math.log((5.0 * 5.0) / 24) > 0, 'M11 g = 5.0 clears strong-coupling threshold')
+        const fullRep = reportBox.full
+        assert(fullRep !== null && reportBox.fullRaw.length > 0, 'M11 results.json required')
+        const mutated = JSON.parse(reportBox.fullRaw) as OrthogonalD4ChiralSu5Spin7SmgReport
+        const rowG5 = mutated.payload.three_volume_mdq_worm_smg_scaling.coupling_rows.find(
+          (r) => Math.abs(r.coupling_g - 5.0) < 1e-9,
+        )
+        assert(rowG5 !== undefined, 'M11 g=5.0 row must exist')
+        rowG5.m_mirror_l6_t13 = rowG5.analytic_sc_lower_bound - 0.02
+        assertMutantRejected(() => {
+          try {
+            assertRustReportInvariants(mutated, 'full')
+            return true
+          } catch {
+            return false
+          }
+        }, 'M11a mutated g=5.0 mirror gap below analytic strong-coupling lower bound must be rejected')
+
+        const c0 = 1.0
+        const m0 = 0.5
+        const chiSmg = (_l: number): number => c0
+        const chiSsb = (l: number): number => (l <= 6 ? c0 : m0 * m0 * l ** 4)
+        for (let l = 1; l <= 6; l++) {
+          assert(chiSmg(l) === chiSsb(l), `M11b L=${l} <= 6 agreement`)
+        }
         assertMutantRejected(
-          () => Math.log((4.5 * 4.5) / 24) > 0,
-          'M11 g = 4.5 < sqrt(24) must fail positive strong-coupling gap bound',
+          () => chiSsb(7) / 7 ** 4 <= c0 / 7 ** 4,
+          'M11b late-onset SSB witness at L=7 must violate C0/L^4 SMG bound',
         )
       },
     },

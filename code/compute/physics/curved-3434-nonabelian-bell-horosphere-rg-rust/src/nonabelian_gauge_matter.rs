@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Pillar 1: Exact Non-Abelian `SU(2)` Dynamical Gauge-Matter Vertex Algebra, Curved `{3,4,3,4}`
-//! Diamond-Hinge Unitarity & Local Gauss-Law Commutation (`G_v^a = 0`, `a = 1, 2, 3`), and Exact
+//! Exact Non-Abelian `SU(2)` Dynamical Gauge-Matter Vertex Algebra, Curved `{3,4,3,4}`
+//! Diamond-Hinge Unitarity and Local Gauss-Law Commutation (`G_v^a = 0`, `a = 1, 2, 3`), and Exact
 //! `SU(2)` Spin-Network Intertwiner Construction.
 
 use nalgebra::{Complex as NComplex, DMatrix};

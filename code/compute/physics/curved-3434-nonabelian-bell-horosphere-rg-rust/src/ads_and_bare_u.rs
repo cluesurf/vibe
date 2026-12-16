@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Pillar 5: Discrete `AdS_5` (`ℍ^4`) Breitenlohner-Freedman Stability (`-9/4`), Holographic
+//! Discrete `AdS_5` (`ℍ^4`) Breitenlohner-Freedman Stability (`-9/4`), Holographic
 //! Scaling Dimension Lock (`λ = 3 + 2√2`), and Live `coxeter-3434` Bare-`U` Unconfined Negative Control.
 
 use coxeter_3434::enumerate_shells;

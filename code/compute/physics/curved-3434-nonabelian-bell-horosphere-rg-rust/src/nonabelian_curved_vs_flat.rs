@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Pillar 3: Curved `{3,4,3,4}` Hyperbolic Fan vs Flat `D_4` Strip Non-Abelian `SU(2)` Casimir
+//! Curved `{3,4,3,4}` Hyperbolic Fan vs Flat `D_4` Strip Non-Abelian `SU(2)` Casimir
 //! String Tension, `883`-State `CurvedFan(3)` Spin-Network Spectrum, and Exact DAG Transfer Gap.
 
 use std::collections::{BTreeMap, VecDeque};

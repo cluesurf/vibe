@@ -51,9 +51,9 @@ struct CliArgs {
     /// Explicit mode ("smoke" or "full").
     #[arg(long)]
     mode: Option<String>,
-    /// Optional output path for JSON report.
-    #[arg(long)]
-    out: Option<String>,
+    /// Optional output path for JSON report (`--output` preferred, `--out` accepted as alias).
+    #[arg(long = "output", alias = "out")]
+    output: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -115,16 +115,16 @@ pub fn run_cli() {
     };
     let envelope = run_suite(smoke);
     let json = to_pretty_json_deterministic(&envelope).expect("envelope serializes");
-    if let Some(out_path) = args.out {
-        if let Some(parent) = Path::new(&out_path).parent() {
+    if let Some(output_path) = args.output {
+        if let Some(parent) = Path::new(&output_path).parent() {
             if !parent.as_os_str().is_empty() {
                 fs::create_dir_all(parent).expect("create parent directory");
             }
         }
-        fs::write(&out_path, &json).expect("write results.json");
+        fs::write(&output_path, &json).expect("write results.json");
         eprintln!(
             "wrote {} (mode={}, all_checks_passed={}, payload_sha256={})",
-            out_path,
+            output_path,
             envelope.payload.mode,
             envelope.payload.all_checks_passed,
             envelope.payload_sha256
@@ -139,9 +139,9 @@ mod tests {
     use super::*;
 
     #[test]
-    fn test_pillar1_nonabelian_su2_800k_hinge_gauss_closure() {
+    fn test_nonabelian_hinge_gauss() {
         let a = run_nonabelian_vertex_and_hinge_audit(false);
-        assert!(a.passed, "pillar 1 failed: {a:?}");
+        assert!(a.passed, "non-Abelian hinge Gauss audit failed: {a:?}");
         assert_eq!(a.bare_hinge_hilbert_dim, 800_000);
         assert!(a.hinge_qca_unitarity_err_singlet < 1e-13);
         assert!(a.hinge_qca_gauss_comm_err_singlet < 1e-13);
@@ -150,9 +150,9 @@ mod tests {
     }
 
     #[test]
-    fn test_pillar2_139_intertwiner_su2_bell_and_nonoverlapping_meson_baryon() {
+    fn test_su2_bell_string_breaking() {
         let b = run_nonabelian_many_body_bell_audit(false);
-        assert!(b.passed, "pillar 2 failed");
+        assert!(b.passed, "SU(2) Bell string-breaking audit failed");
         assert_eq!(b.bare_color_bulk_dim, 3_200_000);
         assert_eq!(b.su2_gauss_invariant_bulk_dim, 139);
         assert_eq!(b.bell_plus_bulk_sector_dim, 556);
@@ -167,10 +167,11 @@ mod tests {
     }
 
     #[test]
-    fn test_pillar3_curved_fan3_883_sector_and_gap_advantage() {
+    fn test_curved_fan_vs_flat_strip() {
         let st = run_nonabelian_curved_vs_flat_audit(false);
-        assert!(st.passed, "pillar 3 failed");
+        assert!(st.passed, "curved-fan vs flat-strip audit failed");
         assert_eq!(st.curved_fan3_su2_sector_dim, 883);
+        assert_eq!(st.flat_strip3_su2_sector_dim, 169);
         assert_eq!(st.curved_fan4_u1_sector_dim, 153);
         assert_eq!(st.flat_strip4_u1_sector_dim, 55);
         assert!(st.l1_exact_dense_cross_check_err < 1e-13);
@@ -180,21 +181,36 @@ mod tests {
     }
 
     #[test]
-    fn test_pillar4_smooth_oh_full_bz_phi4_anisotropy_33682x() {
+    fn test_horosphere_phi4_rg() {
         let h = run_interacting_horosphere_audit(false);
-        assert!(h.passed, "pillar 4 failed");
+        assert!(h.passed, "interacting horosphere phi^4 RG audit failed");
         assert!(h.full_bz_volume_check_err < 1e-13);
         assert!(h.full_bz_aniso_d1_refinement_rel_err < 0.01);
         assert!(h.full_bz_aniso_d2_refinement_rel_err < 0.01);
-        assert!(h.full_bz_rows[0].full_bz_isotropy_gain_d3_18_over_z3 > 25.0);
-        assert!(h.full_bz_rows[1].full_bz_isotropy_gain_d3_18_over_z3 > 900.0);
-        assert!(h.full_bz_rows[2].full_bz_isotropy_gain_d3_18_over_z3 > 30_000.0);
+        assert!(
+            h.full_bz_rows[0]
+                .full_bz_isotropy_gain_d3_18_over_z3
+                .expect("D=0 full-BZ isotropy gain")
+                > 25.0
+        );
+        assert!(
+            h.full_bz_rows[1]
+                .full_bz_isotropy_gain_d3_18_over_z3
+                .expect("D=1 full-BZ isotropy gain")
+                > 900.0
+        );
+        assert!(
+            h.full_bz_rows[2]
+                .full_bz_isotropy_gain_d3_18_over_z3
+                .expect("D=2 full-BZ isotropy gain")
+                > 30_000.0
+        );
     }
 
     #[test]
-    fn test_pillar5_ads5_bf_bound_and_bare_u_unconfined_negative_control() {
+    fn test_ads5_bf_and_bare_u_control() {
         let a = run_ads_bf_and_bare_u_control_audit(false);
-        assert!(a.passed, "pillar 5 failed");
+        assert!(a.passed, "AdS_5 BF and bare-U negative control audit failed");
         assert_eq!(a.coxeter_3434_shells_r0_to_r2, vec![1, 24, 456]);
         assert_eq!(a.coxeter_3434_ball_r2, 481);
         assert!((a.bf_bound_exact - (-2.25)).abs() < 1e-15);

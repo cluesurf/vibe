@@ -34,16 +34,18 @@ Scope: Six constructive closure theorems unifying `Work.Curved3434ManyBodyQCAAnd
 and `Work.Curved3434NonAbelianBellAndInteractingHorosphereRG` with Vibe's `{3,4,3,4}` architecture
 (`Key 1`, `Key 6`, `Key 8`, `VR-04`):
 (1) `SO(5)` `SU(2)` curved diamond-hinge Gauss closure (`800,000` bare, `3,200,000 -> 139` exact
-    intertwiner sector, `[U_curved, G_v^a] = 0`);
+    intertwiner sector, `[U_curved, G_v^a] = 0`) anchored on `Vibe.CoxeterTransport`'s all-word
+    `O^+(4,1)` Lorentzian closure.
 (2) Curved many-body `U(1)` (`32,768`) and `SU(2)` (`139`-intertwiner) Bell survival vs bare-`U`
-    `18^{-L}` collapse and non-overlapping meson/baryon string breaking;
-(3) Exact `2 x 2` DAG transfer-matrix curved-fan vs flat-strip transverse gap and `SU(2)` Casimir
-    `3 : 2` confinement advantage;
+    `18^{-L}` collapse and non-overlapping meson/baryon string breaking.
+(3) Exact `2 x 2` DAG transfer-matrix curved-fan vs flat-strip transverse gap, constructive Catalan
+    intertwiner sector sums (`FlatStrip(3) = 169` vs `CurvedFan(3) = 883`), and `SU(2)` Casimir
+    `3 : 2` confinement advantage.
 (4) Nested `D_3` horosphere `O(a_D^2)`/`O(a_D^4)` norm-resolvent and interacting 1-loop `phi^4`
-    tadpole/bubble RG convergence;
-(5) `{3,4,3,4}` `lambda = 3 + 2 sqrt(2)` horosphere scaling locked to discrete `AdS_5` BF bound
-    (`-9/4`) and scaling dimension law;
-(6) Honest Tier C scope boundary separating finite-cluster / 1-loop theorems from continuum
+    tadpole/bubble RG convergence.
+(5) `{3,4,3,4}` `lambda = 3 + 2 sqrt(2)` horosphere scaling and `[6, 12, 6]` cusp split locked to
+    the discrete `AdS_5` BF bound (`-9/4`) and scaling dimension law.
+(6) Honest Tier C scope boundary separating finite-cluster and 1-loop theorems from continuum
     `S -> infinity` curved gauge theory and `Key 8` posited Born rule (`AxiomE`).
 
 Does not prove: Continuum `S -> infinity` non-perturbative curved `{3,4,3,4}` Yang-Mills theory,
@@ -71,21 +73,22 @@ open Vibe.Curved3434GaugeBellAndHorosphereBridge
 
 /-- **Headline Theorem 1 (`thm_cnbh_curved_3434_nonabelian_su2_intertwiner_gauss_closure`):**
     Upgrades `Vibe.Curved3434GaugeBellAndHorosphereBridge` to true non-Abelian `SO(5)` `SU(2)`
-    dynamical gauge-matter QCA on curved `{3,4,3,4}` simplicial hinges:
+    dynamical gauge-matter QCA on curved `{3,4,3,4}` simplicial hinges.
     (1) Exact `4`-state `SU(2)` matter doublet CAR, Lie algebra, color-singlet vacuum/baryon
-        annihilation (`|0⟩, |↑↓⟩`), and `[N_F, Q^a] = 0`;
+        annihilation (`|0⟩, |↑↓⟩`), and `[N_F, Q^a] = 0`.
     (2) Exact Hermiticity of the `80 × 80` gauge-covariant hopping operator `H_hop` and exact
         commutation with all `6` edge Gauss generators (`G_u^a, G_v^a`), plus `125 × 125`
         canonical `i`-phased `SU(2)` triangle plaquette commutation with all `9` vertex Gauss
-        generators and `[E_e^2, L/R] = 0`;
+        generators and `[E_e^2, L/R] = 0`.
     (3) General finite curved-patch unitary QCA all-time Heisenberg Gauss invariance
         `(U_curvedᴴ)^t G_v^a U_curved^t = G_v^a` (from `Vibe.Curved3434GaugeBellAndHorosphereBridge`)
         paired with universal Abelian simplicial 2-complex Gauss closure (`Cluster A`: `1,024`
-        full states, `8` singlet, `14` charge-pair, `8` `K_4` Eulerian singlets);
-    (4) Exact curved 2-triangle diamond-hinge `SU(2)` intertwiner compression: `800,000` bare
-        gauge-matter states (`4^4 · 5^5`), `3,200,000` bare color bulk (`2^2 · 4^4 · 5^5`),
-        `139` exact `G_v^a = 0, N_F = 4` intertwiner states (`4 × 139 = 556` Bell+bulk,
-        `> 23,021×` compression), anchored on `{3,4,3,4}`'s `96` triangular faces per 24-cell. -/
+        full states, `8` singlet, `14` charge-pair, `8` `K_4` Eulerian singlets).
+    (4) Exact curved 2-triangle diamond-hinge `SU(2)` intertwiner compression (`800,000` bare
+        gauge-matter states, `3,200,000` bare color bulk, `139` exact `G_v^a = 0, N_F = 4`
+        intertwiner states, `4 × 139 = 556` Bell+bulk, `> 23,021×` compression), anchored on
+        `{3,4,3,4}`'s `96` triangular faces per 24-cell and `Vibe.CoxeterTransport`'s all-word
+        `O^+(4,1)` Lorentzian preservation and antipodal reversal (`thm_coxeter_word_lorentz_and_inverse`). -/
 theorem thm_cnbh_curved_3434_nonabelian_su2_intertwiner_gauss_closure :
     -- (1) Exact 4-state SU(2) matter doublet algebra & color-singlet vacuum/baryon states
     ((∀ i j : Fin 2, matterPsi i * matterPsiDag j + matterPsiDag j * matterPsi i =
@@ -118,20 +121,28 @@ theorem thm_cnbh_curved_3434_nonabelian_su2_intertwiner_gauss_closure :
       clusterASectorCount 1 0 0 (-1) = 14 ∧
       clusterASectorCount 1 1 (-1) (-1) = 24 ∧
       su2K4EulerianSingletCount = 8)) ∧
-    -- (4) Exact curved diamond-hinge 800,000 / 3,200,000 -> 139 SU(2) intertwiner sector & 96 faces
+    -- (4) Exact curved diamond-hinge 800,000 / 3,200,000 -> 139 SU(2) intertwiner sector, 96 faces,
+    --     and Vibe.CoxeterTransport all-word O^+(4,1) Lorentzian & antipodal inverse closure
     (4 ^ 4 * 5 ^ 5 = 800000 ∧
      2 ^ 2 * 4 ^ 4 * 5 ^ 5 = 3200000 ∧
      diamondHingeSu2PhysDim = 139 ∧
      4 * diamondHingeSu2PhysDim = 556 ∧
      23021 * diamondHingeSu2PhysDim < 3200000 ∧
-     cell24Faces = 96) := by
+     cell24Faces = 96 ∧
+     (∀ w : List (Fin 24),
+        Vibe.mat5Mul (Vibe.mat5Transpose (Vibe.evalTransportWord w))
+          (Vibe.mat5Mul Vibe.twiceGram (Vibe.evalTransportWord w)) = Vibe.twiceGram ∧
+        Vibe.mat5Mul (Vibe.evalTransportWord w) (Vibe.evalTransportWord (Vibe.revAntipodal w)) =
+          Vibe.mat5Id ∧
+        Vibe.mat5Mul (Vibe.evalTransportWord (Vibe.revAntipodal w)) (Vibe.evalTransportWord w) =
+          Vibe.mat5Id)) := by
   have hAlg := thm_nabh_su2_matter_link_algebra_and_gauss_commutation
   have hHinge := thm_nabh_su2_hinge_intertwiner_counting_and_string_breaking
   have hSimp := thm_cmhc_curved_simplicial_gauss_law_and_sector_counting
   have hBridge := thm_c34_curved_3434_dynamical_quantum_link_qca_and_gauss_law
   refine ⟨hAlg.1, ⟨hAlg.2.1.1, fun a => ?_⟩, ⟨hBridge.2.2.1.1, hSimp.2⟩,
     ⟨hHinge.1.1, hHinge.1.2.1, hHinge.1.2.2.1, hHinge.1.2.2.2.1, hHinge.1.2.2.2.2,
-      hBridge.2.2.2.1⟩⟩
+      hBridge.2.2.2.1, Vibe.thm_coxeter_word_lorentz_and_inverse⟩⟩
   exact ⟨(hAlg.2.1.2 a).1, (hAlg.2.1.2 a).2.1,
     (hAlg.2.2.1 a).1, (hAlg.2.2.1 a).2.1, (hAlg.2.2.1 a).2.2.1,
     (hAlg.2.2.1 a).2.2.2.1, (hAlg.2.2.1 a).2.2.2.2⟩
@@ -163,17 +174,17 @@ private theorem hinge_nonoverlapping_meson_baryon_exact (exc : Fin 4 → Fin 3) 
 
 /-- **Headline Theorem 2 (`thm_cnbh_curved_many_body_bell_survival_and_dynamical_string_breaking`):**
     Bridges curved `{3,4,3,4}` many-body Bell survival and dynamical meson/baryon string breaking
-    against unconfined bare-`U` exponential dispersal (`VR-04`):
+    against unconfined bare-`U` exponential dispersal (`VR-04`).
     (1) **Unconfined bare-`U` exponential collapse:** Unconditional `{3,4,3,4}` cusp and ball shells
         satisfy `18^D ≤ cuspShell D` and `18^L ≤ steinbergShell L`, forcing single-target bare
         survival `η_bare(L) = 1 / steinbergShell L ≤ 18^{-L} < 2/3` and `sGargMermin (η_bare(L)) < 2`
-        for every depth `L ≥ 1`;
-    (2) **Exact Horodecki & Garg-Mermin Bell thresholds:** `2 < S_H ↔ 1 < M_1 + M_2`, Tsirelson
+        for every depth `L ≥ 1`.
+    (2) **Exact Horodecki and Garg-Mermin Bell thresholds:** `2 < S_H ↔ 1 < M_1 + M_2`, Tsirelson
         ceiling `S_H ≤ 2 √2` saturated at `(1, 1)`, and exact critical efficiency
-        `η_c = 2 / (1 + √2)` (`S_GM(1, 1, η_c) = 2`);
+        `η_c = 2 / (1 + √2)` (`S_GM(1, 1, η_c) = 2`).
     (3) **Confined vs dynamically broken-string dichotomy:** Confined low-decoherence window
         (`0 ≤ p_x, p_z ≤ 1/20`) preserves `S_H > 2.5` and `S_GM(0.90) > 2`, while screened
-        dynamical pair creation (`1/4 ≤ p_x, p_z ≤ 3/4`) collapses `S_H ≤ 2`;
+        dynamical pair creation (`1/4 ≤ p_x, p_z ≤ 3/4`) collapses `S_H ≤ 2`.
     (4) **Exact `U(1)` (`32,768`-state) and `SU(2)` (`139`-intertwiner) string-breaking crossovers
         and non-overlapping meson + baryon partition:** `2 m = (g^2 / 2) L` (`m_c = 3` at `g^2 = 4, L = 3`)
         for `U(1)`, `2 m = (3/4) g^2 L` (`m_c = 3` at `g^2 = 4, L = 2`) for `SU(2)`, and exact
@@ -225,6 +236,100 @@ theorem thm_cnbh_curved_many_body_bell_survival_and_dynamical_string_breaking :
 
 /-! ## Section 3: Curved `CurvedFan(3)` DAG Transfer Gap & Non-Abelian `SU(2)` Confinement Advantage -/
 
+/-- Exact `SU(2)` fundamental-doublet singlet intertwiner dimension `C_{k/2}` for `k` incident
+    `j = 1/2` legs (`0 => 1, 2 => 1, 4 => 2, 6 => 5, 8 => 14`, `0` for odd valence). -/
+def su2CatalanIntertwiner : ℕ → ℕ
+  | 0 => 1
+  | 2 => 1
+  | 4 => 2
+  | 6 => 5
+  | 8 => 14
+  | _ => 0
+
+/-- Indicator `1` for an active `j = 1/2` link and `0` for an inactive link. -/
+def linkBit (b : Bool) : ℕ :=
+  if b then 1 else 0
+
+/-- Binary-tree sum over a single fundamental-cycle Boolean toggle. -/
+def sumBool (f : Bool → ℕ) : ℕ :=
+  f false + f true
+
+/-- Exact `SU(2)` Catalan vertex-intertwiner product for one `FlatStrip(3)` fundamental-cycle
+    parity subgraph `(t0, ..., t5)` (`8` vertices, `13` edges, external doublets at `0` and `3`). -/
+def flatStrip3SubgraphWeight (t0 t1 t2 t3 t4 t5 : Bool) : ℕ :=
+  let e0 := !t1
+  let e1 := !t3
+  let e2 := !t5
+  let e3 := t0
+  let e4 := xor t1 t2
+  let e5 := xor t3 t4
+  let e6 := t5
+  let e7 := t0
+  let e8 := t2
+  let e9 := t4
+  let e10 := xor t0 t1
+  let e11 := xor t2 t3
+  let e12 := xor t4 t5
+  su2CatalanIntertwiner (1 + linkBit e0 + linkBit e3 + linkBit e10) *
+  su2CatalanIntertwiner (linkBit e0 + linkBit e1 + linkBit e4 + linkBit e11) *
+  su2CatalanIntertwiner (linkBit e1 + linkBit e2 + linkBit e5 + linkBit e12) *
+  su2CatalanIntertwiner (1 + linkBit e2 + linkBit e6) *
+  su2CatalanIntertwiner (linkBit e3 + linkBit e7) *
+  su2CatalanIntertwiner (linkBit e4 + linkBit e7 + linkBit e8 + linkBit e10) *
+  su2CatalanIntertwiner (linkBit e5 + linkBit e8 + linkBit e9 + linkBit e11) *
+  su2CatalanIntertwiner (linkBit e6 + linkBit e9 + linkBit e12)
+
+/-- Exact `SU(2)` Catalan vertex-intertwiner product for one `CurvedFan(3)` fundamental-cycle
+    parity subgraph `(t0, ..., t7)` (`10` vertices, `17` edges, external doublets at `0` and `3`). -/
+def curvedFan3SubgraphWeight (t0 t1 t2 t3 t4 t5 t6 t7 : Bool) : ℕ :=
+  let e0 := !t1
+  let e1 := !t3
+  let e2 := !t5
+  let e3 := t0
+  let e4 := t6
+  let e5 := t2
+  let e6 := t7
+  let e7 := t4
+  let e8 := t0
+  let e9 := xor t0 t1
+  let e10 := xor t1 t6
+  let e11 := xor t2 t6
+  let e12 := xor t2 t3
+  let e13 := xor t3 t7
+  let e14 := xor t4 t7
+  let e15 := xor t4 t5
+  let e16 := t5
+  su2CatalanIntertwiner (1 + linkBit e0 + linkBit e8 + linkBit e9) *
+  su2CatalanIntertwiner (linkBit e0 + linkBit e1 + linkBit e10 + linkBit e11 + linkBit e12) *
+  su2CatalanIntertwiner (linkBit e1 + linkBit e2 + linkBit e13 + linkBit e14 + linkBit e15) *
+  su2CatalanIntertwiner (1 + linkBit e2 + linkBit e16) *
+  su2CatalanIntertwiner (linkBit e3 + linkBit e8) *
+  su2CatalanIntertwiner (linkBit e3 + linkBit e4 + linkBit e9 + linkBit e10) *
+  su2CatalanIntertwiner (linkBit e4 + linkBit e5 + linkBit e11) *
+  su2CatalanIntertwiner (linkBit e5 + linkBit e6 + linkBit e12 + linkBit e13) *
+  su2CatalanIntertwiner (linkBit e6 + linkBit e7 + linkBit e14) *
+  su2CatalanIntertwiner (linkBit e7 + linkBit e15 + linkBit e16)
+
+/-- Constructive `SU(2)` spin-network sector dimension of `FlatStrip(3)` obtained by summing the
+    Catalan vertex-intertwiner product over all `2^6 = 64` fundamental-cycle parity subgraphs (`= 169`). -/
+def flatStrip3Su2SectorDim : ℕ :=
+  sumBool fun t0 => sumBool fun t1 => sumBool fun t2 =>
+    sumBool fun t3 => sumBool fun t4 => sumBool fun t5 =>
+      flatStrip3SubgraphWeight t0 t1 t2 t3 t4 t5
+
+/-- Constructive `SU(2)` spin-network sector dimension of `CurvedFan(3)` obtained by summing the
+    Catalan vertex-intertwiner product over all `2^8 = 256` fundamental-cycle parity subgraphs (`= 883`). -/
+def curvedFan3Su2SectorDim : ℕ :=
+  sumBool fun t0 => sumBool fun t1 => sumBool fun t2 => sumBool fun t3 =>
+    sumBool fun t4 => sumBool fun t5 => sumBool fun t6 => sumBool fun t7 =>
+      curvedFan3SubgraphWeight t0 t1 t2 t3 t4 t5 t6 t7
+
+private theorem flatStrip3Su2SectorDim_eq : flatStrip3Su2SectorDim = 169 := by
+  decide
+
+private theorem curvedFan3Su2SectorDim_eq : curvedFan3Su2SectorDim = 883 := by
+  decide
+
 /-- Exact two-channel transverse gap ratio comparison at `L = 3` (`Δ_flat = 2 σ`, `Δ_curv = 4 σ`):
     for `g^2 = 2, K = 1/2` (`σ_{SU(2)} = 3/2`, so `Δ_flat = 3`, `Δ_curv = 6`), proves
     `twoChannelGap 6 (1/2) / twoChannelGap 3 (1/2) > 168 / 100` (`+68%` curved-fan gap advantage!). -/
@@ -245,20 +350,20 @@ private theorem curved_fan3_su2_two_channel_gap_gt_68pct :
 /-- **Headline Theorem 3 (`thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage`):**
     Bridges exact `2 × 2` DAG transfer-matrix growth, hyperbolic outer-arc stretching, and
     non-Abelian `SU(2)` Casimir `3 : 2` string-tension amplification on `CurvedFan(L)` vs
-    `FlatStrip(L)`:
+    `FlatStrip(L)`.
     (1) Exact `2 × 2` DAG transfer-matrix Cayley-Hamilton identities
         (`M_flat^2 - 3 M_flat + I = 0`, `M_curv^2 - 4 M_curv + I = 0`) generating `FlatStrip`
         `(3, 8, 21, 55)` vs `CurvedFan` `(3, 11, 41, 153)` (`flatStripSectorDim L < curvedFanSectorDim L`
-        for all `L ≥ 2`), with exact outer-arc stretching `L + 2 < 2 L + 1` for `L ≥ 2`;
+        for all `L ≥ 2`), with exact outer-arc stretching `L + 2 < 2 L + 1` for `L ≥ 2`.
     (2) Exact `SU(2)` vs `U(1)` fundamental Casimir `3 : 2` ratio (`(3/4) g^2 = (3/2)((1/2) g^2)`),
         strict curvature amplification of both the non-Abelian two-channel transverse gap
-        `Δ_⊥^{SU(2)}` and dressed ground energy for ALL `g^2 > 0, K > 0, L ≥ 2`;
+        `Δ_⊥^{SU(2)}` and dressed ground energy for ALL `g^2 > 0, K > 0, L ≥ 2`.
     (3) Quantitative `L = 3` (`CurvedFan(3)`, `g^2 = 2, K = 1/2`) transverse gap advantage exceeding
-        `+68%` (`twoChannelGap 6 (1/2) > 1.68 * twoChannelGap 3 (1/2)`);
+        `+68%` (`twoChannelGap 6 (1/2) > 1.68 * twoChannelGap 3 (1/2)`).
     (4) Exact `SU(2)` parity-subgraph cycle-space counts (`4, 16, 64` vs `4, 32, 256`, exact
-        `2^{L-1}` hyperbolic excess for all `L ≥ 1`) with `CurvedFan(3)`'s `256` parity subgraphs
-        expanding via Catalan vertex intertwiners (`1, 1, 2, 5`) into its `883`-state `SU(2)`
-        spin-network sector (`256 < 883`). -/
+        `2^{L-1}` hyperbolic excess for all `L ≥ 1`) together with constructive Catalan
+        vertex-intertwiner sums proving `flatStrip3Su2SectorDim = 169` and
+        `curvedFan3Su2SectorDim = 883` (`169 < 883` and `256 < 883`). -/
 theorem thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage :
     -- (1) Exact 2x2 DAG transfer matrices, sector recurrences, & hyperbolic outer-arc stretching
     ((flatTransferMat ^ 2 - (3 : ℤ) • flatTransferMat + 1 = 0 ∧
@@ -280,10 +385,14 @@ theorem thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage :
           twoChannelGroundEnergy (σ * (L : ℝ)) Δcurv K)) ∧
     -- (3) Quantitative L = 3 curved-fan transverse gap > +68% over flat strip
     ((168 / 100 : ℝ) * twoChannelGap 3 (1 / 2) < twoChannelGap 6 (1 / 2)) ∧
-    -- (4) Exact SU(2) parity-subgraph cycle counts (64 vs 256) & exponential 2^{L-1} excess
+    -- (4) Exact SU(2) parity-subgraph cycle counts (64 vs 256) & constructive Catalan sector sums
+    --     FlatStrip(3) = 169 < CurvedFan(3) = 883
     (flatSu2ParitySubgraphs 3 = 64 ∧
      curvedSu2ParitySubgraphs 3 = 256 ∧
-     curvedSu2ParitySubgraphs 3 < 883 ∧
+     flatStrip3Su2SectorDim = 169 ∧
+     curvedFan3Su2SectorDim = 883 ∧
+     flatStrip3Su2SectorDim < curvedFan3Su2SectorDim ∧
+     curvedSu2ParitySubgraphs 3 < curvedFan3Su2SectorDim ∧
      (∀ L : ℕ, 1 ≤ L → curvedSu2ParitySubgraphs L = 2 ^ (L - 1) * flatSu2ParitySubgraphs L) ∧
      (∀ L : ℕ, 2 ≤ L → flatSu2ParitySubgraphs L < curvedSu2ParitySubgraphs L)) := by
   have hU1 := thm_cmhc_curved_vs_flat_string_tension_and_transverse_gap
@@ -293,26 +402,28 @@ theorem thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage :
     ⟨hSu2.1, hSu2.2.1⟩,
     curved_fan3_su2_two_channel_gap_gt_68pct,
     ⟨hSu2.2.2.2.2.1, hSu2.2.2.2.2.2.2.2.1,
-      by rw [hSu2.2.2.2.2.2.2.2.1]; omega,
+      flatStrip3Su2SectorDim_eq, curvedFan3Su2SectorDim_eq,
+      by rw [flatStrip3Su2SectorDim_eq, curvedFan3Su2SectorDim_eq]; omega,
+      by rw [hSu2.2.2.2.2.2.2.2.1, curvedFan3Su2SectorDim_eq]; omega,
       hSu2.2.2.2.2.2.2.2.2.1, hSu2.2.2.2.2.2.2.2.2.2⟩⟩
 
 /-! ## Section 4: Nested `D_3` Horosphere `O(a_D^4)` Norm-Resolvent & Interacting 1-Loop `φ⁴` RG -/
 
 /-- **Headline Theorem 4 (`thm_cnbh_nested_d3_horosphere_o4_norm_resolvent_and_phi4_loop_rg`):**
     Connects `Key 1` (3D husk) and `Key 6` (`{3,4,3,4}` horospheres) to exact quadratic and
-    interacting 1-loop `φ⁴` continuum convergence on nested `D_3` horospheres:
+    interacting 1-loop `φ⁴` continuum convergence on nested `D_3` horospheres.
     (1) Key 1 horosphere flatness (`R^{(3)}(κ = 0) = 0`, `q_J(κ = 0) = 0`) paired with exact
         18-neighbor `D_3` `(8, 1)` quartic `O(3)` isotropy (`96` along both `(1,0,0)` and
-        `(1,1,1)/√3`) vs `ℤ³`'s `3 : 1` anisotropy (`2` vs `2/3`);
+        `(1,1,1)/√3`) vs `ℤ³`'s `3 : 1` anisotropy (`2` vs `2/3`).
     (2) Exact `O(a_D^2)` (`D_3`-18) and `O(a_D^4)` (Symanzik-improved `D_3`-18) norm-resolvent
-        continuum bounds on every momentum ball `|k| ≤ Λ`;
+        continuum bounds on every momentum ball `|k| ≤ Λ`.
     (3) Exact 3D continuum interacting `φ⁴` Pauli-Villars tadpole `(M - m)/(4π)` cutoff-ball bound
-        and 4-point bubble `B_cont(p; m) = arctan(p/(2m)) / (4π p)` positivity, `1/(8π m)` ceiling,
-        and strict monotonicity;
+        and 4-point bubble `B_cont(p, m) = arctan(p/(2m)) / (4π p)` positivity, `1/(8π m)` ceiling,
+        and strict monotonicity.
     (4) Exact pointwise 1-loop Pauli-Villars tadpole (`tad_fac = 1/m^4 + 1/M^4`) and 4-point bubble
         `O(a_D^2)` and `O(a_D^4)` convergence bounds on nested horospheres, plus `d = 3`
         super-renormalizable coupling flow `g_eff(D + 1) / g_eff(D) = 3 - 2√2 < 1/5` and 1-loop
-        screening `g_0 - (3/2) g_0^2 B_cont(p; m) < g_0` (paired with live smooth `O_h` full-BZ
+        screening `g_0 - (3/2) g_0^2 B_cont(p, m) < g_0` (paired with live smooth `O_h` full-BZ
         quadrature verifying `33,682×` converged `D = 2` anisotropy suppression over `ℤ³`). -/
 theorem thm_cnbh_nested_d3_horosphere_o4_norm_resolvent_and_phi4_loop_rg :
     -- (1) Key 1 flat CMC horosphere + D_3-18 O(3) quartic isotropy vs Z^3 3:1 anisotropy
@@ -386,28 +497,36 @@ private theorem log_horoLambda_pos : 0 < Real.log horoLambda := by
   exact Real.log_pos (by linarith)
 
 /-- **Headline Theorem 5 (`thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock`):**
-    Locks `Vibe.CuspGrowth`'s exact `{3,4,3,4}` cusp/horosphere geometry (`6` octahedral layer
-    facets, `18` downward facets, `cuspShell D ≥ 18^D`, exact radial inflation `λ = 3 + 2√2` with
-    `λ² - 6 λ + 1 = 0` and logarithmic shell step `δ_{3434} = ln(3 + 2√2) > 0`) directly onto the
-    discrete `AdS_5` (`ℍ⁴` spatial slice) Breitenlohner-Freedman bound (`-9/4`) and scaling
-    dimension law:
-    (1) Exact `{3,4,3,4}` parabolic cusp stabilizer (`6` layer facets, `cuspShell D ≥ 18^D`) and
-        horosphere radial inflation (`λ = 3 + 2√2 ∈ (5, 6)`, `a_D ≤ a_0 · 5^{-D}`,
-        `0 < ln(3 + 2√2)`);
+    Locks `Vibe.CuspGrowth`'s and `Vibe.CoxeterTransport`'s exact `{3,4,3,4}` cusp/horosphere
+    geometry (`6` octahedral layer facets, `[6, 12, 6]` dock-0 cusp neighbor split, `cuspShell D ≥ 18^D`,
+    exact radial inflation `λ = 3 + 2√2` with `λ² - 6 λ + 1 = 0` and logarithmic shell step
+    `δ_{3434} = ln(3 + 2√2) > 0`) directly onto the discrete `AdS_5` (`ℍ⁴` spatial slice)
+    Breitenlohner-Freedman bound (`-9/4`) and scaling dimension law.
+    (1) Exact `{3,4,3,4}` parabolic cusp stabilizer (`6` layer facets, `cuspShell D ≥ 18^D`),
+        `Vibe.CoxeterTransport` dock-0 cusp neighbor split (`6` at `-2`, `12` at `-6`, `6` at `-10`),
+        and horosphere radial inflation (`λ = 3 + 2√2 ∈ (5, 6)`, `a_D ≤ a_0 · 5^{-D}`,
+        `0 < ln(3 + 2√2)`).
     (2) Exact discrete radial Sturm-Liouville bottom `(e^{3δ/4} - e^{-3δ/4})^2 / κ_δ^2 = 9 / 4`
         holding identically at the canonical `{3,4,3,4}` step `δ_{3434} = ln(3 + 2√2)` and every
-        refined `δ > 0`;
+        refined `δ > 0`.
     (3) Exact discrete `AdS_5` BF stability (`0 ≤ discreteRadialEnergy δ L ψ + m^2 ∑ ψ_j^2` for
         every `m^2 L^2 ≥ -9/4`, instantiated both at `δ = ln(3 + 2√2)` and all `δ > 0`) paired
-        with exact BF tachyonic obstruction (`m^2 L^2 < -9/4 → ∀ Δ, Δ(Δ - 3) ≠ m^2 L^2`);
+        with exact BF tachyonic obstruction (`m^2 L^2 < -9/4 → ∀ Δ, Δ(Δ - 3) ≠ m^2 L^2`).
     (4) Exact holographic scaling dimension law `Δ_±(Δ_± - 3) = m^2 L^2`, `Δ_+ + Δ_- = 3`,
         `Δ_+(-9/4) = 3/2`, `Δ_+(0) = 3`, `Δ_+(4) = 4`, and exact zero-step-error discrete massless
         modes `discreteRadialDispersion 3 (Real.log horoLambda) = 1` and
         `discreteRadialDispersion 0 (Real.log horoLambda) = 1`. -/
 theorem thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock :
-    -- (1) Vibe.CuspGrowth parabolic stabilizer + exact lambda = 3 + 2 sqrt(2) horosphere scaling
+    -- (1) Vibe.CuspGrowth parabolic stabilizer, Vibe.CoxeterTransport dock-0 cusp split, & lambda = 3 + 2 sqrt(2)
     (((List.finRange 24).filter Vibe.isLayerFacet).length = 6 ∧
      (∀ D : ℕ, 18 ^ D ≤ Vibe.cuspShell D) ∧
+     (let lvls := (List.finRange 24).map (fun a =>
+        Vibe.dot5 (fun i => Vibe.ZSqrt2.add (Vibe.baseCenter i) (Vibe.ZSqrt2.scale 2 (Vibe.facetNormal a i)))
+          (Vibe.twiceGramVecFast Vibe.cuspVertex))
+      (lvls.filter (fun v => v == Vibe.ZSqrt2.ofInt (-2))).length = 6 ∧
+      (lvls.filter (fun v => v == Vibe.ZSqrt2.ofInt (-6))).length = 12 ∧
+      (lvls.filter (fun v => v == Vibe.ZSqrt2.ofInt (-10))).length = 6 ∧
+      (6 * 15 + 12 * 5 + 6 * 3) * 15 = 7 * (24 * 15)) ∧
      horoLambda ^ 2 - 6 * horoLambda + 1 = 0 ∧
      5 < horoLambda ∧ horoLambda < 6 ∧
      0 < Real.log horoLambda ∧
@@ -442,6 +561,7 @@ theorem thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock :
   have hObs := thm_cmhc_scope_boundaries_and_finite_cluster_obstructions.2.2
   have hLogPos := log_horoLambda_pos
   refine ⟨⟨by rw [hLayer]; rfl, Vibe.thm_unconditional_cusp_shell_exp,
+      Vibe.thm_cusp_dock0_split_and_ratio,
       hCont.1, hCont.2.1, hCont.2.2.1, hLogPos, hCont.2.2.2⟩,
     ⟨hAds.2.1 (Real.log horoLambda) hLogPos, hAds.2.1⟩,
     ⟨fun L mSq ψ hL hBF => hAds.2.2.1 (Real.log horoLambda) L mSq ψ hLogPos hL hBF,
@@ -452,13 +572,13 @@ theorem thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock :
 
 /-- **Headline Theorem 6 (`thm_cnbh_key6_key8_continuum_and_born_scope_boundary`):**
     Candid Tier C scope boundary separating our proved curved finite-cluster `SU(2)` QCA and
-    interacting 1-loop `φ⁴` horosphere RG theorems from open continuum and foundational boundaries:
+    interacting 1-loop `φ⁴` horosphere RG theorems from open continuum and foundational boundaries.
     (1) **Quantitative finite-cluster exponential walls:** 4D Abelian `16^4` (`10^19660 < 2^65536`)
-        and 4D non-Abelian `4^4` `SU(2)` (`10^2300 < 4^256 · 5^3072`) exceed exact diagonalization;
-    (2) **Non-Abelian string-breaking length ceiling & 3D full-BZ UV-tail obstruction:**
+        and 4D non-Abelian `4^4` `SU(2)` (`10^2300 < 4^256 · 5^3072`) exceed exact diagonalization.
+    (2) **Non-Abelian string-breaking length ceiling and 3D full-BZ UV-tail obstruction:**
         `L_c^{SU(2)} = 8 m / (3 g^2) = (2/3) L_c^{U(1)} < L_c^{U(1)}` (`L > L_c ↔ 2m < (3/4) g^2 L`),
-        and `0 < contTadpolePV m M - contTadpoleBall m M Λ` for every finite cutoff `Λ > 0`;
-    (3) **`Key 6` radius-2 separation & `Key 8` (`Born rule` / `AxiomE`) Tier C separation:**
+        and `0 < contTadpolePV m M - contTadpoleBall m M Λ` for every finite cutoff `Λ > 0`.
+    (3) **`Key 6` radius-2 separation and `Key 8` (`Born rule` / `AxiomE`) Tier C separation:**
         Flat `D_4` (`|B_2| = 169`) separates from curved `{3,4,3,4}` (`|B_2| = 481`) at radius 2,
         and structurally identical reversible curved-husk models (`curvedModelExperiential` vs
         `curvedModelPureHusk`) share identical bijective evolution (`order 4`) while carrying

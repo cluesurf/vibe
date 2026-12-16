@@ -1,8 +1,8 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Pillar 4: Nested `D_3` Horosphere `O(a_D^2)` / `O(a_D^4)` Norm-Resolvent Convergence and
-//! Interacting 1-Loop `φ⁴` Self-Energy (Pauli-Villars Tadpole) & 4-Point Bubble Convergence
+//! Nested `D_3` Horosphere `O(a_D^2)` / `O(a_D^4)` Norm-Resolvent Convergence and
+//! Interacting 1-Loop `φ⁴` Self-Energy (Pauli-Villars Tadpole) and 4-Point Bubble Convergence
 //! with Smooth `O_h` Inscribed-Sphere + Flat-Face-Pyramid Full-BZ Quadrature.
 
 use std::f64::consts::PI;
@@ -404,7 +404,7 @@ pub struct BallDepthRow {
     pub bubble_lean_bound_d3_18_imp: f64,
     pub bubble_aniso_z3: f64,
     pub bubble_aniso_d3_18: f64,
-    pub isotropy_gain_d3_18_over_z3: f64,
+    pub isotropy_gain_d3_18_over_z3: Option<f64>,
 }
 
 #[derive(Debug, Clone, Serialize)]
@@ -423,7 +423,7 @@ pub struct FullBzDepthRow {
     pub bubble_sub_err_d3_18: f64,
     pub bubble_full_bz_aniso_z3: f64,
     pub bubble_full_bz_aniso_d3_18: f64,
-    pub full_bz_isotropy_gain_d3_18_over_z3: f64,
+    pub full_bz_isotropy_gain_d3_18_over_z3: Option<f64>,
     pub one_loop_g_ren_d3_18: f64,
 }
 
@@ -615,9 +615,9 @@ pub fn run_interacting_horosphere_audit(smoke: bool) -> InteractingHorosphereAud
         let aniso_z3 = (b_z3_100 - b_z3_111).abs();
         let aniso_18 = (b_18_100 - b_18_111).abs();
         let gain = if aniso_18 > 1e-15 {
-            aniso_z3 / aniso_18
+            Some(aniso_z3 / aniso_18)
         } else {
-            f64::INFINITY
+            None
         };
 
         ball_rows.push(BallDepthRow {
@@ -712,9 +712,9 @@ pub fn run_interacting_horosphere_audit(smoke: bool) -> InteractingHorosphereAud
         let aniso_z3 = (b_z3_100 - b_z3_111).abs();
         let aniso_18 = (b_18_100 - b_18_111).abs();
         let gain = if aniso_18 > 1e-15 {
-            aniso_z3 / aniso_18
+            Some(aniso_z3 / aniso_18)
         } else {
-            f64::INFINITY
+            None
         };
 
         let one_loop_g_ren_d3_18 = g0 - 1.5 * g0 * g0 * b_18_100;
@@ -753,9 +753,15 @@ pub fn run_interacting_horosphere_audit(smoke: bool) -> InteractingHorosphereAud
         && all_res_imp_ok
         && all_d3_18_ok
         && all_d3_18_imp_ok
-        && full_bz_rows[0].full_bz_isotropy_gain_d3_18_over_z3 > 25.0
-        && full_bz_rows[1].full_bz_isotropy_gain_d3_18_over_z3 > 900.0
-        && full_bz_rows[2].full_bz_isotropy_gain_d3_18_over_z3 > 30_000.0;
+        && full_bz_rows[0]
+            .full_bz_isotropy_gain_d3_18_over_z3
+            .is_some_and(|g| g > 25.0)
+        && full_bz_rows[1]
+            .full_bz_isotropy_gain_d3_18_over_z3
+            .is_some_and(|g| g > 900.0)
+        && full_bz_rows[2]
+            .full_bz_isotropy_gain_d3_18_over_z3
+            .is_some_and(|g| g > 30_000.0);
 
     InteractingHorosphereAudit {
         lambda_3434: lam,
