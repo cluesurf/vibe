@@ -60,6 +60,7 @@ namespace WarpedThickSliceLorentzClosure
 
 open scoped BigOperators
 open Work.Base.D4
+open Work.Base.RealAnalysis
 open Work.WarpedHorosphereAndOSLorentzRestoration
 open Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz
 
@@ -229,7 +230,7 @@ private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
   have hA0Pos : 0 < A0 := Real.sqrt_pos.mpr (by norm_num)
   have hA0Lt5 : 2 < A0 ∧ A0 < 5 / 2 := by
     constructor
-    · rw [lt_sqrt (by norm_num)]; norm_num
+    · rw [Real.lt_sqrt (by norm_num)]; norm_num
     · rw [Real.sqrt_lt' (by norm_num)]; norm_num
   have hComb : 0 ≤ 2 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2 + 2 * c1 * c2 * c3 :=
     bz_cosine_lower_identity c1 c2 c3 h10 h11 h20 h21 h30 h31
@@ -238,12 +239,12 @@ private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
     rw [h1, hA0Sq]
     have hC123 : 0 ≤ c1 * c2 * c3 := by positivity
     have hA0Gt2 : (2 : ℝ) < A0 := hA0Lt5.1
-    have hStep : (16 : ℝ) * (c1 * c2 * c3) ≤ 8 * A0 * cVal := by
+    have hStep : (32 : ℝ) * (c1 * c2 * c3) ≤ 8 * A0 * cVal := by
       dsimp [cVal]
-      nlinarith
-    have hmSq : (1 / 100 : ℝ) ≤ m0 ^ 2 := by nlinarith
+      nlinarith only [hC123, hA0Gt2]
+    have hmSq : (1 / 100 : ℝ) ≤ m0 ^ 2 := by nlinarith only [hm]
     dsimp [wPerp]
-    linarith
+    linarith only [hComb, hStep, hmSq]
   have h4A0mC : 0 ≤ 4 * A0 - cVal := by linarith [hA0Lt5.1]
   have hSqrtGe : 4 * A0 - cVal ≤ Real.sqrt (cVal ^ 2 + 8 * (m0 ^ 2 + 10 + wPerp)) :=
     Real.le_sqrt_of_sq_le hKey
@@ -288,8 +289,12 @@ private theorem kfg_heavy_ghost_mass_floor (m0 c1 c2 c3 : ℝ)
         rw [mul_pow, hA0Sq, hB0Sq]
       have hPosAB : 0 ≤ A0 * Real.sqrt (1001 / 200) :=
         mul_nonneg (le_of_lt hA0Pos) (Real.sqrt_nonneg _)
-      nlinarith
-    nlinarith [hA0Sq, hB0Sq]
+      have hCmp : (1097 / 200 : ℝ) ^ 2 < (1201 / 200 : ℝ) * (1001 / 200) := by norm_num
+      nlinarith only [hSqAB, hPosAB, hCmp]
+    have hExpSq : (A0 + Real.sqrt (1001 / 200)) ^ 2 =
+        A0 ^ 2 + 2 * (A0 * Real.sqrt (1001 / 200)) + Real.sqrt (1001 / 200) ^ 2 := by ring
+    rw [hExpSq, hA0Sq, hB0Sq]
+    linarith only [hAB]
   have hInvSqGt : (21985 / 1000 : ℝ) < (zM ^ 2)⁻¹ := by
     rw [hInvEq]
     have hPosL : 0 ≤ A0 + Real.sqrt (1001 / 200) := by positivity
