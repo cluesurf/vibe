@@ -1,12 +1,12 @@
 {
   "toolchain": "leanprover/lean4:v4.35.0",
-  "theoremCount": 1944,
+  "theoremCount": 1968,
   "allowedAxioms": [
     "Classical.choice",
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 14220,
+  "definitionCount": 14435,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -2436,6 +2436,17 @@
     "Vibe.Curved3434GaugeBellAndHorosphereBridge.isD4Sphere1Vec": "ada57b7f96f5c76b0002740fc0209a54",
     "Vibe.Curved3434GaugeBellAndHorosphereBridge.isD4Sphere2Vec": "013fdb0381b7d09a7cee454fca4c48ff",
     "Vibe.Curved3434GaugeBellAndHorosphereBridge.mat5Trace": "e43c2dc91fb7f9131d6b00a36b19fb84",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.curvedFan3Su2SectorDim": "b317de3824c107fb626c1e0ee4b43eea",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.curvedFan3SubgraphWeight": "4c433a334bdcc8940b18f81e67cf9f73",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.flatStrip3Su2SectorDim": "f152d875723dad4a16faf2712e63e0c1",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.flatStrip3SubgraphWeight": "496148aa449deb8ec393932442731a9d",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeBaryonSiteCount": "6f1ac009ce8c5b77b8c85f79868d8232",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeDoubletSiteCount": "2a21d32a6289d9c6114da47c15af18dd",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeTotalMatterExc": "bcb55a855d0d9682504549fe196b49b1",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.linkBit": "7bc3e09b670660393b9f5de0996e96dc",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.su2CatalanIntertwiner": "f48b6d0d3c9992916d8fcb5928cf15a4",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.su2CatalanIntertwiner.match_1": "d8499884a6aad3776809adc49a0ac0ce",
+    "Vibe.Curved3434NonAbelianBellAndHorosphereRG.sumBool": "4cdf4603614965a4918401b1e96c28fb",
     "Vibe.CurvedBackgroundD4BalabanRG.cbdbBalabanStep1": "55c0a39248f00d1f464f4888d7d04272",
     "Vibe.CurvedBackgroundD4BalabanRG.cbdbBalabanStep2": "100cf2dcdda9d49032cfcda4b3556f93",
     "Vibe.CurvedBackgroundD4BalabanRG.cbdbBlockSaddleQuad": "047c6e8f850475169deb088d79d71e59",
@@ -2901,6 +2912,8 @@
     "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.wedgeCoeffInt": "7bf5bd4789d32f211bfd6d16477fd6a8",
     "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.wedgeInversions": "5b28602ac7f33d5f16ffd9ce275872b2",
     "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking.wedgeMul": "f2f9aa2dcc725445270c650c17184eec",
+    "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas": "4361441031dc7d047d793e636300ab0d",
+    "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas.match_1": "243de1d892ac7dec88b62b1b2cf31b81",
     "Vibe.D4EdgeBosonizationAndUnifiedRing.bosonicEdgeOp": "24b98141aeb5d4504ef3974d33378b11",
     "Vibe.D4EdgeBosonizationAndUnifiedRing.cellBoundaryEdgeDeg": "1ac06c04e9163d0442c02716bfb8040d",
     "Vibe.D4EdgeBosonizationAndUnifiedRing.cellEdges24": "ed22f5906f58628dea48beaf6e6b75be",
@@ -13374,6 +13387,9 @@
     "Vibe.WarpedColumn.M": "dae3b365e5827043f4cafd2aaebcc834",
     "Vibe.WarpedColumn.mEff": "67c8e80fc19fee627d47cd819e92716b",
     "Vibe.WarpedColumn.scaledRayleigh": "0f843a53bb37d82b6014a9decdeeec34",
+    "Vibe.WarpedThickSliceLorentzClosure.vibeDockRootVec": "963c9b912c74ec93ad553ffeb38b1968",
+    "Vibe.WarpedThickSliceLorentzClosure.vibeSlotToWorkRoot": "7595bdaa5530c35e2d73316eb77b6ed7",
+    "Vibe.WarpedThickSliceLorentzClosure.workRootToVibeSlot": "91df2b017624b4fb83a1df3ab36d7b44",
     "Vibe.WarpHierarchyModuliAndEFTClosure.whmeBarbieriGiudice": "d579560a5e93931e5a055a436d6fc6a3",
     "Vibe.WarpHierarchyModuliAndEFTClosure.whmeChi2ST": "6637e8f9423463e2047809139b2e552b",
     "Vibe.WarpHierarchyModuliAndEFTClosure.whmeCoeffT1L": "c74043daa50c64a5e24e09a2a020c922",
@@ -13774,6 +13790,64 @@
     "Work.Coxeter3434SpectralAnalysis.steinbergStrata.match_1": "bdc0bfa4d03d494c3e285118d0682ab3",
     "Work.Coxeter3434SpectralAnalysis.uLongAxis": "2e6e331ced0d4b238e617bf453f8a0a2",
     "Work.Coxeter3434SpectralAnalysis.uShortAxis": "58f30d284b4446c7330f8f24f620e5fe",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterABitGauss": "26824f7cd2fb3f076eb2bb2364291e7a",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterABitGauss.match_1": "c898243c509b84513a56b372fb9c5e24",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterASectorCount": "0d8b13ce6d62bb2328f210cecc70c75a",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedFanSectorDim": "bb142e5b268cf24349ab33e2a9d6454e",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedFanSectorDim._f": "d161c132d01619f12ad0e2f591518d34",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedOuterLength": "33670fea0329dac4f2013bd5d8d52e9b",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedTransferMat": "74b0ef409664648e1d44264ea5c967cd",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaMinus": "2858362949327f9744dafb253a6767ce",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus": "247481b9fe240544dea8e3daabff8767",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialDispersion": "fd828838fafee6570e02298da0c55a7a",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialEnergy": "1f4fc1e7814d7f335242ef5bba4b3846",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatOuterLength": "16e1ee1ff95aa767bc76120a6ceb3466",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatStripSectorDim": "f1021baa1761161f8629f401fba5d572",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatStripSectorDim._f": "4084a78acd3c062fe76f9ac725f86112",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatStripSectorDim.match_1": "ecfd4c873646ace518acbd1274b39ab0",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatTransferMat": "612dff9432aad3f010535fc16b71b4c3",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.gargMerminCHSH": "d6fdee991b6cb918fce26d3170ca4bdb",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH": "e5b53853353e6066d9635ce8d0954505",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda": "4d3ee9c74dfa1836bfa96f39095749d1",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing": "029dee6e0bdaa12a21e7dc618c1a4211",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_18": "8d3a9c143d222d944ea998736d851377",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp": "b1384cd8a4995ed723f9ff5e9ca7d4a2",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3": "69d2412b3de75d8aaa5277115f272351",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.radialKappa": "0c613fcb936b52aa8310e2f753222551",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.stringEnergyDiff": "143c5446c797f3019413340943a23578",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.su2K4EulerianSingletCount": "d43a3d66e6a646ee18f5c261422b5e05",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGap": "494932170183168a556e1de8091b6b59",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGroundEnergy": "62190779f501f24e04aec8085f2a6bd1",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitAxis3": "06572ab113dbeacd8ebd98dfcb91ba00",
+    "Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitDiag3": "3ec84ea92b064f901244a274c4e95adb",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D": "7549c5dc60cab4c36bf64e192e004b9c",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpoleBall": "cff760062ea8b927399e1748b6e6a898",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpolePV": "16b38a7809cfe949967fe6d13620c2e6",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.curvedSu2ParitySubgraphs": "2329edf4b3ed75953a91feb34287a72a",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.diamondHingeSu2PhysDim": "34fff1b9db40953a638490aa7488f9e3",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.flatSu2ParitySubgraphs": "d5d1b9324be3bbb8e030c69b2afa15cd",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.horoCouplingEff": "784d68c4ea124334e5272343de3bd929",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.kron3": "820c28829703035703438425d3e41408",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterNum": "9ab488661d30cb5a1f65e5886745d5e3",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi": "4aa0ada8be155f3f0cbcd77d6c9751c0",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsiDag": "2c281cbb2bda208db7704aab53f546f2",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsiGI": "7d2a3a2c7e247384b7972650b259d59d",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsiGI.match_1": "e0ad2ee7b77c52e37292e05766f653ec",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ": "48f6beb5f4da6f99c2f770185f21067e",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ2GI": "0b88bee119e929dd6c8e236256fa422a",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ2GI.match_1": "11c2e09491bf62dcfe87e805b4f78c19",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeGaussU": "c8872a48e499f16ada905f318996ca77",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeGaussV": "7456a1115cad47908016bd5dcb8892e9",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeHop": "f3776dde2816809189fee345929c951e",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2IntertwinerDim": "92b4f057ec0388dba70618a95642fa1c",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2IntertwinerDim.match_1": "c397eb12451e2ab8af9395407d3d9db9",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringCeiling": "a47f155445acaae41e6474ca275a2ed1",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringEnergyDiff": "9627b4d7da7356ac7978386b5c0c9ab5",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss0": "7180ff6dc6be173fb93920b60b185708",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss1": "d74981603581eb1c1a85078d2fb31219",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss2": "fb7fd7ee60ddc5322d80df8510569663",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriPlaq": "22f3a6e51a778cecf13c4681939bcbcd",
+    "Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.u1StringCeiling": "4ea098e362292d8e7b072696770cc32b",
     "Work.CurvedD4InducedGravityAndModularSign.a0Supertrace": "60376499b10f898ebfb8f7befb7b9bf3",
     "Work.CurvedD4InducedGravityAndModularSign.bR2R": "85be81bd120500e1adcd1bdf411b9346",
     "Work.CurvedD4InducedGravityAndModularSign.C1Attractive": "4c098e9ecd32eae1a4d5366223e1135a",
@@ -13833,6 +13907,7 @@
     "Work.D4CurvedHodgeAndHorosphereGravity.sunsetS2": "5ffdb03c1dcba7a2441216d330865fc9",
     "Work.D4CurvedHodgeAndHorosphereGravity.tadpoleI1": "8b4f95fb32a2be5d9a4328220cf46224",
     "Work.D4CurvedHodgeAndHorosphereGravity.umbilicalSectionalCurv": "68b5c09c4a2b47db50df3292f1217f0a",
+    "Work.D4CurvedHodgeAndHorosphereGravity.z3NearestNeighbor": "c780dcf9c1f87609540f16b4219698c8",
     "Work.D4DynamicalQCAGaugeConfinement.chDirectEberhard": "56216d1b6c9bd0a539da4a85730983f6",
     "Work.D4DynamicalQCAGaugeConfinement.d4PlaqLayer": "1a0ce26e8ce99802e97ccb839f337aeb",
     "Work.D4DynamicalQCAGaugeConfinement.d4PlaqLayer.match_1": "634fc3161bc4519c2016256347aea9f1",
@@ -13845,6 +13920,9 @@
     "Work.D4DynamicalQCAGaugeConfinement.d4TriRoot": "4aad5d01b8997e00303ffce129d75075",
     "Work.D4DynamicalQCAGaugeConfinement.d4TriRoot.match_1": "054bc5792100e7a8503b7f53b80454d1",
     "Work.D4DynamicalQCAGaugeConfinement.d4TriRoot.match_3": "f552a93290c2d5f767650c640c692008",
+    "Work.D4DynamicalQCAGaugeConfinement.eps3": "79a4dd9bbfd22d63a881b7532bab0894",
+    "Work.D4DynamicalQCAGaugeConfinement.eps3GI": "9f6f3c361d789fe6c6bc4c804480e243",
+    "Work.D4DynamicalQCAGaugeConfinement.eps3GI.match_1": "960b74c4b4934ce7ab36ce5da6b2b7dc",
     "Work.D4DynamicalQCAGaugeConfinement.floquetGapSu2": "c5e1d23678cc1a3423cba888d4948251",
     "Work.D4DynamicalQCAGaugeConfinement.frobNormSq": "1dd9d4321af3579b443693ba8910586c",
     "Work.D4DynamicalQCAGaugeConfinement.g0Min": "2cdaf517e167d7d007510165c34cd00d",
@@ -13923,6 +14001,95 @@
     "Work.D4LorentzProtectionAndObstructions.vertexScl": "47304b4679b88f1645509144f7a3c6b3",
     "Work.D4LorentzProtectionAndObstructions.vertexVec": "fb6b79423455054cd6008b37738cabe9",
     "Work.D4LorentzProtectionAndObstructions.verticalDiamondZeroForm": "47ea2df7eff11f64e18fd33765672ad9",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.besselTrunc": "7d6943c3e0560af2d17ac9b3fd6f8011",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4": "72a22943dc7d274662920360884696b1",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialZ4": "36ce44dc572da0adcc8e56b60fc8e028",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.bimodalBinderCumulant": "c35e2645ed556208820fde42594dfaa3",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount": "3f324b439c7a7b3fdff36c42edaf4ed2",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount": "15ff3303ce8fdd413c24d228d662fedc",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.coxeterModOrder": "e6de1d1fa461e0a4ae1bfa508cec3a9b",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL": "8b628140235940d8e4492438d23b8ad7",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspStabModOrder": "1cf438c6981bd520c1f734c2461b6067",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.firstOrderCvD4": "96a90f9520d83b6710f4946b3aa37822",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR0": "ecccf1b438d62447d9e996c08d4183aa",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR1": "a21acbf6b340200278c7d71edb15e3cd",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR2": "e09151479a746284c9a2ec15a81e430b",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR3": "89e8e8e2591a9e68d84c71ddfa496a9b",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR4": "a6aca2da74f67d2b655ad7ad64ba55f6",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL": "00891fddf6f9490109ca528b46655044",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.horosphereRadionPotential": "c532c795545f7ffd7e92792165a4eab8",
+    "Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.rhoAxialD4": "fbcaf7e3b263b331e9e34763e9ebaa3c",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.cayleyQuartet": "ca373fc89acab48321645a057fd95f72",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.cayleyQuartet.match_1": "3bcff90c1a82de2e644ac62faf1b94ad",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign": "0f74c501d6b2b52bbc618a8c52010d12",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingWord": "97119b1221ef7a1a3c0194fb1b1b6f09",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingWord.match_1": "5960a6e3a6703ce1530c84287d40a5ac",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper10": "9bbfe734cecc2337f9919968bcf95816",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper5bar": "559a5cb136e239c273f2dde6013b3315",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.mdqWeight": "35ec7e0e2450b15ed3d861b466505cf9",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.octLInt": "e973cd2f7b986800fc0f41883adb2d8b",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.octLInt.match_1": "ede75b5c42f155a2e8bd9734c4e9ccf5",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.octLR": "53815953ba45316db0492b9365a48c94",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp": "7ea13f27a1258365feb6d462c6ad0e5c",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub10": "3df4f8fffa9489ba44154f9e4fdfb3ad",
+    "Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub5bar": "9d2f205129408ce97f0940ed31b12b68",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.b4Act": "2253874e802dcd1d534cb84d102519e0",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm": "7e0f1b3867dbd8b2fa6655b13a2d4429",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp": "e73b3fc6c960e4efcede51bfe76320a6",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4": "d48d9be8a5e3026ab850f1252019ba15",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4.match_1": "5c861d80ade9e09a5b2e0aaf883f09c1",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inOrthSublattice": "26e1f4ee69b0f32eebdd893b2b8d2de5",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inScaledD4": "0e00eb872482de0c1103d224e16b596b",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.isD4TriPair": "51cc506e4c22038210032444648393f9",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.loopProd": "572216f804a389b73407007b531f2f3a",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.loopProd._f": "275e3f92a23297a30b4805acb888fe36",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.loopProd.match_1": "7ceeedaf70177f151ff63b6e311614ec",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primBasisMat": "18a0fe56915d725721cfe802f5ed133e",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR": "e95bf362a1efb17d12bbb409f16a8a58",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.realDiagC": "260872bc7a656768faf23f23f57d1493",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.scalarSign": "d3018c8cc05437d77852751a87cdebf2",
+    "Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator": "bbbdc8c336246ac50db01c71478b0a28",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi": "0ee634b7f60ab575958614140d93f99e",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisViZ": "2262d40118dba4ef8df3d14668afb510",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisViZ.match_1": "10baf2662df4d32f4c078574f8424720",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVj": "aaf3da411dff51935f22dc796f057898",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVjZ": "0aebf9528183f40e2bc329f2046ae517",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVjZ.match_1": "9fdea981dd57160ad0458e9407919d1f",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVk": "3bd23e8cd512a0c8e64d96055ffa799d",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVkZ": "ba4c76ed940dbd5efc544f49798e1b8b",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVkZ.match_1": "496791153e2194aafe17695545b14737",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteBFBound": "15b2aa8d62a13171984e2384b9b29f16",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2Action": "aa90dd3897a31e2143d794dfc7bec1ee",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2MassSq": "977b1fb1e1fdac12360c9a91e22f84ff",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4": "50e0d7145d7cb934bc4b7d9e3df121e1",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwEdgeMassA": "0ee54ac0563ca5c1e6844582999fce22",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwPoleMinus": "801f405903d7007c4e171a201150a969",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwPolePlus": "11869a01abfcd45dc3afdadf7e22a1e6",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwSchurMinusAtZero": "88853ac1d535ddfccbd2bf29904a1a21",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwThickHankelH22": "195351ada187cb200b4bfb2ffe738b51",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgDispPoly": "92d6eb8dcd249152b1b5897feadb9cf3",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootMinus": "2c052dcbc466e8dedc9e27cdb6ecef07",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootPlus": "93c9bdfbc3eedaf3373f8782e743ef94",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgShortAs": "0c1482386632e5e8c05ad2b59f16dfa1",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgShortBs": "409c80fc5b11afe5af49b7ea0fa73cb2",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgShortPole": "2d3250dc73429c29a5aa85392ee1ec86",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4": "02bf71d2a7021efaec231cf92ca909fb",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.hurwitzMatI": "3efa68d645b357211d399c90f49ef976",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.hurwitzMatJ": "7af007e2557843464bc9759ca0600c7f",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.hurwitzMatK": "23020890cc284eb9994b24f3611ac5de",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.lpsHeckeT5": "28c3e8c9d831810e4694f2f4589a8b6b",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4": "15a5897800519dec2cc61af9d9674f5d",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXMinus": "54e9de36474fc469a6d17657178577e2",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXPlus": "ac51f6f496489cb2c64afc59d3b903c7",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.quatLeftMat": "3f00a8e9af9b696cb7f9393e00fa2299",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.quatLeftMat.match_1": "44b00155885dfe0f194c746ab1b4e7f0",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shiftT2a": "e482a84b41e1fdc032548beec51fe8bd",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shortRoot2x": "d69c9e6ee1a86c14b64823f0429afcb5",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shortRoot2x.match_1": "697ddf5890d352afb926cf8fbeed1250",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.theta0Site": "46faec045c75ff34b12122a7356e54a1",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.theta1Site": "0768de218c6129699347fd8b12f3dc0e",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceEnergy": "875dc8752ccc404c1f7cf2f4cd92f94d",
+    "Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceIdx": "dd68c5658b47533b1138803164f10c38",
     "Work.D4UnitaryClocksAndLorentzRG.a4CayleyUnitary": "ac2e2af2857a652a390ae84c8ca79de5",
     "Work.D4UnitaryClocksAndLorentzRG.a4ProjAbelian": "e853940d143c6c7fb10c73d2f271220e",
     "Work.D4UnitaryClocksAndLorentzRG.a4ProjStress": "43a71897fbd4cdf66aa6dc28c88157c5",
@@ -13963,6 +14130,31 @@
     "Work.D4UnitaryClocksAndLorentzRG.t2PSpin2pInt": "565f29862b346f05684b5f9ade28a524",
     "Work.D4UnitaryClocksAndLorentzRG.t2QuarticAnisoObs": "1d9e82ef022e59d88611e789ee0b95cb",
     "Work.D4UnitaryClocksAndLorentzRG.t2StressObs": "d0f1b15a237030f87b5a4efb89939c57",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselPartial": "3e15028b29b3096c2be9178c996e9747",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselTerm": "5a353fd8818a02b13973791446213554",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing": "c92b004daa952fd1be17da2f6b7d9bc4",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.cgMulAdj": "74333637e8c0815959bcd5dfa818e2b8",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.cgMulAdj.match_1": "084e14370eb69f777535d1093ee5186e",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.cgMulFund": "f047edbbea86a0a2cb16cfb56515cf39",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.cgUnit": "4c0130e6f21dbd9f4f90ee93a795146a",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.cgUnit.match_1": "b12675eae9c55c315285383f21179654",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambda": "b157e1b0eca6acd9a010b409e5d49b60",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv": "19fefad455c436e18996890ff3470bac",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.evenBallVol": "b7102e0e2fb0cb7ee38964bd7da0ffb5",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4": "a341f888b6b6f7646022f50c90988da3",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4": "49e84cb37727af075defde21119c93da",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.maskPopcount": "9aacb32df22ad0faaf07751dcd005d69",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc": "87da3c1567f795f80b5b5edd09254397",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedMonomialMult": "6c419259b9a0d1f1335fd304d73b73c8",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedMonomialMult._unary": "4897ae2456cb84d77dbeebc03c64bf9e",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedMonomialMult.match_1": "b8e10da304e942381fb88cc395cb94ef",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedPlaquetteAction": "a664e3625467a3081c2153dbc415d813",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.parabolicOrder3434": "00e781611fa2bf0b6a4f0e029894f942",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.parabolicOrder3434.match_1": "fdf38a33dce63a60709404aea2782e5b",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.serreEuler3434": "bc653df6d5222b531c6a9089813f7eda",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.serreTerm3434": "b005e4b4f6594cde780105722cd4cf6d",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.vertexFigure434Minor": "59750fff93b3de28e00ad2b62c6f6b73",
+    "Work.D4YangMillsMultiStepBalabanAndFluxLandscape.vertexFigure434Minor.match_1": "61cb05fc30266e9aac21d0654613441d",
     "Work.D4YMMassGapAndCrossoverBridge.cgSquare": "1b412d5fe6f289bc601085013ef91f4b",
     "Work.D4YMMassGapAndCrossoverBridge.cgSquareRaw": "0e61dfe78d5b09b4132e840bf2535d13",
     "Work.D4YMMassGapAndCrossoverBridge.decimationStep": "e6d1ae329df3e1f88cbdaa3894abb18b",
@@ -14195,14 +14387,19 @@
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.d4ProjC1": "c1844630335d8bdb0b06136106e39d12",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.d4ProjC2": "d88f43a919e81103dd6820f8fa632eb2",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.d4ProjRes2": "e29a4ce0ae19167bddf46557f58a9ade",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.fourCdC": "c52c36f7208e56277f7f567b445d4f3e",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.fourSu4GenG": "125ba31b65356fe7a17d305e40a09c86",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.fourSu4GenG.match_1": "9e686304b125f5b78495433c23b40fca",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt": "03777acea5e360242875ef748c45e8bf",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.add": "b0387f8a74cdd2dca462f0108325bf5f",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.I": "2bc92f918d7f1287fbd1c986cef0dd96",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.im": "d630c108184a30ab5fc336187c580822",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instAdd": "1f0f8bd8897bc53a09211ce24791b169",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instCommRing": "a4bed24ade58e023da995c7ab48eb99e",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instMul": "ddb123be909f8817fe5002d31b7b4a4e",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instNeg": "2fc94a3f5d5171ae3a94cea738760ac9",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instOne": "f1d3d09418080fe5190b72f33b006ae0",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instSub": "cdb3a43f93c3e92dab17b381d717ebf0",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.instZero": "92bb39a1dd71ced15e6b0a48e6e2eff0",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.mul": "b4c287f59d36d8c2e663dfb9372631c9",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.GInt.neg": "97aa351d8da1a0e7ca7791c58a129b6a",
@@ -14222,12 +14419,30 @@
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.omegaRawG": "0896ae9fd827a3dd5f8ab8fede9e8958",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.omegaVecC": "c026f68c25bc2ed68744ae38317dff71",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.res224G": "e511a817f6c2ed28a0d02d2060fe6203",
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.su4GenC": "8b457d8a17a5b356f5b9d6ce1c852019",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.su5BetaZero": "00602b184af99be230cc7166dfa2cb8d",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.su5BulkDynkin": "66350e68dc3c624b71bde996761fc896",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.vCayleyC": "1fd8a76ca72b13938667729a9ecfee4a",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.vCayleyG": "969b14e2e47f86b88b68b4b756c6d24f",
     "Work.Spin7MirrorDynamicalGapAndD4Continuum.vCayleyG.match_1": "604ce00d929d1c366060bdb2af508ab5",
-    "Work.Spin7MirrorDynamicalGapAndD4Continuum.z4DispPoly4": "deac564087343f0affa20bb9639ef1cd"
+    "Work.Spin7MirrorDynamicalGapAndD4Continuum.z4DispPoly4": "deac564087343f0affa20bb9639ef1cd",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.ads5Spin2MassSq": "eff5a50772a3b98e0a94ad776b8bd7b9",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar": "c7bfa35a7617eaf47467fa122cac93ef",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.beta0SUN": "24cdc3dd6d1505b1bdf5c7480f651824",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.beta1SUN": "14165e240a32139b6d0bc362c64ecbde",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.bulkUVOverlap": "6c8ca58c65b004ef4a69f6d837e8077a",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.discreteUVWeight": "8136d4a6dda4c4e0f3aed17799cac6b3",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.findRoot24": "d451f6d012457279ed963b245a9cc2a4",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.floquetBraggGap": "d21fa7613586e815041fa61d0ae545f4",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor": "25524526cd74c0c77f81f9e780663952",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop": "72207ef158f55599e906b73a8165e174",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda": "84801fafd63fb0264bf96738b1c290d9",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.phaseCesaroAvg": "899e6796b4968e131c698510ce11a91a",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.powerLawScaleRG": "e4ece279153bc50144f9bc55bc6d59a4",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.tensor4Form": "020c18ce93e79858c3430e82cbd1db37",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.wf4Degree6Aniso": "472e10def20968593f2d04a29717f69c",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.wf4HalfRefl": "9f3d77c221504374fc3eda2b2d76860f",
+    "Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx": "a0b312656536b45ec790a65950ce3fa9"
   },
   "theorems": [
     {
@@ -18980,6 +19195,72 @@
       "defBodyHash": "d4b0438f853f70016928ac92c4605e0deaf591aa647beea044eb33cdeeac7584"
     },
     {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_3434_nonabelian_su2_intertwiner_gauss_closure",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "((∀ (i j : Fin 2), Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi i * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsiDag j + Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsiDag j * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi i = if i = j then 1 else 0) ∧ (∀ (i j : Fin 2), Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi i * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi j + Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi j * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterPsi i = 0) ∧ (∀ (a b : Fin 3), Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ a) (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ b) = Complex.I • ∑ k, Work.D4DynamicalQCAGaugeConfinement.eps3 a b k • Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ k) ∧ (∀ (a : Fin 3) (r : Fin 4), Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ a r 0 = 0 ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ a r 3 = 0) ∧ ∀ (a : Fin 3), Work.D4DynamicalQCAGaugeConfinement.matComm Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterNum (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.matterQ a) = 0) ∧\n  (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeHop.conjTranspose = Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeHop ∧ ∀ (a : Fin 3), Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeGaussU a) Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeHop = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeGaussV a) Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2EdgeHop = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss0 a) Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriPlaq = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss1 a) Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriPlaq = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriGauss2 a) Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2TriPlaq = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm Work.D4DynamicalQCAGaugeConfinement.so5E2 (Work.D4DynamicalQCAGaugeConfinement.so5L a) = 0 ∧ Work.D4DynamicalQCAGaugeConfinement.matComm Work.D4DynamicalQCAGaugeConfinement.so5E2 (Work.D4DynamicalQCAGaugeConfinement.so5R a) = 0) ∧\n    ((∀ {ι V A : Type} [inst : Fintype ι] [inst_1 : DecidableEq ι] (layers : List (Matrix ι ι ℂ)) (G : V → A → Matrix ι ι ℂ),\n          (∀ U ∈ layers, U.conjTranspose * U = 1) →\n            (∀ U ∈ layers, ∀ (v : V) (a : A), Work.D4DynamicalQCAGaugeConfinement.matComm U (G v a) = 0) →\n              have U_curved := layers.prod;\n              U_curved.conjTranspose * U_curved = 1 ∧ (∀ (v : V) (a : A), Work.D4DynamicalQCAGaugeConfinement.matComm U_curved (G v a) = 0) ∧ ∀ (t : ℕ) (v : V) (a : A), U_curved.conjTranspose ^ t * G v a * U_curved ^ t = G v a) ∧\n        Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterASectorCount 0 0 0 0 = 8 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterASectorCount 1 0 0 (-1) = 14 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.clusterASectorCount 1 1 (-1) (-1) = 24 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.su2K4EulerianSingletCount = 8) ∧\n      4 ^ 4 * 5 ^ 5 = 800000 ∧ 2 ^ 2 * 4 ^ 4 * 5 ^ 5 = 3200000 ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.diamondHingeSu2PhysDim = 139 ∧ 4 * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.diamondHingeSu2PhysDim = 556 ∧ 23021 * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.diamondHingeSu2PhysDim < 3200000 ∧ Work.Base.Coxeter3434.cell24Faces = 96 ∧ ∀ (w : List (Fin 24)), Vibe.mat5Mul (Vibe.mat5Transpose (Vibe.evalTransportWord w)) (Vibe.mat5Mul Vibe.twiceGram (Vibe.evalTransportWord w)) = Vibe.twiceGram ∧ Vibe.mat5Mul (Vibe.evalTransportWord w) (Vibe.evalTransportWord (Vibe.revAntipodal w)) = Vibe.mat5Id ∧ Vibe.mat5Mul (Vibe.evalTransportWord (Vibe.revAntipodal w)) (Vibe.evalTransportWord w) = Vibe.mat5Id",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9ce2d639c64bbb9d2de0b1f6e1d708afe9c7ac4cad5701e7dac359b40a2adac3"
+    },
+    {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_fan3_dag_transfer_gap_and_confinement_advantage",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatTransferMat ^ 2 - 3 • Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatTransferMat + 1 = 0 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedTransferMat ^ 2 - 4 • Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedTransferMat + 1 = 0 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatStripSectorDim 3 = 21 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedFanSectorDim 3 = 41 ∧ (∀ (L : ℕ), 2 ≤ L → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatOuterLength L < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedOuterLength L) ∧ ∀ (L : ℕ), 2 ≤ L → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.flatStripSectorDim L < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.curvedFanSectorDim L) ∧\n  ((∀ (gSq : ℝ), 0 < gSq → 3 / 4 * gSq = 3 / 2 * (1 / 2 * gSq) ∧ 1 / 2 * gSq < 3 / 4 * gSq) ∧\n      ∀ (gSq K : ℝ) (L : ℕ),\n        0 < gSq →\n          0 < K →\n            2 ≤ L →\n              have σ := 3 / 4 * gSq;\n              have Δflat := 2 * σ;\n              have Δcurv := ↑(L + 1) * σ;\n              Δflat < Δcurv ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGap Δflat K < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGap Δcurv K ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGroundEnergy (σ * ↑L) Δflat K < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGroundEnergy (σ * ↑L) Δcurv K) ∧\n    168 / 100 * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGap 3 (1 / 2) < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.twoChannelGap 6 (1 / 2) ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.flatSu2ParitySubgraphs 3 = 64 ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.curvedSu2ParitySubgraphs 3 = 256 ∧ Vibe.Curved3434NonAbelianBellAndHorosphereRG.flatStrip3Su2SectorDim = 169 ∧ Vibe.Curved3434NonAbelianBellAndHorosphereRG.curvedFan3Su2SectorDim = 883 ∧ Vibe.Curved3434NonAbelianBellAndHorosphereRG.flatStrip3Su2SectorDim < Vibe.Curved3434NonAbelianBellAndHorosphereRG.curvedFan3Su2SectorDim ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.curvedSu2ParitySubgraphs 3 < Vibe.Curved3434NonAbelianBellAndHorosphereRG.curvedFan3Su2SectorDim ∧ (∀ (L : ℕ), 1 ≤ L → Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.curvedSu2ParitySubgraphs L = 2 ^ (L - 1) * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.flatSu2ParitySubgraphs L) ∧ ∀ (L : ℕ), 2 ≤ L → Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.flatSu2ParitySubgraphs L < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.curvedSu2ParitySubgraphs L",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "2a1ff4382bd100ce257d4fd7d5280f3f86e1df2b3eceaad054c5c81bcc3cc2ba"
+    },
+    {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_curved_many_body_bell_survival_and_dynamical_string_breaking",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "((∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧ ∀ (L : ℕ), 1 ≤ L → 1 / ↑(Work.Coxeter3434SpectralAnalysis.steinbergShell L) ≤ (1 / 18) ^ L ∧ 1 / ↑(Work.Coxeter3434SpectralAnalysis.steinbergShell L) < 2 / 3 ∧ Work.D4DynamicalQCAGaugeConfinement.sGargMermin (1 / ↑(Work.Coxeter3434SpectralAnalysis.steinbergShell L)) < 2) ∧ ((∀ (m1 m2 : ℝ), 0 ≤ m1 → 0 ≤ m2 → (2 < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH m1 m2 ↔ 1 < m1 + m2) ∧ (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH m1 m2 ≤ 2 ↔ m1 + m2 ≤ 1)) ∧ (∀ (m1 m2 : ℝ), m1 ≤ 1 → m2 ≤ 1 → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH m1 m2 ≤ 2 * √2 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH 1 1 = 2 * √2) ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.gargMerminCHSH 1 1 (2 / (1 + √2)) = 2) ∧ ((∀ (px pz : ℝ), 0 ≤ px → px ≤ 1 / 20 → 0 ≤ pz → pz ≤ 1 / 20 → 25 / 10 < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH ((1 - 2 * px) ^ 2) ((1 - 2 * pz) ^ 2) ∧ 2 < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.gargMerminCHSH ((1 - 2 * px) ^ 2) ((1 - 2 * pz) ^ 2) (9 / 10)) ∧ ∀ (px pz : ℝ), 1 / 4 ≤ px → px ≤ 3 / 4 → 1 / 4 ≤ pz → pz ≤ 3 / 4 → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horodeckiCHSH ((1 - 2 * px) ^ 2) ((1 - 2 * pz) ^ 2) ≤ 2) ∧ (2 ^ (6 + 9) = 32768 ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.diamondHingeSu2PhysDim = 139) ∧ (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.stringEnergyDiff 4 3 3 = 0 ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringEnergyDiff 4 2 3 = 0) ∧ (∀ (gSq L mass : ℝ), Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringEnergyDiff gSq L mass < 0 ↔ 2 * mass < 3 / 4 * gSq * L) ∧ ∀ (exc : Fin 4 → Fin 3), ↑(Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeDoubletSiteCount exc) / 2 + ↑(Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeBaryonSiteCount exc) = ↑(Vibe.Curved3434NonAbelianBellAndHorosphereRG.hingeTotalMatterExc exc) / 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "113dbddd875ceff9c24928beea699b63a4a5569839c4d7f787d5d2b606a767fb"
+    },
+    {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_discrete_ads5_bf_bound_and_horosphere_scaling_lock",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "((List.filter Vibe.isLayerFacet (List.finRange 24)).length = 6 ∧\n    (∀ (D : ℕ), 18 ^ D ≤ Vibe.cuspShell D) ∧\n      (have lvls := List.map (fun a ↦ Vibe.dot5 (fun i ↦ (Vibe.baseCenter i).add (Vibe.ZSqrt2.scale 2 (Vibe.facetNormal a i))) (Vibe.twiceGramVecFast Vibe.cuspVertex)) (List.finRange 24);\n        (List.filter (fun v ↦ v == Vibe.ZSqrt2.ofInt (-2)) lvls).length = 6 ∧ (List.filter (fun v ↦ v == Vibe.ZSqrt2.ofInt (-6)) lvls).length = 12 ∧ (List.filter (fun v ↦ v == Vibe.ZSqrt2.ofInt (-10)) lvls).length = 6 ∧ (6 * 15 + 12 * 5 + 6 * 3) * 15 = 7 * (24 * 15)) ∧\n        Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda ^ 2 - 6 * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda + 1 = 0 ∧ 5 < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda < 6 ∧ 0 < Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda ∧ ∀ (a0 : ℝ) (D : ℕ), 0 < a0 → 0 < Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D ≤ a0 * (1 / 5) ^ D) ∧\n  ((Real.exp (3 * Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda / 4) - Real.exp (-(3 * Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda / 4))) ^ 2 / Work.Curved3434ManyBodyQCAAndHorosphereContinuum.radialKappa (Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda) ^ 2 = 9 / 4 ∧ ∀ (δ : ℝ), 0 < δ → (Real.exp (3 * δ / 4) - Real.exp (-(3 * δ / 4))) ^ 2 / Work.Curved3434ManyBodyQCAAndHorosphereContinuum.radialKappa δ ^ 2 = 9 / 4) ∧ ((∀ {N : ℕ} (L mSq : ℝ) (ψ : Fin N → ℝ), 0 < L → -(9 / 4) ≤ mSq * L ^ 2 → 0 ≤ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialEnergy (Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda) L ψ + mSq * ∑ j, ψ j ^ 2) ∧ (∀ {N : ℕ} (δ L mSq : ℝ) (ψ : Fin N → ℝ), 0 < δ → 0 < L → -(9 / 4) ≤ mSq * L ^ 2 → 0 ≤ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialEnergy δ L ψ + mSq * ∑ j, ψ j ^ 2) ∧ ∀ mSqL2 < -(9 / 4), ∀ (Δ : ℝ), Δ * (Δ - 3) ≠ mSqL2) ∧ (∀ (mSqL2 : ℝ), -(9 / 4) ≤ mSqL2 → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus mSqL2 * (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus mSqL2 - 3) = mSqL2 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaMinus mSqL2 * (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaMinus mSqL2 - 3) = mSqL2 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus mSqL2 + Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaMinus mSqL2 = 3 ∧ 2 * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus mSqL2 - 3 = 2 * √(9 / 4 + mSqL2) ∧ 0 ≤ 2 * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus mSqL2 - 3) ∧ (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus (-(9 / 4)) = 3 / 2 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus 0 = 3 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.deltaPlus 4 = 4) ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialDispersion 3 (Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda) = 1 ∧ Work.Curved3434ManyBodyQCAAndHorosphereContinuum.discreteRadialDispersion 0 (Real.log Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoLambda) = 1",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "82df7534a5e40ec04cd0619053f43ee178d7ebf184bac28870206d469ccb9690"
+    },
+    {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_key6_key8_continuum_and_born_scope_boundary",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "(10 ^ 19660 < 2 ^ 65536 ∧ 10 ^ 2300 < 4 ^ 256 * 5 ^ 3072) ∧ ((∀ (mass gSq L : ℝ), 0 < mass → 0 < gSq → Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringCeiling mass gSq = 2 / 3 * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.u1StringCeiling mass gSq ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringCeiling mass gSq < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.u1StringCeiling mass gSq ∧ (Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringCeiling mass gSq < L ↔ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.su2StringEnergyDiff gSq L mass < 0)) ∧ ∀ (m M Λ : ℝ), 0 < m → m < M → 0 < Λ → 0 < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpolePV m M - Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpoleBall m M Λ) ∧ (Work.Coxeter3434SpectralAnalysis.steinbergShell 1 = Vibe.Curved3434GaugeBellAndHorosphereBridge.flatD4Shell1Card ∧ Vibe.Curved3434GaugeBellAndHorosphereBridge.flatD4Ball2Card < Work.Coxeter3434SpectralAnalysis.steinbergShell 0 + Work.Coxeter3434SpectralAnalysis.steinbergShell 1 + Work.Coxeter3434SpectralAnalysis.steinbergShell 2) ∧ (∀ (x : Fin 4), Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelExperiential.curvedStep x = Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelPureHusk.curvedStep x) ∧ (∀ (x : Fin 4), Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedCycle4 (Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedCycle4 (Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedCycle4 (Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedCycle4 x))) = x) ∧ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelExperiential.hasExperientialBulk ≠ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelPureHusk.hasExperientialBulk ∧ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelExperiential.continuumGaugeCoupling ≠ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelPureHusk.continuumGaugeCoupling ∧ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelExperiential.stringBreakingRatio ≠ Vibe.Curved3434GaugeBellAndHorosphereBridge.curvedModelPureHusk.stringBreakingRatio",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "97b6502886fcb82445c9aa7c5a969253a94dcc4d44cb6bf58d43e333b2c941d9"
+    },
+    {
+      "name": "Vibe.Curved3434NonAbelianBellAndHorosphereRG.thm_cnbh_nested_d3_horosphere_o4_norm_resolvent_and_phi4_loop_rg",
+      "module": "Vibe.Curved3434NonAbelianBellAndHorosphereRG",
+      "signature": "((∀ (L : ℚ), L ≠ 0 → Work.D4CurvedHodgeAndHorosphereGravity.horosphereScalarCurv 3 L 0 = 0 ∧ Work.D4CurvedHodgeAndHorosphereGravity.jacobiPotential 3 L 0 = 0) ∧ ∑ r, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.z3NearestNeighbor r μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitAxis3 μ) ^ 4 = 2 ∧ ∑ r, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.z3NearestNeighbor r μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitDiag3 μ) ^ 4 = 2 / 3 ∧ 8 * ∑ r, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.d3NearestNeighbor r μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitAxis3 μ) ^ 4 + ∑ w, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.d3NextNearestNeighbor w μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitAxis3 μ) ^ 4 = 96 ∧ 8 * ∑ r, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.d3NearestNeighbor r μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitDiag3 μ) ^ 4 + ∑ w, (∑ μ, ↑(Work.D4CurvedHodgeAndHorosphereGravity.d3NextNearestNeighbor w μ) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.unitDiag3 μ) ^ 4 = 96) ∧\n  ((∀ (a0 mSq Λ : ℝ) (D : ℕ) (k : Fin 3 → ℝ), 0 < a0 → 0 < mSq → 0 ≤ Λ → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k ≤ Λ ^ 2 → |(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_18 k (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D) + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + mSq)⁻¹| ≤ Λ ^ 4 / (9 * mSq ^ 2) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D ^ 2) ∧ ∀ (a0 mSq Λ : ℝ) (D : ℕ) (k : Fin 3 → ℝ), 0 < a0 → 0 < mSq → 0 ≤ Λ → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k ≤ Λ ^ 2 → Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D * Λ ≤ 3 → |(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp k (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D) + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + mSq)⁻¹| ≤ 2 * Λ ^ 6 / (81 * mSq ^ 2) * Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D ^ 4) ∧\n    ((∀ (m M Λ : ℝ), 0 < m → m < M → 0 < Λ → 0 < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpolePV m M ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpoleBall m M Λ < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpolePV m M ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpolePV m M - Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contTadpoleBall m M Λ < (M ^ 2 - m ^ 2) / (2 * Real.pi ^ 2 * Λ)) ∧ (∀ (p m : ℝ), 0 < p → 0 < m → 0 < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D p m ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D p m < 1 / (8 * Real.pi * m)) ∧ ∀ (p₁ p₂ m : ℝ), 0 < p₁ → p₁ < p₂ → 0 < m → Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D p₂ m < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D p₁ m) ∧\n      (∀ (a0 mSq MSq Λ : ℝ) (D : ℕ) (k : Fin 3 → ℝ),\n          0 < a0 →\n            0 < mSq →\n              0 < MSq →\n                0 ≤ Λ →\n                  Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k ≤ Λ ^ 2 →\n                    have a := Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D;\n                    |(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_18 k a + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_18 k a + MSq)⁻¹ - ((Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + MSq)⁻¹)| ≤ Λ ^ 4 / 9 * (1 / mSq ^ 2 + 1 / MSq ^ 2) * a ^ 2) ∧\n        (∀ (a0 mSq MSq Λ : ℝ) (D : ℕ) (k : Fin 3 → ℝ),\n            0 < a0 →\n              0 < mSq →\n                0 < MSq →\n                  0 ≤ Λ →\n                    Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k ≤ Λ ^ 2 →\n                      Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D * Λ ≤ 3 →\n                        have a := Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D;\n                        |(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp k a + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp k a + MSq)⁻¹ - ((Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + MSq)⁻¹)| ≤ 2 * Λ ^ 6 / 81 * (1 / mSq ^ 2 + 1 / MSq ^ 2) * a ^ 4) ∧\n          (∀ (a0 mSq Λ Λp : ℝ) (D : ℕ) (k kp : Fin 3 → ℝ),\n              0 < a0 →\n                0 < mSq →\n                  0 ≤ Λ →\n                    0 ≤ Λp →\n                      Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k ≤ Λ ^ 2 →\n                        Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 kp ≤ Λp ^ 2 →\n                          Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D * Λ ≤ 3 →\n                            Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D * Λp ≤ 3 →\n                              have a := Work.Curved3434ManyBodyQCAAndHorosphereContinuum.horoSpacing a0 D;\n                              |(Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp k a + mSq)⁻¹ * (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.lapD3_imp kp a + mSq)⁻¹ - (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 k + mSq)⁻¹ * (Work.Curved3434ManyBodyQCAAndHorosphereContinuum.normSq3 kp + mSq)⁻¹| ≤ 2 * (Λ ^ 6 + Λp ^ 6) / (81 * mSq ^ 3) * a ^ 4) ∧\n            ∀ (g0 a0 p m : ℝ) (D : ℕ), 0 < g0 → 0 < a0 → 0 < p → 0 < m → 0 < Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.horoCouplingEff g0 a0 D ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.horoCouplingEff g0 a0 D ≤ g0 * a0 * (1 / 5) ^ D ∧ Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.horoCouplingEff g0 a0 (D + 1) / Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.horoCouplingEff g0 a0 D = 3 - 2 * √2 ∧ g0 - 3 / 2 * g0 ^ 2 * Work.Curved3434NonAbelianBellAndInteractingHorosphereRG.contBubble3D p m < g0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "13766bb1045863db199fa709123c62a1f7f451fa1b293f36e289d12e8bce9bbf"
+    },
+    {
       "name": "Vibe.CurvedBackgroundD4BalabanRG.thm_cbdb_curved_schur_complement_coercivity_preservation",
       "module": "Vibe.CurvedBackgroundD4BalabanRG",
       "signature": "(∀ {p q : ℕ} (A : Fin p → Fin p → ℝ) (B : Fin p → Fin q → ℝ) (C M : Fin q → Fin q → ℝ) (mu : ℝ), Vibe.CurvedBackgroundD4BalabanRG.cbdbIsSym C → Vibe.CurvedBackgroundD4BalabanRG.cbdbMatMul C M = Vibe.CurvedBackgroundD4BalabanRG.cbdbMatEye q → (∀ (w : Fin q → ℝ), 0 ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbQuad C w) → ((∀ (u : Fin q → ℝ) (v : Fin p → ℝ), mu * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq v ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbBlockSaddleQuad A B C u v) ↔ ∀ (v : Fin p → ℝ), mu * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq v ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbQuad (Vibe.CurvedBackgroundD4BalabanRG.cbdbSchurMat A B M) v)) ∧\n  (∀ {n0 n1 n2 : ℕ} (H : Fin n0 → Fin n0 → ℝ) (Q1 : Fin n1 → Fin n0 → ℝ) (Q2 : Fin n2 → Fin n1 → ℝ) (c0 sigma1 sigma2 gamma1 gamma2 : ℝ),\n      0 < c0 →\n        0 < sigma1 →\n          0 < sigma2 →\n            0 < gamma1 →\n              0 < gamma2 →\n                (∀ (a : Fin n0 → ℝ), c0 * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq a ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbQuad H a) →\n                  (∀ (a : Fin n0 → ℝ), Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq (Vibe.CurvedBackgroundD4BalabanRG.cbdbMatVec Q1 a) ≤ sigma1 ^ 2 * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq a) →\n                    (∀ (b : Fin n1 → ℝ), Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq (Vibe.CurvedBackgroundD4BalabanRG.cbdbMatVec Q2 b) ≤ sigma2 ^ 2 * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq b) →\n                      have c1 := Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep c0 sigma1 gamma1;\n                      have c2 := Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep c1 sigma2 gamma2;\n                      0 < c1 ∧ 0 < c2 ∧ (∀ (a : Fin n0 → ℝ) (b : Fin n1 → ℝ), c1 * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq b ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbBalabanStep1 H Q1 gamma1 a b) ∧ (∀ (a : Fin n0 → ℝ) (b : Fin n1 → ℝ) (c : Fin n2 → ℝ), c2 * Vibe.CurvedBackgroundD4BalabanRG.cbdbNormSq c ≤ Vibe.CurvedBackgroundD4BalabanRG.cbdbBalabanStep2 H Q1 Q2 gamma1 gamma2 a b c) ∧ 1 / c2 = sigma1 ^ 2 * sigma2 ^ 2 / c0 + sigma2 ^ 2 / gamma1 + 1 / gamma2) ∧\n    0 < Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (8206 / 1000000) 1 8) 1 8 ∧ 818 / 100000 < Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (8206 / 1000000) 1 8) 1 8 ∧ 0 < Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (19216 / 1000000) 1 8) 1 8 ∧ 1912 / 100000 < Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (Vibe.CurvedBackgroundD4BalabanRG.cbdbCoercStep (19216 / 1000000) 1 8) 1 8",
@@ -19662,6 +19943,72 @@
         "Quot.sound"
       ],
       "defBodyHash": "82e7ba66c865e15408d01f15926c6f79820e0f0899a96df586d58fbb20c7341c"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_clay_window_and_zero_input_cc_scope_boundary",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "(237543 / 1000000 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 < 237544 / 1000000 ∧ 3976 / 100 < 40 - Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 ∧ 7952 / 100 < 80 - 2 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4) ∧ ((∀ (G : Matrix (Fin 4) (Fin 4) ℝ) (Λ1 Λ2 : ℝ), Vibe.LorentzYMUnimodularCC.frUnimodU (G + Λ1 • 1) = Vibe.LorentzYMUnimodularCC.frUnimodU (G + Λ2 • 1)) ∧ (∀ (N : ℕ) (w : Fin N → ℝ) (T : Fin N → Matrix (Fin 4) (Fin 4) ℝ) (R_avg δR κ : ℝ) (i : Fin N), κ ≠ 0 → κ • (T i - Vibe.LorentzYMUnimodularCC.frKPLambdaBare w T (R_avg + δR) κ • 1) - κ • (T i - Vibe.LorentzYMUnimodularCC.frKPLambdaBare w T R_avg κ • 1) = -(δR / 4) • 1) ∧ ∀ (m : ℕ), 1 ≤ m → (1 / 10) ^ 36 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing m 1 (1 / 10)) ∧ (128 * 2 / (12 * Real.pi) < 68 / 10 ∧ 68 / 10 < 42 ∧ ∀ (αGutInv : ℝ), 44 ≤ αGutInv → 127951 / 1000 + 8 / 3 * (2 - αGutInv) < 16 ∧ 10000 / 1180 + (2 - αGutInv) < -33) ∧ 110 / 10 ^ 12 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 13 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 26 < 129 / 10 ^ 22",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "4ef55b3291f0c01287c43de2b7205e6168bfe0b4d731a5e7f3e0620416f56026"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_explicit_congruence_m5_3120_cusps_bousso_polchinski_closure",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "((Vibe.cuspShell 0 = 1 ∧ (∀ (D : ℕ), Vibe.cuspShell (D + 1) ≥ 18 * Vibe.cuspShell D) ∧ ∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D) ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.vertexFigure434Minor 4 = 0 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.serreEuler3434 = 1 / 1152 ∧ ↑Work.Base.Coxeter3434.f4Order * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.serreEuler3434 = 1 ∧ 1315 / 100 < 4 * Real.pi ^ 2 / 3 ∧ 4 * Real.pi ^ 2 / 3 < 1317 / 100) ∧\n  (((Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR0.transpose * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR0 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR1.transpose * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR1 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR2.transpose * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR2 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR3.transpose * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR3 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR4.transpose * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR4 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL) ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ⬝ᵥ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.gramL.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL = 0 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR1.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR2.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR3.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR4.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.genR0.mulVec Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL ≠ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.cuspNullVecL) ∧ (∀ (p k : ℕ), 3 ≤ p → 1 ≤ k → k + 2 ≤ p * k ∧ (∀ (j : ℕ), 2 ≤ j → j < p → Nat.Prime p → p ∣ p.choose j) ∧ ∀ (d : ℤ), d = 1 ∨ d = -1 → (d - 1) % ↑p = 0 → d = 1) ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 3 = 80 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 3 = 90 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 = 3120 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 5 = 16250 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 7 = 16800 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 7 = 240100) ∧\n    ((∀ (m : ℕ) (R q : ℝ), 1 ≤ m → 0 < R → Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing m R q = 2 ^ (2 * m) * R ^ 2 / (↑m * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.evenBallVol m R) * q ^ (2 * m)) ∧ (∀ (m : ℕ) (R q : ℝ), 1 ≤ m → 0 < R → 0 < q → (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing (m + 1) R q < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing m R q ↔ ↑m < Real.pi * R ^ 2 / (4 * q ^ 2))) ∧ (164 ≤ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 ∧ 342 ≤ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 ∧ 630 ≤ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 82 1 (3 / 100) < (1 / 10) ^ 120 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 171 1 (1 / 20) < (1 / 10) ^ 120 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 315 1 (1 / 20) ≤ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 171 1 (1 / 20) ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 315 1 (1 / 20) < (1 / 10) ^ 120 ∧ 213800 < ↑(Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 5) * (4 * Real.pi ^ 2 / 3) ∧ ↑(Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 5) * (4 * Real.pi ^ 2 / 3) < 213900) ∧ ∀ (m : ℕ), 1 ≤ m → (1 / 10) ^ 36 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing m 1 (1 / 10)) ∧\n      (∀ (M : Matrix (Fin 4) (Fin 4) ℝ) (ΔV : ℝ), Vibe.LorentzYMUnimodularCC.frUnimodU (M + ΔV • 1) = Vibe.LorentzYMUnimodularCC.frUnimodU M) ∧\n        ∀ (N : ℕ) (w : Fin N → ℝ) (T : Fin N → Matrix (Fin 4) (Fin 4) ℝ) (R_avg κ ΔV : ℝ) (i : Fin N),\n          ∑ j, w j = 1 →\n            κ ≠ 0 →\n              have T' := fun j ↦ T j + ΔV • 1;\n              Vibe.LorentzYMUnimodularCC.frKPSequestered w T' i = Vibe.LorentzYMUnimodularCC.frKPSequestered w T i ∧ κ • (T' i - Vibe.LorentzYMUnimodularCC.frKPLambdaBare w T' R_avg κ • 1) = κ • (T i - Vibe.LorentzYMUnimodularCC.frKPLambdaBare w T R_avg κ • 1)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b872f7a09ede99aacae837062f88715dd184ad97c7b95316e8530d9947503bac"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_horosphere_radion_and_spin10_heavy_threshold_uv_closure",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "((∑ f, Vibe.smpWeylT3 f ^ 2) / ∑ f, Vibe.smpWeylQ f ^ 2 = 3 / 8 ∧ (∀ (i j : Fin 16), (Vibe.smpPS16 i).isFourBar = (Vibe.smpPS16 j).isFourBar → (Vibe.smpPS16 j).threeBPlusL - (Vibe.smpPS16 i).threeBPlusL = 0) ∧ (8 - 0 = 8 ∧ 8 - 2 = 6 ∧ 8 - 2 = 6 ∧ 8 - 3 = 5) ∧ 2 * 1 + 2 * 35 + 56 = 128) ∧\n  ((Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 0 = ![1 / 3, 0, 0, 1 / 3] ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 1 = ![3 / 2, 2 / 3, 0, 0] ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 2 1 = 8 / 3 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 2 2 = 8 / 3 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 2 3 = 4 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 3 1 = 8 / 3 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 4 2 = 8 / 3 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 5 0 = 4 / 3 ∧ Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.spin10HeavyMultipletBetas 5 3 = 10 / 3) ∧\n      (128 * 2 / (12 * Real.pi) = 64 / (3 * Real.pi) ∧ 128 * 2 / (12 * Real.pi) < 68 / 10 ∧ 68 / 10 < 42) ∧\n        ∀ (αGutInv : ℝ),\n          44 ≤ αGutInv →\n            have Δ := 2 - αGutInv;\n            127951 / 1000 + 8 / 3 * Δ < 16 ∧ 10000 / 1180 + Δ < -33) ∧\n    (((1 + √2) ^ 2 = Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambda ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambda * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv = 1) ∧ (∀ (V0 : ℝ) (Dstar D : ℕ), 0 < V0 → 1 ≤ Dstar → 0 ≤ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.horosphereRadionPotential V0 Dstar D ∧ (Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.horosphereRadionPotential V0 Dstar D = 0 ↔ D = Dstar)) ∧ (165 / 10 ^ 16 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 18 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 18 < 167 / 10 ^ 16 ∧ ∀ (r : ℝ), 1595 / 10 ^ 17 ≤ r → r ≤ 1600 / 10 ^ 17 → |Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 18 / r - 1| < 48 / 1000) ∧ 83 / 10 ^ 18 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 21 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 21 < 85 / 10 ^ 18 ∧ ∀ (r : ℝ), 100 / 10 ^ 18 ≤ r → r ≤ 102 / 10 ^ 18 → |Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 21 / r - 1| < 1 / 5) ∧ (∀ (cP M_X : ℝ), 24 / 10 ^ 31 ≤ cP → 10 ^ 16 ≤ M_X → 24 * 10 ^ 33 ≤ Vibe.smpProtonLifetime cP M_X) ∧ ∀ (cP M_X : ℝ), 49 / 10 ^ 31 ≤ cP → 154 / 100 * 10 ^ 16 ≤ M_X → 275 * 10 ^ 33 < Vibe.smpProtonLifetime cP M_X ∧ 11 * (24 * 10 ^ 33) < Vibe.smpProtonLifetime cP M_X",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "41c9fc4c224519a7f180718e8790e4d345b92917cd1c356f8f5485badf375537"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_mixed_adjoint_d4_rp_and_three_volume_crossover_saturation",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "((Fintype.card (Fin 24) = 24 ∧ Vibe.mlD4TriPairs.card = 96 ∧ Vibe.mlD4TriPairs.card / 3 = 32 ∧ ∀ (i : Fin 24), {j | Vibe.mlDot4 (Vibe.mlD4Root i) (Vibe.mlD4Root j) = 1}.card = 8) ∧ (3 ^ 4 = 81 ∧ 12 * 3 ^ 4 = 972 ∧ 32 * 3 ^ 4 = 2592) ∧ (4 ^ 4 = 256 ∧ 12 * 4 ^ 4 = 3072 ∧ 32 * 4 ^ 4 = 8192) ∧ 6 ^ 4 = 1296 ∧ 12 * 6 ^ 4 = 15552 ∧ 32 * 6 ^ 4 = 41472) ∧\n  ((∀ (i : Fin 12) (a b : Fin 24),\n        Work.D4YMMassGapAndCrossoverBridge.dot4Z (Work.Base.D4.root24 a) (Work.Base.D4.root24 b) = 1 →\n          have n := Work.D4YMMassGapAndCrossoverBridge.wf4Normal ⟨↑i, ⋯⟩;\n          have step := if ↑i < 4 then 1 else 2;\n          max 0 (max (Work.D4YMMassGapAndCrossoverBridge.dot4Z (Work.Base.D4.root24 a) n) (Work.D4YMMassGapAndCrossoverBridge.dot4Z (Work.Base.D4.root24 b) n)) - min 0 (min (Work.D4YMMassGapAndCrossoverBridge.dot4Z (Work.Base.D4.root24 a) n) (Work.D4YMMassGapAndCrossoverBridge.dot4Z (Work.Base.D4.root24 b) n)) ≤ step) ∧\n      (∀ (βF βA x : ℝ), 0 < Real.exp (-Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedPlaquetteAction βF βA x)) ∧ (∀ {ι0 ιP : Type} [inst : Fintype ι0] [inst_1 : Fintype ιP] (S0 : ι0 → ℝ) (SP F : ι0 → ιP → ℝ), 0 ≤ ∑ u0, ∑ uP, ∑ uM, Real.exp (-S0 u0) * Real.exp (-SP u0 uP) * Real.exp (-SP u0 uM) * F u0 uP * F u0 uM) ∧ (∀ (N k : ℕ) (βF βA : ℝ), 0 ≤ βF → 0 ≤ βA → 0 ≤ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc N βF βA k) ∧ (∀ (N k : ℕ) (βF βA : ℝ), k ≤ N → 0 < βF → 0 ≤ βA → 0 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc N βF βA k) ∧ ∀ βA < 0, Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc 1 0 βA 2 = Real.exp (-βA) * (βA / 9) ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc 1 0 βA 2 < 0 ∧ 6 * (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.mixedCharTrunc 1 0 βA 2 / Real.exp (-βA)) ^ 3 < 0) ∧\n    (∀ (p Δe : ℝ), 0 < p → p < 1 → Δe ≠ 0 → Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.firstOrderCvD4 p Δe 6 / Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.firstOrderCvD4 p Δe 4 = 81 / 16 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.firstOrderCvD4 p Δe 6 / Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.firstOrderCvD4 p Δe 3 = 16) ∧ (∀ (e1 e2 : ℝ), 0 < e1 → 0 < e2 → Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.bimodalBinderCumulant e1 e2 = 2 / 3 - 1 / 3 * ((e2 ^ 2 - e1 ^ 2) / (e1 ^ 2 + e2 ^ 2)) ^ 2 ∧ (Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.bimodalBinderCumulant e1 e2 = 2 / 3 ↔ e1 = e2) ∧ (e1 ≠ e2 → Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.bimodalBinderCumulant e1 e2 < 2 / 3)) ∧ (∀ (r σ : ℝ), 94 / 100 ≤ r → r ≤ 1282 / 1000 → 0 < σ → σ ≤ 395 / 1000 → 95 / 10 < (81 / 16 - r) / σ ∧ 3 < 81 / 16 - r) ∧ ∀ (c0 cNeg : ℝ), 0 < c0 → cNeg ≤ 2 / 3 * c0 → 1 / 3 ≤ 1 - cNeg / c0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "214e89f9b61e0716e83dbdf1061efeef9ce3819631cbd8cd30984c4522873f1e"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_s3_barta_poincare_25x_dobrushin_lift_and_multistep_balaban",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "(((List.filter (fun i ↦ !Vibe.mgIsUntouched i) (List.finRange 11)).length = 8 ∧ (List.filter Vibe.mgIsUntouched (List.finRange 11)).length = 3 ∧ (∀ (a : Fin 11), Vibe.mgIsUntouched a = false → (Vibe.sumFinNat fun b ↦ if Vibe.mgIsUntouched b = true then 0 else Vibe.mgM11 a b) = 8 ∧ (Vibe.sumFinNat fun b ↦ if Vibe.mgIsUntouched b = true then Vibe.mgM11 a b else 0) = 6 ∧ (Vibe.sumFinNat fun b ↦ Vibe.mgM11 a b) = 14) ∧ ∀ (a : Fin 11), Vibe.mgIsUntouched a = true → (Vibe.sumFinNat fun b ↦ if Vibe.mgIsUntouched b = true then 0 else Vibe.mgM11 a b) = 16 ∧ (Vibe.sumFinNat fun b ↦ if Vibe.mgIsUntouched b = true then Vibe.mgM11 a b else 0) = 0 ∧ (Vibe.sumFinNat fun b ↦ Vibe.mgM11 a b) = 16) ∧ ((∀ (a : Fin 11), (Vibe.mgPerronVec11 a).isPos) ∧ (∀ (a : Fin 11), Vibe.mgM11ActionZ7 Vibe.mgPerronVec11 a = Vibe.mgLambda11.mul (Vibe.mgPerronVec11 a)) ∧ { a := 0, b := -1, c := 0, d := 1 }.mul (Vibe.ZSqrt37.ofZSqrt7 Vibe.mgLambda11) = Vibe.ZSqrt37.scale 24 Vibe.ZSqrt37.sqrt3) ∧ 8 * (1 + √7) + 6 * 4 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.rhoAxialD4 * (1 + √7) ∧ 16 * (1 + √7) + 0 * 4 = Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.rhoAxialD4 * 4 ∧ 14583 / 1000 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.rhoAxialD4 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.rhoAxialD4 < 14584 / 1000) ∧\n  ((∀ (κ u0 : ℝ),\n        |u0| ≤ 1 →\n          have c := κ / 5;\n          3 + (κ - 5 * c) * u0 + c * (κ - c) * (1 - u0 ^ 2) = 3 + 4 / 25 * κ ^ 2 * (1 - u0 ^ 2) ∧ 3 ≤ 3 + 4 / 25 * κ ^ 2 * (1 - u0 ^ 2)) ∧\n      (∀ (κ u0 : ℝ),\n          |u0| ≤ 1 →\n            have c := 2 * κ / 5;\n            3 + (2 * κ - 5 * c) * u0 + c * (κ - c) * (1 - u0 ^ 2) = 3 + 6 / 25 * κ ^ 2 * (1 - u0 ^ 2) ∧ 3 ≤ 3 + 6 / 25 * κ ^ 2 * (1 - u0 ^ 2)) ∧\n        (∀ (N : ℕ) (κ : ℝ), 0 ≤ κ → Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.besselTrunc 2 N κ ≤ κ / 4 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.besselTrunc 1 N κ) ∧ (∀ (vf vu : ℝ), 0 ≤ vf → vf ≤ 1 / 3 → 0 ≤ vu → vu ≤ 1 / 4 → √(vf * vu) ≤ 1 / (2 * √3)) ∧ 2886 / 10000 < 1 / (2 * √3) ∧ 1 / (2 * √3) < 2887 / 10000) ∧\n    ((237543 / 1000000 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 < 237544 / 1000000 ∧ 2546 / 100 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 / (9327 / 1000000) ∧ 475 / 1000 < 2 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4) ∧ 2 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 / Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialZ4 = 7 / (1 + √7) ∧ 7 / (1 + √7) = 7 * (√7 - 1) / 6 ∧ 192 / 100 < 2 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 / Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialZ4) ∧ (∀ (k : ℕ), (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4 / Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4) ^ k = 5 ^ k) ∧ (∀ (m : ℕ), Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4 ^ m / Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4 ^ (2 * m) = (25 / 8) ^ m) ∧ (∀ (m : ℕ), 1 ≤ m → 3 ^ m < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4 ^ m / Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4 ^ (2 * m)) ∧ (1 / (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4 - 1) / (1 / (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4 - 1)) = 35 / 3 ∧ 10 / 3 / 2 = 5 / 3) ∧ (∀ (k : ℕ) (A : ℝ), 1 ≤ k → 0 < A → (Real.exp (-(10 / 3) * A) / Real.exp (-2 * A)) ^ k = Real.exp (-(4 / 3 * ↑k * A)) ∧ Real.exp (-(4 / 3 * ↑k * A)) < 1) ∧ (∀ (ρ δ : ℝ) (E : ℕ → ℝ), 0 ≤ ρ → ρ < 1 → 0 ≤ δ → (∀ (k : ℕ), E (k + 1) ≤ ρ * E k + δ) → ∀ (k : ℕ), E k ≤ ρ ^ k * E 0 + (1 - ρ ^ k) / (1 - ρ) * δ ∧ ρ ^ k * E 0 + (1 - ρ ^ k) / (1 - ρ) * δ ≤ ρ ^ k * E 0 + δ / (1 - ρ)) ∧ (∀ (n K M : ℕ) (β : ℝ), 0 ≤ β → (β / 2) ^ 2 / (↑(K + 1) * ↑(n + K + 1)) ≤ 1 / 2 → Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselPartial n K β ≤ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselPartial n (K + M) β ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselPartial n (K + M) β ≤ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselPartial n K β + 2 * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.besselTerm n β (K + 1)) ∧ ∀ (k : ℕ) (u : Fin 41 → ℝ), (∀ (m : Fin 41), 0 ≤ u m) → u 0 = 1 → (Work.D4YMMassGapAndCrossoverBridge.decimationStep 40 2 2)^[k] u 0 = 1 ∧ ∀ (m : Fin (40 + 1)), 0 ≤ (Work.D4YMMassGapAndCrossoverBridge.decimationStep 40 2 2)^[k] u m",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "77e8380d29223a0d4d106b5302b65395e462dadd476d3fd34afeccdea6e92609"
+    },
+    {
+      "name": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology.thm_cdcc_unified_fp03_fp12_fp05_cross_sector_consistency",
+      "module": "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
+      "signature": "((Vibe.mlD4TriPairs.card / 3 = 32 ∧ 0 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 < 40 ∧ 2546 / 100 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 / (9327 / 1000000) ∧ 192 / 100 < 2 * Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialD4 / Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.betaDobAxialZ4 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaZ4 / Work.D4YangMillsMultiStepBalabanAndFluxLandscape.kappaD4 = 5) ∧ ∀ (r σ : ℝ), 94 / 100 ≤ r → r ≤ 1282 / 1000 → 0 < σ → σ ≤ 395 / 1000 → 95 / 10 < (81 / 16 - r) / σ) ∧ (↑Work.Base.Coxeter3434.f4Order * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.serreEuler3434 = 1 ∧ (∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D) ∧ (342 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 ∧ 630 < Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCuspCount 5 = 3120 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.congruenceCellCount 5 = 16250) ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.bpSpacing 315 1 (1 / 20) < (1 / 10) ^ 120 ∧ ∀ (M : Matrix (Fin 4) (Fin 4) ℝ) (ΔV : ℝ), Vibe.LorentzYMUnimodularCC.frUnimodU (M + ΔV • 1) = Vibe.LorentzYMUnimodularCC.frUnimodU M) ∧ (Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambda * Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv = 1 ∧ 0 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 21 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 21 < Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 18 ∧ Work.D4YangMillsMultiStepBalabanAndFluxLandscape.coxeterStepLambdaInv ^ 18 < 1) ∧ (Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.horosphereRadionPotential 1 18 18 = 0 ∧ Work.D4MixedCrossoverScalingAndCongruenceFluxClosure.horosphereRadionPotential 1 21 21 = 0) ∧ (128 * 2 / (12 * Real.pi) < 68 / 10 ∧ 68 / 10 < 42) ∧ ∀ (cP M_X : ℝ), 24 / 10 ^ 31 ≤ cP → 10 ^ 16 ≤ M_X → 24 * 10 ^ 33 ≤ Vibe.smpProtonLifetime cP M_X",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "f80fe77966733b5a3a79b4ab60e7ca9326099d9c9fd1a69c5300b72ce71e23c1"
     },
     {
       "name": "Vibe.D4EdgeBosonizationAndUnifiedRing.thm_debu_24cell_polytope_incidence_and_euler_zero",
@@ -26886,6 +27233,72 @@
         "Quot.sound"
       ],
       "defBodyHash": "aaae73a294986f419c6bfd6a1db97bbe1272cb116c5346816d259a04e1667b3e"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_d4_five_orbit_71_doubler_universal_gap_and_gram_shear_cure",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "(4 + 3 + 8 + 24 + 32 = 71 ∧ ((∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp ![Real.pi, 0, 0, 0] μ = 0) ∧ (∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp ![Real.pi, Real.pi, 0, 0] μ = 0) ∧ (∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp ![Real.pi / 2, Real.pi / 2, Real.pi / 2, Real.pi / 2] μ = 0) ∧ (∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp ![0, Real.pi, Real.pi / 2, Real.pi / 2] μ = 0) ∧ ∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp ![0, 2 * Real.pi / 3, 2 * Real.pi / 3, 2 * Real.pi / 3] μ = 0) ∧ (∀ (rW : ℝ), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![0, 0, 0, 0] = 0 ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![Real.pi, 0, 0, 0] = 2 * rW ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![Real.pi, Real.pi, 0, 0] = 8 / 3 * rW ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![Real.pi / 2, Real.pi / 2, Real.pi / 2, Real.pi / 2] = 2 * rW ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![0, Real.pi, Real.pi / 2, Real.pi / 2] = 7 / 3 * rW ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW ![0, 2 * Real.pi / 3, 2 * Real.pi / 3, 2 * Real.pi / 3] = 9 / 4 * rW) ∧ ∀ (rW : ℝ), 0 ≤ rW → ∀ (p : Fin 4 → ℝ), (∀ (μ : Fin 4), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4KineticComp p μ = 0) → (¬∀ (μ : Fin 4), Real.cos (p μ) = 1) → (¬∀ (μ : Fin 4), Real.cos (p μ) = -1) → 2 * rW ≤ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.d4FreeWilsonTerm rW p) ∧ ((Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primBasisMat.det = -2 ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.trace = 8 ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.det = 4 ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.mulVec ![1, 1, 0, 0] = 2 • ![1, 1, 0, 0] ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.mulVec ![1, -1, 0, -2] = 2 • ![1, -1, 0, -2] ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.mulVec ![1, -1, √3, 1] = (2 + √3) • ![1, -1, √3, 1] ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.primGramR.mulVec ![1, -1, -√3, 1] = (2 - √3) • ![1, -1, -√3, 1] ∧ (2 + √3) / (2 - √3) = 7 + 4 * √3) ∧ 13928 / 1000 < (2 + √3) / (2 - √3) ∧ (2 + √3) / (2 - √3) < 13929 / 1000) ∧ (∀ (L : ℕ) (x : Fin 4 → ℤ), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inOrthSublattice L x → Work.D4ChiralSU5QNonZeroRPAndMeasure.isD4 x) ∧ (∀ (σ : Equiv.Perm (Fin 4)) (s : Fin 4 → ℤ), (∀ (μ : Fin 4), s μ = 1 ∨ s μ = -1) → ∀ (x : Fin 4 → ℤ), Work.D4ChiralSU5QNonZeroRPAndMeasure.isD4 x → Work.D4ChiralSU5QNonZeroRPAndMeasure.isD4 (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.b4Act σ s x)) ∧ (∀ (L : ℕ) (σ : Equiv.Perm (Fin 4)) (s x : Fin 4 → ℤ), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inOrthSublattice L x → Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inOrthSublattice L (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.b4Act σ s x)) ∧ (∀ (x : Fin 4 → ℤ), Work.D4ChiralSU5QNonZeroRPAndMeasure.isD4 x → Work.D4ChiralSU5QNonZeroRPAndMeasure.isD4 (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4 x) ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4 (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4 x) = x ∧ ∑ μ, Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4 x μ ^ 2 = ∑ μ, x μ ^ 2) ∧ (∀ (L : ℕ) (x : Fin 4 → ℤ), Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inScaledD4 L x → Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.inScaledD4 L (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.hadamardD4 x)) ∧ (∀ (L : ℕ), Fintype.card { x // Even (↑(x 0) + ↑(x 1) + ↑(x 2) + ↑(x 3)) } = 8 * L ^ 4) ∧ (8 * 1 ^ 4 = 8 ∧ 8 * 2 ^ 4 = 128 ∧ 8 * 3 ^ 4 = 648 ∧ 8 * 4 ^ 4 = 2048) ∧ ∀ (L : ℕ), 0 < L → ∀ (m : Fin 4 → ℤ), (∃ μ, m μ ≠ 0) → (Real.pi / ↑L) ^ 2 ≤ ∑ μ, (Real.pi / ↑L * ↑(m μ)) ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "b40cb181c39d33258ce410a102253c398eec9d0feea012c3ba10f76dedac6b32"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_fp04_continuum_chiral_su5_scope_boundary",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "(∀ (c2 c4 : ℝ), 0 < c2 → ∀ (a : ℝ), 0 < a → a ^ 2 < c2 / (|c4| + 1) → 0 < c2 * a ^ 2 + c4 * a ^ 4) ∧ (∀ (g t : ℝ), 0 < g → 0 < t → (24 * t < g ^ 2 ↔ 0 < Real.log (g ^ 2 / (24 * t))) ∧ (g ^ 2 ≤ 24 * t → Real.log (g ^ 2 / (24 * t)) ≤ 0)) ∧ ∀ (C0 m0 : ℝ), 0 < C0 → 0 < m0 → ∃ χSMG χSSB, (∀ (L : ℕ), 1 ≤ L → L ≤ 6 → χSMG L = χSSB L) ∧ (∀ (L : ℕ), 1 ≤ L → 0 ≤ χSMG L ∧ χSMG L ≤ C0) ∧ (∀ (ε : ℝ), 0 < ε → ∃ L0, 1 ≤ L0 ∧ ∀ (L : ℕ), L0 ≤ L → χSMG L / ↑L ^ 4 < ε) ∧ ∀ (L : ℕ), 7 ≤ L → m0 ^ 2 ≤ χSSB L / ↑L ^ 4",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_kramers_octonionic_sign_free_spin7_and_28_bilinear_vanishing",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "(Vibe.cayleyTerms14.length = 14 ∧ (∀ (r c : Fin 16), Vibe.smgHam r c = Vibe.smgHamClosed r c) ∧ (∀ (r : Fin 16), (Vibe.sumFin fun c ↦ Vibe.smgHam r c * Vibe.smgGroundState c) = -14 * Vibe.smgGroundState r) ∧ (∀ t ∈ Vibe.cayleyTerms14, ∀ (r : Fin 16), (Vibe.sumFin fun c ↦ Vibe.smgTermEntry t r c * Vibe.smgGroundState c) = -Vibe.smgGroundState r) ∧ (∀ (r c : Fin 16), Vibe.smgMatMul (Vibe.smgMatMul Vibe.smgHam Vibe.smgHam) Vibe.smgHam r c + 12 * Vibe.smgMatMul Vibe.smgHam Vibe.smgHam r c - 28 * Vibe.smgHam r c = 0) ∧ (∀ (mNeg14 m0 m2 : ℤ), mNeg14 + m0 + m2 = 16 → -14 * mNeg14 + 2 * m2 = 0 → 196 * mNeg14 + 4 * m2 = 224 → mNeg14 = 1 ∧ m0 = 8 ∧ m2 = 7) ∧ (∀ (x : Fin 16 → ℤ), 0 ≤ Vibe.quadFormFin Vibe.smgHamShift14 x) ∧ ∀ (a b : Fin 8), ↑a < ↑b → Vibe.smgBilinearTrace a b = 0 ∧ Vibe.smgBilinearCondensate a b = 0) ∧\n  ((∀ {n : ℕ} (M U : Matrix (Fin n) (Fin n) ℂ) (lam : ℂ) (v : Fin n → ℂ),\n        U.conjTranspose * U = 1 →\n          U * U.map star = -1 →\n            M * U = U * M.map star →\n              M.mulVec v = lam • v →\n                have w := U.mulVec (star v);\n                M.mulVec w = star lam • w ∧ star w ⬝ᵥ w = star v ⬝ᵥ v ∧ 0 ≤ (lam * star lam).re ∧ (lam * star lam).im = 0 ∧ (star lam = lam → star v ⬝ᵥ w = 0)) ∧\n      (∀ (a b : ℂ),\n          have K := !![a, b; -star b, star a];\n          0 ≤ K.det.re ∧ K.det.im = 0) ∧\n        (∀ (A : Matrix (Fin 4) (Fin 4) ℝ), A.transpose = -A → A.det = (A 0 1 * A 2 3 - A 0 2 * A 1 3 + A 0 3 * A 1 2) ^ 2 ∧ 0 ≤ A.det) ∧ ∀ (m : ℝ) (φ : Fin 7 → ℝ), (Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ).transpose * Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ = (m ^ 2 + ∑ a, φ a ^ 2) • 1 ∧ ((Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ).transpose * Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ).det = (m ^ 2 + ∑ a, φ a ^ 2) ^ 8 ∧ 0 ≤ ((Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ).transpose * Work.D4SignFreeSpin7SMGAndInstantonMeasure.octYukawaOp m φ).det) ∧\n    (∀ (g : Fin 16) (q : Fin 14), ∏ k, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign g (Work.D4SignFreeSpin7SMGAndInstantonMeasure.cayleyQuartet q k) = 1) ∧ (∀ (a b : Fin 8), a < b → ∑ g, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign g a * Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign g b = 0) ∧ (∀ (a b : Fin 8), a < b → ∃ g, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign g a * Work.D4SignFreeSpin7SMGAndInstantonMeasure.hammingSign g b = -1) ∧ (∀ (A : Fin 15), Work.Spin7MirrorDynamicalGapAndD4Continuum.vCayleyC * Work.Spin7MirrorDynamicalGapAndD4Continuum.su4GenC A = Work.Spin7MirrorDynamicalGapAndD4Continuum.su4GenC A * Work.Spin7MirrorDynamicalGapAndD4Continuum.vCayleyC ∧ (Work.Spin7MirrorDynamicalGapAndD4Continuum.su4GenC A).mulVec Work.Spin7MirrorDynamicalGapAndD4Continuum.omegaVecC = 0) ∧ ∀ (a b : Fin 8), a < b → star Work.Spin7MirrorDynamicalGapAndD4Continuum.omegaVecC ⬝ᵥ (Complex.I • (Work.Spin7MirrorDynamicalGapAndD4Continuum.chi8C a * Work.Spin7MirrorDynamicalGapAndD4Continuum.chi8C b)).mulVec Work.Spin7MirrorDynamicalGapAndD4Continuum.omegaVecC = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "ba6d4095882a6c70c7e7fdcc5f42a30bde7cef6c9996700a555a798aac07235b"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_oriented_matched_flux_su5_anomaly_and_wilson_gap_control",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "((Vibe.spin10Gen16.all fun s ↦\n        have q := s.sixQ;\n        q == -6 || q == -4 || q == -2 || q == 0 || q == 2 || q == 4 || q == 6) =\n      true ∧\n    (List.map (fun s ↦ s.sixY) Vibe.spin10Gen16).sum = 0 ∧ (List.map (fun s ↦ s.sixY ^ 3) Vibe.spin10Gen16).sum = 0 ∧ (List.map (fun s ↦ s.twoT3 ^ 2 * s.sixY) Vibe.spin10Gen16).sum = 0 ∧ (List.map (fun s ↦ s.colorWeight * s.sixY) Vibe.spin10Gen16).sum = 0 ∧ (List.map (fun s ↦ s.colorSign) Vibe.spin10Gen16).sum = 0 ∧ (∀ (nGen : ℕ), nGen * ((List.map (fun s ↦ s.isDoublet) Vibe.spin10Gen16).sum / 2) % 2 = 0) ∧ ∀ (nGen : ℕ), 8 * (↑nGen * (List.map (fun s ↦ (3 * s.twoT3) ^ 2) Vibe.spin10Gen16).sum) = 3 * (↑nGen * (List.map (fun s ↦ s.sixQ ^ 2) Vibe.spin10Gen16).sum)) ∧\n  ((∑ i, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub5bar i = 2 ∧ ∑ j, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub10 j = 6 ∧ ∑ i, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub5bar i + ∑ j, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub10 j = 8 ∧ ∑ i, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub5bar i * Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper5bar i + ∑ j, Work.D4SignFreeSpin7SMGAndInstantonMeasure.su2Dub10 j * Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper10 j = 0 ∧ ∑ i, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper5bar i ^ 3 + ∑ j, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper10 j ^ 3 = 0 ∧ ∑ i, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper5bar i + ∑ j, Work.D4SignFreeSpin7SMGAndInstantonMeasure.hyper10 j = 0) ∧ (∀ (Q : ℤ), (-1) ^ (3 * Q.natAbs) * (-1) ^ Q.natAbs = 1) ∧ ∀ {N k : ℕ} (P d1P d2P : Fin k → Matrix (Fin N) (Fin N) ℂ), (∀ (a b : Fin k), P a * P b = if a = b then P a else 0) → (∀ (a b : Fin k), d1P a * P b + P a * d1P b = if a = b then d1P a else 0) → (∀ (a b : Fin k), d2P a * P b + P a * d2P b = if a = b then d2P a else 0) → Complex.I * ((∑ a, P a) * ((∑ a, d1P a) * ∑ a, d2P a - (∑ a, d2P a) * ∑ a, d1P a)).trace = ∑ a, Complex.I * (P a * (d1P a * d2P a - d2P a * d1P a)).trace) ∧\n    (∀ {m n : ℕ} (A : Matrix (Fin m) (Fin m) ℂ) (B : Matrix (Fin n) (Fin n) ℂ), (Matrix.fromBlocks A 0 0 B).det = A.det * B.det) ∧\n      (∀ (Φ_cont c2_10 c2_5b c4_10 c4_5b a : ℝ), 1 * Φ_cont + c2_10 * a ^ 2 + c4_10 * a ^ 4 + (-1 * Φ_cont + c2_5b * a ^ 2 + c4_5b * a ^ 4) = (c2_10 + c2_5b) * a ^ 2 + (c4_10 + c4_5b) * a ^ 4) ∧\n        (3 ^ 4 = 81 ∧ 8 * 2 ^ 4 = 128 ∧ 4 ^ 4 = 256 ∧ 81 < 128 ∧ 128 < 256 ∧ 256 / 128 = 2 ∧ 158 / 100 < 128 / 81 ∧ 128 / 81 < 159 / 100) ∧\n          have pAxis := ![1, 0, 0, 0];\n          have pDiag := ![1 / 2, 1 / 2, 1 / 2, 1 / 2];\n          ∑ r, (∑ μ, ↑(Work.Base.D4.root24 r μ) * pAxis μ) ^ 4 = ∑ r, (∑ μ, ↑(Work.Base.D4.root24 r μ) * pDiag μ) ^ 4 ∧ ∑ i, (∑ μ, ↑(Work.Base.D4.z4Neighbor i μ) * pAxis μ) ^ 4 = 2 ∧ ∑ i, (∑ μ, ↑(Work.Base.D4.z4Neighbor i μ) * pDiag μ) ^ 4 = 1 / 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3e3e094f2876aafde2def19fda0a08b5207ab776b492d0de1b1033a566c91946"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_three_volume_sign_free_mdq_worm_smg_scaling_closure",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "((∀ (g : ℝ),\n      0 < g →\n        have g4 := g ^ 4;\n        have cw := max (2 * g4) 2;\n        have pOpenMM := min (cw / (2 * g4)) 1;\n        have pCloseMM := min (2 * g4 / cw) 1;\n        have pOpenDim := min (cw / 2) 1;\n        have pCloseDim := min (2 / cw) 1;\n        0 < pOpenMM ∧ 0 < pCloseMM ∧ 0 < pOpenDim ∧ 0 < pCloseDim ∧ pOpenMM / pCloseMM = cw / (2 * g4) ∧ pOpenDim / pCloseDim = cw / 2 ∧ pOpenMM / pCloseMM / (pOpenDim / pCloseDim) = 1 / g4) ∧\n    (∀ (g t : ℝ), 0 < g → 0 < t → ∀ (nMon nDim : ℕ), 0 < Work.D4SignFreeSpin7SMGAndInstantonMeasure.mdqWeight g t nMon nDim) ∧ (∀ (ι : Type) [inst : Fintype ι] [Nonempty ι] (w : ι → ℝ), (∀ (c : ι), 0 < w c) → (∑ c, 1 * w c) / ∑ c, w c = 1) ∧ ∀ (nMon nDim N : ℕ), 0 < N → nMon + 2 * nDim = N → ↑nMon / ↑N + 2 * ↑nDim / ↑N = 1) ∧\n  ((Real.exp (Real.log (3 + 2 * √2)) + Real.exp (-Real.log (3 + 2 * √2))) / 2 = 3 ∧\n      ∀ (A m : ℝ),\n        0 < A →\n          0 < m →\n            have C := fun t ↦ A * ((Real.exp (m * (t - 3)) + Real.exp (-(m * (t - 3)))) / 2);\n            C 3 = A ∧ C 1 / C 3 = (Real.exp (2 * m) + Real.exp (-(2 * m))) / 2 ∧ 1 < C 1 / C 3) ∧\n    (2 ^ 4 = 16 ∧ 4 ^ 4 = 256 ∧ 6 ^ 4 = 1296 ∧ (4 / 6) ^ 4 = 16 / 81) ∧\n      (∀ (χ : ℕ → ℝ) (C0 : ℝ), 0 ≤ C0 → (∀ (L : ℕ), 1 ≤ L → 0 ≤ χ L ∧ χ L ≤ C0) → (∀ (L : ℕ), 1 ≤ L → 0 ≤ χ L / ↑L ^ 4 ∧ χ L / ↑L ^ 4 ≤ C0 / ↑L ^ 4) ∧ ∀ (ε : ℝ), 0 < ε → ∃ L0, 1 ≤ L0 ∧ ∀ (L : ℕ), L0 ≤ L → χ L / ↑L ^ 4 < ε) ∧\n        (∀ (χ : ℕ → ℝ) (m0 : ℝ), 0 < m0 → (∀ (L : ℕ), 1 ≤ L → m0 ^ 2 * ↑L ^ 4 ≤ χ L) → ∀ (L : ℕ), 1 ≤ L → m0 ^ 2 ≤ χ L / ↑L ^ 4) ∧\n          (∀ (g t : ℝ),\n              0 < g →\n                0 < t →\n                  24 * t < g ^ 2 →\n                    have q := 24 * t / g ^ 2;\n                    have mLb := Real.log (g ^ 2 / (24 * t));\n                    have C0 := 1 / (1 - q);\n                    0 < mLb ∧ 0 < C0 ∧ ∀ (L : ℕ), 1 ≤ L → ∀ (χ : ℝ), 0 ≤ χ → χ ≤ C0 → χ / ↑L ^ 4 ≤ C0 / ↑L ^ 4) ∧\n            ∀ (p : Fin 4 → ℝ), ∑ r, (∑ μ, ↑(Work.Base.D4.root24 r μ) * p μ) ^ 4 = 12 * (∑ μ, p μ ^ 2) ^ 2",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "3e6acb7b8a074c668f19fb9483ed8c3f87261b2d52bccacbc273c9f54530ae84"
+    },
+    {
+      "name": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG.thm_ocsm_wf4_covariant_stout_smearing_and_bpst_luscher_advantage",
+      "module": "Vibe.OrthogonalD4ChiralSU5AndSignFreeSpin7SMG",
+      "signature": "((∀ (r : Fin 24), {p | Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.isD4TriPair r p.1 p.2 = true}.card = 8) ∧ (∀ {N : ℕ}, 0 < N → ∀ (ρ : ℝ) (Ω g : Matrix (Fin N) (Fin N) ℂ), g.conjTranspose * g = 1 → g * g.conjTranspose = 1 → (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ Ω).conjTranspose = Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ Ω ∧ (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ Ω).trace = 0 ∧ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ (g * Ω * g.conjTranspose) = g * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ Ω * g.conjTranspose) ∧ (∀ {N : ℕ} (ρ : ℝ) (C U : Matrix (Fin N) (Fin N) ℂ), U.conjTranspose * U = 1 → U * U.conjTranspose = 1 → Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ (C.conjTranspose * U) = -(U.conjTranspose * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.stoutGenerator ρ (C * U.conjTranspose) * U)) ∧ ∀ {N : ℕ} (E U gx gy : Matrix (Fin N) (Fin N) ℂ), E.conjTranspose * E = 1 → E * E.conjTranspose = 1 → U.conjTranspose * U = 1 → U * U.conjTranspose = 1 → gx.conjTranspose * gx = 1 → (E * U).conjTranspose * (E * U) = 1 ∧ E * U * (E * U).conjTranspose = 1 ∧ gx * E * gx.conjTranspose * (gx * U * gy.conjTranspose) = gx * (E * U) * gy.conjTranspose ∧ (E.det = 1 → U.det = 1 → (E * U).det = 1) ∧ U.conjTranspose * E.conjTranspose * U * U.conjTranspose = (E * U).conjTranspose) ∧\n  ((∀ {N : ℕ} (U1 U2 : Matrix (Fin N) (Fin N) ℂ) (μ ν : Fin N → ℝ) (Δ1 Δ2 : ℝ),\n        U1.conjTranspose * U1 = 1 →\n          U1 * U1.conjTranspose = 1 →\n            U2.conjTranspose * U2 = 1 →\n              U2 * U2.conjTranspose = 1 →\n                0 < Δ1 →\n                  0 < Δ2 →\n                    (∀ (i : Fin N), Δ1 ≤ |μ i|) →\n                      (∀ (j : Fin N), Δ2 ≤ |ν j|) →\n                        have H1 := U1 * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.realDiagC μ * U1.conjTranspose;\n                        have H2 := U2 * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.realDiagC ν * U2.conjTranspose;\n                        have S1 := (U1 * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.realDiagC fun i ↦ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.scalarSign (μ i)) * U1.conjTranspose;\n                        have S2 := (U2 * Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.realDiagC fun j ↦ Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.scalarSign (ν j)) * U2.conjTranspose;\n                        have P1 := (1 / 2) • (1 - S1);\n                        have P2 := (1 / 2) • (1 - S2);\n                        Work.Base.LA.frobSqC (S1 - S2) ≤ 4 / (Δ1 + Δ2) ^ 2 * Work.Base.LA.frobSqC (H1 - H2) ∧ Work.Base.LA.frobSqC (P1 - P2) ≤ 1 / (Δ1 + Δ2) ^ 2 * Work.Base.LA.frobSqC (H1 - H2)) ∧\n      (∀ (Δ_obl Δ_orth r : ℝ), 0 < Δ_obl → 0 < r → r * Δ_obl ≤ Δ_orth → 0 < Δ_orth ∧ 1 / (2 * Δ_orth) ^ 2 * r ^ 2 ≤ 1 / (2 * Δ_obl) ^ 2) ∧\n        ∀ {N : ℕ} (γ5 S : Matrix (Fin N) (Fin N) ℂ),\n          γ5.conjTranspose = γ5 →\n            γ5 * γ5 = 1 →\n              S.conjTranspose = S →\n                S * S = 1 →\n                  have Dov := 1 + γ5 * S;\n                  have Phat := Work.Base.LA.invProjPlus (γ5 * (1 - Dov));\n                  γ5 * Dov + Dov * γ5 = Dov * γ5 * Dov ∧ γ5 * Dov * γ5 = Dov.conjTranspose ∧ (γ5.trace = 0 → (γ5 * (1 - (1 / 2) • Dov)).trace = -(1 / 2) * S.trace ∧ Phat.trace = ↑N / 2 + (γ5 * (1 - (1 / 2) • Dov)).trace)) ∧\n    (∀ (u2 : Matrix (Fin 2) (Fin 2) ℂ) (u3 : ℂ), u2.conjTranspose * u2 = 1 → u2 * u2.conjTranspose = 1 → star u3 * u3 = 1 → u2.det * u3 ^ 3 = 1 → (u2.map star).conjTranspose * u2.map star = 1 ∧ (u3 • u2).conjTranspose * u3 • u2 = 1 ∧ (u2.map star).det * star u3 ^ 3 = 1 ∧ u2.det * (u3 • u2).det ^ 3 * (u3 ^ 2) ^ 3 = 1) ∧ (∀ {r m : ℕ} (M : Fin m → Matrix (Fin r) (Fin r) ℂ) (W : Fin (m + 1) → Matrix (Fin r) (Fin r) ℂ), (∀ (k : Fin (m + 1)), (W k).conjTranspose * W k = 1 ∧ W k * (W k).conjTranspose = 1) → W (Fin.last m) = W 0 → (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.loopProd m fun k ↦ (W k.castSucc).conjTranspose * M k * W k.succ).det = (Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling.loopProd m M).det) ∧ Vibe.smTotalWeylCount = 16 ∧ Vibe.smAnomalySU3Cubic = 0 ∧ Vibe.smAnomalySU3SqY = 0 ∧ Vibe.smAnomalySU2SqY = 0 ∧ Vibe.smAnomalyGravY = 0 ∧ Vibe.smAnomalyYCubic = 0 ∧ (Vibe.smTotalSU2Doublets = 4 ∧ ∀ (nGen : ℕ), nGen * Vibe.smTotalSU2Doublets % 2 = 0) ∧ ∀ (m : Fin 6), (2 * ↑(Vibe.smMultiplet m).triality + 3 * ↑(Vibe.smMultiplet m).isDoublet + (Vibe.smMultiplet m).sixY) % 6 = 0",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "5ecd11803046d7de359a69758ea4846e7babf53e251a166f9f7dccdeaab63732"
     },
     {
       "name": "Vibe.OsterwalderSchraderContinuumMassGap.thm_osr_bounded_schwinger_subsequential_compactness",
@@ -34474,6 +34887,72 @@
         "Quot.sound"
       ],
       "defBodyHash": "075209c3a1808e4745c20cded98aba112b6d19442a1d81290f0c4c86b748038d"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_dual_route_lorentz_closure_and_negative_controls",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "((∀ (eRatio : ℝ), 0 ≤ eRatio → eRatio ≤ 10 ^ (-14) → eRatio ^ 4 ≤ 10 ^ (-56) ∧ 10 ^ (-56) < 10 ^ (-15)) ∧ (∀ (alphaEM cQED : ℝ), 0 ≤ alphaEM → alphaEM ≤ 1 / 137 → 0 ≤ cQED → cQED ≤ 1 / 10 → alphaEM * cQED * (1 / 15) ^ 11 < 10 ^ (-16) ∧ 10 ^ (-16) < 10 ^ (-15)) ∧ (1 / 15) ^ 13 < 10 ^ (-15) ∧ ∀ (γ : ℝ), 15 / 17 ≤ γ → 1245 / 289 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2MassSq γ (Real.log Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda) ∧ Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda ^ (-23 * γ) < 10 ^ (-15)) ∧\n  (Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor 1 1 ≠ Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor 0 0 ∧\n      ∀ (α κ : ℝ),\n        0 < 1 - 3 / 4 * α * κ →\n          have Z := fun μ ν ↦ Work.Base.D4.deltaR μ ν + α * κ * Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor μ ν;\n          Z 1 1 / Z 0 0 - 1 = α * κ / (1 - 3 / 4 * α * κ) ∧ (α * κ ≠ 0 → Z 1 1 / Z 0 0 ≠ 1)) ∧\n    (∀ (c s : ℝ), c ^ 2 + s ^ 2 = 1 → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.quatLeftMat c s 0 0) Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi 0) = -1) ∧ ((∀ (m0 : ℝ), 0 < m0 → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwSchurMinusAtZero 1 m0 < 0) ∧ ∀ (rW m0 : ℝ), 0 ≤ rW → rW ≠ 1 → 0 < m0 → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwThickHankelH22 rW m0 < 0) ∧ Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 16) 3 16 = 128 / 1359 ∧ Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 16) 3 16 < 15 / 17 ∧ Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 14) 3 14 = 580 / 1017 ∧ Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 14) 3 14 < 15 / 17",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "4de42f974781297706f0087467e1d77403c80fc9778d9d5f0dca6396b8a1a59b"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_hurwitz_irrational_clock_and_six_prime_lps_hecke_crab_clearance",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "((∀ (V1 : ℝ), Work.WarpedHorosphereAndOSLorentzRestoration.floquetBraggGap 0 V1 = 2 * |V1| ∧ ∀ (δk : ℝ), 2 * |V1| ≤ Work.WarpedHorosphereAndOSLorentzRestoration.floquetBraggGap δk V1) ∧ Real.cos (Real.arctan 2) = 1 / √5 ∧ (∀ (T : ℕ), 0 < T → Work.Base.RealAnalysis.phaseC (↑T * Real.arctan 2) ≠ 1) ∧ ∀ (T : ℕ), 0 < T → Complex.normSq (Work.WarpedHorosphereAndOSLorentzRestoration.phaseCesaroAvg (Real.arctan 2) T) ≤ 4 / ↑T ^ 2) ∧ ((∀ (c s : ℝ), c ^ 2 + s ^ 2 = 1 → (∀ (idx : Fin 3) (μ ν : Fin 4), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.quatLeftMat c s 0 0) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi idx) μ ν = Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi idx μ ν) ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.quatLeftMat c s 0 0) Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi 0) = -1) ∧ ((∀ (i j : Fin 3), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi i) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVj j) = 0) ∧ (∀ (i k : Fin 3), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi i) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVk k) = 0) ∧ (∀ (j k : Fin 3), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVj j) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVk k) = 0) ∧ ∀ (i : Fin 3), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.frobInner4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi i) (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.basisVi i) = 4) ∧ ∀ (T : Fin 4 → Fin 4 → ℝ), (∀ (μ ν : Fin 4), T μ ν = T ν μ) → ∑ μ, T μ μ = 0 → (∀ (μ ν : Fin 4), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.hurwitzMatI 1) T μ ν = T μ ν) → (∀ (μ ν : Fin 4), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.matConj4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.hurwitzMatJ 1) T μ ν = T μ ν) → ∀ (μ ν : Fin 4), T μ ν = 0) ∧ (∀ (T : Fin 4 → Fin 4 → ℝ), (∀ (μ ν : Fin 4), T μ ν = T ν μ) → ∑ μ, T μ μ = 0 → ∀ (μ ν : Fin 4), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.lpsHeckeT5 T μ ν = -(1 / 15) * T μ ν) ∧ (∀ (alphaEM cQED : ℝ), 0 ≤ alphaEM → alphaEM ≤ 1 / 137 → 0 ≤ cQED → cQED ≤ 1 / 10 → alphaEM * cQED * (1 / 15) ^ 11 < 10 ^ (-16) ∧ 10 ^ (-16) < 10 ^ (-15)) ∧ (1 / 15) ^ 13 < 10 ^ (-15)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "9b74cfe096eb0bafe540d37ff99e2922f8392a7adf3eb342c3f6c88c05042880"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positivity",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "((∀ (a : Fin 12) (r : Fin 24) (h : ℤ), -1 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceIdx (h + Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.Base.D4.posRoot a) (Work.Base.D4.root24 r)) - Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceIdx h ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceIdx (h + Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.Base.D4.posRoot a) (Work.Base.D4.root24 r)) - Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceIdx h ≤ 1) ∧ ∑ r1, {r2 | ↑r1 < ↑r2 ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.Base.D4.root24 r1) (Work.Base.D4.root24 r2) = 1}.card = 96 ∧ (∀ (a : Fin 12) (x : Fin 4 → ℤ) (μ : Fin 4), Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.theta1Site a (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.theta0Site a x) μ = Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shiftT2a a x μ) ∧ ∀ (b : Fin 12), {r | Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shortRoot2x b) (Work.Base.D4.root24 r) = -2}.card = 6 ∧ {r | Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shortRoot2x b) (Work.Base.D4.root24 r) = 0}.card = 12 ∧ {r | Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dotZ4 (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.shortRoot2x b) (Work.Base.D4.root24 r) = 2}.card = 6) ∧\n  ((∀ (m0 : ℝ), 0 < m0 → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwSchurMinusAtZero 1 m0 = -4 / (m0 + 9) ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwSchurMinusAtZero 1 m0 < 0) ∧ ∀ (rW m0 : ℝ), 0 ≤ rW → rW ≠ 1 → 0 < m0 → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.dwThickHankelH22 rW m0 < 0) ∧\n    (∀ (m0 wPerp cVal : ℝ),\n        0 < m0 →\n          0 ≤ wPerp →\n            -8 ≤ cVal →\n              cVal ≤ 8 →\n                have xP := Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootPlus m0 wPerp cVal;\n                have xM := Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootMinus m0 wPerp cVal;\n                0 < Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXPlus xP ^ 2 ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXPlus xP ^ 2 < 1 ∧ 0 < Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXMinus xM ^ 2 ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXMinus xM ^ 2 < 1) ∧\n      (∀ (L : ℕ) (cP cM zP zM : ℝ), 0 ≤ cP → 0 ≤ cM → ∀ (v : Fin L → ℝ), 0 ≤ ∑ a, ∑ b, v a * v b * (cP * zP ^ (↑a + ↑b + 2) + cM * zM ^ (↑a + ↑b + 2))) ∧\n        (∀ (m0 c1 c2 c3 : ℝ), 0 < m0 → -1 ≤ c1 → c1 ≤ 1 → -1 ≤ c2 → c2 ≤ 1 → -1 ≤ c3 → c3 ≤ 1 → 0 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgShortPole m0 c1 c2 c3 ^ 2 ∧ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgShortPole m0 c1 c2 c3 ^ 2 < 1) ∧\n          (∀ (L : ℕ) (cS z0 : ℝ), 0 ≤ cS → ∀ (v : Fin L → ℝ), 0 ≤ ∑ a, ∑ b, v a * v b * (cS * z0 ^ (2 * ↑a + 2 * ↑b + 4))) ∧\n            (∀ (lam : ℝ), 0 < lam → lam ≤ 1 → 0 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceEnergy lam ∧ Real.exp (-(√2 * Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceEnergy lam)) = lam) ∧\n              (∀ (x c1 c2 c3 : ℝ),\n                  -1 ≤ x →\n                    x ≤ 1 →\n                      0 ≤ c1 →\n                        c1 ≤ 1 →\n                          0 ≤ c2 →\n                            c2 ≤ 1 →\n                              0 ≤ c3 →\n                                c3 ≤ 1 →\n                                  have wPerp := 2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2);\n                                  have cVal := 8 * c1 * c2 * c3;\n                                  0 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgDispPoly 0 wPerp cVal x ∧ (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgDispPoly 0 wPerp cVal x = 0 ↔ x = 1 ∧ c1 = 1 ∧ c2 = 1 ∧ c3 = 1)) ∧\n                (∀ (m0 c1 c2 c3 : ℝ), 0 < m0 → 0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 → 2184 / 1000 < Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceEnergy (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXMinus (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootMinus m0 (2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)) (8 * c1 * c2 * c3)) ^ 2)) ∧ ∀ (m0 c1 c2 c3 : ℝ), 3 / 20 ≤ m0 → 0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 → 2185 / 1000 < Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.thickSliceEnergy (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.poleFromXMinus (Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.fgRootMinus m0 (2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)) (8 * c1 * c2 * c3)) ^ 2)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "d7c244163e62374d0f92abbb6335b1df07f1456801be7f17b15c550e53f7f262"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_tier_c_interacting_clover_and_continuum_scope_boundary",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "(((Work.WarpedHorosphereAndOSLorentzRestoration.wf4Degree6Aniso fun μ ↦ if μ = 0 then 1 else 0) ≠ Work.WarpedHorosphereAndOSLorentzRestoration.wf4Degree6Aniso fun μ ↦ if μ = 0 ∨ μ = 1 then 1 else 0) ∧ ∀ (α κ : ℝ), 0 < 1 - 3 / 4 * α * κ → α * κ ≠ 0 → (Work.Base.D4.deltaR 1 1 + α * κ * Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor 1 1) / (Work.Base.D4.deltaR 0 0 + α * κ * Work.WarpedHorosphereAndOSLorentzRestoration.foliationTensor 0 0) ≠ 1) ∧ ((∀ (c zIR : ℝ), c < 1 / 2 → 1 < zIR → 2 ≤ zIR ^ (1 - 2 * c) → Work.WarpedHorosphereAndOSLorentzRestoration.bulkUVOverlap c zIR ≤ 2 * (1 - 2 * c) * zIR ^ (-(1 - 2 * c))) ∧ (∀ (c zIR : ℝ), 1 / 2 < c → 1 < zIR → 2 * c - 1 < Work.WarpedHorosphereAndOSLorentzRestoration.bulkUVOverlap c zIR) ∧ ∀ (D : ℕ) (r : ℝ), 0 < D → 0 < r → r < 1 → 1 - r < Work.WarpedHorosphereAndOSLorentzRestoration.discreteUVWeight r D) ∧ (Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 16) 3 16 < 15 / 17 ∧ Work.WarpedHorosphereAndOSLorentzRestoration.gammaLVOneLoop (Work.WarpedHorosphereAndOSLorentzRestoration.banksZaksAStar 3 14) 3 14 < 15 / 17) ∧ ∀ (γLV : ℝ), 0 ≤ γLV → (15 / 17 ≤ γLV ↔ 1245 / 289 ≤ Work.WarpedHorosphereAndOSLorentzRestoration.ads5Spin2MassSq γLV)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "08d665b4789e8eee455c6a885b212476f9a98a471e67e20e30967d1f42b7f931"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_warped_3434_horosphere_spin2_bulk_crab_clearance",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "((Vibe.cuspShell 0 = 1 ∧ (∀ (D : ℕ), Vibe.cuspShell (D + 1) ≥ 18 * Vibe.cuspShell D) ∧ ∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D) ∧ (∀ (a : Fin 24), Vibe.twiceForm (Vibe.mat5Vec (Vibe.transport a) Vibe.baseCenter) Vibe.baseCenter = Vibe.ZSqrt2.ofInt (-6)) ∧ (Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda + Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda⁻¹) / 2 = 3 ∧ Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda ^ 2 - 6 * Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda + 1 = 0) ∧ ((∀ (D : ℕ) (lam dy m2 : ℝ), 0 < lam → 0 < dy → Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteBFBound lam dy ≤ m2 → ∀ (φ : ℕ → ℝ), φ 0 = 0 → φ D = 0 → 0 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2Action D lam dy m2 φ) ∧ (Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda - Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda⁻¹) ^ 2 = 32 ∧ (∀ (γ dy : ℝ), 0 ≤ γ → 0 < dy → Work.WarpedHorosphereAndOSLorentzRestoration.ads5Spin2MassSq γ ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2MassSq γ dy) ∧ 10 ^ 17 < Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda ^ 23 ∧ ∀ (γ : ℝ), 15 / 17 ≤ γ → 1245 / 289 ≤ Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz.discreteSpin2MassSq γ (Real.log Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda) ∧ Work.WarpedHorosphereAndOSLorentzRestoration.horosphereLambda ^ (-23 * γ) < 10 ^ (-15)) ∧ (∀ (γLV : ℝ), Work.WarpedHorosphereAndOSLorentzRestoration.powerLawScaleRG 1 γLV (10 ^ (-17)) ≤ 10 ^ (-15) ↔ 15 / 17 ≤ γLV) ∧ 1 / 4 < (1 / 3) ^ (5 / 4) ∧ 1 / 40 < (1 / 30) ^ (68 / 63) ∧ 10 ^ (-15) < 1 / 40",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "bc53c709388f165cf55112b83ce72fcc2892c982a4972872668d3004c4a858de"
+    },
+    {
+      "name": "Vibe.WarpedThickSliceLorentzClosure.thm_wtlc_wf4_all_loop_sym2_sym4_annihilation_on_vibe_dock",
+      "module": "Vibe.WarpedThickSliceLorentzClosure",
+      "signature": "((∀ (a : Fin 24) (μ : Fin 4), Work.Base.D4.root24 (Vibe.WarpedThickSliceLorentzClosure.vibeSlotToWorkRoot a) μ = Vibe.WarpedThickSliceLorentzClosure.vibeDockRootVec a μ) ∧ (∀ (a : Fin 24), Vibe.WarpedThickSliceLorentzClosure.workRootToVibeSlot (Vibe.WarpedThickSliceLorentzClosure.vibeSlotToWorkRoot a) = a) ∧ ∀ (r : Fin 24), Vibe.WarpedThickSliceLorentzClosure.vibeSlotToWorkRoot (Vibe.WarpedThickSliceLorentzClosure.workRootToVibeSlot r) = r) ∧ (24 * 8 * 6 = 1152 ∧ (List.filter (fun p ↦ Vibe.perm4Det p == 1) (List.finRange 24)).length * 8 * (List.filter (fun c ↦ Vibe.s3Det c == 1) (List.finRange 6)).length + (List.filter (fun p ↦ Vibe.perm4Det p == -1) (List.finRange 24)).length * 8 * (List.filter (fun c ↦ Vibe.s3Det c == -1) (List.finRange 6)).length = 576 ∧ (∀ (g1 g2 : Vibe.WF4Elem), Vibe.wf4Mat2 g1 = Vibe.wf4Mat2 g2 → g1 = g2) ∧ ∀ (g : Vibe.WF4Elem), (Vibe.mat4Mul (Vibe.mat4Transpose (Vibe.wf4Mat2 g)) (Vibe.wf4Mat2 g) = fun i j ↦ if i = j then 4 else 0) ∧ (∀ (a : Fin 24), Vibe.wf4PermInv g (Vibe.wf4Perm g a) = a ∧ Vibe.wf4Perm g (Vibe.wf4PermInv g a) = a) ∧ ∀ (a b : Fin 24), Vibe.dot4 (Vibe.d4RootOf (Vibe.wf4Perm g a)) (Vibe.d4RootOf (Vibe.wf4Perm g b)) = Vibe.dot4 (Vibe.d4RootOf a) (Vibe.d4RootOf b)) ∧ ((∀ (T : Fin 4 → Fin 4 → ℝ), (∀ (α μ ν : Fin 4), ((T μ ν * if μ = α then -1 else 1) * if ν = α then -1 else 1) = T μ ν) → (∀ (α β μ ν : Fin 4), T (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β μ) (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β ν) = T μ ν) → (∀ (μ ν : Fin 4), T μ ν = T 0 0 * Work.Base.D4.deltaR μ ν) ∧ (∑ μ, T μ μ = 0 → ∀ (μ ν : Fin 4), T μ ν = 0)) ∧ ∀ (S : Fin 4 → Fin 4 → Fin 4 → Fin 4 → ℝ), (∀ (a b c d : Fin 4), S a b c d = S a c b d) → (∀ (a b c d : Fin 4), S a b c d = S a b d c) → (∀ (α a b c d : Fin 4), ((((S a b c d * if a = α then -1 else 1) * if b = α then -1 else 1) * if c = α then -1 else 1) * if d = α then -1 else 1) = S a b c d) → (∀ (α β a b c d : Fin 4), S (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β a) (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β b) (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β c) (Work.WarpedHorosphereAndOSLorentzRestoration.wf4SwapIdx α β d) = S a b c d) → (∀ (v : Fin 4 → ℝ), Work.WarpedHorosphereAndOSLorentzRestoration.tensor4Form S (Work.WarpedHorosphereAndOSLorentzRestoration.wf4HalfRefl v) = Work.WarpedHorosphereAndOSLorentzRestoration.tensor4Form S v) → S 0 0 0 0 = 3 * S 0 0 1 1 ∧ (∑ μ, S μ μ 0 0 = 0 → ∀ (μ ν ρ σ : Fin 4), S μ ν ρ σ = 0)) ∧ ((Work.WarpedHorosphereAndOSLorentzRestoration.wf4Degree6Aniso fun μ ↦ if μ = 0 then 1 else 0) = -3 ∧ (Work.WarpedHorosphereAndOSLorentzRestoration.wf4Degree6Aniso fun μ ↦ if μ = 0 ∨ μ = 1 then 1 else 0) = 24) ∧ ∀ (eRatio : ℝ), 0 ≤ eRatio → eRatio ≤ 10 ^ (-14) → eRatio ^ 4 ≤ 10 ^ (-56) ∧ 10 ^ (-56) < 10 ^ (-15)",
+      "axioms": [
+        "Classical.choice",
+        "propext",
+        "Quot.sound"
+      ],
+      "defBodyHash": "651b4c72eca73556ea45a105e77a1dd7c534579d860fe586aecebd2330576c60"
     },
     {
       "name": "Vibe.WarpHierarchyModuliAndEFTClosure.thm_whme_barbieri_giudice_tuning_lower_bounds",

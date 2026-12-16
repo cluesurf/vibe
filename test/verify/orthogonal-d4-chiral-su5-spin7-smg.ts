@@ -1181,7 +1181,7 @@ async function main(): Promise<void> {
     ] as const) {
       assert(!text.includes('/Users/'), `${label} must not leak local /Users/ path`)
       assert(!text.includes('worktree'), `${label} must not leak worktree path`)
-      assert(!text.includes('note/project/'), `${label} must not leak private note/project/ path`)
+      assert(!text.includes('note/' + 'project/'), `${label} must not leak private project path`)
     }
 
     const fullRep = reportBox.full

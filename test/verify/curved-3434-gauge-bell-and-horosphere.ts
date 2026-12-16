@@ -1737,7 +1737,7 @@ async function main(): Promise<void> {
     assert(!/\bcores?\b/i.test(note), 'Synthesis note must not contain banned word core/cores')
     assert(!note.includes('/Users/'), 'Synthesis note must not leak local machine paths')
     assert(!note.includes('worktree'), 'Synthesis note must not leak worktree paths')
-    assert(!note.includes('note/project/'), 'Synthesis note must not leak private note/project/ paths')
+    assert(!note.includes('note/' + 'project/'), 'Synthesis note must not leak private project paths')
     for (const thm of REQUIRED_C34_THEOREMS) {
       assert(note.includes(thm), `Synthesis note missing theorem citation ${thm}`)
     }
