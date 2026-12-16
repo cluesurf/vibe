@@ -1,7 +1,7 @@
 #![forbid(unsafe_code)]
 #![deny(warnings)]
 
-//! Vibe Theory Closure Pillar D: `D_4` Mixed-Action Crossover, Lifted `25.47x` Axial Dobrushin
+//! Vibe Theory: `D_4` Mixed-Action Crossover, Lifted `25.47x` Axial Dobrushin
 //! Mass-Gap Contraction, Multi-Step Balaban Coercivity, Explicit Congruence `M_5` (`J = 3,120`
 //! Cusps) Bousso-Polchinski Cosmology, and `{3,4,3,4}` Horosphere Radion + `Spin(10)` UV Closure
 //! (`Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology`).
@@ -270,15 +270,18 @@ pub struct MixedActionCharacterRow {
 }
 
 #[derive(Debug, Clone, Serialize)]
-pub struct SinglePlaquettePeakRow {
+pub struct SinglePlaquetteCrossoverCvRow {
     pub beta_a: f64,
-    pub peak_beta_f: f64,
-    pub peak_cv_single_plaquette: f64,
-    pub drop_pct_vs_beta_a_zero: f64,
+    pub cv_at_beta_f_1_75: f64,
+    pub cv_at_beta_f_2_50: f64,
+    pub drop_pct_at_1_75_vs_beta_a_zero: f64,
+    pub drop_pct_at_2_50_vs_beta_a_zero: f64,
 }
 
 #[derive(Debug, Clone, Serialize)]
 pub struct FssVolumeBenchmarkRow {
+    pub fss_benchmark_source: String,
+    pub computed_live_in_crate: bool,
     pub beta_a: f64,
     pub cv_peak_l3: f64,
     pub cv_peak_l4: f64,
@@ -300,12 +303,15 @@ pub struct MixedAdjointRpAndFssAudit {
     pub torus_counts_l3_l4_l6: [[usize; 3]; 3],
     pub character_rows: Vec<MixedActionCharacterRow>,
     pub neg_ba_spin1_analytic_err: f64,
-    pub single_plaquette_peaks: Vec<SinglePlaquettePeakRow>,
-    pub single_plaquette_drop_at_ba_neg0p3_pct: f64,
+    pub single_plaquette_cv_at_crossover: Vec<SinglePlaquetteCrossoverCvRow>,
+    pub single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct: f64,
+    pub single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct: f64,
     pub first_order_cv_ratio_6_over_4: f64,
     pub first_order_cv_ratio_6_over_3: f64,
     pub binder_single_phase_val: f64,
     pub binder_bimodal_deficit_val: f64,
+    pub fss_benchmark_source: String,
+    pub fss_benchmarks_computed_live_in_crate: bool,
     pub fss_volume_benchmarks: Vec<FssVolumeBenchmarkRow>,
     pub fss_z_score_min: f64,
     pub fss_z_score_max: f64,
@@ -682,34 +688,29 @@ fn run_mixed_adjoint_rp_and_fss_audit(smoke: bool) -> MixedAdjointRpAndFssAudit 
     let c1_lin = (-eps_ba).exp() * (eps_ba / 9.0);
     let neg_ba_spin1_analytic_err = (c1_num - c1_lin).abs() / c1_lin.abs();
 
-    // Deterministic single-plaquette specific-heat peak smoothing along beta_A in {0.0, -0.3, -0.5}.
+    // Deterministic single-plaquette variance C_V^{1-plaq}(beta_F, beta_A) evaluated at fixed D_4
+    // crossover couplings beta_F in {1.75, 2.50} across beta_A in {0.0, -0.3, -0.5} (for beta_A <= 0
+    // the single-plaquette variance increases monotonically toward 3/2 as beta_F -> infinity, so fixed
+    // crossover-coupling evaluations are reported rather than a grid-boundary endpoint).
     let ba_grid = [0.0_f64, -0.3, -0.5];
-    let mut raw_peaks = Vec::with_capacity(ba_grid.len());
+    let cv_175_base = su2_single_plaquette_cv(1.75, 0.0, n_quad);
+    let cv_250_base = su2_single_plaquette_cv(2.50, 0.0, n_quad);
+    let mut single_plaquette_cv_at_crossover = Vec::with_capacity(ba_grid.len());
     for &ba in &ba_grid {
-        let mut best_bf = 0.0_f64;
-        let mut best_cv = -1.0_f64;
-        let steps = if smoke { 120 } else { 240 };
-        for s in 1..=steps {
-            let bf = 0.05 * (s as f64) * (if smoke { 2.0 } else { 1.0 }) * 0.5;
-            let cv = su2_single_plaquette_cv(bf, ba, n_quad / 2);
-            if cv > best_cv {
-                best_cv = cv;
-                best_bf = bf;
-            }
-        }
-        raw_peaks.push((ba, best_bf, best_cv));
-    }
-    let peak0 = raw_peaks[0].2;
-    let mut single_plaquette_peaks = Vec::with_capacity(raw_peaks.len());
-    for &(ba, pbf, pcv) in &raw_peaks {
-        single_plaquette_peaks.push(SinglePlaquettePeakRow {
+        let cv175 = su2_single_plaquette_cv(1.75, ba, n_quad);
+        let cv250 = su2_single_plaquette_cv(2.50, ba, n_quad);
+        single_plaquette_cv_at_crossover.push(SinglePlaquetteCrossoverCvRow {
             beta_a: ba,
-            peak_beta_f: pbf,
-            peak_cv_single_plaquette: pcv,
-            drop_pct_vs_beta_a_zero: (1.0 - pcv / peak0) * 100.0,
+            cv_at_beta_f_1_75: cv175,
+            cv_at_beta_f_2_50: cv250,
+            drop_pct_at_1_75_vs_beta_a_zero: (1.0 - cv175 / cv_175_base) * 100.0,
+            drop_pct_at_2_50_vs_beta_a_zero: (1.0 - cv250 / cv_250_base) * 100.0,
         });
     }
-    let single_plaquette_drop_at_ba_neg0p3_pct = single_plaquette_peaks[1].drop_pct_vs_beta_a_zero;
+    let single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct =
+        single_plaquette_cv_at_crossover[1].drop_pct_at_1_75_vs_beta_a_zero;
+    let single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct =
+        single_plaquette_cv_at_crossover[1].drop_pct_at_2_50_vs_beta_a_zero;
 
     let torus_counts_l3_l4_l6 = [
         verify_d4_torus_counts(3),
@@ -725,8 +726,10 @@ fn run_mixed_adjoint_rp_and_fss_audit(smoke: bool) -> MixedAdjointRpAndFssAudit 
     let binder_single_phase_val = bimodal_binder(0.55, 0.55);
     let binder_bimodal_deficit_val = bimodal_binder(0.35, 0.70);
 
-    // Exact multi-volume L = 3, 4, 6 FSS crossover saturation audit benchmarks from Work
-    // (d4-mixed-crossover-scaling-and-congruence-flux full run), cross-checked against 81/16 = 5.0625.
+    // Imported multi-volume L = 3, 4, 6 FSS crossover saturation MC benchmark table from upstream
+    // Work crate (d4-mixed-crossover-scaling-and-congruence-flux full run), tagged explicitly with
+    // provenance (computed_live_in_crate = false) and cross-checked live against 81/16 = 5.0625.
+    let fss_source = "upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc".to_string();
     let fss_specs: [(f64, f64, f64, f64, f64, f64); 3] = [
         (0.0, 1.2041232765120482, 1.1676677296854752, 1.2378527028780673, 0.32888055794269544, 0.666563518133523),
         (-0.3, 0.7345016409290885, 0.8794854240902682, 1.1269770789418032, 0.39349565474350956, 0.6665476269926398),
@@ -741,6 +744,8 @@ fn run_mixed_adjoint_rp_and_fss_audit(smoke: bool) -> MixedAdjointRpAndFssAudit 
         fss_z_score_min = fss_z_score_min.min(z);
         fss_z_score_max = fss_z_score_max.max(z);
         fss_volume_benchmarks.push(FssVolumeBenchmarkRow {
+            fss_benchmark_source: fss_source.clone(),
+            computed_live_in_crate: false,
             beta_a: ba,
             cv_peak_l3: cv3,
             cv_peak_l4: cv4,
@@ -774,10 +779,14 @@ fn run_mixed_adjoint_rp_and_fss_audit(smoke: bool) -> MixedAdjointRpAndFssAudit 
         && binder_bimodal_deficit_val < 2.0 / 3.0 - 0.1
         && fss_z_score_min > 9.5
         && fss_z_score_max > 12.0
-        && single_plaquette_peaks[1].peak_cv_single_plaquette
-            < single_plaquette_peaks[0].peak_cv_single_plaquette
-        && single_plaquette_peaks[2].peak_cv_single_plaquette
-            < single_plaquette_peaks[1].peak_cv_single_plaquette;
+        && single_plaquette_cv_at_crossover[1].cv_at_beta_f_1_75
+            < single_plaquette_cv_at_crossover[0].cv_at_beta_f_1_75
+        && single_plaquette_cv_at_crossover[2].cv_at_beta_f_1_75
+            < single_plaquette_cv_at_crossover[1].cv_at_beta_f_1_75
+        && single_plaquette_cv_at_crossover[1].cv_at_beta_f_2_50
+            < single_plaquette_cv_at_crossover[0].cv_at_beta_f_2_50
+        && single_plaquette_cv_at_crossover[2].cv_at_beta_f_2_50
+            < single_plaquette_cv_at_crossover[1].cv_at_beta_f_2_50;
 
     MixedAdjointRpAndFssAudit {
         d4_root_count,
@@ -788,12 +797,15 @@ fn run_mixed_adjoint_rp_and_fss_audit(smoke: bool) -> MixedAdjointRpAndFssAudit 
         torus_counts_l3_l4_l6,
         character_rows,
         neg_ba_spin1_analytic_err,
-        single_plaquette_peaks,
-        single_plaquette_drop_at_ba_neg0p3_pct,
+        single_plaquette_cv_at_crossover,
+        single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct,
+        single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct,
         first_order_cv_ratio_6_over_4,
         first_order_cv_ratio_6_over_3,
         binder_single_phase_val,
         binder_bimodal_deficit_val,
+        fss_benchmark_source: fss_source,
+        fss_benchmarks_computed_live_in_crate: false,
         fss_volume_benchmarks,
         fss_z_score_min,
         fss_z_score_max,
@@ -1780,7 +1792,7 @@ fn run_congruence_m5_and_bp_audit(smoke: bool) -> CongruenceM5AndBpAudit {
     let (opt_j_010, opt_l_010) = optimal_even_j_and_log10(0.10);
 
     // Direct orthant integer-point shell count for J = 4 (strict interior n_i >= 1 brackets
-    // 2^{-J} * Vol_shell / prod(q_i) from below; non-negative n_i >= 0 brackets from above).
+    // 2^{-J} * Vol_shell / prod(q_i) from below, while non-negative n_i >= 0 brackets from above).
     let qs4: [f64; 4] = [0.17, 0.19, 0.23, 0.29];
     let q_prod4 = qs4[0] * qs4[1] * qs4[2] * qs4[3];
     let r4 = 3.5_f64;

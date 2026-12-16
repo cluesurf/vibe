@@ -330,14 +330,18 @@
       "d4_triangles_per_site": 32,
       "first_order_cv_ratio_6_over_3": 16.0,
       "first_order_cv_ratio_6_over_4": 5.0625,
+      "fss_benchmark_source": "upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc",
+      "fss_benchmarks_computed_live_in_crate": false,
       "fss_volume_benchmarks": [
         {
           "beta_a": 0.0,
           "binder_min_l6": 0.666563518133523,
+          "computed_live_in_crate": false,
           "cv_peak_l3": 1.2041232765120482,
           "cv_peak_l4": 1.1676677296854752,
           "cv_peak_l6": 1.2378527028780673,
           "first_order_ratio_81_over_16": 5.0625,
+          "fss_benchmark_source": "upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc",
           "ratio_l6_over_l4": 1.0601069734208526,
           "ratio_l6_over_l4_stderr": 0.32888055794269544,
           "z_score_below_first_order": 12.169746523224184
@@ -345,10 +349,12 @@
         {
           "beta_a": -0.3,
           "binder_min_l6": 0.6665476269926398,
+          "computed_live_in_crate": false,
           "cv_peak_l3": 0.7345016409290885,
           "cv_peak_l4": 0.8794854240902682,
           "cv_peak_l6": 1.1269770789418032,
           "first_order_ratio_81_over_16": 5.0625,
+          "fss_benchmark_source": "upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc",
           "ratio_l6_over_l4": 1.2814050671817991,
           "ratio_l6_over_l4_stderr": 0.39349565474350956,
           "z_score_below_first_order": 9.608987767051238
@@ -356,10 +362,12 @@
         {
           "beta_a": -0.5,
           "binder_min_l6": 0.6665490371002656,
+          "computed_live_in_crate": false,
           "cv_peak_l3": 0.7876223954877595,
           "cv_peak_l4": 0.7791036661287875,
           "cv_peak_l6": 0.7366290067223902,
           "first_order_ratio_81_over_16": 5.0625,
+          "fss_benchmark_source": "upstream_work_d4_mixed_crossover_scaling_and_congruence_flux_mc",
           "ratio_l6_over_l4": 0.9454826600708408,
           "ratio_l6_over_l4_stderr": 0.3694256724771202,
           "z_score_below_first_order": 11.144372594149207
@@ -371,27 +379,31 @@
       "orbit1_normals_verified": 12,
       "orbit1_straddling_triangles": 0,
       "passed": true,
-      "single_plaquette_drop_at_ba_neg0p3_pct": 6.393072335759986,
-      "single_plaquette_peaks": [
+      "single_plaquette_cv_at_crossover": [
         {
           "beta_a": 0.0,
-          "drop_pct_vs_beta_a_zero": 0.0,
-          "peak_beta_f": 6.0,
-          "peak_cv_single_plaquette": 1.3278922379151235
+          "cv_at_beta_f_1_75": 0.5449795539208375,
+          "cv_at_beta_f_2_50": 0.838243815199174,
+          "drop_pct_at_1_75_vs_beta_a_zero": 0.0,
+          "drop_pct_at_2_50_vs_beta_a_zero": 0.0
         },
         {
           "beta_a": -0.3,
-          "drop_pct_vs_beta_a_zero": 6.393072335759986,
-          "peak_beta_f": 6.0,
-          "peak_cv_single_plaquette": 1.2429991266042675
+          "cv_at_beta_f_1_75": 0.4316590915915751,
+          "cv_at_beta_f_2_50": 0.6888129369316174,
+          "drop_pct_at_1_75_vs_beta_a_zero": 20.793525466044017,
+          "drop_pct_at_2_50_vs_beta_a_zero": 17.82666040095393
         },
         {
           "beta_a": -0.5,
-          "drop_pct_vs_beta_a_zero": 10.999481511305353,
-          "peak_beta_f": 6.0,
-          "peak_cv_single_plaquette": 1.1818309767155906
+          "cv_at_beta_f_1_75": 0.3731928807784076,
+          "cv_at_beta_f_2_50": 0.6027625283001513,
+          "drop_pct_at_1_75_vs_beta_a_zero": 31.521673043789676,
+          "drop_pct_at_2_50_vs_beta_a_zero": 28.092218830516547
         }
       ],
+      "single_plaquette_cv_drop_at_1_75_ba_neg0p3_pct": 20.793525466044017,
+      "single_plaquette_cv_drop_at_2_50_ba_neg0p3_pct": 17.82666040095393,
       "torus_counts_l3_l4_l6": [
         [
           81,
@@ -822,5 +834,5 @@
       "zero_input_cc_unique_selection": false
     }
   },
-  "payload_sha256": "551e28ad612984167365bd4369fac58b59a194adc8611a404610efcf6a8d263c"
+  "payload_sha256": "135408e09ebc788af8018c79373d5fa08c81ac07ddc4c3a02230aef35954eed8"
 }

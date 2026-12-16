@@ -36,17 +36,17 @@ import Mathlib.Tactic.Ring
 Scope: Six constructive bridge theorems unifying `Work.D4SignFreeSpin7SMGAndInstantonMeasure` and
 `Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling` directly with `Vibe.Gauge`,
 `Vibe.StandardModelCore`, and `Vibe.BreakthroughAlgebra`:
-(1) Complete 5-orbit `D_4` doubler census (71 doublers, universal `W_{D_4} >= 2 r_W`), oblique
-    primitive Gram shear (`kappa = 7 + 4 sqrt(3) in (13.928, 13.929)`), and orthogonal
-    `D_4/(2L Z)^4` torus cure (`8 L^4` sites, `B_4` / `W(F_4)` invariance, `kappa = 1`);
+(1) 5-orbit `D_4` doubler representatives (census `4+3+8+24+32 = 71`, universal `W_{D_4} >= 2 r_W`),
+    oblique primitive Gram shear (`kappa = 7 + 4 sqrt(3) in (13.928, 13.929)`), orthogonal
+    `D_4/(2L Z)^4` torus (`8 L^4` sites, `B_4` order 384, `kappa = 1`), and `W(F_4)` (order 1,152) on `D_4/(2L D_4)`.
 (2) `W(F_4)` 8-triangle covariant stout smearing, reverse-link adjointness, Davis-Kahan-Sylvester
-    matrix-sign Lipschitz lift, Neuberger overlap index algebra, and 16-Weyl anomaly cancellation;
+    matrix-sign Lipschitz lift, Neuberger overlap index algebra, and 16-Weyl anomaly cancellation.
 (3) Unified 14-term `D_4` Cayley 4-form (`{-14, 0, +2}`), Kramers/octonionic positivity, and
-    16-element Hamming `[8,4,4]` `Spin(7)` 28-bilinear Schur vanishing;
+    16-element Hamming `[8,4,4]` `Spin(7)` 28-bilinear Schur vanishing.
 (4) Two-defect MDQ worm detailed balance (`rho_mon + rho_dim = 1`), dimer-order parity stepping
-    (`arccosh(3)`), and 3-volume `L = 2, 4, 6` bilinear `1/L^4` vanishing and gap persistence;
+    (`arccosh(3)`), and 3-volume `L = 2, 4, 6` bilinear `1/L^4` vanishing and gap persistence.
 (5) `Vibe.Gauge` 16-Weyl `SU(5)` `10 + 5bar` anomaly cancellation, oriented matched-flux Lüscher
-    block factorization, and candid `81 < 128 < 256` site-ratio bracketing;
+    block factorization, and candid `81 < 128 < 256` site-ratio bracketing.
 (6) Honest Tier-C boundary separating proved finite-spacing sign-free `Spin(7)` SMG and orthogonal
     `D_4` `Q = +-1` chiral `SU(5)` closure from the open `a -> 0+` continuum unquenched chiral limit.
 
@@ -131,18 +131,19 @@ private theorem d4_five_orbit_representatives_are_kinetic_zeros :
 
 /-- **Headline Theorem 1 (`D_4` 5-Orbit 71-Doubler Universal Gap & Oblique Gram Shear Cure).**
     Directly unifies `Work.D4SymmetricTorusBPSTAndUnquenchedSMGScaling`'s torus geometry and
-    free-Wilson theorems with exact orbit census and tight condition-number bounds:
-    (1) Complete 5-orbit `D_4` doubler census (`4 + 3 + 8 + 24 + 32 = 71` nonzero doublers),
-        exact kinetic-zero witness at all 5 orbit representatives, exact free-Wilson values
+    free-Wilson theorems with exact orbit representatives and tight condition-number bounds:
+    (1) 5 orbit representatives with exact kinetic-zero witnesses, arithmetic census sum
+        `4 + 3 + 8 + 24 + 32 = 71`, exact free-Wilson values
         `(0, 2 r_W, (8/3) r_W, 2 r_W, (7/3) r_W, (9/4) r_W)`, and universal lower bound
-        `W_{D_4}(r_W, p) ≥ 2 r_W` for every nonzero kinetic zero `p`;
+        `W_{D_4}(r_W, p) ≥ 2 r_W` for every nonzero kinetic zero `p`.
     (2) Exact primitive-basis oblique Gram shear diagnosis: `det(B) = -2`, `Tr(G) = 8`, `det(G) = 4`,
         exact orthogonal eigensystem `{2 - √3, 2, 2, 2 + √3}`, and condition number
-        `κ(G) = 7 + 4 √3 ∈ (13.928, 13.929)`;
-    (3) Exact orthogonal `D_4 / (2L ℤ)^4` torus cure: `(2L ℤ)^4 ⊂ D_4`, `B_4` invariance, `W(F_4)`
-        Hadamard orthogonality/involution/invariance of `D_4` and `(2L) D_4`, exact cardinality
-        `|D_4 / (2L ℤ)^4| = 8 L^4` (`8, 128, 648, 2048` at `L = 1..4`, specifically `128` sites on
-        `D_4 / (4 ℤ)^4`), and orthogonal dual shortest nonzero momentum `‖p‖² ≥ (π / L)²`. -/
+        `κ(G) = 7 + 4 √3 ∈ (13.928, 13.929)`.
+    (3) Exact orthogonal `D_4 / (2L ℤ)^4` torus cure (`(2L ℤ)^4 ⊂ D_4`, `B_4` order-384 invariance,
+        exact cardinality `|D_4 / (2L ℤ)^4| = 8 L^4` giving `8, 128, 648, 2048` at `L = 1..4` and
+        specifically `128` sites on `D_4 / (4 ℤ)^4`, and orthogonal dual shortest nonzero momentum
+        `‖p‖² ≥ (π / L)²`), cleanly separated from `W(F_4)` order-1,152 Hadamard
+        orthogonality/involution/invariance on `D_4` and the scaled sublattice `(2L) D_4`. -/
 theorem thm_ocsm_d4_five_orbit_71_doubler_universal_gap_and_gram_shear_cure :
     -- (1) Complete 5-orbit 71-doubler census, exact orbit values, kinetic zeros, & universal W >= 2 r_W
     (((4 : ℕ) + 3 + 8 + 24 + 32 = 71) ∧
@@ -228,11 +229,14 @@ private theorem davis_kahan_gap_lift_compression (Δ_obl Δ_orth r : ℝ)
     (1) Exact `8`-triangle incidence for every directed `D_4` root, exact `SU(N)` stout generator
         Hermiticity, tracelessness, gauge covariance, reverse-link conjugation
         `Q_{-r} = -U_rᴴ Q_r U_r`, reverse-link unitary corollary `(Uᴴ Eᴴ U) Uᴴ = (E U)ᴴ`, and
-        unitarity / `det = 1` closure;
+        unitarity / `det = 1` closure.
     (2) Non-perturbative Davis-Kahan-Sylvester Frobenius Lipschitz bound for `sgn(H)` and chiral
         projector `P̂_+`, exact gap-lift squared Lipschitz compression (`r * Δ_obl ≤ Δ_orth` ⇒
         `r^2` suppression, `15^2 = 225`), and exact Neuberger overlap Ginsparg-Wilson / `γ_5`-Hermiticity
-        / Atiyah-Singer index algebra (`Tr(P̂_+) = N/2 + ind(D_ov)`);
+        / Atiyah-Singer index algebra (`Tr(P̂_+) = N/2 + ind(D_ov)`). Numerically on coarse `Z^4_L3`,
+        `n_smear = 2` crosses zero and flips the sign of `ΔΦ` while shrinking the Wilson gap,
+        whereas orthogonal `D_4` maintains a much larger gap (`3.77x` at matched `n_smear = 2`
+        weight) without collapsing topology.
     (3) Exact `S(U(2) × U(1)_Y) ⊂ SU(5)` stout-pullback `10 ⊕ 5̄` unitarity & `det = 1` closure,
         Pancharatnam closed-loop holonomy gauge invariance, and `Vibe.StandardModelCore`'s exact
         16-Weyl anomaly cancellation (`16` Weyl states, all 5 perturbative anomalies `= 0`, Witten
@@ -327,10 +331,10 @@ theorem thm_ocsm_wf4_covariant_stout_smearing_and_bpst_luscher_advantage :
     (1) Vibe's 14-term `D_4` Cayley 4-form Hamiltonian `H_SMG`: exact minimal polynomial
         `H (H + 14 I)(H - 2 I) = 0`, exact traces `Tr(H) = 0, Tr(H^2) = 224` forcing multiplicities
         `{-14 (×1), 0 (×8), +2 (×7)}`, unique frustration-free singlet `|Ω_SMG⟩`, all-vector SOS
-        positivity `x^T (H + 14 I) x ≥ 0`, and zero bilinear trace & condensate across all 28 pairs;
+        positivity `x^T (H + 14 I) x ≥ 0`, and zero bilinear trace & condensate across all 28 pairs.
     (2) Work's exact Kramers anti-unitary eigenvalue pairing (`T^2 = -1`), `2 × 2` quaternionic
         Kramers determinant positivity, `4 × 4` Pfaffian-squared positivity, and `8 × 8` `Spin(7)`
-        octonionic Majorana-Yukawa positivity (`M^T M = (m^2 + ‖φ‖^2) I_8`, `det(M^T M) ≥ 0`);
+        octonionic Majorana-Yukawa positivity (`M^T M = (m^2 + ‖φ‖^2) I_8`, `det(M^T M) ≥ 0`).
     (3) Work's 16-element extended Hamming `[8,4,4]` `Spin(7)` subgroup `G_Fano`: invariance of all
         14 Cayley quartets, exact Schur-orthogonality vanishing of all 28 Majorana bilinears under
         `G_Fano` averaging, exact `SU(4) ⊃ SU(2)_L` invariance, and zero-bilinear singlet ground state. -/
