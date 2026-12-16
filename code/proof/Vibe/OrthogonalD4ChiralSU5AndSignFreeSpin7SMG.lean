@@ -235,7 +235,7 @@ private theorem davis_kahan_gap_lift_compression (Δ_obl Δ_orth r : ℝ)
         `r^2` suppression, `15^2 = 225`), and exact Neuberger overlap Ginsparg-Wilson / `γ_5`-Hermiticity
         / Atiyah-Singer index algebra (`Tr(P̂_+) = N/2 + ind(D_ov)`). Numerically on coarse `Z^4_L3`,
         `n_smear = 2` crosses zero and flips the sign of `ΔΦ` while shrinking the Wilson gap,
-        whereas orthogonal `D_4` maintains a much larger gap (`3.77x` at matched `n_smear = 2`
+        whereas orthogonal `D_4` maintains a much larger gap (`3.90x` at matched `n_smear = 2`
         weight) without collapsing topology.
     (3) Exact `S(U(2) × U(1)_Y) ⊂ SU(5)` stout-pullback `10 ⊕ 5̄` unitarity & `det = 1` closure,
         Pancharatnam closed-loop holonomy gauge invariance, and `Vibe.StandardModelCore`'s exact

@@ -591,7 +591,7 @@ fn build_hinge_nonsinglet_test_vector() -> Vec<Complex64> {
     psi
 }
 
-/// Audit summary for Pillar 1: Non-Abelian `SU(2)` Gauge-Matter Vertex Algebra & Curved Hinge QCA.
+/// Audit summary for Non-Abelian `SU(2)` Gauge-Matter Vertex Algebra and Curved Hinge QCA.
 #[derive(Debug, Clone, Serialize)]
 pub struct NonAbelianVertexAndHingeAudit {
     pub num_vertices: usize,
