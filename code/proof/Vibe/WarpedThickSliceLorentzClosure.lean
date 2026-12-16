@@ -33,7 +33,7 @@ canonical `{3,4,3,4}` hyperbolic honeycomb, `W(F_4)` 24-cell dock, and `D_4` roo
    enforcing all-loop `Sym^2_0 = 0`, `Sym^4_0 = 0`, and leading dim-8 `(E / M_Pl)^4 <= 10^{-56}`.
 2. `thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positivity`: Unconditional
    single-hop `D_W` RP obstruction across all `r_W >= 0` vs constructive 2nd-order `W(F_4)` `K_FG`
-   24-hyperplane OS positivity, zero doublers, and heavy ghost mass floor `E_- > 2.185`.
+   24-hyperplane OS positivity, exact zero doublers, and heavy ghost `E_- > 2.184` (`> 2.185` for `m_0 >= 3/20`).
 3. `thm_wtlc_hurwitz_irrational_clock_and_six_prime_lps_hecke_crab_clearance`: Gaussian-integer
    `arctan(2) / pi` aperiodicity, single-prime `1/2` stall (`Sym^2_0 = V_i + V_j + V_k`), and
    6-prime LPS Hecke `T_5 = -(1/15) I_9` clearing `10^{-15}` (`< 10^{-16}` at `d = 11` with QED).
@@ -88,11 +88,11 @@ private theorem vibe_dock_root24_exact_bijection :
 /-- **Headline Theorem 1 (`W(F_4)` All-Loop `Sym^2_0` and `Sym^4_0` Annihilation on the Vibe Dock).**
     Connects `Vibe.Chirality` (`|W(F_4)| = 1,152`, `|W(F_4)^+| = 576`, exact orthogonal bijection
     on all 24 `D_4` dock slots) with `Work.WarpedHorosphereAndOSLorentzRestoration`:
-    (1) Exact bijection between `Vibe.CoxeterTransport.d4RootOf` and `Work.Base.D4.root24`;
-    (2) Exact `W(F_4)` order-1,152 semidirect product (`24 * 8 * 6 = 1,152`, `576` proper) and
-        orthogonal bijective action on every dock slot;
+    (1) Exact bijection between `Vibe.CoxeterTransport.d4RootOf` and `Work.Base.D4.root24`.
+    (2) Exact `W(F_4)` order-1,152 semidirect product (`24 * 8 * 6 = 1,152`, `|W(F_4)^+| = 576` proper)
+        and orthogonal bijective action on every dock slot.
     (3) Exact all-loop vanishing of every traceless rank-2 (`Sym^2_0 = 0`, dim-4) and rank-4
-        (`Sym^4_0 = 0`, dim-6) counterterm invariant under `W(F_4)`;
+        (`Sym^4_0 = 0`, dim-6) counterterm invariant under `W(F_4)`.
     (4) Explicit `W(F_4)`-invariant leading dim-8 anisotropy (`-3` vs `24`) and `(E / M_Pl)^4`
         suppression clearing `10^{-56} < 10^{-15}` for `E / M_Pl <= 10^{-14}`. -/
 theorem thm_wtlc_wf4_all_loop_sym2_sym4_annihilation_on_vibe_dock :
@@ -102,6 +102,10 @@ theorem thm_wtlc_wf4_all_loop_sym2_sym4_annihilation_on_vibe_dock :
      (∀ r : Fin 24, vibeSlotToWorkRoot (workRootToVibeSlot r) = r)) ∧
     -- (2) Vibe.Chirality exact |W(F_4)| = 1,152, |W(F_4)^+| = 576, & orthogonal dock action
     ((24 * 8 * 6 = 1152) ∧
+     (((List.finRange 24).filter (fun p => perm4Det p == 1)).length * 8 *
+         ((List.finRange 6).filter (fun c => s3Det c == 1)).length +
+      ((List.finRange 24).filter (fun p => perm4Det p == -1)).length * 8 *
+         ((List.finRange 6).filter (fun c => s3Det c == -1)).length = 576) ∧
      (∀ g1 g2 : WF4Elem, wf4Mat2 g1 = wf4Mat2 g2 → g1 = g2) ∧
      (∀ g : WF4Elem,
        (mat4Mul (mat4Transpose (wf4Mat2 g)) (wf4Mat2 g) = fun i j => if i = j then 4 else 0) ∧
@@ -134,7 +138,7 @@ theorem thm_wtlc_wf4_all_loop_sym2_sym4_annihilation_on_vibe_dock :
   have hCh := thm_wf4_semidirect_order_1152
   have hWF := thm_whlr_wf4_all_loop_sym2_and_sym4_vanishing
   refine ⟨vibe_dock_root24_exact_bijection,
-    ⟨hCh.2.2.2.2.1, hCh.2.2.1, fun g =>
+    ⟨hCh.2.2.2.2.1, hCh.2.2.2.2.2, hCh.2.2.1, fun g =>
       ⟨(thm_wf4_action_orthogonal_and_bijective g).1,
        (thm_wf4_action_orthogonal_and_bijective g).2.2.1,
        (thm_wf4_action_orthogonal_and_bijective g).2.2.2.2.1⟩⟩,
@@ -162,7 +166,7 @@ private theorem bz_cosine_lower_identity (c1 c2 c3 : ℝ)
   nlinarith [mul_nonneg ha hb]
 
 /-- Exact rational upper bound `exp(2185/1000 * sqrt 2) < 21985/1000`, proving the heavy-ghost
-    mass floor `E_- > 2.185` on the 2-layer thick slice (`a_thick = sqrt 2`) for `m_0 >= 1/10`. -/
+    mass floor `E_- > 2.185` on the 2-layer thick slice (`a_thick = sqrt 2`) for `m_0 >= 3/20` (`0.15`). -/
 private theorem exp_2185_sqrt2_lt :
     Real.exp ((2185 / 1000 : ℝ) * Real.sqrt 2) < (21985 / 1000 : ℝ) := by
   have hSqrt2Hi : Real.sqrt 2 < (1414214 / 1000000 : ℝ) := by
@@ -388,18 +392,64 @@ private theorem kfg_heavy_ghost_mass_floor_m0_015 (m0 c1 c2 c3 : ℝ) (hm : (3 /
   rw [hExpSq, hA, hB]
   linarith only [hAB]
 
+/-- Constructive zero-doubler theorem for the massless `W(F_4)` 2nd-order Feynman-Gell-Mann
+    operator `K_FG` across the entire 4D Brillouin zone (`x = cos theta_0 in [-1, 1]`,
+    `c_1, c_2, c_3 = cos alpha_j in [0, 1]`): `K_FG(0; x, c_1, c_2, c_3) >= 0` everywhere,
+    vanishing if and only if at the unique physical zero mode `x = 1, c_1 = c_2 = c_3 = 1`. -/
+private theorem kfg_zero_doublers_4d_bz (x c1 c2 c3 : ℝ)
+    (hxLo : -1 ≤ x) (hxHi : x ≤ 1)
+    (h10 : 0 ≤ c1) (h11 : c1 ≤ 1) (h20 : 0 ≤ c2) (h21 : c2 ≤ 1) (h30 : 0 ≤ c3) (h31 : c3 ≤ 1) :
+    let wPerp := 2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)
+    let cVal := 8 * c1 * c2 * c3
+    0 ≤ fgDispPoly 0 wPerp cVal x ∧
+    (fgDispPoly 0 wPerp cVal x = 0 ↔ x = 1 ∧ c1 = 1 ∧ c2 = 1 ∧ c3 = 1) := by
+  intro wPerp cVal
+  have hDecomp : fgDispPoly 0 wPerp cVal x =
+      2 * (1 - x ^ 2) + 2 * (1 - c1 ^ 2) + 2 * (1 - c2 ^ 2) + 2 * (1 - c3 ^ 2) +
+        8 * (1 - x * c1 * c2 * c3) := by
+    unfold fgDispPoly
+    dsimp [wPerp, cVal]
+    ring
+  have hxSq : 0 ≤ 1 - x ^ 2 := by nlinarith only [hxLo, hxHi]
+  have hc1Sq : 0 ≤ 1 - c1 ^ 2 := by nlinarith only [h10, h11]
+  have hc2Sq : 0 ≤ 1 - c2 ^ 2 := by nlinarith only [h20, h21]
+  have hc3Sq : 0 ≤ 1 - c3 ^ 2 := by nlinarith only [h30, h31]
+  have hc12 : 0 ≤ c1 * c2 ∧ c1 * c2 ≤ 1 := ⟨mul_nonneg h10 h20, by nlinarith only [h10, h11, h20, h21]⟩
+  have hc123 : 0 ≤ c1 * c2 * c3 ∧ c1 * c2 * c3 ≤ 1 :=
+    ⟨mul_nonneg hc12.1 h30, by nlinarith only [hc12.1, hc12.2, h30, h31]⟩
+  have hProd : 0 ≤ 1 - x * c1 * c2 * c3 := by
+    have h1 : x * (c1 * c2 * c3) ≤ 1 * (c1 * c2 * c3) :=
+      mul_le_mul_of_nonneg_right hxHi hc123.1
+    linarith only [h1, hc123.2]
+  rw [hDecomp]
+  refine ⟨by linarith only [hxSq, hc1Sq, hc2Sq, hc3Sq, hProd], ⟨?_, ?_⟩⟩
+  · intro hZero
+    have hc1Eq : 1 - c1 ^ 2 = 0 := by linarith only [hZero, hxSq, hc1Sq, hc2Sq, hc3Sq, hProd]
+    have hc2Eq : 1 - c2 ^ 2 = 0 := by linarith only [hZero, hxSq, hc1Sq, hc2Sq, hc3Sq, hProd]
+    have hc3Eq : 1 - c3 ^ 2 = 0 := by linarith only [hZero, hxSq, hc1Sq, hc2Sq, hc3Sq, hProd]
+    have hPEq : 1 - x * c1 * c2 * c3 = 0 := by linarith only [hZero, hxSq, hc1Sq, hc2Sq, hc3Sq, hProd]
+    have h1 : c1 = 1 := by nlinarith only [hc1Eq, h10]
+    have h2 : c2 = 1 := by nlinarith only [hc2Eq, h20]
+    have h3 : c3 = 1 := by nlinarith only [hc3Eq, h30]
+    subst h1; subst h2; subst h3
+    exact ⟨by linarith only [hPEq], rfl, rfl, rfl⟩
+  · rintro ⟨rfl, rfl, rfl, rfl⟩
+    norm_num
+
 /-- **Headline Theorem 2 (Single-Hop `D_W` RP Obstruction vs Constructive 2nd-Order `K_FG` 24-Plane OS Positivity).**
     Transfers both the unconditional single-hop `D_W` reflection-positivity obstruction across
     ALL `r_W >= 0` AND the constructive 2nd-order `W(F_4)` `K_FG` 24-hyperplane OS positivity
-    from `Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz`, strengthened with the exact
-    uniform heavy-ghost mass floor `E_- > 2.185` across the entire 3D Brillouin zone:
+    from `Work.D4ThickSliceOSPositivityAndRadiativeHurwitzLorentz`, strengthened with exact
+    4D Brillouin-zone zero-doubler uniqueness and uniform heavy-ghost mass floors (`E_- > 2.184`
+    for all `m_0 > 0` and `E_- > 2.185` for all `m_0 >= 3/20`):
     (1) Simultaneous 24-hyperplane (12 long-root `(1,8,6,8,1)` + 12 short-root `(6,12,6)`) thick-slice
-        nearest-neighbor locality (`|Δn| <= 1` for all 24 links & 96 triangles, `Θ_1 ∘ Θ_0 = T_{2a}`);
+        nearest-neighbor locality (`|Δn| <= 1` for all 24 links & 96 triangles, `Θ_1 ∘ Θ_0 = T_{2a}`).
     (2) Unconditional single-hop `D_W` RP obstruction: `dwSchurMinusAtZero 1 m0 = -4/(m0 + 9) < 0`
-        for `r_W = 1` AND `dwThickHankelH22 rW m0 < 0` at `α_* = (π/2, π/2, 0)` for ALL `r_W >= 0, r_W != 1`;
+        for `r_W = 1` AND `dwThickHankelH22 rW m0 < 0` at `α_* = (π/2, π/2, 0)` for ALL `r_W >= 0, r_W != 1`.
     (3) Constructive 2nd-order `W(F_4)` `K_FG` 24-hyperplane OS positivity: long-root `T_{2a} = diag(z_+^2, z_-^2) ∈ (0,1)^2`
         + 2-mode Hankel PSD, short-root `T_{2a} = z_0^2 ∈ [0,1)` + rank-1 thick-slice Hankel PSD,
-        nonnegative OS Hamiltonian `E(λ) = -(1/√2) ln λ >= 0`, and uniform heavy-ghost floor `E_- > 2.185`. -/
+        nonnegative OS Hamiltonian `E(λ) = -(1/√2) ln λ >= 0`, exact 4D BZ zero-doubler uniqueness,
+        and uniform heavy-ghost floors `E_- > 2.184` (`m_0 > 0`) and `E_- > 2.185` (`m_0 >= 3/20`). -/
 theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positivity :
     -- (1) Simultaneous 24-hyperplane thick-slice locality (12 long + 12 short, 96 triangles, Θ_1 ∘ Θ_0 = T_{2a})
     ((∀ a : Fin 12, ∀ r : Fin 24, ∀ h : ℤ,
@@ -419,7 +469,7 @@ theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positi
         dwSchurMinusAtZero 1 m0 = -4 / (m0 + 9) ∧ dwSchurMinusAtZero 1 m0 < 0) ∧
      (∀ (rW m0 : ℝ), 0 ≤ rW → rW ≠ 1 → 0 < m0 →
         dwThickHankelH22 rW m0 < 0)) ∧
-    -- (3) Constructive 2nd-order K_FG 24-hyperplane OS positivity, OS Hamiltonian E >= 0, & E_- > 2.185
+    -- (3) Constructive 2nd-order K_FG 24-hyperplane OS positivity, zero doublers, & E_- > 2.184 / 2.185
     ((∀ (m0 wPerp cVal : ℝ), 0 < m0 → 0 ≤ wPerp → -8 ≤ cVal → cVal ≤ 8 →
         let xP := fgRootPlus m0 wPerp cVal
         let xM := fgRootMinus m0 wPerp cVal
@@ -436,6 +486,12 @@ theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positi
           v a * v b * (cS * z0 ^ (2 * a.val + 2 * b.val + 4))) ∧
      (∀ lam : ℝ, 0 < lam → lam ≤ 1 →
         0 ≤ thickSliceEnergy lam ∧ Real.exp (-(Real.sqrt 2 * thickSliceEnergy lam)) = lam) ∧
+     (∀ (x c1 c2 c3 : ℝ), -1 ≤ x → x ≤ 1 →
+        0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 →
+        let wPerp := 2 * (3 - c1 ^ 2 - c2 ^ 2 - c3 ^ 2)
+        let cVal := 8 * c1 * c2 * c3
+        0 ≤ fgDispPoly 0 wPerp cVal x ∧
+        (fgDispPoly 0 wPerp cVal x = 0 ↔ x = 1 ∧ c1 = 1 ∧ c2 = 1 ∧ c3 = 1)) ∧
      (∀ (m0 c1 c2 c3 : ℝ), 0 < m0 →
         0 ≤ c1 → c1 ≤ 1 → 0 ≤ c2 → c2 ≤ 1 → 0 ≤ c3 → c3 ≤ 1 →
         (2184 / 1000 : ℝ) <
@@ -452,7 +508,7 @@ theorem thm_wtlc_single_hop_dw_obstruction_vs_second_order_kfg_24plane_os_positi
   refine ⟨⟨hLoc.2.2.1, hLoc.2.1, fun a x => (hLoc.2.2.2.2.2.1 a x).2.2, hLoc.2.2.2.2.2.2.2⟩,
     ⟨hRP.1, fun rW m0 hr hne hm => (hRP.2.1 rW m0 hr hne hm).2.2.2.2.2⟩,
     ⟨?_, hRP.2.2.2.2.1, ?_, hRP.2.2.2.2.2.2, ?_,
-     kfg_heavy_ghost_mass_floor_all_m0, kfg_heavy_ghost_mass_floor_m0_015⟩⟩
+     kfg_zero_doublers_4d_bz, kfg_heavy_ghost_mass_floor_all_m0, kfg_heavy_ghost_mass_floor_m0_015⟩⟩
   · intro m0 wPerp cVal hm hw hcLo hcHi
     have h := hRP.2.2.2.1 m0 wPerp cVal hm hw hcLo hcHi
     exact ⟨h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2⟩
@@ -494,10 +550,10 @@ private theorem lps_hecke_depth11_qed_clears_10_neg16 :
     Unifies:
     (1) Exact Gaussian-integer `arctan(2) / pi ∉ ℚ` aperiodicity (`phaseC (T * arctan 2) ≠ 1` for
         all `T > 0` and `|C_T(arctan 2)|^2 <= 4 / T^2`) contrasted with periodic Floquet Bragg
-        zone-folding gap `2 |V_1|`;
+        zone-folding gap `2 |V_1|`.
     (2) Single-prime Hurwitz `q_5` `SO(4)` obstruction (`Sym^2_0 = V_i ⊕ V_j ⊕ V_k` orthogonal
         decomposition, 3D invariant subspace `V_i`, exact `1/2` Frobenius stall on `E_fol`) vs
-        complete 9-component killing under non-commuting `(q_5, q_5')`;
+        complete 9-component killing under non-commuting `(q_5, q_5')`.
     (3) Exact 6-prime LPS Hecke contraction `T_5(T) = -(1/15) T` across all 9 modes of `Sym^2_0(ℝ^4)`,
         clearing `< 10^{-16} < 10^{-15}` at depth `d = 11` for physical 1-loop QED (`alpha_EM <= 1/137`,
         `|c_QED| <= 1/10`) and `< 10^{-15}` uncoupled at `d = 13`. -/
@@ -562,12 +618,12 @@ private theorem coxeter_step_cosh3_eq_horosphere_lambda :
     directly to the non-perturbative discrete `AdS_5` `{3,4,3,4}` spin-2 bulk operator and warped
     power-law RG restoration:
     (1) Unconditional `{3,4,3,4}` cusp shell growth `N_{D+1} >= 18 N_D` (`N_D >= 18^D`) and exact
-        geodesic warp bridge `cosh d = 3 <-> lambda = 3 + 2 sqrt 2`;
+        geodesic warp bridge `cosh d = 3 <-> lambda = 3 + 2 sqrt 2`.
     (2) Exact discrete Sturm-Liouville spin-2 action positivity above the discrete BF bound
         `-(lambda - lambda^{-1})^2 / (ln lambda)^2 = -32 / (ln lambda)^2`, continuum mass
         domination `m_{2,disc}^2 L^2 >= gamma (4 + gamma) >= 1245/289`, and non-perturbative
         `10^{-15}` Crab clearance at `D = 23` (`lambda^23 > 10^17`, `lambda^{-23 gamma} < 10^{-15}`)
-        with zero Banks-Zaks extrapolation;
+        with zero Banks-Zaks extrapolation.
     (3) Exact strong-coupling power-law RG threshold `gamma_LV >= 15/17` strictly separated from
         flat 4D logarithmic walls (`(1/3)^{5/4} > 1/4` and `(1/30)^{68/63} > 1/40 > 10^{-15}`). -/
 theorem thm_wtlc_warped_3434_horosphere_spin2_bulk_crab_clearance :
@@ -612,9 +668,9 @@ theorem thm_wtlc_warped_3434_horosphere_spin2_bulk_crab_clearance :
     at `d = 11` QED-coupled / `d = 13` uncoupled, and warped `{3,4,3,4}` spin-2 bulk at `D = 23`)
     directly against all four explicit negative controls:
     (1) Fixed-clock `O_h x Z_t` foliation breaking (`foliationTensor` unique 1D invariant yielding
-        `O(alpha)` speed splitting `Z 1 1 / Z 0 0 - 1 = (alpha kappa) / (1 - 3/4 alpha kappa) != 0`);
-    (2) Single-prime Hurwitz stall (`frobInner4 (matConj4 R_i E_fol) (basisVi 0) = -1`, exact `1/2` floor);
-    (3) Single-hop `D_W` RP violation (`dwSchurMinusAtZero 1 m0 < 0` and `dwThickHankelH22 rW m0 < 0`);
+        `O(alpha)` speed splitting `Z 1 1 / Z 0 0 - 1 = (alpha kappa) / (1 - 3/4 alpha kappa) != 0`).
+    (2) Single-prime Hurwitz stall (`frobInner4 (matConj4 R_i E_fol) (basisVi 0) = -1`, exact `1/2` floor).
+    (3) Single-hop `D_W` RP violation (`dwSchurMinusAtZero 1 m0 < 0` and `dwThickHankelH22 rW m0 < 0`).
     (4) Perturbative `SU(3)` Banks-Zaks ceiling (`N_f = 16 -> 128/1359 < 15/17`, `N_f = 14 -> 580/1017 < 15/17`). -/
 theorem thm_wtlc_dual_route_lorentz_closure_and_negative_controls :
     -- Positive closure routes clearing 10^{-15}
@@ -664,10 +720,10 @@ theorem thm_wtlc_dual_route_lorentz_closure_and_negative_controls :
     (1) Exact `W(F_4)` invariance annihilates dim-4 and dim-6 counterterms but explicitly permits
         nonzero dim-8 anisotropy (`wf4Degree6Aniso e_0 = -3 != 24 = wf4Degree6Aniso (e_0 + e_1)`),
         and breaking `W(F_4)` or thick-slice OS positivity (as in an unproved interacting `sigma . F`
-        clover perturbation) re-opens `O(alpha)` foliation splitting;
+        clover perturbation) re-opens `O(alpha)` foliation splitting.
     (2) Warped bulk suppression is dynamical, not automatic: while `c < 1/2` gives exponential
         IR suppression `<= 2(1 - 2c) z_IR^{-(1-2c)}`, UV-localized fields `c > 1/2` retain an
-        unsuppressed `O(1)` floor `> 2c - 1` (discrete `> 1 - r`) at arbitrary horosphere depth `D`;
+        unsuppressed `O(1)` floor `> 2c - 1` (discrete `> 1 - r`) at arbitrary horosphere depth `D`.
     (3) Perturbative 4D QFT RG in the controlled `SU(3)` Banks-Zaks window (`N_f = 14, 16`)
         falls strictly below `15/17`, proving that non-perturbative continuum all-loop 4D QFT
         convergence to `gamma_LV >= 15/17` (`m_2^2 L^2 >= 1245/289`) remains an open Tier-C

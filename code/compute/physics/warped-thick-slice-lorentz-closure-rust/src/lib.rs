@@ -14,7 +14,7 @@
 //!      single-hop `D_W` RP violation across all `r_W >= 0` (`r_W = 1` Schur `-4/(m0+9)` and
 //!      `r_W != 1` Cauchy residue `H_{2,2} < 0` at `alpha_* = (pi/2, pi/2, 0)`), and
 //!      constructive 2nd-order `W(F_4)` `K_FG` 24-hyperplane OS positivity (`T_{2a} > 0`,
-//!      zero doublers, heavy ghost `E_- > 2.185`).
+//!      zero doublers, heavy ghost `E_- > 2.184` for all `m_0 > 0` and `> 2.185` for `m_0 >= 0.15`).
 //!   3. `hurwitz_clock_and_lps_hecke`: Live 4D `N^4` (`10^4` smoke, `12^4` full) 1-loop QED
 //!      on fixed-clock `O_h x Z_t`, Gaussian-integer `arctan(2)` aperiodicity, single-prime
 //!      Hurwitz `1/2` Frobenius stall (`Sym^2_0 = V_i + V_j + V_k`) vs 2-prime killing, and
@@ -1263,7 +1263,13 @@ pub fn run_warped_3434_spin2_bulk_audit() -> Warped3434Spin2BulkAudit {
         let nxt = 21.0 * cusp[k - 1] - 51.0 * cusp[k - 2] + 23.0 * cusp[k - 3];
         cusp.push(nxt);
     }
-    let cusp_shell_0_to_4 = [1u64, 18, 330, 6034, 110298];
+    let cusp_shell_0_to_4: [u64; 5] = [
+        cusp[0].round() as u64,
+        cusp[1].round() as u64,
+        cusp[2].round() as u64,
+        cusp[3].round() as u64,
+        cusp[4].round() as u64,
+    ];
     let mut all_ge_18 = true;
     for d in 0..25 {
         if cusp[d + 1] < 18.0 * cusp[d] - 1e-9 {

@@ -611,6 +611,7 @@ async function main(): Promise<void> {
       [/\bopen Classical\b/, 'open Classical'],
       [/\bopen scoped Classical\b/, 'open scoped Classical'],
       [/^\s*classical\b/m, 'classical tactic'],
+      [/\bpartial\b/, 'partial'],
       [/Type\*/, 'Type*'],
       [/\u03A0/, 'capital-Pi'],
     ]
@@ -627,8 +628,17 @@ async function main(): Promise<void> {
         )
         .join('\n') + '\n'
     const axRes = spawnSync(
-      '/Users/lancepollard/.elan/toolchains/leanprover--lean4---v4.35.0/bin/lake',
-      ['--dir', resolve(ROOT, 'code/proof'), 'env', 'lean', '--stdin'],
+      'elan',
+      [
+        'run',
+        'leanprover/lean4:v4.35.0',
+        'lake',
+        '--dir',
+        resolve(ROOT, 'code/proof'),
+        'env',
+        'lean',
+        '--stdin',
+      ],
       { input: axiomInput, encoding: 'utf8', maxBuffer: 16 * 1024 * 1024 },
     )
     assert(axRes.status === 0, `Lean #print axioms failed: ${axRes.stderr || axRes.stdout}`)
@@ -847,10 +857,27 @@ async function main(): Promise<void> {
     {
       id: 'M03',
       name: 'single_hop_dw_rw1_schur_violates_rp',
-      description: 'Single-hop D_W at r_W = 1 gives exact Schur eigenvalue -4/(m0+9) < 0',
+      description: 'Live 4x4 Hermitian Schur effective RP kernel gamma_0 (K_+ + L_+ M_intra(0)^{-1} L_+) at r_W = 1 violates positivity across m_0 > 0',
       run: () => {
-        const val = -4 / (0.1 + 9)
-        assertMutantRejected(() => val >= 0, 'M03 single-hop D_W r_W=1 must violate RP')
+        const evalSchurMinEigAtZero = (rW: number, m0: number): number => {
+          // Dirac representation gamma_0 = diag(1, 1, -1, -1); at alpha = 0, K_spatial = 0 and
+          // M_intra(0) = (m_0 + 9 r_W) I_4, K_+ = (r_W I + gamma_0)/2, L_+ = 4 r_W I + 2 gamma_0.
+          const ms = m0 + 9 * rW
+          const g0Diag = [1, 1, -1, -1]
+          let minEig = Infinity
+          for (const g0 of g0Diag) {
+            const kPlus = 0.5 * (rW + g0)
+            const lPlus = 4 * rW + 2 * g0
+            const hermDiag = g0 * (kPlus + (lPlus * lPlus) / ms)
+            minEig = Math.min(minEig, hermDiag)
+          }
+          return minEig
+        }
+        const rep = box.report!
+        const liveM01 = evalSchurMinEigAtZero(1.0, 0.1)
+        assertClose(liveM01, rep.payload.negative_controls.dw_rw1_schur_min_eig, EPS, 'M03 live Schur kernel match')
+        const sweep = [0.05, 0.1, 0.5, 1.0, 2.0].map((m0) => evalSchurMinEigAtZero(1.0, m0))
+        assertMutantRejected(() => sweep.some((ev) => ev >= 0), 'M03 live single-hop D_W r_W=1 Schur kernel must violate RP for all m_0 > 0')
       },
     },
     {
@@ -875,16 +902,32 @@ async function main(): Promise<void> {
     {
       id: 'M06',
       name: 'periodic_floquet_clock_opens_bragg_gap',
-      description: 'Periodic clock opens Bragg gap 2|V_1| > 0 while arctan(2) stays strictly aperiodic',
+      description: 'Live rational periodic clock theta = 2 pi / 12 returns to 1 (minDist = 0) and 2x2 Floquet Hamiltonian opens Bragg gap 2|V_1| > 0 while arctan(2) stays strictly aperiodic',
       run: () => {
-        const th = Math.atan(2)
-        let minDist = Infinity
-        for (let t = 1; t <= 128; t++) {
-          minDist = Math.min(minDist, Math.hypot(Math.cos(t * th) - 1, Math.sin(t * th)))
+        const minReturnDist = (theta: number, steps: number): number => {
+          let d = Infinity
+          for (let t = 1; t <= steps; t++) {
+            d = Math.min(d, Math.hypot(Math.cos(t * theta) - 1, Math.sin(t * theta)))
+          }
+          return d
         }
-        assert(minDist > 1e-4, 'M06 arctan(2) stays strictly aperiodic')
-        const braggGap = 2 * Math.abs(0.05)
-        assertMutantRejected(() => braggGap === 0, 'M06 periodic Floquet perturbation opens nonzero Bragg gap')
+        const irrDist = minReturnDist(Math.atan(2), 128)
+        assert(irrDist > 1e-4, 'M06 arctan(2) stays strictly aperiodic')
+        const periodicDist = minReturnDist((2 * Math.PI) / 12, 128)
+        // Live 2x2 Hermitian Floquet Bragg matrix H(dk) = [[dk, V1], [V1, -dk]] at zone edge dk = 0
+        const floquetGap = (dk: number, v1: number): number => {
+          const tr = 0
+          const det = -(dk * dk + v1 * v1)
+          const disc = Math.sqrt(tr * tr - 4 * det)
+          const ePlus = 0.5 * (tr + disc)
+          const eMinus = 0.5 * (tr - disc)
+          return ePlus - eMinus
+        }
+        const liveGap = floquetGap(0.0, 0.05)
+        assertMutantRejected(
+          () => periodicDist > 1e-4 && liveGap < 1e-9,
+          'M06 live periodic clock must return to 1 and open nonzero Floquet Bragg gap',
+        )
       },
     },
     {
@@ -919,11 +962,59 @@ async function main(): Promise<void> {
     },
     {
       id: 'M08',
-      name: 'lps_hecke_depth12_uncoupled_insufficient',
-      description: 'Uncoupled (1/15)^12 > 10^-15 fails Crab while (1/15)^13 < 10^-15 clears',
+      name: 'lps_hecke_depth12_and_broken_4prime_subset_fail',
+      description: 'Live 4x4 matrix iteration of lpsHeckeT5ApplyTs fails 10^-15 at d = 12 (clears at d = 13), and dropping a prime pair from S_5 breaks isotropic Sym^2_0 contraction',
       run: () => {
-        assert((1 / 15) ** 13 < ASTRO_BOUND, 'M08 d=13 uncoupled clears 10^-15')
-        assertMutantRejected(() => (1 / 15) ** 12 < ASTRO_BOUND, 'M08 d=12 uncoupled must NOT clear 10^-15')
+        const eFol: Mat4 = [
+          [-0.75, 0, 0, 0],
+          [0, 0.25, 0, 0],
+          [0, 0, 0.25, 0],
+          [0, 0, 0, 0.25],
+        ]
+        const eFolNorm = mat4FrobTs(eFol)
+        let cur = eFol
+        let res12 = 0
+        let res13 = 0
+        for (let d = 1; d <= 13; d++) {
+          cur = lpsHeckeT5ApplyTs(cur)
+          const r = mat4FrobTs(cur) / eFolNorm
+          if (d === 12) res12 = r
+          if (d === 13) res13 = r
+        }
+        assert(res13 < ASTRO_BOUND, 'M08 live d=13 matrix iteration clears 10^-15')
+        // Also drop the k-axis prime pair from S_5 and act on basis V_k[0] = diag(1,-1,-1,1)
+        const th = Math.atan(2)
+        const c = Math.cos(th)
+        const s = Math.sin(th)
+        const broken4: Mat4[] = [
+          quatLeftMatTs(c, s, 0, 0),
+          quatLeftMatTs(c, -s, 0, 0),
+          quatLeftMatTs(c, 0, s, 0),
+          quatLeftMatTs(c, 0, -s, 0),
+        ]
+        const vk0: Mat4 = [
+          [1, 0, 0, 0],
+          [0, -1, 0, 0],
+          [0, 0, -1, 0],
+          [0, 0, 0, 1],
+        ]
+        const avg4: Mat4 = [
+          [0, 0, 0, 0],
+          [0, 0, 0, 0],
+          [0, 0, 0, 0],
+          [0, 0, 0, 0],
+        ]
+        for (const g of broken4) {
+          const conj = mat4ConjTs(g, vk0)
+          for (let i = 0; i < 4; i++) {
+            for (let j = 0; j < 4; j++) avg4[i]![j]! += conj[i]![j]! / 4
+          }
+        }
+        const brokenRatio = mat4FrobTs(avg4) / mat4FrobTs(vk0)
+        assertMutantRejected(
+          () => res12 < ASTRO_BOUND || Math.abs(brokenRatio - 1 / 15) < 1e-6,
+          'M08 live d=12 iteration must stay > 10^-15 and broken 4-prime operator must lose -1/15 isotropic contraction',
+        )
       },
     },
     {

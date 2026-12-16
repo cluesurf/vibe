@@ -1323,17 +1323,17 @@ async function main(): Promise<void> {
     {
       id: 'M10',
       name: 'dropping_symanzik_counterterm_violates_o_a4_bound',
-      description: 'Unimproved D3-18 violates the O(a^4) Symanzik norm-resolvent bound (2 Lambda^6 / 81) a^4 at a = 0.25',
+      description: 'Unimproved D3-18 violates the O(a^4) Symanzik norm-resolvent bound (2 Lambda^6 / 81) a^4 at depth D = 1 (a_1 = 0.25 / lambda)',
       run: () => {
-        const a = 0.25
+        const a = 0.25 / (3 + 2 * Math.SQRT2)
         const k: [number, number, number] = [2, 0, 0]
         const boundA4 = (128 / 81) * a ** 4
         const errImp = Math.abs(1 / (lapD318ImpTs(k, a) + 1) - 1 / 5)
         const errUnimp = Math.abs(1 / (lapD318Ts(k, a) + 1) - 1 / 5)
-        assert(errImp <= boundA4, 'M10 Symanzik-improved D3-18 satisfies O(a^4) bound')
+        assert(errImp <= boundA4, 'M10 Symanzik-improved D3-18 satisfies O(a^4) bound at D = 1')
         assertMutantRejected(
           () => errUnimp <= boundA4,
-          'M10 unimproved D3-18 must violate tight O(a^4) Symanzik bound',
+          'M10 unimproved D3-18 must violate tight O(a^4) Symanzik bound at D = 1',
         )
       },
     },
