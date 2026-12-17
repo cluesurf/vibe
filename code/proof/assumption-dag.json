@@ -3,7 +3,7 @@
   "toolchain": "leanprover/lean4:v4.35.0",
   "moduleCount": 365,
   "leanModuleCount": 279,
-  "theoremCount": 1992,
+  "theoremCount": 2032,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 936,
+    "frontier_boundary": 976,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -3308,8 +3308,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 5,
       "directVibeImports": [
         "Vibe.Algebra",
@@ -3378,8 +3382,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
@@ -3530,8 +3538,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
@@ -4008,8 +4020,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
@@ -4549,8 +4565,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 4,
       "directVibeImports": [
         "Vibe.CuspGrowth"
@@ -4705,8 +4725,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 4,
       "directVibeImports": [
         "Vibe.CuspGrowth"
@@ -6711,8 +6735,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 4,
       "directVibeImports": [
         "Vibe.CoxeterTransport",
@@ -7312,8 +7340,12 @@
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
-      "headlineTheoremCount": 0,
-      "axiomUnion": [],
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
       "depth": 4,
       "directVibeImports": [
         "Vibe.CuspGrowth"

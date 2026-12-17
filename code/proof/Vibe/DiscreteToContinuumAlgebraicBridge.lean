@@ -27,49 +27,27 @@ import Mathlib.Tactic.Ring
 Scope: Five constructive theorems connecting a finite discrete algebraic base
 (rational `D_4` Hurwitz gates, 24-root `D_4` discrete stencils, 1-bit integer-coupling
 lattice rules, and finite-step semigroup iteration) to continuous symmetries,
-isotropic differential operators, transcendental periods, and continuous-time
+isotropic differential operators, classical transcendental limits, and continuous-time
 semigroup evolution:
+1. `thm_vibe_dca_hurwitz_rational_rotation_infinite_order`: Rational `D_4` Hurwitz
+   rotation `R = !![3/5, -4/5; 4/5, 3/5]` is orthogonal (`Rᵀ R = 1, det R = 1`) with
+   infinite non-repeating order (`∀ n > 0, R^n ≠ 1`) via `(3 + 4i)^n` mod-5 invariance.
+2. `thm_vibe_dca_d4_symanzik_o_a4_laplacian_convergence`: 24-root `D_4` stencil gives
+   `(a^2 / 4) Δ f + (a^4 / 48) Δ^2 f` with zero degree-4 anisotropy vs. `ℤ^4` on
+   `f(x) = x_0^4 - 3 x_0^2 x_1^2`.
+3. `thm_vibe_dca_discrete_algebraic_rule_yields_transcendental_period`: Exact 2D Ising
+   `sinh(2 K_c) = 1 ↔ K_c = (1 / 2) log(1 + √2)` and rational Leibniz convergence
+   `|S_N - π / 4| ≤ 1 / (2N + 1)` (`Tendsto` to `π / 4`).
+4. `thm_vibe_dca_trotter_chernoff_discrete_to_continuous_semigroup`: Discrete semigroup
+   convergence `(1 - t λ / n)^n → exp(-t λ)`, eigenvalue positivity, and exact
+   `O(1 / n)` bound `(t λ)^2 / (2n)`.
+5. `thm_vibe_dca_master_certificate_and_scope_boundary`: Unified certificate with
+   nonzero degree-6 `D_4` anisotropy witness.
 
-1. `thm_vibe_dca_hurwitz_rational_rotation_infinite_order`: Proves from first principles
-   that the exact `D_4` Hurwitz norm-5 rational rotation matrix `R = !![3/5, -4/5; 4/5, 3/5]`
-   over `ℚ` satisfies `Rᵀ * R = 1` and `det R = 1`, yet has infinite order (`∀ n > 0, R^n ≠ 1`)
-   and generates an infinite non-repeating orbit (`∀ m n, m ≠ n → R^m ≠ R^n`), proved via the
-   exact Gaussian-integer recurrence `(3 + 4i)^n = a_n + b_n i` satisfying `a_n % 5 = 3` and
-   `b_n % 5 = 4` for all `n ≥ 1`.
-2. `thm_vibe_dca_d4_symanzik_o_a4_laplacian_convergence`: Proves exact degree-1 through
-   degree-4 tensor isotropy of the 24-root `D_4` stencil (`d4RootInt`), yielding
-   the exact Symanzik expansion
-   `(1/24) ∑_{r ∈ D_4} (T_4(a r) - T_4(0)) = (a^2 / 4) Δ f + (a^4 / 48) Δ^2 f`
-   with exact cancellation of all degree-4 anisotropic terms `∑_μ ∂_μ^4 f`, contrasted
-   explicitly against the 8-neighbor `ℤ^4` stencil `(a^2 / 8) Δ f + (a^4 / 96) ∑_μ ∂_μ^4 f`
-   on the harmonic quartic witness `f(x) = x_0^4 - 3 x_0^2 x_1^2`.
-3. `thm_vibe_dca_discrete_algebraic_rule_yields_transcendental_period`: Proves exact
-   closed-form and quantitative convergence bridges from discrete algebraic rules to
-   classical transcendental constants (whose transcendence over `ℚ` is classical via
-   Lindemann-Weierstrass):
-   (a) the exact 2D Ising critical equation
-       `Real.sinh (2 * K_c) = 1 ↔ K_c = (1 / 2) * Real.log (1 + Real.sqrt 2)`, and
-   (b) the exact finite-rational Leibniz partial-sum convergence bound
-       `∀ N : ℕ, |∑_{n=0}^{N-1} (-1)^n / (2n + 1) - Real.pi / 4| ≤ 1 / (2N + 1)`
-       together with `Tendsto` to `Real.pi / 4`.
-4. `thm_vibe_dca_trotter_chernoff_discrete_to_continuous_semigroup`: Proves exact
-   discrete-to-continuous semigroup convergence for every generator eigenvalue `λ ≥ 0`
-   and time `t ≥ 0`:
-   (a) `Tendsto (fun n : ℕ => (1 - t * λ / n)^n) atTop (nhds (Real.exp (-t * λ)))`,
-   (b) eigenvalue-level semigroup positivity `0 ≤ (1 - t * λ / n)^n` and monotone upper bound
-       `(1 - t * λ / n)^n ≤ Real.exp (-t * λ)` for all `n ≥ t * λ`, and
-   (c) explicit `O(1 / n)` quantitative error bound
-       `|(1 - t * λ / n)^n - Real.exp (-t * λ)| ≤ (t * λ)^2 / (2 * n)` for all `n ≥ 1`, `t * λ ≤ n`.
-5. `thm_vibe_dca_master_certificate_and_scope_boundary`: Combines Theorems 1–4 with
-   explicit scope-boundary witnesses (nonzero `O(a^4)` biharmonic remainder on `|x|^4` and
-   nonzero degree-6 `D_4` anisotropy).
-
-Does not prove: Full non-perturbative 4D interacting Wightman/Osterwalder-Schrader
-continuum limit on a dynamical hyperbolic complex, transcendence of `ln(1 + √2)`, `π / 4`,
-or the fine-structure constant `α(0)` inside Lean (transcendence of `ln(1 + √2)` and `π / 4`
-is classical via Lindemann-Weierstrass), derivation of `sinh(2 K_c) = 1` from the 2D Ising
-partition function, or non-commutative operator-norm Trotter bounds for unbounded
-self-adjoint generators.
+Does not prove: Full non-perturbative 4D interacting Wightman/OS continuum limit on a
+dynamical hyperbolic complex, transcendence of `ln(1 + √2)`, `π / 4`, or `α(0)` inside
+Lean (classical via Lindemann-Weierstrass), derivation of `sinh(2 K_c) = 1` from the
+2D Ising partition function, or unbounded non-commutative operator-norm Trotter bounds.
 -/
 
 set_option autoImplicit false
@@ -96,7 +74,7 @@ def hurwitzGaussPow : ℕ → ℤ × ℤ
       (3 * p.1 - 4 * p.2, 4 * p.1 + 3 * p.2)
 
 /-- For all `n ≥ 1`, `(3 + 4i)^n ≡ (3, 4) (mod 5)`, so `b_n` is never divisible by `5` (hence nonzero). -/
-lemma hurwitzGaussPow_mod_five :
+private lemma hurwitzGaussPow_mod_five :
     ∀ n : ℕ, 1 ≤ n → (hurwitzGaussPow n).1 % 5 = 3 ∧ (hurwitzGaussPow n).2 % 5 = 4 := by
   intro n hn
   induction n with
@@ -112,7 +90,7 @@ lemma hurwitzGaussPow_mod_five :
           constructor <;> omega
 
 /-- Exact norm identity `a_n^2 + b_n^2 = 25^n` for `(3 + 4i)^n`. -/
-lemma hurwitzGaussPow_norm :
+private lemma hurwitzGaussPow_norm :
     ∀ n : ℕ, (hurwitzGaussPow n).1 ^ 2 + (hurwitzGaussPow n).2 ^ 2 = (25 : ℤ) ^ n := by
   intro n
   induction n with
@@ -127,7 +105,7 @@ lemma hurwitzGaussPow_norm :
         _ = (25 : ℤ) ^ (k + 1) := by ring
 
 /-- Exact closed form of `hurwitzRotQ ^ n` in terms of `hurwitzGaussPow n`. -/
-lemma hurwitzRotQ_pow_eq :
+private lemma hurwitzRotQ_pow_eq :
     ∀ n : ℕ,
       hurwitzRotQ ^ n =
         !![((hurwitzGaussPow n).1 : ℚ) / (5 : ℚ) ^ n,
@@ -146,18 +124,18 @@ lemma hurwitzRotQ_pow_eq :
         simp [hurwitzRotQ, hurwitzGaussPow, Matrix.mul_apply, Fin.sum_univ_two] <;>
         ring
 
-lemma hurwitzRotQ_transpose_mul_self :
+private lemma hurwitzRotQ_transpose_mul_self :
     hurwitzRotQᵀ * hurwitzRotQ = (1 : Matrix (Fin 2) (Fin 2) ℚ) := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [hurwitzRotQ, Matrix.mul_apply, Fin.sum_univ_two] <;>
     norm_num
 
-lemma hurwitzRotQ_det : Matrix.det hurwitzRotQ = (1 : ℚ) := by
+private lemma hurwitzRotQ_det : Matrix.det hurwitzRotQ = (1 : ℚ) := by
   simp [hurwitzRotQ, Matrix.det_fin_two]
   norm_num
 
-lemma hurwitzRotQ_pow_ne_one :
+private lemma hurwitzRotQ_pow_ne_one :
     ∀ n : ℕ, 0 < n → hurwitzRotQ ^ n ≠ (1 : Matrix (Fin 2) (Fin 2) ℚ) := by
   intro n hn hEq
   have hEntry : (hurwitzRotQ ^ n) 1 0 = (1 : Matrix (Fin 2) (Fin 2) ℚ) 1 0 :=
@@ -228,7 +206,7 @@ def d4RootInt (r : Fin 24) (μ : Fin 4) : ℤ :=
   if μ.val = i then s1 else if μ.val = j then s2 else 0
 
 /-- All 24 `D_4` roots are pairwise distinct and have exact squared Euclidean norm `2`. -/
-lemma d4RootInt_valid :
+private lemma d4RootInt_valid :
     (∀ r : Fin 24, (∑ μ : Fin 4, d4RootInt r μ ^ 2) = 2) ∧
     (∀ r s : Fin 24, (∀ μ : Fin 4, d4RootInt r μ = d4RootInt s μ) → r = s) := by
   decide
@@ -314,21 +292,21 @@ private lemma d4_moment4_int (μ ν ρ σ : Fin 4) :
   revert μ ν ρ σ
   decide
 
-lemma d4_moment1 (μ : Fin 4) : (∑ r : Fin 24, d4Coord r μ) = 0 := by
+private lemma d4_moment1 (μ : Fin 4) : (∑ r : Fin 24, d4Coord r μ) = 0 := by
   have h := congrArg (Int.cast (R := ℝ)) (d4_moment1_int μ)
   simpa [d4Coord] using h
 
-lemma d4_moment2 (μ ν : Fin 4) :
+private lemma d4_moment2 (μ ν : Fin 4) :
     (∑ r : Fin 24, d4Coord r μ * d4Coord r ν) = 12 * kronecker4 μ ν := by
   have h := congrArg (Int.cast (R := ℝ)) (d4_moment2_int μ ν)
   by_cases hEq : μ = ν <;> simp [d4Coord, kronecker4, hEq] at h ⊢ <;> exact h
 
-lemma d4_moment3 (μ ν ρ : Fin 4) :
+private lemma d4_moment3 (μ ν ρ : Fin 4) :
     (∑ r : Fin 24, d4Coord r μ * d4Coord r ν * d4Coord r ρ) = 0 := by
   have h := congrArg (Int.cast (R := ℝ)) (d4_moment3_int μ ν ρ)
   simpa [d4Coord] using h
 
-lemma d4_moment4 (μ ν ρ σ : Fin 4) :
+private lemma d4_moment4 (μ ν ρ σ : Fin 4) :
     (∑ r : Fin 24, d4Coord r μ * d4Coord r ν * d4Coord r ρ * d4Coord r σ) =
       4 * (kronecker4 μ ν * kronecker4 ρ σ +
            kronecker4 μ ρ * kronecker4 ν σ +
@@ -372,21 +350,21 @@ private lemma z4Coord_eq_cast (k : Fin 8) (μ : Fin 4) :
   unfold z4Coord z4CoordInt
   split_ifs <;> norm_num
 
-lemma z4_moment1 (μ : Fin 4) : (∑ k : Fin 8, z4Coord k μ) = 0 := by
+private lemma z4_moment1 (μ : Fin 4) : (∑ k : Fin 8, z4Coord k μ) = 0 := by
   have h := congrArg (Int.cast (R := ℝ)) (z4_moment1_int μ)
   simpa [z4Coord_eq_cast] using h
 
-lemma z4_moment2 (μ ν : Fin 4) :
+private lemma z4_moment2 (μ ν : Fin 4) :
     (∑ k : Fin 8, z4Coord k μ * z4Coord k ν) = 2 * kronecker4 μ ν := by
   have h := congrArg (Int.cast (R := ℝ)) (z4_moment2_int μ ν)
   by_cases hEq : μ = ν <;> simp [z4Coord_eq_cast, kronecker4, hEq] at h ⊢ <;> exact h
 
-lemma z4_moment3 (μ ν ρ : Fin 4) :
+private lemma z4_moment3 (μ ν ρ : Fin 4) :
     (∑ k : Fin 8, z4Coord k μ * z4Coord k ν * z4Coord k ρ) = 0 := by
   have h := congrArg (Int.cast (R := ℝ)) (z4_moment3_int μ ν ρ)
   simpa [z4Coord_eq_cast] using h
 
-lemma z4_moment4 (μ ν ρ σ : Fin 4) :
+private lemma z4_moment4 (μ ν ρ σ : Fin 4) :
     (∑ k : Fin 8, z4Coord k μ * z4Coord k ν * z4Coord k ρ * z4Coord k σ) =
       if μ = ν ∧ ν = ρ ∧ ρ = σ then 2 else 0 := by
   have h := congrArg (Int.cast (R := ℝ)) (z4_moment4_int μ ν ρ σ)
@@ -700,7 +678,7 @@ noncomputable def leibnizPartialSum (N : ℕ) : ℝ :=
 
 /-- Exact 2D Ising Onsager-Kramers-Wannier critical equation:
     `sinh(2 K_c) = 1 ↔ K_c = (1/2) ln(1 + √2)`. -/
-lemma ising_critical_sinh_iff (K : ℝ) :
+private lemma ising_critical_sinh_iff (K : ℝ) :
     Real.sinh (2 * K) = 1 ↔ K = (1 / 2 : ℝ) * Real.log (1 + Real.sqrt 2) := by
   have hPos : 0 < 1 + Real.sqrt 2 := by positivity
   constructor
@@ -743,7 +721,7 @@ lemma ising_critical_sinh_iff (K : ℝ) :
 
 /-- Exact integral remainder for the Leibniz series:
     `π / 4 - ∑_{n=0}^{N-1} (-1)^n / (2n + 1) = (-1)^N ∫_0^1 x^(2N) / (1 + x^2) dx`. -/
-lemma leibniz_integral_remainder (N : ℕ) :
+private lemma leibniz_integral_remainder (N : ℕ) :
     Real.pi / 4 - leibnizPartialSum N =
       (-1 : ℝ) ^ N * ∫ x in (0 : ℝ)..1, x ^ (2 * N) / (1 + x ^ 2) := by
   have hPi : (∫ x in (0 : ℝ)..1, (1 + x ^ 2)⁻¹) = Real.pi / 4 := by
@@ -799,7 +777,7 @@ lemma leibniz_integral_remainder (N : ℕ) :
 
 /-- Exact finite-rational Leibniz convergence bound:
     `∀ N : ℕ, |leibnizPartialSum N - π / 4| ≤ 1 / (2N + 1)`. -/
-lemma leibniz_abs_error_le (N : ℕ) :
+private lemma leibniz_abs_error_le (N : ℕ) :
     |leibnizPartialSum N - Real.pi / 4| ≤ 1 / (2 * (N : ℝ) + 1) := by
   have hRem := leibniz_integral_remainder N
   have hAbs : |leibnizPartialSum N - Real.pi / 4| = |∫ x in (0 : ℝ)..1, x ^ (2 * N) / (1 + x ^ 2)| := by
@@ -860,7 +838,7 @@ theorem thm_vibe_dca_discrete_algebraic_rule_yields_transcendental_period :
 /-- Elementary second-order exponential bound: `exp(-u) ≤ 1 - u + u^2 / 2` for all `u ≥ 0`.
     Proved purely algebraically from `1 + u + u^2 / 2 ≤ exp(u)` and the exact identity
     `(1 + u + u^2 / 2) * (1 - u + u^2 / 2) = 1 + u^4 / 4 ≥ 1`. -/
-lemma exp_neg_le_one_sub_add_sq_div_two (u : ℝ) (hu : 0 ≤ u) :
+private lemma exp_neg_le_one_sub_add_sq_div_two (u : ℝ) (hu : 0 ≤ u) :
     Real.exp (-u) ≤ 1 - u + u ^ 2 / 2 := by
   have hQuad : 1 + u + u ^ 2 / 2 ≤ Real.exp u := by
     have h := Real.sum_le_exp_of_nonneg hu 3
@@ -882,7 +860,7 @@ lemma exp_neg_le_one_sub_add_sq_div_two (u : ℝ) (hu : 0 ≤ u) :
   linarith
 
 /-- Elementary power-difference bound: for `0 ≤ b ≤ a ≤ 1`, `a^n - b^n ≤ n * (a - b)`. -/
-lemma pow_sub_pow_le_mul_sub {a b : ℝ} (hb0 : 0 ≤ b) (hba : b ≤ a) (ha1 : a ≤ 1) :
+private lemma pow_sub_pow_le_mul_sub {a b : ℝ} (hb0 : 0 ≤ b) (hba : b ≤ a) (ha1 : a ≤ 1) :
     ∀ n : ℕ, a ^ n - b ^ n ≤ (n : ℝ) * (a - b) := by
   intro n
   induction n with

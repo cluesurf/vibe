@@ -8,7 +8,7 @@ public import Vibe.CuspGrowth
 /-!
 # Exact Unitary Floquet Prethermalization, `D₄` Polymer-Purity Contraction, and Golterman-Shamir SMG Bridge
 
-Direct Lean 4 bridge connecting the verified mathematical-physics results in
+Scope: Direct Lean 4 bridge connecting the verified mathematical-physics results in
 `Work.NonAmenableFloquetPrethermalization`, `Work.D4KoteckyPreissAndPurityBridge`, and
 `Work.D4ChiralMeasureAndSMGRG` with the unconditional `{3, 4, 3, 4}` hyperbolic cusp growth
 `Vibe.CuspGrowth` (`N_{D+1} ≥ 18 N_D`):
@@ -19,16 +19,10 @@ Direct Lean 4 bridge connecting the verified mathematical-physics results in
 4. `Vibe.ExactUnitaryFloquetAndSpin7SMGBridge.thm_vibe_euf_d4_admissibility_conformal_and_dtheory`
 5. `Vibe.ExactUnitaryFloquetAndSpin7SMGBridge.thm_vibe_euf_master_certificate_and_scope_boundary`
 
-## Scope Boundary
-
-Does not prove:
-- Existence or Osterwalder-Schrader reconstruction of an interacting `a → 0+` 4D chiral
-  `SU(5)` continuum limit on `D₄` or `D₄ × L₅`.
-- Non-perturbative closure of the Clay Yang-Mills intermediate-coupling crossover window
-  `(0.2375, 40.0)` uniformly in lattice volume.
-- Infinite-volume C*-algebraic Lieb-Robinson bounds or eigenstate thermalization on `{3, 4, 3, 4}`.
-
-All proofs are elementary and verified without `sorry`, `axiom`, or `native_decide`.
+Does not prove: Existence or Osterwalder-Schrader reconstruction of an interacting `a → 0+` 4D
+chiral `SU(5)` continuum limit on `D₄` or `D₄ × L₅`, non-perturbative closure of the Clay
+Yang-Mills intermediate-coupling crossover window `(0.2375, 40.0)` uniformly in lattice volume,
+or infinite-volume C*-algebraic Lieb-Robinson bounds on `{3, 4, 3, 4}`.
 -/
 
 set_option autoImplicit false
