@@ -97,7 +97,7 @@ def runningYMSq (g0Sq b0 t : ℝ) : ℝ :=
 
 /-! ## Helper Lemmas -/
 
-lemma isUnitary_mul {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
+private lemma isUnitary_mul {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
     (hA : IsUnitary A) (hB : IsUnitary B) : IsUnitary (A * B) := by
   unfold IsUnitary at *
   calc (A * B)ᴴ * (A * B)
@@ -107,21 +107,21 @@ lemma isUnitary_mul {n : ℕ} {A B : Matrix (Fin n) (Fin n) ℂ}
     _ = Bᴴ * B := by rw [Matrix.mul_one]
     _ = 1 := hB
 
-lemma isUnitary_one {n : ℕ} : IsUnitary (1 : Matrix (Fin n) (Fin n) ℂ) := by
+private lemma isUnitary_one {n : ℕ} : IsUnitary (1 : Matrix (Fin n) (Fin n) ℂ) := by
   unfold IsUnitary
   simp
 
-lemma isUnitary_pow {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
+private lemma isUnitary_pow {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
     (hU : IsUnitary U) : ∀ t : ℕ, IsUnitary (U ^ t)
   | 0 => by simpa using isUnitary_one (n := n)
   | t + 1 => by
       rw [pow_succ]
       exact isUnitary_mul (isUnitary_pow hU t) hU
 
-lemma star_mul_self_eq_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
+private lemma star_mul_self_eq_norm_sq (z : ℂ) : star z * z = ((‖z‖ ^ 2 : ℝ) : ℂ) := by
   rw [Complex.star_def, Complex.conj_mul', Complex.ofReal_pow]
 
-lemma dotProduct_star_self_eq_normSq {n : ℕ} (v : Fin n → ℂ) :
+private lemma dotProduct_star_self_eq_normSq {n : ℕ} (v : Fin n → ℂ) :
     dotProduct (star v) v = ((normSq v : ℝ) : ℂ) := by
   unfold dotProduct normSq
   rw [Complex.ofReal_sum]
@@ -129,7 +129,7 @@ lemma dotProduct_star_self_eq_normSq {n : ℕ} (v : Fin n → ℂ) :
   intro i _
   exact star_mul_self_eq_norm_sq (v i)
 
-lemma unitary_preserves_normSq {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
+private lemma unitary_preserves_normSq {n : ℕ} {U : Matrix (Fin n) (Fin n) ℂ}
     (hU : IsUnitary U) (ψ : Fin n → ℂ) :
     normSq (U.mulVec ψ) = normSq ψ := by
   have hdot : dotProduct (star (U.mulVec ψ)) (U.mulVec ψ) = dotProduct (star ψ) ψ := by

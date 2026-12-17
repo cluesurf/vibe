@@ -68,7 +68,7 @@ namespace NonAmenableFloquetPrethermalization
 def dockDegree : ℕ := 24
 
 /-- Proof that `dockDegree = ballShell 1 = 24`. -/
-theorem dockDegree_eq_ballShell_one : dockDegree = ballShell 1 := by
+private theorem dockDegree_eq_ballShell_one : dockDegree = ballShell 1 := by
   decide
 
 /-- Optimal ADHH Magnus truncation order `n_* = ⌊ω / (2 * e_coeff * d * J)⌋`. -/
@@ -283,7 +283,7 @@ def cuspNeighborhood (D : ℕ) : ℕ :=
 
 /-- Helper: On `{3,4,3,4}`, the cumulative neighborhood `B_D = ∑_{k=0}^D N_k` satisfies
     `17 * B_D ≤ 18 * N_D`, so the outer shell `N_{D+1} ≥ 18 * N_D` strictly dominates `17 * B_D`. -/
-theorem cuspNeighborhood_isoperimetric_bound (D : ℕ) :
+private theorem cuspNeighborhood_isoperimetric_bound (D : ℕ) :
     17 * cuspNeighborhood D ≤ 18 * cuspShell D ∧
     17 * cuspNeighborhood D ≤ cuspShell (D + 1) := by
   have h1 : 17 * cuspNeighborhood D ≤ 18 * cuspShell D := by

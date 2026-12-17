@@ -86,7 +86,7 @@ noncomputable def strangCubicRemainder {R : Type*} [Ring R] [Algebra ℝ R] (h :
            (1 / 32 : ℝ) • (A * A * B * B * A + A * B * B * A * A)) +
   h ^ 3 • ((1 / 128 : ℝ) • (A * A * B * B * A * A))
 
-lemma lie_trotter_exact_expansion {R : Type*} [Ring R] [Algebra ℝ R] (h : ℝ) (A B : R) :
+private lemma lie_trotter_exact_expansion {R : Type*} [Ring R] [Algebra ℝ R] (h : ℝ) (A B : R) :
     exp2 h A * exp2 h B - exp2 h (A + B) =
       (h ^ 2 / 2) • (A * B - B * A) + h ^ 3 • lieTrotterCubicRemainder h A B := by
   simp only [exp2, lieTrotterCubicRemainder]
@@ -100,7 +100,7 @@ lemma lie_trotter_exact_expansion {R : Type*} [Ring R] [Algebra ℝ R] (h : ℝ)
   rw [h2, h3, h4, h5]
   module
 
-lemma strang_exact_expansion {R : Type*} [Ring R] [Algebra ℝ R] (h : ℝ) (A B : R) :
+private lemma strang_exact_expansion {R : Type*} [Ring R] [Algebra ℝ R] (h : ℝ) (A B : R) :
     exp2 (h / 2) A * exp2 h B * exp2 (h / 2) A - exp2 h (A + B) =
       h ^ 3 • strangCubicRemainder h A B := by
   simp only [exp2, strangCubicRemainder]
@@ -164,7 +164,7 @@ theorem thm_vibe_ntr_lie_trotter_vs_strang_second_order_cancellation
 
 /-- Exact telescoping identity in any ring:
 `U^n - V^n = ∑_{k=0}^{n-1} U^k * (U - V) * V^(n - 1 - k)`. -/
-lemma pow_sub_pow_telescoping {R : Type*} [Ring R] (U V : R) :
+private lemma pow_sub_pow_telescoping {R : Type*} [Ring R] (U V : R) :
     ∀ n : ℕ, U ^ n - V ^ n =
       ∑ k ∈ Finset.range n, U ^ k * (U - V) * V ^ (n - 1 - k)
   | 0 => by simp

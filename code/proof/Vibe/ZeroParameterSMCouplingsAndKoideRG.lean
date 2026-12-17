@@ -11,7 +11,7 @@ import Mathlib.Tactic.Ring
 /-!
 # Zero-Parameter Standard Model Couplings and `J₃(𝕆)` Cyclotomic Koide RG Audit
 
-Formal Lean 4 theorems auditing the exact 1-loop `Spin(10)` unification identity, the
+Scope: Formal Lean 4 theorems auditing the exact 1-loop `Spin(10)` unification identity, the
 pure Standard Model 1-loop triangle unification obstruction, the phase-independence of the
 Brannen-Koide ratio `Q = 2/3`, and the rigorous cyclotomic phase separation gap between
 `δ₀ = 2/9` and every discrete phase in `ℤ[ζ₉]` and `ℤ[ζ₁₈]`:
@@ -22,17 +22,10 @@ Brannen-Koide ratio `Q = 2/3`, and the rigorous cyclotomic phase separation gap 
 4. `Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_cyclotomic_phase_gap_obstruction`
 5. `Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_master_certificate_and_scope_boundary`
 
-## Scope Boundary
-
-Does not prove:
-- A zero-parameter derivation of the UV unification coupling `α_U⁻¹` (or `1 / g_U²`) from
-  `{3, 4, 3, 4}`, `D₄`, or `E₈` geometry; `α_U⁻¹` remains an irreducible UV input.
-- The intermediate `Spin(10)` threshold spectrum required to close the pure Standard Model
-  1-loop/2-loop unification triangle.
-- A zero-parameter derivation of the charged-lepton or quark Yukawa matrices, or a mechanism
-  generating `δ ≈ 2/9` radians from a discrete cyclotomic subgroup.
-
-All proofs are elementary and verified without `sorry`, `axiom`, or `native_decide`.
+Does not prove: A zero-parameter derivation of the UV unification coupling `α_U⁻¹` (or `1 / g_U²`)
+from `{3, 4, 3, 4}`, `D₄`, or `E₈` geometry, the intermediate `Spin(10)` threshold spectrum required
+to close the pure Standard Model 1-loop/2-loop unification triangle, or a zero-parameter derivation
+of charged-lepton/quark Yukawa matrices generating `δ ≈ 2/9` radians from a discrete subgroup.
 -/
 
 set_option autoImplicit false
