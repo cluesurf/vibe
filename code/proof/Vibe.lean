@@ -344,6 +344,11 @@ import Vibe.DiscreteToContinuumAlgebraicBridge
 import Vibe.LorentzianEpsteinGlaser3434Closure
 import Vibe.CyclotomicQutritExactSynthesisBridge
 import Vibe.ExactUnitaryFloquetAndSpin7SMGBridge
+import Vibe.D4YangMillsDecimationAndCrossoverPush
+import Vibe.NonPerturbativeDynamicalLorentzianQFT
+import Vibe.ZeroParameterSMCouplingsAndKoideRG
+import Vibe.MultiQutritExactSynthesisAndCircuitDistillation
+import Vibe.NonCommutativeTrotterAndReggeHessian
 
 /-!
 # Vibe Theory: Formal Lean 4 Proof Suite
