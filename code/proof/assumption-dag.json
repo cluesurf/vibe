@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 365,
-  "leanModuleCount": 279,
-  "theoremCount": 2032,
+  "moduleCount": 370,
+  "leanModuleCount": 284,
+  "theoremCount": 2057,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 196,
+    "frontier_boundary": 201,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 976,
+    "frontier_boundary": 1001,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -170,6 +170,7 @@
     "Vibe.D4SolitonLorentzAndTypicalityNoGo",
     "Vibe.D4SuperlogBalabanExistenceAndChessboardRP",
     "Vibe.D4TomboulisCenterVortex",
+    "Vibe.D4YangMillsDecimationAndCrossoverPush",
     "Vibe.D4YangMillsMassGapAnd24CellGauge",
     "Vibe.D4YangMillsMeasureToGapProvenance",
     "Vibe.DarkMatterUVClosureAndWarpCC",
@@ -283,6 +284,7 @@
     "Vibe.MultiBodyPersistence3434",
     "Vibe.MultiHingeCurvedEPRLAndPageDynamics",
     "Vibe.MultiPlaquetteGaugeAndChiralMirrors",
+    "Vibe.MultiQutritExactSynthesisAndCircuitDistillation",
     "Vibe.Multiscale3DD4AtomsAndVisualization",
     "Vibe.MultiscaleD4WaveletAMRAndCuspAtoms",
     "Vibe.MultiscaleHierarchies",
@@ -296,6 +298,8 @@
     "Vibe.NonAbelianLuscherAndChiralSMGScaling",
     "Vibe.NonAmenableFloquetPrethermalization",
     "Vibe.NonAmenableThermodynamics3434",
+    "Vibe.NonCommutativeTrotterAndReggeHessian",
+    "Vibe.NonPerturbativeDynamicalLorentzianQFT",
     "Vibe.NoncyclicLorentzChromaticOdometer",
     "Vibe.NonlinearGravityGR",
     "Vibe.NonlinearHyperboloidalScriPlusRingdownAndDelta3EPRL",
@@ -384,7 +388,8 @@
     "Vibe.YMContinuumReduction",
     "Vibe.YMSymanzikMC",
     "Vibe.YMWindowCompressionAndCurvedABgBalaban",
-    "Vibe.YangMillsCrossoverAndTightBalaban"
+    "Vibe.YangMillsCrossoverAndTightBalaban",
+    "Vibe.ZeroParameterSMCouplingsAndKoideRG"
   ],
   "modules": [
     {
@@ -3832,6 +3837,22 @@
       ]
     },
     {
+      "module": "Vibe.D4YangMillsDecimationAndCrossoverPush",
+      "file": "Vibe/D4YangMillsDecimationAndCrossoverPush.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.D4YangMillsMassGapAnd24CellGauge",
       "file": "Vibe/D4YangMillsMassGapAnd24CellGauge.lean",
       "isLeanModule": true,
@@ -7080,6 +7101,26 @@
       ]
     },
     {
+      "module": "Vibe.MultiQutritExactSynthesisAndCircuitDistillation",
+      "file": "Vibe/MultiQutritExactSynthesisAndCircuitDistillation.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Algebra"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra"
+      ]
+    },
+    {
       "module": "Vibe.Multiscale3DD4AtomsAndVisualization",
       "file": "Vibe/Multiscale3DD4AtomsAndVisualization.lean",
       "isLeanModule": true,
@@ -7380,6 +7421,38 @@
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
       ]
+    },
+    {
+      "module": "Vibe.NonCommutativeTrotterAndReggeHessian",
+      "file": "Vibe/NonCommutativeTrotterAndReggeHessian.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.NonPerturbativeDynamicalLorentzianQFT",
+      "file": "Vibe/NonPerturbativeDynamicalLorentzianQFT.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.NoncyclicLorentzChromaticOdometer",
@@ -9678,6 +9751,22 @@
     {
       "module": "Vibe.YangMillsCrossoverAndTightBalaban",
       "file": "Vibe/YangMillsCrossoverAndTightBalaban.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.ZeroParameterSMCouplingsAndKoideRG",
+      "file": "Vibe/ZeroParameterSMCouplingsAndKoideRG.lean",
       "isLeanModule": true,
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",

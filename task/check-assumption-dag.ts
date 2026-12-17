@@ -475,6 +475,11 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.LorentzianEpsteinGlaser3434Closure',
   'Vibe.CyclotomicQutritExactSynthesisBridge',
   'Vibe.ExactUnitaryFloquetAndSpin7SMGBridge',
+  'Vibe.D4YangMillsDecimationAndCrossoverPush',
+  'Vibe.NonPerturbativeDynamicalLorentzianQFT',
+  'Vibe.ZeroParameterSMCouplingsAndKoideRG',
+  'Vibe.MultiQutritExactSynthesisAndCircuitDistillation',
+  'Vibe.NonCommutativeTrotterAndReggeHessian',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

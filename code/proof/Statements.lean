@@ -3392,7 +3392,52 @@ private def manifest_ExactUnitaryFloquetAndSpin7SMGBridge : List Unit := [
   checkHeadline (@Vibe.ExactUnitaryFloquetAndSpin7SMGBridge.thm_vibe_euf_master_certificate_and_scope_boundary)
 ]
 
-/-- Complete `2,032`-theorem manifest aggregator summing ALL `336` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4YangMillsDecimationAndCrossoverPush` (5 headline theorems). -/
+private def manifest_D4YangMillsDecimationAndCrossoverPush : List Unit := [
+  checkHeadline (@Vibe.D4YangMillsDecimationAndCrossoverPush.thm_vibe_ymp_tomboulis_decimation_gap_inheritance),
+  checkHeadline (@Vibe.D4YangMillsDecimationAndCrossoverPush.thm_vibe_ymp_su2_character_ratio_strict_contraction),
+  checkHeadline (@Vibe.D4YangMillsDecimationAndCrossoverPush.thm_vibe_ymp_string_tension_positivity_and_monotonicity),
+  checkHeadline (@Vibe.D4YangMillsDecimationAndCrossoverPush.thm_vibe_ymp_honest_crossover_gap_reduction_and_clay_wall),
+  checkHeadline (@Vibe.D4YangMillsDecimationAndCrossoverPush.thm_vibe_ymp_master_certificate_and_scope_boundary)
+]
+
+/-- `Vibe.NonPerturbativeDynamicalLorentzianQFT` (5 headline theorems). -/
+private def manifest_NonPerturbativeDynamicalLorentzianQFT : List Unit := [
+  checkHeadline (@Vibe.NonPerturbativeDynamicalLorentzianQFT.thm_vibe_npl_nonperturbative_coupled_matter_geometry_unitarity),
+  checkHeadline (@Vibe.NonPerturbativeDynamicalLorentzianQFT.thm_vibe_npl_dynamical_cone_microcausality),
+  checkHeadline (@Vibe.NonPerturbativeDynamicalLorentzianQFT.thm_vibe_npl_phi4_lower_boundedness_all_g),
+  checkHeadline (@Vibe.NonPerturbativeDynamicalLorentzianQFT.thm_vibe_npl_4d_phi4_triviality_vs_asymptotic_freedom_dichotomy),
+  checkHeadline (@Vibe.NonPerturbativeDynamicalLorentzianQFT.thm_vibe_npl_master_certificate_and_scope_boundary)
+]
+
+/-- `Vibe.ZeroParameterSMCouplingsAndKoideRG` (5 headline theorems). -/
+private def manifest_ZeroParameterSMCouplingsAndKoideRG : List Unit := [
+  checkHeadline (@Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_exact_spin10_rg_alpha_em_formula),
+  checkHeadline (@Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_sm_exact_one_loop_triangle_obstruction),
+  checkHeadline (@Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_brannen_koide_exact_algebraic_identity),
+  checkHeadline (@Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_cyclotomic_phase_gap_obstruction),
+  checkHeadline (@Vibe.ZeroParameterSMCouplingsAndKoideRG.thm_vibe_zsm_master_certificate_and_scope_boundary)
+]
+
+/-- `Vibe.MultiQutritExactSynthesisAndCircuitDistillation` (5 headline theorems). -/
+private def manifest_MultiQutritExactSynthesisAndCircuitDistillation : List Unit := [
+  checkHeadline (@Vibe.MultiQutritExactSynthesisAndCircuitDistillation.thm_vibe_mqe_csum3_exact_bijection_and_order3),
+  checkHeadline (@Vibe.MultiQutritExactSynthesisAndCircuitDistillation.thm_vibe_mqe_two_qutrit_sde_subadditivity),
+  checkHeadline (@Vibe.MultiQutritExactSynthesisAndCircuitDistillation.thm_vibe_mqe_bell_state_nonseparability_witness),
+  checkHeadline (@Vibe.MultiQutritExactSynthesisAndCircuitDistillation.thm_vibe_mqe_correlated_circuit_golay_threshold),
+  checkHeadline (@Vibe.MultiQutritExactSynthesisAndCircuitDistillation.thm_vibe_mqe_master_certificate_and_scope_boundary)
+]
+
+/-- `Vibe.NonCommutativeTrotterAndReggeHessian` (5 headline theorems). -/
+private def manifest_NonCommutativeTrotterAndReggeHessian : List Unit := [
+  checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_lie_trotter_vs_strang_second_order_cancellation.{0}),
+  checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_telescoping_unitary_product_error_bound.{0}),
+  checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_second_order_schlafli_regge_hessian.{0}),
+  checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_noncommuting_pauli_witness),
+  checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_master_certificate_and_scope_boundary.{0, 0})
+]
+
+/-- Complete `2,057`-theorem manifest aggregator summing ALL `341` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3729,4 +3774,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_DiscreteToContinuumAlgebraicBridge.length +
   manifest_LorentzianEpsteinGlaser3434Closure.length +
   manifest_CyclotomicQutritExactSynthesisBridge.length +
-  manifest_ExactUnitaryFloquetAndSpin7SMGBridge.length
+  manifest_ExactUnitaryFloquetAndSpin7SMGBridge.length +
+  manifest_D4YangMillsDecimationAndCrossoverPush.length +
+  manifest_NonPerturbativeDynamicalLorentzianQFT.length +
+  manifest_ZeroParameterSMCouplingsAndKoideRG.length +
+  manifest_MultiQutritExactSynthesisAndCircuitDistillation.length +
+  manifest_NonCommutativeTrotterAndReggeHessian.length
