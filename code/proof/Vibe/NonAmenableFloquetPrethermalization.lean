@@ -30,8 +30,9 @@ non-amenable `{3,4,3,4}` hyperbolic 24-cell honeycomb from `Vibe.CuspGrowth`):
 3. `thm_vibe_nfp_umklapp_low_frequency_breakdown_witness`: Explicit low-frequency Umklapp resonance
    negative control (`0 < ω ≤ d * J`, `e_coeff ≥ 1`): the Magnus ratio `e_coeff * d * J / ω ≥ 1` fails
    to contract (`(e_coeff * d * J * n / ω)^n ≥ 1` for all `n ≥ 1`), the optimal truncation order
-   collapses to `n_* = 0`, and an explicit resonant `2`-step Floquet trajectory exhibits `O(1)`-time
-   heating (`|E(1) - E(0)| = J > 0`, breaking tolerance `ε < J` at `t = 1`).
+   collapses to `n_* = 0`, and a phenomenological linear-heating negative-control trajectory
+   `E(t) = E_0 + t * J` exhibits `O(1)`-time heating (`|E(1) - E(0)| = J > 0`, breaking tolerance
+   `ε < J` at `t = 1`).
 4. `thm_vibe_nfp_hyperbolic_sink_vs_amenable_torus_heating`: Sharp dynamical dichotomy between:
    (a) a closed finite amenable torus of volume `V > 0` where any positive local heating rate
        `Γ_heat > 0` drives energy density monotonically to saturation `E_max` in finite time
@@ -47,7 +48,8 @@ non-amenable `{3,4,3,4}` hyperbolic 24-cell honeycomb from `Vibe.CuspGrowth`):
 
 Does not prove: Non-perturbative infinite-dimensional Lie-Schwinger commutator norm bounds for
 arbitrary unbounded operators, analyticity of the full rotated generator series in the thermodynamic
-limit, or exact many-body Floquet heating phase transitions in the resonant regime `ω ~ J`.
+limit, microscopic derivation of `O(1)` resonant heating from a 2-step Floquet unitary operator, or
+exact many-body Floquet heating phase transitions in the resonant regime `ω ~ J`.
 -/
 
 set_option autoImplicit false
@@ -211,7 +213,7 @@ theorem thm_vibe_nfp_exponential_prethermal_lifetime
 
 /-! ## Section 3: Low-Frequency Umklapp Resonance Negative Control -/
 
-/-- Explicit resonant `2`-step Floquet Umklapp energy trajectory with per-period kick `J > 0`:
+/-- Phenomenological linear-heating negative-control trajectory with per-period kick `J > 0`:
     `E_0` at `t = 0`, stepping by `+J` per Floquet period (`E(t + 1) = E(t) + J`). -/
 def umklappResonantEnergy (E0 J : ℝ) (t : ℕ) : ℝ :=
   E0 + (t : ℝ) * J
@@ -221,10 +223,10 @@ def umklappResonantEnergy (E0 J : ℝ) (t : ℕ) : ℝ :=
     1. The 1st-order Magnus ratio fails to contract: `e_coeff * d * J / ω ≥ 1`, and for every
        order `n ≥ 1`, `(e_coeff * d * J * n / ω)^n ≥ 1`;
     2. The ADHH optimal truncation order collapses to `n_* = 0`;
-    3. The explicit resonant `2`-step Floquet trajectory `umklappResonantEnergy E0 J` heats at
-       `O(1)` time `t = 1`: `|E(1) - E(0)| = J > 0`, immediately violating any tolerance `ε < J`
-       (in particular `ε = J / 2`), and saturating any energy cap `E_max > 0` in finite linear time
-       `t = ⌈E_max / J⌉`. -/
+    3. The phenomenological linear-heating negative-control trajectory `umklappResonantEnergy E0 J`
+       heats at `O(1)` time `t = 1`: `|E(1) - E(0)| = J > 0`, immediately violating any tolerance
+       `ε < J` (in particular `ε = J / 2`), and saturating any energy cap `E_max > 0` in finite
+       linear time `t = ⌈E_max / J⌉`. -/
 theorem thm_vibe_nfp_umklapp_low_frequency_breakdown_witness
     (d : ℕ) (hd : 1 ≤ d)
     (e_coeff J ω E0 : ℝ) (he : 1 ≤ e_coeff) (hJ : 0 < J) (hωPos : 0 < ω)

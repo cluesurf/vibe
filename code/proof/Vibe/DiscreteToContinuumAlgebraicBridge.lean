@@ -43,8 +43,10 @@ semigroup evolution:
    with exact cancellation of all degree-4 anisotropic terms `∑_μ ∂_μ^4 f`, contrasted
    explicitly against the 8-neighbor `ℤ^4` stencil `(a^2 / 8) Δ f + (a^4 / 96) ∑_μ ∂_μ^4 f`
    on the harmonic quartic witness `f(x) = x_0^4 - 3 x_0^2 x_1^2`.
-3. `thm_vibe_dca_discrete_algebraic_rule_yields_transcendental_period`: Refutes the claim
-   that discrete algebraic local rules can only yield algebraic constants by proving:
+3. `thm_vibe_dca_discrete_algebraic_rule_yields_transcendental_period`: Proves exact
+   closed-form and quantitative convergence bridges from discrete algebraic rules to
+   classical transcendental constants (whose transcendence over `ℚ` is classical via
+   Lindemann-Weierstrass):
    (a) the exact 2D Ising critical equation
        `Real.sinh (2 * K_c) = 1 ↔ K_c = (1 / 2) * Real.log (1 + Real.sqrt 2)`, and
    (b) the exact finite-rational Leibniz partial-sum convergence bound
@@ -54,7 +56,7 @@ semigroup evolution:
    discrete-to-continuous semigroup convergence for every generator eigenvalue `λ ≥ 0`
    and time `t ≥ 0`:
    (a) `Tendsto (fun n : ℕ => (1 - t * λ / n)^n) atTop (nhds (Real.exp (-t * λ)))`,
-   (b) reflection positivity `0 ≤ (1 - t * λ / n)^n` and monotone upper bound
+   (b) eigenvalue-level semigroup positivity `0 ≤ (1 - t * λ / n)^n` and monotone upper bound
        `(1 - t * λ / n)^n ≤ Real.exp (-t * λ)` for all `n ≥ t * λ`, and
    (c) explicit `O(1 / n)` quantitative error bound
        `|(1 - t * λ / n)^n - Real.exp (-t * λ)| ≤ (t * λ)^2 / (2 * n)` for all `n ≥ 1`, `t * λ ≤ n`.
@@ -63,8 +65,10 @@ semigroup evolution:
    nonzero degree-6 `D_4` anisotropy).
 
 Does not prove: Full non-perturbative 4D interacting Wightman/Osterwalder-Schrader
-continuum limit on a dynamical hyperbolic complex, transcendence of the fine-structure
-constant `α(0)`, or non-commutative operator-norm Trotter bounds for unbounded
+continuum limit on a dynamical hyperbolic complex, transcendence of `ln(1 + √2)`, `π / 4`,
+or the fine-structure constant `α(0)` inside Lean (transcendence of `ln(1 + √2)` and `π / 4`
+is classical via Lindemann-Weierstrass), derivation of `sinh(2 K_c) = 1` from the 2D Ising
+partition function, or non-commutative operator-norm Trotter bounds for unbounded
 self-adjoint generators.
 -/
 
