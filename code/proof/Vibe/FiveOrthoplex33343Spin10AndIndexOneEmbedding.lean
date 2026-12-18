@@ -29,36 +29,42 @@ import Mathlib.Tactic.Ring
 # Five-Orthoplex `{3, 3, 3, 4, 3}` Honeycomb, `Spin(10)` / `Cl(10)` on `32` Facets, Global `[3, 4, 3, 4]` Embedding, and Canonical `S₃` 3-Coloring
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing the exact
-`GL(6, ℤ)` representation of the 5D hyperbolic honeycomb `[3, 3, 3, 4, 3]` (signature `(5, 1)`,
-`det G_v = -4`, native adjacent-cell golden-ratio warp `e^{d_cell} = φ² = (3 + √5) / 2` across
-`ΔD = 5`, `ΔD = 16`, and `D_Λ = 146`), the exact global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]` embedding
-on the totally geodesic edge-bisector hyperplane `ℍ⁴ = v₀^⊥ ∩ ℍ⁵` with arithmetic `2 ∣ r₁` and
-`4 ∣ r₁` maximality parity bounds, the exact `W(B₅)`-equivariant `32`-facet spinor-weight
-bijection, `32 × 32` `Cl(10)` Clifford algebra, SM anomaly cancellation, and `sin² θ_W = 3 / 8`
-directly on ONE 5-orthoplex cell, and the canonical global `S₃` 3-coloring homomorphism
-`φ : Γ_{33343} ↠ S₃` (`3 × 32 = 96`, `8 + 8 + 8 = 24`) with exact `32`-port `W(D₅)`-chiral parity
-conjugation and unprojected `32`-port Grover bulk leakage.
+`GL(6, ℤ)` Coxeter representation of `[3, 3, 3, 4, 3]` (signature `(5, 1)`, `det G_v = -4`,
+exact integer reflection laws, non-degeneracy order bounds, adjacent-cell golden-ratio warp
+`e^{d_cell} = φ² = (3 + √5) / 2`, and arithmetic scale brackets evaluated at discrete benchmark
+depths `ΔD = 5`, `ΔD = 16`, and `D_Λ = 146`), the exact global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]`
+embedding on `ℍ⁴ = v₀^⊥ ∩ ℍ⁵` with reflection laws, order bounds, and `2 ∣ r₁` / `4 ∣ r₁` parity
+bounds, the exact `W(B₅)`-equivariant `32`-facet `Cl(10)` spinor algebra and `sin² θ_W = 3 / 8`
+on ONE 5-orthoplex cell, and the canonical global `S₃` 3-coloring `φ : Γ_{33343} ↠ S₃` with
+explicit 3-cell ridge triad, 24-cell `8 + 8 + 8` `W(F₄)` edge-figure orbit, arbitrary-word
+chirality-to-color locking, `W(D₅)`-commuting / `s₄`-anticommuting chiral operators, and
+unprojected `32`-port Grover bulk leakage.
 
-Does not prove: (1) Exhaustive Vinberg maximality of the infinite reflection lattice proving
-`W_⊥(v₀) = Stab_Γ(v₀)` at index `1` across all infinitely many group elements (proves the explicit
-`[3, 4, 3, 4]` subgroup embedding inside `Γ_{33343}` and exact arithmetic `2 ∣ r₁` / `4 ∣ r₁`
-parity bounds; full BFS root-lattice verification across `4,000` roots is carried out in the
-companion TypeScript laboratory); (2) IR chiral domain-wall or orbifold localization turning the
-`3` spatial cell-color tastes (`3 × 32 = 96`) into `3` chiral `16_L` Standard Model generations
-without mirror doubling; (3) a 5D warped-bulk Seeley-DeWitt heat-kernel derivation of the warped
-spectral action, a brane projection suppressing bulk leakage of isotropic 5D Grover coins, or
-Wick continuation from the Euclidean `𝔼⁴` `D₄` horosphere to Lorentzian `ℝ^{3,1}`.
+Does not prove: (1) Vinberg maximality `W_⊥(v₀) = Stab_Γ(v₀)` at index `1` across all infinitely
+many group elements (proves the explicit `[3, 4, 3, 4]` embedding and `2 ∣ r₁` / `4 ∣ r₁` parity
+bounds; 4,000-root BFS is in the companion TS lab) or faithfulness of the `GL(6, ℤ)` geometric
+representation (`φ : Γ_{33343} ↠ S₃` is proved on the abstract Coxeter presentation via all 15
+braid relations; faithfulness is standard Tits theory); (2) the warped-brane scale-separation
+ansatz (`Λ_UV = φ^{10} M_GUT` in flat-4D `spectralPlanckMass` with unchanged `α_GUT⁻¹ = 45.13`,
+`f₂ / f₀ = 1`, zero bulk/KK gauge running) or dynamical selection of discrete benchmark depths
+`ΔD = 5`, `ΔD = 16`, `D_Λ = 146`; (3) IR chiral localization turning `3` cell-color tastes
+(`3 × 32 = 96`) into `3` chiral `16_L` generations without mirror doubling; (4) a 5D warped-bulk
+Seeley-DeWitt heat kernel, brane projection suppressing isotropic 5D Grover bulk leakage, or
+Euclidean `𝔼⁴` to Lorentzian `ℝ^{3,1}` Wick continuation.
 
 Headline theorems:
 1. `Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding`:
    Exact `GL(6, ℤ)` Coxeter representation of `[3, 3, 3, 4, 3]` (`det G_v = -4`, diagonalizing
-   congruence proving Lorentzian signature `(5, 1)`, all `15` Coxeter braid relations, base cell
-   `c₀`, ideal cusp `v_cusp`, adjacent cell `c₁ = c₀ + n₀` with `cosh(d_cell) = 3 / 2` and
-   `exp(arcosh(3 / 2)) = φ²`), unfitted native `φ^{2 ΔD}` scale brackets at `ΔD = 5` (`< 1.16×`
-   `G_N` mismatch), `ΔD = 16` (Pati-Salam IR brane in `(10^{11}, 3 × 10^{11}) GeV`), and
-   `D_Λ = 146` (`φ^{292} ∈ (10^{61}, 1.1 × 10^{61})`, within `5%` of `1.028 × 10^{61}`), and exact
-   global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]` embedding on `v₀^⊥` matching `gramV` entry-for-entry
-   with embedded 24-cell `c₂₄` and exact `2 ∣ r₁` / `4 ∣ r₁` arithmetic parity bounds.
+   congruence proving Lorentzian signature `(5, 1)`, exact integer reflection laws, all `15`
+   Coxeter braid relations with non-degeneracy order lower bounds, base cell `c₀`, ideal cusp
+   `v_cusp`, adjacent cell `c₁ = c₀ + n₀` with `c₁ᵀ G_v c₁ = -4`, `cosh(d_cell) = 3 / 2`, and
+   `exp(arcosh(3 / 2)) = φ²`), arithmetic scale brackets for the geometric single-step warp
+   `e^{d_cell} = φ²` evaluated at discrete benchmark depths `ΔD = 5` (`< 1.16×` `G_N` mismatch
+   under the unproved warped-brane ansatz), `ΔD = 16` (Pati-Salam IR brane in
+   `(10^{11}, 3 × 10^{11}) GeV`), and `D_Λ = 146` (`φ^{292} ∈ (10^{61}, 1.1 × 10^{61})`, within
+   `5%` of `1.028 × 10^{61}`), and exact global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]` embedding on
+   `v₀^⊥` matching `gramV` entry-for-entry with `det = -1`, exact reflection laws, order lower
+   bounds, embedded 24-cell `c₂₄`, and exact `2 ∣ r₁` / `4 ∣ r₁` arithmetic parity bounds.
 2. `Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_five_orthoplex_32_facets_spin10_cl10_and_sin2_theta_w`:
    Exact `W(B₅)`-equivariant bijection between the `32` `GL(6, ℤ)` facet normals of `c₀` and
    `{±1}⁵` spinor weights obeying `n_aᵀ G_v n_b = ε_a · ε_b - 1` on all `1,024` pairs, exact
@@ -70,10 +76,13 @@ Headline theorems:
    Canonical global surjective Coxeter homomorphism `φ : Γ_{33343} ↠ S₃` (all `15` relations,
    surjectivity of both `Γ_{33343}` and embedded `[3, 4, 3, 4]`, `W(D₅) ↦ {1}`, `W(B₅)` fixing
    Color `0`, universal proper 3-coloring across all adjacent cells of the infinite honeycomb,
-   exact `16_L → Color 1` and `16_R → Color 2` locking, `3 × 32 = 96` and `8 + 8 + 8 = 24`),
-   exact `32`-port `W(D₅)`-chiral unitarity, reversibility, and odd-reflection parity conjugation
-   `P_odd U_chiral(m) P_oddᴴ = U_chiral(-m)` instantiated on `s₄`, plus the exact `100%`
-   in-plane-to-bulk leakage witness for the unprojected `32`-port Grover coin on `v₀^⊥`.
+   arbitrary-word chirality-to-color locking `16_L → Color 1` and `16_R → Color 2`, explicit
+   3-cell tetrahedral-ridge triad with `3 × 32 = 96` facet ports, and explicit 24-cell `W(F₄)`
+   edge-figure orbit around `c₂₄` partitioned `8 + 8 + 8` by color), exact `32`-port `W(D₅)`-chiral
+   unitarity, reversibility, `W(D₅)` generator commutation (`s₀..s₃` and `s₄ s₃ s₄`), and
+   odd-reflection parity conjugation `P_odd U_chiral(m) P_oddᴴ = U_chiral(-m)` instantiated on
+   `s₄`, plus the exact `100%` in-plane-to-bulk leakage witness for the unprojected `32`-port
+   Grover coin on `v₀^⊥`.
 -/
 
 set_option autoImplicit false
@@ -95,8 +104,8 @@ open Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor
 
 /-! ## Section 1: Exact `GL(6, ℤ)` Representation of `[3, 3, 3, 4, 3]`, Native `φ²` Warp, and Global `[3, 4, 3, 4]` Embedding -/
 
-/-- Exact integer signature-`(5, 1)` Gram matrix `G_v` of `[3, 3, 3, 4, 3]` in the rescaled root
-    basis `D = diag(1, 1, 1, 1, √2, √2)` (`det G_v = -4`). -/
+/-- Exact integer signature-`(5, 1)` Gram matrix `G_v = 2 D B D` of `[3, 3, 3, 4, 3]` in the
+    rescaled root basis `D = diag(1, 1, 1, 1, √2, √2)` (`det G_v = -4`). -/
 def gramV6 : Matrix (Fin 6) (Fin 6) ℤ :=
   Matrix.of fun i j =>
     match i.val, j.val with
@@ -122,7 +131,10 @@ def gramV6 : Matrix (Fin 6) (Fin 6) ℤ :=
 def gramV6Q : Matrix (Fin 6) (Fin 6) ℚ :=
   gramV6.map (Int.cast : ℤ → ℚ)
 
-/-- Exact integer quadratic pairing `xᵀ G_v y = 4 ⟨x, y⟩_{5,1}` on `ℤ⁶`. -/
+/-- Exact integer quadratic pairing `xᵀ G_v y = 2 ⟨x, y⟩_{unit-root}` on `ℤ⁶` (`G_v = 2 D B D`
+    with `D = diag(1, 1, 1, 1, √2, √2)`, matching `PolarDeSitter3434CausalSetAndDTheoryQutrit.gramV`:
+    `embCell24` has `gram6 = -2` and `baseCell5 / √2` lies on the unit hyperboloid
+    `⟨x, x⟩_{unit-root} = -1`, equivalently `xᵀ G_v y = 4 ⟨x, y⟩` under `D' = D / √2`). -/
 def gram6 (x y : Fin 6 → ℤ) : ℤ :=
   x ⬝ᵥ gramV6.mulVec y
 
@@ -325,6 +337,92 @@ private lemma fin6_val2 : (2 : Fin 6).val = 2 := rfl
 private lemma fin6_val3 : (3 : Fin 6).val = 3 := rfl
 private lemma fin6_val4 : (4 : Fin 6).val = 4 := rfl
 private lemma fin6_val5 : (5 : Fin 6).val = 5 := rfl
+
+private lemma fin6_fun_ext {u v : Fin 6 → ℤ}
+    (h0 : u 0 = v 0) (h1 : u 1 = v 1) (h2 : u 2 = v 2)
+    (h3 : u 3 = v 3) (h4 : u 4 = v 4) (h5 : u 5 = v 5) : u = v := by
+  ext r
+  fin_cases r
+  · exact h0
+  · exact h1
+  · exact h2
+  · exact h3
+  · exact h4
+  · exact h5
+
+private lemma coxeter33343_mulVec_0 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 0).mulVec x = ![-x 0 + x 1, x 1, x 2, x 3, x 4, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma coxeter33343_mulVec_1 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 1).mulVec x = ![x 0, x 0 - x 1 + x 2, x 2, x 3, x 4, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma coxeter33343_mulVec_2 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 2).mulVec x = ![x 0, x 1, x 1 - x 2 + x 3, x 3, x 4, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma coxeter33343_mulVec_3 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 3).mulVec x = ![x 0, x 1, x 2, x 2 - x 3 + 2 * x 4, x 4, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma coxeter33343_mulVec_4 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 4).mulVec x = ![x 0, x 1, x 2, x 3, x 3 - x 4 + x 5, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma coxeter33343_mulVec_5 (x : Fin 6 → ℤ) :
+    (coxeter33343Gen 5).mulVec x = ![x 0, x 1, x 2, x 3, x 4, x 4 - x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+/-- Fast sparse single-reflection action matching `(coxeter33343Gen k).mulVec x`. -/
+def coxeter33343Step (k : Fin 6) (x : Fin 6 → ℤ) : Fin 6 → ℤ :=
+  match k.val with
+  | 0 => ![-x 0 + x 1, x 1, x 2, x 3, x 4, x 5]
+  | 1 => ![x 0, x 0 - x 1 + x 2, x 2, x 3, x 4, x 5]
+  | 2 => ![x 0, x 1, x 1 - x 2 + x 3, x 3, x 4, x 5]
+  | 3 => ![x 0, x 1, x 2, x 2 - x 3 + 2 * x 4, x 4, x 5]
+  | 4 => ![x 0, x 1, x 2, x 3, x 3 - x 4 + x 5, x 5]
+  | _ => ![x 0, x 1, x 2, x 3, x 4, x 4 - x 5]
+
+/-- Fast sparse word action on `ℤ⁶`, equal to `(evalWord6 w).mulVec v`. -/
+def applyWord6 : List (Fin 6) → (Fin 6 → ℤ) → (Fin 6 → ℤ)
+  | [], v => v
+  | k :: rest, v => coxeter33343Step k (applyWord6 rest v)
+
+private lemma coxeter33343Step_eq_mulVec (k : Fin 6) (x : Fin 6 → ℤ) :
+    coxeter33343Step k x = (coxeter33343Gen k).mulVec x := by
+  fin_cases k
+  · exact (coxeter33343_mulVec_0 x).symm
+  · exact (coxeter33343_mulVec_1 x).symm
+  · exact (coxeter33343_mulVec_2 x).symm
+  · exact (coxeter33343_mulVec_3 x).symm
+  · exact (coxeter33343_mulVec_4 x).symm
+  · exact (coxeter33343_mulVec_5 x).symm
+
+private lemma applyWord6_eq_evalWord6_mulVec (w : List (Fin 6)) (v : Fin 6 → ℤ) :
+    applyWord6 w v = (evalWord6 w).mulVec v := by
+  induction w with
+  | nil => simp [applyWord6, evalWord6]
+  | cons k rest ih =>
+      simp only [applyWord6, evalWord6, coxeter33343Step_eq_mulVec, ih, Matrix.mulVec_mulVec]
 
 private lemma gram6_expand (x y : Fin 6 → ℤ) :
     gram6 x y =
@@ -540,6 +638,142 @@ private lemma coxeter33343_braid_relations :
     (coxeter33343Gen 3 * coxeter33343Gen 5) ^ 2 = 1 := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
     (ext r c; fin_cases r <;> fin_cases c <;> decide)
+
+private lemma coxeter33343_order_witnesses :
+    coxeter33343Gen 0 * coxeter33343Gen 1 ≠ 1 ∧
+    coxeter33343Gen 1 * coxeter33343Gen 2 ≠ 1 ∧
+    coxeter33343Gen 2 * coxeter33343Gen 3 ≠ 1 ∧
+    (coxeter33343Gen 3 * coxeter33343Gen 4) ^ 2 ≠ 1 ∧
+    coxeter33343Gen 4 * coxeter33343Gen 5 ≠ 1 := by
+  exact ⟨by decide, by decide, by decide, by decide, by decide⟩
+
+private lemma coxeter33343Gen_reflection_law (k : Fin 6) (x : Fin 6 → ℤ) :
+    gram6 (simpleRoot5 k) (simpleRoot5 k) • (coxeter33343Gen k).mulVec x =
+      gram6 (simpleRoot5 k) (simpleRoot5 k) • x -
+        (2 * gram6 (simpleRoot5 k) x) • simpleRoot5 k := by
+  fin_cases k
+  · have hN : gram6 (simpleRoot5 0) (simpleRoot5 0) = 2 := by decide
+    have hD : gram6 (simpleRoot5 0) x = 2 * x 0 - x 1 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 0) (simpleRoot5 0) • (coxeter33343Gen 0).mulVec x =
+      gram6 (simpleRoot5 0) (simpleRoot5 0) • x - (2 * gram6 (simpleRoot5 0) x) • simpleRoot5 0
+    rw [hN, hD, coxeter33343_mulVec_0]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num; ring)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+  · have hN : gram6 (simpleRoot5 1) (simpleRoot5 1) = 2 := by decide
+    have hD : gram6 (simpleRoot5 1) x = -x 0 + 2 * x 1 - x 2 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 1) (simpleRoot5 1) • (coxeter33343Gen 1).mulVec x =
+      gram6 (simpleRoot5 1) (simpleRoot5 1) • x - (2 * gram6 (simpleRoot5 1) x) • simpleRoot5 1
+    rw [hN, hD, coxeter33343_mulVec_1]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num; ring)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+  · have hN : gram6 (simpleRoot5 2) (simpleRoot5 2) = 2 := by decide
+    have hD : gram6 (simpleRoot5 2) x = -x 1 + 2 * x 2 - x 3 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 2) (simpleRoot5 2) • (coxeter33343Gen 2).mulVec x =
+      gram6 (simpleRoot5 2) (simpleRoot5 2) • x - (2 * gram6 (simpleRoot5 2) x) • simpleRoot5 2
+    rw [hN, hD, coxeter33343_mulVec_2]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num; ring)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+  · have hN : gram6 (simpleRoot5 3) (simpleRoot5 3) = 2 := by decide
+    have hD : gram6 (simpleRoot5 3) x = -x 2 + 2 * x 3 - 2 * x 4 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 3) (simpleRoot5 3) • (coxeter33343Gen 3).mulVec x =
+      gram6 (simpleRoot5 3) (simpleRoot5 3) • x - (2 * gram6 (simpleRoot5 3) x) • simpleRoot5 3
+    rw [hN, hD, coxeter33343_mulVec_3]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num; ring)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+  · have hN : gram6 (simpleRoot5 4) (simpleRoot5 4) = 4 := by decide
+    have hD : gram6 (simpleRoot5 4) x = -2 * x 3 + 4 * x 4 - 2 * x 5 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 4) (simpleRoot5 4) • (coxeter33343Gen 4).mulVec x =
+      gram6 (simpleRoot5 4) (simpleRoot5 4) • x - (2 * gram6 (simpleRoot5 4) x) • simpleRoot5 4
+    rw [hN, hD, coxeter33343_mulVec_4]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num; ring)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+  · have hN : gram6 (simpleRoot5 5) (simpleRoot5 5) = 4 := by decide
+    have hD : gram6 (simpleRoot5 5) x = -2 * x 4 + 4 * x 5 := by
+      rw [gram6_expand]; simp only [simpleRoot5]; norm_num
+    change gram6 (simpleRoot5 5) (simpleRoot5 5) • (coxeter33343Gen 5).mulVec x =
+      gram6 (simpleRoot5 5) (simpleRoot5 5) • x - (2 * gram6 (simpleRoot5 5) x) • simpleRoot5 5
+    rw [hN, hD, coxeter33343_mulVec_5]
+    refine fin6_fun_ext
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_zero];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val_one,
+            Matrix.cons_val_zero]; norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num)
+      (by simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, simpleRoot5, Matrix.cons_val];
+          norm_num; ring)
+
+private lemma evalWord6_det (w : List (Fin 6)) :
+    (evalWord6 w).det = (-1 : ℤ) ^ w.length := by
+  induction w with
+  | nil => simp [evalWord6]
+  | cons k rest ih =>
+      simp only [evalWord6, Matrix.det_mul, (coxeter33343Gen_props k).2.1, ih,
+        List.length_cons, pow_succ']
 
 private lemma evalWord6_append (w₁ w₂ : List (Fin 6)) :
     evalWord6 (w₁ ++ w₂) = evalWord6 w₁ * evalWord6 w₂ := by
@@ -872,6 +1106,49 @@ private lemma emb3434_props_and_gram_eq :
   · refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩ <;>
       (ext r c; fin_cases r <;> fin_cases c <;> decide)
 
+private lemma emb3434Gen_det (i : Fin 5) :
+    (emb3434Gen i).det = -1 := by
+  rw [emb3434Gen_eq_evalWord6 i, evalWord6_det]
+  fin_cases i <;> decide
+
+private lemma emb3434FifthGen_mulVec (x : Fin 6 → ℤ) :
+    emb3434FifthGen.mulVec x =
+      ![x 0 - x 1 + 2 * x 5, -x 1 + 4 * x 5, -2 * x 1 + x 2 + 4 * x 5,
+        -2 * x 1 + x 3 + 4 * x 5, -x 1 + x 4 + 2 * x 5, x 5] := by
+  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, emb3434FifthGen, Matrix.of_apply,
+      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma emb3434Gen_reflection_law (i : Fin 5) (x : Fin 6 → ℤ) :
+    gram6 (emb3434Root i) (emb3434Root i) • (emb3434Gen i).mulVec x =
+      gram6 (emb3434Root i) (emb3434Root i) • x -
+        (2 * gram6 (emb3434Root i) x) • emb3434Root i := by
+  fin_cases i
+  · exact coxeter33343Gen_reflection_law 2 x
+  · exact coxeter33343Gen_reflection_law 3 x
+  · exact coxeter33343Gen_reflection_law 4 x
+  · exact coxeter33343Gen_reflection_law 5 x
+  · change gram6 emb3434FifthRoot emb3434FifthRoot • emb3434FifthGen.mulVec x =
+      gram6 emb3434FifthRoot emb3434FifthRoot • x -
+        (2 * gram6 emb3434FifthRoot x) • emb3434FifthRoot
+    have hN : gram6 emb3434FifthRoot emb3434FifthRoot = 2 := by decide
+    have hD : gram6 emb3434FifthRoot x = x 1 - 2 * x 5 := by
+      rw [gram6_expand]
+      simp only [emb3434FifthRoot, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      ring
+    rw [hN, hD, emb3434FifthGen_mulVec]
+    refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
+      (simp only [Pi.smul_apply, Pi.sub_apply, smul_eq_mul, emb3434FifthRoot,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
+
+private lemma emb3434_order_witnesses :
+    emb3434Gen 0 * emb3434Gen 1 ≠ 1 ∧
+    (emb3434Gen 1 * emb3434Gen 2) ^ 2 ≠ 1 ∧
+    emb3434Gen 2 * emb3434Gen 3 ≠ 1 ∧
+    (emb3434Gen 3 * emb3434Gen 4) ^ 2 ≠ 1 := by
+  exact ⟨by decide, by decide, by decide, by decide⟩
+
 private lemma gramV6_mulVec_coxeter_even (k : Fin 6) {r : Fin 6 → ℤ}
     (hr : ∀ i : Fin 6, (2 : ℤ) ∣ (gramV6.mulVec r) i) :
     ∀ i : Fin 6, (2 : ℤ) ∣ (gramV6.mulVec ((coxeter33343Gen k).mulVec r)) i := by
@@ -942,19 +1219,27 @@ private lemma orthogonal_v0_parity_maximality :
 Scope: Formalizes the exact `GL(6, ℤ)` Coxeter representation of the 5D hyperbolic honeycomb
 `[3, 3, 3, 4, 3]` (`det G_v = -4`, exact signature `(5, 1)` via unit-determinant upper-triangular
 rational congruence `Pᵀ G_v P = diag(2, 3/2, 4/3, 5/4, 4/5, -1)` and integer quadratic form,
-all `6` reflection involutions with `det = -1` and `G_v`-preservation, all `15` Coxeter braid
-relations, base cell `c₀`, ideal cusp `v_cusp`, adjacent cell `c₁ = c₀ + n₀` giving
-`cosh(d_cell) = 3 / 2` and `exp(arcosh(3 / 2)) = φ²`), proves exact unfitted native `φ^{2 ΔD}`
-warp scale brackets at `ΔD = 5` (`G_N` mismatch strictly in `(1, 1.16)`), `ΔD = 16` (Pati-Salam IR
-brane in `(10^{11}, 3 × 10^{11}) GeV`), and `D_Λ = 146` (`φ^{292} ∈ (10^{61}, 1.1 × 10^{61})`,
-within `5%` of `1.028 × 10^{61}`), and proves the exact global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]`
-embedding on `v₀^⊥` matching `PolarDeSitter3434CausalSetAndDTheoryQutrit.gramV` entry-for-entry
-with explicit Coxeter words inside `Γ_{33343}`, embedded 24-cell `c₂₄`, and exact `2 ∣ r₁` /
-`4 ∣ r₁` arithmetic parity bounds on short and long roots orthogonal to `v₀`.
+all `6` reflection involutions with `det = -1`, `G_v`-preservation, and exact integer reflection
+laws across `simpleRoot5 k`, all `15` Coxeter braid relations plus exact non-degeneracy order
+lower bounds, base cell `c₀`, ideal cusp `v_cusp`, adjacent cell `c₁ = c₀ + n₀` with
+`c₁ᵀ G_v c₁ = -4`, `cosh(d_cell) = 3 / 2`, and `exp(arcosh(3 / 2)) = φ²`), proves exact arithmetic
+scale brackets for the geometric single-step warp `e^{d_cell} = φ²` evaluated at discrete
+benchmark depths `ΔD = 5` (`G_N` mismatch strictly in `(1, 1.16)` under the unproved warped-brane
+ansatz), `ΔD = 16` (Pati-Salam IR brane in `(10^{11}, 3 × 10^{11}) GeV`), and `D_Λ = 146`
+(`φ^{292} ∈ (10^{61}, 1.1 × 10^{61})`, within `5%` of `1.028 × 10^{61}`), and proves the exact
+global `[3, 4, 3, 4] ⊂ [3, 3, 3, 4, 3]` embedding on `v₀^⊥` matching
+`PolarDeSitter3434CausalSetAndDTheoryQutrit.gramV` entry-for-entry with explicit Coxeter words
+inside `Γ_{33343}`, `det = -1`, exact integer reflection laws across `emb3434Root i`, exact
+non-degeneracy order lower bounds, embedded 24-cell `c₂₄`, and exact `2 ∣ r₁` / `4 ∣ r₁`
+arithmetic parity bounds on short and long roots orthogonal to `v₀`.
 
 Does not prove: Exhaustive Vinberg maximality proving `W_⊥(v₀) = Stab_Γ(v₀)` at index `1` across
 all infinitely many elements of `Γ_{33343}`, a 5D warped-bulk Seeley-DeWitt heat-kernel derivation
-of the warped spectral action, or dynamical selection of `ΔD = 5`, `ΔD = 16`, or `D_Λ = 146`.
+of the warped spectral action, the warped-brane scale-separation ansatz itself (plugging
+`w(5)⁻¹ = φ^{10}` into flat-4D `spectralPlanckMass` takes `Λ_UV = φ^{10} M_GUT` with unchanged
+`α_GUT⁻¹ = 45.13`, `f₂ / f₀ = 1`, and zero bulk/KK logarithmic gauge running as an unproved
+input), or dynamical selection of the discrete benchmark depths `ΔD = 5`, `ΔD = 16`, and
+`D_Λ = 146`.
 -/
 theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
     -- (1) Exact GL(6, Z) representation of [3, 3, 3, 4, 3] and signature (5, 1)
@@ -973,6 +1258,10 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
        coxeter33343Gen k ^ 2 = 1 ∧
        (coxeter33343Gen k).det = -1 ∧
        (coxeter33343Gen k)ᵀ * gramV6 * coxeter33343Gen k = gramV6) ∧
+     (∀ (k : Fin 6) (x : Fin 6 → ℤ),
+       gram6 (simpleRoot5 k) (simpleRoot5 k) • (coxeter33343Gen k).mulVec x =
+         gram6 (simpleRoot5 k) (simpleRoot5 k) • x -
+           (2 * gram6 (simpleRoot5 k) x) • simpleRoot5 k) ∧
      ((coxeter33343Gen 0 * coxeter33343Gen 1) ^ 3 = 1 ∧
       (coxeter33343Gen 1 * coxeter33343Gen 2) ^ 3 = 1 ∧
       (coxeter33343Gen 2 * coxeter33343Gen 3) ^ 3 = 1 ∧
@@ -988,6 +1277,11 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       (coxeter33343Gen 2 * coxeter33343Gen 4) ^ 2 = 1 ∧
       (coxeter33343Gen 2 * coxeter33343Gen 5) ^ 2 = 1 ∧
       (coxeter33343Gen 3 * coxeter33343Gen 5) ^ 2 = 1) ∧
+     (coxeter33343Gen 0 * coxeter33343Gen 1 ≠ 1 ∧
+      coxeter33343Gen 1 * coxeter33343Gen 2 ≠ 1 ∧
+      coxeter33343Gen 2 * coxeter33343Gen 3 ≠ 1 ∧
+      (coxeter33343Gen 3 * coxeter33343Gen 4) ^ 2 ≠ 1 ∧
+      coxeter33343Gen 4 * coxeter33343Gen 5 ≠ 1) ∧
      (gram6 baseCell5 baseCell5 = -4 ∧
       (∀ k : Fin 5, (coxeter33343Gen k.castSucc).mulVec baseCell5 = baseCell5) ∧
       gram6 cuspNull5 cuspNull5 = 0 ∧
@@ -995,12 +1289,14 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       (coxeter33343Gen 0).mulVec cuspNull5 ≠ cuspNull5 ∧
       gram6 baseFacet5 baseFacet5 = 4 ∧
       gram6 baseCell5 adjCell5 = -6 ∧
+      gram6 adjCell5 adjCell5 = -4 ∧
       adjCell5 - baseCell5 = baseFacet5 ∧
       -(gram6 baseCell5 adjCell5 : ℝ) / 4 = 3 / 2 ∧
       Real.cosh (Real.arcosh (3 / 2)) = 3 / 2 ∧
       Real.exp (Real.arcosh (3 / 2)) = (3 + Real.sqrt 5) / 2 ∧
       Real.exp (Real.arcosh (3 / 2)) = goldenRatio ^ 2)) ∧
-    -- (2) Exact unfitted native 5D golden-ratio warp φ^{2 ΔD} scale brackets
+    -- (2) Arithmetic scale brackets for the geometric single-step warp e^{d_cell} = φ²
+    --     evaluated at discrete benchmark depths ΔD = 5, ΔD = 16, and D_Λ = 146
     (goldenRatio ^ 2 = goldenRatio + 1 ∧
      goldenRatio ^ 2 = (3 + Real.sqrt 5) / 2 ∧
      (2618 : ℝ) / 1000 < goldenRatio ^ 2 ∧
@@ -1025,7 +1321,12 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       gram6 (simpleRoot5 0) (emb3434Root i) = 0 ∧
       (emb3434Gen i).mulVec (simpleRoot5 0) = simpleRoot5 0 ∧
       (emb3434Gen i)ᵀ * gramV6 * emb3434Gen i = gramV6 ∧
-      emb3434Gen i ^ 2 = 1) ∧
+      emb3434Gen i ^ 2 = 1 ∧
+      (emb3434Gen i).det = -1) ∧
+     (∀ (i : Fin 5) (x : Fin 6 → ℤ),
+       gram6 (emb3434Root i) (emb3434Root i) • (emb3434Gen i).mulVec x =
+         gram6 (emb3434Root i) (emb3434Root i) • x -
+           (2 * gram6 (emb3434Root i) x) • emb3434Root i) ∧
      Matrix.of (fun i j : Fin 5 => gram6 (emb3434Root i) (emb3434Root j)) = gramV ∧
      ((emb3434Gen 0 * emb3434Gen 1) ^ 3 = 1 ∧
       (emb3434Gen 1 * emb3434Gen 2) ^ 4 = 1 ∧
@@ -1037,6 +1338,10 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       (emb3434Gen 1 * emb3434Gen 3) ^ 2 = 1 ∧
       (emb3434Gen 1 * emb3434Gen 4) ^ 2 = 1 ∧
       (emb3434Gen 2 * emb3434Gen 4) ^ 2 = 1) ∧
+     (emb3434Gen 0 * emb3434Gen 1 ≠ 1 ∧
+      (emb3434Gen 1 * emb3434Gen 2) ^ 2 ≠ 1 ∧
+      emb3434Gen 2 * emb3434Gen 3 ≠ 1 ∧
+      (emb3434Gen 3 * emb3434Gen 4) ^ 2 ≠ 1) ∧
      (gram6 (simpleRoot5 0) embCell24 = 0 ∧
       gram6 embCell24 embCell24 = -2 ∧
       (∀ i : Fin 4, (emb3434Gen i.castSucc).mulVec embCell24 = embCell24) ∧
@@ -1058,13 +1363,14 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       (coxeter33343Gen 0).mulVec cuspNull5 ≠ cuspNull5 ∧
       gram6 baseFacet5 baseFacet5 = 4 ∧
       gram6 baseCell5 adjCell5 = -6 ∧
+      gram6 adjCell5 adjCell5 = -4 ∧
       adjCell5 - baseCell5 = baseFacet5 ∧
       -(gram6 baseCell5 adjCell5 : ℝ) / 4 = 3 / 2 ∧
       Real.cosh (Real.arcosh (3 / 2)) = 3 / 2 ∧
       Real.exp (Real.arcosh (3 / 2)) = (3 + Real.sqrt 5) / 2 ∧
       Real.exp (Real.arcosh (3 / 2)) = goldenRatio ^ 2 := by
     have hPair : gram6 baseCell5 adjCell5 = -6 := by decide
-    refine ⟨by decide, ?_, by decide, ?_, ?_, by decide, hPair, ?_, ?_,
+    refine ⟨by decide, ?_, by decide, ?_, ?_, by decide, hPair, by decide, ?_, ?_,
       goldenRatio_algebra_and_bounds.2.2.2.2.1,
       goldenRatio_algebra_and_bounds.2.2.2.2.2.1,
       goldenRatio_algebra_and_bounds.2.2.2.2.2.2⟩
@@ -1088,7 +1394,8 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
     · intro i; fin_cases i <;> (ext r; fin_cases r <;> decide)
   exact ⟨⟨gramV6_det, gramV6_symm, congruenceP6_det, congruenceP6_diag_gramV6Q,
       diagSig51_signature.1, diagSig51_signature.2, gram6_quad_sos, coxeter33343Gen_props,
-      coxeter33343_braid_relations, hAnchors⟩,
+      coxeter33343Gen_reflection_law, coxeter33343_braid_relations,
+      coxeter33343_order_witnesses, hAnchors⟩,
     ⟨goldenRatio_algebra_and_bounds.1, goldenRatio_algebra_and_bounds.2.1,
       goldenRatio_algebra_and_bounds.2.2.1, goldenRatio_algebra_and_bounds.2.2.2.1,
       native_golden_warp_scale_brackets.1, native_golden_warp_scale_brackets.2.1,
@@ -1098,8 +1405,9 @@ theorem thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding :
       native_golden_warp_scale_brackets.2.2.2.2.2.2⟩,
     ⟨fun i => ⟨emb3434Gen_eq_evalWord6 i, (emb3434_props_and_gram_eq.1 i).1,
         (emb3434_props_and_gram_eq.1 i).2.1, (emb3434_props_and_gram_eq.1 i).2.2.1,
-        (emb3434_props_and_gram_eq.1 i).2.2.2⟩,
-      emb3434_props_and_gram_eq.2.1, emb3434_props_and_gram_eq.2.2, hEmb24,
+        (emb3434_props_and_gram_eq.1 i).2.2.2, emb3434Gen_det i⟩,
+      emb3434Gen_reflection_law, emb3434_props_and_gram_eq.2.1,
+      emb3434_props_and_gram_eq.2.2, emb3434_order_witnesses, hEmb24,
       orthogonal_v0_parity_maximality.1, orthogonal_v0_parity_maximality.2,
       evalWord6_longRoot_even_covector⟩⟩
 
@@ -1383,53 +1691,6 @@ private lemma spinorBit_wb5BitAction :
       spinorBit (wb5BitAction 4 a) 3 = spinorBit a 3 ∧
       spinorBit (wb5BitAction 4 a) 4 = 1 - spinorBit a 4) := by
   exact ⟨by decide, by decide, by decide, by decide, by decide⟩
-
-private lemma fin6_fun_ext {u v : Fin 6 → ℤ}
-    (h0 : u 0 = v 0) (h1 : u 1 = v 1) (h2 : u 2 = v 2)
-    (h3 : u 3 = v 3) (h4 : u 4 = v 4) (h5 : u 5 = v 5) : u = v := by
-  ext r
-  fin_cases r
-  · exact h0
-  · exact h1
-  · exact h2
-  · exact h3
-  · exact h4
-  · exact h5
-
-private lemma coxeter33343_mulVec_0 (x : Fin 6 → ℤ) :
-    (coxeter33343Gen 0).mulVec x = ![-x 0 + x 1, x 1, x 2, x 3, x 4, x 5] := by
-  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
-    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
-      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
-
-private lemma coxeter33343_mulVec_1 (x : Fin 6 → ℤ) :
-    (coxeter33343Gen 1).mulVec x = ![x 0, x 0 - x 1 + x 2, x 2, x 3, x 4, x 5] := by
-  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
-    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
-      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
-
-private lemma coxeter33343_mulVec_2 (x : Fin 6 → ℤ) :
-    (coxeter33343Gen 2).mulVec x = ![x 0, x 1, x 1 - x 2 + x 3, x 3, x 4, x 5] := by
-  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
-    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
-      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
-
-private lemma coxeter33343_mulVec_3 (x : Fin 6 → ℤ) :
-    (coxeter33343Gen 3).mulVec x = ![x 0, x 1, x 2, x 2 - x 3 + 2 * x 4, x 4, x 5] := by
-  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
-    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
-      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
-
-private lemma coxeter33343_mulVec_4 (x : Fin 6 → ℤ) :
-    (coxeter33343Gen 4).mulVec x = ![x 0, x 1, x 2, x 3, x 3 - x 4 + x 5, x 5] := by
-  refine fin6_fun_ext ?_ ?_ ?_ ?_ ?_ ?_ <;>
-    (simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, coxeter33343Gen, Matrix.of_apply,
-      fin6_val0, fin6_val1, fin6_val2, fin6_val3, fin6_val4, fin6_val5,
-      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]; ring)
 
 private lemma orthoplexFacet32_wb5_equivariant (k : Fin 5) (a : Fin 32) :
     (coxeter33343Gen k.castSucc).mulVec (orthoplexFacet32 a) =
@@ -2263,10 +2524,100 @@ def evalS3Word : List (Fin 6) → Equiv.Perm (Fin 3)
   | [] => 1
   | k :: rest => s3Gen k * evalS3Word rest
 
+/-- Action of an arbitrary `W(B₅)` Coxeter word `w : List (Fin 5)` on `5`-bit spinor facet
+    masks `Fin 32`. -/
+def evalWB5Mask : List (Fin 5) → Fin 32 → Fin 32
+  | [], a => a
+  | k :: rest, a => wb5BitAction k (evalWB5Mask rest a)
+
+/-- Explicit 3-cell tetrahedral-ridge triad `{c₀, s₅ c₀, s₄ s₅ c₀}` sharing the tetrahedral
+    3-face stabilized by `⟨s₀, s₁, s₂⟩`. -/
+def ridgeTriad3 : Fin 3 → List (Fin 6)
+  | 0 => []
+  | 1 => [5]
+  | 2 => [4, 5]
+
+/-- The three distinct 5-orthoplex cell centers meeting around the base tetrahedral 3-ridge. -/
+def ridgeTriadCell (k : Fin 3) : Fin 6 → ℤ :=
+  (evalWord6 (ridgeTriad3 k)).mulVec baseCell5
+
+/-- Explicit 24 `W(F₄) = ⟨s₂, s₃, s₄, s₅⟩` Coxeter words generating the 24-cell edge-figure orbit
+    of 5-orthoplex cells around the embedded 24-cell center `embCell24`. -/
+def edgeFigure24Word (k : Fin 24) : List (Fin 6) :=
+  match k.val with
+  | 0 => []
+  | 1 => [5]
+  | 2 => [4, 5]
+  | 3 => [3, 4, 5]
+  | 4 => [2, 3, 4, 5]
+  | 5 => [4, 3, 4, 5]
+  | 6 => [4, 2, 3, 4, 5]
+  | 7 => [5, 4, 3, 4, 5]
+  | 8 => [3, 4, 2, 3, 4, 5]
+  | 9 => [5, 4, 2, 3, 4, 5]
+  | 10 => [4, 3, 4, 2, 3, 4, 5]
+  | 11 => [5, 3, 4, 2, 3, 4, 5]
+  | 12 => [5, 4, 3, 4, 2, 3, 4, 5]
+  | 13 => [4, 5, 3, 4, 2, 3, 4, 5]
+  | 14 => [4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 15 => [3, 4, 5, 3, 4, 2, 3, 4, 5]
+  | 16 => [3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 17 => [2, 3, 4, 5, 3, 4, 2, 3, 4, 5]
+  | 18 => [2, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 19 => [4, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 20 => [4, 2, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 21 => [3, 4, 2, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | 22 => [4, 3, 4, 2, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+  | _ => [5, 4, 3, 4, 2, 3, 4, 5, 4, 3, 4, 2, 3, 4, 5]
+
+/-- Exact `ℤ⁶` coordinates of the 24 5-orthoplex cell centers in the `W(F₄)` edge-figure orbit
+    around `embCell24`. -/
+def edgeFigure24Vec (k : Fin 24) : Fin 6 → ℤ :=
+  match k.val with
+  | 0 => ![2, 4, 6, 8, 5, 2]
+  | 1 => ![2, 4, 6, 8, 5, 3]
+  | 2 => ![2, 4, 6, 8, 6, 3]
+  | 3 => ![2, 4, 6, 10, 6, 3]
+  | 4 => ![2, 4, 8, 10, 6, 3]
+  | 5 => ![2, 4, 6, 10, 7, 3]
+  | 6 => ![2, 4, 8, 10, 7, 3]
+  | 7 => ![2, 4, 6, 10, 7, 4]
+  | 8 => ![2, 4, 8, 12, 7, 3]
+  | 9 => ![2, 4, 8, 10, 7, 4]
+  | 10 => ![2, 4, 8, 12, 8, 3]
+  | 11 => ![2, 4, 8, 12, 7, 4]
+  | 12 => ![2, 4, 8, 12, 8, 5]
+  | 13 => ![2, 4, 8, 12, 9, 4]
+  | 14 => ![2, 4, 8, 12, 9, 5]
+  | 15 => ![2, 4, 8, 14, 9, 4]
+  | 16 => ![2, 4, 8, 14, 9, 5]
+  | 17 => ![2, 4, 10, 14, 9, 4]
+  | 18 => ![2, 4, 10, 14, 9, 5]
+  | 19 => ![2, 4, 8, 14, 10, 5]
+  | 20 => ![2, 4, 10, 14, 10, 5]
+  | 21 => ![2, 4, 10, 16, 10, 5]
+  | 22 => ![2, 4, 10, 16, 11, 5]
+  | _ => ![2, 4, 10, 16, 11, 6]
+
+/-- The 24 5-orthoplex cell centers forming the `W(F₄)` edge-figure orbit around `embCell24`. -/
+def edgeFigure24Cell (k : Fin 24) : Fin 6 → ℤ :=
+  (evalWord6 (edgeFigure24Word k)).mulVec baseCell5
+
 /-- Exact `32 × 32` diagonal `W(D₅)`-chiral phase operator `U_chiral(m) = diag(exp(-i m χ_a))`. -/
 def chiralPhaseMat (m : ℝ) : Matrix (Fin 32) (Fin 32) ℂ :=
   Matrix.diagonal fun a : Fin 32 =>
     Complex.exp (-(Complex.I * (m : ℂ) * (chiralitySign a : ℂ)))
+
+/-- Concrete unitary `32 × 32` permutation matrix on `ℂ³²` induced by simple `W(B₅)` reflection
+    `wb5BitAction k` (`k = 0..3` generate `S₅ ⊂ W(D₅)` and commute with `cliffordChirality`;
+    `k = 4` equals `oddParityPermMat4` and anticommutes with `cliffordChirality`). -/
+def wb5PermMat (k : Fin 5) : Matrix (Fin 32) (Fin 32) ℂ :=
+  Matrix.of fun r c => if r = wb5BitAction k c then 1 else 0
+
+/-- Fifth simple `W(D₅)` permutation matrix `P_{s₄ s₃ s₄} = P_{s₄} P_{s₃} P_{s₄}` on `ℂ³²`,
+    completing all five `W(D₅)` generators commuting with `cliffordChirality` and `chiralPhaseMat`. -/
+def wd5FifthPermMat : Matrix (Fin 32) (Fin 32) ℂ :=
+  wb5PermMat 4 * wb5PermMat 3 * wb5PermMat 4
 
 /-- Concrete unitary odd reflection matrix `P_{s₄}` on `ℂ³²` induced by `bitFlip 4` (`ε₅ ↦ -ε₅`),
     anticommuting with `cliffordChirality`. -/
@@ -2461,6 +2812,190 @@ private lemma global_proper_three_coloring :
     hProper, hLock⟩
   intro k
   fin_cases k <;> decide
+
+private lemma wb5BitAction_invol (k : Fin 5) (a : Fin 32) :
+    wb5BitAction k (wb5BitAction k a) = a := by
+  revert k a; decide
+
+private lemma chiralitySign_wb5BitAction (k : Fin 5) (a : Fin 32) :
+    chiralitySign (wb5BitAction k a) =
+      if k = 4 then -chiralitySign a else chiralitySign a := by
+  revert k a; decide
+
+private lemma evalWord6_wb5_mulVec_facet (w : List (Fin 5)) (a : Fin 32) :
+    (evalWord6 (w.map Fin.castSucc)).mulVec (orthoplexFacet32 a) =
+      orthoplexFacet32 (evalWB5Mask w a) := by
+  induction w with
+  | nil => simp [evalWord6, evalWB5Mask]
+  | cons k rest ih =>
+      simp only [List.map_cons, evalWord6, evalWB5Mask, ← Matrix.mulVec_mulVec, ih,
+        orthoplexFacet32_wb5_equivariant]
+
+private lemma evalS3Word_wb5_eq_of_chirality (w : List (Fin 5)) (a : Fin 32) :
+    evalS3Word (w.map Fin.castSucc) =
+      if chiralitySign (evalWB5Mask w a) = chiralitySign a then 1
+      else Equiv.swap (1 : Fin 3) 2 := by
+  induction w with
+  | nil => simp [evalS3Word, evalWB5Mask]
+  | cons k rest ih =>
+      simp only [List.map_cons, evalS3Word, evalWB5Mask, ih, chiralitySign_wb5BitAction]
+      set b := evalWB5Mask rest a
+      have hb : chiralitySign b = 1 ∨ chiralitySign b = -1 := by
+        unfold chiralitySign; cases isEvenSpinor b <;> simp
+      have ha : chiralitySign a = 1 ∨ chiralitySign a = -1 := by
+        unfold chiralitySign; cases isEvenSpinor a <;> simp
+      by_cases hk : k = 4
+      · subst hk
+        have hGen : s3Gen (4 : Fin 5).castSucc = Equiv.swap (1 : Fin 3) 2 := rfl
+        rw [hGen]
+        simp only [↓reduceIte]
+        by_cases hEq : chiralitySign b = chiralitySign a
+        · have hNe : -chiralitySign a ≠ chiralitySign a := by omega
+          simp only [hEq, hNe, ↓reduceIte, mul_one]
+        · have hNegEq : -chiralitySign b = chiralitySign a := by omega
+          simp only [hEq, hNegEq, ↓reduceIte]
+          decide
+      · have hGen : s3Gen k.castSucc = 1 := by
+          fin_cases k
+          · rfl
+          · rfl
+          · rfl
+          · rfl
+          · exact absurd rfl hk
+        rw [hGen, one_mul]
+        simp only [hk, ↓reduceIte]
+
+private lemma arbitrary_word_chirality_color_locking (w : List (Fin 5)) (a : Fin 32)
+    (hFacet : (evalWord6 (w.map Fin.castSucc)).mulVec baseFacet5 = orthoplexFacet32 a) :
+    (a ∈ evenSpinor16L →
+      evalS3Word (w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 = 1) ∧
+    (a ∈ oddSpinor16R →
+      evalS3Word (w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 = 2) := by
+  have hBase0 : baseFacet5 = orthoplexFacet32 0 := by
+    ext r; fin_cases r <;> decide
+  have hMask : evalWB5Mask w 0 = a := by
+    apply orthoplexFacet32_injective
+    rw [← evalWord6_wb5_mulVec_facet w 0, ← hBase0]
+    exact hFacet
+  have hS3 := evalS3Word_wb5_eq_of_chirality w 0
+  rw [hMask, show chiralitySign 0 = 1 from by decide] at hS3
+  have hEval : evalS3Word (w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 =
+      evalS3Word (w.map Fin.castSucc) 1 := by
+    rw [evalS3Word_append, evalS3Word_append, Equiv.Perm.mul_apply, Equiv.Perm.mul_apply,
+      evalS3Word_wb5_fixes_zero w.reverse, show evalS3Word [5] 0 = 1 from by decide]
+  rw [hEval, hS3]
+  constructor
+  · intro ha
+    have hEven : isEvenSpinor a = true := (Finset.mem_filter.mp ha).2
+    have hChi : chiralitySign a = 1 := by simp [chiralitySign, hEven]
+    simp [hChi]
+  · intro ha
+    have hOdd : isEvenSpinor a = false := (Finset.mem_filter.mp ha).2
+    have hChi : chiralitySign a = -1 := by simp [chiralitySign, hOdd]
+    rw [hChi]
+    decide
+
+private lemma ridgeTriad3_props :
+    Function.Injective ridgeTriadCell ∧
+    (∀ k : Fin 3, gram6 (ridgeTriadCell k) (ridgeTriadCell k) = -4) ∧
+    (∀ i j : Fin 3, i ≠ j → gram6 (ridgeTriadCell i) (ridgeTriadCell j) = -6) ∧
+    (∀ k : Fin 3, ∀ j : Fin 3,
+      (coxeter33343Gen ⟨j.val, by omega⟩).mulVec (ridgeTriadCell k) = ridgeTriadCell k) ∧
+    (∀ k : Fin 3, evalS3Word (ridgeTriad3 k) 0 = k) ∧
+    Fintype.card (Fin 3 × Fin 32) = 96 := by
+  refine ⟨?_, ?_, by decide, ?_, ?_, by decide⟩
+  · intro i j hEq
+    fin_cases i <;> fin_cases j
+    · rfl
+    · have h5 := congrFun hEq 5; revert h5; decide
+    · have h5 := congrFun hEq 5; revert h5; decide
+    · have h5 := congrFun hEq 5; revert h5; decide
+    · rfl
+    · have h4 := congrFun hEq 4; revert h4; decide
+    · have h5 := congrFun hEq 5; revert h5; decide
+    · have h4 := congrFun hEq 4; revert h4; decide
+    · rfl
+  · intro k
+    rw [ridgeTriadCell, gram6_mulVec_of_preserves (evalWord6_preserves_gramV6 _)]
+    decide
+  · intro k j
+    fin_cases k <;> fin_cases j <;> (ext r; fin_cases r <;> decide)
+  · intro k
+    fin_cases k <;> decide
+
+private lemma evalWord6_wf4_stabilizes (w : List (Fin 6)) (hw : ∀ g ∈ w, 2 ≤ g.val) :
+    (evalWord6 w).mulVec embCell24 = embCell24 ∧
+    (evalWord6 w).mulVec (simpleRoot5 0) = simpleRoot5 0 := by
+  induction w with
+  | nil => simp [evalWord6]
+  | cons k rest ih =>
+      have hk : 2 ≤ k.val := hw k List.mem_cons_self
+      have hRest := ih (fun g hg => hw g (List.mem_cons_of_mem k hg))
+      have hkFix24 : (coxeter33343Gen k).mulVec embCell24 = embCell24 := by
+        fin_cases k
+        · dsimp at hk; omega
+        · dsimp at hk; omega
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+      have hkFixV0 : (coxeter33343Gen k).mulVec (simpleRoot5 0) = simpleRoot5 0 := by
+        fin_cases k
+        · dsimp at hk; omega
+        · dsimp at hk; omega
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+        · ext r; fin_cases r <;> decide
+      simp only [evalWord6, ← Matrix.mulVec_mulVec, hRest.1, hRest.2, hkFix24, hkFixV0,
+        and_self]
+
+private lemma edgeFigure24Word_wf4 (k : Fin 24) :
+    ∀ g ∈ edgeFigure24Word k, 2 ≤ g.val := by
+  fin_cases k <;> decide
+
+private lemma edgeFigure24Cell_eq_vec (k : Fin 24) :
+    edgeFigure24Cell k = edgeFigure24Vec k := by
+  rw [edgeFigure24Cell, ← applyWord6_eq_evalWord6_mulVec]
+  fin_cases k <;> (ext r; fin_cases r <;> decide)
+
+private lemma edgeFigure24_orbit_props :
+    (∀ k : Fin 24, ∀ g ∈ edgeFigure24Word k, 2 ≤ g.val) ∧
+    (∀ k : Fin 24,
+      (evalWord6 (edgeFigure24Word k)).mulVec embCell24 = embCell24 ∧
+      (evalWord6 (edgeFigure24Word k)).mulVec (simpleRoot5 0) = simpleRoot5 0) ∧
+    Function.Injective edgeFigure24Cell ∧
+    (∀ k : Fin 24,
+      gram6 embCell24 (edgeFigure24Cell k) = -4 ∧
+      (gram6 embCell24 (edgeFigure24Cell k) : ℝ) / 2 = -2 ∧
+      gram6 (edgeFigure24Cell k) (edgeFigure24Cell k) = -4) ∧
+    (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 0).card = 8 ∧
+    (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 1).card = 8 ∧
+    (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 2).card = 8 ∧
+    Fintype.card (Fin 24) = 24 := by
+  have hInj : Function.Injective edgeFigure24Cell := by
+    have hVecInj :
+        ∀ i j : Fin 24, (∀ r : Fin 6, edgeFigure24Vec i r = edgeFigure24Vec j r) → i = j := by
+      decide
+    intro i j hEq
+    apply hVecInj i j
+    intro r
+    rw [← edgeFigure24Cell_eq_vec i, ← edgeFigure24Cell_eq_vec j, hEq]
+  refine ⟨edgeFigure24Word_wf4,
+    fun k => evalWord6_wf4_stabilizes (edgeFigure24Word k) (edgeFigure24Word_wf4 k),
+    hInj, ?_, by decide, by decide, by decide, by decide⟩
+  intro k
+  have hStab := evalWord6_wf4_stabilizes (edgeFigure24Word k) (edgeFigure24Word_wf4 k)
+  have hPres := evalWord6_preserves_gramV6 (edgeFigure24Word k)
+  have hPair : gram6 embCell24 (edgeFigure24Cell k) = -4 := by
+    rw [edgeFigure24Cell, ← hStab.1, gram6_mulVec_of_preserves hPres]
+    decide
+  have hPairHalf : (gram6 embCell24 (edgeFigure24Cell k) : ℝ) / 2 = -2 := by
+    rw [hPair]; norm_num
+  have hNorm : gram6 (edgeFigure24Cell k) (edgeFigure24Cell k) = -4 := by
+    rw [edgeFigure24Cell, gram6_mulVec_of_preserves hPres]
+    decide
+  exact ⟨hPair, hPairHalf, hNorm⟩
 
 private lemma chiralPhaseMat_eq_cos_sin (m : ℝ) :
     chiralPhaseMat m =
@@ -2657,6 +3192,116 @@ private lemma chiralPhaseMat_unitary_and_parity :
   exact ⟨hUnit, hComp, hParity, hParityComp,
     ⟨by rw [hOdd4H]; exact hOdd4Sq, by rw [hOdd4H]; exact hOdd4Sq, hOdd4Anti⟩⟩
 
+private lemma wb5PermMat_herm (k : Fin 5) : (wb5PermMat k)ᴴ = wb5PermMat k := by
+  ext r c
+  simp only [Matrix.conjTranspose_apply, wb5PermMat, Matrix.of_apply]
+  have hIff : c = wb5BitAction k r ↔ r = wb5BitAction k c := by
+    constructor <;> (intro h; rw [h, wb5BitAction_invol])
+  by_cases hrc : r = wb5BitAction k c
+  · rw [hrc]
+    simp only [wb5BitAction_invol, ↓reduceIte, star_one]
+  · have hcr : c ≠ wb5BitAction k r := mt hIff.mp hrc
+    simp only [hcr, hrc, ↓reduceIte, star_zero]
+
+private lemma wb5PermMat_sq (k : Fin 5) : wb5PermMat k * wb5PermMat k = 1 := by
+  ext r c
+  unfold wb5PermMat
+  rw [monomial_mul_apply, wb5BitAction_invol]
+  simp [Matrix.one_apply]
+
+private lemma wb5PermMat_four_eq : wb5PermMat 4 = oddParityPermMat4 := by
+  ext r c
+  simp [wb5PermMat, oddParityPermMat4, wb5BitAction]
+
+private lemma wd5PermMat_commutation :
+    (∀ k : Fin 4,
+      (wb5PermMat k.castSucc)ᴴ * wb5PermMat k.castSucc = 1 ∧
+      wb5PermMat k.castSucc * (wb5PermMat k.castSucc)ᴴ = 1 ∧
+      wb5PermMat k.castSucc * cliffordChirality * (wb5PermMat k.castSucc)ᴴ = cliffordChirality ∧
+      ∀ m : ℝ, wb5PermMat k.castSucc * chiralPhaseMat m * (wb5PermMat k.castSucc)ᴴ =
+        chiralPhaseMat m) ∧
+    (wd5FifthPermMatᴴ * wd5FifthPermMat = 1 ∧
+     wd5FifthPermMat * wd5FifthPermMatᴴ = 1 ∧
+     wd5FifthPermMat * cliffordChirality * wd5FifthPermMatᴴ = cliffordChirality ∧
+     ∀ m : ℝ, wd5FifthPermMat * chiralPhaseMat m * wd5FifthPermMatᴴ = chiralPhaseMat m) ∧
+    wb5PermMat 4 = oddParityPermMat4 := by
+  have hCommPhase : ∀ (P : Matrix (Fin 32) (Fin 32) ℂ),
+      P * Pᴴ = 1 → P * cliffordChirality * Pᴴ = cliffordChirality →
+      ∀ m : ℝ, P * chiralPhaseMat m * Pᴴ = chiralPhaseMat m := by
+    intro P hPR hChi m
+    rw [chiralPhaseMat_eq_cos_sin m]
+    calc
+      P * ((Real.cos m : ℂ) • (1 : Matrix (Fin 32) (Fin 32) ℂ) -
+            (Complex.I * (Real.sin m : ℂ)) • cliffordChirality) * Pᴴ
+          = (Real.cos m : ℂ) • (P * 1 * Pᴴ) -
+              (Complex.I * (Real.sin m : ℂ)) • (P * cliffordChirality * Pᴴ) := by
+            simp only [mul_sub, sub_mul, Matrix.mul_smul, Matrix.smul_mul]
+      _ = (Real.cos m : ℂ) • (1 : Matrix (Fin 32) (Fin 32) ℂ) -
+            (Complex.I * (Real.sin m : ℂ)) • cliffordChirality := by
+            rw [Matrix.mul_one, hPR, hChi]
+  have hS5 : ∀ k : Fin 4,
+      (wb5PermMat k.castSucc)ᴴ * wb5PermMat k.castSucc = 1 ∧
+      wb5PermMat k.castSucc * (wb5PermMat k.castSucc)ᴴ = 1 ∧
+      wb5PermMat k.castSucc * cliffordChirality * (wb5PermMat k.castSucc)ᴴ = cliffordChirality ∧
+      ∀ m : ℝ, wb5PermMat k.castSucc * chiralPhaseMat m * (wb5PermMat k.castSucc)ᴴ =
+        chiralPhaseMat m := by
+    intro k
+    have hL : (wb5PermMat k.castSucc)ᴴ * wb5PermMat k.castSucc = 1 := by
+      rw [wb5PermMat_herm]; exact wb5PermMat_sq k.castSucc
+    have hR : wb5PermMat k.castSucc * (wb5PermMat k.castSucc)ᴴ = 1 := by
+      rw [wb5PermMat_herm]; exact wb5PermMat_sq k.castSucc
+    have hNe4 : k.castSucc ≠ (4 : Fin 5) := by
+      intro h; have := congrArg Fin.val h; dsimp at this; omega
+    have hStep : wb5PermMat k.castSucc * cliffordChirality =
+        cliffordChirality * wb5PermMat k.castSucc := by
+      ext r c
+      simp only [cliffordChirality, Matrix.mul_diagonal, Matrix.diagonal_mul, wb5PermMat,
+        Matrix.of_apply]
+      by_cases hrc : r = wb5BitAction k.castSucc c
+      · simp only [hrc, ↓reduceIte, chiralitySign_wb5BitAction, hNe4]; ring
+      · simp only [hrc, ↓reduceIte]; ring
+    have hChi :
+        wb5PermMat k.castSucc * cliffordChirality * (wb5PermMat k.castSucc)ᴴ =
+          cliffordChirality := by
+      rw [wb5PermMat_herm, hStep, Matrix.mul_assoc, wb5PermMat_sq, Matrix.mul_one]
+    exact ⟨hL, hR, hChi, hCommPhase _ hR hChi⟩
+  have h5H : wd5FifthPermMatᴴ = wd5FifthPermMat := by
+    unfold wd5FifthPermMat
+    simp only [Matrix.conjTranspose_mul, wb5PermMat_herm, Matrix.mul_assoc]
+  have h5Sq : wd5FifthPermMat * wd5FifthPermMat = 1 := by
+    unfold wd5FifthPermMat
+    calc
+      wb5PermMat 4 * wb5PermMat 3 * wb5PermMat 4 * (wb5PermMat 4 * wb5PermMat 3 * wb5PermMat 4)
+          = wb5PermMat 4 * wb5PermMat 3 * (wb5PermMat 4 * wb5PermMat 4) *
+              wb5PermMat 3 * wb5PermMat 4 := by simp only [Matrix.mul_assoc]
+      _ = wb5PermMat 4 * (wb5PermMat 3 * wb5PermMat 3) * wb5PermMat 4 := by
+            rw [wb5PermMat_sq 4, Matrix.mul_one]; simp only [Matrix.mul_assoc]
+      _ = wb5PermMat 4 * wb5PermMat 4 := by rw [wb5PermMat_sq 3, Matrix.mul_one]
+      _ = 1 := wb5PermMat_sq 4
+  have h5L : wd5FifthPermMatᴴ * wd5FifthPermMat = 1 := by rw [h5H]; exact h5Sq
+  have h5R : wd5FifthPermMat * wd5FifthPermMatᴴ = 1 := by rw [h5H]; exact h5Sq
+  have h5Chi : wd5FifthPermMat * cliffordChirality * wd5FifthPermMatᴴ = cliffordChirality := by
+    have h4Anti : wb5PermMat 4 * cliffordChirality * (wb5PermMat 4)ᴴ = -cliffordChirality := by
+      rw [wb5PermMat_four_eq]; exact chiralPhaseMat_unitary_and_parity.2.2.2.2.2.2
+    have h3Comm : wb5PermMat 3 * cliffordChirality * (wb5PermMat 3)ᴴ = cliffordChirality :=
+      (hS5 3).2.2.1
+    rw [h5H]
+    unfold wd5FifthPermMat
+    calc
+      wb5PermMat 4 * wb5PermMat 3 * wb5PermMat 4 * cliffordChirality *
+          (wb5PermMat 4 * wb5PermMat 3 * wb5PermMat 4)
+          = wb5PermMat 4 * (wb5PermMat 3 * (wb5PermMat 4 * cliffordChirality * (wb5PermMat 4)ᴴ) *
+              (wb5PermMat 3)ᴴ) * (wb5PermMat 4)ᴴ := by
+            simp only [wb5PermMat_herm, Matrix.mul_assoc]
+      _ = wb5PermMat 4 * (wb5PermMat 3 * (-cliffordChirality) * (wb5PermMat 3)ᴴ) *
+            (wb5PermMat 4)ᴴ := by rw [h4Anti]
+      _ = wb5PermMat 4 * (-(wb5PermMat 3 * cliffordChirality * (wb5PermMat 3)ᴴ)) *
+            (wb5PermMat 4)ᴴ := by simp only [Matrix.mul_neg, Matrix.neg_mul]
+      _ = -(wb5PermMat 4 * cliffordChirality * (wb5PermMat 4)ᴴ) := by
+            rw [h3Comm]; simp only [Matrix.mul_neg, Matrix.neg_mul]
+      _ = cliffordChirality := by rw [h4Anti, neg_neg]
+  exact ⟨hS5, ⟨h5L, h5R, h5Chi, hCommPhase _ h5R h5Chi⟩, wb5PermMat_four_eq⟩
+
 private lemma grover32_in_plane_bulk_leakage :
     (Finset.univ.filter fun a : Fin 32 => gram6 (simpleRoot5 0) (orthoplexFacet32 a) = 0).card = 16 ∧
     (Finset.univ.filter fun a : Fin 32 => gram6 (simpleRoot5 0) (orthoplexFacet32 a) ≠ 0).card = 16 ∧
@@ -2698,28 +3343,37 @@ Scope: Constructs the canonical global surjective Coxeter homomorphism `φ : Γ_
 (`φ(s₀..s₃) = 1`, `φ(s₄) = (1 2)`, `φ(s₅) = (0 1)`), proving all `15` Coxeter braid relations,
 surjectivity of both `Γ_{33343}` and the embedded `[3, 4, 3, 4]` subgroup onto all `6` elements of
 `S₃`, triviality on `W(D₅)`, Color-`0` stabilization by `W(B₅)`, universal proper 3-coloring
-across all adjacent cells of the infinite 5D honeycomb, exact chirality-to-color locking
-(`16_L → Color 1`, `16_R → Color 2`) on all `32` facets of `c₀`, and ridge/edge-figure partition
-identities `3 * 32 = 96` and `8 + 8 + 8 = 24`. Also proves exact unitarity, memoryless
-reversibility, and odd-reflection parity conjugation `P_odd U_chiral(m) P_oddᴴ = U_chiral(-m)` for
-the `32`-port `W(D₅)`-chiral phase operator `chiralPhaseMat m` (and composite `chiralPhaseMat m * U_hop`)
-instantiated on the explicit `s₄` parity permutation `oddParityPermMat4`, alongside the exact
-`100%` single-beat in-plane-to-bulk leakage witness for the unprojected `32`-port Grover coin on
-`v₀^⊥`.
+across all adjacent cells of the infinite 5D honeycomb, arbitrary-word chirality-to-color locking
+(`16_L → Color 1`, `16_R → Color 2`) for every `W(B₅)` word `w` mapping `baseFacet5` to
+`orthoplexFacet32 a` (plus the canonical `wb5WordForFacet a` corollary), the explicit 3-cell
+tetrahedral-ridge triad (`ridgeTriadCell`, mutually adjacent with `gram6 = -6`, fixed by
+`⟨s₀, s₁, s₂⟩`, colored `0, 1, 2`, with `3 × 32 = 96` facet ports), and the explicit 24-cell
+`W(F₄) = ⟨s₂, s₃, s₄, s₅⟩` edge-figure orbit around `embCell24` (`edgeFigure24Cell`, 24 pairwise
+distinct 5-orthoplex cells with `gram6 embCell24 c = -4`, i.e. `⟨c₂₄, c⟩_{unit-root} = -2`,
+partitioned exactly `8 + 8 + 8` by `S₃` color). Also proves exact unitarity, memoryless
+reversibility, `W(D₅)` permutation commutation on all five simple `W(D₅)` generators (`s₀..s₃` via
+`wb5PermMat` and `s₄ s₃ s₄` via `wd5FifthPermMat`), and odd-reflection parity conjugation
+`P_odd U_chiral(m) P_oddᴴ = U_chiral(-m)` for `chiralPhaseMat m` (and composite
+`chiralPhaseMat m * U_hop`) instantiated on `s₄` (`oddParityPermMat4 = wb5PermMat 4`), alongside
+the exact `100%` single-beat in-plane-to-bulk leakage witness for the unprojected `32`-port Grover
+coin on `v₀^⊥`.
 
 Does not prove:
 1. Exhaustive BFS maximality proof that `W_⊥(v₀)` has index `1` in `Stab_Γ(v₀)` across all
    infinitely many group elements (proves the explicit `[3, 4, 3, 4]` embedding plus exact
    arithmetic `2 ∣ r₁` and `4 ∣ r₁` parity bounds; full Vinberg maximality of the infinite
    reflection lattice is verified across `4,000` BFS roots in the companion TypeScript lab);
-2. IR chiral domain-wall or orbifold localization turning the `3` spatial cell-color tastes
+2. Faithfulness of the `GL(6, ℤ)` geometric representation of `[3, 3, 3, 4, 3]` (`φ` is proved on
+   the abstract Coxeter presentation via all `15` braid relations; faithfulness of the geometric
+   Tits representation is standard Coxeter theory and not re-proved in Lean);
+3. IR chiral domain-wall or orbifold localization turning the `3` spatial cell-color tastes
    (`3 × 32 = 96`) into `3` chiral `16_L` generations without mirror doubling;
-3. 5D warped-bulk Seeley-DeWitt heat-kernel derivation, brane projection suppressing bulk leakage
+4. 5D warped-bulk Seeley-DeWitt heat-kernel derivation, brane projection suppressing bulk leakage
    of isotropic 5D Grover coins, and Euclidean `𝔼⁴` horosphere to Lorentzian `ℝ^{3,1}` Wick
    continuation.
 -/
 theorem thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope :
-    -- (1) Canonical global S₃ 3-coloring homomorphism φ : Γ_{33343} ↠ S₃ (3 x 32 = 96)
+    -- (1) Canonical global S₃ 3-coloring homomorphism φ : Γ_{33343} ↠ S₃ (3 x 32 = 96, 8 + 8 + 8 = 24)
     ((∀ k : Fin 6, s3Gen k ^ 2 = 1) ∧
      ((s3Gen 0 * s3Gen 1) ^ 3 = 1 ∧
       (s3Gen 1 * s3Gen 2) ^ 3 = 1 ∧
@@ -2747,10 +3401,35 @@ theorem thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope :
      (∀ (g : List (Fin 6)) (w : List (Fin 5)),
        evalS3Word (g ++ w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 ≠
          evalS3Word g 0) ∧
+     (∀ (w : List (Fin 5)) (a : Fin 32),
+       (evalWord6 (w.map Fin.castSucc)).mulVec baseFacet5 = orthoplexFacet32 a →
+       (a ∈ evenSpinor16L →
+         evalS3Word (w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 = 1) ∧
+       (a ∈ oddSpinor16R →
+         evalS3Word (w.map Fin.castSucc ++ [5] ++ w.reverse.map Fin.castSucc) 0 = 2)) ∧
      (∀ a : Fin 32,
        (a ∈ evenSpinor16L → evalS3Word ((wb5WordForFacet a).map Fin.castSucc ++ [5]) 0 = 1) ∧
        (a ∈ oddSpinor16R → evalS3Word ((wb5WordForFacet a).map Fin.castSucc ++ [5]) 0 = 2)) ∧
-     (3 * 32 = 96 ∧ 3 * 8 = 24 ∧ 8 + 8 + 8 = 24)) ∧
+     (Function.Injective ridgeTriadCell ∧
+      (∀ k : Fin 3, gram6 (ridgeTriadCell k) (ridgeTriadCell k) = -4) ∧
+      (∀ i j : Fin 3, i ≠ j → gram6 (ridgeTriadCell i) (ridgeTriadCell j) = -6) ∧
+      (∀ k : Fin 3, ∀ j : Fin 3,
+        (coxeter33343Gen ⟨j.val, by omega⟩).mulVec (ridgeTriadCell k) = ridgeTriadCell k) ∧
+      (∀ k : Fin 3, evalS3Word (ridgeTriad3 k) 0 = k) ∧
+      Fintype.card (Fin 3 × Fin 32) = 96) ∧
+     ((∀ k : Fin 24, ∀ g ∈ edgeFigure24Word k, 2 ≤ g.val) ∧
+      (∀ k : Fin 24,
+        (evalWord6 (edgeFigure24Word k)).mulVec embCell24 = embCell24 ∧
+        (evalWord6 (edgeFigure24Word k)).mulVec (simpleRoot5 0) = simpleRoot5 0) ∧
+      Function.Injective edgeFigure24Cell ∧
+      (∀ k : Fin 24,
+        gram6 embCell24 (edgeFigure24Cell k) = -4 ∧
+        (gram6 embCell24 (edgeFigure24Cell k) : ℝ) / 2 = -2 ∧
+        gram6 (edgeFigure24Cell k) (edgeFigure24Cell k) = -4) ∧
+      (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 0).card = 8 ∧
+      (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 1).card = 8 ∧
+      (Finset.univ.filter fun k : Fin 24 => evalS3Word (edgeFigure24Word k) 0 = 2).card = 8 ∧
+      Fintype.card (Fin 24) = 24)) ∧
     -- (2) Exact 32-port W(D₅)-chiral parity conjugation and unprojected Grover bulk-leakage witness
     ((∀ m : ℝ,
       (chiralPhaseMat m)ᴴ * chiralPhaseMat m = 1 ∧
@@ -2771,7 +3450,18 @@ theorem thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope :
       P_odd * cliffordChirality * P_oddᴴ = -cliffordChirality →
       P_odd * U_hop * P_oddᴴ = U_hop →
       P_odd * (chiralPhaseMat m * U_hop) * P_oddᴴ = chiralPhaseMat (-m) * U_hop) ∧
-     (oddParityPermMat4ᴴ * oddParityPermMat4 = 1 ∧
+     (∀ k : Fin 4,
+      (wb5PermMat k.castSucc)ᴴ * wb5PermMat k.castSucc = 1 ∧
+      wb5PermMat k.castSucc * (wb5PermMat k.castSucc)ᴴ = 1 ∧
+      wb5PermMat k.castSucc * cliffordChirality * (wb5PermMat k.castSucc)ᴴ = cliffordChirality ∧
+      ∀ m : ℝ, wb5PermMat k.castSucc * chiralPhaseMat m * (wb5PermMat k.castSucc)ᴴ =
+        chiralPhaseMat m) ∧
+     (wd5FifthPermMatᴴ * wd5FifthPermMat = 1 ∧
+      wd5FifthPermMat * wd5FifthPermMatᴴ = 1 ∧
+      wd5FifthPermMat * cliffordChirality * wd5FifthPermMatᴴ = cliffordChirality ∧
+      ∀ m : ℝ, wd5FifthPermMat * chiralPhaseMat m * wd5FifthPermMatᴴ = chiralPhaseMat m) ∧
+     (wb5PermMat 4 = oddParityPermMat4 ∧
+      oddParityPermMat4ᴴ * oddParityPermMat4 = 1 ∧
       oddParityPermMat4 * oddParityPermMat4ᴴ = 1 ∧
       oddParityPermMat4 * cliffordChirality * oddParityPermMat4ᴴ = -cliffordChirality) ∧
      ((Finset.univ.filter fun a : Fin 32 =>
@@ -2788,10 +3478,15 @@ theorem thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope :
       s3_surjectivity.2.2, global_proper_three_coloring.1, global_proper_three_coloring.2.1,
       global_proper_three_coloring.2.2.1, global_proper_three_coloring.2.2.2.1,
       global_proper_three_coloring.2.2.2.2.1, global_proper_three_coloring.2.2.2.2.2.1,
-      global_proper_three_coloring.2.2.2.2.2.2, ⟨rfl, rfl, rfl⟩⟩,
+      arbitrary_word_chirality_color_locking, global_proper_three_coloring.2.2.2.2.2.2,
+      ridgeTriad3_props, edgeFigure24_orbit_props⟩,
     ⟨chiralPhaseMat_unitary_and_parity.1, chiralPhaseMat_unitary_and_parity.2.1,
       chiralPhaseMat_unitary_and_parity.2.2.1, chiralPhaseMat_unitary_and_parity.2.2.2.1,
-      chiralPhaseMat_unitary_and_parity.2.2.2.2, grover32_in_plane_bulk_leakage⟩⟩
+      wd5PermMat_commutation.1, wd5PermMat_commutation.2.1,
+      ⟨wd5PermMat_commutation.2.2, chiralPhaseMat_unitary_and_parity.2.2.2.2.1,
+        chiralPhaseMat_unitary_and_parity.2.2.2.2.2.1,
+        chiralPhaseMat_unitary_and_parity.2.2.2.2.2.2⟩,
+      grover32_in_plane_bulk_leakage⟩⟩
 
 end FiveOrthoplex33343Spin10AndIndexOneEmbedding
 end Vibe
