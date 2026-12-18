@@ -1517,6 +1517,8 @@ export interface Su2Spinor4ClusterAudit {
   readonly isolatedSquareDim: number
   readonly isolatedSquareGaussSingletDim: number
   readonly squareGaussSingletFlipsExact: boolean
+  readonly triangle64PlaquetteMaxEigenvalue: number
+  readonly square256PlaquetteMaxEigenvalue: number
   readonly d3Triangle64MaxGapUOutMinusU: number
   readonly d4Triangle64MaxGapUOutMinusU: number
   readonly z3Square256MaxGapUOutMinusU: number
@@ -1857,6 +1859,25 @@ function runSu2Spinor4FullAudit(): Su2Spinor4ClusterAudit {
   const z3Scan = scanCluster(sqCluster.evalUOut, 4)
   const z4Scan = scanCluster(sqCluster.evalUOut, 6)
 
+  const triMaxEv = -lowestEigenpairRealSymmetricOperator(
+    64,
+    (inp, out) => {
+      triCluster.applyPlaquette(inp, out)
+      for (let i = 0; i < 64; i += 1) out[i] = -out[i]!
+    },
+    undefined,
+    40,
+  ).eigenvalue
+  const sqMaxEv = -lowestEigenpairRealSymmetricOperator(
+    256,
+    (inp, out) => {
+      sqCluster.applyPlaquette(inp, out)
+      for (let i = 0; i < 256; i += 1) out[i] = -out[i]!
+    },
+    undefined,
+    44,
+  ).eigenvalue
+
   return {
     singleLinkDim: 4,
     maxSu2CommutatorError: maxSu2Err,
@@ -1869,6 +1890,8 @@ function runSu2Spinor4FullAudit(): Su2Spinor4ClusterAudit {
     isolatedSquareDim: 256,
     isolatedSquareGaussSingletDim: sqGauss.singletDim,
     squareGaussSingletFlipsExact,
+    triangle64PlaquetteMaxEigenvalue: triMaxEv,
+    square256PlaquetteMaxEigenvalue: sqMaxEv,
     d3Triangle64MaxGapUOutMinusU: d3Scan.maxGap,
     d4Triangle64MaxGapUOutMinusU: d4Scan.maxGap,
     z3Square256MaxGapUOutMinusU: z3Scan.maxGap,
@@ -3539,7 +3562,11 @@ export function runPart2NonAbelianD4WindowLab(): Part2NonAbelianD4WindowResult {
       z4CriticalGSqB2Matched: su2Spinor4Audit.staysOrderedAtAllCouplingsOnZ4
         ? Number.POSITIVE_INFINITY
         : 0,
-      ratioD4OverZ4B2: 1.0,
+      ratioD4OverZ4B2:
+        su2Spinor4Audit.staysOrderedAtAllCouplingsOnD4 &&
+        !su2Spinor4Audit.staysOrderedAtAllCouplingsOnZ4
+          ? Number.POSITIVE_INFINITY
+          : 1.0,
       containsDeltaD5GSq1392: su2Spinor4Audit.staysOrderedAtAllCouplingsOnD4,
       containsOrbifoldDeltaD5GSq1595: su2Spinor4Audit.staysOrderedAtAllCouplingsOnD4,
       containsDeltaD16GSq4455: su2Spinor4Audit.staysOrderedAtAllCouplingsOnD4,
