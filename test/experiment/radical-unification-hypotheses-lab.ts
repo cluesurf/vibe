@@ -82,18 +82,54 @@ function main(): void {
     hypothesisTwo.geometryCheck.coordinationNumberD4 === 24 &&
       hypothesisTwo.geometryCheck.trianglesPerLinkD4 === 8 &&
       hypothesisTwo.geometryCheck.trianglesPerSiteD4 === 32 &&
+      Math.abs(hypothesisTwo.geometryCheck.siteVolumeD4 - 0.5) < 1e-12 &&
       Math.abs(hypothesisTwo.geometryCheck.magneticFluxNormPerPlaneD4 - 1.0) < 1e-12 &&
-      Math.abs(hypothesisTwo.geometryCheck.electricKineticNormPerAxisD4 - 3.0) < 1e-12,
+      Math.abs(hypothesisTwo.geometryCheck.electricKineticNormPerAxisD4 - 3.0) < 1e-12 &&
+      Math.abs(hypothesisTwo.geometryCheck.legendreProductCeTimesCbD4 - 3.0) < 1e-12,
     'D_4 plaquette/link continuum normalization verification failed',
   )
   assertInvariant(
-    hypothesisTwo.qutritAnalyticalNumericMaxError < 1e-5,
-    `Analytical vs numerical S=1 qutrit critical coupling mismatch: ${hypothesisTwo.qutritAnalyticalNumericMaxError}`,
+    hypothesisTwo.qutritAnalyticalNumericMaxError < 1e-5 &&
+      hypothesisTwo.d4CbInvarianceMaxError < 1e-5,
+    `Analytical vs numerical S=1 qutrit critical coupling or c_B-invariance mismatch: ` +
+      `err=${hypothesisTwo.qutritAnalyticalNumericMaxError}, cbInv=${hypothesisTwo.d4CbInvarianceMaxError}`,
+  )
+  assertInvariant(
+    hypothesisTwo.qutritAnalyticalD4VolumeMatchedG5Sq <
+      hypothesisTwo.qutritAnalyticalD4SiteDensityMatchedG5Sq &&
+      hypothesisTwo.qutritAnalyticalD4SiteDensityMatchedG5Sq <
+        hypothesisTwo.qutritAnalyticalD4PerSiteIsotropicG5Sq &&
+      hypothesisTwo.qutritAnalyticalD4PerSiteIsotropicG5Sq < hypothesisTwo.qutritAnalyticalZ4G5Sq &&
+      hypothesisTwo.qutritAnalyticalZ4G5Sq < hypothesisTwo.qutritAnalyticalD4BareAnisotropicG5Sq,
+    'D_4 Legendre-transformed isotropic shrink vs bare anisotropic expansion ordering failed',
+  )
+  const su3At2Row = hypothesisTwo.dTheoryDepthRows.find(
+    (row) => row.gaugeGroup === 'SU(3)' && Math.abs(row.dimensionlessG5Sq - 2.0) < 1e-12,
+  )
+  assertInvariant(
+    su3At2Row !== undefined &&
+      su3At2Row.layersForLambdaQcdTwoLoop > su3At2Row.layersForLambdaQcdOneLoop &&
+      su3At2Row.layersForLambdaQcdTwoLoop > 13.0 &&
+      su3At2Row.layersForLambdaQcdTwoLoop < 13.3,
+    `Corrected 2-loop SU(3) (+51/121 log sign) layer check failed: got ${su3At2Row?.layersForLambdaQcdTwoLoop}`,
   )
 
   assertInvariant(
     Math.abs(hypothesisThree.m96SinSquaredThetaW - 0.375) < 1e-15,
     'M_96 sin^2(theta_W) must equal 3/8 exactly',
+  )
+  const expectedHeatKernelCcLog10 = Math.log10(
+    ((3 / Math.PI) *
+      EMPIRICAL_ANCHORS.minimalPatiSalamInverseAlphaGut *
+      EMPIRICAL_ANCHORS.minimalPatiSalamGutScaleGeV ** 4) /
+      EMPIRICAL_ANCHORS.observedDarkEnergyDensityGeV4,
+  )
+  assertInvariant(
+    Math.abs(
+      hypothesisThree.cutoffLockRows[0]!.bareCosmologicalConstantOvershootLog10 -
+        expectedHeatKernelCcLog10,
+    ) < 1e-12,
+    'a_0 bare vacuum-energy density must match exact (3/pi) alpha_GUT^-1 (f_4/f_0) Lambda^4 formula',
   )
   assertInvariant(
     hypothesisThree.anisotropyAudit.d4LaplacianOrder4Anisotropy < 1e-6 &&
@@ -210,40 +246,62 @@ function main(): void {
   console.log(
     `  D_4 vs Z^4 geometry: z=${hypothesisTwo.geometryCheck.coordinationNumberD4} vs ${hypothesisTwo.geometryCheck.coordinationNumberZ4}, ` +
       `plaq/link=${hypothesisTwo.geometryCheck.trianglesPerLinkD4} tri vs ${hypothesisTwo.geometryCheck.squaresPerLinkZ4} sq, ` +
-      `tri/site=${hypothesisTwo.geometryCheck.trianglesPerSiteD4}`,
+      `tri/site=${hypothesisTwo.geometryCheck.trianglesPerSiteD4}, v_0(D_4)=${hypothesisTwo.geometryCheck.siteVolumeD4.toFixed(4)}`,
   )
   console.log(
-    `  Continuum action norms: magnetic B^2/plane D_4=${hypothesisTwo.geometryCheck.magneticFluxNormPerPlaneD4.toFixed(6)} vs Z^4=${hypothesisTwo.geometryCheck.magneticFluxNormPerPlaneZ4.toFixed(6)}; ` +
-      `electric E^2/axis D_4=${hypothesisTwo.geometryCheck.electricKineticNormPerAxisD4.toFixed(6)} vs Z^4=${hypothesisTwo.geometryCheck.electricKineticNormPerAxisZ4.toFixed(6)}`,
+    `  Continuum action norms: magnetic bNorm D_4=${hypothesisTwo.geometryCheck.magneticFluxNormPerPlaneD4.toFixed(6)} vs Z^4=${hypothesisTwo.geometryCheck.magneticFluxNormPerPlaneZ4.toFixed(6)}; ` +
+      `electric eNorm D_4=${hypothesisTwo.geometryCheck.electricKineticNormPerAxisD4.toFixed(6)} vs Z^4=${hypothesisTwo.geometryCheck.electricKineticNormPerAxisZ4.toFixed(6)}; ` +
+      `Legendre unit-speed product c_E*c_B = eNorm/bNorm = ${hypothesisTwo.geometryCheck.legendreProductCeTimesCbD4.toFixed(6)}`,
   )
   console.log(
-    `  S = 1 qutrit ({-1,0,+1}) exact closed-form check: ` +
-      `Z^4=(16/3)^(1/4)=${hypothesisTwo.qutritAnalyticalZ4G5Sq.toFixed(4)}, ` +
-      `D_4 bare=32^(1/4)=${hypothesisTwo.qutritAnalyticalD4BareG5Sq.toFixed(4)}, ` +
-      `D_4 matched=288^(1/4)=${hypothesisTwo.qutritAnalyticalD4MatchedG5Sq.toFixed(4)} ` +
-      `(max diff vs numerical diag: ${hypothesisTwo.qutritAnalyticalNumericMaxError.toExponential(2)})`,
+    `  Abelian U(1) S = 1 qutrit ({-1,0,+1}) exact closed-form check (max err=${hypothesisTwo.qutritAnalyticalNumericMaxError.toExponential(2)}, ` +
+      `c_B-inv err=${hypothesisTwo.d4CbInvarianceMaxError.toExponential(2)}):`,
   )
   console.log(
-    `  Classical Drouffe-Zuber U(1) critical g_c^2: Z^4=${hypothesisTwo.drouffeZuberClassicalU1G5cZ4.toFixed(4)}, ` +
+    `    Z^4 (c_E=1, c_B=1)                = (16/3)^(1/4) = ${hypothesisTwo.qutritAnalyticalZ4G5Sq.toFixed(4)}`,
+  )
+  console.log(
+    `    D_4 bare anisotropic (c_5=1/s3)   = 32^(1/4)     = ${hypothesisTwo.qutritAnalyticalD4BareAnisotropicG5Sq.toFixed(4)} ` +
+      `(${(hypothesisTwo.qutritAnalyticalD4BareAnisotropicG5Sq / hypothesisTwo.qutritAnalyticalZ4G5Sq).toFixed(4)}x vs Z^4)`,
+  )
+  console.log(
+    `    D_4 per-site isotropic (c_E=3)    = (32/9)^(1/4) = ${hypothesisTwo.qutritAnalyticalD4PerSiteIsotropicG5Sq.toFixed(4)} ` +
+      `(${(hypothesisTwo.qutritAnalyticalD4PerSiteIsotropicG5Sq / hypothesisTwo.qutritAnalyticalZ4G5Sq).toFixed(4)}x vs Z^4, SHRINKS)`,
+  )
+  console.log(
+    `    D_4 volume-matched (c_E=6,c_B=.5) = (2/9)^(1/4)  = ${hypothesisTwo.qutritAnalyticalD4VolumeMatchedG5Sq.toFixed(4)} ` +
+      `(${(hypothesisTwo.qutritAnalyticalD4VolumeMatchedG5Sq / hypothesisTwo.qutritAnalyticalZ4G5Sq).toFixed(4)}x vs Z^4, SHRINKS)`,
+  )
+  console.log(
+    `    D_4 site-density (g_cont^2/v0^.25)= (4/9)^(1/4)  = ${hypothesisTwo.qutritAnalyticalD4SiteDensityMatchedG5Sq.toFixed(4)} ` +
+      `(${(hypothesisTwo.qutritAnalyticalD4SiteDensityMatchedG5Sq / hypothesisTwo.qutritAnalyticalZ4G5Sq).toFixed(4)}x vs Z^4, SHRINKS)`,
+  )
+  console.log(
+    `  Classical Drouffe-Zuber U(1) critical g_c^2 (bare): Z^4=${hypothesisTwo.drouffeZuberClassicalU1G5cZ4.toFixed(4)}, ` +
       `D_4=${hypothesisTwo.drouffeZuberClassicalU1G5cD4.toFixed(4)} (ratio ${hypothesisTwo.drouffeZuberClassicalRatioD4OverZ4.toFixed(3)}x)`,
   )
 
-  console.log('\n  Finite-Spin Quantum Link 5D Coulomb-Phase Critical Coupling g_{5,c}^2 (Mean-Field):')
+  console.log('\n  Abelian U(1) Finite-Spin Quantum Link 5D Coulomb-Phase Critical Coupling g_c^2 (Single-Link MF):')
   console.log(
-    '    Spin / Link Register                   | States |  Z^4 g_5c^2 | D_4 bare | D_4 matched | Bare Ratio | Matched Ratio',
+    '    Spin / Link Register                   | States |  Z^4 g_c^2  | D_4 bare | D_4 site-iso | D_4 vol-iso | D_4 dens-iso | Bare/Z4 | Site/Z4 | Vol/Z4',
   )
   for (const row of hypothesisTwo.spinCriticalRows) {
     const fmt = (value: number): string => (Number.isFinite(value) ? value.toFixed(4) : '   inf ')
+    const fmtR = (value: number, finite: boolean): string => (finite ? value.toFixed(4) + 'x' : '   n/a ')
+    const fin = Number.isFinite(row.z4CriticalG5Sq)
     console.log(
       `    ${padRight(row.label, 38)} | ${padLeft(String(row.statesPerLink), 6)} | ` +
-        `${padLeft(fmt(row.z4CriticalG5Sq), 11)} | ${padLeft(fmt(row.d4BareCriticalG5Sq), 8)} | ` +
-        `${padLeft(fmt(row.d4ContinuumMatchedCriticalG5Sq), 11)} | ` +
-        `${padLeft(row.bareRatioD4OverZ4.toFixed(3) + 'x', 10)} | ` +
-        `${padLeft(row.continuumMatchedRatioD4OverZ4.toFixed(3) + 'x', 13)}`,
+        `${padLeft(fmt(row.z4CriticalG5Sq), 11)} | ${padLeft(fmt(row.d4BareAnisotropicCriticalG5Sq), 8)} | ` +
+        `${padLeft(fmt(row.d4PerSiteIsotropicCriticalG5Sq), 12)} | ` +
+        `${padLeft(fmt(row.d4VolumeMatchedCriticalG5Sq), 11)} | ` +
+        `${padLeft(fmt(row.d4SiteDensityMatchedCriticalG5Sq), 12)} | ` +
+        `${padLeft(fmtR(row.bareRatioD4OverZ4, fin), 7)} | ` +
+        `${padLeft(fmtR(row.perSiteIsotropicRatioD4OverZ4, fin), 7)} | ` +
+        `${padLeft(fmtR(row.volumeMatchedRatioD4OverZ4, fin), 6)}`,
     )
   }
 
-  console.log('\n  4D SU(N) D-Theory Extra-Dimension Depth L_5 for Physical Hierarchies:')
+  console.log('\n  4D SU(N) D-Theory Perturbative Extra-Dimension Depth L_5 (illustrative e_5^2 input; corrected +51/121 2L log sign):')
   console.log(
     `    Targets: ln(M_Pl/M_GUT)=${hypothesisTwo.targetLogXiGut.toFixed(3)}, ` +
       `ln(M_Pl/M_Z)=${hypothesisTwo.targetLogXiMz.toFixed(3)}, ` +
@@ -255,13 +313,15 @@ function main(): void {
       `rho_Lambda -> D=${hypothesisTwo.cuspDepth18ForCosmologicalConstant.toFixed(2)}`,
   )
   console.log(
-    '    Group | e_5^2 | D_4 S=1? | Z^4 S=1? | L_5(GUT) | L_5(M_Z) | L_5(QCD,1L) | L_5(QCD,2L) | log10(xi/a)@D=14 | @D=16',
+    '    Group | e_5^2 | D_4 bare U1 | D_4 site U1 | D_4 vol U1 | Z^4 U1 | L_5(GUT) | L_5(M_Z) | L_5(QCD,1L) | L_5(QCD,2L) | log10(xi/a)@D=14 | @D=16',
   )
   for (const row of hypothesisTwo.dTheoryDepthRows) {
     console.log(
       `    ${padRight(row.gaugeGroup, 5)} | ${padLeft(row.dimensionlessG5Sq.toFixed(1), 5)} | ` +
-        `${padLeft(row.insideD4QutritCoulombPhase ? 'YES' : 'NO', 8)} | ` +
-        `${padLeft(row.insideZ4QutritCoulombPhase ? 'YES' : 'NO', 8)} | ` +
+        `${padLeft(row.insideD4BareAnisotropicU1QutritMf ? 'YES' : 'NO', 11)} | ` +
+        `${padLeft(row.insideD4PerSiteIsotropicU1QutritMf ? 'YES' : 'NO', 11)} | ` +
+        `${padLeft(row.insideD4VolumeMatchedU1QutritMf ? 'YES' : 'NO', 10)} | ` +
+        `${padLeft(row.insideZ4U1QutritMf ? 'YES' : 'NO', 6)} | ` +
         `${padLeft(row.layersForGutOneLoop.toFixed(2), 8)} | ` +
         `${padLeft(row.layersForMzOneLoop.toFixed(2), 8)} | ` +
         `${padLeft(row.layersForLambdaQcdOneLoop.toFixed(2), 11)} | ` +

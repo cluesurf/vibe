@@ -14,9 +14,11 @@
 //
 //   Hypothesis 2: D-Theory Dimensional Reduction on D_4 & {3,4,3,4} Cusp Depth D
 //                 Exact D_4 triangular-plaquette vs Z^4 square-plaquette continuum normalization,
-//                 exact analytical S = 1 qutrit ({-1, 0, +1}) and multi-spin 5D Coulomb-phase
-//                 critical couplings, 1-loop and 2-loop 4D SU(2)/SU(3) correlation-length scaling
-//                 xi(L_5) / a, comparison to 18^D cusp depth, and H^4 vs H^5 dimensional audit.
+//                 exact Legendre-transformed Abelian U(1) S = 1 qutrit ({-1, 0, +1}) and multi-spin
+//                 5D Coulomb-phase critical couplings (bare anisotropic, per-site isotropic, and
+//                 volume-normalized continuum matching), corrected 1-loop and 2-loop 4D SU(2)/SU(3)
+//                 perturbative correlation-length scaling xi(L_5) / a, comparison to 18^D cusp
+//                 depth, and H^4 vs H^5 dimensional audit.
 //
 //   Hypothesis 3: Exact Unitary-Beat Spectral Action Tr f(D_U) on M_96 x D_4
 //                 Exact D_4 vs Z^4 Brillouin-zone Laplacian and Dirac heat kernels K(t) verified to
@@ -844,8 +846,11 @@ export function runHypothesisOnePolarDualityDS4(): HypothesisOneResult {
     }
   }
 
-  // Enumerate COMPLETE exact integer causal diamonds in all of Z^5 cap dS_4 for k = 2, 3, 4, 5, 7
-  // (k = 7 = 2*cosh^2(arccosh(2)) - 1 is the EXACT threshold where strictly timelike 2-step chains open!)
+  // Enumerate COMPLETE exact integer causal diamonds in all of Z^5 cap dS_4 for k = 2, 3, 4, 5, 7.
+  // On the invariant parity sublattice L_{3434} cap dS_4 (2 | x_0, 2 | x_1, which contains all of
+  // W = Gamma * n_0), every strictly timelike pair satisfies <n_1, n_2> >= 2, making
+  // k = 7 = 2*cosh^2(arccosh(2)) - 1 the EXACT threshold where strictly timelike 2-step chains open
+  // (whereas ambient Z^5 cap dS_4 allows half-integer inner products <n_1, n_2> = 3/2 and smaller chains).
   const targetKValues = [2, 3, 4, 5, 7]
   const causalDiamondRows: CausalDiamondRow[] = []
   const t0 = timeOfV(baseNormalV)
@@ -978,10 +983,12 @@ function verifyD4PlaquetteContinuumNormalization(): {
   readonly trianglesPerLinkD4: number
   readonly squaresPerLinkZ4: number
   readonly trianglesPerSiteD4: number
+  readonly siteVolumeD4: number
   readonly magneticFluxNormPerPlaneD4: number
   readonly magneticFluxNormPerPlaneZ4: number
   readonly electricKineticNormPerAxisD4: number
   readonly electricKineticNormPerAxisZ4: number
+  readonly legendreProductCeTimesCbD4: number
 } {
   const roots = buildUnitD4Roots()
   // Count triangles incident to origin: unordered pairs {u, v} with u . v = +1/2 (angle 60 deg)
@@ -1018,16 +1025,21 @@ function verifyD4PlaquetteContinuumNormalization(): {
     electricSumAxis0 += 0.5 * root[0] * root[0]
   }
 
+  // Primitive cell volume of unit-link-length D_4 lattice: v_0(D_4) = 2^(1 - 4/2) = 1/2.
+  const siteVolumeD4 = 0.5
+
   return {
     coordinationNumberD4: roots.length,
     coordinationNumberZ4: 8,
     trianglesPerLinkD4: trianglesTouchingFirstLink,
     squaresPerLinkZ4: 6,
     trianglesPerSiteD4: trianglesPerSite,
+    siteVolumeD4,
     magneticFluxNormPerPlaneD4: magneticSumPlane01,
     magneticFluxNormPerPlaneZ4: 1.0,
     electricKineticNormPerAxisD4: electricSumAxis0,
     electricKineticNormPerAxisZ4: 1.0,
+    legendreProductCeTimesCbD4: electricSumAxis0 / magneticSumPlane01,
   }
 }
 
@@ -1125,6 +1137,7 @@ function solveMeanFieldCriticalCouplingSpinS(
   plaquettesPerLink: number,
   plaquetteLength: number,
   electricScaleFactor: number,
+  magneticScaleFactor = 1.0,
 ): number {
   // For half-integer spins S = 1/2, 3/2, ..., the m = +-1/2 electric ground states are
   // two-fold degenerate with zero single-link electric energy gap, so single-link T=0 mean-field
@@ -1136,7 +1149,8 @@ function solveMeanFieldCriticalCouplingSpinS(
   const hasNonzeroCoulombSolution = (g5Squared: number): boolean => {
     const epsilon = (g5Squared / 2) * electricScaleFactor
     const objective = (u: number): number => {
-      const kappa = (plaquettesPerLink / (2 * g5Squared)) * u ** (plaquetteLength - 1)
+      const kappa =
+        ((plaquettesPerLink * magneticScaleFactor) / (2 * g5Squared)) * u ** (plaquetteLength - 1)
       return spinSQuantumLinkExpectation(spinS, epsilon, kappa) - u
     }
     let bestU = 0.5
@@ -1178,7 +1192,7 @@ function solveMeanFieldCriticalCouplingSpinS(
     return Math.max(f1, f2) >= 0
   }
 
-  let low = 0.05
+  let low = 0.02
   let high = 20.0
   for (let iteration = 0; iteration < 55; iteration += 1) {
     const mid = 0.5 * (low + high)
@@ -1260,18 +1274,24 @@ export interface SpinCriticalCouplingRow {
   readonly label: string
   readonly statesPerLink: number
   readonly z4CriticalG5Sq: number
-  readonly d4BareCriticalG5Sq: number
-  readonly d4ContinuumMatchedCriticalG5Sq: number
+  readonly d4BareAnisotropicCriticalG5Sq: number
+  readonly d4PerSiteIsotropicCriticalG5Sq: number
+  readonly d4VolumeMatchedCriticalG5Sq: number
+  readonly d4SiteDensityMatchedCriticalG5Sq: number
   readonly bareRatioD4OverZ4: number
-  readonly continuumMatchedRatioD4OverZ4: number
+  readonly perSiteIsotropicRatioD4OverZ4: number
+  readonly volumeMatchedRatioD4OverZ4: number
+  readonly siteDensityMatchedRatioD4OverZ4: number
 }
 
 export interface DTheoryDepthRow {
   readonly gaugeGroup: 'SU(2)' | 'SU(3)'
   readonly colorsN: number
   readonly dimensionlessG5Sq: number
-  readonly insideD4QutritCoulombPhase: boolean
-  readonly insideZ4QutritCoulombPhase: boolean
+  readonly insideD4BareAnisotropicU1QutritMf: boolean
+  readonly insideD4PerSiteIsotropicU1QutritMf: boolean
+  readonly insideD4VolumeMatchedU1QutritMf: boolean
+  readonly insideZ4U1QutritMf: boolean
   readonly layersForGutOneLoop: number
   readonly layersForMzOneLoop: number
   readonly layersForLambdaQcdOneLoop: number
@@ -1282,10 +1302,13 @@ export interface DTheoryDepthRow {
 
 export interface HypothesisTwoResult {
   readonly geometryCheck: ReturnType<typeof verifyD4PlaquetteContinuumNormalization>
-  readonly qutritAnalyticalD4BareG5Sq: number
   readonly qutritAnalyticalZ4G5Sq: number
-  readonly qutritAnalyticalD4MatchedG5Sq: number
+  readonly qutritAnalyticalD4BareAnisotropicG5Sq: number
+  readonly qutritAnalyticalD4PerSiteIsotropicG5Sq: number
+  readonly qutritAnalyticalD4VolumeMatchedG5Sq: number
+  readonly qutritAnalyticalD4SiteDensityMatchedG5Sq: number
   readonly qutritAnalyticalNumericMaxError: number
+  readonly d4CbInvarianceMaxError: number
   readonly spinCriticalRows: readonly SpinCriticalCouplingRow[]
   readonly drouffeZuberClassicalU1G5cZ4: number
   readonly drouffeZuberClassicalU1G5cD4: number
@@ -1303,14 +1326,32 @@ export interface HypothesisTwoResult {
 
 export function runHypothesisTwoDTheory(): HypothesisTwoResult {
   const geometryCheck = verifyD4PlaquetteContinuumNormalization()
+  const eNorm = geometryCheck.electricKineticNormPerAxisD4 // 3
+  const bNorm = geometryCheck.magneticFluxNormPerPlaneD4 // 1
+  const v0 = geometryCheck.siteVolumeD4 // 1/2
 
-  // Exact analytical S = 1 qutrit critical g_5^2 values derived from closed-form 3x3 diagonalization:
-  //   g_{5,c}^2(D_4 bare)    = (n_p^2 / 2)^(1/4) = 32^(1/4)
-  //   g_{5,c}^2(Z^4)         = (4 * n_p^2 / 27)^(1/4) = (16/3)^(1/4)
-  //   g_{5,c}^2(D_4 matched) = (9 * n_p^2 / 2)^(1/4) = 288^(1/4)
-  const qutritAnalyticalD4BareG5Sq = 32 ** 0.25
+  // Exact analytical Abelian U(1) S = 1 qutrit critical couplings from Legendre-transformed
+  // continuum matching of H = (g_lat^2 / 2) c_E sum E_l^2 + (c_B / (2 g_lat^2)) sum B_tri^2:
+  //   L_site = (1 / (2 g_lat^2)) [ (eNorm / c_E) (d_t A)^2 - (c_B * bNorm) B^2 ]
+  //   Unit wave speed c_5^2 = (c_B * bNorm) / (eNorm / c_E) = 1 fixes c_E * c_B = eNorm / bNorm = 3.
+  //   Physical continuum coupling: g_cont^2 / a = (v_0 / (c_B * bNorm)) g_lat^2.
+  //   Closed-form thresholds:
+  //     Z^4 (c_E = 1, c_B = 1):                          g_c^2 = (16 / 3)^(1/4)  = 1.5197
+  //     D_4 bare anisotropic (c_E = 1, c_B = 1, c_5!=1): g_c^2 = 32^(1/4)        = 2.3784 (1.565x)
+  //     D_4 per-site isotropic (c_E = 3, c_B = 1, no v0):g_c^2 = (32 / 9)^(1/4)  = 1.3732 (0.904x, SHRINKS)
+  //     D_4 volume-matched (c_E = 6, c_B = 1/2, fixed a):g_c^2 = (2 / 9)^(1/4)   = 0.6866 (0.452x, SHRINKS)
+  //     D_4 site-density matched (g_cont^2 / v_0^(1/4)): g_c^2 = (4 / 9)^(1/4)   = 0.8165 (0.537x, SHRINKS)
   const qutritAnalyticalZ4G5Sq = (16 / 3) ** 0.25
-  const qutritAnalyticalD4MatchedG5Sq = 288 ** 0.25
+  const qutritAnalyticalD4BareAnisotropicG5Sq = 32 ** 0.25
+  const qutritAnalyticalD4PerSiteIsotropicG5Sq = (32 / 9) ** 0.25
+  const qutritAnalyticalD4VolumeMatchedG5Sq = (2 / 9) ** 0.25
+  const qutritAnalyticalD4SiteDensityMatchedG5Sq = (4 / 9) ** 0.25
+
+  const cEPerSite = eNorm / bNorm // 3
+  const cBPerSite = 1.0
+  const cEVolume = eNorm / v0 // 6
+  const cBVolume = v0 / bNorm // 0.5
+  const v0Quarter = v0 ** 0.25
 
   const spinSpecs: readonly { readonly label: string; readonly spinS: number }[] = [
     { label: 'S = 1/2 (qubit, degenerate E=+-1/2)', spinS: 0.5 },
@@ -1322,41 +1363,60 @@ export function runHypothesisTwoDTheory(): HypothesisTwoResult {
   ]
 
   const spinCriticalRows: SpinCriticalCouplingRow[] = spinSpecs.map((spec) => {
-    const z4G5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 6, 4, 1.0)
-    const d4BareG5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 8, 3, 1.0)
-    const d4MatchedG5c = solveMeanFieldCriticalCouplingSpinS(
-      spec.spinS,
-      8,
-      3,
-      1 / geometryCheck.electricKineticNormPerAxisD4,
-    )
+    const z4G5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 6, 4, 1.0, 1.0)
+    const d4BareG5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 8, 3, 1.0, 1.0)
+    const d4PerSiteIsoG5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 8, 3, cEPerSite, cBPerSite)
+    const d4VolumeMatchedG5c = solveMeanFieldCriticalCouplingSpinS(spec.spinS, 8, 3, cEVolume, cBVolume)
+    const d4SiteDensityG5c = Number.isFinite(d4VolumeMatchedG5c)
+      ? d4VolumeMatchedG5c / v0Quarter
+      : Number.POSITIVE_INFINITY
     return {
       label: spec.label,
       statesPerLink: Math.round(2 * spec.spinS + 1),
       z4CriticalG5Sq: z4G5c,
-      d4BareCriticalG5Sq: d4BareG5c,
-      d4ContinuumMatchedCriticalG5Sq: d4MatchedG5c,
+      d4BareAnisotropicCriticalG5Sq: d4BareG5c,
+      d4PerSiteIsotropicCriticalG5Sq: d4PerSiteIsoG5c,
+      d4VolumeMatchedCriticalG5Sq: d4VolumeMatchedG5c,
+      d4SiteDensityMatchedCriticalG5Sq: d4SiteDensityG5c,
       bareRatioD4OverZ4: Number.isFinite(z4G5c) ? d4BareG5c / z4G5c : 1,
-      continuumMatchedRatioD4OverZ4: Number.isFinite(z4G5c) ? d4MatchedG5c / z4G5c : 1,
+      perSiteIsotropicRatioD4OverZ4: Number.isFinite(z4G5c) ? d4PerSiteIsoG5c / z4G5c : 1,
+      volumeMatchedRatioD4OverZ4: Number.isFinite(z4G5c) ? d4VolumeMatchedG5c / z4G5c : 1,
+      siteDensityMatchedRatioD4OverZ4: Number.isFinite(z4G5c) ? d4SiteDensityG5c / z4G5c : 1,
     }
   })
 
   const qutritRow = spinCriticalRows[1]!
   const qutritAnalyticalNumericMaxError = Math.max(
-    Math.abs(qutritRow.d4BareCriticalG5Sq - qutritAnalyticalD4BareG5Sq),
     Math.abs(qutritRow.z4CriticalG5Sq - qutritAnalyticalZ4G5Sq),
-    Math.abs(qutritRow.d4ContinuumMatchedCriticalG5Sq - qutritAnalyticalD4MatchedG5Sq),
+    Math.abs(qutritRow.d4BareAnisotropicCriticalG5Sq - qutritAnalyticalD4BareAnisotropicG5Sq),
+    Math.abs(qutritRow.d4PerSiteIsotropicCriticalG5Sq - qutritAnalyticalD4PerSiteIsotropicG5Sq),
+    Math.abs(qutritRow.d4VolumeMatchedCriticalG5Sq - qutritAnalyticalD4VolumeMatchedG5Sq),
+    Math.abs(qutritRow.d4SiteDensityMatchedCriticalG5Sq - qutritAnalyticalD4SiteDensityMatchedG5Sq),
   )
 
-  // Classical Drouffe-Zuber 5D U(1) critical g_5^2 on Z^4 x Z (8 squares/link) vs D_4 x Z (8 triangles + 2 squares)
+  // Verify exact (c_E, c_B)-invariance of physical continuum coupling g_cont^2 / a = (v_0 / (c_B * bNorm)) g_lat^2
+  // across distinct unit-wave-speed pairs c_E * c_B = eNorm / bNorm = 3:
+  let d4CbInvarianceMaxError = 0
+  for (const cBProbe of [0.25, 0.5, 1.0, 1.5, 3.0]) {
+    const cEProbe = (eNorm / bNorm) / cBProbe
+    const gLatCrit = solveMeanFieldCriticalCouplingSpinS(1.0, 8, 3, cEProbe, cBProbe)
+    const gContCrit = (v0 / (cBProbe * bNorm)) * gLatCrit
+    d4CbInvarianceMaxError = Math.max(
+      d4CbInvarianceMaxError,
+      Math.abs(gContCrit - qutritAnalyticalD4VolumeMatchedG5Sq),
+    )
+  }
+
+  // Classical Drouffe-Zuber 5D U(1) critical g_5^2 on Z^4 x Z (6 squares/link) vs D_4 x Z (8 triangles/link)
   const drouffeZuberClassicalU1G5cZ4 = drouffeZuberCriticalCouplingU1(6, 4)
   const drouffeZuberClassicalU1G5cD4 = drouffeZuberCriticalCouplingU1(8, 3)
 
-  // Exact 4D SU(N) Yang-Mills asymptotic scaling in D-theory:
-  //   1/g_4^2 = L_5 / e_5^2
-  //   beta_0 = (11/3) N, beta_1 = (34/3) N^2
+  // Exact 4D SU(N) Yang-Mills perturbative asymptotic scaling in D-theory (illustrative non-Abelian
+  // benchmark input e_5^2, NOT derived from a non-Abelian SU(3) 5D phase boundary):
+  //   1/g_4^2 = L_5 / e_5^2,  beta_0 = (11/3) N,  beta_1 = (34/3) N^2
+  //   Lambda * a = (beta_0 g^4)^(-beta_1 / (2 beta_0^2)) exp(-1 / (2 beta_0 g^2))
   //   One-loop: ln(xi / a) = 24 pi^2 L_5 / (11 N e_5^2)
-  //   Two-loop: ln(xi / a) = 24 pi^2 L_5 / (11 N e_5^2) - (51/121) ln(11 N e_5^2 / (48 pi^2 L_5))
+  //   Two-loop: ln(xi / a) = 24 pi^2 L_5 / (11 N e_5^2) + (51/121) ln(11 N e_5^2 / (48 pi^2 L_5))
   const targetLogXiLambdaQcd = Math.log(
     EMPIRICAL_ANCHORS.planckMassGeV / EMPIRICAL_ANCHORS.lambdaQcdFiveFlavorGeV,
   )
@@ -1370,12 +1430,13 @@ export function runHypothesisTwoDTheory(): HypothesisTwoResult {
   const twoLoopLogXi = (colorsN: number, g5Sq: number, layersL5: number): number => {
     const oneLoop = (24 * Math.PI * Math.PI * layersL5) / (11 * colorsN * g5Sq)
     const twoLoopCorrection =
-      -(51 / 121) * Math.log((11 * colorsN * g5Sq) / (48 * Math.PI * Math.PI * layersL5))
+      +(51 / 121) * Math.log((11 * colorsN * g5Sq) / (48 * Math.PI * Math.PI * layersL5))
     return oneLoop + twoLoopCorrection
   }
 
   const solveTwoLoopLayers = (colorsN: number, g5Sq: number, targetLogXi: number): number => {
-    let low = 0.2
+    const slope = (24 * Math.PI * Math.PI) / (11 * colorsN * g5Sq)
+    let low = Math.max(0.2, (51 / 121) / slope + 0.05)
     let high = 200.0
     for (let iteration = 0; iteration < 60; iteration += 1) {
       const mid = 0.5 * (low + high)
@@ -1399,8 +1460,10 @@ export function runHypothesisTwoDTheory(): HypothesisTwoResult {
         gaugeGroup: group.gaugeGroup,
         colorsN: group.colorsN,
         dimensionlessG5Sq: g5Sq,
-        insideD4QutritCoulombPhase: g5Sq < qutritAnalyticalD4MatchedG5Sq,
-        insideZ4QutritCoulombPhase: g5Sq < qutritAnalyticalZ4G5Sq,
+        insideD4BareAnisotropicU1QutritMf: g5Sq < qutritAnalyticalD4BareAnisotropicG5Sq,
+        insideD4PerSiteIsotropicU1QutritMf: g5Sq < qutritAnalyticalD4PerSiteIsotropicG5Sq,
+        insideD4VolumeMatchedU1QutritMf: g5Sq < qutritAnalyticalD4VolumeMatchedG5Sq,
+        insideZ4U1QutritMf: g5Sq < qutritAnalyticalZ4G5Sq,
         layersForGutOneLoop: targetLogXiGut / slope,
         layersForMzOneLoop: targetLogXiMz / slope,
         layersForLambdaQcdOneLoop: targetLogXiLambdaQcd / slope,
@@ -1413,10 +1476,13 @@ export function runHypothesisTwoDTheory(): HypothesisTwoResult {
 
   return {
     geometryCheck,
-    qutritAnalyticalD4BareG5Sq,
     qutritAnalyticalZ4G5Sq,
-    qutritAnalyticalD4MatchedG5Sq,
+    qutritAnalyticalD4BareAnisotropicG5Sq,
+    qutritAnalyticalD4PerSiteIsotropicG5Sq,
+    qutritAnalyticalD4VolumeMatchedG5Sq,
+    qutritAnalyticalD4SiteDensityMatchedG5Sq,
     qutritAnalyticalNumericMaxError,
+    d4CbInvarianceMaxError,
     spinCriticalRows,
     drouffeZuberClassicalU1G5cZ4,
     drouffeZuberClassicalU1G5cD4,
@@ -2054,11 +2120,14 @@ export function runHypothesisThreeSpectralAction(): HypothesisThreeResult {
     const predictedMPlAtMgut = mGutGeV * Math.sqrt(4 * alphaGutInv * ratio)
     const predictedLambdaForObsMPl =
       EMPIRICAL_ANCHORS.planckMassGeV / Math.sqrt(4 * alphaGutInv * ratio)
-    // Bare vacuum energy density from a_0: rho_vac ~ (24 / pi^2) * f_4 * (f_0_scale) * Lambda^4
+    // Exact convention-invariant bare vacuum energy density from a_0:
+    //   Full trace:   (24 / pi^2) * f_4 * Lambda^4 with f_0 = (pi / 8) * alpha_GUT^-1
+    //   Chiral trace: (12 / pi^2) * f_4 * Lambda^4 with f_0 = (pi / 4) * alpha_GUT^-1
+    //   Identically:  rho_vac = (3 / pi) * alpha_GUT^-1 * (f_4 / f_0) * Lambda^4
     const rhoBare =
       (24 / (Math.PI * Math.PI)) *
       (spec.momentF4 / spec.momentF0) *
-      requiredF0ChiralTrace *
+      requiredF0FullTrace *
       mGutGeV ** 4
     return {
       cutoffName: spec.cutoffName,

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,905` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,097` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3485,7 +3485,35 @@ private def manifest_DenseLorentzAdelicRankAndModularFlavorBridge : List Unit :=
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_master_scope_boundary)
 ]
 
-/-- Complete `2,085`-theorem manifest aggregator summing ALL `346` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit` (3 headline theorems). -/
+private def manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit : List Unit := [
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_integer_gl5z_coxeter3434_and_polar_ds4_discreteness),
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_polar_ds4_causal_diamonds_finite_and_stabilizer_obstruction),
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_d4_qutrit_s1_dtheory_coulomb_window_expansion)
+]
+
+/-- `Vibe.SpectralActionNoGoAndDualCuspModularFlavor` (3 headline theorems). -/
+private def manifest_SpectralActionNoGoAndDualCuspModularFlavor : List Unit := [
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_spectral_action_gravity_gut_mismatch_and_sigma_portal_ceiling),
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_dual_cusp_z72_modular_weights_2_6_14_and_u_ext_reduction),
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_radical_hypotheses_master_verdict_boundary)
+]
+
+/-- `Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor` (3 headline theorems). -/
+private def manifest_WarpedSpectralActionBipartitePolarAndSeesawFlavor : List Unit := [
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_bipartite_polar_24_2_incidence_and_congruence_systole_dichotomy),
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_d3_abelian_qutrit_legendre_dichotomy_and_warped_delta5_spectral_action),
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_spin10_a4_p1_singlet_bilinear_and_rational_z6_seesaw_structure)
+]
+
+/-- `Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp` (3 headline theorems). -/
+private def manifest_QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp : List Unit := [
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_double_cover_2t_sl23_and_boundary_cp_vanishing_wall),
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_goldberger_wise_cusp_stabilization_and_bpst_instanton_depth),
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_sl2z_modular_potential_invariance_and_georgi_jarlskog_boundary)
+]
+
+/-- Complete `2,097`-theorem manifest aggregator summing ALL `350` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3832,4 +3860,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CliffordConnesLorentzAndSpectralGapBridge.length +
   manifest_TernaryHypercube24CellIsotropyAndSpectrum.length +
   manifest_ContinuumYangMillsReggeAndStoneQFTBridge.length +
-  manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length
+  manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length +
+  manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit.length +
+  manifest_SpectralActionNoGoAndDualCuspModularFlavor.length +
+  manifest_WarpedSpectralActionBipartitePolarAndSeesawFlavor.length +
+  manifest_QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.length
