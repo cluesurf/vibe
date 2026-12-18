@@ -755,6 +755,9 @@ def certifiedScopeBoundary : ScopeBoundary where
   modularFlavorHorizonAndValenceProved :=
     (∀ ε : ℝ, 0 < ε → ε ≤ 1 / 10 →
       ∃ μ₁ μ₂ μ₃ : ℝ,
+        (μ₁ • (1 : Matrix (Fin 3) (Fin 3) ℝ) - a4HierRealMat ε).det = 0 ∧
+        (μ₂ • (1 : Matrix (Fin 3) (Fin 3) ℝ) - a4HierRealMat ε).det = 0 ∧
+        (μ₃ • (1 : Matrix (Fin 3) (Fin 3) ℝ) - a4HierRealMat ε).det = 0 ∧
         ε ^ 2 < μ₁ ∧ μ₁ < 2 * ε ^ 2 ∧
         ε < μ₂ ∧ μ₂ < 3 * ε ∧
         3 < μ₃ ∧ μ₃ < 4) ∧
@@ -824,9 +827,9 @@ theorem thm_dlam_master_scope_boundary :
   · dsimp only [certifiedScopeBoundary]
     refine ⟨?_, h4.2.1.1.2.1.2.2.2.2.1, h4.2.1.1.2.2.2.1, h4.2.1.1.2.2.2.2.1, ?_⟩
     · intro ε hε0 hε1
-      obtain ⟨_, _, _, _, μ₁, μ₂, μ₃, _, _, _, hμ1l, hμ1u, hμ2l, hμ2u, hμ3l, hμ3u, _⟩ :=
+      obtain ⟨_, _, _, _, μ₁, μ₂, μ₃, hdet1, hdet2, hdet3, hμ1l, hμ1u, hμ2l, hμ2u, hμ3l, hμ3u, _⟩ :=
         h4.1.2.2.2.2 ε hε0 hε1
-      exact ⟨μ₁, μ₂, μ₃, hμ1l, hμ1u, hμ2l, hμ2u, hμ3l, hμ3u⟩
+      exact ⟨μ₁, μ₂, μ₃, hdet1, hdet2, hdet3, hμ1l, hμ1u, hμ2l, hμ2u, hμ3l, hμ3u⟩
     · intro n hn
       have hV := h4.2.2.2 n hn
       exact ⟨hV.2.2.2.1, hV.2.2.2.2.1⟩

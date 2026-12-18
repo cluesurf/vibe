@@ -971,9 +971,11 @@ theorem thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes
 /-! ## Section 5: Infinite-Dim Stone, Tomita Type `III_λ`, Haag Inequivalence & Quantum DPI/SSA -/
 
 /-- **Headline Theorem 5 (Infinite-Dim Stone, Petz Biconditional, Tomita Type `III_λ`, Haag & DPI/SSA):**
-    Bridges the four infinite-dimensional operator-algebraic QFT pillars of
-    `Work.InfiniteDimStoneVonNeumannTomitaTypeIIIAndPetz` together with the Quantum Data
-    Processing Inequality and Strong Subadditivity from
+    Bridges the four operator-algebraic QFT pillars of
+    `Work.InfiniteDimStoneVonNeumannTomitaTypeIIIAndPetz` (infinite-dimensional Stone's theorem
+    and Haag / Shale-Stinespring inequivalence, thermodynamic-limit Powers Type `III_λ`
+    non-traciality, and finite-dimensional matrix Tomita-Takesaki and Petz recovery) together with
+    the Quantum Data Processing Inequality and Strong Subadditivity from
     `Work.NonEuclideanSchlafliDataProcessingAndTwoLoopRGE`:
     1. Infinite-dimensional unbounded Stone's theorem on any complex Hilbert space `ℋ`: dense
        mollifier domain, closed symmetric graph, resolvent bounds and first resolvent identity,
@@ -981,9 +983,9 @@ theorem thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes
     2. Full biconditional Petz relative-entropy equality recovery:
        `relEnt (Φ ρ) (Φ σ) ≤ relEnt ρ σ` and
        `relEnt (Φ ρ) (Φ σ) = relEnt ρ σ ↔ petzChannel K σ hσ hΦσ (krausChannel K ρ) = ρ`.
-    3. Tomita-Takesaki modular conjugation `J, Δ` (`J Δ^{1/2} = S`, `J M J = M'`,
-       `Δ^{it} A Δ^{-it} = σ_t(A)`) and Powers Type `III_λ` (`0 < λ < 1`) non-traciality and
-       `ℓ¹` singularity `‖ρ_λ^{(N)} - τ_N‖_1 → 2`.
+    3. Finite-dimensional matrix Tomita-Takesaki modular conjugation `J, Δ` (`J Δ^{1/2} = S`,
+       `J M J = M'`, `Δ^{it} A Δ^{-it} = σ_t(A)`) and thermodynamic-limit Powers Type `III_λ`
+       (`0 < λ < 1`) non-traciality and `ℓ¹` singularity `‖ρ_λ^{(N)} - τ_N‖_1 → 2`.
     4. Haag / Shale-Stinespring Bogoliubov unitary inequivalence: `SL(2, ℝ)` symplectic group law,
        exact vacuum-overlap sandwich, biconditional Fock equivalence `↔ Summable (sinh r_k)²`, and
        exponential overlap collapse under uniform infinite-volume mass shift.
@@ -992,8 +994,8 @@ theorem thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes
        `S(ρ_{ABC}) + S(ρ_B) ≤ S(ρ_{AB}) + S(ρ_{BC})`.
 
     Does not prove: An interacting 4D Haag-Kastler Type `III_1` local QFT net, Connes's full
-    classification of injective Type `III` factors, or infinite-dimensional von Neumann algebra
-    Petz recovery. -/
+    classification of injective Type `III` factors, or general infinite-dimensional von Neumann
+    algebra Tomita-Takesaki theory and Petz recovery. -/
 theorem thm_cyrs_infinite_dim_stone_tomita_type_iii_haag_and_quantum_dpi :
     -- (1) Infinite-dimensional unbounded Stone's theorem `H* = H`
     (∀ (ℋ : Type) [NormedAddCommGroup ℋ] [InnerProductSpace ℂ ℋ] [CompleteSpace ℋ]
@@ -1157,7 +1159,9 @@ structure ScopeBoundary where
   osReconstructionAndBalabanCoercivityProved : Prop
   /-- Tier-A: Non-Abelian `SO(4)` Bianchi, CMS `O(h²)` Regge, 2-TT gravitons, `D₄` isotropy & Schläfli. -/
   reggeContinuumGravitonAndSchlafliProved : Prop
-  /-- Tier-A: Infinite-volume Lieb-Robinson, local ADHH, Gosset-Mozgunov & `ZMod 3` 4D toric code. -/
+  /-- Tier-A: Master projection of the `ZMod 3` 4D toric code `T⁴_L` and Gosset-Mozgunov witness
+      from Headline Theorem 4 (which proves infinite-volume Lieb-Robinson and local ADHH
+      prethermalization in full generality). -/
   infiniteVolumeDynamicsAndCodesProved : Prop
   /-- Tier-A: Infinite-dim Stone `H* = H`, Petz iff, Powers Type `III_λ`, Haag & Quantum DPI/SSA. -/
   stoneTomitaHaagAndQuantumDPIProved : Prop
