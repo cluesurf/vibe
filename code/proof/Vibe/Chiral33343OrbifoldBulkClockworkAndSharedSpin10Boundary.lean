@@ -307,6 +307,7 @@ private lemma orbifold_norm_sq_closed_form (lam : ℝ) (hLamSq : lam ^ 2 ≠ 1) 
       rw [hLast]
       have hExp : lam ^ (2 * (N + 1 + 1)) = lam ^ (2 * (N + 1)) * lam ^ 2 := by
         rw [← pow_add]
+        congr 1
       rw [hExp]
       field_simp [hDenNe]
       ring
