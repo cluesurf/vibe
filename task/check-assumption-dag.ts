@@ -480,6 +480,9 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.ZeroParameterSMCouplingsAndKoideRG',
   'Vibe.MultiQutritExactSynthesisAndCircuitDistillation',
   'Vibe.NonCommutativeTrotterAndReggeHessian',
+  'Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge',
+  'Vibe.CliffordConnesLorentzAndSpectralGapBridge',
+  'Vibe.TernaryHypercube24CellIsotropyAndSpectrum',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,

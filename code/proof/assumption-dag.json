@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 370,
-  "leanModuleCount": 284,
-  "theoremCount": 2057,
+  "moduleCount": 373,
+  "leanModuleCount": 287,
+  "theoremCount": 2074,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 201,
+    "frontier_boundary": 204,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1001,
+    "frontier_boundary": 1018,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -88,6 +88,7 @@
     "Vibe.ChiralWalkAndCurvedHorizon",
     "Vibe.Chirality",
     "Vibe.CircuitLevelQutritSingleShotAndFloquet",
+    "Vibe.CliffordConnesLorentzAndSpectralGapBridge",
     "Vibe.CompactHyperbolic4DQLDPC",
     "Vibe.CompactHyperbolicCircuitQLDPC",
     "Vibe.CompactHyperbolicDistanceAndThresholds",
@@ -249,6 +250,7 @@
     "Vibe.HyperbolicTreeOfKnowledge",
     "Vibe.HyperbolicVectorIndexAndTriBankFilter",
     "Vibe.InducedCouplingAndDiscreteFlavor3434",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge",
     "Vibe.InteractingModularLocalityAndSU2Mirror",
     "Vibe.IntracranialECoGSourceEEGAndCallosotomy",
     "Vibe.IsotropicRollbackWaveEngine",
@@ -359,6 +361,7 @@
     "Vibe.StandardModelMathlib",
     "Vibe.StandardModelPrecision",
     "Vibe.TensorJacobsonAndHyperbolicBath",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
     "Vibe.TernaryQSVTAndHyperbolicQuantumAlgos",
     "Vibe.Tone",
     "Vibe.Toric4DMemoryAndDynamicalLinkBell",
@@ -1706,6 +1709,33 @@
       ],
       "transitiveVibeImports": [
         "Vibe.Algebra"
+      ]
+    },
+    {
+      "module": "Vibe.CliffordConnesLorentzAndSpectralGapBridge",
+      "file": "Vibe/CliffordConnesLorentzAndSpectralGapBridge.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Gauge"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.Spin10",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Gauge",
+        "Vibe.Geometry"
       ]
     },
     {
@@ -6184,6 +6214,30 @@
       ]
     },
     {
+      "module": "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge",
+      "file": "Vibe/InfiniteWilsonGaugeAndOperatorDynamicsBridge.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.InteractingModularLocalityAndSU2Mirror",
       "file": "Vibe/InteractingModularLocalityAndSU2Mirror.lean",
       "isLeanModule": true,
@@ -8943,6 +8997,26 @@
         "Vibe.Geometry",
         "Vibe.ObserverPatchReggeEquilibrium",
         "Vibe.PlanckLengthMeshRatio"
+      ]
+    },
+    {
+      "module": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
+      "file": "Vibe/TernaryHypercube24CellIsotropyAndSpectrum.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 1,
+      "directVibeImports": [
+        "Vibe.Base.D4Roots"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots"
       ]
     },
     {
