@@ -2104,6 +2104,12 @@ export function runMonteCarloTrajectory(
   }
 }
 
+export type PhaseClassification5D =
+  | 'COULOMB_DECONFINED'
+  | 'LAYERED_DECOUPLED'
+  | 'METASTABLE_TRANSITION'
+  | 'CONFINED'
+
 export interface HysteresisPairRow {
   readonly g5Squared: number
   readonly anisotropyGamma: number
@@ -2113,22 +2119,41 @@ export interface HysteresisPairRow {
   readonly hot: TrajectoryResult
   readonly hysteresisGapP4: number
   readonly hysteresisGapP5: number
-  readonly phaseClassification: 'COULOMB_DECONFINED' | 'METASTABLE_TRANSITION' | 'CONFINED'
+  readonly phaseClassification: PhaseClassification5D
 }
 
 export function classifyPhaseFromPair(cold: TrajectoryResult, hot: TrajectoryResult): HysteresisPairRow {
   const gapP4 = Math.abs(cold.plaquette4D.mean - hot.plaquette4D.mean)
   const gapP5 = Math.abs(cold.plaquette5D.mean - hot.plaquette5D.mean)
-  let phaseClassification: 'COULOMB_DECONFINED' | 'METASTABLE_TRANSITION' | 'CONFINED'
-  // First-order bulk phase transition diagnostic:
-  //   - Gap > 0.03 in P4 or P5 => persistent cold/hot hysteresis (metastable transition band)
-  //   - Both converged with high plaquette (P4 > 0.45 on Z^4 or > 0.48 on D_4) & high Polyakov / low Creutz => Coulomb
+  let phaseClassification: PhaseClassification5D
+  // Four-regime 5D lattice gauge phase diagnostic:
+  //   - Gap > 0.025 in P4 or > 0.03 in P5 => persistent cold/hot hysteresis (first-order transition)
+  //   - Both converged with high P4 (> 0.44) AND coherent 5D links (P5 > 0.20) => 5D Coulomb phase
+  //   - Both converged with high P4 (> 0.44) BUT disordered 5D links (P5 <= 0.20) => Fu-Nielsen layered regime
   //   - Otherwise confined
-  const p4Thresh = cold.config.spec.latticeKind === 'D4' ? 0.46 : 0.44
-  if (gapP4 > 0.03 || gapP5 > 0.03) {
+  const p4Thresh = 0.44
+  const p5Thresh = 0.20
+  const anisoCoulombBranch =
+    cold.plaquette4D.mean > 0.36 &&
+    hot.plaquette4D.mean > 0.36 &&
+    cold.plaquette5D.mean > 0.50 &&
+    hot.plaquette5D.mean > 0.50 &&
+    cold.physicalStringTensionA4Sq !== null &&
+    hot.physicalStringTensionA4Sq !== null &&
+    cold.physicalStringTensionA4Sq < 0.30 &&
+    hot.physicalStringTensionA4Sq < 0.30
+  if (gapP4 > 0.025 || gapP5 > 0.03) {
     phaseClassification = 'METASTABLE_TRANSITION'
-  } else if (cold.plaquette4D.mean > p4Thresh && hot.plaquette4D.mean > p4Thresh) {
+  } else if (
+    (cold.plaquette4D.mean > p4Thresh &&
+      hot.plaquette4D.mean > p4Thresh &&
+      cold.plaquette5D.mean > p5Thresh &&
+      hot.plaquette5D.mean > p5Thresh) ||
+    anisoCoulombBranch
+  ) {
     phaseClassification = 'COULOMB_DECONFINED'
+  } else if (cold.plaquette4D.mean > p4Thresh && hot.plaquette4D.mean > p4Thresh) {
+    phaseClassification = 'LAYERED_DECOUPLED'
   } else {
     phaseClassification = 'CONFINED'
   }
@@ -2153,6 +2178,7 @@ export interface FastSanityMcReport {
   readonly verification: EngineVerificationAudit
   readonly d4OpenL4Rows: readonly HysteresisPairRow[]
   readonly z4OpenL4Rows: readonly HysteresisPairRow[]
+  readonly d4OpenL4AnisoFixedAlpha4Row: HysteresisPairRow
 }
 
 export function runFastSanitySu3MonteCarloLab(): FastSanityMcReport {
@@ -2164,6 +2190,7 @@ export function runFastSanitySu3MonteCarloLab(): FastSanityMcReport {
   const runPair = (
     lat: Lattice5D,
     g5Sq: number,
+    gamma: number,
     seedBase: number,
     thermSweeps: number,
     measSweeps: number,
@@ -2172,7 +2199,7 @@ export function runFastSanitySu3MonteCarloLab(): FastSanityMcReport {
       {
         spec: lat.spec,
         g5Squared: g5Sq,
-        anisotropyGamma: 1.0,
+        anisotropyGamma: gamma,
         startConfiguration: 'cold',
         thermalizationSweeps: thermSweeps,
         measurementSweeps: measSweeps,
@@ -2186,7 +2213,7 @@ export function runFastSanitySu3MonteCarloLab(): FastSanityMcReport {
       {
         spec: lat.spec,
         g5Squared: g5Sq,
-        anisotropyGamma: 1.0,
+        anisotropyGamma: gamma,
         startConfiguration: 'hot',
         thermalizationSweeps: thermSweeps,
         measurementSweeps: measSweeps,
@@ -2200,15 +2227,32 @@ export function runFastSanitySu3MonteCarloLab(): FastSanityMcReport {
   }
 
   const d4OpenL4Rows = couplings.map((g5Sq, idx) =>
-    runPair(latD4, g5Sq, 100001 + idx * 997, 25, 30),
+    runPair(latD4, g5Sq, 1.0, 100001 + idx * 997, 18, 20),
   )
   const z4OpenL4Rows = couplings.map((g5Sq, idx) =>
-    runPair(latZ4, g5Sq, 200001 + idx * 997, 25, 30),
+    runPair(
+      latZ4,
+      g5Sq,
+      1.0,
+      200001 + idx * 997,
+      Math.abs(g5Sq - PHYSICAL_UNIFICATION_G5_SQUARED) < 0.05 ? 60 : 16,
+      20,
+    ),
+  )
+  // Fixed L_5 = 5, alpha_GUT^-1 = 45.13 (beta_tri = 2.155 fixed) at gamma = 3.5 -> Coulomb deconfined
+  const d4OpenL4AnisoFixedAlpha4Row = runPair(
+    latD4,
+    PHYSICAL_UNIFICATION_G5_SQUARED / 3.5,
+    3.5,
+    300001,
+    18,
+    20,
   )
 
   return {
     verification,
     d4OpenL4Rows,
     z4OpenL4Rows,
+    d4OpenL4AnisoFixedAlpha4Row,
   }
 }

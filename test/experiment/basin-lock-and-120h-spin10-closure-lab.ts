@@ -157,6 +157,14 @@ function main(): void {
   printSpin10Table('[TEST 2B] DYNAMICALLY LOCKED BASIN (PURE 10_H + 126_H, ZERO FREE MODULUS, p=12)', test2Spin10Closure.lockedBasin10And126Rows)
   printSpin10Table('[TEST 2C] CANONICAL 10_H + 126_H + 120_H CLOSURE AT LOCKED VACUA (EXACT k_120 = 0, ZERO FREE PHASES)', test2Spin10Closure.canonical120HClosureRows)
 
+  console.log('\n[TEST 2 — 17-OBSERVABLE RESIDUAL BREAKDOWN FOR KEY WINNERS]')
+  console.log(`  Best Overall (${test2Spin10Closure.bestOverallRow.benchmarkId}): ${test2Spin10Closure.bestOverallRow.observableSummary}`)
+  const bestP14 = [...test2Spin10Closure.canonical120HClosureRows]
+    .filter((r) => r.parameterCount === 14)
+    .sort((a, b) => a.chi2Seventeen - b.chi2Seventeen)[0]!
+  console.log(`  Best p=14 DoF15=1 (${bestP14.benchmarkId}): ${bestP14.observableSummary}`)
+  console.log(`  Best Unsplit 16_L (${test2Spin10Closure.bestUnsplitRow.benchmarkId}): ${test2Spin10Closure.bestUnsplitRow.observableSummary}`)
+
   console.log('\n[TEST 3] MICROSCOPIC ORIGIN FROM D_4 / F_4 (24-CELL) THETA SERIES')
   const sh = test3D4Origin.d4ShellCounts
   console.log(
