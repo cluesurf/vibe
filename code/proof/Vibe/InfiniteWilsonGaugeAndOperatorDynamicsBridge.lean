@@ -8,13 +8,14 @@ public import Work.InfiniteVolumeWilsonOSAndUrsellClusterAnalyticity
 public import Work.FiniteDimStoneConverseAndNonAmenableKMSModular
 
 /-!
-# Vibe Theory: Infinite-Volume Wilson Gauge, Polymer Analyticity, and Operator Dynamics Bridge
+# Vibe Theory: Finite-Volume Uniform Wilson Gauge, Polymer Analyticity, and Operator Dynamics Bridge
 
-Scope: Six constructive headline theorems bridging `Work`'s compact-group Haar gauge invariance,
-exponential Wilson Osterwalder-Schrader reflection positivity, transfer-matrix spectral gap,
-Kotecký-Preiss polymer analyticity, Banach Lie-Trotter/Strang-Suzuki/Lieb-Robinson/Floquet-Magnus
-dynamics, finite-dimensional Stone converse, modular KMS uniqueness, Kraus CPTP Petz recovery,
-and `C*`-algebra Tsirelson bound directly with `Vibe.CoxeterTransport` and `Vibe.CuspGrowth`:
+Scope: Six constructive headline theorems pairing `Work`'s compact-group Haar gauge invariance,
+finite-volume exponential Wilson Osterwalder-Schrader reflection positivity, transfer-matrix
+spectral gap, Kotecký-Preiss polymer analyticity, Banach Lie-Trotter/Strang-Suzuki/Lieb-Robinson/
+Floquet-Magnus dynamics, finite-dimensional Stone converse, modular KMS uniqueness, Kraus CPTP
+Petz recovery, and `C*`-algebra Tsirelson bound alongside `Vibe.CoxeterTransport` and
+`Vibe.CuspGrowth`:
 
 1. `thm_iwgo_haar_gauge_invariance_and_exp_wilson_os_positivity`: Product Haar local gauge
    invariance, finite-sum and exponential (`β ≥ 0`) Wilson-type OS reflection positivity, and
@@ -25,9 +26,10 @@ and `C*`-algebra Tsirelson bound directly with `Vibe.CoxeterTransport` and `Vibe
 3. `thm_iwgo_banach_lie_trotter_and_strang_suzuki_convergence`: Exact Duhamel commutator bounds,
    `O(1/n)` Lie-Trotter convergence, and BCH-sharp `O(1/n²)` Strang-Suzuki convergence over any
    complete normed unital `ℝ`-algebra.
-4. `thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus`: Finite-graph and `{3,4,3,4}`
-   (`Δ = 47`, velocity `94 J e^μ / μ`) Lieb-Robinson light cones and convergent high-frequency
-   (`ω ≥ 12π J`) Banach Floquet-Magnus prethermalization bridged directly to `Vibe.CoxeterTransport`
+4. `thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus`: Abstract finite-graph Lieb-Robinson
+   light cones (specialized to the abstract degree bound `Δ ≤ 47`, velocity `94 J e^μ / μ`, matching
+   the 24-regular `{3,4,3,4}` honeycomb edge-overlap count) and convergent high-frequency
+   (`ω ≥ 12π J`) Banach Floquet-Magnus prethermalization paired alongside `Vibe.CoxeterTransport`
    (`evalTransportWord`, `honeycombStream`) and `Vibe.CuspGrowth` (`cuspShell (D + 1) ≥ 18 * cuspShell D`).
 5. `thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson`: Continuity-only finite-dimensional
    Stone converse, complex-time modular KMS strip analyticity and uniqueness, explicit CPTP Petz
@@ -36,7 +38,8 @@ and `C*`-algebra Tsirelson bound directly with `Vibe.CoxeterTransport` and `Vibe
 6. `thm_iwgo_master_scope_boundary`: Unified summary certificate of the Tier-A mathematical
    invariants paired with explicit Tier-C open-boundary markers.
 
-Does not prove: Continuum 4D Yang-Mills existence or mass gap in the `a → 0` (`β → ∞`) limit,
+Does not prove: Infinite-volume `Λ ↑ ∞` pressure or Gibbs-measure limit existence and Ursell series
+convergence, continuum 4D Yang-Mills existence or mass gap in the `a → 0` (`β → ∞`) limit,
 dynamical coupling of a specific `SU(N)` plaquette action into one single OS/polymer measure,
 infinite-dimensional unbounded Stone generators or Type III Tomita-Takesaki modular algebras,
 Petz's relative-entropy equality sufficiency (`D(ρ ‖ σ) = D(Φ(ρ) ‖ Φ(σ)) ↔ ℛ(Φ(ρ)) = ρ`), or
@@ -417,21 +420,24 @@ theorem thm_iwgo_banach_lie_trotter_and_strang_suzuki_convergence
 
 /-! ## Section 4: `{3,4,3,4}` Lieb-Robinson Light Cone, Floquet-Magnus & Honeycomb Substrate -/
 
-/-- **Headline Theorem 4 (`{3,4,3,4}` Lieb-Robinson Light Cone, Floquet-Magnus & Honeycomb Bridge):**
-    Over any complete normed unital `ℝ`-algebra `𝓐`, integrates:
+/-- **Headline Theorem 4 (`{3,4,3,4}` Lieb-Robinson Light Cone, Floquet-Magnus & Honeycomb Pairing):**
+    Over any complete normed unital `ℝ`-algebra `𝓐`, pairs:
     1. General finite-graph Heisenberg Lieb-Robinson exponential light-cone bounds (boundary-area,
        vertex-cardinality, and outside-light-cone `exp(-(μ / 2) d)` suppression).
-    2. Exact specialization to 2-body edge interactions on the 24-regular `{3,4,3,4}` honeycomb
-       (`Δ = 47`, velocity `94 J e^μ / μ`).
+    2. Specialization to abstract finite interaction graphs obeying the overlap-degree hypothesis
+       `Δ ≤ 47` (matching the 2-body edge-overlap count of the 24-regular `{3,4,3,4}` honeycomb,
+       velocity `94 J e^μ / μ`; the graph is abstract rather than constructed from
+       `Vibe.CoxeterTransport`).
     3. Operator-valued Banach Floquet-Magnus prethermalization in the convergent total-norm
        high-frequency regime (`ω ≥ 12π J`) for periodic two-step drives (`Ω₁`, `Ω₂`, `Ω₃`,
        `exp(banachLog(U(T))) = U(T)`, `O((3 J T)^{m+1})` matching, and `N`-cycle quasi-conservation).
-    4. Direct bridge to Vibe's `{3,4,3,4}` Coxeter transport (`O^+(4,1; ℤ[√2])` word closure and
+    4. Alongside Vibe's `{3,4,3,4}` Coxeter transport (`O^+(4,1; ℤ[√2])` word closure and
        antipodal inverse `evalTransportWord`, infinite-honeycomb stream reversal `S R S = R`) and
        unconditional cusp-shell growth (`cuspShell (D + 1) ≥ 18 * cuspShell D`, `cuspShell D ≥ 18^D`).
 
-    Does not prove: Infinite-volume thermodynamic limits beyond finite interaction graphs, or
-    extensive-norm many-body prethermalization in the divergent Magnus regime (`j_loc ≪ ω ≪ N j_loc`). -/
+    Does not prove: Infinite-volume thermodynamic limits beyond finite interaction graphs, explicit
+    construction of the `Δ = 47` overlap graph from `Vibe.CoxeterTransport`, or extensive-norm
+    many-body prethermalization in the divergent Magnus regime (`j_loc ≪ ω ≪ N j_loc`). -/
 theorem thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus
     {𝓐 : Type*} [NormedRing 𝓐] [NormedAlgebra ℝ 𝓐] [CompleteSpace 𝓐] :
     -- (1) General finite-graph Lieb-Robinson exponential light cone
@@ -657,7 +663,7 @@ theorem thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson :
 /-! ## Section 6: Master Scope Boundary Certificate -/
 
 /-- Certified Tier-A invariant bundle and explicit Tier-C open-boundary markers for the
-    infinite-volume Wilson gauge, polymer analyticity, and operator dynamics bridge. -/
+    finite-volume uniform Wilson gauge, polymer analyticity, and operator dynamics bridge. -/
 structure ScopeBoundary where
   /-- Tier-A: Compact-group product Haar local gauge invariance & exponential Wilson OS positivity. -/
   haarGaugeAndExpWilsonOSProved : Prop
@@ -665,10 +671,12 @@ structure ScopeBoundary where
   d4ForwardSliceGeometryProved : Prop
   /-- Tier-A: OS transfer-semigroup `C`-independent spectral-gap contraction & polymer polydisk. -/
   osTransferGapAndPolymerPolydiskProved : Prop
-  /-- Tier-A: Banach Lie-Trotter/Strang-Suzuki splitting & `{3,4,3,4}` Lieb-Robinson/Magnus bounds. -/
+  /-- Tier-A: Banach Lie-Trotter/Strang-Suzuki splitting & `Δ ≤ 47` Lieb-Robinson/Magnus bounds. -/
   banachDynamicsAndLightConeProved : Prop
   /-- Tier-A: Stone converse, KMS uniqueness, CPTP Petz algebraic recovery & `C*`-Tsirelson bound. -/
   stoneKmsPetzTsirelsonProved : Prop
+  /-- Tier-C (open): Infinite-volume `Λ ↑ ∞` pressure/Gibbs-measure limits & Ursell convergence. -/
+  infiniteVolumeLimitsOpen : Bool
   /-- Tier-C (open): Continuum 4D Yang-Mills limit `a → 0` (`β → ∞`) existence and mass gap. -/
   continuumYangMillsLimitOpen : Bool
   /-- Tier-C (open): Unbounded infinite-dimensional Stone generators & Type III modular algebras. -/
@@ -726,18 +734,57 @@ def certifiedScopeBoundary : ScopeBoundary where
         Tendsto
           (fun n : ℕ => (strangSplit A B (t / (n : ℝ))) ^ n)
           atTop (𝓝 (NormedSpace.exp (t • (A + B))))) ∧
+      (∀ (V E : Type) [Fintype E] [DecidableEq V]
+        (supp : E → Finset V) (h : E → 𝓐)
+        (J : ℝ), 0 ≤ J → (∀ e : E, ‖h e‖ ≤ J) →
+        (∀ e₁ e₂ : E, Disjoint (supp e₁) (supp e₂) →
+          Work.BanachOperatorLieTrotterAndLiebRobinson.comm (h e₁) (h e₂) = 0) →
+        (∀ (S : Finset E) (s : ℝ) (Z : 𝓐), ‖heisenbergEvol (∑ e ∈ S, h e) s Z‖ ≤ ‖Z‖) →
+        (∀ e : E, (overlapNeighbors supp e).card ≤ 47) →
+        ∀ (X Y : Finset V) (d : ℕ), 1 ≤ d → SeparatedBy supp X Y d →
+        ∀ (A B : 𝓐),
+          (∀ e : E, Disjoint (supp e) X →
+            Work.BanachOperatorLieTrotterAndLiebRobinson.comm (h e) A = 0) →
+          (∀ e : E, Disjoint (supp e) Y →
+            Work.BanachOperatorLieTrotterAndLiebRobinson.comm (h e) B = 0) →
+          (Disjoint X Y → Work.BanachOperatorLieTrotterAndLiebRobinson.comm A B = 0) →
+          ∀ (μ : ℝ), 0 < μ → ∀ t : ℝ,
+            ‖Work.BanachOperatorLieTrotterAndLiebRobinson.comm
+                (heisenbergEvol (∑ e : E, h e) t A) B‖ ≤
+              2 * ‖A‖ * ‖B‖ * (X.card : ℝ) *
+                (Real.exp (94 * J * Real.exp μ * |t|) - 1) * Real.exp (-μ * (d : ℝ))) ∧
       (∀ (H₁ H₂ : 𝓐) (J ω : ℝ), 0 < J → ‖H₁‖ ≤ J → ‖H₂‖ ≤ J → 12 * Real.pi * J ≤ ω →
         (∀ Z : 𝓐,
           ‖twoStepDrive H₁ H₂ (2 * Real.pi / ω) * Z‖ ≤ ‖Z‖ ∧
           ‖Z * twoStepDrive H₁ H₂ (2 * Real.pi / ω)‖ ≤ ‖Z‖) →
-        NormedSpace.exp (banachLog (twoStepDrive H₁ H₂ (2 * Real.pi / ω))) =
-          twoStepDrive H₁ H₂ (2 * Real.pi / ω))
+        let T : ℝ := 2 * Real.pi / ω
+        NormedSpace.exp (banachLog (twoStepDrive H₁ H₂ T)) = twoStepDrive H₁ H₂ T ∧
+        (∀ m : ℕ,
+          ‖twoStepDrive H₁ H₂ T - NormedSpace.exp (T • truncatedMagnusGenerator H₁ H₂ m T)‖ ≤
+            2 * Real.exp 1 * (3 * J * T) ^ (m + 1)))
   stoneKmsPetzTsirelsonProved :=
     (∀ (n : Type) [Fintype n] [DecidableEq n] (U : ℝ → Matrix n n ℂ),
       Continuous U → U 0 = 1 → (∀ s t : ℝ, U (s + t) = U s * U t) →
       (∀ t : ℝ, (U t)ᴴ * U t = 1) →
       ∃! H : Matrix n n ℂ,
         H.IsHermitian ∧ ∀ t : ℝ, U t = NormedSpace.exp ((-(Complex.I * (t : ℂ))) • H)) ∧
+    (∀ (n : Type) [Fintype n] [DecidableEq n] (ρ : Matrix n n ℂ) (hρ : ρ.PosDef),
+      ρ.trace = 1 →
+      ∀ ω : Matrix n n ℂ, ω.trace = 1 →
+        (∀ A B : Matrix n n ℂ,
+          (ω * A * modularFlow ρ hρ (-Complex.I) B).trace = (ω * B * A).trace) →
+        ω = ρ) ∧
+    (∀ (m n : Type) [Fintype m] [DecidableEq m] [Fintype n] [DecidableEq n]
+      (k : ℕ) (K : Fin k → Matrix m n ℂ),
+      (∑ a : Fin k, (K a)ᴴ * K a = 1) →
+      ∀ (σ : Matrix n n ℂ) (hσ : σ.PosDef) (hΦσ : (krausChannel K σ).PosDef),
+        petzChannel K σ hσ hΦσ (krausChannel K σ) = σ ∧
+        (∀ ρ : Matrix n n ℂ,
+          petzChannel K σ hσ hΦσ (krausChannel K ρ) = ρ ↔
+            krausAdjoint K
+              (matPow (krausChannel K σ) hΦσ (-1 / 2) * krausChannel K ρ *
+                matPow (krausChannel K σ) hΦσ (-1 / 2)) =
+              matPow σ hσ (-1 / 2) * ρ * matPow σ hσ (-1 / 2))) ∧
     (∀ (𝓐 : Type) [NormedRing 𝓐] [StarRing 𝓐] [CStarRing 𝓐] (A₀ A₁ B₀ B₁ : 𝓐),
       star A₀ = A₀ → star A₁ = A₁ → star B₀ = B₀ → star B₁ = B₁ →
       A₀ * A₀ = 1 → A₁ * A₁ = 1 → B₀ * B₀ = 1 → B₁ * B₁ = 1 →
@@ -746,6 +793,7 @@ def certifiedScopeBoundary : ScopeBoundary where
       ((Work.FiniteDimStoneConverseAndNonAmenableKMSModular.comm A₀ A₁ = 0 ∨
           Work.FiniteDimStoneConverseAndNonAmenableKMSModular.comm B₀ B₁ = 0) →
         ‖chshOp A₀ A₁ B₀ B₁‖ ≤ 2))
+  infiniteVolumeLimitsOpen := true
   continuumYangMillsLimitOpen := true
   unboundedStoneAndTypeIIIOpen := true
   petzRelativeEntropySufficiencyOpen := true
@@ -760,12 +808,17 @@ private theorem iwgo_d4_root_slice_geometry :
     d4TimeReflect (d4SpatialRoot x) k = d4SpatialRoot x k) j ν
 
 /-- **Headline Theorem 6 (Unified Master Summary & Candid Tier-C Scope Boundary):**
-    Certifies the five Tier-A gauge, OS-positivity, polymer-analyticity, Banach-dynamics, and
-    operator-algebraic invariants together with Vibe's exact `{3,4,3,4}` Coxeter transport,
-    antipodal stream reversal `S R S = R`, and unconditional `18^D` cusp-shell growth, while
-    explicitly flagging the four Tier-C open boundaries.
+    Certifies the five Tier-A gauge, OS-positivity, polymer-analyticity, Banach-dynamics
+    (including Lie-Trotter/Strang-Suzuki, `Δ ≤ 47` Lieb-Robinson light cone, and Floquet-Magnus
+    log recovery and error bounds), and operator-algebraic invariants (including Stone converse,
+    KMS uniqueness, CPTP Petz algebraic recovery, and `C*`-Tsirelson bound), paired alongside
+    Vibe's exact `{3,4,3,4}` Coxeter transport, antipodal stream reversal `S R S = R`, and
+    unconditional `18^D` cusp-shell growth, while explicitly flagging the five Tier-C open
+    boundaries.
 
     Does not prove:
+    - Infinite-volume `Λ ↑ ∞` pressure or Gibbs-measure limit existence and Ursell series
+      convergence.
     - Continuum 4D Yang-Mills existence or mass gap in the `a → 0` (`β → ∞`) limit.
     - Infinite-dimensional unbounded Stone generators or Type III Tomita-Takesaki modular algebras.
     - Petz relative-entropy equality sufficiency (`D(ρ ‖ σ) = D(Φ(ρ) ‖ Φ(σ)) ↔ ℛ(Φ(ρ)) = ρ`).
@@ -787,13 +840,14 @@ theorem thm_iwgo_master_scope_boundary :
       (∀ D : ℕ, cuspShell (D + 1) ≥ 18 * cuspShell D) ∧
       (∀ D : ℕ, cuspShell D ≥ 18 ^ D)) ∧
     -- Tier-C: Candid open-boundary markers
-    (certifiedScopeBoundary.continuumYangMillsLimitOpen = true ∧
+    (certifiedScopeBoundary.infiniteVolumeLimitsOpen = true ∧
+      certifiedScopeBoundary.continuumYangMillsLimitOpen = true ∧
       certifiedScopeBoundary.unboundedStoneAndTypeIIIOpen = true ∧
       certifiedScopeBoundary.petzRelativeEntropySufficiencyOpen = true ∧
       certifiedScopeBoundary.extensiveManyBodyMagnusDivergenceOpen = true) := by
   refine ⟨⟨?_, iwgo_d4_root_slice_geometry, ?_, ?_, ?_⟩,
     ⟨?_, ?_, thm_cusp_growth_ge_18.2, thm_unconditional_cusp_shell_exp⟩,
-    ⟨rfl, rfl, rfl, rfl⟩⟩
+    ⟨rfl, rfl, rfl, rfl, rfl⟩⟩
   · dsimp only [certifiedScopeBoundary]
     intro G _ _ _ _ _ _ μ _ _
     have h1 := thm_iwgo_haar_gauge_invariance_and_exp_wilson_os_positivity μ
@@ -810,17 +864,24 @@ theorem thm_iwgo_master_scope_boundary :
       exact ⟨hPoly.1.1, hPoly.2.2.2.2.2⟩
   · dsimp only [certifiedScopeBoundary]
     intro 𝓐 _ _ _
-    refine ⟨fun A B t => ?_, ?_⟩
+    refine ⟨fun A B t => ?_, ?_, ?_⟩
     · have hSplit := thm_iwgo_banach_lie_trotter_and_strang_suzuki_convergence A B
       exact ⟨hSplit.1.2.2.2.2 t, hSplit.2.2.2.2.2 t⟩
+    · exact thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus.2.1
     · intro H₁ H₂ J ω hJ hH₁ hH₂ hω hU
-      exact (thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus.2.2.1 H₁ H₂ J ω hJ hH₁ hH₂ hω hU).2.2.2.1
+      have hMag := thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus.2.2.1 H₁ H₂ J ω hJ hH₁ hH₂ hω hU
+      exact ⟨hMag.2.2.2.1, hMag.2.2.2.2.2.1⟩
   · dsimp only [certifiedScopeBoundary]
-    refine ⟨thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.1, ?_⟩
-    intro 𝓐 _ _ _ A₀ A₁ B₀ B₁ hA₀s hA₁s hB₀s hB₁s hA₀q hA₁q hB₀q hB₁q h00 h01 h10 h11
-    have hTs := thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.2.2.2 𝓐 A₀ A₁ B₀ B₁
-      hA₀s hA₁s hB₀s hB₁s hA₀q hA₁q hB₀q hB₁q h00 h01 h10 h11
-    exact ⟨hTs.2.2.2.1, hTs.2.2.2.2⟩
+    refine ⟨thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.1, ?_, ?_, ?_⟩
+    · intro n _ _ ρ hρ hTr
+      exact (thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.2.1 n ρ hρ hTr).2.2.2.2.2.2
+    · intro m n _ _ _ _ k K hTP σ hσ hΦσ
+      have hPetz := thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.2.2.1 m n k K hTP σ hσ hΦσ
+      exact ⟨hPetz.2.2.2.1, hPetz.2.2.2.2.2.2.1⟩
+    · intro 𝓐 _ _ _ A₀ A₁ B₀ B₁ hA₀s hA₁s hB₀s hB₁s hA₀q hA₁q hB₀q hB₁q h00 h01 h10 h11
+      have hTs := thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson.2.2.2 𝓐 A₀ A₁ B₀ B₁
+        hA₀s hA₁s hB₀s hB₁s hA₀q hA₁q hB₀q hB₁q h00 h01 h10 h11
+      exact ⟨hTs.2.2.2.1, hTs.2.2.2.2⟩
   · intro w
     exact ⟨(thm_coxeter_word_lorentz_and_inverse w).1,
       (thm_coxeter_word_lorentz_and_inverse w).2.1⟩

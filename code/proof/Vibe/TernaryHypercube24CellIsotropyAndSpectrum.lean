@@ -26,19 +26,20 @@ import Mathlib.Tactic.Ring
 /-!
 # Ternary 4-Cube Shells, Unique 24-Cell Fourth-Order Isotropy, Graph Spectrum, and Anti-Numerology Scope
 
-Scope: Five constructive algebraic, combinatorial, spectral, and real-analytic theorems formalizing the `{-1, 0, +1}^4` shell decomposition, unique single-shell fourth-order `SO(4)` isotropy of the 24-cell (`D_4` root shell), Bose-Mesner minimal polynomial and `S^3` harmonic trace uniqueness of the 24-cell graph, three-orthoplex balanced 3-coloring and `ZMod 3` `27 = 3 + 24` decomposition with cyclotomic invariants `(24, 72, 73, 96, 360)`, and a strict running-coupling / anti-numerology boundary.
+Scope: Five constructive algebraic, combinatorial, spectral, and real-analytic theorems formalizing the `{-1, 0, +1}^4` shell decomposition, unique single-shell fourth-order `SO(4)` isotropy of the 24-cell (`D_4` root shell), adjacency action on the five distance-class matrices plus degree-5 minimal polynomial and trace-moment system of the 24-cell graph, three-orthoplex balanced 3-coloring and `ZMod 3` `27 = 3 + 24` decomposition with cyclotomic invariants `(24, 72, 73, 96, 360)`, and a candid running-coupling / anti-numerology scope boundary.
 
-Does not prove: A zero-parameter derivation of the low-energy fine-structure constant `α⁻¹(0) = 137.035999177` from combinatorial or cyclotomic invariants alone without UV and renormalization-group dynamics, nor any physical status for additive gematria hashing.
+Does not prove: A zero-parameter derivation of the low-energy fine-structure constant `α⁻¹(0)` from combinatorial or cyclotomic invariants, full Bose-Mesner `bmD_i * bmD_j` (`i, j ≥ 2`) product closure, formal `S^3` hyperspherical harmonic spaces or `charpoly`/eigenspace dimension equality, QED threshold running below `m_e`, or any physical law from additive weight sums.
 
 Five public headline theorems:
 1. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_ternary_4cube_shell_decomposition_and_f4_roots`
 2. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_unique_single_shell_fourth_order_isotropy`
-3. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics`
+3. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_and_trace_spectrum`
 4. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_three_orthoplex_banks_and_ternary_27_decomposition`
 5. `Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_anti_numerology_scope_and_running_alpha_boundary`
 -/
 
 set_option autoImplicit false
+set_option relaxedAutoImplicit false
 
 @[expose] public section
 
@@ -274,10 +275,15 @@ private theorem shell4_chiral_sign (x : Ternary4) (hx : x ∈ shell 4) :
 
 /-- **Headline Theorem 1**: Exact shell decomposition of the 81-point ternary 4-cube
 `{-1, 0, +1}^4` into `1 + 8 + 24 + 32 + 16 = 81`, explicit bijection between `Vibe.Base.D4.root24`
-and `shell 2`, exact cardinalities of the dual 24-cell (`shell 1 ∪ shell 4`, 24), the `F_4` root
-system (`shell 1 ∪ shell 2 ∪ shell 4`, 48), and the even-norm `D_4 ∩ {-1, 0, +1}^4` subset
-(`shell 0 ∪ shell 2 ∪ shell 4`, 41), and the exact `8 + 8` chiral product-sign split on the
-16-vertex tesseract `shell 4`. -/
+and `shell 2`, exact cardinalities of `shell 1 ∪ shell 4` (`24`, matching the 24 unit directions of
+the dual 24-cell after radial normalization), `shell 1 ∪ shell 2 ∪ shell 4` (`48`, carrying three
+unnormalized squared radii `(1, 2, 4)` and matching the 48 unit directions of the `F_4` root system
+after radial normalization in Section 2), and the even-norm subset `shell 0 ∪ shell 2 ∪ shell 4`
+(`41`), plus the exact `8 + 8` chiral product-sign split on the 16-vertex tesseract `shell 4`.
+
+Does not prove: Equal-length crystallographic scaling of `shell 1 ∪ shell 4` without radial
+normalization, Weyl group `W(F_4)` reflection closure, or higher-dimensional `{-1, 0, +1}^d`
+classifications. -/
 theorem thm_th24_ternary_4cube_shell_decomposition_and_f4_roots :
     Fintype.card Ternary4 = 81 ∧
     (shell 0).card = 1 ∧
@@ -554,9 +560,13 @@ private theorem f4_shell124_isotropic : IsFourthOrderIsotropic (shell 1 ∪ shel
 four nonzero shells of `{-1, 0, +1}^4`. Only `shell 2` (the 24-cell / `D_4` roots) is
 fourth-order isotropic on its own (`tensor4Q = 1/8` on `(0,0,0,0)` and `1/24` on `(0,0,1,1)`),
 while `shell 1` (`1/4, 0`), `shell 3` (`1/12, 1/18`), and `shell 4` (`1/16, 1/16`) all fail;
-combining `shell 1` and `shell 4` cancels their opposite diagonal anisotropies to restore exact
-fourth-order isotropy on both the dual 24-cell (`shell 1 ∪ shell 4`) and the 48-root `F_4` union
-(`shell 1 ∪ shell 2 ∪ shell 4`). -/
+combining `shell 1` and `shell 4` with unit-sphere radial normalization cancels their opposite
+diagonal anisotropies to restore exact fourth-order isotropy on both `shell 1 ∪ shell 4` and the
+48-direction union `shell 1 ∪ shell 2 ∪ shell 4`.
+
+Does not prove: Sixth-order `SO(4)` isotropy (which fails on the 24-cell), continuous `SO(4)`
+Haar-measure integration beyond the algebraic rank-4 tensor identity, or dynamical selection of
+`shell 2` by a physical action. -/
 theorem thm_th24_unique_single_shell_fourth_order_isotropy :
     IsFourthOrderIsotropic (shell 2) ∧
     tensor4Q (shell 2) 0 0 0 0 = 1 / 8 ∧
@@ -898,15 +908,25 @@ private theorem trace_bmD4 : Matrix.trace bmD4 = 0 := by
   unfold Matrix.trace Matrix.diag
   decide
 
-/-- **Headline Theorem 3**: Exact Bose-Mesner algebraic closure, degree-5 minimal polynomial,
-Laplacian polynomial, trace moments `24, 0, 192, 576, 5760, 34560`, and unique spectral
-multiplicities `(1, 4, 9, 8, 2)` of the 24-cell 1-skeleton graph (matching the first three `S^3`
-hyperspherical harmonic degeneracies `(l + 1)^2 = 1, 4, 9` on Laplacian eigenvalues `0, 4, 8`). -/
-theorem thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics :
+/-- **Headline Theorem 3**: Exact adjacency action of `adj24` on all five distance-class matrices
+`bmD0..bmD4`, degree-5 minimal polynomial of `adj24` (`(x - 8)(x - 4)x(x + 2)(x + 4)`) and its
+degree-4 linear independence, Laplacian annihilating polynomial (`x(x - 4)(x - 8)(x - 10)(x - 12)`),
+exact trace moments `[24, 0, 192, 576, 5760, 34560]`, cycle-space rank `192 / 2 - 24 + 1 = 73`
+derived directly from the proved edge sum `192`, and unique integer solution `(1, 4, 9, 8, 2)` to
+the five-eigenvalue Vandermonde trace system.
+
+Does not prove: Full Bose-Mesner product closure `bmD_i * bmD_j` for `i, j ≥ 2`, formal `S^3`
+hyperspherical harmonic spaces, or formal equality between `(a, b, c, d, e)` and `charpoly` roots
+or eigenspace `Module.finrank` (the Vandermonde conjunct solves the integer trace system directly). -/
+theorem thm_th24_24cell_graph_minimal_poly_and_trace_spectrum :
     adj24ᵀ = adj24 ∧
     (∀ u : Fin 24, (∑ v : Fin 24, adj24 u v) = 8) ∧
     (∑ u : Fin 24, ∑ v : Fin 24, adj24 u v) = 192 ∧
-    (96 - 24 + 1 : ℕ) = 73 ∧
+    ((∑ u : Fin 24, ∑ v : Fin 24, adj24 u v) / 2 - 24 + 1 : ℤ) = 73 ∧
+    adj24 * bmD1 = (8 : ℤ) • bmD0 + (3 : ℤ) • bmD1 + (4 : ℤ) • bmD2 + bmD3 ∧
+    adj24 * bmD2 = (3 : ℤ) • bmD1 + (3 : ℤ) • bmD3 ∧
+    adj24 * bmD3 = bmD1 + (4 : ℤ) • bmD2 + (3 : ℤ) • bmD3 + (8 : ℤ) • bmD4 ∧
+    adj24 * bmD4 = bmD3 ∧
     (adj24 - (8 : ℤ) • (1 : Matrix (Fin 24) (Fin 24) ℤ)) *
       (adj24 - (4 : ℤ) • (1 : Matrix (Fin 24) (Fin 24) ℤ)) *
       adj24 *
@@ -934,6 +954,9 @@ theorem thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics :
       512 * a + 64 * b - 8 * d - 64 * e = 576 →
       4096 * a + 256 * b + 16 * d + 256 * e = 5760 →
       a = 1 ∧ b = 4 ∧ c = 9 ∧ d = 8 ∧ e = 2) := by
+  have hCycle73 : ((∑ u : Fin 24, ∑ v : Fin 24, adj24 u v) / 2 - 24 + 1 : ℤ) = 73 := by
+    rw [adj24_total_sum]
+    norm_num
   have hTr0 : Matrix.trace (adj24 ^ 0) = 24 := by
     rw [pow_zero, ← bmD0_eq_one, trace_bmD0]
   have hTr1 : Matrix.trace (adj24 ^ 1) = 0 := by
@@ -968,7 +991,8 @@ theorem thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics :
       a = 1 ∧ b = 4 ∧ c = 9 ∧ d = 8 ∧ e = 2 := by
     intro a b c d e h0 h1 h2 h3 h4
     omega
-  exact ⟨adj24_transpose, adj24_row_sum, adj24_total_sum, by norm_num,
+  exact ⟨adj24_transpose, adj24_row_sum, adj24_total_sum, hCycle73,
+    adj24_mul_bmD1, adj24_mul_bmD2, adj24_mul_bmD3, adj24_mul_bmD4,
     adj24_minpoly_zero, adj24_deg4_linindep, lap24_minpoly_zero,
     hTr0, hTr1, hTr2, hTr3, hTr4, hTr5, hMult⟩
 
@@ -999,7 +1023,9 @@ private theorem orthoplexBank_card :
   decide
 
 private theorem orthoplexBank_independent :
-    ∀ u v : Fin 24, orthoplexBank u = orthoplexBank v → dot24 u v ≠ 1 ∧ adj24 u v = 0 := by
+    ∀ u v : Fin 24, orthoplexBank u = orthoplexBank v →
+      (dot24 u v = 2 ∨ dot24 u v = 0 ∨ dot24 u v = -2) ∧
+      dot24 u v ≠ 1 ∧ dot24 u v ≠ -1 ∧ adj24 u v = 0 := by
   intro u
   fin_cases u <;> decide
 
@@ -1024,13 +1050,21 @@ private theorem totient_360 : Nat.totient 360 = 96 := by
   rw [hEq, Nat.totient_mul hCop, totient_72, Nat.totient_prime (by norm_num)]
 
 /-- **Headline Theorem 4**: Balanced 3-colorability of the 24-cell graph into three 8-vertex
-independent orthoplex banks (each vertex adjacent to exactly 4 vertices in each other bank),
-exact `27 = 3 + 24 = 3^3` finite `ZMod 3` decomposition of cardinality `3^27` with `ZMod 3`-linear
-diagonal trace and per-bank sum invariants, and exact cyclotomic-topological identities
-`φ(72) = 24`, `φ(360) = 96`, `73` prime, `73 ≡ 1 (mod 72)`, and `96 - 24 + 1 = 73`. -/
+inscribed orthoplex (16-cell) independent banks (every intra-bank pair has inner product
+`dot24 u v ∈ {2, 0, -2}`, hence orthogonal or antipodal with `adj24 u v = 0`, and each vertex is
+adjacent to exactly 4 vertices in each other bank), exact `27 = 3 + 24 = 3^3` finite `ZMod 3`
+decomposition of cardinality `3^27` with `ZMod 3`-linear diagonal trace and per-bank sum
+invariants, and exact cyclotomic-topological identities `φ(72) = 24`, `φ(360) = 96`, `73` prime,
+`73 ≡ 1 (mod 72)`, and `φ(360) - φ(72) + 1 = 73`.
+
+Does not prove: A Jordan-algebra multiplication or Albert algebra `J_3(𝕆(𝔽_3))` isomorphism on
+`Ternary27`, uniqueness of the 3-coloring up to `W(F_4)`, or any dynamical gauge-generation
+derivation from the three orthoplex banks. -/
 theorem thm_th24_three_orthoplex_banks_and_ternary_27_decomposition :
     (∀ b : Fin 3, (Finset.univ.filter (fun v : Fin 24 => orthoplexBank v = b)).card = 8) ∧
-    (∀ u v : Fin 24, orthoplexBank u = orthoplexBank v → dot24 u v ≠ 1 ∧ adj24 u v = 0) ∧
+    (∀ u v : Fin 24, orthoplexBank u = orthoplexBank v →
+      (dot24 u v = 2 ∨ dot24 u v = 0 ∨ dot24 u v = -2) ∧
+      dot24 u v ≠ 1 ∧ dot24 u v ≠ -1 ∧ adj24 u v = 0) ∧
     (∀ (u : Fin 24) (b' : Fin 3),
       b' ≠ orthoplexBank u →
       (Finset.univ.filter (fun v : Fin 24 => orthoplexBank v = b' ∧ adj24 u v = 1)).card = 4) ∧
@@ -1046,7 +1080,7 @@ theorem thm_th24_three_orthoplex_banks_and_ternary_27_decomposition :
     Nat.totient 360 = 96 ∧
     Nat.Prime 73 ∧
     73 % 72 = 1 ∧
-    (96 - 24 + 1 : ℕ) = 73 := by
+    Nat.totient 360 - Nat.totient 72 + 1 = 73 := by
   have hCard27 : Fintype.card Ternary27 = 3 ^ 27 := by
     calc
       Fintype.card Ternary27
@@ -1068,53 +1102,56 @@ theorem thm_th24_three_orthoplex_banks_and_ternary_27_decomposition :
       simp only [ternary27BankSum, Prod.snd_add, Pi.add_apply, Finset.sum_add_distrib]
     · intro b
       simp only [ternary27BankSum, Prod.smul_snd, Pi.smul_apply, smul_eq_mul, Finset.mul_sum]
+  have hDiff73 : Nat.totient 360 - Nat.totient 72 + 1 = 73 := by
+    rw [totient_360, totient_72]
   exact ⟨orthoplexBank_card, orthoplexBank_independent, orthoplexBank_cross_degree,
     hCard27, by norm_num, by norm_num, hLin,
-    totient_72, totient_360, by norm_num, by norm_num, by norm_num⟩
+    totient_72, totient_360, by norm_num, by norm_num, hDiff73⟩
 
 /-! ## Section 5: Anti-Numerology Arithmetic, Running Coupling Non-Constancy, and Tier-C Boundary -/
 
-/-- One-loop logarithmic running of `α⁻¹(μ) = α₀ - b * ln(μ / μ₁)` over `ℝ`. -/
+/-- Assumed perturbative one-loop logarithmic running ansatz `α⁻¹(μ) = α₀ - b * ln(μ / μ₁)` over `ℝ`
+(modeling massless/high-scale QED running for `μ₂ > μ₁ ≫ m_e`, distinct from threshold-frozen
+Thomson-limit `α⁻¹(0)`). -/
 noncomputable def invAlphaRunning (α₀ b μ₁ μ : ℝ) : ℝ :=
   α₀ - b * Real.log (μ / μ₁)
 
-/-- Additive gematria-style weight sum of a finite sequence of natural numbers. -/
+/-- Additive weight sum `List.sum` on finite lists of natural numbers. -/
 def additiveHash (w : List ℕ) : ℕ :=
   w.sum
 
-/-- Candid Tier-C boundary separating forced combinatorial/cyclotomic invariants
-`(24, 72, 73, 96, 360)` from UV+RG determination of `α⁻¹(0) = 137.035999177` (`OP-18`) and
-ruling out additive gematria hashing as a physical law. -/
+/-- Candid Tier-C boundary separating the exact arithmetic value `137.035999177 ≠ 137` and strict
+scale dependence under the assumed perturbative one-loop logarithmic running ansatz
+`invAlphaRunning` (`μ₂ > μ₁ ≫ m_e`) from integer identification, together with concrete
+non-injectivity witnesses of `additiveHash` (`List.sum`) at `137` and `93`. -/
 def TierCAntiNumerologyBoundary : Prop :=
-  (∃ (α₁ α₂ : ℝ),
-    Nat.totient 72 = 24 ∧
-    Nat.totient 360 = 96 ∧
-    (96 - 24 + 1 : ℕ) = 73 ∧
-    α₁ = (137035999177 : ℝ) / 1000000000 ∧
-    α₂ = (137 : ℝ) ∧
-    α₁ ≠ α₂ ∧
+  (∃ (α_ref α_int : ℝ),
+    α_ref = (137035999177 : ℝ) / 1000000000 ∧
+    α_int = (137 : ℝ) ∧
+    α_ref ≠ α_int ∧
     ∀ (b μ₁ μ₂ : ℝ), 0 < b → 0 < μ₁ → μ₁ < μ₂ →
-      invAlphaRunning α₁ b μ₁ μ₂ ≠ invAlphaRunning α₂ b μ₁ μ₂) ∧
+      invAlphaRunning α_ref b μ₁ μ₂ < α_ref ∧
+      invAlphaRunning α_ref b μ₁ μ₂ ≠ invAlphaRunning α_int b μ₁ μ₂) ∧
   (∃ (u₁ v₁ u₂ v₂ : List ℕ),
     u₁ ≠ v₁ ∧ additiveHash u₁ = 137 ∧ additiveHash v₁ = 137 ∧
     u₂ ≠ v₂ ∧ additiveHash u₂ = 93 ∧ additiveHash v₂ = 93)
 
-/-- **Headline Theorem 5**: Exact arithmetic separations (`137 * 73 = 10001 ≠ 11111 = 41 * 271`,
-`137 = 11^2 + 4^2`, `137 + 2 * 4^2 = 13^2`, `93 = 3 * 31`, `31 = 2^5 - 1`, `137` and `31` prime),
-strict real-analytic non-constancy of the running inverse coupling `α⁻¹(μ)` across positive energy
-scales `0 < μ₁ < μ₂` (refuting any scale-independent integer identification), and the explicit
-Tier-C anti-numerology scope boundary separating forced combinatorial invariants from UV+RG
-dynamics (`OP-18`) and additive gematria hashing. -/
+/-- **Headline Theorem 5**: Exact arithmetic falsification of the false identity `137 * 73 = 11111`
+(`137 * 73 = 10001 ≠ 11111 = 41 * 271`, `137` prime), strict real-analytic scale dependence of the
+assumed perturbative one-loop logarithmic running ansatz `invAlphaRunning α₀ b μ₁ μ` across
+positive energy scales `0 < μ₁ < μ₂` (showing no single integer `n : ℤ` matches `invAlphaRunning`
+at both `μ₁` and `μ₂`), and the candid Tier-C boundary separating `137.035999177 ≠ 137` and
+`List.sum` collisions at `137` and `93` from dynamical UV/RG derivation.
+
+Does not prove: A derivation of the one-loop QED beta function or `α⁻¹(0)` from the microscopic
+automaton, infrared threshold freezing below the electron mass `m_e`, or any general theorem about
+empirical physics beyond the assumed logarithmic running ansatz `invAlphaRunning` and `List.sum`
+non-injectivity. -/
 theorem thm_th24_anti_numerology_scope_and_running_alpha_boundary :
     137 * 73 = 10001 ∧
     137 * 73 ≠ 11111 ∧
     41 * 271 = 11111 ∧
-    137 = 11 ^ 2 + 4 ^ 2 ∧
-    137 + 2 * 4 ^ 2 = 13 ^ 2 ∧
-    93 = 3 * 31 ∧
-    31 = 2 ^ 5 - 1 ∧
     Nat.Prime 137 ∧
-    Nat.Prime 31 ∧
     (∀ (α₀ b μ₁ μ₂ : ℝ), 0 < b → 0 < μ₁ → μ₁ < μ₂ →
       invAlphaRunning α₀ b μ₁ μ₁ = α₀ ∧
       invAlphaRunning α₀ b μ₁ μ₂ < α₀ ∧
@@ -1147,15 +1184,15 @@ theorem thm_th24_anti_numerology_scope_and_running_alpha_boundary :
     exact ⟨hAt1, hLt, hNoInt⟩
   have hBoundary : TierCAntiNumerologyBoundary := by
     refine ⟨?_, ?_⟩
-    · refine ⟨(137035999177 : ℝ) / 1000000000, (137 : ℝ),
-        totient_72, totient_360, by norm_num, rfl, rfl, by norm_num, ?_⟩
-      intro b μ₁ μ₂ _ _ _ hEq
+    · refine ⟨(137035999177 : ℝ) / 1000000000, (137 : ℝ), rfl, rfl, by norm_num, ?_⟩
+      intro b μ₁ μ₂ hb hμ₁ hlt
+      refine ⟨(hRun ((137035999177 : ℝ) / 1000000000) b μ₁ μ₂ hb hμ₁ hlt).2.1, ?_⟩
+      intro hEq
       unfold invAlphaRunning at hEq
       linarith
     · refine ⟨[100, 30, 7], [73, 64], [60, 33], [31, 31, 31],
         by decide, by decide, by decide, by decide, by decide, by decide⟩
-  exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, by norm_num,
-    by norm_num, by norm_num, by norm_num, by norm_num, hRun, hBoundary⟩
+  exact ⟨by norm_num, by norm_num, by norm_num, by norm_num, hRun, hBoundary⟩
 
 end TernaryHypercube24CellIsotropyAndSpectrum
 end Vibe

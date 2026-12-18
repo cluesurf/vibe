@@ -3461,7 +3461,7 @@ private def manifest_CliffordConnesLorentzAndSpectralGapBridge : List Unit := [
 private def manifest_TernaryHypercube24CellIsotropyAndSpectrum : List Unit := [
   checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_ternary_4cube_shell_decomposition_and_f4_roots),
   checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_unique_single_shell_fourth_order_isotropy),
-  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics),
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_and_trace_spectrum),
   checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_three_orthoplex_banks_and_ternary_27_decomposition),
   checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_anti_numerology_scope_and_running_alpha_boundary)
 ]

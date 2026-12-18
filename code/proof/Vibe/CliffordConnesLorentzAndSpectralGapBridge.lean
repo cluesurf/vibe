@@ -11,11 +11,11 @@ public import Work.SpectralMourreDispersiveAndKnabeGapTransfer
 /-!
 # Vibe Theory: Quantum Operator Foundations and Clifford-Connes-Lorentz Spectral-Gap Bridge
 
-Scope: Six constructive headline theorems bridging all sixteen public theorems of
+Scope: Six constructive headline theorems pairing all sixteen public theorems of
 `Work.QuantumOperatorFoundationsAndSimplicialSchlafli`,
 `Work.CliffordSpin10TrialityAndModularHomology`,
 `Work.ConnesOrderOneUnrestrictedAndLorentzBoostGroup`, and
-`Work.SpectralMourreDispersiveAndKnabeGapTransfer` directly with `Vibe.Gauge`,
+`Work.SpectralMourreDispersiveAndKnabeGapTransfer` alongside `Vibe.Gauge`,
 `Vibe.CoxeterTransport`, and `Vibe.CuspGrowth`:
 
 1. `thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi`: Continuity-free Busch-Gleason
@@ -24,31 +24,34 @@ Scope: Six constructive headline theorems bridging all sixteen public theorems o
    and second variation with the linearized discrete Bianchi identity.
 2. `thm_ccls_clifford_spin10_cubic_anomaly_and_d4_triality`: Intrinsic `Cl(2m, ℂ)` chirality
    and `Spin(2m)` Lie embedding, universal `Spin(10)` cubic anomaly cancellation on `16_+`,
-   and order-3 outer `D_4` triality on `𝔰𝔬(8, ℂ)` bridged to `Vibe.Gauge`.
+   and order-3 outer `D_4` triality on `𝔰𝔬(8, ℂ)` paired alongside `Vibe.Gauge`.
 3. `thm_ccls_zmod3_modular_homology_and_coboundary_distance`: `ZMod 3` Euler-Poincaré
    identity, dual cochain homology transposition, unique-neighbor expansion, and homological
-   qLDPC code distance lower bounds bridged to unconditional `18^D` `{3,4,3,4}` cusp growth.
+   qLDPC code distance lower bounds paired alongside unconditional `18^D` `{3,4,3,4}` cusp growth.
 4. `thm_ccls_hurwitz_dense_so3_o41_boosts_and_cyclotomic_360`: Rational Hurwitz `S_5`
    infinite-order `SO(3)` density (1D `⟨R_z⟩` and full `⟨R_z, R_x⟩`), `{3,4,3,4}` `O^+(4,1)`
    Coxeter defining relations over `ℤ[1/2, √2]` and Lorentz boosts, and cyclotomic conductor
-   `72` unification versus `360` necessity bridged to `Vibe.CoxeterTransport`.
+   `72` unification versus `360` necessity paired alongside `Vibe.CoxeterTransport`.
 5. `thm_ccls_unrestricted_connes_order_one_and_chiral_anomalies`: Unrestricted `g`-generation
-   (`g ≥ 1`) Connes order-one commutant rigidity, maximal `A_PS(g) → A_SM(g)` reduction,
-   generation-uniform unimodular hypercharge lock across all eight multiplets, and exact chiral
-   anomaly sums bridged to `Vibe.Gauge`.
+   (`g ≥ 1`) Connes order-one commutant rigidity, maximal `A_PS(g) → A_SM(g)` diagonal
+   order-one reduction, generation-uniform unimodular hypercharge lock across all eight
+   multiplets, and exact chiral anomaly sums paired alongside `Vibe.Gauge`.
 6. `thm_ccls_knabe_cheeger_d4_fourier_and_mourre_virial`: Operator Knabe spectral-gap
-   bootstrap, discrete coarea-Cheeger-Kesten gap (`Δ = 24`), exact `D_4` spherical 5-design
-   `O(a^4)` Fourier isotropy versus `ℤ^4` anisotropy, and abstract Mourre virial exclusion
-   with its `2 × 2` local orthogonal-projection witness.
+   bootstrap, discrete coarea-Cheeger-Kesten gap (specialized to the abstract degree bound
+   `Δ = 24`), exact `D_4` spherical 5-design `O(a^4)` Fourier isotropy versus `ℤ^4` anisotropy,
+   and abstract Mourre virial exclusion with its `2 × 2` local non-spectral (`[P_I, H] ≠ 0`)
+   orthogonal-projection witness.
 
 Does not prove: Unbounded Mourre limiting absorption principles or infinite-dimensional von
 Neumann algebra extensions, continuum convergence of discrete 4D Regge calculus to smooth
-Einstein-Hilbert gravity, dynamical symmetry breaking or the non-perturbative Yang-Mills mass
-gap, explicit asymptotically good `ZMod 3` quantum Tanner complex families, quantitative
-Solovay-Kitaev rates, or bare zero-parameter derivation of Yukawa couplings or `α` from `U`.
+Einstein-Hilbert gravity, formal representation isomorphisms between `Work` and `Vibe` tuples,
+dynamical symmetry breaking or the non-perturbative Yang-Mills mass gap, explicit asymptotically
+good `ZMod 3` quantum Tanner complex families, quantitative Solovay-Kitaev rates, or bare
+zero-parameter derivation of Yukawa couplings or `α` from `U`.
 -/
 
 set_option autoImplicit false
+set_option relaxedAutoImplicit false
 
 @[expose] public section
 
@@ -78,7 +81,11 @@ open Work.SpectralMourreDispersiveAndKnabeGapTransfer
     4. Exact 4D simplicial Regge first variation (including the 24-cell 96-simplex 4-ball
        `(V = 25, H = 312, S = 96, χ = 1)`), `C^2` Hessian and curvature-area symmetry,
        linearized discrete Bianchi identity on flat diffeomorphism shifts, and unconditional
-       `C^2` neighborhood Schläfli closure on 4D vertex space. -/
+       `C^2` neighborhood Schläfli closure on 4D vertex space.
+
+    Does not prove: Infinite-dimensional Gleason-Busch or von Neumann relative entropy extensions,
+    curved non-Euclidean spherical/hyperbolic Schläfli calculus, or continuum convergence of 4D
+    simplicial Regge calculus to smooth Einstein-Hilbert gravity. -/
 theorem thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi :
     -- (1) Continuity-free Busch-Gleason Born uniqueness
     (∀ {n : Type} [Fintype n] [DecidableEq n]
@@ -192,7 +199,7 @@ theorem thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi :
 /-! ## Section 2: Intrinsic Clifford `Spin(10)` Cubic Anomaly Cancellation, `D_4` Triality & `Vibe.Gauge` -/
 
 /-- **Headline Theorem 2 (Clifford `Spin(10)` Cubic Anomaly Cancellation, `D_4` Triality & `Vibe.Gauge`):**
-    Bridges `Work.CliffordSpin10TrialityAndModularHomology` directly with `Vibe.Gauge`:
+    Pairs `Work.CliffordSpin10TrialityAndModularHomology` alongside `Vibe.Gauge`:
     1. `Cl(2m, ℂ)` chirality element `ω = i^m e_0⋯e_{2m-1}` (`ω^2 = 1`, odd anticommutation,
        even/`spinGroup` commutation) and intrinsic `𝔰𝔬(2m)` Lie embedding (`Spin(10)`, `Spin(8)`).
     2. Complex Weyl chirality (`reverse ω = -ω`, `16_+ ≠ 16_-`, charge-conjugation intertwiner)
@@ -200,9 +207,14 @@ theorem thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi :
        `X ∈ 𝔰𝔬(2m, ℂ)` (specializing to `Spin(10)`).
     3. Order-3 outer `D_4` triality automorphism `d4Triality` on `𝔰𝔬(8, ℂ)` cyclically
        permuting the three 8-element weight lattices `8_v → 8_c → 8_s → 8_v`.
-    4. Exact `Vibe.Gauge` electric charge quantization (`thm7_charge_quantization`) and
-       `sin²θ_W|_GUT = 3/8` normalization (`thm7_weinberg_gut_three_eighths`) across all
-       generations `nGen : Nat`. -/
+    4. Alongside `Vibe.Gauge`'s integer electric charge quantization (`thm7_charge_quantization`)
+       and `sin²θ_W|_GUT = 3/8` normalization (`thm7_weinberg_gut_three_eighths`) across all
+       generations `nGen : Nat` (paired as independent algebraic invariants rather than linked by
+       an explicit module isomorphism between `spinRep 5` and `spin10Gen16`).
+
+    Does not prove: An explicit representation isomorphism identifying `spinRep 5` on `16_+` with
+    the discrete table `Vibe.Gauge.spin10Gen16`, dynamical `Spin(10)` symmetry breaking, or a
+    derivation of `Spin(10)` from the bare QCA beat `U`. -/
 theorem thm_ccls_clifford_spin10_cubic_anomaly_and_d4_triality :
     -- (1) Intrinsic `Cl(2m, ℂ)` chirality and `𝔰𝔬(2m)` Lie embedding
     ((∀ m : ℕ,
@@ -281,7 +293,7 @@ theorem thm_ccls_clifford_spin10_cubic_anomaly_and_d4_triality :
 /-! ## Section 3: `ZMod 3` Modular Homology, Coboundary qLDPC Distance & `{3,4,3,4}` Cusp Growth -/
 
 /-- **Headline Theorem 3 (`ZMod 3` Modular Homology, qLDPC Distance & `{3,4,3,4}` Cusp Growth):**
-    Bridges `thm_zmod3_chain_complex_homology_and_coboundary_distance_bound` directly with
+    Pairs `thm_zmod3_chain_complex_homology_and_coboundary_distance_bound` alongside
     `Vibe.CuspGrowth` (`thm_cusp_growth_ge_18` and `thm_unconditional_cusp_shell_exp`):
     1. Exact `ZMod 3` Euler-Poincaré identity for bounded finite-dimensional chain complexes.
     2. Exact dual cochain homology transposition `dim H^k(C*) = dim H_k(C)`.
@@ -289,8 +301,12 @@ theorem thm_ccls_clifford_spin10_cubic_anomaly_and_d4_triality :
     4. Unconditional homological qLDPC code distance lower bounds (dual logical cocycle pairing,
        `2/3` local-minimality packing, `(α, ε)`-reduced coboundary expansion, `dmax`-sparse
        unique-neighbor expansion, and `Δ`-overlap dual cocycle families).
-    5. Unconditional `{3,4,3,4}` hyperbolic cusp shell growth `cuspShell 0 = 1`,
-       `cuspShell (D + 1) ≥ 18 * cuspShell D`, and `cuspShell D ≥ 18 ^ D`. -/
+    5. Paired alongside unconditional `{3,4,3,4}` hyperbolic cusp shell growth `cuspShell 0 = 1`,
+       `cuspShell (D + 1) ≥ 18 * cuspShell D`, and `cuspShell D ≥ 18 ^ D`.
+
+    Does not prove: Explicit construction of an asymptotically good `ZMod 3` quantum Tanner
+    complex family on `{3,4,3,4}` or discharge of the reduced coboundary expansion hypothesis
+    on a specific infinite `{3,4,3,4}` quotient tower. -/
 theorem thm_ccls_zmod3_modular_homology_and_coboundary_distance :
     -- (1) `ZMod 3` chain-complex homology, duality, unique-neighbor & qLDPC distance bounds
     ((∀ (C : ChainComplex (ModuleCat.{0} (ZMod 3)) ℕ) (N : ℕ),
@@ -353,7 +369,7 @@ theorem thm_ccls_zmod3_modular_homology_and_coboundary_distance :
 /-! ## Section 4: Hurwitz Dense `SO(3)`, `{3,4,3,4}` `O^+(4,1)` Boosts & Cyclotomic Conductor `72 → 360` -/
 
 /-- **Headline Theorem 4 (Hurwitz Dense `SO(3)`, `O^+(4,1)` Boosts & Cyclotomic Conductor `360`):**
-    Bridges `Work.ConnesOrderOneUnrestrictedAndLorentzBoostGroup` with `Vibe.CoxeterTransport`:
+    Pairs `Work.ConnesOrderOneUnrestrictedAndLorentzBoostGroup` alongside `Vibe.CoxeterTransport`:
     1. Exact rational Hurwitz norm-5 rotations `R_z, R_x ∈ SO(3, ℚ)` with `ZMod 5` infinite
        order, non-commutativity `[R_z, R_x] ≠ 0`, 1D Kronecker density of `⟨R_z⟩` in `SO(2)_z`,
        and full topological density of `Subgroup.closure {R_z, R_x}` in `SO(3, ℝ)` under the
@@ -367,8 +383,11 @@ theorem thm_ccls_zmod3_modular_homology_and_coboundary_distance :
        `ζ_9, i, √2 ∈ ℤ[ζ_{72}][1/6]`, `ZMod 19` obstruction `i, √2 ∉ ℤ[ζ_9][1/6]`) and
        conductor `360` necessity (`φ(360) = 96`, `lcm(72, 5) = 360`, `ZMod 73` obstruction
        `√5 ∉ ℤ[ζ_{72}][1/6]` while `√5 ∈ ℤ[ζ_{360}]`).
-    4. `Vibe.CoxeterTransport` all-word `O^+(4,1; ℤ[√2])` Lorentzian form preservation and
-       two-sided antipodal path inverses (`thm_coxeter_word_lorentz_and_inverse`). -/
+    4. Paired alongside `Vibe.CoxeterTransport` all-word `O^+(4,1; ℤ[√2])` Lorentzian form
+       preservation and two-sided antipodal path inverses (`thm_coxeter_word_lorentz_and_inverse`).
+
+    Does not prove: Quantitative Solovay-Kitaev approximation rates, density in `SO(4, ℝ)` or
+    `SO^+(3,1)`, or an explicit conjugacy between `coxeterGen` and `Vibe.CoxeterTransport.evalTransportWord`. -/
 theorem thm_ccls_hurwitz_dense_so3_o41_boosts_and_cyclotomic_360 :
     -- (1) Hurwitz `S_5` infinite-order rotations, 1D `⟨R_z⟩` density & full `SO(3)` density
     (hurwitzRzRat ∈ Matrix.specialOrthogonalGroup (Fin 3) ℚ ∧
@@ -449,21 +468,26 @@ theorem thm_ccls_hurwitz_dense_so3_o41_boosts_and_cyclotomic_360 :
 /-! ## Section 5: Unrestricted Connes Order-One Rigidity & Chiral Hypercharge Anomalies -/
 
 /-- **Headline Theorem 5 (Unrestricted Connes Order-One Rigidity & Chiral Anomalies):**
-    Bridges `thm_connes_order_one_unrestricted_commutant_rigidity` for all `g ≥ 1` generations
-    together with `Vibe.Gauge` exact integer gravitational-`U(1)_Y` and cubic `U(1)_Y^3`
+    Pairs `thm_connes_order_one_unrestricted_commutant_rigidity` for all `g ≥ 1` generations
+    alongside `Vibe.Gauge` exact integer gravitational-`U(1)_Y` and cubic `U(1)_Y^3`
     anomaly cancellation:
     1. For every `ℝ`-`⋆`-subalgebra `𝒜 ⊆ M_g(ℂ)` and Majorana matrix `M`, the unrestricted
        order-one condition `[[D_R(M), π(A)], π(B)°] = 0` forces `A M = M Aᵀ` and
        `[A, M Mᴴ] = 0`, locking `A` diagonal under distinct singular values and scalar under
        any connected generation-mixing matrix `Y`.
     2. Non-vacuity witness (`witnessMajorana g` symmetric, invertible, with connected mixing).
-    3. Full `32g`-dimensional Chamseddine-Connes maximal order-one classification reducing
-       `A_PS(g) → A_SM(g)` on `H_F(g)`.
+    3. Full `32g`-dimensional Chamseddine-Connes order-one reduction `A_PS(g) → A_SM(g)` on
+       `H_F(g)` (with the `←` direction certifying diagonal `b = a` order-one vanishing
+       `[[D_R(m), π(a)], π(a)°] = 0`).
     4. Generation-uniform unimodularity `Tr_{H_F(g)}(π(a)) = 0 ↔ φ = -θ / 3` locking all eight
        multiplet hypercharges (`ν_R: 0`, `e_R: -2`, `ν_L, e_L: -1`, `u_R: +4/3`, `d_R: -2/3`,
        `u_L, d_L: +1/3`) and exact chiral anomaly cancellation `∑ γ_5 Y = 0` and `∑ γ_5 Y³ = 0`,
-       paired with `Vibe.Gauge`'s exact integer `Spin(10)` gravitational and cubic `U(1)_Y`
-       anomaly sums. -/
+       paired alongside `Vibe.Gauge`'s exact integer `Spin(10)` gravitational and cubic `U(1)_Y`
+       anomaly sums.
+
+    Does not prove: Arbitrary off-diagonal `(a, b)` order-one closure beyond the diagonal `b = a`
+    biconditional in conjunct (3), derivation of `g = 3` or Yukawa couplings from `U`, or an
+    explicit representation isomorphism between `piPSGen` and `Vibe.Gauge.spin10Gen16`. -/
 theorem thm_ccls_unrestricted_connes_order_one_and_chiral_anomalies (g : ℕ) (hg : 1 ≤ g) :
     -- (1) Unrestricted `g`-generation Connes order-one commutant rigidity
     (∀ (𝒜 : StarSubalgebra ℝ (Matrix (Fin g) (Fin g) ℂ)) (M : Matrix (Fin g) (Fin g) ℂ),
@@ -516,26 +540,29 @@ theorem thm_ccls_unrestricted_connes_order_one_and_chiral_anomalies (g : ℕ) (h
 /-! ## Section 6: Knabe Gap Bootstrap, Cheeger-Kesten Gap, `D_4` Fourier Isotropy & Mourre Exclusion -/
 
 /-- **Headline Theorem 6 (Knabe Gap Transfer, Coarea-Cheeger, `D_4` Fourier Isotropy & Mourre Virial):**
-    Bridges all four spectral and harmonic-analysis theorems of
+    Integrates all four spectral and harmonic-analysis theorems of
     `Work.SpectralMourreDispersiveAndKnabeGapTransfer`:
     1. Operator-level Knabe frustration-free spectral-gap bootstrap on periodic chains `ZMod L`
        (`L > n ≥ 2`), proving `H_L^2 ⪰ ((n / (n - 1)) * (γ - 1 / n)) • H_L` and uniform
        positive eigenvalue lower bounds whenever `γ > 1 / n`.
     2. Exact discrete coarea and layer-cake formulas, full zero-mean Cheeger inequality
        `λ_1 ≥ h_G^2 / (2 Δ)`, normalized adjacency bound `ρ ≤ 1 - h_G^2 / (2 Δ^2)`, and the
-       `Δ = 24` honeycomb specialization (`λ ≥ c^2 / 48`, `ρ ≤ 1 - c^2 / 1152`).
+       abstract `Δ = 24` specialization (`λ ≥ c^2 / 48`, `ρ ≤ 1 - c^2 / 1152`; `Δ = 24` is an
+       abstract finite-graph degree hypothesis matching the 24-regular honeycomb rather than
+       constructed from `Vibe.CoxeterTransport`).
     3. Exact `D_4` spherical 5-design Fourier dispersion isotropy (`O(a^4)` error
        `≤ (a^4 / 180) ‖k‖^6`, equal-norm spread `≤ (a^4 / 90) ‖k₁‖^6`) contrasted with the
        `ℤ^4` hypercubic `O(a^2)` anisotropy gap `(16 / a^2) sin^4(a / 4) > 0`.
     4. Abstract Mourre virial theorem and positive-commutator eigenvalue exclusion on general
        complex inner product spaces and `Matrix d d ℂ`, the finite-dimensional global strict
-       Mourre no-go (`P_I = 1`), and the explicit `2 × 2` local orthogonal-projection Mourre
-       witness (`P_I^2 = P_I`, `P_I ≠ 0`, `P_I (i [H, A]) P_I ⪰ 2 P_I`).
+       Mourre no-go (`P_I = 1`), and the explicit `2 × 2` local non-spectral (`[P_I, H] ≠ 0`)
+       orthogonal-projection Mourre witness (`P_I^2 = P_I`, `P_I ≠ 0`,
+       `P_I (i [H, A]) P_I ⪰ 2 P_I`).
 
-    Does not prove: Unbounded Mourre limiting absorption principles, continuum convergence of
-    discrete 4D Regge calculus to smooth Einstein-Hilbert gravity, dynamical symmetry breaking
-    or the non-perturbative Yang-Mills mass gap, or bare zero-parameter derivation of Yukawa
-    couplings or `α`. -/
+    Does not prove: Unbounded Mourre limiting absorption principles or spectral-projector
+    (`P_I = E_I(H)`) Mourre estimates on infinite-dimensional Hilbert spaces, non-frustration-free
+    interacting Yang-Mills spectral gaps, or explicit construction of a `Δ = 24` finite graph
+    from `Vibe.CoxeterTransport`. -/
 theorem thm_ccls_knabe_cheeger_d4_fourier_and_mourre_virial :
     -- (1) Operator-level Knabe frustration-free spectral-gap bootstrap
     (∀ {d : Type} [Fintype d] [DecidableEq d]
