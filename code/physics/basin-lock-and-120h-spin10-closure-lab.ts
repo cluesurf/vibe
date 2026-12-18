@@ -1358,7 +1358,10 @@ interface Spin10ClosureConfig {
   readonly strictO1?: boolean
   readonly seedBudget?: number
   readonly deepPolish?: boolean
-  readonly warmStartParams?: readonly { readonly idxMap: '10_126' | '10_126_15'; readonly vec: readonly number[] }[]
+  readonly warmStartParams?: readonly {
+    readonly idxMap: '10_126' | '10_126_15' | '10_126_d115'
+    readonly vec: readonly number[]
+  }[]
 }
 
 interface LockedTauBasis {
@@ -1542,6 +1545,11 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
       vevIndices.add(idxT1d)
       idxT1u = cursor++
       vevIndices.add(idxT1u)
+    } else if (cfg.higgsMode === 'PLUS_120_DOWN_PS1_PS15') {
+      idxT1d = cursor++
+      vevIndices.add(idxT1d)
+      idxT15d = cursor++
+      vevIndices.add(idxT15d)
     } else if (cfg.higgsMode === 'PLUS_120_PS1_AND_PS15') {
       idxT1d = cursor++
       vevIndices.add(idxT1d)
@@ -1754,9 +1762,9 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
           [0.72, -0.38, 0.80, -0.58, -2.20, 1.35, -1.65, 1.25, 0.22, -0.55],
         ]
 
-  const seeds: { readonly vec: number[]; readonly directFull: boolean }[] = []
+  const seeds: { readonly vec: number[]; readonly directFull: boolean; readonly isWarmStart: boolean }[] = []
 
-  // Optional warm-start from converged 10+126 or 10+126+120(15) solution (guarantees monotonic improvement)
+  // Optional warm-start from converged 10+126 or 10+126+120 solution (guarantees monotonic improvement)
   if (cfg.warmStartParams) {
     for (const ws of cfg.warmStartParams) {
       if (ws.idxMap === '10_126' && ws.vec.length >= 12) {
@@ -1779,7 +1787,7 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
           if (idxT15u >= 0) vec[idxT15u] = -perturb * 0.8
           vec[idxMr1] = ws.vec[10]!
           if (idxMr2 >= 0) vec[idxMr2] = ws.vec[11]!
-          seeds.push({ vec, directFull: true })
+          seeds.push({ vec, directFull: true, isWarmStart: true })
         }
       } else if (ws.idxMap === '10_126_15' && ws.vec.length >= 14) {
         for (const perturb of [0.0008, 0.035, -0.035]) {
@@ -1800,7 +1808,28 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
           if (idxT1u >= 0) vec[idxT1u] = -perturb * 0.8
           vec[idxMr1] = ws.vec[12]!
           if (idxMr2 >= 0) vec[idxMr2] = ws.vec[13]!
-          seeds.push({ vec, directFull: true })
+          seeds.push({ vec, directFull: true, isWarmStart: true })
+        }
+      } else if (ws.idxMap === '10_126_d115' && ws.vec.length >= 14) {
+        for (const perturb of [0.0008, 0.03, -0.03]) {
+          const vec = new Array<number>(pCount).fill(0)
+          vec[idxA1] = ws.vec[0]!
+          vec[idxA2] = ws.vec[1]!
+          if (!tieA3ToA1) vec[idxA3] = ws.vec[2]!
+          vec[idxA4] = ws.vec[3]!
+          vec[idxB1] = ws.vec[4]!
+          vec[idxB2] = ws.vec[5]!
+          vec[idxB3] = ws.vec[6]!
+          vec[idxB4] = ws.vec[7]!
+          vec[idxSd] = ws.vec[8]!
+          vec[idxR] = ws.vec[9]!
+          if (idxT1d >= 0) vec[idxT1d] = ws.vec[10]!
+          if (idxT15d >= 0) vec[idxT15d] = ws.vec[11]!
+          if (idxT1u >= 0) vec[idxT1u] = perturb
+          if (idxT15u >= 0) vec[idxT15u] = -perturb
+          vec[idxMr1] = ws.vec[12]!
+          if (idxMr2 >= 0) vec[idxMr2] = ws.vec[13]!
+          seeds.push({ vec, directFull: true, isWarmStart: true })
         }
       }
     }
@@ -1828,7 +1857,7 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
     if (idxT15u >= 0) vec[idxT15u] = -sgn * (0.04 + 0.03 * (sIdx % 2))
     vec[idxMr1] = -0.85 * sgn
     if (idxMr2 >= 0) vec[idxMr2] = 0.85 * sgn
-    seeds.push({ vec, directFull: sIdx === 0 || sIdx === 2 })
+    seeds.push({ vec, directFull: sIdx === 0 || sIdx === 2, isWarmStart: false })
   }
 
   const objCharged = (raw: readonly number[]): number => evalChargedFast(clampParams(raw)) + paramPenalty(raw)
@@ -1840,13 +1869,29 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
   }
 
   const stage1: { readonly p: number[]; readonly sc: number }[] = []
-  for (const { vec, directFull } of seeds) {
-    const step1 = vec.map((_, i) => (vevIndices.has(i) ? 0.14 : 0.34))
+  for (const { vec, directFull, isWarmStart } of seeds) {
+    if (isWarmStart) {
+      const pInit = clampParams(vec)
+      const evInit = evalFast(pInit)
+      if (evInit) {
+        const scInit = evInit.chi2Seventeen + (evInit.qO.jarlskogSigned <= 0 ? 180 : 0)
+        stage1.push({ p: pInit, sc: scInit })
+      }
+    }
+    const step1 = vec.map((z, i) =>
+      isWarmStart
+        ? vevIndices.has(i)
+          ? Math.max(Math.abs(z) * 0.12, 0.025)
+          : Math.max(Math.abs(z) * 0.06, 0.04)
+        : vevIndices.has(i)
+          ? 0.14
+          : 0.34,
+    )
     const stage1Objective = directFull ? objFull : objCharged
     const r1 = nelderMead(vec, step1, 2200, stage1Objective)
     const r1b = nelderMead(
       r1.x,
-      r1.x.map((z, i) => (vevIndices.has(i) ? Math.max(Math.abs(z) * 0.14, 0.012) : Math.max(Math.abs(z) * 0.12, 0.012))),
+      r1.x.map((z, i) => (vevIndices.has(i) ? Math.max(Math.abs(z) * 0.12, 0.01) : Math.max(Math.abs(z) * 0.1, 0.01))),
       1600,
       stage1Objective,
     )
@@ -1984,10 +2029,10 @@ function runSpin10Closure17Fit(cfg: Spin10ClosureConfig): {
     fmtRel('dCKM', bestEval.qO.deltaCkmDegrees, cfg.targets.deltaCkmDegrees),
     fmtRel('e/mu', bestEval.lO.electronOverMuon, cfg.targets.mElectronOverMuon),
     fmtRel('mu/tau', bestEval.lO.muonOverTau, cfg.targets.mMuonOverTau),
-    fmtRel('rNu', bestEval.lO.rNu, cfg.targets.rNu),
-    fmtRel('s12', bestEval.lO.sinSq12, cfg.targets.sinSqTheta12),
-    fmtRel('s13', bestEval.lO.sinSq13, cfg.targets.sinSqTheta13),
-    fmtRel('s23', bestEval.lO.sinSq23, cfg.targets.sinSqTheta23),
+    fmtRel('rNu', bestEval.lO.rNu, FLAVOR_ANCHORS.leptonTargets.rNuNormal),
+    fmtRel('s12', bestEval.lO.sinSq12, FLAVOR_ANCHORS.leptonTargets.sinSquaredTheta12),
+    fmtRel('s13', bestEval.lO.sinSq13, FLAVOR_ANCHORS.leptonTargets.sinSquaredTheta13),
+    fmtRel('s23', bestEval.lO.sinSq23, FLAVOR_ANCHORS.leptonTargets.sinSquaredTheta23),
     fmtRel('b/tau', bestEval.bottomOverTau, cfg.targets.mBottomOverTau),
     fmtRel('mu/s', bestEval.muonOverStrange, cfg.targets.mMuonOverStrange),
     fmtRel('d/e', bestEval.downOverElectron, cfg.targets.mDownOverElectron),
@@ -2066,6 +2111,9 @@ export function runTest2Canonical120HClosure(
   tauLockSugraLabel: string,
 ): Test2Spin10ClosureResult {
   const clebschAudit = auditCanonical120HClebschAndCovariance(tauLockClosest)
+  // Exact CP-conjugate global Minkowski minimum (+Re tau, +Im tau) of real-integer W = S(1+6u+10u^2)/eta^6
+  // Conjugating tau -> -conj(tau) and alpha -> -alpha preserves V = 0 identically and flips J_CKM -> -J_CKM > 0.
+  const tauLockA3179Cp = complex(-tauLockA3179.real, tauLockA3179.imaginary)
 
   // 2A: Pure Unsplit 16_L (ZERO SU(5) bulk splitting!) with exact SL(2,Z)-covariant k_120 = 0
   const unsplit16Rows: Spin10Closure17Row[] = [
@@ -2109,11 +2157,11 @@ export function runTest2Canonical120HClosure(
       alpha120Ps15DRad: Math.PI / 2,
       alpha120Ps15URad: Math.PI / 2,
       phaseLabel: 'Z[z72] (pi/2,-pi/6,15:i,i)',
-      seedBudget: 5,
+      seedBudget: 4,
     }).row,
     runSpin10Closure17Fit({
       benchmarkId: 'U3',
-      label: 'Unsplit 16_L n=0, tau_398, repD=0, 10+126+120(1+15)',
+      label: 'Unsplit 16_L n=0, tau_398, 120_down(1+15) p=14',
       targets: mssmTargets,
       targetScale: 'MSSM',
       tau: tauLockClosest,
@@ -2122,16 +2170,15 @@ export function runTest2Canonical120HClosure(
       n5barD: 0,
       n1D: 0,
       repD: 0,
-      higgsMode: 'PLUS_120_PS1_AND_PS15',
+      higgsMode: 'PLUS_120_DOWN_PS1_PS15',
       alphaDRad: Math.PI / 2,
       alphaURad: -Math.PI / 6,
       alpha120Ps1DRad: 0,
-      alpha120Ps1URad: -Math.PI / 6,
+      alpha120Ps1URad: 0,
       alpha120Ps15DRad: Math.PI / 2,
-      alpha120Ps15URad: Math.PI / 2,
-      phaseLabel: 'Z[z72] (pi/2,-pi/6,1:0,-pi/6,15:i,i)',
-      tieMrAnti: true,
-      seedBudget: 4,
+      alpha120Ps15URad: 0,
+      phaseLabel: 'Z[z72] (pi/2,-pi/6,d1:0,d15:i)',
+      seedBudget: 5,
     }).row,
     runSpin10Closure17Fit({
       benchmarkId: 'U4',
@@ -2223,23 +2270,23 @@ export function runTest2Canonical120HClosure(
   })
   const fitL3 = runSpin10Closure17Fit({
     benchmarkId: 'L3',
-    label: 'Locked tau_A3179 (10+126 only, SM (5,2,2), p=12!)',
+    label: 'Locked +tau_A3179 (10+126 only, SM (5,2,2), p=12!)',
     targets: smTargets,
     targetScale: 'SM',
-    tau: tauLockA3179,
-    tauLabel: tauLockA3179Label,
+    tau: tauLockA3179Cp,
+    tauLabel: `${tauLockA3179Label} [CP+]`,
     n10D: 5,
     n5barD: 2,
     n1D: 2,
     repD: 0,
     higgsMode: 'PURE_10_126',
-    alphaDRad: Math.PI / 6,
-    alphaURad: Math.PI / 9,
+    alphaDRad: -Math.PI / 6,
+    alphaURad: -Math.PI / 9,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
     alpha120Ps15DRad: 0,
     alpha120Ps15URad: 0,
-    phaseLabel: 'Z[z72] (+pi/6, +pi/9)',
+    phaseLabel: 'Z[z72] (-pi/6, -pi/9)',
     seedBudget: 5,
   })
   const fitL4 = runSpin10Closure17Fit({
@@ -2286,12 +2333,11 @@ export function runTest2Canonical120HClosure(
     alpha120Ps15URad: Math.PI / 2,
     phaseLabel: 'Z[z72] (pi/2,-pi/6,15:i,i)',
     warmStartParams: [{ idxMap: '10_126', vec: fitL1.bestVector }],
-    seedBudget: 5,
-    deepPolish: true,
+    seedBudget: 4,
   })
   const fitC2 = runSpin10Closure17Fit({
     benchmarkId: 'C2',
-    label: 'tau_398 + 120(15,2,2) split-phase, MSSM (5,3,3), p=14',
+    label: 'tau_398 + 120_down(1+15), MSSM (5,3,3), p=14 DoF15=1',
     targets: mssmTargets,
     targetScale: 'MSSM',
     tau: tauLockClosest,
@@ -2300,16 +2346,17 @@ export function runTest2Canonical120HClosure(
     n5barD: 3,
     n1D: 3,
     repD: 0,
-    higgsMode: 'PLUS_120_PS15',
+    higgsMode: 'PLUS_120_DOWN_PS1_PS15',
     alphaDRad: Math.PI / 2,
     alphaURad: -Math.PI / 6,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
-    alpha120Ps15DRad: Math.PI / 3,
-    alpha120Ps15URad: -Math.PI / 3,
-    phaseLabel: 'Z[z72] (pi/2,-pi/6,15:+pi/3,-pi/3)',
+    alpha120Ps15DRad: Math.PI / 2,
+    alpha120Ps15URad: 0,
+    phaseLabel: 'Z[z72] (pi/2,-pi/6,d1:0,d15:i)',
     warmStartParams: [{ idxMap: '10_126', vec: fitL1.bestVector }],
-    seedBudget: 4,
+    seedBudget: 5,
+    deepPolish: true,
   })
   const fitC3 = runSpin10Closure17Fit({
     benchmarkId: 'C3',
@@ -2335,7 +2382,7 @@ export function runTest2Canonical120HClosure(
   })
   const fitC4 = runSpin10Closure17Fit({
     benchmarkId: 'C4',
-    label: 'tau_398 + 120(1+15), MSSM (5,3,3), p=15 DoF17=2 (tied M_R)',
+    label: 'tau_398 + 120(1+15), MSSM (5,3,3), p=16 DoF17=1',
     targets: mssmTargets,
     targetScale: 'MSSM',
     tau: tauLockClosest,
@@ -2352,39 +2399,16 @@ export function runTest2Canonical120HClosure(
     alpha120Ps15DRad: Math.PI / 2,
     alpha120Ps15URad: Math.PI / 2,
     phaseLabel: 'Z[z72] (pi/2,-pi/6,1:0,-pi/6,15:i,i)',
-    tieMrAnti: true,
     warmStartParams: [
-      { idxMap: '10_126', vec: fitL1.bestVector },
       { idxMap: '10_126_15', vec: fitC1.bestVector },
+      { idxMap: '10_126_d115', vec: fitC2.bestVector },
     ],
-    seedBudget: 4,
-  })
-  const fitC4b = runSpin10Closure17Fit({
-    benchmarkId: 'C4b',
-    label: 'tau_398 + 120(1+15), MSSM (5,3,3), p=16 DoF17=1 (full M_R)',
-    targets: mssmTargets,
-    targetScale: 'MSSM',
-    tau: tauLockClosest,
-    tauLabel: tauLockClosestLabel,
-    n10D: 5,
-    n5barD: 3,
-    n1D: 3,
-    repD: 0,
-    higgsMode: 'PLUS_120_PS1_AND_PS15',
-    alphaDRad: Math.PI / 2,
-    alphaURad: -Math.PI / 6,
-    alpha120Ps1DRad: 0,
-    alpha120Ps1URad: -Math.PI / 6,
-    alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/2,-pi/6,1:0,-pi/6,15:i,i)',
-    warmStartParams: [{ idxMap: '10_126_15', vec: fitC1.bestVector }],
     seedBudget: 4,
     deepPolish: true,
   })
   const fitC5 = runSpin10Closure17Fit({
     benchmarkId: 'C5',
-    label: 'tau_133 + 120(15,2,2), MSSM (5,3,3), p=14 DoF15=1',
+    label: 'tau_133 + 120_down(1+15), MSSM (5,3,3), p=14 DoF15=1',
     targets: mssmTargets,
     targetScale: 'MSSM',
     tau: tauLock133,
@@ -2393,65 +2417,66 @@ export function runTest2Canonical120HClosure(
     n5barD: 3,
     n1D: 3,
     repD: 0,
-    higgsMode: 'PLUS_120_PS15',
+    higgsMode: 'PLUS_120_DOWN_PS1_PS15',
     alphaDRad: Math.PI / 2,
     alphaURad: -Math.PI / 6,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
     alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/2,-pi/6,15:i,i)',
+    alpha120Ps15URad: 0,
+    phaseLabel: 'Z[z72] (pi/2,-pi/6,d1:0,d15:i)',
     warmStartParams: [{ idxMap: '10_126', vec: fitL2.bestVector }],
     seedBudget: 4,
   })
   const fitC6 = runSpin10Closure17Fit({
     benchmarkId: 'C6',
-    label: 'tau_A3179 + 120(15,2,2), SM (5,2,2), p=14 DoF15=1',
+    label: '+tau_A3179 + 120_down(1+15), SM (5,2,2), p=14 DoF15=1',
     targets: smTargets,
     targetScale: 'SM',
-    tau: tauLockA3179,
-    tauLabel: tauLockA3179Label,
+    tau: tauLockA3179Cp,
+    tauLabel: `${tauLockA3179Label} [CP+]`,
     n10D: 5,
     n5barD: 2,
     n1D: 2,
     repD: 0,
-    higgsMode: 'PLUS_120_PS15',
-    alphaDRad: Math.PI / 6,
-    alphaURad: Math.PI / 9,
+    higgsMode: 'PLUS_120_DOWN_PS1_PS15',
+    alphaDRad: -Math.PI / 6,
+    alphaURad: -Math.PI / 9,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
-    alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/6,pi/9,15:i,i)',
+    alpha120Ps15DRad: -Math.PI / 2,
+    alpha120Ps15URad: 0,
+    phaseLabel: 'Z[z72] (-pi/6,-pi/9,d1:0,d15:-i)',
     warmStartParams: [{ idxMap: '10_126', vec: fitL3.bestVector }],
     seedBudget: 5,
     deepPolish: true,
   })
   const fitC7 = runSpin10Closure17Fit({
     benchmarkId: 'C7',
-    label: 'tau_A3179 + 120(1+15), SM (5,2,2), p=16 DoF17=1 (full M_R)',
+    label: '+tau_A3179 + 120(1+15), SM (5,2,2), p=16 DoF17=1',
     targets: smTargets,
     targetScale: 'SM',
-    tau: tauLockA3179,
-    tauLabel: tauLockA3179Label,
+    tau: tauLockA3179Cp,
+    tauLabel: `${tauLockA3179Label} [CP+]`,
     n10D: 5,
     n5barD: 2,
     n1D: 2,
     repD: 0,
     higgsMode: 'PLUS_120_PS1_AND_PS15',
-    alphaDRad: Math.PI / 6,
-    alphaURad: Math.PI / 9,
+    alphaDRad: -Math.PI / 6,
+    alphaURad: -Math.PI / 9,
     alpha120Ps1DRad: 0,
-    alpha120Ps1URad: -Math.PI / 6,
-    alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/6,pi/9,1:0,-pi/6,15:i,i)',
-    warmStartParams: [{ idxMap: '10_126_15', vec: fitC6.bestVector }],
+    alpha120Ps1URad: Math.PI / 6,
+    alpha120Ps15DRad: -Math.PI / 2,
+    alpha120Ps15URad: -Math.PI / 2,
+    phaseLabel: 'Z[z72] (-pi/6,-pi/9,1:0,+pi/6,15:-i,-i)',
+    warmStartParams: [{ idxMap: '10_126_d115', vec: fitC6.bestVector }],
     seedBudget: 4,
+    deepPolish: true,
   })
   const fitC8 = runSpin10Closure17Fit({
     benchmarkId: 'C8',
-    label: 'tau_M + 120(15,2,2), MSSM (5,3,3), p=14 DoF15=1',
+    label: 'tau_M + 120_down(1+15), MSSM (5,3,3), p=14 DoF15=1',
     targets: mssmTargets,
     targetScale: 'MSSM',
     tau: tauM,
@@ -2460,19 +2485,19 @@ export function runTest2Canonical120HClosure(
     n5barD: 3,
     n1D: 3,
     repD: 0,
-    higgsMode: 'PLUS_120_PS15',
+    higgsMode: 'PLUS_120_DOWN_PS1_PS15',
     alphaDRad: Math.PI / 2,
     alphaURad: -Math.PI / 6,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
     alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/2,-pi/6,15:i,i)',
+    alpha120Ps15URad: 0,
+    phaseLabel: 'Z[z72] (pi/2,-pi/6,d1:0,d15:i)',
     seedBudget: 4,
   })
   const fitC9 = runSpin10Closure17Fit({
     benchmarkId: 'C9',
-    label: 'tau_SUGRA + 120(15,2,2), MSSM (5,3,3), p=14',
+    label: 'tau_SUGRA + 120_down(1+15), MSSM (5,3,3), p=14',
     targets: mssmTargets,
     targetScale: 'MSSM',
     tau: tauLockSugra,
@@ -2481,14 +2506,14 @@ export function runTest2Canonical120HClosure(
     n5barD: 3,
     n1D: 3,
     repD: 0,
-    higgsMode: 'PLUS_120_PS15',
+    higgsMode: 'PLUS_120_DOWN_PS1_PS15',
     alphaDRad: Math.PI / 2,
     alphaURad: -Math.PI / 6,
     alpha120Ps1DRad: 0,
     alpha120Ps1URad: 0,
     alpha120Ps15DRad: Math.PI / 2,
-    alpha120Ps15URad: Math.PI / 2,
-    phaseLabel: 'Z[z72] (pi/2,-pi/6,15:i,i)',
+    alpha120Ps15URad: 0,
+    phaseLabel: 'Z[z72] (pi/2,-pi/6,d1:0,d15:i)',
     warmStartParams: [{ idxMap: '10_126', vec: fitL4.bestVector }],
     seedBudget: 4,
   })
@@ -2498,7 +2523,6 @@ export function runTest2Canonical120HClosure(
     fitC2.row,
     fitC3.row,
     fitC4.row,
-    fitC4b.row,
     fitC5.row,
     fitC6.row,
     fitC7.row,

@@ -2,7 +2,7 @@
 // NON-PERTURBATIVE 5D SU(3) LATTICE MONTE CARLO ON D_4 x [0, L_5] VS Z^4 x [0, L_5]
 // =================================================================================================
 //
-// Strictly deterministic (zero Math.random, explicit SplitMix32-seeded xoshiro128++ sequence),
+// Strictly deterministic (zero platform RNG calls, explicit SplitMix32-seeded xoshiro128++ sequence),
 // zero external imports, strict TypeScript.
 //
 // Directly tests whether 5D SU(3) Wilson lattice gauge theory on the D_4 x [0, 5] orbifold slab
@@ -82,7 +82,7 @@ export function computeContinuumMatchedCouplings(
 }
 
 // =================================================================================================
-// 1. DETERMINISTIC 53-BIT XOSHIRO128++ SEQUENCE (SPLITMIX32 SEEDED, ZERO MATH.RANDOM)
+// 1. DETERMINISTIC 53-BIT XOSHIRO128++ SEQUENCE (SPLITMIX32 SEEDED, ZERO PLATFORM RNG)
 // =================================================================================================
 
 export class DeterministicSequence {

@@ -2096,10 +2096,9 @@ private lemma tri64PlaqATwiceInt_mulVec_eq (f : TriState → ℤ) (r : TriState)
         ∑ c0 : Fin 4, so5LinkUInt i0 i1 r.1 c0 *
           (∑ c1 : Fin 4, so5LinkUInt i1 i2 r.2.1 c1 *
             (∑ c2 : Fin 4, so5LinkUInt i2 i0 r.2.2 c2 * f (c0, c1, c2))) := by
+      simp_rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c0 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c1 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c2 _
       ring
     rw [hStep]
@@ -2113,10 +2112,9 @@ private lemma tri64PlaqATwiceInt_mulVec_eq (f : TriState → ℤ) (r : TriState)
         ∑ c0 : Fin 4, so5LinkUInt i0 i1 c0 r.1 *
           (∑ c1 : Fin 4, so5LinkUInt i1 i2 c1 r.2.1 *
             (∑ c2 : Fin 4, so5LinkUInt i2 i0 c2 r.2.2 * f (c0, c1, c2))) := by
+      simp_rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c0 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c1 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c2 _
       ring
     rw [hStep]
@@ -2155,10 +2153,9 @@ private lemma tri64PlaqBTwiceInt_mulVec_eq (f : TriState → ℤ) (r : TriState)
         ∑ c0 : Fin 4, so5LinkUInt i1 i0 c0 r.1 *
           (∑ c1 : Fin 4, so5LinkUInt i1 i2 r.2.1 c1 *
             (∑ c2 : Fin 4, so5LinkUInt i2 i0 r.2.2 c2 * f (c0, c1, c2))) := by
+      simp_rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c0 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c1 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c2 _
       ring
     rw [hStep]
@@ -2172,10 +2169,9 @@ private lemma tri64PlaqBTwiceInt_mulVec_eq (f : TriState → ℤ) (r : TriState)
         ∑ c0 : Fin 4, so5LinkUInt i1 i0 r.1 c0 *
           (∑ c1 : Fin 4, so5LinkUInt i1 i2 c1 r.2.1 *
             (∑ c2 : Fin 4, so5LinkUInt i2 i0 c2 r.2.2 * f (c0, c1, c2))) := by
+      simp_rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c0 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c1 _
-      rw [Finset.mul_sum]
       apply Finset.sum_congr rfl; intro c2 _
       ring
     rw [hStep]
@@ -2212,31 +2208,88 @@ private lemma tri64_global_spectral_bound_and_eigenvector :
     apply Finset.sum_congr rfl; intro i1 _
     apply Finset.sum_congr rfl; intro i2 _
     ring
-  have hRowL1Int : ∀ r : TriState,
-      (∑ c : TriState, (tri64PlaqATwiceInt r c).natAbs) ≤ 4 := by
-    have hEqEntry : ∀ r c : TriState,
-        tri64PlaqATwiceInt r c =
-          tri64PlaqAFastInt (fun x => if x = c then 1 else 0) r := by
-      intro r c
-      rw [← tri64PlaqATwiceInt_mulVec_eq]
-      simp [Finset.sum_ite_eq']
-    have hFastBound : ∀ r : TriState,
-        (∑ c : TriState, (tri64PlaqAFastInt (fun x => if x = c then 1 else 0) r).natAbs) ≤ 4 := by
-      decide
-    intro r
-    simpa [hEqEntry] using hFastBound r
+  have hRowL1BoundNat : ∀ r0 r1 r2 : Fin 4,
+      (sumFin2Nat fun i0 => sumFin2Nat fun i1 => sumFin2Nat fun i2 =>
+        so5LinkRowL1 i0 i1 r0 * so5LinkRowL1 i1 i2 r1 * so5LinkRowL1 i2 i0 r2 +
+        so5LinkColL1 i0 i1 r0 * so5LinkColL1 i1 i2 r1 * so5LinkColL1 i2 i0 r2) ≤ 4 := by
+    decide
   have hRowL1 : ∀ r : TriState,
       ∑ c : TriState, |(tri64PlaqATwiceInt r c : ℝ)| ≤ 4 := by
     intro r
-    have hNat : ((∑ c : TriState, (tri64PlaqATwiceInt r c).natAbs : ℕ) : ℝ) ≤ 4 := by
-      exact_mod_cast hRowL1Int r
-    have hEq : (∑ c : TriState, |(tri64PlaqATwiceInt r c : ℝ)|) =
-        ((∑ c : TriState, (tri64PlaqATwiceInt r c).natAbs : ℕ) : ℝ) := by
-      rw [Nat.cast_sum]
-      apply Finset.sum_congr rfl
-      intro c _
-      rw [← Int.cast_abs, Int.abs_eq_natAbs, Int.cast_natCast]
-    linarith
+    have hEntryLe : ∀ c : TriState,
+        |(tri64PlaqATwiceInt r c : ℝ)| ≤
+          ∑ i0 : Fin 2, ∑ i1 : Fin 2, ∑ i2 : Fin 2,
+            (|(so5LinkUInt i0 i1 r.1 c.1 : ℝ)| * |(so5LinkUInt i1 i2 r.2.1 c.2.1 : ℝ)| *
+               |(so5LinkUInt i2 i0 r.2.2 c.2.2 : ℝ)| +
+             |(so5LinkUInt i0 i1 c.1 r.1 : ℝ)| * |(so5LinkUInt i1 i2 c.2.1 r.2.1 : ℝ)| *
+               |(so5LinkUInt i2 i0 c.2.2 r.2.2 : ℝ)|) := by
+      intro c
+      unfold tri64PlaqATwiceInt
+      simp only [Int.cast_sum, Int.cast_add, Int.cast_mul]
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+      apply Finset.sum_le_sum; intro i0 _
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+      apply Finset.sum_le_sum; intro i1 _
+      refine le_trans (Finset.abs_sum_le_sum_abs _ _) ?_
+      apply Finset.sum_le_sum; intro i2 _
+      refine le_trans (abs_add_le _ _) ?_
+      simp only [abs_mul]
+      exact le_refl _
+    have hSumLe :
+        ∑ c : TriState, |(tri64PlaqATwiceInt r c : ℝ)| ≤
+          ∑ i0 : Fin 2, ∑ i1 : Fin 2, ∑ i2 : Fin 2,
+            ((so5LinkRowL1 i0 i1 r.1 : ℝ) * (so5LinkRowL1 i1 i2 r.2.1 : ℝ) *
+               (so5LinkRowL1 i2 i0 r.2.2 : ℝ) +
+             (so5LinkColL1 i0 i1 r.1 : ℝ) * (so5LinkColL1 i1 i2 r.2.1 : ℝ) *
+               (so5LinkColL1 i2 i0 r.2.2 : ℝ)) := by
+      refine le_trans (Finset.sum_le_sum fun c _ => hEntryLe c) ?_
+      rw [Finset.sum_comm]
+      apply le_of_eq
+      apply Finset.sum_congr rfl; intro i0 _
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl; intro i1 _
+      rw [Finset.sum_comm]
+      apply Finset.sum_congr rfl; intro i2 _
+      rw [Finset.sum_add_distrib]
+      congr 1
+      · rw [Fintype.sum_prod_type]
+        simp_rw [Fintype.sum_prod_type]
+        have hFac :
+            (∑ c0 : Fin 4, ∑ c1 : Fin 4, ∑ c2 : Fin 4,
+              |(so5LinkUInt i0 i1 r.1 c0 : ℝ)| * |(so5LinkUInt i1 i2 r.2.1 c1 : ℝ)| *
+                |(so5LinkUInt i2 i0 r.2.2 c2 : ℝ)|) =
+            (∑ c0 : Fin 4, |(so5LinkUInt i0 i1 r.1 c0 : ℝ)|) *
+            (∑ c1 : Fin 4, |(so5LinkUInt i1 i2 r.2.1 c1 : ℝ)|) *
+            (∑ c2 : Fin 4, |(so5LinkUInt i2 i0 r.2.2 c2 : ℝ)|) := by
+          simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+          congr 1
+          simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+        rw [hFac, so5LinkUInt_row_abs_sum, so5LinkUInt_row_abs_sum, so5LinkUInt_row_abs_sum]
+      · rw [Fintype.sum_prod_type]
+        simp_rw [Fintype.sum_prod_type]
+        have hFac :
+            (∑ c0 : Fin 4, ∑ c1 : Fin 4, ∑ c2 : Fin 4,
+              |(so5LinkUInt i0 i1 c0 r.1 : ℝ)| * |(so5LinkUInt i1 i2 c1 r.2.1 : ℝ)| *
+                |(so5LinkUInt i2 i0 c2 r.2.2 : ℝ)|) =
+            (∑ c0 : Fin 4, |(so5LinkUInt i0 i1 c0 r.1 : ℝ)|) *
+            (∑ c1 : Fin 4, |(so5LinkUInt i1 i2 c1 r.2.1 : ℝ)|) *
+            (∑ c2 : Fin 4, |(so5LinkUInt i2 i0 c2 r.2.2 : ℝ)|) := by
+          simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+          congr 1
+          simp_rw [← Finset.mul_sum, ← Finset.sum_mul]
+        rw [hFac, so5LinkUInt_col_abs_sum, so5LinkUInt_col_abs_sum, so5LinkUInt_col_abs_sum]
+    have hNatCast :
+        (∑ i0 : Fin 2, ∑ i1 : Fin 2, ∑ i2 : Fin 2,
+          ((so5LinkRowL1 i0 i1 r.1 : ℝ) * (so5LinkRowL1 i1 i2 r.2.1 : ℝ) *
+             (so5LinkRowL1 i2 i0 r.2.2 : ℝ) +
+           (so5LinkColL1 i0 i1 r.1 : ℝ) * (so5LinkColL1 i1 i2 r.2.1 : ℝ) *
+             (so5LinkColL1 i2 i0 r.2.2 : ℝ))) ≤ 4 := by
+      have hB : ((sumFin2Nat fun i0 => sumFin2Nat fun i1 => sumFin2Nat fun i2 =>
+          so5LinkRowL1 i0 i1 r.1 * so5LinkRowL1 i1 i2 r.2.1 * so5LinkRowL1 i2 i0 r.2.2 +
+          so5LinkColL1 i0 i1 r.1 * so5LinkColL1 i1 i2 r.2.1 * so5LinkColL1 i2 i0 r.2.2 : ℕ) : ℝ) ≤ 4 := by
+        exact_mod_cast hRowL1BoundNat r.1 r.2.1 r.2.2
+      simpa only [sumFin2Nat, Fin.sum_univ_two, Nat.cast_add, Nat.cast_mul] using hB
+    exact le_trans hSumLe hNatCast
   have hBound : ∀ f : TriState → ℝ,
       ∑ r : TriState, tri64PlaqA f r ^ 2 ≤ 2 * ∑ r : TriState, f r ^ 2 := by
     intro f
@@ -2346,8 +2399,273 @@ private lemma tri64_global_spectral_bound_and_eigenvector :
     have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
     have hSqrt2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
     field_simp [hSqrt2Ne]
-    nlinarith [hSq2]
+    rw [hSq2]
+    ring
   exact ⟨hSymm, hBound, hEigNe, hEig⟩
+
+private lemma diamond_basis_gram_int : ∀ p q : Fin 5,
+    (∑ s0 : Fin 4, ∑ s1 : Fin 4, ∑ s2 : Fin 4, ∑ s3 : Fin 4, ∑ s4 : Fin 4,
+      diamondBasisInt p (s0, s1, s2, s3, s4) * diamondBasisInt q (s0, s1, s2, s3, s4)) =
+    if p = q then (if p = 4 then 12 else 4) else 0 := by
+  decide
+
+private lemma diamond_basis_gauss_p (p : Fin 5) :
+    ∀ s0 s1 s2 s3 s4 : Fin 4,
+      let s : DiamondState := (s0, s1, s2, s3, s4)
+      diamondGauss2V1z (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V1x (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V2z (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V2x (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V3z (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V3x (diamondBasisInt p) s = 0 ∧
+      diamondGauss2V0z (diamondBasisInt p) s = diamondBasisInt p s := by
+  fin_cases p
+  · decide
+  · decide
+  · decide
+  · decide
+  · decide
+
+private lemma diamond_triA_act0 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqAFastInt (fun c => diamondBasisInt 0 (c.1, c.2.1, c.2.2, s3, s4)) (s0, s1, s2) =
+      4 * diamondBasisInt 1 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triA_act1 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqAFastInt (fun c => diamondBasisInt 1 (c.1, c.2.1, c.2.2, s3, s4)) (s0, s1, s2) =
+      4 * diamondBasisInt 0 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triA_act2 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqAFastInt (fun c => diamondBasisInt 2 (c.1, c.2.1, c.2.2, s3, s4)) (s0, s1, s2) =
+      2 * diamondBasisInt 3 (s0, s1, s2, s3, s4) -
+        2 * diamondBasisInt 4 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triA_act3 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqAFastInt (fun c => diamondBasisInt 3 (c.1, c.2.1, c.2.2, s3, s4)) (s0, s1, s2) =
+      2 * diamondBasisInt 2 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triA_act4 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqAFastInt (fun c => diamondBasisInt 4 (c.1, c.2.1, c.2.2, s3, s4)) (s0, s1, s2) =
+      -6 * diamondBasisInt 2 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_basis_triA_action_int :
+    ∀ s : DiamondState,
+      tri64PlaqAFastInt (fun c => diamondBasisInt 0 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
+        (s.1, s.2.1, s.2.2.1) = 4 * diamondBasisInt 1 s ∧
+      tri64PlaqAFastInt (fun c => diamondBasisInt 1 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
+        (s.1, s.2.1, s.2.2.1) = 4 * diamondBasisInt 0 s ∧
+      tri64PlaqAFastInt (fun c => diamondBasisInt 2 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
+        (s.1, s.2.1, s.2.2.1) = 2 * diamondBasisInt 3 s - 2 * diamondBasisInt 4 s ∧
+      tri64PlaqAFastInt (fun c => diamondBasisInt 3 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
+        (s.1, s.2.1, s.2.2.1) = 2 * diamondBasisInt 2 s ∧
+      tri64PlaqAFastInt (fun c => diamondBasisInt 4 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
+        (s.1, s.2.1, s.2.2.1) = -6 * diamondBasisInt 2 s :=
+  fun ⟨s0, s1, s2, s3, s4⟩ =>
+    ⟨diamond_triA_act0 s0 s1 s2 s3 s4, diamond_triA_act1 s0 s1 s2 s3 s4,
+      diamond_triA_act2 s0 s1 s2 s3 s4, diamond_triA_act3 s0 s1 s2 s3 s4,
+      diamond_triA_act4 s0 s1 s2 s3 s4⟩
+
+private lemma diamond_triB_act0 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqBFastInt (fun c => diamondBasisInt 0 (c.1, s1, s2, c.2.1, c.2.2)) (s0, s3, s4) =
+      4 * diamondBasisInt 2 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triB_act1 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqBFastInt (fun c => diamondBasisInt 1 (c.1, s1, s2, c.2.1, c.2.2)) (s0, s3, s4) =
+      2 * diamondBasisInt 3 (s0, s1, s2, s3, s4) +
+        2 * diamondBasisInt 4 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triB_act2 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqBFastInt (fun c => diamondBasisInt 2 (c.1, s1, s2, c.2.1, c.2.2)) (s0, s3, s4) =
+      4 * diamondBasisInt 0 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triB_act3 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqBFastInt (fun c => diamondBasisInt 3 (c.1, s1, s2, c.2.1, c.2.2)) (s0, s3, s4) =
+      2 * diamondBasisInt 1 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_triB_act4 : ∀ s0 s1 s2 s3 s4 : Fin 4,
+    tri64PlaqBFastInt (fun c => diamondBasisInt 4 (c.1, s1, s2, c.2.1, c.2.2)) (s0, s3, s4) =
+      6 * diamondBasisInt 1 (s0, s1, s2, s3, s4) := by decide
+
+private lemma diamond_basis_triB_action_int :
+    ∀ s : DiamondState,
+      tri64PlaqBFastInt (fun c => diamondBasisInt 0 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
+        (s.1, s.2.2.2.1, s.2.2.2.2) = 4 * diamondBasisInt 2 s ∧
+      tri64PlaqBFastInt (fun c => diamondBasisInt 1 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
+        (s.1, s.2.2.2.1, s.2.2.2.2) = 2 * diamondBasisInt 3 s + 2 * diamondBasisInt 4 s ∧
+      tri64PlaqBFastInt (fun c => diamondBasisInt 2 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
+        (s.1, s.2.2.2.1, s.2.2.2.2) = 4 * diamondBasisInt 0 s ∧
+      tri64PlaqBFastInt (fun c => diamondBasisInt 3 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
+        (s.1, s.2.2.2.1, s.2.2.2.2) = 2 * diamondBasisInt 1 s ∧
+      tri64PlaqBFastInt (fun c => diamondBasisInt 4 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
+        (s.1, s.2.2.2.1, s.2.2.2.2) = 6 * diamondBasisInt 1 s :=
+  fun ⟨s0, s1, s2, s3, s4⟩ =>
+    ⟨diamond_triB_act0 s0 s1 s2 s3 s4, diamond_triB_act1 s0 s1 s2 s3 s4,
+      diamond_triB_act2 s0 s1 s2 s3 s4, diamond_triB_act3 s0 s1 s2 s3 s4,
+      diamond_triB_act4 s0 s1 s2 s3 s4⟩
+
+private lemma fin5_val3 : (3 : Fin 5).val = 3 := rfl
+private lemma fin5_val4 : (4 : Fin 5).val = 4 := rfl
+
+private lemma diamond_5x5_spectral_bounds :
+    (diamondTriA5)ᵀ = diamondTriA5 ∧
+    (diamondTriB5)ᵀ = diamondTriB5 ∧
+    diamondTriA5 * diamondTriB5 ≠ diamondTriB5 * diamondTriA5 ∧
+    (diamondTriA5 * diamondTriB5) 1 2 = 2 ∧
+    (diamondTriB5 * diamondTriA5) 1 2 = -1 ∧
+    (∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, (diamondTriA5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2) ∧
+    (∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, (diamondTriB5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2) ∧
+    (diamondTriA5.mulVec ![1, 1, 0, 0, 0] = Real.sqrt 2 • ![1, 1, 0, 0, 0]) ∧
+    (diamondTriB5.mulVec ![1, 0, 1, 0, 0] = Real.sqrt 2 • ![1, 0, 1, 0, 0]) ∧
+    (∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, ((diamondTriA5 + diamondTriB5).mulVec w i) ^ 2 ≤
+        5 * ∑ i : Fin 5, (w i) ^ 2) ∧
+    diamondMaxVec5 ≠ 0 ∧
+    (diamondTriA5 + diamondTriB5).mulVec diamondMaxVec5 = Real.sqrt 5 • diamondMaxVec5 := by
+  have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+  have hPow4 : Real.sqrt 2 ^ 4 = 4 := by
+    rw [show Real.sqrt 2 ^ 4 = (Real.sqrt 2 ^ 2) ^ 2 by ring, hSq2]; norm_num
+  have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hSq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hSqrt2Ne : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+  have hSymmA5 : (diamondTriA5)ᵀ = diamondTriA5 := by
+    ext r c; fin_cases r <;> fin_cases c <;> simp [diamondTriA5]
+  have hSymmB5 : (diamondTriB5)ᵀ = diamondTriB5 := by
+    ext r c; fin_cases r <;> fin_cases c <;> simp [diamondTriB5]
+  have hAB12 : (diamondTriA5 * diamondTriB5) 1 2 = 2 := by
+    simp only [Matrix.mul_apply, Fin.sum_univ_five, diamondTriA5, diamondTriB5, Matrix.of_apply,
+      Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4]
+    ring_nf
+    exact hSq2
+  have hBA12 : (diamondTriB5 * diamondTriA5) 1 2 = -1 := by
+    simp only [Matrix.mul_apply, Fin.sum_univ_five, diamondTriA5, diamondTriB5, Matrix.of_apply,
+      Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4]
+    calc
+      (0 : ℝ) * 0 + 0 * 0 + 0 * 0 + 1 / Real.sqrt 2 * (1 / Real.sqrt 2) +
+          Real.sqrt 3 / Real.sqrt 2 * -(Real.sqrt 3 / Real.sqrt 2)
+        = (1 - Real.sqrt 3 ^ 2) / Real.sqrt 2 ^ 2 := by ring
+      _ = -1 := by rw [hSq2, hSq3]; norm_num
+  have hNonComm : diamondTriA5 * diamondTriB5 ≠ diamondTriB5 * diamondTriA5 := by
+    intro hEq
+    have h12 := congrFun (congrFun hEq 1) 2
+    rw [hAB12, hBA12] at h12
+    norm_num at h12
+  have hBoundA5 : ∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, (diamondTriA5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2 := by
+    intro w
+    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, diamondTriA5, Matrix.of_apply,
+      Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4, zero_mul, zero_add, add_zero]
+    have hDiff :
+        2 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
+          ((Real.sqrt 2 * w 1) ^ 2 + (Real.sqrt 2 * w 0) ^ 2 +
+            (1 / Real.sqrt 2 * w 3 + -(Real.sqrt 3 / Real.sqrt 2) * w 4) ^ 2 +
+            (1 / Real.sqrt 2 * w 2) ^ 2 + (-(Real.sqrt 3 / Real.sqrt 2) * w 2) ^ 2) =
+          (Real.sqrt 3 * w 3 + w 4) ^ 2 / 2 := by
+      field_simp [hSqrt2Ne]
+      ring_nf
+      rw [hPow4, hSq2, hSq3]
+      ring
+    linarith [sq_nonneg (Real.sqrt 3 * w 3 + w 4)]
+  have hBoundB5 : ∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, (diamondTriB5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2 := by
+    intro w
+    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, diamondTriB5, Matrix.of_apply,
+      Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4, zero_mul, zero_add, add_zero]
+    have hDiff :
+        2 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
+          ((Real.sqrt 2 * w 2) ^ 2 +
+            (1 / Real.sqrt 2 * w 3 + Real.sqrt 3 / Real.sqrt 2 * w 4) ^ 2 +
+            (Real.sqrt 2 * w 0) ^ 2 +
+            (1 / Real.sqrt 2 * w 1) ^ 2 + (Real.sqrt 3 / Real.sqrt 2 * w 1) ^ 2) =
+          (Real.sqrt 3 * w 3 - w 4) ^ 2 / 2 := by
+      field_simp [hSqrt2Ne]
+      ring_nf
+      rw [hPow4, hSq2, hSq3]
+      ring
+    linarith [sq_nonneg (Real.sqrt 3 * w 3 - w 4)]
+  have hEigA5 : diamondTriA5.mulVec ![1, 1, 0, 0, 0] = Real.sqrt 2 • ![1, 1, 0, 0, 0] := by
+    ext i
+    fin_cases i <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, diamondTriA5]
+  have hEigB5 : diamondTriB5.mulVec ![1, 0, 1, 0, 0] = Real.sqrt 2 • ![1, 0, 1, 0, 0] := by
+    ext i
+    fin_cases i <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, diamondTriB5]
+  have hBoundSum5 : ∀ w : Fin 5 → ℝ,
+      ∑ i : Fin 5, ((diamondTriA5 + diamondTriB5).mulVec w i) ^ 2 ≤
+        5 * ∑ i : Fin 5, (w i) ^ 2 := by
+    intro w
+    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, Matrix.add_apply,
+      diamondTriA5, diamondTriB5, Matrix.of_apply,
+      Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4, zero_add, add_zero, zero_mul]
+    have hDiff :
+        5 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
+          ((Real.sqrt 2 * w 1 + Real.sqrt 2 * w 2) ^ 2 +
+           (Real.sqrt 2 * w 0 + (1 / Real.sqrt 2 * w 3 + Real.sqrt 3 / Real.sqrt 2 * w 4)) ^ 2 +
+           (Real.sqrt 2 * w 0 + (1 / Real.sqrt 2 * w 3 + -(Real.sqrt 3 / Real.sqrt 2) * w 4)) ^ 2 +
+           (1 / Real.sqrt 2 * w 1 + 1 / Real.sqrt 2 * w 2) ^ 2 +
+           (Real.sqrt 3 / Real.sqrt 2 * w 1 + -(Real.sqrt 3 / Real.sqrt 2) * w 2) ^ 2) =
+          (w 0 - 2 * w 3) ^ 2 + (w 1 - w 2) ^ 2 + 2 * w 4 ^ 2 := by
+      field_simp [hSqrt2Ne]
+      ring_nf
+      rw [hPow4, hSq2, hSq3]
+      ring
+    linarith [sq_nonneg (w 0 - 2 * w 3), sq_nonneg (w 1 - w 2), sq_nonneg (w 4)]
+  have hMaxNe5 : diamondMaxVec5 ≠ 0 := by
+    intro h0
+    have hAt0 := congrFun h0 0
+    simp [diamondMaxVec5] at hAt0
+  have hEigSum5 :
+      (diamondTriA5 + diamondTriB5).mulVec diamondMaxVec5 = Real.sqrt 5 • diamondMaxVec5 := by
+    have hV0 : diamondMaxVec5 0 = 2 * Real.sqrt 2 := rfl
+    have hV1 : diamondMaxVec5 1 = Real.sqrt 5 := rfl
+    have hV2 : diamondMaxVec5 2 = Real.sqrt 5 := rfl
+    have hV3 : diamondMaxVec5 3 = Real.sqrt 2 := rfl
+    have hV4 : diamondMaxVec5 4 = 0 := rfl
+    ext i
+    have hI : i = 0 ∨ i = 1 ∨ i = 2 ∨ i = 3 ∨ i = 4 := by
+      fin_cases i <;> simp
+    rcases hI with rfl | rfl | rfl | rfl | rfl
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
+        diamondTriA5, diamondTriB5, Matrix.of_apply, Pi.smul_apply, smul_eq_mul,
+        Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4,
+        hV0, hV1, hV2, hV3, hV4]
+      ring
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
+        diamondTriA5, diamondTriB5, Matrix.of_apply, Pi.smul_apply, smul_eq_mul,
+        Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4,
+        hV0, hV1, hV2, hV3, hV4]
+      have h1 : (0 + 1 / Real.sqrt 2) * Real.sqrt 2 = 1 := by
+        rw [zero_add, one_div_mul_cancel hSqrt2Ne]
+      rw [h1]
+      ring_nf
+      rw [hSq2, hSq5]
+      norm_num
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
+        diamondTriA5, diamondTriB5, Matrix.of_apply, Pi.smul_apply, smul_eq_mul,
+        Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4,
+        hV0, hV1, hV2, hV3, hV4]
+      have h2 : (1 / Real.sqrt 2 + 0) * Real.sqrt 2 = 1 := by
+        rw [add_zero, one_div_mul_cancel hSqrt2Ne]
+      rw [h2]
+      ring_nf
+      rw [hSq2, hSq5]
+      norm_num
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
+        diamondTriA5, diamondTriB5, Matrix.of_apply, Pi.smul_apply, smul_eq_mul,
+        Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4,
+        hV0, hV1, hV2, hV3, hV4]
+      field_simp [hSqrt2Ne]
+      ring_nf
+      rw [hSq2]
+      ring
+    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
+        diamondTriA5, diamondTriB5, Matrix.of_apply, Pi.smul_apply, smul_eq_mul,
+        Fin.val_zero, Fin.val_one, Fin.val_two, fin5_val3, fin5_val4,
+        hV0, hV1, hV2, hV3, hV4]
+      ring
+  exact ⟨hSymmA5, hSymmB5, hNonComm, hAB12, hBA12, hBoundA5, hBoundB5, hEigA5, hEigB5,
+    hBoundSum5, hMaxNe5, hEigSum5⟩
 
 private lemma diamond_5d_subspace_embedding_and_monogamy :
     -- (1) Orthonormality & exact SU(2) Gauss invariance on all 1,024 diamond states
@@ -2386,11 +2704,6 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
      (∀ s : DiamondState,
        diamondTriA diamondMaxVec1024 s + diamondTriB diamondMaxVec1024 s =
          Real.sqrt 5 * diamondMaxVec1024 s)) := by
-  have hGramInt : ∀ p q : Fin 5,
-      (∑ s0 : Fin 4, ∑ s1 : Fin 4, ∑ s2 : Fin 4, ∑ s3 : Fin 4, ∑ s4 : Fin 4,
-        diamondBasisInt p (s0, s1, s2, s3, s4) * diamondBasisInt q (s0, s1, s2, s3, s4)) =
-      if p = q then (if p = 4 then 12 else 4) else 0 := by
-    decide
   have hOrtho : ∀ p q : Fin 5,
       (∑ s : DiamondState, diamondBasis p s * diamondBasis q s) = if p = q then 1 else 0 := by
     intro p q
@@ -2409,7 +2722,7 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
       apply Finset.sum_congr rfl; intro s3 _
       apply Finset.sum_congr rfl; intro s4 _
       ring
-    rw [hUnfold, hGramInt p q]
+    rw [hUnfold, diamond_basis_gram_int p q]
     have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
     have hSqrt3Ne : Real.sqrt 3 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
     fin_cases p <;> fin_cases q <;> simp <;> field_simp [hSqrt3Ne] <;> linarith [hSq3]
@@ -2420,32 +2733,10 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
       diamondGauss2V2x (diamondBasisInt p) s = 0 ∧
       diamondGauss2V3z (diamondBasisInt p) s = 0 ∧
       diamondGauss2V3x (diamondBasisInt p) s = 0 ∧
-      diamondGauss2V0z (diamondBasisInt p) s = diamondBasisInt p s := by
-    decide
-  have hActAInt : ∀ s : DiamondState,
-      tri64PlaqAFastInt (fun c => diamondBasisInt 0 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
-        (s.1, s.2.1, s.2.2.1) = 4 * diamondBasisInt 1 s ∧
-      tri64PlaqAFastInt (fun c => diamondBasisInt 1 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
-        (s.1, s.2.1, s.2.2.1) = 4 * diamondBasisInt 0 s ∧
-      tri64PlaqAFastInt (fun c => diamondBasisInt 2 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
-        (s.1, s.2.1, s.2.2.1) = 2 * diamondBasisInt 3 s - 2 * diamondBasisInt 4 s ∧
-      tri64PlaqAFastInt (fun c => diamondBasisInt 3 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
-        (s.1, s.2.1, s.2.2.1) = 2 * diamondBasisInt 2 s ∧
-      tri64PlaqAFastInt (fun c => diamondBasisInt 4 (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2))
-        (s.1, s.2.1, s.2.2.1) = -6 * diamondBasisInt 2 s := by
-    decide
-  have hActBInt : ∀ s : DiamondState,
-      tri64PlaqBFastInt (fun c => diamondBasisInt 0 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
-        (s.1, s.2.2.2.1, s.2.2.2.2) = 4 * diamondBasisInt 2 s ∧
-      tri64PlaqBFastInt (fun c => diamondBasisInt 1 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
-        (s.1, s.2.2.2.1, s.2.2.2.2) = 2 * diamondBasisInt 3 s + 2 * diamondBasisInt 4 s ∧
-      tri64PlaqBFastInt (fun c => diamondBasisInt 2 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
-        (s.1, s.2.2.2.1, s.2.2.2.2) = 4 * diamondBasisInt 0 s ∧
-      tri64PlaqBFastInt (fun c => diamondBasisInt 3 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
-        (s.1, s.2.2.2.1, s.2.2.2.2) = 2 * diamondBasisInt 1 s ∧
-      tri64PlaqBFastInt (fun c => diamondBasisInt 4 (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2))
-        (s.1, s.2.2.2.1, s.2.2.2.2) = 6 * diamondBasisInt 1 s := by
-    decide
+      diamondGauss2V0z (diamondBasisInt p) s = diamondBasisInt p s :=
+    fun p ⟨s0, s1, s2, s3, s4⟩ => diamond_basis_gauss_p p s0 s1 s2 s3 s4
+  have hActAInt := diamond_basis_triA_action_int
+  have hActBInt := diamond_basis_triB_action_int
   have hSq2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hSq3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hSq5 : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
@@ -2500,12 +2791,14 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
               (diamondBasisInt q (c.1, c.2.1, c.2.2, s.2.2.2.1, s.2.2.2.2) : ℝ) := by
         rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro c _; ring
       rw [hPull, hLiftA q, Fin.sum_univ_five]
-      fin_cases q
-      · rw [hA.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hA.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hA.2.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne, hSqrt3Ne]; nlinarith [hSq2, hSq3]
-      · rw [hA.2.2.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hA.2.2.2.2]; simp [diamondTriA5]; field_simp [hSqrt2Ne, hSqrt3Ne]; nlinarith [hSq2, hSq3]
+      have hQ : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by
+        fin_cases q <;> simp
+      rcases hQ with rfl | rfl | rfl | rfl | rfl
+      · rw [hA.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]; ring_nf; rw [hSq2]; ring
+      · rw [hA.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]; ring_nf; rw [hSq2]; ring
+      · rw [hA.2.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne, hSqrt3Ne]; ring
+      · rw [hA.2.2.2.1]; simp [diamondTriA5]; field_simp [hSqrt2Ne]
+      · rw [hA.2.2.2.2]; simp [diamondTriA5]; field_simp [hSqrt2Ne, hSqrt3Ne]; ring_nf; rw [hSq3]; ring
     · unfold diamondTriB diamondBasis
       have hPull :
           (∑ c : TriState, (tri64PlaqBTwiceInt (s.1, s.2.2.2.1, s.2.2.2.2) c : ℝ) *
@@ -2516,103 +2809,20 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
               (diamondBasisInt q (c.1, s.2.1, s.2.2.1, c.2.1, c.2.2) : ℝ) := by
         rw [Finset.mul_sum]; apply Finset.sum_congr rfl; intro c _; ring
       rw [hPull, hLiftB q, Fin.sum_univ_five]
-      fin_cases q
-      · rw [hB.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hB.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne, hSqrt3Ne]; nlinarith [hSq2, hSq3]
-      · rw [hB.2.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hB.2.2.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]; nlinarith [hSq2]
-      · rw [hB.2.2.2.2]; simp [diamondTriB5]; field_simp [hSqrt2Ne, hSqrt3Ne]; nlinarith [hSq2, hSq3]
-  have hSymmA5 : (diamondTriA5)ᵀ = diamondTriA5 := by
-    ext r c; fin_cases r <;> fin_cases c <;> simp [diamondTriA5]
-  have hSymmB5 : (diamondTriB5)ᵀ = diamondTriB5 := by
-    ext r c; fin_cases r <;> fin_cases c <;> simp [diamondTriB5]
-  have hAB12 : (diamondTriA5 * diamondTriB5) 1 2 = 2 := by
-    simp only [Matrix.mul_apply, Fin.sum_univ_five, diamondTriA5, diamondTriB5, Matrix.of_apply]
-    simp
-    nlinarith [hSq2]
-  have hBA12 : (diamondTriB5 * diamondTriA5) 1 2 = -1 := by
-    simp only [Matrix.mul_apply, Fin.sum_univ_five, diamondTriA5, diamondTriB5, Matrix.of_apply]
-    simp
-    field_simp [hSqrt2Ne]
-    nlinarith [hSq2, hSq3]
-  have hNonComm : diamondTriA5 * diamondTriB5 ≠ diamondTriB5 * diamondTriA5 := by
-    intro hEq
-    have h12 := congrFun (congrFun hEq 1) 2
-    rw [hAB12, hBA12] at h12
-    norm_num at h12
-  have hBoundA5 : ∀ w : Fin 5 → ℝ,
-      ∑ i : Fin 5, (diamondTriA5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2 := by
-    intro w
-    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, diamondTriA5, Matrix.of_apply]
-    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, zero_mul, zero_add, add_zero]
-    have hDiff :
-        2 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
-          ((Real.sqrt 2 * w 1) ^ 2 + (Real.sqrt 2 * w 0) ^ 2 +
-            (1 / Real.sqrt 2 * w 3 + -(Real.sqrt 3 / Real.sqrt 2) * w 4) ^ 2 +
-            (1 / Real.sqrt 2 * w 2) ^ 2 + (-(Real.sqrt 3 / Real.sqrt 2) * w 2) ^ 2) =
-          (Real.sqrt 3 * w 3 + w 4) ^ 2 / 2 := by
-      field_simp [hSqrt2Ne]
-      nlinarith [hSq2, hSq3]
-    nlinarith [sq_nonneg (Real.sqrt 3 * w 3 + w 4)]
-  have hBoundB5 : ∀ w : Fin 5 → ℝ,
-      ∑ i : Fin 5, (diamondTriB5.mulVec w i) ^ 2 ≤ 2 * ∑ i : Fin 5, (w i) ^ 2 := by
-    intro w
-    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, diamondTriB5, Matrix.of_apply]
-    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, zero_mul, zero_add, add_zero]
-    have hDiff :
-        2 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
-          ((Real.sqrt 2 * w 2) ^ 2 +
-            (1 / Real.sqrt 2 * w 3 + Real.sqrt 3 / Real.sqrt 2 * w 4) ^ 2 +
-            (Real.sqrt 2 * w 0) ^ 2 +
-            (1 / Real.sqrt 2 * w 1) ^ 2 + (Real.sqrt 3 / Real.sqrt 2 * w 1) ^ 2) =
-          (Real.sqrt 3 * w 3 - w 4) ^ 2 / 2 := by
-      field_simp [hSqrt2Ne]
-      nlinarith [hSq2, hSq3]
-    nlinarith [sq_nonneg (Real.sqrt 3 * w 3 - w 4)]
-  have hEigA5 : diamondTriA5.mulVec ![1, 1, 0, 0, 0] = Real.sqrt 2 • ![1, 1, 0, 0, 0] := by
-    ext i
-    fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, diamondTriA5]
-  have hEigB5 : diamondTriB5.mulVec ![1, 0, 1, 0, 0] = Real.sqrt 2 • ![1, 0, 1, 0, 0] := by
-    ext i
-    fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, diamondTriB5]
-  have hBoundSum5 : ∀ w : Fin 5 → ℝ,
-      ∑ i : Fin 5, ((diamondTriA5 + diamondTriB5).mulVec w i) ^ 2 ≤
-        5 * ∑ i : Fin 5, (w i) ^ 2 := by
-    intro w
-    simp only [Fin.sum_univ_five, Matrix.mulVec, dotProduct, Matrix.add_apply,
-      diamondTriA5, diamondTriB5, Matrix.of_apply]
-    simp only [Fin.val_zero, Fin.val_one, Fin.val_two, zero_add, add_zero, zero_mul]
-    have hDiff :
-        5 * (w 0 ^ 2 + w 1 ^ 2 + w 2 ^ 2 + w 3 ^ 2 + w 4 ^ 2) -
-          ((Real.sqrt 2 * w 1 + Real.sqrt 2 * w 2) ^ 2 +
-           (Real.sqrt 2 * w 0 + (1 / Real.sqrt 2 * w 3 + Real.sqrt 3 / Real.sqrt 2 * w 4)) ^ 2 +
-           (Real.sqrt 2 * w 0 + (1 / Real.sqrt 2 * w 3 + -(Real.sqrt 3 / Real.sqrt 2) * w 4)) ^ 2 +
-           (1 / Real.sqrt 2 * w 1 + 1 / Real.sqrt 2 * w 2) ^ 2 +
-           (Real.sqrt 3 / Real.sqrt 2 * w 1 + -(Real.sqrt 3 / Real.sqrt 2) * w 2) ^ 2) =
-          (w 0 - 2 * w 3) ^ 2 + (w 1 - w 2) ^ 2 + 2 * w 4 ^ 2 := by
-      field_simp [hSqrt2Ne]
-      nlinarith [hSq2, hSq3]
-    nlinarith [sq_nonneg (w 0 - 2 * w 3), sq_nonneg (w 1 - w 2), sq_nonneg (w 4)]
-  have hMaxNe5 : diamondMaxVec5 ≠ 0 := by
-    intro h0
-    have hAt0 := congrFun h0 0
-    simp [diamondMaxVec5] at hAt0
-    exact hSqrt2Ne hAt0
-  have hEigSum5 :
-      (diamondTriA5 + diamondTriB5).mulVec diamondMaxVec5 = Real.sqrt 5 • diamondMaxVec5 := by
-    ext i
-    fin_cases i <;>
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_five, Matrix.add_apply,
-        diamondTriA5, diamondTriB5, diamondMaxVec5] <;>
-      field_simp [hSqrt2Ne] <;>
-      nlinarith [hSq2, hSq5]
+      have hQ : q = 0 ∨ q = 1 ∨ q = 2 ∨ q = 3 ∨ q = 4 := by
+        fin_cases q <;> simp
+      rcases hQ with rfl | rfl | rfl | rfl | rfl
+      · rw [hB.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]; ring_nf; rw [hSq2]; ring
+      · rw [hB.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne, hSqrt3Ne]
+      · rw [hB.2.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]; ring_nf; rw [hSq2]; ring
+      · rw [hB.2.2.2.1]; simp [diamondTriB5]; field_simp [hSqrt2Ne]
+      · rw [hB.2.2.2.2]; simp [diamondTriB5]; field_simp [hSqrt2Ne, hSqrt3Ne]; ring_nf; rw [hSq3]; ring
+  have hSpec := diamond_5x5_spectral_bounds
+  have hEigSum5 := hSpec.2.2.2.2.2.2.2.2.2.2.2
   have hMaxNe1024 : diamondMaxVec1024 ≠ 0 := by
     intro h0
     have hAt := congrFun h0 (0, 3, 0, 3, 0)
     simp [diamondMaxVec1024, Fin.sum_univ_five, diamondMaxVec5, diamondBasis, diamondBasisInt] at hAt
-    exact hSqrt2Ne hAt
   have hEigSum1024 : ∀ s : DiamondState,
       diamondTriA diamondMaxVec1024 s + diamondTriB diamondMaxVec1024 s =
         Real.sqrt 5 * diamondMaxVec1024 s := by
@@ -2668,8 +2878,10 @@ private lemma diamond_5d_subspace_embedding_and_monogamy :
     simp only [Pi.smul_apply, smul_eq_mul]
     ring
   exact ⟨hOrtho, hGauss, hInvSub,
-    ⟨hSymmA5, hSymmB5, hNonComm, hAB12, hBA12, hBoundA5, hBoundB5, hEigA5, hEigB5,
-      hBoundSum5, hMaxNe5, hEigSum5, hMaxNe1024, hEigSum1024⟩⟩
+    ⟨hSpec.1, hSpec.2.1, hSpec.2.2.1, hSpec.2.2.2.1, hSpec.2.2.2.2.1, hSpec.2.2.2.2.2.1,
+      hSpec.2.2.2.2.2.2.1, hSpec.2.2.2.2.2.2.2.1, hSpec.2.2.2.2.2.2.2.2.1,
+      hSpec.2.2.2.2.2.2.2.2.2.1, hSpec.2.2.2.2.2.2.2.2.2.2.1, hSpec.2.2.2.2.2.2.2.2.2.2.2,
+      hMaxNe1024, hEigSum1024⟩⟩
 
 private lemma rishon_nr_copy_triangle_scaling :
     (rishonModeCoh ⬝ᵥ rishonModeHop.mulVec rishonModeCoh = (1 : ℝ) / 2 ∧
@@ -2697,11 +2909,10 @@ private lemma rishon_nr_copy_triangle_scaling :
       field_simp [hSqrt2Ne]
       nlinarith [hSq2]
     · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two, rishonModeHop, rishonModeVac]
-  have hGen : ∀ (N nr : ℕ), 1 ≤ N → 1 ≤ nr →
+  have hGenCore : ∀ (N nr : ℕ), 1 ≤ N → 1 ≤ nr →
       rishonCoherentTriTrace N nr = (N : ℝ) * (nr : ℝ) ^ 3 / 4 ∧
       rishonVacTriNormSq N nr = ((N : ℝ) * (nr : ℝ)) ^ 3 ∧
-      rishonVacToCoherentRatio N nr = 4 * Real.sqrt (N : ℝ) / (nr : ℝ) ^ ((3 : ℝ) / 2) ∧
-      rishonVacToCoherentRatio N 1 / rishonVacToCoherentRatio N nr = (nr : ℝ) ^ ((3 : ℝ) / 2) := by
+      rishonVacToCoherentRatio N nr = 4 * Real.sqrt (N : ℝ) / (nr : ℝ) ^ ((3 : ℝ) / 2) := by
     intro N nr hN hNr
     have hNPos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
     have hNrPos : (0 : ℝ) < (nr : ℝ) := by exact_mod_cast (show 0 < nr by omega)
@@ -2737,44 +2948,30 @@ private lemma rishon_nr_copy_triangle_scaling :
       have hNrCube : (nr : ℝ) ^ 3 = (nr : ℝ) ^ ((3 : ℝ) / 2) * (nr : ℝ) ^ ((3 : ℝ) / 2) := by
         rw [← Real.rpow_add hNrPos]
         norm_num
-        rw [Real.rpow_natCast]
       have hNNe : (N : ℝ) ≠ 0 := ne_of_gt hNPos
       have hNr32Ne : (nr : ℝ) ^ ((3 : ℝ) / 2) ≠ 0 := ne_of_gt (Real.rpow_pos_of_pos hNrPos _)
       rw [hSqrtCube, hNrCube]
       field_simp [hNNe, hNr32Ne]
+    exact ⟨hCoh, hVac, hRatio⟩
+  have hGen : ∀ (N nr : ℕ), 1 ≤ N → 1 ≤ nr →
+      rishonCoherentTriTrace N nr = (N : ℝ) * (nr : ℝ) ^ 3 / 4 ∧
+      rishonVacTriNormSq N nr = ((N : ℝ) * (nr : ℝ)) ^ 3 ∧
+      rishonVacToCoherentRatio N nr = 4 * Real.sqrt (N : ℝ) / (nr : ℝ) ^ ((3 : ℝ) / 2) ∧
+      rishonVacToCoherentRatio N 1 / rishonVacToCoherentRatio N nr = (nr : ℝ) ^ ((3 : ℝ) / 2) := by
+    intro N nr hN hNr
+    have hNPos : (0 : ℝ) < (N : ℝ) := by exact_mod_cast (show 0 < N by omega)
+    have hNrPos : (0 : ℝ) < (nr : ℝ) := by exact_mod_cast (show 0 < nr by omega)
+    have hC := hGenCore N nr hN hNr
+    have hR1 : rishonVacToCoherentRatio N 1 = 4 * Real.sqrt (N : ℝ) := by
+      have h := (hGenCore N 1 hN (by omega)).2.2
+      simpa [Real.one_rpow] using h
     have hRel : rishonVacToCoherentRatio N 1 / rishonVacToCoherentRatio N nr =
         (nr : ℝ) ^ ((3 : ℝ) / 2) := by
-      have hR1 : rishonVacToCoherentRatio N 1 = 4 * Real.sqrt (N : ℝ) := by
-        have h := hRatio
-        have h1 : rishonVacToCoherentRatio N 1 =
-            4 * Real.sqrt (N : ℝ) / (1 : ℝ) ^ ((3 : ℝ) / 2) := by
-          unfold rishonVacToCoherentRatio
-          have hC1 : rishonCoherentTriTrace N 1 = (N : ℝ) * (1 : ℝ) ^ 3 / 4 := by
-            unfold rishonCoherentTriTrace
-            have hCube : (((1 : ℕ) : ℝ) / 2 • (1 : Matrix (Fin N) (Fin N) ℝ)) ^ 3 =
-                ((((1 : ℕ) : ℝ) / 2) ^ 3) • (1 : Matrix (Fin N) (Fin N) ℝ) := by
-              rw [pow_three, Matrix.smul_mul, Matrix.mul_smul, Matrix.one_mul,
-                Matrix.smul_mul, Matrix.mul_one, smul_smul, smul_smul]
-              congr 1; ring
-            rw [hCube, Matrix.trace_smul, Matrix.trace_one, Fintype.card_fin, smul_eq_mul]
-            push_cast; ring
-          have hV1 : rishonVacTriNormSq N 1 = ((N : ℝ) * 1) ^ 3 := by
-            unfold rishonVacTriNormSq
-            simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
-            push_cast; ring
-          rw [hC1, hV1, mul_one, Real.one_rpow, div_one]
-          have hN3 : Real.sqrt ((N : ℝ) ^ 3) = (N : ℝ) * Real.sqrt (N : ℝ) := by
-            rw [show (N : ℝ) ^ 3 = (N : ℝ) ^ 2 * (N : ℝ) by ring,
-              Real.sqrt_mul (by positivity), Real.sqrt_sq (le_of_lt hNPos)]
-          rw [hN3]
-          have hNNe : (N : ℝ) ≠ 0 := ne_of_gt hNPos
-          field_simp [hNNe]
-        simpa [Real.one_rpow] using h1
-      rw [hR1, hRatio]
+      rw [hR1, hC.2.2]
       have hSqrtNNe : Real.sqrt (N : ℝ) ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr hNPos)
       have hNr32Ne : (nr : ℝ) ^ ((3 : ℝ) / 2) ≠ 0 := ne_of_gt (Real.rpow_pos_of_pos hNrPos _)
       field_simp [hSqrtNNe, hNr32Ne]
-    exact ⟨hCoh, hVac, hRatio, hRel⟩
+    exact ⟨hC.1, hC.2.1, hC.2.2, hRel⟩
   have hPow32 : 2 * Real.sqrt 2 = (2 : ℝ) ^ ((3 : ℝ) / 2) := by
     rw [Real.sqrt_eq_rpow]
     conv_lhs => arg 1; rw [← Real.rpow_one (2 : ℝ)]

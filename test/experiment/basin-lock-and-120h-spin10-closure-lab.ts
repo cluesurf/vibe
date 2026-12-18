@@ -9,6 +9,7 @@
 import {
   TARGET_BASIN_A3_17_3,
   TARGET_BASIN_A3_17_9,
+  evaluateStabilizerPolyPotential,
   runBasinLockAnd120HClosureLab,
   type Spin10Closure17Row,
 } from '../../code/physics/basin-lock-and-120h-spin10-closure-lab.ts'
@@ -256,6 +257,23 @@ function main(): void {
     assertInvariant(row.sl2zObsErr < 1e-10, `${row.benchmarkId} SL(2,Z) error must be < 1e-10 (got ${row.sl2zObsErr})`)
     assertInvariant(row.takagiResidual < 1e-12, `${row.benchmarkId} Takagi residual must be < 1e-12`)
   }
+  const cpConjugateA3179V = evaluateStabilizerPolyPotential(
+    { real: -test1BasinLock.bestStabilizerForA3179.tauRe, imaginary: test1BasinLock.bestStabilizerForA3179.tauIm },
+    test1BasinLock.bestStabilizerForA3179.coeffs,
+  )
+  assertInvariant(
+    cpConjugateA3179V < 1e-24,
+    `CP-conjugate +tau_A3179 must also be an exact Minkowski zero (got V=${cpConjugateA3179V})`,
+  )
+  assertInvariant(
+    bestP14.dof17 === 3 &&
+      bestP14.dof15Indep === 1 &&
+      bestP14.physicalJckmPositive &&
+      bestP14.chi2Seventeen < 15 &&
+      bestP14.rmsSeventeenPct < 6 &&
+      bestP14.sl2zObsErr < 1e-11,
+    `Best p=14 DoF15=1 closure (${bestP14.benchmarkId}) must close all 17 obs with J>0, chi2<15, RMS<6%`,
+  )
 
   assertInvariant(
     sh.normSq0 === 1 && sh.normSq2 === 24 && sh.normSq4 === 24 && sh.normSq6 === 96 && sh.normSq8 === 24,

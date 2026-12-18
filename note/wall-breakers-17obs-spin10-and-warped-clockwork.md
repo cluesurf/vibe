@@ -198,30 +198,30 @@ Feeding the exact clockwork `f_eff` values directly into the coupled Friedmann +
 
 ### Wall C3: Exact 5D Bulk-Running Gauge-Instanton Protection Theorem
 
-Every clockwork shell `j = 0..K−1` can couple to microscopic gauge or gravitational instantons generating a high-frequency harmonic `Λ_{UV,j}⁴ (1 − cos(q^{K−1−j} a_0 / f_eff))` on the zero mode. Its curvature-to-IR ratio is `R_wiggle(j) = e^{-(S_j − S_IR)} q^{2(K−1−j)}`.
+Every clockwork shell `j = 0..K−1` can couple to microscopic gauge or gravitational instantons generating a high-frequency harmonic `Λ_{UV,j}⁴ (1 − cos(q^{K−1−j} a_0 / f_eff))` on the zero mode. Under an equal-prefactor ansatz (`d_pref = 0`, `Λ_{UV,j}⁴ / Λ_IR⁴ = e^{-(S_j - S_IR)}`), the curvature-to-IR ratio is `R_wiggle(j) = e^{-(S_j − S_IR)} q^{2(K−1−j)}`. Under a warped 5D local instanton measure (`d_pref = 4`, `(μ_j / μ_IR)⁴ = q^{4(K−1−j)}`), the general curvature ratio carries exponent `d_pref + 2`: `R_wiggle(d_pref, j) = e^{-(S_j − S_IR)} q^{(d_pref + 2)(K−1−j)}`.
 
 In the warped `{3, 3, 3, 4, 3}` bulk, 1-loop RG running of the unified `Spin(10)` coupling between the IR brane (`j = K−1`) and shell `j` obeys `α_GUT⁻¹(j) − α_GUT⁻¹(IR) = −(b_GUT / (2π)) · (K − 1 − j) ln q`. Because the BPST action `S_BPST = 2π α⁻¹` cancels the factor `1 / (2π)` identically, the gauge-instanton wiggle ratio reduces to an **exact closed-form power law** (verified to `< 10⁻¹¹` across all 12 cases):
 
-$$R_{\text{wiggle}}^{\text{gauge}}(j) = e^{-(S_{\text{UV}}(j) - S_{\text{IR}})} \, q^{2(K-1-j)} = q^{(b_{\text{GUT}} + 2)(K - 1 - j)}.$$
+$$R_{\text{wiggle}}^{\text{gauge}}(d_{\text{pref}}, j) = e^{-(S_{\text{UV}}(j) - S_{\text{IR}})} \, q^{(d_{\text{pref}} + 2)(K - 1 - j)} = q^{(b_{\text{GUT}} + d_{\text{pref}} + 2)(K - 1 - j)}.$$
 
-Consequently, UV gauge-instanton wiggles are **exponentially suppressed across every shell `j < K − 1` if and only if `b_GUT < −2`**, and blow up catastrophically whenever `b_GUT > −2`:
+Consequently, UV gauge-instanton wiggles are **exponentially suppressed across every shell `j < K − 1` if and only if `b_GUT < −(d_pref + 2)`** (`b_GUT < −2` for equal prefactors `d_pref = 0`, and **`b_GUT < −6`** for warped 5D `μ⁴` prefactors `d_pref = 4`). Note that `Spin(10) + 3 × 16_L + 10_H(ℂ)` (`b_GUT = −25` in 4D `11/3`, or `−71/3 = −23.67` in 5D RS1 `7/2`) clears BOTH thresholds cleanly (`R_wiggle(4, 0) = φ^{−228} < 10^{−45}` at `ΔD = 6`), whereas minimal `10_H(ℂ) + 126̄_H(ℂ) + 210_H(ℝ)` (`b_GUT = −4`) sits strictly inside `(−6, −2)` (suppressed at `d_pref = 0` yet amplified under warped `d_pref = 4`), and the `+17` non-asymptotically-free counterexample corresponds to `10_H(ℂ) + 126_H(ℂ) + 126̄_H(ℂ) + 210_H(ℂ)` (`+16/3` for single `126̄_H(ℂ) + 210_H(ℂ)`):
 
-| 5D `Spin(10)` Bulk Spectrum | Loop Conv. | `b_GUT` | `ΔD` | `α_UV⁻¹` | `S_UV(0)` | `ΔS` | `R_wiggle(0)` | Safe? |
+| 5D `Spin(10)` Bulk Spectrum | Loop Conv. | `b_GUT` | `ΔD` | `α_UV⁻¹` | `S_UV(0)` | `ΔS` | `R_wiggle(d_pref=0, 0)` | Safe (`d_pref=0 / 4`)? |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| Pure `Spin(10)` bulk gauge | `11/3` | `−29.33` | `5` | `67.60` | `424.7` | `+141.2` | `7.53 × 10⁻⁵⁸` | **YES** |
-| **`Spin(10) + 3 × 16_L` (chiral) `+ 10_H`** | **`11/3`** | **`−25.00`** | **`5`** | **`64.28`** | **`403.9`** | **`+120.3`** | **`8.57 × 10⁻⁴⁹`** | **YES** |
-| `Spin(10) + 3 × 16_L` (chiral) `+ 10_H` | `7/2` | `−23.67` | `5` | `63.26` | `397.4` | `+113.9` | `5.24 × 10⁻⁴⁶` | **YES** |
-| `Spin(10) + 3 × 16` (5D Dirac) `+ 10_H` | `11/3` | `−21.00` | `5` | `61.21` | `384.6` | `+101.1` | `1.96 × 10⁻⁴⁰` | **YES** |
-| `Spin(10) + 3 × 16_L + 10_H + 126_H` | `11/3` | `−13.33` | `5` | `55.34` | `347.7` | `+64.2` | `2.06 × 10⁻²⁴` | **YES** |
-| Counterexample: heavy bulk Higgs (`+126̄ + 210`) | `11/3` | `+17.00` | `5` | `32.11` | `201.8` | `−81.8` | **`5.10 × 10⁺³⁹`** | **NO** |
-| Pure `Spin(10)` bulk gauge | `11/3` | `−29.33` | `6` | `72.09` | `452.9` | `+169.4` | `2.83 × 10⁻⁶⁹` | **YES** |
-| **`Spin(10) + 3 × 16_L` (chiral) `+ 10_H`** | **`11/3`** | **`−25.00`** | **`6`** | **`68.11`** | **`427.9`** | **`+144.4`** | **`2.09 × 10⁻⁵⁸`** | **YES** |
-| `Spin(10) + 3 × 16_L` (chiral) `+ 10_H` | `7/2` | `−23.67` | `6` | `66.88` | `420.2` | `+136.7` | `4.60 × 10⁻⁵⁵` | **YES** |
-| `Spin(10) + 3 × 16` (5D Dirac) `+ 10_H` | `11/3` | `−21.00` | `6` | `64.43` | `404.8` | `+121.3` | `2.24 × 10⁻⁴⁸` | **YES** |
-| `Spin(10) + 3 × 16_L + 10_H + 126_H` | `11/3` | `−13.33` | `6` | `57.38` | `360.6` | `+77.0` | `3.78 × 10⁻²⁹` | **YES** |
-| Counterexample: heavy bulk Higgs (`+126̄ + 210`) | `11/3` | `+17.00` | `6` | `29.51` | `185.4` | `−98.2` | **`4.46 × 10⁺⁴⁷`** | **NO** |
+| Pure `Spin(10)` bulk gauge | `11/3` | `−29.33` | `5` | `67.60` | `424.7` | `+141.2` | `7.53 × 10⁻⁵⁸` | **YES / YES** |
+| **`Spin(10) + 3 × 16_L` (chiral) `+ 10_H(ℂ)`** | **`11/3`** | **`−25.00`** | **`5`** | **`64.28`** | **`403.9`** | **`+120.3`** | **`8.57 × 10⁻⁴⁹`** | **YES / YES** |
+| `Spin(10) + 3 × 16_L` (chiral) `+ 10_H(ℂ)` | `7/2` | `−23.67` | `5` | `63.26` | `397.4` | `+113.9` | `5.24 × 10⁻⁴⁶` | **YES / YES** |
+| `Spin(10) + 3 × 16` (5D Dirac) `+ 10_H(ℂ)` | `11/3` | `−21.00` | `5` | `61.21` | `384.6` | `+101.1` | `1.96 × 10⁻⁴⁰` | **YES / YES** |
+| `Spin(10) + 3 × 16_L + 10_H(ℂ) + 126_H(ℂ)` | `11/3` | `−13.33` | `5` | `55.34` | `347.7` | `+64.2` | `2.06 × 10⁻²⁴` | **YES / YES** |
+| Counterexample: heavy bulk Higgs (`10_ℂ+126_ℂ+126̄_ℂ+210_ℂ`) | `11/3` | `+17.00` | `5` | `32.11` | `201.8` | `−81.8` | **`5.10 × 10⁺³⁹`** | **NO / NO** |
+| Pure `Spin(10)` bulk gauge | `11/3` | `−29.33` | `6` | `72.09` | `452.9` | `+169.4` | `2.83 × 10⁻⁶⁹` | **YES / YES** |
+| **`Spin(10) + 3 × 16_L` (chiral) `+ 10_H(ℂ)`** | **`11/3`** | **`−25.00`** | **`6`** | **`68.11`** | **`427.9`** | **`+144.4`** | **`2.09 × 10⁻⁵⁸`** | **YES / YES** |
+| `Spin(10) + 3 × 16_L` (chiral) `+ 10_H(ℂ)` | `7/2` | `−23.67` | `6` | `66.88` | `420.2` | `+136.7` | `4.60 × 10⁻⁵⁵` | **YES / YES** |
+| `Spin(10) + 3 × 16` (5D Dirac) `+ 10_H(ℂ)` | `11/3` | `−21.00` | `6` | `64.43` | `404.8` | `+121.3` | `2.24 × 10⁻⁴⁸` | **YES / YES** |
+| `Spin(10) + 3 × 16_L + 10_H(ℂ) + 126_H(ℂ)` | `11/3` | `−13.33` | `6` | `57.38` | `360.6` | `+77.0` | `3.78 × 10⁻²⁹` | **YES / YES** |
+| Counterexample: heavy bulk Higgs (`10_ℂ+126_ℂ+126̄_ℂ+210_ℂ`) | `11/3` | `+17.00` | `6` | `29.51` | `185.4` | `−98.2` | **`4.46 × 10⁺⁴⁷`** | **NO / NO** |
 
-Asymptotic freedom of `Spin(10)` in the warped bulk therefore annihilates all UV gauge-instanton harmonics by `24` to `58` orders of magnitude, while proving simultaneously that large GUT-breaking Higgs representations (`126̄_H, 210_H`) must remain IR-brane localized so `b_GUT < −2` holds across the bulk.
+Asymptotic freedom of `Spin(10)` in the warped bulk therefore annihilates all UV gauge-instanton harmonics by `24` to `58` orders of magnitude (`> 45` orders of magnitude even under warped `d_pref = 4` `μ⁴` scaling at `b_GUT = −25, ΔD = 6`), while proving simultaneously that large GUT-breaking Higgs representations (`126̄_H, 210_H`) must remain IR-brane localized so `b_GUT < −6` holds across the bulk. Under warped `d_pref = 4` prefactors, gravitational wormholes (`S_grav` non-running) require `S_grav > S_IR + 30 ln q = 312.4` to avoid slope trapping and `S_grav > S_IR + 36 ln q = 318.2` (`> 327.4` for `< 10⁻⁴` curvature) instead of the equal-prefactor `d_pref = 0` values (`289.3 / 295.1 / 305.0`) tabulated below.
 
 ### Wall C4 and C5: Shell-by-Shell Harmonic Audit and Live Multi-Harmonic RK4 Integration (`ΔD = 6`)
 
