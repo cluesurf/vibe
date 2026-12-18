@@ -3471,7 +3471,7 @@ private def manifest_ContinuumYangMillsReggeAndStoneQFTBridge : List Unit := [
   checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_unitary_wilson_dobrushin_fekete_and_peter_weyl),
   checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_os_reconstruction_balaban_coercivity_and_crossover),
   checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_regge_continuum_bianchi_graviton_and_curved_schlafli),
-  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes.{0}),
   checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_infinite_dim_stone_tomita_type_iii_haag_and_quantum_dpi),
   checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_master_scope_boundary)
 ]
@@ -3479,7 +3479,7 @@ private def manifest_ContinuumYangMillsReggeAndStoneQFTBridge : List Unit := [
 /-- `Vibe.DenseLorentzAdelicRankAndModularFlavorBridge` (5 headline theorems). -/
 private def manifest_DenseLorentzAdelicRankAndModularFlavorBridge : List Unit := [
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_dense_so3_so4_lorentz_and_ternary_roots),
-  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_adelic_cyclotomic_bruhat_tits_and_congruence_rank),
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_adelic_cyclotomic_bruhat_tits_and_congruence_rank.{0, 0}),
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_two_loop_spin10_rge_villain_self_dual_and_m96_order_one),
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_modular_flavor_z72_plaquette_horizon_and_valence_decoupling),
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_master_scope_boundary)

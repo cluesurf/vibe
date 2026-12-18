@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 373,
-  "leanModuleCount": 287,
-  "theoremCount": 2074,
+  "moduleCount": 375,
+  "leanModuleCount": 289,
+  "theoremCount": 2085,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 204,
+    "frontier_boundary": 206,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1018,
+    "frontier_boundary": 1029,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -128,6 +128,7 @@
     "Vibe.Compute.SpeciesTransport",
     "Vibe.Compute.SpinOneQ2R",
     "Vibe.CongruenceQLDPCQPUAndEEGPrereg",
+    "Vibe.ContinuumYangMillsReggeAndStoneQFTBridge",
     "Vibe.CorrelatedNoiseThreshold3434",
     "Vibe.CosmologyRealDataAndBaryogenesis",
     "Vibe.Countermodels",
@@ -176,6 +177,7 @@
     "Vibe.D4YangMillsMeasureToGapProvenance",
     "Vibe.DarkMatterUVClosureAndWarpCC",
     "Vibe.DehnFillingSystoleAndSU3Margin",
+    "Vibe.DenseLorentzAdelicRankAndModularFlavorBridge",
     "Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure",
     "Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit",
     "Vibe.DiscreteToContinuousHomomorphism",
@@ -2800,6 +2802,30 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.ContinuumYangMillsReggeAndStoneQFTBridge",
+      "file": "Vibe/ContinuumYangMillsReggeAndStoneQFTBridge.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 6,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry"
+      ]
+    },
+    {
       "module": "Vibe.CorrelatedNoiseThreshold3434",
       "file": "Vibe/CorrelatedNoiseThreshold3434.lean",
       "isLeanModule": true,
@@ -4001,6 +4027,32 @@
         "Vibe.SpectralHomologyAndBoundStates",
         "Vibe.SpectralSharp",
         "Vibe.SpectralSharpExt"
+      ]
+    },
+    {
+      "module": "Vibe.DenseLorentzAdelicRankAndModularFlavorBridge",
+      "file": "Vibe/DenseLorentzAdelicRankAndModularFlavorBridge.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 4,
+      "directVibeImports": [
+        "Vibe.CuspGrowth",
+        "Vibe.TernaryHypercube24CellIsotropyAndSpectrum"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Algebra",
+        "Vibe.Base.D4Roots",
+        "Vibe.CoxeterTransport",
+        "Vibe.CuspGrowth",
+        "Vibe.Geometry",
+        "Vibe.TernaryHypercube24CellIsotropyAndSpectrum"
       ]
     },
     {
