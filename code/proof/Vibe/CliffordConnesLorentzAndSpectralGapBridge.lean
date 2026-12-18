@@ -207,8 +207,9 @@ theorem thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi :
        `X ∈ 𝔰𝔬(2m, ℂ)` (specializing to `Spin(10)`).
     3. Order-3 outer `D_4` triality automorphism `d4Triality` on `𝔰𝔬(8, ℂ)` cyclically
        permuting the three 8-element weight lattices `8_v → 8_c → 8_s → 8_v`.
-    4. Alongside `Vibe.Gauge`'s integer electric charge quantization (`thm7_charge_quantization`)
-       and `sin²θ_W|_GUT = 3/8` normalization (`thm7_weinberg_gut_three_eighths`) across all
+    4. Alongside `Vibe.Gauge`'s Gell-Mann-Nishijima electric charge quantization
+       (`thm7_charge_quantization`, `6Q ∈ {-6, -4, -2, 0, 2, 4, 6}`, i.e., `Q ∈ (1/3)ℤ`) and
+       `sin²θ_W|_GUT = 3/8` normalization (`thm7_weinberg_gut_three_eighths`) across all
        generations `nGen : Nat` (paired as independent algebraic invariants rather than linked by
        an explicit module isomorphism between `spinRep 5` and `spin10Gen16`).
 

@@ -634,29 +634,29 @@ theorem thm_th24_unique_single_shell_fourth_order_isotropy :
     h3_0000, h3_0011, h3_not, h4_0000, h4_0011, h4_not, hUniq,
     dual_shell14_isotropic, f4_shell124_isotropic⟩
 
-/-! ## Section 3: 24-Cell Graph Bose-Mesner Algebra, Minimal Polynomial, Traces, and `S^3` Harmonics -/
+/-! ## Section 3: 24-Cell Graph Distance-Class Action, Minimal Polynomial, Traces, and Vandermonde System -/
 
 /-- Inner product of two `D_4` roots in `Vibe.Base.D4.root24`. -/
 def dot24 (u v : Fin 24) : ℤ :=
   ∑ μ : Fin 4, Vibe.Base.D4.root24 u μ * Vibe.Base.D4.root24 v μ
 
-/-- Bose-Mesner class-0 matrix (`dot24 u v = 2`, identity). -/
+/-- Distance-class 0 matrix (`dot24 u v = 2`, identity). -/
 def bmD0 : Matrix (Fin 24) (Fin 24) ℤ :=
   Matrix.of fun u v => if dot24 u v = 2 then 1 else 0
 
-/-- Bose-Mesner class-1 matrix (`dot24 u v = 1`, 24-cell adjacency). -/
+/-- Distance-class 1 matrix (`dot24 u v = 1`, 24-cell adjacency). -/
 def bmD1 : Matrix (Fin 24) (Fin 24) ℤ :=
   Matrix.of fun u v => if dot24 u v = 1 then 1 else 0
 
-/-- Bose-Mesner class-2 matrix (`dot24 u v = 0`, orthogonal roots). -/
+/-- Distance-class 2 matrix (`dot24 u v = 0`, orthogonal roots). -/
 def bmD2 : Matrix (Fin 24) (Fin 24) ℤ :=
   Matrix.of fun u v => if dot24 u v = 0 then 1 else 0
 
-/-- Bose-Mesner class-3 matrix (`dot24 u v = -1`). -/
+/-- Distance-class 3 matrix (`dot24 u v = -1`). -/
 def bmD3 : Matrix (Fin 24) (Fin 24) ℤ :=
   Matrix.of fun u v => if dot24 u v = -1 then 1 else 0
 
-/-- Bose-Mesner class-4 matrix (`dot24 u v = -2`, antipodal inversion). -/
+/-- Distance-class 4 matrix (`dot24 u v = -2`, antipodal inversion). -/
 def bmD4 : Matrix (Fin 24) (Fin 24) ℤ :=
   Matrix.of fun u v => if dot24 u v = -2 then 1 else 0
 
@@ -923,6 +923,8 @@ theorem thm_th24_24cell_graph_minimal_poly_and_trace_spectrum :
     (∀ u : Fin 24, (∑ v : Fin 24, adj24 u v) = 8) ∧
     (∑ u : Fin 24, ∑ v : Fin 24, adj24 u v) = 192 ∧
     ((∑ u : Fin 24, ∑ v : Fin 24, adj24 u v) / 2 - 24 + 1 : ℤ) = 73 ∧
+    bmD0 = (1 : Matrix (Fin 24) (Fin 24) ℤ) ∧
+    adj24 * bmD0 = bmD1 ∧
     adj24 * bmD1 = (8 : ℤ) • bmD0 + (3 : ℤ) • bmD1 + (4 : ℤ) • bmD2 + bmD3 ∧
     adj24 * bmD2 = (3 : ℤ) • bmD1 + (3 : ℤ) • bmD3 ∧
     adj24 * bmD3 = bmD1 + (4 : ℤ) • bmD2 + (3 : ℤ) • bmD3 + (8 : ℤ) • bmD4 ∧
@@ -992,6 +994,7 @@ theorem thm_th24_24cell_graph_minimal_poly_and_trace_spectrum :
     intro a b c d e h0 h1 h2 h3 h4
     omega
   exact ⟨adj24_transpose, adj24_row_sum, adj24_total_sum, hCycle73,
+    bmD0_eq_one, adj24_mul_bmD0,
     adj24_mul_bmD1, adj24_mul_bmD2, adj24_mul_bmD3, adj24_mul_bmD4,
     adj24_minpoly_zero, adj24_deg4_linindep, lap24_minpoly_zero,
     hTr0, hTr1, hTr2, hTr3, hTr4, hTr5, hMult⟩
@@ -1051,9 +1054,9 @@ private theorem totient_360 : Nat.totient 360 = 96 := by
 
 /-- **Headline Theorem 4**: Balanced 3-colorability of the 24-cell graph into three 8-vertex
 inscribed orthoplex (16-cell) independent banks (every intra-bank pair has inner product
-`dot24 u v ∈ {2, 0, -2}`, hence orthogonal or antipodal with `adj24 u v = 0`, and each vertex is
-adjacent to exactly 4 vertices in each other bank), exact `27 = 3 + 24 = 3^3` finite `ZMod 3`
-decomposition of cardinality `3^27` with `ZMod 3`-linear diagonal trace and per-bank sum
+`dot24 u v ∈ {2, 0, -2}`, hence equal, orthogonal, or antipodal, with `adj24 u v = 0`, and each
+vertex is adjacent to exactly 4 vertices in each other bank), exact `27 = 3 + 24 = 3^3` finite
+`ZMod 3` decomposition of cardinality `3^27` with `ZMod 3`-linear diagonal trace and per-bank sum
 invariants, and exact cyclotomic-topological identities `φ(72) = 24`, `φ(360) = 96`, `73` prime,
 `73 ≡ 1 (mod 72)`, and `φ(360) - φ(72) + 1 = 73`.
 
