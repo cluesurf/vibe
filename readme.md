@@ -40,9 +40,9 @@ Vibe Theory replaces a flat grid with a fixed, infinite 4D curved honeycomb tile
 
 One fixed 8-step rule updates every block strictly from its `24` neighbors using exact integer-backed arithmetic, with zero floating-point rounding and zero random numbers in the base automaton. Running those steps in reverse recovers the prior state from the current state alone, with no stored history log.
 
-Vibe Theory treats local valenced experience (pain `−1`, peace `0`, pleasure `+1`) as the 4D interior (the bulk) and reads ordinary 3D physics on flat cross-sections of that curved interior (the husk). The present is the whole quantum amplitude state, where individual subjects correspond to record branches weighted by squared amplitude under a posited Born probability rule. Both the experience-first interior view and the Born rule are stated upfront as explicit starting postulates rather than derived from inert matter, and subject valence is a sign-flipping (`C`-odd under polarity reversal) reading belonging to the subject rather than conserved net electric charge.
+Vibe Theory treats local valenced information (`−1`, `0`, `+1`) as the 4D interior (the bulk) and reads ordinary 3D physics on flat cross-sections of that curved interior (the husk). The present is the whole quantum amplitude state, where individual subjects correspond to record branches weighted by squared amplitude under a posited Born probability rule. Both the experience-first interior view and the Born rule are stated upfront as explicit starting postulates rather than derived from inert matter, and subject valence is a sign-flipping (`C`-odd under polarity reversal) reading belonging to the subject rather than conserved net electric charge.
 
-The discrete automaton, fast `f64` Rust engine ([`code/kernel/`](code/kernel/)), exact `BigInt` TypeScript verifier ([`code/rule/bare-beat.ts`](code/rule/bare-beat.ts) with internal `Z9` arithmetic and [`code/algebra/ninth-field.ts`](code/algebra/ninth-field.ts) adapters, plus standalone [`test/universe.ts`](test/universe.ts)), offline playgrounds ([`view/index.html`](view/index.html)), and Lean `4.35.0` proofs ([`code/proof/Vibe/`](code/proof/Vibe/)) stand completely on their own. Anyone can inspect, run, fork, or falsify every line of the mathematics and open physics frontiers without adopting the experience-first postulate.
+The discrete automaton, fast `f64` Rust engine ([`code/kernel/`](code/kernel/)), exact `BigInt` TypeScript verifier ([`code/rule/bare-beat.ts`](code/rule/bare-beat.ts), standalone [`test/universe.ts`](test/universe.ts)), offline playgrounds ([`view/index.html`](view/index.html)), and Lean `4.35.0` proofs ([`code/proof/Vibe/`](code/proof/Vibe/)) stand completely on their own. Anyone can inspect, run, fork, or falsify every line of the mathematics and open physics frontiers without adopting the experience-first postulate.
 
 ## What Is Verified Today and Where the Hard Walls Remain
 
@@ -55,7 +55,7 @@ This repository separates exact theorems from optional extensions and unsolved p
 
 ## 5-Second Quick Start
 
-Run the standalone zero-import `BigInt` kernel directly with Node `22.6+` (no `pnpm install` or network download required, finishes in under `0.2 s`, or use `npx -y tsx test/universe.ts` on older Node):
+Run the standalone zero-import `BigInt` kernel directly with Node `22.18+` or `24+` (no `pnpm install` or network download required, finishes in under `0.2 s`, or use `node --experimental-strip-types test/universe.ts` on Node `22.6` to `22.17` and `npx -y tsx test/universe.ts` on older Node):
 
 ```sh
 git clone https://github.com/cluesurf/vibe.git && cd vibe
@@ -254,7 +254,7 @@ under [`text/`](text/) and automated backward-DAG verification via
 
 - [`test/universe.ts`](test/universe.ts) runs the standalone zero-import `BigInt` base QCA kernel (`< 0.2 s`).
 - [`code/rule/`](code/rule/) and [`code/algebra/`](code/algebra/) hold the exact `ℤ[ζ₉][1/6]` 0-link base [`bare-beat.ts`](code/rule/bare-beat.ts), canonical link-bearing base [`canonical-link-beat.ts`](code/rule/canonical-link-beat.ts), and Coxeter `{3,4,3,4}` geometry engine.
-- [`code/kernel/`](code/kernel/) and [`code/compute/`](code/compute/) hold the fast `f64` Rust QCA kernel, hyperbolic compute and associative-memory runtimes, and deterministic pure-Rust physics engines built in the pinned root Cargo workspace ([`Cargo.toml`](Cargo.toml), [`deny.toml`](deny.toml), [`task/reproduce.sh`](task/reproduce.sh), with the shared `base` dependency pinned from `cluesurf/work`).
+- [`code/kernel/`](code/kernel/) holds the standalone `f64` Rust/WASM QCA kernel (`code/kernel/crate`), while [`code/compute/`](code/compute/) holds the hyperbolic compute, associative-memory, and deterministic pure-Rust physics engines built in the pinned root Cargo workspace ([`Cargo.toml`](Cargo.toml), [`deny.toml`](deny.toml), [`task/reproduce.sh`](task/reproduce.sh), with shared crates pinned from `cluesurf/work`).
 - [`code/physics/`](code/physics/) and [`code/hardware/`](code/hardware/) hold TypeScript physics frontier mirrors and fault-tolerant hyperbolic qutrit hardware compilers.
 - [`code/proof/`](code/proof/) holds the audited Lean `4.35.0` proof suite, transitive definition freeze ([`comparator.json`](code/proof/comparator.json)), and epistemic dependency DAG ([`assumption-dag.json`](code/proof/assumption-dag.json)).
 - [`test/verify/`](test/verify/), [`test/model-table/`](test/model-table/), and [`test/experiment/`](test/experiment/) hold the standalone deterministic verification suites, fail-closed model-table audits, and reproducible experiments (`pnpm rerun E-GRV-0163`).
@@ -264,7 +264,7 @@ under [`text/`](text/) and automated backward-DAG verification via
 ## Verification and Reproduction
 
 ```sh
-# Fast typecheck, base kernel, and library conformance (< 10 s)
+# Typecheck, base kernel, and library conformance
 pnpm test
 
 # All gated verification suites + in-memory mutant controls
@@ -288,13 +288,11 @@ pnpm check:private
 pnpm make
 ```
 
-To reproduce everything inside a self-contained `ubuntu:24.04` container with
-Node.js 24, `pnpm`, Rust stable, Lean `4.35.0`, and cached Mathlib4 `.olean`
-files (supporting `--mode=quick`, `lean`, `verify`, `rust`, or `full`):
+To reproduce inside a self-contained `ubuntu:24.04` container with Node.js 24, `pnpm`, Rust stable, Lean `4.35.0`, and cached Mathlib4 `.olean` files (`--mode=quick`, `lean`, or `rust` run without external mounts, while `--mode=verify` and `--mode=full` also run strict `check:oracles` and expect `-e VIBE_ORACLE_ROOT=...` pointing to a mounted local oracle mirror):
 
 ```sh
 docker build -t vibe-reproduce .
-docker run --rm vibe-reproduce --mode=full
+docker run --rm vibe-reproduce --mode=quick
 ```
 
 See [`Dockerfile`](Dockerfile), [`docker-compose.yml`](docker-compose.yml), and
