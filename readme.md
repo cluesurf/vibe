@@ -141,7 +141,7 @@ Open [`view/index.html`](view/index.html) locally in any browser (zero external 
 
 Every claim in this repository is partitioned into three strict tiers so bare-rule theorems are never conflated with added effective-theory bridges or unsolved physics walls:
 
-- **Tier A (bare rule).** Results proved from the fixed `{3,4,3,4}` honeycomb and unmodified 8-layer beat `U` alone, including `{3,4,3,4}` uniqueness, `D₄` `O(a⁴)` long-wavelength 4D isotropy, exact `ℤ[ζ₉][1/6]` unitarity, `≥ 18^D` cusp shell counts, ternary QEC geometry, and ballistic compacton obstructions.
+- **Tier A (bare rule).** Results proved from the fixed `{3,4,3,4}` honeycomb and unmodified 8-layer beat `U` alone, including `{3,4,3,4}` uniqueness, `D₄` `O(a⁴)` long-wavelength 4D isotropy (including unique 24-cell shell isotropy inside the ternary 4-cube in [`TernaryHypercube24CellIsotropyAndSpectrum.lean`](code/proof/Vibe/TernaryHypercube24CellIsotropyAndSpectrum.lean)), exact `ℤ[ζ₉][1/6]` unitarity, `≥ 18^D` cusp shell counts, ternary QEC geometry, and ballistic compacton obstructions.
 - **Tier B (scoped extensions).** Results proved when explicit local rules, gauge links, or continuum bridges are added. These include reversible Turing universality, 4D `D₄` reflection positivity and strong-coupling mass gaps, `(SU(3) × SU(2) × U(1))/ℤ₆ ⊆ SU(5) ⊆ Spin(10)` anomaly cancellation, compact 4D hyperbolic qutrit qLDPC codes, and reversible agency rollouts venting scratch wake into `≥ 18^D` cusp shells. Quantum laminarity, Petz Markov-blanket recovery, and site-relabeling equivariance live in [`ExperientialUnityBoundary.lean`](code/proof/Vibe/ExperientialUnityBoundary.lean), keeping the experiential valence postulate `AxiomE` outside pure third-person math (see [`note/experiential-unity-boundary.md`](note/experiential-unity-boundary.md)). Every active Lean bridge module declares explicit `Scope:` and `Does not prove:` contracts at the top of the file.
 - **Tier C (negative controls and open frontiers).** Deliberately broken mutants verified to fail closed, proved no-go obstructions, null real-data baselines, and open physics walls including fixed-clock Lorentz violation, the continuum Yang-Mills mass gap, dynamical chiral gauge theory, and non-perturbative 4D quantum gravity.
 
@@ -203,6 +203,13 @@ Passing a typechecker only confirms syntactic validity. Every active Lean
   and [`code/verify/mutant.ts`](code/verify/mutant.ts) deliberately break Lean
   proofs, TypeScript verifiers, and external oracles to confirm every gate
   catches real regressions.
+- **Multi-kernel cross-checking and declaration metrics.** [`task/check-multi-kernel.ts`](task/check-multi-kernel.ts)
+  (`pnpm check:kernels`) re-verifies a single deterministic `leanexport` stream
+  across six checker binaries spanning four kernel families in C++, Lean, and
+  Rust (`leanchecker`, `leanchecker-paranoid`, `lean4lean`, `nanoda`,
+  `con-leche`, and `con-ron`), paired with declaration-level SCC/dominator
+  analysis (`pnpm build:decl-metrics`) and external-kernel portability linting
+  (`pnpm check:hygiene`).
 - **Independent external benchmarks.** [`code/data/physical-constants.ts`](code/data/physical-constants.ts)
   and [`test/verify/external-oracle-cross-check.ts`](test/verify/external-oracle-cross-check.ts)
   cross-check empirical constants and fits against NIST CODATA 2022, PDG 2026,
@@ -274,11 +281,14 @@ pnpm check:verify
 npx tsx test/verify/external-oracle-cross-check.ts
 pnpm check:oracles  # requires VIBE_ORACLE_ROOT pointing to a local mirror
 
-# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, and mutants
+# Lean 4.35.0 proof suite, transitive freeze, DAG, paper backward DAG, mutants, and external kernels
 pnpm check:lean
 pnpm check:dag
 pnpm check:paper-dag
 pnpm check:lean-mutants
+pnpm check:hygiene
+pnpm check:kernels -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum
+pnpm build:decl-metrics -- --module Vibe.TernaryHypercube24CellIsotropyAndSpectrum
 
 # Catalog, constants, model table, private-leak check, and build
 pnpm check:labels
