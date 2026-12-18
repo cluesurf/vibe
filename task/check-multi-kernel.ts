@@ -274,14 +274,29 @@ function runLeanExport(
   return { durationMilliseconds, bytes: stats.size }
 }
 
-function summarizeKernelOutput(stdout: string, stderr: string): string {
-  const combined = `${stdout}\n${stderr}`
-    .split('\n')
-    .map(line => line.trim())
-    .filter(line => line.length > 0)
-  if (combined.length === 0) return ''
-  const lastLine = combined[combined.length - 1]!
-  return scrubPrivate(lastLine).slice(0, 180)
+function summarizeKernelOutput(exitCode: number | null, stdout: string, stderr: string): string {
+  const cleanLines = (text: string): string[] =>
+    text
+      .split('\n')
+      .map(line => line.trim())
+      .filter(line => line.length > 0)
+
+  const outLines = cleanLines(stdout)
+  const errLines = cleanLines(stderr)
+
+  if (exitCode === 0) {
+    if (outLines.length > 0) {
+      return scrubPrivate(outLines.join(' ').replace(/\s+/g, ' ')).slice(0, 180)
+    }
+    if (errLines.length > 0) {
+      return scrubPrivate(errLines[errLines.length - 1]!).slice(0, 180)
+    }
+    return ''
+  }
+
+  const primary = errLines.length > 0 ? errLines : outLines
+  if (primary.length === 0) return ''
+  return scrubPrivate(primary.slice(-3).join(' | ').replace(/\s+/g, ' ')).slice(0, 180)
 }
 
 function runSingleKernel(options: {
@@ -382,7 +397,7 @@ function runSingleKernel(options: {
 
   const stdout = res.stdout ?? ''
   const stderr = res.stderr ?? ''
-  const summary = summarizeKernelOutput(stdout, stderr)
+  const summary = summarizeKernelOutput(res.status, stdout, stderr)
 
   if (res.status === 0) {
     return {
