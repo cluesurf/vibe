@@ -52,11 +52,13 @@ measure `dPref = 4` (`(μ_j / μ_IR)⁴ = q^{4 · steps}`, shifting the threshol
 `10⁵`, shifting the warped wormhole curvature/slope thresholds to `(318, 319)` and `(312, 313)`),
 plus the `> 300×` Strong Single-Dominant-Instanton WGC tension;
 (3) exact finite-dimensional shared-link quantum monogamy derived directly from the `4 × 4` `SO(5)`
-spinor quantum-link matrices `so5LinkU` (global `64`-state single-triangle spectral bound
-`‖Tri_A f‖² ≤ 2 ‖f‖²` with exact `√2` eigenvector, explicit `5`-state `SU(2)` Gauss-invariant
-orthonormal subspace inside the full `1,024`-state `5`-link diamond invariant under both `Tri_A`
-and `Tri_B`, strict non-commutativity `T_A T_B ≠ T_B T_A`, exact `5 I₅ - (T_A + T_B)² ⪰ 0` and exact
-`√5` eigenvector lifted to all `1,024` states, yielding `√5 / (2 √2) = √(5 / 8) ∈ (0.79, 0.80)`) and
+spinor quantum-link matrices `so5LinkU` (syntactic trace bridge `tri64PlaqA = Tr(U₀ U₁ U₂) + h.c.`,
+global `64`-state single-triangle spectral bound `‖Tri_A f‖² ≤ 2 ‖f‖²` with exact `√2` eigenvector,
+explicit `5`-state `SU(2)` Gauss-sector orthonormal subspace with `v₁, v₂, v₃`-singlet and
+`2 G_{v₀}^z = +1` background doublet inside the full `1,024`-state `5`-link diamond invariant under
+both `Tri_A` and `Tri_B`, strict non-commutativity `T_A T_B ≠ T_B T_A`, exact
+`5 I₅ - (T_A + T_B)² ⪰ 0` and exact `√5` eigenvector lifted to all `1,024` states, yielding
+`√5 / (2 √2) = √(5 / 8) ∈ (0.79, 0.80)`) and
 exact `n_r`-copy `SU(N)` rishon 3-link triangle scaling (`2 × 2` mode-hop matrix, `N × N` coherent
 trace `N n_r³ / 4`, `N³ n_r³` orthogonal vacuum-transition norm², reducing the vacuum-to-coherent
 excess ratio by `n_r^{3/2}`, specialized to `N = 3, n_r = 2`: `2^{3/2} = 2 √2 ∈ (2.8, 2.9)`),
@@ -68,8 +70,8 @@ uniqueness of the `17`-to-`15` `Spin(10)` fermion mass-ratio system.
 Does not prove: Full curved branching 5D hyperbolic bulk graph dynamics beyond the 1D transverse
 orbifold stack, non-perturbative 4D lattice chiral gauge coupling (SMG/overlap regularization),
 2-loop `N_f = 6 → 5` QCD RK4 integration (`α_s(M_Z) = 0.1181`), global `≤ √5` spectral maximality
-over the `1,019` states orthogonal to the explicit `5D` gauge-invariant block of the `1,024`-state
-`SU(2)` spinor diamond, external-field `D₄` vs `D₃` phase scans, sparse-Lanczos `3,125`-state
+over the `1,019` states orthogonal to the explicit `5D` `v₁, v₂, v₃`-singlet, `v₀`-doublet Gauss
+sector of the `1,024`-state `SU(2)` spinor diamond, external-field `D₄` vs `D₃` phase scans, sparse-Lanczos `3,125`-state
 `5`-state diamond or `8,000`-state `SU(3)` closed-triangle diagonalization (`λ_max = 10.5574`,
 `g_c²(D₄, n_r = 1) = 0`) or full non-perturbative 5D lattice Monte Carlo on `D₄ × [0, 5]`, explicit
 `q`-series construction and non-vanishing of `E_4(τ)` on `ℱ°`, numerical zero-free-phase and
@@ -1789,7 +1791,9 @@ def so5LinkUInt (i j : Fin 2) : Matrix (Fin 4) (Fin 4) ℤ :=
 def so5LinkUDagInt (i j : Fin 2) : Matrix (Fin 4) (Fin 4) ℤ :=
   (so5LinkUInt j i)ᵀ
 
-/-- Exact real `4 × 4` `SO(5)` spinor quantum-link matrix `U_{ij} = (1 / √2) • so5LinkUInt i j`. -/
+/-- Exact real `4 × 4` `SO(5)` spinor quantum-link matrix `U_{ij} = (1 / √2) • so5LinkUInt i j`.
+    The `1 / √2` normalization sets `∑_{i, j} U_{ij}ᵀ U_{ij} = I₄` (`1 / √2` times unrescaled
+    `so5LinkUInt`), while the monogamy ratio `√5 / (2 √2) = √(5 / 8)` is scale-invariant. -/
 def so5LinkU (i j : Fin 2) : Matrix (Fin 4) (Fin 4) ℝ :=
   ((1 : ℝ) / Real.sqrt 2) • (so5LinkUInt i j).map (Int.cast : ℤ → ℝ)
 
@@ -1923,7 +1927,8 @@ def diamondBasisInt : Fin 5 → DiamondState → ℤ
 def diamondBasis (p : Fin 5) (s : DiamondState) : ℝ :=
   (if p = 4 then 1 / (2 * Real.sqrt 3) else (1 : ℝ) / 2) * (diamondBasisInt p s : ℝ)
 
-/-- Exact `5 × 5` real symmetric matrix of `Tri_A` on the orthonormal `5D` gauge-invariant subspace. -/
+/-- Exact `5 × 5` real symmetric matrix of `Tri_A` on the orthonormal `5D`
+    `v₁, v₂, v₃`-singlet, `v₀`-doublet (`2 G_{v₀}^z = +1`) Gauss-sector subspace. -/
 def diamondTriA5 : Matrix (Fin 5) (Fin 5) ℝ :=
   Matrix.of fun r c =>
     match r.val, c.val with
@@ -1935,7 +1940,8 @@ def diamondTriA5 : Matrix (Fin 5) (Fin 5) ℝ :=
     | 4, 2 => -(Real.sqrt 3 / Real.sqrt 2)
     | _, _ => 0
 
-/-- Exact `5 × 5` real symmetric matrix of `Tri_B` on the orthonormal `5D` gauge-invariant subspace. -/
+/-- Exact `5 × 5` real symmetric matrix of `Tri_B` on the orthonormal `5D`
+    `v₁, v₂, v₃`-singlet, `v₀`-doublet (`2 G_{v₀}^z = +1`) Gauss-sector subspace. -/
 def diamondTriB5 : Matrix (Fin 5) (Fin 5) ℝ :=
   Matrix.of fun r c =>
     match r.val, c.val with
@@ -3145,7 +3151,7 @@ private lemma spin10_17_to_15_mass_ratio_redundancy :
       0 < m_e' → 0 < m_mu' → 0 < m_tau' → 0 < m_d' → 0 < m_s' → 0 < m_b' →
       ((m_d' / m_s' = m_d / m_s ∧ m_s' / m_b' = m_s / m_b ∧ m_e' / m_mu' = m_e / m_mu ∧
         m_mu' / m_tau' = m_mu / m_tau ∧ m_b' / m_tau' = m_b / m_tau) ↔
-       ∃ c : ℝ, 0 < c ∧
+       ∃! c : ℝ, 0 < c ∧
          m_e' = c * m_e ∧ m_mu' = c * m_mu ∧ m_tau' = c * m_tau ∧
          m_d' = c * m_d ∧ m_s' = c * m_s ∧ m_b' = c * m_b)) := by
   refine ⟨?_, ?_, ?_⟩
@@ -3181,7 +3187,7 @@ private lemma spin10_17_to_15_mass_ratio_redundancy :
     have hbNe' : m_b' ≠ 0 := ne_of_gt hb'
     constructor
     · rintro ⟨hds, hsb, hem, hmt, hbt⟩
-      refine ⟨m_tau' / m_tau, div_pos htau' htau, ?_, ?_, ?_, ?_, ?_, ?_⟩
+      refine ⟨m_tau' / m_tau, ⟨div_pos htau' htau, ?_, ?_, ?_, ?_, ?_, ?_⟩, ?_⟩
       · have hMuEq : m_mu' = (m_tau' / m_tau) * m_mu := by
           rw [div_eq_div_iff htauNe' htauNe] at hmt
           field_simp [htauNe]; linarith
@@ -3213,7 +3219,9 @@ private lemma spin10_17_to_15_mass_ratio_redundancy :
         nlinarith [hbNe]
       · rw [div_eq_div_iff htauNe' htauNe] at hbt
         field_simp [htauNe]; linarith
-    · rintro ⟨c, hcPos, hce, hcmu, hctau, hcd, hcs, hcb⟩
+      · rintro c' ⟨_, _, _, hctau', _, _, _⟩
+        exact (eq_div_iff htauNe).mpr hctau'.symm
+    · rintro ⟨c, ⟨hcPos, hce, hcmu, hctau, hcd, hcs, hcb⟩, _⟩
       have hcNe : c ≠ 0 := ne_of_gt hcPos
       rw [hce, hcmu, hctau, hcd, hcs, hcb]
       refine ⟨?_, ?_, ?_, ?_, ?_⟩
@@ -3223,14 +3231,46 @@ private lemma spin10_17_to_15_mass_ratio_redundancy :
       · field_simp [hcNe, htauNe]
       · field_simp [hcNe, htauNe]
 
+/-- Syntactic bridge proving `tri64PlaqA` equals the explicit trace `Tr(U₀ U₁ U₂) + h.c.` built
+    directly from the `4 × 4` `SO(5)` spinor quantum-link matrices `so5LinkU`. -/
+private lemma tri64PlaqA_eq_so5LinkU_trace (f : TriState → ℝ) (r : TriState) :
+    tri64PlaqA f r =
+      ∑ c : TriState,
+        (∑ i0 : Fin 2, ∑ i1 : Fin 2, ∑ i2 : Fin 2,
+          (so5LinkU i0 i1 r.1 c.1 * so5LinkU i1 i2 r.2.1 c.2.1 * so5LinkU i2 i0 r.2.2 c.2.2 +
+           so5LinkU i0 i1 c.1 r.1 * so5LinkU i1 i2 c.2.1 r.2.1 * so5LinkU i2 i0 c.2.2 r.2.2)) *
+        f c := by
+  have hsq : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+  have hcub :
+      ((1 : ℝ) / Real.sqrt 2) * ((1 : ℝ) / Real.sqrt 2) * ((1 : ℝ) / Real.sqrt 2) =
+        1 / (2 * Real.sqrt 2) := by
+    have hsqrtNe : Real.sqrt 2 ≠ 0 := ne_of_gt (Real.sqrt_pos.mpr (by norm_num))
+    field_simp [hsqrtNe]
+    linarith [hsq]
+  unfold tri64PlaqA tri64PlaqATwiceInt
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun c _ => ?_
+  simp only [so5LinkU, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, Int.cast_sum, Int.cast_add,
+    Int.cast_mul]
+  rw [← mul_assoc, Finset.mul_sum]
+  congr 1
+  refine Finset.sum_congr rfl fun i0 _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i1 _ => ?_
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i2 _ => ?_
+  rw [← hcub]
+  ring
+
 /--
 Scope: Formalizes three genuine finite-dimensional algebraic and analytical boundaries governing
 non-Abelian `D₄` quantum-link clusters, `SL(2, ℤ)` modular phases, and shared `Spin(10)` flavor fits:
 1. Exact finite-dimensional shared-link quantum monogamy derived directly from the `4 × 4` `SO(5)`
    spinor quantum-link matrices `so5LinkU`:
-   - Full `64`-state single-triangle plaquette operator `tri64PlaqA` (`Tr(U₀ U₁ U₂) + h.c.`): exact
-     symmetry, global Schur spectral bound `‖tri64PlaqA f‖² ≤ 2 ‖f‖²` across all `64` states, and
-     explicit nonzero eigenvector attaining `+√2`;
+   - Full `64`-state single-triangle plaquette operator `tri64PlaqA` (`Tr(U₀ U₁ U₂) + h.c.`):
+     syntactic identity `tri64PlaqA = Tr(U₀ U₁ U₂) + h.c.` in terms of `so5LinkU`, exact symmetry,
+     global Schur spectral bound `‖tri64PlaqA f‖² ≤ 2 ‖f‖²` across all `64` states, and explicit
+     nonzero eigenvector attaining `+√2`;
    - Full `1,024`-state shared-link 2-triangle diamond `(diamondTriA, diamondTriB)` on `(Fin 4)^5`:
      explicit orthonormal `5`-state basis `diamondBasis` satisfying exact `SU(2)` Gauss invariance at
      `v₁, v₂, v₃` (`2 G_v^z = 2 G_v^x = 0`) and `2 G_{v₀}^z = +1` across all `1,024` states, exact
@@ -3263,10 +3303,10 @@ Does not prove:
 - Two-loop `N_f = 6 → 5 → 4 → 3` QCD + Pati-Salam + `y_t` RK4 integration (`α_s(M_Z) = 0.1181`,
   `Λ_QCD^{(5)} = 212.7 MeV`);
 - Global `≤ √5` spectral maximality over the `1,019` states orthogonal to the explicit `5D`
-  gauge-invariant sector of the `1,024`-state `SU(2)` spinor diamond, external-field `D₄` vs `D₃`
-  phase scans, sparse-Lanczos `3,125`-state `5`-state diamond or `8,000`-state `SU(3)` closed
-  triangle diagonalization (`λ_max = 10.5574`, `g_c²(D₄, n_r = 1) = 0`), or full non-perturbative
-  5D lattice Monte Carlo on `D₄ × [0, 5]`;
+  `v₁, v₂, v₃`-singlet, `v₀`-doublet Gauss sector of the `1,024`-state `SU(2)` spinor diamond,
+  external-field `D₄` vs `D₃` phase scans, sparse-Lanczos `3,125`-state `5`-state diamond or
+  `8,000`-state `SU(3)` closed triangle diagonalization (`λ_max = 10.5574`, `g_c²(D₄, n_r = 1) = 0`),
+  or full non-perturbative 5D lattice Monte Carlo on `D₄ × [0, 5]`;
 - Explicit `q`-series construction of `E_4(τ)` and its non-vanishing on `ℱ°`;
 - Numerical zero-free-phase and two-VEV-phase 17-observable `Spin(10)` fits or dynamical
   zero-parameter stabilization of `τ_*`;
@@ -3274,7 +3314,14 @@ Does not prove:
 -/
 theorem thm_cobs_shared_link_monogamy_modular_phase_and_17obs_dof_boundary :
     -- (1) Exact SO(5) 4-state spinor diamond monogamy (64-state global √2 + 1024-state 5D sector √5) & n_r-copy SU(N) scaling
-    (((∀ r c : TriState, tri64PlaqATwiceInt r c = tri64PlaqATwiceInt c r) ∧
+    ((∀ (f : TriState → ℝ) (r : TriState),
+        tri64PlaqA f r =
+          ∑ c : TriState,
+            (∑ i0 : Fin 2, ∑ i1 : Fin 2, ∑ i2 : Fin 2,
+              (so5LinkU i0 i1 r.1 c.1 * so5LinkU i1 i2 r.2.1 c.2.1 * so5LinkU i2 i0 r.2.2 c.2.2 +
+               so5LinkU i0 i1 c.1 r.1 * so5LinkU i1 i2 c.2.1 r.2.1 * so5LinkU i2 i0 c.2.2 r.2.2)) *
+            f c) ∧
+     ((∀ r c : TriState, tri64PlaqATwiceInt r c = tri64PlaqATwiceInt c r) ∧
       (∀ f : TriState → ℝ,
         ∑ r : TriState, tri64PlaqA f r ^ 2 ≤ 2 * ∑ r : TriState, f r ^ 2) ∧
       (tri64MaxEigVec ≠ 0 ∧
@@ -3376,10 +3423,11 @@ theorem thm_cobs_shared_link_monogamy_modular_phase_and_17obs_dof_boundary :
        0 < m_e' → 0 < m_mu' → 0 < m_tau' → 0 < m_d' → 0 < m_s' → 0 < m_b' →
        ((m_d' / m_s' = m_d / m_s ∧ m_s' / m_b' = m_s / m_b ∧ m_e' / m_mu' = m_e / m_mu ∧
          m_mu' / m_tau' = m_mu / m_tau ∧ m_b' / m_tau' = m_b / m_tau) ↔
-        ∃ c : ℝ, 0 < c ∧
+        ∃! c : ℝ, 0 < c ∧
           m_e' = c * m_e ∧ m_mu' = c * m_mu ∧ m_tau' = c * m_tau ∧
           m_d' = c * m_d ∧ m_s' = c * m_s ∧ m_b' = c * m_b))) :=
-  ⟨⟨tri64_global_spectral_bound_and_eigenvector,
+  ⟨⟨tri64PlaqA_eq_so5LinkU_trace,
+    tri64_global_spectral_bound_and_eigenvector,
     diamond_5d_subspace_embedding_and_monogamy,
     shared_link_monogamy_ratio_bounds,
     rishon_nr_copy_triangle_scaling⟩,
