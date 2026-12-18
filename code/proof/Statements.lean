@@ -3485,7 +3485,16 @@ private def manifest_DenseLorentzAdelicRankAndModularFlavorBridge : List Unit :=
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_master_scope_boundary)
 ]
 
-/-- Complete `2,085`-theorem manifest aggregator summing ALL `346` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.BalabanBicommutantAndEFTGravityBridge` (5 headline theorems). -/
+private def manifest_BalabanBicommutantAndEFTGravityBridge : List Unit := [
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_d4_balaban_covariant_averaging_and_combes_thomas_decay),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_fluctuation_determinant_and_tomboulis_decimation_transfer),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_unbounded_cayley_transform_and_von_neumann_bicommutant),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_rindler_boost_geometry_and_d4_planck_eft_gravity_cutoff),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_master_scope_boundary)
+]
+
+/-- Complete `2,090`-theorem manifest aggregator summing ALL `347` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3832,4 +3841,5 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CliffordConnesLorentzAndSpectralGapBridge.length +
   manifest_TernaryHypercube24CellIsotropyAndSpectrum.length +
   manifest_ContinuumYangMillsReggeAndStoneQFTBridge.length +
-  manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length
+  manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length +
+  manifest_BalabanBicommutantAndEFTGravityBridge.length
