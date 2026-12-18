@@ -3437,7 +3437,36 @@ private def manifest_NonCommutativeTrotterAndReggeHessian : List Unit := [
   checkHeadline (@Vibe.NonCommutativeTrotterAndReggeHessian.thm_vibe_ntr_master_certificate_and_scope_boundary.{0, 0})
 ]
 
-/-- Complete `2,057`-theorem manifest aggregator summing ALL `341` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge` (6 headline theorems). -/
+private def manifest_InfiniteWilsonGaugeAndOperatorDynamicsBridge : List Unit := [
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_haar_gauge_invariance_and_exp_wilson_os_positivity.{0}),
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_os_transfer_gap_and_polymer_analytic_decay),
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_banach_lie_trotter_and_strang_suzuki_convergence.{0}),
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_coxeter3434_lieb_robinson_and_floquet_magnus.{0}),
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_stone_converse_kms_petz_and_cstar_tsirelson),
+  checkHeadline (@Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_master_scope_boundary)
+]
+
+/-- `Vibe.CliffordConnesLorentzAndSpectralGapBridge` (6 headline theorems). -/
+private def manifest_CliffordConnesLorentzAndSpectralGapBridge : List Unit := [
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_busch_gleason_klein_and_simplicial_regge_bianchi),
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_clifford_spin10_cubic_anomaly_and_d4_triality),
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_zmod3_modular_homology_and_coboundary_distance),
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_hurwitz_dense_so3_o41_boosts_and_cyclotomic_360),
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_unrestricted_connes_order_one_and_chiral_anomalies),
+  checkHeadline (@Vibe.CliffordConnesLorentzAndSpectralGapBridge.thm_ccls_knabe_cheeger_d4_fourier_and_mourre_virial)
+]
+
+/-- `Vibe.TernaryHypercube24CellIsotropyAndSpectrum` (5 headline theorems). -/
+private def manifest_TernaryHypercube24CellIsotropyAndSpectrum : List Unit := [
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_ternary_4cube_shell_decomposition_and_f4_roots),
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_unique_single_shell_fourth_order_isotropy),
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics),
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_three_orthoplex_banks_and_ternary_27_decomposition),
+  checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_anti_numerology_scope_and_running_alpha_boundary)
+]
+
+/-- Complete `2,074`-theorem manifest aggregator summing ALL `344` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3779,4 +3808,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_NonPerturbativeDynamicalLorentzianQFT.length +
   manifest_ZeroParameterSMCouplingsAndKoideRG.length +
   manifest_MultiQutritExactSynthesisAndCircuitDistillation.length +
-  manifest_NonCommutativeTrotterAndReggeHessian.length
+  manifest_NonCommutativeTrotterAndReggeHessian.length +
+  manifest_InfiniteWilsonGaugeAndOperatorDynamicsBridge.length +
+  manifest_CliffordConnesLorentzAndSpectralGapBridge.length +
+  manifest_TernaryHypercube24CellIsotropyAndSpectrum.length

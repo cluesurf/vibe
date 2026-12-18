@@ -17,7 +17,7 @@ rev = "56a005855ea17e0b0958f73ec801ae140b0a1679"
 [[require]]
 name = "work"
 git = "https://github.com/cluesurf/work.git"
-rev = "342158940670c9c0565832a3fa4671655105f4ca"
+rev = "0829f2d2b384a3c8fcfcb9382936e799bb64c70c"
 
 [[lean_lib]]
 name = "Vibe"
