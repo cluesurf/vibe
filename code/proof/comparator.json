@@ -6,7 +6,7 @@
     "propext",
     "Quot.sound"
   ],
-  "definitionCount": 15166,
+  "definitionCount": 15171,
   "definitionHashes": {
     "_private.Vibe.CanonicalLinkRuleAndAutonomousBell.0.Vibe.CanonicalLinkRuleAndAutonomousBell.claRingStateEquiv": "d6c5f9e2d1f87a1fa00e757530c84214",
     "_private.Vibe.ChiralGaugeSMG4D.0.Vibe.ChiralGaugeSMG4D.qAdd": "d95a227cb22efb9f71b34c2f84276f64",
@@ -7229,17 +7229,18 @@
     "Vibe.InducedCouplingAndDiscreteFlavor3434.icdfTm1Sin12Sq": "e46de83d53e4780868d31518cf319711",
     "Vibe.InducedCouplingAndDiscreteFlavor3434.icdfU1GutSq": "7c4d9accaabc326ea5c387a1f770bbfb",
     "Vibe.InducedCouplingAndDiscreteFlavor3434.icdfUniformGridPt": "799a5144e84ac9f4f4dd64bb7bc52955",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary": "7b134e83c81e2ff44283eee7a6deb505",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary": "18707b1d95d747a644fce5220cad2503",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary": "caf674b5c343be48427c346c5bf2f3e5",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary": "f8b7e6372d1675b1438603939b683cc2",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.banachDynamicsAndLightConeProved": "89f42f209bde6997713d7cdf21be95d8",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.continuumYangMillsLimitOpen": "e332dcb4a3d5cd53a4896236cb6b48ac",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.continuumYangMillsLimitOpen": "478f38e602774b5476cb7e1748ec8a91",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.d4ForwardSliceGeometryProved": "838832d04c147a45d17bee09c66ac65a",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.extensiveManyBodyMagnusDivergenceOpen": "6f8e27fe7191150b387b5eec6a3a1770",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.extensiveManyBodyMagnusDivergenceOpen": "879a096fbce19f8f0e6fd697536fc600",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.haarGaugeAndExpWilsonOSProved": "512ce6fd015ef083d7bf27b93fab833c",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.infiniteVolumeLimitsOpen": "e332dcb4a3d5cd53a4896236cb6b48ac",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.osTransferGapAndPolymerPolydiskProved": "68ad8c5717c921a224cac7f9cae5e653",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.petzRelativeEntropySufficiencyOpen": "729240a38f87864b12493ac8c4c289a4",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.petzRelativeEntropySufficiencyOpen": "6f8e27fe7191150b387b5eec6a3a1770",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.stoneKmsPetzTsirelsonProved": "b2ccaf681ccb87ffa6a3baed9c5e8ad4",
-    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.unboundedStoneAndTypeIIIOpen": "478f38e602774b5476cb7e1748ec8a91",
+    "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.ScopeBoundary.unboundedStoneAndTypeIIIOpen": "729240a38f87864b12493ac8c4c289a4",
     "Vibe.inForb1": "9e3225976a75f56196c615e5e6eadb1e",
     "Vibe.inForb2": "e32b953642d5d3afb32b123701e11be8",
     "Vibe.inForb3": "b7e76056b6e80fe571cfc5d845761706",
@@ -12369,7 +12370,11 @@
     "Vibe.TensorJacobsonAndHyperbolicBath.tjhTwoPiDeltaK": "0061249dbe286678d77545dc2f7cd25f",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.additiveHash": "14e717cb4f9d02250221c001c5e964bc",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24": "c6f54c8e64ad631188e9176c9faf22f8",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD0": "3830b6f354f2d4488f6141e718ff90ab",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD1": "e360f819af522e843c58818cbb3d3a5f",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD2": "607b29106664747b8d471181e11b95e6",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3": "ebe621d2ea0e1231b55a99cb58723dfc",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD4": "a3319202ae23c8e2c98a1ca50803b879",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.chiralProd4": "d0d97f8be36ea09542439fd7c59edb1c",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24": "a8552cb1e43ab1cde3bac44bcab92d64",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.intToTrit": "38692de3f04536f90409abd5bf220244",
@@ -12385,7 +12390,7 @@
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum": "0c6521a5a1b1cf4c7f6b772d01bed2a7",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace": "11f1e9f02980939eca0e3e3015c987e5",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.Ternary4": "f0b9b82a918c9a56fdaddf995407cb3d",
-    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.TierCAntiNumerologyBoundary": "44339eab62b815fe5f3db3c72bb6c3e9",
+    "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.TierCAntiNumerologyBoundary": "86d7bdf454ddd651653027e5065193fc",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.tritVal": "9a011f7d3ac8f6f293a69e44b210e661",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.tritVal.match_1": "20e98b999fbfa9be0eee8126d5c1bcad",
     "Vibe.TernaryQSVTAndHyperbolicQuantumAlgos.tqsv2TConjElem": "cdd6f657a371ed579b217990b7615e58",
@@ -25620,13 +25625,13 @@
     {
       "name": "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_master_scope_boundary",
       "module": "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge",
-      "signature": "(Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.haarGaugeAndExpWilsonOSProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.d4ForwardSliceGeometryProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.osTransferGapAndPolymerPolydiskProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.banachDynamicsAndLightConeProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.stoneKmsPetzTsirelsonProved) ∧ ((∀ (w : List (Fin 24)), Vibe.mat5Mul (Vibe.mat5Transpose (Vibe.evalTransportWord w)) (Vibe.mat5Mul Vibe.twiceGram (Vibe.evalTransportWord w)) = Vibe.twiceGram ∧ Vibe.mat5Mul (Vibe.evalTransportWord w) (Vibe.evalTransportWord (Vibe.revAntipodal w)) = Vibe.mat5Id) ∧ (∀ (ψ : Vibe.Mat5 → Fin 24 → ℂ), Vibe.honeycombStream (Vibe.slotReverse (Vibe.honeycombStream ψ)) = Vibe.slotReverse ψ) ∧ (∀ (D : ℕ), Vibe.cuspShell (D + 1) ≥ 18 * Vibe.cuspShell D) ∧ ∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D) ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.continuumYangMillsLimitOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.unboundedStoneAndTypeIIIOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.petzRelativeEntropySufficiencyOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.extensiveManyBodyMagnusDivergenceOpen = true",
+      "signature": "(Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.haarGaugeAndExpWilsonOSProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.d4ForwardSliceGeometryProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.osTransferGapAndPolymerPolydiskProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.banachDynamicsAndLightConeProved ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.stoneKmsPetzTsirelsonProved) ∧ ((∀ (w : List (Fin 24)), Vibe.mat5Mul (Vibe.mat5Transpose (Vibe.evalTransportWord w)) (Vibe.mat5Mul Vibe.twiceGram (Vibe.evalTransportWord w)) = Vibe.twiceGram ∧ Vibe.mat5Mul (Vibe.evalTransportWord w) (Vibe.evalTransportWord (Vibe.revAntipodal w)) = Vibe.mat5Id) ∧ (∀ (ψ : Vibe.Mat5 → Fin 24 → ℂ), Vibe.honeycombStream (Vibe.slotReverse (Vibe.honeycombStream ψ)) = Vibe.slotReverse ψ) ∧ (∀ (D : ℕ), Vibe.cuspShell (D + 1) ≥ 18 * Vibe.cuspShell D) ∧ ∀ (D : ℕ), Vibe.cuspShell D ≥ 18 ^ D) ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.infiniteVolumeLimitsOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.continuumYangMillsLimitOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.unboundedStoneAndTypeIIIOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.petzRelativeEntropySufficiencyOpen = true ∧ Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.certifiedScopeBoundary.extensiveManyBodyMagnusDivergenceOpen = true",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "a7331f6de91de69abfa74cadee6c9c0bef711f58f21032e442a74be129be30ee"
+      "defBodyHash": "ac3f88a8a8186e72d2044c5ee3cb3523d2412c64289b1fa482da18c91e457459"
     },
     {
       "name": "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge.thm_iwgo_os_transfer_gap_and_polymer_analytic_decay",
@@ -31139,26 +31144,26 @@
       "defBodyHash": "4ca03a613256171b48df78918691ec81f60abdfcdf82b0b7b1a8a393746e1136"
     },
     {
-      "name": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_traces_and_s3_harmonics",
+      "name": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_24cell_graph_minimal_poly_and_trace_spectrum",
       "module": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
-      "signature": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24.transpose = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ∧ (∀ (u : Fin 24), ∑ v, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 8) ∧ ∑ u, ∑ v, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 192 ∧ 96 - 24 + 1 = 73 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 - 8 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 - 4 • 1) * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + 2 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + 4 • 1) = 0 ∧ (∀ (c0 c1 c2 c3 c4 : ℤ), c0 • 1 + c1 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + c2 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 2 + c3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 3 + c4 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 4 = 0 → c0 = 0 ∧ c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0) ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 4 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 8 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 10 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 12 • 1) = 0 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 0).trace = 24 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 1).trace = 0 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 2).trace = 192 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 3).trace = 576 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 4).trace = 5760 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 5).trace = 34560 ∧ ∀ (a b c d e : ℤ), a + b + c + d + e = 24 → 8 * a + 4 * b - 2 * d - 4 * e = 0 → 64 * a + 16 * b + 4 * d + 16 * e = 192 → 512 * a + 64 * b - 8 * d - 64 * e = 576 → 4096 * a + 256 * b + 16 * d + 256 * e = 5760 → a = 1 ∧ b = 4 ∧ c = 9 ∧ d = 8 ∧ e = 2",
+      "signature": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24.transpose = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ∧ (∀ (u : Fin 24), ∑ v, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 8) ∧ ∑ u, ∑ v, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 192 ∧ (∑ u, ∑ v, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v) / 2 - 24 + 1 = 73 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD1 = 8 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD0 + 3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD1 + 4 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD2 + Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD2 = 3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD1 + 3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3 = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD1 + 4 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD2 + 3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3 + 8 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD4 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD4 = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.bmD3 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 - 8 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 - 4 • 1) * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + 2 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + 4 • 1) = 0 ∧ (∀ (c0 c1 c2 c3 c4 : ℤ), c0 • 1 + c1 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 + c2 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 2 + c3 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 3 + c4 • Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 4 = 0 → c0 = 0 ∧ c1 = 0 ∧ c2 = 0 ∧ c3 = 0 ∧ c4 = 0) ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 4 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 8 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 10 • 1) * (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.lap24 - 12 • 1) = 0 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 0).trace = 24 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 1).trace = 0 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 2).trace = 192 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 3).trace = 576 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 4).trace = 5760 ∧ (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 ^ 5).trace = 34560 ∧ ∀ (a b c d e : ℤ), a + b + c + d + e = 24 → 8 * a + 4 * b - 2 * d - 4 * e = 0 → 64 * a + 16 * b + 4 * d + 16 * e = 192 → 512 * a + 64 * b - 8 * d - 64 * e = 576 → 4096 * a + 256 * b + 16 * d + 256 * e = 5760 → a = 1 ∧ b = 4 ∧ c = 9 ∧ d = 8 ∧ e = 2",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "570d0a05c458cf3399638be05c5c02f5b73e85425dcd2002c6667e7b2443f859"
+      "defBodyHash": "fd5ea7c942c0d731910db39231c01a1099299689058413f861ea06e7f30d535b"
     },
     {
       "name": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_anti_numerology_scope_and_running_alpha_boundary",
       "module": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
-      "signature": "137 * 73 = 10001 ∧ 137 * 73 ≠ 11111 ∧ 41 * 271 = 11111 ∧ 137 = 11 ^ 2 + 4 ^ 2 ∧ 137 + 2 * 4 ^ 2 = 13 ^ 2 ∧ 93 = 3 * 31 ∧ 31 = 2 ^ 5 - 1 ∧ Nat.Prime 137 ∧ Nat.Prime 31 ∧ (∀ (α₀ b μ₁ μ₂ : ℝ), 0 < b → 0 < μ₁ → μ₁ < μ₂ → Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₁ = α₀ ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₂ < α₀ ∧ ¬∃ n, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₁ = ↑n ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₂ = ↑n) ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.TierCAntiNumerologyBoundary",
+      "signature": "137 * 73 = 10001 ∧ 137 * 73 ≠ 11111 ∧ 41 * 271 = 11111 ∧ Nat.Prime 137 ∧ (∀ (α₀ b μ₁ μ₂ : ℝ), 0 < b → 0 < μ₁ → μ₁ < μ₂ → Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₁ = α₀ ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₂ < α₀ ∧ ¬∃ n, Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₁ = ↑n ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.invAlphaRunning α₀ b μ₁ μ₂ = ↑n) ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.TierCAntiNumerologyBoundary",
       "axioms": [
         "Classical.choice",
         "propext",
         "Quot.sound"
       ],
-      "defBodyHash": "b2cbdc39efea2fc9cdccbf909ba1d3fad4562d16c7e7a82371e9fd15b82e5cff"
+      "defBodyHash": "5d68ee5add7d21d802d27bdbef118af6a56a86c1d00848f19e7980fbdd8276fe"
     },
     {
       "name": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_ternary_4cube_shell_decomposition_and_f4_roots",
@@ -31174,7 +31179,7 @@
     {
       "name": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_three_orthoplex_banks_and_ternary_27_decomposition",
       "module": "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
-      "signature": "(∀ (b : Fin 3), {v | Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v = b}.card = 8) ∧ (∀ (u v : Fin 24), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank u = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v → Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v ≠ 1 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 0) ∧ (∀ (u : Fin 24) (b' : Fin 3), b' ≠ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank u → {v | Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v = b' ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 1}.card = 4) ∧ Fintype.card Vibe.TernaryHypercube24CellIsotropyAndSpectrum.Ternary27 = 3 ^ 27 ∧ 3 + 3 * 8 = 27 ∧ 27 = 3 ^ 3 ∧ (∀ (c : ZMod 3) (s t : Vibe.TernaryHypercube24CellIsotropyAndSpectrum.Ternary27), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace (s + t) = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace s + Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace t ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace (c • s) = c * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace s ∧ (∀ (b : Fin 3), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum (s + t) b = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum s b + Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum t b) ∧ ∀ (b : Fin 3), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum (c • s) b = c * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum s b) ∧ Nat.totient 72 = 24 ∧ Nat.totient 360 = 96 ∧ Nat.Prime 73 ∧ 73 % 72 = 1 ∧ 96 - 24 + 1 = 73",
+      "signature": "(∀ (b : Fin 3), {v | Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v = b}.card = 8) ∧ (∀ (u v : Fin 24), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank u = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v → (Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v = 2 ∨ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v = 0 ∨ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v = -2) ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v ≠ 1 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.dot24 u v ≠ -1 ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 0) ∧ (∀ (u : Fin 24) (b' : Fin 3), b' ≠ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank u → {v | Vibe.TernaryHypercube24CellIsotropyAndSpectrum.orthoplexBank v = b' ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.adj24 u v = 1}.card = 4) ∧ Fintype.card Vibe.TernaryHypercube24CellIsotropyAndSpectrum.Ternary27 = 3 ^ 27 ∧ 3 + 3 * 8 = 27 ∧ 27 = 3 ^ 3 ∧ (∀ (c : ZMod 3) (s t : Vibe.TernaryHypercube24CellIsotropyAndSpectrum.Ternary27), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace (s + t) = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace s + Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace t ∧ Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace (c • s) = c * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27DiagTrace s ∧ (∀ (b : Fin 3), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum (s + t) b = Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum s b + Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum t b) ∧ ∀ (b : Fin 3), Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum (c • s) b = c * Vibe.TernaryHypercube24CellIsotropyAndSpectrum.ternary27BankSum s b) ∧ Nat.totient 72 = 24 ∧ Nat.totient 360 = 96 ∧ Nat.Prime 73 ∧ 73 % 72 = 1 ∧ Nat.totient 360 - Nat.totient 72 + 1 = 73",
       "axioms": [
         "Classical.choice",
         "propext",
