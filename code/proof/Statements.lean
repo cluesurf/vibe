@@ -3466,7 +3466,26 @@ private def manifest_TernaryHypercube24CellIsotropyAndSpectrum : List Unit := [
   checkHeadline (@Vibe.TernaryHypercube24CellIsotropyAndSpectrum.thm_th24_anti_numerology_scope_and_running_alpha_boundary)
 ]
 
-/-- Complete `2,074`-theorem manifest aggregator summing ALL `344` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.ContinuumYangMillsReggeAndStoneQFTBridge` (6 headline theorems). -/
+private def manifest_ContinuumYangMillsReggeAndStoneQFTBridge : List Unit := [
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_unitary_wilson_dobrushin_fekete_and_peter_weyl),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_os_reconstruction_balaban_coercivity_and_crossover),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_regge_continuum_bianchi_graviton_and_curved_schlafli),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_infinite_volume_lr_adhh_gap_bootstrap_and_homological_codes.{0}),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_infinite_dim_stone_tomita_type_iii_haag_and_quantum_dpi),
+  checkHeadline (@Vibe.ContinuumYangMillsReggeAndStoneQFTBridge.thm_cyrs_master_scope_boundary)
+]
+
+/-- `Vibe.DenseLorentzAdelicRankAndModularFlavorBridge` (5 headline theorems). -/
+private def manifest_DenseLorentzAdelicRankAndModularFlavorBridge : List Unit := [
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_dense_so3_so4_lorentz_and_ternary_roots),
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_adelic_cyclotomic_bruhat_tits_and_congruence_rank.{0, 0}),
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_two_loop_spin10_rge_villain_self_dual_and_m96_order_one),
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_modular_flavor_z72_plaquette_horizon_and_valence_decoupling),
+  checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_master_scope_boundary)
+]
+
+/-- Complete `2,085`-theorem manifest aggregator summing ALL `346` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3811,4 +3830,6 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_NonCommutativeTrotterAndReggeHessian.length +
   manifest_InfiniteWilsonGaugeAndOperatorDynamicsBridge.length +
   manifest_CliffordConnesLorentzAndSpectralGapBridge.length +
-  manifest_TernaryHypercube24CellIsotropyAndSpectrum.length
+  manifest_TernaryHypercube24CellIsotropyAndSpectrum.length +
+  manifest_ContinuumYangMillsReggeAndStoneQFTBridge.length +
+  manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length
