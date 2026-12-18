@@ -193,8 +193,6 @@ private lemma orbifold_adjoint_inner_product (lam : ℝ) {N : ℕ}
     have hPos : 0 < y.succ.val := Nat.succ_pos y.val
     simp only [hPos, ↓reduceDIte]
     congr 1
-    apply congrArg g
-    exact Fin.ext (by simp)
   have hRhs2 :
       (∑ y : Fin (N + 1),
         f y * (if hCurr : y.val < N then lam * g ⟨y.val, hCurr⟩ else 0)) =
@@ -278,7 +276,7 @@ private lemma orbifold_adjoint_kernel_trivial (lam : ℝ) {N : ℕ} (g : Fin N �
   intro y
   have hd : N - 1 - y.val < N := by omega
   have hRes := hBack (N - 1 - y.val) hd
-  have hIdx : y = ⟨N - 1 - (N - 1 - y.val), by omega⟩ := Fin.ext (by omega)
+  have hIdx : y = ⟨N - 1 - (N - 1 - y.val), by omega⟩ := Fin.ext (by have hy := y.isLt; dsimp; omega)
   rw [hIdx]
   exact hRes
 
@@ -309,8 +307,6 @@ private lemma orbifold_norm_sq_closed_form (lam : ℝ) (hLamSq : lam ^ 2 ≠ 1) 
       rw [hLast]
       have hExp : lam ^ (2 * (N + 1 + 1)) = lam ^ (2 * (N + 1)) * lam ^ 2 := by
         rw [← pow_add]
-        congr 1
-        omega
       rw [hExp]
       field_simp [hDenNe]
       ring
@@ -819,14 +815,14 @@ private lemma golden_clockwork_k7_bounds :
       ring
     rw [hInv, inv_lt_comm₀ (by positivity) (by norm_num : (0 : ℝ) < 1 / 10000)]
     nlinarith only [hPhi12ExactLo]
-  have hTailPos : 0 < (goldenRatio ^ 2) ^ (-(2 * ((7 - 1 : ℕ) : ℤ))) :=
-    zpow_pos (by linarith only [hPhi2Gt1]) _
   have hNormLo : (1170 : ℝ) / 1000 < clockworkNormSq (goldenRatio ^ 2) 7 := by
     rw [hNormEq, lt_div_iff₀ hDenPos]
     linarith only [hQ2Hi, hTailLt]
   have hNormHi : clockworkNormSq (goldenRatio ^ 2) 7 < (1172 : ℝ) / 1000 := by
-    rw [hNormEq, div_lt_iff₀ hDenPos]
-    linarith only [hQ2Lo, hTailPos]
+    have hFrac : (goldenRatio ^ 2) ^ 2 / ((goldenRatio ^ 2) ^ 2 - 1) < (1172 : ℝ) / 1000 := by
+      rw [div_lt_iff₀ hDenPos, mul_sub, mul_one]
+      linarith only [hQ2Lo]
+    exact lt_trans hKR.2 hFrac
   have hNormNn : 0 ≤ clockworkNormSq (goldenRatio ^ 2) 7 := by linarith only [hNormLo]
   have hSqrtSq : Real.sqrt (clockworkNormSq (goldenRatio ^ 2) 7) ^ 2 =
       clockworkNormSq (goldenRatio ^ 2) 7 := Real.sq_sqrt hNormNn
@@ -1236,7 +1232,7 @@ private lemma sl2z_modular_phase_obstruction :
     have hRe : interiorModularWitness.re = -(1 : ℝ) / 4 := by
       unfold interiorModularWitness; simp; norm_num
     have hIm : interiorModularWitness.im = (5 : ℝ) / 4 := by
-      unfold interiorModularWitness; simp; norm_num
+      unfold interiorModularWitness; simp
     have hNsq : Complex.normSq interiorModularWitness = 26 / 16 := by
       rw [Complex.normSq_apply, hRe, hIm]; norm_num
     refine ⟨⟨by linarith, by linarith, by linarith, by linarith⟩, by linarith⟩
