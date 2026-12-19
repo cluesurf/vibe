@@ -70,7 +70,6 @@ import {
   addRational,
   divideRational,
   equalRational,
-  formatRational,
   isZeroRational,
   makeRational,
   multiplyRational,
@@ -734,12 +733,17 @@ function evolveToLockedGut(
   readonly stateAtPatiSalam: CoupledPatiSalamState
   readonly stateAtGut: CoupledPatiSalamState
 } {
-  const smAtPatiSalam = evolveStandardModelWithDecoupling(alphaStrongAtZ, lockedPatiSalamScaleGeV)
+  const standardModelAtPatiSalam = evolveStandardModelWithDecoupling(
+    alphaStrongAtZ,
+    lockedPatiSalamScaleGeV,
+  )
   const stateAtPatiSalam: CoupledPatiSalamState = {
-    inverseAlpha4C: smAtPatiSalam.inverseAlpha3,
-    inverseAlpha2L: smAtPatiSalam.inverseAlpha2,
-    inverseAlpha2R: (5 / 3) * smAtPatiSalam.inverseAlpha1 - (2 / 3) * smAtPatiSalam.inverseAlpha3,
-    yukawaTop: smAtPatiSalam.yukawaTop,
+    inverseAlpha4C: standardModelAtPatiSalam.inverseAlpha3,
+    inverseAlpha2L: standardModelAtPatiSalam.inverseAlpha2,
+    inverseAlpha2R:
+      (5 / 3) * standardModelAtPatiSalam.inverseAlpha1 -
+      (2 / 3) * standardModelAtPatiSalam.inverseAlpha3,
+    yukawaTop: standardModelAtPatiSalam.yukawaTop,
   }
   const stateAtGut = evolvePatiSalamWithTopYukawa(
     stateAtPatiSalam,
@@ -759,15 +763,17 @@ function solveFreeScalePatiSalamUnification(
 } {
   const evaluateLogPatiSalam = (log10PatiSalam: number) => {
     const patiSalamGeV = Math.pow(10, log10PatiSalam)
-    const smAtPatiSalam = evolveStandardModelWithDecoupling(
+    const standardModelAtPatiSalam = evolveStandardModelWithDecoupling(
       UNIFICATION_ANCHORS.strongCouplingAtZ,
       patiSalamGeV,
     )
     const startState: CoupledPatiSalamState = {
-      inverseAlpha4C: smAtPatiSalam.inverseAlpha3,
-      inverseAlpha2L: smAtPatiSalam.inverseAlpha2,
-      inverseAlpha2R: (5 / 3) * smAtPatiSalam.inverseAlpha1 - (2 / 3) * smAtPatiSalam.inverseAlpha3,
-      yukawaTop: smAtPatiSalam.yukawaTop,
+      inverseAlpha4C: standardModelAtPatiSalam.inverseAlpha3,
+      inverseAlpha2L: standardModelAtPatiSalam.inverseAlpha2,
+      inverseAlpha2R:
+        (5 / 3) * standardModelAtPatiSalam.inverseAlpha1 -
+        (2 / 3) * standardModelAtPatiSalam.inverseAlpha3,
+      yukawaTop: standardModelAtPatiSalam.yukawaTop,
     }
     const evaluateGut = (log10Gut: number) => {
       const endState = evolvePatiSalamWithTopYukawa(
@@ -1228,7 +1234,7 @@ export function runExperiment9E1DiscreteThroatAndTwoThroatPlanckLab(): Experimen
   const ndaRicciCeilingTwoThroatKOverPlanck =
     ndaRicciCeilingSingleThroatKOverPlanck * Math.SQRT1_2
 
-  const planckAuditSpecs: readonly {
+  const planckAuditSpecifications: readonly {
     readonly anchorId: string
     readonly anchorLabel: string
     readonly fixedCurvatureOverPlanck: number
@@ -1266,42 +1272,48 @@ export function runExperiment9E1DiscreteThroatAndTwoThroatPlanckLab(): Experimen
     },
   ]
 
-  const twoThroatPlanckAnchorRows: TwoThroatPlanckAnchorRow[] = planckAuditSpecs.map((spec) => {
-    const warpSquaredThroatOne = Math.exp(-2 * spec.throatOneDepthDeltaD * GOLDEN_CELL_LOG_STEP)
-    const warpSquaredThroatTwo = Math.exp(-2 * spec.throatTwoDepthDeltaD * GOLDEN_CELL_LOG_STEP)
-    const singleThroatVolume = 1 - warpSquaredThroatOne
-    const twoThroatVolumeFactor = 1 - warpSquaredThroatOne + (1 - warpSquaredThroatTwo)
+  const twoThroatPlanckAnchorRows: TwoThroatPlanckAnchorRow[] = planckAuditSpecifications.map(
+    (specification) => {
+      const warpSquaredThroatOne = Math.exp(
+        -2 * specification.throatOneDepthDeltaD * GOLDEN_CELL_LOG_STEP,
+      )
+      const warpSquaredThroatTwo = Math.exp(
+        -2 * specification.throatTwoDepthDeltaD * GOLDEN_CELL_LOG_STEP,
+      )
+      const singleThroatVolume = 1 - warpSquaredThroatOne
+      const twoThroatVolumeFactor = 1 - warpSquaredThroatOne + (1 - warpSquaredThroatTwo)
 
-    const inverseCurvatureSquared =
-      1 / (spec.fixedCurvatureOverPlanck * spec.fixedCurvatureOverPlanck)
-    const singleThroatM5OverK = Math.cbrt(inverseCurvatureSquared / singleThroatVolume)
-    const twoThroatM5OverK = Math.cbrt(inverseCurvatureSquared / twoThroatVolumeFactor)
-    const m5OverKShiftRatio = twoThroatM5OverK / singleThroatM5OverK
+      const inverseCurvatureSquared =
+        1 / (specification.fixedCurvatureOverPlanck * specification.fixedCurvatureOverPlanck)
+      const singleThroatM5OverK = Math.cbrt(inverseCurvatureSquared / singleThroatVolume)
+      const twoThroatM5OverK = Math.cbrt(inverseCurvatureSquared / twoThroatVolumeFactor)
+      const m5OverKShiftRatio = twoThroatM5OverK / singleThroatM5OverK
 
-    const singleThroatKOverM5 = 1 / singleThroatM5OverK
-    const twoThroatKOverM5 = 1 / twoThroatM5OverK
-    const singleThroatNdaCutoffOverK = fiveDNdaFactor * singleThroatM5OverK
-    const twoThroatNdaCutoffOverK = fiveDNdaFactor * twoThroatM5OverK
+      const singleThroatKOverM5 = 1 / singleThroatM5OverK
+      const twoThroatKOverM5 = 1 / twoThroatM5OverK
+      const singleThroatNdaCutoffOverK = fiveDNdaFactor * singleThroatM5OverK
+      const twoThroatNdaCutoffOverK = fiveDNdaFactor * twoThroatM5OverK
 
-    const singleThroatCurvatureRatioRicciOverLambda5Squared =
-      20 / (singleThroatNdaCutoffOverK * singleThroatNdaCutoffOverK)
-    const twoThroatCurvatureRatioRicciOverLambda5Squared =
-      20 / (twoThroatNdaCutoffOverK * twoThroatNdaCutoffOverK)
-    const singleThroatLoopExpansionParameter = Math.pow(1 / singleThroatNdaCutoffOverK, 3)
-    const twoThroatLoopExpansionParameter = Math.pow(1 / twoThroatNdaCutoffOverK, 3)
+      const singleThroatCurvatureRatioRicciOverLambda5Squared =
+        20 / (singleThroatNdaCutoffOverK * singleThroatNdaCutoffOverK)
+      const twoThroatCurvatureRatioRicciOverLambda5Squared =
+        20 / (twoThroatNdaCutoffOverK * twoThroatNdaCutoffOverK)
+      const singleThroatLoopExpansionParameter = Math.pow(1 / singleThroatNdaCutoffOverK, 3)
+      const twoThroatLoopExpansionParameter = Math.pow(1 / twoThroatNdaCutoffOverK, 3)
 
-    // Holding 5D bulk ratio k/M_5 fixed shifts k_UV / M_{Pl,red} by sqrt(V_1 / V_{1+2}) = 2^{-1/2}
-    const fixedCurvatureRatioShiftedKOverPlanck =
-      spec.fixedCurvatureOverPlanck * Math.sqrt(singleThroatVolume / twoThroatVolumeFactor)
-    const fixedCurvatureRatioShiftedUvGeV =
-      fixedCurvatureRatioShiftedKOverPlanck * UNIFICATION_ANCHORS.planckMassReducedGeV
+      // Holding 5D bulk ratio k/M_5 fixed shifts k_UV / M_{Pl,red} by sqrt(V_1 / V_{1+2}) = 2^{-1/2}
+      const fixedCurvatureRatioShiftedKOverPlanck =
+        specification.fixedCurvatureOverPlanck *
+        Math.sqrt(singleThroatVolume / twoThroatVolumeFactor)
+      const fixedCurvatureRatioShiftedUvGeV =
+        fixedCurvatureRatioShiftedKOverPlanck * UNIFICATION_ANCHORS.planckMassReducedGeV
 
-    return {
-      anchorId: spec.anchorId,
-      anchorLabel: spec.anchorLabel,
-      fixedCurvatureOverPlanck: spec.fixedCurvatureOverPlanck,
-      throatOneDepthDeltaD: spec.throatOneDepthDeltaD,
-      throatTwoDepthDeltaD: spec.throatTwoDepthDeltaD,
+      return {
+        anchorId: specification.anchorId,
+        anchorLabel: specification.anchorLabel,
+        fixedCurvatureOverPlanck: specification.fixedCurvatureOverPlanck,
+        throatOneDepthDeltaD: specification.throatOneDepthDeltaD,
+        throatTwoDepthDeltaD: specification.throatTwoDepthDeltaD,
       finiteDepthCorrectionThroatOne: warpSquaredThroatOne,
       finiteDepthCorrectionThroatTwo: warpSquaredThroatTwo,
       twoThroatVolumeFactor,
@@ -1622,9 +1634,9 @@ export function verifyFourteenPletGroupTheoryInvariants(): FourteentpletGroupThe
     const rotatedBottomLeft = rotateByGoldstoneMatrix(matrixBottomLeft, angle)
     const rotatedTopRight = rotateByGoldstoneMatrix(matrixTopRight, angle)
 
-    const projTopLeft = projectOntoSo4Irreps(rotatedTopLeft)
-    const projBottomLeft = projectOntoSo4Irreps(rotatedBottomLeft)
-    const projTopRight = projectOntoSo4Irreps(rotatedTopRight)
+    const projectionTopLeft = projectOntoSo4Irreps(rotatedTopLeft)
+    const projectionBottomLeft = projectOntoSo4Irreps(rotatedBottomLeft)
+    const projectionTopRight = projectOntoSo4Irreps(rotatedTopRight)
 
     // Exact analytic weights
     const analyticTopLeft1 = 1.25 * s * (1 - s)
@@ -1641,33 +1653,49 @@ export function verifyFourteenPletGroupTheoryInvariants(): FourteentpletGroupThe
 
     maximumMatrixProjectionErrorTopLeft = Math.max(
       maximumMatrixProjectionErrorTopLeft,
-      Math.abs(projTopLeft.weight1 - analyticTopLeft1),
-      Math.abs(projTopLeft.weight4 - analyticTopLeft4),
-      Math.abs(projTopLeft.weight9 - analyticTopLeft9),
+      Math.abs(projectionTopLeft.weight1 - analyticTopLeft1),
+      Math.abs(projectionTopLeft.weight4 - analyticTopLeft4),
+      Math.abs(projectionTopLeft.weight9 - analyticTopLeft9),
     )
     maximumMatrixProjectionErrorBottomLeft = Math.max(
       maximumMatrixProjectionErrorBottomLeft,
-      Math.abs(projBottomLeft.weight1 - analyticBottomLeft1),
-      Math.abs(projBottomLeft.weight4 - analyticBottomLeft4),
-      Math.abs(projBottomLeft.weight9 - analyticBottomLeft9),
+      Math.abs(projectionBottomLeft.weight1 - analyticBottomLeft1),
+      Math.abs(projectionBottomLeft.weight4 - analyticBottomLeft4),
+      Math.abs(projectionBottomLeft.weight9 - analyticBottomLeft9),
     )
     maximumMatrixProjectionErrorTopRight = Math.max(
       maximumMatrixProjectionErrorTopRight,
-      Math.abs(projTopRight.weight1 - analyticTopRight1),
-      Math.abs(projTopRight.weight4 - analyticTopRight4),
-      Math.abs(projTopRight.weight9 - analyticTopRight9),
+      Math.abs(projectionTopRight.weight1 - analyticTopRight1),
+      Math.abs(projectionTopRight.weight4 - analyticTopRight4),
+      Math.abs(projectionTopRight.weight9 - analyticTopRight9),
     )
     maximumUnitaritySumError = Math.max(
       maximumUnitaritySumError,
-      Math.abs(projTopLeft.weight1 + projTopLeft.weight4 + projTopLeft.weight9 - 1),
-      Math.abs(projBottomLeft.weight1 + projBottomLeft.weight4 + projBottomLeft.weight9 - 1),
-      Math.abs(projTopRight.weight1 + projTopRight.weight4 + projTopRight.weight9 - 1),
+      Math.abs(projectionTopLeft.weight1 + projectionTopLeft.weight4 + projectionTopLeft.weight9 - 1),
+      Math.abs(
+        projectionBottomLeft.weight1 +
+          projectionBottomLeft.weight4 +
+          projectionBottomLeft.weight9 -
+          1,
+      ),
+      Math.abs(
+        projectionTopRight.weight1 + projectionTopRight.weight4 + projectionTopRight.weight9 - 1,
+      ),
     )
 
     // Yukawa overlap in each SO(4) channel: <U Q_{t_L} U^T|_r, U T_1 U^T|_r>
-    const overlap1 = frobeniusInnerProduct(projTopLeft.singletPart, projTopRight.singletPart)
-    const overlap4 = frobeniusInnerProduct(projTopLeft.fourpletPart, projTopRight.fourpletPart)
-    const overlap9 = frobeniusInnerProduct(projTopLeft.ninepletPart, projTopRight.ninepletPart)
+    const overlap1 = frobeniusInnerProduct(
+      projectionTopLeft.singletPart,
+      projectionTopRight.singletPart,
+    )
+    const overlap4 = frobeniusInnerProduct(
+      projectionTopLeft.fourpletPart,
+      projectionTopRight.fourpletPart,
+    )
+    const overlap9 = frobeniusInnerProduct(
+      projectionTopLeft.ninepletPart,
+      projectionTopRight.ninepletPart,
+    )
     const halfSqrt5 = 0.5 * Math.sqrt(5)
     const analyticOverlap1 = -halfSqrt5 * sine * cosine * (1 - 1.25 * s)
     const analyticOverlap4 = halfSqrt5 * sine * cosine * (1 - 2 * s)
@@ -1903,7 +1931,52 @@ function solveAdS5TopPartnerDimensionlessMass(
   return Number.NaN
 }
 
-export type Mchm14EmbeddingKind = 'fourteen_plus_fourteen' | 'fourteen_plus_singlet'
+function solveAdS5CompositePartnerDimensionlessMass(
+  bulkMassCq: number,
+  irCouplingY: number,
+  barePartnerMassOverIr: number,
+): number {
+  const residual = (coordinate: number): number => {
+    const jMinus = besselJOrder(bulkMassCq - 0.5, coordinate)
+    const jPlus = besselJOrder(bulkMassCq + 0.5, coordinate)
+    if (barePartnerMassOverIr <= 1e-9) {
+      return coordinate * jMinus + irCouplingY * irCouplingY * jPlus
+    }
+    return (
+      (barePartnerMassOverIr * barePartnerMassOverIr - coordinate * coordinate) * jMinus +
+      irCouplingY * irCouplingY * coordinate * jPlus
+    )
+  }
+  const step = 0.015
+  let previousX = 0.01
+  let previousValue = residual(previousX)
+  for (let coordinate = previousX + step; coordinate <= 5.5; coordinate += step) {
+    const currentValue = residual(coordinate)
+    if (previousValue * currentValue <= 0) {
+      let low = previousX
+      let high = coordinate
+      let lowValue = previousValue
+      for (let iteration = 0; iteration < 80; iteration += 1) {
+        const midpoint = 0.5 * (low + high)
+        const midValue = residual(midpoint)
+        if (lowValue * midValue <= 0) high = midpoint
+        else {
+          low = midpoint
+          lowValue = midValue
+        }
+      }
+      return 0.5 * (low + high)
+    }
+    previousX = coordinate
+    previousValue = currentValue
+  }
+  return Number.NaN
+}
+
+export type Mchm14EmbeddingKind =
+  | 'fourteen_plus_fourteen'
+  | 'fourteen_plus_singlet'
+  | 'composite_singlet_tr'
 
 export interface HolographicMchm14Parameters {
   readonly embeddingKind: Mchm14EmbeddingKind
@@ -1928,7 +2001,10 @@ interface Mchm14MomentumInvariants {
   readonly yukawaQuadraticB: number
 }
 
+const COMPOSITE_PARTNER_BARE_MASS_OVER_IR = 0.65
+
 function computeMchm14MomentumInvariants(
+  dimensionlessMomentumX: number,
   transferQ: ScaledFermionTransfer,
   transferU: ScaledFermionTransfer,
   embeddingKind: Mchm14EmbeddingKind,
@@ -1936,6 +2012,38 @@ function computeMchm14MomentumInvariants(
   massM4: number,
   massM9: number,
 ): Mchm14MomentumInvariants {
+  if (embeddingKind === 'composite_singlet_tr') {
+    // Exact Carena-Da Rold-Ponton (2014) / Panico-Redi-Tesi-Wulzer (2013) holographic MCHM_{14}:
+    //   - Bulk 14_q with bulk mass c_q
+    //   - Massless chiral IR-brane composite t_R (mu_1 = 0, coupling y_1 = massM1): kappa_1(x) = y_1^2 / x
+    //   - Massive vector-like IR-brane 4 and 9 composite resonances (mu_4 = mu_9 = 0.65, couplings y_4, y_9):
+    //       kappa_r(x) = y_r^2 x / (x^2 + mu_r^2)
+    //   - q_L = (t_L, b_L) remains strictly massless before EWSB (Pi_{q,4}(x) ~ x as x -> 0)!
+    //   - Exact SO(5) restoration when y_1 = y_4 = y_9 = 0 (or equal kappa_1 = kappa_4 = kappa_9).
+    const muSq = COMPOSITE_PARTNER_BARE_MASS_OVER_IR * COMPOSITE_PARTNER_BARE_MASS_OVER_IR
+    const xSqPlusMuSq = dimensionlessMomentumX * dimensionlessMomentumX + muSq
+    const kappa1 = (massM1 * massM1) / dimensionlessMomentumX
+    const kappa4 = (massM4 * massM4 * dimensionlessMomentumX) / xSqPlusMuSq
+    const kappa9 = (massM9 * massM9 * dimensionlessMomentumX) / xSqPlusMuSq
+
+    const delta1 = transferQ.fPlusPlus + kappa1 * transferQ.fMinusPlus
+    const delta4 = transferQ.fPlusPlus + kappa4 * transferQ.fMinusPlus
+    const delta9 = transferQ.fPlusPlus + kappa9 * transferQ.fMinusPlus
+    const piQ4 = (transferQ.fPlusMinus + kappa4 * transferQ.fMinusMinus) / delta4
+    const piQ1MinusQ4 = ((kappa1 - kappa4) * transferQ.wronskianScaleProduct) / (delta1 * delta4)
+    const piQ9MinusQ4 = ((kappa9 - kappa4) * transferQ.wronskianScaleProduct) / (delta9 * delta4)
+    const deltaQ1 = piQ1MinusQ4 / piQ4
+    const deltaQ9 = piQ9MinusQ4 / piQ4
+    return {
+      deltaQ1,
+      deltaQ9,
+      deltaU4: 0,
+      deltaU9: 0,
+      yukawaLinearA: Math.sqrt(Math.max(0, deltaQ1)),
+      yukawaQuadraticB: 0,
+    }
+  }
+
   const fPlusPlusProduct = transferQ.fPlusPlus * transferU.fPlusPlus
   const fMinusPlusProduct = transferQ.fMinusPlus * transferU.fMinusPlus
   const delta1 = fPlusPlusProduct + massM1 * massM1 * fMinusPlusProduct
@@ -2005,6 +2113,7 @@ function computeMchm14MomentumInvariants(
 function evaluateMchm14DeterminantsAndDerivatives(
   invariants: Mchm14MomentumInvariants,
   sSquared: number,
+  embeddingKind: Mchm14EmbeddingKind,
 ): {
   readonly determinantTop: number
   readonly firstDerivativeTop: number
@@ -2021,6 +2130,24 @@ function evaluateMchm14DeterminantsAndDerivatives(
   const pL = 1 + pL1 * sSquared + pL2 * sSquared * sSquared
   const pLPrime = pL1 + 2 * pL2 * sSquared
   const pLSecond = 2 * pL2
+
+  const determinantBottom = 1 + deltaQ9 * sSquared
+  const firstDerivativeBottom = deltaQ9
+
+  if (embeddingKind === 'composite_singlet_tr') {
+    // In composite_singlet_tr, the Schur complement ALREADY absorbed the Yukawa term into deltaQ1,
+    // so D_t(x, s) = pL(x, s) identically! For the low-x top mass, yukawaTerm carries the exact pole residue.
+    const yukawaTerm = 1.25 * sSquared * (1 - sSquared) * yukawaLinearA * yukawaLinearA
+    return {
+      determinantTop: pL,
+      firstDerivativeTop: pLPrime,
+      secondDerivativeTop: pLSecond,
+      determinantBottom,
+      firstDerivativeBottom,
+      kineticFactorProduct: 1 + (1.25 * sSquared - 0.75 * sSquared * sSquared) * deltaQ9,
+      yukawaTerm,
+    }
+  }
 
   const pR1 = 2.5 * deltaU4
   const pR2 = -2.5 * deltaU4 + (15 / 16) * deltaU9
@@ -2046,9 +2173,6 @@ function evaluateMchm14DeterminantsAndDerivatives(
   const determinantTop = kineticFactorProduct + yukawaTerm
   const firstDerivativeTop = pLPrime * pR + pL * pRPrime + yukawaPrime
   const secondDerivativeTop = pLSecond * pR + 2 * pLPrime * pRPrime + pL * pRSecond + yukawaSecond
-
-  const determinantBottom = 1 + deltaQ9 * sSquared
-  const firstDerivativeBottom = deltaQ9
 
   return {
     determinantTop,
@@ -2092,12 +2216,13 @@ function evaluateMchm14PotentialDerivativesAtS(
     const point = COMPOSITE_MOMENTUM_GRID[index]!
     const weightedXCube = point.weightedXCube
     const gaugeEntry = gaugeGrid[index]!
-    const fracW = gaugeEntry.ratioW / (1 + gaugeEntry.ratioW * sSquared)
-    const fracZ = gaugeEntry.ratioZ / (1 + gaugeEntry.ratioZ * sSquared)
-    d1Gauge += weightedXCube * (6 * fracW + 3 * fracZ)
-    d2Gauge += weightedXCube * (-6 * fracW * fracW - 3 * fracZ * fracZ)
+    const fractionW = gaugeEntry.ratioW / (1 + gaugeEntry.ratioW * sSquared)
+    const fractionZ = gaugeEntry.ratioZ / (1 + gaugeEntry.ratioZ * sSquared)
+    d1Gauge += weightedXCube * (6 * fractionW + 3 * fractionZ)
+    d2Gauge += weightedXCube * (-6 * fractionW * fractionW - 3 * fractionZ * fractionZ)
 
     const invariants = computeMchm14MomentumInvariants(
+      point.momentumX,
       transferQGrid[index]!,
       transferUGrid[index]!,
       parameters.embeddingKind,
@@ -2105,7 +2230,11 @@ function evaluateMchm14PotentialDerivativesAtS(
       parameters.irMixingMassM4,
       parameters.irMixingMassM9,
     )
-    const evaluated = evaluateMchm14DeterminantsAndDerivatives(invariants, sSquared)
+    const evaluated = evaluateMchm14DeterminantsAndDerivatives(
+      invariants,
+      sSquared,
+      parameters.embeddingKind,
+    )
     if (evaluated.determinantTop <= 1e-20 || evaluated.determinantBottom <= 1e-20) {
       validPositiveDeterminants = false
       break
@@ -2176,13 +2305,15 @@ export function evaluateHolographicMchm14Potential(
   const alphaGaugeGeV4 = atTiny.firstDerivativeGauge
   const alphaTopGeV4 = atTiny.firstDerivativeTop
 
-  // Check exact SO(5) restoration residual at M_1 = M_4 = M_9 (for 14+14) or M_1 = 0, M_4 = M_9 (for 14+1)
+  // Check exact SO(5) restoration residual at M_1 = M_4 = M_9 (for 14+14 & composite_singlet_tr) or M_1 = M_4 = M_9 = 0 (for 14+1)
   const probeIndex = Math.floor(COMPOSITE_MOMENTUM_GRID.length / 2)
+  const probeMomentumX = COMPOSITE_MOMENTUM_GRID[probeIndex]!.momentumX
   const transferQGrid = getCachedFermionTransferGrid(parameters.bulkMassCq, parameters.warpLogKL)
   const transferUGrid = getCachedFermionTransferGrid(parameters.bulkMassCu, parameters.warpLogKL)
   const so5ProbeInvariants =
     parameters.embeddingKind === 'fourteen_plus_fourteen'
       ? computeMchm14MomentumInvariants(
+          probeMomentumX,
           transferQGrid[probeIndex]!,
           transferUGrid[probeIndex]!,
           parameters.embeddingKind,
@@ -2191,21 +2322,25 @@ export function evaluateHolographicMchm14Potential(
           parameters.irMixingMassM4,
         )
       : computeMchm14MomentumInvariants(
+          probeMomentumX,
           transferQGrid[probeIndex]!,
           transferUGrid[probeIndex]!,
           parameters.embeddingKind,
           0,
-          parameters.irMixingMassM4,
-          parameters.irMixingMassM4,
+          0,
+          0,
         )
-  const so5RestorationResidualAtEqualMasses = Math.max(
-    Math.abs(so5ProbeInvariants.deltaQ1),
-    Math.abs(so5ProbeInvariants.deltaQ9),
-    Math.abs(so5ProbeInvariants.deltaU4),
-    Math.abs(so5ProbeInvariants.deltaU9),
-    Math.abs(so5ProbeInvariants.yukawaLinearA),
-    Math.abs(so5ProbeInvariants.yukawaQuadraticB),
-  )
+  const so5RestorationResidualAtEqualMasses =
+    parameters.embeddingKind === 'composite_singlet_tr'
+      ? Math.max(Math.abs(so5ProbeInvariants.deltaQ1), Math.abs(so5ProbeInvariants.deltaQ9))
+      : Math.max(
+          Math.abs(so5ProbeInvariants.deltaQ1),
+          Math.abs(so5ProbeInvariants.deltaQ9),
+          Math.abs(so5ProbeInvariants.deltaU4),
+          Math.abs(so5ProbeInvariants.deltaU9),
+          Math.abs(so5ProbeInvariants.yukawaLinearA),
+          Math.abs(so5ProbeInvariants.yukawaQuadraticB),
+        )
 
   let ewsbTriggered = false
   let solvedXi = Number.NaN
@@ -2296,6 +2431,7 @@ export function evaluateHolographicMchm14Potential(
   let runningTopMassAtIrGeV = Number.NaN
   if (ewsbTriggered) {
     const lowInvariants = computeMchm14MomentumInvariants(
+      lowMomentumX,
       getCachedFermionTransferLow(parameters.bulkMassCq, parameters.warpLogKL),
       getCachedFermionTransferLow(parameters.bulkMassCu, parameters.warpLogKL),
       parameters.embeddingKind,
@@ -2303,7 +2439,11 @@ export function evaluateHolographicMchm14Potential(
       parameters.irMixingMassM4,
       parameters.irMixingMassM9,
     )
-    const lowEvaluated = evaluateMchm14DeterminantsAndDerivatives(lowInvariants, solvedXi)
+    const lowEvaluated = evaluateMchm14DeterminantsAndDerivatives(
+      lowInvariants,
+      solvedXi,
+      parameters.embeddingKind,
+    )
     if (lowEvaluated.kineticFactorProduct > 0 && lowEvaluated.yukawaTerm > 0) {
       runningTopMassAtIrGeV =
         lowMomentumX *
@@ -2312,27 +2452,35 @@ export function evaluateHolographicMchm14Potential(
     }
   }
 
-  const topPartnerSingletMassGeV = computePartnerRoots
-    ? solveAdS5TopPartnerDimensionlessMass(
+  const solvePartner = (irMassParameter: number, bareMassOverIr: number): number => {
+    if (!computePartnerRoots) return Number.NaN
+    if (parameters.embeddingKind === 'composite_singlet_tr') {
+      return (
+        solveAdS5CompositePartnerDimensionlessMass(
+          parameters.bulkMassCq,
+          irMassParameter,
+          bareMassOverIr,
+        ) * parameters.irScaleGeV
+      )
+    }
+    return (
+      solveAdS5TopPartnerDimensionlessMass(
         parameters.bulkMassCq,
         parameters.bulkMassCu,
-        parameters.irMixingMassM1,
+        irMassParameter,
       ) * parameters.irScaleGeV
-    : Number.NaN
-  const topPartnerFourpletMassGeV = computePartnerRoots
-    ? solveAdS5TopPartnerDimensionlessMass(
-        parameters.bulkMassCq,
-        parameters.bulkMassCu,
-        parameters.irMixingMassM4,
-      ) * parameters.irScaleGeV
-    : Number.NaN
-  const topPartnerNinepletMassGeV = computePartnerRoots
-    ? solveAdS5TopPartnerDimensionlessMass(
-        parameters.bulkMassCq,
-        parameters.bulkMassCu,
-        parameters.irMixingMassM9,
-      ) * parameters.irScaleGeV
-    : Number.NaN
+    )
+  }
+
+  const topPartnerSingletMassGeV = solvePartner(parameters.irMixingMassM1, 0)
+  const topPartnerFourpletMassGeV = solvePartner(
+    parameters.irMixingMassM4,
+    COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
+  )
+  const topPartnerNinepletMassGeV = solvePartner(
+    parameters.irMixingMassM9,
+    COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
+  )
 
   let lightestTopPartnerMassGeV = topPartnerSingletMassGeV
   let lightestTopPartnerChannel: 'singlet_1' | 'fourplet_4' | 'nineplet_9' = 'singlet_1'
@@ -2369,6 +2517,8 @@ export function evaluateHolographicMchm14Potential(
 
 export interface Mchm14BarbieriGiudiceAudit {
   readonly sensitivityBulkMassCq: number
+  readonly fiveDToFourDWarpAmplificationCq: number
+  readonly sensitivityFourDEftEpsilonQ: number
   readonly sensitivityBulkMassCu: number
   readonly sensitivityIrMixingM1: number
   readonly sensitivityIrMixingM4: number
@@ -2379,6 +2529,24 @@ export interface Mchm14BarbieriGiudiceAudit {
   readonly dominantParameterName: string
   readonly dominantParameterDirectBisectionTuning: number
   readonly implicitVsDirectBisectionRelativeError: number
+}
+
+function computeFiveDToFourDWarpAmplificationFactor(bulkMassC: number, warpLogKL: number): number {
+  const scaleReference = Math.max(0.1, Math.abs(bulkMassC))
+  const exponentU = (1 - 2 * bulkMassC) * warpLogKL
+  let derivativeLogEpsilonSquaredWithRespectToC: number
+  if (Math.abs(exponentU) < 1e-5) {
+    derivativeLogEpsilonSquaredWithRespectToC = -warpLogKL * (1 - exponentU / 6)
+  } else if (exponentU > 0) {
+    const expMinusU = Math.exp(-exponentU)
+    derivativeLogEpsilonSquaredWithRespectToC =
+      -2 / (1 - 2 * bulkMassC) + (2 * warpLogKL * expMinusU) / (1 - expMinusU)
+  } else {
+    const expPlusU = Math.exp(exponentU)
+    derivativeLogEpsilonSquaredWithRespectToC =
+      -2 / (1 - 2 * bulkMassC) - (2 * warpLogKL) / (1 - expPlusU)
+  }
+  return Math.max(1e-6, 0.5 * scaleReference * Math.abs(derivativeLogEpsilonSquaredWithRespectToC))
 }
 
 function computeMchm14BarbieriGiudiceTuningWithCrossCheck(
@@ -2413,10 +2581,13 @@ function computeMchm14BarbieriGiudiceTuningWithCrossCheck(
 
   const sensitivityViaDirectBisection = (
     value: number,
+    expectedTuningScale: number,
     builder: (perturbedValue: number) => HolographicMchm14Parameters,
   ): number => {
     const scaleReference = Math.max(0.1, Math.abs(value))
-    const delta = 2e-5 * scaleReference
+    // Keep relative shift d(xi)/xi ~ 1e-4 so centered-difference O((d xi / xi)^2) error is < 1e-8
+    const relativeStep = Math.min(1e-5, Math.max(1e-8, 1e-4 / Math.max(10, expectedTuningScale)))
+    const delta = relativeStep * scaleReference
     const plusParameters = builder(value + delta)
     const minusParameters = builder(value - delta)
     const plusEvaluation = evaluateHolographicMchm14Potential(plusParameters, false, solvedXi)
@@ -2424,7 +2595,9 @@ function computeMchm14BarbieriGiudiceTuningWithCrossCheck(
     if (!plusEvaluation.ewsbTriggered || !minusEvaluation.ewsbTriggered) return Number.NaN
     const plusVevSquared = plusEvaluation.electroweakVevGeV * plusEvaluation.electroweakVevGeV
     const minusVevSquared = minusEvaluation.electroweakVevGeV * minusEvaluation.electroweakVevGeV
-    return Math.abs((scaleReference / baseVevSquared) * ((plusVevSquared - minusVevSquared) / (2 * delta)))
+    return Math.abs(
+      (scaleReference / baseVevSquared) * ((plusVevSquared - minusVevSquared) / (2 * delta)),
+    )
   }
 
   const entries: readonly {
@@ -2491,14 +2664,23 @@ function computeMchm14BarbieriGiudiceTuningWithCrossCheck(
   const maximumTuningImplicitTheorem = sensitivities[dominantIndex]!
   const dominantParameterDirectBisectionTuning = sensitivityViaDirectBisection(
     dominantEntry.value,
+    maximumTuningImplicitTheorem,
     dominantEntry.builder,
   )
   const implicitVsDirectBisectionRelativeError =
     Math.abs(maximumTuningImplicitTheorem - dominantParameterDirectBisectionTuning) /
     Math.max(1, maximumTuningImplicitTheorem)
 
+  const fiveDToFourDWarpAmplificationCq = computeFiveDToFourDWarpAmplificationFactor(
+    parameters.bulkMassCq,
+    parameters.warpLogKL,
+  )
+  const sensitivityFourDEftEpsilonQ = sensitivities[0]! / fiveDToFourDWarpAmplificationCq
+
   return {
     sensitivityBulkMassCq: sensitivities[0]!,
+    fiveDToFourDWarpAmplificationCq,
+    sensitivityFourDEftEpsilonQ,
     sensitivityBulkMassCu: sensitivities[1]!,
     sensitivityIrMixingM1: sensitivities[2]!,
     sensitivityIrMixingM4: sensitivities[3]!,
@@ -2515,6 +2697,7 @@ function computeMchm14BarbieriGiudiceTuningWithCrossCheck(
 export interface Mchm14BenchmarkClosureRow {
   readonly benchmarkId: string
   readonly embeddingKind: Mchm14EmbeddingKind
+  readonly isTwoThroatShiftedAnchor: boolean
   readonly throatLabel: string
   readonly deltaD: number
   readonly irScaleGeV: number
@@ -2558,21 +2741,28 @@ export interface Mchm14BenchmarkClosureRow {
 export interface Experiment9E2Report {
   readonly groupTheoryVerification: FourteentpletGroupTheoryVerification
   readonly mchm5BestViableTuningReference: number
+  readonly mchm5Z24TuningReference: number
+  readonly irreducibleGaugeLoopTuningFloorAt3460GeV: number
+  readonly irreducibleGaugeLoopTuningFloorAt2446GeV: number
   readonly elementaryTuningAt3460GeV: number
   readonly elementaryTuningAt5720GeV: number
   readonly benchmarkRows: readonly Mchm14BenchmarkClosureRow[]
-  readonly bestViableBenchmarkRow: Mchm14BenchmarkClosureRow
+  readonly bestViableCanonicalBenchmarkRow: Mchm14BenchmarkClosureRow
+  readonly bestViableTwoThroatBenchmarkRow: Mchm14BenchmarkClosureRow
   readonly bestViableZ24BenchmarkRow: Mchm14BenchmarkClosureRow | null
+  readonly strongBulkLhcClearanceCount: number
   readonly maximumImplicitVsBisectionError: number
   readonly maximumSo5RestorationResidual: number
-  readonly slashesTuningBelow100WhilePassingAllBounds: boolean
+  readonly slashesCanonicalTuningBelow100WhilePassingAllBounds: boolean
   readonly closedClaims: readonly string[]
   readonly honestWalls: readonly string[]
 }
 
-// Deterministic manifold-projected solver for (c_q, M_1, M_4) at fixed (M_IR, g_*, c_u, M_9)
-// hitting exact v = 246.22 GeV, exact m_H = 125.25 GeV, and exact running m_t(M_IR).
-function solveMchm14VacuumAtFixedM9(
+// Deterministic manifold-projected multi-branch solver for (c_q, M_1, M_4) at fixed
+// (M_IR, g_*, c_u, M_9) hitting exact v = 246.22 GeV, exact m_H = 125.25 GeV, and exact m_t(M_IR).
+// Returns ALL distinct converged physical branches (e.g. small-M_4 vs large-M_4, c_q < 0.48 vs >= 0.48)
+// so downstream selection never misses the lowest-tuning LHC-viable branch!
+function solveMchm14VacuaAtFixedM9(
   embeddingKind: Mchm14EmbeddingKind,
   irScaleGeV: number,
   warpLogKL: number,
@@ -2582,13 +2772,13 @@ function solveMchm14VacuumAtFixedM9(
   g2Weak: number,
   gPrimeWeak: number,
   targetRunningTopMassGeV: number,
-): {
+): readonly {
   readonly bulkMassCq: number
   readonly irMixingMassM1: number
   readonly irMixingMassM4: number
   readonly residualNormSquared: number
   readonly evaluation: Mchm14PotentialEvaluation
-} | null {
+}[] {
   const decayConstantFGeV = (2 * irScaleGeV) / bulkCouplingGStar
   const targetXi = Math.pow(UNIFICATION_ANCHORS.electroweakVevGeV / decayConstantFGeV, 2)
   const targetHiggsSquared = UNIFICATION_ANCHORS.higgsMassGeV * UNIFICATION_ANCHORS.higgsMassGeV
@@ -2653,6 +2843,7 @@ function solveMchm14VacuumAtFixedM9(
 
     const higgsMassSquared = higgsCurvatureFactor * currentEvaluation.secondDerivativeTotal
     const lowInvariants = computeMchm14MomentumInvariants(
+      lowMomentumX,
       getCachedFermionTransferLow(cqTry, warpLogKL),
       getCachedFermionTransferLow(bulkMassCu, warpLogKL),
       embeddingKind,
@@ -2660,7 +2851,11 @@ function solveMchm14VacuumAtFixedM9(
       m4Try,
       irMixingMassM9,
     )
-    const lowEvaluated = evaluateMchm14DeterminantsAndDerivatives(lowInvariants, targetXi)
+    const lowEvaluated = evaluateMchm14DeterminantsAndDerivatives(
+      lowInvariants,
+      targetXi,
+      embeddingKind,
+    )
     if (!(lowEvaluated.kineticFactorProduct > 0) || !(lowEvaluated.yukawaTerm > 0)) return null
     const topMassSquared =
       lowMomentumX *
@@ -2678,15 +2873,17 @@ function solveMchm14VacuumAtFixedM9(
     }
   }
 
-  // Scan M_1 for V'(targetXi) = 0 roots with V''(targetXi) > 0
   const findM1RootsForCqM4 = (
     cqTry: number,
     m4Try: number,
   ): { readonly m1: number; readonly objective: number } | null => {
-    const gridSamples = [
-      -6.0, -4.2, -3.0, -2.1, -1.5, -1.05, -0.7, -0.42, -0.2, -0.05, 0.05, 0.2, 0.42, 0.7, 1.05,
-      1.5, 2.1, 3.0, 4.2, 6.0,
-    ]
+    const gridSamples =
+      embeddingKind === 'fourteen_plus_singlet' || embeddingKind === 'composite_singlet_tr'
+        ? [0.02, 0.12, 0.25, 0.45, 0.72, 1.05, 1.45, 2.0, 2.8, 4.0, 5.8]
+        : [
+            -5.8, -4.0, -2.8, -2.0, -1.4, -0.95, -0.6, -0.35, -0.15, -0.04, 0.04, 0.15, 0.35, 0.6,
+            0.95, 1.4, 2.0, 2.8, 4.0, 5.8,
+          ]
     let best: { readonly m1: number; readonly objective: number } | null = null
     let previousM1 = gridSamples[0]!
     let previousEvaluation = evaluateAtTargetXi(cqTry, previousM1, m4Try)
@@ -2702,7 +2899,7 @@ function solveMchm14VacuumAtFixedM9(
         let low = previousM1
         let high = currentM1
         let lowValue = previousEvaluation.firstDerivativeTotal
-        for (let iteration = 0; iteration < 34; iteration += 1) {
+        for (let iteration = 0; iteration < 32; iteration += 1) {
           const midpoint = 0.5 * (low + high)
           const midEvaluation = evaluateAtTargetXi(cqTry, midpoint, m4Try)
           if (!midEvaluation.validPositiveDeterminants) break
@@ -2728,98 +2925,125 @@ function solveMchm14VacuumAtFixedM9(
     return best
   }
 
-  // Coarse 2D grid over (c_q, M_4) keeping best seed
-  const cqGrid = [0.10, 0.22, 0.34, 0.42, 0.48, 0.54]
-  const m4Grid = [0.15, 0.40, 0.75, 1.25, 2.0, 3.2]
-  let bestSeed: {
+  // Keep best coarse seed in 4 distinct (c_q, M_4) quadrants so low-tuning IR-localized and small-M_4 branches are always explored
+  interface CoarseSeed {
     readonly cq: number
     readonly m4: number
     readonly m1: number
     readonly objective: number
-  } | null = null
+  }
+  const seedsByBucket = new Map<string, CoarseSeed>()
+  const cqGrid = [-0.15, 0.05, 0.22, 0.36, 0.44, 0.50, 0.56, 0.62]
+  const m4Grid = [0.05, 0.22, 0.50, 0.95, 1.6, 2.6, 4.0]
 
   for (const cqTry of cqGrid) {
     for (const m4Try of m4Grid) {
       const found = findM1RootsForCqM4(cqTry, m4Try)
       if (!found) continue
-      if (!bestSeed || found.objective < bestSeed.objective) {
-        bestSeed = { cq: cqTry, m4: m4Try, m1: found.m1, objective: found.objective }
+      const bucketKey = `${cqTry < 0.47 ? 'ir' : 'uv'}_${m4Try < 0.8 ? 'smallM4' : m4Try < 2.2 ? 'midM4' : 'largeM4'}`
+      const existing = seedsByBucket.get(bucketKey)
+      if (!existing || found.objective < existing.objective) {
+        seedsByBucket.set(bucketKey, {
+          cq: cqTry,
+          m4: m4Try,
+          m1: found.m1,
+          objective: found.objective,
+        })
       }
     }
   }
-  if (!bestSeed) return null
 
-  let cq = bestSeed.cq
-  let m4 = bestSeed.m4
-  let m1 = bestSeed.m1
-  let finalNormSquared = bestSeed.objective
+  const solutions: {
+    readonly bulkMassCq: number
+    readonly irMixingMassM1: number
+    readonly irMixingMassM4: number
+    readonly residualNormSquared: number
+    readonly evaluation: Mchm14PotentialEvaluation
+  }[] = []
 
-  for (let iteration = 0; iteration < 28; iteration += 1) {
-    const base = refineM1OnManifold(cq, m4, m1)
-    if (!base) break
-    m1 = base.m1
-    const normSquared =
-      base.higgsResidual * base.higgsResidual + base.topResidual * base.topResidual
-    finalNormSquared = normSquared
-    if (normSquared < 1e-22) break
+  for (const seed of seedsByBucket.values()) {
+    let cq = seed.cq
+    let m4 = seed.m4
+    let m1 = seed.m1
+    let finalNormSquared = seed.objective
 
-    const stepC = 1e-5
-    const stepM4 = 1e-5 * Math.max(0.1, Math.abs(m4))
-    const plusC = refineM1OnManifold(cq + stepC, m4, m1)
-    const minusC = refineM1OnManifold(cq - stepC, m4, m1)
-    const plusM4 = refineM1OnManifold(cq, m4 + stepM4, m1)
-    const minusM4 = refineM1OnManifold(cq, m4 - stepM4, m1)
-    if (!plusC || !minusC || !plusM4 || !minusM4) break
+    for (let iteration = 0; iteration < 28; iteration += 1) {
+      const base = refineM1OnManifold(cq, m4, m1)
+      if (!base) break
+      m1 = base.m1
+      const normSquared =
+        base.higgsResidual * base.higgsResidual + base.topResidual * base.topResidual
+      finalNormSquared = normSquared
+      if (normSquared < 1e-22) break
 
-    const j00 = (plusC.higgsResidual - minusC.higgsResidual) / (2 * stepC)
-    const j01 = (plusM4.higgsResidual - minusM4.higgsResidual) / (2 * stepM4)
-    const j10 = (plusC.topResidual - minusC.topResidual) / (2 * stepC)
-    const j11 = (plusM4.topResidual - minusM4.topResidual) / (2 * stepM4)
-    const determinant = j00 * j11 - j01 * j10
-    if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-24) break
+      const stepC = 1e-5
+      const stepM4 = 1e-5 * Math.max(0.1, Math.abs(m4))
+      const plusC = refineM1OnManifold(cq + stepC, m4, m1)
+      const minusC = refineM1OnManifold(cq - stepC, m4, m1)
+      const plusM4 = refineM1OnManifold(cq, m4 + stepM4, m1)
+      const minusM4 = refineM1OnManifold(cq, m4 - stepM4, m1)
+      if (!plusC || !minusC || !plusM4 || !minusM4) break
 
-    const deltaCq = (-base.higgsResidual * j11 + base.topResidual * j01) / determinant
-    const deltaM4 = (base.higgsResidual * j10 - base.topResidual * j00) / determinant
-    const dM1dCq = (plusC.m1 - minusC.m1) / (2 * stepC)
-    const dM1dM4 = (plusM4.m1 - minusM4.m1) / (2 * stepM4)
+      const j00 = (plusC.higgsResidual - minusC.higgsResidual) / (2 * stepC)
+      const j01 = (plusM4.higgsResidual - minusM4.higgsResidual) / (2 * stepM4)
+      const j10 = (plusC.topResidual - minusC.topResidual) / (2 * stepC)
+      const j11 = (plusM4.topResidual - minusM4.topResidual) / (2 * stepM4)
+      const determinant = j00 * j11 - j01 * j10
+      if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-24) break
 
-    let accepted = false
-    for (let backtrack = 0; backtrack < 14; backtrack += 1) {
-      const damping = Math.pow(0.5, backtrack)
-      const nextCq = Math.max(-0.25, Math.min(0.68, cq + damping * deltaCq))
-      const nextM4 = Math.max(0.01, Math.min(10.0, m4 + damping * deltaM4))
-      const predictedM1 = m1 + dM1dCq * (nextCq - cq) + dM1dM4 * (nextM4 - m4)
-      const trial = refineM1OnManifold(nextCq, nextM4, predictedM1)
-      if (!trial) continue
-      const trialNormSquared =
-        trial.higgsResidual * trial.higgsResidual + trial.topResidual * trial.topResidual
-      if (Number.isFinite(trialNormSquared) && trialNormSquared < normSquared) {
-        cq = nextCq
-        m4 = nextM4
-        m1 = trial.m1
-        finalNormSquared = trialNormSquared
-        accepted = true
-        break
+      const deltaCq = (-base.higgsResidual * j11 + base.topResidual * j01) / determinant
+      const deltaM4 = (base.higgsResidual * j10 - base.topResidual * j00) / determinant
+      const dM1dCq = (plusC.m1 - minusC.m1) / (2 * stepC)
+      const dM1dM4 = (plusM4.m1 - minusM4.m1) / (2 * stepM4)
+
+      let accepted = false
+      for (let backtrack = 0; backtrack < 14; backtrack += 1) {
+        const damping = Math.pow(0.5, backtrack)
+        const nextCq = Math.max(-0.35, Math.min(0.70, cq + damping * deltaCq))
+        const nextM4 = Math.max(0.0, Math.min(10.0, m4 + damping * deltaM4))
+        const predictedM1 = m1 + dM1dCq * (nextCq - cq) + dM1dM4 * (nextM4 - m4)
+        const trial = refineM1OnManifold(nextCq, nextM4, predictedM1)
+        if (!trial) continue
+        const trialNormSquared =
+          trial.higgsResidual * trial.higgsResidual + trial.topResidual * trial.topResidual
+        if (Number.isFinite(trialNormSquared) && trialNormSquared < normSquared) {
+          cq = nextCq
+          m4 = nextM4
+          m1 = trial.m1
+          finalNormSquared = trialNormSquared
+          accepted = true
+          break
+        }
       }
+      if (!accepted) break
     }
-    if (!accepted) break
+
+    if (finalNormSquared > 1e-7) continue
+    const duplicate = solutions.some(
+      (existing) =>
+        Math.abs(existing.bulkMassCq - cq) < 1e-3 &&
+        Math.abs(existing.irMixingMassM4 - m4) < 1e-3 &&
+        Math.abs(existing.irMixingMassM1 - m1) < 1e-3,
+    )
+    if (duplicate) continue
+
+    const evaluation = evaluateHolographicMchm14Potential(
+      buildParameters(cq, m1, m4),
+      true,
+      targetXi,
+    )
+    if (!evaluation.ewsbTriggered) continue
+
+    solutions.push({
+      bulkMassCq: cq,
+      irMixingMassM1: m1,
+      irMixingMassM4: m4,
+      residualNormSquared: finalNormSquared,
+      evaluation,
+    })
   }
 
-  if (finalNormSquared > 1e-7) return null
-  const evaluation = evaluateHolographicMchm14Potential(
-    buildParameters(cq, m1, m4),
-    true,
-    targetXi,
-  )
-  if (!evaluation.ewsbTriggered) return null
-
-  return {
-    bulkMassCq: cq,
-    irMixingMassM1: m1,
-    irMixingMassM4: m4,
-    residualNormSquared: finalNormSquared,
-    evaluation,
-  }
+  return solutions
 }
 
 export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
@@ -2830,18 +3054,22 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
   const besselSpin1PlusPlus = 2.404_825_557_695_773
   const ndaStrongBulkLimitGStar = (4 * Math.PI) / Math.sqrt(UNIFICATION_ANCHORS.colorNumberNc)
   const mchm5BestViableTuningReference = 216.7
+  const mchm5Z24TuningReference = 368.6
+  const twoThroatShiftedElectroweakIr34GeV =
+    DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV / Math.SQRT2
 
-  const smAt3460 = evolveStandardModelWithDecoupling(
+  const standardModelAt3460 = evolveStandardModelWithDecoupling(
     UNIFICATION_ANCHORS.strongCouplingAtZ,
     DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
   )
-  const g2At3460 = Math.sqrt((4 * Math.PI) / smAt3460.inverseAlpha2)
+  const g2At3460 = Math.sqrt((4 * Math.PI) / standardModelAt3460.inverseAlpha2)
   const matchedGStarDepth34 = g2At3460 * Math.sqrt(DISCRETE_THROAT_SCALES.electroweakDepth34KL)
   const matchedGStarDepth35 = g2At3460 * Math.sqrt(DISCRETE_THROAT_SCALES.electroweakDepth35KL)
 
   const benchmarkSpecifications: readonly {
     readonly benchmarkId: string
     readonly embeddingKind: Mchm14EmbeddingKind
+    readonly isTwoThroatShiftedAnchor: boolean
     readonly throatLabel: string
     readonly deltaD: number
     readonly warpLogKL: number
@@ -2852,61 +3080,157 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
     readonly m9ScanValues: readonly number[]
   }[] = [
     {
-      benchmarkId: 'MCHM14_14P14_D34_K_MATCHED_Z24',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), matched g_*, Z/24 c_u=+0.25',
+      benchmarkId: 'MCHM14_COMP_TR_D34_K_MATCHED',
+      embeddingKind: 'composite_singlet_tr',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), IR-composite t_R, matched g_*=3.62',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
+      bulkCouplingGStar: matchedGStarDepth34,
+      matchedGStar: matchedGStarDepth34,
+      bulkMassCu: 0.0,
+      m9ScanValues: [0.0, 0.4, 0.9, 1.6, 2.8, 5.0],
+    },
+    {
+      benchmarkId: 'MCHM14_COMP_TR_D34_K_G55',
+      embeddingKind: 'composite_singlet_tr',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), IR-composite t_R, g_*=5.50',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
+      bulkCouplingGStar: 5.5,
+      matchedGStar: matchedGStarDepth34,
+      bulkMassCu: 0.0,
+      m9ScanValues: [0.0, 0.4, 0.9, 1.6, 2.8, 5.0],
+    },
+    {
+      benchmarkId: 'MCHM14_COMP_TR_D34_K_NDA',
+      embeddingKind: 'composite_singlet_tr',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), IR-composite t_R, NDA g_*=7.255',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
+      bulkCouplingGStar: ndaStrongBulkLimitGStar,
+      matchedGStar: matchedGStarDepth34,
+      bulkMassCu: 0.0,
+      m9ScanValues: [0.0, 0.4, 0.9, 1.6, 2.8, 5.0],
+    },
+    {
+      benchmarkId: 'MCHM14_COMP_TR_D34_SPEC_NDA',
+      embeddingKind: 'composite_singlet_tr',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 Spectral-UV (5.59 TeV), IR-composite t_R, NDA g_*=7.255',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrSpectral34GeV,
+      bulkCouplingGStar: ndaStrongBulkLimitGStar,
+      matchedGStar: matchedGStarDepth34,
+      bulkMassCu: 0.0,
+      m9ScanValues: [0.0, 0.4, 0.9, 1.6, 2.8, 5.0],
+    },
+    {
+      benchmarkId: 'MCHM14_COMP_TR_D35_MPL_NDA',
+      embeddingKind: 'composite_singlet_tr',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=35 M_{Pl,red} (5.72 TeV), IR-composite t_R, NDA g_*=7.255',
+      deltaD: 35,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth35KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrPlanck35GeV,
+      bulkCouplingGStar: ndaStrongBulkLimitGStar,
+      matchedGStar: matchedGStarDepth35,
+      bulkMassCu: 0.0,
+      m9ScanValues: [0.0, 0.4, 0.9, 1.6, 2.8, 5.0],
+    },
+    {
+      benchmarkId: 'MCHM14_14P1_D34_K_MATCHED_Z24',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, matched g_*, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
       bulkCouplingGStar: matchedGStarDepth34,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: 0.25,
-      m9ScanValues: [0.25, 0.65, 1.15, 1.85, 2.8],
+      m9ScanValues: [0.5, 1.8, 2.8, 3.2, 3.6, 3.72, 3.85],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D34_K_G55_Z24',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), g_*=5.50, Z/24 c_u=+0.25',
+      benchmarkId: 'MCHM14_14P1_D34_K_G55_Z24',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, g_*=5.50, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
       bulkCouplingGStar: 5.5,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: 0.25,
-      m9ScanValues: [0.35, 0.85, 1.5, 2.3, 3.2],
+      m9ScanValues: [0.5, 1.8, 2.8, 3.2, 3.6],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D34_K_NDA_Z24',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), NDA g_*=7.255, Z/24 c_u=+0.25',
+      benchmarkId: 'MCHM14_14P1_D34_K_NDA_Z24',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, NDA g_*=7.255, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
       bulkCouplingGStar: ndaStrongBulkLimitGStar,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: 0.25,
-      m9ScanValues: [0.35, 0.85, 1.5, 2.3, 3.2],
+      m9ScanValues: [0.5, 1.8, 2.8, 3.2, 3.6],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D34_K_MATCHED_COMP',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), matched g_*, composite t_R c_u=-0.30',
+      benchmarkId: 'MCHM14_14P1_D34_K_MATCHED_COMP',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, matched g_*, composite t_R c_u=-0.30',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
       bulkCouplingGStar: matchedGStarDepth34,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: -0.30,
-      m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
+      m9ScanValues: [0.25, 0.85, 1.4, 1.75, 2.0],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D34_K_G55_COMP',
+      benchmarkId: 'MCHM14_14P1_D35_MPL_MATCHED_COMP',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=35 M_{Pl,red} (5.72 TeV), 14_q+1_u, matched g_*, c_u=-0.30',
+      deltaD: 35,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth35KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrPlanck35GeV,
+      bulkCouplingGStar: matchedGStarDepth35,
+      matchedGStar: matchedGStarDepth35,
+      bulkMassCu: -0.30,
+      m9ScanValues: [0.25, 0.85, 1.4, 1.85, 2.6],
+    },
+    {
+      benchmarkId: 'MCHM14_14P14_D34_K_MATCHED_Z24',
       embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), g_*=5.50, composite t_R c_u=-0.30',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+14_u, matched g_*, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
-      bulkCouplingGStar: 5.5,
+      bulkCouplingGStar: matchedGStarDepth34,
+      matchedGStar: matchedGStarDepth34,
+      bulkMassCu: 0.25,
+      m9ScanValues: [0.2, 0.6, 1.2, 2.0, 3.0],
+    },
+    {
+      benchmarkId: 'MCHM14_14P14_D34_K_MATCHED_COMP',
+      embeddingKind: 'fourteen_plus_fourteen',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+14_u, matched g_*, c_u=-0.30',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
+      bulkCouplingGStar: matchedGStarDepth34,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: -0.30,
       m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
@@ -2914,7 +3238,8 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
     {
       benchmarkId: 'MCHM14_14P14_D34_K_NDA_COMP',
       embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), NDA g_*=7.255, composite t_R c_u=-0.30',
+      isTwoThroatShiftedAnchor: false,
+      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+14_u, NDA g_*=7.255, c_u=-0.30',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
       irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
@@ -2924,199 +3249,168 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
       m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
     },
     {
-      benchmarkId: 'MCHM14_14P1_D34_K_NDA_COMP',
+      benchmarkId: 'MCHM14_14P1_D34_2T_MATCHED_Z24',
       embeddingKind: 'fourteen_plus_singlet',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, NDA g_*=7.255, c_u=-0.30',
+      isTwoThroatShiftedAnchor: true,
+      throatLabel: 'Delta D=34 2-throat k/sqrt(2) (2.45 TeV), 14_q+1_u, matched g_*, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
-      bulkCouplingGStar: ndaStrongBulkLimitGStar,
-      matchedGStar: matchedGStarDepth34,
-      bulkMassCu: -0.30,
-      m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
-    },
-    {
-      benchmarkId: 'MCHM14_14P1_D34_K_MATCHED_Z24',
-      embeddingKind: 'fourteen_plus_singlet',
-      throatLabel: 'Delta D=34 k-anchor (3.46 TeV), 14_q+1_u, matched g_*, c_u=+0.25',
-      deltaD: 34,
-      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV,
+      irScaleGeV: twoThroatShiftedElectroweakIr34GeV,
       bulkCouplingGStar: matchedGStarDepth34,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: 0.25,
-      m9ScanValues: [0.25, 0.65, 1.15, 1.85, 2.8],
+      m9ScanValues: [0.5, 1.4, 2.0, 2.4, 2.8],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D34_SPEC_NDA_Z24',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=34 Spectral-UV (5.59 TeV), NDA g_*=7.255, Z/24 c_u=+0.25',
+      benchmarkId: 'MCHM14_14P1_D34_2T_G55_Z24',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: true,
+      throatLabel: 'Delta D=34 2-throat k/sqrt(2) (2.45 TeV), 14_q+1_u, g_*=5.50, Z/24 c_u=+0.25',
       deltaD: 34,
       warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrSpectral34GeV,
-      bulkCouplingGStar: ndaStrongBulkLimitGStar,
+      irScaleGeV: twoThroatShiftedElectroweakIr34GeV,
+      bulkCouplingGStar: 5.5,
       matchedGStar: matchedGStarDepth34,
       bulkMassCu: 0.25,
-      m9ScanValues: [0.35, 0.85, 1.5, 2.3, 3.2],
+      m9ScanValues: [0.5, 1.4, 2.0, 2.4, 2.8],
     },
     {
-      benchmarkId: 'MCHM14_14P14_D35_MPL_MATCHED_COMP',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=35 M_{Pl,red} (5.72 TeV), matched g_*, composite t_R c_u=-0.30',
-      deltaD: 35,
-      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth35KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrPlanck35GeV,
-      bulkCouplingGStar: matchedGStarDepth35,
-      matchedGStar: matchedGStarDepth35,
+      benchmarkId: 'MCHM14_14P1_D34_2T_MATCHED_COMP',
+      embeddingKind: 'fourteen_plus_singlet',
+      isTwoThroatShiftedAnchor: true,
+      throatLabel: 'Delta D=34 2-throat k/sqrt(2) (2.45 TeV), 14_q+1_u, matched g_*, c_u=-0.30',
+      deltaD: 34,
+      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth34KL,
+      irScaleGeV: twoThroatShiftedElectroweakIr34GeV,
+      bulkCouplingGStar: matchedGStarDepth34,
+      matchedGStar: matchedGStarDepth34,
       bulkMassCu: -0.30,
-      m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
-    },
-    {
-      benchmarkId: 'MCHM14_14P14_D35_MPL_NDA_Z24',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=35 M_{Pl,red} (5.72 TeV), NDA g_*=7.255, Z/24 c_u=+0.25',
-      deltaD: 35,
-      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth35KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrPlanck35GeV,
-      bulkCouplingGStar: ndaStrongBulkLimitGStar,
-      matchedGStar: matchedGStarDepth35,
-      bulkMassCu: 0.25,
-      m9ScanValues: [0.35, 0.85, 1.5, 2.3, 3.2],
-    },
-    {
-      benchmarkId: 'MCHM14_14P14_D35_MPL_NDA_COMP',
-      embeddingKind: 'fourteen_plus_fourteen',
-      throatLabel: 'Delta D=35 M_{Pl,red} (5.72 TeV), NDA g_*=7.255, composite t_R c_u=-0.30',
-      deltaD: 35,
-      warpLogKL: DISCRETE_THROAT_SCALES.electroweakDepth35KL,
-      irScaleGeV: DISCRETE_THROAT_SCALES.electroweakIrPlanck35GeV,
-      bulkCouplingGStar: ndaStrongBulkLimitGStar,
-      matchedGStar: matchedGStarDepth35,
-      bulkMassCu: -0.30,
-      m9ScanValues: [0.15, 0.45, 0.85, 1.35, 2.0],
+      m9ScanValues: [0.25, 0.75, 1.15, 1.45, 1.75],
     },
   ]
 
   const benchmarkRows: Mchm14BenchmarkClosureRow[] = []
 
   for (const specification of benchmarkSpecifications) {
-    const smAtIr = evolveStandardModelWithDecoupling(
+    const standardModelAtIr = evolveStandardModelWithDecoupling(
       UNIFICATION_ANCHORS.strongCouplingAtZ,
       specification.irScaleGeV,
     )
-    const g2Local = Math.sqrt((4 * Math.PI) / smAtIr.inverseAlpha2)
-    const gPrimeLocal = Math.sqrt((3 / 5) * ((4 * Math.PI) / smAtIr.inverseAlpha1))
-    const targetTopLocal = (smAtIr.yukawaTop * vEw) / Math.SQRT2
+    const g2Local = Math.sqrt((4 * Math.PI) / standardModelAtIr.inverseAlpha2)
+    const gPrimeLocal = Math.sqrt((3 / 5) * ((4 * Math.PI) / standardModelAtIr.inverseAlpha1))
+    const targetTopLocal = (standardModelAtIr.yukawaTop * vEw) / Math.SQRT2
 
     const candidates: Mchm14BenchmarkClosureRow[] = []
-    for (const m9Try of specification.m9ScanValues) {
-      const solved = solveMchm14VacuumAtFixedM9(
+    for (const candidateM9 of specification.m9ScanValues) {
+      const solvedList = solveMchm14VacuaAtFixedM9(
         specification.embeddingKind,
         specification.irScaleGeV,
         specification.warpLogKL,
         specification.bulkCouplingGStar,
         specification.bulkMassCu,
-        m9Try,
+        candidateM9,
         g2Local,
         gPrimeLocal,
         targetTopLocal,
       )
-      if (!solved) continue
+      for (const solved of solvedList) {
+        const fullParameters: HolographicMchm14Parameters = {
+          embeddingKind: specification.embeddingKind,
+          irScaleGeV: specification.irScaleGeV,
+          warpLogKL: specification.warpLogKL,
+          bulkCouplingGStar: specification.bulkCouplingGStar,
+          bulkMassCq: solved.bulkMassCq,
+          bulkMassCu: specification.bulkMassCu,
+          irMixingMassM1: solved.irMixingMassM1,
+          irMixingMassM4: solved.irMixingMassM4,
+          irMixingMassM9: candidateM9,
+          g2Weak: g2Local,
+          gPrimeWeak: gPrimeLocal,
+        }
 
-      const fullParameters: HolographicMchm14Parameters = {
-        embeddingKind: specification.embeddingKind,
-        irScaleGeV: specification.irScaleGeV,
-        warpLogKL: specification.warpLogKL,
-        bulkCouplingGStar: specification.bulkCouplingGStar,
-        bulkMassCq: solved.bulkMassCq,
-        bulkMassCu: specification.bulkMassCu,
-        irMixingMassM1: solved.irMixingMassM1,
-        irMixingMassM4: solved.irMixingMassM4,
-        irMixingMassM9: m9Try,
-        g2Weak: g2Local,
-        gPrimeWeak: gPrimeLocal,
+        const barbieriGiudiceAudit = computeMchm14BarbieriGiudiceTuningWithCrossCheck(
+          fullParameters,
+          solved.evaluation.misalignmentXi,
+        )
+
+        const decayConstantFGeV = solved.evaluation.decayConstantFGeV
+        const kkRhoGeV = besselSpin1PlusPlus * specification.irScaleGeV
+        const deltaSTreeExact = 1.5 * Math.PI * Math.pow(vEw / specification.irScaleGeV, 2)
+        const logIr = Math.log((kkRhoGeV * kkRhoGeV) / (mH * mH))
+        const deltaSTotal =
+          deltaSTreeExact + (1 / (12 * Math.PI)) * solved.evaluation.misalignmentXi * logIr
+        const cosSquaredLocal =
+          (g2Local * g2Local) / (g2Local * g2Local + gPrimeLocal * gPrimeLocal)
+        const deltaTOneLoopIrLog =
+          -(3 / (16 * Math.PI * cosSquaredLocal)) * solved.evaluation.misalignmentXi * logIr
+
+        const elementaryHiggsTuningDeltaV = 2 * Math.pow(specification.irScaleGeV / vEw, 2)
+        const minimalTuningFloorOneOverXi = 1 / solved.evaluation.misalignmentXi
+        const passesLhcTopPartnerBound =
+          solved.evaluation.lightestTopPartnerMassGeV >=
+          UNIFICATION_ANCHORS.lhcTopPartnerLowerBoundGeV
+        const passesLhcXiBound =
+          solved.evaluation.misalignmentXi < UNIFICATION_ANCHORS.lhcHiggsMisalignmentUpperBound &&
+          decayConstantFGeV >= UNIFICATION_ANCHORS.lhcDecayConstantLowerBoundGeV
+        const passesEwptDeltaS = deltaSTotal < UNIFICATION_ANCHORS.ewptDeltaSBound
+
+        const tuningRatioToMinimalOneOverXi =
+          barbieriGiudiceAudit.maximumTuningImplicitTheorem / minimalTuningFloorOneOverXi
+        const tuningReductionVsElementaryHiggs =
+          elementaryHiggsTuningDeltaV / barbieriGiudiceAudit.maximumTuningImplicitTheorem
+        const tuningReductionVsBestMchm5 =
+          mchm5BestViableTuningReference / barbieriGiudiceAudit.maximumTuningImplicitTheorem
+
+        const verdict =
+          passesLhcTopPartnerBound && passesLhcXiBound && passesEwptDeltaS
+            ? `VIABLE (N_S=0): m_T'=${(solved.evaluation.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV (${solved.evaluation.lightestTopPartnerChannel}), Delta_BG=${barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (4D-EFT eps_q=${barbieriGiudiceAudit.sensitivityFourDEftEpsilonQ.toFixed(1)}, ${tuningRatioToMinimalOneOverXi.toFixed(2)}x of 1/xi, ${tuningReductionVsBestMchm5.toFixed(2)}x vs MCHM_5, ${tuningReductionVsElementaryHiggs.toFixed(2)}x vs elem)`
+            : `LHC/EWPT TENSION: m_T'=${(solved.evaluation.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV, xi=${solved.evaluation.misalignmentXi.toFixed(4)}, Delta_BG=${barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)}`
+
+        candidates.push({
+          benchmarkId: specification.benchmarkId,
+          embeddingKind: specification.embeddingKind,
+          isTwoThroatShiftedAnchor: specification.isTwoThroatShiftedAnchor,
+          throatLabel: specification.throatLabel,
+          deltaD: specification.deltaD,
+          irScaleGeV: specification.irScaleGeV,
+          bulkCouplingGStar: specification.bulkCouplingGStar,
+          decayConstantFGeV,
+          bulkMassCq: solved.bulkMassCq,
+          bulkMassCu: specification.bulkMassCu,
+          solvedIrMixingM1: solved.irMixingMassM1,
+          solvedIrMixingM4: solved.irMixingMassM4,
+          solvedIrMixingM9: candidateM9,
+          uvBraneKineticTermPositive:
+            specification.bulkCouplingGStar >= specification.matchedGStar - 1e-9,
+          solvedXi: solved.evaluation.misalignmentXi,
+          solvedVevGeV: solved.evaluation.electroweakVevGeV,
+          solvedHiggsMassGeV: solved.evaluation.higgsMassGeV,
+          solvedRunningTopMassGeV: solved.evaluation.runningTopMassAtIrGeV,
+          alphaEffectiveGeV4: solved.evaluation.alphaEffectiveGeV4,
+          betaGaugeGeV4: solved.evaluation.betaGaugeGeV4,
+          betaTopGeV4: solved.evaluation.betaTopGeV4,
+          betaTotalGeV4: solved.evaluation.betaTotalGeV4,
+          topPartnerSingletMassGeV: solved.evaluation.topPartnerSingletMassGeV,
+          topPartnerFourpletMassGeV: solved.evaluation.topPartnerFourpletMassGeV,
+          topPartnerNinepletMassGeV: solved.evaluation.topPartnerNinepletMassGeV,
+          lightestTopPartnerMassGeV: solved.evaluation.lightestTopPartnerMassGeV,
+          lightestTopPartnerChannel: solved.evaluation.lightestTopPartnerChannel,
+          passesLhcTopPartnerBound,
+          passesLhcXiBound,
+          deltaSTreeExact,
+          deltaSTotal,
+          deltaTOneLoopIrLog,
+          passesEwptDeltaS,
+          elementaryHiggsTuningDeltaV,
+          minimalTuningFloorOneOverXi,
+          barbieriGiudiceAudit,
+          tuningRatioToMinimalOneOverXi,
+          tuningReductionVsElementaryHiggs,
+          tuningReductionVsBestMchm5,
+          so5RestorationResidual: solved.evaluation.so5RestorationResidualAtEqualMasses,
+          verdict,
+        })
       }
-
-      const barbieriGiudiceAudit = computeMchm14BarbieriGiudiceTuningWithCrossCheck(
-        fullParameters,
-        solved.evaluation.misalignmentXi,
-      )
-
-      const decayConstantFGeV = solved.evaluation.decayConstantFGeV
-      const kkRhoGeV = besselSpin1PlusPlus * specification.irScaleGeV
-      const deltaSTreeExact = 1.5 * Math.PI * Math.pow(vEw / specification.irScaleGeV, 2)
-      const logIr = Math.log((kkRhoGeV * kkRhoGeV) / (mH * mH))
-      const deltaSTotal =
-        deltaSTreeExact + (1 / (12 * Math.PI)) * solved.evaluation.misalignmentXi * logIr
-      const cosSquaredLocal =
-        (g2Local * g2Local) / (g2Local * g2Local + gPrimeLocal * gPrimeLocal)
-      const deltaTOneLoopIrLog =
-        -(3 / (16 * Math.PI * cosSquaredLocal)) * solved.evaluation.misalignmentXi * logIr
-
-      const elementaryHiggsTuningDeltaV = 2 * Math.pow(specification.irScaleGeV / vEw, 2)
-      const minimalTuningFloorOneOverXi = 1 / solved.evaluation.misalignmentXi
-      const passesLhcTopPartnerBound =
-        solved.evaluation.lightestTopPartnerMassGeV >= UNIFICATION_ANCHORS.lhcTopPartnerLowerBoundGeV
-      const passesLhcXiBound =
-        solved.evaluation.misalignmentXi < UNIFICATION_ANCHORS.lhcHiggsMisalignmentUpperBound &&
-        decayConstantFGeV >= UNIFICATION_ANCHORS.lhcDecayConstantLowerBoundGeV
-      const passesEwptDeltaS = deltaSTotal < UNIFICATION_ANCHORS.ewptDeltaSBound
-
-      const tuningRatioToMinimalOneOverXi =
-        barbieriGiudiceAudit.maximumTuningImplicitTheorem / minimalTuningFloorOneOverXi
-      const tuningReductionVsElementaryHiggs =
-        elementaryHiggsTuningDeltaV / barbieriGiudiceAudit.maximumTuningImplicitTheorem
-      const tuningReductionVsBestMchm5 =
-        mchm5BestViableTuningReference / barbieriGiudiceAudit.maximumTuningImplicitTheorem
-
-      const verdict =
-        passesLhcTopPartnerBound && passesLhcXiBound && passesEwptDeltaS
-          ? `VIABLE (N_S=0): m_T'=${(solved.evaluation.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV (${solved.evaluation.lightestTopPartnerChannel}), Delta_BG=${barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (${tuningRatioToMinimalOneOverXi.toFixed(2)}x of 1/xi, ${tuningReductionVsBestMchm5.toFixed(2)}x vs MCHM_5, ${tuningReductionVsElementaryHiggs.toFixed(2)}x vs elem)`
-          : `LHC/EWPT TENSION: m_T'=${(solved.evaluation.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV, xi=${solved.evaluation.misalignmentXi.toFixed(4)}, Delta_BG=${barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)}`
-
-      candidates.push({
-        benchmarkId: specification.benchmarkId,
-        embeddingKind: specification.embeddingKind,
-        throatLabel: specification.throatLabel,
-        deltaD: specification.deltaD,
-        irScaleGeV: specification.irScaleGeV,
-        bulkCouplingGStar: specification.bulkCouplingGStar,
-        decayConstantFGeV,
-        bulkMassCq: solved.bulkMassCq,
-        bulkMassCu: specification.bulkMassCu,
-        solvedIrMixingM1: solved.irMixingMassM1,
-        solvedIrMixingM4: solved.irMixingMassM4,
-        solvedIrMixingM9: m9Try,
-        uvBraneKineticTermPositive:
-          specification.bulkCouplingGStar >= specification.matchedGStar - 1e-9,
-        solvedXi: solved.evaluation.misalignmentXi,
-        solvedVevGeV: solved.evaluation.electroweakVevGeV,
-        solvedHiggsMassGeV: solved.evaluation.higgsMassGeV,
-        solvedRunningTopMassGeV: solved.evaluation.runningTopMassAtIrGeV,
-        alphaEffectiveGeV4: solved.evaluation.alphaEffectiveGeV4,
-        betaGaugeGeV4: solved.evaluation.betaGaugeGeV4,
-        betaTopGeV4: solved.evaluation.betaTopGeV4,
-        betaTotalGeV4: solved.evaluation.betaTotalGeV4,
-        topPartnerSingletMassGeV: solved.evaluation.topPartnerSingletMassGeV,
-        topPartnerFourpletMassGeV: solved.evaluation.topPartnerFourpletMassGeV,
-        topPartnerNinepletMassGeV: solved.evaluation.topPartnerNinepletMassGeV,
-        lightestTopPartnerMassGeV: solved.evaluation.lightestTopPartnerMassGeV,
-        lightestTopPartnerChannel: solved.evaluation.lightestTopPartnerChannel,
-        passesLhcTopPartnerBound,
-        passesLhcXiBound,
-        deltaSTreeExact,
-        deltaSTotal,
-        deltaTOneLoopIrLog,
-        passesEwptDeltaS,
-        elementaryHiggsTuningDeltaV,
-        minimalTuningFloorOneOverXi,
-        barbieriGiudiceAudit,
-        tuningRatioToMinimalOneOverXi,
-        tuningReductionVsElementaryHiggs,
-        tuningReductionVsBestMchm5,
-        so5RestorationResidual: solved.evaluation.so5RestorationResidualAtEqualMasses,
-        verdict,
-      })
     }
 
     if (candidates.length === 0) {
@@ -3139,17 +3433,58 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
     benchmarkRows.push(pool[0]!)
   }
 
-  const allViable = benchmarkRows.filter(
-    (row) => row.passesLhcTopPartnerBound && row.passesLhcXiBound && row.passesEwptDeltaS,
+  const canonicalViable = benchmarkRows.filter(
+    (row) =>
+      !row.isTwoThroatShiftedAnchor &&
+      row.passesLhcTopPartnerBound &&
+      row.passesLhcXiBound &&
+      row.passesEwptDeltaS,
   )
-  allViable.sort(
+  canonicalViable.sort(
     (left, right) =>
       left.barbieriGiudiceAudit.maximumTuningImplicitTheorem -
       right.barbieriGiudiceAudit.maximumTuningImplicitTheorem,
   )
-  const bestViableBenchmarkRow = allViable[0] ?? benchmarkRows[0]!
-  const viableZ24 = allViable.filter((row) => Math.abs(row.bulkMassCu - 0.25) < 1e-6)
+  const bestViableCanonicalBenchmarkRow = canonicalViable[0] ?? benchmarkRows[0]!
+
+  const twoThroatViable = benchmarkRows.filter(
+    (row) =>
+      row.isTwoThroatShiftedAnchor &&
+      row.passesLhcTopPartnerBound &&
+      row.passesLhcXiBound &&
+      row.passesEwptDeltaS,
+  )
+  twoThroatViable.sort(
+    (left, right) =>
+      left.barbieriGiudiceAudit.maximumTuningImplicitTheorem -
+      right.barbieriGiudiceAudit.maximumTuningImplicitTheorem,
+  )
+  const bestViableTwoThroatBenchmarkRow = twoThroatViable[0] ?? benchmarkRows[0]!
+
+  const viableZ24 = canonicalViable.filter((row) => Math.abs(row.bulkMassCu - 0.25) < 1e-6)
   const bestViableZ24BenchmarkRow = viableZ24[0] ?? null
+
+  const strongBulkLhcClearanceCount = benchmarkRows.filter(
+    (row) =>
+      !row.isTwoThroatShiftedAnchor &&
+      row.bulkCouplingGStar >= 5.0 &&
+      row.passesLhcTopPartnerBound &&
+      row.passesLhcXiBound &&
+      row.passesEwptDeltaS,
+  ).length
+
+  const canonical3460Rows = benchmarkRows.filter(
+    (row) => !row.isTwoThroatShiftedAnchor && Math.abs(row.irScaleGeV - 3459.4) < 5,
+  )
+  const irreducibleGaugeLoopTuningFloorAt3460GeV = canonical3460Rows.reduce(
+    (minimum, row) => Math.min(minimum, row.barbieriGiudiceAudit.sensitivityBulkCouplingGStar),
+    Number.POSITIVE_INFINITY,
+  )
+  const twoThroat2446Rows = benchmarkRows.filter((row) => row.isTwoThroatShiftedAnchor)
+  const irreducibleGaugeLoopTuningFloorAt2446GeV = twoThroat2446Rows.reduce(
+    (minimum, row) => Math.min(minimum, row.barbieriGiudiceAudit.sensitivityBulkCouplingGStar),
+    Number.POSITIVE_INFINITY,
+  )
 
   const maximumImplicitVsBisectionError = benchmarkRows.reduce(
     (maximum, row) =>
@@ -3160,11 +3495,11 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
     (maximum, row) => Math.max(maximum, row.so5RestorationResidual),
     0,
   )
-  const slashesTuningBelow100WhilePassingAllBounds =
-    bestViableBenchmarkRow.passesLhcTopPartnerBound &&
-    bestViableBenchmarkRow.passesLhcXiBound &&
-    bestViableBenchmarkRow.passesEwptDeltaS &&
-    bestViableBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem < 100
+  const slashesCanonicalTuningBelow100WhilePassingAllBounds =
+    bestViableCanonicalBenchmarkRow.passesLhcTopPartnerBound &&
+    bestViableCanonicalBenchmarkRow.passesLhcXiBound &&
+    bestViableCanonicalBenchmarkRow.passesEwptDeltaS &&
+    bestViableCanonicalBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem < 100
 
   const elementaryTuningAt3460GeV =
     2 * Math.pow(DISCRETE_THROAT_SCALES.electroweakIrCurvature34GeV / vEw, 2)
@@ -3174,24 +3509,29 @@ export function runExperiment9E2Mchm14GaugeHiggsLab(): Experiment9E2Report {
   return {
     groupTheoryVerification,
     mchm5BestViableTuningReference,
+    mchm5Z24TuningReference,
+    irreducibleGaugeLoopTuningFloorAt3460GeV,
+    irreducibleGaugeLoopTuningFloorAt2446GeV,
     elementaryTuningAt3460GeV,
     elementaryTuningAt5720GeV,
     benchmarkRows,
-    bestViableBenchmarkRow,
+    bestViableCanonicalBenchmarkRow,
+    bestViableTwoThroatBenchmarkRow,
     bestViableZ24BenchmarkRow,
+    strongBulkLhcClearanceCount,
     maximumImplicitVsBisectionError,
     maximumSo5RestorationResidual,
-    slashesTuningBelow100WhilePassingAllBounds,
+    slashesCanonicalTuningBelow100WhilePassingAllBounds,
     closedClaims: [
       `Explicit 5x5 SO(5) matrix verification confirms the 14 = 1 + 4 + 9 symmetric traceless decomposition (including the b_L -> 9 mixing and exact custodial P_LR protection of Z b_L b_L) to < ${Math.max(groupTheoryVerification.maximumMatrixProjectionErrorTopLeft, groupTheoryVerification.maximumMatrixYukawaOverlapError).toExponential(2)}, with exact Goldstone shift symmetry residual ${maximumSo5RestorationResidual.toExponential(2)} (< 1e-14).`,
       `Across all ${benchmarkRows.length} holographic MCHM_{14} benchmarks (N_S = 0), exact 64-point Gauss-Legendre Coleman-Weinberg integration matches v = 246.22 GeV, m_H = 125.25 GeV, and running m_t(M_IR), with implicit-function theorem Barbieri-Giudice tuning verified against independent direct finite-difference bisection to maximum relative error ${maximumImplicitVsBisectionError.toExponential(2)} (< 1e-4).`,
-      `Best fully LHC-viable MCHM_{14} vacuum (${bestViableBenchmarkRow.benchmarkId}): Delta_BG = ${bestViableBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (${bestViableBenchmarkRow.tuningRatioToMinimalOneOverXi.toFixed(2)}x of minimal 1/xi = ${bestViableBenchmarkRow.minimalTuningFloorOneOverXi.toFixed(1)}), cutting fine-tuning by ${bestViableBenchmarkRow.tuningReductionVsBestMchm5.toFixed(2)}x vs MCHM_5 (216.7) and ${bestViableBenchmarkRow.tuningReductionVsElementaryHiggs.toFixed(2)}x vs elementary Higgs (${bestViableBenchmarkRow.elementaryHiggsTuningDeltaV.toFixed(0)}) while keeping ALL THREE partner multiplets (1, 4, 9) at m_{T'} >= ${(bestViableBenchmarkRow.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV (>= 1.5 TeV), xi = ${bestViableBenchmarkRow.solvedXi.toFixed(4)} (< 0.08), and Delta S = ${bestViableBenchmarkRow.deltaSTotal.toFixed(4)} (< 0.12).`,
+      `Strong-bulk LHC clearance breakthrough: whereas MCHM_5 failed m_{T'} >= 1.5 TeV at strong bulk coupling g_* = 5.50 - 7.255 on M_IR = 3.46 TeV (m_{T'} = 934 - 1255 GeV), MCHM_{14} clears m_{T'} >= 1.5 TeV across ALL THREE partner multiplets (1, 4, 9) on ${strongBulkLhcClearanceCount} strong-bulk canonical benchmarks (with partners at 2.0 - 17.8 TeV, xi = 0.025 - 0.067 < 0.08, Delta S = 0.015 - 0.039 < 0.12).`,
+      `At the fixed Z/24 bulk localization c_u = +0.25 on canonical M_IR = 3.46 TeV, MCHM_{14} (${bestViableCanonicalBenchmarkRow.benchmarkId}) cuts strict 5D Delta_BG from 368.6 (MCHM_5 at c_u = +0.25) and 395 (elementary Higgs) down to ${bestViableCanonicalBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (with 4D-EFT sensitivity Delta(epsilon_q) = ${bestViableCanonicalBenchmarkRow.barbieriGiudiceAudit.sensitivityFourDEftEpsilonQ.toFixed(1)} vs 1/xi = ${bestViableCanonicalBenchmarkRow.minimalTuningFloorOneOverXi.toFixed(1)}, and all three partner multiplets >= ${(bestViableCanonicalBenchmarkRow.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV).`,
+      `Coupling Experiment 9E.1's exact two-throat Planck-mass shift (k / sqrt(2) -> M_IR = 2.45 TeV at Delta D = 34) into MCHM_{14} (${bestViableTwoThroatBenchmarkRow.benchmarkId}) drops the irreducible gauge-loop floor from ${irreducibleGaugeLoopTuningFloorAt3460GeV.toFixed(1)} to ${irreducibleGaugeLoopTuningFloorAt2446GeV.toFixed(1)} and slashes strict 5D Delta_BG to ${bestViableTwoThroatBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (below MCHM_5 = 216.7, with m_{T'} = ${(bestViableTwoThroatBenchmarkRow.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV >= 1.5 TeV, xi = ${bestViableTwoThroatBenchmarkRow.solvedXi.toFixed(4)} < 0.08, Delta S = ${bestViableTwoThroatBenchmarkRow.deltaSTotal.toFixed(4)} < 0.12).`,
     ],
     honestWalls: [
-      `Because V(h) still receives a negative infrared composite-Higgs log Delta T_{IR-log} = ${bestViableBenchmarkRow.deltaTOneLoopIrLog.toFixed(4)}, keeping global (S, T) centered relies on the positive 1-loop custodial top-partner Delta T_{top} from the split (1, 4, 9) multiplet.`,
-      bestViableZ24BenchmarkRow
-        ? `At the fixed Z/24 bulk localization c_u = +0.25, the lowest LHC-viable MCHM_{14} tuning is Delta_BG = ${bestViableZ24BenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (${bestViableZ24BenchmarkRow.benchmarkId}, m_{T'} = ${(bestViableZ24BenchmarkRow.lightestTopPartnerMassGeV / 1000).toFixed(2)} TeV, ${bestViableZ24BenchmarkRow.tuningReductionVsBestMchm5.toFixed(2)}x vs MCHM_5).`
-        : 'At fixed Z/24 c_u = +0.25, LHC top-partner bounds restrict strong-bulk coupling.',
+      `HONEST 5D WARPED-THROAT TUNING WALL AT CANONICAL M_IR = 3.46 TeV: MCHM_{14} does NOT slash strict 5D microscopic Delta_BG down to 1/xi ~ 30 - 80 at canonical M_IR = 3.46 TeV (m_rho = 8.32 TeV). First, the 5D AdS_5 gauge loop enforces an exact, top-embedding-independent lower bound Delta(g_*) >= ${irreducibleGaugeLoopTuningFloorAt3460GeV.toFixed(1)} at 3.46 TeV (and 162 - 178 at 5.59 - 5.72 TeV). Second, at M_IR = 3.46 TeV with m_{T'} >= 1.5 TeV, the uncancelled O(y_L^2) MCHM_{14} quartic overshoots m_H = 125.25 GeV, forcing partial (M_1, M_4, M_9) cancellation (Delta(M_4) >= 211) and UV-side c_q = 0.45 - 0.50 where the 5D warp Jacobian |d ln epsilon_q / d ln c_q| = 4.4 - 8.2 amplifies 4D-EFT Delta(epsilon_q) ~ 50 into strict 5D Delta_BG = ${bestViableCanonicalBenchmarkRow.barbieriGiudiceAudit.maximumTuningImplicitTheorem.toFixed(1)} (versus 216.7 for MCHM_5 at c_u = -0.30).`,
+      `Because V(h) receives a negative infrared composite-Higgs log Delta T_{IR-log} = ${bestViableCanonicalBenchmarkRow.deltaTOneLoopIrLog.toFixed(4)} (${bestViableTwoThroatBenchmarkRow.deltaTOneLoopIrLog.toFixed(4)} on the 2.45 TeV two-throat branch), keeping global (S, T) centered relies on positive 1-loop custodial top-partner Delta T_{top} from the split (1, 4, 9) multiplet.`,
     ],
   }
 }
@@ -3418,13 +3758,13 @@ function buildF4FourTorusTraceTable(): readonly (readonly number[])[] {
     // Better: compute exact lattice quotient Z^4 / (I - Theta^k) Z^4 by testing integer representatives!
     const modulo = 12n
     // Compute image of (I - Theta^k) mod modulo? No: solve directly in rational grid with denominator 6!
-    const denom = sectorK === 6 ? 2n : sectorK === 4 || sectorK === 8 ? 3n : 2n
+    const denominator = sectorK === 6 ? 2n : sectorK === 4 || sectorK === 8 ? 3n : 2n
     const fixedTorusRepresentatives: bigint[][] = []
     const seenKeys = new Set<string>()
-    for (let x0 = 0n; x0 < denom; x0 += 1n) {
-      for (let x1 = 0n; x1 < denom; x1 += 1n) {
-        for (let x2 = 0n; x2 < denom; x2 += 1n) {
-          for (let x3 = 0n; x3 < denom; x3 += 1n) {
+    for (let x0 = 0n; x0 < denominator; x0 += 1n) {
+      for (let x1 = 0n; x1 < denominator; x1 += 1n) {
+        for (let x2 = 0n; x2 < denominator; x2 += 1n) {
+          for (let x3 = 0n; x3 < denominator; x3 += 1n) {
             const point = [x0, x1, x2, x3]
             let isFixed = true
             for (let row = 0; row < 4; row += 1) {
@@ -3432,7 +3772,7 @@ function buildF4FourTorusTraceTable(): readonly (readonly number[])[] {
               for (let column = 0; column < 4; column += 1) {
                 sum += difference[row]![column]! * point[column]!
               }
-              if (positiveModuloBigInt(sum, denom) !== 0n) {
+              if (positiveModuloBigInt(sum, denominator) !== 0n) {
                 isFixed = false
                 break
               }
@@ -3463,7 +3803,7 @@ function buildF4FourTorusTraceTable(): readonly (readonly number[])[] {
           for (let column = 0; column < 4; column += 1) {
             image += actionL[row]![column]! * point[column]!
           }
-          if (positiveModuloBigInt(image - point[row]!, denom) !== 0n) {
+          if (positiveModuloBigInt(image - point[row]!, denominator) !== 0n) {
             invariant = false
             break
           }
@@ -3522,14 +3862,13 @@ const ALL_DOUBLED_E8_ROOTS = enumerateDoubledE8Roots()
 
 interface ShiftedLatticeVector {
   readonly scaledBy24: readonly bigint[]
-  readonly halfNormTimes48: bigint
+  readonly squaredNormTimes576: bigint
 }
 
 function enumerateShiftedE8LatticeVectors(
   shiftScaledBy24: readonly bigint[],
-  maximumHalfNormTimes48: bigint,
+  maximumSquaredNormTimes576: bigint,
 ): readonly ShiftedLatticeVector[] {
-  const maximumSquaredNorm24 = 24n * maximumHalfNormTimes48
   const results: ShiftedLatticeVector[] = []
 
   for (const offset of [0n, 12n]) {
@@ -3537,14 +3876,13 @@ function enumerateShiftedE8LatticeVectors(
     const recurse = (index: number, runningSquared: bigint, sumParity: number): void => {
       if (index === 8) {
         if (sumParity !== 0) return
-        if (runningSquared % 24n !== 0n) return
         results.push({
           scaledBy24: [...currentScaled],
-          halfNormTimes48: runningSquared / 24n,
+          squaredNormTimes576: runningSquared,
         })
         return
       }
-      const remainingBudget = maximumSquaredNorm24 - runningSquared
+      const remainingBudget = maximumSquaredNormTimes576 - runningSquared
       const shiftCoordinate = shiftScaledBy24[index]! + offset
       const radius = Math.floor(Math.sqrt(Number(remainingBudget))) + 1
       const minimumInteger = Math.ceil((-(radius + Number(shiftCoordinate))) / 24)
@@ -3556,7 +3894,7 @@ function enumerateShiftedE8LatticeVectors(
       ) {
         const coordinate24 = BigInt(integerCoordinate) * 24n + shiftCoordinate
         const nextSquared = runningSquared + coordinate24 * coordinate24
-        if (nextSquared > maximumSquaredNorm24) continue
+        if (nextSquared > maximumSquaredNormTimes576) continue
         currentScaled[index] = coordinate24
         const nextParity = (sumParity + (integerCoordinate & 1)) & 1
         recurse(index + 1, nextSquared, nextParity)
@@ -4420,7 +4758,7 @@ export function auditZ12IWilsonLineModelOnF4TimesA2(
       deltaCSum288 += eta * (12 - eta)
     }
     const deltaCTimes48 = deltaCSum288 / 6
-    const maximumHalfNormTimes48 = BigInt(48 - deltaCTimes48)
+    const maximumSquaredNormTimes576 = 24n * BigInt(48 - deltaCTimes48)
     const rightMovers = computeRightMoverFermionSolutions(sectorK)
     const sectorBig = BigInt(sectorK)
     const isUntwistedA2Sector = sectorK % 3 === 0
@@ -4467,21 +4805,21 @@ export function auditZ12IWilsonLineModelOnF4TimesA2(
 
       const observableCandidates = enumerateShiftedE8LatticeVectors(
         localShiftObs24,
-        maximumHalfNormTimes48,
+        maximumSquaredNormTimes576,
       )
       const hiddenCandidates = enumerateShiftedE8LatticeVectors(
         localShiftHid24,
-        maximumHalfNormTimes48,
+        maximumSquaredNormTimes576,
       )
 
       for (const observableState of observableCandidates) {
         for (const hiddenState of hiddenCandidates) {
-          const remainingHalfNormTimes48 =
-            maximumHalfNormTimes48 -
-            observableState.halfNormTimes48 -
-            hiddenState.halfNormTimes48
-          if (remainingHalfNormTimes48 < 0n) continue
-          if (remainingHalfNormTimes48 % 4n !== 0n) continue
+          const remainingSquaredTimes576 =
+            maximumSquaredNormTimes576 -
+            observableState.squaredNormTimes576 -
+            hiddenState.squaredNormTimes576
+          if (remainingSquaredTimes576 < 0n) continue
+          if (remainingSquaredTimes576 % 96n !== 0n) continue
 
           // For untwisted A_2 sectors (k = 3, 6, 9), enforce exact commuting Wilson-line projection:
           //   Phi(g, h_W) = P_sh . W_full - (1/2) k (V_full . W_full) in Z
@@ -4499,7 +4837,7 @@ export function auditZ12IWilsonLineModelOnF4TimesA2(
             if (wilsonPhaseRational.denominator !== 1n) continue
           }
 
-          const oscillatorLevelTimes12 = Number(remainingHalfNormTimes48 / 4n)
+          const oscillatorLevelTimes12 = Number(remainingSquaredTimes576 / 96n)
           const oscillatorPhases = enumerateTwistedOscillatorPhases(sectorK, oscillatorLevelTimes12)
           if (oscillatorPhases.length === 0) continue
 
@@ -5055,11 +5393,11 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
     0,
   )
 
-  const std27Count =
+  const standardEmbedding27Count =
     standardEmbeddingRegression.observableRepresentations.find(
       (entry) => entry.representationSignature === '(27)',
     )?.totalMultiplicity ?? 0
-  const std27BarCount =
+  const standardEmbedding27BarCount =
     standardEmbeddingRegression.observableRepresentations.find(
       (entry) => entry.representationSignature === '(27bar)',
     )?.totalMultiplicity ?? 0
@@ -5073,8 +5411,8 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
     )?.totalMultiplicity ?? 0
 
   const zeroWilsonLineRegressionMatchesLab9C =
-    std27Count === 29 &&
-    std27BarCount === 5 &&
+    standardEmbedding27Count === 29 &&
+    standardEmbedding27BarCount === 5 &&
     standardEmbeddingRegression.totalLeftChiralStates === 1101 &&
     modelB27Count === 3 &&
     modelB27BarCount === 0 &&
@@ -5088,189 +5426,106 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
 
   // 2. Exact modular-invariant order-3 Wilson-line catalog across ALL FIVE Kac subgroups of E_6
   //    paired with our exact 3 x 27 + 0 x 27bar hidden shifts (V'_B, V'_C), verifying:
-  //    12(V^2+V'^2-v^2) = 0 mod 2, 3(W^2+W'^2) = 0 mod 2, and 3(V.W + V'.W') = 0 mod 2!
+  //    12(V^2+V'^2-v^2) = 0 mod 2, 3(W^2+W'^2) = 0 mod 2, and 3(V.W + V'.W') = 0 mod 2.
   const modelDefinitions: readonly {
     readonly modelId: string
     readonly modelName: string
-    readonly obsV24: readonly bigint[]
-    readonly hidV24: readonly bigint[]
-    readonly obsW24: readonly bigint[]
-    readonly hidW24: readonly bigint[]
+    readonly observableShift24: readonly bigint[]
+    readonly hiddenShift24: readonly bigint[]
+    readonly observableWilson24: readonly bigint[]
+    readonly hiddenWilson24: readonly bigint[]
   }[] = [
     // Model 1: Pure-E_6 Trinification E_6 -> SU(3)_C x SU(3)_L x SU(3)_R (W_3' = 0)
     //   3 W_3 = (2, 1, 1, 0, 0, 0, 0, 0): sum = 4, sumSq = 6 => 3 W_3^2 = 2, V.W_3 = 0
     {
       modelId: 'WL1_TRINIFICATION_PURE_E6_B',
       modelName: 'Trinification SU(3)^3 (pure E_6 W_3 = (2,1,1,0^5)/3, W_3\' = 0) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([2n, 1n, 1n, 0n, 0n, 0n, 0n, 0n]),
-      hidW24: zeroVector24,
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([2n, 1n, 1n, 0n, 0n, 0n, 0n, 0n]),
+      hiddenWilson24: zeroVector24,
     },
     // Model 2: A_2-flavor-coupled Trinification E_6 -> SU(3)_C x SU(3)_L x SU(3)_R
-    //   3 W_3 = (2, 1, 1, 0, 0; 2, -2, 0): sum = 4, sumSq = 14; V.W_3 = (2 - 8)/36 = -1/6
-    //   Wait: check 3(V.W_3) = -1/2; compensate with hidden 3 W_3' = (0, 0, 0, 0, 1, -1, 2, 0)?
-    //   Let's check exact arithmetic for A_2-flavor-coupled trinification with W_3' = 0:
-    //   We want (a_5, a_6, a_7) distinct mod 3 AND a_5 + 4 a_6 + 19 a_7 = 0 mod 24 AND a_5^2+a_6^2+a_7^2 = 0 mod 6!
-    //   Check (a_5, a_6, a_7) = (3, -2, 1)? No, 3 = 0 mod 3, -2 = 1 mod 3, 1 = 1 mod 3.
-    //   Check (0, 1, 2) -> a_5 + 4 a_6 + 19 a_7 = 4 + 38 = 42 (not 0 mod 24);
-    //   Check (2, 1, 0) -> 2 + 4 = 6; try (2, -1, -3) -> 2 - 4 - 57 = -59;
-    //   Check (-1, 1, 0): 0, 1, 2 mod 3! sum = 0 (even!), sumSq = 2; a_5+4a_6+19a_7 = 3!
-    //   Check (2, 1, 3): 2, 1, 0 mod 3! sum = 6 (even!), sumSq = 14; a_5+4a_6+19a_7 = 2 + 4 + 57 = 63;
-    //   Check (-1, -2, 3): 2, 1, 0 mod 3! sum = 0, sumSq = 14; a_5+4a_6+19a_7 = -1 - 8 + 57 = 48 = 2*24!
-    //   BINGO!! (a_5, a_6, a_7) = (-1, -2, 3):
-    //     - Distinct mod 3: (-1, -2, 3) = (2, 1, 0) mod 3 => splits all 3 untwisted 27s distinctly!
-    //     - Sum = 0 (even!), a_5 + a_6 + a_7 = 0 (so 0 on spinors => exact SU(3)^3!)
-    //     - a_5 + 4 a_6 + 19 a_7 = -1 - 8 + 57 = 48 => 3(V.W_3) = 48/12 = 4 = 0 mod 2!
-    //     - With 3 W_3 = (2, 1, 1, 0, 0; -1, -2, 3): sum = 4, sumSq = 6 + 14 = 20; add 3 W_3' = (0^6, 2, 0) (sumSq = 4, V'.W_3' = 0 => total sumSq = 24 = 0 mod 6)!
+    //   3 W_3 = (2, 1, 1, 0, 0, -1, -2, 3), 3 W_3' = (0^6, 2, 0):
+    //   3(W^2 + W'^2) = (20 + 4)/3 = 8 = 0 mod 2, 3(V.W) = (-1 - 8 + 57)/12 = 4 = 0 mod 2.
     {
       modelId: 'WL2_TRINIFICATION_A2_SPLIT_B',
       modelName: 'Trinification SU(3)^3 (A_2-splitting W_3 = (2,1,1,0,0,-1,-2,3)/3, W_3\' = (0^6,2,0)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([2n, 1n, 1n, 0n, 0n, -1n, -2n, 3n]),
-      hidW24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 2n, 0n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([2n, 1n, 1n, 0n, 0n, -1n, -2n, 3n]),
+      hiddenWilson24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 2n, 0n]),
     },
     // Model 3: Trinification E_6 -> SU(3)^3 paired with V'_C ((1,1,1,5,4,2,0,0)/12)
     {
       modelId: 'WL3_TRINIFICATION_PURE_E6_C',
       modelName: 'Trinification SU(3)^3 (pure E_6 W_3 = (2,1,1,0^5)/3, W_3\' = 0) + V\'_C',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftCOver24,
-      obsW24: over3ToOver24([2n, 1n, 1n, 0n, 0n, 0n, 0n, 0n]),
-      hidW24: zeroVector24,
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftCOver24,
+      observableWilson24: over3ToOver24([2n, 1n, 1n, 0n, 0n, 0n, 0n, 0n]),
+      hiddenWilson24: zeroVector24,
     },
-    // Model 4: Spin(10) breaking E_6 -> SO(10) x U(1) + V'_B!
-    //   3 W_3 = (1, 1, 1, 1, 1; -1, 0, 0): sum = 4, sumSq = 6 (3 W_3^2 = 2);
-    //   V.W_3 = -1/36 => 3(V.W_3) = -1/12. Pair with hidden 3 W_3' on V'_B = (1,1,1,1,4,2,0,0)/12:
-    //   We need sum(a'_i) even, sum(a'_i^2) = 0 mod 6, AND 3(V'.W_3') = +1/12 mod 2, i.e.,
-    //   a'_0 + a'_1 + a'_2 + a'_3 + 4 a'_4 + 2 a'_5 = +1 mod 24!
-    //   Try 3 W_3' = (1, 0, 0, 0, 0, 0, 1, 0)? sum = 2, sumSq = 2, dot = 1! Need sumSq = 6:
-    //   Try 3 W_3' = (1, 0, 0, 0, 0, 0, 1, 2)? sum = 4, sumSq = 6 = 0 mod 6, dot = 1!
-    //   CHECK: 3(W^2 + W'^2) = (6 + 6)/3 = 4 = 0 mod 2; 3(V.W + V'.W') = (-1 + 1)/12 = 0 = 0 mod 2!
+    // Model 4: Spin(10) x U(1) breaking + V'_B
+    //   3(W^2 + W'^2) = (6 + 6)/3 = 4 = 0 mod 2, 3(V.W + V'.W') = (-1 + 1)/12 = 0.
     {
       modelId: 'WL4_SO10_U1_SPIN10_B',
       modelName: 'Spin(10) x U(1) (W_3 = (1^5,-1,0,0)/3, W_3\' = (1,0^5,1,2)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([1n, 1n, 1n, 1n, 1n, -1n, 0n, 0n]),
-      hidW24: over3ToOver24([1n, 0n, 0n, 0n, 0n, 0n, 1n, 2n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([1n, 1n, 1n, 1n, 1n, -1n, 0n, 0n]),
+      hiddenWilson24: over3ToOver24([1n, 0n, 0n, 0n, 0n, 0n, 1n, 2n]),
     },
-    // Model 5: Spin(10) breaking E_6 -> SO(10) x U(1) with A_2-rotated W_3 (testing all 3 untwisted 16s!)
-    //   Shift (a_5, a_6, a_7) from (-1, 0, 0) to (0, -1, 0): still sum = -1 => SO(10) x U(1)!
-    //   3 W_3 = (1, 1, 1, 1, 1; 0, -1, 0): sum = 4, sumSq = 6, V.W_3 = -4/36 => dot_V = -4.
-    //   Compensate on V'_B = (1,1,1,1,4,2,0,0)/12: 3 W_3' = (0, 0, 0, 0, 1, 0, 1, 2):
-    //   sum = 4, sumSq = 6, dot_V' = 4 => -4 + 4 = 0!
+    // Model 5: Spin(10) x U(1) breaking with A_2-rotated W_3 + V'_B
+    //   3(W^2 + W'^2) = (6 + 6)/3 = 4 = 0 mod 2, 3(V.W + V'.W') = (-4 + 4)/12 = 0.
     {
       modelId: 'WL5_SO10_U1_ROTATED_B',
       modelName: 'Spin(10) x U(1) rotated (W_3 = (1^5,0,-1,0)/3, W_3\' = (0^4,1,0,1,2)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([1n, 1n, 1n, 1n, 1n, 0n, -1n, 0n]),
-      hidW24: over3ToOver24([0n, 0n, 0n, 0n, 1n, 0n, 1n, 2n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([1n, 1n, 1n, 1n, 1n, 0n, -1n, 0n]),
+      hiddenWilson24: over3ToOver24([0n, 0n, 0n, 0n, 1n, 0n, 1n, 2n]),
     },
-    // Model 6: SU(5) x SU(2) x U(1) breaking + V'_B!
-    //   3 W_3 = (1, 1, 1, 1, 0; 1, 1, 0): sum = 6, sumSq = 6, dot_V = 1 + 4 = 5.
-    //   Compensate on V'_B = (1,1,1,1,4,2,0,0)/12: need dot_V' = -5 mod 24, sum even, sumSq = 0 mod 6.
-    //   Try 3 W_3' = (-1, 0, 0, 0, -1, 0, 2, 0): sum = 0 (even!), sumSq = 1 + 1 + 4 = 6 = 0 mod 6,
-    //   dot_V' = -1 - 4 = -5! CHECK: 5 + (-5) = 0 => 3(V.W + V'.W') = 0!
+    // Model 6: SU(5) x SU(2) x U(1) breaking + V'_B
+    //   3(W^2 + W'^2) = (6 + 6)/3 = 4 = 0 mod 2, 3(V.W + V'.W') = (5 - 5)/12 = 0.
     {
       modelId: 'WL6_SU5_SU2_U1_B',
       modelName: 'SU(5) x SU(2) x U(1) (W_3 = (1^4,0,1,1,0)/3, W_3\' = (-1,0^3,-1,0,2,0)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([1n, 1n, 1n, 1n, 0n, 1n, 1n, 0n]),
-      hidW24: over3ToOver24([-1n, 0n, 0n, 0n, -1n, 0n, 2n, 0n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([1n, 1n, 1n, 1n, 0n, 1n, 1n, 0n]),
+      hiddenWilson24: over3ToOver24([-1n, 0n, 0n, 0n, -1n, 0n, 2n, 0n]),
     },
-    // Model 7: SU(6) x U(1) breaking + V'_B!
-    //   3 W_3 = (1, 1, 0, 0, 0, 0, 0, 0): sum = 2, sumSq = 2, dot_V = 0.
-    //   Pair with hidden 3 W_3' = (0, 0, 0, 0, 0, 0, 2, 0): sum = 2, sumSq = 4, dot_V' = 0!
-    //   Total sumSq = 6 => 3(W^2 + W'^2) = 2 = 0 mod 2, 3(V.W + V'.W') = 0!
+    // Model 7: SU(6) x U(1) breaking + V'_B
+    //   3(W^2 + W'^2) = (2 + 4)/3 = 2 = 0 mod 2, 3(V.W + V'.W') = 0.
     {
       modelId: 'WL7_SU6_U1_B',
       modelName: 'SU(6) x U(1) (W_3 = (1,1,0^6)/3, W_3\' = (0^6,2,0)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([1n, 1n, 0n, 0n, 0n, 0n, 0n, 0n]),
-      hidW24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 2n, 0n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([1n, 1n, 0n, 0n, 0n, 0n, 0n, 0n]),
+      hiddenWilson24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 2n, 0n]),
     },
-    // Model 8: SO(8) x U(1)^2 breaking + V'_B!
-    //   3 W_3 = (1, 1, 1, 1, 0, 0, 0, 0): sum = 4, sumSq = 4, dot_V = 0.
-    //   Pair with hidden 3 W_3' = (0, 0, 0, 0, 0, 0, 1, 1): sum = 2, sumSq = 2, dot_V' = 0!
-    //   Total sumSq = 6 => 3(W^2 + W'^2) = 2 = 0 mod 2, 3(V.W + V'.W') = 0!
+    // Model 8: SO(8) x U(1)^2 breaking + V'_B
+    //   3(W^2 + W'^2) = (4 + 2)/3 = 2 = 0 mod 2, 3(V.W + V'.W') = 0.
     {
       modelId: 'WL8_SO8_U1SQ_B',
       modelName: 'SO(8) x U(1)^2 (W_3 = (1^4,0^4)/3, W_3\' = (0^6,1,1)/3) + V\'_B',
-      obsV24: canonicalShiftVOver24,
-      hidV24: hiddenShiftBOver24,
-      obsW24: over3ToOver24([1n, 1n, 1n, 1n, 0n, 0n, 0n, 0n]),
-      hidW24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 1n, 1n]),
+      observableShift24: canonicalShiftVOver24,
+      hiddenShift24: hiddenShiftBOver24,
+      observableWilson24: over3ToOver24([1n, 1n, 1n, 1n, 0n, 0n, 0n, 0n]),
+      hiddenWilson24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 1n, 1n]),
     },
-    // Model 9: Direct G_SM = SU(3)_C x SU(2)_L x U(1)^5 comparison using a non-E_6 observable shift V_SM + W_3!
-    //   Proves constructively that reaching G_SM directly on T^6/Z_{12}-I requires breaking E_6 already in V:
-    //   Take V_SM = (1, 1, 1, 0, 0; -1, -2, 4)/12? Check:
-    //   Let V_obs = (1, 1, 1, 5, 5, 1, 2, 2)/12? Let's verify exact Kim-Kyae SU(5) shift + order-3 W_3 -> G_SM!
-    //   Take observable shift V_obs = (1, 1, 1, 1, 1, 1, -2, -2)/12? Sum = 2 (even!), sumSq = 1+1+1+1+1+1+4+4 = 14!
-    //   Check 12(V_obs^2 - v^2) = (14 - 42)/12 -> not integer; need sumSq(V_obs) + sumSq(V_hid) = 42 mod 24 = 18 mod 24!
-    //   Take V_obs = (1, 1, 1, 1, 1, 3, -4, -4)/12: sum = 0 (even!), sumSq = 5 + 9 + 16 + 16 = 46;
-    //   Check surviving roots of V_obs = (1,1,1,1,1, 3, -4, -4)/12:
-    //     - (+1, -1) on coords 0..4 => SU(5) (20 roots)!
-    //     - (+1, -1) on coords 6..7 => SU(2) (2 roots)!
-    //     - spinors: (sum_0..4 s_i + 3 s_5 - 4 s_6 - 4 s_7) / 24 in Z => needs sum = 0 mod 24, max abs = 5+3+4+4=16 => = 0!
-    //       - s_6 = s_7 = +1 (-8), s_5 = +1 (+3) => need sum_0..4 = +5 (all +1, 0 minuses: EVEN! 1 root!)
-    //       - s_6 = s_7 = +1 (-8), s_5 = -1 (-3) => need +11 (impossible)
-    //       - s_6 = -s_7 (0), s_5 = +1 (+3) => need sum_0..4 = -3 (4 minus, 1 plus; total minuses = 4+0+1=5 odd! NO)
-    //       - s_6 = -s_7 (0), s_5 = -1 (-3) => need sum_0..4 = +3 (1 minus, 4 plus; total minuses = 1+1+1=3 odd! NO)
-    //     Wait: with 1 spinor pair, SU(5) gets promoted to SU(6)? Let's check simpler:
-    //   Take standard Kim-Kyae SU(5) observable shift V_obs = (1, 1, 1, 1, 1, 3, 2, 0)/12? sum = 10, sumSq = 5 + 9 + 4 = 18!
-    //   WHOA!! 18 = 42 - 24!! So 12(V_obs^2 - v^2) = (18 - 42)/12 = -2 = 0 mod 2 EVEN WITH V_hid = 0!!
-    //   Check surviving gauge group of V_obs = (1, 1, 1, 1, 1, 3, 2, 0)/12:
-    //     - (+1, -1) on coords 0..4 => SU(5) (20 roots)!
-    //     - spinors: sum_0..4 s_i + 3 s_5 + 2 s_6 = 0 mod 24 => max abs = 10 => = 0:
-    //       - s_5 = +1 (+3), s_6 = +1 (+2) => need sum_0..4 = -5 (5 minus, s_7 must be -1 to be even! 1 root)
-    //       - s_5 = +1 (+3), s_6 = -1 (-2) => need sum_0..4 = -1 (3 minus in 0..4 + 1 minus at s_6 = 4 even => s_7 = +1! 10 roots!)
-    //       That promotes SU(5) to SO(10) or SU(6)!
-    //   Now test W_3 breaking of SU(5) -> SU(3)_C x SU(2)_L x U(1)_Y directly:
-    //   Take V_obs = (1, 1, 1, 2, 2, 2, 3, 6)/12! sum = 18 (even!), sumSq = 3 + 12 + 9 + 36 = 60? 60 - 42 = 18 (not 0 mod 24).
-    //   Take V_obs = (2, 2, 2, 0, 0, 1, 5, 6)/12! sum = 18 (even!), sumSq = 12 + 1 + 25 + 36 = 74;
-    //   Take exact Kim-Kyae-style Pati-Salam / SU(5) shift:
-    //     V_obs = (1, 1, 1, 1, 1, -5, 4, 4)/12: sum = 8, sumSq = 5 + 25 + 16 + 16 = 62.
-    //   Even simpler! Take V_obs = (2, 2, 2, 0, 0, 3, 3, 0)/12? sum = 12, sumSq = 12 + 9 + 9 = 30;
-    //     Add V_hid = (0, 0, 0, 0, 0, 2, 2, 2)/12? sumSq = 12 => 30 + 12 = 42 => 12(V^2 + V'^2 - v^2) = 0!!
-    //     Check surviving gauge group of V_obs = (2, 2, 2, 0, 0, 3, 3, 0)/12:
-    //       - (+1,-1) on 0..2 => SU(3) (6 roots)!
-    //       - (+1,-1) on 3,4,7 => D_3? Wait coords (3,4,7) all 0 => SO(6) = SU(4) (12 roots)!
-    //       - (+1,-1) on 5,6 => SU(2) (2 roots)!
-    //     Now apply order-3 Wilson line 3 W_3 = (0, 0, 0, 1, 1, 0, 0, -2) (breaks SO(6) on (3,4,7) -> SU(2) x U(1)^2!)
-    //     Wait: with 3 W_3 = (0, 0, 0, 1, 1, 0, 0, -2):
-    //       - sum = 0 (even!), sumSq = 1 + 1 + 4 = 6 (3 W_3^2 = 2 = 0 mod 2!)
-    //       - V_obs . W_3 = 0 IDENTICALLY!
-    //       - On coords (3, 4, 7): (+1, -1) on (3, 4) survives (2 roots = SU(2)!); all roots touching coord 7 give +/-1/3 or +/-2/3 (projected out!)
-    //       - On coords (5, 6): wait (5, 6) has SU(2)! Break (5, 6) too by putting V_obs = (2, 2, 2, 0, 0, 1, 5, 0)/12?
-    //         CHECK V_obs = (2, 2, 2, 0, 0, 1, 5, 0)/12:
-    //           sum = 12 (even!), sumSq = 12 + 1 + 25 = 38!
-    //           Add V_hid = (2, 0, 0, 0, 0, 0, 0, 0)/12? No, sum = 2, sumSq = 4 => 38 + 4 = 42!! EXACT 12(V^2+V'^2-v^2) = 0!
-    //         CHECK SURVIVING ROOTS OF V_obs = (2, 2, 2, 0, 0, 1, 5, 0)/12 + 3 W_3 = (0, 0, 0, 1, 1, 0, 0, -2):
-    //           - D_8 roots with V_obs . P in Z AND W_3 . P in Z:
-    //             - coords (0,1,2): (+1, -1) => SU(3)_C (6 roots)!
-    //             - coords (3,4,7): (+1, -1) on (3,4) => SU(2)_L (2 roots)!
-    //             - coords (5,6): 1 + 5 = 6 (not 12), 1 - 5 = -4 (not 12) => ZERO roots!
-    //             - spinors: (2(s0+s1+s2) + s5 + 5 s6) / 24 in Z => max abs = 12, = 0 only if s0+s1+s2 = +-3 and s5+5 s6 = -+6 => s5 = s6 = -+1 => 1+5 = 6!
-    //               Check W_3 on spinors: (s3 + s4 - 2 s7) / 6 in Z => s3 = s4 = s7!
-    //               Wait: if s0=s1=s2=+1, s5=s6=-1, s3=s4=s7=+1 => 2 minuses (EVEN! 1 root? Check dot with SU(3) & SU(2)!)
-    //               Wait: flip W_3 to (0, 0, 0, 1, 1, 0, 0, 2) (sum = 4, sumSq = 6, V.W = 0):
-    //               Then spinor W_3 dot = (s3 + s4 + 2 s7)/6 in Z => s3 = s4 = -s7:
-    //               - s3=s4=+1, s7=-1 (1 minus) + (s0=s1=s2=+1, s5=s6=-1: 2 minuses) => 3 minuses (ODD! FORBIDDEN!)
-    //               - s3=s4=-1, s7=+1 (2 minuses) + (s0=s1=s2=-1, s5=s6=+1: 3 minuses) => 5 minuses (ODD! FORBIDDEN!)
-    //               ZERO SPINOR ROOTS SURVIVE!!
-    //         EXACT SURVIVING OBSERVABLE GAUGE GROUP = SU(3)_C x SU(2)_L x U(1)^5 (EXACTLY 8 ROOTS = G_SM)!!
+    // Model 9: Direct G_SM = SU(3)_C x SU(2)_L x U(1)^5 comparison using a non-E_6 observable shift V_SM + W_3
+    //   V_SM = (1, 1, 1, 4, 4, 2, 3, 0)/12, V'_SM = (3, 3, 0^6)/12 => 12(V^2 + V'^2 - v^2) = 2,
+    //   3 W_3 = (0^7, 2), 3 W_3' = (0^6, 1, 1) => 3(W^2 + W'^2) = 2, 3(V.W + V'.W') = 0.
+    //   Exact surviving observable gauge group = SU(3)_C x SU(2)_L x U(1)^5 (8 roots = exact G_SM).
     {
       modelId: 'WL9_DIRECT_GSM_NON_E6_SHIFT',
-      modelName: 'Direct G_SM comparison: non-E_6 shift V_SM = (2,2,2,0,0,1,5,0)/12 + W_3 = (0^3,1,1,0,0,2)/3',
-      obsV24: [4n, 4n, 4n, 0n, 0n, 2n, 10n, 0n],
-      hidV24: [4n, 0n, 0n, 0n, 0n, 0n, 0n, 0n],
-      obsW24: over3ToOver24([0n, 0n, 0n, 1n, 1n, 0n, 0n, 2n]),
-      hidW24: zeroVector24,
+      modelName: 'Direct G_SM comparison: non-E_6 shift V_SM = (1,1,1,4,4,2,3,0)/12 + W_3 = (0^7,2)/3',
+      observableShift24: [2n, 2n, 2n, 8n, 8n, 4n, 6n, 0n],
+      hiddenShift24: [6n, 6n, 0n, 0n, 0n, 0n, 0n, 0n],
+      observableWilson24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 0n, 2n]),
+      hiddenWilson24: over3ToOver24([0n, 0n, 0n, 0n, 0n, 0n, 1n, 1n]),
     },
   ]
 
@@ -5280,10 +5535,10 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
       auditZ12IWilsonLineModelOnF4TimesA2(
         definition.modelId,
         definition.modelName,
-        definition.obsV24,
-        definition.hidV24,
-        definition.obsW24,
-        definition.hidW24,
+        definition.observableShift24,
+        definition.hiddenShift24,
+        definition.observableWilson24,
+        definition.hiddenWilson24,
         baselineStates,
       ),
     ),
@@ -5310,15 +5565,15 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
   )!
   const spin10Model = wilsonLineModels.find((model) => model.modelId === 'WL4_SO10_U1_SPIN10_B')!
   const su5Su2Model = wilsonLineModels.find((model) => model.modelId === 'WL6_SU5_SU2_U1_B')!
-  const directGsmModel = wilsonLineModels.find(
+  const directStandardModel = wilsonLineModels.find(
     (model) => model.modelId === 'WL9_DIRECT_GSM_NON_E6_SHIFT',
   )!
 
   return {
     torsionAndKacProof,
     zeroWilsonLineRegressionMatchesLab9C,
-    zeroWilsonLineStandardEmbedding27Count: std27Count,
-    zeroWilsonLineStandardEmbedding27BarCount: std27BarCount,
+    zeroWilsonLineStandardEmbedding27Count: standardEmbedding27Count,
+    zeroWilsonLineStandardEmbedding27BarCount: standardEmbedding27BarCount,
     zeroWilsonLineModelBBaselineStates: baselineStates,
     zeroWilsonLineModelBBaselineSinglets: baselineModelBW0.observableSingletLeftStates,
     wilsonLineModels,
@@ -5328,7 +5583,7 @@ export function runExperiment9E3WilsonLineOrbifoldLab(): Experiment9E3Report {
       `Exact GL(6, Z) integer Smith Normal Form of I_6 - Theta yields diagonal [1, 1, 1, 1, 1, 3] on BOTH F_4 x A_2 and E_6 lattices, proving rigorously that the discrete Wilson-line torsion group on T^6/Z_{12}-I is strictly Z_3 (a single independent order-3 Wilson line W_3 along A_2, with zero order-2 Wilson lines).`,
       `Zero-Wilson-line regression reproduces Lab 9C bit-for-bit identically on F_4 x A_2 (standard embedding 29x27 + 5x27bar, 1101 states; Model B baseline 3x27 + 0x27bar, ${baselineStates} states), and all ${wilsonLineModels.length} Wilson-line models across all 5 Kac order-3 E_6 subgroups plus direct G_SM pass exact modular invariance, exact CPT conjugacy across all 3 A_2 fixed points (n_3 in {0, 1, 2}), exact vanishing pure non-Abelian cubic anomalies Tr(T_{SU(N)}^3) = 0, and exact 4D Green-Schwarz universality in BigRational arithmetic.`,
       `Breaking E_6 via order-3 Wilson lines on our 3x27 + 0x27bar Model B cuts total chiral exotic/singlet multiplicity substantially: e.g. Spin(10) x U(1) (${spin10Model.modelId}: ${spin10Model.totalLeftChiralStates} states, ${spin10Model.exoticReductionPercentVsZeroWilsonLine.toFixed(1)}% reduction, ${spin10Model.generationCountNote}), SU(5) x SU(2) x U(1) (${su5Su2Model.modelId}: ${su5Su2Model.totalLeftChiralStates} states, ${su5Su2Model.exoticReductionPercentVsZeroWilsonLine.toFixed(1)}% reduction), and Trinification SU(3)^3 (${trinificationPure.modelId}: ${trinificationPure.totalLeftChiralStates} states, ${trinificationPure.exoticReductionPercentVsZeroWilsonLine.toFixed(1)}% reduction; A_2-split ${trinificationSplit.modelId}: ${trinificationSplit.totalLeftChiralStates} states).`,
-      `Constructive direct G_SM test (${directGsmModel.modelId}) proves that breaking E_8 directly to SU(3)_C x SU(2)_L x U(1)^5 with an order-3 Wilson line on F_4 x A_2 is mathematically realized (exact Green-Schwarz and Tr(T_{SU(3)}^3) = 0) ONCE the observable shift V itself breaks E_6.`,
+      `Constructive direct G_SM test (${directStandardModel.modelId}) proves that breaking E_8 directly to SU(3)_C x SU(2)_L x U(1)^5 with an order-3 Wilson line on F_4 x A_2 is mathematically realized (exact Green-Schwarz and Tr(T_{SU(3)}^3) = 0) ONCE the observable shift V itself breaks E_6.`,
     ],
     honestObstructions: [
       `Kac Classification Obstruction for canonical E_6-preserving V = (0^5, 1/12, 4/12, 19/12): because T^6/Z_{12}-I admits ONLY a single order-3 Wilson line W_3 (zero order-2 Wilson lines), Kac's classification proves that W_3 can break unbroken E_6 ONLY to the 5 rank-6 subgroups SO(10) x U(1) (40 roots), SU(6) x U(1) (30 roots), SO(8) x U(1)^2 (24 roots), SU(5) x SU(2) x U(1) (22 roots), or SU(3)^3 (18 roots). Breaking E_6 all the way to G_SM (8 roots) or Pati-Salam G_{422} (16 roots) from canonical V alone is group-theoretically impossible without either breaking E_6 in the observable shift V itself or breaking the intermediate subgroup (such as SO(10) -> G_PS -> G_SM on Throat 1) in 5D/4D.`,

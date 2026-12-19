@@ -18,7 +18,7 @@ The empirical verdict is sharp and non-evasive:
 
 ### 1A. Primitive Sublattices of `L_{5, 2}` and Exact `Sp(2, R)` Gauge Reduction
 
-We embed all eight signatures `(p, q)` accessible inside `L_{5, 2} = D_4 (+) U (+) <-2>` using explicit integer bases over `BigInt`, verifying even parity (`v . v in 2 Z`), primitive embedding (unit GCD of maximal minors via exact Smith/Hermite divisibility), and exact `sp(2, R)` symplectic Poisson closure (`{Q_1, Q_2} = 2 Q_3`, `{Q_3, Q_1} = -2 Q_1`, `{Q_3, Q_2} = 2 Q_2`) for phase-space generators `Q_1 = (1/2) X . X`, `Q_2 = (1/2) P . P`, `Q_3 = (1/2) X . P`.
+We embed all eight signatures `(p, q)` accessible inside `L_{5, 2} = D_4 (+) U (+) <-2>` using explicit integer bases over `BigInt`, verifying even parity (`v . v in 2 Z`), primitive embedding (unit GCD of maximal minors via exact Smith/Hermite divisibility), and exact `sp(2, R)` symplectic Poisson closure (`{Q_1, Q_2} = Q_3`, `{Q_3, Q_1} = -2 Q_1`, `{Q_3, Q_2} = 2 Q_2`) for phase-space generators `Q_1 = (1/2) X . X`, `Q_2 = (1/2) P . P`, `Q_3 = X . P`.
 
 A nontrivial `Sp(2, R)` physical shadow requires two non-collinear mutually orthogonal null vectors `(X, P)` with `X . X = P . P = X . P = 0` and nonzero angular momentum bivector `L_{AB} = X_A P_B - X_B P_A`. In any signature with `q <= 1`, Cauchy-Schwarz on the spatial block forces any two orthogonal null vectors to be proportional (`||L|| = 0`), collapsing the shadow to a trivial 0-dimensional or Euclidean quotient. Only `q = 2` parents admit non-collinear null 2-planes and implement the exact `(p, q) -> (p - 1, q - 1)` gauge elimination.
 
