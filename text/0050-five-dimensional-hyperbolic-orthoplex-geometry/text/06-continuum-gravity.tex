@@ -1,0 +1,174 @@
+\section{Continuum Gravity}
+\label{sec:gravity}
+
+A discrete geometric architecture cannot claim contact with general relativity merely by matching linearized dispersion or static area laws. Three much stricter tests must be confronted directly: how bulk radial expansion connects to boundary conservation laws on curved graphs, whether live microscopic discrete dynamics on the $D_4$ horosphere actually closes the nonlinear five-dimensional vacuum Einstein equations without fitted parameters, and whether periodic four-dimensional $D_4$ simplicial complexes converge quadratically to nonlinear four-dimensional Einstein--Hilbert gravity while exposing the conformal-factor and ultraviolet renormalization boundaries.
+
+\subsection{Conformal Completion}
+\label{subsec:conformal-completion}
+
+On five-dimensional Poincaré $\mathrm{AdS}_5$ with proper radial coordinate $y$ and conformal coordinate $z = L e^{y/L}$,
+\begin{equation}
+\label{eq:ads5-metric}
+ds_5^2 \;=\; dy^2 + e^{-2y/L}\,\eta_{\mu\nu}\,dx^\mu dx^\nu \;=\; \left(\frac{L}{z}\right)^2\!\left(\eta_{\mu\nu}\,dx^\mu dx^\nu + dz^2\right),
+\end{equation}
+the boundary-directed unit spacelike Busemann normal $N = -\partial_y = -(z/L)\partial_z$ has exact constant horosphere expansion $\theta_{\mathrm{horo}} = \nabla_A N^A = 4/L$ (and Ricci identity $R_{AB} = -(4/L^2) g_{AB}$). Under a five-dimensional Weyl rescaling $\bar{g}_5 = \Omega^2 g_5$, the unit normal transforms as $\bar{N}^A = \Omega^{-1} N^A$ and its expansion obeys $\bar{\theta} = \Omega^{-1}[\theta + 4 N(\ln\Omega)]$. Setting $\Omega_\theta(y) = e^{y/L} = z/L$ cancels $\theta = 4/L$ identically ($\bar{\theta} \equiv 0$), flattens the metric to $\bar{g}_5 = \eta_{\mu\nu}\,dx^\mu dx^\nu + dz^2$ with defining-function ratio $\Xi = \Omega_\theta / (z/L) \equiv 1$ and $L \Vert d\Omega_\theta \Vert_{\bar{g}} = 1$, and leaves the five-dimensional current $4$-form $\mathfrak{J} = \iota_K \varepsilon_{g_5}$ strictly invariant under $\bar{K}^A = \Omega^{-5} K^A$ (all verified in Lean~4 and to $< 10^{-12}$ by eighth-order finite differences~\cite{pollard2026repo}).
+
+On the discrete $\{3, 3, 3, 4, 3\}$ half-space graphs of Section~\ref{subsec:branching-orbifold}, exact antisymmetric edge currents $J_{u \to v} = -J_{v \to u}$ satisfy exact discrete cochain continuity $d_4 \mathfrak{J} = 0$ ($\Delta\rho_v + \mathrm{div}_{5\mathrm{D}} J = 0$) and brane-reservoir balance $d_3 \mathcal{J}_{\mathrm{brane}} = \mathcal{S}_{\mathrm{radial}}$ ($\Delta P_{\mathrm{brane}} + \mathcal{S}_{\mathrm{radial}} = 0$) to $< 10^{-15}$ across $20$ beats: the super-critical chiral orbifold suppresses $\mathcal{S}_{\mathrm{radial}} \approx 0$ ($98.78\%$ brane retention on the $294$-cell triad), whereas bare Grover dumps $80\%$ to $100\%$ of brane weight into the bulk on beat~$1$ while preserving total five-dimensional norm. Furthermore, evaluating the discrete harmonic Poisson boundary-to-bulk map $M = L_{II}^{-1}(-L_{I,\partial}) : \mathbb{R}^{|\partial B|} \to \mathbb{R}^{|I|}$ exposes an exact algebraic rank identity: because $-L_{I,\partial}$ couples only the penultimate shell $S_{D-1}$ to $\partial B$, $\rank(M) = |S_{D-1}|$ with $|B_{D-2}|$ exact zero singular values ($< 10^{-16}$) forced by the discrete maximum principle. At matched $625$-cell volume (five-dimensional $\{3, 3, 3, 4, 3\}$ full ball $D = 2$ versus flat $D_4$ ball $R = 3$), hyperbolic boundary dominance ($|\partial B|/|B| = 94.72\%$ vs $72.96\%$) sustains a $3.26\times$ larger Dirichlet spectral gap ($\lambda_{\min}(L_{II}) = 23.32$ vs $7.15$), a $5.21\times$ better harmonic boundary trace ratio $R_\partial(+) = \sigma_{\min,+}(M)/\sigma_{\max}(M)$ ($0.370$ vs $0.0710$), and a $7.58\times$ stronger deep shell-$1$ recoverability ($0.376$ vs $0.0496$).
+
+\subsection{Fluid Gravity}
+\label{subsec:fluid-gravity}
+
+To test whether discrete microscopic kinetics on the $D_4$ horosphere actually solves nonlinear five-dimensional vacuum Einstein equations in the hydrodynamic cutoff regime, we project the $24$ minimal roots of $D_4$ (weight $1/36$ each) plus the rest vector (weight $1/3$) orthogonally onto three spatial dimensions. Pairs of $x_0 = \pm 1$ roots merge onto the $6$ axial directions with weight $2/36 = 1/18$, while the $12$ $x_0 = 0$ roots remain diagonal with weight $1/36$, reproducing the $19$-velocity lattice gas $D3Q19$ ($c_s^2 = 1/3$) with exact rank-$2$ and rank-$4$ $\mathrm{SO}(3)$ isotropy. By contrast, a cubic $D3Q7$ control ($w_0 = 1/4, w_1 = 1/8, c_s^2 = 1/4$) lacking $D_4$'s $12$ diagonal roots violates rank-$4$ isotropy at $O(1)$ and forces all off-diagonal momentum fluxes to vanish identically.
+
+Initializing pure local-equilibrium populations on periodic three-dimensional boxes $L \in \{12, 16, 24\}$ with matched Chapman--Enskog viscosity $\nu_{\mathrm{CE}} = r_c = 0.10$, we evolve the deterministic collision-streaming lattice gas to fixed viscous time $\nu k^2 t \approx 0.18$ and substitute the live discrete velocity and pressure fields $(v_i, P)$ directly into the continuous five-dimensional Bredberg--Keeler--Lysov--Strominger (BKLS) cutoff vacuum metric~\cite{bredberg2012} at $r = r_c$:
+\begin{align}
+\label{eq:bkls-metric}
+ds_5^2 \;=\;& -r\,dt^2 + 2\,dt\,dr + dx_i^2
+ - 2\!\left(1 - \frac{r}{r_c}\right)\!\left(1 + \frac{v^2 + 2P}{r_c}\right) v_i\,dx^i dt \nonumber\\
+ &- \frac{(r - r_c)^2}{r_c}(\nabla^2 v_i)\,dx^i dt
+ - \frac{2 v_i}{r_c}\!\left(1 + \frac{v^2 + 2P}{2 r_c}\right) dx^i dr \nonumber\\
+ &+ \left(1 - \frac{r}{r_c}\right)\!\left[(v^2 + 2P)\,dt^2 + \frac{v_i v_j}{r_c}\,dx^i dx^j\right]
+ + \frac{v^2 + 2P}{r_c}\,dt\,dr.
+\end{align}
+At $r = r_c$, the induced metric is strictly flat ($\gamma_{\mu\nu} = \diag(-r_c, 1, 1, 1)$), and direct numerical Christoffel, Ricci $R_{AB}$, Einstein $G_{AB}$, and Brown--York stress-tensor evaluation obeys the Gauss--Codazzi momentum constraint
+\begin{equation}
+\label{eq:bkls-codazzi}
+2 r_c^{3/2}\,G_{Ai} n^A \;=\; -\bigl(\partial_t v_i + (v \cdot \nabla) v_i + \partial_i P - r_c \nabla^2 v_i\bigr) + O(\varepsilon^5),
+\end{equation}
+verified on exact analytic three-dimensional Beltrami flows to $O(\varepsilon^4)$ across all $15$ Ricci components (scaling slopes $4.032$ and $4.008$).
+
+\begin{table}[tb]
+\centering
+\caption{Live deterministic lattice gas plugged into the continuous five-dimensional BKLS vacuum metric ($r_c = \nu_{\mathrm{CE}} = 0.10$, zero fitted parameters) against cubic $D3Q7$ and $-\Theta v$ damped controls~\cite{pollard2026repo}.}
+\label{tab:bkls-live}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Live lattice gas model & $L$ & $\mathrm{Ma}$ & $\Theta$ & $\Vert\nabla\cdot v\Vert / \Vert\nabla v\Vert$ & $\Vert E_i \Vert / \text{visc}$ & Direct $5\mathrm{D}\,G_n / \text{visc}$ & $\max |R_{AB}|$ \\
+\midrule
+$D_4 / D3Q19$ diffusive & $12$ & $0.04$ & $0$ & $4.01 \times 10^{-3}$ & $1.81 \times 10^{-2}$ & $1.20 \times 10^{-2}$ & $1.31 \times 10^{-2}$ \\
+$D_4 / D3Q19$ diffusive & $16$ & $0.03$ & $0$ & $2.07 \times 10^{-3}$ & $9.68 \times 10^{-3}$ & $6.09 \times 10^{-3}$ & $4.76 \times 10^{-3}$ \\
+$D_4 / D3Q19$ diffusive & $24$ & $0.02$ & $0$ & $1.46 \times 10^{-4}$ & $3.83 \times 10^{-3}$ & $2.01 \times 10^{-3}$ & $8.92 \times 10^{-4}$ \\
+Control 1: cubic $D3Q7$ & $12$ & $0.02$ & $0$ & $2.72 \times 10^{-3}$ & $1.02$ & $1.01$ & $3.87 \times 10^{-3}$ \\
+Control 1: cubic $D3Q7$ & $24$ & $0.02$ & $0$ & $1.66 \times 10^{-2}$ & $1.07$ & $1.07$ & $9.24 \times 10^{-4}$ \\
+Control 2: damped $-\Theta v$ & $12$ & $0.02$ & $0.01$ & $2.60 \times 10^{-3}$ & $0.377$ & $0.333$ & $2.75 \times 10^{-3}$ \\
+Control 2: damped $-\Theta v$ & $24$ & $0.02$ & $0.01$ & $2.72 \times 10^{-4}$ & $1.46$ & $1.43$ & $5.29 \times 10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:bkls-live} and Figure~\ref{fig:bkls-regge}(a) display the head-to-head result. Under diffusive hydrodynamic scaling ($\mathrm{Ma} \propto L^{-1}$ at fixed Reynolds number), the $D_4$-projected $D3Q19$ gas drives the direct five-dimensional Gauss--Codazzi Einstein residual down $5.97\times$ to $0.20\%$ of the viscous scale and reduces $\max |R_{AB}|$ across all $15$ Ricci components by $14.7\times$ (tracking $O(L^{-4})$). Both negative controls break decisively: removing $D_4$'s $12$ diagonal links (cubic $D3Q7$) freezes the five-dimensional Einstein violation at $101\%$--$107\%$ across all $L$, while injecting wavelength-independent linear friction $-\Theta v$ locks $2 r_c^{3/2} G_{Ai} n^A = +\Theta v_i$ ($\Vert E_i \Vert / \Vert \Theta v \Vert = 1.0020$ at $L = 24$), causing the normalized five-dimensional Einstein violation to diverge as $O(L^2)$ ($0.333 \to 0.619 \to 1.43$). Vacuum five-dimensional Einstein closure in the cutoff hydrodynamic window therefore depends directly on both $D_4$ rank-$4$ isotropy and exact momentum conservation ($\Theta = 0$).
+
+\subsection{Regge Convergence}
+\label{subsec:regge-convergence}
+
+Beyond the hydrodynamic near-horizon expansion, four-dimensional nonlinear general relativity requires testing the full Regge simplicial action~\cite{regge1961} $S_{\mathrm{Regge}}(a) = \sum_t A_t \epsilon_t$ against the smooth continuum Einstein--Hilbert action $I_{\mathrm{EH}} = \tfrac{1}{2} \int_{T^4} \sqrt{g}\,R\,d^4x$ as the spacing $a = 1/N \to 0$. We construct periodic four-simplex triangulations of $T^4 = [0, 1]^4$ at resolutions $N = 2, 3, 4, 5, 6$ on both the $D_4$ $16$-cell honeycomb $\{3, 3, 4, 3\}$ ($2 N^4$ vertices, $6 N^4$ regular $16$-cells split cleanly into $48 N^4$ congruent $4$-simplices, up to $62{,}208$ simplices at $N = 6$) and the standard $\mathbb{Z}^4$ Kuhn--Freudenthal triangulation ($N^4$ vertices, $24 N^4$ simplices). Every complex passes exact pseudomanifold closure, $\chi(T^4) = 0$, flat deficit accuracy $\le 2.2 \times 10^{-15}$, and unit flat volume. Geometrically, $D_4$ $16$-cell $4$-simplices are $2.00\times$ fatter ($\mathrm{Vol}_4 / l_{\max}^4 = 0.005208$ vs $0.002604$), have $2.10\times$ lower edge-Gram condition number ($13.93$ vs $29.28$), and tighten edge aspect ratios from $2$ down to $\sqrt{2}$.
+
+Assigning $O(a^6)$-accurate geodesic squared edge lengths (retaining both the $\tfrac{1}{24}\partial_a\partial_b g$ midpoint Hessian and $-\tfrac{1}{12} g(\Gamma\Delta\Delta, \Gamma\Delta\Delta)$ geodesic-bending corrections needed to eliminate $O(1)$ bias) and computing all $10$ dihedral angles per $4$-simplex via exact $4 \times 4$ Cholesky inverse Gram matrices tests three genuinely nonlinear curved metrics: a conformally warped metric $g = e^{2\phi}\delta$ (Metric~A), a unimodular $\det g = 1$ pure-shear metric whose linearized Ricci scalar vanishes identically so the entire action arises from nonlinear spin-$2$ Weyl curvature (Metric~B, $\max |W_{0101}| = 0.8094$), and a regularized four-dimensional isotropic Schwarzschild well (Metric~C, $\max |W_{0101}| = 0.7278$).
+
+\begin{table}[tb]
+\centering
+\caption{Nonlinear $a = 1/N \to 0$ four-dimensional Regge action convergence on periodic $D_4$ $16$-cell versus $\mathbb{Z}^4$ Kuhn triangulations ($N = 3$--$6$)~\cite{pollard2026repo}.}
+\label{tab:regge-conv}
+\scriptsize
+\renewcommand{\arraystretch}{1.02}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Curved $4\mathrm{D}$ metric on $T^4$ & Continuum $I_{\mathrm{EH}}$ & $\max |W_{0101}|$ & $D_4$ slope $p$ & $\mathbb{Z}^4$ slope $p$ & $D_4$ err ($N = 6$) & $\mathbb{Z}^4$ err ($N = 6$) \\
+\midrule
+A: Conformal warped ($e^{2\phi}\delta$) & $+1.550262$ & $0.0000$ & $1.902$ & $1.711$ & $4.60\%$ & $9.03\%$ \\
+B: Unimodular shear ($\det g = 1$) & $-0.676722$ & $0.8094$ & $1.815$ & $1.950$ & $9.27\%$ & $6.51\%$ \\
+C: Isotropic Schwarzschild well & $-0.018268$ & $0.7278$ & $1.846$ & $2.142$ & $3.27\%$ & $9.76\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:regge-conv} and Figure~\ref{fig:bkls-regge}(b) confirm quadratic $O(a^2)$ Cheeger--M\"uller--Schrader convergence~\cite{cheeger1984} on $D_4$ across all three curved backgrounds ($p = 1.81$--$1.90$), with $D_4$ achieving $2.99\times$ smaller error than $\mathbb{Z}^4$ on the isotropic Schwarzschild well ($3.27\%$ vs $9.76\%$ at $N = 6$). Across all three metrics and eight edge orientations, fourth-order Richardson differentiation verifies the curved four-dimensional Schl\"afli identity $\max |\sum_t A_t (\partial \epsilon_t / \partial l_e)| = 1.255 \times 10^{-11}$, and the Schl\"afli-reduced discrete nonlinear Regge equations $E_e = \sum_{t \ni e} (\partial A_t / \partial l_e)\,\epsilon_t$ converge quadratically to the continuum Einstein tensor variation $-\tfrac{1}{2}\int\sqrt{g}\,G^{\mu\nu}\delta g_{\mu\nu}\,d^4x$ on both conformal ($p = 1.898$) and transverse-traceless spin-$2$ shear ($p = 1.788$) perturbations.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.45, 5.15);
+
+  % Left Panel (a): 5D BKLS Einstein Residual vs L
+  \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (0.12, 4.78) {(a) Direct $5\mathrm{D}$ BKLS Residual vs $L$};
+
+  \draw[twZincInk, ->, line width=0.8pt] (1.20, 0.55) -- (7.05, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (1.20, 0.55) -- (1.20, 4.35);
+
+  \foreach \lbl/\y in {10^{-3}/0.55, 10^{-2}/1.67, 10^{-1}/2.79, 10^{0}/3.91} {
+    \draw[twZincInk, line width=0.6pt] (1.11, \y) -- (1.20, \y);
+    \draw[twZincRule!60, line width=0.4pt] (1.21, \y) -- (6.95, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (1.07, \y) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (0.28, 2.45) {$5\mathrm{D}\;G_n / \text{visc}$};
+
+  \foreach \L/\x in {12/2.00, 16/4.00, 24/6.40} {
+    \draw[twZincInk, line width=0.6pt] (\x, 0.47) -- (\x, 0.55);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.42) {$L = \L$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (4.10, -0.22) {Periodic box resolution $L$};
+
+  % D4/D3Q19 diffusive: 1.20e-2 -> 1.76, 6.09e-3 -> 1.43, 2.01e-3 -> 0.89
+  \draw[twBlue, line width=1.25pt] (2.00, 1.76) -- (4.00, 1.43) -- (6.40, 0.89);
+  \foreach \pt in {(2.00,1.76),(4.00,1.43),(6.40,0.89)} {\fill[twBlue] \pt circle (2.2pt);}
+  \node[font=\tiny\bfseries, text=twBlue, anchor=north east] at (5.60, 1.12) {$D_4 / D3Q19$ ($0.20\%$ at $L=24$)};
+
+  % D3Q7 cubic control: 1.01 -> 3.92, 1.02 -> 3.92, 1.07 -> 3.95
+  \draw[twPink, line width=1.2pt, dashed] (2.00, 3.92) -- (4.00, 3.92) -- (6.40, 3.95);
+  \foreach \pt in {(2.00,3.92),(4.00,3.92),(6.40,3.95)} {\fill[twPink] \pt circle (2.1pt);}
+  \node[font=\tiny\bfseries, text=twPink, anchor=east] at (6.70, 4.24) {Cubic $D3Q7$ ($101\%$--$107\%$)};
+
+  % Damped -Theta v (Theta=0.01): 0.333 -> 3.38, 0.619 -> 3.68, 1.43 -> 4.09
+  \draw[twViolet, line width=1.15pt, dash dot] (2.00, 3.38) -- (4.00, 3.68) -- (6.40, 4.09);
+  \foreach \pt in {(2.00,3.38),(4.00,3.68),(6.40,4.09)} {\fill[twViolet] \pt circle (2.1pt);}
+  \node[font=\tiny\bfseries, text=twViolet, anchor=west] at (2.10, 3.05) {Damped $-\Theta v$ ($O(L^2)$)};
+
+  % Divider
+  \draw[twZincRule, line width=0.6pt] (7.30, -0.35) -- (7.30, 4.95);
+
+  % Right Panel (b): 4D Nonlinear Regge Convergence on Schwarzschild Well
+  \node[anchor=west, font=\footnotesize\bfseries, text=twZincInk] at (7.60, 4.78) {(b) $4\mathrm{D}$ Regge Error on Schwarzschild Well};
+
+  \draw[twZincInk, ->, line width=0.8pt] (8.70, 0.55) -- (16.05, 0.55);
+  \draw[twZincInk, ->, line width=0.8pt] (8.70, 0.55) -- (8.70, 4.35);
+
+  \foreach \lbl/\y in {{2\%}/0.55, {5\%}/1.51, {10\%}/2.23, {20\%}/2.95, {50\%}/3.91} {
+    \draw[twZincInk, line width=0.6pt] (8.61, \y) -- (8.70, \y);
+    \draw[twZincRule!60, line width=0.4pt] (8.71, \y) -- (15.90, \y);
+    \node[anchor=east, font=\scriptsize, text=twZinc] at (8.56, \y) {\lbl};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk, rotate=90] at (7.66, 2.45) {Relative $|S_{\mathrm{Regge}} - I_{\mathrm{EH}}| / |I_{\mathrm{EH}}|$};
+
+  \foreach \lbl/\x in {{1/6}/9.89, {1/5}/11.19, {1/4}/12.79, {1/3}/14.86} {
+    \draw[twZincInk, line width=0.6pt] (\x, 0.47) -- (\x, 0.55);
+    \node[anchor=north, font=\scriptsize, text=twZinc] at (\x, 0.42) {$\lbl$};
+  }
+  \node[font=\scriptsize\bfseries, text=twZincInk] at (12.40, -0.22) {Lattice spacing $a = 1/N$ (log scale)};
+
+  % Z4 Kuhn: N=6 0.09758 -> 2.20, N=5 0.14250 -> 2.60, N=4 0.18253 -> 2.86, N=3 0.45319 -> 3.80
+  \draw[twPink, line width=1.2pt] (9.89, 2.20) -- (11.19, 2.60) -- (12.79, 2.86) -- (14.86, 3.80);
+  \foreach \pt in {(9.89,2.20),(11.19,2.60),(12.79,2.86),(14.86,3.80)} {\fill[twPink] \pt circle (2.2pt);}
+  \node[font=\tiny\bfseries, text=twPink, anchor=south east] at (14.55, 3.82) {$\mathbb{Z}^4$ Kuhn ($9.76\%$ at $N=6$)};
+
+  % D4 16-cell: N=6 0.03265 -> 1.06, N=5 0.04747 -> 1.45, N=4 0.06307 -> 1.75, N=3 0.12155 -> 2.43
+  \draw[twBlue, line width=1.25pt] (9.89, 1.06) -- (11.19, 1.45) -- (12.79, 1.75) -- (14.86, 2.43);
+  \foreach \pt in {(9.89,1.06),(11.19,1.45),(12.79,1.75),(14.86,2.43)} {\fill[twBlue] \pt circle (2.2pt);}
+  \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] at (10.10, 1.88) {$D_4$ $16$-cell\\[-1pt]($3.27\%$, $p = 1.85$)};
+
+  % O(a^2) reference slope guide
+  \draw[twEmerald, dashed, line width=0.95pt] (10.60, 0.85) -- (14.60, 2.01);
+  \node[font=\tiny\bfseries, text=twEmerald, anchor=north west] at (13.45, 1.56) {$\propto a^2$};
+\end{tikzpicture}
+\caption{Live continuum-gravity convergence on $D_4$~\cite{pollard2026repo}. (a) Direct five-dimensional BKLS Einstein constraint $G_{Ai} n^A$ normalized to the viscous scale: $D_4$-projected $D3Q19$ converges cleanly to $0.20\%$, whereas cubic $D3Q7$ locks at $O(1)$ and $-\Theta v$ friction diverges as $O(L^2)$. (b) Nonlinear four-dimensional Regge action convergence on the Schwarzschild well: $D_4$ $16$-cell complexes track $O(a^2)$ with $2.99\times$ smaller error than $\mathbb{Z}^4$ Kuhn complexes at $N = 6$.}
+\label{fig:bkls-regge}
+\end{figure}
+
+Turning from classical convergence to the quantum path integral exposes the Gibbons--Hawking--Perry conformal-factor wall~\cite{gibbons1978} directly on curved $D_4$ complexes. Evaluating the full $32 \times 32$ conformal Hessian $H_E = -\partial^2 S_{\mathrm{Regge}} / (\partial\Omega_i \partial\Omega_j)$ on Metric~A ($N = 2$) shows that all $31$ non-constant conformal eigenvalues are strictly negative in $[-11.54, -3.33]$. Decomposing the $N = 4$ mode-subspace Hessian separates the positive spin-$2$ transverse-traceless graviton ($+37.49$), the negative conformal mode ($-106.84$), and the $O(a^2)$-invariant longitudinal diffeomorphism mode ($+0.0006$), reproducing a canonical conformal-to-graviton kinetic ratio of $-1.425$ against the continuum value $-3/2$. Adding the Hamber--Williams hinge curvature-squared action $S_{R^2}^{\mathrm{HW}} = 4 \sum_t (A_t \epsilon_t)^2 / V_t$~\cite{hamber1984} flips all $31$ non-constant conformal eigenvalues positive above $\alpha_{\mathrm{crit}} = 7.224 \times 10^{-4}$ without introducing a spin-$2$ ghost (whereas a generic $\beta C^2$ Weyl term carries a perturbative Stelle ghost~\cite{stelle1977}). In Lorentzian signature, deterministic Abel-regulated quadrature of the oscillatory conformal Fresnel integral $\int e^{i c q^2} dq$ ($c = 53.42$) converges to $0.1715 + 0.1715i$ (error $6.1 \times 10^{-5}$), though conditional one-dimensional oscillation does not establish an infinite-dimensional measure.
+
+Finally, integrating the Type-II Litim-cutoff four-dimensional Wetterich--Reuter functional renormalization group~\cite{reuter1998} across six matter spectra shows that pure gravity ($g_* = 0.7073, \lambda_* = +0.1932$), the three-generation Standard Model $3 \times \mathbf{16}_L$ ($g_* = 4.1800, \lambda_* = -6.2377$), and minimal $\mathrm{Spin}(10)$ ($g_* = 0.2522, \lambda_* = +0.0551$) all admit ultraviolet fixed points with two relevant directions connecting smoothly to tiny positive $\Lambda_{\mathrm{IR}}$. At the $D_4$ ultraviolet cutoff $k_{\mathrm{UV}} = 0.231 M_{\mathrm{Pl,red}}$, the dimensionless Newton coupling $g(k_{\mathrm{UV}}) = 2.12 \times 10^{-3}$ stays below $1\%$ of $g_*$, placing the lattice comfortably inside the weakly coupled semiclassical window. Meanwhile, the Don\`a--Eichhorn--Percacci scalar screening bound~\cite{dona2014} acts sharply: heavy-Higgs $\mathrm{Spin}(10)$ ($N_S = 262$) pushes the fixed point into the singular $\lambda_* = 0.413 \to 1/2$ pole regime ($\theta_1 = 27.2$), and $34$ scalars destroy the Standard Model ultraviolet fixed point outright.
+
+Both the five-dimensional gauge couplings in Section~\ref{sec:hierarchies} and the ultraviolet cutoff behavior above depend on how non-Abelian gauge fields renormalize across discrete scales on $D_4$ and across the exponentially branching hyperbolic bulk of $\{3, 3, 3, 4, 3\}$.

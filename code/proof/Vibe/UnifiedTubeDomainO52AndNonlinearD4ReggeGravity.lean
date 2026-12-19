@@ -41,30 +41,16 @@ import Mathlib.Topology.Order.IntermediateValue
 # Unified Forward Tube `T_+`, `O(5, 2; ℤ)` / `II_{10, 2}` Parent, and Nonlinear 3+1D `D₄` Regge Gravity Bridges
 
 Scope: Three constructive, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) compact-stabilizer Forward Tube domain `T_+ = ℝ^{3, 1} + i V_+` inside pure Lorentzian
-`O(4, 2; ℤ)` on `L_{4, 2} = D_{3, 1} ⊕ U` (negative-definite 2-plane `P_*` with `Gram = -2 I₂`,
-exact 24-cell `D₄` orthogonal complement `P_*^⊥ ∩ L_{4, 2}`, Lie dimension obstruction
-`dim SO(5) = 10 > 7 = dim SO(4) + dim SO(2)`, unconditional finiteness bound and constructive
-`3,072`-element `W(B₂) × W(B₄)` / `768`-element `SO⁺` stabilizer action, symbolic Borel/Cayley
-null quadric, Hermitian norm `2 η(y, y)`, `T_v` translation equivariance, and `J_+ : T_+ → T_+`),
-together with the single 7D `O(5, 2; ℤ)` parent lattice `L_{5, 2} = D₄ ⊕ U ⊕ ⟨-2⟩` (`det = +8`,
-even, signature `(5, 2)`) splitting simultaneously as `L_{5, 1} ⊕ ℤ e_s` (lifting all 6
-`[3, 3, 3, 4, 3]` Coxeter reflections and 15 braids into `GL(7, ℤ)`) and `L_{4, 2} ⊕ ℤ v_+`
-(lifting all `T_v`, boosts `Λ_{xy}, Λ_{111}`, `J_+`, and `H_v` with `Tr = 12` into `GL(7, ℤ)`),
-intersecting in `D₃ ⊕ U`, linked by the exact `SO(1, 1; ℂ)` Wick continuation at
-`ψ_Wick = log(1 + √2) + i π / 2` and embedding primitively into `II_{10, 2} = E₈ ⊕ U₁ ⊕ U₂` with
-primitive orthogonal complement `D₄ ⊕ ⟨+2⟩`,
-(2) exact 4-simplex geometric quality dominance of the `D₄` 16-cell 4-simplex over the `ℤ⁴` Kuhn
-4-simplex (`2×` higher fatness `Θ_4(D₄) / Θ_4(ℤ⁴) = 2`, aspect ratio `√2 < 2`, Gram condition
-number `κ(D₄) = 7 + 4 √3 < 14 < 29 < κ(ℤ⁴)`), exact 4D Regge variation and Schläfli identity
-reduction via `HasDerivAt`, and continuum 4D Gibbons-Hawking-Perry DeWitt and Einstein-Hilbert
-kinetic sign theorems (positive spin-2 TT, negative conformal with exact `-3 / 2` Frobenius ratio,
-and zero linearized diffeomorphisms),
-(3) exact hinge `R²` conformal-factor positivity threshold and sharpness, exact 1D Euclidean
-Gaussian divergence vs Abel-regulated Lorentzian Fresnel Bochner integrability and `δ → 0⁺` limit
-`π / a`, and exact 4D Litim-cutoff Wetterich/Reuter FRG fixed-point existence for pure gravity,
-Standard Model + `3 ν_R`, and minimal `Spin(10)`, global algebraic no-go for over-scalarized
-Standard Model `(34, 24, 12)`, and weak-coupling UV cutoff `g(0.231 M_{Pl,red}) ∈ (21/10⁴, 22/10⁴)`.
+(1) the compact-stabilizer Forward Tube `T_+ = ℝ^{3, 1} + i V_+` inside `O(4, 2; ℤ)` on
+`L_{4, 2} = D_{3, 1} ⊕ U` (`P_*` with `Gram = -2 I₂`, `D₄` complement, `dim SO(5) > dim(SO(4) × SO(2))`,
+finite `W(B₂) × W(B₄)` / `SO⁺` stabilizer, Borel/Cayley tube identities, `T_v` and `J_+`), together
+with the 7D `O(5, 2; ℤ)` parent `L_{5, 2} = D₄ ⊕ U ⊕ ⟨-2⟩` (`L_{5, 1} ⊕ ℤ e_s` lifting `[3,3,3,4,3]`,
+`L_{4, 2} ⊕ ℤ v_+`, `D₃ ⊕ U`, exact `SO(1, 1; ℂ)` Wick continuation, and `II_{10, 2}` embedding),
+(2) `D₄` 16-cell vs `ℤ⁴` Kuhn 4-simplex quality (`2×` fatness, `√2 < 2` aspect, `κ(D₄) < 14 < 29 < κ(ℤ⁴)`),
+4D Regge/Schläfli `HasDerivAt` variation, and 4D GHP DeWitt/Einstein-Hilbert kinetic signs (`-3 / 2`),
+(3) hinge `R²` conformal positivity threshold and sharpness, 1D Euclidean divergence vs Abel-regulated
+Lorentzian Fresnel convergence (`π / a`), and 4D Litim-cutoff FRG fixed points, DEP `(34, 24, 12)`
+global algebraic no-go, and weak-coupling UV cutoff `g(0.231 M_{Pl,red}) ∈ (21/10⁴, 22/10⁴)`.
 
 Does not prove: Non-perturbative `a → 0` continuum 3+1D quantum gravity path-integral measure
 existence, resolution of the perturbative Stelle `β C²` spin-2 ghost tension, dynamical selection
@@ -135,8 +121,9 @@ private theorem det_one_sub_vecMulVec {n : ℕ} {R : Type*} [CommRing R]
 private theorem det_eq_of_int_rat_cast {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ) (d : ℤ)
     (hQ : (M.map (Int.cast : ℤ → ℚ)).det = (d : ℚ)) : M.det = d := by
   have hcast : ((M.det : ℤ) : ℚ) = (d : ℚ) := by
-    rw [← RingHom.map_det (Int.castRingHom ℚ) M]
-    simpa [RingHom.mapMatrix_apply] using hQ
+    have hmap : ((Int.castRingHom ℚ).mapMatrix M).det = (Int.castRingHom ℚ) M.det :=
+      (RingHom.map_det (Int.castRingHom ℚ) M).symm
+    simpa [RingHom.mapMatrix_apply] using hmap.symm.trans hQ
   exact Int.cast_injective hcast
 
 private theorem det_from_ldl {n : ℕ} (M L : Matrix (Fin n) (Fin n) ℚ) (d : Fin n → ℚ)
@@ -144,7 +131,7 @@ private theorem det_from_ldl {n : ℕ} (M L : Matrix (Fin n) (Fin n) ℚ) (d : F
     (hEq : L * Matrix.diagonal d * Lᵀ = M) :
     M.det = ∏ i : Fin n, d i := by
   have hDetL : L.det = 1 := by
-    rw [Matrix.det_of_lowerTriangular L hL]
+    rw [Matrix.det_of_isLowerTriangular L hL]
     simp [hDiag]
   rw [← hEq, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetL,
     Matrix.det_diagonal, one_mul, mul_one]
@@ -171,7 +158,12 @@ def latticeBasis42 : Matrix (Fin 6) (Fin 6) ℤ :=
 
 /-- Basis Gram matrix `G_{L_{4, 2}} = B_{4, 2}ᵀ G_{4, 2} B_{4, 2}` (`det = +4`). -/
 def gramL42 : Matrix (Fin 6) (Fin 6) ℤ :=
-  latticeBasis42ᵀ * gram42 * latticeBasis42
+  !![ 0, -1,  0,  0, 0, 0;
+     -1,  2, -1, -1, 0, 0;
+      0, -1,  2,  0, 0, 0;
+      0, -1,  0,  2, 0, 0;
+      0,  0,  0,  0, 0, 1;
+      0,  0,  0,  0, 1, 0]
 
 /-- Membership predicate for `L_{4, 2} = D_{3, 1} ⊕ U` inside `ℤ⁶`: `x₀ + x₁ + x₂ + x₃` is even. -/
 def isInL42 (v : Fin 6 → ℤ) : Prop :=
@@ -248,7 +240,7 @@ def signedPermDet {n : ℕ} (h : SignedPerm n) : ℤ :=
   (Equiv.Perm.sign h.1 : ℤ) * ∏ i : Fin n, boolSign (h.2 i)
 
 /-- Proper orientation-preserving subgroup `SO(B_n) = {h ∈ W(B_n) | det h = +1}`. -/
-def ProperSignedPerm (n : ℕ) : Type :=
+abbrev ProperSignedPerm (n : ℕ) : Type :=
   { h : SignedPerm n // signedPermDet h = 1 }
 
 /-- Half-sum vectors `q_+ = (p₁ + p₂)/2 = (1, 0, 0, 0, 1, 0)` and `q_- = (p₁ - p₂)/2 = (1, 0, 0, 0, 0, 1)`. -/
@@ -433,7 +425,13 @@ def latticeBasis52 : Matrix (Fin 7) (Fin 7) ℤ :=
 
 /-- Even integer Gram matrix `G_{5, 2} = B_{5, 2}ᵀ G_{5, 2, amb} B_{5, 2}` (`det = +8`, sig `(5, 2)`). -/
 def gramL52 : Matrix (Fin 7) (Fin 7) ℤ :=
-  latticeBasis52ᵀ * gram52Ambient * latticeBasis52
+  !![ 2, -1,  0,  0, 0, 0,  0;
+     -1,  2, -1, -1, 0, 0,  0;
+      0, -1,  2,  0, 0, 0,  0;
+      0, -1,  0,  2, 0, 0,  0;
+      0,  0,  0,  0, 0, 1,  0;
+      0,  0,  0,  0, 1, 0,  0;
+      0,  0,  0,  0, 0, 0, -2]
 
 /-- Normal vector `e_s = (0, 0, 0, 0, 0, 0, 1)` (`Q = -2`) splitting `L_{5, 2} = L_{5, 1} ⊕ ℤ e_s`. -/
 def vecES52Basis : Fin 7 → ℤ :=
@@ -663,16 +661,21 @@ private theorem pStar_gram_and_negdef :
       w ⬝ᵥ ((gram42.map (Int.cast : ℤ → ℝ)) *ᵥ w) < 0) := by
   refine ⟨⟨1, by decide⟩, ⟨0, by decide⟩, by decide, by decide, by decide, ?_⟩
   intro a b hab
-  simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_six, gram42, pStar1, pStar2,
-    Matrix.map_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+  dsimp only
+  have hEval :
+      (fun i => a * (pStar1 i : ℝ) + b * (pStar2 i : ℝ)) ⬝ᵥ
+        ((gram42.map (Int.cast : ℤ → ℝ)) *ᵥ (fun i => a * (pStar1 i : ℝ) + b * (pStar2 i : ℝ))) =
+      -2 * (a ^ 2 + b ^ 2) := by
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_six, gram42, pStar1, pStar2]
+    ring
+  rw [hEval]
   have hsq : a ^ 2 + b ^ 2 > 0 := by
     rcases hab with ha | hb
     · have : 0 < a ^ 2 := sq_pos_of_ne_zero ha
       nlinarith [sq_nonneg b]
     · have : 0 < b ^ 2 := sq_pos_of_ne_zero hb
       nlinarith [sq_nonneg a]
-  nlinarith
+  linarith
 
 private theorem basisD4In42_is_d4_perp :
     (∀ k : Fin 4, isInL42 (fun i => basisD4In42 i k)) ∧
@@ -694,19 +697,20 @@ private theorem basisD4In42_is_d4_perp :
     have hQuad :
         2 * (x ⬝ᵥ ((gramD4.map (Int.cast : ℤ → ℝ)) *ᵥ x)) =
           (2 * x 0 - x 1) ^ 2 + (x 1 - 2 * x 2) ^ 2 + (x 1 - 2 * x 3) ^ 2 + (x 1) ^ 2 := by
-      simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_four, gramD4,
-        Matrix.map_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_four, gramD4]
       ring
     have hnn : 0 ≤ (2 * x 0 - x 1) ^ 2 + (x 1 - 2 * x 2) ^ 2 + (x 1 - 2 * x 3) ^ 2 + (x 1) ^ 2 :=
       by positivity
     have hne : (2 * x 0 - x 1) ^ 2 + (x 1 - 2 * x 2) ^ 2 + (x 1 - 2 * x 3) ^ 2 + (x 1) ^ 2 ≠ 0 := by
       intro h0
-      have hx1 : x 1 = 0 := by nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 2),
-        sq_nonneg (x 1 - 2 * x 3)]
-      have hx0 : x 0 = 0 := by nlinarith [sq_nonneg (x 1 - 2 * x 2), sq_nonneg (x 1 - 2 * x 3)]
-      have hx2 : x 2 = 0 := by nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 3)]
-      have hx3 : x 3 = 0 := by nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 2)]
+      have hx1 : x 1 = 0 := by
+        nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 2), sq_nonneg (x 1 - 2 * x 3)]
+      have hx0 : x 0 = 0 := by
+        nlinarith [sq_nonneg (x 1 - 2 * x 2), sq_nonneg (x 1 - 2 * x 3)]
+      have hx2 : x 2 = 0 := by
+        nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 3)]
+      have hx3 : x 3 = 0 := by
+        nlinarith [sq_nonneg (2 * x 0 - x 1), sq_nonneg (x 1 - 2 * x 2)]
       fin_cases i
       · exact hi hx0
       · exact hi hx1
@@ -717,40 +721,45 @@ private theorem basisD4In42_is_d4_perp :
 private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
     (hGram : gᵀ * gram42 * g = gram42) (hPlane : preservesPStarPlane g) :
     gᵀ * twoHStar42 * g = twoHStar42 := by
-  -- Work over ℚ: decompose `2 H_* = 2 G_{4,2} + 2 (G p₁)(G p₁)ᵀ + 2 (G p₂)(G p₂)ᵀ`.
   have hDecomp :
       twoHStar42 =
         (2 : ℤ) • gram42 +
-        Matrix.vecMulVec (gram42 *ᵥ pStar1) (gram42 *ᵥ pStar1) +
-        Matrix.vecMulVec (gram42 *ᵥ pStar2) (gram42 *ᵥ pStar2) := by
+        (2 : ℤ) • Matrix.vecMulVec (gram42 *ᵥ pStar1) (gram42 *ᵥ pStar1) +
+        (2 : ℤ) • Matrix.vecMulVec (gram42 *ᵥ pStar2) (gram42 *ᵥ pStar2) := by
     decide
-  -- Over ℚ, g preserves `span(p₁, p₂)` with orthogonal action on `Gram(P_*) = -2 I₂`.
   rcases hPlane with ⟨⟨a, b, hp1⟩, ⟨c, d, hp2⟩⟩
   let gQ : Matrix (Fin 6) (Fin 6) ℚ := g.map (Int.cast : ℤ → ℚ)
   let GQ : Matrix (Fin 6) (Fin 6) ℚ := gram42.map (Int.cast : ℤ → ℚ)
   let p1Q : Fin 6 → ℚ := fun i => (pStar1 i : ℚ)
   let p2Q : Fin 6 → ℚ := fun i => (pStar2 i : ℚ)
   have hGQ : gQᵀ * GQ * gQ = GQ := by
-    have hmap := congrArg (Matrix.map · (Int.cast : ℤ → ℚ)) hGram
-    simpa [gQ, GQ, Matrix.map_mul, Matrix.transpose_map] using hmap
+    ext i j
+    have hij := congrArg (Int.cast : ℤ → ℚ) (congrFun (congrFun hGram i) j)
+    simpa [gQ, GQ, Matrix.mul_apply, Matrix.transpose_apply] using hij
   have hPair : ∀ u v : Fin 6 → ℚ, (gQ *ᵥ u) ⬝ᵥ (GQ *ᵥ (gQ *ᵥ v)) = u ⬝ᵥ (GQ *ᵥ v) := by
     intro u v
     calc
-      (gQ *ᵥ u) ⬝ᵥ (GQ *ᵥ (gQ *ᵥ v)) = u ⬝ᵥ (gQᵀ *ᵥ (GQ *ᵥ (gQ *ᵥ v))) := by
-        rw [Matrix.dotProduct_mulVec, Matrix.vecMul_transpose]
-      _ = u ⬝ᵥ ((gQᵀ * GQ * gQ) *ᵥ v) := by
-        simp [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+      (gQ *ᵥ u) ⬝ᵥ (GQ *ᵥ (gQ *ᵥ v)) = (GQ *ᵥ (gQ *ᵥ v)) ⬝ᵥ (gQ *ᵥ u) := dotProduct_comm _ _
+      _ = ((GQ *ᵥ (gQ *ᵥ v)) ᵥ* gQ) ⬝ᵥ u := Matrix.dotProduct_mulVec _ _ _
+      _ = (gQᵀ *ᵥ (GQ *ᵥ (gQ *ᵥ v))) ⬝ᵥ u := by rw [← Matrix.mulVec_transpose]
+      _ = u ⬝ᵥ (gQᵀ *ᵥ (GQ *ᵥ (gQ *ᵥ v))) := dotProduct_comm _ _
+      _ = u ⬝ᵥ ((gQᵀ * GQ * gQ) *ᵥ v) := by simp [Matrix.mulVec_mulVec, Matrix.mul_assoc]
       _ = u ⬝ᵥ (GQ *ᵥ v) := by rw [hGQ]
-  have hp11 : p1Q ⬝ᵥ (GQ *ᵥ p1Q) = -2 := by decide
-  have hp22 : p2Q ⬝ᵥ (GQ *ᵥ p2Q) = -2 := by decide
-  have hp12 : p1Q ⬝ᵥ (GQ *ᵥ p2Q) = 0 := by decide
-  have hp21 : p2Q ⬝ᵥ (GQ *ᵥ p1Q) = 0 := by decide
+  have hp11 : p1Q ⬝ᵥ (GQ *ᵥ p1Q) = -2 := by
+    simp [p1Q, GQ, gram42, pStar1, dotProduct, Matrix.mulVec, Fin.sum_univ_six]; norm_num
+  have hp22 : p2Q ⬝ᵥ (GQ *ᵥ p2Q) = -2 := by
+    simp [p2Q, GQ, gram42, pStar2, dotProduct, Matrix.mulVec, Fin.sum_univ_six]; norm_num
+  have hp12 : p1Q ⬝ᵥ (GQ *ᵥ p2Q) = 0 := by
+    simp [p1Q, p2Q, GQ, gram42, pStar1, pStar2, dotProduct, Matrix.mulVec, Fin.sum_univ_six]
+  have hp21 : p2Q ⬝ᵥ (GQ *ᵥ p1Q) = 0 := by
+    simp [p1Q, p2Q, GQ, gram42, pStar1, pStar2, dotProduct, Matrix.mulVec, Fin.sum_univ_six]
   have h11 := hPair p1Q p1Q
   have h22 := hPair p2Q p2Q
   have h12 := hPair p1Q p2Q
-  rw [hp1, hp11] at h11
-  rw [hp2, hp22] at h22
-  rw [hp1, hp2, hp12] at h12
+  rw [show gQ *ᵥ p1Q = a • p1Q + b • p2Q from hp1, hp11] at h11
+  rw [show gQ *ᵥ p2Q = c • p1Q + d • p2Q from hp2, hp22] at h22
+  rw [show gQ *ᵥ p1Q = a • p1Q + b • p2Q from hp1,
+      show gQ *ᵥ p2Q = c • p1Q + d • p2Q from hp2, hp12] at h12
   have hab1 : a ^ 2 + b ^ 2 = 1 := by
     have : (a • p1Q + b • p2Q) ⬝ᵥ (GQ *ᵥ (a • p1Q + b • p2Q)) = -2 * (a ^ 2 + b ^ 2) := by
       simp [Matrix.mulVec_add, Matrix.mulVec_smul, dotProduct_add, add_dotProduct,
@@ -769,11 +778,12 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
         dotProduct_smul, smul_dotProduct, hp11, hp22, hp12, hp21]
       ring
     linarith
-  -- An orthogonal 2x2 matrix [[a, c], [b, d]] has orthonormal rows: a^2 + c^2 = 1, b^2 + d^2 = 1, a b + c d = 0.
   have hOrthRows : a ^ 2 + c ^ 2 = 1 ∧ b ^ 2 + d ^ 2 = 1 ∧ a * b + c * d = 0 := by
     have hdetSq : (a * d - b * c) ^ 2 = 1 := by
-      linear_combination (a ^ 2 + b ^ 2) * hcd1 + hab1 - 2 * (a * c + b * d) * habcd0 -
-        (hab1 * hcd1 - habcd0 * habcd0) + (hab1 - 1) * (hcd1 - 1)
+      have hid : (a * d - b * c) ^ 2 = (a ^ 2 + b ^ 2) * (c ^ 2 + d ^ 2) - (a * c + b * d) ^ 2 := by
+        ring
+      rw [hid, hab1, hcd1, habcd0]
+      norm_num
     have hdet : a * d - b * c = 1 ∨ a * d - b * c = -1 := sq_eq_one_iff.mp hdetSq
     rcases hdet with hd1 | hdm1
     · refine ⟨?_, ?_, ?_⟩
@@ -784,13 +794,12 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
       · nlinarith [sq_nonneg (a + d), sq_nonneg (b - c)]
       · nlinarith [sq_nonneg (a + d), sq_nonneg (b - c)]
       · nlinarith [sq_nonneg (a + d), sq_nonneg (b - c)]
-  -- Also `gQᵀ (GQ p_a)` satisfies `(gQᵀ (GQ p_1))_i = (GQ (gQ^{-1} p_1))_i`:
-  -- Use `gQᵀ * (GQ *ᵥ v) = (gQᵀ * GQ) *ᵥ v` and `(gQᵀ * GQ) *ᵥ (gQ *ᵥ w) = GQ *ᵥ w`.
   have hDual1 : gQᵀ *ᵥ (GQ *ᵥ (a • p1Q + b • p2Q)) = GQ *ᵥ p1Q := by
-    rw [← hp1, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hGQ]
+    rw [show a • p1Q + b • p2Q = gQ *ᵥ p1Q from hp1.symm]
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hGQ]
   have hDual2 : gQᵀ *ᵥ (GQ *ᵥ (c • p1Q + d • p2Q)) = GQ *ᵥ p2Q := by
-    rw [← hp2, Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hGQ]
-  -- Solve for `w1 = gQᵀ *ᵥ (GQ *ᵥ p1Q)` and `w2 = gQᵀ *ᵥ (GQ *ᵥ p2Q)` using row orthonormality:
+    rw [show c • p1Q + d • p2Q = gQ *ᵥ p2Q from hp2.symm]
+    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hGQ]
   let u1 := GQ *ᵥ p1Q
   let u2 := GQ *ᵥ p2Q
   let w1 := gQᵀ *ᵥ u1
@@ -813,7 +822,6 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
     have h1' : a * w1 i + b * w2 i = u1 i := h1
     have h2' : c * w1 i + d * w2 i = u2 i := h2
     linear_combination b * h1' + d * h2' - w1 i * hOrthRows.2.2 - w2 i * hOrthRows.2.1
-  -- Therefore `gQᵀ (u1 u1ᵀ + u2 u2ᵀ) gQ = w1 w1ᵀ + w2 w2ᵀ = u1 u1ᵀ + u2 u2ᵀ`!
   have hRank2 :
       gQᵀ * (Matrix.vecMulVec u1 u1 + Matrix.vecMulVec u2 u2) * gQ =
         Matrix.vecMulVec u1 u1 + Matrix.vecMulVec u2 u2 := by
@@ -827,7 +835,7 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
         ∑ x : Fin 6, (∑ y : Fin 6, gQ y i * (u y * u x)) * gQ x j
             = ∑ x : Fin 6, (∑ y : Fin 6, gQ y i * u y) * (gQ x j * u x) := by
               refine Finset.sum_congr rfl fun x _ => ?_
-              rw [Finset.sum_mul]
+              rw [Finset.sum_mul, Finset.sum_mul]
               refine Finset.sum_congr rfl fun y _ => by ring
         _ = (∑ y : Fin 6, gQ y i * u y) * (∑ x : Fin 6, gQ x j * u x) := by
               rw [← Finset.mul_sum]
@@ -837,14 +845,16 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
     simp only [Pi.add_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination (u1 i * u1 j) * hab1 + (u2 i * u2 j) * hcd1 +
       (u1 i * u2 j + u2 i * u1 j) * habcd0
-  -- Cast back from ℚ to ℤ!
   have hFullQ : gQᵀ * (twoHStar42.map (Int.cast : ℤ → ℚ)) * gQ = twoHStar42.map (Int.cast : ℤ → ℚ) := by
     have hDecQ : twoHStar42.map (Int.cast : ℤ → ℚ) =
-        (2 : ℚ) • GQ + (Matrix.vecMulVec u1 u1 + Matrix.vecMulVec u2 u2) := by
+        (2 : ℚ) • GQ + (2 : ℚ) • (Matrix.vecMulVec u1 u1 + Matrix.vecMulVec u2 u2) := by
       rw [hDecomp]
       ext i j
-      simp [GQ, u1, u2, p1Q, p2Q, Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, add_assoc]
-    rw [hDecQ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul, hGQ, hRank2]
+      simp [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
+        Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, GQ, u1, u2, p1Q, p2Q]
+      ring
+    rw [hDecQ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
+      Matrix.mul_smul, Matrix.smul_mul, hGQ, hRank2]
   ext i j
   have hij := congrFun (congrFun hFullQ i) j
   have hLHS : ((gᵀ * twoHStar42 * g) i j : ℚ) = (gQᵀ * (twoHStar42.map (Int.cast : ℤ → ℚ)) * gQ) i j := by
@@ -854,9 +864,14 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
 
 private theorem twoHStar42_entry_bound (v : Fin 6 → ℤ) :
     ∑ i : Fin 6, (v i) ^ 2 ≤ 5 * (v ⬝ᵥ (twoHStar42 *ᵥ v)) := by
-  simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_six, twoHStar42,
-    Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-    Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+  have hEval :
+      v ⬝ᵥ (twoHStar42 *ᵥ v) =
+        v 0 * (6 * v 0 + -4 * v 4 + -4 * v 5) + v 1 * (2 * v 1) +
+        v 2 * (2 * v 2) + v 3 * (2 * v 3) +
+        v 4 * (-4 * v 0 + 4 * v 4 + 2 * v 5) + v 5 * (-4 * v 0 + 2 * v 4 + 4 * v 5) := by
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_six, twoHStar42]
+  rw [hEval]
+  simp only [Fin.sum_univ_six]
   have hSOS :
       116 * (5 * (v 0 * (6 * v 0 + -4 * v 4 + -4 * v 5) +
                   v 1 * (2 * v 1) + v 2 * (2 * v 2) + v 3 * (2 * v 3) +
@@ -875,8 +890,17 @@ private theorem stabPStar42_entry_abs_le_five (s : StabPStar42) (i j : Fin 6) :
   let col : Fin 6 → ℤ := fun k => s.1 k j
   have hColH : col ⬝ᵥ (twoHStar42 *ᵥ col) = twoHStar42 j j := by
     have hij := congrFun (congrFun hH j) j
-    simpa [col, dotProduct, Matrix.mulVec, Matrix.mul_apply, Matrix.transpose_apply,
-      Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_left_comm, mul_comm] using hij
+    rw [← hij]
+    simp only [col, dotProduct, Matrix.mulVec, Matrix.mul_apply, Matrix.transpose_apply]
+    calc
+      ∑ k : Fin 6, s.1 k j * ∑ l : Fin 6, twoHStar42 k l * s.1 l j
+          = ∑ k : Fin 6, ∑ l : Fin 6, s.1 k j * twoHStar42 k l * s.1 l j := by
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun l _ => by ring
+      _ = ∑ l : Fin 6, ∑ k : Fin 6, s.1 k j * twoHStar42 k l * s.1 l j := Finset.sum_comm
+      _ = ∑ l : Fin 6, (∑ k : Fin 6, s.1 k j * twoHStar42 k l) * s.1 l j := by
+            refine Finset.sum_congr rfl fun l _ => (Finset.sum_mul _ _ _).symm
   have hDiagLe : twoHStar42 j j ≤ 6 := by
     fin_cases j <;> decide
   have hSum := twoHStar42_entry_bound col
@@ -909,6 +933,26 @@ private theorem stabPStar42_finite : Finite StabPStar42 := by
   have h2a : -5 ≤ s₂.1 i j := neg_le_of_abs_le hb2
   omega
 
+private theorem fin2_eq_zero_or_one (y : Fin 2) : y = 0 ∨ y = 1 := by
+  fin_cases y <;> simp
+
+private theorem actWB2_eval_ground (sw b0 b1 : Bool) :
+    let h : SignedPerm 2 := (if sw then Equiv.swap 0 1 else 1, fun i => if i = 0 then b0 else b1)
+    (∀ i, actWB2OnQPlus h i + actWB2OnQMinus h i =
+        boolSign (h.2 0) * (if h.1 0 = 0 then pStar1 i else pStar2 i)) ∧
+    (∀ i, actWB2OnQPlus h i - actWB2OnQMinus h i =
+        boolSign (h.2 1) * (if h.1 0 = 0 then pStar2 i else pStar1 i)) ∧
+    (actWB2OnQPlus h ⬝ᵥ (gram42 *ᵥ actWB2OnQPlus h) = -1) ∧
+    (actWB2OnQMinus h ⬝ᵥ (gram42 *ᵥ actWB2OnQMinus h) = -1) ∧
+    (actWB2OnQPlus h ⬝ᵥ (gram42 *ᵥ actWB2OnQMinus h) = 0) ∧
+    (∀ k : Fin 4, actWB2OnQPlus h ⬝ᵥ (gram42 *ᵥ orthoUnit42 k) = 0) ∧
+    (∀ k : Fin 4, actWB2OnQMinus h ⬝ᵥ (gram42 *ᵥ orthoUnit42 k) = 0) ∧
+    (actWB2OnQPlus h 0 + actWB2OnQPlus h 1 + actWB2OnQPlus h 2 + actWB2OnQPlus h 3) % 2 = 1 ∧
+    (actWB2OnQMinus h 0 + actWB2OnQMinus h 1 + actWB2OnQMinus h 2 + actWB2OnQMinus h 3) % 2 = 1 := by
+  cases sw <;> cases b0 <;> cases b1 <;>
+    refine ⟨?_, ?_, by decide, by decide, by decide, ?_, ?_, by decide, by decide⟩ <;>
+    (intro x; fin_cases x <;> decide)
+
 private theorem actWB2_eval (h : SignedPerm 2) :
     (∀ i, actWB2OnQPlus h i + actWB2OnQMinus h i =
         boolSign (h.2 0) * (if h.1 0 = 0 then pStar1 i else pStar2 i)) ∧
@@ -925,41 +969,34 @@ private theorem actWB2_eval (h : SignedPerm 2) :
   have hσ : σ = 1 ∨ σ = Equiv.swap 0 1 := by
     by_cases h0 : σ 0 = 0
     · left
-      ext x
+      apply Equiv.ext
+      intro x
       fin_cases x
       · exact h0
-      · have h1 : σ 1 ≠ 0 := fun hx => by
-          have := σ.injective (hx.trans h0.symm)
-          exact absurd this (by decide)
-        have : σ 1 = 0 ∨ σ 1 = 1 := by fin_cases (σ 1) <;> simp
-        rcases this with h10 | h11
+      · have h1 : σ 1 ≠ 0 := fun hx => absurd (σ.injective (hx.trans h0.symm)) (by decide)
+        rcases fin2_eq_zero_or_one (σ 1) with h10 | h11
         · exact absurd h10 h1
         · exact h11
     · right
       have h01 : σ 0 = 1 := by
-        have : σ 0 = 0 ∨ σ 0 = 1 := by fin_cases (σ 0) <;> simp
-        rcases this with h00 | h01
+        rcases fin2_eq_zero_or_one (σ 0) with h00 | h01
         · exact absurd h00 h0
         · exact h01
-      ext x
+      apply Equiv.ext
+      intro x
       fin_cases x
       · simpa using h01
-      · have h1 : σ 1 ≠ 1 := fun hx => by
-          have := σ.injective (hx.trans h01.symm)
-          exact absurd this (by decide)
-        have : σ 1 = 0 ∨ σ 1 = 1 := by fin_cases (σ 1) <;> simp
-        rcases this with h10 | h11
+      · have h1 : σ 1 ≠ 1 := fun hx => absurd (σ.injective (hx.trans h01.symm)) (by decide)
+        rcases fin2_eq_zero_or_one (σ 1) with h10 | h11
         · simpa using h10
         · exact absurd h11 h1
-  have hs0 : s 0 = false ∨ s 0 = true := by cases s 0 <;> simp
-  have hs1 : s 1 = false ∨ s 1 = true := by cases s 1 <;> simp
   have hfun : s = fun i => if i = 0 then s 0 else s 1 := by
     ext i; fin_cases i <;> rfl
-  rw [hfun]
-  rcases hσ with rfl | rfl <;> rcases hs0 with h0 | h0 <;> rcases hs1 with h1 | h1 <;>
-    simp only [h0, h1] <;>
-    refine ⟨?_, ?_, by decide, by decide, by decide, ?_, ?_, by decide, by decide⟩ <;>
-    (intro x; fin_cases x <;> decide)
+  rcases hσ with rfl | rfl
+  · rw [hfun]
+    simpa using actWB2_eval_ground false (s 0) (s 1)
+  · rw [hfun]
+    simpa using actWB2_eval_ground true (s 0) (s 1)
 
 private theorem orthoUnit42_gram (a b : Fin 4) :
     orthoUnit42 a ⬝ᵥ (gram42 *ᵥ orthoUnit42 b) = if a = b then 1 else 0 := by
@@ -984,7 +1021,7 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
       have h1 : actWB4OnUnit g k ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g l) =
           boolSign (g.2 k) * boolSign (g.2 l) *
             (orthoUnit42 (g.1 k) ⬝ᵥ (gram42 *ᵥ orthoUnit42 (g.1 l))) := by
-        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum, Finset.sum_mul]
+        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ => ?_
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [h1, orthoUnit42_gram]
@@ -998,7 +1035,7 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
       intro k
       have h1 : actWB2OnQPlus h ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g k) =
           boolSign (g.2 k) * (actWB2OnQPlus h ⬝ᵥ (gram42 *ᵥ orthoUnit42 (g.1 k))) := by
-        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum, Finset.sum_mul]
+        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ => ?_
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [h1, hwb2.2.2.2.2.2.1 (g.1 k), mul_zero]
@@ -1006,15 +1043,13 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
       intro k
       have h1 : actWB2OnQMinus h ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g k) =
           boolSign (g.2 k) * (actWB2OnQMinus h ⬝ᵥ (gram42 *ᵥ orthoUnit42 (g.1 k))) := by
-        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum, Finset.sum_mul]
+        simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum]
         refine Finset.sum_congr rfl fun i _ => ?_
         refine Finset.sum_congr rfl fun j _ => by ring
       rw [h1, hwb2.2.2.2.2.2.2.1 (g.1 k), mul_zero]
     have hSymm : ∀ x y : Fin 6 → ℤ, x ⬝ᵥ (gram42 *ᵥ y) = y ⬝ᵥ (gram42 *ᵥ x) := by
       intro x y
-      simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_six, gram42,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+      simp [dotProduct, Matrix.mulVec, Fin.sum_univ_six, gram42]
       ring
     have hLin : ∀ (c1 c2 c3 : ℤ) (x1 x2 x3 y : Fin 6 → ℤ),
         (fun i => c1 * x1 i + c2 * x2 i + c3 * x3 i) ⬝ᵥ (gram42 *ᵥ y) =
@@ -1038,6 +1073,12 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
     have hcol0 : (fun i => stabMatrixOfWB2WB4 (h, g) i 0) =
         fun i => 1 * actWB2OnQPlus h i + 1 * actWB2OnQMinus h i + (-1) * actWB4OnUnit g 3 i := by
       ext i; simp [stabMatrixOfWB2WB4]; ring
+    have hcol1 : (fun i => stabMatrixOfWB2WB4 (h, g) i 1) = actWB4OnUnit g 0 := by
+      ext i; simp [stabMatrixOfWB2WB4]
+    have hcol2 : (fun i => stabMatrixOfWB2WB4 (h, g) i 2) = actWB4OnUnit g 1 := by
+      ext i; simp [stabMatrixOfWB2WB4]
+    have hcol3 : (fun i => stabMatrixOfWB2WB4 (h, g) i 3) = actWB4OnUnit g 2 := by
+      ext i; simp [stabMatrixOfWB2WB4]
     have hcol4 : (fun i => stabMatrixOfWB2WB4 (h, g) i 4) =
         fun i => 0 * actWB2OnQPlus h i + (-1) * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i := by
       ext i; simp [stabMatrixOfWB2WB4]
@@ -1045,15 +1086,28 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
         fun i => (-1) * actWB2OnQPlus h i + 0 * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i := by
       ext i; simp [stabMatrixOfWB2WB4]
     fin_cases a <;> fin_cases b <;>
-      simp only [Fin.zero_eta, Fin.mk_one, Fin.reduceFinMk,
-        hcol0, hcol4, hcol5, stabMatrixOfWB2WB4, Matrix.of_apply,
-        hLin, hLinR, hpp, hmm, hpm, hmp, hqp_u, hqm_u, hu_qp, hu_qm, hu] <;>
-      decide
+      (simp only [hcol0, hcol1, hcol2, hcol3, hcol4, hcol5,
+        hLin, hLinR, hpp, hmm, hpm, hmp, hqp_u, hqm_u, hu_qp, hu_qm, hu]
+       decide)
   refine ⟨?_, ?_, ?_⟩
   · ext a b
-    have := hGramCol a b
-    simpa [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec,
-      Finset.mul_sum, Finset.sum_mul, mul_assoc, mul_left_comm, mul_comm] using this
+    have hcol := hGramCol a b
+    rw [← hcol]
+    simp only [Matrix.mul_apply, Matrix.transpose_apply, dotProduct, Matrix.mulVec]
+    calc
+      ∑ k : Fin 6, (∑ l : Fin 6, stabMatrixOfWB2WB4 (h, g) l a * gram42 l k) *
+          stabMatrixOfWB2WB4 (h, g) k b
+          = ∑ k : Fin 6, ∑ l : Fin 6,
+              stabMatrixOfWB2WB4 (h, g) l a * gram42 l k * stabMatrixOfWB2WB4 (h, g) k b := by
+            refine Finset.sum_congr rfl fun k _ => Finset.sum_mul _ _ _
+      _ = ∑ l : Fin 6, ∑ k : Fin 6,
+              stabMatrixOfWB2WB4 (h, g) l a * gram42 l k * stabMatrixOfWB2WB4 (h, g) k b :=
+            Finset.sum_comm
+      _ = ∑ l : Fin 6, stabMatrixOfWB2WB4 (h, g) l a *
+            ∑ k : Fin 6, gram42 l k * stabMatrixOfWB2WB4 (h, g) k b := by
+            refine Finset.sum_congr rfl fun l _ => ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun k _ => by ring
   · intro v hv
     rcases hv with ⟨m, hm⟩
     have huPar : ∀ k : Fin 4,
@@ -1085,10 +1139,22 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
     have hu1P := huPar 1
     have hu2P := huPar 2
     have hu3P := huPar 3
-    -- Reduce mod 2: each factor has residue 1 mod 2, so the sum mod 2 equals (v 0 - v 5) + (v 0 - v 4) + v 1 + v 2 + v 3 + (-v 0 + v 4 + v 5) = v 0 + v 1 + v 2 + v 3.
+    -- Reduce mod 2: each factor has residue 1 mod 2, so the sum mod 2 equals v 0 + v 1 + v 2 + v 3.
     have hMod : ∀ a b : ℤ, b % 2 = 1 → (a * b) % 2 = a % 2 := by
       intro a b hb
       rw [Int.mul_emod, hb, mul_one, Int.emod_emod]
+    set t0 := (v 0 - v 5) * (actWB2OnQPlus h 0 + actWB2OnQPlus h 1 + actWB2OnQPlus h 2 + actWB2OnQPlus h 3)
+    set t1 := (v 0 - v 4) * (actWB2OnQMinus h 0 + actWB2OnQMinus h 1 + actWB2OnQMinus h 2 + actWB2OnQMinus h 3)
+    set t2 := v 1 * (actWB4OnUnit g 0 0 + actWB4OnUnit g 0 1 + actWB4OnUnit g 0 2 + actWB4OnUnit g 0 3)
+    set t3 := v 2 * (actWB4OnUnit g 1 0 + actWB4OnUnit g 1 1 + actWB4OnUnit g 1 2 + actWB4OnUnit g 1 3)
+    set t4 := v 3 * (actWB4OnUnit g 2 0 + actWB4OnUnit g 2 1 + actWB4OnUnit g 2 2 + actWB4OnUnit g 2 3)
+    set t5 := (-v 0 + v 4 + v 5) * (actWB4OnUnit g 3 0 + actWB4OnUnit g 3 1 + actWB4OnUnit g 3 2 + actWB4OnUnit g 3 3)
+    have h0 : t0 % 2 = (v 0 - v 5) % 2 := hMod _ _ hqpP
+    have h1 : t1 % 2 = (v 0 - v 4) % 2 := hMod _ _ hqmP
+    have h2 : t2 % 2 = (v 1) % 2 := hMod _ _ hu0P
+    have h3 : t3 % 2 = (v 2) % 2 := hMod _ _ hu1P
+    have h4 : t4 % 2 = (v 3) % 2 := hMod _ _ hu2P
+    have h5 : t5 % 2 = (-v 0 + v 4 + v 5) % 2 := hMod _ _ hu3P
     omega
   · -- Show `stabMatrixOfWB2WB4 (h, g)` maps `pStar1` and `pStar2` into `span(pStar1, pStar2)`.
     have hP1Int : stabMatrixOfWB2WB4 (h, g) *ᵥ pStar1 =
@@ -1096,9 +1162,7 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
       ext i
       have hsum : (stabMatrixOfWB2WB4 (h, g) *ᵥ pStar1) i =
           actWB2OnQPlus h i + actWB2OnQMinus h i := by
-        simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar1,
-          Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar1]
         ring
       rw [hsum, hwb2.1 i]
     have hP2Int : stabMatrixOfWB2WB4 (h, g) *ᵥ pStar2 =
@@ -1106,9 +1170,7 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
       ext i
       have hdiff : (stabMatrixOfWB2WB4 (h, g) *ᵥ pStar2) i =
           actWB2OnQPlus h i - actWB2OnQMinus h i := by
-        simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar2,
-          Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar2]
         ring
       rw [hdiff, hwb2.2.1 i]
     by_cases h0 : h.1 0 = 0
@@ -1147,10 +1209,7 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
       have heval : ∀ (h : SignedPerm 2) (g : SignedPerm 4),
           (stabMatrixOfWB2WB4 (h, g) *ᵥ orthoUnit42 3) i = actWB4OnUnit g 3 i := by
         intro h g
-        simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, orthoUnit42,
-          Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
-        ring
+        simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, orthoUnit42]
       rw [heval, heval] at hvec
       exact hvec
   have hgEq : g₁ = g₂ := by
@@ -1162,30 +1221,29 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
       have hL : orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g₁ k) = boolSign (g₁.2 k) := by
         have : orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g₁ k) =
             boolSign (g₁.2 k) * (orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ orthoUnit42 (g₁.1 k))) := by
-          simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum, Finset.sum_mul]
+          simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ => ?_
           refine Finset.sum_congr rfl fun j _ => by ring
-        rw [this, orthoUnit42_gram, if_pos rfl, mul_one]
+        rw [this, orthoUnit42_gram]
+        simp
       have hR : orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g₂ k) =
           boolSign (g₂.2 k) * (if g₁.1 k = g₂.1 k then 1 else 0) := by
         have : orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ actWB4OnUnit g₂ k) =
             boolSign (g₂.2 k) * (orthoUnit42 (g₁.1 k) ⬝ᵥ (gram42 *ᵥ orthoUnit42 (g₂.1 k))) := by
-          simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum, Finset.sum_mul]
+          simp [actWB4OnUnit, dotProduct, Matrix.mulVec, Finset.mul_sum]
           refine Finset.sum_congr rfl fun i _ => ?_
           refine Finset.sum_congr rfl fun j _ => by ring
         rw [this, orthoUnit42_gram]
       rw [hL, hR] at hdot
       have hPerm : g₁.1 k = g₂.1 k := by
         by_contra hne
-        rw [if_neg hne, mul_zero] at hdot
-        cases g₁.2 k <;> simp [boolSign] at hdot
-      rw [if_pos hPerm, mul_one] at hdot
+        simp [hne] at hdot
+        cases hb : g₁.2 k <;> simp [hb, boolSign] at hdot
+      simp [hPerm] at hdot
       have hSign : g₁.2 k = g₂.2 k := by
         cases h1s : g₁.2 k <;> cases h2s : g₂.2 k <;> simp [h1s, h2s, boolSign] at hdot ⊢
       exact ⟨hPerm, hSign⟩
-    ext k
-    · exact (hPairEq k).1
-    · exact (hPairEq k).2
+    exact Prod.ext (Equiv.ext fun k => (hPairEq k).1) (funext fun k => (hPairEq k).2)
   -- Read off `h₁ = h₂` from action on `pStar1` and `pStar2`.
   have hP1Eq : stabMatrixOfWB2WB4 (h₁, g₁) *ᵥ pStar1 = stabMatrixOfWB2WB4 (h₂, g₂) *ᵥ pStar1 := by
     rw [hEq]
@@ -1196,9 +1254,7 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
         boolSign (h.2 0) * (if h.1 0 = 0 then pStar1 i else pStar2 i) := by
     intro h g i
     have hsum : (stabMatrixOfWB2WB4 (h, g) *ᵥ pStar1) i = actWB2OnQPlus h i + actWB2OnQMinus h i := by
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar1,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar1]
       ring
     rw [hsum, (actWB2_eval h).1 i]
   have hEvalP2 : ∀ (h : SignedPerm 2) (g : SignedPerm 4) (i : Fin 6),
@@ -1206,9 +1262,7 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
         boolSign (h.2 1) * (if h.1 0 = 0 then pStar2 i else pStar1 i) := by
     intro h g i
     have hdiff : (stabMatrixOfWB2WB4 (h, g) *ᵥ pStar2) i = actWB2OnQPlus h i - actWB2OnQMinus h i := by
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar2,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, stabMatrixOfWB2WB4, pStar2]
       ring
     rw [hdiff, (actWB2_eval h).2.1 i]
   have h1_0 := congrFun hP1Eq 0
@@ -1225,14 +1279,12 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
   rw [hp14, hp24] at h1_4 h2_4
   have hPerm0 : h₁.1 0 = 0 ↔ h₂.1 0 = 0 := by
     constructor <;> intro hz
-    · rw [if_pos hz] at h1_0
-      by_contra hne
-      rw [if_neg hne, mul_zero] at h1_0
-      cases h₁.2 0 <;> simp [boolSign] at h1_0
-    · rw [if_pos hz] at h1_0
-      by_contra hne
-      rw [if_neg hne, mul_zero] at h1_0
-      cases h₂.2 0 <;> simp [boolSign] at h1_0
+    · by_contra hne
+      simp [hz, hne] at h1_0
+      cases hb : h₁.2 0 <;> simp [hb, boolSign] at h1_0
+    · by_contra hne
+      simp [hz, hne] at h1_0
+      cases hb : h₂.2 0 <;> simp [hb, boolSign] at h1_0
   have hSign0 : h₁.2 0 = h₂.2 0 := by
     simp only [ite_self, mul_one] at h1_4
     cases a : h₁.2 0 <;> cases b : h₂.2 0 <;> simp [a, b, boolSign] at h1_4 ⊢
@@ -1241,40 +1293,38 @@ private theorem stabMatrixOfWB2WB4_injective : Function.Injective stabMatrixOfWB
     cases a : h₁.2 1 <;> cases b : h₂.2 1 <;> simp [a, b, boolSign] at h2_4 ⊢
   have hPermEq : h₁.1 = h₂.1 := by
     have h0eq : h₁.1 0 = h₂.1 0 := by
-      have c1 : h₁.1 0 = 0 ∨ h₁.1 0 = 1 := by fin_cases (h₁.1 0) <;> simp
-      have c2 : h₂.1 0 = 0 ∨ h₂.1 0 = 1 := by fin_cases (h₂.1 0) <;> simp
-      rcases c1 with a | a <;> rcases c2 with b | b
+      rcases fin2_eq_zero_or_one (h₁.1 0) with a | a <;>
+        rcases fin2_eq_zero_or_one (h₂.1 0) with b | b
       · rw [a, b]
       · have := hPerm0.mp a; rw [b] at this; exact absurd this (by decide)
       · have := hPerm0.mpr b; rw [a] at this; exact absurd this (by decide)
       · rw [a, b]
-    ext x
+    apply Equiv.ext
+    intro x
     fin_cases x
     · exact h0eq
-    · have c1 : h₁.1 1 = 0 ∨ h₁.1 1 = 1 := by fin_cases (h₁.1 1) <;> simp
-      have c2 : h₂.1 1 = 0 ∨ h₂.1 1 = 1 := by fin_cases (h₂.1 1) <;> simp
+    · change h₁.1 1 = h₂.1 1
       have hne1 : h₁.1 1 ≠ h₁.1 0 := fun hx => absurd (h₁.1.injective hx) (by decide)
       have hne2 : h₂.1 1 ≠ h₂.1 0 := fun hx => absurd (h₂.1.injective hx) (by decide)
       rw [h0eq] at hne1
-      rcases c1 with a | a <;> rcases c2 with b | b
+      rcases fin2_eq_zero_or_one (h₁.1 1) with a | a <;>
+        rcases fin2_eq_zero_or_one (h₂.1 1) with b | b
       · rw [a, b]
       · exfalso
-        have h00 : h₂.1 0 = 0 ∨ h₂.1 0 = 1 := by fin_cases (h₂.1 0) <;> simp
-        rcases h00 with h00 | h00
+        rcases fin2_eq_zero_or_one (h₂.1 0) with h00 | h00
         · exact hne1 (a.trans h00.symm)
         · exact hne2 (b.trans h00.symm)
       · exfalso
-        have h00 : h₂.1 0 = 0 ∨ h₂.1 0 = 1 := by fin_cases (h₂.1 0) <;> simp
-        rcases h00 with h00 | h00
+        rcases fin2_eq_zero_or_one (h₂.1 0) with h00 | h00
         · exact hne2 (b.trans h00.symm)
         · exact hne1 (a.trans h00.symm)
       · rw [a, b]
   have hhEq : h₁ = h₂ := by
+    refine Prod.ext hPermEq ?_
     ext x
-    · exact congrFun (congrArg DFunLike.coe hPermEq) x
-    · fin_cases x
-      · exact hSign0
-      · exact hSign1
+    fin_cases x
+    · exact hSign0
+    · exact hSign1
   exact Prod.ext hhEq hgEq
 
 private theorem card_signedPerm (n : ℕ) :
@@ -1283,7 +1333,6 @@ private theorem card_signedPerm (n : ℕ) :
 
 private theorem card_properSignedPerm_mul_two (n : ℕ) (hn : 0 < n) :
     2 * Fintype.card (ProperSignedPerm n) = Fintype.card (SignedPerm n) := by
-  -- Flip the sign of index `0` to give a fixed-point-free involution swapping `det = +1` and `det = -1`.
   let i0 : Fin n := ⟨0, hn⟩
   let flip0 : SignedPerm n → SignedPerm n := fun ⟨σ, s⟩ =>
     ⟨σ, fun i => if i = i0 then !(s i) else s i⟩
@@ -1299,8 +1348,8 @@ private theorem card_properSignedPerm_mul_two (n : ℕ) (hn : 0 < n) :
           ∏ i ∈ Finset.univ.erase i0, boolSign (if i = i0 then !s i else s i) =
             ∏ i ∈ Finset.univ.erase i0, boolSign (s i) := by
         refine Finset.prod_congr rfl fun i hi => ?_
-        rw [if_neg (Finset.ne_of_mem_erase hi)]
-      rw [if_pos rfl, hRest]
+        rw [ite_eq_right (Finset.ne_of_mem_erase hi)]
+      rw [ite_eq_left rfl, hRest]
       have hBS : boolSign (!s i0) = -boolSign (s i0) := by cases s i0 <;> decide
       rw [hBS, neg_mul]
     rw [hProd, mul_neg]
@@ -1312,8 +1361,10 @@ private theorem card_properSignedPerm_mul_two (n : ℕ) (hn : 0 < n) :
         refine Finset.prod_eq_one fun i _ => ?_
         cases s i <;> decide
       exact sq_eq_one_iff.mp hsq
-    have hSigPM : (Equiv.Perm.sign σ : ℤ) = 1 ∨ (Equiv.Perm.sign σ : ℤ) = -1 :=
-      Int.units_eq_one_or (Equiv.Perm.sign σ)
+    have hSigPM : (Equiv.Perm.sign σ : ℤ) = 1 ∨ (Equiv.Perm.sign σ : ℤ) = -1 := by
+      rcases Int.units_eq_one_or (Equiv.Perm.sign σ) with h1 | hm1
+      · left; simp [h1]
+      · right; simp [hm1]
     rcases hSigPM with ha | ha <;> rcases hProdPM with hb | hb <;>
       simp [signedPermDet, ha, hb]
   have hFlipInvol : ∀ h : SignedPerm n, flip0 (flip0 h) = h := by
@@ -1333,14 +1384,14 @@ private theorem card_properSignedPerm_mul_two (n : ℕ) (hn : 0 < n) :
       left_inv := by
         intro x
         rcases x with ⟨h, hd⟩ | ⟨h, hd⟩
-        · simp [hd]
+        · simp [Sum.elim_inl, hd]
         · have hne : signedPermDet (flip0 h) ≠ 1 := by rw [hDetFlip, hd]; decide
-          simp [hne, hFlipInvol]
+          simp [Sum.elim_inr, hne, hFlipInvol]
       right_inv := by
         intro h
         by_cases hd : signedPermDet h = 1
-        · simp [hd]
-        · simp [hd, hFlipInvol] }
+        · simp [hd, Sum.elim_inl]
+        · simp [hd, Sum.elim_inr, hFlipInvol] }
   have hcard := Fintype.card_congr equiv
   rw [Fintype.card_sum] at hcard
   omega
@@ -1365,45 +1416,25 @@ private theorem borel_tube_identities :
         (-(1 / 2 : ℂ) * eta4C z z) • borelZ (jPlusTubeAction z)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro z
-    simp only [gram42C, borelZ, eta4C, Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, Matrix.cons_val']
+    simp [gram42C, borelZ, eta4C]
     ring
   · intro z
     apply Complex.ext
-    · simp only [gram42C, borelZ, eta4C, eta4R, Pi.star_apply, Complex.star_def,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-        Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.neg_re, Complex.conj_re,
-        Complex.conj_im, Complex.ofReal_re, Complex.one_re, Complex.one_im, Complex.div_ofNat_re,
-        Complex.div_ofNat_im, Complex.ofReal_ofNat]
+    · simp [gram42C, borelZ, eta4C, eta4R]
       ring
-    · simp only [gram42C, borelZ, eta4C, eta4R, Pi.star_apply, Complex.star_def,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-        Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.neg_im, Complex.conj_re,
-        Complex.conj_im, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.div_ofNat_re,
-        Complex.div_ofNat_im, Complex.ofReal_ofNat]
+    · simp [gram42C, borelZ, eta4C, eta4R]
       ring
   · simp [inForwardTube, zStarPoint, eta4R]
   · ext i
     fin_cases i <;>
-      (simp only [Pi.smul_apply, smul_eq_mul, borelZ, zStarPoint, eta4C, pStar1, pStar2,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-        Int.cast_ofNat, Int.cast_zero, Int.cast_one, Int.cast_neg, Complex.ofReal_zero,
-        Complex.ofReal_one, Complex.ofReal_neg, Complex.ofReal_ofNat]
-       apply Complex.ext <;> simp <;> ring)
+      (simp [borelZ, zStarPoint, eta4C, pStar1, pStar2]
+       try (apply Complex.ext <;> simp <;> ring))
   · intro c z
     ext i
-    fin_cases i
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient, borelZ]
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient, borelZ]
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient, borelZ]
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient, borelZ]
-    · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient,
-        d31VecOfCoords, d31HalfNorm, borelZ, eta4C, Matrix.map_apply, Matrix.of_apply,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-        Matrix.head_cons, Matrix.head_fin_const, Int.cast_add, Int.cast_sub, Int.cast_mul,
-        Int.cast_neg, Int.cast_pow, Int.cast_zero, Int.cast_one]
+    fin_cases i <;>
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient,
+        d31VecOfCoords, d31HalfNorm, borelZ, eta4C] <;>
       ring
-    · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient, borelZ]
   · intro c z hz
     simpa [inForwardTube, eta4R] using hz
   · intro z ⟨hy0, hyEta⟩
@@ -1414,10 +1445,10 @@ private theorem borel_tube_identities :
       linarith
     have hEtaRe : (eta4C z z).re = (-x0 ^ 2 + x1 ^ 2 + x2 ^ 2 + x3 ^ 2) -
         (-y0 ^ 2 + y1 ^ 2 + y2 ^ 2 + y3 ^ 2) := by
-      simp only [eta4C, Complex.add_re, Complex.neg_re, Complex.mul_re, x0, x1, x2, x3, y0, y1, y2, y3]
+      simp [eta4C, x0, x1, x2, x3, y0, y1, y2, y3]
       ring
     have hEtaIm : (eta4C z z).im = 2 * (-x0 * y0 + x1 * y1 + x2 * y2 + x3 * y3) := by
-      simp only [eta4C, Complex.add_im, Complex.neg_im, Complex.mul_im, x0, x1, x2, x3, y0, y1, y2, y3]
+      simp [eta4C, x0, x1, x2, x3, y0, y1, y2, y3]
       ring
     have hEtaNe : eta4C z z ≠ 0 := by
       intro h0
@@ -1445,56 +1476,19 @@ private theorem borel_tube_identities :
       have hNeg : y0 ^ 2 * (-x0 ^ 2 + x1 ^ 2 + x2 ^ 2 + x3 ^ 2) < 0 :=
         mul_neg_of_pos_of_neg (sq_pos_of_pos hy0) hEtaXNeg
       linarith
-    -- Projective equivariance `J_+ *ᵥ borelZ z = q • borelZ (jPlusTubeAction z)`.
     have hProj :
         (properInversionJPlus42.map (Int.cast : ℤ → ℂ)) *ᵥ borelZ z =
           (-(1 / 2 : ℂ) * eta4C z z) • borelZ (jPlusTubeAction z) := by
       ext i
-      fin_cases i
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        field_simp [hEtaNe]
-        ring
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        field_simp [hEtaNe]
-        ring
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        field_simp [hEtaNe]
-        ring
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        field_simp [hEtaNe]
-        ring
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, eta4C, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        field_simp [hEtaNe]
-        ring
-      · simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, Pi.smul_apply, smul_eq_mul, Matrix.map_apply, Matrix.of_apply,
-          Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-          Matrix.head_cons, Matrix.head_fin_const, Int.cast_neg, Int.cast_one, Int.cast_zero]
-        ring
-    -- Show `jPlusTubeAction z ∈ T_+`:
-    -- (1) `y'_0 > 0` via exact sum-of-squares identity for `y0 * Im(z_0 * conj(eta(z, z)))`.
+      fin_cases i <;>
+        (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
+          jPlusTubeAction, eta4C]
+         try (field_simp [hEtaNe]; ring))
     have hy0Prime : 0 < (jPlusTubeAction z 0).im := by
       have hNormPos : 0 < Complex.normSq (eta4C z z) := Complex.normSq_pos.mpr hEtaNe
       have hImEq : (jPlusTubeAction z 0).im =
           2 * (y0 * (eta4C z z).re - x0 * (eta4C z z).im) / Complex.normSq (eta4C z z) := by
-        simp only [jPlusTubeAction, Matrix.cons_val_zero, Complex.mul_im, Complex.div_im,
-          Complex.div_re, Complex.ofReal_ofNat, Complex.re_ofNat, Complex.im_ofNat,
-          x0, y0]
+        simp [jPlusTubeAction, Complex.div_im, Complex.div_re, x0, y0]
         field_simp [hNormPos.ne']
         ring
       rw [hImEq]
@@ -1513,38 +1507,30 @@ private theorem borel_tube_identities :
         positivity
       have hProdPos : 0 < y0 * (y0 * (eta4C z z).re - x0 * (eta4C z z).im) := by
         rw [hNumSOS]
-        nlinarith [sq_nonneg (y0 * x0 - (x1 * y1 + x2 * y2 + x3 * y3)),
-          sq_nonneg (x1 * y2 - x2 * y1), sq_nonneg (x1 * y3 - x3 * y1),
-          sq_nonneg (x2 * y3 - x3 * y2)]
-      nlinarith
-    -- (2) `eta4R y' y' < 0` because `J_+` preserves `gram42C`!
+        have hsq1 := sq_nonneg (y0 * x0 - (x1 * y1 + x2 * y2 + x3 * y3))
+        have hsq2 := sq_nonneg (x1 * y2 - x2 * y1)
+        have hsq3 := sq_nonneg (x1 * y3 - x3 * y1)
+        have hsq4 := sq_nonneg (x2 * y3 - x3 * y2)
+        linarith
+      have hFacPos : 0 < y0 * (eta4C z z).re - x0 * (eta4C z z).im :=
+        pos_of_mul_pos_right hProdPos hy0.le
+      linarith
     have hyEtaPrime : eta4R (fun μ => (jPlusTubeAction z μ).im)
         (fun μ => (jPlusTubeAction z μ).im) < 0 := by
       have hJPres : ∀ a b : Fin 6 → ℂ,
           gram42C ((properInversionJPlus42.map (Int.cast : ℤ → ℂ)) *ᵥ a)
                   ((properInversionJPlus42.map (Int.cast : ℤ → ℂ)) *ᵥ b) = gram42C a b := by
         intro a b
-        simp only [gram42C, Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42,
-          Matrix.map_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, Matrix.cons_val', Matrix.head_cons, Matrix.head_fin_const,
-          Int.cast_neg, Int.cast_one, Int.cast_zero]
+        simp [gram42C, Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42]
         ring
       have hHerm : ∀ w : Fin 4 → ℂ,
           gram42C (star (borelZ w)) (borelZ w) =
             ((2 * eta4R (fun μ => (w μ).im) (fun μ => (w μ).im) : ℝ) : ℂ) := by
         intro w
         apply Complex.ext
-        · simp only [gram42C, borelZ, eta4C, eta4R, Pi.star_apply, Complex.star_def,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-            Complex.add_re, Complex.sub_re, Complex.mul_re, Complex.neg_re, Complex.conj_re,
-            Complex.conj_im, Complex.ofReal_re, Complex.one_re, Complex.one_im, Complex.div_ofNat_re,
-            Complex.div_ofNat_im, Complex.ofReal_ofNat]
+        · simp [gram42C, borelZ, eta4C, eta4R]
           ring
-        · simp only [gram42C, borelZ, eta4C, eta4R, Pi.star_apply, Complex.star_def,
-            Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.cons_val',
-            Complex.add_im, Complex.sub_im, Complex.mul_im, Complex.neg_im, Complex.conj_re,
-            Complex.conj_im, Complex.ofReal_im, Complex.one_re, Complex.one_im, Complex.div_ofNat_re,
-            Complex.div_ofNat_im, Complex.ofReal_ofNat]
+        · simp [gram42C, borelZ, eta4C, eta4R]
           ring
       set q : ℂ := -(1 / 2 : ℂ) * eta4C z z
       have hqNe : q ≠ 0 := mul_ne_zero (by norm_num) hEtaNe
@@ -1581,15 +1567,21 @@ private theorem borel_tube_identities :
                   (fun μ => (jPlusTubeAction z μ).im) : ℝ) : ℂ) := by
                 rw [hHerm]
       have hqNorm : star q * q = ((Complex.normSq q : ℝ) : ℂ) := by
-        rw [Complex.star_def, Complex.conj_mul']
+        apply Complex.ext <;> simp [Complex.normSq_apply] <;> ring
       rw [hqNorm] at hEqC
       have hReEq := congrArg Complex.re hEqC
       simp only [Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im, zero_mul, sub_zero] at hReEq
       have hqPos : 0 < Complex.normSq q := Complex.normSq_pos.mpr hqNe
-      nlinarith
+      by_contra hNotNeg
+      push Not at hNotNeg
+      have hRHSNonneg : 0 ≤ Complex.normSq q * (2 * eta4R (fun μ => (jPlusTubeAction z μ).im)
+          (fun μ => (jPlusTubeAction z μ).im)) := mul_nonneg hqPos.le (by linarith)
+      linarith
     exact ⟨hEtaNe, ⟨hy0Prime, hyEtaPrime⟩, hProj⟩
 
 private theorem gramL52_det_even_sig :
+    latticeBasis52ᵀ * gram52Ambient * latticeBasis52 = gramL52 ∧
+    latticeBasis42ᵀ * gram42 * latticeBasis42 = gramL42 ∧
     gramL52.det = 8 ∧
     (∀ i : Fin 7, Even (gramL52 i i)) ∧
     gramL42.det = 4 ∧
@@ -1597,88 +1589,14 @@ private theorem gramL52_det_even_sig :
     gramD3PlusU.det = -4 ∧
     gramWickPlane.det = -8 := by
   have hDet52 : gramL52.det = 8 := by
-    let L : Matrix (Fin 7) (Fin 7) ℚ :=
-      !![    1,     0,    0, 0, 0, 0, 0;
-         -1/2,     1,    0, 0, 0, 0, 0;
-            0, -2/3,    1, 0, 0, 0, 0;
-            0, -2/3, -1/2, 1, 0, 0, 0;
-            0,     0,    0, 0, 1, 0, 0;
-            0,     0,    0, 0, 1, 1, 0;
-            0,     0,    0, 0, 0, 0, 1]
-    -- Wait: block U = [[0, 1], [1, 0]] has zero diagonal, so factor via `Pᵀ G P = D`!
-    -- Even simpler: direct congruence `Pᵀ G_{L52} P = diag(2, 3/2, 4/3, 1, 2, -2, -2)` with det P = 2!
-    let P : Matrix (Fin 7) (Fin 7) ℚ :=
-      !![1, 1/2, 1/3, 1/2, 0,  0, 0;
-         0,   1, 2/3,   1, 0,  0, 0;
-         0,   0,   1, 1/2, 0,  0, 0;
-         0,   0,   0,   1, 0,  0, 0;
-         0,   0,   0,   0, 1,  1, 0;
-         0,   0,   0,   0, 1, -1, 0;
-         0,   0,   0,   0, 0,  0, 1]
-    let d : Fin 7 → ℚ := ![2, 3/2, 4/3, 1, 2, -2, -2]
-    have hCong : Pᵀ * gramL52.map (Int.cast : ℤ → ℚ) * P = Matrix.diagonal d := by
-      ext i j; fin_cases i <;> fin_cases j <;>
-        simp [P, d, gramL52, latticeBasis52, gram52Ambient, Matrix.mul_apply] <;> norm_num
-    -- Compute `P.det = -2` by `P = U_tri * B_U`:
-    let P₁ : Matrix (Fin 7) (Fin 7) ℚ :=
-      !![1, 1/2, 1/3, 1/2, 0, 0, 0;
-         0,   1, 2/3,   1, 0, 0, 0;
-         0,   0,   1, 1/2, 0, 0, 0;
-         0,   0,   0,   1, 0, 0, 0;
-         0,   0,   0,   0, 1, 0, 0;
-         0,   0,   0,   0, 0, 1, 0;
-         0,   0,   0,   0, 0, 0, 1]
-    let P₂ : Matrix (Fin 7) (Fin 7) ℚ :=
-      !![1, 0, 0, 0, 0,  0, 0;
-         0, 1, 0, 0, 0,  0, 0;
-         0, 0, 1, 0, 0,  0, 0;
-         0, 0, 0, 1, 0,  0, 0;
-         0, 0, 0, 0, 1,  1, 0;
-         0, 0, 0, 0, 1, -1, 0;
-         0, 0, 0, 0, 0,  0, 1]
-    have hPmul : P = P₁ * P₂ := by
-      ext i j; fin_cases i <;> fin_cases j <;> simp [P, P₁, P₂, Matrix.mul_apply] <;> norm_num
-    have hDetP1 : P₁.det = 1 := by
-      rw [Matrix.det_of_upperTriangular]
-      · simp [P₁, Fin.prod_univ_succ]
-      · intro i j hij
-        fin_cases i <;> fin_cases j <;> simp [P₁] at hij ⊢
-    have hDetP2 : P₂.det = -2 := by
-      -- P₂ = (I_4 ⊕ [[1,1],[1,-1]] ⊕ I_1); use L U factorization [[1,0],[1,-2]] * [[1,1],[0,1]]
-      let L2 : Matrix (Fin 7) (Fin 7) ℚ :=
-        !![1, 0, 0, 0, 0,  0, 0;
-           0, 1, 0, 0, 0,  0, 0;
-           0, 0, 1, 0, 0,  0, 0;
-           0, 0, 0, 1, 0,  0, 0;
-           0, 0, 0, 0, 1,  0, 0;
-           0, 0, 0, 0, 1, -2, 0;
-           0, 0, 0, 0, 0,  0, 1]
-      let U2 : Matrix (Fin 7) (Fin 7) ℚ :=
-        !![1, 0, 0, 0, 0, 0, 0;
-           0, 1, 0, 0, 0, 0, 0;
-           0, 0, 1, 0, 0, 0, 0;
-           0, 0, 0, 1, 0, 0, 0;
-           0, 0, 0, 0, 1, 1, 0;
-           0, 0, 0, 0, 0, 1, 0;
-           0, 0, 0, 0, 0, 0, 1]
-      have hLU : P₂ = L2 * U2 := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [P₂, L2, U2, Matrix.mul_apply] <;> norm_num
-      have hDetL2 : L2.det = -2 := by
-        rw [Matrix.det_of_lowerTriangular]
-        · simp [L2, Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [L2] at hij ⊢
-      have hDetU2 : U2.det = 1 := by
-        rw [Matrix.det_of_upperTriangular]
-        · simp [U2, Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [U2] at hij ⊢
-      rw [hLU, Matrix.det_mul, hDetL2, hDetU2, mul_one]
-    have hDetP : P.det = -2 := by rw [hPmul, Matrix.det_mul, hDetP1, hDetP2, one_mul]
-    have hDetEq := congrArg Matrix.det hCong
-    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetP, Matrix.det_diagonal] at hDetEq
-    have hProd : (∏ i : Fin 7, d i) = 32 := by simp [d, Fin.prod_univ_succ]; norm_num
-    rw [hProd] at hDetEq
-    refine det_eq_of_int_rat_cast gramL52 8 ?_
-    linarith
+    let Uminus2 : Matrix (Fin 3) (Fin 3) ℤ := !![0, 1, 0; 1, 0, 0; 0, 0, -2]
+    let e : Fin 4 ⊕ Fin 3 ≃ Fin 7 := finSumFinEquiv
+    have hReindex : Matrix.reindex e e (Matrix.fromBlocks gramD4 0 0 Uminus2) = gramL52 := by
+      ext i j; fin_cases i <;> fin_cases j <;> decide
+    have hDetD4 : gramD4.det = 4 := by decide
+    have hDetU : Uminus2.det = 2 := by decide
+    rw [← hReindex, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, hDetD4, hDetU]
+    norm_num
   have hEven52 : ∀ i : Fin 7, Even (gramL52 i i) := by
     intro i
     fin_cases i
@@ -1690,114 +1608,49 @@ private theorem gramL52_det_even_sig :
     · exact ⟨0, by decide⟩
     · exact ⟨-1, by decide⟩
   have hDet42 : gramL42.det = 4 := by
-    have hB : latticeBasis42.det = 2 := by
-      -- Lower triangular up to last 2x2 block: directly verify via det_of_lowerTriangular after column op or L*U
-      let U : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![ 1,  0,  0, 0, 0, 0;
-           -1,  1,  0, 0, 0, 0;
-            0, -1,  1, 0, 0, 0;
-            0,  0, -1, 2, 0, 0;
-            0,  0,  0, 0, 1, 0;
-            0,  0,  0, 0, 0, 1]
-      let V : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![1, 0, 0, 0, 0, 0;
-           0, 1, 0, 0, 0, 0;
-           0, 0, 1, 1, 0, 0;
-           0, 0, 0, 1, 0, 0;
-           0, 0, 0, 0, 1, 0;
-           0, 0, 0, 0, 0, 1]
-      have hUV : latticeBasis42.map (Int.cast : ℤ → ℚ) = U * V := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [latticeBasis42, U, V, Matrix.mul_apply] <;> norm_num
-      have hDetU : U.det = 2 := by
-        rw [Matrix.det_of_lowerTriangular]
-        · simp [U, Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [U] at hij ⊢
-      have hDetV : V.det = 1 := by
-        rw [Matrix.det_of_upperTriangular]
-        · simp [V, Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [V] at hij ⊢
-      refine det_eq_of_int_rat_cast latticeBasis42 2 ?_
-      rw [hUV, Matrix.det_mul, hDetU, hDetV, mul_one]
-    have hG : gram42.det = 1 := by
-      let L : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![-1, 0, 0, 0, 0,  0;
-            0, 1, 0, 0, 0,  0;
-            0, 0, 1, 0, 0,  0;
-            0, 0, 0, 1, 0,  0;
-            0, 0, 0, 0, 1,  0;
-            0, 0, 0, 0, 1, -2]
-      let R : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![1, 0, 0, 0, 0,  0;
-           0, 1, 0, 0, 0,  0;
-           0, 0, 1, 0, 0,  0;
-           0, 0, 0, 1, 0,  0;
-           0, 0, 0, 0, 1,  1;
-           0, 0, 0, 0, 1, -1]
-      have hCong : Rᵀ * gram42.map (Int.cast : ℤ → ℚ) * R =
-          Matrix.diagonal ![-1, 1, 1, 1, 2, -2] := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [R, gram42, Matrix.mul_apply] <;> norm_num
-      have hR : R = L * !![1, 0, 0, 0, 0, 0;
-                           0, 1, 0, 0, 0, 0;
-                           0, 0, 1, 0, 0, 0;
-                           0, 0, 0, 1, 0, 0;
-                           0, 0, 0, 0, 1, 1;
-                           0, 0, 0, 0, 0, 1] := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [R, L, Matrix.mul_apply] <;> norm_num
-      -- Simpler: flip top-left of L to +1
-      let L' : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![1, 0, 0, 0, 0,  0;
-           0, 1, 0, 0, 0,  0;
-           0, 0, 1, 0, 0,  0;
-           0, 0, 0, 1, 0,  0;
-           0, 0, 0, 0, 1,  0;
-           0, 0, 0, 0, 1, -2]
-      let U' : Matrix (Fin 6) (Fin 6) ℚ :=
-        !![1, 0, 0, 0, 0, 0;
-           0, 1, 0, 0, 0, 0;
-           0, 0, 1, 0, 0, 0;
-           0, 0, 0, 1, 0, 0;
-           0, 0, 0, 0, 1, 1;
-           0, 0, 0, 0, 0, 1]
-      have hR' : R = L' * U' := by
-        ext i j; fin_cases i <;> fin_cases j <;> simp [R, L', U', Matrix.mul_apply] <;> norm_num
-      have hDetL' : L'.det = -2 := by
-        rw [Matrix.det_of_lowerTriangular]
-        · simp [L', Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [L'] at hij ⊢
-      have hDetU' : U'.det = 1 := by
-        rw [Matrix.det_of_upperTriangular]
-        · simp [U', Fin.prod_univ_succ]
-        · intro i j hij; fin_cases i <;> fin_cases j <;> simp [U'] at hij ⊢
-      have hDetR : R.det = -2 := by rw [hR', Matrix.det_mul, hDetL', hDetU', mul_one]
-      have hD := congrArg Matrix.det hCong
-      rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetR, Matrix.det_diagonal] at hD
-      simp only [Fin.prod_univ_succ, Matrix.cons_val_zero, Matrix.cons_val_succ,
-        Finset.univ_eq_empty, Finset.prod_empty, mul_one] at hD
-      refine det_eq_of_int_rat_cast gram42 1 ?_
-      linarith
-    rw [gramL42, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hB, hG]
+    let gramD31 : Matrix (Fin 4) (Fin 4) ℤ :=
+      !![ 0, -1,  0,  0;
+         -1,  2, -1, -1;
+          0, -1,  2,  0;
+          0, -1,  0,  2]
+    let U1 : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; 1, 0]
+    let e : Fin 4 ⊕ Fin 2 ≃ Fin 6 := finSumFinEquiv
+    have hReindex : Matrix.reindex e e (Matrix.fromBlocks gramD31 0 0 U1) = gramL42 := by
+      ext i j; fin_cases i <;> fin_cases j <;> decide
+    have hDetD31 : gramD31.det = -4 := by decide
+    have hDetU1 : U1.det = -1 := by decide
+    rw [← hReindex, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, hDetD31, hDetU1]
     norm_num
   have hDetV6 : gramV6.det = -4 := by
-    let L : Matrix (Fin 6) (Fin 6) ℚ :=
-      !![    1,     0,     0,    0,    0, 0;
-         -1/2,     1,     0,    0,    0, 0;
-            0, -2/3,     1,    0,    0, 0;
-            0,     0, -3/4,    1,    0, 0;
-            0,     0,     0, -8/5,    1, 0;
-            0,     0,     0,    0, -5/2, 1]
-    let d : Fin 6 → ℚ := ![2, 3/2, 4/3, 5/4, 4/5, -1]
-    refine det_eq_of_int_rat_cast gramV6 (-4) ?_
-    have hEq := det_from_ldl (gramV6.map (Int.cast : ℤ → ℚ)) L d
-      (by intro i j hij; fin_cases i <;> fin_cases j <;> simp [L] at hij ⊢)
-      (by intro i; fin_cases i <;> simp [L])
-      (by ext i j; fin_cases i <;> fin_cases j <;>
-            simp [L, d, gramV6, Matrix.mul_apply, Matrix.diagonal_apply] <;> norm_num)
-    rw [hEq]
-    simp [d, Fin.prod_univ_succ]
+    let P : Matrix (Fin 6) (Fin 6) ℤ :=
+      !![1, 1, 1, 1, 2, 2;
+         0, 2, 2, 2, 4, 4;
+         0, 0, 3, 3, 6, 6;
+         0, 0, 0, 4, 8, 8;
+         0, 0, 0, 0, 5, 5;
+         0, 0, 0, 0, 0, 2]
+    have hCong : Pᵀ * gramV6 * P = Matrix.diagonal ![2, 6, 12, 20, 20, -4] := by decide
+    have hDetP : P.det = 240 := by
+      rw [Matrix.det_of_isUpperTriangular]
+      · decide
+      · intro i j hij; fin_cases i <;> fin_cases j <;> simp [P] at hij ⊢
+    have hD := congrArg Matrix.det hCong
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetP, Matrix.det_diagonal] at hD
+    have hProd : (∏ i : Fin 6, (![2, 6, 12, 20, 20, -4] : Fin 6 → ℤ) i) = -230400 := by decide
+    rw [hProd] at hD
+    omega
+  have hDetD3U : gramD3PlusU.det = -4 := by
+    let gramD3 : Matrix (Fin 3) (Fin 3) ℤ := !![2, -1, -1; -1, 2, 0; -1, 0, 2]
+    let U1 : Matrix (Fin 2) (Fin 2) ℤ := !![0, 1; 1, 0]
+    let e : Fin 3 ⊕ Fin 2 ≃ Fin 5 := finSumFinEquiv
+    have hReindex : Matrix.reindex e e (Matrix.fromBlocks gramD3 0 0 U1) = gramD3PlusU := by
+      ext i j; fin_cases i <;> fin_cases j <;> decide
+    have hDetD3 : gramD3.det = 4 := by decide
+    have hDetU1 : U1.det = -1 := by decide
+    rw [← hReindex, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, hDetD3, hDetU1]
     norm_num
-  have hDetD3U : gramD3PlusU.det = -4 := by decide
   have hDetWick : gramWickPlane.det = -8 := by decide
-  exact ⟨hDet52, hEven52, hDet42, hDetV6, hDetD3U, hDetWick⟩
+  exact ⟨by decide, by decide, hDet52, hEven52, hDet42, hDetV6, hDetD3U, hDetWick⟩
 
 private theorem l52_splitting1_euclidean_33343 :
     vecES52Basis ⬝ᵥ (gramL52 *ᵥ vecES52Basis) = -2 ∧
@@ -1814,8 +1667,12 @@ private theorem l52_splitting1_euclidean_33343 :
       (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) ^ coxeterOrder33343 i j = 1 ∧
       ∀ m : ℕ, 0 < m → m < coxeterOrder33343 i j →
         (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) ^ m ≠ 1) := by
-  refine ⟨by decide, by decide, by decide, by decide, by decide, ?_, ?_⟩
-  · intro k
+  have hGen : ∀ k : Fin 6,
+      (liftedCoxeter33343Gen k)ᵀ * gramL52 * liftedCoxeter33343Gen k = gramL52 ∧
+      liftedCoxeter33343Gen k * liftedCoxeter33343Gen k = 1 ∧
+      (liftedCoxeter33343Gen k).det = -1 ∧
+      liftedCoxeter33343Gen k *ᵥ vecES52Basis = vecES52Basis := by
+    intro k
     have hDet : (liftedCoxeter33343Gen k).det = -1 := by
       unfold liftedCoxeter33343Gen
       rw [det_one_sub_vecMulVec]
@@ -1827,10 +1684,57 @@ private theorem l52_splitting1_euclidean_33343 :
     · exact ⟨by decide, by decide, hDet, by decide⟩
     · exact ⟨by decide, by decide, hDet, by decide⟩
     · exact ⟨by decide, by decide, hDet, by decide⟩
-  · intro i j
+  have hBraidLT : ∀ i j : Fin 6, i < j →
+      (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) ^ coxeterOrder33343 i j = 1 ∧
+      ∀ m : ℕ, 0 < m → m < coxeterOrder33343 i j →
+        (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) ^ m ≠ 1 := by
+    intro i j hij
     fin_cases i <;> fin_cases j <;>
-      refine ⟨by decide, fun m hm0 hmlt => ?_⟩ <;>
-      interval_cases m <;> decide
+      first
+      | exact absurd hij (by decide)
+      | (refine ⟨by decide, fun m hm0 hmlt => ?_⟩; dsimp [coxeterOrder33343] at hmlt; interval_cases m <;> decide)
+  have hInvPow : ∀ (A B : Matrix (Fin 7) (Fin 7) ℤ) (m : ℕ),
+      A * B = 1 → B * A = 1 → (A ^ m = 1 ↔ B ^ m = 1) := by
+    intro A B m hAB hBA
+    have hProd : A ^ m * B ^ m = 1 := by
+      induction m with
+      | zero => simp
+      | succ k ih =>
+        calc
+          A ^ (k + 1) * B ^ (k + 1) = A ^ k * (A * B) * B ^ k := by
+            rw [pow_succ, pow_succ']; simp [Matrix.mul_assoc]
+          _ = A ^ k * B ^ k := by rw [hAB, Matrix.mul_one]
+          _ = 1 := ih
+    constructor <;> intro h
+    · rw [h, Matrix.one_mul] at hProd; exact hProd
+    · rw [h, Matrix.mul_one] at hProd; exact hProd
+  refine ⟨by decide, by decide, by decide, by decide, by decide, hGen, ?_⟩
+  intro i j
+  rcases lt_trichotomy i j with hij | rfl | hji
+  · exact hBraidLT i j hij
+  · have hOrd : coxeterOrder33343 i i = 1 := by simp [coxeterOrder33343]
+    rw [hOrd, pow_one]
+    exact ⟨(hGen i).2.1, fun m hm0 hmlt => by omega⟩
+  · have hOrdEq : coxeterOrder33343 i j = coxeterOrder33343 j i := by
+      fin_cases i <;> fin_cases j <;> decide
+    have hAB : (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) *
+        (liftedCoxeter33343Gen j * liftedCoxeter33343Gen i) = 1 := by
+      calc
+        _ = liftedCoxeter33343Gen i * (liftedCoxeter33343Gen j * liftedCoxeter33343Gen j) *
+              liftedCoxeter33343Gen i := by simp [Matrix.mul_assoc]
+        _ = liftedCoxeter33343Gen i * liftedCoxeter33343Gen i := by rw [(hGen j).2.1, Matrix.mul_one]
+        _ = 1 := (hGen i).2.1
+    have hBA : (liftedCoxeter33343Gen j * liftedCoxeter33343Gen i) *
+        (liftedCoxeter33343Gen i * liftedCoxeter33343Gen j) = 1 := by
+      calc
+        _ = liftedCoxeter33343Gen j * (liftedCoxeter33343Gen i * liftedCoxeter33343Gen i) *
+              liftedCoxeter33343Gen j := by simp [Matrix.mul_assoc]
+        _ = liftedCoxeter33343Gen j * liftedCoxeter33343Gen j := by rw [(hGen i).2.1, Matrix.mul_one]
+        _ = 1 := (hGen j).2.1
+    have hSwap := hBraidLT j i hji
+    rw [hOrdEq]
+    exact ⟨(hInvPow _ _ _ hAB hBA).mpr hSwap.1,
+      fun m hm0 hmlt hEq => hSwap.2 m hm0 hmlt ((hInvPow _ _ _ hAB hBA).mp hEq)⟩
 
 private theorem lift42To52_preserves_all (A : Matrix (Fin 6) (Fin 6) ℤ)
     (hA : Aᵀ * gramL42 * A = gramL42) :
@@ -1839,12 +1743,6 @@ private theorem lift42To52_preserves_all (A : Matrix (Fin 6) (Fin 6) ℤ)
     (lift42To52 A).trace = A.trace + 1 := by
   have hInvL : directSum42Inv * directSum42Mat = 1 := by decide
   have hInvR : directSum42Mat * directSum42Inv = 1 := by decide
-  have hDiagG : directSum42Matᵀ * gramL52 * directSum42Mat =
-      Matrix.of fun i j =>
-        if hi : i.val < 6 then
-          if hj : j.val < 6 then gramL42 ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
-        else if j.val = 6 then 2 else 0 := by
-    decide
   let blk : Matrix (Fin 7) (Fin 7) ℤ :=
     Matrix.of fun i j =>
       if hi : i.val < 6 then
@@ -1855,6 +1753,7 @@ private theorem lift42To52_preserves_all (A : Matrix (Fin 6) (Fin 6) ℤ)
       if hi : i.val < 6 then
         if hj : j.val < 6 then gramL42 ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
       else if j.val = 6 then 2 else 0
+  have hDiagG : directSum42Matᵀ * gramL52 * directSum42Mat = Gblk := by decide
   have hBlkGram : blkᵀ * Gblk * blk = Gblk := by
     ext i j
     by_cases hi : i.val < 6 <;> by_cases hj : j.val < 6
@@ -1862,7 +1761,7 @@ private theorem lift42To52_preserves_all (A : Matrix (Fin 6) (Fin 6) ℤ)
       have hL : (blkᵀ * Gblk * blk) i j = (Aᵀ * gramL42 * A) ⟨i.val, hi⟩ ⟨j.val, hj⟩ := by
         simp only [Matrix.mul_apply, Matrix.transpose_apply, blk, Gblk, Matrix.of_apply,
           Fin.sum_univ_seven, Fin.sum_univ_six, hi, hj, ↓reduceDIte]
-        fin_cases i <;> fin_cases j <;> simp at hi hj ⊢ <;> ring
+        fin_cases i <;> fin_cases j <;> simp at hi hj ⊢
       rw [hL, hij]
       simp [Gblk, hi, hj]
     · have hj6 : j = 6 := by omega
@@ -1907,14 +1806,11 @@ private theorem lift42To52_preserves_all (A : Matrix (Fin 6) (Fin 6) ℤ)
       fin_cases i <;> simp [blk, Matrix.mulVec, dotProduct, Fin.sum_univ_seven]
     have hP6 : directSum42Mat *ᵥ ![0, 0, 0, 0, 0, 0, 1] = vecVPlus52Basis := by decide
     change (directSum42Mat * blk * directSum42Inv) *ᵥ vecVPlus52Basis = vecVPlus52Basis
-    rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, hV6, hBlkE6, hP6]
+    rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hV6, hBlkE6, hP6]
   have hTrace : (lift42To52 A).trace = A.trace + 1 := by
     change (directSum42Mat * blk * directSum42Inv).trace = A.trace + 1
     rw [Matrix.trace_mul_cycle, hInvL, Matrix.one_mul]
-    simp only [Matrix.trace, Matrix.diag, blk, Matrix.of_apply, Fin.sum_univ_seven,
-      Fin.sum_univ_six, Fin.val_zero, Fin.val_one, Fin.val_two]
-    norm_num
-    ring
+    simp [Matrix.trace, Matrix.diag, blk, Fin.sum_univ_seven, Fin.sum_univ_six]
   exact ⟨hPres, hFixVPlus, hTrace⟩
 
 private theorem l52_splitting2_lorentzian_42 :
@@ -1940,10 +1836,8 @@ private theorem l52_splitting2_lorentzian_42 :
     intro c
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, eichlerSiegelTv42Basis, d31HalfNorm,
-        gramL42, latticeBasis42, gram42, Fin.sum_univ_six, Matrix.of_apply,
-        Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const] <;>
+      simp [Matrix.mul_apply, Matrix.transpose_apply, eichlerSiegelTv42Basis, d31HalfNorm,
+        gramL42, Fin.sum_univ_six] <;>
       ring
   have hXY : boostXY42Basisᵀ * gramL42 * boostXY42Basis = gramL42 := by decide
   have h111 : boost11142Basisᵀ * gramL42 * boost11142Basis = gramL42 := by decide
@@ -1963,6 +1857,7 @@ private theorem l52_splitting2_lorentzian_42 :
   · have h := lift42To52_preserves_all hyperbolicHv42Basis hHv
     refine ⟨h.1, h.2.1, ?_⟩
     rw [h.2.2, hHvTr]
+    norm_num
 
 private theorem wick_continuation_and_shared_d3u :
     basisD3PlusUIn52ᵀ *ᵥ (gramL52 *ᵥ vecES52Basis) = 0 ∧
@@ -1993,13 +1888,13 @@ private theorem wick_continuation_and_shared_d3u :
     ring
   have hCoshPsi : Complex.cosh psiWick = Complex.I := by
     unfold psiWick
-    rw [Complex.cosh_add, Complex.cosh_I_mul, Complex.sinh_I_mul]
+    rw [Complex.cosh_add, mul_comm Complex.I _, Complex.cosh_mul_I, Complex.sinh_mul_I]
     rw [← Complex.ofReal_cosh, ← Complex.ofReal_sinh, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
     rw [hCoshR, hSinhR, Real.cos_pi_div_two, Real.sin_pi_div_two]
     simp
   have hSinhPsi : Complex.sinh psiWick = Complex.I * ((Real.sqrt 2 : ℝ) : ℂ) := by
     unfold psiWick
-    rw [Complex.sinh_add, Complex.cosh_I_mul, Complex.sinh_I_mul]
+    rw [Complex.sinh_add, mul_comm Complex.I _, Complex.cosh_mul_I, Complex.sinh_mul_I]
     rw [← Complex.ofReal_cosh, ← Complex.ofReal_sinh, ← Complex.ofReal_cos, ← Complex.ofReal_sin]
     rw [hCoshR, hSinhR, Real.cos_pi_div_two, Real.sin_pi_div_two]
     simp [mul_comm]
@@ -2015,33 +1910,29 @@ private theorem wick_continuation_and_shared_d3u :
     have hId : Complex.cosh ψ ^ 2 - Complex.sinh ψ ^ 2 = 1 := Complex.cosh_sq_sub_sinh_sq ψ
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp only [Matrix.mul_apply, Matrix.transpose_apply, wickMat52C, gram52Ambient,
-        Fin.sum_univ_seven, Matrix.map_apply, Matrix.of_apply, Matrix.cons_val',
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-        Matrix.head_cons, Matrix.head_fin_const, Int.cast_zero, Int.cast_one, Int.cast_neg,
-        Int.cast_ofNat] <;>
-      field_simp [hRt2Ne] <;>
-      (try rw [hRt2Sq]) <;>
-      (try linear_combination hId) <;>
-      (try linear_combination -2 * hId) <;>
-      ring
+      (simp [Matrix.mul_apply, Matrix.transpose_apply, wickMat52C, gram52Ambient,
+        Fin.sum_univ_seven]
+       try field_simp [hRt2Ne]
+       try rw [hRt2Sq]
+       try linear_combination hId
+       try linear_combination 2 * hId
+       try linear_combination -2 * hId
+       try ring)
   have hWickEE : wickMat52C psiWick *ᵥ ![1, 0, 0, 0, 0, 0, 0] =
       Complex.I • ![1, 0, 0, 0, 0, 0, 1] := by
     ext i
     fin_cases i <;>
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi,
-        Pi.smul_apply, smul_eq_mul, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const] <;>
-      field_simp [hRt2Ne] <;> ring
+      (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi]
+       try field_simp [hRt2Ne]
+       try ring)
   have hWickES : wickMat52C psiWick *ᵥ ![0, 0, 0, 0, 0, 0, 1] =
       Complex.I • ![2, 0, 0, 0, 0, 0, 1] := by
     ext i
     fin_cases i <;>
-      simp only [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi,
-        Pi.smul_apply, smul_eq_mul, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-        Matrix.cons_val_one, Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const] <;>
-      (try (rw [mul_left_comm, ← pow_two, hRt2Sq]; ring)) <;>
-      ring
+      (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi]
+       try (rw [hRt2Sq]; ring)
+       try (rw [mul_left_comm, ← pow_two, hRt2Sq]; ring)
+       try ring)
   have hArcosh : Real.arcosh 3 = 2 * Real.log (1 + Real.sqrt 2) := by
     have hNonneg : 0 ≤ 2 * Real.log (1 + Real.sqrt 2) := by
       have : (1 : ℝ) ≤ 1 + Real.sqrt 2 := by linarith [Real.sqrt_nonneg 2]
@@ -2063,25 +1954,26 @@ private theorem ii102_unimodular_and_l52_primitive_embedding :
     leftInvOrthoInII102 * orthoL52InII102 = 1 ∧
     gramD4PlusA1.det = 8 := by
   have hDetE8 : gramE8.det = 1 := by
-    let L : Matrix (Fin 8) (Fin 8) ℚ :=
-      !![    1,     0,     0,     0,     0,     0,     0, 0;
-         -1/2,     1,     0,     0,     0,     0,     0, 0;
-            0, -2/3,     1,     0,     0,     0,     0, 0;
-            0,     0, -3/4,     1,     0,     0,     0, 0;
-            0,     0,     0, -4/5,     1,     0,     0, 0;
-            0,     0,     0,     0, -5/6,     1,     0, 0;
-            0,     0,     0,     0,     0, -6/7,     1, 0;
-            0,     0,     0,     0, -5/6, -5/7, -5/8, 1]
-    let d : Fin 8 → ℚ := ![2, 3/2, 4/3, 5/4, 6/5, 7/6, 8/7, 1/8]
-    refine det_eq_of_int_rat_cast gramE8 1 ?_
-    have hEq := det_from_ldl (gramE8.map (Int.cast : ℤ → ℚ)) L d
-      (by intro i j hij; fin_cases i <;> fin_cases j <;> simp [L] at hij ⊢)
-      (by intro i; fin_cases i <;> simp [L])
-      (by ext i j; fin_cases i <;> fin_cases j <;>
-            simp [L, d, gramE8, Matrix.mul_apply, Matrix.diagonal_apply] <;> norm_num)
-    rw [hEq]
-    simp [d, Fin.prod_univ_succ]
-    norm_num
+    let P : Matrix (Fin 8) (Fin 8) ℤ :=
+      !![1, 1, 1, 1, 1, 1, 1,  3;
+         0, 2, 2, 2, 2, 2, 2,  6;
+         0, 0, 3, 3, 3, 3, 3,  9;
+         0, 0, 0, 4, 4, 4, 4, 12;
+         0, 0, 0, 0, 5, 5, 5, 15;
+         0, 0, 0, 0, 0, 6, 6, 10;
+         0, 0, 0, 0, 0, 0, 7,  5;
+         0, 0, 0, 0, 0, 0, 0,  8]
+    have hCong : Pᵀ * gramE8 * P = Matrix.diagonal ![2, 6, 12, 20, 30, 42, 56, 8] := by decide
+    have hDetP : P.det = 40320 := by
+      rw [Matrix.det_of_isUpperTriangular]
+      · decide
+      · intro i j hij; fin_cases i <;> fin_cases j <;> simp [P] at hij ⊢
+    have hD := congrArg Matrix.det hCong
+    rw [Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetP, Matrix.det_diagonal] at hD
+    have hProd : (∏ i : Fin 8, (![2, 6, 12, 20, 30, 42, 56, 8] : Fin 8 → ℤ) i) = 1625702400 := by
+      decide
+    rw [hProd] at hD
+    omega
   have hDetII102 : gramII102.det = 1 := by
     let U2 : Matrix (Fin 4) (Fin 4) ℤ :=
       !![0, 1, 0, 0;
@@ -2109,7 +2001,16 @@ private theorem ii102_unimodular_and_l52_primitive_embedding :
     · exact ⟨0, by decide⟩
     · exact ⟨0, by decide⟩
     · exact ⟨0, by decide⟩
-  exact ⟨hDetII102, hEven102, by decide, by decide, by decide, by decide, by decide, by decide⟩
+  have hDetD4A1 : gramD4PlusA1.det = 8 := by
+    let A1 : Matrix (Fin 1) (Fin 1) ℤ := !![2]
+    let e : Fin 4 ⊕ Fin 1 ≃ Fin 5 := finSumFinEquiv
+    have hReindex : Matrix.reindex e e (Matrix.fromBlocks gramD4 0 0 A1) = gramD4PlusA1 := by
+      ext i j; fin_cases i <;> fin_cases j <;> decide
+    have hDetD4 : gramD4.det = 4 := by decide
+    have hDetA1 : A1.det = 2 := by decide
+    rw [← hReindex, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₁₂, hDetD4, hDetA1]
+    norm_num
+  exact ⟨hDetII102, hEven102, by decide, by decide, by decide, by decide, by decide, hDetD4A1⟩
 
 /-- **Headline Theorem 1**: Exact compact-stabilizer Forward Tube `T_+ = ℝ^{3, 1} + i V_+` inside
     pure Lorentzian `O(4, 2; ℤ)` on `L_{4, 2} = D_{3, 1} ⊕ U`, simultaneous 7D `O(5, 2; ℤ)`
@@ -2149,7 +2050,9 @@ theorem thm_utdr_forward_tube_d4_compact_stabilizer_and_o52_simultaneous_parent 
           (-(1 / 2 : ℂ) * eta4C z z) • borelZ (jPlusTubeAction z))) ∧
     -- (4) Single 7D O(5, 2; Z) parent L_{5, 2} with simultaneous Euclidean {3,3,3,4,3} and
     --     Lorentzian L_{4, 2} orthogonal direct sums, Wick continuation, and II_{10, 2} parent
-    (gramL52.det = 8 ∧ (∀ i : Fin 7, Even (gramL52 i i)) ∧
+    (latticeBasis52ᵀ * gram52Ambient * latticeBasis52 = gramL52 ∧
+      latticeBasis42ᵀ * gram42 * latticeBasis42 = gramL42 ∧
+      gramL52.det = 8 ∧ (∀ i : Fin 7, Even (gramL52 i i)) ∧
       vecES52Basis ⬝ᵥ (gramL52 *ᵥ vecES52Basis) = -2 ∧
       embed51In52Basisᵀ * gramL52 * embed51In52Basis = gramV6 ∧ gramV6.det = -4 ∧
       directSum51Mat * directSum51Inv = 1 ∧
@@ -2204,12 +2107,12 @@ theorem thm_utdr_forward_tube_d4_compact_stabilizer_and_o52_simultaneous_parent 
     ⟨by decide, by decide, by decide, stabPStar42_finite, stabMatrixOfWB2WB4_injective,
       stabMatrixOfWB2WB4_props, hCardFull, hCardSO⟩,
     ⟨hBorel.1, hBorel.2.1, hBorel.2.2.1, hBorel.2.2.2.2.1, hBorel.2.2.2.2.2.2⟩,
-    ⟨hDets.1, hDets.2.1, hS1.1, hS1.2.2.1, hDets.2.2.2.1, hS1.2.2.2.1,
+    ⟨hDets.1, hDets.2.1, hDets.2.2.1, hDets.2.2.2.1, hS1.1, hS1.2.2.1, hDets.2.2.2.2.2.1, hS1.2.2.2.1,
       fun k => ⟨(hS1.2.2.2.2.2.1 k).1, (hS1.2.2.2.2.2.1 k).2.2.1, (hS1.2.2.2.2.2.1 k).2.2.2⟩,
       fun i j => (hS1.2.2.2.2.2.2 i j).1,
-      hS2.1, hS2.2.2.1, hDets.2.2.1, hS2.2.2.2.1,
+      hS2.1, hS2.2.2.1, hDets.2.2.2.2.1, hS2.2.2.2.1,
       hS2.2.2.2.2.2.1, hS2.2.2.2.2.2.2.1.1, hS2.2.2.2.2.2.2.2.1.1, hS2.2.2.2.2.2.2.2.2.2.2.2,
-      hWick.2.2.1, hDets.2.2.2.2.1, hDets.2.2.2.2.2,
+      hWick.2.2.1, hDets.2.2.2.2.2.2.1, hDets.2.2.2.2.2.2.2,
       hWick.2.2.2.2.1, hWick.2.2.2.2.2.1, hWick.2.2.2.2.2.2.1,
       hWick.2.2.2.2.2.2.2.1, hWick.2.2.2.2.2.2.2.2.1,
       h102.1, h102.2.2.1, h102.2.2.2.1, h102.2.2.2.2.1, h102.2.2.2.2.2.1, h102.2.2.2.2.2.2.2⟩⟩
@@ -2321,18 +2224,23 @@ private theorem d4_vs_kuhn_simplex_geometry :
     fin_cases i <;> fin_cases j <;>
       simp [edgeLenSq4, kuhnSimplexVert, Fin.sum_univ_four] at hij ⊢ <;> norm_num
   have hDetU4D : edgeMatD4Simplex.det = -1 / 2 := by
-    let e : Fin 2 ⊕ Fin 2 ≃ Fin 4 := finSumFinEquiv
-    let A : Matrix (Fin 2) (Fin 2) ℝ := !![1, 1; 1, 0]
-    let B : Matrix (Fin 2) (Fin 2) ℝ := !![1/2, 1/2; 1/2, 1/2]
-    let D : Matrix (Fin 2) (Fin 2) ℝ := !![-1/2, 1/2; -1/2, -1/2]
-    have hBlk : Matrix.reindex e e (Matrix.fromBlocks A B 0 D) = edgeMatD4Simplex := by
+    let M2 : Matrix (Fin 4) (Fin 4) ℤ :=
+      !![2, 2,  1,  1;
+         2, 0,  1,  1;
+         0, 0, -1,  1;
+         0, 0, -1, -1]
+    have hEq2 : (2 : ℝ) • edgeMatD4Simplex = M2.map (Int.cast : ℤ → ℝ) := by
       ext i j; fin_cases i <;> fin_cases j <;>
-        simp [e, A, B, D, edgeMatD4Simplex, d4SimplexVert, finSumFinEquiv] <;> norm_num
-    rw [← hBlk, Matrix.det_reindex_self, Matrix.det_fromBlocks_zero₂₁]
-    simp [A, D, Matrix.det_fin_two]
-    norm_num
+        (simp [M2, edgeMatD4Simplex, d4SimplexVert]; try norm_num)
+    have hDetM2 : M2.det = -8 := by decide
+    have hDet2 : ((2 : ℝ) • edgeMatD4Simplex).det = -8 := by
+      have hmap := (RingHom.map_det (Int.castRingHom ℝ) M2).symm
+      rw [hEq2]
+      simpa [RingHom.mapMatrix_apply, hDetM2] using hmap.symm
+    rw [Matrix.det_smul, Fintype.card_fin] at hDet2
+    linarith
   have hDetUKuhn : edgeMatKuhnSimplex.det = 1 := by
-    rw [Matrix.det_of_upperTriangular]
+    rw [Matrix.det_of_isUpperTriangular]
     · simp [edgeMatKuhnSimplex, kuhnSimplexVert, Fin.prod_univ_four]
     · intro i j hij
       fin_cases i <;> fin_cases j <;> simp [edgeMatKuhnSimplex, kuhnSimplexVert] at hij ⊢
@@ -2362,10 +2270,10 @@ private theorem d4_vs_kuhn_simplex_geometry :
     rw [fatnessKuhnSimplex, hVolKuhn]; norm_num
   refine ⟨hEdgesD4,
     by simp [edgeLenSq4, d4SimplexVert, Fin.sum_univ_four]; norm_num,
-    by simp [edgeLenSq4, d4SimplexVert, Fin.sum_univ_four]; norm_num,
+    by simp [edgeLenSq4, d4SimplexVert, Fin.sum_univ_four],
     hEdgesKuhn,
     by simp [edgeLenSq4, kuhnSimplexVert, Fin.sum_univ_four]; norm_num,
-    by simp [edgeLenSq4, kuhnSimplexVert, Fin.sum_univ_four]; norm_num,
+    by simp [edgeLenSq4, kuhnSimplexVert, Fin.sum_univ_four],
     ?_, hDetGD4, hDetGKuhn, hVolD4, hVolKuhn, hFatD4, hFatKuhn, by rw [hFatD4, hFatKuhn]; norm_num⟩
   have hsq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   nlinarith [Real.sqrt_nonneg 2]
@@ -2382,11 +2290,11 @@ private theorem d4_vs_kuhn_condition_numbers :
     (2 + Real.sqrt 3) / (2 - Real.sqrt 3) = 7 + 4 * Real.sqrt 3 ∧
     7 + 4 * Real.sqrt 3 < 14 ∧
     -- Exact Rayleigh condition-number lower bound for G_{Kuhn}: κ(ℤ⁴) > 29 > 2.07 * κ(D₄)
-    (∀ λMin λMax : ℝ, 0 < λMin →
+    (∀ lMin lMax : ℝ, 0 < lMin →
       (∀ x : Fin 4 → ℝ,
-        λMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
-        x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ λMax * (∑ i : Fin 4, x i ^ 2)) →
-      29 < λMax / λMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < λMax / λMin) := by
+        lMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
+        x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ lMax * (∑ i : Fin 4, x i ^ 2)) →
+      29 < lMax / lMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < lMax / lMin) := by
   have hRt3Sq : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hRt3Pos : 0 < Real.sqrt 3 := Real.sqrt_pos.mpr (by norm_num)
   have hRt3Lt2 : Real.sqrt 3 < 2 := by nlinarith [hRt3Sq, hRt3Pos]
@@ -2396,10 +2304,8 @@ private theorem d4_vs_kuhn_condition_numbers :
         2 * x 0 ^ 2 + 2 * x 0 * (x 1 + x 2 + x 3) +
         (x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2) + (x 1 * x 2 + x 1 * x 3 + x 2 * x 3) := by
     intro x
-    simp only [dotProduct, Matrix.mulVec, Fin.sum_univ_four, gramD4Simplex, edgeMatD4Simplex,
-      d4SimplexVert, Matrix.mul_apply, Matrix.transpose_apply, Matrix.of_apply,
-      Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-      Matrix.cons_val_fin_one, Matrix.head_cons, Matrix.head_fin_const]
+    simp [dotProduct, Matrix.mulVec, Fin.sum_univ_four, gramD4Simplex, edgeMatD4Simplex,
+      d4SimplexVert, Matrix.mul_apply]
     ring
   have hSpecD4 : ∀ x : Fin 4 → ℝ,
       (2 - Real.sqrt 3) * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramD4Simplex *ᵥ x) ∧
@@ -2436,35 +2342,31 @@ private theorem d4_vs_kuhn_condition_numbers :
   have hEigMax : ∃ v : Fin 4 → ℝ, (∑ i : Fin 4, v i ^ 2) > 0 ∧
       v ⬝ᵥ (gramD4Simplex *ᵥ v) = (2 + Real.sqrt 3) * (∑ i : Fin 4, v i ^ 2) := by
     refine ⟨![Real.sqrt 3, 1, 1, 1], ?_, ?_⟩
-    · simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.cons_val', Matrix.head_cons, Matrix.head_fin_const]
+    · simp [Fin.sum_univ_four]
       nlinarith [hRt3Sq]
     · rw [hQuadD4]
-      simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.cons_val', Matrix.head_cons, Matrix.head_fin_const]
+      simp [Fin.sum_univ_four]
       nlinarith [hRt3Sq]
   have hEigMin : ∃ w : Fin 4 → ℝ, (∑ i : Fin 4, w i ^ 2) > 0 ∧
       w ⬝ᵥ (gramD4Simplex *ᵥ w) = (2 - Real.sqrt 3) * (∑ i : Fin 4, w i ^ 2) := by
     refine ⟨![-Real.sqrt 3, 1, 1, 1], ?_, ?_⟩
-    · simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.cons_val', Matrix.head_cons, Matrix.head_fin_const]
+    · simp [Fin.sum_univ_four]
       nlinarith [hRt3Sq]
     · rw [hQuadD4]
-      simp only [Fin.sum_univ_four, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_fin_one, Matrix.cons_val', Matrix.head_cons, Matrix.head_fin_const]
+      simp [Fin.sum_univ_four]
       nlinarith [hRt3Sq]
   have hKappaD4 : (2 + Real.sqrt 3) / (2 - Real.sqrt 3) = 7 + 4 * Real.sqrt 3 := by
     have hne : (2 - Real.sqrt 3 : ℝ) ≠ 0 := by linarith
     field_simp [hne]
     nlinarith [hRt3Sq]
   have hKappaD4Lt14 : 7 + 4 * Real.sqrt 3 < 14 := by nlinarith [hRt3Sq, hRt3Pos]
-  have hKuhnBound : ∀ λMin λMax : ℝ, 0 < λMin →
+  have hKuhnBound : ∀ lMin lMax : ℝ, 0 < lMin →
       (∀ x : Fin 4 → ℝ,
-        λMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
-        x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ λMax * (∑ i : Fin 4, x i ^ 2)) →
-      29 < λMax / λMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < λMax / λMin := by
-    intro λMin λMax hMinPos hSpec
-    -- Test vectors: v = (2, 4, 5, 6) gives λMax >= 671 / 81; u = (11, -17, 15, -6) gives λMin <= 190 / 671.
+        lMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
+        x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ lMax * (∑ i : Fin 4, x i ^ 2)) →
+      29 < lMax / lMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < lMax / lMin := by
+    intro lMin lMax hMinPos hSpec
+    -- Test vectors: v = (2, 4, 5, 6) gives lMax >= 671 / 81; u = (11, -17, 15, -6) gives lMin <= 190 / 671.
     let v : Fin 4 → ℝ := ![2, 4, 5, 6]
     let u : Fin 4 → ℝ := ![11, -17, 15, -6]
     have hvSpec := (hSpec v).2
@@ -2481,9 +2383,9 @@ private theorem d4_vs_kuhn_condition_numbers :
         edgeMatKuhnSimplex, kuhnSimplexVert, Matrix.mul_apply]; norm_num
     rw [hvNorm, hvQuad] at hvSpec
     rw [huNorm, huQuad] at huSpec
-    have hMaxGe : (671 / 81 : ℝ) ≤ λMax := by linarith
-    have hMinLe : λMin ≤ 190 / 671 := by linarith
-    have hRatio : (450241 / 15390 : ℝ) ≤ λMax / λMin := by
+    have hMaxGe : (671 / 81 : ℝ) ≤ lMax := by linarith
+    have hMinLe : lMin ≤ 190 / 671 := by linarith
+    have hRatio : (450241 / 15390 : ℝ) ≤ lMax / lMin := by
       rw [le_div_iff₀ hMinPos]
       nlinarith
     refine ⟨by linarith, ?_⟩
@@ -2521,7 +2423,8 @@ private theorem regge_variation_and_schlafli {ι : Type*} [Fintype ι]
       fun t _ => (hA t).mul (hε t)
     have hSum := hasDerivAt_finset_sum Finset.univ (fun t s => A t s * ε t s)
       (fun t => A' t * ε t s₀ + A t s₀ * ε' t) s₀ hTerm
-    simpa [reggeAction, Finset.sum_add_distrib] using hSum
+    change HasDerivAt (fun s => ∑ t : ι, A t s * ε t s) _ s₀
+    simpa [Finset.sum_add_distrib] using hSum
   refine ⟨hMain, fun hSch => ?_⟩
   simpa [hSch, add_zero] using hMain
 
@@ -2553,7 +2456,7 @@ private theorem ghp_dewitt_and_eh_kinetic_4d :
     have hF : frobNormSq4 (c • (1 : Matrix (Fin 4) (Fin 4) ℝ)) = 4 * c ^ 2 := by
       simp [frobNormSq4, Fin.sum_univ_four]; ring
     have hT : trace4 (c • (1 : Matrix (Fin 4) (Fin 4) ℝ)) = 4 * c := by
-      simp [trace4, Fin.sum_univ_four]; ring
+      simp [trace4]
     rw [dewittForm4D, hF, hT]
     constructor <;> ring
   · intro k h hTr hTrans
@@ -2566,11 +2469,10 @@ private theorem ghp_dewitt_and_eh_kinetic_4d :
     have hF : frobNormSq4 (c • (1 : Matrix (Fin 4) (Fin 4) ℝ)) = 4 * c ^ 2 := by
       simp [frobNormSq4, Fin.sum_univ_four]; ring
     have hT : trace4 (c • (1 : Matrix (Fin 4) (Fin 4) ℝ)) = 4 * c := by
-      simp [trace4, Fin.sum_univ_four]; ring
+      simp [trace4]
     unfold ehKinetic4D
     rw [hF, hT]
-    simp only [Fin.sum_univ_four, Matrix.smul_apply, Matrix.one_apply, smul_eq_mul,
-      mul_ite, mul_one, mul_zero]
+    simp [Fin.sum_univ_four]
     ring
   · intro k ξ
     unfold ehKinetic4D frobNormSq4 trace4 diffeoTensor4D
@@ -2596,11 +2498,11 @@ theorem thm_utdr_d4_16cell_simplex_quality_ratio_and_4d_schlafli_regge_identitie
         x ⬝ᵥ (gramD4Simplex *ᵥ x) ≤ (2 + Real.sqrt 3) * (∑ i : Fin 4, x i ^ 2)) ∧
       (2 + Real.sqrt 3) / (2 - Real.sqrt 3) = 7 + 4 * Real.sqrt 3 ∧
       7 + 4 * Real.sqrt 3 < 14 ∧
-      (∀ λMin λMax : ℝ, 0 < λMin →
+      (∀ lMin lMax : ℝ, 0 < lMin →
         (∀ x : Fin 4 → ℝ,
-          λMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
-          x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ λMax * (∑ i : Fin 4, x i ^ 2)) →
-        29 < λMax / λMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < λMax / λMin)) ∧
+          lMin * (∑ i : Fin 4, x i ^ 2) ≤ x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ∧
+          x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ lMax * (∑ i : Fin 4, x i ^ 2)) →
+        29 < lMax / lMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < lMax / lMin)) ∧
     -- (2) Exact 4D Regge first variation and Schläfli reduction
     (∀ (m : ℕ) (A ε : Fin m → ℝ → ℝ) (A' ε' : Fin m → ℝ) (s₀ : ℝ),
       (∀ t, HasDerivAt (A t) (A' t) s₀) →

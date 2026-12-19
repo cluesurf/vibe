@@ -7,7 +7,7 @@
 // Three deterministic discrete-to-continuous 5D bridges:
 //
 //   Test 1: Exact 5D Poincare AdS_5 Busemann Conformal Completion (Xi = 1) and
-//           Discrete {3, 3, 3, 4, 3} 5D Cochain Conservation (d_4 J = 0 => d_3 J_brane = S_radial)
+//           Discrete {3, 3, 3, 4, 3} 5D Cochain Conservation (d_4 J = 0 => d_3 J_brane = -S_radial)
 //     - Continuous 5D theorem checked numerically to < 1e-13 across z in (0, 5] and L in {1.0, 2.5}:
 //       exact Christoffel symbols, Einstein curvature R_{AB} = -(4/L^2) g_{AB}, unit Busemann
 //       normal N = -d_y = -(z/L) d_z with constant divergence theta = 4/L, exact vanishing

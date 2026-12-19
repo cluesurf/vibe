@@ -642,7 +642,8 @@ private theorem fermionIrProfileSq_lower_from_pow10 (w a : ℝ)
     refine lt_of_not_ge fun hGe => ?_
     have hPowGe : (1 : ℝ) ^ (10 : ℕ) ≤ u ^ (10 : ℕ) := pow_le_pow_left₀ (by norm_num) hGe 10
     have hw3Lt1 : w ^ (3 : ℕ) < 1 := pow_lt_one₀ (le_of_lt hwPos) hwLt1 (by norm_num)
-    linarith only [huPow10, hPowGe, hw3Lt1, one_pow (10 : ℕ)]
+    have hOne10 : (1 : ℝ) ^ (10 : ℕ) = 1 := by norm_num
+    linarith only [huPow10, hPowGe, hw3Lt1, hOne10]
   have hOneSubPos : 0 < 1 - u := sub_pos.mpr huLt1
   have hExpNeg : w ^ (1 - 2 * (13 / 20 : ℝ)) = u⁻¹ := by
     rw [show (1 - 2 * (13 / 20 : ℝ)) = -((3 : ℝ) / 10) by norm_num, Real.rpow_neg (le_of_lt hwPos)]
@@ -731,17 +732,20 @@ private theorem proton_decay_localization_nogo_and_two_throat_planck :
     intro m hmPos
     have hw5Lo : (8130618 : ℝ) / 10 ^ 9 < goldenWarpStep ^ (5 : ℕ) := hB.2.2.2.2.2.2.2.2.1
     have hw5Hi : goldenWarpStep ^ (5 : ℕ) < (8130619 : ℝ) / 10 ^ 9 := hB.2.2.2.2.2.2.2.2.2
-    have hw10Eq : goldenWarpStep ^ (2 * 5 : ℕ) = (goldenWarpStep ^ (5 : ℕ)) ^ 2 := by ring
-    have hw68Eq : goldenWarpStep ^ (2 * 34 : ℕ) = (goldenWarpStep ^ (34 : ℕ)) ^ 2 := by ring
-    have hw10Lo : (66 : ℝ) / 10 ^ 6 < goldenWarpStep ^ (2 * 5 : ℕ) := by rw [hw10Eq]; nlinarith only [hw5Lo]
-    have hw10Hi : goldenWarpStep ^ (2 * 5 : ℕ) < (67 : ℝ) / 10 ^ 6 := by rw [hw10Eq]; nlinarith only [hw5Hi, hw5Lo]
-    have hw68Pos : (0 : ℝ) < goldenWarpStep ^ (2 * 34 : ℕ) := by rw [hw68Eq]; nlinarith only [hw34Lo]
-    have hw68Hi : goldenWarpStep ^ (2 * 34 : ℕ) < (1 : ℝ) / 10 ^ 20 := by rw [hw68Eq]; nlinarith only [hw34Hi, hw34Lo]
-    have hDenPos : (0 : ℝ) < 1 - goldenWarpStep ^ (2 * 5 : ℕ) := by linarith only [hw10Hi]
+    set w10 : ℝ := goldenWarpStep ^ (10 : ℕ)
+    set w68 : ℝ := goldenWarpStep ^ (68 : ℕ)
+    have hw10Eq : w10 = (goldenWarpStep ^ (5 : ℕ)) ^ 2 := by dsimp only [w10]; ring
+    have hw68Eq : w68 = (goldenWarpStep ^ (34 : ℕ)) ^ 2 := by dsimp only [w68]; ring
+    have hw10Lo : (66 : ℝ) / 1000000 < w10 := by rw [hw10Eq]; nlinarith only [hw5Lo]
+    have hw10Hi : w10 < (67 : ℝ) / 1000000 := by rw [hw10Eq]; nlinarith only [hw5Hi, hw5Lo]
+    have hw68Pos : (0 : ℝ) < w68 := by rw [hw68Eq]; nlinarith only [hw34Lo]
+    have hw68Hi : w68 < (1 : ℝ) / 1000000000 := by rw [hw68Eq]; nlinarith only [hw34Hi, hw34Lo]
+    have hDenPos : (0 : ℝ) < 1 - w10 := by linarith only [hw10Hi]
     have hEq :
         branchedTwoThroatPlanckSq m 5 34 / singleThroatPlanckSq m 5 =
-        (2 - goldenWarpStep ^ (2 * 5 : ℕ) - goldenWarpStep ^ (2 * 34 : ℕ)) / (1 - goldenWarpStep ^ (2 * 5 : ℕ)) := by
+        (2 - w10 - w68) / (1 - w10) := by
       unfold branchedTwoThroatPlanckSq singleThroatPlanckSq
+      change (m * (1 - w10) + m * (1 - w68)) / (m * (1 - w10)) = (2 - w10 - w68) / (1 - w10)
       have hmNe : m ≠ 0 := ne_of_gt hmPos
       field_simp [hmNe, ne_of_gt hDenPos]
       ring
@@ -771,8 +775,8 @@ proton-decay localization no-go, and branched two-throat UV Planck-volume doubli
    `ΔD ∈ {34, 35, 36, 37}`.
 4. Non-tautological bulk fermion zero-mode profile `f_IR(c, w)² = (1 - 2 c) / (1 - w^{1 - 2 c})`
    proton-decay localization no-go at `c = 13 / 20` (`0.65`) for BOTH sweet spots:
-   - `ΔD = 34` (`k`-anchor): `f_IR² > (4 / 1000)²`, forcing `Λ_eff < 2.2 × 10⁸ GeV` (`< 10⁹ GeV`);
-   - `ΔD = 35` (`M_{Pl,red}`-anchor): `f_IR² > (35 / 10000)²`, forcing `Λ_eff < 4.8 × 10⁸ GeV` (`< 10⁹ GeV`);
+   - `ΔD = 34` (`k`-anchor): `f_IR² > (4 / 1000)²`, forcing `Λ_eff < 2.2 × 10⁸ GeV` (`< 10⁹ GeV`),
+   - `ΔD = 35` (`M_{Pl,red}`-anchor): `f_IR² > (35 / 10000)²`, forcing `Λ_eff < 4.8 × 10⁸ GeV` (`< 10⁹ GeV`),
    contrasted with Throat 1 `Spin(10)` breaking at `ΔD = 5` (`M_GUT > 7 × 10¹⁵ GeV`) and the
    branched two-throat UV `M_Pl²` volume doubling factor (`2×` equal-throat and `(2, 2.001)` at `(5, 34)`).
 
@@ -859,8 +863,8 @@ def poincareRadiusL (mPl : ℝ) : ℝ :=
 
 /-- Canonical real field-space kinetic coefficient `G_{xx} = G_{yy} = (1 / 2) M_Pl² ∂²K / ∂y²`.
     From `τ = x + i y` (`∂_τ = (1 / 2)(∂_x - i ∂_y)`, `∂_{τ̄} = (1 / 2)(∂_x + i ∂_y)`),
-    any `y`-only Kähler potential satisfies the Wirtinger identity `K_{τ τ̄} = (1 / 4) ∂²K / ∂y²`;
-    substituting into the 4D `N = 1` supergravity kinetic term
+    any `y`-only Kähler potential satisfies the Wirtinger identity `K_{τ τ̄} = (1 / 4) ∂²K / ∂y²`.
+    Substituting into the 4D `N = 1` supergravity kinetic term
     `M_Pl² K_{τ τ̄} |∂τ|² = M_Pl² ((1 / 4) ∂²K / ∂y²) ((∂x)² + (∂y)²) = (1 / 2) G_{xx} ((∂x)² + (∂y)²)`
     yields `G_{xx} = G_{yy} = 2 M_Pl² K_{τ τ̄} = (1 / 2) M_Pl² ∂²K / ∂y²`. -/
 def poincareMetricCoeff (mPl y : ℝ) : ℝ :=
@@ -887,7 +891,8 @@ def holomorphicCanonicalDecay (mPl y : ℝ) : ℝ :=
   Real.sqrt (poincareMetricCoeff mPl y) / (2 * Real.pi)
 
 /-- Exact radial inward-drift kinetic contribution `ε_r = (1 / 2) ((3 - ε) L / M_Pl)²`
-    forced by the constant-speed `ℍ²` angular equation `-(3 - ε) - r' / L = 0`. -/
+    forced by the constant e-fold angular speed `v_x` horospherical `ℍ²` angular equation
+    `-(3 - ε) - r' / L = 0`. -/
 def rapidTurnRadialEpsilonExact (eps L mPl : ℝ) : ℝ :=
   (1 / 2) * ((3 - eps) * L / mPl) ^ 2
 
@@ -900,8 +905,8 @@ def adiabaticSoundSpeedSq (mEffSq omegaTurnSq : ℝ) : ℝ :=
 def rapidTurnExpExactEpsilon (lambdaR L : ℝ) : ℝ :=
   3 * lambdaR * L / (2 + lambdaR * L)
 
-/-- Exact radial e-fold velocity `r' = -(3 - ε) L` solving the constant-speed angular equation
-    `-(3 - ε) - r' / L = 0` on the `ℍ²` single-exponential scaling attractor. -/
+/-- Exact radial e-fold velocity `r' = -(3 - ε) L` solving the constant e-fold angular speed `v_x`
+    horospherical equation `-(3 - ε) - r' / L = 0` on the `ℍ²` single-exponential scaling attractor. -/
 def rapidTurnExpExactRPrime (lambdaR L : ℝ) : ℝ :=
   -(3 - rapidTurnExpExactEpsilon lambdaR L) * L
 
@@ -1530,11 +1535,12 @@ and exact curved-manifold rapid-turn dark-energy no-go theorems with explicit `m
    `(1 / y)² ≤ 4 / 3`, `L / y ≤ √2 M_Pl`, and proves the non-tautological holomorphic instanton
    identity `holomorphicCanonicalDecay mPl y = L / (2 π y)` and `S(y) f_can(M_Pl, y) = L` directly
    from `poincareMetricCoeff`.
-2. Derives exact inward drift `r' = -(3 - ε) L` from the constant-speed `ℍ²` angular equation
-   `-(3 - ε) - r' / L = 0`, proving slow-roll `ε_r = (9 / 2)(L / M_Pl)² = 27 / 4` at native
-   `L = √(3 / 2) M_Pl`, the exact all-`ε < 1` acceleration no-go `ε_r > 3` (contradicting
-   `ε_r ≤ ε < 1`), and the universal curvature-radius ceiling `L < M_Pl / √2` for any accelerating
-   rapid-turn trajectory.
+2. Derives exact inward drift `r' = -(3 - ε) L` from the constant e-fold angular speed `v_x`
+   horospherical `ℍ²` angular equation `-(3 - ε) - r' / L = 0`, proving slow-roll
+   `ε_r = (9 / 2)(L / M_Pl)² = 27 / 4` at native `L = √(3 / 2) M_Pl`, the exact all-`ε < 1`
+   acceleration no-go `ε_r > 3` (contradicting `ε_r ≤ ε < 1`), and the universal
+   curvature-radius ceiling `L < M_Pl / √2` for any accelerating horospherical rapid-turn
+   trajectory.
 3. Solves the exact single-exponential `ℍ²` scaling attractor (`V = V₀ e^{λ_r r}` on
    `ds² = dr² + L² e^{2 r / L} dx²`) with zero slow-roll proxy: proves exact vanishing of the
    angular and radial equations of motion, exact Friedmann scaling `-2 ε = λ_r r'`, exact kinetic

@@ -753,7 +753,7 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
   const bulkLoopSO10AtD5 = (g5SqKAtD5 * 8) / (16 * Math.PI * Math.PI)
 
   const impliedSin2FromPsTriplet = (psTriplet: readonly number[]): number => {
-    // psTriplet = [2R, 2L, 4C]; mismatch delta2R = a2R - avg(2L, 4C) shifts alpha_1^{-1} by (3/5) delta2R
+    // psTriplet = [2R, 2L, 4C], mismatch delta2R = a2R - avg(2L, 4C) shifts alpha_1^{-1} by (3/5) delta2R
     const avg2L4C = 0.5 * (psTriplet[1]! + psTriplet[2]!)
     const delta1 = (3 / 5) * (psTriplet[0]! - avg2L4C)
     const impliedA1Z = alpha1InvZ - delta1
@@ -1592,9 +1592,9 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
   const h0PerSec = (LAB_ANCHORS.hubbleKmPerSecPerMpc * 1000) / LAB_ANCHORS.megaparsecMeters
   const h0GeV = h0PerSec * LAB_ANCHORS.hbarGeVSeconds
   const rhoCritGeV4 = 3 * mPlRed * mPlRed * h0GeV * h0GeV
-  const lambdaInst4GeV4 = mPlFull ** 4 * Math.exp(-sIrBpst) // 1.582e-47 GeV^4
+  const lambdaInst4GeV4 = mPlFull ** 4 * Math.exp(-sIrBpst) // 1.578e-47 GeV^4
   const omegaScaleM96 = lambdaInst4GeV4 / rhoCritGeV4 // 0.4315
-  const bareMassOverH0 = Math.sqrt(3 * omegaScaleM96) / fWgc // 322.6
+  const bareMassOverH0 = Math.sqrt(3 * omegaScaleM96) / fWgc // 321.9
 
   // 2A. Poincare H^2 Fundamental-Domain Audit (K = -3 ln(2 Im tau))
   const kahlerAlpha = 3
@@ -1705,7 +1705,7 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
   // so at radius r the canonical decay constant is f_eff = f_WGC * sinh(r/L) = 1.058 M_Pl,red!
   {
     const rStretch = lNative * Math.asinh(300) // 7.8346 M_Pl,red
-    const freqTheta = lNative / fWgc // 347.29 => at r = L, period is f_WGC; at sinh(r/L)=300, f_eff = 300 * f_WGC
+    const freqTheta = lNative / fWgc // 347.29 => at r = L, period is f_WGC, at sinh(r/L)=300, f_eff = 300 * f_WGC
     const pot: Hyperbolic2FieldPotential = {
       label: 'Pinned polar H^2 stretch at L = sqrt(3/2), sinh(r/L) = 300',
       evaluate: (_r, th) => {
@@ -1741,9 +1741,10 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
   }
 
   // Scenario 2: Native L = sqrt(3/2) dynamical unpinned rapid-turn attempt with pure steep V_rad = V_0 e^{10 (r - r_0)}
-  // Proves exact analytic theorem: sustaining constant angular speed requires r' = -(3 - eps) L tanh(r/L)
-  // (-> -3 L in slow roll, eps_r = (9/2)(L/M_Pl)^2 = 27/4 = 6.75 at L = sqrt(3/2) M_Pl, and exact
-  // eps >= eps_r = (1/2)(3 - eps)^2 (L/M_Pl)^2 > 2(L/M_Pl)^2 = 3 > 1 for all eps < 1, forcing L < M_Pl / sqrt(2)!)
+  // Proves exact analytic theorem: sustaining constant e-fold angular speed v_theta = f(r) theta' requires
+  // r' = -(3 - eps) L tanh(r/L). In the horospherical / r >> L limit (tanh(r/L) -> 1, as here at r_0 = 6 L),
+  // this gives slow-roll eps_r = (9/2)(L/M_Pl)^2 = 27/4 = 6.75 at L = sqrt(3/2) M_Pl, and exact
+  // eps >= eps_r = (1/2)(3 - eps)^2 (L/M_Pl)^2 > 2(L/M_Pl)^2 = 3 > 1 for all eps < 1, forcing L < M_Pl / sqrt(2)!
   {
     const lambdaR = 10.0
     const r0 = 6.0 * lNative

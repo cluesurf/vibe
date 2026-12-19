@@ -63,53 +63,53 @@ which is the unique even positive-definite rank-$4$ lattice of determinant~$4$, 
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.78, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (16.25, 4.45);
+\begin{tikzpicture}[>=Stealth, scale=0.73, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (17.55, 4.45);
   \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 4.08) {Totally Geodesic Nested Tower Inside Even Unimodular Lorentzian Parents};
 
-  % Five tier boxes
-  \node[draw=twEmerald, fill=twEmerald!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.45cm, minimum height=1.75cm, align=center] (t1) at (1.35, 2.20)
+  % Five tier boxes with generous arrow gaps
+  \node[draw=twEmerald, fill=twEmerald!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.40cm, minimum height=1.75cm, align=center] (t1) at (1.35, 2.20)
     {\scriptsize\bfseries\textcolor{twEmerald}{$\{3, 4, 3, 4\}$}\\[-1pt]
      \tiny\textcolor{twZincInk}{4D $24$-cell in $\mathbb{H}^4$}\\[-1pt]
      \tiny\textcolor{twZinc}{rank $5$, $\det = -8$}\\[-1pt]
      \tiny\textcolor{twZinc}{glue index $8$}};
 
-  \node[draw=twBlue, fill=twBlue!10, rounded corners=2.5pt, line width=1.1pt, minimum width=2.65cm, minimum height=1.75cm, align=center] (t2) at (4.55, 2.20)
+  \node[draw=twBlue, fill=twBlue!10, rounded corners=2.5pt, line width=1.1pt, minimum width=2.50cm, minimum height=1.75cm, align=center] (t2) at (4.85, 2.20)
     {\scriptsize\bfseries\textcolor{twBlue}{$\{3, 3, 3, 4, 3\}$}\\[-1pt]
      \tiny\textcolor{twZincInk}{5D orthoplex in $\mathbb{H}^5$}\\[-1pt]
      \tiny\textcolor{twZinc}{rank $6$, $\det = -4$}\\[-1pt]
      \tiny\textcolor{twZinc}{glue index $4$}};
 
-  \node[draw=twViolet, fill=twViolet!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.55cm, minimum height=1.75cm, align=center] (t3) at (7.80, 2.20)
+  \node[draw=twViolet, fill=twViolet!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.45cm, minimum height=1.75cm, align=center] (t3) at (8.45, 2.20)
     {\scriptsize\bfseries\textcolor{twViolet}{$E_6^{++} = T_{3,3,4}$}\\[-1pt]
      \tiny\textcolor{twZincInk}{over-ext. $E_6$ in $\mathbb{H}^7$}\\[-1pt]
      \tiny\textcolor{twZinc}{rank $8$, $\det = -3$}\\[-1pt]
      \tiny\textcolor{twZinc}{glue index $3$}};
 
-  \node[draw=twPink, fill=twPink!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.55cm, minimum height=1.75cm, align=center] (t4) at (11.05, 2.20)
+  \node[draw=twPink, fill=twPink!8, rounded corners=2.5pt, line width=0.9pt, minimum width=2.45cm, minimum height=1.75cm, align=center] (t4) at (12.00, 2.20)
     {\scriptsize\bfseries\textcolor{twPink}{$E_{10} = \mathrm{II}_{9, 1}$}\\[-1pt]
      \tiny\textcolor{twZincInk}{$E_8 \oplus U$ in $\mathbb{H}^9$}\\[-1pt]
      \tiny\textcolor{twZinc}{rank $10$, $\det = -1$}\\[-1pt]
      \tiny\textcolor{twZinc}{$\rho^2 = -1{,}240$}};
 
-  \node[draw=twZincInk, fill=twZincRule!25, rounded corners=2.5pt, line width=0.9pt, minimum width=2.70cm, minimum height=1.75cm, align=center] (t5) at (14.45, 2.20)
+  \node[draw=twZincInk, fill=twZincRule!25, rounded corners=2.5pt, line width=0.9pt, minimum width=2.65cm, minimum height=1.75cm, align=center] (t5) at (15.75, 2.20)
     {\scriptsize\bfseries\textcolor{twZincInk}{$\mathrm{II}_{25, 1} = \Lambda_{24} \oplus U$}\\[-1pt]
      \tiny\textcolor{twZincInk}{Leech cusp in $\mathbb{H}^{25}$}\\[-1pt]
      \tiny\textcolor{twZinc}{rank $26$, $\det = -1$}\\[-1pt]
      \tiny\textcolor{twZinc}{Conway $\rho^2 = 0$}};
 
-  % Embedding arrows
-  \draw[twZincInk, ->, line width=0.85pt] (t1.east) -- node[above, font=\tiny\bfseries, text=twEmerald] {idx $1$} (t2.west);
-  \draw[twZincInk, ->, line width=0.85pt] (t2.east) -- node[above, font=\tiny\bfseries, text=twBlue] {$\mathbb{Z}_2$ fold} (t3.west);
-  \draw[twZincInk, ->, line width=0.85pt] (t3.east) -- node[above, font=\tiny\bfseries, text=twViolet] {prim.} (t4.west);
-  \draw[twZincInk, ->, line width=0.85pt] (t4.east) -- node[above, font=\tiny\bfseries, text=twPink] {direct} (t5.west);
+  % Embedding arrows with crisp clearance
+  \draw[twZincInk, ->, line width=0.85pt] (t1.east) -- node[above=2pt, font=\tiny\bfseries, text=twEmerald] {idx $1$} (t2.west);
+  \draw[twZincInk, ->, line width=0.85pt] (t2.east) -- node[above=2pt, font=\tiny\bfseries, text=twBlue] {$\mathbb{Z}_2$ fold} (t3.west);
+  \draw[twZincInk, ->, line width=0.85pt] (t3.east) -- node[above=2pt, font=\tiny\bfseries, text=twViolet] {prim.} (t4.west);
+  \draw[twZincInk, ->, line width=0.85pt] (t4.east) -- node[above=2pt, font=\tiny\bfseries, text=twPink] {direct} (t5.west);
 
   % Orthogonal complement callouts underneath
   \node[font=\tiny, text=twZincInk, align=center] (c1) at (1.35, 0.35) {$\perp$ in $E_{10}$:\\\textcolor{twEmerald}{\bfseries $D_4 \oplus A_1$ ($26$ roots)}};
-  \node[font=\tiny, text=twZincInk, align=center] (c2) at (4.55, 0.35) {$\perp$ in $E_{10}$:\\\textcolor{twBlue}{\bfseries $D_4$ ($24$ roots, $S_3$)}};
-  \node[font=\tiny, text=twZincInk, align=center] (c3) at (7.80, 0.35) {$\perp$ in $E_{10}$:\\\textcolor{twViolet}{\bfseries $A_2 = \mathrm{SU}(3)_F$ ($6$ roots)}};
-  \node[font=\tiny, text=twZincInk, align=center] (c4) at (11.05, 0.35) {$\perp$ in $\mathrm{II}_{25,1}$:\\\textcolor{twPink}{\bfseries $E_8 \oplus E_8$ ($480$ roots)}};
-  \node[font=\tiny, text=twZincInk, align=center] (c5) at (14.45, 0.35) {Modular denominator:\\\textcolor{twZincInk}{\bfseries $j(p) - j(q)$}};
+  \node[font=\tiny, text=twZincInk, align=center] (c2) at (4.85, 0.35) {$\perp$ in $E_{10}$:\\\textcolor{twBlue}{\bfseries $D_4$ ($24$ roots, $S_3$)}};
+  \node[font=\tiny, text=twZincInk, align=center] (c3) at (8.45, 0.35) {$\perp$ in $E_{10}$:\\\textcolor{twViolet}{\bfseries $A_2 = \mathrm{SU}(3)_F$ ($6$ roots)}};
+  \node[font=\tiny, text=twZincInk, align=center] (c4) at (12.00, 0.35) {$\perp$ in $\mathrm{II}_{25,1}$:\\\textcolor{twPink}{\bfseries $E_8 \oplus E_8$ ($480$ roots)}};
+  \node[font=\tiny, text=twZincInk, align=center] (c5) at (15.75, 0.35) {Modular denominator:\\\textcolor{twZincInk}{\bfseries $j(p) - j(q)$}};
 
   \foreach \i in {1,2,3,4,5} {
     \draw[twZincRule, dashed, line width=0.6pt] (t\i.south) -- (c\i.north);
@@ -161,6 +161,6 @@ E_4(\tau) &\;=\; \Theta_{E_8}(\tau) \;=\; \Theta_{D_4}(\tau)^2 + 3\,\Theta_{D_4,
 \label{eq:borcherds-prod}
 j(p) - j(q) &\;=\; p^{-1} \prod_{\substack{m > 0 \\ n \ge -1}} \bigl(1 - p^m q^n\bigr)^{c(mn)},
 \end{align}
-verified term-by-term over exact integers through $q^8$ and $p^4 q^4$, alongside $\Delta(\tau) = \eta(\tau)^{24}$ and $\Theta_{\Lambda_{24}} = E_4^3 - 720 \Delta$. Here again the boundary is sharp: while $E_4$ and $j = E_4^3 / \eta^{24}$ emerge directly from gluing two $D_4$ horospheres and the $\mathrm{II}_{25, 1}$ denominator, the weight-$-3$ Dedekind factor $\eta(\tau)^{-6} = \Delta(\tau)^{-1/4}$ governing four-dimensional $\mathcal{N} = 1$ K\"ahler invariance ($K = -3 \ln(2\ImPart\tau)$) reflects six compact real coordinates rather than the $24$ bosonic oscillators of $\Lambda_{24}$, and neither $E_{10}$ nor $\mathrm{II}_{25, 1}$ selects a unique discrete flux polynomial $P(u)$ for moduli stabilization.
+verified term-by-term over exact integers through $q^8$ and $p^4 q^4$, alongside $\Delta(\tau) = \eta(\tau)^{24}$ and $\Theta_{\Lambda_{24}} = E_4^3 - 720 \Delta$. Here again the boundary is sharp: while $E_4$ and $j = E_4^3 / \eta^{24}$ emerge directly from gluing two $D_4$ horospheres and the $\mathrm{II}_{25, 1}$ denominator, the weight $-3$ Dedekind factor $\eta(\tau)^{-6} = \Delta(\tau)^{-1/4}$ governing four-dimensional $\mathcal{N} = 1$ K\"ahler invariance ($K = -3 \ln(2\ImPart\tau)$) reflects six compact real coordinates rather than the $24$ bosonic oscillators of $\Lambda_{24}$, and neither $E_{10}$ nor $\mathrm{II}_{25, 1}$ selects a unique discrete flux polynomial $P(u)$ for moduli stabilization.
 
 Every layer of the tower in Figure~\ref{fig:nested-tower} induces a strictly Euclidean $D_4$ cusp horosphere ($\mathbb{E}^4$). Obtaining intrinsic Lorentzian causality, infinite-order boosts, and twistor spinors without leaning exclusively on Euclidean Wick rotation therefore demands testing the Lorentzian signature partner of $\{3, 3, 3, 4, 3\}$.

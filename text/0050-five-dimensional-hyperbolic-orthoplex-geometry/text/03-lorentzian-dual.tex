@@ -96,47 +96,47 @@ Setting $s = 0$ leaves $Q_{5, 2} = x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w$, match
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.77, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.50) rectangle (16.25, 5.15);
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 4.78) {Unified Rank-Seven Parent $L_{5, 2}$ and Eight-Dimensional Forward Tube $T_+$};
+\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.25, 5.75);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 5.38) {Unified Rank-Seven Parent $L_{5, 2}$ and Eight-Dimensional Forward Tube $T_+$};
 
   % Top ambient box: II_{10,2}
-  \node[draw=twZincInk, fill=twZincRule!22, rounded corners=2.5pt, line width=0.85pt, minimum width=7.2cm, minimum height=0.82cm, align=center] (ii102) at (8.00, 4.02)
+  \node[draw=twZincInk, fill=twZincRule!22, rounded corners=2.5pt, line width=0.85pt, minimum width=7.6cm, minimum height=0.76cm, align=center] (ii102) at (8.00, 4.72)
     {\scriptsize\bfseries\textcolor{twZincInk}{12D Even Unimodular Parent $\mathrm{II}_{10, 2} = E_8 \oplus U_1 \oplus U_2$ ($\det = +1$, sig $(10,2)$)}};
 
   % Middle parent L_{5,2}
-  \node[draw=twViolet, fill=twViolet!9, rounded corners=2.5pt, line width=1.05pt, minimum width=6.4cm, minimum height=0.90cm, align=center] (l52) at (8.00, 2.75)
+  \node[draw=twViolet, fill=twViolet!9, rounded corners=2.5pt, line width=1.05pt, minimum width=6.6cm, minimum height=0.86cm, align=center] (l52) at (8.00, 3.55)
     {\scriptsize\bfseries\textcolor{twViolet}{Rank-7 Parent $L_{5, 2} = D_4 \oplus U \oplus \langle -2 \rangle$ ($\det = +8$, sig $(5,2)$)}\\[-1pt]
      \tiny\textcolor{twZinc}{Complement in $\mathrm{II}_{10,2}$: $D_4 \oplus \langle +2 \rangle$ (glue index $8$)}};
 
   \draw[twZincInk, ->, line width=0.8pt] (l52.north) -- node[right, font=\tiny, text=twZinc] {primitive isometric} (ii102.south);
 
   % Left slice: Euclidean L_{5,1}
-  \node[draw=twBlue, fill=twBlue!9, rounded corners=2.5pt, line width=0.95pt, minimum width=4.55cm, minimum height=1.55cm, align=center] (l51) at (2.55, 1.05)
+  \node[draw=twBlue, fill=twBlue!9, rounded corners=2.5pt, line width=0.95pt, minimum width=4.65cm, minimum height=1.50cm, align=center] (l51) at (2.55, 1.90)
     {\scriptsize\bfseries\textcolor{twBlue}{Euclidean Slice $L_{5, 1} = e_s^\perp$ ($s = 0$)}\\[-1pt]
      \tiny\textcolor{twZincInk}{$\{3, 3, 3, 4, 3\}$, $\det = -4$, sig $(5, 1)$}\\[-1pt]
      \tiny\textcolor{twZinc}{Compact $W(B_5)$ ($3{,}840$), $32$-facet $\mathrm{Spin}(10)$}\\[-1pt]
      \tiny\textcolor{twZinc}{Euclidean $D_4$ horosphere ($O(p^6)$)}};
 
   % Right slice: Lorentzian L_{4,2}
-  \node[draw=twEmerald, fill=twEmerald!9, rounded corners=2.5pt, line width=0.95pt, minimum width=4.65cm, minimum height=1.55cm, align=center] (l42) at (13.45, 1.05)
+  \node[draw=twEmerald, fill=twEmerald!9, rounded corners=2.5pt, line width=0.95pt, minimum width=4.75cm, minimum height=1.50cm, align=center] (l42) at (13.45, 1.90)
     {\scriptsize\bfseries\textcolor{twEmerald}{Lorentzian Slice $L_{4, 2} = v_+^\perp$ ($s = x_0$)}\\[-1pt]
      \tiny\textcolor{twZincInk}{$D_{3, 1} \oplus U$, $\det = +4$, sig $(4, 2)$}\\[-1pt]
      \tiny\textcolor{twZinc}{Zariski-dense boosts, $\mathrm{SU}(2, 2)$ twistors}\\[-1pt]
      \tiny\textcolor{twZinc}{$6$-ray $c=1$ causal Dirac walks}};
 
-  % Center intersection + tube
-  \node[draw=twPink, fill=twPink!8, rounded corners=2.5pt, line width=0.9pt, minimum width=4.20cm, minimum height=1.18cm, align=center] (inter) at (8.00, 0.55)
-    {\scriptsize\bfseries\textcolor{twPink}{Shared $D_3 \oplus U$ ($x_0 = s = 0$)}\\[-1pt]
-     \tiny\textcolor{twZincInk}{Forward tube $T_+ = \mathrm{SO}^+(4,2)/(\mathrm{SO}(4)\!\times\!\mathrm{SO}(2))$}\\[-1pt]
-     \tiny\textcolor{twZinc}{$z_* = (1+i, 0, 0, 0) \Rightarrow P_*^\perp = D_4$, $|\Stab| = 3{,}072$}};
+  % Bottom centered intersection + tube (completely clear of Wick arrow!)
+  \node[draw=twPink, fill=twPink!8, rounded corners=2.5pt, line width=0.9pt, minimum width=7.20cm, minimum height=1.08cm, align=center] (inter) at (8.00, 0.22)
+    {\scriptsize\bfseries\textcolor{twPink}{Shared Intersection $D_3 \oplus U$ ($x_0 = s = 0$) and Forward Tube $T_+$}\\[-1pt]
+     \tiny\textcolor{twZincInk}{$T_+ = \mathrm{SO}^+(4,2)/(\mathrm{SO}(4)\!\times\!\mathrm{SO}(2))$, Shilov boundary $D_{3,1}$, Wick locus $\mathbb{H}^4_{\mathrm{Wick}}$}\\[-1pt]
+     \tiny\textcolor{twZinc}{$z_* = (1+i, 0, 0, 0) \Rightarrow P_*^\perp \cap L_{4,2} = D_4$ ($24$-cell), $|\Stab_O| = 3{,}072$}};
 
   % Arrows connecting L52 to slices and Wick bridge
-  \draw[twBlue, ->, line width=0.85pt] (l52.west) -- ++(-0.55, 0) |- (l51.north);
-  \draw[twEmerald, ->, line width=0.85pt] (l52.east) -- ++(0.55, 0) |- (l42.north);
-  \draw[twPink, <->, line width=0.95pt, dashed] (l51.east) -- node[above, font=\tiny\bfseries, text=twPink, align=center] {$\mathrm{SO}(1,1;\mathbb{C})$ Wick\\[-1pt]$\psi = \ln(1+\sqrt{2}) + i\frac{\pi}{2}$} (l42.west);
-  \draw[twZinc, ->, line width=0.7pt] (l51.south east) -- (inter.west);
-  \draw[twZinc, ->, line width=0.7pt] (l42.south west) -- (inter.east);
+  \draw[twBlue, ->, line width=0.85pt] (l52.west) -| (l51.north);
+  \draw[twEmerald, ->, line width=0.85pt] (l52.east) -| (l42.north);
+  \draw[twPink, <->, line width=0.95pt, dashed] (l51.east) -- node[above=2pt, font=\tiny\bfseries, text=twPink, align=center] {$\mathrm{SO}(1,1;\mathbb{C})$ Wick boost\\[-1pt]$\psi_{\mathrm{Wick}} = \ln(1+\sqrt{2}) + i\frac{\pi}{2}$} (l42.west);
+  \draw[twZinc, ->, line width=0.75pt] (l51.south) |- (inter.west);
+  \draw[twZinc, ->, line width=0.75pt] (l42.south) |- (inter.east);
 \end{tikzpicture}
 \caption{Simultaneous orthogonal splittings of the rank-seven lattice $L_{5, 2}$ into Euclidean $\{3, 3, 3, 4, 3\}$ and Lorentzian $D_{3, 1} \oplus U$, intersecting along $D_3 \oplus U$, linked by the complex boost $\psi_{\mathrm{Wick}}$, embedded inside the twelve-dimensional unimodular parent $\mathrm{II}_{10, 2}$, and paired with the compact-stabilizer forward tube $T_+$~\cite{pollard2026repo}.}
 \label{fig:l52-bridge}
@@ -158,7 +158,7 @@ Property & Euclidean $O(5, 1; \mathbb{Z})$ ($\{3, 3, 3, 4, 3\}$) & Lorentzian $O
 Lattice invariant & Rank $6$, even, $\det = -4$, sig $(5, 1)$ & Rank $6$, even, $\det = +4$, sig $(4, 2)$ \\
 Horosphere & Euclidean $D_4$ ($++++$), OS reflection & Minkowski $D_{3, 1}$ ($-+++$), zero Wick rotation \\
 Cusp stabilizer & $D_4 \rtimes W(F_4)$ (finite point group $1{,}152$) & $D_{3, 1} \rtimes O^+(3, 1; \mathbb{Z})$ (Zariski-dense boosts) \\
-Bulk stabilizer & Compact $W(B_5)$ ($3{,}840$), $32$-facet cell & Non-compact $\mathrm{SO}^+(4, 1)$ on $\mathrm{AdS}_5$; compact on $T_+$ \\
+Bulk stabilizer & Compact $W(B_5)$ ($3{,}840$), $32$-facet cell & Non-compact $\mathrm{SO}^+(4, 1)$ on $\mathrm{AdS}_5$, compact on $T_+$ \\
 Isotropy and scales & $5$-design $O(p^6)$, $\arcosh(3)$, $\varphi^2$ & $3$-design $O(p^4)$ ($6$ null rays), $\arcosh(3)$, $\varphi^4$ \\
 \bottomrule
 \end{tabular}

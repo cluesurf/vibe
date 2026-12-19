@@ -41,19 +41,28 @@ Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems fo
     4D conformal action weight invariance, 1-step non-coplanar octahedral edge blocking (`6` paths
     with centroid `U₀ / 2`, `3` common apexes, 4-triangle spanning tent), and 2-step `2 D₄`
     coplanar 4-triangle subdivision.
-(3) exact `SU(3)` Casimir `C_2(p, q)` and `1 - 4 / β`, 4D Migdal-Kadanoff asymptotic freedom,
-    exact `3 / 2` overshoot cut on `D₄` (`λ = √2`) vs `ℤ⁴` (`λ = 2`), `λ → 1⁺` limit `3 / 2` and
-    continuum overshoot `2 π² / 11 ∈ (1.79, 1.80)`, 5D branching fixed points `β_*` and
-    `β_c = 18 B_hyp^(-1/(b_area-1))` with monotone Coulomb widening, mean-field `ν = 1 / 2`, and
-    `{3, 3, 3, 4, 3}` (`B_hyp = 147 / 10`) vs flat 5D (`B_flat = 2 √2`) gap certificates.
+(3) exact `SU(3)` Casimir `C_2(p, q)` and `1 - 4 / β`, leading weak-coupling (`O(β⁰)`) analytical
+    heat-kernel Migdal-Kadanoff recursion and fixed point `β_*`, 4D asymptotic freedom, exact
+    `3 / 2` overshoot cut on `D₄` (`λ = √2`) vs `ℤ⁴` (`λ = 2`), `λ → 1⁺` limit `3 / 2` and
+    continuum overshoot `2 π² / 11 ∈ (1.79, 1.80)` (Wilson normalization `β = 6 / g²`), leading
+    strong-coupling (`a_{1,0} ≈ β/18`) analytical MK approximation `β_c = 18 B_hyp^(-1/(b_area-1))`
+    with monotone Coulomb widening, mean-field `ν = 1 / 2`, and `{3, 3, 3, 4, 3}`
+    (`B_hyp = 147 / 10`) vs flat 5D (`B_flat = 2 √2`) gap certificates.
 
 Does not prove: Full non-hierarchical 4D Yang-Mills mass gap (Migdal-Kadanoff RG is a
 hierarchical bond-moving approximation that overestimates continuum `b_0^{YM}` by `2 π² / 11` as
-`λ → 1` and drops non-Abelian plaquette-plaquette frustration), non-hierarchical 5D pure-Wilson
-`SU(3)` Monte Carlo phase order (which exhibits a strongly first-order bulk transition on flat
-lattices rather than a continuous UV fixed point), numerical multi-character Gauss-Legendre Weyl
-quadrature tables, or direct un-coarse-grained Monte Carlo on the full hyperbolic `{3, 3, 3, 4, 3}`
-2-complex.
+`λ → 1` and drops non-Abelian plaquette-plaquette frustration), the full multi-character integral
+MK-RG operator `F_{n+1}(U) ∝ (∑_r d_r a_r^{b_area} χ_r(U))^{b_bond}`, or derivations of
+`C_2(p, q)`, `1 - (3 / β) C_2`, the `-(3 / 4)(b_bond - 1)` curvature shift, `a_{1,0} ≈ β / 18`,
+or `b_0^{YM} = 11 / (16 π²)` from `SU(3)` Haar integration or 1-loop QCD perturbation theory
+inside Lean (Section 3 proves exact algebraic, limit, derivative, monotonicity, and numerical gap
+properties of these two closed-form analytical MK approximations). Does not derive the external
+geometric input constants `B_hyp = 1617 / 110 = 147 / 10` and `B_flat = 2 √2` from
+`{3, 3, 3, 4, 3}` honeycomb geometry inside this Lean module (they are taken from the outer-shell
+bulk-graph growth analysis). Does not prove non-hierarchical 5D pure-Wilson `SU(3)` Monte Carlo
+phase order (which exhibits a strongly first-order bulk transition on flat lattices rather than a
+continuous UV fixed point), numerical multi-character Gauss-Legendre Weyl quadrature tables, or
+direct un-coarse-grained Monte Carlo on the full hyperbolic `{3, 3, 3, 4, 3}` 2-complex.
 
 Headline theorems:
 1. `Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG.thm_fhd4_hurwitz_pi_self_similar_d4_tower_klein_quotient_and_wf4_outer_aut`
@@ -203,7 +212,7 @@ def d4SecondShell (i : Fin 24) : Fin 4 → ℤ :=
 def reflMatR (r : Fin 4 → ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.of fun i j => (if i = j then (1 : ℝ) else 0) - 2 * r i * r j / vecNormSqR r
 
-/-- Standard Bourbaki simple roots of `F₄`: `α₁, α₂` long (`‖α‖² = 4`) and `α₃, α₄` short (`‖α‖² = 2`). -/
+/-- Bourbaki-ordered `D₄`-integral simple roots of `F₄`: `α₁, α₂` long (`‖α‖² = 4`) and `α₃, α₄` short (`‖α‖² = 2`). -/
 def f4SimpleRoot (i : Fin 4) : Fin 4 → ℝ :=
   match i.val with
   | 0 => ![1, -1, -1, -1]
@@ -1586,6 +1595,28 @@ private theorem wf4_properties_and_outer_automorphism :
     rcases hCase with h | h | h <;> (rw [h] at hSq2; norm_num at hSq2)
   exact ⟨hOrth, hD4, hConjIff, ⟨hAlignIn, hFlip.1, hFlip.2.1, hFlip.2.2.1, hFlip.2.2.2⟩, hOuter⟩
 
+private theorem f4DiagramAutoMat_orth :
+    f4DiagramAutoMatᵀ * f4DiagramAutoMat = 1 ∧
+    f4DiagramAutoMat * f4DiagramAutoMatᵀ = 1 := by
+  have hAlignOrth :=
+    wf4_properties_and_outer_automorphism.1 f4DiagramAlignWeyl
+      wf4_properties_and_outer_automorphism.2.2.2.1.1
+  have hUTU := hurwitzPiMatR_orth_and_unit_so4.2.2.1
+  have hUUT := hurwitzPiMatR_orth_and_unit_so4.2.2.2.1
+  refine ⟨?_, ?_⟩
+  · unfold f4DiagramAutoMat
+    calc (f4DiagramAlignWeyl * hurwitzUnitRotR)ᵀ * (f4DiagramAlignWeyl * hurwitzUnitRotR)
+        = hurwitzUnitRotRᵀ * (f4DiagramAlignWeylᵀ * f4DiagramAlignWeyl) * hurwitzUnitRotR := by
+            simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+      _ = hurwitzUnitRotRᵀ * 1 * hurwitzUnitRotR := by rw [hAlignOrth.1]
+      _ = 1 := by rw [Matrix.mul_one, hUTU]
+  · unfold f4DiagramAutoMat
+    calc (f4DiagramAlignWeyl * hurwitzUnitRotR) * (f4DiagramAlignWeyl * hurwitzUnitRotR)ᵀ
+        = f4DiagramAlignWeyl * (hurwitzUnitRotR * hurwitzUnitRotRᵀ) * f4DiagramAlignWeylᵀ := by
+            simp only [Matrix.transpose_mul, Matrix.mul_assoc]
+      _ = f4DiagramAlignWeyl * 1 * f4DiagramAlignWeylᵀ := by rw [hUUT]
+      _ = 1 := by rw [Matrix.mul_one, hAlignOrth.2.1]
+
 /--
 Scope: Formalizes the exact `4 × 4` Hurwitz prime `π = 1 + i` left-multiplication matrix `M_π`
 on `ℍ ≅ ℝ⁴` (`M_πᵀ M_π = M_π M_πᵀ = 2 I₄`, `det M_π = 4`, `M_π² = 2 R_{90°}`, `R_{90°}² = -I₄`,
@@ -1595,10 +1626,11 @@ on `ℍ ≅ ℝ⁴` (`M_πᵀ M_π = M_π M_πᵀ = 2 I₄`, `det M_π = 4`, `M_
 `χ(w) = ((w₀ + w₁) % 2, (w₁ + w₃) % 2)` with four unit regular 3-simplex coset representatives,
 proves the exact `24 ↔ 24` bijection from minimal `D₄` roots (`‖v‖² = 2`) onto second-shell `D₄`
 vectors (`‖w‖² = 4`), verifies all `F₄` Coxeter presentation relations for `s₁, s₂` (long) and
-`s₃, s₄` (short), proves `M_π` normalizes the entire `W(F₄)` group while swapping long and short
-reflections, constructs the explicit inner-Weyl-adjusted `F₄` Dynkin diagram flip `s₁ ↔ s₄,
-s₂ ↔ s₃`, and proves unconditionally that no element of `W(F₄)` can conjugate `s₂` to `s₃`
-(strict outerness).
+`s₃, s₄` (short), proves two-sided orthogonality for every `g ∈ W(F₄)` and for the diagram
+automorphism `τ = f4DiagramAutoMat`, proves `M_π` normalizes the entire `W(F₄)` group while
+swapping long and short reflections, constructs the explicit inner-Weyl-adjusted `F₄` Dynkin
+diagram flip `s₁ ↔ s₄, s₂ ↔ s₃`, and proves unconditionally that no element of `W(F₄)` can
+conjugate `s₂` to `s₃` (strict outerness).
 
 Does not prove: Enumerative group order `|W(F₄)| = 1,152` by breadth-first search or non-perturbative
 lattice gauge dynamics on the `D₄` tower.
@@ -1653,8 +1685,11 @@ theorem thm_fhd4_hurwitz_pi_self_similar_d4_tower_klein_quotient_and_wf4_outer_a
      hurwitzConjR (f4ReflGen 1) = f4ReflGen 2 ∧
      hurwitzConjR (f4ReflGen 2) = reflMatR ![0, 0, 2, 0] ∧
      hurwitzConjR (f4ReflGen 3) = reflMatR ![-1, 1, -1, -1] ∧
+     (∀ g, InWF4 g → gᵀ * g = 1 ∧ g * gᵀ = 1) ∧
      (∀ g, InWF4 g ↔ InWF4 (hurwitzConjR g)) ∧
      InWF4 f4DiagramAlignWeyl ∧
+     f4DiagramAutoMatᵀ * f4DiagramAutoMat = 1 ∧
+     f4DiagramAutoMat * f4DiagramAutoMatᵀ = 1 ∧
      f4DiagramAutoMat * f4ReflGen 0 * f4DiagramAutoMatᵀ = f4ReflGen 3 ∧
      f4DiagramAutoMat * f4ReflGen 1 * f4DiagramAutoMatᵀ = f4ReflGen 2 ∧
      f4DiagramAutoMat * f4ReflGen 2 * f4DiagramAutoMatᵀ = f4ReflGen 1 ∧
@@ -1678,8 +1713,12 @@ theorem thm_fhd4_hurwitz_pi_self_similar_d4_tower_klein_quotient_and_wf4_outer_a
       f4_coxeter_relations.2.2.2.2.2.1, f4_coxeter_relations.2.2.2.2.2.2,
       hurwitzConjR_on_f4_generators.1.1, hurwitzConjR_on_f4_generators.2.1,
       hurwitzConjR_on_f4_generators.2.2.1.1, hurwitzConjR_on_f4_generators.2.2.2.1,
+      fun g hg => ⟨(wf4_properties_and_outer_automorphism.1 g hg).1,
+        (wf4_properties_and_outer_automorphism.1 g hg).2.1⟩,
       wf4_properties_and_outer_automorphism.2.2.1,
       wf4_properties_and_outer_automorphism.2.2.2.1.1,
+      f4DiagramAutoMat_orth.1,
+      f4DiagramAutoMat_orth.2,
       wf4_properties_and_outer_automorphism.2.2.2.1.2.1,
       wf4_properties_and_outer_automorphism.2.2.2.1.2.2.1,
       wf4_properties_and_outer_automorphism.2.2.2.1.2.2.2.1,
@@ -2181,7 +2220,8 @@ coplanar triangle subdivision theorem: `A_△(0, M_π a, M_π b)² = 4 A_△(0, 
 canonical coarse triangle `(0, U₀, W₀)` has `U₀ = (0, 2, 0, 0)` and `W₀ = (1, 1, 1, 1)` with no
 fine `D₄` half-vector `v = U₀ / 2` and zero non-vertex coplanar fine `D₄` points anywhere in
 `(0, U₀, W₀)`, exactly `6` fine `D₄` octahedral 2-step paths `0 → p_j → U₀` with centroid `U₀ / 2`,
-exactly `3` common fine `D₄` apexes forming a 4-triangle fine spanning tent with exact algebraic
+exactly `3` common fine `D₄` apexes forming a 4-triangle fine equilateral spanning tent (all 10 fine
+`D₄` edge norms equal to `2`, including the 3 internal central-triangle edges) with exact algebraic
 boundary cancellation, and universal 2-step `2 D₄` coplanar 4-triangle subdivision with exact
 area ratio `4` and exact oriented boundary cancellation.
 
@@ -2230,7 +2270,17 @@ theorem thm_fhd4_all_scale_5design_isotropy_conformal_weight_and_octahedral_subd
        orientedTriangleLoop ω (commonTentApex 0) (commonTentApex 1) (commonTentApex 2) =
          ω 0 (commonTentApex 0) + ω (commonTentApex 0) canonCoarseU +
          ω canonCoarseU (commonTentApex 1) + ω (commonTentApex 1) canonCoarseW +
-         ω canonCoarseW (commonTentApex 2) + ω (commonTentApex 2) 0)) ∧
+         ω canonCoarseW (commonTentApex 2) + ω (commonTentApex 2) 0) ∧
+     (vecNormSqZ (commonTentApex 0) = 2 ∧
+      vecNormSqZ (commonTentApex 1) = 2 ∧
+      vecNormSqZ (commonTentApex 2) = 2 ∧
+      vecNormSqZ (commonTentApex 1 - commonTentApex 0) = 2 ∧
+      vecNormSqZ (commonTentApex 2 - commonTentApex 1) = 2 ∧
+      vecNormSqZ (commonTentApex 0 - commonTentApex 2) = 2 ∧
+      vecNormSqZ (canonCoarseU - commonTentApex 0) = 2 ∧
+      vecNormSqZ (canonCoarseU - commonTentApex 1) = 2 ∧
+      vecNormSqZ (canonCoarseW - commonTentApex 1) = 2 ∧
+      vecNormSqZ (canonCoarseW - commonTentApex 2) = 2)) ∧
     -- (4) Universal 2-step coplanar 4-triangle subdivision on π² D₄ = 2 D₄
     (∀ u w : Fin 4 → ℤ, isD4 u → isD4 w →
       vecNormSqZ u = 2 → vecNormSqZ w = 2 → vecNormSqZ (u - w) = 2 →
@@ -2265,13 +2315,14 @@ theorem thm_fhd4_all_scale_5design_isotropy_conformal_weight_and_octahedral_subd
       triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.1.2.2,
       triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.2.1,
       triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.2.2.1,
-      triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.2.2.2.1⟩,
+      triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.2.2.2.1,
+      triangle_area_scaling_and_octahedral_subdivision.2.2.2.2.2.2.2.2⟩,
     fun u w hu hw hu2 hw2 huw2 =>
       let h := two_step_coplanar_four_triangle_subdivision u w hu hw hu2 hw2 huw2
       ⟨h.1, h.2.1, h.2.2.1, h.2.2.2.1, h.2.2.2.2.1, h.2.2.2.2.2.1, h.2.2.2.2.2.2.1,
         h.2.2.2.2.2.2.2.2.1, h.2.2.2.2.2.2.2.2.2⟩⟩
 
-/-! ## Section 3: Exact `SU(3)` Casimir, Migdal-Kadanoff Overshoot, and Branching 5D Hyperbolic RG Scaling -/
+/-! ## Section 3: Exact `SU(3)` Casimir, Leading Analytical Migdal-Kadanoff Overshoot, and Branching 5D Hyperbolic RG Scaling -/
 
 /-- Exact quadratic Casimir `C_2(p, q) = (p² + q² + p q + 3 p + 3 q) / 3` of the `SU(3)` irrep `(p, q)`. -/
 def su3CasimirC2 (p q : ℕ) : ℝ :=
@@ -2281,42 +2332,48 @@ def su3CasimirC2 (p q : ℕ) : ℝ :=
 def su3WeakCharRatio (p q : ℕ) (β : ℝ) : ℝ :=
   1 - (3 / β) * su3CasimirC2 p q
 
-/-- Exact weak-coupling `SU(3)` Migdal-Kadanoff heat-kernel recursion
+/-- Leading weak-coupling (`O(β⁰)`) analytical `SU(3)` heat-kernel Migdal-Kadanoff recursion
     `β'(β) = (b_bond / b_area) β - (3 / 4) (b_bond - 1)`. -/
 def mkBetaNext (bArea bBond β : ℝ) : ℝ :=
   (bBond / bArea) * β - (3 / 4) * (bBond - 1)
 
-/-- Single-step Migdal-Kadanoff coupling shift `Δβ = β'(β) - β`. -/
+/-- Single-step leading weak-coupling analytical Migdal-Kadanoff coupling shift `Δβ = β'(β) - β`. -/
 def mkDeltaBeta (bArea bBond β : ℝ) : ℝ :=
   mkBetaNext bArea bBond β - β
 
-/-- 4D per-log-scale Migdal-Kadanoff slope magnitude `|Δβ| / ln λ = (3 / 4) (λ² - 1) / ln λ`. -/
+/-- 4D per-log-scale leading weak-coupling analytical Migdal-Kadanoff slope magnitude
+    `|Δβ| / ln λ = (3 / 4) (λ² - 1) / ln λ`. -/
 def mkSlope4D (lam : ℝ) : ℝ :=
   ((3 / 4) * (lam ^ 2 - 1)) / Real.log lam
 
-/-- Exact continuum 4D pure `SU(3)` one-loop beta-function coefficient `b_0^{YM} = 11 / (16 π²)`. -/
+/-- Continuum 4D pure `SU(3)` one-loop beta-function coefficient `b_0^{YM} = 11 / (16 π²)`. -/
 def continuumSu3B0 : ℝ :=
   11 / (16 * Real.pi ^ 2)
 
-/-- Exact continuum 4D `SU(3)` slope magnitude `|dβ_{ℤ⁴} / d ln λ| = 12 b_0^{YM} = 33 / (4 π²)`. -/
+/-- Continuum 4D `SU(3)` slope magnitude `|dβ_{ℤ⁴} / d ln λ| = 12 b_0^{YM} = 33 / (4 π²)` under the
+    standard `ℤ⁴` Wilson coupling normalization `β = 6 / g²` (matching `b_0^{MK} / b_0^{YM}`). -/
 def continuumSu3SlopeZ4 : ℝ :=
   12 * continuumSu3B0
 
-/-- Exact `λ → 1⁺` Migdal-Kadanoff continuum limit slope `(3 / 4) · 2 = 3 / 2`. -/
+/-- Exact `λ → 1⁺` limit `(3 / 4) · 2 = 3 / 2` of the leading weak-coupling analytical MK slope. -/
 def mkContinuumLimitSlope : ℝ :=
   (3 / 4) * 2
 
-/-- Exact weak-coupling heat-kernel fixed point
+/-- Leading weak-coupling (`O(β⁰)`) analytical heat-kernel MK fixed point
     `β_*(B_hyp, b_area) = (3 / 4) b_area (B_hyp - 1) / (B_hyp - b_area)` for `B_hyp > b_area > 1`. -/
 def mkBranchingBetaStar (bHyp bArea : ℝ) : ℝ :=
   (3 / 4) * bArea * (bHyp - 1) / (bHyp - bArea)
 
-/-- Leading strong-coupling hierarchical RG recursion `β' = 18 B_hyp (β / 18)^{b_area}`. -/
+/-- Leading strong-coupling (`a_{1,0} ≈ β / 18`, single fundamental character) analytical MK
+    approximation `β' = 18 B_hyp (β / 18)^{b_area}`, physically asymptotic only in the
+    large-branching small-`β_c` regime (`B_hyp ≫ b_area`, `β_c ≪ 18`). -/
 def mkStrongCouplingNext (bArea bHyp β : ℝ) : ℝ :=
   18 * bHyp * (β / 18) ^ bArea
 
-/-- Exact strong-coupling / large-branching critical coupling
-    `β_c(B_hyp, b_area) = 18 B_hyp^(-1 / (b_area - 1))`. -/
+/-- Critical coupling `β_c(B_hyp, b_area) = 18 B_hyp^(-1 / (b_area - 1))` of the leading
+    strong-coupling (`a_{1,0} ≈ β / 18`, single fundamental character) analytical MK
+    approximation (physically asymptotic only in the large-branching regime `B_hyp ≫ b_area`,
+    `β_c ≪ 18`). -/
 def mkStrongCouplingBetaC (bHyp bArea : ℝ) : ℝ :=
   18 * bHyp ^ (-(1 / (bArea - 1)))
 
@@ -2324,11 +2381,15 @@ def mkStrongCouplingBetaC (bHyp bArea : ℝ) : ℝ :=
 def corrLengthExponent (lam y1 : ℝ) : ℝ :=
   Real.log lam / Real.log y1
 
-/-- Exact `{3, 3, 3, 4, 3}` outer-shell bulk branching ratio `B_hyp = 1,617 / 110 = 147 / 10`. -/
+/-- External geometric input constant `B_hyp = 1,617 / 110 = 147 / 10` for the `{3, 3, 3, 4, 3}`
+    outer-shell bulk-graph branching ratio (taken from the outer-shell bulk-graph growth analysis
+    and not derived from `{3, 3, 3, 4, 3}` honeycomb geometry inside this Lean module). -/
 def hyperbolic33343Branching : ℝ :=
   1617 / 110
 
-/-- Flat 5D fractal `D₄` bond-moving multiplicity `B_flat = 2 √2`. -/
+/-- External geometric input constant `B_flat = 2 √2` for the flat 5D fractal `D₄` bond-moving
+    multiplicity (taken from the geometric growth comparison and not derived from lattice
+    geometry inside this Lean module). -/
 def flat5DD4Branching : ℝ :=
   2 * Real.sqrt 2
 
@@ -2668,22 +2729,36 @@ private theorem mk_branching_5d_widening_and_mean_field :
       hStrongHyp, hStrongFlat, hStrongLt, hStrongRatio, hStrongLo, hStrongHi⟩⟩
 
 /--
-Scope: Formalizes the exact `SU(3)` quadratic Casimir `C_2(p, q)` (`C_2(1, 0) = C_2(0, 1) = 4 / 3`,
-`C_2(1, 1) = 3`) and fundamental weak-coupling ratio `1 - 4 / β`, proves exact 4D Migdal-Kadanoff
-asymptotic freedom `Δβ = -(3 / 4)(λ² - 1) < 0` for all `λ > 1` and `β`, proves that fractal `D₄`
-(`λ = √2`) reduces finite-`λ` Migdal-Kadanoff beta-function overshoot by an exact factor of
-`3 / 2` compared to `ℤ⁴` (`λ = 2`), proves `mkSlope4D λ → 3 / 2` as `λ → 1⁺` while remaining
-strictly above `3 / 2` for all `λ > 1`, proves the honest continuum `SU(3)` Migdal-Kadanoff
-overestimation factor `2 π² / 11 ∈ (1.79, 1.80)` relative to `dβ_{ℤ⁴} / d ln λ = -33 / (4 π²)`,
-solves the branching 5D heat-kernel fixed point `β_*(B_hyp, b_area)` and strong-coupling fixed
-point `β_c(B_hyp, b_area) = 18 B_hyp^(-1 / (b_area - 1))` (with exact `HasDerivAt` eigenvalue
-`y₁ = b_area`) proving strict monotone Coulomb-phase widening in `B_hyp`, proves the exact
-`λ`-independent mean-field exponent `ν = log λ / log(λ²) = 1 / 2` for all `λ > 1`, and certifies
-the `{3, 3, 3, 4, 3}` bulk branching (`B_hyp = 147 / 10`) versus flat 5D (`B_flat = 2 √2`)
-widening gaps under both heat-kernel and strong-coupling scaling.
+Scope: Formalizes the `SU(3)` quadratic Casimir formula `C_2(p, q)` (`C_2(1, 0) = C_2(0, 1) = 4 / 3`,
+`C_2(1, 1) = 3`) and fundamental weak-coupling ratio `1 - 4 / β`, and proves exact algebraic, limit,
+derivative, monotonicity, and numerical gap properties of two closed-form analytical Migdal-Kadanoff
+approximations: the leading weak-coupling (`O(β⁰)`) analytical heat-kernel MK recursion `mkBetaNext`
+(4D asymptotic freedom `Δβ = -(3 / 4)(λ² - 1) < 0` for all `λ > 1` and `β`, exact `3 / 2`
+finite-`λ` overshoot cut on fractal `D₄` (`λ = √2`) vs `ℤ⁴` (`λ = 2`), `mkSlope4D λ → 3 / 2` as
+`λ → 1⁺` while staying strictly above `3 / 2` for `λ > 1`, continuum overestimation factor
+`2 π² / 11 ∈ (1.79, 1.80)` under the standard `ℤ⁴` Wilson coupling normalization `β = 6 / g²`
+where `|dβ_{ℤ⁴} / d ln λ| = 12 b_0^{YM} = 33 / (4 π²)` matching `b_0^{MK} / b_0^{YM}`, and the
+branching 5D fixed point `β_*(B_hyp, b_area)`), and the leading strong-coupling (`a_{1,0} ≈ β / 18`,
+single fundamental character) analytical MK approximation `mkStrongCouplingNext` (fixed point
+`β_c(B_hyp, b_area) = 18 B_hyp^(-1 / (b_area - 1))` with exact `HasDerivAt` eigenvalue `y₁ = b_area`,
+physically asymptotic only in the large-branching small-`β_c` regime `B_hyp ≫ b_area`, `β_c ≪ 18`).
+Proves strict monotone Coulomb-phase widening in `B_hyp` under both approximations, the exact
+`λ`-independent mean-field exponent `ν = log λ / log(λ²) = 1 / 2` for all `λ > 1`, and the
+numerical gap certificates comparing the external geometric input constants
+`B_hyp = 1617 / 110 = 147 / 10` (`{3, 3, 3, 4, 3}`) and `B_flat = 2 √2` (flat 5D).
 
-Does not prove: The Clay 4D Yang-Mills mass gap (hierarchical bond-moving omits non-Abelian
-plaquette frustration and inflates `b_0^{YM}` by `2 π² / 11`), multi-character numerical
+Does not prove: The full multi-character integral MK-RG operator
+`F_{n+1}(U) ∝ (∑_r d_r a_r^{b_area} χ_r(U))^{b_bond}`, or derivations of `C_2(p, q)`,
+`1 - (3 / β) C_2`, the `-(3 / 4)(b_bond - 1)` curvature shift, `a_{1,0} ≈ β / 18`, or
+`b_0^{YM} = 11 / (16 π²)` from `SU(3)` Haar integration or 1-loop QCD perturbation theory inside
+Lean (Section 3 proves exact algebraic, limit, derivative, monotonicity, and numerical gap
+properties of these two closed-form analytical MK approximations). Does not derive the external
+geometric input constants `B_hyp = 1617 / 110 = 147 / 10` and `B_flat = 2 √2` from
+`{3, 3, 3, 4, 3}` honeycomb geometry inside this Lean module (they are taken from the outer-shell
+bulk-graph growth analysis). Does not prove the Clay 4D Yang-Mills mass gap (hierarchical
+bond-moving omits non-Abelian plaquette frustration and inflates `b_0^{YM}` by `2 π² / 11` in
+the `β = 6 / g²` Wilson normalization), finite-`β` validity of `mkStrongCouplingNext` outside the
+large-branching small-`β_c` regime (`B_hyp ≫ b_area`, `β_c ≪ 18`), multi-character numerical
 Gauss-Legendre Weyl integration tables, or a second-order bulk transition in full non-hierarchical
 5D pure-Wilson `SU(3)` Monte Carlo.
 -/
@@ -2694,7 +2769,7 @@ theorem thm_fhd4_su3_casimir_mk_beta_overshoot_and_hyperbolic_branching_scaling 
      su3CasimirC2 1 1 = 3 ∧
      (∀ p q : ℕ, su3CasimirC2 p q = su3CasimirC2 q p) ∧
      (∀ β : ℝ, su3WeakCharRatio 1 0 β = 1 - 4 / β)) ∧
-    -- (2) Exact 4D asymptotic freedom, 3/2 fractal D₄ vs ℤ⁴ overshoot cut, and honest 2π²/11 MK overshoot
+    -- (2) Leading weak-coupling analytical MK 4D asymptotic freedom, 3/2 D₄ vs ℤ⁴ cut, and 2π²/11 overshoot
     ((∀ lam β : ℝ, 1 < lam →
        mkDeltaBeta (lam ^ 2) (lam ^ 2) β = -(3 / 4) * (lam ^ 2 - 1) ∧
        mkDeltaBeta (lam ^ 2) (lam ^ 2) β < 0) ∧
@@ -2708,7 +2783,7 @@ theorem thm_fhd4_su3_casimir_mk_beta_overshoot_and_hyperbolic_branching_scaling 
      mkContinuumLimitSlope / continuumSu3SlopeZ4 = 2 * Real.pi ^ 2 / 11 ∧
      (179 / 100 : ℝ) < 2 * Real.pi ^ 2 / 11 ∧
      2 * Real.pi ^ 2 / 11 < (180 / 100 : ℝ)) ∧
-    -- (3) Exact 5D branching fixed points, monotone Coulomb widening, mean-field ν = 1/2, and {3,3,3,4,3} gap
+    -- (3) Leading weak/strong analytical MK 5D branching fixed points, widening, ν = 1/2, and {3,3,3,4,3} input gap
     ((∀ bHyp bArea β : ℝ, 1 < bArea → bArea < bHyp →
        (mkBetaNext bArea bHyp β = β ↔ β = mkBranchingBetaStar bHyp bArea) ∧
        0 < mkBranchingBetaStar bHyp bArea ∧

@@ -21,6 +21,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
+import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dimension.DivisionRing
 import Mathlib.LinearAlgebra.Dimension.RankNullity
@@ -34,31 +35,29 @@ import Mathlib.Tactic.Ring
 /-!
 # Five-Dimensional BKLS Fluid-Gravity, Busemann Conformal Completion, and Fractal `D₄` Wavelet Bridge
 
-Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) exact continuous 5D Poincaré `AdS₅` metric, Levi-Civita Christoffel symbols, `AdS₅` Einstein
-    Ricci identity `R_{AB} = -(4 / L²) g_{AB}`, boundary-directed Busemann unit normal expansion
-    `θ = 4 / L`, expansion-killing conformal completion `Ω_θ = z / L` (`ḡ = η`, `θ̄ = 0`, `Ξ = 1`),
-    5D current 4-form volume-density invariance under `K̄^A = Ω⁻⁵ K^A` (including `HasDerivAt`
-    radial divergence invariance), and universal discrete 5D cochain conservation
-    `d_4 𝕁 = 0 ⟹ d_3 𝒥_brane = 𝒮_radial` on arbitrary finite oriented graphs.
-(2) exact `D4Q25 → D3Q19` orthogonal projection of all `24` minimal `D₄` roots plus rest
-    (`w_0 = 1/3, w_1 = 1/18, w_2 = 1/36, c_s² = 1/3`) with exact rank-4 `SO(3)` isotropy versus
-    exact `O(1)` rank-4 anisotropy (`1/16`) and unconditional off-diagonal shear-flux obstruction
-    `Π_{ij} ≡ 0` of cubic `D3Q7`, together with the 5D BKLS (`1101.2451`) cutoff metric, exact
-    Brown-York stress-tensor divergence / Gauss-Codazzi momentum-constraint equivalence to
-    incompressible Navier-Stokes (`ν = r_c`), and vacuum `Θ = 0` uniqueness under linear damping.
-(3) exact `π = 1 + i` `D₄` similitude (`M_πᵀ M_π = 2 I₄`, `det M_π = 4`) and 4-channel
-    Walsh-Hadamard orthogonal wavelet defect balance (`‖ψ‖² = ‖R_π ψ‖² + ‖D_π ψ‖²`), exact
-    scale-neutral branching threshold `e^{-α_c} = b^{-1/2}` (`α_c = ½ ln b`), and exact discrete
-    harmonic bulk-to-boundary rank bound (`rank M ≤ |S|`, `dim ker(M Mᵀ) ≥ |I| - |S|`) plus
-    discrete harmonic maximum principle on arbitrary finite graphs.
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+(1) exact 5D Poincaré `AdS₅` metric, `HasDerivAt` metric/Christoffel derivatives (`∑_a Γ^a_{a 4} = -5/z`),
+    Ricci identity `R_{AB} = -(4/L²) g_{AB}`, 5D determinant/Weyl scaling (`√|det(Ω² M)| = Ω⁵ √|det M|`),
+    Voss-Weyl `HasDerivAt` derivation of `θ̄ = Ω⁻¹(θ + 4 N(ln Ω))`, Busemann completion `Ω_θ = z/L`
+    (`ḡ = η`, `θ̄ = 0`, `N̄^4 = -1`, `Ξ = L Ω_θ'(0) = 1`), 5D current 4-form invariance (`Ω > 0`), and
+    discrete 5D cochain conservation `d_4 𝕁 = 0 ⟹ d_3 𝒥_brane = -𝒮_radial` (`d_3 𝒥_brane + 𝒮_radial = 0`).
+(2) exact `D4Q25 → D3Q19` projection and rank-4 `SO(3)` isotropy vs cubic `D3Q7` anisotropy (`1/16`)
+    and `Π_{ij} ≡ 0` no-go, plus the 5D BKLS (`1101.2451`) metric, exact cutoff inverse `g⁻¹`, `HasDerivAt`
+    radial derivative `∂_r g`, unit normal `n^A`, exact `ε`-scaled `K_{μν}` and `T_{μν}^{BY}`, flat-cutoff
+    Codazzi divergence `D^ν K_{iν} - D_i K = -(1/2) D^ν T_{iν}^{BY, hydro} = -E_i/(2 r_c^{3/2})`, and `Θ = 0` uniqueness.
+(3) genuine `D₄ ⊂ ℤ⁴` lattice preservation under `π = 1 + i`, `π² D₄ = 2 D₄`, `D₄ / π D₄ ≅ ℤ₂ × ℤ₂`,
+    4-channel Walsh-Hadamard wavelet defect balance, scale-neutral threshold `e^{-α_c} = b^{-1/2}`,
+    and discrete harmonic bulk-to-boundary rank bound plus local and global maximum principles.
 
-Does not prove: Full nonlinear 5D vacuum Einstein dynamics outside the near-horizon hydrodynamic
-`O(ε³)` BKLS scaling regime (`Ma ≪ 1`), 4D radiative graviton propagation, dynamical gravitational
-backreaction of brane matter currents onto bulk graph geometry, live `L ∈ {12, 16, 24}` lattice
-Boltzmann trajectories or `625`-cell and `1,736`-cell spectral condition ratios (verified in the
-companion deterministic TypeScript lab), or any retracted/unverified external numerical claims
-which are excluded from this formalization.
+Does not prove: The full 5D curved Riemann-to-Codazzi identity `G_{Ai} n^A = D^ν K_{iν} - D_i K` or
+`O(ε⁵)` higher-order remainders beyond the leading hydrodynamic `O(ε)`/`O(ε²)` extrinsic curvature
+`K_{μν}`, Brown-York tensor `T_{μν}^{BY, hydro}`, and flat-cutoff Codazzi divergence (full 5D numerical
+Riemann/Ricci/Einstein tensors and `O(ε⁵)` remainders are verified in the companion TypeScript lab);
+nonlinear 5D vacuum Einstein dynamics outside `Ma ≪ 1`, 4D radiative gravitons, or dynamical bulk
+backreaction; live `L ∈ {12, 16, 24}` lattice Boltzmann trajectories, `625`-cell and `1,736`-cell
+spectral condition ratios, or the companion-lab shell ratio `b = 147 / 10 = 1617 / 110` of the
+`1,736`-cell `{3, 3, 3, 4, 3}` half-space ball (verified in the companion deterministic TypeScript lab);
+or any retracted/unverified external numerical claims, which are excluded from this formalization.
 
 Headline theorems:
 1. `Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.thm_fbcb_ads5_busemann_conformal_xi_one_and_discrete_5d_cochain_balance`
@@ -162,6 +161,37 @@ private theorem eta5Mat_mul_self : eta5Mat * eta5Mat = (1 : Matrix (Fin 5) (Fin 
   fin_cases i <;> fin_cases j <;>
     simp [eta5Mat, eta5Diag, Matrix.mul_apply, Fin.sum_univ_five]
 
+private theorem eta5Mat_det : Matrix.det eta5Mat = -1 := by
+  unfold eta5Mat
+  rw [Matrix.det_diagonal]
+  simp [eta5Diag, Fin.prod_univ_five]
+
+private theorem ads5Metric_det (L z : ℝ) :
+    Matrix.det (ads5Metric L z) = -(L / z) ^ 10 := by
+  unfold ads5Metric
+  rw [Matrix.det_smul, eta5Mat_det, Fintype.card_fin]
+  ring
+
+private theorem ads5Metric_sqrt_abs_det (L z : ℝ) (hL : 0 < L) (hz : 0 < z) :
+    Real.sqrt |Matrix.det (ads5Metric L z)| = (L / z) ^ 5 := by
+  rw [ads5Metric_det, abs_neg]
+  have hNonneg : 0 ≤ (L / z) ^ 5 := by positivity
+  have hAbs : |(L / z) ^ 10| = ((L / z) ^ 5) ^ 2 := by
+    rw [abs_of_nonneg (by positivity)]
+    ring
+  rw [hAbs, Real.sqrt_sq hNonneg]
+
+private theorem weyl_5d_det_scaling (M : Matrix (Fin 5) (Fin 5) ℝ) (Ω : ℝ) (hΩ : 0 < Ω) :
+    Matrix.det ((Ω ^ 2) • M) = Ω ^ 10 * Matrix.det M ∧
+    Real.sqrt |Matrix.det ((Ω ^ 2) • M)| = Ω ^ 5 * Real.sqrt |Matrix.det M| := by
+  have hDet : Matrix.det ((Ω ^ 2) • M) = Ω ^ 10 * Matrix.det M := by
+    rw [Matrix.det_smul, Fintype.card_fin]
+    ring
+  refine ⟨hDet, ?_⟩
+  rw [hDet, abs_mul, abs_of_pos (pow_pos hΩ 10)]
+  have hSq : Ω ^ 10 = (Ω ^ 5) ^ 2 := by ring
+  rw [hSq, Real.sqrt_mul (sq_nonneg _), Real.sqrt_sq (pow_nonneg hΩ.le 5)]
+
 private theorem ads5Metric_mul_inv (L z : ℝ) (hL : L ≠ 0) (hz : z ≠ 0) :
     ads5Metric L z * ads5MetricInv L z = (1 : Matrix (Fin 5) (Fin 5) ℝ) := by
   unfold ads5Metric ads5MetricInv
@@ -184,6 +214,14 @@ private theorem hasDerivAt_ads5Scale (L z : ℝ) (hz : z ≠ 0) :
   simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
   field_simp [hz]
 
+private theorem hasDerivAt_ads5Metric (L z : ℝ) (hz : z ≠ 0) (a b : Fin 5) :
+    HasDerivAt (fun w : ℝ => ads5Metric L w a b) (ads5DMetric L z 4 a b) z := by
+  have hMul :
+      HasDerivAt (fun w : ℝ => (L / w) ^ 2 * eta5Mat a b)
+        ((-2 * L ^ 2 / z ^ 3) * eta5Mat a b) z :=
+    (hasDerivAt_ads5Scale L z hz).mul_const (eta5Mat a b)
+  simpa [ads5Metric, ads5DMetric, Matrix.smul_apply, smul_eq_mul] using hMul
+
 private theorem hasDerivAt_busemannNormal4 (L z : ℝ) :
     HasDerivAt (fun w : ℝ => busemannNormal L w 4) (-(1 / L)) z := by
   change HasDerivAt (fun w : ℝ => -(w / L)) (-(1 / L)) z
@@ -194,6 +232,13 @@ private theorem ads5Christoffel_diag_four (L z : ℝ) (hL : L ≠ 0) (hz : z ≠
   fin_cases a <;>
     (simp [ads5Christoffel, ads5MetricInv, ads5DMetric, eta5Mat, eta5Diag, Fin.sum_univ_five]
      field_simp [hL, hz])
+
+private theorem ads5Christoffel_trace_four (L z : ℝ) (hL : L ≠ 0) (hz : z ≠ 0) :
+    (∑ a : Fin 5, ads5Christoffel L z a a 4) = -(5 / z) := by
+  have hTerm : ∀ a : Fin 5, ads5Christoffel L z a a 4 = -(1 / z) :=
+    ads5Christoffel_diag_four L z hL hz
+  simp [hTerm]
+  ring
 
 private theorem ads5Christoffel_explicit (L z : ℝ) (hL : L ≠ 0) (hz : z ≠ 0) (c a b : Fin 5) :
     ads5Christoffel L z c a b =
@@ -268,6 +313,15 @@ private theorem hasDerivAt_busemannOmega (L z : ℝ) :
   unfold busemannOmega
   exact (hasDerivAt_id z).div_const L
 
+private theorem busemannXi_at_zero (L : ℝ) (hL : L ≠ 0) :
+    HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) 0 ∧
+    busemannXi L (deriv (busemannOmega L) 0) = 1 := by
+  have hD0 : HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) 0 := hasDerivAt_busemannOmega L 0
+  refine ⟨hD0, ?_⟩
+  rw [hD0.deriv]
+  unfold busemannXi
+  field_simp
+
 private theorem hasDerivAt_log_busemannOmega (L z : ℝ) (hL : 0 < L) (hz : 0 < z) :
     HasDerivAt (fun w : ℝ => Real.log (busemannOmega L w)) (1 / z) z := by
   have hOmPos : 0 < busemannOmega L z := div_pos hz hL
@@ -276,17 +330,92 @@ private theorem hasDerivAt_log_busemannOmega (L z : ℝ) (hL : 0 < L) (hz : 0 < 
   unfold busemannOmega
   field_simp
 
+private theorem hasDerivAt_ads5VolScale (L z : ℝ) (hz : z ≠ 0) :
+    HasDerivAt (fun w : ℝ => (L / w) ^ 5) (-5 * L ^ 5 / z ^ 6) z := by
+  have hDiv : HasDerivAt (fun w : ℝ => L / w) (-(L / z ^ 2)) z := by
+    have hMul : HasDerivAt (fun w : ℝ => L * w⁻¹) (L * -(z ^ 2)⁻¹) z :=
+      (hasDerivAt_inv hz).const_mul L
+    convert hMul using 1
+    · ext w
+      exact div_eq_mul_inv L w
+    · field_simp
+  have hPow := hDiv.pow 5
+  convert hPow using 1
+  simp only [Nat.cast_ofNat, Nat.reduceSub]
+  field_simp [hz]
+
+private theorem voss_weyl_conformal_expansion_5d (L z : ℝ) (hL : 0 < L) (hz : 0 < z)
+    (Ω : ℝ → ℝ) (Ω' : ℝ) (hΩPos : 0 < Ω z) (hΩ : HasDerivAt Ω Ω' z)
+    (N4 : ℝ → ℝ) (N4' : ℝ) (hN4 : HasDerivAt N4 N4' z) :
+    HasDerivAt
+      (fun w : ℝ => volDensity5D ((L / w) ^ 5) (Ω w) * ((Ω w)⁻¹ * N4 w))
+      (volDensity5D ((L / z) ^ 5) (Ω z) *
+        conformalExpansion5D (Ω z)
+          (N4' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * N4 z)
+          (N4 z * (Ω' / Ω z))) z ∧
+    (volDensity5D ((L / z) ^ 5) (Ω z))⁻¹ *
+      deriv (fun w : ℝ => volDensity5D ((L / w) ^ 5) (Ω w) * ((Ω w)⁻¹ * N4 w)) z =
+      conformalExpansion5D (Ω z)
+        (N4' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * N4 z)
+        (N4 z * (Ω' / Ω z)) := by
+  have hLne : L ≠ 0 := hL.ne'
+  have hzne : z ≠ 0 := hz.ne'
+  have hΩne : Ω z ≠ 0 := hΩPos.ne'
+  have hEq :
+      (fun w : ℝ => volDensity5D ((L / w) ^ 5) (Ω w) * ((Ω w)⁻¹ * N4 w)) =ᶠ[nhds z]
+        (fun w : ℝ => (Ω w) ^ 4 * ((L / w) ^ 5 * N4 w)) := by
+    have hOpen : {w : ℝ | Ω w ≠ 0} ∈ nhds z :=
+      hΩ.continuousAt.preimage_mem_nhds (isOpen_ne.mem_nhds hΩne)
+    filter_upwards [hOpen] with w hw
+    unfold volDensity5D
+    field_simp [hw]
+  have hOm4 : HasDerivAt (fun w : ℝ => (Ω w) ^ 4) (4 * (Ω z) ^ 3 * Ω') z := by
+    simpa [Nat.cast_ofNat] using hΩ.pow 4
+  have hVolN : HasDerivAt (fun w : ℝ => (L / w) ^ 5 * N4 w)
+      ((L / z) ^ 5 * (N4' - (5 / z) * N4 z)) z := by
+    have hM := (hasDerivAt_ads5VolScale L z hzne).mul hN4
+    convert hM using 1
+    field_simp [hzne]
+    ring
+  have hProd :
+      HasDerivAt (fun w : ℝ => (Ω w) ^ 4 * ((L / w) ^ 5 * N4 w))
+        (volDensity5D ((L / z) ^ 5) (Ω z) *
+          conformalExpansion5D (Ω z)
+            (N4' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * N4 z)
+            (N4 z * (Ω' / Ω z))) z := by
+    have hM := hOm4.mul hVolN
+    convert hM using 1
+    rw [ads5Christoffel_trace_four L z hLne hzne]
+    unfold volDensity5D conformalExpansion5D
+    field_simp [hΩne, hzne]
+    ring
+  have hD := hProd.congr_of_eventuallyEq hEq
+  refine ⟨hD, ?_⟩
+  rw [hD.deriv]
+  have hVolPos : 0 < volDensity5D ((L / z) ^ 5) (Ω z) := by
+    unfold volDensity5D
+    positivity
+  field_simp [hVolPos.ne']
+
 private theorem busemann_conformal_completion_identities (L z : ℝ) (hL : 0 < L) (hz : 0 < z) :
     (busemannOmega L z) ^ 2 * (L / z) ^ 2 = 1 ∧
     ((busemannOmega L z) ^ 2) • ads5Metric L z = eta5Mat ∧
     Real.exp ((L * Real.log (z / L)) / L) = busemannOmega L z ∧
     busemannOmega L 0 = 0 ∧
     HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) z ∧
+    HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) 0 ∧
     busemannXi L (1 / L) = 1 ∧
+    busemannXi L (deriv (busemannOmega L) 0) = 1 ∧
     HasDerivAt (fun w : ℝ => Real.log (busemannOmega L w)) (1 / z) z ∧
     busemannNormal L z 4 * (1 / z) = -(1 / L) ∧
     conformalExpansion5D (busemannOmega L z) (horosphereExpansion L z)
-      (busemannNormal L z 4 * (1 / z)) = 0 := by
+      (busemannNormal L z 4 * (1 / z)) = 0 ∧
+    (∀ w : ℝ, w ≠ 0 → (busemannOmega L w)⁻¹ * busemannNormal L w 4 = -1) ∧
+    HasDerivAt (fun w : ℝ => (busemannOmega L w)⁻¹ * busemannNormal L w 4) 0 z ∧
+    HasDerivAt
+      (fun w : ℝ =>
+        volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
+          ((busemannOmega L w)⁻¹ * busemannNormal L w 4)) 0 z := by
   have hLne : L ≠ 0 := hL.ne'
   have hzne : z ≠ 0 := hz.ne'
   have hSq : (busemannOmega L z) ^ 2 * (L / z) ^ 2 = 1 := by
@@ -302,6 +431,7 @@ private theorem busemann_conformal_completion_identities (L z : ℝ) (hL : 0 < L
     rfl
   have hZero : busemannOmega L 0 = 0 := by
     simp [busemannOmega]
+  have hXi0 := busemannXi_at_zero L hLne
   have hXi : busemannXi L (1 / L) = 1 := by
     unfold busemannXi
     field_simp
@@ -314,23 +444,53 @@ private theorem busemann_conformal_completion_identities (L z : ℝ) (hL : 0 < L
     unfold conformalExpansion5D
     rw [horosphereExpansion_eq_four_over_L L z hLne hzne, hNLn]
     ring
-  exact ⟨hSq, hFlat, hExp, hZero, hasDerivAt_busemannOmega L z, hXi,
-    hasDerivAt_log_busemannOmega L z hL hz, hNLn, hThetaBar⟩
+  have hBarNormConst : ∀ w : ℝ, w ≠ 0 → (busemannOmega L w)⁻¹ * busemannNormal L w 4 = -1 := by
+    intro w hw
+    simp [busemannOmega, busemannNormal]
+    field_simp [hLne, hw]
+  have hBarNormDeriv :
+      HasDerivAt (fun w : ℝ => (busemannOmega L w)⁻¹ * busemannNormal L w 4) 0 z := by
+    have hEq :
+        (fun w : ℝ => (busemannOmega L w)⁻¹ * busemannNormal L w 4) =ᶠ[nhds z]
+          (fun _ : ℝ => (-1 : ℝ)) := by
+      filter_upwards [isOpen_ne.mem_nhds hzne] with w hw
+      exact hBarNormConst w hw
+    exact (hasDerivAt_const z (-1 : ℝ)).congr_of_eventuallyEq hEq
+  have hBarDivZero :
+      HasDerivAt
+        (fun w : ℝ =>
+          volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
+            ((busemannOmega L w)⁻¹ * busemannNormal L w 4)) 0 z := by
+    have hEq :
+        (fun w : ℝ =>
+          volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
+            ((busemannOmega L w)⁻¹ * busemannNormal L w 4)) =ᶠ[nhds z]
+          (fun _ : ℝ => (-1 : ℝ)) := by
+      filter_upwards [isOpen_ne.mem_nhds hzne] with w hw
+      rw [hBarNormConst w hw]
+      unfold volDensity5D busemannOmega
+      field_simp [hLne, hw]
+    exact (hasDerivAt_const z (-1 : ℝ)).congr_of_eventuallyEq hEq
+  exact ⟨hSq, hFlat, hExp, hZero, hasDerivAt_busemannOmega L z, hXi0.1, hXi, hXi0.2,
+    hasDerivAt_log_busemannOmega L z hL hz, hNLn, hThetaBar, hBarNormConst, hBarNormDeriv,
+    hBarDivZero⟩
 
-private theorem current_4form_density_invariance (sqrtAbsG Ω K : ℝ) (hΩ : Ω ≠ 0) :
+private theorem current_4form_density_invariance (sqrtAbsG Ω K : ℝ) (hΩ : 0 < Ω) :
     volDensity5D sqrtAbsG Ω * rescaledCurrent5D Ω K = sqrtAbsG * K := by
   unfold volDensity5D rescaledCurrent5D
+  have hΩne : Ω ≠ 0 := hΩ.ne'
   field_simp
 
 private theorem current_4form_radial_deriv_invariance (L z : ℝ) (hL : 0 < L) (hz : 0 < z)
     (K : ℝ → ℝ) (K' : ℝ) (hK : HasDerivAt K K' z) :
     volDensity5D ((L / z) ^ 5) (busemannOmega L z) = 1 ∧
-    HasDerivAt (fun w : ℝ => (L / w) ^ 5 * K w) ((L / z) ^ 5 * (K' - (5 / z) * K z)) z ∧
+    HasDerivAt (fun w : ℝ => (L / w) ^ 5 * K w)
+      ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z ∧
     HasDerivAt
       (fun w : ℝ =>
         volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
           rescaledCurrent5D (busemannOmega L w) (K w))
-      ((L / z) ^ 5 * (K' - (5 / z) * K z)) z ∧
+      ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z ∧
     deriv
         (fun w : ℝ =>
           volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
@@ -341,23 +501,12 @@ private theorem current_4form_radial_deriv_invariance (L z : ℝ) (hL : 0 < L) (
   have hVolOne : volDensity5D ((L / z) ^ 5) (busemannOmega L z) = 1 := by
     unfold volDensity5D busemannOmega
     field_simp
-  have hScaleDeriv : HasDerivAt (fun w : ℝ => (L / w) ^ 5) (-5 * L ^ 5 / z ^ 6) z := by
-    have hDiv : HasDerivAt (fun w : ℝ => L / w) (-(L / z ^ 2)) z := by
-      have hMul : HasDerivAt (fun w : ℝ => L * w⁻¹) (L * -(z ^ 2)⁻¹) z :=
-        (hasDerivAt_inv hzne).const_mul L
-      convert hMul using 1
-      · ext w
-        exact div_eq_mul_inv L w
-      · field_simp
-    have hPow := hDiv.pow 5
-    convert hPow using 1
-    simp only [Nat.cast_ofNat, Nat.reduceSub]
-    field_simp [hzne]
   have hOrig :
       HasDerivAt (fun w : ℝ => (L / w) ^ 5 * K w)
-        ((L / z) ^ 5 * (K' - (5 / z) * K z)) z := by
-    have hMul := hScaleDeriv.mul hK
+        ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z := by
+    have hMul := (hasDerivAt_ads5VolScale L z hzne).mul hK
     convert hMul using 1
+    rw [ads5Christoffel_trace_four L z hLne hzne]
     field_simp
     ring
   have hEq :
@@ -365,15 +514,15 @@ private theorem current_4form_radial_deriv_invariance (L z : ℝ) (hL : 0 < L) (
         volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
           rescaledCurrent5D (busemannOmega L w) (K w)) =ᶠ[nhds z]
       (fun w : ℝ => (L / w) ^ 5 * K w) := by
-    filter_upwards [isOpen_ne.mem_nhds hzne] with w hw
-    have hOmNe : busemannOmega L w ≠ 0 := div_ne_zero hw hLne
-    exact current_4form_density_invariance ((L / w) ^ 5) (busemannOmega L w) (K w) hOmNe
+    filter_upwards [Ioi_mem_nhds hz] with w hw
+    have hOmPos : 0 < busemannOmega L w := div_pos hw hL
+    exact current_4form_density_invariance ((L / w) ^ 5) (busemannOmega L w) (K w) hOmPos
   have hBar :
       HasDerivAt
         (fun w : ℝ =>
           volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
             rescaledCurrent5D (busemannOmega L w) (K w))
-        ((L / z) ^ 5 * (K' - (5 / z) * K z)) z :=
+        ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z :=
     hOrig.congr_of_eventuallyEq hEq
   have hDerivEq :
       deriv
@@ -460,28 +609,41 @@ private theorem discrete_cochain_balance {V : Type} [Fintype V] [DecidableEq V]
     Discrete 5D Cochain Conservation).**
 
 1. On 5D Poincaré `AdS₅` (`g_{AB} = (L / z)² η_{AB}`, `L > 0, z > 0`), proves exact metric
-   inversion, exact `HasDerivAt` Levi-Civita Christoffel symbols and `AdS₅` Einstein curvature
-   `R_{AB} = -(4 / L²) g_{AB}`, exact unit spacelike norm and expansion `θ = 4 / L` of the
-   boundary-directed Busemann normal `N = -(z / L) ∂_z`, and exact expansion-killing conformal
-   completion `Ω_θ(z) = z / L = exp(y / L)` giving `ḡ = η`, `θ̄ = 0`, `N(ln Ω_θ) = -1 / L`, and
-   `Ξ = L (dΩ_θ / dz) = 1`.
+   inversion, exact 5D determinant (`det g = -(L / z)¹⁰`, `√|det g| = (L / z)⁵`) and general 5D
+   Weyl scaling (`√|det(Ω² M)| = Ω⁵ √|det M|` for `Ω > 0`), exact `HasDerivAt` metric derivatives
+   `∂_z g_{AB}` and Levi-Civita Christoffel derivatives (`∑_a Γ^a_{a 4} = -(5 / z)`), exact `AdS₅`
+   Einstein curvature `R_{AB} = -(4 / L²) g_{AB}`, exact unit spacelike norm and expansion
+   `θ = 4 / L` of the boundary-directed Busemann normal `N = -(z / L) ∂_z`, general `HasDerivAt`
+   Voss-Weyl derivation of `θ̄ = Ω⁻¹(θ + 4 N(ln Ω))` for any differentiable `Ω > 0`, and exact
+   expansion-killing conformal completion `Ω_θ(z) = z / L = exp(y / L)` giving `ḡ = η`, `θ̄ = 0`,
+   `N̄^4 = -1` (constant, derivative `0`), `Ω_θ(0) = 0`, `HasDerivAt Ω_θ (1 / L) 0`, and
+   `Ξ = L (deriv Ω_θ 0) = 1`.
 2. Proves exact 5D current 4-form volume-density invariance `√|det ḡ| K̄^A = √|det g| K^A` for
-   `K̄^A = Ω⁻⁵ K^A` and exact equality of radial derivatives `(d/dz)(√|det ḡ| K̄^z) = (d/dz)(√|det g| K^z)`
+   `Ω > 0` and `K̄^A = Ω⁻⁵ K^A`, and exact equality of radial derivatives
+   `(d/dz)(√|det ḡ| K̄^z) = (d/dz)(√|det g| K^z) = (L / z)⁵ (K' + (∑_a Γ^a_{a 4}) K)`
    for every differentiable current component `K` via Mathlib `HasDerivAt`.
 3. On any finite oriented graph `V` with brane subset `B ⊆ V` and antisymmetric edge flux
    `J(u, v) = -J(v, u)`, proves exact internal brane flux cancellation, exact discrete Gauss
-   cochain balance `d_4 𝕁 = 0 ⟹ d_3 𝒥_brane = 𝒮_radial` (`∑_{u ∈ B} Δρ(u) = -𝒮_radial`), and
-   exact global conservation `∑_{u ∈ V} Δρ(u) = 0`.
+   cochain balance `d_4 𝕁 = 0 ⟹ d_3 𝒥_brane = -𝒮_radial` (equivalently
+   `d_3 𝒥_brane + 𝒮_radial = 0`, `∑_{u ∈ B} Δρ(u) = -𝒮_radial`), and exact global conservation
+   `∑_{u ∈ V} Δρ(u) = 0`.
 
 Does not prove: Dynamical gravitational backreaction of brane currents onto curved 5D bulk graphs
 or discrete-to-continuous curvature convergence beyond the exact Poincaré `AdS₅` metric.
 -/
 theorem thm_fbcb_ads5_busemann_conformal_xi_one_and_discrete_5d_cochain_balance :
-    -- (1) Continuous 5D Poincare AdS_5 geometry, Busemann normal expansion, and flat conformal completion (Xi = 1)
-    (∀ L z : ℝ, 0 < L → 0 < z →
+    -- (1) Continuous 5D Poincare AdS_5 geometry, 5D determinant/Weyl scaling, Voss-Weyl expansion, and flat conformal completion (Xi = 1)
+    ((∀ (M : Matrix (Fin 5) (Fin 5) ℝ) (Ω : ℝ), 0 < Ω →
+        Matrix.det ((Ω ^ 2) • M) = Ω ^ 10 * Matrix.det M ∧
+        Real.sqrt |Matrix.det ((Ω ^ 2) • M)| = Ω ^ 5 * Real.sqrt |Matrix.det M|) ∧
+     (∀ L z : ℝ, 0 < L → 0 < z →
       ads5Metric L z * ads5MetricInv L z = 1 ∧
+      Matrix.det (ads5Metric L z) = -(L / z) ^ 10 ∧
+      Real.sqrt |Matrix.det (ads5Metric L z)| = (L / z) ^ 5 ∧
       HasDerivAt (fun w : ℝ => (L / w) ^ 2) (-2 * L ^ 2 / z ^ 3) z ∧
+      (∀ a b : Fin 5, HasDerivAt (fun w : ℝ => ads5Metric L w a b) (ads5DMetric L z 4 a b) z) ∧
       (∀ a : Fin 5, ads5Christoffel L z a a 4 = -(1 / z)) ∧
+      (∑ a : Fin 5, ads5Christoffel L z a a 4) = -(5 / z) ∧
       (∀ c a b : Fin 5,
         HasDerivAt (fun w : ℝ => ads5Christoffel L w c a b)
           (-(1 / z) * ads5Christoffel L z c a b) z) ∧
@@ -495,22 +657,44 @@ theorem thm_fbcb_ads5_busemann_conformal_xi_one_and_discrete_5d_cochain_balance 
       Real.exp ((L * Real.log (z / L)) / L) = busemannOmega L z ∧
       busemannOmega L 0 = 0 ∧
       HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) z ∧
+      HasDerivAt (fun w : ℝ => busemannOmega L w) (1 / L) 0 ∧
       busemannXi L (1 / L) = 1 ∧
+      busemannXi L (deriv (busemannOmega L) 0) = 1 ∧
       HasDerivAt (fun w : ℝ => Real.log (busemannOmega L w)) (1 / z) z ∧
       busemannNormal L z 4 * (1 / z) = -(1 / L) ∧
       conformalExpansion5D (busemannOmega L z) (horosphereExpansion L z)
-        (busemannNormal L z 4 * (1 / z)) = 0) ∧
-    -- (2) Exact 5D current 4-form volume-density and radial divergence invariance under g_bar = Omega^2 g
-    ((∀ sqrtAbsG Ω K : ℝ, Ω ≠ 0 →
+        (busemannNormal L z 4 * (1 / z)) = 0 ∧
+      (∀ w : ℝ, w ≠ 0 → (busemannOmega L w)⁻¹ * busemannNormal L w 4 = -1) ∧
+      HasDerivAt (fun w : ℝ => (busemannOmega L w)⁻¹ * busemannNormal L w 4) 0 z ∧
+      HasDerivAt
+        (fun w : ℝ =>
+          volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
+            ((busemannOmega L w)⁻¹ * busemannNormal L w 4)) 0 z ∧
+      (∀ (Ω : ℝ → ℝ) (Ω' : ℝ), 0 < Ω z → HasDerivAt Ω Ω' z →
+        ∀ (N4 : ℝ → ℝ) (N4' : ℝ), HasDerivAt N4 N4' z →
+          HasDerivAt
+            (fun w : ℝ => volDensity5D ((L / w) ^ 5) (Ω w) * ((Ω w)⁻¹ * N4 w))
+            (volDensity5D ((L / z) ^ 5) (Ω z) *
+              conformalExpansion5D (Ω z)
+                (N4' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * N4 z)
+                (N4 z * (Ω' / Ω z))) z ∧
+          (volDensity5D ((L / z) ^ 5) (Ω z))⁻¹ *
+            deriv (fun w : ℝ => volDensity5D ((L / w) ^ 5) (Ω w) * ((Ω w)⁻¹ * N4 w)) z =
+            conformalExpansion5D (Ω z)
+              (N4' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * N4 z)
+              (N4 z * (Ω' / Ω z))))) ∧
+    -- (2) Exact 5D current 4-form volume-density and radial divergence invariance under g_bar = Omega^2 g (Omega > 0)
+    ((∀ sqrtAbsG Ω K : ℝ, 0 < Ω →
         volDensity5D sqrtAbsG Ω * rescaledCurrent5D Ω K = sqrtAbsG * K) ∧
      (∀ L z : ℝ, 0 < L → 0 < z → ∀ (K : ℝ → ℝ) (K' : ℝ), HasDerivAt K K' z →
         volDensity5D ((L / z) ^ 5) (busemannOmega L z) = 1 ∧
-        HasDerivAt (fun w : ℝ => (L / w) ^ 5 * K w) ((L / z) ^ 5 * (K' - (5 / z) * K z)) z ∧
+        HasDerivAt (fun w : ℝ => (L / w) ^ 5 * K w)
+          ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z ∧
         HasDerivAt
           (fun w : ℝ =>
             volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
               rescaledCurrent5D (busemannOmega L w) (K w))
-          ((L / z) ^ 5 * (K' - (5 / z) * K z)) z ∧
+          ((L / z) ^ 5 * (K' + (∑ a : Fin 5, ads5Christoffel L z a a 4) * K z)) z ∧
         deriv
             (fun w : ℝ =>
               volDensity5D ((L / w) ^ 5) (busemannOmega L w) *
@@ -527,19 +711,28 @@ theorem thm_fbcb_ads5_busemann_conformal_xi_one_and_discrete_5d_cochain_balance 
           (∑ u ∈ B, Δρ u) = -radialBraneFlux B J) ∧
         ((∀ u : V, Δρ u + discreteDiv J u = 0) →
           (∑ u : V, Δρ u) = 0 ∧ (∑ u ∈ Bᶜ, Δρ u) = radialBraneFlux B J)) := by
-  refine ⟨?_, ?_, ?_⟩
+  refine ⟨⟨fun M Ω hΩ => weyl_5d_det_scaling M Ω hΩ, ?_⟩, ?_, ?_⟩
   · intro L z hL hz
     have hComp := busemann_conformal_completion_identities L z hL hz
     exact ⟨ads5Metric_mul_inv L z hL.ne' hz.ne',
+      ads5Metric_det L z,
+      ads5Metric_sqrt_abs_det L z hL hz,
       hasDerivAt_ads5Scale L z hz.ne',
+      hasDerivAt_ads5Metric L z hz.ne',
       ads5Christoffel_diag_four L z hL.ne' hz.ne',
+      ads5Christoffel_trace_four L z hL.ne' hz.ne',
       hasDerivAt_ads5Christoffel L z hL.ne' hz.ne',
       ads5Ricci_eq_einstein L z hL.ne' hz.ne',
       busemannNormal_unit_norm L z hL.ne' hz.ne',
       hasDerivAt_busemannNormal4 L z,
       horosphereExpansion_eq_four_over_L L z hL.ne' hz.ne',
       hComp.1, hComp.2.1, hComp.2.2.1, hComp.2.2.2.1, hComp.2.2.2.2.1,
-      hComp.2.2.2.2.2.1, hComp.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.2⟩
+      hComp.2.2.2.2.2.1, hComp.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.1,
+      hComp.2.2.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.2.2.2.1,
+      hComp.2.2.2.2.2.2.2.2.2.2.2.1, hComp.2.2.2.2.2.2.2.2.2.2.2.2.1,
+      hComp.2.2.2.2.2.2.2.2.2.2.2.2.2,
+      fun Ω Ω' hΩPos hΩ N4 N4' hN4 =>
+        voss_weyl_conformal_expansion_5d L z hL hz Ω Ω' hΩPos hΩ N4 N4' hN4⟩
   · exact ⟨fun s Ω K hΩ => current_4form_density_invariance s Ω K hΩ,
       fun L z hL hz K K' hK => current_4form_radial_deriv_invariance L z hL hz K K' hK⟩
   · intro V _ _ B J hAnti Δρ
@@ -722,6 +915,106 @@ def bkls5DMetric (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ) (r rc : �
           else 0
         else 0
 
+/-- Flat 4D cutoff hypersurface diagonal `γ_{μν} = diag(-r_c, 1, 1, 1)`. -/
+def gamma4Diag (rc : ℝ) : Fin 4 → ℝ :=
+  ![-rc, 1, 1, 1]
+
+/-- Inverse flat 4D cutoff hypersurface diagonal `γ^{μν} = diag(-1 / r_c, 1, 1, 1)`. -/
+def gamma4InvDiag (rc : ℝ) : Fin 4 → ℝ :=
+  ![-(1 / rc), 1, 1, 1]
+
+/-- Flat 4D cutoff hypersurface metric matrix `γ_{μν} = diag(-r_c, 1, 1, 1)`. -/
+def gamma4Mat (rc : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
+  Matrix.diagonal (gamma4Diag rc)
+
+/-- Exact `5 × 5` inverse `g^{AB}` of the 5D BKLS cutoff metric `bkls5DMetric v P lapV rc rc`
+    at the cutoff hypersurface `r = r_c`. -/
+def bkls5DMetricInvAtCutoff (v : Fin 3 → ℝ) (P rc : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
+  let vSq := ∑ i : Fin 3, (v i) ^ 2
+  let phi := vSq + 2 * P
+  let aFac := 1 + phi / (2 * rc)
+  let denom := rc - vSq
+  Matrix.of fun a b =>
+    match a.val, b.val with
+    | 0, 0 => -(1 / rc) + 1 / denom
+    | 0, 4 => rc / (aFac * denom)
+    | 4, 0 => rc / (aFac * denom)
+    | 4, 4 => rc ^ 2 / (aFac ^ 2 * denom)
+    | 0, j + 1 => if h : j < 3 then v ⟨j, h⟩ / denom else 0
+    | i + 1, 0 => if h : i < 3 then v ⟨i, h⟩ / denom else 0
+    | 4, j + 1 => if h : j < 3 then rc * v ⟨j, h⟩ / (aFac * denom) else 0
+    | i + 1, 4 => if h : i < 3 then rc * v ⟨i, h⟩ / (aFac * denom) else 0
+    | i + 1, j + 1 =>
+        if hi : i < 3 then
+          if hj : j < 3 then
+            kronecker3 ⟨i, hi⟩ ⟨j, hj⟩ + v ⟨i, hi⟩ * v ⟨j, hj⟩ / denom
+          else 0
+        else 0
+
+/-- Exact radial derivative `∂_r g_{AB}|_{r = r_c}` of `bkls5DMetric v P lapV r rc`.
+    The `O(ε³)` bulk viscosity term `-((r - r_c)² / (2 r_c)) ∇² v_i` drops out identically. -/
+def bkls5DDrMetric (v : Fin 3 → ℝ) (P rc : ℝ) : Matrix (Fin 5) (Fin 5) ℝ :=
+  let vSq := ∑ i : Fin 3, (v i) ^ 2
+  let phi := vSq + 2 * P
+  Matrix.of fun a b =>
+    match a.val, b.val with
+    | 0, 0 => -1 - phi / rc
+    | 0, j + 1 => if h : j < 3 then (v ⟨j, h⟩ / rc) * (1 + phi / rc) else 0
+    | i + 1, 0 => if h : i < 3 then (v ⟨i, h⟩ / rc) * (1 + phi / rc) else 0
+    | i + 1, j + 1 =>
+        if hi : i < 3 then
+          if hj : j < 3 then -(v ⟨i, hi⟩ * v ⟨j, hj⟩) / rc ^ 2 else 0
+        else 0
+
+/-- Outward spacelike unit normal `n^A = g^{A r} / √(g^{r r})` at `r = r_c`, constructed
+    directly from `bkls5DMetricInvAtCutoff`. -/
+def bklsUnitNormal (v : Fin 3 → ℝ) (P rc : ℝ) (a : Fin 5) : ℝ :=
+  bkls5DMetricInvAtCutoff v P rc a 4 / Real.sqrt (bkls5DMetricInvAtCutoff v P rc 4 4)
+
+/-- Exact directional derivative `∂_s n^A` of `bklsUnitNormal` along a tangential curve on `r = r_c`
+    with instantaneous derivatives `(dv, dP)`. -/
+def bklsDirDerivNormal (v dv : Fin 3 → ℝ) (P dP rc : ℝ) (a : Fin 5) : ℝ :=
+  let vSq := ∑ k : Fin 3, (v k) ^ 2
+  let phi := vSq + 2 * P
+  let aFac := 1 + phi / (2 * rc)
+  let denom := rc - vSq
+  let sD := Real.sqrt denom
+  let vDotDv := ∑ k : Fin 3, v k * dv k
+  match a.val with
+  | 0 => vDotDv / (denom * sD)
+  | 4 => -(vDotDv + dP) / (aFac ^ 2 * sD) + rc * vDotDv / (aFac * denom * sD)
+  | i + 1 => if h : i < 3 then dv ⟨i, h⟩ / sD + v ⟨i, h⟩ * vDotDv / (denom * sD) else 0
+
+/-- Tangential coordinate derivative `∂_μ n^A` on `r = r_c` for a 1-jet `(v, P, dtV, dV, dtP, dP)`. -/
+def bklsTangentialDerivNormal (v : Fin 3 → ℝ) (P : ℝ) (dtV : Fin 3 → ℝ)
+    (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) (μ : Fin 4) (a : Fin 5) : ℝ :=
+  match μ.val with
+  | 0 => bklsDirDerivNormal v dtV P dtP rc a
+  | i + 1 => if h : i < 3 then bklsDirDerivNormal v (dV ⟨i, h⟩) P (dP ⟨i, h⟩) rc a else 0
+
+/-- Exact extrinsic curvature `K_{μν} = (1 / 2) (ℒ_n g)_{μν}` at `r = r_c`, built directly from
+    `bkls5DMetric`, `bkls5DDrMetric`, `bklsUnitNormal`, and `bklsTangentialDerivNormal`. -/
+def bklsExactK (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fin 3 → ℝ)
+    (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) (μ ν : Fin 4) : ℝ :=
+  (1 / 2 : ℝ) *
+    (bklsUnitNormal v P rc 4 * bkls5DDrMetric v P rc μ.castSucc ν.castSucc +
+      ∑ a : Fin 5,
+        (bkls5DMetric v P lapV rc rc a ν.castSucc *
+            bklsTangentialDerivNormal v P dtV dV dtP dP rc μ a +
+          bkls5DMetric v P lapV rc rc μ.castSucc a *
+            bklsTangentialDerivNormal v P dtV dV dtP dP rc ν a))
+
+/-- Exact extrinsic curvature trace `K = γ^{μν} K_{μν}` on `γ_{μν} = diag(-r_c, 1, 1, 1)`. -/
+def bklsExactKTrace (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fin 3 → ℝ)
+    (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) : ℝ :=
+  ∑ μ : Fin 4, gamma4InvDiag rc μ * bklsExactK v P lapV dtV dV dtP dP rc μ μ
+
+/-- Exact Brown-York stress tensor `T_{μν}^{BY} = 2 (K γ_{μν} - K_{μν})` at `r = r_c`. -/
+def bklsExactTby (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fin 3 → ℝ)
+    (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) (μ ν : Fin 4) : ℝ :=
+  2 * (bklsExactKTrace v P lapV dtV dV dtP dP rc * gamma4Mat rc μ ν -
+    bklsExactK v P lapV dtV dV dtP dP rc μ ν)
+
 /-- Local 2-jet of a smooth 3D velocity and pressure field `(v_i, ∂_t v_i, ∂_j v_i, ∂_k ∂_j v_i, ∂_i P)`
     at a point on the cutoff hypersurface `r = r_c`. -/
 structure BklsFluidJet where
@@ -730,6 +1023,75 @@ structure BklsFluidJet where
   dV : Fin 3 → Fin 3 → ℝ
   ddV : Fin 3 → Fin 3 → Fin 3 → ℝ
   dP : Fin 3 → ℝ
+
+/-- BKLS hydrodynamic `ε`-scaled exact extrinsic curvature `K_{μν}(ε)` under
+    `(v, P, ∂_i v, ∂_t v, ∂_i P, ∂_t P) ↦ (ε v, ε² P, ε² ∂_i v, ε³ ∂_t v, ε³ ∂_i P, ε⁴ ∂_t P)`. -/
+def bklsScaledK (rc : ℝ) (J : BklsFluidJet) (P dtP : ℝ) (lapV : Fin 3 → ℝ)
+    (ε : ℝ) (μ ν : Fin 4) : ℝ :=
+  bklsExactK (fun k => ε * J.v k) (ε ^ 2 * P) (fun k => ε ^ 3 * lapV k)
+    (fun k => ε ^ 3 * J.dtV k) (fun k l => ε ^ 2 * J.dV k l)
+    (ε ^ 4 * dtP) (fun k => ε ^ 3 * J.dP k) rc μ ν
+
+/-- BKLS hydrodynamic `ε`-scaled exact Brown-York stress tensor `T_{μν}^{BY}(ε)`. -/
+def bklsScaledTby (rc : ℝ) (J : BklsFluidJet) (P dtP : ℝ) (lapV : Fin 3 → ℝ)
+    (ε : ℝ) (μ ν : Fin 4) : ℝ :=
+  bklsExactTby (fun k => ε * J.v k) (ε ^ 2 * P) (fun k => ε ^ 3 * lapV k)
+    (fun k => ε ^ 3 * J.dtV k) (fun k l => ε ^ 2 * J.dV k l)
+    (ε ^ 4 * dtP) (fun k => ε ^ 3 * J.dP k) rc μ ν
+
+/-- Leading hydrodynamic (`O(1) + O(ε) + O(ε²)`) extrinsic curvature `K_{μν}^{hydro}` derived from
+    the `ε = 0` Taylor expansion of `bklsScaledK`. -/
+def bklsHydroK (rc : ℝ) (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) : ℝ :=
+  match μ.val, ν.val with
+  | 0, 0 => -(1 / 2 : ℝ) * Real.sqrt rc - ((∑ k : Fin 3, (v k) ^ 2) + P) / (2 * Real.sqrt rc)
+  | 0, j + 1 => if h : j < 3 then v ⟨j, h⟩ / (2 * Real.sqrt rc) else 0
+  | i + 1, 0 => if h : i < 3 then v ⟨i, h⟩ / (2 * Real.sqrt rc) else 0
+  | i + 1, j + 1 =>
+      if hi : i < 3 then
+        if hj : j < 3 then
+          (dV ⟨i, hi⟩ ⟨j, hj⟩ + dV ⟨j, hj⟩ ⟨i, hi⟩ - v ⟨i, hi⟩ * v ⟨j, hj⟩ / rc) /
+            (2 * Real.sqrt rc)
+        else 0
+      else 0
+
+/-- Leading hydrodynamic trace `K^{hydro} = γ^{μν} K_{μν}^{hydro}`. -/
+def bklsHydroKTrace (rc : ℝ) (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ) : ℝ :=
+  ∑ μ : Fin 4, gamma4InvDiag rc μ * bklsHydroK rc v P dV μ μ
+
+/-- Leading hydrodynamic Brown-York stress tensor
+    `T_{μν}^{BY, hydro} = 2 (K^{hydro} γ_{μν} - K_{μν}^{hydro})`. -/
+def bklsHydroTby (rc : ℝ) (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ) (μ ν : Fin 4) : ℝ :=
+  2 * (bklsHydroKTrace rc v P dV * gamma4Mat rc μ ν - bklsHydroK rc v P dV μ ν)
+
+/-- Coordinate derivatives `∂_α K_{μν}^{hydro}` of the leading hydrodynamic extrinsic curvature
+    along `α ∈ {t, x¹, x², x³}` for a fluid 2-jet `J`. -/
+def bklsDHydroK (rc : ℝ) (J : BklsFluidJet) (α μ ν : Fin 4) : ℝ :=
+  match α.val, μ.val, ν.val with
+  | 0, 0, j + 1 => if h : j < 3 then J.dtV ⟨j, h⟩ / (2 * Real.sqrt rc) else 0
+  | 0, i + 1, 0 => if h : i < 3 then J.dtV ⟨i, h⟩ / (2 * Real.sqrt rc) else 0
+  | k + 1, 0, 0 =>
+      if hk : k < 3 then
+        -((∑ m : Fin 3, 2 * J.v m * J.dV ⟨k, hk⟩ m) + J.dP ⟨k, hk⟩) / (2 * Real.sqrt rc)
+      else 0
+  | k + 1, 0, j + 1 =>
+      if hk : k < 3 then
+        if hj : j < 3 then J.dV ⟨k, hk⟩ ⟨j, hj⟩ / (2 * Real.sqrt rc) else 0
+      else 0
+  | k + 1, i + 1, 0 =>
+      if hk : k < 3 then
+        if hi : i < 3 then J.dV ⟨k, hk⟩ ⟨i, hi⟩ / (2 * Real.sqrt rc) else 0
+      else 0
+  | k + 1, i + 1, j + 1 =>
+      if hk : k < 3 then
+        if hi : i < 3 then
+          if hj : j < 3 then
+            (J.ddV ⟨k, hk⟩ ⟨i, hi⟩ ⟨j, hj⟩ + J.ddV ⟨k, hk⟩ ⟨j, hj⟩ ⟨i, hi⟩ -
+              (J.dV ⟨k, hk⟩ ⟨i, hi⟩ * J.v ⟨j, hj⟩ + J.v ⟨i, hi⟩ * J.dV ⟨k, hk⟩ ⟨j, hj⟩) / rc) /
+              (2 * Real.sqrt rc)
+          else 0
+        else 0
+      else 0
+  | _, _, _ => 0
 
 /-- Velocity divergence `div(v) = ∑_j ∂_j v_j`. -/
 def fluidDiv (J : BklsFluidJet) : ℝ :=
@@ -747,26 +1109,24 @@ def fluidLap (J : BklsFluidJet) (i : Fin 3) : ℝ :=
 def navierStokesResidual (ν : ℝ) (J : BklsFluidJet) (i : Fin 3) : ℝ :=
   J.dtV i + (∑ j : Fin 3, J.v j * J.dV j i) + J.dP i - ν * fluidLap J i
 
-/-- Time derivative `∂_t T_{i t}^{BY}` of the BKLS Brown-York momentum density `T_{i t}^{BY} = -v_i / √r_c`. -/
+/-- Time derivative `∂_t T_{i t}^{BY, hydro}` of `bklsHydroTby rc v P dV i.succ 0 = -v_i / √r_c`. -/
 def bklsDTbyTime (rc : ℝ) (J : BklsFluidJet) (i : Fin 3) : ℝ :=
   -(J.dtV i) / Real.sqrt rc
 
-/-- Spatial derivative `∂_j T_{i j}^{BY}` expanded by the exact product rule from the BKLS
-    Brown-York stress tensor
-    `T_{ij}^{BY} = (1/√r_c + P/r_c^{3/2} + (2/√r_c) div v) δ_{ij} + v_i v_j / r_c^{3/2} - (1/√r_c)(∂_i v_j + ∂_j v_i)`. -/
+/-- Spatial derivative `∂_j T_{i j}^{BY, hydro}` of `bklsHydroTby rc v P dV i.succ j.succ`. -/
 def bklsDTbySpace (rc : ℝ) (J : BklsFluidJet) (j i : Fin 3) : ℝ :=
   (if i = j then J.dP j / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * dFluidDiv J j else 0) +
     (J.dV j i * J.v j + J.v i * J.dV j j) / (rc * Real.sqrt rc) -
     (1 / Real.sqrt rc) * (J.ddV j i j + J.ddV j j i)
 
-/-- Exact 4D covariant divergence `D^ν T_{i ν}^{BY} = (-1 / r_c) ∂_t T_{i t}^{BY} + ∑_j ∂_j T_{i j}^{BY}`
+/-- Exact 4D covariant divergence `D^ν T_{i ν}^{BY, hydro} = (-1 / r_c) ∂_t T_{i t}^{BY, hydro} + ∑_j ∂_j T_{i j}^{BY, hydro}`
     on the flat cutoff hypersurface `γ_{μν} = diag(-r_c, 1, 1, 1)`. -/
 def bklsBrownYorkDiv (rc : ℝ) (J : BklsFluidJet) (i : Fin 3) : ℝ :=
   (-(1 / rc)) * bklsDTbyTime rc J i + ∑ j : Fin 3, bklsDTbySpace rc J j i
 
-/-- Exact 5D Gauss-Codazzi momentum constraint `G_{A i} n^A = -(1 / 2) D^ν T_{i ν}^{BY}` with
-    outward spacelike unit normal `n^A = g^{A r} / √g^{rr}` at `r = r_c`. -/
-def bklsGaussCodazziMomentum (rc : ℝ) (J : BklsFluidJet) (i : Fin 3) : ℝ :=
+/-- Flat-cutoff hydrodynamic Codazzi momentum tensor
+    `D^ν K_{i ν}^{hydro} - D_i K^{hydro} = -(1 / 2) D^ν T_{i ν}^{BY, hydro}` on `γ_{μν} = diag(-r_c, 1, 1, 1)`. -/
+def bklsHydroMomentumConstraint (rc : ℝ) (J : BklsFluidJet) (i : Fin 3) : ℝ :=
   -(1 / 2 : ℝ) * bklsBrownYorkDiv rc J i
 
 private theorem d4q25VecInt_injective : Function.Injective d4q25VecInt := by
@@ -1138,16 +1498,16 @@ private theorem bkls5DMetric_flat_induced_and_bulk_visc_vanishing
     (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ) (rc : ℝ) (hrc : rc ≠ 0) :
     (∀ μ ν : Fin 4,
       bkls5DMetric v P lapV rc rc μ.castSucc ν.castSucc =
-        Matrix.diagonal ![-rc, 1, 1, 1] μ ν) ∧
+        gamma4Mat rc μ ν) ∧
     (∀ i : Fin 3,
       (-((rc - rc) ^ 2 / (2 * rc)) * lapV i) = 0 ∧
       HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * lapV i) 0 rc) := by
   have hInd : ∀ μ ν : Fin 4,
       bkls5DMetric v P lapV rc rc μ.castSucc ν.castSucc =
-        Matrix.diagonal ![-rc, 1, 1, 1] μ ν := by
+        gamma4Mat rc μ ν := by
     intro μ ν
     fin_cases μ <;> fin_cases ν <;>
-      (simp [bkls5DMetric, kronecker3, Fin.castSucc, div_self hrc])
+      (simp [bkls5DMetric, gamma4Mat, gamma4Diag, kronecker3, Fin.castSucc, div_self hrc])
   have hBulk : ∀ i : Fin 3,
       (-((rc - rc) ^ 2 / (2 * rc)) * lapV i) = 0 ∧
       HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * lapV i) 0 rc := by
@@ -1161,11 +1521,1276 @@ private theorem bkls5DMetric_flat_induced_and_bulk_visc_vanishing
     ring
   exact ⟨hInd, hBulk⟩
 
+private theorem bkls5DMetric_mul_inv_at_cutoff (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ)
+    (rc : ℝ) (hrc : rc ≠ 0) (hDenom : rc - (∑ i : Fin 3, (v i) ^ 2) ≠ 0)
+    (hA : 1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc) ≠ 0) :
+    bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc = 1 ∧
+    bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc = 1 := by
+  have hSymG : (bkls5DMetric v P lapV rc rc)ᵀ = bkls5DMetric v P lapV rc rc := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      simp [Matrix.transpose_apply, bkls5DMetric, kronecker3, div_self hrc]
+  have hSymInv : (bkls5DMetricInvAtCutoff v P rc)ᵀ = bkls5DMetricInvAtCutoff v P rc := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      (simp [Matrix.transpose_apply, bkls5DMetricInvAtCutoff, kronecker3]
+       try ring)
+  set vSq : ℝ := ∑ i : Fin 3, (v i) ^ 2 with hvSqDef
+  have hvSq3 : vSq = (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 := by
+    rw [hvSqDef, Fin.sum_univ_three]
+    ring
+  set aFac : ℝ := 1 + (vSq + 2 * P) / (2 * rc) with haDef
+  set denom : ℝ := rc - vSq with hdDef
+  have hRight : bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc = 1 := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      (simp only [Matrix.mul_apply, Fin.sum_univ_five, Matrix.one_apply, bkls5DMetric,
+         bkls5DMetricInvAtCutoff, Matrix.of_apply, kronecker3, div_self hrc, sub_self,
+         zero_mul, mul_zero, zero_div, add_zero, zero_add, neg_zero, one_mul, mul_one,
+         Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.reduceFinMk,
+         Fin.reduceEq, ↓reduceIte, ↓reduceDIte]
+       change _ = _
+       rw [← hvSqDef]
+       try (rw [← haDef, ← hdDef])
+       try (field_simp [hrc, hDenom, hA]; nlinarith [hvSq3]))
+  have hLeft : bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc = 1 := by
+    calc
+      bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc
+          = (bkls5DMetricInvAtCutoff v P rc)ᵀ * (bkls5DMetric v P lapV rc rc)ᵀ := by
+            rw [hSymInv, hSymG]
+      _ = (bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc)ᵀ := by
+            rw [Matrix.transpose_mul]
+      _ = (1 : Matrix (Fin 5) (Fin 5) ℝ)ᵀ := by rw [hRight]
+      _ = 1 := Matrix.transpose_one
+  exact ⟨hRight, hLeft⟩
+
+private theorem hasDerivAt_bkls5DMetric_at_cutoff (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ)
+    (rc : ℝ) (hrc : rc ≠ 0) (a b : Fin 5) :
+    HasDerivAt (fun r : ℝ => bkls5DMetric v P lapV r rc a b) (bkls5DDrMetric v P rc a b) rc := by
+  have hOneMinus : HasDerivAt (fun r : ℝ => 1 - r / rc) (-(1 / rc)) rc := by
+    have h : HasDerivAt (fun r : ℝ => (1 : ℝ) - r / rc) (0 - 1 / rc) rc :=
+      (hasDerivAt_const rc (1 : ℝ)).sub ((hasDerivAt_id rc).div_const rc)
+    rwa [zero_sub] at h
+  have hBulk0 : ∀ c : ℝ, HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * c) 0 rc := by
+    intro c
+    have hD :
+        HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * c)
+          (-(((2 : ℕ) * (rc - rc) ^ (2 - 1) * 1) / (2 * rc)) * c) rc :=
+      (((((hasDerivAt_id rc).sub_const rc).pow 2).div_const (2 * rc)).neg).mul_const c
+    have hZ : -(((2 : ℕ) * (rc - rc) ^ (2 - 1) * 1) / (2 * rc)) * c = 0 := by ring
+    rwa [hZ] at hD
+  have hSpatial : ∀ (i j : Fin 3),
+      HasDerivAt (fun r : ℝ => kronecker3 i j + (1 - r / rc) / rc * v i * v j)
+        (-(v i * v j) / rc ^ 2) rc := by
+    intro i j
+    have h : HasDerivAt (fun r : ℝ => kronecker3 i j + (1 - r / rc) / rc * v i * v j)
+        (0 + -(1 / rc) / rc * v i * v j) rc :=
+      (hasDerivAt_const rc (kronecker3 i j)).add
+        (((hOneMinus.div_const rc).mul_const (v i)).mul_const (v j))
+    have hEq : (0 : ℝ) + -(1 / rc) / rc * v i * v j = -(v i * v j) / rc ^ 2 := by
+      field_simp [hrc]
+    rwa [hEq] at h
+  have hMixed : ∀ (i : Fin 3),
+      HasDerivAt
+        (fun r : ℝ =>
+          -(1 - r / rc) * v i * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc) +
+            (-((r - rc) ^ 2 / (2 * rc))) * lapV i)
+        ((v i / rc) * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc)) rc := by
+    intro i
+    have h1 := ((hOneMinus.neg).mul_const (v i)).mul_const
+      (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc)
+    have h : HasDerivAt
+        (fun r : ℝ =>
+          -(1 - r / rc) * v i * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc) +
+            (-((r - rc) ^ 2 / (2 * rc))) * lapV i)
+        (-(-(1 / rc)) * v i * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc) + 0) rc :=
+      h1.add (hBulk0 (lapV i))
+    have hEq :
+        -(-(1 / rc)) * v i * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc) + 0 =
+          (v i / rc) * (1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / rc) := by ring
+    rwa [hEq] at h
+  fin_cases a <;> fin_cases b
+  · -- (0, 0)
+    change HasDerivAt
+      (fun r : ℝ => -r + (1 - r / rc) * ((∑ i : Fin 3, (v i) ^ 2) + 2 * P))
+      (-1 - ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / rc) rc
+    have h : HasDerivAt
+        (fun r : ℝ => -r + (1 - r / rc) * ((∑ i : Fin 3, (v i) ^ 2) + 2 * P))
+        (-1 + -(1 / rc) * ((∑ i : Fin 3, (v i) ^ 2) + 2 * P)) rc :=
+      (hasDerivAt_id rc).neg.add (hOneMinus.mul_const ((∑ i : Fin 3, (v i) ^ 2) + 2 * P))
+    have hEq :
+        (-1 : ℝ) + -(1 / rc) * ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) =
+          -1 - ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / rc := by ring
+    rwa [hEq] at h
+  · exact hMixed 0
+  · exact hMixed 1
+  · exact hMixed 2
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc))
+  · exact hMixed 0
+  · exact hSpatial 0 0
+  · exact hSpatial 0 1
+  · exact hSpatial 0 2
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 0 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · exact hMixed 1
+  · exact hSpatial 1 0
+  · exact hSpatial 1 1
+  · exact hSpatial 1 2
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 1 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · exact hMixed 2
+  · exact hSpatial 2 0
+  · exact hSpatial 2 1
+  · exact hSpatial 2 2
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 2 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc))
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 0 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 1 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc
+      (-(v 2 / rc) * (1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)))
+  · simpa [bkls5DMetric, bkls5DDrMetric] using hasDerivAt_const rc (0 : ℝ)
+
+private theorem bklsUnitNormal_explicit_and_orthonormal (v : Fin 3 → ℝ) (P : ℝ)
+    (lapV : Fin 3 → ℝ) (rc : ℝ) (hrc : 0 < rc)
+    (hSub : (∑ k : Fin 3, (v k) ^ 2) < rc)
+    (hA : 0 < 1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / (2 * rc)) :
+    let vSq := ∑ k : Fin 3, (v k) ^ 2
+    let aFac := 1 + (vSq + 2 * P) / (2 * rc)
+    let sD := Real.sqrt (rc - vSq)
+    bklsUnitNormal v P rc 0 = 1 / sD ∧
+    (∀ i : Fin 3, bklsUnitNormal v P rc i.succ.castSucc = v i / sD) ∧
+    bklsUnitNormal v P rc 4 = rc / (aFac * sD) ∧
+    (∑ a : Fin 5, ∑ b : Fin 5,
+      bkls5DMetric v P lapV rc rc a b * bklsUnitNormal v P rc a * bklsUnitNormal v P rc b) = 1 ∧
+    (∀ μ : Fin 4,
+      (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a μ.castSucc * bklsUnitNormal v P rc a) = 0) := by
+  intro vSq aFac sD
+  have hDPos : 0 < rc - vSq := sub_pos.mpr hSub
+  have hsDPos : 0 < sD := Real.sqrt_pos.mpr hDPos
+  have hSq : sD ^ 2 = rc - vSq := Real.sq_sqrt hDPos.le
+  have hSqrtGrr :
+      Real.sqrt (bkls5DMetricInvAtCutoff v P rc 4 4) = rc / (aFac * sD) := by
+    have h44 : bkls5DMetricInvAtCutoff v P rc 4 4 = (rc / (aFac * sD)) ^ 2 := by
+      change rc ^ 2 / (aFac ^ 2 * (rc - vSq)) = (rc / (aFac * sD)) ^ 2
+      rw [div_pow, mul_pow, hSq]
+    rw [h44, Real.sqrt_sq (by positivity)]
+  have hN0 : bklsUnitNormal v P rc 0 = 1 / sD := by
+    unfold bklsUnitNormal
+    rw [hSqrtGrr]
+    change (rc / (aFac * (rc - vSq))) / (rc / (aFac * sD)) = 1 / sD
+    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    rw [hSq]
+  have hNi : ∀ i : Fin 3, bklsUnitNormal v P rc i.succ.castSucc = v i / sD := by
+    intro i
+    unfold bklsUnitNormal
+    rw [hSqrtGrr]
+    fin_cases i <;>
+      · change (rc * v _ / (aFac * (rc - vSq))) / (rc / (aFac * sD)) = v _ / sD
+        field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+        rw [hSq]
+  have hN4 : bklsUnitNormal v P rc 4 = rc / (aFac * sD) := by
+    unfold bklsUnitNormal
+    rw [hSqrtGrr]
+    change (rc ^ 2 / (aFac ^ 2 * (rc - vSq))) / (rc / (aFac * sD)) = rc / (aFac * sD)
+    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    rw [hSq]
+  have hOrth : ∀ μ : Fin 4,
+      (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a μ.castSucc * bklsUnitNormal v P rc a) = 0 := by
+    intro μ
+    have hN1 : bklsUnitNormal v P rc 1 = v 0 / sD := hNi 0
+    have hN2 : bklsUnitNormal v P rc 2 = v 1 / sD := hNi 1
+    have hN3 : bklsUnitNormal v P rc 3 = v 2 / sD := hNi 2
+    fin_cases μ
+    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_zero, Fin.isValue]
+      rw [hN0, hN4]
+      simp [bkls5DMetric, div_self hrc.ne', aFac]
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_one, Fin.isValue]
+      rw [hN1, hN4]
+      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      ring
+    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_two, Fin.isValue]
+      rw [hN2, hN4]
+      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      ring
+    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.isValue]
+      rw [hN3, hN4]
+      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      ring
+  have hNorm :
+      (∑ a : Fin 5, ∑ b : Fin 5,
+        bkls5DMetric v P lapV rc rc a b * bklsUnitNormal v P rc a * bklsUnitNormal v P rc b) = 1 := by
+    have hN1 : bklsUnitNormal v P rc 1 = v 0 / sD := hNi 0
+    have hN2 : bklsUnitNormal v P rc 2 = v 1 / sD := hNi 1
+    have hN3 : bklsUnitNormal v P rc 3 = v 2 / sD := hNi 2
+    have hSq3 : sD ^ 2 = rc - ((v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2) := by
+      simpa [vSq, Fin.sum_univ_three, add_assoc] using hSq
+    simp only [Fin.sum_univ_five]
+    rw [hN0, hN1, hN2, hN3, hN4]
+    simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
+    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    rw [hSq3]
+    ring
+  exact ⟨hN0, hNi, hN4, hNorm, hOrth⟩
+
+private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
+    (vCurve : ℝ → Fin 3 → ℝ) (dv : Fin 3 → ℝ)
+    (pCurve : ℝ → ℝ) (dP : ℝ)
+    (hv : ∀ k : Fin 3, HasDerivAt (fun s => vCurve s k) (dv k) s0)
+    (hp : HasDerivAt pCurve dP s0)
+    (hSub : (∑ k : Fin 3, (vCurve s0 k) ^ 2) < rc)
+    (hA : 0 < 1 + ((∑ k : Fin 3, (vCurve s0 k) ^ 2) + 2 * pCurve s0) / (2 * rc)) :
+    ∀ a : Fin 5,
+      HasDerivAt (fun s : ℝ => bklsUnitNormal (vCurve s) (pCurve s) rc a)
+        (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc a) s0 := by
+  have hVSqD :
+      HasDerivAt (fun s => ∑ k : Fin 3, (vCurve s k) ^ 2)
+        (2 * ∑ k : Fin 3, vCurve s0 k * dv k) s0 := by
+    have hEach : ∀ k : Fin 3,
+        HasDerivAt (fun s => (vCurve s k) ^ 2) (2 * (vCurve s0 k * dv k)) s0 := by
+      intro k
+      have hP := (hv k).pow 2
+      convert hP using 1
+      ring
+    have hSum : HasDerivAt (fun s => ∑ k : Fin 3, (vCurve s k) ^ 2)
+        (∑ k : Fin 3, 2 * (vCurve s0 k * dv k)) s0 := by
+      have h3 := ((hEach 0).add (hEach 1)).add (hEach 2)
+      convert h3 using 1
+      · ext s
+        simp [Fin.sum_univ_three, add_assoc]
+      · simp [Fin.sum_univ_three, add_assoc]
+    convert hSum using 1
+    rw [Finset.mul_sum]
+  have hDD :
+      HasDerivAt (fun s => rc - ∑ k : Fin 3, (vCurve s k) ^ 2)
+        (-(2 * ∑ k : Fin 3, vCurve s0 k * dv k)) s0 := by
+    have h : HasDerivAt (fun s => rc - ∑ k : Fin 3, (vCurve s k) ^ 2)
+        (0 - 2 * ∑ k : Fin 3, vCurve s0 k * dv k) s0 :=
+      (hasDerivAt_const s0 rc).sub hVSqD
+    rwa [zero_sub] at h
+  have hAD :
+      HasDerivAt (fun s => 1 + ((∑ k : Fin 3, (vCurve s k) ^ 2) + 2 * pCurve s) / (2 * rc))
+        (((∑ k : Fin 3, vCurve s0 k * dv k) + dP) / rc) s0 := by
+    have hNum := hVSqD.add (hp.const_mul 2)
+    have h1 : HasDerivAt (fun s => 1 + ((∑ k : Fin 3, (vCurve s k) ^ 2) + 2 * pCurve s) / (2 * rc))
+        (0 + (2 * ∑ k : Fin 3, vCurve s0 k * dv k + 2 * dP) / (2 * rc)) s0 :=
+      (hasDerivAt_const s0 (1 : ℝ)).add (hNum.div_const (2 * rc))
+    have hEq : (0 : ℝ) + (2 * ∑ k : Fin 3, vCurve s0 k * dv k + 2 * dP) / (2 * rc) =
+        ((∑ k : Fin 3, vCurve s0 k * dv k) + dP) / rc := by
+      field_simp [hrc.ne']
+      ring
+    rwa [hEq] at h1
+  have hDPos : 0 < rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2 := sub_pos.mpr hSub
+  have hsDPos : 0 < Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2) := Real.sqrt_pos.mpr hDPos
+  have hSqrtD :
+      HasDerivAt (fun s => Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))
+        (-(∑ k : Fin 3, vCurve s0 k * dv k) / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2))
+        s0 := by
+    have hComp := hDD.sqrt hDPos.ne'
+    convert hComp using 1
+    field_simp [hsDPos.ne']
+  have hInvSqrtD :
+      HasDerivAt (fun s => 1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))
+        ((∑ k : Fin 3, vCurve s0 k * dv k) /
+          ((rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2) *
+            Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2))) s0 := by
+    have hInv := (hSqrtD.inv hsDPos.ne')
+    have hSq : Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2) ^ 2 =
+        rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2 := Real.sq_sqrt hDPos.le
+    convert hInv using 1
+    · ext s
+      exact one_div _
+    · field_simp [hsDPos.ne', hDPos.ne']
+      rw [hSq]
+  have hOpenD : {s : ℝ | (∑ k : Fin 3, (vCurve s k) ^ 2) < rc} ∈ nhds s0 :=
+    hVSqD.continuousAt.preimage_mem_nhds (Iio_mem_nhds hSub)
+  have hOpenA :
+      {s : ℝ | 0 < 1 + ((∑ k : Fin 3, (vCurve s k) ^ 2) + 2 * pCurve s) / (2 * rc)} ∈ nhds s0 :=
+    hAD.continuousAt.preimage_mem_nhds (Ioi_mem_nhds hA)
+  have hBoth : ∀ᶠ s in nhds s0,
+      (∑ k : Fin 3, (vCurve s k) ^ 2) < rc ∧
+      0 < 1 + ((∑ k : Fin 3, (vCurve s k) ^ 2) + 2 * pCurve s) / (2 * rc) :=
+    Filter.inter_mem hOpenD hOpenA
+  intro a
+  fin_cases a
+  · -- a = 0
+    have hEq :
+        (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 0) =ᶠ[nhds s0]
+          (fun s => 1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2)) := by
+      filter_upwards [hBoth] with s hs
+      exact (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).1
+    exact hInvSqrtD.congr_of_eventuallyEq hEq
+  · -- a = 1
+    have hEq :
+        (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 1) =ᶠ[nhds s0]
+          (fun s => vCurve s 0 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
+      filter_upwards [hBoth] with s hs
+      have h1 := (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).2.1 0
+      simpa [div_eq_mul_inv] using h1
+    have hProd := ((hv 0).mul hInvSqrtD).congr_of_eventuallyEq hEq
+    convert hProd using 1
+    unfold bklsDirDerivNormal
+    dsimp
+    ring
+  · -- a = 2
+    have hEq :
+        (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 2) =ᶠ[nhds s0]
+          (fun s => vCurve s 1 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
+      filter_upwards [hBoth] with s hs
+      have h1 := (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).2.1 1
+      simpa [div_eq_mul_inv] using h1
+    have hProd := ((hv 1).mul hInvSqrtD).congr_of_eventuallyEq hEq
+    convert hProd using 1
+    unfold bklsDirDerivNormal
+    dsimp
+    ring
+  · -- a = 3
+    have hEq :
+        (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 3) =ᶠ[nhds s0]
+          (fun s => vCurve s 2 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
+      filter_upwards [hBoth] with s hs
+      have h1 := (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).2.1 2
+      simpa [div_eq_mul_inv] using h1
+    have hProd := ((hv 2).mul hInvSqrtD).congr_of_eventuallyEq hEq
+    convert hProd using 1
+    unfold bklsDirDerivNormal
+    dsimp
+    ring
+  · -- a = 4
+    have hEq :
+        (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 4) =ᶠ[nhds s0]
+          (fun s =>
+            rc * ((1 + ((∑ k : Fin 3, (vCurve s k) ^ 2) + 2 * pCurve s) / (2 * rc))⁻¹ *
+              (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2)))) := by
+      filter_upwards [hBoth] with s hs
+      have h4 := (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).2.2.1
+      rw [h4]
+      have hsPos : 0 < Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2) :=
+        Real.sqrt_pos.mpr (sub_pos.mpr hs.1)
+      field_simp [hs.2.ne', hsPos.ne']
+    have hInvA := hAD.inv hA.ne'
+    have hProd := ((hInvA.mul hInvSqrtD).const_mul rc).congr_of_eventuallyEq hEq
+    convert hProd using 1
+    unfold bklsDirDerivNormal
+    dsimp
+    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    ring
+
+private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fin 3 → ℝ)
+    (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) (hrc : 0 < rc)
+    (hSub : (∑ k : Fin 3, (v k) ^ 2) < rc)
+    (hA : 0 < 1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / (2 * rc)) :
+    let vSq := ∑ k : Fin 3, (v k) ^ 2
+    let phi := vSq + 2 * P
+    let aFac := 1 + phi / (2 * rc)
+    let sD := Real.sqrt (rc - vSq)
+    let vDotDtV := ∑ k : Fin 3, v k * dtV k
+    let vDotDV := fun i : Fin 3 => ∑ k : Fin 3, v k * dV i k
+    bklsExactK v P lapV dtV dV dtP dP rc 0 0 =
+      -(rc + phi + 2 * (vDotDtV + dtP)) / (2 * aFac * sD) ∧
+    (∀ i : Fin 3,
+      bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 =
+        (1 / 2 : ℝ) *
+          (v i * (1 + phi / rc) / (aFac * sD) - (vDotDV i + dP i) / (aFac * sD) +
+            dtV i / sD + v i * (vDotDtV + dtP) / (rc * aFac * sD)) ∧
+      bklsExactK v P lapV dtV dV dtP dP rc 0 i.succ =
+        bklsExactK v P lapV dtV dV dtP dP rc i.succ 0) ∧
+    (∀ i j : Fin 3,
+      bklsExactK v P lapV dtV dV dtP dP rc i.succ j.succ =
+        (1 / 2 : ℝ) *
+          (-(v i * v j) / (rc * aFac * sD) + (dV i j + dV j i) / sD +
+            (v j * (vDotDV i + dP i) + v i * (vDotDV j + dP j)) / (rc * aFac * sD))) := by
+  intro vSq phi aFac sD vDotDtV vDotDV
+  have hDPos : 0 < rc - vSq := sub_pos.mpr hSub
+  have hsDPos : 0 < sD := Real.sqrt_pos.mpr hDPos
+  have hN4 : bklsUnitNormal v P rc 4 = rc / (aFac * sD) :=
+    (bklsUnitNormal_explicit_and_orthonormal v P lapV rc hrc hSub hA).2.2.1
+  have hContract0 : ∀ (dv : Fin 3 → ℝ) (dp : ℝ),
+      (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v dv P dp rc a) =
+        -((∑ k : Fin 3, v k * dv k) + dp) / (aFac * sD) := by
+    intro dv dp
+    simp only [Fin.sum_univ_five]
+    simp [bkls5DMetric, bklsDirDerivNormal, div_self hrc.ne']
+    dsimp only [aFac, sD, phi, vSq]
+    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    ring
+  have hContract0R : ∀ (dv : Fin 3 → ℝ) (dp : ℝ),
+      (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v dv P dp rc a) =
+        -((∑ k : Fin 3, v k * dv k) + dp) / (aFac * sD) := by
+    intro dv dp
+    simp only [Fin.sum_univ_five]
+    simp [bkls5DMetric, bklsDirDerivNormal, div_self hrc.ne']
+    dsimp only [aFac, sD, phi, vSq]
+    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    ring
+  have hContractI : ∀ (j : Fin 3) (dv : Fin 3 → ℝ) (dp : ℝ),
+      (∑ a : Fin 5,
+        bkls5DMetric v P lapV rc rc a j.succ.castSucc * bklsDirDerivNormal v dv P dp rc a) =
+        dv j / sD + v j * ((∑ k : Fin 3, v k * dv k) + dp) / (rc * aFac * sD) := by
+    intro j dv dp
+    fin_cases j <;>
+      (simp only [Fin.sum_univ_five, Fin.succ, Fin.castSucc]
+       simp [bkls5DMetric, bklsDirDerivNormal, kronecker3, div_self hrc.ne']
+       dsimp only [aFac, sD, phi, vSq]
+       field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+       ring)
+  have hContractIR : ∀ (j : Fin 3) (dv : Fin 3 → ℝ) (dp : ℝ),
+      (∑ a : Fin 5,
+        bkls5DMetric v P lapV rc rc j.succ.castSucc a * bklsDirDerivNormal v dv P dp rc a) =
+        dv j / sD + v j * ((∑ k : Fin 3, v k * dv k) + dp) / (rc * aFac * sD) := by
+    intro j dv dp
+    fin_cases j <;>
+      (simp only [Fin.sum_univ_five, Fin.succ, Fin.castSucc]
+       simp [bkls5DMetric, bklsDirDerivNormal, kronecker3, div_self hrc.ne']
+       dsimp only [aFac, sD, phi, vSq]
+       field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+       ring)
+  have hK00 :
+      bklsExactK v P lapV dtV dV dtP dP rc 0 0 =
+        -(rc + phi + 2 * (vDotDtV + dtP)) / (2 * aFac * sD) := by
+    unfold bklsExactK
+    rw [Finset.sum_add_distrib, hN4]
+    have hL := hContract0 dtV dtP
+    have hR := hContract0R dtV dtP
+    change (1 / 2 : ℝ) *
+      (rc / (aFac * sD) * (-1 - phi / rc) +
+        ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v dtV P dtP rc a) +
+         (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v dtV P dtP rc a))) = _
+    rw [hL, hR]
+    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    ring
+  have hKi0 : ∀ i : Fin 3,
+      bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 =
+        (1 / 2 : ℝ) *
+          (v i * (1 + phi / rc) / (aFac * sD) - (vDotDV i + dP i) / (aFac * sD) +
+            dtV i / sD + v i * (vDotDtV + dtP) / (rc * aFac * sD)) ∧
+      bklsExactK v P lapV dtV dV dtP dP rc 0 i.succ =
+        bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 := by
+    intro i
+    have hL := hContract0 (dV i) (dP i)
+    have hR := hContractIR i dtV dtP
+    have hL' := hContractI i dtV dtP
+    have hR' := hContract0R (dV i) (dP i)
+    have hTangI : bklsTangentialDerivNormal v P dtV dV dtP dP rc i.succ =
+        bklsDirDerivNormal v (dV i) P (dP i) rc := by
+      ext a
+      fin_cases i <;> rfl
+    have hDrI0 : bkls5DDrMetric v P rc i.succ.castSucc 0 = (v i / rc) * (1 + phi / rc) := by
+      fin_cases i <;> rfl
+    have hDr0I : bkls5DDrMetric v P rc 0 i.succ.castSucc = (v i / rc) * (1 + phi / rc) := by
+      fin_cases i <;> rfl
+    have h1 :
+        bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 =
+          (1 / 2 : ℝ) *
+            (v i * (1 + phi / rc) / (aFac * sD) - (vDotDV i + dP i) / (aFac * sD) +
+              dtV i / sD + v i * (vDotDtV + dtP) / (rc * aFac * sD)) := by
+      unfold bklsExactK
+      rw [Finset.sum_add_distrib, hN4, hDrI0, hTangI]
+      change (1 / 2 : ℝ) *
+        (rc / (aFac * sD) * ((v i / rc) * (1 + phi / rc)) +
+          ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v (dV i) P (dP i) rc a) +
+           (∑ a : Fin 5, bkls5DMetric v P lapV rc rc i.succ.castSucc a * bklsDirDerivNormal v dtV P dtP rc a))) = _
+      rw [hL, hR]
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      ring
+    have h2 :
+        bklsExactK v P lapV dtV dV dtP dP rc 0 i.succ =
+          bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 := by
+      rw [h1]
+      unfold bklsExactK
+      rw [Finset.sum_add_distrib, hN4, hDr0I, hTangI]
+      change (1 / 2 : ℝ) *
+        (rc / (aFac * sD) * ((v i / rc) * (1 + phi / rc)) +
+          ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a i.succ.castSucc * bklsDirDerivNormal v dtV P dtP rc a) +
+           (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v (dV i) P (dP i) rc a))) = _
+      rw [hL', hR']
+      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      ring
+    exact ⟨h1, h2⟩
+  have hKij : ∀ i j : Fin 3,
+      bklsExactK v P lapV dtV dV dtP dP rc i.succ j.succ =
+        (1 / 2 : ℝ) *
+          (-(v i * v j) / (rc * aFac * sD) + (dV i j + dV j i) / sD +
+            (v j * (vDotDV i + dP i) + v i * (vDotDV j + dP j)) / (rc * aFac * sD)) := by
+    intro i j
+    have hTangI : bklsTangentialDerivNormal v P dtV dV dtP dP rc i.succ =
+        bklsDirDerivNormal v (dV i) P (dP i) rc := by
+      ext a
+      fin_cases i <;> rfl
+    have hTangJ : bklsTangentialDerivNormal v P dtV dV dtP dP rc j.succ =
+        bklsDirDerivNormal v (dV j) P (dP j) rc := by
+      ext a
+      fin_cases j <;> rfl
+    have hDrIJ : bkls5DDrMetric v P rc i.succ.castSucc j.succ.castSucc =
+        -(v i * v j) / rc ^ 2 := by
+      fin_cases i <;> fin_cases j <;> rfl
+    have hL := hContractI j (dV i) (dP i)
+    have hR := hContractIR i (dV j) (dP j)
+    unfold bklsExactK
+    rw [Finset.sum_add_distrib, hN4, hDrIJ, hTangI, hTangJ]
+    rw [hL, hR]
+    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    ring
+  exact ⟨hK00, hKi0, hKij⟩
+
+private theorem hasDerivAt_cont_mul_two_id_zero (g : ℝ → ℝ) (c : ℝ)
+    (hCont : ContinuousAt g 0) (hg0 : g 0 = c) :
+    HasDerivAt (fun t : ℝ => g t * (2 * t)) (2 * c) 0 := by
+  rw [hasDerivAt_iff_tendsto_slope_zero]
+  have hTend : Filter.Tendsto (fun t : ℝ => 2 * g t) (nhdsWithin 0 {0}ᶜ) (nhds (2 * c)) := by
+    have h1 : Filter.Tendsto (fun t : ℝ => 2 * g t) (nhds 0) (nhds (2 * g 0)) :=
+      continuousAt_const.mul hCont
+    rw [hg0] at h1
+    exact h1.mono_left nhdsWithin_le_nhds
+  refine hTend.congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with t ht
+  have hne : t ≠ 0 := Set.mem_compl_singleton_iff.mp ht
+  simp only [zero_add, mul_zero, sub_zero, smul_eq_mul]
+  field_simp [hne]
+
+private theorem hasDerivAt_even_second_deriv (F F_u F_u' : ℝ → ℝ) (c₂ : ℝ)
+    (hEq : F =ᶠ[nhds 0] fun ε : ℝ => F_u (ε ^ 2))
+    (hDeriv : ∀ᶠ u in nhds 0, HasDerivAt F_u (F_u' u) u)
+    (hCont : ContinuousAt F_u' 0)
+    (hVal : F_u' 0 = c₂) :
+    HasDerivAt F 0 0 ∧ HasDerivAt (deriv F) (2 * c₂) 0 := by
+  have hSq0 : HasDerivAt (fun ε : ℝ => ε ^ 2) 0 0 := by
+    have h := (hasDerivAt_id (0 : ℝ)).pow 2
+    convert h using 1
+    ring
+  have hF0 : HasDerivAt F 0 0 := by
+    have hComp := hDeriv.self_of_nhds.comp 0 hSq0
+    rw [mul_zero] at hComp
+    exact hComp.congr_of_eventuallyEq hEq
+  have hSqCont : ContinuousAt (fun ε : ℝ => ε ^ 2) 0 := (continuous_pow 2).continuousAt
+  have hDerivAtSq : ∀ᶠ ε in nhds 0, HasDerivAt F_u (F_u' (ε ^ 2)) (ε ^ 2) := by
+    have h0 : (0 : ℝ) ^ 2 = 0 := by norm_num
+    rw [← h0] at hDeriv
+    exact hSqCont.eventually hDeriv
+  have hDerivEq : deriv F =ᶠ[nhds 0] fun ε : ℝ => F_u' (ε ^ 2) * (2 * ε) := by
+    filter_upwards [hEq.eventually_nhds, hDerivAtSq] with ε hEqε hDε
+    have hSqε : HasDerivAt (fun x : ℝ => x ^ 2) (2 * ε) ε := by
+      have h := (hasDerivAt_id ε).pow 2
+      convert h using 1
+      ring
+    exact ((hDε.comp ε hSqε).congr_of_eventuallyEq hEqε).deriv
+  have hContComp : ContinuousAt (fun ε : ℝ => F_u' (ε ^ 2)) 0 := by
+    have h0 : (0 : ℝ) ^ 2 = 0 := by norm_num
+    have hC : ContinuousAt F_u' ((0 : ℝ) ^ 2) := by simpa [h0] using hCont
+    exact hC.comp hSqCont
+  have hValComp : F_u' ((0 : ℝ) ^ 2) = c₂ := by simpa using hVal
+  have hSecond : HasDerivAt (deriv F) (2 * c₂) 0 :=
+    (hasDerivAt_cont_mul_two_id_zero (fun ε => F_u' (ε ^ 2)) c₂ hContComp hValComp).congr_of_eventuallyEq
+      hDerivEq
+  exact ⟨hF0, hSecond⟩
+
+private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
+    (J : BklsFluidJet) (P dtP : ℝ) (lapV : Fin 3 → ℝ) :
+    -- O(1) values at epsilon = 0
+    bklsScaledK rc J P dtP lapV 0 0 0 = -(1 / 2 : ℝ) * Real.sqrt rc ∧
+    (∀ i : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ 0 = 0) ∧
+    (∀ i j : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ j.succ = 0) ∧
+    bklsScaledTby rc J P dtP lapV 0 0 0 = 0 ∧
+    (∀ i : Fin 3, bklsScaledTby rc J P dtP lapV 0 i.succ 0 = 0) ∧
+    (∀ i j : Fin 3, bklsScaledTby rc J P dtP lapV 0 i.succ j.succ =
+      (1 / Real.sqrt rc) * kronecker3 i j) ∧
+    -- O(epsilon) leading derivatives at epsilon = 0 (momentum components)
+    (∀ i : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ 0)
+        (J.v i / (2 * Real.sqrt rc)) 0 ∧
+      HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ 0)
+        (-(J.v i) / Real.sqrt rc) 0) ∧
+    -- O(epsilon^2) leading Taylor coefficients (f'(0) = 0, f''(0)/2 = hydro coefficient)
+    (HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε 0 0) 0 0 ∧
+     HasDerivAt (deriv (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε 0 0))
+       (2 * (-((∑ k : Fin 3, (J.v k) ^ 2) + P) / (2 * Real.sqrt rc))) 0) ∧
+    (∀ i j : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+      HasDerivAt (deriv (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ))
+        (2 * ((J.dV i j + J.dV j i - J.v i * J.v j / rc) / (2 * Real.sqrt rc))) 0) ∧
+    (HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε 0 0) 0 0 ∧
+     HasDerivAt (deriv (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε 0 0))
+       (2 * ((∑ k : Fin 3, (J.v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * fluidDiv J)) 0) ∧
+    (∀ i j : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+      HasDerivAt (deriv (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ))
+        (2 * ((P / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * fluidDiv J) * kronecker3 i j +
+          (J.v i * J.v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (J.dV i j + J.dV j i))) 0) := by
+  let vSq : ℝ := ∑ k : Fin 3, (J.v k) ^ 2
+  let phi : ℝ := vSq + 2 * P
+  let vDotDtV : ℝ := ∑ k : Fin 3, J.v k * J.dtV k
+  let vDotDV : Fin 3 → ℝ := fun i => ∑ k : Fin 3, J.v k * J.dV i k
+  let aFn : ℝ → ℝ := fun u => 1 + u * phi / (2 * rc)
+  let dFn : ℝ → ℝ := fun u => rc - u * vSq
+  let sFn : ℝ → ℝ := fun u => Real.sqrt (dFn u)
+  let gFn : ℝ → ℝ := fun u => aFn u * sFn u
+  let invSFn : ℝ → ℝ := fun u => (sFn u)⁻¹
+  let invGFn : ℝ → ℝ := fun u => (gFn u)⁻¹
+  let invSFn' : ℝ → ℝ := fun u => vSq / (2 * dFn u * sFn u)
+  let gFn' : ℝ → ℝ := fun u => (phi / (2 * rc)) * sFn u - aFn u * vSq / (2 * sFn u)
+  let invGFn' : ℝ → ℝ := fun u => -gFn' u / (gFn u) ^ 2
+  have hsRcPos : 0 < Real.sqrt rc := Real.sqrt_pos.mpr hrc
+  have hsRcSq : Real.sqrt rc ^ 2 = rc := Real.sq_sqrt hrc.le
+  have hOpenU : ∀ᶠ u in nhds (0 : ℝ), 0 < dFn u ∧ 0 < aFn u := by
+    have hDCont : Continuous dFn := by fun_prop
+    have hACont : Continuous aFn := by fun_prop
+    have hD0 : 0 < dFn 0 := by simp [dFn, hrc]
+    have hA0 : 0 < aFn 0 := by simp [aFn]
+    exact Filter.inter_mem (hDCont.continuousAt.preimage_mem_nhds (Ioi_mem_nhds hD0))
+      (hACont.continuousAt.preimage_mem_nhds (Ioi_mem_nhds hA0))
+  have hInvSDeriv : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt invSFn (invSFn' u) u := by
+    filter_upwards [hOpenU] with u hu
+    have hsPos : 0 < sFn u := Real.sqrt_pos.mpr hu.1
+    have hDD : HasDerivAt dFn (-vSq) u := by
+      have h : HasDerivAt dFn (0 - 1 * vSq) u :=
+        (hasDerivAt_const u rc).sub ((hasDerivAt_id u).mul_const vSq)
+      have hEq : (0 : ℝ) - 1 * vSq = -vSq := by ring
+      rwa [hEq] at h
+    have hSD : HasDerivAt sFn (-vSq / (2 * sFn u)) u := by
+      have hC := hDD.sqrt hu.1.ne'
+      convert hC using 1
+      field_simp [hsPos.ne']
+    have hInv := hSD.inv hsPos.ne'
+    have hSq : (sFn u) ^ 2 = dFn u := Real.sq_sqrt hu.1.le
+    convert hInv using 1
+    simp only [invSFn']
+    field_simp [hsPos.ne', hu.1.ne']
+    rw [hSq]
+  have hInvGDeriv : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt invGFn (invGFn' u) u := by
+    filter_upwards [hOpenU] with u hu
+    have hsPos : 0 < sFn u := Real.sqrt_pos.mpr hu.1
+    have hgPos : 0 < gFn u := mul_pos hu.2 hsPos
+    have hAD : HasDerivAt aFn (phi / (2 * rc)) u := by
+      have h : HasDerivAt aFn (0 + 1 * phi / (2 * rc)) u :=
+        (hasDerivAt_const u (1 : ℝ)).add (((hasDerivAt_id u).mul_const phi).div_const (2 * rc))
+      have hEq : (0 : ℝ) + 1 * phi / (2 * rc) = phi / (2 * rc) := by ring
+      rwa [hEq] at h
+    have hDD : HasDerivAt dFn (-vSq) u := by
+      have h : HasDerivAt dFn (0 - 1 * vSq) u :=
+        (hasDerivAt_const u rc).sub ((hasDerivAt_id u).mul_const vSq)
+      have hEq : (0 : ℝ) - 1 * vSq = -vSq := by ring
+      rwa [hEq] at h
+    have hSD : HasDerivAt sFn (-vSq / (2 * sFn u)) u := by
+      have hC := hDD.sqrt hu.1.ne'
+      convert hC using 1
+      field_simp [hsPos.ne']
+    have hGD : HasDerivAt gFn (gFn' u) u := by
+      have hM := hAD.mul hSD
+      convert hM using 1
+      simp only [gFn']
+      ring
+    have hInv := hGD.inv hgPos.ne'
+    convert hInv using 1
+    simp only [invGFn']
+    ring
+  have hInvSCont : ContinuousAt invSFn' 0 := by
+    have hD0 : dFn 0 ≠ 0 := by simp [dFn, hrc.ne']
+    have hS0 : sFn 0 ≠ 0 := by simp [sFn, dFn, hsRcPos.ne']
+    have hContD : ContinuousAt dFn 0 := (by fun_prop : Continuous dFn).continuousAt
+    have hContS : ContinuousAt sFn 0 := (Real.continuous_sqrt.comp (by fun_prop : Continuous dFn)).continuousAt
+    exact continuousAt_const.div ((continuousAt_const.mul hContD).mul hContS)
+      (mul_ne_zero (mul_ne_zero (by norm_num) hD0) hS0)
+  have hInvGCont : ContinuousAt invGFn' 0 := by
+    have hS0 : sFn 0 ≠ 0 := by simp [sFn, dFn, hsRcPos.ne']
+    have hG0 : gFn 0 ≠ 0 := by simp [gFn, aFn, sFn, dFn, hsRcPos.ne']
+    have hContA : ContinuousAt aFn 0 := (by fun_prop : Continuous aFn).continuousAt
+    have hContS : ContinuousAt sFn 0 := (Real.continuous_sqrt.comp (by fun_prop : Continuous dFn)).continuousAt
+    have hContG : ContinuousAt gFn 0 := hContA.mul hContS
+    have hContG' : ContinuousAt gFn' 0 :=
+      (continuousAt_const.mul hContS).sub
+        ((hContA.mul continuousAt_const).div (continuousAt_const.mul hContS)
+          (mul_ne_zero (by norm_num) hS0))
+    exact hContG'.neg.div (hContG.pow 2) (pow_ne_zero 2 hG0)
+  have hInvS0 : invSFn 0 = 1 / Real.sqrt rc := by simp [invSFn, sFn, dFn]
+  have hInvG0 : invGFn 0 = 1 / Real.sqrt rc := by simp [invGFn, gFn, aFn, sFn, dFn]
+  have hInvG'0 : invGFn' 0 = -P / (rc * Real.sqrt rc) := by
+    simp only [invGFn', gFn', gFn, aFn, sFn, dFn, zero_mul, zero_div, add_zero, sub_zero, one_mul]
+    have hPhi : phi = vSq + 2 * P := rfl
+    rw [hPhi]
+    field_simp [hrc.ne', hsRcPos.ne']
+    rw [hsRcSq]
+    ring
+  -- Even u-parameterized formulas for K_{00}, K_{ij}, KTrace, T_{00}, T_{ij}
+  let k00U : ℝ → ℝ := fun u => -(rc + u * phi + 2 * u ^ 2 * (vDotDtV + dtP)) * invGFn u / 2
+  let k00U' : ℝ → ℝ := fun u =>
+    (-(phi + 4 * u * (vDotDtV + dtP)) * invGFn u -
+      (rc + u * phi + 2 * u ^ 2 * (vDotDtV + dtP)) * invGFn' u) / 2
+  let kijU : Fin 3 → Fin 3 → ℝ → ℝ := fun i j u =>
+    (1 / 2 : ℝ) *
+      ((-u * (J.v i * J.v j) / rc +
+        u ^ 2 * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) * invGFn u +
+        u * (J.dV i j + J.dV j i) * invSFn u)
+  let kijU' : Fin 3 → Fin 3 → ℝ → ℝ := fun i j u =>
+    (1 / 2 : ℝ) *
+      ((-(J.v i * J.v j) / rc +
+          2 * u * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) * invGFn u +
+       (-u * (J.v i * J.v j) / rc +
+          u ^ 2 * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) * invGFn' u +
+       (J.dV i j + J.dV j i) * invSFn u +
+       u * (J.dV i j + J.dV j i) * invSFn' u)
+  have hK00UDeriv : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt k00U (k00U' u) u := by
+    filter_upwards [hInvGDeriv] with u hIG
+    have hP : HasDerivAt (fun x => -(rc + x * phi + 2 * x ^ 2 * (vDotDtV + dtP)))
+        (-(phi + 4 * u * (vDotDtV + dtP))) u := by
+      have h1 : HasDerivAt (fun x => -(rc + x * phi + 2 * x ^ 2 * (vDotDtV + dtP)))
+          (-(0 + 1 * phi + 2 * ((2 : ℕ) * u ^ (2 - 1) * 1) * (vDotDtV + dtP))) u :=
+        (((hasDerivAt_const u rc).add ((hasDerivAt_id u).mul_const phi)).add
+          ((((hasDerivAt_id u).pow 2).const_mul 2).mul_const (vDotDtV + dtP))).neg
+      have hEq :
+          -(0 + 1 * phi + 2 * ((2 : ℕ) * u ^ (2 - 1) * 1) * (vDotDtV + dtP)) =
+            -(phi + 4 * u * (vDotDtV + dtP)) := by
+        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
+        ring
+      rwa [hEq] at h1
+    have hM := (hP.mul hIG).div_const 2
+    convert hM using 1
+    simp only [k00U']
+    ring
+  have hK00U'Cont : ContinuousAt k00U' 0 := by
+    have hContIG : ContinuousAt invGFn 0 := hInvGDeriv.self_of_nhds.continuousAt
+    have h1 : ContinuousAt (fun u => -(phi + 4 * u * (vDotDtV + dtP))) 0 := by fun_prop
+    have h2 : ContinuousAt (fun u => rc + u * phi + 2 * u ^ 2 * (vDotDtV + dtP)) 0 := by fun_prop
+    exact ((h1.mul hContIG).sub (h2.mul hInvGCont)).div_const 2
+  have hK00U'0 : k00U' 0 = -(vSq + P) / (2 * Real.sqrt rc) := by
+    simp only [k00U', zero_mul, mul_zero, add_zero, hInvG0, hInvG'0]
+    have hPhi : phi = vSq + 2 * P := rfl
+    rw [hPhi]
+    field_simp [hrc.ne', hsRcPos.ne']
+    ring
+  have hKijUDeriv : ∀ i j : Fin 3, ∀ᶠ u in nhds (0 : ℝ), HasDerivAt (kijU i j) (kijU' i j u) u := by
+    intro i j
+    filter_upwards [hInvGDeriv, hInvSDeriv] with u hIG hIS
+    have hPoly : HasDerivAt
+        (fun x => -x * (J.v i * J.v j) / rc +
+          x ^ 2 * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc)
+        (-(J.v i * J.v j) / rc +
+          2 * u * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) u := by
+      have h1 : HasDerivAt
+          (fun x => -x * (J.v i * J.v j) / rc +
+            x ^ 2 * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc)
+          (-1 * (J.v i * J.v j) / rc +
+            ((2 : ℕ) * u ^ (2 - 1) * 1) *
+              (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) u :=
+        (((hasDerivAt_id u).neg.mul_const (J.v i * J.v j)).div_const rc).add
+          ((((hasDerivAt_id u).pow 2).mul_const
+            (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j))).div_const rc)
+      have hEq :
+          -1 * (J.v i * J.v j) / rc +
+            ((2 : ℕ) * u ^ (2 - 1) * 1) *
+              (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc =
+          -(J.v i * J.v j) / rc +
+            2 * u * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc := by
+        simp only [Nat.cast_ofNat, Nat.reduceSub, pow_one]
+        ring
+      rwa [hEq] at h1
+    have hLin : HasDerivAt (fun x => x * (J.dV i j + J.dV j i)) (J.dV i j + J.dV j i) u := by
+      have h1 : HasDerivAt (fun x => x * (J.dV i j + J.dV j i)) (1 * (J.dV i j + J.dV j i)) u :=
+        (hasDerivAt_id u).mul_const (J.dV i j + J.dV j i)
+      rwa [one_mul] at h1
+    have hTot := ((hPoly.mul hIG).add (hLin.mul hIS)).const_mul (1 / 2 : ℝ)
+    convert hTot using 1
+    simp only [kijU']
+    ring
+  have hKijU'Cont : ∀ i j : Fin 3, ContinuousAt (kijU' i j) 0 := by
+    intro i j
+    have hContIG : ContinuousAt invGFn 0 := hInvGDeriv.self_of_nhds.continuousAt
+    have hContIS : ContinuousAt invSFn 0 := hInvSDeriv.self_of_nhds.continuousAt
+    have hP1 : ContinuousAt (fun u => -(J.v i * J.v j) / rc +
+        2 * u * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) 0 := by fun_prop
+    have hP2 : ContinuousAt (fun u => -u * (J.v i * J.v j) / rc +
+        u ^ 2 * (J.v j * (vDotDV i + J.dP i) + J.v i * (vDotDV j + J.dP j)) / rc) 0 := by fun_prop
+    have hP3 : ContinuousAt (fun u => u * (J.dV i j + J.dV j i)) 0 := by fun_prop
+    exact continuousAt_const.mul
+      ((((hP1.mul hContIG).add (hP2.mul hInvGCont)).add
+        (continuousAt_const.mul hContIS)).add (hP3.mul hInvSCont))
+  have hKijU'0 : ∀ i j : Fin 3,
+      kijU' i j 0 = (J.dV i j + J.dV j i - J.v i * J.v j / rc) / (2 * Real.sqrt rc) := by
+    intro i j
+    simp only [kijU', neg_zero, zero_mul, zero_div, zero_add, add_zero, hInvG0, hInvS0]
+    field_simp [hrc.ne', hsRcPos.ne']
+    ring
+  -- Neighborhood where scaled (v, P) satisfies vSq < rc and A > 0
+  have hOpenEps : ∀ᶠ ε in nhds (0 : ℝ),
+      (∑ k : Fin 3, (ε * J.v k) ^ 2) < rc ∧
+      0 < 1 + ((∑ k : Fin 3, (ε * J.v k) ^ 2) + 2 * (ε ^ 2 * P)) / (2 * rc) := by
+    have hOpenSq : ∀ᶠ ε in nhds (0 : ℝ), 0 < dFn (ε ^ 2) ∧ 0 < aFn (ε ^ 2) := by
+      have hSqCont : ContinuousAt (fun ε : ℝ => ε ^ 2) 0 := (continuous_pow 2).continuousAt
+      have hAt0 : ∀ᶠ u in nhds ((0 : ℝ) ^ 2), 0 < dFn u ∧ 0 < aFn u := by
+        simpa using hOpenU
+      exact hSqCont.eventually hAt0
+    filter_upwards [hOpenSq] with ε hε
+    have hSumEq : (∑ k : Fin 3, (ε * J.v k) ^ 2) = ε ^ 2 * vSq := by
+      simp only [vSq, mul_pow, ← Finset.mul_sum]
+    rw [hSumEq]
+    refine ⟨by linarith [hε.1], ?_⟩
+    have hPhiEq : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by
+      simp only [phi]
+      ring
+    rw [hPhiEq]
+    exact hε.2
+  have hK00Eq : (fun ε => bklsScaledK rc J P dtP lapV ε 0 0) =ᶠ[nhds 0] (fun ε => k00U (ε ^ 2)) := by
+    filter_upwards [hOpenEps] with ε hε
+    have hExp := (bklsExactK_explicit (fun k => ε * J.v k) (ε ^ 2 * P) (fun k => ε ^ 3 * lapV k)
+      (fun k => ε ^ 3 * J.dtV k) (fun k l => ε ^ 2 * J.dV k l) (ε ^ 4 * dtP)
+      (fun k => ε ^ 3 * J.dP k) rc hrc hε.1 hε.2).1
+    change bklsExactK _ _ _ _ _ _ _ rc 0 0 = _
+    rw [hExp]
+    have hSumEq : (∑ k : Fin 3, (ε * J.v k) ^ 2) = ε ^ 2 * vSq := by
+      simp only [vSq, mul_pow, ← Finset.mul_sum]
+    have hDotEq : (∑ k : Fin 3, (ε * J.v k) * (ε ^ 3 * J.dtV k)) = (ε ^ 2) ^ 2 * vDotDtV := by
+      have h1 : ∀ k : Fin 3, (ε * J.v k) * (ε ^ 3 * J.dtV k) = (ε ^ 2) ^ 2 * (J.v k * J.dtV k) := by
+        intro k; ring
+      simp only [h1, ← Finset.mul_sum, vDotDtV]
+    have hsPos : 0 < Real.sqrt (rc - ε ^ 2 * vSq) := by
+      rw [← hSumEq]
+      exact Real.sqrt_pos.mpr (sub_pos.mpr hε.1)
+    have hAPos : 0 < 1 + ε ^ 2 * phi / (2 * rc) := by
+      have h1 := hε.2
+      rw [hSumEq] at h1
+      have hPhiEq : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+      rwa [hPhiEq] at h1
+    simp only [hSumEq, hDotEq, k00U, invGFn, gFn, aFn, sFn, dFn]
+    have hPhiE : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+    rw [hPhiE]
+    field_simp [hrc.ne', hAPos.ne', hsPos.ne']
+    ring
+  have hKijEq : ∀ i j : Fin 3,
+      (fun ε => bklsScaledK rc J P dtP lapV ε i.succ j.succ) =ᶠ[nhds 0]
+        (fun ε => kijU i j (ε ^ 2)) := by
+    intro i j
+    filter_upwards [hOpenEps] with ε hε
+    have hExp := (bklsExactK_explicit (fun k => ε * J.v k) (ε ^ 2 * P) (fun k => ε ^ 3 * lapV k)
+      (fun k => ε ^ 3 * J.dtV k) (fun k l => ε ^ 2 * J.dV k l) (ε ^ 4 * dtP)
+      (fun k => ε ^ 3 * J.dP k) rc hrc hε.1 hε.2).2.2 i j
+    change bklsExactK _ _ _ _ _ _ _ rc i.succ j.succ = _
+    rw [hExp]
+    have hSumEq : (∑ k : Fin 3, (ε * J.v k) ^ 2) = ε ^ 2 * vSq := by
+      simp only [vSq, mul_pow, ← Finset.mul_sum]
+    have hDotI : (∑ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV i k)) = ε ^ 3 * vDotDV i := by
+      have h1 : ∀ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV i k) = ε ^ 3 * (J.v k * J.dV i k) := by
+        intro k; ring
+      simp only [h1, ← Finset.mul_sum, vDotDV]
+    have hDotJ : (∑ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV j k)) = ε ^ 3 * vDotDV j := by
+      have h1 : ∀ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV j k) = ε ^ 3 * (J.v k * J.dV j k) := by
+        intro k; ring
+      simp only [h1, ← Finset.mul_sum, vDotDV]
+    have hsPos : 0 < Real.sqrt (rc - ε ^ 2 * vSq) := by
+      rw [← hSumEq]
+      exact Real.sqrt_pos.mpr (sub_pos.mpr hε.1)
+    have hAPos : 0 < 1 + ε ^ 2 * phi / (2 * rc) := by
+      have h1 := hε.2
+      rw [hSumEq] at h1
+      have hPhiEq : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+      rwa [hPhiEq] at h1
+    simp only [hSumEq, hDotI, hDotJ, kijU, invGFn, invSFn, gFn, aFn, sFn, dFn]
+    have hPhiE : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+    rw [hPhiE]
+    field_simp [hrc.ne', hAPos.ne', hsPos.ne']
+    ring
+  -- O(1) values at epsilon = 0
+  have hK00_0 : bklsScaledK rc J P dtP lapV 0 0 0 = -(1 / 2 : ℝ) * Real.sqrt rc := by
+    have h0 : bklsScaledK rc J P dtP lapV 0 0 0 = k00U ((0 : ℝ) ^ 2) := hK00Eq.self_of_nhds
+    rw [h0]
+    simp only [k00U, zero_pow (by norm_num : 2 ≠ 0), zero_mul, add_zero, hInvG0]
+    field_simp [hsRcPos.ne']
+    rw [hsRcSq]
+  have hKij_0 : ∀ i j : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ j.succ = 0 := by
+    intro i j
+    have h0 : bklsScaledK rc J P dtP lapV 0 i.succ j.succ = kijU i j ((0 : ℝ) ^ 2) :=
+      (hKijEq i j).self_of_nhds
+    rw [h0]
+    simp [kijU]
+  have hKi0_deriv : ∀ i : Fin 3,
+      bklsScaledK rc J P dtP lapV 0 i.succ 0 = 0 ∧
+      HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ 0)
+        (J.v i / (2 * Real.sqrt rc)) 0 := by
+    intro i
+    let coeff : ℝ → ℝ := fun ε =>
+      (1 / 2 : ℝ) *
+        (J.v i * (1 + ε ^ 2 * phi / rc) * invGFn (ε ^ 2) -
+          ε ^ 2 * (vDotDV i + J.dP i) * invGFn (ε ^ 2) +
+          ε ^ 2 * J.dtV i * invSFn (ε ^ 2) +
+          ε ^ 4 * J.v i * (vDotDtV + dtP) / rc * invGFn (ε ^ 2))
+    have hEqI0 : (fun ε => bklsScaledK rc J P dtP lapV ε i.succ 0) =ᶠ[nhds 0]
+        (fun ε => ε * coeff ε) := by
+      filter_upwards [hOpenEps] with ε hε
+      have hExp := ((bklsExactK_explicit (fun k => ε * J.v k) (ε ^ 2 * P)
+        (fun k => ε ^ 3 * lapV k) (fun k => ε ^ 3 * J.dtV k) (fun k l => ε ^ 2 * J.dV k l)
+        (ε ^ 4 * dtP) (fun k => ε ^ 3 * J.dP k) rc hrc hε.1 hε.2).2.1 i).1
+      change bklsExactK _ _ _ _ _ _ _ rc i.succ 0 = _
+      rw [hExp]
+      have hSumEq : (∑ k : Fin 3, (ε * J.v k) ^ 2) = ε ^ 2 * vSq := by
+        simp only [vSq, mul_pow, ← Finset.mul_sum]
+      have hDotI : (∑ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV i k)) = ε ^ 3 * vDotDV i := by
+        have h1 : ∀ k : Fin 3, (ε * J.v k) * (ε ^ 2 * J.dV i k) = ε ^ 3 * (J.v k * J.dV i k) := by
+          intro k; ring
+        simp only [h1, ← Finset.mul_sum, vDotDV]
+      have hDotT : (∑ k : Fin 3, (ε * J.v k) * (ε ^ 3 * J.dtV k)) = ε ^ 4 * vDotDtV := by
+        have h1 : ∀ k : Fin 3, (ε * J.v k) * (ε ^ 3 * J.dtV k) = ε ^ 4 * (J.v k * J.dtV k) := by
+          intro k; ring
+        simp only [h1, ← Finset.mul_sum, vDotDtV]
+      have hsPos : 0 < Real.sqrt (rc - ε ^ 2 * vSq) := by
+        rw [← hSumEq]
+        exact Real.sqrt_pos.mpr (sub_pos.mpr hε.1)
+      have hAPos : 0 < 1 + ε ^ 2 * phi / (2 * rc) := by
+        have h1 := hε.2
+        rw [hSumEq] at h1
+        have hPhiEq : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+        rwa [hPhiEq] at h1
+      simp only [hSumEq, hDotI, hDotT, coeff, invGFn, invSFn, gFn, aFn, sFn, dFn]
+      have hPhiE : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
+      rw [hPhiE]
+      field_simp [hrc.ne', hAPos.ne', hsPos.ne']
+      ring
+    have hVal0 : bklsScaledK rc J P dtP lapV 0 i.succ 0 = 0 := by
+      have h0 : bklsScaledK rc J P dtP lapV 0 i.succ 0 = (0 : ℝ) * coeff 0 := hEqI0.self_of_nhds
+      rw [h0]
+      ring
+    have hContIGSq : ContinuousAt (fun ε : ℝ => invGFn (ε ^ 2)) 0 :=
+      ContinuousAt.comp (f := fun ε : ℝ => ε ^ 2) (g := invGFn)
+        (by simpa using hInvGDeriv.self_of_nhds.continuousAt) (continuous_pow 2).continuousAt
+    have hContISSq : ContinuousAt (fun ε : ℝ => invSFn (ε ^ 2)) 0 :=
+      ContinuousAt.comp (f := fun ε : ℝ => ε ^ 2) (g := invSFn)
+        (by simpa using hInvSDeriv.self_of_nhds.continuousAt) (continuous_pow 2).continuousAt
+    have hCoeffCont : ContinuousAt coeff 0 := by
+      have h1 : ContinuousAt (fun ε : ℝ => J.v i * (1 + ε ^ 2 * phi / rc)) 0 := by fun_prop
+      have h2 : ContinuousAt (fun ε : ℝ => ε ^ 2 * (vDotDV i + J.dP i)) 0 := by fun_prop
+      have h3 : ContinuousAt (fun ε : ℝ => ε ^ 2 * J.dtV i) 0 := by fun_prop
+      have h4 : ContinuousAt (fun ε : ℝ => ε ^ 4 * J.v i * (vDotDtV + dtP) / rc) 0 := by fun_prop
+      exact continuousAt_const.mul
+        ((((h1.mul hContIGSq).sub (h2.mul hContIGSq)).add (h3.mul hContISSq)).add
+          (h4.mul hContIGSq))
+    have hCoeff0 : coeff 0 = J.v i / (2 * Real.sqrt rc) := by
+      simp only [coeff, zero_pow (by norm_num : 2 ≠ 0), zero_pow (by norm_num : 4 ≠ 0),
+        zero_mul, zero_div, add_zero, sub_zero, mul_one, hInvG0]
+      ring
+    have hLin : HasDerivAt (fun ε : ℝ => ε * coeff ε) (J.v i / (2 * Real.sqrt rc)) 0 := by
+      have h2 := hasDerivAt_cont_mul_two_id_zero (fun ε => (1 / 2 : ℝ) * coeff ε)
+        ((1 / 2 : ℝ) * (J.v i / (2 * Real.sqrt rc)))
+        (continuousAt_const.mul hCoeffCont) (by rw [hCoeff0])
+      convert h2 using 1
+      · ext ε
+        ring
+      · ring
+    exact ⟨hVal0, hLin.congr_of_eventuallyEq hEqI0⟩
+  -- Tby O(1), O(eps), O(eps^2) directly from K
+  have hTbyI0_eq : ∀ (i : Fin 3) (ε : ℝ),
+      bklsScaledTby rc J P dtP lapV ε i.succ 0 = -2 * bklsScaledK rc J P dtP lapV ε i.succ 0 := by
+    intro i ε
+    unfold bklsScaledTby bklsExactTby bklsScaledK
+    have hGam0 : gamma4Mat rc i.succ 0 = 0 := by
+      fin_cases i <;> simp [gamma4Mat, gamma4Diag]
+    rw [hGam0]
+    ring
+  have hTbyI0_0 : ∀ i : Fin 3, bklsScaledTby rc J P dtP lapV 0 i.succ 0 = 0 := by
+    intro i
+    rw [hTbyI0_eq i 0, (hKi0_deriv i).1]
+    ring
+  have hTbyI0_deriv : ∀ i : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ 0)
+        (-(J.v i) / Real.sqrt rc) 0 := by
+    intro i
+    have hEq : (fun ε => bklsScaledTby rc J P dtP lapV ε i.succ 0) =
+        (fun ε => -2 * bklsScaledK rc J P dtP lapV ε i.succ 0) := by
+      ext ε
+      exact hTbyI0_eq i ε
+    rw [hEq]
+    have hD := ((hKi0_deriv i).2).const_mul (-2 : ℝ)
+    convert hD using 1
+    ring
+  -- Even u-parameterization for KTrace, T_{00}, T_{ij}
+  let kTrU : ℝ → ℝ := fun u => -(1 / rc) * k00U u + ∑ m : Fin 3, kijU m m u
+  let kTrU' : ℝ → ℝ := fun u => -(1 / rc) * k00U' u + ∑ m : Fin 3, kijU' m m u
+  let t00U : ℝ → ℝ := fun u => 2 * (kTrU u * (-rc) - k00U u)
+  let t00U' : ℝ → ℝ := fun u => 2 * (kTrU' u * (-rc) - k00U' u)
+  let tijU : Fin 3 → Fin 3 → ℝ → ℝ := fun i j u => 2 * (kTrU u * kronecker3 i j - kijU i j u)
+  let tijU' : Fin 3 → Fin 3 → ℝ → ℝ := fun i j u => 2 * (kTrU' u * kronecker3 i j - kijU' i j u)
+  have hKTrUDeriv : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt kTrU (kTrU' u) u := by
+    filter_upwards [hK00UDeriv, hKijUDeriv 0 0, hKijUDeriv 1 1, hKijUDeriv 2 2] with u h0 h1 h2 h3
+    have hSum : HasDerivAt (fun x => ∑ m : Fin 3, kijU m m x)
+        (∑ m : Fin 3, kijU' m m u) u := by
+      have h3s := (h1.add h2).add h3
+      convert h3s using 1
+      · ext x
+        simp [Fin.sum_univ_three, add_assoc]
+      · simp [Fin.sum_univ_three, add_assoc]
+    exact (h0.const_mul (-(1 / rc))).add hSum
+  have hKTrU'Cont : ContinuousAt kTrU' 0 := by
+    have hSumC : ContinuousAt (fun u => ∑ m : Fin 3, kijU' m m u) 0 := by
+      have h3c := ((hKijU'Cont 0 0).add (hKijU'Cont 1 1)).add (hKijU'Cont 2 2)
+      convert h3c using 1
+      ext u
+      simp [Fin.sum_univ_three, add_assoc]
+    exact (continuousAt_const.mul hK00U'Cont).add hSumC
+  have hKTrU'0 : kTrU' 0 = P / (2 * rc * Real.sqrt rc) + fluidDiv J / Real.sqrt rc := by
+    simp only [kTrU', hK00U'0, hKijU'0, Fin.sum_univ_three, fluidDiv, vSq]
+    field_simp [hrc.ne', hsRcPos.ne']
+    ring
+  have hT00Eq : (fun ε => bklsScaledTby rc J P dtP lapV ε 0 0) =ᶠ[nhds 0]
+      (fun ε => t00U (ε ^ 2)) := by
+    filter_upwards [hK00Eq, hKijEq 0 0, hKijEq 1 1, hKijEq 2 2] with ε h0 h1 h2 h3
+    unfold bklsScaledTby bklsExactTby bklsExactKTrace
+    change 2 * ((∑ μ : Fin 4, gamma4InvDiag rc μ * bklsScaledK rc J P dtP lapV ε μ μ) *
+      gamma4Mat rc 0 0 - bklsScaledK rc J P dtP lapV ε 0 0) = t00U (ε ^ 2)
+    simp only [Fin.sum_univ_four, gamma4InvDiag, gamma4Mat, gamma4Diag, Matrix.diagonal_apply_eq,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.head_cons, Matrix.tail_cons, one_mul]
+    change 2 * ((-(1 / rc) * bklsScaledK rc J P dtP lapV ε 0 0 +
+      bklsScaledK rc J P dtP lapV ε (0 : Fin 3).succ (0 : Fin 3).succ +
+      bklsScaledK rc J P dtP lapV ε (1 : Fin 3).succ (1 : Fin 3).succ +
+      bklsScaledK rc J P dtP lapV ε (2 : Fin 3).succ (2 : Fin 3).succ) * (-rc) -
+      bklsScaledK rc J P dtP lapV ε 0 0) = t00U (ε ^ 2)
+    rw [h0, h1, h2, h3]
+    simp only [t00U, kTrU, Fin.sum_univ_three]
+    ring
+  have hTijEq : ∀ i j : Fin 3,
+      (fun ε => bklsScaledTby rc J P dtP lapV ε i.succ j.succ) =ᶠ[nhds 0]
+        (fun ε => tijU i j (ε ^ 2)) := by
+    intro i j
+    filter_upwards [hK00Eq, hKijEq 0 0, hKijEq 1 1, hKijEq 2 2, hKijEq i j] with ε h0 h1 h2 h3 hij
+    unfold bklsScaledTby bklsExactTby bklsExactKTrace
+    have hGamIJ : gamma4Mat rc i.succ j.succ = kronecker3 i j := by
+      fin_cases i <;> fin_cases j <;> simp [gamma4Mat, gamma4Diag, kronecker3]
+    change 2 * ((∑ μ : Fin 4, gamma4InvDiag rc μ * bklsScaledK rc J P dtP lapV ε μ μ) *
+      gamma4Mat rc i.succ j.succ - bklsScaledK rc J P dtP lapV ε i.succ j.succ) = tijU i j (ε ^ 2)
+    rw [hGamIJ]
+    simp only [Fin.sum_univ_four, gamma4InvDiag, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, one_mul]
+    change 2 * ((-(1 / rc) * bklsScaledK rc J P dtP lapV ε 0 0 +
+      bklsScaledK rc J P dtP lapV ε (0 : Fin 3).succ (0 : Fin 3).succ +
+      bklsScaledK rc J P dtP lapV ε (1 : Fin 3).succ (1 : Fin 3).succ +
+      bklsScaledK rc J P dtP lapV ε (2 : Fin 3).succ (2 : Fin 3).succ) * kronecker3 i j -
+      bklsScaledK rc J P dtP lapV ε i.succ j.succ) = tijU i j (ε ^ 2)
+    rw [h0, h1, h2, h3, hij]
+    simp only [tijU, kTrU, Fin.sum_univ_three]
+    ring
+  have hT00_0 : bklsScaledTby rc J P dtP lapV 0 0 0 = 0 := by
+    have h0 : bklsScaledTby rc J P dtP lapV 0 0 0 = t00U ((0 : ℝ) ^ 2) := hT00Eq.self_of_nhds
+    rw [h0]
+    simp only [t00U, kTrU, k00U, kijU, zero_pow (by norm_num : 2 ≠ 0), zero_mul, neg_zero,
+      zero_div, add_zero, Finset.sum_const_zero, hInvG0]
+    field_simp [hrc.ne', hsRcPos.ne']
+    ring
+  have hTij_0 : ∀ i j : Fin 3,
+      bklsScaledTby rc J P dtP lapV 0 i.succ j.succ = (1 / Real.sqrt rc) * kronecker3 i j := by
+    intro i j
+    have h0 : bklsScaledTby rc J P dtP lapV 0 i.succ j.succ = tijU i j ((0 : ℝ) ^ 2) :=
+      (hTijEq i j).self_of_nhds
+    rw [h0]
+    simp only [tijU, kTrU, k00U, kijU, zero_pow (by norm_num : 2 ≠ 0), zero_mul, neg_zero,
+      zero_div, add_zero, sub_zero, Finset.sum_const_zero, hInvG0]
+    field_simp [hrc.ne', hsRcPos.ne']
+  have hK00_2 := hasDerivAt_even_second_deriv
+    (fun ε => bklsScaledK rc J P dtP lapV ε 0 0) k00U k00U'
+    (-((∑ k : Fin 3, (J.v k) ^ 2) + P) / (2 * Real.sqrt rc))
+    hK00Eq hK00UDeriv hK00U'Cont hK00U'0
+  have hKij_2 : ∀ i j : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+      HasDerivAt (deriv (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ))
+        (2 * ((J.dV i j + J.dV j i - J.v i * J.v j / rc) / (2 * Real.sqrt rc))) 0 := fun i j =>
+    hasDerivAt_even_second_deriv
+      (fun ε => bklsScaledK rc J P dtP lapV ε i.succ j.succ) (kijU i j) (kijU' i j)
+      ((J.dV i j + J.dV j i - J.v i * J.v j / rc) / (2 * Real.sqrt rc))
+      (hKijEq i j) (hKijUDeriv i j) (hKijU'Cont i j) (hKijU'0 i j)
+  have hT00UDeriv : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt t00U (t00U' u) u := by
+    filter_upwards [hKTrUDeriv, hK00UDeriv] with u hTr h0
+    exact ((hTr.mul_const (-rc)).sub h0).const_mul 2
+  have hT00U'Cont : ContinuousAt t00U' 0 :=
+    continuousAt_const.mul ((hKTrU'Cont.mul continuousAt_const).sub hK00U'Cont)
+  have hT00U'0 : t00U' 0 = (∑ k : Fin 3, (J.v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * fluidDiv J := by
+    simp only [t00U', hKTrU'0, hK00U'0]
+    field_simp [hrc.ne', hsRcPos.ne']
+    rw [hsRcSq]
+    ring
+  have hT00_2 := hasDerivAt_even_second_deriv
+    (fun ε => bklsScaledTby rc J P dtP lapV ε 0 0) t00U t00U'
+    ((∑ k : Fin 3, (J.v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * fluidDiv J)
+    hT00Eq hT00UDeriv hT00U'Cont hT00U'0
+  have hTij_2 : ∀ i j : Fin 3,
+      HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+      HasDerivAt (deriv (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ))
+        (2 * ((P / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * fluidDiv J) * kronecker3 i j +
+          (J.v i * J.v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (J.dV i j + J.dV j i))) 0 := by
+    intro i j
+    have hUD : ∀ᶠ u in nhds (0 : ℝ), HasDerivAt (tijU i j) (tijU' i j u) u := by
+      filter_upwards [hKTrUDeriv, hKijUDeriv i j] with u hTr hij
+      exact ((hTr.mul_const (kronecker3 i j)).sub hij).const_mul 2
+    have hUC : ContinuousAt (tijU' i j) 0 :=
+      continuousAt_const.mul ((hKTrU'Cont.mul continuousAt_const).sub (hKijU'Cont i j))
+    have hU0 : tijU' i j 0 =
+        (P / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * fluidDiv J) * kronecker3 i j +
+          (J.v i * J.v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (J.dV i j + J.dV j i) := by
+      simp only [tijU', hKTrU'0, hKijU'0]
+      field_simp [hrc.ne', hsRcPos.ne']
+      ring
+    exact hasDerivAt_even_second_deriv
+      (fun ε => bklsScaledTby rc J P dtP lapV ε i.succ j.succ) (tijU i j) (tijU' i j)
+      ((P / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * fluidDiv J) * kronecker3 i j +
+        (J.v i * J.v j) / (rc * Real.sqrt rc) -
+        (1 / Real.sqrt rc) * (J.dV i j + J.dV j i))
+      (hTijEq i j) hUD hUC hU0
+  exact ⟨hK00_0, fun i => (hKi0_deriv i).1, hKij_0, hT00_0, hTbyI0_0, hTij_0,
+    fun i => ⟨(hKi0_deriv i).2, hTbyI0_deriv i⟩, hK00_2, hKij_2, hT00_2, hTij_2⟩
+
+private theorem bklsHydroTby_explicit_and_derivs (rc : ℝ) (hrc : 0 < rc) :
+    (∀ (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ),
+      bklsHydroKTrace rc v P dV =
+        1 / (2 * Real.sqrt rc) + P / (2 * rc * Real.sqrt rc) +
+          (∑ k : Fin 3, dV k k) / Real.sqrt rc ∧
+      bklsHydroTby rc v P dV 0 0 =
+        (∑ k : Fin 3, (v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * (∑ k : Fin 3, dV k k) ∧
+      (∀ i : Fin 3, bklsHydroTby rc v P dV i.succ 0 = -(v i) / Real.sqrt rc) ∧
+      (∀ i j : Fin 3, bklsHydroTby rc v P dV i.succ j.succ =
+        (1 / Real.sqrt rc + P / (rc * Real.sqrt rc) +
+          (2 / Real.sqrt rc) * (∑ k : Fin 3, dV k k)) * kronecker3 i j +
+          (v i * v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (dV i j + dV j i))) ∧
+    (∀ (J : BklsFluidJet) (t0 : ℝ) (vT : ℝ → Fin 3 → ℝ) (pT : ℝ → ℝ)
+      (dVT : ℝ → Fin 3 → Fin 3 → ℝ),
+      (∀ k : Fin 3, HasDerivAt (fun s => vT s k) (J.dtV k) t0) →
+      ∀ i : Fin 3,
+        HasDerivAt (fun s => bklsHydroTby rc (vT s) (pT s) (dVT s) i.succ 0)
+          (bklsDTbyTime rc J i) t0) ∧
+    (∀ (J : BklsFluidJet) (j : Fin 3) (x0 : ℝ) (vX : ℝ → Fin 3 → ℝ) (pX : ℝ → ℝ)
+      (dVX : ℝ → Fin 3 → Fin 3 → ℝ),
+      (∀ k : Fin 3, vX x0 k = J.v k) →
+      (∀ k : Fin 3, HasDerivAt (fun s => vX s k) (J.dV j k) x0) →
+      HasDerivAt pX (J.dP j) x0 →
+      (∀ k l : Fin 3, HasDerivAt (fun s => dVX s k l) (J.ddV j k l) x0) →
+      ∀ i : Fin 3,
+        HasDerivAt (fun s => bklsHydroTby rc (vX s) (pX s) (dVX s) i.succ j.succ)
+          (bklsDTbySpace rc J j i) x0) := by
+  have hsRcPos : 0 < Real.sqrt rc := Real.sqrt_pos.mpr hrc
+  have hsRcSq : Real.sqrt rc ^ 2 = rc := Real.sq_sqrt hrc.le
+  have hExp : ∀ (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ),
+      bklsHydroKTrace rc v P dV =
+        1 / (2 * Real.sqrt rc) + P / (2 * rc * Real.sqrt rc) +
+          (∑ k : Fin 3, dV k k) / Real.sqrt rc ∧
+      bklsHydroTby rc v P dV 0 0 =
+        (∑ k : Fin 3, (v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * (∑ k : Fin 3, dV k k) ∧
+      (∀ i : Fin 3, bklsHydroTby rc v P dV i.succ 0 = -(v i) / Real.sqrt rc) ∧
+      (∀ i j : Fin 3, bklsHydroTby rc v P dV i.succ j.succ =
+        (1 / Real.sqrt rc + P / (rc * Real.sqrt rc) +
+          (2 / Real.sqrt rc) * (∑ k : Fin 3, dV k k)) * kronecker3 i j +
+          (v i * v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (dV i j + dV j i)) := by
+    intro v P dV
+    have hTr : bklsHydroKTrace rc v P dV =
+        1 / (2 * Real.sqrt rc) + P / (2 * rc * Real.sqrt rc) +
+          (∑ k : Fin 3, dV k k) / Real.sqrt rc := by
+      unfold bklsHydroKTrace
+      simp only [Fin.sum_univ_four, Fin.sum_univ_three, gamma4InvDiag, bklsHydroK,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+        Matrix.head_cons, Matrix.tail_cons]
+      field_simp [hrc.ne', hsRcPos.ne']
+      rw [hsRcSq]
+      ring
+    have h00 : bklsHydroTby rc v P dV 0 0 =
+        (∑ k : Fin 3, (v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * (∑ k : Fin 3, dV k k) := by
+      unfold bklsHydroTby
+      rw [hTr]
+      simp only [gamma4Mat, gamma4Diag, Matrix.diagonal_apply_eq, Matrix.cons_val_zero, bklsHydroK]
+      field_simp [hrc.ne', hsRcPos.ne']
+      rw [hsRcSq]
+      ring
+    have hi0 : ∀ i : Fin 3, bklsHydroTby rc v P dV i.succ 0 = -(v i) / Real.sqrt rc := by
+      intro i
+      unfold bklsHydroTby
+      fin_cases i <;>
+        (simp [gamma4Mat, gamma4Diag, bklsHydroK]
+         ring)
+    have hij : ∀ i j : Fin 3, bklsHydroTby rc v P dV i.succ j.succ =
+        (1 / Real.sqrt rc + P / (rc * Real.sqrt rc) +
+          (2 / Real.sqrt rc) * (∑ k : Fin 3, dV k k)) * kronecker3 i j +
+          (v i * v j) / (rc * Real.sqrt rc) -
+          (1 / Real.sqrt rc) * (dV i j + dV j i) := by
+      intro i j
+      unfold bklsHydroTby
+      rw [hTr]
+      fin_cases i <;> fin_cases j <;>
+        (simp [gamma4Mat, gamma4Diag, bklsHydroK, kronecker3]
+         field_simp [hrc.ne', hsRcPos.ne']
+         ring)
+    exact ⟨hTr, h00, hi0, hij⟩
+  refine ⟨hExp, ?_, ?_⟩
+  · intro J t0 vT pT dVT hvT i
+    have hEq : (fun s => bklsHydroTby rc (vT s) (pT s) (dVT s) i.succ 0) =
+        (fun s => -(vT s i) / Real.sqrt rc) := by
+      ext s
+      exact (hExp (vT s) (pT s) (dVT s)).2.2.1 i
+    rw [hEq]
+    exact ((hvT i).neg).div_const (Real.sqrt rc)
+  · intro J j x0 vX pX dVX hv0 hvX hpX hdVX i
+    have hEq : (fun s => bklsHydroTby rc (vX s) (pX s) (dVX s) i.succ j.succ) =
+        (fun s =>
+          (1 / Real.sqrt rc + pX s / (rc * Real.sqrt rc) +
+            (2 / Real.sqrt rc) * (∑ k : Fin 3, dVX s k k)) * kronecker3 i j +
+            (vX s i * vX s j) / (rc * Real.sqrt rc) -
+            (1 / Real.sqrt rc) * (dVX s i j + dVX s j i)) := by
+      ext s
+      exact (hExp (vX s) (pX s) (dVX s)).2.2.2 i j
+    rw [hEq]
+    have hDivD : HasDerivAt (fun s => ∑ k : Fin 3, dVX s k k) (dFluidDiv J j) x0 := by
+      have h3 := ((hdVX 0 0).add (hdVX 1 1)).add (hdVX 2 2)
+      convert h3 using 1
+      · ext s
+        simp [Fin.sum_univ_three, add_assoc]
+      · simp [dFluidDiv, Fin.sum_univ_three, add_assoc]
+    have hTerm1 := (((hasDerivAt_const x0 (1 / Real.sqrt rc)).add
+      (hpX.div_const (rc * Real.sqrt rc))).add
+      (hDivD.const_mul (2 / Real.sqrt rc))).mul_const (kronecker3 i j)
+    have hTerm2 := ((hvX i).mul (hvX j)).div_const (rc * Real.sqrt rc)
+    have hTerm3 := ((hdVX i j).add (hdVX j i)).const_mul (1 / Real.sqrt rc)
+    have hTot := (hTerm1.add hTerm2).sub hTerm3
+    convert hTot using 1
+    rw [hv0 i, hv0 j]
+    unfold bklsDTbySpace kronecker3
+    split_ifs <;> ring
+
+private theorem flat_cutoff_codazzi_brown_york_identity (rc : ℝ) (hrc : rc ≠ 0)
+    (dK : Fin 4 → Fin 4 → Fin 4 → ℝ) (μ : Fin 4) :
+    (∑ ν : Fin 4, gamma4InvDiag rc ν * dK ν μ ν) -
+      (∑ β : Fin 4, gamma4InvDiag rc β * dK μ β β) =
+    -(1 / 2 : ℝ) *
+      (∑ ν : Fin 4,
+        gamma4InvDiag rc ν *
+          (2 * ((∑ β : Fin 4, gamma4InvDiag rc β * dK ν β β) * gamma4Mat rc μ ν - dK ν μ ν))) := by
+  fin_cases μ <;>
+    (simp [Fin.sum_univ_four, gamma4InvDiag, gamma4Mat, gamma4Diag]
+     field_simp [hrc]
+     ring)
+
+private theorem bkls_hydro_codazzi_eq_momentum_constraint (rc : ℝ) (hrc : 0 < rc)
+    (J : BklsFluidJet) (i : Fin 3) :
+    (∑ ν : Fin 4, gamma4InvDiag rc ν * bklsDHydroK rc J ν i.succ ν) -
+      (∑ β : Fin 4, gamma4InvDiag rc β * bklsDHydroK rc J i.succ β β) =
+      bklsHydroMomentumConstraint rc J i := by
+  have hsRcPos : 0 < Real.sqrt rc := Real.sqrt_pos.mpr hrc
+  have hCod := flat_cutoff_codazzi_brown_york_identity rc hrc.ne' (bklsDHydroK rc J) i.succ
+  rw [hCod]
+  unfold bklsHydroMomentumConstraint bklsBrownYorkDiv bklsDTbyTime bklsDTbySpace dFluidDiv
+  congr 1
+  fin_cases i <;>
+    (simp [Fin.sum_univ_four, Fin.sum_univ_three, gamma4InvDiag, gamma4Mat, gamma4Diag, bklsDHydroK]
+     field_simp [hrc.ne', hsRcPos.ne']
+     ring)
+
 private theorem bkls_brown_york_offshell_identity (rc : ℝ) (hrc : 0 < rc)
     (J : BklsFluidJet) (hSym : ∀ k j i : Fin 3, J.ddV k j i = J.ddV j k i) (i : Fin 3) :
     rc * Real.sqrt rc * bklsBrownYorkDiv rc J i =
       navierStokesResidual rc J i + J.v i * fluidDiv J + rc * dFluidDiv J i ∧
-    2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i =
+    2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i =
       -(navierStokesResidual rc J i + J.v i * fluidDiv J + rc * dFluidDiv J i) := by
   have hSqrtPos : 0 < Real.sqrt rc := Real.sqrt_pos.mpr hrc
   have hSqrtNe : Real.sqrt rc ≠ 0 := hSqrtPos.ne'
@@ -1232,9 +2857,9 @@ private theorem bkls_brown_york_offshell_identity (rc : ℝ) (hrc : 0 < rc)
             unfold navierStokesResidual
             ring
   have hGC :
-      2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i =
+      2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i =
         -(navierStokesResidual rc J i + J.v i * fluidDiv J + rc * dFluidDiv J i) := by
-    unfold bklsGaussCodazziMomentum
+    unfold bklsHydroMomentumConstraint
     linarith
   exact ⟨hBY, hGC⟩
 
@@ -1243,26 +2868,26 @@ private theorem bkls_incompressible_equivalence_and_theta_uniqueness
     (hSym : ∀ k j i : Fin 3, J.ddV k j i = J.ddV j k i) (i : Fin 3)
     (hDiv : fluidDiv J = 0) (hDDiv : dFluidDiv J i = 0) :
     rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = navierStokesResidual rc J i ∧
-    2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = -navierStokesResidual rc J i ∧
-    (bklsGaussCodazziMomentum rc J i = 0 ↔ navierStokesResidual rc J i = 0) ∧
+    2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = -navierStokesResidual rc J i ∧
+    (bklsHydroMomentumConstraint rc J i = 0 ↔ navierStokesResidual rc J i = 0) ∧
     (∀ Θ : ℝ, navierStokesResidual rc J i = -Θ * J.v i →
-      2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = Θ * J.v i ∧
+      2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = Θ * J.v i ∧
       rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = -Θ * J.v i ∧
-      (J.v i ≠ 0 → (bklsGaussCodazziMomentum rc J i = 0 ↔ Θ = 0))) := by
+      (J.v i ≠ 0 → (bklsHydroMomentumConstraint rc J i = 0 ↔ Θ = 0))) := by
   have hOff := bkls_brown_york_offshell_identity rc hrc J hSym i
   have hBY : rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = navierStokesResidual rc J i := by
     have h1 := hOff.1
     rw [hDiv, hDDiv] at h1
     linarith
   have hGC :
-      2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = -navierStokesResidual rc J i := by
+      2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = -navierStokesResidual rc J i := by
     have h2 := hOff.2
     rw [hDiv, hDDiv] at h2
     linarith
   have hScalePos : 0 < 2 * (rc * Real.sqrt rc) := by
     have hSqrtPos : 0 < Real.sqrt rc := Real.sqrt_pos.mpr hrc
     positivity
-  have hIff : bklsGaussCodazziMomentum rc J i = 0 ↔ navierStokesResidual rc J i = 0 := by
+  have hIff : bklsHydroMomentumConstraint rc J i = 0 ↔ navierStokesResidual rc J i = 0 := by
     constructor
     · intro hG
       rw [hG, mul_zero] at hGC
@@ -1271,11 +2896,11 @@ private theorem bkls_incompressible_equivalence_and_theta_uniqueness
       rw [hNS, neg_zero] at hGC
       exact (mul_eq_zero.mp hGC).resolve_left hScalePos.ne'
   have hTheta : ∀ Θ : ℝ, navierStokesResidual rc J i = -Θ * J.v i →
-      2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = Θ * J.v i ∧
+      2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = Θ * J.v i ∧
       rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = -Θ * J.v i ∧
-      (J.v i ≠ 0 → (bklsGaussCodazziMomentum rc J i = 0 ↔ Θ = 0)) := by
+      (J.v i ≠ 0 → (bklsHydroMomentumConstraint rc J i = 0 ↔ Θ = 0)) := by
     intro Θ hDamp
-    have hGCΘ : 2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = Θ * J.v i := by
+    have hGCΘ : 2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = Θ * J.v i := by
       rw [hGC, hDamp]
       ring
     have hBYΘ : rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = -Θ * J.v i := by
@@ -1293,7 +2918,7 @@ private theorem bkls_incompressible_equivalence_and_theta_uniqueness
   exact ⟨hBY, hGC, hIff, hTheta⟩
 
 /-- **Headline Theorem 2 (`D4Q25 → D3Q19` Projection and Rank-4 `SO(3)` Isotropy, Cubic `D3Q7`
-    No-Go, and 5D BKLS Vacuum `Θ = 0` Uniqueness).**
+    No-Go, and 5D BKLS Cutoff Extrinsic Curvature / Brown-York / Hydrodynamic `Θ = 0` Uniqueness).**
 
 1. Constructs all `25` 4D `D4Q25` velocities (proving injectivity and exact completeness over all
    `24` minimal `D₄` roots `∑ v_μ² = 2`), projects out the 4th coordinate onto `D3Q19` with exact
@@ -1303,15 +2928,23 @@ private theorem bkls_incompressible_equivalence_and_theta_uniqueness
 2. Proves that cubic `D3Q7` (`w_0 = 1/4, w_1 = 1/8, c_s² = 1/4`) fails rank-4 isotropy at `O(1)`
    (diagonal defect `1/4 - 3/16 = 1/16`, mixed moment `0 ≠ 1/16`) and forces the off-diagonal
    momentum flux `Π_{ij} = ∑_q f_q c_{qi} c_{qj}` to vanish identically for every distribution `f`.
-3. Proves that the 5D BKLS cutoff metric (`arXiv:1101.2451`) induces exact flat `γ_{μν} = diag(-r_c, 1, 1, 1)`
-   at `r = r_c` with zero value and zero `r`-derivative of the `O(ε³)` bulk viscosity term, derives
-   the exact off-shell and incompressible Brown-York divergence / Gauss-Codazzi momentum-constraint
-   equivalence `G_{A i} n^A = 0 ↔` incompressible Navier-Stokes (`ν = r_c`), and proves that under
-   linear damping `E_i = -Θ v_i` with `v_i ≠ 0`, `2 r_c^{3/2} G_{A i} n^A = Θ v_i` forces `Θ = 0`
-   uniquely.
+3. Connects the 5D BKLS cutoff metric (`arXiv:1101.2451`) end-to-end with zero stipulated jumps:
+   proves flat induced metric `γ_{μν} = diag(-r_c, 1, 1, 1)` at `r = r_c`, exact `5 × 5` cutoff
+   inverse `g · g⁻¹ = I₅`, exact `HasDerivAt` radial derivative `∂_r g_{AB}|_{r = r_c}` directly
+   on `bkls5DMetric` (proving the `O(ε³)` bulk viscosity term drops out in both value and
+   `r`-derivative), exact unit spacelike normal `n^A = g^{A r} / √(g^{r r})` and its `HasDerivAt`
+   tangential derivatives, exact `ε`-scaled leading `O(ε)`/`O(ε²)` hydrodynamic extrinsic curvature
+   `K_{μν}^{hydro}` and Brown-York stress tensor `T_{μν}^{BY, hydro} = 2 (K γ_{μν} - K_{μν})` via
+   `HasDerivAt` at `ε = 0`, exact `HasDerivAt` coordinate derivatives `∂_t T_{i t}^{BY, hydro}` and
+   `∂_j T_{i j}^{BY, hydro}`, the exact flat-cutoff Codazzi identity
+   `D^ν K_{i ν}^{hydro} - D_i K^{hydro} = -(1 / 2) D^ν T_{i ν}^{BY, hydro} = -E_i / (2 r_c^{3/2})`,
+   equivalence to incompressible Navier-Stokes (`ν = r_c`), and `Θ = 0` uniqueness under linear
+   damping `E_i = -Θ v_i`.
 
-Does not prove: Nonlinear 5D vacuum Einstein closure beyond the hydrodynamic `O(ε³)` scaling window
-or live lattice Boltzmann convergence rates across finite grids `L ∈ {12, 16, 24}`.
+Does not prove: The full 5D curved Riemann-to-Codazzi identity `G_{A i} n^A = D^ν K_{i ν} - D_i K`
+or `O(ε⁵)` higher-order remainders (which are verified numerically in the companion TypeScript lab),
+nonlinear 5D vacuum Einstein closure beyond the hydrodynamic scaling window, or live lattice
+Boltzmann convergence rates across finite grids `L ∈ {12, 16, 24}`.
 -/
 theorem thm_fbcb_d4q25_to_d3q19_isotropy_d3q7_nogo_and_5d_bkls_vacuum_uniqueness :
     -- (1) Exact D4Q25 -> D3Q19 projection and rank-4 SO(3) isotropy
@@ -1355,43 +2988,169 @@ theorem thm_fbcb_d4q25_to_d3q19_isotropy_d3q7_nogo_and_5d_bkls_vacuum_uniqueness
        (∑ q : Fin 7, d3q7Weight q * (d3q7Vec q i) ^ 2 * (d3q7Vec q j) ^ 2) ≠ (1 / 4 : ℝ) ^ 2) ∧
      (∀ (f : Fin 7 → ℝ) (i j : Fin 3), i ≠ j →
        (∑ q : Fin 7, f q * d3q7Vec q i * d3q7Vec q j) = 0)) ∧
-    -- (3) Exact 5D BKLS induced flatness, Brown-York / Gauss-Codazzi equivalence, and vacuum Theta = 0 uniqueness
+    -- (3) Exact 5D BKLS metric -> g^{-1} -> d_r g -> n^A -> K_{mu nu} -> T_{mu nu}^{BY} -> flat-cutoff Codazzi -> Navier-Stokes & Theta = 0
     ((∀ (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ) (rc : ℝ), rc ≠ 0 →
         (∀ μ ν : Fin 4,
-          bkls5DMetric v P lapV rc rc μ.castSucc ν.castSucc =
-            Matrix.diagonal ![-rc, 1, 1, 1] μ ν) ∧
+          bkls5DMetric v P lapV rc rc μ.castSucc ν.castSucc = gamma4Mat rc μ ν) ∧
+        (∀ a b : Fin 5,
+          HasDerivAt (fun r : ℝ => bkls5DMetric v P lapV r rc a b)
+            (bkls5DDrMetric v P rc a b) rc) ∧
         (∀ i : Fin 3,
           (-((rc - rc) ^ 2 / (2 * rc)) * lapV i) = 0 ∧
-          HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * lapV i) 0 rc)) ∧
+          HasDerivAt (fun r : ℝ => -((r - rc) ^ 2 / (2 * rc)) * lapV i) 0 rc) ∧
+        (rc - (∑ i : Fin 3, (v i) ^ 2) ≠ 0 →
+         1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc) ≠ 0 →
+          bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc = 1 ∧
+          bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc = 1)) ∧
+     (∀ (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ) (rc : ℝ), 0 < rc →
+        (∑ k : Fin 3, (v k) ^ 2) < rc →
+        0 < 1 + ((∑ k : Fin 3, (v k) ^ 2) + 2 * P) / (2 * rc) →
+        (∑ a : Fin 5, ∑ b : Fin 5,
+          bkls5DMetric v P lapV rc rc a b * bklsUnitNormal v P rc a * bklsUnitNormal v P rc b) = 1 ∧
+        (∀ μ : Fin 4,
+          (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a μ.castSucc * bklsUnitNormal v P rc a) = 0)) ∧
+     (∀ (rc s0 : ℝ), 0 < rc →
+        ∀ (vCurve : ℝ → Fin 3 → ℝ) (dv : Fin 3 → ℝ) (pCurve : ℝ → ℝ) (dP : ℝ),
+        (∀ k : Fin 3, HasDerivAt (fun s => vCurve s k) (dv k) s0) →
+        HasDerivAt pCurve dP s0 →
+        (∑ k : Fin 3, (vCurve s0 k) ^ 2) < rc →
+        0 < 1 + ((∑ k : Fin 3, (vCurve s0 k) ^ 2) + 2 * pCurve s0) / (2 * rc) →
+        ∀ a : Fin 5,
+          HasDerivAt (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc a)
+            (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc a) s0) ∧
+     (∀ (rc : ℝ), 0 < rc → ∀ (J : BklsFluidJet) (P dtP : ℝ) (lapV : Fin 3 → ℝ),
+        bklsScaledK rc J P dtP lapV 0 0 0 = -(1 / 2 : ℝ) * Real.sqrt rc ∧
+        (∀ i : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ 0 = 0) ∧
+        (∀ i j : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ j.succ = 0) ∧
+        bklsScaledTby rc J P dtP lapV 0 0 0 = 0 ∧
+        (∀ i : Fin 3, bklsScaledTby rc J P dtP lapV 0 i.succ 0 = 0) ∧
+        (∀ i j : Fin 3, bklsScaledTby rc J P dtP lapV 0 i.succ j.succ =
+          (1 / Real.sqrt rc) * kronecker3 i j) ∧
+        (∀ i : Fin 3,
+          HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ 0)
+            (J.v i / (2 * Real.sqrt rc)) 0 ∧
+          HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ 0)
+            (-(J.v i) / Real.sqrt rc) 0) ∧
+        (HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε 0 0) 0 0 ∧
+         HasDerivAt (deriv (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε 0 0))
+           (2 * (-((∑ k : Fin 3, (J.v k) ^ 2) + P) / (2 * Real.sqrt rc))) 0) ∧
+        (∀ i j : Fin 3,
+          HasDerivAt (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+          HasDerivAt (deriv (fun ε : ℝ => bklsScaledK rc J P dtP lapV ε i.succ j.succ))
+            (2 * ((J.dV i j + J.dV j i - J.v i * J.v j / rc) / (2 * Real.sqrt rc))) 0) ∧
+        (HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε 0 0) 0 0 ∧
+         HasDerivAt (deriv (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε 0 0))
+           (2 * ((∑ k : Fin 3, (J.v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * fluidDiv J)) 0) ∧
+        (∀ i j : Fin 3,
+          HasDerivAt (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ) 0 0 ∧
+          HasDerivAt (deriv (fun ε : ℝ => bklsScaledTby rc J P dtP lapV ε i.succ j.succ))
+            (2 * ((P / (rc * Real.sqrt rc) + (2 / Real.sqrt rc) * fluidDiv J) * kronecker3 i j +
+              (J.v i * J.v j) / (rc * Real.sqrt rc) -
+              (1 / Real.sqrt rc) * (J.dV i j + J.dV j i))) 0)) ∧
+     (∀ (rc : ℝ), 0 < rc →
+        (∀ (v : Fin 3 → ℝ) (P : ℝ) (dV : Fin 3 → Fin 3 → ℝ),
+          bklsHydroKTrace rc v P dV =
+            1 / (2 * Real.sqrt rc) + P / (2 * rc * Real.sqrt rc) +
+              (∑ k : Fin 3, dV k k) / Real.sqrt rc ∧
+          bklsHydroTby rc v P dV 0 0 =
+            (∑ k : Fin 3, (v k) ^ 2) / Real.sqrt rc - 2 * Real.sqrt rc * (∑ k : Fin 3, dV k k) ∧
+          (∀ i : Fin 3, bklsHydroTby rc v P dV i.succ 0 = -(v i) / Real.sqrt rc) ∧
+          (∀ i j : Fin 3, bklsHydroTby rc v P dV i.succ j.succ =
+            (1 / Real.sqrt rc + P / (rc * Real.sqrt rc) +
+              (2 / Real.sqrt rc) * (∑ k : Fin 3, dV k k)) * kronecker3 i j +
+              (v i * v j) / (rc * Real.sqrt rc) -
+              (1 / Real.sqrt rc) * (dV i j + dV j i))) ∧
+        (∀ (J : BklsFluidJet) (t0 : ℝ) (vT : ℝ → Fin 3 → ℝ) (pT : ℝ → ℝ)
+          (dVT : ℝ → Fin 3 → Fin 3 → ℝ),
+          (∀ k : Fin 3, HasDerivAt (fun s => vT s k) (J.dtV k) t0) →
+          ∀ i : Fin 3,
+            HasDerivAt (fun s => bklsHydroTby rc (vT s) (pT s) (dVT s) i.succ 0)
+              (bklsDTbyTime rc J i) t0) ∧
+        (∀ (J : BklsFluidJet) (j : Fin 3) (x0 : ℝ) (vX : ℝ → Fin 3 → ℝ) (pX : ℝ → ℝ)
+          (dVX : ℝ → Fin 3 → Fin 3 → ℝ),
+          (∀ k : Fin 3, vX x0 k = J.v k) →
+          (∀ k : Fin 3, HasDerivAt (fun s => vX s k) (J.dV j k) x0) →
+          HasDerivAt pX (J.dP j) x0 →
+          (∀ k l : Fin 3, HasDerivAt (fun s => dVX s k l) (J.ddV j k l) x0) →
+          ∀ i : Fin 3,
+            HasDerivAt (fun s => bklsHydroTby rc (vX s) (pX s) (dVX s) i.succ j.succ)
+              (bklsDTbySpace rc J j i) x0)) ∧
+     (∀ (rc : ℝ), rc ≠ 0 → ∀ (dK : Fin 4 → Fin 4 → Fin 4 → ℝ) (μ : Fin 4),
+        (∑ ν : Fin 4, gamma4InvDiag rc ν * dK ν μ ν) -
+          (∑ β : Fin 4, gamma4InvDiag rc β * dK μ β β) =
+        -(1 / 2 : ℝ) *
+          (∑ ν : Fin 4,
+            gamma4InvDiag rc ν *
+              (2 * ((∑ β : Fin 4, gamma4InvDiag rc β * dK ν β β) * gamma4Mat rc μ ν - dK ν μ ν)))) ∧
      (∀ (rc : ℝ), 0 < rc → ∀ (J : BklsFluidJet),
         (∀ k j i : Fin 3, J.ddV k j i = J.ddV j k i) → ∀ i : Fin 3,
+          (∑ ν : Fin 4, gamma4InvDiag rc ν * bklsDHydroK rc J ν i.succ ν) -
+            (∑ β : Fin 4, gamma4InvDiag rc β * bklsDHydroK rc J i.succ β β) =
+            bklsHydroMomentumConstraint rc J i ∧
           rc * Real.sqrt rc * bklsBrownYorkDiv rc J i =
             navierStokesResidual rc J i + J.v i * fluidDiv J + rc * dFluidDiv J i ∧
-          2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i =
+          2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i =
             -(navierStokesResidual rc J i + J.v i * fluidDiv J + rc * dFluidDiv J i)) ∧
      (∀ (rc : ℝ), 0 < rc → ∀ (J : BklsFluidJet),
         (∀ k j i : Fin 3, J.ddV k j i = J.ddV j k i) → ∀ i : Fin 3,
           fluidDiv J = 0 → dFluidDiv J i = 0 →
             rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = navierStokesResidual rc J i ∧
-            2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i =
+            2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i =
               -navierStokesResidual rc J i ∧
-            (bklsGaussCodazziMomentum rc J i = 0 ↔ navierStokesResidual rc J i = 0) ∧
+            (bklsHydroMomentumConstraint rc J i = 0 ↔ navierStokesResidual rc J i = 0) ∧
             (∀ Θ : ℝ, navierStokesResidual rc J i = -Θ * J.v i →
-              2 * (rc * Real.sqrt rc) * bklsGaussCodazziMomentum rc J i = Θ * J.v i ∧
+              2 * (rc * Real.sqrt rc) * bklsHydroMomentumConstraint rc J i = Θ * J.v i ∧
               rc * Real.sqrt rc * bklsBrownYorkDiv rc J i = -Θ * J.v i ∧
-              (J.v i ≠ 0 → (bklsGaussCodazziMomentum rc J i = 0 ↔ Θ = 0))))) := by
-  exact ⟨d4q25_to_d3q19_projection_and_isotropy,
+              (J.v i ≠ 0 → (bklsHydroMomentumConstraint rc J i = 0 ↔ Θ = 0))))) := by
+  refine ⟨d4q25_to_d3q19_projection_and_isotropy,
     d3q7_anisotropy_and_shear_obstruction,
-    ⟨fun v P lapV rc hrc => bkls5DMetric_flat_induced_and_bulk_visc_vanishing v P lapV rc hrc,
-     fun rc hrc J hSym i => bkls_brown_york_offshell_identity rc hrc J hSym i,
-     fun rc hrc J hSym i hDiv hDDiv =>
-       bkls_incompressible_equivalence_and_theta_uniqueness rc hrc J hSym i hDiv hDDiv⟩⟩
+    ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩⟩
+  · intro v P lapV rc hrc
+    have hFlat := bkls5DMetric_flat_induced_and_bulk_visc_vanishing v P lapV rc hrc
+    exact ⟨hFlat.1, hasDerivAt_bkls5DMetric_at_cutoff v P lapV rc hrc, hFlat.2,
+      fun hDenom hA => bkls5DMetric_mul_inv_at_cutoff v P lapV rc hrc hDenom hA⟩
+  · intro v P lapV rc hrc hSub hA
+    have hN := bklsUnitNormal_explicit_and_orthonormal v P lapV rc hrc hSub hA
+    exact ⟨hN.2.2.2.1, hN.2.2.2.2⟩
+  · intro rc s0 hrc vCurve dv pCurve dP hv hp hSub hA
+    exact hasDerivAt_bklsUnitNormal rc s0 hrc vCurve dv pCurve dP hv hp hSub hA
+  · intro rc hrc J P dtP lapV
+    exact bkls_hydro_from_exact_scaling rc hrc J P dtP lapV
+  · intro rc hrc
+    exact bklsHydroTby_explicit_and_derivs rc hrc
+  · intro rc hrc dK μ
+    exact flat_cutoff_codazzi_brown_york_identity rc hrc dK μ
+  · intro rc hrc J hSym i
+    have hOff := bkls_brown_york_offshell_identity rc hrc J hSym i
+    exact ⟨bkls_hydro_codazzi_eq_momentum_constraint rc hrc J i, hOff.1, hOff.2⟩
+  · intro rc hrc J hSym i hDiv hDDiv
+    exact bkls_incompressible_equivalence_and_theta_uniqueness rc hrc J hSym i hDiv hDDiv
 
 /-! ## Section 3: Fractal `π = 1 + i` `D₄` Wavelet Defect Balance, Scale-Neutral Threshold, and Harmonic Bulk-to-Boundary Rank & Maximum Principle -/
 
 /-- Exact Hurwitz prime `π = 1 + i` similitude matrix `M_π` on `D₄` (`M_πᵀ M_π = 2 I₄`, `det M_π = 4`). -/
 def piSimilitudeMat : Matrix (Fin 4) (Fin 4) ℝ :=
   ![![1, -1, 0, 0], ![1, 1, 0, 0], ![0, 0, 1, -1], ![0, 0, 1, 1]]
+
+/-- Integer `D₄` checkerboard lattice membership: `x ∈ ℤ⁴` with even coordinate sum. -/
+def isD4 (x : Fin 4 → ℤ) : Prop :=
+  2 ∣ (x 0 + x 1 + x 2 + x 3)
+
+/-- Integer Hurwitz prime `π = 1 + i` similitude matrix on `ℤ⁴`. -/
+def piSimilitudeInt : Matrix (Fin 4) (Fin 4) ℤ :=
+  ![![1, -1, 0, 0], ![1, 1, 0, 0], ![0, 0, 1, -1], ![0, 0, 1, 1]]
+
+/-- Four canonical coset representatives of `D₄ / π D₄ ≅ ℤ₂ × ℤ₂`. -/
+def d4PiCosetRep (c : Fin 4) : Fin 4 → ℤ :=
+  match c.val with
+  | 0 => ![0, 0, 0, 0]
+  | 1 => ![1, 1, 0, 0]
+  | 2 => ![1, 0, 1, 0]
+  | _ => ![1, 0, 0, 1]
+
+/-- Exact `ℤ₂ × ℤ₂` parity homomorphism `χ(x) = ((x₀ + x₁) mod 2, (x₁ + x₃) mod 2)` for `D₄ / π D₄`. -/
+def d4PiQuotientChar (x : Fin 4 → ℤ) : ℤ × ℤ :=
+  ((x 0 + x 1) % 2, (x 1 + x 3) % 2)
 
 /-- Exact 4-channel Walsh-Hadamard orthogonal wavelet transform on `D₄ / π D₄ ≅ ℤ₂ × ℤ₂`. -/
 def walshH4 : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -1478,6 +3237,179 @@ private theorem piSimilitude_properties :
             rw [hOrth, smul_smul]
             norm_num
   exact ⟨hOrth, hDet, hSq, hSqOrth⟩
+
+private theorem piSimilitudeInt_mulVec (u : Fin 4 → ℤ) :
+    piSimilitudeInt.mulVec u = ![u 0 - u 1, u 0 + u 1, u 2 - u 3, u 2 + u 3] := by
+  ext i
+  fin_cases i <;>
+    (simp [piSimilitudeInt, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+     try ring)
+
+private theorem d4_pi_lattice_quotient_identities :
+    (∀ i j : Fin 4, (piSimilitudeInt i j : ℝ) = piSimilitudeMat i j) ∧
+    (∀ x : Fin 4 → ℤ, isD4 x → isD4 (piSimilitudeInt.mulVec x)) ∧
+    (∀ x : Fin 4 → ℤ,
+      (∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x) ↔
+        (x 0 % 2 = x 1 % 2 ∧ x 1 % 2 = x 2 % 2 ∧ x 2 % 2 = x 3 % 2)) ∧
+    ((∀ x : Fin 4 → ℤ, isD4 x →
+        ∃ y : Fin 4 → ℤ, isD4 y ∧ piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y) ∧
+     (∀ y : Fin 4 → ℤ, isD4 y →
+        ∃ x : Fin 4 → ℤ, isD4 x ∧ piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y)) ∧
+    (∀ c : Fin 4, isD4 (d4PiCosetRep c)) ∧
+    (d4PiQuotientChar (d4PiCosetRep 0) = (0, 0) ∧
+     d4PiQuotientChar (d4PiCosetRep 1) = (0, 1) ∧
+     d4PiQuotientChar (d4PiCosetRep 2) = (1, 0) ∧
+     d4PiQuotientChar (d4PiCosetRep 3) = (1, 1)) ∧
+    (∀ x y : Fin 4 → ℤ,
+      d4PiQuotientChar (x + y) =
+        (((d4PiQuotientChar x).1 + (d4PiQuotientChar y).1) % 2,
+         ((d4PiQuotientChar x).2 + (d4PiQuotientChar y).2) % 2)) ∧
+    (∀ x y : Fin 4 → ℤ, isD4 x → isD4 y →
+      ((∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x - y) ↔
+        d4PiQuotientChar x = d4PiQuotientChar y)) ∧
+    (∀ c₁ c₂ : Fin 4, c₁ ≠ c₂ →
+      ¬ ∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = d4PiCosetRep c₁ - d4PiCosetRep c₂) ∧
+    (∀ x : Fin 4 → ℤ, isD4 x →
+      ∃! c : Fin 4, ∃ u : Fin 4 → ℤ, isD4 u ∧ x = d4PiCosetRep c + piSimilitudeInt.mulVec u) := by
+  have hCast : ∀ i j : Fin 4, (piSimilitudeInt i j : ℝ) = piSimilitudeMat i j := by
+    intro i j
+    fin_cases i <;> fin_cases j <;> simp [piSimilitudeInt, piSimilitudeMat]
+  have hPres : ∀ x : Fin 4 → ℤ, isD4 x → isD4 (piSimilitudeInt.mulVec x) := by
+    intro x _
+    rw [piSimilitudeInt_mulVec]
+    unfold isD4
+    simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.head_cons, Matrix.tail_cons]
+    refine ⟨x 0 + x 2, ?_⟩
+    ring
+  have hMem : ∀ x : Fin 4 → ℤ,
+      (∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x) ↔
+        (x 0 % 2 = x 1 % 2 ∧ x 1 % 2 = x 2 % 2 ∧ x 2 % 2 = x 3 % 2) := by
+    intro x
+    constructor
+    · rintro ⟨u, huD4, hEq⟩
+      rw [piSimilitudeInt_mulVec] at hEq
+      have h0 : u 0 - u 1 = x 0 := congrFun hEq 0
+      have h1 : u 0 + u 1 = x 1 := congrFun hEq 1
+      have h2 : u 2 - u 3 = x 2 := congrFun hEq 2
+      have h3 : u 2 + u 3 = x 3 := congrFun hEq 3
+      rcases huD4 with ⟨k, hk⟩
+      omega
+    · rintro ⟨h01, h12, h23⟩
+      let u : Fin 4 → ℤ := ![(x 0 + x 1) / 2, (x 1 - x 0) / 2, (x 2 + x 3) / 2, (x 3 - x 2) / 2]
+      refine ⟨u, ?_, ?_⟩
+      · unfold isD4
+        simp only [u, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+          Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+        omega
+      · rw [piSimilitudeInt_mulVec]
+        ext i
+        fin_cases i <;>
+          (simp [u]
+           omega)
+  have hSqFwd : ∀ x : Fin 4 → ℤ, isD4 x →
+      ∃ y : Fin 4 → ℤ, isD4 y ∧ piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y := by
+    intro x hx
+    let y : Fin 4 → ℤ := ![-x 1, x 0, -x 3, x 2]
+    refine ⟨y, ?_, ?_⟩
+    · unfold isD4 at hx ⊢
+      simp only [y, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+      rcases hx with ⟨k, hk⟩
+      omega
+    · rw [piSimilitudeInt_mulVec, piSimilitudeInt_mulVec]
+      ext i
+      fin_cases i <;>
+        (simp [y]
+         ring)
+  have hSqBwd : ∀ y : Fin 4 → ℤ, isD4 y →
+      ∃ x : Fin 4 → ℤ, isD4 x ∧ piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y := by
+    intro y hy
+    let x : Fin 4 → ℤ := ![y 1, -y 0, y 3, -y 2]
+    refine ⟨x, ?_, ?_⟩
+    · unfold isD4 at hy ⊢
+      simp only [x, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+        Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+      rcases hy with ⟨k, hk⟩
+      omega
+    · rw [piSimilitudeInt_mulVec, piSimilitudeInt_mulVec]
+      ext i
+      fin_cases i <;>
+        (simp [x]
+         ring)
+  have hRepsD4 : ∀ c : Fin 4, isD4 (d4PiCosetRep c) := by
+    intro c
+    fin_cases c <;>
+      (unfold isD4 d4PiCosetRep
+       simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+         Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+       omega)
+  have hCharReps :
+      d4PiQuotientChar (d4PiCosetRep 0) = (0, 0) ∧
+      d4PiQuotientChar (d4PiCosetRep 1) = (0, 1) ∧
+      d4PiQuotientChar (d4PiCosetRep 2) = (1, 0) ∧
+      d4PiQuotientChar (d4PiCosetRep 3) = (1, 1) := by
+    refine ⟨by decide, by decide, by decide, by decide⟩
+  have hCharHom : ∀ x y : Fin 4 → ℤ,
+      d4PiQuotientChar (x + y) =
+        (((d4PiQuotientChar x).1 + (d4PiQuotientChar y).1) % 2,
+         ((d4PiQuotientChar x).2 + (d4PiQuotientChar y).2) % 2) := by
+    intro x y
+    unfold d4PiQuotientChar
+    ext <;> simp only [Pi.add_apply] <;> omega
+  have hCosetEq : ∀ x y : Fin 4 → ℤ, isD4 x → isD4 y →
+      ((∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x - y) ↔
+        d4PiQuotientChar x = d4PiQuotientChar y) := by
+    intro x y hx hy
+    rw [hMem (x - y)]
+    unfold isD4 at hx hy
+    unfold d4PiQuotientChar
+    rcases hx with ⟨kx, hkx⟩
+    rcases hy with ⟨ky, hky⟩
+    simp only [Pi.sub_apply, Prod.mk.injEq]
+    omega
+  have hRepsDisj : ∀ c₁ c₂ : Fin 4, c₁ ≠ c₂ →
+      ¬ ∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = d4PiCosetRep c₁ - d4PiCosetRep c₂ := by
+    intro c₁ c₂ hne hEx
+    have hEq := (hCosetEq (d4PiCosetRep c₁) (d4PiCosetRep c₂) (hRepsD4 c₁) (hRepsD4 c₂)).mp hEx
+    fin_cases c₁ <;> fin_cases c₂ <;>
+      first
+      | exact absurd rfl hne
+      | (simp [hCharReps.1, hCharReps.2.1, hCharReps.2.2.1, hCharReps.2.2.2] at hEq)
+  have hUniqueCoset : ∀ x : Fin 4 → ℤ, isD4 x →
+      ∃! c : Fin 4, ∃ u : Fin 4 → ℤ, isD4 u ∧ x = d4PiCosetRep c + piSimilitudeInt.mulVec u := by
+    intro x hx
+    have hCharBound :
+        ((x 0 + x 1) % 2 = 0 ∨ (x 0 + x 1) % 2 = 1) ∧
+        ((x 1 + x 3) % 2 = 0 ∨ (x 1 + x 3) % 2 = 1) := by
+      constructor <;> omega
+    have hPick : ∃ c : Fin 4, d4PiQuotientChar x = d4PiQuotientChar (d4PiCosetRep c) := by
+      rcases hCharBound.1 with hA0 | hA1 <;> rcases hCharBound.2 with hB0 | hB1
+      · exact ⟨0, (Prod.ext hA0 hB0).trans hCharReps.1.symm⟩
+      · exact ⟨1, (Prod.ext hA0 hB1).trans hCharReps.2.1.symm⟩
+      · exact ⟨2, (Prod.ext hA1 hB0).trans hCharReps.2.2.1.symm⟩
+      · exact ⟨3, (Prod.ext hA1 hB1).trans hCharReps.2.2.2.symm⟩
+    obtain ⟨c, hc⟩ := hPick
+    obtain ⟨u, huD4, huEq⟩ := (hCosetEq x (d4PiCosetRep c) hx (hRepsD4 c)).mpr hc
+    refine ⟨c, ⟨u, huD4, ?_⟩, ?_⟩
+    · ext i
+      have hi := congrFun huEq i
+      simp only [Pi.sub_apply, Pi.add_apply] at hi ⊢
+      linarith
+    · rintro c' ⟨u', hu'D4, hx'⟩
+      by_contra hne
+      have hDiff : piSimilitudeInt.mulVec u' = x - d4PiCosetRep c' := by
+        ext i
+        have hi := congrFun hx' i
+        simp only [Pi.sub_apply, Pi.add_apply] at hi ⊢
+        linarith
+      have hChar' := (hCosetEq x (d4PiCosetRep c') hx (hRepsD4 c')).mp ⟨u', hu'D4, hDiff⟩
+      have hRepEq : d4PiQuotientChar (d4PiCosetRep c') = d4PiQuotientChar (d4PiCosetRep c) := by
+        rw [← hChar', hc]
+      have hSub := (hCosetEq (d4PiCosetRep c') (d4PiCosetRep c) (hRepsD4 c') (hRepsD4 c)).mpr hRepEq
+      exact hRepsDisj c' c hne hSub
+  exact ⟨hCast, hPres, hMem, ⟨hSqFwd, hSqBwd⟩, hRepsD4, hCharReps, hCharHom, hCosetEq, hRepsDisj,
+    hUniqueCoset⟩
 
 private theorem walsh_wavelet_matrix_and_parseval_identities :
     walshH4ᵀ = walshH4 ∧
@@ -1572,6 +3504,7 @@ private theorem scale_neutral_threshold_identities :
       Real.exp (-scaleNeutralAlpha b₂) < Real.exp (-scaleNeutralAlpha b₁)) ∧
     scaleNeutralAlpha 4 = Real.log 2 ∧
     Real.exp (-scaleNeutralAlpha 4) = 1 / 2 ∧
+    (1617 / 110 : ℝ) = 147 / 10 ∧
     Real.exp (-scaleNeutralAlpha (147 / 10)) = 1 / Real.sqrt (147 / 10) ∧
     Real.exp (-scaleNeutralAlpha (147 / 10)) < 1 / 2 ∧
     scaleNeutralAlpha 4 < scaleNeutralAlpha (147 / 10) := by
@@ -1598,13 +3531,14 @@ private theorem scale_neutral_threshold_identities :
       rw [Real.sqrt_eq_iff_mul_self_eq (by norm_num) (by norm_num)]
       norm_num
     rw [hSqrt4]
+  have hRatioEq : (1617 / 110 : ℝ) = 147 / 10 := by norm_num
   have hExpHyp : Real.exp (-scaleNeutralAlpha (147 / 10)) = 1 / Real.sqrt (147 / 10) :=
     exp_neg_scaleNeutralAlpha (147 / 10) (by norm_num)
   have hSep := hMono 4 (147 / 10) (by norm_num) (by norm_num)
   have hExpLt : Real.exp (-scaleNeutralAlpha (147 / 10)) < 1 / 2 := by
     rw [← hExp4]
     exact hSep.2
-  exact ⟨exp_neg_scaleNeutralAlpha, hMono, hAlpha4, hExp4, hExpHyp, hExpLt, hSep.1⟩
+  exact ⟨exp_neg_scaleNeutralAlpha, hMono, hAlpha4, hExp4, hRatioEq, hExpHyp, hExpLt, hSep.1⟩
 
 private def supportedOnEquiv {I : Type} [DecidableEq I] (S : Finset I) :
     subspaceSupportedOn S ≃ₗ[ℝ] (S → ℝ) where
@@ -1783,9 +3717,18 @@ private theorem discrete_harmonic_local_max_principle {V : Type} [Fintype V]
     linarith
   exact ⟨hUp, hLo, hStrong⟩
 
+private theorem reaches_boundary_deg_pos {V : Type} [Fintype V]
+    (W : V → V → ℝ) (I : Finset V) (hWNonneg : ∀ u v : V, 0 ≤ W u v)
+    (u : V) (hu : u ∈ I) (n : ℕ) (hReach : ReachesBoundary W I n u) :
+    0 < ∑ v : V, W u v := by
+  cases hReach with
+  | boundary hv => exact absurd hu hv
+  | @step _ _ v hWuv _ =>
+      exact lt_of_lt_of_le hWuv
+        (Finset.single_le_sum (fun w _ => hWNonneg u w) (Finset.mem_univ v))
+
 private theorem reaches_boundary_propagates_max {V : Type} [Fintype V]
     (W : V → V → ℝ) (I : Finset V) (hWNonneg : ∀ u v : V, 0 ≤ W u v)
-    (hDegPos : ∀ u ∈ I, 0 < ∑ v : V, W u v)
     (h : V → ℝ) (hHarm : ∀ u ∈ I, (∑ v : V, W u v) * h u = ∑ v : V, W u v * h v)
     (M0 : ℝ) (hAllLe : ∀ x : V, h x ≤ M0) :
     ∀ (n : ℕ) (u : V), ReachesBoundary W I n u → h u = M0 → ∃ b : V, b ∉ I ∧ h b = M0 := by
@@ -1801,8 +3744,11 @@ private theorem reaches_boundary_propagates_max {V : Type} [Fintype V]
       | step hWuv hNext =>
           rename_i v
           by_cases huI : u ∈ I
-          · have hLoc :=
-              (discrete_harmonic_local_max_principle W hWNonneg h u (hDegPos u huI)
+          · have hDegPos : 0 < ∑ w : V, W u w :=
+              reaches_boundary_deg_pos W I hWNonneg u huI (n + 1)
+                (ReachesBoundary.step hWuv hNext)
+            have hLoc :=
+              (discrete_harmonic_local_max_principle W hWNonneg h u hDegPos
                 (hHarm u huI)).2.2
             have hvEq : h v = h u := hLoc (fun w _ => by rw [hu]; exact hAllLe w) v hWuv
             exact ih v hNext (by rw [hvEq, hu])
@@ -1811,7 +3757,6 @@ private theorem reaches_boundary_propagates_max {V : Type} [Fintype V]
 private theorem discrete_harmonic_global_maximum_principle {V : Type} [Fintype V]
     (W : V → V → ℝ) (I : Finset V)
     (hWNonneg : ∀ u v : V, 0 ≤ W u v)
-    (hDegPos : ∀ u ∈ I, 0 < ∑ v : V, W u v)
     (hReach : ∀ u ∈ I, ∃ n : ℕ, ReachesBoundary W I n u)
     (h : V → ℝ) (hHarm : ∀ u ∈ I, (∑ v : V, W u v) * h u = ∑ v : V, W u v * h v)
     (m M : ℝ) (hBndLo : ∀ b : V, b ∉ I → m ≤ h b) (hBndHi : ∀ b : V, b ∉ I → h b ≤ M) :
@@ -1828,7 +3773,7 @@ private theorem discrete_harmonic_global_maximum_principle {V : Type} [Fintype V
       by_cases huI : uMax ∈ I
       · obtain ⟨n, hn⟩ := hReach uMax huI
         obtain ⟨b, hbNotI, hgb⟩ :=
-          reaches_boundary_propagates_max W I hWNonneg hDegPos g hgHarm (g uMax) hAllLe n uMax hn rfl
+          reaches_boundary_propagates_max W I hWNonneg g hgHarm (g uMax) hAllLe n uMax hn rfl
         rw [← hgb]
         exact hgBnd b hbNotI
       · exact hgBnd uMax huI
@@ -1847,36 +3792,68 @@ private theorem discrete_harmonic_global_maximum_principle {V : Type} [Fintype V
   have hNegLe : -h u ≤ -m := hUpper (fun x => -h x) (-m) hNegHarm hNegBnd u
   linarith
 
-/-- **Headline Theorem 3 (Fractal `π = 1 + i` `D₄` Walsh-Hadamard Wavelet Defect Balance,
-    Scale-Neutral Branching Threshold, and Discrete Harmonic Bulk-to-Boundary Rank and Maximum Principle).**
+/-- **Headline Theorem 3 (Fractal `π = 1 + i` `D₄` Lattice Quotient and Walsh-Hadamard Wavelet
+    Defect Balance, Scale-Neutral Branching Threshold, and Discrete Harmonic Bulk-to-Boundary Rank
+    and Local/Global Maximum Principles).**
 
-1. Proves exact `π = 1 + i` `D₄` similitude identities (`M_πᵀ M_π = 2 I₄`, `det M_π = 4`, `M_π²`
-   scaling `D₄` by `2`) and exact 4-channel Walsh-Hadamard orthogonal wavelet algebra on
-   `D₄ / π D₄ ≅ ℤ₂ × ℤ₂`: `H₄ᵀ = H₄`, `H₄ᵀ H₄ = I₄`, `R_π² = R_π`, `D_π² = D_π`, `R_π D_π = 0`,
-   and exact Parseval defect balance `‖ψ‖² = ‖R_π ψ‖² + ‖D_π ψ‖² = ∑_c (H₄ ψ)_c²` for every
-   `ψ : Fin 4 → ℝ`.
+1. Proves exact `π = 1 + i` `D₄` similitude matrix identities (`M_πᵀ M_π = 2 I₄`, `det M_π = 4`,
+   `M_π²` scaling by `2`), genuine integer lattice preservation `π D₄ ⊆ D₄`, exact parity
+   characterization of `π D₄`, exact two-sided lattice scaling `π² D₄ = 2 D₄`, and the exact
+   4-coset quotient isomorphism `D₄ / π D₄ ≅ ℤ₂ × ℤ₂` via canonical coset representatives and the
+   explicit parity homomorphism `χ(x) = ((x₀ + x₁) mod 2, (x₁ + x₃) mod 2)`, together with exact
+   4-channel Walsh-Hadamard orthogonal wavelet algebra (`H₄ᵀ = H₄`, `H₄ᵀ H₄ = I₄`, `R_π² = R_π`,
+   `D_π² = D_π`, `R_π D_π = 0`, and Parseval balance `‖ψ‖² = ‖R_π ψ‖² + ‖D_π ψ‖² = ∑_c (H₄ ψ)_c²`).
 2. Proves the exact scale-neutral branching identity `exp(-α_c) = b^{-1/2}` at `α_c = (1/2) ln b`
    for all `b > 0`, strict monotonicity in `b`, exact `D₄` wavelet match at `b = 4` (`1/2`,
-   `α_c = ln 2`), and strict separation for curved 5D hyperbolic branching at `b = 14.7`
-   (`1 / √14.7 < 1/2`).
+   `α_c = ln 2`), and strict separation at the companion-lab outer-shell ratio `b = 147 / 10 = 1617 / 110`
+   of the `1,736`-cell `{3, 3, 3, 4, 3}` half-space ball (`1 / √(147 / 10) < 1/2`).
 3. Proves on arbitrary finite graphs that whenever the boundary coupling `L_{I, ∂}` vanishes outside
    the boundary-adjacent shell `S ⊆ I`, the harmonic Poisson operator `M = L_{II}⁻¹ (-L_{I, ∂})`
    satisfies `finrank(range M) ≤ |S|`, `finrank(range (M Mᵀ)) ≤ |S|`, and
-   `finrank(ker (M Mᵀ)) ≥ |I| - |S|` (with explicit annihilator subspace `L_{II}ᵀ(I \ S)`) alongside
-   the exact local and global discrete harmonic maximum principle `m ≤ h(u) ≤ M` on connected finite
-   weighted graphs.
+   `finrank(ker (M Mᵀ)) ≥ |I| - |S|` (with explicit annihilator subspace `L_{II}ᵀ(I \ S)`),
+   together with both the exact local discrete harmonic maximum/minimum/strong-rigidity principle
+   and the global discrete harmonic maximum principle `m ≤ h(u) ≤ M` (deriving positive interior
+   degree directly from non-negative weights and boundary reachability).
 
-Does not prove: Concrete `625`-cell and `1,736`-cell singular-value conditioning ratios `R_∂(+)`
-(computed numerically in the companion TypeScript lab) or continuum PDE boundary trace regularity.
+Does not prove: Concrete `625`-cell and `1,736`-cell singular-value conditioning ratios `R_∂(+)`,
+explicit graph construction generating the `1,736`-cell `{3, 3, 3, 4, 3}` shell ratio `1617 / 110`
+(computed deterministically in the companion TypeScript lab), or continuum PDE boundary trace regularity.
 -/
 theorem thm_fbcb_d4_walsh_wavelet_defect_balance_scale_threshold_and_harmonic_rank :
-    -- (1) Exact pi = 1 + i D_4 similitude and 4-channel Walsh-Hadamard orthogonal wavelet defect balance
+    -- (1) Exact pi = 1 + i D_4 similitude, genuine D_4 lattice preservation & quotient D_4 / pi D_4 = Z_2 x Z_2, and 4-channel Walsh-Hadamard wavelet balance
     ((piSimilitudeMatᵀ * piSimilitudeMat = (2 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ) ∧
       Matrix.det piSimilitudeMat = 4 ∧
       piSimilitudeMat * piSimilitudeMat =
         ![![0, -2, 0, 0], ![2, 0, 0, 0], ![0, 0, 0, -2], ![0, 0, 2, 0]] ∧
       (piSimilitudeMat * piSimilitudeMat)ᵀ * (piSimilitudeMat * piSimilitudeMat) =
         (4 : ℝ) • (1 : Matrix (Fin 4) (Fin 4) ℝ)) ∧
+     ((∀ i j : Fin 4, (piSimilitudeInt i j : ℝ) = piSimilitudeMat i j) ∧
+      (∀ x : Fin 4 → ℤ, isD4 x → isD4 (piSimilitudeInt.mulVec x)) ∧
+      (∀ x : Fin 4 → ℤ,
+        (∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x) ↔
+          (x 0 % 2 = x 1 % 2 ∧ x 1 % 2 = x 2 % 2 ∧ x 2 % 2 = x 3 % 2)) ∧
+      ((∀ x : Fin 4 → ℤ, isD4 x →
+          ∃ y : Fin 4 → ℤ, isD4 y ∧
+            piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y) ∧
+       (∀ y : Fin 4 → ℤ, isD4 y →
+          ∃ x : Fin 4 → ℤ, isD4 x ∧
+            piSimilitudeInt.mulVec (piSimilitudeInt.mulVec x) = (2 : ℤ) • y)) ∧
+      (∀ c : Fin 4, isD4 (d4PiCosetRep c)) ∧
+      (d4PiQuotientChar (d4PiCosetRep 0) = (0, 0) ∧
+       d4PiQuotientChar (d4PiCosetRep 1) = (0, 1) ∧
+       d4PiQuotientChar (d4PiCosetRep 2) = (1, 0) ∧
+       d4PiQuotientChar (d4PiCosetRep 3) = (1, 1)) ∧
+      (∀ x y : Fin 4 → ℤ,
+        d4PiQuotientChar (x + y) =
+          (((d4PiQuotientChar x).1 + (d4PiQuotientChar y).1) % 2,
+           ((d4PiQuotientChar x).2 + (d4PiQuotientChar y).2) % 2)) ∧
+      (∀ x y : Fin 4 → ℤ, isD4 x → isD4 y →
+        ((∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = x - y) ↔
+          d4PiQuotientChar x = d4PiQuotientChar y)) ∧
+      (∀ c₁ c₂ : Fin 4, c₁ ≠ c₂ →
+        ¬ ∃ u : Fin 4 → ℤ, isD4 u ∧ piSimilitudeInt.mulVec u = d4PiCosetRep c₁ - d4PiCosetRep c₂) ∧
+      (∀ x : Fin 4 → ℤ, isD4 x →
+        ∃! c : Fin 4, ∃ u : Fin 4 → ℤ, isD4 u ∧ x = d4PiCosetRep c + piSimilitudeInt.mulVec u)) ∧
      (walshH4ᵀ = walshH4 ∧
       walshH4ᵀ * walshH4 = 1 ∧
       walshH4 * walshH4 = 1 ∧
@@ -1900,10 +3877,11 @@ theorem thm_fbcb_d4_walsh_wavelet_defect_balance_scale_threshold_and_harmonic_ra
        Real.exp (-scaleNeutralAlpha b₂) < Real.exp (-scaleNeutralAlpha b₁)) ∧
      scaleNeutralAlpha 4 = Real.log 2 ∧
      Real.exp (-scaleNeutralAlpha 4) = 1 / 2 ∧
+     (1617 / 110 : ℝ) = 147 / 10 ∧
      Real.exp (-scaleNeutralAlpha (147 / 10)) = 1 / Real.sqrt (147 / 10) ∧
      Real.exp (-scaleNeutralAlpha (147 / 10)) < 1 / 2 ∧
      scaleNeutralAlpha 4 < scaleNeutralAlpha (147 / 10)) ∧
-    -- (3) Exact discrete harmonic bulk-to-boundary rank bound, zero-eigenvalue nullity, and maximum principle
+    -- (3) Exact discrete harmonic bulk-to-boundary rank bound, zero-eigenvalue nullity, and local/global maximum principles
     ((∀ (I B : Type) [Fintype I] [Fintype B] [DecidableEq I] [DecidableEq B]
         (S : Finset I) (L_IB : Matrix I B ℝ) (L_II_inv : Matrix I I ℝ),
         (∀ u : I, u ∉ S → ∀ b : B, L_IB u b = 0) →
@@ -1917,9 +3895,16 @@ theorem thm_fbcb_d4_walsh_wavelet_defect_balance_scale_threshold_and_harmonic_ra
           (∀ L_II : Matrix I I ℝ, L_II * L_II_inv = 1 →
             ∀ z : I → ℝ, (∀ u ∈ S, z u = 0) →
               L_IIᵀ.mulVec z ∈ LinearMap.ker (Matrix.toLin' (M * Mᵀ)))) ∧
+     (∀ (V : Type) [Fintype V] (W : V → V → ℝ),
+        (∀ u v : V, 0 ≤ W u v) →
+        ∀ (h : V → ℝ) (u : V),
+          0 < ∑ v : V, W u v →
+          (∑ v : V, W u v) * h u = ∑ v : V, W u v * h v →
+          (∀ M : ℝ, (∀ v : V, 0 < W u v → h v ≤ M) → h u ≤ M) ∧
+          (∀ m : ℝ, (∀ v : V, 0 < W u v → m ≤ h v) → m ≤ h u) ∧
+          ((∀ v : V, 0 < W u v → h v ≤ h u) → ∀ v : V, 0 < W u v → h v = h u)) ∧
      (∀ (V : Type) [Fintype V] (W : V → V → ℝ) (I : Finset V),
         (∀ u v : V, 0 ≤ W u v) →
-        (∀ u ∈ I, 0 < ∑ v : V, W u v) →
         (∀ u ∈ I, ∃ n : ℕ, ReachesBoundary W I n u) →
         ∀ (h : V → ℝ),
           (∀ u ∈ I, (∑ v : V, W u v) * h u = ∑ v : V, W u v * h v) →
@@ -1927,12 +3912,15 @@ theorem thm_fbcb_d4_walsh_wavelet_defect_balance_scale_threshold_and_harmonic_ra
             (∀ b : V, b ∉ I → m ≤ h b) →
             (∀ b : V, b ∉ I → h b ≤ M) →
             ∀ u : V, m ≤ h u ∧ h u ≤ M)) := by
-  exact ⟨⟨piSimilitude_properties, walsh_wavelet_matrix_and_parseval_identities⟩,
+  exact ⟨⟨piSimilitude_properties, d4_pi_lattice_quotient_identities,
+      walsh_wavelet_matrix_and_parseval_identities⟩,
     scale_neutral_threshold_identities,
     ⟨fun _ _ _ _ _ _ S L_IB L_II_inv hZero =>
        harmonic_poisson_rank_and_zero_eigenvalue_bound S L_IB L_II_inv hZero,
-     fun _ _ W I hWNonneg hDegPos hReach h hHarm m M hLo hHi =>
-       discrete_harmonic_global_maximum_principle W I hWNonneg hDegPos hReach h hHarm m M hLo hHi⟩⟩
+     fun _ _ W hWNonneg h u hDegPos hHarm =>
+       discrete_harmonic_local_max_principle W hWNonneg h u hDegPos hHarm,
+     fun _ _ W I hWNonneg hReach h hHarm m M hLo hHi =>
+       discrete_harmonic_global_maximum_principle W I hWNonneg hReach h hHarm m M hLo hHi⟩⟩
 
 end FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge
 end Vibe

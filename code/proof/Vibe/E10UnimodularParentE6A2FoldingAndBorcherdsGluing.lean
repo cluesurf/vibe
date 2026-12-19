@@ -1482,17 +1482,17 @@ def e8D8Roots : List Vec8 :=
         [mkD8Root i j 2 2, mkD8Root i j 2 (-2), mkD8Root i j (-2) 2, mkD8Root i j (-2) (-2)]
       else [])
 
-/-- Build a doubled half-integer `E₈` spinor root `(±1)⁸` with even minus count from `m : Fin 128`. -/
-def mkSpinorRoot (m : Fin 128) : Vec8 :=
-  let bit (k : ℕ) : ℤ := if (m.val / 2 ^ k) % 2 = 1 then -1 else 1
-  let b0 := bit 0; let b1 := bit 1; let b2 := bit 2; let b3 := bit 3
-  let b4 := bit 4; let b5 := bit 5; let b6 := bit 6
-  let prod7 := b0 * b1 * b2 * b3 * b4 * b5 * b6
-  ⟨b0, b1, b2, b3, b4, b5, b6, prod7⟩
-
-/-- Explicit list of all `128` half-integer spinor roots in `E₈` (doubled coordinates). -/
+/-- Explicit list of all `128` half-integer spinor roots `(±1)⁸` (even minus count) in `E₈`,
+    built as a depth-7 binary product over `[1, -1]` for instant kernel reduction. -/
 def e8SpinorRoots : List Vec8 :=
-  (List.finRange 128).map mkSpinorRoot
+  ([1, -1] : List ℤ).flatMap fun b0 =>
+  ([1, -1] : List ℤ).flatMap fun b1 =>
+  ([1, -1] : List ℤ).flatMap fun b2 =>
+  ([1, -1] : List ℤ).flatMap fun b3 =>
+  ([1, -1] : List ℤ).flatMap fun b4 =>
+  ([1, -1] : List ℤ).flatMap fun b5 =>
+  ([1, -1] : List ℤ).map fun b6 =>
+    ⟨b0, b1, b2, b3, b4, b5, b6, b0 * b1 * b2 * b3 * b4 * b5 * b6⟩
 
 /-- Complete list of all `240` roots of `E₈` (`112` `D₈` + `128` spinor). -/
 def e8AllRoots : List Vec8 :=
@@ -1546,21 +1546,21 @@ def rep27Gen0List : List Vec8 := [
   ⟨0, 0, 0, 0, -2, 2, 0, 0⟩,
   ⟨0, 0, 0, 0, 0, 0, -2, -2⟩,
   ⟨1, 1, 1, 1, 1, 1, -1, -1⟩,
-  ⟨-1, -1, 1, 1, 1, 1, -1, -1⟩,
-  ⟨-1, 1, -1, 1, 1, 1, -1, -1⟩,
-  ⟨1, -1, -1, 1, 1, 1, -1, -1⟩,
-  ⟨-1, 1, 1, -1, 1, 1, -1, -1⟩,
-  ⟨1, -1, 1, -1, 1, 1, -1, -1⟩,
-  ⟨1, 1, -1, -1, 1, 1, -1, -1⟩,
-  ⟨-1, -1, -1, -1, 1, 1, -1, -1⟩,
-  ⟨-1, 1, 1, 1, -1, 1, -1, -1⟩,
-  ⟨1, -1, 1, 1, -1, 1, -1, -1⟩,
-  ⟨1, 1, -1, 1, -1, 1, -1, -1⟩,
-  ⟨-1, -1, -1, 1, -1, 1, -1, -1⟩,
   ⟨1, 1, 1, -1, -1, 1, -1, -1⟩,
-  ⟨-1, -1, 1, -1, -1, 1, -1, -1⟩,
+  ⟨1, 1, -1, 1, -1, 1, -1, -1⟩,
+  ⟨1, 1, -1, -1, 1, 1, -1, -1⟩,
+  ⟨1, -1, 1, 1, -1, 1, -1, -1⟩,
+  ⟨1, -1, 1, -1, 1, 1, -1, -1⟩,
+  ⟨1, -1, -1, 1, 1, 1, -1, -1⟩,
+  ⟨1, -1, -1, -1, -1, 1, -1, -1⟩,
+  ⟨-1, 1, 1, 1, -1, 1, -1, -1⟩,
+  ⟨-1, 1, 1, -1, 1, 1, -1, -1⟩,
+  ⟨-1, 1, -1, 1, 1, 1, -1, -1⟩,
   ⟨-1, 1, -1, -1, -1, 1, -1, -1⟩,
-  ⟨1, -1, -1, -1, -1, 1, -1, -1⟩
+  ⟨-1, -1, 1, 1, 1, 1, -1, -1⟩,
+  ⟨-1, -1, 1, -1, -1, 1, -1, -1⟩,
+  ⟨-1, -1, -1, 1, -1, 1, -1, -1⟩,
+  ⟨-1, -1, -1, -1, 1, 1, -1, -1⟩
 ]
 
 /-- Concrete 27-element list equal to `rep27Gen 1`, avoiding repeated `240`-root rescans in kernel checks. -/
@@ -1577,21 +1577,52 @@ def rep27Gen1List : List Vec8 := [
   ⟨0, 0, 0, 0, -2, 0, 2, 0⟩,
   ⟨0, 0, 0, 0, 0, -2, 0, -2⟩,
   ⟨1, 1, 1, 1, 1, -1, 1, -1⟩,
-  ⟨-1, -1, 1, 1, 1, -1, 1, -1⟩,
-  ⟨-1, 1, -1, 1, 1, -1, 1, -1⟩,
-  ⟨1, -1, -1, 1, 1, -1, 1, -1⟩,
-  ⟨-1, 1, 1, -1, 1, -1, 1, -1⟩,
-  ⟨1, -1, 1, -1, 1, -1, 1, -1⟩,
-  ⟨1, 1, -1, -1, 1, -1, 1, -1⟩,
-  ⟨-1, -1, -1, -1, 1, -1, 1, -1⟩,
-  ⟨-1, 1, 1, 1, -1, -1, 1, -1⟩,
-  ⟨1, -1, 1, 1, -1, -1, 1, -1⟩,
-  ⟨1, 1, -1, 1, -1, -1, 1, -1⟩,
-  ⟨-1, -1, -1, 1, -1, -1, 1, -1⟩,
   ⟨1, 1, 1, -1, -1, -1, 1, -1⟩,
-  ⟨-1, -1, 1, -1, -1, -1, 1, -1⟩,
+  ⟨1, 1, -1, 1, -1, -1, 1, -1⟩,
+  ⟨1, 1, -1, -1, 1, -1, 1, -1⟩,
+  ⟨1, -1, 1, 1, -1, -1, 1, -1⟩,
+  ⟨1, -1, 1, -1, 1, -1, 1, -1⟩,
+  ⟨1, -1, -1, 1, 1, -1, 1, -1⟩,
+  ⟨1, -1, -1, -1, -1, -1, 1, -1⟩,
+  ⟨-1, 1, 1, 1, -1, -1, 1, -1⟩,
+  ⟨-1, 1, 1, -1, 1, -1, 1, -1⟩,
+  ⟨-1, 1, -1, 1, 1, -1, 1, -1⟩,
   ⟨-1, 1, -1, -1, -1, -1, 1, -1⟩,
-  ⟨1, -1, -1, -1, -1, -1, 1, -1⟩
+  ⟨-1, -1, 1, 1, 1, -1, 1, -1⟩,
+  ⟨-1, -1, 1, -1, -1, -1, 1, -1⟩,
+  ⟨-1, -1, -1, 1, -1, -1, 1, -1⟩,
+  ⟨-1, -1, -1, -1, 1, -1, 1, -1⟩
+]
+
+/-- Concrete 27-element list equal to `rep27Gen 2`, avoiding repeated `240`-root rescans in kernel checks. -/
+def rep27Gen2List : List Vec8 := [
+  ⟨2, 0, 0, 0, 0, 0, 0, 2⟩,
+  ⟨-2, 0, 0, 0, 0, 0, 0, 2⟩,
+  ⟨0, 2, 0, 0, 0, 0, 0, 2⟩,
+  ⟨0, -2, 0, 0, 0, 0, 0, 2⟩,
+  ⟨0, 0, 2, 0, 0, 0, 0, 2⟩,
+  ⟨0, 0, -2, 0, 0, 0, 0, 2⟩,
+  ⟨0, 0, 0, 2, 0, 0, 0, 2⟩,
+  ⟨0, 0, 0, -2, 0, 0, 0, 2⟩,
+  ⟨0, 0, 0, 0, 2, 0, 0, 2⟩,
+  ⟨0, 0, 0, 0, -2, 0, 0, 2⟩,
+  ⟨0, 0, 0, 0, 0, -2, -2, 0⟩,
+  ⟨1, 1, 1, 1, 1, -1, -1, 1⟩,
+  ⟨1, 1, 1, -1, -1, -1, -1, 1⟩,
+  ⟨1, 1, -1, 1, -1, -1, -1, 1⟩,
+  ⟨1, 1, -1, -1, 1, -1, -1, 1⟩,
+  ⟨1, -1, 1, 1, -1, -1, -1, 1⟩,
+  ⟨1, -1, 1, -1, 1, -1, -1, 1⟩,
+  ⟨1, -1, -1, 1, 1, -1, -1, 1⟩,
+  ⟨1, -1, -1, -1, -1, -1, -1, 1⟩,
+  ⟨-1, 1, 1, 1, -1, -1, -1, 1⟩,
+  ⟨-1, 1, 1, -1, 1, -1, -1, 1⟩,
+  ⟨-1, 1, -1, 1, 1, -1, -1, 1⟩,
+  ⟨-1, 1, -1, -1, -1, -1, -1, 1⟩,
+  ⟨-1, -1, 1, 1, 1, -1, -1, 1⟩,
+  ⟨-1, -1, 1, -1, -1, -1, -1, 1⟩,
+  ⟨-1, -1, -1, 1, -1, -1, -1, 1⟩,
+  ⟨-1, -1, -1, -1, 1, -1, -1, 1⟩
 ]
 
 /-- Standard Bourbaki-aligned `E₈` simple roots in doubled Euclidean coordinates, matching
@@ -1739,34 +1770,56 @@ private theorem e8_roots_240_nodup_and_norm :
         · simp at hx2
         · simp at hx1
         · simp at hx1
-  have hsp_inj : Function.Injective mkSpinorRoot := by
-    intro a b hab
-    have hbit : ∀ k : Fin 7, (a.val / 2 ^ k.val) % 2 = (b.val / 2 ^ k.val) % 2 := by
-      intro k
-      have hk : (if (a.val / 2 ^ k.val) % 2 = 1 then (-1 : ℤ) else 1) =
-                (if (b.val / 2 ^ k.val) % 2 = 1 then (-1 : ℤ) else 1) := by
-        fin_cases k
-        · exact congrArg Vec8.x0 hab
-        · exact congrArg Vec8.x1 hab
-        · exact congrArg Vec8.x2 hab
-        · exact congrArg Vec8.x3 hab
-        · exact congrArg Vec8.x4 hab
-        · exact congrArg Vec8.x5 hab
-        · exact congrArg Vec8.x6 hab
-      by_cases ha : (a.val / 2 ^ k.val) % 2 = 1 <;> by_cases hb : (b.val / 2 ^ k.val) % 2 = 1
-      · omega
-      · simp [ha, hb] at hk
-      · simp [ha, hb] at hk
-      · omega
-    apply Fin.ext
-    have ha : a.val < 128 := a.isLt
-    have hb : b.val < 128 := b.isLt
-    have h0 := hbit 0; have h1 := hbit 1; have h2 := hbit 2; have h3 := hbit 3
-    have h4 := hbit 4; have h5 := hbit 5; have h6 := hbit 6
-    norm_num at h0 h1 h2 h3 h4 h5 h6
-    omega
-  have hsp_nodup : e8SpinorRoots.Nodup :=
-    (List.nodup_finRange 128).map hsp_inj
+  have hsp_nodup : e8SpinorRoots.Nodup := by
+    have hpair : ∀ (proj : Vec8 → ℤ) (f : ℤ → List Vec8),
+        (∀ b : ℤ, (f b).Nodup) →
+        (∀ (b : ℤ), ∀ x ∈ f b, proj x = b) →
+        (([1, -1] : List ℤ).flatMap f).Nodup := by
+      intro proj f hnd hproj
+      simp only [List.flatMap_cons, List.flatMap_nil, List.append_nil]
+      refine List.nodup_append.mpr ⟨hnd 1, hnd (-1), fun x hx y hy heq => ?_⟩
+      have h1 := hproj 1 x hx
+      have hm1 := hproj (-1) y hy
+      rw [heq] at h1
+      omega
+    have hmem_f : ∀ (proj : Vec8 → ℤ) (c : ℤ) (g : ℤ → List Vec8),
+        (∀ b, ∀ x ∈ g b, proj x = c) → ∀ x ∈ ([1, -1] : List ℤ).flatMap g, proj x = c := by
+      intro proj c g hg x hx
+      rw [List.mem_flatMap] at hx
+      rcases hx with ⟨b, _, hxb⟩
+      exact hg b x hxb
+    have hleaf_nd : ∀ b0 b1 b2 b3 b4 b5 : ℤ,
+        (([1, -1] : List ℤ).map fun b6 =>
+          (⟨b0, b1, b2, b3, b4, b5, b6, b0 * b1 * b2 * b3 * b4 * b5 * b6⟩ : Vec8)).Nodup := by
+      intro b0 b1 b2 b3 b4 b5
+      exact (by decide : ([1, -1] : List ℤ).Nodup).map fun a b hab => congrArg Vec8.x6 hab
+    have hleaf_p : ∀ (proj : Vec8 → ℤ) (c : ℤ) (b0 b1 b2 b3 b4 b5 : ℤ),
+        (∀ b6 : ℤ, proj ⟨b0, b1, b2, b3, b4, b5, b6, b0 * b1 * b2 * b3 * b4 * b5 * b6⟩ = c) →
+        ∀ x ∈ (([1, -1] : List ℤ).map fun b6 =>
+          (⟨b0, b1, b2, b3, b4, b5, b6, b0 * b1 * b2 * b3 * b4 * b5 * b6⟩ : Vec8)), proj x = c := by
+      intro proj c b0 b1 b2 b3 b4 b5 hp x hx
+      rw [List.mem_map] at hx
+      rcases hx with ⟨b6, _, rfl⟩
+      exact hp b6
+    unfold e8SpinorRoots
+    refine hpair Vec8.x0 _ (fun b0 =>
+      hpair Vec8.x1 _ (fun b1 =>
+        hpair Vec8.x2 _ (fun b2 =>
+          hpair Vec8.x3 _ (fun b3 =>
+            hpair Vec8.x4 _ (fun b4 =>
+              hpair Vec8.x5 _ (fun b5 => hleaf_nd b0 b1 b2 b3 b4 b5)
+                (fun b5 => hleaf_p Vec8.x5 b5 b0 b1 b2 b3 b4 b5 fun _ => rfl))
+              (fun b4 => hmem_f Vec8.x4 b4 _ fun b5 => hleaf_p Vec8.x4 b4 b0 b1 b2 b3 b4 b5 fun _ => rfl))
+            (fun b3 => hmem_f Vec8.x3 b3 _ fun b4 => hmem_f Vec8.x3 b3 _ fun b5 =>
+              hleaf_p Vec8.x3 b3 b0 b1 b2 b3 b4 b5 fun _ => rfl))
+          (fun b2 => hmem_f Vec8.x2 b2 _ fun b3 => hmem_f Vec8.x2 b2 _ fun b4 =>
+            hmem_f Vec8.x2 b2 _ fun b5 => hleaf_p Vec8.x2 b2 b0 b1 b2 b3 b4 b5 fun _ => rfl))
+        (fun b1 => hmem_f Vec8.x1 b1 _ fun b2 => hmem_f Vec8.x1 b1 _ fun b3 =>
+          hmem_f Vec8.x1 b1 _ fun b4 => hmem_f Vec8.x1 b1 _ fun b5 =>
+            hleaf_p Vec8.x1 b1 b0 b1 b2 b3 b4 b5 fun _ => rfl))
+      (fun b0 => hmem_f Vec8.x0 b0 _ fun b1 => hmem_f Vec8.x0 b0 _ fun b2 =>
+        hmem_f Vec8.x0 b0 _ fun b3 => hmem_f Vec8.x0 b0 _ fun b4 =>
+          hmem_f Vec8.x0 b0 _ fun b5 => hleaf_p Vec8.x0 b0 b0 b1 b2 b3 b4 b5 fun _ => rfl)
   have hdisj : ∀ r ∈ e8D8Roots, r ∉ e8SpinorRoots := by
     have hd8_even : e8D8Roots.all (fun r => r.x0 % 2 == 0) = true := by decide
     have hsp_odd : e8SpinorRoots.all (fun r => r.x0 % 2 != 0) = true := by
@@ -1788,6 +1841,18 @@ private theorem e8_roots_240_nodup_and_norm :
   have h := List.all_eq_true.mp hnorm_all r hr
   simp only [Bool.and_eq_true, beq_iff_eq] at h
   exact h
+
+private theorem rep27Gen0_eq : rep27Gen 0 = rep27Gen0List := by decide
+
+private theorem rep27Gen1_eq : rep27Gen 1 = rep27Gen1List := by decide
+
+private theorem rep27Gen2_eq : rep27Gen 2 = rep27Gen2List := by decide
+
+private theorem rep27Gen_eq :
+    ∀ g : Fin 3, rep27Gen g = match g with | 0 => rep27Gen0List | 1 => rep27Gen1List | 2 => rep27Gen2List
+  | ⟨0, _⟩ => rep27Gen0_eq
+  | ⟨1, _⟩ => rep27Gen1_eq
+  | ⟨2, _⟩ => rep27Gen2_eq
 
 private theorem e8_e6_a2_partition_and_charges :
     (e6Roots.length = 72 ∧
@@ -1817,7 +1882,9 @@ private theorem e8_e6_a2_partition_and_charges :
   have he6_m : (e6Roots.filter fun r => qPsi r == -3).length = 16 := by decide
   have ha2 : a2Roots.length = 6 := by decide
   have h27 : ∀ g : Fin 3, (rep27Gen g).length = 27 := by
-    intro g; fin_cases g <;> decide
+    intro g
+    rw [rep27Gen_eq g]
+    fin_cases g <;> decide
   have h27b : ∀ g : Fin 3, (rep27BarGen g).length = 27 := by
     intro g; fin_cases g <;> decide
   have hcov_bool : e8AllRoots.all (fun r =>
@@ -1852,7 +1919,9 @@ private theorem e8_e6_a2_partition_and_charges :
       ((rep27Gen g).filter fun r => qPsi r == 4).length = 1 ∧
       ((rep27Gen g).map qPsi).sum = 0 ∧
       ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0 := by
-    intro g; fin_cases g <;> refine ⟨by decide, by decide, by decide, by decide, by decide⟩
+    intro g
+    rw [rep27Gen_eq g]
+    fin_cases g <;> refine ⟨by decide, by decide, by decide, by decide, by decide⟩
   have horth_q : dot8 qPsiVec qXVec = 0 := by decide
   have hqx_inv : ∀ (π : Equiv.Perm (Fin 3)) (v : Vec8), qX (permA2 π v) = qX v := fun _ _ => rfl
   have hperm_e8 : ∀ (π : Equiv.Perm (Fin 3)) (r : Vec8), r ∈ e8AllRoots →
@@ -1892,17 +1961,6 @@ private theorem e8_e6_a2_partition_and_charges :
       exact ⟨⟨⟨⟨⟨⟨⟨hodd.1.1.1.1.1.1.1, hodd.1.1.1.1.1.1.2⟩, hodd.1.1.1.1.1.2⟩, hodd.1.1.1.1.2⟩,
         hodd.1.1.1.2⟩, hf (π 0)⟩, hf (π 1)⟩, hf (π 2)⟩
   exact ⟨⟨he6, he6_0, he6_p, he6_m, ha2, h27, h27b, hcov⟩, ⟨h27q, horth_q, hqx_inv, hperm_e8⟩⟩
-
-private theorem bits7_decode (b0 b1 b2 b3 b4 b5 b6 : ℕ)
-    (h0 : b0 ≤ 1) (h1 : b1 ≤ 1) (h2 : b2 ≤ 1) (h3 : b3 ≤ 1)
-    (h4 : b4 ≤ 1) (h5 : b5 ≤ 1) (h6 : b6 ≤ 1) :
-    let m := b0 + 2 * b1 + 4 * b2 + 8 * b3 + 16 * b4 + 32 * b5 + 64 * b6
-    m < 128 ∧
-    (m / 2 ^ 0) % 2 = b0 ∧ (m / 2 ^ 1) % 2 = b1 ∧ (m / 2 ^ 2) % 2 = b2 ∧
-    (m / 2 ^ 3) % 2 = b3 ∧ (m / 2 ^ 4) % 2 = b4 ∧ (m / 2 ^ 5) % 2 = b5 ∧
-    (m / 2 ^ 6) % 2 = b6 := by
-  dsimp only
-  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
 
 private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
     isRep27Gen2Bool v = true ↔ v ∈ rep27Gen 2 := by
@@ -1982,7 +2040,8 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
               by_cases hki : k = i
               · simp [hki]
               · by_cases hkj : k = j
-                · simp only [hki, hkj, ↓reduceIte]
+                · have hji : j ≠ i := hij.symm
+                  simp [hkj, hji]
                 · have hk0 : f k = 0 := by
                     by_contra hne
                     rcases (hmem_ij k).mp hne with rfl | rfl <;> contradiction
@@ -2093,27 +2152,12 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
           have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2
           linarith)
         let bitOf (x : ℤ) : ℕ := if x = -1 then 1 else 0
-        have hbLe : ∀ x : ℤ, bitOf x ≤ 1 := fun x => by dsimp [bitOf]; split_ifs <;> omega
-        have hbVal : ∀ x : ℤ, (x = 1 ∨ x = -1) → (if bitOf x = 1 then (-1 : ℤ) else 1) = x := by
-          intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
         have hbPow : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = (-1 : ℤ) ^ (bitOf x) := by
           intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
         have hbLin : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = 1 - 2 * (bitOf x : ℤ) := by
           intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
         let c0 := bitOf v.x0; let c1 := bitOf v.x1; let c2 := bitOf v.x2; let c3 := bitOf v.x3
         let c4 := bitOf v.x4; let c5 := bitOf v.x5; let c6 := bitOf v.x6; let c7 := bitOf v.x7
-        have hc0 := hbLe v.x0; have hc1 := hbLe v.x1; have hc2 := hbLe v.x2; have hc3 := hbLe v.x3
-        have hc4 := hbLe v.x4; have hc5 := hbLe v.x5; have hc6 := hbLe v.x6; have hc7 := hbLe v.x7
-        let mNat : ℕ := c0 + 2 * c1 + 4 * c2 + 8 * c3 + 16 * c4 + 32 * c5 + 64 * c6
-        have hdec := bits7_decode c0 c1 c2 c3 c4 c5 c6 hc0 hc1 hc2 hc3 hc4 hc5 hc6
-        have hmLt : mNat < 128 := hdec.1
-        have hm0 : (mNat / 2 ^ 0) % 2 = c0 := hdec.2.1
-        have hm1 : (mNat / 2 ^ 1) % 2 = c1 := hdec.2.2.1
-        have hm2 : (mNat / 2 ^ 2) % 2 = c2 := hdec.2.2.2.1
-        have hm3 : (mNat / 2 ^ 3) % 2 = c3 := hdec.2.2.2.2.1
-        have hm4 : (mNat / 2 ^ 4) % 2 = c4 := hdec.2.2.2.2.2.1
-        have hm5 : (mNat / 2 ^ 5) % 2 = c5 := hdec.2.2.2.2.2.2.1
-        have hm6 : (mNat / 2 ^ 6) % 2 = c6 := hdec.2.2.2.2.2.2.2
         have hprod7 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 = v.x7 := by
           have hevenC : Even (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
             have hs : sum8 v = 8 - 2 * ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 : ℕ) : ℤ) := by
@@ -2136,23 +2180,25 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
           calc
             v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6
                 = (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 := by
-                  rw [mul_assoc, hx7sq, mul_one]
+                  have hre : (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 =
+                      v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * (v.x7 * v.x7) := by ring
+                  rw [hre, hx7sq, mul_one]
             _ = v.x7 := by rw [hprod8, one_mul]
-        have hmk : mkSpinorRoot ⟨mNat, hmLt⟩ = v := by
-          unfold mkSpinorRoot
-          simp only [hm0, hm1, hm2, hm3, hm4, hm5, hm6,
-            hbVal v.x0 hx0, hbVal v.x1 hx1, hbVal v.x2 hx2, hbVal v.x3 hx3,
-            hbVal v.x4 hx4, hbVal v.x5 hx5, hbVal v.x6 hx6, hprod7]
-        rw [← hmk]
-        exact List.mem_append_right _ (List.mem_map.mpr ⟨⟨mNat, hmLt⟩, List.mem_finRange _, rfl⟩)
+        have hmem_s : ∀ x : ℤ, (x = 1 ∨ x = -1) → x ∈ ([1, -1] : List ℤ) := by
+          intro x hx; rcases hx with rfl | rfl <;> simp
+        refine List.mem_append_right _ ?_
+        unfold e8SpinorRoots
+        exact List.mem_flatMap.mpr ⟨v.x0, hmem_s _ hx0,
+          List.mem_flatMap.mpr ⟨v.x1, hmem_s _ hx1,
+          List.mem_flatMap.mpr ⟨v.x2, hmem_s _ hx2,
+          List.mem_flatMap.mpr ⟨v.x3, hmem_s _ hx3,
+          List.mem_flatMap.mpr ⟨v.x4, hmem_s _ hx4,
+          List.mem_flatMap.mpr ⟨v.x5, hmem_s _ hx5,
+          List.mem_map.mpr ⟨v.x6, hmem_s _ hx6, by rw [hprod7]⟩⟩⟩⟩⟩⟩⟩
     exact List.mem_filter.mpr ⟨hmem_e8, by simp [hv_e8.2.2.1, hv_e8.2.2.2]⟩
   · intro hv
-    have hall : (rep27Gen 2).all isRep27Gen2Bool = true := by decide
+    have hall : (rep27Gen 2).all isRep27Gen2Bool = true := by rw [rep27Gen2_eq]; decide
     exact List.all_eq_true.mp hall v hv
-
-private theorem rep27Gen0_eq : rep27Gen 0 = rep27Gen0List := by decide
-
-private theorem rep27Gen1_eq : rep27Gen 1 = rep27Gen1List := by decide
 
 private theorem freudenthal_count_total :
     (rep27Gen0List.map fun a =>
@@ -2264,9 +2310,9 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     · simp [hc] at ht
   have hsame : ∀ a ∈ rep27Gen 0, ∀ b ∈ rep27Gen 0, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
       add8 (add8 a b) c ≠ zero8 := by
-    have hdiff0 : (rep27Gen 0).all (fun r => r.x5 - r.x6 == 2) = true := by decide
-    have hdiff1 : (rep27Gen 1).all (fun r => r.x5 - r.x6 == -2) = true := by decide
-    have hdiff2 : (rep27Gen 2).all (fun r => r.x5 - r.x6 == 0) = true := by decide
+    have hdiff0 : (rep27Gen 0).all (fun r => r.x5 - r.x6 == 2) = true := by rw [rep27Gen0_eq]; decide
+    have hdiff1 : (rep27Gen 1).all (fun r => r.x5 - r.x6 == -2) = true := by rw [rep27Gen1_eq]; decide
+    have hdiff2 : (rep27Gen 2).all (fun r => r.x5 - r.x6 == 0) = true := by rw [rep27Gen2_eq]; decide
     intro a ha b hb g c hc hsum
     have ha' : a.x5 - a.x6 = 2 := by simpa using List.all_eq_true.mp hdiff0 a ha
     have hb' : b.x5 - b.x6 = 2 := by simpa using List.all_eq_true.mp hdiff0 b hb
@@ -3111,7 +3157,7 @@ private theorem leech_no_norm2 :
         have hle : k.val + 1 ≤ 11 := by omega
         have hne0 : k.val + 1 ≠ 0 := by omega
         simp only [leechBasisMat, Matrix.of_apply, hne0, hle, ↓reduceDIte, ↓reduceIte]
-        cases golayGenBool ⟨k.val + 1, by omega⟩ c <;> simp <;> ring
+        cases golayGenBool ⟨k.val + 1, by omega⟩ c <;> simp
       rw [hmid]
       have hrewrite :
           leechBasisMat 0 c * x 0 +
