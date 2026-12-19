@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,112` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,117` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3485,6 +3485,15 @@ private def manifest_DenseLorentzAdelicRankAndModularFlavorBridge : List Unit :=
   checkHeadline (@Vibe.DenseLorentzAdelicRankAndModularFlavorBridge.thm_dlam_master_scope_boundary)
 ]
 
+/-- `Vibe.BalabanBicommutantAndEFTGravityBridge` (5 headline theorems). -/
+private def manifest_BalabanBicommutantAndEFTGravityBridge : List Unit := [
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_d4_balaban_covariant_averaging_and_combes_thomas_decay),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_fluctuation_determinant_and_tomboulis_decimation_transfer),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_unbounded_cayley_transform_and_von_neumann_bicommutant),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_rindler_boost_geometry_and_d4_planck_eft_gravity_cutoff),
+  checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_master_scope_boundary)
+]
+
 /-- `Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit` (3 headline theorems). -/
 private def manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit : List Unit := [
   checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_integer_gl5z_coxeter3434_and_polar_ds4_discreteness),
@@ -3548,7 +3557,7 @@ private def manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge : List Unit :
   checkHeadline (@Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_warped_ads5_d4_conformal_action_locked_slice_sum_rule_and_uv_control)
 ]
 
-/-- Complete `2,112`-theorem manifest aggregator summing ALL `355` active theorem-bearing `Vibe` manifest lists. -/
+/-- Complete `2,117`-theorem manifest aggregator summing ALL `356` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3896,6 +3905,7 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_TernaryHypercube24CellIsotropyAndSpectrum.length +
   manifest_ContinuumYangMillsReggeAndStoneQFTBridge.length +
   manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length +
+  manifest_BalabanBicommutantAndEFTGravityBridge.length +
   manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit.length +
   manifest_SpectralActionNoGoAndDualCuspModularFlavor.length +
   manifest_WarpedSpectralActionBipartitePolarAndSeesawFlavor.length +

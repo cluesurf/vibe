@@ -485,6 +485,7 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.TernaryHypercube24CellIsotropyAndSpectrum',
   'Vibe.ContinuumYangMillsReggeAndStoneQFTBridge',
   'Vibe.DenseLorentzAdelicRankAndModularFlavorBridge',
+  'Vibe.BalabanBicommutantAndEFTGravityBridge',
   'Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit',
   'Vibe.SpectralActionNoGoAndDualCuspModularFlavor',
   'Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor',
