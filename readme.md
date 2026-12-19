@@ -269,61 +269,79 @@ alongside open continuum walls):
   Lorentz boosts, constructive `SU(2,2)` Penrose twistors, and strictly
   causal unitary Dirac and Weyl walks with zero Wick rotation. Both
   signatures coexist inside the rank-7 arithmetic parent
-  `L₅,₂ = D₄ ⊕ U ⊕ ⟨−2⟩ ⊂ II₁₀,₂`, where free `Sp(2, ℝ)` gauge
-  reduction removes two-time ghosts, negative `2`-planes form the 8D
-  Bargmann-Hall-Wightman forward tube `T₊` with compact `D₄` stabilizer,
-  and Euclidean `W(F₄)` symmetry together with `T₊` protects
-  dimension-four and dimension-six operators to all loops
+  `L₅,₂ = D₄ ⊕ U ⊕ ⟨−2⟩ ⊂ II₁₀,₂`, where a four-test operational sieve
+  isolates `(3, 1)` signature uniquely, free `Sp(2, ℝ)` gauge reduction
+  removes two-time ghosts, curved conformal-dilaton coupling preserves
+  Weyl compensator decoupling with zero Stelle ghosts, negative
+  `2`-planes form the 8D Bargmann-Hall-Wightman forward tube `T₊` with
+  compact `D₄` stabilizer, and Euclidean `W(F₄)` symmetry together with
+  `T₊` protects dimension-four and dimension-six operators to all loops
   ([`LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.lean`](code/proof/Vibe/LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.lean),
   [`UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean`](code/proof/Vibe/UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean),
   [`TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean`](code/proof/Vibe/TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean),
-  [`RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean`](code/proof/Vibe/RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean)).
-- **Chiral `Spin(10)` facets, minimal-Higgs flavor, and branched two-throat hierarchy.**
+  [`RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean`](code/proof/Vibe/RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean),
+  [`L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean`](code/proof/Vibe/L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean)).
+- **Chiral `Spin(10)` facets, FRG-safe Pati-Salam unification, and two-funnel warping.**
   The `32` facets of one 5-orthoplex cell realize the anomaly-free
   `Spin(10)` Dirac spinor `16_L ⊕ 16_R` (`sin²θ_W = 3/8`), a canonical
   `S₃` cell coloring organizes three generations, warped curved-bulk
   orbifold walls trap mirror-free chiral zero modes above the hyperbolic
-  branching threshold, and crystallographic `T⁶/ℤ₁₂`-I shifts break
-  `E₈ ⊃ E₆ × A₂` directly to `1 + 1 + 1` generations. On Throat 2,
-  `S¹/(ℤ₂ × ℤ₂')` boundary breaking eliminates heavy Higgs multiplets,
-  stays inside four-dimensional scalar-screening ceilings (`N_S = 4` or
-  `10 < 14`), and closes `18` PDG flavor observables on quantized `ℤ/24`
-  bulk localizations at `τ = ω` (`χ²/DoF = 4.64`, `17/18 ≤ 3σ`, `5/5`
-  neutrinos `≤ 1.31σ`). Along the rigid `φ⁻²` radial ladder, branched
-  two-throat warping separates Pati-Salam unification on Throat 1 from
-  custodial `SO(5)` electroweak protection on Throat 2, while analytic
-  no-go theorems rule out hyperbolic field-space rapid-turn and
-  `N`-flation escapes from Weak Gravity bounds
-  ([`BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.lean`](code/proof/Vibe/BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.lean)).
-- **5D BKLS fluid-gravity, finite-cutoff `D₄` Regge gravity, and CDT positivity.**
+  branching threshold, and crystallographic `T⁶/ℤ₁₂`-I shifts satisfy
+  exact modular invariance and Green-Schwarz anomaly cancellation across
+  mirror-free `3 × 27` models, with `ℤ₃` Wilson-line Kac classification
+  yielding a unique three-family `SU(6) × U(1)` branch alongside direct
+  non-`E₆` breaking to `SU(3)_C × SU(2)_L`. On the shallow warped
+  `AdS₅` funnel, replacing complex `(\overline{10}, 1, 3)` scalars with
+  real `54_H` `(20', 1, 1)_R` scalars lowers Pati-Salam unification to
+  `N_S = 44` (strictly below the uniform all-`λ < 1/2` Type-II Litim
+  pole-free ceiling `47.65625`) and locks onto exact discrete
+  `{3,3,3,4,3}` depths `(ΔD = 4, 10)` with proton lifetime `30×` above
+  Super-Kamiokande bounds. On the deep electroweak funnel, `SO(5)/SO(4)`
+  `A₅` gauge-Higgs unification (`N_S = 0`, custodial `14 = 1 ⊕ 4 ⊕ 9`
+  `MCHM₁₄`) combines with exact two-funnel `1/√2` Planck-mass matching
+  to cut electroweak tuning to `Δ_BG = 156.4` with all top partners
+  above `1.59 TeV`, while closing `18` PDG flavor observables on
+  quantized `ℤ/24` bulk localizations (`SU(3)_C` color Casimir breaks
+  the Abelian Georgi-Jarlskog syzygy across `97.75%` of variance) and
+  proving analytic Weak Gravity no-go bounds against rapid-turn and
+  `N`-flation escapes
+  ([`BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.lean`](code/proof/Vibe/BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.lean),
+  [`T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.lean`](code/proof/Vibe/T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.lean),
+  [`FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.lean`](code/proof/Vibe/FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.lean),
+  [`TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.lean`](code/proof/Vibe/TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.lean)).
+- **5D BKLS fluid-gravity, finite-cutoff `D₄` Cartan-Palatini and Regge gravity, and CDT positivity.**
   Projecting the `24` `D₄` roots onto three dimensions produces
   isotropic `D3Q19` lattice hydrodynamics whose deterministic flows
   close the 5D Bredberg-Keeler-Lysov-Strominger (BKLS) cutoff vacuum
   Einstein equations with zero fitted parameters, paired with Busemann
-  Weyl-flattening identities and periodic 4D `D₄` Regge complexes that
-  verify exact flat-space diffeomorphism zero modes, nonlinear discrete
-  Bianchi identities, and quadratic `O(a²)` Einstein-Hilbert
-  convergence. Reflection-positive causal dynamical triangulations (CDT)
-  and positive gravitational relative entropy bypass bare conformal
-  instability, while compact-Brillouin-zone running at the finite
-  `{3,3,3,4,3}` cutoff keeps zero-mode gravity weakly coupled
-  (`g_N(k_UV) = 0.00211–0.00212 ≪ 1`) without complex-plane Stokes-wedge
-  blowups
+  Weyl-flattening identities and periodic 4D `D₄` Regge and first-order
+  Cartan-Palatini / Holst complexes that verify exact flat-space
+  diffeomorphism zero modes, exact `GL(4)` / `O(4)` bivector Hodge
+  covariance, nonlinear discrete Bianchi identities, and quadratic
+  `O(a²)` Einstein-Hilbert convergence. Reflection-positive causal
+  dynamical triangulations (CDT) and positive gravitational relative
+  entropy bypass bare conformal instability, while compact-Brillouin-zone
+  running at the finite `{3,3,3,4,3}` cutoff keeps zero-mode gravity
+  weakly coupled (`g_N(k_UV) = 0.00211–0.00212 ≪ 1`) without
+  complex-plane Stokes-wedge blowups
   ([`FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.lean`](code/proof/Vibe/FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.lean),
   [`UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean`](code/proof/Vibe/UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.lean),
   [`TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean`](code/proof/Vibe/TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.lean),
-  [`RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean`](code/proof/Vibe/RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean)).
-- **Infinite Hurwitz `π = 1 + i` fractal renormalization and 5D gauge Monte Carlo.**
+  [`RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean`](code/proof/Vibe/RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.lean),
+  [`L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean`](code/proof/Vibe/L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean)).
+- **Infinite Hurwitz `π = 1 + i` fractal renormalization and 5D Hodge-calibrated gauge Monte Carlo.**
   Left quaternion multiplication by `π = 1 + i` generates a
   bidirectional `λ = √2` self-similar blocking tower on `D₄` that
   preserves exact `W(F₄)` spherical 5-design isotropy and orthogonal
   wavelet cochain intertwining at every scale, cutting 4D hierarchical
-  beta-function overshoot by `3/2`. Non-hierarchical 5D `SU(2)` and
-  `SU(3)` Monte Carlo on closed congruence quotients separates
-  bare-dual first-order confinement (`z_plaq = 5`, `ρ_Bianchi = 16/9`)
-  from coarse-grained warped-slab and topological branching (`B = 4`,
-  `z_IR = 12`) Coulomb widening
-  ([`FractalHurwitzD4TowerAndBranching5DSU3RG.lean`](code/proof/Vibe/FractalHurwitzD4TowerAndBranching5DSU3RG.lean)).
+  beta-function overshoot by `3/2`. On `{3,3,3,4,3}`, exact ideal
+  5-orthoplex volume `Vol₅ = (7/12) ζ(3)`, exact `W(B₅)` bivector
+  isotropy, and discrete 5D Hodge-star calibration place physical
+  `SU(3)` above the closed-quotient bulk jump while proving cohomological
+  odd-cycle obstructions against pure octahedral 4-cycles and a sharp
+  negative-adjoint classical stability wall
+  ([`FractalHurwitzD4TowerAndBranching5DSU3RG.lean`](code/proof/Vibe/FractalHurwitzD4TowerAndBranching5DSU3RG.lean),
+  [`FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.lean`](code/proof/Vibe/FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.lean)).
 
 ## Interactive Playgrounds
 
@@ -385,12 +403,12 @@ bridges or unsolved physics walls:
 
 | Boundary                                                            | Status             | Certified Fact or Open Target                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
 | :------------------------------------------------------------------ | :----------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Fixed-clock 3+1D Lorentz symmetry and signature selection           | Open wall          | Euclidean `W(F₄)` symmetry together with the forward tube `T₊` protects dim-4 and dim-6 operators to all loops, and free `Sp(2, ℝ)` removes two-time ghosts. Fixed-clock `O_h × ℤ_t` stepping still leaves radiative speed splitting more than `10` orders of magnitude above Crab Nebula bounds, bare 0-frame `U₀` cannot nucleate an internal 12-frame `A₄` orbit without recoil coupling, and unifying `O(5,1;ℤ)` and `O(4,2;ℤ)` inside `L₅,₂` does not yet dynamically select the `(3, 1)` slice or lift `Sp(2, ℝ)` to curved interacting two-time gravity. |
+| Fixed-clock 3+1D Lorentz symmetry and signature selection           | Open wall          | A four-test operational sieve isolates `(3, 1)` uniquely inside `L₅,₂`, Euclidean `W(F₄)` plus the forward tube `T₊` protects dim-4 and dim-6 operators to all loops, and curved conformal-dilaton coupling preserves Weyl decoupling with zero Stelle ghosts. Yet finite-degree local QCAs cannot stay exact `O⁺(3,1;ℤ)`-invariant on infinite `D_{3,1}` hyperboloids, fixed-clock `O_h × ℤ_t` stepping still leaves radiative speed splitting more than `10` orders of magnitude above Crab Nebula bounds, bare 0-frame `U₀` cannot nucleate an internal 12-frame `A₄` orbit without recoil coupling, and nonperturbative dynamical `(3, 1)` slicing inside `L₅,₂` remains open. |
 | Bare 0-link gauge fields, spinors, and Bell violation               | Proved obstruction | Unmodified 0-link `U₀` hits `ℤ₂²¹⁶` line-parity (no dynamical spin-1 gauge bosons), odd-dimension `3^k` determinant parity (no spin-1/2 spinors), and isotropic port dilution (`CHSH ≤ 1.8417 < 2`). Gauge fields, spinors, and Bell violation require link-bearing `U_*` and guided channels. |
-| Continuum Yang-Mills mass gap and chiral lattice gauge theory       | Open frontier      | Strong-coupling `D₄` Dobrushin mass-gap bounds and weak-coupling Balaban UV bounds remain separated across intermediate coupling. Closed-quotient 5D Monte Carlo separates bare-dual first-order confinement (`ρ_Bianchi = 16/9`) from coarse-grained Coulomb widening, while discrete Hodge-star calibration, larger quotients (`Q₃`), and nonperturbatively coupling dynamical 4D non-Abelian gauge fields to chiral `16_L` fermions without mirror resurgence remain open. |
-| Dynamical nonlinear 4D quantum gravity and black holes              | Open frontier      | Finite-cutoff `D₄` Regge complexes verify exact flat-space diffeomorphism zero modes, nonlinear discrete Bianchi identities, and `O(a²)` Einstein-Hilbert convergence, CDT and relative entropy secure minisuperspace reflection positivity, and compact-BZ running keeps zero-mode gravity at `g_N(k_UV) = 0.00211–0.00212 ≪ 1`. Curved interacting `Sp(2, ℝ)` gravity, an inhomogeneous continuum `a → 0` quantum gravity fixed point, Weyl-squared ghost control, quantum-backreacting evaporation, and exact `1/4` Bekenstein-Hawking entropy from unitary beats remain open. |
+| Continuum Yang-Mills mass gap and chiral lattice gauge theory       | Open frontier      | Strong-coupling `D₄` Dobrushin mass-gap bounds and weak-coupling Balaban UV bounds remain separated across intermediate coupling. On `{3,3,3,4,3}`, exact `Vol₅ = (7/12) ζ(3)` Hodge-star calibration places physical `SU(3)` above the closed-quotient `V₄` bulk jump while ruling out pure octahedral 4-cycles and negative-adjoint UV fixed points, while larger quotients (`Q₃`), chord-area sensitivity, and nonperturbatively coupling dynamical 4D non-Abelian gauge fields to chiral `16_L` fermions without mirror resurgence remain open. |
+| Dynamical nonlinear 4D quantum gravity and black holes              | Open frontier      | Finite-cutoff `D₄` Regge and first-order Cartan-Palatini / Holst complexes verify exact flat-space diffeomorphism zero modes, `GL(4)` / `O(4)` bivector Hodge covariance, nonlinear discrete Bianchi identities, and `O(a²)` Einstein-Hilbert convergence, CDT and relative entropy secure minisuperspace reflection positivity, and compact-BZ running keeps zero-mode gravity at `g_N(k_UV) = 0.00211–0.00212 ≪ 1`. Euclidean GHP negative modes on Einstein-frame `(α + β)`, an inhomogeneous continuum `a → 0` quantum gravity fixed point, quantum-backreacting evaporation, and exact `1/4` Bekenstein-Hawking entropy from unitary beats remain open. |
 | Single-shot measurement actualization                               | Postulate / No-go  | Finite-ring unitary evolution over `ℤ[ζ₉][1/6]` preserves positive survival weight on atypical branches and cannot derive single-outcome collapse or unweighted Born sampling from typicality alone. The Born rule remains posited. |
-| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On Throat 2, `S¹/(ℤ₂ × ℤ₂')` breaking reaches FRG-safe `N_S = 4` (`χ²/DoF = 4.64`, `17/18 ≤ 3σ` on `ℤ/24` localizations at `τ = ω`), while Throat 1 Pati-Salam unification still retains `N_S = 68 > 58`. Deriving the `15` `ℤ/24` integers from bulk flux quantization, FRG-safe `N_S < 50` breaking on Throat 1, zero-parameter `α`, ultraviolet seesaw origin, residual electroweak tuning (`Δ_v = 395–1,080`), bare `Λ`, and Strong Single-Dominant-Instanton WGC reconciliation remain open. |
+| Standard Model UV parameters, little hierarchy, and dark energy WGC | Open frontier      | On the shallow warped funnel, `54_H` `(20', 1, 1)_R` scalars achieve FRG-safe Pati-Salam unification (`N_S = 44 < 47.65625` uniform all-`λ < 1/2` ceiling, `τ_p = 30×` Super-K at exact discrete `{3,3,3,4,3}` depths `(4, 10)`). On the deep funnel, custodial `MCHM₁₄` (`N_S = 0`) plus exact two-funnel `1/√2` matching cuts electroweak tuning to `Δ_BG = 156.4` (`m_{T'} ≥ 1.59 TeV`), while `T⁶/ℤ₁₂`-I passes exact Green-Schwarz anomaly cancellation and `SU(3)_C` color Casimir accounts for `97.75%` of `ℤ/24` flavor variance. Residual `±1/24` radiative/brane-kinetic flavor corrections, residual electroweak tuning, zero-parameter `α`, bare `Λ`, and Strong Single-Dominant-Instanton WGC reconciliation remain open. |
 
 Primary repository ledgers and inventories:
 
