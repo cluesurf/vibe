@@ -54,7 +54,7 @@ function main(): void {
   )
   console.log('')
 
-  console.log('--- TEST 1B: DISCRETE {3, 3, 3, 4, 3} 5D COCHAIN CONSERVATION (d_4 J = 0 => d_3 J_brane = S_radial) ---')
+  console.log('--- TEST 1B: DISCRETE {3, 3, 3, 4, 3} 5D COCHAIN CONSERVATION (d_4 J = 0 => d_3 J_brane = -S_radial) ---')
   console.log(
     `${padRight('Trajectory', 38)} ${padLeft('Cells', 6)} ${padLeft('NormDrift', 10)} ${padLeft('MaxCont5D', 10)} ${padLeft('MaxBalBrn', 10)} ${padLeft('P(0)', 8)} ${padLeft('P(1)', 8)} ${padLeft('P(20)', 8)} ${padLeft('S_rad(0)', 9)} ${padLeft('SumS_rad', 9)}`,
   )
@@ -155,7 +155,7 @@ function main(): void {
   // FAIL-CLOSED INVARIANT ASSERTIONS
   // ===============================================================================================
 
-  // Test 1A assertions (exact continuous 5D Poincare AdS_5 Busemann theorem verified numerically via 6th-order FD)
+  // Test 1A assertions (exact continuous 5D Poincare AdS_5 Busemann theorem verified numerically via 8th-order FD)
   assertExact(ads.maxChristoffelError < 1e-11, `AdS_5 Christoffel error ${ads.maxChristoffelError}`)
   assertExact(ads.maxAdsEinsteinError < 1e-10, `AdS_5 Einstein error ${ads.maxAdsEinsteinError}`)
   assertExact(ads.maxThetaError < 1e-12, `AdS_5 theta != 4/L: ${ads.maxThetaError}`)

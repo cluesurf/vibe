@@ -1,21 +1,43 @@
 \section{Lorentzian Dual}
 \label{sec:lorentzian}
 
-Euclidean $\{3, 3, 3, 4, 3\}$ lives inside $O(5, 1; \mathbb{Z})$, so its ideal cusp horosphere $D_4$ has positive-definite signature $(+, +, +, +)$ and a finite point stabilizer $W(F_4)$ of order $1{,}152$. Although polar duality on the unit de~Sitter facet orbit $W_5 = \Gamma_{33343} \cdot v_5 \subset \mathrm{dS}_5$ and its $v_0^\perp$ slice $W_4 \subset \mathrm{dS}_4$ yield exact discrete causal sets with finite causal diamonds and minimal proper-time floors $\tau_{\min}(\mathrm{dS}_5) = 2 \ln \varphi$ and $\tau_{\min}(\mathrm{dS}_4) = \arcosh(2)$, both polar sets carry Planckian de~Sitter curvature. Replacing Euclidean signature $(5, 1)$ by the intrinsic $\mathrm{AdS}_5$ conformal signature $(4, 2)$ on the exact same even parity lattice resolves flat Minkowski causality natively, reveals an unavoidable stabilizer obstruction on five-dimensional $\mathrm{AdS}_5$, and unifies both signatures inside a single rank-seven arithmetic parent.
+Euclidean $\{3, 3, 3, 4, 3\}$ lives inside $O(5, 1; \mathbb{Z})$, so its ideal cusp horosphere $D_4$ has positive-definite signature $(+, +, +, +)$ and a finite point stabilizer $W(F_4)$ of order $1{,}152$. Although polar duality on the unit de~Sitter facet orbit $W_5 = \Gamma_{33343} \cdot v_5 \subset \mathrm{dS}_5$ and on the short-root $24$-cell facet orbit $W_4 = [3, 4, 3, 4] \cdot r_* \subset \mathrm{dS}_4$ of the $v_0^\perp$ slice $\{3, 4, 3, 4\}$ (distinct from $W_5 \cap v_0^\perp$, which retains $\tau_{\min} = 2\ln\varphi$) yield exact discrete causal sets with finite causal diamonds and minimal proper-time floors $\tau_{\min}(\mathrm{dS}_5) = 2 \ln \varphi$ and $\tau_{\min}(\mathrm{dS}_4) = \arcosh(2)$, both polar sets carry Planckian de~Sitter curvature. Replacing Euclidean signature $(5, 1)$ by the intrinsic $\mathrm{AdS}_5$ conformal signature $(4, 2)$ on the exact same even parity lattice resolves flat Minkowski causality natively, clarifies radiative Lorentz protection across symmetry groups, and unifies both signatures inside a single rank-seven arithmetic parent where exact $\mathrm{Sp}(2, \mathbb{R})$ constraint reduction eliminates free two-time ghosts.
 
 \subsection{Null Horosphere}
 \label{subsec:null-horosphere}
 
-Equip $\mathbb{R}^{4, 2}$ with coordinates $(x_0, x_1, x_2, x_3, a, b)$ and quadratic form $Q_{4, 2}(x, a, b) = \eta(x, x) + 2 a b$, where $\eta = \diag(-1, 1, 1, 1)$ is the four-dimensional Minkowski metric. Define the even rank-$6$ lattice $L_{4, 2} = D_{3, 1} \oplus U \subset \mathbb{Z}^6$ by the identical parity constraint $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$, giving $\det(G_{\mathrm{basis}}) = +4$ and exact signature $(4, 2)$. Evaluating the $24$ minimal $D_4$ vectors $(\pm 1, \pm 1, 0, 0)$ (and permutations) under $\eta$ slices them cleanly into a discrete lightcone: $6$ future null rays $(+1, \pm 1, 0, 0)$ and spatial permutations with exact speed $c = |\Delta\vec{x}|/\Delta t = 1$ forming a regular three-dimensional octahedron, $12$ spacelike $D_3$ (face-centered cubic) links with $\eta = +2$, and $6$ past null rays.
+Equip $\mathbb{R}^{4, 2}$ with coordinates $(x_0, x_1, x_2, x_3, a, b)$ and quadratic form $Q_{4, 2}(x, a, b) = \eta(x, x) + 2 a b$, where $\eta = \diag(-1, 1, 1, 1)$ is the four-dimensional Minkowski metric. Define the even rank-$6$ lattice $L_{4, 2} = D_{3, 1} \oplus U \subset \mathbb{Z}^6$ by the identical parity constraint $x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod{2}$, giving $\det(G_{\mathrm{basis}}) = +4$ and exact signature $(4, 2)$. Evaluating the $24$ minimal $D_4$ vectors $(\pm 1, \pm 1, 0, 0)$ and permutations under $\eta$ slices them into a discrete lightcone: $6$ future null rays $(+1, \pm 1, 0, 0)$ and spatial permutations with exact speed $c = |\Delta\vec{x}|/\Delta t = 1$ forming a regular three-dimensional octahedron, $12$ spacelike face-centered cubic (FCC) $D_3$ links with $\eta = +2$, and $6$ past null rays.
 
-Because every $v \in D_{3, 1}$ satisfies $\eta(v, v) \equiv \sum_\mu v_\mu \equiv 0 \pmod{2}$, the half-norm $\tfrac{1}{2}\eta(v, v)$ is strictly integral (an identity that fails on odd-parity hypercubic vectors such as $(1, 0, 0, 0)$). Fixing the boundary cusp ray $u_\infty = (0, 0, 0, 0, 1, 0)$, the Eichler--Siegel horospherical translations
-\begin{equation}
+Because every vector $v \in D_{3, 1}$ has even Minkowski norm $\eta(v, v) \in 2\mathbb{Z}$, the half-norm $\tfrac{1}{2}\eta(v, v)$ is strictly integral (an identity that fails on odd-parity hypercubic vectors such as $(1, 0, 0, 0)$). Fixing the boundary cusp ray $u_\infty = (0, 0, 0, 0, 1, 0)$, the Eichler--Siegel horospherical translations and conformal scalings
+\begin{align}
 \label{eq:eichler-siegel}
-T_v(x, a, b) \;=\; \left(x + b v,\; a - \eta(v, x) - \frac{b}{2}\eta(v, v),\; b\right)
-\end{equation}
-lie strictly inside $\mathrm{SO}^+(L_{4, 2}) \subset \mathrm{GL}(6, \mathbb{Z})$, satisfy $(T_v - I)^2 = 0$ on all $12$ null rays and $(T_v - I)^3 = 0$ on all $12$ spacelike links, obey $T_v T_w = T_{v+w}$ across all $576$ minimal pairs, and combine with conformal inversions $J, J_+$ into special conformal integer maps $K_v = J T_v J$. Diagonal radial dilatations require algebraic units $\lambda \in \mathbb{Z}[\sqrt{2}]$ or $\mathbb{Z}[\varphi^2]$, yet pure integer $\mathrm{SO}^+(L_{4, 2})$ already contains the non-diagonal hyperbolic scaling $H_v = T_v K_{-v}$ with exact minimal polynomial $(H_v - I)(H_v^2 - 7 H_v + I) = 0$ and leading eigenvalue $\varphi^4 = (7 + 3\sqrt{5})/2$, linking directly to the geodesic scale~\eqref{eq:dcell-phi2}.
+T_v(x, a, b) &\;=\; \left(x + b v,\; a - \eta(v, x) - \frac{b}{2}\eta(v, v),\; b\right), \\
+K_v &\;=\; J T_v J,
+\qquad
+H_v \;=\; T_v K_{-v},
+\qquad
+(H_v - I)(H_v^2 - 7 H_v + I) \;=\; 0, \nonumber
+\end{align}
+lie strictly inside $\mathrm{SO}^+(L_{4, 2}) \subset \mathrm{GL}(6, \mathbb{Z})$. The maps $T_v$ satisfy $(T_v - I)^2 = 0$ on all $12$ null rays, $(T_v - I)^3 = 0$ on all $12$ spacelike links, and $T_v T_w = T_{v+w}$ across all $576$ minimal pairs, combining with conformal inversions $J, J_+$ into special conformal integer maps $K_v$. While diagonal radial dilatations require algebraic units $\lambda \in \mathbb{Z}[\sqrt{2}]$ or $\mathbb{Z}[\varphi^2]$, pure integer $\mathrm{SO}^+(L_{4, 2})$ already contains the non-diagonal hyperbolic scaling $H_v$ for any minimal spacelike $D_3$ root $v \in D_{3, 1}$ ($\eta(v, v) = +2$), whose leading eigenvalue is $\varphi^4 = (7 + 3\sqrt{5})/2$, linking directly to~\eqref{eq:dcell-phi2}.
 
-No nontrivial pure coordinate-axis integer Lorentz boost exists because $\gamma^2 - (\beta\gamma)^2 = 1$ admits no positive integer solutions. Boosting along spatial diagonals splits $8 = 2^2 + 2^2$ and $48 = 4^2 + 4^2 + 4^2$ over $\mathbb{Z}$, yielding three exact $\gamma = 3$ boosts $\Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx}$ of rapidity $\xi = \arcosh(3)$ and a $[1, 1, 1]$ boost $\Lambda_{111}$ of $\gamma = 7$ (lifting to the Gaussian-integer spinor matrix $\left(\begin{smallmatrix} 3 & 1 - i \\ 1 + i & 1 \end{smallmatrix}\right) \in \mathrm{SL}(2, \mathbb{Z}[i])$), all preserving $D_{3, 1}$ identically and obeying $(\Lambda \oplus I_2) T_v (\Lambda^{-1} \oplus I_2) = T_{\Lambda v}$. Because these infinite-order boosts generate three independent boost axes whose pairwise commutators yield three rotations, the $6 \times 6$ Lie-algebra Gram matrix has full rank~$6$ ($\det = 4{,}096 \ne 0$, nontrivial discrete commutator $\Tr[\Lambda_{xy}, \Lambda_{yz}] = 1$), proving that $\langle \Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx} \rangle$ is Zariski-dense in $\mathrm{SO}^+(3, 1)$. Embedding $\mathbb{R}^{4, 2}$ into $\Lambda^2 \mathbb{C}^4$ with Hermitian twistor form $\Phi = \left(\begin{smallmatrix} 0 & I_2 \\ I_2 & 0 \end{smallmatrix}\right)$ and Pfaffian $-\Pf(W) = \eta(x, x) + 2 a b$~\cite{penrose1967} lifts every translation $T_v$, boost $\Lambda$, special conformal map $K_v$, dilatation $D_\lambda$, and proper inversion $J_+$ constructively into $\mathrm{SU}(2, 2)$, exhibiting the exact $2$-to-$1$ double cover $g_{J_+}^2 = -I_4$ (all formalized in Lean~4~\cite{pollard2026repo}).
+No nontrivial pure coordinate-axis integer Lorentz boost exists because $\gamma^2 - (\beta\gamma)^2 = 1$ admits no positive integer solutions. Boosting along spatial diagonals splits $8 = 2^2 + 2^2$ and $48 = 4^2 + 4^2 + 4^2$ over $\mathbb{Z}$, yielding three exact $\gamma = 3$ boosts $\Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx}$ of rapidity $\xi = \arcosh(3)$ and a $[1, 1, 1]$ boost $\Lambda_{111}$ of $\gamma = 7$, all preserving $D_{3, 1}$ identically and obeying $(\Lambda \oplus I_2) T_v (\Lambda^{-1} \oplus I_2) = T_{\Lambda v}$. The $[1, 1, 1]$ boost and Penrose twistor form~\cite{penrose1967} take the explicit matrices
+\begin{equation}
+\label{eq:spinor-twistor}
+g_{111} \;=\;
+\begin{pmatrix}
+3 & 1 - i \\
+1 + i & 1
+\end{pmatrix} \in \mathrm{SL}(2, \mathbb{Z}[i]),
+\qquad
+\Phi \;=\;
+\begin{pmatrix}
+0 & I_2 \\
+I_2 & 0
+\end{pmatrix},
+\qquad
+-\Pf(W) \;=\; \eta(x, x) + 2 a b.
+\end{equation}
+Because $\Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx}$ generate three independent boost axes whose pairwise commutators yield three rotations, the $6 \times 6$ Lie-algebra Gram matrix has full rank~$6$ ($\det = 4{,}096$ in the integer-scaled generator basis and $\det = 8$ in unit-normalized coordinates, with group commutator $[\Lambda_{xy}, \Lambda_{yz}] = \Lambda_{xy}\Lambda_{yz}\Lambda_{xy}^{-1}\Lambda_{yz}^{-1}$ obeying $\Tr[\Lambda_{xy}, \Lambda_{yz}] = 1$ in four dimensions), proving that $\langle \Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx} \rangle$ is Zariski-dense in $\mathrm{SO}^+(3, 1)$. Embedding $\mathbb{R}^{4, 2}$ into $\Lambda^2 \mathbb{C}^4$ with Hermitian form $\Phi$ lifts every translation $T_v$, boost $\Lambda$, special conformal map $K_v$, dilatation $D_\lambda$, and proper inversion $J_+$ constructively into $\mathrm{SU}(2, 2)$, exhibiting the exact $2$-to-$1$ double cover $g_{J_+}^2 = -I_4$ (formalized in Lean~4~\cite{pollard2026repo}).
 
 \subsection{Causal Walks}
 \label{subsec:causal-walks}
@@ -25,23 +47,23 @@ Because the six future null rays of $D_{3, 1}$ step exclusively along the exact 
 \label{eq:split-step-disp}
 \cos E(\vec{p}) \;=\; \cos(m)\,\bigl(\cos p_1 \cos p_2 \cos p_3 + \sin p_1 \sin p_2 \sin p_3\bigr).
 \end{equation}
-Parity shifts on $D_{3, 1}$ identify $E = 0$ and $E = \pi$ via the FCC reciprocal vector $(\pi, \pi, \pi)$, leaving $8$ distinct physical Weyl cones ($4$ right-handed, $4$ left-handed, $\sum \chi = 0$) in $\mathrm{BZ}(D_3)$ in agreement with Nielsen--Ninomiya doubling~\cite{nielsen1981}. The asymmetric three-factor product carries an $O(p)$ speed-of-light anisotropy along $[1, 1, 1]$ from $\sin p_1 \sin p_2 \sin p_3$, which vanishes identically upon $6$-substep symmetrization $W_{\mathrm{sym}} = S_x S_y S_z^2 S_y S_x$ (restoring $O(p^2)$ isotropy).
+Parity shifts on $D_{3, 1}$ identify $E = 0$ and $E = \pi$ via the FCC reciprocal vector $(\pi, \pi, \pi)$, leaving $8$ distinct physical Weyl cones ($4$ right-handed, $4$ left-handed, $\sum \chi = 0$) in the Brillouin zone (BZ) $\mathrm{BZ}(D_3)$ in agreement with Nielsen--Ninomiya doubling~\cite{nielsen1981}. The asymmetric three-factor product carries an $O(p)$ speed-of-light anisotropy along $[1, 1, 1]$ from $\sin p_1 \sin p_2 \sin p_3$, which vanishes identically upon $6$-substep symmetrization $W_{\mathrm{sym}} = S_x S_y S_z^2 S_y S_x$ (restoring $O(p^2)$ isotropy).
 
-No $2$-component single-step unitary walk can hop simultaneously along all six octahedral null rays, since rank-$1$ orthogonality forces all six hop matrices to share a one-dimensional range. Passing to the six-ray helicity space $\mathbb{C}^6$ with positive-helicity isometry $V_+$ ($V_+^\dagger V_+ = I_2$) and reflection coin $C_{\mathrm{Weyl}} = 2 V_+ V_+^\dagger - I_6$ defines a true one-step $O_h$-symmetric causal walk $U_{\mathrm{Weyl}, 6}(\vec{p}) = C_{\mathrm{Weyl}} S_6(\vec{p})$ (and massive $12 \times 12$ Dirac partner) obeying the exact determinant identity
+No $2$-component single-step unitary walk can hop simultaneously along all six octahedral null rays, since rank-$1$ orthogonality forces all six hop matrices to share a one-dimensional range. Passing to the six-ray helicity space $\mathbb{C}^6$ with positive-helicity isometry $V_+$ ($V_+^\dagger V_+ = I_2$) and reflection coin $C_{\mathrm{Weyl}} = 2 V_+ V_+^\dagger - I_6$ defines a one-step $O_h$-symmetric causal walk $U_{\mathrm{Weyl}, 6}(\vec{p}) = C_{\mathrm{Weyl}} S_6(\vec{p})$ along the $c = 1$ lightcone (and its massive $12 \times 12$ Dirac partner) obeying the exact determinant identity
 \begin{equation}
 \label{eq:weyl6-det}
 \det\!\bigl(I_6 - U_{\mathrm{Weyl}, 6}(\vec{p})\bigr) \;=\; \frac{64}{9}\Bigl(s_1^2 c_2^2 c_3^2 + c_1^2 s_2^2 c_3^2 + c_1^2 c_2^2 s_3^2\Bigr),
 \qquad
 s_j = \sin\frac{p_j}{2},\;\; c_j = \cos\frac{p_j}{2}.
 \end{equation}
-Identity~\eqref{eq:weyl6-det} proves that $\vec{p} = 0$ is the unique isolated $E = 0$ cone (exact speed $c = 1/3$, $O(p^2)$ speed isotropy along all axes) while honestly exposing three axial $E = 0$ nodal lines folded from $E = \pi$ flat spectator bands. Table~\ref{tab:causal-walks} summarizes live position-space tests coupling both walks to deterministic curved $U(1)$ and non-Abelian $\mathrm{SU}(3)$ parallel transporters on a periodic $L = 4$ $D_{3, 1}$ checkerboard ($32$ sites per slice, $192$ future null links per step): every walk preserves unitarity, $20$-step reversibility, exact zero superluminal leakage outside the lightcone, and local gauge covariance to machine precision.
+Identity~\eqref{eq:weyl6-det} proves that $\vec{p} = 0$ is the unique isolated $E = 0$ cone (with exact Weyl-cone group speed $c = 1/3$ and $O(p^2)$ speed isotropy along all axes) while exposing three axial $E = 0$ nodal lines folded from $E = \pi$ flat spectator bands. Table~\ref{tab:causal-walks} summarizes live position-space tests coupling both walks to deterministic external curved $U(1)$ and non-Abelian $\mathrm{SU}(3)$ parallel transporters on a periodic $L = 4$ $D_{3, 1}$ checkerboard ($32$ sites per slice, $192$ future null links per step): every walk preserves unitarity, $20$-step reversibility, exact zero superluminal leakage outside the lightcone, and local gauge covariance to machine precision.
 
 \begin{table}[tb]
 \centering
-\caption{Position-space strictly causal $D_{3, 1}$ walks coupled to curved $U(1)$ and $\mathrm{SU}(3)$ gauge fields ($L = 4$, $32$ sites per slice, zero Wick rotation)~\cite{pollard2026repo}.}
+\caption{Position-space strictly causal $D_{3, 1}$ walks coupled to deterministic external curved $U(1)$ and $\mathrm{SU}(3)$ gauge backgrounds ($L = 4$, $32$ sites per slice, zero Wick rotation)~\cite{pollard2026repo}.}
 \label{tab:causal-walks}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lccccc@{}}
 \toprule
@@ -55,20 +77,61 @@ Split-step massive Dirac ($\mathrm{SU}(3)$) & $384$ & $5.07 \times 10^{-16}$ & $
 \end{tabular}
 \end{table}
 
-One geometric trade-off follows directly from lightcone slicing. Computing the fourth-moment cubic anisotropy $(\sum x_i^4 - 3 \sum_{i < j} x_i^2 x_j^2)/3$ gives $+2$ on the $6$ future null rays and $-4$ on the $12$ spacelike $D_3$ links, cancelling identically ($2(+2) + (-4) = 0$) only in the full Euclidean $24$-shell. Because a strictly causal one-step walk omits spacelike $\Delta t = 0$ links, its nearest-neighbor step shell forms a three-dimensional spherical $3$-design ($O(p^4)$ in $E^2$) rather than a four-dimensional spherical $5$-design ($O(p^6)$).
+One geometric trade-off follows directly from lightcone slicing. Evaluating the three-dimensional spatial fourth-moment cubic anisotropy
+\begin{equation}
+\label{eq:cubic-aniso}
+\mathcal{A}_4 \;=\; \frac{1}{3}\left(\sum_{i=1}^3 x_i^4 - 3 \sum_{1 \le i < j \le 3} x_i^2 x_j^2\right)
+\end{equation}
+gives $+2$ on the $6$ future null rays and $-4$ on the $12$ spacelike $D_3$ links, canceling identically ($2(+2) + (-4) = 0$) only in the full Euclidean $24$-shell. Because a strictly causal one-step walk omits spacelike $\Delta t = 0$ links and fixes a global clock slice, it breaks boost symmetry down to the spatial octahedral group $O_h$, and its nearest-neighbor step shell forms a three-dimensional spherical $3$-design ($O(p^4)$ in $E^2$) rather than a four-dimensional spherical $5$-design ($O(p^6)$).
+
+\subsection{Radiative Protection}
+\label{subsec:radiative-protection}
+
+A fixed fundamental lattice cutoff $a_0 > 0$ faces a sharp radiative consistency wall: matter loops at the cutoff scale generically transmit lattice anisotropy into dimension-$4$ kinetic operators, generating radiative Lorentz violation (LV) that splits the limiting speeds of distinct particle species far beyond astrophysical bounds unless discrete symmetry forbids every anisotropic rank-$2$ and rank-$4$ symmetric tensor invariant. For homogeneous degree-$2k$ polynomials in four momentum components $(p_0, p_1, p_2, p_3)$, combining exact integer basis verification with multi-prime modular rank upper bounds across three independent primes proves the exact invariant dimensions $\dim_{\mathbb{Q}} \Inv_G(\Sym^{2k}(\mathbb{R}^4))$ summarized in Table~\ref{tab:radiative-lorentz}, and live deterministic one-loop four-dimensional Brillouin-zone self-energy sums ($N = 12$ per axis, tree-level $c = 1$) measure the resulting radiative splittings directly~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Exact polynomial invariant dimensions $\dim_{\mathbb{Q}} \Inv_G(\Sym^{2k}(\mathbb{R}^4))$ and live one-loop four-dimensional Brillouin-zone self-energy splittings across discrete spacetime symmetry groups~\cite{pollard2026repo}.}
+\label{tab:radiative-lorentz}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Lattice symmetry $G$ & $\dim\Inv(\Sym^{2,4,6})$ & $|\Delta_{\mathrm{dim4}}|$ & $|\Delta_{\mathrm{dim6}}(\text{t--s})|$ & $|\Delta_{\mathrm{dim6}}(\text{cub.})|$ & Leading LV order \\
+\midrule
+Fixed-clock $O_h \times \mathbb{Z}_t$ ($96$) & $2, 4, 7$ & $4.10 \times 10^{-3}$ & $2.88 \times 10^{-1}$ & $2.30 \times 10^{-1}$ & Fails dim-$4, 6$ \\
+Euclidean $\mathbb{Z}^4$ ($W(B_4)$) & $1, 2, 3$ & $7.15 \times 10^{-16}$ & $1.37 \times 10^{-1}$ & $1.37 \times 10^{-1}$ & Dim-$6$ ($E^2/M_{\mathrm{Pl}}^2$) \\
+Euclidean $D_4$ $W(F_4)$ ($1$-sp.) & $1, 1, 2$ & $1.39 \times 10^{-16}$ & $2.89 \times 10^{-14}$ & $5.33 \times 10^{-14}$ & Dim-$8$ ($E^4/M_{\mathrm{Pl}}^4$) \\
+Euclidean $D_4$ $W(F_4)$ ($2$-sp.) & $1, 1, 2$ & $1.56 \times 10^{-16}$ & $2.53 \times 10^{-15}$ & $3.21 \times 10^{-15}$ & Dim-$8$ ($E^4/M_{\mathrm{Pl}}^4$) \\
+Lorentzian $O^+(3, 1; \mathbb{Z})$ & $1, 1, 1$ & $0$ (inf. orbit) & $0$ (inf. orbit) & $0$ (inf. orbit) & None (non-local) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The quantitative verdict is sharp. First, a fixed-clock $O_h \times \mathbb{Z}_t$ lattice fails radiatively at one loop. Scaling its kinetic splitting by $g^2 = 4\pi\alpha$ gives a scalar-bubble quantum electrodynamics (QED) coupling proxy $|\delta(c^2)| = \tfrac{1}{2} g^2 |\Delta Z_2| = 1.881 \times 10^{-4}$, or $|\delta c| = 9.404 \times 10^{-5}$. Integrating the Chadha--Nielsen one-loop flow~\cite{chadha1983} from $M_{\mathrm{Pl}}$ to $m_e$ ($L = \ln(M_{\mathrm{Pl}}/m_e) = 51.5278$) damps flavor-nonsinglet splittings by $0.8468$ in one-flavor QED ($0.8005$ with Standard Model thresholds) and damps full electron--photon splittings (including photon vacuum polarization) by $0.7792$ (one-flavor QED), $0.3588$ (Standard Model thresholds, leaving $|\delta c| = 3.37 \times 10^{-5}$, $+10.53$ dex above the $10^{-15}$ Crab bound), and at most $0.2805 > 1/4$ ($b_1 = 8$ unthresholded Standard Model envelope, residual $2.64 \times 10^{-5}$, $+10.42$ dex above Crab).
+
+Second, Euclidean $W(F_4)$ on $D_4$ (order $1{,}152$, Chevalley--Shephard--Todd degrees $\{2, 6, 8, 12\}$) protects dimension-$4$ and dimension-$6$ operators to all loops with finite $24$-neighbor locality: even for two distinct-mass species ($m_A^2 = 0.25$ on $24$ roots, $m_B^2 = 0.64$ on $24$ dual vectors), both $|\Delta_{\mathrm{dim4}}|$ and $|\Delta_{\mathrm{dim6}}|$ vanish to $\sim 10^{-15}$. At finite spacing $a_0 > 0$, the low-energy effective field theory remains $O(4)$-invariant through dimension~$6$, continuing via Osterwalder--Schrader (OS) reconstruction on $T_+$ below to $\mathrm{SO}^+(3, 1)$ invariance through dimension~$6$ with dimension-$8$ $O((E a_0)^4)$ breaking. Against unreduced $M_{\mathrm{Pl}}$, $(E/M_{\mathrm{Pl}})^4$ yields $4.50 \times 10^{-61}$ ($10\,\mathrm{TeV}$), $4.50 \times 10^{-57}$ ($100\,\mathrm{TeV}$ Crab), and $4.50 \times 10^{-33}$ ($10^{11}\,\mathrm{GeV}$), while against $k_{\mathrm{UV}} = 0.231 M_{\mathrm{Pl,red}}$ it gives $9.9 \times 10^{-56}$, $9.9 \times 10^{-52}$, and $9.9 \times 10^{-28}$.
+
+Third, although the Zariski-dense group $\langle O_h, \Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx} \rangle \subset O^+(3, 1; \mathbb{Z})$ forces exact $\mathrm{SO}^+(3, 1)$ invariance at every degree ($\dim \Inv = 1, 1, 1$), truncating any $D_{3, 1}$ operator to a finite shell $1 \le v_0 \le N_{\mathrm{cut}}$ lets $66.7\%$--$70.7\%$ of null rays escape under $\Lambda_{xy}$ and breaks boost symmetry back to $O_h$ as $O(1/N_{\mathrm{cut}}^2)$ ($6.60 \times 10^{-1}$ at $N_{\mathrm{cut}} = 1$, slope $p = -1.65$ on $N_{\mathrm{cut}} \in [8, 32]$). Finite-neighbor radiative Lorentz protection thus requires Euclidean $W(F_4)$ dynamics reconstructed through $T_+$ rather than a local fixed-clock Lorentzian lattice.
 
 \subsection{Signature Unification}
 \label{subsec:signature-unification}
 
-Comparing $O(5, 1; \mathbb{Z})$ and $O(4, 2; \mathbb{Z})$ directly exposes why neither signature alone can do the work of both. On the five-dimensional Lorentzian hyperboloid $Q_{4, 2}(c) = -2$, any bulk point such as $c_{\mathrm{AdS}} = (0, 0, 0, 0, 1, -1)$ has indefinite orthogonal complement $c_{\mathrm{AdS}}^\perp$ of signature $(4, 1)$ stabilized by the infinite boost group $\langle \Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx} \rangle$ ($\Tr \Lambda_{xy}^{10} = 45{,}239{,}078$). Consequently, $O(4, 2; \mathbb{Z})$ cannot tile five-dimensional $\mathrm{AdS}_5$ with finite-volume five-orthoplex cells carrying compact point stabilizers, and the maximal compact subgroup $\mathrm{SO}(5)$ ($\dim = 10$) of $\mathrm{SO}^+(5, 1)$ cannot embed into the maximal compact subgroup $\mathrm{SO}(4) \times \mathrm{SO}(2)$ ($\dim = 7$) of $\mathrm{SO}^+(4, 2)$.
+Comparing $O(5, 1; \mathbb{Z})$ and $O(4, 2; \mathbb{Z})$ directly exposes why neither signature alone can do the work of both. On the five-dimensional Lorentzian hyperboloid $Q_{4, 2}(c) = -2$, any bulk point such as $c_{\mathrm{AdS}} = (0, 0, 0, 0, 1, -1)$ has indefinite orthogonal complement $c_{\mathrm{AdS}}^\perp$ of signature $(4, 1)$ stabilized by the infinite boost group $\langle \Lambda_{xy}, \Lambda_{yz}, \Lambda_{zx} \rangle$, where $\Tr(\Lambda_{xy}^{10}) = 45{,}239{,}076$ in four dimensions ($45{,}239{,}078$ for the six-dimensional lift $\Lambda_{xy} \oplus I_2$). Consequently, $O(4, 2; \mathbb{Z})$ cannot tile five-dimensional $\mathrm{AdS}_5$ with finite-volume five-orthoplex cells carrying compact point stabilizers, and the maximal compact subgroup $\mathrm{SO}(5)$ ($\dim = 10$) of $\mathrm{SO}^+(5, 1)$ cannot embed into the maximal compact subgroup $\mathrm{SO}(4) \times \mathrm{SO}(2)$ ($\dim = 7$) of $\mathrm{SO}^+(4, 2)$.
 
-Two complementary constructions resolve this split without leaving integer lattice arithmetic. First, inside $O(4, 2; \mathbb{Z})$ itself, replacing single negative vectors by oriented negative-definite $2$-planes $P \subset \mathbb{R}^{4, 2}$ produces the eight-dimensional Bargmann--Hall--Wightman forward tube of Lorentzian quantum field theory~\cite{streater1964}:
-\begin{equation}
+Two complementary constructions resolve this split without leaving integer lattice arithmetic. First, inside $O(4, 2; \mathbb{Z})$ itself, replacing single negative vectors by oriented negative-definite $2$-planes $P \subset \mathbb{R}^{4, 2}$ produces the eight-dimensional Bargmann--Hall--Wightman forward tube of Lorentzian quantum field theory~\cite{streater1964}, together with its Borel biholomorphism and Bergman K\"ahler potential:
+\begin{align}
 \label{eq:forward-tube}
-T_+ \;=\; \bigl\{\, z = x + i y \in \mathbb{C}^4 : y_0 > 0,\;\; \eta(y, y) < 0 \,\bigr\}
-\;\cong\; \frac{\mathrm{SO}^+(4, 2)}{\mathrm{SO}(4) \times \mathrm{SO}(2)}.
-\end{equation}
-Under the Borel biholomorphism $Z(z) = (z, -\tfrac{1}{2}\eta(z, z), 1) \in \mathbb{C}^6$ ($\langle Z, Z \rangle = 0$, $\langle Z, \bar{Z} \rangle = 2\eta(y, y) < 0$), every point of $T_+$ has a finite compact stabilizer in $O(L_{4, 2})$. At the canonical point $z_* = (1 + i, 0, 0, 0)$, the positive orthogonal complement $P_*^\perp \cap L_{4, 2}$ is literally the $24$-cell root lattice $D_4$ ($\det = +4$, $24$ roots), with finite stabilizer $W(B_2) \times W(B_4)$ of order $3{,}072$ ($768$ in $\mathrm{SO}^+$). The real Shilov boundary $y \to 0^+$ is native Lorentzian $D_{3, 1}$, while the strictly positive-definite Bergman K\"ahler metric ($K = -\ln(-\eta(y, y))$) restricts on the Wick involution locus $z = (i r, x_1, x_2, x_3)$ to the exact totally geodesic hyperbolic four-space $\mathbb{H}^4_{\mathrm{Wick}}$ with metric $(dr^2 + d\vec{x}^2)/r^2$.
+T_+ &\;=\; \bigl\{\, z = x + i y \in \mathbb{C}^4 : y_0 > 0,\;\; \eta(y, y) < 0 \,\bigr\}
+\;\cong\; \frac{\mathrm{SO}^+(4, 2)}{\mathrm{SO}(4) \times \mathrm{SO}(2)}, \\
+Z(z) &\;=\; \left(z,\; -\frac{1}{2}\eta(z, z),\; 1\right) \in \mathbb{C}^6,
+\qquad
+\langle Z, Z \rangle \;=\; 0,
+\qquad
+\langle Z, \bar{Z} \rangle \;=\; 2\eta(y, y) \;<\; 0, \nonumber
+\end{align}
+with strictly positive-definite Bergman K\"ahler potential $K = -\ln(-\eta(y, y))$. Every point of $T_+$ carries a finite compact stabilizer in $O(L_{4, 2})$. At the canonical point $z_* = (1 + i, 0, 0, 0)$, the positive orthogonal complement $P_*^\perp \cap L_{4, 2}$ equals the $24$-cell root lattice $D_4$ ($\det = +4$, $24$ roots), with finite stabilizer $W(B_2) \times W(B_4)$ of order $3{,}072$ ($768$ in $\mathrm{SO}^+$). The real Shilov boundary $y \to 0^+$ is native Lorentzian $D_{3, 1}$, while the Bergman metric restricts on the Wick involution locus $z = (i r, x_1, x_2, x_3)$ to the exact totally geodesic hyperbolic four-space $\mathbb{H}^4_{\mathrm{Wick}}$ with line element $(dr^2 + d\vec{x}^2)/r^2$.
 
 Second, unifying the full five-dimensional orthoplex honeycomb $\{3, 3, 3, 4, 3\}$ and the full Lorentzian conformal group $O(4, 2; \mathbb{Z})$ simultaneously requires exactly one extra rank.
 
@@ -80,7 +143,7 @@ Define the even rank-$7$ integer lattice $L_{5, 2} = D_4 \oplus U \oplus \langle
 \label{eq:q52-form}
 Q_{5, 2}(x, u, w, s) \;=\; x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w - 2 s^2
 \end{equation}
-($\det = +8$, signature $(5, 2)$). Then $L_{5, 2}$ admits two simultaneous orthogonal direct-sum splittings:
+($\det = +8$, signature $(5, 2)$). Then $L_{5, 2}$ admits two simultaneous orthogonal direct-sum splittings,
 \begin{equation}
 \label{eq:l52-splits}
 L_{5, 2} \;=\; L_{5, 1} \oplus \mathbb{Z} e_s \;=\; L_{4, 2} \oplus \mathbb{Z} v_+,
@@ -91,25 +154,40 @@ where $e_s = (0, 0, 0, 0, 0, 0, 1)$ ($Q_{5, 2} = -2$) isolates Euclidean $\{3, 3
 \end{theorem}
 
 \begin{proof}
-Setting $s = 0$ leaves $Q_{5, 2} = x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w$, matching $G_v$ of $\{3, 3, 3, 4, 3\}$ ($\det = -4$) identically. For $v_+ = (2, 0, 0, 0, 0, 0, 1)$, every $v \in L_{5, 2}$ satisfies $\langle v, v_+ \rangle = 2(x_0 - s) \in 2\mathbb{Z}$, so $\mathbb{Z} v_+$ splits off orthogonally and its complement $s = x_0$ carries $Q_{5, 2}|_{s = x_0} = -x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w = L_{4, 2}$ ($\det = +4$). Their intersection $x_0 = s = 0$ is $D_3 \oplus U$ (rank~$5$, $\det = -4$). The Wick plane $\mathrm{span}(v_+, e_s)$ has Gram matrix $\left(\begin{smallmatrix} 2 & -2 \\ -2 & -2 \end{smallmatrix}\right)$ ($\det = -8$, signature $(1, 1)$), diagonalized by orthogonal unit vectors $(e_E, e_s)$ and $(v_+, e_L)$ rotated by $\psi_{\mathrm{Wick}} = \ln(1 + \sqrt{2}) + i\pi/2$. Exact integer arithmetic verifies all lifted braids, translations, boosts, and Wick matrices~\cite{pollard2026repo}.
+Setting $s = 0$ leaves $Q_{5, 2} = x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w$, matching $G_v$ of $\{3, 3, 3, 4, 3\}$ ($\det = -4$) identically. For $v_+ = (2, 0, 0, 0, 0, 0, 1)$, every $v \in L_{5, 2}$ satisfies $\langle v, v_+ \rangle = 2(x_0 - s) \in 2\mathbb{Z}$, so $\mathbb{Z} v_+$ splits off orthogonally and its complement $s = x_0$ carries $Q_{5, 2}|_{s = x_0} = -x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w = L_{4, 2}$ ($\det = +4$). Their intersection $x_0 = s = 0$ is $D_3 \oplus U$ (rank~$5$, $\det = -4$). Define the unit vectors $e_E = (1, 0, 0, 0, 0, 0, 0)$ ($Q_{5, 2} = +1$) and $e_L = (1, 0, 0, 0, 0, 0, 1)$ ($Q_{5, 2} = -1$) spanning the signature-$(1, 1)$ Wick plane $\mathrm{span}(v_+, e_s)$ with Gram matrix and exact complex boost action
+\begin{equation}
+\label{eq:wick-plane}
+G_{\mathrm{Wick}} =
+\begin{pmatrix}
+2 & -2 \\
+-2 & -2
+\end{pmatrix},
+\quad
+\cosh\psi_{\mathrm{Wick}} = i,
+\quad
+\sinh\psi_{\mathrm{Wick}} = i\sqrt{2},
+\quad
+e_E \mapsto i e_L,\; e_s \mapsto i v_+,
+\end{equation}
+which maps the orthonormal basis $(e_E,\, e_s/\sqrt{2})$ directly onto $(i e_L,\, i v_+/\sqrt{2})$ while preserving $Q_{5, 2}$ and fixing $D_3 \oplus U$ pointwise. Exact integer arithmetic verifies all lifted braids, translations, boosts, and Wick matrices~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.75, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.25, 5.75);
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 5.38) {Unified Rank-Seven Parent $L_{5, 2}$ and Eight-Dimensional Forward Tube $T_+$};
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.55) rectangle (16.25, 6.20);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 5.84) {Unified Rank-Seven Parent $L_{5, 2}$ and Eight-Dimensional Forward Tube $T_+$};
 
-  % Top ambient box: II_{10,2}
-  \node[draw=twZincInk, fill=twZincRule!22, rounded corners=2.5pt, line width=0.85pt, minimum width=7.6cm, minimum height=0.76cm, align=center] (ii102) at (8.00, 4.72)
+  % Top ambient box: II_{10,2} with open gap above L_{5,2}
+  \node[draw=twZincInk, fill=twZincRule!22, rounded corners=2.5pt, line width=0.85pt, minimum width=7.8cm, minimum height=0.76cm, align=center] (ii102) at (8.00, 5.15)
     {\scriptsize\bfseries\textcolor{twZincInk}{12D Even Unimodular Parent $\mathrm{II}_{10, 2} = E_8 \oplus U_1 \oplus U_2$ ($\det = +1$, sig $(10,2)$)}};
 
   % Middle parent L_{5,2}
-  \node[draw=twViolet, fill=twViolet!9, rounded corners=2.5pt, line width=1.05pt, minimum width=6.6cm, minimum height=0.86cm, align=center] (l52) at (8.00, 3.55)
+  \node[draw=twViolet, fill=twViolet!9, rounded corners=2.5pt, line width=1.05pt, minimum width=6.8cm, minimum height=0.86cm, align=center] (l52) at (8.00, 3.55)
     {\scriptsize\bfseries\textcolor{twViolet}{Rank-7 Parent $L_{5, 2} = D_4 \oplus U \oplus \langle -2 \rangle$ ($\det = +8$, sig $(5,2)$)}\\[-1pt]
-     \tiny\textcolor{twZinc}{Complement in $\mathrm{II}_{10,2}$: $D_4 \oplus \langle +2 \rangle$ (glue index $8$)}};
+     \tiny\textcolor{twZinc}{Complement in $\mathrm{II}_{10,2}$: $D_4 \oplus \langle +2 \rangle$ (glue index $8$), $\mathrm{Sp}(2,\mathbb{R})$ removes $U$}};
 
-  \draw[twZincInk, ->, line width=0.8pt] (l52.north) -- node[right, font=\tiny, text=twZinc] {primitive isometric} (ii102.south);
+  \draw[twZincInk, ->, line width=0.85pt] (l52.north) -- node[right=3pt, font=\tiny\bfseries, text=twZinc] {primitive isometric} (ii102.south);
 
   % Left slice: Euclidean L_{5,1}
   \node[draw=twBlue, fill=twBlue!9, rounded corners=2.5pt, line width=0.95pt, minimum width=4.65cm, minimum height=1.50cm, align=center] (l51) at (2.55, 1.90)
@@ -123,9 +201,9 @@ Setting $s = 0$ leaves $Q_{5, 2} = x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w$, match
     {\scriptsize\bfseries\textcolor{twEmerald}{Lorentzian Slice $L_{4, 2} = v_+^\perp$ ($s = x_0$)}\\[-1pt]
      \tiny\textcolor{twZincInk}{$D_{3, 1} \oplus U$, $\det = +4$, sig $(4, 2)$}\\[-1pt]
      \tiny\textcolor{twZinc}{Zariski-dense boosts, $\mathrm{SU}(2, 2)$ twistors}\\[-1pt]
-     \tiny\textcolor{twZinc}{$6$-ray $c=1$ causal Dirac walks}};
+     \tiny\textcolor{twZinc}{$6$-ray $c=1$ lightcone Dirac walks}};
 
-  % Bottom centered intersection + tube (completely clear of Wick arrow!)
+  % Bottom centered intersection + tube
   \node[draw=twPink, fill=twPink!8, rounded corners=2.5pt, line width=0.9pt, minimum width=7.20cm, minimum height=1.08cm, align=center] (inter) at (8.00, 0.22)
     {\scriptsize\bfseries\textcolor{twPink}{Shared Intersection $D_3 \oplus U$ ($x_0 = s = 0$) and Forward Tube $T_+$}\\[-1pt]
      \tiny\textcolor{twZincInk}{$T_+ = \mathrm{SO}^+(4,2)/(\mathrm{SO}(4)\!\times\!\mathrm{SO}(2))$, Shilov boundary $D_{3,1}$, Wick locus $\mathbb{H}^4_{\mathrm{Wick}}$}\\[-1pt]
@@ -142,14 +220,45 @@ Setting $s = 0$ leaves $Q_{5, 2} = x_0^2 + x_1^2 + x_2^2 + x_3^2 + 2 u w$, match
 \label{fig:l52-bridge}
 \end{figure}
 
-As shown in Figure~\ref{fig:l52-bridge}, both $E_{10}$ and $L_{5, 2}$ embed primitively and isometrically into the unique twelve-dimensional even unimodular lattice of signature $(10, 2)$, namely the F-theory parent $\mathrm{II}_{10, 2} = E_8 \oplus U_1 \oplus U_2$~\cite{vafa1996} ($\det = +1$, with $L_{5, 2}^\perp \cap \mathrm{II}_{10, 2} = D_4 \oplus \langle +2 \rangle$ of glue index~$8$). Table~\ref{tab:dual-sig} summarizes the exact complementarity between the Euclidean and Lorentzian slices. Just as in F-theory, arithmetic containment in signature $(5, 2)$ or $(10, 2)$ unifies the discrete symmetry groups cleanly, while dynamically selecting a single $(3, 1)$ physical slicing free of two-time ghosts remains an explicit open problem.
+As shown in Figure~\ref{fig:l52-bridge}, both $E_{10}$ and $L_{5, 2}$ embed primitively and isometrically into the unique twelve-dimensional even unimodular lattice of signature $(10, 2)$, namely the F-theory parent $\mathrm{II}_{10, 2} = E_8 \oplus U_1 \oplus U_2$~\cite{vafa1996} ($\det = +1$, with $L_{5, 2}^\perp \cap \mathrm{II}_{10, 2} = D_4 \oplus \langle +2 \rangle$ of glue index~$8$). Embedding into signature $(4, 2)$, $(5, 2)$, or $(10, 2)$ raises the immediate physical question of whether the extra timelike direction introduces negative-norm two-time ghosts. Two exact algebraic reductions eliminate all free-particle, conformal, and non-dynamical fiber ghosts~\cite{pollard2026repo}:
+
+First, following Bars two-time gauge theory~\cite{bars2001}, imposing the first-class $\mathfrak{sp}(2, \mathbb{R})$ phase-space algebra
+\begin{align}
+\label{eq:sp2-algebra}
+Q_1 &\;=\; \frac{1}{2} X^T G X,
+\qquad
+Q_2 \;=\; \frac{1}{2} P^T G^{-1} P,
+\qquad
+Q_3 \;=\; X^T P, \\
+\{Q_1, Q_2\} &\;=\; Q_3,
+\qquad
+\{Q_3, Q_1\} \;=\; -2 Q_1,
+\qquad
+\{Q_3, Q_2\} \;=\; +2 Q_2, \nonumber
+\end{align}
+together with lightcone gauge conditions $\chi_1 = X^w - 1 = 0$ and $\chi_2 = P_u = 0$ on the hyperbolic plane $U = \mathrm{span}(X^u, X^w)$ yields a globally invertible $4 \times 4$ second-class constraint matrix with $\det(C) = +1$ and $C^{-1} = -C$. Eliminating $(X^u, X^w, P_u, P_w)$ removes the entire hyperbolic plane $U$ (one space plus one time) and reproduces the exact real Borel--Cayley coordinate $X^u = -\tfrac{1}{2} x_{\mathrm{red}}^T G_{\mathrm{red}} x_{\mathrm{red}}$ of $T_+$. Across $L_{4, 2} = D_{3, 1} \oplus U$ (reduced signature $(3, 1)$, $15$ $\mathfrak{so}(4, 2)$ generators) and both decompositions of $L_{5, 2}$ (reduced signature $(4, 1)$, $21$ $\mathfrak{so}(5, 2)$ generators), exact integer arithmetic verifies zero algebraic closure residual, canonical Dirac brackets $\{x^\mu, p_\nu\}_D = \delta^\mu_\nu$ hold identically, $\mathfrak{so}(p, q)$ Dirac closure holds to $\le 5.53 \times 10^{-15}$, and the residual first-class mass shell $Q_2 = 0$ enforces strictly nonnegative kinetic energy with zero negative-norm ghosts (with $p_5$ along $v_+$ generating massive $3+1\mathrm{D}$ kinematics $m = |p_5|/\sqrt{2}$).
+
+Second, inside $\mathrm{II}_{10, 2} = E_{10} \oplus U_2$, lifting modular generators $S$ and $T$ of $\mathrm{SL}(2, \mathbb{Z})$ to $\mathrm{GL}(12, \mathbb{Z})$ fixes all ten basis vectors of $E_{10}$ pointwise while preserving the antisymmetric intersection form $\Omega_{U_2}$ on $H^1(T^2, \mathbb{Z})$ and acting covariantly on the complex-structure metric
+\begin{equation}
+\label{eq:elliptic-metric}
+M(\tau) \;=\; \frac{1}{\ImPart\tau}
+\begin{pmatrix}
+|\tau|^2 & \RePart\tau \\
+\RePart\tau & 1
+\end{pmatrix},
+\qquad
+\det M(\tau) \;=\; 1,
+\qquad
+\Tr M(\tau) \;=\; \frac{|\tau|^2 + 1}{\ImPart\tau} \;\ge\; 2 \;>\; 0,
+\end{equation}
+which proves $M(\tau) \succ 0$ identically for all $\ImPart\tau > 0$ (achieving $\lambda_{\min} = 0.266$ as its minimum across the $5$ sampled test moduli, attained at $\tau = 1.7 + 2.4 i$) and confirms that $U_2$ functions as a modular elliptic fiber rather than a propagating second spacetime time. Table~\ref{tab:dual-sig} summarizes the complementarity of the two slices, while noting that extending exact first-class $\mathrm{Sp}(2, \mathbb{R})$ closure to nonlinear interacting curved two-time gravity remains open.
 
 \begin{table}[tb]
 \centering
 \caption{Dual-signature comparison of the two orthogonal slices inside $L_{5, 2}$~\cite{pollard2026repo}.}
 \label{tab:dual-sig}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lll@{}}
 \toprule
@@ -158,10 +267,11 @@ Property & Euclidean $O(5, 1; \mathbb{Z})$ ($\{3, 3, 3, 4, 3\}$) & Lorentzian $O
 Lattice invariant & Rank $6$, even, $\det = -4$, sig $(5, 1)$ & Rank $6$, even, $\det = +4$, sig $(4, 2)$ \\
 Horosphere & Euclidean $D_4$ ($++++$), OS reflection & Minkowski $D_{3, 1}$ ($-+++$), zero Wick rotation \\
 Cusp stabilizer & $D_4 \rtimes W(F_4)$ (finite point group $1{,}152$) & $D_{3, 1} \rtimes O^+(3, 1; \mathbb{Z})$ (Zariski-dense boosts) \\
+Radiative protection & Dim-$4$ and dim-$6$ exact ($W(F_4) + T_+$) & Exact on infinite orbits, $O(1/N_{\mathrm{cut}}^2)$ if truncated \\
 Bulk stabilizer & Compact $W(B_5)$ ($3{,}840$), $32$-facet cell & Non-compact $\mathrm{SO}^+(4, 1)$ on $\mathrm{AdS}_5$, compact on $T_+$ \\
-Isotropy and scales & $5$-design $O(p^6)$, $\arcosh(3)$, $\varphi^2$ & $3$-design $O(p^4)$ ($6$ null rays), $\arcosh(3)$, $\varphi^4$ \\
+Isotropy and scales & $5$-design $O(p^6)$, $\arcosh(3)$ ($[3,4,3,4]$), $\varphi^2$ & $3$-design $O(p^4)$ ($6$ null rays), $\arcosh(3)$, $\varphi^4$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-With both the Euclidean five-orthoplex bulk and the Lorentzian null horosphere grounded in one arithmetic lattice, we now examine how chiral gauge representations, three generations, and quark-lepton flavor emerge on the $32$ facets of the five-orthoplex cell.
+With both the Euclidean five-orthoplex bulk and the Lorentzian null horosphere unified inside one arithmetic lattice, the next question is how chiral gauge representations, three generations, and quark-lepton flavor emerge on the $32$ facets of the five-orthoplex cell.

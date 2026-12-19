@@ -191,6 +191,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0049-hurwitz-prime-orbit-blocking',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0050',
+    dir: 'text/0050-five-dimensional-hyperbolic-orthoplex-geometry',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =

@@ -64,8 +64,11 @@
 //            strict Osterwalder-Schrader reflection positivity), contrasting with wrong-sign
 //            Euclidean GHP instability (negative eigenvalues and UV boundary runaway).
 //          - Exact deterministic forward-backward dynamic programming (zero Monte Carlo) for fixed
-//            4-volume V_4 over N = 40 slices: smooth emergent 4D de Sitter blob <V(t)> ~ cos^3
-//            (fit R^2 > 0.99 for both kernels) AND d_H = 4 scaling (V_peak ~ V_4^{3/4}, R_dS ~ V_4^{1/4}).
+//            4-volume V_4 = 440, 660 over N = 40 slices yields smooth emergent 4D de Sitter blobs
+//            <V(t)> ~ 1 + A cos^3((t - 20)/R_dS) (fit R^2 > 0.997 for both kernels).
+//          - Separate stationary-action discrete CDT instanton solver on N = 120 slices (V_4 = 500
+//            vs 2000, eliminating center-of-mass wandering) achieves cos^3 R^2 > 0.99998 and
+//            d_H = 4.24 scaling (tracking V_peak ~ V_4^{3/4}, R_dS ~ V_4^{1/4} with finite-volume shift).
 //     (3B) Exact complex-Hermitian non-commuting modular state space (dim 8 and bipartite 4x4 = 16):
 //          - First-order modular first law d S_EE / d eps = d <K_0> / d eps (err < 1e-13).
 //          - Second-order relative-entropy positivity = Kubo-Mori-Bogoliubov Quantum Fisher metric
@@ -514,7 +517,9 @@ export interface TwoTimeSp2ReductionReport {
   readonly diracConstraintVanishingMaxError: number
   readonly reducedGeneratorsDiracAlgebraMaxError: number
   readonly allSampleStatesPositiveKineticNorm: boolean
+  readonly timeInverseMetricEntry: number
   readonly minimumPhysicalEnergySquared: number
+  readonly minimumSpatialKineticNorm: number
   readonly negativeNormGhostModeCount: number
 }
 
@@ -636,7 +641,9 @@ function analyzeTwoTimeSp2Reduction(options: {
   let diracConstraintVanishingMaxError = 0
   let reducedGeneratorsDiracAlgebraMaxError = 0
   let allSampleStatesPositiveKineticNorm = true
+  let timeInverseMetricEntry = 0
   let minimumPhysicalEnergySquared = Infinity
+  let minimumSpatialKineticNorm = Infinity
 
   // Part 0: Exact bigint (zero-rounding) verification of Sp(2, R) & {L_{AB}, Q_a} = 0 on integer phase-space points
   // Scale G^{-1} by integer factor 2 so both G and 2 G^{-1} are exact integer matrices on L_{4,2} and L_{5,2}
@@ -843,15 +850,20 @@ function analyzeTwoTimeSp2Reduction(options: {
       }
     }
     const timeInvMetric = reducedMetricInv[timePosInReduced!]![timePosInReduced!]!
-    // timeInvMetric < 0, so -timeInvMetric * p_time^2 = spatialEnergySquared > 0
-    const physicalEnergySquared = spatialEnergySquared
-    if (physicalEnergySquared <= 0 || timeInvMetric >= 0) {
+    timeInverseMetricEntry = timeInvMetric
+    // timeInvMetric < 0, so Q_2 = (1/2) (timeInvMetric * p_time^2 + spatialEnergySquared) = 0
+    // gives spatialEnergySquared = (-timeInvMetric) * p_time^2 and true p_time^2 = spatialEnergySquared / (-timeInvMetric).
+    const physicalEnergySquared = spatialEnergySquared / -timeInvMetric
+    if (spatialEnergySquared <= 0 || physicalEnergySquared <= 0 || timeInvMetric >= 0) {
       allSampleStatesPositiveKineticNorm = false
     }
     if (physicalEnergySquared < minimumPhysicalEnergySquared) {
       minimumPhysicalEnergySquared = physicalEnergySquared
     }
-    const pTime = Math.sqrt(spatialEnergySquared / -timeInvMetric)
+    if (spatialEnergySquared < minimumSpatialKineticNorm) {
+      minimumSpatialKineticNorm = spatialEnergySquared
+    }
+    const pTime = Math.sqrt(physicalEnergySquared)
     reducedMomentum[timePosInReduced!] = pTime
 
     // Construct exact gauge-fixed ambient (X, P) on the constraint surface:
@@ -1069,7 +1081,9 @@ function analyzeTwoTimeSp2Reduction(options: {
     diracConstraintVanishingMaxError,
     reducedGeneratorsDiracAlgebraMaxError,
     allSampleStatesPositiveKineticNorm,
+    timeInverseMetricEntry,
     minimumPhysicalEnergySquared,
+    minimumSpatialKineticNorm,
     negativeNormGhostModeCount: reducedNegative === 1 && allSampleStatesPositiveKineticNorm ? 0 : 1,
   }
 }
@@ -1483,7 +1497,7 @@ export interface EntireFunctionIDGAuditReport {
   readonly tomboulisC2PotentialAtOriginNumerical: number
   readonly tomboulisC2EuclideanPropagatorAtK3M: number
   readonly tomboulisC2TimelikePropagatorAtE3M: number
-  readonly tomboulisC2StokesWedgePropagatorAt3iM: number
+  readonly tomboulisC2StokesWedgePropagatorAt9iM2: number
   readonly tomboulisC2MicroAcausalTailFractionOutsideOneOverM: number
 }
 
@@ -1493,7 +1507,7 @@ export interface DiscreteUnitaryD31OperatorReport {
   readonly coinUnitarityMaxError: number
   readonly fullOperatorUnitarityMaxError: number
   readonly operatorSpectralNorm: number
-  readonly eigenvalueModulusMaxDeviationFromOne: number
+  readonly singularValueMaxDeviationFromOne: number
   readonly propagationLatticeExtent: number
   readonly propagationHilbertDimension: number
   readonly propagationTicks: number
@@ -1691,7 +1705,9 @@ function runDiscreteUnitaryD31Audit(): DiscreteUnitaryD31OperatorReport {
   }
   const gramEigs = diagonalizeRealSymmetric(realSymGram).eigenvalues
   const operatorSpectralNorm = Math.sqrt(Math.max(...gramEigs))
-  const eigenvalueModulusMaxDeviationFromOne = Math.max(
+  // Eigenvalues of U^dagger U are squared singular values sigma_k^2, so max |sigma_k - 1| = 0
+  // together with U^dagger U = I implies |lambda_k| = 1 for every eigenvalue of unitary U.
+  const singularValueMaxDeviationFromOne = Math.max(
     ...gramEigs.map((ev) => Math.abs(Math.sqrt(Math.max(0, ev)) - 1)),
   )
 
@@ -1786,7 +1802,7 @@ function runDiscreteUnitaryD31Audit(): DiscreteUnitaryD31OperatorReport {
     coinUnitarityMaxError,
     fullOperatorUnitarityMaxError,
     operatorSpectralNorm,
-    eigenvalueModulusMaxDeviationFromOne,
+    singularValueMaxDeviationFromOne,
     propagationLatticeExtent: extentProp,
     propagationHilbertDimension: dimProp,
     propagationTicks,
@@ -1980,7 +1996,7 @@ export function runTest2GhostFreeAndUnitary(): Test2GhostFreeAndUnitaryReport {
   )
 
   // Smeared Newtonian potential V(r) / (G m) = -(2 / (pi r)) int_0^infty (sin(k r) / k) e^{-k^2/M^2} dk
-  // Exact: -(1 / r) erf(M r / 2); at r = 0: -M / sqrt(pi)
+  // Exact: -(1 / r) erf(M r / 2), with finite origin limit -M / sqrt(pi) at r = 0
   const c1PotentialOriginNum =
     -(2 / Math.PI) * gaussLegendreComposite((k) => Math.exp((-k * k) / m2), 0, 8 * massScaleM, 32)
   const c1PotentialOriginExact = -massScaleM / Math.sqrt(Math.PI)
@@ -2010,8 +2026,8 @@ export function runTest2GhostFreeAndUnitary(): Test2GhostFreeAndUnitaryReport {
   })
 
   const c1RelativeDiffAtR12 = c1NewtonianProfile.find((p) => p.radiusOverInvM === 12)!.relativeDiffVsNewtonian
-  // Timelike UV blowup of C1 at s = +E^2 = +9 M^2: |1 / (s e^{-s/M^2})| = e^9 / 9
-  const c1TimelikeAtE3M = Math.exp(9) / (9 * m2)
+  // Timelike UV blowup of C1 at s = +E^2 = +9 M^2 computed directly via 1 / |c1D2(s)| = e^9 / (9 M^2)
+  const c1TimelikeAtE3M = 1 / complexAbs(c1D2(complex(9 * m2, 0)))
 
   // Tomboulis quartic C2: D_2(s) = s exp(+s^2 / M^4), D_2'(s) / D_2(s) = 1/s + 2 s / M^4
   const c2D2 = (s: ComplexNumber): ComplexNumber => {
@@ -2020,10 +2036,38 @@ export function runTest2GhostFreeAndUnitary(): Test2GhostFreeAndUnitaryReport {
   }
   const c2D2LogDeriv = (s: ComplexNumber): ComplexNumber =>
     complexAdd(complexDiv(complex(1, 0), s), complex((2 * s.re) / m4, (2 * s.im) / m4))
+  // Direct quotient D_2'(s) / D_2(s) evaluated through c2D2(s) at small radius R = 2 (no exp(R^2) overflow)
+  const c2DirectLogDeriv = (s: ComplexNumber): ComplexNumber => {
+    const sSq = complexMul(s, s)
+    const expPos = complexExp(complex(sSq.re / m4, sSq.im / m4))
+    const val = c2D2(s)
+    const deriv = complexMul(
+      complexAdd(complex(1, 0), complex((2 * sSq.re) / m4, (2 * sSq.im) / m4)),
+      expPos,
+    )
+    return complexDiv(deriv, val)
+  }
 
-  const c2ZeroCounts = [2, 10, 50].map((radius) =>
-    contourArgumentPrinciple(c2D2LogDeriv, radius, contourSamples),
-  )
+  const c2ZeroCounts = [2, 10, 50].map((radius) => {
+    const analytic = contourArgumentPrinciple(c2D2LogDeriv, radius, contourSamples)
+    if (radius === 2) {
+      const direct = contourArgumentPrinciple(c2DirectLogDeriv, radius, contourSamples)
+      return {
+        radius,
+        zeroCountReal: direct.zeroCountReal,
+        zeroCountImag: direct.zeroCountImag,
+        nearestIntegerCount: direct.nearestIntegerCount,
+        residualFromInteger: Math.max(
+          direct.residualFromInteger,
+          Math.hypot(
+            direct.zeroCountReal - analytic.zeroCountReal,
+            direct.zeroCountImag - analytic.zeroCountImag,
+          ),
+        ),
+      }
+    }
+    return analytic
+  })
   const c2Res0 = contourResidue(
     (s) => complexDiv(complex(1, 0), c2D2(s)),
     complex(0, 0),
@@ -2043,10 +2087,11 @@ export function runTest2GhostFreeAndUnitary(): Test2GhostFreeAndUnitaryReport {
     -(2 / Math.PI) *
     gaussLegendreComposite((k) => Math.exp((-k * k * k * k) / m4), 0, 5 * massScaleM, 40)
 
-  // Compare Euclidean (s = -9), Timelike (s = +9), and Stokes-wedge (s = 3 i, theta = pi/2)
-  const c2EuclideanAtK3M = Math.exp(-81) / (9 * m2)
-  const c2TimelikeAtE3M = Math.exp(-81) / (9 * m2)
-  const c2StokesWedgeAt3iM = Math.exp(81) / (3 * massScaleM)
+  // Compare radius-matched |s| = 9 M^2 points directly through 1 / |c2D2(s)|:
+  // Euclidean (s = -9 M^2), Timelike (s = +9 M^2), and Stokes-wedge (s = 9 i M^2, s^2 = -81 M^4)
+  const c2EuclideanAtK3M = 1 / complexAbs(c2D2(complex(-9 * m2, 0)))
+  const c2TimelikeAtE3M = 1 / complexAbs(c2D2(complex(9 * m2, 0)))
+  const c2StokesWedgeAt9iM2 = 1 / complexAbs(c2D2(complex(0, 9 * m2)))
 
   // Quantify nonlocal smearing width (micro-acausal precursor fraction outside |t| <= 1/M)
   // Kernel K_t(t) = (1 / (2 pi)) int_{-infty}^{infty} cos(omega t) exp(-omega^4 / M^4) d omega
@@ -2087,7 +2132,7 @@ export function runTest2GhostFreeAndUnitary(): Test2GhostFreeAndUnitaryReport {
     tomboulisC2PotentialAtOriginNumerical: c2PotentialOriginNum,
     tomboulisC2EuclideanPropagatorAtK3M: c2EuclideanAtK3M,
     tomboulisC2TimelikePropagatorAtE3M: c2TimelikeAtE3M,
-    tomboulisC2StokesWedgePropagatorAt3iM: c2StokesWedgeAt3iM,
+    tomboulisC2StokesWedgePropagatorAt9iM2: c2StokesWedgeAt9iM2,
     tomboulisC2MicroAcausalTailFractionOutsideOneOverM: c2MicroAcausalTailFraction,
   }
 
@@ -2132,19 +2177,27 @@ export interface CdtKernelAuditReport {
   readonly secondCosCubedR2: number
   readonly stationaryInstantonCosCubedR2Small: number
   readonly stationaryInstantonCosCubedR2Large: number
+  readonly stationaryInstantonMaxProjectedGradientSmall: number
+  readonly stationaryInstantonMaxProjectedGradientLarge: number
   readonly stationaryPeakScalingExponent: number
   readonly stationaryRadiusScalingExponent: number
   readonly stationaryImpliedHausdorffDimension: number
 }
 
 export interface WrongSignEuclideanGhpControlReport {
+  readonly matchedControlC1: number
   readonly negativeEigenvalueCount: number
   readonly minEigenvalue: number
   readonly maxEigenvalue: number
-  readonly eigenvalueBlowupRatioVsCdt: number
+  readonly matchedAgjlCdtMacroscopicNegativeEigenvalueCount: number
+  readonly matchedAgjlCdtMinEigenvalue: number
+  readonly matchedAgjlCdtMaxEigenvalue: number
+  readonly eigenvalueBlowupRatioVsMatchedCdt: number
+  readonly eigenvalueBlowupRatioVsDropletCdt: number
   readonly choleskySucceeded: boolean
   readonly uvExtremeVolumeJumpMeanSquared: number
-  readonly cdtVolumeJumpMeanSquared: number
+  readonly matchedCdtVolumeJumpMeanSquared: number
+  readonly dropletCdtVolumeJumpMeanSquared: number
 }
 
 export interface HolographicRelativeEntropyReport {
@@ -2219,8 +2272,9 @@ function buildCdtTransferMatrix(options: {
       } else if (kineticType === 'bochner') {
         kineticExponent = -(2 / c1) * (sqrtVI - sqrtVJ) * (sqrtVI - sqrtVJ)
       } else {
-        // Bare Euclidean wrong-sign GHP kinetic instability (clamped exponent only to avoid IEEE Inf)
-        kineticExponent = Math.min(25, ((vI - vJ) * (vI - vJ)) / (c1 * (vI + vJ)))
+        // Bare Euclidean wrong-sign GHP kinetic instability (exact unclamped exponent: at c_1 = 2.0
+        // on V in {1..64}, max exponent is 63^2 / (2 * 65) = 30.5308, e^{30.53} ~ 1.82e+13, exact in Float64)
+        kineticExponent = ((vI - vJ) * (vI - vJ)) / (c1 * (vI + vJ))
       }
       const potentialExponent =
         -0.5 * c2 * (vICubeRoot + vJCubeRoot) - 0.5 * lambda * (vI + vJ)
@@ -2766,6 +2820,8 @@ function auditCdtKernel(options: {
     secondCosCubedR2: fit2.rSquared,
     stationaryInstantonCosCubedR2Small: statFitSmall.rSquared,
     stationaryInstantonCosCubedR2Large: statFitLarge.rSquared,
+    stationaryInstantonMaxProjectedGradientSmall: statSmall.maxProjectedGradient,
+    stationaryInstantonMaxProjectedGradientLarge: statLarge.maxProjectedGradient,
     stationaryPeakScalingExponent,
     stationaryRadiusScalingExponent,
     stationaryImpliedHausdorffDimension,
@@ -3106,7 +3162,7 @@ function runHolographicRelativeEntropyAudit(): HolographicRelativeEntropyReport 
     }
   }
 
-  // Direct 32-point composite Gauss-Legendre quadrature of int_0^1 ds Tr(sigma^{1-s} dK_tilde sigma^s dK_tilde)
+  // Direct 64-node composite Gauss-Legendre quadrature (4 panels x 16 nodes) of int_0^1 ds Tr(sigma^{1-s} dK_tilde sigma^s dK_tilde)
   const kmbQuantumFisherQuadrature = gaussLegendreComposite(
     (sVal) => {
       const sigma1MinusS = buildHermitianFromSpectrum(
@@ -3196,7 +3252,7 @@ function runHolographicRelativeEntropyAudit(): HolographicRelativeEntropyReport 
   )
 
   // 6th-order 3-point Richardson extrapolation for (d^2/d eps^2) S(rho(eps) || sigma)|_0
-  // Using h = 2e-2, 1e-2, 5e-3 keeps S ~ 1e-4 (zero catastrophic cancellation) while removing O(h^2) and O(h^4)!
+  // Using h = 4e-2, 2e-2, 1e-2 keeps S ~ 1e-4 to 1e-3 (zero catastrophic cancellation) while removing O(h^2) and O(h^4)
   const richardson6thSecondDeriv = (
     selector: (res: { readonly relEnt: number; readonly modDiff: number }) => number,
     includeSecondOrder: boolean,
@@ -3346,6 +3402,7 @@ function runHollandsWaldD3CanonicalEnergyAudit(): HollandsWaldD3CanonicalEnergyR
   const points: HollandsWaldD3ConvergencePoint[] = gridSizes.map((gridSizeN) => {
     const spacingA = 1 / gridSizeN
     const siteCountD3 = (gridSizeN * gridSizeN * gridSizeN) / 2
+    // Continuum [0, 1]^3 integral uses uniform voxelVolume = 1 / siteCountD3 (Lean uses unit site weight V_x = 1)
     const voxelVolume = 1 / siteCountD3
     // Continuum-normalized D_3 Laplacian: Delta_{D_3} f(x) = (1 / (4 a^2)) sum_{12 nn} (f(x+v) - f(x))
     // Discrete gradient energy: -sum_x V_x f(x) Delta_{D_3} f(x) = (1 / (8 a^2)) sum_x V_x sum_{12 nn} (f(x+v) - f(x))^2 >= 0!
@@ -3412,11 +3469,12 @@ function runHollandsWaldD3CanonicalEnergyAudit(): HollandsWaldD3CanonicalEnergyR
 }
 
 export function runTest3CdtAndRelativeEntropy(): Test3CdtAndRelativeEntropyReport {
-  // Well-conditioned physical CDT parameters:
-  //   - Diagonal damping at V = 64 is exp(-2.6*4 - 0.03*64) = exp(-12.32) ~ 4.5e-6, keeping ALL 64
+  // Well-conditioned physical CDT parameters (c_1 = 0.06, c_2 = 2.2, lambda = 0.02):
+  //   - Diagonal damping at V = 64 is exp(-2.2*4 - 0.02*64) = exp(-10.08) ~ 4.19e-5, keeping ALL 64
   //     eigenvalues cleanly positive far above IEEE-754 noise and ground state psi_0(V) > 0 for all V.
-  //   - Classical instanton: R_dS = sqrt(9 / (2 c_1 c_2)) V_0^{1/3} = 3.80 V_0^{1/3}, giving
-  //     smooth S^4 droplets inside N = 40 with peak well below V_max = 64 and R^2 > 0.999.
+  //   - Classical instanton: R_dS = sqrt(9 / (2 c_1 c_2)) V_0^{1/3} = 5.84 V_0^{1/3}, giving
+  //     smooth S^4 droplets inside N = 40 with peak well below V_max = 64 (quantum R^2 > 0.997,
+  //     stationary N = 120 instanton R^2 > 0.99998).
   const volumeMax = 64
   const sliceCount = 40
   const alpha = 0.0
@@ -3452,16 +3510,26 @@ export function runTest3CdtAndRelativeEntropy(): Test3CdtAndRelativeEntropyRepor
     lambda,
   })
 
-  // Contrast with bare Euclidean wrong-sign GHP kinetic instability (same c_2, lambda, flipped kinetic sign)
+  // Contrast bare Euclidean wrong-sign GHP kinetic instability against BOTH a matched c_1 = 2.0
+  // AGJL CDT control (same c_1, c_2, lambda, flipped kinetic sign only) and the c_1 = 0.06 droplet regime
+  const matchedControlC1 = 2.0
   const wrongSignTransfer = buildCdtTransferMatrix({
     volumeMax,
     kineticType: 'wrong_sign_ghp',
     alpha,
-    c1: 2.0,
+    c1: matchedControlC1,
     c2,
     lambda,
   })
-  const cdtTransferForJump = buildCdtTransferMatrix({
+  const matchedAgjlCdtTransfer = buildCdtTransferMatrix({
+    volumeMax,
+    kineticType: 'agjl',
+    alpha,
+    c1: matchedControlC1,
+    c2,
+    lambda,
+  })
+  const dropletCdtTransferForJump = buildCdtTransferMatrix({
     volumeMax,
     kineticType: 'agjl',
     alpha,
@@ -3471,6 +3539,7 @@ export function runTest3CdtAndRelativeEntropy(): Test3CdtAndRelativeEntropyRepor
   })
   const wrongSignEigs = diagonalizeRealSymmetric(wrongSignTransfer)
   const wrongCholesky = attemptCholeskyLower(wrongSignTransfer)
+  const matchedAgjlEigs = diagonalizeRealSymmetric(matchedAgjlCdtTransfer)
 
   // Measure expected squared volume jump <(V - V')^2> under single-step transfer weight T_{V, V'}
   const meanSqJump = (matrix: readonly (readonly number[])[]): number => {
@@ -3487,15 +3556,29 @@ export function runTest3CdtAndRelativeEntropy(): Test3CdtAndRelativeEntropyRepor
     return jSum / wSum
   }
 
+  // Note: T_AGJL(c_1 = 2.0) is unconditionally strictly positive definite in exact real arithmetic
+  // (proved in Lean Theorem 3), though its smooth 64x64 bandwidth gives condition number > 10^{17}
+  // so its tiniest eigenvalues round to ~-8e-19 (~-4e-18 * maxEig) in Float64. Using the same
+  // -1e-12 threshold cleanly separates IEEE-754 noise (0/64) from wrong-sign GHP indefiniteness (32/64 down to -5.06e+10).
+  const matchedAgjlMaxEig = matchedAgjlEigs.eigenvalues[volumeMax - 1]!
   const wrongSignGhpControl: WrongSignEuclideanGhpControlReport = {
+    matchedControlC1,
     negativeEigenvalueCount: wrongSignEigs.eigenvalues.filter((ev) => ev < -1e-12).length,
     minEigenvalue: wrongSignEigs.eigenvalues[0]!,
     maxEigenvalue: wrongSignEigs.eigenvalues[volumeMax - 1]!,
-    eigenvalueBlowupRatioVsCdt:
+    matchedAgjlCdtMacroscopicNegativeEigenvalueCount: matchedAgjlEigs.eigenvalues.filter(
+      (ev) => ev < -1e-12,
+    ).length,
+    matchedAgjlCdtMinEigenvalue: matchedAgjlEigs.eigenvalues[0]!,
+    matchedAgjlCdtMaxEigenvalue: matchedAgjlMaxEig,
+    eigenvalueBlowupRatioVsMatchedCdt:
+      wrongSignEigs.eigenvalues[volumeMax - 1]! / matchedAgjlMaxEig,
+    eigenvalueBlowupRatioVsDropletCdt:
       wrongSignEigs.eigenvalues[volumeMax - 1]! / cdtAgjlKernel.maxEigenvalue,
     choleskySucceeded: wrongCholesky.succeeded,
     uvExtremeVolumeJumpMeanSquared: meanSqJump(wrongSignTransfer),
-    cdtVolumeJumpMeanSquared: meanSqJump(cdtTransferForJump),
+    matchedCdtVolumeJumpMeanSquared: meanSqJump(matchedAgjlCdtTransfer),
+    dropletCdtVolumeJumpMeanSquared: meanSqJump(dropletCdtTransferForJump),
   }
 
   const holographicRelativeEntropy = runHolographicRelativeEntropyAudit()

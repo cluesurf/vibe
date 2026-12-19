@@ -15,17 +15,19 @@
 //          (proving dim_Q ker = d with zero floating-point ambiguity) for:
 //            - Fixed-clock O_h x Z_t (order 96): dim(Sym^2)=2, dim(Sym^4)=4, dim(Sym^6)=7
 //            - Euclidean D_4 W(F_4) (order 1,152): dim(Sym^2)=1, dim(Sym^4)=1, dim(Sym^6)=2
-//            - Lorentzian O^+(3, 1; Z) (<O_h, Lambda_xy, Lambda_yz, Lambda_zx>):
-//              dim(Sym^2)=1, dim(Sym^4)=1, dim(Sym^6)=1 (full continuous SO^+(3,1) rigidity!)
-//     (1B) Live 1-loop 4D Brillouin-zone self-energy Sigma(p) comparison (single-species and
+//            - Proper Zariski-dense subgroup Gamma = <O_h, Lambda_xy, Lambda_yz, Lambda_zx> < O^+(3, 1; Z):
+//              dim(Sym^2)=1, dim(Sym^4)=1, dim(Sym^6)=1 (stronger upper bound for O^+(3, 1; Z), forcing full SO^+(3,1) rigidity!)
+//     (1B) Live 1-loop 4D Brillouin-zone scalar-bubble self-energy Sigma(p) comparison (single-species and
 //          two-species with distinct masses/stencils) comparing fixed-clock O_h x Z_t, cubic
 //          Euclidean Z^4 (W(B_4)), and 24-cell Euclidean D_4 (W(F_4)), plus exact Chadha-Nielsen
-//          QED 1-loop IR RG integration (M_Pl -> m_e) proving RG damping (~15-20%) cannot rescue
-//          an O(1) fixed-clock splitting, and dim-8 suppression bounds for W(F_4).
+//          QED 1-loop IR RG integration (M_Pl -> m_e) for BOTH flavor-nonsinglet (c_e - c_mu) and full
+//          electron-photon (c_e - c_gamma) splittings proving IR RG cannot rescue a fixed-clock
+//          splitting, and dim-8 suppression bounds for W(F_4).
 //     (1C) Honest trade-off for intrinsic Lorentzian O^+(3, 1; Z) causal-set sums: proving any
 //          finite time-shell truncation |v_0| <= N_cut breaks O^+(3, 1; Z) -> O_h with nonzero
-//          boost escape fraction and O(1 / N_cut^2) boost violation on smooth-cutoff D_{3,1}
-//          hyperboloid sums, contrasting directly with finite-neighbor W(F_4) + OS T_+ locality.
+//          boost escape fraction (4/6 = 66.7% at N_cut = 1, ~70.5% asymptotically) and O(1 / N_cut^2)
+//          boost violation on sharp time-shell-cutoff D_{3,1} hyperboloid sums, contrasting directly
+//          with finite-neighbor W(F_4) + OS T_+ locality.
 //
 //   Test 2: Exact finite-a_0 nonlinear discrete Bianchi identities & zero Stuckelberg graviton mass:
 //     (2A) Periodic N = 2 4D D_4 simplicial complex on T^4 (V=32, E=480, P=768): exact Schlafli
@@ -798,10 +800,19 @@ export interface Test1RadiativeLorentzReport {
     readonly constantAlphaDampingFactor: number
     readonly runningQed1LoopDampingFactor: number
     readonly runningSmMultiThresholdDampingFactor: number
+    readonly runningSmUpperEnvelopeB8DampingFactor: number
+    readonly runningQed1LoopElectronPhotonDampingFactor: number
+    readonly runningSmMultiThresholdElectronPhotonDampingFactor: number
+    readonly runningSmUpperEnvelopeB8ElectronPhotonDampingFactor: number
+    readonly fixedClockQedProxyRawDeltaCSq: number
     readonly fixedClockQed1LoopRawSplitting: number
     readonly fixedClockAfterIrRgSplitting: number
+    readonly fixedClockAfterIrRgElectronPhotonSplitting: number
+    readonly fixedClockAfterIrRgElectronPhotonEnvelopeSplitting: number
     readonly crabNebulaSynchrotronBound: number
     readonly fixedClockExcessOverCrabBoundOrdersOfMagnitude: number
+    readonly fixedClockElectronPhotonExcessOverCrabBoundOrdersOfMagnitude: number
+    readonly fixedClockElectronPhotonEnvelopeExcessOverCrabBoundOrdersOfMagnitude: number
     readonly wf4Dim8AtLhc10TeV: number
     readonly wf4Dim8AtCrab100TeV: number
     readonly wf4Dim8AtUhecr10e11GeV: number
@@ -809,6 +820,9 @@ export interface Test1RadiativeLorentzReport {
   readonly lorentzianCausalCutoffTradeoff: {
     readonly rows: readonly CausalCutoffAuditRow[]
     readonly boostViolationPowerLawSlope: number
+    readonly oneHopFixedClockNullCount: number
+    readonly oneHopFixedClockEscapedCount: number
+    readonly oneHopFixedClockBoostXyEscapeFraction: number
     readonly oneHopFixedClockRelativeBoostViolation: number
   }
 }
@@ -1040,7 +1054,7 @@ function evalKineticD4(k0: number, k1: number, k2: number, k3: number): KineticD
 //   2 * (2 |k|^2 - (2/3) sum k_i^4) + 16 * ((1/2) |k|^2 - (1/24) sum k_i^4 - (1/4) sum_{i<j} k_i^2 k_j^2)
 //   = 12 |k|^2 - 2 sum k_i^4 - 4 sum_{i<j} k_i^2 k_j^2 = 12 |k|^2 - 2 (|k|^2)^2!
 // Divide by 12 -> K_dual(k) = (1/6) sum_mu (1 - cos 2 k_mu) + (4/3) (1 - cos k0 cos k1 cos k2 cos k3)
-//                           = |k|^2 - (1/6) |k|^4 + O(k^6) — 100% W(F_4)-invariant!
+//                           = |k|^2 - (1/6) |k|^4 + O(k^6), 100% W(F_4)-invariant!
 function evalKineticD4DualShell(k0: number, k1: number, k2: number, k3: number): KineticDerivs {
   const c = [Math.cos(k0), Math.cos(k1), Math.cos(k2), Math.cos(k3)] as const
   const s = [Math.sin(k0), Math.sin(k1), Math.sin(k2), Math.sin(k3)] as const
@@ -1388,7 +1402,7 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
   )
 
   const groupO31Z = auditGroupOnDegrees(
-    'O^+(3, 1; Z) (<O_h, Lambda_xy, Lambda_yz, Lambda_zx>)',
+    'Gamma = <O_h, Lambda_xy, Lambda_yz, Lambda_zx> < O^+(3, 1; Z)',
     null,
     gensO31Z,
     {
@@ -1479,25 +1493,41 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
     mSqB,
   )
 
-  // Chadha-Nielsen QED 1-loop IR RG running: mu d(Delta c)/d(mu) = +(4 alpha(mu) / (3 pi)) Delta c
-  // Running from k_UV = M_Pl = 1.2209e19 GeV down to m_e = 5.1099895e-4 GeV
+  // Chadha-Nielsen QED 1-loop IR RG running from k_UV = M_Pl = 1.2209e19 GeV down to m_e = 5.1099895e-4 GeV:
+  //   1. Flavor-nonsinglet fermion splitting (c_e - c_mu, fixed photon):
+  //        mu d(Delta c_ns)/d(mu) = +(4 alpha(mu) / (3 pi)) Delta c_ns
+  //        D_ns(b_1, alpha_0, t) = (1 - (2 b_1 alpha_0 / (3 pi)) t)^{2 / b_1}
+  //   2. Full electron-photon splitting (c_e - c_gamma, including photon vacuum polarization
+  //      mu d(c_gamma)/d(mu) = -(2 alpha(mu) / (3 pi)) sum_f N_c Q_f^2 (c_f - c_gamma)):
+  //        mu d(Delta c_eg)/d(mu) = +((4 + 2 b_1) alpha(mu) / (3 pi)) Delta c_eg
+  //        D_eg(b_1, alpha_0, t) = (1 - (2 b_1 alpha_0 / (3 pi)) t)^{1 + 2 / b_1}
+  //      (where b_1 = 8 is the full SM upper envelope on alpha(mu) and the damping rate, giving a lower bound on D_eg).
   const alphaLow = 1 / 137.035999084
   const mPlGeV = 1.2209e19
   const mEGeV = 5.1099895e-4
   const logRatioMPlOverMe = Math.log(mPlGeV / mEGeV)
   const constantAlphaDampingFactor = Math.exp(-((4 * alphaLow) / (3 * Math.PI)) * logRatioMPlOverMe)
 
-  // 1-loop running QED coupling (1 charged Dirac fermion): alpha(mu) = alpha_0 / (1 - (2 alpha_0 / (3 pi)) ln(mu/m_e))
-  // Exact integral: int (4 alpha(mu) / (3 pi)) d ln mu = -2 ln(1 - (2 alpha_0 / (3 pi)) ln(M_Pl / m_e))
-  const qedDenom = 1 - ((2 * alphaLow) / (3 * Math.PI)) * logRatioMPlOverMe
+  // 1-loop running QED coupling (1 charged Dirac fermion, b_1 = 1):
+  //   D_ns(1) = (1 - x)^2, D_eg(1) = (1 - x)^3 where x = (2 alpha_0 / (3 pi)) ln(M_Pl / m_e).
+  const xQed1 = ((2 * alphaLow) / (3 * Math.PI)) * logRatioMPlOverMe
+  const qedDenom = 1 - xQed1
   const runningQed1LoopDampingFactor = qedDenom * qedDenom
+  const runningQed1LoopElectronPhotonDampingFactor = qedDenom * qedDenom * qedDenom
+
+  // Full SM b_1 = 8 upper envelope (all 3 generations active across entire range -> lower bound on D):
+  const smEnvDenom = 1 - 8 * xQed1
+  const runningSmUpperEnvelopeB8DampingFactor = smEnvDenom ** (2 / 8)
+  const runningSmUpperEnvelopeB8ElectronPhotonDampingFactor = smEnvDenom ** (1 + 2 / 8)
 
   // Multi-threshold SM charged-fermion QED running (m_e -> m_mu -> m_tau -> m_c -> m_b -> m_t -> M_Pl)
-  // Deterministic 2000-step Simpson/midpoint integration of 4 alpha_em(mu) / (3 pi)
+  // Deterministic 2000-step midpoint integration for both flavor-nonsinglet (4 alpha / 3 pi) and
+  // full universal fermion-photon ((4 + 2 sum N_c Q_f^2) alpha / 3 pi).
   const smSteps = 2000
   const dT = logRatioMPlOverMe / smSteps
   let invAlpha = 1 / alphaLow
-  let integralSm = 0
+  let integralSmNs = 0
+  let integralSmEg = 0
   // Thresholds in GeV and sum(N_c Q_f^2) added per threshold (u,d,s lumped around 0.2 GeV for conservative bound)
   const thresholds: readonly { readonly massGeV: number; readonly sumNcQ2: number }[] = [
     { massGeV: 0.000511, sumNcQ2: 1 }, // e
@@ -1516,21 +1546,35 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
       if (mu >= th.massGeV) activeSumQ2 += th.sumNcQ2
     }
     const alphaHere = 1 / invAlpha
-    integralSm += ((4 * alphaHere) / (3 * Math.PI)) * dT
+    integralSmNs += ((4 * alphaHere) / (3 * Math.PI)) * dT
+    integralSmEg += (((4 + 2 * activeSumQ2) * alphaHere) / (3 * Math.PI)) * dT
     // Advance 1/alpha_em: d(1/alpha)/d(ln mu) = -(2 / (3 pi)) sum(N_c Q_f^2)
     invAlpha = Math.max(25, invAlpha - ((2 / (3 * Math.PI)) * activeSumQ2) * dT)
   }
-  const runningSmMultiThresholdDampingFactor = Math.exp(-integralSm)
+  const runningSmMultiThresholdDampingFactor = Math.exp(-integralSmNs)
+  const runningSmMultiThresholdElectronPhotonDampingFactor = Math.exp(-integralSmEg)
 
-  // Scale our fixed-clock O_h x Z_t 1-loop splitting by QED coupling g^2 = 4 pi alpha:
+  // Scale our fixed-clock O_h x Z_t 1-loop scalar-bubble QED-coupling proxy by g^2 = 4 pi alpha:
+  //   delta(c^2) = (1/2) g^2 |Delta Z_2|  =>  delta c = (1/2) delta(c^2) = (1/4) g^2 |Delta Z_2|!
   const qedLoopPrefactor = 4 * Math.PI * alphaLow
-  const fixedClockQed1LoopRawSplitting =
+  const fixedClockQedProxyRawDeltaCSq =
     0.5 * qedLoopPrefactor * oneLoopSingleSpeciesFixedClockOhZt.dim4SpeedSplittingAbs
+  const fixedClockQed1LoopRawSplitting = 0.5 * fixedClockQedProxyRawDeltaCSq
   const fixedClockAfterIrRgSplitting =
     fixedClockQed1LoopRawSplitting * runningSmMultiThresholdDampingFactor
+  const fixedClockAfterIrRgElectronPhotonSplitting =
+    fixedClockQed1LoopRawSplitting * runningSmMultiThresholdElectronPhotonDampingFactor
+  const fixedClockAfterIrRgElectronPhotonEnvelopeSplitting =
+    fixedClockQed1LoopRawSplitting * runningSmUpperEnvelopeB8ElectronPhotonDampingFactor
   const crabNebulaSynchrotronBound = 1e-15
   const fixedClockExcessOverCrabBoundOrdersOfMagnitude = Math.log10(
     fixedClockAfterIrRgSplitting / crabNebulaSynchrotronBound,
+  )
+  const fixedClockElectronPhotonExcessOverCrabBoundOrdersOfMagnitude = Math.log10(
+    fixedClockAfterIrRgElectronPhotonSplitting / crabNebulaSynchrotronBound,
+  )
+  const fixedClockElectronPhotonEnvelopeExcessOverCrabBoundOrdersOfMagnitude = Math.log10(
+    fixedClockAfterIrRgElectronPhotonEnvelopeSplitting / crabNebulaSynchrotronBound,
   )
 
   const wf4Dim8AtLhc10TeV = (1e4 / mPlGeV) ** 4
@@ -1540,10 +1584,11 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
   // -----------------------------------------------------------------------------------------------
   // Part 1C: Honest Lorentzian O^+(3, 1; Z) finite time-shell cutoff trade-off
   // -----------------------------------------------------------------------------------------------
-  // Enumerate D_{3, 1} vectors with v0 > 0 and proper time squared tau^2 = v0^2 - |v_vec|^2 in {0, 2, 4}
-  // Test (1) exact escape fraction of null rays under Lambda_xy, and (2) exact boost non-invariance of
-  // a smooth time-cutoff hyperboloid operator K_{N_cut}(p) = sum_{v in H_2, v0 > 0} exp(-v0^2 / N_cut^2) (1 - cos(p.v))
-  // evaluated on a timelike probe p = (0.30, 0.08, 0.05, 0.02) vs its exact Lambda_xy boost p' = Lambda_xy p!
+  // Enumerate D_{3, 1} vectors with v0 > 0 and proper time squared tau^2 = v0^2 - |v_vec|^2 in {0, 2}.
+  // Test (1) exact escape fraction of null rays under Lambda_xy (including N_cut = 1 where 4/6 = 66.7%
+  // escape and (1, -1, 0, 0), (1, 0, -1, 0) stay at v'_0 = 1), and (2) exact boost non-invariance of
+  // the sharp time-shell-cutoff hyperboloid sum I_{N_cut}(p) = sum_{v in H_2, 1 <= v0 <= N_cut} (1 + eta(p, v)^2)^{-2}
+  // evaluated at p = (2.2, 0, 0, 0) vs its exact Lambda_xy boost p' = Lambda_xy p!
   // On the INFINITE hyperboloid H_2 (which Lambda_xy maps bijectively onto itself), any O^+(3,1;Z)-invariant
   // sum agrees at p and p'; truncating at time shell N_cut breaks O^+(3,1;Z) -> O_h!
   const pProbe: readonly [number, number, number, number] = [2.2, 0.0, 0.0, 0.0]
@@ -1561,6 +1606,7 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
   // is 100% O^+(3, 1; Z)-invariant because Lambda_xy permutes H_2 bijectively.
   // Since the lattice shell density grows as ~ v0 and the summand decays as ~ v0^{-4},
   // truncating to |v0| <= N_cut introduces an O(1 / N_cut^2) boost violation!
+  // Audited time shells: N_cut in {1, 4, 8, 12, 16, 24, 32} (with N_cut = 1 audited on H_0 since H_2 is empty at v0 = 1).
   const nCuts = [4, 8, 12, 16, 24, 32] as const
   const maxNCut = 32
   const h0ByV0: [number, number, number, number][][] = Array.from({ length: maxNCut + 1 }, () => [])
@@ -1606,15 +1652,22 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
     b: readonly [number, number, number, number],
   ): number => -a[0] * b[0] + a[1] * b[1] + a[2] * b[2] + a[3] * b[3]
 
-  // Check 1-hop fixed-clock null operator (N_cut = 1, 6 future null rays):
+  // Check 1-hop fixed-clock null operator (N_cut = 1, 6 future null rays; exact Lambda_xy escape count):
   let oneHopP = 0
   let oneHopPB = 0
+  let oneHopFixedClockNullCount = 0
+  let oneHopFixedClockEscapedCount = 0
   for (const v of h0ByV0[1]!) {
+    oneHopFixedClockNullCount += 1
+    const boostedV0 = 3 * v[0] + 2 * v[1] + 2 * v[2]
+    if (boostedV0 > 1) oneHopFixedClockEscapedCount += 1
     const dp = etaDot(pProbe, v)
     const dpb = etaDot(pBoosted, v)
     oneHopP += 1 / (1 + dp * dp) ** 2
     oneHopPB += 1 / (1 + dpb * dpb) ** 2
   }
+  const oneHopFixedClockBoostXyEscapeFraction =
+    oneHopFixedClockEscapedCount / oneHopFixedClockNullCount
   const oneHopFixedClockRelativeBoostViolation = Math.abs(oneHopPB - oneHopP) / Math.abs(oneHopP)
 
   const causalRows: CausalCutoffAuditRow[] = []
@@ -1646,7 +1699,7 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
       relativeBoostViolation: Math.abs(sumPB - sumP) / Math.abs(sumP),
     })
   }
-  // Fit power-law slope on asymptotic shells N_cut in {8, 12, 16, 24}
+  // Fit power-law slope on asymptotic shells N_cut in {8, 12, 16, 24, 32} (of full {1, 4, 8, 12, 16, 24, 32})
   const asymRows = causalRows.filter((r) => r.nCut >= 8)
   const boostViolationPowerLawSlope = logLogSlope(
     asymRows.map((r) => r.nCut),
@@ -1668,10 +1721,19 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
       constantAlphaDampingFactor,
       runningQed1LoopDampingFactor,
       runningSmMultiThresholdDampingFactor,
+      runningSmUpperEnvelopeB8DampingFactor,
+      runningQed1LoopElectronPhotonDampingFactor,
+      runningSmMultiThresholdElectronPhotonDampingFactor,
+      runningSmUpperEnvelopeB8ElectronPhotonDampingFactor,
+      fixedClockQedProxyRawDeltaCSq,
       fixedClockQed1LoopRawSplitting,
       fixedClockAfterIrRgSplitting,
+      fixedClockAfterIrRgElectronPhotonSplitting,
+      fixedClockAfterIrRgElectronPhotonEnvelopeSplitting,
       crabNebulaSynchrotronBound,
       fixedClockExcessOverCrabBoundOrdersOfMagnitude,
+      fixedClockElectronPhotonExcessOverCrabBoundOrdersOfMagnitude,
+      fixedClockElectronPhotonEnvelopeExcessOverCrabBoundOrdersOfMagnitude,
       wf4Dim8AtLhc10TeV,
       wf4Dim8AtCrab100TeV,
       wf4Dim8AtUhecr10e11GeV,
@@ -1679,6 +1741,9 @@ export function runTest1RadiativeLorentzProtection(): Test1RadiativeLorentzRepor
     lorentzianCausalCutoffTradeoff: {
       rows: causalRows,
       boostViolationPowerLawSlope,
+      oneHopFixedClockNullCount,
+      oneHopFixedClockEscapedCount,
+      oneHopFixedClockBoostXyEscapeFraction,
       oneHopFixedClockRelativeBoostViolation,
     },
   }
@@ -3723,6 +3788,7 @@ export interface Test3So42ChernSimonsReport {
     readonly alphaGbFormulaL2Over4Error: number
     readonly ads5VacuumEffectiveLambda5: number
     readonly bareChernSimonsLambdaBare: number
+    readonly bareLambdaFormulaMinus3OverL2Error: number
     readonly eulerLagrangeDeltaEVariationMaxError: number
     readonly eulerLagrangeDeltaOmegaVariationMaxError: number
     readonly offShellGaugeVariationMinusTotalDivMaxError: number
@@ -4495,19 +4561,52 @@ export function runTest3So42ChernSimonsGravity(): Test3So42ChernSimonsReport {
     )
   }
 
-  // 7. Exact AdS_5 Lovelock coupling & linearized kinetic degeneracy factor (1 - 4 alpha_GB / L^2)
-  // On constant curvature R^{AB} = kappa e^A ^ e^B:
-  //   EOM(kappa) = (kappa + 1/L^2)^2 = 0 (double zero at kappa = -1/L^2!)
-  //   For general alpha_GB with fixed AdS_5 vacuum kappa = -1/L^2 (so Lambda_bare = -6/L^2 + 12 alpha_GB / L^4):
-  //     EOM(kappa) = 12 (1 - 4 alpha_GB / L^2) (kappa + 1/L^2) + 24 alpha_GB (kappa + 1/L^2)^2!
-  //   So linearized kinetic prefactor around AdS_5 is (1 - 4 alpha_GB / L^2):
-  //     - At CS point alpha_GB = L^2 / 4: factor = 0.0 (degenerate phase space!)
-  //     - At alpha_GB = L^2 / 8: factor = 0.5 > 0 (ghost-free non-degenerate spin-2!)
-  //     - At pure EH alpha_GB = 0: factor = 1.0 > 0
-  const alphaGbExactValue = (L * L) / 4
+  // 7. Extract alpha_GB and Lambda_bare DIRECTLY from the numerical delta_e Q_5 constant-curvature
+  //    variation V(kappa) = Im(3 Tr((delta e / L) ^ F(kappa) ^ F(kappa))) using the 4x4 su(2,2) matrices!
+  //    On constant curvature R^{AB} = kappa e^A ^ e^B (with orthonormal frame e_mu^A = delta_mu^A and zero torsion):
+  //      F_{mu nu}(kappa) = (kappa + 1 / L^2) * 2 J_{mu nu} (for mu < nu, since e_mu^A e_nu^B - e_nu^A e_mu^B = 1 on (A,B)=(mu,nu))
+  //    Wait: using the exact component assembly F_{mu nu}(kappa) = sum_{A<B} (kappa + 1/L^2)(e_mu^A e_nu^B - e_nu^A e_mu^B) J_{AB}:
+  //    Evaluating V(kappa) = Im((3/4) sum_{perm p} sgn(p) Tr((e_{p0}/L) F_{p1 p2}(kappa) F_{p3 p4}(kappa)))
+  //    at kappa in {-1, 0, 1} extracts c_2 kappa^2 + c_1 kappa + c_0 proportional to 12 alpha_GB kappa^2 + 6 kappa - Lambda_bare:
+  //      alpha_GB_extracted = c_2 / (2 c_1),  Lambda_bare_extracted = -6 c_0 / c_1,
+  //      and c_kin(AdS_5) = V'(-1 / L^2) / c_1!
+  const evalConstCurvDeltaEQ5 = (kappa: number): number => {
+    const etaFrame: CMat4[] = Array.from({ length: 5 }, (_, mu) => cMat4Scale(gens.pMat[mu]!, 1 / L))
+    const fConst: CMat4[][] = Array.from({ length: 5 }, (_, mu) =>
+      Array.from({ length: 5 }, (_, nu) => {
+        if (mu === nu) return cMat4Zero()
+        const coeff = kappa + 1 / (L * L)
+        return mu < nu ? cMat4Scale(gens.jMat[mu]![nu]!, coeff) : cMat4Scale(gens.jMat[nu]![mu]!, -coeff)
+      }),
+    )
+    let imSum = 0
+    for (const { p, sign } of PERMS_5) {
+      const tr = cMat4Trace(
+        cMat4Mul(etaFrame[p[0]]!, cMat4Mul(fConst[p[1]]![p[2]]!, fConst[p[3]]![p[4]]!)),
+      )
+      imSum += sign * 0.75 * tr.im
+    }
+    return imSum
+  }
+  const vNeg1 = evalConstCurvDeltaEQ5(-1)
+  const vZero = evalConstCurvDeltaEQ5(0)
+  const vPos1 = evalConstCurvDeltaEQ5(1)
+  const c0Poly = vZero
+  const c1Poly = 0.5 * (vPos1 - vNeg1)
+  const c2Poly = 0.5 * (vPos1 - 2 * vZero + vNeg1)
+
+  const alphaGbExactValue = c2Poly / (2 * c1Poly)
+  const bareChernSimonsLambdaBare = (-6 * c0Poly) / c1Poly
+  const alphaGbFormulaL2Over4Error = Math.abs(alphaGbExactValue - (L * L) / 4)
+  const bareLambdaFormulaMinus3OverL2Error = Math.abs(bareChernSimonsLambdaBare - (-3 / (L * L)))
   const ads5VacuumEffectiveLambda5 = -6 / (L * L)
-  const bareChernSimonsLambdaBare = -3 / (L * L)
-  const linearizedKineticFactorAtCsPoint = 1 - (4 * alphaGbExactValue) / (L * L)
+
+  // Extract linearized kinetic prefactor around AdS_5 (kappa = -1 / L^2) directly from dV/dkappa / c1Poly:
+  const hKap = 1e-4
+  const kappaAds5 = -1 / (L * L)
+  const linearizedKineticFactorAtCsPoint =
+    (evalConstCurvDeltaEQ5(kappaAds5 + hKap) - evalConstCurvDeltaEQ5(kappaAds5 - hKap)) /
+    (2 * hKap * c1Poly)
   const linearizedKineticFactorAtHalfCsPoint = 1 - (4 * (alphaGbExactValue / 2)) / (L * L)
   const linearizedKineticFactorAtPureEh = 1
 
@@ -4525,9 +4624,10 @@ export function runTest3So42ChernSimonsGravity(): Test3So42ChernSimonsReport {
     offShellBianchiMaxError,
     chernSimonsLovelockMatch: {
       alphaGbExactValue,
-      alphaGbFormulaL2Over4Error: Math.abs(alphaGbExactValue - (L * L) / 4),
+      alphaGbFormulaL2Over4Error,
       ads5VacuumEffectiveLambda5,
       bareChernSimonsLambdaBare,
+      bareLambdaFormulaMinus3OverL2Error,
       eulerLagrangeDeltaEVariationMaxError,
       eulerLagrangeDeltaOmegaVariationMaxError,
       offShellGaugeVariationMinusTotalDivMaxError,
@@ -4537,7 +4637,7 @@ export function runTest3So42ChernSimonsGravity(): Test3So42ChernSimonsReport {
       linearizedKineticFactorAtCsPoint,
       linearizedKineticFactorAtHalfCsPoint,
       linearizedKineticFactorAtPureEh,
-      csAdS5DoubleZeroVerified: Math.abs(linearizedKineticFactorAtCsPoint) < 1e-15,
+      csAdS5DoubleZeroVerified: Math.abs(linearizedKineticFactorAtCsPoint) < 1e-12,
       ghostFreeWindowAlphaGbUpperBound: (L * L) / 4,
     },
   }

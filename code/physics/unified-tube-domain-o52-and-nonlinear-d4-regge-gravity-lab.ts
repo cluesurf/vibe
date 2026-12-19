@@ -2403,7 +2403,7 @@ function dTriangleAreaDl0(s0: number, s1: number, s2: number, area: number): num
 }
 
 // Evaluate full 4D Regge action S_Regge = sum_t A_t * eps_t, total volume, max |eps_t|,
-// per-triangle areas/deficits/dual 4-volumes (for Hamber-Williams S_{R^2} = sum_t (A_t eps_t)^2 / V_t),
+// per-triangle areas/deficits/dual 4-volumes (for Hamber-Williams S_{HW} = 4 sum_t (A_t eps_t)^2 / V_t),
 // and per-vertex volumes/Ricci scalars!
 function evaluateReggeState(
   complex: Periodic4Complex,

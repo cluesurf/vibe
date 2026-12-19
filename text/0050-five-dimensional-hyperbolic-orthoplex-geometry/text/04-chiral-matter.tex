@@ -1,12 +1,19 @@
 \section{Chiral Matter}
 \label{sec:matter}
 
-Grand unified representations such as the sixteen-dimensional chiral spinor $\mathbf{16}_L$ of $\mathrm{Spin}(10)$~\cite{georgi1975,fritzsch1975} unify one complete Standard Model generation together with a right-handed neutrino while cancelling every gauge anomaly automatically. On a generic lattice, however, both the spinor multiplet and the replication into three generations must be inserted by hand, and extra-dimensional domain walls risk bulk leakage or mirror doubling once the extra dimension branches exponentially. On $\{3, 3, 3, 4, 3\}$, the cell facets supply $\mathbf{16}_L \oplus \mathbf{16}_R$ directly, global combinatorics supplies three generations via an exact $S_3$ coloring, and curved-bulk orbifold localization isolates the exact normalizability threshold required to hold chiral modes on the four-dimensional brane.
+Grand unified representations such as the sixteen-dimensional chiral spinor $\mathbf{16}_L$ of $\mathrm{Spin}(10)$~\cite{georgi1975,fritzsch1975} unify one complete Standard Model generation together with a right-handed neutrino while canceling every gauge anomaly automatically. On a generic lattice, however, both the spinor multiplet and the replication into three generations must be inserted by hand, and extra-dimensional domain walls risk bulk leakage or mirror doubling once the extra dimension branches exponentially. On $\{3, 3, 3, 4, 3\}$, the cell facets supply $\mathbf{16}_L \oplus \mathbf{16}_R$ directly, global combinatorics supplies three generations via an exact $S_3$ coloring, curved-bulk orbifold localization isolates the exact normalizability threshold holding chiral modes on the four-dimensional brane, and on the electroweak throat $S^1/(\mathbb{Z}_2 \times \mathbb{Z}_2')$ orbifold breaking removes heavy Higgs representations to close eighteen flavor observables with a single light Higgs doublet ($N_S = 4$).
 
 \subsection{Spinor Facets}
 \label{subsec:spinor-facets}
 
-Under $W(B_5)$, the $32$ facet normals $H \cdot n_0$ of the base five-orthoplex cell $c_0$ map bijectively onto the $32$ sign vectors $\varepsilon \in \{\pm 1\}^5$ obeying $n_a^T G_v n_b = \varepsilon_a \cdot \varepsilon_b - 1$ across all $1{,}024$ pairs. The cell's combinatorial skeleta match the $\mathrm{Spin}(10)$ weight hierarchy directly: $10$ ideal vertices realize the vector $\mathbf{10}_v$, $40$ edges realize the nonzero roots of $D_5 = \mathfrak{so}(10)$ ($\dim = 45$), $32$ $4$-simplex facets realize the Dirac spinor $\mathbf{16}_L \oplus \mathbf{16}_R$ split by Hamming parity $\prod_{i=1}^5 \varepsilon_i = \pm 1$ under the index-$2$ chiral subgroup $W(D_5) \triangleleft W(B_5)$ (order $1{,}920$), and $80$ tetrahedral ridges form the bipartite $5$-cube graph $Q_5$ linking $\mathbf{16}_L$ strictly to $\mathbf{16}_R$. Constructing the ten Hermitian $32 \times 32$ Jordan--Wigner generators $\Gamma_1, \dots, \Gamma_{10}$ of $\mathrm{Cl}(10)$ directly on the $32$-facet Hilbert space reproduces all $45 \times 45$ $\mathfrak{so}(10)$ brackets, isolates $\mathrm{SU}(3)_C \times \mathrm{SU}(2)_L \times U(1)_Y$, confirms exact cancellation of all pure and mixed gauge anomalies on $\mathbf{16}_L$, and fixes the exact tree-level Weinberg angle
+Under $W(B_5)$, the $32$ facet normals $H \cdot n_0$ of the base five-orthoplex cell $c_0$ map bijectively onto the $32$ sign vectors $\varepsilon \in \{\pm 1\}^5$ obeying the Gram pairing and Hamming-parity chirality split
+\begin{equation}
+\label{eq:facet-parity}
+n_a^T G_v n_b \;=\; \varepsilon_a \cdot \varepsilon_b - 1,
+\qquad
+\chi(\varepsilon) \;=\; \prod_{i=1}^5 \varepsilon_i \;\in\; \{+1, -1\}
+\end{equation}
+across all $1{,}024$ pairs. The cell's combinatorial skeleta match the $\mathrm{Spin}(10)$ weight hierarchy directly: $10$ ideal vertices realize the vector $\mathbf{10}_v$, $40$ edges realize the nonzero roots of $D_5 = \mathfrak{so}(10)$ ($\dim = 45$), $32$ $4$-simplex facets realize the Dirac spinor $\mathbf{16}_L \oplus \mathbf{16}_R$ split by $\chi(\varepsilon) = \pm 1$ under the index-$2$ chiral subgroup $W(D_5) \triangleleft W(B_5)$ (order $1{,}920$), and $80$ tetrahedral ridges form the bipartite $5$-cube graph $Q_5$ linking $\mathbf{16}_L$ strictly to $\mathbf{16}_R$. Constructing the ten Hermitian $32 \times 32$ Jordan--Wigner generators $\Gamma_1, \dots, \Gamma_{10}$ of $\mathrm{Cl}(10)$ directly on the $32$-facet Hilbert space reproduces all $45 \times 45$ $\mathfrak{so}(10)$ brackets, isolates $\mathrm{SU}(3)_C \times \mathrm{SU}(2)_L \times U(1)_Y$, confirms exact cancellation of all pure and mixed gauge anomalies on $\mathbf{16}_L$, and fixes the exact tree-level Weinberg angle
 \begin{equation}
 \label{eq:weinberg-38}
 \sin^2 \theta_W \;=\; \frac{\Tr_{\mathbf{16}_L}(T_{3L}^2)}{\Tr_{\mathbf{16}_L}(Q^2)} \;=\; \frac{2}{16/3} \;=\; \frac{3}{8}.
@@ -30,7 +37,7 @@ V_+ \;=\; \mathbf{1} \oplus \mathbf{1}' \oplus \mathbf{1}'' \oplus 3(\mathbf{3})
 \qquad
 V_- \;=\; 2(\mathbf{2}_0 \oplus \mathbf{2}_1 \oplus \mathbf{2}_2),
 \end{equation}
-so assigning an antipodally periodic ($Z = +1$) boundary condition on the third-generation singlet $W_{\mathbf{1}} \subset V_+$ and an antipodally antiperiodic ($Z = -1$) twist on the first-two-generation doublet $W_{\mathbf{2}_s} \subset V_-$ isolates an exact $2T$-invariant three-generation subspace $W_{\mathbf{2}_s \oplus \mathbf{1}} \subset \mathbb{C}[Q_{24}]$ matching modular $(\rho_2(S), \rho_2(T))$ to $< 10^{-15}$~\cite{pollard2026repo}. Selecting $\mathbf{2}_0$ among the three doublets and choosing one right-$Q_8$ copy remain discrete boundary choices on the $s_0$ wall.
+so assigning an antipodally periodic ($Z = +1$) boundary condition on the third-generation singlet $W_{\mathbf{1}} \subset V_+$ and an antipodally antiperiodic ($Z = -1$) twist on the first-two-generation doublet $W_{\mathbf{2}_s} \subset V_-$ isolates an exact $2T$-invariant three-generation subspace $W_{\mathbf{2}_s \oplus \mathbf{1}} \subset \mathbb{C}[Q_{24}]$ matching modular $(\rho_2(S), \rho_2(T))$ to $\le 1.01 \times 10^{-15}$~\cite{pollard2026repo}. Selecting $\mathbf{2}_0$ among the three doublets and choosing one right-$Q_8$ copy remain discrete boundary choices on the $s_0$ wall.
 
 \subsection{Branching Orbifold}
 \label{subsec:branching-orbifold}
@@ -46,22 +53,29 @@ H_{\mathrm{orb}} \;=\;
 Q & 0
 \end{pmatrix},
 \end{equation}
-where $y(c) = \arsinh(\langle c, v_0 \rangle / (2\sqrt{2}))$ is the exact hyperbolic distance to $v_0^\perp$ and $P_{\mathrm{in}}(v)$ are the inward neighbors of $v$.
+where $y(c) = \arsinh(\langle c, v_0 \rangle / (2\sqrt{2}))$ is the exact hyperbolic distance to $v_0^\perp$ ($y|_{V_0} = 0$) and $P_{\mathrm{in}}(v)$ is the nonempty set of inward neighbors of $v \in V_+$ satisfying $y(u) < y(v)$.
 
 Expanding outward from $V_0$ inside the exact $\mathrm{GL}(6, \mathbb{Z})$ half-space graph of $\{3, 3, 3, 4, 3\}$ yields $1{,}736$ cells over four shells ($N(r) = [1, 8, 110, 1{,}617]$, outer branching ratio $b = 1{,}617 / 110 = 14.70$, effective hyperbolic volume exponent $h_{\mathrm{eff}} = 4.4257$) for a single brane cell and $294$ cells over three shells ($[3, 21, 270]$, balanced color counts $98 + 98 + 98$) for a mutually adjacent $3$-color brane triad.
 
 \needspace{4\baselineskip}
 \begin{theorem}[Curved-Bulk Chiral Threshold]
 \label{thm:branching-orbifold}
-On any finite acyclic-depth half-space graph $V = V_0 \sqcup V_+$ ordered by strictly increasing $y(v)$, the interior block $Q_+$ of~\eqref{eq:warped-kaplan} is unit lower triangular ($\det Q_+ = 1$), forcing $\ker(Q^\dagger) = \{0\}$ (zero mirror $\mathbf{16}_R$ modes) and $\dim\ker(Q) = |V_0|$ per spinor flavor ($3 \times 16 = 48$ chiral $\mathbf{16}_L$ modes on a $3$-color triad). Uniform brane data propagates as $\psi_L(v) = e^{-\alpha y(v)}$ independently of hyperbolic cycles, so shell-summed $\ell^2$ probability scales as $P(r) \propto N(r) e^{-2\alpha y(r)} \sim e^{(h_{\mathrm{eff}} - 2\alpha) y(r)}$, requiring $\alpha > \alpha_{\mathrm{crit}} = \tfrac{1}{2} h_{\mathrm{eff}} \approx 2.2129$ for brane localization.
+Let $V = V_0 \sqcup V_+$ be a finite acyclic-depth half-space graph with $y|_{V_0} = 0$, $P_{\mathrm{in}}(v) \neq \emptyset$ and $y(u) < y(v)$ for every $v \in V_+$ and $u \in P_{\mathrm{in}}(v)$, ordered by non-decreasing $y(v)$. Then the interior block $Q_+$ of~\eqref{eq:warped-kaplan} is unit lower triangular ($\det Q_+ = 1$), forcing $\ker(Q^\dagger) = \{0\}$ (zero mirror $\mathbf{16}_R$ modes) and $\dim\ker(Q) = |V_0|$ per spinor flavor ($3 \times 16 = 48$ chiral $\mathbf{16}_L$ modes on a $3$-color triad). Uniform brane data propagates as $\psi_L(v) = e^{-\alpha y(v)}$ independently of hyperbolic cycles, so shell-summed $\ell^2$ probability scales as
+\begin{equation}
+\label{eq:shell-prob}
+P(r) \;\propto\; N(r)\,e^{-2\alpha y(r)} \;\sim\; e^{(h_{\mathrm{eff}} - 2\alpha) y(r)},
+\qquad
+\alpha \;>\; \alpha_{\mathrm{crit}} \;=\; \frac{1}{2} h_{\mathrm{eff}} \;\approx\; 2.2129,
+\end{equation}
+for brane localization.
 \end{theorem}
 
 \begin{table}[tb]
 \centering
-\caption{Curved-bulk chiral orbifold sweep on the $1{,}736$-cell single-brane and $294$-cell $3$-color triad $\{3, 3, 3, 4, 3\}$ half-space graphs ($\alpha_{\mathrm{crit}} = 2.2129$)~\cite{pollard2026repo}.}
+\caption{Curved-bulk chiral orbifold sweep on the $1{,}736$-cell single-brane and $294$-cell $3$-color triad $\{3, 3, 3, 4, 3\}$ half-space graphs ($\alpha_{\mathrm{crit}} = 2.2129$). The $50$-beat $P_{\mathrm{brane}}$ column tracks the exact $p_{4\mathrm{D}} = 0$ zero mode under unitary radial evolution~\cite{pollard2026repo}.}
 \label{tab:orbifold-sweep}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
@@ -76,9 +90,40 @@ $3$-color triad ($294$ cells) & $4.87$ & $0.9878$ & $0.0009^*$ & $0.8614$ & $98.
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:orbifold-sweep} illustrates the curved-space no-go directly: at $\alpha = 1.00$, single-cell amplitudes decay exponentially, yet summing over $1{,}617$ outer cells pushes $77.88\%$ of $\ell^2$ weight onto the outer boundary (in the triad row, $0.0009^*$ is the outer shell $r = 2$). Above $\alpha_{\mathrm{crit}}$, at $\alpha = 4.87$, $P(r)$ falls by $5{,}654\times$ across three shells, exact unitary evolution $U_{\mathrm{bulk}} = \exp(-i\Delta t H_{\mathrm{orb}})$ retains $98.58\%$ to $98.78\%$ brane weight across $50$ beats (versus $0.00\%$ on beat~$1$ for bare Grover), and the $3$-color triad holds $48$ orthonormal chiral modes with zero mirrors and spectral gap $\sigma_{\min}(Q^\dagger) = 0.8614$.
+Table~\ref{tab:orbifold-sweep} illustrates the curved-space no-go directly: at $\alpha = 1.00$, single-cell amplitudes decay exponentially, yet summing over $1{,}617$ outer cells pushes $77.88\%$ of $\ell^2$ weight onto the outer boundary (in the triad row, $0.0009^*$ is the outer shell $r = 2$). Above $\alpha_{\mathrm{crit}}$, at $\alpha = 4.87$, $P(r)$ falls by $5{,}654\times$ across three shells, exact unitary radial evolution $U_{\mathrm{bulk}} = \exp(-i\Delta t H_{\mathrm{orb}})$ at $p_{4\mathrm{D}} = 0$ retains $98.58\%$ to $98.78\%$ brane weight across $50$ beats (stationary on the zero-mode eigenstate, hence $36.71\%$ at $\alpha = 2.21$, versus $0.00\%$ on beat~$1$ for bare Grover), and the $3$-color triad holds $48$ orthonormal chiral modes with zero mirrors and spectral gap $\sigma_{\min}(Q^\dagger) = 0.8614$ on a fixed geometric background.
 
-On the four-dimensional $D_4$ horosphere itself, Osterwalder--Schrader reflection positivity~\cite{osterwalder1973,osterwalder1978} holds rigorously under site reflection $\Theta_{\mathrm{site}}(x_0, \vec{x}) = (-x_0, \vec{x})$, which preserves $D_4$ identically (whereas link-midplane reflection $x_0 \mapsto 1 - x_0$ leaves $D_4$). For free scalars, the off-slice hopping kernel $B(\vec{p}) = \tfrac{2}{3}(\cos p_1 + \cos p_2 + \cos p_3)$ changes sign inside $\mathrm{BZ}(D_3)$ (making the single-step transfer eigenvalue negative at zone-corner momenta), yet the $\Theta_{\mathrm{site}}$ Gram matrix remains positive semidefinite at every momentum (machine-precision $\lambda_{\min} \ge -6.03 \times 10^{-15}$, confirmed on $256 \times 256$ position-space inversion) and yields a strictly positive two-step transfer operator $T^2 \ge 0$ matching the minimal pure time translation $\Delta x_0 = 2$, alongside $O(p^6)$ dispersion isotropy ($8{,}998\times$ smaller anisotropy than $\mathbb{Z}^4$ at $p = 0.025$). For compact-group Wilson triangle gauge actions on $L_t = 8, L_s = 4$, all $8{,}192$ equilateral triangles have zero crossings across the reflection planes $t = 0$ and $t = 4$, proving exact nonperturbative gauge reflection positivity for every coupling $\beta$. Nonperturbative dynamical coupling of chiral four-dimensional gauge fields to the localized $\mathbf{16}_L$ modes still requires a chiral lattice regulator such as overlap or symmetric mass generation, which remains an active boundary.
+Embedding chiral projection back into the $E_8 \supset E_6 \times A_2$ root system of Section~\ref{subsec:modular-gluing} exposes a sharp companion no-go for inner orbifolds of the $\mathbf{248}$ gauge adjoint~\cite{pollard2026repo}. Assigning an order-$N$ shift $V \in E_8 \otimes \mathbb{Q}$ ($N V \in E_8$) yields root phases $q(\alpha) = (N V \cdot \alpha) \bmod N$. Because $(-q) \equiv q \pmod{2}$, exhaustive enumeration of all $2^8 = 256$ cosets of $\tfrac{1}{2} E_8 / E_8$ confirms $1$ trivial coset, $120$ $E_7 \times \mathrm{SU}(2)$ cosets ($\mathbf{136}_+ \oplus \mathbf{112}_-$), $135$ $\mathrm{SO}(16)$ cosets ($\mathbf{120}_+ \oplus \mathbf{128}_-$), and exactly $0 / 256$ cosets separating any root $\alpha$ from $-\alpha$. On a five-dimensional $S^1/\mathbb{Z}_2$ interval, chiral four-dimensional $(\mathbf{16}_L, \mathbf{3})$ matter must therefore come from bulk Dirac hypermultiplets (where $\gamma_5$ separates $\psi_L$ from $\psi_R$), not from the $\mathbf{248}$ adjoint alone.
+
+Conversely, order-$N \ge 3$ complex-plane orbifolds isolate mirror-free chiral generations directly from $\mathbf{248}$ (Table~\ref{tab:e8-orbifolds}): $\mathbb{Z}_3$ isolates all $81$ roots of $(\mathbf{27}, \mathbf{3})$ at $q = 2$, while $\mathbb{Z}_6$ isolates pure $(\mathbf{16}_{+1}, \mathbf{3})$ or a $2+1$ $S_3 \to S_2$ split, and an exact pigeonhole enumeration over all $108$ even-sum $\mathbb{Z}_6$ flavor shifts yields $0/108$ mirror-free $1+1+1$ breaks because $\{0, 3\}$ are self-conjugate and only two conjugate pairs $\{1, 5\}, \{2, 4\}$ remain. Complete $1+1+1$ breaking of $W(A_2)$ with zero $A_2$ exotics first appears on the crystallographic three-plane orbifold $T^6/\mathbb{Z}_{12}$-I with shift $V = (0^5, \tfrac{1}{12}, \tfrac{4}{12}, \tfrac{19}{12})$: the three generations sit at $q \in \{1, 4, 7\}$ (Calabi--Yau twist sum $1 + 4 + 7 = 12 \equiv 0 \pmod{12}$), their mirrors sit at $\{11, 8, 5\}$, and all six $A_2$ roots sit at $\{3, 6, 9\}$ (whereas crystallographic $T^6/\mathbb{Z}_{12}$-II with $(1, 5, 6)/12$ has self-conjugate $q = 6$ and admits zero mirror-free $1+1+1$ shifts). Two explicit caveats apply: separating three residues requires a six-dimensional $T^6/\mathbb{Z}_{12}$-I orbifold rather than a single $T^2/\mathbb{Z}_N$ plane, and while all $E_6$ mixed gauge and gravitational traces cancel identically on $\mathbf{27}_1 \oplus \mathbf{27}_2 \oplus \mathbf{27}_3$, both nonzero untwisted flavor anomaly traces $\Tr((2\sqrt{3}\,T_8)^3) = -162$ and $\Tr((2 T_3)^2(2\sqrt{3}\,T_8)) = +54$ require twisted-sector states or Green--Schwarz cancellation.
+
+\begin{table}[tb]
+\centering
+\caption{Exact $E_8 \supset E_6 \times A_2$ inner orbifold chiral projections and residual $W(A_2)$ generation symmetries~\cite{pollard2026repo}.}
+\label{tab:e8-orbifolds}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.2pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+Shift $V$ ($N V \in E_8$) & $N$ & Surviving $q = 0$ gauge algebra (dim) & $|W(A_2)|$ & Mirror-free chiral sectors ($q$) \\
+\midrule
+All $256$ $\mathbb{Z}_2$ cosets & $2$ & $E_8$, $E_7 \times \mathrm{SU}(2)$, or $\mathrm{SO}(16)$ & $6$ & None ($0/256$ separate $\alpha$ from $-\alpha$) \\
+$(0^5, \tfrac{2}{3}, \tfrac{2}{3}, \tfrac{2}{3})$ & $3$ & $E_6 \times \mathrm{SU}(3)_F$ ($86$) & $6$ ($S_3$) & $q = 2$: pure $(\mathbf{27}, \mathbf{3})$ ($81$ roots) \\
+$(0^5, \tfrac{1}{3}, \tfrac{1}{3}, \tfrac{1}{3})$ & $6$ & $\mathrm{Spin}(10) \times U(1)_\psi \times \mathrm{SU}(3)_F$ ($54$) & $6$ ($S_3$) & $q = 5$: $(\mathbf{16}_{+1}, \mathbf{3})$, $q = 2$: $(\mathbf{10}_{-2} \oplus \mathbf{1}_{+4}, \mathbf{3})$ \\
+$(0^5, \tfrac{1}{6}, \tfrac{1}{6}, \tfrac{4}{6})$ & $6$ & $\mathrm{Spin}(10) \times \mathrm{SU}(2)_F \times U(1)^2$ ($50$) & $2$ ($S_2$) & $q = 4$: $\mathbf{16}_{1,2}\!\oplus\!\mathbf{10}_{H,3}\!\oplus\!\mathbf{1}_3$, $q = 1$: $\mathbf{16}_3\!\oplus\!\mathbf{10}_{H,1,2}\!\oplus\!\mathbf{1}_{1,2}$ \\
+$(0^5, \tfrac{1}{12}, \tfrac{4}{12}, \tfrac{19}{12})$ & $12$ & $E_6 \times U(1)_1 \times U(1)_2$ ($80$) & $1$ ($\{1\}$) & $q \in \{1, 4, 7\}$: pure $\mathbf{27}_1, \mathbf{27}_2, \mathbf{27}_3$ (zero $A_2$ exotics) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+On the four-dimensional $D_4$ horosphere itself, Osterwalder--Schrader reflection positivity~\cite{osterwalder1973,osterwalder1978} holds rigorously under site reflection, which preserves $D_4$ identically (whereas link-midplane reflection $x_0 \mapsto 1 - x_0$ leaves $D_4$):
+\begin{equation}
+\label{eq:site-reflection}
+\Theta_{\mathrm{site}}(x_0, \vec{x}) \;=\; (-x_0, \vec{x}),
+\qquad
+B(\vec{p}) \;=\; \frac{2}{3}\bigl(\cos p_1 + \cos p_2 + \cos p_3\bigr).
+\end{equation}
+For free scalars, the off-slice hopping kernel $B(\vec{p})$ changes sign inside $\mathrm{BZ}(D_3)$, yet the $\Theta_{\mathrm{site}}$ Gram matrix stays positive semidefinite at every momentum ($\lambda_{\min} \ge -6.03 \times 10^{-15}$ on $256 \times 256$ position-space inversion) and yields a strictly positive two-step transfer operator $T^2 \ge 0$ matching $\Delta x_0 = 2$, alongside $O(p^6)$ dispersion isotropy ($8{,}998\times$ smaller anisotropy than $\mathbb{Z}^4$ at $p = 0.025$). For compact-group Wilson triangle gauge actions on $L_t = 8, L_s = 4$, all $8{,}192$ equilateral triangles have zero crossings across the reflection planes $t = 0$ and $t = 4$, proving exact nonperturbative gauge reflection positivity for every coupling $\beta$. Nonperturbative dynamical coupling of chiral four-dimensional gauge fields to the localized $\mathbf{16}_L$ modes still requires a chiral lattice regulator such as overlap or symmetric mass generation, which remains an active boundary.
 
 \subsection{Yukawa Structure}
 \label{subsec:yukawa-structure}
@@ -90,38 +135,68 @@ X(\varepsilon) \;=\; 3(B - L) - 4 T_{3R} \;=\; \sum_{i=1}^5 \eta_i \in \{+5,\, +
 \qquad
 q_X \;=\; \frac{X + 3}{4} \in \{0, 1, 2\},
 \end{equation}
-grading $\mathbf{16}_L = \mathbf{10}_{+1} \oplus \overline{\mathbf{5}}_{-3} \oplus \mathbf{1}_{+5}$ with all seven pure and mixed anomaly traces vanishing identically. Any linear $U(1)_X$ bulk-flux localization law $n(X) = n_0 + c_X q_X$ therefore fixes the singlet depth $n_1$ automatically from $(n_{10}, n_{\bar{5}})$: choosing $n(X) = 2 + 3 q_X$ gives $(n_{10}, n_{\bar{5}}, n_1) = (5, 2, 8)$ (and $3 + 2 q_X$ gives $(5, 3, 7)$), whereas a quadratic Casimir law $a + b X^2$ fitted to $(5, 2)$ is ruled out by $n_1 = -4 < 0$. Moreover, pure Pati--Salam left-right splitting $(n_L, n_R)$ preserving $G_{422} = \mathrm{SU}(4)_C \times \mathrm{SU}(2)_L \times \mathrm{SU}(2)_R$~\cite{pati1974} fails decisively across every tested pair ($\chi^2 > 1{,}340$, RMS $\ge 44.7\%$) because it forces identical warp hierarchies on $Y_u, Y_d$, and $Y_e$.
-
-Shifting $n_1$ from $2$ to $8$ under linear $U(1)_X$ flux multiplies $Y_D \mapsto F_1 Y_D$ and $M_R \mapsto F_1 M_R F_1$ with $F_1 = \diag(w^6, w^6, 1)$. Inside the Type-I seesaw matrix, $F_1$ cancels algebraically:
-\begin{align}
+grading $\mathbf{16}_L = \mathbf{10}_{+1} \oplus \overline{\mathbf{5}}_{-3} \oplus \mathbf{1}_{+5}$ with all seven pure and mixed anomaly traces vanishing identically. Any linear $U(1)_X$ bulk-flux law $n(X) = n_0 + c_X q_X$ fixes the singlet depth $n_1$ from $(n_{10}, n_{\bar{5}})$: $n(X) = 2 + 3 q_X$ gives $(5, 2, 8)$ while a quadratic Casimir law is ruled out by $n_1 = -4 < 0$, and pure Pati--Salam left-right splitting preserving $G_{422} = \mathrm{SU}(4)_C \times \mathrm{SU}(2)_L \times \mathrm{SU}(2)_R$~\cite{pati1974} fails across every tested pair ($\chi^2 > 1{,}340$, $\mathrm{RMS} \ge 44.69\%$). Under linear $U(1)_X$ flux, shifting $n_1$ from $2$ to $8$ rescales $Y_D \mapsto F_1 Y_D$ and $M_R \mapsto F_1 M_R F_1$ with $F_1 = \diag(w^6, w^6, 1)$, canceling algebraically inside the Type-I seesaw matrix,
+\begin{equation}
 \label{eq:seesaw-cancel}
-M_\nu(5, 2, 8) &\;=\; -Y_D^T F_1^T (F_1 M_R F_1)^{-1} F_1 Y_D \;=\; M_\nu(5, 2, 2), \\
-\frac{|\det M_R(5, 2, 8)|}{|\det M_R(5, 2, 2)|} &\;=\; w^{24} \;=\; \varphi^{-48},
-\end{align}
-preserving all $17$ low-energy observables identically (to $6.49 \times 10^{-15}$) while automatically lowering the lightest heavy Majorana neutrino mass from $M_{\mathrm{GUT}}$ down to $M_{R, 1} \sim 9.6 \times 10^{10}\,\mathrm{GeV}$, directly adjacent to the Pati--Salam scale $M_{\mathrm{PS}}$ with zero tuned seesaw scale.
+M_\nu(5, 2, 8) = -Y_D^T F_1^T (F_1 M_R F_1)^{-1} F_1 Y_D = M_\nu(5, 2, 2),
+\quad
+\frac{|\det M_R(5, 2, 8)|}{|\det M_R(5, 2, 2)|} = w^{24} = \varphi^{-48},
+\end{equation}
+preserving all low-energy observables to $6.49 \times 10^{-15}$ while lowering the lightest Majorana mass to $M_{R, 1} \sim 9.6 \times 10^{10}\,\mathrm{GeV}$ adjacent to $M_{\mathrm{PS}}$.
 
-To fix the modular parameter $\tau$ dynamically without continuous free parameters, exact $\mathrm{SL}(2, \mathbb{Z})$ generalized CP symmetry places two strict walls on real-coupling textures: both $\RePart(\tau) = \pm 1/2$ and $|\tau| = 1$ force the Jarlskog invariant $J_{\mathrm{CKM}} = 0$ identically (verified to $\le 5.6 \times 10^{-18}$). Scanning $479$ pure single-modulus no-scale supergravity candidates with $K = -3 \ln(2\ImPart\tau)$ finds zero global non-negative interior minima without uplift, and raw gaugino-condensate racetracks break $\mathrm{SL}(2, \mathbb{Z})$ severely. Introducing a canonical stabilizer field $S$ with $W = S P(u) / \eta(\tau)^6$ ($u = j(\tau) / 1728$) yields $V_F(\tau) = |P(u(\tau))|^2 / ((2\ImPart\tau)^3 |\eta(\tau)|^{12}) \ge 0$, where irreducible small-integer quadratics ($b^2 < 4ac$) avoid the CP-conserving boundary root forced on every real cubic and lock strict global interior Minkowski vacua dynamically: $P(u) = 1 + 6u + 10u^2$ locks $+\tau_{1610} = +0.47177 + 1.11785i$ and $P(u) = 3 + 9u + 8u^2$ locks $\tau_{398} = -0.45697 + 1.18097i$ ($V < 10^{-29}$, $\mathrm{SL}(2, \mathbb{Z})$ error $< 2 \times 10^{-14}$).
+A heavy four-dimensional $\mathrm{Spin}(10)$ Higgs sector $\mathbf{10}_H \oplus \overline{\mathbf{126}}_H \oplus \mathbf{120}_H$ carries $N_S \ge 262$ real scalars. Earlier locked-vacuum benchmarks using that Higgs sector stabilized the modulus $\tau$ via the superpotential and scalar potential
+\begin{equation}
+\label{eq:stabilizer-wf}
+W \;=\; \frac{S P(u)}{\eta(\tau)^6},
+\qquad
+P(u) \;=\; 1 + 6u + 10u^2,
+\qquad
+V_F \;=\; \frac{|P(u)|^2}{(2\ImPart\tau)^3 |\eta(\tau)|^{12}},
+\end{equation}
+selecting the interior minimum $\tau = +0.47177 + 1.11785i$ ($V_F < 10^{-29}$, avoiding the CP-conserving walls $\RePart\tau = \pm 1/2$ and $|\tau| = 1$ where the Cabibbo--Kobayashi--Maskawa (CKM) Jarlskog invariant $J_{\mathrm{CKM}}$ vanishes to $\le 5.6 \times 10^{-18}$). Running exact two-step $\mathrm{SM} \to G_{\mathrm{PS}} \to \mathrm{Spin}(10)$ beta functions~\cite{machacek1984} ($M_{\mathrm{PS}} = 1.95 \times 10^{11}\,\mathrm{GeV}$, $M_{\mathrm{GUT}} = 7.35 \times 10^{15}\,\mathrm{GeV}$) with Barbieri--Giudice regularization lowered $m_u/m_c$ tuning to $\Delta_{\mathrm{BG}} = 42$, yet the $14$-parameter closure left $\chi^2 = 50.91$ and $\chi^2/\mathrm{DoF} = 16.97$ ($\mathrm{DoF} = 3$ on $17$ observables) due to a uniform $\sim 23\%$ cross-sector offset. Worse, Section~\ref{subsec:quantum-gravity} proves that $N_S \ge 262$ exceeds the flat-space graviton anti-screening ceiling even inside full $\mathrm{Spin}(10)$ ($N_S^{\mathrm{screen}} = 154$), rendering that heavy-Higgs benchmark incompatible with four-dimensional asymptotic safety.
+
+On the electroweak flavor throat (Throat~2), breaking $\mathrm{Spin}(10) \to G_{422} \to G_{\mathrm{SM}}$ by five-dimensional $S^1/(\mathbb{Z}_2 \times \mathbb{Z}_2')$ boundary conditions~\cite{kawamura2001} removes $\mathbf{45}_H$, $\overline{\mathbf{126}}_H$, and $\mathbf{120}_H$, splits color triplets in $\mathbf{10}_H$ to $M_{\mathrm{KK}} \sim M_{\mathrm{GUT}}$, and leaves a minimal scalar spectrum inside the four-dimensional functional renormalization group (FRG) ceiling of Section~\ref{subsec:quantum-gravity}: $N_S = 4$ (one Higgs doublet) or $N_S = 10$ (two doublets plus one complex $B-L$ singlet), whereas Throat~1's Pati--Salam unification retains $60$ breaking scalars (Section~\ref{subsec:throat-ladder}). Evaluating all $18$ Particle Data Group (PDG)~\cite{pdg2024} observables at $M_{\mathrm{IR}} = 3.46\,\mathrm{TeV}$ ($\Delta D = 34$, $k L = 32.722$, $\epsilon_{\mathrm{IR}} = \varphi^{-68} = 6.15 \times 10^{-15}$) via two-loop gauge and one-loop matrix Yukawa running, we quantize all $15$ bulk fermion localizations on $\mathbb{Z}/24$ with zero continuous $c_i$:
+\begin{align}
+\label{eq:z24-grid}
+c_i &\;=\; \frac{n_i}{24},
+\qquad
+f(c) \;=\; \sqrt{\frac{1 - 2 c}{1 - \epsilon_{\mathrm{IR}}^{1 - 2 c}}},
+\qquad
+F_\psi \;=\; \diag\!\bigl(f(c_{\psi, 1}),\, f(c_{\psi, 2}),\, f(c_{\psi, 3})\bigr), \\
+\label{eq:minimal-2t-yukawa}
+Y_u &\;=\; g_u F_u \bigl[\mathrm{sym}_3(Y_{\mathbf{3}}^{(4)}) + e^{i 2\pi/3} a_u\,\mathrm{anti}_3(Y_{\mathbf{3}}^{(4)})\bigr] F_Q, \\
+Y_{d,e} &\;=\; g_{d,e} F_{d,e} \bigl[\mathrm{sym}_3(Y_{\mathbf{3}}^{(2)}) + e^{i \pi/6} a_{d,e}\,\mathrm{anti}_3(Y_{\mathbf{3}}^{(2)})\bigr] F_{Q,L}, \nonumber \\
+\label{eq:minimal-2t-nu}
+M_\nu &\;=\; \frac{v^2}{\Lambda_W} F_L \bigl[\mathrm{sym}_3(Y_{\mathbf{3}}^{(2)}) + e^{i 2\pi/3} c_1 Y_{\mathbf{1}'}^{(4)} M_{\mathbf{1}''} + c_2\,\mathrm{sym}_3(Y_{\mathbf{3}}^{(4)})\bigr] F_L,
+\end{align}
+where $n_Q = (17, 15, 11)$, $n_u = (17, 13, 6)$, $n_d = (14, 16, 14)$, $n_L = (13, 11, 12)$, and $n_e = (20, 17, 14)$. Every $N_S = 4$ model sets $g_u = g_d = g_e = g_0$ ($p = 6$ at $a_d = a_e$, $p = 7$ at $a_d \ne a_e$), while the $N_S = 10$ two-Higgs-doublet model frees $g_u \ne g_d = g_e$ ($p = 8$). Switching from spinorial $W_{\mathbf{2}_s \oplus \mathbf{1}}$ (Section~\ref{subsec:spinor-facets}) to bosonic triplet contractions of $A_4 = 2T/\{\pm 1\} \subset V_+$ (pairing $Y_{\mathbf{1}'}^{(4)}$ with $M_{\mathbf{1}''}$ into a singlet), exact $S, T$ equivariance holds to $4.60 \times 10^{-15}$ on these IR-brane core contractions before bulk dressing, non-degenerate $F_\psi$ explicitly breaks $2T$ and $\mathrm{SU}(5)$ in the bulk, and CP violation at the CP-conserving cusp $\tau = \omega$ comes from the explicit phases $e^{i 2\pi/3}$ and $e^{i\pi/6}$ rather than spontaneous modular CP breaking.
 
 \begin{table}[tb]
 \centering
-\caption{Locked-vacuum $\mathrm{Spin}(10)$ $17$-observable benchmarks ($10_H \oplus \overline{126}_H \oplus 120_H$, zero continuous phases, strict $O(1)$ couplings in $[0.25, 4.0]$) across one-step SM and exact two-step $G_{\mathrm{PS}}$ RG running~\cite{pollard2026repo}.}
+\caption{Minimal-Higgs ($N_S = 4, 10$) discrete-warp $\mathbb{Z}/24$ + $A_4 = 2T/\{\pm 1\}$ modular closure across $18$ PDG flavor observables at $M_{\mathrm{IR}} = 3.46\,\mathrm{TeV}$, contrasted with negative controls (where $\tau = i$ reuses the $\omega$-selected integers $n_i$) and the superseded heavy-Higgs benchmark ($^*$legacy $17$-observable $\chi^2$). Rows 7 and 8 count $p = 6 + 2 = 8$ ($a_d = a_e$ plus free $2\mathrm{D}\,\tau$) and $p = 7 + 1 = 8$ ($a_d \ne a_e$ plus free $\ImPart\tau$)~\cite{pollard2026repo}.}
 \label{tab:flavor-benchmarks}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{3.6pt}
-\begin{tabular}{@{}lccccccc@{}}
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.1pt}
+\begin{tabular}{@{}lccccccccc@{}}
 \toprule
-Benchmark and RG target & $p$ ($\mathrm{DoF}_{17}$) & $\mathrm{RMS}_{17}$ & $\chi^2$ & $q\mathrm{RMS}$ / $\ell\mathrm{RMS}$ & $b/\tau$ ($\mathrm{tgt}$) & $\Delta_{\mathrm{BG}}(u/c)$ & $\delta_{\mathrm{CKM}}$ \\
+Flavor model & $N_S$ & $p$ (DoF) & $\tau$ & $\chi^2_{18}$ & $\chi^2/\mathrm{DoF}$ & Max pull & $\le 3\sigma$ & $\delta_{\mathrm{CP}}^\ell$ & $\sum m_\nu$ (meV) \\
 \midrule
-SM-$528$ ($1$-step, $+\tau_{1610}$, $(5,2,8)$) & $14$ ($3$) & $5.13\%$ & $12.58$ & $2.31\%$ / $2.06\%$ & $0.553$ ($0.633$) & $264$ & $66.3^\circ$ \\
-PS$5$ ($2$-step $\Phi$, $\delta_{\mathrm{PS}} = 0$, natural) & $14$ ($3$) & $10.61\%$ & $50.91$ & $2.18\%$ / $3.15\%$ & $0.553$ ($0.741$) & $42$ & $67.5^\circ$ \\
-PS$6$ ($2$-step $\Phi$, $|\delta_{\mathrm{PS}}| \le 5\%$, natural) & $15$ ($2$) & $8.98\%$ & $37.53$ & $1.83\%$ / $3.02\%$ & $0.579$ ($0.741$) & $42$ & $67.2^\circ$ \\
-PS$2$ ($2$-step $\Phi$, full $120_H$, $\delta_{\mathrm{PS}} = 0$) & $16$ ($1$) & $9.33\%$ & $24.20$ & $6.88\%$ / $2.85\%$ & $0.833$ ($0.741$) & $164$ & $63.2^\circ$ \\
-PS$7$ ($2$-step $\Phi$, $\tau_{398}$, $(5,3,7)$) & $14$ ($3$) & $9.59\%$ & $72.89$ & $9.84\%$ / $9.81\%$ & $0.719$ ($0.741$) & $381$ & $58.4^\circ$ \\
+Superseded $\mathbf{10} \oplus \overline{\mathbf{126}} \oplus \mathbf{120}$ & $\ge 262$ & $14$ ($3$) & int. & $50.91^*$ & $16.97$ & n/a & n/a & n/a & $59.3$ \\
+Zero-param. ($\Lambda_W = M_{\mathrm{GUT}}$) & $4$ & $0$ ($18$) & $\omega$ & $2.32 \times 10^4$ & $1{,}287$ & $> 100\sigma$ & $0/18$ & n/a & n/a \\
+Fixed cusp ($\tau = i$, $\mathbb{Z}/24$) & $4$ & $6$ ($12$) & $i$ & $1.77 \times 10^4$ & $1{,}475$ & $100\sigma$ & $1/18$ & $211.7^\circ$ & $65.3$ \\
+Coarse grid ($\tau = \omega$, $\mathbb{Z}/12$) & $4$ & $6$ ($12$) & $\omega$ & $7.11 \times 10^3$ & $592.9$ & $73.8\sigma$ & $5/18$ & $157.3^\circ$ & $61.6$ \\
+Minimal $N_S = 4$ ($a_d = a_e$) & $4$ & $6$ ($12$) & $\omega$ & $70.61$ & $5.88$ & $3.35\sigma$ & $16/18$ & $212.8^\circ$ & $61.3$ \\
+Minimal $N_S = 4$ ($a_d \ne a_e$) & $4$ & $7$ ($11$) & $\omega$ & $51.08$ & $4.64$ & $3.02\sigma$ & $17/18$ & $215.3^\circ$ & $61.6$ \\
+Minimal $N_S = 4$ ($a_d = a_e$, $2\mathrm{D}\,\tau$) & $4$ & $8$ ($10$) & $\omega + \delta\tau$ & $49.64$ & $4.96$ & $2.98\sigma$ & $18/18$ & $219.0^\circ$ & $61.6$ \\
+Minimal $N_S = 4$ ($a_d \ne a_e$, $\ImPart\tau$) & $4$ & $8$ ($10$) & $\omega + i\delta y$ & $50.16$ & $5.02$ & $2.93\sigma$ & $18/18$ & $215.4^\circ$ & $61.7$ \\
+Two-Higgs doublet ($N_S = 10$) & $10$ & $8$ ($10$) & $\omega$ & $46.49$ & $4.65$ & $3.52\sigma$ & $17/18$ & $215.1^\circ$ & $61.6$ \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Integrating the exact two-step $\mathrm{SM} \to G_{\mathrm{PS}} \to \mathrm{Spin}(10)$ two-loop gauge and one-loop complex matrix Yukawa beta functions~\cite{machacek1984} with $M_{\mathrm{PS}} = 1.95 \times 10^{11}\,\mathrm{GeV}$ and $M_{\mathrm{GUT}} = 7.35 \times 10^{15}\,\mathrm{GeV}$ reveals a sharp physical shift. Above $M_{\mathrm{PS}}$, the exact $G_{422}$ gauge anomalous dimension $\gamma_{\mathrm{gauge}}^{\mathrm{PS}} = -\tfrac{45}{4}g_4^2 - \tfrac{9}{4}g_{2L}^2 - \tfrac{9}{4}g_{2R}^2$ is identical for quarks and leptons, halting QCD suppression of $m_b/m_\tau$ and lifting the $M_{\mathrm{GUT}}$ target $m_b/m_\tau$ by $+17.1\%$ (from $0.6328$ to $0.7410$, or $0.7750$ with an active $\Sigma_{(15,2,2)}$ bidoublet). Table~\ref{tab:flavor-benchmarks} audits the locked-vacuum $17$-observable closure with $k_{120} = 0$, discrete $\mathbb{Z}[\zeta_{72}]$ phases only, and holomorphic texture zero $M_{R,33} = 0$ ($k_R = -2$). On exact two-step $G_{\mathrm{PS}}$ running, deterministic Barbieri--Giudice regularization breaks the $m_u / m_c$ naturalness wall cleanly ($\Delta_{\mathrm{BG}}(m_u/m_c) = 42 < 50$ in PS$5$ and PS$6$, tightening within-sector quark RMS to $1.83\%$--$2.18\%$ and lepton RMS to $3.02\%$--$3.15\%$, with $\sum m_\nu = 59.3\,\mathrm{meV}$ and $\delta_{\mathrm{CKM}} \approx 67^\circ$). At the same time, $93\%$ of the two-step $\chi^2$ sits in a uniform $\sim 23\%$ cross-sector quark-lepton offset ($b/\tau = -25.4\%$, $\mu/s = +27.9\%$, $d/e = -19.8\%$): activating up-type $120_H$ VEVs (PS$2$) halves $\chi^2$ to $24.20$ at the cost of $p = 16$ and $\Delta_{\mathrm{BG}} = 164$, while $\tau_{398}$ with $(5, 3, 7)$ hits $b/\tau$ within $3\%$ at higher within-sector RMS.
+Table~\ref{tab:flavor-benchmarks} confirms that removing $\overline{\mathbf{126}}_H$ and $\mathbf{120}_H$ on Throat~2 improves both statistical overdetermination and gravitational consistency simultaneously. At fixed $\tau = \omega = e^{2\pi i/3}$ with $N_S = 4$ and $p = 7$ real $O(1)$ couplings with magnitudes in $[0.48, 2.20]$ ($\Lambda_W = 6.63 \times 10^{14}\,\mathrm{GeV}$), continuous-parameter overdetermination at the fixed discrete localization ansatz ($\mathrm{DoF} = 11$) gives $\chi^2/\mathrm{DoF} = 4.64$ with $17/18$ observables inside $3\sigma$ ($m_e$ at $+3.02\sigma$), all five neutrino observables inside $1.31\sigma$ ($\chi^2_\nu = 4.39$), and $J_{\mathrm{CKM}} = 3.31 \times 10^{-5}$. Releasing $\tau$ shifts it by only $|\tau - \omega| = 0.0020$ to $0.0176$ and brings all $18/18$ observables inside $3.0\sigma$, while keeping unmeasured lepton predictions tightly clustered at $\delta_{\mathrm{CP}}^\ell \in [212.8^\circ, 219.0^\circ]$, $\sum m_\nu \in [61.3, 61.7]\,\mathrm{meV}$, and $m_{\beta\beta} \in [2.33, 2.65]\,\mathrm{meV}$.
 
-Every feature of chiral matter and flavor above relies on the discrete warp step $w = \varphi^{-2}$ across radial cell depths $\Delta D$. We therefore test whether that exact ladder reconciles the Planck, grand-unification, strong, electroweak, and dark-energy scales under precision collider, proton-decay, and quantum-gravity bounds.
+The negative controls prove that the fit is genuinely constrained at the fixed ansatz: locking $p = 0$ fails even on dimensionless ratios because a single $\mathbb{Z}/24$ step rescales profiles by $\exp(k L / 24) = 3.91$ (imposing an irreducible half-step rounding floor $\exp(k L / 48) = 1.98$, whereas $\mathbb{Z}/12$ steps by $15.29$ and fails at $\chi^2/\mathrm{DoF} = 592.9$), and evaluating $\tau = i$ on the same $\omega$-selected integers $n_i$ fails at $\chi^2/\mathrm{DoF} = 1{,}475$. Four explicit boundaries remain: the $15$ integers $n_i \in \mathbb{Z}/24$ are found by discrete search rather than derived from bulk flux quantization, sub-percent matching tensions keep $\chi^2/\mathrm{DoF} = 4.64 > 1$, the non-supersymmetric Weinberg operator mixes weight-$2$ and weight-$4$ forms (a strictly homogeneous weight-$4$ operator gives $\chi^2/\mathrm{DoF} = 20.31$), and $\Lambda_W \approx 6.6 \times 10^{14}\,\mathrm{GeV}$ requires ultraviolet Majorana masses or Type-I seesaw states above $M_{\mathrm{IR}}$.
+
+Every feature of chiral matter and flavor above relies on the discrete warp step $w = \varphi^{-2}$ across radial cell depths $\Delta D$, raising the question of how this rigid ladder reconciles the Planck, grand-unification, strong, electroweak, and dark-energy scales under collider, proton-decay, and quantum-gravity bounds.

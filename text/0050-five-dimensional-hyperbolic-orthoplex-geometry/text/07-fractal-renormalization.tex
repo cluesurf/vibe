@@ -1,7 +1,7 @@
 \section{Fractal Renormalization}
 \label{sec:fractal}
 
-Standard real-space renormalization on a four-dimensional hypercubic lattice blocks by a linear factor $\lambda = 2$, eliminating $15$ out of $16$ sites per step ($b_{\mathrm{area}} = 4$) and introducing substantial finite-step discretization distortion. On the $D_4$ horosphere of $\{3, 3, 3, 4, 3\}$, Hurwitz quaternion arithmetic~\cite{hurwitz1919,conway2003} provides a minimal $\lambda = \sqrt{2}$ blocking tower that extends infinitely in both ultraviolet and infrared directions while preserving exact $W(F_4)$ isotropy at every scale. Coupling that half-step tower to nonperturbative $\mathrm{SU}(3)$ hierarchical renormalization clarifies both why four-dimensional $D_4$ confines smoothly and how exponential five-dimensional hyperbolic branching widens the deconfined Coulomb phase around the grand-unification coupling $g_5^2 = 1.3922$.
+Standard four-dimensional hypercubic blocking scales by $\lambda = 2$, removing $15$ of $16$ sites per step ($b_{\mathrm{area}} = 4$) and introducing finite-step distortion. On the $D_4$ horosphere, Hurwitz quaternion arithmetic~\cite{hurwitz1919,conway2003} gives a minimal $\lambda = \sqrt{2}$ bidirectional blocking tower preserving $W(F_4)$ isotropy at every scale. Comparing multi-character hierarchical Migdal--Kadanoff (MK) renormalization against non-hierarchical five-dimensional Monte Carlo on closed quotients of $\{3, 3, 3, 4, 3\}$ then separates coarse-grained Coulomb widening from bare-dual first-order confinement.
 
 \subsection{Hurwitz Tower}
 \label{subsec:hurwitz-tower}
@@ -28,40 +28,58 @@ Iterating $M_\pi$ forward and backward builds an infinite bidirectional self-sim
 \label{thm:hurwitz-tower}
 The similitude $M_\pi$ of~\eqref{eq:mpi-matrix} generates an exact $\lambda = \sqrt{2}$ self-similar hierarchy on $D_4$ with Hausdorff dimension $d_H = \ln 4 / \ln\sqrt{2} = 4$:
 \begin{enumerate}
-\item (\emph{Duality and quotient}) $M_\pi^2 = 2 R_{90^\circ}$ with $R_{90^\circ} \in W(D_4)^+$, so $\pi^2 D_4 = 2 D_4$ (index~$16$), while $\pi^{-1} D_4 = D_4^* = \mathcal{H}$ is the Hurwitz integer lattice $\mathbb{Z}^4 \cup (\mathbb{Z}^4 + (\tfrac{1}{2})^4)$. The index-$4$ quotient $D_4 / \pi D_4 \cong \mathbb{Z}_2 \times \mathbb{Z}_2$ is represented by a unit regular $3$-simplex $\{0, (1,1,0,0), (1,0,1,0), (0,1,1,0)\}$ of mutual squared edge length~$2$.
+\item (\emph{Duality and quotient}) The square satisfies $M_\pi^2 = 2 R_{90^\circ}$ ($R_{90^\circ} \in W(D_4)^+$, $\pi^2 D_4 = 2 D_4$), the inverse yields the dual Hurwitz integer lattice $\pi^{-1} D_4 = D_4^* = \mathcal{H}$, and the index-$4$ quotient $D_4 / \pi D_4 \cong \mathbb{Z}_2 \times \mathbb{Z}_2$ is represented by a regular $3$-simplex of mutual squared edge length~$2$.
 \item (\emph{All-scale $W(F_4)$ isotropy}) $M_\pi$ maps the $24$ minimal $D_4$ roots bijectively onto the $24$ second-shell vectors ($|v|^2 = 4$), normalizes all $1{,}152$ elements of $W(F_4)$ via the outer short-long Dynkin automorphism, and preserves exact spherical $5$-design fourth-moment isotropy at every integer scale $k \in \mathbb{Z}$.
-\item (\emph{Non-coplanar tent and cochain intertwining}) Every coarse $\pi D_4$ triangle has area exactly $2 A_\triangle$, contains zero coplanar interior fine vertices because $M_\pi / \sqrt{2} \in \mathrm{SO}(4)$ rotates by $45^\circ$, and spans a four-dimensional $4$-triangle octahedral tent over six symmetric two-step fine paths per coarse edge (becoming strictly coplanar $4$-to-$1$ after two steps in $2 D_4$), preserving the four-dimensional Yang--Mills action weight $4 \cdot 1^2 / (1 \cdot 2^2) = 1$. On periodic tori ($128 \to 32 \to 8$ sites), the $4$-to-$1$ coset restriction $Q_{0,\pi}$ defines an orthogonal wavelet ($\Vert\psi\Vert^2 = \Vert R_\pi \psi\Vert^2 + \Vert D_\pi \psi\Vert^2$) obeying exact cochain intertwining $Q_{1,\pi} d_0 = 2^{-1/2} d_0^{(\pi)} Q_{0,\pi}$.
+\item (\emph{Octahedral tent and cochain intertwining}) Each coarse $\pi D_4$ triangle has area $2 A_\triangle$ and spans a four-dimensional $4$-triangle octahedral tent over six two-step fine paths (becoming coplanar $4$-to-$1$ in $2 D_4$ with Yang--Mills weight $4 \cdot 1^2 / (1 \cdot 2^2) = 1$), while the $4$-to-$1$ coset restrictions $Q_{0,\pi}$ on $0$-cochains and $Q_{1,\pi}$ on $1$-cochains obey exact discrete exterior-derivative intertwining $Q_{1,\pi} d_0 = 2^{-1/2} d_0^{(\pi)} Q_{0,\pi}$ with orthogonal wavelet decomposition $\Vert\psi\Vert^2 = \Vert R_\pi \psi\Vert^2 + \Vert D_\pi \psi\Vert^2$.
 \end{enumerate}
 \end{theorem}
 
-All algebraic, $W(F_4)$-conjugation, all-scale isotropy, octahedral-tent, and cochain-intertwining identities in Theorem~\ref{thm:hurwitz-tower} are verified in Lean~4 and to machine precision on the periodic $128$-site torus (Parseval error $\le 4.3 \times 10^{-14}$, cochain intertwining error $1.1 \times 10^{-15}$)~\cite{pollard2026repo}. Notice also how the $L^2$-unitary Euclidean wavelet scaling factor $V^{-1/2} = 4^{-1/2} = e^{-\alpha_c}$ ($\alpha_c = \tfrac{1}{2}\ln 4 = 0.6931$) directly mirrors the curved five-dimensional hyperbolic branching neutrality threshold $b^{-1/2} = 14.70^{-1/2}$ ($\tfrac{1}{2} h_{\mathrm{eff}} = 2.2129$) of Theorem~\ref{thm:branching-orbifold}.
+The algebraic $M_\pi$ relations, $W(F_4)$ conjugation, all-scale $5$-design isotropy, Parseval identities, and $4$-triangle octahedral tents of Theorem~\ref{thm:hurwitz-tower} are formalized in Lean~4, while discrete exterior-derivative intertwining $Q_{1,\pi} d_0 = 2^{-1/2} d_0^{(\pi)} Q_{0,\pi}$ ($d_0$ coboundary, $Q_{1,\pi}$ coarse-edge average) is verified on periodic tori ($128 \to 32 \to 8$ sites, Parseval $\le 4.3 \times 10^{-14}$, intertwining $1.1 \times 10^{-15}$)~\cite{pollard2026repo}. The $L^2$-unitary wavelet factor $V^{-1/2} = 4^{-1/2} = e^{-\alpha_c}$ ($\alpha_c = \tfrac{1}{2}\ln 4 = 0.6931$ per step) parallels Theorem~\ref{thm:branching-orbifold}'s branching threshold, where $b^{-1/2} = 14.70^{-1/2}$ gives $\tfrac{1}{2}\ln 14.70 = 1.3439$ per shell and $\tfrac{1}{2} h_{\mathrm{eff}} = 2.2129$ per unit distance $y$ ($\Delta y = 0.6074$).
 
-\subsection{Branching Gauge}
+\subsection{Hierarchical Branching}
 \label{subsec:branching-gauge}
 
-To audit nonperturbative $\mathrm{SU}(3)$ gauge dynamics across flat four-dimensional $D_4$, flat five-dimensional $D_4 \times \mathbb{R}$, and exponentially branching five-dimensional $\{3, 3, 3, 4, 3\}$ gauge trees without Weyl-denominator cancellation near chamber walls, we evaluate all $\mathrm{SU}(3)$ characters $\chi_{p,q}$ via the exact Jacobi--Trudi recurrence $\chi_{p,q} = h_{p+q} h_q - h_{p+q+1} h_{q-1}$ and composite two-dimensional Gauss--Legendre Weyl quadrature (verified across all $66$ irreps $p + q \le 10$ to $9.1 \times 10^{-15}$ Peter--Weyl orthonormality, $4.0 \times 10^{-15}$ Parseval identity, and $9.3 \times 10^{-12}$ five-point Richardson agreement with the exact weak-coupling law $c_{p,q}(\beta)/c_{0,0}(\beta) = 1 - (3/\beta) C_2(p, q) + O(\beta^{-2})$).
+To evaluate hierarchical $\mathrm{SU}(3)$ renormalization without Weyl-denominator cancellation near chamber walls, we start from the Wilson single-plaquette Boltzmann factor (with $\beta = 6/g^2$ on hypercubic $\mathbb{Z}^4$ squares versus $\beta_\triangle = 3/g^2$ on $D_4$ equilateral triangles) and compute all $\mathrm{SU}(3)$ characters $\chi_{p,q}$ via the exact Jacobi--Trudi recurrence and composite two-dimensional Gauss--Legendre Weyl quadrature:
+\begin{equation}
+\label{eq:su3-wilson-char}
+F_0(U) = \exp\!\bigl(\tfrac{\beta}{3}\RePart\Tr U\bigr),
+\quad
+\chi_{p,q} = h_{p+q} h_q - h_{p+q+1} h_{q-1},
+\quad
+\frac{c_{p,q}(\beta)}{c_{0,0}(\beta)} = 1 - \frac{3}{\beta} C_2(p, q) + O(\beta^{-2}).
+\end{equation}
+Across all $66$ irreducible representations $p + q \le 10$, this quadrature verifies Peter--Weyl orthonormality to $9.1 \times 10^{-15}$, the Parseval identity to $4.0 \times 10^{-15}$, and five-point Richardson agreement with the asymptotic Casimir expansion in~\eqref{eq:su3-wilson-char} to $9.3 \times 10^{-12}$.
 
-Under multi-character Migdal--Kadanoff / Tomboulis--Yaffe hierarchical renormalization~\cite{migdal1975,kadanoff1976,tomboulis1983} with area decimation $b_{\mathrm{area}} = \lambda^2$ and transverse bond-moving multiplicity $b_{\mathrm{bond}} = B_{\mathrm{hyp}}$, the full $231$-irrep ($p + q \le 20$) Boltzmann factor transforms as
+Under multi-character MK / Tomboulis--Yaffe hierarchical recursion~\cite{migdal1975,kadanoff1976,tomboulis1983} with area decimation $b_{\mathrm{area}} = \lambda^2$ and transverse bond-moving multiplicity $b_{\mathrm{bond}} = B_{\mathrm{hyp}}$, the $231$-irrep ($p + q \le 20$) Boltzmann factor transforms as
 \begin{equation}
 \label{eq:mk-recursion}
 F_{n+1}(U) \;\propto\; \left(\sum_r d_r \bigl(a_r^{(n)}\bigr)^{b_{\mathrm{area}}} \chi_r(U)\right)^{\!b_{\mathrm{bond}}},
 \qquad
 \beta' \;=\; \frac{b_{\mathrm{bond}}}{b_{\mathrm{area}}}\,\beta - \frac{3}{4}(b_{\mathrm{bond}} - 1) + O(\beta^{-1}),
 \end{equation}
-where the large-$\beta$ asymptote follows from the $\mathrm{SU}(3)$ Lie-group curvature factor $J(\theta)^{-1/2} = \exp(+\tfrac{1}{16}|\theta|^2 + O(\theta^4))$. In four dimensions ($b_{\mathrm{bond}} = b_{\mathrm{area}} = \lambda^2$), $\Delta\beta < 0$ strictly for every $\beta > 0$ with zero finite fixed point and zero bulk phase transition on both lattices. On the multi-step renormalized trajectory from $\beta_0 = 22$, fractal $D_4$ ($\lambda = \sqrt{2}, b = 2$) locks onto $\Delta\beta_{\mathrm{HK}} / \ln\sqrt{2} = -2.119$ (exact $-3/(2\ln 2) = -2.164$) versus $\mathbb{Z}^4$ ($\lambda = 2, b = 4$) at $-3.345$ (exact $-9/(4\ln 2) = -3.246$): half-step Hurwitz blocking cuts finite-$\lambda$ beta-function overshoot by an exact factor of $3/2 = 1.5000$. Even as $\lambda \to 1$, hierarchical bond-moving still inflates the exact continuum four-dimensional $\mathrm{SU}(3)$ one-loop coefficient by $2\pi^2 / 11 = 1.7945\times$ because bond-moving neglects non-Abelian plaquette frustration.
+where the large-$\beta$ asymptote follows from the $\mathrm{SU}(3)$ Lie-group curvature factor $J(\theta)^{-1/2} = \exp(+\tfrac{1}{16}|\theta|^2 + O(\theta^4))$. In four dimensions ($b_{\mathrm{bond}} = b_{\mathrm{area}} = \lambda^2$), $\Delta\beta < 0$ strictly for every $\beta > 0$ with zero finite fixed point. Within the leading weak-coupling ($\beta \to \infty$) analytical MK heat-kernel approximation on trajectories from $\beta_0 = 22$, fractal $D_4$ ($\lambda = \sqrt{2}, b = 2$) gives $\Delta\beta_{\mathrm{HK}} / \ln\sqrt{2} = -2.119$ (exact $-3/(2\ln 2) = -2.164$) versus $\mathbb{Z}^4$ ($\lambda = 2, b = 4$) at $-3.345$ (exact $-9/(4\ln 2) = -3.246$), cutting finite-$\lambda$ beta-function overshoot by an exact factor of $3/2 = 1.5000$, while even as $\lambda \to 1$ hierarchical bond-moving still inflates the continuum four-dimensional $\mathrm{SU}(3)$ one-loop coefficient by $2\pi^2 / 11 = 1.7945\times$.
 
-Whenever transverse branching exceeds area decimation ($B_{\mathrm{hyp}} > b_{\mathrm{area}}$), $\beta \to \infty$ becomes an infrared-attractive Coulomb phase separated from strong-coupling confinement ($\beta \to 0$) by an exact functional fixed point $F_*(U) = \mathrm{RG}(F_*(U))$ with one relevant eigenvalue $y_1 > 1$ and correlation-length exponent $\nu = \ln(\lambda) / \ln(y_1)$ (converged to $8.9 \times 10^{-15}$ across $S = 14 \to 24$ and functional residual $\le 2.1 \times 10^{-10}$). Table~\ref{tab:branching-rg} confronts the exact critical couplings across $B_{\mathrm{hyp}}$ against the minimal Pati--Salam unification coupling $g_5^2 = 1.39224$ ($\beta_\triangle = 3/g_5^2 = 2.1548$) using both direct $D_4$ matching ($3/\beta_c$) and the dimensionless widening factor $W_{5\mathrm{D}} = \beta_c(\text{flat } 5\mathrm{D}) / \beta_c(B_{\mathrm{hyp}})$ anchored to nonperturbative flat five-dimensional $D_4$ lattice Monte Carlo ($g_{5,c,\mathrm{MC}}^2 = 0.84 \pm 0.01$~\cite{pollard2026repo}).
+Whenever $B_{\mathrm{hyp}} > b_{\mathrm{area}}$, $\beta \to \infty$ becomes an infrared-attractive Coulomb phase separated from strong-coupling confinement ($\beta \to 0$) by a functional fixed point $F_*(U) = \mathrm{RG}(F_*(U))$ with relevant eigenvalue $y_1 > 1$ and $\nu = \ln(\lambda) / \ln(y_1)$ (quadrature convergence $\le 7.3 \times 10^{-14}$ across all scanned regimes, $8.9 \times 10^{-15}$ at $B_{\mathrm{hyp}} = 14.7$, functional residual $\le 2.1 \times 10^{-10}$). At large $B_{\mathrm{hyp}}$, general-$\lambda$ strong-coupling character expansion yields the exact scaling law
+\begin{equation}
+\label{eq:mk-strong-scaling}
+\beta_c \;\sim\; 18\,B_{\mathrm{hyp}}^{-1 / (\lambda^2 - 1)},
+\qquad
+y_1 \;\to\; \lambda^2,
+\qquad
+\nu \;\to\; \frac{\ln\lambda}{\ln(\lambda^2)} \;=\; \frac{1}{2},
+\end{equation}
+which reduces to $\beta_c \sim 18 / B_{\mathrm{hyp}}$ at $\lambda = \sqrt{2}$ ($b_{\mathrm{area}} = 2$) and to $18 B_{\mathrm{hyp}}^{-1/3}$ at $\lambda = 2$ ($b_{\mathrm{area}} = 4$). Table~\ref{tab:branching-rg} compiles the exact hierarchical MK fixed points alongside direct $D_4$ matching ($3/\beta_c$) and the dimensionless hierarchical widening factor $W_{5\mathrm{D}} = \beta_c(\text{flat } 5\mathrm{D}) / \beta_c(B_{\mathrm{hyp}})$ rescaled by the flat five-dimensional $D_4$ Monte Carlo baseline $g_{5,c,\mathrm{flat}}^2 = 0.840$ (a purely hierarchical rescaling, tested directly against non-hierarchical Monte Carlo in Section~\ref{subsec:nonhier-mc}).
 
 \begin{table}[tb]
 \centering
-\caption{Multi-character hierarchical $\mathrm{SU}(3)$ RG fixed points on fractal $D_4$ ($b_{\mathrm{area}} = 2, \lambda = \sqrt{2}$) from flat $5\mathrm{D}$ to branching $\{3, 3, 3, 4, 3\}$ ($g_5^2 = 1.3922$ target)~\cite{pollard2026repo}.}
+\caption{Multi-character hierarchical MK $\mathrm{SU}(3)$ RG fixed points on fractal $D_4$ ($b_{\mathrm{area}} = 2, \lambda = \sqrt{2}$). The final column rescales the flat $D_4$ Monte Carlo baseline ($0.840$) purely by the hierarchical ratio $W_{5\mathrm{D}}$~\cite{pollard2026repo}.}
 \label{tab:branching-rg}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
-\setlength{\tabcolsep}{3.6pt}
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{3.4pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Regime ($b_{\mathrm{area}} = 2$, $\lambda = \sqrt{2}$) & $B_{\mathrm{hyp}}$ & Exact $\beta_c^W$ & $y_1$ & $\nu$ & Direct $3/\beta_c$ & Widening $W_{5\mathrm{D}}$ & MC-anchored $g_{5,c}^2$ \\
+Hierarchical MK regime ($\lambda = \sqrt{2}$) & $B_{\mathrm{hyp}}$ & Exact $\beta_c^W$ & $y_1$ & $\nu$ & Direct $3/\beta_c$ & Widening $W_{5\mathrm{D}}$ & Rescaled $g_{5,c}^2$ \\
 \midrule
 $5\mathrm{D}$ flat $D_4 \times \mathbb{R}$ baseline & $2.828$ & $4.7976$ & $1.548$ & $0.794$ & $0.625$ & $1.000\times$ & $0.840$ \\
 Horosphere doubling ($h_1 / h_0 = 2$) & $4.000$ & $3.2396$ & $1.992$ & $0.503$ & $0.926$ & $1.481\times$ & $1.244$ \\
@@ -73,30 +91,73 @@ Multiplicative ($2 \times 14.7$) & $29.400$ & $0.5600$ & $2.085$ & $0.472$ & $5.
 \end{tabular}
 \end{table}
 
-Exponential hyperbolic branching widens the deconfined Coulomb phase decisively. At the exact $\{3, 3, 3, 4, 3\}$ bulk branching factor $B_{\mathrm{hyp}} = 14.7$, $\beta_c$ drops by $4.591\times$ from $4.7976$ to $1.0449$, placing $g_5^2 = 1.3922$ comfortably inside the deconfined Coulomb phase under both direct $D_4$ matching ($g_{5,c}^2 = 2.871$, $2.06\times$ margin) and Monte Carlo anchoring ($g_{5,c}^2 = 3.857$, $2.77\times$ margin). Even the coarser $\lambda = 2$ ($b_{\mathrm{area}} = 4$) control clears $g_5^2 = 1.3922$ at $B_{\mathrm{hyp}} = 29.4$ ($g_{5,c}^2 = 1.397$--$1.431$), while at large $B_{\mathrm{hyp}}$ strong-coupling scaling enforces $\beta_c \sim 18 / B_{\mathrm{hyp}} \to 0$, $y_1 \to \lambda^2$, and exact mean-field $\nu = \ln\lambda / \ln(\lambda^2) = 1/2$.
-
-This hierarchical widening aligns closely with two independent nonperturbative five-dimensional audits~\cite{pollard2026repo}. In direct $119$-pair Cabibbo--Marinari + rigid-column multigrid lattice Monte Carlo on warped $\mathrm{AdS}_5$ slabs $D_4 \times [0, L_5]$ ($L_5 = 5, 6$, up to $49{,}968$ links), native $\varphi^2$ warping widens the bulk Coulomb window by $3.15\times$ ($g_{5,c,\mathrm{bulk}}^2 = 2.65 \pm 0.03$) on $L_5 = 5$ and $3.99\times$ ($3.35 \pm 0.04$) on $L_5 = 6$ with zero tuned anisotropy ($\gamma_{\mathrm{IR}} = 1$), locking the ultraviolet and bulk slices into a weak-coupling four-dimensional Coulomb phase while leaving the single infrared boundary slice decoupled until a modest aspect ratio $\gamma_{\mathrm{IR}} \ge 1.50$--$1.60$ (nearly half flat space's first-order $\gamma_c = 2.60$) locks the entire slab. Meanwhile, multi-plaquette quantum-link cluster diagonalization shows that $\mathrm{SU}(2)$ survives shared-link monogamy cleanly on $3{,}125$-state diamonds ($g_c^2 = 2.57$--$2.61 > 1.392$), whereas closing a $3$-link $D_4$ triangle for $n_r = 1$ $20$-state $\mathrm{SU}(3)$ rishons ($8{,}000$ states) triggers a $27$-path color-singlet resonance that collapses isolated-triangle ordering at $n_p = 8$ (missing the $n_p = 10$ threshold by $22\%$, matching the $20.9\%$ shared-link monogamy shift), underscoring why full nonperturbative branching Monte Carlo remains essential for $\mathrm{SU}(3)$.
+Reversing the one-parameter Wilson-projected MK map toward the ultraviolet ($k = 0, -1, -2, \dots$, $a_k = 2^{k/2} a_0 \to 0$, reconstruction error $\le 1.2 \times 10^{-9}$, shifting flat $\beta_c^W = 4.7976$ to $\beta_*^{\mathrm{proj}} = 4.671$) yields Table~\ref{tab:uv-flow}: four-dimensional $D_4$ runs monotonically to asymptotic freedom ($\beta \to \infty$), whereas hierarchical five-dimensional flows attract both sides into the UV fixed point $\beta_*$~\cite{gies2003} with no Landau pole along $\beta_0 = 2.1548$.
 
 \begin{table}[tb]
 \centering
-\caption{Exact backward ultraviolet inversion ($k \to -\infty$, $a_k = 2^{k/2} a_0 \to 0$) on fractal $D_4$ ($b_{\mathrm{area}} = 2$), showing the sharp $4\mathrm{D}$ vs $5\mathrm{D}$ continuum dichotomy~\cite{pollard2026repo}.}
+\caption{Backward ultraviolet inversion ($k \to -\infty$, $a_k = 2^{k/2} a_0 \to 0$) under the one-parameter Wilson-projected MK map on fractal $D_4$ ($b_{\mathrm{area}} = 2$, flat $\beta_*^{\mathrm{proj}} = 4.671$ vs full $231$-irrep $\beta_c^W = 4.7976$)~\cite{pollard2026repo}.}
 \label{tab:uv-flow}
 \scriptsize
-\renewcommand{\arraystretch}{1.02}
+\renewcommand{\arraystretch}{1.04}
 \setlength{\tabcolsep}{3.4pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Backward UV trajectory ($b_{\mathrm{area}} = 2$) & $k = 0$ & $k = -4$ & $k = -8$ & Final $k$ ($\beta_k$) & Recon. err & UV fate ($a_k \to 0$) \\
 \midrule
 $4\mathrm{D}$ $D_4$ ($b = 2$), IR $\beta_0 = 6.0$ & $6.000$ & $8.381$ & $9.971$ & $k = -18$: $12.949$ & $3.3 \times 10^{-12}$ & Asymp. freedom \\
-$5\mathrm{D}$ flat ($2\sqrt{2}$), Coulomb $\beta_0 = 10.0$ & $10.000$ & $5.348$ & $4.747$ & $k = -16$: $4.672$ & $1.4 \times 10^{-11}$ & UV FP ($\beta_* = 4.671$) \\
-$5\mathrm{D}$ flat ($2\sqrt{2}$), conf. $\beta_0 = 2.155$ & $2.155$ & $4.365$ & $4.637$ & $k = -16$: $4.670$ & $4.9 \times 10^{-11}$ & UV FP ($\beta_* = 4.671$) \\
-$5\mathrm{D}$ hyp ($14.7$), phys. $\beta_0 = 2.155$ & $2.155$ & $1.081$ & $1.047$ & $k = -10$: $1.045$ & $1.2 \times 10^{-9}$ & UV FP ($\beta_* = 1.045$) \\
-$5\mathrm{D}$ hyp ($14.7$), conf. $\beta_0 = 0.80$ & $0.800$ & $1.032$ & $1.044$ & $k = -10$: $1.045$ & $5.1 \times 10^{-10}$ & UV FP ($\beta_* = 1.045$) \\
+$5\mathrm{D}$ flat ($2\sqrt{2}$), Coulomb $\beta_0 = 10.0$ & $10.000$ & $5.348$ & $4.747$ & $k = -16$: $4.672$ & $1.4 \times 10^{-11}$ & UV FP ($\beta_*^{\mathrm{proj}} = 4.671$) \\
+$5\mathrm{D}$ flat ($2\sqrt{2}$), conf. $\beta_0 = 2.155$ & $2.155$ & $4.365$ & $4.637$ & $k = -16$: $4.670$ & $4.9 \times 10^{-11}$ & UV FP ($\beta_*^{\mathrm{proj}} = 4.671$) \\
+$5\mathrm{D}$ hyp ($14.7$), phys. $\beta_0 = 2.155$ & $2.155$ & $1.081$ & $1.047$ & $k = -10$: $1.045$ & $1.2 \times 10^{-9}$ & UV FP ($\beta_*^{\mathrm{proj}} = 1.045$) \\
+$5\mathrm{D}$ hyp ($14.7$), conf. $\beta_0 = 0.80$ & $0.800$ & $1.032$ & $1.044$ & $k = -10$: $1.045$ & $5.1 \times 10^{-10}$ & UV FP ($\beta_*^{\mathrm{proj}} = 1.045$) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Reversing the hierarchical renormalization map step by step toward the ultraviolet ($k = 0, -1, -2, \dots$, proper spacing $a_k = 2^{k/2} a_0 \to 0$, forward reconstruction error $\le 1.2 \times 10^{-9}$) exposes a crisp dichotomy summarized in Table~\ref{tab:uv-flow}. In four dimensions, fractal $D_4$ runs monotonically toward asymptotic freedom ($\beta \to \infty, g^2 \to 0$). In five dimensions, both flat ($b = 2\sqrt{2}$) and branching hyperbolic ($b = 14.7$) flows pull couplings from both the deconfined Coulomb side and the confining side exponentially into the interacting ultraviolet fixed point $\beta_*$ ($|\beta_k - \beta_*| \sim y_1^{-|k|} \to 0$), providing an exact hierarchical realization of five-dimensional gauge asymptotic safety~\cite{gies2003} with no Landau pole along the physical Pati--Salam trajectory $\beta_0 = 2.1548$.
+\subsection{Non-Hierarchical Monte Carlo}
+\label{subsec:nonhier-mc}
 
-Two nonperturbative boundaries must be stated plainly. First, in four dimensions, hierarchical Migdal--Kadanoff recursion yields an exact free-energy upper bound~\cite{tomboulis1983} and exact confinement on the hierarchical lattice, not a proof of the continuum mass gap on the non-hierarchical $D_4$ lattice, which requires multiscale small-field and large-field cluster expansions~\cite{balaban1989}. Second, in full non-hierarchical five-dimensional Wilson Monte Carlo on flat $\mathbb{Z}^4 \times S^1$~\cite{ejiri2000,knechtli2012,florio2021} and flat $D_4 \times [0, 5]$, the pure-fundamental bulk transition is strongly first-order with finite correlation length, whereas positive-kernel single-plaquette Migdal--Kadanoff recursion always produces a continuous second-order fixed point unless an adjoint coupling $\beta_A$ is included. Determining whether an un-coarse-grained branching $\{3, 3, 3, 4, 3\}$ hyperbolic $2$-complex preserves a continuous five-dimensional ultraviolet fixed point or retains a first-order transition remains an open nonperturbative computation.
+Because positive-kernel MK recursion always predicts a continuous transition and maps scalar branching directly into bond multiplicity, testing whether real non-hierarchical five-dimensional gauge fields obey Table~\ref{tab:branching-rg} requires direct Monte Carlo simulation on closed boundary-free hyperbolic manifolds rather than hierarchical trees~\cite{pollard2026repo}. On any connected gauge $2$-complex $(V, E, F)$, fixing a maximal spanning tree leaves $N_{\mathrm{dof}} = |E| - |V| + 1$ physical links constrained by $|F|$ plaquettes, defining the exact Bianchi over-determination ratio
+\begin{equation}
+\label{eq:bianchi-ratio}
+\rho_{\mathrm{Bianchi}} \;\equiv\; \frac{|F|}{|E| - |V| + 1}.
+\end{equation}
+In the microscopic dual $2$-complex of $\{3, 3, 3, 4, 3\}$, each ideal $5$-orthoplex cell has $32$ four-simplex facets ($|E| = 16|V|$, vertex degree $z_V = 32$) and $80$ tetrahedral ridges shared by exactly $3$ cells ($|F| = (80/3)|V|$), so every dual link touches only $z_{\mathrm{plaq}} = 5$ ridge triangles and $\rho_{\mathrm{Bianchi}}(\{3, 3, 3, 4, 3\}) = (80/3)/15 = 16/9 \approx 1.778 < 2.000$, below flat $\mathbb{Z}^5$ ($2.500$) and flat $D_4 \times \mathbb{Z}$ ($3.666$).
+
+\begin{table}[tb]
+\centering
+\caption{Non-hierarchical five-dimensional $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ lattice Monte Carlo across flat complexes, closed $\{3, 3, 3, 4, 3\}$ congruence manifolds, matched-$z_{\mathrm{plaq}} = 8$ $\{3, 4, 3, 4\}$, and branching $D_4$ horosphere stars~\cite{pollard2026repo}.}
+\label{tab:nonhier-mc}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$2$-complex & $|V|$ & $|F|$ & $z_V$ & $z_{\mathrm{plaq}}$ & $\rho_{\mathrm{Bianchi}}$ & $\mathrm{SU}(2)$ $\beta_c$ & $\mathrm{SU}(3)$ $\beta_c$ \\
+\midrule
+Flat $5\mathrm{D}$ $D_4 \times \mathbb{Z}$ ($L_4 = 4, L_5 = 4$) & $512$ & $22{,}528$ & $26.0$ & $11.08$ & $3.666$ & $1.00$ (eq-$\beta$) / $1.30$ ($\beta_5=\beta_4/3$) & $2.82$ / $3.60$ \\
+Branching $D_4$ star ($B = 4$, $z_{\mathrm{IR}} = 12$) & $640$ & $26{,}624$ & $25.6$ & $10.50$ & $3.525$ & $\approx 0.99$ (IR deconfined at $1.05$) & not scanned \\
+Branching $D_4$ star ($B = 1$, $z_{\mathrm{IR}} = 9$) & $256$ & $9{,}728$ & $25.0$ & $9.60$ & $3.303$ & $\approx 1.12$ (IR confined at $1.05$) & not scanned \\
+Flat $5\mathrm{D}$ $\mathbb{Z}^5$ ($L = 4$) & $1{,}024$ & $10{,}240$ & $10.0$ & $8.00$ & $2.499$ & $1.64$--$1.68$ (1st-order) & $4.35$--$4.42$ \\
+Closed $4\mathrm{D}$ $\{3, 4, 3, 4\}$ (mod-$3$, sq.) & $90$ & $2{,}160$ & $24.0$ & $8.00$ & $2.180$ & $2.45$--$2.52$ (1st-order) & not scanned \\
+Closed $\{3, 3, 3, 4, 3\}$ $Q_2$ (mod-$2$ frame) & $48$ & $1{,}280$ & $32.0$ & $5.00$ & $1.775$ & $2.92$--$3.10$ (1st-order) & not scanned \\
+Closed $\{3, 3, 3, 4, 3\}$ $V_4$ (mod-$4$ vec.) & $96$ & $2{,}560$ & $32.0$ & $5.00$ & $1.777$ & $2.84$--$2.88$ (1st-order) & $7.20$--$7.60$ \\
+Closed $\{3, 3, 3, 4, 3\}$ $V_4^{(4)}$ ($H^1$ cover) & $384$ & $10{,}240$ & $32.0$ & $5.00$ & $1.777$ & $2.84$--$2.98$ (1st-order) & not scanned \\
+Open $\{3, 3, 3, 4, 3\}$ ball $B_2$ ($70.4\%$ bdry) & $625$ & $3{,}120$ & $10.2$ & $2.94$ & $1.219$ & smeared (bdry bias) & smeared \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:nonhier-mc} reports bit-reproducible Creutz / Kennedy--Pendleton heatbath, over-relaxation, and Cabibbo--Marinari $\mathrm{SU}(3)$ sweeps on flat benchmarks, closed quotients $Q_2$ ($48$ cells), $V_4$ ($96$ cells, $\dim H^1(V_4, \mathbb{Z}_2) = 16$), and its $4$-fold $H^1$ cover $V_4^{(4)}$ ($384$ cells, $10{,}240$ triangles), falsifying naive hierarchical MK on the bare dual complex while establishing the reconciliation.
+
+\paragraph{Bare dual $\{3, 3, 3, 4, 3\}$ shifts $\beta_c$ upward with persistent first-order hysteresis.}
+Across the $8\times$ closed-volume span $48 \to 96 \to 384$ cells, non-hierarchical $\mathrm{SU}(2)$ transitions first-order at $\beta_c \approx 2.84$--$2.98$ on $V_4$ and $V_4^{(4)}$ ($\Delta P = +0.048$ to $+0.057$, while the $48$-cell quotient $Q_2$ jumps at $\beta_c \approx 2.92$--$3.10$ with $\Delta P = +0.072$ to $+0.077$), higher than both equal-$\beta$ flat $D_4 \times \mathbb{Z}$ ($1.00$) and flat $\mathbb{Z}^5$ ($1.64$). Across this transition, the triangular-loop Creutz ratio on closed $V_4$ drops $9.2\times$ from $0.7665$ to $0.0837$ (while on the embedded $121$-cell horosphere slice $H_0$ it drops $5.6\times$ from $0.9938$ to $0.1778$). Likewise, non-hierarchical $\mathrm{SU}(3)$ on closed $V_4$ remains deeply confined at hierarchical MK's $\beta = 1.66$ ($\langle P \rangle = 0.1054$), $4.80$ ($0.342$), and $6.00$ ($0.434$), jumping first-order only at $\beta_c \approx 7.20$--$7.60$ ($2.6\times$ above flat $D_4 \times \mathbb{Z}$ and $4.5\times$--$7.1\times$ above hierarchical MK).
+
+Even at matched $z_{\mathrm{plaq}} = 8$ squares per link, hyperbolic $\{3, 4, 3, 4\}$ lowers $\rho_{\mathrm{Bianchi}}$ ($2.180$ vs $2.499$) and shifts $\beta_c(\mathrm{SU}(2))$ upward from $1.64$ to $2.45$--$2.52$. Open hyperbolic balls $B_2$ cannot substitute for closed quotients because $70.4\%$ of their links sit on the boundary shell, smearing free transitions and biasing cold-fixed interiors by $+0.06$ to $+0.11$.
+
+\paragraph{Exact reconciliation via IR coordination and continuum metric weights.}
+For $1$-form gauge fields, raising vertex degree $z_V = 32$ creates $15|V|$ physical links without adding plaquettes per link, lowering $\rho_{\mathrm{Bianchi}}$ to $16/9$. Two distinct mechanisms widen the five-dimensional Coulomb phase without contradicting bare dual confinement. First, topological coordination on the branching $D_4$ horosphere star (coupling $B$ daughter slices to one shared coarse IR slice) increases IR link coordination from $z_{\mathrm{IR}} = 9$ at $B = 1$ to $z_{\mathrm{IR}} = 12$ at $B = 4$ and deconfines the IR slice at fixed $\beta = 1.05$ ($\langle P_{\mathrm{IR}} \rangle = 0.5735$ vs $0.3457$). Second, non-branching continuum metric weights ($\beta_4(y) = \text{const}$, $\beta_5(y) \propto a(y)^2$) on IR-normalized warped comoving slabs $D_4 \times [0, L_5]$ ($119$-pair Cabibbo--Marinari sweeps at $L_5 = 5, 6$, up to $49{,}968$ links) widen the UV-plus-bulk Coulomb window by $3.15\times$ ($g_{5,c}^2 = 2.65$) to $3.99\times$ ($3.35$) at IR anisotropy $\gamma_{\mathrm{IR}} = (\beta_5 / \beta_4)_{\mathrm{IR}}^{1/2} = 1$, while the IR slice itself locks into the Coulomb phase at $\gamma_{\mathrm{IR}} \ge 1.50$--$1.60$ versus flat $\gamma_c = 2.60$. By contrast, the opposite-sign UV-normalized control ($a_{\mathrm{UV}} = 1$, $\gamma_{\mathrm{UV}} = 1$, $a(y) = \varphi^{-2y} \le 1$) yields full-slab confinement ($P_4 < 0.18$, $P_5 < 0.05$ across all slices).
+
+\paragraph{Anisotropic layers and quantum-link monogamy.}
+On flat $D_4 \times \mathbb{Z}$, weakening $\beta_5 \le 0.20$ eliminates the five-dimensional bulk jump and isolates a smooth four-dimensional Fu--Nielsen layer phase~\cite{fu1984} ($|\Delta P_4| \le 0.0084$), while negative adjoint coupling $\beta_A = -1.2$ cuts peak five-dimensional hysteresis by $3.45\times$ (from $0.147$ down to a residual gap $0.043$, consistent with flat $\mathbb{Z}^5$ studies~\cite{ejiri2000,knechtli2012,florio2021}). Meanwhile, exact quantum-link diagonalization confirms that $\mathrm{SU}(2)$ survives shared-link monogamy on $3{,}125$-state diamonds ($g_c^2 = 2.57$--$2.61$), whereas closing a $3$-link $D_4$ triangle for single-radial-hop ($n_r = 1$) $20$-state $\mathrm{SU}(3)$ rishons ($8{,}000$ states) triggers a $27$-path color-singlet resonance that collapses isolated-triangle ordering at $n_p = 8$ plaquettes per radial link.
+
+Two nonperturbative boundaries remain: in four dimensions, hierarchical MK gives an exact free-energy upper bound~\cite{tomboulis1983} rather than a continuum mass-gap proof~\cite{balaban1989}, while on curved $\{3, 3, 3, 4, 3\}$, discrete Hodge-star calibration of bare $\beta$ to $g_5^2 / L_{\mathrm{AdS}}$ and testing octahedral $4$-cycles ($z_{\mathrm{plaq}} = 15$) or $\beta_A < -1.2$ for a continuous fixed point remain open.

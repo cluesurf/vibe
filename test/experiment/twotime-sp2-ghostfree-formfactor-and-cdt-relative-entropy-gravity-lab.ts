@@ -53,7 +53,7 @@ function main(): void {
       `    det(C)=${red.secondClassConstraintDeterminant.toFixed(6)}, {Q_2,Phi} err=${red.remainingHamiltonianQ2FirstClassMaxError.toExponential(2)}, Borel X^u err=${red.borelCayleyCoordinateMatchMaxError.toExponential(2)}, {x,p}_D err=${red.diracCanonicalBracketMaxError.toExponential(2)}, {Phi,Z}_D err=${red.diracConstraintVanishingMaxError.toExponential(2)}`,
     )
     console.log(
-      `    Physical kinetic energy: allPositive=${red.allSampleStatesPositiveKineticNorm}, min(p_0^2)=${red.minimumPhysicalEnergySquared.toFixed(6)}, ghosts=${red.negativeNormGhostModeCount}`,
+      `    Physical kinetic energy: allPositive=${red.allSampleStatesPositiveKineticNorm}, min(p_time^2)=${red.minimumPhysicalEnergySquared.toFixed(6)}, min(-g^{tt} p_time^2)=${red.minimumSpatialKineticNorm.toFixed(6)} (g^{tt}=${red.timeInverseMetricEntry.toFixed(2)}), ghosts=${red.negativeNormGhostModeCount}`,
     )
   }
   const ft = t1.fTheorySplitII102
@@ -115,12 +115,12 @@ function main(): void {
     `    1-loop bubble=${tc.tomboulisC2OneLoopBubbleNumerical.toFixed(12)} (exact M^4/8=${tc.tomboulisC2OneLoopBubbleExact.toFixed(12)}), V(0)=${tc.tomboulisC2PotentialAtOriginNumerical.toFixed(10)}`,
   )
   console.log(
-    `    Damped BOTH real axes: Euclidean |G_2(-9)|=${tc.tomboulisC2EuclideanPropagatorAtK3M.toExponential(3)}, Timelike |G_2(+9)|=${tc.tomboulisC2TimelikePropagatorAtE3M.toExponential(3)} | Honest Stokes-wedge blowup |G_2(3i)|=${tc.tomboulisC2StokesWedgePropagatorAt3iM.toExponential(3)}, micro-acausal tail (|t|>1/M)=${(100 * tc.tomboulisC2MicroAcausalTailFractionOutsideOneOverM).toFixed(2)}%`,
+    `    Damped BOTH real axes: Euclidean |G_2(-9M^2)|=${tc.tomboulisC2EuclideanPropagatorAtK3M.toExponential(3)}, Timelike |G_2(+9M^2)|=${tc.tomboulisC2TimelikePropagatorAtE3M.toExponential(3)} | Honest Stokes-wedge blowup |G_2(9iM^2)|=${tc.tomboulisC2StokesWedgePropagatorAt9iM2.toExponential(3)}, micro-acausal L1 tail (|t|>1/M)=${(100 * tc.tomboulisC2MicroAcausalTailFractionOutsideOneOverM).toFixed(2)}%`,
   )
 
   const td = t2.theoryDDiscreteUnitaryD31
   console.log(
-    `  Theory D (Discrete Unitary 3+1D D_{3,1} 6-port QCA): coin err=${td.coinUnitarityMaxError.toExponential(2)}, full L=${td.latticeExtentUnitarityCheck} (${td.hilbertSpaceDimensionUnitarityCheck}-dim) U^dag U err=${td.fullOperatorUnitarityMaxError.toExponential(2)}, ||U||=${td.operatorSpectralNorm.toFixed(12)}, max|sigma-1|=${td.eigenvalueModulusMaxDeviationFromOne.toExponential(2)}`,
+    `  Theory D (Discrete Unitary 3+1D D_{3,1} 6-port QCA): coin err=${td.coinUnitarityMaxError.toExponential(2)}, full L=${td.latticeExtentUnitarityCheck} (${td.hilbertSpaceDimensionUnitarityCheck}-dim) U^dag U err=${td.fullOperatorUnitarityMaxError.toExponential(2)}, ||U||=${td.operatorSpectralNorm.toFixed(12)}, max|sigma_k-1|=${td.singularValueMaxDeviationFromOne.toExponential(2)}`,
   )
   console.log(
     `    L=${td.propagationLatticeExtent} (${td.propagationHilbertDimension}-dim), T=${td.propagationTicks} ticks: outside-lightcone prob=${td.probabilityOutsideLightconeAllTicks.toExponential(2)}, wrong D_{3,1} parity prob=${td.probabilityOnWrongD31ParityAllTicks.toExponential(2)}, norm err=${td.normConservationMaxErrorAllTicks.toExponential(2)}, boundedAmp=${td.transitionAmplitudeBoundedVerified}, ghosts=${td.ghostModeCount}`,
@@ -141,12 +141,18 @@ function main(): void {
       `    Quantum V_4=${cdt.secondFourVolume}: peak=${cdt.secondDropletPeakVolume.toFixed(4)}, R_dS=${cdt.secondDeSitterRadiusRdS.toFixed(4)}, R^2=${cdt.secondCosCubedR2.toFixed(6)}`,
     )
     console.log(
-      `    Stationary CDT instanton (V_4=500 vs 2000 on N=120): R^2=(${cdt.stationaryInstantonCosCubedR2Small.toFixed(6)}, ${cdt.stationaryInstantonCosCubedR2Large.toFixed(6)}), A~V_4^${cdt.stationaryPeakScalingExponent.toFixed(4)}, R_dS~V_4^${cdt.stationaryRadiusScalingExponent.toFixed(4)} (d_H=${cdt.stationaryImpliedHausdorffDimension.toFixed(3)})`,
+      `    Stationary CDT instanton (V_4=500 vs 2000 on N=120): R^2=(${cdt.stationaryInstantonCosCubedR2Small.toFixed(6)}, ${cdt.stationaryInstantonCosCubedR2Large.toFixed(6)}), maxProjGrad=(${cdt.stationaryInstantonMaxProjectedGradientSmall.toExponential(2)}, ${cdt.stationaryInstantonMaxProjectedGradientLarge.toExponential(2)}), A~V_4^${cdt.stationaryPeakScalingExponent.toFixed(4)}, R_dS~V_4^${cdt.stationaryRadiusScalingExponent.toFixed(4)} (d_H=${cdt.stationaryImpliedHausdorffDimension.toFixed(3)})`,
     )
   }
   const wg = t3.wrongSignGhpControl
   console.log(
-    `  Wrong-sign Euclidean GHP control: negEigs=${wg.negativeEigenvalueCount}/64, eigRange=[${wg.minEigenvalue.toExponential(3)}, ${wg.maxEigenvalue.toExponential(3)}], blowupRatio=${wg.eigenvalueBlowupRatioVsCdt.toExponential(2)}, Cholesky=${wg.choleskySucceeded}, <(V-V')^2>: wrong=${wg.uvExtremeVolumeJumpMeanSquared.toFixed(1)} vs CDT=${wg.cdtVolumeJumpMeanSquared.toFixed(3)}`,
+    `  Wrong-sign Euclidean GHP control (unclamped, c_1=${wg.matchedControlC1.toFixed(1)}): negEigs=${wg.negativeEigenvalueCount}/64, eigRange=[${wg.minEigenvalue.toExponential(3)}, ${wg.maxEigenvalue.toExponential(3)}], Cholesky=${wg.choleskySucceeded}`,
+  )
+  console.log(
+    `    Matched AGJL CDT control (c_1=${wg.matchedControlC1.toFixed(1)}): negEigs(<-1e-12)=${wg.matchedAgjlCdtMacroscopicNegativeEigenvalueCount}/64, eigRange=[${wg.matchedAgjlCdtMinEigenvalue.toExponential(3)}, ${wg.matchedAgjlCdtMaxEigenvalue.toExponential(3)}] (min/max=${(wg.matchedAgjlCdtMinEigenvalue / wg.matchedAgjlCdtMaxEigenvalue).toExponential(2)}, IEEE-754 floor)`,
+  )
+  console.log(
+    `    Blowup ratio vs matched c_1=2.0 CDT=${wg.eigenvalueBlowupRatioVsMatchedCdt.toExponential(2)} (vs droplet c_1=0.06 CDT=${wg.eigenvalueBlowupRatioVsDropletCdt.toExponential(2)}) | <(V-V')^2>: wrong=${wg.uvExtremeVolumeJumpMeanSquared.toFixed(1)} vs matched c_1=2.0 CDT=${wg.matchedCdtVolumeJumpMeanSquared.toFixed(3)} (droplet c_1=0.06 CDT=${wg.dropletCdtVolumeJumpMeanSquared.toFixed(3)})`,
   )
 
   const hre = t3.holographicRelativeEntropy
@@ -207,6 +213,12 @@ function main(): void {
       t1.reductionL52OrthogonalDirectSum.reducedSignature[1] === 1,
     'L_{5,2} must reduce to exact (4, 1)',
   )
+  assertExact(
+    Math.abs(t1.reductionL52Ambient.minimumPhysicalEnergySquared - 5.4) < 1e-12 &&
+      Math.abs(t1.reductionL52Ambient.minimumSpatialKineticNorm - 2.7) < 1e-12 &&
+      Math.abs(t1.reductionL52Ambient.timeInverseMetricEntry - -0.5) < 1e-12,
+    'L_{5,2} ambient must report true p_time^2 = spatialEnergySquared / (-g^{tt}) = 5.4 and -g^{tt} p_time^2 = 2.7',
+  )
 
   assertExact(ft.gramII102Determinant === 1n && ft.gramII102EvenDiagonal, 'II_{10,2} must be even unimodular det=+1')
   assertExact(ft.e10BlockDeterminant === -1n && ft.e10BlockSignature[0] === 9 && ft.e10BlockSignature[1] === 1, 'E_{10} must have det=-1 and sig (9,1)')
@@ -241,11 +253,18 @@ function main(): void {
   assertExact(Math.abs(tc.tomboulisC2ResidueAtZero.re - 1) < 1e-12, 'Tomboulis C2 Res(s=0) != +1')
   assertExact(Math.abs(tc.tomboulisC2OneLoopBubbleNumerical - tc.tomboulisC2OneLoopBubbleExact) < 1e-12, 'Tomboulis C2 1-loop bubble must equal M^4 / 8')
   assertExact(tc.tomboulisC2EuclideanPropagatorAtK3M < 1e-30 && tc.tomboulisC2TimelikePropagatorAtE3M < 1e-30, 'Tomboulis C2 must decay on BOTH Euclidean and timelike real axes')
-  assertExact(tc.tomboulisC2StokesWedgePropagatorAt3iM > 1e30, 'Tomboulis C2 must honestly exhibit Stokes-wedge growth on imaginary axis')
+  assertExact(
+    Math.abs(
+      tc.tomboulisC2StokesWedgePropagatorAt9iM2 - Math.exp(81) / (9 * tc.massScaleM * tc.massScaleM),
+    ) /
+      (Math.exp(81) / (9 * tc.massScaleM * tc.massScaleM)) <
+      1e-12 && tc.tomboulisC2StokesWedgePropagatorAt9iM2 > 1e34,
+    'Tomboulis C2 must match exact |G_2(9 i M^2)| = exp(81) / (9 M^2) = 1.673e+34',
+  )
   assertExact(tc.tomboulisC2MicroAcausalTailFractionOutsideOneOverM > 0.01, 'Tomboulis C2 must honestly exhibit nonlocal smearing tail')
 
   assertExact(td.coinUnitarityMaxError < 1e-14 && td.fullOperatorUnitarityMaxError < 1e-14, 'D_{3,1} QCA must be strictly unitary')
-  assertExact(td.eigenvalueModulusMaxDeviationFromOne < 1e-13, 'All D_{3,1} QCA singular values must equal 1')
+  assertExact(td.singularValueMaxDeviationFromOne < 1e-13, 'All D_{3,1} QCA singular values must equal 1')
   assertExact(td.probabilityOutsideLightconeAllTicks === 0, 'D_{3,1} QCA must have literally 0 probability outside c=1 lightcone')
   assertExact(td.probabilityOnWrongD31ParityAllTicks === 0, 'D_{3,1} QCA must preserve D_{3,1} parity identically')
   assertExact(td.normConservationMaxErrorAllTicks < 1e-13 && td.transitionAmplitudeBoundedVerified, 'D_{3,1} QCA must conserve norm and give bounded amplitudes')
@@ -260,10 +279,24 @@ function main(): void {
     assertExact(cdt.deSitterCosCubedR2 > 0.99, `${cdt.kernelName}: de Sitter cos^3 R^2=${cdt.deSitterCosCubedR2} must exceed 0.99`)
     assertExact(cdt.secondCosCubedR2 > 0.99, `${cdt.kernelName}: second V_4 de Sitter cos^3 R^2=${cdt.secondCosCubedR2} must exceed 0.99`)
     assertExact(cdt.stationaryInstantonCosCubedR2Small > 0.998 && cdt.stationaryInstantonCosCubedR2Large > 0.998, `${cdt.kernelName}: stationary CDT instanton cos^3 R^2 must exceed 0.998`)
+    assertExact(
+      cdt.stationaryInstantonMaxProjectedGradientSmall < 1e-12 &&
+        cdt.stationaryInstantonMaxProjectedGradientLarge < 1e-12,
+      `${cdt.kernelName}: stationary CDT instanton KKT projected gradient not converged (${cdt.stationaryInstantonMaxProjectedGradientSmall}, ${cdt.stationaryInstantonMaxProjectedGradientLarge})`,
+    )
     assertExact(Math.abs(cdt.stationaryImpliedHausdorffDimension - 4.0) < 0.25, `${cdt.kernelName}: stationary Hausdorff dimension ${cdt.stationaryImpliedHausdorffDimension} must match d_H = 4`)
   }
   assertExact(wg.negativeEigenvalueCount > 0 && !wg.choleskySucceeded, 'Wrong-sign Euclidean GHP control must violate reflection positivity')
-  assertExact(wg.eigenvalueBlowupRatioVsCdt > 1e6 && wg.uvExtremeVolumeJumpMeanSquared > 100 * wg.cdtVolumeJumpMeanSquared, 'Wrong-sign Euclidean GHP control must show massive UV blowup and jump instability vs CDT')
+  assertExact(
+    wg.matchedAgjlCdtMacroscopicNegativeEigenvalueCount === 0 &&
+      wg.matchedAgjlCdtMinEigenvalue > -1e-15 * wg.matchedAgjlCdtMaxEigenvalue,
+    'Matched c_1 = 2.0 AGJL CDT control must have zero negative eigenvalues beyond Float64 roundoff',
+  )
+  assertExact(
+    wg.eigenvalueBlowupRatioVsMatchedCdt > 1e10 &&
+      wg.uvExtremeVolumeJumpMeanSquared > 100 * wg.matchedCdtVolumeJumpMeanSquared,
+    'Wrong-sign Euclidean GHP control must show massive UV blowup and jump instability vs matched c_1 = 2.0 AGJL CDT',
+  )
 
   assertExact(hre.nonCommutativityFrobeniusNorm > 1.0, '[K_0, dK] must be genuinely non-commuting')
   assertExact(hre.relativeEntropyIdentityMaxError < 1e-13, 'S(rho||sigma) = Delta<K_0> - Delta S_EE identity failed')

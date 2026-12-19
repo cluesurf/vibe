@@ -63,7 +63,7 @@ import {
   SIMPLE_ROOTS_33343,
   buildSimpleGenerators33343,
   exactBareissDeterminant,
-} from './five-orthoplex-33343-spin10-embedding-lab.ts'
+} from './five-orthoplex-33343-spin10-embedding-lab'
 
 export type BigMatrix = readonly (readonly bigint[])[]
 export type BigVector = readonly bigint[]

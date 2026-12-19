@@ -38,29 +38,32 @@ import Mathlib.Tactic.Ring
 /-!
 # Two-Time `Sp(2, ℝ)` Ghost Elimination, Ghost-Free Entire-Function Gravity, and Reflection-Positive CDT Relative Entropy
 
-Scope: Three constructive, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (1) exact Bars `Sp(2, ℝ)` first-class constraint algebra, `SO(G)` gauge invariance and Lie closure,
-gauge-fixed Dirac-bracket elimination of the hyperbolic plane `U` on `L_{4, 2} = D_{3, 1} ⊕ U` and
-`L_{5, 2} = L_{4, 2} ⊕ ℤ v_+`, and the F-theory elliptic-fiber split `II_{10, 2} = E₁₀ ⊕ U₂` with
-exact `SL(2, ℤ)` covariance of the strictly positive-definite complex-structure torus metric `M(τ)`,
-(2) exact Stelle `R + α R² + β C²` partial-fraction spin-2 ghost residue `-1` and static Yukawa
-cancellation vs pure Starobinsky `R + α R²` (plus exact 1-loop SM + `3 ν_R` and `Spin(10)` Weyl
-coefficients `292 / (1920 π²)` and `694 / (1920 π²)`) vs entire-function `D₄` heat-kernel and
-Tomboulis quartic form factors (zero nonzero complex zeros, exact `s = 0` residue `+1`, exact
-UV-finite 1-loop graviton bubble `M⁴ / 8`, two-sided real damping vs imaginary-axis Stokes-wedge
-blowup) and discrete unitary operator norm-1 conservation (`D_{3, 1}` 6-port coin),
-(3) exact unconditional reflection positivity (strict positive definiteness via power-series
-expansion, Laplace-Gamma integration, and Vandermonde non-singularity) of both the Bochner
-Gaussian-`√V` and AGJL Cauchy-Laplace CDT transfer matrices vs wrong-sign Euclidean GHP
-indefiniteness, exact discrete Klein relative-entropy positivity and modular first law, exact
-non-commuting second-order Kubo-Mori-Bogoliubov Quantum Fisher positivity and integral identity,
-and discrete `D₃` `O(h²)` Hollands-Wald canonical gravitational energy positivity.
+gauge-fixed Dirac-bracket elimination of `U` (with explicit `(1, 1)` inertia witnesses and inverse
+`C * (-C₀) = 1`) on `L_{4, 2}` and `L_{5, 2}`, plus the F-theory elliptic-fiber split
+`II_{10, 2} = E₁₀ ⊕ U₂` with `SL(2, ℤ)`-covariant positive-definite torus metric `M(τ)`,
+(2) exact Stelle `C²` spin-2 ghost residue `-1` and Yukawa cancellation vs pure Starobinsky `R²`
+(scalaron `+1 / 2` projector, `+1 / 3` Yukawa, and 1-loop Weyl coefficients `292 / (1920 π²)` and
+`694 / (1920 π²)`) vs entire-function `D₄` heat-kernel and Tomboulis form factors (zero nonzero
+complex zeros, `s = 0` residue `+1`, `M⁴ / 8` 1-loop bubble, two-sided real decay vs Stokes-wedge
+blowup) and unitary norm-1 conservation (`D_{3, 1}` 6-port coin),
+(3) unconditional reflection positivity of both Bochner and AGJL CDT transfer matrices vs wrong-sign
+Euclidean GHP indefiniteness, commuting / diagonal Klein (Kullback-Leibler) relative-entropy
+positivity, modular first-law curve derivative and eigenbasis trace consistency of the Duhamel first
+variation, eigenbasis Kubo-Mori-Bogoliubov Quantum Fisher positivity and `∫_0^1` trace integral, and
+unit-weight `D₃` `O(h²)` Hollands-Wald canonical gravitational energy positivity.
 
 Does not prove: Nonlinear interacting curved `Sp(2, ℝ)` two-time gravity with dynamical metric
-`g_{AB}(X)`, contour prescriptions or micro-acausal smearing bounds for Tomboulis infinite-derivative
-gravity in the `45` to `135` degree Stokes wedges, full inhomogeneous non-minisuperspace 4D CDT
-continuum UV fixed-point existence, or live `64 × 64` CDT `cos³` instanton fits and `8 × 8`
-non-commuting Duhamel matrix derivatives (verified in the companion deterministic TypeScript lab).
+`g_{AB}(X)`, Tomboulis Stokes-wedge contour prescriptions or micro-acausal smearing bounds, full
+3+1D `L = 10` lattice shift-coin propagation or 3D Newtonian `erf` Fourier quadrature, full
+inhomogeneous non-minisuperspace 4D CDT continuum UV fixed-point existence, live `64 × 64` CDT
+`cos³` instanton fits, non-commuting matrix Klein/Umegaki positivity `Tr(ρ (log ρ - log σ)) ≥ 0`
+(`relEntropy p q` is the commuting/diagonal KL divergence), matrix-exponential Duhamel derivatives
+`(d/dε)(exp(-(K₀ + ε δK)) / Z(ε))|_0` and non-commuting von Neumann entropy differentiation, the
+second-derivative identification `(d²/dε²) S(ρ(ε) || σ)|_0 = g_KMB(p, δK̃)`, or the holographic
+Hollands-Wald / LLRV dictionary `δ²⟨K₀⟩ - δ²S_EE = ℰ(h, h)` (all verified in the companion
+deterministic TypeScript lab where numerical).
 
 Headline theorems:
 1. `Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.thm_tsgc_sp2_ghost_elimination_dirac_brackets_and_elliptic_fiber_u2`
@@ -790,6 +793,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
       X (wIdx m) = 1 →
       P (uIdx m) = 0 →
       constraintMatrixC Gred X P = canonicalConstraintMatrixC0 ∧
+      constraintMatrixC Gred X P * (-canonicalConstraintMatrixC0) = 1 ∧
       (constraintMatrixC Gred X P).det = 1 ∧
       sp2Q2 (blockDirectSumU GredInv) X P =
         sp2Q2 GredInv (fun μ => X (redIdx μ)) (fun μ => P (redIdx μ)) ∧
@@ -881,6 +885,9 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
       · rw [poisson_antisymm, h13]; ring
       · rw [poisson_antisymm, h23]; ring
       · exact hDiag0 _
+    have hCinv : constraintMatrixC Gred X P * (-canonicalConstraintMatrixC0) = 1 := by
+      rw [hCeq]
+      exact canonicalConstraintMatrixC0_props.1
     have hDet : (constraintMatrixC Gred X P).det = 1 := by
       rw [hCeq]
       exact canonicalConstraintMatrixC0_props.2
@@ -1049,7 +1056,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
         simp [Fin.sum_univ_four, secondClassConstraint, canonicalConstraintMatrixC0,
           hL1, hL3, hR1, hR3]
       rw [hSum, sub_zero]
-    exact ⟨hCeq, hDet, hQ2Red, hQ2FC, hDiracCanon, hDiracPhi, hDiracSO⟩
+    exact ⟨hCeq, hCinv, hDet, hQ2Red, hQ2FC, hDiracCanon, hDiracPhi, hDiracSO⟩
 
 private theorem l42_and_l52_reduced_mass_shell :
     (gramD31.transpose = gramD31 ∧ gramD31 * gramD31 = 1 ∧
@@ -1325,6 +1332,14 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
     gramE8.det = 1 ∧
     gramE10.det = -1 ∧
     gramU2.det = -1 ∧
+    ((∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) = 2 ∧
+      0 < (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) ∧
+      (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) = -2 ∧
+      (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) < 0) ∧
     gramII102.det = 1 ∧
     (∀ i : Fin 12, Even (gramII102 i i)) ∧
     (∀ v : Fin 8 → ℝ, v ≠ 0 →
@@ -1367,6 +1382,24 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
     have h := gram_block_det_u gramE8
     simpa [gramE10, hE8.1] using h
   have hU2Det : gramU2.det = -1 := by simp [gramU2, Matrix.det_fin_two]
+  have hU2Inertia :
+      (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) = 2 ∧
+      0 < (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) ∧
+      (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) = -2 ∧
+      (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) < 0 := by
+    have hPos : (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) = 2 := by
+      simp [gramU2, Fin.sum_univ_two]
+      norm_num
+    have hNeg : (∑ i : Fin 2, ∑ j : Fin 2,
+        (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) = -2 := by
+      simp [gramU2, Fin.sum_univ_two]
+      norm_num
+    exact ⟨hPos, by linarith, hNeg, by linarith⟩
   have hII102Det : gramII102.det = 1 := by
     have h := gram_block_det_u gramE10
     simpa [gramII102, hE10Det] using h
@@ -1639,7 +1672,7 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       rw [← hEqTau, hTEq]
       exact hT
     exact ⟨hMSym, hMDet, hMTr, hMPos, hMob, hSCov1, hSCov2, hTCov⟩
-  exact ⟨hE8.1, hE10Det, hU2Det, hII102Det, hEven, hE8.2, hSDet, hTDet, hS2, hST3, hS4, hST6,
+  exact ⟨hE8.1, hE10Det, hU2Det, hU2Inertia, hII102Det, hEven, hE8.2, hSDet, hTDet, hS2, hST3, hS4, hST6,
     hFixE10, hSOmega, hTOmega, hSG, hSGNe, hTGNe, hTorus⟩
 
 /--
@@ -1648,11 +1681,12 @@ Scope: Proves exact Bars `Sp(2, ℝ)` first-class constraint closure (`{Q₁, Q�
 Lie algebra closure using real coordinate derivatives (`deriv`) for arbitrary symmetric invertible
 bilinear forms `G`. Also proves exact Bars lightcone gauge-fixed reduction (`Q₁ = Q₃ = 0, X^w = 1,
 P_u = 0`) on any direct sum `G_red ⊕ U` recovering the Borel/Cayley coordinate `X^u = -(1/2) xᵀ G_red x`,
-invertible `4 × 4` constraint matrix `det(C) = 1`, exact canonical Dirac brackets on the reduced
+invertible `4 × 4` constraint matrix `C * (-C₀) = 1` with `det(C) = 1`, exact canonical Dirac brackets on the reduced
 phase space, constraint vanishing under Dirac brackets, exact Dirac `SO(G)` closure, first-class
 mass shell `{Q₂, Φ_α} = 0`, and strictly nonnegative reduced kinetic norms on `L_{4, 2}` and
 `L_{5, 2} = L_{4, 2} ⊕ ℤ v_+`, plus the exact F-theory elliptic-fiber split `II_{10, 2} = E₁₀ ⊕ U₂`
-with positive-definite `E₈` (`det = 1`), `SL(2, ℤ)` fixing `E₁₀` pointwise while preserving
+with positive-definite `E₈` (`det = 1`), explicit `(1, 1)` inertia witnesses `(1, 1) ↦ +2 > 0` and
+`(1, -1) ↦ -2 < 0` on `U`, `SL(2, ℤ)` fixing `E₁₀` pointwise while preserving
 symplectic `Ω_{U₂}` and breaking indefinite `G_{U₂}`, and exact `SL(2, ℤ)` covariance and strict
 positive definiteness of the torus complex-structure metric `M(τ)`.
 
@@ -1689,6 +1723,7 @@ theorem thm_tsgc_sp2_ghost_elimination_dirac_brackets_and_elliptic_fiber_u2 :
             X (wIdx m) = 1 →
             P (uIdx m) = 0 →
             constraintMatrixC Gred X P = canonicalConstraintMatrixC0 ∧
+            constraintMatrixC Gred X P * (-canonicalConstraintMatrixC0) = 1 ∧
             (constraintMatrixC Gred X P).det = 1 ∧
             sp2Q2 (blockDirectSumU GredInv) X P =
               sp2Q2 GredInv (fun μ => X (redIdx μ)) (fun μ => P (redIdx μ)) ∧
@@ -1718,6 +1753,14 @@ theorem thm_tsgc_sp2_ghost_elimination_dirac_brackets_and_elliptic_fiber_u2 :
     (gramE8.det = 1 ∧
       gramE10.det = -1 ∧
       gramU2.det = -1 ∧
+      ((∑ i : Fin 2, ∑ j : Fin 2,
+          (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) = 2 ∧
+        0 < (∑ i : Fin 2, ∑ j : Fin 2,
+          (![1, 1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, 1] : Fin 2 → ℝ) j) ∧
+        (∑ i : Fin 2, ∑ j : Fin 2,
+          (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) = -2 ∧
+        (∑ i : Fin 2, ∑ j : Fin 2,
+          (![1, -1] : Fin 2 → ℝ) i * (gramU2 i j : ℝ) * (![1, -1] : Fin 2 → ℝ) j) < 0) ∧
       gramII102.det = 1 ∧
       (∀ i : Fin 12, Even (gramII102 i i)) ∧
       (∀ v : Fin 8 → ℝ, v ≠ 0 →
@@ -1909,6 +1952,7 @@ private theorem starobinsky_and_one_loop_weyl :
         (-(1 / 2 : ℂ)) / starobinskyD0 α s = (-(1 / 2 : ℂ)) / s + (1 / 2 : ℂ) / (s - mScSq)) ∧
       Filter.Tendsto (fun s : ℂ => (s - mScSq) * ((-(1 / 2 : ℂ)) / starobinskyD0 α s))
         (nhdsWithin mScSq {mScSq}ᶜ) (nhds (1 / 2 : ℂ))) ∧
+    ((1 / 2 : ℚ) * (1 / 3) / (1 / 2) = 1 / 3) ∧
     oneLoopWeylCoeff 4 24 12 = 292 / (1920 * Real.pi ^ 2) ∧
     0 < oneLoopWeylCoeff 4 24 12 ∧
     oneLoopWeylCoeff 10 24 45 = 694 / (1920 * Real.pi ^ 2) := by
@@ -1952,7 +1996,7 @@ private theorem starobinsky_and_one_loop_weyl :
     positivity
   have hSpin10 : oneLoopWeylCoeff 10 24 45 = 694 / (1920 * Real.pi ^ 2) := by
     unfold oneLoopWeylCoeff; norm_num
-  exact ⟨hS2Z, hS2Res, hSc, hSM, hSMPos, hSpin10⟩
+  exact ⟨hS2Z, hS2Res, hSc, by norm_num, hSM, hSMPos, hSpin10⟩
 
 private theorem entire_formfactor_ghost_free_bubble_and_stokes (M : ℝ) (hM : 0 < M) :
     (∀ s : ℂ, heatKernelD2 M s = 0 ↔ s = 0) ∧
@@ -2349,7 +2393,9 @@ and exact two-sided real-axis decay vs imaginary-axis Stokes-wedge divergence,
 operators `Uᴴ U = 1`, instantiated on the `6 × 6` `O_h`-isotropic `D_{3, 1}` unitary scattering coin.
 
 Does not prove: Nonlinear loop renormalizability of nonlocal IDG, Anselmi/Tomboulis Stokes-wedge
-contour prescriptions, or micro-acausal temporal smearing tail percentages.
+contour prescriptions, micro-acausal temporal smearing tail percentages, full 3+1D `L = 10` lattice
+shift-coin propagation (`c = 1` lightcone bound and `D_{3, 1}` parity preservation), or numerical
+3D Newtonian `erf` Fourier integration (verified in the companion deterministic TypeScript lab).
 -/
 theorem thm_tsgc_stelle_ghost_starobinsky_entire_formfactor_and_unitary_qca :
     -- (1) Stelle R + α R² + β C² exact partial-fraction ghost residue -1 and Yukawa cancellation
@@ -2362,7 +2408,7 @@ theorem thm_tsgc_stelle_ghost_starobinsky_entire_formfactor_and_unitary_qca :
       Filter.Tendsto (fun s : ℂ => (s - mGhostSq) / stelleD2 β s)
         (nhdsWithin mGhostSq {mGhostSq}ᶜ) (nhds (-1 : ℂ)) ∧
       ((1 : ℚ) + (-1 * (2 / 3) / (1 / 2)) + ((1 / 2) * (1 / 3) / (1 / 2)) = 0)) ∧
-    -- (2) Pure Starobinsky R + α R² ghost-free spin-2, positive scalaron, and 1-loop C² coefficients
+    -- (2) Pure Starobinsky R + α R² ghost-free spin-2, positive scalaron (+1/2 proj, +1/3 Yukawa), and 1-loop C² coefficients
     ((∀ s : ℂ, starobinskyD2 s = 0 ↔ s = 0) ∧
       Filter.Tendsto (fun s : ℂ => s / starobinskyD2 s) (nhdsWithin 0 {0}ᶜ) (nhds (1 : ℂ)) ∧
       (∀ α : ℝ, 0 < α →
@@ -2371,6 +2417,7 @@ theorem thm_tsgc_stelle_ghost_starobinsky_entire_formfactor_and_unitary_qca :
           (-(1 / 2 : ℂ)) / starobinskyD0 α s = (-(1 / 2 : ℂ)) / s + (1 / 2 : ℂ) / (s - mScSq)) ∧
         Filter.Tendsto (fun s : ℂ => (s - mScSq) * ((-(1 / 2 : ℂ)) / starobinskyD0 α s))
           (nhdsWithin mScSq {mScSq}ᶜ) (nhds (1 / 2 : ℂ))) ∧
+      ((1 / 2 : ℚ) * (1 / 3) / (1 / 2) = 1 / 3) ∧
       oneLoopWeylCoeff 4 24 12 = 292 / (1920 * Real.pi ^ 2) ∧
       0 < oneLoopWeylCoeff 4 24 12 ∧
       oneLoopWeylCoeff 10 24 45 = 694 / (1920 * Real.pi ^ 2)) ∧
@@ -2424,7 +2471,7 @@ def cdtAgjlKernel {n : ℕ} (v w : Fin n → ℝ) (γ : ℝ) (i j : Fin n) : ℝ
 def wrongSignGhp2 (γ : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![1, Real.exp γ; Real.exp γ, 1]
 
-/-- Discrete Kullback-Leibler / quantum commuting relative entropy `S(p || q) = ∑_i p_i ln(p_i / q_i)`. -/
+/-- Commuting / diagonal Klein (Kullback-Leibler) relative entropy `S(p || q) = ∑_i p_i ln(p_i / q_i)`. -/
 def relEntropy {n : ℕ} (p q : Fin n → ℝ) : ℝ :=
   ∑ i : Fin n, p i * Real.log (p i / q i)
 
@@ -2446,12 +2493,14 @@ def logMean (x y : ℝ) : ℝ :=
 def kmbFisherMetric {n : ℕ} (p : Fin n → ℝ) (A : Matrix (Fin n) (Fin n) ℂ) : ℝ :=
   ∑ a : Fin n, ∑ b : Fin n, logMean (p a) (p b) * Complex.normSq (A a b)
 
-/-- Non-commuting Duhamel first variation `δρ_{ab} = -L(p_a, p_b) δK̃_{ab}` in the eigenbasis of `σ`. -/
+/-- Eigenbasis Duhamel first-variation matrix `δρ_{ab} = -L(p_a, p_b) δK̃_{ab}` in the eigenbasis of `σ`. -/
 def duhamelFirstVariation {n : ℕ} (p : Fin n → ℝ) (dK : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
   Matrix.of fun a b => -((logMean (p a) (p b) : ℝ) : ℂ) * dK a b
 
-/-- Discrete `O(h²)` Hollands-Wald canonical gravitational energy on a finite `D₃` spatial grid. -/
+/-- Discrete `O(h²)` Hollands-Wald canonical gravitational energy on a finite `D₃` spatial grid with
+    unit site weight `V_x = 1` (the companion TypeScript convergence audit multiplies by uniform
+    `voxelVolume = 1 / siteCountD3` to match the continuum `[0, 1]³` integral). -/
 def hollandsWaldCanonicalEnergy {N : ℕ} (gNewton : ℝ)
     (hDot : Fin N → Fin 3 → Fin 3 → ℝ) (hGrad : Fin N → Fin 3 → Fin 3 → Fin 3 → ℝ) : ℝ :=
   (1 / (32 * Real.pi * gNewton)) *
@@ -3085,11 +3134,11 @@ private theorem modular_first_law_curve_and_duhamel {n : ℕ}
       (∀ i : Fin n, HasDerivAt (fun ε => p ε i) (dp i) 0) →
       HasDerivAt (fun ε => shannonEntropy (p ε) - modularExp q (p ε)) 0 0) ∧
     (∀ (dK : Matrix (Fin n) (Fin n) ℂ) (logZ : ℝ),
-      (∑ a : Fin n, q a * (dK a a).re) = 0 →
+      Matrix.trace (Matrix.diagonal (fun a => (q a : ℂ)) * dK) = 0 →
       let dr := duhamelFirstVariation q dK
-      (∑ a : Fin n, (dr a a).re) = 0 ∧
-      -(∑ a : Fin n, (dr a a).re * Real.log (q a)) =
-        ∑ a : Fin n, (dr a a).re * (-Real.log (q a) + logZ)) := by
+      Matrix.trace dr = 0 ∧
+      Matrix.trace (dr * Matrix.diagonal (fun a => ((-Real.log (q a) + logZ : ℝ) : ℂ))) =
+        -Matrix.trace (dr * Matrix.diagonal (fun a => ((Real.log (q a) : ℝ) : ℂ)))) := by
   refine ⟨?_, ?_⟩
   · intro p dp hp0 hSum1 hDerivP
     have hSumDp0 : (∑ i : Fin n, dp i) = 0 := by
@@ -3126,24 +3175,31 @@ private theorem modular_first_law_curve_and_duhamel {n : ℕ}
     rw [hNeg]
     ring
   · intro dK logZ hCent dr
-    have hDiagRe : ∀ a : Fin n, (dr a a).re = -q a * (dK a a).re := by
+    have hCentSum : (∑ a : Fin n, (q a : ℂ) * dK a a) = 0 := by
+      simpa [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply] using hCent
+    have hDiag : ∀ a : Fin n, dr a a = -((q a : ℂ) * dK a a) := by
       intro a
       simp [dr, duhamelFirstVariation, logMean]
-    have hTr0 : (∑ a : Fin n, (dr a a).re) = 0 := by
-      simp_rw [hDiagRe]
-      have hNeg : (∑ a : Fin n, -q a * (dK a a).re) = -(∑ a : Fin n, q a * (dK a a).re) := by
-        rw [← Finset.sum_neg_distrib]
-        refine Finset.sum_congr rfl fun a _ => by ring
-      rw [hNeg, hCent, neg_zero]
+    have hTr0 : Matrix.trace dr = 0 := by
+      simp only [Matrix.trace, Matrix.diag, hDiag, Finset.sum_neg_distrib, hCentSum, neg_zero]
+    have hMulDiag : ∀ f : Fin n → ℂ,
+        Matrix.trace (dr * Matrix.diagonal f) = ∑ a : Fin n, dr a a * f a := by
+      intro f
+      simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.diagonal_apply,
+        mul_ite, mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true]
     refine ⟨hTr0, ?_⟩
+    rw [hMulDiag, hMulDiag]
+    have hSumTr0 : (∑ a : Fin n, dr a a) = 0 := hTr0
     calc
-      -(∑ a : Fin n, (dr a a).re * Real.log (q a))
-          = (∑ a : Fin n, (dr a a).re * (-Real.log (q a))) + (∑ a : Fin n, (dr a a).re) * logZ := by
-            rw [hTr0, zero_mul, add_zero, ← Finset.sum_neg_distrib]
-            refine Finset.sum_congr rfl fun a _ => by ring
-      _ = ∑ a : Fin n, (dr a a).re * (-Real.log (q a) + logZ) := by
-            rw [Finset.sum_mul, ← Finset.sum_add_distrib]
-            refine Finset.sum_congr rfl fun a _ => by ring
+      ∑ a : Fin n, dr a a * (((-Real.log (q a) + logZ : ℝ) : ℂ))
+          = -(∑ a : Fin n, dr a a * ((Real.log (q a) : ℝ) : ℂ)) +
+              (∑ a : Fin n, dr a a) * (logZ : ℂ) := by
+            rw [Finset.sum_mul, ← Finset.sum_neg_distrib, ← Finset.sum_add_distrib]
+            refine Finset.sum_congr rfl fun a _ => ?_
+            push_cast
+            ring
+      _ = -(∑ a : Fin n, dr a a * ((Real.log (q a) : ℝ) : ℂ)) := by
+            rw [hSumTr0, zero_mul, add_zero]
 
 private theorem logMean_pos_symm_and_integral (x y : ℝ) (hx : 0 < x) (hy : 0 < y) :
     0 < logMean x y ∧
@@ -3451,19 +3507,32 @@ inductive Laplace-Gamma integration, and Vandermonde non-singularity) of BOTH th
 Gaussian-`√V` CDT transfer matrix `T_{Bochner}` and the AGJL Cauchy-Laplace CDT transfer matrix
 `T_{AGJL}`, contrasted with explicit negative determinant and negative quadratic-form witness for
 the wrong-sign Euclidean GHP `2 × 2` kernel,
-(2) exact discrete Klein relative-entropy positivity `S(p || q) = Δ⟨K₀⟩ - ΔS_EE ≥ 0` with strict
-equality iff `p = q`, exact first-order modular first law for smooth normalized curves and
-non-commuting Duhamel variations, and exact non-commuting second-order Kubo-Mori-Bogoliubov
-Quantum Fisher positivity (`g_{KMB}(p, A) ≥ 0`, `= 0 ↔ A = 0`) matching the exact `s ∈ [0, 1]`
-trace integral `∫_0^1 Tr(σ^{1-s} A σ^s A) ds`,
-(3) exact `O(h²)` Hollands-Wald canonical gravitational energy positivity (`ℰ(h, h) ≥ 0`, vanishing
-iff `h_dot = 0` and `∇h = 0`) together with exact symmetric `12`-neighbor `D₃` discrete-Laplacian
-summation by parts.
+(2) exact commuting / diagonal Klein (Kullback-Leibler) relative-entropy positivity
+`S(p || q) = Δ⟨K₀⟩ - ΔS_EE ≥ 0` with strict equality iff `p = q`, exact first-order modular first
+law for smooth normalized probability curves together with eigenbasis `Matrix.trace` consistency of
+the Duhamel first variation (`Tr(δρ) = 0` and `Tr(δρ K₀) = -Tr(δρ log σ)`), and exact eigenbasis
+second-order Kubo-Mori-Bogoliubov Quantum Fisher positivity (`g_{KMB}(p, A) ≥ 0`, `= 0 ↔ A = 0`)
+matching the exact `s ∈ [0, 1]` trace integral `∫_0^1 Tr(σ^{1-s} A σ^s A) ds`,
+(3) exact unit-site-weight (`V_x = 1`, vs `voxelVolume = 1 / siteCountD3` in the companion
+TypeScript continuum convergence audit) `O(h²)` Hollands-Wald canonical gravitational energy
+positivity (`ℰ(h, h) ≥ 0`, vanishing iff `h_dot = 0` and `∇h = 0`) together with exact symmetric
+`12`-neighbor `D₃` discrete-Laplacian summation by parts.
 
-Does not prove: Full inhomogeneous non-minisuperspace 4D CDT continuum UV fixed-point existence,
-bipartite Data Processing Inequality for general non-commuting Umegaki relative entropy, or the
-live `64 × 64` CDT `cos³` instanton fits and `8 × 8` numerical Duhamel derivatives (verified in
-the companion deterministic TypeScript lab).
+Does not prove:
+1. Non-commuting matrix Klein/Umegaki relative-entropy positivity `Tr(ρ (log ρ - log σ)) ≥ 0` or
+   the bipartite Data Processing Inequality (`relEntropy p q` is the commuting/diagonal KL divergence,
+   while full non-commuting `8 × 8` and bipartite `16 × 16` Umegaki audits live in the TypeScript lab).
+2. Matrix-exponential Duhamel differentiation `(d/dε)(exp(-(K₀ + ε δK)) / Z(ε))|_0` or
+   non-commuting von Neumann entropy differentiation (verified numerically in the TypeScript lab, while Lean proves
+   eigenbasis trace consistency of `duhamelFirstVariation`).
+3. The second-derivative identification `(d²/dε²) S(ρ(ε) || σ)|_0 = g_KMB(p, δK̃)` (verified by four
+   independent methods in the TypeScript lab, while Lean proves eigenbasis KMB positivity and its
+   `∫_0^1` trace integral).
+4. The holographic/gravitational Hollands-Wald / LLRV dictionary `δ²⟨K₀⟩ - δ²S_EE = ℰ(h, h)` (Lean
+   proves sum-of-squares positivity of `hollandsWaldCanonicalEnergy` and `D₃` Laplacian summation by
+   parts).
+5. Full inhomogeneous non-minisuperspace 4D CDT continuum UV fixed-point existence or live `64 × 64`
+   CDT `cos³` instanton fits (verified in the companion deterministic TypeScript lab).
 -/
 theorem thm_tsgc_cdt_bochner_positivity_kmb_relative_entropy_and_hollands_wald :
     -- (1) Exact unconditional reflection positivity & strict PD of T_Bochner and T_AGJL vs wrong-sign GHP
@@ -3480,7 +3549,7 @@ theorem thm_tsgc_cdt_bochner_positivity_kmb_relative_entropy_and_hollands_wald :
         (let c : Fin 2 → ℝ := ![1, -1]
          (∑ i : Fin 2, ∑ j : Fin 2, c i * c j * wrongSignGhp2 γ i j) = 2 * (1 - Real.exp γ) ∧
          (∑ i : Fin 2, ∑ j : Fin 2, c i * c j * wrongSignGhp2 γ i j) < 0))) ∧
-    -- (2) Discrete Klein inequality, modular first law (curve + Duhamel), and non-commuting KMB Fisher positivity
+    -- (2) Commuting/diagonal Klein (KL) inequality, modular first law & Duhamel trace consistency, and KMB Fisher positivity
     ((∀ (n : ℕ) (p q : Fin n → ℝ), (∀ i, 0 < p i) → (∀ i, 0 < q i) →
         (∑ i : Fin n, p i = 1) → (∑ i : Fin n, q i = 1) →
         relEntropy p q = (modularExp q p - modularExp q q) - (shannonEntropy p - shannonEntropy q) ∧
@@ -3492,11 +3561,11 @@ theorem thm_tsgc_cdt_bochner_positivity_kmb_relative_entropy_and_hollands_wald :
           (∀ i : Fin n, HasDerivAt (fun ε => p ε i) (dp i) 0) →
           HasDerivAt (fun ε => shannonEntropy (p ε) - modularExp q (p ε)) 0 0) ∧
         (∀ (dK : Matrix (Fin n) (Fin n) ℂ) (logZ : ℝ),
-          (∑ a : Fin n, q a * (dK a a).re) = 0 →
+          Matrix.trace (Matrix.diagonal (fun a => (q a : ℂ)) * dK) = 0 →
           let dr := duhamelFirstVariation q dK
-          (∑ a : Fin n, (dr a a).re) = 0 ∧
-          -(∑ a : Fin n, (dr a a).re * Real.log (q a)) =
-            ∑ a : Fin n, (dr a a).re * (-Real.log (q a) + logZ))) ∧
+          Matrix.trace dr = 0 ∧
+          Matrix.trace (dr * Matrix.diagonal (fun a => ((-Real.log (q a) + logZ : ℝ) : ℂ))) =
+            -Matrix.trace (dr * Matrix.diagonal (fun a => ((Real.log (q a) : ℝ) : ℂ))))) ∧
       (∀ x y : ℝ, 0 < x → 0 < y →
         0 < logMean x y ∧
         logMean x y = logMean y x ∧

@@ -71,10 +71,19 @@ function main(): void {
   }
   const rg = t1.chadhaNielsenRg
   console.log(
-    `  Chadha-Nielsen IR RG (ln(M_Pl/m_e)=${rg.logRatioMPlOverMe.toFixed(2)}): const-alpha damping=${rg.constantAlphaDampingFactor.toFixed(4)}, 1-loop QED=${rg.runningQed1LoopDampingFactor.toFixed(4)}, SM thresholds=${rg.runningSmMultiThresholdDampingFactor.toFixed(4)}`,
+    `  Chadha-Nielsen IR RG (ln(M_Pl/m_e)=${rg.logRatioMPlOverMe.toFixed(2)}):`,
   )
   console.log(
-    `  Fixed-clock QED 1-loop |Delta c|: raw=${rg.fixedClockQed1LoopRawSplitting.toExponential(3)} -> after IR RG=${rg.fixedClockAfterIrRgSplitting.toExponential(3)} vs Crab bound=${rg.crabNebulaSynchrotronBound.toExponential(1)} (+${rg.fixedClockExcessOverCrabBoundOrdersOfMagnitude.toFixed(2)} orders of magnitude ABOVE bound!)`,
+    `    flavor-nonsinglet (c_e - c_mu): const-alpha=${rg.constantAlphaDampingFactor.toFixed(4)}, 1-loop QED=${rg.runningQed1LoopDampingFactor.toFixed(4)}, SM thresholds=${rg.runningSmMultiThresholdDampingFactor.toFixed(4)}, SM b1=8 env=${rg.runningSmUpperEnvelopeB8DampingFactor.toFixed(4)}`,
+  )
+  console.log(
+    `    full electron-photon (c_e - c_gamma): 1-loop QED=${rg.runningQed1LoopElectronPhotonDampingFactor.toFixed(4)}, SM thresholds=${rg.runningSmMultiThresholdElectronPhotonDampingFactor.toFixed(4)}, SM b1=8 env=${rg.runningSmUpperEnvelopeB8ElectronPhotonDampingFactor.toFixed(4)}`,
+  )
+  console.log(
+    `  Fixed-clock 1-loop scalar-bubble QED-coupling proxy: |delta(c^2)|=(1/2)g^2|dZ2|=${rg.fixedClockQedProxyRawDeltaCSq.toExponential(3)} => |delta c|=(1/4)g^2|dZ2|=${rg.fixedClockQed1LoopRawSplitting.toExponential(3)}`,
+  )
+  console.log(
+    `    after IR RG: flavor-ns=${rg.fixedClockAfterIrRgSplitting.toExponential(3)} (+${rg.fixedClockExcessOverCrabBoundOrdersOfMagnitude.toFixed(2)} dex), full c_e-c_gamma SM=${rg.fixedClockAfterIrRgElectronPhotonSplitting.toExponential(3)} (+${rg.fixedClockElectronPhotonExcessOverCrabBoundOrdersOfMagnitude.toFixed(2)} dex), SM b1=8 env=${rg.fixedClockAfterIrRgElectronPhotonEnvelopeSplitting.toExponential(3)} (+${rg.fixedClockElectronPhotonEnvelopeExcessOverCrabBoundOrdersOfMagnitude.toFixed(2)} dex vs Crab=${rg.crabNebulaSynchrotronBound.toExponential(1)})`,
   )
   console.log(
     `  W(F_4) dim-8 suppression (E/M_Pl)^4: LHC(10 TeV)=${rg.wf4Dim8AtLhc10TeV.toExponential(2)}, Crab(100 TeV)=${rg.wf4Dim8AtCrab100TeV.toExponential(2)}, UHECR(10^11 GeV)=${rg.wf4Dim8AtUhecr10e11GeV.toExponential(2)}`,
@@ -83,7 +92,7 @@ function main(): void {
 
   console.log('--- TEST 1C: LORENTZIAN O^+(3, 1; Z) FINITE TIME-SHELL CUTOFF TRADE-OFF ---')
   console.log(
-    `  1-hop fixed-clock (N_cut=1, 6 null rays) relative boost violation = ${t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockRelativeBoostViolation.toExponential(3)}`,
+    `  N_cut= 1 (1-hop clock): null_rays=${String(t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockNullCount).padStart(4, ' ')}, Lambda_xy escape=${t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockEscapedCount}/${t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockNullCount} (${(100 * t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockBoostXyEscapeFraction).toFixed(1)}%), H_2 modes=   0, relBoostViol(H_0)=${t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockRelativeBoostViolation.toExponential(3)}`,
   )
   for (const r of t1.lorentzianCausalCutoffTradeoff.rows) {
     console.log(
@@ -164,7 +173,7 @@ function main(): void {
   )
   const cs5 = t3.chernSimonsLovelockMatch
   console.log(
-    `  5D CS Lovelock: alpha_GB=${cs5.alphaGbExactValue.toFixed(6)} (err vs L^2/4=${cs5.alphaGbFormulaL2Over4Error.toExponential(2)}), Lambda_5(AdS5)=${cs5.ads5VacuumEffectiveLambda5.toFixed(6)}, Lambda_bare=${cs5.bareChernSimonsLambdaBare.toFixed(6)}`,
+    `  5D CS Lovelock (extracted from delta_e Q_5): alpha_GB=${cs5.alphaGbExactValue.toFixed(6)} (err vs L^2/4=${cs5.alphaGbFormulaL2Over4Error.toExponential(2)}), Lambda_5(AdS5)=${cs5.ads5VacuumEffectiveLambda5.toFixed(6)}, Lambda_bare=${cs5.bareChernSimonsLambdaBare.toFixed(6)} (err vs -3/L^2=${cs5.bareLambdaFormulaMinus3OverL2Error.toExponential(2)})`,
   )
   console.log(
     `  5D CS variations: delta_e EOM err=${cs5.eulerLagrangeDeltaEVariationMaxError.toExponential(3)}, delta_omega EOM err=${cs5.eulerLagrangeDeltaOmegaVariationMaxError.toExponential(3)}, off-shell SO(4,2) gauge inv err=${cs5.offShellGaugeVariationMinusTotalDivMaxError.toExponential(3)}`,
@@ -234,11 +243,29 @@ function main(): void {
   )
   assertExact(
     rg.runningQed1LoopDampingFactor > 0.75 && rg.runningQed1LoopDampingFactor < 0.9,
-    'Chadha-Nielsen QED IR RG damping must be ~0.83-0.85',
+    'Chadha-Nielsen QED flavor-nonsinglet IR RG damping must be ~0.83-0.85',
   )
   assertExact(
-    rg.fixedClockExcessOverCrabBoundOrdersOfMagnitude > 10,
-    'Fixed-clock 1-loop QED splitting after IR RG must exceed Crab Nebula bound by > 10 orders of magnitude',
+    rg.runningQed1LoopElectronPhotonDampingFactor > 0.75 &&
+      rg.runningQed1LoopElectronPhotonDampingFactor < 0.85,
+    'Chadha-Nielsen QED 1-flavor electron-photon IR RG damping must be ~0.779',
+  )
+  assertExact(
+    rg.runningSmUpperEnvelopeB8ElectronPhotonDampingFactor > 0.25 &&
+      rg.runningSmUpperEnvelopeB8ElectronPhotonDampingFactor < 0.35,
+    'Chadha-Nielsen SM b1=8 electron-photon upper-envelope lower bound must be ~0.281 > 1/4',
+  )
+  assertExact(
+    rg.fixedClockExcessOverCrabBoundOrdersOfMagnitude > 10 &&
+      rg.fixedClockElectronPhotonExcessOverCrabBoundOrdersOfMagnitude > 10 &&
+      rg.fixedClockElectronPhotonEnvelopeExcessOverCrabBoundOrdersOfMagnitude > 10,
+    'Fixed-clock 1-loop proxy splitting after IR RG (both flavor-ns and full c_e - c_gamma) must exceed Crab Nebula bound by > 10 orders of magnitude',
+  )
+  assertExact(
+    t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockNullCount === 6 &&
+      t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockEscapedCount === 4 &&
+      Math.abs(t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockBoostXyEscapeFraction - 4 / 6) < 1e-12,
+    'N_cut = 1 must have 6 future null rays with exact 4/6 = 66.7% Lambda_xy escape fraction',
   )
   assertExact(
     t1.lorentzianCausalCutoffTradeoff.oneHopFixedClockRelativeBoostViolation > 0.2,
@@ -322,6 +349,11 @@ function main(): void {
   assertExact(t3.gamma5TracePfaffianMaxError < 1e-14, 'Tr(G_A G_B G_C G_D G_E) = 4i eps exact')
   assertExact(t3.curvatureSplittingMaxError < 1e-14, 'F^{AB} = R^{AB} + e^A^e^B/L^2 and F^{A5} = T^A/L exact')
   assertExact(t3.offShellBianchiMaxError < 1e-14, 'Off-shell SO(4,2) Bianchi D_{[lam} F_{mu nu]} = 0 exact')
+  assertExact(cs5.alphaGbFormulaL2Over4Error < 1e-13, 'Extracted alpha_GB from delta_e Q_5 must match L^2 / 4')
+  assertExact(
+    cs5.bareLambdaFormulaMinus3OverL2Error < 1e-13,
+    'Extracted Lambda_bare from delta_e Q_5 must match -3 / L^2',
+  )
   assertExact(cs5.eulerLagrangeDeltaEVariationMaxError < 1e-10, '5D CS delta_e variation exact')
   assertExact(cs5.eulerLagrangeDeltaOmegaVariationMaxError < 1e-10, '5D CS delta_omega variation exact')
   assertExact(
