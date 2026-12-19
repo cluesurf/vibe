@@ -2,6 +2,20 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
+## [2.30.0] - 2026-12-18
+
+### Added
+
+- **Fifty machine-checked Lean `4.35.0` modules (`335 → 385` active DAG modules, `1,855 → 2,117` audited headline theorems, `13,022 → 16,116` transitive kernel-AST definitions, `0` warnings, `0 sorry`, `0` custom axioms, `0 native_decide`, `comparator.json` SHA-256 `1f863dced0440302ab757e4ee265d16cb58cfc155fb1c3a66f4d0d4521c52f4b`, `assumption-dag.json` SHA-256 `e00624d7e6b5ff7e1005c986cc30cf724ecaac300efee3d766557376132c52f4b`) across nineteen merged pull requests (`PRs #143` through `#161`):**
+  - **5D `{3, 3, 3, 4, 3}` 5-Orthoplex Unification and Exact Index-1 `{3, 4, 3, 4}` Embedding (`PR #161`):** Formalized nine modules (`Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit`, `Vibe.SpectralActionNoGoAndDualCuspModularFlavor`, `Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor`, `Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp`, `Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding`, `Vibe.SingleModulusGlobalMinimaSequesteringAndNonAbelianD4`, `Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary`, `Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli`, and `Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge`) establishing the exact `GL(6, ℤ)` Coxeter embedding `{3, 4, 3, 4} ↪ {3, 3, 3, 4, 3}`, exact `32 = 16_L + 16_R` 5-orthoplex `Spin(10)` `Cl(10)` Cartan grading and `U(1)_X` anomaly/seesaw cancellation, `Q₂₄ ≅ 2T = SL(2, 3)` antipodal spinor embedding, curved 5D orbifold `D₄` Osterwalder-Schrader positivity, `D₄` theta moduli stabilization, warped golden-ratio clockwork, and warped `AdS₅` gauge-action bounds alongside candid non-perturbative and continuous-parameter boundaries.
+  - **Balaban `D₄` Covariant Green Function, Continuum EFT/Regge/Stone Bridges, and Gauge-Operator Connes Closure (`PRs #158, #159, #160`):** Formalized `Vibe.BalabanBicommutantAndEFTGravityBridge`, `Vibe.DenseLorentzAdelicRankAndModularFlavorBridge`, `Vibe.ContinuumYangMillsReggeAndStoneQFTBridge`, `Vibe.TernaryHypercube24CellIsotropyAndSpectrum`, `Vibe.CliffordConnesLorentzAndSpectralGapBridge`, `Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge`, `Vibe.NonCommutativeTrotterAndReggeHessian`, and `Vibe.MultiQutritExactSynthesisAndCircuitDistillation`, keeping Clay continuum Yang-Mills existence/mass gap, smooth 4D Regge convergence, and unbounded Type III QFT explicitly open.
+  - **Lorentzian Epstein-Glaser, Floquet Prethermalization, `E₈` Triality, Curved `{3, 4, 3, 4}` Bell/Horosphere RG, and `D₄` Crossover Push (`PRs #143`–`#145`, `#152`–`#157`):** Added Hurwitz prime-orbit blocking, cusp-surface resolvent and Lorentz cone closure, `D₄` Yang-Mills decimation and Dobrushin lift, exact unitary Floquet and sign-free `Spin(7)` SMG bridges, hyperbolic Borel congruence Lorentz protection, `E₈` triality / Albert three-generation algebra, discrete entanglement gravity, warped thick-slice Lorentz closure, and zero-parameter SM coupling/Koide RG diagnostics.
+  - **Reversible Agency, Experiential Coding, Wisdom-Tree Dynamics, and Citations Catalog (`PRs #146`–`#151`):** Added `Vibe.ReversibleSelfVeilingAgency`, `Vibe.ExperientialCodingAndWisdomTree`, `Vibe.VeilAndTreeDynamics`, `Vibe.NestedSelvesAndHierarchicalAgency`, `Vibe.NetworksOfMindAndCapabilityDynamics`, `Vibe.OnePresentSwapAndAutonomousBoundary`, `Vibe.RelationalExperienceGeometry`, `Vibe.HigherConsciousnessIntegration`, `Vibe.ReversibleNonAmenableQuantumNecessity`, shared `Vibe.Base.*` bridges, and the citations catalog.
+
+### Fixed
+
+- Removed `.ts` import specifiers and tightened strict index/tuple annotations across seven `code/physics/` labs so `pnpm make` (`tsconfig.build.json`) builds cleanly with zero errors for `@cluesurf/vibe@2.30.0`.
+
 ## [2.25.0] - 2026-12-11
 
 ### Added

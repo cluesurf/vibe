@@ -1785,11 +1785,11 @@ function integrateCoupledSigmaPortal(
   const stepSize = (Math.log(scaleEndGeV) - Math.log(scaleStartGeV)) / steps
   for (let index = 0; index < steps; index += 1) {
     const k1 = betaCoupledSigmaPortal(state)
-    const s2 = state.map((v, j) => v + 0.5 * stepSize * k1[j]!) as StateCoupled8
+    const s2 = state.map((v, j) => v + 0.5 * stepSize * k1[j]!) as unknown as StateCoupled8
     const k2 = betaCoupledSigmaPortal(s2)
-    const s3 = state.map((v, j) => v + 0.5 * stepSize * k2[j]!) as StateCoupled8
+    const s3 = state.map((v, j) => v + 0.5 * stepSize * k2[j]!) as unknown as StateCoupled8
     const k3 = betaCoupledSigmaPortal(s3)
-    const s4 = state.map((v, j) => v + stepSize * k3[j]!) as StateCoupled8
+    const s4 = state.map((v, j) => v + stepSize * k3[j]!) as unknown as StateCoupled8
     const k4 = betaCoupledSigmaPortal(s4)
     for (let slot = 0; slot < 8; slot += 1) {
       state[slot] =

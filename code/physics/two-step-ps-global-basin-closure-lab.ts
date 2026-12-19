@@ -63,15 +63,15 @@ import {
   type Matrix3C,
   type QuarkObservables8,
   type RunningFlavorTargets,
-} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab.ts'
-import { evaluateStabilizerPolyPotential } from './basin-lock-and-120h-spin10-closure-lab.ts'
+} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab'
+import { evaluateStabilizerPolyPotential } from './basin-lock-and-120h-spin10-closure-lab'
 import {
   GUT_SCALE_DELTA_D5_GEV,
   PATI_SALAM_SCALE_DELTA_D16_GEV,
   computeTwoStepPatiSalamTargets,
   type Higgs120ClosureMode,
   type TwoStepPsRgTargetsReport,
-} from './two-step-ps-rg-u1x-orthoplex-and-q24-spinor-lab.ts'
+} from './two-step-ps-rg-u1x-orthoplex-and-q24-spinor-lab'
 
 export type { ComplexNumber, Higgs120ClosureMode, RunningFlavorTargets }
 

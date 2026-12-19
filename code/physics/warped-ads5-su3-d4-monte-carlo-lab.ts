@@ -54,7 +54,7 @@ import {
   type LatticeKind,
   type PlanarWilsonSpec,
   type StartConfiguration,
-} from './five-d-su3-d4-monte-carlo-lab.ts'
+} from './five-d-su3-d4-monte-carlo-lab'
 
 export {
   ORBIFOLD_UNIFICATION_G5_SQUARED,

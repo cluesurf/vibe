@@ -54,7 +54,7 @@ import {
   type ModularBaseForms,
   type QuarkObservables8,
   type RunningFlavorTargets,
-} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab.ts'
+} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab'
 
 export type { ComplexNumber, RunningFlavorTargets }
 

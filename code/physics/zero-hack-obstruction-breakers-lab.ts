@@ -164,11 +164,11 @@ function multiplyIntegerMatrix5(left: IntegerMatrix5, right: IntegerMatrix5): In
     const out: [bigint, bigint, bigint, bigint, bigint] = [0n, 0n, 0n, 0n, 0n]
     for (let column = 0; column < 5; column += 1) {
       out[column] =
-        lRow[0] * right[0][column] +
-        lRow[1] * right[1][column] +
-        lRow[2] * right[2][column] +
-        lRow[3] * right[3][column] +
-        lRow[4] * right[4][column]
+        lRow[0] * right[0][column]! +
+        lRow[1] * right[1][column]! +
+        lRow[2] * right[2][column]! +
+        lRow[3] * right[3][column]! +
+        lRow[4] * right[4][column]!
     }
     rows.push(out)
   }
@@ -2018,11 +2018,11 @@ function integrateCoupledSigmaPortal(
   const stepSize = (Math.log(scaleEndGeV) - Math.log(scaleStartGeV)) / steps
   for (let index = 0; index < steps; index += 1) {
     const k1 = betaCoupledSigmaPortal(state)
-    const s2 = state.map((v, j) => v + 0.5 * stepSize * k1[j]!) as StateCoupled8
+    const s2 = state.map((v, j) => v + 0.5 * stepSize * k1[j]!) as unknown as StateCoupled8
     const k2 = betaCoupledSigmaPortal(s2)
-    const s3 = state.map((v, j) => v + 0.5 * stepSize * k2[j]!) as StateCoupled8
+    const s3 = state.map((v, j) => v + 0.5 * stepSize * k2[j]!) as unknown as StateCoupled8
     const k3 = betaCoupledSigmaPortal(s3)
-    const s4 = state.map((v, j) => v + stepSize * k3[j]!) as StateCoupled8
+    const s4 = state.map((v, j) => v + stepSize * k3[j]!) as unknown as StateCoupled8
     const k4 = betaCoupledSigmaPortal(s4)
     for (let slot = 0; slot < 8; slot += 1) {
       state[slot] =

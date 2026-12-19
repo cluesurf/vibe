@@ -618,12 +618,12 @@ function multiplyIntegerMatrix6(left: IntegerMatrix6, right: IntegerMatrix6): In
     const out: [bigint, bigint, bigint, bigint, bigint, bigint] = [0n, 0n, 0n, 0n, 0n, 0n]
     for (let column = 0; column < 6; column += 1) {
       out[column] =
-        lRow[0] * right[0][column] +
-        lRow[1] * right[1][column] +
-        lRow[2] * right[2][column] +
-        lRow[3] * right[3][column] +
-        lRow[4] * right[4][column] +
-        lRow[5] * right[5][column]
+        lRow[0] * right[0][column]! +
+        lRow[1] * right[1][column]! +
+        lRow[2] * right[2][column]! +
+        lRow[3] * right[3][column]! +
+        lRow[4] * right[4][column]! +
+        lRow[5] * right[5][column]!
     }
     rows.push(out)
   }
@@ -634,12 +634,12 @@ function transposeIntegerMatrix6(matrix: IntegerMatrix6): IntegerMatrix6 {
   const rows: IntegerVector6[] = []
   for (let row = 0; row < 6; row += 1) {
     rows.push([
-      matrix[0][row],
-      matrix[1][row],
-      matrix[2][row],
-      matrix[3][row],
-      matrix[4][row],
-      matrix[5][row],
+      matrix[0][row]!,
+      matrix[1][row]!,
+      matrix[2][row]!,
+      matrix[3][row]!,
+      matrix[4][row]!,
+      matrix[5][row]!,
     ])
   }
   return [rows[0]!, rows[1]!, rows[2]!, rows[3]!, rows[4]!, rows[5]!]

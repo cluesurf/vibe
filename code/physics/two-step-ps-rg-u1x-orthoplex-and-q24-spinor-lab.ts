@@ -82,9 +82,9 @@ import {
   type Matrix3C,
   type QuarkObservables8,
   type RunningFlavorTargets,
-} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab.ts'
-import { evaluateStabilizerPolyPotential } from './basin-lock-and-120h-spin10-closure-lab.ts'
-import { rho2S, rho2T } from './single-modulus-unified-16-flavor-lab.ts'
+} from './wall-breakers-17obs-spin10-and-warped-clockwork-lab'
+import { evaluateStabilizerPolyPotential } from './basin-lock-and-120h-spin10-closure-lab'
+import { rho2S, rho2T } from './single-modulus-unified-16-flavor-lab'
 
 export type { ComplexNumber, RunningFlavorTargets }
 
