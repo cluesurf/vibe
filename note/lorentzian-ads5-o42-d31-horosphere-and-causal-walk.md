@@ -96,7 +96,7 @@ verified against direct `4 × 4` unitary diagonalization to `4.44 × 10⁻¹⁶`
 
 ### True 1-Step `6`-Ray Octahedral Weyl (`6 × 6`) and Massive Dirac (`12 × 12`) Walks
 
-No `2`-component 1-step unitary walk can hop simultaneously along all `6` octahedral null rays because rank-`1` orthogonality `A_{+j}† A_{−j} = 0` combined with all `12` cross-terms forces all `6` hop operators to share a 1D column or row span, contradicting `∑ A_μ† A_μ = I₂`.
+No `2`-component 1-step unitary walk can hop simultaneously along all `6` octahedral null rays because opposite-pair orthogonality `A_{+j}† A_{−j} = 0` and `A_{−j} A_{+j}† = 0` forces orthogonal 1D column and row spans (`u_{+j} ⊥ u_{−j}` and `v_{+j} ⊥ v_{−j}`) for each opposite pair, and cross-axis orthogonality forces each axis pair `(i, j)` into either `(u_{+i} ∥ u_{+j}, v_{+i} ⊥ v_{+j})` or `(u_{+i} ⊥ u_{+j}, v_{+i} ∥ v_{+j})`, which cannot close around the `K₃` 3-cycle of axes since `⊥ ∘ ⊥ = ∥` in `ℂ²`.
 
 Passing natively to the `6`-ray helicity space `ℂ⁶` (one complex amplitude per future null ray of `D_{3, 1}`) with positive-helicity isometry `V_+` (`V_+† V_+ = (1/3) ∑ P_μ^+ = I₂`) and Hermitian unitary reflection coin `C_{Weyl, R} = 2 V_+ V_+† − I₆` yields the true 1-step strictly causal `6`-ray Weyl walk `U_{Weyl, 6}(p⃗) = C_{Weyl, R} S₆(p⃗)` (`unitarity err = 4.44 × 10⁻¹⁶`) and its massive `12 × 12` Dirac partner `U_{Dirac, 12}(p⃗, m)` (`unitarity err = 6.66 × 10⁻¹⁶`):
 

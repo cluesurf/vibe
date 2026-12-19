@@ -157,6 +157,8 @@ function main(): void {
     test2.rep120And126AbsentInE8AdjointProven &&
       test2.lLambda0CharacterFirst6.join(',') === '1,248,4124,34752,213126,1057504' &&
       test2.e10HigherLevelHiggsWitnesses.length === 4 &&
+      test2.e10HigherLevelHiggsWitnesses.map((w) => w.e8IrrepDimension).join(',') ===
+        '3875,3875,30380,27000' &&
       test2.e10HigherLevelHiggsWitnesses.every(
         (w) => w.isRealE10Root && w.qPsiCharge === -2n && w.matchesE10NormInSimpleBasis,
       ),
@@ -281,7 +283,7 @@ function main(): void {
 
   console.log('\n[TEST 2] E_8 > E_6 x SU(3)_F > Spin(10) x U(1)_psi x SU(3)_F & E_10 HIGHER-LEVEL AUDIT')
   console.log(
-    `  E_8 roots=${test2.totalE8Roots} (${test2.d8IntegerRootCount} D_8 + ${test2.spinorHalfIntegerRootCount} spinor) = ${test2.e6RootCount} E_6 (40 D_5 + 16_+3 + 16bar_-3, det=${test2.e6CartanDet}) + ${test2.a2RootCount} A_2 (det=${test2.a2CartanDet}, orth=${test2.e6AndA2MutuallyOrthogonal}) + ${test2.rep27x3RootCount} (27,3) + ${test2.rep27barx3barRootCount} (27bar,3bar)`,
+    `  E_8 roots=${test2.totalE8Roots} (${test2.d8IntegerRootCount} D_8 + ${test2.spinorHalfIntegerRootCount} spinor) = ${test2.e6RootCount} E_6 (40 D_5 + 16bar_+3 + 16_-3, det=${test2.e6CartanDet}) + ${test2.a2RootCount} A_2 (det=${test2.a2CartanDet}, orth=${test2.e6AndA2MutuallyOrthogonal}) + ${test2.rep27x3RootCount} (27,3) + ${test2.rep27barx3barRootCount} (27bar,3bar)`,
   )
   console.log(
     `  Each 27 = 16_{+1} (+) 10_{-2} (+) 1_{+4} under U(1)_psi: perGen=${JSON.stringify(test2.rep27PerGenerationCounts)}, exact=${test2.rep27U1PsiChargesExact}, Tr(Q_psi)=0=${test2.rep27U1PsiTraceZero}, Tr(Q_psi^3)=0=${test2.rep27U1PsiCubedTraceZero}`,

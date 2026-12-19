@@ -27,37 +27,40 @@ import Mathlib.Tactic.Ring
 /-!
 # Lorentzian `AdS₅` Parent `O(4, 2; ℤ)` on `D_{3, 1} ⊕ U`, Penrose Twistor `SU(2, 2)` Lift, and Strictly Causal `c = 1` Unitary Weyl Walks
 
-Scope: Three constructive, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (1) the exact `6 × 6` Lorentzian `AdS₅` parent lattice `L_{4, 2} = D_{3, 1} ⊕ U` (`det G_{4, 2} = 1`,
-signature `(4, 2)`, lattice basis `det B_{4, 2} = 2`, `det(Bᵀ G B) = 4`, even diagonal), complete
-`6 + 12 + 6 = 24` Minkowski slicing of minimal `D₄` vectors into `6` future null rays (`c = 1`
-regular 3D octahedron), `12` spacelike `D₃` links, and `6` past null rays, universal parity
-integrality `2 ∣ η(v, v) ↔ 2 ∣ ∑ v_i` with odd-parity witness `(1, 0, 0, 0)`, symbolic integer
-Eichler-Siegel horosphere `T_v` (`det = 1`, unipotency, abelian group law, Lorentzian Poincaré
-semidirect law `(Λ ⊕ I₂) T_v (Λ⁻¹ ⊕ I₂) = T_{Λ v}`, inversions `J, J_+`, special conformal `K_v`),
-and pure-integer hyperbolic scaling `H_v = T_v K_{-v}` (`Tr = 11`, minimal polynomial
-`(H - 1)(H² - 7 H + 1) = 0`, root `φ⁴ = (7 + 3 √5) / 2`),
-(2) pure coordinate-axis integer boost no-go, explicit infinite-order `SO⁺(3, 1; ℤ)` boosts
-`Λ_{xy}, Λ_{yz}, Λ_{zx}` (`γ = 3`) and `Λ_{111}` (`γ = 7`) preserving `D_{3, 1}` with Gaussian
-integer `SL(2, ℤ[i])` spinor lift `A_{111}`, full-rank `6 × 6` Lie-algebra Gram matrix over `ℚ`
-(`det = 4096 ≠ 0`, linear independence spanning `𝔰𝔬(3, 1)`) and non-abelian commutator `Tr = 1 ≠ 4`,
-and symbolic Penrose twistor `SU(2, 2) ↠ SO⁺(4, 2)` exterior-square lifts on `∧² ℂ⁴` (Pfaffian,
-Hermitian reality, lifts of all `T_v, K_v, D_λ, Λ_{111}, J_+` and `2`-to-`1` cover `g_{J_+}² = -I₄`),
+signature `(4, 2)`, `det P_{4, 2} = -2`, basis `det B_{4, 2} = 2`, `det(Bᵀ G B) = 4`, even diagonal,
+exact `L_{4, 2}` basis span), complete `6 + 12 + 6 = 24` Minkowski slicing of minimal `D₄` vectors
+into `6` future null rays (`c = 1` regular 3D octahedron), `12` spacelike `D₃` links, and `6` past
+null rays, universal parity integrality `2 ∣ η(v, v) ↔ 2 ∣ ∑ v_i` with odd-parity witness
+`(1, 0, 0, 0)`, symbolic integer Eichler-Siegel horosphere `T_v` (`det = 1`, exact nilpotency,
+abelian group law, Lorentzian Poincaré semidirect law `(Λ ⊕ I₂) T_v (Λ⁻¹ ⊕ I₂) = T_{Λ v}`,
+inversions `J, J_+`, special conformal `K_v`, all preserving `L_{4, 2}`), and pure-integer
+hyperbolic scaling `H_v = T_v K_{-v}` (`Tr = 11`, minimal polynomial `(H - 1)(H² - 7 H + 1) = 0`,
+root `φ⁴ = (7 + 3 √5) / 2`),
+(2) pure coordinate-axis integer boost no-go, explicit infinite-order orthochronous `SO⁺(3, 1; ℤ)`
+boosts `Λ_{xy}, Λ_{yz}, Λ_{zx}` (`γ = 3`) and `Λ_{111}` (`γ = 7`) preserving `D_{3, 1}` with
+Gaussian-integer `SL(2, ℤ[i])` spinor lift `A_{111}`, full-rank `6 × 6` Lie-algebra basis and Gram
+matrix over `ℚ` (`det = 4096 ≠ 0`, linear independence and full span of `𝔰𝔬(3, 1)`) and non-abelian
+`SO⁺(3, 1; ℤ)` commutator `Tr = 1 ≠ 4`, and symbolic Penrose twistor `SU(2, 2) → SO⁺(4, 2)`
+exterior-square lifts on `∧² ℂ⁴` (injectivity, Pfaffian, Hermitian reality, lifts of all
+`T_v, K_v, D_λ, Λ_{111}, J_+` and `2`-to-`1` cover `g_{J_+}² = -I₄`),
 (3) unconditional `2 × 2` 1-step 6-ray octahedral unitary walk no-go, exact `6 × 6` 1-step
 octahedral Weyl walk `U_{Weyl, 6} = C_{Weyl, R} S₆` unitarity and symbolic closed-form determinant
-`det(I₆ - U_{Weyl, 6}) = (64 / 9) (s₁² c₂² c₃² + c₁² s₂² c₃² + c₁² c₂² s₃²)` characterizing the
-isolated origin cone and `3` axial nodal lines, split-step `W = S_z S_y S_x` parity breaking vs
-symmetrized `W_sym` exact parity invariance, and the dual-signature boundary (infinite non-compact
-`AdS₅` point stabilizer of `c_AdS = (0, 0, 0, 0, 1, -1)` and exact `2:1` 4th-moment cubic
-anisotropy cancellation `+2` vs `-4`).
+`det(I₆ - U_{Weyl, 6}) = (64 / 9) (s₁² c₂² c₃² + c₁² s₂² c₃² + c₁² c₂² s₃²)` (`s_j = sin(p_j / 2)`,
+`c_j = cos(p_j / 2)`) characterizing the isolated origin cone and `3` axial nodal lines, split-step
+`W = S_z S_y S_x` parity breaking vs symmetrized `W_sym` parity invariance, and the dual-signature
+boundary (infinite non-compact `AdS₅` point stabilizer of `c_AdS = (0, 0, 0, 0, 1, -1)` in `L_{4, 2}`
+and exact `2:1` 4th-moment cubic anisotropy cancellation `+2` vs `-4`).
 
 Does not prove: Compact finite-volume 5-orthoplex cell tilings of `5D` `AdS₅` inside `O(4, 2; ℤ)`
-(obstructed by the proved non-compact stabilizer and `(4, 1)` complement of `c_AdS`), Euclidean `D₄`
-`O(p⁶)` 5-design isotropy for 1-step strictly causal 6-ray walks (which have proved `+2` cubic
-4th-moment anisotropy), elimination of Nielsen-Ninomiya fermion doubling or the `3` axial nodal
-lines of `U_{Weyl, 6}`, diagonal pure-integer radial dilatations `D_λ` (requiring algebraic units),
-position-space curved `U(1)` and `SU(3)` lattice gauge simulations (verified in the companion lab),
-or continuum interacting QFT and dynamical gravity.
+(obstructed by the proved non-compact stabilizer and `(4, 1)` complement of `c_AdS`), global
+Lie-group surjectivity `SU(2, 2) → SO⁺(4, 2)` or algebraic-group Zariski closure beyond the proved
+rank-6 Lie-algebra span, Euclidean `D₄` `O(p⁶)` 5-design isotropy for 1-step strictly causal 6-ray
+walks (which have proved `+2` cubic 4th-moment anisotropy), elimination of Nielsen-Ninomiya fermion
+doubling or the `3` axial nodal lines of `U_{Weyl, 6}`, diagonal pure-integer radial dilatations
+`D_λ` (requiring algebraic units), position-space curved `U(1)` and `SU(3)` lattice gauge
+simulations (verified in the companion lab), or continuum interacting QFT and dynamical gravity.
 
 Headline theorems:
 1. `Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.thm_ladt_lorentzian_d31_u_eichler_siegel_poincare_and_golden_hyperbolic_scaling`
@@ -277,7 +280,8 @@ def boost111 : Matrix (Fin 4) (Fin 4) ℤ :=
 def boostCommXY : Matrix (Fin 4) (Fin 4) ℤ :=
   boostXY * boostYZ * lorentzInv4 boostXY * lorentzInv4 boostYZ
 
-/-- Infinitesimal boost generator `K_{xy} ∈ 𝔰𝔬(3, 1)` over `ℚ` satisfying
+/-- Infinitesimal boost generator `K_{xy} = √2 K̂_{xy} ∈ 𝔰𝔬(3, 1)` over `ℚ` (integer-scaled by `√2`
+    relative to the unit-norm boost `K̂_{xy}` along `[1, 1, 0] / √2`) satisfying
     `Λ_{xy} = I₄ + 2 K_{xy} + K_{xy}²`. -/
 def lieBoostXY : Matrix (Fin 4) (Fin 4) ℚ :=
   !![0, 1, 1, 0;
@@ -285,7 +289,8 @@ def lieBoostXY : Matrix (Fin 4) (Fin 4) ℚ :=
      1, 0, 0, 0;
      0, 0, 0, 0]
 
-/-- Infinitesimal boost generator `K_{yz} ∈ 𝔰𝔬(3, 1)` over `ℚ` satisfying
+/-- Infinitesimal boost generator `K_{yz} = √2 K̂_{yz} ∈ 𝔰𝔬(3, 1)` over `ℚ` (integer-scaled by `√2`
+    relative to the unit-norm boost `K̂_{yz}` along `[0, 1, 1] / √2`) satisfying
     `Λ_{yz} = I₄ + 2 K_{yz} + K_{yz}²`. -/
 def lieBoostYZ : Matrix (Fin 4) (Fin 4) ℚ :=
   !![0, 0, 1, 1;
@@ -293,7 +298,8 @@ def lieBoostYZ : Matrix (Fin 4) (Fin 4) ℚ :=
      1, 0, 0, 0;
      1, 0, 0, 0]
 
-/-- Infinitesimal boost generator `K_{zx} ∈ 𝔰𝔬(3, 1)` over `ℚ` satisfying
+/-- Infinitesimal boost generator `K_{zx} = √2 K̂_{zx} ∈ 𝔰𝔬(3, 1)` over `ℚ` (integer-scaled by `√2`
+    relative to the unit-norm boost `K̂_{zx}` along `[1, 0, 1] / √2`) satisfying
     `Λ_{zx} = I₄ + 2 K_{zx} + K_{zx}²`. -/
 def lieBoostZX : Matrix (Fin 4) (Fin 4) ℚ :=
   !![0, 1, 0, 1;
@@ -301,8 +307,9 @@ def lieBoostZX : Matrix (Fin 4) (Fin 4) ℚ :=
      0, 0, 0, 0;
      1, 0, 0, 0]
 
-/-- Six-element Lie algebra set `{K_{xy}, K_{yz}, K_{zx}, [K_{xy}, K_{yz}], [K_{yz}, K_{zx}],
-    [K_{zx}, K_{xy}]}` inside `𝔰𝔬(3, 1)` over `ℚ`. -/
+/-- Six-element `ℚ`-basis `{K_{xy}, K_{yz}, K_{zx}, [K_{xy}, K_{yz}], [K_{yz}, K_{zx}],
+    [K_{zx}, K_{xy}]}` of `𝔰𝔬(3, 1)`. Since `K_{ab} = √2 K̂_{ab}`, each commutator carries factor
+    `2` (`[K_{ab}, K_{bc}] = 2 [K̂_{ab}, K̂_{bc}]`) relative to the unit-normalized basis `K̂_{ab}`. -/
 def lieBasis6 : Fin 6 → Matrix (Fin 4) (Fin 4) ℚ
   | 0 => lieBoostXY
   | 1 => lieBoostYZ
@@ -311,7 +318,11 @@ def lieBasis6 : Fin 6 → Matrix (Fin 4) (Fin 4) ℚ
   | 4 => lieBoostYZ * lieBoostZX - lieBoostZX * lieBoostYZ
   | 5 => lieBoostZX * lieBoostXY - lieBoostXY * lieBoostZX
 
-/-- Exact `6 × 6` Frobenius Lie-algebra Gram matrix `G_{ij} = Tr(X_iᵀ X_j)` over `ℚ`. -/
+/-- Exact `6 × 6` Frobenius Lie-algebra Gram matrix `G_{ij} = Tr(X_iᵀ X_j)` over `ℚ`. Because
+    `K_{ab} = √2 K̂_{ab}` and `[K_{ab}, K_{bc}] = 2 [K̂_{ab}, K̂_{bc}]`, the boost and rotation
+    `3 × 3` Gram blocks scale by `2` and `4` respectively, giving
+    `det(lieGram6) = 2³ · 4³ · 8 = 4096` versus the unit-normalized Gram determinant `8`
+    (eigenvalues `[0.5, 1, 1, 2, 2, 4]`). -/
 def lieGram6 : Matrix (Fin 6) (Fin 6) ℚ :=
   Matrix.of fun i j => Matrix.trace ((lieBasis6 i)ᵀ * lieBasis6 j)
 
@@ -623,7 +634,8 @@ private theorem latticeBasis42_invariants :
     latticeBasis42.det = 2 ∧
     latticeGram42.det = 4 ∧
     (∀ i : Fin 6, (2 : ℤ) ∣ latticeGram42 i i) ∧
-    twiceInvBasis42 * latticeBasis42 = (2 : ℤ) • 1 := by
+    twiceInvBasis42 * latticeBasis42 = (2 : ℤ) • 1 ∧
+    (∀ w : Fin 6 → ℤ, isL42 w ↔ ∃ c : Fin 6 → ℤ, latticeBasis42.mulVec c = w) := by
   let lMat : Matrix (Fin 6) (Fin 6) ℤ :=
     !![1, 0, 0, 0, 0, 0;
        1, 1, 0, 0, 0, 0;
@@ -658,7 +670,40 @@ private theorem latticeBasis42_invariants :
     · exact ⟨0, by decide⟩
   have hTwice : twiceInvBasis42 * latticeBasis42 = (2 : ℤ) • 1 := by
     ext i j; fin_cases i <;> fin_cases j <;> decide
-  exact ⟨hDetB, hDetLG, hEvenDiag, hTwice⟩
+  have hTwiceRight : latticeBasis42 * twiceInvBasis42 = (2 : ℤ) • 1 := by
+    ext i j; fin_cases i <;> fin_cases j <;> decide
+  have hSpan : ∀ w : Fin 6 → ℤ, isL42 w ↔ ∃ c : Fin 6 → ℤ, latticeBasis42.mulVec c = w := by
+    intro w
+    constructor
+    · intro hw
+      rcases hw with ⟨k, hk⟩
+      let c : Fin 6 → ℤ := ![w 0, w 0 + w 1, k - w 3, k, w 4, w 5]
+      have h2c : twiceInvBasis42.mulVec w = (2 : ℤ) • c := by
+        ext i
+        fin_cases i <;>
+          simp [twiceInvBasis42, c, Matrix.mulVec, dotProduct, Fin.sum_univ_six] <;>
+          linarith
+      refine ⟨c, ?_⟩
+      have hMul : (2 : ℤ) • (latticeBasis42.mulVec c) = (2 : ℤ) • w := by
+        calc
+          (2 : ℤ) • (latticeBasis42.mulVec c)
+              = latticeBasis42.mulVec ((2 : ℤ) • c) := (Matrix.mulVec_smul _ _ _).symm
+          _ = latticeBasis42.mulVec (twiceInvBasis42.mulVec w) := by rw [← h2c]
+          _ = (latticeBasis42 * twiceInvBasis42).mulVec w := Matrix.mulVec_mulVec w _ _
+          _ = ((2 : ℤ) • (1 : Matrix (Fin 6) (Fin 6) ℤ)).mulVec w := by rw [hTwiceRight]
+          _ = (2 : ℤ) • w := by
+                ext i
+                simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six]
+      ext i
+      have hi := congrFun hMul i
+      simp only [Pi.smul_apply, smul_eq_mul] at hi
+      omega
+    · rintro ⟨c, rfl⟩
+      unfold isL42
+      refine ⟨c 3, ?_⟩
+      simp [latticeBasis42, Matrix.mulVec, dotProduct, Fin.sum_univ_six]
+      ring
+  exact ⟨hDetB, hDetLG, hEvenDiag, hTwice, hSpan⟩
 
 private theorem int_sq_le_two_cases (x : ℤ) (hx : x ^ 2 ≤ 2) : x = -1 ∨ x = 0 ∨ x = 1 := by
   have h1 : -1 ≤ x := by nlinarith
@@ -678,13 +723,16 @@ private theorem minimalD4Vecs_complete_and_partition :
     (∀ i : Fin 24, minimalD4Vecs i 0 = 1 →
       minimalD4Vecs i 1 ^ 2 + minimalD4Vecs i 2 ^ 2 + minimalD4Vecs i 3 ^ 2 =
         minimalD4Vecs i 0 ^ 2) ∧
+    (∀ i : Fin 6,
+      minimalD4Vecs ⟨i.val, by omega⟩ 0 = 1 ∧
+        minkowskiQuad (minimalD4Vecs ⟨i.val, by omega⟩) = 0) ∧
     (Finset.univ.filter fun p : Fin 6 × Fin 6 =>
       p.1 < p.2 ∧ spatialDistSq (minimalD4Vecs ⟨p.1.val, by omega⟩)
         (minimalD4Vecs ⟨p.2.val, by omega⟩) = 2).card = 12 ∧
     (Finset.univ.filter fun p : Fin 6 × Fin 6 =>
       p.1 < p.2 ∧ spatialDistSq (minimalD4Vecs ⟨p.1.val, by omega⟩)
         (minimalD4Vecs ⟨p.2.val, by omega⟩) = 4).card = 3 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · have hDec : ∀ i j : Fin 24, (∀ k : Fin 4, minimalD4Vecs i k = minimalD4Vecs j k) → i = j := by
       decide
     intro i j hij
@@ -711,6 +759,7 @@ private theorem minimalD4Vecs_complete_and_partition :
   · decide
   · decide
   · intro i hi; fin_cases i <;> simp_all [minimalD4Vecs]
+  · intro i; fin_cases i <;> decide
   · decide
   · decide
 
@@ -841,7 +890,8 @@ private theorem eichlerSiegel_mul (v w : Fin 4 → ℤ) (hv : isD31 v) (hw : isD
     first | (ring; done) | linear_combination hSumHalfExp
 
 private theorem eichlerSiegel_unipotent :
-    (∀ v : Fin 4 → ℤ, isD31 v → minkowskiQuad v = 0 → (eichlerSiegel v - 1) ^ 2 = 0) ∧
+    (∀ v : Fin 4 → ℤ, (eichlerSiegel v - 1) ^ 2 = 0 ↔ minkowskiQuad v = 0) ∧
+    (∀ v : Fin 4 → ℤ, v ≠ 0 → eichlerSiegel v - 1 ≠ 0) ∧
     (∀ v : Fin 4 → ℤ, isD31 v → (eichlerSiegel v - 1) ^ 3 = 0) ∧
     (eichlerSiegel rootD3 - 1) ^ 2 ≠ 0 := by
   have hSq : ∀ v : Fin 4 → ℤ, ∀ i j : Fin 6,
@@ -852,11 +902,23 @@ private theorem eichlerSiegel_unipotent :
     fin_cases i <;> fin_cases j <;>
       simp [eichlerSiegel, minkowskiQuad, Matrix.mul_apply, Fin.sum_univ_six]
     ring
-  refine ⟨?_, ?_, ?_⟩
-  · intro v _ hq
-    ext i j
-    rw [hSq v i j, hq]
-    simp
+  refine ⟨?_, ?_, ?_, ?_⟩
+  · intro v
+    constructor
+    · intro hZero
+      have h45 := congrArg (fun M : Matrix (Fin 6) (Fin 6) ℤ => M 4 5) hZero
+      rw [hSq v 4 5] at h45
+      simp at h45
+      exact h45
+    · intro hq
+      ext i j
+      rw [hSq v i j, hq]
+      simp
+  · intro v hv hZero
+    apply hv
+    ext k
+    have hk := congrArg (fun M : Matrix (Fin 6) (Fin 6) ℤ => M ⟨k.val, by omega⟩ 5) hZero
+    fin_cases k <;> simp [eichlerSiegel] at hk <;> exact hk
   · intro v _
     ext i j
     rw [pow_succ]
@@ -975,13 +1037,18 @@ private theorem conformal_inversions_and_special_conformal :
     conformalJ ^ 2 = 1 ∧
     conformalJ.mulVec cuspUInf = cuspUZero ∧
     conformalJ.mulVec cuspUZero = cuspUInf ∧
+    (∀ w : Fin 6 → ℤ, isL42 w → isL42 (conformalJ.mulVec w)) ∧
     properConformalJPlusᵀ * gram42 * properConformalJPlus = gram42 ∧
     properConformalJPlus.det = 1 ∧
     properConformalJPlus ^ 2 = 1 ∧
+    properConformalJPlus.mulVec cuspUInf = cuspUZero ∧
+    properConformalJPlus.mulVec cuspUZero = cuspUInf ∧
+    (∀ w : Fin 6 → ℤ, isL42 w → isL42 (properConformalJPlus.mulVec w)) ∧
     (∀ v : Fin 4 → ℤ, isD31 v →
       (specialConformal v)ᵀ * gram42 * specialConformal v = gram42 ∧
       (specialConformal v).det = 1 ∧
-      (specialConformal v).mulVec cuspUZero = cuspUZero) ∧
+      (specialConformal v).mulVec cuspUZero = cuspUZero ∧
+      (∀ w : Fin 6 → ℤ, isL42 w → isL42 ((specialConformal v).mulVec w))) ∧
     (∀ v w : Fin 4 → ℤ, isD31 v → isD31 w →
       specialConformal v * specialConformal w = specialConformal (v + w)) := by
   have hJG : conformalJᵀ * gram42 * conformalJ = gram42 := by
@@ -997,6 +1064,16 @@ private theorem conformal_inversions_and_special_conformal :
     ext i; fin_cases i <;> decide
   have hJZero : conformalJ.mulVec cuspUZero = cuspUInf := by
     ext i; fin_cases i <;> decide
+  have hJL42 : ∀ w : Fin 6 → ℤ, isL42 w → isL42 (conformalJ.mulVec w) := by
+    intro w ⟨k, hk⟩
+    unfold isL42
+    refine ⟨k, ?_⟩
+    have hSum :
+        conformalJ.mulVec w 0 + conformalJ.mulVec w 1 +
+          conformalJ.mulVec w 2 + conformalJ.mulVec w 3 =
+          w 0 + w 1 + w 2 + w 3 := by
+      simp [conformalJ, Matrix.mulVec, dotProduct, Fin.sum_univ_six]
+    rw [hSum, hk]
   have hJpG : properConformalJPlusᵀ * gram42 * properConformalJPlus = gram42 := by
     ext i j; fin_cases i <;> fin_cases j <;> decide
   have hJpSq : properConformalJPlus ^ 2 = 1 := by
@@ -1006,11 +1083,26 @@ private theorem conformal_inversions_and_special_conformal :
       ext i j; fin_cases i <;> fin_cases j <;> decide
     rw [hEq]
     exact congP42_det_and_signature.2.2.1
-  refine ⟨hJG, hJDet, hJSq, hJInf, hJZero, hJpG, hJpDet, hJpSq, ?_, ?_⟩
+  have hJpInf : properConformalJPlus.mulVec cuspUInf = cuspUZero := by
+    ext i; fin_cases i <;> decide
+  have hJpZero : properConformalJPlus.mulVec cuspUZero = cuspUInf := by
+    ext i; fin_cases i <;> decide
+  have hJpL42 : ∀ w : Fin 6 → ℤ, isL42 w → isL42 (properConformalJPlus.mulVec w) := by
+    intro w ⟨k, hk⟩
+    unfold isL42
+    refine ⟨k - w 0, ?_⟩
+    have hSum :
+        properConformalJPlus.mulVec w 0 + properConformalJPlus.mulVec w 1 +
+          properConformalJPlus.mulVec w 2 + properConformalJPlus.mulVec w 3 =
+          -w 0 + w 1 + w 2 + w 3 := by
+      simp [properConformalJPlus, Matrix.mulVec, dotProduct, Fin.sum_univ_six]
+    linarith
+  refine ⟨hJG, hJDet, hJSq, hJInf, hJZero, hJL42, hJpG, hJpDet, hJpSq, hJpInf, hJpZero, hJpL42, ?_, ?_⟩
   · intro v hv
     have hTG := (eichlerSiegel_gram_and_cusp v hv).1
     have hTC := (eichlerSiegel_gram_and_cusp v hv).2.1
-    refine ⟨?_, ?_, ?_⟩
+    have hTL := (eichlerSiegel_gram_and_cusp v hv).2.2
+    refine ⟨?_, ?_, ?_, ?_⟩
     · unfold specialConformal
       calc
         (conformalJ * eichlerSiegel v * conformalJ)ᵀ * gram42 *
@@ -1027,6 +1119,10 @@ private theorem conformal_inversions_and_special_conformal :
       norm_num
     · unfold specialConformal
       rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, hJZero, hTC, hJInf]
+    · intro w hw
+      unfold specialConformal
+      rw [Matrix.mul_assoc, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec]
+      exact hJL42 _ (hTL _ (hJL42 w hw))
   · intro v w hv hw
     unfold specialConformal
     have hJ2 : conformalJ * conformalJ = 1 := by rwa [sq] at hJSq
@@ -1042,6 +1138,7 @@ private theorem conformal_inversions_and_special_conformal :
 private theorem hyperbolicH_invariants_and_golden_phi4 :
     hyperbolicHᵀ * gram42 * hyperbolicH = gram42 ∧
     hyperbolicH.det = 1 ∧
+    (∀ w : Fin 6 → ℤ, isL42 w → isL42 (hyperbolicH.mulVec w)) ∧
     Matrix.trace hyperbolicH = 11 ∧
     (hyperbolicH - 1) * (hyperbolicH ^ 2 - (7 : ℤ) • hyperbolicH + 1) = 0 ∧
     hyperbolicH - 1 ≠ 0 ∧
@@ -1051,8 +1148,10 @@ private theorem hyperbolicH_invariants_and_golden_phi4 :
   have hRoot : isD31 rootD3 := ⟨1, by decide⟩
   have hNegRoot : isD31 (-rootD3) := ⟨-1, by decide⟩
   have hTG := (eichlerSiegel_gram_and_cusp rootD3 hRoot).1
-  have hKG := (conformal_inversions_and_special_conformal.2.2.2.2.2.2.2.2.1 (-rootD3) hNegRoot).1
-  have hKDet := (conformal_inversions_and_special_conformal.2.2.2.2.2.2.2.2.1 (-rootD3) hNegRoot).2.1
+  have hTL := (eichlerSiegel_gram_and_cusp rootD3 hRoot).2.2
+  rcases conformal_inversions_and_special_conformal with
+    ⟨_, _, _, _, _, _, _, _, _, _, _, _, hKProps, _⟩
+  rcases hKProps (-rootD3) hNegRoot with ⟨hKG, hKDet, _, hKL42⟩
   have hHG : hyperbolicHᵀ * gram42 * hyperbolicH = gram42 := by
     unfold hyperbolicH
     calc
@@ -1066,6 +1165,11 @@ private theorem hyperbolicH_invariants_and_golden_phi4 :
   have hHDet : hyperbolicH.det = 1 := by
     unfold hyperbolicH
     rw [Matrix.det_mul, eichlerSiegel_det, hKDet, mul_one]
+  have hHL42 : ∀ w : Fin 6 → ℤ, isL42 w → isL42 (hyperbolicH.mulVec w) := by
+    intro w hw
+    unfold hyperbolicH
+    rw [← Matrix.mulVec_mulVec]
+    exact hTL _ (hKL42 w hw)
   have hHTr : Matrix.trace hyperbolicH = 11 := by decide
   have hMinPoly : (hyperbolicH - 1) * (hyperbolicH ^ 2 - (7 : ℤ) • hyperbolicH + 1) = 0 := by
     rw [sq]; ext i j; fin_cases i <;> fin_cases j <;> decide
@@ -1092,7 +1196,7 @@ private theorem hyperbolicH_invariants_and_golden_phi4 :
         (9 * Real.sqrt 5 ^ 2 - 45) / 4 := by ring
     rw [hExp, hSq5]
     norm_num
-  exact ⟨hHG, hHDet, hHTr, hMinPoly, hNe1, hNe2, hPhi4, hPhi4Quad⟩
+  exact ⟨hHG, hHDet, hHL42, hHTr, hMinPoly, hNe1, hNe2, hPhi4, hPhi4Quad⟩
 
 /-! ## Section 2: Integer Lorentz Boosts, Zariski Rank-6 Lie Algebra, and Penrose Twistor `SU(2, 2)` Lift -/
 

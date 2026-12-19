@@ -1431,10 +1431,34 @@ export function runTest2E8E6A2DecompositionAndE10Levels(): Test2E8E6A2Report {
 
     if (w1 === 0n && w2 === 0n) {
       // Orthogonal to A_2 -> E_6!
+      // Inside E_6 (r_5 = r_6 = r_7), total E_8 minus count is even, so:
+      //   Q_psi = +3 (r_5=r_6=r_7=-1, 3 minuses) forces ODD D_5 minus count -> conjugate spinor 16bar_{+3}
+      //   Q_psi = -3 (r_5=r_6=r_7=+1, 0 minuses) forces EVEN D_5 minus count -> spinor 16_{-3}
       e6Roots.push(r)
       if (qPsi === 0n) e6D5RootCount += 1
-      else if (qPsi === 3n) e6SpinorPlus3Count += 1
-      else if (qPsi === -3n) e6SpinorMinus3Count += 1
+      else if (qPsi === 3n) {
+        const d5Minus =
+          (r[0]! < 0n ? 1 : 0) +
+          (r[1]! < 0n ? 1 : 0) +
+          (r[2]! < 0n ? 1 : 0) +
+          (r[3]! < 0n ? 1 : 0) +
+          (r[4]! < 0n ? 1 : 0)
+        if (d5Minus % 2 !== 1) {
+          throw new Error(`Expected odd D_5 minus count (16bar) for E_6 root with Q_psi=+3`)
+        }
+        e6SpinorPlus3Count += 1
+      } else if (qPsi === -3n) {
+        const d5Minus =
+          (r[0]! < 0n ? 1 : 0) +
+          (r[1]! < 0n ? 1 : 0) +
+          (r[2]! < 0n ? 1 : 0) +
+          (r[3]! < 0n ? 1 : 0) +
+          (r[4]! < 0n ? 1 : 0)
+        if (d5Minus % 2 !== 0) {
+          throw new Error(`Expected even D_5 minus count (16) for E_6 root with Q_psi=-3`)
+        }
+        e6SpinorMinus3Count += 1
+      }
     } else if (firstFiveZero && qPsi === 0n) {
       // Strictly inside A_2!
       a2Roots.push(r)
@@ -1609,8 +1633,9 @@ export function runTest2E8E6A2DecompositionAndE10Levels(): Test2E8E6A2Report {
       vCoord: -1n,
     },
     {
-      label: '(126bar_H, 6bar)_{Q_psi=-2} in 147250 [flavor-symmetric!]',
-      e8IrrepDimension: 147250,
+      // Dominant E_8 weight 2 theta_{E_8} = 2 omega_8 (norm^2 = 8) in Sym^2(248) = 1 (+) 3875 (+) 27000
+      label: '(126bar_H, 6bar)_{Q_psi=-2} in 27000 [flavor-symmetric!]',
+      e8IrrepDimension: 27000,
       e9DepthD: 4,
       doubledE8: [2n, 2n, 2n, 2n, -2n, -2n, 2n, 2n],
       uCoord: 3n,

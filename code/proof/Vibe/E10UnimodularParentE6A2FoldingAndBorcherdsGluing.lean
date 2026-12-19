@@ -21,34 +21,34 @@ import Mathlib.Tactic.Ring
 # Even Unimodular `E₁₀ = II_{9, 1}` Parent, `E₆ × A₂` Folding, and `II_{25, 1}` Borcherds Gluing
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing: (1) the exact
-even unimodular `10 × 10` Cartan matrix `G_{E₁₀}` (`det = -1`, Lorentzian signature `(9, 1)`,
-explicit `P ∈ GL(10, ℤ)` with `Pᵀ G_{E₁₀} P = G_{E₈} ⊕ U`), the general unimodular primitive
-reflection-norm obstruction ruling out single norm-4 reflections, the exact `ℤ₂`-folded isometric
-primitive embedding of `{3, 3, 3, 4, 3}` inside `E₆^{++} ⊂ E₁₀` with lifted `GL(10, ℤ)` generators
-`R₀..R₅` satisfying all 15 exact Coxeter braid orders and equivariance `R_i M = M s_i`, and the
-exact primitive orthogonal complement `V_⊥ = D₄` (`det = +4`, `d₃ = -α₀`) with folding involution
-`σ = -I_{D₄}` and transverse `A₂ ⊕ A₂(2) ⊂ D₄` action (`S₃` on `A₂(2)`, trivial `W(D₅)` on `D₄`),
-(2) the complete `240`-root `E₈` decomposition under `E₆ × A₂` and `Spin(10) × U(1)_ψ × U(1)_X`,
-exact `270 = 240 + 30 = 6 × 45` Freudenthal cubic triple census with algebraic same-generation
-obstruction, `E₈` norm-ceiling no-go for `120_H` and `126̄_H`, and four explicit `E₁₀` level-1
-real-root Higgs witnesses, and (3) the exact `E₁₀` Weyl vector (`ρ² = -1240`) and simplex vertex
-norms, the extended binary Golay code `𝒢₂₄` (`4,096` words, minimum weight `8`), exact `24 × 24`
-Leech lattice `Λ₂₄` (`det = +1`, strictly positive definite, unconditional `N₂(Λ₂₄) = 0`),
-Conway's null Weyl vector `ρ_{25, 1}` (`ρ² = 0`), exact all-shell `Spin(8)` triality gluing of
-`D₄` into `E₈`, and `E₄`, `Δ = η²⁴`, `Θ_{Λ₂₄} = E₄³ - 720 Δ`, and `(j - 744) Δ = E₄³ - 744 Δ`.
+even unimodular `10 × 10` Cartan matrix `G_{E₁₀}` (`det = -1`, `ldltLE10Int.det = 2520¹⁰`,
+signature `(9, 1)`, explicit `P ∈ GL(10, ℤ)` with `Pᵀ G_{E₁₀} P = G_{E₈} ⊕ U`), the general
+unimodular primitive reflection-norm obstruction, the `ℤ₂`-folded primitive isometric embedding of
+`{3, 3, 3, 4, 3}` inside `E₆^{++} ⊂ E₁₀` with pairwise distinct generators `R₀..R₅ ∈ W(E₁₀)`
+(verified constructively via explicit simple-reflection descent words), all 15 exact Coxeter braid
+orders (`(R₃ R₄)² ≠ 1`), and primitive `V_⊥ = D₄` with constructive `σ = -I_{D₄} ∈ W(D₄) ⊂ W(E₁₀)`
+and `A₂ ⊕ A₂(2)` action, (2) the exact `240`-root `E₈` characterization (`↔`), `E₆` adjoint
+`40 D₅ + 16̄_{+3} + 16_{-3}` with `D₅` minus-count parity, `U(1)_ψ` and `U(1)_X` branching
+(`16 = 10_{+1} ⊕ 5̄_{-3} ⊕ 1_{+5}`, `10 = 5_{-2} ⊕ 5̄_{+2}`, vanishing `U(1)_X` anomaly traces),
+`Nodup` `270`-triple Freudenthal cubic `↔` census with `∀ g₀ : Fin 3` same-generation obstruction,
+`e8SimpleRootDoubled` isometry, `E₈` norm ceiling, and four `E₁₀` `ℓ = 1` real-root Higgs witnesses
+with exact `D₅` and `A₂` Dynkin labels and constructive `W(E₁₀)` orbit descents, and (3) `ρ_{E₁₀}`
+(`ρ² = -1240`), simplex vertices, `𝒢₂₄`, `Λ₂₄` (`det = +1`, pos-def, unconditional `N₂ = 0`),
+Conway's null `ρ_{25, 1}`, all-shell `Spin(8)` triality bijections and `E₈` coset gluing over
+`D₄ × D₄`, `Θ_{D₄}² + 3 q Θ_{D₄, s}² = E₄` through `q⁸`, and truncated univariate series `Δ = η²⁴`,
+`E₄³ - 720 Δ`, and `(j - 744) Δ = E₄³ - 744 Δ` through `q⁵`.
 
 Does not prove: (1) chiral projection from vector-like `E₈` (`(27, 3) ⊕ (27̄, 3̄)`) to chiral
 `3 × 16_L` without an external orbifold or boundary condition, (2) dynamical mass splitting of the
 infinite exotic and imaginary root towers accompanying `120_H` and `126̄_H` at `E₁₀` level
-`ℓ_{E₉} = 1`, (3) selection of the `U(1)_X` bulk-flux slope `(5, 2, 8)` or `(5, 3, 7)` or the `14`
-dimensionless Yukawa couplings (`W(A₂) = S₃` commutes identically with `Q_X`), (4) selection of
-the flux polynomial `P(u) = 1 + 6u + 10u²` or weight-`-3` factor `η(τ)⁻⁶` from `E₁₀` or
-`II_{25, 1}` (since `η(τ)⁻²⁴ = Δ(τ)⁻¹` has weight `-12`, not `-3`), and (5) analytic convergence of
-the infinite-product Borcherds denominator identity or `Θ_{E₈}(τ) = E₄(τ)` beyond the verified `q⁸`
-polynomial expansion (lattice triality gluing `Θ_{E₈} = Θ_{D₄}² + 3 Θ_{D₄, s}²` is proved
-algebraically at every shell `n`, while equality with `E₄ = 1 + 240 ∑ σ₃(n) qⁿ` is proved through
-`q⁸`, and `det G_{Λ₂₄} = +1`, positive definiteness, and `N₂(Λ₂₄) = 0` hold unconditionally for all
-`x ∈ ℤ²⁴`).
+`ℓ_{E₉} = 1`, (3) selection of the `U(1)_X` bulk-flux slope `(5, 2, 8)` or `(5, 3, 7)`, the `14`
+dimensionless Yukawa couplings, the flux polynomial `P(u) = 1 + 6u + 10u²`, or the weight-`-3`
+factor `η(τ)⁻⁶` (`η(τ)⁻²⁴ = Δ(τ)⁻¹` has weight `-12`), (4) equality of `Θ_{E₈}` with `E₄` beyond
+`q⁸`, equality of the truncated univariate series `E₄³ - 720 Δ` with the Leech lattice theta series
+`Θ_{Λ₂₄}` at `q²` (`196,560`) and higher shells (only `N₀ = 1` and unconditional `N₂(Λ₂₄) = 0` are
+proved on `Λ₂₄`), or modularity in `M₁₂(SL₂(ℤ))`, and (5) the bivariate Borcherds denominator
+product identity `p⁻¹ ∏ (1 - p^m q^n)^{c(mn)} = j(p) - j(q)` (verified through `p⁴ q⁴` in the
+companion TS lab, not formalized in Lean).
 
 Headline theorems:
 1. `Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embedding`
@@ -234,6 +234,58 @@ private theorem reflMat_comm_of_orth {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ)
   rw [sub_mul, mul_sub, mul_sub, h12, sub_mul, mul_sub, mul_sub, h21]
   simp only [one_mul, mul_one, sub_zero]
   abel
+
+private theorem reflMat_neg {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ) (r : Fin n → ℤ) :
+    reflMat G (-r) = reflMat G r := by
+  ext i j
+  simp only [reflMat, Matrix.sub_apply, Matrix.vecMulVec_apply, Pi.neg_apply, Matrix.mulVec_neg]
+  ring
+
+private theorem reflMat_mulVec {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ) (r x : Fin n → ℤ) :
+    (reflMat G r).mulVec x = x - (G.mulVec r ⬝ᵥ x) • r := by
+  ext i
+  simp only [reflMat, Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, Pi.smul_apply,
+    smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply]
+  congr 1
+  rw [Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j _ => ?_
+  ring
+
+private theorem reflMat_conj {n : ℕ} (G g gInv : Matrix (Fin n) (Fin n) ℤ)
+    (hIso : gᵀ * G * g = G) (hMulR : g * gInv = 1) (r : Fin n → ℤ) :
+    g * reflMat G r * gInv = reflMat G (g.mulVec r) := by
+  have hGmul : gInvᵀ * G = G * g := by
+    calc
+      gInvᵀ * G = gInvᵀ * (gᵀ * G * g) := by rw [hIso]
+      _ = (gInvᵀ * gᵀ) * (G * g) := by simp [Matrix.mul_assoc]
+      _ = (g * gInv)ᵀ * (G * g) := by rw [Matrix.transpose_mul]
+      _ = G * g := by rw [hMulR, Matrix.transpose_one, Matrix.one_mul]
+  have hrank : g * Matrix.vecMulVec r (G.mulVec r) * gInv =
+      Matrix.vecMulVec (g.mulVec r) (G.mulVec (g.mulVec r)) := by
+    ext i j
+    simp only [Matrix.mul_apply, Matrix.vecMulVec_apply]
+    have hGr : G.mulVec (g.mulVec r) j = ∑ b : Fin n, G.mulVec r b * gInv b j := by
+      have h1 : G.mulVec (g.mulVec r) j = (gInvᵀ * G).mulVec r j := by
+        rw [hGmul, Matrix.mulVec_mulVec]
+      rw [h1, ← Matrix.mulVec_mulVec]
+      simp only [Matrix.mulVec, dotProduct, Matrix.transpose_apply]
+      refine Finset.sum_congr rfl fun b _ => mul_comm _ _
+    rw [hGr]
+    calc
+      ∑ b : Fin n, (∑ a : Fin n, g i a * (r a * G.mulVec r b)) * gInv b j
+          = ∑ b : Fin n, ((∑ a : Fin n, g i a * r a) * G.mulVec r b) * gInv b j := by
+            refine Finset.sum_congr rfl fun b _ => ?_
+            congr 1
+            rw [Finset.sum_mul]
+            refine Finset.sum_congr rfl fun a _ => ?_
+            ring
+      _ = (∑ a : Fin n, g i a * r a) * ∑ b : Fin n, G.mulVec r b * gInv b j := by
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun b _ => ?_
+            ring
+      _ = g.mulVec r i * ∑ b : Fin n, G.mulVec r b * gInv b j := rfl
+  unfold reflMat
+  rw [mul_sub, mul_one, sub_mul, hMulR, hrank]
 
 private theorem even_quadratic_of_symm_even_diag {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ)
     (hSymm : G.IsSymm) (hDiag : ∀ i : Fin n, 2 ∣ G i i) (x : Fin n → ℤ) :
@@ -585,6 +637,65 @@ def s3A2TwoElements : Fin 6 → Matrix (Fin 2) (Fin 2) ℤ
   | 4 => s3A2TwoGen5 * s3A2TwoGen4
   | 5 => s3A2TwoGen4 * s3A2TwoGen5 * s3A2TwoGen4
 
+/-- Simple reflection `S_k ∈ W(E₁₀)` across the `k`-th simple root `α_k = e_k` of `E₁₀`. -/
+def e10SimpleRefl (k : Fin 10) : Matrix (Fin 10) (Fin 10) ℤ :=
+  reflMat gramE10 (Pi.single k (1 : ℤ))
+
+/-- Product `S_{k_0} ⋯ S_{k_{m-1}} ∈ W(E₁₀)` of simple reflections of `E₁₀`. -/
+def e10WeylMat : List (Fin 10) → Matrix (Fin 10) (Fin 10) ℤ
+  | [] => 1
+  | k :: ks => e10SimpleRefl k * e10WeylMat ks
+
+/-- Simple reflection `s_{d_k} ∈ W(D₄)` in `GL(10, ℤ)` across the `k`-th simple root of `V_⊥ = D₄`. -/
+def d4PerpSimpleRefl (k : Fin 4) : Matrix (Fin 10) (Fin 10) ℤ :=
+  reflMat gramE10 (d4PerpRoot k)
+
+/-- Product `s_{d_{k_0}} ⋯ s_{d_{k_{m-1}}} ∈ W(D₄)` inside `GL(10, ℤ)`. -/
+def d4PerpWeylMat : List (Fin 4) → Matrix (Fin 10) (Fin 10) ℤ
+  | [] => 1
+  | k :: ks => d4PerpSimpleRefl k * d4PerpWeylMat ks
+
+private structure Vec10 where
+  x0 : ℤ
+  x1 : ℤ
+  x2 : ℤ
+  x3 : ℤ
+  x4 : ℤ
+  x5 : ℤ
+  x6 : ℤ
+  x7 : ℤ
+  x8 : ℤ
+  x9 : ℤ
+  deriving DecidableEq
+
+private def vec10ToFin (v : Vec10) : Fin 10 → ℤ :=
+  ![v.x0, v.x1, v.x2, v.x3, v.x4, v.x5, v.x6, v.x7, v.x8, v.x9]
+
+private def finToVec10 (v : Fin 10 → ℤ) : Vec10 :=
+  ⟨v 0, v 1, v 2, v 3, v 4, v 5, v 6, v 7, v 8, v 9⟩
+
+private def unitVec10 (k : Fin 10) : Vec10 :=
+  finToVec10 (Pi.single k (1 : ℤ))
+
+private def negVec10 (v : Vec10) : Vec10 :=
+  ⟨-v.x0, -v.x1, -v.x2, -v.x3, -v.x4, -v.x5, -v.x6, -v.x7, -v.x8, -v.x9⟩
+
+private def applyE10SimpleReflVec10 (k : Fin 10) (v : Vec10) : Vec10 :=
+  match k.val with
+  | 0 => { v with x0 := v.x1 - v.x0 }
+  | 1 => { v with x1 := v.x0 + v.x2 - v.x1 }
+  | 2 => { v with x2 := v.x1 + v.x3 - v.x2 }
+  | 3 => { v with x3 := v.x2 + v.x4 - v.x3 }
+  | 4 => { v with x4 := v.x3 + v.x5 - v.x4 }
+  | 5 => { v with x5 := v.x4 + v.x6 - v.x5 }
+  | 6 => { v with x6 := v.x5 + v.x7 + v.x9 - v.x6 }
+  | 7 => { v with x7 := v.x6 + v.x8 - v.x7 }
+  | 8 => { v with x8 := v.x7 - v.x8 }
+  | _ => { v with x9 := v.x6 - v.x9 }
+
+private def applyE10WeylWordVec10 (w : List (Fin 10)) (v : Vec10) : Vec10 :=
+  w.foldl (fun acc k => applyE10SimpleReflVec10 k acc) v
+
 private theorem gramE10_isSymm : gramE10.IsSymm := by
   ext i j
   fin_cases i <;> fin_cases j <;> decide
@@ -605,6 +716,7 @@ private theorem gramE10_ldlt_eq :
 
 private theorem gramE10_det_and_sig :
     gramE10.det = -1 ∧
+    ldltLE10Int.det = (2520 : ℤ) ^ 10 ∧
     (Finset.univ.filter fun i : Fin 10 => (0 : ℤ) < ldltDE10Int i).card = 9 ∧
     (Finset.univ.filter fun i : Fin 10 => ldltDE10Int i < (0 : ℤ)).card = 1 := by
   have hlow : ∀ i j : Fin 10, i < j → ldltLE10Int i j = 0 :=
@@ -627,7 +739,253 @@ private theorem gramE10_det_and_sig :
     have hmul : (2520 : ℤ) ^ 30 * gramE10.det = (2520 : ℤ) ^ 30 * (-1) := by
       rw [hdet1]; ring
     exact mul_left_cancel₀ (by norm_num : ((2520 : ℤ) ^ 30) ≠ 0) hmul
-  refine ⟨hdetZ, ?_, ?_⟩ <;> decide
+  refine ⟨hdetZ, hL, ?_, ?_⟩ <;> decide
+
+private theorem e10SimpleRefl_norm (k : Fin 10) :
+    (Pi.single k (1 : ℤ)) ⬝ᵥ gramE10.mulVec (Pi.single k (1 : ℤ)) = 2 := by
+  fin_cases k <;> decide
+
+private theorem e10SimpleRefl_invol (k : Fin 10) :
+    e10SimpleRefl k * e10SimpleRefl k = 1 :=
+  reflMat_invol gramE10 _ (e10SimpleRefl_norm k)
+
+private theorem e10SimpleRefl_preserves_gram (k : Fin 10) :
+    (e10SimpleRefl k)ᵀ * gramE10 * e10SimpleRefl k = gramE10 :=
+  reflMat_preserves_gram gramE10 gramE10_isSymm _ (e10SimpleRefl_norm k)
+
+private theorem e10WeylMat_append (w₁ w₂ : List (Fin 10)) :
+    e10WeylMat (w₁ ++ w₂) = e10WeylMat w₁ * e10WeylMat w₂ := by
+  induction w₁ with
+  | nil => simp [e10WeylMat]
+  | cons k ks ih => simp [e10WeylMat, ih, Matrix.mul_assoc]
+
+private theorem e10WeylMat_preserves_gram (w : List (Fin 10)) :
+    (e10WeylMat w)ᵀ * gramE10 * e10WeylMat w = gramE10 := by
+  induction w with
+  | nil => simp [e10WeylMat]
+  | cons k ks ih =>
+    simp only [e10WeylMat, Matrix.transpose_mul]
+    calc
+      (e10WeylMat ks)ᵀ * (e10SimpleRefl k)ᵀ * gramE10 * (e10SimpleRefl k * e10WeylMat ks)
+          = (e10WeylMat ks)ᵀ * (((e10SimpleRefl k)ᵀ * gramE10 * e10SimpleRefl k) * e10WeylMat ks) := by
+            simp [Matrix.mul_assoc]
+      _ = (e10WeylMat ks)ᵀ * gramE10 * e10WeylMat ks := by
+            rw [e10SimpleRefl_preserves_gram k]; simp [Matrix.mul_assoc]
+      _ = gramE10 := ih
+
+private theorem e10WeylMat_mul_reverse (w : List (Fin 10)) :
+    e10WeylMat w * e10WeylMat w.reverse = 1 := by
+  induction w with
+  | nil => simp [e10WeylMat]
+  | cons k ks ih =>
+    simp only [e10WeylMat, List.reverse_cons, e10WeylMat_append]
+    calc
+      e10SimpleRefl k * e10WeylMat ks * (e10WeylMat ks.reverse * (e10SimpleRefl k * 1))
+          = e10SimpleRefl k * (e10WeylMat ks * e10WeylMat ks.reverse) * e10SimpleRefl k := by
+            simp [Matrix.mul_assoc]
+      _ = e10SimpleRefl k * e10SimpleRefl k := by rw [ih, Matrix.mul_one]
+      _ = 1 := e10SimpleRefl_invol k
+
+private theorem vec10ToFin_finToVec10 (v : Fin 10 → ℤ) :
+    vec10ToFin (finToVec10 v) = v := by
+  ext i
+  fin_cases i <;> rfl
+
+private theorem vec10ToFin_unitVec10 (j : Fin 10) :
+    vec10ToFin (unitVec10 j) = Pi.single j (1 : ℤ) :=
+  vec10ToFin_finToVec10 _
+
+private theorem vec10ToFin_negVec10 (v : Vec10) :
+    vec10ToFin (negVec10 v) = -(vec10ToFin v) := by
+  ext i
+  fin_cases i <;> rfl
+
+private theorem vec10ToFin_applyE10SimpleReflVec10 (k : Fin 10) (v : Vec10) :
+    vec10ToFin (applyE10SimpleReflVec10 k v) = (e10SimpleRefl k).mulVec (vec10ToFin v) := by
+  fin_cases k <;>
+    (ext i; fin_cases i <;>
+      simp [applyE10SimpleReflVec10, vec10ToFin, e10SimpleRefl, reflMat_mulVec, gramE10,
+        Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> ring)
+
+private theorem vec10ToFin_applyE10WeylWordVec10 (w : List (Fin 10)) (v : Vec10) :
+    vec10ToFin (applyE10WeylWordVec10 w v) = (e10WeylMat w.reverse).mulVec (vec10ToFin v) := by
+  induction w generalizing v with
+  | nil => simp [applyE10WeylWordVec10, e10WeylMat]
+  | cons k ks ih =>
+    simp only [applyE10WeylWordVec10, List.foldl_cons, List.reverse_cons, e10WeylMat_append,
+      e10WeylMat, Matrix.mul_one, ← Matrix.mulVec_mulVec]
+    rw [ih (applyE10SimpleReflVec10 k v), vec10ToFin_applyE10SimpleReflVec10]
+
+private theorem e10_root_in_weyl_of_descent (r : Fin 10 → ℤ) (w : List (Fin 10)) (j : Fin 10)
+    (s : ℤ) (hs : s = 1 ∨ s = -1)
+    (hdesc : applyE10WeylWordVec10 w (finToVec10 r) =
+      if s = 1 then unitVec10 j else negVec10 (unitVec10 j)) :
+    (e10WeylMat w).mulVec (s • Pi.single j (1 : ℤ)) = r ∧
+    reflMat gramE10 r = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+  have hrev : (e10WeylMat w.reverse).mulVec r = s • Pi.single j (1 : ℤ) := by
+    have h1 := congrArg vec10ToFin hdesc
+    rw [vec10ToFin_applyE10WeylWordVec10, vec10ToFin_finToVec10] at h1
+    rcases hs with rfl | rfl
+    · simpa [vec10ToFin_unitVec10] using h1
+    · simpa [vec10ToFin_negVec10, vec10ToFin_unitVec10] using h1
+  have hfwd : (e10WeylMat w).mulVec (s • Pi.single j (1 : ℤ)) = r := by
+    rw [← hrev, Matrix.mulVec_mulVec, e10WeylMat_mul_reverse, Matrix.one_mulVec]
+  have hconj : e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse =
+      reflMat gramE10 ((e10WeylMat w).mulVec (Pi.single j (1 : ℤ))) :=
+    reflMat_conj gramE10 (e10WeylMat w) (e10WeylMat w.reverse)
+      (e10WeylMat_preserves_gram w) (e10WeylMat_mul_reverse w) (Pi.single j (1 : ℤ))
+  refine ⟨hfwd, ?_⟩
+  rw [hconj]
+  rcases hs with rfl | rfl
+  · simp only [one_smul] at hfwd
+    rw [hfwd]
+  · simp only [neg_smul, one_smul, Matrix.mulVec_neg] at hfwd
+    have hneg : (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = -r := by
+      rw [← hfwd, neg_neg]
+    rw [hneg, reflMat_neg]
+
+private theorem d4PerpSimpleRefl_norm (k : Fin 4) :
+    d4PerpRoot k ⬝ᵥ gramE10.mulVec (d4PerpRoot k) = 2 := by
+  fin_cases k <;> decide
+
+private theorem d4PerpSimpleRefl_invol (k : Fin 4) :
+    d4PerpSimpleRefl k * d4PerpSimpleRefl k = 1 :=
+  reflMat_invol gramE10 _ (d4PerpSimpleRefl_norm k)
+
+private theorem d4PerpSimpleRefl_preserves_gram (k : Fin 4) :
+    (d4PerpSimpleRefl k)ᵀ * gramE10 * d4PerpSimpleRefl k = gramE10 :=
+  reflMat_preserves_gram gramE10 gramE10_isSymm _ (d4PerpSimpleRefl_norm k)
+
+private theorem d4PerpWeylMat_append (w₁ w₂ : List (Fin 4)) :
+    d4PerpWeylMat (w₁ ++ w₂) = d4PerpWeylMat w₁ * d4PerpWeylMat w₂ := by
+  induction w₁ with
+  | nil => simp [d4PerpWeylMat]
+  | cons k ks ih => simp [d4PerpWeylMat, ih, Matrix.mul_assoc]
+
+private theorem d4PerpWeylMat_preserves_gram (w : List (Fin 4)) :
+    (d4PerpWeylMat w)ᵀ * gramE10 * d4PerpWeylMat w = gramE10 := by
+  induction w with
+  | nil => simp [d4PerpWeylMat]
+  | cons k ks ih =>
+    simp only [d4PerpWeylMat, Matrix.transpose_mul]
+    calc
+      (d4PerpWeylMat ks)ᵀ * (d4PerpSimpleRefl k)ᵀ * gramE10 * (d4PerpSimpleRefl k * d4PerpWeylMat ks)
+          = (d4PerpWeylMat ks)ᵀ * (((d4PerpSimpleRefl k)ᵀ * gramE10 * d4PerpSimpleRefl k) * d4PerpWeylMat ks) := by
+            simp [Matrix.mul_assoc]
+      _ = (d4PerpWeylMat ks)ᵀ * gramE10 * d4PerpWeylMat ks := by
+            rw [d4PerpSimpleRefl_preserves_gram k]; simp [Matrix.mul_assoc]
+      _ = gramE10 := ih
+
+private theorem d4PerpWeylMat_mul_reverse (w : List (Fin 4)) :
+    d4PerpWeylMat w * d4PerpWeylMat w.reverse = 1 := by
+  induction w with
+  | nil => simp [d4PerpWeylMat]
+  | cons k ks ih =>
+    simp only [d4PerpWeylMat, List.reverse_cons, d4PerpWeylMat_append]
+    calc
+      d4PerpSimpleRefl k * d4PerpWeylMat ks * (d4PerpWeylMat ks.reverse * (d4PerpSimpleRefl k * 1))
+          = d4PerpSimpleRefl k * (d4PerpWeylMat ks * d4PerpWeylMat ks.reverse) * d4PerpSimpleRefl k := by
+            simp [Matrix.mul_assoc]
+      _ = d4PerpSimpleRefl k * d4PerpSimpleRefl k := by rw [ih, Matrix.mul_one]
+      _ = 1 := d4PerpSimpleRefl_invol k
+
+private theorem e10_parent_and_d4_constructive_weyl :
+    (∀ k : Fin 8, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (parentE6ppRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+    (∀ i : Fin 6, ∃ w : List (Fin 10), liftedGen i = e10WeylMat w) ∧
+    (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (d4PerpRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+    (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (fourOrthD4Root k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+    d4PerpMat.mulVec ![1, 2, 1, 1] = fourOrthD4Root 0 ∧
+    reflMat gramE10 (fourOrthD4Root 0) =
+      d4PerpWeylMat [1, 0, 2, 3] * d4PerpSimpleRefl 1 * d4PerpWeylMat [3, 2, 0, 1] ∧
+    foldingSigma = d4PerpWeylMat [1, 0, 2, 3, 1, 3, 2, 0, 1, 0, 3, 2] ∧
+    (∃ we : List (Fin 10), foldingSigma = e10WeylMat we) := by
+  have hp : ∀ k : Fin 8, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (parentE6ppRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+    intro k
+    fin_cases k
+    · exact ⟨[], 8, (e10_root_in_weyl_of_descent _ [] 8 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[], 7, (e10_root_in_weyl_of_descent _ [] 7 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[], 6, (e10_root_in_weyl_of_descent _ [] 6 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[], 5, (e10_root_in_weyl_of_descent _ [] 5 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[3, 2, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6], 9,
+        (e10_root_in_weyl_of_descent _ [3, 2, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6] 9 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[], 4, (e10_root_in_weyl_of_descent _ [] 4 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[], 1, (e10_root_in_weyl_of_descent _ [] 1 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[0, 1, 2], 3, (e10_root_in_weyl_of_descent _ [0, 1, 2] 3 1 (Or.inl rfl) (by decide)).2⟩
+  have hconj_word : ∀ (w : List (Fin 10)) (j : Fin 10),
+      e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse = e10WeylMat (w ++ [j] ++ w.reverse) := by
+    intro w j
+    simp [e10WeylMat_append, e10WeylMat, Matrix.mul_assoc]
+  have hgenW : ∀ i : Fin 6, ∃ w : List (Fin 10), liftedGen i = e10WeylMat w := by
+    intro i
+    fin_cases i
+    · rcases hp 0 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
+    · rcases hp 1 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
+    · rcases hp 2 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
+    · rcases hp 3 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
+    · rcases hp 4 with ⟨w4, j4, hw4⟩
+      rcases hp 5 with ⟨w5, j5, hw5⟩
+      refine ⟨(w4 ++ [j4] ++ w4.reverse) ++ (w5 ++ [j5] ++ w5.reverse), ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 4) * reflMat gramE10 (parentE6ppRoot 5) = _
+      rw [hw4, hw5, hconj_word, hconj_word, ← e10WeylMat_append]
+    · rcases hp 6 with ⟨w6, j6, hw6⟩
+      rcases hp 7 with ⟨w7, j7, hw7⟩
+      refine ⟨(w6 ++ [j6] ++ w6.reverse) ++ (w7 ++ [j7] ++ w7.reverse), ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 6) * reflMat gramE10 (parentE6ppRoot 7) = _
+      rw [hw6, hw7, hconj_word, hconj_word, ← e10WeylMat_append]
+  have hd4 : ∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (d4PerpRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+    intro k
+    fin_cases k
+    · exact ⟨[3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6], 9,
+        (e10_root_in_weyl_of_descent _ [3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6] 9 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[0, 3, 2, 1, 4, 3, 2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6], 9,
+        (e10_root_in_weyl_of_descent _ [0, 3, 2, 1, 4, 3, 2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6] 9 1 (Or.inl rfl) (by decide)).2⟩
+    · exact ⟨[3, 4, 5, 6, 7, 8, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 1, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6], 9,
+        (e10_root_in_weyl_of_descent _ [3, 4, 5, 6, 7, 8, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 1, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6] 9 (-1) (Or.inr rfl) (by decide)).2⟩
+    · exact ⟨[], 0, (e10_root_in_weyl_of_descent _ [] 0 (-1) (Or.inr rfl) (by decide)).2⟩
+  have hfour : ∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      reflMat gramE10 (fourOrthD4Root k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+    intro k
+    fin_cases k
+    · exact ⟨[2], 3, (e10_root_in_weyl_of_descent _ [2] 3 1 (Or.inl rfl) (by decide)).2⟩
+    · exact hd4 0
+    · exact hd4 3
+    · exact hd4 2
+  have hcomb : d4PerpMat.mulVec ![1, 2, 1, 1] = fourOrthD4Root 0 := by
+    ext i; fin_cases i <;> decide
+  have hd4_desc : (d4PerpWeylMat [1, 0, 2, 3]).mulVec (d4PerpRoot 1) = fourOrthD4Root 0 := by
+    simp only [d4PerpWeylMat, Matrix.mul_one, ← Matrix.mulVec_mulVec, d4PerpSimpleRefl, reflMat_mulVec]
+    ext i; fin_cases i <;> decide
+  have horth0_d4 : reflMat gramE10 (fourOrthD4Root 0) =
+      d4PerpWeylMat [1, 0, 2, 3] * d4PerpSimpleRefl 1 * d4PerpWeylMat [3, 2, 0, 1] := by
+    have hconj := reflMat_conj gramE10 (d4PerpWeylMat [1, 0, 2, 3])
+      (d4PerpWeylMat [1, 0, 2, 3].reverse)
+      (d4PerpWeylMat_preserves_gram [1, 0, 2, 3])
+      (d4PerpWeylMat_mul_reverse [1, 0, 2, 3]) (d4PerpRoot 1)
+    rw [hd4_desc] at hconj
+    exact hconj.symm
+  have hsig_d4 : foldingSigma = d4PerpWeylMat [1, 0, 2, 3, 1, 3, 2, 0, 1, 0, 3, 2] := by
+    have hr1 : reflMat gramE10 (fourOrthD4Root 1) = d4PerpSimpleRefl 0 := rfl
+    have hr2 : reflMat gramE10 (fourOrthD4Root 2) = d4PerpSimpleRefl 3 := rfl
+    have hr3 : reflMat gramE10 (fourOrthD4Root 3) = d4PerpSimpleRefl 2 := rfl
+    unfold foldingSigma
+    rw [horth0_d4, hr1, hr2, hr3]
+    simp only [d4PerpWeylMat, Matrix.mul_one, Matrix.mul_assoc]
+  have hsig_e10 : ∃ we : List (Fin 10), foldingSigma = e10WeylMat we := by
+    rcases hfour 0 with ⟨w0, j0, hw0⟩
+    rcases hfour 1 with ⟨w1, j1, hw1⟩
+    rcases hfour 2 with ⟨w2, j2, hw2⟩
+    rcases hfour 3 with ⟨w3, j3, hw3⟩
+    refine ⟨(w0 ++ [j0] ++ w0.reverse) ++ (w1 ++ [j1] ++ w1.reverse) ++
+      (w2 ++ [j2] ++ w2.reverse) ++ (w3 ++ [j3] ++ w3.reverse), ?_⟩
+    unfold foldingSigma
+    rw [hw0, hw1, hw2, hw3, hconj_word, hconj_word, hconj_word, hconj_word,
+      ← e10WeylMat_append, ← e10WeylMat_append, ← e10WeylMat_append]
+  exact ⟨hp, hgenW, hd4, hfour, hcomb, horth0_d4, hsig_d4, hsig_e10⟩
 
 private theorem basisP_props :
     basisP * basisPInv = 1 ∧
@@ -1038,6 +1396,8 @@ private theorem pow4_eq_one_of_braid4_invol {M : Type*} [Monoid M] {a b : M}
 
 private theorem liftedGen_equivariant_and_braids :
     (∀ i : Fin 6, liftedGen i * emb33343E10 = emb33343E10 * coxeter33343Gen i) ∧
+    (∀ i j : Fin 6, i ≠ j → liftedGen i ≠ liftedGen j) ∧
+    (liftedGen 3 * liftedGen 4) ^ 2 ≠ 1 ∧
     ((liftedGen 0 * liftedGen 1) ^ 3 = 1 ∧
      (liftedGen 1 * liftedGen 2) ^ 3 = 1 ∧
      (liftedGen 2 * liftedGen 3) ^ 3 = 1 ∧
@@ -1058,6 +1418,10 @@ private theorem liftedGen_equivariant_and_braids :
     intro i
     rw [liftedGen_eq_mat i]
     fin_cases i <;> exact mat_eq_of_list_all _ _ (by decide)
+  have hdistinct : ∀ i j : Fin 6, i ≠ j → liftedGen i ≠ liftedGen j := by
+    intro i j hij
+    rw [liftedGen_eq_mat i, liftedGen_eq_mat j]
+    fin_cases i <;> fin_cases j <;> first | exact absurd rfl hij | decide
   have hcomm_of_pair : ∀ (i j : Fin 6),
       liftedGenMat i * liftedGenMat j = liftedGenMat j * liftedGenMat i →
       (liftedGen i * liftedGen j) ^ 2 = 1 := by
@@ -1071,9 +1435,15 @@ private theorem liftedGen_equivariant_and_braids :
     rw [liftedGen_eq_mat 1, liftedGen_eq_mat 2]; exact mat_eq_of_list_all _ _ (by decide)
   have h23 : liftedGen 2 * liftedGen 3 * liftedGen 2 = liftedGen 3 * liftedGen 2 * liftedGen 3 := by
     rw [liftedGen_eq_mat 2, liftedGen_eq_mat 3]; exact mat_eq_of_list_all _ _ (by decide)
+  have hp34 : liftedGenMat 3 * liftedGenMat 4 = prod34Mat := mat_eq_of_list_all _ _ (by decide)
+  have h34_ne2 : (liftedGen 3 * liftedGen 4) ^ 2 ≠ 1 := by
+    rw [liftedGen_eq_mat 3, liftedGen_eq_mat 4, sq, hp34]
+    intro h
+    have hentry : (prod34Mat * prod34Mat) 2 1 = (1 : Matrix (Fin 10) (Fin 10) ℤ) 2 1 :=
+      congrFun (congrFun h 2) 1
+    revert hentry; decide
   have h34 : liftedGen 3 * liftedGen 4 * liftedGen 3 * liftedGen 4 =
       liftedGen 4 * liftedGen 3 * liftedGen 4 * liftedGen 3 := by
-    have hp34 : liftedGenMat 3 * liftedGenMat 4 = prod34Mat := mat_eq_of_list_all _ _ (by decide)
     have hp43 : liftedGenMat 4 * liftedGenMat 3 = prod43Mat := mat_eq_of_list_all _ _ (by decide)
     have hsq : prod34Mat * prod34Mat = prod43Mat * prod43Mat := mat_eq_of_list_all _ _ (by decide)
     rw [liftedGen_eq_mat 3, liftedGen_eq_mat 4]
@@ -1102,7 +1472,7 @@ private theorem liftedGen_equivariant_and_braids :
   have hc24 : liftedGenMat 2 * liftedGenMat 4 = liftedGenMat 4 * liftedGenMat 2 := mat_eq_of_list_all _ _ (by decide)
   have hc25 : liftedGenMat 2 * liftedGenMat 5 = liftedGenMat 5 * liftedGenMat 2 := mat_eq_of_list_all _ _ (by decide)
   have hc35 : liftedGenMat 3 * liftedGenMat 5 = liftedGenMat 5 * liftedGenMat 3 := mat_eq_of_list_all _ _ (by decide)
-  exact ⟨heq,
+  exact ⟨heq, hdistinct, h34_ne2,
     ⟨cube_eq_one_of_braid3_invol (hInv 0) (hInv 1) h01,
      cube_eq_one_of_braid3_invol (hInv 1) (hInv 2) h12,
      cube_eq_one_of_braid3_invol (hInv 2) (hInv 3) h23,
@@ -1269,22 +1639,26 @@ private theorem d4_perp_sigma_and_transverse_action :
      hr4_a2two, hr5_a2two, hs3_inj, hs3_r4, hs3_r5, hs3_braid, hwd5_03, hwd5_5⟩⟩
 
 /-- **Headline Theorem 1 (`E₁₀ = II_{9, 1}` Unimodular Isomorphism, Norm-4 No-Go, and Folded `{3, 3, 3, 4, 3} ⊕ D₄` Embedding):**
-    Proves the exact `10 × 10` even unimodular `E₁₀` Cartan matrix (`det = -1`, signature `(9, 1)`,
-    all diagonal entries `2`), explicit unimodular `P ∈ GL(10, ℤ)` diagonalizing `Pᵀ G_{E₁₀} P = G_{E₈} ⊕ U`,
-    the general unimodular primitive reflection-norm obstruction (with concrete norm-4 witness `r₄`
-    in `E₁₀`), the exact `8`-root `E₆^{++} = T_{3, 3, 4}` (`det = -3`) and orthogonal `A₂ = SU(3)_F`
-    (`det = +3`), the primitive `10 × 6` isometric embedding `M_{E₁₀}` matching `gramV6`, the six
-    lifted `GL(10, ℤ)` generators `R₀..R₅` preserving `G_{E₁₀}` with `R_i² = 1`, `det = (-1,-1,-1,-1,+1,+1)`,
-    exact equivariance `R_i M_{E₁₀} = M_{E₁₀} s_i`, and all 15 `[3, 3, 3, 4, 3]` Coxeter braids
-    globally in `GL(10, ℤ)`, and the primitive orthogonal complement `M_⊥` (`D₄`, `det = +4`, `d₃ = -α₀`)
-    with folding involution `σ = -I_{D₄}` and exact transverse `A₂ ⊕ A₂(2) ⊂ D₄` action (`R₀..R₅`
-    fix `A₂`, `R₄, R₅` generate order-6 `S₃` on `A₂(2)`, and `W(D₅)` fixes all of `D₄`). -/
+    Proves the exact `10 × 10` even unimodular `E₁₀` Cartan matrix (`det = -1`, `ldltLE10Int.det = 2520¹⁰`,
+    signature `(9, 1)`, all diagonal entries `2`), explicit unimodular `P ∈ GL(10, ℤ)` diagonalizing
+    `Pᵀ G_{E₁₀} P = G_{E₈} ⊕ U`, the general unimodular primitive reflection-norm obstruction (with
+    concrete norm-4 witness `r₄` in `E₁₀`), the exact `8`-root `E₆^{++} = T_{3, 3, 4}` (`det = -3`)
+    and orthogonal `A₂ = SU(3)_F` (`det = +3`), the primitive `10 × 6` isometric embedding `M_{E₁₀}`
+    matching `gramV6`, the six pairwise distinct lifted generators `R₀..R₅ ∈ W(E₁₀) ⊂ GL(10, ℤ)`
+    (verified constructively as explicit products of simple reflections `S₀..S₉`) preserving `G_{E₁₀}`
+    with `R_i² = 1`, `det = (-1,-1,-1,-1,+1,+1)`, exact equivariance `R_i M_{E₁₀} = M_{E₁₀} s_i`, and
+    all 15 exact `[3, 3, 3, 4, 3]` Coxeter braid orders (`(R₃ R₄)² ≠ 1`) globally in `GL(10, ℤ)`,
+    and the primitive orthogonal complement `M_⊥` (`D₄`, `det = +4`, `d₃ = -α₀`) with constructive
+    folding involution `σ = -I_{D₄} ∈ W(D₄) ⊂ W(E₁₀)` (`d4PerpWeylMat` length-12 word and
+    `e10WeylMat` word) and exact transverse `A₂ ⊕ A₂(2) ⊂ D₄` action (`R₀..R₅` fix `A₂`, `R₄, R₅`
+    generate order-6 `S₃` on `A₂(2)`, and `W(D₅)` fixes all of `D₄`). -/
 theorem thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embedding :
     -- (1) Exact E₁₀ even unimodular Cartan matrix, signature (9, 1), and Pᵀ G_{E₁₀} P = G_{E₈} ⊕ U
     (gramE10.IsSymm ∧
      (∀ i : Fin 10, gramE10 i i = 2) ∧
      (∀ x : Fin 10 → ℤ, 2 ∣ x ⬝ᵥ gramE10.mulVec x) ∧
      gramE10.det = -1 ∧
+     ldltLE10Int.det = (2520 : ℤ) ^ 10 ∧
      gramE10 * gramE10Inv = 1 ∧
      (Finset.univ.filter fun i : Fin 10 => (0 : ℤ) < ldltDE10Int i).card = 9 ∧
      (Finset.univ.filter fun i : Fin 10 => ldltDE10Int i < (0 : ℤ)).card = 1 ∧
@@ -1309,13 +1683,18 @@ theorem thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embed
      parentE6ppMatᵀ * gramE10 * a2OrthMat = 0 ∧
      emb33343E10ᵀ * gramE10 * emb33343E10 = gramV6 ∧
      emb33343LeftInv * emb33343E10 = 1) ∧
-    -- (4) Lifted GL(10, ℤ) generators R₀..R₅, equivariance, and all 15 [3,3,3,4,3] braids
+    -- (4) Constructive W(E₁₀) generators R₀..R₅, equivariance, distinctness, and all 15 exact braids
     ((∀ i : Fin 6, (liftedGen i)ᵀ * gramE10 * liftedGen i = gramE10) ∧
      (∀ i : Fin 6, liftedGen i * liftedGen i = 1) ∧
      (∀ i : Fin 4, (liftedGen ⟨i.val, by omega⟩).det = -1) ∧
      (liftedGen 4).det = 1 ∧
      (liftedGen 5).det = 1 ∧
+     (∀ k : Fin 8, ∃ (w : List (Fin 10)) (j : Fin 10),
+       reflMat gramE10 (parentE6ppRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+     (∀ i : Fin 6, ∃ w : List (Fin 10), liftedGen i = e10WeylMat w) ∧
      (∀ i : Fin 6, liftedGen i * emb33343E10 = emb33343E10 * coxeter33343Gen i) ∧
+     (∀ i j : Fin 6, i ≠ j → liftedGen i ≠ liftedGen j) ∧
+     (liftedGen 3 * liftedGen 4) ^ 2 ≠ 1 ∧
      ((liftedGen 0 * liftedGen 1) ^ 3 = 1 ∧
       (liftedGen 1 * liftedGen 2) ^ 3 = 1 ∧
       (liftedGen 2 * liftedGen 3) ^ 3 = 1 ∧
@@ -1331,12 +1710,21 @@ theorem thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embed
       (liftedGen 2 * liftedGen 4) ^ 2 = 1 ∧
       (liftedGen 2 * liftedGen 5) ^ 2 = 1 ∧
       (liftedGen 3 * liftedGen 5) ^ 2 = 1)) ∧
-    -- (5) Transverse V_⊥ = D₄ (det +4, d₃ = -α₀), folding involution σ = -I_{D₄}, and A₂ ⊕ A₂(2) action
+    -- (5) Transverse V_⊥ = D₄ (det +4, d₃ = -α₀), constructive σ ∈ W(D₄) ⊂ W(E₁₀), and A₂ ⊕ A₂(2) action
     (d4PerpMatᵀ * gramE10 * emb33343E10 = 0 ∧
      d4PerpMatᵀ * gramE10 * d4PerpMat = gramD4 ∧
      gramD4.det = 4 ∧
      d4PerpLeftInv * d4PerpMat = 1 ∧
      d4PerpRoot 3 = -(Pi.single 0 (1 : ℤ)) ∧
+     (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+       reflMat gramE10 (d4PerpRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+     (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+       reflMat gramE10 (fourOrthD4Root k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) ∧
+     d4PerpMat.mulVec ![1, 2, 1, 1] = fourOrthD4Root 0 ∧
+     reflMat gramE10 (fourOrthD4Root 0) =
+       d4PerpWeylMat [1, 0, 2, 3] * d4PerpSimpleRefl 1 * d4PerpWeylMat [3, 2, 0, 1] ∧
+     foldingSigma = d4PerpWeylMat [1, 0, 2, 3, 1, 3, 2, 0, 1, 0, 3, 2] ∧
+     (∃ we : List (Fin 10), foldingSigma = e10WeylMat we) ∧
      foldingSigma * foldingSigma = 1 ∧
      foldingSigmaᵀ * gramE10 * foldingSigma = gramE10 ∧
      foldingSigma.det = 1 ∧
@@ -1360,7 +1748,8 @@ theorem thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embed
   refine ⟨⟨gramE10_isSymm, gramE10_diag,
       fun x => even_quadratic_of_symm_even_diag gramE10 gramE10_isSymm
         (fun i => by rw [gramE10_diag i]) x,
-      gramE10_det_and_sig.1, gramE10_mul_inv.1, gramE10_det_and_sig.2.1, gramE10_det_and_sig.2.2,
+      gramE10_det_and_sig.1, gramE10_det_and_sig.2.1, gramE10_mul_inv.1,
+      gramE10_det_and_sig.2.2.1, gramE10_det_and_sig.2.2.2,
       gramE10_ldlt_eq, basisP_props.1, basisP_props.2.1, basisP_props.2.2.1, basisP_props.2.2.2⟩,
     ⟨fun G G_inv hS hI r u hP m hm hN =>
         general_unimodular_primitive_reflection_nogo G G_inv hS hI r u hP m hm hN,
@@ -1369,10 +1758,18 @@ theorem thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embed
     ⟨liftedGen_isometry_invol_det.1, liftedGen_isometry_invol_det.2.1,
       liftedGen_isometry_invol_det.2.2.1, liftedGen_isometry_invol_det.2.2.2.1,
       liftedGen_isometry_invol_det.2.2.2.2,
-      liftedGen_equivariant_and_braids.1, liftedGen_equivariant_and_braids.2⟩,
+      e10_parent_and_d4_constructive_weyl.1, e10_parent_and_d4_constructive_weyl.2.1,
+      liftedGen_equivariant_and_braids.1, liftedGen_equivariant_and_braids.2.1,
+      liftedGen_equivariant_and_braids.2.2.1, liftedGen_equivariant_and_braids.2.2.2⟩,
     ⟨d4_perp_sigma_and_transverse_action.1, d4_perp_sigma_and_transverse_action.2.1,
       d4_perp_sigma_and_transverse_action.2.2.1, d4_perp_sigma_and_transverse_action.2.2.2.1,
       d4_perp_sigma_and_transverse_action.2.2.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.2.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.2.2.2.2.1,
+      e10_parent_and_d4_constructive_weyl.2.2.2.2.2.2.2,
       d4_perp_sigma_and_transverse_action.2.2.2.2.2.1.1,
       d4_perp_sigma_and_transverse_action.2.2.2.2.2.1.2.1,
       d4_perp_sigma_and_transverse_action.2.2.2.2.2.1.2.2.1,
@@ -1463,6 +1860,24 @@ def qPsiVec : Vec8 := ⟨0, 0, 0, 0, 0, -2, -2, -2⟩
 
 /-- Doubled `U(1)_X` Cartan generator vector. -/
 def qXVec : Vec8 := ⟨2, 2, 2, -2, -2, 0, 0, 0⟩
+
+/-- Count of negative coordinates among the five `D₅ = Spin(10)` entries `(x₀..x₄)`. -/
+def d5MinusCount (a : Vec8) : ℕ :=
+  (if a.x0 < 0 then 1 else 0) + (if a.x1 < 0 then 1 else 0) + (if a.x2 < 0 then 1 else 0) +
+  (if a.x3 < 0 then 1 else 0) + (if a.x4 < 0 then 1 else 0)
+
+/-- Standard `D₅ = Spin(10)` simple roots `(e₁ - e₂, e₂ - e₃, e₃ - e₄, e₄ - e₅, e₄ + e₅)` in
+    doubled coordinates. -/
+def d5SimpleRootDoubled : Fin 5 → Vec8
+  | 0 => ⟨2, -2, 0, 0, 0, 0, 0, 0⟩
+  | 1 => ⟨0, 2, -2, 0, 0, 0, 0, 0⟩
+  | 2 => ⟨0, 0, 2, -2, 0, 0, 0, 0⟩
+  | 3 => ⟨0, 0, 0, 2, -2, 0, 0, 0⟩
+  | 4 => ⟨0, 0, 0, 2, 2, 0, 0, 0⟩
+
+/-- Exact `D₅ = Spin(10)` Dynkin labels `⟨w, α_i^{D₅}⟩` of a doubled weight `2w : Vec8`. -/
+def d5DynkinLabels (w : Vec8) : Fin 5 → ℤ :=
+  fun i => dot8 w (d5SimpleRootDoubled i) / 4
 
 /-- Action of a permutation `π ∈ W(A₂) = S₃` on the flavor coordinates `(x₆, x₇, x₈)`. -/
 def permA2 (π : Equiv.Perm (Fin 3)) (a : Vec8) : Vec8 :=
@@ -1859,6 +2274,9 @@ private theorem e8_e6_a2_partition_and_charges :
      (e6Roots.filter fun r => qPsi r == 0).length = 40 ∧
      (e6Roots.filter fun r => qPsi r == 3).length = 16 ∧
      (e6Roots.filter fun r => qPsi r == -3).length = 16 ∧
+     (∀ r ∈ e6Roots, qPsi r = 3 → d5MinusCount r % 2 = 1) ∧
+     (∀ r ∈ e6Roots, qPsi r = -3 → d5MinusCount r % 2 = 0) ∧
+     (∀ r ∈ rep27Gen 0, qPsi r = 1 → d5MinusCount r % 2 = 0) ∧
      a2Roots.length = 6 ∧
      (∀ g : Fin 3, (rep27Gen g).length = 27) ∧
      (∀ g : Fin 3, (rep27BarGen g).length = 27) ∧
@@ -1871,7 +2289,18 @@ private theorem e8_e6_a2_partition_and_charges :
        ((rep27Gen g).filter fun r => qPsi r == -2).length = 10 ∧
        ((rep27Gen g).filter fun r => qPsi r == 4).length = 1 ∧
        ((rep27Gen g).map qPsi).sum = 0 ∧
-       ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0) ∧
+       ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0 ∧
+       let s16 := (rep27Gen g).filter fun r => qPsi r == 1
+       let s10 := (rep27Gen g).filter fun r => qPsi r == -2
+       (s16.filter fun r => qX r == 1).length = 10 ∧
+       (s16.filter fun r => qX r == -3).length = 5 ∧
+       (s16.filter fun r => qX r == 5).length = 1 ∧
+       (s10.filter fun r => qX r == -2).length = 5 ∧
+       (s10.filter fun r => qX r == 2).length = 5 ∧
+       (s16.map qX).sum = 0 ∧
+       (s16.map fun r => qX r ^ 3).sum = 0 ∧
+       (s16.map fun r => (r.x3 - r.x4) ^ 2 * qX r).sum = 0 ∧
+       (s16.map fun r => (2 * (r.x0 + r.x1 + r.x2) + 3 * (r.x3 + r.x4)) ^ 2 * qX r).sum = 0) ∧
      dot8 qPsiVec qXVec = 0 ∧
      (∀ (π : Equiv.Perm (Fin 3)) (v : Vec8), qX (permA2 π v) = qX v) ∧
      (∀ (π : Equiv.Perm (Fin 3)) (r : Vec8), r ∈ e8AllRoots →
@@ -1880,6 +2309,25 @@ private theorem e8_e6_a2_partition_and_charges :
   have he6_0 : (e6Roots.filter fun r => qPsi r == 0).length = 40 := by decide
   have he6_p : (e6Roots.filter fun r => qPsi r == 3).length = 16 := by decide
   have he6_m : (e6Roots.filter fun r => qPsi r == -3).length = 16 := by decide
+  have he6_par_p : ∀ r ∈ e6Roots, qPsi r = 3 → d5MinusCount r % 2 = 1 := by
+    have hall : e6Roots.all (fun r => !(qPsi r == 3) || d5MinusCount r % 2 == 1) = true := by decide
+    intro r hr hq
+    have h := List.all_eq_true.mp hall r hr
+    simp [hq] at h
+    exact h
+  have he6_par_m : ∀ r ∈ e6Roots, qPsi r = -3 → d5MinusCount r % 2 = 0 := by
+    have hall : e6Roots.all (fun r => !(qPsi r == -3) || d5MinusCount r % 2 == 0) = true := by decide
+    intro r hr hq
+    have h := List.all_eq_true.mp hall r hr
+    simp [hq] at h
+    exact h
+  have h27_par16 : ∀ r ∈ rep27Gen 0, qPsi r = 1 → d5MinusCount r % 2 = 0 := by
+    have hall : (rep27Gen 0).all (fun r => !(qPsi r == 1) || d5MinusCount r % 2 == 0) = true := by
+      rw [rep27Gen0_eq]; decide
+    intro r hr hq
+    have h := List.all_eq_true.mp hall r hr
+    simp [hq] at h
+    exact h
   have ha2 : a2Roots.length = 6 := by decide
   have h27 : ∀ g : Fin 3, (rep27Gen g).length = 27 := by
     intro g
@@ -1918,10 +2366,23 @@ private theorem e8_e6_a2_partition_and_charges :
       ((rep27Gen g).filter fun r => qPsi r == -2).length = 10 ∧
       ((rep27Gen g).filter fun r => qPsi r == 4).length = 1 ∧
       ((rep27Gen g).map qPsi).sum = 0 ∧
-      ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0 := by
+      ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0 ∧
+      let s16 := (rep27Gen g).filter fun r => qPsi r == 1
+      let s10 := (rep27Gen g).filter fun r => qPsi r == -2
+      (s16.filter fun r => qX r == 1).length = 10 ∧
+      (s16.filter fun r => qX r == -3).length = 5 ∧
+      (s16.filter fun r => qX r == 5).length = 1 ∧
+      (s10.filter fun r => qX r == -2).length = 5 ∧
+      (s10.filter fun r => qX r == 2).length = 5 ∧
+      (s16.map qX).sum = 0 ∧
+      (s16.map fun r => qX r ^ 3).sum = 0 ∧
+      (s16.map fun r => (r.x3 - r.x4) ^ 2 * qX r).sum = 0 ∧
+      (s16.map fun r => (2 * (r.x0 + r.x1 + r.x2) + 3 * (r.x3 + r.x4)) ^ 2 * qX r).sum = 0 := by
     intro g
     rw [rep27Gen_eq g]
-    fin_cases g <;> refine ⟨by decide, by decide, by decide, by decide, by decide⟩
+    fin_cases g <;> refine ⟨by decide, by decide, by decide, by decide, by decide,
+      by decide, by decide, by decide, by decide, by decide,
+      by decide, by decide, by decide, by decide⟩
   have horth_q : dot8 qPsiVec qXVec = 0 := by decide
   have hqx_inv : ∀ (π : Equiv.Perm (Fin 3)) (v : Vec8), qX (permA2 π v) = qX v := fun _ _ => rfl
   have hperm_e8 : ∀ (π : Equiv.Perm (Fin 3)) (r : Vec8), r ∈ e8AllRoots →
@@ -1960,242 +2421,246 @@ private theorem e8_e6_a2_partition_and_charges :
       have hf : ∀ i : Fin 3, f i % 2 ≠ 0 := fun i => by fin_cases i <;> simp [f, hodd]
       exact ⟨⟨⟨⟨⟨⟨⟨hodd.1.1.1.1.1.1.1, hodd.1.1.1.1.1.1.2⟩, hodd.1.1.1.1.1.2⟩, hodd.1.1.1.1.2⟩,
         hodd.1.1.1.2⟩, hf (π 0)⟩, hf (π 1)⟩, hf (π 2)⟩
-  exact ⟨⟨he6, he6_0, he6_p, he6_m, ha2, h27, h27b, hcov⟩, ⟨h27q, horth_q, hqx_inv, hperm_e8⟩⟩
+  exact ⟨⟨he6, he6_0, he6_p, he6_m, he6_par_p, he6_par_m, h27_par16, ha2, h27, h27b, hcov⟩,
+    ⟨h27q, horth_q, hqx_inv, hperm_e8⟩⟩
+
+private theorem mem_e8AllRoots_iff (v : Vec8) :
+    v ∈ e8AllRoots ↔ normSq8 v = 8 ∧ isDoubledE8Vec v = true := by
+  constructor
+  · exact e8_roots_240_nodup_and_norm.2.2.2.2 v
+  · rintro ⟨hsq, his⟩
+    change v.x0 * v.x0 + v.x1 * v.x1 + v.x2 * v.x2 + v.x3 * v.x3 +
+           v.x4 * v.x4 + v.x5 * v.x5 + v.x6 * v.x6 + v.x7 * v.x7 = 8 at hsq
+    simp only [isDoubledE8Vec, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at his
+    rcases his with ⟨hpar, hsum4⟩
+    rcases hpar with heven | hodd
+    · have hmemD8 : ∀ (a0 a1 a2 a3 a4 a5 a6 a7 : ℤ),
+          a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3 +
+          a4 * a4 + a5 * a5 + a6 * a6 + a7 * a7 = 2 →
+          (⟨2 * a0, 2 * a1, 2 * a2, 2 * a3, 2 * a4, 2 * a5, 2 * a6, 2 * a7⟩ : Vec8) ∈ e8D8Roots := by
+        intro a0 a1 a2 a3 a4 a5 a6 a7 ha
+        have hb : ∀ x : ℤ, x * x ≤ 2 → x = -1 ∨ x = 0 ∨ x = 1 := by
+          intro x hx
+          have hlo : -1 ≤ x := by nlinarith
+          have hhi : x ≤ 1 := by nlinarith
+          omega
+        have hs0 : 0 ≤ a0 * a0 := mul_self_nonneg a0
+        have hs1 : 0 ≤ a1 * a1 := mul_self_nonneg a1
+        have hs2 : 0 ≤ a2 * a2 := mul_self_nonneg a2
+        have hs3 : 0 ≤ a3 * a3 := mul_self_nonneg a3
+        have hs4 : 0 ≤ a4 * a4 := mul_self_nonneg a4
+        have hs5 : 0 ≤ a5 * a5 := mul_self_nonneg a5
+        have hs6 : 0 ≤ a6 * a6 := mul_self_nonneg a6
+        have hs7 : 0 ≤ a7 * a7 := mul_self_nonneg a7
+        have h0 : a0 = -1 ∨ a0 = 0 ∨ a0 = 1 := hb a0 (by linarith)
+        have h1 : a1 = -1 ∨ a1 = 0 ∨ a1 = 1 := hb a1 (by linarith)
+        have h2 : a2 = -1 ∨ a2 = 0 ∨ a2 = 1 := hb a2 (by linarith)
+        have h3 : a3 = -1 ∨ a3 = 0 ∨ a3 = 1 := hb a3 (by linarith)
+        have h4 : a4 = -1 ∨ a4 = 0 ∨ a4 = 1 := hb a4 (by linarith)
+        have h5 : a5 = -1 ∨ a5 = 0 ∨ a5 = 1 := hb a5 (by linarith)
+        have h6 : a6 = -1 ∨ a6 = 0 ∨ a6 = 1 := hb a6 (by linarith)
+        have h7 : a7 = -1 ∨ a7 = 0 ∨ a7 = 1 := hb a7 (by linarith)
+        let f : Fin 8 → ℤ := ![a0, a1, a2, a3, a4, a5, a6, a7]
+        have hsqf : ∑ k : Fin 8, f k * f k = 2 := by
+          simpa [f, Fin.sum_univ_eight] using ha
+        have hf_vals : ∀ k : Fin 8, f k = 0 ∨ f k = 1 ∨ f k = -1 := by
+          intro k
+          fin_cases k
+          · rcases h0 with h | h | h <;> simp [f, h]
+          · rcases h1 with h | h | h <;> simp [f, h]
+          · rcases h2 with h | h | h <;> simp [f, h]
+          · rcases h3 with h | h | h <;> simp [f, h]
+          · rcases h4 with h | h | h <;> simp [f, h]
+          · rcases h5 with h | h | h <;> simp [f, h]
+          · rcases h6 with h | h | h <;> simp [f, h]
+          · rcases h7 with h | h | h <;> simp [f, h]
+        clear h0 h1 h2 h3 h4 h5 h6 h7 hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7
+        have hcard : (Finset.univ.filter fun k : Fin 8 => f k ≠ 0).card = 2 := by
+          have hsum_card : ∑ k : Fin 8, f k * f k =
+              ((Finset.univ.filter fun k : Fin 8 => f k ≠ 0).card : ℤ) := by
+            rw [Finset.card_filter, Nat.cast_sum]
+            refine Finset.sum_congr rfl fun k _ => ?_
+            rcases hf_vals k with hk | hk | hk <;> simp [hk]
+          omega
+        rcases Finset.card_eq_two.mp hcard with ⟨i, j, hij, hset⟩
+        have hmem_ij : ∀ k : Fin 8, f k ≠ 0 ↔ k = i ∨ k = j := by
+          intro k
+          have := Finset.ext_iff.mp hset k
+          simpa using this
+        wlog hlt : i.val < j.val generalizing i j
+        · exact this j i hij.symm (by rw [Finset.pair_comm]; exact hset)
+            (fun k => by rw [hmem_ij k]; exact or_comm) (by omega)
+        have hveq : (⟨2 * a0, 2 * a1, 2 * a2, 2 * a3, 2 * a4, 2 * a5, 2 * a6, 2 * a7⟩ : Vec8) =
+            mkD8Root i j (2 * f i) (2 * f j) := by
+          have hcoord : ∀ k : Fin 8,
+              2 * f k = if k = i then 2 * f i else if k = j then 2 * f j else 0 := by
+            intro k
+            by_cases hki : k = i
+            · simp [hki]
+            · by_cases hkj : k = j
+              · have hji : j ≠ i := hij.symm
+                simp [hkj, hji]
+              · have hk0 : f k = 0 := by
+                  by_contra hne
+                  rcases (hmem_ij k).mp hne with rfl | rfl <;> contradiction
+                simp [hki, hkj, hk0]
+          have c0 := hcoord 0; have c1 := hcoord 1; have c2 := hcoord 2; have c3 := hcoord 3
+          have c4 := hcoord 4; have c5 := hcoord 5; have c6 := hcoord 6; have c7 := hcoord 7
+          simp only [f, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at c0 c1 c2 c3 c4 c5 c6 c7
+          unfold mkD8Root
+          simp only [c0, c1, c2, c3, c4, c5, c6, c7]
+          rfl
+        rw [hveq]
+        have hfi : 2 * f i = 2 ∨ 2 * f i = -2 := by
+          have hne : f i ≠ 0 := (hmem_ij i).mpr (Or.inl rfl)
+          rcases hf_vals i with h0' | h1' | hm1'
+          · exact absurd h0' hne
+          · left; omega
+          · right; omega
+        have hfj : 2 * f j = 2 ∨ 2 * f j = -2 := by
+          have hne : f j ≠ 0 := (hmem_ij j).mpr (Or.inr rfl)
+          rcases hf_vals j with h0' | h1' | hm1'
+          · exact absurd h0' hne
+          · left; omega
+          · right; omega
+        unfold e8D8Roots
+        rw [List.mem_flatMap]
+        refine ⟨i, List.mem_finRange i, ?_⟩
+        rw [List.mem_flatMap]
+        refine ⟨j, List.mem_finRange j, ?_⟩
+        simp only [hlt, ↓reduceIte]
+        rcases hfi with hfi' | hfi' <;> rcases hfj with hfj' | hfj' <;> simp [hfi', hfj']
+      have hdiv2 : ∀ x : ℤ, x % 2 = 0 → 2 * (x / 2) = x := fun x hx => by omega
+      have e0 := hdiv2 v.x0 heven.1.1.1.1.1.1.1
+      have e1 := hdiv2 v.x1 heven.1.1.1.1.1.1.2
+      have e2 := hdiv2 v.x2 heven.1.1.1.1.1.2
+      have e3 := hdiv2 v.x3 heven.1.1.1.1.2
+      have e4 := hdiv2 v.x4 heven.1.1.1.2
+      have e5 := hdiv2 v.x5 heven.1.1.2
+      have e6 := hdiv2 v.x6 heven.1.2
+      have e7 := hdiv2 v.x7 heven.2
+      have hveq : v = ⟨2 * (v.x0 / 2), 2 * (v.x1 / 2), 2 * (v.x2 / 2), 2 * (v.x3 / 2),
+          2 * (v.x4 / 2), 2 * (v.x5 / 2), 2 * (v.x6 / 2), 2 * (v.x7 / 2)⟩ := by
+        cases v
+        simp only [Vec8.mk.injEq]
+        exact ⟨e0.symm, e1.symm, e2.symm, e3.symm, e4.symm, e5.symm, e6.symm, e7.symm⟩
+      have ha : (v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
+          (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
+          (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
+          (v.x6 / 2) * (v.x6 / 2) + (v.x7 / 2) * (v.x7 / 2) = 2 := by
+        have h4 : 4 * ((v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
+            (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
+            (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
+            (v.x6 / 2) * (v.x6 / 2) + (v.x7 / 2) * (v.x7 / 2)) =
+            (2 * (v.x0 / 2)) * (2 * (v.x0 / 2)) + (2 * (v.x1 / 2)) * (2 * (v.x1 / 2)) +
+            (2 * (v.x2 / 2)) * (2 * (v.x2 / 2)) + (2 * (v.x3 / 2)) * (2 * (v.x3 / 2)) +
+            (2 * (v.x4 / 2)) * (2 * (v.x4 / 2)) + (2 * (v.x5 / 2)) * (2 * (v.x5 / 2)) +
+            (2 * (v.x6 / 2)) * (2 * (v.x6 / 2)) + (2 * (v.x7 / 2)) * (2 * (v.x7 / 2)) := by ring
+        rw [e0, e1, e2, e3, e4, e5, e6, e7] at h4
+        linarith
+      rw [hveq]
+      exact List.mem_append_left _ (hmemD8 _ _ _ _ _ _ _ _ ha)
+    · have hodd_sq : ∀ x : ℤ, x % 2 ≠ 0 → 1 ≤ x * x := by
+        intro x hx
+        have h : 1 ≤ x ∨ x ≤ -1 := by omega
+        rcases h with h | h <;> nlinarith
+      have hodd_one : ∀ x : ℤ, x % 2 ≠ 0 → x * x ≤ 1 → x = 1 ∨ x = -1 := by
+        intro x hx hle
+        have hlo : -1 ≤ x := by nlinarith
+        have hhi : x ≤ 1 := by nlinarith
+        omega
+      have hx0 : v.x0 = 1 ∨ v.x0 = -1 := hodd_one v.x0 hodd.1.1.1.1.1.1.1 (by
+        have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2; have := hodd_sq v.x2 hodd.1.1.1.1.1.2
+        have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
+        have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx1 : v.x1 = 1 ∨ v.x1 = -1 := hodd_one v.x1 hodd.1.1.1.1.1.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x2 hodd.1.1.1.1.1.2
+        have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
+        have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx2 : v.x2 = 1 ∨ v.x2 = -1 := hodd_one v.x2 hodd.1.1.1.1.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
+        have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx3 : v.x3 = 1 ∨ v.x3 = -1 := hodd_one v.x3 hodd.1.1.1.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
+        have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx4 : v.x4 = 1 ∨ v.x4 = -1 := hodd_one v.x4 hodd.1.1.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
+        have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx5 : v.x5 = 1 ∨ v.x5 = -1 := hodd_one v.x5 hodd.1.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
+        have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx6 : v.x6 = 1 ∨ v.x6 = -1 := hodd_one v.x6 hodd.1.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
+        have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x7 hodd.2
+        linarith)
+      have hx7 : v.x7 = 1 ∨ v.x7 = -1 := hodd_one v.x7 hodd.2 (by
+        have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
+        have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
+        have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2
+        linarith)
+      let bitOf (x : ℤ) : ℕ := if x = -1 then 1 else 0
+      have hbPow : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = (-1 : ℤ) ^ (bitOf x) := by
+        intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
+      have hbLin : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = 1 - 2 * (bitOf x : ℤ) := by
+        intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
+      let c0 := bitOf v.x0; let c1 := bitOf v.x1; let c2 := bitOf v.x2; let c3 := bitOf v.x3
+      let c4 := bitOf v.x4; let c5 := bitOf v.x5; let c6 := bitOf v.x6; let c7 := bitOf v.x7
+      have hprod7 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 = v.x7 := by
+        have hevenC : Even (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
+          have hs : sum8 v = 8 - 2 * ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 : ℕ) : ℤ) := by
+            unfold sum8
+            rw [hbLin v.x0 hx0, hbLin v.x1 hx1, hbLin v.x2 hx2, hbLin v.x3 hx3,
+              hbLin v.x4 hx4, hbLin v.x5 hx5, hbLin v.x6 hx6, hbLin v.x7 hx7]
+            push_cast
+            ring
+          rw [hs] at hsum4
+          rw [Nat.even_iff]
+          have hmod : ∀ n : ℕ, (8 - 2 * (n : ℤ)) % 4 = 0 → n % 2 = 0 := fun n hn => by omega
+          exact hmod _ hsum4
+        have hprod8 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7 = 1 := by
+          conv_lhs =>
+            rw [hbPow v.x0 hx0, hbPow v.x1 hx1, hbPow v.x2 hx2, hbPow v.x3 hx3,
+              hbPow v.x4 hx4, hbPow v.x5 hx5, hbPow v.x6 hx6, hbPow v.x7 hx7]
+          rw [← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add]
+          exact Even.neg_one_pow hevenC
+        have hx7sq : v.x7 * v.x7 = 1 := by rcases hx7 with h | h <;> simp [h]
+        calc
+          v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6
+              = (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 := by
+                have hre : (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 =
+                    v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * (v.x7 * v.x7) := by ring
+                rw [hre, hx7sq, mul_one]
+          _ = v.x7 := by rw [hprod8, one_mul]
+      have hmem_s : ∀ x : ℤ, (x = 1 ∨ x = -1) → x ∈ ([1, -1] : List ℤ) := by
+        intro x hx; rcases hx with rfl | rfl <;> simp
+      refine List.mem_append_right _ ?_
+      unfold e8SpinorRoots
+      exact List.mem_flatMap.mpr ⟨v.x0, hmem_s _ hx0,
+        List.mem_flatMap.mpr ⟨v.x1, hmem_s _ hx1,
+        List.mem_flatMap.mpr ⟨v.x2, hmem_s _ hx2,
+        List.mem_flatMap.mpr ⟨v.x3, hmem_s _ hx3,
+        List.mem_flatMap.mpr ⟨v.x4, hmem_s _ hx4,
+        List.mem_flatMap.mpr ⟨v.x5, hmem_s _ hx5,
+        List.mem_map.mpr ⟨v.x6, hmem_s _ hx6, by rw [hprod7]⟩⟩⟩⟩⟩⟩⟩
 
 private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
     isRep27Gen2Bool v = true ↔ v ∈ rep27Gen 2 := by
   constructor
   · intro hv
-    have hv_e8 : normSq8 v = 8 ∧ isDoubledE8Vec v = true ∧ a2Weight1 v = 0 ∧ a2Weight2 v = -1 := by
-      simp only [isRep27Gen2Bool, Bool.and_eq_true, beq_iff_eq] at hv
-      exact ⟨hv.1.1.1, hv.1.1.2, hv.1.2, hv.2⟩
-    have hmem_e8 : v ∈ e8AllRoots := by
-      have hsq : v.x0 * v.x0 + v.x1 * v.x1 + v.x2 * v.x2 + v.x3 * v.x3 +
-                 v.x4 * v.x4 + v.x5 * v.x5 + v.x6 * v.x6 + v.x7 * v.x7 = 8 := hv_e8.1
-      have his := hv_e8.2.1
-      simp only [isDoubledE8Vec, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at his
-      rcases his with ⟨hpar, hsum4⟩
-      rcases hpar with heven | hodd
-      · have hmemD8 : ∀ (a0 a1 a2 a3 a4 a5 a6 a7 : ℤ),
-            a0 * a0 + a1 * a1 + a2 * a2 + a3 * a3 +
-            a4 * a4 + a5 * a5 + a6 * a6 + a7 * a7 = 2 →
-            (⟨2 * a0, 2 * a1, 2 * a2, 2 * a3, 2 * a4, 2 * a5, 2 * a6, 2 * a7⟩ : Vec8) ∈ e8D8Roots := by
-          intro a0 a1 a2 a3 a4 a5 a6 a7 ha
-          have hb : ∀ x : ℤ, x * x ≤ 2 → x = -1 ∨ x = 0 ∨ x = 1 := by
-            intro x hx
-            have hlo : -1 ≤ x := by nlinarith
-            have hhi : x ≤ 1 := by nlinarith
-            omega
-          have hs0 : 0 ≤ a0 * a0 := mul_self_nonneg a0
-          have hs1 : 0 ≤ a1 * a1 := mul_self_nonneg a1
-          have hs2 : 0 ≤ a2 * a2 := mul_self_nonneg a2
-          have hs3 : 0 ≤ a3 * a3 := mul_self_nonneg a3
-          have hs4 : 0 ≤ a4 * a4 := mul_self_nonneg a4
-          have hs5 : 0 ≤ a5 * a5 := mul_self_nonneg a5
-          have hs6 : 0 ≤ a6 * a6 := mul_self_nonneg a6
-          have hs7 : 0 ≤ a7 * a7 := mul_self_nonneg a7
-          have h0 : a0 = -1 ∨ a0 = 0 ∨ a0 = 1 := hb a0 (by linarith)
-          have h1 : a1 = -1 ∨ a1 = 0 ∨ a1 = 1 := hb a1 (by linarith)
-          have h2 : a2 = -1 ∨ a2 = 0 ∨ a2 = 1 := hb a2 (by linarith)
-          have h3 : a3 = -1 ∨ a3 = 0 ∨ a3 = 1 := hb a3 (by linarith)
-          have h4 : a4 = -1 ∨ a4 = 0 ∨ a4 = 1 := hb a4 (by linarith)
-          have h5 : a5 = -1 ∨ a5 = 0 ∨ a5 = 1 := hb a5 (by linarith)
-          have h6 : a6 = -1 ∨ a6 = 0 ∨ a6 = 1 := hb a6 (by linarith)
-          have h7 : a7 = -1 ∨ a7 = 0 ∨ a7 = 1 := hb a7 (by linarith)
-          let f : Fin 8 → ℤ := ![a0, a1, a2, a3, a4, a5, a6, a7]
-          have hsqf : ∑ k : Fin 8, f k * f k = 2 := by
-            simpa [f, Fin.sum_univ_eight] using ha
-          have hf_vals : ∀ k : Fin 8, f k = 0 ∨ f k = 1 ∨ f k = -1 := by
-            intro k
-            fin_cases k
-            · rcases h0 with h | h | h <;> simp [f, h]
-            · rcases h1 with h | h | h <;> simp [f, h]
-            · rcases h2 with h | h | h <;> simp [f, h]
-            · rcases h3 with h | h | h <;> simp [f, h]
-            · rcases h4 with h | h | h <;> simp [f, h]
-            · rcases h5 with h | h | h <;> simp [f, h]
-            · rcases h6 with h | h | h <;> simp [f, h]
-            · rcases h7 with h | h | h <;> simp [f, h]
-          clear h0 h1 h2 h3 h4 h5 h6 h7 hs0 hs1 hs2 hs3 hs4 hs5 hs6 hs7
-          have hcard : (Finset.univ.filter fun k : Fin 8 => f k ≠ 0).card = 2 := by
-            have hsum_card : ∑ k : Fin 8, f k * f k =
-                ((Finset.univ.filter fun k : Fin 8 => f k ≠ 0).card : ℤ) := by
-              rw [Finset.card_filter, Nat.cast_sum]
-              refine Finset.sum_congr rfl fun k _ => ?_
-              rcases hf_vals k with hk | hk | hk <;> simp [hk]
-            omega
-          rcases Finset.card_eq_two.mp hcard with ⟨i, j, hij, hset⟩
-          have hmem_ij : ∀ k : Fin 8, f k ≠ 0 ↔ k = i ∨ k = j := by
-            intro k
-            have := Finset.ext_iff.mp hset k
-            simpa using this
-          wlog hlt : i.val < j.val generalizing i j
-          · exact this j i hij.symm (by rw [Finset.pair_comm]; exact hset)
-              (fun k => by rw [hmem_ij k]; exact or_comm) (by omega)
-          have hveq : (⟨2 * a0, 2 * a1, 2 * a2, 2 * a3, 2 * a4, 2 * a5, 2 * a6, 2 * a7⟩ : Vec8) =
-              mkD8Root i j (2 * f i) (2 * f j) := by
-            have hcoord : ∀ k : Fin 8,
-                2 * f k = if k = i then 2 * f i else if k = j then 2 * f j else 0 := by
-              intro k
-              by_cases hki : k = i
-              · simp [hki]
-              · by_cases hkj : k = j
-                · have hji : j ≠ i := hij.symm
-                  simp [hkj, hji]
-                · have hk0 : f k = 0 := by
-                    by_contra hne
-                    rcases (hmem_ij k).mp hne with rfl | rfl <;> contradiction
-                  simp [hki, hkj, hk0]
-            have c0 := hcoord 0; have c1 := hcoord 1; have c2 := hcoord 2; have c3 := hcoord 3
-            have c4 := hcoord 4; have c5 := hcoord 5; have c6 := hcoord 6; have c7 := hcoord 7
-            simp only [f, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at c0 c1 c2 c3 c4 c5 c6 c7
-            unfold mkD8Root
-            simp only [c0, c1, c2, c3, c4, c5, c6, c7]
-            rfl
-          rw [hveq]
-          have hfi : 2 * f i = 2 ∨ 2 * f i = -2 := by
-            have hne : f i ≠ 0 := (hmem_ij i).mpr (Or.inl rfl)
-            rcases hf_vals i with h0' | h1' | hm1'
-            · exact absurd h0' hne
-            · left; omega
-            · right; omega
-          have hfj : 2 * f j = 2 ∨ 2 * f j = -2 := by
-            have hne : f j ≠ 0 := (hmem_ij j).mpr (Or.inr rfl)
-            rcases hf_vals j with h0' | h1' | hm1'
-            · exact absurd h0' hne
-            · left; omega
-            · right; omega
-          unfold e8D8Roots
-          rw [List.mem_flatMap]
-          refine ⟨i, List.mem_finRange i, ?_⟩
-          rw [List.mem_flatMap]
-          refine ⟨j, List.mem_finRange j, ?_⟩
-          simp only [hlt, ↓reduceIte]
-          rcases hfi with hfi' | hfi' <;> rcases hfj with hfj' | hfj' <;> simp [hfi', hfj']
-        have hdiv2 : ∀ x : ℤ, x % 2 = 0 → 2 * (x / 2) = x := fun x hx => by omega
-        have e0 := hdiv2 v.x0 heven.1.1.1.1.1.1.1
-        have e1 := hdiv2 v.x1 heven.1.1.1.1.1.1.2
-        have e2 := hdiv2 v.x2 heven.1.1.1.1.1.2
-        have e3 := hdiv2 v.x3 heven.1.1.1.1.2
-        have e4 := hdiv2 v.x4 heven.1.1.1.2
-        have e5 := hdiv2 v.x5 heven.1.1.2
-        have e6 := hdiv2 v.x6 heven.1.2
-        have e7 := hdiv2 v.x7 heven.2
-        have hveq : v = ⟨2 * (v.x0 / 2), 2 * (v.x1 / 2), 2 * (v.x2 / 2), 2 * (v.x3 / 2),
-            2 * (v.x4 / 2), 2 * (v.x5 / 2), 2 * (v.x6 / 2), 2 * (v.x7 / 2)⟩ := by
-          cases v
-          simp only [Vec8.mk.injEq]
-          exact ⟨e0.symm, e1.symm, e2.symm, e3.symm, e4.symm, e5.symm, e6.symm, e7.symm⟩
-        have ha : (v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
-            (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
-            (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
-            (v.x6 / 2) * (v.x6 / 2) + (v.x7 / 2) * (v.x7 / 2) = 2 := by
-          have h4 : 4 * ((v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
-              (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
-              (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
-              (v.x6 / 2) * (v.x6 / 2) + (v.x7 / 2) * (v.x7 / 2)) =
-              (2 * (v.x0 / 2)) * (2 * (v.x0 / 2)) + (2 * (v.x1 / 2)) * (2 * (v.x1 / 2)) +
-              (2 * (v.x2 / 2)) * (2 * (v.x2 / 2)) + (2 * (v.x3 / 2)) * (2 * (v.x3 / 2)) +
-              (2 * (v.x4 / 2)) * (2 * (v.x4 / 2)) + (2 * (v.x5 / 2)) * (2 * (v.x5 / 2)) +
-              (2 * (v.x6 / 2)) * (2 * (v.x6 / 2)) + (2 * (v.x7 / 2)) * (2 * (v.x7 / 2)) := by ring
-          rw [e0, e1, e2, e3, e4, e5, e6, e7] at h4
-          linarith
-        rw [hveq]
-        exact List.mem_append_left _ (hmemD8 _ _ _ _ _ _ _ _ ha)
-      · have hodd_sq : ∀ x : ℤ, x % 2 ≠ 0 → 1 ≤ x * x := by
-          intro x hx
-          have h : 1 ≤ x ∨ x ≤ -1 := by omega
-          rcases h with h | h <;> nlinarith
-        have hodd_one : ∀ x : ℤ, x % 2 ≠ 0 → x * x ≤ 1 → x = 1 ∨ x = -1 := by
-          intro x hx hle
-          have hlo : -1 ≤ x := by nlinarith
-          have hhi : x ≤ 1 := by nlinarith
-          omega
-        have hx0 : v.x0 = 1 ∨ v.x0 = -1 := hodd_one v.x0 hodd.1.1.1.1.1.1.1 (by
-          have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2; have := hodd_sq v.x2 hodd.1.1.1.1.1.2
-          have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
-          have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx1 : v.x1 = 1 ∨ v.x1 = -1 := hodd_one v.x1 hodd.1.1.1.1.1.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x2 hodd.1.1.1.1.1.2
-          have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
-          have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx2 : v.x2 = 1 ∨ v.x2 = -1 := hodd_one v.x2 hodd.1.1.1.1.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x3 hodd.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
-          have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx3 : v.x3 = 1 ∨ v.x3 = -1 := hodd_one v.x3 hodd.1.1.1.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x4 hodd.1.1.1.2
-          have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx4 : v.x4 = 1 ∨ v.x4 = -1 := hodd_one v.x4 hodd.1.1.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
-          have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx5 : v.x5 = 1 ∨ v.x5 = -1 := hodd_one v.x5 hodd.1.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
-          have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x6 hodd.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx6 : v.x6 = 1 ∨ v.x6 = -1 := hodd_one v.x6 hodd.1.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
-          have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x7 hodd.2
-          linarith)
-        have hx7 : v.x7 = 1 ∨ v.x7 = -1 := hodd_one v.x7 hodd.2 (by
-          have := hodd_sq v.x0 hodd.1.1.1.1.1.1.1; have := hodd_sq v.x1 hodd.1.1.1.1.1.1.2
-          have := hodd_sq v.x2 hodd.1.1.1.1.1.2; have := hodd_sq v.x3 hodd.1.1.1.1.2
-          have := hodd_sq v.x4 hodd.1.1.1.2; have := hodd_sq v.x5 hodd.1.1.2; have := hodd_sq v.x6 hodd.1.2
-          linarith)
-        let bitOf (x : ℤ) : ℕ := if x = -1 then 1 else 0
-        have hbPow : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = (-1 : ℤ) ^ (bitOf x) := by
-          intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
-        have hbLin : ∀ x : ℤ, (x = 1 ∨ x = -1) → x = 1 - 2 * (bitOf x : ℤ) := by
-          intro x hx; rcases hx with rfl | rfl <;> simp [bitOf]
-        let c0 := bitOf v.x0; let c1 := bitOf v.x1; let c2 := bitOf v.x2; let c3 := bitOf v.x3
-        let c4 := bitOf v.x4; let c5 := bitOf v.x5; let c6 := bitOf v.x6; let c7 := bitOf v.x7
-        have hprod7 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 = v.x7 := by
-          have hevenC : Even (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
-            have hs : sum8 v = 8 - 2 * ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 : ℕ) : ℤ) := by
-              unfold sum8
-              rw [hbLin v.x0 hx0, hbLin v.x1 hx1, hbLin v.x2 hx2, hbLin v.x3 hx3,
-                hbLin v.x4 hx4, hbLin v.x5 hx5, hbLin v.x6 hx6, hbLin v.x7 hx7]
-              push_cast
-              ring
-            rw [hs] at hsum4
-            rw [Nat.even_iff]
-            have hmod : ∀ n : ℕ, (8 - 2 * (n : ℤ)) % 4 = 0 → n % 2 = 0 := fun n hn => by omega
-            exact hmod _ hsum4
-          have hprod8 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7 = 1 := by
-            conv_lhs =>
-              rw [hbPow v.x0 hx0, hbPow v.x1 hx1, hbPow v.x2 hx2, hbPow v.x3 hx3,
-                hbPow v.x4 hx4, hbPow v.x5 hx5, hbPow v.x6 hx6, hbPow v.x7 hx7]
-            rw [← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add, ← pow_add]
-            exact Even.neg_one_pow hevenC
-          have hx7sq : v.x7 * v.x7 = 1 := by rcases hx7 with h | h <;> simp [h]
-          calc
-            v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6
-                = (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 := by
-                  have hre : (v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7) * v.x7 =
-                      v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * (v.x7 * v.x7) := by ring
-                  rw [hre, hx7sq, mul_one]
-            _ = v.x7 := by rw [hprod8, one_mul]
-        have hmem_s : ∀ x : ℤ, (x = 1 ∨ x = -1) → x ∈ ([1, -1] : List ℤ) := by
-          intro x hx; rcases hx with rfl | rfl <;> simp
-        refine List.mem_append_right _ ?_
-        unfold e8SpinorRoots
-        exact List.mem_flatMap.mpr ⟨v.x0, hmem_s _ hx0,
-          List.mem_flatMap.mpr ⟨v.x1, hmem_s _ hx1,
-          List.mem_flatMap.mpr ⟨v.x2, hmem_s _ hx2,
-          List.mem_flatMap.mpr ⟨v.x3, hmem_s _ hx3,
-          List.mem_flatMap.mpr ⟨v.x4, hmem_s _ hx4,
-          List.mem_flatMap.mpr ⟨v.x5, hmem_s _ hx5,
-          List.mem_map.mpr ⟨v.x6, hmem_s _ hx6, by rw [hprod7]⟩⟩⟩⟩⟩⟩⟩
-    exact List.mem_filter.mpr ⟨hmem_e8, by simp [hv_e8.2.2.1, hv_e8.2.2.2]⟩
+    simp only [isRep27Gen2Bool, Bool.and_eq_true, beq_iff_eq] at hv
+    exact List.mem_filter.mpr ⟨(mem_e8AllRoots_iff v).mpr ⟨hv.1.1.1, hv.1.1.2⟩,
+      by simp [hv.1.2, hv.2]⟩
   · intro hv
     have hall : (rep27Gen 2).all isRep27Gen2Bool = true := by rw [rep27Gen2_eq]; decide
     exact List.all_eq_true.mp hall v hv
@@ -2230,6 +2695,7 @@ private theorem freudenthal_count_sing :
 
 private theorem freudenthal_cubic_and_same_gen_obstruction :
     freudenthalTriples.length = 270 ∧
+    freudenthalTriples.Nodup ∧
     (freudenthalTriples.filter fun t =>
       let q1 := qPsi t.1; let q2 := qPsi t.2.1; let q3 := qPsi t.2.2
       (q1 == 1 && q2 == 1 && q3 == -2) ||
@@ -2240,10 +2706,10 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
       (q1 == -2 && q2 == -2 && q3 == 4) ||
       (q1 == -2 && q2 == 4 && q3 == -2) ||
       (q1 == 4 && q2 == -2 && q3 == -2)).length = 30 ∧
-    (∀ t ∈ freudenthalTriples,
+    (∀ t : Vec8 × Vec8 × Vec8, t ∈ freudenthalTriples ↔
       t.1 ∈ rep27Gen 0 ∧ t.2.1 ∈ rep27Gen 1 ∧ t.2.2 ∈ rep27Gen 2 ∧
       add8 (add8 t.1 t.2.1) t.2.2 = zero8) ∧
-    (∀ a ∈ rep27Gen 0, ∀ b ∈ rep27Gen 0, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
+    (∀ (g₀ : Fin 3), ∀ a ∈ rep27Gen g₀, ∀ b ∈ rep27Gen g₀, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
       add8 (add8 a b) c ≠ zero8) := by
   have hlen_gen : ∀ l0 l1 : List Vec8,
       (l0.flatMap fun a => l1.flatMap fun b =>
@@ -2262,6 +2728,39 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     unfold freudenthalTriples
     rw [hlen_gen, rep27Gen0_eq, rep27Gen1_eq]
     exact freudenthal_count_total
+  have hnodup : freudenthalTriples.Nodup := by
+    have hnd0 : (rep27Gen 0).Nodup := e8_roots_240_nodup_and_norm.2.2.2.1.filter _
+    have hnd1 : (rep27Gen 1).Nodup := e8_roots_240_nodup_and_norm.2.2.2.1.filter _
+    unfold freudenthalTriples
+    rw [List.nodup_flatMap]
+    refine ⟨?_, ?_⟩
+    · intro a _
+      rw [List.nodup_flatMap]
+      refine ⟨?_, ?_⟩
+      · intro b _
+        split_ifs
+        · exact List.nodup_singleton _
+        · exact List.nodup_nil
+      · exact hnd1.imp fun {b1 b2} hne t ht1 ht2 => by
+          dsimp only at ht1 ht2
+          split_ifs at ht1 ht2 with hc1 hc2
+          · simp only [List.mem_singleton] at ht1 ht2
+            have heq : (a, b1, neg8 (add8 a b1)) = (a, b2, neg8 (add8 a b2)) := ht1.symm.trans ht2
+            exact hne (congrArg (fun p => p.2.1) heq)
+          · simp at ht2
+          · simp at ht1
+          · simp at ht1
+    · exact hnd0.imp fun {a1 a2} hne t ht1 ht2 => by
+        rw [List.mem_flatMap] at ht1 ht2
+        rcases ht1 with ⟨b1, _, ht1⟩
+        rcases ht2 with ⟨b2, _, ht2⟩
+        split_ifs at ht1 ht2 with hc1 hc2
+        · simp only [List.mem_singleton] at ht1 ht2
+          have heq : (a1, b1, neg8 (add8 a1 b1)) = (a2, b2, neg8 (add8 a2 b2)) := ht1.symm.trans ht2
+          exact hne (congrArg Prod.fst heq)
+        · simp at ht2
+        · simp at ht1
+        · simp at ht1
   have hfilter_gen : ∀ (l0 l1 : List Vec8) (P : Vec8 × Vec8 × Vec8 → Bool),
       ((l0.flatMap fun a => l1.flatMap fun b =>
         let c := neg8 (add8 a b)
@@ -2293,57 +2792,110 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     unfold freudenthalTriples
     rw [hfilter_gen, rep27Gen0_eq, rep27Gen1_eq]
     exact freudenthal_count_sing
-  have hvalid : ∀ t ∈ freudenthalTriples,
+  have hiff : ∀ t : Vec8 × Vec8 × Vec8, t ∈ freudenthalTriples ↔
       t.1 ∈ rep27Gen 0 ∧ t.2.1 ∈ rep27Gen 1 ∧ t.2.2 ∈ rep27Gen 2 ∧
       add8 (add8 t.1 t.2.1) t.2.2 = zero8 := by
-    intro t ht
-    unfold freudenthalTriples at ht
-    rw [List.mem_flatMap] at ht
-    rcases ht with ⟨a, ha, ht⟩
-    rw [List.mem_flatMap] at ht
-    rcases ht with ⟨b, hb, ht⟩
-    by_cases hc : isRep27Gen2Bool (neg8 (add8 a b)) = true
-    · simp only [hc, ↓reduceIte, List.mem_singleton] at ht
-      subst ht
-      refine ⟨ha, hb, (isRep27Gen2Bool_iff_mem _).mp hc, ?_⟩
-      simp [add8, neg8, zero8]
-    · simp [hc] at ht
-  have hsame : ∀ a ∈ rep27Gen 0, ∀ b ∈ rep27Gen 0, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
-      add8 (add8 a b) c ≠ zero8 := by
-    have hdiff0 : (rep27Gen 0).all (fun r => r.x5 - r.x6 == 2) = true := by rw [rep27Gen0_eq]; decide
-    have hdiff1 : (rep27Gen 1).all (fun r => r.x5 - r.x6 == -2) = true := by rw [rep27Gen1_eq]; decide
-    have hdiff2 : (rep27Gen 2).all (fun r => r.x5 - r.x6 == 0) = true := by rw [rep27Gen2_eq]; decide
-    intro a ha b hb g c hc hsum
-    have ha' : a.x5 - a.x6 = 2 := by simpa using List.all_eq_true.mp hdiff0 a ha
-    have hb' : b.x5 - b.x6 = 2 := by simpa using List.all_eq_true.mp hdiff0 b hb
+    intro t
+    constructor
+    · intro ht
+      unfold freudenthalTriples at ht
+      rw [List.mem_flatMap] at ht
+      rcases ht with ⟨a, ha, ht⟩
+      rw [List.mem_flatMap] at ht
+      rcases ht with ⟨b, hb, ht⟩
+      by_cases hc : isRep27Gen2Bool (neg8 (add8 a b)) = true
+      · simp only [hc, ↓reduceIte, List.mem_singleton] at ht
+        subst ht
+        refine ⟨ha, hb, (isRep27Gen2Bool_iff_mem _).mp hc, ?_⟩
+        simp [add8, neg8, zero8]
+      · simp [hc] at ht
+    · rcases t with ⟨a, b, c⟩
+      rintro ⟨ha, hb, hc, hsum⟩
+      have hc_eq : c = neg8 (add8 a b) := by
+        cases a; cases b; cases c
+        simp only [add8, neg8, zero8, Vec8.mk.injEq] at hsum ⊢
+        omega
+      subst hc_eq
+      have hbool : isRep27Gen2Bool (neg8 (add8 a b)) = true :=
+        (isRep27Gen2Bool_iff_mem _).mpr hc
+      unfold freudenthalTriples
+      rw [List.mem_flatMap]
+      refine ⟨a, ha, List.mem_flatMap.mpr ⟨b, hb, ?_⟩⟩
+      simp [hbool]
+  have hsame : ∀ (g₀ : Fin 3), ∀ a ∈ rep27Gen g₀, ∀ b ∈ rep27Gen g₀,
+      ∀ (g : Fin 3), ∀ c ∈ rep27Gen g, add8 (add8 a b) c ≠ zero8 := by
+    have hd56_0 : (rep27Gen 0).all (fun r => r.x5 - r.x6 == 2) = true := by rw [rep27Gen0_eq]; decide
+    have hd56_1 : (rep27Gen 1).all (fun r => r.x5 - r.x6 == -2) = true := by rw [rep27Gen1_eq]; decide
+    have hd56_2 : (rep27Gen 2).all (fun r => r.x5 - r.x6 == 0) = true := by rw [rep27Gen2_eq]; decide
+    have hd67_0 : (rep27Gen 0).all (fun r => r.x6 - r.x7 == 0) = true := by rw [rep27Gen0_eq]; decide
+    have hd67_1 : (rep27Gen 1).all (fun r => r.x6 - r.x7 == 2) = true := by rw [rep27Gen1_eq]; decide
+    have hd67_2 : (rep27Gen 2).all (fun r => r.x6 - r.x7 == -2) = true := by rw [rep27Gen2_eq]; decide
+    intro g₀ a ha b hb g c hc hsum
     have h5 := congrArg Vec8.x5 hsum
     have h6 := congrArg Vec8.x6 hsum
-    simp only [add8, zero8] at h5 h6
-    fin_cases g
-    · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hdiff0 c hc
-      omega
-    · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hdiff1 c hc
-      omega
-    · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hdiff2 c hc
-      omega
-  exact ⟨hlen, hyuk, hsing, hvalid, hsame⟩
+    have h7 := congrArg Vec8.x7 hsum
+    simp only [add8, zero8] at h5 h6 h7
+    fin_cases g₀
+    · have ha' : a.x5 - a.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 a ha
+      have hb' : b.x5 - b.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 b hb
+      fin_cases g
+      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc; omega
+      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc; omega
+      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc; omega
+    · have ha' : a.x5 - a.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 a ha
+      have hb' : b.x5 - b.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 b hb
+      fin_cases g
+      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc; omega
+      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc; omega
+      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc; omega
+    · have ha' : a.x6 - a.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 a ha
+      have hb' : b.x6 - b.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 b hb
+      fin_cases g
+      · have hc' : c.x6 - c.x7 = 0 := by simpa using List.all_eq_true.mp hd67_0 c hc; omega
+      · have hc' : c.x6 - c.x7 = 2 := by simpa using List.all_eq_true.mp hd67_1 c hc; omega
+      · have hc' : c.x6 - c.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 c hc; omega
+  exact ⟨hlen, hnodup, hyuk, hsing, hiff, hsame⟩
 
 private theorem e8_norm_ceiling_and_e10_level1_higgs :
+    (∀ i j : Fin 8,
+      dot8 (e8SimpleRootDoubled i) (e8SimpleRootDoubled j) =
+        4 * gramE8PlusU ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) ∧
+    (∀ i : Fin 8, isDoubledE8Vec (e8SimpleRootDoubled i) = true) ∧
     (∀ r : Vec8, normSq8 r = 8 → d5NormSq4 r ≤ 8) ∧
     d5NormSq4 ⟨2, 2, 2, 0, 0, 0, 0, 0⟩ = 12 ∧
     d5NormSq4 ⟨2, 2, 2, 2, -2, 0, 0, 0⟩ = 20 ∧
     (∀ k : Fin 4,
       (e10Level1HiggsRoot k) 0 = 1 ∧
       e10Level1HiggsRoot k ⬝ᵥ gramE10.mulVec (e10Level1HiggsRoot k) = 2 ∧
+      isDoubledE8Vec (e10Level1HiggsWeight k) = true ∧
       qPsi (e10Level1HiggsWeight k) = -2 ∧
       e8SimpleCoordsToVec8 (fun i : Fin 8 => (basisPInv.mulVec (e10Level1HiggsRoot k)) ⟨i.val, by omega⟩) =
         e10Level1HiggsWeight k ∧
       (basisPInv.mulVec (e10Level1HiggsRoot k)) 8 = (e10Level1HiggsUV k).1 ∧
-      (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2) ∧
+      (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2 ∧
+      (∀ i : Fin 5, dot8 (e10Level1HiggsWeight k) (d5SimpleRootDoubled i) =
+        4 * d5DynkinLabels (e10Level1HiggsWeight k) i)) ∧
     d5NormSq4 (e10Level1HiggsWeight 0) = 12 ∧
     d5NormSq4 (e10Level1HiggsWeight 1) = 4 ∧
     d5NormSq4 (e10Level1HiggsWeight 2) = 20 ∧
-    d5NormSq4 (e10Level1HiggsWeight 3) = 20 := by
+    d5NormSq4 (e10Level1HiggsWeight 3) = 20 ∧
+    d5DynkinLabels (e10Level1HiggsWeight 0) = ![0, 0, 1, 0, 0] ∧
+    (a2Weight1 (e10Level1HiggsWeight 0), a2Weight2 (e10Level1HiggsWeight 0)) = (1, 0) ∧
+    d5DynkinLabels (e10Level1HiggsWeight 1) = ![1, 0, 0, 0, 0] ∧
+    (a2Weight1 (e10Level1HiggsWeight 1), a2Weight2 (e10Level1HiggsWeight 1)) = (-2, 0) ∧
+    d5DynkinLabels (e10Level1HiggsWeight 2) = ![0, 0, 0, 2, 0] ∧
+    (a2Weight1 (e10Level1HiggsWeight 2), a2Weight2 (e10Level1HiggsWeight 2)) = (1, 0) ∧
+    d5DynkinLabels (e10Level1HiggsWeight 3) = ![0, 0, 0, 2, 0] ∧
+    (a2Weight1 (e10Level1HiggsWeight 3), a2Weight2 (e10Level1HiggsWeight 3)) = (-2, 0) ∧
+    (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot k ∧
+      reflMat gramE10 (e10Level1HiggsRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse) := by
+  have he8_iso : ∀ i j : Fin 8,
+      dot8 (e8SimpleRootDoubled i) (e8SimpleRootDoubled j) =
+        4 * gramE8PlusU ⟨i.val, by omega⟩ ⟨j.val, by omega⟩ := by
+    intro i j; fin_cases i <;> fin_cases j <;> decide
+  have he8_lat : ∀ i : Fin 8, isDoubledE8Vec (e8SimpleRootDoubled i) = true := by
+    intro i; fin_cases i <;> decide
   have hceil : ∀ r : Vec8, normSq8 r = 8 → d5NormSq4 r ≤ 8 := by
     intro r hr
     unfold normSq8 dot8 at hr
@@ -2352,35 +2904,87 @@ private theorem e8_norm_ceiling_and_e10_level1_higgs :
   have hw : ∀ k : Fin 4,
       (e10Level1HiggsRoot k) 0 = 1 ∧
       e10Level1HiggsRoot k ⬝ᵥ gramE10.mulVec (e10Level1HiggsRoot k) = 2 ∧
+      isDoubledE8Vec (e10Level1HiggsWeight k) = true ∧
       qPsi (e10Level1HiggsWeight k) = -2 ∧
       e8SimpleCoordsToVec8 (fun i : Fin 8 => (basisPInv.mulVec (e10Level1HiggsRoot k)) ⟨i.val, by omega⟩) =
         e10Level1HiggsWeight k ∧
       (basisPInv.mulVec (e10Level1HiggsRoot k)) 8 = (e10Level1HiggsUV k).1 ∧
-      (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2 := by
+      (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2 ∧
+      (∀ i : Fin 5, dot8 (e10Level1HiggsWeight k) (d5SimpleRootDoubled i) =
+        4 * d5DynkinLabels (e10Level1HiggsWeight k) i) := by
     intro k
-    fin_cases k <;> refine ⟨by decide, by decide, by decide, by decide, by decide, by decide⟩
-  exact ⟨hceil, by decide, by decide, hw, by decide, by decide, by decide, by decide⟩
+    fin_cases k <;> refine ⟨by decide, by decide, by decide, by decide, by decide, by decide,
+      by decide, fun i => by fin_cases i <;> decide⟩
+  have hlbl0 : d5DynkinLabels (e10Level1HiggsWeight 0) = ![0, 0, 1, 0, 0] := by
+    ext i; fin_cases i <;> decide
+  have hlbl1 : d5DynkinLabels (e10Level1HiggsWeight 1) = ![1, 0, 0, 0, 0] := by
+    ext i; fin_cases i <;> decide
+  have hlbl2 : d5DynkinLabels (e10Level1HiggsWeight 2) = ![0, 0, 0, 2, 0] := by
+    ext i; fin_cases i <;> decide
+  have hlbl3 : d5DynkinLabels (e10Level1HiggsWeight 3) = ![0, 0, 0, 2, 0] := by
+    ext i; fin_cases i <;> decide
+  have hweyl : ∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot k ∧
+      reflMat gramE10 (e10Level1HiggsRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+    intro k
+    fin_cases k
+    · let w : List (Fin 10) :=
+        [3, 2, 6, 5, 4, 3, 7, 6, 5, 4, 8, 7, 6, 5, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 6, 5, 4,
+         9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 8, 7, 6, 9, 6, 5,
+         4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 0) w 9 1 (Or.inl rfl) (by decide)
+      exact ⟨w, 9, by simpa using h.1, h.2⟩
+    · let w : List (Fin 10) :=
+        [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 8, 7, 6, 9,
+         6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 1) w 9 1 (Or.inl rfl) (by decide)
+      exact ⟨w, 9, by simpa using h.1, h.2⟩
+    · let w : List (Fin 10) :=
+        [3, 2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 6, 5, 4,
+         9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3,
+         9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9,
+         6, 5, 4, 7, 6, 5, 8, 7, 6]
+      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 2) w 9 1 (Or.inl rfl) (by decide)
+      exact ⟨w, 9, by simpa using h.1, h.2⟩
+    · let w : List (Fin 10) :=
+        [2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5,
+         4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5,
+         4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4,
+         3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 3) w 9 1 (Or.inl rfl) (by decide)
+      exact ⟨w, 9, by simpa using h.1, h.2⟩
+  exact ⟨he8_iso, he8_lat, hceil, by decide, by decide, hw, by decide, by decide, by decide,
+    by decide, hlbl0, by decide, hlbl1, by decide, hlbl2, by decide, hlbl3, by decide, hweyl⟩
 
 /-- **Headline Theorem 2 (`E₈ ⊃ E₆ × A₂` 240-Root Decomposition, Freudenthal Cubic, and `E₁₀` Level-1 Higgs):**
-    Proves the complete `240`-root enumeration of `E₈` (`112` `D₈` + `128` spinor, pairwise
-    distinct, `‖2x‖² = 8`), its exact partition `72 (40 D₅ + 16_{+3} + 16̄_{-3}) + 6 A₂ + 81 (27, 3) + 81 (27̄, 3̄) = 240`,
+    Proves the complete `240`-root characterization of `E₈` (`112` `D₈` + `128` spinor, pairwise
+    distinct, `v ∈ e8AllRoots ↔ normSq8 v = 8 ∧ isDoubledE8Vec v = true`), its exact partition
+    `72 (40 D₅ + 16̄_{+3} + 16_{-3}) + 6 A₂ + 81 (27, 3) + 81 (27̄, 3̄) = 240` with verified `D₅`
+    minus-count parity (`odd` for `16̄_{+3}`, `even` for `16_{-3}` and `16_{+1} ⊂ 27`),
     per-generation `27 = 16_{+1} + 10_{-2} + 1_{+4}` with `Tr_{27}(Q_ψ) = Tr_{27}(Q_ψ³) = 0`,
-    exact orthogonality `⟨Q_ψ, Q_X⟩ = 0` and `W(A₂)` invariance of `Q_X`, the exact Freudenthal
-    cubic census `270 = 240 (16·16·10_H) + 30 (10_H·10_H·1_S)` (`= 6 × 45`) with zero
-    same-generation triples, the universal `E₈` norm-ceiling no-go (`4 ‖α|_{D₅}‖² ≤ 8 < 12 < 20`)
-    ruling out `120_H` and `126̄_H` in `E₈`, and four explicit `E₁₀` level `ℓ_{E₉} = 1` real roots
-    (`γ² = +2`, `Q_ψ = -2`) witnessing `(120_H, 3)`, `(10_H, 6̄)`, `(126̄_H, 3)`, and `(126̄_H, 6̄)`. -/
+    exact orthogonal `U(1)_X` branching `16 = 10_{+1} ⊕ 5̄_{-3} ⊕ 1_{+5}` and `10 = 5_{-2} ⊕ 5̄_{+2}`
+    with vanishing `Tr_{16}(X) = Tr_{16}(X³) = Tr_{16}(T_{3L}² X) = Tr_{16}(Y² X) = 0`, exact
+    `⟨Q_ψ, Q_X⟩ = 0` and `W(A₂)` invariance of `Q_X`, the exact `Nodup` `↔` Freudenthal cubic census
+    `270 = 240 (16·16·10_H) + 30 (10_H·10_H·1_S)` (`= 6 × 45`) with `∀ g₀ : Fin 3` same-generation
+    obstruction, the `e8SimpleRootDoubled` isometry matching `gramE8PlusU`, the universal `E₈`
+    norm-ceiling no-go (`4 ‖α|_{D₅}‖² ≤ 8 < 12 < 20`) ruling out `120_H` and `126̄_H` in `E₈`, and
+    four explicit `E₁₀` level `ℓ_{E₉} = 1` real roots (`γ² = +2`, `Q_ψ = -2`, constructively in
+    `W(E₁₀)` orbits of simple roots) carrying exact `D₅` and `A₂` Dynkin labels for `(120_H, 3)`,
+    `(10_H, 6̄)`, `(126̄_H, 3)`, and `(126̄_H, 6̄)`. -/
 theorem thm_eubg_e8_e6_a2_240_root_decomposition_freudenthal_cubic_and_e10_level1_higgs :
-    -- (1) Explicit 240-root set of E₈ (112 D₈ + 128 spinor, distinct, norm² = 2) and E₆ × A₂ partition
+    -- (1) Complete 240-root E₈ characterization (↔), E₆ × A₂ partition, and D₅ spinor chirality parity
     (e8D8Roots.length = 112 ∧
      e8SpinorRoots.length = 128 ∧
      e8AllRoots.length = 240 ∧
      e8AllRoots.Nodup ∧
-     (∀ r ∈ e8AllRoots, normSq8 r = 8 ∧ isDoubledE8Vec r = true) ∧
+     (∀ v : Vec8, v ∈ e8AllRoots ↔ normSq8 v = 8 ∧ isDoubledE8Vec v = true) ∧
      e6Roots.length = 72 ∧
      (e6Roots.filter fun r => qPsi r == 0).length = 40 ∧
      (e6Roots.filter fun r => qPsi r == 3).length = 16 ∧
      (e6Roots.filter fun r => qPsi r == -3).length = 16 ∧
+     (∀ r ∈ e6Roots, qPsi r = 3 → d5MinusCount r % 2 = 1) ∧
+     (∀ r ∈ e6Roots, qPsi r = -3 → d5MinusCount r % 2 = 0) ∧
+     (∀ r ∈ rep27Gen 0, qPsi r = 1 → d5MinusCount r % 2 = 0) ∧
      a2Roots.length = 6 ∧
      (∀ g : Fin 3, (rep27Gen g).length = 27) ∧
      (∀ g : Fin 3, (rep27BarGen g).length = 27) ∧
@@ -2388,19 +2992,31 @@ theorem thm_eubg_e8_e6_a2_240_root_decomposition_freudenthal_cubic_and_e10_level
        r ∈ e6Roots ∨ r ∈ a2Roots ∨
        r ∈ rep27Gen 0 ∨ r ∈ rep27Gen 1 ∨ r ∈ rep27Gen 2 ∨
        r ∈ rep27BarGen 0 ∨ r ∈ rep27BarGen 1 ∨ r ∈ rep27BarGen 2)) ∧
-    -- (2) Per-generation 27 = 16_{+1} + 10_{-2} + 1_{+4}, anomaly traces, Q_ψ ⊥ Q_X, W(A₂) invariance
+    -- (2) Per-generation 27 = 16_{+1} + 10_{-2} + 1_{+4}, U(1)_X branching & anomalies, Q_ψ ⊥ Q_X, W(A₂) invariance
     ((∀ g : Fin 3,
        ((rep27Gen g).filter fun r => qPsi r == 1).length = 16 ∧
        ((rep27Gen g).filter fun r => qPsi r == -2).length = 10 ∧
        ((rep27Gen g).filter fun r => qPsi r == 4).length = 1 ∧
        ((rep27Gen g).map qPsi).sum = 0 ∧
-       ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0) ∧
+       ((rep27Gen g).map fun r => qPsi r ^ 3).sum = 0 ∧
+       let s16 := (rep27Gen g).filter fun r => qPsi r == 1
+       let s10 := (rep27Gen g).filter fun r => qPsi r == -2
+       (s16.filter fun r => qX r == 1).length = 10 ∧
+       (s16.filter fun r => qX r == -3).length = 5 ∧
+       (s16.filter fun r => qX r == 5).length = 1 ∧
+       (s10.filter fun r => qX r == -2).length = 5 ∧
+       (s10.filter fun r => qX r == 2).length = 5 ∧
+       (s16.map qX).sum = 0 ∧
+       (s16.map fun r => qX r ^ 3).sum = 0 ∧
+       (s16.map fun r => (r.x3 - r.x4) ^ 2 * qX r).sum = 0 ∧
+       (s16.map fun r => (2 * (r.x0 + r.x1 + r.x2) + 3 * (r.x3 + r.x4)) ^ 2 * qX r).sum = 0) ∧
      dot8 qPsiVec qXVec = 0 ∧
      (∀ (π : Equiv.Perm (Fin 3)) (v : Vec8), qX (permA2 π v) = qX v) ∧
      (∀ (π : Equiv.Perm (Fin 3)) (r : Vec8), r ∈ e8AllRoots →
        normSq8 (permA2 π r) = 8 ∧ isDoubledE8Vec (permA2 π r) = true)) ∧
-    -- (3) Freudenthal cubic census 270 = 240 + 30 (= 6 × 45) and exact same-generation obstruction
+    -- (3) Nodup Freudenthal cubic ↔ census 270 = 240 + 30 (= 6 × 45) and ∀ g₀ same-generation obstruction
     (freudenthalTriples.length = 270 ∧
+     freudenthalTriples.Nodup ∧
      (freudenthalTriples.filter fun t =>
        let q1 := qPsi t.1; let q2 := qPsi t.2.1; let q3 := qPsi t.2.2
        (q1 == 1 && q2 == 1 && q3 == -2) ||
@@ -2411,35 +3027,56 @@ theorem thm_eubg_e8_e6_a2_240_root_decomposition_freudenthal_cubic_and_e10_level
        (q1 == -2 && q2 == -2 && q3 == 4) ||
        (q1 == -2 && q2 == 4 && q3 == -2) ||
        (q1 == 4 && q2 == -2 && q3 == -2)).length = 30 ∧
-     (∀ t ∈ freudenthalTriples,
+     (∀ t : Vec8 × Vec8 × Vec8, t ∈ freudenthalTriples ↔
        t.1 ∈ rep27Gen 0 ∧ t.2.1 ∈ rep27Gen 1 ∧ t.2.2 ∈ rep27Gen 2 ∧
        add8 (add8 t.1 t.2.1) t.2.2 = zero8) ∧
-     (∀ a ∈ rep27Gen 0, ∀ b ∈ rep27Gen 0, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
+     (∀ (g₀ : Fin 3), ∀ a ∈ rep27Gen g₀, ∀ b ∈ rep27Gen g₀, ∀ (g : Fin 3), ∀ c ∈ rep27Gen g,
        add8 (add8 a b) c ≠ zero8)) ∧
-    -- (4) E₈ norm-ceiling no-go for 120_H / 126̄_H and four E₁₀ level-1 real-root Higgs witnesses
-    ((∀ r : Vec8, normSq8 r = 8 → d5NormSq4 r ≤ 8) ∧
+    -- (4) e8SimpleRootDoubled isometry, E₈ norm ceiling, and four E₁₀ level-1 Higgs witnesses with D₅/A₂ labels & W(E₁₀) descents
+    ((∀ i j : Fin 8,
+        dot8 (e8SimpleRootDoubled i) (e8SimpleRootDoubled j) =
+          4 * gramE8PlusU ⟨i.val, by omega⟩ ⟨j.val, by omega⟩) ∧
+     (∀ i : Fin 8, isDoubledE8Vec (e8SimpleRootDoubled i) = true) ∧
+     (∀ r : Vec8, normSq8 r = 8 → d5NormSq4 r ≤ 8) ∧
      d5NormSq4 ⟨2, 2, 2, 0, 0, 0, 0, 0⟩ = 12 ∧
      d5NormSq4 ⟨2, 2, 2, 2, -2, 0, 0, 0⟩ = 20 ∧
      (∀ k : Fin 4,
        (e10Level1HiggsRoot k) 0 = 1 ∧
        e10Level1HiggsRoot k ⬝ᵥ gramE10.mulVec (e10Level1HiggsRoot k) = 2 ∧
+       isDoubledE8Vec (e10Level1HiggsWeight k) = true ∧
        qPsi (e10Level1HiggsWeight k) = -2 ∧
        e8SimpleCoordsToVec8 (fun i : Fin 8 => (basisPInv.mulVec (e10Level1HiggsRoot k)) ⟨i.val, by omega⟩) =
          e10Level1HiggsWeight k ∧
        (basisPInv.mulVec (e10Level1HiggsRoot k)) 8 = (e10Level1HiggsUV k).1 ∧
-       (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2) ∧
+       (basisPInv.mulVec (e10Level1HiggsRoot k)) 9 = (e10Level1HiggsUV k).2 ∧
+       (∀ i : Fin 5, dot8 (e10Level1HiggsWeight k) (d5SimpleRootDoubled i) =
+         4 * d5DynkinLabels (e10Level1HiggsWeight k) i)) ∧
      d5NormSq4 (e10Level1HiggsWeight 0) = 12 ∧
      d5NormSq4 (e10Level1HiggsWeight 1) = 4 ∧
      d5NormSq4 (e10Level1HiggsWeight 2) = 20 ∧
-     d5NormSq4 (e10Level1HiggsWeight 3) = 20) := by
+     d5NormSq4 (e10Level1HiggsWeight 3) = 20 ∧
+     d5DynkinLabels (e10Level1HiggsWeight 0) = ![0, 0, 1, 0, 0] ∧
+     (a2Weight1 (e10Level1HiggsWeight 0), a2Weight2 (e10Level1HiggsWeight 0)) = (1, 0) ∧
+     d5DynkinLabels (e10Level1HiggsWeight 1) = ![1, 0, 0, 0, 0] ∧
+     (a2Weight1 (e10Level1HiggsWeight 1), a2Weight2 (e10Level1HiggsWeight 1)) = (-2, 0) ∧
+     d5DynkinLabels (e10Level1HiggsWeight 2) = ![0, 0, 0, 2, 0] ∧
+     (a2Weight1 (e10Level1HiggsWeight 2), a2Weight2 (e10Level1HiggsWeight 2)) = (1, 0) ∧
+     d5DynkinLabels (e10Level1HiggsWeight 3) = ![0, 0, 0, 2, 0] ∧
+     (a2Weight1 (e10Level1HiggsWeight 3), a2Weight2 (e10Level1HiggsWeight 3)) = (-2, 0) ∧
+     (∀ k : Fin 4, ∃ (w : List (Fin 10)) (j : Fin 10),
+       (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot k ∧
+       reflMat gramE10 (e10Level1HiggsRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse)) := by
   exact ⟨⟨e8_roots_240_nodup_and_norm.1, e8_roots_240_nodup_and_norm.2.1,
       e8_roots_240_nodup_and_norm.2.2.1, e8_roots_240_nodup_and_norm.2.2.2.1,
-      e8_roots_240_nodup_and_norm.2.2.2.2,
+      mem_e8AllRoots_iff,
       e8_e6_a2_partition_and_charges.1.1, e8_e6_a2_partition_and_charges.1.2.1,
       e8_e6_a2_partition_and_charges.1.2.2.1, e8_e6_a2_partition_and_charges.1.2.2.2.1,
       e8_e6_a2_partition_and_charges.1.2.2.2.2.1, e8_e6_a2_partition_and_charges.1.2.2.2.2.2.1,
       e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.1,
-      e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.2⟩,
+      e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.2.1,
+      e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.2.2.1,
+      e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.2.2.2.1,
+      e8_e6_a2_partition_and_charges.1.2.2.2.2.2.2.2.2.2.2⟩,
     e8_e6_a2_partition_and_charges.2,
     freudenthal_cubic_and_same_gen_obstruction,
     e8_norm_ceiling_and_e10_level1_higgs⟩
@@ -2680,35 +3317,40 @@ def r2OddCount (s : ℕ) (rem : ℤ) : ℕ :=
   (vals.flatMap fun a =>
     vals.filter fun b => a * a + b * b == (s : ℤ) && ((a + b) % 4 + 4) % 4 == rem).length
 
-/-- Exact `D₄` lattice shell count `#{x ∈ D₄ : ‖x‖² = 2n}` for `n ≤ 8` by direct enumeration. -/
+/-- Exact `D₄` lattice shell count `#{x ∈ D₄ : ‖x‖² = 2n}` for `n ≤ 8` via 2D×2D `r₂`-convolution. -/
 def d4ThetaCoeff (n : ℕ) : ℤ :=
   (((List.range (2 * n + 1)).map fun k => r2Count k * r2Count (2 * n - k)).sum : ℤ)
 
-/-- Exact `D₄ + v` coset shell count `#{x ∈ D₄ + v : ‖x‖² = 2n + 1}` for `n ≤ 7`. -/
+/-- Exact `D₄ + v` coset shell count `#{x ∈ D₄ + v : ‖x‖² = 2n + 1}` for `n ≤ 7` via 2D×2D
+    `r₂`-convolution. -/
 def d4VecCosetCoeff (n : ℕ) : ℤ :=
   (((List.range (2 * n + 2)).map fun k => r2Count k * r2Count (2 * n + 1 - k)).sum : ℤ)
 
-/-- Exact `D₄ + s` spinor-coset shell count `#{y ∈ 2(D₄ + s) : ‖y‖² = 8n + 4}` for `n ≤ 7`. -/
+/-- Exact `D₄ + s` spinor-coset shell count `#{y ∈ 2(D₄ + s) : ‖y‖² = 8n + 4}` for `n ≤ 7` via
+    2D×2D `r₂`-convolution. -/
 def d4SpinorSCoeff (n : ℕ) : ℤ :=
   let target := 8 * n + 4
   (((List.range (target + 1)).map fun k =>
       r2OddCount k 0 * r2OddCount (target - k) 0 +
       r2OddCount k 2 * r2OddCount (target - k) 2).sum : ℤ)
 
-/-- Exact `D₄ + c` conjugate-spinor shell count `#{y ∈ 2(D₄ + c) : ‖y‖² = 8n + 4}` for `n ≤ 7`. -/
+/-- Exact `D₄ + c` conjugate-spinor shell count `#{y ∈ 2(D₄ + c) : ‖y‖² = 8n + 4}` for `n ≤ 7` via
+    2D×2D `r₂`-convolution. -/
 def d4SpinorCCoeff (n : ℕ) : ℤ :=
   let target := 8 * n + 4
   (((List.range (target + 1)).map fun k =>
       r2OddCount k 0 * r2OddCount (target - k) 2 +
       r2OddCount k 2 * r2OddCount (target - k) 0).sum : ℤ)
 
-/-- Direct `[-2, 2]⁴` lattice-point enumeration of `D₄` shells for `n ≤ 3` (`‖x‖² = 2n`). -/
+/-- Unfactored 4D direct `[-2, 2]⁴` lattice-point enumeration of `D₄` shells for `n ≤ 3`
+    (`‖x‖² = 2n`). -/
 def d4DirectShellCount (n : ℕ) : ℕ :=
   let vals : List ℤ := [-2, -1, 0, 1, 2]
   (vals.flatMap fun a => vals.flatMap fun b => vals.flatMap fun c =>
     vals.filter fun d => a * a + b * b + c * c + d * d == (2 * n : ℤ) && (a + b + c + d) % 2 == 0).length
 
-/-- Direct `{-3, -1, 1, 3}⁴` lattice-point enumeration of `D₄ + s` shells for `n ≤ 2` (`‖2x‖² = 8n + 4`). -/
+/-- Unfactored 4D direct `{-3, -1, 1, 3}⁴` lattice-point enumeration of `D₄ + s` shells for `n ≤ 2`
+    (`‖2x‖² = 8n + 4`). -/
 def d4SpinorDirectShellCount (n : ℕ) : ℕ :=
   let vals : List ℤ := [-3, -1, 1, 3]
   (vals.flatMap fun a => vals.flatMap fun b => vals.flatMap fun c =>
@@ -2718,6 +3360,38 @@ def d4SpinorDirectShellCount (n : ℕ) : ℕ :=
     `2 (D₄ + s)` while preserving `‖2 T x‖² = 4 ‖x‖²` at every shell `n : ℕ`. -/
 def trialityVToS (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   ![x 0 + x 1 + x 2 + x 3, x 0 + x 1 - x 2 - x 3, x 0 - x 1 + x 2 - x 3, x 0 - x 1 - x 2 + x 3]
+
+/-- Involutive sign-flip bijection `2(D₄ + s) ↔ 2(D₄ + c)` negating the fourth coordinate. -/
+def trialitySToC (y : Fin 4 → ℤ) : Fin 4 → ℤ :=
+  ![y 0, y 1, y 2, -y 3]
+
+/-- Left 4-coordinate block `(x₀, x₁, x₂, x₃)` of a doubled `Vec8`. -/
+def vec8Left (v : Vec8) : Fin 4 → ℤ :=
+  ![v.x0, v.x1, v.x2, v.x3]
+
+/-- Right 4-coordinate block `(x₄, x₅, x₆, x₇)` of a doubled `Vec8`. -/
+def vec8Right (v : Vec8) : Fin 4 → ℤ :=
+  ![v.x4, v.x5, v.x6, v.x7]
+
+/-- Squared Euclidean norm `∑_{i=0}^3 x_i²` on `Fin 4 → ℤ`. -/
+def normSq4 (x : Fin 4 → ℤ) : ℤ :=
+  ∑ i : Fin 4, (x i) ^ 2
+
+/-- Doubled `2 D₄` zero-coset predicate (all coordinates even, `4 ∣ ∑ u_i`). -/
+def isDoubledD4Zero (u : Fin 4 → ℤ) : Prop :=
+  (∀ i : Fin 4, u i % 2 = 0) ∧ (u 0 + u 1 + u 2 + u 3) % 4 = 0
+
+/-- Doubled `2 (D₄ + v)` vector-coset predicate (all coordinates even, `∑ u_i ≡ 2 (mod 4)`). -/
+def isDoubledD4Vec (u : Fin 4 → ℤ) : Prop :=
+  (∀ i : Fin 4, u i % 2 = 0) ∧ (u 0 + u 1 + u 2 + u 3) % 4 = 2
+
+/-- Doubled `2 (D₄ + s)` spinor-coset predicate (all coordinates odd, `4 ∣ ∑ u_i`). -/
+def isDoubledD4SpinS (u : Fin 4 → ℤ) : Prop :=
+  (∀ i : Fin 4, u i % 2 ≠ 0) ∧ (u 0 + u 1 + u 2 + u 3) % 4 = 0
+
+/-- Doubled `2 (D₄ + c)` conjugate-spinor predicate (all coordinates odd, `∑ u_i ≡ 2 (mod 4)`). -/
+def isDoubledD4SpinC (u : Fin 4 → ℤ) : Prop :=
+  (∀ i : Fin 4, u i % 2 ≠ 0) ∧ (u 0 + u 1 + u 2 + u 3) % 4 = 2
 
 /-- First `6` coefficients `[c(-1), c(0), c(1), c(2), c(3), c(4)]` of `j(q) - 744`. -/
 def jMinus744First6 : List ℤ :=
@@ -2970,7 +3644,7 @@ private theorem golay_code_complete_props :
     · rcases hvalid with h | h | h | h | h <;> rw [h] <;> norm_num
   exact ⟨hself, hinj, hhist, hword⟩
 
-private theorem leech_gram_core :
+private theorem leech_gram_base :
     (8 : ℤ) • gramLeech = leechBasisMat * leechBasisMatᵀ ∧
     gramLeech * gramLeechInv = 1 ∧
     gramLeechInv * gramLeech = 1 ∧
@@ -3096,8 +3770,8 @@ private theorem sum_fin24_split_1_11_12 (f : Fin 24 → ℤ) :
 
 private theorem leech_no_norm2 :
     ∀ x : Fin 24 → ℤ, x ≠ 0 → 4 ≤ x ⬝ᵥ gramLeech.mulVec x := by
-  have hquadSum := leech_gram_core.2.2.2.2.2.2.2.1
-  have hBinj := leech_gram_core.2.2.2.2.2.2.2.2
+  have hquadSum := leech_gram_base.2.2.2.2.2.2.2.1
+  have hBinj := leech_gram_base.2.2.2.2.2.2.2.2
   have hsq_pos_of_ne : ∀ z : ℤ, z ≠ 0 → 1 ≤ z * z := fun z hz => by
     have h : 1 ≤ z ∨ z ≤ -1 := by omega
     rcases h with h | h <;> nlinarith
@@ -3415,8 +4089,8 @@ private theorem leech_unimodular_posdef_and_zero_norm2 :
     (∀ x : Fin 24 → ℤ, x ≠ 0 → 4 ≤ x ⬝ᵥ gramLeech.mulVec x) := by
   have hpos : ∀ x : Fin 24 → ℤ, x ≠ 0 → 0 < x ⬝ᵥ gramLeech.mulVec x :=
     fun x hx => by have := leech_no_norm2 x hx; omega
-  exact ⟨leech_gram_core.1, leech_gram_core.2.1, leech_gram_core.2.2.1, leech_gram_core.2.2.2.1,
-    leech_gram_core.2.2.2.2.1, leech_gram_core.2.2.2.2.2.1, leech_gram_core.2.2.2.2.2.2.1,
+  exact ⟨leech_gram_base.1, leech_gram_base.2.1, leech_gram_base.2.2.1, leech_gram_base.2.2.2.1,
+    leech_gram_base.2.2.2.2.1, leech_gram_base.2.2.2.2.2.1, leech_gram_base.2.2.2.2.2.2.1,
     hpos, leech_no_norm2⟩
 
 private theorem conway_null_weyl_and_leech_roots :
@@ -3470,14 +4144,30 @@ private theorem conway_null_weyl_and_leech_roots :
     omega
 
 private theorem d4_triality_e4_theta_and_j_identities :
-    -- (1) Exact all-shell algebraic Spin(8) triality bijection D₄ + v ≃ D₄ + s (and D₄ + s ≃ D₄ + c)
+    -- (1) Complete all-shell algebraic Spin(8) triality bijections D₄ + v ≃ D₄ + s ≃ D₄ + c and E₈ coset gluing
     ((∀ x : Fin 4 → ℤ,
       (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 →
       (∀ i : Fin 4, trialityVToS x i % 2 ≠ 0) ∧
       (trialityVToS x 0 + trialityVToS x 1 + trialityVToS x 2 + trialityVToS x 3) % 4 = 0 ∧
-      ∑ i : Fin 4, (trialityVToS x i) ^ 2 = 4 * ∑ i : Fin 4, (x i) ^ 2) ∧
-     (∀ x : Fin 4 → ℤ, trialityVToS (trialityVToS x) = (4 : ℤ) • x)) ∧
-    -- (2) Direct low-shell lattice counts match r₂-convolved series on D₄ and D₄ + s
+      normSq4 (trialityVToS x) = 4 * normSq4 x) ∧
+     (∀ x : Fin 4 → ℤ, trialityVToS (trialityVToS x) = (4 : ℤ) • x) ∧
+     (∀ y : Fin 4 → ℤ, isDoubledD4SpinS y →
+      (∀ i : Fin 4, 4 ∣ trialityVToS y i) ∧
+      let x : Fin 4 → ℤ := fun i => trialityVToS y i / 4
+      (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 ∧
+      trialityVToS x = y ∧
+      4 * normSq4 x = normSq4 y) ∧
+     (∀ y : Fin 4 → ℤ, trialitySToC (trialitySToC y) = y) ∧
+     (∀ y : Fin 4 → ℤ, normSq4 (trialitySToC y) = normSq4 y) ∧
+     (∀ y : Fin 4 → ℤ, isDoubledD4SpinS y ↔ isDoubledD4SpinC (trialitySToC y)) ∧
+     (∀ v : Vec8,
+      (isDoubledE8Vec v = true ↔
+        (isDoubledD4Zero (vec8Left v) ∧ isDoubledD4Zero (vec8Right v)) ∨
+        (isDoubledD4Vec (vec8Left v) ∧ isDoubledD4Vec (vec8Right v)) ∨
+        (isDoubledD4SpinS (vec8Left v) ∧ isDoubledD4SpinS (vec8Right v)) ∨
+        (isDoubledD4SpinC (vec8Left v) ∧ isDoubledD4SpinC (vec8Right v))) ∧
+      normSq8 v = normSq4 (vec8Left v) + normSq4 (vec8Right v))) ∧
+    -- (2) Unfactored 4D direct low-shell counts (n ≤ 3 / n ≤ 2) match 2D×2D r₂-convolved series (n ≤ 8 / n ≤ 7)
     ((∀ n : Fin 4, (d4DirectShellCount n.val : ℤ) = d4ThetaCoeff n.val) ∧
      (∀ n : Fin 3, (d4SpinorDirectShellCount n.val : ℤ) = d4SpinorSCoeff n.val) ∧
      (List.range 9).map d4ThetaCoeff = [1, 24, 24, 96, 24, 144, 96, 192, 24] ∧
@@ -3492,20 +4182,20 @@ private theorem d4_triality_e4_theta_and_j_identities :
      let d4sSq := 0 :: polyMul thD4s thD4s 7
      List.zipWith (fun a b => a + 3 * b) d4Sq d4sSq = e4 ∧
      e4.take 4 = [1, 240, 2160, 6720]) ∧
-    -- (4) Exact Δ = q ∏ (1 - qⁿ)²⁴, Θ_{Λ₂₄} = E₄³ - 720 Δ, and (j - 744) Δ = E₄³ - 744 Δ
+    -- (4) Truncated univariate series Δ = q ∏ (1 - qⁿ)²⁴, E₄³ - 720 Δ, and (j - 744) Δ = E₄³ - 744 Δ through q⁵
     (let e4 := (List.range 9).map e4Coeff
      let e4Cube := polyMul (polyMul e4 e4 8) e4 8
      let delta := deltaSeries 8
-     let thLeech := List.zipWith (fun a b => a - 720 * b) e4Cube delta
+     let sLeech := List.zipWith (fun a b => a - 720 * b) e4Cube delta
      delta.take 8 = [0, 1, -24, 252, -1472, 4830, -6048, -16744] ∧
-     thLeech.take 6 = [1, 0, 196560, 16773120, 398034000, 4629381120] ∧
+     sLeech.take 6 = [1, 0, 196560, 16773120, 398034000, 4629381120] ∧
      polyMul jMinus744First6 (eulerProd24 5) 5 =
        List.zipWith (fun a b => a - 744 * b) (e4Cube.take 6) (delta.take 6)) := by
   have htri1 : ∀ x : Fin 4 → ℤ,
       (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 →
       (∀ i : Fin 4, trialityVToS x i % 2 ≠ 0) ∧
       (trialityVToS x 0 + trialityVToS x 1 + trialityVToS x 2 + trialityVToS x 3) % 4 = 0 ∧
-      ∑ i : Fin 4, (trialityVToS x i) ^ 2 = 4 * ∑ i : Fin 4, (x i) ^ 2 := by
+      normSq4 (trialityVToS x) = 4 * normSq4 x := by
     intro x hodd
     refine ⟨?_, ?_, ?_⟩
     · intro i; fin_cases i <;> simp [trialityVToS] <;> omega
@@ -3513,18 +4203,125 @@ private theorem d4_triality_e4_theta_and_j_identities :
       have h4 : (x 0 + x 1 + x 2 + x 3) + (x 0 + x 1 - x 2 - x 3) +
           (x 0 - x 1 + x 2 - x 3) + (x 0 - x 1 - x 2 + x 3) = 4 * x 0 := by ring
       omega
-    · simp only [Fin.sum_univ_four, trialityVToS, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val]
+    · simp only [normSq4, Fin.sum_univ_four, trialityVToS, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val]
       ring
   have htri2 : ∀ x : Fin 4 → ℤ, trialityVToS (trialityVToS x) = (4 : ℤ) • x := by
     intro x
     ext i
     fin_cases i <;> simp [trialityVToS] <;> ring
+  have htri_surj : ∀ y : Fin 4 → ℤ, isDoubledD4SpinS y →
+      (∀ i : Fin 4, 4 ∣ trialityVToS y i) ∧
+      let x : Fin 4 → ℤ := fun i => trialityVToS y i / 4
+      (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 ∧
+      trialityVToS x = y ∧
+      4 * normSq4 x = normSq4 y := by
+    intro y ⟨hodd, hsum4⟩
+    have hy0 := hodd 0; have hy1 := hodd 1; have hy2 := hodd 2; have hy3 := hodd 3
+    have hdvd : ∀ i : Fin 4, 4 ∣ trialityVToS y i := by
+      intro i
+      fin_cases i <;> simp only [trialityVToS, Matrix.cons_val_zero, Matrix.cons_val_one,
+        Matrix.cons_val] <;> exact Int.dvd_of_emod_eq_zero (by omega)
+    let x : Fin 4 → ℤ := fun i => trialityVToS y i / 4
+    have h4x : ∀ i : Fin 4, 4 * x i = trialityVToS y i := fun i => Int.mul_ediv_cancel' (hdvd i)
+    have hx_sum : x 0 + x 1 + x 2 + x 3 = y 0 := by
+      have h0 := h4x 0; have h1 := h4x 1; have h2 := h4x 2; have h3 := h4x 3
+      simp only [trialityVToS, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        at h0 h1 h2 h3
+      omega
+    have hx_odd : (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 := by rw [hx_sum]; exact hy0
+    have hinv : trialityVToS x = y := by
+      have hscale : ∀ u : Fin 4 → ℤ, trialityVToS ((4 : ℤ) • u) = (4 : ℤ) • trialityVToS u := by
+        intro u; ext i; fin_cases i <;> simp [trialityVToS] <;> ring
+      have h4eq : (4 : ℤ) • x = trialityVToS y := by ext i; exact h4x i
+      have h4tri : (4 : ℤ) • trialityVToS x = (4 : ℤ) • y := by
+        rw [← hscale, h4eq, htri2]
+      ext i
+      have hi := congrFun h4tri i
+      simp only [Pi.smul_apply, smul_eq_mul] at hi
+      omega
+    have hnorm : 4 * normSq4 x = normSq4 y := by
+      have h := (htri1 x hx_odd).2.2
+      rw [hinv] at h
+      exact h.symm
+    exact ⟨hdvd, hx_odd, hinv, hnorm⟩
+  have hsc_invol : ∀ y : Fin 4 → ℤ, trialitySToC (trialitySToC y) = y := by
+    intro y; ext i; fin_cases i <;> simp [trialitySToC]
+  have hsc_norm : ∀ y : Fin 4 → ℤ, normSq4 (trialitySToC y) = normSq4 y := by
+    intro y
+    simp only [normSq4, Fin.sum_univ_four, trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val]
+    ring
+  have hsc_coset : ∀ y : Fin 4 → ℤ, isDoubledD4SpinS y ↔ isDoubledD4SpinC (trialitySToC y) := by
+    intro y
+    unfold isDoubledD4SpinS isDoubledD4SpinC
+    constructor
+    · rintro ⟨hodd, hsum4⟩
+      have hy3 := hodd 3
+      refine ⟨fun i => ?_, ?_⟩
+      · fin_cases i <;> simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one,
+          Matrix.cons_val]
+        · exact hodd 0
+        · exact hodd 1
+        · exact hodd 2
+        · omega
+      · simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+        omega
+    · rintro ⟨hodd, hsum2⟩
+      have hy3 : (-y 3) % 2 ≠ 0 := by simpa [trialitySToC] using hodd 3
+      refine ⟨fun i => ?_, ?_⟩
+      · fin_cases i
+        · simpa [trialitySToC] using hodd 0
+        · simpa [trialitySToC] using hodd 1
+        · simpa [trialitySToC] using hodd 2
+        · omega
+      · simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hsum2
+        omega
+  have he8_glue : ∀ v : Vec8,
+      (isDoubledE8Vec v = true ↔
+        (isDoubledD4Zero (vec8Left v) ∧ isDoubledD4Zero (vec8Right v)) ∨
+        (isDoubledD4Vec (vec8Left v) ∧ isDoubledD4Vec (vec8Right v)) ∨
+        (isDoubledD4SpinS (vec8Left v) ∧ isDoubledD4SpinS (vec8Right v)) ∨
+        (isDoubledD4SpinC (vec8Left v) ∧ isDoubledD4SpinC (vec8Right v))) ∧
+      normSq8 v = normSq4 (vec8Left v) + normSq4 (vec8Right v) := by
+    intro v
+    have hnorm : normSq8 v = normSq4 (vec8Left v) + normSq4 (vec8Right v) := by
+      simp only [normSq8, dot8, normSq4, Fin.sum_univ_four, vec8Left, vec8Right,
+        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+      ring
+    refine ⟨?_, hnorm⟩
+    simp only [isDoubledE8Vec, sum8, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne,
+      isDoubledD4Zero, isDoubledD4Vec, isDoubledD4SpinS, isDoubledD4SpinC, vec8Left, vec8Right,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
+    constructor
+    · rintro ⟨hpar, hsum⟩
+      rcases hpar with hev | hodd
+      · have hL : ∀ i : Fin 4, (![v.x0, v.x1, v.x2, v.x3] : Fin 4 → ℤ) i % 2 = 0 := by
+          intro i; fin_cases i <;> simp [hev]
+        have hR : ∀ i : Fin 4, (![v.x4, v.x5, v.x6, v.x7] : Fin 4 → ℤ) i % 2 = 0 := by
+          intro i; fin_cases i <;> simp [hev]
+        by_cases hL0 : (v.x0 + v.x1 + v.x2 + v.x3) % 4 = 0
+        · exact Or.inl ⟨⟨hL, hL0⟩, ⟨hR, by omega⟩⟩
+        · exact Or.inr (Or.inl ⟨⟨hL, by omega⟩, ⟨hR, by omega⟩⟩)
+      · have hL : ∀ i : Fin 4, (![v.x0, v.x1, v.x2, v.x3] : Fin 4 → ℤ) i % 2 ≠ 0 := by
+          intro i; fin_cases i <;> simp [hodd]
+        have hR : ∀ i : Fin 4, (![v.x4, v.x5, v.x6, v.x7] : Fin 4 → ℤ) i % 2 ≠ 0 := by
+          intro i; fin_cases i <;> simp [hodd]
+        by_cases hL0 : (v.x0 + v.x1 + v.x2 + v.x3) % 4 = 0
+        · exact Or.inr (Or.inr (Or.inl ⟨⟨hL, hL0⟩, ⟨hR, by omega⟩⟩))
+        · exact Or.inr (Or.inr (Or.inr ⟨⟨hL, by omega⟩, ⟨hR, by omega⟩⟩))
+    · intro h
+      rcases h with ⟨⟨hL, sL⟩, ⟨hR, sR⟩⟩ | ⟨⟨hL, sL⟩, ⟨hR, sR⟩⟩ | ⟨⟨hL, sL⟩, ⟨hR, sR⟩⟩ | ⟨⟨hL, sL⟩, ⟨hR, sR⟩⟩
+      · refine ⟨Or.inl ⟨⟨⟨⟨⟨⟨⟨hL 0, hL 1⟩, hL 2⟩, hL 3⟩, hR 0⟩, hR 1⟩, hR 2⟩, hR 3⟩, by omega⟩
+      · refine ⟨Or.inl ⟨⟨⟨⟨⟨⟨⟨hL 0, hL 1⟩, hL 2⟩, hL 3⟩, hR 0⟩, hR 1⟩, hR 2⟩, hR 3⟩, by omega⟩
+      · refine ⟨Or.inr ⟨⟨⟨⟨⟨⟨⟨hL 0, hL 1⟩, hL 2⟩, hL 3⟩, hR 0⟩, hR 1⟩, hR 2⟩, hR 3⟩, by omega⟩
+      · refine ⟨Or.inr ⟨⟨⟨⟨⟨⟨⟨hL 0, hL 1⟩, hL 2⟩, hL 3⟩, hR 0⟩, hR 1⟩, hR 2⟩, hR 3⟩, by omega⟩
   have hd4_direct : ∀ n : Fin 4, (d4DirectShellCount n.val : ℤ) = d4ThetaCoeff n.val := by
     intro n; fin_cases n <;> decide
   have hd4s_direct : ∀ n : Fin 3, (d4SpinorDirectShellCount n.val : ℤ) = d4SpinorSCoeff n.val := by
     intro n; fin_cases n <;> decide
-  refine ⟨⟨htri1, htri2⟩, ⟨hd4_direct, hd4s_direct, by decide, by decide, by decide, by decide⟩,
+  refine ⟨⟨htri1, htri2, htri_surj, hsc_invol, hsc_norm, hsc_coset, he8_glue⟩,
+    ⟨hd4_direct, hd4s_direct, by decide, by decide, by decide, by decide⟩,
     ⟨by decide, by decide⟩, ⟨by decide, by decide, by decide⟩⟩
 
 /-- **Headline Theorem 3 (`E₁₀` Weyl Vector, Golay `𝒢₂₄`, Leech `Λ₂₄`, Conway Null `ρ_{25, 1}`, and `D₄` Triality `E₄` Gluing):**
@@ -3537,8 +4334,15 @@ private theorem d4_triality_e4_theta_and_j_identities :
     even quadratic form, strictly positive definite, and unconditional algebraic `N₂(Λ₂₄) = 0` for all
     nonzero `x ∈ ℤ²⁴`), Conway's strictly null Weyl vector `ρ_{25, 1} = (0 | 0, -1)` in `Λ₂₄ ⊕ U`
     (`ρ² = 0`, `r_λ² = 2`, `⟨ρ, r_λ⟩ = -1`, `2 ⟨r_λ, r_μ⟩ = 4 - ‖λ - μ‖² ≤ 0` for all `λ ≠ μ`),
-    and exact `Spin(8)` triality gluing of `D₄` theta series into `E₈ = E₄` through `q⁸` together
-    with `Δ = q ∏ (1 - qⁿ)²⁴`, `Θ_{Λ₂₄} = E₄³ - 720 Δ`, and `(j - 744) Δ = E₄³ - 744 Δ`. -/
+    complete all-shell `Spin(8)` triality bijections `D₄ + v ≃ D₄ + s ≃ D₄ + c` (both directions
+    and norm preservation) plus exact all-shell `E₈` coset gluing over `D₄ × D₄`, exact agreement of
+    unfactored 4D direct shell enumeration (`n ≤ 3` for `D₄`, `n ≤ 2` for `D₄ + s`) with exact 2D×2D
+    `r₂`-convolution (`n ≤ 8` for `D₄`, `n ≤ 7` for `D₄ + v, D₄ + s, D₄ + c`), truncated gluing
+    `Θ_{D₄}² + 3 q Θ_{D₄, s}² = E₄` through `q⁸`, and truncated univariate integer series identities
+    for `Δ = q ∏ (1 - qⁿ)²⁴`, `E₄³ - 720 Δ` (matching `N₀ = 1` and unconditional `N₂(Λ₂₄) = 0`), and
+    `(j - 744) Δ = E₄³ - 744 Δ` through `q⁵` (equality of `E₄³ - 720 Δ` with `Θ_{Λ₂₄}` at `q²` and
+    higher shells, modularity in `M₁₂(SL₂(ℤ))`, and the bivariate Borcherds denominator identity are
+    not proved in Lean). -/
 theorem thm_eubg_e10_weyl_vector_leech_conway_null_and_d4_triality_e4_gluing :
     -- (1) Exact E₁₀ Weyl vector (ρ² = -1240) and finite-covolume simplex vertices via G_{E₁₀}⁻¹
     (gramE10 * gramE10Inv = 1 ∧
@@ -3578,13 +4382,29 @@ theorem thm_eubg_e10_weyl_vector_leech_conway_null_and_d4_triality_e4_gluing :
          4 - (lam - mu) ⬝ᵥ gramLeech.mulVec (lam - mu)) ∧
      (∀ lam mu : Fin 24 → ℤ, lam ≠ mu →
        ii251Pair lam 1 (conwayLeechRootV lam) mu 1 (conwayLeechRootV mu) ≤ 0)) ∧
-    -- (4) Exact Spin(8) triality gluing of D₄ into E₈ = E₄, Δ = η²⁴, Θ_{Λ₂₄}, and (j - 744) Δ
+    -- (4) Complete all-shell Spin(8) triality bijections, E₈ coset gluing, E₄, Δ, E₄³ - 720 Δ, and (j - 744) Δ
     (((∀ x : Fin 4 → ℤ,
        (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 →
        (∀ i : Fin 4, trialityVToS x i % 2 ≠ 0) ∧
        (trialityVToS x 0 + trialityVToS x 1 + trialityVToS x 2 + trialityVToS x 3) % 4 = 0 ∧
-       ∑ i : Fin 4, (trialityVToS x i) ^ 2 = 4 * ∑ i : Fin 4, (x i) ^ 2) ∧
-      (∀ x : Fin 4 → ℤ, trialityVToS (trialityVToS x) = (4 : ℤ) • x)) ∧
+       normSq4 (trialityVToS x) = 4 * normSq4 x) ∧
+      (∀ x : Fin 4 → ℤ, trialityVToS (trialityVToS x) = (4 : ℤ) • x) ∧
+      (∀ y : Fin 4 → ℤ, isDoubledD4SpinS y →
+       (∀ i : Fin 4, 4 ∣ trialityVToS y i) ∧
+       let x : Fin 4 → ℤ := fun i => trialityVToS y i / 4
+       (x 0 + x 1 + x 2 + x 3) % 2 ≠ 0 ∧
+       trialityVToS x = y ∧
+       4 * normSq4 x = normSq4 y) ∧
+      (∀ y : Fin 4 → ℤ, trialitySToC (trialitySToC y) = y) ∧
+      (∀ y : Fin 4 → ℤ, normSq4 (trialitySToC y) = normSq4 y) ∧
+      (∀ y : Fin 4 → ℤ, isDoubledD4SpinS y ↔ isDoubledD4SpinC (trialitySToC y)) ∧
+      (∀ v : Vec8,
+       (isDoubledE8Vec v = true ↔
+         (isDoubledD4Zero (vec8Left v) ∧ isDoubledD4Zero (vec8Right v)) ∨
+         (isDoubledD4Vec (vec8Left v) ∧ isDoubledD4Vec (vec8Right v)) ∨
+         (isDoubledD4SpinS (vec8Left v) ∧ isDoubledD4SpinS (vec8Right v)) ∨
+         (isDoubledD4SpinC (vec8Left v) ∧ isDoubledD4SpinC (vec8Right v))) ∧
+       normSq8 v = normSq4 (vec8Left v) + normSq4 (vec8Right v))) ∧
      ((∀ n : Fin 4, (d4DirectShellCount n.val : ℤ) = d4ThetaCoeff n.val) ∧
       (∀ n : Fin 3, (d4SpinorDirectShellCount n.val : ℤ) = d4SpinorSCoeff n.val) ∧
       (List.range 9).map d4ThetaCoeff = [1, 24, 24, 96, 24, 144, 96, 192, 24] ∧
@@ -3601,9 +4421,9 @@ theorem thm_eubg_e10_weyl_vector_leech_conway_null_and_d4_triality_e4_gluing :
      (let e4 := (List.range 9).map e4Coeff
       let e4Cube := polyMul (polyMul e4 e4 8) e4 8
       let delta := deltaSeries 8
-      let thLeech := List.zipWith (fun a b => a - 720 * b) e4Cube delta
+      let sLeech := List.zipWith (fun a b => a - 720 * b) e4Cube delta
       delta.take 8 = [0, 1, -24, 252, -1472, 4830, -6048, -16744] ∧
-      thLeech.take 6 = [1, 0, 196560, 16773120, 398034000, 4629381120] ∧
+      sLeech.take 6 = [1, 0, 196560, 16773120, 398034000, 4629381120] ∧
       polyMul jMinus744First6 (eulerProd24 5) 5 =
         List.zipWith (fun a b => a - 744 * b) (e4Cube.take 6) (delta.take 6))) := by
   exact ⟨⟨gramE10_mul_inv.1, e10_weyl_and_simplex_vertices.1, e10_weyl_and_simplex_vertices.2.1,

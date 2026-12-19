@@ -370,7 +370,10 @@ private theorem voss_weyl_conformal_expansion_5d (L z : ℝ) (hL : 0 < L) (hz : 
     unfold volDensity5D
     field_simp [hw]
   have hOm4 : HasDerivAt (fun w : ℝ => (Ω w) ^ 4) (4 * (Ω z) ^ 3 * Ω') z := by
-    simpa [Nat.cast_ofNat] using hΩ.pow 4
+    have hC : HasDerivAt (fun w : ℝ => (Ω w) ^ 4) (((4 : ℕ) : ℝ) * (Ω z) ^ (4 - 1) * Ω') z :=
+      (hasDerivAt_pow 4 (Ω z)).comp z hΩ
+    have hEq4 : (((4 : ℕ) : ℝ) * (Ω z) ^ (4 - 1) * Ω') = 4 * (Ω z) ^ 3 * Ω' := by ring
+    rwa [hEq4] at hC
   have hVolN : HasDerivAt (fun w : ℝ => (L / w) ^ 5 * N4 w)
       ((L / z) ^ 5 * (N4' - (5 / z) * N4 z)) z := by
     have hM := (hasDerivAt_ads5VolScale L z hzne).mul hN4
@@ -395,7 +398,7 @@ private theorem voss_weyl_conformal_expansion_5d (L z : ℝ) (hL : 0 < L) (hz : 
   have hVolPos : 0 < volDensity5D ((L / z) ^ 5) (Ω z) := by
     unfold volDensity5D
     positivity
-  field_simp [hVolPos.ne']
+  rw [inv_mul_cancel_left₀ hVolPos.ne']
 
 private theorem busemann_conformal_completion_identities (L z : ℝ) (hL : 0 < L) (hz : 0 < z) :
     (busemannOmega L z) ^ 2 * (L / z) ^ 2 = 1 ∧
@@ -1521,48 +1524,78 @@ private theorem bkls5DMetric_flat_induced_and_bulk_visc_vanishing
     ring
   exact ⟨hInd, hBulk⟩
 
+private theorem bkls_cutoff_block_inv (rc A D v0 v1 v2 : ℝ)
+    (hrc : rc ≠ 0) (hA : A ≠ 0) (hD : D ≠ 0)
+    (hD3 : D = rc - (v0 ^ 2 + v1 ^ 2 + v2 ^ 2)) :
+    let gMat : Matrix (Fin 5) (Fin 5) ℝ :=
+      !![ -rc, 0, 0, 0, A;
+          0, 1, 0, 0, -(v0 / rc) * A;
+          0, 0, 1, 0, -(v1 / rc) * A;
+          0, 0, 0, 1, -(v2 / rc) * A;
+          A, -(v0 / rc) * A, -(v1 / rc) * A, -(v2 / rc) * A, 0 ]
+    let invMat : Matrix (Fin 5) (Fin 5) ℝ :=
+      !![ -(1 / rc) + 1 / D, v0 / D, v1 / D, v2 / D, rc / (A * D);
+          v0 / D, 1 + v0 * v0 / D, v0 * v1 / D, v0 * v2 / D, rc * v0 / (A * D);
+          v1 / D, v1 * v0 / D, 1 + v1 * v1 / D, v1 * v2 / D, rc * v1 / (A * D);
+          v2 / D, v2 * v0 / D, v2 * v1 / D, 1 + v2 * v2 / D, rc * v2 / (A * D);
+          rc / (A * D), rc * v0 / (A * D), rc * v1 / (A * D), rc * v2 / (A * D),
+            rc ^ 2 / (A ^ 2 * D) ]
+    gMat * invMat = 1 ∧ invMat * gMat = 1 := by
+  intro gMat invMat
+  have hRight : gMat * invMat = 1 := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      · simp [gMat, invMat, Matrix.mul_apply, Fin.sum_univ_five]
+        field_simp [hrc, hA, hD]
+        simp only [hD3]
+        ring
+  have hSymG : gMatᵀ = gMat := by
+    ext a b
+    fin_cases a <;> fin_cases b <;> rfl
+  have hSymInv : invMatᵀ = invMat := by
+    ext a b
+    fin_cases a <;> fin_cases b <;> simp [invMat, mul_comm]
+  have hLeft : invMat * gMat = 1 := by
+    calc
+      invMat * gMat = invMatᵀ * gMatᵀ := by rw [hSymInv, hSymG]
+      _ = (gMat * invMat)ᵀ := by rw [Matrix.transpose_mul]
+      _ = (1 : Matrix (Fin 5) (Fin 5) ℝ)ᵀ := by rw [hRight]
+      _ = 1 := Matrix.transpose_one
+  exact ⟨hRight, hLeft⟩
+
 private theorem bkls5DMetric_mul_inv_at_cutoff (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ)
     (rc : ℝ) (hrc : rc ≠ 0) (hDenom : rc - (∑ i : Fin 3, (v i) ^ 2) ≠ 0)
     (hA : 1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc) ≠ 0) :
     bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc = 1 ∧
     bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc = 1 := by
-  have hSymG : (bkls5DMetric v P lapV rc rc)ᵀ = bkls5DMetric v P lapV rc rc := by
+  let A : ℝ := 1 + ((∑ i : Fin 3, (v i) ^ 2) + 2 * P) / (2 * rc)
+  let D : ℝ := rc - (∑ i : Fin 3, (v i) ^ 2)
+  have hD3 : D = rc - ((v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2) := by
+    change rc - (∑ i : Fin 3, (v i) ^ 2) = _
+    rw [Fin.sum_univ_three]
+  let gMat : Matrix (Fin 5) (Fin 5) ℝ :=
+    !![ -rc, 0, 0, 0, A;
+        0, 1, 0, 0, -(v 0 / rc) * A;
+        0, 0, 1, 0, -(v 1 / rc) * A;
+        0, 0, 0, 1, -(v 2 / rc) * A;
+        A, -(v 0 / rc) * A, -(v 1 / rc) * A, -(v 2 / rc) * A, 0 ]
+  let invMat : Matrix (Fin 5) (Fin 5) ℝ :=
+    !![ -(1 / rc) + 1 / D, v 0 / D, v 1 / D, v 2 / D, rc / (A * D);
+        v 0 / D, 1 + v 0 * v 0 / D, v 0 * v 1 / D, v 0 * v 2 / D, rc * v 0 / (A * D);
+        v 1 / D, v 1 * v 0 / D, 1 + v 1 * v 1 / D, v 1 * v 2 / D, rc * v 1 / (A * D);
+        v 2 / D, v 2 * v 0 / D, v 2 * v 1 / D, 1 + v 2 * v 2 / D, rc * v 2 / (A * D);
+        rc / (A * D), rc * v 0 / (A * D), rc * v 1 / (A * D), rc * v 2 / (A * D),
+          rc ^ 2 / (A ^ 2 * D) ]
+  have hgEq : bkls5DMetric v P lapV rc rc = gMat := by
     ext a b
     fin_cases a <;> fin_cases b <;>
-      simp [Matrix.transpose_apply, bkls5DMetric, kronecker3, div_self hrc]
-  have hSymInv : (bkls5DMetricInvAtCutoff v P rc)ᵀ = bkls5DMetricInvAtCutoff v P rc := by
+      simp [gMat, bkls5DMetric, kronecker3, div_self hrc, A]
+  have hinvEq : bkls5DMetricInvAtCutoff v P rc = invMat := by
     ext a b
     fin_cases a <;> fin_cases b <;>
-      (simp [Matrix.transpose_apply, bkls5DMetricInvAtCutoff, kronecker3]
-       try ring)
-  set vSq : ℝ := ∑ i : Fin 3, (v i) ^ 2 with hvSqDef
-  have hvSq3 : vSq = (v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2 := by
-    rw [hvSqDef, Fin.sum_univ_three]
-    ring
-  set aFac : ℝ := 1 + (vSq + 2 * P) / (2 * rc) with haDef
-  set denom : ℝ := rc - vSq with hdDef
-  have hRight : bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc = 1 := by
-    ext a b
-    fin_cases a <;> fin_cases b <;>
-      (simp only [Matrix.mul_apply, Fin.sum_univ_five, Matrix.one_apply, bkls5DMetric,
-         bkls5DMetricInvAtCutoff, Matrix.of_apply, kronecker3, div_self hrc, sub_self,
-         zero_mul, mul_zero, zero_div, add_zero, zero_add, neg_zero, one_mul, mul_one,
-         Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, Fin.reduceFinMk,
-         Fin.reduceEq, ↓reduceIte, ↓reduceDIte]
-       change _ = _
-       rw [← hvSqDef]
-       try (rw [← haDef, ← hdDef])
-       try (field_simp [hrc, hDenom, hA]; nlinarith [hvSq3]))
-  have hLeft : bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc = 1 := by
-    calc
-      bkls5DMetricInvAtCutoff v P rc * bkls5DMetric v P lapV rc rc
-          = (bkls5DMetricInvAtCutoff v P rc)ᵀ * (bkls5DMetric v P lapV rc rc)ᵀ := by
-            rw [hSymInv, hSymG]
-      _ = (bkls5DMetric v P lapV rc rc * bkls5DMetricInvAtCutoff v P rc)ᵀ := by
-            rw [Matrix.transpose_mul]
-      _ = (1 : Matrix (Fin 5) (Fin 5) ℝ)ᵀ := by rw [hRight]
-      _ = 1 := Matrix.transpose_one
-  exact ⟨hRight, hLeft⟩
+      simp [invMat, bkls5DMetricInvAtCutoff, kronecker3, A, D]
+  rw [hgEq, hinvEq]
+  exact bkls_cutoff_block_inv rc A D (v 0) (v 1) (v 2) hrc hA hDenom hD3
 
 private theorem hasDerivAt_bkls5DMetric_at_cutoff (v : Fin 3 → ℝ) (P : ℝ) (lapV : Fin 3 → ℝ)
     (rc : ℝ) (hrc : rc ≠ 0) (a b : Fin 5) :
@@ -1589,6 +1622,7 @@ private theorem hasDerivAt_bkls5DMetric_at_cutoff (v : Fin 3 → ℝ) (P : ℝ) 
         (((hOneMinus.div_const rc).mul_const (v i)).mul_const (v j))
     have hEq : (0 : ℝ) + -(1 / rc) / rc * v i * v j = -(v i * v j) / rc ^ 2 := by
       field_simp [hrc]
+      ring
     rwa [hEq] at h
   have hMixed : ∀ (i : Fin 3),
       HasDerivAt
@@ -1670,6 +1704,7 @@ private theorem bklsUnitNormal_explicit_and_orthonormal (v : Fin 3 → ℝ) (P :
     (∀ μ : Fin 4,
       (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a μ.castSucc * bklsUnitNormal v P rc a) = 0) := by
   intro vSq aFac sD
+  have hAPos : 0 < aFac := hA
   have hDPos : 0 < rc - vSq := sub_pos.mpr hSub
   have hsDPos : 0 < sD := Real.sqrt_pos.mpr hDPos
   have hSq : sD ^ 2 = rc - vSq := Real.sq_sqrt hDPos.le
@@ -1683,60 +1718,55 @@ private theorem bklsUnitNormal_explicit_and_orthonormal (v : Fin 3 → ℝ) (P :
     unfold bklsUnitNormal
     rw [hSqrtGrr]
     change (rc / (aFac * (rc - vSq))) / (rc / (aFac * sD)) = 1 / sD
-    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-    rw [hSq]
+    rw [← hSq]
+    field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
   have hNi : ∀ i : Fin 3, bklsUnitNormal v P rc i.succ.castSucc = v i / sD := by
     intro i
     unfold bklsUnitNormal
     rw [hSqrtGrr]
     fin_cases i <;>
       · change (rc * v _ / (aFac * (rc - vSq))) / (rc / (aFac * sD)) = v _ / sD
-        field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-        rw [hSq]
+        rw [← hSq]
+        field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
   have hN4 : bklsUnitNormal v P rc 4 = rc / (aFac * sD) := by
     unfold bklsUnitNormal
     rw [hSqrtGrr]
     change (rc ^ 2 / (aFac ^ 2 * (rc - vSq))) / (rc / (aFac * sD)) = rc / (aFac * sD)
-    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-    rw [hSq]
+    rw [← hSq]
+    field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
+  let gMat : Matrix (Fin 5) (Fin 5) ℝ :=
+    !![ -rc, 0, 0, 0, aFac;
+        0, 1, 0, 0, -(v 0 / rc) * aFac;
+        0, 0, 1, 0, -(v 1 / rc) * aFac;
+        0, 0, 0, 1, -(v 2 / rc) * aFac;
+        aFac, -(v 0 / rc) * aFac, -(v 1 / rc) * aFac, -(v 2 / rc) * aFac, 0 ]
+  have hgEq : bkls5DMetric v P lapV rc rc = gMat := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      simp [gMat, bkls5DMetric, kronecker3, div_self hrc.ne', aFac, vSq]
+  have hN1 : bklsUnitNormal v P rc 1 = v 0 / sD := hNi 0
+  have hN2 : bklsUnitNormal v P rc 2 = v 1 / sD := hNi 1
+  have hN3 : bklsUnitNormal v P rc 3 = v 2 / sD := hNi 2
   have hOrth : ∀ μ : Fin 4,
       (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a μ.castSucc * bklsUnitNormal v P rc a) = 0 := by
     intro μ
-    have hN1 : bklsUnitNormal v P rc 1 = v 0 / sD := hNi 0
-    have hN2 : bklsUnitNormal v P rc 2 = v 1 / sD := hNi 1
-    have hN3 : bklsUnitNormal v P rc 3 = v 2 / sD := hNi 2
-    fin_cases μ
-    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_zero, Fin.isValue]
-      rw [hN0, hN4]
-      simp [bkls5DMetric, div_self hrc.ne', aFac]
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
-    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_one, Fin.isValue]
-      rw [hN1, hN4]
-      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
-      ring
-    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.val_two, Fin.isValue]
-      rw [hN2, hN4]
-      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
-      ring
-    · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.isValue]
-      rw [hN3, hN4]
-      simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
-      ring
+    rw [hgEq]
+    fin_cases μ <;>
+      · simp only [Fin.sum_univ_five, Fin.castSucc, Fin.isValue]
+        rw [hN0, hN1, hN2, hN3, hN4]
+        simp [gMat]
+        field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
+        try ring
   have hNorm :
       (∑ a : Fin 5, ∑ b : Fin 5,
         bkls5DMetric v P lapV rc rc a b * bklsUnitNormal v P rc a * bklsUnitNormal v P rc b) = 1 := by
-    have hN1 : bklsUnitNormal v P rc 1 = v 0 / sD := hNi 0
-    have hN2 : bklsUnitNormal v P rc 2 = v 1 / sD := hNi 1
-    have hN3 : bklsUnitNormal v P rc 3 = v 2 / sD := hNi 2
+    rw [hgEq]
     have hSq3 : sD ^ 2 = rc - ((v 0) ^ 2 + (v 1) ^ 2 + (v 2) ^ 2) := by
       simpa [vSq, Fin.sum_univ_three, add_assoc] using hSq
     simp only [Fin.sum_univ_five]
     rw [hN0, hN1, hN2, hN3, hN4]
-    simp [bkls5DMetric, kronecker3, div_self hrc.ne', aFac]
-    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    simp [gMat]
+    field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
     rw [hSq3]
     ring
   exact ⟨hN0, hNi, hN4, hNorm, hOrth⟩
@@ -1829,6 +1859,8 @@ private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
       exact (bklsUnitNormal_explicit_and_orthonormal (vCurve s) (pCurve s) 0 rc hrc hs.1 hs.2).1
     exact hInvSqrtD.congr_of_eventuallyEq hEq
   · -- a = 1
+    change HasDerivAt (fun s : ℝ => bklsUnitNormal (vCurve s) (pCurve s) rc 1)
+      (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc 1) s0
     have hEq :
         (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 1) =ᶠ[nhds s0]
           (fun s => vCurve s 0 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
@@ -1837,10 +1869,11 @@ private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
       simpa [div_eq_mul_inv] using h1
     have hProd := ((hv 0).mul hInvSqrtD).congr_of_eventuallyEq hEq
     convert hProd using 1
-    unfold bklsDirDerivNormal
-    dsimp
+    simp [bklsDirDerivNormal]
     ring
   · -- a = 2
+    change HasDerivAt (fun s : ℝ => bklsUnitNormal (vCurve s) (pCurve s) rc 2)
+      (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc 2) s0
     have hEq :
         (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 2) =ᶠ[nhds s0]
           (fun s => vCurve s 1 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
@@ -1849,10 +1882,11 @@ private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
       simpa [div_eq_mul_inv] using h1
     have hProd := ((hv 1).mul hInvSqrtD).congr_of_eventuallyEq hEq
     convert hProd using 1
-    unfold bklsDirDerivNormal
-    dsimp
+    simp [bklsDirDerivNormal]
     ring
   · -- a = 3
+    change HasDerivAt (fun s : ℝ => bklsUnitNormal (vCurve s) (pCurve s) rc 3)
+      (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc 3) s0
     have hEq :
         (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 3) =ᶠ[nhds s0]
           (fun s => vCurve s 2 * (1 / Real.sqrt (rc - ∑ k : Fin 3, (vCurve s k) ^ 2))) := by
@@ -1861,10 +1895,11 @@ private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
       simpa [div_eq_mul_inv] using h1
     have hProd := ((hv 2).mul hInvSqrtD).congr_of_eventuallyEq hEq
     convert hProd using 1
-    unfold bklsDirDerivNormal
-    dsimp
+    simp [bklsDirDerivNormal]
     ring
   · -- a = 4
+    change HasDerivAt (fun s : ℝ => bklsUnitNormal (vCurve s) (pCurve s) rc 4)
+      (bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc 4) s0
     have hEq :
         (fun s => bklsUnitNormal (vCurve s) (pCurve s) rc 4) =ᶠ[nhds s0]
           (fun s =>
@@ -1879,10 +1914,25 @@ private theorem hasDerivAt_bklsUnitNormal (rc s0 : ℝ) (hrc : 0 < rc)
     have hInvA := hAD.inv hA.ne'
     have hProd := ((hInvA.mul hInvSqrtD).const_mul rc).congr_of_eventuallyEq hEq
     convert hProd using 1
-    unfold bklsDirDerivNormal
-    dsimp
-    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-    ring
+    have hDir4 :
+        bklsDirDerivNormal (vCurve s0) dv (pCurve s0) dP rc 4 =
+          -((∑ k : Fin 3, vCurve s0 k * dv k) + dP) /
+              ((1 + ((∑ k : Fin 3, (vCurve s0 k) ^ 2) + 2 * pCurve s0) / (2 * rc)) ^ 2 *
+                Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2)) +
+            rc * (∑ k : Fin 3, vCurve s0 k * dv k) /
+              ((1 + ((∑ k : Fin 3, (vCurve s0 k) ^ 2) + 2 * pCurve s0) / (2 * rc)) *
+                (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2) *
+                Real.sqrt (rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2)) := rfl
+    rw [hDir4]
+    simp only [Pi.inv_apply]
+    set A0 : ℝ := 1 + ((∑ k : Fin 3, (vCurve s0 k) ^ 2) + 2 * pCurve s0) / (2 * rc)
+    set D0 : ℝ := rc - ∑ k : Fin 3, (vCurve s0 k) ^ 2
+    set s0D : ℝ := Real.sqrt D0
+    have hA0Pos : 0 < A0 := hA
+    have hD0Pos : 0 < D0 := hDPos
+    have hs0DPos : 0 < s0D := hsDPos
+    clear_value A0 D0 s0D
+    field_simp [hrc.ne', hA0Pos.ne', hD0Pos.ne', hs0DPos.ne']
 
 private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fin 3 → ℝ)
     (dV : Fin 3 → Fin 3 → ℝ) (dtP : ℝ) (dP : Fin 3 → ℝ) (rc : ℝ) (hrc : 0 < rc)
@@ -1909,50 +1959,96 @@ private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fi
           (-(v i * v j) / (rc * aFac * sD) + (dV i j + dV j i) / sD +
             (v j * (vDotDV i + dP i) + v i * (vDotDV j + dP j)) / (rc * aFac * sD))) := by
   intro vSq phi aFac sD vDotDtV vDotDV
+  have hAPos : 0 < aFac := hA
   have hDPos : 0 < rc - vSq := sub_pos.mpr hSub
   have hsDPos : 0 < sD := Real.sqrt_pos.mpr hDPos
   have hN4 : bklsUnitNormal v P rc 4 = rc / (aFac * sD) :=
     (bklsUnitNormal_explicit_and_orthonormal v P lapV rc hrc hSub hA).2.2.1
+  let gMat : Matrix (Fin 5) (Fin 5) ℝ :=
+    !![ -rc, 0, 0, 0, aFac;
+        0, 1, 0, 0, -(v 0 / rc) * aFac;
+        0, 0, 1, 0, -(v 1 / rc) * aFac;
+        0, 0, 0, 1, -(v 2 / rc) * aFac;
+        aFac, -(v 0 / rc) * aFac, -(v 1 / rc) * aFac, -(v 2 / rc) * aFac, 0 ]
+  have hgEq : bkls5DMetric v P lapV rc rc = gMat := by
+    ext a b
+    fin_cases a <;> fin_cases b <;>
+      simp [gMat, bkls5DMetric, kronecker3, div_self hrc.ne', aFac, phi, vSq]
+  have hDirEq : ∀ (dv : Fin 3 → ℝ) (dp : ℝ),
+      bklsDirDerivNormal v dv P dp rc =
+        ![ (∑ k : Fin 3, v k * dv k) / ((rc - vSq) * sD),
+           dv 0 / sD + v 0 * (∑ k : Fin 3, v k * dv k) / ((rc - vSq) * sD),
+           dv 1 / sD + v 1 * (∑ k : Fin 3, v k * dv k) / ((rc - vSq) * sD),
+           dv 2 / sD + v 2 * (∑ k : Fin 3, v k * dv k) / ((rc - vSq) * sD),
+           -((∑ k : Fin 3, v k * dv k) + dp) / (aFac ^ 2 * sD) +
+             rc * (∑ k : Fin 3, v k * dv k) / (aFac * (rc - vSq) * sD) ] := by
+    intro dv dp
+    ext a
+    fin_cases a <;> simp [bklsDirDerivNormal, aFac, phi, vSq, sD]
   have hContract0 : ∀ (dv : Fin 3 → ℝ) (dp : ℝ),
       (∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v dv P dp rc a) =
         -((∑ k : Fin 3, v k * dv k) + dp) / (aFac * sD) := by
     intro dv dp
-    simp only [Fin.sum_univ_five]
-    simp [bkls5DMetric, bklsDirDerivNormal, div_self hrc.ne']
-    dsimp only [aFac, sD, phi, vSq]
-    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    rw [hgEq, hDirEq dv dp]
+    simp [Fin.sum_univ_five, gMat]
+    set A0 : ℝ := aFac
+    set D0 : ℝ := rc - vSq
+    set s0 : ℝ := sD
+    have hA0 : 0 < A0 := hAPos
+    have hD0 : 0 < D0 := hDPos
+    have hs0 : 0 < s0 := hsDPos
+    clear_value A0 D0 s0
+    field_simp [hrc.ne', hA0.ne', hD0.ne', hs0.ne']
     ring
   have hContract0R : ∀ (dv : Fin 3 → ℝ) (dp : ℝ),
       (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v dv P dp rc a) =
         -((∑ k : Fin 3, v k * dv k) + dp) / (aFac * sD) := by
     intro dv dp
-    simp only [Fin.sum_univ_five]
-    simp [bkls5DMetric, bklsDirDerivNormal, div_self hrc.ne']
-    dsimp only [aFac, sD, phi, vSq]
-    field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
+    rw [hgEq, hDirEq dv dp]
+    simp [Fin.sum_univ_five, gMat]
+    set A0 : ℝ := aFac
+    set D0 : ℝ := rc - vSq
+    set s0 : ℝ := sD
+    have hA0 : 0 < A0 := hAPos
+    have hD0 : 0 < D0 := hDPos
+    have hs0 : 0 < s0 := hsDPos
+    clear_value A0 D0 s0
+    field_simp [hrc.ne', hA0.ne', hD0.ne', hs0.ne']
     ring
   have hContractI : ∀ (j : Fin 3) (dv : Fin 3 → ℝ) (dp : ℝ),
       (∑ a : Fin 5,
         bkls5DMetric v P lapV rc rc a j.succ.castSucc * bklsDirDerivNormal v dv P dp rc a) =
         dv j / sD + v j * ((∑ k : Fin 3, v k * dv k) + dp) / (rc * aFac * sD) := by
     intro j dv dp
+    rw [hgEq, hDirEq dv dp]
     fin_cases j <;>
-      (simp only [Fin.sum_univ_five, Fin.succ, Fin.castSucc]
-       simp [bkls5DMetric, bklsDirDerivNormal, kronecker3, div_self hrc.ne']
-       dsimp only [aFac, sD, phi, vSq]
-       field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-       ring)
+      · simp [Fin.sum_univ_five, gMat]
+        set A0 : ℝ := aFac
+        set D0 : ℝ := rc - vSq
+        set s0 : ℝ := sD
+        have hA0 : 0 < A0 := hAPos
+        have hD0 : 0 < D0 := hDPos
+        have hs0 : 0 < s0 := hsDPos
+        clear_value A0 D0 s0
+        field_simp [hrc.ne', hA0.ne', hD0.ne', hs0.ne']
+        ring
   have hContractIR : ∀ (j : Fin 3) (dv : Fin 3 → ℝ) (dp : ℝ),
       (∑ a : Fin 5,
         bkls5DMetric v P lapV rc rc j.succ.castSucc a * bklsDirDerivNormal v dv P dp rc a) =
         dv j / sD + v j * ((∑ k : Fin 3, v k * dv k) + dp) / (rc * aFac * sD) := by
     intro j dv dp
+    rw [hgEq, hDirEq dv dp]
     fin_cases j <;>
-      (simp only [Fin.sum_univ_five, Fin.succ, Fin.castSucc]
-       simp [bkls5DMetric, bklsDirDerivNormal, kronecker3, div_self hrc.ne']
-       dsimp only [aFac, sD, phi, vSq]
-       field_simp [hrc.ne', hA.ne', hDPos.ne', hsDPos.ne']
-       ring)
+      · simp [Fin.sum_univ_five, gMat]
+        set A0 : ℝ := aFac
+        set D0 : ℝ := rc - vSq
+        set s0 : ℝ := sD
+        have hA0 : 0 < A0 := hAPos
+        have hD0 : 0 < D0 := hDPos
+        have hs0 : 0 < s0 := hsDPos
+        clear_value A0 D0 s0
+        field_simp [hrc.ne', hA0.ne', hD0.ne', hs0.ne']
+        ring
   have hK00 :
       bklsExactK v P lapV dtV dV dtP dP rc 0 0 =
         -(rc + phi + 2 * (vDotDtV + dtP)) / (2 * aFac * sD) := by
@@ -1965,7 +2061,7 @@ private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fi
         ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v dtV P dtP rc a) +
          (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v dtV P dtP rc a))) = _
     rw [hL, hR]
-    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
     ring
   have hKi0 : ∀ i : Fin 3,
       bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 =
@@ -1993,26 +2089,28 @@ private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fi
             (v i * (1 + phi / rc) / (aFac * sD) - (vDotDV i + dP i) / (aFac * sD) +
               dtV i / sD + v i * (vDotDtV + dtP) / (rc * aFac * sD)) := by
       unfold bklsExactK
-      rw [Finset.sum_add_distrib, hN4, hDrI0, hTangI]
+      simp only [Finset.sum_add_distrib, Fin.castSucc_zero]
+      rw [hN4, hDrI0, hTangI]
       change (1 / 2 : ℝ) *
         (rc / (aFac * sD) * ((v i / rc) * (1 + phi / rc)) +
           ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a 0 * bklsDirDerivNormal v (dV i) P (dP i) rc a) +
            (∑ a : Fin 5, bkls5DMetric v P lapV rc rc i.succ.castSucc a * bklsDirDerivNormal v dtV P dtP rc a))) = _
       rw [hL, hR]
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
       ring
     have h2 :
         bklsExactK v P lapV dtV dV dtP dP rc 0 i.succ =
           bklsExactK v P lapV dtV dV dtP dP rc i.succ 0 := by
       rw [h1]
       unfold bklsExactK
-      rw [Finset.sum_add_distrib, hN4, hDr0I, hTangI]
+      simp only [Finset.sum_add_distrib, Fin.castSucc_zero]
+      rw [hN4, hDr0I, hTangI]
       change (1 / 2 : ℝ) *
         (rc / (aFac * sD) * ((v i / rc) * (1 + phi / rc)) +
           ((∑ a : Fin 5, bkls5DMetric v P lapV rc rc a i.succ.castSucc * bklsDirDerivNormal v dtV P dtP rc a) +
            (∑ a : Fin 5, bkls5DMetric v P lapV rc rc 0 a * bklsDirDerivNormal v (dV i) P (dP i) rc a))) = _
       rw [hL', hR']
-      field_simp [hrc.ne', hA.ne', hsDPos.ne']
+      field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
       ring
     exact ⟨h1, h2⟩
   have hKij : ∀ i j : Fin 3,
@@ -2037,7 +2135,7 @@ private theorem bklsExactK_explicit (v : Fin 3 → ℝ) (P : ℝ) (lapV dtV : Fi
     unfold bklsExactK
     rw [Finset.sum_add_distrib, hN4, hDrIJ, hTangI, hTangJ]
     rw [hL, hR]
-    field_simp [hrc.ne', hA.ne', hsDPos.ne']
+    field_simp [hrc.ne', hAPos.ne', hsDPos.ne']
     ring
   exact ⟨hK00, hKi0, hKij⟩
 
@@ -2063,11 +2161,11 @@ private theorem hasDerivAt_even_second_deriv (F F_u F_u' : ℝ → ℝ) (c₂ : 
     (hVal : F_u' 0 = c₂) :
     HasDerivAt F 0 0 ∧ HasDerivAt (deriv F) (2 * c₂) 0 := by
   have hSq0 : HasDerivAt (fun ε : ℝ => ε ^ 2) 0 0 := by
-    have h := (hasDerivAt_id (0 : ℝ)).pow 2
-    convert h using 1
-    ring
+    simpa using hasDerivAt_pow 2 (0 : ℝ)
   have hF0 : HasDerivAt F 0 0 := by
-    have hComp := hDeriv.self_of_nhds.comp 0 hSq0
+    have hD0 : HasDerivAt F_u (F_u' ((0 : ℝ) ^ 2)) ((0 : ℝ) ^ 2) := by
+      simpa using hDeriv.self_of_nhds
+    have hComp := HasDerivAt.comp (h := fun ε : ℝ => ε ^ 2) (h₂ := F_u) 0 hD0 hSq0
     rw [mul_zero] at hComp
     exact hComp.congr_of_eventuallyEq hEq
   have hSqCont : ContinuousAt (fun ε : ℝ => ε ^ 2) 0 := (continuous_pow 2).continuousAt
@@ -2078,14 +2176,12 @@ private theorem hasDerivAt_even_second_deriv (F F_u F_u' : ℝ → ℝ) (c₂ : 
   have hDerivEq : deriv F =ᶠ[nhds 0] fun ε : ℝ => F_u' (ε ^ 2) * (2 * ε) := by
     filter_upwards [hEq.eventually_nhds, hDerivAtSq] with ε hEqε hDε
     have hSqε : HasDerivAt (fun x : ℝ => x ^ 2) (2 * ε) ε := by
-      have h := (hasDerivAt_id ε).pow 2
-      convert h using 1
-      ring
-    exact ((hDε.comp ε hSqε).congr_of_eventuallyEq hEqε).deriv
+      simpa [Nat.cast_ofNat] using hasDerivAt_pow 2 ε
+    exact ((HasDerivAt.comp (h := fun x : ℝ => x ^ 2) (h₂ := F_u) ε hDε hSqε).congr_of_eventuallyEq hEqε).deriv
   have hContComp : ContinuousAt (fun ε : ℝ => F_u' (ε ^ 2)) 0 := by
     have h0 : (0 : ℝ) ^ 2 = 0 := by norm_num
     have hC : ContinuousAt F_u' ((0 : ℝ) ^ 2) := by simpa [h0] using hCont
-    exact hC.comp hSqCont
+    exact ContinuousAt.comp (f := fun ε : ℝ => ε ^ 2) (g := F_u') hC hSqCont
   have hValComp : F_u' ((0 : ℝ) ^ 2) = c₂ := by simpa using hVal
   have hSecond : HasDerivAt (deriv F) (2 * c₂) 0 :=
     (hasDerivAt_cont_mul_two_id_zero (fun ε => F_u' (ε ^ 2)) c₂ hContComp hValComp).congr_of_eventuallyEq
@@ -2158,7 +2254,6 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
     have hSD : HasDerivAt sFn (-vSq / (2 * sFn u)) u := by
       have hC := hDD.sqrt hu.1.ne'
       convert hC using 1
-      field_simp [hsPos.ne']
     have hInv := hSD.inv hsPos.ne'
     have hSq : (sFn u) ^ 2 = dFn u := Real.sq_sqrt hu.1.le
     convert hInv using 1
@@ -2182,7 +2277,6 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
     have hSD : HasDerivAt sFn (-vSq / (2 * sFn u)) u := by
       have hC := hDD.sqrt hu.1.ne'
       convert hC using 1
-      field_simp [hsPos.ne']
     have hGD : HasDerivAt gFn (gFn' u) u := by
       have hM := hAD.mul hSD
       convert hM using 1
@@ -2190,8 +2284,6 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
       ring
     have hInv := hGD.inv hgPos.ne'
     convert hInv using 1
-    simp only [invGFn']
-    ring
   have hInvSCont : ContinuousAt invSFn' 0 := by
     have hD0 : dFn 0 ≠ 0 := by simp [dFn, hrc.ne']
     have hS0 : sFn 0 ≠ 0 := by simp [sFn, dFn, hsRcPos.ne']
@@ -2362,7 +2454,6 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
     have hPhiE : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
     rw [hPhiE]
     field_simp [hrc.ne', hAPos.ne', hsPos.ne']
-    ring
   have hKijEq : ∀ i j : Fin 3,
       (fun ε => bklsScaledK rc J P dtP lapV ε i.succ j.succ) =ᶠ[nhds 0]
         (fun ε => kijU i j (ε ^ 2)) := by
@@ -2400,7 +2491,7 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
   have hK00_0 : bklsScaledK rc J P dtP lapV 0 0 0 = -(1 / 2 : ℝ) * Real.sqrt rc := by
     have h0 : bklsScaledK rc J P dtP lapV 0 0 0 = k00U ((0 : ℝ) ^ 2) := hK00Eq.self_of_nhds
     rw [h0]
-    simp only [k00U, zero_pow (by norm_num : 2 ≠ 0), zero_mul, add_zero, hInvG0]
+    simp only [k00U, zero_pow (by norm_num : 2 ≠ 0), zero_mul, mul_zero, add_zero, hInvG0]
     field_simp [hsRcPos.ne']
     rw [hsRcSq]
   have hKij_0 : ∀ i j : Fin 3, bklsScaledK rc J P dtP lapV 0 i.succ j.succ = 0 := by
@@ -2450,7 +2541,6 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
       have hPhiE : ε ^ 2 * vSq + 2 * (ε ^ 2 * P) = ε ^ 2 * phi := by simp only [phi]; ring
       rw [hPhiE]
       field_simp [hrc.ne', hAPos.ne', hsPos.ne']
-      ring
     have hVal0 : bklsScaledK rc J P dtP lapV 0 i.succ 0 = 0 := by
       have h0 : bklsScaledK rc J P dtP lapV 0 i.succ 0 = (0 : ℝ) * coeff 0 := hEqI0.self_of_nhds
       rw [h0]
@@ -2576,8 +2666,8 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
   have hT00_0 : bklsScaledTby rc J P dtP lapV 0 0 0 = 0 := by
     have h0 : bklsScaledTby rc J P dtP lapV 0 0 0 = t00U ((0 : ℝ) ^ 2) := hT00Eq.self_of_nhds
     rw [h0]
-    simp only [t00U, kTrU, k00U, kijU, zero_pow (by norm_num : 2 ≠ 0), zero_mul, neg_zero,
-      zero_div, add_zero, Finset.sum_const_zero, hInvG0]
+    simp only [t00U, kTrU, k00U, kijU, zero_pow (by norm_num : 2 ≠ 0), zero_mul, mul_zero,
+      neg_zero, zero_div, add_zero, hInvG0]
     field_simp [hrc.ne', hsRcPos.ne']
     ring
   have hTij_0 : ∀ i j : Fin 3,
@@ -2586,9 +2676,10 @@ private theorem bkls_hydro_from_exact_scaling (rc : ℝ) (hrc : 0 < rc)
     have h0 : bklsScaledTby rc J P dtP lapV 0 i.succ j.succ = tijU i j ((0 : ℝ) ^ 2) :=
       (hTijEq i j).self_of_nhds
     rw [h0]
-    simp only [tijU, kTrU, k00U, kijU, zero_pow (by norm_num : 2 ≠ 0), zero_mul, neg_zero,
-      zero_div, add_zero, sub_zero, Finset.sum_const_zero, hInvG0]
+    simp only [tijU, kTrU, k00U, kijU, Fin.sum_univ_three, zero_pow (by norm_num : 2 ≠ 0),
+      zero_mul, mul_zero, neg_zero, zero_div, add_zero, hInvG0]
     field_simp [hrc.ne', hsRcPos.ne']
+    ring
   have hK00_2 := hasDerivAt_even_second_deriv
     (fun ε => bklsScaledK rc J P dtP lapV ε 0 0) k00U k00U'
     (-((∑ k : Fin 3, (J.v k) ^ 2) + P) / (2 * Real.sqrt rc))
@@ -2690,9 +2781,7 @@ private theorem bklsHydroTby_explicit_and_derivs (rc : ℝ) (hrc : 0 < rc) :
         1 / (2 * Real.sqrt rc) + P / (2 * rc * Real.sqrt rc) +
           (∑ k : Fin 3, dV k k) / Real.sqrt rc := by
       unfold bklsHydroKTrace
-      simp only [Fin.sum_univ_four, Fin.sum_univ_three, gamma4InvDiag, bklsHydroK,
-        Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
-        Matrix.head_cons, Matrix.tail_cons]
+      simp [Fin.sum_univ_four, Fin.sum_univ_three, gamma4InvDiag, bklsHydroK]
       field_simp [hrc.ne', hsRcPos.ne']
       rw [hsRcSq]
       ring

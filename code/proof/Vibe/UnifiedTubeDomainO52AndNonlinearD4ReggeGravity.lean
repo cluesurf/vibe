@@ -723,9 +723,11 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
     gᵀ * twoHStar42 * g = twoHStar42 := by
   have hDecomp :
       twoHStar42 =
-        (2 : ℤ) • gram42 +
-        (2 : ℤ) • Matrix.vecMulVec (gram42 *ᵥ pStar1) (gram42 *ᵥ pStar1) +
-        (2 : ℤ) • Matrix.vecMulVec (gram42 *ᵥ pStar2) (gram42 *ᵥ pStar2) := by
+        gram42 + gram42 +
+        Matrix.vecMulVec (gram42 *ᵥ pStar1) (gram42 *ᵥ pStar1) +
+        Matrix.vecMulVec (gram42 *ᵥ pStar1) (gram42 *ᵥ pStar1) +
+        Matrix.vecMulVec (gram42 *ᵥ pStar2) (gram42 *ᵥ pStar2) +
+        Matrix.vecMulVec (gram42 *ᵥ pStar2) (gram42 *ᵥ pStar2) := by
     decide
   rcases hPlane with ⟨⟨a, b, hp1⟩, ⟨c, d, hp2⟩⟩
   let gQ : Matrix (Fin 6) (Fin 6) ℚ := g.map (Int.cast : ℤ → ℚ)
@@ -848,10 +850,14 @@ private theorem twoHStar42_preserves_of_stab (g : Matrix (Fin 6) (Fin 6) ℤ)
   have hFullQ : gQᵀ * (twoHStar42.map (Int.cast : ℤ → ℚ)) * gQ = twoHStar42.map (Int.cast : ℤ → ℚ) := by
     have hDecQ : twoHStar42.map (Int.cast : ℤ → ℚ) =
         (2 : ℚ) • GQ + (2 : ℚ) • (Matrix.vecMulVec u1 u1 + Matrix.vecMulVec u2 u2) := by
-      rw [hDecomp]
+      have hu1 : u1 = fun k => ((gram42 *ᵥ pStar1) k : ℚ) := by
+        ext k; simp [u1, GQ, p1Q, Matrix.mulVec, dotProduct]
+      have hu2 : u2 = fun k => ((gram42 *ᵥ pStar2) k : ℚ) := by
+        ext k; simp [u2, GQ, p2Q, Matrix.mulVec, dotProduct]
+      rw [hDecomp, hu1, hu2]
       ext i j
-      simp [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply,
-        Matrix.vecMulVec_apply, Matrix.mulVec, dotProduct, GQ, u1, u2, p1Q, p2Q]
+      simp only [Matrix.map_apply, Matrix.add_apply, Matrix.smul_apply, smul_eq_mul,
+        Matrix.vecMulVec_apply, GQ, Int.cast_add, Int.cast_mul]
       ring
     rw [hDecQ, Matrix.mul_add, Matrix.add_mul, Matrix.mul_smul, Matrix.smul_mul,
       Matrix.mul_smul, Matrix.smul_mul, hGQ, hRank2]
@@ -1070,24 +1076,21 @@ private theorem stabMatrixOfWB2WB4_props (hg : SignedPerm 2 × SignedPerm 4) :
     have hu_qm : ∀ k, actWB4OnUnit g k ⬝ᵥ (gram42 *ᵥ actWB2OnQMinus h) = 0 := fun k => by
       rw [hSymm, hqm_u]
     intro a b
-    have hcol0 : (fun i => stabMatrixOfWB2WB4 (h, g) i 0) =
-        fun i => 1 * actWB2OnQPlus h i + 1 * actWB2OnQMinus h i + (-1) * actWB4OnUnit g 3 i := by
-      ext i; simp [stabMatrixOfWB2WB4]; ring
-    have hcol1 : (fun i => stabMatrixOfWB2WB4 (h, g) i 1) = actWB4OnUnit g 0 := by
-      ext i; simp [stabMatrixOfWB2WB4]
-    have hcol2 : (fun i => stabMatrixOfWB2WB4 (h, g) i 2) = actWB4OnUnit g 1 := by
-      ext i; simp [stabMatrixOfWB2WB4]
-    have hcol3 : (fun i => stabMatrixOfWB2WB4 (h, g) i 3) = actWB4OnUnit g 2 := by
-      ext i; simp [stabMatrixOfWB2WB4]
-    have hcol4 : (fun i => stabMatrixOfWB2WB4 (h, g) i 4) =
-        fun i => 0 * actWB2OnQPlus h i + (-1) * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i := by
-      ext i; simp [stabMatrixOfWB2WB4]
-    have hcol5 : (fun i => stabMatrixOfWB2WB4 (h, g) i 5) =
-        fun i => (-1) * actWB2OnQPlus h i + 0 * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i := by
-      ext i; simp [stabMatrixOfWB2WB4]
+    have hcol : ∀ k : Fin 6, (fun i => stabMatrixOfWB2WB4 (h, g) i k) =
+        match k with
+        | ⟨0, _⟩ => fun i => 1 * actWB2OnQPlus h i + 1 * actWB2OnQMinus h i + (-1) * actWB4OnUnit g 3 i
+        | ⟨1, _⟩ => actWB4OnUnit g 0
+        | ⟨2, _⟩ => actWB4OnUnit g 1
+        | ⟨3, _⟩ => actWB4OnUnit g 2
+        | ⟨4, _⟩ => fun i => 0 * actWB2OnQPlus h i + (-1) * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i
+        | ⟨5, _⟩ => fun i => (-1) * actWB2OnQPlus h i + 0 * actWB2OnQMinus h i + 1 * actWB4OnUnit g 3 i := by
+      intro k
+      ext i
+      fin_cases k <;> (simp [stabMatrixOfWB2WB4]; try ring)
+    rw [hcol a, hcol b]
     fin_cases a <;> fin_cases b <;>
-      (simp only [hcol0, hcol1, hcol2, hcol3, hcol4, hcol5,
-        hLin, hLinR, hpp, hmm, hpm, hmp, hqp_u, hqm_u, hu_qp, hu_qm, hu]
+      (dsimp only
+       simp only [hLin, hLinR, hpp, hmm, hpm, hmp, hqp_u, hqm_u, hu_qp, hu_qm, hu]
        decide)
   refine ⟨?_, ?_, ?_⟩
   · ext a b
@@ -1433,8 +1436,8 @@ private theorem borel_tube_identities :
     ext i
     fin_cases i <;>
       simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, eichlerSiegelTv42Ambient,
-        d31VecOfCoords, d31HalfNorm, borelZ, eta4C] <;>
-      ring
+        d31VecOfCoords, d31HalfNorm, borelZ, eta4C]
+    ring
   · intro c z hz
     simpa [inForwardTube, eta4R] using hz
   · intro z ⟨hy0, hyEta⟩
@@ -1476,14 +1479,50 @@ private theorem borel_tube_identities :
       have hNeg : y0 ^ 2 * (-x0 ^ 2 + x1 ^ 2 + x2 ^ 2 + x3 ^ 2) < 0 :=
         mul_neg_of_pos_of_neg (sq_pos_of_pos hy0) hEtaXNeg
       linarith
+    have hEtaJ : eta4C (jPlusTubeAction z) (jPlusTubeAction z) = 4 / eta4C z z := by
+      have hj0 : jPlusTubeAction z 0 = 2 / eta4C z z * z 0 := by simp [jPlusTubeAction]
+      have hj1 : jPlusTubeAction z 1 = -(2 / eta4C z z) * z 1 := by simp [jPlusTubeAction]
+      have hj2 : jPlusTubeAction z 2 = -(2 / eta4C z z) * z 2 := by simp [jPlusTubeAction]
+      have hj3 : jPlusTubeAction z 3 = -(2 / eta4C z z) * z 3 := by simp [jPlusTubeAction]
+      have hL : eta4C (jPlusTubeAction z) (jPlusTubeAction z) =
+          -(jPlusTubeAction z 0 * jPlusTubeAction z 0) +
+          jPlusTubeAction z 1 * jPlusTubeAction z 1 +
+          jPlusTubeAction z 2 * jPlusTubeAction z 2 +
+          jPlusTubeAction z 3 * jPlusTubeAction z 3 := by
+        unfold eta4C; ring
+      have hZ : -(z 0 * z 0) + z 1 * z 1 + z 2 * z 2 + z 3 * z 3 = eta4C z z := by
+        unfold eta4C; ring
+      rw [hL, hj0, hj1, hj2, hj3]
+      calc
+        -(2 / eta4C z z * z 0 * (2 / eta4C z z * z 0)) +
+            -(2 / eta4C z z) * z 1 * (-(2 / eta4C z z) * z 1) +
+            -(2 / eta4C z z) * z 2 * (-(2 / eta4C z z) * z 2) +
+            -(2 / eta4C z z) * z 3 * (-(2 / eta4C z z) * z 3)
+            = 4 * (-(z 0 * z 0) + z 1 * z 1 + z 2 * z 2 + z 3 * z 3) / (eta4C z z) ^ 2 := by
+              ring
+        _ = 4 * eta4C z z / (eta4C z z) ^ 2 := by rw [hZ]
+        _ = 4 / eta4C z z := by field_simp [hEtaNe]
     have hProj :
         (properInversionJPlus42.map (Int.cast : ℤ → ℂ)) *ᵥ borelZ z =
           (-(1 / 2 : ℂ) * eta4C z z) • borelZ (jPlusTubeAction z) := by
       ext i
-      fin_cases i <;>
-        (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
-          jPlusTubeAction, eta4C]
-         try (field_simp [hEtaNe]; ring))
+      fin_cases i
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
+          jPlusTubeAction]
+        field_simp [hEtaNe]
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
+          jPlusTubeAction]
+        field_simp [hEtaNe]
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
+          jPlusTubeAction]
+        field_simp [hEtaNe]
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ,
+          jPlusTubeAction]
+        field_simp [hEtaNe]
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ, hEtaJ]
+        field_simp [hEtaNe]
+        norm_num
+      · simp [Matrix.mulVec, dotProduct, Fin.sum_univ_six, properInversionJPlus42, borelZ]
     have hy0Prime : 0 < (jPlusTubeAction z 0).im := by
       have hNormPos : 0 < Complex.normSq (eta4C z z) := Complex.normSq_pos.mpr hEtaNe
       have hImEq : (jPlusTubeAction z 0).im =
@@ -1567,7 +1606,8 @@ private theorem borel_tube_identities :
                   (fun μ => (jPlusTubeAction z μ).im) : ℝ) : ℂ) := by
                 rw [hHerm]
       have hqNorm : star q * q = ((Complex.normSq q : ℝ) : ℂ) := by
-        apply Complex.ext <;> simp [Complex.normSq_apply] <;> ring
+        apply Complex.ext <;> simp [Complex.normSq_apply]
+        ring
       rw [hqNorm] at hEqC
       have hReEq := congrArg Complex.re hEqC
       simp only [Complex.ofReal_re, Complex.mul_re, Complex.ofReal_im, zero_mul, sub_zero] at hReEq
@@ -1922,17 +1962,13 @@ private theorem wick_continuation_and_shared_d3u :
       Complex.I • ![1, 0, 0, 0, 0, 0, 1] := by
     ext i
     fin_cases i <;>
-      (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi]
-       try field_simp [hRt2Ne]
-       try ring)
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi]
   have hWickES : wickMat52C psiWick *ᵥ ![0, 0, 0, 0, 0, 0, 1] =
       Complex.I • ![2, 0, 0, 0, 0, 0, 1] := by
     ext i
     fin_cases i <;>
       (simp [Matrix.mulVec, dotProduct, Fin.sum_univ_seven, wickMat52C, hCoshPsi, hSinhPsi]
-       try (rw [hRt2Sq]; ring)
-       try (rw [mul_left_comm, ← pow_two, hRt2Sq]; ring)
-       try ring)
+       try linear_combination Complex.I * hRt2Sq)
   have hArcosh : Real.arcosh 3 = 2 * Real.log (1 + Real.sqrt 2) := by
     have hNonneg : 0 ≤ 2 * Real.log (1 + Real.sqrt 2) := by
       have : (1 : ℝ) ≤ 1 + Real.sqrt 2 := by linarith [Real.sqrt_nonneg 2]
@@ -2236,7 +2272,7 @@ private theorem d4_vs_kuhn_simplex_geometry :
     have hDet2 : ((2 : ℝ) • edgeMatD4Simplex).det = -8 := by
       have hmap := (RingHom.map_det (Int.castRingHom ℝ) M2).symm
       rw [hEq2]
-      simpa [RingHom.mapMatrix_apply, hDetM2] using hmap.symm
+      simpa [RingHom.mapMatrix_apply, hDetM2] using hmap
     rw [Matrix.det_smul, Fintype.card_fin] at hDet2
     linarith
   have hDetUKuhn : edgeMatKuhnSimplex.det = 1 := by
@@ -2322,9 +2358,8 @@ private theorem d4_vs_kuhn_condition_numbers :
                 (x 1 * x 2 + x 1 * x 3 + x 2 * x 3)) -
               (2 - Real.sqrt 3) * (x 0 ^ 2 + x 1 ^ 2 + x 2 ^ 2 + x 3 ^ 2)) =
             2 * Real.sqrt 3 * (Real.sqrt 3 * x 0 + s) ^ 2 + (2 * Real.sqrt 3 - 3) * d := by
-        have : Real.sqrt 3 * Real.sqrt 3 = 3 := Real.mul_self_sqrt (by norm_num)
         simp only [s, d]
-        linear_combination (2 * x 0 ^ 2 * Real.sqrt 3) * (3 - Real.sqrt 3 ^ 2)
+        linear_combination -(2 * Real.sqrt 3 * x 0 ^ 2 + 4 * x 0 * (x 1 + x 2 + x 3)) * hRt3Sq
       have hCoef : 0 ≤ 2 * Real.sqrt 3 - 3 := by nlinarith [hRt3Sq, hRt3Pos]
       have hRHS : 0 ≤ 2 * Real.sqrt 3 * (Real.sqrt 3 * x 0 + s) ^ 2 + (2 * Real.sqrt 3 - 3) * d := by
         nlinarith [sq_nonneg (Real.sqrt 3 * x 0 + s), mul_nonneg hCoef hdNN]
@@ -2335,7 +2370,7 @@ private theorem d4_vs_kuhn_condition_numbers :
                 (x 1 * x 2 + x 1 * x 3 + x 2 * x 3))) =
             2 * Real.sqrt 3 * (Real.sqrt 3 * x 0 - s) ^ 2 + (2 * Real.sqrt 3 + 3) * d := by
         simp only [s, d]
-        linear_combination (2 * x 0 ^ 2 * Real.sqrt 3) * (3 - Real.sqrt 3 ^ 2)
+        linear_combination -(2 * Real.sqrt 3 * x 0 ^ 2 - 4 * x 0 * (x 1 + x 2 + x 3)) * hRt3Sq
       have hRHS : 0 ≤ 2 * Real.sqrt 3 * (Real.sqrt 3 * x 0 - s) ^ 2 + (2 * Real.sqrt 3 + 3) * d := by
         nlinarith [sq_nonneg (Real.sqrt 3 * x 0 - s), mul_nonneg (by linarith : (0 : ℝ) ≤ 2 * Real.sqrt 3 + 3) hdNN]
       linarith
@@ -2366,7 +2401,7 @@ private theorem d4_vs_kuhn_condition_numbers :
         x ⬝ᵥ (gramKuhnSimplex *ᵥ x) ≤ lMax * (∑ i : Fin 4, x i ^ 2)) →
       29 < lMax / lMin ∧ (207 / 100 : ℝ) * (7 + 4 * Real.sqrt 3) < lMax / lMin := by
     intro lMin lMax hMinPos hSpec
-    -- Test vectors: v = (2, 4, 5, 6) gives lMax >= 671 / 81; u = (11, -17, 15, -6) gives lMin <= 190 / 671.
+    -- Test vectors: v = (2, 4, 5, 6) gives lMax >= 671 / 81 and u = (11, -17, 15, -6) gives lMin <= 190 / 671.
     let v : Fin 4 → ℝ := ![2, 4, 5, 6]
     let u : Fin 4 → ℝ := ![11, -17, 15, -6]
     have hvSpec := (hSpec v).2
@@ -2596,7 +2631,7 @@ private theorem hinge_r2_positivity_and_sharpness {n : ℕ} (hn : 0 < n)
     intro c v hc hv
     have hex : ∃ i : Fin n, v i ≠ 0 := by
       by_contra h
-      push_neg at h
+      push Not at h
       exact hv (funext h)
     rcases hex with ⟨i₀, hi₀⟩
     have hTermPos : 0 < c i₀ * v i₀ ^ 2 := mul_pos (hc i₀) (sq_pos_of_ne_zero hi₀)
@@ -2693,7 +2728,7 @@ private theorem fresnel_oscillatory_vs_euclidean_divergence (a : ℝ) (ha : 0 < 
       (nhdsWithin 0 (Set.Ioi 0)) (nhds (Real.pi / a)) := by
     have hCont : ContinuousAt (fun δ : ℝ => Real.pi / Real.sqrt (δ ^ 2 + a ^ 2)) 0 := by
       refine ContinuousAt.div continuousAt_const ?_ ?_
-      · exact (continuous_sqrt.comp ((continuous_pow 2).add continuous_const)).continuousAt
+      · exact (Real.continuous_sqrt.comp ((continuous_pow 2).add continuous_const)).continuousAt
       · simp [Real.sqrt_sq ha.le, ha.ne']
     have hVal : Real.pi / Real.sqrt ((0 : ℝ) ^ 2 + a ^ 2) = Real.pi / a := by
       simp [Real.sqrt_sq ha.le]
@@ -2738,8 +2773,10 @@ private theorem frg_fixed_point_from_u (nS nD nV u : ℝ) (hu : 0 < u)
     ring
   have hOneSubGB2 : 1 - g * frgB2 lam = (18 * u ^ 2 - 10 * u + 14 - M) / D := by
     rw [hB2]
-    simp only [g, D]
+    have hgDef : g = 12 * Real.pi / D := rfl
+    rw [hgDef]
     field_simp [hDenPos.ne', hPiPos.ne']
+    simp only [D]
     ring
   have hDenNe : 1 - g * frgB2 lam ≠ 0 := by
     rw [hOneSubGB2]
@@ -2747,8 +2784,11 @@ private theorem frg_fixed_point_from_u (nS nD nV u : ℝ) (hu : 0 < u)
   have hEtaEq : frgEtaN g lam nS nD nV = -2 := by
     unfold frgEtaN
     rw [hB1, hOneSubGB2]
-    simp only [g, D]
+    have hgDef : g = 12 * Real.pi / D := rfl
+    rw [hgDef]
+    set E := 18 * u ^ 2 - 10 * u + 14 - M
     field_simp [hDenPos.ne', hPiPos.ne', hEtaDenNe]
+    simp only [E]
     ring
   have hBetaG : frgBetaG g lam nS nD nV = 0 := by
     unfold frgBetaG
@@ -2757,9 +2797,15 @@ private theorem frg_fixed_point_from_u (nS nD nV u : ℝ) (hu : 0 < u)
   have hBetaLam : frgBetaLambda g lam nS nD nV = 0 := by
     unfold frgBetaLambda
     rw [hEtaEq, h1m2lam]
-    simp only [g, lam, D, V]
-    field_simp [hu.ne', hDenPos.ne', hPiPos.ne']
-    linear_combination hCubicZero
+    have hEq : (-2 - 2) * lam + g / (4 * Real.pi) * (10 * (1 - -2 / 6) / (1 / u) - 8 + (nS - 4 * nD + 2 * nV)) =
+        (-2 * (u - 1) * D + u * (40 * u - 3 * (8 - V))) / (u * D) := by
+      have hgDef : g = 12 * Real.pi / D := rfl
+      have hlamDef : lam = (u - 1) / (2 * u) := rfl
+      rw [hgDef, hlamDef]
+      field_simp [hu.ne', hDenPos.ne', hPiPos.ne']
+      simp only [V]
+      ring
+    rw [hEq, hCubicZero, zero_div]
   exact ⟨hgPos, hLamLt, hBetaG, hBetaLam⟩
 
 private theorem frg_nogo_overscalarized_sm :
@@ -2795,22 +2841,30 @@ private theorem frg_nogo_overscalarized_sm :
     unfold frgEtaN at hEtaEq
     rw [h0, div_zero] at hEtaEq
     norm_num at hEtaEq
-  have hGmulD : g * (24 * u ^ 2 - 15 * u - 20) = 12 * Real.pi := by
+  set D := 24 * u ^ 2 - 15 * u - 20
+  have hGmulD : g * D = 12 * Real.pi := by
     unfold frgEtaN at hEtaEq
     have hmul := (div_eq_iff hDenEtaNe).mp hEtaEq
     rw [hB1, hB2] at hmul
     field_simp [hPiPos.ne'] at hmul
+    simp only [D]
     linarith
-  have hDPos : 0 < 24 * u ^ 2 - 15 * u - 20 := by
+  have hDPos : 0 < D := by
     have hR : 0 < 12 * Real.pi := by positivity
     nlinarith
-  have hgVal : g = 12 * Real.pi / (24 * u ^ 2 - 15 * u - 20) := by
-    exact eq_div_of_mul_eq hDPos.ne' hGmulD
+  have hgVal : g = 12 * Real.pi / D := eq_div_of_mul_eq hDPos.ne' hGmulD
   unfold frgBetaLambda at hBL
   rw [hEtaEq, h1m2lam, hLamEq, hgVal] at hBL
-  have hNumZero : -48 * u ^ 3 + 118 * u ^ 2 - 128 * u - 40 = 0 := by
-    field_simp [huPos.ne', hDPos.ne', hPiPos.ne'] at hBL
-    linarith
+  have hBLFrac :
+      (-2 - 2) * ((u - 1) / (2 * u)) +
+        12 * Real.pi / D / (4 * Real.pi) * (10 * (1 - -2 / 6) / (1 / u) - 8 + (34 - 4 * 24 + 2 * 12)) =
+        (-48 * u ^ 3 + 118 * u ^ 2 - 128 * u - 40) / (u * D) := by
+    field_simp [huPos.ne', hDPos.ne', hPiPos.ne']
+    simp only [D]
+    ring
+  rw [hBLFrac] at hBL
+  have hNumZero : -48 * u ^ 3 + 118 * u ^ 2 - 128 * u - 40 = 0 :=
+    (div_eq_zero_iff.mp hBL).resolve_right (mul_pos huPos hDPos).ne'
   have hQuadPos : 0 < 48 * u ^ 2 - 118 * u + 128 := by
     have hSOS : 48 * (48 * u ^ 2 - 118 * u + 128) = (48 * u - 59) ^ 2 + 2663 := by ring
     nlinarith [sq_nonneg (48 * u - 59)]

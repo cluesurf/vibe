@@ -120,7 +120,7 @@ Lifting our index-1 `{3, 4, 3, 4}` generators from `v₀^⊥ ⊂ {3, 3, 3, 4, 3}
 
 Enumerating all `240` norm-2 roots of `E₈` (`112` integer `D₈` roots `(±1, ±1, 0⁶)` plus `128` half-integer spinor roots `(±½)⁸` with even minus count) and placing `A₂ = SU(3)_F` on `x₆ + x₇ + x₈ = 0` (`β₁ = e₆ − e₇`, `β₂ = e₇ − e₈`, `det = 3`) with `E₆ = A₂^⊥` (`x₆ = x₇ = x₈`, `det = 3`) produces the exact partition:
 
-- **`E₆` (`72` roots, `78 = 72 + 6` adjoint):** `40` `D₅ = Spin(10)` roots (`Q_ψ = 0`), `16` spinor roots (`Q_ψ = +3`), and `16` conjugate spinor roots (`Q_ψ = −3`).
+- **`E₆` (`72` roots, `78 = 72 + 6` adjoint):** `40` `D₅ = Spin(10)` roots (`Q_ψ = 0`), `16` conjugate spinor roots (`16̄`, `Q_ψ = +3`), and `16` spinor roots (`16`, `Q_ψ = −3`).
 - **`A₂ = SU(3)_F` (`6` roots, `8 = 6 + 2` adjoint):** `±(e₆ − e₇)`, `±(e₇ − e₈)`, `±(e₆ − e₈)`.
 - **`(27, 3)` (`81` roots) and `(27̄, 3̄)` (`81` roots):** Each of the three generations `a ∈ {6, 7, 8}` decomposes identically under `Spin(10) × U(1)_ψ` (where `Q_ψ = −2(x₆ + x₇ + x₈)`) as:
 
@@ -149,9 +149,9 @@ Moving from `E₈` to the hyperbolic Kac-Moody algebra `E₁₀` resolves this n
 | `ℓ = 1, d = 2` | `(120_H, 3)` | `3,875` | `4` | `(1, −1)` | **`+2` (real root)** | **`−2`** |
 | `ℓ = 1, d = 2` | `(10_H, 6̄)` (flavor-symmetric!) | `3,875` | `4` | `(1, −1)` | **`+2` (real root)** | **`−2`** |
 | `ℓ = 1, d = 3` | `(126̄_H, 3)` | `30,380` | `6` | `(2, −1)` | **`+2` (real root)** | **`−2`** |
-| `ℓ = 1, d = 4` | `(126̄_H, 6̄)` (flavor-symmetric!) | `147,250` | `8` | `(3, −1)` | **`+2` (real root)** | **`−2`** |
+| `ℓ = 1, d = 4` | `(126̄_H, 6̄)` (flavor-symmetric!) | `27,000` | `8` | `(3, −1)` | **`+2` (real root)** | **`−2`** |
 
-All four multiplets needed for realistic `Spin(10)` flavor closure appear as **exact real roots (`γ² = +2`) of `E₁₀`** carrying the exact `Q_ψ = −2` charge required to contract with `16_{+1} × 16_{+1}`. Under the complementary Damour-Henneaux-Nicolai `SL(10)` (`A₉`) grading by the branch node `α₉`, exact root enumeration confirms `ℓ_{A₉} = 0`: `45` positive `A₉` roots (`GL(10)` metric), `ℓ_{A₉} = 1`: `120` real roots (`Λ³(10)` 3-form), `ℓ_{A₉} = 2`: `210` real roots (`Λ⁶(10)` 6-form), and `ℓ_{A₉} = 3`: `360` real roots plus `10` null roots of multiplicity `8` (`360 + 80 = 440`, the `(8, 1)` dual graviton).
+The `E₈` weight `x = (1, 1, 1, 1, −1, −1, 1, 1)` of `(126̄_H, 6̄)` lies in the `W(E₈)` orbit of the dominant weight `2 θ_{E₈} = 2 ω₈` (`‖x‖² = 8`), generating the `27,000` irrep in `Sym²(248) = 1 ⊕ 3,875 ⊕ 27,000` at `E₉` depth `d = 4`. All four multiplets needed for realistic `Spin(10)` flavor closure appear as **exact real roots (`γ² = +2`) of `E₁₀`** carrying the exact `Q_ψ = −2` charge required to contract with `16_{+1} × 16_{+1}`. Under the complementary Damour-Henneaux-Nicolai `SL(10)` (`A₉`) grading by the branch node `α₉`, exact root enumeration confirms `ℓ_{A₉} = 0`: `45` positive `A₉` roots (`GL(10)` metric), `ℓ_{A₉} = 1`: `120` real roots (`Λ³(10)` 3-form), `ℓ_{A₉} = 2`: `210` real roots (`Λ⁶(10)` 6-form), and `ℓ_{A₉} = 3`: `360` real roots plus `10` null roots of multiplicity `8` (`360 + 80 = 440`, the `(8, 1)` dual graviton).
 
 ### 2D Brutal Honesty Audit of What `E₈ / E₁₀` Does and Does Not Fix
 
@@ -159,7 +159,7 @@ All four multiplets needed for realistic `Spin(10)` flavor closure appear as **e
 | :--- | :---: | :--- |
 | Why `Spin(10)`, `U(1)_ψ`, `U(1)_X`, and `SU(3)_F` coexist | **YES** | All sit inside `E₈ ⊂ E₁₀` (`248 = (78,1) ⊕ (1,8) ⊕ (27,3) ⊕ (27̄,3̄)`), and `E₆^{++} ⊕ A₂ ⊂ E₁₀` embeds `{3,3,3,4,3}` directly |
 | Why `16_L` and `10_H` share a multiplet and Yukawa coupling | **YES** | `27 = 16_{+1} ⊕ 10_{-2} ⊕ 1_{+4}` with exact `45`-triangle Freudenthal cubic invariant `I₃(27)` |
-| Why `120_H`, `126̄_H`, and symmetric `6̄` Higgs states exist in the root lattice | **PARTIAL** | Absent in `E₈`, present as real roots at `E₁₀` level `ℓ = 1` (`d = 2, 3, 4`), but accompanied by huge exotic irreps (`54, 210, 3875, 30380, ...`) and infinitely many imaginary roots with no mass-splitting mechanism inside `E₁₀` alone |
+| Why `120_H`, `126̄_H`, and symmetric `6̄` Higgs states exist in the root lattice | **PARTIAL** | Absent in `E₈`, present as real roots at `E₁₀` level `ℓ = 1` (`d = 2, 3, 4`), but accompanied by huge exotic irreps (`54, 210, 3875, 27000, 30380, ...`) and infinitely many imaginary roots with no mass-splitting mechanism inside `E₁₀` alone |
 | Chiral `3 × 16_L` without mirror `3 × 16̄_R` | **NO** | `248` is real (`(27,3) ⊕ (27̄,3̄)`), so chiral projection still requires an external orbifold/boundary condition |
 | `U(1)_X` bulk-flux slope `(5, 2, 8)` vs `(5, 3, 7)` | **NO** | `W(A₂) = S₃` commutes identically with `Q_X` (`0` discrepancy across all `6 × 240` root actions) and our `(w^n, w^n, 1)` profile breaks `S₃ → S₂ × 1` |
 | The `14` dimensionless `O(1)` Yukawas or locked `+τ_{1610}` | **NO** | Continuous Yukawa ratios and the quadratic flux polynomial `1 + 6u + 10u²` are not constrained by `E₈` or `E₁₀` root geometry |
