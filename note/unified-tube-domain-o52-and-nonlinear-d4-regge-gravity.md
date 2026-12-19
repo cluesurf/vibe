@@ -72,8 +72,10 @@ Every resolution (`N = 2..6`, up to `62,208` 4-simplices on `D_4`) passes exact 
 | Metric | `D_4` 16-Cell 4-Simplex | `Z^4` Kuhn 4-Simplex | Ratio (`D_4 / Z^4`) |
 | --- | ---: | ---: | ---: |
 | Simplex fatness `Vol_4 / l_max^4` | 0.005208 | 0.002604 | 2.00x fatter |
-| Edge Gram condition number | 13.93 | 29.28 | 2.10x better conditioned |
+| Canonical `v_0`-anchored edge-vector Gram condition number | 13.93 | 29.28 | 2.10x better conditioned |
 | Edge aspect ratio `l_max / l_min` | 1.4142 (`sqrt(2)`) | 2.0000 | tighter isotropic range |
+
+Fatness `Vol_4 / l_max^4` (`2x`) and edge aspect ratio `l_max / l_min` (`sqrt(2) < 2`) are intrinsic vertex-ordering-invariant simplex quality metrics, whereas the edge-vector Gram condition number `kappa(G_{v_i})` depends on the choice of anchor vertex `v_i` (for instance, anchoring the Kuhn simplex at `v_2 = (1, 1, 0, 0)` decouples its Gram matrix into two 2D blocks with `kappa = phi^4 = 6.854`, while at the canonical origin `v_0 = (0, 0, 0, 0)`, `kappa(G_{D4, v_0}) = 7 + 4 sqrt(3) < 14 < 29 < kappa(G_{Kuhn, v_0})`).
 
 ### 2B. Geodesic Edge Lengths to `O(a^6)` and Convergence across Three Nonlinear Curved 4D Metrics
 
@@ -98,7 +100,7 @@ Every metric exhibits clean `O(a^2)` Cheeger-Muller-Schrader convergence on `D_4
 
 ## 3. Conformal-Factor Wall, Higher-Derivative / Lorentzian Stabilization, and 4D FRG Flow
 
-### 3A. Gibbons-Hawking-Perry Conformal-Factor Spectrum and Hamber-Williams `R^2` Stabilization
+### 3A. Gibbons-Hawking-Perry Conformal-Factor Spectrum and Hamber-Williams Hinge Curvature-Squared Stabilization
 
 1. **Full `32 x 32` curved `D_4` conformal Hessian (`N = 2`, Metric A):** Evaluating `H_E = -d^2 S_Regge / d Omega_i d Omega_j` (`8 pi G = 1`) on all 32 vertices proves that **all 31 non-constant conformal eigenvalues are strictly negative**, spanning `[-11.5407, -3.3259]` (with constant scaling mode `-0.0634`). This reproduces the Gibbons-Hawking-Perry Euclidean conformal-factor unboundedness directly on the curved 4D `D_4` complex.
 2. **Joint mode-subspace Hessian (`N = 4` `D_4`):** Separating physical spin-2 TT graviton modes, conformal modes, and longitudinal diffeomorphisms gives:
@@ -106,7 +108,7 @@ Every metric exhibits clean `O(a^2)` Cheeger-Muller-Schrader convergence on `D_4
    - Conformal mode: **`-106.8387`** (strictly negative).
    - Pure longitudinal diffeomorphism mode: **`+0.0006`** (`O(a^2)` gauge invariance, `1 / 60,000` of TT).
    - Canonical kinetic ratio per unit Frobenius norm `||delta g||_F^2`: **`-1.4249`**, closely tracking the exact 4D continuum ratio **`-1.5000`** (`-3/2`).
-3. **Hamber-Williams hinge `R^2` stabilization:** Adding the canonical Hamber-Williams hinge curvature-squared action `S_{R^2}^{HW} = 4 sum_t (A_t eps_t)^2 / V_t` (which avoids the vertex-averaging checkerboard zero-mode trap and naturally appears at `O(a^2)` in the `D_4` spectral/overlap heat kernel) flips **all 31/31 non-constant conformal eigenvalues strictly positive** above the exact threshold **`alpha_crit = 7.2242e-4`**, reaching `minEig = +4.4529` at `2 alpha_crit`. Adding a generic Weyl-squared term `beta C^2`, however, introduces a perturbative Stelle spin-2 ghost unless resolved non-perturbatively.
+3. **Hamber-Williams hinge curvature-squared stabilization:** Adding the canonical Hamber-Williams hinge curvature-squared action `S_{HW} = 4 sum_t (A_t eps_t)^2 / V_t` (which avoids the vertex-averaging checkerboard zero-mode trap) flips **all 31/31 non-constant conformal eigenvalues strictly positive** above the exact threshold **`alpha_crit = 7.2242e-4`**, reaching `minEig = +4.4529` at `2 alpha_crit`. In 4D, however, this hinge curvature-squared term approximates Riemann-squared `int sqrt(g) R_{mu nu rho sigma}^2`, which contains a nonzero Weyl-squared `C^2` projection and therefore already carries the perturbative Stelle (1977) spin-2 ghost tension unless resolved non-perturbatively (unlike pure scalar `int sqrt(g) R^2`).
 4. **Wick-free Lorentzian Fresnel phase:** On the conformal mode `S_Regge(q) = +c q^2` (`c = +53.419`), the Euclidean integral `int exp(+c q^2) dq` diverges exponentially, whereas deterministic Abel-regulated quadrature of the Lorentzian oscillatory integral `int exp(i c q^2) dq` converges to the exact Fresnel value `0.171479 + 0.171479 i` (`numerical = 0.171522 + 0.171436 i`, error `6.06e-5`). In infinite dimensions, however, conditional Fresnel convergence does not construct a countably additive measure.
 
 ### 3B. Exact 4D Litim-Cutoff Wetterich / Reuter Functional RG Flow
@@ -135,10 +137,10 @@ Two quantitative conclusions stand out:
 
 1. **Single arithmetic/geometric unification of `O(5, 1; Z)` and `O(4, 2; Z)`:** Pure Lorentzian `O(4, 2; Z)` acquires finite compact stabilizers (`3,072` / `768` with exact 24-cell `D_4` orthogonal complement at `z_* = (1+i, 0, 0, 0)`) on the Forward Tube `T_+ = SO^+(4, 2) / (SO(4) x SO(2))`, and both `{3, 3, 3, 4, 3}` (`L_{5, 1}`) and `D_{3, 1} + U` (`L_{4, 2}`) sit as exact orthogonal direct summands inside ONE 7D lattice `L_{5, 2} = D_4 + U + <-2>` (linked by an exact `SO(1, 1; C)` Wick continuation) and ONE 12D even unimodular parent `II_{10, 2} = E_8 + U_1 + U_2`.
 2. **Classical `a -> 0` nonlinear 3+1D `D_4` Regge convergence:** Exact `O(a^2)` convergence of both the 4D Regge action and the Schlafli-reduced discrete nonlinear Regge equations to smooth Einstein-Hilbert gravity across conformally warped, unimodular shear (nonzero Weyl), and isotropic Schwarzschild-like metrics on genuine periodic 4-simplex `D_4` complexes.
-3. **Conformal-factor diagnosis, Hamber-Williams `R^2` UV stabilization, and 4D FRG flow:** Direct numerical reproduction of the 31-mode GHP instability, canonical `-3/2` conformal/TT Frobenius ratio, full 31-mode UV stabilization via hinge `R^2`, conditional Fresnel Lorentzian convergence, and exact 4D Litim FRG trajectories confirming weak coupling `g(k_UV) << g_*` at `k_UV = 0.231 M_{Pl,red}` for SM `3 x 16_L` and Minimal `Spin(10)`.
+3. **Conformal-factor diagnosis, Hamber-Williams hinge curvature-squared UV stabilization, and 4D FRG flow:** Direct numerical reproduction of the 31-mode GHP instability, canonical `-3/2` conformal/TT Frobenius ratio, full 31-mode UV stabilization via Hamber-Williams hinge curvature-squared `4 sum_t (A_t eps_t)^2 / V_t` (with its 4D Riemann-squared / `C^2` Stelle ghost tension explicitly noted), conditional Fresnel Lorentzian convergence, and exact 4D Litim FRG trajectories confirming weak coupling `g(k_UV) << g_*` at `k_UV = 0.231 M_{Pl,red}` for SM `3 x 16_L` and Minimal `Spin(10)`.
 
 ### Irreducible Remaining Open Walls
 
 1. **Non-perturbative 3+1D continuum quantum gravity measure:** Proving existence of a rigorous, non-perturbative, reflection-positive (or unitarily causal), diffeomorphism-invariant continuum `a -> 0` path-integral measure over 4D metrics beyond finite-dimensional FRG truncations, classical Regge convergence, and 1D Fresnel integrals remains an unsolved universal problem in mathematical physics.
-2. **Higher-derivative unitarity vs Euclidean boundedness trade-off:** Hinge `R^2` stabilizes Euclidean UV conformal fluctuations without a spin-2 ghost, while a generic `beta C^2` counterterm introduces a perturbative Stelle spin-2 ghost unless controlled non-perturbatively. Conversely, conditional Lorentzian `e^{i S_Regge}` oscillation does not by itself supply a countably additive infinite-dimensional measure.
+2. **Higher-derivative unitarity vs Euclidean boundedness trade-off:** The Hamber-Williams hinge curvature-squared term `4 sum_t (A_t eps_t)^2 / V_t` stabilizes Euclidean UV conformal fluctuations, but in 4D it approximates Riemann-squared `int sqrt(g) R_{mu nu rho sigma}^2` (containing a nonzero Weyl-squared `C^2` projection) and therefore already carries the perturbative Stelle (1977) spin-2 ghost tension unless controlled non-perturbatively (unlike pure scalar `int sqrt(g) R^2`). Conversely, conditional Lorentzian `e^{i S_Regge}` oscillation does not by itself supply a countably additive infinite-dimensional measure.
 3. **Dynamical selection of the physical `(3, 1)` slice inside `L_{5, 2} subset II_{10, 2}`:** Arithmetic containment in signature `(5, 2)` and `(10, 2)` unifies the Euclidean and Lorentzian symmetry groups cleanly, but does not dynamically explain why the physical universe selects the `(3, 1)` slicing without two-time ghosts.

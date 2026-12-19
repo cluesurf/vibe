@@ -8,7 +8,7 @@
 //
 // Addresses the two open 3+1D gravity walls with exact algebraic and numerical audits:
 //
-//   Test 1 (Wall 1 — Resolving the O(5, 1; Z) vs O(4, 2; Z) Dual-Signature Trade-Off):
+//   Test 1 (Wall 1 - Resolving the O(5, 1; Z) vs O(4, 2; Z) Dual-Signature Trade-Off):
 //     (1A) Exact compact-stabilizer Bargmann-Hall-Wightman Forward Tube Domain
 //          T_+ = R^{3, 1} + i V_+ = SO^+(4, 2) / (SO(4) x SO(2)) inside pure Lorentzian
 //          O(4, 2; Z) on L_{4, 2} = D_{3, 1} (+) U:
@@ -44,13 +44,14 @@
 //            unimodular lattice, exact orthogonal complement D_4 (+) <+2> (26 roots, glue index 8),
 //            exact norm-4 single-reflection no-go in II_{10, 2}, and honest (10, 2) two-time boundary.
 //
-//   Test 2 (Wall 2A — Live a -> 0 Nonlinear 3+1D D_4 Regge Calculus Convergence):
+//   Test 2 (Wall 2A - Live a -> 0 Nonlinear 3+1D D_4 Regge Calculus Convergence):
 //     - Exact periodic 4-simplex complexes of T^4 = [0, 1]^4 on both D_4 (6 regular 16-cells per
 //       unit cube, each split into 8 congruent 4-simplices across one interior diagonal without
 //       subdividing boundary tetrahedra: 2 N^4 vertices, 48 N^4 4-simplices) and Z^4 Kuhn control
 //       (N^4 vertices, 24 N^4 4-simplices), verifying exact pseudomanifold closure (every 3-face
 //       shared by exactly 2 4-simplices), exact Euler characteristic chi = 0, exact flat volume = 1,
-//       exact flat deficit angle = 0, and simplex fatness / Gram condition advantage of D_4 over Z^4.
+//       exact flat deficit angle = 0, intrinsic simplex fatness / edge aspect-ratio advantage of D_4
+//       over Z^4, and canonical v_0-anchored edge-vector Gram condition number comparison (origin-dependent).
 //     - Exact O(a^6)-accurate geodesic squared edge lengths d_g(x_A, x_B)^2 (including both the
 //       (1/24) d^2 g and -(1/12) g(Gamma, Gamma) geodesic-bending terms!) evaluated on three nonlinear
 //       4D curved metrics:
@@ -64,15 +65,18 @@
 //       E_e = sum_{t ni e} (d A_t / d l_e) eps_t to the continuum Einstein tensor variation
 //       -(1/2) int sqrt(g) G^{mu nu} delta g_{mu nu} d^4x for both conformal and spin-2 TT modes.
 //
-//   Test 3 (Wall 2B — Conformal-Factor Wall, R^2 / Lorentzian Phase, & 4D FRG Asymptotic Safety):
+//   Test 3 (Wall 2B - Conformal-Factor Wall, Hinge Curvature-Squared / Lorentzian Phase, & 4D FRG):
 //     - Full 32x32 vertex-conformal Regge Hessian H_E = -d^2 S_Regge / d Omega_i d Omega_j on
 //       curved N = 2 D_4 proving all 31 non-constant conformal modes are strictly negative in
 //       Euclidean gravity (Gibbons-Hawking-Perry instability), plus joint mode-subspace Hessian
 //       separating positive spin-2 TT graviton modes, negative conformal modes (canonical Frobenius
 //       ratio -> -3/2), and O(a^2) near-zero diffeomorphism modes.
-//     - Exact curvature-squared S_{R^2} = alpha sum_v V_v R_v^2 UV stabilization flipping all 31
-//       conformal eigenvalues positive above critical alpha_crit (with honest Stelle ghost audit
-//       for beta C^2), plus deterministic Wick-free Lorentzian Fresnel oscillatory phase comparison.
+//     - Canonical Hamber-Williams (1984) hinge curvature-squared S_{HW} = 4 alpha sum_t (A_t eps_t)^2 / V_t
+//       UV stabilization flipping all 31 conformal eigenvalues positive above critical alpha_crit
+//       (noting that in 4D this term approximates Riemann-squared int sqrt(g) R_{mu nu rho sigma}^2,
+//       which contains a nonzero Weyl-squared C^2 projection and therefore carries the perturbative
+//       Stelle 1977 spin-2 ghost tension, unlike pure scalar int sqrt(g) R^2), plus deterministic
+//       Wick-free Lorentzian Fresnel oscillatory phase comparison.
 //     - Exact 4D Litim-cutoff Wetterich/Reuter Functional RG flow (pure gravity, SM 3x16_L from
 //       {3,3,3,4,3}, SM without nu_R, minimal Spin(10) bulk, and Spin(10)+126bar scalar-bound test)
 //       with exact UV fixed points (g_*, lambda_*), critical exponents (theta_1, theta_2), and full
@@ -2225,7 +2229,8 @@ function buildPeriodic4Complex(latticeKind: 'D4' | 'Z4', nGrid: number): Periodi
   const P = rawSimplices.length
   const eulerCharacteristic = V - E + F - T + P
 
-  // Measure flat reference 4-simplex quality (fatness Vol_4 / l_max^4, Gram cond number, l_max/l_min)
+  // Measure flat reference 4-simplex quality: intrinsic fatness Vol_4 / l_max^4 and l_max/l_min,
+  // plus canonical v_0-anchored edge-vector Gram condition number (note: Gram cond depends on anchor vertex).
   const s0 = rawSimplices[0]!
   const e0Sq: number[] = []
   for (let k = 0; k < 10; k += 1) {
@@ -2464,7 +2469,8 @@ function evaluateReggeState(
     if (absEps > maxAbsDeficit) maxAbsDeficit = absEps
     const contrib = areas[t]! * eps
     actionSRegge += contrib
-    // Canonical Hamber-Williams (1984) hinge R^2 action: sum_t V_t * (2 A_t eps_t / V_t)^2 = 4 sum_t (A_t eps_t)^2 / V_t
+    // Canonical Hamber-Williams (1984) hinge curvature-squared action (approximating 4D Riemann-squared
+    // int sqrt(g) R_{mu nu rho sigma}^2, carrying a nonzero C^2 projection): 4 sum_t (A_t eps_t)^2 / V_t
     hamberWilliamsR2 += (4 * contrib * contrib) / triangleDualVolumes[t]!
     const share = (2 * contrib) / 3
     const tv = complex.triangleVertices[t]!
@@ -3635,7 +3641,7 @@ export function runTest3ConformalWallAndFrg(
 ): Test3QuantumGravityWallReport {
   // -----------------------------------------------------------------------------------------------
   // PART 3A: Direct 32x32 Vertex-Conformal Regge Hessian H_E = -d^2 S_Regge / d Omega_i d Omega_j
-  //          and R^2 Curvature-Squared Stabilization S_{R^2} = alpha sum_v V_v R_v^2 on Curved D_4
+  //          and Hamber-Williams Hinge Curvature-Squared Stabilization S_{HW} = 4 alpha sum_t (A_t eps_t)^2 / V_t on Curved D_4
   // -----------------------------------------------------------------------------------------------
   const V = d4ComplexN2.vertexCount // 32 vertices
   const E = d4ComplexN2.edgeCount
@@ -3649,7 +3655,8 @@ export function runTest3ConformalWallAndFrg(
     }
     const st = evaluateReggeState(d4ComplexN2, modSq)
     // Euclidean Einstein-Hilbert action (8 pi G = 1): S_E = -S_Regge
-    // Canonical Hamber-Williams (1984) hinge R^2 action: S_{R^2}^{HW} = 4 sum_t (A_t eps_t)^2 / V_t
+    // Canonical Hamber-Williams (1984) hinge curvature-squared action (approximates 4D Riemann-squared
+    // int sqrt(g) R_{mu nu rho sigma}^2 with nonzero C^2 projection): S_{HW} = 4 sum_t (A_t eps_t)^2 / V_t
     return { sE: -st.actionSRegge, sR2: st.hamberWilliamsR2 }
   }
 
@@ -3957,12 +3964,12 @@ export function runTest3ConformalWallAndFrg(
     closedClaims: [
       'Wall 1A (Compact Stabilizers inside Pure Lorentzian O(4, 2; Z)): The 8D Bargmann-Hall-Wightman Forward Tube T_+ = R^{3,1} + i V_+ = SO^+(4,2)/(SO(4) x SO(2)) resolves the infinite AdS_5 point-stabilizer wall inside pure O(4, 2; Z), yielding finite compact stabilizers at z_* = (1+i,0,0,0) (orthogonal complement literally the 24-cell D_4, |Stab_O| = 3,072, |Stab_{SO^+}| = 768) and z_0 = i sqrt(2) e_0 (D_3 (+) A_1, |Stab_O| = 384, |Stab_{SO^+}| = 96), with native Lorentzian D_{3,1} on the Shilov boundary and totally geodesic H^4_Wick and R_+ x H^3 slices inside T_+.',
       'Wall 1B (Single 7D & 12D Unified Arithmetic Parent): L_{5, 2} = D_4 (+) U (+) <-2> (det = +8, sig (5,2)) contains BOTH Euclidean {3,3,3,4,3} (L_{5,1} = e_s^perp, all 6 Coxeter generators & 15 braids exact in GL(7,Z)) AND Lorentzian D_{3,1} (+) U (L_{4,2} = v_+^perp, all 24 T_v, 4 boosts, J_+, K_v, phi^4 H_v exact in GL(7,Z)) as orthogonal direct summands intersecting along D_3 (+) U, linked by an exact analytic SO(1,1;C) Wick continuation at psi_Wick = log(1+sqrt(2)) + i pi/2, and embedding primitively into the single 12D even unimodular F-theory lattice II_{10,2} = E_8 (+) U_1 (+) U_2 alongside E_{10}.',
-      'Wall 2A (Classical a -> 0 Nonlinear 3+1D D_4 Regge Convergence): On genuine periodic 4-simplex D_4 complexes (chi = 0, exact 2-simplex-per-3-face closure, 2x fatter and >2x better-conditioned than Z^4 Kuhn simplices), the 4D Regge action converges at clean O(a^2) to (1/2) int sqrt(g) R d^4x across conformally warped, unimodular det(g)=1 shear (nonzero Weyl), and regularized isotropic Schwarzschild metrics; Schlafli identity holds to < 1e-11 and the discrete nonlinear Regge equation converges at O(a^2) to the continuum Einstein tensor variation -(1/2) int sqrt(g) G^{mu nu} delta g_{mu nu} d^4x.',
-      'Wall 2B (Conformal Instability, R^2 Stabilization, & 4D FRG Fixed Point): The exact 32x32 D_4 Regge Hessian directly exhibits the Gibbons-Hawking-Perry negative conformal sector (31/31 non-constant modes negative) and positive spin-2 TT sector (Frobenius ratio -> -3/2) plus O(a^2) diffeomorphism zero mode; adding the canonical Hamber-Williams hinge R^2 action stabilizes all 31 UV conformal modes positive above alpha_crit; and exact 4D Litim-cutoff Wetterich FRG confirms a UV non-Gaussian fixed point for Pure Gravity, Standard Model 3x16_L, and Minimal Spin(10) with smooth IR->UV trajectories where the D_4 cutoff k_UV = 0.231 M_{Pl,red} lies deeply in the weakly-coupled semiclassical regime (g(k_UV) << g_*), while explicitly exhibiting both the near-pole truncation breakdown in Heavy-Higgs Spin(10) and outright UV fixed-point destruction in over-scalarized SM (N_S = 34).',
+      'Wall 2A (Classical a -> 0 Nonlinear 3+1D D_4 Regge Convergence): On genuine periodic 4-simplex D_4 complexes (chi = 0, exact 2-simplex-per-3-face closure, intrinsic 2x fatness and sqrt(2) vs 2 edge-aspect advantage over Z^4 Kuhn simplices, plus >2x better canonical v_0-anchored edge-vector Gram condition number), the 4D Regge action converges at clean O(a^2) to (1/2) int sqrt(g) R d^4x across conformally warped, unimodular det(g)=1 shear (nonzero Weyl), and regularized isotropic Schwarzschild metrics. The Schlafli identity holds to < 1e-11 and the discrete nonlinear Regge equation converges at O(a^2) to the continuum Einstein tensor variation -(1/2) int sqrt(g) G^{mu nu} delta g_{mu nu} d^4x.',
+      'Wall 2B (Conformal Instability, Hamber-Williams Hinge Curvature-Squared Stabilization, & 4D FRG Fixed Point): The exact 32x32 D_4 Regge Hessian directly exhibits the Gibbons-Hawking-Perry negative conformal sector (31/31 non-constant modes negative) and positive spin-2 TT sector (Frobenius ratio -> -3/2) plus O(a^2) diffeomorphism zero mode. Adding the canonical Hamber-Williams hinge curvature-squared action 4 sum_t (A_t eps_t)^2 / V_t stabilizes all 31 UV conformal modes positive above alpha_crit (while approximating 4D Riemann-squared with a nonzero C^2 projection and Stelle ghost tension). Exact 4D Litim-cutoff Wetterich FRG confirms a UV non-Gaussian fixed point for Pure Gravity, Standard Model 3x16_L, and Minimal Spin(10) with smooth IR->UV trajectories where the D_4 cutoff k_UV = 0.231 M_{Pl,red} lies deeply in the weakly-coupled semiclassical regime (g(k_UV) << g_*), while explicitly exhibiting both the near-pole truncation breakdown in Heavy-Higgs Spin(10) and outright UV fixed-point destruction in over-scalarized SM (N_S = 34).',
     ],
     irreducibleOpenWall: [
       'Non-Perturbative 3+1D Quantum Gravity Measure Existence: Proving the existence of a rigorous, non-perturbative, reflection-positive (or unitarily causal), diffeomorphism-invariant continuum a -> 0 path-integral measure over 4D geometries beyond finite-dimensional FRG truncations, semiclassical Regge convergence, and 1D Fresnel oscillation remains an open universal problem in mathematical physics.',
-      'Conformal-Factor & Higher-Derivative Unitarity Trade-Off: R^2 stabilizes Euclidean UV conformal fluctuations without adding a spin-2 ghost, but a generic Weyl-squared beta C^2 counterterm introduces a perturbative Stelle spin-2 ghost unless controlled non-perturbatively; conversely, conditional convergence of Lorentzian e^{i S_Regge} Fresnel phases does not construct a countably additive infinite-dimensional measure.',
+      'Conformal-Factor & Higher-Derivative Unitarity Trade-Off: Hamber-Williams hinge curvature-squared 4 sum_t (A_t eps_t)^2 / V_t stabilizes Euclidean UV conformal fluctuations, but in 4D it approximates Riemann-squared int sqrt(g) R_{mu nu rho sigma}^2 (containing a nonzero Weyl-squared C^2 projection) and therefore already carries the perturbative Stelle (1977) spin-2 ghost tension unless controlled non-perturbatively (unlike pure scalar int sqrt(g) R^2). Conversely, conditional convergence of Lorentzian e^{i S_Regge} Fresnel phases does not construct a countably additive infinite-dimensional measure.',
       'Dynamical Selection of the (3, 1) Slicing Inside L_{5, 2} / II_{10, 2}: While T_+ and L_{5, 2} subset II_{10, 2} algebraically unify the Euclidean {3,3,3,4,3} and Lorentzian O(4,2;Z) arithmetic structures, arithmetic containment alone does not dynamically prove why nature selects the physical (3, 1) Lorentzian slice without two-time (10, 2) ghosts.',
     ],
   }

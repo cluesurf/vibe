@@ -243,9 +243,11 @@ private theorem reflMat_neg {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ) (r : Fin 
 
 private theorem reflMat_mulVec {n : ℕ} (G : Matrix (Fin n) (Fin n) ℤ) (r x : Fin n → ℤ) :
     (reflMat G r).mulVec x = x - (G.mulVec r ⬝ᵥ x) • r := by
+  unfold reflMat
+  rw [Matrix.sub_mulVec, Matrix.one_mulVec]
   ext i
-  simp only [reflMat, Matrix.sub_mulVec, Matrix.one_mulVec, Pi.sub_apply, Pi.smul_apply,
-    smul_eq_mul, Matrix.mulVec, dotProduct, Matrix.vecMulVec_apply]
+  simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, Matrix.mulVec, dotProduct,
+    Matrix.vecMulVec_apply]
   congr 1
   rw [Finset.sum_mul]
   refine Finset.sum_congr rfl fun j _ => ?_
@@ -800,21 +802,54 @@ private theorem vec10ToFin_negVec10 (v : Vec10) :
   ext i
   fin_cases i <;> rfl
 
+private theorem gramE10_mulVec_single_dot (k : Fin 10) (v : Vec10) :
+    gramE10.mulVec (Pi.single k (1 : ℤ)) ⬝ᵥ vec10ToFin v =
+      match k.val with
+      | 0 => 2 * v.x0 - v.x1
+      | 1 => 2 * v.x1 - v.x0 - v.x2
+      | 2 => 2 * v.x2 - v.x1 - v.x3
+      | 3 => 2 * v.x3 - v.x2 - v.x4
+      | 4 => 2 * v.x4 - v.x3 - v.x5
+      | 5 => 2 * v.x5 - v.x4 - v.x6
+      | 6 => 2 * v.x6 - v.x5 - v.x7 - v.x9
+      | 7 => 2 * v.x7 - v.x6 - v.x8
+      | 8 => 2 * v.x8 - v.x7
+      | _ => 2 * v.x9 - v.x6 := by
+  have hcol : ∀ a : Fin 10, gramE10.mulVec (Pi.single a (1 : ℤ)) =
+      match a.val with
+      | 0 => ![2, -1, 0, 0, 0, 0, 0, 0, 0, 0]
+      | 1 => ![-1, 2, -1, 0, 0, 0, 0, 0, 0, 0]
+      | 2 => ![0, -1, 2, -1, 0, 0, 0, 0, 0, 0]
+      | 3 => ![0, 0, -1, 2, -1, 0, 0, 0, 0, 0]
+      | 4 => ![0, 0, 0, -1, 2, -1, 0, 0, 0, 0]
+      | 5 => ![0, 0, 0, 0, -1, 2, -1, 0, 0, 0]
+      | 6 => ![0, 0, 0, 0, 0, -1, 2, -1, 0, -1]
+      | 7 => ![0, 0, 0, 0, 0, 0, -1, 2, -1, 0]
+      | 8 => ![0, 0, 0, 0, 0, 0, 0, -1, 2, 0]
+      | _ => ![0, 0, 0, 0, 0, 0, -1, 0, 0, 2] := by
+    intro a; fin_cases a <;> (ext j; fin_cases j <;> decide)
+  rw [hcol k]
+  fin_cases k <;>
+    (simp only [dotProduct, vec10ToFin, Fin.sum_univ_succ, Fin.sum_univ_zero, Matrix.cons_val_zero,
+       Matrix.cons_val_succ] ; ring)
+
 private theorem vec10ToFin_applyE10SimpleReflVec10 (k : Fin 10) (v : Vec10) :
     vec10ToFin (applyE10SimpleReflVec10 k v) = (e10SimpleRefl k).mulVec (vec10ToFin v) := by
-  fin_cases k <;>
-    (ext i; fin_cases i <;>
-      simp [applyE10SimpleReflVec10, vec10ToFin, e10SimpleRefl, reflMat_mulVec, gramE10,
-        Matrix.mulVec, dotProduct, Fin.sum_univ_succ] <;> ring)
+  unfold e10SimpleRefl
+  rw [reflMat_mulVec, gramE10_mulVec_single_dot]
+  fin_cases k <;> (ext i; fin_cases i <;> simp [applyE10SimpleReflVec10, vec10ToFin, Pi.single])
+  all_goals ring
 
 private theorem vec10ToFin_applyE10WeylWordVec10 (w : List (Fin 10)) (v : Vec10) :
     vec10ToFin (applyE10WeylWordVec10 w v) = (e10WeylMat w.reverse).mulVec (vec10ToFin v) := by
   induction w generalizing v with
   | nil => simp [applyE10WeylWordVec10, e10WeylMat]
   | cons k ks ih =>
-    simp only [applyE10WeylWordVec10, List.foldl_cons, List.reverse_cons, e10WeylMat_append,
-      e10WeylMat, Matrix.mul_one, ← Matrix.mulVec_mulVec]
-    rw [ih (applyE10SimpleReflVec10 k v), vec10ToFin_applyE10SimpleReflVec10]
+    have hstep : applyE10WeylWordVec10 (k :: ks) v =
+        applyE10WeylWordVec10 ks (applyE10SimpleReflVec10 k v) := rfl
+    rw [hstep, ih (applyE10SimpleReflVec10 k v), vec10ToFin_applyE10SimpleReflVec10]
+    simp only [List.reverse_cons, e10WeylMat_append, e10WeylMat, Matrix.mul_one,
+      Matrix.mulVec_mulVec]
 
 private theorem e10_root_in_weyl_of_descent (r : Fin 10 → ℤ) (w : List (Fin 10)) (j : Fin 10)
     (s : ℤ) (hs : s = 1 ∨ s = -1)
@@ -922,10 +957,22 @@ private theorem e10_parent_and_d4_constructive_weyl :
   have hgenW : ∀ i : Fin 6, ∃ w : List (Fin 10), liftedGen i = e10WeylMat w := by
     intro i
     fin_cases i
-    · rcases hp 0 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
-    · rcases hp 1 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
-    · rcases hp 2 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
-    · rcases hp 3 with ⟨w, j, hw⟩; exact ⟨w ++ [j] ++ w.reverse, by rw [liftedGen, hw, hconj_word]⟩
+    · rcases hp 0 with ⟨w, j, hw⟩
+      refine ⟨w ++ [j] ++ w.reverse, ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 0) = _
+      rw [hw, hconj_word]
+    · rcases hp 1 with ⟨w, j, hw⟩
+      refine ⟨w ++ [j] ++ w.reverse, ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 1) = _
+      rw [hw, hconj_word]
+    · rcases hp 2 with ⟨w, j, hw⟩
+      refine ⟨w ++ [j] ++ w.reverse, ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 2) = _
+      rw [hw, hconj_word]
+    · rcases hp 3 with ⟨w, j, hw⟩
+      refine ⟨w ++ [j] ++ w.reverse, ?_⟩
+      change reflMat gramE10 (parentE6ppRoot 3) = _
+      rw [hw, hconj_word]
     · rcases hp 4 with ⟨w4, j4, hw4⟩
       rcases hp 5 with ⟨w5, j5, hw5⟩
       refine ⟨(w4 ++ [j4] ++ w4.reverse) ++ (w5 ++ [j5] ++ w5.reverse), ?_⟩
@@ -2729,8 +2776,8 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     rw [hlen_gen, rep27Gen0_eq, rep27Gen1_eq]
     exact freudenthal_count_total
   have hnodup : freudenthalTriples.Nodup := by
-    have hnd0 : (rep27Gen 0).Nodup := e8_roots_240_nodup_and_norm.2.2.2.1.filter _
-    have hnd1 : (rep27Gen 1).Nodup := e8_roots_240_nodup_and_norm.2.2.2.1.filter _
+    have hnd0 : (rep27Gen 0).Nodup := by rw [rep27Gen0_eq]; decide
+    have hnd1 : (rep27Gen 1).Nodup := by rw [rep27Gen1_eq]; decide
     unfold freudenthalTriples
     rw [List.nodup_flatMap]
     refine ⟨?_, ?_⟩
@@ -2738,6 +2785,7 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
       rw [List.nodup_flatMap]
       refine ⟨?_, ?_⟩
       · intro b _
+        dsimp only
         split_ifs
         · exact List.nodup_singleton _
         · exact List.nodup_nil
@@ -2754,6 +2802,7 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
         rw [List.mem_flatMap] at ht1 ht2
         rcases ht1 with ⟨b1, _, ht1⟩
         rcases ht2 with ⟨b2, _, ht2⟩
+        dsimp only at ht1 ht2
         split_ifs at ht1 ht2 with hc1 hc2
         · simp only [List.mem_singleton] at ht1 ht2
           have heq : (a1, b1, neg8 (add8 a1 b1)) = (a2, b2, neg8 (add8 a2 b2)) := ht1.symm.trans ht2
@@ -2839,22 +2888,124 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     · have ha' : a.x5 - a.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 a ha
       have hb' : b.x5 - b.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 b hb
       fin_cases g
-      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc; omega
-      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc; omega
-      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc; omega
+      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc
+        omega
+      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc
+        omega
+      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc
+        omega
     · have ha' : a.x5 - a.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 a ha
       have hb' : b.x5 - b.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 b hb
       fin_cases g
-      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc; omega
-      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc; omega
-      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc; omega
+      · have hc' : c.x5 - c.x6 = 2 := by simpa using List.all_eq_true.mp hd56_0 c hc
+        omega
+      · have hc' : c.x5 - c.x6 = -2 := by simpa using List.all_eq_true.mp hd56_1 c hc
+        omega
+      · have hc' : c.x5 - c.x6 = 0 := by simpa using List.all_eq_true.mp hd56_2 c hc
+        omega
     · have ha' : a.x6 - a.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 a ha
       have hb' : b.x6 - b.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 b hb
       fin_cases g
-      · have hc' : c.x6 - c.x7 = 0 := by simpa using List.all_eq_true.mp hd67_0 c hc; omega
-      · have hc' : c.x6 - c.x7 = 2 := by simpa using List.all_eq_true.mp hd67_1 c hc; omega
-      · have hc' : c.x6 - c.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 c hc; omega
+      · have hc' : c.x6 - c.x7 = 0 := by simpa using List.all_eq_true.mp hd67_0 c hc
+        omega
+      · have hc' : c.x6 - c.x7 = 2 := by simpa using List.all_eq_true.mp hd67_1 c hc
+        omega
+      · have hc' : c.x6 - c.x7 = -2 := by simpa using List.all_eq_true.mp hd67_2 c hc
+        omega
   exact ⟨hlen, hnodup, hyuk, hsing, hiff, hsame⟩
+
+private theorem applyE10WeylWordVec10_append (w₁ w₂ : List (Fin 10)) (v : Vec10) :
+    applyE10WeylWordVec10 (w₁ ++ w₂) v = applyE10WeylWordVec10 w₂ (applyE10WeylWordVec10 w₁ v) :=
+  List.foldl_append
+
+private theorem higgs0_weyl_orbit :
+    ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot 0 ∧
+      reflMat gramE10 (e10Level1HiggsRoot 0) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+  let c0 : List (Fin 10) := [3, 2, 6, 5, 4, 3, 7, 6, 5, 4, 8, 7, 6, 5, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3]
+  let c1 : List (Fin 10) := [8, 7, 6, 5, 4, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 9, 6, 5, 4, 3, 2, 1]
+  let c2 : List (Fin 10) := [0, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4]
+  let c3 : List (Fin 10) := [3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+  have h0 : finToVec10 (e10Level1HiggsRoot 0) = ⟨1, 2, 6, 10, 13, 17, 21, 14, 7, 10⟩ := by decide
+  have s0 : applyE10WeylWordVec10 c0 ⟨1, 2, 6, 10, 13, 17, 21, 14, 7, 10⟩ = ⟨1, 2, 4, 6, 9, 12, 15, 10, 6, 8⟩ := by decide
+  have s1 : applyE10WeylWordVec10 c1 ⟨1, 2, 4, 6, 9, 12, 15, 10, 6, 8⟩ = ⟨1, 1, 2, 3, 4, 6, 8, 6, 3, 4⟩ := by decide
+  have s2 : applyE10WeylWordVec10 c2 ⟨1, 1, 2, 3, 4, 6, 8, 6, 3, 4⟩ = ⟨0, 0, 0, 1, 1, 2, 3, 2, 1, 2⟩ := by decide
+  have s3 : applyE10WeylWordVec10 c3 ⟨0, 0, 0, 1, 1, 2, 3, 2, 1, 2⟩ = unitVec10 9 := by decide
+  have hdesc : applyE10WeylWordVec10 (((c0 ++ c1) ++ c2) ++ c3) (finToVec10 (e10Level1HiggsRoot 0)) =
+      if (1 : ℤ) = 1 then unitVec10 9 else negVec10 (unitVec10 9) := by
+    rw [h0, applyE10WeylWordVec10_append, applyE10WeylWordVec10_append,
+      applyE10WeylWordVec10_append, s0, s1, s2, s3]
+    rfl
+  have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 0) (((c0 ++ c1) ++ c2) ++ c3) 9 1
+    (Or.inl rfl) hdesc
+  rw [one_smul] at h
+  exact ⟨((c0 ++ c1) ++ c2) ++ c3, 9, h.1, h.2⟩
+
+private theorem higgs1_weyl_orbit :
+    ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot 1 ∧
+      reflMat gramE10 (e10Level1HiggsRoot 1) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+  let c0 : List (Fin 10) := [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6]
+  let c1 : List (Fin 10) := [5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6]
+  let c2 : List (Fin 10) := [5, 4, 7, 6, 5, 8, 7, 6]
+  have h0 : finToVec10 (e10Level1HiggsRoot 1) = ⟨1, 2, 5, 6, 9, 11, 13, 9, 5, 6⟩ := by decide
+  have s0 : applyE10WeylWordVec10 c0 ⟨1, 2, 5, 6, 9, 11, 13, 9, 5, 6⟩ = ⟨0, 1, 2, 3, 4, 6, 7, 5, 3, 4⟩ := by decide
+  have s1 : applyE10WeylWordVec10 c1 ⟨0, 1, 2, 3, 4, 6, 7, 5, 3, 4⟩ = ⟨0, 0, 0, 0, 1, 2, 2, 2, 1, 1⟩ := by decide
+  have s2 : applyE10WeylWordVec10 c2 ⟨0, 0, 0, 0, 1, 2, 2, 2, 1, 1⟩ = unitVec10 9 := by decide
+  have hdesc : applyE10WeylWordVec10 ((c0 ++ c1) ++ c2) (finToVec10 (e10Level1HiggsRoot 1)) =
+      if (1 : ℤ) = 1 then unitVec10 9 else negVec10 (unitVec10 9) := by
+    rw [h0, applyE10WeylWordVec10_append, applyE10WeylWordVec10_append, s0, s1, s2]
+    rfl
+  have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 1) ((c0 ++ c1) ++ c2) 9 1
+    (Or.inl rfl) hdesc
+  rw [one_smul] at h
+  exact ⟨(c0 ++ c1) ++ c2, 9, h.1, h.2⟩
+
+private theorem higgs2_weyl_orbit :
+    ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot 2 ∧
+      reflMat gramE10 (e10Level1HiggsRoot 2) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+  let c0 : List (Fin 10) := [3, 2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3]
+  let c1 : List (Fin 10) := [8, 7, 6, 5, 4, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6]
+  let c2 : List (Fin 10) := [5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3]
+  let c3 : List (Fin 10) := [2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+  have h0 : finToVec10 (e10Level1HiggsRoot 2) = ⟨1, 3, 8, 13, 17, 23, 27, 18, 9, 13⟩ := by decide
+  have s0 : applyE10WeylWordVec10 c0 ⟨1, 3, 8, 13, 17, 23, 27, 18, 9, 13⟩ = ⟨1, 3, 5, 7, 11, 15, 19, 13, 7, 10⟩ := by decide
+  have s1 : applyE10WeylWordVec10 c1 ⟨1, 3, 5, 7, 11, 15, 19, 13, 7, 10⟩ = ⟨0, 1, 3, 5, 7, 9, 10, 7, 4, 5⟩ := by decide
+  have s2 : applyE10WeylWordVec10 c2 ⟨0, 1, 3, 5, 7, 9, 10, 7, 4, 5⟩ = ⟨0, 1, 2, 2, 3, 4, 5, 4, 2, 2⟩ := by decide
+  have s3 : applyE10WeylWordVec10 c3 ⟨0, 1, 2, 2, 3, 4, 5, 4, 2, 2⟩ = unitVec10 9 := by decide
+  have hdesc : applyE10WeylWordVec10 (((c0 ++ c1) ++ c2) ++ c3) (finToVec10 (e10Level1HiggsRoot 2)) =
+      if (1 : ℤ) = 1 then unitVec10 9 else negVec10 (unitVec10 9) := by
+    rw [h0, applyE10WeylWordVec10_append, applyE10WeylWordVec10_append,
+      applyE10WeylWordVec10_append, s0, s1, s2, s3]
+    rfl
+  have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 2) (((c0 ++ c1) ++ c2) ++ c3) 9 1
+    (Or.inl rfl) hdesc
+  rw [one_smul] at h
+  exact ⟨((c0 ++ c1) ++ c2) ++ c3, 9, h.1, h.2⟩
+
+private theorem higgs3_weyl_orbit :
+    ∃ (w : List (Fin 10)) (j : Fin 10),
+      (e10WeylMat w).mulVec (Pi.single j (1 : ℤ)) = e10Level1HiggsRoot 3 ∧
+      reflMat gramE10 (e10Level1HiggsRoot 3) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
+  let c0 : List (Fin 10) := [2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3]
+  let c1 : List (Fin 10) := [2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0]
+  let c2 : List (Fin 10) := [7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5]
+  let c3 : List (Fin 10) := [4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
+  have h0 : finToVec10 (e10Level1HiggsRoot 3) = ⟨1, 4, 10, 14, 20, 26, 30, 20, 10, 14⟩ := by decide
+  have s0 : applyE10WeylWordVec10 c0 ⟨1, 4, 10, 14, 20, 26, 30, 20, 10, 14⟩ = ⟨1, 3, 6, 8, 12, 16, 20, 14, 8, 10⟩ := by decide
+  have s1 : applyE10WeylWordVec10 c1 ⟨1, 3, 6, 8, 12, 16, 20, 14, 8, 10⟩ = ⟨0, 1, 3, 5, 7, 9, 11, 8, 4, 5⟩ := by decide
+  have s2 : applyE10WeylWordVec10 c2 ⟨0, 1, 3, 5, 7, 9, 11, 8, 4, 5⟩ = ⟨0, 1, 2, 3, 4, 4, 5, 4, 2, 2⟩ := by decide
+  have s3 : applyE10WeylWordVec10 c3 ⟨0, 1, 2, 3, 4, 4, 5, 4, 2, 2⟩ = unitVec10 9 := by decide
+  have hdesc : applyE10WeylWordVec10 (((c0 ++ c1) ++ c2) ++ c3) (finToVec10 (e10Level1HiggsRoot 3)) =
+      if (1 : ℤ) = 1 then unitVec10 9 else negVec10 (unitVec10 9) := by
+    rw [h0, applyE10WeylWordVec10_append, applyE10WeylWordVec10_append,
+      applyE10WeylWordVec10_append, s0, s1, s2, s3]
+    rfl
+  have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 3) (((c0 ++ c1) ++ c2) ++ c3) 9 1
+    (Or.inl rfl) hdesc
+  rw [one_smul] at h
+  exact ⟨((c0 ++ c1) ++ c2) ++ c3, 9, h.1, h.2⟩
 
 private theorem e8_norm_ceiling_and_e10_level1_higgs :
     (∀ i j : Fin 8,
@@ -2928,31 +3079,10 @@ private theorem e8_norm_ceiling_and_e10_level1_higgs :
       reflMat gramE10 (e10Level1HiggsRoot k) = e10WeylMat w * e10SimpleRefl j * e10WeylMat w.reverse := by
     intro k
     fin_cases k
-    · let w : List (Fin 10) :=
-        [3, 2, 6, 5, 4, 3, 7, 6, 5, 4, 8, 7, 6, 5, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 6, 5, 4,
-         9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 8, 7, 6, 9, 6, 5,
-         4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
-      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 0) w 9 1 (Or.inl rfl) (by decide)
-      exact ⟨w, 9, by simpa using h.1, h.2⟩
-    · let w : List (Fin 10) :=
-        [2, 4, 3, 5, 4, 6, 5, 7, 6, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 8, 7, 6, 9,
-         6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
-      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 1) w 9 1 (Or.inl rfl) (by decide)
-      exact ⟨w, 9, by simpa using h.1, h.2⟩
-    · let w : List (Fin 10) :=
-        [3, 2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 7, 6, 5, 4, 3, 8, 7, 6, 5, 4,
-         9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3,
-         9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4, 3, 9,
-         6, 5, 4, 7, 6, 5, 8, 7, 6]
-      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 2) w 9 1 (Or.inl rfl) (by decide)
-      exact ⟨w, 9, by simpa using h.1, h.2⟩
-    · let w : List (Fin 10) :=
-        [2, 5, 4, 3, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5,
-         4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 0, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5,
-         4, 3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6, 9, 6, 5, 4, 3, 2, 1, 7, 6, 5, 4, 3, 2, 8, 7, 6, 5, 4,
-         3, 9, 6, 5, 4, 7, 6, 5, 8, 7, 6]
-      have h := e10_root_in_weyl_of_descent (e10Level1HiggsRoot 3) w 9 1 (Or.inl rfl) (by decide)
-      exact ⟨w, 9, by simpa using h.1, h.2⟩
+    · exact higgs0_weyl_orbit
+    · exact higgs1_weyl_orbit
+    · exact higgs2_weyl_orbit
+    · exact higgs3_weyl_orbit
   exact ⟨he8_iso, he8_lat, hceil, by decide, by decide, hw, by decide, by decide, by decide,
     by decide, hlbl0, by decide, hlbl1, by decide, hlbl2, by decide, hlbl3, by decide, hweyl⟩
 
@@ -4220,8 +4350,7 @@ private theorem d4_triality_e4_theta_and_j_identities :
     have hy0 := hodd 0; have hy1 := hodd 1; have hy2 := hodd 2; have hy3 := hodd 3
     have hdvd : ∀ i : Fin 4, 4 ∣ trialityVToS y i := by
       intro i
-      fin_cases i <;> simp only [trialityVToS, Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val] <;> exact Int.dvd_of_emod_eq_zero (by omega)
+      fin_cases i <;> simp [trialityVToS] <;> exact Int.dvd_of_emod_eq_zero (by omega)
     let x : Fin 4 → ℤ := fun i => trialityVToS y i / 4
     have h4x : ∀ i : Fin 4, 4 * x i = trialityVToS y i := fun i => Int.mul_ediv_cancel' (hdvd i)
     have hx_sum : x 0 + x 1 + x 2 + x 3 = y 0 := by
@@ -4259,11 +4388,10 @@ private theorem d4_triality_e4_theta_and_j_identities :
     · rintro ⟨hodd, hsum4⟩
       have hy3 := hodd 3
       refine ⟨fun i => ?_, ?_⟩
-      · fin_cases i <;> simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val]
-        · exact hodd 0
-        · exact hodd 1
-        · exact hodd 2
+      · fin_cases i <;> simp [trialitySToC]
+        · have := hodd 0; omega
+        · have := hodd 1; omega
+        · have := hodd 2; omega
         · omega
       · simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val]
         omega
@@ -4274,7 +4402,8 @@ private theorem d4_triality_e4_theta_and_j_identities :
         · simpa [trialitySToC] using hodd 0
         · simpa [trialitySToC] using hodd 1
         · simpa [trialitySToC] using hodd 2
-        · omega
+        · change y 3 % 2 ≠ 0
+          omega
       · simp only [trialitySToC, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at hsum2
         omega
   have he8_glue : ∀ v : Vec8,

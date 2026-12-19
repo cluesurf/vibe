@@ -276,7 +276,7 @@ private theorem hasDerivAt_update_coord {n : ℕ} (v : Fin n → ℝ) (A i : Fin
   by_cases h : i = A
   · subst h
     simpa using hasDerivAt_id' (v i)
-  · simp only [Function.update_of_ne h, ite_eq_right_iff]
+  · simp only [Function.update_of_ne h]
     simpa [h] using hasDerivAt_const (v A) (v i)
 
 private theorem partialX_sp2Q1 {n : ℕ} (G : Matrix (Fin n) (Fin n) ℝ) (hSym : G.transpose = G)
@@ -482,8 +482,10 @@ private theorem sp2_algebra_and_so_closure {n : ℕ} (G GInv : Matrix (Fin n) (F
       ∑ k : Fin n, (G.mulVec X) k * (GInv.mulVec P) k
           = ∑ k : Fin n, ∑ i : Fin n, ∑ j : Fin n, X i * (G i k * GInv k j) * P j := by
             refine Finset.sum_congr rfl fun k _ => ?_
-            simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
-            refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+            rw [Matrix.mulVec, dotProduct, Matrix.mulVec, dotProduct, Finset.sum_mul]
+            refine Finset.sum_congr rfl fun i _ => ?_
+            rw [Finset.mul_sum]
+            refine Finset.sum_congr rfl fun j _ => ?_
             rw [hSymEntry k i]
             ring
       _ = ∑ i : Fin n, ∑ j : Fin n, X i * ((G * GInv) i j) * P j := by
@@ -497,9 +499,11 @@ private theorem sp2_algebra_and_so_closure {n : ℕ} (G GInv : Matrix (Fin n) (F
             rw [hMul]
             simp [Matrix.one_apply]
   have hQ31 : poissonBracket sp2Q3 (sp2Q1 G) X P = -2 * sp2Q1 G X P := by
-    unfold poissonBracket sp2Q1
+    unfold poissonBracket
     simp_rw [partialX_sp2Q3, partialP_sp2Q3, partialX_sp2Q1 G hSym, partialP_sp2Q1, mul_zero,
-      zero_sub, Finset.sum_neg_distrib]
+      zero_sub]
+    unfold sp2Q1
+    rw [Finset.sum_neg_distrib]
     have hEq : (∑ i : Fin n, X i * (G.mulVec X) i) =
         ∑ i : Fin n, ∑ j : Fin n, X i * G i j * X j := by
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -508,9 +512,10 @@ private theorem sp2_algebra_and_so_closure {n : ℕ} (G GInv : Matrix (Fin n) (F
     rw [hEq]
     ring
   have hQ32 : poissonBracket sp2Q3 (sp2Q2 GInv) X P = 2 * sp2Q2 GInv X P := by
-    unfold poissonBracket sp2Q2
+    unfold poissonBracket
     simp_rw [partialX_sp2Q3, partialP_sp2Q3, partialX_sp2Q2, partialP_sp2Q2 GInv hSymInv, mul_zero,
       sub_zero]
+    unfold sp2Q2
     have hEq : (∑ i : Fin n, P i * (GInv.mulVec P) i) =
         ∑ i : Fin n, ∑ j : Fin n, P i * GInv i j * P j := by
       refine Finset.sum_congr rfl fun i _ => ?_
@@ -607,12 +612,12 @@ private theorem blockDirectSumU_sym {m : ℕ} (Gred : Matrix (Fin m) (Fin m) ℝ
   ext i j
   simp only [Matrix.transpose_apply, blockDirectSumU, Matrix.of_apply]
   by_cases hi : i.val < m <;> by_cases hj : j.val < m
-  · simp only [dite_eq_left_iff, hi, hj, not_true_eq_false, IsEmpty.forall_iff]
+  · simp only [hi, hj, ↓reduceDIte]
     have := congrFun (congrFun hSym ⟨i.val, hi⟩) ⟨j.val, hj⟩
     simpa [Matrix.transpose_apply] using this
   · simp [hi, hj]
   · simp [hi, hj]
-  · simp only [dite_eq_right_iff, hi, hj, IsEmpty.forall_iff, ite_false]
+  · simp only [hi, hj, ↓reduceDIte, ↓reduceIte]
     by_cases h1 : (j.val = m ∧ i.val = m + 1) ∨ (j.val = m + 1 ∧ i.val = m)
     · have h2 : (i.val = m ∧ j.val = m + 1) ∨ (i.val = m + 1 ∧ j.val = m) := by tauto
       simp [h1, h2]
@@ -764,7 +769,7 @@ private theorem canonicalConstraintMatrixC0_props :
   have hDet : canonicalConstraintMatrixC0.det = 1 := by
     rw [Matrix.det_succ_row_zero]
     simp only [canonicalConstraintMatrixC0, Matrix.det_fin_three, Fin.sum_univ_four,
-      Matrix.submatrix_apply, Fin.succAbove, Fin.castSucc_lt_succ_iff]
+      Matrix.submatrix_apply, Fin.succAbove]
     norm_num
   exact ⟨hMul, hDet⟩
 
@@ -859,9 +864,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
           poissonBracket f f X P = 0 := by
         intro f; unfold poissonBracket; refine Finset.sum_eq_zero fun _ _ => by ring
       fin_cases α <;> fin_cases β <;>
-        simp only [secondClassConstraint, canonicalConstraintMatrixC0, Matrix.of_apply,
-          Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
-          Fin.isValue]
+        simp [secondClassConstraint, canonicalConstraintMatrixC0]
       · exact hDiag0 _
       · exact h01
       · exact h02
@@ -874,7 +877,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
       · rw [poisson_antisymm, h12]; ring
       · exact hDiag0 _
       · exact h23
-      · rw [poisson_antisymm, h03]; ring
+      · rw [poisson_antisymm, h03]
       · rw [poisson_antisymm, h13]; ring
       · rw [poisson_antisymm, h23]; ring
       · exact hDiag0 _
@@ -950,13 +953,10 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
               poissonBracket f (secondClassConstraint Gred α) X P *
                 (-canonicalConstraintMatrixC0) α β *
                 poissonBracket (secondClassConstraint Gred β) g X P) = 0 := by
-          simp only [Fin.sum_univ_four, secondClassConstraint, canonicalConstraintMatrixC0,
-            Matrix.neg_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-            Matrix.cons_val_one, Matrix.cons_val_fin_one]
           have hg2' : poissonBracket gaugeChi1 g X P = 0 := by rw [poisson_antisymm, hg2]; ring
           have hg3' : poissonBracket gaugeChi2 g X P = 0 := by rw [poisson_antisymm, hg3]; ring
-          rw [hf2, hf3, hg2', hg3']
-          ring
+          simp [Fin.sum_univ_four, secondClassConstraint, canonicalConstraintMatrixC0,
+            hf2, hf3, hg2', hg3']
         rw [hSum, sub_zero]
       refine ⟨?_, ?_, ?_⟩
       · rw [hZeroCorr _ _ (hX2 μ) (hX3 μ) (hP2 ν) (hP3 ν)]
@@ -969,7 +969,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
           · simp
           · intro k _ hk; simp [Ne.symm hk]
           · intro hAbs; exact absurd (Finset.mem_univ _) hAbs
-        · rw [if_neg hEq]
+        · simp only [hEq, ↓reduceIte]
           refine Finset.sum_eq_zero fun k _ => ?_
           by_cases h1 : redIdx μ = k
           · have h2 : redIdx ν ≠ k := by
@@ -997,7 +997,7 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
             (∑ β : Fin 4,
               constraintMatrixC Gred X P α β * (-canonicalConstraintMatrixC0) β γ) =
             (constraintMatrixC Gred X P * (-canonicalConstraintMatrixC0)) α γ :=
-          (Matrix.mul_apply _ _ _ _).symm
+          Matrix.mul_apply.symm
         change (∑ β : Fin 4,
             constraintMatrixC Gred X P α β * (-canonicalConstraintMatrixC0) β γ) = _
         rw [hEntry, hCeq, canonicalConstraintMatrixC0_props.1, Matrix.one_apply]
@@ -1046,11 +1046,8 @@ private theorem bars_gauge_fixed_dirac_reduction {m : ℕ}
               (-canonicalConstraintMatrixC0) α β *
               poissonBracket (secondClassConstraint Gred β)
                 (soGenerator (blockDirectSumU Gred) C D) X P) = 0 := by
-        simp only [Fin.sum_univ_four, secondClassConstraint, canonicalConstraintMatrixC0,
-          Matrix.neg_apply, Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero,
-          Matrix.cons_val_one, Matrix.cons_val_fin_one]
-        rw [hL1, hL3, hR1, hR3]
-        ring
+        simp [Fin.sum_univ_four, secondClassConstraint, canonicalConstraintMatrixC0,
+          hL1, hL3, hR1, hR3]
       rw [hSum, sub_zero]
     exact ⟨hCeq, hDet, hQ2Red, hQ2FC, hDiracCanon, hDiracPhi, hDiracSO⟩
 
@@ -1150,44 +1147,54 @@ private def e8UpperMat : Matrix (Fin 8) (Fin 8) ℚ :=
      0, 0, 0, 0, 0, 0, 2, 0;
      0, 0, 0, 0, 0, 0, 0, -(1 / 2)]
 
+private theorem e8_simple_root_factor :
+    e8SimpleRootMat * e8SimpleRootMat.transpose = gramE8.map (Int.cast : ℤ → ℚ) := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [e8SimpleRootMat, gramE8, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
+
+private theorem e8_simple_root_inv : e8SimpleRootMat * e8SimpleRootInv = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [e8SimpleRootMat, e8SimpleRootInv, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
+
+private theorem e8_swap_mul : e8Swap67 * e8SimpleRootMat = e8SwappedMat := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [e8Swap67, e8SimpleRootMat, e8SwappedMat, Matrix.mul_apply, Fin.sum_univ_eight]
+
+private theorem e8_elim_mul : e8ElimMat * e8SwappedMat = e8UpperMat := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [e8ElimMat, e8SwappedMat, e8UpperMat, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
+
+private theorem e8_swap_sq : e8Swap67 * e8Swap67 = 1 := by
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp [e8Swap67, Matrix.mul_apply, Fin.sum_univ_eight]
+
 private theorem gramE8_det_and_posdef :
     gramE8.det = 1 ∧
     (∀ v : Fin 8 → ℝ, v ≠ 0 →
       0 < ∑ i : Fin 8, ∑ j : Fin 8, v i * (gramE8 i j : ℝ) * v j) := by
-  have hFactor : e8SimpleRootMat * e8SimpleRootMat.transpose = gramE8.map (Int.cast : ℤ → ℚ) := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [e8SimpleRootMat, gramE8, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
-  have hInv : e8SimpleRootMat * e8SimpleRootInv = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [e8SimpleRootMat, e8SimpleRootInv, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
-  have hSwapMul : e8Swap67 * e8SimpleRootMat = e8SwappedMat := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [e8Swap67, e8SimpleRootMat, e8SwappedMat, Matrix.mul_apply, Fin.sum_univ_eight]
-  have hElimMul : e8ElimMat * e8SwappedMat = e8UpperMat := by
-    ext i j
-    fin_cases i <;> fin_cases j <;>
-      simp [e8ElimMat, e8SwappedMat, e8UpperMat, Matrix.mul_apply, Fin.sum_univ_eight] <;> norm_num
+  have hFactor := e8_simple_root_factor
+  have hInv := e8_simple_root_inv
+  have hSwapMul := e8_swap_mul
+  have hElimMul := e8_elim_mul
+  have hSwapSq := e8_swap_sq
   have hElimLow : e8ElimMat.BlockTriangular OrderDual.toDual := by
     intro i j hij
-    have hlt : i < j := hij
-    fin_cases i <;> fin_cases j <;> simp_all [e8ElimMat]
+    have hlt : i.val < j.val := hij
+    fin_cases i <;> fin_cases j <;> first | (exfalso; dsimp at hlt; omega) | rfl
   have hDetElim : e8ElimMat.det = 1 := by
     rw [Matrix.det_of_isLowerTriangular e8ElimMat hElimLow]
     simp [e8ElimMat, Fin.prod_univ_eight]
   have hUUpper : e8UpperMat.BlockTriangular id := by
     intro i j hij
-    have hlt : j < i := hij
-    fin_cases i <;> fin_cases j <;> simp_all [e8UpperMat]
+    have hlt : j.val < i.val := hij
+    fin_cases i <;> fin_cases j <;> first | (exfalso; dsimp at hlt; omega) | rfl
   have hDetU : e8UpperMat.det = -1 := by
-    rw [Matrix.det_of_upperTriangular hUUpper]
+    rw [Matrix.det_of_isUpperTriangular hUUpper]
     simp [e8UpperMat, Fin.prod_univ_eight]
-    norm_num
-  have hSwapSq : e8Swap67 * e8Swap67 = 1 := by
-    ext i j
-    fin_cases i <;> fin_cases j <;> simp [e8Swap67, Matrix.mul_apply, Fin.sum_univ_eight]
   have hSwapDetSq : e8Swap67.det ^ 2 = 1 := by
     calc
       e8Swap67.det ^ 2 = (e8Swap67 * e8Swap67).det := by rw [Matrix.det_mul, sq]
@@ -1199,7 +1206,7 @@ private theorem gramE8_det_and_posdef :
       rw [← hEqU, Matrix.det_mul, Matrix.det_mul]
     rw [hDetU, hDetElim] at h1
     have h2 : (1 : ℚ) = e8Swap67.det ^ 2 * e8SimpleRootMat.det ^ 2 := by
-      linear_combination -h1
+      linear_combination h1
     rw [hSwapDetSq, one_mul] at h2
     exact h2.symm
   have hDetE8Q : (gramE8.map (Int.cast : ℤ → ℚ)).det = 1 := by
@@ -1207,8 +1214,8 @@ private theorem gramE8_det_and_posdef :
   have hDetE8 : gramE8.det = 1 := by
     have hMap := (Int.castRingHom ℚ).map_det gramE8
     have hCast : (gramE8.det : ℚ) = 1 := by
-      rw [← hDetE8Q]
-      simpa using hMap.symm
+      change (gramE8.det : ℚ) = (gramE8.map (Int.cast : ℤ → ℚ)).det at hMap
+      rw [hMap, hDetE8Q]
     exact_mod_cast hCast
   have hPos : ∀ v : Fin 8 → ℝ, v ≠ 0 →
       0 < ∑ i : Fin 8, ∑ j : Fin 8, v i * (gramE8 i j : ℝ) * v j := by
@@ -1225,10 +1232,10 @@ private theorem gramE8_det_and_posdef :
       ext i j
       have hij := congrFun (congrFun hMap i) j
       simpa [R, RInv, Matrix.mul_apply, Matrix.map_apply, Rat.cast_sum, Rat.cast_mul,
-        Matrix.one_apply] using hij
+        Matrix.one_apply, apply_ite (Rat.cast : ℚ → ℝ)] using hij
     have hQuad :
-        (∑ i : Fin 8, ∑ j : Fin 8, v i * (gramE8 i j : ℝ) * v j) =
-        ∑ k : Fin 8, (R.transpose.mulVec v k) ^ 2 := by
+        (∑ k : Fin 8, (R.transpose.mulVec v k) ^ 2) =
+        ∑ i : Fin 8, ∑ j : Fin 8, v i * (gramE8 i j : ℝ) * v j := by
       have hRHS : (∑ k : Fin 8, (R.transpose.mulVec v k) ^ 2) =
           ∑ k : Fin 8, ∑ i : Fin 8, ∑ j : Fin 8, v i * (R i k * R j k) * v j := by
         refine Finset.sum_congr rfl fun k _ => ?_
@@ -1238,15 +1245,19 @@ private theorem gramE8_det_and_posdef :
         refine Finset.sum_congr rfl fun j _ => ?_
         simp only [Matrix.transpose_apply]
         ring
-      rw [hRHS, Finset.sum_comm]
-      refine Finset.sum_congr rfl fun i _ => ?_
-      rw [Finset.sum_comm]
-      refine Finset.sum_congr rfl fun j _ => ?_
-      have hEntry : (gramE8 i j : ℝ) = ∑ k : Fin 8, R i k * R j k := by
-        have hij := congrFun (congrFun hRRt i) j
-        simpa [Matrix.mul_apply, Matrix.transpose_apply] using hij.symm
-      rw [hEntry, Finset.mul_sum, Finset.sum_mul]
-    rw [hQuad]
+      calc
+        ∑ k : Fin 8, (R.transpose.mulVec v k) ^ 2
+            = ∑ k : Fin 8, ∑ i : Fin 8, ∑ j : Fin 8, v i * (R i k * R j k) * v j := hRHS
+        _ = ∑ i : Fin 8, ∑ k : Fin 8, ∑ j : Fin 8, v i * (R i k * R j k) * v j := Finset.sum_comm
+        _ = ∑ i : Fin 8, ∑ j : Fin 8, ∑ k : Fin 8, v i * (R i k * R j k) * v j :=
+              Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+        _ = ∑ i : Fin 8, ∑ j : Fin 8, v i * (gramE8 i j : ℝ) * v j := by
+              refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+              have hEntry : (gramE8 i j : ℝ) = ∑ k : Fin 8, R i k * R j k := by
+                have hij := congrFun (congrFun hRRt i) j
+                simpa [Matrix.mul_apply, Matrix.transpose_apply] using hij.symm
+              rw [hEntry, Finset.mul_sum, Finset.sum_mul]
+    rw [← hQuad]
     have hRtNe : R.transpose.mulVec v ≠ 0 := by
       intro h0
       apply hv
@@ -1272,7 +1283,7 @@ private theorem gram_block_det_u {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) :
     (Matrix.of fun i j : Fin (m + 2) =>
       if hi : i.val < m then
         if hj : j.val < m then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
-      else if hj : j.val < m then 0
+      else if j.val < m then 0
       else if (i.val = m ∧ j.val = m + 1) ∨ (i.val = m + 1 ∧ j.val = m) then 1
       else 0).det = -A.det := by
   let e : Fin m ⊕ Fin 2 ≃ Fin (m + 2) := finSumFinEquiv
@@ -1280,7 +1291,7 @@ private theorem gram_block_det_u {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) :
     Matrix.of fun i j =>
       if hi : i.val < m then
         if hj : j.val < m then A ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
-      else if hj : j.val < m then 0
+      else if j.val < m then 0
       else if (i.val = m ∧ j.val = m + 1) ∨ (i.val = m + 1 ∧ j.val = m) then 1
       else 0
   have hSub : M.submatrix e e = Matrix.fromBlocks A 0 0 gramU2 := by
@@ -1304,8 +1315,8 @@ private theorem gram_block_det_u {m : ℕ} (A : Matrix (Fin m) (Fin m) ℤ) :
         fin_cases i <;> fin_cases j <;>
           simp [M, e, gramU2, finSumFinEquiv_apply_right, hi, hj]
   have hDetEq : M.det = (M.submatrix e e).det := by
-    have h := Matrix.det_reindex_self e.symm M
-    simpa [Matrix.reindex_apply] using h.symm
+    rw [← Matrix.det_reindex_self e.symm M, Matrix.reindex_apply]
+    rfl
   have hDetU2 : gramU2.det = -1 := by
     simp [gramU2, Matrix.det_fin_two]
   rw [hDetEq, hSub, Matrix.det_fromBlocks_zero₁₂, hDetU2, mul_neg_one]
@@ -1392,8 +1403,11 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       · intro hAbs; exact absurd (Finset.mem_univ _) hAbs
     · have hSum : (∑ μ : Fin 10, liftU2To12 A i (redIdx μ) * liftU2To12 B (redIdx μ) j) = 0 := by
         refine Finset.sum_eq_zero fun μ _ => ?_
-        have hne : redIdx μ ≠ j := fun h => hj (h ▸ μ.isLt)
-        simp [liftU2To12, redIdx, μ.isLt, hne]
+        have hlt : (redIdx μ).val < 10 := μ.isLt
+        have hne : redIdx μ ≠ j := fun h => hj (h ▸ hlt)
+        have hB0 : liftU2To12 B (redIdx μ) j = 0 := by
+          simp [liftU2To12, hlt, hne]
+        rw [hB0, mul_zero]
       have hu : liftU2To12 A i (uIdx 10) = 0 := by
         have hne : i ≠ uIdx 10 := fun h => by have := congrArg Fin.val h; simp [uIdx] at this; omega
         simp [liftU2To12, hi, hne]
@@ -1414,11 +1428,7 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
         refine Finset.sum_eq_zero fun μ _ => ?_
         simp [liftU2To12, redIdx, hi, μ.isLt]
       rw [hSum, zero_add]
-      simp only [liftU2To12, Matrix.of_apply, Matrix.mul_apply, Fin.sum_univ_two, uIdx, wIdx,
-        hi, hj, ↓reduceDIte]
-      have h10 : ¬ ((10 : ℕ) < 10) := by omega
-      have h11 : ¬ ((11 : ℕ) < 10) := by omega
-      simp [h10, h11]
+      simp [liftU2To12, Matrix.mul_apply, Fin.sum_univ_two, uIdx, wIdx, hi, hj]
   have hLiftOne : liftU2To12 (1 : Matrix (Fin 2) (Fin 2) ℤ) = 1 := by
     ext i j
     by_cases hi : i.val < 10 <;> by_cases hj : j.val < 10
@@ -1439,8 +1449,9 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
     calc
       liftU2To12 sl2zS ^ 4
           = (liftU2To12 sl2zS * liftU2To12 sl2zS) * (liftU2To12 sl2zS * liftU2To12 sl2zS) := by
-              ring
-      _ = liftU2To12 (sl2zS * sl2zS * (sl2zS * sl2zS)) := by rw [hLiftMul, hLiftMul, hLiftMul]
+              rw [show (4 : ℕ) = 2 + 2 from rfl, pow_add, sq]
+      _ = liftU2To12 (sl2zS * sl2zS * (sl2zS * sl2zS)) := by
+              rw [hLiftMul sl2zS sl2zS, hLiftMul]
       _ = 1 := by rw [hS4_2, hLiftOne]
   have hST6 : (liftU2To12 sl2zS * liftU2To12 sl2zT) ^ 6 = 1 := by
     have hST6_2 : (sl2zS * sl2zT) ^ 3 * (sl2zS * sl2zT) ^ 3 = 1 := by
@@ -1450,7 +1461,7 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
     calc
       (liftU2To12 sl2zS * liftU2To12 sl2zT) ^ 6
           = (liftU2To12 (sl2zS * sl2zT)) ^ 3 * (liftU2To12 (sl2zS * sl2zT)) ^ 3 := by
-              rw [hLiftMul]; ring
+              rw [hLiftMul, show (6 : ℕ) = 3 + 3 from rfl, pow_add]
       _ = liftU2To12 ((sl2zS * sl2zT) ^ 3 * (sl2zS * sl2zT) ^ 3) := by
               rw [hLiftPow3, hLiftMul]
       _ = 1 := by rw [hST6_2, hLiftOne]
@@ -1458,16 +1469,13 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       (liftU2To12 sl2zS).mulVec (Pi.single i (1 : ℤ)) = Pi.single i (1 : ℤ) ∧
       (liftU2To12 sl2zT).mulVec (Pi.single i (1 : ℤ)) = Pi.single i (1 : ℤ) := by
     intro i hi
-    constructor <;> ext j <;>
-      simp [Matrix.mulVec, dotProduct, Pi.single_apply, liftU2To12, hi]
-    · by_cases hj : j.val < 10
-      · simp [hj, eq_comm]
+    constructor <;> ext j <;> (
+      simp only [Matrix.mulVec, dotProduct, Pi.single_apply, mul_ite, mul_one, mul_zero,
+        Finset.sum_ite_eq', Finset.mem_univ, ↓reduceIte]
+      by_cases hj : j.val < 10
+      · simp [liftU2To12, hj, eq_comm]
       · have hne : j ≠ i := fun h => hj (h ▸ hi)
-        simp [hj, hne]
-    · by_cases hj : j.val < 10
-      · simp [hj, eq_comm]
-      · have hne : j ≠ i := fun h => hj (h ▸ hi)
-        simp [hj, hne]
+        simp [liftU2To12, hj, hi, hne])
   have hSOmega : sl2zS.transpose * omegaU2 * sl2zS = omegaU2 := by
     ext i j; fin_cases i <;> fin_cases j <;>
       simp [sl2zS, omegaU2, Matrix.mul_apply, Fin.sum_univ_two]
@@ -1532,8 +1540,8 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       refine div_pos ?_ hIm
       by_contra hLe
       push Not at hLe
-      have hSq1 : (τ.re * v 0 + v 1) ^ 2 = 0 := by nlinarith [sq_nonneg (τ.re * v 0 + v 1), sq_nonneg (τ.im * v 0)]
-      have hSq2 : (τ.im * v 0) ^ 2 = 0 := by nlinarith [sq_nonneg (τ.re * v 0 + v 1), sq_nonneg (τ.im * v 0)]
+      have hSq1 : (τ.re * v 0 + v 1) ^ 2 = 0 := by linarith [sq_nonneg (τ.re * v 0 + v 1), sq_nonneg (τ.im * v 0)]
+      have hSq2 : (τ.im * v 0) ^ 2 = 0 := by linarith [sq_nonneg (τ.re * v 0 + v 1), sq_nonneg (τ.im * v 0)]
       have hV0 : v 0 = 0 := by
         have hmul : τ.im * v 0 = 0 := sq_eq_zero_iff.mp hSq2
         exact (mul_eq_zero.mp hmul).resolve_left hIm.ne'
@@ -1568,7 +1576,7 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       have hImAct : (mobiusAct a b c d τ).im = τ.im / Complex.normSq zDen := by
         unfold mobiusAct
         change (zNum / zDen).im = τ.im / Complex.normSq zDen
-        rw [Complex.div_im]
+        rw [Complex.div_im, ← sub_div]
         have hNumRe : zNum.re = (a : ℝ) * τ.re + (b : ℝ) := by simp [zNum]
         have hNumIm : zNum.im = (a : ℝ) * τ.im := by simp [zNum]
         have hDenRe : zDen.re = (c : ℝ) * τ.re + (d : ℝ) := by simp [zDen]
@@ -1594,13 +1602,11 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       have hReAct : (mobiusAct a b c d τ).re =
           (zNum.re * zDen.re + zNum.im * zDen.im) / Complex.normSq zDen := by
         unfold mobiusAct
-        exact Complex.div_re zNum zDen
+        rw [Complex.div_re, ← add_div]
       fin_cases i <;> fin_cases j <;>
-        simp only [torusMetricM, Matrix.mul_apply, Matrix.transpose_apply, Fin.sum_univ_two,
-          Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-          Matrix.cons_val_fin_one, hImAct, hNormAct, hReAct, Complex.normSq_apply,
-          hNumRe, hNumIm, hDenRe, hDenIm] <;>
+        simp [torusMetricM, Matrix.mul_apply, Fin.sum_univ_two, hImAct, hNormAct, hReAct] <;>
         field_simp [hIm.ne', hDenNormPos.ne'] <;>
+        simp only [Complex.normSq_apply, hNumRe, hNumIm, hDenRe, hDenIm] <;>
         ring
     have hSCov1 : torusMetricM (-(1 / τ)) =
         (sl2zS.map (Int.cast : ℤ → ℝ)) * torusMetricM τ *
@@ -1608,10 +1614,11 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       have hS := (hMob 0 (-1) 1 0 (by norm_num)).2
       have hEqTau : mobiusAct 0 (-1) 1 0 τ = -(1 / τ) := by
         unfold mobiusAct; simp [neg_div]
-      rw [← hEqTau]
-      convert hS using 2
-      · ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zS]
-      · ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zS]
+      have hSEq : (sl2zS.map (Int.cast : ℤ → ℝ)) =
+          !![((0 : ℤ) : ℝ), (((-1 : ℤ) : ℝ)); ((1 : ℤ) : ℝ), ((0 : ℤ) : ℝ)] := by
+        ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zS]
+      rw [← hEqTau, hSEq]
+      exact hS
     have hSCov2 : torusMetricM (-(1 / τ)) =
         (sl2zS.map (Int.cast : ℤ → ℝ)).transpose * torusMetricM τ *
           (sl2zS.map (Int.cast : ℤ → ℝ)) := by
@@ -1619,17 +1626,18 @@ private theorem ftheory_elliptic_fiber_ii102_and_torus_metric :
       have hST : (sl2zS.map (Int.cast : ℤ → ℝ)).transpose = -(sl2zS.map (Int.cast : ℤ → ℝ)) := by
         ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zS]
       rw [hST]
-      simp [Matrix.neg_mul, Matrix.mul_neg]
+      simp
     have hTCov : torusMetricM (τ + 1) =
         (sl2zT.map (Int.cast : ℤ → ℝ)) * torusMetricM τ *
           (sl2zT.map (Int.cast : ℤ → ℝ)).transpose := by
       have hT := (hMob 1 1 0 1 (by norm_num)).2
       have hEqTau : mobiusAct 1 1 0 1 τ = τ + 1 := by
         unfold mobiusAct; simp
-      rw [← hEqTau]
-      convert hT using 2
-      · ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zT]
-      · ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zT]
+      have hTEq : (sl2zT.map (Int.cast : ℤ → ℝ)) =
+          !![((1 : ℤ) : ℝ), ((1 : ℤ) : ℝ); ((0 : ℤ) : ℝ), ((1 : ℤ) : ℝ)] := by
+        ext i j; fin_cases i <;> fin_cases j <;> simp [sl2zT]
+      rw [← hEqTau, hTEq]
+      exact hT
     exact ⟨hMSym, hMDet, hMTr, hMPos, hMob, hSCov1, hSCov2, hTCov⟩
   exact ⟨hE8.1, hE10Det, hU2Det, hII102Det, hEven, hE8.2, hSDet, hTDet, hS2, hST3, hS4, hST6,
     hFixE10, hSOmega, hTOmega, hSG, hSGNe, hTGNe, hTorus⟩
@@ -2175,9 +2183,12 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
               = ∑ i : Fin n, ∑ a : Fin n, ∑ b : Fin n,
                   star (ψ a) * (U.conjTranspose a i * U i b) * ψ b := by
                 refine Finset.sum_congr rfl fun i _ => ?_
-                simp only [Matrix.mulVec, dotProduct, star_sum, star_mul, Matrix.conjTranspose_apply,
-                  Finset.sum_mul, Finset.mul_sum]
-                refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => by ring
+                rw [Matrix.mulVec, dotProduct, star_sum, Finset.sum_mul]
+                refine Finset.sum_congr rfl fun a _ => ?_
+                rw [Finset.mul_sum]
+                refine Finset.sum_congr rfl fun b _ => ?_
+                simp only [star_mul, Matrix.conjTranspose_apply]
+                ring
           _ = ∑ a : Fin n, ∑ b : Fin n, star (ψ a) * ((U.conjTranspose * U) a b) * ψ b := by
                 rw [Finset.sum_comm]
                 refine Finset.sum_congr rfl fun a _ => ?_
@@ -2208,7 +2219,7 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
       have hEq : (∑ i : Fin n, Complex.normSq (φ i)) * (∑ j : Fin n, Complex.normSq (v j)) -
           Complex.normSq (∑ i : Fin n, star (φ i) * v i) =
           (1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-            Complex.normSq (φ i * star (v j) - φ j * star (v i)) := by
+            Complex.normSq (φ i * v j - φ j * v i) := by
         have hDiag : ∀ z : ℂ, (Complex.normSq z : ℂ) = z * star z := fun z => by
           simpa [Complex.star_def] using (Complex.mul_conj z).symm
         apply Complex.ofReal_injective
@@ -2229,14 +2240,14 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
           refine Finset.sum_congr rfl fun i _ => Finset.mul_sum _ _ _
         have hRHSExpand :
             (∑ i : Fin n, ∑ j : Fin n,
-              (φ i * star (v j) - φ j * star (v i)) * star (φ i * star (v j) - φ j * star (v i))) =
+              (φ i * v j - φ j * v i) * star (φ i * v j - φ j * v i)) =
             (∑ i : Fin n, ∑ j : Fin n, φ i * star (φ i) * (v j * star (v j))) +
             (∑ i : Fin n, ∑ j : Fin n, φ j * star (φ j) * (v i * star (v i))) -
             (∑ i : Fin n, ∑ j : Fin n, star (φ i) * v i * (φ j * star (v j))) -
             (∑ i : Fin n, ∑ j : Fin n, star (φ j) * v j * (φ i * star (v i))) := by
           simp only [← Finset.sum_add_distrib, ← Finset.sum_sub_distrib]
           refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
-          rw [star_sub, star_mul, star_mul, star_star, star_star]
+          rw [star_sub, star_mul, star_mul]
           ring
         have hSwapA :
             (∑ i : Fin n, ∑ j : Fin n, φ j * star (φ j) * (v i * star (v i))) =
@@ -2249,7 +2260,7 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
         rw [hLHS1, hLHS2, hRHSExpand, hSwapA, hSwapB]
         ring
       have hNonneg : 0 ≤ (1 / 2 : ℝ) * ∑ i : Fin n, ∑ j : Fin n,
-          Complex.normSq (φ i * star (v j) - φ j * star (v i)) :=
+          Complex.normSq (φ i * v j - φ j * v i) :=
         mul_nonneg (by positivity) (Finset.sum_nonneg fun _ _ => Finset.sum_nonneg fun _ _ =>
           Complex.normSq_nonneg _)
       have hBound : Complex.normSq (∑ i : Fin n, star (φ i) * v i) ≤
@@ -2268,7 +2279,7 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
       have h1 : G6 * G6 = (1 / 9 : ℂ) • (J6 * J6) - (2 / 3 : ℂ) • J6 + 1 := by
         ext i j
         simp only [G6, Matrix.sub_mul, Matrix.mul_sub, Matrix.one_mul, Matrix.mul_one,
-          Matrix.smul_mul, Matrix.mul_smul, smul_smul, Matrix.add_apply, Matrix.sub_apply,
+          Matrix.smul_mul, Matrix.mul_smul, Matrix.add_apply, Matrix.sub_apply,
           Matrix.smul_apply, smul_eq_mul]
         ring
       rw [h1, hJ6Sq]
@@ -2293,7 +2304,13 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
         (Complex.I * (Real.sin θ : ℂ)) • G6 := by
       rw [hCoinEq, Matrix.conjTranspose_add, Matrix.conjTranspose_smul, Matrix.conjTranspose_smul,
         Matrix.conjTranspose_one, hG6Herm]
-      simp [Complex.star_def, sub_eq_add_neg, neg_smul]
+      have hStarCos : star (Real.cos θ : ℂ) = (Real.cos θ : ℂ) :=
+        Complex.conj_ofReal (Real.cos θ)
+      have hStarISin : star (Complex.I * (Real.sin θ : ℂ)) = -(Complex.I * (Real.sin θ : ℂ)) := by
+        change (starRingEnd ℂ) (Complex.I * (Real.sin θ : ℂ)) = -(Complex.I * (Real.sin θ : ℂ))
+        rw [map_mul, Complex.conj_I, Complex.conj_ofReal]
+        ring
+      rw [hStarCos, hStarISin, neg_smul, sub_eq_add_neg]
     have hCSq : (Real.cos θ : ℂ) ^ 2 + (Real.sin θ : ℂ) ^ 2 = 1 := by
       exact_mod_cast Real.cos_sq_add_sin_sq θ
     rw [hCoinDagger, hCoinEq]
@@ -2303,7 +2320,7 @@ private theorem unitary_norm_conservation_cauchy_schwarz_and_d31_coin :
           = ((Real.cos θ : ℂ) ^ 2) • (1 : Matrix (Fin 6) (Fin 6) ℂ) -
             ((Complex.I * (Real.sin θ : ℂ)) ^ 2) • (G6 * G6) := by
               simp only [Matrix.sub_mul, Matrix.mul_add, Matrix.smul_mul, Matrix.mul_smul,
-                Matrix.one_mul, Matrix.mul_one, smul_smul]
+                Matrix.one_mul, Matrix.mul_one]
               ext i j
               simp only [Matrix.add_apply, Matrix.sub_apply, Matrix.smul_apply, smul_eq_mul]
               ring
@@ -2467,7 +2484,7 @@ private theorem vandermonde_zero_of_injective {n : ℕ} (u a : Fin n → ℝ) (h
   have hSmul : V.det • a = 0 := by
     calc
       V.det • a = (V.adjugate * V).mulVec a := by
-        rw [Matrix.adjugate_mul, Matrix.smul_mulVec_assoc, Matrix.one_mulVec]
+        rw [Matrix.adjugate_mul, Matrix.smul_mulVec, Matrix.one_mulVec]
       _ = V.adjugate.mulVec (V.mulVec a) := (Matrix.mulVec_mulVec _ _ _).symm
       _ = 0 := by rw [hMulZero, Matrix.mulVec_zero]
   exact (smul_eq_zero.mp hSmul).resolve_left hDetNe
@@ -2584,26 +2601,29 @@ private theorem gammaExpAntideriv_props (m : ℕ) (a : ℝ) (ha : 0 < a) :
     Filter.Tendsto (gammaExpAntideriv m a) Filter.atTop (nhds 0) := by
   induction m with
   | zero =>
+    have hDef0 : gammaExpAntideriv 0 a = fun t => -Real.exp (-a * t) / a := funext fun _ => rfl
     refine ⟨?_, ?_, ?_⟩
     · intro t
-      unfold gammaExpAntideriv
+      rw [hDef0]
       have h1 : HasDerivAt (fun x : ℝ => -a * x) (-a) t := by
         simpa using (hasDerivAt_id t).const_mul (-a)
       have h2 := (h1.exp.neg).div_const a
       convert h2 using 1
       field_simp [ha.ne']
-    · unfold gammaExpAntideriv
-      simp
-    · unfold gammaExpAntideriv
+    · simp [gammaExpAntideriv, neg_div]
+    · rw [hDef0]
       have hArg : Filter.Tendsto (fun t : ℝ => a * t) Filter.atTop Filter.atTop :=
         Filter.Tendsto.const_mul_atTop ha Filter.tendsto_id
       have hExp : Filter.Tendsto (fun t : ℝ => Real.exp (-a * t)) Filter.atTop (nhds 0) :=
         (Real.tendsto_exp_neg_atTop_nhds_zero.comp hArg).congr fun t => by simp [neg_mul]
       simpa using (hExp.neg).div_const a
   | succ m ih =>
+    have hDefS : gammaExpAntideriv (m + 1) a = fun t =>
+        -(t ^ (m + 1) * Real.exp (-a * t)) / a +
+          (((m + 1 : ℕ) : ℝ) / a) * gammaExpAntideriv m a t := funext fun _ => rfl
     refine ⟨?_, ?_, ?_⟩
     · intro t
-      unfold gammaExpAntideriv
+      rw [hDefS]
       have hPow : HasDerivAt (fun x : ℝ => x ^ (m + 1)) (((m + 1 : ℕ) : ℝ) * t ^ m) t := by
         simpa using hasDerivAt_pow (m + 1) t
       have hExp : HasDerivAt (fun x : ℝ => Real.exp (-a * x)) (Real.exp (-a * t) * (-a)) t := by
@@ -2616,12 +2636,13 @@ private theorem gammaExpAntideriv_props (m : ℕ) (a : ℝ) (ha : 0 < a) :
       convert hSum using 1
       field_simp [ha.ne']
       ring
-    · unfold gammaExpAntideriv
+    · dsimp [gammaExpAntideriv]
       rw [ih.2.1, zero_pow (Nat.succ_ne_zero m), zero_mul, neg_zero, zero_div, zero_add]
       rw [Nat.factorial_succ, pow_succ]
       push_cast
       field_simp [ha.ne']
-    · unfold gammaExpAntideriv
+      ring
+    · rw [hDefS]
       have hArg : Filter.Tendsto (fun t : ℝ => a * t) Filter.atTop Filter.atTop :=
         Filter.Tendsto.const_mul_atTop ha Filter.tendsto_id
       have h1 : Filter.Tendsto (fun u : ℝ => u ^ (m + 1) * Real.exp (-u)) Filter.atTop (nhds 0) :=
@@ -2646,7 +2667,10 @@ private theorem cauchy_power_psd {n : ℕ} (v d : Fin n → ℝ) (hv : ∀ i, 0 
   cases k with
   | zero =>
     have hEq : (∑ i : Fin n, ∑ j : Fin n, d i * d j / (v i + v j) ^ 0) = (∑ i : Fin n, d i) ^ 2 := by
-      simp only [pow_zero, div_one, sq, Finset.sum_mul, Finset.mul_sum]
+      rw [sq, Finset.sum_mul]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      rw [Finset.mul_sum]
+      refine Finset.sum_congr rfl fun j _ => by simp
     rw [hEq]
     exact sq_nonneg _
   | succ m =>
@@ -2677,7 +2701,7 @@ private theorem cauchy_power_psd {n : ℕ} (v d : Fin n → ℝ) (hv : ∀ i, 0 
           _ = d i * d j * (t ^ m * Real.exp (-(v i + v j) * t)) := by rw [hExp]
       have hCont : Continuous (fun t : ℝ => t ^ m * (∑ i : Fin n, d i * Real.exp (-v i * t)) ^ 2) :=
         (continuous_pow m).mul
-          ((continuous_finset_sum _ fun i _ =>
+          ((continuous_finsetSum _ fun i _ =>
             continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).pow 2)
       have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hAntideriv t)
         (hCont.intervalIntegrable 0 R)
@@ -2702,7 +2726,7 @@ private theorem cauchy_power_psd {n : ℕ} (v d : Fin n → ℝ) (hv : ∀ i, 0 
           Filter.atTop
           (nhds (∑ i : Fin n, ∑ j : Fin n,
             d i * d j * (0 - gammaExpAntideriv m (v i + v j) 0))) :=
-        tendsto_finset_sum _ fun i _ => tendsto_finset_sum _ fun j _ =>
+        tendsto_finsetSum _ fun i _ => tendsto_finsetSum _ fun j _ =>
           (((gammaExpAntideriv_props m (v i + v j) (add_pos (hv i) (hv j))).2.2).sub_const _).const_mul _
       have hTarget :
           (∑ i : Fin n, ∑ j : Fin n, d i * d j * (0 - gammaExpAntideriv m (v i + v j) 0)) =
@@ -2829,7 +2853,7 @@ private theorem cdt_agjl_positive_definite {n : ℕ} (v w : Fin n → ℝ) (γ :
             = d i * d j * (Real.exp (-v i * t) * Real.exp (-v j * t)) := by ring
         _ = d i * d j * Real.exp (-(v i + v j) * t) := by rw [hExp]
     have hCont : Continuous (fun t : ℝ => (∑ i : Fin n, d i * Real.exp (-v i * t)) ^ 2) :=
-      (continuous_finset_sum _ fun i _ =>
+      (continuous_finsetSum _ fun i _ =>
         continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).pow 2
     have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt (fun t _ => hAntideriv t)
       (hCont.intervalIntegrable 0 1)
@@ -2846,7 +2870,6 @@ private theorem cdt_agjl_positive_definite {n : ℕ} (v w : Fin n → ℝ) (γ :
           (d i * Real.exp (-v i)) * (d j * Real.exp (-v j)) / (v i + v j)) := by
       simp only [gammaExpAntideriv, mul_one, mul_zero, Real.exp_zero, ← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun i _ => ?_
-      simp only [← Finset.sum_sub_distrib]
       refine Finset.sum_congr rfl fun j _ => ?_
       have hExp : Real.exp (-v i) * Real.exp (-v j) = Real.exp (-(v i + v j)) := by
         rw [← Real.exp_add]; congr 1; ring
@@ -2861,30 +2884,33 @@ private theorem cdt_agjl_positive_definite {n : ℕ} (v w : Fin n → ℝ) (γ :
   have hInt1Eq0 : (∫ t in (0 : ℝ)..1, (∑ i : Fin n, d i * Real.exp (-v i * t)) ^ 2) = 0 :=
     le_antisymm hInt1Le (intervalIntegral.integral_nonneg (by norm_num) fun _ _ => sq_nonneg _)
   have hContF : Continuous (fun t : ℝ => (∑ i : Fin n, d i * Real.exp (-v i * t)) ^ 2) :=
-    (continuous_finset_sum _ fun i _ =>
+    (continuous_finsetSum _ fun i _ =>
       continuous_const.mul (Real.continuous_exp.comp (continuous_const.mul continuous_id))).pow 2
   have hFZeroOn : ∀ t ∈ Set.Icc (0 : ℝ) 1, (∑ i : Fin n, d i * Real.exp (-v i * t)) = 0 := by
     intro t ht
     have hSq := (intervalIntegral.integral_eq_zero_iff_of_nonneg_ae
-      (Filter.Eventually.of_forall fun _ _ => sq_nonneg _)
+      (Filter.Eventually.of_forall fun _ => sq_nonneg _)
       (hContF.intervalIntegrable 0 1)).mp hInt1Eq0
     -- Extract pointwise vanishing from continuous nonnegative function with zero integral on [0, 1]
     have hAllZero : ∀ x ∈ Set.Icc (0 : ℝ) 1, (∑ i : Fin n, d i * Real.exp (-v i * x)) ^ 2 = 0 := by
       intro x hx
+      have hx0 : 0 ≤ x := hx.1
+      have hx1 : x ≤ 1 := hx.2
       by_contra hNe
       have hPos : 0 < (∑ i : Fin n, d i * Real.exp (-v i * x)) ^ 2 :=
         lt_of_le_of_ne (sq_nonneg _) (Ne.symm hNe)
       have hOpen : IsOpen {y : ℝ | 0 < (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2} :=
         isOpen_lt continuous_const hContF
       obtain ⟨δ, hδPos, hBall⟩ := Metric.isOpen_iff.mp hOpen x hPos
+      have hδ : 0 < δ := hδPos
       -- Pick a nonempty open subinterval inside [0, 1] ∩ ball(x, δ)
       let lo := max (0 : ℝ) (x - δ / 2)
       let hi := min (1 : ℝ) (x + δ / 2)
       have hLoLtHi : lo < hi := by
         simp only [lo, hi, max_lt_iff, lt_min_iff]
-        refine ⟨⟨by norm_num, by linarith [hx.1]⟩, ⟨by linarith [hx.2], by linarith⟩⟩
-      have hSub : Set.Ioo lo hi ⊆ Set.Ioc (0 : ℝ) 1 := fun y hy =>
-        ⟨lt_of_le_of_lt (le_max_left _ _) hy.1, le_trans hy.2.le (min_le_left _ _)⟩
+        refine ⟨⟨by norm_num, by linarith⟩, ⟨by linarith, by linarith⟩⟩
+      have hSub : Set.Ioo lo hi ⊆ Set.Ioc (0 : ℝ) 1 ∪ Set.Ioc 1 0 := fun y hy =>
+        Or.inl ⟨lt_of_le_of_lt (le_max_left _ _) hy.1, le_trans hy.2.le (min_le_left _ _)⟩
       have hPosOn : ∀ y ∈ Set.Ioo lo hi, 0 < (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2 := by
         intro y hy
         apply hBall
@@ -2893,17 +2919,14 @@ private theorem cdt_agjl_positive_definite {n : ℕ} (v w : Fin n → ℝ) (γ :
         have h2 : y < x + δ / 2 := lt_of_lt_of_le hy.2 (min_le_right _ _)
         constructor <;> linarith
       have hZeroIoo : ∀ᵐ y ∂(MeasureTheory.volume.restrict (Set.Ioo lo hi)),
-          (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2 = 0 := by
-        have hRes := MeasureTheory.ae_restrict_of_ae_restrict_of_subset hSub hSq
-        exact hRes
+          (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2 = 0 :=
+        MeasureTheory.ae_restrict_of_ae_restrict_of_subset hSub hSq
       have hMeasPos : 0 < MeasureTheory.volume (Set.Ioo lo hi) := by
         rw [Real.volume_Ioo]
         exact ENNReal.ofReal_pos.mpr (sub_pos.mpr hLoLtHi)
       have hNonempty : ∃ y ∈ Set.Ioo lo hi, (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2 = 0 := by
         by_contra hAll
         push Not at hAll
-        have hEmpty : {y ∈ Set.Ioo lo hi | (∑ i : Fin n, d i * Real.exp (-v i * y)) ^ 2 = 0} = ∅ := by
-          ext y; simp [hAll]
         have hAE := hZeroIoo
         rw [MeasureTheory.ae_restrict_iff' measurableSet_Ioo] at hAE
         have hSubZero : Set.Ioo lo hi ⊆ {y | ¬ (y ∈ Set.Ioo lo hi →
@@ -3084,7 +3107,7 @@ private theorem modular_first_law_curve_and_duhamel {n : ℕ}
         have hpi0 : p 0 i = q i := congrFun hp0 i
         have hLog : HasDerivAt (fun ε => Real.log (p ε i)) ((q i)⁻¹ * dp i) 0 := by
           have hL := (Real.hasDerivAt_log (by rw [hpi0]; exact (hq i).ne')).comp 0 (hDerivP i)
-          simpa [hpi0] using hL
+          simpa [Function.comp_def, hpi0] using hL
         have hProd := (hDerivP i).mul hLog
         rw [hpi0] at hProd
         convert hProd using 1
@@ -3130,7 +3153,7 @@ private theorem logMean_pos_symm_and_integral (x y : ℝ) (hx : 0 < x) (hy : 0 <
     unfold logMean
     by_cases hEq : x = y
     · simp [hEq, hy]
-    · simp only [if_neg hEq]
+    · simp only [hEq, ↓reduceIte]
       rcases lt_or_gt_of_ne hEq with hlt | hgt
       · have hLogLt : Real.log x < Real.log y := Real.log_lt_log hx hlt
         exact div_pos_of_neg_of_neg (sub_neg.mpr hlt) (sub_neg.mpr hLogLt)
@@ -3141,7 +3164,7 @@ private theorem logMean_pos_symm_and_integral (x y : ℝ) (hx : 0 < x) (hy : 0 <
     by_cases hEq : x = y
     · subst hEq; simp
     · have hEq' : y ≠ x := Ne.symm hEq
-      simp only [if_neg hEq, if_neg hEq']
+      simp only [hEq, hEq', ↓reduceIte]
       have hLogNe : Real.log x - Real.log y ≠ 0 := by
         intro h0
         apply hEq
@@ -3190,7 +3213,7 @@ private theorem logMean_pos_symm_and_integral (x y : ℝ) (hx : 0 < x) (hy : 0 <
         simp only [α, Real.exp_sub, Real.exp_log hx, Real.exp_log hy]
       rw [hExp1, zero_mul, Real.exp_zero, mul_one]
       unfold logMean
-      rw [if_neg hEq]
+      simp only [hEq, ↓reduceIte]
       have hNegα : Real.log x - Real.log y = -α := by simp [α]
       rw [hNegα]
       field_simp [hx.ne', hαNe]
@@ -3269,23 +3292,31 @@ private theorem kmb_quantum_fisher_positivity_and_trace_integral {n : ℕ}
             Matrix.diagonal (fun b => ((p b ^ s : ℝ) : ℂ)) * A)).re) =
       kmbFisherMetric p A := by
     simp_rw [hTraceEq]
+    have hTermCont : ∀ a b : Fin n,
+        Continuous (fun s : ℝ => p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b)) := by
+      intro a b
+      have h1 : Continuous (fun s : ℝ => p a ^ (1 - s)) :=
+        (continuous_const.rpow (continuous_const.sub continuous_id)
+          (fun _ => Or.inl (hp a).ne'))
+      have h2 : Continuous (fun s : ℝ => p b ^ s) :=
+        (continuous_const.rpow continuous_id (fun _ => Or.inl (hp b).ne'))
+      exact (h1.mul h2).mul continuous_const
     have hTermInt : ∀ a b : Fin n,
         IntervalIntegrable (fun s : ℝ => p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b))
-          MeasureTheory.volume 0 1 := by
-      intro a b
-      have hCont : Continuous (fun s : ℝ => p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b)) := by
-        have h1 : Continuous (fun s : ℝ => p a ^ (1 - s)) :=
-          (continuous_const.rpow (continuous_const.sub continuous_id)
-            (fun _ => Or.inl (hp a).ne'))
-        have h2 : Continuous (fun s : ℝ => p b ^ s) :=
-          (continuous_const.rpow continuous_id (fun _ => Or.inl (hp b).ne'))
-        exact (h1.mul h2).mul continuous_const
-      exact hCont.intervalIntegrable 0 1
-    rw [intervalIntegral.integral_finset_sum fun a _ =>
-      IntervalIntegrable.sum _ fun b _ => hTermInt a b]
+          MeasureTheory.volume 0 1 := fun a b => (hTermCont a b).intervalIntegrable 0 1
+    have hOuterInt : ∀ a : Fin n,
+        IntervalIntegrable
+          (fun s : ℝ => ∑ b : Fin n, p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b))
+          MeasureTheory.volume 0 1 := fun a =>
+      (continuous_finsetSum Finset.univ fun b _ => hTermCont a b).intervalIntegrable 0 1
+    rw [intervalIntegral.integral_finsetSum (s := Finset.univ)
+      (f := fun a s => ∑ b : Fin n, p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b))
+      (fun a _ => hOuterInt a)]
     unfold kmbFisherMetric
     refine Finset.sum_congr rfl fun a _ => ?_
-    rw [intervalIntegral.integral_finset_sum fun b _ => hTermInt a b]
+    rw [intervalIntegral.integral_finsetSum (s := Finset.univ)
+      (f := fun b s => p a ^ (1 - s) * p b ^ s * Complex.normSq (A a b))
+      (fun b _ => hTermInt a b)]
     refine Finset.sum_congr rfl fun b _ => ?_
     rw [intervalIntegral.integral_mul_const,
       (logMean_pos_symm_and_integral (p a) (p b) (hp a) (hp b)).2.2]
@@ -3402,7 +3433,6 @@ private theorem hollands_wald_energy_and_d3_laplacian :
           (1 / (4 * a ^ 2)) * ∑ x : Fin N, ∑ d : Fin 12, f x * (f (nbr x d) - f x) := by
         rw [Finset.mul_sum]
         refine Finset.sum_congr rfl fun x _ => ?_
-        rw [Finset.mul_sum]
         have hComm : f x * ((1 / (4 * a ^ 2)) * ∑ d : Fin 12, (f (nbr x d) - f x)) =
             (1 / (4 * a ^ 2)) * (f x * ∑ d : Fin 12, (f (nbr x d) - f x)) := by ring
         rw [hComm, Finset.mul_sum]
