@@ -19,7 +19,6 @@ public import Mathlib.GroupTheory.Perm.Sign
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Trace
-public import Mathlib.NumberTheory.Real.GoldenRatio
 public import Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding
 
 import Mathlib.Analysis.Calculus.Deriv.Add
@@ -40,23 +39,30 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Unified Forward Tube `T_+`, `O(5, 2; ℤ)` / `II_{10, 2}` Parent, and Nonlinear 3+1D `D₄` Regge Gravity Bridges
 
-Scope: Three constructive, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (1) the compact-stabilizer Forward Tube `T_+ = ℝ^{3, 1} + i V_+` inside `O(4, 2; ℤ)` on
-`L_{4, 2} = D_{3, 1} ⊕ U` (`P_*` with `Gram = -2 I₂`, `D₄` complement, `dim SO(5) > dim(SO(4) × SO(2))`,
-finite `W(B₂) × W(B₄)` / `SO⁺` stabilizer, Borel/Cayley tube identities, `T_v` and `J_+`), together
-with the 7D `O(5, 2; ℤ)` parent `L_{5, 2} = D₄ ⊕ U ⊕ ⟨-2⟩` (`L_{5, 1} ⊕ ℤ e_s` lifting `[3,3,3,4,3]`,
-`L_{4, 2} ⊕ ℤ v_+`, `D₃ ⊕ U`, exact `SO(1, 1; ℂ)` Wick continuation, and `II_{10, 2}` embedding),
-(2) `D₄` 16-cell vs `ℤ⁴` Kuhn 4-simplex quality (`2×` fatness, `√2 < 2` aspect, `κ(D₄) < 14 < 29 < κ(ℤ⁴)`),
-4D Regge/Schläfli `HasDerivAt` variation, and 4D GHP DeWitt/Einstein-Hilbert kinetic signs (`-3 / 2`),
-(3) hinge `R²` conformal positivity threshold and sharpness, 1D Euclidean divergence vs Abel-regulated
-Lorentzian Fresnel convergence (`π / a`), and 4D Litim-cutoff FRG fixed points, DEP `(34, 24, 12)`
-global algebraic no-go, and weak-coupling UV cutoff `g(0.231 M_{Pl,red}) ∈ (21/10⁴, 22/10⁴)`.
+`L_{4, 2} = D_{3, 1} ⊕ U` (exact `P_*^⊥ ∩ L_{4, 2} = D₄`, exact `|Stab(P_*)| = 3,072` and
+`|Stab_{SO⁺}(P_*)| = 768` bijections, Borel/Cayley tube identities, and basis conjugations), with
+the 7D `O(5, 2; ℤ)` parent `L_{5, 2} = D₄ ⊕ U ⊕ ⟨-2⟩` (`L_{5, 1} ⊕ ℤ e_s`, `L_{4, 2} ⊕ ℤ v_+`,
+exact `D₃ ⊕ U`, `SO(1, 1; ℂ)` Wick continuation, signatures `(5, 2)` / `(10, 2)`, and `II_{10, 2}`),
+(2) `D₄` 16-cell vs `ℤ⁴` Kuhn 4-simplex quality (`2×` fatness, `√2 < 2` aspect, canonical
+`v₀`-anchored Gram condition numbers `κ(G_{D4, v₀}) < 14 < 29 < κ(G_{Kuhn, v₀})`), conditional
+`HasDerivAt` Regge/Schläfli variation reduction, and 4D GHP DeWitt/EH kinetic signs (`-3 / 2`),
+(3) abstract diagonal-pencil positivity for Hamber-Williams hinge curvature-squared
+(`4 ∑_t (A_t ε_t)² / V_t`), 1D Fresnel convergence (`π / a`), and 4D Litim-cutoff FRG fixed points,
+DEP `(34, 24, 12)` no-go, and tree-level IR-matched UV cutoff `g(0.231 M_{Pl,red}) ∈ (21/10⁴, 22/10⁴)`.
 
-Does not prove: Non-perturbative `a → 0` continuum 3+1D quantum gravity path-integral measure
-existence, resolution of the perturbative Stelle `β C²` spin-2 ghost tension, dynamical selection
-of the physical `(3, 1)` slicing inside `L_{5, 2} ⊂ II_{10, 2}` without auxiliary-time constraints,
-or live `62,208`-simplex numerical Regge convergence and RK4 integration (verified in the companion
-deterministic TypeScript laboratory).
+Does not prove: (a) ghost-freeness of Hamber-Williams hinge curvature-squared `∑_t (A_t ε_t)² / V_t`
+(in 4D it approximates Riemann-squared `∫ √g R_{μνρσ}²`, carrying a nonzero Weyl-squared `C²`
+projection and perturbative Stelle 1977 spin-2 ghost tension, unlike pure scalar `∫ √g R²`);
+(b) the geometric 4-simplex dihedral-angle Schläfli identity `∑_{t ⊂ σ} A_t dθ_{t,σ} = 0`
+(Theorem 2 Part 2 proves the conditional `HasDerivAt` reduction assuming `∑_t A_t ε'_t = 0`),
+definiteness of the 31-mode `D₄` Hessians `H_E` and `H_{HW}` (Theorem 3 Part 1 proves the abstract
+simultaneously diagonalized threshold), FRG stability-matrix critical exponents, IR→UV RK4 flows,
+or `62,208`-simplex numerical Regge convergence (verified in the companion TS laboratory);
+(c) non-perturbative `a → 0` continuum 3+1D quantum gravity path-integral or infinite-dimensional
+Fresnel measure existence, or dynamical `(3, 1)` slicing inside `L_{5, 2} ⊂ II_{10, 2}` without
+auxiliary-time constraints.
 
 Headline theorems:
 1. `Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.thm_utdr_forward_tube_d4_compact_stabilizer_and_o52_simultaneous_parent`
@@ -75,7 +81,7 @@ namespace Vibe
 namespace UnifiedTubeDomainO52AndNonlinearD4ReggeGravity
 
 open scoped BigOperators Matrix ComplexConjugate
-open Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding (gramV6)
+open Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding (gramV6 coxeter33343Gen)
 
 /-! ## Section 0: Shared Matrix Determinant and Reflection Algebra Helpers -/
 
@@ -117,24 +123,6 @@ private theorem det_one_sub_vecMulVec {n : ℕ} {R : Type*} [CommRing R]
     simp [A, B, Matrix.mul_apply, dotProduct, sub_eq_add_neg, mul_comm, Finset.sum_neg_distrib]
   rw [← hAB, det_one_add_mul_comm A B, hBA, Matrix.det_fin_one]
   rfl
-
-private theorem det_eq_of_int_rat_cast {n : ℕ} (M : Matrix (Fin n) (Fin n) ℤ) (d : ℤ)
-    (hQ : (M.map (Int.cast : ℤ → ℚ)).det = (d : ℚ)) : M.det = d := by
-  have hcast : ((M.det : ℤ) : ℚ) = (d : ℚ) := by
-    have hmap : ((Int.castRingHom ℚ).mapMatrix M).det = (Int.castRingHom ℚ) M.det :=
-      (RingHom.map_det (Int.castRingHom ℚ) M).symm
-    simpa [RingHom.mapMatrix_apply] using hmap.symm.trans hQ
-  exact Int.cast_injective hcast
-
-private theorem det_from_ldl {n : ℕ} (M L : Matrix (Fin n) (Fin n) ℚ) (d : Fin n → ℚ)
-    (hL : L.BlockTriangular OrderDual.toDual) (hDiag : ∀ i, L i i = 1)
-    (hEq : L * Matrix.diagonal d * Lᵀ = M) :
-    M.det = ∏ i : Fin n, d i := by
-  have hDetL : L.det = 1 := by
-    rw [Matrix.det_of_isLowerTriangular L hL]
-    simp [hDiag]
-  rw [← hEq, Matrix.det_mul, Matrix.det_mul, Matrix.det_transpose, hDetL,
-    Matrix.det_diagonal, one_mul, mul_one]
 
 /-! ## Section 1: Forward Tube `T_+`, `D₄` Compact Stabilizer, and `O(5, 2; ℤ)` / `II_{10, 2}` Parent -/
 
@@ -222,10 +210,41 @@ def preservesPStarPlane (g : Matrix (Fin 6) (Fin 6) ℤ) : Prop :=
   (∃ c d : ℚ, (g.map (Int.cast : ℤ → ℚ)) *ᵥ (fun i => (pStar2 i : ℚ)) =
       c • (fun i => (pStar1 i : ℚ)) + d • (fun i => (pStar2 i : ℚ)))
 
-/-- Stabilizer subtype `Stab_{O(L_{4, 2})}(P_*)` inside `O(4, 2; ℤ)`. -/
+/-- Stabilizer subtype `Stab_{O(L_{4, 2})}(P_*)` inside `O(4, 2; ℤ)`.
+    Every basis-coordinate `O(L_{4, 2})`-stabilizer of `P_*` maps `q_+ = (p₁ + p₂) / 2` into
+    `{±q_+, ±q_-} ⊂ ℤ⁶` and fixes `L_{4, 2}`, hence preserves `ℤ⁶ = L_{4, 2} + ℤ q_+` and coincides
+    bijectively with `StabPStar42` via `latticeBasis42` conjugation (proved below). -/
 def StabPStar42 : Type :=
   { g : Matrix (Fin 6) (Fin 6) ℤ //
     gᵀ * gram42 * g = gram42 ∧ (∀ v, isInL42 v → isInL42 (g *ᵥ v)) ∧ preservesPStarPlane g }
+
+/-- `6 × 2` basis matrix `[p₁ | p₂]` for the negative-definite 2-plane `P_*`. -/
+def pStarBasisMat : Matrix (Fin 6) (Fin 2) ℤ :=
+  Matrix.of fun i j => if j = 0 then pStar1 i else pStar2 i
+
+/-- Basis-coordinate representatives of `p₁` and `p₂` inside `L_{4, 2}`
+    (`latticeBasis42 *ᵥ pStar1InL42Basis = pStar1`, `latticeBasis42 *ᵥ pStar2InL42Basis = pStar2`). -/
+def pStar1InL42Basis : Fin 6 → ℤ := ![2, 2, 1, 1, 1, 1]
+def pStar2InL42Basis : Fin 6 → ℤ := ![0, 0, 0, 0, 1, -1]
+
+/-- Predicate that a `6 × 6` `L_{4, 2}` basis-coordinate matrix preserves `P_*` over `ℚ`. -/
+def preservesPStarPlaneBasis (B : Matrix (Fin 6) (Fin 6) ℤ) : Prop :=
+  (∃ a b : ℚ, (B.map (Int.cast : ℤ → ℚ)) *ᵥ (fun i => (pStar1InL42Basis i : ℚ)) =
+      a • (fun i => (pStar1InL42Basis i : ℚ)) + b • (fun i => (pStar2InL42Basis i : ℚ))) ∧
+  (∃ c d : ℚ, (B.map (Int.cast : ℤ → ℚ)) *ᵥ (fun i => (pStar2InL42Basis i : ℚ)) =
+      c • (fun i => (pStar1InL42Basis i : ℚ)) + d • (fun i => (pStar2InL42Basis i : ℚ)))
+
+/-- Exact `2 × 2` induced action matrix of `s ∈ StabPStar42` on the `P_*` basis `(p₁, p₂)`,
+    extracted via the orthogonal `-2 I₂` Gram pairing. -/
+def inducedPStarOfStab (s : StabPStar42) : Matrix (Fin 2) (Fin 2) ℤ :=
+  Matrix.of fun a b =>
+    -((if a = 0 then pStar1 else pStar2) ⬝ᵥ
+      (gram42 *ᵥ (s.1 *ᵥ (if b = 0 then pStar1 else pStar2)))) / 2
+
+/-- Proper `SO⁺(L_{4, 2})` stabilizer subgroup of `P_*`: determinant `+1` AND orientation-preserving
+    on the negative-definite 2-plane `P_*` (`det|_{P_*} = +1`). -/
+def StabPStar42SOPlus : Type :=
+  { s : StabPStar42 // s.1.det = 1 ∧ (inducedPStarOfStab s).det = 1 }
 
 /-- Hyperoctahedral signed-permutation group `W(B_n) = S_n ⋉ (ℤ/2ℤ)^n`. -/
 abbrev SignedPerm (n : ℕ) : Type :=
@@ -239,6 +258,14 @@ def boolSign (b : Bool) : ℤ :=
 def signedPermDet {n : ℕ} (h : SignedPerm n) : ℤ :=
   (Equiv.Perm.sign h.1 : ℤ) * ∏ i : Fin n, boolSign (h.2 i)
 
+/-- Standard `n × n` integer signed-permutation matrix (`det = signedPermDet g`). -/
+def signedPermMat {n : ℕ} (g : SignedPerm n) : Matrix (Fin n) (Fin n) ℤ :=
+  Matrix.of fun i j => if g.1 j = i then boolSign (g.2 j) else 0
+
+/-- Induced `2 × 2` signed-permutation matrix of `h ∈ W(B₂)` on `(p₁, p₂)`. -/
+def inducedPStarMat (h : SignedPerm 2) : Matrix (Fin 2) (Fin 2) ℤ :=
+  signedPermMat h
+
 /-- Proper orientation-preserving subgroup `SO(B_n) = {h ∈ W(B_n) | det h = +1}`. -/
 abbrev ProperSignedPerm (n : ℕ) : Type :=
   { h : SignedPerm n // signedPermDet h = 1 }
@@ -246,6 +273,26 @@ abbrev ProperSignedPerm (n : ℕ) : Type :=
 /-- Half-sum vectors `q_+ = (p₁ + p₂)/2 = (1, 0, 0, 0, 1, 0)` and `q_- = (p₁ - p₂)/2 = (1, 0, 0, 0, 0, 1)`. -/
 def qPlus42 : Fin 6 → ℤ := ![1, 0, 0, 0, 1, 0]
 def qMinus42 : Fin 6 → ℤ := ![1, 0, 0, 0, 0, 1]
+
+/-- Unimodular `6 × 6` integer basis matrix `[q_+, q_-, e₁, e₂, e₃, e₄]` of `ℤ⁶` (`det = -1`). -/
+def qBasis42 : Matrix (Fin 6) (Fin 6) ℤ :=
+  Matrix.of fun i j =>
+    match j with
+    | ⟨0, _⟩ => qPlus42 i
+    | ⟨1, _⟩ => qMinus42 i
+    | ⟨2, _⟩ => orthoUnit42 0 i
+    | ⟨3, _⟩ => orthoUnit42 1 i
+    | ⟨4, _⟩ => orthoUnit42 2 i
+    | ⟨5, _⟩ => orthoUnit42 3 i
+
+/-- Explicit integer inverse of `qBasis42`. -/
+def qBasis42Inv : Matrix (Fin 6) (Fin 6) ℤ :=
+  !![ 1, 0, 0, 0,  0, -1;
+      1, 0, 0, 0, -1,  0;
+      0, 1, 0, 0,  0,  0;
+      0, 0, 1, 0,  0,  0;
+      0, 0, 0, 1,  0,  0;
+     -1, 0, 0, 0,  1,  1]
 
 /-- Action of `h ∈ W(B₂)` on `p₁, p₂`, returning the integer image of `q_+ = (p₁ + p₂)/2`. -/
 def actWB2OnQPlus (h : SignedPerm 2) : Fin 6 → ℤ :=
@@ -264,6 +311,11 @@ def actWB2OnQMinus (h : SignedPerm 2) : Fin 6 → ℤ :=
     fun i => ((s0 * pStar1 i - s1 * pStar2 i) / 2)
   else
     fun i => ((s0 * pStar2 i - s1 * pStar1 i) / 2)
+
+/-- Induced `2 × 2` integer matrix of `h ∈ W(B₂)` on the `(q_+, q_-)` basis (`det = signedPermDet h`). -/
+def qActionMat (h : SignedPerm 2) : Matrix (Fin 2) (Fin 2) ℤ :=
+  !![actWB2OnQPlus h 4, actWB2OnQMinus h 4;
+     actWB2OnQPlus h 5, actWB2OnQMinus h 5]
 
 /-- Action of `g ∈ W(B₄)` on the orthogonal unit basis vector `orthoUnit42 k`. -/
 def actWB4OnUnit (g : SignedPerm 4) (k : Fin 4) : Fin 6 → ℤ :=
@@ -648,6 +700,62 @@ def gramD4PlusA1 : Matrix (Fin 5) (Fin 5) ℤ :=
       0, -1,  2,  0, 0;
       0, -1,  0,  2, 0;
       0,  0,  0,  0, 2]
+
+/-- Invertible `7 × 7` integer congruence matrix (`det = -24`) diagonalizing `gramL52`
+    to `diag(2, 6, 12, 4, 2, -2, -2)`, exhibiting exact signature `(5, 2)`. -/
+def congL52Int : Matrix (Fin 7) (Fin 7) ℤ :=
+  !![1, 1, 1, 1, 0,  0, 0;
+     0, 2, 2, 2, 0,  0, 0;
+     0, 0, 3, 1, 0,  0, 0;
+     0, 0, 0, 2, 0,  0, 0;
+     0, 0, 0, 0, 1,  1, 0;
+     0, 0, 0, 0, 1, -1, 0;
+     0, 0, 0, 0, 0,  0, 1]
+
+/-- Rational lift of `congL52Int` (`det = -24 ≠ 0`). -/
+def congL52Q : Matrix (Fin 7) (Fin 7) ℚ :=
+  congL52Int.map (Int.cast : ℤ → ℚ)
+
+/-- Diagonal signature-`(5, 2)` entries `(2, 6, 12, 4, 2, -2, -2)` of `congL52Qᵀ * gramL52Q * congL52Q`. -/
+def diagSig52 : Fin 7 → ℚ :=
+  ![(2 : ℚ), 6, 12, 4, 2, -2, -2]
+
+/-- Upper-triangular `8 × 8` integer congruence matrix (`det = 40,320`) diagonalizing `gramE8`
+    to `diag(2, 6, 12, 20, 30, 42, 56, 8)`. -/
+def congE8Int : Matrix (Fin 8) (Fin 8) ℤ :=
+  !![1, 1, 1, 1, 1, 1, 1,  3;
+     0, 2, 2, 2, 2, 2, 2,  6;
+     0, 0, 3, 3, 3, 3, 3,  9;
+     0, 0, 0, 4, 4, 4, 4, 12;
+     0, 0, 0, 0, 5, 5, 5, 15;
+     0, 0, 0, 0, 0, 6, 6, 10;
+     0, 0, 0, 0, 0, 0, 7,  5;
+     0, 0, 0, 0, 0, 0, 0,  8]
+
+/-- `4 × 4` integer congruence matrix (`det = -4`) diagonalizing `U₁ ⊕ U₂` to `diag(2, 2, -2, -2)`. -/
+def congU2Int : Matrix (Fin 4) (Fin 4) ℤ :=
+  !![1, 0,  1,  0;
+     1, 0, -1,  0;
+     0, 1,  0,  1;
+     0, 1,  0, -1]
+
+/-- Block-diagonal `12 × 12` integer congruence matrix (`det = -161,280`) diagonalizing `gramII102`
+    to `diag(2, 6, 12, 20, 30, 42, 56, 8, 2, 2, -2, -2)`, exhibiting exact signature `(10, 2)`. -/
+def congII102Int : Matrix (Fin 12) (Fin 12) ℤ :=
+  Matrix.of fun i j =>
+    if hi : i.val < 8 then
+      if hj : j.val < 8 then congE8Int ⟨i.val, hi⟩ ⟨j.val, hj⟩ else 0
+    else if hj : j.val < 8 then 0
+    else congU2Int ⟨i.val - 8, by omega⟩ ⟨j.val - 8, by omega⟩
+
+/-- Rational lift of `congII102Int` (`det = -161,280 ≠ 0`). -/
+def congII102Q : Matrix (Fin 12) (Fin 12) ℚ :=
+  congII102Int.map (Int.cast : ℤ → ℚ)
+
+/-- Diagonal signature-`(10, 2)` entries `(2, 6, 12, 20, 30, 42, 56, 8, 2, 2, -2, -2)`
+    of `congII102Qᵀ * gramII102Q * congII102Q`. -/
+def diagSig102 : Fin 12 → ℚ :=
+  ![(2 : ℚ), 6, 12, 20, 30, 42, 56, 8, 2, 2, -2, -2]
 
 /-! ### Private Proofs for Section 1 -/
 
