@@ -1879,8 +1879,9 @@ private theorem e8_e6_a2_partition_and_charges :
       linarith
     refine ⟨h1.trans hnorm.1, ?_⟩
     have h3 := hnorm.2
-    simp only [isDoubledE8Vec, permA2, h2, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at h3 ⊢
+    simp only [isDoubledE8Vec, h2, Bool.and_eq_true, Bool.or_eq_true, beq_iff_eq, bne_iff_ne] at h3 ⊢
     refine ⟨?_, h3.2⟩
+    simp only [permA2]
     rcases h3.1 with hev | hodd
     · left
       have hf : ∀ i : Fin 3, f i % 2 = 0 := fun i => by fin_cases i <;> simp [f, hev]
@@ -1891,6 +1892,17 @@ private theorem e8_e6_a2_partition_and_charges :
       exact ⟨⟨⟨⟨⟨⟨⟨hodd.1.1.1.1.1.1.1, hodd.1.1.1.1.1.1.2⟩, hodd.1.1.1.1.1.2⟩, hodd.1.1.1.1.2⟩,
         hodd.1.1.1.2⟩, hf (π 0)⟩, hf (π 1)⟩, hf (π 2)⟩
   exact ⟨⟨he6, he6_0, he6_p, he6_m, ha2, h27, h27b, hcov⟩, ⟨h27q, horth_q, hqx_inv, hperm_e8⟩⟩
+
+private theorem bits7_decode (b0 b1 b2 b3 b4 b5 b6 : ℕ)
+    (h0 : b0 ≤ 1) (h1 : b1 ≤ 1) (h2 : b2 ≤ 1) (h3 : b3 ≤ 1)
+    (h4 : b4 ≤ 1) (h5 : b5 ≤ 1) (h6 : b6 ≤ 1) :
+    let m := b0 + 2 * b1 + 4 * b2 + 8 * b3 + 16 * b4 + 32 * b5 + 64 * b6
+    m < 128 ∧
+    (m / 2 ^ 0) % 2 = b0 ∧ (m / 2 ^ 1) % 2 = b1 ∧ (m / 2 ^ 2) % 2 = b2 ∧
+    (m / 2 ^ 3) % 2 = b3 ∧ (m / 2 ^ 4) % 2 = b4 ∧ (m / 2 ^ 5) % 2 = b5 ∧
+    (m / 2 ^ 6) % 2 = b6 := by
+  dsimp only
+  refine ⟨by omega, by omega, by omega, by omega, by omega, by omega, by omega, by omega⟩
 
 private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
     isRep27Gen2Bool v = true ↔ v ∈ rep27Gen 2 := by
@@ -1952,7 +1964,7 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
                 ((Finset.univ.filter fun k : Fin 8 => f k ≠ 0).card : ℤ) := by
               rw [Finset.card_filter, Nat.cast_sum]
               refine Finset.sum_congr rfl fun k _ => ?_
-              rcases hf_vals k with h0' | h1' | hm1' <;> simp [h0', h1', hm1']
+              rcases hf_vals k with hk | hk | hk <;> simp [hk]
             omega
           rcases Finset.card_eq_two.mp hcard with ⟨i, j, hij, hset⟩
           have hmem_ij : ∀ k : Fin 8, f k ≠ 0 ↔ k = i ∨ k = j := by
@@ -1970,7 +1982,7 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
               by_cases hki : k = i
               · simp [hki]
               · by_cases hkj : k = j
-                · simp [hki, hkj]
+                · simp only [hki, hkj, ↓reduceIte]
                 · have hk0 : f k = 0 := by
                     by_contra hne
                     rcases (hmem_ij k).mp hne with rfl | rfl <;> contradiction
@@ -1980,6 +1992,7 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
             simp only [f, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val] at c0 c1 c2 c3 c4 c5 c6 c7
             unfold mkD8Root
             simp only [c0, c1, c2, c3, c4, c5, c6, c7]
+            rfl
           rw [hveq]
           have hfi : 2 * f i = 2 ∨ 2 * f i = -2 := by
             have hne : f i ≠ 0 := (hmem_ij i).mpr (Or.inl rfl)
@@ -2000,24 +2013,24 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
           refine ⟨j, List.mem_finRange j, ?_⟩
           simp only [hlt, ↓reduceIte]
           rcases hfi with hfi' | hfi' <;> rcases hfj with hfj' | hfj' <;> simp [hfi', hfj']
+        have hdiv2 : ∀ x : ℤ, x % 2 = 0 → 2 * (x / 2) = x := fun x hx => by omega
+        have e0 := hdiv2 v.x0 heven.1.1.1.1.1.1.1
+        have e1 := hdiv2 v.x1 heven.1.1.1.1.1.1.2
+        have e2 := hdiv2 v.x2 heven.1.1.1.1.1.2
+        have e3 := hdiv2 v.x3 heven.1.1.1.1.2
+        have e4 := hdiv2 v.x4 heven.1.1.1.2
+        have e5 := hdiv2 v.x5 heven.1.1.2
+        have e6 := hdiv2 v.x6 heven.1.2
+        have e7 := hdiv2 v.x7 heven.2
         have hveq : v = ⟨2 * (v.x0 / 2), 2 * (v.x1 / 2), 2 * (v.x2 / 2), 2 * (v.x3 / 2),
             2 * (v.x4 / 2), 2 * (v.x5 / 2), 2 * (v.x6 / 2), 2 * (v.x7 / 2)⟩ := by
           cases v
           simp only [Vec8.mk.injEq]
-          omega
-        have hdiv2 : ∀ x : ℤ, x % 2 = 0 → 2 * (x / 2) = x := fun x hx => by omega
+          exact ⟨e0.symm, e1.symm, e2.symm, e3.symm, e4.symm, e5.symm, e6.symm, e7.symm⟩
         have ha : (v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
             (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
             (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
             (v.x6 / 2) * (v.x6 / 2) + (v.x7 / 2) * (v.x7 / 2) = 2 := by
-          have e0 := hdiv2 v.x0 heven.1.1.1.1.1.1.1
-          have e1 := hdiv2 v.x1 heven.1.1.1.1.1.1.2
-          have e2 := hdiv2 v.x2 heven.1.1.1.1.1.2
-          have e3 := hdiv2 v.x3 heven.1.1.1.1.2
-          have e4 := hdiv2 v.x4 heven.1.1.1.2
-          have e5 := hdiv2 v.x5 heven.1.1.2
-          have e6 := hdiv2 v.x6 heven.1.2
-          have e7 := hdiv2 v.x7 heven.2
           have h4 : 4 * ((v.x0 / 2) * (v.x0 / 2) + (v.x1 / 2) * (v.x1 / 2) +
               (v.x2 / 2) * (v.x2 / 2) + (v.x3 / 2) * (v.x3 / 2) +
               (v.x4 / 2) * (v.x4 / 2) + (v.x5 / 2) * (v.x5 / 2) +
@@ -2092,14 +2105,15 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
         have hc0 := hbLe v.x0; have hc1 := hbLe v.x1; have hc2 := hbLe v.x2; have hc3 := hbLe v.x3
         have hc4 := hbLe v.x4; have hc5 := hbLe v.x5; have hc6 := hbLe v.x6; have hc7 := hbLe v.x7
         let mNat : ℕ := c0 + 2 * c1 + 4 * c2 + 8 * c3 + 16 * c4 + 32 * c5 + 64 * c6
-        have hmLt : mNat < 128 := by omega
-        have hm0 : (mNat / 2 ^ 0) % 2 = c0 := by dsimp [mNat]; omega
-        have hm1 : (mNat / 2 ^ 1) % 2 = c1 := by dsimp [mNat]; omega
-        have hm2 : (mNat / 2 ^ 2) % 2 = c2 := by dsimp [mNat]; omega
-        have hm3 : (mNat / 2 ^ 3) % 2 = c3 := by dsimp [mNat]; omega
-        have hm4 : (mNat / 2 ^ 4) % 2 = c4 := by dsimp [mNat]; omega
-        have hm5 : (mNat / 2 ^ 5) % 2 = c5 := by dsimp [mNat]; omega
-        have hm6 : (mNat / 2 ^ 6) % 2 = c6 := by dsimp [mNat]; omega
+        have hdec := bits7_decode c0 c1 c2 c3 c4 c5 c6 hc0 hc1 hc2 hc3 hc4 hc5 hc6
+        have hmLt : mNat < 128 := hdec.1
+        have hm0 : (mNat / 2 ^ 0) % 2 = c0 := hdec.2.1
+        have hm1 : (mNat / 2 ^ 1) % 2 = c1 := hdec.2.2.1
+        have hm2 : (mNat / 2 ^ 2) % 2 = c2 := hdec.2.2.2.1
+        have hm3 : (mNat / 2 ^ 3) % 2 = c3 := hdec.2.2.2.2.1
+        have hm4 : (mNat / 2 ^ 4) % 2 = c4 := hdec.2.2.2.2.2.1
+        have hm5 : (mNat / 2 ^ 5) % 2 = c5 := hdec.2.2.2.2.2.2.1
+        have hm6 : (mNat / 2 ^ 6) % 2 = c6 := hdec.2.2.2.2.2.2.2
         have hprod7 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 = v.x7 := by
           have hevenC : Even (c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7) := by
             have hs : sum8 v = 8 - 2 * ((c0 + c1 + c2 + c3 + c4 + c5 + c6 + c7 : ℕ) : ℤ) := by
@@ -2110,7 +2124,8 @@ private theorem isRep27Gen2Bool_iff_mem (v : Vec8) :
               ring
             rw [hs] at hsum4
             rw [Nat.even_iff]
-            omega
+            have hmod : ∀ n : ℕ, (8 - 2 * (n : ℤ)) % 4 = 0 → n % 2 = 0 := fun n hn => by omega
+            exact hmod _ hsum4
           have hprod8 : v.x0 * v.x1 * v.x2 * v.x3 * v.x4 * v.x5 * v.x6 * v.x7 = 1 := by
             conv_lhs =>
               rw [hbPow v.x0 hx0, hbPow v.x1 hx1, hbPow v.x2 hx2, hbPow v.x3 hx3,
@@ -2215,7 +2230,7 @@ private theorem freudenthal_cubic_and_same_gen_obstruction :
     apply congrArg List.sum
     refine List.map_congr_left fun b _ => ?_
     cases h1 : isRep27Gen2Bool (neg8 (add8 a b)) <;> cases h2 : P (a, b, neg8 (add8 a b)) <;>
-      simp [h1, h2]
+      simp [h2]
   have hyuk : (freudenthalTriples.filter fun t =>
       let q1 := qPsi t.1; let q2 := qPsi t.2.1; let q3 := qPsi t.2.2
       (q1 == 1 && q2 == 1 && q3 == -2) ||
@@ -2757,7 +2772,9 @@ private theorem golayEvalPrefix_zmod_bridge (x : Fin 12 → ZMod 2) (c : Fin 24)
           x ⟨k, by omega⟩ * golayGenMat ⟨k, by omega⟩ c := by
       have hx : x ⟨k, by omega⟩ = 0 ∨ x ⟨k, by omega⟩ = 1 := by
         generalize hz : x ⟨k, by omega⟩ = z
-        fin_cases z <;> decide
+        fin_cases z
+        · exact Or.inl rfl
+        · exact Or.inr rfl
       rcases hx with hx0 | hx1
       · simp [hx0]
       · simp only [hx1, decide_true, ↓reduceIte, one_mul, getBit24_xorBits24,
@@ -3028,8 +3045,7 @@ private theorem sum_fin24_split_1_11_12 (f : Fin 24 → ℤ) :
   have hmk : ∀ (n : ℕ) (k : ℕ) (h : k < n), Fin.succ (⟨k, h⟩ : Fin n) = ⟨k + 1, Nat.succ_lt_succ h⟩ :=
     fun _ _ _ => rfl
   have h0 : ∀ n : ℕ, (0 : Fin (n + 1)) = ⟨0, Nat.zero_lt_succ n⟩ := fun _ => rfl
-  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, h0, hmk, Fin.val_zero, Fin.val_succ,
-    Nat.reduceAdd, add_zero]
+  simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, h0, hmk, Nat.reduceAdd, add_zero]
   ring
 
 private theorem leech_no_norm2 :
@@ -3236,8 +3252,7 @@ private theorem leech_no_norm2 :
         ext k
         by_cases hk : k = 0
         · subst hk; simp [y]
-        · have hkval : k.val ≠ 0 := fun h => hk (Fin.ext h)
-          simp [y, hkval]
+        · simp [y, hk]
       have hy_eval : (golayGenMatᵀ.mulVec y) c =
           ((x 0 / 2 + ∑ k : Fin 11, x ⟨k.val + 1, by omega⟩ *
             (if golayGenBool ⟨k.val + 1, by omega⟩ c then 1 else 0) : ℤ) : ZMod 2) := by

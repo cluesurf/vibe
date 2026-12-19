@@ -1546,7 +1546,8 @@ private theorem wf4_properties_and_outer_automorphism :
         intro u
         have hEq1 : (gᵀ.mulVec u) ⬝ᵥ (gᵀ.mulVec u) = u ⬝ᵥ ((g * gᵀ).mulVec u) := by
           calc (gᵀ.mulVec u) ⬝ᵥ (gᵀ.mulVec u)
-              = (u ᵥ* g) ⬝ᵥ (gᵀ.mulVec u) := by rw [← Matrix.vecMul_transpose]
+              = (u ᵥ* g) ⬝ᵥ (gᵀ.mulVec u) := by
+                conv_lhs => lhs; rw [Matrix.mulVec_transpose]
             _ = u ⬝ᵥ (g.mulVec (gᵀ.mulVec u)) := (Matrix.dotProduct_mulVec u g (gᵀ.mulVec u)).symm
             _ = u ⬝ᵥ ((g * gᵀ).mulVec u) := by rw [Matrix.mulVec_mulVec]
         have hEq2 : vecNormSqR (gᵀ.mulVec u) = (gᵀ.mulVec u) ⬝ᵥ (gᵀ.mulVec u) := rfl
@@ -1943,12 +1944,11 @@ private theorem triangle_area_scaling_and_octahedral_subdivision :
         4 * triangleAreaSq (fun μ => (canonFineU μ : ℝ)) (fun μ => (canonFineW μ : ℝ)) := by
     have hUR : (fun μ => (canonCoarseU μ : ℝ)) = hurwitzPiMatR.mulVec (fun μ => (canonFineU μ : ℝ)) := by
       funext μ; fin_cases μ <;>
-        simp [hU, canonFineU, hurwitzPiMatR, hurwitzPiMat, Matrix.mulVec, dotProduct, Fin.sum_univ_four] <;>
-        norm_num
+        (simp [hU, canonFineU, hurwitzPiMatR, hurwitzPiMat, Matrix.mulVec, dotProduct, Fin.sum_univ_four];
+         try norm_num)
     have hWR : (fun μ => (canonCoarseW μ : ℝ)) = hurwitzPiMatR.mulVec (fun μ => (canonFineW μ : ℝ)) := by
       funext μ; fin_cases μ <;>
-        simp [hW, canonFineW, hurwitzPiMatR, hurwitzPiMat, Matrix.mulVec, dotProduct, Fin.sum_univ_four] <;>
-        norm_num
+        simp [hW, canonFineW, hurwitzPiMatR, hurwitzPiMat, Matrix.mulVec, dotProduct, Fin.sum_univ_four]
     rw [hUR, hWR]
     exact hAreaScale _ _
   have hNoHalf : ¬ ∃ v : Fin 4 → ℤ, isD4 v ∧ (2 : ℤ) • v = canonCoarseU := by

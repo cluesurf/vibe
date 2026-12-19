@@ -724,7 +724,7 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
   const alpha2InvZ = sin2Z * alphaEmInvZ
   const initSm = [alpha1InvZ, alpha2InvZ, alpha3InvZ]
   const mZ = LAB_ANCHORS.zBosonMassGeV
-  const mIr34 = lambdaUvCurvatureK * Math.pow(GOLDEN_WARP_STEP_W, 34) // 3,467.0 GeV
+  const mIr34 = lambdaUvCurvatureK * Math.pow(GOLDEN_WARP_STEP_W, 34) // 3,459.5 GeV
   const kL34 = 34 * GOLDEN_CELL_LOG_STEP // 32.7224
 
   // Verify exact Agashe-Delgado-Sundrum 1-loop holographic RG equivalence:
@@ -855,7 +855,7 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
   )
   const arch3Sin2 = impliedSin2FromPsTriplet(psCustAtGut)
 
-  // Arch 4: Naive Left-Right Parity Bulk (g_R = g_L enforced at M_IR = 3.47 TeV!)
+  // Arch 4: Naive Left-Right Parity Bulk (g_R = g_L enforced at M_IR = 3.46 TeV!)
   const a2RAtMir = smAtMir[1]! // g_R = g_L
   const aBLAtMir = (5 / 2) * (smAtMir[0]! - (3 / 5) * a2RAtMir) // ~94.4 -> huge!
   // Solve where alpha_{B-L}^{-1}(mu) meets alpha_{3C}^{-1}(mu) under exact 2-loop LR RGEs!
@@ -928,7 +928,7 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
       holographicRg1LoopMaxErr,
       preserves17ObsFlavor: true,
       preservesUnification: true,
-      verdict: 'PARTIAL: holographic RG preserves unification (M_PS shifts 1.9x) and M_Pl^2 (0.0066%), but lacks bulk SU(2)_R so dT_bare=0.337 fails at dD=34',
+      verdict: 'PARTIAL: holographic RG preserves unification (M_PS shifts 1.9x) and M_Pl^2 (0.0066%), but lacks bulk SU(2)_R so dT_bare=0.339 fails at dD=34',
     },
     {
       architectureId: 'ARCH_C_NESTED_UV_BROKEN_SU2R_BULK',
@@ -951,7 +951,7 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
     },
     {
       architectureId: 'ARCH_D_NAIVE_LR_PARITY_TEV_BULK',
-      architectureLabel: 'Single Nested Cascade + unbroken g_R = g_L LR-symmetric bulk to 3.47 TeV',
+      architectureLabel: 'Single Nested Cascade + unbroken g_R = g_L LR-symmetric bulk to 3.46 TeV',
       deltaDEw: 34,
       mIrGeV: mIr34,
       bulkLoopExpansionSU3: bulkLoopSU3AtD34,
@@ -1008,9 +1008,9 @@ export function runPart1ElectroweakThroatLab(): Part1ElectroweakThroatResult {
 
   // RS-GIM epsilon_K benchmark: anarchic O(1) Yukawas require m_KK,1 >= 15 TeV (Csaki-Falkowski-Weiler 2008),
   // whereas modular 2T flavor alignment suppresses the chiral Q_4 LR operator by ~0.3x -> m_KK,1 >= 6 TeV.
-  const mKk1D34KAnchor = solveAdS5Spin1NeumannNeumannRoot(w34) * mIr34 // ~8.50 TeV
-  const mIr35MPlAnchor = mPlRed * Math.pow(GOLDEN_WARP_STEP_W, 35) // ~5.73 TeV
-  const mKk1D35MPlAnchor = solveAdS5Spin1NeumannNeumannRoot(Math.pow(GOLDEN_WARP_STEP_W, 35)) * mIr35MPlAnchor // ~14.06 TeV
+  const mKk1D34KAnchor = solveAdS5Spin1NeumannNeumannRoot(w34) * mIr34 // ~8.49 TeV
+  const mIr35MPlAnchor = mPlRed * Math.pow(GOLDEN_WARP_STEP_W, 35) // ~5.72 TeV
+  const mKk1D35MPlAnchor = solveAdS5Spin1NeumannNeumannRoot(Math.pow(GOLDEN_WARP_STEP_W, 35)) * mIr35MPlAnchor // ~14.02 TeV
   const anarchicEpsKBoundGeV = 15_000
   const modularAlignedEpsKBoundGeV = 6_000
 
@@ -1741,7 +1741,9 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
   }
 
   // Scenario 2: Native L = sqrt(3/2) dynamical unpinned rapid-turn attempt with pure steep V_rad = V_0 e^{10 (r - r_0)}
-  // Proves analytic theorem: maintaining rapid turn at L = sqrt(3/2) forces epsilon_r >= (9/8)*L^2 = 1.69 > 1 (NO acceleration!)
+  // Proves exact analytic theorem: sustaining constant angular speed requires r' = -(3 - eps) L tanh(r/L)
+  // (-> -3 L in slow roll, eps_r = (9/2)(L/M_Pl)^2 = 27/4 = 6.75 at L = sqrt(3/2) M_Pl, and exact
+  // eps >= eps_r = (1/2)(3 - eps)^2 (L/M_Pl)^2 > 2(L/M_Pl)^2 = 3 > 1 for all eps < 1, forcing L < M_Pl / sqrt(2)!)
   {
     const lambdaR = 10.0
     const r0 = 6.0 * lNative
@@ -1775,7 +1777,7 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
         r0,
         0,
         out,
-        'NO-GO: L=sqrt(3/2) forces eps_r=(9/8)L^2=1.69>1 to sustain turn, so r collapses inward and dark energy crashes to ~0',
+        'NO-GO: L=sqrt(3/2) forces exact eps_r=(1/2)(3-eps)^2(L/M_Pl)^2 > 3 > 1 for all eps<1 (slow-roll 27/4=6.75), so r collapses inward and dark energy crashes to ~0',
       ),
     )
   }
@@ -1950,9 +1952,10 @@ export function runPart2HyperbolicWgcLab(): Part2HyperbolicWgcResult {
   }
 
   // Scenario 7: Steep monotonic double-exponential wall V(r) = V_floor + V_wall * exp(kappa * (r - r0) / L) with kappa = 3 > 2
-  // Exact theorem: single-exponential rapid turn ALWAYS has c_s^2 = (lambda*L - 2)/(lambda*L + 2) < -1/2 < 0!
+  // Exact scaling-attractor theorem: single-exponential rapid turn has eps = 3 lambda*L / (2 + lambda*L) < 1 <=> lambda*L < 1,
+  // forcing m_eff^2/H^2 = (Omega^2/H^2)(lambda*L - 2) < 0 and c_s^2 = (lambda*L - 2)/(lambda*L + 2) < -1/3 (< -1/2 for slow roll eps < 3/4)!
   // Curing c_s^2 > 0 with zero local minimum requires V_rr / V_r = kappa / L > 2 / L (c_s^2 = (kappa-2)/(kappa+2) = +0.20),
-  // which mathematically forces ~98.5% of the vacuum energy into a flat cosmological-constant floor V_floor PLUS L << M_Pl!
+  // which via exact Friedmann eps = ((3/2) kappa V_wall)/(V_floor + (1 + kappa/2) V_wall) <= 1/20 forces >= 175/177 (>98.8%) into a flat CC floor V_floor PLUS L << M_Pl!
   {
     const lSmall = 0.002
     const kappa = 3.0 // > 2 => positive subluminal c_s^2 = (3-2)/(3+2) = 0.20

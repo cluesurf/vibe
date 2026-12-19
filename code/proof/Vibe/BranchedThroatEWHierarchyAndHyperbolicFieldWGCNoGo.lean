@@ -625,6 +625,38 @@ private theorem gw_stabilization_naturalness_bounds :
     exact ⟨hm2Lo, hm2Hi, hmLo, hmHi⟩
   exact ⟨hAlg, hRoot, hNat⟩
 
+private theorem fermionIrProfileSq_lower_from_pow10 (w a : ℝ)
+    (hwPos : 0 < w) (hwLt1 : w < 1) (haPos : 0 < a) (haPow : a ^ (10 : ℕ) < w ^ (3 : ℕ)) :
+    (3 / 10 : ℝ) * a < fermionIrProfileSq (13 / 20) w := by
+  set u : ℝ := w ^ ((3 : ℝ) / 10)
+  have huPos : 0 < u := Real.rpow_pos_of_pos hwPos _
+  have huPow10 : u ^ (10 : ℕ) = w ^ (3 : ℕ) := by
+    dsimp only [u]
+    rw [← Real.rpow_natCast (w ^ ((3 : ℝ) / 10)) 10, ← Real.rpow_mul (le_of_lt hwPos)]
+    norm_num
+  have haLtU : a < u := by
+    refine lt_of_not_ge fun hLe => ?_
+    have hPowLe : u ^ (10 : ℕ) ≤ a ^ (10 : ℕ) := pow_le_pow_left₀ (le_of_lt huPos) hLe 10
+    linarith only [haPow, huPow10, hPowLe]
+  have huLt1 : u < 1 := by
+    refine lt_of_not_ge fun hGe => ?_
+    have hPowGe : (1 : ℝ) ^ (10 : ℕ) ≤ u ^ (10 : ℕ) := pow_le_pow_left₀ (by norm_num) hGe 10
+    have hw3Lt1 : w ^ (3 : ℕ) < 1 := pow_lt_one₀ (le_of_lt hwPos) hwLt1 (by norm_num)
+    linarith only [huPow10, hPowGe, hw3Lt1, one_pow (10 : ℕ)]
+  have hOneSubPos : 0 < 1 - u := sub_pos.mpr huLt1
+  have hExpNeg : w ^ (1 - 2 * (13 / 20 : ℝ)) = u⁻¹ := by
+    rw [show (1 - 2 * (13 / 20 : ℝ)) = -((3 : ℝ) / 10) by norm_num, Real.rpow_neg (le_of_lt hwPos)]
+  have hDen : 1 - u⁻¹ = -(1 - u) / u := by
+    field_simp [ne_of_gt huPos]
+    ring
+  have hForm : fermionIrProfileSq (13 / 20) w = (3 / 10 : ℝ) * u / (1 - u) := by
+    unfold fermionIrProfileSq
+    rw [hExpNeg, hDen]
+    field_simp [ne_of_gt huPos, ne_of_gt hOneSubPos]
+    ring
+  rw [hForm, lt_div_iff₀ hOneSubPos]
+  nlinarith only [haPos, haLtU, huPos, huLt1]
+
 private theorem proton_decay_localization_nogo_and_two_throat_planck :
     (((4 : ℝ) / 1000) ^ 2 < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)) ∧
      dim6EffScale (warpedIrScale uvCurvatureAnchorGeV 34)
@@ -642,73 +674,46 @@ private theorem proton_decay_localization_nogo_and_two_throat_planck :
   have hw34Hi : goldenWarpStep ^ (34 : ℕ) < (61495094 : ℝ) / 10 ^ 22 := hB.2.2.2.2.2.2.1.2
   have hw35Lo : (23489035 : ℝ) / 10 ^ 22 < goldenWarpStep ^ (35 : ℕ) := hB.2.2.2.2.2.2.2.1.1
   have hw35Hi : goldenWarpStep ^ (35 : ℕ) < (23489036 : ℝ) / 10 ^ 22 := hB.2.2.2.2.2.2.2.1.2
-  have hFermionLower : ∀ w a : ℝ, 0 < w → w < 1 → 0 < a → a ^ (10 : ℕ) < w ^ (3 : ℕ) →
-      (3 / 10 : ℝ) * a < fermionIrProfileSq (13 / 20) w := by
-    intro w a hwPos hwLt1 haPos haPow
-    set u : ℝ := w ^ ((3 : ℝ) / 10)
-    have huPos : 0 < u := Real.rpow_pos_of_pos hwPos _
-    have huPow10 : u ^ (10 : ℕ) = w ^ (3 : ℕ) := by
-      dsimp only [u]
-      rw [← Real.rpow_natCast (w ^ ((3 : ℝ) / 10)) 10, ← Real.rpow_mul (le_of_lt hwPos)]
-      norm_num
-      exact Real.rpow_natCast w 3
-    have haLtU : a < u := by
-      by_contra hLe
-      push_neg at hLe
-      have hPowLe : u ^ (10 : ℕ) ≤ a ^ (10 : ℕ) := pow_le_pow_left₀ (le_of_lt huPos) hLe 10
-      linarith
-    have huLt1 : u < 1 := by
-      by_contra hGe
-      push_neg at hGe
-      have hPowGe : (1 : ℝ) ^ (10 : ℕ) ≤ u ^ (10 : ℕ) := pow_le_pow_left₀ (by norm_num) hGe 10
-      have hw3Lt1 : w ^ (3 : ℕ) < 1 := pow_lt_one₀ (le_of_lt hwPos) hwLt1 (by norm_num)
-      linarith [one_pow (10 : ℕ)]
-    have hOneSubPos : 0 < 1 - u := sub_pos.mpr huLt1
-    have hExpNeg : w ^ (1 - 2 * (13 / 20 : ℝ)) = u⁻¹ := by
-      rw [show (1 - 2 * (13 / 20 : ℝ)) = -((3 : ℝ) / 10) by norm_num, Real.rpow_neg (le_of_lt hwPos)]
-    have hForm : fermionIrProfileSq (13 / 20) w = (3 / 10 : ℝ) * u / (1 - u) := by
-      unfold fermionIrProfileSq
-      rw [hExpNeg]
-      field_simp [ne_of_gt huPos, ne_of_gt hOneSubPos]
-      ring
-    rw [hForm, lt_div_iff₀ hOneSubPos]
-    nlinarith
   have hF34Sq : ((4 : ℝ) / 1000) ^ 2 < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)) := by
-    have hw34Pos : (0 : ℝ) < goldenWarpStep ^ (34 : ℕ) := by linarith
-    have hw34Lt1 : goldenWarpStep ^ (34 : ℕ) < 1 := by linarith
+    have hw34Pos : (0 : ℝ) < goldenWarpStep ^ (34 : ℕ) := by linarith only [hw34Lo]
+    have hw34Lt1 : goldenWarpStep ^ (34 : ℕ) < 1 := by linarith only [hw34Hi]
     have haPow : ((54 : ℝ) / 10 ^ 6) ^ (10 : ℕ) < (goldenWarpStep ^ (34 : ℕ)) ^ (3 : ℕ) := by
       have h1 : ((54 : ℝ) / 10 ^ 6) ^ (10 : ℕ) < ((61495093 : ℝ) / 10 ^ 22) ^ (3 : ℕ) := by norm_num
       have h2 : ((61495093 : ℝ) / 10 ^ 22) ^ (3 : ℕ) < (goldenWarpStep ^ (34 : ℕ)) ^ (3 : ℕ) :=
         pow_lt_pow_left₀ hw34Lo (by norm_num) (by norm_num)
-      linarith
-    have hStep := hFermionLower (goldenWarpStep ^ (34 : ℕ)) ((54 : ℝ) / 10 ^ 6) hw34Pos hw34Lt1 (by norm_num) haPow
-    linarith
+      linarith only [h1, h2]
+    have hStep := fermionIrProfileSq_lower_from_pow10 (goldenWarpStep ^ (34 : ℕ))
+      ((54 : ℝ) / 10 ^ 6) hw34Pos hw34Lt1 (by norm_num) haPow
+    linarith only [hStep]
   have hLam34 : dim6EffScale (warpedIrScale uvCurvatureAnchorGeV 34)
       (Real.sqrt (fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)))) < 22 * (10 : ℝ) ^ 7 := by
-    have hF34Pos : (0 : ℝ) < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)) := by linarith [hF34Sq]
+    have hF34Pos : (0 : ℝ) < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)) := by
+      linarith only [hF34Sq]
     have hm34Hi : warpedIrScale uvCurvatureAnchorGeV 34 < 3461 := by
       unfold warpedIrScale uvCurvatureAnchorGeV; nlinarith only [hw34Hi]
     unfold dim6EffScale
     rw [Real.sq_sqrt (le_of_lt hF34Pos), div_lt_iff₀ hF34Pos]
-    nlinarith [hF34Sq, hm34Hi]
+    nlinarith only [hF34Sq, hm34Hi]
   have hF35Sq : ((35 : ℝ) / 10000) ^ 2 < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (35 : ℕ)) := by
-    have hw35Pos : (0 : ℝ) < goldenWarpStep ^ (35 : ℕ) := by linarith
-    have hw35Lt1 : goldenWarpStep ^ (35 : ℕ) < 1 := by linarith
+    have hw35Pos : (0 : ℝ) < goldenWarpStep ^ (35 : ℕ) := by linarith only [hw35Lo]
+    have hw35Lt1 : goldenWarpStep ^ (35 : ℕ) < 1 := by linarith only [hw35Hi]
     have haPow : ((4084 : ℝ) / 10 ^ 8) ^ (10 : ℕ) < (goldenWarpStep ^ (35 : ℕ)) ^ (3 : ℕ) := by
       have h1 : ((4084 : ℝ) / 10 ^ 8) ^ (10 : ℕ) < ((23489035 : ℝ) / 10 ^ 22) ^ (3 : ℕ) := by norm_num
       have h2 : ((23489035 : ℝ) / 10 ^ 22) ^ (3 : ℕ) < (goldenWarpStep ^ (35 : ℕ)) ^ (3 : ℕ) :=
         pow_lt_pow_left₀ hw35Lo (by norm_num) (by norm_num)
-      linarith
-    have hStep := hFermionLower (goldenWarpStep ^ (35 : ℕ)) ((4084 : ℝ) / 10 ^ 8) hw35Pos hw35Lt1 (by norm_num) haPow
-    linarith
+      linarith only [h1, h2]
+    have hStep := fermionIrProfileSq_lower_from_pow10 (goldenWarpStep ^ (35 : ℕ))
+      ((4084 : ℝ) / 10 ^ 8) hw35Pos hw35Lt1 (by norm_num) haPow
+    linarith only [hStep]
   have hLam35 : dim6EffScale (warpedIrScale uvPlanckAnchorGeV 35)
       (Real.sqrt (fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (35 : ℕ)))) < 48 * (10 : ℝ) ^ 7 := by
-    have hF35Pos : (0 : ℝ) < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (35 : ℕ)) := by linarith [hF35Sq]
+    have hF35Pos : (0 : ℝ) < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (35 : ℕ)) := by
+      linarith only [hF35Sq]
     have hm35Hi : warpedIrScale uvPlanckAnchorGeV 35 < 5721 := by
       unfold warpedIrScale uvPlanckAnchorGeV; nlinarith only [hw35Hi]
     unfold dim6EffScale
     rw [Real.sq_sqrt (le_of_lt hF35Pos), div_lt_iff₀ hF35Pos]
-    nlinarith [hF35Sq, hm35Hi]
+    nlinarith only [hF35Sq, hm35Hi]
   have hProton :
       ((4 : ℝ) / 1000) ^ 2 < fermionIrProfileSq (13 / 20) (goldenWarpStep ^ (34 : ℕ)) ∧
       dim6EffScale (warpedIrScale uvCurvatureAnchorGeV 34)
@@ -726,25 +731,24 @@ private theorem proton_decay_localization_nogo_and_two_throat_planck :
     intro m hmPos
     have hw5Lo : (8130618 : ℝ) / 10 ^ 9 < goldenWarpStep ^ (5 : ℕ) := hB.2.2.2.2.2.2.2.2.1
     have hw5Hi : goldenWarpStep ^ (5 : ℕ) < (8130619 : ℝ) / 10 ^ 9 := hB.2.2.2.2.2.2.2.2.2
-    have hw10Eq : goldenWarpStep ^ (2 * 5) = (goldenWarpStep ^ 5) ^ 2 := by ring
-    have hw68Eq : goldenWarpStep ^ (2 * 34) = (goldenWarpStep ^ 34) ^ 2 := by ring
-    have hw10Pos : (0 : ℝ) < goldenWarpStep ^ (2 * 5) := by rw [hw10Eq]; nlinarith [hw5Lo]
-    have hw10Lo : (66 : ℝ) / 10 ^ 6 < goldenWarpStep ^ (2 * 5) := by rw [hw10Eq]; nlinarith [hw5Lo]
-    have hw10Hi : goldenWarpStep ^ (2 * 5) < (67 : ℝ) / 10 ^ 6 := by rw [hw10Eq]; nlinarith [hw5Hi, hw5Lo]
-    have hw68Pos : (0 : ℝ) < goldenWarpStep ^ (2 * 34) := by rw [hw68Eq]; nlinarith [hw34Lo]
-    have hw68Hi : goldenWarpStep ^ (2 * 34) < (1 : ℝ) / 10 ^ 20 := by rw [hw68Eq]; nlinarith [hw34Hi, hw34Lo]
-    have hDenPos : (0 : ℝ) < 1 - goldenWarpStep ^ (2 * 5) := by linarith
+    have hw10Eq : goldenWarpStep ^ (2 * 5 : ℕ) = (goldenWarpStep ^ (5 : ℕ)) ^ 2 := by ring
+    have hw68Eq : goldenWarpStep ^ (2 * 34 : ℕ) = (goldenWarpStep ^ (34 : ℕ)) ^ 2 := by ring
+    have hw10Lo : (66 : ℝ) / 10 ^ 6 < goldenWarpStep ^ (2 * 5 : ℕ) := by rw [hw10Eq]; nlinarith only [hw5Lo]
+    have hw10Hi : goldenWarpStep ^ (2 * 5 : ℕ) < (67 : ℝ) / 10 ^ 6 := by rw [hw10Eq]; nlinarith only [hw5Hi, hw5Lo]
+    have hw68Pos : (0 : ℝ) < goldenWarpStep ^ (2 * 34 : ℕ) := by rw [hw68Eq]; nlinarith only [hw34Lo]
+    have hw68Hi : goldenWarpStep ^ (2 * 34 : ℕ) < (1 : ℝ) / 10 ^ 20 := by rw [hw68Eq]; nlinarith only [hw34Hi, hw34Lo]
+    have hDenPos : (0 : ℝ) < 1 - goldenWarpStep ^ (2 * 5 : ℕ) := by linarith only [hw10Hi]
     have hEq :
         branchedTwoThroatPlanckSq m 5 34 / singleThroatPlanckSq m 5 =
-        (2 - goldenWarpStep ^ (2 * 5) - goldenWarpStep ^ (2 * 34)) / (1 - goldenWarpStep ^ (2 * 5)) := by
+        (2 - goldenWarpStep ^ (2 * 5 : ℕ) - goldenWarpStep ^ (2 * 34 : ℕ)) / (1 - goldenWarpStep ^ (2 * 5 : ℕ)) := by
       unfold branchedTwoThroatPlanckSq singleThroatPlanckSq
       have hmNe : m ≠ 0 := ne_of_gt hmPos
       field_simp [hmNe, ne_of_gt hDenPos]
       ring
     rw [hEq]
     constructor
-    · rw [lt_div_iff₀ hDenPos]; linarith
-    · rw [div_lt_iff₀ hDenPos]; linarith
+    · rw [lt_div_iff₀ hDenPos]; linarith only [hw10Lo, hw68Hi]
+    · rw [div_lt_iff₀ hDenPos]; linarith only [hw10Hi, hw68Pos]
   exact ⟨hProton, hDouble, hRatio⟩
 
 /--
@@ -853,7 +857,12 @@ def kahlerPoincare (y : ℝ) : ℝ :=
 def poincareRadiusL (mPl : ℝ) : ℝ :=
   Real.sqrt (3 / 2) * mPl
 
-/-- Canonical field-space kinetic coefficient `G_{xx} = G_{yy} = (1 / 2) M_Pl² ∂²K / ∂y²`. -/
+/-- Canonical real field-space kinetic coefficient `G_{xx} = G_{yy} = (1 / 2) M_Pl² ∂²K / ∂y²`.
+    From `τ = x + i y` (`∂_τ = (1 / 2)(∂_x - i ∂_y)`, `∂_{τ̄} = (1 / 2)(∂_x + i ∂_y)`),
+    any `y`-only Kähler potential satisfies the Wirtinger identity `K_{τ τ̄} = (1 / 4) ∂²K / ∂y²`;
+    substituting into the 4D `N = 1` supergravity kinetic term
+    `M_Pl² K_{τ τ̄} |∂τ|² = M_Pl² ((1 / 4) ∂²K / ∂y²) ((∂x)² + (∂y)²) = (1 / 2) G_{xx} ((∂x)² + (∂y)²)`
+    yields `G_{xx} = G_{yy} = 2 M_Pl² K_{τ τ̄} = (1 / 2) M_Pl² ∂²K / ∂y²`. -/
 def poincareMetricCoeff (mPl y : ℝ) : ℝ :=
   (1 / 2) * mPl ^ 2 * deriv (deriv kahlerPoincare) y
 
@@ -861,45 +870,85 @@ def poincareMetricCoeff (mPl y : ℝ) : ℝ :=
 def poincareConformalFactor (L y : ℝ) : ℝ :=
   Real.log (L / y)
 
-/-- Exact 2D conformal Gaussian curvature `K_G = -e^{-2 σ} ∂²σ / ∂y² = -(y² / L²) ∂²σ / ∂y²`. -/
+/-- Exact 2D conformal Gaussian curvature `K_G = -e^{-2 σ} ∂²σ / ∂y²` of `ds² = e^{2 σ} (dx² + dy²)`. -/
 def poincareGaussianCurvature (L y : ℝ) : ℝ :=
-  -(y ^ 2 / L ^ 2) * deriv (deriv (poincareConformalFactor L)) y
+  -Real.exp (-2 * poincareConformalFactor L y) * deriv (deriv (poincareConformalFactor L)) y
 
 /-- Exact 2D field-space Ricci scalar `R_field = 2 K_G`. -/
 def poincareRicciScalar (L y : ℝ) : ℝ :=
   2 * poincareGaussianCurvature L y
 
-/-- Radial inward-drift slow-roll parameter `ε_r = (9 / 8) (L / M_Pl)²` sustaining rapid turn on `ℍ²`. -/
-def rapidTurnRadialEpsilon (L mPl : ℝ) : ℝ :=
-  (9 / 8) * (L / mPl) ^ 2
+/-- Holomorphic modular instanton action `S(y) = 2 π y` for `e^{2 π i τ}` with `y = Im τ > 0`. -/
+def holomorphicInstantonAction (y : ℝ) : ℝ :=
+  2 * Real.pi * y
 
-/-- Rapid-turn slow-roll parameter `ε_RT = (3 / 2) λ_r L` for single exponential `V = V₀ e^{λ_r r}`. -/
-def rapidTurnExpEpsilon (lambdaR L : ℝ) : ℝ :=
-  (3 / 2) * lambdaR * L
+/-- Canonical axion decay constant `f_can(M_Pl, y) = √G_{xx}(M_Pl, y) / (2 π)` for unit-period `x = Re τ`. -/
+def holomorphicCanonicalDecay (mPl y : ℝ) : ℝ :=
+  Real.sqrt (poincareMetricCoeff mPl y) / (2 * Real.pi)
 
-/-- Rapid-turn squared turning rate `Ω_turn² / H² = 3 λ_r / L` for single exponential `V = V₀ e^{λ_r r}`. -/
-def rapidTurnExpOmegaSqRatio (lambdaR L : ℝ) : ℝ :=
-  3 * lambdaR / L
-
-/-- Rapid-turn entropic mass ratio `m_eff² / H² = (3 λ_r / L)(λ_r L - 2)` on `ℍ²`. -/
-def rapidTurnExpMEffSqRatio (lambdaR L : ℝ) : ℝ :=
-  (3 * lambdaR / L) * (lambdaR * L - 2)
+/-- Exact radial inward-drift kinetic contribution `ε_r = (1 / 2) ((3 - ε) L / M_Pl)²`
+    forced by the constant-speed `ℍ²` angular equation `-(3 - ε) - r' / L = 0`. -/
+def rapidTurnRadialEpsilonExact (eps L mPl : ℝ) : ℝ :=
+  (1 / 2) * ((3 - eps) * L / mPl) ^ 2
 
 /-- Effective adiabatic perturbation sound speed squared `c_s² = m_eff² / (m_eff² + 4 Ω_turn²)`. -/
 def adiabaticSoundSpeedSq (mEffSq omegaTurnSq : ℝ) : ℝ :=
   mEffSq / (mEffSq + 4 * omegaTurnSq)
 
-/-- Closed-form single-exponential rapid-turn sound speed squared `c_s² = (λ_r L - 2) / (λ_r L + 2)`. -/
-def rapidTurnExpSoundSpeedSq (lambdaR L : ℝ) : ℝ :=
-  (lambdaR * L - 2) / (lambdaR * L + 2)
+/-- Exact single-exponential `ℍ²` scaling-attractor slow-roll parameter
+    `ε(λ_r, L) = 3 λ_r L / (2 + λ_r L)` for `V(r) = V₀ e^{λ_r r}` on `ds² = dr² + L² e^{2 r / L} dx²`. -/
+def rapidTurnExpExactEpsilon (lambdaR L : ℝ) : ℝ :=
+  3 * lambdaR * L / (2 + lambdaR * L)
+
+/-- Exact radial e-fold velocity `r' = -(3 - ε) L` solving the constant-speed angular equation
+    `-(3 - ε) - r' / L = 0` on the `ℍ²` single-exponential scaling attractor. -/
+def rapidTurnExpExactRPrime (lambdaR L : ℝ) : ℝ :=
+  -(3 - rapidTurnExpExactEpsilon lambdaR L) * L
+
+/-- Exact squared orthonormal angular e-fold velocity `v_x² = (3 - ε) L (λ_r M_Pl² - (3 - ε) L)`
+    solving the radial equation of motion on the `ℍ²` single-exponential scaling attractor. -/
+def rapidTurnExpExactVxSq (lambdaR L mPl : ℝ) : ℝ :=
+  (3 - rapidTurnExpExactEpsilon lambdaR L) * L *
+    (lambdaR * mPl ^ 2 - (3 - rapidTurnExpExactEpsilon lambdaR L) * L)
+
+/-- Exact squared dimensionless turning rate `Ω_turn² / H² = v_x² / L²` on the scaling attractor. -/
+def rapidTurnExpExactOmegaSqOverH2 (lambdaR L mPl : ℝ) : ℝ :=
+  rapidTurnExpExactVxSq lambdaR L mPl / L ^ 2
+
+/-- Exact covariant normal potential Hessian `V_{NN} / H²` on the single-exponential scaling attractor. -/
+def rapidTurnExpExactVnnOverH2 (lambdaR L mPl : ℝ) : ℝ :=
+  let eps := rapidTurnExpExactEpsilon lambdaR L
+  let rPrime := rapidTurnExpExactRPrime lambdaR L
+  let vxSq := rapidTurnExpExactVxSq lambdaR L mPl
+  (vxSq / (2 * eps * mPl ^ 2)) * ((3 - eps) * lambdaR ^ 2 * mPl ^ 2) +
+    (rPrime ^ 2 / (2 * eps * mPl ^ 2)) * ((3 - eps) * lambdaR * mPl ^ 2 / L)
+
+/-- Exact dimensionless entropic mass squared
+    `m_eff² / H² = V_{NN} / H² - Ω_turn² / H² + ε M_Pl² R_field` on the scaling attractor. -/
+def rapidTurnExpExactMEffSqOverH2 (lambdaR L mPl y : ℝ) : ℝ :=
+  rapidTurnExpExactVnnOverH2 lambdaR L mPl -
+    rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl +
+    rapidTurnExpExactEpsilon lambdaR L * mPl ^ 2 * poincareRicciScalar L y
+
+/-- Exact adiabatic sound speed squared `c_s² = m_eff² / (m_eff² + 4 Ω_turn²)` on the scaling attractor. -/
+def rapidTurnExpExactSoundSpeedSq (lambdaR L mPl y : ℝ) : ℝ :=
+  adiabaticSoundSpeedSq
+    (rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y)
+    (rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl)
 
 /-- Monotonic steep-wall potential `V(r) = V_floor + V_wall exp(κ (r - r₀) / L)` on `ℍ²`. -/
 def steepWallPotential (vFloor vWall kappa L r0 r : ℝ) : ℝ :=
   vFloor + vWall * Real.exp (kappa * (r - r0) / L)
 
-/-- Rapid-turn slow-roll parameter `ε_RT = (3 / 2) (γ / (1 + γ)) κ` at `r = r₀` with `γ = V_wall / V_floor`. -/
-def steepWallEpsilon (vFloor vWall kappa : ℝ) : ℝ :=
-  (3 / 2) * ((vWall / vFloor) / (1 + vWall / vFloor)) * kappa
+/-- Effective logarithmic slope `λ_eff = V'(r₀) / V(r₀)` of the steep-wall potential at `r = r₀`. -/
+def steepWallEffSlope (vFloor vWall kappa L r0 : ℝ) : ℝ :=
+  deriv (steepWallPotential vFloor vWall kappa L r0) r0 /
+    steepWallPotential vFloor vWall kappa L r0 r0
+
+/-- Exact Friedmann slow-roll parameter `ε = 3 K / (V + K)` for the steep-wall rapid-turn balance
+    `K = (κ / 2) V_wall` and `V = V_floor + V_wall`. -/
+def steepWallEpsilonExact (vFloor vWall kappa : ℝ) : ℝ :=
+  ((3 / 2) * kappa * vWall) / (vFloor + (1 + kappa / 2) * vWall)
 
 private theorem kahlerPoincare_first_and_second_deriv (y : ℝ) (hy : 0 < y) :
     HasDerivAt kahlerPoincare (-3 / y) y ∧
@@ -933,7 +982,7 @@ private theorem kahlerPoincare_first_and_second_deriv (y : ℝ) (hy : 0 < y) :
   exact ⟨h1, h1Eq, h2, h2.deriv⟩
 
 private theorem poincare_metric_curvature_and_fund_dom :
-    (∀ mPl y : ℝ, 0 < y →
+    (∀ mPl y : ℝ, 0 < mPl → 0 < y →
       poincareMetricCoeff mPl y = (poincareRadiusL mPl) ^ 2 / y ^ 2) ∧
     (∀ L y : ℝ, 0 < L → 0 < y →
       poincareGaussianCurvature L y = -1 / L ^ 2 ∧
@@ -945,11 +994,13 @@ private theorem poincare_metric_curvature_and_fund_dom :
       1 / y ≤ 2 / Real.sqrt 3 ∧
       (1 / y) ^ 2 ≤ 4 / 3 ∧
       ∀ mPl : ℝ, 0 < mPl → poincareRadiusL mPl / y ≤ Real.sqrt 2 * mPl) ∧
-    (∀ L y : ℝ, 0 < L → 0 < y → (2 * Real.pi * y) * (L / (2 * Real.pi * y)) = L) := by
+    (∀ mPl y : ℝ, 0 < mPl → 0 < y →
+      holomorphicCanonicalDecay mPl y = poincareRadiusL mPl / (2 * Real.pi * y) ∧
+      holomorphicInstantonAction y * holomorphicCanonicalDecay mPl y = poincareRadiusL mPl) := by
   have hSq32 : Real.sqrt (3 / 2 : ℝ) ^ 2 = 3 / 2 := Real.sq_sqrt (by norm_num)
-  have hMetric : ∀ mPl y : ℝ, 0 < y →
+  have hMetric : ∀ mPl y : ℝ, 0 < mPl → 0 < y →
       poincareMetricCoeff mPl y = (poincareRadiusL mPl) ^ 2 / y ^ 2 := by
-    intro mPl y hy
+    intro mPl y _ hy
     unfold poincareMetricCoeff poincareRadiusL
     rw [(kahlerPoincare_first_and_second_deriv y hy).2.2.2, mul_pow, hSq32]
     ring
@@ -984,9 +1035,20 @@ private theorem poincare_metric_curvature_and_fund_dom :
       field_simp [ne_of_gt hy]
     have h2 : HasDerivAt (deriv (poincareConformalFactor L)) (1 / y ^ 2) y :=
       h2Base.congr_of_eventuallyEq hEv
+    have hExpFactor : Real.exp (-2 * poincareConformalFactor L y) = y ^ 2 / L ^ 2 := by
+      unfold poincareConformalFactor
+      have hDivPos : 0 < L / y := div_pos hL hy
+      calc
+        Real.exp (-2 * Real.log (L / y))
+            = Real.exp (-(2 * Real.log (L / y))) := by ring_nf
+        _ = (Real.exp (2 * Real.log (L / y)))⁻¹ := Real.exp_neg _
+        _ = (Real.exp (Real.log (L / y) + Real.log (L / y)))⁻¹ := by ring_nf
+        _ = (Real.exp (Real.log (L / y)) * Real.exp (Real.log (L / y)))⁻¹ := by rw [Real.exp_add]
+        _ = ((L / y) * (L / y))⁻¹ := by rw [Real.exp_log hDivPos]
+        _ = y ^ 2 / L ^ 2 := by field_simp [ne_of_gt hL, ne_of_gt hy]
     have hKG : poincareGaussianCurvature L y = -1 / L ^ 2 := by
       unfold poincareGaussianCurvature
-      rw [h2.deriv]
+      rw [hExpFactor, h2.deriv]
       field_simp [ne_of_gt hL, ne_of_gt hy]
     have hRic : poincareRicciScalar L y = -2 / L ^ 2 := by
       unfold poincareRicciScalar
@@ -1045,79 +1107,217 @@ private theorem poincare_metric_curvature_and_fund_dom :
         _ = (Real.sqrt (3 / 2) * (2 / Real.sqrt 3)) * mPl := by ring
         _ = Real.sqrt 2 * mPl := by rw [hRatio]
     exact ⟨hyGe, hInvLe, hInvSqLe, hMaxStretch⟩
-  have hInst : ∀ L y : ℝ, 0 < L → 0 < y → (2 * Real.pi * y) * (L / (2 * Real.pi * y)) = L := by
-    intro L y _ hy
+  have hInst : ∀ mPl y : ℝ, 0 < mPl → 0 < y →
+      holomorphicCanonicalDecay mPl y = poincareRadiusL mPl / (2 * Real.pi * y) ∧
+      holomorphicInstantonAction y * holomorphicCanonicalDecay mPl y = poincareRadiusL mPl := by
+    intro mPl y hmPl hy
+    have hLPos : 0 < poincareRadiusL mPl := by
+      unfold poincareRadiusL
+      have hs : 0 < Real.sqrt (3 / 2) := Real.sqrt_pos.mpr (by norm_num)
+      positivity
     have hPiPos : (0 : ℝ) < Real.pi := Real.pi_pos
-    have hNe : 2 * Real.pi * y ≠ 0 := by positivity
-    field_simp [hNe]
+    have hDecay : holomorphicCanonicalDecay mPl y = poincareRadiusL mPl / (2 * Real.pi * y) := by
+      unfold holomorphicCanonicalDecay
+      rw [hMetric mPl y hmPl hy, ← div_pow, Real.sqrt_sq (le_of_lt (div_pos hLPos hy))]
+      field_simp [ne_of_gt hy, ne_of_gt hPiPos]
+    have hProd : holomorphicInstantonAction y * holomorphicCanonicalDecay mPl y = poincareRadiusL mPl := by
+      rw [hDecay]
+      unfold holomorphicInstantonAction
+      have hNe : 2 * Real.pi * y ≠ 0 := by positivity
+      field_simp [hNe]
+    exact ⟨hDecay, hProd⟩
   exact ⟨hMetric, hCurv, hRicNative, hFund, hInst⟩
 
 private theorem rapid_turn_native_and_tachyonic_nogo :
-    (∀ mPl : ℝ, 0 < mPl →
-      rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl = 27 / 16 ∧
-      1 < rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl) ∧
-    (∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L →
-      3 * lambdaR ^ 2 - rapidTurnExpOmegaSqRatio lambdaR L +
-        rapidTurnExpEpsilon lambdaR L * (-2 / L ^ 2) = rapidTurnExpMEffSqRatio lambdaR L) ∧
-    (∀ lambdaR L H : ℝ, 0 < lambdaR → 0 < L → 0 < H →
-      adiabaticSoundSpeedSq
-        (rapidTurnExpMEffSqRatio lambdaR L * H ^ 2)
-        (rapidTurnExpOmegaSqRatio lambdaR L * H ^ 2) =
-      rapidTurnExpSoundSpeedSq lambdaR L) ∧
-    (∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L → rapidTurnExpEpsilon lambdaR L < 1 →
-      lambdaR * L < 2 / 3 ∧
-      rapidTurnExpMEffSqRatio lambdaR L < 0 ∧
-      rapidTurnExpSoundSpeedSq lambdaR L < -(1 / 2)) := by
+    ((∀ eps L rPrime : ℝ, 0 < L → (-(3 - eps) - rPrime / L = 0 ↔ rPrime = -(3 - eps) * L)) ∧
+     (∀ L mPl : ℝ, rapidTurnRadialEpsilonExact 0 L mPl = (9 / 2) * (L / mPl) ^ 2) ∧
+     (∀ mPl : ℝ, 0 < mPl → rapidTurnRadialEpsilonExact 0 (poincareRadiusL mPl) mPl = 27 / 4) ∧
+     (∀ mPl eps : ℝ, 0 < mPl → eps < 1 →
+        3 < rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ∧
+        ¬ (rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ≤ eps)) ∧
+     (∀ mPl L eps : ℝ, 0 < mPl → 0 < L → eps < 1 →
+        rapidTurnRadialEpsilonExact eps L mPl ≤ eps → L < mPl / Real.sqrt 2)) ∧
+    ((∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+        -(3 - rapidTurnExpExactEpsilon lambdaR L) - rapidTurnExpExactRPrime lambdaR L / L = 0 ∧
+        -2 * rapidTurnExpExactEpsilon lambdaR L = lambdaR * rapidTurnExpExactRPrime lambdaR L ∧
+        (3 - rapidTurnExpExactEpsilon lambdaR L) * rapidTurnExpExactRPrime lambdaR L -
+          rapidTurnExpExactVxSq lambdaR L mPl / L +
+          lambdaR * mPl ^ 2 * (3 - rapidTurnExpExactEpsilon lambdaR L) = 0 ∧
+        ((rapidTurnExpExactRPrime lambdaR L) ^ 2 + rapidTurnExpExactVxSq lambdaR L mPl) /
+          (2 * mPl ^ 2) = rapidTurnExpExactEpsilon lambdaR L ∧
+        rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y =
+          rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L - 2)) ∧
+     (∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+        (3 - rapidTurnExpExactEpsilon lambdaR L) * L < lambdaR * mPl ^ 2 →
+        0 < rapidTurnExpExactVxSq lambdaR L mPl ∧
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y = (lambdaR * L - 2) / (lambdaR * L + 2) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 1 ↔ lambdaR * L < 1) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 1 →
+          lambdaR * L < 1 ∧
+          rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y < 0 ∧
+          rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 3)) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 ↔ lambdaR * L < 2 / 3) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 →
+          rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 2)))) := by
   have hSq32 : Real.sqrt (3 / 2 : ℝ) ^ 2 = 3 / 2 := Real.sq_sqrt (by norm_num)
-  have hNative : ∀ mPl : ℝ, 0 < mPl →
-      rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl = 27 / 16 ∧
-      1 < rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl := by
+  have hAngEom : ∀ eps L rPrime : ℝ, 0 < L →
+      (-(3 - eps) - rPrime / L = 0 ↔ rPrime = -(3 - eps) * L) := by
+    intro eps L rPrime hL
+    constructor
+    · intro h
+      have hDiv : rPrime / L = -(3 - eps) := by linarith
+      exact (div_eq_iff (ne_of_gt hL)).mp hDiv
+    · intro h
+      rw [h, mul_div_cancel_right₀ _ (ne_of_gt hL)]
+      ring
+  have hSRGen : ∀ L mPl : ℝ, rapidTurnRadialEpsilonExact 0 L mPl = (9 / 2) * (L / mPl) ^ 2 := by
+    intro L mPl; unfold rapidTurnRadialEpsilonExact; ring
+  have hSRNative : ∀ mPl : ℝ, 0 < mPl →
+      rapidTurnRadialEpsilonExact 0 (poincareRadiusL mPl) mPl = 27 / 4 := by
     intro mPl hmPl
-    have hEq : rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl = 27 / 16 := by
-      unfold rapidTurnRadialEpsilon poincareRadiusL
-      rw [mul_div_cancel_right₀ _ (ne_of_gt hmPl), hSq32]
-      norm_num
-    exact ⟨hEq, by linarith⟩
-  have hMEffDeriv : ∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L →
-      3 * lambdaR ^ 2 - rapidTurnExpOmegaSqRatio lambdaR L +
-        rapidTurnExpEpsilon lambdaR L * (-2 / L ^ 2) = rapidTurnExpMEffSqRatio lambdaR L := by
-    intro lambdaR L _ hL
-    unfold rapidTurnExpOmegaSqRatio rapidTurnExpEpsilon rapidTurnExpMEffSqRatio
-    field_simp [ne_of_gt hL]
-    ring
-  have hCsDeriv : ∀ lambdaR L H : ℝ, 0 < lambdaR → 0 < L → 0 < H →
-      adiabaticSoundSpeedSq
-        (rapidTurnExpMEffSqRatio lambdaR L * H ^ 2)
-        (rapidTurnExpOmegaSqRatio lambdaR L * H ^ 2) =
-      rapidTurnExpSoundSpeedSq lambdaR L := by
-    intro lambdaR L H hlam hL hH
-    unfold adiabaticSoundSpeedSq rapidTurnExpMEffSqRatio rapidTurnExpOmegaSqRatio rapidTurnExpSoundSpeedSq
-    have hDenPos : (0 : ℝ) < lambdaR * L + 2 := by positivity
-    have hDenBig :
-        (3 * lambdaR / L) * (lambdaR * L - 2) * H ^ 2 + 4 * ((3 * lambdaR / L) * H ^ 2) =
-        (3 * lambdaR / L) * H ^ 2 * (lambdaR * L + 2) := by ring
-    rw [hDenBig]
-    have hFacNe : (3 * lambdaR / L) * H ^ 2 ≠ 0 := by positivity
-    field_simp [hFacNe, ne_of_gt hDenPos, ne_of_gt hL]
-  have hTach : ∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L → rapidTurnExpEpsilon lambdaR L < 1 →
-      lambdaR * L < 2 / 3 ∧
-      rapidTurnExpMEffSqRatio lambdaR L < 0 ∧
-      rapidTurnExpSoundSpeedSq lambdaR L < -(1 / 2) := by
-    intro lambdaR L hlam hL hEps
-    unfold rapidTurnExpEpsilon at hEps
-    have hx : lambdaR * L < 2 / 3 := by linarith
-    have hMEffNeg : rapidTurnExpMEffSqRatio lambdaR L < 0 := by
-      unfold rapidTurnExpMEffSqRatio
-      have hFac : (0 : ℝ) < 3 * lambdaR / L := by positivity
-      have hNeg : lambdaR * L - 2 < 0 := by linarith
+    rw [hSRGen]
+    unfold poincareRadiusL
+    rw [mul_div_cancel_right₀ _ (ne_of_gt hmPl), hSq32]
+    norm_num
+  have hAllEpsNative : ∀ mPl eps : ℝ, 0 < mPl → eps < 1 →
+      3 < rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ∧
+      ¬ (rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ≤ eps) := by
+    intro mPl eps hmPl hEps
+    have hVal : rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl =
+        (3 / 4) * (3 - eps) ^ 2 := by
+      unfold rapidTurnRadialEpsilonExact poincareRadiusL
+      rw [show (3 - eps) * (Real.sqrt (3 / 2) * mPl) / mPl = (3 - eps) * Real.sqrt (3 / 2) by
+            field_simp [ne_of_gt hmPl],
+        mul_pow, hSq32]
+      ring
+    have hGt3 : 3 < rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl := by
+      rw [hVal]
       nlinarith
-    have hCsNeg : rapidTurnExpSoundSpeedSq lambdaR L < -(1 / 2) := by
-      unfold rapidTurnExpSoundSpeedSq
-      have hDenPos : (0 : ℝ) < lambdaR * L + 2 := by positivity
-      rw [div_lt_iff₀ hDenPos]
+    exact ⟨hGt3, by linarith⟩
+  have hLCeiling : ∀ mPl L eps : ℝ, 0 < mPl → 0 < L → eps < 1 →
+      rapidTurnRadialEpsilonExact eps L mPl ≤ eps → L < mPl / Real.sqrt 2 := by
+    intro mPl L eps hmPl hL hEps hLe
+    have hSqGt4 : (4 : ℝ) < (3 - eps) ^ 2 := by nlinarith
+    have hRatioPos : (0 : ℝ) < (L / mPl) ^ 2 := by positivity
+    have hEq : rapidTurnRadialEpsilonExact eps L mPl =
+        (1 / 2) * (3 - eps) ^ 2 * (L / mPl) ^ 2 := by
+      unfold rapidTurnRadialEpsilonExact; ring
+    have h2RatioLt1 : 2 * (L / mPl) ^ 2 < 1 := by
+      have hStep : 2 * (L / mPl) ^ 2 < rapidTurnRadialEpsilonExact eps L mPl := by
+        rw [hEq]; nlinarith
       linarith
-    exact ⟨hx, hMEffNeg, hCsNeg⟩
-  exact ⟨hNative, hMEffDeriv, hCsDeriv, hTach⟩
+    have h2LSqLt : 2 * L ^ 2 < mPl ^ 2 := by
+      rw [div_pow, mul_div_assoc', div_lt_iff₀ (by positivity : (0 : ℝ) < mPl ^ 2)] at h2RatioLt1
+      linarith
+    have hs2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+    have hs2Sq : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
+    have hProdLt : L * Real.sqrt 2 < mPl := by
+      have hSqLt : (L * Real.sqrt 2) ^ 2 < mPl ^ 2 := by rw [mul_pow, hs2Sq]; linarith
+      nlinarith [mul_pos hL hs2Pos]
+    exact (lt_div_iff₀ hs2Pos).mpr hProdLt
+  have hScalingId : ∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+      -(3 - rapidTurnExpExactEpsilon lambdaR L) - rapidTurnExpExactRPrime lambdaR L / L = 0 ∧
+      -2 * rapidTurnExpExactEpsilon lambdaR L = lambdaR * rapidTurnExpExactRPrime lambdaR L ∧
+      (3 - rapidTurnExpExactEpsilon lambdaR L) * rapidTurnExpExactRPrime lambdaR L -
+        rapidTurnExpExactVxSq lambdaR L mPl / L +
+        lambdaR * mPl ^ 2 * (3 - rapidTurnExpExactEpsilon lambdaR L) = 0 ∧
+      ((rapidTurnExpExactRPrime lambdaR L) ^ 2 + rapidTurnExpExactVxSq lambdaR L mPl) /
+        (2 * mPl ^ 2) = rapidTurnExpExactEpsilon lambdaR L ∧
+      rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y =
+        rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L - 2) := by
+    intro lambdaR L mPl y hlam hL hmPl hy
+    have hDenPos : (0 : ℝ) < 2 + lambdaR * L := by positivity
+    have hRic : poincareRicciScalar L y = -2 / L ^ 2 :=
+      (poincare_metric_curvature_and_fund_dom.2.1 L y hL hy).2
+    refine ⟨?_, ?_, ?_, ?_, ?_⟩
+    · unfold rapidTurnExpExactRPrime rapidTurnExpExactEpsilon
+      field_simp [ne_of_gt hL, ne_of_gt hDenPos]
+      ring
+    · unfold rapidTurnExpExactRPrime rapidTurnExpExactEpsilon
+      field_simp [ne_of_gt hDenPos]
+      ring
+    · unfold rapidTurnExpExactVxSq rapidTurnExpExactRPrime rapidTurnExpExactEpsilon
+      field_simp [ne_of_gt hL, ne_of_gt hDenPos]
+      ring
+    · unfold rapidTurnExpExactVxSq rapidTurnExpExactRPrime rapidTurnExpExactEpsilon
+      field_simp [ne_of_gt hmPl, ne_of_gt hDenPos]
+      ring
+    · unfold rapidTurnExpExactMEffSqOverH2 rapidTurnExpExactVnnOverH2
+        rapidTurnExpExactOmegaSqOverH2 rapidTurnExpExactVxSq
+        rapidTurnExpExactRPrime rapidTurnExpExactEpsilon
+      rw [hRic]
+      field_simp [ne_of_gt hlam, ne_of_gt hL, ne_of_gt hmPl, ne_of_gt hDenPos]
+      ring
+  have hScalingNoGo : ∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+      (3 - rapidTurnExpExactEpsilon lambdaR L) * L < lambdaR * mPl ^ 2 →
+      0 < rapidTurnExpExactVxSq lambdaR L mPl ∧
+      rapidTurnExpExactSoundSpeedSq lambdaR L mPl y = (lambdaR * L - 2) / (lambdaR * L + 2) ∧
+      (rapidTurnExpExactEpsilon lambdaR L < 1 ↔ lambdaR * L < 1) ∧
+      (rapidTurnExpExactEpsilon lambdaR L < 1 →
+        lambdaR * L < 1 ∧
+        rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y < 0 ∧
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 3)) ∧
+      (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 ↔ lambdaR * L < 2 / 3) ∧
+      (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 →
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 2)) := by
+    intro lambdaR L mPl y hlam hL hmPl hy hTurn
+    have hDenPos : (0 : ℝ) < 2 + lambdaR * L := by positivity
+    have h3SubEps : 3 - rapidTurnExpExactEpsilon lambdaR L = 6 / (2 + lambdaR * L) := by
+      unfold rapidTurnExpExactEpsilon
+      field_simp [ne_of_gt hDenPos]
+      ring
+    have h3SubPos : (0 : ℝ) < 3 - rapidTurnExpExactEpsilon lambdaR L := by
+      rw [h3SubEps]; positivity
+    have hVxPos : 0 < rapidTurnExpExactVxSq lambdaR L mPl := by
+      unfold rapidTurnExpExactVxSq
+      have hDiffPos : 0 < lambdaR * mPl ^ 2 - (3 - rapidTurnExpExactEpsilon lambdaR L) * L :=
+        sub_pos.mpr hTurn
+      positivity
+    have hOmPos : 0 < rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl := by
+      unfold rapidTurnExpExactOmegaSqOverH2
+      positivity
+    have hMEffEq : rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y =
+        rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L - 2) :=
+      (hScalingId lambdaR L mPl y hlam hL hmPl hy).2.2.2.2
+    have hCsEq : rapidTurnExpExactSoundSpeedSq lambdaR L mPl y =
+        (lambdaR * L - 2) / (lambdaR * L + 2) := by
+      unfold rapidTurnExpExactSoundSpeedSq adiabaticSoundSpeedSq
+      rw [hMEffEq]
+      have hDenCs :
+          rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L - 2) +
+            4 * rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl =
+          rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L + 2) := by ring
+      rw [hDenCs]
+      have hSumPos : (0 : ℝ) < lambdaR * L + 2 := by positivity
+      field_simp [ne_of_gt hOmPos, ne_of_gt hSumPos]
+    have hEps1Iff : rapidTurnExpExactEpsilon lambdaR L < 1 ↔ lambdaR * L < 1 := by
+      unfold rapidTurnExpExactEpsilon
+      rw [div_lt_iff₀ hDenPos]
+      constructor <;> intro h <;> linarith
+    have hTach1 : rapidTurnExpExactEpsilon lambdaR L < 1 →
+        lambdaR * L < 1 ∧
+        rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y < 0 ∧
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 3) := by
+      intro hEps1
+      have hLamLt1 : lambdaR * L < 1 := hEps1Iff.mp hEps1
+      have hMEffNeg : rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y < 0 := by
+        rw [hMEffEq]; nlinarith
+      have hCsLt : rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 3) := by
+        rw [hCsEq, div_lt_iff₀ (by positivity : (0 : ℝ) < lambdaR * L + 2)]
+        linarith
+      exact ⟨hLamLt1, hMEffNeg, hCsLt⟩
+    have hEpsSR : rapidTurnExpExactEpsilon lambdaR L < 3 / 4 ↔ lambdaR * L < 2 / 3 := by
+      unfold rapidTurnExpExactEpsilon
+      rw [div_lt_iff₀ hDenPos]
+      constructor <;> intro h <;> linarith
+    have hTachSR : rapidTurnExpExactEpsilon lambdaR L < 3 / 4 →
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 2) := by
+      intro hSR
+      have hLamLt : lambdaR * L < 2 / 3 := hEpsSR.mp hSR
+      rw [hCsEq, div_lt_iff₀ (by positivity : (0 : ℝ) < lambdaR * L + 2)]
+      linarith
+    exact ⟨hVxPos, hCsEq, hEps1Iff, hTach1, hEpsSR, hTachSR⟩
+  exact ⟨⟨hAngEom, hSRGen, hSRNative, hAllEpsNative, hLCeiling⟩, ⟨hScalingId, hScalingNoGo⟩⟩
 
 private theorem steep_wall_stability_and_cc_floor_theorem :
     (∀ vFloor vWall kappa L r0 r : ℝ, 0 < vWall → 0 < kappa → 0 < L →
@@ -1127,23 +1327,32 @@ private theorem steep_wall_stability_and_cc_floor_theorem :
         (kappa / L) ^ 2 * vWall * Real.exp (kappa * (r - r0) / L) ∧
       deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r /
         deriv (steepWallPotential vFloor vWall kappa L r0) r = kappa / L) ∧
-    (∀ lamEff kappa L H : ℝ, 0 < lamEff → 0 < kappa → 0 < L → 0 < H →
-      (kappa / L) * (3 * lamEff) - (3 * lamEff / L) + ((3 / 2) * lamEff * L) * (-2 / L ^ 2) =
-        (3 * lamEff / L) * (kappa - 2) ∧
+    (∀ vFloor vWall kappa L r0 mPl H y : ℝ,
+      0 < vFloor → 0 < vWall → 0 < kappa → 0 < L → 0 < mPl → 0 < H → 0 < y →
+      let lamEff := steepWallEffSlope vFloor vWall kappa L r0
+      let eps := steepWallEpsilonExact vFloor vWall kappa
+      lamEff = (kappa / L) * (vWall / (vFloor + vWall)) ∧
+      0 < eps ∧ eps < 3 ∧
+      eps = 3 * ((kappa / 2) * vWall) / ((vFloor + vWall) + (kappa / 2) * vWall) ∧
+      eps = ((3 - eps) / 2) * lamEff * L ∧
+      (deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r0 /
+          steepWallPotential vFloor vWall kappa L r0 r0) * ((3 - eps) * mPl ^ 2) -
+        ((3 - eps) * lamEff * mPl ^ 2 / L) +
+        eps * mPl ^ 2 * poincareRicciScalar L y =
+        ((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2) ∧
       adiabaticSoundSpeedSq
-        (((3 * lamEff / L) * (kappa - 2)) * H ^ 2)
-        ((3 * lamEff / L) * H ^ 2) =
+        ((((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2)) * H ^ 2)
+        (((3 - eps) * lamEff * mPl ^ 2 / L) * H ^ 2) =
         (kappa - 2) / (kappa + 2)) ∧
     ((∀ kappa : ℝ, 0 < kappa → (0 < (kappa - 2) / (kappa + 2) ↔ 2 < kappa)) ∧
      ((3 : ℝ) - 2) / ((3 : ℝ) + 2) = 1 / 5) ∧
     (∀ vFloor vWall kappa epsMax : ℝ,
-      0 < vFloor → 0 < vWall → 2 < kappa → 0 < epsMax →
-      steepWallEpsilon vFloor vWall kappa ≤ epsMax →
-      1 - (2 * epsMax) / (3 * kappa) ≤ vFloor / (vFloor + vWall)) ∧
+      0 < vFloor → 0 < vWall → 0 < kappa → 0 < epsMax → epsMax < 3 →
+      steepWallEpsilonExact vFloor vWall kappa ≤ epsMax →
+      1 - 2 * epsMax / (kappa * (3 - epsMax)) ≤ vFloor / (vFloor + vWall)) ∧
     (∀ vFloor vWall : ℝ, 0 < vFloor → 0 < vWall →
-      steepWallEpsilon vFloor vWall 3 ≤ 1 / 20 →
-      (89 : ℝ) / 90 ≤ vFloor / (vFloor + vWall) ∧
-      (98 : ℝ) / 100 < vFloor / (vFloor + vWall)) := by
+      steepWallEpsilonExact vFloor vWall 3 ≤ 1 / 20 →
+      (175 : ℝ) / 177 ≤ vFloor / (vFloor + vWall)) := by
   have hDeriv : ∀ vFloor vWall kappa L r0 r : ℝ, 0 < vWall → 0 < kappa → 0 < L →
       deriv (steepWallPotential vFloor vWall kappa L r0) r =
         (kappa / L) * vWall * Real.exp (kappa * (r - r0) / L) ∧
@@ -1183,23 +1392,96 @@ private theorem steep_wall_stability_and_cc_floor_theorem :
       have hExpPos : 0 < Real.exp (kappa * (r - r0) / L) := Real.exp_pos _
       field_simp [ne_of_gt hK, ne_of_gt hL, ne_of_gt hvW, ne_of_gt hExpPos]
     exact ⟨hD1At, hD2At, hRatio⟩
-  have hWallCs : ∀ lamEff kappa L H : ℝ, 0 < lamEff → 0 < kappa → 0 < L → 0 < H →
-      (kappa / L) * (3 * lamEff) - (3 * lamEff / L) + ((3 / 2) * lamEff * L) * (-2 / L ^ 2) =
-        (3 * lamEff / L) * (kappa - 2) ∧
+  have hWallCs : ∀ vFloor vWall kappa L r0 mPl H y : ℝ,
+      0 < vFloor → 0 < vWall → 0 < kappa → 0 < L → 0 < mPl → 0 < H → 0 < y →
+      let lamEff := steepWallEffSlope vFloor vWall kappa L r0
+      let eps := steepWallEpsilonExact vFloor vWall kappa
+      lamEff = (kappa / L) * (vWall / (vFloor + vWall)) ∧
+      0 < eps ∧ eps < 3 ∧
+      eps = 3 * ((kappa / 2) * vWall) / ((vFloor + vWall) + (kappa / 2) * vWall) ∧
+      eps = ((3 - eps) / 2) * lamEff * L ∧
+      (deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r0 /
+          steepWallPotential vFloor vWall kappa L r0 r0) * ((3 - eps) * mPl ^ 2) -
+        ((3 - eps) * lamEff * mPl ^ 2 / L) +
+        eps * mPl ^ 2 * poincareRicciScalar L y =
+        ((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2) ∧
       adiabaticSoundSpeedSq
-        (((3 * lamEff / L) * (kappa - 2)) * H ^ 2)
-        ((3 * lamEff / L) * H ^ 2) =
+        ((((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2)) * H ^ 2)
+        (((3 - eps) * lamEff * mPl ^ 2 / L) * H ^ 2) =
         (kappa - 2) / (kappa + 2) := by
-    intro lamEff kappa L H hlam hK hL hH
-    constructor
-    · field_simp [ne_of_gt hL]; ring
-    · unfold adiabaticSoundSpeedSq
-      have hDen : ((3 * lamEff / L) * (kappa - 2)) * H ^ 2 + 4 * ((3 * lamEff / L) * H ^ 2) =
-          (3 * lamEff / L) * H ^ 2 * (kappa + 2) := by ring
+    intro vFloor vWall kappa L r0 mPl H y hvF hvW hK hL hmPl hH hy
+    dsimp only
+    have hSumPos : (0 : ℝ) < vFloor + vWall := by linarith
+    have hDenPos : (0 : ℝ) < vFloor + (1 + kappa / 2) * vWall := by positivity
+    have hExp0 : Real.exp (kappa * (r0 - r0) / L) = 1 := by simp
+    have hPot0 : steepWallPotential vFloor vWall kappa L r0 r0 = vFloor + vWall := by
+      unfold steepWallPotential; rw [hExp0, mul_one]
+    have hD1At0 : deriv (steepWallPotential vFloor vWall kappa L r0) r0 = (kappa / L) * vWall := by
+      rw [(hDeriv vFloor vWall kappa L r0 r0 hvW hK hL).1, hExp0, mul_one]
+    have hD2At0 : deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r0 =
+        (kappa / L) ^ 2 * vWall := by
+      rw [(hDeriv vFloor vWall kappa L r0 r0 hvW hK hL).2.1, hExp0, mul_one]
+    have hLamEq : steepWallEffSlope vFloor vWall kappa L r0 =
+        (kappa / L) * (vWall / (vFloor + vWall)) := by
+      unfold steepWallEffSlope
+      rw [hD1At0, hPot0]
+      ring
+    have hEpsPos : (0 : ℝ) < steepWallEpsilonExact vFloor vWall kappa := by
+      unfold steepWallEpsilonExact; positivity
+    have hEpsLt3 : steepWallEpsilonExact vFloor vWall kappa < 3 := by
+      unfold steepWallEpsilonExact
+      rw [div_lt_iff₀ hDenPos]
+      nlinarith
+    have hEpsFried : steepWallEpsilonExact vFloor vWall kappa =
+        3 * ((kappa / 2) * vWall) / ((vFloor + vWall) + (kappa / 2) * vWall) := by
+      unfold steepWallEpsilonExact
+      congr 1 <;> ring
+    have hEpsClose : steepWallEpsilonExact vFloor vWall kappa =
+        ((3 - steepWallEpsilonExact vFloor vWall kappa) / 2) *
+          steepWallEffSlope vFloor vWall kappa L r0 * L := by
+      rw [hLamEq]
+      unfold steepWallEpsilonExact
+      field_simp [ne_of_gt hDenPos, ne_of_gt hSumPos, ne_of_gt hL]
+      ring
+    have hRic : poincareRicciScalar L y = -2 / L ^ 2 :=
+      (poincare_metric_curvature_and_fund_dom.2.1 L y hL hy).2
+    have hMEff :
+        (deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r0 /
+            steepWallPotential vFloor vWall kappa L r0 r0) *
+          ((3 - steepWallEpsilonExact vFloor vWall kappa) * mPl ^ 2) -
+        ((3 - steepWallEpsilonExact vFloor vWall kappa) *
+          steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) +
+        steepWallEpsilonExact vFloor vWall kappa * mPl ^ 2 * poincareRicciScalar L y =
+        ((3 - steepWallEpsilonExact vFloor vWall kappa) *
+          steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * (kappa - 2) := by
+      rw [hD2At0, hPot0, hRic, hLamEq]
+      unfold steepWallEpsilonExact
+      field_simp [ne_of_gt hL, ne_of_gt hSumPos, ne_of_gt hDenPos]
+      ring
+    have hCs :
+        adiabaticSoundSpeedSq
+          ((((3 - steepWallEpsilonExact vFloor vWall kappa) *
+              steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * (kappa - 2)) * H ^ 2)
+          (((3 - steepWallEpsilonExact vFloor vWall kappa) *
+              steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * H ^ 2) =
+        (kappa - 2) / (kappa + 2) := by
+      unfold adiabaticSoundSpeedSq
+      have h3SubPos : 0 < 3 - steepWallEpsilonExact vFloor vWall kappa := sub_pos.mpr hEpsLt3
+      have hLamPos : 0 < steepWallEffSlope vFloor vWall kappa L r0 := by rw [hLamEq]; positivity
+      have hFacPos : 0 < ((3 - steepWallEpsilonExact vFloor vWall kappa) *
+          steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * H ^ 2 := by positivity
+      have hKp2Pos : (0 : ℝ) < kappa + 2 := by linarith
+      have hDen :
+          (((3 - steepWallEpsilonExact vFloor vWall kappa) *
+              steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * (kappa - 2)) * H ^ 2 +
+            4 * (((3 - steepWallEpsilonExact vFloor vWall kappa) *
+              steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * H ^ 2) =
+          (((3 - steepWallEpsilonExact vFloor vWall kappa) *
+              steepWallEffSlope vFloor vWall kappa L r0 * mPl ^ 2 / L) * H ^ 2) * (kappa + 2) := by
+        ring
       rw [hDen]
-      have hFacNe : (3 * lamEff / L) * H ^ 2 ≠ 0 := by positivity
-      have hKp2 : kappa + 2 ≠ 0 := by linarith
-      field_simp [hFacNe, hKp2, ne_of_gt hL]
+      field_simp [ne_of_gt hFacPos, ne_of_gt hKp2Pos]
+    exact ⟨hLamEq, hEpsPos, hEpsLt3, hEpsFried, hEpsClose, hMEff, hCs⟩
   have hKappaSign : (∀ kappa : ℝ, 0 < kappa → (0 < (kappa - 2) / (kappa + 2) ↔ 2 < kappa)) ∧
       ((3 : ℝ) - 2) / ((3 : ℝ) + 2) = 1 / 5 := by
     refine ⟨?_, by norm_num⟩
@@ -1208,54 +1490,65 @@ private theorem steep_wall_stability_and_cc_floor_theorem :
     rw [lt_div_iff₀ hDenPos]
     constructor <;> intro h <;> linarith
   have hFloor : ∀ vFloor vWall kappa epsMax : ℝ,
-      0 < vFloor → 0 < vWall → 2 < kappa → 0 < epsMax →
-      steepWallEpsilon vFloor vWall kappa ≤ epsMax →
-      1 - (2 * epsMax) / (3 * kappa) ≤ vFloor / (vFloor + vWall) := by
-    intro vFloor vWall kappa epsMax hvF hvW hK _ hEps
+      0 < vFloor → 0 < vWall → 0 < kappa → 0 < epsMax → epsMax < 3 →
+      steepWallEpsilonExact vFloor vWall kappa ≤ epsMax →
+      1 - 2 * epsMax / (kappa * (3 - epsMax)) ≤ vFloor / (vFloor + vWall) := by
+    intro vFloor vWall kappa epsMax hvF hvW hK _ hEpsLt3 hEps
     have hSumPos : (0 : ℝ) < vFloor + vWall := by linarith
-    have hGamEq : (vWall / vFloor) / (1 + vWall / vFloor) = 1 - vFloor / (vFloor + vWall) := by
-      have hOnePlus : 1 + vWall / vFloor = (vFloor + vWall) / vFloor := by
-        field_simp [ne_of_gt hvF]
-      rw [hOnePlus]
-      field_simp [ne_of_gt hvF, ne_of_gt hSumPos]
-      ring
-    unfold steepWallEpsilon at hEps
-    rw [hGamEq] at hEps
-    have h3KPos : (0 : ℝ) < 3 * kappa := by linarith
-    have hSubLe : 1 - vFloor / (vFloor + vWall) ≤ (2 * epsMax) / (3 * kappa) := by
-      rw [le_div_iff₀ h3KPos]
+    have hDenPos : (0 : ℝ) < vFloor + (1 + kappa / 2) * vWall := by positivity
+    have h3SubPos : (0 : ℝ) < 3 - epsMax := by linarith
+    have hK3Pos : (0 : ℝ) < kappa * (3 - epsMax) := by positivity
+    unfold steepWallEpsilonExact at hEps
+    rw [div_le_iff₀ hDenPos] at hEps
+    have hWallBound : kappa * (3 - epsMax) * vWall ≤ 2 * epsMax * (vFloor + vWall) := by
+      nlinarith
+    have hRatioWall : vWall / (vFloor + vWall) ≤ 2 * epsMax / (kappa * (3 - epsMax)) := by
+      rw [div_le_div_iff₀ hSumPos hK3Pos]
       linarith
+    have hComp : 1 - vFloor / (vFloor + vWall) = vWall / (vFloor + vWall) := by
+      field_simp [ne_of_gt hSumPos]
+      ring
     linarith
   have hInst : ∀ vFloor vWall : ℝ, 0 < vFloor → 0 < vWall →
-      steepWallEpsilon vFloor vWall 3 ≤ 1 / 20 →
-      (89 : ℝ) / 90 ≤ vFloor / (vFloor + vWall) ∧
-      (98 : ℝ) / 100 < vFloor / (vFloor + vWall) := by
+      steepWallEpsilonExact vFloor vWall 3 ≤ 1 / 20 →
+      (175 : ℝ) / 177 ≤ vFloor / (vFloor + vWall) := by
     intro vFloor vWall hvF hvW hEps
-    have h1 := hFloor vFloor vWall 3 (1 / 20) hvF hvW (by norm_num) (by norm_num) hEps
-    have hEval : (1 : ℝ) - (2 * (1 / 20)) / (3 * 3) = 89 / 90 := by norm_num
+    have h1 := hFloor vFloor vWall 3 (1 / 20) hvF hvW (by norm_num) (by norm_num) (by norm_num) hEps
+    have hEval : (1 : ℝ) - 2 * (1 / 20) / (3 * (3 - 1 / 20)) = 175 / 177 := by norm_num
     rw [hEval] at h1
-    exact ⟨h1, by linarith⟩
+    exact h1
   exact ⟨hDeriv, hWallCs, hKappaSign, hFloor, hInst⟩
 
 /--
 Scope: Formalizes the exact Poincaré `ℍ²` geometry, `SL(2, ℤ)` fundamental-domain stretching ceiling,
-and rapid-turn dark-energy no-go theorems:
+and exact curved-manifold rapid-turn dark-energy no-go theorems with explicit `mPl > 0` throughout:
 1. Derives `∂K / ∂y = -3 / y` and `∂²K / ∂y² = 3 / y²` for `K(y) = -3 log(2 y)` (`y > 0`) using
    Mathlib `HasDerivAt`, linking to canonical kinetic coefficient `L² / y²` with `L = √(3 / 2) M_Pl`,
-   derives constant negative Gaussian curvature `K_G = -1 / L²` and Ricci scalar
-   `R_field = -2 / L² = -4 / (3 M_Pl²)` via `HasDerivAt` on the conformal factor `σ = log(L / y)`,
-   proves the `SL(2, ℤ)` fundamental-domain stretching ceiling `y ≥ √3 / 2`, `1 / y ≤ 2 / √3`,
-   `(1 / y)² ≤ 4 / 3`, `L / y ≤ √2 M_Pl`, and proves the exact `y`-independent holomorphic instanton
-   product `(2 π y)(L / (2 π y)) = L`.
-2. Proves the native-`L` rapid-turn obstruction `ε_r = (9 / 8) (L / M_Pl)² = 27 / 16 > 1`.
-3. Derives `m_eff² / H² = (3 λ_r / L)(λ_r L - 2)` from `V_NN / H² - Ω_turn² / H² + ε_RT R_field`
-   and `c_s² = m_eff² / (m_eff² + 4 Ω_turn²) = (λ_r L - 2) / (λ_r L + 2)`, and proves the universal
-   single-exponential rapid-turn tachyonic no-go: for ALL `λ_r > 0, L > 0`,
-   `ε_RT = (3 / 2) λ_r L < 1 → λ_r L < 2 / 3 ∧ m_eff² / H² < 0 ∧ c_s² < -1 / 2`.
+   derives constant negative Gaussian curvature `K_G = -e^{-2 σ} ∂²σ / ∂y² = -1 / L²` (proving
+   `e^{-2 log(L / y)} = y² / L²`) and Ricci scalar `R_field = -2 / L² = -4 / (3 M_Pl²)`, proves
+   the `SL(2, ℤ)` fundamental-domain stretching ceiling `y ≥ √3 / 2`, `1 / y ≤ 2 / √3`,
+   `(1 / y)² ≤ 4 / 3`, `L / y ≤ √2 M_Pl`, and proves the non-tautological holomorphic instanton
+   identity `holomorphicCanonicalDecay mPl y = L / (2 π y)` and `S(y) f_can(M_Pl, y) = L` directly
+   from `poincareMetricCoeff`.
+2. Derives exact inward drift `r' = -(3 - ε) L` from the constant-speed `ℍ²` angular equation
+   `-(3 - ε) - r' / L = 0`, proving slow-roll `ε_r = (9 / 2)(L / M_Pl)² = 27 / 4` at native
+   `L = √(3 / 2) M_Pl`, the exact all-`ε < 1` acceleration no-go `ε_r > 3` (contradicting
+   `ε_r ≤ ε < 1`), and the universal curvature-radius ceiling `L < M_Pl / √2` for any accelerating
+   rapid-turn trajectory.
+3. Solves the exact single-exponential `ℍ²` scaling attractor (`V = V₀ e^{λ_r r}` on
+   `ds² = dr² + L² e^{2 r / L} dx²`) with zero slow-roll proxy: proves exact vanishing of the
+   angular and radial equations of motion, exact Friedmann scaling `-2 ε = λ_r r'`, exact kinetic
+   closure `(r'² + v_x²) / (2 M_Pl²) = ε`, exact entropic mass `m_eff² / H² = V_{NN} / H² - Ω² / H² + ε M_Pl² R_field = (Ω² / H²)(λ_r L - 2)`,
+   exact adiabatic sound speed `c_s² = (λ_r L - 2) / (λ_r L + 2)`, and the universal tachyonic
+   no-go: `ε < 1 ↔ λ_r L < 1`, forcing `m_eff² / H² < 0` and `c_s² < -1 / 3` (with slow-roll cut
+   `ε < 3 / 4 ↔ λ_r L < 2 / 3` forcing `c_s² < -1 / 2`).
 4. Derives via `HasDerivAt` that monotonic steep-wall `V(r) = V_floor + V_wall exp(κ (r - r₀) / L)`
-   satisfies `V'' / V' = κ / L`, `c_s² = (κ - 2) / (κ + 2)` (`c_s² > 0 ↔ κ > 2`, `c_s² = 1 / 5` at
-   `κ = 3`), and forces `V_floor / (V_floor + V_wall) ≥ 1 - 2 ε_max / (3 κ)` whenever `ε_RT ≤ ε_max`
-   (yielding `V_floor / (V_floor + V_wall) ≥ 89 / 90 > 98 / 100` at `κ = 3, ε_max = 1 / 20`).
+   links `λ_eff = V'(r₀) / V(r₀) = (κ / L)(V_wall / (V_floor + V_wall))` directly into exact
+   Friedmann `ε = 3 K / (V + K) = ((3 / 2) κ V_wall) / (V_floor + (1 + κ / 2) V_wall)`, yields
+   `m_eff² / H² = ((3 - ε) λ_eff M_Pl² / L)(κ - 2)` and `c_s² = (κ - 2) / (κ + 2)` (`c_s² > 0 ↔ κ > 2`,
+   `c_s² = 1 / 5` at `κ = 3`), and forces `V_floor / (V_floor + V_wall) ≥ 1 - 2 ε_max / (κ (3 - ε_max))`
+   whenever `ε ≤ ε_max < 3` (yielding `V_floor / (V_floor + V_wall) ≥ 175 / 177 > 98.8%` at
+   `κ = 3, ε_max = 1 / 20`).
 
 Does not prove: Coupled two-field adaptive RK4 cosmological trajectories from `z = 10,000` to `z = 0`,
 Hubble-friction kination wipeout time evolution, or non-perturbative Swampland Distance Conjecture
@@ -1268,7 +1561,7 @@ theorem thm_bteh_poincare_h2_fundamental_domain_and_rapid_turn_tachyonic_nogo :
         deriv kahlerPoincare y = -3 / y ∧
         HasDerivAt (deriv kahlerPoincare) (3 / y ^ 2) y ∧
         deriv (deriv kahlerPoincare) y = 3 / y ^ 2) ∧
-     (∀ mPl y : ℝ, 0 < y → poincareMetricCoeff mPl y = (poincareRadiusL mPl) ^ 2 / y ^ 2) ∧
+     (∀ mPl y : ℝ, 0 < mPl → 0 < y → poincareMetricCoeff mPl y = (poincareRadiusL mPl) ^ 2 / y ^ 2) ∧
      (∀ L y : ℝ, 0 < L → 0 < y →
         poincareGaussianCurvature L y = -1 / L ^ 2 ∧
         poincareRicciScalar L y = -2 / L ^ 2) ∧
@@ -1279,25 +1572,42 @@ theorem thm_bteh_poincare_h2_fundamental_domain_and_rapid_turn_tachyonic_nogo :
         1 / y ≤ 2 / Real.sqrt 3 ∧
         (1 / y) ^ 2 ≤ 4 / 3 ∧
         ∀ mPl : ℝ, 0 < mPl → poincareRadiusL mPl / y ≤ Real.sqrt 2 * mPl) ∧
-     (∀ L y : ℝ, 0 < L → 0 < y → (2 * Real.pi * y) * (L / (2 * Real.pi * y)) = L)) ∧
-    -- (2) Native-L rapid-turn slow-roll obstruction (27/16 > 1)
-    (∀ mPl : ℝ, 0 < mPl →
-      rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl = 27 / 16 ∧
-      1 < rapidTurnRadialEpsilon (poincareRadiusL mPl) mPl) ∧
-    -- (3) Exact single-exponential H^2 rapid-turn tachyonic sound-speed no-go (derived c_s^2 < -1/2)
-    ((∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L →
-        3 * lambdaR ^ 2 - rapidTurnExpOmegaSqRatio lambdaR L +
-          rapidTurnExpEpsilon lambdaR L * (-2 / L ^ 2) = rapidTurnExpMEffSqRatio lambdaR L) ∧
-     (∀ lambdaR L H : ℝ, 0 < lambdaR → 0 < L → 0 < H →
-        adiabaticSoundSpeedSq
-          (rapidTurnExpMEffSqRatio lambdaR L * H ^ 2)
-          (rapidTurnExpOmegaSqRatio lambdaR L * H ^ 2) =
-        rapidTurnExpSoundSpeedSq lambdaR L) ∧
-     (∀ lambdaR L : ℝ, 0 < lambdaR → 0 < L → rapidTurnExpEpsilon lambdaR L < 1 →
-        lambdaR * L < 2 / 3 ∧
-        rapidTurnExpMEffSqRatio lambdaR L < 0 ∧
-        rapidTurnExpSoundSpeedSq lambdaR L < -(1 / 2))) ∧
-    -- (4) Exact monotonic steep-wall stability vs CC-floor no-free-lunch theorem
+     (∀ mPl y : ℝ, 0 < mPl → 0 < y →
+        holomorphicCanonicalDecay mPl y = poincareRadiusL mPl / (2 * Real.pi * y) ∧
+        holomorphicInstantonAction y * holomorphicCanonicalDecay mPl y = poincareRadiusL mPl)) ∧
+    -- (2) Exact H^2 angular EOM and native-L all-epsilon rapid-turn obstruction (27/4 slow-roll, > 3 all eps < 1)
+    ((∀ eps L rPrime : ℝ, 0 < L → (-(3 - eps) - rPrime / L = 0 ↔ rPrime = -(3 - eps) * L)) ∧
+     (∀ L mPl : ℝ, rapidTurnRadialEpsilonExact 0 L mPl = (9 / 2) * (L / mPl) ^ 2) ∧
+     (∀ mPl : ℝ, 0 < mPl → rapidTurnRadialEpsilonExact 0 (poincareRadiusL mPl) mPl = 27 / 4) ∧
+     (∀ mPl eps : ℝ, 0 < mPl → eps < 1 →
+        3 < rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ∧
+        ¬ (rapidTurnRadialEpsilonExact eps (poincareRadiusL mPl) mPl ≤ eps)) ∧
+     (∀ mPl L eps : ℝ, 0 < mPl → 0 < L → eps < 1 →
+        rapidTurnRadialEpsilonExact eps L mPl ≤ eps → L < mPl / Real.sqrt 2)) ∧
+    -- (3) Exact single-exponential H^2 scaling attractor and universal tachyonic no-go (c_s^2 < -1/3, slow-roll < -1/2)
+    ((∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+        -(3 - rapidTurnExpExactEpsilon lambdaR L) - rapidTurnExpExactRPrime lambdaR L / L = 0 ∧
+        -2 * rapidTurnExpExactEpsilon lambdaR L = lambdaR * rapidTurnExpExactRPrime lambdaR L ∧
+        (3 - rapidTurnExpExactEpsilon lambdaR L) * rapidTurnExpExactRPrime lambdaR L -
+          rapidTurnExpExactVxSq lambdaR L mPl / L +
+          lambdaR * mPl ^ 2 * (3 - rapidTurnExpExactEpsilon lambdaR L) = 0 ∧
+        ((rapidTurnExpExactRPrime lambdaR L) ^ 2 + rapidTurnExpExactVxSq lambdaR L mPl) /
+          (2 * mPl ^ 2) = rapidTurnExpExactEpsilon lambdaR L ∧
+        rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y =
+          rapidTurnExpExactOmegaSqOverH2 lambdaR L mPl * (lambdaR * L - 2)) ∧
+     (∀ lambdaR L mPl y : ℝ, 0 < lambdaR → 0 < L → 0 < mPl → 0 < y →
+        (3 - rapidTurnExpExactEpsilon lambdaR L) * L < lambdaR * mPl ^ 2 →
+        0 < rapidTurnExpExactVxSq lambdaR L mPl ∧
+        rapidTurnExpExactSoundSpeedSq lambdaR L mPl y = (lambdaR * L - 2) / (lambdaR * L + 2) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 1 ↔ lambdaR * L < 1) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 1 →
+          lambdaR * L < 1 ∧
+          rapidTurnExpExactMEffSqOverH2 lambdaR L mPl y < 0 ∧
+          rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 3)) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 ↔ lambdaR * L < 2 / 3) ∧
+        (rapidTurnExpExactEpsilon lambdaR L < 3 / 4 →
+          rapidTurnExpExactSoundSpeedSq lambdaR L mPl y < -(1 / 2)))) ∧
+    -- (4) Exact Friedmann monotonic steep-wall stability vs CC-floor theorem (175 / 177 > 98.8% floor)
     ((∀ vFloor vWall kappa L r0 r : ℝ, 0 < vWall → 0 < kappa → 0 < L →
         deriv (steepWallPotential vFloor vWall kappa L r0) r =
           (kappa / L) * vWall * Real.exp (kappa * (r - r0) / L) ∧
@@ -1305,30 +1615,39 @@ theorem thm_bteh_poincare_h2_fundamental_domain_and_rapid_turn_tachyonic_nogo :
           (kappa / L) ^ 2 * vWall * Real.exp (kappa * (r - r0) / L) ∧
         deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r /
           deriv (steepWallPotential vFloor vWall kappa L r0) r = kappa / L) ∧
-     (∀ lamEff kappa L H : ℝ, 0 < lamEff → 0 < kappa → 0 < L → 0 < H →
-        (kappa / L) * (3 * lamEff) - (3 * lamEff / L) + ((3 / 2) * lamEff * L) * (-2 / L ^ 2) =
-          (3 * lamEff / L) * (kappa - 2) ∧
+     (∀ vFloor vWall kappa L r0 mPl H y : ℝ,
+        0 < vFloor → 0 < vWall → 0 < kappa → 0 < L → 0 < mPl → 0 < H → 0 < y →
+        let lamEff := steepWallEffSlope vFloor vWall kappa L r0
+        let eps := steepWallEpsilonExact vFloor vWall kappa
+        lamEff = (kappa / L) * (vWall / (vFloor + vWall)) ∧
+        0 < eps ∧ eps < 3 ∧
+        eps = 3 * ((kappa / 2) * vWall) / ((vFloor + vWall) + (kappa / 2) * vWall) ∧
+        eps = ((3 - eps) / 2) * lamEff * L ∧
+        (deriv (deriv (steepWallPotential vFloor vWall kappa L r0)) r0 /
+            steepWallPotential vFloor vWall kappa L r0 r0) * ((3 - eps) * mPl ^ 2) -
+          ((3 - eps) * lamEff * mPl ^ 2 / L) +
+          eps * mPl ^ 2 * poincareRicciScalar L y =
+          ((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2) ∧
         adiabaticSoundSpeedSq
-          (((3 * lamEff / L) * (kappa - 2)) * H ^ 2)
-          ((3 * lamEff / L) * H ^ 2) =
+          ((((3 - eps) * lamEff * mPl ^ 2 / L) * (kappa - 2)) * H ^ 2)
+          (((3 - eps) * lamEff * mPl ^ 2 / L) * H ^ 2) =
           (kappa - 2) / (kappa + 2)) ∧
      ((∀ kappa : ℝ, 0 < kappa → (0 < (kappa - 2) / (kappa + 2) ↔ 2 < kappa)) ∧
       ((3 : ℝ) - 2) / ((3 : ℝ) + 2) = 1 / 5) ∧
      (∀ vFloor vWall kappa epsMax : ℝ,
-        0 < vFloor → 0 < vWall → 2 < kappa → 0 < epsMax →
-        steepWallEpsilon vFloor vWall kappa ≤ epsMax →
-        1 - (2 * epsMax) / (3 * kappa) ≤ vFloor / (vFloor + vWall)) ∧
+        0 < vFloor → 0 < vWall → 0 < kappa → 0 < epsMax → epsMax < 3 →
+        steepWallEpsilonExact vFloor vWall kappa ≤ epsMax →
+        1 - 2 * epsMax / (kappa * (3 - epsMax)) ≤ vFloor / (vFloor + vWall)) ∧
      (∀ vFloor vWall : ℝ, 0 < vFloor → 0 < vWall →
-        steepWallEpsilon vFloor vWall 3 ≤ 1 / 20 →
-        (89 : ℝ) / 90 ≤ vFloor / (vFloor + vWall) ∧
-        (98 : ℝ) / 100 < vFloor / (vFloor + vWall))) := by
+        steepWallEpsilonExact vFloor vWall 3 ≤ 1 / 20 →
+        (175 : ℝ) / 177 ≤ vFloor / (vFloor + vWall))) := by
   have hP := poincare_metric_curvature_and_fund_dom
   have hRT := rapid_turn_native_and_tachyonic_nogo
   have hSW := steep_wall_stability_and_cc_floor_theorem
   exact ⟨⟨fun y hy => kahlerPoincare_first_and_second_deriv y hy,
       hP.1, hP.2.1, hP.2.2.1, hP.2.2.2.1, hP.2.2.2.2⟩,
     hRT.1,
-    ⟨hRT.2.1, hRT.2.2.1, hRT.2.2.2⟩,
+    hRT.2,
     hSW⟩
 
 /-! ## Section 3: Exact `N`-Flation Convex-Hull WGC Cancellation Versus `{3, 3, 3, 4, 3}` Warped Golden-Ratio Clockwork -/
@@ -1456,6 +1775,44 @@ private theorem cross_polytope_inradius_and_tightness (n : ℕ) (hn : 0 < n) :
     exact ⟨hL2, hL1⟩
   exact ⟨hContain, hDiagL2, hDiagL1, hEscape⟩
 
+private theorem clockwork_prefactor_sq_eq_geom_sum (q : ℝ) (hq : 1 < q) (steps : ℕ) :
+    (clockworkKaplanRattazziPrefactor q steps) ^ 2 =
+    ∑ j : Fin (steps + 1), (q ^ (-(j : ℤ))) ^ 2 := by
+  have hqPos : (0 : ℝ) < q := by linarith
+  have hqNe : q ≠ 0 := ne_of_gt hqPos
+  have hqSqGt1 : (1 : ℝ) < q ^ 2 := by nlinarith
+  have hDenPos : (0 : ℝ) < q ^ 2 - 1 := by linarith
+  have hDenNe : q ^ 2 - 1 ≠ 0 := ne_of_gt hDenPos
+  have hSum : ∀ s : ℕ,
+      (q ^ 2 - q ^ (-(2 * (s : ℤ)))) / (q ^ 2 - 1) =
+      ∑ j : Fin (s + 1), (q ^ (-(j : ℤ))) ^ 2 := by
+    intro s
+    induction s with
+    | zero =>
+      simp [hDenNe]
+    | succ k ih =>
+      rw [Fin.sum_univ_castSucc]
+      simp only [Fin.val_castSucc, Fin.val_last]
+      rw [← ih]
+      have hLast : (q ^ (-((k + 1 : ℕ) : ℤ))) ^ 2 = q ^ (-(2 * ((k + 1 : ℕ) : ℤ))) := by
+        rw [← zpow_natCast (q ^ (-((k + 1 : ℕ) : ℤ))) 2, ← zpow_mul]
+        congr 1; push_cast; ring
+      have hShift : q ^ (-(2 * ((k + 1 : ℕ) : ℤ))) * q ^ 2 = q ^ (-(2 * (k : ℤ))) := by
+        rw [← zpow_natCast q 2, ← zpow_add₀ hqNe]
+        congr 1; push_cast; ring
+      rw [hLast]
+      field_simp [hDenNe]
+      linarith [hShift]
+  unfold clockworkKaplanRattazziPrefactor
+  have hPowLe1 : q ^ (-(2 * (steps : ℤ))) ≤ 1 := by
+    rw [show -(2 * (steps : ℤ)) = -((2 * steps : ℕ) : ℤ) by push_cast; ring, zpow_neg, zpow_natCast]
+    have hGe1 : (1 : ℝ) ≤ q ^ (2 * steps) := one_le_pow₀ (le_of_lt hq)
+    exact inv_le_one_of_one_le₀ hGe1
+  have hNonneg : 0 ≤ (q ^ 2 - q ^ (-(2 * (steps : ℤ)))) / (q ^ 2 - 1) :=
+    div_nonneg (by linarith) (le_of_lt hDenPos)
+  rw [Real.sq_sqrt hNonneg]
+  exact hSum steps
+
 private theorem nflation_wgc_cancellation_and_clockwork_separation :
     (∀ (n : ℕ), 0 < n → ∀ fWgc fUv : ℝ, 0 < fWgc → 0 < fUv →
       Real.sqrt (n : ℝ) * nflationInradius n = 1 ∧
@@ -1463,15 +1820,16 @@ private theorem nflation_wgc_cancellation_and_clockwork_separation :
       (nflationEffectiveDecay n fUv = fWgc ↔ fUv = fWgc / Real.sqrt (n : ℝ))) ∧
     (speciesScale uvPlanckAnchorGeV 104937 < 76 * (10 : ℝ) ^ 14 ∧
      9 * (10 : ℝ) ^ 17 < speciesScale uvPlanckAnchorGeV 7) ∧
-    (goldenWarpQ ^ (6 : ℕ) = Real.goldenRatio ^ (12 : ℕ) ∧
+    ((∀ q : ℝ, 1 < q → ∀ steps : ℕ,
+        (clockworkKaplanRattazziPrefactor q steps) ^ 2 =
+        ∑ j : Fin (steps + 1), (q ^ (-(j : ℤ))) ^ 2) ∧
+     goldenWarpQ ^ (6 : ℕ) = Real.goldenRatio ^ (12 : ℕ) ∧
      Real.goldenRatio ^ (12 : ℕ) = 144 * Real.goldenRatio + 89 ∧
      321 < Real.goldenRatio ^ (12 : ℕ) ∧
      Real.goldenRatio ^ (12 : ℕ) < 322 ∧
      121 < clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     100 < clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     1 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 ∧
-     130 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     120 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7) := by
+     (108 : ℝ) / 100 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 ∧
+     130 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7) := by
   have hCancel : ∀ (n : ℕ), 0 < n → ∀ fWgc fUv : ℝ, 0 < fWgc → 0 < fUv →
       Real.sqrt (n : ℝ) * nflationInradius n = 1 ∧
       (nflationInradius n * (fWgc / fUv) ≥ 1 → nflationEffectiveDecay n fUv ≤ fWgc) ∧
@@ -1531,8 +1889,7 @@ private theorem nflation_wgc_cancellation_and_clockwork_separation :
     have hSq : (121 * Real.sqrt 7) ^ 2 < 321 ^ 2 := by
       rw [mul_pow, hs7Sq]; norm_num
     nlinarith [hPhi12Lo, hs7Pos]
-  have hNet100 : 100 < clockworkConvexHullNetFactor goldenWarpQ 6 7 := by linarith
-  -- Kaplan-Rattazzi prefactor N_0(q, 6) = sqrt((q^2 - q^{-12}) / (q^2 - 1)) > 108/100 > 1
+  -- Kaplan-Rattazzi prefactor N_0(q, 6) = sqrt((q^2 - q^{-12}) / (q^2 - 1)) > 108/100
   have hQ2Eq : goldenWarpQ ^ 2 = 3 * Real.goldenRatio + 2 := by
     unfold goldenWarpQ
     calc
@@ -1558,14 +1915,12 @@ private theorem nflation_wgc_cancellation_and_clockwork_separation :
     have hDenPos : (0 : ℝ) < goldenWarpQ ^ 2 - 1 := by linarith
     rw [lt_div_iff₀ hDenPos]
     nlinarith [hQ2Lo, hQ2Hi, hQNeg12]
-  have hN0Gt1 : 1 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 := by linarith
   have hFull130 : 130 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 *
       clockworkConvexHullNetFactor goldenWarpQ 6 7 := by
     nlinarith [hN0Lo, hNet121]
-  have hFull120 : 120 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 *
-      clockworkConvexHullNetFactor goldenWarpQ 6 7 := by linarith
   exact ⟨hCancel, hSpecies,
-    ⟨hQ6Eq, hP.2.1, hPhi12Lo, hPhi12Hi, hNet121, hNet100, hN0Gt1, hFull130, hFull120⟩⟩
+    ⟨fun q hq steps => clockwork_prefactor_sq_eq_geom_sum q hq steps,
+     hQ6Eq, hP.2.1, hPhi12Lo, hPhi12Hi, hNet121, hN0Lo, hFull130⟩⟩
 
 /--
 Scope: Formalizes the exact `N`-dimensional cross-polytope (`ℓ₁` unit ball) inradius, universal
@@ -1579,9 +1934,12 @@ Golden-Ratio Clockwork:
    `f_WGC > 0`, `f_UV > 0`: requiring `(1 / √n)(f_WGC / f_UV) ≥ 1` forces `f_eff = √n f_UV ≤ f_WGC`
    (with equality iff `f_UV = f_WGC / √n`), granting zero net enhancement over `f_WGC` for every `N ≥ 1`,
    alongside species-scale collapse at `N = 104,937` (`< 7.6 × 10¹⁵ GeV`) versus `K = 7` (`> 9 × 10¹⁷ GeV`).
-3. Proves sharp separation for `{3, 3, 3, 4, 3}` Warped Golden-Ratio Clockwork (`K = 7, ΔD = 6, q = φ²`):
-   `q⁶ = φ¹² = 144 φ + 89 ∈ (321, 322)`, net convex-hull ratio `φ¹² / √7 > 121 > 100`, and with
-   Kaplan-Rattazzi prefactor `N₀ > 1`, `N₀ φ¹² / √7 > 130 > 120` versus `≤ 1` for `N`-flation.
+3. Links `clockworkKaplanRattazziPrefactor q steps` to the exact `(steps + 1)`-site zero-mode
+   geometric sum `(clockworkKaplanRattazziPrefactor q steps)² = ∑ j : Fin (steps + 1), (q^{-j})²`
+   for all `q > 1` and `steps : ℕ`, and proves sharp separation for `{3, 3, 3, 4, 3}` Warped
+   Golden-Ratio Clockwork (`K = 7, ΔD = 6, q = φ²`): `q⁶ = φ¹² = 144 φ + 89 ∈ (321, 322)`, net
+   convex-hull ratio `φ¹² / √7 > 121`, Kaplan-Rattazzi prefactor `N₀ > 108 / 100`, and total
+   `N₀ φ¹² / √7 > 130` versus `≤ 1` for `N`-flation.
 
 Does not prove: Satisfaction of the Strong Single-Dominant-Instanton Weak Gravity Conjecture by
 warped golden-ratio clockwork, or dynamical cosmological evolution of multi-axion potentials.
@@ -1603,16 +1961,17 @@ theorem thm_bteh_nflation_convex_hull_wgc_cancellation_vs_warped_clockwork :
         (nflationEffectiveDecay n fUv = fWgc ↔ fUv = fWgc / Real.sqrt (n : ℝ))) ∧
      (speciesScale uvPlanckAnchorGeV 104937 < 76 * (10 : ℝ) ^ 14 ∧
       9 * (10 : ℝ) ^ 17 < speciesScale uvPlanckAnchorGeV 7)) ∧
-    -- (3) Sharp separation vs {3, 3, 3, 4, 3} Warped Golden-Ratio Clockwork (K = 7, Delta_D = 6, q = phi^2)
-    (goldenWarpQ ^ (6 : ℕ) = Real.goldenRatio ^ (12 : ℕ) ∧
+    -- (3) Exact zero-mode geometric sum and sharp separation vs {3, 3, 3, 4, 3} Warped Clockwork (K = 7, Delta_D = 6)
+    ((∀ q : ℝ, 1 < q → ∀ steps : ℕ,
+        (clockworkKaplanRattazziPrefactor q steps) ^ 2 =
+        ∑ j : Fin (steps + 1), (q ^ (-(j : ℤ))) ^ 2) ∧
+     goldenWarpQ ^ (6 : ℕ) = Real.goldenRatio ^ (12 : ℕ) ∧
      Real.goldenRatio ^ (12 : ℕ) = 144 * Real.goldenRatio + 89 ∧
      321 < Real.goldenRatio ^ (12 : ℕ) ∧
      Real.goldenRatio ^ (12 : ℕ) < 322 ∧
      121 < clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     100 < clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     1 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 ∧
-     130 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7 ∧
-     120 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7) := by
+     (108 : ℝ) / 100 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 ∧
+     130 < clockworkKaplanRattazziPrefactor goldenWarpQ 6 * clockworkConvexHullNetFactor goldenWarpQ 6 7) := by
   have hSep := nflation_wgc_cancellation_and_clockwork_separation
   exact ⟨⟨cauchy_schwarz_l1_l2, fun n hn => cross_polytope_inradius_and_tightness n hn⟩,
     ⟨hSep.1, hSep.2.1⟩,
