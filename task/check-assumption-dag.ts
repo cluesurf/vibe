@@ -495,6 +495,14 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary',
   'Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli',
   'Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge',
+  'Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk',
+  'Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo',
+  'Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing',
+  'Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG',
+  'Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge',
+  'Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity',
+  'Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy',
+  'Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,
