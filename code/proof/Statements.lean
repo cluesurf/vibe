@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `1,905` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,117` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3494,7 +3494,70 @@ private def manifest_BalabanBicommutantAndEFTGravityBridge : List Unit := [
   checkHeadline (@Vibe.BalabanBicommutantAndEFTGravityBridge.thm_bbeg_master_scope_boundary)
 ]
 
-/-- Complete `2,090`-theorem manifest aggregator summing ALL `347` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit` (3 headline theorems). -/
+private def manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit : List Unit := [
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_integer_gl5z_coxeter3434_and_polar_ds4_discreteness),
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_polar_ds4_causal_diamonds_finite_and_stabilizer_obstruction),
+  checkHeadline (@Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit.thm_pdsq_d4_qutrit_s1_dtheory_coulomb_window_expansion)
+]
+
+/-- `Vibe.SpectralActionNoGoAndDualCuspModularFlavor` (3 headline theorems). -/
+private def manifest_SpectralActionNoGoAndDualCuspModularFlavor : List Unit := [
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_spectral_action_gravity_gut_mismatch_and_sigma_portal_ceiling),
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_dual_cusp_z72_modular_weights_2_6_14_and_u_ext_reduction),
+  checkHeadline (@Vibe.SpectralActionNoGoAndDualCuspModularFlavor.thm_sadm_radical_hypotheses_master_verdict_boundary)
+]
+
+/-- `Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor` (3 headline theorems). -/
+private def manifest_WarpedSpectralActionBipartitePolarAndSeesawFlavor : List Unit := [
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_bipartite_polar_24_2_incidence_and_congruence_systole_dichotomy),
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_d3_abelian_qutrit_legendre_dichotomy_and_warped_delta5_spectral_action),
+  checkHeadline (@Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor.thm_wsbs_spin10_a4_p1_singlet_bilinear_and_rational_z6_seesaw_structure)
+]
+
+/-- `Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp` (3 headline theorems). -/
+private def manifest_QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp : List Unit := [
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_double_cover_2t_sl23_and_boundary_cp_vanishing_wall),
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_goldberger_wise_cusp_stabilization_and_bpst_instanton_depth),
+  checkHeadline (@Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.thm_qmgw_sl2z_modular_potential_invariance_and_georgi_jarlskog_boundary)
+]
+
+/-- `Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding` (3 headline theorems). -/
+private def manifest_FiveOrthoplex33343Spin10AndIndexOneEmbedding : List Unit := [
+  checkHeadline (@Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding),
+  checkHeadline (@Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_five_orthoplex_32_facets_spin10_cl10_and_sin2_theta_w),
+  checkHeadline (@Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope)
+]
+
+/-- `Vibe.SingleModulusGlobalMinimaSequesteringAndNonAbelianD4` (3 headline theorems). -/
+private def manifest_SingleModulusGlobalMinimaSequesteringAndNonAbelianD4 : List Unit := [
+  checkHeadline (@Vibe.SingleModulusGlobalMinimaSequesteringAndNonAbelianD4.thm_smgn_global_minkowski_j864i_vacuum_and_unit_circle_cp_wall),
+  checkHeadline (@Vibe.SingleModulusGlobalMinimaSequesteringAndNonAbelianD4.thm_smgn_sequestering_shift_immunity_future_decay_and_wgc_clockwork),
+  checkHeadline (@Vibe.SingleModulusGlobalMinimaSequesteringAndNonAbelianD4.thm_smgn_nonabelian_so5_zero_gap_legendre_scaling_and_d4_gut_window)
+]
+
+/-- `Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary` (3 headline theorems). -/
+private def manifest_Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary : List Unit := [
+  checkHeadline (@Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.thm_cobs_chiral_33343_orbifold_48_weyl_zero_modes_and_brane_trapping),
+  checkHeadline (@Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.thm_cobs_golden_clockwork_spectrum_and_asymptotic_freedom_wiggle_theorem),
+  checkHeadline (@Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.thm_cobs_shared_link_monogamy_modular_phase_and_17obs_dof_boundary)
+]
+
+/-- `Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli` (3 headline theorems). -/
+private def manifest_Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli : List Unit := [
+  checkHeadline (@Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.thm_codm_curved_5d_branching_orbifold_threshold_and_wf4_2o_2t_generation_splitting),
+  checkHeadline (@Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.thm_codm_d4_horosphere_os_reflection_positivity_and_continuum_su3_action_matching),
+  checkHeadline (@Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.thm_codm_d4_theta_identities_cubic_cp_nogo_and_120h_spin10_clebsch_algebra)
+]
+
+/-- `Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge` (3 headline theorems). -/
+private def manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge : List Unit := [
+  checkHeadline (@Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_five_orthoplex_u1x_anomalies_linear_flux_and_exact_seesaw_cancellation),
+  checkHeadline (@Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_q24_regular_rep_antipodal_split_and_spinor_doublet_plus_singlet_embedding),
+  checkHeadline (@Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_warped_ads5_d4_conformal_action_locked_slice_sum_rule_and_uv_control)
+]
+
+/-- Complete `2,117`-theorem manifest aggregator summing ALL `356` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3842,4 +3905,13 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_TernaryHypercube24CellIsotropyAndSpectrum.length +
   manifest_ContinuumYangMillsReggeAndStoneQFTBridge.length +
   manifest_DenseLorentzAdelicRankAndModularFlavorBridge.length +
-  manifest_BalabanBicommutantAndEFTGravityBridge.length
+  manifest_BalabanBicommutantAndEFTGravityBridge.length +
+  manifest_PolarDeSitter3434CausalSetAndDTheoryQutrit.length +
+  manifest_SpectralActionNoGoAndDualCuspModularFlavor.length +
+  manifest_WarpedSpectralActionBipartitePolarAndSeesawFlavor.length +
+  manifest_QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp.length +
+  manifest_FiveOrthoplex33343Spin10AndIndexOneEmbedding.length +
+  manifest_SingleModulusGlobalMinimaSequesteringAndNonAbelianD4.length +
+  manifest_Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.length +
+  manifest_Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.length +
+  manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.length
