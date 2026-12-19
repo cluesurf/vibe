@@ -30,55 +30,12 @@ import Mathlib.Tactic.Ring
 /-!
 # Five-Orthoplex `U(1)_X` Grading and Exact Seesaw Cancellation, `Q₂₄` Spinor-Plus-Singlet Embedding, and Warped `AdS₅` `D₄` Gauge Action
 
-Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems.
-Part 1 proves the exact `U(1)_X` (`X = 3 (B - L) - 4 T_{3R} = ε₀ + ε₁ + ε₂ - ε₃ - ε₄`) and
-Pati-Salam left-right parity (`P_{LR} = -ε₃ ε₄`) grading directly on the `16` even-chirality
-facets (`evenSpinor16L`) of one 5-orthoplex cell in `Cl(10)`, including exact multiplicity counts
-(`10 + 5 + 1 = 16` under `U(1)_X`, `8 + 8 = 16` under `P_{LR}`), exact `SU(2)_L`/`SU(2)_R`
-chirality characterization of `P_{LR}` via `cartanT3L` and `cartanT3R`, exact `Cl(10)` Cartan
-generator realization `u1xCartanMat` and quadratic grade-4 `Spin(4)` chirality parity operator
-`psLRParityMat = -4 H₃ H₄`, vanishing of all `7` `U(1)_X` anomaly sums (`∑ X`, `∑ X³`,
-`∑ Y² X`, `∑ Y X²`, `∑ T_{3L}² X`, `∑ T_{3C}² X`, and `∑ T_{8C}² X`), zero-additional-parameter
-prediction `n₁ = 2 n₁₀ - n_{5bar}` yielding `(5, 2, 8)` and `(5, 3, 7)` from the two-parameter
-linear `U(1)_X` law, versus the quadratic Casimir `X²` identity `n₁ = 3 n_{5bar} - 2 n₁₀` forcing
-`n₁ < 0` whenever `3 n_{5bar} < 2 n₁₀` (in particular `(5, 2) ↦ -4 < 0` and `(5, 3) ↦ -1 < 0`),
-exact matrix-level Type-I seesaw `F₁`-cancellation
-`(F₁ M_D)ᵀ (F₁ M_R F₁)⁻¹ (F₁ M_D) = M_Dᵀ M_R⁻¹ M_D` for arbitrary dimension `n`, and the exact
-`3 × 3` Majorana determinant scaling `det(F₁ M_R F₁) = w^{4 Δ} det(M_R)` specialized to `Δ = 6`
-and `w = φ⁻²` (`w²⁴ = φ⁻⁴⁸ ∈ (9 × 10⁻¹¹, 10 × 10⁻¹¹)`).
-Part 2 constructs the exact `24`-element Hurwitz quaternion group `Q₂₄ ≅ 2T = SL(2, 3)` on the
-vertices of the 24-cell, proves exact group closure, associativity, central antipodal negation
-`q24NegOne`, and explicit `SL(2, 3)` generator presentation `gS² = -1`, `gT³ = +1`,
-`(gS gT)³ = -1` generating all `24` elements, proves the orthogonal `12 + 12` antipodal split
-`ℂ[Q₂₄] = V_+ ⊕ V_-` of the unitary left-regular representation `q24LeftRep`, exhibits an
-explicit `24 × 3` orthonormal basis `B` (`Bᴴ B = I₃`) separating `W_1 ⊂ V_+` from `W_{2_s} ⊂ V_-`
-and intertwining `q24LeftRep g * B = B * rho1Plus2s g` across all `24` elements for the faithful
-unitary spinor-plus-singlet representation `rho1Plus2s` with `rho1Plus2s (-1) = diag(1, -1, -1)`
-and `Tr(rho1Plus2s (-1)) = -1`, and proves the bosonic `V_+` trace obstruction (`+3 ≠ -1`) as an
-unconditional no-go theorem forbidding any orthonormal `24 × 3` frame inside `V_+` from
-intertwining `q24LeftRep (-1)` with `rho1Plus2s (-1)`.
-Part 3 proves exact continuum `AdS₅` metric conformal invariance of the 4D `F_{μν}²` coupling
-(`√g g^{μρ} g^{νσ} = 1`) and `a²` scaling of the 5D `F_{μ5}²` coupling (`√g g^{μρ} g^{55} = a²`),
-connects them directly to the `D₄` lattice weak-coupling action `d4LatticeWeakAction5D`, derives
-the exact cell-averaged integral to midpoint ratio `wCell / wMid = sinh(d_cell) / d_cell = √5 / (2 d_cell)`
-for `d_cell = ln(φ²) = arcosh(3 / 2)` (with dimensionless cell-index coordinate `y`,
-`y_proper = y · d_cell`), proves exact antiderivative and definite cell-integral identities plus
-brane normalizations for both IR and UV warp profiles, proves `1 < sinh(x) / x` for every `x > 0`
-(hence `wMid < wCell` on every link interval), proves the exact `K_lock`-slice locked-column 4D
-effective coupling sum rule (`g_{4,eff}²(K_lock, γ, g₅²) = γ g₅² / K_lock = g₅² / L_lock`,
-matching pure-4D `beta4DD4 1 (g4EffSq K_lock γ g₅Sq)`, the action-level sum rule for arbitrary
-vertical warp weights at `E₅ = 0`, exact refinement invariance under `(K_lock, γ) ↦ (m K_lock, m γ)`,
-isotropic limit `g₅² / K_lock`, and fixed-`γ` ratio `g_{4,eff}²(5, γ, g₅²) / g_{4,eff}²(4, γ, g₅²) = 4 / 5`),
-and proves the strict IR-normalized (`> 1`) versus UV-normalized (`< 1`) vertical warp dichotomy
-for both midpoint and cell-integral schemes.
+Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+(1) exact `U(1)_X` (`10 + 5 + 1 = 16`) and Pati-Salam `P_{LR}` (`8 + 8`) `Cl(10)` Cartan grading on the `16` even facets of one 5-orthoplex cell, vanishing of all `7` `U(1)_X` anomaly sums, linear bulk-flux law `n₁ = 2 n₁₀ - n_{5bar}` (`(5, 2, 8)` and `(5, 3, 7)`) vs quadratic Casimir `X²` negative no-go, arbitrary-dimension Type-I seesaw `F₁`-cancellation, and `3 × 3` Majorana determinant scaling (`w²⁴ = φ⁻⁴⁸ ∈ (9 × 10⁻¹¹, 10 × 10⁻¹¹)`);
+(2) constructive `24`-element Hurwitz quaternion group `Q₂₄ ≅ 2T = SL(2, 3)` (`gS² = -1`, `gT³ = 1`, `(gS gT)³ = -1`), orthogonal `12 + 12` antipodal split `ℂ[Q₂₄] = V_+ ⊕ V_-`, explicit `24 × 3` orthonormal basis `B` intertwining `W_1 ⊕ W_{2_s}` across all `24` elements (`Tr(ρ(-1)) = -1`), and unconditional bosonic `V_+` trace obstruction (`+3 ≠ -1`);
+(3) exact continuum `AdS₅` conformal `F_{μν}²` invariance and `a²` `F_{μ5}²` scaling linked to `d4LatticeWeakAction5D`, cell-averaged to midpoint ratio `sinh(d_cell) / d_cell = √5 / (2 d_cell)` (`wMid < wCell`), exact `K_lock`-slice locked-column sum rule `g_{4,eff}²(K_lock, γ, g₅²) = γ g₅² / K_lock`, and strict IR-normalized (`> 1`) vs UV-normalized (`< 1`) vertical warp dichotomy.
 
-Does not prove: Non-Abelian `SU(5)` or `SU(4)_C × SU(2)_L × SU(2)_R` off-diagonal commutator
-closure inside `Cl(10)`, dynamical selection of the `U(1)_X` linear bulk-flux slope or right-handed
-neutrino scale, two-step Standard Model to Pati-Salam to `Spin(10)` renormalization-group fits,
-unitary alignment of the `ℤ₃`-twisted `2T` doublets `2_0, 2_2` to explicit modular-form matrices
-or dynamical selection of antipodal orbifold boundary conditions, non-perturbative `SU(3)` lattice
-Monte Carlo critical couplings (`g_{5,c,IR}²`, `g_{5,c,bulk}²`, `γ_IR`), or an un-coarse-grained
-exponentially branching 5D hyperbolic gauge graph with `N₄(y) ~ a(y)⁴`.
+Does not prove: Non-Abelian `SU(5)` or `SU(4)_C × SU(2)_L × SU(2)_R` off-diagonal commutator closure inside `Cl(10)`, dynamical selection of the `U(1)_X` linear bulk-flux slope or right-handed neutrino scale, two-step Standard Model to Pati-Salam to `Spin(10)` renormalization-group fits, unitary alignment of the `ℤ₃`-twisted `2T` doublets `2_0, 2_2` to explicit modular-form matrices or dynamical selection of antipodal orbifold boundary conditions, non-perturbative `SU(3)` lattice Monte Carlo critical couplings (`g_{5,c,IR}²`, `g_{5,c,bulk}²`, `γ_IR`), or an un-coarse-grained exponentially branching 5D hyperbolic gauge graph with `N₄(y) ~ a(y)⁴`.
 
 Headline theorems:
 1. `Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_five_orthoplex_u1x_anomalies_linear_flux_and_exact_seesaw_cancellation`

@@ -28,56 +28,11 @@ import Mathlib.Tactic.Ring
 # Chiral `{3, 3, 3, 4, 3}` `ℤ₂`-Orbifold `48`-Weyl Brane Trapping, Warped Golden-Ratio Clockwork Asymptotic-Freedom Protection, and Shared-Link / Modular-Phase / `17`-to-`15` `Spin(10)` Boundaries
 
 Scope: Three constructive, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) the geometric `s₀` `ℤ₂`-orbifold prerequisite on `c₀ ∈ v₀^⊥` inside `{3, 3, 3, 4, 3}`
-(`gram6 (simpleRoot5 0) baseCell5 = 0`, `s₀ c₀ = c₀`, `φ(s₀) = 1` preserving all `S₃` colors,
-the `16 + 8 + 8` facet split preserving `16_L` and `16_R` separately so `[s₀, Γ_χ] = 0`, contrasted
-directly against `s₄`, which fixes `v₀` while flipping `16_L ↔ 16_R`) together with the imposed
-`P_orb = s₀ ⊗ Γ_χ` staggered open-interval 1D Witten-de Rham chiral complex `C⁰([0, N]) → C¹([0, N])`
-and its full `48`-sector Hermitian chiral orbifold Hamiltonian `H_orb` (`⟨H_orb ψ, φ⟩ = ⟨ψ, H_orb φ⟩`,
-exact chiral anticommutation `{H_orb, Γ_χ} = 0`, exact `48`-dimensional `+1`-chiral zero-mode kernel
-parameterized by `Fin 3 × evenSpinor16L` with literal `0` mirror modes, `N`-independent massive KK
-gap `E² ≥ (1 - lam)²` for every nonzero eigenvalue, and exact exponential brane trapping `> 91%` at
-`y = 0`, `> 99.19%` on `y ∈ {0, 1}`, `< 10⁻¹²` at `y = 12` for `lam = 3 / 10`);
-(2) the exact `K × K` discrete clockwork energy/mass matrix (direct matrix-kernel equivalence
-`M_CW² v = 0 ↔ ∀ j, v j = v 0 * q^{-j}`, reciprocal Kaplan-Rattazzi normalization `N₀ = ‖v₀‖ = (N₀^{KR})⁻¹`
-with exact normalized zero-mode boost identity `1 / (v₀(K - 1) / N₀) = N₀ q^{K - 1}`, native `q = φ²`,
-`K = 7` `f_eff > 1.2 M_{Pl,red}` and `S_grav = 305` `f_eff > 1.14 M_{Pl,red}`), exact Dynkin-derived
-`SO(10)` 1-loop beta functions (`so10OneLoopBeta4D`, `so10OneLoopBeta5DRS1`), the universal
-prefactor-parameterized 5D asymptotic-freedom gauge-instanton wiggle theorem
-`R_wiggle(dPref) = q^{(b_GUT + dPref + 2) steps}` (`< 1 ↔ b_GUT < -(dPref + 2)`), instantiated
-under BOTH the equal-prefactor ansatz `dPref = 0` (`b_GUT < -2`) and the warped 5D local instanton
-measure `dPref = 4` (`(μ_j / μ_IR)⁴ = q^{4 · steps}`, shifting the threshold to `b_GUT < -6`, where
-`3 × 16_L + 10_H(ℂ)` at `-25` and `-71/3` still crush wiggles below `10⁻⁴⁵` / `10⁻⁴⁰`, while
-`+ 126̄_H(ℂ) + 210_H(ℝ)` at `-4` flips from suppressed to amplified and `S_UV = 305` fails above
-`10⁵`, shifting the warped wormhole curvature/slope thresholds to `(318, 319)` and `(312, 313)`),
-plus the `> 300×` Strong Single-Dominant-Instanton WGC tension;
-(3) exact finite-dimensional shared-link quantum monogamy derived directly from the `4 × 4` `SO(5)`
-spinor quantum-link matrices `so5LinkU` (syntactic trace bridge `tri64PlaqA = Tr(U₀ U₁ U₂) + h.c.`,
-global `64`-state single-triangle spectral bound `‖Tri_A f‖² ≤ 2 ‖f‖²` with exact `√2` eigenvector,
-explicit `5`-state `SU(2)` Gauss-sector orthonormal subspace with `v₁, v₂, v₃`-singlet and
-`2 G_{v₀}^z = +1` background doublet inside the full `1,024`-state `5`-link diamond invariant under
-both `Tri_A` and `Tri_B`, strict non-commutativity `T_A T_B ≠ T_B T_A`, exact
-`5 I₅ - (T_A + T_B)² ⪰ 0` and exact `√5` eigenvector lifted to all `1,024` states, yielding
-`√5 / (2 √2) = √(5 / 8) ∈ (0.79, 0.80)`) and
-exact `n_r`-copy `SU(N)` rishon 3-link triangle scaling (`2 × 2` mode-hop matrix, `N × N` coherent
-trace `N n_r³ / 4`, `N³ n_r³` orthogonal vacuum-transition norm², reducing the vacuum-to-coherent
-excess ratio by `n_r^{3/2}`, specialized to `N = 3, n_r = 2`: `2^{3/2} = 2 √2 ∈ (2.8, 2.9)`),
-universal `SL(2, ℤ)` weight-4 modular-phase `S`-non-invariance on every CP-violating point of `ℱ°`
-contrasted against both nonzero weight-0 `S`-invariance and exact weight-compensation cancellation
-`f · g` (`k = +4` with `k = -4`), and exact rank-5 constructive surjectivity plus 1D scale-fiber
-uniqueness of the `17`-to-`15` `Spin(10)` fermion mass-ratio system.
+(1) the geometric `s₀` `ℤ₂`-orbifold prerequisite on `c₀ ∈ v₀^⊥` inside `{3, 3, 3, 4, 3}` (`[s₀, Γ_χ] = 0`, `φ(s₀) = 1`, `16 + 8 + 8` split vs `s₄` flipping `16_L ↔ 16_R`) and the `48`-sector Hermitian chiral orbifold Hamiltonian `H_orb` (`3 × 16_L = 48` Weyl zero modes, `0` mirror modes, `N`-independent KK gap `E² ≥ (1 - lam)²`, `> 99.19%` brane trapping on `y ∈ {0, 1}`);
+(2) the exact `K × K` discrete golden-ratio clockwork kernel and reciprocal Kaplan-Rattazzi boost (`q = φ²`, `K = 7` `f_eff > 1.2 M_{Pl,red}`), Dynkin `SO(10)` 1-loop beta functions, prefactor-parameterized 5D asymptotic-freedom instanton wiggle theorem `R_wiggle(dPref) = q^{(b_GUT + dPref + 2) steps}` under both `dPref = 0` (`b_GUT < -2`) and warped `dPref = 4` (`b_GUT < -6`), plus the `> 300×` Strong Single-Dominant-Instanton WGC tension;
+(3) exact `SO(5)` spinor shared-link quantum monogamy (`√(5 / 8)`), `n_r`-copy `SU(N)` rishon 3-link triangle scaling (`2 √2` at `N = 3, n_r = 2`), universal `SL(2, ℤ)` weight-4 modular-phase `S`-non-invariance on `ℱ°` vs weight-0 and `f · g` compensation, and rank-5 surjectivity plus 1D scale-fiber uniqueness of the `17`-to-`15` `Spin(10)` mass-ratio system.
 
-Does not prove: Full curved branching 5D hyperbolic bulk graph dynamics beyond the 1D transverse
-orbifold stack, non-perturbative 4D lattice chiral gauge coupling (SMG/overlap regularization),
-2-loop `N_f = 6 → 5` QCD RK4 integration (`α_s(M_Z) = 0.1181`), global `≤ √5` spectral maximality
-over the `1,019` states orthogonal to the explicit `5D` `v₁, v₂, v₃`-singlet, `v₀`-doublet Gauss
-sector of the `1,024`-state `SU(2)` spinor diamond, external-field `D₄` vs `D₃` phase scans, sparse-Lanczos `3,125`-state
-`5`-state diamond or `8,000`-state `SU(3)` closed-triangle diagonalization (`λ_max = 10.5574`,
-`g_c²(D₄, n_r = 1) = 0`) or full non-perturbative 5D lattice Monte Carlo on `D₄ × [0, 5]`, explicit
-`q`-series construction and non-vanishing of `E_4(τ)` on `ℱ°`, numerical zero-free-phase and
-two-VEV-phase 17-observable `Spin(10)` fits or dynamical stabilization of `τ_*`, coupled Friedmann
-+ Klein-Gordon multi-harmonic RK4 cosmology, or resolution of the Strong Single-Dominant-Instanton
-WGC (`S_IR f_eff > 300`).
+Does not prove: Full curved branching 5D hyperbolic bulk graph dynamics beyond the 1D transverse orbifold stack, non-perturbative 4D lattice chiral gauge coupling (SMG/overlap regularization), 2-loop `N_f = 6 → 5` QCD RK4 integration (`α_s(M_Z) = 0.1181`), global `≤ √5` spectral maximality over the `1,019` states orthogonal to the explicit `5D` `v₁, v₂, v₃`-singlet, `v₀`-doublet Gauss sector of the `1,024`-state `SU(2)` spinor diamond, external-field `D₄` vs `D₃` phase scans, sparse-Lanczos `3,125`-state `5`-state diamond or `8,000`-state `SU(3)` closed-triangle diagonalization (`λ_max = 10.5574`, `g_c²(D₄, n_r = 1) = 0`) or full non-perturbative 5D lattice Monte Carlo on `D₄ × [0, 5]`, explicit `q`-series construction and non-vanishing of `E_4(τ)` on `ℱ°`, numerical zero-free-phase and two-VEV-phase 17-observable `Spin(10)` fits or dynamical stabilization of `τ_*`, coupled Friedmann + Klein-Gordon multi-harmonic RK4 cosmology, or resolution of the Strong Single-Dominant-Instanton WGC (`S_IR f_eff > 300`).
 
 Headline theorems:
 1. `Vibe.Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.thm_cobs_chiral_33343_orbifold_48_weyl_zero_modes_and_brane_trapping`

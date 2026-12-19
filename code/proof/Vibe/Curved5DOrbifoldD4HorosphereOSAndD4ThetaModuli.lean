@@ -30,50 +30,12 @@ import Mathlib.Topology.Order.IntermediateValue
 /-!
 # Curved 5D Branching Orbifold Threshold, `D₄` Horosphere Reflection Positivity, Continuum `SU(3)` Action Matching, and `D₄` Theta Moduli Boundaries
 
-Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems.
-Part 1 proves the sharp `ℓ²` normalizability and per-shell decay threshold `α > (1 / 2) ln b` for
-exponential decay against hyperbolic shell branching `b > 1`, distinguishing the per-graph-step
-combinatorial shell branching `b_step = 14.7` (decay rate per graph step
-`α_step > (1 / 2) ln(14.7) ∈ (1.34, 1.35)`, instantiated directly on `shellMass` at `b = 147 / 10`
-for `α = 1.34` and `α = 1.35`) from the per-unit-hyperbolic-distance metric volume growth
-`b_metric = exp(h_eff)` at `h_eff = 4.4257` (decay rate per unit geodesic distance
-`α_metric > h_eff / 2 = 2.21285`, tested at sub-threshold `α = 1` and super-threshold `α = 4.87`,
-related by the per-hop geodesic step `ℓ_step = ln(14.7) / h_eff`). Part 1 also proves exact chiral
-orbifold zero-mode counting and zero mirror modes on every finite radially graded directed acyclic
-graph (`ker D_graph† = {0}`, symmetric (real Hermitian) chiral Hamiltonian `{H_graph, Γ_χ} = 0`),
-and exact `W(F₄), 2O, and 2T` three-color representation splitting (`3 ≅ 1 ⊕ 2` over `ℝ` with
-proven irreducibility of the `2`-dimensional complement `{v : Fin 3 → ℂ | v 0 + v 1 + v 2 = 0}`
-over `ℂ`, and `3|_{ℤ₃} ≅ 1 ⊕ 1' ⊕ 1''` over `ℂ`). Because the three-color permutation action
-factors through `W(F₄) ↠ S₃` (`2O / Q₈ ≅ S₃`, `2T / Q₈ ≅ ℤ₃`), the central element `-I ∈ Q₈` lies
-in the kernel so the irreducible `2` in `1 ⊕ 2` is a bosonic doublet (`-I ↦ +I₃`, trace `+3`),
-whereas a faithful spinorial `2_s ⊕ 1` satisfies `-I ↦ diag(-1, -1, 1)` (trace `-1`, obstructed
-by `3 ≠ -1`).
-Part 2 proves exact `D₄` coordinate and body-diagonal `6 + 12 + 6 = 24` root slicing intertwined by
-the orthogonal Hadamard involution `H₄`, exact positive-half bijection linking `d4ForwardRoot` to
-`d4Root`, primitive `D₄` integer lattice basis covolume `V_site(D₄) = 1 / 2` under unit
-nearest-neighbor rescaling, site-reflection preservation vs link-reflection parity failure, the
-universal zero-crossing-triangle theorem (`S_cross = 0`) across every integer hyperplane, the
-exact `24`-root `D₄` Laplacian symbol identity `d4_laplacian_symbol_eq`, the normalized discrete
-Green's function `d4Green` solving the full `t ∈ ℤ` Green's equation with `t = 0` normalization and
-universal site-reflection Osterwalder-Schrader positivity across all momenta including all four
-`BZ(D₃)` interior inequalities at `(3π / 4, 2π / 3, 0)` where naive one-step link reflection fails,
-and exact continuum `F_{MN}²` `SU(3)` Wilson action matching on `D₄ × [0, L₅]` vs `ℤ⁴ × [0, L₅]`.
-Part 3 proves exact algebraic `D₄` theta relations for `E₄`, `E₆`, and `Δ`, unique integer
-`SL(2, ℤ)` modular weight `k_W = -3` forced by `K(τ) = -3 ln(2 Im τ)`, universal real-cubic
-CP-boundary intersection via the intermediate value theorem vs strictly positive irreducible
-quadratics locking complex conjugate interior roots on the four minimal polynomials
-`(1 + 4 u², 1 + 3 u + 3 u², 1 + 6 u + 10 u², 3 + 9 u + 8 u²)`, and canonical `Spin(10)` `120_H`
-antisymmetric rank-`≤ 2` Clebsch algebra plus the upper-half-plane scalar-weight `SL(2, ℤ)`
-covariance obstruction for summing `k = 0` and `k = -2` operators at equal field weights.
+Scope: Three explicit, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+(1) the sharp hyperbolic branching `ℓ²`-normalizability threshold `α > (1 / 2) ln b` (instantiated at per-step `b = 14.7` and metric `b = exp(4.4257)`), exact chiral zero-mode counting and `0` mirror modes on arbitrary finite radially graded DAGs, and `W(F₄)`/`2O`/`2T` three-color bosonic `1 ⊕ 2` splitting vs faithful spinorial `2_s ⊕ 1` central-element trace obstruction (`3 ≠ -1`);
+(2) exact `D₄` `6 + 12 + 6 = 24` root slicing, Hadamard intertwining, primitive covolume `V_site(D₄) = 1 / 2`, zero-crossing-triangle `S_cross = 0`, normalized discrete `D₄` Green's function with universal site-reflection OS positivity vs naive link-reflection failure at `(3π / 4, 2π / 3, 0)`, and exact continuum `F_{MN}²` `SU(3)` Wilson action matching on `D₄ × [0, L₅]` vs `ℤ⁴ × [0, L₅]`;
+(3) exact `D₄` theta algebraic relations for `E₄`, `E₆`, and `Δ`, unique `k_W = -3` Kähler modular weight, universal real-cubic CP-boundary intersection vs irreducible quadratic interior lock on `(1 + 4 u², 1 + 3 u + 3 u², 1 + 6 u + 10 u², 3 + 9 u + 8 u²)`, and `Spin(10)` `120_H` antisymmetric rank-`≤ 2` Clebsch algebra plus the `k = 0` vs `k = -2` equal-weight `SL(2, ℤ)` obstruction.
 
-Does not prove: Dynamical selection of bulk fermion localization parameters or Yukawa couplings,
-derivation of the externally supplied geometric and numerical parameters `b = 14.7`,
-`h_eff = 4.4257`, and `α = 4.87` as Coxeter growth rates in Lean, explicit construction of the
-external group quotient homomorphisms `W(F₄) ↠ S₃`, `2O / Q₈ ≅ S₃`, and `2T / Q₈ ≅ ℤ₃`, full
-infinite-volume `SU(3)` lattice Monte Carlo phase diagrams or Creutz string-tension extraction,
-analytic `q`-series identities expressing modular forms in terms of Jacobi theta functions,
-multi-field supergravity scalar potential minimization, or two-loop renormalization-group fits to
-fermion masses and mixings.
+Does not prove: Dynamical selection of bulk fermion localization parameters or Yukawa couplings, derivation of the externally supplied geometric and numerical parameters `b = 14.7`, `h_eff = 4.4257`, and `α = 4.87` as Coxeter growth rates in Lean, explicit construction of the external group quotient homomorphisms `W(F₄) ↠ S₃`, `2O / Q₈ ≅ S₃`, and `2T / Q₈ ≅ ℤ₃`, full infinite-volume `SU(3)` lattice Monte Carlo phase diagrams or Creutz string-tension extraction, analytic `q`-series identities expressing modular forms in terms of Jacobi theta functions, multi-field supergravity scalar potential minimization, or two-loop renormalization-group fits to fermion masses and mixings.
 
 Headline theorems:
 1. `Vibe.Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.thm_codm_curved_5d_branching_orbifold_threshold_and_wf4_2o_2t_generation_splitting`
@@ -103,7 +65,7 @@ open scoped BigOperators Matrix ComplexConjugate
 def shellMass (c b α : ℝ) (r : ℕ) : ℝ :=
   c * b ^ r * (Real.exp (-α * (r : ℝ))) ^ 2
 
-theorem shellMass_eq_geom (c b α : ℝ) (r : ℕ) :
+private theorem shellMass_eq_geom (c b α : ℝ) (r : ℕ) :
     shellMass c b α r = c * (b * Real.exp (-2 * α)) ^ r := by
   unfold shellMass
   have hexp : (Real.exp (-α * (r : ℝ))) ^ 2 = (Real.exp (-2 * α)) ^ r := by
@@ -135,7 +97,7 @@ private lemma one_le_geom_ratio_iff {b α : ℝ} (hb : 0 < b) :
     have hα : (1 / 2 : ℝ) * Real.log b < α := (geom_ratio_lt_one_iff hb).1 hlt'
     linarith
 
-theorem shellMass_step_lt_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) (r : ℕ) :
+private theorem shellMass_step_lt_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) (r : ℕ) :
     shellMass c b α (r + 1) < shellMass c b α r ↔ (1 / 2 : ℝ) * Real.log b < α := by
   have hb0 : 0 < b := lt_trans zero_lt_one hb
   rw [shellMass_eq_geom, shellMass_eq_geom, pow_succ]
@@ -152,7 +114,7 @@ theorem shellMass_step_lt_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) (r : ℕ)
       nlinarith
   rw [hmul, geom_ratio_lt_one_iff hb0]
 
-theorem shellMass_summable_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) :
+private theorem shellMass_summable_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) :
     Summable (shellMass c b α) ↔ (1 / 2 : ℝ) * Real.log b < α := by
   have hb0 : 0 < b := lt_trans zero_lt_one hb
   have hfun : shellMass c b α = fun r => c * (b * Real.exp (-2 * α)) ^ r := by
@@ -162,7 +124,7 @@ theorem shellMass_summable_iff {c b α : ℝ} (hc : 0 < c) (hb : 1 < b) :
   have hqnn : 0 ≤ b * Real.exp (-2 * α) := le_of_lt (mul_pos hb0 (Real.exp_pos _))
   rw [Real.norm_of_nonneg hqnn, geom_ratio_lt_one_iff hb0]
 
-theorem shellMass_le_of_le_threshold {c b α : ℝ} (hc : 0 < c) (hb : 1 < b)
+private theorem shellMass_le_of_le_threshold {c b α : ℝ} (hc : 0 < c) (hb : 1 < b)
     (hα : α ≤ (1 / 2 : ℝ) * Real.log b) (r : ℕ) :
     c ≤ shellMass c b α r := by
   have hb0 : 0 < b := lt_trans zero_lt_one hb
@@ -171,7 +133,7 @@ theorem shellMass_le_of_le_threshold {c b α : ℝ} (hc : 0 < c) (hb : 1 < b)
   rw [shellMass_eq_geom]
   nlinarith
 
-theorem half_log_branching_147_bounds :
+private theorem half_log_branching_147_bounds :
     (134 / 100 : ℝ) < (1 / 2 : ℝ) * Real.log (147 / 10 : ℝ) ∧
       (1 / 2 : ℝ) * Real.log (147 / 10 : ℝ) < (135 / 100 : ℝ) := by
   have he1_lo : (27182818283 / 10000000000 : ℝ) < Real.exp 1 := by
@@ -258,13 +220,13 @@ def graphOrbifoldExtend {V : Type*} [Fintype V] (depth : V → ℕ) (W : V → V
     ∑ u : V, if _ : depth u < depth v then W v u * graphOrbifoldExtend depth W ψ₀ u else 0
 termination_by depth v
 
-theorem graphOrbifoldExtend_brane {V : Type*} [Fintype V] (depth : V → ℕ) (W : V → V → ℝ)
+private theorem graphOrbifoldExtend_brane {V : Type*} [Fintype V] (depth : V → ℕ) (W : V → V → ℝ)
     (ψ₀ : {v : V // depth v = 0} → ℝ) (v : V) (hv : depth v = 0) :
     graphOrbifoldExtend depth W ψ₀ v = ψ₀ ⟨v, hv⟩ := by
   rw [graphOrbifoldExtend]
   simp [hv]
 
-theorem graphOrbifoldExtend_ker {V : Type*} [Fintype V] (depth : V → ℕ) (W : V → V → ℝ)
+private theorem graphOrbifoldExtend_ker {V : Type*} [Fintype V] (depth : V → ℕ) (W : V → V → ℝ)
     (hW : ∀ v u, W v u ≠ 0 → depth u < depth v)
     (ψ₀ : {v : V // depth v = 0} → ℝ) (v : {v : V // 0 < depth v}) :
     graphOrbifoldDirac depth W (graphOrbifoldExtend depth W ψ₀) v = 0 := by
@@ -285,7 +247,7 @@ theorem graphOrbifoldExtend_ker {V : Type*} [Fintype V] (depth : V → ℕ) (W :
       simp [hzero]
   rw [hsum, sub_self]
 
-theorem graphOrbifoldDirac_unique_extension {V : Type*} [Fintype V] (depth : V → ℕ)
+private theorem graphOrbifoldDirac_unique_extension {V : Type*} [Fintype V] (depth : V → ℕ)
     (W : V → V → ℝ) (hW : ∀ v u, W v u ≠ 0 → depth u < depth v)
     (ψ₀ : {v : V // depth v = 0} → ℝ) :
     ∃! ψ : V → ℝ,
@@ -324,7 +286,7 @@ theorem graphOrbifoldDirac_unique_extension {V : Type*} [Fintype V] (depth : V �
   funext v
   exact hEq (depth v) v rfl
 
-theorem graphOrbifoldDirac_adjoint {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
+private theorem graphOrbifoldDirac_adjoint {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
     (W : V → V → ℝ) (ψ : V → ℝ) (φ : {v : V // 0 < depth v} → ℝ) :
     ∑ v : {v : V // 0 < depth v}, graphOrbifoldDirac depth W ψ v * φ v =
       ∑ u : V, ψ u * graphOrbifoldDiracAdj depth W φ u := by
@@ -360,7 +322,7 @@ theorem graphOrbifoldDirac_adjoint {V : Type*} [Fintype V] [DecidableEq V] (dept
     ring
   rw [hdiag, hoff]
 
-theorem graphOrbifoldDiracAdj_ker_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
+private theorem graphOrbifoldDiracAdj_ker_eq_zero {V : Type*} [Fintype V] [DecidableEq V]
     (depth : V → ℕ) (W : V → V → ℝ) (hW : ∀ v u, W v u ≠ 0 → depth u < depth v)
     (φ : {v : V // 0 < depth v} → ℝ)
     (hAdj : ∀ u : V, graphOrbifoldDiracAdj depth W φ u = 0) :
@@ -406,7 +368,7 @@ def graphChiralInner {V : Type*} [Fintype V] (depth : V → ℕ)
     (a b : (V → ℝ) × ({v : V // 0 < depth v} → ℝ)) : ℝ :=
   (∑ u : V, a.1 u * b.1 u) + ∑ v : {v : V // 0 < depth v}, a.2 v * b.2 v
 
-theorem graphChiralHamiltonian_symm {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
+private theorem graphChiralHamiltonian_symm {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
     (W : V → V → ℝ) (a b : (V → ℝ) × ({v : V // 0 < depth v} → ℝ)) :
     graphChiralInner depth (graphChiralHamiltonian depth W a) b =
       graphChiralInner depth a (graphChiralHamiltonian depth W b) := by
@@ -426,7 +388,7 @@ theorem graphChiralHamiltonian_symm {V : Type*} [Fintype V] [DecidableEq V] (dep
     Finset.sum_congr rfl fun v _ => mul_comm _ _
   rw [h1, h2, h3, add_comm]
 
-theorem graphChiralHamiltonian_anticomm {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
+private theorem graphChiralHamiltonian_anticomm {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
     (W : V → V → ℝ) (state : (V → ℝ) × ({v : V // 0 < depth v} → ℝ)) :
     (∀ u : V,
       (graphChiralHamiltonian depth W (graphChiralGrading depth state)).1 u +
@@ -443,7 +405,7 @@ theorem graphChiralHamiltonian_anticomm {V : Type*} [Fintype V] [DecidableEq V] 
     unfold graphChiralHamiltonian graphChiralGrading graphOrbifoldDirac
     ring
 
-theorem graphChiralHamiltonian_ker_iff {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
+private theorem graphChiralHamiltonian_ker_iff {V : Type*} [Fintype V] [DecidableEq V] (depth : V → ℕ)
     (W : V → V → ℝ) (hW : ∀ v u, W v u ≠ 0 → depth u < depth v)
     (ψL : V → ℝ) (ψR : {v : V // 0 < depth v} → ℝ) :
     graphChiralHamiltonian depth W (ψL, ψR) = (0, 0) ↔
@@ -476,7 +438,7 @@ def s3Intertwiner : Matrix (Fin 3) (Fin 3) ℝ :=
       1 / Real.sqrt 3, -(1 / Real.sqrt 2),  1 / Real.sqrt 6;
       1 / Real.sqrt 3,  0,                -(2 / Real.sqrt 6) ]
 
-theorem s3Intertwiner_orthogonal : s3Intertwinerᵀ * s3Intertwiner = 1 := by
+private theorem s3Intertwiner_orthogonal : s3Intertwinerᵀ * s3Intertwiner = 1 := by
   have hs2 : Real.sqrt 2 ^ 2 = 2 := Real.sq_sqrt (by norm_num)
   have hs3 : Real.sqrt 3 ^ 2 = 3 := Real.sq_sqrt (by norm_num)
   have hs6 : Real.sqrt 6 ^ 2 = 6 := Real.sq_sqrt (by norm_num)
@@ -485,7 +447,7 @@ theorem s3Intertwiner_orthogonal : s3Intertwinerᵀ * s3Intertwiner = 1 := by
     simp [Matrix.mul_apply, s3Intertwiner, Fin.sum_univ_three] <;>
     (field_simp; nlinarith [hs2, hs3, hs6])
 
-theorem s3Intertwiner_block_diag (σ : Equiv.Perm (Fin 3)) :
+private theorem s3Intertwiner_block_diag (σ : Equiv.Perm (Fin 3)) :
     (s3Intertwinerᵀ * permMat3 σ * s3Intertwiner) 0 0 = 1 ∧
       (∀ j : Fin 3, j ≠ 0 →
         (s3Intertwinerᵀ * permMat3 σ * s3Intertwiner) 0 j = 0 ∧
@@ -549,7 +511,7 @@ theorem s3Intertwiner_block_diag (σ : Equiv.Perm (Fin 3)) :
 def omega3 : ℂ :=
   ⟨-(1 / 2 : ℝ), Real.sqrt 3 / 2⟩
 
-theorem omega3_identities :
+private theorem omega3_identities :
     omega3 ^ 2 + omega3 + 1 = 0 ∧
       omega3 ^ 3 = 1 ∧
       star omega3 = omega3 ^ 2 ∧
@@ -609,7 +571,7 @@ def swap01 : Equiv.Perm (Fin 3) :=
     over `ℂ` (and hence over `ℝ`): no nonzero vector in the complement is a simultaneous
     eigenvector of `cycle3` and `swap01`, so the complement contains no `1`-dimensional
     `S₃`-invariant complex subspace. -/
-theorem s3_complement_irreducible_over_complex :
+private theorem s3_complement_irreducible_over_complex :
     ∀ (v : Fin 3 → ℂ) (μ₁ μ₂ : ℂ),
       v 0 + v 1 + v 2 = 0 →
       permMat3C cycle3 *ᵥ v = μ₁ • v →
@@ -684,7 +646,7 @@ def dftMat3 : Matrix (Fin 3) (Fin 3) ℂ :=
       s, s * omega3 ^ 2, s * omega3;
       s, s * omega3,     s * omega3 ^ 2 ]
 
-theorem dftMat3_unitary_and_diag :
+private theorem dftMat3_unitary_and_diag :
     dftMat3ᴴ * dftMat3 = 1 ∧
       dftMat3ᴴ * permMat3C cycle3 * dftMat3 = Matrix.diagonal ![1, omega3, omega3 ^ 2] := by
   obtain ⟨hsum, hcube, hstar, _, _, _⟩ := omega3_identities
@@ -729,7 +691,7 @@ theorem dftMat3_unitary_and_diag :
 def spinorDoubletPlusSinglet : Matrix (Fin 3) (Fin 3) ℂ :=
   Matrix.diagonal ![-1, -1, 1]
 
-theorem central_spinor_trace_obstruction :
+private theorem central_spinor_trace_obstruction :
     Matrix.trace (1 : Matrix (Fin 3) (Fin 3) ℂ) = 3 ∧
       Matrix.trace spinorDoubletPlusSinglet = -1 ∧
       (∀ P Q : Matrix (Fin 3) (Fin 3) ℂ, Q * P = 1 →
@@ -930,7 +892,7 @@ def d4RootHalfEquiv : Fin 12 ⊕ Fin 12 ≃ Fin 24 where
       simp only [h, ↓reduceDIte]
       omega
 
-theorem d4ForwardRoot_half_bijection :
+private theorem d4ForwardRoot_half_bijection :
     (∀ a : Fin 12,
       d4ForwardRoot a = d4Root ⟨a.val, by omega⟩ ∧
       (∀ i : Fin 4, d4Root ⟨a.val + 12, by omega⟩ i = -d4ForwardRoot a i)) ∧
@@ -962,7 +924,7 @@ def d4BasisInt : Matrix (Fin 4) (Fin 4) ℤ :=
       0,  1, 1, 0;
       0,  0, 1, 1 ]
 
-theorem d4BasisInt_covolume_and_lattice :
+private theorem d4BasisInt_covolume_and_lattice :
     |Matrix.det d4BasisInt| = 2 ∧
       (∀ x : Fin 4 → ℤ, isD4Vec x ↔ ∃ n : Fin 4 → ℤ, d4BasisIntᵀ.mulVec n = x) ∧
       |Matrix.det (((1 : ℝ) / Real.sqrt 2) • d4BasisInt.map (Int.cast : ℤ → ℝ))| = (1 / 2 : ℝ) := by
@@ -1049,7 +1011,7 @@ def thetaSite (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
 def thetaLink (x : Fin 4 → ℤ) : Fin 4 → ℤ :=
   ![1 - x 0, x 1, x 2, x 3]
 
-theorem d4Root_properties :
+private theorem d4Root_properties :
     Function.Injective d4Root ∧
       (∀ k : Fin 24, isD4Vec (d4Root k) ∧ d4Dot (d4Root k) (d4Root k) = 2) ∧
       (Finset.univ.filter fun k : Fin 24 => d4Root k 0 = 1).card = 6 ∧
@@ -1074,7 +1036,7 @@ theorem d4Root_properties :
     unfold isD4Vec
     exact Int.even_iff.2 hmod
 
-theorem hadamard4_d4_symmetry :
+private theorem hadamard4_d4_symmetry :
     hadamard4ᵀ * hadamard4 = 1 ∧
       hadamard4 * hadamard4 = 1 ∧
       (∀ v : Fin 4 → ℚ, (hadamard4.mulVec v) 0 = (v 0 + v 1 + v 2 + v 3) / 2) ∧
@@ -1127,7 +1089,7 @@ theorem hadamard4_d4_symmetry :
     rw [← congrFun hm' i, hm i]
   exact_mod_cast hq
 
-theorem d4_reflection_and_crossing_dichotomy :
+private theorem d4_reflection_and_crossing_dichotomy :
     (∀ x : Fin 4 → ℤ, thetaSite (thetaSite x) = x) ∧
       (∀ x : Fin 4 → ℤ, isD4Vec x ↔ isD4Vec (thetaSite x)) ∧
       (∀ x : Fin 4 → ℤ, isD4Vec x → ¬ isD4Vec (thetaLink x)) ∧
@@ -1211,7 +1173,7 @@ def d4SpatialB (p₁ p₂ p₃ : ℝ) : ℝ :=
 
 /-- Exact `24`-root `D₄` nearest-neighbor Laplacian symbol identity bridging the explicit root sum
     over `d4Root` to `d4SpatialA mSq p₁ p₂ p₃ - d4SpatialB p₁ p₂ p₃ * cos k₀`. -/
-theorem d4_laplacian_symbol_eq (mSq k₀ p₁ p₂ p₃ : ℝ) :
+private theorem d4_laplacian_symbol_eq (mSq k₀ p₁ p₂ p₃ : ℝ) :
     mSq + (1 / 6 : ℝ) * ∑ k : Fin 24,
       (1 - Real.cos (k₀ * (d4Root k 0 : ℝ) + p₁ * (d4Root k 1 : ℝ) +
         p₂ * (d4Root k 2 : ℝ) + p₃ * (d4Root k 3 : ℝ))) =
@@ -1277,7 +1239,7 @@ theorem d4_laplacian_symbol_eq (mSq k₀ p₁ p₂ p₃ : ℝ) :
 def d4Green (A B : ℝ) (t : ℤ) : ℝ :=
   (d4TransferRoot A B) ^ t.natAbs / Real.sqrt (A ^ 2 - B ^ 2)
 
-theorem d4TransferRoot_norm_identity {A B : ℝ} (hAB : |B| < A) :
+private theorem d4TransferRoot_norm_identity {A B : ℝ} (hAB : |B| < A) :
     A - B * d4TransferRoot A B = Real.sqrt (A ^ 2 - B ^ 2) := by
   have hApos : 0 < A := lt_of_le_of_lt (abs_nonneg B) hAB
   by_cases hB : B = 0
@@ -1288,7 +1250,7 @@ theorem d4TransferRoot_norm_identity {A B : ℝ} (hAB : |B| < A) :
     field_simp [hB]
     ring
 
-theorem d4TransferRoot_properties {A B : ℝ} (hAB : |B| < A) :
+private theorem d4TransferRoot_properties {A B : ℝ} (hAB : |B| < A) :
     |d4TransferRoot A B| < 1 ∧
       A * d4TransferRoot A B - (B / 2) * (1 + (d4TransferRoot A B) ^ 2) = 0 ∧
       (B < 0 → d4TransferRoot A B < 0) := by
@@ -1331,7 +1293,7 @@ theorem d4TransferRoot_properties {A B : ℝ} (hAB : |B| < A) :
       exact div_neg_of_pos_of_neg hnum_pos hBneg
     exact ⟨habs_lt, hrec, hneg⟩
 
-theorem d4Spatial_abs_B_lt_A {mSq : ℝ} (hm : 0 < mSq) (p₁ p₂ p₃ : ℝ) :
+private theorem d4Spatial_abs_B_lt_A {mSq : ℝ} (hm : 0 < mSq) (p₁ p₂ p₃ : ℝ) :
     |d4SpatialB p₁ p₂ p₃| < d4SpatialA mSq p₁ p₂ p₃ := by
   unfold d4SpatialA d4SpatialB
   have hc1 := abs_le.1 (Real.abs_cos_le_one p₁)
@@ -1343,7 +1305,7 @@ theorem d4Spatial_abs_B_lt_A {mSq : ℝ} (hm : 0 < mSq) (p₁ p₂ p₃ : ℝ) :
   rw [abs_lt]
   constructor <;> linarith
 
-theorem d4SpatialB_sign_flip_inside_bz :
+private theorem d4SpatialB_sign_flip_inside_bz :
     |3 * Real.pi / 4| < Real.pi ∧
       |2 * Real.pi / 3| < Real.pi ∧
       |(0 : ℝ)| < Real.pi ∧
@@ -1369,7 +1331,7 @@ theorem d4SpatialB_sign_flip_inside_bz :
   refine ⟨by rw [ha1]; linarith, by rw [ha2]; linarith, by simpa using hpi,
     by rw [ha1, ha2]; simp; linarith, hB, by rw [hB]; linarith⟩
 
-theorem d4_site_os_positivity_and_link_failure :
+private theorem d4_site_os_positivity_and_link_failure :
     (∀ A B : ℝ, ∀ N : ℕ, ∀ f : Fin N → ℝ,
       (∑ t : Fin N, ∑ t' : Fin N, f t * f t' * (d4TransferRoot A B) ^ (t.val + t'.val)) =
         (∑ t : Fin N, f t * (d4TransferRoot A B) ^ t.val) ^ 2 ∧
@@ -1392,7 +1354,7 @@ theorem d4_site_os_positivity_and_link_failure :
     have hrneg : d4TransferRoot A B < 0 := (d4TransferRoot_properties hAB).2.2 hBneg
     simpa using hrneg
 
-theorem d4Green_equation {A B : ℝ} (hAB : |B| < A) (t : ℤ) :
+private theorem d4Green_equation {A B : ℝ} (hAB : |B| < A) (t : ℤ) :
     A * d4Green A B t - (B / 2) * (d4Green A B (t + 1) + d4Green A B (t - 1)) =
       if t = 0 then 1 else 0 := by
   have hdiff_pos : 0 < A ^ 2 - B ^ 2 := by
@@ -1453,7 +1415,7 @@ theorem d4Green_equation {A B : ℝ} (hAB : |B| < A) (t : ℤ) :
           (A * d4TransferRoot A B - (B / 2) * (1 + d4TransferRoot A B ^ 2)) := by ring
     rw [hcomb, hrec, mul_zero]
 
-theorem d4Green_site_os_and_link_failure :
+private theorem d4Green_site_os_and_link_failure :
     (∀ A B : ℝ, |B| < A → ∀ N : ℕ, ∀ f : Fin N → ℝ,
       (∑ t : Fin N, ∑ t' : Fin N, f t * f t' * d4Green A B ((t.val : ℤ) + (t'.val : ℤ))) =
         (∑ t : Fin N, f t * (d4TransferRoot A B) ^ t.val) ^ 2 / Real.sqrt (A ^ 2 - B ^ 2) ∧
@@ -1571,7 +1533,7 @@ private lemma d4_ordered_triangle_pair_count :
     (∑ a : Fin 24, ∑ b : Fin 24, if d4Dot (d4Root a) (d4Root b) = 1 then (1 : ℕ) else 0) = 192 := by
   decide
 
-theorem d4TriangleFlux_eq_bivector (F : Matrix (Fin 4) (Fin 4) ℝ)
+private theorem d4TriangleFlux_eq_bivector (F : Matrix (Fin 4) (Fin 4) ℝ)
     (hF : ∀ i j : Fin 4, F j i = -F i j) (u w : Fin 4 → ℤ) :
     d4TriangleFlux F u w =
       (1 / 4 : ℝ) * ∑ p : Fin 6, (d4Bivector u w p : ℝ) * fieldVec6 F p := by
@@ -1595,6 +1557,7 @@ theorem d4TriangleFlux_eq_bivector (F : Matrix (Fin 4) (Fin 4) ℝ)
   rw [hs2sq]
   ring
 
+-- [helper]
 theorem d4PerSiteTriangleFluxSq_eq (F : Matrix (Fin 4) (Fin 4) ℝ)
     (hF : ∀ i j : Fin 4, F j i = -F i j) :
     d4PerSiteTriangleFluxSq F = fieldStrengthSq4D F := by
@@ -1664,6 +1627,7 @@ theorem d4PerSiteTriangleFluxSq_eq (F : Matrix (Fin 4) (Fin 4) ℝ)
   rw [hdiag]
   ring
 
+-- [helper]
 theorem d4PerSiteRectFluxSq_eq (E₅ : Fin 4 → ℝ) :
     d4PerSiteRectFluxSq E₅ = 3 * ∑ μ : Fin 4, (E₅ μ) ^ 2 := by
   have hs2 : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
@@ -1748,7 +1712,7 @@ def beta4DD4 (γ g₅Sq : ℝ) : ℝ :=
 def beta5DD4 (γ g₅Sq : ℝ) : ℝ :=
   γ / g₅Sq
 
-theorem continuum_su3_action_matching {γ g₅Sq : ℝ} (hγ : 0 < γ) (hg : 0 < g₅Sq)
+private theorem continuum_su3_action_matching {γ g₅Sq : ℝ} (hγ : 0 < γ) (hg : 0 < g₅Sq)
     (F : Matrix (Fin 4) (Fin 4) ℝ) (hF : ∀ i j : Fin 4, F j i = -F i j) (E₅ : Fin 4 → ℝ) :
     z4LatticeWeakAction5D (beta4DZ4 γ g₅Sq) (beta5DZ4 γ g₅Sq) γ F E₅ =
       continuumSiteAction5D 1 γ g₅Sq F E₅ ∧
@@ -1936,7 +1900,7 @@ def e6Alg (T Ts : ℂ) : ℂ :=
 def discAlg (T Ts : ℂ) : ℂ :=
   (e4Alg T Ts ^ 3 - e6Alg T Ts ^ 2) / 1728
 
-theorem d4_theta_algebraic_identities :
+private theorem d4_theta_algebraic_identities :
     (∀ T Ts : ℂ, e4Alg T Ts ^ 3 - e6Alg T Ts ^ 2 = 27 * Ts ^ 2 * (T ^ 2 - Ts ^ 2) ^ 2) ∧
     (∀ T Ts : ℂ, discAlg T Ts = Ts ^ 2 * (T ^ 2 - Ts ^ 2) ^ 2 / 64) ∧
     (∀ T : ℂ, e6Alg T (T / 3) = 0) ∧
@@ -1981,7 +1945,7 @@ theorem d4_theta_algebraic_identities :
     congr 1
     ring
 
-theorem sl2z_kahler_weight_neg3_uniqueness {a b c d : ℤ} (hdet : a * d - b * c = 1)
+private theorem sl2z_kahler_weight_neg3_uniqueness {a b c d : ℤ} (hdet : a * d - b * c = 1)
     {τ : ℂ} (hτ : 0 < τ.im) :
     ((c : ℂ) * τ + (d : ℂ)) ≠ 0 ∧
       ((((a : ℂ) * τ + (b : ℂ)) / ((c : ℂ) * τ + (d : ℂ))).im =
@@ -2061,7 +2025,7 @@ theorem sl2z_kahler_weight_neg3_uniqueness {a b c d : ℤ} (hdet : a * d - b * c
 
 /-- Every real-coefficient cubic polynomial hits the real axis `u₀ ∈ ℝ`, forcing the Minkowski
     zero locus of `W = S P(u) / η⁶` to intersect the CP-conserving real boundary `Im u = 0`. -/
-theorem real_cubic_has_real_root (a b c d : ℝ) (hd : d ≠ 0) :
+private theorem real_cubic_has_real_root (a b c d : ℝ) (hd : d ≠ 0) :
     ∃ u₀ : ℝ, a + b * u₀ + c * u₀ ^ 2 + d * u₀ ^ 3 = 0 := by
   have hpos_case : ∀ a' b' c' d' : ℝ, 0 < d' →
       ∃ u₀ : ℝ, a' + b' * u₀ + c' * u₀ ^ 2 + d' * u₀ ^ 3 = 0 := by
@@ -2118,7 +2082,7 @@ theorem real_cubic_has_real_root (a b c d : ℝ) (hd : d ≠ 0) :
 def quadInteriorRoot (a b c sgn : ℝ) : ℂ :=
   ⟨-b / (2 * c), sgn * Real.sqrt (4 * a * c - b ^ 2) / (2 * c)⟩
 
-theorem irreducible_quadratic_interior_lock {a b c : ℝ} (hc : 0 < c) (hdisc : b ^ 2 < 4 * a * c) :
+private theorem irreducible_quadratic_interior_lock {a b c : ℝ} (hc : 0 < c) (hdisc : b ^ 2 < 4 * a * c) :
     (∀ u : ℝ, 0 < a + b * u + c * u ^ 2) ∧
       ((a : ℂ) + (b : ℂ) * quadInteriorRoot a b c 1 +
           (c : ℂ) * (quadInteriorRoot a b c 1) ^ 2 = 0) ∧
@@ -2167,7 +2131,7 @@ theorem irreducible_quadratic_interior_lock {a b c : ℝ} (hc : 0 < c) (hdisc : 
     ring
   exact ⟨hpos, hroot 1 (by norm_num), hroot (-1) (by norm_num), him1, him2, hconj⟩
 
-theorem antisymmetric_3x3_trace_and_det_zero (Y : Matrix (Fin 3) (Fin 3) ℂ)
+private theorem antisymmetric_3x3_trace_and_det_zero (Y : Matrix (Fin 3) (Fin 3) ℂ)
     (hY : Yᵀ = -Y) :
     Matrix.trace Y = 0 ∧ Matrix.det Y = 0 := by
   have hdiag : ∀ i : Fin 3, Y i i = 0 := by
@@ -2202,7 +2166,7 @@ def psSingletGen : Matrix (Fin 4) (Fin 4) ℚ :=
 def psBLGen : Matrix (Fin 4) (Fin 4) ℚ :=
   Matrix.diagonal ![1 / 3, 1 / 3, 1 / 3, -1]
 
-theorem pati_salam_120h_clebsch_algebra :
+private theorem pati_salam_120h_clebsch_algebra :
     Matrix.trace psBLGen = 0 ∧
       Matrix.trace psSingletGen = 4 ∧
       Matrix.trace (psSingletGenᵀ * psBLGen) = 0 ∧
@@ -2225,7 +2189,7 @@ theorem pati_salam_120h_clebsch_algebra :
     weights `kA` and `kB` at equal field weights. For `kA = 0` and `kB = -2`, this obstructs
     scalar-weight `S`-covariance across the upper half-plane, so mixing `k = 0` and `k = -2`
     operators requires distinct field weights or a compensating weight-`+2` modular factor. -/
-theorem equal_weight_sl2z_covariance_iff
+private theorem equal_weight_sl2z_covariance_iff
     (YA YB : ℂ → Matrix (Fin 3) (Fin 3) ℂ) (kA kB : ℤ) {τ : ℂ} (hτ : τ ≠ 0)
     (hA : YA (-1 / τ) = (τ ^ kA) • YA τ)
     (hB : YB (-1 / τ) = (τ ^ kB) • YB τ)
@@ -2266,7 +2230,7 @@ theorem equal_weight_sl2z_covariance_iff
     forbids scalar-weight `S`-covariance of a direct sum of `k = 0` and `k = -2` operators at equal
     field weights (mixing them requires distinct field weights or a compensating weight-`+2`
     modular factor). -/
-theorem weight_neg2_zero_mixing_impossible_on_uhp {τ : ℂ} (hτ : 0 < τ.im) :
+private theorem weight_neg2_zero_mixing_impossible_on_uhp {τ : ℂ} (hτ : 0 < τ.im) :
     τ ≠ 0 ∧
       (τ ^ (-2 : ℤ) = 1 ↔ τ = 1 ∨ τ = -1) ∧
       τ ^ (-2 : ℤ) ≠ 1 := by
