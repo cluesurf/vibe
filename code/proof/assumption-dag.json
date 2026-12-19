@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 393,
-  "leanModuleCount": 307,
-  "theoremCount": 2141,
+  "moduleCount": 398,
+  "leanModuleCount": 312,
+  "theoremCount": 2157,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 224,
+    "frontier_boundary": 229,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1085,
+    "frontier_boundary": 1101,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -209,10 +209,12 @@
     "Vibe.ExpanderQLDPCAndNonAbelian3434Quotients",
     "Vibe.ExperientialCodingAndWisdomTree",
     "Vibe.ExperientialUnityBoundary",
+    "Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification",
     "Vibe.FaultTolerantHyperbolicQutritComputer",
     "Vibe.FirstPrinciples4DSchlafliAndEdgeModeGravity",
     "Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint",
     "Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge",
+    "Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness",
     "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding",
     "Vibe.FlavorAndHiggsClosure",
     "Vibe.Fock.NineRoleState",
@@ -265,6 +267,7 @@
     "Vibe.IntracranialECoGSourceEEGAndCallosotomy",
     "Vibe.IsotropicRollbackWaveEngine",
     "Vibe.Iterated2StepD4BalabanNonHermitianFPAndClusterPush",
+    "Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi",
     "Vibe.LatticePi4WittenAnd4DChiralSMG",
     "Vibe.LatticeQuantizationAndHyperbolicCrypto",
     "Vibe.Limits",
@@ -377,6 +380,7 @@
     "Vibe.StandardModelCore",
     "Vibe.StandardModelMathlib",
     "Vibe.StandardModelPrecision",
+    "Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy",
     "Vibe.TensorJacobsonAndHyperbolicBath",
     "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
     "Vibe.TernaryQSVTAndHyperbolicQuantumAlgos",
@@ -384,6 +388,7 @@
     "Vibe.Toric4DMemoryAndDynamicalLinkBell",
     "Vibe.TracklessAndSpectralClosure",
     "Vibe.TracklessEmergence",
+    "Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification",
     "Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy",
     "Vibe.UStarSolitonCollider",
     "Vibe.UStarUniquenessClassification",
@@ -4920,6 +4925,22 @@
       ]
     },
     {
+      "module": "Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification",
+      "file": "Vibe/FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.FaultTolerantHyperbolicQutritComputer",
       "file": "Vibe/FaultTolerantHyperbolicQutritComputer.lean",
       "isLeanModule": true,
@@ -5005,6 +5026,31 @@
       "depth": 0,
       "directVibeImports": [],
       "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness",
+      "file": "Vibe/FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 4,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 5,
+      "directVibeImports": [
+        "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding"
+      ],
+      "transitiveVibeImports": [
+        "Vibe.Base.D4Roots",
+        "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding",
+        "Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit",
+        "Vibe.SpectralActionNoGoAndDualCuspModularFlavor",
+        "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
+        "Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor"
+      ]
     },
     {
       "module": "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding",
@@ -6544,6 +6590,22 @@
       "transitiveVibeImports": [
         "Vibe.Base.D4Roots"
       ]
+    },
+    {
+      "module": "Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi",
+      "file": "Vibe/L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.LatticePi4WittenAnd4DChiralSMG",
@@ -9360,6 +9422,22 @@
       ]
     },
     {
+      "module": "Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy",
+      "file": "Vibe/T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.TensorJacobsonAndHyperbolicBath",
       "file": "Vibe/TensorJacobsonAndHyperbolicBath.lean",
       "isLeanModule": true,
@@ -9590,6 +9668,22 @@
         "Vibe.Geometry",
         "Vibe.Tone"
       ]
+    },
+    {
+      "module": "Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification",
+      "file": "Vibe/TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy",

@@ -3520,7 +3520,7 @@ function solveMchm5PhysicalElectroweakVacuum(
     }
   }
 
-  const polishedCandidates = []
+  const polishedCandidates: Array<ReturnType<typeof polishSeed>> = []
   if (bestSmallM4Seed) polishedCandidates.push(polishSeed(bestSmallM4Seed, 1.5))
   if (bestMidM4Seed) polishedCandidates.push(polishSeed(bestMidM4Seed, 3.5))
   if (bestLargeM4Seed) polishedCandidates.push(polishSeed(bestLargeM4Seed, 14.0))

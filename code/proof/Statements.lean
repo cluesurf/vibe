@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,141` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,157` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3613,7 +3613,43 @@ private def manifest_RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge : List Unit 
   checkHeadline (@Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.thm_rldb_5d_so42_macdowell_mansouri_chern_simons_bianchi_and_ads5_degeneracy)
 ]
 
-/-- Complete `2,141`-theorem manifest aggregator summing ALL `364` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy` (3 headline theorems). -/
+private def manifest_T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy : List Unit := [
+  checkHeadline (@Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.thm_t6_z12_modular_invariance_and_standard_embedding_shift),
+  checkHeadline (@Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.thm_spin10_abelian_georgi_jarlskog_syzygy_and_color_casimir_break),
+  checkHeadline (@Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.thm_t6_z12_green_schwarz_universality_and_anomaly_cancellation)
+]
+
+/-- `Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness` (4 headline theorems). -/
+private def manifest_FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness : List Unit := [
+  checkHeadline (@Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.thm_five_orthoplex_dual_incidence_and_octahedral_plaquettes),
+  checkHeadline (@Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.thm_five_d_hodge_star_bivector_isotropy_and_orthoplex_cohomology),
+  checkHeadline (@Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.thm_d31_integer_lorentz_boost_infinite_hyperboloid_orbit),
+  checkHeadline (@Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.thm_five_d_negative_adjoint_classical_stability_boundary)
+]
+
+/-- `Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi` (3 headline theorems). -/
+private def manifest_L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi : List Unit := [
+  checkHeadline (@Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.thm_l52_sp2_null_two_plane_collinearity_obstruction_and_sieve),
+  checkHeadline (@Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.thm_conformal_dilaton_weyl_compensator_decoupling_and_einstein_frame_invariant),
+  checkHeadline (@Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.thm_first_order_cartan_palatini_bivector_gauge_and_quadratic_shift_identity)
+]
+
+/-- `Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification` (3 headline theorems). -/
+private def manifest_FRGSafePatiSalam20PrimeAndGaugeHiggsUnification : List Unit := [
+  checkHeadline (@Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.thm_patisalam_frg_anti_screening_window_and_20prime_index_efficiency),
+  checkHeadline (@Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.thm_patisalam_one_loop_beta_shift_20prime_vs_10bar),
+  checkHeadline (@Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.thm_gauge_higgs_unification_uv_unitarity_bound_and_ew_minimum)
+]
+
+/-- `Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification` (3 headline theorems). -/
+private def manifest_TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification : List Unit := [
+  checkHeadline (@Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.thm_two_throat_planck_mass_matching_and_discrete_depth_ratios),
+  checkHeadline (@Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.thm_mchm14_symmetric_traceless_so5_decomposition_and_custodial_protection),
+  checkHeadline (@Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.thm_t6_z12_wilson_line_z3_torsion_e6_kac_five_subgroups_and_su6_three_family_anomaly)
+]
+
+/-- Complete `2,157`-theorem manifest aggregator summing ALL `369` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3978,4 +4014,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.length +
   manifest_UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.length +
   manifest_TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.length +
-  manifest_RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.length
+  manifest_RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.length +
+  manifest_T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy.length +
+  manifest_FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.length +
+  manifest_L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.length +
+  manifest_FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.length +
+  manifest_TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.length
