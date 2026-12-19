@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,117` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,141` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3557,7 +3557,63 @@ private def manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge : List Unit :
   checkHeadline (@Vibe.OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.thm_ousw_warped_ads5_d4_conformal_action_locked_slice_sum_rule_and_uv_control)
 ]
 
-/-- Complete `2,117`-theorem manifest aggregator summing ALL `356` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk` (3 headline theorems). -/
+private def manifest_LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk : List Unit := [
+  checkHeadline (@Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.thm_ladt_lorentzian_d31_u_eichler_siegel_poincare_and_golden_hyperbolic_scaling),
+  checkHeadline (@Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.thm_ladt_integer_lorentz_boosts_zariski_rank6_and_su22_twistor_lift),
+  checkHeadline (@Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.thm_ladt_causal_six_ray_weyl_walk_and_noncompact_ads5_stabilizer_nogo)
+]
+
+/-- `Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo` (3 headline theorems). -/
+private def manifest_BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo : List Unit := [
+  checkHeadline (@Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.thm_bteh_branched_two_throat_ew_hierarchy_custodial_so5_and_gw_stabilization),
+  checkHeadline (@Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.thm_bteh_poincare_h2_fundamental_domain_and_rapid_turn_tachyonic_nogo),
+  checkHeadline (@Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.thm_bteh_nflation_convex_hull_wgc_cancellation_vs_warped_clockwork)
+]
+
+/-- `Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing` (3 headline theorems). -/
+private def manifest_E10UnimodularParentE6A2FoldingAndBorcherdsGluing : List Unit := [
+  checkHeadline (@Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embedding),
+  checkHeadline (@Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e8_e6_a2_240_root_decomposition_freudenthal_cubic_and_e10_level1_higgs),
+  checkHeadline (@Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_weyl_vector_leech_conway_null_and_d4_triality_e4_gluing)
+]
+
+/-- `Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG` (3 headline theorems). -/
+private def manifest_FractalHurwitzD4TowerAndBranching5DSU3RG : List Unit := [
+  checkHeadline (@Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG.thm_fhd4_hurwitz_pi_self_similar_d4_tower_klein_quotient_and_wf4_outer_aut),
+  checkHeadline (@Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG.thm_fhd4_all_scale_5design_isotropy_conformal_weight_and_octahedral_subdivision),
+  checkHeadline (@Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG.thm_fhd4_su3_casimir_mk_beta_overshoot_and_hyperbolic_branching_scaling)
+]
+
+/-- `Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge` (3 headline theorems). -/
+private def manifest_FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge : List Unit := [
+  checkHeadline (@Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.thm_fbcb_ads5_busemann_conformal_xi_one_and_discrete_5d_cochain_balance),
+  checkHeadline (@Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.thm_fbcb_d4q25_to_d3q19_isotropy_d3q7_nogo_and_5d_bkls_vacuum_uniqueness),
+  checkHeadline (@Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.thm_fbcb_d4_walsh_wavelet_defect_balance_scale_threshold_and_harmonic_rank)
+]
+
+/-- `Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity` (3 headline theorems). -/
+private def manifest_UnifiedTubeDomainO52AndNonlinearD4ReggeGravity : List Unit := [
+  checkHeadline (@Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.thm_utdr_forward_tube_d4_compact_stabilizer_and_o52_simultaneous_parent),
+  checkHeadline (@Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.thm_utdr_d4_16cell_simplex_quality_ratio_and_4d_schlafli_regge_identities),
+  checkHeadline (@Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.thm_utdr_hinge_r2_stabilization_fresnel_and_4d_frg_weak_uv_cutoff)
+]
+
+/-- `Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy` (3 headline theorems). -/
+private def manifest_TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy : List Unit := [
+  checkHeadline (@Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.thm_tsgc_sp2_ghost_elimination_dirac_brackets_and_elliptic_fiber_u2),
+  checkHeadline (@Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.thm_tsgc_stelle_ghost_starobinsky_entire_formfactor_and_unitary_qca),
+  checkHeadline (@Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.thm_tsgc_cdt_bochner_positivity_kmb_relative_entropy_and_hollands_wald)
+]
+
+/-- `Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge` (3 headline theorems). -/
+private def manifest_RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge : List Unit := [
+  checkHeadline (@Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.thm_rldb_o31z_wf4_radiative_lorentz_tensor_rigidity_and_chadha_nielsen_nogo),
+  checkHeadline (@Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.thm_rldb_finite_a0_discrete_bianchi_so4_so31_and_bahr_dittrich_zero_modes),
+  checkHeadline (@Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.thm_rldb_5d_so42_macdowell_mansouri_chern_simons_bianchi_and_ads5_degeneracy)
+]
+
+/-- Complete `2,141`-theorem manifest aggregator summing ALL `364` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -3914,4 +3970,12 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_SingleModulusGlobalMinimaSequesteringAndNonAbelianD4.length +
   manifest_Chiral33343OrbifoldBulkClockworkAndSharedSpin10Boundary.length +
   manifest_Curved5DOrbifoldD4HorosphereOSAndD4ThetaModuli.length +
-  manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.length
+  manifest_OrthoplexU1XSeesawQ24SpinorAndWarpedAdS5Gauge.length +
+  manifest_LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk.length +
+  manifest_BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo.length +
+  manifest_E10UnimodularParentE6A2FoldingAndBorcherdsGluing.length +
+  manifest_FractalHurwitzD4TowerAndBranching5DSU3RG.length +
+  manifest_FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge.length +
+  manifest_UnifiedTubeDomainO52AndNonlinearD4ReggeGravity.length +
+  manifest_TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy.length +
+  manifest_RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge.length

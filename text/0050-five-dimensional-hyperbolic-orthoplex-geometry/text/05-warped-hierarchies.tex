@@ -1,0 +1,189 @@
+\section{Warped Hierarchies}
+\label{sec:hierarchies}
+
+Generating exponential scale ratios without fine-tuned couplings is the central promise of warped five-dimensional geometry~\cite{randall1999}. On $\{3, 3, 3, 4, 3\}$, the cell step $e^{d_{\mathrm{cell}}} = \varphi^2 \approx 2.6180$ fixes a rigid discrete warp ladder $w^{\Delta D} = \varphi^{-2\Delta D}$ with zero continuous parameters. Testing this ladder against the Planck, unification, strong, electroweak, proton-decay, and dark-energy scales separates viable architectures from mechanisms excluded by exact no-go theorems.
+
+\subsection{Throat Ladder}
+\label{subsec:throat-ladder}
+
+Table~\ref{tab:scale-ladder} aligns the exact discrete warp ladder $w^{\Delta D} = \varphi^{-2\Delta D}$ against the physical ultraviolet, unification, intermediate, and electroweak scales across both ultraviolet anchors. On Throat~1, starting from the spectral ultraviolet anchor $\Lambda_{\mathrm{spec}} \approx 0.373 M_{\mathrm{Pl,red}} = 9.09 \times 10^{17}\,\mathrm{GeV}$, five radial steps give $\Lambda_{\mathrm{spec}} / \varphi^{10} = 7.39 \times 10^{15}\,\mathrm{GeV}$ (reducing the unwarped four-dimensional gravitational mismatch from $13{,}087\times$ down to $1.156\times$), while sixteen steps give $\Lambda_{\mathrm{spec}} / \varphi^{32} = 1.87 \times 10^{11}\,\mathrm{GeV}$.
+
+Solving the full two-loop Standard Model and Pati--Salam equations with running $y_t(\mu)$ and six-to-three quark decoupling from $L_5 = \Delta D = 5$ ($g_5^2 = 5 \cdot 4\pi / \alpha_{\mathrm{GUT}}^{-1} = 1.39224$, $\alpha_{\mathrm{GUT}}^{-1} = 45.13$) places $M_{\mathrm{GUT}} = 7.35$--$7.95 \times 10^{15}\,\mathrm{GeV}$ (within $0.1$ steps of $\Delta D = 5$) and $M_{\mathrm{PS}} = 1.43$--$1.45 \times 10^{11}\,\mathrm{GeV}$ (or $1.95 \times 10^{11}\,\mathrm{GeV}$ with the Section~\ref{subsec:yukawa-structure} threshold shifts, within $0.3$ steps of $\Delta D = 16$). This resolves the pure-Yang--Mills ($N_f = 0$) layer discrepancy: it gives $\alpha_s(M_Z) = 0.1181$ ($+0.07\sigma$ from $0.1180 \pm 0.0009$~\cite{pdg2024}) and $\Lambda_{\mathrm{QCD}}^{(5)} = 212.7\,\mathrm{MeV}$ ($M_{\mathrm{Pl}}/\Lambda_{\mathrm{QCD}}^{(5)} = 5.74 \times 10^{19}$, $0.987\times$ observed), whereas omitting the Pati--Salam threshold fails at $\alpha_s(M_Z) = 0.1130$ ($-5.57\sigma$). Throat~1's two-step running retains the $60$-real-scalar $(\overline{\mathbf{10}}, \mathbf{1}, \mathbf{3}) \subset \overline{\mathbf{126}}_H$ plus $(\mathbf{1}, \mathbf{2}, \mathbf{2})$ ($N_S = 68$ active between $M_{\mathrm{PS}}$ and $M_{\mathrm{GUT}}$, above $N_S^{\mathrm{screen}}(\mathrm{PS}) = 58$ in Table~\ref{tab:frg-ceilings}), unlike Throat~2's $S^1/(\mathbb{Z}_2 \times \mathbb{Z}_2')$ minimal-$N_S = 4, 10$ spectrum.
+
+\begin{table}[tb]
+\centering
+\caption{Discrete $\{3, 3, 3, 4, 3\}$ warp ladder $w^{\Delta D} = \varphi^{-2\Delta D}$ from ultraviolet anchors down to electroweak Kaluza--Klein resonances~\cite{pollard2026repo}.}
+\label{tab:scale-ladder}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Threshold & UV anchor & $\Delta D$ & Warped scale & RG / KK scale & Physical role \\
+\midrule
+GUT $M_{\mathrm{GUT}}$ & $\Lambda_{\mathrm{spec}} = 9.09 \times 10^{17}$ & $5$ & $7.39 \times 10^{15}\,\mathrm{GeV}$ & $7.35\text{--}7.95 \times 10^{15}$ & $\mathrm{Spin}(10) \to G_{\mathrm{PS}}$, $\alpha_s = 0.1181$ \\
+PS $M_{\mathrm{PS}}$ & $\Lambda_{\mathrm{spec}} = 9.09 \times 10^{17}$ & $16$ & $1.87 \times 10^{11}\,\mathrm{GeV}$ & $1.43\text{--}1.95 \times 10^{11}$ & $G_{\mathrm{PS}} \to G_{\mathrm{SM}}$, $K_L \to \mu e$ safe \\
+EW (curv.) & $k = 0.231 M_{\mathrm{Pl,red}}$ & $34$ & $3.46\,\mathrm{TeV}$ & $m_{\mathrm{KK}, 1} = 8.49\,\mathrm{TeV}$ & $m_{G,1} = 13.26\,\mathrm{TeV}$, $\Delta_v = 395$ \\
+EW (spec.) & $\Lambda_{\mathrm{spec}} = 9.09 \times 10^{17}$ & $34$ & $5.59\,\mathrm{TeV}$ & $m_{\mathrm{KK}, 1} = 13.71\,\mathrm{TeV}$ & $m_{G,1} = 21.41\,\mathrm{TeV}$, $\Delta_v = 1{,}030$ \\
+EW (Planck) & $M_{\mathrm{Pl,red}} = 2.44 \times 10^{18}$ & $35$ & $5.72\,\mathrm{TeV}$ & $m_{\mathrm{KK}, 1} = 14.02\,\mathrm{TeV}$ & $m_{G,1} = 21.92\,\mathrm{TeV}$, $\Delta_v = 1{,}080$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Extending the $\varphi^{-2}$ ladder to $v = 246.22\,\mathrm{GeV}$ fixes exact warped $\mathrm{AdS}_5$ Bessel zeros ($x_{(+,+)} = 2.453$ for spin-$1$ Kaluza--Klein gauge bosons at $\Delta D = 34$, $x_{G,1} = 3.8317$ for spin-$2$ gravitons). Auditing all three UV anchors against Large Hadron Collider Kaluza--Klein gluon bounds ($m_{\mathrm{KK}, 1} \ge 4.5\,\mathrm{TeV}$), bare $\Delta T_{\mathrm{bare}} < 0.12$, custodial $\mathrm{SO}(5) \supset \mathrm{SU}(2)_L \times \mathrm{SU}(2)_R$ ($\Delta T_{\mathrm{tree}} = 0$)~\cite{agashe2003}, and tree-level $\Delta S = 6\pi v^2 / M_{\mathrm{IR}}^2 < 0.12$ isolates $\Delta D = 34$ ($k L = 32.72$) and $\Delta D = 35$ ($k L = 33.68$). Custodial $\mathrm{SO}(5)$ is mandatory: without it, $\Delta T_{\mathrm{bare}} = 0.3387$ ($\Delta D = 34$) and $0.1275$ ($\Delta D = 35$) exclude both depths, forcing one step shallower with $6.85\times$ worse tuning, while one step deeper fails collider and $\Delta S$ bounds.
+
+Exact two-field minimization of the warped Goldberger--Wise potential~\cite{goldberger1999} stabilizes $\Delta D \in \{34, 35, 36, 37\}$ using $O(10)$ boundary scalar ratios and $O(1)$ bulk masses $m_\Phi / k \in [0.42, 0.58]$ ($0.521$ at $\Delta D = 34$, $0.514$ at $\Delta D = 35$), yielding a radion at $m_{\mathrm{rad}} = 175$--$283\,\mathrm{GeV}$. Warping cuts electroweak tuning from four-dimensional $(M_{\mathrm{GUT}}/v)^2 = 8.91 \times 10^{26}$ by $8.3 \times 10^{23}\times$ to $2.26 \times 10^{24}\times$, leaving a little hierarchy $\Delta_v = 2(M_{\mathrm{IR}}/v)^2 = 395$--$1{,}080$.
+
+\begin{figure}[tb]
+\centering
+\begin{tikzpicture}[>=Stealth, scale=0.74, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.25, -0.45) rectangle (16.25, 5.75);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.12, 5.38) {Branched Two-Throat $\{3, 3, 3, 4, 3\}$ Warp Architecture ($w = \varphi^{-2} \approx 0.3820$)};
+
+  % UV Anchor with exact per-branch scale annotations
+  \node[draw=twZincInk, fill=twZincRule!22, rounded corners=2.5pt, line width=0.95pt, minimum width=9.6cm, minimum height=0.88cm, align=center] (uv) at (8.00, 4.54)
+    {\scriptsize\bfseries\textcolor{twZincInk}{Shared UV Brane ($\Delta D = 0$): Two-Throat $M_{\mathrm{Pl}}^2$ Volume Factor $= 2.000\times$}\\[-1pt]
+     \tiny\textcolor{twZinc}{T1 anchor $\Lambda_{\mathrm{spec}} = 9.09 \times 10^{17}\,\mathrm{GeV}$ \quad $\vert$ \quad T2 anchor $k = 0.231 M_{\mathrm{Pl,red}}$ ($\Delta D = 34$) or $M_{\mathrm{Pl,red}}$ ($\Delta D = 35$)}};
+
+  % Throat 1 top: GUT
+  \node[draw=twBlue, fill=twBlue!9, rounded corners=2.5pt, line width=0.95pt, minimum width=6.1cm, minimum height=0.96cm, align=center] (t1a) at (3.55, 2.52)
+    {\scriptsize\bfseries\textcolor{twBlue}{Throat 1 ($\Delta D = 5$): $\mathrm{Spin}(10) \to G_{\mathrm{PS}}$}\\[-1pt]
+     \tiny\textcolor{twZincInk}{$\Lambda_{\mathrm{spec}}/\varphi^{10} = 7.39 \times 10^{15}\,\mathrm{GeV}$ (RG $7.35$--$7.95$)}\\[-1pt]
+     \tiny\textcolor{twZinc}{$\tau_p = 1.0 \times 10^{35}\,\mathrm{yr}$, $\alpha_s(M_Z) = 0.1181$ ($+0.07\sigma$)}};
+
+  % Throat 1 bottom: PS
+  \node[draw=twViolet, fill=twViolet!9, rounded corners=2.5pt, line width=0.95pt, minimum width=6.1cm, minimum height=0.96cm, align=center] (t1b) at (3.55, 0.56)
+    {\scriptsize\bfseries\textcolor{twViolet}{Throat 1 IR ($\Delta D = 16$): $G_{\mathrm{PS}} \to G_{\mathrm{SM}}$}\\[-1pt]
+     \tiny\textcolor{twZincInk}{$\Lambda_{\mathrm{spec}}/\varphi^{32} = 1.87 \times 10^{11}\,\mathrm{GeV}$ (RG $1.43$--$1.95$)}\\[-1pt]
+     \tiny\textcolor{twZinc}{$K_L \to \mu e$ safe by $7.3 \times 10^4\times$, $N_S = 68$ PS Higgs}};
+
+  % Throat 2: EW Custodial SO(5) with generous gap above nogo
+  \node[draw=twEmerald, fill=twEmerald!9, rounded corners=2.5pt, line width=0.95pt, minimum width=6.3cm, minimum height=1.22cm, align=center] (t2) at (12.35, 2.52)
+    {\scriptsize\bfseries\textcolor{twEmerald}{Throat 2 ($\Delta D = 34$--$35$): Custodial $\mathrm{SO}(5)$ EW}\\[-1pt]
+     \tiny\textcolor{twZincInk}{$M_{\mathrm{IR}} = 3.46$--$5.72\,\mathrm{TeV}$, $m_{\mathrm{KK}, 1} = 8.49$--$14.02\,\mathrm{TeV}$}\\[-1pt]
+     \tiny\textcolor{twZinc}{$\Delta T_{\mathrm{tree}} = 0$, $\Delta S = 0.035$--$0.096$, $N_S = 4$ orbifold}\\[-1pt]
+     \tiny\textcolor{twZinc}{Exact baryon conservation, $\Delta_v = 395$--$1{,}080$}};
+
+  % Contrast box separated below Throat 2
+  \node[draw=twPink, fill=twPink!7, rounded corners=2.5pt, line width=0.75pt, minimum width=6.3cm, minimum height=0.88cm, align=center] (nogo) at (12.35, 0.56)
+    {\scriptsize\bfseries\textcolor{twPink}{Single Nested Cascade No-Go}\\[-1pt]
+     \tiny\textcolor{twZincInk}{Bulk $\mathrm{SU}(2)_R$/$\mathrm{Spin}(10)$: $\Delta\sin^2\theta_W = +19.5\%$ to $+82.1\%$}\\[-1pt]
+     \tiny\textcolor{twZinc}{Pure SM bulk: $\Delta T_{\mathrm{bare}} = 0.339$ fails, TeV $\tau_p \ll 10^{34}\,\mathrm{yr}$}};
+
+  % Arrows leaving uv.south
+  \draw[twBlue, ->, line width=0.9pt] ($(uv.south)+(-2.60,0)$) |- ++(-1.85, -0.36) -- (t1a.north);
+  \node[font=\tiny\bfseries, text=twBlue, anchor=east] at (3.30, 3.60) {$w^5 = \varphi^{-10}$};
+  \draw[twViolet, ->, line width=0.9pt] (t1a.south) -- node[right=2pt, font=\tiny\bfseries, text=twViolet] {$w^{11} = \varphi^{-22}$} (t1b.north);
+  \draw[twEmerald, ->, line width=0.9pt] ($(uv.south)+(2.60,0)$) |- ++(1.75, -0.36) -- (t2.north);
+  \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (12.60, 3.60) {$w^{34\text{--}35}$};
+\end{tikzpicture}
+\caption{Branched two-throat $\{3, 3, 3, 4, 3\}$ warp geometry separating grand-unified and Pati--Salam breaking on Throat~1 ($\Delta D = 5, 16$, anchor $\Lambda_{\mathrm{spec}}$) from baryon-conserving custodial $\mathrm{SO}(5)$ electroweak breaking on Throat~2 ($\Delta D = 34$--$35$, anchors $k$ and $M_{\mathrm{Pl,red}}$), avoiding the unification and proton-decay obstructions of single nested cascades~\cite{pollard2026repo}.}
+\label{fig:two-throat}
+\end{figure}
+
+Putting gauge unification, electroweak precision, and proton decay together eliminates single nested cascades (Table~\ref{tab:ew-throats} and Figure~\ref{fig:two-throat}). First, fermion ultraviolet localization alone cannot protect the proton on a TeV brane: at total throat warp $w^{\Delta D} = \varphi^{-68}$ ($\Delta D = 34$) and first-generation bulk localization $c_1 = 0.65$, the squared infrared-brane profile obeys
+\begin{equation}
+\label{eq:fir-proton}
+f_{\mathrm{IR}}^2 \;=\; \frac{1 - 2c_1}{1 - w^{(1 - 2c_1)\Delta D}} \;=\; 1.64 \times 10^{-5},
+\qquad
+\Lambda_{\mathrm{eff}} \;=\; \frac{M_{\mathrm{IR}}}{f_{\mathrm{IR}}^2} \;=\; 2.11 \times 10^8\,\mathrm{GeV},
+\end{equation}
+yielding $\tau_p = 5.31 \times 10^3\,\mathrm{yr}$, thirty orders of magnitude below Super-Kamiokande ($2.4 \times 10^{34}\,\mathrm{yr}$). Second, extending $\mathrm{SU}(2)_R$, left-right symmetry, or $\mathrm{Spin}(10)$ down a single cascade from $\Delta D = 16$ to $34$ ruins unification by $\Delta\sin^2\theta_W = +19.5\%$ to $+82.1\%$, while a pure Standard Model bulk fails $\Delta T_{\mathrm{bare}} = 0.339$. Placing $\mathrm{Spin}(10) \to G_{\mathrm{PS}} \to G_{\mathrm{SM}}$ on Throat~1 ($\Delta D = 5, 16$, $\tau_p = 1.00 \times 10^{35}\,\mathrm{yr}$, $K_L \to \mu e$ safe by $7.3 \times 10^4\times$, $N_S = 68$ scalars between $M_{\mathrm{PS}}$ and $M_{\mathrm{GUT}}$) and a baryon-conserving custodial $\mathrm{SO}(5)$ bulk with $S^1/(\mathbb{Z}_2 \times \mathbb{Z}_2')$ $N_S = 4$ flavor on Throat~2 ($\Delta D = 34$--$35$) satisfies every bound at a $2.000\times$ $M_{\mathrm{Pl}}^2$ volume factor shifting $M_5$ by $2^{-1/3}$ (with $\varepsilon_K$ at $3.46\,\mathrm{TeV}$ controlled by the Section~\ref{subsec:yukawa-structure} modular alignment, while an FRG-safe $N_S < 50$ Throat~1 orbifold replacement remains open in Section~\ref{sec:open}).
+
+\begin{table}[tb]
+\centering
+\caption{Audit of five warped $\{3, 3, 3, 4, 3\}$ throat architectures against two-step gauge unification, custodial $\Delta T$, and proton decay~\cite{pollard2026repo}.}
+\label{tab:ew-throats}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Throat architecture ($\Delta D_{\mathrm{EW}} = 34$) & $M_{\mathrm{PS}}$ ($\mathrm{GeV}$) & $M_{\mathrm{GUT}}$ ($\mathrm{GeV}$) & $\Delta\sin^2\theta_W$ & $M_{\mathrm{Pl}}^2$ & Status \\
+\midrule
+Branched $2$-throat: T1 ($5, 16$) + T2 ($\mathrm{SO}(5)$) & $1.43 \times 10^{11}$ & $7.95 \times 10^{15}$ & $0.00\%$ & $2.00\times$ & Passes ($\tau_p = 10^{35}\,\mathrm{yr}$) \\
+Single nested SM (no custodial $\mathrm{SU}(2)_R$) & $7.52 \times 10^{10}$ & $1.44 \times 10^{16}$ & $0.00\%$ & $1.00\times$ & Fails ($\Delta T = 0.339$) \\
+Single nested + UV-broken $\mathrm{SU}(2)_R$ & $1.45 \times 10^{11}$ & $7.94 \times 10^{15}$ & $+19.46\%$ & $1.00\times$ & Fails ($\Delta b_1 = -4.4$) \\
+Single nested + $g_R = g_L$ to $3.5\,\mathrm{TeV}$ & $4.99 \times 10^{23}$ & $7.94 \times 10^{15}$ & $+19.99\%$ & $1.00\times$ & Fails ($M_{\mathrm{PS}} > M_{\mathrm{Pl}}$) \\
+Single nested + $\mathrm{Spin}(10)$ to $3.5\,\mathrm{TeV}$ & $3.46 \times 10^3$ & $3.46 \times 10^3$ & $+82.08\%$ & $1.00\times$ & Fails (unif. and $\tau_p$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Field Obstructions}
+\label{subsec:field-obstructions}
+
+Assuming cancellation of the bare ultraviolet cosmological constant, a $96$-facet instanton quintessence sector has Euclidean action $S_{\mathrm{IR}} = 283.560$ and $\Lambda_{\mathrm{inst}}^4 = 1.578 \times 10^{-47}\,\mathrm{GeV}^4$, matching dark energy under the Strong Single-Dominant-Instanton Weak Gravity Conjecture (WGC)~\cite{arkani2007} ceiling $f_{\mathrm{WGC}} = M_{\mathrm{Pl,red}} / S_{\mathrm{IR}} = 3.5266 \times 10^{-3} M_{\mathrm{Pl,red}}$. Because flat slow roll requires $f_{\mathrm{eff}} \approx 1.142 M_{\mathrm{Pl,red}}$ ($323.9\times$ above $f_{\mathrm{WGC}}$), bare $f_{\mathrm{WGC}}$ oscillates as dark matter ($\Omega_\phi(0) = 4.54 \times 10^{-5}$). Both curved hyperbolic rapid-turn trajectories~\cite{achucarro2019} on $K = -3 \ln(2\ImPart\tau)$ and $N$-axion $N$-flation~\cite{dimopoulos2008} fail to evade this bound under the Swampland Distance Conjecture (SDC) and nonlinear sigma model (NLSM) perturbativity.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Hyperbolic Field-Space WGC Obstructions]
+\label{thm:wgc-nogo}
+Consider dark-energy dynamics on the Poincar\'e hyperbolic manifold $ds^2 = (L^2 / y^2)(dx^2 + dy^2) = dr^2 + L^2 \sinh^2(r/L)\,d\theta^2$ derived from $K = -3 \ln(2\ImPart\tau)$ ($L = \sqrt{3/2}\,M_{\mathrm{Pl,red}}$, Ricci scalar $R_{\mathrm{field}} = -2/L^2$), or on $N$ identical axions obeying the Convex-Hull WGC~\cite{cheung2014}:
+\begin{enumerate}
+\item (\emph{Fundamental-domain and instanton rigidity}) Inside the $\mathrm{SL}(2, \mathbb{Z})$ fundamental domain $\mathcal{F}$, $y \ge \sqrt{3}/2$ bounds metric stretching by $1 / y_{\min} = 2 / \sqrt{3} \approx 1.1547\times$ ($280.5\times$ short of $323.9\times$) and canonical decay-constant ratio by $L/(M_{\mathrm{Pl,red}} y_{\min}) = \sqrt{2} \approx 1.4142$ ($229\times$ short), while every holomorphic instanton $e^{2\pi i \tau}$ obeys $S(y)\,f_{\mathrm{can}}(y) = L = \sqrt{3/2}\,M_{\mathrm{Pl,red}}$ identically for all $y > 0$.
+\item (\emph{Native-$L$ rapid-turn impossibility}) Sustaining constant Hubble-normalized $e$-fold angular speed $v_\theta^{(N)} = L\sinh(r/L)\theta' = L\sinh(r/L)\dot{\theta}/H$ against Hubble friction on $\mathbb{H}^2$ forces inward radial drift $r' = -(3 - \varepsilon) L \tanh(r/L)$, yielding
+\begin{equation}
+\label{eq:eps-r-nogo}
+\varepsilon_r \;=\; \frac{1}{2}\left(\frac{(3 - \varepsilon) L}{M_{\mathrm{Pl,red}}}\right)^{\!2} \tanh^2\!\left(\frac{r}{L}\right),
+\end{equation}
+which in the horospherical chart or large-$r/L$ limit ($\tanh(r/L) \to 1$) at $L = \sqrt{3/2}\,M_{\mathrm{Pl,red}}$ gives $\varepsilon_r \to 27/4 = 6.75$ at $\varepsilon \to 0$ and contradicts $\varepsilon < 1$ via $\varepsilon \ge \varepsilon_r > 2(L/M_{\mathrm{Pl,red}})^2 = 3$, forcing $L < M_{\mathrm{Pl,red}} / \sqrt{2}$.
+\item (\emph{Single-exponential tachyonic sound-speed no-go}) For $L < M_{\mathrm{Pl,red}} / \sqrt{2}$ and $(3 - \varepsilon) L < \lambda_r M_{\mathrm{Pl,red}}^2$ ($v_x^2 > 0$), the scaling attractor of $V(r) = V_0 e^{\lambda_r r}$ on $ds^2 = dr^2 + L^2 e^{2r/L} dx^2$ obeys
+\begin{equation}
+\label{eq:single-exp-cs2}
+\varepsilon \;=\; \frac{3 \lambda_r L}{2 + \lambda_r L},
+\qquad
+\frac{m_{\mathrm{eff}}^2}{H^2} \;=\; \frac{\Omega_{\mathrm{turn}}^2}{H^2}\,(\lambda_r L - 2),
+\qquad
+c_s^2 \;=\; \frac{\lambda_r L - 2}{\lambda_r L + 2},
+\end{equation}
+so acceleration $\varepsilon < 1$ ($\lambda_r L < 1$) forces $m_{\mathrm{eff}}^2 < 0$ and tachyonic $c_s^2 < -1/3$ ($c_s^2 < -1/2$ for $\varepsilon < 3/4$).
+\item (\emph{Monotonic-wall cosmological-constant floor}) Stabilizing $m_{\mathrm{eff}}^2 > 0$ via a steep wall $V(r) = V_{\mathrm{floor}} + V_{\mathrm{wall}} e^{\kappa(r - r_0)/L}$ ($\kappa > 2$, $c_s^2 = (\kappa - 2)/(\kappa + 2) > 0$) evaluated at $r = r_0$ under instantaneous centrifugal balance $2K = L V_r(r_0)$ requires
+\begin{equation}
+\label{eq:floor-bound}
+\frac{V_{\mathrm{floor}}}{V_{\mathrm{floor}} + V_{\mathrm{wall}}} \;\ge\; 1 - \frac{2\,\varepsilon_{\max}}{\kappa(3 - \varepsilon_{\max})},
+\end{equation}
+forcing a flat cosmological-constant (CC) floor exceeding $175/177 > 98.8\%$ at $\kappa = 3, \varepsilon_{\max} = 0.05$.
+\item (\emph{Exact $N$-flation Convex-Hull cancellation}) For $N$ identical axions of per-site decay constant $f_{\mathrm{UV}}$, the $\ell_1$ cross-polytope spanned by $\pm(f_{\mathrm{WGC}}/f_{\mathrm{UV}}) e_i$ has scaled inradius $R_{\mathrm{CH}}(N) = (f_{\mathrm{WGC}}/f_{\mathrm{UV}})/\sqrt{N}$, so requiring $R_{\mathrm{CH}} \ge 1$ forces $f_{\mathrm{UV}} \le f_{\mathrm{WGC}} / \sqrt{N}$ and cancels the $\sqrt{N}$ diagonal boost to $f_{\mathrm{eff}}^{\max} = f_{\mathrm{WGC}}$ identically for every $N \ge 1$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Differentiating $K = -3 \ln(2y)$ fixes $K_{\tau\bar{\tau}} = 3 / (4y^2)$ and $L = \sqrt{3/2}\,M_{\mathrm{Pl,red}}$, giving $S(y) f_{\mathrm{can}}(y) = L$. In polar $\mathbb{H}^2$ coordinates on a flat angular direction ($\partial_\theta V = 0$), conservation of $a^3 L^2 \sinh^2(r/L)\dot{\theta}$ with constant $v_\theta^{(N)}$ and $d\ln(a^3 H)/dN = 3 - \varepsilon$ forces $r' = -(3 - \varepsilon) L \tanh(r/L)$ and~\eqref{eq:eps-r-nogo}. On the horospherical scaling attractor with $r' = -(3 - \varepsilon)L$, $v_x = L e^{r/L} x'$, $V_r / H^2 = (r'^2 + v_x^2)/L$, and $\Omega_{\mathrm{turn}}/H = -v_x/L$, the orthonormal Hessian entries $V_{rr} = \lambda_r V_r$ and $V_{\hat{x}\hat{x}} = V_r/L$ yield the exact normal projection, curvature, and effective-mass identities
+\begin{align}
+\label{eq:vnn-proof}
+\frac{V_{NN}}{H^2} &\;=\; \frac{\lambda_r v_x^2}{L} + \frac{r'^2}{L^2},
+\qquad
+\varepsilon M_{\mathrm{Pl,red}}^2 R_{\mathrm{field}} \;=\; -\frac{r'^2 + v_x^2}{L^2}, \\
+\frac{m_{\mathrm{eff}}^2}{H^2} &\;=\; \frac{V_{NN}}{H^2} - \frac{\Omega_{\mathrm{turn}}^2}{H^2} + \varepsilon M_{\mathrm{Pl,red}}^2 R_{\mathrm{field}},
+\qquad
+c_s^{-2} \;=\; 1 + \frac{4\Omega_{\mathrm{turn}}^2}{m_{\mathrm{eff}}^2}, \nonumber
+\end{align}
+in which $+r'^2/L^2$ cancels $-r'^2/L^2$ identically, yielding~\eqref{eq:single-exp-cs2} whenever $v_x^2 = (3-\varepsilon)L[\lambda_r M_{\mathrm{Pl,red}}^2 - (3-\varepsilon)L] > 0$. Evaluating $\varepsilon = 3K/(K + V)$ at $r = r_0$ with $2K = L V_r(r_0) = \kappa V_{\mathrm{wall}}$ yields~\eqref{eq:floor-bound}. The unit $\ell_1$ ball in $\mathbb{R}^N$ has inradius $1/\sqrt{N}$, giving $R_{\mathrm{CH}}(N) = (f_{\mathrm{WGC}}/f_{\mathrm{UV}})/\sqrt{N}$ and exact cancellation. All five clauses are formalized in Lean~4 and checked by adaptive covariant Friedmann integration~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Live covariant $\mathbb{H}^2$ Friedmann simulations (including radiation/matter domination, RD/MD) and multi-axion audit against Strong Single-Dominant-Instanton WGC ($S_{\mathrm{IR}} = 283.56$, $f_{\mathrm{WGC}} = 3.53 \times 10^{-3} M_{\mathrm{Pl,red}}$)~\cite{pollard2026repo}.}
+\label{tab:wgc-scenarios}
+\scriptsize
+\renewcommand{\arraystretch}{1.04}
+\setlength{\tabcolsep}{2.8pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Dark-energy scenario & $L / M_{\mathrm{Pl,red}}$ & $\Omega_\phi(0)$ & $w_{\mathrm{DE}}(0)$ & $\Omega_{\mathrm{turn}}/H$ & $c_s^2$ & Structural verdict \\
+\midrule
+Native-$L$ pinned ($\sinh = 300$) & $1.225$ & $0.673$ & $-0.959$ & $0.0$ & $+1.000$ & SDC crash ($r = 7.84 M_{\mathrm{Pl}}$) \\
+Native-$L$ unpinned ($\lambda_r = 10$) & $1.225$ & $0.031$ & $+0.157$ & $0.0$ & $+1.000$ & Fails ($\varepsilon_r > 3 > 1$) \\
+RD/MD spin-down ($z = 10^4 \to 0$) & $0.005$ & $0.685$ & $-1.000$ & $0.0$ & $+1.000$ & Kination wipeout ($< 10^{-12}$) \\
+Small-$L$ exponential ($\lambda_r = 20$) & $0.002$ & $0.688$ & $-0.968$ & $157.3$ & $-0.696$ & Tachyonic ($c_s^2 < 0$) \\
+Ultra-small-$L$ ($\lambda_r = 283.6$) & $1.6 \times 10^{-4}$ & $0.692$ & $-0.958$ & $1946.8$ & $-0.869$ & Tachyonic, $\Lambda_{\mathrm{NLSM}} < M_{\mathrm{GUT}}$ \\
+Small-$L$ steep wall ($\kappa = 3$) & $0.002$ & $0.685$ & $-0.983$ & $94.4$ & $+0.200$ & Needs $99.4\%$ CC floor \\
+$N$-flation ($N = 104{,}937$) & flat & n/a & n/a & $0.0$ & $+1.000$ & $R_{\mathrm{CH}}$ cancel, $\Lambda_{\mathrm{sp}} \approx M_{\mathrm{GUT}}$ \\
+Clockwork ($K = 7, q = \varphi^2$) & warped & viable & slow & $0.0$ & $+1.000$ & Fails Strong WGC (passes Convex-Hull) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:wgc-scenarios} confirms every bound in live $\mathbb{H}^2$ integration (including radiation- and matter-dominated (RD/MD) kination wipeout, where angular-momentum conservation drains $\rho_{\mathrm{kin}} \propto a^{-6} f(r)^{-2}$ below $10^{-12}$ before $z = 1$). Conversely, warped golden-ratio clockwork~\cite{kaplan2016} along six $\{3, 3, 3, 4, 3\}$ steps ($K = 7$, $q = \varphi^2$, per-site $f_{\mathrm{UV}} = M_{\mathrm{Pl,red}}/305$, zero-mode normalization $N_0 = \sqrt{(q^2 - q^{-2(K-1)})/(q^2 - 1)} \approx 1.082$) pairs $N_0 q^6 = 348.4\times$ against a $1/\sqrt{7}$ convex-hull factor, giving unpenalized $f_{\mathrm{eff}} = N_0 q^6 f_{\mathrm{UV}} = 1.142 M_{\mathrm{Pl,red}}$ ($S_{\mathrm{IR}} f_{\mathrm{eff}} = 323.9 M_{\mathrm{Pl,red}}$) and Convex-Hull-penalized $f_{\mathrm{eff,CH}} = 0.4318 M_{\mathrm{Pl,red}}$ ($S_{\mathrm{IR}} f_{\mathrm{eff,CH}} = 122.4 M_{\mathrm{Pl,red}}$, $\Lambda_{\mathrm{sp}} = 125.2 M_{\mathrm{GUT}}$). Clockwork is thus the lone sub-Planckian mechanism inside the architecture, while remaining outside the Strong Single-Dominant-Instanton WGC.
+
+With chiral matter and warped hierarchies audited on $\{3, 3, 3, 4, 3\}$, spacetime geometry comes into focus: discrete dynamics, finite-cutoff diffeomorphism invariance, and ghost-free quantum-gravity pathways.
