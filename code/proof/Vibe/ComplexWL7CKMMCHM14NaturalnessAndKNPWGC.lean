@@ -197,17 +197,116 @@ private lemma zetaTwelve_cube :
   · simp only [zetaTwelve, Complex.mul_im, Complex.I_im]
     nlinarith
 
-private lemma zetaTwelve_pow_twelve_and_im_pos :
-    zetaTwelve ^ 12 = 1 ∧ 0 < zetaTwelve.im := by
-  refine ⟨?_, ?_⟩
-  · calc
-      zetaTwelve ^ 12 = (zetaTwelve ^ 3) ^ 4 := by ring
-      _ = Complex.I ^ 4 := by rw [zetaTwelve_cube]
-      _ = (Complex.I ^ 2) ^ 2 := by ring
-      _ = (-1 : ℂ) ^ 2 := by rw [Complex.I_sq]
+private lemma zetaTwelve_pow_twelve_primitive :
+    zetaTwelve ^ 12 = 1 ∧
+    0 < zetaTwelve.im ∧
+    ∀ k : ℕ, 0 < k → k < 12 → zetaTwelve ^ k ≠ 1 := by
+  have hPow6 : zetaTwelve ^ 6 = -1 := by
+    calc
+      zetaTwelve ^ 6 = (zetaTwelve ^ 3) ^ 2 := by ring
+      _ = Complex.I ^ 2 := by rw [zetaTwelve_cube]
+      _ = -1 := Complex.I_sq
+  have hPow12 : zetaTwelve ^ 12 = 1 := by
+    calc
+      zetaTwelve ^ 12 = (zetaTwelve ^ 6) ^ 2 := by ring
+      _ = (-1 : ℂ) ^ 2 := by rw [hPow6]
       _ = 1 := by norm_num
-  · simp only [zetaTwelve]
+  have hImPos : 0 < zetaTwelve.im := by
+    simp only [zetaTwelve]
     norm_num
+  refine ⟨hPow12, hImPos, ?_⟩
+  intro k hPos hLt hEq
+  have hPow4 : zetaTwelve ^ 4 = Complex.I * zetaTwelve := by
+    calc
+      zetaTwelve ^ 4 = zetaTwelve ^ 3 * zetaTwelve := by ring
+      _ = Complex.I * zetaTwelve := by rw [zetaTwelve_cube]
+  have hPow5 : zetaTwelve ^ 5 = Complex.I * zetaTwelve ^ 2 := by
+    calc
+      zetaTwelve ^ 5 = zetaTwelve ^ 3 * zetaTwelve ^ 2 := by ring
+      _ = Complex.I * zetaTwelve ^ 2 := by rw [zetaTwelve_cube]
+  match k with
+  | 0 => omega
+  | 1 =>
+    have hIm := congrArg Complex.im hEq
+    simp only [pow_one, zetaTwelve, Complex.one_im] at hIm
+    norm_num at hIm
+  | 2 =>
+    have hRe := congrArg Complex.re hEq
+    rw [zetaTwelve_sq] at hRe
+    simp only [Complex.one_re] at hRe
+    norm_num at hRe
+  | 3 =>
+    have hRe := congrArg Complex.re hEq
+    rw [zetaTwelve_cube] at hRe
+    simp only [Complex.I_re, Complex.one_re] at hRe
+    norm_num at hRe
+  | 4 =>
+    have hRe := congrArg Complex.re hEq
+    rw [hPow4] at hRe
+    simp only [zetaTwelve, Complex.mul_re, Complex.I_re, Complex.I_im, Complex.one_re] at hRe
+    norm_num at hRe
+  | 5 =>
+    have hIm := congrArg Complex.im hEq
+    rw [hPow5, zetaTwelve_sq] at hIm
+    simp only [Complex.mul_im, Complex.I_re, Complex.I_im, Complex.one_im] at hIm
+    norm_num at hIm
+  | 6 =>
+    have hRe := congrArg Complex.re hEq
+    rw [hPow6] at hRe
+    simp only [Complex.neg_re, Complex.one_re] at hRe
+    norm_num at hRe
+  | 7 =>
+    have hEq7 : zetaTwelve ^ 7 = -zetaTwelve := by
+      calc
+        zetaTwelve ^ 7 = zetaTwelve ^ 6 * zetaTwelve := by ring
+        _ = -1 * zetaTwelve := by rw [hPow6]
+        _ = -zetaTwelve := by ring
+    have hIm := congrArg Complex.im hEq
+    rw [hEq7] at hIm
+    simp only [Complex.neg_im, zetaTwelve, Complex.one_im] at hIm
+    norm_num at hIm
+  | 8 =>
+    have hEq8 : zetaTwelve ^ 8 = -(zetaTwelve ^ 2) := by
+      calc
+        zetaTwelve ^ 8 = zetaTwelve ^ 6 * zetaTwelve ^ 2 := by ring
+        _ = -1 * zetaTwelve ^ 2 := by rw [hPow6]
+        _ = -(zetaTwelve ^ 2) := by ring
+    have hRe := congrArg Complex.re hEq
+    rw [hEq8, zetaTwelve_sq] at hRe
+    simp only [Complex.neg_re, Complex.one_re] at hRe
+    norm_num at hRe
+  | 9 =>
+    have hEq9 : zetaTwelve ^ 9 = -Complex.I := by
+      calc
+        zetaTwelve ^ 9 = zetaTwelve ^ 6 * zetaTwelve ^ 3 := by ring
+        _ = -1 * Complex.I := by rw [hPow6, zetaTwelve_cube]
+        _ = -Complex.I := by ring
+    have hRe := congrArg Complex.re hEq
+    rw [hEq9] at hRe
+    simp only [Complex.neg_re, Complex.I_re, Complex.one_re] at hRe
+    norm_num at hRe
+  | 10 =>
+    have hEq10 : zetaTwelve ^ 10 = -(Complex.I * zetaTwelve) := by
+      calc
+        zetaTwelve ^ 10 = zetaTwelve ^ 6 * zetaTwelve ^ 4 := by ring
+        _ = -1 * (Complex.I * zetaTwelve) := by rw [hPow6, hPow4]
+        _ = -(Complex.I * zetaTwelve) := by ring
+    have hRe := congrArg Complex.re hEq
+    rw [hEq10] at hRe
+    simp only [Complex.neg_re, Complex.mul_re, Complex.I_re, Complex.I_im, zetaTwelve,
+      Complex.one_re] at hRe
+    norm_num at hRe
+  | 11 =>
+    have hEq11 : zetaTwelve ^ 11 = -(Complex.I * zetaTwelve ^ 2) := by
+      calc
+        zetaTwelve ^ 11 = zetaTwelve ^ 6 * zetaTwelve ^ 5 := by ring
+        _ = -1 * (Complex.I * zetaTwelve ^ 2) := by rw [hPow6, hPow5]
+        _ = -(Complex.I * zetaTwelve ^ 2) := by ring
+    have hIm := congrArg Complex.im hEq
+    rw [hEq11, zetaTwelve_sq] at hIm
+    simp only [Complex.neg_im, Complex.mul_im, Complex.I_re, Complex.I_im, Complex.one_im] at hIm
+    norm_num at hIm
+  | _ + 12 => omega
 
 private lemma zetaTwelve_mul_conj :
     zetaTwelve * starRingEnd ℂ zetaTwelve = 1 := by
@@ -224,6 +323,8 @@ private lemma conj_mul_zetaTwelve :
 
 private lemma witness_e21_breaks_plaquette_invariance :
     witnessUpHermitianᴴ = witnessUpHermitian ∧
+    witnessUpHermitian.det = 4 ∧
+    (∀ v : Fin 3 → ℂ, v ≠ 0 → 0 < (star v ⬝ᵥ witnessUpHermitian.mulVec v).re) ∧
     wl7GramMatrix witnessDiagonalMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) * witnessDiagonalGramInv = 1 ∧
     wl7GramMatrix witnessOffDiagMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) * witnessOffDiagGramInv = 1 ∧
     (quarticHermitianPlaquette witnessUpHermitian
@@ -231,11 +332,45 @@ private lemma witness_e21_breaks_plaquette_invariance :
     (quarticHermitianPlaquette witnessUpHermitian
       (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im = -(1 / 10 : ℝ) ∧
     (quarticHermitianPlaquette witnessUpHermitian
-      (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im ≠ 0 := by
+      (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im ≠ 0 ∧
+    Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+      (witnessDownYukawa * witnessDiagonalGramInv * witnessDownYukawaᴴ)) = 0 ∧
+    Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+      (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)) ≠ 0 := by
   have hUpHerm : witnessUpHermitianᴴ = witnessUpHermitian := by
     ext i j
     fin_cases i <;> fin_cases j <;>
       simp [witnessUpHermitian, Matrix.conjTranspose_apply]
+  have hUpDet : witnessUpHermitian.det = 4 := by
+    rw [witnessUpHermitian, Matrix.det_fin_three]
+    norm_num
+  have hUpPosDef :
+      ∀ v : Fin 3 → ℂ, v ≠ 0 → 0 < (star v ⬝ᵥ witnessUpHermitian.mulVec v).re := by
+    intro v hvNe
+    have hExpand :
+        (star v ⬝ᵥ witnessUpHermitian.mulVec v).re =
+          2 * ((v 0).re + (v 1).re / 2) ^ 2 + 2 * ((v 0).im + (v 1).im / 2) ^ 2 +
+            (3 / 2 : ℝ) * ((v 1).re + 2 * (v 2).re / 3) ^ 2 +
+            (3 / 2 : ℝ) * ((v 1).im + 2 * (v 2).im / 3) ^ 2 +
+            (4 / 3 : ℝ) * (v 2).re ^ 2 + (4 / 3 : ℝ) * (v 2).im ^ 2 := by
+      simp only [witnessUpHermitian, dotProduct, Matrix.mulVec, Fin.sum_univ_three,
+        Pi.star_apply, Complex.star_def, Matrix.of_apply, Matrix.cons_val_zero,
+        Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
+        Complex.add_re, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.zero_re,
+        Complex.zero_im, Complex.one_re, Complex.one_im, Complex.re_ofNat, Complex.im_ofNat]
+      ring
+    rw [hExpand]
+    by_contra hLe
+    push Not at hLe
+    have h2re : (v 2).re = 0 := by nlinarith
+    have h2im : (v 2).im = 0 := by nlinarith
+    have h1re : (v 1).re = 0 := by nlinarith
+    have h1im : (v 1).im = 0 := by nlinarith
+    have h0re : (v 0).re = 0 := by nlinarith
+    have h0im : (v 0).im = 0 := by nlinarith
+    apply hvNe
+    ext i
+    fin_cases i <;> apply Complex.ext <;> simp [h0re, h0im, h1re, h1im, h2re, h2im]
   have hGram0 :
       wl7GramMatrix witnessDiagonalMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) * witnessDiagonalGramInv = 1 := by
     rw [wl7GramMatrix, wl7MixingRatio, Matrix.one_mul]
@@ -326,9 +461,28 @@ private lemma witness_e21_breaks_plaquette_invariance :
     rw [hPlaq1]
     simp only [Complex.sub_im, Complex.div_ofNat_im, zetaTwelve]
     norm_num
-  refine ⟨hUpHerm, hGram0, hGram1, hIm0, hIm1, ?_⟩
-  rw [hIm1]
-  norm_num
+  have hIm1Ne :
+      (quarticHermitianPlaquette witnessUpHermitian
+        (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im ≠ 0 := by
+    rw [hIm1]
+    norm_num
+  have hArg0 :
+      Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+        (witnessDownYukawa * witnessDiagonalGramInv * witnessDownYukawaᴴ)) = 0 := by
+    rw [hPlaq0]
+    have hCast : (1 / 2 : ℂ) = (((1 / 2 : ℝ) : ℂ)) := by norm_num
+    rw [hCast]
+    exact Complex.arg_ofReal_of_nonneg (by norm_num)
+  have hArg1Ne :
+      Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+        (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)) ≠ 0 := by
+    intro hArgZero
+    have hImZero :
+        (quarticHermitianPlaquette witnessUpHermitian
+          (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im = 0 :=
+      (Complex.arg_eq_zero_iff.mp hArgZero).2
+    exact hIm1Ne hImZero
+  exact ⟨hUpHerm, hUpDet, hUpPosDef, hGram0, hGram1, hIm0, hIm1, hIm1Ne, hArg0, hArg1Ne⟩
 
 private lemma star_dot_self_re {n : ℕ} (v : Fin n → ℂ) :
     (star v ⬝ᵥ v).re = ∑ i : Fin n, Complex.normSq (v i) := by
@@ -477,7 +631,8 @@ private lemma wl7_dirac_kernel_gram_unitary_and_positivity {n : ℕ}
     linarith
 
 /-- Headline Theorem 1: Positive diagonal `Q`-profile plaquette phase invariance, explicit
-    primitive-twelfth-root `E_{21}` WL7 phase-breaking witness, and exact `6 × 3` Dirac zero-mode
+    exact-order-12 primitive twelfth root `E_{21}` WL7 phase-breaking witness (with positive-definite
+    `det H_u = 4` and nonzero plaquette argument shift), and exact `6 × 3` Dirac zero-mode
     kernel, polar Gram inverse, right-`U(n)` basis invariance, and strict Gram positivity. -/
 theorem wl7_chiral_projection_and_plaquette_phase_theorem :
     (∀ (upHermitian downHermitian : Matrix (Fin 3) (Fin 3) ℂ) (profile : Fin 3 → ℝ),
@@ -494,7 +649,10 @@ theorem wl7_chiral_projection_and_plaquette_phase_theorem :
             (diagonalProfileRescale profile downHermitian)) =
         Complex.arg (quarticHermitianPlaquette upHermitian downHermitian)) ∧
     (zetaTwelve ^ 12 = 1 ∧ 0 < zetaTwelve.im ∧
+      (∀ k : ℕ, 0 < k → k < 12 → zetaTwelve ^ k ≠ 1) ∧
       witnessUpHermitianᴴ = witnessUpHermitian ∧
+      witnessUpHermitian.det = 4 ∧
+      (∀ v : Fin 3 → ℂ, v ≠ 0 → 0 < (star v ⬝ᵥ witnessUpHermitian.mulVec v).re) ∧
       wl7GramMatrix witnessDiagonalMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) *
           witnessDiagonalGramInv = 1 ∧
       wl7GramMatrix witnessOffDiagMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) *
@@ -504,7 +662,11 @@ theorem wl7_chiral_projection_and_plaquette_phase_theorem :
       (quarticHermitianPlaquette witnessUpHermitian
         (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im = -(1 / 10 : ℝ) ∧
       (quarticHermitianPlaquette witnessUpHermitian
-        (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im ≠ 0) ∧
+        (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)).im ≠ 0 ∧
+      Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+        (witnessDownYukawa * witnessDiagonalGramInv * witnessDownYukawaᴴ)) = 0 ∧
+      Complex.arg (quarticHermitianPlaquette witnessUpHermitian
+        (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ)) ≠ 0) ∧
     (∀ (n : ℕ) (mixingMatrix vectorMass vectorMassInv chiralBlock : Matrix (Fin n) (Fin n) ℂ),
       vectorMass * vectorMassInv = 1 →
       let gram := wl7GramMatrix mixingMatrix vectorMassInv
@@ -529,9 +691,10 @@ theorem wl7_chiral_projection_and_plaquette_phase_theorem :
   refine ⟨?_, ?_, ?_⟩
   · intro upHermitian downHermitian profile hPos
     exact diagonalProfileRescale_plaquette upHermitian downHermitian profile hPos
-  · obtain ⟨hZ12, hImPos⟩ := zetaTwelve_pow_twelve_and_im_pos
-    obtain ⟨hHerm, hG0, hG1, hIm0, hIm1, hImNe⟩ := witness_e21_breaks_plaquette_invariance
-    exact ⟨hZ12, hImPos, hHerm, hG0, hG1, hIm0, hIm1, hImNe⟩
+  · obtain ⟨hZ12, hImPos, hPrim⟩ := zetaTwelve_pow_twelve_primitive
+    obtain ⟨hHerm, hDet, hPosDef, hG0, hG1, hIm0, hIm1, hImNe, hArg0, hArg1Ne⟩ :=
+      witness_e21_breaks_plaquette_invariance
+    exact ⟨hZ12, hImPos, hPrim, hHerm, hDet, hPosDef, hG0, hG1, hIm0, hIm1, hImNe, hArg0, hArg1Ne⟩
   · intro n mixingMatrix vectorMass vectorMassInv chiralBlock hInv
     exact wl7_dirac_kernel_gram_unitary_and_positivity
       mixingMatrix vectorMass vectorMassInv chiralBlock hInv
