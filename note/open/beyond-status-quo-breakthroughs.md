@@ -1,27 +1,27 @@
 # Beyond the Status Quo: Twelve Revolutionary Breakthroughs
 
-With `@cluesurf/vibe` `v2.21.0` (`1,740` audited Lean `4.35.0` headline theorems, `293/293` strict verification suites, `201` deterministic Rust crates, `15` offline browser playgrounds, and `29` audited preprints), the foundational verification fortress is built. Incremental refinements alone will not cross the remaining scientific finish lines or force the wider physics, mathematics, machine-learning, and quantum-computing communities to engage.
+With `@cluesurf/vibe` `v2.34.0+` (`2026-12-20`: `410` active Lean `4.35.0` DAG modules including `324` module-system files and `391` `Vibe.lean` imports, `2,193` audited public headline theorems across `381` `Statements.lean` manifest lists with `17,744` hashed definitions in `code/proof/comparator.json`, `339` registered strict verification suites across `385` total scripts in `test/verify/`, `250` Cargo workspace members including `244` physics crates, `23` offline browser playgrounds in `view/index.html`, `1,845` canonical rows in `test/registry.csv`, and `33` audited preprints `0018..0051` excluding monograph `0043`), the foundational verification fortress is built and nine of the twelve breakthroughs below have already shipped in verified Lean, Rust, TypeScript, Metal, or WebGPU implementations. Incremental refinements alone will not cross the remaining scientific finish lines or force the wider physics, mathematics, machine-learning, and quantum-computing communities to engage.
 
-This document maps **twelve genuinely revolutionary, non-incremental leaps** across four pillars. Each step attacks a core open wall from an orthogonal mathematical, computational, hardware, or empirical direction, specifies concrete Lean `4.35.0` / Rust / GPU / open-data deliverables, and defines explicit falsification criteria so every breakthrough can either land cleanly or fail honestly.
+This document maps **twelve genuinely revolutionary, non-incremental leaps** across four pillars. Each step attacks a primary open wall from an orthogonal mathematical, computational, hardware, or empirical direction, specifies concrete Lean `4.35.0` / Rust / GPU / open-data deliverables, and defines explicit falsification criteria so every breakthrough can either land or fail explicitly.
 
 ---
 
-## Executive Decision Matrix
+## Live Status Summary (`2026-12-20`)
 
-| # | Breakthrough | Pillar | Core Wall Attacked | Leverage | Horizon |
+| # | Breakthrough | Pillar | Status | Primary Wall Attacked | Verified Evidence / Remaining Open Target |
 | :---: | :--- | :--- | :--- | :--- | :--- |
-| **1** | `D₄` Makeenko-Migdal Reflection-Positivity SDP Bootstrap | Math & Physics | Yang-Mills crossover `[0.346, 26,989]` | Extreme | Medium |
-| **2** | Self-Dual 24-Cell Tomboulis Center-Vortex Percolation | Math & Physics | Non-perturbative area law at intermediate `β` | Extreme | Medium |
-| **3** | 24-Cell Connes-Chamseddine Finite Spectral Triple | Math & Physics | Zero-parameter SM couplings & Yukawas | Extreme | Short |
-| **4** | Exact `D₄` Hasenfratz-Niedermayer Perfect Action & Optimal Blocking | Math & Physics | `C_nl = 13.34` Jacobian & `β_UV` inflation | High | Short |
-| **5** | Ab Initio 4D `U_*` Topological Soliton Collider | Bottom-Up Emergence | Emergent particles, `E²=p²+m²`, braiding | Extreme | Medium |
-| **6** | Exact Holographic `{3,4,3,4}` MERA-RG Compiler (`U_*` to Atoms) | Bottom-Up Emergence | EFT hand-off seams & `10⁷⁶` scale wall | Extreme | Medium |
-| **7** | Machine-Checked Uniqueness Classification of `U_*` | Bottom-Up Emergence | "Why this exact 8-layer rule?" objection | High | Short |
-| **8** | Production Apple Metal + NEON `E₈` LLM Engine (`1B–3B`) | Real-World Apps | ML adoption beating `GGUF Q4_K_M` / `NF4` | Extreme | Short |
-| **9** | Hardware-Exact Neutral-Atom 4D Single-Shot qLDPC Compiler | Real-World Apps | Finite-size QPU win over 2D surface codes | High | Medium |
-| **10** | Real-Time 60-fps WebGPU 4D `{3,4,3,4}` Universe Engine | Real-World Apps | Visceral playable proof of `D₄` & reversibility | High | Short |
-| **11** | Full-Catalog GWOSC O3+O4 Stack & DESI DR2 `w(z)` Test | Empirical Reality | Order-of-magnitude astrophysical falsification | High | Short |
-| **12** | Embedded Reversible-Observer Theorem & Clinical OSF Package | Mind & Observation | Structural observer physics & `EXP-34`/`EXP-35` | Extreme | Medium |
+| **1** | `D₄` Makeenko-Migdal Reflection-Positivity SDP Bootstrap | Math & Physics | **IMPLEMENTED** | Yang-Mills crossover `[0.346, 18,759]` | `6/6` rational `LDLᵀ` dual certificates kernel-checked in Lean `4.35.0`, `D₄` beating `ℤ⁴` across `10/10` couplings. Scaling to larger loop perimeters and closing the continuum limit remain open. |
+| **2** | Self-Dual 24-Cell Tomboulis Center-Vortex Percolation & Decimation | Math & Physics | **IMPLEMENTED + EXTENDED** | Non-perturbative area law at intermediate `β` | Self-dual `2/3` cage ratio + `77.7%` center dominance, extended by `WarpedHardWallYMConfinementAndTomboulisBounds.lean` (`SU(2)/SU(3)` confining across `β ∈ [0.1, 14.0]` vs `U(1)` Coulomb `0.677..2.681` and 5D `Q₃^(192)` `1.028`, quantifying `O(β)` spread-vs-`σ_dec` Clay obstruction `3.41 × 10⁶` / `1.75 × 10²` at `β = 6.0`). |
+| **3** | 24-Cell Connes-Chamseddine Finite Spectral Triple | Math & Physics | **IMPLEMENTED** | Zero-parameter SM couplings & Yukawas | `96 × 96` KO-dim `6` triple (`A_SM = ℂ ⊕ ℍ ⊕ M₃(ℂ)` unique order-one selection, `3/8` unification, `m_H = 125.20 GeV` with `σ`), plus `∂β_5` `242 × 242` Dirac-Kähler audit (`DiscreteOrthoplexUnificationYukawaAndSequestering.lean`, `0.363 dex` RMS, `χ²/dof = 2813.1`). Bare fermion mass derivation remains open. |
+| **4** | Exact `D₄` Hasenfratz-Niedermayer Perfect Action & Bahr-Dittrich Regge | Math & Physics | **IMPLEMENTED + EXTENDED** | `β_UV` inflation & discrete `Diff(M)` breaking | Optimal `W(F₄)` 16-to-1 blocking (`β_UV^(2) = 18,759` `SU(2)` / `32,021` `SU(3)`, `59.28×` FP residual cut) extended by `InhomogeneousPerfectReggeFaddeevPopovMeasure.lean` (Bahr-Dittrich dome refinement `N_z = 16 → 96`, `2.84× → 3.73×` curved diffeo suppression, Schur-complement Lean proof, `8.01 × 10⁻¹³` `Δ_FP` cancellation, strictly 2 massless spin-2 helicities). |
+| **5** | Ab Initio 4D `U_*` Topological Soliton & Bound-State Collider | Bottom-Up Emergence | **IMPLEMENTED + EXTENDED** | Emergent particles, `E²=p²+m²`, braiding | `243`-dim 1D `U_*` soliton collider (`99.05%` free transmission, `2T` spinor `-1` vs `A₄` `+1`), Metal GPU 4D `D₄` (`20,736` sites) dynamical-link solitons (`1,580×`), plus `IntegerBoostRigidityAndInteracting4DCausalNet.lean` (interacting 2-body 4D `D₄` bound state `M_bound = 2m - E_bind`, `1/γ` contraction, `16,413×` anisotropy suppression over 4D `ℤ⁴`, 1+1D 96-site Margolus QCA `S ≠ 1` Lüscher `≤ 8.01 × 10⁻¹²`). 4D multi-hop pair creation remains open. |
+| **6** | Exact Holographic `{3,4,3,4}` MERA-RG Compiler (`U_*` to Atoms) | Bottom-Up Emergence | **IMPLEMENTED** | EFT hand-off seams & `10⁷⁶` scale wall | `20`-layer `O_h`-covariant Holographic MERA-RG compiler (`48/48` `O_h` check, untuned `σ_c² = 0` Hydrogen `L = 16..32` converging to `0.246573`, residuals `≤ 1.51 × 10⁻¹⁴`). Non-perturbative QCD confinement seam remains open. |
+| **7** | Machine-Checked Uniqueness Classification of `U_*` | Bottom-Up Emergence | **IMPLEMENTED** | "Why this exact 8-layer rule?" objection | Full `24 × 24` Bose-Mesner + idempotent orthogonality, `24`-element `2T` Hamilton closure, `m = 9` minimal conductor, and live `18⁴ → 48 → 16 → 8/4 → 1` moduli collapse proved in Lean `4.35.0`. |
+| **8** | Production Apple Metal + NEON `E₈` LLM Engine (`1B–3B`) | Real-World Apps | **IMPLEMENTED** | ML adoption beating `GGUF Q4_K_M` / `NF4` | Metal/NEON `E₈` 2-bit Voronoi engine (`114.8 tok/s` on `SmolLM2-135M`, streamed `SmolLM3-3B` `106 MB` RSS `+0.64 dB` over `Q2_K`, `2.26 GB` 7B/8B projection benchmark). Full end-to-end 7B/8B WikiText-2 + LUT decode remains open. |
+| **9** | Hardware-Exact Neutral-Atom 4D Single-Shot qLDPC Compiler | Real-World Apps | **OPEN TARGET (PARTIAL)** | Finite-size QPU win over 2D surface codes | SD6 Stim threshold (`p_th = 0.00957`, `M_Davis [[720, 176, 6]]₃` `59.89×` native / `29.94×` 2-qubit spacetime reduction) and Bloqade/QCCD emitters verified. Full physical optical-tweezer shuttle-heating crossover vs bivariate bicycle codes remains open. |
+| **10** | Real-Time 60-fps WebGPU 4D `{3,4,3,4}` Universe Engine | Real-World Apps | **IMPLEMENTED** | Visceral playable proof of `D₄` & reversibility | Zero-CDN `view/universe-gpu-lab.html` shipped alongside `22` companion playgrounds (`23` total in `view/index.html`, including `view/epistemic-map.html` and `view/d4-reversible-fdtd-lab.html`). |
+| **11** | Full-Catalog GWOSC O3+O4 Stack & DESI DR2 `w(z)` Test | Empirical Reality | **OPEN TARGET (PARTIAL)** | Order-of-magnitude astrophysical falsification | DESI DR2 + Planck + Pantheon+ + SH0ES audit (`Δχ² = -2.57`, plus Preprint `0051` unimodular KNP `χ²_corr = 3.85` clearing DESI DR2 95% CL) and initial GWOSC O3/O4 checks done. Full `30–60` BBH coherent O4a/O4b stacking and DESI DR3/Euclid/Roman tests remain open. |
+| **12** | Embedded Reversible-Observer Theorem & Clinical OSF Package | Mind & Observation | **OPEN TARGET (PARTIAL)** | Structural observer physics & `EXP-34`/`EXP-35` | SSA laminarity, `8/8` pooled human EEG/ECoG/CCEP/TMS-EEG meta-audit (`N_indep = 19`), and `EXP-34`/`EXP-35` 3-stage O'Brien-Fleming IRB designs verified. Standalone `EmbeddedReversibleObserverHorizon.lean` and prospective clinical execution remain open. |
 
 ---
 
@@ -44,7 +44,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 - Lean `4.35.0` module proving exact `D₄` Schwinger-Dyson identities, reflection-positivity Hankel positivity, and rational `LDLᵀ` dual SDP certificate soundness (`code/proof/Vibe/D4LoopBootstrapSDP.lean`).
 - Side-by-side comparison against live `L = 4, 6, 8` `D₄` Monte Carlo across `β ∈ [0.2, 6.0]`.
 
-**Falsification / Failure Criterion:** If the `L ≤ 10` `D₄` SDP relaxation bounds remain too loose to bracket the crossover peak within `10%` of live `D₄` Monte Carlo (or fail to improve over `ℤ⁴` at matched loop count), document the exact loop-length bottleneck honestly rather than cherry-picking parameters.
+**Falsification / Failure Criterion:** If the `L ≤ 10` `D₄` SDP relaxation bounds remain too loose to bracket the crossover peak within `10%` of live `D₄` Monte Carlo (or fail to improve over `ℤ⁴` at matched loop count), document the exact loop-length bottleneck explicitly rather than cherry-picking parameters.
 
 ---
 
@@ -94,7 +94,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 **Why Standard Methods Stall:** Unweighted 16-to-1 averaging mixes 2-hop, 4-hop, and 6-hop paths equally, inflating the nonlinear polar remainder `r_nl / δ²` and shrinking the admissible blocking radius `δ_Jac`.
 
 **The Revolutionary Leap:** Replace the ad-hoc 16-to-1 path weights with **two mathematically optimal constructions native to `D₄`**:
-1. **Convex-Optimized `W(F₄)`-Covariant Multi-Path Blocking Kernel `(w_2, w_4, w_6)`:** Optimize the 3-parameter `W(F₄)`-invariant weight triple to simultaneously maximize the curved alias-coupled coercivity floor `c_alias_16`, maximize the non-Hermitian Gribov horizon `δ_Gribov_NH`, and minimize the nonlinear polar remainder `C_nl` — certifying the exact new `β_UV^(2)` in pure outward-rounded intervals and Lean `4.35.0`.
+1. **Convex-Optimized `W(F₄)`-Covariant Multi-Path Blocking Kernel `(w_2, w_4, w_6)`:** Optimize the 3-parameter `W(F₄)`-invariant weight triple to simultaneously maximize the curved alias-coupled coercivity floor `c_alias_16`, maximize the non-Hermitian Gribov horizon `δ_Gribov_NH`, and minimize the nonlinear polar remainder `C_nl`, certifying the exact new `β_UV^(2)` in pure outward-rounded intervals and Lean `4.35.0`.
 2. **Exact `D₄` Classical Perfect Action (Hasenfratz-Niedermayer Fixed-Point Action):** Solve the nonlinear saddle-point RG fixed-point equation `S_FP(V) = min_U [S_FP(U) + κ T(V, U)]` directly on `D₄`. Because bare `D₄` already cancels `O(a²)` rotational artifacts, its fixed-point Perfect Action should achieve **ultra-fast exponential coupling decay and near-zero finite-lattice rotational breaking even on `L = 4`**, slashing `β_UV` by an order of magnitude and enabling crisp `D₄` glueball mass-ratio measurements (`m_2++ / m_0++`, `m_0-+ / m_0++`).
 
 **Concrete Deliverables:**
@@ -143,7 +143,7 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 - Pure-Rust `{3,4,3,4}` isometric MERA-RG compiler + automated truncation-error & unitarity auditor.
 - Lean `4.35.0` formal proof of isometric preservation (`W†W = I`), causal cone bound preservation across MERA layers, and `W(F₄)` isotropy invariance under coarse-graining.
 
-**Falsification / Failure Criterion:** Report the exact bond-dimension truncation error `ε_trunc(χ)` at every RG layer; if entanglement growth breaks the isometric truncation at a specific scale (e.g., confinement crossover), pinpoint that exact scale rather than hiding it.
+**Falsification / Failure Criterion:** Report the exact bond-dimension truncation error `ε_trunc(χ)` at every RG layer. If entanglement growth breaks the isometric truncation at a specific scale (e.g., confinement crossover), pinpoint that exact scale rather than hiding it.
 
 ---
 
@@ -182,14 +182,14 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 **The Revolutionary Leap:** Build a **standalone, zero-bloat, production-grade Rust + Apple Metal GPU + ARM64 NEON `E₈` Lattice LLM Quantizer & Live Inference Engine**:
 - Implement fused Metal GPU compute kernels and ARM64 NEON SIMD kernels for **2-bit, 3-bit, and 4-bit `E₈` Voronoi lattice quantization** paired with online Walsh-Hadamard rotation (`WHT`) and activation-aware (`AWQ`) channel scaling.
 - Quantize and run live real open-weights `Llama-3.2-1B`, `Qwen2.5-1.5B`, and `Llama-3.2-3B` checkpoints end-to-end on standard WikiText-2 perplexity, MMLU-subset / GSM8K accuracy, peak memory bandwidth, and **live tokens/second** head-to-head against `GGUF Q2_K`, `Q3_K_M`, `Q4_K_M`, and `NF4`!
-- Ship as an immediately runnable CLI (`vibe-e8-llm`) and standalone crate so any developer on a MacBook can run a live side-by-side benchmark in 60 seconds.
+- Ship as an immediately runnable CLI (`vibe-e8-llm`) and standalone crate so any developer on a consumer ARM workstation can run a live side-by-side benchmark in 60 seconds.
 
 **Concrete Deliverables:**
 - Standalone curated pure-Rust (`base`, `half`, `sha2`, `rayon`, `serde_json`) + Metal/NEON `E₈` quantizer & streaming GGUF/Safetensors inference engine.
 - Reproducible benchmark suite pinning exact model SHA-256 hashes, WikiText-2 PPL, KL divergence, and live tok/s against `Q4_K_M` / `Q2_K`.
 - Dedicated follow-up preprint & open-source release showing measurable real-world ML superiority from `D₄`/`E₈` lattice geometry.
 
-**Falsification / Failure Criterion:** Must beat `NF4` / `Q4_K_M` at matched bits-per-weight on held-out WikiText-2 perplexity AND stay within `≥ 0.85×` (ideally `> 1.1×`) of `Q4_K_M` Metal decode throughput. If decode latency lags at 4-bit while dominating at 2-bit/3-bit, report the exact Pareto frontier honestly.
+**Falsification / Failure Criterion:** Must beat `NF4` / `Q4_K_M` at matched bits-per-weight on held-out WikiText-2 perplexity AND stay within `≥ 0.85×` (ideally `> 1.1×`) of `Q4_K_M` Metal decode throughput. If decode latency lags at 4-bit while dominating at 2-bit/3-bit, report the exact Pareto frontier explicitly.
 
 ---
 
@@ -241,10 +241,10 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 
 **Wall Attacked:** Ledger `#31` (`cmb-peaks`), `#34` (`cosmological-constant`), `#36` (`nonlinear-gravity-from-the-bare-rule`), and live observational falsifiability.
 
-**Why Standard Methods Stall:** Auditing 3 to 5 individual GWOSC events leaves `~5–10×` statistical sensitivity unused. Meanwhile, **DESI DR2 (combined with Planck + Pantheon+/DESY5)** currently reports a live `~3–4σ` hint of evolving dark energy (`w₀ > -1, w_a < 0`) — one of the biggest live anomalies in modern physics.
+**Why Standard Methods Stall:** Auditing 3 to 5 individual GWOSC events leaves `~5–10×` statistical sensitivity unused. Meanwhile, **DESI DR2 (combined with Planck + Pantheon+/DESY5)** currently reports a live `~3–4σ` hint of evolving dark energy (`w₀ > -1, w_a < 0`), one of the biggest live anomalies in modern physics.
 
 **The Revolutionary Leap:** Execute a **two-pronged, SHA-256-pinned real open-data assault**:
-1. **Full-Catalog GWOSC O3 + O4a/O4b Coherent Multi-Event Stack (`≥ 30–60` High-SNR BBH Mergers):** Coherently combine phase-aligned 3.5PN TaylorF2 residuals across the entire public GWTC-3 + O4 catalog to tighten both the `O(k⁶ a⁴)` `D₄` Lorentz-dispersion scale `E_QG^{(4)}` and the proper-Planck-distance Kerr horizon echo amplitude `A_95` from `3.51%` down toward `< 0.7%` — with full null time-slide background calibration.
+1. **Full-Catalog GWOSC O3 + O4a/O4b Coherent Multi-Event Stack (`≥ 30–60` High-SNR BBH Mergers):** Coherently combine phase-aligned 3.5PN TaylorF2 residuals across the entire public GWTC-3 + O4 catalog to tighten both the `O(k⁶ a⁴)` `D₄` Lorentz-dispersion scale `E_QG^{(4)}` and the proper-Planck-distance Kerr horizon echo amplitude `A_95` from `3.51%` down toward `< 0.7%`, with full null time-slide background calibration.
 2. **Direct Test of `{3,4,3,4}` Hyperbolic-Husk Horizon Dark Energy Against DESI DR2 + Planck PR4 + ACT DR6:** Compute the exact discrete bulk-to-husk entanglement/horizon energy density `ρ_Λ(z)` and effective equation of state `w(z) = w₀ + w_a z / (1 + z)` produced by a 3D horospherical husk expanding inside `{3,4,3,4}` (`AdS₅` Gauss-Codazzi brane tension + radion stabilization drift), and fit it with **zero ad-hoc fluid parameters** against the live DESI DR2 BAO + Pantheon+ + Planck likelihood!
 
 **Concrete Deliverables:**
@@ -262,33 +262,26 @@ This document maps **twelve genuinely revolutionary, non-incremental leaps** acr
 **Why Standard Methods Stall:** `ExperientialUnityBoundary.lean` proves SSA quantum laminarity of autonomous cuts, Petz Markov-blanket recovery, branch-resolved unity, and site-relabeling equivariance while explicitly scoping the felt valence postulate `AxiomE` outside pure third-person math (alongside the archived `v2.9.0` model-theoretic independence countermodels). That leaves open the positive question: **What exact structural laws MUST hold for any finite-capacity, strictly reversible observer embedded inside a `{3,4,3,4}` bulk-husk universe, and how do we run `EXP-34` and `EXP-35` in real human labs?**
 
 **The Revolutionary Leap:** Close both the formal theory and the real-world clinical bridge simultaneously:
-1. **Formal Math (`Lean 4.35.0` — The Embedded Reversible-Observer Horizon Theorem):** Prove four interlocking structural theorems for any finite-register reversible observer subsystem `O` coupled to a 3D horosphere + `≥ 18^D` outward `{3,4,3,4}` bulk sink:
+1. **Formal Math (`Lean 4.35.0`: The Embedded Reversible-Observer Horizon Theorem):** Prove four interlocking structural theorems for any finite-register reversible observer subsystem `O` coupled to a 3D horosphere + `≥ 18^D` outward `{3,4,3,4}` bulk sink:
    - **Self-Modeling Incompleteness (Lawvere Diagonalization on Reversible Subsystems):** No finite reversible observer `O` can maintain an exact injective predictive map of its own joint state (`|O| < |O × E|`), proving that **intrinsic first-person epistemic uncertainty is mathematically forced** even in a 100% deterministic, zero-PRNG unitary universe!
    - **Reversible Arrow-of-Time & Memory Asymmetry:** Coupling `O` to the `≥ 18^D` outward bulk sink makes forward memory recording thermodynamically free of local heating while making spontaneous un-recording exponentially suppressed (`≤ 18^{-D}`), deriving the observer's experienced arrow of time strictly from hyperbolic geometry + reversibility.
    - **Cyclotomic Typicality & Born-Measure Concentration:** Prove exact sharp concentration bounds showing that across `M`-branch outward bulk shells, the fraction of branches carrying non-Born relative frequencies decays exponentially in `M`, isolating the exact minimal operational gap remaining for single-shot sampling.
-   - **Graph-Cut Laminarity Theorem (`EXP-35` Bridge):** Prove quantitatively how cutting inter-hemispheric bridges between two coupled `D₄` observer patches collapses global laminar unity `Φ_lam` and perturbation complexity `PCI_st` while preserving local sub-patch coherence — giving a rigorous mathematical prediction for split-brain / callosotomy TMS-EEG!
+   - **Graph-Cut Laminarity Theorem (`EXP-35` Bridge):** Prove quantitatively how cutting inter-hemispheric bridges between two coupled `D₄` observer patches collapses global laminar unity `Φ_lam` and perturbation complexity `PCI_st` while preserving local sub-patch coherence, giving a rigorous mathematical prediction for split-brain / callosotomy TMS-EEG!
 2. **Turnkey Open-Science Clinical Package (`EXP-34` Affective Bipolar sEEG & `EXP-35` Callosotomy TMS-EEG):** Package a complete, lab-ready **OSF Registered Report manuscript (`text/`), BIDS-standard locked pure-Rust/Python blinded analysis container, IRB protocol template, and exact sequential O'Brien-Fleming stopping code** so any collaborating neurosurgery or TMS-EEG lab can execute `EXP-34` or `EXP-35` on real patient data without writing a single line of custom analysis code!
 
 **Concrete Deliverables:**
 - Lean `4.35.0` module `code/proof/Vibe/EmbeddedReversibleObserverHorizon.lean` (5+ axiom-free theorems) + pure-Rust verifier & negative-control mutants.
 - Turnkey OSF Registered Report + BIDS blinded pipeline package under `note/clinical/` ready for external neuroscientist outreach.
 
-**Falsification / Failure Criterion:** Explicitly preserve `QualiaIndependence` (never claim to derive `AxiomE` from third-person math), and state exact pre-registered clinical falsification thresholds (`p > 0.05` or inverted sign on `EXP-34` bipolar valence / `EXP-35` callosotomy `PCI_st`) that would cleanly refute the biological bridge.
+**Falsification / Failure Criterion:** Explicitly preserve `QualiaIndependence` (never claim to derive `AxiomE` from third-person math), and state exact pre-registered clinical falsification thresholds (`p > 0.05` or inverted sign on `EXP-34` bipolar valence / `EXP-35` callosotomy `PCI_st`) that would decisively refute the biological bridge.
 
 ---
 
-## Recommended Launch Order (Highest-Leverage Parallel Waves)
+## Remaining Open Priority Targets
 
-If we want maximum scientific and real-world impact immediately inside this worktree (`research/beyond-status-quo-breakthroughs`), the sharpest three-track opening volley is:
+With breakthroughs `#1–#8` and `#10` implemented in verified code and Lean `4.35.0` modules (and `#2`, `#4`, and `#5` extended by the `2026-12-20` frozen modules), the highest-leverage remaining open targets are:
 
-1. **Wave A — The Physics Breakthrough (Choose 1–2):**
-   - **#1 (`D₄` Makeenko-Migdal Reflection-Positivity SDP Bootstrap):** First-ever computer-assisted rigorous bounds *inside* the Yang-Mills crossover desert `[0.35, 10]` verified in Lean `4.35.0`.
-   - **#3 (24-Cell Connes-Chamseddine Finite Spectral Triple):** Fast, clean, zero-parameter test of whether the 24-cell Dirac spectrum natively locks Standard Model couplings and Higgs mass.
-   - **#5 (Ab Initio 4D `U_*` Topological Soliton Collider):** First real moving-particle collisions, emergent `E² = p² + m²`, and live `2T` fermionic braiding straight out of `U_*`.
-2. **Wave B — The Unignorable Real-World Demo (Choose 1–2):**
-   - **#8 (Production Apple Metal + NEON `E₈` LLM Engine on `Llama-3.2-1B` / `Qwen2.5-1.5B`):** Instant external shockwave if we beat `GGUF Q4_K_M` / `Q2_K` live on real models.
-   - **#10 (60-fps WebGPU 4D `{3,4,3,4}` Playable Universe Engine):** Gives every visitor, physicist, and skeptic an unforgettable live experience of `D₄` isotropy, time dilation, and 1,000-tick exact rewind.
-3. **Wave C — The Foundational & Observational Climax (Choose 1–2):**
-   - **#7 (Machine-Checked Uniqueness Classification of `U_*`):** Turns "why this rule?" into a formal classification theorem.
-   - **#11 (Full-Catalog GWOSC O3+O4 Stack & DESI DR2 `w(z)` Test):** Confronts the hottest live anomaly in cosmology (`DESI DR2`) and tightens GWOSC bounds by an order of magnitude.
-   - **#12 (Embedded Reversible-Observer Horizon Theorem & Turnkey `EXP-34`/`EXP-35` Package):** Unifies reversibility, Lawvere self-modeling incompleteness, hyperbolic arrow of time, and lab-ready clinical falsification.
+1. **Hardware & QEC Target (`#9`):** Full physical optical-tweezer shuttle-heating and wall-clock logical-lifetime crossover between 4D single-shot ternary qLDPC, 2D rotated surface codes, and bivariate bicycle codes under matched hardware noise.
+2. **Observational Astrophysics Target (`#11`):** Full `30–60` BBH coherent GWOSC O3 + O4a/O4b multi-event stacking (`A_95 < 0.7%` and `O(k⁶ a⁴)` `E_QG^{(4)}`) plus DESI DR3, Euclid, and Roman `w(z)` tests of the `{3,4,3,4}` / `{3,3,3,4,3}` NEC-preserving dark-energy trajectories.
+3. **Observer Theory & Clinical Target (`#12`):** Standalone Lean `4.35.0` `EmbeddedReversibleObserverHorizon.lean` plus turnkey OSF / BIDS execution packages for prospective clinical `EXP-34` (affective bipolar sEEG) and `EXP-35` (callosotomy TMS-EEG).
+4. **Next-Stage Scaling of Implemented Pillars (`#1`, `#2`, `#4`, `#5`, `#8`):** Scaling `D₄` Makeenko-Migdal SDP and Tomboulis bounds past the `O(β)` continuum obstruction, lifting Bahr-Dittrich perfect-Regge + `Δ_FP` measures to strong-curvature (`Λ ≥ 15`) multi-simplex complexes, building 4D multi-hop `U_*` pair creation, and running full end-to-end 7B/8B WikiText-2 + LUT-accelerated Metal decode benchmarks.

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 406,
-  "leanModuleCount": 320,
-  "theoremCount": 2181,
+  "moduleCount": 410,
+  "leanModuleCount": 324,
+  "theoremCount": 2193,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 237,
+    "frontier_boundary": 241,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1125,
+    "frontier_boundary": 1137,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -187,6 +187,7 @@
     "Vibe.DenseLorentzAdelicRankAndModularFlavorBridge",
     "Vibe.DiscreteEntanglementGravityAndSpin10ChiralMeasure",
     "Vibe.DiscreteFluxCCLandscapeModularRigidityAndClinicalMetaAudit",
+    "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering",
     "Vibe.DiscreteToContinuousHomomorphism",
     "Vibe.DiscreteToContinuumAlgebraicBridge",
     "Vibe.DistributedAssociativeMemory3434",
@@ -267,6 +268,8 @@
     "Vibe.HyperbolicVectorIndexAndTriBankFilter",
     "Vibe.InducedCouplingAndDiscreteFlavor3434",
     "Vibe.InfiniteWilsonGaugeAndOperatorDynamicsBridge",
+    "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure",
+    "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet",
     "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow",
     "Vibe.InteractingModularLocalityAndSU2Mirror",
     "Vibe.IntracranialECoGSourceEEGAndCallosotomy",
@@ -415,6 +418,7 @@
     "Vibe.VirtualS1FibrationAndQuantumPushforward3434",
     "Vibe.WalkInducedGravityAndHorizonEntropy",
     "Vibe.WarpHierarchyModuliAndEFTClosure",
+    "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds",
     "Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor",
     "Vibe.WarpedThickSliceLorentzClosure",
     "Vibe.WilsonFlowJacobianAndPolchinskiLSI",
@@ -4257,6 +4261,22 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering",
+      "file": "Vibe/DiscreteOrthoplexUnificationYukawaAndSequestering.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.DiscreteToContinuousHomomorphism",
       "file": "Vibe/DiscreteToContinuousHomomorphism.lean",
       "isLeanModule": true,
@@ -6589,6 +6609,38 @@
         "Vibe.CuspGrowth",
         "Vibe.Geometry"
       ]
+    },
+    {
+      "module": "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure",
+      "file": "Vibe/InhomogeneousPerfectReggeFaddeevPopovMeasure.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet",
+      "file": "Vibe/IntegerBoostRigidityAndInteracting4DCausalNet.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow",
@@ -10268,6 +10320,22 @@
       "layer": "frontier_boundary",
       "epistemicScope": "frontier_closure",
       "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds",
+      "file": "Vibe/WarpedHardWallYMConfinementAndTomboulisBounds.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",

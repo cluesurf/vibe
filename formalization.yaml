@@ -22,7 +22,7 @@ sources:
     authors:
       - "Lance Pollard"
     type: "repository"
-    location: "note/master-closure-ledger.md, text/0018..0047"
+    location: "note/master-closure-ledger.md, text/0018..0051 (33 audited preprints excl. monograph 0043)"
     relationship: "formalizes"
 
 classification:
@@ -39,10 +39,10 @@ classification:
 
 status:
   scope: >-
-    345 active Lean 4.35.0 DAG modules (1,920 audited headline theorems across 316 manifest
-    lists), 0 sorry, 0 custom axioms, 0 native_decide, transitive kernel AST freeze in
-    code/proof/comparator.json, and acyclic epistemic layer DAG in
-    code/proof/assumption-dag.json.
+    410 active Lean 4.35.0 DAG modules (324 Lean module-system files, 2,193 audited headline
+    theorems across 381 manifest lists, 17,744 hashed definitions), 0 sorry, 0 custom axioms,
+    0 native_decide, transitive kernel AST freeze in code/proof/comparator.json, and acyclic
+    epistemic layer DAG in code/proof/assumption-dag.json.
   sorry_count: 0
   sorry_in_definitions: 0
   main_results:
@@ -457,6 +457,127 @@ status:
         - "Classical.choice"
         - "Quot.sound"
       comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Integer GL(6, Z) realization of the 5D hyperbolic orthoplex honeycomb {3,3,3,4,3}
+        with golden-ratio geodesic step exp(d_cell) = phi^2 and exact index-1 hyperplane
+        embedding of the 4D 24-cell honeycomb {3,4,3,4}.
+      declaration: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding"
+      file: "code/proof/Vibe/FiveOrthoplex33343Spin10AndIndexOneEmbedding.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Primitive Z_2-folded embedding of {3,3,3,4,3} into the even unimodular lattice
+        E_10 = II_{9,1} with unique transverse complement D_4 and Borcherds modular gluing.
+      declaration: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embedding"
+      file: "code/proof/Vibe/E10UnimodularParentE6A2FoldingAndBorcherdsGluing.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Curved D_4 Pauli-Villars horizon entanglement universality (Sakharov vs Kabat contact
+        separation), W(F_4) Hadamard horizon symmetry, unclamped Gaussian modular first law,
+        and unitary Page-Petz recovery on the {3,4,3,4} equitable bath.
+      declaration: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_symmetry"
+      file: "code/proof/Vibe/CurvedD4HorizonEntanglementAreaAndModularFlow.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Custodial opposite-sign MCHM_5 double-tuning cancellation and LHC Run-3 floor,
+        WL7 chiral plaquette projection, and unimodular Fibonacci KNP 2-axion alignment
+        against Strong WGC and non-phantom DESI walls.
+      declaration: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.custodial_mchm5_double_tuning_cancellation_and_run3_floor_theorem"
+      file: "code/proof/Vibe/ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Skew-symmetric Pfaffian Kramers positivity, Schur-complement factorization, exact
+        Z_2 bilinear vanishing, 5D radial gauge invariance with warped coupling decay, and
+        mixed fundamental-adjoint classical positivity walls on Q_3^(192).
+      declaration: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_vanishing"
+      file: "code/proof/Vibe/UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Holomorphic Morse Picard-Lefschetz monotonicity and phase invariance for 4D D_4
+        Lorentzian Regge gravity paired with Cayley-Menger holomorphic Schlaefli identities
+        and explicit simplicial branch-locus safe radius bounds.
+      declaration: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_holomorphic_morse_picard_lefschetz_monotonicity_and_phase_invariance"
+      file: "code/proof/Vibe/Interacting4DD4ReggePicardLefschetzThimbleFlow.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Warped hard-wall Sturm-Liouville Robin/Dirichlet gap vs Neumann zero mode,
+        external-input Osterwalder-Seiler closed-tube bounds, planar decimation 4D vs 5D
+        dichotomy, and Tomboulis p-interpolation super-linear Clay remainder obstruction.
+      declaration: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruction"
+      file: "code/proof/Vibe/WarpedHardWallYMConfinementAndTomboulisBounds.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Inhomogeneous Bahr-Dittrich block Schur-complement diffeomorphism restoration, exact
+        C^1 discrete Faddeev-Popov gauge invariance vs nonlinear breaking, and 4D Lorentzian
+        Lichnerowicz spin-2 propagator inversion isolating 2 positive-norm massless helicities
+        with zero trace ghost at a = 1/2.
+      declaration: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_lorentzian_lichnerowicz_spin2_two_helicities_and_zero_trace_ghost"
+      file: "code/proof/Vibe/InhomogeneousPerfectReggeFaddeevPopovMeasure.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        Exact SO^+(3,1; Z) integer boost invariance on D_{3,1}, W(B_3) + lambda_1 rank-2 and
+        rank-4 tensor rigidity, exponential 4 * 5^m hyperboloid finite-stencil no-go, strict
+        lightcone partial-wave unitarity, and 4D Rieffel-warped BLS wedge scattering.
+      declaration: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_integer_lorentz_boost_so31_z_d31_invariance_and_rank2_rank4_tensor_rigidity"
+      file: "code/proof/Vibe/IntegerBoostRigidityAndInteracting4DCausalNet.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
+    - description: >-
+        5-orthoplex boundary chain complex (chi = 2, explicit 10 x 10 Hodge-0 eigenbasis),
+        1-loop split-multiplet 5/7 unification ratio and quartic proton-lifetime scaling,
+        and discrete global Kaloper-Padilla radiative vacuum sequestering with Lucas
+        phi^16 + phi^{-16} = 2207 seesaw step rigidity.
+      declaration: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity"
+      file: "code/proof/Vibe/DiscreteOrthoplexUnificationYukawaAndSequestering.lean"
+      sorry_count: 0
+      axioms:
+        - "propext"
+        - "Classical.choice"
+        - "Quot.sound"
+      comparator_config: "task/comparator/TierAFlagships.json"
 
 review:
   status: "self-assessed"
@@ -489,6 +610,16 @@ alignment:
     - "Vibe.NetworksOfMindAndCapabilityDynamics"
     - "Vibe.ExperientialCodingAndWisdomTree"
     - "Vibe.VeilAndTreeDynamics"
+    - "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding"
+    - "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing"
+    - "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow"
+    - "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC"
+    - "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3"
+    - "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow"
+    - "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds"
+    - "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure"
+    - "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet"
+    - "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering"
   statements:
     - source: "4D {3,4,3,4} Paracompact Honeycomb Classification"
       lean: "Vibe.thm_coxeter_classify_paracompact_4d"
@@ -781,4 +912,124 @@ alignment:
     - source: "Veil and Tree Operational Dynamics Two-Model QualiaIndependence Scope Boundary"
       lean: "Vibe.VeilAndTreeDynamics.thm_vtd_epistemic_scope_and_qualia_independence_boundary"
       module: "Vibe.VeilAndTreeDynamics"
+      status: "proved"
+    - source: "5D {3,3,3,4,3} Integer GL(6, Z) Golden Warp and Index-1 {3,4,3,4} Embedding"
+      lean: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_integer_gl6z_33343_golden_warp_and_index_one_3434_embedding"
+      module: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding"
+      status: "proved"
+    - source: "5-Orthoplex 32 Facets Realizing Spin(10) Cl(10) Dirac Spinor and sin^2 theta_W = 3/8"
+      lean: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_five_orthoplex_32_facets_spin10_cl10_and_sin2_theta_w"
+      module: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding"
+      status: "proved"
+    - source: "Global S_3 Three-Coloring on M_96 and Chiral Parity Scope"
+      lean: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding.thm_fose_global_s3_three_coloring_m96_and_chiral_parity_scope"
+      module: "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding"
+      status: "proved"
+    - source: "E_10 Unimodular Isomorphism, Norm-4 No-Go, and Z_2-Folded {3,3,3,4,3} D_4 Complement Embedding"
+      lean: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_unimodular_isomorphism_norm4_nogo_and_folded_33343_d4_embedding"
+      module: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing"
+      status: "proved"
+    - source: "E_8 = E_6 + A_2 240-Root Decomposition, Freudenthal Cubic, and E_10 Level-1 Higgs"
+      lean: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e8_e6_a2_240_root_decomposition_freudenthal_cubic_and_e10_level1_higgs"
+      module: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing"
+      status: "proved"
+    - source: "E_10 Weyl Vector, Leech-Conway Null Structure, and D_4 Triality E_4 Gluing"
+      lean: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing.thm_eubg_e10_weyl_vector_leech_conway_null_and_d4_triality_e4_gluing"
+      module: "Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing"
+      status: "proved"
+    - source: "Curved D_4 Pauli-Villars Sakharov/Kabat Universality and W(F_4) Hadamard Horizon Symmetry"
+      lean: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_symmetry"
+      module: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow"
+      status: "proved"
+    - source: "Gaussian Fermion Modular First Law and Klein Relative Entropy Positivity"
+      lean: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_gaussian_fermion_modular_first_law_and_klein_relative_entropy_positivity"
+      module: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow"
+      status: "proved"
+    - source: "Unitary Page Schmidt Symmetry, Petz CP/TP Recovery, and {3,4,3,4} Equitable Bath Partition"
+      lean: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_unitary_page_schmidt_symmetry_petz_cp_tp_and_3434_equitable_bath_partition"
+      module: "Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow"
+      status: "proved"
+    - source: "Custodial Opposite-Sign MCHM_5 Double-Tuning Cancellation and LHC Run-3 Floor"
+      lean: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.custodial_mchm5_double_tuning_cancellation_and_run3_floor_theorem"
+      module: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC"
+      status: "proved"
+    - source: "WL7 Chiral Projection and Discrete Plaquette Phase Theorem"
+      lean: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.wl7_chiral_projection_and_plaquette_phase_theorem"
+      module: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC"
+      status: "proved"
+    - source: "Unimodular KNP Alignment, Harmonic Hilltop Breakdown, and Non-Phantom DESI Wall"
+      lean: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.knp_unimodular_alignment_harmonic_hilltop_and_nonphantom_wall_theorem"
+      module: "Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC"
+      status: "proved"
+    - source: "Skew-Symmetric Pfaffian Kramers Positivity, Schur Complement, and Z_2 Bilinear Vanishing"
+      lean: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_vanishing"
+      module: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3"
+      status: "proved"
+    - source: "Five-Dimensional Radial Gauge Invariance and Warped Coupling Decay"
+      lean: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_five_dimensional_radial_gauge_invariance_and_warped_coupling_decay"
+      module: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3"
+      status: "proved"
+    - source: "Mixed Fundamental-Adjoint Classical Positivity Wall and Symanzik Bounds on Q_3^(192)"
+      lean: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_mixed_fundamental_adjoint_classical_positivity_wall_and_symanzik_bounds"
+      module: "Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3"
+      status: "proved"
+    - source: "Holomorphic Morse Picard-Lefschetz Monotonicity and Cauchy Phase Invariance"
+      lean: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_holomorphic_morse_picard_lefschetz_monotonicity_and_phase_invariance"
+      module: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow"
+      status: "proved"
+    - source: "Cayley-Menger Holomorphic Schlaefli Identity and Conformal GHP Signature"
+      lean: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_cayley_menger_holomorphic_schlafli_and_conformal_ghp_signature"
+      module: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow"
+      status: "proved"
+    - source: "Stokes Ray Condition and Simplicial Branch-Locus Safe Radius Bound"
+      lean: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius"
+      module: "Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow"
+      status: "proved"
+    - source: "Warped Hard-Wall Sturm-Liouville Hardy-Poincare Robin/Dirichlet Gap vs Neumann Zero Mode"
+      lean: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_warped_hardwall_sturm_liouville_gap_vs_neumann_zero_mode"
+      module: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds"
+      status: "proved"
+    - source: "External-Input Osterwalder-Seiler IR-Brane Gap and Z^4 vs D_4 Closed-Tube Bounds"
+      lean: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_osterwalder_seiler_ir_brane_gap_and_tube_confinement_bounds"
+      module: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds"
+      status: "proved"
+    - source: "Tomboulis RP Block-Spin Character Bounds, 4D vs 5D Dichotomy, and Super-Linear Clay Obstruction"
+      lean: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruction"
+      module: "Vibe.WarpedHardWallYMConfinementAndTomboulisBounds"
+      status: "proved"
+    - source: "Flat Regge Diffeomorphism Kernel, Nonlinear Bianchi Identity, and Bahr-Dittrich Schur Restoration"
+      lean: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_flat_regge_diffeomorphism_kernel_bianchi_and_schur_complement_restoration"
+      module: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure"
+      status: "proved"
+    - source: "Exact Discrete C^1 Faddeev-Popov Gauge Invariance vs Nonlinear Missing-FP Breaking"
+      lean: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_exact_discrete_faddeev_popov_gauge_invariance_and_missing_fp_breaking"
+      module: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure"
+      status: "proved"
+    - source: "4D Lorentzian Lichnerowicz Spin-2 Propagator Inversion, Two Massless Helicities, and Zero Trace Ghost"
+      lean: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_lorentzian_lichnerowicz_spin2_two_helicities_and_zero_trace_ghost"
+      module: "Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure"
+      status: "proved"
+    - source: "SO^+(3,1; Z) Integer Boost Invariance on D_{3,1}, Rank-2/Rank-4 Rigidity, and 4*5^m Stencil No-Go"
+      lean: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_integer_lorentz_boost_so31_z_d31_invariance_and_rank2_rank4_tensor_rigidity"
+      module: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet"
+      status: "proved"
+    - source: "Discrete Strict-Lightcone Microcausality, Partial-Wave Unitarity, Optical Theorem, and Binding Inertia"
+      lean: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_discrete_strict_lightcone_partial_wave_unitarity_and_optical_theorem"
+      module: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet"
+      status: "proved"
+    - source: "4D Rieffel-Warped Buchholz-Lechner-Summers Wedge Scattering and Araki-Woods Type I vs III Dichotomy"
+      lean: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_rieffel_warped_bls_wedge_scattering_and_araki_woods_type_dichotomy"
+      module: "Vibe.IntegerBoostRigidityAndInteracting4DCausalNet"
+      status: "proved"
+    - source: "5-Orthoplex Boundary Chain Complex (chi = 2) and Explicit 10x10 Hodge-0 Orthogonal Eigenbasis"
+      lean: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_orthoplex_boundary_chain_complex_euler_and_hodge_spectrum"
+      module: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering"
+      status: "proved"
+    - source: "1-Loop Split-Multiplet 5/7 Unification Ratio, Triple-Crossing Iff, and Quartic Proton-Lifetime Scaling"
+      lean: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_one_loop_split_multiplet_unification_ratio_and_proton_lifetime_scaling"
+      module: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering"
+      status: "proved"
+    - source: "Discrete Global Kaloper-Padilla Radiative Vacuum Sequestering and Lucas phi^16 + phi^{-16} = 2207 Step Rigidity"
+      lean: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity"
+      module: "Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering"
       status: "proved"

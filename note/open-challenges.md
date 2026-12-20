@@ -2,6 +2,12 @@
 
 Five self-contained open problems on the 4D regular hyperbolic 24-cell honeycomb `{3,4,3,4}`, the 4D `D_4` lattice, and the exact cyclotomic quantum cellular automaton `U` over `Z[zeta_9][1/6]`. Each problem states the exact object, the best certified bound today, the remaining open question, and deterministic zero-RNG reference checkers plus machine-checked Lean 4.35.0 proofs.
 
+## Latest Certified Records
+
+The Wave-2 and Wave-3 benchmark tables below are preserved verbatim as a historical snapshot.
+Current certified records across all domains live in [master-closure-ledger.md](master-closure-ledger.md) and the recent audit notes [warped-hardwall-ym-confinement-and-tomboulis-bounds.md](warped-hardwall-ym-confinement-and-tomboulis-bounds.md), [inhomogeneous-perfect-regge-faddeev-popov-measure.md](inhomogeneous-perfect-regge-faddeev-popov-measure.md), [integer-boost-rigidity-and-interacting-4d-causal-net.md](integer-boost-rigidity-and-interacting-4d-causal-net.md), and [discrete-orthoplex-unification-yukawa-and-sequestering.md](discrete-orthoplex-unification-yukawa-and-sequestering.md).
+Strong-coupling `D_4` Yang-Mills bounds have advanced to `SU(2) <= 0.346` and `SU(3) <= 0.635` in [YM16To1CoarseBlockFPGhostAndWindowPush.lean](../code/proof/Vibe/YM16To1CoarseBlockFPGhostAndWindowPush.lean) and [D4YangMillsMeasureToGapProvenance.lean](../code/proof/Vibe/D4YangMillsMeasureToGapProvenance.lean), building on finite-volume `N`-point `D_4` OS reflection positivity and pure-interval `SU(3)` `B_17` certification in [FormalNPointD4OSAndPureIntervalSU3.lean](../code/proof/Vibe/FormalNPointD4OSAndPureIntervalSU3.lean).
+
 ## Reference Setup
 
 - **Honeycomb `{3,4,3,4}`:** The unique regular finite-covolume 4D hyperbolic honeycomb combining a flat 3D Euclidean cubic cusp `{4,3,4}` with a self-dual 24-cell `{3,4,3}` whose facet normals are the 24 roots of `D_4` (exact rank-4 `SO(4)` isotropy, zero straddling triangular plaquettes). Certified in zero-dependency Lean 4.35.0 in [Uniqueness4D.lean](../code/proof/Vibe/Uniqueness4D.lean), [CoxeterTransport.lean](../code/proof/Vibe/CoxeterTransport.lean), and [ParityUniqueness.lean](../code/proof/Vibe/ParityUniqueness.lean).
@@ -41,7 +47,7 @@ npx tsx test/verify/happy-code-3434-holography.ts
 
 ## Summary Table (Historical Wave-2/Wave-3 Benchmark Snapshot)
 
-> For the latest headline records across all five challenges (including Depth-7 spectral collapse `[11.442271, 11.443099]`, 4D `D_4` coupled `B_17` Dobrushin mass gaps `SU(2) <= 0.317` and `SU(3) <= 0.601` in `Vibe.CertifiedB17YangMillsAndWittenSchrodinger` and `test/verify/certified-b17-yang-mills-and-witten-schrodinger.ts`, bare-`U` `Z_2^{216}` finite-density obstruction in `Vibe.DynamicalQECAndGaugeClosure`, and all-frontier status), see [`readme.md`](../readme.md) and [`note/open/open-problems-attack-plan.md`](open/open-problems-attack-plan.md).
+> For the latest headline records across all five challenges (including Depth-7 spectral collapse `[11.442271, 11.443099]`, 4D `D_4` strong-coupling Dobrushin mass gaps `SU(2) <= 0.346` and `SU(3) <= 0.635` in `Vibe.YM16To1CoarseBlockFPGhostAndWindowPush` and `Vibe.D4YangMillsMeasureToGapProvenance` building on finite-volume `N`-point `D_4` OS reflection positivity and pure-interval `SU(3)` `B_17` certification in `Vibe.FormalNPointD4OSAndPureIntervalSU3`, bare-`U` `Z_2^{216}` finite-density obstruction in `Vibe.DynamicalQECAndGaugeClosure`, and all-frontier status), see [`readme.md`](../readme.md), [`note/master-closure-ledger.md`](master-closure-ledger.md), and [`note/open/open-problems-attack-plan.md`](open/open-problems-attack-plan.md).
 
 | # | Challenge | Historical Wave-2/Wave-3 Certified Snapshot | Reference Checker & Lean Module |
 | :--- | :--- | :--- | :--- |
