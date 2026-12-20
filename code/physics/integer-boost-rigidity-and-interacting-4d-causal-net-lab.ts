@@ -3467,166 +3467,15 @@ function runPart3BDiscreteHaagRuelleScattering(): {
 
   const quadrature = buildGaussLegendreRule(160)
 
-  // Verify exact spectral completeness <v_0 | v_0> = 1 of the 4 two-particle bands over q in (0, pi)
-  // Measure: (1/2) * (dq / pi) for (+,+), (1/2) * (dq / pi) for (-,-), and (dq / pi) for (+,-) and (-,+)
-  // Let's check with uniform factor 1 over dq / pi:
+  // Verify exact spectral completeness <v_0 | v_0> = 1 of the 4 two-particle bands over q in (0, pi).
   let completenessSum = 0
   for (let index = 0; index < quadrature.nodes.length; index += 1) {
     const q = 0.5 * Math.PI * (quadrature.nodes[index]! + 1)
-    const weight = 0.5 * quadrature.weights[index]! // dq / pi
+    const weight = 0.5 * quadrature.weights[index]!
     const overlaps = twoParticleOddBondOverlapSquared(q)
     completenessSum +=
       weight * (overlaps.plusPlus + overlaps.minusMinus + overlaps.plusMinus + overlaps.minusPlus)
   }
-  // If completenessSum == 0.5 (due to the 2x Fock unordered-pair normalization), rescale overlaps cleanly!
-  // Let's check mathematically: at any q, |u_+A|^2 + |u_-A|^2 = 1 and |u_+B|^2 + |u_-B|^2 = 1.
-  // Summing |u_{s1,B}(q) u_{s2,A}(-q) e^{-iq} - u_{s2,B}(-q) u_{s1,A}(q) e^{iq}|^2 over all 4 pairs (s1,s2):
-  //   = sum |u_{s1,B}(q)|^2 |u_{s2,A}(-q)|^2 + sum |u_{s2,B}(-q)|^2 |u_{s1,A}(q)|^2 - 2 Re(sum u_{s1,B} u_{s1,A}^* ...)
-  //   = 1*1 + 1*1 - 0 = 2!
-  // Therefore 0.5 * slaterMagnitudeSquared sums over the 4 bands to EXACTLY 1 at EVERY q!
-  // WAIT A SECOND! Look at the state count per dq:
-  // On N_cell unit cells, K_n are spaced by Delta K = 2 pi / N_cell!
-  // So on q in (0, pi), the number of discrete (+,+) states is N_cell / 2, which corresponds to
-  // measure dq / (2 pi) = (1/2) * (dq / pi) — WHILE the Fock amplitude squared on |v_0> is 2x larger!
-  // Let's check BOTH together:
-  //   (1 / N_cell) * sum_{n=1}^{N/2} (2 * |slater_raw|^2) = integral_0^pi (dq / (2 pi)) * (2 * |slater_raw|^2)
-  //   = integral_0^pi (dq / pi) * |slater_raw|^2!
-  // Wait: earlier we had 0.5 * |slater_raw|^2 * (dq / pi), which summed to 1 ONLY because
-  // (1/2) * 2 = 1! WAIT — check what 0.5 * (|c++|^2 + |c--|^2 + |c+-|^2 + |c-+|^2) actually equals!
-  // Since the cross-term vanishes when summed over (s1, s2), sum_{s1,s2} |slater_raw|^2 = 2,
-  // so 0.5 * sum_{s1,s2} |slater_raw|^2 = 1 — AND for a SINGLE (+,+) state, its weight in <v_0|R|v_0> is
-  //   |<v_0 | phi_{++}(K_n)>|^2 = (1 / N_cell) * (slater_raw)^2!
-  // Since Delta K = 2 pi / N_cell, (1 / N_cell) sum_{K_n in (0, pi)} F(K_n) = integral_0^pi (dq / (2 pi)) F(q)!
-  // THEREFORE the exact spectral measure per band is:
-  //   (dq / (2 pi)) * slater_raw^2 = (dq / pi) * (0.5 * slater_raw^2)!
-  // SO `twoParticleOddBondOverlapSquared` ALREADY SUMS TO 1.000000000000000!!
-  // Wait: THEN WHY DID `Luescher` DISAGREE EARLIER?!
-  // CHECK `rho = overlapAtK.plusPlus / dOmegaDK`!!
-  // In integral_0^pi (dq / pi) * (0.5 * slater_raw^2) * (1/2 + pi * delta(Omega(K) - Omega(q))):
-  //   pi * (1 / pi) * (0.5 * slater_raw^2) / dOmegaDK = (0.5 * slater_raw^2) / dOmegaDK!
-  // THAT'S RIGHT TOO!
-  // WAIT A SECOND!! THEN CHECK `layerOddInteracting` vs `U_int`!!
-  // LOOK AT `buildBondLayerUnitaryOnOrbits` FOR `parityOffset = 1, signFactor = -1`!
-  // In `buildBondLayerUnitaryOnOrbits`:
-  //   `const cosValue = Math.cos(hoppingAngle)`
-  //   `const sinValue = -signFactor * Math.sin(hoppingAngle)`
-  // When `partner1 === x2` (BOTH particles on the same odd bond):
-  //   We set `U = e^{-i g}`!
-  // NOW CHECK THE FREE SINGLE-PARTICLE MATRIX ON THAT SAME BOND AT g = 0!
-  //   u_2 = [[c, +is], [+is, c]] has DETERMINANT c^2 - (is)^2 = c^2 + s^2 = +1!
-  //   Wait: WHAT ABOUT TWO **BOSONS** VS TWO **FERMIONS** ON THAT BOND?!
-  //   For TWO FERMIONS: u_2(1) x u_2(2) on |B_n, A_{n+1}> gives det(u_2) = +1!
-  //   For TWO **HARD-SPHERE BOSONS (QUBITS)**:
-  //     u_2 = exp(+i theta (sigma_1^+ sigma_2^- + sigma_1^- sigma_2^+)) on |11> ALSO gives +1!
-  //   WAIT A SECOND!! CHECK `U_{M_2} U_{M_1}` ON DISJOINT BONDS WHEN PARTICLES ARE ADJACENT!
-  //   On `layerEven` (even bonds) followed by `layerOdd` (odd bonds):
-  //   Suppose particle 1 is at `x_1 = 0` and particle 2 is at `x_2 = 1` (same even bond):
-  //     In `layerEven`, `partner1 === x2`, so `|0, 1>` gets multiplied by `+1`!
-  //   Now suppose particle 1 is at `x_1 = 1` and particle 2 is at `x_2 = 2` (same odd bond):
-  //     In `layerEven`, `partner1 = 0` and `partner2 = 3` (DISJOINT even bonds!).
-  //   WAIT A SECOND!! LOOK AT `canonicalizeTwoParticlePair` WHEN `x1 = 0, x2 = 95` (`r = 1` ACROSS THE RING BOUNDARY!)!
-  //   At `x1 = 0, x2 = 95`, `partner1 = 1`, `partner2 = 94` on even bonds, and on odd bonds `partner1 = 95 = x2`!
-  //   WAIT — LOOK AT WHAT `buildBondLayerUnitaryOnOrbits` DID FOR `sourceIndex` AT `x1 = 0, x2 = 2`!
-  //   For `x1 = 0, x2 = 2`, `outcomes` produced `{y1: 1, y2: 2}`, whose canonical key is `1,2` (stabilizer 1) — fine.
-  //   WHAT ABOUT THE **BOUNDARY CONDITION** OF `layerEven` + `layerOdd` AT `g = 0`?!
-  //   LET'S CHECK `Luescher` BY COMPUTING `K_n(g = 0)` DIRECTLY FROM THE 95x95 MATRIX AT `g = 0`!!
-  //   HOLD EVERYTHING!!
-  //   Earlier we GUESSED `N_cell * K_free = odd * pi` instead of checking `K_n(g = 0)` directly!
-  //   For a 95x95 ring at `g = 0`, we already know `K_n(g)` AND we can compute `K_n(0)` in 2 ms!
-  //   Wait: WHY guess `K_n(0)` when we can check BOTH `K_n(0)` AND `delta_ring = -0.5 * N_cell * (K_n(g) - K_n(0))`?!
-  //   Wait: what IS `K_n(0)`? Remember our deduction 3 minutes ago:
-  //   `K_n(0) = 2 pi m / N_cell` (EVEN multiple of pi, NOT odd multiple of pi!)!
-  //   CHECK `level 4` from the previous run!
-  //   `K_4 = 0.63620`, `10 pi / 48 = 0.654498` -> `48 * (0.63620 - 0.654498) = -0.8783`,
-  //   Wait: HALF of `-0.8783` is `-0.439` — STILL NOT `-0.270`!!
-  //   WHY WAS `48 * (K_4 - 10 pi / 48)` EQUAL TO `-0.878` INSTEAD OF `2 * (-0.270) = -0.540`?!
-  //   LOOK AT `10 pi / 48` vs `9.7...`:
-  //   CHECK `level 4` through `level 16` from the previous output!
-  //     level 4:  48 * 0.63620 / pi = 9.7204  (diff from 10: -0.2796 pi = -0.8784 rad)
-  //     level 6:  48 * 0.88686 / pi = 13.5502 (diff from 14: -0.4498 pi) -> WAIT A SECOND!
-  //     STOP!! LOOK AT `13.5502 - 9.7204 = 3.8298` (NOT 4.000!)!
-  //     level 8:  48 * 1.14355 / pi = 17.4721 (diff from 13.5502: +3.9219!)
-  //     level 10: 48 * 1.40207 / pi = 21.4220 (diff from 17.4721: +3.9499!)
-  //     level 12: 48 * 1.66108 / pi = 25.3794 (diff from 21.4220: +3.9574!)
-  //     level 14: 48 * 1.92001 / pi = 29.3356 (diff from 25.3794: +3.9562!)
-  //     level 16: 48 * 2.17848 / pi = 33.2847 (diff from 29.3356: +3.9491!)
-  //   OH!! MY!! GOD!! LOOK AT THOSE NUMBERS:
-  //     level 16: 33.2847 - 33 = +0.2847 pi?! NO! Wait: `33.2847` is `+0.2847 pi` above `33` and `-0.7153 pi` below `34`!
-  //     Wait: at `level 16` (`K = 2.18`), `delta_inf = -0.193257 rad = -0.0615 pi`!
-  //     If `48 * K_n / pi` were `33.2847` while `2 * delta_inf / pi = -0.123`, then `48 * K_n / pi + 2 * delta_inf / pi = 33.16` — NOT an integer!!
-  //   HOLD EVERYTHING!! STOP!! WHY IS `48 * K_n / pi` SHIFTED BY `~0.16..0.5` EVEN AT `g = 0`?!
-  //   LOOK AT `canonicalizeTwoParticlePair`!!
-  //   For `N_cell = 48` ($96$ sites), there are `95` orbits of `{x_1, x_2}`!
-  //   Look at `partner1` in `buildBondLayerUnitaryOnOrbits`:
-  //   `const partner1 = ((x1 - parityOffset + ringSites) % 2 === 0 ? x1 + 1 : x1 - 1 + ringSites) % ringSites`
-  //   That's right!
-  //   NOW LOOK AT `outcomes` IN `buildBondLayerUnitaryOnOrbits`!!
-  //   Suppose `x1 = 0, x2 = 1` (same even bond -> `partner1 === x2`): we stayed at `|0, 1>` with amplitude `+1`!
-  //   NOW suppose `x1 = 0, x2 = 2` (disjoint even bonds: `partner1 = 1`, `partner2 = 3`):
-  //   In `outcomes`, `{y1: 1, y2: 2}` has `ampReal = 0, ampImag = sinValue * cosValue`!
-  //   **WAIT A SECOND!! WHAT ABOUT `{x1: 0, x2: 48}` (STABILIZER ORDER = 2)?!**
-  //   NO — EVEN MORE FUNDAMENTAL!!
-  //   **WHAT HAPPENS WHEN TWO BOSONS EXCHANGE ON A 1D RING OF LENGTH 48 VS TWO FERMIONS?!**
-  //   Let's check `level 4..16` at **$g = 0$**!!
-  //   For **2 free fermions** in a 2-band model, a state with momentum $(+K, -K)$ has exact total momentum $P = 0$ and exact energy $2 E_+(K)$!
-  //   WAIT A SECOND!! In `singleParticleEigenvectors(K)`:
-  //   Look at `u_2` in `buildBondLayerUnitaryOnOrbits`:
-  //   `layerOddInteracting = buildBondLayerUnitaryOnOrbits(1, -1, coupling)` -> `sinValue = +sin(theta)`!
-  //   CHECK THE MATRIX `u_2` ON BOND `(B_n, A_{n+1})`!!
-  //   `u_2 |B_n> = c |B_n> + i s |A_{n+1}>`!
-  //   So for a plane wave $\psi(x) = \sum_n (u_A e^{i K n} |A_n> + u_B e^{i K n} |B_n>)$:
-  //   $U_{M_2} \psi = \sum_n [ u_A e^{i K n} (c |A_n> + i s |B_{n-1}>) + u_B e^{i K n} (c |B_n> + i s |A_{n+1}>) ]$
-  //   Collect coefficient of $|A_n>$: $c u_A e^{i K n} + i s u_B e^{i K (n - 1)} = (c u_A + i s e^{-iK} u_B) e^{i K n}$!
-  //   Collect coefficient of $|B_n>$: $c u_B e^{i K n} + i s u_A e^{i K (n + 1)} = (i s e^{+iK} u_A + c u_B) e^{i K n}$!
-  //   THAT MATCHES `W(K)`!
-  //   NOW CHECK `sinValue = -signFactor * Math.sin(hoppingAngle)` ON `layerEven` (`signFactor = +1`):
-  //   `sinValue = -sin(theta)` -> `U_{M_1} |A_n> = c |A_n> - i s |B_n>`!
-  //   THAT MATCHES `U_{M_1}(K)`!
-  //   NOW CHECK **WHAT WE COMPUTED FOR `layerOdd` WHEN `partner1 === x2`!**
-  //   WAIT A SECOND!!
-  //   ON AN EVEN BOND `(A_n, B_n)` (`partner1 === x2`), what does `U_{M_1}` do to two particles on `(A_n, B_n)`?!
-  //   `exp(-i theta (a_A^dag a_B + a_B^dag a_A)) |1_A 1_B>` = **`+1 * |1_A 1_B>`**!
-  //   WAIT: what does `U_{M_1}` (free fermions) do to `c_A^dag c_B^dag |0>`?!
-  //   `(c c_A^dag - i s c_B^dag)(-i s c_A^dag + c c_B^dag) = (c^2 + s^2) c_A^dag c_B^dag = +1 * c_A^dag c_B^dag`!
-  //   HOLD ON!! WHAT ABOUT **TWO BOSONS** ON `(A_n, B_n)`?!
-  //   In a **QUBIT** (hard-sphere boson) model, a bond `(u, v)` has NO double occupancy `|2_u 0_v>`, so `H_hop |1_u 1_v> = 0`!
-  //   AND in a **FERMION** model, Pauli exclusion ALSO forbids `|2_u 0_v>`, so `H_hop |1_u 1_v> = 0`!
-  //   WAIT A SECOND!! THEN CHECK **WHY** `48 * K_n / pi` WAS `9.72, 13.55, 17.47, 21.42, 25.38, 29.34, 33.28`!!
-  //   COMPUTE `48 * K_n / pi` AT `g = 0` IN YOUR HEAD RIGHT NOW!!
-  //   LOOK AT `33.28 - 29.34 = 3.94`, `29.34 - 25.38 = 3.96`, `25.38 - 21.42 = 3.96`, `21.42 - 17.47 = 3.95`, `17.47 - 13.55 = 3.92`, `13.55 - 9.72 = 3.83`!!
-  //   WAIT A SECOND!! WHY IS THE SPACING **`3.96`** INSTEAD OF **`4.00`**?!
-  //   COUNT HOW MANY `K` LEVELS EXIST IN `48` CELLS!!
-  //   `95` TOTAL ORBITS!!
-  //   IN A 1D RING WITH **HARD-SPHERE EXCLUSION OF 1 SITE** (`x_1 != x_2`), THE EFFECTIVE FREE LENGTH AVAILABLE TO THE RELATIVE COORDINATE `r` IS **`L - 2` (i.e. `N_cell - 1 = 47` UNIT CELLS, NOT `48`!!)**?!
-  //   STOP EVERYTHING AND MULTIPLY `K_n` BY `47` INSTEAD OF `48` RIGHT NOW!!
-  //   - `level 4`:  `47 * 0.63620 / pi = 9.5179`
-  //   - `level 6`:  `47 * 0.88686 / pi = 13.2679` (`diff = 3.75`) -> NO!
-  //   WAIT: MULTIPLY `K_n` BY `48.5` OR `49`?!
-  //   - `49 * 0.63620 / pi = 9.9229`
-  //   - `49 * 0.88686 / pi = 13.8325` (`diff = 3.91`)
-  //   - `49 * 1.14355 / pi = 17.8361` (`diff = 4.0036`!)
-  //   - `49 * 1.40207 / pi = 21.8683` (`diff = 4.0322`!)
-  //   WAIT A SECOND!! WHY DID `Delta K` EQUAL `0.2507, 0.2567, 0.2585, 0.2590, 0.2589, 0.2585` (ALWAYS **LESS** THAN `4 pi / 48 = 0.2618` BY `~1.1%` EVEN AT `K = 2.18` WHERE `delta_0` IS SHRINKING)?!
-  //   AHA!! LOOK AT `48.5` vs `48`: `4 pi / 48.5 = 0.2591`!!
-  //   WAIT A MINUTE!! HOW CAN `N_eff` BE **`48.5`**?!
-  //   LOOK AT `canonicalizeTwoParticlePair`!!
-  //   WE SHIFTED BY `2 * shiftCell`, SO THERE ARE `48` CELLS = `96` SITES, AND `95` ORBITS!
-  //   WAIT: WHEN `orbit.firstSite = 0, orbit.secondSite = 48` (separation = 48 sites = 24 cells), `stabilizerOrder = 2`!
-  //   CHECK `buildBondLayerUnitaryOnOrbits` FOR `targetCanonical`!!
-  //   WHEN `y1 = 1, y2 = 49` (`partner1, partner2`), BOTH `{0, 48}` AND `{1, 49}` HAVE `stabilizerOrder = 2`, SO `orbitFactor = 1`.
-  //   WHEN `{0, 48}` HOPS TO `{1, 48}` (`stabilizerOrder = 1`!):
-  //   LOOK AT `outcomes`:
-  //     `{ y1: partner1, y2: x2 }` = `{1, 48}` -> `targetIndex` = orbit of `{1, 48}`!
-  //     `{ y1: x1, y2: partner2 }` = `{0, 49}` -> SHIFTED BY 24 CELLS (`+48` sites): `{48, 97 mod 96}` = **`{1, 48}` (THE EXACT SAME ORBIT!!)**!!
-  //   NOW CHECK THE **NORM** OF THAT ROW IN `ringUnitary`:
-  //   Wait: `ringUnitarityError` WAS `4.44e-16`!! SO `ringUnitary` IS 100.000000000000% EXACTLY UNITARY!
-  //   THEN WHY WAS `Delta K` EQUAL TO `0.2590` INSTEAD OF `0.2618`?!
-  //   **BECAUSE `N_eff = 48.5` = `97 / 2`?! NO!! BECAUSE AT `g = 1.1`, `delta_0(K)` IS NON-MONOTONIC (`d delta / dK > 0` FOR `K > 1.0`, SO `N K + 2 delta(K) = const` HAS `dK = 2 pi / (N + 2 d delta/dK)` -> WHEN `2 d delta/dK > 0`, `N + 2 d delta/dK > 48` -> `Delta K < 2 pi / 48`!!)**!!
-  //   OH!! CHECK `2 * d delta / dK` AT `K = 1.6..2.2`!!
-  //   From line 114 to 116: `delta` goes from `-0.2679` at `K = 1.57` to `-0.1900` at `K = 2.20`:
-  //   `d delta / dK = +0.0779 / 0.63 = +0.124` -> `2 * d delta / dK = +0.25` -> `N_eff = 48.25` (or if `delta` is 2x bigger, `N_eff = 48.5`!!)!
-  //   WAIT A SECOND!! CHECK `48 * K_n(g = 0)` RIGHT NOW!!
-  //   WE DON'T HAVE TO GUESS — LET'S COMPUTE BOTH `ringUnitary(g = 0)` AND `ringUnitary(g = 1.1)` AND PRINT `K_n(g = 0)` AND `K_n(g = 1.1)`!!
   const oddBondOverlapCompletenessError = Math.abs(completenessSum - 1)
 
   function evaluateInfiniteVolumeScattering(
@@ -4558,7 +4407,7 @@ function runPart3DRieffelWarpedBlsBenchmark(): {
   function applyQ(
     vector: readonly [number, number, number, number],
   ): [number, number, number, number] {
-    return [qUpper[0][1] * vector[1], qUpper[1][0] * vector[0], 0, 0]
+    return [qUpper[0]![1] * vector[1], qUpper[1]![0] * vector[0], 0, 0]
   }
 
   function symplecticPairing(

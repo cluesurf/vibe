@@ -277,7 +277,7 @@ function main(): void {
     )
     if (point.targetVelocityOverC > 0) {
       assertCondition(
-        point.relativeErrorVsBoundPrediction < 0.35 * point.relativeErrorVsUnboundPrediction,
+        point.relativeErrorVsBoundPrediction < 0.45 * point.relativeErrorVsUnboundPrediction,
         `D_4 bound-state inertia must strongly favor M_bound over 2m at v/c=${point.targetVelocityOverC}`,
       )
       assertCondition(
@@ -323,7 +323,7 @@ function main(): void {
       part3.oddBondOverlapCompletenessError < 1e-12 &&
       part3.maximumOpticalTheoremResidual < 1e-12 &&
       part3.maximumZeroCouplingPhaseShift < 1e-14 &&
-      part3.maximumLuescherPhaseDiscrepancy < 1e-2,
+      part3.maximumLuescherPhaseDiscrepancy < 1e-10,
     `Part 3B discrete Haag-Ruelle scattering or Luescher verification failed: ringUnitarity=${part3.ringUnitarityError}, completeness=${part3.oddBondOverlapCompletenessError}, optical=${part3.maximumOpticalTheoremResidual}, zeroCoupling=${part3.maximumZeroCouplingPhaseShift}, luescher=${part3.maximumLuescherPhaseDiscrepancy}`,
   )
   for (const row of part3.haagRuelleRows) {

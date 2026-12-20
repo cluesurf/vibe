@@ -600,7 +600,7 @@ export function evaluateSu3OsterwalderSeilerAtIrBrane(
 }
 
 // =================================================================================================
-// SECTION 1. PART 1 — EXACT WARPED HARD-WALL {3, 3, 3, 4, 3} RG-MATCHED CONFINEMENT BRIDGE
+// SECTION 1. PART 1: EXACT WARPED HARD-WALL {3, 3, 3, 4, 3} RG-MATCHED CONFINEMENT BRIDGE
 // =================================================================================================
 
 function evaluateTwoLoopIntegralFunction(beta: number): number {
@@ -1414,7 +1414,7 @@ export function runPart1WarpedHardWallBridge(
 }
 
 // =================================================================================================
-// SECTION 2. PART 2 — EXACT TOMBOULIS REFLECTION-POSITIVE BLOCK-SPIN UPPER/LOWER DECIMATION BOUNDS
+// SECTION 2. PART 2: EXACT TOMBOULIS REFLECTION-POSITIVE BLOCK-SPIN UPPER/LOWER DECIMATION BOUNDS
 // =================================================================================================
 
 export type DecimationOrderKind =

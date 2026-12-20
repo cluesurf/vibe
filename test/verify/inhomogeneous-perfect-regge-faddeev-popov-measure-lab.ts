@@ -97,13 +97,13 @@ function main(): void {
   console.log('  D_4-isotropic star geodesic refinement ladder:')
   for (const level of part1C.d4IsotropicLevels) {
     console.log(
-      `    ${level.levelLabel.padEnd(28)} (M=${level.shellDivisions}, S=${String(level.simplexCount).padStart(3)}, E_fine=${String(level.fineEdgeCount).padStart(3)}, badTets=${level.nonManifoldTetrahedronCount}): |grad_fine|=${level.fineSolveGradientNorm.toExponential(2)}, |grad_coarse|=${level.coarseOnShellGradientNorm.toExponential(2)}, SchurVsFD=${level.schurVsFiniteDifferenceEffectiveHessianError.toExponential(2)}, |lambda_gauge|=${level.gaugeQuadraticMeanEigenvalue.toExponential(4)}, ratio=${level.gaugeToPhysicalRatio.toExponential(3)}, suppression=${level.suppressionFactorVersusBare.toFixed(2)}x`,
+      `    ${level.levelLabel.padEnd(32)} (depth=${level.refinementDepth}, S=${String(level.simplexCount).padStart(3)}, E_fine=${String(level.fineEdgeCount).padStart(3)}, badTets=${level.nonManifoldTetrahedronCount}): |grad_fine|=${level.fineSolveGradientNorm.toExponential(2)}, |grad_coarse|=${level.coarseOnShellGradientNorm.toExponential(2)}, SchurVsFD=${level.schurVsFiniteDifferenceEffectiveHessianError.toExponential(2)}, |lambda_gauge|=${level.gaugeQuadraticMeanEigenvalue.toExponential(4)}, ratio=${level.gaugeToPhysicalRatio.toExponential(3)}, suppression=${level.suppressionFactorVersusBare.toFixed(2)}x`,
     )
   }
   console.log('  Anisotropic stretched negative-control simplex ladder:')
   for (const level of part1C.anisotropicStretchedLevels) {
     console.log(
-      `    ${level.levelLabel.padEnd(28)} (M=${level.shellDivisions}, S=${String(level.simplexCount).padStart(3)}, E_fine=${String(level.fineEdgeCount).padStart(3)}): |grad_fine|=${level.fineSolveGradientNorm.toExponential(2)}, |lambda_gauge|=${level.gaugeQuadraticMeanEigenvalue.toExponential(4)}, ratio=${level.gaugeToPhysicalRatio.toExponential(3)}, suppression=${level.suppressionFactorVersusBare.toFixed(2)}x`,
+      `    ${level.levelLabel.padEnd(32)} (depth=${level.refinementDepth}, S=${String(level.simplexCount).padStart(3)}, E_fine=${String(level.fineEdgeCount).padStart(3)}): |grad_fine|=${level.fineSolveGradientNorm.toExponential(2)}, |lambda_gauge|=${level.gaugeQuadraticMeanEigenvalue.toExponential(4)}, ratio=${level.gaugeToPhysicalRatio.toExponential(3)}, suppression=${level.suppressionFactorVersusBare.toFixed(2)}x`,
     )
   }
   console.log(
