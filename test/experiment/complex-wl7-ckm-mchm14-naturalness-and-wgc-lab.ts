@@ -58,9 +58,9 @@ for (const row of part1.mechanism1ATopDiscreteRows) {
     `  ${row.textureLabel.padEnd(22)} k=${row.phaseStepOver12} (${String(row.phaseDegrees).padStart(3)} deg) | chi2=${row.chiSquaredTotal.toFixed(2).padStart(6)} (q=${row.chiSquaredQuark.toFixed(1).padStart(5)}, l=${row.chiSquaredChargedLepton.toFixed(1).padStart(4)}, nu=${row.chiSquaredNeutrino.toFixed(1).padStart(4)}) | AIC=${row.aicContinuous.toFixed(1).padStart(5)} BIC=${row.bicContinuous.toFixed(1).padStart(5)} (dBIC=${row.deltaBicVsB5.toFixed(2).padStart(6)}) | d_CKM=${row.deltaCkmDegrees.toFixed(2).padStart(5)}d (${row.deltaCkmPdgPullSigma.toFixed(2).padStart(5)}s) | J_q=${row.jarlskogQuarkAbsolute.toExponential(2)} (${row.jarlskogPdgPullSigma.toFixed(2)}s) | d_PMNS=${row.deltaPmnsOrientedDegrees.toFixed(1)}d | |k|=${row.fittedOffDiagonalMagnitude.toFixed(3)}`,
   )
 }
-const best1ATwo = part1.mechanism1ABestTwoParameter
+const bestOneATwoParameter = part1.mechanism1ABestTwoParameter
 console.log(
-  `  Best 2-param Z_12 WL7 (k_c=14): ${best1ATwo.textureLabel} | chi2=${best1ATwo.chiSquaredTotal.toFixed(2)} BIC=${best1ATwo.bicContinuous.toFixed(1)} (dBIC=${best1ATwo.deltaBicVsB5.toFixed(2)}) | d_CKM=${best1ATwo.deltaCkmDegrees.toFixed(2)}d (${best1ATwo.deltaCkmPdgPullSigma.toFixed(2)}s) | J_q=${best1ATwo.jarlskogQuarkAbsolute.toExponential(2)} | d_PMNS=${best1ATwo.deltaPmnsOrientedDegrees.toFixed(1)}d`,
+  `  Best 2-param Z_12 WL7 (k_c=14): ${bestOneATwoParameter.textureLabel} | chi2=${bestOneATwoParameter.chiSquaredTotal.toFixed(2)} BIC=${bestOneATwoParameter.bicContinuous.toFixed(1)} (dBIC=${bestOneATwoParameter.deltaBicVsB5.toFixed(2)}) | d_CKM=${bestOneATwoParameter.deltaCkmDegrees.toFixed(2)}d (${bestOneATwoParameter.deltaCkmPdgPullSigma.toFixed(2)}s) | J_q=${bestOneATwoParameter.jarlskogQuarkAbsolute.toExponential(2)} | d_PMNS=${bestOneATwoParameter.deltaPmnsOrientedDegrees.toFixed(1)}d`,
 )
 
 console.log('\nMechanism 1B: Fixed-Direction Modular Departure tau = omega + epsilon e^{i phi} (k_c = 13):')
@@ -98,9 +98,9 @@ console.log(
 )
 
 const part2 = report.part2CustodialNaturalness
-const gt = part2.groupTheoryVerification
+const groupTheory = part2.groupTheoryVerification
 console.log(
-  `5x5 SO(5) group-theory errors: 5-plet=${gt.maximumVectorFiveProjectionError.toExponential(2)}, 10-plet=${gt.maximumAdjointTenProjectionError.toExponential(2)}, 14-plet=${gt.maximumSymmetricFourteenProjectionError.toExponential(2)}, 14+5=${gt.maximumHybridFourteenPlusFiveOverlapError.toExponential(2)}, 14+10=${gt.maximumHybridFourteenPlusTenOverlapError.toExponential(2)}, Goldstone=${gt.maximumGoldstoneShiftResidualAllRepresentations.toExponential(2)}, P_LR=${gt.allCustodialPlrBottomLeftProtected}`,
+  `5x5 SO(5) group-theory errors: 5-plet=${groupTheory.maximumVectorFiveProjectionError.toExponential(2)}, 10-plet=${groupTheory.maximumAdjointTenProjectionError.toExponential(2)}, 14-plet=${groupTheory.maximumSymmetricFourteenProjectionError.toExponential(2)}, 14+5=${groupTheory.maximumHybridFourteenPlusFiveOverlapError.toExponential(2)}, 14+10=${groupTheory.maximumHybridFourteenPlusTenOverlapError.toExponential(2)}, Goldstone=${groupTheory.maximumGoldstoneShiftResidualAllRepresentations.toExponential(2)}, P_LR=${groupTheory.allCustodialPlrBottomLeftProtected}`,
 )
 console.log(
   `LHC Run-3 ceilings: kappa_V>=0.96 => xi<=${part2.lhcRun3BoundsSummary.kappaVMandatedXiCeiling.toFixed(4)} (1/xi>=${(1 / part2.lhcRun3BoundsSummary.kappaVMandatedXiCeiling).toFixed(1)}) | kappa_t>=0.90 on 5/10/14+10 => xi<=${part2.lhcRun3BoundsSummary.kappaTMandatedXiCeilingForFiveTen.toFixed(4)} (1/xi>=${(1 / part2.lhcRun3BoundsSummary.kappaTMandatedXiCeilingForFiveTen).toFixed(1)})`,
@@ -114,7 +114,7 @@ for (const row of [...part2.representationSummaryRows].sort(
   (left, right) => left.barbieriGiudiceTuningFiveD - right.barbieriGiudiceTuningFiveD,
 )) {
   console.log(
-    `  ${row.representationLabel.padEnd(34)} | ${row.anchorLabel.padEnd(40)} | g*=${row.bulkCouplingGStar.toFixed(2)} f=${row.decayConstantFGeV.toFixed(0).padStart(4)} | xi=${row.solvedXi.toFixed(4)} (1/xi=${row.minimalTuningFloorOneOverXi.toFixed(1).padStart(4)}) | D_BG=${row.barbieriGiudiceTuningFiveD.toFixed(1).padStart(6)} (4D=${row.barbieriGiudiceFourDEftEpsilonQ.toFixed(1).padStart(5)}, dbl=${row.doubleTuningIndex.toFixed(2)}x, dom=${row.dominantTuningParameter}) | m_T'=${(row.lightestTopPartnerMassGeV / 1000).toFixed(2)} X53=${(row.exoticFiveThirdsPartnerMassGeV / 1000).toFixed(2)} TeV | kV=${row.higgsCouplingVectorKappa.toFixed(3)} kt=${row.higgsCouplingTopKappa.toFixed(3)} kb=${row.higgsCouplingBottomKappa.toFixed(3)} | Zbb=${row.zToBottomLeftRelativeShiftPercent.toFixed(3)}% | S=${row.obliqueDeltaS.toFixed(3)} T=${row.obliqueDeltaTTotal.toFixed(3)} chi2ST=${row.obliqueChiSquaredST.toFixed(2)} | ALL=${row.passesAllExperimentalBounds} <100=${row.achievesSubOnePercentTuning}`,
+    `  ${row.representationLabel.padEnd(34)} | ${row.anchorLabel.padEnd(40)} | g*=${row.bulkCouplingGStar.toFixed(2)} f=${row.decayConstantFGeV.toFixed(0).padStart(4)} | xi=${row.solvedXi.toFixed(4)} (1/xi=${row.minimalTuningFloorOneOverXi.toFixed(1).padStart(4)}) | D_BG=${row.barbieriGiudiceTuningFiveD.toFixed(1).padStart(6)} (4D=${row.barbieriGiudiceFourDEftEpsilonQ.toFixed(1).padStart(5)}, dbl=${row.doubleTuningIndex.toFixed(2)}x, dom=${row.dominantTuningParameter}) | m_T'=${(row.lightestTopPartnerMassGeV / 1000).toFixed(2)} X53=${(row.exoticFiveThirdsPartnerMassGeV / 1000).toFixed(2)} TeV | kV=${row.higgsCouplingVectorKappa.toFixed(3)} kt=${row.higgsCouplingTopKappa.toFixed(3)} kb=${row.higgsCouplingBottomKappa.toFixed(3)} | Zbb=${row.zToBottomLeftRelativeShiftPercent.toFixed(3)}% | S=${row.obliqueDeltaS.toFixed(3)} T=${row.obliqueDeltaTTotal.toFixed(3)} chi2ST=${row.obliqueChiSquaredST.toFixed(2)} (boson=${row.obliqueChiSquaredSTBosonOnly.toFixed(2)}) | ALL=${row.passesAllExperimentalBounds} <100=${row.achievesSubOnePercentTuning}`,
   )
 }
 
@@ -151,9 +151,9 @@ for (const row of part3.knpAlignmentRows) {
     `  ${row.label.padEnd(48)} | det=${String(row.determinantQ).padStart(3)} idx=${String(row.sublatticeIndex).padStart(2)} | f_eff=${row.effectiveDecayConstantOverMPl.toFixed(4)} M_Pl | R_CH(2-inst)=${row.twoInstantonConvexHullInradius.toExponential(2)} | R_CH(+spec)=${row.withSpectatorLatticeConvexHullInradius.toFixed(4)} | spec_sup=${row.spectatorPotentialSuppressionRatio.toExponential(1)} | f_eff*S=${row.strongSingleDominantWgcProduct.toFixed(1).padStart(5)} | L_sp/M_GUT=${row.speciesScaleOverMgut.toFixed(1)}x`,
   )
 }
-const knpCosmo = part3.knpFibonacciTwoAxionCosmology
+const knpCosmology = part3.knpFibonacciTwoAxionCosmology
 console.log(
-  `  Live 2-axion RK4 (F_12/F_13, f_eff=${knpCosmo.effectiveDecayConstantOverMPl.toFixed(3)} M_Pl): Omega_phi=${knpCosmo.omegaPhiToday.toFixed(4)}, Omega_CMB=${knpCosmo.omegaPhiAtCmb.toExponential(2)}, w_0=${knpCosmo.cplWZero.toFixed(3)}, w_a=${knpCosmo.cplWSlope.toFixed(3)} | valley_dev=${knpCosmo.heavyValleyDeviationMax.toExponential(2)} cont_res=${knpCosmo.maximumContinuityResidual.toExponential(2)} | DESI chi2_ind=${knpCosmo.desiChiSquaredIndependent.toFixed(2)} chi2_corr=${knpCosmo.desiChiSquaredCorrelated.toFixed(2)}`,
+  `  Live 2-axion SDIRK (F_12/F_13, f_eff=${knpCosmology.effectiveDecayConstantOverMPl.toFixed(3)} M_Pl): Omega_phi=${knpCosmology.omegaPhiToday.toFixed(4)}, Omega_CMB=${knpCosmology.omegaPhiAtCmb.toExponential(2)}, w_0=${knpCosmology.cplWZero.toFixed(3)}, w_a=${knpCosmology.cplWSlope.toFixed(3)} | valley_dev=${knpCosmology.heavyValleyDeviationMax.toExponential(2)} cont_res=${knpCosmology.maximumContinuityResidual.toExponential(2)} | DESI chi2_ind=${knpCosmology.desiChiSquaredIndependent.toFixed(2)} chi2_corr=${knpCosmology.desiChiSquaredCorrelated.toFixed(2)}`,
 )
 
 console.log('\nTest 3B: Multi-Instanton Harmonic Phase Interference (V = L1^4(1-cos) + L2^4(1-cos(N phi/f + delta))):')
@@ -170,13 +170,13 @@ console.log(
 console.log(
   `  DESI DR2 1-sigma box summary: ${part3.desiOneSigmaWindowSummary.passingCount}/${part3.thawingWindowRows.length} points | f/M_Pl in [${part3.desiOneSigmaWindowSummary.minimumDecayConstantOverMPl.toFixed(2)}, ${part3.desiOneSigmaWindowSummary.maximumDecayConstantOverMPl.toFixed(2)}] | S_inst in [${part3.desiOneSigmaWindowSummary.minimumActionS.toFixed(2)}, ${part3.desiOneSigmaWindowSummary.maximumActionS.toFixed(2)}] | min f*S/M_Pl = ${part3.desiOneSigmaWindowSummary.minimumStrongWgcProduct.toFixed(1)}`,
 )
-const bestThaw = part3.bestDesiDr2ThawingRow
+const bestThawingRow = part3.bestDesiDr2ThawingRow
 console.log(
-  `  Best DESI DR2 thawing point: f=${bestThaw.decayConstantOverMPl.toFixed(2)} M_Pl, theta_0=${bestThaw.initialAngleOverPi.toFixed(2)} pi, S_inst=${bestThaw.requiredInstantonActionS.toFixed(2)}, f*S=${bestThaw.strongWgcProductFSOverMPl.toFixed(1)} | Om_0=${bestThaw.omegaPhiToday.toFixed(4)}, Om_CMB=${bestThaw.omegaPhiAtCmb.toExponential(2)}, w_0=${bestThaw.cplWZero.toFixed(3)}, w_a=${bestThaw.cplWSlope.toFixed(3)} | chi2_ind=${bestThaw.desiChiSquaredIndependent.toFixed(2)} chi2_corr=${bestThaw.desiChiSquaredCorrelated.toFixed(2)}`,
+  `  Best DESI DR2 thawing point: f=${bestThawingRow.decayConstantOverMPl.toFixed(2)} M_Pl, theta_0=${bestThawingRow.initialAngleOverPi.toFixed(3)} pi, S_inst=${bestThawingRow.requiredInstantonActionS.toFixed(2)}, f*S=${bestThawingRow.strongWgcProductFSOverMPl.toFixed(1)} | Om_0=${bestThawingRow.omegaPhiToday.toFixed(4)}, Om_CMB=${bestThawingRow.omegaPhiAtCmb.toExponential(2)}, w_0=${bestThawingRow.cplWZero.toFixed(3)}, w_a=${bestThawingRow.cplWSlope.toFixed(3)} | chi2_ind=${bestThawingRow.desiChiSquaredIndependent.toFixed(2)} chi2_corr=${bestThawingRow.desiChiSquaredCorrelated.toFixed(2)}`,
 )
-console.log('  Sample thawing trajectory grid across f/M_Pl (at theta_0 = 0.78 pi):')
+console.log('  Sample thawing trajectory grid across f/M_Pl (at theta_0 = 0.94 pi):')
 for (const row of part3.thawingWindowRows.filter(
-  (entry) => Math.abs(entry.initialAngleOverPi - 0.78) < 1e-6,
+  (entry) => Math.abs(entry.initialAngleOverPi - 0.94) < 1e-6,
 )) {
   console.log(
     `    f=${row.decayConstantOverMPl.toFixed(2)} M_Pl | S=${row.requiredInstantonActionS.toFixed(2)} | f*S=${row.strongWgcProductFSOverMPl.toFixed(1).padStart(5)} | Om_0=${row.omegaPhiToday.toFixed(4)} | w_0=${row.cplWZero.toFixed(3)} | w_a=${row.cplWSlope.toFixed(3).padStart(6)} | chi2_ind=${row.desiChiSquaredIndependent.toFixed(2).padStart(5)} chi2_corr=${row.desiChiSquaredCorrelated.toFixed(2).padStart(6)} | 1sBox=${row.insideDesiOneSigmaBox}`,
@@ -211,13 +211,15 @@ assertCondition(
   '2T modular equivariance at shifted tau and D_4 lattice theta-series match direct sums to <1e-10',
 )
 const b5Row = part1.unifiedAicBicTable.find((row) => row.modelId.startsWith('B_5 (Z_r'))!
-const contRow = part1.unifiedAicBicTable.find((row) => row.modelId.startsWith('Continuous-Phases'))!
+const continuousPhaseRow = part1.unifiedAicBicTable.find((row) =>
+  row.modelId.startsWith('Continuous-Phases'),
+)!
 assertCondition(
   Math.abs(b5Row.chiSquaredTotal - 15.41) < 0.15 &&
     Math.abs(b5Row.bicContinuous - 50.1) < 0.25 &&
-    Math.abs(contRow.bicContinuous - 61.7) < 0.3,
+    Math.abs(continuousPhaseRow.bicContinuous - 61.7) < 0.3,
   'Part 1 reproduces exact Lab 10A B_5 (chi2=15.41, BIC=50.1) and Continuous-Phases (BIC=61.7) baselines',
-  `B_5 chi2=${b5Row.chiSquaredTotal.toFixed(2)} BIC=${b5Row.bicContinuous.toFixed(2)}, Cont BIC=${contRow.bicContinuous.toFixed(2)}`,
+  `B_5 chi2=${b5Row.chiSquaredTotal.toFixed(2)} BIC=${b5Row.bicContinuous.toFixed(2)}, Cont BIC=${continuousPhaseRow.bicContinuous.toFixed(2)}`,
 )
 assertCondition(
   part1.mechanism1ABestOneParameter.chiSquaredTotal < b5Row.chiSquaredTotal &&
@@ -230,17 +232,17 @@ assertCondition(
   part1.dynamicalStabilizationRows[0]!.distanceFromOmega < 1e-6 &&
     part1.dynamicalStabilizationRows[1]!.positiveDefiniteHessian &&
     part1.dynamicalStabilizationRows[1]!.distanceFromOmega > 0.005,
-  'CFIQL (0,0) locks strictly to omega while (1,0) stabilizes at a positive-definite displaced vacuum near omega',
+  'CFIQL (0,2) locks strictly to omega while (1,0) stabilizes at a positive-definite displaced vacuum near omega',
 )
 
 assertCondition(
-  gt.maximumVectorFiveProjectionError < 1e-14 &&
-    gt.maximumAdjointTenProjectionError < 1e-14 &&
-    gt.maximumSymmetricFourteenProjectionError < 1e-14 &&
-    gt.maximumHybridFourteenPlusFiveOverlapError < 1e-14 &&
-    gt.maximumHybridFourteenPlusTenOverlapError < 1e-14 &&
-    gt.maximumGoldstoneShiftResidualAllRepresentations < 1e-14 &&
-    gt.allCustodialPlrBottomLeftProtected,
+  groupTheory.maximumVectorFiveProjectionError < 1e-14 &&
+    groupTheory.maximumAdjointTenProjectionError < 1e-14 &&
+    groupTheory.maximumSymmetricFourteenProjectionError < 1e-14 &&
+    groupTheory.maximumHybridFourteenPlusFiveOverlapError < 1e-14 &&
+    groupTheory.maximumHybridFourteenPlusTenOverlapError < 1e-14 &&
+    groupTheory.maximumGoldstoneShiftResidualAllRepresentations < 1e-14 &&
+    groupTheory.allCustodialPlrBottomLeftProtected,
   'Explicit 5x5 SO(5) group theory verified to <1e-14 across 5, 10, 14, 14+5, and 14+10 with exact P_LR protection',
 )
 assertCondition(
@@ -263,11 +265,11 @@ assertCondition(
   'KNP Fibonacci lattice satisfies Sublattice/Convex-Hull WGC with spectators (R_CH >= 1) while explicitly violating Strong Single-Dominant-Instanton WGC',
 )
 assertCondition(
-  knpCosmo.heavyValleyDeviationMax < 1e-2 &&
-    knpCosmo.maximumContinuityResidual < 2e-3 &&
-    Math.abs(knpCosmo.omegaPhiToday - 0.6847) < 0.02 &&
-    knpCosmo.omegaPhiAtCmb < DESI_DR2_TARGETS.planckCmbEarlyDarkEnergyBound,
-  'Live 2-axion coupled KNP RK4 cosmology locks the heavy valley, conserves energy, and hits Omega_phi(0) ~ 0.685 cleanly',
+  knpCosmology.heavyValleyDeviationMax < 1e-2 &&
+    knpCosmology.maximumContinuityResidual < 2e-3 &&
+    Math.abs(knpCosmology.omegaPhiToday - 0.6847) < 0.02 &&
+    knpCosmology.omegaPhiAtCmb < DESI_DR2_TARGETS.planckCmbEarlyDarkEnergyBound,
+  'Live 2-axion coupled KNP SDIRK cosmology locks the heavy valley, conserves energy, and hits Omega_phi(0) ~ 0.685 cleanly',
 )
 assertCondition(
   part3.multiInstantonHarmonicRows.every(

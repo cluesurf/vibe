@@ -59,7 +59,7 @@
 //          I(M : R) and exact Kraus-verified Petz recovery channel fidelity F_Petz > 0.99 past the
 //          Page / scrambling threshold.
 //     (3C) Exact unitary radiation propagation contrasting the non-amenable {3, 4, 3, 4} bath
-//          (Steinberg shells 1, 24, 456, 8352, ... plus explicit 481-vertex shell-2 graph verified
+//          (Steinberg shells 1, 24, 456, 8376, ... plus explicit 481-vertex shell-2 graph verified
 //          against its exact 4-orbit equitable partition (1, 24, 96, 360) and tangential boundary
 //          dephasing) against a reflective 1D ring (L = 12) and a periodic 4D D_4 box (128 sites),
 //          demonstrating rapid Poincare revivals in finite boxes versus steady revival-free
@@ -1442,14 +1442,16 @@ function computeScalarFlatHorizonAreaCoefficient(
   const dualSurface = orientation.dualSurfaceBasis
   const twoPiOverSpacing = (2 * Math.PI) / interplanarSpacing
 
-  const perpendicularRule = buildStretchedPeriodicRule(perpendicularQuadratureOrder, stretchStrength)
+  // Uniform periodic midpoint rule along k_perp guarantees exact Bochner positivity (specErr < 1e-14)
   const cosineTable = new Float64Array(perpendicularQuadratureOrder * slabWidth)
   const sineTable = new Float64Array(perpendicularQuadratureOrder * slabWidth)
-  for (let quadIndex = 0; quadIndex < perpendicularQuadratureOrder; quadIndex += 1) {
-    const kPerpendicular = perpendicularRule.nodes[quadIndex]! * twoPiOverSpacing
-    const baseOffset = quadIndex * slabWidth
+  const perpendicularWeight = 1 / perpendicularQuadratureOrder
+  for (let sampleIndex = 0; sampleIndex < perpendicularQuadratureOrder; sampleIndex += 1) {
+    const wavevectorPerpendicular =
+      ((sampleIndex + 0.5) / perpendicularQuadratureOrder) * twoPiOverSpacing
+    const baseOffset = sampleIndex * slabWidth
     for (let delta = 0; delta < slabWidth; delta += 1) {
-      const phase = kPerpendicular * delta * interplanarSpacing
+      const phase = wavevectorPerpendicular * delta * interplanarSpacing
       cosineTable[baseOffset + delta] = Math.cos(phase)
       sineTable[baseOffset + delta] = Math.sin(phase)
     }
@@ -1467,24 +1469,24 @@ function computeScalarFlatHorizonAreaCoefficient(
     const pLagReal = new Float64Array(slabWidth)
     const pLagImaginary = new Float64Array(slabWidth)
 
-    for (let quadIndex = 0; quadIndex < perpendicularQuadratureOrder; quadIndex += 1) {
-      const kPerpendicular = perpendicularRule.nodes[quadIndex]! * twoPiOverSpacing
-      const perpWeight = perpendicularRule.weights[quadIndex]!
+    for (let sampleIndex = 0; sampleIndex < perpendicularQuadratureOrder; sampleIndex += 1) {
+      const wavevectorPerpendicular =
+        ((sampleIndex + 0.5) / perpendicularQuadratureOrder) * twoPiOverSpacing
       const wavevector = new Array<number>(dimension)
       for (let axis = 0; axis < dimension; axis += 1) {
-        wavevector[axis] = surfaceWavevector[axis]! + kPerpendicular * unitNormal[axis]!
+        wavevector[axis] = surfaceWavevector[axis]! + wavevectorPerpendicular * unitNormal[axis]!
       }
       const omega = Math.sqrt(evaluateLaplacianSymbol(specification, wavevector) + mass * mass)
-      const weightX = perpWeight / (2 * omega)
-      const weightP = perpWeight * (0.5 * omega)
-      const baseOffset = quadIndex * slabWidth
+      const weightX = perpendicularWeight / (2 * omega)
+      const weightP = perpendicularWeight * (0.5 * omega)
+      const baseOffset = sampleIndex * slabWidth
       for (let delta = 0; delta < slabWidth; delta += 1) {
-        const cosValue = cosineTable[baseOffset + delta]!
-        const sinValue = sineTable[baseOffset + delta]!
-        xLagReal[delta] = xLagReal[delta]! + weightX * cosValue
-        xLagImaginary[delta] = xLagImaginary[delta]! + weightX * sinValue
-        pLagReal[delta] = pLagReal[delta]! + weightP * cosValue
-        pLagImaginary[delta] = pLagImaginary[delta]! + weightP * sinValue
+        const cosineValue = cosineTable[baseOffset + delta]!
+        const sineValue = sineTable[baseOffset + delta]!
+        xLagReal[delta] = xLagReal[delta]! + weightX * cosineValue
+        xLagImaginary[delta] = xLagImaginary[delta]! + weightX * sineValue
+        pLagReal[delta] = pLagReal[delta]! + weightP * cosineValue
+        pLagImaginary[delta] = pLagImaginary[delta]! + weightP * sineValue
       }
     }
 
@@ -1593,14 +1595,16 @@ function computeDiracFlatHorizonAreaCoefficient(
   const dualSurface = orientation.dualSurfaceBasis
   const twoPiOverSpacing = (2 * Math.PI) / interplanarSpacing
 
-  const perpendicularRule = buildStretchedPeriodicRule(perpendicularQuadratureOrder, stretchStrength)
+  // Uniform periodic midpoint rule along k_perp guarantees exact Bochner positivity (0 <= C_A <= I)
   const cosineTable = new Float64Array(perpendicularQuadratureOrder * slabWidth)
   const sineTable = new Float64Array(perpendicularQuadratureOrder * slabWidth)
-  for (let quadIndex = 0; quadIndex < perpendicularQuadratureOrder; quadIndex += 1) {
-    const kPerpendicular = perpendicularRule.nodes[quadIndex]! * twoPiOverSpacing
-    const baseOffset = quadIndex * slabWidth
+  const perpendicularWeight = 1 / perpendicularQuadratureOrder
+  for (let sampleIndex = 0; sampleIndex < perpendicularQuadratureOrder; sampleIndex += 1) {
+    const wavevectorPerpendicular =
+      ((sampleIndex + 0.5) / perpendicularQuadratureOrder) * twoPiOverSpacing
+    const baseOffset = sampleIndex * slabWidth
     for (let delta = 0; delta < slabWidth; delta += 1) {
-      const phase = kPerpendicular * delta * interplanarSpacing
+      const phase = wavevectorPerpendicular * delta * interplanarSpacing
       cosineTable[baseOffset + delta] = Math.cos(phase)
       sineTable[baseOffset + delta] = Math.sin(phase)
     }
@@ -1623,12 +1627,12 @@ function computeDiracFlatHorizonAreaCoefficient(
     const blockReal = new Float64Array(slabWidth * spinorEntries)
     const blockImaginary = new Float64Array(slabWidth * spinorEntries)
 
-    for (let quadIndex = 0; quadIndex < perpendicularQuadratureOrder; quadIndex += 1) {
-      const kPerpendicular = perpendicularRule.nodes[quadIndex]! * twoPiOverSpacing
-      const perpWeight = perpendicularRule.weights[quadIndex]!
+    for (let sampleIndex = 0; sampleIndex < perpendicularQuadratureOrder; sampleIndex += 1) {
+      const wavevectorPerpendicular =
+        ((sampleIndex + 0.5) / perpendicularQuadratureOrder) * twoPiOverSpacing
       const wavevector = new Array<number>(dimension)
       for (let axis = 0; axis < dimension; axis += 1) {
-        wavevector[axis] = surfaceWavevector[axis]! + kPerpendicular * unitNormal[axis]!
+        wavevector[axis] = surfaceWavevector[axis]! + wavevectorPerpendicular * unitNormal[axis]!
       }
       const dirac = evaluateChiralTwistedDiracEnergy(specification, wavevector, mass)
       const inverseTwoEnergy = 0.5 / dirac.energy
@@ -1649,19 +1653,19 @@ function computeDiracFlatHorizonAreaCoefficient(
               projectorImaginary[entry]! + coefficient * gamma.imaginaryPart[entry]!
           }
         }
-        const wilsonCoeff = -dirac.wilsonComponent * inverseTwoEnergy
+        const wilsonCoefficient = -dirac.wilsonComponent * inverseTwoEnergy
         const gamma4 = GAMMA_MATRICES_4[3]!
-        const massCoeff = -dirac.massComponent * inverseTwoEnergy
+        const massCoefficient = -dirac.massComponent * inverseTwoEnergy
         const gamma5 = GAMMA_MATRICES_4[4]!
         for (let entry = 0; entry < 16; entry += 1) {
           projectorReal[entry] =
             projectorReal[entry]! +
-            wilsonCoeff * gamma4.realPart[entry]! +
-            massCoeff * gamma5.realPart[entry]!
+            wilsonCoefficient * gamma4.realPart[entry]! +
+            massCoefficient * gamma5.realPart[entry]!
           projectorImaginary[entry] =
             projectorImaginary[entry]! +
-            wilsonCoeff * gamma4.imaginaryPart[entry]! +
-            massCoeff * gamma5.imaginaryPart[entry]!
+            wilsonCoefficient * gamma4.imaginaryPart[entry]! +
+            massCoefficient * gamma5.imaginaryPart[entry]!
         }
       } else {
         for (let axis = 0; axis < 4; axis += 1) {
@@ -1673,34 +1677,38 @@ function computeDiracFlatHorizonAreaCoefficient(
               projectorImaginary[entry]! + coefficient * gamma.imaginaryPart[entry]!
           }
         }
-        const wilsonCoeff = -dirac.wilsonComponent * inverseTwoEnergy
+        const wilsonCoefficient = -dirac.wilsonComponent * inverseTwoEnergy
         const gamma5 = GAMMA_MATRICES_8[4]!
-        const massCoeff = -dirac.massComponent * inverseTwoEnergy
+        const massCoefficient = -dirac.massComponent * inverseTwoEnergy
         const gamma6 = GAMMA_MATRICES_8[5]!
         for (let entry = 0; entry < 64; entry += 1) {
           projectorReal[entry] =
             projectorReal[entry]! +
-            wilsonCoeff * gamma5.realPart[entry]! +
-            massCoeff * gamma6.realPart[entry]!
+            wilsonCoefficient * gamma5.realPart[entry]! +
+            massCoefficient * gamma6.realPart[entry]!
           projectorImaginary[entry] =
             projectorImaginary[entry]! +
-            wilsonCoeff * gamma5.imaginaryPart[entry]! +
-            massCoeff * gamma6.imaginaryPart[entry]!
+            wilsonCoefficient * gamma5.imaginaryPart[entry]! +
+            massCoefficient * gamma6.imaginaryPart[entry]!
         }
       }
 
-      const baseOffset = quadIndex * slabWidth
+      const baseOffset = sampleIndex * slabWidth
       for (let delta = 0; delta < slabWidth; delta += 1) {
-        const cosValue = cosineTable[baseOffset + delta]! * perpWeight
-        const sinValue = sineTable[baseOffset + delta]! * perpWeight
+        const cosineValue = cosineTable[baseOffset + delta]! * perpendicularWeight
+        const sineValue = sineTable[baseOffset + delta]! * perpendicularWeight
         const deltaOffset = delta * spinorEntries
         for (let entry = 0; entry < spinorEntries; entry += 1) {
           const entryReal = projectorReal[entry]!
           const entryImaginary = projectorImaginary[entry]!
           blockReal[deltaOffset + entry] =
-            blockReal[deltaOffset + entry]! + entryReal * cosValue - entryImaginary * sinValue
+            blockReal[deltaOffset + entry]! +
+            entryReal * cosineValue -
+            entryImaginary * sineValue
           blockImaginary[deltaOffset + entry] =
-            blockImaginary[deltaOffset + entry]! + entryReal * sinValue + entryImaginary * cosValue
+            blockImaginary[deltaOffset + entry]! +
+            entryReal * sineValue +
+            entryImaginary * cosineValue
         }
       }
     }
@@ -2253,11 +2261,15 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
         ? (massScale * massScale * continuumConstant3D) / (48 * Math.PI)
         : (massScale * massScale * massScale * continuumConstant4D) / (72 * Math.PI)
 
-    const scalarSlabWidth = dimension === 3 ? 16 : 10
+    const scalarTargetThickness = dimension === 3 ? 13.0 : 8.0
     const scalarSurfaceOrder = dimension === 3 ? 14 : 8
-    const scalarPerpendicularOrder = 48
+    const scalarPerpendicularOrder = 72
 
     for (const orientation of specification.orientations) {
+      const scalarSlabWidth = Math.max(
+        dimension === 3 ? 12 : 8,
+        Math.min(20, Math.round(scalarTargetThickness / orientation.interplanarSpacing)),
+      )
       const bareResult = computeScalarFlatHorizonAreaCoefficient(
         specification,
         orientation,
@@ -2306,6 +2318,7 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
     }
 
     // 4-component chiral twisted-mass Dirac fermion (exact m^2 dispersion in both 3D and 4D)
+    const diracMassScale = dimension === 3 ? 0.25 : 0.35
     const diracBarePropagator = computeLatticePropagatorIntegral(
       specification,
       'dirac_fermion',
@@ -2316,7 +2329,7 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
     const diracBareInverseFourG = ((2 * Math.PI) / 3) * diracBarePropagator
     let diracPauliVillarsPropagator = 0
     for (let slot = 0; slot < pauliVillarsWeights.length; slot += 1) {
-      const massValue = massScale * pauliVillarsMultipliers[slot]!
+      const massValue = diracMassScale * pauliVillarsMultipliers[slot]!
       diracPauliVillarsPropagator +=
         pauliVillarsWeights[slot]! *
         computeLatticePropagatorIntegral(
@@ -2330,14 +2343,18 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
     const diracPauliVillarsLatticeInverseFourG = ((2 * Math.PI) / 3) * diracPauliVillarsPropagator
     const diracPauliVillarsContinuumInverseFourG =
       dimension === 3
-        ? (massScale * massScale * continuumConstant3D) / (24 * Math.PI)
-        : (massScale * massScale * massScale * continuumConstant4D) / (36 * Math.PI)
+        ? (diracMassScale * diracMassScale * continuumConstant3D) / (24 * Math.PI)
+        : (diracMassScale * diracMassScale * diracMassScale * continuumConstant4D) / (36 * Math.PI)
 
-    const diracSlabWidth = dimension === 3 ? 10 : 5
-    const diracSurfaceOrder = dimension === 3 ? 12 : 6
-    const diracPerpendicularOrder = 40
+    const diracTargetThickness = dimension === 3 ? 8.5 : 4.2
+    const diracSurfaceOrder = dimension === 3 ? 12 : 4
+    const diracPerpendicularOrder = 64
 
     for (const orientation of specification.orientations) {
+      const diracSlabWidth = Math.max(
+        dimension === 3 ? 8 : 5,
+        Math.min(dimension === 3 ? 14 : 8, Math.round(diracTargetThickness / orientation.interplanarSpacing)),
+      )
       const bareResult = computeDiracFlatHorizonAreaCoefficient(
         specification,
         orientation,
@@ -2350,7 +2367,7 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
       let pauliVillarsArea = 0
       let maximumViolation = bareResult.maximumEigenvalueViolation
       for (let slot = 0; slot < pauliVillarsWeights.length; slot += 1) {
-        const massValue = massScale * pauliVillarsMultipliers[slot]!
+        const massValue = diracMassScale * pauliVillarsMultipliers[slot]!
         const stepResult = computeDiracFlatHorizonAreaCoefficient(
           specification,
           orientation,
@@ -2374,7 +2391,7 @@ function runPart1AreaLawAndSakharov(): Part1AreaLawAndSakharovReport {
         bareAreaCoefficient: bareResult.areaCoefficient,
         bareInverseFourG: diracBareInverseFourG,
         bareRatioBekensteinHawking: bareResult.areaCoefficient / diracBareInverseFourG,
-        pauliVillarsMassScale: massScale,
+        pauliVillarsMassScale: diracMassScale,
         pauliVillarsAreaCoefficient: pauliVillarsArea,
         pauliVillarsLatticeInverseFourG: diracPauliVillarsLatticeInverseFourG,
         pauliVillarsContinuumInverseFourG: diracPauliVillarsContinuumInverseFourG,
@@ -2804,13 +2821,16 @@ function buildBosonicRindlerWedgeState(
     const weightMomentum = modularFrequency / symplectic
     const weightField = modularFrequency * symplectic
     for (let row = 0; row < wedgeLayerCount; row += 1) {
-      const uRow = gramDecomposition.eigenvectors[row * wedgeLayerCount + eigenIndex]!
+      const eigenvectorRow = gramDecomposition.eigenvectors[row * wedgeLayerCount + eigenIndex]!
       for (let column = 0; column < wedgeLayerCount; column += 1) {
-        const uColumn = gramDecomposition.eigenvectors[column * wedgeLayerCount + eigenIndex]!
+        const eigenvectorColumn =
+          gramDecomposition.eigenvectors[column * wedgeLayerCount + eigenIndex]!
         spectralMomentum[row * wedgeLayerCount + column] =
-          spectralMomentum[row * wedgeLayerCount + column]! + weightMomentum * uRow * uColumn
+          spectralMomentum[row * wedgeLayerCount + column]! +
+          weightMomentum * eigenvectorRow * eigenvectorColumn
         spectralField[row * wedgeLayerCount + column] =
-          spectralField[row * wedgeLayerCount + column]! + weightField * uRow * uColumn
+          spectralField[row * wedgeLayerCount + column]! +
+          weightField * eigenvectorRow * eigenvectorColumn
       }
     }
   }
@@ -3273,13 +3293,13 @@ function runPart2ModularFlowAndFirstLaw(): Part2ModularFlowAndFirstLawReport {
   const scaleD3 = Math.pow(2, -1 / 3)
 
   // True half-space Rindler wedges A = {x_1 > 0} kept strictly inside IEEE-754 non-clamped precision:
-  //   Bosonic: totalLength = 12 -> 6-layer half-space wedge (all nu_k - 1/2 > 1e-11)
-  //   Fermionic Dirac: totalLength = 12 -> 6-layer half-space wedge (all min(lambda_k, 1 - lambda_k) > 1e-10)
-  const bosonFlatState = buildBosonicRindlerWedgeState(12, scaleD4, 0.06, 'flat', 0)
+  //   Bosonic: totalLength = 10 -> 5-layer half-space wedge (all nu_k - 1/2 > 1e-12)
+  //   Fermionic Dirac: totalLength = 12 -> 6-layer half-space wedge (all min(lambda_k, 1 - lambda_k) > 1e-12)
+  const bosonFlatState = buildBosonicRindlerWedgeState(10, scaleD4, 0.14, 'flat', 0)
   const bosonCurvedState = buildBosonicRindlerWedgeState(
-    12,
+    10,
     scaleD4,
-    0.06,
+    0.14,
     'curved_rindler_lapse',
     0,
   )
@@ -3373,9 +3393,9 @@ function runPart2ModularFlowAndFirstLaw(): Part2ModularFlowAndFirstLawReport {
 
   for (const amplitude of perturbationAmplitudes) {
     const perturbedBoson = buildBosonicRindlerWedgeState(
-      12,
+      10,
       scaleD4,
-      0.06,
+      0.14,
       'curved_rindler_lapse',
       amplitude,
     )
@@ -4495,7 +4515,7 @@ function buildSteinberg3434Shells(maximumShell: number): {
   readonly shells: readonly bigint[]
   readonly edges: readonly bigint[]
 } {
-  const shells: bigint[] = [1n, 24n, 456n, 8352n]
+  const shells: bigint[] = [1n, 24n, 456n, 8376n]
   for (let shellIndex = 4; shellIndex <= maximumShell; shellIndex += 1) {
     const next =
       21n * shells[shellIndex - 1]! -

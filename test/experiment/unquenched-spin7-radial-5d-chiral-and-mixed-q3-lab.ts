@@ -1,4 +1,8 @@
-import { runUnquenchedSpin7Radial5DAndMixedQ3Lab } from '../../code/physics/unquenched-spin7-radial-5d-chiral-and-mixed-q3-lab'
+import {
+  runPart1UnquenchedSpin7PfaffianAudit,
+  runPart2FiveDRadialGaugeAudit,
+  runPart3MixedQ3BulkPhaseAudit,
+} from '../../code/physics/unquenched-spin7-radial-5d-chiral-and-mixed-q3-lab'
 
 let failureCount = 0
 
@@ -18,18 +22,30 @@ function formatScientific(value: number): string {
 }
 
 function main(): void {
-  const startMilliseconds = Date.now()
-  const report = runUnquenchedSpin7Radial5DAndMixedQ3Lab()
-  const elapsedSeconds = (Date.now() - startMilliseconds) / 1000
+  const startTotal = Date.now()
+  const startPart1 = Date.now()
+  const part1 = runPart1UnquenchedSpin7PfaffianAudit()
+  const elapsedPart1 = (Date.now() - startPart1) / 1000
+
+  const startPart2 = Date.now()
+  const part2 = runPart2FiveDRadialGaugeAudit()
+  const elapsedPart2 = (Date.now() - startPart2) / 1000
+
+  const startPart3 = Date.now()
+  const part3 = runPart3MixedQ3BulkPhaseAudit()
+  const elapsedPart3 = (Date.now() - startPart3) / 1000
+  const elapsedTotal = (Date.now() - startTotal) / 1000
 
   console.log('====================================================================================================')
   console.log('UNQUENCHED Spin(7) CHIRAL PFAFFIAN, 5D WARPED RADIAL GAUGE LINKS, AND MIXED Q_3^(192) BULK AUDIT')
   console.log('====================================================================================================')
+  console.log(
+    `Timing breakdown: Part 1 = ${formatNumber(elapsedPart1, 2)} s | Part 2 = ${formatNumber(elapsedPart2, 2)} s | Part 3 = ${formatNumber(elapsedPart3, 2)} s | Total = ${formatNumber(elapsedTotal, 2)} s`,
+  )
 
   // -----------------------------------------------------------------------------------------------
   // PART 1 OUTPUT
   // -----------------------------------------------------------------------------------------------
-  const part1 = report.part1UnquenchedSpin7Pfaffian
   const verify = part1.pfaffianVerification
   console.log('\n--- PART 1A: EXACT SKEW-SYMMETRIC PARLETT-REID PFAFFIAN & SCHUR-COMPLEMENT AUDIT ---')
   console.log(
@@ -42,7 +58,7 @@ function main(): void {
     `8-site [2,2,2,2] D_4 boundary Pfaffian (N=${verify.eightSiteL2BoundaryDimension}): L_5=2 log/phase err = ${formatScientific(verify.eightSiteL2PfaffianSquaredVersusDetLogError)} / ${formatScientific(verify.eightSiteL2PfaffianSquaredVersusDetPhaseError)} | L_5=4 log/phase err = ${formatScientific(verify.eightSiteL4PfaffianSquaredVersusDetLogError)} / ${formatScientific(verify.eightSiteL4PfaffianSquaredVersusDetPhaseError)}`,
   )
 
-  console.log('\n--- PART 1B: EXACT KRAMERS REALITY / COMPLEX PFAFFIAN PHASE AUDIT (8-SITE D_4, L_5 = 2) ---')
+  console.log('\n--- PART 1B: ENSEMBLE-AVERAGED KRAMERS REALITY / COMPLEX PFAFFIAN PHASE AUDIT (8-SITE D_4, L_5=2) ---')
   console.log(
     'Regime                                          |  mean log|Pf| | max|theta_Pf| | <cos theta> | <sin theta> | |<e^{i th}>| | Real+ Frac',
   )
@@ -52,33 +68,32 @@ function main(): void {
     )
   }
 
-  console.log('\n--- PART 1C: UNQUENCHED |Pf|-WEIGHTED S^3 ROTOR METROPOLIS & 28/28 MAJORANA BILINEARS ---')
+  console.log('\n--- PART 1C: UNQUENCHED |Pf|-WEIGHTED S^3 ROTOR METROPOLIS (FM g=2.0 vs STRONG SMG g=6.0) & 28 BILINEARS ---')
   console.log(
-    'Ensemble                                                                | Acc  | <|m|>  | chi_phi | chi_rew |  <phi.phi> | xi_phi | max28_raw | max28_Z2  | q!=0_12   | snap_align',
+    'Ensemble                                                               |  g  | Acc  | <|m|>  | chi_phi | chi_rew |  <phi.phi> | xi_phi | max28_raw | max28_Z2  | q!=0_12   | snap_align',
   )
   for (const ensemble of part1.rotorEnsembles) {
     console.log(
-      `${ensemble.label.padEnd(71)} | ${formatNumber(ensemble.metropolisAcceptanceRate, 2)} | ${formatNumber(ensemble.meanRotorMagnetizationMagnitude, 4)} | ${formatNumber(ensemble.rotorSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.phaseReweightedSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.nearestNeighborRotorCorrelation, 4).padStart(10)} | ${formatNumber(ensemble.rotorCorrelationLengthXiPhi, 4)} | ${formatScientific(ensemble.rawEnsembleTwentyEightBilinearMaxAbs).padStart(9)} | ${formatScientific(ensemble.antipodalSymmetrizedTwentyEightBilinearMaxAbs).padStart(9)} | ${formatScientific(ensemble.u1ChargedTwelveBilinearMaxAbs).padStart(9)} | ${formatNumber(ensemble.singleSnapshotAlignedBilinearMagnitude, 4)}`,
+      `${ensemble.label.padEnd(70)} | ${formatNumber(ensemble.mirrorCouplingG, 1)} | ${formatNumber(ensemble.metropolisAcceptanceRate, 2)} | ${formatNumber(ensemble.meanRotorMagnetizationMagnitude, 4)} | ${formatNumber(ensemble.rotorSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.phaseReweightedSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.nearestNeighborRotorCorrelation, 4).padStart(10)} | ${formatNumber(ensemble.rotorCorrelationLengthXiPhi, 4)} | ${formatScientific(ensemble.rawEnsembleTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.antipodalSymmetrizedTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.u1ChargedTwelveBilinearMaximumMagnitude).padStart(9)} | ${formatNumber(ensemble.singleSnapshotAlignedBilinearMagnitude, 4)}`,
     )
   }
 
   console.log('\n--- PART 1D: FULL 16-FLAVOR (2, 8_s) SLAB SPECTRUM AT L_5 = 4 (SHALLOW FUNNEL beta = 8.88) ---')
   console.log(
-    'Control                                                    |   sigma_0  |   y_0  |  leak(L_5) | m_mirror |  chirV',
+    'Control                                                        |  g  |   sigma_0  |   y_0  |  leak(L_5) | m_mirror |  chirV',
   )
   for (const control of part1.sixteenFlavorSlabControlsL4) {
     console.log(
-      `${control.label.padEnd(58)} | ${formatScientific(control.chiralLowestSingularValue).padStart(10)} | ${formatNumber(control.chiralWallWeightY0, 4)} | ${formatScientific(control.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(control.mirrorModeMassGap, 4).padStart(8)} | ${formatNumber(control.overlapChiralityViolation, 4)}`,
+      `${control.label.padEnd(62)} | ${formatNumber(control.mirrorCouplingG, 1)} | ${formatScientific(control.chiralLowestSingularValue).padStart(10)} | ${formatNumber(control.chiralWallWeightY0, 4)} | ${formatScientific(control.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(control.mirrorModeMassGap, 4).padStart(8)} | ${formatNumber(control.overlapChiralityViolation, 4)}`,
     )
   }
 
   // -----------------------------------------------------------------------------------------------
   // PART 2 OUTPUT
   // -----------------------------------------------------------------------------------------------
-  const part2 = report.part2FiveDRadialGauge
   console.log('\n--- PART 2: GENUINE 5D DYNAMICAL RADIAL GAUGE LINKS U_y(x, y) ON WARPED AdS_5 FUNNEL ---')
   console.log(
-    `5D local SU(2)_L x U(1) gauge invariance: [2,2,2,2] Delta sigma_0 = ${formatScientific(part2.gaugeInvarianceCheckSmallBoxDeltaSigma0)} | Delta m_mirror = ${formatScientific(part2.gaugeInvarianceCheckSmallBoxDeltaMirrorGap)} | [4,2,4,2] Delta sigma_0 = ${formatScientific(part2.gaugeInvarianceCheckFullBoxDeltaSigma0)} | max adjoint err = ${formatScientific(part2.maximumAdjointInnerProductError)}`,
+    `5D local SU(2)_L x U(1) gauge invariance: dense [2,1,1,2] L_5=2 Delta log|det| = ${formatScientific(part2.seedIndependentDenseLogDetGaugeError)} | [4,2,4,2] L_5=6 operator covariance err = ${formatScientific(part2.fullBoxOperatorCovarianceError)} | covariant Lanczos Delta sigma_0 = ${formatScientific(part2.fullBoxCovariantLanczosDeltaSigma0)} | Delta m_mirror = ${formatScientific(part2.fullBoxCovariantLanczosDeltaMirrorGap)} | max adjoint err = ${formatScientific(part2.maximumAdjointInnerProductError)}`,
   )
   console.log(
     'Regime                                                                   | beta_UV | 1-u4(0) | 1-u4(L) | 1-u5(0) | 1-u5(L-1) | L4:leak    | L6:leak    | L4/L6 | L6:y_0 | L6:m_mir | L6:chirV | Phase',
@@ -95,7 +110,6 @@ function main(): void {
   // -----------------------------------------------------------------------------------------------
   // PART 3 OUTPUT
   // -----------------------------------------------------------------------------------------------
-  const part3 = report.part3MixedQ3BulkPhase
   const check3 = part3.samplerVerification
   console.log('\n--- PART 3: MIXED FUNDAMENTAL-ADJOINT & SYMANZIK-IMPROVED 5D BULK AUDIT ON CLEAN Q_3^(192) ---')
   console.log(
@@ -164,7 +178,6 @@ function main(): void {
     '8-site D_4 boundary Parlett-Reid Pf^2 must equal det to < 1e-10 at L_5 = 2 and L_5 = 4',
   )
 
-  // Pure SU(2)_L (U(1) off) must be strictly real and positive by exact Kramers symmetry
   for (const row of part1.phaseAuditTable) {
     if (!row.u1Enabled) {
       assertCondition(
@@ -174,18 +187,26 @@ function main(): void {
     }
   }
 
-  // Part 2 exact 5D gauge invariance and adjoint checks
+  for (const ensemble of part1.rotorEnsembles) {
+    assertCondition(
+      ensemble.antipodalSymmetrizedTwentyEightBilinearMaximumMagnitude < 1e-12 &&
+        ensemble.u1ChargedTwelveBilinearMaximumMagnitude < 1e-12,
+      `Expected exact Z_2 antipodal & U(1)-charged bilinear vanishing for ${ensemble.label}`,
+    )
+  }
+
   assertCondition(
     part2.maximumAdjointInnerProductError < 1e-13,
     `Expected exact K_pair adjoint consistency < 1e-13, got ${part2.maximumAdjointInnerProductError}`,
   )
   assertCondition(
-    part2.gaugeInvarianceCheckSmallBoxDeltaSigma0 < 1e-12 &&
-      part2.gaugeInvarianceCheckSmallBoxDeltaMirrorGap < 1e-12,
-    `Expected 5D local gauge invariance Delta sigma_0 < 1e-12 on [2,2,2,2], got ${part2.gaugeInvarianceCheckSmallBoxDeltaSigma0} / ${part2.gaugeInvarianceCheckSmallBoxDeltaMirrorGap}`,
+    part2.seedIndependentDenseLogDetGaugeError < 1e-12 &&
+      part2.fullBoxOperatorCovarianceError < 1e-12 &&
+      part2.fullBoxCovariantLanczosDeltaSigma0 < 1e-12 &&
+      part2.fullBoxCovariantLanczosDeltaMirrorGap < 1e-12,
+    `Expected 5D local gauge invariance < 1e-12 across dense det, operator covariance, and Lanczos spectrum`,
   )
 
-  // Part 3 clean Q_3^(192) & quadrature / gauge invariance checks
   assertCondition(
     part3.q3CellCount === 192 && part3.q3SpuriousTriangleCount === 0,
     'Expected spurious-free 192-cell Q_3^(192)',
@@ -201,7 +222,7 @@ function main(): void {
 
   console.log('\n====================================================================================================')
   console.log(
-    `SUMMARY: ${failureCount === 0 ? 'ALL ASSERTIONS PASSED' : `${failureCount} FAILURES`} | runtime = ${formatNumber(elapsedSeconds, 2)} s`,
+    `SUMMARY: ${failureCount === 0 ? 'ALL ASSERTIONS PASSED' : `${failureCount} FAILURES`} | runtime = ${formatNumber(elapsedTotal, 2)} s`,
   )
   console.log('====================================================================================================')
   if (failureCount > 0) process.exitCode = 1

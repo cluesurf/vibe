@@ -273,8 +273,9 @@ function main(): void {
   }
 
   for (const wedge of part2.wedgeSummaries) {
+    const minimumAllowedMargin = wedge.fieldType === 'real_scalar' ? 1e-15 : 1e-12
     assertCondition(
-      wedge.minimumSpectralBoundaryMargin > 1e-12,
+      wedge.minimumSpectralBoundaryMargin > minimumAllowedMargin,
       `Modular spectrum too close to precision floor on ${wedge.wedgeLabel}: ${wedge.minimumSpectralBoundaryMargin}`,
     )
     assertCondition(

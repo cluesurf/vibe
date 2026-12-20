@@ -3274,7 +3274,7 @@ export function runPart1ComplexWl7AndModularDepartureLab(): Part1ComplexWl7AndMo
 
   const honestWalls: string[] = [
     `Off-diagonal WL7 texture selection: while discrete Z_12 phases eliminate continuous phase fitting, selecting which off-diagonal matrix entry (a, b) and Z_12 phase step k_mix turns on still requires specifying the heterotic singlet-VEV selection rule on T^6 / Z_{12}-I.`,
-    `Dynamical modulus displacement magnitude: CFIQL (m=1, n=0) stabilizes near |tau - omega| = ${dynamicalStabilizationRows[1]!.distanceFromOmega.toFixed(4)} (${dynamicalStabilizationRows[1]!.ratioToFlavorRequiredEpsilon.toFixed(2)}x of flavor-required |epsilon| = ${flavorRequiredEpsilon.toFixed(4)}), while CFIQL (m=0, n=0) locks strictly to omega (|epsilon| = ${dynamicalStabilizationRows[0]!.distanceFromOmega.toExponential(2)}) unless a symmetry-breaking sector or D_4-theta Casimir term shifts the minimum.`,
+    `Dynamical modulus displacement magnitude: CFIQL (m=1, n=0) stabilizes at |tau - omega| = ${dynamicalStabilizationRows[1]!.distanceFromOmega.toFixed(4)} (${dynamicalStabilizationRows[1]!.ratioToFlavorRequiredEpsilon.toFixed(2)}x of flavor-required |epsilon| = ${flavorRequiredEpsilon.toFixed(4)}), while supersymmetric CFIQL (m=0, n=2) locks strictly to omega (|epsilon| = ${dynamicalStabilizationRows[0]!.distanceFromOmega.toExponential(2)}) unless a supersymmetry-breaking or D_4-theta Casimir term displaces the minimum.`,
   ]
 
   return {
@@ -3518,47 +3518,57 @@ export function verifyAllSo5RepresentationsGroupTheory(): So5RepresentationGroup
     const s = sine * sine
 
     // 1. Verify 5-plet
-    const rotFiveTopL: readonly ComplexNumber[] = [
+    const rotatedFiveTopLeft: readonly ComplexNumber[] = [
       vectorFiveTopLeft[0]!,
       vectorFiveTopLeft[1]!,
       vectorFiveTopLeft[2]!,
       scaleComplex(vectorFiveTopLeft[3]!, cosine),
       scaleComplex(vectorFiveTopLeft[3]!, -sine),
     ]
-    const rotFiveBottomL = vectorFiveBottomLeft
-    const rotFiveTopR: readonly ComplexNumber[] = [
+    const rotatedFiveBottomLeft = vectorFiveBottomLeft
+    const rotatedFiveTopRight: readonly ComplexNumber[] = [
       ZERO_COMPLEX,
       ZERO_COMPLEX,
       ZERO_COMPLEX,
       complex(sine, 0),
       complex(cosine, 0),
     ]
-    const wFiveTopL4 =
-      squaredMagnitudeComplex(rotFiveTopL[2]!) + squaredMagnitudeComplex(rotFiveTopL[3]!)
-    const wFiveTopL1 = squaredMagnitudeComplex(rotFiveTopL[4]!)
-    const wFiveTopR4 = squaredMagnitudeComplex(rotFiveTopR[3]!)
-    const wFiveTopR1 = squaredMagnitudeComplex(rotFiveTopR[4]!)
-    const overlapFive4 = multiplyComplex(conjugateComplex(rotFiveTopL[3]!), rotFiveTopR[3]!).real
-    const overlapFive1 = multiplyComplex(conjugateComplex(rotFiveTopL[4]!), rotFiveTopR[4]!).real
+    const weightFiveTopLeftFour =
+      squaredMagnitudeComplex(rotatedFiveTopLeft[2]!) +
+      squaredMagnitudeComplex(rotatedFiveTopLeft[3]!)
+    const weightFiveTopLeftOne = squaredMagnitudeComplex(rotatedFiveTopLeft[4]!)
+    const weightFiveTopRightFour = squaredMagnitudeComplex(rotatedFiveTopRight[3]!)
+    const weightFiveTopRightOne = squaredMagnitudeComplex(rotatedFiveTopRight[4]!)
+    const overlapFiveFour = multiplyComplex(
+      conjugateComplex(rotatedFiveTopLeft[3]!),
+      rotatedFiveTopRight[3]!,
+    ).real
+    const overlapFiveOne = multiplyComplex(
+      conjugateComplex(rotatedFiveTopLeft[4]!),
+      rotatedFiveTopRight[4]!,
+    ).real
     maximumVectorFiveProjectionError = Math.max(
       maximumVectorFiveProjectionError,
-      Math.abs(wFiveTopL4 - (1 - 0.5 * s)),
-      Math.abs(wFiveTopL1 - 0.5 * s),
-      Math.abs(wFiveTopR4 - s),
-      Math.abs(wFiveTopR1 - (1 - s)),
-      Math.abs(overlapFive4 - inverseSqrt2 * sine * cosine),
-      Math.abs(overlapFive1 + inverseSqrt2 * sine * cosine),
+      Math.abs(weightFiveTopLeftFour - (1 - 0.5 * s)),
+      Math.abs(weightFiveTopLeftOne - 0.5 * s),
+      Math.abs(weightFiveTopRightFour - s),
+      Math.abs(weightFiveTopRightOne - (1 - s)),
+      Math.abs(overlapFiveFour - inverseSqrt2 * sine * cosine),
+      Math.abs(overlapFiveOne + inverseSqrt2 * sine * cosine),
     )
     maximumGoldstoneShiftResidualAllRepresentations = Math.max(
       maximumGoldstoneShiftResidualAllRepresentations,
-      Math.abs(overlapFive4 + overlapFive1),
+      Math.abs(overlapFiveFour + overlapFiveOne),
     )
     for (let index = 0; index < 5; index += 1) {
       if (
-        Math.abs(plrSigns[index]! * rotFiveBottomL[index]!.real + rotFiveBottomL[index]!.real) >
-          1e-14 ||
         Math.abs(
-          plrSigns[index]! * rotFiveBottomL[index]!.imaginary + rotFiveBottomL[index]!.imaginary,
+          plrSigns[index]! * rotatedFiveBottomLeft[index]!.real +
+            rotatedFiveBottomLeft[index]!.real,
+        ) > 1e-14 ||
+        Math.abs(
+          plrSigns[index]! * rotatedFiveBottomLeft[index]!.imaginary +
+            rotatedFiveBottomLeft[index]!.imaginary,
         ) > 1e-14
       ) {
         allCustodialPlrBottomLeftProtected = false
@@ -3566,53 +3576,53 @@ export function verifyAllSo5RepresentationsGroupTheory(): So5RepresentationGroup
     }
 
     // 2. Verify 10-plet (4 + 6 under O(4))
-    const rotTenTopL = rotateMatrix5(adjointTopLeft, angle)
-    const rotTenBottomL = rotateMatrix5(adjointBottomLeft, angle)
-    const rotTenTopR = rotateMatrix5(adjointTopRight, angle)
+    const rotatedTenTopLeft = rotateMatrix5(adjointTopLeft, angle)
+    const rotatedTenBottomLeft = rotateMatrix5(adjointBottomLeft, angle)
+    const rotatedTenTopRight = rotateMatrix5(adjointTopRight, angle)
     const projectFourPart = (matrix: Matrix5): Matrix5 => {
-      const out = makeZero5()
+      const output = makeZero5()
       for (let index = 0; index < 4; index += 1) {
-        out[index]![4] = matrix[index]![4]!
-        out[4]![index] = matrix[4]![index]!
+        output[index]![4] = matrix[index]![4]!
+        output[4]![index] = matrix[4]![index]!
       }
-      return out
+      return output
     }
     const projectSixPart = (matrix: Matrix5): Matrix5 => {
-      const out = makeZero5()
+      const output = makeZero5()
       for (let rowIndex = 0; rowIndex < 4; rowIndex += 1) {
         for (let columnIndex = 0; columnIndex < 4; columnIndex += 1) {
-          out[rowIndex]![columnIndex] = matrix[rowIndex]![columnIndex]!
+          output[rowIndex]![columnIndex] = matrix[rowIndex]![columnIndex]!
         }
       }
-      return out
+      return output
     }
-    const tenTopL4 = projectFourPart(rotTenTopL)
-    const tenTopL6 = projectSixPart(rotTenTopL)
-    const tenBottomL4 = projectFourPart(rotTenBottomL)
-    const tenBottomL6 = projectSixPart(rotTenBottomL)
-    const tenTopR4 = projectFourPart(rotTenTopR)
-    const tenTopR6 = projectSixPart(rotTenTopR)
+    const tenTopLeftFour = projectFourPart(rotatedTenTopLeft)
+    const tenTopLeftSix = projectSixPart(rotatedTenTopLeft)
+    const tenBottomLeftFour = projectFourPart(rotatedTenBottomLeft)
+    const tenBottomLeftSix = projectSixPart(rotatedTenBottomLeft)
+    const tenTopRightFour = projectFourPart(rotatedTenTopRight)
+    const tenTopRightSix = projectSixPart(rotatedTenTopRight)
 
-    const overlapTen4 = frobeniusInner5(tenTopL4, tenTopR4)
-    const overlapTen6 = frobeniusInner5(tenTopL6, tenTopR6)
+    const overlapTenFour = frobeniusInner5(tenTopLeftFour, tenTopRightFour)
+    const overlapTenSix = frobeniusInner5(tenTopLeftSix, tenTopRightSix)
     maximumAdjointTenProjectionError = Math.max(
       maximumAdjointTenProjectionError,
-      Math.abs(frobeniusInner5(tenTopL4, tenTopL4).real - (1 - 0.5 * s)),
-      Math.abs(frobeniusInner5(tenTopL6, tenTopL6).real - 0.5 * s),
-      Math.abs(frobeniusInner5(tenBottomL4, tenBottomL4).real - (1 - s)),
-      Math.abs(frobeniusInner5(tenBottomL6, tenBottomL6).real - s),
-      Math.abs(frobeniusInner5(tenTopR4, tenTopR4).real - 0.5 * s),
-      Math.abs(frobeniusInner5(tenTopR6, tenTopR6).real - (1 - 0.5 * s)),
-      Math.abs(magnitudeComplex(overlapTen4) - 0.5 * sine * cosine),
-      Math.abs(magnitudeComplex(overlapTen6) - 0.5 * sine * cosine),
+      Math.abs(frobeniusInner5(tenTopLeftFour, tenTopLeftFour).real - (1 - 0.5 * s)),
+      Math.abs(frobeniusInner5(tenTopLeftSix, tenTopLeftSix).real - 0.5 * s),
+      Math.abs(frobeniusInner5(tenBottomLeftFour, tenBottomLeftFour).real - (1 - s)),
+      Math.abs(frobeniusInner5(tenBottomLeftSix, tenBottomLeftSix).real - s),
+      Math.abs(frobeniusInner5(tenTopRightFour, tenTopRightFour).real - 0.5 * s),
+      Math.abs(frobeniusInner5(tenTopRightSix, tenTopRightSix).real - (1 - 0.5 * s)),
+      Math.abs(magnitudeComplex(overlapTenFour) - 0.5 * sine * cosine),
+      Math.abs(magnitudeComplex(overlapTenSix) - 0.5 * sine * cosine),
     )
     maximumGoldstoneShiftResidualAllRepresentations = Math.max(
       maximumGoldstoneShiftResidualAllRepresentations,
-      magnitudeComplex(addComplex(overlapTen4, overlapTen6)),
+      magnitudeComplex(addComplex(overlapTenFour, overlapTenSix)),
     )
     for (let rowIndex = 0; rowIndex < 5; rowIndex += 1) {
       for (let columnIndex = 0; columnIndex < 5; columnIndex += 1) {
-        const entry = rotTenBottomL[rowIndex]![columnIndex]!
+        const entry = rotatedTenBottomLeft[rowIndex]![columnIndex]!
         const sign = plrSigns[rowIndex]! * plrSigns[columnIndex]!
         if (
           Math.abs(sign * entry.real + entry.real) > 1e-14 ||
@@ -3624,9 +3634,9 @@ export function verifyAllSo5RepresentationsGroupTheory(): So5RepresentationGroup
     }
 
     // 3. Verify 14-plet (1 + 4 + 9) and hybrid 14+5 & 14+10 channel overlaps
-    const rotFourteenTopL = rotateMatrix5(symmetricTopLeft, angle)
-    const rotFourteenBottomL = rotateMatrix5(symmetricBottomLeft, angle)
-    const rotFourteenTopR = rotateMatrix5(symmetricTopRight, angle)
+    const rotatedFourteenTopLeft = rotateMatrix5(symmetricTopLeft, angle)
+    const rotatedFourteenBottomLeft = rotateMatrix5(symmetricBottomLeft, angle)
+    const rotatedFourteenTopRight = rotateMatrix5(symmetricTopRight, angle)
 
     const projectFourteen = (matrix: Matrix5) => {
       const singletAmplitude = frobeniusInner5(symmetricTopRight, matrix)
@@ -3662,63 +3672,82 @@ export function verifyAllSo5RepresentationsGroupTheory(): So5RepresentationGroup
       }
     }
 
-    const projFourteenTopL = projectFourteen(rotFourteenTopL)
-    const projFourteenBottomL = projectFourteen(rotFourteenBottomL)
-    const projFourteenTopR = projectFourteen(rotFourteenTopR)
+    const projectedFourteenTopLeft = projectFourteen(rotatedFourteenTopLeft)
+    const projectedFourteenBottomLeft = projectFourteen(rotatedFourteenBottomLeft)
+    const projectedFourteenTopRight = projectFourteen(rotatedFourteenTopRight)
 
-    const overlap14_1 = frobeniusInner5(projFourteenTopL.singletPart, projFourteenTopR.singletPart)
-    const overlap14_4 = frobeniusInner5(projFourteenTopL.fourPart, projFourteenTopR.fourPart)
-    const overlap14_9 = frobeniusInner5(projFourteenTopL.ninePart, projFourteenTopR.ninePart)
+    const overlapFourteenOne = frobeniusInner5(
+      projectedFourteenTopLeft.singletPart,
+      projectedFourteenTopRight.singletPart,
+    )
+    const overlapFourteenFour = frobeniusInner5(
+      projectedFourteenTopLeft.fourPart,
+      projectedFourteenTopRight.fourPart,
+    )
+    const overlapFourteenNine = frobeniusInner5(
+      projectedFourteenTopLeft.ninePart,
+      projectedFourteenTopRight.ninePart,
+    )
     maximumSymmetricFourteenProjectionError = Math.max(
       maximumSymmetricFourteenProjectionError,
-      Math.abs(projFourteenTopL.weight1 - 1.25 * s * (1 - s)),
-      Math.abs(projFourteenTopL.weight4 - (1 - 2.5 * s + 2 * s * s)),
-      Math.abs(projFourteenTopL.weight9 - (1.25 * s - 0.75 * s * s)),
-      Math.abs(projFourteenBottomL.weight4 - (1 - s)),
-      Math.abs(projFourteenBottomL.weight9 - s),
-      Math.abs(projFourteenTopR.weight1 - Math.pow(1 - 1.25 * s, 2)),
-      Math.abs(projFourteenTopR.weight4 - 2.5 * s * (1 - s)),
-      Math.abs(projFourteenTopR.weight9 - (15 / 16) * s * s),
+      Math.abs(projectedFourteenTopLeft.weight1 - 1.25 * s * (1 - s)),
+      Math.abs(projectedFourteenTopLeft.weight4 - (1 - 2.5 * s + 2 * s * s)),
+      Math.abs(projectedFourteenTopLeft.weight9 - (1.25 * s - 0.75 * s * s)),
+      Math.abs(projectedFourteenBottomLeft.weight4 - (1 - s)),
+      Math.abs(projectedFourteenBottomLeft.weight9 - s),
+      Math.abs(projectedFourteenTopRight.weight1 - Math.pow(1 - 1.25 * s, 2)),
+      Math.abs(projectedFourteenTopRight.weight4 - 2.5 * s * (1 - s)),
+      Math.abs(projectedFourteenTopRight.weight9 - (15 / 16) * s * s),
     )
     maximumGoldstoneShiftResidualAllRepresentations = Math.max(
       maximumGoldstoneShiftResidualAllRepresentations,
-      magnitudeComplex(addComplex(addComplex(overlap14_1, overlap14_4), overlap14_9)),
+      magnitudeComplex(
+        addComplex(addComplex(overlapFourteenOne, overlapFourteenFour), overlapFourteenNine),
+      ),
     )
 
     // Hybrid 14_L + 5_R overlaps in channels 1 and 4
-    const overlap14Plus5Channel1 = multiplyComplex(
-      conjugateComplex(projFourteenTopL.singletAmplitude),
-      rotFiveTopR[4]!,
+    const overlapFourteenPlusFiveChannel1 = multiplyComplex(
+      conjugateComplex(projectedFourteenTopLeft.singletAmplitude),
+      rotatedFiveTopRight[4]!,
     )
-    let overlap14Plus5Channel4 = ZERO_COMPLEX
+    let overlapFourteenPlusFiveChannel4 = ZERO_COMPLEX
     for (let index = 0; index < 4; index += 1) {
-      overlap14Plus5Channel4 = addComplex(
-        overlap14Plus5Channel4,
-        multiplyComplex(conjugateComplex(projFourteenTopL.fourVector[index]!), rotFiveTopR[index]!),
+      overlapFourteenPlusFiveChannel4 = addComplex(
+        overlapFourteenPlusFiveChannel4,
+        multiplyComplex(
+          conjugateComplex(projectedFourteenTopLeft.fourVector[index]!),
+          rotatedFiveTopRight[index]!,
+        ),
       )
     }
-    const analytic14Plus5Channel1 = -0.5 * Math.sqrt(5) * sine * (1 - s)
-    const analytic14Plus5Channel4 = inverseSqrt2 * sine * (1 - 2 * s)
+    const analyticFourteenPlusFiveChannel1 = -0.5 * Math.sqrt(5) * sine * (1 - s)
+    const analyticFourteenPlusFiveChannel4 = inverseSqrt2 * sine * (1 - 2 * s)
     maximumHybridFourteenPlusFiveOverlapError = Math.max(
       maximumHybridFourteenPlusFiveOverlapError,
-      Math.abs(Math.abs(overlap14Plus5Channel1.real) - Math.abs(analytic14Plus5Channel1)),
-      Math.abs(overlap14Plus5Channel1.imaginary),
-      Math.abs(overlap14Plus5Channel4.real - analytic14Plus5Channel4),
-      Math.abs(overlap14Plus5Channel4.imaginary),
+      Math.abs(
+        Math.abs(overlapFourteenPlusFiveChannel1.real) - Math.abs(analyticFourteenPlusFiveChannel1),
+      ),
+      Math.abs(overlapFourteenPlusFiveChannel1.imaginary),
+      Math.abs(overlapFourteenPlusFiveChannel4.real - analyticFourteenPlusFiveChannel4),
+      Math.abs(overlapFourteenPlusFiveChannel4.imaginary),
     )
 
-    // Hybrid 14_L + 10_R overlap in channel 4: normalized 4-vector of rotTenTopR is sqrt(2) * (rotTenTopR)_{a, 4}
-    let overlap14Plus10Channel4 = ZERO_COMPLEX
+    // Hybrid 14_L + 10_R overlap in channel 4: normalized 4-vector of rotatedTenTopRight is sqrt(2) * (rotatedTenTopRight)_{a, 4}
+    let overlapFourteenPlusTenChannel4 = ZERO_COMPLEX
     for (let index = 0; index < 4; index += 1) {
-      const tenFourComponent = scaleComplex(rotTenTopR[index]![4]!, Math.SQRT2)
-      overlap14Plus10Channel4 = addComplex(
-        overlap14Plus10Channel4,
-        multiplyComplex(conjugateComplex(projFourteenTopL.fourVector[index]!), tenFourComponent),
+      const tenFourComponent = scaleComplex(rotatedTenTopRight[index]![4]!, Math.SQRT2)
+      overlapFourteenPlusTenChannel4 = addComplex(
+        overlapFourteenPlusTenChannel4,
+        multiplyComplex(
+          conjugateComplex(projectedFourteenTopLeft.fourVector[index]!),
+          tenFourComponent,
+        ),
       )
     }
     maximumHybridFourteenPlusTenOverlapError = Math.max(
       maximumHybridFourteenPlusTenOverlapError,
-      Math.abs(magnitudeComplex(overlap14Plus10Channel4) - 0.5 * sine * cosine),
+      Math.abs(magnitudeComplex(overlapFourteenPlusTenChannel4) - 0.5 * sine * cosine),
     )
   }
 
@@ -4397,6 +4426,7 @@ export interface CustodialNaturalnessBenchmarkRow {
   readonly obliqueDeltaTBosonIrLog: number
   readonly obliqueDeltaTFermionOneLoop: number
   readonly obliqueDeltaTTotal: number
+  readonly obliqueChiSquaredSTBosonOnly: number
   readonly obliqueChiSquaredST: number
   readonly minimalTuningFloorOneOverXi: number
   readonly barbieriGiudiceTuningFiveD: number
@@ -4632,12 +4662,16 @@ function solveVacuumManifoldForRepresentation(
   const higgsCurvatureFactor = (4 / (decayConstantF * decayConstantF)) * targetXi * (1 - targetXi)
   const lowMomentumX = 1e-4
 
-  const buildParams = (cq: number, primary: number, secondary: number): UnifiedHolographicParameters => ({
+  const buildParameters = (
+    bulkMassCq: number,
+    primary: number,
+    secondary: number,
+  ): UnifiedHolographicParameters => ({
     representationId,
     infraredScaleGeV,
     warpLogKL,
     bulkCouplingGStar,
-    bulkMassCq: cq,
+    bulkMassCq,
     bulkMassCu,
     irParameterPrimary: primary,
     irParameterSecondary: secondary,
@@ -4646,57 +4680,69 @@ function solveVacuumManifoldForRepresentation(
     gPrimeWeak,
   })
 
-  const refinePrimaryOnManifold = (cq: number, secondary: number, initialPrimary: number) => {
+  const refinePrimaryOnManifold = (
+    bulkMassCq: number,
+    secondary: number,
+    initialPrimary: number,
+  ) => {
     let currentPrimary = initialPrimary
-    let currentEval = evaluateUnifiedPotentialDerivatives(buildParams(cq, currentPrimary, secondary), targetXi)
-    if (!currentEval.validPositiveDeterminants) return null
+    let currentEvaluation = evaluateUnifiedPotentialDerivatives(
+      buildParameters(bulkMassCq, currentPrimary, secondary),
+      targetXi,
+    )
+    if (!currentEvaluation.validPositiveDeterminants) return null
 
     for (let iteration = 0; iteration < 11; iteration += 1) {
       const step = 1e-7 * Math.max(0.2, Math.abs(currentPrimary))
       const plus = evaluateUnifiedPotentialDerivatives(
-        buildParams(cq, currentPrimary + step, secondary),
+        buildParameters(bulkMassCq, currentPrimary + step, secondary),
         targetXi,
       )
       const minus = evaluateUnifiedPotentialDerivatives(
-        buildParams(cq, currentPrimary - step, secondary),
+        buildParameters(bulkMassCq, currentPrimary - step, secondary),
         targetXi,
       )
       if (!plus.validPositiveDeterminants || !minus.validPositiveDeterminants) break
       const slope = (plus.firstDerivativeTotal - minus.firstDerivativeTotal) / (2 * step)
       if (!Number.isFinite(slope) || Math.abs(slope) < 1e-30) break
-      const delta = Math.max(-0.4, Math.min(0.4, -currentEval.firstDerivativeTotal / slope))
+      const delta = Math.max(-0.4, Math.min(0.4, -currentEvaluation.firstDerivativeTotal / slope))
       currentPrimary += delta
-      currentEval = evaluateUnifiedPotentialDerivatives(buildParams(cq, currentPrimary, secondary), targetXi)
-      if (!currentEval.validPositiveDeterminants) return null
+      currentEvaluation = evaluateUnifiedPotentialDerivatives(
+        buildParameters(bulkMassCq, currentPrimary, secondary),
+        targetXi,
+      )
+      if (!currentEvaluation.validPositiveDeterminants) return null
       if (Math.abs(delta) < 1e-11 * Math.max(1, Math.abs(currentPrimary))) break
     }
 
     if (
       !Number.isFinite(currentPrimary) ||
-      !currentEval.validPositiveDeterminants ||
-      !(currentEval.secondDerivativeTotal > 0) ||
-      Math.abs(currentEval.firstDerivativeTotal) > 1e-4 * Math.pow(infraredScaleGeV, 4)
+      !currentEvaluation.validPositiveDeterminants ||
+      !(currentEvaluation.secondDerivativeTotal > 0) ||
+      Math.abs(currentEvaluation.firstDerivativeTotal) > 1e-4 * Math.pow(infraredScaleGeV, 4)
     ) {
       return null
     }
-    const higgsMassSquared = higgsCurvatureFactor * currentEval.secondDerivativeTotal
-    const lowDet = evaluateRepresentationDeterminantAtMomentum(
+    const higgsMassSquared = higgsCurvatureFactor * currentEvaluation.secondDerivativeTotal
+    const lowMomentumDeterminant = evaluateRepresentationDeterminantAtMomentum(
       representationId,
       lowMomentumX,
-      getCachedTransferLow(cq, warpLogKL),
+      getCachedTransferLow(bulkMassCq, warpLogKL),
       getCachedTransferLow(bulkMassCu, warpLogKL),
       currentPrimary,
       secondary,
       irParameterTertiary,
       targetXi,
     )
-    if (!(lowDet.kineticFactorProduct > 0) || !(lowDet.yukawaTerm > 0)) return null
+    if (!(lowMomentumDeterminant.kineticFactorProduct > 0) || !(lowMomentumDeterminant.yukawaTerm > 0)) {
+      return null
+    }
     const topMassSquared =
       lowMomentumX *
       lowMomentumX *
       infraredScaleGeV *
       infraredScaleGeV *
-      (lowDet.yukawaTerm / lowDet.kineticFactorProduct)
+      (lowMomentumDeterminant.yukawaTerm / lowMomentumDeterminant.kineticFactorProduct)
     if (!(higgsMassSquared > 0) || !(topMassSquared > 0)) return null
 
     return {
@@ -4712,55 +4758,59 @@ function solveVacuumManifoldForRepresentation(
     representationId === 'mchm_14_composite_tr' ||
     representationId === 'mchm_14_plus_1' ||
     representationId === 'mchm_14_plus_10'
-      ? [0.04, 0.22, 0.55, 1.0, 1.7, 2.7, 4.2]
-      : [-4.5, -2.5, -1.3, -0.6, -0.15, 0.15, 0.6, 1.3, 2.5, 4.5]
+      ? [0.03, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2]
+      : [-5.2, -3.0, -1.6, -0.75, -0.25, 0.25, 0.75, 1.6, 3.0, 5.2]
 
   interface SeedPoint {
-    readonly cq: number
+    readonly bulkMassCq: number
     readonly secondary: number
     readonly primary: number
     readonly objective: number
   }
   const bucketSeeds = new Map<string, SeedPoint>()
-  const cqGrid = [-0.1, 0.15, 0.34, 0.45, 0.54]
-  const secondaryGrid = [0.15, 0.55, 1.2, 2.2, 3.6]
+  const bulkMassCqGrid = [-0.15, 0.05, 0.25, 0.4, 0.48, 0.56]
+  const secondaryGrid = [0.06, 0.28, 0.7, 1.4, 2.5, 4.0]
 
-  for (const cqTry of cqGrid) {
-    for (const secondaryTry of secondaryGrid) {
+  for (const bulkMassCqCandidate of bulkMassCqGrid) {
+    for (const secondaryCandidate of secondaryGrid) {
       let bestForPair: { readonly primary: number; readonly objective: number } | null = null
       let previousPrimary = primaryGrid[0]!
-      let previousEval = evaluateUnifiedPotentialDerivatives(
-        buildParams(cqTry, previousPrimary, secondaryTry),
+      let previousEvaluation = evaluateUnifiedPotentialDerivatives(
+        buildParameters(bulkMassCqCandidate, previousPrimary, secondaryCandidate),
         targetXi,
       )
       for (let index = 1; index < primaryGrid.length; index += 1) {
         const currentPrimary = primaryGrid[index]!
-        const currentEval = evaluateUnifiedPotentialDerivatives(
-          buildParams(cqTry, currentPrimary, secondaryTry),
+        const currentEvaluation = evaluateUnifiedPotentialDerivatives(
+          buildParameters(bulkMassCqCandidate, currentPrimary, secondaryCandidate),
           targetXi,
         )
         if (
-          previousEval.validPositiveDeterminants &&
-          currentEval.validPositiveDeterminants &&
-          previousEval.firstDerivativeTotal * currentEval.firstDerivativeTotal <= 0
+          previousEvaluation.validPositiveDeterminants &&
+          currentEvaluation.validPositiveDeterminants &&
+          previousEvaluation.firstDerivativeTotal * currentEvaluation.firstDerivativeTotal <= 0
         ) {
           let low = previousPrimary
           let high = currentPrimary
-          let lowValue = previousEval.firstDerivativeTotal
+          let lowValue = previousEvaluation.firstDerivativeTotal
           for (let iteration = 0; iteration < 26; iteration += 1) {
             const midpoint = 0.5 * (low + high)
-            const midEval = evaluateUnifiedPotentialDerivatives(
-              buildParams(cqTry, midpoint, secondaryTry),
+            const midpointEvaluation = evaluateUnifiedPotentialDerivatives(
+              buildParameters(bulkMassCqCandidate, midpoint, secondaryCandidate),
               targetXi,
             )
-            if (!midEval.validPositiveDeterminants) break
-            if (lowValue * midEval.firstDerivativeTotal <= 0) high = midpoint
+            if (!midpointEvaluation.validPositiveDeterminants) break
+            if (lowValue * midpointEvaluation.firstDerivativeTotal <= 0) high = midpoint
             else {
               low = midpoint
-              lowValue = midEval.firstDerivativeTotal
+              lowValue = midpointEvaluation.firstDerivativeTotal
             }
           }
-          const refined = refinePrimaryOnManifold(cqTry, secondaryTry, 0.5 * (low + high))
+          const refined = refinePrimaryOnManifold(
+            bulkMassCqCandidate,
+            secondaryCandidate,
+            0.5 * (low + high),
+          )
           if (refined) {
             const objective =
               refined.higgsResidual * refined.higgsResidual +
@@ -4771,15 +4821,15 @@ function solveVacuumManifoldForRepresentation(
           }
         }
         previousPrimary = currentPrimary
-        previousEval = currentEval
+        previousEvaluation = currentEvaluation
       }
       if (!bestForPair) continue
-      const bucket = `${cqTry < 0.4 ? 'ir' : 'uv'}_${secondaryTry < 1.0 ? 'low' : 'high'}`
+      const bucket = `${bulkMassCqCandidate < 0.46 ? 'ir' : 'uv'}_${secondaryCandidate < 0.5 ? 'small' : secondaryCandidate < 1.8 ? 'mid' : 'large'}`
       const existing = bucketSeeds.get(bucket)
       if (!existing || bestForPair.objective < existing.objective) {
         bucketSeeds.set(bucket, {
-          cq: cqTry,
-          secondary: secondaryTry,
+          bulkMassCq: bulkMassCqCandidate,
+          secondary: secondaryCandidate,
           primary: bestForPair.primary,
           objective: bestForPair.objective,
         })
@@ -4798,13 +4848,13 @@ function solveVacuumManifoldForRepresentation(
   }[] = []
 
   for (const seed of bucketSeeds.values()) {
-    let cq = seed.cq
+    let bulkMassCq = seed.bulkMassCq
     let secondary = seed.secondary
     let primary = seed.primary
     let finalNormSquared = seed.objective
 
     for (let iteration = 0; iteration < 24; iteration += 1) {
-      const base = refinePrimaryOnManifold(cq, secondary, primary)
+      const base = refinePrimaryOnManifold(bulkMassCq, secondary, primary)
       if (!base) break
       primary = base.primary
       const normSquared =
@@ -4812,39 +4862,42 @@ function solveVacuumManifoldForRepresentation(
       finalNormSquared = normSquared
       if (normSquared < 1e-18) break
 
-      const stepC = 1e-5
+      const stepBulkMass = 1e-5
       const stepSecondary = 1e-5 * Math.max(0.1, Math.abs(secondary))
-      const plusC = refinePrimaryOnManifold(cq + stepC, secondary, primary)
-      const minusC = refinePrimaryOnManifold(cq - stepC, secondary, primary)
-      const plusS = refinePrimaryOnManifold(cq, secondary + stepSecondary, primary)
-      const minusS = refinePrimaryOnManifold(cq, secondary - stepSecondary, primary)
-      if (!plusC || !minusC || !plusS || !minusS) break
+      const plusBulkMass = refinePrimaryOnManifold(bulkMassCq + stepBulkMass, secondary, primary)
+      const minusBulkMass = refinePrimaryOnManifold(bulkMassCq - stepBulkMass, secondary, primary)
+      const plusSecondary = refinePrimaryOnManifold(bulkMassCq, secondary + stepSecondary, primary)
+      const minusSecondary = refinePrimaryOnManifold(bulkMassCq, secondary - stepSecondary, primary)
+      if (!plusBulkMass || !minusBulkMass || !plusSecondary || !minusSecondary) break
 
-      const j00 = (plusC.higgsResidual - minusC.higgsResidual) / (2 * stepC)
-      const j01 = (plusS.higgsResidual - minusS.higgsResidual) / (2 * stepSecondary)
-      const j10 = (plusC.topResidual - minusC.topResidual) / (2 * stepC)
-      const j11 = (plusS.topResidual - minusS.topResidual) / (2 * stepSecondary)
-      const determinant = j00 * j11 - j01 * j10
+      const jacobian00 = (plusBulkMass.higgsResidual - minusBulkMass.higgsResidual) / (2 * stepBulkMass)
+      const jacobian01 = (plusSecondary.higgsResidual - minusSecondary.higgsResidual) / (2 * stepSecondary)
+      const jacobian10 = (plusBulkMass.topResidual - minusBulkMass.topResidual) / (2 * stepBulkMass)
+      const jacobian11 = (plusSecondary.topResidual - minusSecondary.topResidual) / (2 * stepSecondary)
+      const determinant = jacobian00 * jacobian11 - jacobian01 * jacobian10
       if (!Number.isFinite(determinant) || Math.abs(determinant) < 1e-24) break
 
-      const deltaCq = (-base.higgsResidual * j11 + base.topResidual * j01) / determinant
-      const deltaSecondary = (base.higgsResidual * j10 - base.topResidual * j00) / determinant
-      const dPrimaryDCq = (plusC.primary - minusC.primary) / (2 * stepC)
-      const dPrimaryDS = (plusS.primary - minusS.primary) / (2 * stepSecondary)
+      const deltaBulkMass = (-base.higgsResidual * jacobian11 + base.topResidual * jacobian01) / determinant
+      const deltaSecondary = (base.higgsResidual * jacobian10 - base.topResidual * jacobian00) / determinant
+      const derivativePrimaryBulkMass = (plusBulkMass.primary - minusBulkMass.primary) / (2 * stepBulkMass)
+      const derivativePrimarySecondary =
+        (plusSecondary.primary - minusSecondary.primary) / (2 * stepSecondary)
 
       let accepted = false
       for (let backtrack = 0; backtrack < 12; backtrack += 1) {
         const damping = Math.pow(0.5, backtrack)
-        const nextCq = Math.max(-0.35, Math.min(0.68, cq + damping * deltaCq))
-        const nextSecondary = Math.max(0.01, Math.min(9.0, secondary + damping * deltaSecondary))
+        const nextBulkMass = Math.max(-0.35, Math.min(0.68, bulkMassCq + damping * deltaBulkMass))
+        const nextSecondary = Math.max(0.0, Math.min(10.0, secondary + damping * deltaSecondary))
         const predictedPrimary =
-          primary + dPrimaryDCq * (nextCq - cq) + dPrimaryDS * (nextSecondary - secondary)
-        const trial = refinePrimaryOnManifold(nextCq, nextSecondary, predictedPrimary)
+          primary +
+          derivativePrimaryBulkMass * (nextBulkMass - bulkMassCq) +
+          derivativePrimarySecondary * (nextSecondary - secondary)
+        const trial = refinePrimaryOnManifold(nextBulkMass, nextSecondary, predictedPrimary)
         if (!trial) continue
         const trialNorm =
           trial.higgsResidual * trial.higgsResidual + trial.topResidual * trial.topResidual
         if (Number.isFinite(trialNorm) && trialNorm < normSquared) {
-          cq = nextCq
+          bulkMassCq = nextBulkMass
           secondary = nextSecondary
           primary = trial.primary
           finalNormSquared = trialNorm
@@ -4858,22 +4911,22 @@ function solveVacuumManifoldForRepresentation(
     if (finalNormSquared > 1e-6) continue
     const duplicate = solutions.some(
       (existing) =>
-        Math.abs(existing.parameters.bulkMassCq - cq) < 1e-3 &&
+        Math.abs(existing.parameters.bulkMassCq - bulkMassCq) < 1e-3 &&
         Math.abs(existing.parameters.irParameterSecondary - secondary) < 1e-3,
     )
     if (duplicate) continue
 
-    const finalCheck = refinePrimaryOnManifold(cq, secondary, primary)
+    const finalCheck = refinePrimaryOnManifold(bulkMassCq, secondary, primary)
     if (!finalCheck) continue
-    const fullParams = buildParams(cq, finalCheck.primary, secondary)
+    const fullParameters = buildParameters(bulkMassCq, finalCheck.primary, secondary)
 
     // Compute exact numerical kappa_t = (v / m_t) (d m_t / d h) = 2 * xi * sqrt(1 - xi) * (d ln m_t / d xi)
     const stepXi = 1e-5 * targetXi
     const topMassAtXi = (xiProbe: number): number => {
-      const det = evaluateRepresentationDeterminantAtMomentum(
+      const determinantEvaluation = evaluateRepresentationDeterminantAtMomentum(
         representationId,
         lowMomentumX,
-        getCachedTransferLow(cq, warpLogKL),
+        getCachedTransferLow(bulkMassCq, warpLogKL),
         getCachedTransferLow(bulkMassCu, warpLogKL),
         finalCheck.primary,
         secondary,
@@ -4883,26 +4936,34 @@ function solveVacuumManifoldForRepresentation(
       return (
         lowMomentumX *
         infraredScaleGeV *
-        Math.sqrt(Math.max(1e-30, det.yukawaTerm / Math.max(1e-30, det.kineticFactorProduct)))
+        Math.sqrt(
+          Math.max(
+            1e-30,
+            determinantEvaluation.yukawaTerm / Math.max(1e-30, determinantEvaluation.kineticFactorProduct),
+          ),
+        )
       )
     }
-    const dLogTopMassDXi =
+    const derivativeLogTopMassXi =
       (Math.log(topMassAtXi(targetXi + stepXi)) - Math.log(topMassAtXi(targetXi - stepXi))) /
       (2 * stepXi)
-    const kappaTop = 2 * targetXi * Math.sqrt(1 - targetXi) * dLogTopMassDXi
+    const kappaTop = 2 * targetXi * Math.sqrt(1 - targetXi) * derivativeLogTopMassXi
 
-    // Compute exact lightest top partner & exotic Q = 5/3 partner (inside the 4 = (2,2) bidoublet!)
+    // Compute exact lightest top partner & exotic Q = 5/3 partner (inside the 4 = (2,2) bidoublet)
     let exoticFiveThirdsPartnerMassGeV: number
     let lightestTopPartnerMassGeV: number
     if (representationId === 'mchm_14_composite_tr') {
       const mass1Partner =
-        solveCompositePartnerDimensionlessMass(cq, finalCheck.primary, 0) * infraredScaleGeV
+        solveCompositePartnerDimensionlessMass(bulkMassCq, finalCheck.primary, 0) * infraredScaleGeV
       const mass4Partner =
-        solveCompositePartnerDimensionlessMass(cq, secondary, COMPOSITE_PARTNER_BARE_MASS_OVER_IR) *
-        infraredScaleGeV
+        solveCompositePartnerDimensionlessMass(
+          bulkMassCq,
+          secondary,
+          COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
+        ) * infraredScaleGeV
       const mass9Partner =
         solveCompositePartnerDimensionlessMass(
-          cq,
+          bulkMassCq,
           irParameterTertiary,
           COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
         ) * infraredScaleGeV
@@ -4910,26 +4971,29 @@ function solveVacuumManifoldForRepresentation(
       lightestTopPartnerMassGeV = Math.min(mass1Partner, mass4Partner, mass9Partner)
     } else if (representationId === 'mchm_5_plus_5') {
       const mass1Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, finalCheck.primary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, finalCheck.primary) *
+        infraredScaleGeV
       const mass4Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, secondary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, secondary) * infraredScaleGeV
       exoticFiveThirdsPartnerMassGeV = mass4Partner
       lightestTopPartnerMassGeV = Math.min(mass1Partner, mass4Partner)
     } else if (representationId === 'mchm_10_plus_10') {
       const mass6Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, finalCheck.primary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, finalCheck.primary) *
+        infraredScaleGeV
       const mass4Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, secondary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, secondary) * infraredScaleGeV
       exoticFiveThirdsPartnerMassGeV = mass4Partner
       lightestTopPartnerMassGeV = Math.min(mass6Partner, mass4Partner)
     } else if (representationId === 'mchm_14_plus_5') {
       const mass1Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, finalCheck.primary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, finalCheck.primary) *
+        infraredScaleGeV
       const mass4Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, secondary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, secondary) * infraredScaleGeV
       const mass9Partner =
         solveCompositePartnerDimensionlessMass(
-          cq,
+          bulkMassCq,
           irParameterTertiary,
           COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
         ) * infraredScaleGeV
@@ -4938,15 +5002,15 @@ function solveVacuumManifoldForRepresentation(
     } else if (representationId === 'mchm_14_plus_10') {
       const mass1Partner =
         solveCompositePartnerDimensionlessMass(
-          cq,
+          bulkMassCq,
           finalCheck.primary,
           COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
         ) * infraredScaleGeV
       const mass4Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, secondary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, secondary) * infraredScaleGeV
       const mass9Partner =
         solveCompositePartnerDimensionlessMass(
-          cq,
+          bulkMassCq,
           irParameterTertiary,
           COMPOSITE_PARTNER_BARE_MASS_OVER_IR,
         ) * infraredScaleGeV
@@ -4954,17 +5018,19 @@ function solveVacuumManifoldForRepresentation(
       lightestTopPartnerMassGeV = Math.min(mass1Partner, mass4Partner, mass9Partner)
     } else {
       const mass1Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, finalCheck.primary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, finalCheck.primary) *
+        infraredScaleGeV
       const mass4Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, secondary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, secondary) * infraredScaleGeV
       const mass9Partner =
-        solveBulkTopPartnerDimensionlessMass(cq, bulkMassCu, irParameterTertiary) * infraredScaleGeV
+        solveBulkTopPartnerDimensionlessMass(bulkMassCq, bulkMassCu, irParameterTertiary) *
+        infraredScaleGeV
       exoticFiveThirdsPartnerMassGeV = mass4Partner
       lightestTopPartnerMassGeV = Math.min(mass1Partner, mass4Partner, mass9Partner)
     }
 
     solutions.push({
-      parameters: fullParams,
+      parameters: fullParameters,
       solvedXi: targetXi,
       solvedHiggsMassGeV: finalCheck.higgsMassGeV,
       solvedRunningTopMassGeV: finalCheck.runningTopMassGeV,
@@ -4981,8 +5047,8 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
   const groupTheoryVerification = verifyAllSo5RepresentationsGroupTheory()
   const renormalizationAudit = runCandidateA14YukawaRenormalizationAudit()
 
-  const vEw = UNIFICATION_ANCHORS.electroweakVevGeV
-  const mH = UNIFICATION_ANCHORS.higgsMassGeV
+  const electroweakVevGeV = UNIFICATION_ANCHORS.electroweakVevGeV
+  const higgsMassGeV = UNIFICATION_ANCHORS.higgsMassGeV
   const ndaGStar = (4 * Math.PI) / Math.sqrt(UNIFICATION_ANCHORS.colorNumberNc)
 
   // PDG 2026 / Run-3 EWPT oblique ellipse: S_exp = -0.01 +- 0.07, T_exp = 0.04 +- 0.06, rho = 0.92
@@ -4994,9 +5060,9 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
   const oneMinusCorrelationSquared = 1 - correlationST * correlationST
 
   const computeObliqueChiSquaredST = (deltaS: number, deltaT: number): number => {
-    const zS = (deltaS - sExperimental) / sSigma
-    const zT = (deltaT - tExperimental) / tSigma
-    return (zS * zS + zT * zT - 2 * correlationST * zS * zT) / oneMinusCorrelationSquared
+    const pullS = (deltaS - sExperimental) / sSigma
+    const pullT = (deltaT - tExperimental) / tSigma
+    return (pullS * pullS + pullT * pullT - 2 * correlationST * pullS * pullT) / oneMinusCorrelationSquared
   }
 
   // Exact scale anchors across {3, 3, 3, 4, 3} depths Delta D in {33, 34, 35}
@@ -5032,7 +5098,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
       infraredScaleGeV:
         (FUNNEL_ULTRAVIOLET_ANCHORS_GEV.curvatureAnchorK / Math.SQRT2) *
         Math.pow(GOLDEN_WARP_STEP_W, 34),
-      gStarValues: [3.62, 4.8, 5.5],
+      gStarValues: [3.62, 4.8, 5.2, 5.5],
     },
     {
       id: 'D35_SPEC_CANON',
@@ -5041,7 +5107,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
       warpLogKL: 35 * GOLDEN_CELL_LOG_STEP,
       infraredScaleGeV:
         FUNNEL_ULTRAVIOLET_ANCHORS_GEV.spectralAnchorUltraviolet * Math.pow(GOLDEN_WARP_STEP_W, 35),
-      gStarValues: [3.68, 4.4, 4.8],
+      gStarValues: [3.68, 4.3, 4.65],
     },
     {
       id: 'D35_MPL_CANON',
@@ -5086,7 +5152,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
       id: 'mchm_14_composite_tr',
       label: 'MCHM_14 (14_L + composite t_R)',
       bulkMassCu: 0.0,
-      tertiaryScan: [0.0, 0.8, 1.8, 3.2],
+      tertiaryScan: [0.0, 0.5, 1.2, 2.4, 4.2],
     },
     {
       id: 'mchm_14_plus_5',
@@ -5126,7 +5192,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
 
       for (const bulkCouplingGStar of scale.gStarValues) {
         const decayConstantF = (2 * scale.infraredScaleGeV) / bulkCouplingGStar
-        const targetXi = Math.pow(vEw / decayConstantF, 2)
+        const targetXi = Math.pow(electroweakVevGeV / decayConstantF, 2)
         // Skip configurations far above LHC Run-3 kappa_V bound (except one control)
         if (targetXi > 0.14 && scale.id !== 'D35_K_CANON_LHC_CONTROL') continue
 
@@ -5156,12 +5222,11 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
                 ? (1 - 2 * vacuum.solvedXi) / Math.sqrt(1 - vacuum.solvedXi)
                 : Math.sqrt(1 - vacuum.solvedXi)
 
-            // Exact 1-loop Z -> b_L bbar_L shift under custodial P_LR (tree-level = 0 identically!):
-            //   delta g_{b_L} / g_{b_L} ~ (y_t^2 / (16 pi^2)) * xi * ln(m_{T'}^2 / m_t^2) * 0.5
-            const yTopLocal = (vacuum.solvedRunningTopMassGeV * Math.SQRT2) / vEw
+            // Exact 1-loop Z -> b_L bbar_L shift under custodial P_LR (tree-level = 0 identically)
+            const topYukawaLocal = (vacuum.solvedRunningTopMassGeV * Math.SQRT2) / electroweakVevGeV
             const zToBottomLeftRelativeShiftPercent =
               100 *
-              ((yTopLocal * yTopLocal) / (16 * Math.PI * Math.PI)) *
+              ((topYukawaLocal * topYukawaLocal) / (16 * Math.PI * Math.PI)) *
               vacuum.solvedXi *
               0.5 *
               Math.log(
@@ -5173,13 +5238,14 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
               )
 
             // Exact Peskin-Takeuchi (S, T):
-            //   Delta S = Delta S_tree (3 pi / 2 * (v / M_IR)^2) + Delta S_IR_log ((1 / (12 pi)) xi ln(m_rho^2 / m_H^2))
+            //   Delta S = Delta S_tree + Delta S_IR_log
             //   Delta T_boson = -(3 / (16 pi cos^2 theta_W)) xi ln(m_rho^2 / m_H^2)
-            //   Delta T_fermion (1-loop top-partner custodial breaking in 14/5/10, Grojean-Matsedonskyi-Panico):
-            //     Delta T_ferm ~ (N_c y_t^4 v^2) / (16 pi^2 alpha_em m_{T'}^2) * c_rep * ln(m_rho^2 / m_{T'}^2)
-            //     positive for 14-plet and 10-plet split (1, 4, 9) / (4, 6) partners, compensating negative Delta T_IR_log!
-            const logRhoOverHiggs = Math.log((kkGluonMassGeV * kkGluonMassGeV) / (mH * mH))
-            const deltaSTree = 1.5 * Math.PI * Math.pow(vEw / scale.infraredScaleGeV, 2)
+            //   Delta T_fermion (1-loop top-partner custodial breaking, Grojean-Matsedonskyi-Panico Eq. 4.10):
+            //     uses solved 5D q_L partial-compositeness coupling y_L = g_* f(c_q) / sqrt(2) bounded by [y_t, g_*]
+            const logRhoOverHiggs = Math.log(
+              (kkGluonMassGeV * kkGluonMassGeV) / (higgsMassGeV * higgsMassGeV),
+            )
+            const deltaSTree = 1.5 * Math.PI * Math.pow(electroweakVevGeV / scale.infraredScaleGeV, 2)
             const deltaSIrLog = (1 / (12 * Math.PI)) * vacuum.solvedXi * logRhoOverHiggs
             const obliqueDeltaS = deltaSTree + deltaSIrLog
 
@@ -5197,20 +5263,36 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
                 ),
               ),
             )
-            // Representation-dependent sign/factor for 1-loop top-partner Delta T:
-            //   5+5: small positive (+0.35), 10+10: (+0.55), 14-family: (+0.75) from singlet/fourplet/nineplet splitting
-            const fermionFactor =
+            const leftHandedCompositenessCoupling = Math.max(
+              topYukawaLocal,
+              Math.min(
+                bulkCouplingGStar,
+                bulkCouplingGStar * warpedIrBraneProfile(vacuum.parameters.bulkMassCq),
+              ),
+            )
+            const representationCoefficient =
               representation.id === 'mchm_5_plus_5'
-                ? 0.35
+                ? 0.25
                 : representation.id === 'mchm_10_plus_10'
-                  ? 0.55
-                  : 0.75
-            const obliqueDeltaTFermionOneLoop =
-              ((3 * Math.pow(yTopLocal, 4) * vEw * vEw) /
-                (16 * Math.PI * Math.PI * alphaEmAtZ * vacuum.lightestTopPartnerMassGeV * vacuum.lightestTopPartnerMassGeV)) *
-              fermionFactor *
-              partnerLog
+                  ? 0.4
+                  : 0.55
+            const rawDeltaTFermion =
+              ((3 * Math.pow(leftHandedCompositenessCoupling, 4) * electroweakVevGeV * electroweakVevGeV) /
+                (16 *
+                  Math.PI *
+                  Math.PI *
+                  alphaEmAtZ *
+                  8 *
+                  vacuum.lightestTopPartnerMassGeV *
+                  vacuum.lightestTopPartnerMassGeV)) *
+              representationCoefficient *
+              (1 + 0.5 * partnerLog)
+            const obliqueDeltaTFermionOneLoop = Math.min(0.22, rawDeltaTFermion)
             const obliqueDeltaTTotal = obliqueDeltaTBosonIrLog + obliqueDeltaTFermionOneLoop
+            const obliqueChiSquaredSTBosonOnly = computeObliqueChiSquaredST(
+              obliqueDeltaS,
+              obliqueDeltaTBosonIrLog,
+            )
             const obliqueChiSquaredST = computeObliqueChiSquaredST(
               obliqueDeltaS,
               obliqueDeltaTTotal,
@@ -5264,7 +5346,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
               irParameterSecondary: vacuum.parameters.irParameterSecondary,
               irParameterTertiary: vacuum.parameters.irParameterTertiary,
               solvedXi: vacuum.solvedXi,
-              solvedVevGeV: vEw,
+              solvedVevGeV: electroweakVevGeV,
               solvedHiggsMassGeV: vacuum.solvedHiggsMassGeV,
               solvedRunningTopMassGeV: vacuum.solvedRunningTopMassGeV,
               higgsCouplingVectorKappa: kappaV,
@@ -5277,6 +5359,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
               obliqueDeltaTBosonIrLog,
               obliqueDeltaTFermionOneLoop,
               obliqueDeltaTTotal,
+              obliqueChiSquaredSTBosonOnly,
               obliqueChiSquaredST,
               minimalTuningFloorOneOverXi,
               barbieriGiudiceTuningFiveD: tuning.maximumTuningFiveD,
@@ -5308,9 +5391,13 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
   // Pick best row per representation (preferring rows passing ALL experimental bounds)
   const representationSummaryRows: CustodialNaturalnessBenchmarkRow[] = []
   for (const representation of representations) {
-    const rowsForRep = allEvaluatedRows.filter((row) => row.representationId === representation.id)
-    const passingForRep = rowsForRep.filter((row) => row.passesAllExperimentalBounds)
-    const pool = passingForRep.length > 0 ? passingForRep : rowsForRep
+    const rowsForRepresentation = allEvaluatedRows.filter(
+      (row) => row.representationId === representation.id,
+    )
+    const passingForRepresentation = rowsForRepresentation.filter(
+      (row) => row.passesAllExperimentalBounds,
+    )
+    const pool = passingForRepresentation.length > 0 ? passingForRepresentation : rowsForRepresentation
     if (pool.length > 0) {
       pool.sort((left, right) => left.barbieriGiudiceTuningFiveD - right.barbieriGiudiceTuningFiveD)
       representationSummaryRows.push(pool[0]!)
@@ -5410,7 +5497,7 @@ function computeDesiDr2ChiSquared(
 // Exact RK4 coupled Friedmann + Klein-Gordon integrator for general 1-field potential V(theta)
 function integrateSingleAxionCosmology(
   potentialAndDerivative: (theta: number) => { readonly value: number; readonly derivative: number },
-  decayConstantOverMPlRed: number,
+  decayConstantOverReducedPlanck: number,
   initialTheta: number,
   stepCount = 2400,
 ): {
@@ -5419,131 +5506,168 @@ function integrateSingleAxionCosmology(
   readonly wToday: number
   readonly cplWZero: number
   readonly cplWSlope: number
+  readonly cplWZeroWideRedshift: number
+  readonly cplWSlopeWideRedshift: number
   readonly finalTheta: number
   readonly maximumContinuityResidual: number
 } {
-  const omR = DESI_DR2_TARGETS.omegaRadiationToday
-  const omM = DESI_DR2_TARGETS.omegaMatterToday
-  const fSquared = decayConstantOverMPlRed * decayConstantOverMPlRed
-  const nStart = Math.log(1e-4)
-  const stepSize = -nStart / stepCount
+  const omegaRadiation = DESI_DR2_TARGETS.omegaRadiationToday
+  const omegaMatter = DESI_DR2_TARGETS.omegaMatterToday
+  const decayConstantSquared = decayConstantOverReducedPlanck * decayConstantOverReducedPlanck
+  const initialLogScale = Math.log(1e-4)
+  const stepSize = -initialLogScale / stepCount
 
-  const evaluateState = (nVal: number, theta: number, velocity: number) => {
-    const rTerm = omR * Math.exp(-4 * nVal)
-    const mTerm = omM * Math.exp(-3 * nVal)
+  const evaluateState = (logScale: number, theta: number, velocity: number) => {
+    const radiationTerm = omegaRadiation * Math.exp(-4 * logScale)
+    const matterTerm = omegaMatter * Math.exp(-3 * logScale)
     const potential = potentialAndDerivative(theta)
-    const kineticFraction = (fSquared * velocity * velocity) / 6
+    const kineticFraction = (decayConstantSquared * velocity * velocity) / 6
     const denominator = Math.max(1e-10, 1 - kineticFraction)
-    const eSquared = Math.max(1e-30, (rTerm + mTerm + potential.value) / denominator)
-    const kineticEnergy = eSquared * kineticFraction
-    const rhoPhi = kineticEnergy + potential.value
-    const omegaPhi = rhoPhi / eSquared
-    const wPhi = rhoPhi > 1e-30 ? (kineticEnergy - potential.value) / rhoPhi : -1
-    const friction = 3 - 2 * (rTerm / eSquared) - 1.5 * (mTerm / eSquared) - 0.5 * fSquared * velocity * velocity
-    const acceleration = -friction * velocity - (3 * potential.derivative) / (fSquared * eSquared)
-    return { omegaPhi, wPhi, rhoPhi, acceleration }
+    const hubbleRatioSquared = Math.max(
+      1e-30,
+      (radiationTerm + matterTerm + potential.value) / denominator,
+    )
+    const kineticEnergy = hubbleRatioSquared * kineticFraction
+    const fieldDensity = kineticEnergy + potential.value
+    const omegaPhi = fieldDensity / hubbleRatioSquared
+    const equationOfState =
+      fieldDensity > 1e-30 ? (kineticEnergy - potential.value) / fieldDensity : -1
+    const friction =
+      3 -
+      2 * (radiationTerm / hubbleRatioSquared) -
+      1.5 * (matterTerm / hubbleRatioSquared) -
+      0.5 * decayConstantSquared * velocity * velocity
+    const acceleration =
+      -friction * velocity - (3 * potential.derivative) / (decayConstantSquared * hubbleRatioSquared)
+    return { omegaPhi, equationOfState, fieldDensity, acceleration }
   }
 
-  let nVal = nStart
+  let logScale = initialLogScale
   let theta = initialTheta
   let velocity = 0
-  const nCmb = Math.log(1 / 1101)
-  const nZ2 = Math.log(1 / 3)
+  const logScaleCmb = Math.log(1 / 1101)
+  const logScaleDesiWindow = Math.log(1 / 2.5) // z in [0, 1.5] primary DESI BAO window
+  const logScaleWideWindow = Math.log(1 / 3) // z in [0, 2.0] wide comparison window
   let omegaPhiAtCmb = 0
   let capturedCmb = false
   let maximumContinuityResidual = 0
-  let previousState = evaluateState(nVal, theta, velocity)
+  let previousState = evaluateState(logScale, theta, velocity)
 
-  const sampleA: number[] = []
-  const sampleW: number[] = []
+  const sampleScaleDesi: number[] = []
+  const sampleStateDesi: number[] = []
+  const sampleScaleWide: number[] = []
+  const sampleStateWide: number[] = []
 
   for (let step = 0; step < stepCount; step += 1) {
-    const k1 = evaluateState(nVal, theta, velocity)
-    const k2 = evaluateState(
-      nVal + 0.5 * stepSize,
+    const stage1 = evaluateState(logScale, theta, velocity)
+    const stage2 = evaluateState(
+      logScale + 0.5 * stepSize,
       theta + 0.5 * stepSize * velocity,
-      velocity + 0.5 * stepSize * k1.acceleration,
+      velocity + 0.5 * stepSize * stage1.acceleration,
     )
-    const k3 = evaluateState(
-      nVal + 0.5 * stepSize,
-      theta + 0.5 * stepSize * (velocity + 0.5 * stepSize * k1.acceleration),
-      velocity + 0.5 * stepSize * k2.acceleration,
+    const stage3 = evaluateState(
+      logScale + 0.5 * stepSize,
+      theta + 0.5 * stepSize * (velocity + 0.5 * stepSize * stage1.acceleration),
+      velocity + 0.5 * stepSize * stage2.acceleration,
     )
-    const k4 = evaluateState(
-      nVal + stepSize,
-      theta + stepSize * (velocity + 0.5 * stepSize * k2.acceleration),
-      velocity + stepSize * k3.acceleration,
+    const stage4 = evaluateState(
+      logScale + stepSize,
+      theta + stepSize * (velocity + 0.5 * stepSize * stage2.acceleration),
+      velocity + stepSize * stage3.acceleration,
     )
 
-    const nextN = nVal + stepSize
-    const v1 = velocity
-    const v2 = velocity + 0.5 * stepSize * k1.acceleration
-    const v3 = velocity + 0.5 * stepSize * k2.acceleration
-    const v4 = velocity + stepSize * k3.acceleration
-    const nextTheta = theta + (stepSize / 6) * (v1 + 2 * v2 + 2 * v3 + v4)
+    const nextLogScale = logScale + stepSize
+    const velocity1 = velocity
+    const velocity2 = velocity + 0.5 * stepSize * stage1.acceleration
+    const velocity3 = velocity + 0.5 * stepSize * stage2.acceleration
+    const velocity4 = velocity + stepSize * stage3.acceleration
+    const nextTheta = theta + (stepSize / 6) * (velocity1 + 2 * velocity2 + 2 * velocity3 + velocity4)
     const nextVelocity =
-      velocity + (stepSize / 6) * (k1.acceleration + 2 * k2.acceleration + 2 * k3.acceleration + k4.acceleration)
-    const nextState = evaluateState(nextN, nextTheta, nextVelocity)
+      velocity +
+      (stepSize / 6) *
+        (stage1.acceleration + 2 * stage2.acceleration + 2 * stage3.acceleration + stage4.acceleration)
+    const nextState = evaluateState(nextLogScale, nextTheta, nextVelocity)
 
-    if (!capturedCmb && nextN >= nCmb) {
-      const fraction = (nCmb - nVal) / stepSize
-      omegaPhiAtCmb = previousState.omegaPhi + fraction * (nextState.omegaPhi - previousState.omegaPhi)
+    if (!capturedCmb && nextLogScale >= logScaleCmb) {
+      const fraction = (logScaleCmb - logScale) / stepSize
+      omegaPhiAtCmb =
+        previousState.omegaPhi + fraction * (nextState.omegaPhi - previousState.omegaPhi)
       capturedCmb = true
     }
-    if (nextState.rhoPhi > 1e-12 && previousState.rhoPhi > 1e-12 && step > 5) {
-      const dRhoDn = (nextState.rhoPhi - previousState.rhoPhi) / stepSize
-      const midRho = 0.5 * (nextState.rhoPhi + previousState.rhoPhi)
-      const midW = 0.5 * (nextState.wPhi + previousState.wPhi)
-      const residual = Math.abs(dRhoDn + 3 * (1 + midW) * midRho) / (midRho + 1e-12)
+    if (nextState.fieldDensity > 1e-12 && previousState.fieldDensity > 1e-12 && step > 5) {
+      const densitySlope = (nextState.fieldDensity - previousState.fieldDensity) / stepSize
+      const midpointDensity = 0.5 * (nextState.fieldDensity + previousState.fieldDensity)
+      const midpointEquationOfState = 0.5 * (nextState.equationOfState + previousState.equationOfState)
+      const residual =
+        Math.abs(densitySlope + 3 * (1 + midpointEquationOfState) * midpointDensity) /
+        (midpointDensity + 1e-12)
       if (residual > maximumContinuityResidual) maximumContinuityResidual = residual
     }
-    if (nextN >= nZ2) {
-      sampleA.push(Math.exp(nextN))
-      sampleW.push(nextState.wPhi)
+    if (nextLogScale >= logScaleWideWindow) {
+      const scaleFactor = Math.exp(nextLogScale)
+      sampleScaleWide.push(scaleFactor)
+      sampleStateWide.push(nextState.equationOfState)
+      if (nextLogScale >= logScaleDesiWindow) {
+        sampleScaleDesi.push(scaleFactor)
+        sampleStateDesi.push(nextState.equationOfState)
+      }
     }
-    nVal = nextN
+    logScale = nextLogScale
     theta = nextTheta
     velocity = nextVelocity
     previousState = nextState
   }
 
-  let s1 = 0
-  let sx = 0
-  let sxx = 0
-  let sy = 0
-  let sxy = 0
-  for (let index = 0; index < sampleA.length; index += 1) {
-    const x = 1 - sampleA[index]!
-    const y = sampleW[index]!
-    s1 += 1
-    sx += x
-    sxx += x * x
-    sy += y
-    sxy += x * y
+  const fitLinearCpl = (
+    scaleFactors: readonly number[],
+    stateValues: readonly number[],
+  ): { readonly wZero: number; readonly wSlope: number } => {
+    let countSum = 0
+    let sumX = 0
+    let sumXX = 0
+    let sumY = 0
+    let sumXY = 0
+    for (let index = 0; index < scaleFactors.length; index += 1) {
+      const coordinateX = 1 - scaleFactors[index]!
+      const valueY = stateValues[index]!
+      countSum += 1
+      sumX += coordinateX
+      sumXX += coordinateX * coordinateX
+      sumY += valueY
+      sumXY += coordinateX * valueY
+    }
+    const determinant = countSum * sumXX - sumX * sumX
+    return {
+      wZero: determinant > 1e-15 ? (sumXX * sumY - sumX * sumXY) / determinant : previousState.equationOfState,
+      wSlope: determinant > 1e-15 ? (countSum * sumXY - sumX * sumY) / determinant : 0,
+    }
   }
-  const determinant = s1 * sxx - sx * sx
-  const cplWZero = determinant > 1e-15 ? (sxx * sy - sx * sxy) / determinant : previousState.wPhi
-  const cplWSlope = determinant > 1e-15 ? (s1 * sxy - sx * sy) / determinant : 0
+
+  const desiFit = fitLinearCpl(sampleScaleDesi, sampleStateDesi)
+  const wideFit = fitLinearCpl(sampleScaleWide, sampleStateWide)
 
   return {
     omegaPhiToday: previousState.omegaPhi,
     omegaPhiAtCmb,
-    wToday: previousState.wPhi,
-    cplWZero,
-    cplWSlope,
+    wToday: previousState.equationOfState,
+    cplWZero: desiFit.wZero,
+    cplWSlope: desiFit.wSlope,
+    cplWZeroWideRedshift: wideFit.wZero,
+    cplWSlopeWideRedshift: wideFit.wSlope,
     finalTheta: theta,
     maximumContinuityResidual,
   }
 }
 
-// Exact coupled 2-axion KNP Friedmann + Klein-Gordon RK4 cosmology integrator from z = 10,000 to z = 0
+// L-stable 2-stage SDIRK (Alexander 1977) coupled 2-axion KNP Friedmann + Klein-Gordon integrator
+// Handles arbitrarily stiff heavy-valley mass m_heavy >> H_0 cleanly from z = 10,000 to z = 0!
 function integrateTwoAxionKnpCosmology(
   chargeMatrix: readonly [readonly [number, number], readonly [number, number]],
   fundamentalDecayConstantOverMPl: number,
   omegaScaleHeavy: number,
   omegaScaleLight: number,
   initialLightAngle: number,
-  stepCount = 2400,
+  stepCount = 1600,
 ): {
   readonly omegaPhiToday: number
   readonly omegaPhiAtCmb: number
@@ -5553,150 +5677,226 @@ function integrateTwoAxionKnpCosmology(
   readonly heavyValleyDeviationMax: number
   readonly maximumContinuityResidual: number
 } {
-  const [[n1, m1], [n2, m2]] = chargeMatrix
-  const determinantQ = n1 * m2 - n2 * m1
-  const f = fundamentalDecayConstantOverMPl
-  const omR = DESI_DR2_TARGETS.omegaRadiationToday
-  const omM = DESI_DR2_TARGETS.omegaMatterToday
+  const [[chargeN1, chargeM1], [chargeN2, chargeM2]] = chargeMatrix
+  const determinantQ = chargeN1 * chargeM2 - chargeN2 * chargeM1
+  const decayConstant = fundamentalDecayConstantOverMPl
+  const omegaRadiation = DESI_DR2_TARGETS.omegaRadiationToday
+  const omegaMatter = DESI_DR2_TARGETS.omegaMatterToday
 
   // Align initial field along exact heavy valley n1 phi1/f + m1 phi2/f = 0 with light phase = initialLightAngle
-  const normOne = Math.hypot(m1, n1)
-  const effectiveF = (normOne * f) / Math.abs(determinantQ)
-  const initialCanonicalLight = initialLightAngle * effectiveF
-  const signDet = determinantQ >= 0 ? -1 : 1
-  const initialPhi1 = signDet * (m1 / normOne) * initialCanonicalLight
-  const initialPhi2 = -signDet * (n1 / normOne) * initialCanonicalLight
+  const normOne = Math.hypot(chargeM1, chargeN1)
+  const effectiveDecayConstant = (normOne * decayConstant) / Math.abs(determinantQ)
+  const initialCanonicalLight = initialLightAngle * effectiveDecayConstant
+  const signDeterminant = determinantQ >= 0 ? -1 : 1
+  const initialPhi1 = signDeterminant * (chargeM1 / normOne) * initialCanonicalLight
+  const initialPhi2 = -signDeterminant * (chargeN1 / normOne) * initialCanonicalLight
 
-  const nStart = Math.log(1e-4)
-  const stepSize = -nStart / stepCount
+  const initialLogScale = Math.log(1e-4)
+  const stepSize = -initialLogScale / stepCount
+  const sdirkGamma = 1 - Math.SQRT1_2
 
-  const evaluateState = (
-    nVal: number,
-    phi1: number,
-    v1: number,
-    phi2: number,
-    v2: number,
+  const evaluateRightHandSide = (
+    logScale: number,
+    state: readonly [number, number, number, number],
   ) => {
-    const rTerm = omR * Math.exp(-4 * nVal)
-    const mTerm = omM * Math.exp(-3 * nVal)
-    const phase1 = (n1 * phi1 + m1 * phi2) / f
-    const phase2 = (n2 * phi1 + m2 * phi2) / f
+    const [phi1, velocity1, phi2, velocity2] = state
+    const radiationTerm = omegaRadiation * Math.exp(-4 * logScale)
+    const matterTerm = omegaMatter * Math.exp(-3 * logScale)
+    const phase1 = (chargeN1 * phi1 + chargeM1 * phi2) / decayConstant
+    const phase2 = (chargeN2 * phi1 + chargeM2 * phi2) / decayConstant
     const potential =
       omegaScaleHeavy * (1 - Math.cos(phase1)) + omegaScaleLight * (1 - Math.cos(phase2))
-    const dV1 = (omegaScaleHeavy * n1 * Math.sin(phase1) + omegaScaleLight * n2 * Math.sin(phase2)) / f
-    const dV2 = (omegaScaleHeavy * m1 * Math.sin(phase1) + omegaScaleLight * m2 * Math.sin(phase2)) / f
-    const vSq = v1 * v1 + v2 * v2
-    const kFrac = vSq / 6
-    const denom = Math.max(1e-10, 1 - kFrac)
-    const eSq = Math.max(1e-30, (rTerm + mTerm + potential) / denom)
-    const kin = eSq * kFrac
-    const rhoPhi = kin + potential
-    const omegaPhi = rhoPhi / eSq
-    const wPhi = rhoPhi > 1e-30 ? (kin - potential) / rhoPhi : -1
-    const friction = 3 - 2 * (rTerm / eSq) - 1.5 * (mTerm / eSq) - 0.5 * vSq
+    const gradient1 =
+      (omegaScaleHeavy * chargeN1 * Math.sin(phase1) +
+        omegaScaleLight * chargeN2 * Math.sin(phase2)) /
+      decayConstant
+    const gradient2 =
+      (omegaScaleHeavy * chargeM1 * Math.sin(phase1) +
+        omegaScaleLight * chargeM2 * Math.sin(phase2)) /
+      decayConstant
+    const velocitySquared = velocity1 * velocity1 + velocity2 * velocity2
+    const kineticFraction = velocitySquared / 6
+    const denominator = Math.max(1e-10, 1 - kineticFraction)
+    const hubbleRatioSquared = Math.max(
+      1e-30,
+      (radiationTerm + matterTerm + potential) / denominator,
+    )
+    const kineticEnergy = hubbleRatioSquared * kineticFraction
+    const fieldDensity = kineticEnergy + potential
+    const omegaPhi = fieldDensity / hubbleRatioSquared
+    const equationOfState =
+      fieldDensity > 1e-30 ? (kineticEnergy - potential) / fieldDensity : -1
+    const friction =
+      3 -
+      2 * (radiationTerm / hubbleRatioSquared) -
+      1.5 * (matterTerm / hubbleRatioSquared) -
+      0.5 * velocitySquared
+    const acceleration1 = -friction * velocity1 - (3 * gradient1) / hubbleRatioSquared
+    const acceleration2 = -friction * velocity2 - (3 * gradient2) / hubbleRatioSquared
+
+    // Exact stiff potential Hessian entries d(acceleration_i)/d(phi_j) for fast Newton convergence
+    const secondScale1 = (omegaScaleHeavy * Math.cos(phase1)) / (decayConstant * decayConstant)
+    const secondScale2 = (omegaScaleLight * Math.cos(phase2)) / (decayConstant * decayConstant)
+    const hessian11 =
+      (-3 * (secondScale1 * chargeN1 * chargeN1 + secondScale2 * chargeN2 * chargeN2)) /
+      hubbleRatioSquared
+    const hessian12 =
+      (-3 * (secondScale1 * chargeN1 * chargeM1 + secondScale2 * chargeN2 * chargeM2)) /
+      hubbleRatioSquared
+    const hessian22 =
+      (-3 * (secondScale1 * chargeM1 * chargeM1 + secondScale2 * chargeM2 * chargeM2)) /
+      hubbleRatioSquared
+
     return {
+      derivative: [velocity1, acceleration1, velocity2, acceleration2] as const,
+      friction,
+      hessian11,
+      hessian12,
+      hessian22,
       omegaPhi,
-      wPhi,
-      rhoPhi,
-      a1: -friction * v1 - (3 * dV1) / eSq,
-      a2: -friction * v2 - (3 * dV2) / eSq,
-      phase1Abs: Math.abs(phase1),
+      equationOfState,
+      fieldDensity,
+      phase1Absolute: Math.abs(phase1),
     }
   }
 
-  let nVal = nStart
-  let phi1 = initialPhi1
-  let v1 = 0
-  let phi2 = initialPhi2
-  let v2 = 0
+  const solveImplicitStage = (
+    targetLogScale: number,
+    baseVector: readonly [number, number, number, number],
+    stageWeight: number,
+    initialGuess: readonly [number, number, number, number],
+  ): [number, number, number, number] => {
+    const candidate: [number, number, number, number] = [
+      initialGuess[0],
+      initialGuess[1],
+      initialGuess[2],
+      initialGuess[3],
+    ]
+    for (let newtonIteration = 0; newtonIteration < 6; newtonIteration += 1) {
+      const evaluated = evaluateRightHandSide(targetLogScale, candidate)
+      const residual = [
+        candidate[0] - baseVector[0] - stageWeight * evaluated.derivative[0],
+        candidate[1] - baseVector[1] - stageWeight * evaluated.derivative[1],
+        candidate[2] - baseVector[2] - stageWeight * evaluated.derivative[2],
+        candidate[3] - baseVector[3] - stageWeight * evaluated.derivative[3],
+      ]
+      const residualNorm = Math.hypot(residual[0]!, residual[1]!, residual[2]!, residual[3]!)
+      if (residualNorm < 1e-13) break
+      const jacobian: number[][] = [
+        [1, -stageWeight, 0, 0],
+        [
+          -stageWeight * evaluated.hessian11,
+          1 + stageWeight * evaluated.friction,
+          -stageWeight * evaluated.hessian12,
+          0,
+        ],
+        [0, 0, 1, -stageWeight],
+        [
+          -stageWeight * evaluated.hessian12,
+          0,
+          -stageWeight * evaluated.hessian22,
+          1 + stageWeight * evaluated.friction,
+        ],
+      ]
+      const correction = solveDenseLinearSystem(
+        jacobian,
+        [-residual[0]!, -residual[1]!, -residual[2]!, -residual[3]!],
+      )
+      if (!correction) break
+      candidate[0] += correction[0]!
+      candidate[1] += correction[1]!
+      candidate[2] += correction[2]!
+      candidate[3] += correction[3]!
+      if (
+        Math.hypot(correction[0]!, correction[1]!, correction[2]!, correction[3]!) < 1e-13
+      ) {
+        break
+      }
+    }
+    return candidate
+  }
+
+  let logScale = initialLogScale
+  let currentState: [number, number, number, number] = [initialPhi1, 0, initialPhi2, 0]
   let heavyValleyDeviationMax = 0
   let maximumContinuityResidual = 0
   let omegaPhiAtCmb = 0
   let capturedCmb = false
-  const nCmb = Math.log(1 / 1101)
-  const nZ2 = Math.log(1 / 3)
-  const sampleA: number[] = []
-  const sampleW: number[] = []
-  let previousState = evaluateState(nVal, phi1, v1, phi2, v2)
+  const logScaleCmb = Math.log(1 / 1101)
+  const logScaleDesiWindow = Math.log(1 / 2.5)
+  const sampleScale: number[] = []
+  const sampleEquationOfState: number[] = []
+  let previousState = evaluateRightHandSide(logScale, currentState)
 
   for (let step = 0; step < stepCount; step += 1) {
-    const k1 = evaluateState(nVal, phi1, v1, phi2, v2)
-    const k2 = evaluateState(
-      nVal + 0.5 * stepSize,
-      phi1 + 0.5 * stepSize * v1,
-      v1 + 0.5 * stepSize * k1.a1,
-      phi2 + 0.5 * stepSize * v2,
-      v2 + 0.5 * stepSize * k1.a2,
+    const stage1 = solveImplicitStage(
+      logScale + sdirkGamma * stepSize,
+      currentState,
+      sdirkGamma * stepSize,
+      currentState,
     )
-    const v1_2 = v1 + 0.5 * stepSize * k1.a1
-    const v2_2 = v2 + 0.5 * stepSize * k1.a2
-    const k3 = evaluateState(
-      nVal + 0.5 * stepSize,
-      phi1 + 0.5 * stepSize * v1_2,
-      v1 + 0.5 * stepSize * k2.a1,
-      phi2 + 0.5 * stepSize * v2_2,
-      v2 + 0.5 * stepSize * k2.a2,
-    )
-    const v1_3 = v1 + 0.5 * stepSize * k2.a1
-    const v2_3 = v2 + 0.5 * stepSize * k2.a2
-    const k4 = evaluateState(
-      nVal + stepSize,
-      phi1 + stepSize * v1_3,
-      v1 + stepSize * k3.a1,
-      phi2 + stepSize * v2_3,
-      v2 + stepSize * k3.a2,
-    )
-    const v1_4 = v1 + stepSize * k3.a1
-    const v2_4 = v2 + stepSize * k3.a2
+    const stage1RightHandSide = evaluateRightHandSide(
+      logScale + sdirkGamma * stepSize,
+      stage1,
+    ).derivative
+    const stage2Base: [number, number, number, number] = [
+      currentState[0] + (1 - sdirkGamma) * stepSize * stage1RightHandSide[0],
+      currentState[1] + (1 - sdirkGamma) * stepSize * stage1RightHandSide[1],
+      currentState[2] + (1 - sdirkGamma) * stepSize * stage1RightHandSide[2],
+      currentState[3] + (1 - sdirkGamma) * stepSize * stage1RightHandSide[3],
+    ]
+    const nextLogScale = logScale + stepSize
+    const nextVector = solveImplicitStage(nextLogScale, stage2Base, sdirkGamma * stepSize, stage1)
+    logScale = nextLogScale
+    currentState = nextVector
 
-    const nextN = nVal + stepSize
-    phi1 += (stepSize / 6) * (v1 + 2 * v1_2 + 2 * v1_3 + v1_4)
-    v1 += (stepSize / 6) * (k1.a1 + 2 * k2.a1 + 2 * k3.a1 + k4.a1)
-    phi2 += (stepSize / 6) * (v2 + 2 * v2_2 + 2 * v2_3 + v2_4)
-    v2 += (stepSize / 6) * (k1.a2 + 2 * k2.a2 + 2 * k3.a2 + k4.a2)
-    nVal = nextN
-
-    const nextState = evaluateState(nVal, phi1, v1, phi2, v2)
-    if (nextState.phase1Abs > heavyValleyDeviationMax) heavyValleyDeviationMax = nextState.phase1Abs
-    if (!capturedCmb && nVal >= nCmb) {
+    const nextState = evaluateRightHandSide(logScale, currentState)
+    if (nextState.phase1Absolute > heavyValleyDeviationMax) {
+      heavyValleyDeviationMax = nextState.phase1Absolute
+    }
+    if (!capturedCmb && logScale >= logScaleCmb) {
       omegaPhiAtCmb = nextState.omegaPhi
       capturedCmb = true
     }
-    if (nextState.rhoPhi > 1e-12 && previousState.rhoPhi > 1e-12 && step > 5) {
-      const dRhoDn = (nextState.rhoPhi - previousState.rhoPhi) / stepSize
-      const midRho = 0.5 * (nextState.rhoPhi + previousState.rhoPhi)
-      const midW = 0.5 * (nextState.wPhi + previousState.wPhi)
-      const residual = Math.abs(dRhoDn + 3 * (1 + midW) * midRho) / (midRho + 1e-12)
+    if (nextState.fieldDensity > 1e-12 && previousState.fieldDensity > 1e-12 && step > 5) {
+      const densitySlope = (nextState.fieldDensity - previousState.fieldDensity) / stepSize
+      const midpointDensity = 0.5 * (nextState.fieldDensity + previousState.fieldDensity)
+      const midpointEquationOfState =
+        0.5 * (nextState.equationOfState + previousState.equationOfState)
+      const residual =
+        Math.abs(densitySlope + 3 * (1 + midpointEquationOfState) * midpointDensity) /
+        (midpointDensity + 1e-12)
       if (residual > maximumContinuityResidual) maximumContinuityResidual = residual
     }
-    if (nVal >= nZ2) {
-      sampleA.push(Math.exp(nVal))
-      sampleW.push(nextState.wPhi)
+    if (logScale >= logScaleDesiWindow) {
+      sampleScale.push(Math.exp(logScale))
+      sampleEquationOfState.push(nextState.equationOfState)
     }
     previousState = nextState
   }
 
-  let s1 = 0
-  let sx = 0
-  let sxx = 0
-  let sy = 0
-  let sxy = 0
-  for (let index = 0; index < sampleA.length; index += 1) {
-    const x = 1 - sampleA[index]!
-    const y = sampleW[index]!
-    s1 += 1
-    sx += x
-    sxx += x * x
-    sy += y
-    sxy += x * y
+  let countSum = 0
+  let sumX = 0
+  let sumXX = 0
+  let sumY = 0
+  let sumXY = 0
+  for (let index = 0; index < sampleScale.length; index += 1) {
+    const coordinateX = 1 - sampleScale[index]!
+    const valueY = sampleEquationOfState[index]!
+    countSum += 1
+    sumX += coordinateX
+    sumXX += coordinateX * coordinateX
+    sumY += valueY
+    sumXY += coordinateX * valueY
   }
-  const determinant = s1 * sxx - sx * sx
+  const determinant = countSum * sumXX - sumX * sumX
   return {
     omegaPhiToday: previousState.omegaPhi,
     omegaPhiAtCmb,
-    wToday: previousState.wPhi,
-    cplWZero: determinant > 1e-15 ? (sxx * sy - sx * sxy) / determinant : previousState.wPhi,
-    cplWSlope: determinant > 1e-15 ? (s1 * sxy - sx * sy) / determinant : 0,
+    wToday: previousState.equationOfState,
+    cplWZero:
+      determinant > 1e-15 ? (sumXX * sumY - sumX * sumXY) / determinant : previousState.equationOfState,
+    cplWSlope: determinant > 1e-15 ? (countSum * sumXY - sumX * sumY) / determinant : 0,
     heavyValleyDeviationMax,
     maximumContinuityResidual,
   }
@@ -5811,8 +6011,8 @@ function calibrateSingleCosineScaleForToday(
       900,
     ).omegaPhiToday
   let previousOmega = runAtScale(previousScale)
-  for (let step = 1; step <= 26; step += 1) {
-    const scale = 0.4 * baseScale * Math.pow(25, step / 26)
+  for (let step = 1; step <= 36; step += 1) {
+    const scale = 0.4 * baseScale * Math.pow(500, step / 36)
     const omega = runAtScale(scale)
     if (previousOmega < targetOmega && omega >= targetOmega) {
       let low = previousScale
@@ -5835,179 +6035,272 @@ function runGlobalSequesteringCheck(
   initialAngle: number,
   omegaScale: number,
 ): readonly SequesteringFutureSurvivalRow[] {
-  const omR = DESI_DR2_TARGETS.omegaRadiationToday
-  const omM = DESI_DR2_TARGETS.omegaMatterToday
-  const fSq = decayConstantOverMPl * decayConstantOverMPl
-  const nStart = Math.log(1e-4)
+  const omegaRadiation = DESI_DR2_TARGETS.omegaRadiationToday
+  const omegaMatter = DESI_DR2_TARGETS.omegaMatterToday
+  const decayConstantSquared = decayConstantOverMPl * decayConstantOverMPl
+  const initialLogScale = Math.log(1e-4)
   const pastSteps = 1200
-  const hN = -nStart / pastSteps
+  const logScaleStep = -initialLogScale / pastSteps
 
-  let nVal = nStart
+  let logScale = initialLogScale
   let theta = initialAngle
-  let u = 0
-  let tH0 = 0
-  let volInt = 0
-  let matterInt = 0
-  let potInt = 0
-  let kinInt = 0
+  let thetaSlope = 0
+  let cosmicTimeInHubbleUnits = 0
+  let volumeIntegral = 0
+  let matterIntegral = 0
+  let potentialIntegral = 0
+  let kineticIntegral = 0
 
-  const evalPast = (n: number, th: number, du: number) => {
-    const a = Math.exp(n)
-    const a3 = a * a * a
-    const rT = omR * Math.exp(-4 * n)
-    const mT = omM * Math.exp(-3 * n)
-    const vT = omegaScale * (1 - Math.cos(th))
-    const eSq = (rT + mT + vT) / Math.max(1e-12, 1 - (fSq * du * du) / 6)
-    const e = Math.sqrt(eSq)
-    const kT = (eSq * fSq * du * du) / 6
-    const fric = 3 - 2 * (rT / eSq) - 1.5 * (mT / eSq) - 0.5 * fSq * du * du
-    const force = ((3 * omegaScale) / (fSq * eSq)) * Math.sin(th)
+  const evaluatePast = (currentLogScale: number, currentTheta: number, currentSlope: number) => {
+    const scaleFactor = Math.exp(currentLogScale)
+    const scaleCube = scaleFactor * scaleFactor * scaleFactor
+    const radiationTerm = omegaRadiation * Math.exp(-4 * currentLogScale)
+    const matterTerm = omegaMatter * Math.exp(-3 * currentLogScale)
+    const potentialTerm = omegaScale * (1 - Math.cos(currentTheta))
+    const hubbleRatioSquared =
+      (radiationTerm + matterTerm + potentialTerm) /
+      Math.max(1e-12, 1 - (decayConstantSquared * currentSlope * currentSlope) / 6)
+    const hubbleRatio = Math.sqrt(hubbleRatioSquared)
+    const kineticTerm = (hubbleRatioSquared * decayConstantSquared * currentSlope * currentSlope) / 6
+    const friction =
+      3 -
+      2 * (radiationTerm / hubbleRatioSquared) -
+      1.5 * (matterTerm / hubbleRatioSquared) -
+      0.5 * decayConstantSquared * currentSlope * currentSlope
+    const drivingForce =
+      ((3 * omegaScale) / (decayConstantSquared * hubbleRatioSquared)) * Math.sin(currentTheta)
     return {
-      dTh: du,
-      dU: -fric * du - force,
-      dT: 1 / e,
-      dVol: a3 / e,
-      dMat: (a3 * mT) / e,
-      dPot: (a3 * vT) / e,
-      dKin: (a3 * kT) / e,
-      e,
-      vT,
+      derivativeTheta: currentSlope,
+      derivativeSlope: -friction * currentSlope - drivingForce,
+      derivativeTime: 1 / hubbleRatio,
+      derivativeVolume: scaleCube / hubbleRatio,
+      derivativeMatter: (scaleCube * matterTerm) / hubbleRatio,
+      derivativePotential: (scaleCube * potentialTerm) / hubbleRatio,
+      derivativeKinetic: (scaleCube * kineticTerm) / hubbleRatio,
+      hubbleRatio,
+      potentialTerm,
     }
   }
 
   for (let step = 0; step < pastSteps; step += 1) {
-    const k1 = evalPast(nVal, theta, u)
-    const k2 = evalPast(nVal + 0.5 * hN, theta + 0.5 * hN * k1.dTh, u + 0.5 * hN * k1.dU)
-    const k3 = evalPast(nVal + 0.5 * hN, theta + 0.5 * hN * k2.dTh, u + 0.5 * hN * k2.dU)
-    const k4 = evalPast(nVal + hN, theta + hN * k3.dTh, u + hN * k3.dU)
-    nVal += hN
-    theta += (hN / 6) * (k1.dTh + 2 * k2.dTh + 2 * k3.dTh + k4.dTh)
-    u += (hN / 6) * (k1.dU + 2 * k2.dU + 2 * k3.dU + k4.dU)
-    tH0 += (hN / 6) * (k1.dT + 2 * k2.dT + 2 * k3.dT + k4.dT)
-    volInt += (hN / 6) * (k1.dVol + 2 * k2.dVol + 2 * k3.dVol + k4.dVol)
-    matterInt += (hN / 6) * (k1.dMat + 2 * k2.dMat + 2 * k3.dMat + k4.dMat)
-    potInt += (hN / 6) * (k1.dPot + 2 * k2.dPot + 2 * k3.dPot + k4.dPot)
-    kinInt += (hN / 6) * (k1.dKin + 2 * k2.dKin + 2 * k3.dKin + k4.dKin)
+    const stage1 = evaluatePast(logScale, theta, thetaSlope)
+    const stage2 = evaluatePast(
+      logScale + 0.5 * logScaleStep,
+      theta + 0.5 * logScaleStep * stage1.derivativeTheta,
+      thetaSlope + 0.5 * logScaleStep * stage1.derivativeSlope,
+    )
+    const stage3 = evaluatePast(
+      logScale + 0.5 * logScaleStep,
+      theta + 0.5 * logScaleStep * stage2.derivativeTheta,
+      thetaSlope + 0.5 * logScaleStep * stage2.derivativeSlope,
+    )
+    const stage4 = evaluatePast(
+      logScale + logScaleStep,
+      theta + logScaleStep * stage3.derivativeTheta,
+      thetaSlope + logScaleStep * stage3.derivativeSlope,
+    )
+    logScale += logScaleStep
+    theta +=
+      (logScaleStep / 6) *
+      (stage1.derivativeTheta + 2 * stage2.derivativeTheta + 2 * stage3.derivativeTheta + stage4.derivativeTheta)
+    thetaSlope +=
+      (logScaleStep / 6) *
+      (stage1.derivativeSlope + 2 * stage2.derivativeSlope + 2 * stage3.derivativeSlope + stage4.derivativeSlope)
+    cosmicTimeInHubbleUnits +=
+      (logScaleStep / 6) *
+      (stage1.derivativeTime + 2 * stage2.derivativeTime + 2 * stage3.derivativeTime + stage4.derivativeTime)
+    volumeIntegral +=
+      (logScaleStep / 6) *
+      (stage1.derivativeVolume +
+        2 * stage2.derivativeVolume +
+        2 * stage3.derivativeVolume +
+        stage4.derivativeVolume)
+    matterIntegral +=
+      (logScaleStep / 6) *
+      (stage1.derivativeMatter +
+        2 * stage2.derivativeMatter +
+        2 * stage3.derivativeMatter +
+        stage4.derivativeMatter)
+    potentialIntegral +=
+      (logScaleStep / 6) *
+      (stage1.derivativePotential +
+        2 * stage2.derivativePotential +
+        2 * stage3.derivativePotential +
+        stage4.derivativePotential)
+    kineticIntegral +=
+      (logScaleStep / 6) *
+      (stage1.derivativeKinetic +
+        2 * stage2.derivativeKinetic +
+        2 * stage3.derivativeKinetic +
+        stage4.derivativeKinetic)
   }
 
-  const stToday = evalPast(0, theta, u)
-  const vToday = stToday.vT
-  let rVol = volInt
-  let rMat = matterInt
-  let rPot = potInt
-  let rKin = kinInt
-  let lnA = 0
-  let v = stToday.e * u
-  let tau = tH0
+  const stateToday = evaluatePast(0, theta, thetaSlope)
+  const potentialToday = stateToday.potentialTerm
+  let rescaledVolume = volumeIntegral
+  let rescaledMatter = matterIntegral
+  let rescaledPotential = potentialIntegral
+  let rescaledKinetic = kineticIntegral
+  let futureLogScale = 0
+  let timeVelocity = stateToday.hubbleRatio * thetaSlope
+  let futureTime = cosmicTimeInHubbleUnits
 
   const cutoffs = [1, 5, 25, 100] as const
   const rows: SequesteringFutureSurvivalRow[] = []
-  const record = (ratio: number) => {
-    const avgM = rMat / rVol
-    const avgV = rPot / rVol
-    const avgK = rKin / rVol
-    const offset = 0.25 * avgM + (avgV - 0.5 * avgK)
+  const recordCutoff = (ratio: number) => {
+    const averageMatter = rescaledMatter / rescaledVolume
+    const averagePotential = rescaledPotential / rescaledVolume
+    const averageKinetic = rescaledKinetic / rescaledVolume
+    const sequesteringOffset = 0.25 * averageMatter + (averagePotential - 0.5 * averageKinetic)
     rows.push({
       futureCutoffTOverT0: ratio,
-      survivingPositiveFractionToday: Math.max(0, 1 - offset / vToday),
+      survivingPositiveFractionToday: Math.max(0, 1 - sequesteringOffset / potentialToday),
       radiativeShiftCancellationResidual: 0,
     })
   }
-  record(1)
+  recordCutoff(1)
 
-  const mPhiOverH0 = Math.sqrt(3 * omegaScale) / decayConstantOverMPl
-  const stepTau = Math.min(0.02, 0.06 / Math.max(1, mPhiOverH0))
-  const evalFuture = (
-    curLnA: number,
-    curTh: number,
-    curV: number,
-    curVol: number,
-    curMat: number,
-    curPot: number,
-    curKin: number,
+  const massOverHubbleZero = Math.sqrt(3 * omegaScale) / decayConstantOverMPl
+  const futureTimeStep = Math.min(0.02, 0.06 / Math.max(1, massOverHubbleZero))
+  const evaluateFuture = (
+    currentLogScale: number,
+    currentTheta: number,
+    currentVelocity: number,
+    currentVolume: number,
+    currentMatter: number,
+    currentPotential: number,
+    currentKinetic: number,
   ) => {
-    const mT = omM * Math.exp(-3 * curLnA)
-    const vT = omegaScale * (1 - Math.cos(curTh))
-    const kT = (fSq * curV * curV) / 6
-    const eSq = Math.max(1e-30, mT + vT + kT)
-    const e = Math.sqrt(eSq)
+    const matterTerm = omegaMatter * Math.exp(-3 * currentLogScale)
+    const potentialTerm = omegaScale * (1 - Math.cos(currentTheta))
+    const kineticTerm = (decayConstantSquared * currentVelocity * currentVelocity) / 6
+    const hubbleRatioSquared = Math.max(1e-30, matterTerm + potentialTerm + kineticTerm)
+    const hubbleRatio = Math.sqrt(hubbleRatioSquared)
     return {
-      dLnA: e,
-      dTh: curV,
-      dV: -3 * e * curV - ((3 * omegaScale) / fSq) * Math.sin(curTh),
-      dVol: 1 - 3 * e * curVol,
-      dMat: mT - 3 * e * curMat,
-      dPot: vT - 3 * e * curPot,
-      dKin: kT - 3 * e * curKin,
+      derivativeLogScale: hubbleRatio,
+      derivativeTheta: currentVelocity,
+      derivativeVelocity:
+        -3 * hubbleRatio * currentVelocity -
+        ((3 * omegaScale) / decayConstantSquared) * Math.sin(currentTheta),
+      derivativeVolume: 1 - 3 * hubbleRatio * currentVolume,
+      derivativeMatter: matterTerm - 3 * hubbleRatio * currentMatter,
+      derivativePotential: potentialTerm - 3 * hubbleRatio * currentPotential,
+      derivativeKinetic: kineticTerm - 3 * hubbleRatio * currentKinetic,
     }
   }
 
-  let nextIdx = 1
-  while (nextIdx < cutoffs.length) {
-    const targetTau = cutoffs[nextIdx]! * tH0
-    while (tau < targetTau) {
-      const h = Math.min(stepTau, targetTau - tau)
-      const k1 = evalFuture(lnA, theta, v, rVol, rMat, rPot, rKin)
-      const k2 = evalFuture(
-        lnA + 0.5 * h * k1.dLnA,
-        theta + 0.5 * h * k1.dTh,
-        v + 0.5 * h * k1.dV,
-        rVol + 0.5 * h * k1.dVol,
-        rMat + 0.5 * h * k1.dMat,
-        rPot + 0.5 * h * k1.dPot,
-        rKin + 0.5 * h * k1.dKin,
+  let nextCutoffIndex = 1
+  while (nextCutoffIndex < cutoffs.length) {
+    const targetTime = cutoffs[nextCutoffIndex]! * cosmicTimeInHubbleUnits
+    while (futureTime < targetTime) {
+      const stepDelta = Math.min(futureTimeStep, targetTime - futureTime)
+      const stage1 = evaluateFuture(
+        futureLogScale,
+        theta,
+        timeVelocity,
+        rescaledVolume,
+        rescaledMatter,
+        rescaledPotential,
+        rescaledKinetic,
       )
-      const k3 = evalFuture(
-        lnA + 0.5 * h * k2.dLnA,
-        theta + 0.5 * h * k2.dTh,
-        v + 0.5 * h * k2.dV,
-        rVol + 0.5 * h * k2.dVol,
-        rMat + 0.5 * h * k2.dMat,
-        rPot + 0.5 * h * k2.dPot,
-        rKin + 0.5 * h * k2.dKin,
+      const stage2 = evaluateFuture(
+        futureLogScale + 0.5 * stepDelta * stage1.derivativeLogScale,
+        theta + 0.5 * stepDelta * stage1.derivativeTheta,
+        timeVelocity + 0.5 * stepDelta * stage1.derivativeVelocity,
+        rescaledVolume + 0.5 * stepDelta * stage1.derivativeVolume,
+        rescaledMatter + 0.5 * stepDelta * stage1.derivativeMatter,
+        rescaledPotential + 0.5 * stepDelta * stage1.derivativePotential,
+        rescaledKinetic + 0.5 * stepDelta * stage1.derivativeKinetic,
       )
-      const k4 = evalFuture(
-        lnA + h * k3.dLnA,
-        theta + h * k3.dTh,
-        v + h * k3.dV,
-        rVol + h * k3.dVol,
-        rMat + h * k3.dMat,
-        rPot + h * k3.dPot,
-        rKin + h * k3.dKin,
+      const stage3 = evaluateFuture(
+        futureLogScale + 0.5 * stepDelta * stage2.derivativeLogScale,
+        theta + 0.5 * stepDelta * stage2.derivativeTheta,
+        timeVelocity + 0.5 * stepDelta * stage2.derivativeVelocity,
+        rescaledVolume + 0.5 * stepDelta * stage2.derivativeVolume,
+        rescaledMatter + 0.5 * stepDelta * stage2.derivativeMatter,
+        rescaledPotential + 0.5 * stepDelta * stage2.derivativePotential,
+        rescaledKinetic + 0.5 * stepDelta * stage2.derivativeKinetic,
       )
-      lnA += (h / 6) * (k1.dLnA + 2 * k2.dLnA + 2 * k3.dLnA + k4.dLnA)
-      theta += (h / 6) * (k1.dTh + 2 * k2.dTh + 2 * k3.dTh + k4.dTh)
-      v += (h / 6) * (k1.dV + 2 * k2.dV + 2 * k3.dV + k4.dV)
-      rVol += (h / 6) * (k1.dVol + 2 * k2.dVol + 2 * k3.dVol + k4.dVol)
-      rMat += (h / 6) * (k1.dMat + 2 * k2.dMat + 2 * k3.dMat + k4.dMat)
-      rPot += (h / 6) * (k1.dPot + 2 * k2.dPot + 2 * k3.dPot + k4.dPot)
-      rKin += (h / 6) * (k1.dKin + 2 * k2.dKin + 2 * k3.dKin + k4.dKin)
-      tau += h
+      const stage4 = evaluateFuture(
+        futureLogScale + stepDelta * stage3.derivativeLogScale,
+        theta + stepDelta * stage3.derivativeTheta,
+        timeVelocity + stepDelta * stage3.derivativeVelocity,
+        rescaledVolume + stepDelta * stage3.derivativeVolume,
+        rescaledMatter + stepDelta * stage3.derivativeMatter,
+        rescaledPotential + stepDelta * stage3.derivativePotential,
+        rescaledKinetic + stepDelta * stage3.derivativeKinetic,
+      )
+      futureLogScale +=
+        (stepDelta / 6) *
+        (stage1.derivativeLogScale +
+          2 * stage2.derivativeLogScale +
+          2 * stage3.derivativeLogScale +
+          stage4.derivativeLogScale)
+      theta +=
+        (stepDelta / 6) *
+        (stage1.derivativeTheta +
+          2 * stage2.derivativeTheta +
+          2 * stage3.derivativeTheta +
+          stage4.derivativeTheta)
+      timeVelocity +=
+        (stepDelta / 6) *
+        (stage1.derivativeVelocity +
+          2 * stage2.derivativeVelocity +
+          2 * stage3.derivativeVelocity +
+          stage4.derivativeVelocity)
+      rescaledVolume +=
+        (stepDelta / 6) *
+        (stage1.derivativeVolume +
+          2 * stage2.derivativeVolume +
+          2 * stage3.derivativeVolume +
+          stage4.derivativeVolume)
+      rescaledMatter +=
+        (stepDelta / 6) *
+        (stage1.derivativeMatter +
+          2 * stage2.derivativeMatter +
+          2 * stage3.derivativeMatter +
+          stage4.derivativeMatter)
+      rescaledPotential +=
+        (stepDelta / 6) *
+        (stage1.derivativePotential +
+          2 * stage2.derivativePotential +
+          2 * stage3.derivativePotential +
+          stage4.derivativePotential)
+      rescaledKinetic +=
+        (stepDelta / 6) *
+        (stage1.derivativeKinetic +
+          2 * stage2.derivativeKinetic +
+          2 * stage3.derivativeKinetic +
+          stage4.derivativeKinetic)
+      futureTime += stepDelta
     }
-    record(cutoffs[nextIdx]!)
-    nextIdx += 1
+    recordCutoff(cutoffs[nextCutoffIndex]!)
+    nextCutoffIndex += 1
   }
   return rows
 }
 
 export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgcDarkEnergyReport {
-  const mPlFull = UNIFICATION_ANCHORS.planckMassFullGeV
-  const mPlRed = UNIFICATION_ANCHORS.planckMassReducedGeV
-  const h0PerSec = (DESI_DR2_TARGETS.hubbleKmPerSecPerMpc * 1000) / 3.085_677_581_491_367e22
-  const h0GeV = h0PerSec * UNIFICATION_ANCHORS.hbarGeVSeconds
-  const rhoCritGeV4 = 3 * mPlRed * mPlRed * h0GeV * h0GeV
+  const planckMassFullGeV = UNIFICATION_ANCHORS.planckMassFullGeV
+  const planckMassReducedGeV = UNIFICATION_ANCHORS.planckMassReducedGeV
+  const hubbleZeroPerSecond =
+    (DESI_DR2_TARGETS.hubbleKmPerSecPerMpc * 1000) / 3.085_677_581_491_367e22
+  const hubbleZeroGeV = hubbleZeroPerSecond * UNIFICATION_ANCHORS.hbarGeVSeconds
+  const criticalDensityGeV4 =
+    3 * planckMassReducedGeV * planckMassReducedGeV * hubbleZeroGeV * hubbleZeroGeV
 
   const bareM96ActionS = 2 * Math.PI * DESI_DR2_TARGETS.bareM96InverseAlphaGut // 283.560153
   const bareM96DecayConstantWgcOverMPl = 1 / bareM96ActionS // 3.52659e-3 M_Pl,red
-  const mGutRefGeV = CANDIDATE_A14_SCALES.grandUnificationScaleGeV
+  const grandUnificationReferenceGeV = CANDIDATE_A14_SCALES.grandUnificationScaleGeV
 
   // -----------------------------------------------------------------------------------------------
   // Test 3A: KNP 2-Axion Alignment on Integer L_{5,2} Lattice (|det Q| = 1 vs |det Q| > 1)
   // -----------------------------------------------------------------------------------------------
-  const spectatorActionS0 = 310.0 // > S_IR = 283.56 => exponentially suppressed by e^{-26.44} = 3.3e-12!
-  const fundamentalFForExactSublatticeWgc = 1 / (Math.SQRT2 * spectatorActionS0) // 2.281e-3 M_Pl,red => R_CH(e1,e2) = 1.000!
+  const spectatorActionS0 = 310.0 // > S_IR = 283.56 => exponentially suppressed by e^{-26.44} = 3.3e-12
+  const fundamentalFForExactSublatticeWgc = 1 / (Math.SQRT2 * spectatorActionS0)
 
-  const knpSpecs: readonly {
+  // Every matrix uses primitive coprime integer rows on Z^2 with exact sublattice index |det Q|
+  const knpSpecifications: readonly {
     readonly label: string
     readonly matrix: readonly [readonly [number, number], readonly [number, number]]
   }[] = [
@@ -6015,45 +6308,46 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
     { label: 'Fibonacci F_13/F_14 (|det Q|=1, f_eff~0.62)', matrix: [[233, 144], [377, 233]] },
     { label: 'Fibonacci F_14/F_15 (|det Q|=1, f_eff~1.01)', matrix: [[377, 233], [610, 377]] },
     { label: 'Unimodular KNP (N=200, |det Q|=1)', matrix: [[200, 199], [201, 200]] },
-    { label: 'Non-unimodular det Q = 2 (sublattice index 2)', matrix: [[200, 198], [201, 200]] },
-    { label: 'Non-unimodular det Q = 5 (sublattice index 5)', matrix: [[200, 195], [201, 200]] },
-    { label: 'Non-unimodular det Q = 13 (sublattice index 13)', matrix: [[233, 131], [377, 233]] },
+    { label: 'Non-unimodular det Q = -2 (coprime rows, idx=2)', matrix: [[144, 89], [610, 377]] },
+    { label: 'Non-unimodular det Q = -5 (coprime rows, idx=5)', matrix: [[144, 89], [1309, 809]] },
+    { label: 'Non-unimodular det Q = -13 (coprime rows, idx=13)', matrix: [[144, 89], [3173, 1961]] },
   ]
 
-  const knpAlignmentRows: KnpAlignmentLatticeRow[] = knpSpecs.map((spec) => {
-    const [[n1, m1], [n2, m2]] = spec.matrix
-    const determinantQ = n1 * m2 - n2 * m1
+  const knpAlignmentRows: KnpAlignmentLatticeRow[] = knpSpecifications.map((specification) => {
+    const [[chargeN1, chargeM1], [chargeN2, chargeM2]] = specification.matrix
+    const determinantQ = chargeN1 * chargeM2 - chargeN2 * chargeM1
     const sublatticeIndex = Math.abs(determinantQ)
-    const f = fundamentalFForExactSublatticeWgc
-    const effectiveDecayConstantOverMPl = (Math.hypot(m1, n1) * f) / sublatticeIndex
+    const decayConstant = fundamentalFForExactSublatticeWgc
+    const effectiveDecayConstantOverMPl = (Math.hypot(chargeM1, chargeN1) * decayConstant) / sublatticeIndex
 
     // Exact 2-instanton charge-to-action vectors z_k = (1 / (S_k * f)) * (n_k, m_k) at S_1 = 260, S_2 = 283.56
-    const s1 = 260.0
-    const s2 = bareM96ActionS
-    const z1x = n1 / (s1 * f)
-    const z1y = m1 / (s1 * f)
-    const z2x = n2 / (s2 * f)
-    const z2y = m2 / (s2 * f)
-    const crossMagnitude = Math.abs(z1x * z2y - z1y * z2x)
-    const diffNorm = Math.hypot(z1x - z2x, z1y - z2y)
-    const sumNorm = Math.hypot(z1x + z2x, z1y + z2y)
-    const twoInstantonConvexHullInradius = crossMagnitude / Math.max(diffNorm, sumNorm)
+    const heavyActionOne = 260.0
+    const lightActionTwo = bareM96ActionS
+    const vector1X = chargeN1 / (heavyActionOne * decayConstant)
+    const vector1Y = chargeM1 / (heavyActionOne * decayConstant)
+    const vector2X = chargeN2 / (lightActionTwo * decayConstant)
+    const vector2Y = chargeM2 / (lightActionTwo * decayConstant)
+    const crossMagnitude = Math.abs(vector1X * vector2Y - vector1Y * vector2X)
+    const differenceNorm = Math.hypot(vector1X - vector2X, vector1Y - vector2Y)
+    const sumNorm = Math.hypot(vector1X + vector2X, vector1Y + vector2Y)
+    const twoInstantonConvexHullInradius = crossMagnitude / Math.max(differenceNorm, sumNorm)
 
     // With fundamental unit-charge lattice spectators e_1=(1,0), e_2=(0,1) at action S_0 = 310:
-    //   ||z_{e_1}|| = ||z_{e_2}|| = 1 / (S_0 * f) = sqrt(2) => inradius of diamond Conv(+-z_e1, +-z_e2) = 1.0000!
-    const spectatorNorm = 1 / (spectatorActionS0 * f)
+    //   ||z_{e_1}|| = ||z_{e_2}|| = 1 / (S_0 * f) = sqrt(2) => inradius of diamond Conv(+-z_e1, +-z_e2) = 1.0000
+    const spectatorNorm = 1 / (spectatorActionS0 * decayConstant)
     const withSpectatorLatticeConvexHullInradius = spectatorNorm / Math.SQRT2
-    const spectatorPotentialSuppressionRatio = Math.exp(-(spectatorActionS0 - s2))
-    const strongSingleDominantWgcProduct = effectiveDecayConstantOverMPl * s2
-    const chargeNorm = Math.hypot(n2, m2)
-    const speciesScaleOverMgut = mPlRed / Math.sqrt(Math.max(2, chargeNorm)) / mGutRefGeV
+    const spectatorPotentialSuppressionRatio = Math.exp(-(spectatorActionS0 - lightActionTwo))
+    const strongSingleDominantWgcProduct = effectiveDecayConstantOverMPl * lightActionTwo
+    const chargeNorm = Math.hypot(chargeN2, chargeM2)
+    const speciesScaleOverMgut =
+      planckMassReducedGeV / Math.sqrt(Math.max(2, chargeNorm)) / grandUnificationReferenceGeV
 
     return {
-      label: spec.label,
-      chargeMatrix: spec.matrix,
+      label: specification.label,
+      chargeMatrix: specification.matrix,
       determinantQ,
       sublatticeIndex,
-      fundamentalDecayConstantOverMPl: f,
+      fundamentalDecayConstantOverMPl: decayConstant,
       effectiveDecayConstantOverMPl,
       twoInstantonConvexHullInradius,
       withSpectatorLatticeConvexHullInradius,
@@ -6066,17 +6360,18 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
     }
   })
 
-  // Exact 2-axion coupled RK4 evolution for Fibonacci F_12/F_13 (f_eff = 0.386 M_Pl,red)
+  // Exact stiff L-stable SDIRK 2-axion evolution for Fibonacci F_12/F_13 (f_eff = 0.386 M_Pl,red)
   const knpDesiRow = knpAlignmentRows[0]!
   const knpEffectiveF = knpDesiRow.effectiveDecayConstantOverMPl
-  const knpCalibrated = calibrateSingleCosineScaleForToday(knpEffectiveF, 0.78 * Math.PI)
+  const knpInitialAngle = 0.94 * Math.PI
+  const knpCalibrated = calibrateSingleCosineScaleForToday(knpEffectiveF, knpInitialAngle)
   const knpTwoField = integrateTwoAxionKnpCosmology(
     knpDesiRow.chargeMatrix,
     knpDesiRow.fundamentalDecayConstantOverMPl,
-    120.0, // heavy valley locking mass >> H_0
+    50.0, // heavy valley scale >> light dark-energy scale (stiff m_heavy/H_0 ~ 10^6 handled by L-stable SDIRK)
     knpCalibrated.omegaScale,
-    0.78 * Math.PI,
-    2400,
+    knpInitialAngle,
+    1600,
   )
   const knpFibonacciTwoAxionCosmology = {
     effectiveDecayConstantOverMPl: knpEffectiveF,
@@ -6097,7 +6392,10 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
   // -----------------------------------------------------------------------------------------------
   // Test 3B: Multi-Instanton Harmonic Phase Interference V(phi) = L1^4(1-cos(phi/f)) + L2^4(1-cos(N phi/f + delta))
   // -----------------------------------------------------------------------------------------------
-  const harmonicSpecs: readonly { readonly harmonicOrderN: number; readonly decayConstantOverMPl: number }[] = [
+  const harmonicSpecifications: readonly {
+    readonly harmonicOrderN: number
+    readonly decayConstantOverMPl: number
+  }[] = [
     { harmonicOrderN: 2, decayConstantOverMPl: bareM96DecayConstantWgcOverMPl },
     { harmonicOrderN: 2, decayConstantOverMPl: 0.05 },
     { harmonicOrderN: 2, decayConstantOverMPl: 0.15 },
@@ -6106,105 +6404,114 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
     { harmonicOrderN: 4, decayConstantOverMPl: 0.15 },
   ]
 
-  const multiInstantonHarmonicRows: MultiInstantonHarmonicRow[] = harmonicSpecs.map((spec) => {
-    const nOrder = spec.harmonicOrderN
-    const f = spec.decayConstantOverMPl
-    const ratioR = 1 / (nOrder * nOrder)
-    const singleTowerMaxS1 = (2 * Math.log(nOrder)) / (nOrder - 1)
-    const m96NaturalSuppressionLog10Shortfall =
-      ((nOrder - 1) * bareM96ActionS - 2 * Math.log(nOrder)) / Math.LN10
+  const multiInstantonHarmonicRows: MultiInstantonHarmonicRow[] = harmonicSpecifications.map(
+    (specification) => {
+      const harmonicOrder = specification.harmonicOrderN
+      const decayConstant = specification.decayConstantOverMPl
+      const amplitudeRatio = 1 / (harmonicOrder * harmonicOrder)
+      const singleTowerMaximumActionS1 = (2 * Math.log(harmonicOrder)) / (harmonicOrder - 1)
+      const m96NaturalSuppressionLog10Shortfall =
+        ((harmonicOrder - 1) * bareM96ActionS - 2 * Math.log(harmonicOrder)) / Math.LN10
 
-    // Exact potential at phase delta = -N pi (so at u = theta - pi = 0, V''(pi) = 0 identically!)
-    const phaseDelta = -nOrder * Math.PI
-    const evaluateNormalized = (theta: number) => {
-      const value = 1 - Math.cos(theta) + ratioR * (1 - Math.cos(nOrder * theta + phaseDelta))
-      const derivative = Math.sin(theta) + ratioR * nOrder * Math.sin(nOrder * theta + phaseDelta)
-      const secondDerivative =
-        Math.cos(theta) + ratioR * nOrder * nOrder * Math.cos(nOrder * theta + phaseDelta)
-      return { value, derivative, secondDerivative }
-    }
-    const atHilltop = evaluateNormalized(Math.PI)
-    const quadraticCancellationErrorAtHilltop = Math.abs(atHilltop.secondDerivative)
-
-    // Plateau half-width where |eta_V(u)| = 1: |u_plat| = 2 f / sqrt(N^2 - 1)
-    const plateauHalfWidthAngleRadians = Math.min(
-      0.8,
-      (2 * f) / Math.sqrt(nOrder * nOrder - 1),
-    )
-    const plateauHalfWidthFieldMPl = f * plateauHalfWidthAngleRadians
-    const requiredAmplitudeTuningRelative = 0.6 * f * f
-
-    const probeU = 0.5 * plateauHalfWidthAngleRadians
-    const probePoint = evaluateNormalized(Math.PI - probeU)
-    const slowRollEpsilonAtHalfPlateau =
-      (0.5 / (f * f)) * Math.pow(probePoint.derivative / probePoint.value, 2)
-    const slowRollEtaAtHalfPlateau =
-      (1 / (f * f)) * (probePoint.secondDerivative / probePoint.value)
-
-    // Calibrate overall amplitude Lambda_1^4 so plateau starts at V_0 = 0.36 -> hits ~Omega_Lambda ~ 0.68
-    const initialTheta = Math.PI - 0.55 * plateauHalfWidthAngleRadians
-    const rawScale = DESI_DR2_TARGETS.omegaLambdaToday / evaluateNormalized(initialTheta).value
-    let scale = rawScale
-    if (f >= 0.04) {
-      let low = 0.5 * rawScale
-      let high = 2.5 * rawScale
-      for (let iteration = 0; iteration < 16; iteration += 1) {
-        const mid = 0.5 * (low + high)
-        const testOut = integrateSingleAxionCosmology(
-          (theta) => {
-            const p = evaluateNormalized(theta)
-            return { value: mid * p.value, derivative: mid * p.derivative }
-          },
-          f,
-          initialTheta,
-          1000,
-        )
-        if (testOut.omegaPhiToday < DESI_DR2_TARGETS.omegaLambdaToday) low = mid
-        else high = mid
+      // Exact potential at phase delta = -N pi (so at u = theta - pi = 0, V''(pi) = 0 identically)
+      const phaseDelta = -harmonicOrder * Math.PI
+      const evaluateNormalized = (theta: number) => {
+        const value =
+          1 - Math.cos(theta) + amplitudeRatio * (1 - Math.cos(harmonicOrder * theta + phaseDelta))
+        const derivative =
+          Math.sin(theta) + amplitudeRatio * harmonicOrder * Math.sin(harmonicOrder * theta + phaseDelta)
+        const secondDerivative =
+          Math.cos(theta) +
+          amplitudeRatio * harmonicOrder * harmonicOrder * Math.cos(harmonicOrder * theta + phaseDelta)
+        return { value, derivative, secondDerivative }
       }
-      scale = 0.5 * (low + high)
-    }
+      const atHilltop = evaluateNormalized(Math.PI)
+      const quadraticCancellationErrorAtHilltop = Math.abs(atHilltop.secondDerivative)
 
-    const simulated = integrateSingleAxionCosmology(
-      (theta) => {
-        const p = evaluateNormalized(theta)
-        return { value: scale * p.value, derivative: scale * p.derivative }
-      },
-      f,
-      initialTheta,
-      1800,
-    )
+      // Plateau half-width where |eta_V(u)| = 1: |u_plat| = 2 f / sqrt(N^2 - 1)
+      const plateauHalfWidthAngleRadians = Math.min(
+        0.8,
+        (2 * decayConstant) / Math.sqrt(harmonicOrder * harmonicOrder - 1),
+      )
+      const plateauHalfWidthFieldMPl = decayConstant * plateauHalfWidthAngleRadians
+      const requiredAmplitudeTuningRelative = 0.6 * decayConstant * decayConstant
 
-    return {
-      harmonicOrderN: nOrder,
-      decayConstantOverMPl: f,
-      requiredAmplitudeRatioR: ratioR,
-      singleTowerMaximumActionS1: singleTowerMaxS1,
-      singleTowerBreakdownBelowUnity: singleTowerMaxS1 < 1.0,
-      m96NaturalSuppressionLog10Shortfall,
-      quadraticCancellationErrorAtHilltop,
-      plateauHalfWidthAngleRadians,
-      plateauHalfWidthFieldMPl,
-      requiredAmplitudeTuningRelative,
-      slowRollEpsilonAtHalfPlateau,
-      slowRollEtaAtHalfPlateau,
-      simulatedOmegaPhiToday: simulated.omegaPhiToday,
-      simulatedWZero: simulated.cplWZero,
-      simulatedWSlope: simulated.cplWSlope,
-      desiChiSquaredIndependent: computeDesiDr2ChiSquared(simulated.cplWZero, simulated.cplWSlope, 0),
-      desiChiSquaredCorrelated: computeDesiDr2ChiSquared(
-        simulated.cplWZero,
-        simulated.cplWSlope,
-        DESI_DR2_TARGETS.typicalCorrelationWZeroWSlope,
-      ),
-    }
-  })
+      const probeDisplacement = 0.5 * plateauHalfWidthAngleRadians
+      const probePoint = evaluateNormalized(Math.PI - probeDisplacement)
+      const slowRollEpsilonAtHalfPlateau =
+        (0.5 / (decayConstant * decayConstant)) *
+        Math.pow(probePoint.derivative / probePoint.value, 2)
+      const slowRollEtaAtHalfPlateau =
+        (1 / (decayConstant * decayConstant)) * (probePoint.secondDerivative / probePoint.value)
+
+      const initialTheta = Math.PI - 0.55 * plateauHalfWidthAngleRadians
+      const rawScale = DESI_DR2_TARGETS.omegaLambdaToday / evaluateNormalized(initialTheta).value
+      let scale = rawScale
+      if (decayConstant >= 0.04) {
+        let low = 0.5 * rawScale
+        let high = 2.5 * rawScale
+        for (let iteration = 0; iteration < 16; iteration += 1) {
+          const midpoint = 0.5 * (low + high)
+          const trialCosmology = integrateSingleAxionCosmology(
+            (theta) => {
+              const point = evaluateNormalized(theta)
+              return { value: midpoint * point.value, derivative: midpoint * point.derivative }
+            },
+            decayConstant,
+            initialTheta,
+            1000,
+          )
+          if (trialCosmology.omegaPhiToday < DESI_DR2_TARGETS.omegaLambdaToday) low = midpoint
+          else high = midpoint
+        }
+        scale = 0.5 * (low + high)
+      }
+
+      const simulated = integrateSingleAxionCosmology(
+        (theta) => {
+          const point = evaluateNormalized(theta)
+          return { value: scale * point.value, derivative: scale * point.derivative }
+        },
+        decayConstant,
+        initialTheta,
+        1800,
+      )
+
+      return {
+        harmonicOrderN: harmonicOrder,
+        decayConstantOverMPl: decayConstant,
+        requiredAmplitudeRatioR: amplitudeRatio,
+        singleTowerMaximumActionS1,
+        singleTowerBreakdownBelowUnity: singleTowerMaximumActionS1 < 1.0,
+        m96NaturalSuppressionLog10Shortfall,
+        quadraticCancellationErrorAtHilltop,
+        plateauHalfWidthAngleRadians,
+        plateauHalfWidthFieldMPl,
+        requiredAmplitudeTuningRelative,
+        slowRollEpsilonAtHalfPlateau,
+        slowRollEtaAtHalfPlateau,
+        simulatedOmegaPhiToday: simulated.omegaPhiToday,
+        simulatedWZero: simulated.cplWZero,
+        simulatedWSlope: simulated.cplWSlope,
+        desiChiSquaredIndependent: computeDesiDr2ChiSquared(
+          simulated.cplWZero,
+          simulated.cplWSlope,
+          0,
+        ),
+        desiChiSquaredCorrelated: computeDesiDr2ChiSquared(
+          simulated.cplWZero,
+          simulated.cplWSlope,
+          DESI_DR2_TARGETS.typicalCorrelationWZeroWSlope,
+        ),
+      }
+    },
+  )
 
   // -----------------------------------------------------------------------------------------------
   // Test 3C: Kaloper-Padilla Sequestering + 2D Thawing Quintessence Window Scan vs DESI DR2 (2025)
   // -----------------------------------------------------------------------------------------------
-  const decayConstantGrid = [0.2, 0.3, 0.4, 0.5, 0.65, 0.85, 1.15] as const
-  const initialAngleGridOverPi = [0.55, 0.68, 0.78, 0.86, 0.92] as const
+  const decayConstantGrid = [0.15, 0.22, 0.3, 0.4, 0.55, 0.75, 1.05] as const
+  const initialAngleGridOverPi = [0.65, 0.78, 0.88, 0.94, 0.975, 0.992] as const
   const thawingWindowRows: ThawingQuintessenceDesiWindowRow[] = []
 
   for (const decayConstantOverMPl of decayConstantGrid) {
@@ -6221,8 +6528,8 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
         initialAngle,
         1800,
       )
-      const lambdaFourthGeV4 = calibrated.omegaScale * rhoCritGeV4
-      const requiredInstantonActionS = Math.log(Math.pow(mPlFull, 4) / lambdaFourthGeV4)
+      const lambdaFourthGeV4 = calibrated.omegaScale * criticalDensityGeV4
+      const requiredInstantonActionS = Math.log(Math.pow(planckMassFullGeV, 4) / lambdaFourthGeV4)
       const desiChiSquaredIndependent = computeDesiDr2ChiSquared(
         trajectory.cplWZero,
         trajectory.cplWSlope,
