@@ -1,0 +1,320 @@
+\section{Relativistic Matter}
+\label{sec:scattering}
+
+Discrete spacetime dynamics must satisfy four interlocking requirements before confronting observational bounds. Relativistic covariance must suppress speed-of-light splitting and lattice anisotropy without hiding non-local stencil blowup. A strictly local unitary micro-rule over exact algebraic arithmetic must sustain nontrivial three-dimensional elastic scattering that agrees with real-space collisions. Warped gauge renormalization must clear proton-decay limits and quantify how brane-localized kinetic terms narrow electroweak unification residuals. Finally, discrete boundary spectra must face full flavor precision and radiative vacuum-energy stability without concealing integer look-elsewhere costs or external global constraints.
+
+\subsection{Boost Rigidity}
+\label{subsec:boost-rigidity}
+
+On the four-dimensional Minkowski checkerboard lattice $D_{3, 1} = \{x \in \mathbb{Z}^4 : x_0 + x_1 + x_2 + x_3 \equiv 0 \pmod 2\}$ with metric $\eta = \diag(-1, 1, 1, 1)$, spatial octahedral symmetry $W^+(B_3)$ (order $24$) or $W(B_3)$ (order $48$) alone fails to protect Lorentz invariance: exact rational Gaussian elimination over completely symmetric Lorentz tensors $\Sym^r(\mathbb{R}^4)$ of ranks $r \in \{1, 2, 3, 4, 6\}$ (dimensions $4, 10, 20, 35, 84$) leaves invariant dimensions $(1, 2, 2, 4, 7)$, permitting species-dependent light speeds at rank $2$ and dimension-$6$ and dimension-$8$ Lorentz-violating operators. Adjoining just one unimodular integer Lorentz boost preserving $\eta$ and $D_{3, 1}$ parity,
+\begin{equation}
+\label{eq:lambda1}
+\Lambda_1 \;=\;
+\begin{pmatrix}
+3 & 2 & 2 & 0 \\
+2 & 2 & 1 & 0 \\
+2 & 1 & 2 & 0 \\
+0 & 0 & 0 & 1
+\end{pmatrix}
+\;\in\; \mathrm{SO}^+(3, 1; \mathbb{Z}),
+\end{equation}
+with rapidity $\arcosh(3) = 1.76275$, speed $v/c = 2\sqrt{2}/3 = 0.94281$, and infinite order certified by exact integer Chebyshev traces $\Tr(\Lambda_1^n) = 2 + 2 T_n(3)$ ($4, 8, 36, \dots, 1{,}331{,}716$ for $n = 0, \dots, 8$), collapses all five invariant subspaces identically to $(0, 1, 0, 1, 1)$~\cite{pollard2026repo}. Every surviving symmetric tensor matches the pure Minkowski power $\eta^{\otimes(r/2)}$ component-for-component, forcing $\delta c_i \equiv 0$ inside any $\langle W^+(B_3), \Lambda_1 \rangle$-invariant effective action.
+
+Exact boost symmetry simultaneously exposes a sharp foliation dichotomy. Acting with $\Lambda_1^k$ ($k = 0, 1, 2, 3$) on the $24$ nearest neighbors of $D_{3, 1}$ ($\|v\|_E^2 = 2$, $s^2 \in \{0, +2\}$) preserves $s^2$ on all $24/24$ vectors while expanding maximum Euclidean squared norm as $2 \to 50 \to 1{,}682 \to 57{,}122$. No finite-valence fixed-time-slice automaton stencil can remain closed under infinite-rapidity discrete boosts, whereas Bombelli--Henson--Sorkin hyperboloid shells $H_{2m}$ stay $100\%$ closed under $\Lambda_1$ ($42/42$ null future, $12/12$ to $25/25$ timelike, $124/124$ and $126/126$ spacelike inside $\|x\|_\infty \le 3$)~\cite{bombelli1987}.
+
+On fixed spatial slices where microscopic boost symmetry is absent, relativistic two-body bound states still exhibit binding-energy inertia and Lorentz contraction, while $O(a^4)$ isotropy protection separates Euclidean $4\mathrm{D}$ from fixed-time $3\mathrm{D}$ slices. Solving the covariant Blankenbecler--Sugar / Bethe--Salpeter two-body eigenproblem~\cite{blankenbecler1966} ($m = 0.450$, $E_{\mathrm{bind}} = 0.090$, $M_{\mathrm{bound}} = 0.810$ versus unbound $2m = 0.900$, dense $64 \times 64$ check $2.22 \times 10^{-16}$, $W(F_4)$ Hadamard equivalence $\le 5.31 \times 10^{-13}$) tracks $\sqrt{M_{\mathrm{bound}}^2 + P^2}$ within $0.022\%$ to $2.423\%$ over $v/c \in [0.10, 0.80]$ (against $9.93\%$ to $6.30\%$ unbound error) while equal-time longitudinal width contracts as $1.0000 \to 0.5823$ versus exact $1/\gamma = 1.0000 \to 0.6000$. Table~\ref{tab:anisotropy-boost} confirms that quartic $O(a^4)$ suppression ($16{,}413\times$ below $\mathbb{Z}^4$ and $15{,}628.6\times$ below $\mathbb{Z}^3$ at $a = 0.25$) holds strictly on four-dimensional Euclidean $D_4$, whereas three-dimensional fixed-time spatial slices ($D_3$) revert to $O(a^2)$ scaling ($3.2\times$ below $\mathbb{Z}^3$).
+
+\begin{table}[tb]
+\centering
+\caption{Relativistic two-body bound-state directional speed anisotropy $|\Delta c|$ at fixed momentum $P = 0.60$ under refinement $a = 1.0 \to 0.5 \to 0.25$, contrasting $O(a^4)$ Euclidean $4\mathrm{D}$ $D_4$ protection against $O(a^2)$ scaling on $3\mathrm{D}$ spatial $D_3$ slices~\cite{pollard2026repo}.}
+\label{tab:anisotropy-boost}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Euclidean / spatial lattice & Axis pair & $|\Delta c|$ ($v/c = 0.70$) & $|\Delta c|$ ($a = 1.0$) & $|\Delta c|$ ($a = 0.5$) & $|\Delta c|$ ($a = 0.25$) & Scaling exp. & Suppression ($a = 0.25$) \\
+\midrule
+$\mathbb{Z}^3$ ($3\mathrm{D}$ slice) & $[1,0,0]$ vs $[1,1,1]$ & $6.538 \times 10^{-3}$ & $3.671 \times 10^{-3}$ & $8.800 \times 10^{-4}$ & $2.178 \times 10^{-4}$ & $2.014$ & $1.0\times$ \\
+$D_3$ ($3\mathrm{D}$ slice) & $[1,0,0]$ vs $[1,1,1]$ & $2.063 \times 10^{-3}$ & $1.155 \times 10^{-3}$ & $2.771 \times 10^{-4}$ & $6.860 \times 10^{-5}$ & $2.014$ & $3.2\times$ ($O(a^2)$) \\
+$\mathbb{Z}^4$ ($4\mathrm{D}$ Euclidean) & $[1,0,0,0]$ vs $[1,1,1,0]$ & $6.989 \times 10^{-3}$ & $3.912 \times 10^{-3}$ & $9.268 \times 10^{-4}$ & $2.288 \times 10^{-4}$ & $2.018$ & $1.0\times$ \\
+$D_4$ ($4\mathrm{D}$ Euclidean) & $[1,0,0,0]$ vs $[1,1,1,0]$ & $1.595 \times 10^{-5}$ & $1.065 \times 10^{-5}$ & $2.778 \times 10^{-7}$ & $1.394 \times 10^{-8}$ & $4.317$ & $15{,}628.6\times$ ($16{,}413\times$ vs $\mathbb{Z}^4$) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Four companion causal-net benchmarks audit strict locality and modular algebra structure without overstating continuum existence~\cite{arrighi2019,haag1964,araki1968,buchholz2011}. On an $8$-site $4\mathrm{D}$ $D_4$ graph ($\dim = 256$, unitarity error $1.33 \times 10^{-15}$), a two-layer clique quantum cellular automaton obeys exact strict-lightcone commutativity ($\|[A(t), B(0)]\| = 0.00$ for $d > 2t$, versus a $2.54 \times 10^{-1}$ continuous-time Lieb--Robinson tail at $t = 2, d = 5$). In the $P = 0$ two-particle sector of a $1+1\mathrm{D}$ interacting Margolus automaton ($96$-site ring, unitarity $4.44 \times 10^{-16}$), infinite-volume scattering yields unitary $S(K) \neq 1$ ($|S - 1| \le 1.8218$), satisfies the optical theorem to $4.44 \times 10^{-16}$, and matches finite-ring L\"uscher shifts to $8.01 \times 10^{-12}$~\cite{luscher1991}.
+
+In continuum algebraic quantum field theory, local Rindler wedge algebras must approach Type~$\mathrm{III}_1$ factors with dense Araki--Woods modular spectra rather than finite-rank Type~$\mathrm{I}$ or discrete Type~$\mathrm{III}_\lambda$ gaps. Across growing $L \times L$ Gaussian Hartree--Fock $2\mathrm{D}$-slice Rindler wedges seeded by the $4\mathrm{D}$ $D_4$ $\phi^4$ tadpole mass ($m_{\mathrm{eff}} = 0.13318$), finite regions stay Type~$\mathrm{I}$ ($S_{\mathrm{EE}} = 0.3382 \to 1.9400$) while the minimum modular gap drops $307\times$ ($1.43 \times 10^{-1} \to 4.65 \times 10^{-4}$) and the Araki--Woods log-gap shrinks $54\times$ ($0.5329 \to 0.0098$, reaching $100.0\%$ bin fill by $L = 32$ versus $6.7\%$ frozen for a Type~$\mathrm{III}_{1/2}$ control), echoed in exact non-Gaussian $1+1\mathrm{D}$ XXZ/Thirring chains ($7.5\% \to 42.5\%$). Finally, the $4\mathrm{D}$ continuum Rieffel-warped Buchholz--Lechner--Summers benchmark confirms exact wedge locality ($0.00$ spacelike vs $0.02080$ timelike) and unitary boost-invariant scattering ($|S_Q - 1| \le 1.99406$, boost error $\le 3.6 \times 10^{-15}$), while proving nontriviality of the interacting four-dimensional continuum double-cone intersection without a lattice cutoff remains open.
+
+\subsection{Three-Dimensional Collisions}
+\label{subsec:3d-collisions}
+
+Lifting local interacting scattering from $1+1\mathrm{D}$ to $3+1\mathrm{D}$ on a single arithmetic ring exposes an exact number-theoretic obstruction. Uniting the conductor-$72$ qutrit and triality algebra $\mathbb{Z}[\zeta_{72}][1/6]$ with the $\sqrt{5}$ amplitudes needed for Lubotzky--Phillips--Sarnak $\mathrm{LPS}(S_5)$ link generators~\cite{lubotzky1988} and golden-ratio warping forces a strictly larger cyclotomic conductor.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Conductor-$360$ Arithmetic Obstruction]
+\label{thm:conductor-360}
+No square root of $5$ lies in the cyclotomic field $\mathbb{Q}(\zeta_{72})$. Consequently, the minimal cyclotomic ring containing both $\mathbb{Z}[\zeta_{72}][1/6]$ and $\sqrt{5}/5$ has conductor $\lcm(72, 5) = 360$, namely $\mathbb{Z}[\zeta_{360}][1/30]$ of rank $\varphi(360) = 96$ with defining polynomial
+\begin{equation}
+\label{eq:phi-360}
+\Phi_{360}(x) \;=\; x^{96} + x^{84} - x^{60} - x^{48} - x^{36} + x^{12} + 1.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Consider the prime $p = 73 \equiv 1 \pmod{72}$. In $\mathbb{F}_{73}^\times$ of order $72$, modular powering gives $5^6 \equiv 3$, $5^{12} \equiv 9$, $5^{24} \equiv 8$, and $5^{36} \equiv -1 \pmod{73}$, so $5$ has exact order $72$ modulo $73$. Thus $\Phi_{72}(5) \equiv 0 \pmod{73}$, defining a ring homomorphism $\psi\colon \mathbb{Z}[\zeta_{72}] \to \mathbb{F}_{73}$ via $\zeta_{72} \mapsto 5$. Because $\mathbb{Z}[\zeta_{72}]$ is the full ring of integers of $\mathbb{Q}(\zeta_{72})$, any $\sqrt{5} \in \mathbb{Q}(\zeta_{72})$ lies in $\mathbb{Z}[\zeta_{72}]$, forcing $r = \psi(\sqrt{5}) \in \mathbb{F}_{73}$ to satisfy $r^2 \equiv 5 \pmod{73}$, contradicting $5^{(73 - 1)/2} = 5^{36} \equiv -1 \pmod{73}$.
+
+For minimality, any cyclotomic field $\mathbb{Q}(\zeta_n)$ containing $\mathbb{Q}(\sqrt{5})$ must ramify at $5$, forcing $5 \mid n$, while $\mathbb{Q}(\zeta_{72}) \subseteq \mathbb{Q}(\zeta_n)$ with $4 \mid 72$ forces $72 \mid n$, hence $\lcm(72, 5) = 360 \mid n$. Conversely, $\zeta_5 = \zeta_{360}^{72}$ realizes $\sqrt{5} = \zeta_5 + \zeta_5^4 - \zeta_5^2 - \zeta_5^3$ (witnessed modulo $1801 \equiv 1 \pmod{360}$ by $853^2 \equiv 5 \pmod{1801}$). Because $(\sqrt{5}/5)^2 = 1/5$, containing $\mathbb{Z}[\zeta_{72}][1/6]$ and $\sqrt{5}/5$ forces inverting $6 \cdot 5 = 30$, giving $\mathbb{Z}[\zeta_{360}][1/30]$. Finally, since $\operatorname{rad}(360) = 30$ and $360 / 30 = 12$,
+\[
+\Phi_{360}(x) \;=\; \Phi_{30}(x^{12}) \;=\; \bigl(y^8 + y^7 - y^5 - y^4 - y^3 + y + 1\bigr)\big|_{y = x^{12}},
+\]
+which expands directly to~\eqref{eq:phi-360}. The modular witnesses at $p = 73$ and $p = 1801$ are machine-checked in Lean~4, while ramification minimality and the $\Phi_{360}$ reduction are proved here~\cite{pollard2026repo}.
+\end{proof}
+
+Inside arbitrary-precision $\mathbb{Z}[\zeta_{360}][1/30]$ arithmetic, all six $\mathrm{LPS}(S_5)$ $\mathrm{SU}(2)$ generators, the $3\mathrm{D}$ Weyl hopping coin ($\theta = 4^\circ$), the mass coin $C_{\mathrm{LPS}, x} = (3I - 4i\sigma_x)/5$, the $12$-frame $A_4$ internal sector, and both local two-body collision phases $e^{i g_s} = (3 + 4i)/5$ (on-site $g_s = \arctan(4/3)$) and $e^{i g_p} = \zeta_9$ (nearest-neighbor face-centered cubic, FCC, shell $g_p = 2\pi/9$) satisfy unitarity identically~\cite{pollard2026repo}. Composing the split-step $3\mathrm{D}$ FCC walk $W_{\mathrm{FCC}}$ with $U_{\mathrm{int}}$ defines a reversible momentum-conserving $3+1\mathrm{D}$ micro-rule $U_* = U_{\mathrm{int}} W_{\mathrm{FCC}}$ with strictly separated two-particle band $2\omega_1(\mathbf{k}) \in [1.8546, 2.9781]\,\mathrm{rad} \subset (0, \pi)$ (zero quasi-energy aliasing), $L = 4$ unitarity error $2.11 \times 10^{-15}$, and exact $L = 16$ light-cone causality ($0.00$ outside the causal cone at steps $1$ and $2$).
+
+\begin{table}[tb]
+\centering
+\caption{Three-dimensional FCC conductor-$360$ scattering: infinite-lattice Lippmann--Schwinger $T$-matrix scan (top) cross-checked against real-space $3\mathrm{D}$ two-wavepacket collisions at $k_0 = 0.75$ along $(0, 0, 1)$ (bottom, showing three-point Gauss--Hermite average GH versus center momentum ctr)~\cite{pollard2026repo}.}
+\label{tab:3d-scattering}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+LS direction and $k$ & $\Omega = 2\omega_1(\mathbf{k})$ & $\delta_0$ (rad) & $\delta_1$ (rad) & $\sigma_{\mathrm{tot}}$ & Opt. thm res. & Lat. unit. res. & $\|S_0 - 1\|$ ($g\!=\!0$) \\
+\midrule
+$(0, 0, 1)$, $k = 0.35$ & $1.8900$ & $0.32107$ & $-0.12841$ & $15.2690$ & $1.10 \times 10^{-14}$ & $9.83 \times 10^{-15}$ & $0.63094$ ($0.0$) \\
+$(0, 0, 1)$, $k = 0.55$ & $1.9403$ & $1.41296$ & $-0.31200$ & $51.7088$ & $9.77 \times 10^{-15}$ & $1.02 \times 10^{-14}$ & $1.95806$ ($0.0$) \\
+$(0, 0, 1)$, $k = 0.75$ & $2.0096$ & $1.44541$ & $-0.51724$ & $39.3808$ & $8.88 \times 10^{-16}$ & $6.66 \times 10^{-16}$ & $1.95831$ ($0.0$) \\
+$(0, 0, 1)$, $k = 0.95$ & $2.0947$ & $1.25230$ & $-0.72715$ & $78.6592$ & $4.44 \times 10^{-14}$ & $3.82 \times 10^{-14}$ & $1.87803$ ($0.0$) \\
+$(1, 1, 1)/\sqrt{3}$, $k = 0.65$ & $1.9811$ & $1.48328$ & $-0.40341$ & $50.6918$ & $4.44 \times 10^{-15}$ & $7.55 \times 10^{-15}$ & $1.99583$ ($0.0$) \\
+\midrule
+Real-space WP ($k_0 = 0.75$) & Box / steps & $\|(S_T - I)\Phi_0\|^2$ & $\sigma_{\mathrm{WP}}$ & $\sigma_{\mathrm{LS}}$ (GH / ctr) & Rel. diff vs GH & WP opt. res. & Fwd / Bwd split \\
+\midrule
+Full $s+p$ ($\Delta = 2.6$) & $L\!=\!12$, $T\!=\!12$ & $1.419977$ & $30.2254$ & $32.0761$ / $39.3808$ & $5.77\%$ & $1.08 \times 10^{-13}$ & $68.73\%$ / $31.27\%$ \\
+Full $s+p$ ($\Delta = 3.6$) & $L\!=\!16$, $T\!=\!20$ & $1.038006$ & $42.3445$ & $39.4941$ / $39.3808$ & $7.22\%$ & $1.86 \times 10^{-13}$ & $64.72\%$ / $35.28\%$ \\
+On-site $s$ ($g_p = 0$) & $L\!=\!16$, $T\!=\!20$ & $0.174067$ & $7.1009$ & $7.6000$ / $7.3579$ & $6.57\%$ & $1.93 \times 10^{-13}$ & $50.00\%$ / $50.00\%$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:3d-scattering} cross-checks crease-free $C^\infty$ Brillouin-zone Lippmann--Schwinger $T$-matrices (grid convergence $|\Delta\delta_0| = 7.34 \times 10^{-4}\,\mathrm{rad}$, cross-section shift $9.48 \times 10^{-6}$, optical and lattice unitarity residuals $\le 4.44 \times 10^{-14}$) against step-by-step real-space $3\mathrm{D}$ two-wavepacket collisions at $k_0 = 0.75$. By the discrete wavepacket optical theorem, dividing the scattered-wave squared norm,
+\begin{equation}
+\label{eq:wp-optical}
+\bigl\|(S_T - I)\Phi_0\bigr\|^2 \;=\; 2\bigl(1 - \RePart\langle\Phi_0|S_T|\Phi_0\rangle\bigr) \;\in\; [0, 4],
+\end{equation}
+by the discrete beam column density $F_{\mathrm{beam}}$ yields $\sigma_{\mathrm{WP}}$. Comparing against the three-point longitudinal Gauss--Hermite (GH) average over $k_z$ at $k_0, k_0 \pm \sqrt{3}\,\sigma_k$ ($\mathbf{k}_\perp = \mathbf{0}$) versus the monochromatic center (ctr) value confirms agreement within $5.77\%$ ($L = 12$) and $7.22\%$ ($L = 16$, shrinking the monochromatic offset from $23.25\%$ to $7.53\%$) while preserving $s$--$p$ forward--backward asymmetry ($64.72\%/35.28\%$, collapsing to exact $50.00\%/50.00\%$ at $g_p = 0$).
+
+\subsection{Warped Unification}
+\label{subsec:unification}
+
+Once microscopic three-dimensional matter propagation and scattering are verified on the discrete lattice, gauge couplings running across the golden-ratio warped shells of $\{3, 3, 3, 4, 3\}$ must satisfy precision electroweak unification and proton-decay bounds. We integrate the coupled two-loop Machacek--Vaughn gauge and one-loop $(y_t, y_b, y_\tau)$ Yukawa equations~\cite{machacek1983,machacek1984} from PDG 2024 $\overline{\mathrm{MS}}$ inputs at $M_Z = 91.188\,\mathrm{GeV}$~\cite{pdg2024} ($\hat{\alpha}^{-1} = 127.930 \pm 0.008$, $\sin^2\hat{\theta}_W = 0.23129 \pm 0.00004$, $\alpha_s = 0.1180 \pm 0.0009$) with exact PDG five-flavor neutral-current top decoupling below $m_t(m_t) = 162.5\,\mathrm{GeV}$ ($\Delta b_{1, 2, 3}^{\mathrm{top}} = 2/3$, $b_{\mathrm{em}}^{(5f)} = 17/9$, $B_{33}^{(5f)} = -116/3$, RK4 convergence $2.91 \times 10^{-13}$).
+
+At integer warped depth $L_5$ with bulk curvature scale $k_{\mathrm{UV}} = 0.231 M_{\mathrm{Pl,red}} = 5.6256 \times 10^{17}\,\mathrm{GeV}$, the infrared Kaluza--Klein scale and two-loop unification residual (measured at the $\mathrm{U}(1)_Y$--$\mathrm{SU}(3)_c$ crossing scale $M_{\mathrm{GUT}}$ where $\alpha_1^{-1} = \alpha_3^{-1} = \alpha_{13}^{-1}$) are
+\begin{equation}
+\label{eq:unif-def}
+M_{\mathrm{IR}}(L_5) \;=\; k_{\mathrm{UV}}\,w^{L_5},
+\qquad
+\Delta_{\mathrm{unif}} \;=\; \alpha_2^{-1}(M_{\mathrm{GUT}}) - \alpha_{13}^{-1}(M_{\mathrm{GUT}}).
+\end{equation}
+Under exact PDG five-flavor running, the Minimal Standard Model fails unification and Super-Kamiokande proton-decay limits ($\Delta_{\mathrm{unif}} = 3.1919$, $\tau_p = 2.39 \times 10^{28}\,\mathrm{yr} \ll 2.4 \times 10^{34}\,\mathrm{yr}$)~\cite{superk2020}, while in the preliminary $b_{L,5f}$ multi-model scan custodial Minimal Composite Higgs Model ($\mathrm{MCHM}_5$) top partners widen the residual further ($\Delta_{\mathrm{unif}} = 5.6021$ against the legacy MSM value $3.2286$)~\cite{agashe2005}. By contrast, a split-adjoint plus electroweak-doublet Kaluza--Klein spectrum ($\Delta b_{\mathrm{KK}} = (1/2, 13/6, 2)$) at integer depth $L_5 = 34$ ($M_{\mathrm{KK}} = 3{,}459.47\,\mathrm{GeV}$, $k\pi R = 32.722404$) cuts $\Delta_{\mathrm{unif}}$ to $0.1247$ ($\alpha_{\mathrm{GUT}}^{-1} = 35.333$, $M_{\mathrm{GUT}} = 1.212 \times 10^{16}\,\mathrm{GeV}$, $\tau_p = 4.54 \times 10^{35}\,\mathrm{yr}$), leaving $\sin^2\hat{\theta}_W = 0.23052$ at $-3.36\sigma$ propagated (including $\alpha_s$ uncertainty, ``prop'') and $-19.3\sigma$ bare~\cite{pollard2026repo}.
+
+Three negative checks bound this baseline sharply. First, none of nine untuned bare geometric constants ($32$, $12\pi$, $24\varphi$, $4\pi^2$, $40$, $45$, $32\sqrt{2}$, $4\pi$, $16\pi^2$) matches $\alpha_{\mathrm{GUT}}^{-1} = 35.333$ within $6\%$ or $28\sigma$ in $\alpha_s(M_Z)$. Second, adding complete $\mathrm{SU}(5)$ bulk Kaluza--Klein shells ($N_{\mathrm{KK}} = 1, 2, 3$) widens $\Delta_{\mathrm{unif}}$ monotonically ($0.1573 \to 0.2433$) through two-loop coupling growth. Third, auditing seven discrete $\{3, 3, 3, 4, 3\}$ brane-localized kinetic term (BLKT) fractions $r/L_5 \in \{1/32, 1/24, 1/16, 1/12, 1/8, 1/6, 1/4\}$ across three prescriptions~\cite{carena2003} isolates a clear physical hierarchy (Table~\ref{tab:blkt-unification} and Figure~\ref{fig:scattering-unif}).
+
+\begin{table}[tb]
+\centering
+\caption{Two-loop gauge unification audit at $L_5 = 34$ ($M_{\mathrm{KK}} = 3{,}459.47\,\mathrm{GeV}$, exact PDG five-flavor top decoupling) across complete bulk shells, discrete $\{3, 3, 3, 4, 3\}$ BLKT prescriptions, and continuous minimal shifts~\cite{pdg2024,superk2020,pollard2026repo}.}
+\label{tab:blkt-unification}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Unification prescription ($L_5 = 34$) & Shift or $M_{\mathrm{KK,EW}}$ & $\Delta_{\mathrm{unif}}$ & $M_{\mathrm{GUT}}$ (GeV) & $\sin^2\hat{\theta}_W$ (prop / bare) & $\alpha_s(M_Z)$ & $\tau_p$ (yr) & $1\sigma$ \\
+\midrule
+Minimal Standard Model ctrl & n/a & $3.1919$ & $1.695\!\times\!10^{14}$ & $0.21068$ ($-78.9\sigma$/$-515\sigma$) & n/a & $2.39\!\times\!10^{28}$ & No \\
+Baseline ($\mathrm{BLKT} = 0$, PDG 5f) & $0$ & $0.1247$ & $1.212\!\times\!10^{16}$ & $0.23052$ ($-3.36\sigma$/$-19.3\sigma$) & n/a & $4.54\!\times\!10^{35}$ & No \\
+Complete bulk shells ($N_{\mathrm{KK}} = 1$) & $0$ & $0.1573$ & $1.387\!\times\!10^{16}$ & $0.23032$ ($-4.19\sigma$/$-24.2\sigma$) & n/a & $6.42\!\times\!10^{35}$ & No \\
+Tree UV BLKT ($r/L_5 = 1/32$) & $\Delta_2 = 1.1042$ & $0.9795$ & $1.21\!\times\!10^{16}$ & $0.23734$ ($+26.4\sigma$/$+151\sigma$) & $0.12272$ & $4.44\!\times\!10^{35}$ & No \\
+$1$-loop UV BLKT ($1/32$ / $1/4$) & $0.0025$ / $0.0199$ & $0.1222$ / $0.1048$ & $1.21\!\times\!10^{16}$ & $0.23054$/$0.23064$ ($-3.3$/$-2.8\sigma$) & $0.11744$/$0.11752$ & $4.54$/$4.53\!\times\!10^{35}$ & No \\
+IR-BLKT ($1/32$, $1$-loop shift) & $(+0.044, +0.192, 0)$ & $0.0486$ & $1.18\!\times\!10^{16}$ & $0.23159$ ($+1.31\sigma$/$+7.5\sigma$) & $0.11823$ & $4.02\!\times\!10^{35}$ & No \\
+IR-BLKT ($1/32$, direct $2$-stage) & $1{,}982.5\,\mathrm{GeV}$ & $0.0578$ & $1.18\!\times\!10^{16}$ & $0.23165$ ($+1.56\sigma$/$+8.9\sigma$) & $0.11827$ & $4.01\!\times\!10^{35}$ & No \\
+Continuous $\mathrm{SU}(2)_L$ ($k_c\!=\!1$) & $\Delta_2 = 0.12466$ & $0.0000$ & $1.212\!\times\!10^{16}$ & $0.23129$ ($0.00\sigma$/$0.00\sigma$) & $0.11800$ & $4.53\!\times\!10^{35}$ & Yes \\
+Minimal-$L_2$ traceless ($k_c\!=\!2$) & $\|\Delta\|_2 = 0.10178$ & $0.0000$ & $1.212\!\times\!10^{16}$ & $0.23129$ ($0.00\sigma$/$0.00\sigma$) & $0.11800$ & $4.54\!\times\!10^{35}$ & Yes \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Zero of the $21$ tested discrete BLKT prescriptions ($7$ ratios across $3$ prescriptions) achieve $1\sigma$ bare or propagated closure. Tree-level differential UV BLKT overshoots by $8.9\times$ even at $r/L_5 = 1/32$ ($+26.36\sigma$ propagated), whereas one-loop radiative UV suppression $(r/L_5)/(4\pi)$ undershoots everywhere ($-3.29\sigma$ to $-2.82\sigma$). Sign-corrected warped infrared-BLKT electroweak Kaluza--Klein mass splitting ($M_{\mathrm{KK,EW}} < M_{\mathrm{IR}}$, verified to $2.63 \times 10^{-13}$ against direct two-stage one-loop integration) moves $\sin^2\hat{\theta}_W$ in the right physical direction at $O(0.1)$ scale: at $r/L_5 = 1/32$ ($M_{\mathrm{KK,EW}} = 1{,}982.5\,\mathrm{GeV}$), it cuts $\Delta_{\mathrm{unif}}$ by more than half ($0.1247 \to 0.0486$ one-loop shift, $0.0578$ direct two-stage RK4), with $\alpha_s(M_Z) = 0.11827$ ($+0.3\sigma$) and $\tau_p = 4.01 \times 10^{35}\,\mathrm{yr}$. However, $r/L_5 = 1/32$ still overshoots exact closure ($+1.56\sigma$ propagated / $+8.9\sigma$ bare) while pulling $M_{\mathrm{KK,EW}}$ down to $1.98\,\mathrm{TeV}$, creating direct LHC electroweak-resonance tension; reaching $1\sigma$ bare closure across all three couplings requires sub-percent continuous bulk-volume normalization ($0.288\%$ to $0.611\%$ equivalent tree $r/L_5$).
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.65, 6.00);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.64) {Conductor-$360$ Three-Dimensional Scattering and Warped Electroweak Unification Residuals};
+
+  % Left Panel: 3D FCC cross-section sigma vs k
+  \begin{scope}[shift={(0.65, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 4.82) {A. $3\mathrm{D}$ FCC Cross-Section $\sigma_{\mathrm{tot}}(k)$ vs Wavepacket};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.55, 0.55) node[right, font=\tiny\bfseries] {$k$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above=2pt, font=\tiny\bfseries] {$\sigma$};
+
+    % x = 0.50 + (k - 0.30) * 10.0 -> 0.35 -> 1.00, 0.55 -> 3.00, 0.65 -> 4.00, 0.75 -> 5.00, 0.95 -> 7.00
+    \foreach \k/\x in {0.35/1.00, 0.55/3.00, 0.75/5.00, 0.95/7.00} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\k$};
+    }
+    % y = 0.55 + (sig / 85) * 3.55
+    \foreach \v/\y in {0/0.550, 20/1.385, 40/2.221, 60/3.056, 80/3.891} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % LS curve along (0,0,1): (0.35, 15.27), (0.55, 51.71), (0.75, 39.38), (0.95, 78.66)
+    \draw[twBlue, line width=1.15pt]
+      (1.00, 1.188) -- (3.00, 2.710) -- (5.00, 2.195) -- (7.00, 3.835);
+    \foreach \x/\y in {1.00/1.188, 3.00/2.710, 5.00/2.195, 7.00/3.835} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twBlue, anchor=east] at (6.80, 3.92) {LS $(0, 0, 1)$ ($s+p$)};
+
+    % LS along (1,1,1)/sqrt(3) at k=0.65: 50.69 -> (4.00, 2.667)
+    \node[diamond, fill=twViolet, inner sep=1.5pt] at (4.00, 2.667) {};
+    \node[font=\tiny, text=twViolet, anchor=south] at (4.00, 2.82) {$(1,1,1)/\sqrt{3}$ ($50.7$)};
+
+    % Real-space WP points at k=0.75 (x=5.00): L=16 (42.34 -> 2.318), L=12 (30.23 -> 1.813), g_p=0 (7.10 -> 0.847)
+    \fill[twEmerald] (5.16, 2.318) circle (2.3pt);
+    \draw[twEmerald, line width=0.6pt] (5.24, 2.34) -- (5.68, 2.48);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (5.70, 2.50) {WP $L\!=\!16$ ($42.3$)};
+
+    \fill[twEmerald!65] (5.16, 1.813) circle (2.0pt);
+    \draw[twEmerald!80, line width=0.6pt] (5.24, 1.79) -- (5.68, 1.66);
+    \node[font=\tiny, text=twEmerald, anchor=west] at (5.70, 1.64) {WP $L\!=\!12$ ($30.2$)};
+
+    \fill[twPink] (5.00, 0.847) circle (2.1pt);
+    \node[font=\tiny, text=twPink, anchor=west] at (5.20, 0.85) {$g_p\!=\!0$ ctrl ($7.1$, $50/50$)};
+  \end{scope}
+
+  % Right Panel: sin^2(theta_W) BLKT comparison at L_5 = 34
+  \begin{scope}[shift={(10.05, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 4.82) {B. Electroweak $\sin^2\hat{\theta}_W(M_Z)$ at $L_5 = 34$ Across BLKT};
+
+    % Axis x: 0.2300 to 0.2340 -> 1.75 cm per 0.0010 (x = (val - 0.2300)*1750)
+    % PDG central 0.23129 -> x = 2.2575; prop 1-sigma (+/-0.00023) -> [1.855, 2.660]
+    \fill[twEmerald!12] (1.855, 0.55) rectangle (2.660, 4.22);
+    \draw[twEmerald, dashed, line width=0.8pt] (2.258, 0.55) -- (2.258, 4.22);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=south] at (2.258, 4.24) {PDG $0.23129$};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.55, 0.55) node[right, font=\tiny\bfseries] {$\sin^2\hat{\theta}_W$};
+    \draw[twZincInk, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25);
+
+    \foreach \v/\x in {0.230/0.00, 0.231/1.75, 0.232/3.50, 0.233/5.25, 0.234/7.00} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\v$};
+    }
+
+    % Rows top to bottom
+    % 1. Baseline BLKT=0: 0.23052 -> x = 0.910
+    \fill[twZinc] (0.910, 3.74) circle (2.3pt);
+    \node[font=\tiny, text=twZincInk, anchor=west] at (2.82, 3.74) {Baseline $\mathrm{BLKT} = 0$ ($0.23052$, $-3.36\sigma$)};
+    \draw[twZinc, line width=0.55pt] (1.02, 3.74) -- (2.76, 3.74);
+
+    % 2. 1-loop UV BLKT (1/32..1/4): 0.23054..0.23064 -> x = 0.945..1.120
+    \draw[twViolet, line width=2.2pt] (0.945, 3.12) -- (1.120, 3.12);
+    \node[font=\tiny, text=twViolet, anchor=west] at (2.82, 3.12) {$1$-loop UV BLKT ($0.23054$--$0.23064$)};
+    \draw[twViolet!70, line width=0.55pt] (1.16, 3.12) -- (2.76, 3.12);
+
+    % 3. IR-BLKT 1/32 one-loop shift: 0.23159 -> x = 2.783
+    \fill[twBlue] (2.783, 2.48) circle (2.3pt);
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.96, 2.48) {IR-BLKT $1/32$ $1$-loop ($0.23159$, $+1.31\sigma$)};
+
+    % 4. IR-BLKT 1/32 two-stage RK4: 0.23165 -> x = 2.888
+    \node[diamond, fill=twBlue, inner sep=1.4pt] at (2.888, 1.88) {};
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (3.06, 1.88) {IR-BLKT $1/32$ $2$-stage ($0.23165$, $+1.56\sigma$)};
+
+    % 5. Continuous minimal-L2 closure: 0.23129 -> x = 2.258
+    \fill[twEmerald] (2.258, 1.28) circle (2.4pt);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (2.82, 1.28) {Minimal-$L_2$ continuous ($0.23129$, $0.00\sigma$)};
+    \draw[twEmerald, line width=0.55pt] (2.36, 1.28) -- (2.76, 1.28);
+
+    % 6. Tree UV BLKT 1/32 off-scale arrow cleanly right of green band (0.23734)
+    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (2.78, 0.80) {Tree UV $1/32$: $0.2373$ ($+26.4\sigma$)};
+    \draw[twPink, ->, line width=0.9pt] (6.65, 0.80) -- (7.38, 0.80);
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: exact $3\mathrm{D}$ FCC Lippmann--Schwinger cross-sections versus real-space wavepacket collisions ($L = 12, 16$) and the isotropic $g_p = 0$ control over $\mathbb{Z}[\zeta_{360}][1/30]$. Right: $\sin^2\hat{\theta}_W(M_Z)$ across BLKT prescriptions at $L_5 = 34$, contrasting UV overshoots and undershoots against sign-corrected IR-BLKT splitting~\cite{pollard2026repo}.}
+\label{fig:scattering-unif}
+\end{figure}
+
+\subsection{Cyclotomic Flavor}
+\label{subsec:cyclotomic-flavor}
+
+The same warped bulk geometry that governs gauge coupling thresholds also localizes chiral fermion zero modes exponentially toward the ultraviolet ($c_k > 1/2$) or infrared ($c_k < 1/2$) brane, converting order-unity bulk mass parameters $c_k$ into hierarchical four-dimensional Yukawa couplings~\cite{randall1999}. On the five-orthoplex boundary $\partial\beta_5 = \{3, 3, 3, 4\} \cong S^4$, the oriented chain complex has face vector $f_k = (10, 40, 80, 80, 32)$, total dimension $242$, exact boundary nilpotency $B_p B_{p+1} = 0$, and $S^4$ Betti numbers $(1, 0, 0, 0, 1)$~\cite{pollard2026repo}. Its signed Dirac--K\"ahler operator $D_{\mathrm{orth}} = d + d^\dagger$ squares to the Hodge--Laplacian direct sum with exact spectrum
+\begin{align}
+\label{eq:dorth-spec}
+D_{\mathrm{orth}}^2 &\;=\; \bigoplus_{p=0}^{4} L_p, \\
+\operatorname{spec}(D_{\mathrm{orth}}) &\;=\; \bigl\{0\,(\times 2),\; \pm\sqrt{2}\,(\times 5),\; \pm 2\,(\times 20),\; \pm\sqrt{6}\,(\times 40),\; \pm 2\sqrt{2}\,(\times 40),\; \pm\sqrt{10}\,(\times 15)\bigr\}, \nonumber
+\end{align}
+verified by Householder--QL to $4.22 \times 10^{-14}$. Mapping the six nonnegative levels $c_k = \sqrt{2k}/4$ onto warped zero-mode overlaps at integer electroweak depth $L_{\mathrm{EW}} = 38$ ($kL = 36.572099$, $k_c = 0$),
+\begin{equation}
+\label{eq:warped-overlap}
+f(c_k) \;=\; \sqrt{\frac{1 - 2 c_k}{1 - e^{-(1 - 2 c_k)\,k L}}},
+\end{equation}
+reproduces the five-decade fermion mass hierarchy to $0.3627\,\mathrm{dex}$ all-$18$ RMS, yet a legacy texture carrying the non-$\mathbb{Z}_9$ phase $i$ misses $\delta_{\mathrm{CKM}}$ by $-23.94\sigma$ ($28.440^\circ$) and $|V_{ub}|$ by $+80.27\sigma$.
+
+Replacing $i$ across both quark and lepton sectors with native $\mathbb{Z}[\zeta_9]$ triality twists $\zeta_9^k = e^{2\pi i k/9}$ ($k \in \{0, \dots, 8\}$, zero non-$\mathbb{Z}_9$ residual $\le 4.53 \times 10^{-15}$, dual complex Jacobi SVD vs Hermitian $Y Y^\dagger$ check $\le 3.68 \times 10^{-10}$, CKM unitarity $1.50 \times 10^{-15}$) yields Table~\ref{tab:z9-flavor}.
+
+\begin{table}[tb]
+\centering
+\caption{Native $\mathbb{Z}[\zeta_9]$ discrete flavor schemes ($k_c = 0$) on the $\partial\beta_5$ Dirac--K\"ahler ladder at $L_{\mathrm{EW}} = 38$ audited against all $18$ PDG 2024 and NuFIT 6.0 observables (reporting $\chi^2/18$ and counts within a factor of two, $2\times$)~\cite{pdg2024,esteban2024,pollard2026repo}.}
+\label{tab:z9-flavor}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccccc@{}}
+\toprule
+Discrete scheme ($k_c = 0$) & $k_d$ & $|V_{us}|$ & $|V_{cb}|$ & $|V_{ub}|$ (pull) & $\delta_{\mathrm{CKM}}$ (pull) & Signed $J_{\mathrm{CP}}$ & All-$18$ RMS & $\chi^2/18$ ($2\times$) \\
+\midrule
+Legacy baseline (with $i$) & $19$ & $0.25870$ & $0.02388$ & $0.012576$ ($+80.3\sigma$) & $28.440^\circ$ ($-23.9\sigma$) & $-3.574 \times 10^{-5}$ & $0.3627\,\mathrm{dex}$ & $2813.1$ ($9/18$) \\
+Real $k = 0$ control & $19$ & $0.31601$ & $0.00602$ & $0.015223$ ($+104\sigma$) & $0.000^\circ$ ($-42.3\sigma$) & $0.000 \times 10^{0}$ & $0.6632\,\mathrm{dex}$ & $9915.4$ ($3/18$) \\
+$\mathbb{Z}_9$ Scheme 1 (diag. $F_3$) & $21$ & $0.17371$ & $0.01723$ & $0.008943$ ($+47.5\sigma$) & $71.239^\circ$ ($+3.67\sigma$) & $-2.495 \times 10^{-5}$ & $0.3610\,\mathrm{dex}$ & $2741.5$ ($8/18$) \\
+$\mathbb{Z}_9$ Scheme 2 (ortho. basis) & $25$ & $0.17363$ & $0.02814$ & $0.005652$ ($+17.7\sigma$) & $59.411^\circ$ ($-3.96\sigma$) & $+2.340 \times 10^{-5}$ & $0.3425\,\mathrm{dex}$ & $2562.9$ ($10/18$) \\
+$\mathbb{Z}_9$ Scheme 3 (entry triality) & $25$ & $0.22780$ & $0.05585$ & $0.006682$ ($+27.0\sigma$) & $66.333^\circ$ ($+0.50\sigma$) & $-7.569 \times 10^{-5}$ & $0.3101\,\mathrm{dex}$ & $1537.8$ ($11/18$) \\
+$\mathbb{Z}_9$ Scheme 4 (joint unitary) & $25$ & $0.15293$ & $0.03743$ & $0.003681$ ($-0.08\sigma$) & $67.723^\circ$ ($+1.40\sigma$) & $-1.926 \times 10^{-5}$ & $0.2778\,\mathrm{dex}$ & $1468.1$ ($13/18$) \\
+PDG 2024 target & ref. & $0.22500$ & $0.04182$ & $0.003690$ & $65.550^\circ$ & $+3.08 \times 10^{-5}$ & n/a & n/a \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Native $\mathbb{Z}[\zeta_9]$ phases close $\delta_{\mathrm{CKM}}$ within $+0.50\sigma$ (Scheme~3) and place both $\delta_{\mathrm{CKM}}$ ($+1.40\sigma$) and $|V_{ub}|$ ($-0.08\sigma$) inside experimental bounds while halving $\chi^2/18$ ($2813.1 \to 1468.1$) and lifting observables within a factor of two ($2\times$ hits) to $13/18$ (Scheme~4, where complex conjugation flips $J_{\mathrm{CP}}$ while leaving all magnitudes and $\delta_{\mathrm{CKM}}$ invariant). Two sharp limitations remain explicit. Schemes~2 through~4 each select $25$ discrete integer assignments against $18$ observables, and the coarse $18\times$--$24\times$ step jumps of the six-level $c_k = \sqrt{2k}/4$ spectrum leave $32\sigma$--$79\sigma$ pulls on $|V_{us}|$ ($-32.03\sigma$), $m_b$ ($+78.81\sigma$), $m_\mu$ ($-77.16\sigma$), $m_e$ ($+73.81\sigma$), $m_\tau$ ($-64.92\sigma$), and $m_t$ ($-32.07\sigma$). Reaching sub-percent global flavor precision requires finer bulk-flux moduli beyond pure $\mathbb{Z}_9$ phase twists.
+
+\paragraph{Vacuum-Energy Sequestering.}
+The same separation between exact algebraic stability and bare integer depth counting governs the cosmological constant. Global Kaloper--Padilla sequestering~\cite{kaloper2014} promotes the bare vacuum constant $\Lambda_{\mathrm{bare}}$ and a dimensionless matter-metric scale $\lambda_{\mathrm{scale}}$ to global variational parameters over a finite closed spacetime history ($V_{\mathrm{tot}} < \infty$), enforcing exact cancellation of radiative vacuum shifts against the spacetime-averaged matter trace. We treat this finite-volume closed-universe condition explicitly as an imposed external constraint rather than a consequence of the non-compact $\{3, 3, 3, 4, 3\}$ honeycomb.
+
+On a $32$-epoch positive-volume discrete history ($V_{\mathrm{tot}} = 13{,}582$, matter trace $\langle T^\mu_\mu \rangle_{\mathrm{matter}} = -6.2103 \times 10^{-47}\,\mathrm{GeV}^4$), the stationarity conditions give
+\begin{equation}
+\label{eq:kp-sequestering}
+\Lambda_{\mathrm{bare}} + \lambda_{\mathrm{scale}}^4\,\rho_{\mathrm{vac}} \;=\; \frac{1}{4}\langle T^\mu_\mu \rangle_{\mathrm{matter}},
+\qquad
+\rho_{\mathrm{DE}}(t_0) \;=\; V(\phi_0) - \langle V(\phi) \rangle_{\mathrm{hist}} + \frac{1}{4}\langle T^\mu_\mu \rangle_{\mathrm{matter}},
+\end{equation}
+yielding $\rho_{\mathrm{DE}}(t_0) = +2.6066 \times 10^{-47}\,\mathrm{GeV}^4$ for a transient scalar potential $V(\phi_0) = 5.00 \times 10^{-47}\,\mathrm{GeV}^4$. Injecting synthetic shifts $\Delta\rho_{\mathrm{vac}} \in \{10^{-10}, 1, 10^{60}, 10^{120}\}\rho_{\Lambda, \mathrm{obs}}$ ($\rho_{\Lambda, \mathrm{obs}} = 2.51 \times 10^{-47}\,\mathrm{GeV}^4$) in exact rational arithmetic confirms zero residual shift ($0$ numerator across $120$ decades, preserved under any radiatively stable flux constant $\Delta\Lambda_{\mathrm{flux}}$)~\cite{pollard2026repo}.
+
+By contrast, testing bare seesaw depth scaling across $L_{\mathrm{EW}} \in \{35, \dots, 39\}$,
+\begin{equation}
+\label{eq:seesaw-depth}
+\rho_{\mathrm{seesaw}}(L_{\mathrm{EW}}) \;=\; \bigl(M_{\mathrm{Pl,red}}\,w^{2 L_{\mathrm{EW}}}\bigr)^4,
+\qquad
+w^{-8} \;=\; \varphi^{16} \;\approx\; 2{,}207.0,
+\end{equation}
+exposes a $3.344$-decade jump per cell: the closest integer depth $L_{\mathrm{EW}} = 36$ ($M_{\mathrm{Pl,red}} w^{36} = 2.185\,\mathrm{TeV}$) still misses $\rho_{\Lambda, \mathrm{obs}}$ by $-41.16\%$ ($0.5884\times$), while $L_{\mathrm{EW}} = 38$ ($318.8\,\mathrm{GeV}$) undershoots by $1.208 \times 10^{-7}$. Radiative vacuum stability is therefore enforced algebraically by the external constraint~\eqref{eq:kp-sequestering}, whereas fixing the $O(1)$ dark-energy amplitude requires cosmic history or flux selection rather than bare depth exponents.
+
+Section~\ref{sec:empirical} confronts the surviving predictions with two direct experimental arenas: LIGO/Virgo/KAGRA gravitational-wave mergers and neutral-atom optical-tweezer qLDPC hardware.

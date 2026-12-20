@@ -1,0 +1,377 @@
+\section{Discrete Gravity}
+\label{sec:gravity}
+
+Discretizing four-dimensional gravity on simplicial complexes built from $D_4$ horosphere stars exposes four interlocking nonperturbative hurdles~\cite{regge1961,bahr2009,gribov1978,gibbons1978,witten2011,page1993}. First, while flat four-dimensional Regge geometries possess an exact $4 V_{\mathrm{int}}$-dimensional vertex-displacement kernel, curved flat-simplex actions break diffeomorphism invariance at quadratic order in the deficit angles, and naive barycenter refinement suffers pancake aspect-ratio collapse beyond two iterations. Second, integrating over curved off-center gauge slices encounters a discrete Gribov horizon where the Faddeev--Popov operator develops a zero mode and spawns bifurcated copies. Third, Lorentzian simplicial path integrals avoid the Euclidean conformal-factor blowup through Picard--Lefschetz thimbles, yet removing artificial Gaussian localization regulators forces contours directly onto simplicial lightcone branch cuts ($A_h = 0$, $V_3 = 0$, $V_4 = 0$). Fourth, finite-cutoff black-hole thermodynamics and bare four-dimensional lattice loops require deterministic benchmark controls. We test each mechanism with paired negative controls.
+
+\subsection{Conforming Refinement}
+\label{subsec:perfect-refinement}
+
+On flat inhomogeneous four-dimensional $D_4$ complexes, discrete diffeomorphism symmetry holds to machine precision. Let $J$ denote the $E \times 4 V_{\mathrm{int}}$ linearized edge-length Jacobian for interior vertex displacements. On an inhomogeneous $2$-vertex star ($V = 10$, $E = 37$, $S = 20$, obtained by a Pachner $1\text{--}5$ move with off-center interior vertices) and on a periodic $N = 2$ four-dimensional $D_4$ torus ($V = 32$, $E = 480$, $S = 768$, zero non-manifold tetrahedra), the closed-form Regge Hessian built from $5 \times 5$ barycentric inverses and Hartle--Sorkin boundary terms matches Richardson finite differences to $3.94 \times 10^{-10}$ and annihilates every interior vertex translation: $\|H J\|_F / \|H\|_F = 6.03 \times 10^{-16}$ on the star (maximum gauge eigenvalue $1.21 \times 10^{-14}$ against physical floor $1.8001$) and $1.03 \times 10^{-15}$ across all $128$ translations of the torus~\cite{pollard2026repo}.
+
+Nonlinear, linearized, and non-Abelian $\mathrm{SO}^+(3, 1)$ discrete Bianchi identities hold to $\le 7.88 \times 10^{-15}$ (commutator norm $4.650$), while the analytic $10 \times 10$ Lorentzian Lichnerowicz propagator carries strictly two positive-norm massless spin-$2$ helicities ($R_{\pm 2} = 2.000000$, birefringence $8.88 \times 10^{-16}$) and zero massless scalar trace ghost ($0.00 \times 10^0$). Complementing this flat kernel, the $D_4$ spherical $5$-design lifts angular dispersion isotropy from $O((k a_0)^2)$ on cubic $\mathbb{Z}^4$ and stretched stars (fitted slopes $2.001$) to $O((k a_0)^4)$ (slope $4.002$).
+
+Introducing inhomogeneous curvature via a Weyl-anisotropic boundary distortion of amplitude $\mathrm{weyl}$ across $\epsilon_0 \in \{0.02, 0.05, 0.10, 0.20\}\,\mathrm{rad}$ ($80.9\%$--$99.7\%$ spatial deficit spread) confirms that bare flat-simplex Regge breaks vertex-shift invariance quadratically: log-log regression of the spurious gauge eigenvalue yields exponents $p_\epsilon = 2.0454$ and $p_K = 1.9280$. Earlier two-level geodesic $1\text{--}5$ refinement suppressed that breaking by $2.843\times$ at Level~$1$ ($S = 80$) and $3.728\times$ at Level~$2$ ($S = 400$), yet Table~\ref{tab:regge-refinement} reveals that continuing barycenter-only $1\text{--}5$ recursion to Level~$3$ ($S = 2{,}000$, $N_z = 496$ strictly interior fine vertices) leaves coarse faces un-subdivided, triggering $1{:}125$ pancake collapse where gauge breaking degrades to $0.842\times$, worse than the unrefined bare star.
+
+To eliminate pancake distortion, we subdivide each of the $16$ coarse $4$-simplices of the curved $16$-cell star ($K = 0.161745$, target $\epsilon_0 = 0.10\,\mathrm{rad}$, $\Lambda = 3K$) by conforming shape-regular four-dimensional Kuhn--Freudenthal triangulation of order $m \in \{1, 2, 3, 4\}$ ($S = 16 m^4 \in \{16, 256, 1{,}296, 4{,}096\}$ simplices, $V_{\mathrm{fine}} \in \{0, 32, 120, 312\}$ fine vertices, zero bad tetrahedra). Boundary vertices sit on the circumsphere fixed solely by coarse edge lengths, while all $N_z \in \{0, 8, 40, 128\}$ strictly interior vertices carry free radial dome heights $\rho_v$ initialized from a perturbed non-spherical guess ($\rho_v = +0.001$) and solved strictly on-shell ($\partial S_{\mathrm{Regge}} / \partial \rho_v = 0$, $|g_z| \le 3.38 \times 10^{-13}$) by damped Newton iteration. Eliminating fine modes yields the genuine coarse Schur-complement Hessian
+\begin{equation}
+\label{eq:regge-schur}
+H_{\mathrm{eff}} \;=\; H_{cc} - H_{cz} H_{zz}^{-1} H_{zc},
+\end{equation}
+cross-checked against central finite differences of the re-solved coarse gradient to $\le 1.89 \times 10^{-8}$.
+
+\begin{table}[tb]
+\centering
+\caption{Conforming four-dimensional Kuhn--Freudenthal on-shell radial-dome refinement ($m = 1\text{--}4$, $0$ non-manifold tetrahedra) on $S^4(K)$ and inhomogeneous Weyl stars ($\Lambda = 3K$) versus the barycenter-only recursive $1\text{--}5$ Pachner negative control (bare baseline $\mathrm{weyl} = 0.08$, $|\lambda_{\mathrm{gauge}}| = 7.4721 \times 10^{-3}$)~\cite{pollard2026repo}.}
+\label{tab:regge-refinement}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Refinement family and level & $S$ & $N_z$ & $V_{\mathrm{fine}}$ & $|g_z|$ & $|g_c|$ & Schur vs FD & $|\lambda_{\mathrm{gauge}}|$ & $|\lambda_g|/|\lambda_{\mathrm{phys}}|$ & Supp. vs bare \\
+\midrule
+Kuhn $S^4(K)$, $m = 1$ (bare) & $16$ & $0$ & $0$ & $0.00 \times 10^{0}$ & $3.12 \times 10^{-15}$ & $5.25 \times 10^{-10}$ & $1.9722 \times 10^{-3}$ & $9.837 \times 10^{-4}$ & $1.000\times$ \\
+Kuhn $S^4(K)$, $m = 2$ (L1) & $256$ & $8$ & $32$ & $3.87 \times 10^{-14}$ & $1.18 \times 10^{-14}$ & $1.16 \times 10^{-8}$ & $5.4902 \times 10^{-4}$ & $2.329 \times 10^{-4}$ & $3.592\times$ \\
+Kuhn $S^4(K)$, $m = 3$ (L2) & $1{,}296$ & $40$ & $120$ & $2.56 \times 10^{-13}$ & $1.29 \times 10^{-13}$ & $1.18 \times 10^{-8}$ & $2.7316 \times 10^{-4}$ & $2.604 \times 10^{-4}$ & $7.220\times$ \\
+Kuhn $S^4(K)$, $m = 4$ (L3) & $4{,}096$ & $128$ & $312$ & $2.60 \times 10^{-13}$ & $1.09 \times 10^{-13}$ & $1.28 \times 10^{-8}$ & $1.6254 \times 10^{-4}$ & $2.607 \times 10^{-3}$ & $12.134\times$ \\
+\midrule
+Kuhn Weyl ($0.02$), $m = 1$ & $16$ & $0$ & $0$ & $0.00 \times 10^{0}$ & $4.52 \times 10^{-15}$ & $2.80 \times 10^{-10}$ & $1.9405 \times 10^{-3}$ & $9.718 \times 10^{-4}$ & $1.000\times$ \\
+Kuhn Weyl ($0.02$), $m = 2$ & $256$ & $8$ & $32$ & $9.65 \times 10^{-14}$ & $1.83 \times 10^{-14}$ & $1.01 \times 10^{-8}$ & $5.2090 \times 10^{-4}$ & $2.203 \times 10^{-4}$ & $3.725\times$ \\
+Kuhn Weyl ($0.02$), $m = 3$ & $1{,}296$ & $40$ & $120$ & $2.80 \times 10^{-13}$ & $5.04 \times 10^{-14}$ & $1.63 \times 10^{-8}$ & $2.5239 \times 10^{-4}$ & $2.408 \times 10^{-4}$ & $7.689\times$ \\
+Kuhn Weyl ($0.02$), $m = 4$ & $4{,}096$ & $128$ & $312$ & $3.38 \times 10^{-13}$ & $2.75 \times 10^{-14}$ & $1.89 \times 10^{-8}$ & $1.4484 \times 10^{-4}$ & $3.265 \times 10^{-4}$ & $13.398\times$ \\
+\midrule
+Pachner $1\text{--}5$ ctrl, L1 & $80$ & $16$ & $16$ & $3.45 \times 10^{-15}$ & n/a & n/a & $2.6283 \times 10^{-3}$ & $1.490 \times 10^{-3}$ & $2.843\times$ \\
+Pachner $1\text{--}5$ ctrl, L2 & $400$ & $96$ & $96$ & $1.93 \times 10^{-14}$ & n/a & n/a & $2.0041 \times 10^{-3}$ & $1.137 \times 10^{-3}$ & $3.728\times$ \\
+Pachner $1\text{--}5$ ctrl, L3 & $2{,}000$ & $496$ & $496$ & $1.00 \times 10^{-13}$ & n/a & n/a & $8.8709 \times 10^{-3}$ & $5.070 \times 10^{-3}$ & $0.842\times$ (fail) \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:regge-refinement} exposes a sharp distinction between unnormalized and dimensionless suppression. Monotone suppression through Level~$3$ holds strictly for the unnormalized gauge eigenvalue $|\lambda_{\mathrm{gauge}}|$, falling as $1.000\times \to 3.592\times \to 7.220\times \to 12.134\times$ on $S^4(K)$ (fitted rate $m^{-1.797}$) and $1.000\times \to 3.725\times \to 7.689\times \to 13.398\times$ on the Weyl star ($\mathrm{weyl} = 0.02$). By contrast, the dimensionless ratio $|\lambda_g|/|\lambda_{\mathrm{phys}}|$ turns non-monotone past $m = 2$ and spikes tenfold to $2.607 \times 10^{-3}$ at $m = 4$ on $S^4(K)$ (rising to $3.265 \times 10^{-4}$ on the Weyl star) because the softest physical mode of the coarse Schur complement softens to $0.06235$. Shape-regular conforming subdivision thus eliminates Level~$3$ pancake collapse in $|\lambda_{\mathrm{gauge}}|$, whereas controlling physical-mode softening and removing the infinite-refinement Weyl floor still require higher-curvature or multi-edge perfect-action couplings beyond single-coupling Regge gravity~\cite{bahr2009}.
+
+\subsection{Gribov Horizon}
+\label{subsec:gribov-horizon}
+
+Promoting classical simplicial invariance to a discrete gravitational path integral requires factoring out vertex-translation gauge orbits with the exact Faddeev--Popov determinant~\cite{faddeev1967,gribov1978}. On a Gaussian-regulated two-modulus $\xi = 0$ orbit-reduced Lorentzian $16$-cell diamond, generalized Picard--Lefschetz thimbles lift the real-axis phase modulus $4.13\times$ ($0.24057 \to 0.99386$) with zero conformal blowup, Cauchy spreads $\le 2.69 \times 10^{-5}$, and holomorphic Jacobian cancellation between discrete harmonic and synchronous gauges to $\le 2.02 \times 10^{-12}$ (versus $6.10\%$--$10.99\%$ failure when $\Delta_{\mathrm{FP}}$ is omitted)~\cite{pollard2026repo}. That orbit-reduced test, however, evaluated the action at $\xi = 0$ and never probed off-center curved slices or Gribov horizons.
+
+To test off-center curved gauge fixing directly, we place the asymmetric $16$-cell star on the four-sphere $S^4(K = 4s)$ of stereographic radius $R = 1/(2\sqrt{s})$ with geodesic squared distances $u_k(\xi; s) = \theta_k^2/(4s)$, asymmetric boundary scales $[0.78, 1.04, 1.08, 1.12]$, and unequal off-center weights $[1.0, 1.0, 1.04, 0.96, 1.03, 0.97, 1.02, 0.98]$. Minimizing the purely geometric harmonic-map plus antipodal-pair quartic ($\kappa_4 = 0.5$) gauge functional
+\begin{equation}
+\label{eq:gribov-functional}
+F(\xi; s) \;=\; \frac{1}{2}\sum_{k=0}^{7} w_k\,u_k(\xi; s) + \frac{\kappa_4}{4}\sum_{\mu=0}^{3}\bigl(u_{2\mu}(\xi; s) - u_{2\mu+1}(\xi; s)\bigr)^4
+\end{equation}
+defines the off-center gauge condition $\chi(\xi; s) = \nabla_\xi F = 0$ and Faddeev--Popov operator $\Delta_{\mathrm{FP}} = \nabla_\xi^2 F$ (analytical versus finite-difference error $1.98 \times 10^{-10}$, dual Bunch--Kaufman $1\times 1 + 2\times 2$ $LDL^T$ versus Jacobi determinant error $\le 2.59 \times 10^{-16}$, zero skipped pivots, $100\%$ Sylvester inertia agreement). Because the quartic term vanishes to third order at $\xi = 0$, the exact conjugate-point geometry of $S^4$ triggers a discrete Gribov horizon followed by a supercritical pitchfork bifurcation whose local algebraic mechanism is isolated below.
+
+\needspace{4\baselineskip}
+\begin{proposition}[Gribov Pencil and Pitchfork Index]
+\label{prop:gribov-pitchfork}
+Let $Q \in \mathrm{O}(2)$ and $\lambda_0, \lambda_1, \kappa, \kappa_4 > 0$, with first Gribov horizon $s_G = \lambda_0 / \kappa$ and bifurcation parameter $\mu(s) = s\kappa - \lambda_0$. Define the rotated Faddeev--Popov pencil and coupled supercritical pitchfork constraint
+\begin{equation}
+\label{eq:gribov-pencil}
+P(s) \;=\; Q^T\diag(\lambda_0 - s\kappa,\, \lambda_1)\,Q,
+\qquad
+\chi_s(x) \;=\; x\bigl(\kappa_4 x^2 - \mu(s)\bigr).
+\end{equation}
+Then:
+\begin{enumerate}
+\item For $s < s_G$, $P(s)$ is strictly positive definite ($\det P(s) > 0$) and $\chi_s(x) = 0$ admits only $x = 0$ with positive Jacobian $\chi_s'(0) = \lambda_0 - s\kappa > 0$.
+\item At $s = s_G$, $\det P(s_G) = 0$ with nontrivial null vector $Q^T e_1$.
+\item For $s > s_G$, $\det P(s) < 0$ with indefinite inertia $(1, 1)$, and $\chi_s(x) = 0$ splits into three exact Gribov copies $x \in \{0, +\sqrt{\mu/\kappa_4}, -\sqrt{\mu/\kappa_4}\}$ carrying Jacobians $(-\mu, 2\mu, 2\mu)$, forcing signed Poincar\'e--Hopf index sum $(-1) + 1 + 1 = +1$ against naive unsigned overcount $|-1| + |1| + |1| = 3 \neq 1$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+Orthogonality $Q^T Q = I_2$ fixes both the determinant and quadratic form directly:
+\[
+\det P(s) \;=\; (\lambda_0 - s\kappa)\lambda_1,
+\qquad
+v^T P(s) v \;=\; (\lambda_0 - s\kappa)(Qv)_1^2 + \lambda_1(Qv)_2^2,
+\]
+separating the positive-definite ($s < s_G$), zero-mode ($s = s_G$), and indefinite ($s > s_G$) regimes. Differentiating~\eqref{eq:gribov-pencil} gives $\chi_s'(x) = 3\kappa_4 x^2 - \mu(s)$. When $\mu(s) < 0$, $\kappa_4 x^2 - \mu(s) > 0$ makes $x = 0$ unique with $\chi_s'(0) = -\mu(s) > 0$. When $\mu(s) > 0$, factoring
+\[
+\chi_s(x) \;=\; \kappa_4\,x\!\left(x - \sqrt{\frac{\mu}{\kappa_4}}\right)\!\left(x + \sqrt{\frac{\mu}{\kappa_4}}\right)
+\]
+yields three roots with $\chi_s'(0) = -\mu < 0$ and $\chi_s'(\pm\sqrt{\mu/\kappa_4}) = 2\mu > 0$, forcing signed sum $+1$ versus unsigned sum $3$.
+\end{proof}
+
+Direct bisection of~\eqref{eq:gribov-functional} on $S^4(K = 4s)$ locates the four-dimensional discrete Gribov horizon at $s_G = 1.2450396506$ ($K_G = 4 s_G = 4.98015860$, $|\lambda_{\min}(s_G)| = 2.73 \times 10^{-14}$, mean interior deficit $1.06880\,\mathrm{rad}$), across which $\det\Delta_{\mathrm{FP}}$ drops from $4{,}148.17$ at $s = 0$ to $0.05809$ at $s = 1.24$ before flipping negative past $s_G$ (Table~\ref{tab:gribov-orbit}). At $s = 1.3250 > s_G$, all three bifurcated copies solve $\|\chi\| \le 6.5 \times 10^{-16}$, and raw Gaussian-delta gauge-orbit quadrature over $t \in [-0.24, +0.24]$ with zero internal root-finding recovers exact signed weight $W_{\mathrm{signed}} = 1.0000000000$ versus unsigned weight $W_{\mathrm{unsigned}} = 3.0000000000$, confirming Proposition~\ref{prop:gribov-pitchfork}.
+
+To verify physical gauge invariance non-tautologically across distinct off-center slices, we compare Gauge~1~\eqref{eq:gribov-functional} against a strictly positive-definite reference Gauge~2 over a $12 \times 12$ Gauss--Legendre curvature-shear window, transporting all $9$ star vertices on $S^4(K = 4s)$ to each solved slice vertex $\xi_*^{(a)}(s)$ via exact $\mathrm{SO}(5)$ isometry (edge-length preservation $2.00 \times 10^{-15}$). Inside the first Gribov region ($s \in [0.20, 0.90] < s_G$), where slice vertices separate by $\|\xi_*^{(1)} - \xi_*^{(2)}\| \in [0.01342, 0.03044]$ and $|\det_1/\det_2|$ swings $25.7\times$ ($[0.0195, 0.5004]$), raw orbit integration with $\det\Delta_{\mathrm{FP}}$ preserves $\langle V_4 \rangle$, $\langle A_h \rangle$, and the simplicial-shape variance $\Var(q)$ to $\le 3.71 \times 10^{-13}$, whereas omitting $|\det\Delta_{\mathrm{FP}}|$ or crossing $s_G$ with naive weights breaks invariance sharply (Table~\ref{tab:gribov-orbit}). This audit isolates a single interior vertex and its four-dimensional gauge orbit; global multi-vertex Gribov copies remain open.
+
+\begin{table}[tb]
+\centering
+\caption{Curved off-center $S^4(K = 4s)$ Faddeev--Popov horizon sweep, post-horizon $3$-copy bifurcation ($s = 1.3250 > s_G = 1.2450396506$, all three copies solving $\|\chi\| \le 6.5 \times 10^{-16}$), and raw Gaussian-delta gauge-orbit invariance audits ($\mathrm{SO}(5)$ isometry $2.00 \times 10^{-15}$, $25.7\times$ determinant swing)~\cite{pollard2026repo}.}
+\label{tab:gribov-orbit}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.7pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Curved $S^4(K = 4s)$ sweep / copy & $s$ & Mean def. or $\|\xi\|$ & $\lambda_{\min}$ & $\det\Delta_{\mathrm{FP}}$ & Dual $LDL^T$ err & Status / index \\
+\midrule
+Flat-to-curved inside $\Omega$ & $0.00 \to 1.00$ & $0.0000 \to 1.0046\,\mathrm{rad}$ & $8.000 \to 1.234$ & $4148.17 \to 13.94$ & $\le 2.59 \times 10^{-16}$ & Inside $\Omega$ ($4{+}$) \\
+Near-horizon boundary & $1.24$ & $1.0677\,\mathrm{rad}$ & $+0.02499$ & $+0.05809$ & $1.3 \times 10^{-17}$ & Inside $\Omega$ ($4{+}$) \\
+Post-horizon primary saddle & $1.3250$ & $\|\xi\| = 0.10158$ & $-0.40314$ & $-0.54389$ & n/a & Copy $1$ ($\sgn = -1$) \\
+Post-horizon bifurcated $\pm$ & $1.3250$ & $\|\xi\| = 0.18145$ & $+0.55536$ & $+0.71692$ & n/a & Copies $2, 3$ ($+1, +1$) \\
+\midrule
+Raw Gaussian-delta orbit audit & Window & $\langle V_4 \rangle$ rel. diff & $\langle A_h \rangle$ rel. diff & $\Var(q)$ rel. diff & Orbit weight & Verdict \\
+\midrule
+Inside $\Omega$ WITH $\det\Delta_{\mathrm{FP}}$ & $s \in [0.20, 0.90]$ & $3.71 \times 10^{-13}$ & $2.17 \times 10^{-13}$ & $4.96 \times 10^{-14}$ & $W_{\mathrm{signed}} = 1.000$ & Exact invariance \\
+Inside $\Omega$ WITHOUT $|\det\Delta_{\mathrm{FP}}|$ & $s \in [0.20, 0.90]$ & $18.42\%$ & $10.93\%$ & $3.28\%$ & Omitted & Broken control \\
+Across $s_G$ (single-branch) & $s = 1.22 \pm 0.11$ & $26.37\%$ & $14.25\%$ & $11.00\%$ & Sign flip & Horizon failure \\
+Across $s_G$ (unsigned $|\det|$) & $s = 1.22 \pm 0.11$ & $3.66\%$ & $1.98\%$ & $1.54\%$ & $W_{\mathrm{unsigned}} = 3.000$ ($s > s_G$) & $3\times$ overcount \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\subsection{Multi-Sheet Continuation}
+\label{subsec:multisheet}
+
+Removing artificial Gaussian localization regulators ($\alpha = 0$) from Lorentzian Regge path integrals confronts simplicial lightcone singularities directly. For the complexified $1$-modulus Lorentzian $16$-cell causal diamond ($L_0 = 1.08$, $L_b = 1.0$, $T_b = 0.45$, orbit multiplicity $16$) parameterized by complex timelike squared edge length $z = s_{01} \in \mathbb{C}$, three exact algebraic branch points sit on the positive real axis:
+\begin{equation}
+\label{eq:branch-points}
+z_{A1} \;=\; 0.034958 \;\; (A_{\mathrm{slant}}^2 = 0),
+\quad
+z_{\mathrm{tet1}} \;=\; 0.073386 \;\; (V_3^2 = 0),
+\quad
+z_{V1} \;=\; 0.119169 \;\; (V_4^2 = 0).
+\end{equation}
+At strong cosmological constant $\Lambda \ge 15$, the steepest-descent Lefschetz thimble exiting the Lorentzian saddle $z_*$ moves directly toward $z_{A1}$ and exits the principal branch~\cite{pollard2026dyn}. Continuing the closed-form $10$-hinge complexified Regge exponent $I(z) = i S_{\mathrm{Regge}}(z)$ (holomorphic Schl\"afli finite-difference check $2.08 \times 10^{-9}$) onto the two-sheeted Riemann surface $\mathcal{R}_2$ resolves this obstruction~\cite{witten2011}.
+
+\needspace{4\baselineskip}
+\begin{lemma}[Two-Sheeted Monodromy and Cauchy Vanishing]
+\label{lem:multisheet-cauchy}
+Fix a sheet sign $\sigma \in \{+1, -1\}$, radius $r \ge 0$, and unwrapped angle $\theta \in \mathbb{R}$, and define the two-sheeted square-root cover $f_\sigma(r, \theta) = \sigma\sqrt{r}\,e^{i\theta/2}$ with circular differential $\dot{z}(r, \theta) = i r e^{i\theta}$. Then:
+\begin{enumerate}
+\item $f_\sigma(r, \theta)^2 = r e^{i\theta}$, with exact $\mathbb{Z}_2$ monodromy $f_\sigma(r, \theta + 2\pi) = f_{-\sigma}(r, \theta) = -f_\sigma(r, \theta)$ and $4\pi$ sheet return $f_\sigma(r, \theta + 4\pi) = f_\sigma(r, \theta)$.
+\item For every integer $N \ge 1$, every uniform $4\pi$-loop grid $\theta_k = \theta_0 + 2\pi k / N$ ($k = 0, \dots, 2N - 1$) weighted by any $2\pi$-periodic $w(\theta)$ vanishes identically, as does the continuous $4\pi$ contour integral:
+\begin{equation}
+\label{eq:multisheet-ftc}
+\sum_{k=0}^{2N - 1} w(\theta_k)\,f_\sigma(r, \theta_k)\,\dot{z}(r, \theta_k) \;=\; 0,
+\qquad
+\int_0^{4\pi} f_\sigma(r, \theta)\,\dot{z}(r, \theta)\,d\theta \;=\; 0.
+\end{equation}
+\item By contrast, restricting to a single $2\pi$ principal-branch loop yields a nonzero cut jump $|f_{+1}(r, 2\pi) - f_{+1}(r, 0)|^2 = 4 r > 0$ and non-vanishing integral
+\begin{equation}
+\label{eq:principal-2pi-fail}
+\int_0^{2\pi} f_{+1}(r, \theta)\,\dot{z}(r, \theta)\,d\theta \;=\; -\frac{4}{3}\,r\sqrt{r} \;\neq\; 0
+\end{equation}
+for every $r > 0$.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+Direct squaring gives $f_\sigma^2 = \sigma^2 r e^{i\theta} = r e^{i\theta}$. Shifting $\theta \mapsto \theta + 2\pi$ multiplies $e^{i\theta/2}$ by $e^{i\pi} = -1$, proving both the sheet flip and $4\pi$ return, and canceling every pair $(k, k + N)$ in the uniform $2N$-node sum~\eqref{eq:multisheet-ftc} since $w(\theta_{k+N}) = w(\theta_k)$ and $\dot{z}(r, \theta_{k+N}) = \dot{z}(r, \theta_k)$. Introducing the primitive
+\[
+F_\sigma(r, \theta) \;=\; \frac{2}{3}\,\sigma\,r\sqrt{r}\,e^{i 3\theta/2},
+\qquad
+F_\sigma'(r, \theta) \;=\; f_\sigma(r, \theta)\,\dot{z}(r, \theta),
+\]
+the fundamental theorem of calculus yields $F_\sigma(r, 4\pi) - F_\sigma(r, 0) = 0$ ($e^{i 6\pi} = 1$), proving~\eqref{eq:multisheet-ftc}, while
+\[
+F_{+1}(r, 2\pi) - F_{+1}(r, 0) \;=\; -\frac{4}{3}\,r\sqrt{r}
+\]
+($e^{i 3\pi} = -1$) establishes~\eqref{eq:principal-2pi-fail} alongside $|-\sqrt{r} - \sqrt{r}|^2 = 4r$.
+\end{proof}
+
+Auditing the full $10$-hinge Regge action around circles of radius $r = 0.02$ enclosing $z_{A1}$ and $z_{V1}$ verifies Lemma~\ref{lem:multisheet-cauchy} to machine precision: $2\pi$ sign-flip errors sit at $1.22 \times 10^{-16}$, $4\pi$ return errors at $2.45 \times 10^{-16}$, and $\mathcal{R}_2$ Cauchy loop integrals vanish to $3.49 \times 10^{-16}$ ($z_{A1}$) and $5.27 \times 10^{-17}$ ($z_{V1}$), whereas naive principal-branch square roots suffer branch-cut jumps of $173.97$ and $145.26$ with Cauchy residuals $2.21 \times 10^{-3}$ and $3.09 \times 10^{-2}$.
+
+\begin{table}[tb]
+\centering
+\caption{Zero-regulator ($\alpha = 0$) saddle-normalized Lorentzian Regge partition function $Z(\Lambda) = \int \exp(I(z) - I(z_*))\,dz$ on the two-sheeted cover $\mathcal{R}_2$ across $\Lambda \in \{5, 15, 20, 30\}$, comparing steepest-descent thimbles against deformed Gauss--Legendre contours and the naive principal-branch control~\cite{pollard2026repo}.}
+\label{tab:multisheet-z}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}cccccccc@{}}
+\toprule
+$\Lambda$ & Saddle $z_*$ & $z_{A1} - z_*$ & Sheet & $Z_{\mathrm{thimble}}$ (saddle-norm.) & Dual err (RK4 vs GL) & RK4 / GL conv. & Naive $\sqrt{\cdot}$ err \\
+\midrule
+$5$ & $-0.2142854$ & $0.24924$ & $-1$ & $0.080857 - 0.611672i$ & $1.15 \times 10^{-9}$ & $2.06 \times 10^{-9}$ / $4.50 \times 10^{-10}$ & $11.83\%$ \\
+$15$ & $-0.0440199$ & $0.07898$ & $-1$ & $0.105056 - 0.163671i$ & $7.45 \times 10^{-10}$ & $3.92 \times 10^{-9}$ / $2.02 \times 10^{-9}$ & $437.32\%$ \\
+$20$ & $-0.0247857$ & $0.05974$ & $-1$ & $0.082259 - 0.118472i$ & $4.97 \times 10^{-10}$ & $7.81 \times 10^{-9}$ / $2.73 \times 10^{-9}$ & $691.19\%$ \\
+$30$ & $-0.0047599$ & $0.03972$ & $-1$ & $0.057316 - 0.076253i$ & $1.48 \times 10^{-9}$ & $2.15 \times 10^{-8}$ / $4.23 \times 10^{-9}$ & $1183.53\%$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:multisheet-z} and Figure~\ref{fig:gravity}A evaluate the saddle-normalized zero-regulator ($\alpha = 0$) oscillatory partition function
+\begin{equation}
+\label{eq:multisheet-z}
+Z(\Lambda) \;=\; \int_{\mathcal{J}_{\mathcal{R}_2}} \exp\bigl(I(z) - I(z_*)\bigr)\,dz
+\end{equation}
+across $\Lambda \in \{5, 15, 20, 30\}$, doubling the earlier single-sheet localization wall. In every case, the contour passes smoothly under $z_{A1}$ onto Sheet~$-1$ of $A_h$ and crosses strictly between $z_{A1}$ and $z_{\mathrm{tet1}}$. Phase-projected RK4 steepest-descent thimbles (descending to $\RePart(I - I_*) \le -34$, $|\Delta\ImPart I| \le 8.9 \times 10^{-11}$) match deformed multi-sheet Gauss--Legendre contours in the identical $\mathcal{R}_2$ homotopy class to $4.97 \times 10^{-10}$--$1.48 \times 10^{-9}$, whereas principal-branch evaluation fails with errors of $11.83\%$ to $1183.53\%$. Extending this $1$-modulus single-thimble construction to multi-modulus Stokes crossings remains open.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.85, 6.20);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.84) {Multi-Sheet Lorentzian Regge Continuation and Finite-Register $D_4$ Horizon Clock};
+
+  % Panel A: Complex z = s_01 plane with branch points and Sheet -1 lift
+  \begin{scope}[shift={(0.65, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 5.04) {A. Two-Sheeted $\mathcal{R}_2$ Contour Past $z_{A1}, z_{\mathrm{tet1}}, z_{V1}$ ($\alpha = 0$)};
+
+    % Axes: Re(z) in [-0.26, 0.16] -> x = (z + 0.26) * 16.5; Im(z) = 0 at y = 2.50
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 2.50) -- (7.55, 2.50) node[right, font=\tiny\bfseries] {$\RePart z$};
+    \draw[twZincInk, ->, line width=0.7pt] (4.29, 0.85) -- (4.29, 4.35) node[above=2pt, font=\tiny\bfseries] {$\ImPart z$};
+
+    % Sheet -1 shaded region above branch cut between z_A1 (x=4.87) and z_tet1 (x=5.50)
+    \fill[twViolet!10] (4.87, 2.50) rectangle (5.50, 4.25);
+    \node[font=\tiny\bfseries, text=twViolet, anchor=west] at (5.58, 3.85) {Sheet $-1$ lift};
+    \draw[twViolet, line width=0.5pt] (5.55, 3.85) -- (5.26, 3.70);
+
+    % Branch cut dotted along real axis from z_A1 (4.87) rightward
+    \draw[twPink, line width=1.2pt, densely dotted] (4.87, 2.50) -- (7.25, 2.50);
+
+    % Ticks on Re(z): -0.2 -> 0.99 (above axis to clear blue contour), -0.1 -> 2.64 (below axis)
+    \draw[twZincInk, line width=0.5pt] (0.99, 2.50) -- (0.99, 2.60);
+    \node[font=\tiny, text=twZinc, anchor=south] at (0.99, 2.62) {$-0.2$};
+    \draw[twZincInk, line width=0.5pt] (2.64, 2.50) -- (2.64, 2.40);
+    \node[font=\tiny, text=twZinc, anchor=north] at (2.64, 2.36) {$-0.1$};
+
+    % Branch points: z_A1 = 0.035 -> 4.867, z_tet1 = 0.073 -> 5.501, z_V1 = 0.119 -> 6.256
+    \fill[twPink] (4.867, 2.50) circle (2.3pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=south] at (4.84, 2.62) {$z_{A1}$};
+    \fill[twPink] (5.501, 2.50) circle (2.3pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=north west] at (5.54, 2.42) {$z_{\mathrm{tet1}}$};
+    \fill[twPink] (6.256, 2.50) circle (2.3pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=south] at (6.26, 2.62) {$z_{V1}$};
+
+    % Saddles: Lambda=5 (-0.214 -> 0.75), Lambda=30 (-0.005 -> 4.21)
+    \fill[twBlue] (0.75, 2.50) circle (2.2pt);
+    \node[font=\tiny, text=twBlue, anchor=west] at (1.14, 3.30) {$z_*(\Lambda\!=\!5)$};
+    \draw[twBlue, line width=0.45pt] (1.12, 3.24) -- (0.79, 2.56);
+    \fill[twEmerald] (4.21, 2.50) circle (2.2pt);
+    \node[font=\tiny, text=twEmerald, anchor=east] at (3.98, 2.12) {$z_*(30)$};
+    \draw[twEmerald, line width=0.45pt] (4.00, 2.18) -- (4.18, 2.45);
+
+    % Multi-sheet thimble contour (Lambda=5..30 schematic homotopy)
+    \draw[twBlue, line width=1.15pt, ->]
+      (0.35, 3.72) .. controls (0.55, 3.05) and (0.65, 2.70) .. (0.75, 2.50)
+      .. controls (1.30, 1.65) and (3.20, 1.25) .. (4.87, 1.50);
+    \draw[twViolet, dashed, line width=1.20pt, ->]
+      (4.87, 1.50) .. controls (5.20, 1.64) and (5.24, 2.15) .. (5.18, 2.50)
+      .. controls (5.14, 3.05) and (5.16, 3.55) .. (5.22, 3.95);
+
+    % Lambda=30 tight contour
+    \draw[twEmerald, line width=1.10pt, ->]
+      (3.55, 3.45) .. controls (3.95, 2.95) .. (4.21, 2.50)
+      .. controls (4.48, 1.95) and (4.75, 1.75) .. (5.05, 1.90)
+      .. controls (5.22, 2.02) and (5.20, 2.40) .. (5.18, 2.50);
+
+    % Clean separated callouts along bottom
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] at (-0.20, 0.36) {Dual RK4 vs GL $\le 1.48 \times 10^{-9}$\\$\mathcal{R}_2$ Cauchy $\le 3.49 \times 10^{-16}$};
+    \node[font=\tiny\bfseries, text=twPink, anchor=west, align=left] at (4.55, 0.36) {Principal $\sqrt{\cdot}$ control:\\$11.8\% \to 1183.5\%$ fail};
+  \end{scope}
+
+  % Panel B: Backreacting D4 Page curve S_rad(t) vs coordinate time t
+  \begin{scope}[shift={(10.05, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 5.04) {B. Kinematic $10$-Qubit $D_4$ Page Curve $S_{\mathrm{rad}}(t)$ (nats)};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.55, 0.55) node[right, font=\tiny\bfseries] {$t$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.35) node[above=2pt, font=\tiny\bfseries] {$S_{\mathrm{rad}}$};
+
+    % x = t * 0.70 (t in 0..10 -> 0..7.00); y = 0.55 + (S / 7.2) * 3.55
+    \foreach \t/\x in {0/0.00, 2/1.40, 4/2.80, 6/4.20, 8/5.60, 10/7.00} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\t$};
+    }
+    \foreach \v/\y in {0/0.550, 2/1.536, 4/2.522, 6/3.508} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % Thermal Hawking control (k = 0..10, S = k ln 2): (0,0) to (10, 6.9315)
+    \draw[twPink, dashed, line width=1.10pt] (0.00, 0.550) -- (7.00, 3.968);
+    \fill[twPink] (7.00, 3.968) circle (2.2pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=east] at (6.75, 4.18) {Thermal Hawking ($6.931$ nats)};
+
+    % Static gamma = 0 Page curve (t = 0..10)
+    \draw[twBlue, dotted, line width=1.15pt]
+      (0.000, 0.550) -- (0.700, 0.889) -- (1.400, 1.229) -- (2.100, 1.559) -- (2.800, 1.852) --
+      (3.500, 2.013) -- (4.200, 1.855) -- (4.900, 1.564) -- (5.600, 1.232) -- (6.300, 0.891) -- (7.000, 0.550);
+    \fill[twBlue] (3.500, 2.013) circle (2.1pt);
+
+    % Intermediate gamma = 0.5 peak marker at t = 4.740 (x = 3.318)
+    \fill[twViolet] (3.318, 2.013) circle (2.1pt);
+
+    % Backreacting gamma = 1.0 Page curve
+    \draw[twEmerald, line width=1.25pt]
+      (0.000, 0.550) -- (0.700, 0.889) -- (1.364, 1.229) -- (1.990, 1.559) -- (2.576, 1.852) --
+      (3.118, 2.013) -- (3.613, 1.855) -- (4.056, 1.564) -- (4.439, 1.232) -- (4.752, 0.891) -- (4.974, 0.550);
+    \foreach \x/\y in {0.000/0.550, 1.364/1.229, 2.576/1.852, 3.118/2.013, 4.056/1.564, 4.974/0.550} {
+      \fill[twEmerald] (\x, \y) circle (2.2pt);
+    }
+
+    % Vertical turnover markers
+    \draw[twEmerald, dashed, line width=0.65pt] (3.118, 0.55) -- (3.118, 2.85);
+    \draw[twBlue, dotted, line width=0.65pt] (3.500, 0.55) -- (3.500, 2.05);
+
+    % Non-overlapping labels cleanly placed in open whitespace
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west, align=left] at (0.20, 3.45) {Clock $\gamma\!=\!1.0$:\\$t_{\mathrm{Page}} = 4.454$ ($10.91\%$ advance)\\exact $0.00$ return at $t_{\mathrm{end}}$};
+    \draw[twEmerald, line width=0.55pt] (2.68, 3.12) -- (3.10, 2.75);
+
+    \node[font=\tiny, text=twViolet, anchor=west] at (4.55, 2.26) {$\gamma\!=\!0.5$: $t_{\mathrm{Page}} = 4.740$};
+    \draw[twViolet, line width=0.50pt] (4.50, 2.26) -- (3.38, 2.06);
+
+    \node[font=\tiny, text=twBlue, anchor=west] at (4.55, 1.82) {Static $\gamma\!=\!0$: $t_{\mathrm{Page}} = 5.000$};
+    \draw[twBlue, line width=0.50pt] (4.50, 1.82) -- (3.60, 1.98);
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: zero-regulator ($\alpha = 0$) two-sheeted $\mathcal{R}_2$ contour lifting under $z_{A1}$ onto Sheet~$-1$ between $z_{A1}$ and $z_{\mathrm{tet1}}$ across $\Lambda \in \{5, 15, 20, 30\}$. Right: $10$-qubit $D_4$ unitary Page turnover under kinematic area-energy clock bookkeeping ($\gamma = 1.0, 0.5$ versus static $\gamma = 0$) against the thermal Hawking control~\cite{pollard2026repo}.}
+\label{fig:gravity}
+\end{figure}
+
+\subsection{Horizon Backreaction}
+\label{subsec:horizon-backreaction}
+
+Four complementary finite-cutoff diagnostics test discrete-gravity information flow and quantum loop structure independently: a finite-register evaporation clock, reflective cavity echoes, continuum Sen traces and spherical entanglement, and bare four-dimensional lattice loop integrals~\cite{page1993,hayden2007,sen2012}. Starting from a $10$-qubit ($\dim = 1{,}024$, initial area $A_0 = 10$) horizon register, each emission step $k = 1, \dots, 10$ applies five deterministic layers of brickwall and antipodal bridge two-qubit gates built strictly from the $W(F_4)$ Hadamard matrix $H_4$, $D_4$ root Householder reflections $H_v = I - v v^T$, and $\mathbb{Z}[\zeta_9]$ phases (unitarity error $4.44 \times 10^{-16}$). Enforcing kinematic area-energy bookkeeping $A(k) = A_0 - \gamma_{\mathrm{back}} k$ defines the negative-specific-heat emission clock
+\begin{equation}
+\label{eq:backreacting-clock}
+t(N_0, \gamma_{\mathrm{back}}, k) \;=\; \sum_{j=0}^{k-1}\sqrt{1 - \gamma_{\mathrm{back}}\,\frac{j}{N_0}},
+\end{equation}
+which strictly advances coordinate Page turnover for every $0 \le \gamma_1 < \gamma_2 \le 1$ and $2 \le k \le N_0$ while conserving $N_H(k) + N_R(k) = N_0$. At $(N_0 = 10, k = 5)$,~\eqref{eq:backreacting-clock} gives
+\begin{equation}
+\label{eq:page-times}
+t_{\mathrm{Page}}(\gamma = 1.0) \;=\; 4.454367 \;<\; t_{\mathrm{Page}}(0.5) \;=\; 4.739744 \;<\; t_{\mathrm{Page}}(0) \;=\; 5.000000
+\end{equation}
+($10.91\%$ advance, enclosed algebraically in $(4.45, 4.46)$). Dual Hermitian Jacobi and complex one-sided SVD evaluations agree across all $11$ steps to $7.55 \times 10^{-15}\,\mathrm{nats}$ for von Neumann entropy $S_{\mathrm{rad}}$ and $9.33 \times 10^{-15}\,\mathrm{nats}$ for second R\'enyi entropy $S_2$: peak unitary entropy reaches $2.966425\,\mathrm{nats}$ (analytic Page $2.966305\,\mathrm{nats}$) before returning to $0.00 \times 10^0$, whereas the non-unitary thermal Hawking trace climbs monotonically to $6.931472\,\mathrm{nats}$ (Figure~\ref{fig:gravity}B).
+
+\begin{table}[tb]
+\centering
+\caption{Finite-register $D_4$ horizon clock and scrambling diagnostics, reflective cavity echoes, spherical UV-invariant entanglement entropy, continuum Sen $4\mathrm{D}$ Schwarzschild $1$-loop traces, and bare $4\mathrm{D}$ lattice $1$-loop and $2$-loop integrals~\cite{sen2012,pollard2026repo}.}
+\label{tab:horizon-loops}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Diagnostic sector & Primary verified value & Dual check / convergence & Paired negative control \\
+\midrule
+Kinematic Page clock & $t_{\mathrm{Page}} = 4.454367 < 4.739744 < 5.000000$ & SVD vs Jacobi $7.55 \times 10^{-15}$ & Thermal Hawking $6.9315$ vs $0.00$ \\
+Hayden--Preskill $I(A{:}R,B)$ & $1.9682, 1.9958, 2.0000\,\mathrm{bits}$ ($k\!=\!3,4,5$) & Dual entropy $\le 1.4 \times 10^{-14}$ & Unscrambled ($0$ layers): $0.0000\,\mathrm{bits}$ \\
+Remnant echo comb & $\Delta\omega T_{\mathrm{echo}}/(2\pi) = 1.064, 1.019$ & LDOS vs wavepacket echo & Absorbing wall drops peak $19.2\times$--$24.1\times$ \\
+Spherical $3+1\mathrm{D}$ $c_{\log}$ & $-0.01044$ to $-0.01066$ (target $-1/90$) & Shift $6.0 \times 10^{-5}$ ($R \le 12$) & Area $\alpha_A$ shifts $35.1\%$ ($0.295 \to 0.192$) \\
+Sen $a_4$ traces ($4\mathrm{D}$ BH) & $1/90$, $7/360$, $-13/90$, $106/45 \to 77/90$ & Matrix trace err $\le 8.9 \times 10^{-16}$ & Microcanonical shift $-3/2$ isolated \\
+$4\mathrm{D}$ tadpole \& figure-$8$ & $I_{D_4} = 0.195487$, $\mathrm{fig8}_{D_4} = 0.004777$ & $\mathbb{Z}^4$ Watson err $3.92 \times 10^{-7}$ & $\mathbb{Z}^4$: $0.154933$, $\mathrm{fig8} = 0.003001$ \\
+$4\mathrm{D}$ $2$-loop sunset ($m\!=\!0.5$) & $I_{\mathrm{sun}}^{D_4}(L\!=\!20) = 0.00622144$ & $L\!=\!4$ vs $O(L^8)$ $5.70 \times 10^{-15}$ & $\mathbb{Z}^4(L\!=\!20) = 0.00322402$ ($3.19 \times 10^{-5}$) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:horizon-loops} collects the companion scrambling, cavity, and loop audits. Preparing an old black hole past Page time yields Hayden--Preskill mutual information $I(A : R, B)$ rising from $0.000000\,\mathrm{bits}$ (unscrambled control) to $1.968175$, $1.995809$, and $2.000000\,\mathrm{bits}$ after $k_{\mathrm{late}} = 3, 4, 5$ late qubits, reaching $90\%$ of its scrambled plateau in three layers. Terminating a tortoise-coordinate cavity ($L_{\mathrm{cav}} \in \{12, 18\}$) with a reflective Planck-scale inner wall creates quasi-normal echo combs obeying $\Delta\omega\, T_{\mathrm{echo}} \approx 2\pi$ (cross-checked between the local density of states, LDOS, and time-domain wavepackets), whose echo peaks exceed an absorbing-horizon control by $19.2\times$ and $24.1\times$.
+
+\paragraph{Lattice Loop Benchmarks.}
+Independently of the finite-qubit clock, $B_4$-reduced Brillouin-zone quadrature on four-dimensional $D_4$ extracts the heat-kernel coefficient $c_1^{(D_4)} = 0.354282$ against exact $\sqrt{2}/4 = 0.353553$ (matching $128$-site real-space diagonalization to $2.09 \times 10^{-15}$). Spherical $3+1\mathrm{D}$ vacuum entanglement entropy across $R \in \{4, 6, 8, 10, 12\}$ separates UV-dependent area terms from universal logarithmic scaling: switching from bare radial dispersion to $D_4$ quartic-softened dispersion shifts $\alpha_A$ by $35.1\%$ ($0.295417 \to 0.191738$) while keeping $c_{\log} \in [-0.01066, -0.01044]$ invariant to $6.0 \times 10^{-5}$ near the conformal anomaly $-1/90$. Direct Ricci-flat Schwarzschild curvature traces reproduce Sen's continuum $1$-loop logarithmic coefficients~\cite{sen2012} (scalar $+1/90$, Weyl $+7/360$, Maxwell $-13/90$, graviton $+106/45$, shifting by $-3/2$ rotational zero modes to microcanonical $77/90$) to $\le 8.9 \times 10^{-16}$.
+
+Finally, bare four-dimensional $1$-loop tadpole ($0.195487$), $2$-loop figure-eight ($0.004777$), and three-propagator $2$-loop scalar vacuum sunset integrals,
+\begin{equation}
+\label{eq:lattice-sunset}
+I_{\mathrm{sun}}(L; m) \;=\; \sum_{x \in \Lambda_L} \bigl[G(x; m)\bigr]^3,
+\end{equation}
+evaluate at $m = 0.5, L = 20$ to $0.00622144$ on $D_4$ versus $0.00322402$ on $\mathbb{Z}^4$ ($16 \to 20$ finite-volume shift $9.48 \times 10^{-5}$, triple-checked at $L = 4$ against exact $O(L^8)$ momentum convolution to $5.70 \times 10^{-15}$ and the discrete Green's equation to $1.22 \times 10^{-16}$). These diagnostics remain finite-register area-energy bookkeeping and bare finite-cutoff scalar lattice integrals rather than a dynamical continuum derivation of Schwarzschild backreaction or two-loop quantum-gravity black-hole entropy.
+
+Section~\ref{sec:scattering} turns to relativistic matter on the same lattice architecture, auditing integer boost rigidity, local three-dimensional collisions, warped gauge unification, cyclotomic flavor, and vacuum sequestering.

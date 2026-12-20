@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,193` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,208` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3733,7 +3733,42 @@ private def manifest_DiscreteOrthoplexUnificationYukawaAndSequestering : List Un
   checkHeadline (@Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity)
 ]
 
-/-- Complete `2,193`-theorem manifest aggregator summing ALL `381` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.BranchingOrthoplexChiralSMGAndKramersPfaffian` (3 headline theorems). -/
+private def manifest_BranchingOrthoplexChiralSMGAndKramersPfaffian : List Unit := [
+  checkHeadline (@Vibe.BranchingOrthoplexChiralSMGAndKramersPfaffian.thm_general_2n_quaternionic_kramers_block_det_nonneg),
+  checkHeadline (@Vibe.BranchingOrthoplexChiralSMGAndKramersPfaffian.thm_hyperbolic_branching_golden_threshold_and_radial_survival),
+  checkHeadline (@Vibe.BranchingOrthoplexChiralSMGAndKramersPfaffian.thm_spin7_cayley_smg_singlet_gap_and_chiral_boundary)
+]
+
+/-- `Vibe.SoftWallDilatonGlueballsAndFPPolymerBridge` (3 headline theorems). -/
+private def manifest_SoftWallDilatonGlueballsAndFPPolymerBridge : List Unit := [
+  checkHeadline (@Vibe.SoftWallDilatonGlueballsAndFPPolymerBridge.thm_d4_fernandez_procacci_strictly_beats_kotecky_preiss),
+  checkHeadline (@Vibe.SoftWallDilatonGlueballsAndFPPolymerBridge.thm_softwall_laguerre_linear_regge_and_spin_splitting),
+  checkHeadline (@Vibe.SoftWallDilatonGlueballsAndFPPolymerBridge.thm_multistep_fp_decimation_positive_gap_and_crossover_boundary)
+]
+
+/-- `Vibe.BackreactingD4HorizonAndLevel3ReggeGribov` (3 headline theorems). -/
+private def manifest_BackreactingD4HorizonAndLevel3ReggeGribov : List Unit := [
+  checkHeadline (@Vibe.BackreactingD4HorizonAndLevel3ReggeGribov.thm_backreacting_page_time_advance_and_unitary_turnover),
+  checkHeadline (@Vibe.BackreactingD4HorizonAndLevel3ReggeGribov.thm_curved_offcenter_faddeev_popov_gribov_horizon_and_sign_flip),
+  checkHeadline (@Vibe.BackreactingD4HorizonAndLevel3ReggeGribov.thm_multisheet_sqrt_monodromy_and_cauchy_branch_preservation)
+]
+
+/-- `Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor` (3 headline theorems). -/
+private def manifest_Unified3DD4ScatteringBLKTAndCyclotomicFlavor : List Unit := [
+  checkHeadline (@Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor.thm_conductor_360_minimal_unifying_ring_and_p73_obstruction),
+  checkHeadline (@Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor.thm_3d_local_qca_two_body_unitarity_nontriviality_and_optical_theorem),
+  checkHeadline (@Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor.thm_blkt_threshold_shift_and_z9_cyclotomic_jarlskog_nonvanishing)
+]
+
+/-- `Vibe.GWOSCO4StackAndTweezerQLDPCShootout` (3 headline theorems). -/
+private def manifest_GWOSCO4StackAndTweezerQLDPCShootout : List Unit := [
+  checkHeadline (@Vibe.GWOSCO4StackAndTweezerQLDPCShootout.thm_bivariate_bicycle_css_orthogonality_and_rate_bound),
+  checkHeadline (@Vibe.GWOSCO4StackAndTweezerQLDPCShootout.thm_tweezer_minimum_jerk_heating_optimum_and_wallclock_crossover),
+  checkHeadline (@Vibe.GWOSCO4StackAndTweezerQLDPCShootout.thm_gwosc_coherent_stack_variance_reduction_and_quartic_suppression)
+]
+
+/-- Complete `2,208`-theorem manifest aggregator summing ALL `386` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4115,4 +4150,9 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_WarpedHardWallYMConfinementAndTomboulisBounds.length +
   manifest_InhomogeneousPerfectReggeFaddeevPopovMeasure.length +
   manifest_IntegerBoostRigidityAndInteracting4DCausalNet.length +
-  manifest_DiscreteOrthoplexUnificationYukawaAndSequestering.length
+  manifest_DiscreteOrthoplexUnificationYukawaAndSequestering.length +
+  manifest_BranchingOrthoplexChiralSMGAndKramersPfaffian.length +
+  manifest_SoftWallDilatonGlueballsAndFPPolymerBridge.length +
+  manifest_BackreactingD4HorizonAndLevel3ReggeGribov.length +
+  manifest_Unified3DD4ScatteringBLKTAndCyclotomicFlavor.length +
+  manifest_GWOSCO4StackAndTweezerQLDPCShootout.length

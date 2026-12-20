@@ -201,6 +201,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0052',
+    dir: 'text/0052-nonperturbative-closure-tests-on-hyperbolic-orthoplex-honeycomb',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =

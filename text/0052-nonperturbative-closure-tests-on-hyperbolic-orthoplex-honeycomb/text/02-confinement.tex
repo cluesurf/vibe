@@ -1,0 +1,296 @@
+\section{Confinement}
+\label{sec:conf}
+
+Hyperbolic tessellation fixes a parameter-free radial warp factor on the five-dimensional orthoplex honeycomb $\{3, 3, 3, 4, 3\}$, yet a confining gauge sector on its four-dimensional $D_4$ horospheres must clear three nonperturbative tests~\cite{coxeter1956,pollard2026geom}. First, replacing a sharp infrared cutoff with a smooth confining dilaton must recover linear radial glueball Regge trajectories without breaking under discrete hyperbolic cell modulations~\cite{karch2006,morningstar1999}. Second, exact $D_4$ plaquette combinatorics must tighten unconditional strong-coupling cluster bounds beyond Koteck\'y--Preiss degree bounds on $D_4$ without conflating monomer benchmarks with Haar-closed gauge polymers~\cite{osterwalder1978,kotecky1986,fernandez2007}. Third, exact Peter--Weyl evaluation of reflection-positive Migdal--Kadanoff/Tomboulis decimation must separate four-dimensional non-Abelian confinement from Abelian and five-dimensional deconfinement while quantifying the remaining flat-space continuum obstruction~\cite{migdal1975,kadanoff1976,tomboulis1983}.
+
+\subsection{Soft-Wall Glueballs}
+\label{subsec:soft-wall}
+
+Sharp five-dimensional infrared hard walls localize gauge fields inside a finite box, which forces quadratic Kaluza--Klein radial spacing $m_n^2 \sim n^2$ and compresses the scalar-to-tensor glueball splitting below lattice QCD. Replacing the abrupt wall with a smooth quadratic dilaton $\Phi(z) = c z^2$ in the Karch--Katz--Son--Stephanov (KKSS) soft-wall model~\cite{karch2006} turns the infrared potential into a harmonic oscillator, restoring linear radial Regge trajectories $m_n^2 \propto n$.
+
+Before introducing the soft wall, we fix the discrete radial baseline of $\{3, 3, 3, 4, 3\}$. Along radial shells $y_n = n\,d_{\mathrm{cell}}$, adjacent cell centers determine the hyperbolic step, golden-ratio warp contraction $w$, and discrete warp factor $a(y_n) = w^{n/2} = \varphi^{-n}$~\cite{pollard2026geom}:
+\begin{equation}
+\label{eq:warp-ladder}
+\cosh(d_{\mathrm{cell}}) \;=\; \frac{3}{2},
+\qquad
+d_{\mathrm{cell}} \;=\; 2\ln\varphi \;\approx\; 0.962424,
+\qquad
+w \;=\; \varphi^{-2} \;=\; \frac{3 - \sqrt{5}}{2} \;\approx\; 0.381966.
+\end{equation}
+Along this ladder, a congruence-rescaled Sturm--Liouville transfer matrix preserves exact Sylvester inertia across $77$ orders of magnitude ($a(y_{\mathrm{IR}})^4 \approx 1.24 \times 10^{-77}$ at $y_{\mathrm{IR}} = 46$, residual $\le 4.0 \times 10^{-16}$)~\cite{pollard2026repo}. Under consistent $\mathbb{Z}^4$ and $D_4$ normalizations (eigenvalues invariant to $3.55 \times 10^{-15}$), unrescaled pure-$\mathrm{SU}(3)$ two-loop running ($\gamma_{\mathrm{RG}}^{\mathrm{true}}(\mathbb{Z}^4) = 0.804490/\mathrm{shell}$) maps $\beta_{\mathrm{UV}}^{(\mathbb{Z}^4)} = 38.3841$ ($\alpha_s(M_{\mathrm{UV}}) = 0.01244$) to $\beta_{\mathrm{IR}}^{(\mathbb{Z}^4)} = 1.0000$ ($\beta_{\mathrm{IR}}^{(D_4)} = 0.5000$) at $y_{\mathrm{IR}} = 45$, yielding $\Delta_{0^{++}}/M_{\mathrm{UV}} = 7.402 \times 10^{-19}$ ($m_{0^{++}} = 1.803\,\mathrm{GeV}$ at $M_{\mathrm{Pl,red}} = 2.435 \times 10^{18}\,\mathrm{GeV}$).
+
+Two boundary negative controls isolate what a hard wall requires. Neumann--Neumann conditions support an exact massless gluon ($g_{\mathrm{Neu}} = 0.000$), whereas Dirichlet walls lift the zero mode to strictly positive gaps: $g_{\mathrm{Dir}}(\mathrm{AdS}) = 0.798 \to 0.215$ on pure $\mathrm{AdS}_5$ (matching the analytic Cs\'aki--Grojean scale $\sqrt{2/(y_{\mathrm{IR}} d_{\mathrm{cell}})}$~\cite{csaki2004}) and $0.438 \to 0.099$ on the RG-weighted ladder, alongside infrared Robin gaps $0.046 \to 0.013$. Meanwhile, un-terminated warping $\beta_5(n) = \beta_{\mathrm{UV}}\varphi^{-(2n+1)}$ plunges into Haar disorder by shell $4$, and moderate lattice anchors $\beta_{\mathrm{UV}}^{(\mathbb{Z}^4)} \in \{6.00, 8.88, 12.00\}$ reach strong coupling within $5.54$ to $12.70$ shells under unrescaled two-loop running.
+
+Supplementing the quadratic soft-wall dilaton $\Phi(z) = c z^2$ with a scale-covariant $\{3, 3, 3, 4, 3\}$ shell metric modulation turns the bulk wave equation into the Schr\"odinger form
+\begin{equation}
+\label{eq:softwall-schrodinger}
+-\psi''(z) + \left[\frac{\nu_J^2 - 1/4}{z^2} + c^2 z^2 + 2 c p_J + \frac{\epsilon_{\mathrm{cell}}}{z^2}\cos\!\left(\frac{2\pi\ln z}{d_{\mathrm{cell}}}\right)\right]\psi(z) \;=\; m^2 \psi(z),
+\end{equation}
+whose unmodulated ($\epsilon_{\mathrm{cell}} = 0$) Laguerre spectrum is strictly linear in radial excitation number $n$:
+\begin{equation}
+\label{eq:laguerre-spectrum}
+m_{J, n}^2 \;=\; 4 c\left(n + \frac{\nu_J + 1 + p_J}{2}\right),
+\qquad
+n \;=\; 0, 1, 2, \dots
+\end{equation}
+To resolve the $1/z^2$ centrifugal singularity at the Breitenlohner--Freedman bound $\nu_0 = 0$ ($\Delta = 2$) without boundary artifacts, we cross-check uniform-$z$ symmetric tridiagonal finite differences ($N_z \in \{120, 240, 480\}$, Richardson ratios $3.9999$--$4.0067$, residual $\le 1.29 \times 10^{-12}$) against the nonsingular Langer log-coordinate transform $u = \ln z$, $\psi(z) = e^{u/2}\chi(u)$,
+\begin{equation}
+\label{eq:langer-numerov}
+-\chi''(u) + \left[\nu_J^2 + c^2 e^{4u} + 2 c p_J e^{2u} + \epsilon_{\mathrm{cell}}\cos\!\left(\frac{2\pi u}{d_{\mathrm{cell}}}\right)\right]\chi(u) \;=\; m^2 e^{2u}\chi(u),
+\end{equation}
+solved by bidirectional fourth-order Cooley--Numerov shooting (Wronskian mismatch $\le 8.13 \times 10^{-13}$, error versus~\eqref{eq:laguerre-spectrum} between $5.98 \times 10^{-10}$ and $2.57 \times 10^{-8}$)~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Hard-wall and quadratic soft-wall glueball mass ratios against quenched four-dimensional $\mathrm{SU}(3)$ lattice QCD~\cite{morningstar1999,pollard2026repo}, with continuous and discrete parameter counts $(k_c, k_d)$ (including the discrete IR depth anchor $y_{\mathrm{IR}} = 45$ on Row~2). Higher-spin soft-wall rows use $(\nu = 2, p = +1)$ for $2^{++}$, $(\nu = 4, p = +1)$ for $1^{+-}$ and $1^{--}\,(\Delta = 6)$, and $(\nu = 6, p = +1)$ for $1^{--}\,(\Delta = 8)$.}
+\label{tab:softwall-glueballs}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Warped glueball background & $(k_c, k_d)$ & $2^{++}/0^{++}$ & $0^{++*}/0^{++}$ & $1^{+-}/0^{++}$ & $1^{--}(\Delta\!=\!6)/0^{++}$ & $1^{--}(\Delta\!=\!8)/0^{++}$ & Regge $R^2$ \\
+\midrule
+Hard wall $c = 0$ (Dirichlet Bessel) & $(0, 0)$ & $1.0000$ & $1.6390$ & n/a & $1.4776$ & n/a & $0.975780$ \\
+Hard wall RG unrescaled ($y_{\mathrm{IR}} = 45$) & $(0, 1)$ & $1.1481$ & $1.6897$ & n/a & $1.6306$ & n/a & n/a \\
+Soft wall minimal KKSS ($\Delta = 4$) & $(0, 0)$ & $1.0000$ & $1.2247$ & $1.2247$ & $1.2247$ & $1.4142$ & $1.000000$ \\
+Soft wall BF-bound split ($\nu_0 = 0, \Delta = 2$) & $(0, 1)$ & $1.4142$ & $1.4142$ & $1.7321$ & $1.7321$ & $2.0000$ & $1.000000$ \\
+Soft wall dilaton-sign split ($p_0 = -1$) & $(0, 2)$ & $1.4142$ & $1.4142$ & $1.7321$ & $1.7321$ & $2.0000$ & $1.000000$ \\
+Soft wall backreacted ($p_0 = -1.070988$) & $(1, 0)$ & $1.4400$ & $1.4272$ & $1.7636$ & $1.7636$ & $2.0365$ & $1.000000$ \\
+Modulated $\{3, 3, 3, 4, 3\}$ ($\epsilon_{\mathrm{cell}} = 0.30$) & $(1, 2)$ & n/a & $1.4198$ & n/a & $1.7344$ & n/a & $0.999988$ \\
+Quenched $\mathrm{SU}(3)$ lattice QCD~\cite{morningstar1999} & ref. & $1.39$--$1.48$ & $1.54$--$1.66$ & $1.70$ & $2.26$ & $2.26$ & linear \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:softwall-glueballs} separates what quadratic soft-wall confinement resolves from what remains open. On $n = 0, \dots, 4$, the soft-wall scalar tower achieves exact Regge linearity (slope $3.99907$, $\max|\Delta^2 m^2| = 3.52 \times 10^{-4}$), whereas the $c = 0$ hard-wall control diverges quadratically ($\max|\Delta^2 m^2| = 19.7271$). Either discrete splitting ($\nu_0 = 0$ at $\Delta = 2$, or $p_0 = -1$) lifts the minimal KKSS degeneracy to $2^{++}/0^{++} = \sqrt{2}$ inside the lattice window and places $1^{+-}/0^{++} = \sqrt{3}$ within $1.9\%$ of lattice QCD~\cite{morningstar1999,boschi2003}, while $\{3, 3, 3, 4, 3\}$ shell modulation up to $\epsilon_{\mathrm{cell}} = 0.30$ preserves linearity (finite-difference versus Numerov agreement $\le 6.47 \times 10^{-5}$).
+
+Yet even with one fitted curvature parameter ($p_0 = -1.070988$), a single uniform dilaton still under-predicts both the excited scalar $0^{++*}/0^{++}$ and the $\Delta = 6$ odderon $1^{--}/0^{++}$. Because hard-wall and soft-wall profiles are externally supplied effective five-dimensional backgrounds rather than derived from the interacting lattice measure, rigorous confinement bounds must be established directly on the four-dimensional $D_4$ horosphere.
+
+\subsection{Conflict Polynomials}
+\label{subsec:conflict-poly}
+
+On four-dimensional $D_4$ horospheres, Wilson plaquettes are equilateral triangles spanning the $24$ minimal root vectors of norm squared $2$~\cite{celmaster1982,conway1999}. Direct integer enumeration fixes every local incidence count: $8$ minimal triangles share each link, $96$ meet at each vertex, $32$ exist per lattice site, and $3$ regular tetrahedra share any fixed triangle ($12$ per link)~\cite{pollard2026repo}. Exhaustive connected search further establishes that Haar-invariant closed plaquette clusters containing a pinned triangle $p_0$ satisfy $N_1 = N_2 = N_3 = 0$, $N_4 = 3$ (the three tetrahedra), and $N_5 = 0$.
+
+Classical Koteck\'y--Preiss cluster criteria~\cite{kotecky1986} bound polymer overlap by raw neighborhood degree $\Delta$, discarding cliques among neighboring plaquettes. The Fern\'andez--Procacci theorem~\cite{fernandez2007} replaces the exponential degree factor with the exact independence polynomial of the closed conflict neighborhood, capturing the link-sharing cliques and tetrahedral bridges of $D_4$ with zero fitted parameters.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Exact $D_4$ Plaquette Independence Polynomial]
+\label{thm:fp-bound}
+In the link-sharing conflict graph $G_{\mathrm{edge}}(D_4)$ of minimal equilateral $D_4$ triangles, every triangle $p_0$ has open neighborhood degree $\Delta_{\mathrm{edge}} = 21$ and closed neighborhood size $|N_{\mathrm{edge}}[p_0]| = 22$. The open neighborhood $N_{\mathrm{edge}}(p_0)$ partitions into three vertex-disjoint cliques $K_7$ linked by three vertex-disjoint tetrahedral bridges $K_3$, yielding the exact closed-neighborhood independence polynomial
+\begin{equation}
+\label{eq:d4-indep-poly}
+I_{N_{\mathrm{edge}}[p_0]}(\mu) \;=\; 1 + 22\mu + 138\mu^2 + 286\mu^3.
+\end{equation}
+Its Fern\'andez--Procacci hard-core radius $r_{\mathrm{FP}}$ (attained at $\mu^* \approx 0.074418$) exceeds both the Koteck\'y--Preiss radius $r_{\mathrm{KP}}$ ($1.2646\times$) and the Gruber--Kunz radius $r_{\mathrm{GK}}$ ($1.2357\times$)~\cite{gruber1971,kotecky1986,fernandez2007}:
+\begin{equation}
+\label{eq:fp-radii-thm}
+r_{\mathrm{FP}} \;=\; \sup_{\mu > 0} \frac{\mu}{I_{N_{\mathrm{edge}}[p_0]}(\mu)} \;\approx\; 0.021146
+\;>\; r_{\mathrm{GK}} \;=\; \frac{21^{21}}{22^{22}} \;\approx\; 0.017112
+\;>\; r_{\mathrm{KP}} \;=\; \frac{1}{22 e} \;\approx\; 0.016722.
+\end{equation}
+\end{theorem}
+
+\begin{proof}
+Each of the three boundary links $e_1, e_2, e_3$ of $p_0$ is shared by $7$ additional minimal triangles, forming three disjoint cliques $C_1, C_2, C_3 \cong K_7$ with $|N_{\mathrm{edge}}(p_0)| = 21$. Two triangles from distinct cliques conflict in $G_{\mathrm{edge}}(D_4)$ precisely when they share a link outside $p_0$, which occurs if and only if they belong to one of the three regular tetrahedra $T_1, T_2, T_3$ incident to $p_0$. Each $T_k$ contributes one triangle to each clique $C_1, C_2, C_3$, forming three vertex-disjoint $K_3$ bridges across $C_1 \sqcup C_2 \sqcup C_3$.
+
+Any independent set in $N_{\mathrm{edge}}[p_0]$ contains either $p_0$ alone or at most one vertex from each $K_7$ clique, so its cardinality is at most $3$ ($1$ empty set and $22$ singletons). Pairs draw from two distinct cliques without hitting any of the $3$ edges inside each $T_k$, while triples draw one vertex from each $C_i$ excluding the three mutually exclusive bridge events (each eliminating $3(7 - 1) + 1 = 19$ triples):
+\[
+i_2 \;=\; 3 \cdot 7^2 - 3 \cdot 3 \;=\; 138,
+\qquad
+i_3 \;=\; 7^3 - 3\bigl[3(7 - 1) + 1\bigr] \;=\; 343 - 57 \;=\; 286,
+\]
+proving~\eqref{eq:d4-indep-poly}. Maximizing $\mu / I_{N_{\mathrm{edge}}[p_0]}(\mu)$ yields the unique positive root $\mu^* \approx 0.074418$ of
+\[
+I_{N_{\mathrm{edge}}[p_0]}(\mu) - \mu I'_{N_{\mathrm{edge}}[p_0]}(\mu) \;=\; 1 - 138\mu^2 - 572\mu^3 \;=\; 0,
+\]
+giving~\eqref{eq:fp-radii-thm}. In our verification suite, the abstract clique-and-bridge independent-set counts $(1, 22, 138, 286)$ and rational lower bounds certifying $r_{\mathrm{FP}} > r_{\mathrm{GK}} > r_{\mathrm{KP}}$ are machine-checked in Lean~4, while the geometric $D_4$ neighborhood identification is established here~\cite{pollard2026repo}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact conflict-graph independence radii (top) and separated $k = 0$ four-dimensional $D_4$ Wilson thresholds comparing unconditional multi-plaquette Haar-closed Yang--Mills bounds against single-plaquette monomer gas benchmarks (bottom)~\cite{pollard2026repo}.}
+\label{tab:fp-radii}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Conflict graph & $\Delta$ & $I_{N[p_0]}(\mu)$ & $r_{\mathrm{KP}}$ & $r_{\mathrm{GK}}$ & $r_{\mathrm{clq}}$ & $r_{\mathrm{FP}}$ ($r_{\mathrm{FP}}/r_{\mathrm{KP}}$) & $\mu^*$ \\
+\midrule
+$G_{\mathrm{edge}}(D_4)$ (primary) & $21$ & $1 + 22\mu + 138\mu^2 + 286\mu^3$ & $0.016722$ & $0.017112$ & $0.020725$ & $0.021146$ ($1.2646\times$) & $0.074418$ \\
+$G_{\mathrm{vtx}}(D_4)$ (vertex) & $264$ & $1 + 265\mu + 20445\mu^2 + 462768\mu^3$ & $0.001388$ & $0.001391$ & $0.001682$ & $0.001752$ ($1.2619\times$) & $0.006182$ \\
+$G_{\mathrm{edge}}(\mathbb{Z}^4)$ (square) & $20$ & $1 + 21\mu + 134\mu^2 + 356\mu^3 + 325\mu^4$ & $0.017518$ & $0.017947$ & $0.020658$ & $0.021504$ ($1.2275\times$) & $0.072419$ \\
+\midrule
+$4\mathrm{D}$ $D_4$ Wilson group & Plq KP & Edge KP & Edge FP & FP / Plq KP & Monomer $L^8$ KP/FP & Monomer $L^\infty$ KP/FP & $L^8$ FP/KP \\
+\midrule
+$\mathrm{SU}(2)$ on $D_4$ & $0.02919$ & $0.03117$ & $0.03128$ & $1.0717\times$ & $0.02404$ / $0.03040$ & $0.01662$ / $0.02098$ & $1.2644\times$ \\
+$\mathrm{SU}(3)$ on $D_4$ & $0.04660$ & $0.04972$ & $0.04989$ & $1.0706\times$ & $0.03848$ / $0.04851$ & $0.01659$ / $0.02094$ & $1.2607\times$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:fp-radii} enforces a strict separation between two bounds that are easily conflated. Translating $r_{\mathrm{FP}}$ directly via $\|W_\beta - 1\|_{L^8} \le r_{\mathrm{FP}}$ or boundary-exact $L^\infty$ (evaluating the Cartan identity $U = I$) measures a hard-core single-plaquette monomer gas benchmark ($+26.4\%$ gain). Including $U = I$ restores the exact ordering $\mathrm{SU}(3) < \mathrm{SU}(2)$ ($0.01659 < 0.01662$ and $0.02094 < 0.02098$) because the normalized identity weight grows faster at quadratic order for $\mathrm{SU}(3)$ ($17\beta^2/36$) than for $\mathrm{SU}(2)$ ($3\beta^2/8$).
+
+By contrast, unconditional multi-plaquette Haar-closed ($|\gamma| \ge 4$) Yang--Mills cluster bounds combine the exact tetrahedral weight $w_{\mathrm{tet}}$ (summed over nontrivial irreps $r$ of dimension $d_r$ and normalized character ratio $u_r = c_r(\beta)/c_0(\beta)$) with the Lagrange-inversion polymer-tree tail $T_{>5}(z)$ (generated by $R(z) = \sum_{m \ge 1} r_m z^m$, where $r_m$ bounds rooted $m$-plaquette lattice animals):
+\begin{equation}
+\label{eq:ym-multi-tail}
+w_{\mathrm{tet}} \;=\; \sum_{r \neq 0} d_r^2 u_r^4,
+\qquad
+T_{>5}(z) \;=\; R(z) - \sum_{m=1}^{5} r_m z^m.
+\end{equation}
+Using $N_4 = 3$ and $N_5 = 0$ lifts the rigorous $k = 0$ Wilson convergence radius to $0.03128$ for $\mathrm{SU}(2)$ ($1.0717\times$ over plaquette-pinning KP) and $0.04989$ for $\mathrm{SU}(3)$ ($1.0706\times$). Both thresholds remain far below the infrared brane coupling $\beta_{\mathrm{IR}}^{(D_4)} = 0.5000$ (where $\|W_\beta - 1\|_{L^8} = 0.25155$, while geometry-separated tube gaps reach $-4\ln u_3(1.00) = 11.2452$ on $\mathbb{Z}^4$ and $-6\ln u_3(0.50) = 21.2569$ on $D_4$ prisms), requiring certified multi-link Dobrushin/Wilson bounds ($0.337$ for $\mathrm{SU}(2)$, $0.633$ for $\mathrm{SU}(3)$)~\cite{dobrushin1985} or iterated blocking to enter intermediate coupling.
+
+\subsection{Multi-Step Decimation}
+\label{subsec:decimation}
+
+To benchmark intermediate coupling alongside the $D_4$ strong-coupling floors, we iterate exact reflection-positive block-spin decimation on the four-dimensional hypercubic lattice $\mathbb{Z}^4$ ($b = 2$, bond-moving multiplicity $\zeta = b^{d-2} = 4$) via the symmetrized composition $B_2 \circ \mathcal{D}_4 \circ B_2$, where $B_2$ raises the plaquette weight by $\sqrt{\zeta} = 2$ and $\mathcal{D}_4$ convolves a $2 \times 2$ plaquette block~\cite{migdal1975,kadanoff1976,tomboulis1983}. Gauss--Legendre Peter--Weyl harmonic analysis verifies orthogonality to $1.31 \times 10^{-15}$ for $\mathrm{U}(1)$ ($65$ irreps), $1.67 \times 10^{-15}$ for $\mathrm{SU}(2)$ ($49$ irreps, analytic Bessel error $3.33 \times 10^{-16}$, mixed error $6.46 \times 10^{-16}$), and $8.67 \times 10^{-14}$ for $\mathrm{SU}(3)$ ($66$ irreps, with $72 \times 72$ $120$-irrep Bars--Green determinant error $5.66 \times 10^{-15}$ and $88 \times 88$ grid convergence $6.17 \times 10^{-14}$)~\cite{bars1979,pollard2026repo}.
+
+Across $\beta \in [0.1, 14.0]$ over $k = 30$ blocking steps, the decimated flow separates confining from deconfining regimes. For four-dimensional $\mathrm{U}(1)$, a sharp Coulomb transition occurs across all three reflection-positive orderings,
+\begin{equation}
+\label{eq:u1-dec-orderings}
+\beta_c^{(\mathrm{Kad})} \;=\; 0.67722 \;<\; \beta_c^{(\mathrm{MC})} \;\approx\; 1.011 \;<\; \beta_c^{(\mathrm{Sym})} \;=\; 1.34521 \;<\; \beta_c^{(\mathrm{Mig})} \;=\; 2.68119,
+\end{equation}
+driving $\sigma_{\mathrm{dec}} \le 2.46 \times 10^{-19}$ with heavy Coulomb vortices $F_{\mathrm{vortex}} = 7.33 \to 66.7$ (evaluated via exact $M = 160$ log-space group convolution to avoid alternating-sum cancellation for $\beta \ge 8.88$, $M = 128$ vs $160$ error $5.11 \times 10^{-15}$). Raising the dimension to five ($\zeta_{5\mathrm{D}} = b^3 = 8 > b^2 = 4$) triggers a finite $\mathrm{SU}(2)$ bulk transition at $\beta_c^{(5\mathrm{D})} \approx 1.028$, mirroring five-dimensional $192$-cell Monte Carlo~\cite{pollard2026dyn}.
+
+At four-dimensional marginality ($\zeta / b^2 = 1$), non-Abelian group curvature drives both $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ strictly to the confining fixed point for every tested $\beta \in (0, 14]$ ($Z_{\mathrm{tw}}/Z_{\mathrm{un}} = 1.000000$). The decimated string tension scales as $\sigma_{\mathrm{SU}(2)} = 2.54 \to 3.29 \times 10^{-16}$ across $12.98$ decades on $[3, 14]$ ($\sim e^{-2.717\beta}$) and $\sigma_{\mathrm{SU}(3)} = 4.02 \to 1.12 \times 10^{-6}$ across $4.13$ decades on $[6, 14]$ ($\sim e^{-1.188\beta}$), reflecting the standard $\sim 0.5\times$ Migdal--Kadanoff one-loop distortion.
+
+Comparing action families at matched tree-level effective coupling,
+\begin{equation}
+\label{eq:beta-eff-mixed}
+\beta_{\mathrm{eff}} \;=\; \beta_F + \frac{2 N^2}{N^2 - 1}\,\beta_A,
+\end{equation}
+exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exact heat-kernel actions ($u_r = e^{-(N/\beta) C_2(r)}$)~\cite{menotti1981} keep every character ratio strictly positive. By contrast, positive adjoint terms ($\beta_A > 0$) inflate the center peak $W(z)/W(I)$ to $0.741$ (versus Wilson $2.48 \times 10^{-3}$) and invert $u_A > u_F$, while mild negative adjoint terms ($\beta_A < 0$) break high-irrep positivity at every tested point ($\min u_r = -1.50 \times 10^{-5}$ for $\mathrm{SU}(2)$ and $-6.161 \times 10^{-15}$ for $\mathrm{SU}(3)$, with ferromagnetic $\beta_{\mathrm{eff}} > 0$ mixtures already crossing $u_A < 0$). Because heat-kernel suppresses strong-coupling disorder exponentially in $1/\beta$, its $k = 0$ unconditional multi-plaquette FP threshold reaches $\beta_{\mathrm{HK}} = 0.30923$ for $\mathrm{SU}(2)$ and $0.68088$ for $\mathrm{SU}(3)$ at virtually identical disorder $u_F$ ($0.00782$ and $0.00281$, exceeding the certified multi-link Wilson benchmark $0.633$ at matched $g_0^{-2}$).
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.95, 6.22);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.86) {Soft-Wall Radial Regge Linearity and Four-Dimensional Yang--Mills Crossover Bridge};
+
+  % Left Panel: Normalized m_n^2 / m_0^2 vs n = 0..4
+  \begin{scope}[shift={(0.65, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 5.06) {A. Radial Glueball Scaling $m_n^2 / m_0^2$ ($0^{++}$ Tower)};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.50, 0.55) node[right, font=\tiny\bfseries] {$n$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.35) node[above=2pt, font=\tiny\bfseries] {$m_n^2 / m_0^2$};
+
+    \foreach \n/\x in {0/0.40, 1/2.00, 2/3.60, 3/5.20, 4/6.80} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\n$};
+    }
+    % y = 0.55 + (val / 13) * 3.55
+    \foreach \v/\y in {1/0.823, 4/1.642, 8/2.735, 12/3.827} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % Hard-wall c=0: [1.00, 2.687, 5.120, 8.301, 12.231]
+    \draw[twPink, dashed, line width=1.1pt]
+      (0.40, 0.823) -- (2.00, 1.284) -- (3.60, 1.948) -- (5.20, 2.817) -- (6.80, 3.890);
+    \foreach \x/\y in {0.40/0.823, 2.00/1.284, 3.60/1.948, 5.20/2.817, 6.80/3.890} {
+      \fill[twPink] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twPink, anchor=east, align=right] at (5.95, 3.92) {Hard wall $c = 0$ ($m_n^2 \sim n^2$)\\$R^2 = 0.9758$, $\max|\Delta^2 m^2| = 19.73$};
+
+    % Soft-wall minimal KKSS: [1.00, 1.50, 2.00, 2.50, 3.00]
+    \draw[twBlue, line width=1.15pt]
+      (0.40, 0.823) -- (2.00, 0.960) -- (3.60, 1.096) -- (5.20, 1.233) -- (6.80, 1.369);
+    \foreach \x/\y in {0.40/0.823, 2.00/0.960, 3.60/1.096, 5.20/1.233, 6.80/1.369} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] (softlbl) at (3.68, 0.84) {Soft wall $\Phi = c z^2$ (linear)\\$R^2 = 1.0000$ ($\epsilon_{\mathrm{cell}} = 0.30$: $0.99999$)};
+    \draw[twBlue, line width=0.5pt] (5.80, 1.07) -- (5.80, 1.26);
+
+    % Soft-wall split (p0 = -1): [1.00, 2.00, 3.00, 4.00, 5.00]
+    \draw[twEmerald, line width=1.0pt, dotted]
+      (0.40, 0.823) -- (2.00, 1.096) -- (3.60, 1.369) -- (5.20, 1.642) -- (6.80, 1.915);
+    \foreach \x/\y in {0.40/0.823, 2.00/1.096, 3.60/1.369, 5.20/1.642, 6.80/1.915} {
+      \fill[twEmerald] (\x, \y) circle (1.9pt);
+    }
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (4.45, 2.38) {Split $p_0 = -1$ ($2^{++}/0^{++} = \sqrt{2}$)};
+    \draw[twEmerald, line width=0.5pt] (5.20, 1.72) -- (5.20, 2.24);
+  \end{scope}
+
+  % Right Panel: log10(beta) Rigorous Crossover Map on 4D D4 + Z4 MK
+  \begin{scope}[shift={(9.65, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.30, 5.06) {B. $D_4$ Strong Floors and $\mathbb{Z}^4$ MK Crossover Gap ($\log_{10}\beta$)};
+
+    % Axis x = 0 at log10(beta) = -2, scale 1.45 cm per decade -> log10 = 3 at x = 7.25
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (8.35, 0.55) node[right, font=\tiny\bfseries] {$\beta$};
+    \foreach \x/\lbl in {0.00/10^{-2}, 1.45/10^{-1}, 2.90/1, 4.35/10, 5.80/10^{2}, 7.25/10^{3}} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.22) {$\lbl$};
+    }
+
+    % SU(2) band (y = 3.50..4.20)
+    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (0.00, 4.46) {$\mathrm{SU}(2)$ ($D_4$ floors, $\mathbb{Z}^4$ MK: $595$ steps, $\Delta f/\sigma_{\mathrm{dec}} = 3.41 \times 10^6$)};
+    \fill[twEmerald!80] (0.00, 3.50) rectangle (0.718, 4.20);
+    \fill[twBlue!55] (0.718, 3.50) rectangle (2.215, 4.20);
+    \fill[twPink!15] (2.215, 3.50) rectangle (6.488, 4.20);
+    \draw[twPink, dashed, line width=0.7pt] (2.215, 3.50) rectangle (6.488, 4.20);
+    \fill[twViolet!70] (6.488, 3.50) rectangle (7.80, 4.20);
+    \node[font=\tiny\bfseries, text=twPink] at (5.00, 3.85) {Open window $[0.337, 298]$};
+    \node[font=\tiny\bfseries, text=white] at (7.14, 3.85) {UV};
+    \draw[twBlue, line width=0.9pt] (3.456, 3.38) -- (3.456, 4.28);
+    \node[font=\tiny, text=twBlue, anchor=north] at (3.456, 3.35) {$k\!=\!4$: $2.42$};
+
+    % SU(3) band (y = 1.65..2.35): Wilson multi-link 0.633 -> x = 2.612, HK 0.681 -> x = 2.658
+    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (0.00, 2.61) {$\mathrm{SU}(3)$ ($D_4$ floors, $\mathbb{Z}^4$ MK: $458$ steps, $\Delta f/\sigma_{\mathrm{dec}} = 1.75 \times 10^2$)};
+    \fill[twEmerald!80] (0.00, 1.65) rectangle (1.012, 2.35);
+    \fill[twBlue!55] (1.012, 1.65) rectangle (2.612, 2.35);
+    \fill[twPink!15] (2.612, 1.65) rectangle (6.833, 2.35);
+    \draw[twPink, dashed, line width=0.7pt] (2.612, 1.65) rectangle (6.833, 2.35);
+    \draw[twBlue, densely dotted, line width=0.7pt] (2.658, 1.65) -- (2.658, 2.35);
+    \fill[twViolet!70] (6.833, 1.65) rectangle (7.80, 2.35);
+    \node[font=\tiny\bfseries, text=twPink] at (5.42, 2.00) {Open window $[0.633, 516]$};
+    \node[font=\tiny\bfseries, text=white] at (7.31, 2.00) {UV};
+    \draw[twBlue, line width=0.9pt] (4.009, 1.53) -- (4.009, 2.43);
+    \node[font=\tiny, text=twBlue, anchor=north] at (4.009, 1.50) {$k\!=\!4$: $5.82$};
+
+    % Legend strip cleanly below SU(3) marker
+    \fill[twEmerald!80] (0.00, 0.78) rectangle (0.30, 0.96);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (0.36, 0.87) {Wilson FP};
+    \fill[twBlue!55] (2.05, 0.78) rectangle (2.35, 0.96);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (2.41, 0.87) {Multi-link Wilson / HK};
+    \fill[twViolet!70] (5.35, 0.78) rectangle (5.65, 0.96);
+    \node[anchor=west, font=\tiny, text=twZincInk] at (5.71, 0.87) {Balaban UV floor};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: quadratic soft-wall linear Regge scaling $m_n^2 / m_0^2$ versus the $c = 0$ Dirichlet hard-wall control on $\{3, 3, 3, 4, 3\}$. Right: unconditional $D_4$ strong-coupling floors (with the dotted $\mathrm{SU}(3)$ heat-kernel mark at $0.681$) and Balaban ultraviolet floors paired alongside four-dimensional hypercubic ($\mathbb{Z}^4$) Migdal--Kadanoff/Tomboulis decimation reach and $\beta = 6$ spreads~\cite{pollard2026repo}.}
+\label{fig:confinement}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Four-dimensional $D_4$ strong-coupling floors ($k = 0$ FP and multi-link Wilson) paired alongside exact hypercubic ($\mathbb{Z}^4$) $B_2 \circ \mathcal{D}_4 \circ B_2$ decimation reach ($k = 1, 2, 4$), Balaban-floor step counts, remaining unconditional crossover windows, and $\mathbb{Z}^4$ Tomboulis $3\mathrm{P}$ free-energy spreads $\Delta f = f_{\mathrm{up}} - f_{\mathrm{low}}$~\cite{pollard2026repo}.}
+\label{tab:decimation-bridge}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Group / action & $k\!=\!0$ FP & $k = 1 / 2 / 4$ reach & Balaban & Open window (multi-link) & Dir. $\beta\!=\!8$ & Steps & $\Delta f$ ($\Delta f/\sigma_{\mathrm{dec}}$) at $\beta\!=\!6$ \\
+\midrule
+$\mathrm{SU}(2)$ Wilson & $0.03128$ & $0.522 / 1.249 / 2.417$ & $298.0$ & $[0.03128, 298]$ ($[0.337, 298]$) & $15$ & $595$ & $3.4665$ ($3.41 \times 10^6$) \\
+$\mathrm{SU}(2)$ Heat-kernel & $0.30923$ & $0.741 / 1.299 / 2.410$ & $298.0$ & $[0.30923, 298]$ & $15$ & $595$ & n/a \\
+$\mathrm{SU}(3)$ Wilson & $0.04989$ & $1.435 / 3.274 / 5.819$ & $516.0$ & $[0.04989, 516]$ ($[0.633, 516]$) & $6$ & $458$ & $2.6132$ ($1.75 \times 10^2$) \\
+$\mathrm{SU}(3)$ Heat-kernel & $0.68088$ & $1.688 / 2.999 / 5.503$ & $516.0$ & $[0.68088, 516]$ & $7$ & $459$ & n/a \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:decimation-bridge} and Figure~\ref{fig:confinement} pair the $D_4$ strong-coupling floors with the exact four-dimensional hypercubic ($\mathbb{Z}^4$) weak-coupling flow and continuum obstruction. In steady-state weak coupling, each $\mathbb{Z}^4$ $B_2 \circ \mathcal{D}_4 \circ B_2$ step lowers the coupling by $\Delta\beta_{\mathrm{MK}} = N^2/8$ ($0.500000$ for $\mathrm{SU}(2)$ and $1.125000$ for $\mathrm{SU}(3)$, verified at $\beta = 8.0$ against heat-kernel drops $0.51377, 1.22493$ and post-transient Wilson drops $0.50169, 1.21510$). Matching $\Delta\beta_{\mathrm{MK}}$ from the Balaban ultraviolet floors ($298.0$ and $516.0$)~\cite{balaban1989} down to $\beta = 8.0$ and completing the trajectory by direct iteration yields $595$ total steps for $\mathrm{SU}(2)$ versus $458$ for $\mathrm{SU}(3)$ ($459$ with heat-kernel handover), preserving asymptotic-freedom ordering $\mathrm{SU}(3) < \mathrm{SU}(2)$.
+
+Yet decimation steps $k \ge 1$ do not transfer unconditionally to the un-decimated flat four-dimensional measure. In hypercubic $\mathbb{Z}^4$ Tomboulis $p$-interpolation~\cite{tomboulis1983}, $\zeta(p) = 1 + 3/p$ reduces the effective dimension strictly below four ($d_{\mathrm{eff}}(p) = 2 + \log_2\zeta(p) < 4$) for every $p > 1$. Restoring $p \to 1^+$ reintroduces an $O(\beta)$ spread $\Delta f = f_{\mathrm{up}}(3\mathrm{P}) - f_{\mathrm{low}}(3\mathrm{P})$ between the exact three-plaquette ($3\mathrm{P}$) chessboard lower and Jensen upper per-plaquette free-energy bounds, where $c_0(\beta)$ is the trivial-representation Haar character coefficient:
+\begin{equation}
+\label{eq:tomboulis-bounds}
+f_{\mathrm{low}}(3\mathrm{P}) \;=\; -\frac{1}{3}\ln c_0(3\beta) \;\le\; f_{\mathrm{exact}} \;\le\; -\frac{1}{3}\ln c_0(\beta) \;=\; f_{\mathrm{up}}(3\mathrm{P}).
+\end{equation}
+Across $\beta \in [2.0, 6.0]$, $\Delta f$ grows from $0.8512$ to $3.4665$ for $\mathrm{SU}(2)$ and from $0.3709$ to $2.6132$ for $\mathrm{SU}(3)$, while exponential string-tension decay drives $\Delta f / \sigma_{\mathrm{dec}}$ to $3.41 \times 10^6$ ($\mathrm{SU}(2)$) and $1.75 \times 10^2$ ($\mathrm{SU}(3)$) already at $\beta = 6.0$. Controlling that bond-moving remainder uniformly as $\beta \to \infty$ remains the central open continuum Yang--Mills mass-gap obstruction.
+
+Section~\ref{sec:chiral} turns from pure gauge dynamics to chiral boundary fermions, auditing radial branching, mirror-wall symmetric mass generation, and arbitrary-dimension Pfaffian positivity.

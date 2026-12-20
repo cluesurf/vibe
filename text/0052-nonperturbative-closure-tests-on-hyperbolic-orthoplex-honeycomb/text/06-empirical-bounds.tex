@@ -1,0 +1,354 @@
+\section{Empirical Bounds}
+\label{sec:empirical}
+
+Internal nonperturbative consistency in Section~\ref{sec:scattering} leaves two direct empirical confrontations open to immediate testing with public data and laboratory hardware parameters. First, real coincident LIGO gravitational-wave strain spanning observing runs O1 through O4b constrains both post-merger Kerr horizon echoes and quartic $O(E^4 / M_{\mathrm{Pl}}^4)$ dispersion predicted by four-dimensional $D_4$ horosphere isotropy~\cite{abbott2023gwosc,cardoso2016}. Second, four-dimensional single-shot ternary quantum low-density parity-check (qLDPC) codes drawn from the same cellular homology face an apples-to-apples neutral-atom optical-tweezer shootout below $1{,}000$ physical atoms against two-dimensional rotated surface codes and the binary bivariate-bicycle gross code $[[144, 12, 12]]$~\cite{bombin2015,bluvstein2024,bravyi2024}. Both benchmarks enforce strict falsification conditions, establishing current observational ceilings while isolating the exact physical regimes where non-local shuttle heating and passive idle memory overturn asymptotic coding advantages.
+
+\subsection{Gravitational-Wave Stacking}
+\label{subsec:gw-stacking}
+
+We assemble $26$ public coincident H1+L1 binary black hole mergers spanning O1 ($1$), O2 ($5$), O3a ($7$), O3b ($4$), O4a ($4$), and O4b ($5$), including the high-SNR merger $\mathrm{GW250114\_082203}$ and the heavy system $\mathrm{GW231123\_135430}$~\cite{abbott2023gwosc,pollard2026repo}. One O4b candidate ($\mathrm{GW250207\_115645}$) exhibited a real detector data-quality gap inside its $32\,\mathrm{s}$ strain window and was replaced deterministically by $\mathrm{GW240615\_113620}$. Each detector channel is whitened with an off-source Welch spectral density excluding $[t_c - 3\,\mathrm{s}, t_c + 4\,\mathrm{s}]$, bandpassed on $30\text{--}400\,\mathrm{Hz}$ with cosine roll-on ($25\text{--}30\,\mathrm{Hz}$) and roll-off ($400\text{--}420\,\mathrm{Hz}$), normalized to unit off-source variance, and anti-alias decimated to $1{,}024\,\mathrm{Hz}$ ($512\,\mathrm{Hz}$ Nyquist, above every fundamental ringdown frequency $f_{220} < 410\,\mathrm{Hz}$). For the $17$ O1--O3b events we use public parameter-estimation final spins directly. For the $9$ O4a--O4b events whose public summaries omit remnant spin, we evaluate the published aligned-spin numerical-relativity fit of Hofmann, Barausse, and Rezzolla~\cite{hofmann2016} with zero clamps, matching equal-mass anchors $a_f = 0.6865, 0.9505, 0.3573$ at $\chi_{\mathrm{eff}} = 0, +1, -1$ and preserving $|a_f| < 1$ across the full parameter space.
+
+For a Kerr remnant of detector-frame mass $M_{f,\mathrm{det}}$ and dimensionless spin $a_f$, a reflective boundary placed one proper Planck length $\ell_{\mathrm{Pl}}$ outside the outer horizon $r_+$ generates the cavity echo spacing and guarded post-merger start time~\cite{berti2006,cardoso2016}
+\begin{align}
+\label{eq:kerr-echo-delay}
+r_+ &\;=\; \frac{G M_{f,\mathrm{det}}}{c^2}\Bigl(1 + \sqrt{1 - a_f^2}\Bigr),
+&
+\Delta t_{\mathrm{echo}} &\;=\; \frac{4 G M_{f,\mathrm{det}}}{c^3}\left(1 + \frac{1}{\sqrt{1 - a_f^2}}\right)\ln\!\left(\frac{r_+}{\ell_{\mathrm{Pl}}}\right), \\
+t_{\mathrm{anchor}} &\;=\; \max\bigl(t_{\mathrm{net}},\, t_{\mathrm{H1}},\, t_{\mathrm{L1}}\bigr),
+&
+t_{\mathrm{start}} &\;=\; t_{\mathrm{anchor}} + \max\bigl(60\,\mathrm{ms},\, 5\tau_{220}\bigr). \nonumber
+\end{align}
+Because catalog merger times are rounded to $0.1\,\mathrm{s}$, setting $t_{\mathrm{anchor}}$ strictly after the measured coherent and single-detector whitened peaks inside $[t_c - 120\,\mathrm{ms}, t_c + 120\,\mathrm{ms}]$ eliminates general-relativistic merger-peak leakage on events with large positive GPS rounding offsets such as $\mathrm{GW190519\_153544}$ ($+83.0\,\mathrm{ms}$), $\mathrm{GW190602\_175927}$ ($+88.9\,\mathrm{ms}$), and $\mathrm{GW200311\_115853}$ ($+83.0\,\mathrm{ms}$). Coherent post-merger strain is matched against a $24$-phase comb template (up to $6$ bursts within the $+2.0\,\mathrm{s}$ buffer, Gaussian width $\tau_{\mathrm{burst}} = 15\,\mathrm{ms}$, damping $\gamma = 0.72$), cross-checked between time-domain inner products and Parseval FFTs (maximum relative discrepancy $2.60 \times 10^{-13}$, SNR difference $4.44 \times 10^{-14}$), and calibrated against $M = 500$ deterministic non-physical off-source time-slides per event ($|\Delta t_{\mathrm{HL}}| \ge 125\,\mathrm{ms}$).
+
+\needspace{4\baselineskip}
+\begin{theorem}[Coherent Stacking Bounds]
+\label{thm:gw-stacking}
+Let $A_1 > 0$, $N_2 > N_1 \ge 1$, $w, z \in \mathbb{R}^N$, $0 \le k \le M$, and $0 < E < E_{\mathrm{QG}}$. Then:
+\begin{enumerate}
+\item Equal-sensitivity coherent stacking shrinks the amplitude ceiling strictly monotonically as $A_N = A_1 / \sqrt{N}$, yielding $A_{26} < A_4 = A_1 / 2 < A_1$, while weighted Stouffer pooling obeys
+\begin{equation}
+\label{eq:stouffer-cs}
+\left(\sum_{i=1}^N w_i z_i\right)^{\!2} \;\le\; \left(\sum_{i=1}^N w_i^2\right)\!\left(\sum_{i=1}^N z_i^2\right),
+\end{equation}
+with equality attained for matched weights $w_i = c z_i$.
+\item Finite-$M$ time-slide counts obey the fail-closed Phipson--Smyth~\cite{phipson2010} bounds
+\begin{equation}
+\label{eq:phipson-smyth}
+0 \;<\; \frac{1}{1 + M} \;\le\; p_{\mathrm{emp}}(k, M) \;=\; \frac{1 + k}{1 + M} \;\le\; 1,
+\end{equation}
+enforcing $p_{\mathrm{emp}}(0, 500) = 1/501 > 0$ so finite slide banks cannot report spurious $p = 0$ detections.
+\item Quartic suppression satisfies
+\[
+\left(\frac{E}{E_{\mathrm{QG}}}\right)^{\!4} \;=\; \left(\frac{E}{E_{\mathrm{QG}}}\right)^{\!3}\!\left(\frac{E}{E_{\mathrm{QG}}}\right) \;<\; \frac{E}{E_{\mathrm{QG}}},
+\]
+and any lower bound $E_{\mathrm{QG}, 4} \le 2.56 \times 10^{-17}\,\mathrm{GeV}$ obeys $E_{\mathrm{QG}, 4} / M_{\mathrm{Pl}} < 10^{-35}$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Strict positivity and monotonicity of $\sqrt{N}$ give $A_1 / \sqrt{N_2} < A_1 / \sqrt{N_1}$ and $A_1 / \sqrt{4} = A_1 / 2$. Lagrange's identity
+\[
+\sum_{i,j=1}^N (w_i z_j - w_j z_i)^2 \;=\; 2\left[\left(\sum_{i=1}^N w_i^2\right)\!\left(\sum_{j=1}^N z_j^2\right) - \left(\sum_{i=1}^N w_i z_i\right)^{\!2}\right] \;\ge\; 0
+\]
+proves~\eqref{eq:stouffer-cs}, vanishing identically when $w_i = c z_i$. Since $1 \le 1 + k \le 1 + M$ and $1 + M > 0$, dividing by $1 + M$ establishes~\eqref{eq:phipson-smyth}. Finally, $0 < E / E_{\mathrm{QG}} < 1$ implies $(E / E_{\mathrm{QG}})^3 < 1$, and direct rational arithmetic gives $(2.56 \times 10^{-17}) / (1.22 \times 10^{19}) < 10^{-35}$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Coherent GWOSC O1--O4b binary black hole echo stack, comb-complete sub-stack, paired controls (top, $^\dagger$on-source $T_{\mathrm{echo}}$), and strict inspiral-valid ($f \le f_{\mathrm{ISCO}}$) dispersion stacks (bottom)~\cite{abbott2023gwosc,pollard2026repo}.}
+\label{tab:gw-stack}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.5pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Echo stack or control & Events & Stouffer $Z$ ($p$) & Excess $T_{\mathrm{obs}}$ ($p_{\mathrm{emp}}$) & Power-constr. $A_{95}$ & Null-$95\%$ sens. & Gain vs $4$-BBH \\
+\midrule
+Full O1--O4b stack & $26$ & $-0.2699$ ($0.6064$) & $-0.2418$ ($0.5669$) & $0.02562$ & $0.03617$ & $1.37\times$ \\
+Comb-complete ($\ge 3$ echoes) & $20$ & $-0.5277$ ($0.7012$) & $-0.5776$ ($0.7206$) & $0.02616$ & $0.03660$ & $1.34\times$ \\
+$\mathrm{GW250114\_082203}$ (single) & $1$ & n/a & $2.707^\dagger$ ($0.7285$) & $0.02676$ & n/a & $1.31\times$ \\
+Positive injection ($A_{\mathrm{inj}} = 0.150$) & $26$ & $49.90\sigma$ & $\hat{A} = 0.1541$ ($0.0020$) & $2.76\%$ err & n/a & Recovered \\
+Off-source time-slide null & $26$ & $-0.8289$ & $-0.8247$ ($0.8204$) & No false det. & n/a & Null passed \\
+\midrule
+Inspiral dispersion ($f \le f_{\mathrm{ISCO}}$) & Events & Pooled $\hat{\alpha}_n$ & Standard error & $Q_n / \mathrm{df}$ & $95\%$ CL $E_{\mathrm{QG}, n}$ & Gain vs ref. \\
+\midrule
+Quartic $n = 4$ (O1--O4b valid) & $14$ & $+1.373\!\times\!10^{142}$ & $1.942\!\times\!10^{142}$ & $13.326/13$ ($1.025$) & $2.5593\!\times\!10^{-8}\,\mathrm{eV}$ & $1.65\times$/$2.09\times$ \\
+Quartic $n = 4$ (O1--O2 valid) & $5$ & n/a & n/a & Calibrated & $1.555\!\times\!10^{-8}\,\mathrm{eV}$ & $1.00\times$ ref. \\
+Quartic $n = 4$ ($\{150914, 170814\}$) & $2$ & n/a & n/a & Calibrated & $1.222\!\times\!10^{-8}\,\mathrm{eV}$ & Legacy $2$-ev \\
+Quadratic $n = 2$ (O1--O4b valid) & $14$ & $+6.586\!\times\!10^{61}$ & $4.478\!\times\!10^{61}$ & Null-consistent & $9.8499\!\times\!10^{-4}\,\mathrm{eV}$ & Companion \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:gw-stack} establishes a consistent null result for post-merger echoes across O1--O4b. Across all $26$ mergers, the SNR-weighted Stouffer score is $Z = -0.2699$ ($p = 0.6064$, equal-weight $Z = -0.1090$, Cochran $Q = 39.1682$ for $\mathrm{df} = 25$, Higgins $I^2 = 0.3617$), with stacked excess $T_{\mathrm{obs}} = -0.2418$ against the empirical null $0.0000 \pm 0.9742$ (median $-0.0923$, $95$th percentile $1.6755$, $p_{\mathrm{emp}} = 0.5669$). Adopting the power-constrained threshold $\max(T_{\mathrm{obs}}, \mathrm{median}_{\mathrm{null}}) = -0.0923$ prevents downward fluctuations from inflating exclusions and fixes the $95\%$ CL ceiling at $A_{95} = 0.02562$, tightening the four-event baseline ($0.03512$) by $1.37\times$ and anchored on the single-event side by $\mathrm{GW250114\_082203}$ ($28.62\sigma$ network peak, $A_{95} = 0.02676$, on-source $T_{\mathrm{echo}} = 2.707^\dagger$). Excluding the $6$ heavy intermediate-mass mergers whose long cavity delays admit fewer than $3$ echoes inside the $+2.0\,\mathrm{s}$ buffer leaves a $20$-event comb-complete sub-stack with virtually identical null limits ($Z = -0.5277$, $A_{95} = 0.02616$). Paired controls validate pipeline sensitivity directly: injecting $A_{\mathrm{inj}} = 0.150$ into real off-source noise across all $26$ events yields a $49.90\sigma$ recovery at $\hat{A} = 0.1541$ ($2.76\%$ error), while the off-source time-slide null control gives $Z = -0.8289$ ($p_{\mathrm{emp}} = 0.8204$).
+
+\subsection{Quartic Dispersion}
+\label{subsec:quartic-dispersion}
+
+Because four-dimensional $D_4$ horosphere slices form a spherical $5$-design, rotational anisotropy enters gravitational propagation first at quartic order $O(E^4 / M_{\mathrm{Pl}}^4)$ rather than quadratic order, inducing a cosmological phase shift across redshift $z$ of the form
+\begin{equation}
+\label{eq:quartic-disp}
+\Delta\Psi_n(f) \;=\; \pi\,\frac{D_n(z)}{c}\,f\,\alpha_n\!\left(\frac{h f}{M_{\mathrm{Pl}}}\right)^{\!n},
+\qquad
+D_n(z) \;=\; \frac{c}{H_0}\int_0^z \frac{(1 + z')^n}{\sqrt{\Omega_m (1 + z')^3 + \Omega_\Lambda}}\,dz',
+\end{equation}
+evaluated for $n \in \{2, 4\}$ under Planck 2018 cosmology~\cite{planck2018} ($H_0 = 67.4\,\mathrm{km\,s^{-1}\,Mpc^{-1}}$, $\Omega_m = 0.315$, $\Omega_\Lambda = 0.685$, with $200$-versus-$400$-step Simpson convergence $1.43 \times 10^{-12}$). Fitting coherent inspiral residuals against the $3.5\mathrm{PN}$ TaylorF2 phase template~\cite{buonanno2009} requires strict physical restriction to $f \le f_{\mathrm{ISCO}}$ with $f_{\mathrm{ISCO}} \ge 48\,\mathrm{Hz}$. This condition retains $14/26$ inspiral-valid binaries and excludes $12$ heavy mergers whose signal above $48\,\mathrm{Hz}$ sits in the nonlinear merger-ringdown regime. Including post-ISCO bins corrupts TaylorF2 fits with severe waveform-mismatch bias (Cochran $Q_4 > 120$), whereas enforcing $f \le f_{\mathrm{ISCO}}$ restores exact statistical calibration at $Q_4 / \mathrm{df} = 13.326 / 13 = 1.025$.
+
+Across the $14$ inspiral-valid mergers, inverse-variance pooling gives $\hat{\alpha}_4 = (1.373 \pm 1.942) \times 10^{142}$ ($Z = 0.707$, $\log_{10}|\alpha_4|_{95} = 142.7142$), setting the $95\%$ CL lower bound $E_{\mathrm{QG}, 4} = 2.5593 \times 10^{-8}\,\mathrm{eV}$ ($2.5593 \times 10^{-17}\,\mathrm{GeV}$). This improves over the full $5$-event O1--O2 inspiral-valid baseline ($1.555 \times 10^{-8}\,\mathrm{eV}$) by $1.65\times$ and over the legacy $2$-event $\{\mathrm{GW150914}, \mathrm{GW170814}\}$ subset ($1.222 \times 10^{-8}\,\mathrm{eV}$) by $2.09\times$ (standing at $0.80\times$ relative to a biased mixed $4$-event fit of $3.181 \times 10^{-8}\,\mathrm{eV}$ that included post-ISCO $\mathrm{GW190521}$ bins up to $96\,\mathrm{Hz}$). The companion quadratic fit yields $\hat{\alpha}_2 = (6.586 \pm 4.478) \times 10^{61}$ and $E_{\mathrm{QG}, 2} = 9.8499 \times 10^{-4}\,\mathrm{eV}$. By Theorem~\ref{thm:gw-stacking}, terrestrial graviton energies $E \sim 10^{-13}\,\mathrm{eV}$ keep $E_{\mathrm{QG}, 4}$ roughly $36$ orders of magnitude below $M_{\mathrm{Pl}} = 1.22 \times 10^{28}\,\mathrm{eV}$. Current gravitational-wave catalogs therefore confirm null consistency with $O(1)$ Planck-suppressed quartic dispersion without probing the Planck scale directly, while full merger-ringdown Bayesian parameter estimation remains necessary for the $12$ excluded heavy binaries.
+
+\subsection{Tweezer Codes}
+\label{subsec:tweezer-codes}
+
+A separate experimental arena tests the algebraic error-correction structure native to four-dimensional honeycomb slices. Five explicit $\mathbb{F}_3$ cellular chain complexes, namely four-dimensional ternary toric codes $T^4_3(L_0, L_1, L_2, L_3)$ ($3 \times 2^3$ through $3^4$) and the MDS-product code $[[528, 16, 9]]_3$, satisfy $H_X H_Z^T = 0$ alongside single-shot meta-check identities $M_X H_X = 0$ and $M_Z H_Z = 0 \pmod 3$, permitting syndrome repair in $R = 1$ round~\cite{bombin2015,campbell2019}. We benchmark all five codes below $n_{\mathrm{phys}} \le 1{,}000$ shared-ancilla atoms against $2\mathrm{D}$ rotated surface codes ($d \in \{5, 7, 9\}$) and IBM's bivariate-bicycle gross code $[[144, 12, 12]]$ ($R \in \{6, 12\}$)~\cite{bravyi2024}, verifying zero CSS orthogonality defects, zero meta-check defects, exact ranks by modular Gaussian elimination, and stabilizer-invariant logical detectors $H_X L_Z^T = 0 \pmod q$ on all $10$ matrices~\cite{pollard2026repo}.
+
+\needspace{4\baselineskip}
+\begin{proposition}[Bivariate-Bicycle CSS Orthogonality]
+\label{prop:bb-css}
+For every $m \in \mathbb{N}$ and all binary matrices $A, B \in \mathbb{F}_2^{m \times m}$, the block parity checks $H_X = [A \mid B]$ and $H_Z = [B^T \mid A^T]$ satisfy
+\begin{equation}
+\label{eq:bb-css}
+H_X H_Z^T \;=\; A B + B A,
+\qquad
+H_X H_Z^T = 0 \;\Longleftrightarrow\; A B = B A.
+\end{equation}
+Whenever $A B = B A$, both $H_Z H_X^T = 0$ and stabilizer-in-kernel closure hold, and symmetric check rank $r \le m$ fixes logical dimension $k = 2(m - r)$ and rate $k / (2m) = 1 - r / m$ (giving $k = 12$ and rate $1/12$ at $m = 72$, $r = 66$). Commutativity is strictly necessary: non-commuting $2 \times 2$ triangular shears over $\mathbb{F}_2$ yield $H_X H_Z^T \neq 0$.
+\end{proposition}
+
+\begin{proof}
+Block multiplication gives $H_X H_Z^T = A B + B A$, which vanishes over $\mathbb{F}_2$ if and only if $A B = B A$ since $x + y = 0 \iff x = y$ in $\mathbb{F}_2$. Transposing $A B = B A$ yields $H_Z H_X^T = B^T A^T + A^T B^T = 0$, giving kernel closure directly. Conservation $k = n - (r_X + r_Z)$ specializes to $2(m - r)$ for $n = 2m$, $r_X = r_Z = r$. Over $\mathbb{F}_2$, the $2 \times 2$ upper- and lower-triangular unit-diagonal shears satisfy $(AB)_{00} = 0 \neq 1 = (BA)_{00}$.
+\end{proof}
+
+To price non-local four-dimensional connectivity physically on $^{87}\mathrm{Rb}$ neutral-atom optical tweezers~\cite{bluvstein2024} ($a_{\mathrm{lat}} = 4\,\mu\mathrm{m}$, trap depth $U_0 / k_B = 1.0\,\mathrm{mK}$, baseline $n_0 = 0.15$ phonons, two-atom gate $t_{\mathrm{gate}} = 0.5\,\mu\mathrm{s}$, mid-circuit readout $t_{\mathrm{meas}} = 500\,\mu\mathrm{s}$, coherence $T_2 = 1.5\,\mathrm{s}$), every shared-ancilla code ($n_{\mathrm{phys}} = n_{\mathrm{data}} + m_Z$) executes sequential $X$ and $Z$ extraction phases per round. Transporting an atom of mass $m$ across distance $D$ in duration $T_s$ inside a harmonic trap of angular frequency $\omega = 2\pi f_{\mathrm{trap}}$ ($\phi = \omega T_s$) along the minimum-jerk trajectory ($s = t / T_s$) yields round duration $T_r$, cycle duration $T_{\mathrm{cyc}} = R T_r$, and exact per-move motional heating
+\begin{align}
+\label{eq:min-jerk-heating}
+x(t) &\;=\; D\bigl(10 s^3 - 15 s^4 + 6 s^5\bigr),
+\qquad
+T_r \;=\; 2\Bigl(L_{\mathrm{sh}}\bigl(2 T_s + t_{\mathrm{gate}}\bigr) + t_{\mathrm{meas}}\Bigr), \\
+\Delta\bar{n}(D, T_s) &\;=\; \frac{m}{2\hbar\omega}\left|\int_0^{T_s} \ddot{x}(t)\,e^{i\omega t}\,dt\right|^2
+\;=\; \frac{7{,}200\,m D^2}{\hbar\omega T_s^2}\,\frac{\bigl[(\phi^2 - 12)\sin(\phi/2) + 6\phi\cos(\phi/2)\bigr]^2}{\phi^8}. \nonumber
+\end{align}
+Independent Kahan-compensated adaptive composite $16$-node Gauss--Legendre quadrature verifies~\eqref{eq:min-jerk-heating} across $D \in [5.66, 80]\,\mu\mathrm{m}$, $T_s \in [20, 350]\,\mu\mathrm{s}$, and $f_{\mathrm{trap}} \in [50, 100]\,\mathrm{kHz}$ to maximum relative error $1.78 \times 10^{-12}$ ($1.08 \times 10^{-11}$ panel-doubling convergence). Averaging over realistic $2\%$ array trap-frequency inhomogeneity washes out single-atom destructive-interference troughs and leaves a smooth sextic heating versus linear idle-dephasing envelope.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Sextic Shuttle Optimum]
+\label{thm:tweezer-sextic}
+Consider the smooth array-averaged per-round transport-plus-dephasing envelope
+\begin{equation}
+\label{eq:shuttle-envelope}
+\mathcal{E}(T_s) \;=\; \frac{C_h}{T_s^6} + \frac{T_s}{T_2},
+\qquad
+C_h, T_2, T_s \;>\; 0,
+\end{equation}
+and let $T_s^* > 0$ satisfy $(T_s^*)^7 = 6 C_h T_2$. Then:
+\begin{enumerate}
+\item $T_s^*$ is the unique global minimizer of $\mathcal{E}(T_s)$ on $(0, \infty)$, partitioning idle dephasing to phonon heating in an exact $6:1$ ratio:
+\begin{equation}
+\label{eq:sextic-opt}
+\frac{T_s^*}{T_2} \;=\; 6\,\frac{C_h}{(T_s^*)^6},
+\qquad
+\mathcal{E}(T_s^*) \;=\; \frac{7}{6}\,\frac{T_s^*}{T_2}.
+\end{equation}
+\item Rushing transport to $T_s = \frac{2}{5} T_s^* = 0.4\,T_s^*$ amplifies phonon heating by $15{,}625 / 64 > 244\times$ and raises total transport-plus-idle error by $78{,}893 / 2{,}240 > 35\times$.
+\item Under $R$-round repeated extraction with fixed-distance linear cycle error $p_{\mathrm{cyc}} = R p_{\mathrm{round}}$, passive memory lifetime per physical atom is $R$-invariant while single-shot $R = 1$ boosts both active logical clock rate $f_{\mathrm{clk}} = 1 / (R T_r)$ and active gate-cycles per atom by the exact factor $R$:
+\begin{equation}
+\label{eq:active-passive}
+\frac{\tau_{\mathrm{mem}}}{n_{\mathrm{phys}}} \;=\; \frac{R T_r}{n_{\mathrm{phys}}\,R p_{\mathrm{round}}} \;=\; \frac{T_r}{n_{\mathrm{phys}}\,p_{\mathrm{round}}},
+\qquad
+f_{\mathrm{clk}}(1) \;=\; R\,f_{\mathrm{clk}}(R).
+\end{equation}
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Setting $u = T_s^* / T_s > 0$ and substituting $C_h = (T_s^*)^7 / (6 T_2)$ produces the exact algebraic identity
+\begin{equation}
+\label{eq:septic-factor}
+\mathcal{E}(T_s) - \mathcal{E}(T_s^*) \;=\; \frac{T_s}{6 T_2}\,(u - 1)^2\bigl(u^5 + 2 u^4 + 3 u^3 + 4 u^2 + 5 u + 6\bigr) \;\ge\; 0.
+\end{equation}
+Since the quintic factor is strictly positive on $u > 0$, equality holds if and only if $u = 1$, proving~\eqref{eq:sextic-opt}. Evaluating~\eqref{eq:shuttle-envelope} at $u = 5/2$ gives $(5/2)^6 = 15{,}625 / 64 > 244$ and
+\[
+\frac{\mathcal{E}(0.4\,T_s^*)}{\mathcal{E}(T_s^*)} \;=\; \frac{1}{7}\left(\frac{15{,}625}{64} + \frac{12}{5}\right) \;=\; \frac{78{,}893}{2{,}240} \;>\; 35.
+\]
+Canceling $R$ in $\tau_{\mathrm{mem}} / n_{\mathrm{phys}}$ and comparing $f_{\mathrm{clk}}(1) = 1/T_r$ against $f_{\mathrm{clk}}(R) = 1/(R T_r)$ yields~\eqref{eq:active-passive}.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Nominal shared-ancilla sequential $X + Z$ optical-tweezer shootout ($^{87}\mathrm{Rb}$, $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$, $f_{\mathrm{trap}} = 50\,\mathrm{kHz}$, $T_2 = 1.5\,\mathrm{s}$). Analytical sub-threshold columns ($p_1^{\mathrm{anl}}$, $\tau/\mathrm{at}$, $\mathrm{Anl\ cyc}$) and circuit Monte Carlo columns ($p_1^{\mathrm{MC}}$ with exact Clopper--Pearson $95\%$ CL when $0$ failures occur) are reported strictly separately~\cite{pollard2026repo}.}
+\label{tab:tweezer-nominal}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.0pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccccc@{}}
+\toprule
+Code family & $n_{\mathrm{phys}}$ & $k_{\mathrm{eq}}$ & $d/d_{\mathrm{hk}}$ & $R$ & $T_s^*$ ($\mu\mathrm{s}$) & $T_{\mathrm{cyc}}$ (ms) & Clk (Hz) & $p_1^{\mathrm{anl}}$ ($10^{-3}$) & $\tau/\mathrm{at}$ (s) & Anl cyc & MC fail & $p_1^{\mathrm{MC}}$ ($10^{-3}$) & MC cyc \\
+\midrule
+Surface $d = 5$ & $37$ & $1.00$ & $5/5$ & $5$ & $57.9$ & $9.650$ & $103.6$ & $7.01$ & $0.0372$ & $3.86$ & $1/600$ & $1.67$ & $16.2$ \\
+Surface $d = 7$ & $73$ & $1.00$ & $7/7$ & $7$ & $57.9$ & $13.510$ & $74.0$ & $3.10$ & $0.0597$ & $4.42$ & $3/600$ & $5.00$ & $2.74$ \\
+Surface $d = 9$ & $121$ & $1.00$ & $9/9$ & $9$ & $57.9$ & $17.370$ & $57.6$ & $1.26$ & $0.114$ & $6.55$ & $2/600$ & $3.33$ & $2.48$ \\
+IBM BB12 ($R = 6$) & $216$ & $12.00$ & $12/12$ & $6$ & $78.5$ & $17.342$ & $57.7$ & $15.9$ & $0.0607$ & $3.50$ & $29/600$ & $4.12$ & $13.5$ \\
+IBM BB12 ($R = 12$) & $216$ & $12.00$ & $12/12$ & $12$ & $78.5$ & $34.684$ & $28.8$ & $2.47$ & $0.780$ & $22.5$ & $62/600$ & $9.05$ & $6.14$ \\
+$T^4_3(3,2,2,2)$ & $240$ & $9.51$ & $4/4$ & $1$ & $78.5$ & $2.890$ & $346.0$ & $2.49$ & $0.0460$ & $15.9$ & $16/600$ & $0.710$ & $55.8$ \\
+$T^4_3(3,3,2,2)$ & $360$ & $9.51$ & $4/4$ & $1$ & $78.5$ & $2.890$ & $346.0$ & $2.60$ & $0.0294$ & $10.2$ & $7/240$ & $0.778$ & $34.0$ \\
+$T^4_3(3,3,3,2)$ & $540$ & $9.51$ & $6/6$ & $1$ & $78.5$ & $2.890$ & $346.0$ & $0.942$ & $0.0540$ & $18.7$ & $7/240$ & $0.778$ & $22.6$ \\
+$T^4_3(3,3,3,3)$ & $810$ & $9.51$ & $9/9$ & $1$ & $119.0$ & $3.862$ & $258.9$ & $0.129$ & $0.352$ & $91.2$ & $0/240$ & $<\!0.328$ & $>\!35.8$ \\
+MDS $[[528,16,9]]_3$ & $848$ & $25.36$ & $9/6$ & $1$ & $139.2$ & $5.461$ & $183.1$ & $2.76$ & $0.0592$ & $10.8$ & $12/240$ & $0.506$ & $59.2$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:tweezer-nominal} summarizes the nominal $50\,\mathrm{kHz}$ benchmark ($p_{2\mathrm{q}} = 1.5 \times 10^{-3}$, $p_{\mathrm{meas}} = 3.0 \times 10^{-3}$), where folded two-dimensional RMS transport distances span $5.66\,\mu\mathrm{m}$ for rotated surface codes, $26.38\,\mu\mathrm{m}$ for IBM BB12, $21.12\text{--}32.98\,\mu\mathrm{m}$ across $T^4_3$, and $53.50\,\mu\mathrm{m}$ for MDS $[[528, 16, 9]]_3$. Scale-invariant analytical rows ($p_{L,\mathrm{single}} \le 0.5$, block ceiling $1 - q^{-k}$) are kept strictly separated from finite-sample circuit Monte Carlo rows, which count any nonzero final syndrome $H_Z e \neq 0 \pmod q$ as a failure and use an honest noisy-stream sliding greedy flip decoder on IBM BB12 with zero oracle peeking. At this operating point, $T^4_3(3,3,3,3)$ reaches $91.2$ analytical logical gate-cycles per physical atom at $258.9\,\mathrm{Hz}$ logical clock ($> 35.8$ at $95\%$ CL in $0/240$ Monte Carlo failures), versus $22.5$ cycles/atom at $28.8\,\mathrm{Hz}$ for $[[144, 12, 12]]$ ($R = 12$) and $6.55$ cycles/atom at $57.6\,\mathrm{Hz}$ for surface $d = 9$. Simultaneously, the passive memory lifetime column flips the winner: $[[144, 12, 12]]$ holds $0.780\,\mathrm{s}/\mathrm{atom}$, more than doubling $T^4_3(3,3,3,3)$ ($0.352\,\mathrm{s}/\mathrm{atom}$).
+
+\subsection{Hardware Falsification}
+\label{subsec:hardware-falsification}
+
+To map where single-shot four-dimensional codes genuinely win and where they fail below $1{,}000$ atoms, we evaluate a $48$-point analytical hardware sweep across $p_{2\mathrm{q}} \in [5 \times 10^{-4}, 5 \times 10^{-3}]$, $f_{\mathrm{trap}} \in \{40, 50, 75, 100\}\,\mathrm{kHz}$, and shuttle duration multipliers $\{1.0\text{ optimal}, 0.4\text{ rushed}\}$. Figure~\ref{fig:empirical} and Table~\ref{tab:tweezer-sweep} expose one sharp winning domain and two explicit falsification regimes governed directly by Theorem~\ref{thm:tweezer-sextic}.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.96\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.35, 6.08);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.72) {Optical-Tweezer Sextic Heating Cliff and Finite-Size Clock versus Memory Dichotomy};
+
+  % Left Panel: Sextic shuttle envelope E(Ts)/E(Ts*) vs Ts/Ts*
+  \begin{scope}[shift={(0.70, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.50, 4.90) {A. Sextic Shuttle Envelope $\mathcal{E}(T_s)/\mathcal{E}(T_s^*)$};
+
+    % Shaded rushed falsification region Ts <= 0.4 Ts* (x in [0.25, 0.40] -> X in [0.00, 0.51])
+    \fill[twPink!12] (0.00, 0.55) rectangle (0.51, 4.22);
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.05, 0.55) node[right, font=\tiny\bfseries] {$T_s/T_s^*$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.32) node[above=2pt, font=\tiny\bfseries] {Error ratio};
+
+    % X = (x - 0.25) * 3.40
+    \foreach \v/\x in {0.4/0.510, 0.8/1.870, 1.0/2.550, 1.4/3.910, 1.8/5.270, 2.2/6.630} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\v$};
+    }
+    % Y = 0.55 + (log10(val) + 1) * 1.15
+    \foreach \v/\y in {0.1/0.550, 1/1.700, 10/2.850, 100/4.000} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+    \draw[twZincRule, line width=0.45pt] (0.00, 1.700) -- (6.80, 1.700);
+    \draw[twEmerald, dashed, line width=0.65pt] (2.550, 0.55) -- (2.550, 2.55);
+
+    % Heating component (1/7) x^-6
+    \draw[twPink, dashed, line width=0.95pt]
+      (0.408, 3.708) -- (0.510, 3.474) -- (0.850, 2.805) -- (1.190, 2.259) -- (1.700, 1.590) -- (2.210, 1.044) -- (2.550, 0.728) -- (2.754, 0.554);
+    \node[font=\tiny, text=twPink, anchor=west] at (2.82, 0.82) {Heating $\propto T_s^{-6}$};
+
+    % Idle component (6/7) x
+    \draw[twBlue, dotted, line width=1.05pt]
+      (0.000, 1.022) -- (1.190, 1.368) -- (2.550, 1.623) -- (3.910, 1.791) -- (5.270, 1.917) -- (6.630, 2.017);
+    \node[font=\tiny, text=twBlue, anchor=west] at (4.55, 1.48) {Idle $T_s/T_2$};
+
+    % Total envelope E(Ts)/E(Ts*)
+    \draw[twZincInk, line width=1.25pt]
+      (0.408, 3.711) -- (0.510, 3.479) -- (0.680, 3.132) -- (0.850, 2.828) -- (1.190, 2.336) -- (1.530, 1.998) -- (1.870, 1.804) -- (2.210, 1.720) -- (2.550, 1.700) -- (3.230, 1.737) -- (4.250, 1.830) -- (5.270, 1.918) -- (6.630, 2.017);
+
+    % Rushed 0.4 Ts* point
+    \fill[twPink] (0.510, 3.479) circle (2.4pt);
+    \draw[twPink, line width=0.65pt] (0.62, 3.52) -- (1.35, 3.74);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west, align=left] at (1.38, 3.76) {Rushed $0.4\,T_s^*$: $35.2\times$ total\\($>\!244\times$ heating spike)};
+
+    % Optimum Ts* point
+    \fill[twEmerald] (2.550, 1.700) circle (2.5pt);
+    \draw[twEmerald, line width=0.65pt] (2.62, 1.78) -- (3.25, 2.60);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west, align=left] at (3.28, 2.66) {Optimum $(T_s^*)^7 = 6 C_h T_2$\\exact $6:1$ idle/heat split};
+  \end{scope}
+
+  % Right Panel: 4D Single-Shot vs IBM BB12 at f_trap = 50 kHz (<= 1,000 atoms)
+  \begin{scope}[shift={(9.85, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 4.90) {B. $4\mathrm{D}$ Single-Shot vs IBM BB12 ($50\,\mathrm{kHz}$, $\le 1{,}000$ atoms)};
+
+    % Breakeven line at r = 1 -> y = 2.275
+    \fill[twEmerald!8] (0.00, 2.275) rectangle (6.75, 4.22);
+    \fill[twPink!8] (0.00, 0.55) rectangle (6.75, 2.275);
+    \draw[twZinc, dashed, line width=0.75pt] (0.00, 2.275) -- (6.75, 2.275);
+    \node[font=\tiny, text=twZinc, anchor=east] at (6.72, 2.08) {Breakeven ($1\times$)};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (6.95, 0.55) node[right, font=\tiny\bfseries] {$p_{2\mathrm{q}}\,(10^{-3})$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.32) node[above=2pt, font=\tiny\bfseries] {$4\mathrm{D}/\mathrm{BB12}$};
+
+    % X = p2q_milli * 1.20
+    \foreach \v/\x in {0.5/0.60, 1.5/1.80, 3.0/3.60, 5.0/6.00} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\v$};
+    }
+    % Y = 0.55 + (log10(r) + 1.5) * 1.15
+    \foreach \v/\y in {0.1/1.125, 1/2.275, 10/3.425} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % Optimal 1.0x Active Cycles/atom (twEmerald): (0.5,1.76), (1.5,4.05), (3.0,6.60), (5.0,15.13)
+    \draw[twEmerald, line width=1.20pt]
+      (0.60, 2.557) -- (1.80, 2.974) -- (3.60, 3.217) -- (6.00, 3.632);
+    \foreach \x/\y in {0.60/2.557, 1.80/2.974, 3.60/3.217, 6.00/3.632} {
+      \fill[twEmerald] (\x, \y) circle (2.3pt);
+    }
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (0.22, 3.94) {Active cycles/atom ($1.0\times$): $24/24$ wins ($1.76\times$--$15.13\times$)};
+
+    % Optimal 1.0x Passive Memory/atom (twBlue): (0.5,0.20), (1.5,0.45), (3.0,0.73), (5.0,1.26)
+    \draw[twBlue, line width=1.15pt]
+      (0.60, 1.471) -- (1.80, 1.876) -- (3.60, 2.118) -- (6.00, 2.390);
+    \foreach \x/\y in {0.60/1.471, 1.80/1.876, 3.60/2.118, 6.00/2.390} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \draw[twBlue, line width=0.55pt] (3.60, 2.04) -- (3.60, 1.76);
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] at (2.85, 1.54) {Passive mem/atom ($1.0\times$):\\loses $100\%$ sub-thresh ($0.20\times$--$0.73\times$)};
+
+    % Rushed 0.4x collapse markers at p2q = 1.5e-3 (X = 1.80)
+    \draw[twPink, ->, line width=0.80pt, densely dashed] (1.80, 2.89) -- (1.80, 2.19);
+    \node[diamond, fill=twPink, inner sep=1.5pt] at (1.80, 2.104) {};
+    \node[diamond, fill=twPink, inner sep=1.5pt] at (1.80, 0.870) {};
+    \draw[twPink, line width=0.55pt] (1.92, 0.870) -- (2.38, 0.870);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west, align=left] at (2.42, 0.86) {Rushed $0.4\times$: Cyc $0.71\times$, Mem $0.06\times$\\($0/24$ wins vs BB12)};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: exact sextic minimum-jerk error envelope $\mathcal{E}(T_s)/\mathcal{E}(T_s^*)$ from Theorem~\ref{thm:tweezer-sextic}, displaying the unique $6:1$ idle-to-heating optimum and the $> 35\times$ total ($> 244\times$ heating) cliff at $0.4\,T_s^*$. Right: finite-size $4\mathrm{D}$ single-shot versus IBM BB12 ratios at $f_{\mathrm{trap}} = 50\,\mathrm{kHz}$ ($\le 1{,}000$ atoms), contrasting universal active-cycle wins under optimal transport against passive-memory and rushed-shuttle falsifications~\cite{pollard2026repo}.}
+\label{fig:empirical}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Representative rows of the $48$-point finite-size optical-tweezer hardware sweep ($n_{\mathrm{phys}} \le 1{,}000$ atoms, universal $p_{L,\mathrm{single}} \le 0.5$ ceiling) illustrating active-cycle dominance alongside both falsification regimes~\cite{pollard2026repo}.}
+\label{tab:tweezer-sweep}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccccccc@{}}
+\toprule
+$f_{\mathrm{trap}}$ & Mult & $p_{2\mathrm{q}}$ & Best $4\mathrm{D}$ code & Atoms & Mem/Surf & Mem/BB12 & Cyc/Surf & Cyc/BB12 & Clk/Surf & Clk/BB12 & Win (Mem / Cyc) \\
+\midrule
+$40\,\mathrm{kHz}$ & $0.4$ & $1.5 \times 10^{-3}$ & $T^4_3(3,2,2,2)$ & $240$ & $0.50\times$ & $0.06\times$ & $1.47\times$ & $0.71\times$ & $2.96\times$ & $12.00\times$ & No / No \\
+$50\,\mathrm{kHz}$ & $1.0$ & $5.0 \times 10^{-4}$ & $T^4_3(3,3,3,3)$ & $810$ & $1.86\times$ & $0.20\times$ & $8.37\times$ & $1.76\times$ & $4.50\times$ & $8.98\times$ & No / Yes \\
+$50\,\mathrm{kHz}$ & $1.0$ & $1.5 \times 10^{-3}$ & $T^4_3(3,3,3,3)$ & $810$ & $3.09\times$ & $0.45\times$ & $13.91\times$ & $4.05\times$ & $4.50\times$ & $8.98\times$ & No / Yes \\
+$50\,\mathrm{kHz}$ & $1.0$ & $3.0 \times 10^{-3}$ & $T^4_3(3,3,3,3)$ & $810$ & $3.50\times$ & $0.73\times$ & $8.76\times$ & $6.60\times$ & $2.50\times$ & $8.98\times$ & No / Yes \\
+$50\,\mathrm{kHz}$ & $1.0$ & $5.0 \times 10^{-3}$ & $T^4_3(3,2,2,2)$ & $240$ & $2.83\times$ & $1.26\times$ & $9.46\times$ & $15.13\times$ & $3.34\times$ & $12.00\times$ & Yes / Yes \\
+$50\,\mathrm{kHz}$ & $0.4$ & $1.5 \times 10^{-3}$ & $T^4_3(3,2,2,2)$ & $240$ & $0.38\times$ & $0.06\times$ & $1.47\times$ & $0.71\times$ & $3.91\times$ & $12.00\times$ & No / No \\
+$100\,\mathrm{kHz}$ & $1.0$ & $2.0 \times 10^{-3}$ & $T^4_3(3,3,3,3)$ & $810$ & $3.46\times$ & $0.44\times$ & $18.76\times$ & $5.27\times$ & $5.42\times$ & $12.00\times$ & No / Yes \\
+$100\,\mathrm{kHz}$ & $1.0$ & $3.0 \times 10^{-3}$ & $T^4_3(3,3,3,3)$ & $810$ & $3.63\times$ & $0.57\times$ & $10.95\times$ & $6.89\times$ & $3.01\times$ & $12.00\times$ & No / Yes \\
+$100\,\mathrm{kHz}$ & $1.0$ & $5.0 \times 10^{-3}$ & $T^4_3(3,2,2,2)$ & $240$ & $2.82\times$ & $1.10\times$ & $9.46\times$ & $14.68\times$ & $3.35\times$ & $13.33\times$ & Yes / Yes \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\paragraph{Active-Clock Advantage.}
+Across all $24/48$ optimal-shuttle ($1.0\times T_s^*$) sweep points spanning $40\text{--}100\,\mathrm{kHz}$, four-dimensional single-shot ternary qLDPC wins active logical gate-cycles per physical atom against both baselines, reaching up to $18.76\times$ over rotated surface codes ($d = 5, 7, 9$) and up to $15.13\times$ over IBM's gross code $[[144, 12, 12]]$. Eliminating repeated syndrome rounds lifts logical clock speeds by $2.19\times\text{--}5.42\times$ over surface codes and by $8.98\times\text{--}17.14\times$ over $[[144, 12, 12]]$.
+
+\paragraph{Rushed-Shuttle Falsification.}
+Compressing transport to $0.4\,T_s^*$ activates the $> 244\times$ heating cliff of Theorem~\ref{thm:tweezer-sextic} across all $24/48$ rushed points, saturating non-local codes at $p_{L,\mathrm{single}} = 0.5$ and leaving only raw encoding-rate ratios ($1.47\times$ cycles/atom versus surface, $0.71\times$ cycles/atom versus BB12, $0.35\times\text{--}0.50\times$ memory versus surface, and $0.05\times\text{--}0.06\times$ memory versus BB12). All $24/24$ rushed configurations lose to $[[144, 12, 12]]$. An extreme $T_s = 20\,\mu\mathrm{s}$ negative control on $T^4_3(3,3,3,3)$ deposits $\Delta\bar{n} = 5.989 \times 10^5$ phonons per round ($p_{\mathrm{heat}} = 1.0000$, $p_{L,\mathrm{single}} = 0.5000$), collapsing $\tau / n_{\mathrm{phys}}$ by $1.01 \times 10^4\times$ ($3.522 \times 10^{-1}\,\mathrm{s} \to 3.489 \times 10^{-5}\,\mathrm{s}$).
+
+\paragraph{Passive-Memory Falsification.}
+Below $1{,}000$ atoms, four-dimensional single-shot codes lose passive idle memory lifetime per physical atom to $[[144, 12, 12]]$ on $45/48$ sweep points, including $100\%$ of sub-threshold operating points ($p_{2\mathrm{q}} \le 3.0 \times 10^{-3}$, ratio $0.05\times\text{--}0.73\times$), edging ahead only on $3/48$ extreme near-threshold points ($p_{2\mathrm{q}} = 5.0 \times 10^{-3}$ at $40, 50, 100\,\mathrm{kHz}$, ratios $1.10\times\text{--}1.26\times$). Theorem~\ref{thm:tweezer-sextic} isolates the mechanism: because $R$ cancels from passive lifetime, packing $k = 12, d = 12$ into $216$ shared-ancilla atoms outperforms $T^4_3(3,3,3,3)$ ($k_{\mathrm{eq}} = 9.51, d = 9$ in $810$ atoms) throughout sub-threshold idle storage. The finite-size four-dimensional advantage below $1{,}000$ atoms therefore resides specifically in clocked fault-tolerant computation rather than passive quantum memory.
+
+\paragraph{Meta-Check Ablations.}
+Paired circuit controls isolate the single-shot mechanism itself. On $T^4_3(3,3,3,3)$ at $p_{2\mathrm{q}} = 1.5 \times 10^{-3}$ and $p_{\mathrm{meas}} = 5.0 \times 10^{-3}$, leaf-first $M_Z$ meta-check repair suppresses residual measurement-error weight from $3.054$ to $0.493$ per round ($6.20\times$). Forcing the unprotected $d = 9$ rotated surface code (zero meta-checks) into $R = 1$ single-round cycles at $p_{\mathrm{meas}} = 1.5 \times 10^{-2}$ over $4$ cycles drives per-cycle failure to $0.0140$ ($22/400$) against $0.0021$ ($2/240$, exact Clopper--Pearson $95\%$ CL upper bound $0.00656$) for $T^4_3(3,3,3,3)$, establishing $6.72\times$ observed protection and a conservative $> 2.14\times$ lower bound at $95\%$ CL. These hardware benchmarks employ lightweight greedy and space-time matching decoders alongside a harmonic minimum-jerk model with $2\%$ trap inhomogeneity rather than full three-dimensional trap anharmonicity, atom-loss reload overhead, or belief-propagation ordered-statistics decoding (BP-OSD), so exact crossover constants will shift modestly on $^{171}\mathrm{Yb}$ clocks ($T_2 > 4\,\mathrm{s}$) or full BP-OSD decoders.
+
+Taken together, the observational gravitational-wave ceilings and finite-size neutral-atom falsification boundaries complete the quantitative audit and set up a sharp inventory of which structural obstructions are now closed and which remain open.

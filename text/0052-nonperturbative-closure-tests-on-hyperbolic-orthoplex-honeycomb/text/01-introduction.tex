@@ -1,0 +1,64 @@
+\section{Introduction}
+\label{sec:intro}
+
+Discrete geometric frameworks for four-dimensional gauge theory and gravity can satisfy kinematic symmetries while stalling once nonperturbative dynamics enter. A symmetric honeycomb can suppress leading lattice anisotropy, fix discrete warp steps, and accommodate chiral spinor representations, yet five independent closure tests decide whether the geometry supports viable quantum physics. Pure gauge sectors must combine linear radial glueball Regge trajectories with rigorous four-dimensional cluster and decimation bounds~\cite{wilson1974,karch2006,fernandez2007,tomboulis1983}. Chiral boundaries must survive radial warping, gap mirror modes without Nambu--Goldstone bosons, and maintain positive fermion weights~\cite{kaplan1992,shamir1993,eichten1986,wang2020}.
+
+Discrete gravity must suppress curved diffeomorphism breaking under refinement, confront off-center Faddeev--Popov Gribov copies, lift Lorentzian path integrals past simplicial branch cuts without artificial localization regulators, and track horizon backreaction~\cite{regge1961,bahr2009,gribov1978,witten2011,page1993}. Relativistic matter sectors must enforce boost rigidity, sustain unitary three-dimensional scattering over exact algebraic arithmetic, narrow warped gauge unification, close quark CP violation, and stabilize vacuum energy radiatively~\cite{bombelli1987,randall1999,kaloper2014}. Surviving signatures must then confront coincident gravitational-wave strain and sub-thousand-atom quantum error-correction hardware~\cite{abbott2023gwosc,cardoso2016,bluvstein2024,bravyi2024}.
+
+This paper conducts a unified nonperturbative audit across all five sectors on the paracompact (ideal-vertex) regular five-dimensional hyperbolic orthoplex honeycomb $\{3, 3, 3, 4, 3\}$ and its four-dimensional $D_4$ horospheres~\cite{coxeter1956,pollard2026geom,pollard2026dyn}. At every stage, positive closures are paired directly with matched negative controls and explicit structural obstructions so that verified finite-cutoff mechanisms remain sharply separated from open continuum limits.
+
+\subsection{Orthoplex Geometry}
+\label{subsec:orthoplex-geometry}
+
+The paracompact regular honeycomb $\{3, 3, 3, 4, 3\}$ tiles five-dimensional hyperbolic space $\mathbb{H}^5$ with finite-volume ideal five-orthoplex cells $\{3, 3, 3, 4\}$ stabilized by the order-$3{,}840$ hyperoctahedral group $W(B_5)$~\cite{coxeter1956,pollard2026geom}. Its reflection group $\Gamma_{33343} = [3, 3, 3, 4, 3]$ embeds integrally inside $\mathrm{GL}(6, \mathbb{Z})$ preserving the signature-$(5, 1)$ Gram matrix
+\begin{equation}
+\label{eq:gram-33343}
+G_v \;=\;
+\begin{pmatrix}
+2 & -1 & 0 & 0 & 0 & 0 \\
+-1 & 2 & -1 & 0 & 0 & 0 \\
+0 & -1 & 2 & -1 & 0 & 0 \\
+0 & 0 & -1 & 2 & -2 & 0 \\
+0 & 0 & 0 & -2 & 4 & -2 \\
+0 & 0 & 0 & 0 & -2 & 4
+\end{pmatrix},
+\qquad
+\det(G_v) \;=\; -4.
+\end{equation}
+
+Three rigid geometric consequences descend directly from~\eqref{eq:gram-33343}. First, each ideal cusp horosphere of $\{3, 3, 3, 4, 3\}$ (the flat Euclidean cross-section orthogonal to all geodesics entering an ideal vertex) is tiled by the four-dimensional $16$-cell honeycomb $\{3, 3, 4, 3\}$, whose vertices form the $24$-neighbor checkerboard lattice $D_4$ with order-$1{,}152$ automorphism group $W(F_4)$~\cite{conway1999}. Because the $24$ minimal vectors of $D_4$ constitute a spherical $5$-design, quartic directional harmonics vanish identically, removing $O(a^2)$ rotational breaking on Euclidean four-dimensional slices and pushing lattice anisotropy to quartic order $O(a^4)$.
+
+Second, adjacent orthoplex centers sit at hyperbolic distance $d_{\mathrm{cell}} = \arcosh(3/2) = 2\ln\varphi$, fixing a parameter-free golden-ratio warp contraction $w = \varphi^{-2} \approx 0.382$ per discrete radial shell alongside a bijection between the $32$ cell facets and the $\mathrm{Spin}(10)$ Dirac spinor $\mathbf{16}_L \oplus \mathbf{16}_R$~\cite{pollard2026geom}. Third, intersecting $\mathbb{H}^5$ with the short-vector hyperplane $v_0^\perp$ yields the index-$1$ totally geodesic four-dimensional $24$-cell honeycomb $\{3, 4, 3, 4\}$, whose non-amenable Steinberg shell growth motivates branching radial models and four-dimensional cellular homology~\cite{steinberg1968,pollard2026dyn}. Passing from Euclidean horosphere slices to Lorentzian signature yields the Minkowski checkerboard lattice $D_{3,1}$ directly from this geometry, whereas the cyclotomic phase rings $\mathbb{Z}[\zeta_9]$ and $\mathbb{Z}[\zeta_{360}][1/30]$ are chosen discrete arithmetic structures audited on top of the honeycomb alongside the geometric $\sqrt{5}$ factor forced by $\varphi$.
+
+\subsection{Closure Architecture}
+\label{subsec:closure-architecture}
+
+Every section separates exact mathematical results from numerical verifications and open continuum physics. Abstract bridge-polynomial independent-set counts and rational Fern\'andez--Procacci witnesses, real $2n \times 2n$ quaternionic determinant positivity, discrete Gribov-copy bifurcations, two-sheeted Riemann monodromy and Cauchy vanishing, the modular $p = 73$ and $p = 1801$ conductor-$360$ witnesses, coherent stacking monotonicity, bivariate-bicycle Calderbank--Shor--Steane (CSS) orthogonality, and sextic optical-tweezer heating optima are independently machine-checked in Lean~4 without custom axioms~\cite{pollard2026repo}. Geometric $D_4$ conflict-neighborhood enumeration, complex $2n \times 2n$ Kramers Pfaffian reality, and cyclotomic field minimality over $\mathbb{Q}(\zeta_{72})$ are proved analytically in the text.
+
+Numerical benchmarks rely on deterministic linear-algebra, quadrature, ordinary-differential-equation, and unitary-circuit solvers audited by dual independent methods and paired negative controls. Finite-tree heat-bath and $8$-site rotor ensembles report finite-volume Monte Carlo averages with explicit standard errors rather than thermodynamic-limit claims.
+
+\begin{table}[tb]
+\centering
+\caption{Principal symbols and nonperturbative closure domains audited across Sections~\ref{sec:conf}--\ref{sec:open}.}
+\label{tab:scope-overview}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X@{}}
+\toprule
+Symbol & Definition and role \\
+\midrule
+$\{3, 3, 3, 4, 3\}$, $D_4$, $W(F_4)$ & Five-dimensional orthoplex honeycomb, four-dimensional horosphere lattice, and order-$1{,}152$ symmetry \\
+$\Phi(z) = c z^2$, $I_{N_{\mathrm{edge}}[p_0]}(\mu)$ & External soft-wall dilaton and exact $D_4$ link-sharing plaquette independence polynomial \\
+$T_b(L_5) \times S^1_2$, $W_{\mathrm{Spin}(7)}$ & Rooted $b$-ary branching radial $2$-complex and $14$-quartet self-dual Cayley $4$-form \\
+$H_{\mathrm{eff}}$, $s_G$, $\mathcal{R}_2$, $t(N_0, \gamma, k)$ & Kuhn--Freudenthal Schur Hessian, discrete Gribov horizon, two-sheeted cover, and kinematic clock \\
+$\Lambda_1$, $\mathbb{Z}[\zeta_{360}][1/30]$, $\Delta_{\mathrm{unif}}$ & Unimodular integer Lorentz boost, minimal $3\mathrm{D}$ scattering ring, and two-loop unification residual \\
+$D_{\mathrm{orth}}$, $\zeta_9$, $\langle T^\mu_\mu \rangle_{\mathrm{hist}}$ & Five-orthoplex Dirac--K\"ahler operator, ninth-root triality phase, and Kaloper--Padilla trace \\
+$A_{95}$, $E_{\mathrm{QG}, 4}$, $T^4_3$, $\mathcal{E}(T_s)$ & Coherent LIGO echo ceiling, quartic dispersion scale, $4\mathrm{D}$ ternary toric code, and shuttle envelope \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+Table~\ref{tab:scope-overview} collects the central symbols shared across Sections~\ref{sec:conf}--\ref{sec:open}. Whenever a tested mechanism stalls, exhibits finite-cutoff floors, or fails a hardware regime, we state the obstruction beside the viable window. In gauge and chiral sectors, externally supplied soft-wall dilatons under-predict excited scalar and odderon glueballs, four-dimensional hypercubic Tomboulis bond-moving spreads diverge relative to the string tension at weak coupling, super-critical branching rests on an input effective-coupling ansatz past $b_c = \varphi^2$, mirror-wall gapping uses a pair-factorized $8$-site proxy, and finite slabs retain an exponentially small see-saw mass plus uncanceled generic $\mathrm{U}(1)$ phases. In gravity, matter, and empirical tests, conforming Regge refinement exhibits a tenfold dimensionless physical-mode softening spike at $m = 4$ alongside a single-coupling Weyl floor, fixed-time slices lose boost closure and $O(a^4)$ spatial isotropy, zero discrete brane-kinetic prescriptions achieve $1\sigma$ bare unification closure, over-parameterized $25 > 18$ flavor schemes keep large mass pulls, radiative vacuum sequestering relies on an imposed closed-universe constraint, terrestrial gravitational waves sit far below $M_{\mathrm{Pl}}$, and sub-thousand-atom four-dimensional qLDPC codes suffer $24/24$ rushed-shuttle collapse and $45/48$ passive-memory losses against binary bivariate-bicycle codes.
+
+We begin with pure gauge confinement on warped shells and four-dimensional $D_4$ horospheres.
