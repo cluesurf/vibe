@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,169` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,181` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3677,7 +3677,35 @@ private def manifest_FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold : Lis
   checkHeadline (@Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_gap)
 ]
 
-/-- Complete `2,169`-theorem manifest aggregator summing ALL `373` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow` (3 headline theorems). -/
+private def manifest_CurvedD4HorizonEntanglementAreaAndModularFlow : List Unit := [
+  checkHeadline (@Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_symmetry),
+  checkHeadline (@Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_gaussian_fermion_modular_first_law_and_klein_relative_entropy_positivity),
+  checkHeadline (@Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_unitary_page_schmidt_symmetry_petz_cp_tp_and_3434_equitable_bath_partition)
+]
+
+/-- `Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC` (3 headline theorems). -/
+private def manifest_ComplexWL7CKMMCHM14NaturalnessAndKNPWGC : List Unit := [
+  checkHeadline (@Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.wl7_chiral_projection_and_plaquette_phase_theorem),
+  checkHeadline (@Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.custodial_mchm5_double_tuning_cancellation_and_run3_floor_theorem),
+  checkHeadline (@Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.knp_unimodular_alignment_harmonic_hilltop_and_nonphantom_wall_theorem)
+]
+
+/-- `Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3` (3 headline theorems). -/
+private def manifest_UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3 : List Unit := [
+  checkHeadline (@Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_vanishing),
+  checkHeadline (@Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_five_dimensional_radial_gauge_invariance_and_warped_coupling_decay),
+  checkHeadline (@Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_mixed_fundamental_adjoint_classical_positivity_wall_and_symanzik_bounds)
+]
+
+/-- `Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow` (3 headline theorems). -/
+private def manifest_Interacting4DD4ReggePicardLefschetzThimbleFlow : List Unit := [
+  checkHeadline (@Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_cayley_menger_holomorphic_schlafli_and_conformal_ghp_signature),
+  checkHeadline (@Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_holomorphic_morse_picard_lefschetz_monotonicity_and_phase_invariance),
+  checkHeadline (@Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius)
+]
+
+/-- Complete `2,181`-theorem manifest aggregator summing ALL `377` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4051,4 +4079,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.length +
   manifest_PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.length +
   manifest_RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.length +
-  manifest_FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.length
+  manifest_FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.length +
+  manifest_CurvedD4HorizonEntanglementAreaAndModularFlow.length +
+  manifest_ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.length +
+  manifest_UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.length +
+  manifest_Interacting4DD4ReggePicardLefschetzThimbleFlow.length

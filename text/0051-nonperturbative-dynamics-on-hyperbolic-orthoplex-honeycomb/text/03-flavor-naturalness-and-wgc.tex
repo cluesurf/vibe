@@ -1,0 +1,343 @@
+\section{Warped Phenomenology}
+\label{sec:phenomenology}
+
+Accepting the five-dimensional bulk as a finite-cutoff warped effective theory with rigid step $w = \varphi^{-2}$ shifts the focus directly to four-dimensional precision observables. Three quantitative tensions separate a structurally rigid warped spectrum from experimental viability. In flavor physics on the $T^6/\mathbb{Z}_{12}\text{-I}$ orbifold at the modular cusp $\tau = \omega = -1/2 + i\sqrt{3}/2$, the canonical baseline $B_{2a}$ closes $17$ of $18$ observables ($m_b$ at $3.34\sigma$, $\delta_{\mathrm{CKM}}$ at $+3.17\sigma$), whereas the diagonal-mixed extension $B_5$ closes all $18$ within fit tolerances yet overshoots the direct PDG quark CP phase $\delta_{\mathrm{CKM}}$ by $+3.86\sigma$~\cite{pdg2024,pollard2026geom}. In electroweak symmetry breaking, Minimal Composite Higgs Model ($\mathrm{MCHM}$) realizations on custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ face simultaneous LHC Run-$3$ Higgs coupling, top-partner, Kaluza--Klein gluon, $Z \to b_L \bar{b}_L$, and correlated oblique $(S, T)$ electroweak precision tests (EWPT)~\cite{agashe2005,panico2016}. In late-time cosmology, sub-Planckian instanton potentials must confront both Convex-Hull and Strong Weak Gravity Conjecture (WGC) bounds alongside DESI DR2 Chevallier--Polarski--Linder (CPL) thawing dark-energy contours~\cite{arkani2007,cheung2014,desi2025}.
+
+\subsection{Modular Flavor}
+\label{subsec:modular-flavor}
+
+Evaluating all $18$ quark, charged-lepton, and neutrino observables at the coupled two-funnel matching scale $M_{\mathrm{IR}} = 2{,}446.21\,\mathrm{GeV}$ ($\Delta D = 34$, paired ultraviolet--infrared funnels) exposes an exact invariance explaining why diagonal rescalings alone fail to resolve the quark CP overshoot. Real positive diagonal rescaling of left-handed quark profiles preserves every quartic Hermitian plaquette phase of the squared up- and down-quark Yukawa matrices $H_u = Y_u Y_u^\dagger$ and $H_d = Y_d Y_d^\dagger$,
+\begin{equation}
+\label{eq:plaquette-phase}
+\Phi_{123} \;=\; \arg\!\bigl[(H_u)_{12}(H_d)_{21}(H_u)_{23}(H_d)_{32}\bigr],
+\end{equation}
+to $4.44 \times 10^{-16}\,\mathrm{rad}$, while uniform positive scaling on $d^c$ leaves $\delta_{\mathrm{CKM}}$ invariant to $3.08 \times 10^{-13}\,\mathrm{rad}$ and non-uniform diagonal $d^c$ scaling alters mass ratios without inducing the complex row interference needed at $\tau = \omega$. Breaking this obstruction requires off-diagonal vector-like mixing or moving $\tau$ away from $\omega$~\cite{feruglio2019}.
+
+For three seven-dimensional Wilson-line ($\mathrm{WL7}$) vector-like pairs ($3 \times (\mathbf{5} \oplus \overline{\mathbf{5}})$) coupling to the three chiral $\overline{\mathbf{5}} = (d^c, L)$ families on $T^6/\mathbb{Z}_{12}\text{-I}$ through a $3 \times 3$ mixing matrix $m_{\mathrm{mix}}$ and diagonal adjoint-Higgs ($24_H$)-split vector-like mass matrices $M_r$, the chiral zero-mode basis is the upper $3 \times 3$ block of the nullspace of the $3 \times 6$ Dirac matrix $[m_{\mathrm{mix}}, M_r]$. Up to an unphysical right-acting $\mathrm{U}(3)$ rotation, the Hermitian Gram matrix $G_r$, chiral projection $C_r$, and heavy-sector mixing block $S_r$ satisfy
+\begin{equation}
+\label{eq:wl7-projection}
+G_r \;=\; I_3 + m_{\mathrm{mix}}^\dagger \bigl(M_r M_r^\dagger\bigr)^{-1} m_{\mathrm{mix}},
+\qquad
+C_r \;=\; G_r^{-1/2},
+\qquad
+S_r \;=\; -M_r^{-1} m_{\mathrm{mix}} C_r.
+\end{equation}
+Direct $6 \times 6$ singular-value decomposition verifies the exact projection identities
+\[
+C_r C_r^\dagger \;=\; G_r^{-1},
+\qquad
+m_{\mathrm{mix}} C_r + M_r S_r \;=\; 0
+\]
+to $\le 4.5 \times 10^{-16}$, while displaced finite modular $\Gamma'_3 \cong 2T$ equivariance and the lattice theta series $\Theta_{D_4}(\tau)$ match direct evaluation to $\le 2.0 \times 10^{-14}$~\cite{pollard2026repo}. Turning on a single complex off-diagonal entry $E_{21}$ breaks plaquette invariance~\eqref{eq:plaquette-phase} by $0.0722\,\mathrm{rad}$ and shifts $\delta_{\mathrm{CKM}}$ by $1.73^\circ$ even at frozen couplings.
+
+We compare diagonal field-renormalization ($Z_r$) and off-diagonal discrete $\mathbb{Z}_{12}$ $\mathrm{WL7}$ mixing against modular departure $\tau = \omega + \varepsilon e^{i\phi}$ and frozen Cveti\v{c}--Font--Ib\'a\~nez--L\"ust--Quevedo (CFILQ) supergravity vacua built from Eisenstein series $E_4, E_6$ and the Dedekind function $\eta$ under Akaike and Bayesian information criteria across all $18$ observables (Table~\ref{tab:flavor-bic}):
+\begin{equation}
+\label{eq:aic-bic}
+\mathrm{AIC} \;=\; \chi^2_{18} + 2 k_c,
+\qquad
+\mathrm{BIC} \;=\; \chi^2_{18} + k_c \ln 18.
+\end{equation}
+Scanning all $9$ minimal one-parameter off-diagonal textures across the six distinct $\mathbb{Z}_{12}$ phases selects the directed entry $E_{21}$ ($2 \to 1$) at discrete step $k = 1$ ($30^\circ$, $|\kappa| = 0.927$): holding $\tau = \omega$ fixed improves BIC by $\Delta\mathrm{BIC} = -7.63$ over $B_5$ and by $-19.3$ over continuous phase fitting. Here $\Delta\mathrm{BIC}$ counts continuous parameters ($k_c = 13$, $5$ degrees of freedom) without applying a discrete look-elsewhere penalty across the $54$ scanned textures. Under $E_{21}\,(k = 1)$, $\delta_{\mathrm{CKM}}$ enters the PDG $1\sigma$ window ($+0.10\sigma$), $\delta_{\mathrm{PMNS}}$ stays inside the NuFIT $1\sigma$ window~\cite{esteban2024}, and all $18/18$ observables lie within $1.53\sigma$, while even real off-diagonal mixing ($k = 0$) reaches $\Delta\mathrm{BIC} = -6.56$ by interfering distinct complex $2T$ entries across rows of $Y_d$.
+
+\begin{table}[tb]
+\centering
+\caption{Unified AIC and BIC comparison across $18$ PDG flavor observables at $M_{\mathrm{IR}} = 2{,}446.21\,\mathrm{GeV}$, contrasting discrete $\mathbb{Z}_{12}$ off-diagonal $\mathrm{WL7}$ mixing, ray-constrained modular departure $\tau = \omega + \varepsilon e^{i\phi}$, and frozen CFILQ supergravity vacua. Column~7 reports direct PDG pulls ($\sigma_{\mathrm{PDG}} = 1.55^\circ$), whereas $\chi^2_{18}$ and Max pull use the $2.2^\circ$ fit tolerance~\cite{pollard2026repo}.}
+\label{tab:flavor-bic}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Flavor model & $k_c$ & $\chi^2_{18}$ ($q/l/\nu$) & AIC & BIC & $\Delta\mathrm{BIC}$ & $\delta_{\mathrm{CKM}}$ (pull) & $J_{\mathrm{CP}}^q$ & $\delta_{\mathrm{PMNS}}$ & Max pull \\
+\midrule
+$B_{2a}$ ($\mathbb{Z}_{12}$ canonical) & $7$ & $57.19$ ($37.7/15.3/4.2$) & $71.2$ & $77.4$ & $+27.33$ & $70.44^\circ$ ($+3.17\sigma$) & $3.27 \times 10^{-5}$ & $215.4^\circ$ & $3.34\sigma$ ($m_b$) \\
+Continuous phases ($+5$) & $12$ & $27.04$ ($18.4/8.6/0.0$) & $51.0$ & $61.7$ & $+11.63$ & $67.94^\circ$ ($+1.55\sigma$) & $3.43 \times 10^{-5}$ & $156.5^\circ$ & $2.58\sigma$ ($m_t$) \\
+$B_5$ ($Z_r$ + diag. $\mathrm{WL7}$) & $12$ & $15.41$ ($13.3/0.1/2.0$) & $39.4$ & $50.1$ & $0.00$ & $71.51^\circ$ ($+3.86\sigma$) & $3.37 \times 10^{-5}$ & $217.1^\circ$ & $2.78\sigma$ ($\delta_{\mathrm{CP}}^q$) \\
+$B_5$ at frozen $\mathrm{CFILQ}(2, 0)$ & $12$ & $25.12$ ($18.8/0.8/5.6$) & $49.1$ & $59.8$ & $+9.71$ & $69.11^\circ$ ($+2.31\sigma$) & $3.23 \times 10^{-5}$ & $220.1^\circ$ & $2.28\sigma$ ($m_d$) \\
+$B_5$ at frozen $\mathrm{CFILQ}(1, 0)$ & $12$ & $63.89$ ($51.6/2.2/10.1$) & $87.9$ & $98.6$ & $+48.48$ & $66.20^\circ$ ($+0.43\sigma$) & $3.03 \times 10^{-5}$ & $222.6^\circ$ & $4.58\sigma$ ($V_{us}$) \\
+$B_5 + \mathrm{WL7}\;E_{21}$ ($k=0$) & $13$ & $5.96$ ($3.8/0.1/2.0$) & $32.0$ & $43.5$ & $-6.56$ & $65.66^\circ$ ($+0.07\sigma$) & $3.17 \times 10^{-5}$ & $217.2^\circ$ & $1.52\sigma$ ($m_u$) \\
+$B_5 + \mathrm{WL7}\;E_{21}$ ($k=1$) & $13$ & $4.89$ ($2.7/0.1/2.0$) & $30.9$ & $42.5$ & $-7.63$ & $65.71^\circ$ ($+0.10\sigma$) & $3.19 \times 10^{-5}$ & $217.2^\circ$ & $1.53\sigma$ ($m_u$) \\
+$B_5 + \tau = \omega + \varepsilon$ ($\phi=0^\circ$) & $13$ & $3.94$ ($3.1/0.4/0.4$) & $29.9$ & $41.5$ & $-8.58$ & $65.70^\circ$ ($+0.10\sigma$) & $3.21 \times 10^{-5}$ & $221.4^\circ$ & $1.56\sigma$ ($m_u$) \\
+$B_5 + \tau = \omega + \varepsilon$ ($\phi=30^\circ$) & $13$ & $5.51$ ($5.4/0.1/0.0$) & $31.5$ & $43.1$ & $-7.01$ & $66.49^\circ$ ($+0.61\sigma$) & $3.26 \times 10^{-5}$ & $219.8^\circ$ & $1.44\sigma$ ($m_u$) \\
+$B_5 + \tau = \omega + \varepsilon$ ($2$-param) & $14$ & $3.33$ ($2.9/0.3/0.2$) & $31.3$ & $43.8$ & $-6.30$ & $65.43^\circ$ ($-0.08\sigma$) & $3.21 \times 10^{-5}$ & $221.2^\circ$ & $1.52\sigma$ ($m_u$) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[tb]
+\centering
+\caption{Exact CFILQ supergravity and $D_4$-theta Casimir modulus stabilization minima $\tau_*$ near $\omega = -1/2 + i\sqrt{3}/2$, highlighting angular misalignment with the flavor-preferred $\phi \le 30^\circ$ sector. Column~5 divides $|\tau_* - \omega|$ by the two-parameter optimum $|\varepsilon_{\mathrm{opt}}| = 0.01353$~\cite{pollard2026repo}.}
+\label{tab:cfilq-rays}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Superpotential / Casimir potential & Stabilized $\tau_*$ & $|\tau_* - \omega|$ & Ray angle $\phi$ & Ratio vs $|\varepsilon_{\mathrm{opt}}|$ & Rel. grad. & Hessian \\
+\midrule
+$\mathrm{CFILQ}(0, 2)$: $W = E_4^2 / \eta^{22}$ & $\phantom{+}0.00000 + 1.00000 i$ & $0.51764$ & $15.0^\circ$ & $38.25\times$ & $3.2 \times 10^{-11}$ & Pos. def. \\
+$\mathrm{CFILQ}(1, 0)$: $W = E_6 / \eta^{18}$ & $-0.48444 + 0.88424 i$ & $0.02395$ & $49.5^\circ$ & $1.77\times$ & $3.7 \times 10^{-9}$ & Pos. def. \\
+$\mathrm{CFILQ}(2, 0)$: $W = E_6^2 / \eta^{30}$ & $-0.49207 + 0.87539 i$ & $0.01228$ & $49.7^\circ$ & $0.91\times$ & $7.7 \times 10^{-14}$ & Pos. def. \\
+$\mathrm{CFILQ}(3, 0)$: $W = E_6^3 / \eta^{42}$ & $-0.49468 + 0.87233 i$ & $0.00825$ & $49.8^\circ$ & $0.61\times$ & $2.3 \times 10^{-10}$ & Pos. def. \\
+$\mathrm{CFILQ}(1, 0) + D_4$ ($c_{D_4}=0.05$) & $-0.48502 + 0.88473 i$ & $0.02396$ & $51.3^\circ$ & $1.77\times$ & $5.7 \times 10^{-10}$ & Pos. def. \\
+$\mathrm{CFILQ}(1, 0) + D_4$ ($c_{D_4}=0.20$) & $-0.48640 + 0.88577 i$ & $0.02398$ & $55.5^\circ$ & $1.77\times$ & $4.3 \times 10^{-10}$ & Pos. def. \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Displacing $\tau = \omega + \varepsilon e^{i\phi}$ along fixed rays reveals strong angular anisotropy: the linear CP slope reaches $+516.3^\circ$ along $\RePart\tau$ ($\phi = 0^\circ$, $\Delta\mathrm{BIC} = -8.58$) and $+438.5^\circ$ along the $|\tau| = 1$ arc ($\phi = 30^\circ$), yet collapses to $-17.4^\circ$ along the imaginary boundary $\RePart\tau = -1/2$ ($\phi = 90^\circ$, $\Delta\mathrm{BIC} = +1.76$). Comparing this preferred ray against exact CFILQ modular supergravity potentials~\cite{cvetic1991,novichkov2022},
+\begin{equation}
+\label{eq:cfilq-superpotential}
+W_{\mathrm{CFILQ}}(m, n) \;=\; \frac{E_6(\tau)^m\,E_4(\tau)^n}{\eta(\tau)^{6 + 12m + 8n}},
+\end{equation}
+exposes a sharp directional mismatch (Table~\ref{tab:cfilq-rays}). Although $\mathrm{CFILQ}(2, 0)$ matches the flavor displacement magnitude closely ($0.91\times$), every $E_6^m$ minimum points steeply along $\phi = 49.5^\circ\text{--}49.8^\circ$, and adding a $D_4$-theta Casimir correction tilts the angle further toward the imaginary axis ($\phi = 51.3^\circ\text{--}55.5^\circ$). Evaluating $B_5$ at frozen $\mathrm{CFILQ}(2, 0)$ or $\mathrm{CFILQ}(1, 0)$ therefore lowers $\delta_{\mathrm{CKM}}$ while degrading global $\chi^2_{18}$ via $\ImPart\tau$-induced distortions in $V_{us}$ and light quark masses. Directed off-diagonal $E_{21}$ mixing preserves exact $\tau = \omega$ pending an orbifold singlet-VEV selection rule, whereas modular departure awaits a stabilization potential aligned near $\phi \le 30^\circ$.
+
+\subsection{Electroweak Naturalness}
+\label{subsec:electroweak-naturalness}
+
+On the electroweak funnel ($\Delta D = 34$, $M_{\mathrm{IR}} = 2.45\,\mathrm{TeV}$ two-funnel or $3.46\,\mathrm{TeV}$ canonical), realizing the Higgs doublet as a pseudo-Nambu--Goldstone boson of custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ removes tree-level $\Delta T$ and protects $Z \to b_L \bar{b}_L$ under $P_{LR}$ parity~\cite{agashe2005,panico2016}. However, the resulting electroweak fine tuning depends sensitively on the $\mathrm{SO}(5)$ top-partner embedding. A widespread expectation in composite Higgs phenomenology is that embedding $q_L$ inside the symmetric traceless $\mathbf{14}$ minimizes double tuning relative to the fundamental $\mathbf{5}$ because $\mathbf{14}$ generates the quartic Higgs coupling at leading order in the elementary--composite mixing. Testing all seven standard embeddings ($\mathbf{5}_L + \mathbf{5}_R$, $\mathbf{10}_L + \mathbf{10}_R$, $\mathbf{14}_L + \mathbf{14}_R$, $\mathbf{14}_L + \mathbf{1}_R$, $\mathbf{14}_L + \mathbf{5}_R$, $\mathbf{14}_L + \mathbf{10}_R$, and $\mathbf{14}_L + \text{composite } t_R$) simultaneously against LHC Run-$3$ and precision electroweak bounds reverses that expectation on the rigid $\{3, 3, 3, 4, 3\}$ warp ladder.
+
+Explicit $5 \times 5$ matrix realizations verify the six paired representations (plus $\mathbf{14}_L + \text{composite } t_R$) to $\le 3.33 \times 10^{-16}$, Goldstone shift symmetry to $1.11 \times 10^{-16}$, and exact tree-level $P_{LR}$ protection across all seven families. Each vacuum minimizes an $88$-point Gauss--Legendre one-loop holographic Coleman--Weinberg potential with verified origin instability, and Barbieri--Giudice tuning~\cite{barbieri1988} matches finite-difference bisection across all $87$ benchmarks to $7.84 \times 10^{-5}$. Every benchmark enforces electroweak calibration ($m_H = 125.25 \pm 0.17\,\mathrm{GeV}$, $v = 246.22\,\mathrm{GeV}$, running $m_t$) together with the Run-$3$ collider and oblique bounds~\cite{peskin1992}
+\begin{align}
+\label{eq:ew-bounds}
+\Delta_{\mathrm{BG}} \;=\; \max_i \left|\frac{\partial\ln v^2}{\partial\ln x_i}\right|,
+&\quad
+\kappa_V \;=\; \sqrt{1 - \xi} \;\in\; [0.96, 1.04],
+\quad
+\kappa_t \;=\; \frac{1 - 2\xi}{\sqrt{1 - \xi}} \;\ge\; 0.90, \\
+m_{T'},\, m_{X_{5/3}} \;\ge\; 1.50\,\mathrm{TeV},
+&\quad
+m_{\mathrm{KK}} \;\ge\; 4.50\,\mathrm{TeV},
+\quad
+\bigl|\delta g_{b_L}/g_{b_L}\bigr| \;<\; 0.25\%,
+\quad
+\chi^2_{ST}(\rho = 0.92) \;\le\; 5.99, \nonumber
+\end{align}
+where $\xi = v^2 / f^2$ is the electroweak misalignment parameter (with $\kappa_V$ enforcing $1/\xi \ge 12.8$), $\chi^2_{ST}$ measures the $95\%$ CL ellipse around $S = -0.01 \pm 0.07$ and $T = +0.04 \pm 0.06$, and the displayed $\kappa_t$ relation tightens the floor to $1/\xi \ge 15.4$ ($\xi \le 0.0648$) for $\mathrm{MCHM}_5$, $\mathrm{MCHM}_{10}$, $\mathrm{MCHM}_{14+1}$, and $\mathbf{14}_L + \text{composite } t_R$ (while $\mathrm{MCHM}_{14+10}$, $\mathrm{MCHM}_{14+5}$, and $\mathrm{MCHM}_{14}$ exhibit steeper $\xi$-suppression).
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.58) rectangle (19.55, 6.22);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.86) {Modular Flavor BIC Closure and Custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ Electroweak Naturalness};
+
+  % Left Panel: Flavor BIC vs delta_CKM (y floor at 36 -> scale 0.08 per BIC unit)
+  \begin{scope}[shift={(0.55, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.04) {A. Flavor BIC vs $\delta_{\mathrm{CKM}}$ Across $18$ Observables};
+
+    % PDG 1-sigma shaded band: 65.55 +/- 1.55 -> 64.00 to 67.10 -> x = 0.720 to 2.952
+    \fill[twEmerald!11] (0.720, 0.55) rectangle (2.952, 4.18);
+    \draw[twEmerald, dashed, line width=0.65pt] (1.836, 0.55) -- (1.836, 4.18);
+    \node[font=\tiny\bfseries, text=twEmerald, fill=twEmerald!11, inner sep=1pt] at (1.836, 3.96) {PDG $1\sigma$};
+
+    % Axes
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.55, 0.55) node[right, font=\tiny\bfseries] {$\delta_{\mathrm{CKM}}$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.30) node[above=2pt, font=\tiny\bfseries] {BIC};
+
+    \foreach \d/\x in {64/0.72, 66/2.16, 68/3.60, 70/5.04, 72/6.48} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\d^\circ$};
+    }
+    % y = 0.55 + (BIC - 36)*0.08
+    \foreach \b/\y in {40/0.87, 50/1.67, 60/2.47, 70/3.27, 80/4.07} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\b$};
+    }
+
+    % B2a: (70.44, 77.4) -> (5.357, 3.862)
+    \fill[twZinc] (5.357, 3.862) circle (2.2pt);
+    \node[font=\tiny, text=twZinc, anchor=east] at (5.16, 3.86) {$B_{2a}$ ($77.4$)};
+
+    % Cont phases: (67.94, 61.7) -> (3.557, 2.606)
+    \fill[twPink] (3.557, 2.606) circle (2.2pt);
+    \node[font=\tiny, text=twPink, anchor=south] at (3.70, 2.74) {Cont. phases ($61.7$)};
+
+    % CFILQ(2,0): (69.11, 59.8) -> (4.399, 2.454)
+    \fill[twViolet] (4.399, 2.454) circle (2.2pt);
+    \node[font=\tiny, text=twViolet, anchor=west] at (4.55, 2.45) {$\mathrm{CFILQ}(2,0)$ ($59.8$)};
+
+    % B5: (71.51, 50.1) -> (6.127, 1.678)
+    \fill[twZincInk] (6.127, 1.678) circle (2.4pt);
+    \node[font=\tiny\bfseries, text=twZincInk, anchor=south] at (6.13, 1.81) {$B_5$ ($50.1$)};
+
+    % B5 + WL7 E21 k=1: (65.71, 42.5) -> (1.951, 1.070) [circle]
+    \fill[twBlue] (1.951, 1.070) circle (2.1pt);
+    \draw[twBlue, line width=0.55pt] (2.05, 1.12) -- (2.52, 1.42);
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.55, 1.44) {$E_{21}\,(k\!=\!1)$ ($42.5$)};
+
+    % B5 + tau phi=0: (65.70, 41.5) -> (1.944, 0.990) [diamond]
+    \node[diamond, fill=twEmerald, inner sep=1.4pt] at (1.944, 0.990) {};
+    \draw[twEmerald, line width=0.55pt] (2.04, 0.95) -- (2.52, 0.77);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (2.55, 0.76) {$\tau\!=\!\omega\!+\!\varepsilon$ ($41.5$)};
+
+    % Shortened curved arrow approaching E21 directly from above-right
+    \draw[twBlue, ->, dashed, line width=0.75pt, shorten >= 5pt] (5.96, 1.72) to[out=145, in=35] (1.96, 1.11);
+    \node[font=\tiny\bfseries, text=twBlue, fill=white, inner sep=1pt] at (4.15, 2.13) {$\Delta\mathrm{BIC} = -7.63$};
+  \end{scope}
+
+  % Right Panel: Custodial SO(5) Delta_BG log-scale horizontal bar chart
+  % Scale: 2.35 cm per decade (log10(10)=0 -> x=0, log10(1000)=3 -> x=4.70, log10(1632)=3.213 -> x=5.20)
+  \begin{scope}[shift={(10.95, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-1.50, 5.04) {B. Custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ Fine Tuning $\Delta_{\mathrm{BG}}$ ($\log_{10}$)};
+
+    % Background reference lines drawn FIRST so bars and white-pill labels sit clearly in front
+    \draw[twZinc!60, dotted, line width=0.7pt] (0.440, 0.55) -- (0.440, 4.24);
+    \node[font=\tiny, text=twZinc, anchor=south] at (0.440, 4.28) {$\kappa_t$ floor};
+    \draw[twEmerald!45, dashed, line width=0.55pt] (2.350, 0.55) -- (2.350, 4.24);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=south] at (2.350, 4.28) {$\Delta_{\mathrm{BG}} = 100$};
+
+    % Axes with centered x-axis label below ticks (generous right margin inside border)
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.80, 0.55);
+    \draw[twZincInk, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25);
+
+    \foreach \x/\lbl in {0.00/10, 1.121/30, 2.350/100, 3.471/300, 4.700/1000} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\lbl$};
+    }
+    \node[font=\tiny\bfseries, text=twZincInk] at (3.60, -0.22) {Barbieri--Giudice tuning $\Delta_{\mathrm{BG}}$};
+
+    % Bars (x = 2.35 * (log10(val) - 1)) with opaque white label pills
+    \fill[twEmerald!80] (0.00, 3.72) rectangle (1.131, 4.00);
+    \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (-0.10, 3.86) {$\mathrm{MCHM}_5$ ($2.45$)};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1.5pt] at (1.21, 3.86) {$30.3$ (pass, $1.00\times$)};
+
+    \fill[twEmerald!65] (0.00, 3.24) rectangle (1.891, 3.52);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 3.38) {$\mathrm{MCHM}_5$ ($3.46$)};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald, fill=white, inner sep=1.5pt] at (1.97, 3.38) {$63.8$ (pass, $1.06\times$)};
+
+    \fill[twBlue!75] (0.00, 2.76) rectangle (2.497, 3.04);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 2.90) {$\mathrm{MCHM}_{10}$};
+    \node[anchor=west, font=\tiny, text=twBlue, fill=white, inner sep=1.5pt] at (2.58, 2.90) {$115.5$ (pass)};
+
+    \fill[twPink!65] (0.00, 2.28) rectangle (2.853, 2.56);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 2.42) {$\mathrm{MCHM}_{14+1}$};
+    \node[anchor=west, font=\tiny, text=twPink, fill=white, inner sep=1.5pt] at (2.93, 2.42) {$163.8$ (EWPT fail)};
+
+    \fill[twPink!75] (0.00, 1.80) rectangle (3.670, 2.08);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 1.94) {$\mathrm{MCHM}_{14}$};
+    \node[anchor=west, font=\tiny, text=twPink, fill=white, inner sep=1.5pt] at (3.75, 1.94) {$364.4$ (EWPT fail)};
+
+    \fill[twViolet!75] (0.00, 1.32) rectangle (3.891, 1.60);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 1.46) {$14_L\!+\!\text{comp. } t_R$};
+    \node[anchor=west, font=\tiny, text=twViolet, fill=white, inner sep=1.5pt] at (3.97, 1.46) {$452.7$ (pass)};
+
+    \fill[twPink!85] (0.00, 0.84) rectangle (5.200, 1.12);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (-0.10, 0.98) {$\mathrm{MCHM}_{14+10}$};
+    \node[anchor=west, font=\tiny, text=twPink, fill=white, inner sep=1.5pt] at (5.28, 0.98) {$1{,}632$ (EWPT/$Zbb$ fail)};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: flavor BIC versus $\delta_{\mathrm{CKM}}$ across $18$ observables showing statistical closure of the $B_5$ tension by $E_{21}\,(k=1)$ and $\tau = \omega + \varepsilon$, contrasted with misaligned $\mathrm{CFILQ}(2, 0)$. Right: one-loop holographic Barbieri--Giudice tuning $\Delta_{\mathrm{BG}}$ across custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ embeddings under full LHC Run-$3$ and correlated $(S, T)$ bounds~\cite{pollard2026repo}.}
+\label{fig:flavor-mchm}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Best LHC-constrained holographic Coleman--Weinberg benchmarks per custodial $\mathrm{SO}(5)/\mathrm{SO}(4)$ embedding on $\Delta D = 34$ funnels ($2.45\,\mathrm{TeV}$ two-funnel and $3.46\,\mathrm{TeV}$ canonical, with top-quark composite mixing parameter $c_u$)~\cite{pollard2026repo}.}
+\label{tab:mchm-scan}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Embedding & $M_{\mathrm{IR}}$ & $f$ (GeV) & $1/\xi$ & $\Delta_{\mathrm{BG}}$ & Dbl. tune & $m_{T'}$ (TeV) & $\kappa_V / \kappa_t$ & $\chi^2_{ST}$ (bos.) & Status \\
+\midrule
+$\mathrm{MCHM}_5$ ($5_L+5_R$) & $2.45$ & $1{,}351$ & $30.1$ & $30.3$ & $1.00\times$ & $2.14$ & $0.983/0.949$ & $1.41$ ($23.02$) & Pass ($<100$) \\
+$\mathrm{MCHM}_5$ ($5_L+5_R$) & $3.46$ & $1{,}911$ & $60.3$ & $63.8$ & $1.06\times$ & $3.02$ & $0.992/0.975$ & $0.49$ ($11.99$) & Pass ($<100$) \\
+$\mathrm{MCHM}_{10}$ ($10_L+10_R$) & $2.45$ & $1{,}351$ & $30.1$ & $115.5$ & $3.83\times$ & $1.95$ & $0.983/0.950$ & $3.39$ ($23.02$) & Pass ($>100$) \\
+$\mathrm{MCHM}_{14+1}$ ($c_u\!=\!+0.25$) & $2.45$ & $1{,}019$ & $17.1$ & $163.8$ & $9.56\times$ & $1.62$ & $0.970/0.910$ & $26.25$ ($31.46$) & Fail EWPT \\
+Hybrid $\mathrm{MCHM}_{14+5}$ & $3.46$ & $1{,}911$ & $60.3$ & $308.0$ & $5.11\times$ & $1.55$ & $0.992/0.941$ & $8.81$ ($11.99$) & Fail EWPT \\
+$\mathrm{MCHM}_{14}$ ($14_L+14_R$) & $3.46$ & $1{,}911$ & $60.3$ & $364.4$ & $6.05\times$ & $3.01$ & $0.992/0.942$ & $8.48$ ($11.99$) & Fail EWPT \\
+$\mathrm{MCHM}_{14+1}$ ($c_u\!=\!-0.30$) & $3.46$ & $1{,}258$ & $26.1$ & $397.8$ & $15.24\times$ & $1.95$ & $0.981/0.941$ & $15.05$ ($17.87$) & Fail EWPT \\
+$14_L + \text{comp.\ } t_R$ & $3.46$ & $1{,}911$ & $60.3$ & $452.7$ & $7.51\times$ & $2.47$ & $0.992/0.975$ & $2.12$ ($11.99$) & Pass ($>100$) \\
+Hybrid $\mathrm{MCHM}_{14+10}$ & $3.46$ & $1{,}258$ & $26.1$ & $1{,}632.3$ & $62.53\times$ & $2.56$ & $0.981/0.907$ & $27.11$ ($17.87$) & Fail EWPT/$Zbb$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:mchm-scan} and Figure~\ref{fig:flavor-mchm} reveal an opposite-sign cancellation inside $\mathrm{MCHM}_5$ that reduces the double-tuning ratio $\Delta_{\mathrm{BG}}/(1/\xi)$ to $1.00\text{--}1.06\times$, retaining only the irreducible minimal tuning $1/\xi = 30\text{--}60$. Scanning both signs of the infrared-brane mass parameters $(M_1, M_4)$ exploits the algebraic separation between kinetic mixing and the top Yukawa,
+\begin{equation}
+\label{eq:opposite-sign-mchm5}
+\Pi_{\mathrm{mix}} \;\propto\; M_1^2 - M_4^2 \;=\; (M_1 - M_4)(M_1 + M_4),
+\qquad
+y_t \;\propto\; M_1 - M_4.
+\end{equation}
+Choosing opposite signs suppresses $M_1^2 - M_4^2$ relative to $(M_1 - M_4)^2$, driving $\Delta_{\mathrm{BG}}$ down to $30.3$ at $2.45\,\mathrm{TeV}$ and $63.8$ at $3.46\,\mathrm{TeV}$. Three caveats bound this branch. First, no symmetry fixes $M_1 \approx -M_4$, and no tested model at $M_{\mathrm{IR}} \le 3.46\,\mathrm{TeV}$ survives boson-only oblique shifts ($\chi^2_{ST,\mathrm{boson}} \ge 11.99$). The $\mathrm{MCHM}_5$ benchmarks clear EWPT through positive one-loop fermionic shifts $\Delta T_{\mathrm{ferm}} \approx +0.07$ to $+0.13$ (sensitive to top-partner and ultraviolet resonance matching) while keeping $|\delta g_{b_L}/g_{b_L}| = 0.187\%$ and the four-top Wilson coefficient $c_{4t}/\Lambda^2 \approx 0.21\,\mathrm{TeV}^{-2}$ well below Run-$3$ bounds.
+
+Second, every tested fourteen-plet obeys $\Delta_{\mathrm{BG}} > 160$, leaving $\mathbf{14}_L + \text{composite } t_R$ ($\Delta_{\mathrm{BG}} = 452.7$) as the lowest-tuning viable fourteen-plet. Third, stepping down to $\Delta D = 35$ ($M_{\mathrm{IR}} = 1.32\,\mathrm{TeV}$) gives $m_{\mathrm{KK}} = 3.18\,\mathrm{TeV}$, below the $4.50\,\mathrm{TeV}$ collider floor.
+
+\subsection{Lattice Dark Energy}
+\label{subsec:lattice-dark-energy}
+
+On the cosmological front, the $96$-vertex reflection complex $M_{96}$ sets the infrared instanton action and Strong Single-Dominant-Instanton WGC ceiling~\cite{arkani2007,pollard2026geom}. Meanwhile, Kim--Nilles--Peloso (KNP) two-axion alignment~\cite{kim2005} on integer charge matrices $Q \in \mathbb{Z}^{2 \times 2}$ inside the ambient signature-$(5, 2)$ lattice $L_{5, 2}$, paired with unit-charge spectators $e_1 = (1, 0)$ and $e_2 = (0, 1)$ at action $S_0 = 310$, fixes
+\begin{align}
+\label{eq:wgc-ceiling}
+S_{\mathrm{IR}} &\;=\; 2\pi \alpha_{\mathrm{GUT}}^{-1} \;=\; 283.560,
+\qquad
+f_{\mathrm{WGC}} \;=\; \frac{M_{\mathrm{Pl,red}}}{S_{\mathrm{IR}}} \;=\; 3.527 \times 10^{-3}\,M_{\mathrm{Pl,red}}, \\
+\label{eq:knp-feff}
+f &\;=\; \frac{M_{\mathrm{Pl,red}}}{\sqrt{2}\,S_0} \;=\; 2.281 \times 10^{-3}\,M_{\mathrm{Pl,red}},
+\qquad
+f_{\mathrm{eff}} \;=\; \frac{f\,\|q_1\|}{|\det Q|}.
+\end{align}
+With hyperbolic rapid-turn and $N$-flation blocked~\cite{pollard2026geom}, we audit KNP alignment, harmonic phase flattening, and Kaloper--Padilla sequestering~\cite{kaloper2014} against DESI DR2 CPL contours ($w_0 = -0.75 \pm 0.07$, $w_a = -0.85 \pm 0.30$)~\cite{desi2025}. Spectator backreaction is suppressed by $e^{-(S_0 - S_{\mathrm{IR}})} = 3.3 \times 10^{-12}$, so KNP satisfies the Convex-Hull WGC ($R_{\mathrm{CH}} = 1.0000$, extending to the Sublattice WGC if the full $\mathbb{Z}^2$ spectator tower is populated) while keeping the species scale $\Lambda_{\mathrm{sp}}$ at $7.6\text{--}12.3\times\,M_{\mathrm{GUT}}$ across the unimodular ($|\det Q| = 1$) rows (Table~\ref{tab:knp-wgc}).
+
+Integrating the coupled two-axion Friedmann system from $z = 10{,}000$ to $z = 0$ via a two-stage singly diagonally implicit Runge--Kutta (SDIRK) solver on Fibonacci $F_{12}/F_{13}$ ($f_{\mathrm{eff}} = 0.3861\,M_{\mathrm{Pl,red}}$, heavy-barrier amplitude $\Omega_{\mathrm{heavy}} = 200$ in units of $3 M_{\mathrm{Pl,red}}^2 H_0^2$, $\theta_0 = 0.86\pi$) tracks the valley to $3.05 \times 10^{-3}\,\mathrm{rad}$. It yields $\Omega_\phi(0) = 0.6842$, $w_0 = -0.847$, and $w_a = -0.277$, placing $\chi^2_{\mathrm{corr}} = 3.85$ inside the $5.99$ correlated DESI DR2 $95\%$ CL threshold.
+
+\begin{table}[tb]
+\centering
+\caption{Integer $L_{5, 2}$ Kim--Nilles--Peloso two-axion alignment audit ($S_{\mathrm{IR}} = 283.560$, spectator $S_0 = 310$) across unimodular and non-unimodular charge matrices~\cite{pollard2026repo}.}
+\label{tab:knp-wgc}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Integer charge matrix $Q$ & $\det Q$ & $f_{\mathrm{eff}} / M_{\mathrm{Pl,red}}$ & $R_{\mathrm{CH}}$ ($2$-inst.) & $R_{\mathrm{CH}}$ ($+$spec.) & $f_{\mathrm{eff}} S_{\mathrm{IR}} / M_{\mathrm{Pl,red}}$ & $\Lambda_{\mathrm{sp}} / M_{\mathrm{GUT}}$ \\
+\midrule
+Fibonacci $F_{12}/F_{13}$ $[[144,89],[233,144]]$ & $-1$ & $0.3861$ & $3.68 \times 10^{-3}$ & $1.0000$ & $109.5$ & $12.3\times$ \\
+Fibonacci $F_{13}/F_{14}$ $[[233,144],[377,233]]$ & $+1$ & $0.6248$ & $2.27 \times 10^{-3}$ & $1.0000$ & $177.2$ & $9.7\times$ \\
+Fibonacci $F_{14}/F_{15}$ $[[377,233],[610,377]]$ & $-1$ & $1.0109$ & $1.40 \times 10^{-3}$ & $1.0000$ & $286.7$ & $7.6\times$ \\
+Unimodular KNP $[[200,199],[201,200]]$ & $+1$ & $0.6436$ & $2.85 \times 10^{-3}$ & $1.0000$ & $182.5$ & $12.1\times$ \\
+Non-unimodular $[[144,89],[610,377]]$ & $-2$ & $0.1931$ & $3.74 \times 10^{-3}$ & $1.0000$ & $54.7$ & $7.6\times$ \\
+Non-unimodular $[[144,89],[1309,809]]$ & $-5$ & $0.0772$ & $4.89 \times 10^{-3}$ & $1.0000$ & $21.9$ & $5.2\times$ \\
+Non-unimodular $[[144,89],[3173,1961]]$ & $-13$ & $0.0297$ & $5.60 \times 10^{-3}$ & $1.0000$ & $8.4$ & $3.3\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+By contrast, flattening a single sub-Planckian cosine potential by interfering higher harmonics breaks down completely inside any semiclassical instanton expansion.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Single-Tower Harmonic Flattening Obstruction]
+\label{thm:harmonic-obstruction}
+Consider a two-harmonic axion potential
+\begin{equation}
+\label{eq:harmonic-potential}
+V(\phi) \;=\; \Lambda_1^4 \Bigl(1 - \cos\frac{\phi}{f}\Bigr) + \Lambda_N^4 \Bigl(1 - \cos\!\Bigl(\frac{N\phi}{f} - N\pi\Bigr)\Bigr),
+\qquad
+N \ge 2,
+\end{equation}
+generated by an equal-prefactor single instanton tower with action scaling $S_N = N S_1$ and exponential weights $\Lambda_N^4 = \Lambda_0^4 e^{-N S_1}$. Non-negative hilltop curvature $V''(\pi f) \ge 0$ (flattening or stabilizing the maximum) imposes the universal action ceiling
+\begin{equation}
+\label{eq:harmonic-ceiling}
+S_1 \;\le\; \frac{2\ln N}{N - 1},
+\end{equation}
+with equality at exact curvature cancellation $V''(\pi f) = 0$. This bound equals $1.386$ at $N = 2$, $1.099$ at $N = 3$, and falls strictly below unity ($S_1 \le 0.924$) for all $N \ge 4$.
+\end{theorem}
+
+\begin{proof}
+Differentiating~\eqref{eq:harmonic-potential} twice at $\phi = \pi f$ uses $\cos(\pi) = -1$ and $\cos(N\pi - N\pi) = +1$, giving
+\begin{align*}
+V''(\pi f) &\;=\; \frac{N^2 \Lambda_N^4 - \Lambda_1^4}{f^2} \;\ge\; 0 \\
+&\Longleftrightarrow\; \frac{\Lambda_N^4}{\Lambda_1^4} \;=\; e^{-(N - 1) S_1} \;\ge\; \frac{1}{N^2}
+\;\Longleftrightarrow\; (N - 1) S_1 \;\le\; 2\ln N.
+\end{align*}
+Dividing by $N - 1$ proves~\eqref{eq:harmonic-ceiling}, with equality precisely when $V''(\pi f) = 0$.
+\end{proof}
+
+Single-tower harmonic flattening thus destroys the dilute instanton approximation completely and misses $S_{\mathrm{IR}} = 283.560$ by at least $10^{122.5}$ at $N = 2$ (and $10^{368.2}$ at $N = 4$), even allowing a heavy-valley action offset $S_1 \gg 1$. Meanwhile, Kaloper--Padilla sequestering~\cite{kaloper2014} achieves $99.90\%$ global survival by $T = 25\,t_0$, and local two-four-form sequestering cancels ultraviolet, electroweak, and QCD radiative vacuum shifts with zero residual.
+
+Four sharp walls nonetheless remain across both KNP and sequestering. First, every DESI-viable thawing trajectory violates the Strong Single-Dominant-Instanton WGC by $42.5\text{--}286.7\times$ ($109.5\times$ on $F_{12}/F_{13}$), while unimodular $R_{\mathrm{CH}}$ collapses below $3.68 \times 10^{-3}$ absent spectators. Second, spectator-assisted KNP carries a microscopic Swampland inverted-action obstruction because its high-charge alignment instantons ($\|q\| \sim 200$) have smaller action ($S_{\mathrm{IR}} = 283.56$) than the unit-charge spectators ($S_0 = 310$). Third, canonical cosine quintessence obeys $w(z) \ge -1$ everywhere and cannot reach the phantom-crossing DESI DR2 center $w(z = 1) = -1.175$: on the discrete single-field unaligned hilltop scan, the best $95\%$ CL grid point gives $\chi^2_{\mathrm{corr}} = 4.52$ (distinct from the continuous aligned-KNP trajectory $\chi^2_{\mathrm{corr}} = 3.85$), and the $1\sigma$ box demands extreme hilltop tuning $\theta_0 = 0.992\pi$. Fourth, local sequestering leaves the bare flux constant $\Delta\Lambda_{\mathrm{flux}}$ unpredicted, while global sequestering still requires an $O(1)$ coincidence between $M_{\mathrm{Pl,red}}^4 e^{-S_{\mathrm{IR}}}$ and $3 M_{\mathrm{Pl,red}}^2 H_0^2$.
+
+Having bounded nonperturbative matter, flavor, electroweak, and cosmological sectors on the warped geometry, we now confront dynamical Lorentzian quantum gravity directly on complexified four-dimensional $D_4$ simplicial geometries.

@@ -1,0 +1,373 @@
+\section{Chiral Gauge Dynamics}
+\label{sec:chiral}
+
+On fixed geometric backgrounds, curved hyperbolic orbifolds localize anomaly-free $\mathbf{16}_L$ chiral modes onto a four-dimensional horosphere wall without light mirrors~\cite{kaplan1992,pollard2026geom}. Passing to dynamical gauge fields exposes three classic nonperturbative obstructions of lattice chiral gauge theory~\cite{eichten1986,golterman1993,golterman1995}. First, gapping mirror fermions on the opposite domain wall through a $\mathrm{Spin}(7)$-symmetric Yukawa coupling to fluctuating $S^3 \subset S^6$ rotors can fail either through complex fermion Pfaffian phases, through Smit--Swift ferromagnetic ordering~\cite{swift1984,smit1986}, or through Golterman--Shamir mirror resurgence one layer inside the wall. Second, upgrading static four-dimensional gauge slices to genuine five-dimensional dynamical radial links $U_y(x, y)$ tests whether radial fluctuations leak chirality into the bulk, particularly when exponential warping weakens infrared plaquette couplings. Third, whether the five-dimensional bulk gauge theory admits a continuous ultraviolet fixed point or remains a finite-cutoff effective theory hinges on whether negative adjoint or four-cycle counterterms close the first-order bulk jump on the clean $192$-cell congruence quotient $Q_3^{(192)}$~\cite{knechtli2012,florio2021}.
+
+\subsection{Majorana Pfaffian}
+\label{subsec:majorana-pfaffian}
+
+We study the chiral $\mathbf{16}_L$ sector of $\mathrm{SU}(2)_L \times \mathrm{U}(1)$, decomposing as $(\mathbf{2}, \mathbf{8}_s)$, on a five-dimensional Shamir orbifold slab~\cite{shamir1993} over four-dimensional $D_4$ horosphere tori. Massless chiral modes localize on $y = 0$, while mirror modes on the wall $y = L_5$ couple to a unit rotor field $\phi(x) \in S^3 \subset S^6$. Using the eight-dimensional octonionic $\mathrm{Cl}(0, 7)$ generators $\Gamma_1, \dots, \Gamma_7$, setting the first three rotor components to zero restricts $\phi(x)$ to the $\mathrm{U}(1)$-neutral $\mathrm{Spin}(4) \subset \mathrm{Spin}(7)$ subsector spanned by the four off-diagonal blocks $B_0, \dots, B_3$ of $\Gamma_4, \dots, \Gamma_7$, pairing the four charge $+1$ flavors $\psi_+$ strictly against the four charge $-1$ flavors $\psi_-$~\cite{wang2020}.
+
+Choose the Euclidean charge-conjugation matrix $C$ in the Hermitian chiral basis (realized explicitly by $C = \gamma_1 \gamma_3$) satisfying
+\begin{equation}
+\label{eq:c-convention}
+C \gamma_\mu C^{-1} \;=\; +\gamma_\mu^T,
+\qquad
+C^T \;=\; C^\dagger \;=\; -C,
+\qquad
+[C, \gamma_4] \;=\; 0,
+\end{equation}
+so that $\gamma_4 C \gamma_4 = +C$. Under Euclidean Osterwalder--Schrader reflection, right-handed Majorana bilinears map via
+\begin{equation}
+\label{eq:os-reflection}
+\Theta(\psi^T M \psi) \;=\; \bar{\psi}\bigl(\gamma_4 M^\dagger \gamma_4^T\bigr)\bar{\psi}^T,
+\qquad
+C^\dagger \;=\; -C,
+\qquad
+\varepsilon^\dagger \;=\; -\varepsilon,
+\qquad
+\Gamma(\phi)^\dagger \;=\; -\Gamma(\phi),
+\end{equation}
+where the three skew-Hermitian sign flips fix the relative minus sign in the Euclidean action
+\begin{equation}
+\label{eq:spin7-action}
+S_E \;=\; \bar{\psi} D_5 \psi + \frac{g}{2}\psi^T \bigl(P_R C \otimes \varepsilon \otimes \Gamma(\phi)\bigr) \psi - \frac{g}{2}\bar{\psi} \bigl(P_L C \otimes \varepsilon \otimes \Gamma(\phi)\bigr) \bar{\psi}^T.
+\end{equation}
+In the charge-paired Grassmann basis $(\psi_+, \bar{\psi}_-, \bar{\psi}_+, \psi_-)$, the full Majorana operator takes the exact skew-symmetric off-diagonal block form
+\begin{align}
+\label{eq:k-matrix}
+M_{\mathrm{Maj}}(U, \phi) &\;=\;
+\begin{pmatrix}
+0 & K(U, \phi) \\
+-K(U, \phi)^T & 0
+\end{pmatrix}, \\
+K(U, \phi) &\;=\;
+\begin{pmatrix}
+-D_5(U_+)^T & +g\,P_R C \otimes \varepsilon \otimes B(\phi) \\
++g\,P_L C \otimes \varepsilon \otimes B(\phi)^T & +D_5(U_-)
+\end{pmatrix}. \nonumber
+\end{align}
+The reflection-positive $+g$ sign in both off-diagonal blocks of~\eqref{eq:k-matrix} is physically indispensable. Reversing the lower-left block to $-g$ violates Euclidean reflection positivity, flips the wall Schur complement from $I + g^2 \cdots$ to $I - g^2 \cdots$, and produces a spurious boundary zero mode at momentum \mbox{$p = (\pi/2, 0, 0, 0)$} with singular value $\sigma = 0.02476$ even in the free background $U = I$. Retaining the reflection-positive sign reduces the exact fermion Pfaffian onto the $16 V_4$-dimensional $y = L_5$ mirror-wall subspace via
+\begin{align}
+\label{eq:pfaffian-schur}
+\Pf\bigl(M_{\mathrm{Maj}}(U, \phi)\bigr) &\;=\; +\det\bigl(-D_5(U_+)\bigr)^4 \det\bigl(D_5(U_-)\bigr)^4 \det W(\phi), \\
+\label{eq:wall-operator}
+W(\phi) &\;=\; I + g^2 G_{RL}(U_-)\, B_L(\phi)^T\, G_{RL}(U_+)^T\, B_R(\phi), \\
+\label{eq:bilinear-kernel}
+\bigl(P_R M_{\mathrm{Maj}}^{-1} P_R\bigr)_{\psi_-, \psi_+}\big|_{y = L_5} &\;=\; -\frac{1}{g}\bigl(W(\phi)^{-1} - I\bigr) B_R(\phi)^{-1},
+\end{align}
+where the skew-block sign equals $+1$ because $n = 64 V_4 (L_5 + 1)$ is divisible by four, $B_R(\phi)^{-1}$ denotes the inverse on the $16 V_4$-dimensional $P_R$ wall subspace, and the wall-restricted propagators and couplings are
+\[
+G_{RL}(U_\pm) \;=\; \left.P_R D_5(U_\pm)^{-1} P_L\right|_{y = L_5},
+\qquad
+B_{R, L}(\phi) \;=\; P_{R, L} C \otimes \varepsilon \otimes B(\phi).
+\]
+Direct Parlett--Reid Pfaffian elimination on the $2$-site periodic sublattice quotient $D_4 / \Lambda_2$ ($L_5 = 2$, $N = 768$) and on the $8$-site $[2, 2, 2, 2]$ $D_4$ boundary ($N = 512$, $L_5 \in \{2, 4\}$) verifies~\eqref{eq:pfaffian-schur}--\eqref{eq:bilinear-kernel} to machine precision (Table~\ref{tab:pfaffian-gates})~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Exact Parlett--Reid verification residuals for the reflection-positive $\mathrm{Spin}(7)$ Pfaffian reduction on $D_4 / \Lambda_2$ ($N = 768$) and $[2, 2, 2, 2]$ $D_4$ ($N = 512$)~\cite{pollard2026repo}.}
+\label{tab:pfaffian-gates}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Algebraic verification gate & Measured residual & Target bound \\
+\midrule
+Unreduced $N = 768$ skew-symmetry $\|M_{\mathrm{Maj}} + M_{\mathrm{Maj}}^T\|_\infty$ & $0.00$ & $< 10^{-14}$ \\
+Unreduced $N = 768$ Parlett--Reid $|2\log|\Pf| - \log|\det||$ / phase $\Pf^2/\det$ & $9.09 \times 10^{-13}$ / $1.15 \times 10^{-11}$ & $< 10^{-10}$ \\
+Unreduced $N = 768$ vs Schur $W(\phi)$ log / relative phase error & $1.71 \times 10^{-13}$ / $5.76 \times 10^{-13}$ & $< 10^{-10}$ \\
+Closed-form $28$ Majorana bilinears vs full $768 \times 768$ inverse $M_{\mathrm{Maj}}^{-1}$ & $8.88 \times 10^{-16}$ & $< 10^{-11}$ \\
+$8$-site $N = 512$ boundary Parlett--Reid ($L_5 = 2$) log / phase error & $2.27 \times 10^{-13}$ / $6.47 \times 10^{-12}$ & $< 10^{-10}$ \\
+$8$-site $N = 512$ boundary Parlett--Reid ($L_5 = 4$) log / phase error & $2.84 \times 10^{-13}$ / $7.01 \times 10^{-12}$ & $< 10^{-10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Quaternionic Kramers Positivity]
+\label{thm:kramers-positivity}
+For pure $\mathrm{SU}(2)_L$ gauge backgrounds ($U_+ = U_-$) and arbitrary spatially fluctuating unit rotors $\phi(x) \in S^3 \subset S^6$ selecting the $\mathrm{U}(1)$-neutral $\mathrm{Spin}(4) \subset \mathrm{Spin}(7)$ subsector, whenever $D_5(U)$ and $W(\phi)$ are nonsingular, the reflection-positive mirror-wall operator~\eqref{eq:k-matrix} satisfies strict quaternionic Kramers pairing. Every non-real eigenvalue of $W(\phi)$ occurs in complex-conjugate pairs and every real eigenvalue has even algebraic multiplicity, guaranteeing $\Pf(M_{\mathrm{Maj}}(U, \phi)) > 0$ strictly with zero sign problem. Activating $\mathrm{U}(1)$ hypercharge sets $U_+ \neq U_-$ and breaks the anti-unitary symmetry on generic backgrounds, permitting $\ImPart\Pf(M_{\mathrm{Maj}}(U, \phi)) \neq 0$.
+\end{theorem}
+
+\begin{proof}
+Each four-dimensional rotor block
+\[
+B\bigl(\phi(x)\bigr) \;=\; \sum_{a=0}^3 \phi_a(x)\, B_a
+\]
+realizes left quaternion multiplication on $\mathbb{R}^4$, which commutes identically with right multiplication by any unit imaginary quaternion $J \in \mathrm{Sp}(1)$ obeying $J^2 = -I_4$. Combining $J$ with the Euclidean charge-conjugation matrix $C$ of~\eqref{eq:c-convention} ($C^2 = -I_4$), the pseudoreal $\mathrm{SU}(2)_L$ intertwiner $\varepsilon = i\sigma_2$ ($\varepsilon^2 = -I_2$), and complex conjugation $\mathcal{K}$ defines the triple anti-unitary operator
+\[
+\mathcal{T} \;=\; (C \otimes \varepsilon \otimes J)\,\mathcal{K},
+\qquad
+\mathcal{T}^2 \;=\; C^2 \otimes \varepsilon^2 \otimes J^2 \;=\; (-I)^3 \;=\; -I.
+\]
+For pure $\mathrm{SU}(2)_L$, the factor $(C \otimes \varepsilon)\mathcal{K}$ commutes with $D_5(U)$, forcing $\det D_5(U) \in \mathbb{R}$ and hence
+\[
+\det\bigl(-D_5(U)\bigr)^4 \det\bigl(D_5(U)\bigr)^4 \;=\; \bigl(\det D_5(U)\bigr)^8 \;>\; 0
+\]
+for nonsingular $D_5(U)$. On the wall subspace, $\mathcal{T}$ commutes with the non-Hermitian wall operator $W(\phi)$, pairing its non-real eigenvalues into complex-conjugate pairs $(\lambda, \bar{\lambda})$ and defining a quaternionic structure on each real generalized eigenspace so that every real eigenvalue has even algebraic multiplicity. Therefore $\det W(\phi) > 0$, and~\eqref{eq:pfaffian-schur} yields $\Pf(M_{\mathrm{Maj}}(U, \phi)) > 0$ strictly. Activating $\mathrm{U}(1)$ hypercharge sets $U_+ \neq U_-$ and breaks $\mathcal{T}$ generically, allowing $\ImPart\Pf(M_{\mathrm{Maj}}) \neq 0$.
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Exact Parlett--Reid Pfaffian phase audit across $12$-sample fluctuating $S^3$ rotor ensembles on the $8$-site $[2, 2, 2, 2]$ $D_4$ torus ($L_5 = 2$, $g = 2.0$)~\cite{pollard2026repo}.}
+\label{tab:pfaffian-kramers}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{4.0pt}
+\begin{tabular}{@{}lcccccc@{}}
+\toprule
+Gauge regime & Mean $\log|\Pf|$ & $\max|\theta_{\Pf}|$ (rad) & $\langle\cos\theta_{\Pf}\rangle$ & $\langle\sin\theta_{\Pf}\rangle$ & $|\langle e^{i\theta_{\Pf}}\rangle|$ & Real$+$ frac. \\
+\midrule
+Free ($U = I$, fluctuating $S^3$) & $973.200$ & $0.00$ & $1.000000$ & $0.000000$ & $1.000000$ & $1.0000$ \\
+Pure $\mathrm{SU}(2)_L$ ($\beta = 8.88$) & $1218.910$ & $3.51 \times 10^{-14}$ & $1.000000$ & $0.000000$ & $1.000000$ & $1.0000$ \\
+Pure $\mathrm{SU}(2)_L$ ($\beta = 3.60$) & $1246.677$ & $1.46 \times 10^{-15}$ & $1.000000$ & $0.000000$ & $1.000000$ & $1.0000$ \\
+$\mathrm{SU}(2)_L \times \mathrm{U}(1)$ ($\beta = 14.00$) & $1200.987$ & $2.63 \times 10^{-3}$ & $0.999999$ & $+0.000096$ & $0.999999$ & $0.0000$ \\
+$\mathrm{SU}(2)_L \times \mathrm{U}(1)$ ($\beta = 8.88$) & $1217.333$ & $3.86 \times 10^{-3}$ & $0.999999$ & $+0.000384$ & $0.999999$ & $0.0000$ \\
+$\mathrm{SU}(2)_L \times \mathrm{U}(1)$ ($\beta = 5.00$) & $1255.416$ & $1.98 \times 10^{-3}$ & $0.999999$ & $-0.000134$ & $0.999999$ & $0.0000$ \\
+$\mathrm{SU}(2)_L \times \mathrm{U}(1)$ ($\beta = 3.60$) & $1239.046$ & $6.08 \times 10^{-3}$ & $0.999995$ & $-0.000832$ & $0.999995$ & $0.0000$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:pfaffian-kramers} confirms Theorem~\ref{thm:kramers-positivity} quantitatively on thermalized gauge ensembles. Pure $\mathrm{SU}(2)_L$ stays strictly real and positive to $3.51 \times 10^{-14}\,\mathrm{rad}$ even at strong disorder $\beta = 3.60$. Activating $\mathrm{U}(1)$ breaks exact reality on every configuration, yet empirically on this finite volume the phase excursion remains suppressed away from zero eigenvalues by the reflection-positive wall structure of~\eqref{eq:wall-operator}, holding $\max|\theta_{\Pf}|$ below $6.08 \times 10^{-3}\,\mathrm{rad}$ with average cosine $\langle\cos\theta_{\Pf}\rangle \ge 0.999995$. Because the phase variance $\langle\theta_{\Pf}^2\rangle$ is extensive in four-dimensional volume $V_4$, full $\mathrm{SU}(2)_L \times \mathrm{U}(1)$ cannot be claimed sign-free in the thermodynamic limit without large-volume scaling measurements.
+
+\subsection{Unquenched Rotors}
+\label{subsec:unquenched-rotors}
+
+A mild Pfaffian phase does not by itself guarantee symmetric mass generation. For mirror gapping to leave the gauge symmetry unbroken and avoid unwanted Nambu--Goldstone modes, the dynamical $S^3$ rotor field weighted by the fermion Pfaffian must remain in a disordered paramagnetic phase with short correlation length $\xi_\phi \ll 1$ and $O(1)$ susceptibility $\chi_\phi$~\cite{wang2020}. We test this directly on a fixed quenched gauge background at the shallow-funnel coupling $\beta = 8.88$ over an exploratory eight-site volume ($[2, 2, 2, 2]$ $D_4$, linear extent $L = 2 < \xi_\phi$, $L_5 = 2$) using exact Metropolis sweeps weighted by
+\begin{equation}
+\label{eq:rotor-weight}
+P[\phi] \;\propto\; \bigl|\Pf\bigl(M_{\mathrm{Maj}}(U, \phi)\bigr)\bigr| \exp\!\Bigl(\beta_{\mathrm{rotor}} \sum_{\langle x, y \rangle} \phi(x) \cdot \phi(y)\Bigr),
+\end{equation}
+comparing quenched Haar-random rotors against unquenched $\beta_{\mathrm{rotor}} = 0$ ensembles across $g \in \{2.0, 6.0, 12.0\}$ and an explicitly ordered Higgs control ($\beta_{\mathrm{rotor}} = 0.35$).
+
+\begin{table}[tb]
+\centering
+\caption{Unquenched $|\Pf|$-weighted $S^3$ rotor Metropolis ensembles on a fixed quenched gauge background at $\beta = 8.88$ ($L_5 = 2$) and resulting $16$-flavor $L_5 = 4$ slab spectra ($N = 5{,}120$). The whole-slice $P_L + P_R$ trap evaluates the $P_L + P_R$ slab operator on the same $g = 12.0$ $P_R$-only rotor ensemble~\cite{pollard2026repo}.}
+\label{tab:rotor-slab}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.9pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Ensemble / slab control & $g$ & $\langle |m_\phi| \rangle$ & $\chi_\phi$ & $\langle\phi_x\cdot\phi_y\rangle$ & $\xi_\phi$ & $m_{\mathrm{nonch}}$ ($L_5=4$) & $w(L_5) / w(L_5\!-\!1)$ \\
+\midrule
+Ungapped slab control & $0.0$ & n/a & n/a & n/a & n/a & $0.0215$ & $0.866 / 0.115$ \\
+Uniform rotor ($P_R$-only) & $2.0$ & $1.0000$ & n/a & $1.0000$ & $\infty$ & $0.6606$ & $0.274 / 0.344$ \\
+Quenched Haar ($\beta_{\mathrm{rotor}}=0$) & $2.0$ & $0.3768$ & $1.2323$ & $0.0416$ & $0.6770$ & $0.3459$ & $0.805 / 0.157$ \\
+Unquenched pure $\mathrm{SU}(2)_L$ & $2.0$ & $0.7567$ & $4.6002$ & $0.5138$ & $2.4514$ & n/a & n/a \\
+Unquenched $\mathrm{SU}(2)_L \times \mathrm{U}(1)$ & $2.0$ & $0.7306$ & $4.2837$ & $0.4810$ & $2.3017$ & $0.6383$ & $0.360 / 0.327$ \\
+Unquenched ($P_R$-only, strong) & $6.0$ & $0.8673$ & $6.0382$ & $0.7161$ & $3.0885$ & $0.4874$ & $0.687 / 0.219$ \\
+Unquenched ($P_R$-only, very strong) & $12.0$ & $0.7601$ & $4.6309$ & $0.5342$ & $3.5396$ & $0.3214$ & $0.765 / 0.180$ \\
+Ordered Higgs ($\beta_{\mathrm{rotor}}=0.35$) & $2.0$ & $0.8215$ & $5.4058$ & $0.6411$ & $3.9164$ & n/a & n/a \\
+Whole-slice $P_L + P_R$ trap & $12.0$ & $0.7601$ & $4.6309$ & $0.5342$ & $3.5396$ & $0.1581$ & $0.006 / 0.862$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:rotor-slab} reports the aligned rotor magnetization $m_\phi$, susceptibility $\chi_\phi$, nearest-neighbor alignment $\langle\phi_x\cdot\phi_y\rangle$, and correlation length $\xi_\phi$, exposing a dynamical obstruction of the bare $\beta_{\mathrm{rotor}} = 0$ Yukawa model. Even without bosonic hopping, $|\Pf(M_{\mathrm{Maj}})|$ drives strong Smit--Swift ferromagnetic ordering across the scan: $\chi_\phi$ jumps $3.5\times$ over quenched Haar at $g = 2.0$, surpasses the Higgs control at $g = 6.0$, and turns over only mildly at $g = 12.0$. Because $\Pf$ is even while every bilinear is odd under $\phi \mapsto -\phi$, all $12$ $\mathrm{U}(1)$-charged bilinears vanish per snapshot and all $28$ cancel under antipodal averaging, while the single-snapshot aligned bilinear drops $9.6\times$ between $g = 2.0$ and $g = 12.0$ ($14.9\times$ below quenched Haar) while $\chi_\phi$ remains ferromagnetic.
+
+The $16$-flavor slab spectrum ($L_5 = 4$, $N = 5{,}120$) tracks the lowest nonchiral mirror-Yukawa gap $m_{\mathrm{nonch}}$ and slice weights $w(y)$ across three boundary regimes. First, the near-doubling of $m_{\mathrm{nonch}}$ at $g = 2.0$ (chiral weight $y_0 = 0.861$) tracks ferromagnetic alignment toward the broken uniform-VEV limit rather than symmetric mass generation. Second, raising $g$ to $12.0$ on a $P_R$-only layer softens $m_{\mathrm{nonch}}$ via an $O(1/g)$ seesaw with the ungapped opposite-chirality mode. Third, evaluating the whole-slice $P_L + P_R$ operator on the same $g = 12.0$ ensemble reproduces the Golterman--Shamir trap~\cite{golterman1995}, decoupling $y = L_5$ while creating a resurgent mirror mode on $y = L_5 - 1$. Reaching a zero-Goldstone paramagnetic phase therefore requires negative $\beta_{\mathrm{rotor}}$ kinetic tuning or direct four-fermion $\mathrm{Spin}(7)$ mirror-wall interactions on larger $D_4$ volumes.
+
+\subsection{Radial Links}
+\label{subsec:radial-links}
+
+To remove the static $U_y = I$ restriction of earlier slab checks, we introduce genuine five-dimensional dynamical radial gauge links $U_y(x, y) \in \mathrm{SU}(2)_L \times \mathrm{U}(1)$ directly into the Shamir radial hopping terms,
+\begin{equation}
+\label{eq:radial-hopping}
+\bigl(D_{\mathrm{rad}}\psi\bigr)(x, y) \;=\; -P_L U_y(x, y)\,\psi(x, y + 1) - P_R U_y^\dagger(x, y - 1)\,\psi(x, y - 1),
+\end{equation}
+across $y = 0, \dots, L_5$ ($L_5 \in \{4, 6\}$) on the $[4, 2, 4, 2]$ horosphere lattice. Under arbitrary local five-dimensional gauge transformations $g(x, y) \in \mathrm{SU}(2)_L \times \mathrm{U}(1)$, the operator transforms covariantly as $K(U') = L K(U) L^\dagger$ with $L = \diag(g_+^*, g_-)$, verified to machine precision ($\le 2.0 \times 10^{-13}$ on the dense $N = 256$ determinant and $\le 2.9 \times 10^{-14}$ across all $48$ operator, Lanczos, and adjoint-consistency checks)~\cite{pollard2026repo}.
+
+We generate single-configuration exploratory quenched ensembles ($16$ full five-dimensional heatbath sweeps per coupling, $g = 2.0$, domain-wall mass parameter $M_5 = 0.75$) spanning $\beta_{\mathrm{UV}} \in \{14.0, 8.88, 6.0, 5.0, 3.6, 2.5\}$ across four coupling profiles:
+\begin{align}
+\label{eq:radial-profiles}
+\text{Flat } 5\mathrm{D}: &\quad \beta_4(y) \;=\; \beta_{\mathrm{UV}}, &\qquad \beta_5(y) &\;=\; \beta_{\mathrm{UV}}, \nonumber \\
+\text{Warped proper}: &\quad \beta_4(y) \;=\; \beta_{\mathrm{UV}}, &\qquad \beta_5(y) &\;=\; \beta_{\mathrm{UV}}\,\varphi^{-(2y+1)} \;=\; \beta_{\mathrm{UV}}\,w^{y+1/2}, \\
+\text{Warped IR-damped}: &\quad \beta_4(y) \;=\; \beta_{\mathrm{UV}}\,w^y, &\qquad \beta_5(y) &\;=\; \beta_{\mathrm{UV}}\,w^{y+1/2}, \nonumber
+\end{align}
+benchmarked against the four-dimensional $y$-independent control ($U_y = I$). Here $\beta_5(y)$ uses the linear midpoint warp weight $w^{y+1/2}$ (matching conformal-coordinate scaling when paired with $\beta_4(y) = \beta_{\mathrm{UV}} w^y$, or a half-step metric exponent), whereas full quadratic proper-$\mathrm{AdS}_5$ scaling ($\beta_5 \propto \varphi^{-4y}$) accelerates the infrared Haar breakdown reported below even further. We monitor the lowest zero mode $\psi_0$ via its chirality-violation metric
+\[
+\delta_{\mathrm{chir}} \;=\; \frac{2\,\|P_R \psi_0\|}{\|\psi_0\|},
+\]
+and classify a slab as mirror-free when chiral-wall weight $y_0 > 0.50$, mirror leakage stays below $0.02$, bulk gap $m_{\mathrm{gap}} > 0.15$, and $\delta_{\mathrm{chir}} < 0.60$ hold jointly.
+
+\begin{table}[tb]
+\centering
+\caption{Exploratory four-regime dynamical radial-link $U_y(x, y)$ sweep on $[4, 2, 4, 2] \times L_5 = 6$ ($g = 2.0$, $M_5 = 0.75$) measuring horosphere and radial plaquette deficits alongside zero-mode chiral localization~\cite{pollard2026repo}.}
+\label{tab:radial-links}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.0pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Five-dimensional gauge regime & $\beta_{\mathrm{UV}}$ & $1\!-\!u_4(0)$ & $1\!-\!u_5(5)$ & $L_6$ leak & $L_4/L_6$ & $y_0$ & $m_{\mathrm{gap}}$ & $\delta_{\mathrm{chir}}$ & Verdict \\
+\midrule
+$4\mathrm{D}$ $y$-independent ($U_y = I$) & $14.00$ & $0.0561$ & $0.0000$ & $2.92 \times 10^{-4}$ & $1.9\times$ & $0.8641$ & $0.6462$ & $0.2166$ & Mirror-free \\
+$4\mathrm{D}$ $y$-independent ($U_y = I$) & $8.88$ & $0.0812$ & $0.0000$ & $2.59 \times 10^{-4}$ & $5.4\times$ & $0.8202$ & $0.5750$ & $0.2869$ & Mirror-free \\
+$4\mathrm{D}$ $y$-independent ($U_y = I$) & $5.00$ & $0.1529$ & $0.0000$ & $4.31 \times 10^{-3}$ & $3.7\times$ & $0.6947$ & $0.5114$ & $0.4046$ & Mirror-free \\
+$4\mathrm{D}$ $y$-independent ($U_y = I$) & $3.60$ & $0.1978$ & $0.0000$ & $3.46 \times 10^{-2}$ & $2.3\times$ & $0.4183$ & $0.4260$ & $0.5579$ & Resurgence \\
+Flat $5\mathrm{D}$ unwarped & $14.00$ & $0.0483$ & $0.0441$ & $1.12 \times 10^{-5}$ & $8.6\times$ & $0.8822$ & $0.6443$ & $0.2082$ & Mirror-free \\
+Flat $5\mathrm{D}$ unwarped & $8.88$ & $0.0736$ & $0.0668$ & $5.26 \times 10^{-5}$ & $11.6\times$ & $0.8445$ & $0.5722$ & $0.2744$ & Mirror-free \\
+Flat $5\mathrm{D}$ unwarped & $5.00$ & $0.1489$ & $0.1354$ & $6.55 \times 10^{-4}$ & $7.0\times$ & $0.6604$ & $0.4662$ & $0.5284$ & Mirror-free \\
+Flat $5\mathrm{D}$ unwarped & $3.60$ & $0.1902$ & $0.1925$ & $8.47 \times 10^{-3}$ & $5.9\times$ & $0.3349$ & $0.3697$ & $0.8444$ & Resurgence \\
+Warped $\mathrm{AdS}_5$ proper & $14.00$ & $0.0552$ & $0.9296$ & $9.24 \times 10^{-5}$ & $28.1\times$ & $0.8545$ & $0.1597$ & $0.3488$ & Mirror-free \\
+Warped $\mathrm{AdS}_5$ proper & $8.88$ & $0.0839$ & $1.0015$ & $3.03 \times 10^{-4}$ & $19.4\times$ & $0.7048$ & $0.1706$ & $0.7205$ & Resurgence \\
+Warped $\mathrm{AdS}_5$ proper & $6.00$ & $0.1097$ & $1.0627$ & $9.65 \times 10^{-4}$ & $18.4\times$ & $0.4547$ & $0.2794$ & $1.2155$ & Resurgence \\
+Warped $\mathrm{AdS}_5$ IR-damped & $14.00$ & $0.0495$ & $0.9557$ & $6.49 \times 10^{-4}$ & $3.8\times$ & $0.7464$ & $0.1774$ & $0.7652$ & Resurgence \\
+Warped $\mathrm{AdS}_5$ IR-damped & $8.88$ & $0.0825$ & $0.9791$ & $3.34 \times 10^{-4}$ & $10.4\times$ & $0.6939$ & $0.1965$ & $0.9540$ & Resurgence \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:radial-links} delivers two contrasted results. First, unwarped five-dimensional radial links strengthen chiral protection: at $\beta_{\mathrm{UV}} = 8.88$, activating $g = 2.0$ on dynamical $U_y$ preserves the $9.1\times$ gap lift over $g = 0$ ($m_{\mathrm{gap}} = 0.5722$ versus $0.5750$ at $U_y = I$), while dynamical $U_y$ cuts $L_6$ mirror leakage $4.9\times$ and doubles the $L_4/L_6$ decay ratio ($5.4\times \to 11.6\times$) on this exploratory single-configuration sweep, preserving the $\beta_{\mathrm{UV}} = 3.60$ resurgence threshold.
+
+Second, bare golden-ratio warping destabilizes deep infrared layers on $L_5 = 6$ cylindrical slabs. Since $\varphi^{-11} = 5.02 \times 10^{-3}$, the deep coupling $\beta_5(5)$ plunges to $0.0446$ at $\beta_{\mathrm{UV}} = 8.88$, driving infrared links into Haar disorder ($1 - u_5(5) \approx 0.93\text{--}1.06$). Mid-bulk defect states suppress $m_{\mathrm{gap}}$ and lift $\delta_{\mathrm{chir}}$ past threshold by $\beta_{\mathrm{UV}} = 8.88$ in the proper warped action (with single-configuration scatter at intermediate couplings) and already at $\beta_{\mathrm{UV}} = 14.00$ under infrared damping. This flags a direct tension with Section~\ref{sec:phenomenology}: cylindrical fixed-grid slabs cannot sustain $\Delta D = 34$ funnels without shallow depth, link smearing, raised $\beta_{\mathrm{UV}}$, or dynamical gauge evolution on the branching hyperbolic cell complex itself.
+
+\subsection{Bulk Phase Structure}
+\label{subsec:bulk-phase-structure}
+
+A central question in five-dimensional lattice Yang--Mills theory is whether modifying the bare Wilson plaquette action with negative adjoint or four-cycle counterterms can soften the standard first-order bulk phase transition into a continuous second-order ultraviolet fixed point~\cite{knechtli2012,florio2021}. On the single finite $192$-cell congruence quotient $Q_3^{(192)}$ of $\{3, 3, 3, 4, 3\}$ ($192$ vertices, $3{,}072$ edges, $5{,}120$ ridge triangles $F_3$, $7{,}680$ octahedral squares $F_4$, zero spurious three-cycles), we simulate the mixed fundamental--adjoint action
+\begin{equation}
+\label{eq:mixed-action}
+S \;=\; \sum_{\Delta \in F_3} \left[\beta_F \left(1 - \frac{\RePart\Tr U_\Delta}{N_c}\right) + \beta_A \left(1 - \frac{|\Tr U_\Delta|^2 - 1}{N_c^2 - 1}\right)\right],
+\end{equation}
+together with a Symanzik-inspired four-cycle benchmark coupling $\beta_4 = c_4 \beta_3$ (with fundamental triangle coupling $\beta_3$) summed over $F_4$ (where $Q_3^{(192)}$ has square-to-triangle area ratio $4/\sqrt{3} \neq 2$). Expanding~\eqref{eq:mixed-action} around $U_\Delta = I$ together with global center-flip positivity fixes the exact classical stability wedge $\{\beta_{\mathrm{eff}} > 0\} \cap \{\beta_F \ge 0\}$, where
+\begin{align}
+\label{eq:classical-walls}
+\mathrm{SU}(2): &\quad \beta_{\mathrm{eff}} \;=\; \beta_F + \frac{8}{3}\beta_A \;>\; 0, \qquad \beta_F \;\ge\; 0, \\
+\mathrm{SU}(3): &\quad \beta_{\mathrm{eff}} \;=\; \beta_F + \frac{9}{4}\beta_A \;>\; 0, \qquad \beta_F \;\ge\; 0. \nonumber
+\end{align}
+Separated heatbath-proposal, over-relaxation-proposal, and $\mathbb{Z}_{N_c}$ center-flip Metropolis--Hastings samplers agree with exact single-triangle quadrature to $Z = 0.05$ for $\mathrm{SU}(2)$ at $(5.0, -1.5)$ and $Z = 0.31$ for $\mathrm{SU}(3)$ at $(8.0, -1.5)$, with exact $Q_3^{(192)}$ local gauge invariance to $\le 3.6 \times 10^{-17}$.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.65, 6.20);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.84) {Five-Dimensional Radial Link Localization and $Q_3^{(192)}$ Mixed-Action Stability Walls};
+
+  % Left Panel: 5D Radial Link Schematic
+  \begin{scope}[shift={(0.20, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (0.00, 5.04) {A. Dynamical Links $U_y(x, y)$ ($L_5 = 6$, $\beta_{\mathrm{UV}} = 8.88$)};
+    \draw[twZincRule, rounded corners=2pt, fill=twZincRule!12, line width=0.55pt] (0.00, 0.15) rectangle (8.05, 4.64);
+
+    % Widened brane walls (+0.36 cm each) for generous interior text padding
+    \draw[twBlue, fill=twBlue!12, line width=0.9pt, rounded corners=1.5pt] (0.18, 0.45) rectangle (1.60, 4.32);
+    \node[font=\tiny\bfseries, text=twBlue, align=center] at (0.89, 3.70) {Chiral\\wall\\$y = 0$};
+    \node[font=\tiny, text=twZincInk, align=center] at (0.89, 1.38) {$\mathbf{16}_L$\\$y_0 = 0.84$};
+
+    \draw[twViolet, fill=twViolet!12, line width=0.9pt, rounded corners=1.5pt] (6.42, 0.45) rectangle (7.87, 4.32);
+    \node[font=\tiny\bfseries, text=twViolet, align=center] at (7.145, 3.70) {Mirror\\wall\\$y = L_5$};
+    \node[font=\tiny, text=twZincInk, align=center] at (7.145, 1.38) {$\mathrm{Spin}(7)$\\$S^3$ rotor};
+
+    % Upper track: Flat 5D unwarped
+    \node[font=\tiny\bfseries, text=twEmerald] at (4.01, 4.02) {Flat $5\mathrm{D}$ unwarped ($w = 1$)};
+    \draw[twEmerald, line width=1.15pt] (1.60, 3.38) -- (6.42, 3.38);
+    \foreach \x in {2.17, 3.09, 4.01, 4.93, 5.85} {
+      \fill[twEmerald] (\x, 3.38) circle (2.2pt);
+    }
+    \node[font=\tiny, text=twEmerald, align=center] at (4.01, 2.86) {$1 - u_5 \approx 0.07$ uniform\\$L_6$ leak $5.26 \times 10^{-5}$ ($4.9\times$ lower)};
+
+    % Divider
+    \draw[twZincRule, dashed, line width=0.55pt] (1.76, 2.34) -- (6.26, 2.34);
+
+    % Lower track: Warped AdS5 proper
+    \node[font=\tiny\bfseries, text=twPink] at (4.01, 1.98) {Bare warped $\beta_5(y) = \beta_{\mathrm{UV}}\varphi^{-(2y+1)}$};
+    \draw[twBlue, line width=1.15pt] (1.60, 1.38) -- (3.09, 1.38);
+    \draw[twPink, line width=0.95pt, densely dashed] (3.09, 1.38) -- (6.42, 1.38);
+    \fill[twBlue] (2.17, 1.38) circle (2.2pt);
+    \fill[twBlue] (3.09, 1.38) circle (2.2pt);
+    \fill[twPink] (4.01, 1.38) circle (2.6pt);
+    \fill[twPink] (4.93, 1.38) circle (2.9pt);
+    \fill[twPink] (5.85, 1.38) circle (3.2pt);
+    \node[font=\tiny, text=twPink, align=center] at (4.01, 0.84) {Deep IR Haar disorder ($1 - u_5 \approx 1.00$)\\mid-bulk defects $\Rightarrow$ $\delta_{\mathrm{chir}} = 0.72$};
+  \end{scope}
+
+  % Right Panel: Quantitative (beta_F, beta_A) Phase Diagram on Q3(192)
+  \begin{scope}[shift={(9.55, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 5.04) {B. Mixed-Action Phase Lines on $Q_3^{(192)}$};
+
+    \fill[twPink!10] (0.00, 3.15) -- (3.99, 0.55) -- (0.00, 0.55) -- cycle;
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (8.05, 0.55) node[right, font=\tiny\bfseries] {$\beta_F$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.28) node[above=2pt, font=\tiny\bfseries] {$\beta_A$};
+    \draw[twZincRule, line width=0.5pt] (0.00, 3.15) -- (7.85, 3.15);
+
+    \foreach \bf/\lbl in {0/0, 1.36/2, 2.72/4, 4.08/6, 5.44/8, 6.80/10} {
+      \draw[twZincInk, line width=0.5pt] (\bf, 0.55) -- (\bf, 0.45);
+      \node[font=\tiny, text=twZinc] at (\bf, 0.24) {$\lbl$};
+    }
+    \foreach \ba/\y/\lbl in {-2/0.79/-2, -1/1.97/-1, 0/3.15/0, 0.5/3.74/+0.5} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
+    }
+
+    \draw[twPink, dashed, line width=0.95pt] (0.00, 3.15) -- (3.99, 0.55);
+    \node[font=\tiny\bfseries, text=twPink, rotate=-33, anchor=south] at (1.92, 1.98) {$3\beta_F\!+\!8\beta_A\!=\!0$};
+
+    \draw[twViolet, dotted, line width=0.95pt] (0.00, 3.15) -- (3.37, 0.55);
+    \node[font=\tiny, text=twViolet, anchor=west] at (0.14, 0.84) {$4\beta_F\!+\!9\beta_A\!=\!0$};
+
+    \draw[twBlue, line width=1.15pt]
+      (1.694, 3.740) -- (2.074, 3.150) -- (2.452, 2.560) -- (3.006, 1.970) -- (3.688, 1.380) -- (4.408, 0.790);
+    \foreach \x/\y in {1.694/3.740, 2.074/3.150, 2.452/2.560, 3.006/1.970, 3.688/1.380, 4.408/0.790} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.18, 3.72) {$\mathrm{SU}(2)$ $\beta_{F,c}$};
+    \node[font=\tiny, text=twBlue, anchor=west] at (2.58, 2.75) {$\Delta P: 0.088 \to 0.036$};
+
+    \draw[twPink, ->, line width=0.75pt] (4.26, 0.790) -- (3.76, 0.790);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (4.54, 0.83) {wall hit};
+
+    \draw[twEmerald, line width=1.15pt]
+      (5.212, 3.150) -- (6.144, 1.970) -- (6.992, 0.790);
+    \foreach \x/\y in {5.212/3.150, 6.144/1.970, 6.992/0.790} {
+      \fill[twEmerald] (\x, \y) circle (2.3pt);
+    }
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (5.38, 3.50) {$\mathrm{SU}(3)$ $\beta_{F,c}$};
+    \node[font=\tiny, text=twEmerald, anchor=west, align=left] at (5.92, 2.50) {1st-order\\$\Delta P \ge 0.0729$};
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: contrasting dynamical five-dimensional radial links $U_y(x, y)$ under flat unwarped versus bare golden-ratio warped actions at $\beta_{\mathrm{UV}} = 8.88$. Right: measured first-order transition curves $\beta_{F,c}(\beta_A)$ for $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ on $Q_3^{(192)}$ approaching the local perturbative walls $3\beta_F + 8\beta_A = 0$ and $4\beta_F + 9\beta_A = 0$ without opening a continuous second-order endpoint~\cite{pollard2026repo}.}
+\label{fig:chiral-q3-phase}
+\end{figure}
+
+\begin{table}[tb]
+\centering
+\caption{Mixed fundamental--adjoint and four-cycle bulk phase scans on the single finite $192$-cell congruence quotient $Q_3^{(192)}$. Column~3 reports the local perturbative boundary $\beta_{F,\mathrm{wall}}^{\mathrm{loc}}$ (at $\beta_A = +0.50$, the global $U = -I$ center-flip wall lies at $\beta_F = 0$, and all scan points satisfy $\beta_F \ge 1.40$). Starred entries denote peak $\beta_3$~\cite{pollard2026repo}.}
+\label{tab:q3-mixed}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Gauge group and action & $\beta_A$ / $c_4$ & Wall $\beta_{F,\mathrm{wall}}^{\mathrm{loc}}$ & $\beta_{F,c}$ & $\beta_{\mathrm{eff},c}$ & Peak $\Delta P$ & Peak $\chi_P$ & Phase behavior \\
+\midrule
+$\mathrm{SU}(2)$ mixed & $\beta_A = +0.50$ & $-1.333$ & $2.491$ & $3.824$ & $0.0883$ & $0.5211$ & Strong first-order \\
+$\mathrm{SU}(2)$ Wilson & $\beta_A = \phantom{+}0.00$ & $\phantom{+}0.000$ & $3.050$ & $3.050$ & $0.0595$ & $0.2730$ & First-order \\
+$\mathrm{SU}(2)$ mixed & $\beta_A = -0.50$ & $+1.333$ & $3.606$ & $2.273$ & $0.0398$ & $0.3194$ & Weakened plateau \\
+$\mathrm{SU}(2)$ mixed & $\beta_A = -1.00$ & $+2.667$ & $4.420$ & $1.754$ & $0.0435$ & $0.1956$ & Weakened plateau \\
+$\mathrm{SU}(2)$ mixed & $\beta_A = -1.50$ & $+4.000$ & $5.424$ & $1.424$ & $0.0342$ & $0.1865$ & Weakened plateau \\
+$\mathrm{SU}(2)$ mixed & $\beta_A = -2.00$ & $+5.333$ & $6.483$ & $1.150$ & $0.0356$ & $0.1322$ & Hits classical wall \\
+$\mathrm{SU}(3)$ Wilson & $\beta_A = \phantom{+}0.00$ & $\phantom{+}0.000$ & $7.665$ & $7.665$ & $0.0843$ & $0.1200$ & Firmly first-order \\
+$\mathrm{SU}(3)$ mixed & $\beta_A = -1.00$ & $+2.250$ & $9.035$ & $6.785$ & $0.0780$ & $0.4054$ & Firmly first-order \\
+$\mathrm{SU}(3)$ mixed & $\beta_A = -2.00$ & $+4.500$ & $10.283$ & $5.783$ & $0.0729$ & $0.1838$ & Firmly first-order \\
+$\mathrm{SU}(2)$ four-cycle & $c_4 = +0.250$ & n/a & $1.750^*$ & n/a & $0.0981$ & $1.2515$ & Sharpened jump \\
+$\mathrm{SU}(2)$ four-cycle & $c_4 = -1/12$ & n/a & $5.200^*$ & n/a & $0.0336$ & $0.1300$ & Weakened, no peak \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:q3-mixed} and Figure~\ref{fig:chiral-q3-phase} establish a negative verdict for a continuous five-dimensional ultraviolet fixed point inside the scanned classical wedges on $Q_3^{(192)}$ (finite-volume multi-cover scaling remains required for thermodynamic classification). For $\mathrm{SU}(2)$, dialing $\beta_A$ down to $-2.00$ suppresses the plaquette hysteresis jump $\Delta P$ by $2.5\times$ ($0.0883 \to 0.0356$) alongside finite peak plaquette susceptibility $\chi_P$, yet a persistent gap $\Delta P \approx 0.030\text{--}0.036$ survives right down to the local wall $3\beta_F + 8\beta_A = 0$. The mechanism is algebraic: in terms of the normalized plaquette $x$, the negative adjoint term in the action is strictly convex in $x$, so the restoring slope at intermediate plaquette obeys
+\begin{equation}
+\label{eq:restoring-slope}
+x \;=\; \frac{\Tr U_\Delta}{2},
+\qquad
+\left.\frac{d}{dx}\Bigl(\beta_F x - \frac{4}{3}|\beta_A| x^2\Bigr)\right|_{x = 1/2} \;=\; \beta_F - \frac{4}{3}|\beta_A| \;=\; \beta_{\mathrm{eff}} + \frac{4}{3}|\beta_A|,
+\end{equation}
+remaining strongly positive ($+2.83$ at $\beta_F = 5.50$, $\beta_A = -2.00$) even as $\beta_{\mathrm{eff}}$ approaches zero. For $\mathrm{SU}(3)$, moving $\beta_A$ to $-2.00$ trims $\Delta P$ by only $13.5\%$ while pulling $\beta_{\mathrm{eff},c}$ steadily toward the wall, and four-cycle admixtures reproduce the same pattern without a diverging susceptibility peak. The five-dimensional bulk gauge theory on $\{3, 3, 3, 4, 3\}$ therefore acts as a finite-cutoff effective theory rather than a demonstrated asymptotically safe continuum fixed point.
+
+Because the five-dimensional bulk acts as an effective warped cutoff theory whose discrete radial step is fixed to $w = \varphi^{-2}$, its physical viability next faces precision four-dimensional phenomenology: closing the quark CP phase, minimizing electroweak fine tuning under full collider bounds, and testing lattice dark energy against observational cosmology.
