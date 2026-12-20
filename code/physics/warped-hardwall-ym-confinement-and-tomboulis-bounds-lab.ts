@@ -7,28 +7,34 @@
 // 100% deterministic mathematics: zero Math.random calls, zero PRNG streams, zero stochastic
 // sampling, zero heuristic shortcuts.
 //
-// Part 1: Exact Warped Hard-Wall {3, 3, 3, 4, 3} RG-Matched Confinement Bridge
+// Part 1: Warped Hard-Wall {3, 3, 3, 4, 3} Sturm-Liouville Bridge and Two-Loop Flow Audit
 //   - Discrete 5D radial warp ladder w = phi^{-2} = (3 - sqrt(5))/2 = 0.381966011...
-//     (cosh(d_cell) = 3/2, d_cell = arccosh(3/2) = 2 ln(phi)) from UV horosphere (n = 0,
-//     beta_UV in {6.0, 8.88, 12.0}) down to a hard-wall IR confinement brane at integer shell
-//     depth y_IR in {4, 8, 12, 20, 38, 45, 46}.
-//   - Exact 2-loop asymptotic-freedom RG-matched radial coupling profile terminating at
-//     beta_IR = beta_conf inside the Osterwalder-Seiler strong-coupling cluster-expansion mass-gap
-//     regime (with smooth zero-transition radial flow), contrasted against two mandatory negative
-//     controls:
-//       (i)  Bare un-terminated geometric warping beta_5(n) = beta_UV phi^{-(2n + 1)} dropping into
-//            Haar disorder with zero IR wall.
-//       (ii) Neumann-Neumann IR boundary condition on the bulk spin-1 gauge field proving an exact
-//            massless gluon zero mode (Delta_Neumann = 0) versus strictly positive Dirichlet and
-//            Osterwalder-Seiler Robin hard-wall gaps (Delta_IR > 0).
+//     (cosh(d_cell) = 3/2, d_cell = arccosh(3/2) = 2 ln(phi)) from UV horosphere (n = 0) down
+//     to a hard-wall IR confinement brane at integer shell depth y_IR in {4, 8, 12, 20, 38, 45, 46}.
+//   - Dual-normalization (consistent Z^4 and D_4, zero mixing) pure SU(3) two-loop asymptotic-
+//     freedom flow audit:
+//       (a) True unrescaled pure SU(3) two-loop running with exact fixed slope
+//           gamma_RG^true(Z^4) = 4 N_c b_0 d_cell = (33 / (4 pi^2)) * 2 ln(phi)
+//           (gamma_RG^true(D_4) = gamma_RG^true(Z^4) / 2), determining both the physical UV
+//           coupling beta_UV^(Z^4) (~38.4, beta_UV^(D_4) ~ 19.2, alpha_s ~ 0.0124) that flows
+//           to beta_IR in y_IR = 45 shells and the short strong-coupling depth (~5.5-12.7 shells)
+//           reached by bare lattice couplings beta_UV^(Z^4) in {6.0, 8.88, 12.0}.
+//       (b) Fixed-y_IR (y_IR = 4..46) two-loop-shaped boundary-value interpolation with rescaled
+//           effective slope gamma_eff(beta_UV, y_IR) contrasted against two negative controls:
+//             (i)  Bare un-terminated geometric warping beta_5(n) = beta_UV phi^{-(2n + 1)}.
+//             (ii) Neumann-Neumann IR boundary condition on the bulk spin-1 gauge field proving an
+//                  exact massless zero mode (Delta_Neumann = 0) versus strictly positive Dirichlet
+//                  and Osterwalder-Seiler Robin hard-wall gaps (Delta_IR > 0).
 //   - Exact congruence-rescaled Sturm-Liouville transfer-matrix / Kaluza-Klein eigenproblem solver
 //     using Sylvester-inertia LDL^T Sturm bisection (zero dynamic-range loss even at y_IR = 46
 //     where a(y_IR)^4 ~ 10^{-77}) for 0++ scalar glueball, 1-- vector / bulk spin-1, and 2++ tensor
 //     glueball towers, verified against exact continuum Bessel zeros (j_{1,1}, j_{2,1}, j_{2,2},
 //     j_{4,1}) and compared honestly against quenched 4D lattice QCD (Morningstar-Peardon 1999).
-//   - Exact Osterwalder-Seiler strong-coupling cluster-expansion inequality at the IR brane
-//     (Delta_OS(beta_IR) >= -ln(c_OS beta_IR) > 0 for beta_IR < beta_OS) paired with exact Weyl-
-//     Cartan L^q Holder-Fubini polymer activity and Bakry-Emery Dobrushin certification.
+//   - Geometry-separated single-plaquette SU(3) strong-coupling audits at beta_IR^(D_4) = 0.50
+//     (6-triangle D_4 prism tube -6 ln u_3(0.50), per-triangle -ln u_3(0.50), ||w - 1||_{L^8})
+//     and tree-level matched beta_IR^(Z^4) = 1.00 (4-plaquette Z^4 tube -4 ln u_3(1.00),
+//     ||w - 1||_{L^6}) paired with cited multi-link D_4 radius beta_OS = 0.612 and Bakry-Emery
+//     radius 9/48 = 0.1875.
 //
 // Part 2: Exact Tomboulis Reflection-Positive Block-Spin Upper/Lower Decimation Bounds
 //   - Exact Peter-Weyl harmonic analysis via deterministic Gauss-Legendre quadrature for U(1)
@@ -63,7 +69,22 @@ export const TARGET_QCD_TO_PLANCK_RATIO = LAMBDA_QCD_QUENCHED_GEV / REDUCED_PLAN
 export const SU3_NUMBER_OF_COLORS = 3
 export const PURE_YM_SU3_B0 = 11 / (16 * Math.PI * Math.PI)
 export const PURE_YM_SU3_B1 = 102 / (16 * Math.PI * Math.PI * (16 * Math.PI * Math.PI))
-export const PURE_YM_SU3_TWO_LOOP_C1 = (2 * SU3_NUMBER_OF_COLORS * PURE_YM_SU3_B1) / PURE_YM_SU3_B0
+
+// Consistent Z^4 (beta_Z4 = 2 N_c / g^2 = 6 / g^2) and D_4 (beta_D4 = beta_Z4 / 2 = 3 / g^2)
+// two-loop radial flow constants along the {3, 3, 3, 4, 3} warp step d_cell = 2 ln(phi):
+//   d beta / dn = -gamma_RG^true * (1 + c_1 / beta)
+export const PURE_YM_SU3_TWO_LOOP_C1_Z4 =
+  (2 * SU3_NUMBER_OF_COLORS * PURE_YM_SU3_B1) / PURE_YM_SU3_B0 // 612 / (176 pi^2)
+export const PURE_YM_SU3_TWO_LOOP_C1_D4 = 0.5 * PURE_YM_SU3_TWO_LOOP_C1_Z4 // 306 / (176 pi^2)
+export const PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4 =
+  4 * SU3_NUMBER_OF_COLORS * PURE_YM_SU3_B0 * ADS5_CELL_STEP_D // (33 / (4 pi^2)) * 2 ln(phi)
+export const PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_D4 =
+  0.5 * PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4 // (33 / (8 pi^2)) * 2 ln(phi)
+
+// True 4D pure Yang-Mills 1-loop asymptotic-freedom string-tension exponential decay slopes:
+//   sigma a^2 ~ exp(-1 / (b_0 g^2)) = exp(-beta / (2 N_c b_0)) = exp(-24 pi^2 beta / (11 N_c^2))
+export const PURE_YM_SU2_ONE_LOOP_AF_SLOPE = (6 * Math.PI * Math.PI) / 11 // 5.38342058...
+export const PURE_YM_SU3_ONE_LOOP_AF_SLOPE = (8 * Math.PI * Math.PI) / 33 // 2.39263137...
 
 // Exact D_4 checkerboard lattice versus Z^4 hypercubic lattice and Q_3^(192) geometric ratios
 export const LATTICE_PLAQUETTE_DENSITY_FACTORS = {
@@ -530,25 +551,34 @@ export function buildSu3HarmonicContext(
 }
 
 export interface SinglePlaquetteSu3StrongCouplingAudit {
-  readonly beta: number
+  readonly betaD4: number
   readonly betaMatchedZ4: number
-  readonly normalizationC0: number
-  readonly fundamentalRatioU3: number
-  readonly plaquetteExpectation: number
-  readonly holderFubiniL6Activity: number // ||w - 1||_{L^6(SU(3))} exact for Z^4 (q = 6)
-  readonly holderFubiniL8Activity: number // ||w - 1||_{L^8(SU(3))} exact for D_4 (q = 8)
+  readonly normalizationC0D4: number
+  readonly fundamentalRatioU3D4: number
+  readonly normalizationC0MatchedZ4: number
+  readonly fundamentalRatioU3MatchedZ4: number
+  readonly holderFubiniL6ActivityMatchedZ4: number // ||w - 1||_{L^6(SU(3))} at matched beta_Z4 = 2 beta_D4
+  readonly holderFubiniL8ActivityD4: number // ||w - 1||_{L^8(SU(3))} at beta_D4
+  readonly naiveD4SingleStepKoteckyPreissThreshold: number // 1 / (22 e) ~ 0.01672
   readonly elementaryBakryEmeryRadiusD4: number // 9 / 48 = 0.1875 exact Ricci + Hessian bound
-  readonly certifiedOsterwalderSeilerRadiusD4: number // 0.612 certified D_4 B17-S13 radius
+  readonly certifiedOsterwalderSeilerRadiusD4: number // 0.612 cited multi-link D_4 radius
   readonly osterwalderSeilerConstantD4: number // c_OS = 1 / beta_OS
-  readonly osterwalderSeilerGapLowerBoundD4: number // -ln(c_OS * beta) > 0 for beta < beta_OS
-  readonly leadingFourPlaquetteTubeGap: number // -4 ln(u_3(beta))
+  readonly osterwalderSeilerGapLowerBoundD4: number // -ln(c_OS * beta_D4) > 0 for beta_D4 < beta_OS
+  readonly z4FourPlaquetteTubeGap: number // -4 ln(u_3(beta_Z4)) for minimal Z^4 square tube
+  readonly d4SinglePlaquetteLogGap: number // -ln(u_3(beta_D4)) per single D_4 triangle
+  readonly d4SixTrianglePrismTubeGap: number // -6 ln(u_3(beta_D4)) for minimal 6-triangle D_4 prism
   readonly insideOsterwalderSeilerRegime: boolean
 }
 
-export function evaluateSu3OsterwalderSeilerAtIrBrane(
+function evaluateSinglePlaquetteSu3Moments(
   context: CompactGroupHarmonicContext,
-  betaD4: number,
-): SinglePlaquetteSu3StrongCouplingAudit {
+  beta: number,
+): {
+  readonly c0: number
+  readonly fundamentalRatioU3: number
+  readonly holderL6: number
+  readonly holderL8: number
+} {
   const pointCount = context.quadraturePointCount
   const weights = context.quadratureWeights
   const action = context.wilsonActionPerUnitBeta
@@ -557,7 +587,7 @@ export function evaluateSu3OsterwalderSeilerAtIrBrane(
   let c0 = 0
   let fundamentalIntegral = 0
   for (let index = 0; index < pointCount; index += 1) {
-    const boltzmann = Math.exp(betaD4 * action[index]!)
+    const boltzmann = Math.exp(beta * action[index]!)
     const weight = weights[index]!
     c0 += weight * boltzmann
     fundamentalIntegral += weight * boltzmann * context.characterRealTable[fundamentalRow + index]!
@@ -567,7 +597,7 @@ export function evaluateSu3OsterwalderSeilerAtIrBrane(
   let sixthMoment = 0
   let eighthMoment = 0
   for (let index = 0; index < pointCount; index += 1) {
-    const deviation = Math.abs(Math.exp(betaD4 * action[index]!) / c0 - 1)
+    const deviation = Math.abs(Math.exp(beta * action[index]!) / c0 - 1)
     const square = deviation * deviation
     const sixth = square * square * square
     const eighth = sixth * square
@@ -575,43 +605,71 @@ export function evaluateSu3OsterwalderSeilerAtIrBrane(
     eighthMoment += weights[index]! * eighth
   }
 
+  return {
+    c0,
+    fundamentalRatioU3,
+    holderL6: Math.pow(sixthMoment, 1 / 6),
+    holderL8: Math.pow(eighthMoment, 1 / 8),
+  }
+}
+
+export function evaluateSu3OsterwalderSeilerAtIrBrane(
+  context: CompactGroupHarmonicContext,
+  betaD4: number,
+): SinglePlaquetteSu3StrongCouplingAudit {
+  const betaMatchedZ4 = 2 * betaD4
+  const d4Eval = evaluateSinglePlaquetteSu3Moments(context, betaD4)
+  const z4Eval = evaluateSinglePlaquetteSu3Moments(context, betaMatchedZ4)
+
   const elementaryBakryEmeryRadiusD4 = (SU3_NUMBER_OF_COLORS * SU3_NUMBER_OF_COLORS) / 48
   const certifiedRadius = CERTIFIED_D4_SU3_OS_BETA_RADIUS
   const constantOs = 1 / certifiedRadius
   const insideRegime = betaD4 > 0 && betaD4 < certifiedRadius
   const gapLowerBound = insideRegime ? -Math.log(constantOs * betaD4) : 0
-  const leadingTubeGap = fundamentalRatioU3 > 0 ? -4 * Math.log(fundamentalRatioU3) : Infinity
+  const z4FourPlaquetteTubeGap =
+    z4Eval.fundamentalRatioU3 > 0 ? -4 * Math.log(z4Eval.fundamentalRatioU3) : Infinity
+  const d4SinglePlaquetteLogGap =
+    d4Eval.fundamentalRatioU3 > 0 ? -Math.log(d4Eval.fundamentalRatioU3) : Infinity
+  const d4SixTrianglePrismTubeGap = 6 * d4SinglePlaquetteLogGap
 
   return {
-    beta: betaD4,
-    betaMatchedZ4: 2 * betaD4,
-    normalizationC0: c0,
-    fundamentalRatioU3,
-    plaquetteExpectation: fundamentalRatioU3,
-    holderFubiniL6Activity: Math.pow(sixthMoment, 1 / 6),
-    holderFubiniL8Activity: Math.pow(eighthMoment, 1 / 8),
+    betaD4,
+    betaMatchedZ4,
+    normalizationC0D4: d4Eval.c0,
+    fundamentalRatioU3D4: d4Eval.fundamentalRatioU3,
+    normalizationC0MatchedZ4: z4Eval.c0,
+    fundamentalRatioU3MatchedZ4: z4Eval.fundamentalRatioU3,
+    holderFubiniL6ActivityMatchedZ4: z4Eval.holderL6,
+    holderFubiniL8ActivityD4: d4Eval.holderL8,
+    naiveD4SingleStepKoteckyPreissThreshold: 1 / (22 * Math.E),
     elementaryBakryEmeryRadiusD4,
     certifiedOsterwalderSeilerRadiusD4: certifiedRadius,
     osterwalderSeilerConstantD4: constantOs,
     osterwalderSeilerGapLowerBoundD4: gapLowerBound,
-    leadingFourPlaquetteTubeGap: leadingTubeGap,
+    z4FourPlaquetteTubeGap,
+    d4SinglePlaquetteLogGap,
+    d4SixTrianglePrismTubeGap,
     insideOsterwalderSeilerRegime: insideRegime,
   }
 }
 
 // =================================================================================================
-// SECTION 1. PART 1: EXACT WARPED HARD-WALL {3, 3, 3, 4, 3} RG-MATCHED CONFINEMENT BRIDGE
+// SECTION 1. PART 1: WARPED HARD-WALL {3, 3, 3, 4, 3} TWO-LOOP FLOW & STURM-LIOUVILLE BRIDGE
 // =================================================================================================
 
-function evaluateTwoLoopIntegralFunction(beta: number): number {
-  return beta - PURE_YM_SU3_TWO_LOOP_C1 * Math.log(beta + PURE_YM_SU3_TWO_LOOP_C1)
+function evaluateTwoLoopIntegralFunction(beta: number, twoLoopC1: number): number {
+  return beta - twoLoopC1 * Math.log(beta + twoLoopC1)
 }
 
-function invertTwoLoopIntegralFunction(targetValue: number, initialGuess: number): number {
+function invertTwoLoopIntegralFunction(
+  targetValue: number,
+  twoLoopC1: number,
+  initialGuess: number,
+): number {
   let beta = Math.max(1e-6, initialGuess)
   for (let iteration = 0; iteration < 64; iteration += 1) {
-    const residual = evaluateTwoLoopIntegralFunction(beta) - targetValue
-    const derivative = beta / (beta + PURE_YM_SU3_TWO_LOOP_C1)
+    const residual = evaluateTwoLoopIntegralFunction(beta, twoLoopC1) - targetValue
+    const derivative = beta / (beta + twoLoopC1)
     const step = residual / derivative
     beta = Math.max(1e-9, beta - step)
     if (Math.abs(step) < 1e-14 * Math.max(1, beta)) break
@@ -623,100 +681,174 @@ export interface RadialCouplingProfilePoint {
   readonly shellIndex: number
   readonly properDepthY: number
   readonly warpFactorA: number
-  readonly rgMatchedBeta: number
-  readonly bareWarpedBeta: number
-  readonly rgBetaLogDerivative: number // |d ln(beta) / dy|
+  readonly interpolatedBetaZ4: number
+  readonly interpolatedBetaD4: number
+  readonly bareWarpedBetaZ4: number
+  readonly bareWarpedBetaD4: number
+  readonly betaLogDerivative: number // |d ln(beta) / dy|, identical in Z^4 and D_4
 }
 
+// Two-loop-shaped boundary-value interpolation with rescaled effective slope gamma_eff(beta_UV, y_IR)
+// printed in both consistent Z^4 and D_4 normalizations with zero mixing.
 export interface RadialCouplingProfileAudit {
-  readonly betaUv: number
-  readonly betaIrTarget: number
+  readonly betaUvZ4: number
+  readonly betaUvD4: number
+  readonly betaIrTargetZ4: number
+  readonly betaIrTargetD4: number
   readonly depthIr: number
-  readonly rgSlopePerShell: number
-  readonly maximumTwoLoopInversionError: number
-  readonly minimumRgMatchedBeta: number
-  readonly maximumAdjacentRgBetaStep: number
-  readonly rgFlowStrictlySmoothAndMonotone: boolean
-  readonly bareWarpedIrBeta: number
-  readonly bareHaarBreakdownShell: number // first shell n where bare beta_5(n) < 0.10
-  readonly bareIrPlaquetteDisorder: number // 1 - u_3(bare beta_5(y_IR))
-  readonly rgIrPlaquetteDisorder: number // 1 - u_3(beta_IR)
+  readonly effectiveSlopePerShellZ4: number
+  readonly effectiveSlopePerShellD4: number
+  readonly slopeRescalingRatioOverTruePureYm: number // gamma_eff / gamma_RG^true
+  readonly maximumTwoLoopInversionErrorZ4: number
+  readonly maximumZ4VsD4ConsistencyError: number
+  readonly minimumInterpolatedBetaZ4: number
+  readonly minimumInterpolatedBetaD4: number
+  readonly maximumAdjacentBetaStepZ4: number
+  readonly flowStrictlySmoothAndMonotone: boolean
+  readonly bareWarpedIrBetaD4: number
+  readonly bareHaarBreakdownShellD4: number // first shell n where bare beta_5^(D_4)(n) < 0.10
+  readonly bareIrPlaquetteDisorderD4: number // 1 - u_3(bare beta_5^(D_4)(y_IR))
+  readonly irBranePlaquetteDisorderD4: number // 1 - u_3(beta_IR^(D_4))
   readonly points: readonly RadialCouplingProfilePoint[]
 }
 
 export function buildRadialCouplingProfileAudit(
   su3Context: CompactGroupHarmonicContext,
-  betaUv: number,
-  betaIrTarget: number,
+  betaUvZ4: number,
+  betaIrTargetZ4: number,
   depthIr: number,
 ): RadialCouplingProfileAudit {
-  const fUv = evaluateTwoLoopIntegralFunction(betaUv)
-  const fIr = evaluateTwoLoopIntegralFunction(betaIrTarget)
-  const rgSlopePerShell = (fUv - fIr) / depthIr
+  const betaUvD4 = 0.5 * betaUvZ4
+  const betaIrTargetD4 = 0.5 * betaIrTargetZ4
+
+  const fUvZ4 = evaluateTwoLoopIntegralFunction(betaUvZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4)
+  const fIrZ4 = evaluateTwoLoopIntegralFunction(betaIrTargetZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4)
+  const effectiveSlopePerShellZ4 = (fUvZ4 - fIrZ4) / depthIr
+
+  const fUvD4 = evaluateTwoLoopIntegralFunction(betaUvD4, PURE_YM_SU3_TWO_LOOP_C1_D4)
+  const fIrD4 = evaluateTwoLoopIntegralFunction(betaIrTargetD4, PURE_YM_SU3_TWO_LOOP_C1_D4)
+  const effectiveSlopePerShellD4 = (fUvD4 - fIrD4) / depthIr
+
   const points: RadialCouplingProfilePoint[] = []
 
-  let maximumInversionError = 0
-  let minimumRgBeta = Infinity
-  let maximumAdjacentStep = 0
+  let maximumInversionErrorZ4 = 0
+  let maximumZ4VsD4ConsistencyError = 0
+  let minimumBetaZ4 = Infinity
+  let maximumAdjacentStepZ4 = 0
   let strictlyMonotone = true
-  let previousBeta = Infinity
-  let bareHaarBreakdownShell = -1
+  let previousBetaZ4 = Infinity
+  let bareHaarBreakdownShellD4 = -1
 
   for (let shellIndex = 0; shellIndex <= depthIr; shellIndex += 1) {
-    const targetF = fUv - rgSlopePerShell * shellIndex
-    const initialGuess = betaUv - ((betaUv - betaIrTarget) * shellIndex) / depthIr
-    const rgBeta = invertTwoLoopIntegralFunction(targetF, initialGuess)
-    const inversionError = Math.abs(evaluateTwoLoopIntegralFunction(rgBeta) - targetF)
-    if (inversionError > maximumInversionError) maximumInversionError = inversionError
-    if (rgBeta < minimumRgBeta) minimumRgBeta = rgBeta
-    if (shellIndex > 0) {
-      const step = previousBeta - rgBeta
-      if (!(step > 0)) strictlyMonotone = false
-      if (step > maximumAdjacentStep) maximumAdjacentStep = step
+    const targetFZ4 = fUvZ4 - effectiveSlopePerShellZ4 * shellIndex
+    const guessZ4 = betaUvZ4 - ((betaUvZ4 - betaIrTargetZ4) * shellIndex) / depthIr
+    const betaZ4 = invertTwoLoopIntegralFunction(targetFZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4, guessZ4)
+    const inversionErrorZ4 = Math.abs(
+      evaluateTwoLoopIntegralFunction(betaZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4) - targetFZ4,
+    )
+    if (inversionErrorZ4 > maximumInversionErrorZ4) maximumInversionErrorZ4 = inversionErrorZ4
+
+    const targetFD4 = fUvD4 - effectiveSlopePerShellD4 * shellIndex
+    const betaD4 = invertTwoLoopIntegralFunction(targetFD4, PURE_YM_SU3_TWO_LOOP_C1_D4, 0.5 * guessZ4)
+    const consistencyError = Math.abs(betaZ4 - 2 * betaD4)
+    if (consistencyError > maximumZ4VsD4ConsistencyError) {
+      maximumZ4VsD4ConsistencyError = consistencyError
     }
-    previousBeta = rgBeta
+
+    if (betaZ4 < minimumBetaZ4) minimumBetaZ4 = betaZ4
+    if (shellIndex > 0) {
+      const step = previousBetaZ4 - betaZ4
+      if (!(step > 0)) strictlyMonotone = false
+      if (step > maximumAdjacentStepZ4) maximumAdjacentStepZ4 = step
+    }
+    previousBetaZ4 = betaZ4
 
     const properDepthY = shellIndex * ADS5_CELL_STEP_D
     const warpFactorA = Math.pow(WARP_CONTRACTION_W, shellIndex)
-    // Bare un-terminated geometric warping: beta_5(n) = beta_UV * phi^{-(2n + 1)}
-    const bareWarpedBeta = betaUv * Math.pow(GOLDEN_RATIO_PHI, -(2 * shellIndex + 1))
-    if (bareHaarBreakdownShell < 0 && bareWarpedBeta < 0.1) {
-      bareHaarBreakdownShell = shellIndex
+    const bareWarpedBetaZ4 = betaUvZ4 * Math.pow(GOLDEN_RATIO_PHI, -(2 * shellIndex + 1))
+    const bareWarpedBetaD4 = 0.5 * bareWarpedBetaZ4
+    if (bareHaarBreakdownShellD4 < 0 && bareWarpedBetaD4 < 0.1) {
+      bareHaarBreakdownShellD4 = shellIndex
     }
 
-    // Exact 2-loop derivative: d beta / dy = -(rgSlopePerShell / d_cell) * (1 + c_1 / beta)
-    const dBetaDy = -(rgSlopePerShell / ADS5_CELL_STEP_D) * (1 + PURE_YM_SU3_TWO_LOOP_C1 / rgBeta)
-    const rgBetaLogDerivative = Math.abs(dBetaDy) / rgBeta
+    const dBetaDyZ4 =
+      -(effectiveSlopePerShellZ4 / ADS5_CELL_STEP_D) * (1 + PURE_YM_SU3_TWO_LOOP_C1_Z4 / betaZ4)
+    const betaLogDerivative = Math.abs(dBetaDyZ4) / betaZ4
 
     points.push({
       shellIndex,
       properDepthY,
       warpFactorA,
-      rgMatchedBeta: rgBeta,
-      bareWarpedBeta,
-      rgBetaLogDerivative,
+      interpolatedBetaZ4: betaZ4,
+      interpolatedBetaD4: betaD4,
+      bareWarpedBetaZ4,
+      bareWarpedBetaD4,
+      betaLogDerivative,
     })
   }
 
-  const bareIrBeta = points[depthIr]!.bareWarpedBeta
-  const bareIrAudit = evaluateSu3OsterwalderSeilerAtIrBrane(su3Context, bareIrBeta)
-  const rgIrAudit = evaluateSu3OsterwalderSeilerAtIrBrane(su3Context, betaIrTarget)
+  const bareIrBetaD4 = points[depthIr]!.bareWarpedBetaD4
+  const bareIrEval = evaluateSinglePlaquetteSu3Moments(su3Context, bareIrBetaD4)
+  const rgIrEval = evaluateSinglePlaquetteSu3Moments(su3Context, betaIrTargetD4)
 
   return {
-    betaUv,
-    betaIrTarget,
+    betaUvZ4,
+    betaUvD4,
+    betaIrTargetZ4,
+    betaIrTargetD4,
     depthIr,
-    rgSlopePerShell,
-    maximumTwoLoopInversionError: maximumInversionError,
-    minimumRgMatchedBeta: minimumRgBeta,
-    maximumAdjacentRgBetaStep: maximumAdjacentStep,
-    rgFlowStrictlySmoothAndMonotone: strictlyMonotone && maximumInversionError < 1e-12,
-    bareWarpedIrBeta: bareIrBeta,
-    bareHaarBreakdownShell,
-    bareIrPlaquetteDisorder: 1 - bareIrAudit.fundamentalRatioU3,
-    rgIrPlaquetteDisorder: 1 - rgIrAudit.fundamentalRatioU3,
+    effectiveSlopePerShellZ4,
+    effectiveSlopePerShellD4,
+    slopeRescalingRatioOverTruePureYm:
+      effectiveSlopePerShellZ4 / PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4,
+    maximumTwoLoopInversionErrorZ4: maximumInversionErrorZ4,
+    maximumZ4VsD4ConsistencyError,
+    minimumInterpolatedBetaZ4: minimumBetaZ4,
+    minimumInterpolatedBetaD4: 0.5 * minimumBetaZ4,
+    maximumAdjacentBetaStepZ4: maximumAdjacentStepZ4,
+    flowStrictlySmoothAndMonotone:
+      strictlyMonotone && maximumInversionErrorZ4 < 1e-12 && maximumZ4VsD4ConsistencyError < 1e-12,
+    bareWarpedIrBetaD4: bareIrBetaD4,
+    bareHaarBreakdownShellD4,
+    bareIrPlaquetteDisorderD4: 1 - bareIrEval.fundamentalRatioU3,
+    irBranePlaquetteDisorderD4: 1 - rgIrEval.fundamentalRatioU3,
     points,
   }
+}
+
+export interface UnrescaledPureYmDepthAnchorRow {
+  readonly depthIr: number
+  readonly requiredBetaUvZ4: number
+  readonly requiredBetaUvD4: number
+  readonly alphaSUv: number
+  readonly betaIrZ4: number
+  readonly betaIrD4: number
+  readonly trueSlopePerShellZ4: number
+  readonly trueSlopePerShellD4: number
+  readonly z4VsD4NormalizationError: number
+  readonly rgScalar0ppMassZir: number
+  readonly rgScalar0ppExcitedMassZir: number
+  readonly rgTensor2ppMassZir: number
+  readonly rgOdderon1mmMassZir: number
+  readonly gluonNeumannMassZir: number
+  readonly gluonDirichletIrMassZir: number
+  readonly gluonRobinOsIrMassZir: number
+  readonly rgScalar0ppOverUv: number
+  readonly rgScalar0ppGevAtPlanck: number
+  readonly ratioTensorOverScalar: number
+  readonly ratioExcitedScalarOverScalar: number
+  readonly ratioOdderonOverScalar: number
+  readonly z4VsD4SpectrumInvarianceError: number
+}
+
+export interface UnrescaledBareUvReachRow {
+  readonly betaUvZ4: number
+  readonly betaUvD4: number
+  readonly alphaSUv: number
+  readonly unrescaledStrongCouplingDepthZ4: number
+  readonly unrescaledStrongCouplingDepthD4: number
+  readonly depthConsistencyError: number
+  readonly unrescaledWarpScaleRatio: number
 }
 
 export type BoundaryConditionMode =
@@ -900,13 +1032,20 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
   readonly depthIr: number
   readonly subdivisionsPerShell: number
   readonly eigenvalueCount: number
-  readonly betaUv?: number
-  readonly betaIr?: number
+  readonly betaUvZ4?: number
+  readonly betaIrZ4?: number
+  readonly normalization?: 'z4' | 'd4'
   readonly robinIrStiffness?: number
 }): WarpedSturmLiouvilleSpectrum {
   const { channel, boundaryCondition, depthIr, subdivisionsPerShell, eigenvalueCount } = input
-  const betaUv = input.betaUv ?? 8.88
-  const betaIr = input.betaIr ?? 0.5
+  const normalization = input.normalization ?? 'z4'
+  const betaUvZ4 = input.betaUvZ4 ?? 8.88
+  const betaIrZ4 = input.betaIrZ4 ?? 1.0
+  const scaleFactor = normalization === 'd4' ? 0.5 : 1.0
+  const betaUv = betaUvZ4 * scaleFactor
+  const betaIr = betaIrZ4 * scaleFactor
+  const twoLoopC1 =
+    normalization === 'd4' ? PURE_YM_SU3_TWO_LOOP_C1_D4 : PURE_YM_SU3_TWO_LOOP_C1_Z4
   const robinIrStiffness = input.robinIrStiffness ?? 0
 
   const totalIntervals = depthIr * subdivisionsPerShell
@@ -921,9 +1060,9 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
     channel === 'gluon_spin1_rg_matched'
   const usesMukhanovDilatonFactor = channel === 'scalar_0pp_rg_dilaton'
 
-  // Precompute smooth 2-loop beta(y) and Mukhanov-Sasaki slow-roll factor X(y) = |beta'(y)/(beta(y))|
-  const fUv = evaluateTwoLoopIntegralFunction(betaUv)
-  const fIr = evaluateTwoLoopIntegralFunction(betaIr)
+  // Precompute consistent 2-loop beta(y) and Mukhanov-Sasaki slow-roll factor X(y) = |beta'(y)/beta(y)|
+  const fUv = evaluateTwoLoopIntegralFunction(betaUv, twoLoopC1)
+  const fIr = evaluateTwoLoopIntegralFunction(betaIr, twoLoopC1)
   const rgSlopePerUnitY = (fUv - fIr) / (depthIr * ADS5_CELL_STEP_D)
 
   const evaluateProfileAtProperY = (properY: number): { readonly weightFactor: number } => {
@@ -931,11 +1070,11 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
     const targetF = fUv - rgSlopePerUnitY * properY
     const fraction = properY / (depthIr * ADS5_CELL_STEP_D)
     const guess = betaUv - (betaUv - betaIr) * fraction
-    const beta = invertTwoLoopIntegralFunction(targetF, guess)
+    const beta = invertTwoLoopIntegralFunction(targetF, twoLoopC1, guess)
     if (!usesMukhanovDilatonFactor) {
       return { weightFactor: beta }
     }
-    const dBetaDyMagnitude = rgSlopePerUnitY * (1 + PURE_YM_SU3_TWO_LOOP_C1 / beta)
+    const dBetaDyMagnitude = rgSlopePerUnitY * (1 + twoLoopC1 / beta)
     const slowRollX = dBetaDyMagnitude / beta
     return { weightFactor: beta * slowRollX * slowRollX }
   }
@@ -1106,8 +1245,10 @@ export interface DepthGlueballTowerRow {
   readonly pureAdsScalar0ppExcitedMassZir: number
   readonly pureAdsOdderon1mmMassZir: number
   readonly gluonNeumannMassZir: number // negative control (ii): exact 0
-  readonly gluonDirichletIrMassZir: number // strictly positive hard-wall gluon gap
-  readonly gluonRobinOsIrMassZir: number // strictly positive OS-brane Robin gluon gap
+  readonly gluonDirichletPureAdsMassZir: number // pure-AdS_5 Csaki-Grojean Dirichlet control
+  readonly gluonDirichletCsakiGrojeanFormulaZir: number // analytic sqrt(2 / (y_IR * d_cell))
+  readonly gluonDirichletIrMassZir: number // RG-profile-weighted Dirichlet hard-wall gluon gap
+  readonly gluonRobinOsIrMassZir: number // RG-profile-weighted OS-brane Robin gluon gap
   readonly rgScalar0ppOverUv: number
   readonly rgScalar0ppGevAtPlanck: number
   readonly ratioTensorOverScalarRg: number
@@ -1122,7 +1263,10 @@ export interface Part1WarpedHardWallBridgeResult {
   readonly warpContractionW: number
   readonly cellStepAdS5: number
   readonly betaIrConfD4: number
+  readonly betaIrConfZ4: number
   readonly irBraneOsterwalderSeilerAudit: SinglePlaquetteSu3StrongCouplingAudit
+  readonly unrescaledPureYmDepthAnchors: readonly UnrescaledPureYmDepthAnchorRow[]
+  readonly unrescaledBareUvReachRows: readonly UnrescaledBareUvReachRow[]
   readonly couplingProfileAudits: readonly RadialCouplingProfileAudit[]
   readonly continuumBesselValidation: {
     readonly scalarDirichletFirstZir: number
@@ -1137,13 +1281,17 @@ export interface Part1WarpedHardWallBridgeResult {
   readonly discreteShellDepthTable: readonly DepthGlueballTowerRow[]
   readonly refinedContinuumDepthTable: readonly DepthGlueballTowerRow[]
   readonly uvCouplingStabilityAtDepth45: readonly {
-    readonly betaUv: number
+    readonly betaUvZ4: number
+    readonly betaUvD4: number
+    readonly slopeRescalingRatioOverTruePureYm: number
+    readonly isTrueUnrescaledPureYm: boolean
     readonly rgScalar0ppMassZir: number
     readonly rgTensor2ppMassZir: number
     readonly ratioTensorOverScalar: number
     readonly ratioExcitedScalarOverScalar: number
     readonly ratioOdderonOverScalar: number
     readonly rgScalar0ppOverUv: number
+    readonly rgScalar0ppGevAtPlanck: number
   }[]
   readonly exponentialScalingLogSlopeError: number
 }
@@ -1151,9 +1299,10 @@ export interface Part1WarpedHardWallBridgeResult {
 export function runPart1WarpedHardWallBridge(
   su3Context: CompactGroupHarmonicContext,
 ): Part1WarpedHardWallBridgeResult {
-  // Place IR confinement brane at beta_IR = 0.50 in D_4 units (1.00 in matched Z^4 units),
-  // strictly inside [0.4, 1.2] and strictly below certified beta_OS^{D_4} = 0.612!
+  // Place IR confinement brane at beta_IR^(D_4) = 0.50 (tree-level matched beta_IR^(Z^4) = 1.00),
+  // strictly above elementary Bakry-Emery 3/16 = 0.1875 and below cited multi-link D_4 0.612.
   const betaIrConfD4 = 0.5
+  const betaIrConfZ4 = 2 * betaIrConfD4
   const irBraneOsterwalderSeilerAudit = evaluateSu3OsterwalderSeilerAtIrBrane(
     su3Context,
     betaIrConfD4,
@@ -1162,15 +1311,164 @@ export function runPart1WarpedHardWallBridge(
     irBraneOsterwalderSeilerAudit.osterwalderSeilerGapLowerBoundD4 *
     irBraneOsterwalderSeilerAudit.osterwalderSeilerGapLowerBoundD4
 
-  const uvCouplings: readonly number[] = [6.0, 8.88, 12.0]
+  // Part 1B-i: True unrescaled pure SU(3) two-loop asymptotic-freedom flow with exact fixed slope
+  // gamma_RG^true(Z^4) = 4 N_c b_0 d_cell = (33 / (4 pi^2)) * 2 ln(phi) (half in D_4 units).
+  const fIrZ4 = evaluateTwoLoopIntegralFunction(betaIrConfZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4)
+  const fIrD4 = evaluateTwoLoopIntegralFunction(betaIrConfD4, PURE_YM_SU3_TWO_LOOP_C1_D4)
+
+  const unrescaledPureYmDepthAnchors: UnrescaledPureYmDepthAnchorRow[] = [45, 46].map((depthIr) => {
+    const targetFUvZ4 = fIrZ4 + depthIr * PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4
+    const requiredBetaUvZ4 = invertTwoLoopIntegralFunction(
+      targetFUvZ4,
+      PURE_YM_SU3_TWO_LOOP_C1_Z4,
+      betaIrConfZ4 + depthIr * PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4,
+    )
+    const targetFUvD4 = fIrD4 + depthIr * PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_D4
+    const requiredBetaUvD4 = invertTwoLoopIntegralFunction(
+      targetFUvD4,
+      PURE_YM_SU3_TWO_LOOP_C1_D4,
+      betaIrConfD4 + depthIr * PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_D4,
+    )
+    const z4VsD4NormalizationError = Math.abs(requiredBetaUvZ4 - 2 * requiredBetaUvD4)
+    const alphaSUv = (2 * SU3_NUMBER_OF_COLORS) / (4 * Math.PI * requiredBetaUvZ4)
+
+    const rgScalarZ4 = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'scalar_0pp_rg_dilaton',
+      boundaryCondition: 'dirichlet_uv_dirichlet_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 2,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+    })
+    const rgScalarD4 = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'scalar_0pp_rg_dilaton',
+      boundaryCondition: 'dirichlet_uv_dirichlet_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 2,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'd4',
+    })
+    const rgTensor = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'tensor_2pp_rg_einstein',
+      boundaryCondition: 'dirichlet_uv_dirichlet_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 1,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+    })
+    const rgOdderon = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'odderon_1mm_rg_matched',
+      boundaryCondition: 'dirichlet_uv_dirichlet_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 1,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+    })
+    const gluonNeumann = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'gluon_spin1_rg_matched',
+      boundaryCondition: 'neumann_uv_neumann_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 1,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+    })
+    const gluonDirichlet = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'gluon_spin1_rg_matched',
+      boundaryCondition: 'neumann_uv_dirichlet_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 1,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+    })
+    const gluonRobin = solveWarpedSturmLiouvilleSpectrum({
+      channel: 'gluon_spin1_rg_matched',
+      boundaryCondition: 'neumann_uv_robin_ir',
+      depthIr,
+      subdivisionsPerShell: 12,
+      eigenvalueCount: 1,
+      betaUvZ4: requiredBetaUvZ4,
+      betaIrZ4: betaIrConfZ4,
+      normalization: 'z4',
+      robinIrStiffness: robinOsStiffness,
+    })
+
+    const scalar0 = rgScalarZ4.dimensionlessMassesZir[0]!
+    const scalar1 = rgScalarZ4.dimensionlessMassesZir[1]!
+    const tensor0 = rgTensor.dimensionlessMassesZir[0]!
+    const odderon0 = rgOdderon.dimensionlessMassesZir[0]!
+    const z4VsD4SpectrumInvarianceError = Math.max(
+      Math.abs(scalar0 - rgScalarD4.dimensionlessMassesZir[0]!),
+      Math.abs(scalar1 - rgScalarD4.dimensionlessMassesZir[1]!),
+    )
+
+    return {
+      depthIr,
+      requiredBetaUvZ4,
+      requiredBetaUvD4,
+      alphaSUv,
+      betaIrZ4: betaIrConfZ4,
+      betaIrD4: betaIrConfD4,
+      trueSlopePerShellZ4: PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4,
+      trueSlopePerShellD4: PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_D4,
+      z4VsD4NormalizationError,
+      rgScalar0ppMassZir: scalar0,
+      rgScalar0ppExcitedMassZir: scalar1,
+      rgTensor2ppMassZir: tensor0,
+      rgOdderon1mmMassZir: odderon0,
+      gluonNeumannMassZir: gluonNeumann.dimensionlessMassesZir[0]!,
+      gluonDirichletIrMassZir: gluonDirichlet.dimensionlessMassesZir[0]!,
+      gluonRobinOsIrMassZir: gluonRobin.dimensionlessMassesZir[0]!,
+      rgScalar0ppOverUv: rgScalarZ4.physicalMassesOverUv[0]!,
+      rgScalar0ppGevAtPlanck: rgScalarZ4.physicalMassesOverUv[0]! * REDUCED_PLANCK_MASS_GEV,
+      ratioTensorOverScalar: tensor0 / scalar0,
+      ratioExcitedScalarOverScalar: scalar1 / scalar0,
+      ratioOdderonOverScalar: odderon0 / scalar0,
+      z4VsD4SpectrumInvarianceError,
+    }
+  })
+
+  const uvCouplingsZ4: readonly number[] = [6.0, 8.88, 12.0]
+  const unrescaledBareUvReachRows: UnrescaledBareUvReachRow[] = uvCouplingsZ4.map((betaUvZ4) => {
+    const betaUvD4 = 0.5 * betaUvZ4
+    const alphaSUv = (2 * SU3_NUMBER_OF_COLORS) / (4 * Math.PI * betaUvZ4)
+    const depthZ4 =
+      (evaluateTwoLoopIntegralFunction(betaUvZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4) - fIrZ4) /
+      PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4
+    const depthD4 =
+      (evaluateTwoLoopIntegralFunction(betaUvD4, PURE_YM_SU3_TWO_LOOP_C1_D4) - fIrD4) /
+      PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_D4
+    return {
+      betaUvZ4,
+      betaUvD4,
+      alphaSUv,
+      unrescaledStrongCouplingDepthZ4: depthZ4,
+      unrescaledStrongCouplingDepthD4: depthD4,
+      depthConsistencyError: Math.abs(depthZ4 - depthD4),
+      unrescaledWarpScaleRatio: Math.pow(WARP_CONTRACTION_W, depthZ4),
+    }
+  })
+
   const depthsIr: readonly number[] = [4, 8, 12, 20, 38, 45, 46]
 
-  // Audit all UV couplings at representative depths (4, 12, 45, 46)
+  // Part 1B-ii: Fixed-y_IR two-loop-shaped boundary-value interpolation with rescaled effective
+  // slope gamma_eff(beta_UV, y_IR) audited in consistent Z^4 and D_4 normalizations.
   const couplingProfileAudits: RadialCouplingProfileAudit[] = []
-  for (const betaUv of uvCouplings) {
+  for (const betaUvZ4 of uvCouplingsZ4) {
     for (const depthIr of [4, 12, 45, 46]) {
       couplingProfileAudits.push(
-        buildRadialCouplingProfileAudit(su3Context, betaUv, betaIrConfD4, depthIr),
+        buildRadialCouplingProfileAudit(su3Context, betaUvZ4, betaIrConfZ4, depthIr),
       )
     }
   }
@@ -1219,7 +1517,7 @@ export function runPart1WarpedHardWallBridge(
 
   const buildDepthTable = (subdivisionsPerShell: number): readonly DepthGlueballTowerRow[] => {
     const rows: DepthGlueballTowerRow[] = []
-    const referenceBetaUv = 8.88
+    const referenceBetaUvZ4 = 8.88
     for (const depthIr of depthsIr) {
       const rgScalar = solveWarpedSturmLiouvilleSpectrum({
         channel: 'scalar_0pp_rg_dilaton',
@@ -1227,8 +1525,8 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 2,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
       })
       const rgTensor = solveWarpedSturmLiouvilleSpectrum({
         channel: 'tensor_2pp_rg_einstein',
@@ -1236,8 +1534,8 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 1,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
       })
       const rgOdderon = solveWarpedSturmLiouvilleSpectrum({
         channel: 'odderon_1mm_rg_matched',
@@ -1245,8 +1543,8 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 1,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
       })
       const pureScalar = solveWarpedSturmLiouvilleSpectrum({
         channel: 'scalar_0pp_pure_ads',
@@ -1275,8 +1573,15 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 1,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
+      })
+      const gluonDirichletPureAds = solveWarpedSturmLiouvilleSpectrum({
+        channel: 'gluon_spin1_pure_ads',
+        boundaryCondition: 'neumann_uv_dirichlet_ir',
+        depthIr,
+        subdivisionsPerShell,
+        eigenvalueCount: 1,
       })
       const gluonDirichletIr = solveWarpedSturmLiouvilleSpectrum({
         channel: 'gluon_spin1_rg_matched',
@@ -1284,8 +1589,8 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 1,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
       })
       const gluonRobinOsIr = solveWarpedSturmLiouvilleSpectrum({
         channel: 'gluon_spin1_rg_matched',
@@ -1293,8 +1598,8 @@ export function runPart1WarpedHardWallBridge(
         depthIr,
         subdivisionsPerShell,
         eigenvalueCount: 1,
-        betaUv: referenceBetaUv,
-        betaIr: betaIrConfD4,
+        betaUvZ4: referenceBetaUvZ4,
+        betaIrZ4: betaIrConfZ4,
         robinIrStiffness: robinOsStiffness,
       })
 
@@ -1314,6 +1619,7 @@ export function runPart1WarpedHardWallBridge(
         rgOdderon.maximumRayleighResidual,
         pureScalar.maximumRayleighResidual,
         gluonNeumann.maximumRayleighResidual,
+        gluonDirichletPureAds.maximumRayleighResidual,
         gluonDirichletIr.maximumRayleighResidual,
         gluonRobinOsIr.maximumRayleighResidual,
       )
@@ -1329,6 +1635,8 @@ export function runPart1WarpedHardWallBridge(
         pureAdsScalar0ppExcitedMassZir: pureScalar1,
         pureAdsOdderon1mmMassZir: pureOdderon0,
         gluonNeumannMassZir: gluonNeumann.dimensionlessMassesZir[0]!,
+        gluonDirichletPureAdsMassZir: gluonDirichletPureAds.dimensionlessMassesZir[0]!,
+        gluonDirichletCsakiGrojeanFormulaZir: Math.sqrt(2 / (depthIr * ADS5_CELL_STEP_D)),
         gluonDirichletIrMassZir: gluonDirichletIr.dimensionlessMassesZir[0]!,
         gluonRobinOsIrMassZir: gluonRobinOsIr.dimensionlessMassesZir[0]!,
         rgScalar0ppOverUv: rgScalarOverUv,
@@ -1347,16 +1655,26 @@ export function runPart1WarpedHardWallBridge(
   const discreteShellDepthTable = buildDepthTable(1)
   const refinedContinuumDepthTable = buildDepthTable(12)
 
-  // Check UV coupling sensitivity across beta_UV in {6.0, 8.88, 12.0} at y_IR = 45
-  const uvCouplingStabilityAtDepth45 = uvCouplings.map((betaUv) => {
+  // Sensitivity across rescaled BVP UV couplings {6.0, 8.88, 12.0} plus the exact unrescaled
+  // pure SU(3) UV coupling at y_IR = 45
+  const unrescaledDepth45 = unrescaledPureYmDepthAnchors[0]!
+  const depth45UvCases: readonly { readonly betaUvZ4: number; readonly isTrueUnrescaled: boolean }[] = [
+    { betaUvZ4: 6.0, isTrueUnrescaled: false },
+    { betaUvZ4: 8.88, isTrueUnrescaled: false },
+    { betaUvZ4: 12.0, isTrueUnrescaled: false },
+    { betaUvZ4: unrescaledDepth45.requiredBetaUvZ4, isTrueUnrescaled: true },
+  ]
+  const uvCouplingStabilityAtDepth45 = depth45UvCases.map(({ betaUvZ4, isTrueUnrescaled }) => {
+    const fUvZ4 = evaluateTwoLoopIntegralFunction(betaUvZ4, PURE_YM_SU3_TWO_LOOP_C1_Z4)
+    const effectiveSlopeZ4 = (fUvZ4 - fIrZ4) / 45
     const rgScalar = solveWarpedSturmLiouvilleSpectrum({
       channel: 'scalar_0pp_rg_dilaton',
       boundaryCondition: 'dirichlet_uv_dirichlet_ir',
       depthIr: 45,
       subdivisionsPerShell: 12,
       eigenvalueCount: 2,
-      betaUv,
-      betaIr: betaIrConfD4,
+      betaUvZ4,
+      betaIrZ4: betaIrConfZ4,
     })
     const rgTensor = solveWarpedSturmLiouvilleSpectrum({
       channel: 'tensor_2pp_rg_einstein',
@@ -1364,8 +1682,8 @@ export function runPart1WarpedHardWallBridge(
       depthIr: 45,
       subdivisionsPerShell: 12,
       eigenvalueCount: 1,
-      betaUv,
-      betaIr: betaIrConfD4,
+      betaUvZ4,
+      betaIrZ4: betaIrConfZ4,
     })
     const rgOdderon = solveWarpedSturmLiouvilleSpectrum({
       channel: 'odderon_1mm_rg_matched',
@@ -1373,21 +1691,27 @@ export function runPart1WarpedHardWallBridge(
       depthIr: 45,
       subdivisionsPerShell: 12,
       eigenvalueCount: 1,
-      betaUv,
-      betaIr: betaIrConfD4,
+      betaUvZ4,
+      betaIrZ4: betaIrConfZ4,
     })
     const scalar0 = rgScalar.dimensionlessMassesZir[0]!
     const scalar1 = rgScalar.dimensionlessMassesZir[1]!
     const tensor0 = rgTensor.dimensionlessMassesZir[0]!
     const odderon0 = rgOdderon.dimensionlessMassesZir[0]!
+    const scalarOverUv = rgScalar.physicalMassesOverUv[0]!
     return {
-      betaUv,
+      betaUvZ4,
+      betaUvD4: 0.5 * betaUvZ4,
+      slopeRescalingRatioOverTruePureYm:
+        effectiveSlopeZ4 / PURE_YM_SU3_TRUE_RG_SLOPE_PER_SHELL_Z4,
+      isTrueUnrescaledPureYm: isTrueUnrescaled,
       rgScalar0ppMassZir: scalar0,
       rgTensor2ppMassZir: tensor0,
       ratioTensorOverScalar: tensor0 / scalar0,
       ratioExcitedScalarOverScalar: scalar1 / scalar0,
       ratioOdderonOverScalar: odderon0 / scalar0,
-      rgScalar0ppOverUv: rgScalar.physicalMassesOverUv[0]!,
+      rgScalar0ppOverUv: scalarOverUv,
+      rgScalar0ppGevAtPlanck: scalarOverUv * REDUCED_PLANCK_MASS_GEV,
     }
   })
 
@@ -1403,7 +1727,10 @@ export function runPart1WarpedHardWallBridge(
     warpContractionW: WARP_CONTRACTION_W,
     cellStepAdS5: ADS5_CELL_STEP_D,
     betaIrConfD4,
+    betaIrConfZ4,
     irBraneOsterwalderSeilerAudit,
+    unrescaledPureYmDepthAnchors,
+    unrescaledBareUvReachRows,
     couplingProfileAudits,
     continuumBesselValidation,
     discreteShellDepthTable,
@@ -1435,6 +1762,11 @@ export interface DecimationTrajectoryPoint {
   readonly minimumCharacterRatio: number // checks reflection positivity u_r >= 0
 }
 
+export type VortexFreeEnergySourceKind =
+  | 'character_series'
+  | 'exact_log_group_convolution'
+  | 'deep_strong_coupling_analytic'
+
 export interface DecimationFlowSummary {
   readonly groupName: 'u1' | 'su2' | 'su3'
   readonly order: DecimationOrderKind
@@ -1446,6 +1778,9 @@ export interface DecimationFlowSummary {
   readonly finalVortexPartitionRatio: number
   readonly finalVortexFreeEnergy: number
   readonly finalLog10VortexFreeEnergy: number
+  readonly vortexFreeEnergySource: VortexFreeEnergySourceKind
+  readonly vortexAlternatingSumSaturated: boolean
+  readonly characterSeriesAlternatingSumVortexFreeEnergy: number
   readonly finalStringTension: number
   readonly freeEnergyDensityPerPlaquette: number
   readonly crossoverStrongCouplingStep: number // first k where u_fund^(k) < 0.05 (-1 if never)
@@ -1501,6 +1836,7 @@ function evaluateVortexObservablesFromRatios(
   readonly vortexPartitionRatio: number
   readonly vortexFreeEnergy: number
   readonly log10VortexFreeEnergy: number
+  readonly alternatingSumSaturated: boolean
 } {
   const irrepCount = context.irrepCount
   const dimensions = context.dimensions
@@ -1520,6 +1856,9 @@ function evaluateVortexObservablesFromRatios(
   const untwistedTotal = 1 + untwistedExcess
   const normalizedGap = Math.max(0, twistDifference / Math.max(untwistedTotal, 1e-300))
   const vortexPartitionRatio = Math.max(0, Math.min(1, 1 - normalizedGap))
+  // IEEE-754 double precision alternating-sum cancellation sets in once Z_twist/Z_untwist <= 1e-13
+  // (F_vortex >= ~30, approaching the 53-bit floor -ln(2^-53) = 36.74).
+  const alternatingSumSaturated = vortexPartitionRatio <= 1e-13
 
   let vortexFreeEnergy: number
   let log10VortexFreeEnergy: number
@@ -1527,15 +1866,111 @@ function evaluateVortexObservablesFromRatios(
     // Exact -ln(1 - g) = g + g^2/2 + ... via -log1p(-g), retaining full 15-digit precision down to 1e-300
     vortexFreeEnergy = -Math.log1p(-normalizedGap)
     log10VortexFreeEnergy = vortexFreeEnergy > 0 ? Math.log10(vortexFreeEnergy) : -300
-  } else if (vortexPartitionRatio <= 1e-300) {
-    vortexFreeEnergy = 700
-    log10VortexFreeEnergy = Math.log10(700)
+  } else if (alternatingSumSaturated) {
+    // Never fabricate a 700 clamp: report the IEEE-754 alternating-sum saturation floor (~36.84)
+    // and flag alternatingSumSaturated = true so direct log-space group convolution takes over.
+    vortexFreeEnergy = -Math.log(Math.max(vortexPartitionRatio, 1e-16))
+    log10VortexFreeEnergy = Math.log10(Math.max(vortexFreeEnergy, 1e-300))
   } else {
     vortexFreeEnergy = -Math.log(vortexPartitionRatio)
     log10VortexFreeEnergy = Math.log10(Math.max(vortexFreeEnergy, 1e-300))
   }
 
-  return { vortexPartitionRatio, vortexFreeEnergy, log10VortexFreeEnergy }
+  return {
+    vortexPartitionRatio,
+    vortexFreeEnergy,
+    log10VortexFreeEnergy,
+    alternatingSumSaturated,
+  }
+}
+
+// Direct log-space group-space U(1) decimation on M even periodic angles theta_j = 2 pi j / M
+// (containing theta = 0 at j = 0 and theta = pi at j = M / 2 exactly). Uses exact log-sum-exp
+// 2-fold convolution applied twice for D_4 and exact scalar scaling L -> alpha * L for B_alpha,
+// yielding exact underflow-free F_vortex = L(0) - L(pi) with zero alternating-sum cancellation.
+function convolveLogU1PeriodicOnce(logWeights: Float64Array): Float64Array {
+  const gridSize = logWeights.length
+  const halfGrid = gridSize / 2
+  const result = new Float64Array(gridSize)
+  const logGridSize = Math.log(gridSize)
+
+  for (let targetIndex = 0; targetIndex <= halfGrid; targetIndex += 1) {
+    let maximumTerm = -Infinity
+    for (let sourceIndex = 0; sourceIndex < gridSize; sourceIndex += 1) {
+      let shiftedIndex = targetIndex - sourceIndex
+      if (shiftedIndex < 0) shiftedIndex += gridSize
+      const sum = logWeights[sourceIndex]! + logWeights[shiftedIndex]!
+      if (sum > maximumTerm) maximumTerm = sum
+    }
+    let exponentialSum = 0
+    for (let sourceIndex = 0; sourceIndex < gridSize; sourceIndex += 1) {
+      let shiftedIndex = targetIndex - sourceIndex
+      if (shiftedIndex < 0) shiftedIndex += gridSize
+      exponentialSum += Math.exp(logWeights[sourceIndex]! + logWeights[shiftedIndex]! - maximumTerm)
+    }
+    const value = maximumTerm + Math.log(exponentialSum) - logGridSize
+    result[targetIndex] = value
+    if (targetIndex > 0 && targetIndex < halfGrid) {
+      result[gridSize - targetIndex] = value
+    }
+  }
+
+  // Re-center so L(0) = 0 (invariant for L(0) - L(pi), prevents drift across arbitrary steps)
+  const zeroShift = result[0]!
+  for (let index = 0; index < gridSize; index += 1) {
+    result[index] = result[index]! - zeroShift
+  }
+  return result
+}
+
+export function runU1ExactLogGroupVortexFlow(input: {
+  readonly beta: number
+  readonly stepCount: number
+  readonly bondMovingExponentZeta: number
+  readonly order: DecimationOrderKind
+  readonly gridSize?: number
+}): {
+  readonly vortexFreeEnergy: number
+  readonly vortexPartitionRatio: number
+  readonly log10VortexFreeEnergy: number
+} {
+  const { beta, stepCount, bondMovingExponentZeta, order } = input
+  const gridSize = input.gridSize ?? 160
+  const halfGrid = gridSize / 2
+  let logWeights = new Float64Array(gridSize)
+  for (let index = 0; index < gridSize; index += 1) {
+    const theta = (2 * Math.PI * index) / gridSize
+    logWeights[index] = beta * (Math.cos(theta) - 1)
+  }
+
+  const scaleLogWeights = (weights: Float64Array, exponent: number): Float64Array => {
+    const scaled = new Float64Array(weights.length)
+    for (let index = 0; index < weights.length; index += 1) {
+      scaled[index] = exponent * weights[index]!
+    }
+    return scaled
+  }
+
+  const halfExponent = Math.sqrt(bondMovingExponentZeta)
+  for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+    if (order === 'kadanoff_move_then_decimate') {
+      const moved = scaleLogWeights(logWeights, bondMovingExponentZeta)
+      logWeights = convolveLogU1PeriodicOnce(convolveLogU1PeriodicOnce(moved))
+    } else if (order === 'migdal_decimate_then_move') {
+      const decimated = convolveLogU1PeriodicOnce(convolveLogU1PeriodicOnce(logWeights))
+      logWeights = scaleLogWeights(decimated, bondMovingExponentZeta)
+    } else {
+      const halfBefore = scaleLogWeights(logWeights, halfExponent)
+      const decimated = convolveLogU1PeriodicOnce(convolveLogU1PeriodicOnce(halfBefore))
+      logWeights = scaleLogWeights(decimated, halfExponent)
+    }
+  }
+
+  const vortexFreeEnergy = Math.max(0, logWeights[0]! - logWeights[halfGrid]!)
+  const vortexPartitionRatio = Math.exp(-vortexFreeEnergy)
+  const log10VortexFreeEnergy =
+    vortexFreeEnergy > 0 ? Math.log10(vortexFreeEnergy) : -300
+  return { vortexFreeEnergy, vortexPartitionRatio, log10VortexFreeEnergy }
 }
 
 // Applies exact bond-moving power F(U) -> F(U)^exponent directly on character ratios.
@@ -1641,6 +2076,7 @@ export function runTomboulisDecimationFlow(input: {
   readonly bondMovingExponentZeta: number
   readonly order: DecimationOrderKind
   readonly decimationScaleB?: number
+  readonly computeExactU1LogGroupVortex?: boolean
 }): DecimationFlowSummary {
   const { context, beta, stepCount, bondMovingExponentZeta, order } = input
   const scaleB = input.decimationScaleB ?? 2
@@ -1678,6 +2114,7 @@ export function runTomboulisDecimationFlow(input: {
   let deepLogFundamentalRatio = Math.log(Math.max(initialFundamentalRatioU, 1e-300))
   let deepFreeEnergyDensity = -currentLogC0
   const halfBondMovingExponent = Math.sqrt(bondMovingExponentZeta)
+  let finalAlternatingSumSaturated = false
 
   const trajectory: DecimationTrajectoryPoint[] = []
 
@@ -1704,6 +2141,7 @@ export function runTomboulisDecimationFlow(input: {
         logVortexFreeEnergyNatural > -700 ? Math.exp(logVortexFreeEnergyNatural) : 0
       const log10VortexFreeEnergy = logVortexFreeEnergyNatural / Math.LN10
       const stringTension = -deepLogFundamentalRatio / areaPlaquettes
+      finalAlternatingSumSaturated = false
 
       trajectory.push({
         stepIndex,
@@ -1788,6 +2226,7 @@ export function runTomboulisDecimationFlow(input: {
     }
 
     const vortex = evaluateVortexObservablesFromRatios(context, currentRatios)
+    finalAlternatingSumSaturated = vortex.alternatingSumSaturated
     const fundamentalRatioU = Math.max(0, currentRatios[fundamentalIndex]!)
     if (crossoverStrongCouplingStep < 0 && fundamentalRatioU < 0.05) {
       crossoverStrongCouplingStep = stepIndex
@@ -1819,10 +2258,39 @@ export function runTomboulisDecimationFlow(input: {
   }
 
   const finalPoint = trajectory[trajectory.length - 1]!
+  const characterSeriesAlternatingSumVortexFreeEnergy = finalPoint.vortexFreeEnergy
+  let finalVortexPartitionRatio = finalPoint.vortexPartitionRatio
+  let finalVortexFreeEnergy = finalPoint.vortexFreeEnergy
+  let finalLog10VortexFreeEnergy = finalPoint.log10VortexFreeEnergy
+  let vortexFreeEnergySource: VortexFreeEnergySourceKind = deepStrongCouplingActive
+    ? 'deep_strong_coupling_analytic'
+    : 'character_series'
+
   const confiningPhase =
     finalPoint.fundamentalRatioU < 0.5 &&
     finalPoint.decimationStringTension > 0 &&
     finalPoint.vortexPartitionRatio > 0.5
+
+  // For U(1) Coulomb-phase flows, compute exact direct log-space group convolution L(0) - L(pi)
+  // whenever requested so there is zero IEEE-754 alternating-sum saturation or clamping.
+  if (
+    input.computeExactU1LogGroupVortex === true &&
+    context.groupName === 'u1' &&
+    !confiningPhase &&
+    scaleB === 2
+  ) {
+    const exactLogGroup = runU1ExactLogGroupVortexFlow({
+      beta,
+      stepCount,
+      bondMovingExponentZeta,
+      order,
+      gridSize: 160,
+    })
+    finalVortexPartitionRatio = exactLogGroup.vortexPartitionRatio
+    finalVortexFreeEnergy = exactLogGroup.vortexFreeEnergy
+    finalLog10VortexFreeEnergy = exactLogGroup.log10VortexFreeEnergy
+    vortexFreeEnergySource = 'exact_log_group_convolution'
+  }
 
   return {
     groupName: context.groupName,
@@ -1832,9 +2300,12 @@ export function runTomboulisDecimationFlow(input: {
     stepCount,
     initialFundamentalRatioU,
     finalFundamentalRatioU: finalPoint.fundamentalRatioU,
-    finalVortexPartitionRatio: finalPoint.vortexPartitionRatio,
-    finalVortexFreeEnergy: finalPoint.vortexFreeEnergy,
-    finalLog10VortexFreeEnergy: finalPoint.log10VortexFreeEnergy,
+    finalVortexPartitionRatio,
+    finalVortexFreeEnergy,
+    finalLog10VortexFreeEnergy,
+    vortexFreeEnergySource,
+    vortexAlternatingSumSaturated: finalAlternatingSumSaturated,
+    characterSeriesAlternatingSumVortexFreeEnergy,
     finalStringTension: finalPoint.decimationStringTension,
     freeEnergyDensityPerPlaquette: finalPoint.freeEnergyPerFinePlaquette,
     crossoverStrongCouplingStep,
@@ -1999,9 +2470,24 @@ export interface Part2TomboulisDecimationBoundsResult {
     readonly kadanoffLowerBetaC: number
     readonly migdalUpperBetaC: number
   }
+  readonly u1LogGroupCrossCheck: {
+    readonly maximumUnsaturatedRelativeError: number // max |F_logGroup - F_charSeries| / F_logGroup for beta in {2,3,4,6}
+    readonly beta14Grid128Vs160RelativeError: number
+  }
   readonly u1Flows: readonly DecimationFlowSummary[]
   readonly su2Flows: readonly DecimationFlowSummary[]
   readonly su3Flows: readonly DecimationFlowSummary[]
+  readonly weakCouplingScalingAudit: {
+    readonly su2DecadesBeta3To14: number
+    readonly su2DecadesBeta2To14: number
+    readonly su2MkExponentialSlopeBeta3To14: number
+    readonly su2TrueOneLoopAfSlope: number
+    readonly su2MkOverTrueOneLoopRatio: number
+    readonly su3DecadesBeta6To14: number
+    readonly su3MkExponentialSlopeBeta6To14: number
+    readonly su3TrueOneLoopAfSlope: number
+    readonly su3MkOverTrueOneLoopRatio: number
+  }
   readonly su2KadanoffWeakCouplingFlowCheck: {
     readonly beta: number
     readonly stepCount: number
@@ -2083,8 +2569,34 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       stepCount,
       bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.z4BondMovingExponentScaleTwo,
       order: 'symmetrized_tomboulis',
+      computeExactU1LogGroupVortex: true,
     }),
   )
+
+  // Cross-check U(1) exact log-space group convolution against non-saturated character-series F_vortex
+  // at beta in {2.0, 3.0, 4.0, 6.0}, plus grid-refinement stability M = 128 vs M = 160 at beta = 14.0.
+  let maximumUnsaturatedRelativeError = 0
+  for (const flow of u1Flows) {
+    if (!flow.confiningPhase && !flow.vortexAlternatingSumSaturated && flow.finalVortexFreeEnergy > 0) {
+      const relativeError =
+        Math.abs(flow.finalVortexFreeEnergy - flow.characterSeriesAlternatingSumVortexFreeEnergy) /
+        flow.finalVortexFreeEnergy
+      if (relativeError > maximumUnsaturatedRelativeError) {
+        maximumUnsaturatedRelativeError = relativeError
+      }
+    }
+  }
+  const u1Beta14Grid128 = runU1ExactLogGroupVortexFlow({
+    beta: 14.0,
+    stepCount,
+    bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.z4BondMovingExponentScaleTwo,
+    order: 'symmetrized_tomboulis',
+    gridSize: 128,
+  })
+  const u1Beta14Flow = u1Flows.find((entry) => entry.beta === 14.0)!
+  const beta14Grid128Vs160RelativeError =
+    Math.abs(u1Beta14Flow.finalVortexFreeEnergy - u1Beta14Grid128.vortexFreeEnergy) /
+    Math.max(1e-12, u1Beta14Flow.finalVortexFreeEnergy)
 
   const su2Flows = fullCrossoverBetas.map((beta) =>
     runTomboulisDecimationFlow({
@@ -2105,6 +2617,34 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       order: 'symmetrized_tomboulis',
     }),
   )
+
+  // Machine-computed MK weak-coupling exponential slopes, decade spans, and comparison against
+  // true 4D pure Yang-Mills 1-loop asymptotic freedom (classic ~0.5x MK distortion).
+  const su2Beta2 = su2Flows.find((entry) => entry.beta === 2.0)!
+  const su2Beta3 = su2Flows.find((entry) => entry.beta === 3.0)!
+  const su2Beta14 = su2Flows.find((entry) => entry.beta === 14.0)!
+  const su3Beta6 = su3Flows.find((entry) => entry.beta === 6.0)!
+  const su3Beta14 = su3Flows.find((entry) => entry.beta === 14.0)!
+
+  const su2DecadesBeta3To14 = Math.log10(su2Beta3.finalStringTension / su2Beta14.finalStringTension)
+  const su2DecadesBeta2To14 = Math.log10(su2Beta2.finalStringTension / su2Beta14.finalStringTension)
+  const su2MkExponentialSlopeBeta3To14 =
+    Math.log(su2Beta3.finalStringTension / su2Beta14.finalStringTension) / (14.0 - 3.0)
+  const su3DecadesBeta6To14 = Math.log10(su3Beta6.finalStringTension / su3Beta14.finalStringTension)
+  const su3MkExponentialSlopeBeta6To14 =
+    Math.log(su3Beta6.finalStringTension / su3Beta14.finalStringTension) / (14.0 - 6.0)
+
+  const weakCouplingScalingAudit = {
+    su2DecadesBeta3To14,
+    su2DecadesBeta2To14,
+    su2MkExponentialSlopeBeta3To14,
+    su2TrueOneLoopAfSlope: PURE_YM_SU2_ONE_LOOP_AF_SLOPE,
+    su2MkOverTrueOneLoopRatio: su2MkExponentialSlopeBeta3To14 / PURE_YM_SU2_ONE_LOOP_AF_SLOPE,
+    su3DecadesBeta6To14,
+    su3MkExponentialSlopeBeta6To14,
+    su3TrueOneLoopAfSlope: PURE_YM_SU3_ONE_LOOP_AF_SLOPE,
+    su3MkOverTrueOneLoopRatio: su3MkExponentialSlopeBeta6To14 / PURE_YM_SU3_ONE_LOOP_AF_SLOPE,
+  }
 
   const symmetrizedBetaC = locateCriticalBetaByBisection(
     u1Context,
@@ -2181,9 +2721,14 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       kadanoffLowerBetaC,
       migdalUpperBetaC,
     },
+    u1LogGroupCrossCheck: {
+      maximumUnsaturatedRelativeError,
+      beta14Grid128Vs160RelativeError,
+    },
     u1Flows,
     su2Flows,
     su3Flows,
+    weakCouplingScalingAudit,
     su2KadanoffWeakCouplingFlowCheck: {
       beta: 6.0,
       stepCount: 32,

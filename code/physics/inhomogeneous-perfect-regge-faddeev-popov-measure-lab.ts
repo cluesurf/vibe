@@ -50,13 +50,13 @@
 //          and spin-2 curvature variance between Gauge 1 and Gauge 2 to < 1e-9, contrasted against
 //          a missing-Faddeev-Popov-determinant negative control that breaks gauge independence by
 //          O(10% - 40%).
-//     (2B) Exact linearized and weakly nonlinear graviton propagator audit on the periodic 4D D_4
-//          16-cell honeycomb unit cell (30 edges, 48 4-simplices per cell): proves exact finite-k
-//          discrete Bianchi Ward identity ||H(k) J(k)||_F / ||H(k)||_F < 1e-12, exact 10 x 10
-//          Lichnerowicz kinetic operator via optical Schur complement, strictly 2 positive-norm
-//          massless transverse-traceless spin-2 helicities (+2, -2) with zero Boulware-Deser 6th
-//          ghost residue, and monotonic suppression of curvature-induced ghost residue under
-//          Bahr-Dittrich geodesic refinement.
+//     (2B) Exact finite-a_0 real-space periodic 4D D_4 torus Ward audit (480 x 480 Hessian on
+//          32 vertices, 480 edges, 768 4-simplices: ||H J||_F / ||H||_F < 1e-12 across all 128
+//          local vertex translations) paired with the analytic continuum 10 x 10 Lorentzian
+//          Lichnerowicz kinetic operator: strictly 2 positive-norm massless transverse-traceless
+//          spin-2 helicities (+2, -2) with zero massless trace ghost residue, plus an off-shell
+//          harmonic-gauge-fixed trace susceptibility shift under a toy non-Fierz-Pauli mass
+//          perturbation parameterized by Part 1C's gaugeToPhysicalRatio.
 // =================================================================================================
 
 export interface ComplexNumber {
@@ -812,30 +812,6 @@ function projectSymmetricMatrixOntoBasis(
     }
   }
   return projected
-}
-
-function buildGaussHermiteRule(nodeCount: number): {
-  readonly nodes: readonly number[]
-  readonly weightsWithExponentialFactor: readonly number[]
-} {
-  const jacobiMatrix: number[][] = Array.from({ length: nodeCount }, () =>
-    new Array<number>(nodeCount).fill(0),
-  )
-  for (let index = 0; index < nodeCount - 1; index += 1) {
-    const offDiagonal = Math.sqrt((index + 1) / 2)
-    jacobiMatrix[index]![index + 1] = offDiagonal
-    jacobiMatrix[index + 1]![index] = offDiagonal
-  }
-  const spectrum = diagonalizeRealSymmetricMatrix(jacobiMatrix)
-  const sqrtPi = Math.sqrt(Math.PI)
-  const weightsWithExponentialFactor = spectrum.eigenvalues.map((node, index) => {
-    const firstComponent = spectrum.eigenvectors[0]![index]!
-    return sqrtPi * firstComponent * firstComponent * Math.exp(node * node)
-  })
-  return {
-    nodes: spectrum.eigenvalues,
-    weightsWithExponentialFactor,
-  }
 }
 
 function buildUniformMidpointRule(nodeCount: number): {
@@ -4059,23 +4035,24 @@ function runPart1CGeodesicRefinementAudit(
 //
 // Exact Lorentzian vertex-translation diffeomorphism orbit s(r, q; xi):
 //   a_0(r, q) = T_0 * exp(r)
-//   a_1(r, q) = L_0 * exp(r + q)
-//   a_2(r, q) = L_0 * exp(r - q)
-//   a_3(r, q) = L_0 * exp(r)
+//   a_1(r, q) = L_0 * exp(q)
+//   a_2(r, q) = L_0 * exp(-q)
+//   a_3(r, q) = L_0
 //   s_{0, +-}(r, q; xi) = -(a_0 +- xi_0)^2 + xi_1^2 + xi_2^2 + xi_3^2
 //   s_{k, +-}(r, q; xi) = -xi_0^2 + (a_k +- xi_k)^2 + sum_{j != k} xi_j^2   (k = 1, 2, 3)
 //
 // Two independent discrete gauge-fixing conditions on the 8 interior edges:
 //   Gauge 1 (Discrete Harmonic / de Donder gauge):
-//     chi^{(1)}_mu(s) = sum_{e ni v_0} w_e (s_e - s_e^{(0)}) u_hat_{e, mu}
-//                     + alpha_mix * (M_mix (s_+ - s_-))_mu = 0
+//     chi^{(1)}_alpha(s) = (g^{alpha alpha} / (-g)^{3/2}) *
+//       sum_mu M_{alpha mu} [ w_{mu,+} (s_{mu,+} - s_{mu,+}^{(0)}) - w_{mu,-} (s_{mu,-} - s_{mu,-}^{(0)}) ] = 0
 //     with explicit positive background weights w_e (unequal + and - weights from off-center
 //     background event x_0^{(0)} != 0, plus non-diagonal harmonic coupling M_mix) so:
 //       - The Gauge 1 slice sits at a genuinely nonzero, field-dependent vertex shift xi_*^{(1)}(r, q) != 0!
 //       - Both the 4x4 Faddeev-Popov matrix M_FP^{(1)} = d chi^{(1)} / d xi and the 4x4 slice
 //         constraint matrix M_v^{(1)} = d chi^{(1)} / d v are full non-diagonal 4x4 matrices!
-//       - Delta_FP^{(1)}(r, q) = det(M_FP^{(1)}) scales proportionally to a_0 a_1 a_2 a_3 ~ exp(4 r),
-//         creating a huge physical field-dependent measure factor!
+//       - Delta_FP^{(1)}(r, q) = -det(M_FP^{(1)}) scales proportionally to
+//         (prod_mu g^{mu mu} / (-g)^{3/2}) * a_0 a_1 a_2 a_3 ~ exp(-13 r),
+//         creating a strong physical field-dependent measure factor!
 //   Gauge 2 (Discrete Synchronous / Axial coordinate gauge):
 //     chi^{(2)}_mu(s) = Delta x_{v_0, mu}(s) = (-eta_{mu mu} (s_{mu, +} - s_{mu, -})) / (4 a_mu(r, q)) = 0
 //     pinning the interior event coordinate directly at xi_*^{(2)}(r, q) = 0, with
@@ -4109,9 +4086,10 @@ function buildLorentzianCausalDiamondModel(): CausalDiamondModel {
   )
   const boundaryTimeApex = 0.45
   const boundarySpaceRadius = 1.0
-  // Curved right-angled Lorentzian causal diamond (a_1^2 - a_0^2 ~ L_b^2 - T_b^2 -> g_01 ~ 0, r_crit = -0.426)
-  const backgroundTimeScale = 0.875
-  const backgroundSpaceScale = 1.25
+  // Curved Lorentzian causal diamond parameterized by ADM proper-time lapse a_0 = T_0 e^r
+  // (zero real branch point in r!) and volume-preserving spin-2 shear a_1 = L_0 e^q, a_2 = L_0 e^{-q}, a_3 = L_0
+  const backgroundTimeScale = 0.48
+  const backgroundSpaceScale = 1.08
   const cosmologicalConstant = 0.0
 
   // Boundary vertices: 1,2 = (+-T_b, 0, 0, 0); 3..8 = (0, +-L_b e_k)
@@ -4192,9 +4170,9 @@ function buildDiamondComplexEdgeLengths(
   const expQ = complexExponential(shearModulusQ)
   const expMinusQ = complexExponential(complexNegate(shearModulusQ))
   const scale0 = complexScale(expR, model.backgroundTimeScale)
-  const scale1 = complexScale(complexMultiply(expR, expQ), model.backgroundSpaceScale)
-  const scale2 = complexScale(complexMultiply(expR, expMinusQ), model.backgroundSpaceScale)
-  const scale3 = complexScale(expR, model.backgroundSpaceScale)
+  const scale1 = complexScale(expQ, model.backgroundSpaceScale)
+  const scale2 = complexScale(expMinusQ, model.backgroundSpaceScale)
+  const scale3 = complexFromReal(model.backgroundSpaceScale)
 
   const radialSquared: readonly ComplexNumber[] = [
     complexNegate(complexMultiply(scale0, scale0)),
@@ -4315,13 +4293,24 @@ function evaluateBothGaugesAtModuli(
   const expMinusQ = complexExponential(complexNegate(shearModulusQ))
   const scales: readonly [ComplexNumber, ComplexNumber, ComplexNumber, ComplexNumber] = [
     complexScale(expR, model.backgroundTimeScale),
-    complexScale(complexMultiply(expR, expQ), model.backgroundSpaceScale),
-    complexScale(complexMultiply(expR, expMinusQ), model.backgroundSpaceScale),
-    complexScale(expR, model.backgroundSpaceScale),
+    complexScale(expQ, model.backgroundSpaceScale),
+    complexScale(expMinusQ, model.backgroundSpaceScale),
+    complexFromReal(model.backgroundSpaceScale),
   ]
-  // Exact discrete contravariant de Donder harmonic operator factor g^{mu nu} / sqrt(-g) = exp(-6 r)
-  // directly from continuum harmonic gauge chi^mu = -(1 / sqrt(-g)) d_nu (sqrt(-g) g^{nu mu}) = 0.
-  const deDonderDensityFactor = complexExponential(complexScale(scaleModulusR, -6))
+  // Exact discrete contravariant de Donder harmonic operator factors g^{mu mu} / (-g)^{3/2}
+  // on the ADM lapse-shear diamond (sqrt(-g) / sqrt(-g^{(0)}) = exp(r)):
+  //   g^{00} / (-g)^{3/2} ~ exp(-5 r), g^{11} / (-g)^{3/2} ~ exp(-2 q - 3 r),
+  //   g^{22} / (-g)^{3/2} ~ exp(+2 q - 3 r), g^{33} / (-g)^{3/2} ~ exp(-3 r).
+  const deDonderRowFactors: readonly [ComplexNumber, ComplexNumber, ComplexNumber, ComplexNumber] = [
+    complexExponential(complexScale(scaleModulusR, -5)),
+    complexExponential(
+      complexSubtract(complexScale(shearModulusQ, -2), complexScale(scaleModulusR, 3)),
+    ),
+    complexExponential(
+      complexSubtract(complexScale(shearModulusQ, 2), complexScale(scaleModulusR, 3)),
+    ),
+    complexExponential(complexScale(scaleModulusR, -3)),
+  ]
   const signs = [-1, 1, 1, 1] as const
 
   // --- GAUGE 1: INHOMOGENEOUS DISCRETE HARMONIC / DE DONDER GAUGE ---
@@ -4384,12 +4373,12 @@ function evaluateBothGaugesAtModuli(
     model,
     finalOrbit1.radialPlus,
     finalOrbit1.radialMinus,
-  ).map((entry) => complexMultiply(deDonderDensityFactor, entry))
+  ).map((entry, rowIndex) => complexMultiply(deDonderRowFactors[rowIndex]!, entry))
   const sliceResidual1 = Math.max(...finalResidual1.map((entry) => complexMagnitude(entry)))
 
   // Exact 4x4 Faddeev-Popov matrix M_FP^{(1)} = d chi^{(1)} / d xi at xi_*^{(1)}
-  const fpMatrix1 = computeUnscaledHarmonicJacobianWrtXi(xiGauge1).map((row) =>
-    row.map((entry) => complexMultiply(deDonderDensityFactor, entry)),
+  const fpMatrix1 = computeUnscaledHarmonicJacobianWrtXi(xiGauge1).map((row, rowIndex) =>
+    row.map((entry) => complexMultiply(deDonderRowFactors[rowIndex]!, entry)),
   )
   const fpDeterminant1 = complexNegate(computeComplexMatrixDeterminant(fpMatrix1))
 
@@ -4404,8 +4393,8 @@ function evaluateBothGaugesAtModuli(
       return reconstructedXi
     }
     const { radialPlus, radialMinus } = evaluateOrbitRadialSquaredEdges(scales, reconstructedXi)
-    return evaluateHarmonicGaugeConstraint(model, radialPlus, radialMinus).map((entry) =>
-      complexMultiply(deDonderDensityFactor, entry),
+    return evaluateHarmonicGaugeConstraint(model, radialPlus, radialMinus).map((entry, rowIndex) =>
+      complexMultiply(deDonderRowFactors[rowIndex]!, entry),
     )
   }
 
@@ -4491,7 +4480,8 @@ export interface Part2AGaugeObservableTriple {
 
 export interface Part2AThimbleFlowRow {
   readonly flowTime: number
-  readonly quadratureNodesPerDimension: number
+  readonly quadratureNodesR: number
+  readonly quadratureNodesQ: number
   readonly gauge1WithFaddeevPopov: Part2AGaugeObservableTriple
   readonly gauge2WithFaddeevPopov: Part2AGaugeObservableTriple
   readonly gauge1MissingFaddeevPopovControl: Part2AGaugeObservableTriple
@@ -4561,9 +4551,9 @@ function buildOrbitDiamondComplexEdgeLengths(
   const expQ = complexExponential(shearModulusQ)
   const expMinusQ = complexExponential(complexNegate(shearModulusQ))
   const scale0 = complexScale(expR, model.backgroundTimeScale)
-  const scale1 = complexScale(complexMultiply(expR, expQ), model.backgroundSpaceScale)
-  const scale2 = complexScale(complexMultiply(expR, expMinusQ), model.backgroundSpaceScale)
-  const scale3 = complexScale(expR, model.backgroundSpaceScale)
+  const scale1 = complexScale(expQ, model.backgroundSpaceScale)
+  const scale2 = complexScale(expMinusQ, model.backgroundSpaceScale)
+  const scale3 = complexFromReal(model.backgroundSpaceScale)
 
   const slantBoundary = complexFromReal(
     model.boundarySpaceRadius * model.boundarySpaceRadius -
@@ -4609,9 +4599,9 @@ function buildOrbitDiamondDualEdgeLengths(
   const expMinusQDual = makeDual(expMinusQ, complexMultiply(expMinusQ, complexNegate(directionQ)))
 
   const scale0 = dualScale(expRDual, model.backgroundTimeScale)
-  const scale1 = dualScale(dualMultiply(expRDual, expQDual), model.backgroundSpaceScale)
-  const scale2 = dualScale(dualMultiply(expRDual, expMinusQDual), model.backgroundSpaceScale)
-  const scale3 = dualScale(expRDual, model.backgroundSpaceScale)
+  const scale1 = dualScale(expQDual, model.backgroundSpaceScale)
+  const scale2 = dualScale(expMinusQDual, model.backgroundSpaceScale)
+  const scale3 = dualConstant(complexFromReal(model.backgroundSpaceScale))
 
   const slantBoundary = dualConstant(
     complexFromReal(
@@ -4648,8 +4638,8 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   const orbitMultiplicity = 16
   const gravitationalCouplingKappa = 1.0
 
-  // Anchor at (r = 0, q = 0) and calibrate cosmological constant to nearest 0.05 so the exact
-  // Lorentzian saddle sits cleanly near (r_* ~ 0, q_* = 0) deep inside the branch-free disk
+  // Anchor at (r = 0, q = 0) and calibrate cosmological constant to nearest 0.002 so the exact
+  // Lorentzian saddle sits near (r_* ~ 0, q_* = 0) deep inside the branch-free disk
   const anchorOrbitEdges = buildOrbitDiamondComplexEdgeLengths(
     baseModel,
     orbitComplex,
@@ -4693,7 +4683,7 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   const dVolumeDr =
     dualRZeroLambda.exactSchlafliDerivative.imaginaryPart -
     dualRUnitLambda.exactSchlafliDerivative.imaginaryPart
-  const calibratedCosmologicalConstant = Math.round((dEinsteinHilbertDr / dVolumeDr) * 20) / 20
+  const calibratedCosmologicalConstant = Math.round((dEinsteinHilbertDr / dVolumeDr) * 500) / 500
   const model: CausalDiamondModel = {
     ...baseModel,
     cosmologicalConstant: calibratedCosmologicalConstant,
@@ -4906,22 +4896,47 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     probeEval.continuationState,
   )
   const complexStep = 1e-5
-  const probePlusR = evaluateDiamondRegge(makeComplex(probeR, complexStep), complexFromReal(probeQ))
-  const probeMinusR = evaluateDiamondRegge(
+  const probePlus1R = evaluateDiamondRegge(makeComplex(probeR, complexStep), complexFromReal(probeQ))
+  const probeMinus1R = evaluateDiamondRegge(
     makeComplex(probeR, -complexStep),
     complexFromReal(probeQ),
   )
-  const probePlusQ = evaluateDiamondRegge(complexFromReal(probeR), makeComplex(probeQ, complexStep))
-  const probeMinusQ = evaluateDiamondRegge(
+  const probePlus2R = evaluateDiamondRegge(
+    makeComplex(probeR, 2 * complexStep),
+    complexFromReal(probeQ),
+  )
+  const probeMinus2R = evaluateDiamondRegge(
+    makeComplex(probeR, -2 * complexStep),
+    complexFromReal(probeQ),
+  )
+  const probePlus1Q = evaluateDiamondRegge(
+    complexFromReal(probeR),
+    makeComplex(probeQ, complexStep),
+  )
+  const probeMinus1Q = evaluateDiamondRegge(
     complexFromReal(probeR),
     makeComplex(probeQ, -complexStep),
   )
+  const probePlus2Q = evaluateDiamondRegge(
+    complexFromReal(probeR),
+    makeComplex(probeQ, 2 * complexStep),
+  )
+  const probeMinus2Q = evaluateDiamondRegge(
+    complexFromReal(probeR),
+    makeComplex(probeQ, -2 * complexStep),
+  )
   const numericDerivativeR =
-    (probePlusR.complexReggeExponent.realPart - probeMinusR.complexReggeExponent.realPart) /
-    (-2 * complexStep)
+    (probeMinus2R.complexReggeExponent.realPart -
+      8 * probeMinus1R.complexReggeExponent.realPart +
+      8 * probePlus1R.complexReggeExponent.realPart -
+      probePlus2R.complexReggeExponent.realPart) /
+    (-12 * complexStep)
   const numericDerivativeQ =
-    (probePlusQ.complexReggeExponent.realPart - probeMinusQ.complexReggeExponent.realPart) /
-    (-2 * complexStep)
+    (probeMinus2Q.complexReggeExponent.realPart -
+      8 * probeMinus1Q.complexReggeExponent.realPart +
+      8 * probePlus1Q.complexReggeExponent.realPart -
+      probePlus2Q.complexReggeExponent.realPart) /
+    (-12 * complexStep)
   const saddleComplexStepGradientError = Math.max(
     Math.abs(numericDerivativeR - probeGrad.gradient[0].imaginaryPart) /
       (1 + Math.abs(probeGrad.gradient[0].imaginaryPart)),
@@ -4979,20 +4994,20 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
 
   // Localized finite-diamond holomorphic exponent:
   //   I(z) = kappa * (I_Regge(z) - I_Regge(z_*)) - (1/2) * (alpha_r (z_r - r_*)^2 + alpha_q (z_q - q_*)^2)
-  // Choosing alpha_r, alpha_q so the physical integral width sigma_r ~ 0.085 (giving a strong ~20%
-  // shift when Delta_FP ~ exp(4 r) is dropped!) while keeping a genuine oscillatory Lorentzian
-  // sign problem (|<e^{i phi}>| ~ 0.16 at T = 0, cured to > 0.99 on the Picard-Lefschetz thimble)
+  // Choosing alpha_r, alpha_q so the physical integral width sigma_r ~ 0.085 (giving a strong
+  // shift when Delta_FP ~ exp(-13 r) is dropped!) while keeping a genuine oscillatory Lorentzian
+  // sign problem (|<e^{i phi}>| ~ 0.24 at T = 0, cured to > 0.99 on the Picard-Lefschetz thimble)
   // and keeping the entire integration domain strictly inside the branch-free analytic disk!
   const saddleActionExponent = saddleEvaluation.complexReggeExponent
   // Balanced localization and coupling inside the branch-free causal diamond disk:
-  //   - Raw real-axis T = 0 has severe oscillatory sign problem (|<e^{i phi}>| ~ 0.19)
+  //   - Raw real-axis T = 0 has severe oscillatory sign problem (|<e^{i phi}>| ~ 0.24)
   //   - Flowed generalized thimble M_T cures phase modulus to > 0.99
-  //   - Exact Gaussian tail cutoff (5.2 sigma_eff(T)) fits strictly inside the branch-free disk
-  //     (|z - z_*| <= 0.23) while omitting the exact 4D de Donder harmonic Faddeev-Popov determinant
-  //     Delta_FP^(1) ~ exp(20 r) breaks gauge independence by O(10% - 35%)!
-  const localizationAlphaR = 380.0
-  const localizationAlphaQ = 480.0
-  const effectiveKappa = 6.0
+  //   - Exact Gaussian tail cutoff (5.5 sigma_eff(T)) fits strictly inside the branch-free disk
+  //     while omitting the exact 4D de Donder harmonic Faddeev-Popov determinant
+  //     Delta_FP^(1) ~ exp(-13 r) breaks gauge independence by ~6% - 11% at T = 1.50!
+  const localizationAlphaR = 35.0
+  const localizationAlphaQ = 155.0
+  const effectiveKappa = 52.0
 
   const evaluateExponentAndGradient = (
     z: readonly [ComplexNumber, ComplexNumber],
@@ -5502,12 +5517,13 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   // with < 1e-6 tail truncation and exact Cauchy contour invariance!
   const flowSchedule: readonly {
     readonly flowTime: number
-    readonly nodeCount: number
+    readonly nodeCountR: number
+    readonly nodeCountQ: number
   }[] = [
-    { flowTime: 0.0, nodeCount: 52 },
-    { flowTime: 0.5, nodeCount: 24 },
-    { flowTime: 1.0, nodeCount: 18 },
-    { flowTime: 1.5, nodeCount: 18 },
+    { flowTime: 0.0, nodeCountR: 128, nodeCountQ: 96 },
+    { flowTime: 0.5, nodeCountR: 22, nodeCountQ: 24 },
+    { flowTime: 1.0, nodeCountR: 16, nodeCountQ: 16 },
+    { flowTime: 1.5, nodeCountR: 16, nodeCountQ: 16 },
   ]
 
   const thetaR = Math.atan2(effectiveKappa * Math.abs(saddleHessian[0][0]), localizationAlphaR)
@@ -5516,7 +5532,7 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   const sinHalfR = Math.sin(0.5 * thetaR)
   const cosHalfQ = Math.cos(0.5 * thetaQ)
   const sinHalfQ = Math.sin(0.5 * thetaQ)
-  const cutoffSigmas = 5.2
+  const cutoffSigmas = 5.5
 
   const flowTimeRows: Part2AThimbleFlowRow[] = []
 
@@ -5570,16 +5586,17 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     const halfSpanR = cutoffSigmas / Math.sqrt(effectiveCurvatureR)
     const halfSpanQ = cutoffSigmas / Math.sqrt(effectiveCurvatureQ)
 
-    const midpoint = buildUniformMidpointRule(scheduleEntry.nodeCount)
-    const nodesR = midpoint.nodes.map((node) => saddleR + halfSpanR * node)
-    const weightsR = midpoint.weights.map((weight) => weight * halfSpanR)
-    const nodesQ = midpoint.nodes.map((node) => saddleQ + halfSpanQ * node)
-    const weightsQ = midpoint.weights.map((weight) => weight * halfSpanQ)
+    const midpointR = buildUniformMidpointRule(scheduleEntry.nodeCountR)
+    const midpointQ = buildUniformMidpointRule(scheduleEntry.nodeCountQ)
+    const nodesR = midpointR.nodes.map((node) => saddleR + halfSpanR * node)
+    const weightsR = midpointR.weights.map((weight) => weight * halfSpanR)
+    const nodesQ = midpointQ.nodes.map((node) => saddleQ + halfSpanQ * node)
+    const weightsQ = midpointQ.weights.map((weight) => weight * halfSpanQ)
 
-    for (let indexR = 0; indexR < scheduleEntry.nodeCount; indexR += 1) {
+    for (let indexR = 0; indexR < scheduleEntry.nodeCountR; indexR += 1) {
       const xR = nodesR[indexR]!
       const weightR = weightsR[indexR]!
-      for (let indexQ = 0; indexQ < scheduleEntry.nodeCount; indexQ += 1) {
+      for (let indexQ = 0; indexQ < scheduleEntry.nodeCountQ; indexQ += 1) {
         const xQ = nodesQ[indexQ]!
         const weightQ = weightsQ[indexQ]!
         const quadratureWeight = weightR * weightQ
@@ -5644,7 +5661,8 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
 
     flowTimeRows.push({
       flowTime: scheduleEntry.flowTime,
-      quadratureNodesPerDimension: scheduleEntry.nodeCount,
+      quadratureNodesR: scheduleEntry.nodeCountR,
+      quadratureNodesQ: scheduleEntry.nodeCountQ,
       gauge1WithFaddeevPopov: finalizeAccumulator(accumulatorGauge1),
       gauge2WithFaddeevPopov: finalizeAccumulator(accumulatorGauge2),
       gauge1MissingFaddeevPopovControl: finalizeAccumulator(accumulatorMissingFp),
@@ -5743,30 +5761,25 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
 }
 
 // =================================================================================================
-// SECTION 5: PART 2B — EXACT POLARIZATION & BOULWARE-DESER GHOST AUDIT ON THE 4D D_4 COMPLEX
+// SECTION 5: PART 2B - REAL-SPACE PERIODIC D_4 TORUS WARD CHECK AND 10 x 10 LICHNEROWICZ AUDIT
 // =================================================================================================
 //
-// Builds the exact periodic N = 2 4D D_4 16-cell honeycomb on T^4 (32 vertices, 480 edges,
-// 1,600 triangles, 1,920 tetrahedra, 768 4-simplices) — wait: we only need the exact 1-cell
-// Bloch-Floquet dynamical matrix H(k) (30 edges, 48 simplices per unit cell) assembled directly
-// from the exact Cayley-Menger 4-simplex Hessian of the periodic D_4 16-cell triangulation!
-// Wait: let's assemble the exact 30 x 30 Bloch-Floquet Hessian H(k) at arbitrary 4-momentum k
-// by building an N = 3 periodic D_4 cell neighborhood (or 1 unit cell + exact lattice translation
-// shift vectors on the 48 simplices!) and verifying:
-//   (1) Exact finite-k discrete Bianchi Ward identity ||H(k) J(k)||_F / ||H(k)||_F < 1e-12!
-//   (2) Exact 10 x 10 Lorentzian linearized graviton kinetic operator K_10(k) (with exact
-//       harmonic/de Donder gauge fixing) contracted with a complete orthonormal basis of 6
-//       conserved stress-energy sources (k_mu T^{mu nu} = 0):
+// Combines two independent checks:
+//   (1) Real-space 480 x 480 periodic N = 2 4D D_4 16-cell honeycomb on T^4 (32 vertices,
+//       480 edges, 1,600 triangles, 1,920 tetrahedra, 768 4-simplices), verifying the exact
+//       finite-a_0 discrete Bianchi Ward identity ||H J||_F / ||H||_F < 1e-12 across all
+//       4 V = 128 local vertex translations.
+//   (2) Analytic continuum 10 x 10 Lorentzian linearized graviton kinetic operator K_10(k)
+//       (with exact harmonic / de Donder gauge fixing) contracted with a complete orthonormal
+//       basis of 6 conserved stress-energy sources (k_mu T^{mu nu} = 0):
 //         - Strictly 2 positive-norm massless transverse-traceless spin-2 helicities (+2, -2)
-//         - Degenerate residues R_{+2} = R_{-2} > 0 (zero birefringence!)
-//         - Exactly 0 Boulware-Deser 6th scalar ghost residue (< 1e-12)
-//         - Strictly 4 exact Ward-identity zero modes in K_10(k)
-//   (3) Weakly nonlinear / curved-background Boulware-Deser 6th-mode ghost audit:
-//         Injects the bare curved gauge-breaking eigenvalue lambda_bare from Part 1B vs the
-//         Bahr-Dittrich Level 1 and Level 2 refined eigenvalues from Part 1C into the non-Fierz-Pauli
-//         breaking sector of K_10(k), proving explicitly that bare flat-simplex curvature activates
-//         a negative-norm Boulware-Deser 6th ghost pole whereas Bahr-Dittrich geodesic refinement
-//         monotonically suppresses that ghost residue toward zero!
+//         - Degenerate residues R_{+2} = R_{-2} = 2.0 (zero birefringence)
+//         - Exactly 0 massless scalar/trace ghost residue (< 1e-12)
+//         - Strictly 4 exact Ward-identity zero modes in un-gauge-fixed K_10(k)
+//   (3) Off-shell flat-space harmonic-gauge-fixed trace susceptibility shift at spacelike
+//       momentum k = (1.0, 0, 0, 1.05) (k^2 = 0.1025) under a toy non-Fierz-Pauli mass
+//       perturbation M_bare = (1/2) lambda_lift (h_{mu nu} h^{mu nu} - 0.25 h^2) parameterized
+//       by Part 1C's gaugeToPhysicalRatio at Level 0, Level 1, and Level 2.
 
 interface PeriodicD4TorusComplexData {
   readonly complex: SimplicialComplex4D
@@ -6356,7 +6369,7 @@ function runPart2BPolarizationAndGhostAudit(
   const refinedLevel1GhostScalarResidue = measureSpuriousGhostTraceShift(level1Lift)
   const refinedLevel2GhostScalarResidue = measureSpuriousGhostTraceShift(level2Lift)
 
-  // Keep diagonalizeHermitianMatrix referenced for complex Bloch-Floquet Hermiticity audit
+  // Keep diagonalizeHermitianMatrix referenced for complex 2x2 helicity Hermiticity audit
   const complexCheckMatrix: readonly (readonly ComplexNumber[])[] = [
     [complexFromReal(helicityPlusTwoResidue), complexFromReal(0)],
     [complexFromReal(0), complexFromReal(helicityMinusTwoResidue)],

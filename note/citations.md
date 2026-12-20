@@ -1,16 +1,16 @@
 # Citations and References
 
-This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, monograph, preprint, standard, and software or formal-verification tool cited across the `@cluesurf/vibe` repository (`text/0001` through `text/0049`, `note/`, `note/data/`, `code/`, `code/proof/`, `test/`, and `task/`). Every entry below was extracted directly from the repository sources and verified against all bibliography keys and archival data manifests. Short identifiers such as `text/0023` denote the corresponding numbered manuscript directory under `text/`.
+This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, monograph, preprint, standard, and software or formal-verification tool cited across the `@cluesurf/vibe` repository (`text/0001` through `text/0051`, `note/`, `note/data/`, `code/`, `code/proof/`, `test/`, and `task/`). Every entry below was extracted directly from the repository sources and verified against all bibliography keys and archival data manifests. Short identifiers such as `text/0023` denote the corresponding numbered manuscript directory under `text/`.
 
 ## Summary and Scope
 
 | Category | Unique Entries | Scope |
 | :--- | ---: | :--- |
 | Datasets and Empirical Catalogs | 31 | Fundamental constants, particle tables, CMB/BAO/SN cosmology, direct-detection curves, GWOSC O1–O4a gravitational-wave strain, LIV bounds, and human scalp/intracranial EEG cohorts |
-| Peer-Reviewed Papers and Monographs | 666 | Deduplicated journal articles, conference proceedings, and monographs across nine mathematical, physical, computational, and neuroscience domains |
-| Preprints Technical Reports and Standards | 98 | 54 external arXiv preprints, technical reports, and NIST standards plus 44 Vibe Theory primary manuscripts and releases |
+| Peer-Reviewed Papers and Monographs | 671 | Deduplicated journal articles, conference proceedings, and monographs across nine mathematical, physical, computational, and neuroscience domains |
+| Preprints Technical Reports and Standards | 100 | 54 external arXiv preprints, technical reports, and NIST standards plus 46 Vibe Theory primary manuscripts and releases |
 | Software and Formal Verification Tooling | 13 | Lean 4, Mathlib4, `@cluesurf/work`, external formal physics or CS libraries, pinned Rust workspace solvers, TypeScript/Node.js runtime, quantum hardware targets, and containers |
-| **Total Unique References** | **808** | Consolidated across `text/0001` through `text/0049`, archival data manifests, and code or verification audits |
+| **Total Unique References** | **815** | Consolidated across `text/0001` through `text/0051`, archival data manifests, and code or verification audits |
 
 ## Datasets and Empirical Catalogs
 
@@ -197,6 +197,7 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Britto, Ruth, Cachazo, Freddy, Feng, Bo, and Witten, Edward (2005).** *Direct proof of tree-level recursion relation in Yang–Mills theory*. Phys. Rev. Lett. 94, 181602. Referenced in `text/0034`, `text/0043`.
 - **Brower, Richard C., Neff, Hartmut, and Orginos, Kostas (2017).** *The Möbius domain wall fermion algorithm*. Comput. Phys. Commun. 220, 1–19. Referenced in `text/0035`, `text/0043`.
 - **Brower, Richard, Chandrasekharan, Shailesh, and Wiese, Uwe-Jens (1999).** *QCD as a quantum link model*. Physical Review D 60, 094502. Referenced in `text/0023`, `text/0043`.
+- **Buchholz, Detlev, Lechner, Gandalf, and Summers, Stephen J. (2011).** *Warped Convolutions, Rieffel Deformations and the Construction of Quantum Field Theories*. Commun. Math. Phys. 304, 95–123. Referenced in `note/integer-boost-rigidity-and-interacting-4d-causal-net.md`, `code/physics/integer-boost-rigidity-and-interacting-4d-causal-net-lab.ts`.
 - **Callan, Curtis G. (1970).** *Broken scale invariance in scalar field theory*. Phys. Rev. D 2, 1541–1547. Referenced in `text/0034`, `text/0043`.
 - **Callan, Curtis G. and Wilczek, Frank (1990).** *Infrared behavior at negative curvature*. Nuclear Physics B 340, 366–386. Referenced in `text/0018`, `text/0043`.
 - **Catterall, Simon (2023).** *'t Hooft anomalies for staggered fermions*. Phys. Rev. D 107, 014501. Referenced in `text/0046`.
@@ -269,7 +270,9 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Symanzik, Kurt (1983).** *Continuum limit and improved action in lattice theories (I). Principles and φ⁴ theory*. Nucl. Phys. B 226, 187–204. Referenced in `text/0044`.
 - **Takesaki, Masamichi (1970).** *Tomita's Theory of Modular Hilbert Algebras and its Applications*. Springer. Referenced in `text/0034`, `text/0043`.
 - **Thirring, Walter E. (1958).** *A soluble relativistic field theory*. Annals of Physics 3, 91–112. Referenced in `text/0019`, `text/0043`.
-- **Tomboulis, Emilios T. (1983).** *Permanent confinement in four-dimensional non-Abelian lattice gauge theory*. Physical Review Letters 50, 885–888. Referenced in `text/0018`, `text/0043`.
+- **Tomboulis, Emilios T. (1983).** *Permanent confinement in four-dimensional non-Abelian lattice gauge theory*. Physical Review Letters 50, 885–888. Referenced in `text/0018`, `text/0043`, `text/0050`, `note/warped-hardwall-ym-confinement-and-tomboulis-bounds.md`.
+- **Tomboulis, Emilios T. (2009).** *Long distance dynamics and confinement via RG decimations*. Mod. Phys. Lett. A 24, 2717–2730. Referenced in `note/warped-hardwall-ym-confinement-and-tomboulis-bounds.md`, `code/physics/warped-hardwall-ym-confinement-and-tomboulis-bounds-lab.ts`.
+- **Tomboulis, Emilios T. (2015).** *Nonlocal and quasilocal field theories*. Phys. Rev. D 92, 125037. Referenced in `text/0050`, `code/physics/twotime-sp2-ghostfree-formfactor-and-cdt-relative-entropy-gravity-lab.ts`.
 - **Tong, David (2022).** *Comments on Symmetric Mass Generation in 2d and 4d*. Journal of High Energy Physics 07, 001. Referenced in `note/data/physics-problems.json`, `code/compute/physics/chiral-gauge-smg-lorentz-rust/`.
 - **Vassilevich, Dmitri V. (2003).** *Heat kernel expansion: user's manual*. Phys. Rep. 388, 279–360. Referenced in `text/0046`.
 - **Wang, Juven and Wen, Xiao-Gang (2013).** *Nonperturbative regularizations of 1+1D anomaly-free chiral fermions and bosons*. Phys. Rev. B 88, 115137. Referenced in `text/0039`, `text/0043`.
@@ -367,7 +370,9 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Ansorg, Marcus and Panosso Macedo, Rodrigo (2016).** *Spectral decomposition of black-hole perturbations on hyperboloidal slices*. Phys. Rev. D 93, 124016. Referenced in `text/0046`.
 - **Asaduzzaman, Muhammad et al. (2020).** *Holography on Tessellations of Hyperbolic Space*. Physical Review D 102, 034511. Referenced in `text/0009`, `text/0010`, `text/0043`.
 - **Asante, Seth K., Dittrich, Bianca, and Haggard, Hal M. (2020).** *Effective spin foam models for four-dimensional quantum gravity*. Phys. Rev. Lett. 125, 231301. Referenced in `text/0046`.
-- **Bahr, Benjamin and Dittrich, Bianca (2009).** *Improved and Perfect Actions in Discrete Gravity*. Physical Review D 80(12), 124030. Referenced in `text/0043`.
+- **Bahr, Benjamin and Dittrich, Bianca (2009).** *(Broken) Gauge Symmetries and Constraints in Regge Calculus*. Class. Quant. Grav. 26, 225011. Referenced in `note/inhomogeneous-perfect-regge-faddeev-popov-measure.md`, `code/physics/inhomogeneous-perfect-regge-faddeev-popov-measure-lab.ts`.
+- **Bahr, Benjamin and Dittrich, Bianca (2009).** *Improved and Perfect Actions in Discrete Gravity*. Physical Review D 80(12), 124030. Referenced in `text/0043`, `text/0050`, `note/inhomogeneous-perfect-regge-faddeev-popov-measure.md`.
+- **Bahr, Benjamin and Dittrich, Bianca (2010).** *Regge Calculus from a New Angle*. New J. Phys. 12(3), 033010 (arXiv:0907.4325). Referenced in `note/inhomogeneous-perfect-regge-faddeev-popov-measure.md`.
 - **Bardeen, James M. (1973).** *Timelike and null geodesics in the Kerr metric*. In Black Holes, pp. 215–239, Gordon and Breach. Referenced in `text/0035`, `text/0043`.
 - **Barrett, John W. and Crane, Louis (1998).** *Relativistic spin networks and quantum gravity*. J. Math. Phys. 39, 3296–3302. Referenced in `text/0046`.
 - **Barrett, John W., Dowdall, Richard J., Fairbairn, Winston J., Hellmann, Frank, and Pereira, Roberto (2010).** *Lorentzian spin foam amplitudes: graphical calculus and asymptotics*. Class. Quant. Grav. 27, 165009. Referenced in `text/0035`, `text/0041`, `text/0043`.
@@ -428,7 +433,7 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Jahn, Alexander and Eisert, Jens (2021).** *Holographic tensor network models and quantum error correction: a topical review*. Quantum Science and Technology 6(3), 033002. Referenced in `text/0008`, `text/0009`, `text/0010`, `text/0043`.
 - **Kachru, Shamit, Kallosh, Renata, Linde, Andrei, and Trivedi, Sandip P. (2003).** *De Sitter vacua in string theory*. Phys. Rev. D 68, 046005. Referenced in `text/0045`.
 - **Kallosh, Renata and Linde, Andrei (2004).** *Landscape, the scale of SUSY breaking, and inflation*. J. High Energy Phys. 12, 004. Referenced in `text/0045`.
-- **Kaloper, Nemanja and Padilla, Antonio (2014).** *Sequestering the standard model vacuum energy*. Phys. Rev. Lett. 112, 091304. Referenced in `text/0041`, `text/0043`.
+- **Kaloper, Nemanja and Padilla, Antonio (2014).** *Sequestering the standard model vacuum energy*. Phys. Rev. Lett. 112, 091304. Referenced in `text/0041`, `text/0043`, `text/0051`, `note/complex-wl7-ckm-mchm14-naturalness-and-wgc.md`, `note/discrete-orthoplex-unification-yukawa-and-sequestering.md`.
 - **Kiefer, Claus (2012).** *Quantum Gravity*. Oxford University Press, 3rd ed. Referenced in `note/data/physics-problems.json`.
 - **Knox, Lloyd (1995).** *Determination of inflationary observables by cosmic microwave background anisotropy experiments*. Physical Review D 52, 4307–4318. Referenced in `text/0036`, `text/0043`.
 - **Konopka, Tomasz, Markopoulou, Fotini, and Severini, Simone (2008).** *Quantum graphity: a model of emergent locality*. Physical Review D 77, 104029, arXiv:0801.0861. Referenced in `text/0013`, `text/0043`.
@@ -856,13 +861,15 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Pollard, Lance (2026).** *Discrete Quantum Models on the Four-Dimensional {3,4,3,4} Hyperbolic Honeycomb*. DOI 10.5281/zenodo.25051178. Referenced in `text/0047`, `readme.md`.
 - **Pollard, Lance (2026).** *Chiral SU(5) Lattice Overlap Fermions on the Four-Dimensional Root Lattice*. DOI 10.5281/zenodo.25111713. Referenced in `text/0048`, `readme.md`.
 - **Pollard, Lance (2026).** *Hurwitz Prime-Orbit Decomposition on the Four-Dimensional Root Lattice*. Preprint source in `text/0049-hurwitz-prime-orbit-blocking/`. Referenced in `text/0049`, `readme.md`.
-- **Pollard, Lance (2026).** *Vibe Theory (@cluesurf/vibe): Reversible Ternary Honeycomb Automaton, Lean 4.35.0 Proof Suite, and Deterministic Verification Suite*. Software, MIT License, https://github.com/cluesurf/vibe. Referenced in `text/0003`, `text/0004`, `text/0005`, `text/0006`, `text/0007`, `text/0008`, and 36 more.
+- **Pollard, Lance (2026).** *Five-Dimensional Hyperbolic Orthoplex Geometry for Four-Dimensional Gauge Gravity*. DOI 10.5281/zenodo.25413623. Preprint source in `text/0050-five-dimensional-hyperbolic-orthoplex-geometry/`. Referenced in `text/0050`, `readme.md`.
+- **Pollard, Lance (2026).** *Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex Honeycomb*. Preprint source in `text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb/`. Referenced in `text/0051`, `readme.md`.
+- **Pollard, Lance (2026).** *Vibe Theory (@cluesurf/vibe): Reversible Ternary Honeycomb Automaton, Lean 4.35.0 Proof Suite, and Deterministic Verification Suite*. Software, MIT License, https://github.com/cluesurf/vibe. Referenced in `text/0003`, `text/0004`, `text/0005`, `text/0006`, `text/0007`, `text/0008`, and 38 more.
 
 ## Software and Formal Verification Tooling
 
 ### Proof Assistants and Formal Libraries
 
-- **Lean 4 Theorem Prover and Programming Language (v4.35.0).** Source: de Moura, Leonardo and Ullrich, Sebastian (2021), Automated Deduction (CADE 28), Springer LNCS 12699, https://lean-lang.org. Primary interactive theorem prover verifying all active Vibe modules with zero `sorry`, zero custom axioms, and zero `native_decide`. Used in `code/proof/Vibe/*.lean`, `code/proof/comparator.json`, `task/check-lean.ts`, `text/0018` through `text/0049`.
+- **Lean 4 Theorem Prover and Programming Language (v4.35.0).** Source: de Moura, Leonardo and Ullrich, Sebastian (2021), Automated Deduction (CADE 28), Springer LNCS 12699, https://lean-lang.org. Primary interactive theorem prover verifying all active Vibe modules with zero `sorry`, zero custom axioms, and zero `native_decide`. Used in `code/proof/Vibe/*.lean`, `code/proof/comparator.json`, `task/check-lean.ts`, `text/0018` through `text/0051`.
 - **Mathlib4 and Base Lean 4 Ecosystem Packages.** Source: Leanprover Community (`mathlib4` rev `56a00585`, `batteries`, `aesop`, `quote4`/`Qq`, `ProofWidgets4`, `plausible`, `import-graph`, `LeanSearchClient`, `lean4-cli`), https://github.com/leanprover-community/mathlib4. Formal mathematical foundation supplying algebra, topology, finite groups, cyclotomic rings, matrices, and tactic automation. Used in `code/proof/lakefile.toml`, `code/proof/lake-manifest.json`, `code/proof/Vibe/*.lean`.
 - **ClueSurf Work (`cluesurf/work`) Shared Mathematical Primitives.** Source: ClueSurf, https://github.com/cluesurf/work. Standalone theory-agnostic Lean `4.35.0` (`Work.Base.*`) and Rust (`lattice-base`) primitives for `D₄`/`E₈` root lattices, `Q₈`/`2T` spinors, Hurwitz quaternions, and cyclotomic arithmetic consumed directly by `@cluesurf/vibe`. Used in `Cargo.toml`, `code/proof/lakefile.toml`, `code/proof/lake-manifest.json`, `code/proof/Vibe/Base/*.lean`.
 - **Physlib (Lean 4 Formal Physics Library).** Source: Leanprover Community, https://github.com/leanprover-community/physlib. Independent external Lean 4 physics oracle cross-checked structurally against Vibe Standard Model 16-Weyl hypercharge anomaly polynomials, `ℤ₆` gauge quotient exponents, 4×4 Lorentz algebra generators, and CKM Jarlskog quartet indices. Used in `test/verify/external-oracle-cross-check.ts` (EXO-5), `readme.md`, `text/0043`.

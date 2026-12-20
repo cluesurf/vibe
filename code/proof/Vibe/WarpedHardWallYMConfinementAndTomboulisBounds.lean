@@ -13,31 +13,52 @@ import Mathlib.Tactic.Ring
 # Warped Hard-Wall Yang-Mills Confinement Bridge and Tomboulis Decimation Bounds
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) the exact `{3, 3, 3, 4, 3}` hyperbolic warp contraction `w = φ⁻¹ ^ 2 = (3 - √5) / 2` with
-    `0 < w < 1`, `w * (3 + √5) / 2 = 1`, strict exponential decay `w ^ (n + 1) < w ^ n`, and
-    unconditional collapse of bare un-terminated warping `β₅(β_UV, n) = β_UV * φ⁻¹ ^ (2 * n + 1)`
-    below any positive threshold, paired with the general discrete warped Sturm-Liouville
-    quadratic form on an arbitrary finite radial chain `Fin (N + 1)` showing an exact massless
-    Neumann (`κ = 0`) constant zero mode versus explicit positive Hardy-Poincare spectral gap
-    lower bounds for every Robin (`κ > 0`) and Dirichlet (`ψ (Fin.last N) = 0`, `N ≥ 1`) IR wall,
-(2) Osterwalder-Seiler strong-coupling mass-gap positivity and strict anti-monotonicity for
-    `Δ_OS(c_OS, β) = -log(c_OS * β)`, certified `D_4` IR-brane numerical bounds at `β_IR = 1 / 2`
-    and `c_OS = 1634 / 1000` (`Δ_OS > 1 / 5` inside the window `3 / 16 < 1 / 2 < 612 / 1000`),
-    four-plaquette closed-tube character gap bounds (`Δ_tube(u) > 14` for `0 < u ≤ 29 / 1000`),
-    and finite-volume geometric polymer cluster partial-sum bounds and convergence for `0 ≤ a < 1`,
-(3) reflection-positive block-spin character contraction `u ↦ u ^ ζ` (`ζ ≥ 2`) and iterated
-    convergence to zero on `[0, 1)`, the exact 4D (`ζ = 4, b = 2`) versus 5D (`ζ = 8, b = 2`)
-    Migdal-Kadanoff weak-coupling dichotomy separating unconditional 4D descent into strong
-    coupling from the 5D unstable UV fixed point `β_* = Δ` with deconfining escape to `+∞` for
-    `β > Δ`, the Tomboulis `p`-interpolation exponent dichotomy (`ζ(1) / 4 = 1` versus
-    `ζ(p) / 4 < 1` for `p > 1`), and unbounded super-linear divergence of the relative remainder
-    obstruction `spread(β) / (A * exp(-c * β))` as `β → ∞` in flat `ℝ^4`.
+(1) the exact `{3, 3, 3, 4, 3}` hyperbolic cell-step identity `cosh(2 * log φ) = 3 / 2` and warp
+    contraction `w = φ⁻¹ ^ 2 = (3 - √5) / 2` with `0 < w < 1`, `w * (3 + √5) / 2 = 1`, strict
+    exponential decay `w ^ (n + 1) < w ^ n`, and unconditional collapse of bare un-terminated
+    warping `β₅(β_UV, n) = β_UV * φ⁻¹ ^ (2 * n + 1)` below any positive threshold, paired with the
+    linearized discrete 1D warped Sturm-Liouville quadratic form on an arbitrary finite radial
+    chain `Fin (N + 1)` showing an exact massless Neumann (`κ = 0`) constant zero mode versus
+    explicit positive Hardy-Poincare spectral gap lower bounds for every externally supplied Robin
+    (`κ > 0`) and Dirichlet (`ψ (Fin.last N) = 0`, `N ≥ 1`) IR wall,
+(2) Osterwalder-Seiler strong-coupling gap formula positivity and strict anti-monotonicity for
+    `Δ_OS(c_OS, β) = -log(c_OS * β)` taking `c_OS`, `β_OS`, and `β_BE` as external rational inputs,
+    verifying at the `D_4` IR-brane coupling `β_IR = 1 / 2` and `c_OS = 1634 / 1000` that
+    `Δ_OS > 1 / 5` with `β_IR = 1 / 2` lying above the elementary Bakry-Emery radius `3 / 16` and
+    strictly below the cited multi-link strong-coupling radius `612 / 1000`, generalized
+    `k`-plaquette closed-tube character gap bounds `tubeCharacterGap k u = -k * log u` taking `u`
+    as an external input (proving `> 11` for the 4-plaquette `ℤ^4` tube at `0 < u ≤ 61 / 1000`,
+    `> 21` for the 6-triangle `D_4` prism tube at `0 < u ≤ 29 / 1000`, and `> 7 / 2` per single
+    `D_4` triangle), and the 1D geometric series majorant `polymerSeriesPartialSum a M` for an
+    assumed contraction factor `a ∈ [0, 1)`,
+(3) the pure planar decimation sub-step `planarDecimationCharStep q u = u ^ q` (`q ≥ 2`, e.g.,
+    planar area factor `q = b^2 = 4`) and its iterated contraction to zero on `[0, 1)` **without**
+    transverse bond-moving `B_ζ` (which moves character ratios upward toward `1` and distinguishes
+    Abelian `U(1)` and 5D from 4D non-Abelian `SU(N)`), the stylized affine effective weak-coupling
+    map `mkWeakCouplingStep ζ b Δ β = (ζ / b^2) * β - Δ` with exogenous shift `Δ > 0` separating
+    4D (`ζ = 4, b = 2`) unconditional descent from the 5D (`ζ = 8, b = 2`) unstable fixed point
+    `β_* = Δ` with escape to `+∞` for `β > Δ`, the Tomboulis `p`-interpolation transverse
+    bond-moving exponent dichotomy (`ζ(1) / 4 = 1` versus `ζ(p) / 4 < 1` for `p > 1`), and
+    unbounded super-linear divergence of `tomboulisRelativeObstruction (spread β) A c β` under the
+    explicit hypotheses `δ * β ≤ spread β` and exponential string-tension ansatz `A * exp(-c * β)`.
 
-Does not prove: Numerical two-loop radial ODE integration, Gauss-Legendre Peter-Weyl quadrature
-for `U(1)`, `SU(2)`, or `SU(3)` character tables, finite-difference glueball mass ratios against
-quenched lattice QCD, non-perturbative construction of the 4D continuum Yang-Mills quantum field
-theory measure on flat `ℝ^4`, or simultaneous `p → 1+` and `β → ∞` control of the Tomboulis
-bond-moving remainder in the flat-`ℝ^4` continuum limit.
+Does not prove:
+- Coupling of an interacting 5D-to-4D lattice Yang-Mills measure on `{3, 3, 3, 4, 3}` or dynamical
+  derivation of the IR Robin/Dirichlet boundary stiffness `κ` from that measure.
+- Derivation of `c_OS`, `β_OS = 612 / 1000`, `β_BE = 3 / 16`, or single-plaquette character ratios
+  `u` from 4D Haar integration or cluster expansions, nor bridging `osterwalderSeilerGap` or
+  `tubeCharacterGap` to a 4D transfer-matrix spectrum inside this file.
+- Lattice-animal entropy counting or Kotecky-Preiss convergence criteria behind
+  `polymerSeriesPartialSum`.
+- Full non-Abelian Peter-Weyl decimation on `L^1(G)` or transverse bond-moving `B_ζ` action on
+  character ratios (`planarDecimationCharStep` models only `D_q`, and `mkWeakCouplingStep` is a
+  stylized affine map with exogenous `Δ > 0`).
+- Derivation of the linear spread lower bound `δ * β ≤ spread β` or exponential string-tension
+  scaling `A * exp(-c * β)` from the 4D Yang-Mills partition function.
+- Numerical two-loop radial ODE integration, Gauss-Legendre Peter-Weyl quadrature, finite-difference
+  glueball mass ratios against quenched lattice QCD, non-perturbative construction of 4D continuum
+  Yang-Mills QFT on flat `ℝ^4`, or simultaneous `p → 1+` and `β → ∞` control of the Tomboulis
+  bond-moving remainder.
 
 Headline theorems:
 1. `Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_warped_hardwall_sturm_liouville_gap_vs_neumann_zero_mode`
@@ -130,6 +151,7 @@ private lemma goldenRatio_inv_eq : goldenRatio⁻¹ = (Real.sqrt 5 - 1) / 2 := b
   exact inv_eq_of_mul_eq_one_right hmul
 
 private lemma warpFactor_properties :
+    Real.cosh (2 * Real.log goldenRatio) = 3 / 2 ∧
     warpFactor = (3 - Real.sqrt 5) / 2 ∧
     0 < warpFactor ∧ warpFactor < 1 ∧
     warpFactor * ((3 + Real.sqrt 5) / 2) = 1 ∧
@@ -140,6 +162,20 @@ private lemma warpFactor_properties :
     unfold warpFactor
     rw [goldenRatio_inv_eq]
     nlinarith [hsq]
+  have hcosh : Real.cosh (2 * Real.log goldenRatio) = 3 / 2 := by
+    rw [Real.cosh_eq]
+    have hpos : 0 < goldenRatio := goldenRatio_pos
+    have hexp1 : Real.exp (2 * Real.log goldenRatio) = goldenRatio ^ 2 := by
+      rw [show (2 : ℝ) * Real.log goldenRatio = (2 : ℕ) * Real.log goldenRatio by norm_num,
+        Real.exp_nat_mul, Real.exp_log hpos]
+    have hexp2 : Real.exp (-(2 * Real.log goldenRatio)) = goldenRatio⁻¹ ^ 2 := by
+      rw [Real.exp_neg, hexp1, inv_pow]
+    have hphi2 : goldenRatio ^ 2 = (3 + Real.sqrt 5) / 2 := by
+      unfold goldenRatio
+      nlinarith [hsq]
+    have hinv2 : goldenRatio⁻¹ ^ 2 = (3 - Real.sqrt 5) / 2 := hw_eq
+    rw [hexp1, hexp2, hphi2, hinv2]
+    ring
   have hw_pos : 0 < warpFactor := by
     rw [hw_eq]
     linarith [h5.2]
@@ -149,7 +185,7 @@ private lemma warpFactor_properties :
   have hw_mul : warpFactor * ((3 + Real.sqrt 5) / 2) = 1 := by
     rw [hw_eq]
     nlinarith [hsq]
-  refine ⟨hw_eq, hw_pos, hw_lt_one, hw_mul, ?_⟩
+  refine ⟨hcosh, hw_eq, hw_pos, hw_lt_one, hw_mul, ?_⟩
   intro n
   have hpow_pos : 0 < warpFactor ^ n := pow_pos hw_pos n
   refine ⟨hpow_pos, ?_⟩
@@ -162,8 +198,8 @@ private lemma bareWarpedBeta_collapse :
   intro βUV hβ ε hε
   have hphi_inv_pos : 0 < goldenRatio⁻¹ := inv_pos.mpr goldenRatio_pos
   have hc_pos : 0 < βUV * goldenRatio⁻¹ := mul_pos hβ hphi_inv_pos
-  have hw_pos : 0 < warpFactor := warpFactor_properties.2.1
-  have hw_lt_one : warpFactor < 1 := warpFactor_properties.2.2.1
+  have hw_pos : 0 < warpFactor := warpFactor_properties.2.2.1
+  have hw_lt_one : warpFactor < 1 := warpFactor_properties.2.2.2.1
   have hδ : 0 < ε / (βUV * goldenRatio⁻¹) := div_pos hε hc_pos
   obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hδ hw_lt_one
   refine ⟨N, ?_⟩
@@ -538,14 +574,16 @@ private lemma radial_dirichlet_spectral_gap (N : ℕ) (p : Fin N → ℝ) (r : F
     simp
 
 /-- **Headline Theorem 1 (Warped Hard-Wall Sturm-Liouville Gap vs Neumann Zero Mode):**
-    Establishes the exact `{3, 3, 3, 4, 3}` warp factor `w = (3 - √5) / 2 ∈ (0, 1)`, exponential
-    collapse of bare un-terminated warping `β_UV * φ⁻¹ ^ (2 * n + 1)` into Haar disorder,
-    the exact massless Neumann (`κ = 0`) constant zero mode on every finite radial chain
-    `Fin (N + 1)`, and explicit strictly positive Hardy-Poincare spectral gap lower bounds
-    eliminating the zero mode for every Robin (`κ > 0`) and Dirichlet (`ψ (Fin.last N) = 0`,
-    `N ≥ 1`) IR wall. -/
+    Establishes the exact `{3, 3, 3, 4, 3}` cell-step identity `cosh(2 * log φ) = 3 / 2` and warp
+    factor `w = (3 - √5) / 2 ∈ (0, 1)`, exponential collapse of bare un-terminated warping
+    `β_UV * φ⁻¹ ^ (2 * n + 1)` into Haar disorder, the exact massless Neumann (`κ = 0`) constant
+    zero mode on every finite radial chain `Fin (N + 1)`, and explicit strictly positive
+    Hardy-Poincare spectral gap lower bounds for the linearized discrete 1D Sturm-Liouville
+    operator eliminating the zero mode for every externally supplied Robin (`κ > 0`) and Dirichlet
+    (`ψ (Fin.last N) = 0`, `N ≥ 1`) IR wall. -/
 theorem thm_warped_hardwall_sturm_liouville_gap_vs_neumann_zero_mode :
-    (warpFactor = (3 - Real.sqrt 5) / 2 ∧
+    (Real.cosh (2 * Real.log goldenRatio) = 3 / 2 ∧
+      warpFactor = (3 - Real.sqrt 5) / 2 ∧
       0 < warpFactor ∧ warpFactor < 1 ∧
       warpFactor * ((3 + Real.sqrt 5) / 2) = 1 ∧
       (∀ n : ℕ, 0 < warpFactor ^ n ∧ warpFactor ^ (n + 1) < warpFactor ^ n)) ∧
@@ -582,16 +620,20 @@ theorem thm_warped_hardwall_sturm_liouville_gap_vs_neumann_zero_mode :
 
 /-! ## Section 2: Osterwalder-Seiler IR Brane Gap, Closed-Tube Bounds, and Polymer Contraction -/
 
-/-- Osterwalder-Seiler strong-coupling mass-gap lower bound `Δ_OS(c_OS, β) = -log(c_OS * β)`. -/
+/-- Osterwalder-Seiler strong-coupling gap formula `Δ_OS(c_OS, β) = -log(c_OS * β)` taking
+    `c_OS` and `β` as external inputs (not derived from Haar integration in this file). -/
 def osterwalderSeilerGap (cOS β : ℝ) : ℝ :=
   -Real.log (cOS * β)
 
-/-- Leading four-plaquette closed-tube strong-coupling character mass gap
-    `Δ_tube(u) = -4 * log u`. -/
-def tubeCharacterGap (u : ℝ) : ℝ :=
-  -4 * Real.log u
+/-- Leading `k`-plaquette closed-tube strong-coupling character gap formula
+    `Δ_tube(k, u) = -k * log u` taking `u` as an external input (`k = 4` for a minimal `ℤ^4`
+    square-plaquette tube, `k = 6` for a minimal `D_4` triangular-prism tube, `k = 1` per single
+    plaquette). -/
+def tubeCharacterGap (k : ℕ) (u : ℝ) : ℝ :=
+  -(k : ℝ) * Real.log u
 
-/-- Finite-volume geometric polymer cluster series partial sum `∑ k ∈ range M, a ^ k`. -/
+/-- Finite-volume 1D geometric series majorant `∑ k ∈ range M, a ^ k` for an assumed contraction
+    factor `a ∈ [0, 1)` (without lattice-animal entropy counting or Kotecky-Preiss criteria). -/
 def polymerSeriesPartialSum (a : ℝ) (M : ℕ) : ℝ :=
   ∑ k ∈ Finset.range M, a ^ k
 
@@ -612,6 +654,25 @@ private lemma exp_one_half_lt : Real.exp (1 / 2) < 33 / 20 := by
   have habs := (abs_le.mp hb).2
   norm_num [Nat.factorial] at habs
   linarith
+
+private lemma exp_eleven_sixteenths_lt : Real.exp (11 / 16) < 2 := by
+  have hb := Real.exp_bound (x := (11 : ℝ) / 16) (n := 5)
+    (by norm_num) (by norm_num)
+  rw [Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_succ,
+    Finset.sum_range_succ, Finset.sum_range_succ, Finset.sum_range_zero] at hb
+  have habs := (abs_le.mp hb).2
+  norm_num [Nat.factorial] at habs
+  linarith
+
+private lemma exp_eleven_quarters_lt : Real.exp (11 / 4) < 1000 / 61 := by
+  have hpow : Real.exp (11 / 4) = Real.exp (11 / 16) ^ 4 := by
+    rw [← Real.exp_nat_mul]
+    norm_num
+  rw [hpow]
+  have h1 : Real.exp (11 / 16) ^ 4 < (2 : ℝ) ^ 4 :=
+    pow_lt_pow_left₀ exp_eleven_sixteenths_lt (le_of_lt (Real.exp_pos _)) (by norm_num)
+  have h2 : (2 : ℝ) ^ 4 < 1000 / 61 := by norm_num
+  exact lt_trans h1 h2
 
 private lemma exp_seven_halves_lt : Real.exp (7 / 2) < 1000 / 29 := by
   have hpow : Real.exp (7 / 2) = Real.exp (1 / 2) ^ 7 := by
@@ -665,24 +726,49 @@ private lemma os_certified_ir_brane_point :
   linarith
 
 private lemma tube_gap_pos :
-    ∀ u : ℝ, 0 < u → u < 1 → 0 < tubeCharacterGap u := by
-  intro u hu hlt
+    ∀ (k : ℕ) (u : ℝ), 0 < k → 0 < u → u < 1 → 0 < tubeCharacterGap k u := by
+  intro k u hk hu hlt
   unfold tubeCharacterGap
+  have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
   have hlog : Real.log u < 0 := Real.log_neg hu hlt
-  linarith
+  nlinarith
 
 private lemma tube_gap_antitone :
-    ∀ u1 u2 : ℝ, 0 < u1 → u1 < u2 → tubeCharacterGap u2 < tubeCharacterGap u1 := by
-  intro u1 u2 h1 hlt
+    ∀ (k : ℕ) (u1 u2 : ℝ), 0 < k → 0 < u1 → u1 < u2 →
+      tubeCharacterGap k u2 < tubeCharacterGap k u1 := by
+  intro k u1 u2 hk h1 hlt
   unfold tubeCharacterGap
+  have hkpos : (0 : ℝ) < (k : ℝ) := Nat.cast_pos.mpr hk
   have hlog : Real.log u1 < Real.log u2 := Real.log_lt_log h1 hlt
-  linarith
+  nlinarith
 
-private lemma tube_gap_ir_brane_gt_fourteen :
-    ∀ u : ℝ, 0 < u → u ≤ 29 / 1000 → 14 < tubeCharacterGap u := by
+private lemma tube_gap_z4_matched_gt_eleven :
+    ∀ u : ℝ, 0 < u → u ≤ 61 / 1000 → 11 < tubeCharacterGap 4 u := by
   intro u hu hle
-  have h29 : 14 < tubeCharacterGap (29 / 1000) := by
+  have h61 : 11 < tubeCharacterGap 4 (61 / 1000) := by
     unfold tubeCharacterGap
+    have hexp : (61 : ℝ) / 1000 < Real.exp (-(11 / 4 : ℝ)) := by
+      rw [Real.exp_neg]
+      have hlt : Real.exp (11 / 4) < 1000 / 61 := exp_eleven_quarters_lt
+      have hpos : 0 < Real.exp (11 / 4) := Real.exp_pos _
+      have hinv : (1000 / 61 : ℝ)⁻¹ < (Real.exp (11 / 4))⁻¹ :=
+        inv_strictAnti₀ hpos hlt
+      have hnum : (1000 / 61 : ℝ)⁻¹ = 61 / 1000 := by norm_num
+      linarith
+    have hlog : Real.log (61 / 1000) < -(11 / 4 : ℝ) := by
+      have := Real.log_lt_log (by norm_num : (0 : ℝ) < 61 / 1000) hexp
+      rwa [Real.log_exp] at this
+    push_cast
+    linarith
+  rcases eq_or_lt_of_le hle with rfl | hlt
+  · exact h61
+  · exact lt_trans h61 (tube_gap_antitone 4 u (61 / 1000) (by norm_num) hu hlt)
+
+private lemma tube_gap_d4_prism_gt_twenty_one :
+    ∀ u : ℝ, 0 < u → u ≤ 29 / 1000 →
+      (7 : ℝ) / 2 < tubeCharacterGap 1 u ∧ 21 < tubeCharacterGap 6 u := by
+  intro u hu hle
+  have hlog29 : Real.log (29 / 1000) < -(7 / 2 : ℝ) := by
     have hexp : (29 : ℝ) / 1000 < Real.exp (-(7 / 2 : ℝ)) := by
       rw [Real.exp_neg]
       have hlt : Real.exp (7 / 2) < 1000 / 29 := exp_seven_halves_lt
@@ -691,13 +777,15 @@ private lemma tube_gap_ir_brane_gt_fourteen :
         inv_strictAnti₀ hpos hlt
       have hnum : (1000 / 29 : ℝ)⁻¹ = 29 / 1000 := by norm_num
       linarith
-    have hlog : Real.log (29 / 1000) < -(7 / 2 : ℝ) := by
-      have := Real.log_lt_log (by norm_num : (0 : ℝ) < 29 / 1000) hexp
-      rwa [Real.log_exp] at this
-    linarith
-  rcases eq_or_lt_of_le hle with rfl | hlt
-  · exact h29
-  · exact lt_trans h29 (tube_gap_antitone u (29 / 1000) hu hlt)
+    have := Real.log_lt_log (by norm_num : (0 : ℝ) < 29 / 1000) hexp
+    rwa [Real.log_exp] at this
+  have hlogu : Real.log u < -(7 / 2 : ℝ) := by
+    rcases eq_or_lt_of_le hle with rfl | hlt
+    · exact hlog29
+    · exact lt_trans (Real.log_lt_log hu hlt) hlog29
+  unfold tubeCharacterGap
+  push_cast
+  constructor <;> linarith
 
 private lemma polymer_partial_sum_bounds :
     (∀ (a : ℝ) (M : ℕ), 0 ≤ a → a < 1 →
@@ -751,13 +839,17 @@ private lemma polymer_partial_sum_bounds :
     exact lt_of_le_of_lt hmono hM0
 
 /-- **Headline Theorem 2 (Osterwalder-Seiler IR Brane Gap and Tube Confinement Bounds):**
-    Proves strict positivity and anti-monotonicity of the Osterwalder-Seiler strong-coupling mass
-    gap `Δ_OS(c_OS, β) = -log(c_OS * β)`, certifies the `D_4` IR-brane strong-coupling point
-    `β_IR = 1 / 2`, `c_OS = 1634 / 1000` (`Δ_OS > 1 / 5` inside `3 / 16 < 1 / 2 < 612 / 1000`),
-    proves positivity, anti-monotonicity, and `Δ_tube(u) > 14` for `0 < u ≤ 29 / 1000` for the
-    four-plaquette closed-tube gap, and establishes finite-volume geometric polymer partial-sum
-    bounds and convergence for `0 ≤ a < 1` (with strict upper bound `< 1 / (1 - a)` for
-    `0 < a < 1`). -/
+    Proves strict positivity and anti-monotonicity of the Osterwalder-Seiler strong-coupling gap
+    formula `Δ_OS(c_OS, β) = -log(c_OS * β)` for external rational inputs `c_OS, β`, verifies at
+    the `D_4` IR-brane point `β_IR = 1 / 2`, `c_OS = 1634 / 1000` that `Δ_OS > 1 / 5` with
+    `β_IR = 1 / 2` lying above the elementary Bakry-Emery radius `3 / 16` (`9 / 48`) and strictly
+    below the cited multi-link strong-coupling radius `612 / 1000`, proves positivity,
+    anti-monotonicity, and geometry-separated closed-tube bounds for `tubeCharacterGap k u = -k * log u`
+    (`> 11` for the 4-plaquette `ℤ^4` tube at `0 < u ≤ 61 / 1000`, `> 21` for the 6-triangle `D_4`
+    prism tube and `> 7 / 2` per single `D_4` triangle at `0 < u ≤ 29 / 1000`), and establishes
+    the 1D geometric series majorant bounds and convergence for `polymerSeriesPartialSum a M` on
+    `0 ≤ a < 1` (without deriving Haar cluster bounds, lattice-animal entropy, or a 4D
+    transfer-matrix spectrum inside this file). -/
 theorem thm_osterwalder_seiler_ir_brane_gap_and_tube_confinement_bounds :
     (∀ cOS β : ℝ, 0 < cOS * β → cOS * β < 1 → 0 < osterwalderSeilerGap cOS β) ∧
     (∀ cOS β1 β2 : ℝ, 0 < cOS → 0 < β1 → β1 < β2 →
@@ -768,9 +860,12 @@ theorem thm_osterwalder_seiler_ir_brane_gap_and_tube_confinement_bounds :
       (9 : ℝ) / 48 = 3 / 16 ∧
       (3 : ℝ) / 16 < 1 / 2 ∧
       (1 : ℝ) / 2 < 612 / 1000) ∧
-    (∀ u : ℝ, 0 < u → u < 1 → 0 < tubeCharacterGap u) ∧
-    (∀ u1 u2 : ℝ, 0 < u1 → u1 < u2 → tubeCharacterGap u2 < tubeCharacterGap u1) ∧
-    (∀ u : ℝ, 0 < u → u ≤ 29 / 1000 → 14 < tubeCharacterGap u) ∧
+    (∀ (k : ℕ) (u : ℝ), 0 < k → 0 < u → u < 1 → 0 < tubeCharacterGap k u) ∧
+    (∀ (k : ℕ) (u1 u2 : ℝ), 0 < k → 0 < u1 → u1 < u2 →
+      tubeCharacterGap k u2 < tubeCharacterGap k u1) ∧
+    (∀ u : ℝ, 0 < u → u ≤ 61 / 1000 → 11 < tubeCharacterGap 4 u) ∧
+    (∀ u : ℝ, 0 < u → u ≤ 29 / 1000 →
+      (7 : ℝ) / 2 < tubeCharacterGap 1 u ∧ 21 < tubeCharacterGap 6 u) ∧
     (∀ (a : ℝ) (M : ℕ), 0 ≤ a → a < 1 →
       polymerSeriesPartialSum a M = (1 - a ^ M) / (1 - a) ∧
       0 ≤ polymerSeriesPartialSum a M ∧
@@ -785,26 +880,33 @@ theorem thm_osterwalder_seiler_ir_brane_gap_and_tube_confinement_bounds :
    os_certified_ir_brane_point,
    tube_gap_pos,
    tube_gap_antitone,
-   tube_gap_ir_brane_gt_fourteen,
+   tube_gap_z4_matched_gt_eleven,
+   tube_gap_d4_prism_gt_twenty_one,
    polymer_partial_sum_bounds.1,
    polymer_partial_sum_bounds.2.1,
    polymer_partial_sum_bounds.2.2⟩
 
-/-! ## Section 3: Tomboulis Block-Spin Character Bounds, 4D vs 5D Dichotomy, and Clay Remainder Obstruction -/
+/-! ## Section 3: Pure Planar Decimation Sub-Step, Stylized MK Map, and Clay Remainder Obstruction -/
 
-/-- Single reflection-positive block-spin character recursion step `u ↦ u ^ ζ`. -/
-def blockSpinCharStep (ζ : ℕ) (u : ℝ) : ℝ :=
-  u ^ ζ
+/-- Pure planar decimation sub-step `D_q : u ↦ u ^ q` (planar area factor `q = b^2`, e.g.,
+    `q = 4` for scale `b = 2`), formalizing planar plaquette convolution alone **without**
+    transverse bond-moving `B_ζ` (which moves character ratios upward toward `1` and separates
+    Abelian `U(1)` and 5D from 4D non-Abelian `SU(N)`). -/
+def planarDecimationCharStep (q : ℕ) (u : ℝ) : ℝ :=
+  u ^ q
 
-/-- `n`-step iterated reflection-positive block-spin character recursion `u ↦ u ^ (ζ ^ n)`. -/
-def blockSpinCharIter (ζ n : ℕ) (u : ℝ) : ℝ :=
-  u ^ (ζ ^ n)
+/-- `n`-step iterated pure planar decimation sub-step `u ↦ u ^ (q ^ n)` without transverse
+    bond-moving `B_ζ`. -/
+def planarDecimationCharIter (q n : ℕ) (u : ℝ) : ℝ :=
+  u ^ (q ^ n)
 
-/-- Single-step weak-coupling Migdal-Kadanoff recursion `β ↦ (ζ / b^2) * β - Δ`. -/
+/-- Stylized single-step weak-coupling affine Migdal-Kadanoff map
+    `β ↦ (ζ / b^2) * β - Δ` with transverse bond-moving exponent `ζ`, scale `b`, and exogenous
+    shift `Δ > 0` (not full non-Abelian Peter-Weyl decimation on `L^1(G)`). -/
 def mkWeakCouplingStep (ζ b : ℕ) (Δ β : ℝ) : ℝ :=
   ((ζ : ℝ) / ((b : ℝ) ^ 2)) * β - Δ
 
-/-- `k`-step iterated weak-coupling Migdal-Kadanoff recursion. -/
+/-- `k`-step iterated stylized affine Migdal-Kadanoff map. -/
 def mkWeakCouplingIter (ζ b : ℕ) (Δ : ℝ) (k : ℕ) (β : ℝ) : ℝ :=
   (mkWeakCouplingStep ζ b Δ)^[k] β
 
@@ -812,7 +914,8 @@ def mkWeakCouplingIter (ζ b : ℕ) (Δ : ℝ) (k : ℕ) (β : ℝ) : ℝ :=
 def tomboulisInterpExponent (p : ℝ) : ℝ :=
   1 + 3 / p
 
-/-- Asymptotic-freedom exponentially small physical string tension `σ(β) = A * exp(-c * β)`. -/
+/-- Exponential string-tension ansatz `σ(β) = A * exp(-c * β)` (supplied as an explicit input
+    rather than derived from the 4D partition function in this file). -/
 def asymptoticFreedomStringTension (A c β : ℝ) : ℝ :=
   A * Real.exp (-c * β)
 
@@ -820,37 +923,38 @@ def asymptoticFreedomStringTension (A c β : ℝ) : ℝ :=
 def tomboulisRelativeObstruction (spread A c β : ℝ) : ℝ :=
   spread / asymptoticFreedomStringTension A c β
 
-private lemma block_spin_char_contraction :
-    ∀ (ζ : ℕ) (u : ℝ), 2 ≤ ζ → 0 ≤ u → u < 1 →
-      0 ≤ blockSpinCharStep ζ u ∧ blockSpinCharStep ζ u ≤ u ∧
-      (0 < u → blockSpinCharStep ζ u < u) ∧
-      (∀ n : ℕ, blockSpinCharIter ζ (n + 1) u = blockSpinCharStep ζ (blockSpinCharIter ζ n u)) ∧
-      (∀ ε : ℝ, 0 < ε → ∃ n : ℕ, ∀ m : ℕ, n ≤ m → blockSpinCharIter ζ m u < ε) := by
-  intro ζ u hζ hu0 hu1
-  have hζ1 : 1 ≤ ζ := le_trans (by norm_num) hζ
+private lemma planar_decimation_char_contraction :
+    ∀ (q : ℕ) (u : ℝ), 2 ≤ q → 0 ≤ u → u < 1 →
+      0 ≤ planarDecimationCharStep q u ∧ planarDecimationCharStep q u ≤ u ∧
+      (0 < u → planarDecimationCharStep q u < u) ∧
+      (∀ n : ℕ, planarDecimationCharIter q (n + 1) u =
+        planarDecimationCharStep q (planarDecimationCharIter q n u)) ∧
+      (∀ ε : ℝ, 0 < ε → ∃ n : ℕ, ∀ m : ℕ, n ≤ m → planarDecimationCharIter q m u < ε) := by
+  intro q u hq hu0 hu1
+  have hq1 : 1 ≤ q := le_trans (by norm_num) hq
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · exact pow_nonneg hu0 ζ
+  · exact pow_nonneg hu0 q
   · calc
-      blockSpinCharStep ζ u = u ^ ζ := rfl
-      _ ≤ u ^ 1 := pow_le_pow_of_le_one hu0 (le_of_lt hu1) hζ1
+      planarDecimationCharStep q u = u ^ q := rfl
+      _ ≤ u ^ 1 := pow_le_pow_of_le_one hu0 (le_of_lt hu1) hq1
       _ = u := pow_one u
   · intro hupos
-    unfold blockSpinCharStep
-    have hlt : u ^ ζ < u ^ 1 := pow_lt_pow_right_of_lt_one₀ hupos hu1 (by omega)
+    unfold planarDecimationCharStep
+    have hlt : u ^ q < u ^ 1 := pow_lt_pow_right_of_lt_one₀ hupos hu1 (by omega)
     simpa [pow_one] using hlt
   · intro n
-    unfold blockSpinCharIter blockSpinCharStep
+    unfold planarDecimationCharIter planarDecimationCharStep
     rw [pow_succ, pow_mul]
   · intro ε hε
     obtain ⟨N, hN⟩ := exists_pow_lt_of_lt_one hε hu1
     refine ⟨N, ?_⟩
     intro m hm
     have h2 : N ≤ 2 ^ N := le_of_lt (Nat.lt_two_pow_self (n := N))
-    have h2ζ : 2 ^ N ≤ ζ ^ N := Nat.pow_le_pow_left hζ N
-    have hζm : ζ ^ N ≤ ζ ^ m := Nat.pow_le_pow_right (by omega) hm
-    have hle : N ≤ ζ ^ m := le_trans h2 (le_trans h2ζ hζm)
-    unfold blockSpinCharIter
-    have hmono : u ^ (ζ ^ m) ≤ u ^ N := pow_le_pow_of_le_one hu0 (le_of_lt hu1) hle
+    have h2q : 2 ^ N ≤ q ^ N := Nat.pow_le_pow_left hq N
+    have hqm : q ^ N ≤ q ^ m := Nat.pow_le_pow_right (by omega) hm
+    have hle : N ≤ q ^ m := le_trans h2 (le_trans h2q hqm)
+    unfold planarDecimationCharIter
+    have hmono : u ^ (q ^ m) ≤ u ^ N := pow_le_pow_of_le_one hu0 (le_of_lt hu1) hle
     exact lt_of_le_of_lt hmono hN
 
 private lemma mk_4d_unconditional_confinement :
@@ -982,8 +1086,10 @@ private lemma tomboulis_clay_remainder_obstruction :
         (∀ β : ℝ, βMin ≤ β → δ * β ≤ spread β) →
         ∀ M : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ βMin ≤ β0 ∧ ∀ β : ℝ, β0 ≤ β →
           M < tomboulisRelativeObstruction (spread β) A c β) ∧
-      (∀ B : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ ∀ β : ℝ, β0 ≤ β →
-        B * β < tomboulisRelativeObstruction (δ * β) A c β) := by
+      (∀ (spread : ℝ → ℝ) (βMin : ℝ),
+        (∀ β : ℝ, βMin ≤ β → δ * β ≤ spread β) →
+        ∀ B : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ βMin ≤ β0 ∧ ∀ β : ℝ, β0 ≤ β →
+          B * β < tomboulisRelativeObstruction (spread β) A c β) := by
   intro δ A c hδ hA hc
   have hid : ∀ β : ℝ,
       tomboulisRelativeObstruction (δ * β) A c β = (δ / A) * β * Real.exp (c * β) := by
@@ -1024,25 +1130,9 @@ private lemma tomboulis_clay_remainder_obstruction :
       have hcβ : 0 < c * β := mul_pos hc hβ_pos
       nlinarith
     exact lt_of_lt_of_le (lt_of_lt_of_le hM_lt hlin_le) (hlower β hβ_pos)
-  refine ⟨hid, hunbounded, ?_, ?_⟩
-  · intro spread βMin hspread M
-    obtain ⟨β1, hβ1_pos, hβ1⟩ := hunbounded M
-    let β0 : ℝ := max β1 βMin
-    have hβ0_pos : 0 < β0 := lt_of_lt_of_le hβ1_pos (le_max_left _ _)
-    have hβ0_min : βMin ≤ β0 := le_max_right _ _
-    refine ⟨β0, hβ0_pos, hβ0_min, ?_⟩
-    intro β hβ
-    have h1 : M < tomboulisRelativeObstruction (δ * β) A c β :=
-      hβ1 β (le_trans (le_max_left _ _) hβ)
-    have h2 : δ * β ≤ spread β := hspread β (le_trans hβ0_min hβ)
-    have hden : 0 < asymptoticFreedomStringTension A c β :=
-      mul_pos hA (Real.exp_pos _)
-    have h3 :
-        tomboulisRelativeObstruction (δ * β) A c β ≤
-          tomboulisRelativeObstruction (spread β) A c β :=
-      div_le_div_of_nonneg_right h2 (le_of_lt hden)
-    exact lt_of_lt_of_le h1 h3
-  · intro B
+  have hsuperlin_base : ∀ B : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ ∀ β : ℝ, β0 ≤ β →
+      B * β < tomboulisRelativeObstruction (δ * β) A c β := by
+    intro B
     let β0 : ℝ := max 1 ((B * A) / (δ * c) + 1)
     have hβ0_pos : 0 < β0 := lt_of_lt_of_le (by norm_num) (le_max_left _ _)
     refine ⟨β0, hβ0_pos, ?_⟩
@@ -1062,21 +1152,62 @@ private lemma tomboulis_clay_remainder_obstruction :
       have hfac : 0 < (δ / A) * β := mul_pos (div_pos hδ hA) hβ_pos
       nlinarith
     exact lt_of_lt_of_le hBβ (hlower β hβ_pos)
+  refine ⟨hid, hunbounded, ?_, ?_⟩
+  · intro spread βMin hspread M
+    obtain ⟨β1, hβ1_pos, hβ1⟩ := hunbounded M
+    let β0 : ℝ := max β1 βMin
+    have hβ0_pos : 0 < β0 := lt_of_lt_of_le hβ1_pos (le_max_left _ _)
+    have hβ0_min : βMin ≤ β0 := le_max_right _ _
+    refine ⟨β0, hβ0_pos, hβ0_min, ?_⟩
+    intro β hβ
+    have h1 : M < tomboulisRelativeObstruction (δ * β) A c β :=
+      hβ1 β (le_trans (le_max_left _ _) hβ)
+    have h2 : δ * β ≤ spread β := hspread β (le_trans hβ0_min hβ)
+    have hden : 0 < asymptoticFreedomStringTension A c β :=
+      mul_pos hA (Real.exp_pos _)
+    have h3 :
+        tomboulisRelativeObstruction (δ * β) A c β ≤
+          tomboulisRelativeObstruction (spread β) A c β :=
+      div_le_div_of_nonneg_right h2 (le_of_lt hden)
+    exact lt_of_lt_of_le h1 h3
+  · intro spread βMin hspread B
+    obtain ⟨β1, hβ1_pos, hβ1⟩ := hsuperlin_base B
+    let β0 : ℝ := max β1 βMin
+    have hβ0_pos : 0 < β0 := lt_of_lt_of_le hβ1_pos (le_max_left _ _)
+    have hβ0_min : βMin ≤ β0 := le_max_right _ _
+    refine ⟨β0, hβ0_pos, hβ0_min, ?_⟩
+    intro β hβ
+    have h1 : B * β < tomboulisRelativeObstruction (δ * β) A c β :=
+      hβ1 β (le_trans (le_max_left _ _) hβ)
+    have h2 : δ * β ≤ spread β := hspread β (le_trans hβ0_min hβ)
+    have hden : 0 < asymptoticFreedomStringTension A c β :=
+      mul_pos hA (Real.exp_pos _)
+    have h3 :
+        tomboulisRelativeObstruction (δ * β) A c β ≤
+          tomboulisRelativeObstruction (spread β) A c β :=
+      div_le_div_of_nonneg_right h2 (le_of_lt hden)
+    exact lt_of_lt_of_le h1 h3
 
 /-- **Headline Theorem 3 (Tomboulis RP Block-Spin Character Bounds and Clay Remainder Obstruction):**
-    Proves strict reflection-positive character contraction `u ↦ u ^ ζ` (`ζ ≥ 2`) and iterated
-    convergence to zero on `[0, 1)`, establishes the 4D (`ζ = 4, b = 2`) versus 5D (`ζ = 8, b = 2`)
-    Migdal-Kadanoff weak-coupling dichotomy separating unconditional 4D confinement flow from the
-    5D unstable UV fixed point `β_* = Δ` with deconfining escape for `β > Δ`, proves the Tomboulis
-    `p`-interpolation exponent dichotomy (`ζ(1) / 4 = 1` versus `ζ(p) / 4 < 1` for `p > 1`), and
-    proves unbounded super-linear divergence of the relative remainder obstruction
-    `spread(β) / (A * exp(-c * β))` as `β → ∞` in flat `ℝ^4`. -/
+    Proves strict contraction of the pure planar decimation sub-step
+    `planarDecimationCharStep q u = u ^ q` (`q ≥ 2`, e.g., planar area `q = b^2 = 4`) and its
+    iterated convergence to zero on `[0, 1)` **without** transverse bond-moving `B_ζ` (which moves
+    character ratios upward toward `1` and separates Abelian `U(1)` and 5D from 4D non-Abelian
+    `SU(N)`), establishes the 4D (`ζ = 4, b = 2`) versus 5D (`ζ = 8, b = 2`) dichotomy of the
+    stylized affine effective map `mkWeakCouplingStep` with exogenous shift `Δ > 0`, proves the
+    Tomboulis `p`-interpolation transverse exponent dichotomy (`ζ(1) / 4 = 1` versus `ζ(p) / 4 < 1`
+    for `p > 1`), and proves unbounded super-linear divergence of
+    `tomboulisRelativeObstruction (spread β) A c β` for every `spread` satisfying the explicit
+    hypothesis `δ * β ≤ spread β` against the explicit exponential string-tension ansatz
+    `A * exp(-c * β)` (without deriving `spread` or `A * exp(-c * β)` from the 4D partition
+    function inside this file). -/
 theorem thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruction :
-    (∀ (ζ : ℕ) (u : ℝ), 2 ≤ ζ → 0 ≤ u → u < 1 →
-      0 ≤ blockSpinCharStep ζ u ∧ blockSpinCharStep ζ u ≤ u ∧
-      (0 < u → blockSpinCharStep ζ u < u) ∧
-      (∀ n : ℕ, blockSpinCharIter ζ (n + 1) u = blockSpinCharStep ζ (blockSpinCharIter ζ n u)) ∧
-      (∀ ε : ℝ, 0 < ε → ∃ n : ℕ, ∀ m : ℕ, n ≤ m → blockSpinCharIter ζ m u < ε)) ∧
+    (∀ (q : ℕ) (u : ℝ), 2 ≤ q → 0 ≤ u → u < 1 →
+      0 ≤ planarDecimationCharStep q u ∧ planarDecimationCharStep q u ≤ u ∧
+      (0 < u → planarDecimationCharStep q u < u) ∧
+      (∀ n : ℕ, planarDecimationCharIter q (n + 1) u =
+        planarDecimationCharStep q (planarDecimationCharIter q n u)) ∧
+      (∀ ε : ℝ, 0 < ε → ∃ n : ℕ, ∀ m : ℕ, n ≤ m → planarDecimationCharIter q m u < ε)) ∧
     (∀ Δ : ℝ, 0 < Δ →
       (∀ β : ℝ, mkWeakCouplingStep 4 2 Δ β = β - Δ ∧ mkWeakCouplingStep 4 2 Δ β < β) ∧
       (∀ (k : ℕ) (β : ℝ), mkWeakCouplingIter 4 2 Δ k β = β - (k : ℝ) * Δ) ∧
@@ -1102,9 +1233,11 @@ theorem thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruct
         (∀ β : ℝ, βMin ≤ β → δ * β ≤ spread β) →
         ∀ M : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ βMin ≤ β0 ∧ ∀ β : ℝ, β0 ≤ β →
           M < tomboulisRelativeObstruction (spread β) A c β) ∧
-      (∀ B : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ ∀ β : ℝ, β0 ≤ β →
-        B * β < tomboulisRelativeObstruction (δ * β) A c β)) :=
-  ⟨block_spin_char_contraction,
+      (∀ (spread : ℝ → ℝ) (βMin : ℝ),
+        (∀ β : ℝ, βMin ≤ β → δ * β ≤ spread β) →
+        ∀ B : ℝ, ∃ β0 : ℝ, 0 < β0 ∧ βMin ≤ β0 ∧ ∀ β : ℝ, β0 ≤ β →
+          B * β < tomboulisRelativeObstruction (spread β) A c β)) :=
+  ⟨planar_decimation_char_contraction,
    mk_4d_unconditional_confinement,
    mk_5d_uv_fixed_point_dichotomy,
    tomboulis_interp_exponent_dichotomy,

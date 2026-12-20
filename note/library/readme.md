@@ -69,6 +69,7 @@ Additional source directories under `code/`:
 - `code/intelligence` solver, genome, operator, benchmark, and experience modules
 - `code/kernel` JS, WebAssembly, native Rust, and GPU execution kernels
 - `code/multiscale` multiscale refinement, composition, and equivalence checks
+- `code/physics` deterministic physics audit laboratories (Yang-Mills confinement, Regge gravity, Lorentz covariance, unification, flavor, and horizon entanglement)
 - `code/proof` Lean 4 formal proof modules (`Vibe/`, `Vibe.lean`, `Statements.lean`, `assumption-dag.json`)
 - `code/research` research graph, challenge, prediction, paper, and capsule models
 - `code/verify` mutation testing and RSS memory verification probes

@@ -1,25 +1,7 @@
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
-public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import Mathlib.Basic.Complex.Basic
-public import Mathlib.Data.Fin.VecNotation
-public import Mathlib.Data.Fintype.BigOperators
-public import Mathlib.Data.Matrix.Basic
-public import Mathlib.Data.Matrix.Mul
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
-
-import Mathlib.Algebra.Order.BigOperators.Group.Finset
-import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.FinCases
-import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.NormNum
-import Mathlib.Tactic.Positivity
-import Mathlib.Tactic.Ring
 
 /-!
 # Integer Lorentz Boost Rigidity, Discrete Strict-Lightcone Scattering, and 4D Causal Net Structure
@@ -39,31 +21,38 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (2) exact finite-speed causal-cone microcausality on an abstract discrete metric space `(V, dist)`
     (deriving `t`-step ball expansion from 1-step locality by induction, disjoint supports beyond
     `r_A + r_B + v * t`, and exact zero commutator `[step^[t] A, B] = 0` with zero tail outside the
-    lightcone), exact unitary 2-body S-matrix `S(delta) = exp(2 i delta)` and partial-wave optical
-    theorem `Im f(delta) = ||f(delta)||^2` (plus nontriviality `S(pi / 2) = -1 != 1` with
-    `||S(pi / 2) - 1|| = 2` and `rho`-scaled T-matrix form), and relativistic binding-inertia
-    dispersion `sqrt((2 m - E_b)^2 + P^2) < sqrt((2 m)^2 + P^2)` alongside Lorentz contraction
-    `0 < sqrt(1 - v^2) < 1` for `0 < |v| < 1`,
-(3) 4D Buchholz-Lechner-Summers antisymmetric warping form `Q_bls(kappa)` and continuous `SO^+(1, 1)`
-    wedge boost `boost01(chi)` (skew-symmetry, Lorentz metric invariance, exact preservation
-    `boost01(chi)^T * Q_bls(kappa) * boost01(chi) = Q_bls(kappa)`, raised wedge-operator covariance
-    and forward-lightcone admissibility into the right Rindler wedge, exact unitarity, reciprocity,
+    lightcone), exact closed-form partial-wave parameterization `S(delta) = exp(2 i delta)` and
+    partial-wave optical theorem `Im f(delta) = ||f(delta)||^2` (plus nontriviality
+    `S(pi / 2) = -1 != 1` with `||S(pi / 2) - 1|| = 2` and `rho`-scaled T-matrix form), and
+    algebraic relativistic dispersion and Lorentz-contraction inequalities
+    `sqrt((2 m - E_b)^2 + P^2) < sqrt((2 m)^2 + P^2)` and `0 < sqrt(1 - v^2) < 1` for
+    `0 < |v| < 1`,
+(3) 4D Buchholz-Lechner-Summers antisymmetric warping form `blsWarpMatrix kappa` and continuous
+    `SO^+(1, 1)` wedge boost `wedgeBoost01 chi` (skew-symmetry, Lorentz metric invariance, exact
+    preservation `(wedgeBoost01 chi)^T * blsWarpMatrix kappa * wedgeBoost01 chi = blsWarpMatrix kappa`,
+    raised wedge-operator covariance `blsWarpOperator kappa = eta4R * blsWarpMatrix kappa` and
+    forward-lightcone admissibility into the right Rindler wedge, exact unitarity, reciprocity,
     continuous boost invariance, and physical mass-shell nontriviality `S_bls = -1 != 1` for all
     `kappa != 0`), paired with the finite-diamond Type I Shannon-entropy upper bound
     `0 <= H(p) <= log d` (saturated by the uniform distribution) versus the discrete single-scale
     Type `III_lambda` log-ratio lattice gap `|k Delta - Delta / 2| >= Delta / 2 > 0` and dense
     log-ratio coverage under collapsing modular gaps `Delta_n -> 0^+`.
 
-Does not prove: Rank-6 tensor rigidity, numerical Blankenbecler-Sugar / Bethe-Salpeter bound-state
-quadrature or `O(a^4)` lattice anisotropy fitting, concrete 8-site `256`-dimensional `D_4` QCA
-diagonalization or `95 x 95` finite-ring Luescher eigenvalue extraction, interacting `phi^4` or
-XXZ/Thirring many-body modular spectra, von Neumann factor type classification in infinite
-dimensions, or nontriviality of the 4D continuum interacting double-cone intersection
+Does not prove: The `35 -> 4` `W(B_3)` reduction of arbitrary `Sym^4` tensors or rank-6 tensor
+rigidity (both verified in exact BigInt arithmetic in the TypeScript lab, while Lean proves the
+`4 -> 1` collapse of the `W(B_3)`-invariant quartic family), Haag-Ruelle wave-operator construction
+(asymptotic `t -> ±∞` limits, cluster states, and the Margolus QCA S-matrix) or dynamical
+bound-state derivation of relativistic dispersion and Lorentz contraction (computed in the
+TypeScript lab and not formalized in Lean), numerical Blankenbecler-Sugar / Bethe-Salpeter
+bound-state quadrature or `O(a^4)` lattice anisotropy fitting, concrete 8-site `256`-dimensional
+`D_4` QCA diagonalization or `95 x 95` finite-ring Luescher eigenvalue extraction, interacting
+`phi^4` or XXZ/Thirring many-body modular spectra, von Neumann factor type classification in
+infinite dimensions, or nontriviality of the 4D continuum interacting double-cone intersection
 `A(O) = cap_{W supset O} A(W)` without a UV cutoff.
 
 Headline theorems:
 1. `Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_integer_lorentz_boost_so31_z_d31_invariance_and_rank2_rank4_tensor_rigidity`
-2. `Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_discrete_strict_lightcone_haag_ruelle_unitarity_and_optical_theorem`
+2. `Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_discrete_strict_lightcone_partial_wave_unitarity_and_optical_theorem`
 3. `Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_rieffel_warped_bls_wedge_scattering_and_araki_woods_type_dichotomy`
 -/
 
@@ -723,19 +712,21 @@ private lemma relativistic_binding_inertia_and_contraction :
         Real.sqrt (1 - v ^ 2) < Real.sqrt 1 := Real.sqrt_lt_sqrt (by linarith) (by linarith)
         _ = 1 := Real.sqrt_one
 
-/-- **Headline Theorem 2 (Discrete Strict-Lightcone Microcausality, Unitary S-Matrix, Optical
-    Theorem, and Relativistic Binding Inertia):**
+/-- **Headline Theorem 2 (Discrete Strict-Lightcone Microcausality, Partial-Wave Unitarity, Optical
+    Theorem, and Algebraic Relativistic Kinematics):**
     On any discrete metric space `(V, dist)` with symmetric triangle-inequality distance and any
     local operator algebra with 1-step propagation radius `v`, `t`-step evolution maintains exact
     support disjointness and exact zero commutator `[step^[t] A, B] = 0` for all spacelike pairs
-    `dist x y > r_A + r_B + v * t` (zero tail outside the lightcone). The elastic two-body S-matrix
-    `S(delta) = exp(2 i delta)` is exactly unitary (`||S(delta)|| = 1`), satisfies the exact
-    partial-wave optical theorem `Im f(delta) = ||f(delta)||^2` (and `Im T = -rho ||T||^2` for
-    any density `rho > 0`), reduces to `1` at `delta = 0`, and achieves `S(pi / 2) = -1 != 1` with
-    `||S(pi / 2) - 1|| = 2`. For positive binding energy `0 < E_b < 2 m`, the bound-state
-    dispersion `sqrt((2 m - E_b)^2 + P^2)` lies strictly below `sqrt((2 m)^2 + P^2)` at every
-    momentum `P`, and `0 < sqrt(1 - v^2) < 1` for every subluminal speed `0 < |v| < 1`. -/
-theorem thm_discrete_strict_lightcone_haag_ruelle_unitarity_and_optical_theorem :
+    `dist x y > r_A + r_B + v * t` (zero tail outside the lightcone). The closed-form partial-wave
+    parameterization `S(delta) = exp(2 i delta)` is exactly unitary (`||S(delta)|| = 1`), satisfies
+    the exact partial-wave optical theorem `Im f(delta) = ||f(delta)||^2` (and
+    `Im T = -rho ||T||^2` for any density `rho > 0`), reduces to `1` at `delta = 0`, and achieves
+    `S(pi / 2) = -1 != 1` with `||S(pi / 2) - 1|| = 2`. Algebraically, for positive binding energy
+    `0 < E_b < 2 m`, the relativistic dispersion inequality
+    `sqrt((2 m - E_b)^2 + P^2) < sqrt((2 m)^2 + P^2)` holds at every momentum `P`, and the
+    Lorentz-contraction inequality `0 < sqrt(1 - v^2) < 1` holds for every subluminal speed
+    `0 < |v| < 1`. -/
+theorem thm_discrete_strict_lightcone_partial_wave_unitarity_and_optical_theorem :
     (∀ {V R : Type*} [Ring R] (dist : V → V → ℕ),
       (∀ a b : V, dist a b = dist b a) →
       (∀ a b c : V, dist a c ≤ dist a b + dist b c) →
@@ -772,17 +763,18 @@ theorem thm_discrete_strict_lightcone_haag_ruelle_unitarity_and_optical_theorem 
 
 /-! ## Section 3: Rieffel-Warped BLS Wedge Scattering and Type I / Type `III_λ` / Type `III_1` Dichotomy -/
 
-/-- Lowered `4 x 4` antisymmetric Buchholz-Lechner-Summers wedge-warping matrix `Q_bls(kappa)`. -/
+/-- Lowered `4 x 4` antisymmetric Buchholz-Lechner-Summers wedge-warping matrix
+    `Q_{mu nu} = (eta4R * Q)_{mu nu}` in the mostly-plus metric `eta4R = diag(-1, 1, 1, 1)`. -/
 def blsWarpMatrix (κ : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  !![0, κ, 0, 0;
-    -κ, 0, 0, 0;
-     0, 0, 0, 0;
-     0, 0, 0, 0]
+  !![0, -κ, 0, 0;
+     κ,  0, 0, 0;
+     0,  0, 0, 0;
+     0,  0, 0, 0]
 
-/-- Raised `4 x 4` Buchholz-Lechner-Summers wedge-admissible operator `-eta4R * Q_bls(kappa)`
+/-- Raised `4 x 4` Buchholz-Lechner-Summers wedge-admissible operator `eta4R * blsWarpMatrix kappa`
     mapping the closed forward lightcone into the closed right Rindler wedge `x_1 >= |x_0|`. -/
 def blsWarpOperator (κ : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
-  -eta4R * blsWarpMatrix κ
+  eta4R * blsWarpMatrix κ
 
 /-- Continuous `SO⁺(1, 1)` Lorentz boost along the `(x_0, x_1)` wedge plane with rapidity `chi`. -/
 def wedgeBoost01 (χ : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
@@ -791,7 +783,10 @@ def wedgeBoost01 (χ : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
      0,           0,           1, 0;
      0,           0,           0, 1]
 
-/-- Rieffel-warped two-body scattering phase `S_bls(kappa; p_1, p_2) = exp(i * (p_1 . Q_bls p_2))`. -/
+/-- Rieffel-warped two-body scattering phase
+    `S_bls(kappa; p_1, p_2) = exp(i * (p_1 . (blsWarpOperator kappa *ᵥ p_2)))`,
+    where `p_1 . (Q p_2) = p_1^T (eta4R * Q) p_2 = dotProduct p1 (blsWarpMatrix kappa *ᵥ p2)`
+    in the mostly-plus metric `eta4R = diag(-1, 1, 1, 1)`. -/
 def blsScatteringPhase (κ : ℝ) (p1 p2 : Fin 4 → ℝ) : ℂ :=
   Complex.exp (Complex.I * ((dotProduct p1 (blsWarpMatrix κ *ᵥ p2) : ℝ) : ℂ))
 
@@ -830,10 +825,10 @@ private lemma wedgeBoost01_preserves_blsWarpMatrix (χ κ : ℝ) :
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, wedgeBoost01, blsWarpMatrix]
   · ring
-  · linarith [show -(Real.sinh χ * κ * Real.sinh χ) + Real.cosh χ * κ * Real.cosh χ =
-      κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) by ring]
   · linarith [show -(Real.cosh χ * κ * Real.cosh χ) + Real.sinh χ * κ * Real.sinh χ =
       -(κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2)) by ring]
+  · linarith [show -(Real.sinh χ * κ * Real.sinh χ) + Real.cosh χ * κ * Real.cosh χ =
+      κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) by ring]
   · ring
 
 private lemma wedgeBoost01_operator_covariance_and_admissibility :
@@ -910,7 +905,7 @@ private lemma blsScatteringPhase_mass_shell_nontriviality (κ : ℝ) (hκ : κ �
       blsScatteringPhase κ p1 p2 = -1 ∧
       blsScatteringPhase κ p1 p2 ≠ 1 := by
   let p1 : Fin 4 → ℝ := ![1, 0, 0, 0]
-  let p2 : Fin 4 → ℝ := ![Real.sqrt (1 + (Real.pi / κ) ^ 2), Real.pi / κ, 0, 0]
+  let p2 : Fin 4 → ℝ := ![Real.sqrt (1 + (Real.pi / κ) ^ 2), -Real.pi / κ, 0, 0]
   have hDot : dotProduct p1 (blsWarpMatrix κ *ᵥ p2) = Real.pi := by
     simp only [p1, p2, Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpMatrix,
       Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
@@ -926,6 +921,7 @@ private lemma blsScatteringPhase_mass_shell_nontriviality (κ : ℝ) (hκ : κ �
       Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
     have hSq : Real.sqrt (1 + (Real.pi / κ) ^ 2) ^ 2 = 1 + (Real.pi / κ) ^ 2 :=
       Real.sq_sqrt (by positivity)
+    have hNegSq : (-Real.pi / κ) ^ 2 = (Real.pi / κ) ^ 2 := by ring
     linarith
   · unfold blsScatteringPhase
     rw [hDot, mul_comm Complex.I, Complex.exp_pi_mul_I]
@@ -1050,10 +1046,11 @@ private lemma typeIII_lambda_gap_and_typeIII1_density :
 
 /-- **Headline Theorem 3 (Rieffel-Warped 4D BLS Wedge Scattering and Finite-Diamond Type I vs
     Type `III_lambda` / Type `III_1` Ratio-Set Dichotomy):**
-    The 4D Buchholz-Lechner-Summers warping matrix `Q_bls(kappa)` is skew-symmetric and strictly
-    preserved by every continuous `SO⁺(1, 1)` wedge boost `boost01(chi)`, while the raised operator
-    `blsWarpOperator kappa` is wedge-boost covariant and maps the forward lightcone into the right
-    Rindler wedge for `kappa >= 0`. The resulting Rieffel-warped scattering phase `S_bls` is
+    The lowered 4D Buchholz-Lechner-Summers warping matrix `blsWarpMatrix kappa` is skew-symmetric
+    and strictly preserved by every continuous `SO⁺(1, 1)` wedge boost `wedgeBoost01 chi`, while
+    the raised operator `blsWarpOperator kappa = eta4R * blsWarpMatrix kappa` is wedge-boost
+    covariant and maps the forward lightcone into the right Rindler wedge for `kappa >= 0`. The
+    resulting Rieffel-warped scattering phase `S_bls` is
     unitary, reciprocal (`S(p_2, p_1) = star S(p_1, p_2)`), continuously boost-invariant, and
     nontrivial (`S_bls = -1 != 1` on physical mass-shell future momenta) for all `kappa != 0`.
     In contrast to finite-dimensional Type I diamonds where Shannon entropy is bounded above by

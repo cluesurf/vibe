@@ -39,42 +39,62 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     `partial beta_d`, specializing at `d = 5` to `(10, 40, 80, 80, 32)`, total chain dimension
     `242` (from the general closed form `sum f_k(d) + 1 = 3^d`), and Euler characteristic `2`
     (from the general alternating identity `sum (-1)^k f_k(d) = 1 - (-1)^d`), the explicit
-    `10 x 10` vertex Hodge-Laplacian `L_0` on `partial beta_5` (symmetry, complete orthogonal
-    eigenbasis spanning `R^10` with eigenvalues `0` (x1), `8` (x5), `10` (x4), spectral
-    completeness excluding all other eigenvalues, and `tr(L_0) = 80 = 1*0 + 5*8 + 4*10`), general
-    finite-dimensional graded Dirac-Kahler operator `D = d + d^T` identities (`D^T = D`,
-    `D^2 = d d^T + d^T d`, `Gamma D + D Gamma = 0`, `Gamma D^2 = D^2 Gamma`, spectral
-    plus/minus pairing, quadratic-form non-negativity, and harmonic-kernel equivalence), and
-    strict positivity plus continuous `c -> 1/2` limit `1 / kL` of the warped zero-mode squared
+    `10 x 10` vertex Hodge-Laplacian `L_0` on `partial beta_5` (defined directly by its `D - A`
+    adjacency formula, proving symmetry, complete orthogonal eigenbasis spanning `R^10` with
+    eigenvalues `0` (x1), `8` (x5), `10` (x4), spectral completeness excluding all other
+    eigenvalues, and `tr(L_0) = 80 = 1*0 + 5*8 + 4*10`), general finite-dimensional graded
+    Dirac-Kahler operator `D = d + d^T` identities for an abstract nilpotent operator `d` with
+    `d^2 = 0` (`D^T = D`, `D^2 = d d^T + d^T d`, `Gamma D + D Gamma = 0`, `Gamma D^2 = D^2 Gamma`,
+    spectral plus/minus pairing, quadratic-form non-negativity, and harmonic-kernel equivalence),
+    and strict positivity plus continuous `c -> 1/2` limit `1 / kL` of the warped zero-mode squared
     overlap ratio `(1 - 2c) / (1 - exp(-(1 - 2c) kL))`,
-(2) exact rational one-loop Machacek-Vaughn gauge beta coefficients `(b_1, b_2, b_3)` computed
-    directly from Standard Model and split Kaluza-Klein multiplet quantum numbers (with
-    `k_1 = 5/3`), proving the exact unification ratios `B = (b_2 - b_3) / (b_1 - b_2)` for
-    Minimal SM (`115/218`), `SU(5)` split adjoint plus electroweak-doublet scalar (`5/7`),
-    `SU(5)` split adjoint fermion-only (`23/34`), `SU(5)` light color-triplet control (`1/2`), and
-    `SO(5)` `MCHM_5` custodial top partners (`9/22`), the exact one-loop scale-independent RG
-    invariant and triple-crossing equivalence `a_3(t_12) = a_1(t_12) <-> (a_2 - a_3)/(a_1 - a_2) =
-    (b_2 - b_3)/(b_1 - b_2)`, dimension-6 proton lifetime `C * M^4 / alpha^2` monotonicity and
-    quartic scaling (`r >= 10` raises `tau_p` by `r^4 >= 10^4`), and strict separation of all nine
-    untuned discrete geometric boundary candidates (`4 pi, 32, 12 pi, 24 phi, 4 pi^2, 40, 45,
-    32 sqrt(2), 16 pi^2`) from the unified interval `(35.0, 35.6)`,
+(2) exact rational one-loop Standard Model and split-multiplet gauge beta coefficients
+    `(b_1, b_2, b_3)` computed directly from Standard Model and split Kaluza-Klein multiplet
+    quantum numbers (with `k_1 = 5/3`), proving the exact unification ratios
+    `B = (b_2 - b_3) / (b_1 - b_2)` for Minimal SM (`115/218`), `SU(5)` split adjoint plus
+    electroweak-doublet scalar (`5/7`), `SU(5)` split adjoint fermion-only (`23/34`), `SU(5)` light
+    color-triplet control (`1/2`), and `SO(5)` `MCHM_5` custodial top partners (`9/22`), the exact
+    one-loop scale-independent RG invariant and triple-crossing equivalence
+    `a_3(t_12) = a_1(t_12) <-> (a_2 - a_3)/(a_1 - a_2) = (b_2 - b_3)/(b_1 - b_2)`, dimension-6
+    proton lifetime `C * M^4 / alpha^2` monotonicity and quartic scaling (`r >= 10` raises `tau_p`
+    by `r^4 >= 10^4`), and strict separation of all nine untuned discrete geometric boundary
+    candidates (`4 pi, 32, 12 pi, 24 phi, 4 pi^2, 40, 45, 32 sqrt(2), 16 pi^2`) from the unified
+    interval `(35.0, 35.6)`,
 (3) exact discrete Kaloper-Padilla global action variational stationarity (`HasDerivAt` with
-    respect to `Lambda_bare` and `lam > 0`) on an arbitrary finite nonempty positive-volume 4D
-    Regge triangulation, proving that every stationary point satisfies
-    `Lambda_eff = Lambda_bare + lam^4 (rho_0 + Delta_rho) = (1 / (4 V_tot)) sum V_sigma T_sigma`
-    with exact global cancellation `Lambda_eff(Delta_rho_2) - Lambda_eff(Delta_rho_1) = 0`, exact
-    zero radiative derivative `HasDerivAt Lambda_eff_stationary 0 Delta_rho`, non-vacuous
-    existence of stationary solutions, linear unsequestered contrast, connected cell-graph
-    constancy reducing local two-4-form sequestering to the global theorem, and exact golden-ratio
-    Lucas-number anti-numerology step rigidity (`phi^2 = phi + 1`, `w = (3 - sqrt 5)/2`,
+    respect to `Lambda_bare` and `lam > 0`) on an arbitrary finite nonempty positive-volume
+    discrete cell complex with fixed `(V_sigma, T_sigma)`, proving that every stationary point
+    satisfies `Lambda_eff = Lambda_bare + lam^4 (rho_0 + Delta_rho) = (1 / (4 V_tot)) sum V_sigma
+    T_sigma` with exact global cancellation `Lambda_eff(Delta_rho_2) - Lambda_eff(Delta_rho_1) = 0`,
+    exact zero radiative derivative `HasDerivAt Lambda_eff_stationary 0 Delta_rho`, non-vacuous
+    existence of a single `Delta_rho`-independent `(S_matter, sigma_glob)` stationary branch
+    (`lam_stat _ = 1`, `sigma_glob u = (V_tot * mu^4) * u`) that directly inhabits the universal
+    stationarity and derivative conjunct for all `Delta_rho : R`, linear unsequestered contrast,
+    connected cell-graph constancy (`Lambda_cell u = Lambda_cell v` across adjacent cells implies
+    a single global constant `Lambda_glob` factoring out of the volume sum, not a full reduction of
+    local two-4-form sequestering to the global action, which retains an additional radiatively
+    stable flux-ratio constant `Delta_Lambda_flux`), and exact golden-ratio Lucas-number
+    anti-numerology step rigidity (`phi^2 = phi + 1`, `w = (3 - sqrt 5)/2`,
     `phi^16 + phi^(-16) = 2207`, `2206 < w^(-8) < 2207`) proving every single integer depth step
     `L -> L - 1` multiplies `(M w^(2 L))^4` by strictly more than `2206`.
 
-Does not prove: Two-loop coupled Machacek-Vaughn Runge-Kutta numerical trajectories, numerical
-Householder-QL diagonalization of higher `40 x 40` through `242 x 242` chain Laplacians `L_1..L_4`,
-eighteen-observable PDG/NuFIT flavor chi-squared fits or complex Takagi singular-value
-factorizations, dynamical determination of the bare residual dark-energy density from cosmological
-history selection, or non-perturbative 4D quantum gravity.
+Does not prove:
+- Two-loop coupled Machacek-Vaughn Runge-Kutta numerical trajectories, or fixing the `O(1)`
+  ultraviolet gauge coupling normalization (`alpha_GUT^(-1)`) and `O(1)` Yukawa prefactors or
+  finer bulk-flux moduli (needed to close the `-4.37 sigma` unification residual and the
+  `chi^2 / dof = 2813.1` flavor floor), which remain open.
+- Explicit simplicial boundary matrices `B_1..B_4`, the `242 x 242` Dirac operator `D_orth` on
+  `partial beta_5`, or numerical Householder-QL diagonalization of higher `40 x 40` through
+  `242 x 242` chain Laplacians `L_1..L_4` (constructed in the TypeScript lab rather than Lean,
+  where `L_0` is defined directly by its `10 x 10` adjacency formula `D - A` and the Dirac-Kahler
+  identities are proved for an abstract `d` with `d^2 = 0`).
+- Eighteen-observable PDG/NuFIT flavor chi-squared fits or complex Takagi singular-value
+  factorizations.
+- Regge edge-length metric variations (`delta S / delta l_e = 0`), dynamical backreaction of
+  `(V_sigma, T_sigma)`, the discrete 3-form/4-form cochain action, local `lam_cell` dynamics, or
+  the additional radiatively stable flux-ratio constant `Delta_Lambda_flux` of local two-4-form
+  sequestering.
+- Dynamical determination of the bare residual dark-energy density from cosmological history
+  selection or non-perturbative 4D quantum gravity.
 
 Headline theorems:
 1. `Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_orthoplex_boundary_chain_complex_euler_and_hodge_spectrum`
@@ -633,8 +653,8 @@ def mkGaugeMultiplet (mult : ℚ) (isScalar : Bool) (dimC dimW dynC dynW Y : ℚ
     dynkinSU2 := dynW
     dynkinSU3 := dynC }
 
-/-- Exact rational one-loop Machacek-Vaughn beta-coefficient shift `(Delta b_1, Delta b_2, Delta b_3)`
-    contributed by a single gauge multiplet. -/
+/-- Exact rational one-loop Standard Model and split-multiplet gauge beta-coefficient shift
+    `(Delta b_1, Delta b_2, Delta b_3)` contributed by a single gauge multiplet. -/
 def multipletOneLoopShift (m : GaugeMultipletSpec) : ℚ × ℚ × ℚ :=
   let spinFactor : ℚ := if m.isScalar then 1 / 3 else 2 / 3
   (spinFactor * (m.multiplicity * m.dimSU2 * m.dimSU3) * m.dynkinU1,
@@ -677,9 +697,9 @@ def so5Mchm5TopPartnersExtra : List GaugeMultipletSpec :=
 def su5SplitColorTripletControlExtra : List GaugeMultipletSpec :=
   [ mkGaugeMultiplet 1 true 3 1 (1 / 2) 0 (-1 / 3) ]
 
-/-- Exact rational one-loop Machacek-Vaughn beta triple `(b_1, b_2, b_3)` obtained by adding the
-    gauge self-interaction baseline `(0, -22/3, -11)` to all six-flavor Standard Model and extra
-    Kaluza-Klein multiplets. -/
+/-- Exact rational one-loop Standard Model and split-multiplet gauge beta triple `(b_1, b_2, b_3)`
+    obtained by adding the gauge self-interaction baseline `(0, -22/3, -11)` to all six-flavor
+    Standard Model and extra Kaluza-Klein multiplets. -/
 def oneLoopBetaTriple (extra : List GaugeMultipletSpec) : ℚ × ℚ × ℚ :=
   let all := standardModelSixFlavorMultiplets ++ extra
   let shifts := all.map multipletOneLoopShift
@@ -919,12 +939,12 @@ private lemma untuned_geometric_uv_candidates_outside_unified_window :
   · rw [abs_of_pos (by linarith)]; linarith
   · rw [abs_of_pos (by linarith)]; linarith
 
-/-- **Headline Theorem 2:** Exact rational one-loop Machacek-Vaughn gauge beta coefficients
-    `(b_1, b_2, b_3)` and unification slope ratios `B = (b_2 - b_3) / (b_1 - b_2)` derived directly
-    from multiplet quantum numbers for Minimal SM (`115/218`), `SU(5)` split adjoint plus
-    electroweak-doublet scalar (`5/7`), `SU(5)` split adjoint fermion-only (`23/34`), `SO(5)`
-    `MCHM_5` custodial top partners (`9/22`), and `SU(5)` light color-triplet control (`1/2`),
-    exact one-loop scale-invariant RG relation and triple-crossing equivalence at `t_12`,
+/-- **Headline Theorem 2:** Exact rational one-loop Standard Model and split-multiplet gauge beta
+    coefficients `(b_1, b_2, b_3)` and unification slope ratios `B = (b_2 - b_3) / (b_1 - b_2)`
+    derived directly from multiplet quantum numbers for Minimal SM (`115/218`), `SU(5)` split
+    adjoint plus electroweak-doublet scalar (`5/7`), `SU(5)` split adjoint fermion-only (`23/34`),
+    `SO(5)` `MCHM_5` custodial top partners (`9/22`), and `SU(5)` light color-triplet control
+    (`1/2`), exact one-loop scale-invariant RG relation and triple-crossing equivalence at `t_12`,
     dimension-6 proton lifetime `C * M^4 / alpha^2` monotonicity and quartic sensitivity
     (`r >= 10` raises `tau_p` by at least `10^4`), and strict separation (gap `> 2`) of all nine
     untuned discrete geometric boundary candidates from the unified window `(35.0, 35.6)`. -/
@@ -993,11 +1013,11 @@ theorem thm_one_loop_split_multiplet_unification_ratio_and_proton_lifetime_scali
 
 /-! ## Section 3: Discrete Kaloper-Padilla Vacuum Sequestering and Golden-Ratio Seesaw Step Rigidity -/
 
-/-- Discrete Kaloper-Padilla global action on a finite 4D Regge triangulation `S` with positive
-    cell 4-volumes `V`, gravitational action `S_grav`, Weyl-rescaled matter action `S_matter(lam)`,
-    global auxiliary potential `sigma_glob(Lambda_bare / (lam^4 mu^4))`, bare cosmological constant
-    `Lambda_bare`, scaling parameter `lam`, baseline vacuum energy `rho0`, and radiative shift
-    `Delta_rho`. -/
+/-- Discrete Kaloper-Padilla global action on a finite nonempty discrete cell complex `S` with
+    fixed positive cell 4-volumes `V`, gravitational action `S_grav`, Weyl-rescaled matter action
+    `S_matter(lam)`, global auxiliary potential `sigma_glob(Lambda_bare / (lam^4 mu^4))`, bare
+    cosmological constant `Lambda_bare`, scaling parameter `lam`, baseline vacuum energy `rho0`,
+    and radiative shift `Delta_rho`. -/
 def discreteKaloperPadillaAction {S : Type*} [Fintype S]
     (V : S → ℝ) (S_grav : ℝ) (S_matter : ℝ → ℝ) (σ_glob : ℝ → ℝ)
     (μ ρ0 Δρ Λ_bare lam : ℝ) : ℝ :=
@@ -1182,26 +1202,45 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {S : Type*} [Fin
           0 (lam_stat Δρ)) →
       ∀ Δρ : ℝ,
         HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ) ∧
-    (∀ (Δρ lam : ℝ), 0 < lam →
-      ∃ (S_matter σ_glob : ℝ → ℝ) (Λ_bare σ' : ℝ),
-        HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam ∧
-        HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) ∧
+    (∃ (S_matter σ_glob : ℝ → ℝ) (Λ_stat lam_stat σ'_stat : ℝ → ℝ),
+      (∀ Δρ : ℝ, 0 < lam_stat Δρ) ∧
+      (∀ Δρ : ℝ,
+        HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ)) ∧
+      (∀ Δρ : ℝ,
+        HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))) ∧
+      (∀ Δρ : ℝ,
         HasDerivAt
-          (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam) 0 Λ_bare ∧
+          (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L (lam_stat Δρ))
+          0 (Λ_stat Δρ)) ∧
+      (∀ Δρ : ℝ,
         HasDerivAt
-          (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l) 0 lam ∧
-        effectiveCosmologicalConstant Λ_bare lam ρ0 Δρ = quarterHistoryMatterTrace V T) ∧
+          (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ (Λ_stat Δρ) l)
+          0 (lam_stat Δρ)) ∧
+      (∀ Δρ : ℝ,
+        effectiveCosmologicalConstant (Λ_stat Δρ) (lam_stat Δρ) ρ0 Δρ =
+          quarterHistoryMatterTrace V T) ∧
+      (∀ Δρ : ℝ,
+        HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ)) ∧
     (∀ (Λ_bare lam Δρ : ℝ),
       HasDerivAt (fun x => effectiveCosmologicalConstant Λ_bare lam ρ0 x) (lam ^ 4) Δρ) := by
-  refine ⟨?_, ?_, ?_, ?_⟩
-  · intro Sm1 sg1 Sm2 sg2 Δρ1 Λ1 lam1 σ'1 Δρ2 Λ2 lam2 σ'2 hL1 hL2
-      hM1 hG1 hSL1 hSl1 hM2 hG2 hSL2 hSl2
-    have h1 := discrete_kaloper_padilla_stationarity_sequestering V T hV S_grav Sm1 sg1
-      μ ρ0 Δρ1 Λ1 lam1 σ'1 hL1 hMu hM1 hG1 hSL1 hSl1
-    have h2 := discrete_kaloper_padilla_stationarity_sequestering V T hV S_grav Sm2 sg2
-      μ ρ0 Δρ2 Λ2 lam2 σ'2 hL2 hMu hM2 hG2 hSL2 hSl2
-    rw [h1, h2, sub_self]
-  · intro Sm sg Λ_stat lam_stat σ'_stat hLam hM hG hSL hSl Δρ
+  have hUniv :
+      ∀ (S_matter σ_glob : ℝ → ℝ) (Λ_stat lam_stat σ'_stat : ℝ → ℝ),
+        (∀ Δρ : ℝ, 0 < lam_stat Δρ) →
+        (∀ Δρ : ℝ,
+          HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ)) →
+        (∀ Δρ : ℝ,
+          HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))) →
+        (∀ Δρ : ℝ,
+          HasDerivAt
+            (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L (lam_stat Δρ))
+            0 (Λ_stat Δρ)) →
+        (∀ Δρ : ℝ,
+          HasDerivAt
+            (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ (Λ_stat Δρ) l)
+            0 (lam_stat Δρ)) →
+        ∀ Δρ : ℝ,
+          HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ := by
+    intro Sm sg Λ_stat lam_stat σ'_stat hLam hM hG hSL hSl Δρ
     have hConstFun :
         (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) =
           fun _ => quarterHistoryMatterTrace V T := by
@@ -1210,42 +1249,87 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {S : Type*} [Fin
         μ ρ0 x (Λ_stat x) (lam_stat x) (σ'_stat x) (hLam x) hMu (hM x) (hG x) (hSL x) (hSl x)
     rw [hConstFun]
     exact hasDerivAt_const Δρ (quarterHistoryMatterTrace V T)
-  · intro Δρ lam hLam
-    have hVtotPos : 0 < ∑ σ : S, V σ :=
+  refine ⟨?_, hUniv, ?_, ?_⟩
+  · intro Sm1 sg1 Sm2 sg2 Δρ1 Λ1 lam1 σ'1 Δρ2 Λ2 lam2 σ'2 hL1 hL2
+      hM1 hG1 hSL1 hSl1 hM2 hG2 hSL2 hSl2
+    have h1 := discrete_kaloper_padilla_stationarity_sequestering V T hV S_grav Sm1 sg1
+      μ ρ0 Δρ1 Λ1 lam1 σ'1 hL1 hMu hM1 hG1 hSL1 hSl1
+    have h2 := discrete_kaloper_padilla_stationarity_sequestering V T hV S_grav Sm2 sg2
+      μ ρ0 Δρ2 Λ2 lam2 σ'2 hL2 hMu hM2 hG2 hSL2 hSl2
+    rw [h1, h2, sub_self]
+  · have hVtotPos : 0 < ∑ σ : S, V σ :=
       Finset.sum_pos (fun σ _ => hV σ) Finset.univ_nonempty
     let S_matter : ℝ → ℝ := fun l => (∑ σ : S, V σ * T σ) * Real.log l
-    let σ' : ℝ := (∑ σ : S, V σ) * (lam ^ 4 * μ ^ 4)
-    let σ_glob : ℝ → ℝ := fun u => σ' * u
-    let Λ_bare : ℝ := quarterHistoryMatterTrace V T - lam ^ 4 * (ρ0 + Δρ)
-    have hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam := by
-      have hLog : HasDerivAt Real.log lam⁻¹ lam := Real.hasDerivAt_log hLam.ne'
+    let σ'0 : ℝ := (∑ σ : S, V σ) * μ ^ 4
+    let σ_glob : ℝ → ℝ := fun u => σ'0 * u
+    let lam_stat : ℝ → ℝ := fun _ => 1
+    let σ'_stat : ℝ → ℝ := fun _ => σ'0
+    let Λ_stat : ℝ → ℝ := fun Δρ => quarterHistoryMatterTrace V T - (ρ0 + Δρ)
+    have hLamPos : ∀ Δρ : ℝ, 0 < lam_stat Δρ := fun _ => by dsimp only [lam_stat]; norm_num
+    have hMat :
+        ∀ Δρ : ℝ,
+          HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ) := by
+      intro Δρ
+      dsimp only [lam_stat]
+      have hLog : HasDerivAt Real.log (1 : ℝ)⁻¹ 1 := Real.hasDerivAt_log one_ne_zero
       have hMul := hLog.const_mul (∑ σ : S, V σ * T σ)
-      have hEq : (∑ σ : S, V σ * T σ) * lam⁻¹ = (1 / lam) * ∑ σ : S, V σ * T σ := by ring
+      have hEq : (∑ σ : S, V σ * T σ) * (1 : ℝ)⁻¹ = (1 / (1 : ℝ)) * ∑ σ : S, V σ * T σ := by ring
       rw [hEq] at hMul
       exact hMul
-    have hGlob : HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) := by
-      simpa only [σ_glob, mul_one] using (hasDerivAt_id' (Λ_bare / (lam ^ 4 * μ ^ 4))).const_mul σ'
-    have hDerivs :=
-      discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ'
-        hLam hMu hMat hGlob
-    have hZero1 : -(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4) = 0 := by
-      dsimp only [σ']
-      have hDenNe : lam ^ 4 * μ ^ 4 ≠ 0 := by positivity
-      field_simp [hDenNe]
+    have hGlob :
+        ∀ Δρ : ℝ,
+          HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4)) := by
+      intro Δρ
+      simpa only [σ_glob, σ'_stat, mul_one] using
+        (hasDerivAt_id' (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))).const_mul σ'0
+    have hStatL :
+        ∀ Δρ : ℝ,
+          HasDerivAt
+            (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L (lam_stat Δρ))
+            0 (Λ_stat Δρ) := by
+      intro Δρ
+      have hDerivs :=
+        discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ
+          (Λ_stat Δρ) (lam_stat Δρ) (σ'_stat Δρ) (hLamPos Δρ) hMu (hMat Δρ) (hGlob Δρ)
+      have hZero1 : -(∑ σ : S, V σ) + σ'_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4) = 0 := by
+        dsimp only [σ'_stat, σ'0, lam_stat]
+        have hMu4Ne : μ ^ 4 ≠ 0 := by positivity
+        field_simp [hMu4Ne]
+        ring
+      rw [hZero1] at hDerivs
+      exact hDerivs.1
+    have hStatLam :
+        ∀ Δρ : ℝ,
+          HasDerivAt
+            (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ (Λ_stat Δρ) l)
+            0 (lam_stat Δρ) := by
+      intro Δρ
+      have hDerivs :=
+        discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ
+          (Λ_stat Δρ) (lam_stat Δρ) (σ'_stat Δρ) (hLamPos Δρ) hMu (hMat Δρ) (hGlob Δρ)
+      have hZero2 :
+          -4 * lam_stat Δρ ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+            (1 / lam_stat Δρ) * (∑ σ : S, V σ * T σ) +
+            σ'_stat Δρ * (-4 * Λ_stat Δρ / (lam_stat Δρ ^ 5 * μ ^ 4)) = 0 := by
+        dsimp only [σ'_stat, σ'0, lam_stat, Λ_stat, quarterHistoryMatterTrace]
+        field_simp [hMu.ne', hVtotPos.ne']
+        ring
+      rw [hZero2] at hDerivs
+      exact hDerivs.2
+    have hEffEq :
+        ∀ Δρ : ℝ,
+          effectiveCosmologicalConstant (Λ_stat Δρ) (lam_stat Δρ) ρ0 Δρ =
+            quarterHistoryMatterTrace V T := by
+      intro Δρ
+      unfold effectiveCosmologicalConstant
+      dsimp only [Λ_stat, lam_stat]
       ring
-    have hZero2 :
-        -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
-          (1 / lam) * (∑ σ : S, V σ * T σ) +
-          σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4)) = 0 := by
-      dsimp only [σ', Λ_bare, quarterHistoryMatterTrace]
-      field_simp [hLam.ne', hMu.ne', hVtotPos.ne']
-      ring
-    rw [hZero1] at hDerivs
-    rw [hZero2] at hDerivs
-    refine ⟨S_matter, σ_glob, Λ_bare, σ', hMat, hGlob, hDerivs.1, hDerivs.2, ?_⟩
-    unfold effectiveCosmologicalConstant
-    dsimp only [Λ_bare]
-    ring
+    have hEffDeriv :
+        ∀ Δρ : ℝ,
+          HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ :=
+      hUniv S_matter σ_glob Λ_stat lam_stat σ'_stat hLamPos hMat hGlob hStatL hStatLam
+    exact ⟨S_matter, σ_glob, Λ_stat, lam_stat, σ'_stat,
+      hLamPos, hMat, hGlob, hStatL, hStatLam, hEffEq, hEffDeriv⟩
   · intro Λ_bare lam Δρ
     unfold effectiveCosmologicalConstant
     have h1 : HasDerivAt (fun x : ℝ => ρ0 + x) 1 Δρ :=
@@ -1254,6 +1338,13 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {S : Type*} [Fin
       simpa only [mul_one] using (h1.const_mul (lam ^ 4)).const_add Λ_bare
     exact h2
 
+/-- Connected cell-graph constancy: if `Lambda_cell u = Lambda_cell v` across every adjacent pair
+    of a connected finite nonempty cell graph, then `Lambda_cell` takes a single global constant
+    value `Lambda_glob` factoring out of the volume sum `sum_sigma Lambda_cell sigma * vol sigma`.
+    This proves connected cell-graph constancy only, not the full reduction of local two-4-form
+    sequestering to the global action (which retains an additional radiatively stable flux-ratio
+    constant `Delta_Lambda_flux`, and whose discrete 3-form/4-form cochain action and local
+    `lam_cell` dynamics are not formalized here). -/
 private lemma local_two_four_form_connected_graph_reduction {V : Type*} [Fintype V] [Nonempty V]
     (adj : V → V → Prop) (hConn : CellGraphConnected adj)
     (Λ_cell vol : V → ℝ) (hEdge : ∀ u v : V, adj u v → Λ_cell u = Λ_cell v) :
@@ -1381,15 +1472,22 @@ private lemma golden_ratio_lucas16_and_seesaw_step_rigidity :
 
 /-- **Headline Theorem 3:** Exact discrete Kaloper-Padilla global action variational stationarity
     (`HasDerivAt` with respect to `Lambda_bare` and `lam > 0`) on an arbitrary finite nonempty
-    positive-volume 4D Regge triangulation: every stationary point satisfies
-    `Lambda_bare + lam^4 * (rho_0 + Delta_rho) = (1 / (4 V_tot)) * sum V_sigma T_sigma`, proving
-    exact global radiative cancellation `Lambda_eff(Delta_rho_2) - Lambda_eff(Delta_rho_1) = 0`,
-    exact zero radiative derivative `HasDerivAt Lambda_eff_stationary 0 Delta_rho`, non-vacuous
-    existence of stationary points, linear unsequestered GR shift `HasDerivAt ... (lam^4) Delta_rho`,
-    connected cell-graph constancy reducing local two-4-form sequestering to the global theorem,
-    and exact golden-ratio Lucas-number anti-numerology rigidity (`phi^2 = phi + 1`,
-    `w = (3 - sqrt 5)/2`, `phi^16 + phi^(-16) = 2207`, `2206 < w^(-8) < 2207`) proving every single
-    integer depth step `L -> L - 1` multiplies `(M w^(2 L))^4` by strictly more than `2206`. -/
+    positive-volume discrete cell complex with fixed `(V_sigma, T_sigma)`: every stationary point
+    satisfies `Lambda_bare + lam^4 * (rho_0 + Delta_rho) = (1 / (4 V_tot)) * sum V_sigma T_sigma`,
+    proving exact global radiative cancellation
+    `Lambda_eff(Delta_rho_2) - Lambda_eff(Delta_rho_1) = 0`, exact zero radiative derivative
+    `HasDerivAt Lambda_eff_stationary 0 Delta_rho`, non-vacuous existence of a single
+    `Delta_rho`-independent `(S_matter, sigma_glob)` stationary branch (`lam_stat _ = 1`,
+    `sigma_glob u = (V_tot * mu^4) * u`) that directly inhabits the universal stationarity and
+    derivative conjunct for all `Delta_rho : R`, linear unsequestered GR shift
+    `HasDerivAt ... (lam^4) Delta_rho`, connected cell-graph constancy (`Lambda_cell u =
+    Lambda_cell v` across adjacent cells implies a single global constant `Lambda_glob` factoring
+    out of the volume sum, rather than a full reduction of local two-4-form sequestering to the
+    global action which retains an additional radiatively stable flux-ratio constant
+    `Delta_Lambda_flux`), and exact golden-ratio Lucas-number anti-numerology rigidity
+    (`phi^2 = phi + 1`, `w = (3 - sqrt 5)/2`, `phi^16 + phi^(-16) = 2207`,
+    `2206 < w^(-8) < 2207`) proving every single integer depth step `L -> L - 1` multiplies
+    `(M w^(2 L))^4` by strictly more than `2206`. -/
 theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity :
     (∀ {S : Type} [Fintype S] [Nonempty S]
       (V T : S → ℝ), (∀ σ : S, 0 < V σ) →
@@ -1452,17 +1550,25 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
               0 (lam_stat Δρ)) →
           ∀ Δρ : ℝ,
             HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ) ∧
-        (∀ (Δρ lam : ℝ), 0 < lam →
-          ∃ (S_matter σ_glob : ℝ → ℝ) (Λ_bare σ' : ℝ),
-            HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam ∧
-            HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) ∧
+        (∃ (S_matter σ_glob : ℝ → ℝ) (Λ_stat lam_stat σ'_stat : ℝ → ℝ),
+          (∀ Δρ : ℝ, 0 < lam_stat Δρ) ∧
+          (∀ Δρ : ℝ,
+            HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ)) ∧
+          (∀ Δρ : ℝ,
+            HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))) ∧
+          (∀ Δρ : ℝ,
             HasDerivAt
-              (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
-              0 Λ_bare ∧
+              (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L (lam_stat Δρ))
+              0 (Λ_stat Δρ)) ∧
+          (∀ Δρ : ℝ,
             HasDerivAt
-              (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l)
-              0 lam ∧
-            effectiveCosmologicalConstant Λ_bare lam ρ0 Δρ = quarterHistoryMatterTrace V T) ∧
+              (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ (Λ_stat Δρ) l)
+              0 (lam_stat Δρ)) ∧
+          (∀ Δρ : ℝ,
+            effectiveCosmologicalConstant (Λ_stat Δρ) (lam_stat Δρ) ρ0 Δρ =
+              quarterHistoryMatterTrace V T) ∧
+          (∀ Δρ : ℝ,
+            HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ)) ∧
         (∀ (Λ_bare lam Δρ : ℝ),
           HasDerivAt (fun x => effectiveCosmologicalConstant Λ_bare lam ρ0 x) (lam ^ 4) Δρ)) ∧
     (∀ {V : Type} [Fintype V] [Nonempty V]

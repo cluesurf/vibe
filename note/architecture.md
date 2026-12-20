@@ -71,6 +71,7 @@ Each subfolder is one concern. The taxonomy:
 | `check/`          | the base invariants as predicates                 | `invariant` (conservesCharge, isReversible), `verify-*` scripts                               |
 | `model/`          | the committed model as a fluent DSL               | `vibe`                                                                                        |
 | `compute/`        | GPU shaders, hyperbolic runtime, and Rust physics crates | `hyperbolic-runtime`, `physics/*-rust/`, `wave.wgsl`                                   |
+| `physics/`        | deterministic physics audit laboratories          | `warped-hardwall-ym-confinement-and-tomboulis-bounds-lab`, `inhomogeneous-perfect-regge-faddeev-popov-measure-lab`, `integer-boost-rigidity-and-interacting-4d-causal-net-lab`, `discrete-orthoplex-unification-yukawa-and-sequestering-lab` |
 | `proof/`          | Lean `4.35.0` formal proofs and comparator locks  | `Vibe.lean`, `Vibe/*.lean`, `comparator.json`                                                 |
 | `hardware/`       | quantum hardware and neutral-atom QPU emitters    | `hyperbolic-qutrit-compiler`                                                                  |
 | `draw/`           | 2D drawing primitives                             | `color` (the tone palette), `vector`, `raster` (canvas, disk), `animation` (frames)           |

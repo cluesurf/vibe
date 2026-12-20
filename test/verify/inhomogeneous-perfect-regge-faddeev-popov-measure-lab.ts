@@ -136,9 +136,16 @@ function main(): void {
   )
   for (const row of part2A.flowTimeRows) {
     console.log(
-      `  T=${row.flowTime.toFixed(2)} (nodes=${row.quadratureNodesPerDimension}^2): |<e^{i phi}>|=${row.gauge1WithFaddeevPopov.averagePhaseModulus.toFixed(5)} | G1 <V4>=(${formatComplex(row.gauge1WithFaddeevPopov.expectationLorentzianFourVolume, 5)}), G2 <V4>=(${formatComplex(row.gauge2WithFaddeevPopov.expectationLorentzianFourVolume, 5)}), NoFP <V4>=(${formatComplex(row.gauge1MissingFaddeevPopovControl.expectationLorentzianFourVolume, 5)}) | min|V4|=${row.minimumSimplexVolumeModulus.toExponential(2)}`,
+      `  T=${row.flowTime.toFixed(2)} (nodes=${row.quadratureNodesR}x${row.quadratureNodesQ}): |<e^{i phi}>|=${row.gauge1WithFaddeevPopov.averagePhaseModulus.toFixed(5)} | G1 <V4>=(${formatComplex(row.gauge1WithFaddeevPopov.expectationLorentzianFourVolume, 5)}), G2 <V4>=(${formatComplex(row.gauge2WithFaddeevPopov.expectationLorentzianFourVolume, 5)}), NoFP <V4>=(${formatComplex(row.gauge1MissingFaddeevPopovControl.expectationLorentzianFourVolume, 5)}) | min|V4|=${row.minimumSimplexVolumeModulus.toExponential(2)}`,
     )
   }
+  const peakRow = part2A.flowTimeRows[part2A.flowTimeRows.length - 1]!
+  console.log(
+    `  Peak T=${peakRow.flowTime.toFixed(2)} <sum A eps>: G1=(${formatComplex(peakRow.gauge1WithFaddeevPopov.expectationEinsteinHilbertAction, 5)}), G2=(${formatComplex(peakRow.gauge2WithFaddeevPopov.expectationEinsteinHilbertAction, 5)}), NoFP=(${formatComplex(peakRow.gauge1MissingFaddeevPopovControl.expectationEinsteinHilbertAction, 5)})`,
+  )
+  console.log(
+    `  Peak T=${peakRow.flowTime.toFixed(2)} Var(q): G1=(${formatComplex(peakRow.gauge1WithFaddeevPopov.spinTwoCurvatureVariance, 6)}), G2=(${formatComplex(peakRow.gauge2WithFaddeevPopov.spinTwoCurvatureVariance, 6)}), NoFP=(${formatComplex(peakRow.gauge1MissingFaddeevPopovControl.spinTwoCurvatureVariance, 6)})`,
+  )
   console.log(
     `  Sign-problem cure: raw T=0 |<e^{i phi}>|=${part2A.rawRealAxisAveragePhaseModulus.toFixed(5)} -> peak M_T=${part2A.peakFlowedAveragePhaseModulus.toFixed(5)} (${part2A.signProblemCureFactor.toFixed(2)}x cure)`,
   )
