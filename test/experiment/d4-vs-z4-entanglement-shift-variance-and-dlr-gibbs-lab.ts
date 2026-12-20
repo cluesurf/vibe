@@ -422,7 +422,7 @@ function main(): void {
   )
   assertCondition(
     elapsedSeconds < 15,
-    `Total runtime exceeded 15 s laptop budget: ${elapsedSeconds.toFixed(2)} s`,
+    `Total runtime exceeded 15 s runtime budget: ${elapsedSeconds.toFixed(2)} s`,
   )
 
   console.log('ALL ASSERTIONS PASSED (0 failures).')

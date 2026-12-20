@@ -12,6 +12,7 @@ public import Mathlib.Data.Matrix.Mul
 public import Mathlib.GroupTheory.Perm.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Logic.Relation
 
@@ -21,6 +22,7 @@ import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
+import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Data.Fintype.Perm
 import Mathlib.LinearAlgebra.Dimension.Constructions
@@ -38,22 +40,26 @@ import Mathlib.Tactic.Ring
 # Five-Dimensional Congruence Quotient Cohomology, Curved `AdS₅` Hodge Calibration, and Gauged Chiral Orbifold Mirror Gapping
 
 Scope: Three exact, custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) exact `ZMod 2` and odd-characteristic linear `b₁⁽⁴⁾ - b₁⁽³⁾ ≥ V - 2` bounds on gallery-connected
-    `S₃` 3-colored complexes with 2-colored 4-cycles, octahedral pyramid derivations, 32-regular
-    5-orthoplex incidence (`E = 16 V`, `3 F₃ = 80 V`, `F₄ = 40 V`), and flat `ZMod 2` double covers,
-(2) exact 5-orthoplex geodesic triangle area `A₃^{tan} = (2 / 5) d² < (√3 / 4) d²`, full `W(B₅)`
-    (`3,840`-element) bivector isotropy, curved Klein-ball inverse metric, determinant `(1 - r²)⁻⁶`,
-    `Λ²` eigenvalues, `HasDerivAt` curved `AdS₅` Maxwell ODE, and warped `AdS₅` funnel gauge brackets,
-(3) explicit `8 × 8` `Cl(0, 7)` gamma matrices, `S⁶` mass-squared isotropy, `SU(2)_L` and `S³ ⊂ S⁶`
-    `U(1)` invariance, exponential orbifold localization, `P_R`-only `Spin(7)` uniform mirror gap,
-    whole-slice Golterman-Shamir-Pletcher mirror resurgence, and Shamir overlap residual decay.
+(1) linear `b₁⁽⁴⁾ - b₁⁽³⁾ ≥ V - 2` bounds on gallery-connected 3-colored complexes with
+    `HasOctahedralPyramids`, 5-orthoplex incidence (`E = 16 V`, `3 F₃ = 80 V`, `F₄ = 40 V`),
+    and `flatZMod2DoubleCover` degree preservation plus 3-edge/6-edge killer-cocycle walks,
+(2) `cosh(2 log φ) = 3 / 2` geodesic triangle area `A₃^{tan} = (2 / 5) d²`, `W(B₅)` bivector
+    isotropy on `kleinBivectorMetric`, curved `AdS₅` Maxwell ODE with `z → 0⁺` series convergence
+    and positivity, and two-sided warped `AdS₅` funnel gauge brackets,
+(3) `8 × 8` `Cl(0, 7)` matrices, `16 × 16` `spin7Majorana16` `SU(2)_L × U(1)` invariance,
+    codimension-1 (`ψ(0) = 0`) mixed `P_R`-only `Spin(7)` mirror gap (`g ≥ 1` and all `g > 0`),
+    whole-slice GSP mirror resurgence on the same subspace, and Shamir overlap residual decay.
 
 Does not prove: Monte Carlo heatbath and over-relaxation plaquette coexistence (`SU(2)` `β_c ≈ 2.954`,
 `SU(3)` `β_c ≈ 7.471`), numerical quadrature for `Vol₅ = (7 / 12) ζ(3)` or Möbius-shifted Stokes fluxes,
 concrete `Q₃⁽¹⁹²⁾` and `Q₃⁽³⁸⁴⁾` congruence-quotient BFS or `GF(2)` cocycle searches, or dynamical 4D
 `SU(2)_L × U(1)` gauge-ensemble chiral fermion spectra (all verified numerically in the companion
-deterministic TypeScript laboratory). Continuum 4D chiral gauge theory and nonperturbative `a → 0`
-existence remain open.
+TypeScript laboratory). Continuum 4D chiral gauge theory and nonperturbative `a → 0` existence remain open.
+
+Headline theorems:
+- `thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invariants`
+- `thm_ads5_geodesic_triangle_area_wb5_bivector_isotropy_and_harmonic_maxwell_calibration`
+- `thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_gap`
 -/
 
 set_option autoImplicit false
@@ -659,7 +665,7 @@ private lemma coboundaryDelta3_zmod2CyclicCochain {V : ℕ} (X : ThreeColoredTwo
   simp [isForwardColorStep]
 
 /-- Alternating color-signed 1-cochain `A_f(u → w) = s(c(u), c(w)) (f(u) + f(w))` over any field
-    `K`, matching the exact Lab 10C extensive `b₁⁽⁴⁾` construction. -/
+    `K`, matching the exact extensive `b₁⁽⁴⁾` construction in the companion TypeScript laboratory. -/
 def alternatingColorCochain {V : ℕ} (X : ThreeColoredTwoComplex V) (K : Type*) [Field K] :
     (Fin V → K) →ₗ[K] (Fin X.edgeCount → K) where
   toFun f e :=
@@ -892,6 +898,122 @@ private lemma octahedral_pyramid_two_coloring_and_flatness {K : Type*} [Ring K]
   have hp2 : eEdge 2 = eSpoke 2 - eSpoke 3 := hEqOf _ _ _ (hPyramids 2)
   have hp3 : eEdge 3 = eSpoke 3 - eSpoke 0 := hEqOf _ _ _ (hPyramids 3)
   rw [hp0, hp1, hp2, hp3, sub_add_sub_cancel, sub_add_sub_cancel, sub_add_sub_cancel, sub_self]
+
+/-- Every 4-cycle `q` of `X` is coned by a pole vertex `p` via four spoke edges `(p → sqVertex q k)`
+    and four triangles `tri k` in `X` whose oriented boundary edges are `sqEdge q k` and the two
+    incident spokes. -/
+def HasOctahedralPyramids {V : ℕ} (X : ThreeColoredTwoComplex V) : Prop :=
+  ∀ q : Fin X.squareCount,
+    ∃ (p : Fin V) (spokeEdge : Fin 4 → Fin X.edgeCount) (spokeRev : Fin 4 → Bool)
+      (tri : Fin 4 → Fin X.triangleCount),
+      (∀ k : Fin 4,
+        edgeMatchesDirected X.edgeEndpoints (spokeEdge k) (spokeRev k) p (X.sqVertex q k)) ∧
+      (∀ k : Fin 4,
+        let cu := X.color (X.sqVertex q k)
+        let cw := X.color (X.sqVertex q (k + 1))
+        let cp := X.color p
+        X.triVertex (tri k) cu = X.sqVertex q k ∧
+        X.triVertex (tri k) cw = X.sqVertex q (k + 1) ∧
+        X.triVertex (tri k) cp = p ∧
+        if cw = cu + 1 then
+          (X.triEdge (tri k) cu, X.triEdgeRev (tri k) cu) = (X.sqEdge q k, X.sqEdgeRev q k) ∧
+          (X.triEdge (tri k) cw, X.triEdgeRev (tri k) cw) = (spokeEdge (k + 1), !spokeRev (k + 1)) ∧
+          (X.triEdge (tri k) cp, X.triEdgeRev (tri k) cp) = (spokeEdge k, spokeRev k)
+        else
+          (X.triEdge (tri k) cw, X.triEdgeRev (tri k) cw) = (X.sqEdge q k, !X.sqEdgeRev q k) ∧
+          (X.triEdge (tri k) cu, X.triEdgeRev (tri k) cu) = (spokeEdge k, !spokeRev k) ∧
+          (X.triEdge (tri k) cp, X.triEdgeRev (tri k) cp) = (spokeEdge (k + 1), spokeRev (k + 1)))
+
+private lemma evalSignedEdge_not {edgeCount : ℕ} {K : Type*} [Ring K]
+    (ω : Fin edgeCount → K) (e : Fin edgeCount) (rev : Bool) :
+    evalSignedEdge ω e (!rev) = -evalSignedEdge ω e rev := by
+  unfold evalSignedEdge
+  cases rev <;> simp
+
+private lemma edgeMatchesDirected_proper_color {V : ℕ} (X : ThreeColoredTwoComplex V)
+    {e : Fin X.edgeCount} {rev : Bool} {u w : Fin V}
+    (hmatch : edgeMatchesDirected X.edgeEndpoints e rev u w) :
+    X.color u ≠ X.color w := by
+  have hprop := X.properEdgeColoring e
+  unfold edgeMatchesDirected at hmatch
+  cases rev
+  · simp only [Bool.false_eq_true, ↓reduceIte] at hmatch
+    rw [hmatch] at hprop
+    exact hprop
+  · simp only [↓reduceIte] at hmatch
+    rw [hmatch] at hprop
+    exact hprop.symm
+
+private lemma sum_fin3_of_distinct {K : Type*} [Field K] (f : Fin 3 → K)
+    {a b c : Fin 3} (hab : a ≠ b) (hac : a ≠ c) (hbc : b ≠ c) :
+    (∑ j : Fin 3, f j) = f a + f b + f c := by
+  have hCases : ∀ x : Fin 3, x = 0 ∨ x = 1 ∨ x = 2 := by decide
+  rcases hCases a with rfl | rfl | rfl <;>
+    rcases hCases b with rfl | rfl | rfl <;>
+    rcases hCases c with rfl | rfl | rfl <;>
+    first | contradiction | (rw [Fin.sum_univ_three]; done) | (rw [Fin.sum_univ_three]; ring)
+
+private lemma hasOctahedralPyramids_strict_two_coloring_and_cocycle_le {V : ℕ}
+    (X : ThreeColoredTwoComplex V) (K : Type*) [Field K] (hPyr : HasOctahedralPyramids X) :
+    (∀ q : Fin X.squareCount,
+      X.color (X.sqVertex q 0) = X.color (X.sqVertex q 2) ∧
+      X.color (X.sqVertex q 1) = X.color (X.sqVertex q 3) ∧
+      X.color (X.sqVertex q 0) ≠ X.color (X.sqVertex q 1)) ∧
+    cocycleSubspaceTri X K ≤ cocycleSubspaceSq X K := by
+  constructor
+  · intro q
+    rcases hPyr q with ⟨p, spokeEdge, spokeRev, _, hSpoke, _⟩
+    have hEdgeProper : ∀ k : Fin 4,
+        X.color (X.sqVertex q k) ≠ X.color (X.sqVertex q (k + 1)) :=
+      fun k => edgeMatchesDirected_proper_color X (X.sqEdgeValid q k)
+    have hSpokeProper : ∀ k : Fin 4, X.color (X.sqVertex q k) ≠ X.color p :=
+      fun k => (edgeMatchesDirected_proper_color X (hSpoke k)).symm
+    exact (octahedral_pyramid_two_coloring_and_flatness (K := ℤ)
+      (fun k => X.color (X.sqVertex q k)) (X.color p) hEdgeProper hSpokeProper
+      (fun _ => 0) (fun _ => 0) (fun _ => by ring)).1
+  · intro ω hω
+    rw [cocycleSubspaceTri, LinearMap.mem_ker] at hω
+    rw [cocycleSubspaceSq, LinearMap.mem_ker]
+    ext q
+    simp only [coboundaryDelta4, LinearMap.coe_mk, AddHom.coe_mk, Pi.zero_apply, Fin.sum_univ_four]
+    rcases hPyr q with ⟨p, spokeEdge, spokeRev, tri, hSpoke, hTri⟩
+    let eEdge : Fin 4 → K := fun k => evalSignedEdge ω (X.sqEdge q k) (X.sqEdgeRev q k)
+    let eSpoke : Fin 4 → K := fun k => evalSignedEdge ω (spokeEdge k) (spokeRev k)
+    have hEach : ∀ k : Fin 4, eEdge k = eSpoke (k + 1) - eSpoke k := by
+      intro k
+      set cu := X.color (X.sqVertex q k)
+      set cw := X.color (X.sqVertex q (k + 1))
+      set cp := X.color p
+      have hcuw : cu ≠ cw := edgeMatchesDirected_proper_color X (X.sqEdgeValid q k)
+      have hcup : cu ≠ cp := (edgeMatchesDirected_proper_color X (hSpoke k)).symm
+      have hcwp : cw ≠ cp := (edgeMatchesDirected_proper_color X (hSpoke (k + 1))).symm
+      have hTriZero :
+          (∑ c : Fin 3, evalSignedEdge ω (X.triEdge (tri k) c) (X.triEdgeRev (tri k) c)) = 0 :=
+        congrFun hω (tri k)
+      rw [sum_fin3_of_distinct (fun c => evalSignedEdge ω (X.triEdge (tri k) c)
+        (X.triEdgeRev (tri k) c)) hcuw hcup hcwp] at hTriZero
+      dsimp only [cu, cw, cp] at hTriZero
+      have hInc := (hTri k).2.2.2
+      split_ifs at hInc with hfwd
+      · rcases hInc with ⟨h1, h2, h3⟩
+        rcases Prod.mk.inj h1 with ⟨he1, hr1⟩
+        rcases Prod.mk.inj h2 with ⟨he2, hr2⟩
+        rcases Prod.mk.inj h3 with ⟨he3, hr3⟩
+        rw [he1, hr1, he2, hr2, he3, hr3, evalSignedEdge_not] at hTriZero
+        change eEdge k + -eSpoke (k + 1) + eSpoke k = 0 at hTriZero
+        linear_combination hTriZero
+      · rcases hInc with ⟨h1, h2, h3⟩
+        rcases Prod.mk.inj h1 with ⟨he1, hr1⟩
+        rcases Prod.mk.inj h2 with ⟨he2, hr2⟩
+        rcases Prod.mk.inj h3 with ⟨he3, hr3⟩
+        rw [he1, hr1, he2, hr2, he3, hr3, evalSignedEdge_not, evalSignedEdge_not] at hTriZero
+        change -eSpoke k + -eEdge k + eSpoke (k + 1) = 0 at hTriZero
+        linear_combination -hTriZero
+    change eEdge 0 + eEdge 1 + eEdge 2 + eEdge 3 = 0
+    rw [hEach 0, hEach 1, hEach 2, hEach 3]
+    change (eSpoke 1 - eSpoke 0) + (eSpoke 2 - eSpoke 1) +
+      (eSpoke 3 - eSpoke 2) + (eSpoke 0 - eSpoke 3) = 0
+    ring
 
 /-- Encode a pair `(vertex, sheet) : Fin V × Fin 2` into `Fin (2 * V)` (`2 * v + sheet`). -/
 def liftPairIndex {n : ℕ} (base : Fin n) (sheet : ZMod 2) : Fin (2 * n) :=
@@ -1265,30 +1387,94 @@ private lemma flatZMod2DoubleCover_preserves_degree {V : ℕ} (X : ThreeColoredT
       · rw [hq, add_assoc, hZ2, add_zero]
     · exact Prod.ext (unliftBase_liftPairIndex q.1 sEdge) rfl
 
-private lemma killer_cocycle_opens_spurious_three_cycle
-    (s a b c : ZMod 2) (hkiller : a + b + c = 1) :
-    s + a + b + c ≠ s ∧ s + a + b + c + a + b + c = s := by
+/-- Lifted edge index in `flatZMod2DoubleCover` traversing directed base edge `(e, rev)` starting
+    from sheet `s`. -/
+def liftDirectedEdge {edgeCount : ℕ} (α : Fin edgeCount → ZMod 2)
+    (e : Fin edgeCount) (rev : Bool) (s : ZMod 2) : Fin (2 * edgeCount) :=
+  liftPairIndex e (if rev then s + α e else s)
+
+private lemma flatZMod2DoubleCover_liftDirectedEdge_valid {V : ℕ} (X : ThreeColoredTwoComplex V)
+    (α : Fin X.edgeCount → ZMod 2)
+    (hTri : α ∈ cocycleSubspaceTri X (ZMod 2)) (hSq : α ∈ cocycleSubspaceSq X (ZMod 2))
+    (e : Fin X.edgeCount) (rev : Bool) (u w : Fin V) (s : ZMod 2)
+    (hEdge : edgeMatchesDirected X.edgeEndpoints e rev u w) :
+    edgeMatchesDirected (flatZMod2DoubleCover X α hTri hSq).edgeEndpoints
+      (liftDirectedEdge α e rev s) rev (liftPairIndex u s) (liftPairIndex w (s + α e)) := by
+  have hZ2 : ∀ x : ZMod 2, x + x = 0 := by decide
+  unfold edgeMatchesDirected at hEdge ⊢
+  unfold liftDirectedEdge flatZMod2DoubleCover
+  dsimp only
+  cases rev
+  · simp only [Bool.false_eq_true, ↓reduceIte, unliftBase_liftPairIndex,
+      unliftSheet_liftPairIndex] at hEdge ⊢
+    rw [hEdge]
+  · simp only [↓reduceIte, unliftBase_liftPairIndex, unliftSheet_liftPairIndex] at hEdge ⊢
+    rw [hEdge]
+    dsimp only
+    congr 2
+    rw [add_assoc, hZ2, add_zero]
+
+private lemma flatZMod2DoubleCover_killer_cocycle_walks {V : ℕ} (X : ThreeColoredTwoComplex V)
+    (α : Fin X.edgeCount → ZMod 2)
+    (hTri : α ∈ cocycleSubspaceTri X (ZMod 2)) (hSq : α ∈ cocycleSubspaceSq X (ZMod 2))
+    (v0 v1 v2 : Fin V) (e0 e1 e2 : Fin X.edgeCount) (r0 r1 r2 : Bool)
+    (he0 : edgeMatchesDirected X.edgeEndpoints e0 r0 v0 v1)
+    (he1 : edgeMatchesDirected X.edgeEndpoints e1 r1 v1 v2)
+    (he2 : edgeMatchesDirected X.edgeEndpoints e2 r2 v2 v0)
+    (hkiller : α e0 + α e1 + α e2 = 1) (s : ZMod 2) :
+    let cov := flatZMod2DoubleCover X α hTri hSq
+    let s1 := s + α e0
+    let s2 := s1 + α e1
+    let s4 := (s + 1) + α e0
+    let s5 := s4 + α e1
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e0 r0 s) r0
+      (liftPairIndex v0 s) (liftPairIndex v1 s1) ∧
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e1 r1 s1) r1
+      (liftPairIndex v1 s1) (liftPairIndex v2 s2) ∧
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e2 r2 s2) r2
+      (liftPairIndex v2 s2) (liftPairIndex v0 (s + 1)) ∧
+    liftPairIndex v0 (s + 1) ≠ liftPairIndex v0 s ∧
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e0 r0 (s + 1)) r0
+      (liftPairIndex v0 (s + 1)) (liftPairIndex v1 s4) ∧
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e1 r1 s4) r1
+      (liftPairIndex v1 s4) (liftPairIndex v2 s5) ∧
+    edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e2 r2 s5) r2
+      (liftPairIndex v2 s5) (liftPairIndex v0 s) := by
   have hZ2 : ∀ x : ZMod 2, x + x = 0 := by decide
   have h10 : (1 : ZMod 2) ≠ 0 := by decide
-  constructor
-  · intro hEq
-    have hSum : a + b + c = 0 := by
-      have : s + (a + b + c) = s + 0 := by
-        calc s + (a + b + c) = s + a + b + c := by ring
-          _ = s := hEq
-          _ = s + 0 := by ring
-      exact add_left_cancel this
-    exact h10 (hkiller.symm.trans hSum)
-  · calc s + a + b + c + a + b + c
-        = s + (a + b + c) + (a + b + c) := by ring
-      _ = s + ((a + b + c) + (a + b + c)) := by ring
+  set s1 := s + α e0
+  set s2 := s1 + α e1
+  set s4 := (s + 1) + α e0
+  set s5 := s4 + α e1
+  have hs3 : s2 + α e2 = s + 1 := by
+    calc s2 + α e2 = s + (α e0 + α e1 + α e2) := by ring
+      _ = s + 1 := by rw [hkiller]
+  have hs6 : s5 + α e2 = s := by
+    calc s5 + α e2 = s + 1 + (α e0 + α e1 + α e2) := by ring
+      _ = s + (1 + 1) := by rw [hkiller]; ring
       _ = s := by rw [hZ2, add_zero]
+  have hNe : liftPairIndex v0 (s + 1) ≠ liftPairIndex v0 s := by
+    intro hEq
+    have hSh := congrArg unliftSheet hEq
+    rw [unliftSheet_liftPairIndex, unliftSheet_liftPairIndex] at hSh
+    have h1Eq0 : (1 : ZMod 2) = 0 := by
+      have : s + 1 = s + 0 := by simpa only [add_zero] using hSh
+      exact add_left_cancel this
+    exact h10 h1Eq0
+  refine ⟨flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e0 r0 v0 v1 s he0,
+    flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e1 r1 v1 v2 s1 he1, ?_, hNe,
+    flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e0 r0 v0 v1 (s + 1) he0,
+    flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e1 r1 v1 v2 s4 he1, ?_⟩
+  · simpa only [hs3] using
+      flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e2 r2 v2 v0 s2 he2
+  · simpa only [hs6] using
+      flatZMod2DoubleCover_liftDirectedEdge_valid X α hTri hSq e2 r2 v2 v0 s5 he2
 
-/-- **Headline Theorem 1 (`Lab 10C`, Part 1):** Exact linear `b₁⁽⁴⁾ - b₁⁽³⁾ ≥ V - 2` obstruction
-    over both `ZMod 2` and every field of characteristic `≠ 2`, octahedral-pyramid derivation of
-    strict 2-coloring and `Z¹₃ ≤ Z¹₄`, exact 5-orthoplex 32-regular incidence across the
-    `V ∈ {48, 96, 192, 384}` congruence-quotient tower, and flat `ZMod 2` cocycle double-cover
-    degree/coloring preservation plus killer-cocycle opening of spurious 3-cycles. -/
+/-- **Headline Theorem 1:** Exact linear `b₁⁽⁴⁾ - b₁⁽³⁾ ≥ V - 2` obstruction over both `ZMod 2`
+    and every field of characteristic `≠ 2`, `HasOctahedralPyramids` derivation of strict
+    2-coloring and `Z¹₃ ≤ Z¹₄` directly on `ThreeColoredTwoComplex`, exact 5-orthoplex 32-regular
+    incidence across the `V ∈ {48, 96, 192, 384}` congruence-quotient tower, and flat `ZMod 2`
+    double-cover degree/coloring preservation plus lifted 3-edge/6-edge killer-cocycle walks. -/
 theorem thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invariants :
     ((∀ facet : Fin 32, (orthoplexNeighborsWithGram facet 2).card = 5) ∧
       (∀ facet : Fin 32, (orthoplexNeighborsWithGram facet 0).card = 10) ∧
@@ -1298,16 +1484,23 @@ theorem thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invaria
       (2 * E = 32 * V ↔ E = 16 * V) ∧
       (3 * F3 = 80 * V → 3 ∣ V ∧ F3 = 80 * (V / 3)) ∧
       (4 * F4 = 160 * V ↔ F4 = 40 * V)) ∧
-    ((16 * 48 = 768 ∧ 80 * (48 / 3) = 1280 ∧ 40 * 48 = 1920 ∧ 46 - 0 ≥ 48 - 2) ∧
-      (16 * 96 = 1536 ∧ 80 * (96 / 3) = 2560 ∧ 40 * 96 = 3840 ∧ 142 - 16 ≥ 96 - 2) ∧
-      (16 * 192 = 3072 ∧ 80 * (192 / 3) = 5120 ∧ 40 * 192 = 7680 ∧ 250 - 20 ≥ 192 - 2) ∧
-      (16 * 384 = 6144 ∧ 80 * (384 / 3) = 10240 ∧ 40 * 384 = 15360 ∧ 454 - 24 ≥ 384 - 2)) ∧
+    ((16 * 48 = 768 ∧ 80 * (48 / 3) = 1280 ∧ 40 * 48 = 1920) ∧
+      (16 * 96 = 1536 ∧ 80 * (96 / 3) = 2560 ∧ 40 * 96 = 3840) ∧
+      (16 * 192 = 3072 ∧ 80 * (192 / 3) = 5120 ∧ 40 * 192 = 7680) ∧
+      (16 * 384 = 6144 ∧ 80 * (384 / 3) = 10240 ∧ 40 * 384 = 15360)) ∧
+    (∀ (K : Type) [Field K] {V : ℕ} (X : ThreeColoredTwoComplex V),
+      HasOctahedralPyramids X →
+      (∀ q : Fin X.squareCount,
+        X.color (X.sqVertex q 0) = X.color (X.sqVertex q 2) ∧
+        X.color (X.sqVertex q 1) = X.color (X.sqVertex q 3) ∧
+        X.color (X.sqVertex q 0) ≠ X.color (X.sqVertex q 1)) ∧
+      cocycleSubspaceTri X K ≤ cocycleSubspaceSq X K) ∧
     (∀ {V : ℕ} (X : ThreeColoredTwoComplex V), IsTriangleGalleryConnected X →
       (V + Module.finrank (ZMod 2)
           (cocycleSubspaceSq X (ZMod 2) ⊓ cocycleSubspaceTri X (ZMod 2) :
             Submodule (ZMod 2) (Fin X.edgeCount → ZMod 2)) ≤
         Module.finrank (ZMod 2) (cocycleSubspaceSq X (ZMod 2)) + 2) ∧
-      (cocycleSubspaceTri X (ZMod 2) ≤ cocycleSubspaceSq X (ZMod 2) →
+      (HasOctahedralPyramids X →
         firstBettiTri X (ZMod 2) + V ≤ firstBettiSq X (ZMod 2) + 2)) ∧
     (∀ (K : Type) [Field K], (2 : K) ≠ 0 →
       ∀ {V : ℕ} (X : ThreeColoredTwoComplex V), IsTriangleGalleryConnected X →
@@ -1315,13 +1508,8 @@ theorem thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invaria
             (cocycleSubspaceSq X K ⊓ cocycleSubspaceTri X K :
               Submodule K (Fin X.edgeCount → K)) ≤
           Module.finrank K (cocycleSubspaceSq X K) + 2) ∧
-        (cocycleSubspaceTri X K ≤ cocycleSubspaceSq X K →
+        (HasOctahedralPyramids X →
           firstBettiTri X K + V ≤ firstBettiSq X K + 2)) ∧
-    (∀ (K : Type) [Ring K] (c : Fin 4 → Fin 3) (cz : Fin 3),
-      (∀ k : Fin 4, c k ≠ c (k + 1)) → (∀ k : Fin 4, c k ≠ cz) →
-      ∀ (eEdge eSpoke : Fin 4 → K),
-        (∀ k : Fin 4, eEdge k + eSpoke (k + 1) - eSpoke k = 0) →
-        (c 0 = c 2 ∧ c 1 = c 3 ∧ c 0 ≠ c 1) ∧ (eEdge 0 + eEdge 1 + eEdge 2 + eEdge 3 = 0)) ∧
     (∀ {V : ℕ} (X : ThreeColoredTwoComplex V) (α : Fin X.edgeCount → ZMod 2)
       (hTri : α ∈ cocycleSubspaceTri X (ZMod 2)) (hSq : α ∈ cocycleSubspaceSq X (ZMod 2)),
       let cov := flatZMod2DoubleCover X α hTri hSq
@@ -1329,10 +1517,31 @@ theorem thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invaria
       cov.triangleCount = 2 * X.triangleCount ∧
       cov.squareCount = 2 * X.squareCount ∧
       (∀ v : Fin V, ∀ s : ZMod 2, vertexIncidenceDegree cov (liftPairIndex v s) =
-        vertexIncidenceDegree X v)) ∧
-    (∀ s a b c : ZMod 2, a + b + c = 1 →
-      s + a + b + c ≠ s ∧ s + a + b + c + a + b + c = s) := by
-  refine ⟨orthoplexFacetGram_counts, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
+        vertexIncidenceDegree X v) ∧
+      (∀ (v0 v1 v2 : Fin V) (e0 e1 e2 : Fin X.edgeCount) (r0 r1 r2 : Bool),
+        edgeMatchesDirected X.edgeEndpoints e0 r0 v0 v1 →
+        edgeMatchesDirected X.edgeEndpoints e1 r1 v1 v2 →
+        edgeMatchesDirected X.edgeEndpoints e2 r2 v2 v0 →
+        α e0 + α e1 + α e2 = 1 →
+        ∀ s : ZMod 2,
+          let s1 := s + α e0
+          let s2 := s1 + α e1
+          let s4 := (s + 1) + α e0
+          let s5 := s4 + α e1
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e0 r0 s) r0
+            (liftPairIndex v0 s) (liftPairIndex v1 s1) ∧
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e1 r1 s1) r1
+            (liftPairIndex v1 s1) (liftPairIndex v2 s2) ∧
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e2 r2 s2) r2
+            (liftPairIndex v2 s2) (liftPairIndex v0 (s + 1)) ∧
+          liftPairIndex v0 (s + 1) ≠ liftPairIndex v0 s ∧
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e0 r0 (s + 1)) r0
+            (liftPairIndex v0 (s + 1)) (liftPairIndex v1 s4) ∧
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e1 r1 s4) r1
+            (liftPairIndex v1 s4) (liftPairIndex v2 s5) ∧
+          edgeMatchesDirected cov.edgeEndpoints (liftDirectedEdge α e2 r2 s5) r2
+            (liftPairIndex v2 s5) (liftPairIndex v0 s))) := by
+  refine ⟨orthoplexFacetGram_counts, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro V E F3 F4
     refine ⟨by omega, ?_, by omega⟩
     intro hF3
@@ -1340,19 +1549,28 @@ theorem thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invaria
     refine ⟨hDiv, ?_⟩
     omega
   · norm_num
+  · intro K _ V X hPyr
+    exact hasOctahedralPyramids_strict_two_coloring_and_cocycle_le X K hPyr
   · intro V X hconn
-    exact zmod2_linear_betti_gap X hconn
+    have hZ2 := zmod2_linear_betti_gap X hconn
+    exact ⟨hZ2.1, fun hPyr =>
+      hZ2.2 (hasOctahedralPyramids_strict_two_coloring_and_cocycle_le X (ZMod 2) hPyr).2⟩
   · intro K _ hTwo V X hconn
-    exact odd_char_linear_betti_gap X K hTwo hconn
-  · intro K _ c cz hEdge hSpoke eEdge eSpoke hPyr
-    exact octahedral_pyramid_two_coloring_and_flatness c cz hEdge hSpoke eEdge eSpoke hPyr
+    have hOdd := odd_char_linear_betti_gap X K hTwo hconn
+    exact ⟨hOdd.1, fun hPyr =>
+      hOdd.2 (hasOctahedralPyramids_strict_two_coloring_and_cocycle_le X K hPyr).2⟩
   · intro V X α hTri hSq
-    refine ⟨rfl, rfl, rfl, fun v s =>
-      flatZMod2DoubleCover_preserves_degree X α hTri hSq v s⟩
-  · intro s a b c hkiller
-    exact killer_cocycle_opens_spurious_three_cycle s a b c hkiller
+    refine ⟨rfl, rfl, rfl,
+      fun v s => flatZMod2DoubleCover_preserves_degree X α hTri hSq v s,
+      fun v0 v1 v2 e0 e1 e2 r0 r1 r2 he0 he1 he2 hkiller s =>
+        flatZMod2DoubleCover_killer_cocycle_walks X α hTri hSq v0 v1 v2 e0 e1 e2 r0 r1 r2
+          he0 he1 he2 hkiller s⟩
 
 /-! ## Section 2: `AdS₅` Geodesic Triangle Area, `W(B₅)` Bivector Isotropy, Curved Klein Metric, and `HasDerivAt` Maxwell ODE -/
+
+/-- Exact 5-orthoplex geodesic step length `d = 2 log φ` where `φ = (1 + √5) / 2` satisfies
+    `cosh d = 3 / 2`. -/
+def orthoplexCellStep : ℝ := 2 * Real.log ((1 + Real.sqrt 5) / 2)
 
 /-- Exact 5-orthoplex geodesic ridge-triangle interior angle `θ₃ = arccos(3 / 5)`. -/
 def orthoplexTriangleAngle : ℝ := Real.arccos (3 / 5)
@@ -1364,6 +1582,57 @@ def geodesicTangentTriangleArea (cellStep : ℝ) : ℝ :=
 /-- Flat 60-degree Euclidean equilateral chord area `A₃^{flat}(d) = (√3 / 4) d²`. -/
 def flatEquilateralTriangleArea (cellStep : ℝ) : ℝ :=
   (Real.sqrt 3 / 4) * cellStep ^ 2
+
+private lemma orthoplexCellStep_cosh_and_angle :
+    0 < orthoplexCellStep ∧
+    Real.cosh orthoplexCellStep = 3 / 2 ∧
+    (Real.cosh orthoplexCellStep ^ 2 - Real.cosh orthoplexCellStep) /
+      Real.sinh orthoplexCellStep ^ 2 =
+      Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) ∧
+    Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) =
+      Real.cos orthoplexTriangleAngle := by
+  set φ : ℝ := (1 + Real.sqrt 5) / 2
+  have hSqrt5Sq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
+  have hSqrt5Pos : 0 < Real.sqrt 5 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt5Gt1 : 1 < Real.sqrt 5 := by nlinarith
+  have hPhiGt1 : 1 < φ := by dsimp only [φ]; linarith
+  have hPhiPos : 0 < φ := by linarith
+  have hStepPos : 0 < orthoplexCellStep := by
+    unfold orthoplexCellStep
+    have hLogPos : 0 < Real.log φ := Real.log_pos hPhiGt1
+    linarith
+  have hExpPos : Real.exp orthoplexCellStep = (3 + Real.sqrt 5) / 2 := by
+    unfold orthoplexCellStep
+    have hTwo : 2 * Real.log φ = Real.log φ + Real.log φ := by ring
+    rw [hTwo, Real.exp_add, Real.exp_log hPhiPos]
+    dsimp only [φ]
+    nlinarith [hSqrt5Sq]
+  have hExpNeg : Real.exp (-orthoplexCellStep) = (3 - Real.sqrt 5) / 2 := by
+    rw [Real.exp_neg, hExpPos]
+    apply inv_eq_of_mul_eq_one_right
+    nlinarith [hSqrt5Sq]
+  have hCosh : Real.cosh orthoplexCellStep = 3 / 2 := by
+    rw [Real.cosh_eq, hExpPos, hExpNeg]
+    ring
+  have hSinhSq : Real.sinh orthoplexCellStep ^ 2 = 5 / 4 := by
+    have hId : Real.cosh orthoplexCellStep ^ 2 - Real.sinh orthoplexCellStep ^ 2 = 1 :=
+      Real.cosh_sq_sub_sinh_sq orthoplexCellStep
+    rw [hCosh] at hId
+    linarith
+  have hLaw :
+      (Real.cosh orthoplexCellStep ^ 2 - Real.cosh orthoplexCellStep) /
+        Real.sinh orthoplexCellStep ^ 2 =
+        Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) := by
+    rw [hCosh, hSinhSq]
+    norm_num
+  have hCosEq :
+      Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) =
+        Real.cos orthoplexTriangleAngle := by
+    rw [hCosh]
+    unfold orthoplexTriangleAngle
+    rw [Real.cos_arccos (by norm_num) (by norm_num)]
+    norm_num
+  exact ⟨hStepPos, hCosh, hLaw, hCosEq⟩
 
 private lemma orthoplexTriangle_angle_and_area (cellStep : ℝ) (hStep : 0 < cellStep) :
     Real.cos orthoplexTriangleAngle = 3 / 5 ∧
@@ -1426,7 +1695,7 @@ def bivectorPair : Fin 10 → Fin 5 × Fin 5
   | ⟨8, _⟩ => (2, 4)
   | ⟨9, _⟩ => (3, 4)
 
-/-- Index of an ordered pair `i < j` in `Fin 10`, with fallback `0` for `i ≥ j`. -/
+/-- Index of an ordered pair `i < j` in `Fin 10`, with fallback `9` for `i ≥ j`. -/
 def bivectorIndexOfOrdered (i j : Fin 5) : Fin 10 :=
   if i = 0 ∧ j = 1 then 0
   else if i = 0 ∧ j = 2 then 1
@@ -2167,13 +2436,14 @@ def maxwellProfileZDeriv2 (z : ℝ) : ℝ :=
     (4 * z * Real.sqrt z)
 
 /-- Exact rational hypergeometric power-series coefficients `c_n` (`g(z) = ∑_{n ≥ 1} c_n z^n`)
-    matching Lab 10C's recurrence `c_1 = 2`, `c_n / c_{n-1} = n (2 n - 5) / ((2 n + 3)(n - 1))`. -/
+    matching the recurrence `c_1 = 2`, `c_n / c_{n-1} = n (2 n - 5) / ((2 n + 3)(n - 1))`
+    in the companion TypeScript laboratory. -/
 def maxwellSeriesCoeff (n : ℕ) : ℚ :=
   if n = 0 then 0
   else (-30 * (n : ℚ)) /
     ((2 * (n : ℚ) - 3) * (2 * (n : ℚ) - 1) * (2 * (n : ℚ) + 1) * (2 * (n : ℚ) + 3))
 
-private lemma hasDerivAt_atanh_half_log {y : ℝ} (hyPos : 0 < y) (hyLt : y < 1) :
+private lemma hasDerivAt_atanh_half_log {y : ℝ} (hy0 : 0 ≤ y) (hyLt : y < 1) :
     HasDerivAt (fun t : ℝ => (1 / 2 : ℝ) * Real.log ((1 + t) / (1 - t))) (1 / (1 - y ^ 2)) y := by
   have h1p : 0 < 1 + y := by linarith
   have h1m : 0 < 1 - y := by linarith
@@ -2195,8 +2465,89 @@ private lemma hasDerivAt_atanh_half_log {y : ℝ} (hyPos : 0 < y) (hyLt : y < 1)
     have h1m2Ne : 1 - y ^ 2 ≠ 0 := by nlinarith
     field_simp [h1mNe, h1pNe, h1m2Ne]
     ring
-  have _ := hyPos
   exact hScaled.congr_deriv hDerivEq
+
+private lemma atanh_half_log_bracket {y : ℝ} (hy0 : 0 ≤ y) (hyLt : y < 1) :
+    y + y ^ 3 / 3 + y ^ 5 / 5 + y ^ 7 / 7 ≤ (1 / 2 : ℝ) * Real.log ((1 + y) / (1 - y)) ∧
+    (1 / 2 : ℝ) * Real.log ((1 + y) / (1 - y)) ≤
+      y + y ^ 3 / 3 + y ^ 5 / 5 + y ^ 7 / 7 + y ^ 9 / (9 * (1 - y ^ 2)) := by
+  let p : ℝ → ℝ := fun t => t + t ^ 3 / 3 + t ^ 5 / 5 + t ^ 7 / 7
+  let p' : ℝ → ℝ := fun t => 1 + t ^ 2 + t ^ 4 + t ^ 6
+  let L : ℝ → ℝ := fun t => (1 / 2 : ℝ) * Real.log ((1 + t) / (1 - t))
+  let L' : ℝ → ℝ := fun t => 1 / (1 - t ^ 2)
+  let q : ℝ → ℝ := fun t => p t + t ^ 9 / (9 * (1 - t ^ 2))
+  let q' : ℝ → ℝ := fun t => p' t + (9 * t ^ 8 - 7 * t ^ 10) / (9 * (1 - t ^ 2) ^ 2)
+  have hpDeriv : ∀ t : ℝ, HasDerivAt p (p' t) t := by
+    intro t
+    have h1 : HasDerivAt (fun s : ℝ => s) 1 t := hasDerivAt_id t
+    have h3 : HasDerivAt (fun s : ℝ => s ^ 3 / 3) (t ^ 2) t := by
+      simpa using ((hasDerivAt_pow 3 t).div_const (3 : ℝ)).congr_deriv (by ring)
+    have h5 : HasDerivAt (fun s : ℝ => s ^ 5 / 5) (t ^ 4) t := by
+      simpa using ((hasDerivAt_pow 5 t).div_const (5 : ℝ)).congr_deriv (by ring)
+    have h7 : HasDerivAt (fun s : ℝ => s ^ 7 / 7) (t ^ 6) t := by
+      simpa using ((hasDerivAt_pow 7 t).div_const (7 : ℝ)).congr_deriv (by ring)
+    exact ((h1.add h3).add h5).add h7
+  have hLDeriv : ∀ t ∈ Set.Icc (0 : ℝ) y, HasDerivAt L (L' t) t := by
+    intro t ht
+    exact hasDerivAt_atanh_half_log ht.1 (lt_of_le_of_lt ht.2 hyLt)
+  have hqDeriv : ∀ t ∈ Set.Icc (0 : ℝ) y, HasDerivAt q (q' t) t := by
+    intro t ht
+    have htLt : t < 1 := lt_of_le_of_lt ht.2 hyLt
+    have h1m2Pos : 0 < 1 - t ^ 2 := by nlinarith [ht.1]
+    have h1m2Ne : 1 - t ^ 2 ≠ 0 := ne_of_gt h1m2Pos
+    have hNum : HasDerivAt (fun s : ℝ => s ^ 9) (9 * t ^ 8) t := by
+      simpa using hasDerivAt_pow 9 t
+    have hDen : HasDerivAt (fun s : ℝ => 9 * (1 - s ^ 2)) (-18 * t) t := by
+      have hSq : HasDerivAt (fun s : ℝ => s ^ 2) (2 * t) t := by
+        simpa using hasDerivAt_pow 2 t
+      exact ((hasDerivAt_const t (1 : ℝ)).sub hSq).const_mul (9 : ℝ) |>.congr_deriv (by ring)
+    have hFrac := hNum.div hDen (by positivity)
+    have hFrac' : HasDerivAt (fun s : ℝ => s ^ 9 / (9 * (1 - s ^ 2)))
+        ((9 * t ^ 8 - 7 * t ^ 10) / (9 * (1 - t ^ 2) ^ 2)) t := by
+      refine hFrac.congr_deriv ?_
+      field_simp [h1m2Ne]
+      ring
+    exact (hpDeriv t).add hFrac'
+  have hp0 : p 0 = 0 := by norm_num [p]
+  have hL0 : L 0 = 0 := by norm_num [L]
+  have hq0 : q 0 = 0 := by norm_num [q, p]
+  have hLow : p y ≤ L y := by
+    have hFence := image_le_of_deriv_right_le_deriv_boundary
+      (f := p) (f' := p') (B := L) (B' := L') (a := 0) (b := y)
+      (fun t _ => (hpDeriv t).continuousAt.continuousWithinAt)
+      (fun t _ => (hpDeriv t).hasDerivWithinAt)
+      (by rw [hp0, hL0])
+      (fun t ht => (hLDeriv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hLDeriv t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt)
+      (fun t ht => by
+        have htLt : t < 1 := lt_of_le_of_lt (le_of_lt ht.2) hyLt
+        have h1m2Pos : 0 < 1 - t ^ 2 := by nlinarith [ht.1]
+        have hDiff : L' t - p' t = t ^ 8 / (1 - t ^ 2) := by
+          dsimp only [L', p']
+          field_simp [ne_of_gt h1m2Pos]
+          ring
+        have hNonneg : 0 ≤ t ^ 8 / (1 - t ^ 2) := by positivity
+        linarith)
+    exact hFence (Set.right_mem_Icc.mpr hy0)
+  have hHigh : L y ≤ q y := by
+    have hFence := image_le_of_deriv_right_le_deriv_boundary
+      (f := L) (f' := L') (B := q) (B' := q') (a := 0) (b := y)
+      (fun t ht => (hLDeriv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hLDeriv t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt)
+      (by rw [hL0, hq0])
+      (fun t ht => (hqDeriv t ht).continuousAt.continuousWithinAt)
+      (fun t ht => (hqDeriv t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt)
+      (fun t ht => by
+        have htLt : t < 1 := lt_of_le_of_lt (le_of_lt ht.2) hyLt
+        have h1m2Pos : 0 < 1 - t ^ 2 := by nlinarith [ht.1]
+        have hDiff : q' t - L' t = 2 * t ^ 10 / (9 * (1 - t ^ 2) ^ 2) := by
+          dsimp only [q', p', L']
+          field_simp [ne_of_gt h1m2Pos]
+          ring
+        have hNonneg : 0 ≤ 2 * t ^ 10 / (9 * (1 - t ^ 2) ^ 2) := by positivity
+        linarith)
+    exact hFence (Set.right_mem_Icc.mpr hy0)
+  exact ⟨hLow, hHigh⟩
 
 private lemma hasDerivAt_inv_pow {y : ℝ} (hy : y ≠ 0) (k : ℕ) :
     HasDerivAt (fun t : ℝ => 1 / t ^ k) (-(k : ℝ) / y ^ (k + 1)) y := by
@@ -2219,7 +2570,7 @@ private lemma hasDerivAt_maxwellProfileY_and_ode {y : ℝ} (hyPos : 0 < y) (hyLt
       6 * (1 - y ^ 2) * maxwellProfileY y = 0 := by
   have hyNe : y ≠ 0 := ne_of_gt hyPos
   have h1m2Ne : 1 - y ^ 2 ≠ 0 := by nlinarith
-  have hL := hasDerivAt_atanh_half_log hyPos hyLt
+  have hL := hasDerivAt_atanh_half_log (le_of_lt hyPos) hyLt
   set L : ℝ := (1 / 2 : ℝ) * Real.log ((1 + y) / (1 - y))
   have hP1 : HasDerivAt (fun t : ℝ => 3 * t ^ 2 - 2 + 3 / t ^ 2) (6 * y - 6 / y ^ 3) y := by
     have h1 : HasDerivAt (fun t : ℝ => 3 * t ^ 2) (3 * (2 * y ^ 1)) y :=
@@ -2432,6 +2783,150 @@ private lemma maxwellSeriesCoeff_recurrence_and_values :
       · field_simp [h1, h2, h3, h4, h5, h6, h7, h8, h9]
         ring
 
+private lemma maxwellProfileZ_series_error_positivity_and_limits :
+    (∃ C : ℝ, 0 < C ∧
+      ∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2),
+        |maxwellProfileZ z -
+          ((maxwellSeriesCoeff 1 : ℝ) * z + (maxwellSeriesCoeff 2 : ℝ) * z ^ 2)| ≤ C * z ^ 3) ∧
+    0 < maxwellProfileZ (1 / 4) ∧
+    (∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2), 0 < maxwellProfileZ z) ∧
+    Filter.Tendsto (fun z : ℝ => maxwellProfileZ z / z) (nhdsWithin 0 (Set.Ioi 0))
+      (nhds (maxwellSeriesCoeff 1 : ℝ)) ∧
+    Filter.Tendsto maxwellProfileZ (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
+  have hc1 : (maxwellSeriesCoeff 1 : ℝ) = 2 := by
+    rw [maxwellSeriesCoeff_recurrence_and_values.1]
+    norm_num
+  have hc2 : (maxwellSeriesCoeff 2 : ℝ) = -4 / 7 := by
+    rw [maxwellSeriesCoeff_recurrence_and_values.2.1]
+    norm_num
+  have hErr :
+      ∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2),
+        |maxwellProfileZ z -
+          ((maxwellSeriesCoeff 1 : ℝ) * z + (maxwellSeriesCoeff 2 : ℝ) * z ^ 2)| ≤ 1 * z ^ 3 := by
+    intro z hz
+    have hzPos : 0 < z := hz.1
+    have hzLeHalf : z ≤ 1 / 2 := hz.2
+    have hzLt1 : z < 1 := by linarith
+    set y : ℝ := Real.sqrt z
+    have hyPos : 0 < y := Real.sqrt_pos.mpr hzPos
+    have hyNe : y ≠ 0 := ne_of_gt hyPos
+    have hySq : y ^ 2 = z := Real.sq_sqrt (le_of_lt hzPos)
+    have hyLt1 : y < 1 := by
+      have : y ^ 2 < 1 ^ 2 := by rw [hySq]; linarith
+      nlinarith
+    have h1m2Pos : 0 < 1 - y ^ 2 := by rw [hySq]; linarith
+    have hBracket := atanh_half_log_bracket (le_of_lt hyPos) hyLt1
+    set R : ℝ :=
+      (1 / 2 : ℝ) * Real.log ((1 + y) / (1 - y)) - (y + y ^ 3 / 3 + y ^ 5 / 5 + y ^ 7 / 7)
+    have hRNonneg : 0 ≤ R := sub_nonneg.mpr hBracket.1
+    have hRUpper : R ≤ y ^ 9 / (9 * (1 - y ^ 2)) := sub_le_iff_le_add'.mpr hBracket.2
+    have hDecomp :
+        maxwellProfileZ z -
+          ((maxwellSeriesCoeff 1 : ℝ) * z + (maxwellSeriesCoeff 2 : ℝ) * z ^ 2) =
+        z ^ 3 * (1 / 112 - (3 / 56) * z - (15 / 112) * z ^ 2) -
+          (15 / 16 : ℝ) * ((1 - y ^ 2) * (1 - y ^ 4) / y ^ 3) * R := by
+      rw [hc1, hc2]
+      unfold maxwellProfileZ maxwellProfileY
+      have hSqrtZ : Real.sqrt z = y := rfl
+      rw [hSqrtZ, ← hySq]
+      have hLogEq :
+          (1 / 2 : ℝ) * Real.log ((1 + y) / (1 - y)) =
+            R + (y + y ^ 3 / 3 + y ^ 5 / 5 + y ^ 7 / 7) := by
+        dsimp only [R]; ring
+      rw [hLogEq]
+      field_simp [hyNe]
+      ring
+    have hFactorPos : 0 ≤ (15 / 16 : ℝ) * ((1 - y ^ 2) * (1 - y ^ 4) / y ^ 3) := by
+      have h1m4Pos : 0 ≤ 1 - y ^ 4 := by
+        have : y ^ 4 = z ^ 2 := by rw [show y ^ 4 = (y ^ 2) ^ 2 by ring, hySq]
+        rw [this]; nlinarith
+      positivity
+    have hBNonneg : 0 ≤ (15 / 16 : ℝ) * ((1 - y ^ 2) * (1 - y ^ 4) / y ^ 3) * R :=
+      mul_nonneg hFactorPos hRNonneg
+    have hBUpper :
+        (15 / 16 : ℝ) * ((1 - y ^ 2) * (1 - y ^ 4) / y ^ 3) * R ≤ (5 / 48 : ℝ) * z ^ 3 := by
+      have hStep := mul_le_mul_of_nonneg_left hRUpper hFactorPos
+      have hSimp :
+          (15 / 16 : ℝ) * ((1 - y ^ 2) * (1 - y ^ 4) / y ^ 3) * (y ^ 9 / (9 * (1 - y ^ 2))) =
+            (5 / 48 : ℝ) * (1 - z ^ 2) * z ^ 3 := by
+        have hy4 : y ^ 4 = z ^ 2 := by rw [show y ^ 4 = (y ^ 2) ^ 2 by ring, hySq]
+        have hy6 : y ^ 6 = z ^ 3 := by rw [show y ^ 6 = (y ^ 2) ^ 3 by ring, hySq]
+        field_simp [hyNe, ne_of_gt h1m2Pos]
+        rw [hy4, hy6]
+        ring
+      rw [hSimp] at hStep
+      have hz3Pos : 0 < z ^ 3 := pow_pos hzPos 3
+      have hz2Pos : 0 ≤ z ^ 2 := sq_nonneg z
+      nlinarith
+    have hALower : -(5 / 28 : ℝ) * z ^ 3 ≤ z ^ 3 * (1 / 112 - (3 / 56) * z - (15 / 112) * z ^ 2) := by
+      have hz3Pos : 0 < z ^ 3 := pow_pos hzPos 3
+      have hCoeff : -(5 / 28 : ℝ) ≤ 1 / 112 - (3 / 56) * z - (15 / 112) * z ^ 2 := by nlinarith
+      nlinarith
+    have hAUpper : z ^ 3 * (1 / 112 - (3 / 56) * z - (15 / 112) * z ^ 2) ≤ (1 / 112 : ℝ) * z ^ 3 := by
+      have hz3Pos : 0 < z ^ 3 := pow_pos hzPos 3
+      have hCoeff : 1 / 112 - (3 / 56) * z - (15 / 112) * z ^ 2 ≤ 1 / 112 := by nlinarith
+      nlinarith
+    rw [hDecomp, abs_le]
+    have hz3Pos : 0 < z ^ 3 := pow_pos hzPos 3
+    constructor <;> nlinarith
+  have hPosIoc : ∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2), 0 < maxwellProfileZ z := by
+    intro z hz
+    have hB := (abs_le.mp (hErr z hz)).1
+    rw [hc1, hc2] at hB
+    have hzPos : 0 < z := hz.1
+    have hzLe : z ≤ 1 / 2 := hz.2
+    have hPoly : (41 / 28 : ℝ) * z ≤ 2 * z + (-4 / 7) * z ^ 2 - 1 * z ^ 3 := by
+      have hFact : 2 * z + (-4 / 7) * z ^ 2 - 1 * z ^ 3 - (41 / 28 : ℝ) * z =
+          z * (15 / 28 - (4 / 7) * z - z ^ 2) := by ring
+      have hInner : 0 ≤ 15 / 28 - (4 / 7) * z - z ^ 2 := by nlinarith
+      nlinarith
+    linarith
+  have hPosQuarter : 0 < maxwellProfileZ (1 / 4) :=
+    hPosIoc (1 / 4) ⟨by norm_num, by norm_num⟩
+  have hTendstoDiv :
+      Filter.Tendsto (fun z : ℝ => maxwellProfileZ z / z) (nhdsWithin 0 (Set.Ioi 0))
+        (nhds (maxwellSeriesCoeff 1 : ℝ)) := by
+    rw [Metric.tendsto_nhdsWithin_nhds]
+    intro ε hε
+    refine ⟨min (1 / 2) (ε / 2), lt_min (by norm_num) (by linarith), ?_⟩
+    intro z hzIoi hDist
+    have hzPos : 0 < z := hzIoi
+    rw [Real.dist_eq, sub_zero, abs_of_pos hzPos] at hDist
+    have hzLeHalf : z ≤ 1 / 2 := le_of_lt (lt_of_lt_of_le hDist (min_le_left _ _))
+    have hzLtEps : z < ε / 2 := lt_of_lt_of_le hDist (min_le_right _ _)
+    have hE := hErr z ⟨hzPos, hzLeHalf⟩
+    rw [hc1, hc2] at hE
+    rw [Real.dist_eq, hc1]
+    have hSplit :
+        maxwellProfileZ z / z - 2 =
+          (maxwellProfileZ z - (2 * z + (-4 / 7 : ℝ) * z ^ 2)) / z - (4 / 7 : ℝ) * z := by
+      field_simp [ne_of_gt hzPos]
+      ring
+    have hDivErr :
+        |(maxwellProfileZ z - (2 * z + (-4 / 7 : ℝ) * z ^ 2)) / z| ≤ z ^ 2 := by
+      rw [abs_div, abs_of_pos hzPos, div_le_iff₀ hzPos]
+      nlinarith
+    have hTri := abs_sub ((maxwellProfileZ z - (2 * z + (-4 / 7 : ℝ) * z ^ 2)) / z) ((4 / 7 : ℝ) * z)
+    have hAbsTerm : |(4 / 7 : ℝ) * z| = (4 / 7 : ℝ) * z := abs_of_pos (by linarith)
+    rw [hSplit]
+    nlinarith
+  have hTendstoZero :
+      Filter.Tendsto maxwellProfileZ (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) := by
+    rw [Metric.tendsto_nhdsWithin_nhds]
+    intro ε hε
+    refine ⟨min (1 / 2) (ε / 4), lt_min (by norm_num) (by linarith), ?_⟩
+    intro z hzIoi hDist
+    have hzPos : 0 < z := hzIoi
+    rw [Real.dist_eq, sub_zero, abs_of_pos hzPos] at hDist
+    have hzLeHalf : z ≤ 1 / 2 := le_of_lt (lt_of_lt_of_le hDist (min_le_left _ _))
+    have hzLtEps : z < ε / 4 := lt_of_lt_of_le hDist (min_le_right _ _)
+    have hE := abs_le.mp (hErr z ⟨hzPos, hzLeHalf⟩)
+    rw [hc1, hc2] at hE
+    have hPosZ : 0 < maxwellProfileZ z := hPosIoc z ⟨hzPos, hzLeHalf⟩
+    rw [Real.dist_eq, sub_zero, abs_of_pos hPosZ]
+    nlinarith
+  exact ⟨⟨1, zero_lt_one, hErr⟩, hPosQuarter, hPosIoc, hTendstoDiv, hTendstoZero⟩
+
 /-- Warped `AdS₅` funnel `SU(3)` lattice coupling `β_{SU(3)} = 6 ⋆₂ / g₅²`. -/
 def funnelBetaSU3 (star2 g5Sq : ℝ) : ℝ := 6 * star2 / g5Sq
 
@@ -2444,42 +2939,61 @@ private lemma gauge_calibration_identities_and_safety_brackets (star2 g5Sq : ℝ
     ((205 / 100 : ℝ) < star2 ∧ star2 < 207 / 100 ∧
       (139 / 100 : ℝ) < g5Sq ∧ g5Sq < 140 / 100 →
       (878 / 100 : ℝ) < funnelBetaSU3 star2 g5Sq ∧
+      funnelBetaSU3 star2 g5Sq < 894 / 100 ∧
       (7471 / 1000 : ℝ) < funnelBetaSU3 star2 g5Sq ∧
       (585 / 100 : ℝ) < funnelBetaSU2 star2 g5Sq ∧
+      funnelBetaSU2 star2 g5Sq < 596 / 100 ∧
       (2954 / 1000 : ℝ) < funnelBetaSU2 star2 g5Sq ∧
       g5Sq < 6 * star2 / (7471 / 1000 : ℝ)) := by
   refine ⟨?_, ?_⟩
   · unfold funnelBetaSU3 funnelBetaSU2
     field_simp [ne_of_gt hStarPos, ne_of_gt hG5Pos]
     ring
-  · rintro ⟨hSL, _, _, hGU⟩
-    have hBeta3 : (878 / 100 : ℝ) < funnelBetaSU3 star2 g5Sq := by
+  · rintro ⟨hSL, hSU, hGL, hGU⟩
+    have hBeta3Low : (878 / 100 : ℝ) < funnelBetaSU3 star2 g5Sq := by
       unfold funnelBetaSU3
       rw [lt_div_iff₀ hG5Pos]
       nlinarith
-    have hBeta2 : (585 / 100 : ℝ) < funnelBetaSU2 star2 g5Sq := by
+    have hBeta3High : funnelBetaSU3 star2 g5Sq < 894 / 100 := by
+      unfold funnelBetaSU3
+      rw [div_lt_iff₀ hG5Pos]
+      nlinarith
+    have hBeta2Low : (585 / 100 : ℝ) < funnelBetaSU2 star2 g5Sq := by
       unfold funnelBetaSU2
       rw [lt_div_iff₀ hG5Pos]
+      nlinarith
+    have hBeta2High : funnelBetaSU2 star2 g5Sq < 596 / 100 := by
+      unfold funnelBetaSU2
+      rw [div_lt_iff₀ hG5Pos]
       nlinarith
     have hG5Crit : g5Sq < 6 * star2 / (7471 / 1000 : ℝ) := by
       rw [lt_div_iff₀ (by norm_num)]
       nlinarith
-    exact ⟨hBeta3, by linarith, hBeta2, by linarith, hG5Crit⟩
+    exact ⟨hBeta3Low, hBeta3High, by linarith, hBeta2Low, hBeta2High, by linarith, hG5Crit⟩
 
-/-- **Headline Theorem 2 (`Lab 10C`, Part 2):** Exact 5-orthoplex geodesic triangle angle and area
-    ratio explaining the flat-chord overestimate, exact `W(B₅)` (`3,840`-element) bivector isotropy
-    for arbitrary `10 × 10` bivector tensors, exact curved Klein-ball inverse metric, determinant
-    `(1 - r²)⁻⁶`, and `Λ²` radial/transverse eigenvalues `(1 - r²)³` and `(1 - r²)²`, Mathlib
-    `HasDerivAt` proof of the curved `AdS₅` on-shell harmonic Maxwell ODE with exact hypergeometric
-    recurrence, and warped `AdS₅` funnel gauge calibration ratios and safety brackets. -/
+/-- **Headline Theorem 2:** Exact 5-orthoplex geodesic step `d = 2 log φ` (`cosh d = 3 / 2`)
+    and ridge-triangle angle `cos θ₃ = cosh d / (cosh d + 1) = 3 / 5` giving area ratio
+    `A₃^{tan} / A₃^{flat} = 8 / (5 √3)`, full `W(B₅)` (`3,840`-element) bivector isotropy
+    instantiated directly on `kleinBivectorMetric x`, curved Klein-ball inverse metric, determinant
+    `(1 - r²)⁻⁶`, and `Λ²` radial/transverse eigenvalues, Mathlib `HasDerivAt` curved `AdS₅`
+    harmonic Maxwell ODE with positivity, `z → 0⁺` series convergence to `maxwellSeriesCoeff 1 = 2`
+    and `maxwellSeriesCoeff 2 = -4 / 7`, and two-sided warped `AdS₅` funnel gauge calibration
+    brackets. -/
 theorem thm_ads5_geodesic_triangle_area_wb5_bivector_isotropy_and_harmonic_maxwell_calibration :
-    (∀ d : ℝ, 0 < d →
-      Real.cos orthoplexTriangleAngle = 3 / 5 ∧
-      Real.sin orthoplexTriangleAngle = 4 / 5 ∧
-      geodesicTangentTriangleArea d = (2 / 5) * d ^ 2 ∧
-      geodesicTangentTriangleArea d < flatEquilateralTriangleArea d ∧
-      geodesicTangentTriangleArea d / flatEquilateralTriangleArea d = 8 / (5 * Real.sqrt 3) ∧
-      (flatEquilateralTriangleArea d / geodesicTangentTriangleArea d) ^ 2 = 75 / 64) ∧
+    ((0 < orthoplexCellStep ∧
+        Real.cosh orthoplexCellStep = 3 / 2 ∧
+        (Real.cosh orthoplexCellStep ^ 2 - Real.cosh orthoplexCellStep) /
+          Real.sinh orthoplexCellStep ^ 2 =
+          Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) ∧
+        Real.cosh orthoplexCellStep / (Real.cosh orthoplexCellStep + 1) =
+          Real.cos orthoplexTriangleAngle) ∧
+      ∀ d : ℝ, 0 < d →
+        Real.cos orthoplexTriangleAngle = 3 / 5 ∧
+        Real.sin orthoplexTriangleAngle = 4 / 5 ∧
+        geodesicTangentTriangleArea d = (2 / 5) * d ^ 2 ∧
+        geodesicTangentTriangleArea d < flatEquilateralTriangleArea d ∧
+        geodesicTangentTriangleArea d / flatEquilateralTriangleArea d = 8 / (5 * Real.sqrt 3) ∧
+        (flatEquilateralTriangleArea d / geodesicTangentTriangleArea d) ^ 2 = 75 / 64) ∧
     (Fintype.card ((Fin 5 → Bool) × Equiv.Perm (Fin 5)) = 3840 ∧
       (∀ T : Matrix (Fin 10) (Fin 10) ℝ, ∀ p q : Fin 10,
         signFlipAverageBivector T p q = if p = q then T p p else 0) ∧
@@ -2499,15 +3013,26 @@ theorem thm_ads5_geodesic_triangle_area_wb5_bivector_isotropy_and_harmonic_maxwe
       (∀ A : Matrix (Fin 5) (Fin 5) ℝ, Aᵀ = -A → A.mulVec x = 0 →
         kleinInvMetric x * A * kleinInvMetric x = u ^ 2 • A) ∧
       Matrix.trace (kleinBivectorMetric x) = 4 * u ^ 3 + 6 * u ^ 2 ∧
+      wb5AverageBivector (kleinBivectorMetric x) =
+        ((1 / 10 : ℝ) * (4 * u ^ 3 + 6 * u ^ 2)) • (1 : Matrix (Fin 10) (Fin 10) ℝ) ∧
       ((1 / 10 : ℝ) * Matrix.trace (kleinBivectorMetric x)) *
           Real.sqrt (Matrix.det (kleinMetric x)) =
         (1 - (2 / 5 : ℝ) * kleinRadiusSq x) / u) ∧
-    (∀ z : ℝ, 0 < z → z < 1 →
-      HasDerivAt maxwellProfileZ (maxwellProfileZDeriv z) z ∧
-      HasDerivAt maxwellProfileZDeriv (maxwellProfileZDeriv2 z) z ∧
-      4 * z ^ 2 * (1 - z) * maxwellProfileZDeriv2 z +
-        (6 * z - 2 * z ^ 2) * maxwellProfileZDeriv z -
-        6 * (1 - z) * maxwellProfileZ z = 0) ∧
+    ((∀ z : ℝ, 0 < z → z < 1 →
+        HasDerivAt maxwellProfileZ (maxwellProfileZDeriv z) z ∧
+        HasDerivAt maxwellProfileZDeriv (maxwellProfileZDeriv2 z) z ∧
+        4 * z ^ 2 * (1 - z) * maxwellProfileZDeriv2 z +
+          (6 * z - 2 * z ^ 2) * maxwellProfileZDeriv z -
+          6 * (1 - z) * maxwellProfileZ z = 0) ∧
+      (∃ C : ℝ, 0 < C ∧
+        ∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2),
+          |maxwellProfileZ z -
+            ((maxwellSeriesCoeff 1 : ℝ) * z + (maxwellSeriesCoeff 2 : ℝ) * z ^ 2)| ≤ C * z ^ 3) ∧
+      0 < maxwellProfileZ (1 / 4) ∧
+      (∀ z ∈ Set.Ioc (0 : ℝ) (1 / 2), 0 < maxwellProfileZ z) ∧
+      Filter.Tendsto (fun z : ℝ => maxwellProfileZ z / z) (nhdsWithin 0 (Set.Ioi 0))
+        (nhds (maxwellSeriesCoeff 1 : ℝ)) ∧
+      Filter.Tendsto maxwellProfileZ (nhdsWithin 0 (Set.Ioi 0)) (nhds 0)) ∧
     (maxwellSeriesCoeff 1 = 2 ∧
       maxwellSeriesCoeff 2 = -4 / 7 ∧
       maxwellSeriesCoeff 3 = -2 / 21 ∧
@@ -2523,30 +3048,39 @@ theorem thm_ads5_geodesic_triangle_area_wb5_bivector_isotropy_and_harmonic_maxwe
       ((205 / 100 : ℝ) < star2 ∧ star2 < 207 / 100 ∧
         (139 / 100 : ℝ) < g5Sq ∧ g5Sq < 140 / 100 →
         (878 / 100 : ℝ) < funnelBetaSU3 star2 g5Sq ∧
+        funnelBetaSU3 star2 g5Sq < 894 / 100 ∧
         (7471 / 1000 : ℝ) < funnelBetaSU3 star2 g5Sq ∧
         (585 / 100 : ℝ) < funnelBetaSU2 star2 g5Sq ∧
+        funnelBetaSU2 star2 g5Sq < 596 / 100 ∧
         (2954 / 1000 : ℝ) < funnelBetaSU2 star2 g5Sq ∧
         g5Sq < 6 * star2 / (7471 / 1000 : ℝ))) := by
   have hCardWB5 : Fintype.card ((Fin 5 → Bool) × Equiv.Perm (Fin 5)) = 3840 := by
     rw [Fintype.card_prod, Fintype.card_fun, Fintype.card_bool, Fintype.card_perm,
       Fintype.card_fin]
     decide
-  refine ⟨fun d hd => orthoplexTriangle_angle_and_area d hd,
+  refine ⟨⟨orthoplexCellStep_cosh_and_angle, fun d hd => orthoplexTriangle_angle_and_area d hd⟩,
     ⟨hCardWB5, signFlipAverageBivector_eq, wb5AverageBivector_eq⟩, ?_,
-    fun z hz0 hz1 => hasDerivAt_maxwellProfileZ_and_ode hz0 hz1,
+    ⟨fun z hz0 hz1 => hasDerivAt_maxwellProfileZ_and_ode hz0 hz1,
+      maxwellProfileZ_series_error_positivity_and_limits⟩,
     maxwellSeriesCoeff_recurrence_and_values,
     fun s g hs hg => gauge_calibration_identities_and_safety_brackets s g hs hg⟩
   intro x hBall
   have huNe : 1 - kleinRadiusSq x ≠ 0 := ne_of_gt (sub_pos.mpr hBall)
   have hInv := kleinMetric_mul_inv x huNe
   have hSpec := kleinMetric_det_and_bivector_spectrum x hBall
+  have hWB5Klein :
+      wb5AverageBivector (kleinBivectorMetric x) =
+        ((1 / 10 : ℝ) * (4 * (1 - kleinRadiusSq x) ^ 3 + 6 * (1 - kleinRadiusSq x) ^ 2)) •
+          (1 : Matrix (Fin 10) (Fin 10) ℝ) := by
+    rw [wb5AverageBivector_eq, hSpec.2.2.2.2.2.1]
   exact ⟨hInv.1, hInv.2, hSpec.1, hSpec.2.1, hSpec.2.2.1, hSpec.2.2.2.1,
-    hSpec.2.2.2.2.1, hSpec.2.2.2.2.2.1, hSpec.2.2.2.2.2.2⟩
+    hSpec.2.2.2.2.1, hSpec.2.2.2.2.2.1, hWB5Klein, hSpec.2.2.2.2.2.2⟩
 
 /-! ## Section 3: Explicit `Cl(0, 7)` `Spin(7)` Matrices, `SU(2)_L × U(1)` Invariance, and Chiral Orbifold Mirror Gap -/
 
 /-- Helper building an `8 × 8` skew-symmetric signed permutation matrix from four oriented index pairs
-    `(r, c)` (`+1` at `(r, c)`, `-1` at `(c, r)`), matching `OCTONION_CLIFFORD_PAIRS` in Lab 10C. -/
+    `(r, c)` (`+1` at `(r, c)`, `-1` at `(c, r)`), matching `OCTONION_CLIFFORD_PAIRS` in the
+    companion TypeScript laboratory. -/
 def skewMatrixOfFourPairs (pairs : List (Fin 8 × Fin 8)) : Matrix (Fin 8) (Fin 8) ℤ :=
   fun i j =>
     pairs.foldl
@@ -2554,8 +3088,8 @@ def skewMatrixOfFourPairs (pairs : List (Fin 8 × Fin 8)) : Matrix (Fin 8) (Fin 
         acc + (if i = p.1 ∧ j = p.2 then 1 else 0) - (if i = p.2 ∧ j = p.1 then 1 else 0))
       0
 
-/-- Explicit `8 × 8` integer octonionic `Cl(0, 7)` gamma matrices `Γ₀..Γ₆`, matching Lab 10C
-    entry-for-entry. -/
+/-- Explicit `8 × 8` integer octonionic `Cl(0, 7)` gamma matrices `Γ₀..Γ₆`, matching the companion
+    TypeScript laboratory entry-for-entry. -/
 def cl07Gamma : Fin 7 → Matrix (Fin 8) (Fin 8) ℤ
   | ⟨0, _⟩ => skewMatrixOfFourPairs [(1, 0), (3, 2), (5, 4), (6, 7)]
   | ⟨1, _⟩ => skewMatrixOfFourPairs [(2, 0), (1, 3), (6, 4), (7, 5)]
@@ -2576,7 +3110,8 @@ def spin7YukawaComplex (ϕ : Fin 7 → ℝ) : Matrix (Fin 8) (Fin 8) ℂ :=
 /-- `SU(2)_L` invariant antisymmetric singlet tensor `ε = [[0, 1], [-1, 0]]`. -/
 def su2SingletEpsilon : Matrix (Fin 2) (Fin 2) ℂ := !![0, 1; -1, 0]
 
-/-- `SU(2)` matrix parameterized by a unit quaternion `(q₀, q₁, q₂, q₃)` matching Lab 10C. -/
+/-- `SU(2)` matrix parameterized by a unit quaternion `(q₀, q₁, q₂, q₃)` matching the companion
+    TypeScript laboratory. -/
 def su2MatrixOfQuaternion (q0 q1 q2 q3 : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![(q0 : ℂ) + Complex.I * (q3 : ℂ), (q2 : ℂ) + Complex.I * (q1 : ℂ);
      -(q2 : ℂ) + Complex.I * (q1 : ℂ), (q0 : ℂ) - Complex.I * (q3 : ℂ)]
@@ -2590,6 +3125,14 @@ def u1ChargeMatrix : Matrix (Fin 8) (Fin 8) ℤ := Matrix.diagonal u1ChargeVecto
 /-- Diagonal complex `U(1)` gauge transformation `exp(i θ Q)`. -/
 def u1PhaseMatrix (θ : ℝ) : Matrix (Fin 8) (Fin 8) ℂ :=
   Matrix.diagonal fun i => Complex.exp (Complex.I * (θ : ℂ) * (u1ChargeVector i : ℂ))
+
+/-- Full `16 × 16` `Spin(7)` Majorana Yukawa matrix `ε ⊗ A_ℂ(ϕ)` on `16_L = (2, 8_s)`. -/
+def spin7Majorana16 (ϕ : Fin 7 → ℝ) : Matrix (Fin 2 × Fin 8) (Fin 2 × Fin 8) ℂ :=
+  Matrix.kroneckerMap (· * ·) su2SingletEpsilon (spin7YukawaComplex ϕ)
+
+/-- Full `16 × 16` `SU(2)_L × U(1)` gauge transformation `U(q) ⊗ exp(i θ Q)` on `16_L = (2, 8_s)`. -/
+def su2U1Gauge16 (q0 q1 q2 q3 θ : ℝ) : Matrix (Fin 2 × Fin 8) (Fin 2 × Fin 8) ℂ :=
+  Matrix.kroneckerMap (· * ·) (su2MatrixOfQuaternion q0 q1 q2 q3) (u1PhaseMatrix θ)
 
 private lemma cl07Gamma_skew (a : Fin 7) : (cl07Gamma a)ᵀ = -cl07Gamma a := by
   fin_cases a <;> decide
@@ -2841,6 +3384,85 @@ private lemma spin7YukawaComplex_u1_invariant_s3 (ϕ : Fin 7 → ℝ)
       · omega
     simp [hZero]
 
+private lemma spin7Majorana16_symmetry_isotropy_and_gauge_invariance (ϕ : Fin 7 → ℝ) :
+    (spin7Majorana16 ϕ)ᵀ = spin7Majorana16 ϕ ∧
+    (spin7Majorana16 ϕ)ᴴ * spin7Majorana16 ϕ =
+      ((∑ a : Fin 7, (ϕ a) ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2 × Fin 8) (Fin 2 × Fin 8) ℂ) ∧
+    (∀ q0 q1 q2 q3 : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+      (su2U1Gauge16 q0 q1 q2 q3 0)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 0 =
+        spin7Majorana16 ϕ) ∧
+    ((ϕ 0 = 0 ∧ ϕ 1 = 0 ∧ ϕ 2 = 0) →
+      ∀ q0 q1 q2 q3 θ : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+        (su2U1Gauge16 q0 q1 q2 q3 θ)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 θ =
+          spin7Majorana16 ϕ) := by
+  have hEpsT : su2SingletEpsilonᵀ = -su2SingletEpsilon := by
+    ext i j
+    fin_cases i <;> fin_cases j <;> simp [su2SingletEpsilon]
+  have hEpsUnit : su2SingletEpsilonᴴ * su2SingletEpsilon = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [su2SingletEpsilon, Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_two]
+  have hYukMap : spin7YukawaComplex ϕ = (spin7YukawaReal ϕ).map Complex.ofReal := by
+    ext i j
+    simp [spin7YukawaComplex, spin7YukawaReal, Matrix.sum_apply, Complex.ofReal_sum]
+  have hYukT : (spin7YukawaComplex ϕ)ᵀ = -spin7YukawaComplex ϕ := by
+    ext i j
+    have hRealT := congrFun (congrFun (spin7YukawaReal_skew_and_isotropy ϕ).1 i) j
+    simp only [hYukMap, Matrix.transpose_apply, Matrix.neg_apply, Matrix.map_apply]
+    simp only [Matrix.transpose_apply, Matrix.neg_apply] at hRealT
+    rw [hRealT, Complex.ofReal_neg]
+  have hYukConjT : (spin7YukawaComplex ϕ)ᴴ = ((spin7YukawaReal ϕ)ᵀ).map Complex.ofReal := by
+    ext i j
+    simp [hYukMap, Matrix.conjTranspose_apply, Matrix.transpose_apply, Matrix.map_apply]
+  have hYukIso :
+      (spin7YukawaComplex ϕ)ᴴ * spin7YukawaComplex ϕ =
+        ((∑ a : Fin 7, (ϕ a) ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 8) (Fin 8) ℂ) := by
+    rw [hYukConjT, hYukMap]
+    have hMulMap :
+        ((spin7YukawaReal ϕ)ᵀ).map Complex.ofReal * (spin7YukawaReal ϕ).map Complex.ofReal =
+          ((spin7YukawaReal ϕ)ᵀ * spin7YukawaReal ϕ).map Complex.ofReal := by
+      ext i j
+      simp [Matrix.mul_apply, Complex.ofReal_sum]
+    rw [hMulMap, (spin7YukawaReal_skew_and_isotropy ϕ).2.2]
+    ext i j
+    by_cases hij : i = j <;> simp [hij, Complex.ofReal_sum]
+  have hU1Zero : u1PhaseMatrix 0 = 1 := by
+    ext i j
+    unfold u1PhaseMatrix
+    simp [Matrix.diagonal_apply, Matrix.one_apply]
+  have hSym16 : (spin7Majorana16 ϕ)ᵀ = spin7Majorana16 ϕ := by
+    unfold spin7Majorana16
+    rw [← Matrix.kroneckerMap_transpose, hEpsT, hYukT]
+    ext ⟨i1, i2⟩ ⟨j1, j2⟩
+    simp [Matrix.kroneckerMap_apply]
+  have hIso16 :
+      (spin7Majorana16 ϕ)ᴴ * spin7Majorana16 ϕ =
+        ((∑ a : Fin 7, (ϕ a) ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2 × Fin 8) (Fin 2 × Fin 8) ℂ) := by
+    unfold spin7Majorana16
+    rw [Matrix.conjTranspose_kronecker, ← Matrix.mul_kronecker_mul, hEpsUnit, hYukIso,
+      Matrix.kronecker_smul, Matrix.one_kronecker_one]
+  have hSU2_16 :
+      ∀ q0 q1 q2 q3 : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+        (su2U1Gauge16 q0 q1 q2 q3 0)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 0 =
+          spin7Majorana16 ϕ := by
+    intro q0 q1 q2 q3 hUnit
+    have hInvQ := (su2_singlet_and_quaternion_invariance 1 q0 q1 q2 q3 hUnit).2.2.2
+    unfold su2U1Gauge16 spin7Majorana16
+    rw [← Matrix.kroneckerMap_transpose, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
+      hInvQ, hU1Zero, Matrix.transpose_one, Matrix.one_mul, Matrix.mul_one]
+  have hSU2U1_16 :
+      (ϕ 0 = 0 ∧ ϕ 1 = 0 ∧ ϕ 2 = 0) →
+        ∀ q0 q1 q2 q3 θ : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+          (su2U1Gauge16 q0 q1 q2 q3 θ)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 θ =
+            spin7Majorana16 ϕ := by
+    intro hS3 q0 q1 q2 q3 θ hUnit
+    have hInvQ := (su2_singlet_and_quaternion_invariance 1 q0 q1 q2 q3 hUnit).2.2.2
+    have hInvU1 := spin7YukawaComplex_u1_invariant_s3 ϕ hS3 θ
+    unfold su2U1Gauge16 spin7Majorana16
+    rw [← Matrix.kroneckerMap_transpose, ← Matrix.mul_kronecker_mul, ← Matrix.mul_kronecker_mul,
+      hInvQ, hInvU1]
+  exact ⟨hSym16, hIso16, hSU2_16, hSU2U1_16⟩
+
 /-- Zero-momentum 5D Shamir radial operator `D_L` on the `(L₅ + 1)`-slice orbifold slab
     (`r = 1 - M₅`): `(D_L ψ)(y) = r ψ(y) - ψ(y + 1)` for `y < L₅`, `r ψ(L₅)` at `y = L₅`. -/
 def shamirSlabLeft (L5 : ℕ) (r : ℝ) (ψ : Fin (L5 + 1) → ℝ) : Fin (L5 + 1) → ℝ :=
@@ -2864,8 +3486,8 @@ def mirrorWallProj (L5 : ℕ) (v : Fin (L5 + 1) → ℝ) : Fin (L5 + 1) → ℝ 
   fun y => if y.val = L5 then v y else 0
 
 /-- Chiral `P_R`-only `Spin(7)` Majorana slab operator `M_L^{chiral}` on `(ψ, ψ̄)`:
-    top row `-D_Lᵀ ψ̄`, bottom row `D_L ψ + g E_{L₅} ψ̄` (matching Lab 10C `topSpinors = [2]`,
-    `bottomSpinors = [0]` on the `P_L` block). -/
+    top row `-D_Lᵀ ψ̄`, bottom row `D_L ψ + g E_{L₅} ψ̄` (matching `topSpinors = [2]`,
+    `bottomSpinors = [0]` on the `P_L` block in the companion TypeScript laboratory). -/
 def chiralSpin7SlabOp (L5 : ℕ) (r g : ℝ)
     (state : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ)) :
     (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
@@ -3061,13 +3683,14 @@ private lemma chiral_wall_localization_and_leakage (L5 : ℕ) (r : ℝ)
   exact ⟨hNormPos, hW0, hW0Gt, hLeakEq, hLeakLe, hDecay⟩
 
 private lemma chiral_seesaw_rayleigh_bound (L5 : ℕ) (r g : ℝ)
-    (_hr0 : 0 < r) (_hr1 : r < 1) (hg : 0 < g) :
+    (hr0 : 0 < r) (hr1 : r < 1) (hg : 0 < g) :
     let vChiral : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
       (chiralWallProfile L5 r, fun y => -(r ^ (L5 + 1) / g) * mirrorWallProfile L5 r y)
     slabStateNormSq L5 (chiralSpin7SlabOp L5 r g vChiral) = r ^ (4 * (L5 + 1)) / g ^ 2 ∧
     1 ≤ slabStateNormSq L5 vChiral ∧
     slabStateNormSq L5 (chiralSpin7SlabOp L5 r g vChiral) / slabStateNormSq L5 vChiral ≤
-      r ^ (4 * (L5 + 1)) / g ^ 2 := by
+      r ^ (4 * (L5 + 1)) / g ^ 2 ∧
+    r ^ (4 * (L5 + 2)) / g ^ 2 < r ^ (4 * (L5 + 1)) / g ^ 2 := by
   set vChiral : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
     (chiralWallProfile L5 r, fun y => -(r ^ (L5 + 1) / g) * mirrorWallProfile L5 r y)
   have hTop : ∀ y : Fin (L5 + 1),
@@ -3140,10 +3763,23 @@ private lemma chiral_seesaw_rayleigh_bound (L5 : ℕ) (r g : ℝ)
     rw [hOutNorm]
     have hNumNonneg : 0 ≤ r ^ (4 * (L5 + 1)) / g ^ 2 := by positivity
     exact div_le_self hNumNonneg hInNormGe1
-  exact ⟨hOutNorm, hInNormGe1, hRayleigh⟩
+  have hStrictDecay : r ^ (4 * (L5 + 2)) / g ^ 2 < r ^ (4 * (L5 + 1)) / g ^ 2 := by
+    have hPowStep : r ^ (4 * (L5 + 2)) = r ^ (4 * (L5 + 1)) * r ^ 4 := by
+      rw [← pow_add]
+      congr 1
+    have hPowPos : 0 < r ^ (4 * (L5 + 1)) := pow_pos hr0 _
+    have hr4Lt1 : r ^ 4 < 1 := pow_lt_one₀ (le_of_lt hr0) hr1 (by omega)
+    have hNumLt : r ^ (4 * (L5 + 2)) < r ^ (4 * (L5 + 1)) := by
+      rw [hPowStep]
+      nlinarith
+    exact div_lt_div_of_pos_right hNumLt (sq_pos_of_pos hg)
+  exact ⟨hOutNorm, hInNormGe1, hRayleigh, hStrictDecay⟩
 
-/-- Weighted AM-GM lower bound proving `‖D_Lᵀ ψ̄‖² + g² ψ̄(L₅)²` stays uniformly gapped for ALL
-    slab depths `L₅` and ALL `g > 0` (with exact bulk gap `M₅² = (1 - r)²` whenever `g² ≥ 1 - r`). -/
+/-- Weighted AM-GM lower bound on the pure-`ψ̄` boundary functional `‖D_Lᵀ ψ̄‖² + g² ψ̄(L₅)²`
+    for ALL slab depths `L₅` and ALL `g > 0`. Combined with the codimension-1 decoupling lemma
+    below (with effective wall coupling `g_eff² = g² (1 - r)`), this yields the full mixed
+    codimension-1 (`ψ(0) = 0`) bulk gap `(1 - r)²` whenever `g ≥ 1` and a uniform positive gap
+    for all `g > 0`. -/
 private lemma chiral_mirror_weighted_lower_bound (L5 : ℕ) (r g lam : ℝ)
     (hr0 : 0 < r) (hlam0 : 0 < lam) (ψBar : Fin (L5 + 1) → ℝ) :
     (r ^ 2 + 1 - r * lam) * (ψBar ⟨0, Nat.zero_lt_succ L5⟩) ^ 2 +
@@ -3359,14 +3995,202 @@ private lemma chiral_mirror_uniform_gap_all_positive (r g : ℝ)
       nlinarith [sq_nonneg (ψBar ⟨0, Nat.zero_lt_succ (k + 1)⟩),
         sq_nonneg (ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩)]
 
+/-- Exact codimension-1 (`ψ(0) = 0`) decoupling inequality on the full mixed slab space:
+    telescoping `∑_{y < L₅} (D_L ψ y)²` yields `(1 - r)² ‖ψ‖² + r (1 - r) ψ(L₅)²`, and the
+    exact algebraic identity `r (1 - r) ψ(L₅)² + (r ψ(L₅) + g ψ̄(L₅))² = r (ψ(L₅) + g ψ̄(L₅))² +
+    g² (1 - r) ψ̄(L₅)²` reduces the remaining mirror block to `g_eff = g √(1 - r)`. -/
+private lemma chiral_codim1_decoupling_lower_bound (L5 : ℕ) (r g : ℝ)
+    (hr0 : 0 < r) (hr1 : r < 1)
+    (ψ ψBar : Fin (L5 + 1) → ℝ) (hPsi0 : ψ ⟨0, Nat.zero_lt_succ L5⟩ = 0) :
+    (1 - r) ^ 2 * sliceNormSq L5 ψ +
+      slabStateNormSq L5 (chiralSpin7SlabOp L5 r (g * Real.sqrt (1 - r)) (0, ψBar)) ≤
+      slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar)) := by
+  set gEff : ℝ := g * Real.sqrt (1 - r)
+  have h1mrPos : 0 < 1 - r := by linarith
+  have hgEffSq : gEff ^ 2 = g ^ 2 * (1 - r) := by
+    dsimp only [gEff]
+    rw [mul_pow, Real.sq_sqrt (le_of_lt h1mrPos)]
+  have hZeroOp :
+      slabStateNormSq L5 (chiralSpin7SlabOp L5 r gEff (0, ψBar)) =
+        sliceNormSq L5 (shamirSlabLeftTranspose L5 r ψBar) +
+          g ^ 2 * (1 - r) * (ψBar ⟨L5, Nat.lt_succ_self L5⟩) ^ 2 := by
+    unfold slabStateNormSq sliceNormSq chiralSpin7SlabOp shamirSlabLeft mirrorWallProj
+    dsimp only
+    have hLeftEq :
+        (∑ y : Fin (L5 + 1), (-shamirSlabLeftTranspose L5 r ψBar y) ^ 2) =
+          ∑ y : Fin (L5 + 1), (shamirSlabLeftTranspose L5 r ψBar y) ^ 2 :=
+      Finset.sum_congr rfl fun y _ => by ring
+    have hRightEq :
+        (∑ y : Fin (L5 + 1), ((if y.val < L5 then r * 0 - 0 else r * 0) +
+          gEff * (if y.val = L5 then ψBar y else 0)) ^ 2) =
+        g ^ 2 * (1 - r) * (ψBar ⟨L5, Nat.lt_succ_self L5⟩) ^ 2 := by
+      rw [Finset.sum_eq_single ⟨L5, Nat.lt_succ_self L5⟩]
+      · simp only [lt_self_iff_false, ↓reduceIte, mul_zero, zero_add, mul_pow, hgEffSq]
+      · intro y _ hyNe
+        have hValNe : y.val ≠ L5 := fun h => hyNe (Fin.ext h)
+        simp [hValNe]
+      · intro hL; exact (hL (Finset.mem_univ _)).elim
+    change (∑ y : Fin (L5 + 1), (-shamirSlabLeftTranspose L5 r ψBar y) ^ 2) +
+        (∑ y : Fin (L5 + 1), ((if y.val < L5 then r * 0 - 0 else r * 0) +
+          gEff * (if y.val = L5 then ψBar y else 0)) ^ 2) = _
+    rw [hLeftEq, hRightEq]
+  rw [hZeroOp]
+  cases L5 with
+  | zero =>
+    unfold slabStateNormSq sliceNormSq chiralSpin7SlabOp shamirSlabLeft shamirSlabLeftTranspose
+      mirrorWallProj
+    dsimp only
+    rw [sum_fin_zero_succ, sum_fin_zero_succ, sum_fin_zero_succ, sum_fin_zero_succ, hPsi0]
+    simp only [lt_self_iff_false, ↓reduceDIte, ↓reduceIte, mul_zero, zero_add, neg_sq, zero_pow
+      (by norm_num : 2 ≠ 0), mul_pow]
+    have hNonneg : 0 ≤ r * (g * ψBar ⟨0, Nat.zero_lt_succ 0⟩) ^ 2 :=
+      mul_nonneg (le_of_lt hr0) (sq_nonneg _)
+    nlinarith
+  | succ k =>
+    have hTopEq :
+        sliceNormSq (k + 1) (chiralSpin7SlabOp (k + 1) r g (ψ, ψBar)).1 =
+          sliceNormSq (k + 1) (shamirSlabLeftTranspose (k + 1) r ψBar) := by
+      unfold sliceNormSq chiralSpin7SlabOp
+      exact Finset.sum_congr rfl fun y _ => by ring
+    have hBotSplit :
+        sliceNormSq (k + 1) (chiralSpin7SlabOp (k + 1) r g (ψ, ψBar)).2 =
+          (∑ j : Fin (k + 1), (r * ψ j.castSucc - ψ j.succ) ^ 2) +
+            (r * ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ +
+              g * ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 := by
+      unfold sliceNormSq chiralSpin7SlabOp shamirSlabLeft mirrorWallProj
+      dsimp only
+      rw [Fin.sum_univ_castSucc]
+      refine congrArg₂ (· + ·) (Finset.sum_congr rfl fun j _ => ?_) ?_
+      · have hjLt : j.castSucc.val < k + 1 := j.isLt
+        have hjNe : j.castSucc.val ≠ k + 1 := ne_of_lt hjLt
+        have hNext : (⟨j.castSucc.val + 1, by omega⟩ : Fin (k + 2)) = j.succ := by
+          apply Fin.ext; rfl
+        simp only [hjLt, ↓reduceDIte, hjNe, ↓reduceIte, mul_zero, add_zero, hNext]
+      · have hLastEq : (Fin.last (k + 1) : Fin (k + 2)) = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := rfl
+        have hNotLt : ¬ (k + 1) < k + 1 := lt_irrefl _
+        simp only [hLastEq, hNotLt, ↓reduceDIte, ↓reduceIte]
+    have hStepBound : ∀ j : Fin (k + 1),
+        (1 - r) * (ψ j.succ) ^ 2 - r * (1 - r) * (ψ j.castSucc) ^ 2 ≤
+          (r * ψ j.castSucc - ψ j.succ) ^ 2 := by
+      intro j
+      have hDiff :
+          (r * ψ j.castSucc - ψ j.succ) ^ 2 -
+            ((1 - r) * (ψ j.succ) ^ 2 - r * (1 - r) * (ψ j.castSucc) ^ 2) =
+          r * (ψ j.succ - ψ j.castSucc) ^ 2 := by ring
+      have hNonneg : 0 ≤ r * (ψ j.succ - ψ j.castSucc) ^ 2 :=
+        mul_nonneg (le_of_lt hr0) (sq_nonneg _)
+      linarith
+    have hBulkSum :
+        (1 - r) ^ 2 * sliceNormSq (k + 1) ψ +
+          r * (1 - r) * (ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 ≤
+        ∑ j : Fin (k + 1), (r * ψ j.castSucc - ψ j.succ) ^ 2 := by
+      have hSum := Finset.sum_le_sum (s := Finset.univ) fun j _ => hStepBound j
+      rw [Finset.sum_sub_distrib, ← Finset.mul_sum, ← Finset.mul_sum] at hSum
+      have hSuccSum : (∑ j : Fin (k + 1), (ψ j.succ) ^ 2) = sliceNormSq (k + 1) ψ := by
+        have hExp : sliceNormSq (k + 1) ψ = (ψ 0) ^ 2 + ∑ j : Fin (k + 1), (ψ j.succ) ^ 2 := by
+          unfold sliceNormSq
+          exact Fin.sum_univ_succ (fun y : Fin (k + 2) => (ψ y) ^ 2)
+        have hZeroEq : (0 : Fin (k + 2)) = ⟨0, Nat.zero_lt_succ (k + 1)⟩ := rfl
+        rw [hZeroEq, hPsi0] at hExp
+        linarith
+      have hCastSum :
+          (∑ j : Fin (k + 1), (ψ j.castSucc) ^ 2) =
+            sliceNormSq (k + 1) ψ - (ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 := by
+        have hExp : sliceNormSq (k + 1) ψ =
+            (∑ j : Fin (k + 1), (ψ j.castSucc) ^ 2) + (ψ (Fin.last (k + 1))) ^ 2 := by
+          unfold sliceNormSq
+          exact Fin.sum_univ_castSucc (fun y : Fin (k + 2) => (ψ y) ^ 2)
+        have hLastEq : (Fin.last (k + 1) : Fin (k + 2)) = ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ := rfl
+        rw [hLastEq] at hExp
+        linarith
+      rw [hSuccSum, hCastSum] at hSum
+      linarith
+    have hBoundaryId :
+        r * (1 - r) * (ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 +
+          (r * ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ +
+            g * ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 =
+        r * (ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ +
+          g * ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 +
+          g ^ 2 * (1 - r) * (ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 := by
+      ring
+    have hBoundarySqNonneg :
+        0 ≤ r * (ψ ⟨k + 1, Nat.lt_succ_self (k + 1)⟩ +
+          g * ψBar ⟨k + 1, Nat.lt_succ_self (k + 1)⟩) ^ 2 :=
+      mul_nonneg (le_of_lt hr0) (sq_nonneg _)
+    unfold slabStateNormSq
+    rw [hTopEq, hBotSplit]
+    linarith
+
+/-- Full-space codimension-1 (`ψ(0) = 0`) uniform bulk gap `(1 - r)²` for ALL mixed states
+    `(ψ, ψ̄)`, ALL slab depths `L₅ : ℕ`, and ALL strong `Spin(7)` couplings `g ≥ 1`. -/
+private lemma chiral_codim1_uniform_gap_strong (L5 : ℕ) (r g : ℝ)
+    (hr0 : 0 < r) (hr1 : r < 1) (hg1 : 1 ≤ g)
+    (ψ ψBar : Fin (L5 + 1) → ℝ) (hPsi0 : ψ ⟨0, Nat.zero_lt_succ L5⟩ = 0) :
+    (1 - r) ^ 2 * slabStateNormSq L5 (ψ, ψBar) ≤
+      slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar)) := by
+  set gEff : ℝ := g * Real.sqrt (1 - r)
+  have h1mrPos : 0 < 1 - r := by linarith
+  have hgSq : 1 ≤ g ^ 2 := by nlinarith
+  have hgEffStrong : 1 - r ≤ gEff ^ 2 := by
+    dsimp only [gEff]
+    rw [mul_pow, Real.sq_sqrt (le_of_lt h1mrPos)]
+    nlinarith [hgSq, h1mrPos]
+  have hDec :
+      (1 - r) ^ 2 * sliceNormSq L5 ψ +
+        slabStateNormSq L5 (chiralSpin7SlabOp L5 r gEff (0, ψBar)) ≤
+        slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar)) :=
+    chiral_codim1_decoupling_lower_bound L5 r g hr0 hr1 ψ ψBar hPsi0
+  have hMir := chiral_mirror_uniform_gap_strong L5 r gEff hr0 hr1 hgEffStrong ψBar
+  have hNormZero : slabStateNormSq L5 (0, ψBar) = sliceNormSq L5 ψBar := by
+    unfold slabStateNormSq sliceNormSq
+    simp
+  rw [hNormZero] at hMir
+  have hInNorm : slabStateNormSq L5 (ψ, ψBar) = sliceNormSq L5 ψ + sliceNormSq L5 ψBar := rfl
+  rw [hInNorm]
+  linarith
+
+/-- Full-space codimension-1 (`ψ(0) = 0`) uniform positive `L₅`-independent gap for ALL mixed
+    states `(ψ, ψ̄)` and EVERY positive `Spin(7)` coupling `g > 0`. -/
+private lemma chiral_codim1_uniform_gap_all_positive (r g : ℝ)
+    (hr0 : 0 < r) (hr1 : r < 1) (hg : 0 < g) :
+    ∃ cGap : ℝ, 0 < cGap ∧
+      ∀ (L5 : ℕ) (ψ ψBar : Fin (L5 + 1) → ℝ), ψ ⟨0, Nat.zero_lt_succ L5⟩ = 0 →
+        cGap * slabStateNormSq L5 (ψ, ψBar) ≤
+          slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar)) := by
+  set gEff : ℝ := g * Real.sqrt (1 - r)
+  have h1mrPos : 0 < 1 - r := by linarith
+  have hgEffPos : 0 < gEff := mul_pos hg (Real.sqrt_pos.mpr h1mrPos)
+  rcases chiral_mirror_uniform_gap_all_positive r gEff hr0 hr1 hgEffPos with ⟨cBar, hcBarPos, hBar⟩
+  refine ⟨min ((1 - r) ^ 2) cBar, lt_min (sq_pos_of_pos h1mrPos) hcBarPos, ?_⟩
+  intro L5 ψ ψBar hPsi0
+  have hDec :
+      (1 - r) ^ 2 * sliceNormSq L5 ψ +
+        slabStateNormSq L5 (chiralSpin7SlabOp L5 r gEff (0, ψBar)) ≤
+        slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar)) :=
+    chiral_codim1_decoupling_lower_bound L5 r g hr0 hr1 ψ ψBar hPsi0
+  have hMir := hBar L5 ψBar
+  have hNormZero : slabStateNormSq L5 (0, ψBar) = sliceNormSq L5 ψBar := by
+    unfold slabStateNormSq sliceNormSq
+    simp
+  rw [hNormZero] at hMir
+  have hPsiNonneg : 0 ≤ sliceNormSq L5 ψ := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hBarNonneg : 0 ≤ sliceNormSq L5 ψBar := Finset.sum_nonneg fun _ _ => sq_nonneg _
+  have hLe1 : min ((1 - r) ^ 2) cBar ≤ (1 - r) ^ 2 := min_le_left _ _
+  have hLe2 : min ((1 - r) ^ 2) cBar ≤ cBar := min_le_right _ _
+  have hInNorm : slabStateNormSq L5 (ψ, ψBar) = sliceNormSq L5 ψ + sliceNormSq L5 ψBar := rfl
+  rw [hInNorm]
+  nlinarith
+
 /-- Whole-slice Golterman-Shamir-Pletcher mirror resurgence theorem: coupling BOTH `ψ` and `ψ̄` at
-    `y = L₅` decouples slice `y = L₅` and resurrects a light mirror mode on `y = L₅ - 1` whose
-    Rayleigh quotient collapses to `r^{2 L₅} + (1 + r²) / g² → 0` as `g, L₅ → ∞`. -/
+    `y = L₅` decouples slice `y = L₅` and resurrects a light mirror mode `vGSP` inside the exact
+    same codimension-1 hyperplane `vGSP.1(0) = 0` whose Rayleigh quotient collapses to
+    `r^{2 L₅} + (1 + r²) / g² → 0` as `g, L₅ → ∞`. -/
 private lemma whole_slice_gsp_mirror_resurgence (L5 : ℕ) (hL5 : 1 ≤ L5) (r g : ℝ)
     (hg : 0 < g) :
     let vGSP : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
       (fun y => if y.val = L5 then -(1 / g) else 0,
        fun y => if y.val = L5 then 0 else r ^ (L5 - 1 - y.val))
+    vGSP.1 ⟨0, Nat.zero_lt_succ L5⟩ = 0 ∧
     slabStateNormSq L5 (wholeSliceGSPSlabOp L5 r g vGSP) =
       r ^ (2 * L5) + (1 + r ^ 2) / g ^ 2 ∧
     1 ≤ slabStateNormSq L5 vGSP ∧
@@ -3375,6 +4199,9 @@ private lemma whole_slice_gsp_mirror_resurgence (L5 : ℕ) (hL5 : 1 ≤ L5) (r g
   set vGSP : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
     (fun y => if y.val = L5 then -(1 / g) else 0,
      fun y => if y.val = L5 then 0 else r ^ (L5 - 1 - y.val))
+  have hV0 : vGSP.1 ⟨0, Nat.zero_lt_succ L5⟩ = 0 := by
+    have h0NeL : (0 : ℕ) ≠ L5 := by omega
+    simp [vGSP, h0NeL]
   have hgNe : g ≠ 0 := ne_of_gt hg
   have hTop : ∀ y : Fin (L5 + 1),
       (wholeSliceGSPSlabOp L5 r g vGSP).1 y = if y.val = 0 then -(r ^ L5) else 0 := by
@@ -3490,25 +4317,54 @@ private lemma whole_slice_gsp_mirror_resurgence (L5 : ℕ) (hL5 : 1 ≤ L5) (r g
       rw [hSq]
       positivity
     exact div_le_self hNumNonneg hInNormGe1
-  exact ⟨hOutNorm, hInNormGe1, hRayleigh⟩
+  exact ⟨hV0, hOutNorm, hInNormGe1, hRayleigh⟩
 
 private lemma shamirOverlapResidual_closed_form_and_decay (gap : ℝ) (hGap : 0 < gap) (L5 : ℕ) :
+    let lamT := gap / (2 + gap)
+    1 - ((1 + lamT) ^ (L5 + 1) - (1 - lamT) ^ (L5 + 1)) /
+      ((1 + lamT) ^ (L5 + 1) + (1 - lamT) ^ (L5 + 1)) =
+      shamirOverlapResidual gap L5 ∧
     shamirOverlapResidual gap L5 = 2 / ((1 + gap) ^ (L5 + 1) + 1) ∧
     0 < shamirOverlapResidual gap L5 ∧
     shamirOverlapResidual gap L5 < 2 / (1 + gap) ^ (L5 + 1) ∧
     shamirOverlapResidual gap (L5 + 1) < shamirOverlapResidual gap L5 := by
-  have hRatio :
-      (1 + gap / (2 + gap)) / (1 - gap / (2 + gap)) = 1 + gap := by
-    have h2p : 2 + gap ≠ 0 := by linarith
+  set lamT : ℝ := gap / (2 + gap)
+  have h2pPos : 0 < 2 + gap := by linarith
+  have h2p : 2 + gap ≠ 0 := ne_of_gt h2pPos
+  have h1mLamT : 1 - lamT = 2 / (2 + gap) := by
+    dsimp only [lamT]
     field_simp [h2p]
+    ring
+  have h1pLamT : 1 + lamT = (2 + 2 * gap) / (2 + gap) := by
+    dsimp only [lamT]
+    field_simp [h2p]
+    ring
+  have h1mPos : 0 < 1 - lamT := by rw [h1mLamT]; positivity
+  have h1pPos : 0 < 1 + lamT := by rw [h1pLamT]; positivity
+  have hRatio : (1 + lamT) / (1 - lamT) = 1 + gap := by
+    rw [h1pLamT, h1mLamT]
+    field_simp [h2p]
+  have hTanhId :
+      1 - ((1 + lamT) ^ (L5 + 1) - (1 - lamT) ^ (L5 + 1)) /
+        ((1 + lamT) ^ (L5 + 1) + (1 - lamT) ^ (L5 + 1)) =
+        shamirOverlapResidual gap L5 := by
+    unfold shamirOverlapResidual
+    change 1 - ((1 + lamT) ^ (L5 + 1) - (1 - lamT) ^ (L5 + 1)) /
+        ((1 + lamT) ^ (L5 + 1) + (1 - lamT) ^ (L5 + 1)) =
+      2 / (((1 + lamT) / (1 - lamT)) ^ (L5 + 1) + 1)
+    have hDen1 : (1 + lamT) ^ (L5 + 1) + (1 - lamT) ^ (L5 + 1) ≠ 0 := by positivity
+    have h1mPowNe : (1 - lamT) ^ (L5 + 1) ≠ 0 := ne_of_gt (pow_pos h1mPos _)
+    have hDen2 : ((1 + lamT) / (1 - lamT)) ^ (L5 + 1) + 1 ≠ 0 := by positivity
+    rw [div_pow]
+    field_simp [hDen1, h1mPowNe, hDen2]
     ring
   have hClosed : shamirOverlapResidual gap L5 = 2 / ((1 + gap) ^ (L5 + 1) + 1) := by
     unfold shamirOverlapResidual
-    dsimp only
+    change 2 / (((1 + lamT) / (1 - lamT)) ^ (L5 + 1) + 1) = _
     rw [hRatio]
   have hClosedNext : shamirOverlapResidual gap (L5 + 1) = 2 / ((1 + gap) ^ (L5 + 2) + 1) := by
     unfold shamirOverlapResidual
-    dsimp only
+    change 2 / (((1 + lamT) / (1 - lamT)) ^ (L5 + 2) + 1) = _
     rw [hRatio]
   have hPowPos : 0 < (1 + gap) ^ (L5 + 1) := by positivity
   have hDenPos : 0 < (1 + gap) ^ (L5 + 1) + 1 := by linarith
@@ -3526,16 +4382,18 @@ private lemma shamirOverlapResidual_closed_form_and_decay (gap : ℝ) (hGap : 0 
         rw [show L5 + 2 = (L5 + 1) + 1 by omega, pow_succ]
       nlinarith
     linarith
-  exact ⟨hClosed, hPos, hBound, hStep⟩
+  exact ⟨hTanhId, hClosed, hPos, hBound, hStep⟩
 
-/-- **Headline Theorem 3 (`Lab 10C`, Part 3):** Explicit `8 × 8` integer skew-symmetric `Cl(0, 7)`
-    gamma matrices satisfying exact Clifford anticommutators and `S⁶` Yukawa mass-squared isotropy,
-    exact `SU(2)_L` singlet invariance and `S³ ⊂ S⁶` `U(1)` charge neutrality, exact `(L₅ + 1)`-slice
-    chiral orbifold localization and exponential leakage decay, exact `P_R`-only `Spin(7)` chiral
-    seesaw suppression paired with a uniform `L₅`-independent mirror mass gap `m_mirror ≥ M₅ = 1 - r`
-    for `g² ≥ 1 - r` (and strictly positive for all `g > 0`), exact contrast against whole-slice
+/-- **Headline Theorem 3:** Explicit `8 × 8` integer skew-symmetric `Cl(0, 7)` gamma matrices
+    satisfying exact Clifford anticommutators and `S⁶` Yukawa mass-squared isotropy, full `16 × 16`
+    `spin7Majorana16 = ε ⊗ A_ℂ(ϕ)` transpose symmetry, mass-squared isotropy, full `S⁶` `SU(2)_L`
+    invariance, and simultaneous `SU(2)_L × U(1)` invariance on `S³ ⊂ S⁶`, exact `(L₅ + 1)`-slice
+    chiral orbifold localization and exponential leakage decay, `P_R`-only `Spin(7)` chiral seesaw
+    suppression with strict `L₅` decay paired with a genuine codimension-1 (`ψ(0) = 0`) full-space
+    mixed mirror mass gap `m_mirror ≥ M₅ = 1 - r` for `g ≥ 1` (and strictly positive uniformly in
+    `L₅` for all `g > 0`), exact contrast on the same `ψ(0) = 0` hyperplane against whole-slice
     Golterman-Shamir-Pletcher mirror resurgence (`≤ r^{2 L₅} + (1 + r²) / g²`), and exact finite-`L₅`
-    Shamir overlap residual decay `2 / ((1 + Δ)^{L₅ + 1} + 1)`. -/
+    Shamir tanh overlap residual decay `2 / ((1 + Δ)^{L₅ + 1} + 1)`. -/
 theorem thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_gap :
     ((∀ a : Fin 7, (cl07Gamma a)ᵀ = -cl07Gamma a) ∧
       (∀ a b : Fin 7,
@@ -3556,7 +4414,18 @@ theorem thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_ga
         (3 ≤ a.val → u1ChargeMatrixᵀ * cl07Gamma a + cl07Gamma a * u1ChargeMatrix = 0) ∧
         (a.val < 3 → u1ChargeMatrixᵀ * cl07Gamma a + cl07Gamma a * u1ChargeMatrix ≠ 0)) ∧
       (∀ (ϕ : Fin 7 → ℝ), ϕ 0 = 0 ∧ ϕ 1 = 0 ∧ ϕ 2 = 0 → ∀ θ : ℝ,
-        (u1PhaseMatrix θ)ᵀ * spin7YukawaComplex ϕ * u1PhaseMatrix θ = spin7YukawaComplex ϕ)) ∧
+        (u1PhaseMatrix θ)ᵀ * spin7YukawaComplex ϕ * u1PhaseMatrix θ = spin7YukawaComplex ϕ) ∧
+      (∀ ϕ : Fin 7 → ℝ,
+        (spin7Majorana16 ϕ)ᵀ = spin7Majorana16 ϕ ∧
+        (spin7Majorana16 ϕ)ᴴ * spin7Majorana16 ϕ =
+          ((∑ a : Fin 7, (ϕ a) ^ 2 : ℝ) : ℂ) • (1 : Matrix (Fin 2 × Fin 8) (Fin 2 × Fin 8) ℂ) ∧
+        (∀ q0 q1 q2 q3 : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+          (su2U1Gauge16 q0 q1 q2 q3 0)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 0 =
+            spin7Majorana16 ϕ) ∧
+        ((ϕ 0 = 0 ∧ ϕ 1 = 0 ∧ ϕ 2 = 0) →
+          ∀ q0 q1 q2 q3 θ : ℝ, q0 ^ 2 + q1 ^ 2 + q2 ^ 2 + q3 ^ 2 = 1 →
+            (su2U1Gauge16 q0 q1 q2 q3 θ)ᵀ * spin7Majorana16 ϕ * su2U1Gauge16 q0 q1 q2 q3 θ =
+              spin7Majorana16 ϕ))) ∧
     (∀ (L5 : ℕ) (r : ℝ), 0 < r → r < 1 →
       0 < sliceNormSq L5 (chiralWallProfile L5 r) ∧
       chiralWallWeight L5 r = (1 - r ^ 2) / (1 - r ^ (2 * (L5 + 1))) ∧
@@ -3570,20 +4439,22 @@ theorem thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_ga
         slabStateNormSq L5 (chiralSpin7SlabOp L5 r g vChiral) = r ^ (4 * (L5 + 1)) / g ^ 2 ∧
         1 ≤ slabStateNormSq L5 vChiral ∧
         slabStateNormSq L5 (chiralSpin7SlabOp L5 r g vChiral) / slabStateNormSq L5 vChiral ≤
-          r ^ (4 * (L5 + 1)) / g ^ 2) ∧
-      (∀ (L5 : ℕ) (r g : ℝ), 0 < r → r < 1 → 1 - r ≤ g ^ 2 →
-        ∀ ψBar : Fin (L5 + 1) → ℝ,
-          (1 - r) ^ 2 * slabStateNormSq L5 (0, ψBar) ≤
-            slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (0, ψBar))) ∧
+          r ^ (4 * (L5 + 1)) / g ^ 2 ∧
+        r ^ (4 * (L5 + 2)) / g ^ 2 < r ^ (4 * (L5 + 1)) / g ^ 2) ∧
+      (∀ (L5 : ℕ) (r g : ℝ), 0 < r → r < 1 → 1 ≤ g →
+        ∀ (ψ ψBar : Fin (L5 + 1) → ℝ), ψ ⟨0, Nat.zero_lt_succ L5⟩ = 0 →
+          (1 - r) ^ 2 * slabStateNormSq L5 (ψ, ψBar) ≤
+            slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar))) ∧
       (∀ (r g : ℝ), 0 < r → r < 1 → 0 < g →
         ∃ cGap : ℝ, 0 < cGap ∧
-          ∀ (L5 : ℕ) (ψBar : Fin (L5 + 1) → ℝ),
-            cGap * slabStateNormSq L5 (0, ψBar) ≤
-              slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (0, ψBar))) ∧
+          ∀ (L5 : ℕ) (ψ ψBar : Fin (L5 + 1) → ℝ), ψ ⟨0, Nat.zero_lt_succ L5⟩ = 0 →
+            cGap * slabStateNormSq L5 (ψ, ψBar) ≤
+              slabStateNormSq L5 (chiralSpin7SlabOp L5 r g (ψ, ψBar))) ∧
       (∀ (L5 : ℕ), 1 ≤ L5 → ∀ (r g : ℝ), 0 < g →
         let vGSP : (Fin (L5 + 1) → ℝ) × (Fin (L5 + 1) → ℝ) :=
           (fun y => if y.val = L5 then -(1 / g) else 0,
            fun y => if y.val = L5 then 0 else r ^ (L5 - 1 - y.val))
+        vGSP.1 ⟨0, Nat.zero_lt_succ L5⟩ = 0 ∧
         slabStateNormSq L5 (wholeSliceGSPSlabOp L5 r g vGSP) =
           r ^ (2 * L5) + (1 + r ^ 2) / g ^ 2 ∧
         1 ≤ slabStateNormSq L5 vGSP ∧
@@ -3591,6 +4462,10 @@ theorem thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_ga
           r ^ (2 * L5) + (1 + r ^ 2) / g ^ 2) ∧
       ((1 / 4 : ℝ) ^ (2 * 6) + (1 + (1 / 4 : ℝ) ^ 2) / (2 : ℝ) ^ 2 < (1 - 1 / 4 : ℝ) ^ 2)) ∧
     (∀ (gap : ℝ), 0 < gap → ∀ L5 : ℕ,
+      let lamT := gap / (2 + gap)
+      1 - ((1 + lamT) ^ (L5 + 1) - (1 - lamT) ^ (L5 + 1)) /
+        ((1 + lamT) ^ (L5 + 1) + (1 - lamT) ^ (L5 + 1)) =
+        shamirOverlapResidual gap L5 ∧
       shamirOverlapResidual gap L5 = 2 / ((1 + gap) ^ (L5 + 1) + 1) ∧
       0 < shamirOverlapResidual gap L5 ∧
       shamirOverlapResidual gap L5 < 2 / (1 + gap) ^ (L5 + 1) ∧
@@ -3598,11 +4473,13 @@ theorem thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_ga
   refine ⟨⟨cl07Gamma_skew, cl07Gamma_clifford, spin7YukawaReal_skew_and_isotropy⟩,
     ⟨fun U q0 q1 q2 q3 hU => su2_singlet_and_quaternion_invariance U q0 q1 q2 q3 hU,
       cl07Gamma_u1_neutral,
-      fun ϕ hS3 θ => spin7YukawaComplex_u1_invariant_s3 ϕ hS3 θ⟩,
+      fun ϕ hS3 θ => spin7YukawaComplex_u1_invariant_s3 ϕ hS3 θ,
+      spin7Majorana16_symmetry_isotropy_and_gauge_invariance⟩,
     fun L5 r hr0 hr1 => chiral_wall_localization_and_leakage L5 r hr0 hr1,
     ⟨fun L5 r g hr0 hr1 hg => chiral_seesaw_rayleigh_bound L5 r g hr0 hr1 hg,
-      fun L5 r g hr0 hr1 hgS ψBar => chiral_mirror_uniform_gap_strong L5 r g hr0 hr1 hgS ψBar,
-      fun r g hr0 hr1 hg => chiral_mirror_uniform_gap_all_positive r g hr0 hr1 hg,
+      fun L5 r g hr0 hr1 hg1 ψ ψBar hPsi0 =>
+        chiral_codim1_uniform_gap_strong L5 r g hr0 hr1 hg1 ψ ψBar hPsi0,
+      fun r g hr0 hr1 hg => chiral_codim1_uniform_gap_all_positive r g hr0 hr1 hg,
       fun L5 hL5 r g hg => whole_slice_gsp_mirror_resurgence L5 hL5 r g hg,
       by norm_num⟩,
     fun gap hGap L5 => shamirOverlapResidual_closed_form_and_decay gap hGap L5⟩

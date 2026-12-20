@@ -91,7 +91,7 @@ Its four complex lapse saddles are `N_{s_1, s_2} = s_1 sqrt(Q_1 - 1) + s_2 sqrt(
 
 Direct integration of the background lapse thimbles matches independent Cauchy-deformed reference contours to `6.86e-15` at `Q_0 = 0`, `1.34e-13` at `Q_0 = 0.50`, and `6.70e-15` at `Q_0 = 1.25` (where both `N_short` and `N_long` contribute).
 
-For quadratic tensor perturbations `h_l(t)` and conformally coupled scalar perturbations `s_l(t)` (`l = 2, 4, 8, 16, 32`) on the saddle background `q_bar(t) = H^2 N^2 t^2 - 2 c_2 H^2 N sqrt(Q_0 - 1) t + Q_0`, the mode equation has exact closed-form fundamental solutions `y_1(t)` and `y_2(t)`. Every closed-form mode coefficient is cross-checked independently against complex exponentially graded RK4 shooting (`stepCount = 600..2400`) across every `Q_0 > 0` and every `l = 2..32`, agreeing to `<= 2.68e-7` everywhere.
+For quadratic tensor perturbations `h_l(t)` and conformally coupled scalar perturbations `s_l(t)` (`l = 2, 4, 8, 16, 32`) on the saddle background `q_bar(t) = N^2 t^2 - 2 s_2 N sqrt(Q_0 - 1) t + Q_0` (at `H = 1`), the mode equation has exact closed-form fundamental solutions `y_1(t)` and `y_2(t)`. Every closed-form mode coefficient is cross-checked independently against complex exponentially graded RK4 shooting (`stepCount = 600..2400`) across every `Q_0 > 0` and every `l = 2..32`, agreeing to `<= 2.68e-7` everywhere.
 
 ### 2B. Exact Stability Phase Diagram Across Boundary Conditions
 

@@ -1,9 +1,9 @@
 {
   "schemaVersion": 1,
   "toolchain": "leanprover/lean4:v4.35.0",
-  "moduleCount": 398,
-  "leanModuleCount": 312,
-  "theoremCount": 2157,
+  "moduleCount": 402,
+  "leanModuleCount": 316,
+  "theoremCount": 2169,
   "maxDepth": 12,
   "allowedAxioms": [
     "Classical.choice",
@@ -25,7 +25,7 @@
     "core_substrate": 56,
     "compute_lab": 33,
     "effective_bridge": 56,
-    "frontier_boundary": 229,
+    "frontier_boundary": 233,
     "quarantined_legacy": 0
   },
   "layerTheoremCounts": {
@@ -34,7 +34,7 @@
     "core_substrate": 438,
     "compute_lab": 278,
     "effective_bridge": 340,
-    "frontier_boundary": 1101,
+    "frontier_boundary": 1113,
     "quarantined_legacy": 0
   },
   "rootModule": "Vibe",
@@ -160,6 +160,7 @@
     "Vibe.D4ChiralSU5PfaffianAndGrassmannBlocking",
     "Vibe.D4CrossoverDobrushinLiftAndCongruenceCosmology",
     "Vibe.D4EdgeBosonizationAndUnifiedRing",
+    "Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps",
     "Vibe.D4HawkingPagePLRigidityAndModularScaling",
     "Vibe.D4HurwitzInclinedO4AndCurvedWaveStability",
     "Vibe.D4HypercubePurityAndQutritGapBootstrap",
@@ -215,6 +216,7 @@
     "Vibe.FirstRowD4MoleculesVacuumDispersionAndReversibleAdjoint",
     "Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge",
     "Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness",
+    "Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold",
     "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding",
     "Vibe.FlavorAndHiggsClosure",
     "Vibe.Fock.NineRoleState",
@@ -332,6 +334,7 @@
     "Vibe.ParityUniqueness",
     "Vibe.PartitionedStep",
     "Vibe.PhysicsWallsAndIdentifiability",
+    "Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection",
     "Vibe.PlanckLengthMeshRatio",
     "Vibe.PlebanskiDarkFlux",
     "Vibe.PolarDeSitter3434CausalSetAndDTheoryQutrit",
@@ -347,6 +350,7 @@
     "Vibe.QuarkDoubleCover2TModuliStabilizationAndGoldbergerWiseCusp",
     "Vibe.QuenchedLorentzAndMicroscopicSelf3434",
     "Vibe.RACGCartierFoataBijectionAndCensus",
+    "Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases",
     "Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge",
     "Vibe.RealHardwareNoiseQPUBreakevenAndE8LLMQuantization",
     "Vibe.RealHumanEEGUnityBoundaryAudit",
@@ -3643,6 +3647,22 @@
       ]
     },
     {
+      "module": "Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps",
+      "file": "Vibe/D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.D4HawkingPagePLRigidityAndModularScaling",
       "file": "Vibe/D4HawkingPagePLRigidityAndModularScaling.lean",
       "isLeanModule": true,
@@ -5051,6 +5071,22 @@
         "Vibe.TernaryHypercube24CellIsotropyAndSpectrum",
         "Vibe.WarpedSpectralActionBipartitePolarAndSeesawFlavor"
       ]
+    },
+    {
+      "module": "Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold",
+      "file": "Vibe/FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
     },
     {
       "module": "Vibe.FiveOrthoplex33343Spin10AndIndexOneEmbedding",
@@ -8226,6 +8262,22 @@
       "transitiveVibeImports": []
     },
     {
+      "module": "Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection",
+      "file": "Vibe/PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
       "module": "Vibe.PlanckLengthMeshRatio",
       "file": "Vibe/PlanckLengthMeshRatio.lean",
       "isLeanModule": true,
@@ -8553,6 +8605,22 @@
       "layer": "core_substrate",
       "epistemicScope": "discrete_substrate",
       "headlineTheoremCount": 5,
+      "axiomUnion": [
+        "Classical.choice",
+        "Quot.sound",
+        "propext"
+      ],
+      "depth": 0,
+      "directVibeImports": [],
+      "transitiveVibeImports": []
+    },
+    {
+      "module": "Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases",
+      "file": "Vibe/RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.lean",
+      "isLeanModule": true,
+      "layer": "frontier_boundary",
+      "epistemicScope": "frontier_closure",
+      "headlineTheoremCount": 3,
       "axiomUnion": [
         "Classical.choice",
         "Quot.sound",

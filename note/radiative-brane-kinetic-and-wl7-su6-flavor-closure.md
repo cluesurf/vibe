@@ -12,13 +12,13 @@ All computations are strictly deterministic (zero pseudorandom generators) and l
 
 ## 1. Exact One-Loop and Two-Loop CAND_A14 Yukawa Evolution
 
-### 1.1 Discrete Throat Scales and Numerical Integrity
+### 1.1 Discrete Warped-Funnel Scales and Numerical Integrity
 
-On the discrete golden-warp throat with anchor $k = 5.453 \times 10^{17}\ \mathrm{GeV}$ and warp step $w = 0.381966$:
+On the discrete golden-warp funnel with anchor $k = 5.453 \times 10^{17}\ \mathrm{GeV}$ and warp step $w = 0.381966$:
 
 - $M_{\mathrm{GUT}}(\Delta D = 4) = 1.197 \times 10^{16}\ \mathrm{GeV}$
 - $M_{\mathrm{PS}}(\Delta D = 10) = 3.719 \times 10^{13}\ \mathrm{GeV}$
-- $M_{\mathrm{IR}}(\Delta D = 34,\ \text{two-throat}) = 2446.2\ \mathrm{GeV}$
+- $M_{\mathrm{IR}}(\Delta D = 34,\ \text{two-funnel}) = 2446.2\ \mathrm{GeV}$
 - $M_{\mathrm{IR}}(\Delta D = 34,\ \text{canonical}) = 3459.5\ \mathrm{GeV}$
 
 The `CAND_A14` Pati-Salam matter content ($3 \times [(4, 2, 1) + (\bar{4}, 1, 2)]$, real bidoublet $(1, 2, 2)_{\mathbb{R}}$, and $2 \times (20', 1, 1)_{\mathbb{R}}$) produces exact one-loop gauge beta coefficients $(b_4, b_{2L}, b_{2R}) = (-8, -19/6, -19/6)$. Integrating the coupled two-loop matrix Yukawa and two-loop gauge renormalization group equations upward from $M_Z \to m_t \to M_{\mathrm{IR}} \to M_{\mathrm{PS}} \to M_{\mathrm{GUT}}$ and back downward with exact Newton inversion at the top-quark QCD matching threshold verifies:
@@ -48,7 +48,7 @@ Tracking down-to-lepton mass ratios across all six energy scales gives:
 | --- | --- | --- | --- | --- | --- | --- |
 | Low scale ($2\ \mathrm{GeV}$ / $m_b$) | $8.940$ | $0.860$ | $2.332$ | $39.25$ | $10.396$ | $[133.30, 29.58, 3.37]$ |
 | $M_Z$ ($91.19\ \mathrm{GeV}$) | $5.528$ | $0.521$ | $1.635$ | $58.94$ | $10.614$ | $[59.02, 29.58, 8.47]$ |
-| $M_{\mathrm{IR}}$ two-throat ($2.45\ \mathrm{TeV}$) | $4.459$ | $0.420$ | $1.293$ | $61.19$ | $10.615$ | $[56.89, 31.29, 12.32]$ |
+| $M_{\mathrm{IR}}$ two-funnel ($2.45\ \mathrm{TeV}$) | $4.459$ | $0.420$ | $1.293$ | $61.19$ | $10.615$ | $[56.89, 31.29, 12.32]$ |
 | $M_{\mathrm{IR}}$ canonical ($3.46\ \mathrm{TeV}$) | $4.378$ | $0.412$ | $1.267$ | $61.44$ | $10.615$ | $[56.66, 31.46, 12.71]$ |
 | $M_{\mathrm{PS}}$ `CAND_A14` ($3.72 \times 10^{13}\ \mathrm{GeV}$) | $2.442$ | $0.230$ | $0.654$ | $70.12$ | $10.616$ | $[41.44, 42.91, 38.74]$ |
 | $M_{\mathrm{GUT}}$ `CAND_A14` ($1.20 \times 10^{16}\ \mathrm{GeV}$) | $2.442$ | $0.230$ | $0.654$ | $71.46$ | $10.617$ | $[45.85, 45.77, 46.11]$ |
