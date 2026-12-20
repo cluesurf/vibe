@@ -508,6 +508,10 @@ const FRONTIER_BOUNDARY_MODULES = new Set<string>([
   'Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi',
   'Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification',
   'Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification',
+  'Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps',
+  'Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection',
+  'Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases',
+  'Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold',
 ])
 
 // Quarantined legacy modules (excluded from active Vibe.lean reachability, assumption-dag.json,
