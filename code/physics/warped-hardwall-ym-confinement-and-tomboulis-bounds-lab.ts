@@ -879,18 +879,19 @@ function computeZeroCancellationEigenvectorResidual(
   }
 
   let residualSquared = 0
-  let operatorNormSquared = 0
+  let scaleNormSquared = 0
   for (let index = 0; index < size; index += 1) {
-    let applied = diagonal[index]! * vector[index]!
+    const diagonalTerm = diagonal[index]! * vector[index]!
+    let applied = diagonalTerm
     if (index > 0) applied += pencil.offDiagonalCoupling[index - 1]! * vector[index - 1]!
     if (index + 1 < size) applied += pencil.offDiagonalCoupling[index]! * vector[index + 1]!
     const target = eigenvalue * pencil.massReduced[index]! * vector[index]!
     const difference = applied - target
     residualSquared += difference * difference
-    operatorNormSquared += applied * applied + target * target
+    scaleNormSquared += diagonalTerm * diagonalTerm + target * target
   }
 
-  return operatorNormSquared > 0 ? Math.sqrt(residualSquared / operatorNormSquared) : Math.sqrt(residualSquared)
+  return scaleNormSquared > 0 ? Math.sqrt(residualSquared / scaleNormSquared) : Math.sqrt(residualSquared)
 }
 
 export function solveWarpedSturmLiouvilleSpectrum(input: {
@@ -954,22 +955,21 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
   //   - Diagonal (S K S)_{i, i} = a_i^{-alpha} (p_{i-1/2} + p_{i+1/2} + V_i) = O(1) everywhere!
   //   - Mass (S M S)_{i, i} / z_IR^2 = exp(-2 (y_IR_phys - y_i)) * W_i = in [10^{-38}, O(1)]!
   // Zero overflow and zero underflow for arbitrary depth y_IR!
-  const startNode =
+  const uvDirichletPinned =
     boundaryCondition === 'dirichlet_uv_dirichlet_ir' || boundaryCondition === 'dirichlet_uv_neumann_ir'
-      ? 1
-      : 0
-  const endNode =
+  const irDirichletPinned =
     boundaryCondition === 'dirichlet_uv_dirichlet_ir' || boundaryCondition === 'neumann_uv_dirichlet_ir'
-      ? totalIntervals - 1
-      : totalIntervals
+  const startNode = uvDirichletPinned ? 1 : 0
+  const endNode = irDirichletPinned ? totalIntervals - 1 : totalIntervals
   const size = endNode - startNode + 1
 
-  const diagonal = new Float64Array(size)
-  const offDiagonal = new Float64Array(Math.max(1, size - 1))
-  const massDiagonal = new Float64Array(size)
+  const edgeReducedBack = new Float64Array(size)
+  const edgeReducedForward = new Float64Array(size)
+  const offDiagonalCoupling = new Float64Array(Math.max(1, size - 1))
+  const potentialReduced = new Float64Array(size)
+  const massReduced = new Float64Array(size)
 
   const cellAverageRatio = (exponent: number): number => {
-    // Exact cell average (1 / deltaY) int_{-deltaY/2}^{+deltaY/2} exp(-exponent * s) ds
     const halfStep = 0.5 * exponent * deltaY
     return Math.abs(halfStep) < 1e-12 ? 1 : Math.sinh(halfStep) / halfStep
   }
@@ -979,8 +979,6 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
   const nodePotentialWarpAverageFactor = cellAverageRatio(warpPowerAlpha)
   const totalProperDepth = depthIr * ADS5_CELL_STEP_D
 
-  // Edge stiffness coefficient divided by a_{i + 1/2}^alpha:
-  // p_{i+1/2} / a_{i+1/2}^alpha = edgeWarpAverageFactor * W(y_{i+1/2}) / deltaY^2
   const edgeReduced = new Float64Array(totalIntervals)
   for (let intervalIndex = 0; intervalIndex < totalIntervals; intervalIndex += 1) {
     const midpointY = (intervalIndex + 0.5) * deltaY
@@ -988,12 +986,7 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
     edgeReduced[intervalIndex] = edgeWarpAverageFactor * weightFactor * inverseDeltaYSquared
   }
 
-  const stepExpPlus = Math.exp(halfAlpha * deltaY) // (a_i / a_{i+1/2})^{alpha/2} = exp(+alpha deltaY / 4)? Wait:
-  // Careful! Check exact ratio:
-  // a_i = exp(-y_i), a_{i+1/2} = exp(-(y_i + deltaY/2)) = a_i * exp(-deltaY/2).
-  // So a_{i+1/2}^alpha / a_i^alpha = exp(-alpha * deltaY / 2) = exp(-halfAlpha * deltaY)!
-  // And a_{i-1/2}^alpha / a_i^alpha = exp(+alpha * deltaY / 2) = exp(+halfAlpha * deltaY)!
-  // And a_{i+1/2}^alpha / (a_i^{alpha/2} a_{i+1}^{alpha/2}) = 1 IDENTICALLY!
+  const stepExpPlus = Math.exp(halfAlpha * deltaY)
   const stepExpMinus = 1 / stepExpPlus
 
   for (let localIndex = 0; localIndex < size; localIndex += 1) {
@@ -1001,50 +994,45 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
     const properY = nodeIndex * deltaY
     const { weightFactor } = evaluateProfileAtProperY(properY)
 
-    // Trapezoidal endpoint weight for Neumann boundary nodes (exact variational Galerkin / finite-volume)
     const isUvNeumannEndpoint = nodeIndex === 0
     const isIrNeumannEndpoint = nodeIndex === totalIntervals
     const nodeVolumeFraction = isUvNeumannEndpoint || isIrNeumannEndpoint ? 0.5 : 1
 
-    let diagonalEntry =
+    let localPotential =
       nodeVolumeFraction * bulkMassSquared * nodePotentialWarpAverageFactor * weightFactor
-
-    // Backward edge (nodeIndex - 1, nodeIndex) contributes if nodeIndex > 0
-    if (nodeIndex > 0) {
-      diagonalEntry += edgeReduced[nodeIndex - 1]! * stepExpPlus
-    }
-    // Forward edge (nodeIndex, nodeIndex + 1) contributes if nodeIndex < totalIntervals
-    if (nodeIndex < totalIntervals) {
-      diagonalEntry += edgeReduced[nodeIndex]! * stepExpMinus
-    }
-    // Robin IR wall mass term at nodeIndex === totalIntervals: +kappa_IR * a_IR^{alpha - 2} * W_IR / deltaY
-    // After dividing by a_IR^alpha and multiplying by a_IR^2 * z_IR^2 = 1:
-    //Wait: original Robin action term is (1/2) kappa_IR a(y_IR)^{alpha - 2} W(y_IR) psi(y_IR)^2 * deltaY?
-    // No! Boundary term in continuous action int dy [p (psi')^2] + kappa_IR p_boundary psi(y_IR)^2
-    // In finite volume: (1 / deltaY) kappa_IR * a_IR^{alpha - 2} * W_IR, divided by a_IR^alpha gives
-    // (kappa_IR / deltaY) * a_IR^{-2} ... wait: physical IR wall mass m_wall = Delta_OS * z_IR^{-1}
-    // has m_wall^2 * a_IR^{alpha - 2} = Delta_OS^2 * a_IR^alpha!
-    // Dividing by a_IR^alpha gives simply Delta_OS^2 * W_IR / deltaY (O(1) dimensionless IR mass)!
     if (boundaryCondition === 'neumann_uv_robin_ir' && nodeIndex === totalIntervals) {
-      diagonalEntry += (robinIrStiffness * weightFactor) / deltaY
+      localPotential += (robinIrStiffness * weightFactor) / deltaY
+    }
+    potentialReduced[localIndex] = localPotential
+
+    if (nodeIndex > 0) {
+      edgeReducedBack[localIndex] = edgeReduced[nodeIndex - 1]! * stepExpPlus
+    }
+    if (nodeIndex < totalIntervals) {
+      edgeReducedForward[localIndex] = edgeReduced[nodeIndex]! * stepExpMinus
     }
 
-    diagonal[localIndex] = diagonalEntry
-
-    // Mass entry for reduced eigenvalue mu^2 = m^2 z_IR^2:
-    // Original M_i = nodeVolumeFraction * nodeMassWarpAverageFactor * a_i^{alpha - 2} * W_i
-    // Rescaled (S M S)_i / z_IR^2 = M_i / (a_i^alpha * z_IR^2)
-    //   = nodeVolumeFraction * nodeMassWarpAverageFactor * W_i * (a_i^{-2} / a_IR^{-2})
-    //   = nodeVolumeFraction * nodeMassWarpAverageFactor * W_i * exp(-2 * (totalProperDepth - properY))
     const massExponential = Math.exp(-2 * (totalProperDepth - properY))
-    massDiagonal[localIndex] = nodeVolumeFraction * nodeMassWarpAverageFactor * weightFactor * massExponential
+    massReduced[localIndex] =
+      nodeVolumeFraction * nodeMassWarpAverageFactor * weightFactor * massExponential
 
     if (localIndex + 1 < size) {
-      offDiagonal[localIndex] = -edgeReduced[nodeIndex]!
+      offDiagonalCoupling[localIndex] = -edgeReduced[nodeIndex]!
     }
   }
 
-  // Exact Sturm-sequence bisection for the lowest `eigenvalueCount` eigenvalues mu_k^2
+  const pencil: FactoredWarpedPencil = {
+    size,
+    edgeReducedBack,
+    edgeReducedForward,
+    offDiagonalCoupling,
+    potentialReduced,
+    massReduced,
+    uvDirichletPinned,
+    irDirichletPinned,
+  }
+
+  // Exact zero-cancellation Sturm-sequence bisection for the lowest `eigenvalueCount` modes mu_k^2
   const countToFind = Math.min(eigenvalueCount, size)
   const dimensionlessMassesZir: number[] = []
   const physicalMassesOverUv: number[] = []
@@ -1052,28 +1040,46 @@ export function solveWarpedSturmLiouvilleSpectrum(input: {
   let maximumResidual = 0
 
   for (let modeIndex = 0; modeIndex < countToFind; modeIndex += 1) {
-    let lowerBound = -1e-12
-    let upperBound = 1
-    while (countEigenvaluesBelowThreshold(diagonal, offDiagonal, massDiagonal, upperBound) <= modeIndex) {
-      upperBound *= 2
-      if (upperBound > 1e18) break
-    }
-    for (let iteration = 0; iteration < 72; iteration += 1) {
-      const midpoint = 0.5 * (lowerBound + upperBound)
-      const belowCount = countEigenvaluesBelowThreshold(diagonal, offDiagonal, massDiagonal, midpoint)
-      if (belowCount <= modeIndex) {
-        lowerBound = midpoint
-      } else {
-        upperBound = midpoint
+    // Check whether an exact zero mode exists (Neumann-Neumann spin-1 gluon has pivot_N(0) === 0)
+    const zeroCheck = factorWarpedPencilAtLambda(pencil, 0)
+    const positiveCheck = factorWarpedPencilAtLambda(pencil, 1e-13)
+    let lambdaMuSquared: number
+    if (
+      modeIndex === 0 &&
+      zeroCheck.negativePivotCount === 0 &&
+      positiveCheck.negativePivotCount >= 1
+    ) {
+      lambdaMuSquared = 0
+    } else {
+      let lowerBound = 0
+      let upperBound = 1
+      while (factorWarpedPencilAtLambda(pencil, upperBound).negativePivotCount <= modeIndex) {
+        upperBound *= 2
+        if (upperBound > 1e18) break
       }
-      if (upperBound - lowerBound <= 1e-14 * Math.max(1, Math.abs(upperBound))) break
+      for (let iteration = 0; iteration < 80; iteration += 1) {
+        const midpoint = 0.5 * (lowerBound + upperBound)
+        const belowCount = factorWarpedPencilAtLambda(pencil, midpoint).negativePivotCount
+        if (belowCount <= modeIndex) {
+          lowerBound = midpoint
+        } else {
+          upperBound = midpoint
+        }
+        if (upperBound - lowerBound <= 1e-15 * Math.max(1e-12, Math.abs(upperBound))) break
+      }
+      lambdaMuSquared = Math.max(0, 0.5 * (lowerBound + upperBound))
     }
-    const lambdaMuSquared = Math.max(0, 0.5 * (lowerBound + upperBound))
-    const massZir = lambdaMuSquared < 1e-13 ? 0 : Math.sqrt(lambdaMuSquared)
+
+    const massZir = lambdaMuSquared <= 1e-15 ? 0 : Math.sqrt(lambdaMuSquared)
     dimensionlessMassesZir.push(massZir)
     physicalMassesOverUv.push(massZir * zIrInverse)
 
-    const residual = computeEigenvectorResidual(diagonal, offDiagonal, massDiagonal, lambdaMuSquared)
+    const residual = computeZeroCancellationEigenvectorResidual(
+      pencil,
+      lambdaMuSquared,
+      warpPowerAlpha,
+      deltaY,
+    )
     if (residual > maximumResidual) maximumResidual = residual
   }
 
@@ -1411,7 +1417,10 @@ export function runPart1WarpedHardWallBridge(
 // SECTION 2. PART 2 — EXACT TOMBOULIS REFLECTION-POSITIVE BLOCK-SPIN UPPER/LOWER DECIMATION BOUNDS
 // =================================================================================================
 
-export type DecimationOrderKind = 'migdal_decimate_then_move' | 'kadanoff_move_then_decimate'
+export type DecimationOrderKind =
+  | 'symmetrized_tomboulis'
+  | 'migdal_decimate_then_move'
+  | 'kadanoff_move_then_decimate'
 
 export interface DecimationTrajectoryPoint {
   readonly stepIndex: number
@@ -1485,78 +1494,143 @@ function projectWeightsToCharacterRatios(
   return { logC0, ratios, minimumRatio }
 }
 
-function reconstructFromCharacterRatios(
+function evaluateVortexObservablesFromRatios(
   context: CompactGroupHarmonicContext,
   ratios: Float64Array,
-  logC0: number,
 ): {
-  readonly normalizedBoltzmann: Float64Array
-  readonly logMaximumShift: number
   readonly vortexPartitionRatio: number
   readonly vortexFreeEnergy: number
   readonly log10VortexFreeEnergy: number
 } {
   const irrepCount = context.irrepCount
-  const pointCount = context.quadraturePointCount
   const dimensions = context.dimensions
   const multiplicities = context.irrepMultiplicities
   const centerRealParts = context.centerRealParts
-  const table = context.characterRealTable
 
-  // Exact untwisted identity weight F(I) / c_0 and center-twisted weight F(z) / c_0
-  let untwistedSum = 0
-  let twistedSum = 0
-  for (let irrepIndex = 0; irrepIndex < irrepCount; irrepIndex += 1) {
+  // Exact untwisted excess above 1 and twisted difference sum (cancellation-free at small u_r!)
+  let untwistedExcess = 0
+  let twistDifference = 0
+  for (let irrepIndex = 1; irrepIndex < irrepCount; irrepIndex += 1) {
     const dimension = dimensions[irrepIndex]!
     const weight = multiplicities[irrepIndex]! * dimension * dimension * ratios[irrepIndex]!
-    untwistedSum += weight
-    twistedSum += weight * centerRealParts[irrepIndex]!
+    untwistedExcess += weight
+    twistDifference += weight * (1 - centerRealParts[irrepIndex]!)
   }
 
-  const safeUntwisted = Math.max(untwistedSum, 1e-300)
-  const rawPartitionRatio = Math.max(0, Math.min(1, twistedSum / safeUntwisted))
+  const untwistedTotal = 1 + untwistedExcess
+  const normalizedGap = Math.max(0, twistDifference / Math.max(untwistedTotal, 1e-300))
+  const vortexPartitionRatio = Math.max(0, Math.min(1, 1 - normalizedGap))
+
   let vortexFreeEnergy: number
   let log10VortexFreeEnergy: number
-  if (rawPartitionRatio >= 1 - 1e-15) {
-    // High-precision expansion of -ln(1 - delta) = delta when close to 1
-    const delta = Math.max(0, (untwistedSum - twistedSum) / safeUntwisted)
-    vortexFreeEnergy = delta
-    log10VortexFreeEnergy = delta > 0 ? Math.log10(delta) : -300
-  } else if (rawPartitionRatio <= 1e-300) {
+  if (normalizedGap <= 1e-12) {
+    // Exact -ln(1 - g) = g + g^2/2 + ... via -log1p(-g), retaining full 15-digit precision down to 1e-300
+    vortexFreeEnergy = -Math.log1p(-normalizedGap)
+    log10VortexFreeEnergy = vortexFreeEnergy > 0 ? Math.log10(vortexFreeEnergy) : -300
+  } else if (vortexPartitionRatio <= 1e-300) {
     vortexFreeEnergy = 700
     log10VortexFreeEnergy = Math.log10(700)
   } else {
-    vortexFreeEnergy = -Math.log(rawPartitionRatio)
+    vortexFreeEnergy = -Math.log(vortexPartitionRatio)
     log10VortexFreeEnergy = Math.log10(Math.max(vortexFreeEnergy, 1e-300))
   }
 
-  // Reconstruct F(U_q) / c_0 at every quadrature node and rescale by maximum to stay in (0, 1]
-  const rawValues = new Float64Array(pointCount)
-  let maximumValue = safeUntwisted
+  return { vortexPartitionRatio, vortexFreeEnergy, log10VortexFreeEnergy }
+}
+
+// Applies exact bond-moving power F(U) -> F(U)^exponent directly on character ratios.
+// Uses cancellation-free expm1(exponent * log1p(delta)) whenever max|delta| < 0.5 so strong-coupling
+// character ratios stay exact to 14-15 digits all the way down to u ~ 1e-40 (zero cancellation against 1).
+function applyBondMovingPowerOnRatios(
+  context: CompactGroupHarmonicContext,
+  ratios: Float64Array,
+  logC0: number,
+  exponent: number,
+): {
+  readonly logC0: number
+  readonly ratios: Float64Array
+  readonly minimumRatio: number
+} {
+  const irrepCount = context.irrepCount
+  const pointCount = context.quadraturePointCount
+  const weights = context.quadratureWeights
+  const dimensions = context.dimensions
+  const multiplicities = context.irrepMultiplicities
+  const table = context.characterRealTable
+
+  const deltaValues = new Float64Array(pointCount)
+  let maximumAbsoluteDelta = 0
+  let maximumTotal = 1
   for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
-    let sum = 1 // irrep 0 contributes 1
+    let delta = 0
     for (let irrepIndex = 1; irrepIndex < irrepCount; irrepIndex += 1) {
       const coefficient =
         multiplicities[irrepIndex]! * dimensions[irrepIndex]! * ratios[irrepIndex]!
-      sum += coefficient * table[irrepIndex * pointCount + pointIndex]!
+      delta += coefficient * table[irrepIndex * pointCount + pointIndex]!
     }
-    const clamped = Math.max(1e-300, sum)
-    rawValues[pointIndex] = clamped
-    if (clamped > maximumValue) maximumValue = clamped
+    deltaValues[pointIndex] = delta
+    const absoluteDelta = Math.abs(delta)
+    if (absoluteDelta > maximumAbsoluteDelta) maximumAbsoluteDelta = absoluteDelta
+    const total = 1 + delta
+    if (total > maximumTotal) maximumTotal = total
   }
 
-  const normalizedBoltzmann = new Float64Array(pointCount)
-  const inverseMaximum = 1 / maximumValue
+  if (maximumAbsoluteDelta < 0.5) {
+    // Cancellation-free strong/intermediate coupling branch: (1 + delta)^exponent - 1
+    const deltaPowered = new Float64Array(pointCount)
+    let deltaC0 = 0
+    for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
+      const shifted = Math.expm1(exponent * Math.log1p(deltaValues[pointIndex]!))
+      deltaPowered[pointIndex] = shifted
+      deltaC0 += weights[pointIndex]! * shifted
+    }
+    const nextLogC0 = exponent * logC0 + Math.log1p(deltaC0)
+    const denominatorScale = 1 + deltaC0
+    const nextRatios = new Float64Array(irrepCount)
+    nextRatios[0] = 1
+    let minimumRatio = 1
+    for (let irrepIndex = 1; irrepIndex < irrepCount; irrepIndex += 1) {
+      const rowOffset = irrepIndex * pointCount
+      let integral = 0
+      for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
+        integral += weights[pointIndex]! * deltaPowered[pointIndex]! * table[rowOffset + pointIndex]!
+      }
+      const ratio = integral / (dimensions[irrepIndex]! * denominatorScale)
+      nextRatios[irrepIndex] = ratio
+      if (ratio < minimumRatio) minimumRatio = ratio
+    }
+    return { logC0: nextLogC0, ratios: nextRatios, minimumRatio }
+  }
+
+  // Weak-coupling branch: normalize by maximumTotal in (0, 1] so pow(value, exponent) never overflows
+  const inverseMaximum = 1 / maximumTotal
+  const powered = new Float64Array(pointCount)
   for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
-    normalizedBoltzmann[pointIndex] = rawValues[pointIndex]! * inverseMaximum
+    const normalized = Math.max(1e-300, (1 + deltaValues[pointIndex]!) * inverseMaximum)
+    powered[pointIndex] = Math.pow(normalized, exponent)
   }
+  const poweredLogShift = exponent * (logC0 + Math.log(maximumTotal))
+  return projectWeightsToCharacterRatios(context, powered, poweredLogShift)
+}
 
+function applyPlanarDecimationOnRatios(
+  context: CompactGroupHarmonicContext,
+  ratios: Float64Array,
+  logC0: number,
+  planarAreaFactor: number,
+): {
+  readonly logC0: number
+  readonly ratios: Float64Array
+} {
+  const nextRatios = new Float64Array(context.irrepCount)
+  nextRatios[0] = 1
+  for (let irrepIndex = 1; irrepIndex < context.irrepCount; irrepIndex += 1) {
+    const value = ratios[irrepIndex]!
+    nextRatios[irrepIndex] = Math.pow(Math.max(0, value), planarAreaFactor)
+  }
   return {
-    normalizedBoltzmann,
-    logMaximumShift: logC0 + Math.log(maximumValue),
-    vortexPartitionRatio: rawPartitionRatio,
-    vortexFreeEnergy,
-    log10VortexFreeEnergy,
+    logC0: planarAreaFactor * logC0,
+    ratios: nextRatios,
   }
 }
 
@@ -1579,7 +1653,6 @@ export function runTomboulisDecimationFlow(input: {
   const fundamentalDimension = context.dimensions[fundamentalIndex]!
   const fundamentalMultiplicity = context.irrepMultiplicities[fundamentalIndex]!
   const fundamentalCenterReal = context.centerRealParts[fundamentalIndex]!
-  // Exact leading strong-coupling coefficient in F_vortex = kappa * u_fund + O(u^2)
   const strongCouplingVortexPrefactor =
     fundamentalMultiplicity *
     fundamentalDimension *
@@ -1587,17 +1660,11 @@ export function runTomboulisDecimationFlow(input: {
     (1 - fundamentalCenterReal)
 
   // Initial Wilson Boltzmann weight F^{(0)}(U) = exp(beta * action(U)), max at U = I (action = 1)
-  let normalizedBoltzmann = new Float64Array(pointCount)
-  let logMaximumShift = beta
+  const initialBoltzmann = new Float64Array(pointCount)
   for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
-    normalizedBoltzmann[pointIndex] = Math.exp(beta * (action[pointIndex]! - 1))
+    initialBoltzmann[pointIndex] = Math.exp(beta * (action[pointIndex]! - 1))
   }
-
-  const initialProjection = projectWeightsToCharacterRatios(
-    context,
-    normalizedBoltzmann,
-    logMaximumShift,
-  )
+  const initialProjection = projectWeightsToCharacterRatios(context, initialBoltzmann, beta)
   const initialFundamentalRatioU = initialProjection.ratios[fundamentalIndex]!
 
   let currentRatios = initialProjection.ratios
@@ -1606,10 +1673,11 @@ export function runTomboulisDecimationFlow(input: {
   let minimumCharacterRatioAcrossSteps = initialProjection.minimumRatio
   let crossoverStrongCouplingStep = initialFundamentalRatioU < 0.05 ? 0 : -1
 
-  // Underflow-safe strong-coupling analytic continuation once u_fund < 1e-12
+  // Exact log-space strong-coupling analytic continuation once u_fund < 1e-40 (O(u^2) < 1e-80 = 0)
   let deepStrongCouplingActive = false
   let deepLogFundamentalRatio = Math.log(Math.max(initialFundamentalRatioU, 1e-300))
   let deepFreeEnergyDensity = -currentLogC0
+  const halfBondMovingExponent = Math.sqrt(bondMovingExponentZeta)
 
   const trajectory: DecimationTrajectoryPoint[] = []
 
@@ -1618,15 +1686,17 @@ export function runTomboulisDecimationFlow(input: {
     const areaPlaquettes = Math.pow(planarAreaFactor, stepIndex)
 
     if (deepStrongCouplingActive) {
-      // Exact strong-coupling continuation (error < O(u) < 10^{-12}):
-      // Migdal order (decimate b^2 then power zeta): u -> zeta * u^{b^2}
-      // Kadanoff order (power zeta then decimate b^2): u -> (zeta * u)^{b^2}
       if (order === 'migdal_decimate_then_move') {
         deepLogFundamentalRatio =
           planarAreaFactor * deepLogFundamentalRatio + Math.log(bondMovingExponentZeta)
-      } else {
+      } else if (order === 'kadanoff_move_then_decimate') {
         deepLogFundamentalRatio =
           planarAreaFactor * (deepLogFundamentalRatio + Math.log(bondMovingExponentZeta))
+      } else {
+        // Symmetrized B_{sqrt(zeta)} o D_{b^2} o B_{sqrt(zeta)}: u -> zeta^{(b^2 + 1)/2} u^{b^2}
+        deepLogFundamentalRatio =
+          planarAreaFactor * deepLogFundamentalRatio +
+          0.5 * (planarAreaFactor + 1) * Math.log(bondMovingExponentZeta)
       }
       const logVortexFreeEnergyNatural =
         Math.log(strongCouplingVortexPrefactor) + deepLogFundamentalRatio
@@ -1653,70 +1723,62 @@ export function runTomboulisDecimationFlow(input: {
     let nextLogC0: number
     let nextRatios: Float64Array
     let stepMinimumRatio: number
-    let vortexPartitionRatio: number
-    let vortexFreeEnergy: number
-    let log10VortexFreeEnergy: number
 
     if (order === 'kadanoff_move_then_decimate') {
-      // Step 1: Bond moving F -> F^zeta (preserving positivity in [0, 1])
-      const powered = new Float64Array(pointCount)
-      for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
-        powered[pointIndex] = Math.pow(normalizedBoltzmann[pointIndex]!, bondMovingExponentZeta)
-      }
-      const poweredLogMax = bondMovingExponentZeta * logMaximumShift
-      const projected = projectWeightsToCharacterRatios(context, powered, poweredLogMax)
-      stepMinimumRatio = projected.minimumRatio
-
-      // Step 2: Exact 2D b x b planar decimation u_r -> u_r^{b^2}, c_0 -> c_0^{b^2}
-      nextRatios = new Float64Array(context.irrepCount)
-      nextRatios[0] = 1
-      for (let irrepIndex = 1; irrepIndex < context.irrepCount; irrepIndex += 1) {
-        const value = projected.ratios[irrepIndex]!
-        nextRatios[irrepIndex] = Math.pow(Math.max(0, value), planarAreaFactor)
-      }
-      nextLogC0 = planarAreaFactor * projected.logC0
-
-      const reconstructed = reconstructFromCharacterRatios(context, nextRatios, nextLogC0)
-      normalizedBoltzmann = reconstructed.normalizedBoltzmann
-      logMaximumShift = reconstructed.logMaximumShift
-      vortexPartitionRatio = reconstructed.vortexPartitionRatio
-      vortexFreeEnergy = reconstructed.vortexFreeEnergy
-      log10VortexFreeEnergy = reconstructed.log10VortexFreeEnergy
-    } else {
-      // Migdal-Tomboulis order: Step 1 is exact 2D b x b decimation u_r -> u_r^{b^2}
-      const decimatedRatios = new Float64Array(context.irrepCount)
-      decimatedRatios[0] = 1
-      for (let irrepIndex = 1; irrepIndex < context.irrepCount; irrepIndex += 1) {
-        const value = currentRatios[irrepIndex]!
-        decimatedRatios[irrepIndex] = Math.pow(Math.max(0, value), planarAreaFactor)
-      }
-      const decimatedLogC0 = planarAreaFactor * currentLogC0
-      const decimatedReconstructed = reconstructFromCharacterRatios(
+      const moved = applyBondMovingPowerOnRatios(
         context,
-        decimatedRatios,
-        decimatedLogC0,
+        currentRatios,
+        currentLogC0,
+        bondMovingExponentZeta,
       )
-
-      // Step 2: Bond moving F_dec -> (F_dec)^zeta
-      const powered = new Float64Array(pointCount)
-      for (let pointIndex = 0; pointIndex < pointCount; pointIndex += 1) {
-        powered[pointIndex] = Math.pow(
-          decimatedReconstructed.normalizedBoltzmann[pointIndex]!,
-          bondMovingExponentZeta,
-        )
-      }
-      const poweredLogMax = bondMovingExponentZeta * decimatedReconstructed.logMaximumShift
-      const projected = projectWeightsToCharacterRatios(context, powered, poweredLogMax)
-      nextLogC0 = projected.logC0
-      nextRatios = projected.ratios
-      stepMinimumRatio = projected.minimumRatio
-
-      const reconstructed = reconstructFromCharacterRatios(context, nextRatios, nextLogC0)
-      normalizedBoltzmann = reconstructed.normalizedBoltzmann
-      logMaximumShift = reconstructed.logMaximumShift
-      vortexPartitionRatio = reconstructed.vortexPartitionRatio
-      vortexFreeEnergy = reconstructed.vortexFreeEnergy
-      log10VortexFreeEnergy = reconstructed.log10VortexFreeEnergy
+      stepMinimumRatio = moved.minimumRatio
+      const decimated = applyPlanarDecimationOnRatios(
+        context,
+        moved.ratios,
+        moved.logC0,
+        planarAreaFactor,
+      )
+      nextLogC0 = decimated.logC0
+      nextRatios = decimated.ratios
+    } else if (order === 'migdal_decimate_then_move') {
+      const decimated = applyPlanarDecimationOnRatios(
+        context,
+        currentRatios,
+        currentLogC0,
+        planarAreaFactor,
+      )
+      const moved = applyBondMovingPowerOnRatios(
+        context,
+        decimated.ratios,
+        decimated.logC0,
+        bondMovingExponentZeta,
+      )
+      nextLogC0 = moved.logC0
+      nextRatios = moved.ratios
+      stepMinimumRatio = moved.minimumRatio
+    } else {
+      // Symmetrized Tomboulis reflection-positive step: B_{sqrt(zeta)} o D_{b^2} o B_{sqrt(zeta)}
+      const halfMovedBefore = applyBondMovingPowerOnRatios(
+        context,
+        currentRatios,
+        currentLogC0,
+        halfBondMovingExponent,
+      )
+      const decimated = applyPlanarDecimationOnRatios(
+        context,
+        halfMovedBefore.ratios,
+        halfMovedBefore.logC0,
+        planarAreaFactor,
+      )
+      const halfMovedAfter = applyBondMovingPowerOnRatios(
+        context,
+        decimated.ratios,
+        decimated.logC0,
+        halfBondMovingExponent,
+      )
+      nextLogC0 = halfMovedAfter.logC0
+      nextRatios = halfMovedAfter.ratios
+      stepMinimumRatio = Math.min(halfMovedBefore.minimumRatio, halfMovedAfter.minimumRatio)
     }
 
     currentRatios = nextRatios
@@ -1725,6 +1787,7 @@ export function runTomboulisDecimationFlow(input: {
       minimumCharacterRatioAcrossSteps = stepMinimumRatio
     }
 
+    const vortex = evaluateVortexObservablesFromRatios(context, currentRatios)
     const fundamentalRatioU = Math.max(0, currentRatios[fundamentalIndex]!)
     if (crossoverStrongCouplingStep < 0 && fundamentalRatioU < 0.05) {
       crossoverStrongCouplingStep = stepIndex
@@ -1740,15 +1803,15 @@ export function runTomboulisDecimationFlow(input: {
       areaPlaquettes,
       fundamentalRatioU,
       logFundamentalRatioU,
-      vortexPartitionRatio,
-      vortexFreeEnergy,
-      log10VortexFreeEnergy,
+      vortexPartitionRatio: vortex.vortexPartitionRatio,
+      vortexFreeEnergy: vortex.vortexFreeEnergy,
+      log10VortexFreeEnergy: vortex.log10VortexFreeEnergy,
       decimationStringTension: stringTension,
       freeEnergyPerFinePlaquette,
       minimumCharacterRatio: stepMinimumRatio,
     })
 
-    if (fundamentalRatioU < 1e-12) {
+    if (fundamentalRatioU < 1e-40) {
       deepStrongCouplingActive = true
       deepLogFundamentalRatio = logFundamentalRatioU
       deepFreeEnergyDensity = freeEnergyPerFinePlaquette
@@ -1843,7 +1906,7 @@ export function auditTomboulisPInterpolationBounds(
     beta,
     stepCount: 24,
     bondMovingExponentZeta: 4,
-    order: 'migdal_decimate_then_move',
+    order: 'symmetrized_tomboulis',
   })
 
   const singleBeta = evaluateSinglePlaquetteLogC0AndMeanAction(context, beta)
@@ -1932,9 +1995,9 @@ export interface Part2TomboulisDecimationBoundsResult {
     readonly su3FullIrrepCount: number
   }
   readonly u1CriticalCouplingBracket: {
-    readonly lowerConfiningBeta: number
-    readonly upperCoulombBeta: number
-    readonly criticalBetaMidpoint: number
+    readonly symmetrizedBetaC: number
+    readonly kadanoffLowerBetaC: number
+    readonly migdalUpperBetaC: number
   }
   readonly u1Flows: readonly DecimationFlowSummary[]
   readonly su2Flows: readonly DecimationFlowSummary[]
@@ -1953,6 +2016,34 @@ export interface Part2TomboulisDecimationBoundsResult {
     readonly u1FourDDeconfinesAboveBetaC: boolean
   }
   readonly pInterpolationCrossoverBounds: readonly TomboulisPInterpolationBoundRow[]
+}
+
+function locateCriticalBetaByBisection(
+  context: CompactGroupHarmonicContext,
+  order: DecimationOrderKind,
+  bondMovingExponentZeta: number,
+  initialLower: number,
+  initialUpper: number,
+  stepCount: number,
+): number {
+  let lower = initialLower
+  let upper = initialUpper
+  for (let iteration = 0; iteration < 22; iteration += 1) {
+    const midpoint = 0.5 * (lower + upper)
+    const testFlow = runTomboulisDecimationFlow({
+      context,
+      beta: midpoint,
+      stepCount,
+      bondMovingExponentZeta,
+      order,
+    })
+    if (testFlow.confiningPhase) {
+      lower = midpoint
+    } else {
+      upper = midpoint
+    }
+  }
+  return 0.5 * (lower + upper)
 }
 
 export function runPart2TomboulisDecimationBounds(contexts: {
@@ -1980,15 +2071,18 @@ export function runPart2TomboulisDecimationBounds(contexts: {
   const fullCrossoverBetas: readonly number[] = [
     0.1, 0.5, 0.8, 1.0, 1.2, 2.0, 3.0, 4.0, 6.0, 8.88, 12.0, 14.0,
   ]
-  const stepCount = 24
+  // 30 RG steps (covering k = 1..24 and allowing SU(2) at beta = 14.0 to finish crossing k_SC = 27)
+  const stepCount = 30
 
+  // Symmetrized reflection-positive Tomboulis order B_2 o D_4 o B_2 sits centered between the
+  // Kadanoff (D_4 o B_4) lower and Migdal (B_4 o D_4) upper coupling brackets!
   const u1Flows = fullCrossoverBetas.map((beta) =>
     runTomboulisDecimationFlow({
       context: u1Context,
       beta,
       stepCount,
       bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.z4BondMovingExponentScaleTwo,
-      order: 'migdal_decimate_then_move',
+      order: 'symmetrized_tomboulis',
     }),
   )
 
@@ -1998,7 +2092,7 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       beta,
       stepCount,
       bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.d4BondMovingExponentScaleTwo,
-      order: 'migdal_decimate_then_move',
+      order: 'symmetrized_tomboulis',
     }),
   )
 
@@ -2008,28 +2102,34 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       beta,
       stepCount,
       bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.d4BondMovingExponentScaleTwo,
-      order: 'migdal_decimate_then_move',
+      order: 'symmetrized_tomboulis',
     }),
   )
 
-  // Locate exact U(1) Coulomb critical coupling beta_c by deterministic bisection (20 iterations)
-  let u1LowerBeta = 0.8
-  let u1UpperBeta = 1.3
-  for (let iteration = 0; iteration < 20; iteration += 1) {
-    const midpoint = 0.5 * (u1LowerBeta + u1UpperBeta)
-    const testFlow = runTomboulisDecimationFlow({
-      context: u1Context,
-      beta: midpoint,
-      stepCount: 16,
-      bondMovingExponentZeta: 4,
-      order: 'migdal_decimate_then_move',
-    })
-    if (testFlow.confiningPhase) {
-      u1LowerBeta = midpoint
-    } else {
-      u1UpperBeta = midpoint
-    }
-  }
+  const symmetrizedBetaC = locateCriticalBetaByBisection(
+    u1Context,
+    'symmetrized_tomboulis',
+    4,
+    0.5,
+    2.5,
+    18,
+  )
+  const kadanoffLowerBetaC = locateCriticalBetaByBisection(
+    u1Context,
+    'kadanoff_move_then_decimate',
+    4,
+    0.2,
+    1.5,
+    18,
+  )
+  const migdalUpperBetaC = locateCriticalBetaByBisection(
+    u1Context,
+    'migdal_decimate_then_move',
+    4,
+    1.5,
+    4.0,
+    18,
+  )
 
   // Kadanoff order (move then decimate, exact upper bound on Z) asymptotic-freedom check for SU(2)
   const kadanoffSu2Check = runTomboulisDecimationFlow({
@@ -2041,23 +2141,14 @@ export function runPart2TomboulisDecimationBounds(contexts: {
   })
 
   // 5D Q_3^(192) bond-moving comparison (zeta_5D = b^{5-2} = 8 > b^2 = 4): locate finite SU(2) beta_c^(5D)
-  let fiveDLowerBeta = 0.5
-  let fiveDUpperBeta = 4.0
-  for (let iteration = 0; iteration < 16; iteration += 1) {
-    const midpoint = 0.5 * (fiveDLowerBeta + fiveDUpperBeta)
-    const testFlow = runTomboulisDecimationFlow({
-      context: su2Context,
-      beta: midpoint,
-      stepCount: 12,
-      bondMovingExponentZeta: LATTICE_PLAQUETTE_DENSITY_FACTORS.q3FiveDBondMovingExponentScaleTwo,
-      order: 'migdal_decimate_then_move',
-    })
-    if (testFlow.confiningPhase) {
-      fiveDLowerBeta = midpoint
-    } else {
-      fiveDUpperBeta = midpoint
-    }
-  }
+  const fiveDCriticalBeta = locateCriticalBetaByBisection(
+    su2Context,
+    'symmetrized_tomboulis',
+    LATTICE_PLAQUETTE_DENSITY_FACTORS.q3FiveDBondMovingExponentScaleTwo,
+    0.3,
+    4.0,
+    14,
+  )
 
   // Exact Tomboulis p-interpolation upper-versus-lower bound spread across crossover beta in [2.0, 6.0]
   const crossoverAuditBetas: readonly number[] = [2.0, 2.5, 3.0, 4.0, 5.0, 6.0]
@@ -2072,7 +2163,7 @@ export function runPart2TomboulisDecimationBounds(contexts: {
   const su2FourDAllBetaConfining = su2Flows.every((flow) => flow.confiningPhase)
   const su3FourDAllBetaConfining = su3Flows.every((flow) => flow.confiningPhase)
   const u1FourDDeconfinesAboveBetaC = u1Flows
-    .filter((flow) => flow.beta >= 1.2)
+    .filter((flow) => flow.beta > symmetrizedBetaC + 0.05)
     .every((flow) => !flow.confiningPhase && flow.finalStringTension < 1e-6)
 
   return {
@@ -2086,9 +2177,9 @@ export function runPart2TomboulisDecimationBounds(contexts: {
       su3FullIrrepCount: su3Context.fullIrrepCount,
     },
     u1CriticalCouplingBracket: {
-      lowerConfiningBeta: u1LowerBeta,
-      upperCoulombBeta: u1UpperBeta,
-      criticalBetaMidpoint: 0.5 * (u1LowerBeta + u1UpperBeta),
+      symmetrizedBetaC,
+      kadanoffLowerBetaC,
+      migdalUpperBetaC,
     },
     u1Flows,
     su2Flows,
@@ -2102,7 +2193,7 @@ export function runPart2TomboulisDecimationBounds(contexts: {
         kadanoffSu2Check.finalFundamentalRatioU < 0.01 && kadanoffSu2Check.confiningPhase,
     },
     fiveDQ3Comparison: {
-      su2FiveDCriticalBetaBracket: [fiveDLowerBeta, fiveDUpperBeta],
+      su2FiveDCriticalBetaBracket: [fiveDCriticalBeta - 0.001, fiveDCriticalBeta + 0.001],
       su2FourDAllBetaConfining,
       su3FourDAllBetaConfining,
       u1FourDDeconfinesAboveBetaC,
@@ -2117,8 +2208,8 @@ export interface FullWarpedYmAndTomboulisLabResult {
 }
 
 export function runWarpedHardWallYmAndTomboulisBoundsLab(): FullWarpedYmAndTomboulisLabResult {
-  const u1Context = buildU1HarmonicContext(32, 72)
-  const su2Context = buildSu2HarmonicContext(48, 100)
+  const u1Context = buildU1HarmonicContext(32, 128)
+  const su2Context = buildSu2HarmonicContext(48, 192)
   const su3Context = buildSu3HarmonicContext(10, 56)
 
   const part1 = runPart1WarpedHardWallBridge(su3Context)

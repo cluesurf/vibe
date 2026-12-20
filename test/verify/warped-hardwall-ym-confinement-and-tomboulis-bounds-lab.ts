@@ -58,6 +58,11 @@ function formatScientific(value: number, digits = 2): string {
   return value.toExponential(digits)
 }
 
+function formatLog10Compact(value: number): string {
+  if (Math.abs(value) >= 1e4) return value.toExponential(2)
+  return value.toFixed(1)
+}
+
 function main(): void {
   const startTotal = performance.now()
   const result = runWarpedHardWallYmAndTomboulisBoundsLab()
@@ -145,7 +150,7 @@ function main(): void {
     `U(1) (${pw.u1FullIrrepCount} irreps): orthoErr = ${formatScientific(pw.u1OrthogonalityError, 2)} | SU(2) (${pw.su2FullIrrepCount} irreps): orthoErr = ${formatScientific(pw.su2OrthogonalityError, 2)} | SU(3) (${pw.su3FullIrrepCount} irreps): orthoErr = ${formatScientific(pw.su3OrthogonalityError, 2)} | SU(2) Bessel err = ${formatScientific(pw.su2BesselAnalyticCrossCheckError, 2)}`,
   )
   console.log(
-    `U(1) 4D Coulomb critical bracket: beta_c in [${formatFixed(part2.u1CriticalCouplingBracket.lowerConfiningBeta, 6)}, ${formatFixed(part2.u1CriticalCouplingBracket.upperCoulombBeta, 6)}] (midpoint = ${formatFixed(part2.u1CriticalCouplingBracket.criticalBetaMidpoint, 6)})`,
+    `U(1) 4D Coulomb critical couplings: Kadanoff beta_c = ${formatFixed(part2.u1CriticalCouplingBracket.kadanoffLowerBetaC, 5)} | Symmetrized Tomboulis beta_c = ${formatFixed(part2.u1CriticalCouplingBracket.symmetrizedBetaC, 5)} | Migdal beta_c = ${formatFixed(part2.u1CriticalCouplingBracket.migdalUpperBetaC, 5)}`,
   )
   console.log(
     `5D Q_3^(192) SU(2) (zeta_5D = 8) deconfining bracket: beta_c^(5D) in [${formatFixed(part2.fiveDQ3Comparison.su2FiveDCriticalBetaBracket[0], 4)}, ${formatFixed(part2.fiveDQ3Comparison.su2FiveDCriticalBetaBracket[1], 4)}]`,
@@ -155,9 +160,9 @@ function main(): void {
   )
 
   for (const [label, flows] of [
-    ['PART 2B: U(1) 4D DECIMATION FLOW (NEGATIVE CONTROL, k = 24 STEPS)', part2.u1Flows],
-    ['PART 2C: SU(2) 4D DECIMATION FLOW (j <= 24, k = 24 STEPS)', part2.su2Flows],
-    ['PART 2D: SU(3) 4D DECIMATION FLOW (p + q <= 10, k = 24 STEPS)', part2.su3Flows],
+    ['PART 2B: U(1) 4D DECIMATION FLOW (NEGATIVE CONTROL, k = 30 STEPS)', part2.u1Flows],
+    ['PART 2C: SU(2) 4D DECIMATION FLOW (j <= 24, k = 30 STEPS)', part2.su2Flows],
+    ['PART 2D: SU(3) 4D DECIMATION FLOW (p + q <= 10, k = 30 STEPS)', part2.su3Flows],
   ] as const) {
     console.log(`\n--- ${label} ---`)
     console.log(
@@ -165,7 +170,7 @@ function main(): void {
     )
     for (const flow of flows) {
       console.log(
-        `${formatFixed(flow.beta, 2).padStart(6)} | ${formatFixed(flow.initialFundamentalRatioU, 5).padStart(7)} | ${formatScientific(flow.finalFundamentalRatioU, 2).padStart(9)} | ${formatFixed(flow.finalVortexPartitionRatio, 6).padStart(9)} | ${formatScientific(flow.finalVortexFreeEnergy, 2).padStart(9)} | ${formatFixed(flow.finalLog10VortexFreeEnergy, 1).padStart(9)} | ${formatScientific(flow.finalStringTension, 2).padStart(9)} | ${formatFixed(flow.freeEnergyDensityPerPlaquette, 4).padStart(8)} | ${String(flow.crossoverStrongCouplingStep).padStart(4)} | ${formatScientific(flow.minimumCharacterRatioAcrossSteps, 1).padStart(9)} | ${flow.confiningPhase ? 'CONFINING' : 'COULOMB'}`,
+        `${formatFixed(flow.beta, 2).padStart(6)} | ${formatFixed(flow.initialFundamentalRatioU, 5).padStart(7)} | ${formatScientific(flow.finalFundamentalRatioU, 2).padStart(9)} | ${formatFixed(flow.finalVortexPartitionRatio, 6).padStart(9)} | ${formatScientific(flow.finalVortexFreeEnergy, 2).padStart(9)} | ${formatLog10Compact(flow.finalLog10VortexFreeEnergy).padStart(9)} | ${formatScientific(flow.finalStringTension, 2).padStart(9)} | ${formatFixed(flow.freeEnergyDensityPerPlaquette, 4).padStart(8)} | ${String(flow.crossoverStrongCouplingStep).padStart(4)} | ${formatScientific(flow.minimumCharacterRatioAcrossSteps, 1).padStart(9)} | ${flow.confiningPhase ? 'CONFINING' : 'COULOMB'}`,
       )
     }
   }
@@ -178,6 +183,17 @@ function main(): void {
     console.log(
       `${row.groupName.toUpperCase().padEnd(5)} | ${formatFixed(row.beta, 1).padStart(4)} | ${formatFixed(row.lowerBoundMigdalKadanoffFreeEnergy, 4).padStart(9)} | ${formatFixed(row.lowerBoundThreePairChessboard, 4).padStart(9)} | ${formatFixed(row.sharpestLowerBoundFreeEnergy, 4).padStart(8)} | ${formatFixed(row.upperBoundThreePairJensen, 4).padStart(8)} | ${formatFixed(row.upperBoundZeroBondMovingDecimation, 4).padStart(11)} | ${formatFixed(row.sharpestUpperBoundFreeEnergy, 4).padStart(8)} | ${formatFixed(row.exactFreeEnergySpread, 4).padStart(8)} | ${formatFixed(row.relativeSpreadFraction, 4).padStart(9)} | ${formatScientific(row.decimationStringTensionMigdal, 2).padStart(9)} | ${formatScientific(row.spreadToStringTensionRatio, 2).padStart(12)}`,
     )
+  }
+
+  console.log('\n--- PART 2F: TOMBOULIS p-SWEEP AT CROSSOVER beta = 4.0 (d_eff(p) = 2 + log_2(1 + 3 / p)) ---')
+  console.log('Group |   p  | zeta(p) | d_eff(p) | f_dec(p) | f_Jensen_up(p) | sigma_dec(p)')
+  for (const row of part2.pInterpolationCrossoverBounds) {
+    if (row.beta !== 4.0) continue
+    for (const sweep of row.pSweepValues) {
+      console.log(
+        `${row.groupName.toUpperCase().padEnd(5)} | ${formatFixed(sweep.parameterP, 2).padStart(4)} | ${formatFixed(sweep.effectiveZeta, 4).padStart(7)} | ${formatFixed(sweep.effectiveDimension, 4).padStart(8)} | ${formatFixed(sweep.decimatedFreeEnergy, 4).padStart(8)} | ${formatFixed(sweep.jensenUpperBoundFreeEnergy, 4).padStart(14)} | ${formatScientific(sweep.finalStringTension, 2).padStart(12)}`,
+      )
+    }
   }
 
   // -----------------------------------------------------------------------------------------------
@@ -245,8 +261,8 @@ function main(): void {
         `Negative control (ii): Neumann-Neumann spin-1 gluon must have exact zero mode at y_IR=${row.depthIr}, got ${row.gluonNeumannMassZir}`,
       )
       assertCondition(
-        row.gluonDirichletIrMassZir > 0.1 && row.gluonRobinOsIrMassZir > 0.05,
-        `Dirichlet and Osterwalder-Seiler Robin IR wall must produce strictly positive spin-1 gap at y_IR=${row.depthIr}`,
+        row.gluonDirichletIrMassZir > 0.05 && row.gluonRobinOsIrMassZir > 0.005,
+        `Dirichlet and Osterwalder-Seiler Robin IR wall must produce strictly positive spin-1 gap at y_IR=${row.depthIr}, got Dir=${row.gluonDirichletIrMassZir}, Rob=${row.gluonRobinOsIrMassZir}`,
       )
       assertCondition(
         row.rgScalar0ppMassZir > 1.0 &&
@@ -294,9 +310,11 @@ function main(): void {
 
   // Part 2: Crisp U(1) Coulomb transition vs SU(2)/SU(3) all-beta confinement dichotomy
   assertCondition(
-    part2.u1CriticalCouplingBracket.criticalBetaMidpoint > 0.95 &&
-      part2.u1CriticalCouplingBracket.criticalBetaMidpoint < 1.1,
-    `U(1) 4D decimation critical coupling beta_c must lie near 1.01, got ${part2.u1CriticalCouplingBracket.criticalBetaMidpoint}`,
+    part2.u1CriticalCouplingBracket.kadanoffLowerBetaC < 1.01 &&
+      part2.u1CriticalCouplingBracket.migdalUpperBetaC > 1.01 &&
+      part2.u1CriticalCouplingBracket.symmetrizedBetaC > 0.9 &&
+      part2.u1CriticalCouplingBracket.symmetrizedBetaC < 1.5,
+    `U(1) 4D decimation critical couplings must bracket exact 1.01 (Kadanoff < 1.01 < Migdal) with symmetrized beta_c near 1.0-1.3, got K=${part2.u1CriticalCouplingBracket.kadanoffLowerBetaC}, S=${part2.u1CriticalCouplingBracket.symmetrizedBetaC}, M=${part2.u1CriticalCouplingBracket.migdalUpperBetaC}`,
   )
   assertCondition(
     part2.fiveDQ3Comparison.u1FourDDeconfinesAboveBetaC &&

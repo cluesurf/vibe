@@ -3208,8 +3208,7 @@ export function runPart2DiscreteOrthoplexFlavorLab(): Part2DiscreteOrthoplexFlav
         .sort((left, right) => left.score - right.score)
         .slice(0, 3)
 
-      const bestEForL = rankedE[0]!
-      if (bestEForL.score > bestLeptonScore) continue
+      if (rankedE[0]!.score > bestLeptonScore) continue
 
       for (const candidateNu of allTriplets) {
         const profileNu = profileFromIndices(candidateNu)
@@ -3230,42 +3229,45 @@ export function runPart2DiscreteOrthoplexFlavorLab(): Part2DiscreteOrthoplexFlav
         const rawDelta31 = rawMass3Squared - rawMass1Squared
         if (rawDelta31 <= 1e-35 || rawDelta21 <= 1e-35) continue
 
-        const pmns = multiplyComplexMatrix3(
-          conjugateTransposeComplexMatrix3(bestEForL.leftUnitary),
-          takagi.unitary,
-        )
-        const uE2Sq = squaredMagnitudeComplex(pmns[0][1])
-        const uE3Sq = squaredMagnitudeComplex(pmns[0][2])
-        const uMu3Sq = squaredMagnitudeComplex(pmns[1][2])
-        const cos13Sq = Math.max(1e-15, 1 - uE3Sq)
-        const sin12Sq = uE2Sq / cos13Sq
-        const sin23Sq = uMu3Sq / cos13Sq
-        const sin13Sq = uE3Sq
-        const angleScore =
-          Math.pow(Math.log10(Math.max(sin12Sq, 1e-8) / nufitTargets.sinSquaredTheta12), 2) +
-          Math.pow(Math.log10(Math.max(sin23Sq, 1e-8) / nufitTargets.sinSquaredTheta23), 2) +
-          Math.pow(Math.log10(Math.max(sin13Sq, 1e-8) / nufitTargets.sinSquaredTheta13), 2)
-
-        for (let seesawDepthLr = 2; seesawDepthLr <= 20; seesawDepthLr += 1) {
-          const seesawScaleGeV =
-            PDG_2024_AND_NUFIT_6_ANCHORS.ultravioletCutoffGeV *
-            Math.pow(GOLDEN_WARP_STEP_W, seesawDepthLr)
-          const prefactorSquared = Math.pow(
-            ((vacuumOverSqrtTwo * vacuumOverSqrtTwo) / seesawScaleGeV) * 1e9,
-            2,
+        for (const leptonEntry of rankedE) {
+          if (leptonEntry.score >= bestLeptonScore) continue
+          const pmns = multiplyComplexMatrix3(
+            conjugateTransposeComplexMatrix3(leptonEntry.leftUnitary),
+            takagi.unitary,
           )
-          const delta21 = rawDelta21 * prefactorSquared
-          const delta31 = rawDelta31 * prefactorSquared
-          const massSplitScore =
-            Math.pow(Math.log10(Math.max(delta21, 1e-30) / nufitTargets.deltaMass21SquaredEv2), 2) +
-            Math.pow(Math.log10(Math.max(delta31, 1e-30) / nufitTargets.deltaMass31SquaredEv2), 2)
-          const totalLeptonScore = bestEForL.score + angleScore + massSplitScore
-          if (totalLeptonScore < bestLeptonScore) {
-            bestLeptonScore = totalLeptonScore
-            bestLeptonL = candidateL
-            bestLeptonE = bestEForL.candidateE
-            bestNeutrinoR = candidateNu
-            bestSeesawDepthLr = seesawDepthLr
+          const uE2Sq = squaredMagnitudeComplex(pmns[0][1])
+          const uE3Sq = squaredMagnitudeComplex(pmns[0][2])
+          const uMu3Sq = squaredMagnitudeComplex(pmns[1][2])
+          const cos13Sq = Math.max(1e-15, 1 - uE3Sq)
+          const sin12Sq = uE2Sq / cos13Sq
+          const sin23Sq = uMu3Sq / cos13Sq
+          const sin13Sq = uE3Sq
+          const angleScore =
+            Math.pow(Math.log10(Math.max(sin12Sq, 1e-8) / nufitTargets.sinSquaredTheta12), 2) +
+            Math.pow(Math.log10(Math.max(sin23Sq, 1e-8) / nufitTargets.sinSquaredTheta23), 2) +
+            Math.pow(Math.log10(Math.max(sin13Sq, 1e-8) / nufitTargets.sinSquaredTheta13), 2)
+
+          for (let seesawDepthLr = 2; seesawDepthLr <= 20; seesawDepthLr += 1) {
+            const seesawScaleGeV =
+              PDG_2024_AND_NUFIT_6_ANCHORS.ultravioletCutoffGeV *
+              Math.pow(GOLDEN_WARP_STEP_W, seesawDepthLr)
+            const prefactorSquared = Math.pow(
+              ((vacuumOverSqrtTwo * vacuumOverSqrtTwo) / seesawScaleGeV) * 1e9,
+              2,
+            )
+            const delta21 = rawDelta21 * prefactorSquared
+            const delta31 = rawDelta31 * prefactorSquared
+            const massSplitScore =
+              Math.pow(Math.log10(Math.max(delta21, 1e-30) / nufitTargets.deltaMass21SquaredEv2), 2) +
+              Math.pow(Math.log10(Math.max(delta31, 1e-30) / nufitTargets.deltaMass31SquaredEv2), 2)
+            const totalLeptonScore = leptonEntry.score + angleScore + massSplitScore
+            if (totalLeptonScore < bestLeptonScore) {
+              bestLeptonScore = totalLeptonScore
+              bestLeptonL = candidateL
+              bestLeptonE = leptonEntry.candidateE
+              bestNeutrinoR = candidateNu
+              bestSeesawDepthLr = seesawDepthLr
+            }
           }
         }
       }

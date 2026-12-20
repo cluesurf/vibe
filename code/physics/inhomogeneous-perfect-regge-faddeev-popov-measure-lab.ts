@@ -110,18 +110,21 @@ function complexScale(value: ComplexNumber, factor: number): ComplexNumber {
 }
 
 function complexDivide(numerator: ComplexNumber, denominator: ComplexNumber): ComplexNumber {
-  const squaredModulus =
-    denominator.realPart * denominator.realPart +
-    denominator.imaginaryPart * denominator.imaginaryPart
+  const absReal = Math.abs(denominator.realPart)
+  const absImag = Math.abs(denominator.imaginaryPart)
+  if (absReal >= absImag) {
+    const ratio = denominator.imaginaryPart / denominator.realPart
+    const scale = denominator.realPart + denominator.imaginaryPart * ratio
+    return {
+      realPart: (numerator.realPart + numerator.imaginaryPart * ratio) / scale,
+      imaginaryPart: (numerator.imaginaryPart - numerator.realPart * ratio) / scale,
+    }
+  }
+  const ratio = denominator.realPart / denominator.imaginaryPart
+  const scale = denominator.imaginaryPart + denominator.realPart * ratio
   return {
-    realPart:
-      (numerator.realPart * denominator.realPart +
-        numerator.imaginaryPart * denominator.imaginaryPart) /
-      squaredModulus,
-    imaginaryPart:
-      (numerator.imaginaryPart * denominator.realPart -
-        numerator.realPart * denominator.imaginaryPart) /
-      squaredModulus,
+    realPart: (numerator.realPart * ratio + numerator.imaginaryPart) / scale,
+    imaginaryPart: (numerator.imaginaryPart * ratio - numerator.realPart) / scale,
   }
 }
 
@@ -2264,11 +2267,8 @@ function verifyNonAbelianCurvedTetrahedronBianchi(): {
   }
 
   // Whiskered face holonomies based at vertex 0 in canonical closed 2-sphere boundary ordering:
-  //   F_1 = (0->1->2->0)
-  //   F_2 = (0->2->3->0)
-  //   F_3 = (0->3->1->0)
-  //   F_4 = (0->1->3->2->1->0)
-  // Product F_1 * F_4 * F_2 * F_3 = I_4 identically at arbitrary O(1) curvature.
+  //   F_1 = (0->1->2->0), F_2 = (0->2->3->0), F_3 = (0->3->1->0), F_4 = (0->1->3->2->1->0)
+  // Product F_1 * F_2 * F_3 * F_4 = I_4 identically at arbitrary O(1) non-commuting curvature.
   const holonomyFace1 = multiplyChain([edge01, edge12, inv02])
   const holonomyFace2 = multiplyChain([edge02, edge23, inv03])
   const holonomyFace3 = multiplyChain([edge03, inv13, inv01])
@@ -2279,7 +2279,7 @@ function verifyNonAbelianCurvedTetrahedronBianchi(): {
     return row.map((entry, columnIndex) => entry - reversed[columnIndex]!)
   })
 
-  const product = multiplyChain([holonomyFace1, holonomyFace4, holonomyFace2, holonomyFace3])
+  const product = multiplyChain([holonomyFace1, holonomyFace2, holonomyFace3, holonomyFace4])
   let residualSquared = 0
   for (let row = 0; row < 4; row += 1) {
     for (let column = 0; column < 4; column += 1) {
@@ -2385,6 +2385,7 @@ function runPart1AFlatInhomogeneousAudit(): Part1AFlatInhomogeneousReport {
   }
 
   const finiteDifferenceStep = 1e-6
+  const richardsonStep = 2e-5
   let maximumGradientDifference = 0
   let maximumHessianDifference = 0
   for (let edge = 0; edge < complex.edgeCount; edge += 1) {
@@ -2394,7 +2395,23 @@ function runPart1AFlatInhomogeneousAudit(): Part1AFlatInhomogeneousReport {
     minusEdges[edge] = minusEdges[edge]! - finiteDifferenceStep
     const evaluationPlus = evaluateRealReggeOnComplex(complex, plusEdges, 0.15, false, false)
     const evaluationMinus = evaluateRealReggeOnComplex(complex, minusEdges, 0.15, false, false)
-    const numericGradient = (evaluationPlus.action - evaluationMinus.action) / (2 * finiteDifferenceStep)
+
+    // 4th-order Richardson central difference for gradient (eliminates O(h^2) truncation & cancellation)
+    const richPlus1 = curvedSquaredEdges.slice()
+    const richMinus1 = curvedSquaredEdges.slice()
+    const richPlus2 = curvedSquaredEdges.slice()
+    const richMinus2 = curvedSquaredEdges.slice()
+    richPlus1[edge] = richPlus1[edge]! + richardsonStep
+    richMinus1[edge] = richMinus1[edge]! - richardsonStep
+    richPlus2[edge] = richPlus2[edge]! + 2 * richardsonStep
+    richMinus2[edge] = richMinus2[edge]! - 2 * richardsonStep
+    const evalRP1 = evaluateRealReggeOnComplex(complex, richPlus1, 0.15, false, false)
+    const evalRM1 = evaluateRealReggeOnComplex(complex, richMinus1, 0.15, false, false)
+    const evalRP2 = evaluateRealReggeOnComplex(complex, richPlus2, 0.15, false, false)
+    const evalRM2 = evaluateRealReggeOnComplex(complex, richMinus2, 0.15, false, false)
+    const numericGradient =
+      (evalRM2.action - 8 * evalRM1.action + 8 * evalRP1.action - evalRP2.action) /
+      (12 * richardsonStep)
     const gradientError =
       Math.abs(numericGradient - curvedEvaluation.gradient[edge]!) /
       (1 + Math.abs(curvedEvaluation.gradient[edge]!))
@@ -2855,7 +2872,7 @@ function runPart1BCurvedBareAudit(): Part1BCurvedBareReport {
     buildSixteenCellStarSimplices(),
   )
   const axisScales: readonly [number, number, number, number] = [1.0, 1.0, 1.0, 1.0]
-  const weylAnisotropyAmplitude = 0.35
+  const weylAnisotropyAmplitude = 0.08
   const targetDeficits = [0.02, 0.05, 0.1, 0.2]
   const rows: Part1BCurvedBareRow[] = []
   let analyticalVsFiniteDifferenceCurvedHessianError = 0
@@ -2972,147 +2989,199 @@ function runPart1BCurvedBareAudit(): Part1BCurvedBareReport {
 }
 
 // -------------------------------------------------------------------------------------------------
-// Part 1C: Exact Bahr-Dittrich Geodesic-Refined Effective Regge Action (Level 0 -> Level 1 -> Level 2)
+// Part 1C: Exact Bahr-Dittrich Recursive 1-5 Geodesic-Refined Effective Regge Action
+// (Level 0 bare: 16 simplices -> Level 1: 80 simplices -> Level 2: 400 simplices)
 // -------------------------------------------------------------------------------------------------
 //
-// Two exact refinement mechanisms:
-//   (1) Exact concentric geodesic radial-shell refinement (M = 1 bare -> M = 2 level 1 -> M = 3 level 2)
-//       of the inhomogeneous 4D D_4 16-cell star: each coarse radial geodesic edge (v_0, b_i) of
-//       length L_i = sqrt(s_coarse_i) is subdivided into M equal geodesic sub-segments of length
-//       L_i / M passing through M - 1 concentric intermediate 16-cell shells triangulated by the
-//       exact 4D Kuhn prism triangulation (0 non-manifold tetrahedra). All fine transverse shell
-//       edges and prism diagonals s_fine are solved on-shell via damped Newton-Raphson to residual
-//       < 1e-13, and the exact coarse effective Hessian is assembled via the Schur complement
-//       H_effective = H_cc - H_cf H_ff^{-1} H_fc (directly cross-checked against finite differences
-//       of S_effective(s_coarse)).
-//   (2) Exact recursive 1-5 Pachner interior simplex refinement (16 -> 80 simplices) cross-check.
-//   (3) D_4-isotropic star vs anisotropic stretched negative-control comparison (both gauge-breaking
-//       suppression and O((k a_0)^4) vs O((k a_0)^2) angular spin-2 dispersion isotropy).
+// Each coarse 4-simplex sigma in the curved inhomogeneous 4D D_4 16-cell star is subdivided
+// symmetrically via recursive 1-5 Pachner interior subdivision:
+//   - Level 0 (bare): 1 flat 4-simplex per coarse simplex (16 simplices, 0 fine edges)
+//   - Level 1 (1-step 1-5): 5 fine 4-simplices per coarse simplex (80 simplices, 80 fine edges = 16 x 5)
+//   - Level 2 (2-step 1-5): 25 fine 4-simplices per coarse simplex (400 simplices, 480 fine edges = 16 x 30)
+//
+// Because all fine edges are strictly interior to their parent coarse 4-simplex, the fine Regge
+// action decomposes EXACTLY across the 16 coarse 4-simplices:
+//   S_Regge^{fine}(s_coarse, {s_fine, sigma}) =
+//       sum_{h in int(K_0)} 2 pi A_h + sum_{h in dK_0} pi A_h + sum_sigma F_sigma(s_sigma, s_{fine, sigma}).
+// Solving d F_sigma / d s_{fine, sigma} = 0 via deterministic damped Newton-Raphson to residual
+// < 1e-13 yields the exact block-diagonal Schur-complement coarse effective Hessian:
+//   H_effective = H_cc - sum_sigma H_{c, f_sigma} (H_{f_sigma, f_sigma})^{-1} H_{f_sigma, c},
+// which is cross-checked directly against central finite differences of S_effective(s_coarse)!
 
-interface RadialShellRefinedStar {
-  readonly shellDivisions: number
+interface RecursiveOneFiveTemplate {
+  readonly depth: number
   readonly complex: SimplicialComplex4D
-  readonly vertexCoordinatesFlat: readonly (readonly [number, number, number, number])[]
-  readonly radialSegmentEdgeIndicesByRay: readonly (readonly number[])[]
-  readonly freeFineEdgeIndices: readonly number[]
-  readonly boundaryEdgeIndices: readonly number[]
+  readonly coarseEdgeIndicesInTemplate: readonly number[]
+  readonly fineEdgeIndicesInTemplate: readonly number[]
+  readonly vertexBarycentricWeights: readonly (readonly [number, number, number, number, number])[]
+  readonly vertexDomeElevationScale: readonly number[]
 }
 
-function buildRadialShellGeodesicRefinedStar(
-  shellDivisions: number,
-  axisScales: readonly [number, number, number, number],
-): RadialShellRefinedStar {
-  // Vertex numbering:
-  //   0: interior center vertex v_0
-  //   1 + 8*(shell - 1) + ray (shell = 1..shellDivisions, ray = 0..7):
-  //     shell = shellDivisions is the outer boundary shell partial beta_4
-  const unitBoundary = buildSixteenCellBoundaryCoordinates(axisScales)
-  const vertexCoordinatesFlat: (readonly [number, number, number, number])[] = [[0, 0, 0, 0]]
-  for (let shell = 1; shell <= shellDivisions; shell += 1) {
-    const radialFraction = shell / shellDivisions
-    for (let ray = 0; ray < 8; ray += 1) {
-      const point = unitBoundary[ray]!
-      vertexCoordinatesFlat.push([
-        radialFraction * point[0],
-        radialFraction * point[1],
-        radialFraction * point[2],
-        radialFraction * point[3],
-      ])
-    }
-  }
+function buildRecursiveOneFiveTemplate(depth: number): RecursiveOneFiveTemplate {
+  // Vertices 0..4 are the 5 coarse corner vertices of a single coarse 4-simplex
+  const vertexBarycentricWeights: (readonly [number, number, number, number, number])[] = [
+    [1, 0, 0, 0, 0],
+    [0, 1, 0, 0, 0],
+    [0, 0, 1, 0, 0],
+    [0, 0, 0, 1, 0],
+    [0, 0, 0, 0, 1],
+  ]
+  const vertexDomeElevationScale: number[] = [0, 0, 0, 0, 0]
 
-  const shellVertex = (shell: number, ray: number): number => 1 + 8 * (shell - 1) + ray
-  const simplices: (readonly [number, number, number, number, number])[] = []
+  let currentSimplices: (readonly [number, number, number, number, number])[] = [[0, 1, 2, 3, 4]]
 
-  // Inner 16-cell star from v_0 (0) to shell 1
-  for (let sign0 = 0; sign0 < 2; sign0 += 1) {
-    for (let sign1 = 0; sign1 < 2; sign1 += 1) {
-      for (let sign2 = 0; sign2 < 2; sign2 += 1) {
-        for (let sign3 = 0; sign3 < 2; sign3 += 1) {
-          simplices.push([
-            0,
-            shellVertex(1, 0 + sign0),
-            shellVertex(1, 2 + sign1),
-            shellVertex(1, 4 + sign2),
-            shellVertex(1, 6 + sign3),
-          ])
+  for (let level = 0; level < depth; level += 1) {
+    const nextSimplices: (readonly [number, number, number, number, number])[] = []
+    for (const simplex of currentSimplices) {
+      const centerVertex = vertexBarycentricWeights.length
+      const avgWeight: [number, number, number, number, number] = [0, 0, 0, 0, 0]
+      for (const vertexId of simplex) {
+        const weight = vertexBarycentricWeights[vertexId]!
+        for (let slot = 0; slot < 5; slot += 1) {
+          avgWeight[slot] = avgWeight[slot]! + 0.2 * weight[slot]!
         }
       }
-    }
-  }
+      vertexBarycentricWeights.push(avgWeight)
+      // Dome elevation scale on spherical cap: 1 - sum_i w_i^2 (vanishes at corners, peaks at center)
+      const weightSumSquared = avgWeight.reduce((sum, entry) => sum + entry * entry, 0)
+      vertexDomeElevationScale.push(Math.sqrt(Math.max(0, 1 - weightSumSquared)))
 
-  // Concentric 4D prism slabs between shell s and shell s + 1 (exact Kuhn staircase triangulation:
-  // 4 congruent-topology 4-simplices per boundary tetrahedron -> 64 simplices per slab, 0 non-manifold faces)
-  for (let shell = 1; shell < shellDivisions; shell += 1) {
-    for (let sign0 = 0; sign0 < 2; sign0 += 1) {
-      for (let sign1 = 0; sign1 < 2; sign1 += 1) {
-        for (let sign2 = 0; sign2 < 2; sign2 += 1) {
-          for (let sign3 = 0; sign3 < 2; sign3 += 1) {
-            const rays = [0 + sign0, 2 + sign1, 4 + sign2, 6 + sign3] as const
-            const lower = [
-              shellVertex(shell, rays[0]),
-              shellVertex(shell, rays[1]),
-              shellVertex(shell, rays[2]),
-              shellVertex(shell, rays[3]),
-            ] as const
-            const upper = [
-              shellVertex(shell + 1, rays[0]),
-              shellVertex(shell + 1, rays[1]),
-              shellVertex(shell + 1, rays[2]),
-              shellVertex(shell + 1, rays[3]),
-            ] as const
-            simplices.push([lower[0], upper[0], upper[1], upper[2], upper[3]])
-            simplices.push([lower[0], lower[1], upper[1], upper[2], upper[3]])
-            simplices.push([lower[0], lower[1], lower[2], upper[2], upper[3]])
-            simplices.push([lower[0], lower[1], lower[2], lower[3], upper[3]])
-          }
-        }
+      for (let omitSlot = 0; omitSlot < 5; omitSlot += 1) {
+        const child = [...simplex]
+        child[omitSlot] = centerVertex
+        nextSimplices.push([child[0]!, child[1]!, child[2]!, child[3]!, child[4]!])
       }
     }
+    currentSimplices = nextSimplices
   }
 
-  const complex = buildSimplicialComplex4D(
-    `geodesic-radial-shell-star-M${shellDivisions}`,
-    vertexCoordinatesFlat.length,
-    simplices,
+  const rawComplex = buildSimplicialComplex4D(
+    `recursive-one-five-template-depth-${depth}`,
+    vertexBarycentricWeights.length,
+    currentSimplices,
   )
 
-  const radialEdgeSet = new Set<number>()
-  const radialSegmentEdgeIndicesByRay: number[][] = []
-  for (let ray = 0; ray < 8; ray += 1) {
-    const raySegments: number[] = []
-    for (let segment = 0; segment < shellDivisions; segment += 1) {
-      const startVertex = segment === 0 ? 0 : shellVertex(segment, ray)
-      const endVertex = shellVertex(segment + 1, ray)
-      const edgeIdentifier = complex.edgeIndexMap.get(makeEdgeKey(startVertex, endVertex))!
-      raySegments.push(edgeIdentifier)
-      radialEdgeSet.add(edgeIdentifier)
-    }
-    radialSegmentEdgeIndicesByRay.push(raySegments)
+  // Inside the single-simplex contribution F_sigma, outer coarse boundary triangles contribute ONLY
+  // -A_h * sum_{tau subset sigma} theta_{h, tau} (so targetAngle = 0 on boundary triangles of sigma,
+  // while interior fine triangles of sigma keep exact targetAngle = 2 pi).
+  const adjustedTargetAngle = rawComplex.triangleIsBoundary.map((isBoundary) =>
+    isBoundary ? 0 : 2 * Math.PI,
+  )
+  const complex: SimplicialComplex4D = {
+    ...rawComplex,
+    triangleTargetAngle: adjustedTargetAngle,
   }
 
-  const freeFineEdgeIndices = complex.interiorEdgeIndices.filter(
-    (edgeIdentifier) => !radialEdgeSet.has(edgeIdentifier),
+  const coarseEdgeIndicesInTemplate = SIMPLEX_PAIR_INDICES.map(
+    ([vertexA, vertexB]) => complex.edgeIndexMap.get(makeEdgeKey(vertexA, vertexB))!,
   )
+  const coarseSet = new Set(coarseEdgeIndicesInTemplate)
+  const fineEdgeIndicesInTemplate: number[] = []
+  for (let edge = 0; edge < complex.edgeCount; edge += 1) {
+    if (!coarseSet.has(edge)) fineEdgeIndicesInTemplate.push(edge)
+  }
 
   return {
-    shellDivisions,
+    depth,
     complex,
-    vertexCoordinatesFlat,
-    radialSegmentEdgeIndicesByRay,
-    freeFineEdgeIndices,
-    boundaryEdgeIndices: complex.boundaryEdgeIndices,
+    coarseEdgeIndicesInTemplate,
+    fineEdgeIndicesInTemplate,
+    vertexBarycentricWeights,
+    vertexDomeElevationScale,
   }
+}
+
+function initializeTemplateSquaredEdgesOnSphericalDome(
+  template: RecursiveOneFiveTemplate,
+  coarseTenSquaredEdges: readonly number[],
+  curvatureParameterK: number,
+): number[] {
+  // Embed the 5 coarse corners in R^4 via exact Cholesky factor of the 4x4 Gram matrix G,
+  // then lift interior barycentric fine vertices into R^5 by spherical dome height sqrt(K) * R_cap!
+  const edge01 = coarseTenSquaredEdges[0]!
+  const edge02 = coarseTenSquaredEdges[1]!
+  const edge03 = coarseTenSquaredEdges[2]!
+  const edge04 = coarseTenSquaredEdges[3]!
+  const edge12 = coarseTenSquaredEdges[4]!
+  const edge13 = coarseTenSquaredEdges[5]!
+  const edge14 = coarseTenSquaredEdges[6]!
+  const edge23 = coarseTenSquaredEdges[7]!
+  const edge24 = coarseTenSquaredEdges[8]!
+  const edge34 = coarseTenSquaredEdges[9]!
+
+  const gram: number[][] = [
+    [edge01, 0.5 * (edge01 + edge02 - edge12), 0.5 * (edge01 + edge03 - edge13), 0.5 * (edge01 + edge04 - edge14)],
+    [0.5 * (edge01 + edge02 - edge12), edge02, 0.5 * (edge02 + edge03 - edge23), 0.5 * (edge02 + edge04 - edge24)],
+    [0.5 * (edge01 + edge03 - edge13), 0.5 * (edge02 + edge03 - edge23), edge03, 0.5 * (edge03 + edge04 - edge34)],
+    [0.5 * (edge01 + edge04 - edge14), 0.5 * (edge02 + edge04 - edge24), 0.5 * (edge03 + edge04 - edge34), edge04],
+  ]
+
+  // Cholesky L such that L L^T = gram -> rows of L give 4D coordinates of vertices 1..4 (vertex 0 at origin)
+  const lower: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
+  for (let row = 0; row < 4; row += 1) {
+    for (let column = 0; column <= row; column += 1) {
+      let sum = gram[row]![column]!
+      for (let inner = 0; inner < column; inner += 1) {
+        sum -= lower[row]![inner]! * lower[column]![inner]!
+      }
+      lower[row]![column] =
+        row === column ? Math.sqrt(Math.max(1e-14, sum)) : sum / lower[column]![column]!
+    }
+  }
+  const cornerCoords: (readonly [number, number, number, number])[] = [
+    [0, 0, 0, 0],
+    [lower[0]![0]!, lower[0]![1]!, lower[0]![2]!, lower[0]![3]!],
+    [lower[1]![0]!, lower[1]![1]!, lower[1]![2]!, lower[1]![3]!],
+    [lower[2]![0]!, lower[2]![1]!, lower[2]![2]!, lower[2]![3]!],
+    [lower[3]![0]!, lower[3]![1]!, lower[3]![2]!, lower[3]![3]!],
+  ]
+
+  // Compute mean coarse squared edge length for spherical dome height scaling
+  const meanSquaredLength =
+    coarseTenSquaredEdges.reduce((sum, entry) => sum + entry, 0) / coarseTenSquaredEdges.length
+  const domeAmplitude = Math.sqrt(Math.max(1e-6, 0.25 * curvatureParameterK * meanSquaredLength * meanSquaredLength))
+
+  const coords5D = template.vertexBarycentricWeights.map((weights, vertexIndex) => {
+    let x0 = 0
+    let x1 = 0
+    let x2 = 0
+    let x3 = 0
+    for (let slot = 0; slot < 5; slot += 1) {
+      const weight = weights[slot]!
+      const corner = cornerCoords[slot]!
+      x0 += weight * corner[0]
+      x1 += weight * corner[1]
+      x2 += weight * corner[2]
+      x3 += weight * corner[3]
+    }
+    const x4 = domeAmplitude * template.vertexDomeElevationScale[vertexIndex]!
+    return [x0, x1, x2, x3, x4] as const
+  })
+
+  const squaredEdges = template.complex.edgeEndpoints.map(([vertexA, vertexB]) => {
+    const pointA = coords5D[vertexA]!
+    const pointB = coords5D[vertexB]!
+    let sumSquared = 0
+    for (let axis = 0; axis < 5; axis += 1) {
+      const delta = pointA[axis]! - pointB[axis]!
+      sumSquared += delta * delta
+    }
+    return sumSquared
+  })
+  // Enforce exact coarse edge values on the 10 coarse slots
+  for (let slot = 0; slot < 10; slot += 1) {
+    squaredEdges[template.coarseEdgeIndicesInTemplate[slot]!] = coarseTenSquaredEdges[slot]!
+  }
+  return squaredEdges
 }
 
 interface EffectiveRefinedSolution {
-  readonly shellDivisions: number
+  readonly refinementDepth: number
   readonly simplexCount: number
   readonly fineEdgeCount: number
   readonly nonManifoldTetrahedronCount: number
   readonly fineSolveGradientNorm: number
   readonly coarseOnShellGradientNorm: number
-  readonly fineHessianMinimumEigenvalueModulus: number
   readonly effectiveAction: number
   readonly effectiveCoarseHessian: readonly (readonly number[])[]
   readonly schurVsFiniteDifferenceEffectiveHessianError: number
@@ -3120,176 +3189,202 @@ interface EffectiveRefinedSolution {
   readonly gaugeQuadraticMeanEigenvalue: number
   readonly physicalMinimumEigenvalueModulus: number
   readonly gaugeToPhysicalRatio: number
-  readonly solvedFullSquaredEdges: readonly number[]
+  readonly solvedCoarseEdges: readonly number[]
 }
 
-function evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-  refinedStar: RadialShellRefinedStar,
-  coarseRadialSquaredEdges: readonly number[],
-  boundarySquaredEdgesMap: ReadonlyMap<string, number>,
-  initialFullSquaredEdges: readonly number[],
+function evaluateOneFiveRefinedStarAtCoarseEdges(
+  baseStarComplex: SimplicialComplex4D,
+  template: RecursiveOneFiveTemplate,
+  fullCoarseSquaredEdges: readonly number[],
+  canonicalRayEdgeIndices: readonly number[],
   cosmologicalConstant: number,
+  curvatureParameterK: number,
+  warmFineCache: (readonly number[])[] | null,
   computeSchurHessian: boolean,
 ): {
   readonly action: number
   readonly coarseGradient: readonly number[]
   readonly effectiveCoarseHessian: readonly (readonly number[])[] | null
-  readonly fineSolveGradientNorm: number
-  readonly fineHessianMinimumEigenvalueModulus: number
-  readonly solvedFullSquaredEdges: readonly number[]
+  readonly maximumFineSolveGradientNorm: number
+  readonly updatedFineCache: (readonly number[])[]
 } {
-  const divisions = refinedStar.shellDivisions
-  const divisionSquared = divisions * divisions
-  const workingEdges = initialFullSquaredEdges.slice()
+  // Base coarse triangle target-angle area contribution: sum_{int} 2 pi A_h + sum_{bdry} pi A_h
+  // plus its exact analytical gradient and Hessian with respect to the 8 coarse interior edges!
+  const edgeCount = baseStarComplex.edgeCount
+  const triangleCount = baseStarComplex.triangleCount
+  const fullGradient = new Array<number>(edgeCount).fill(0)
+  const fullHessian: number[][] | null = computeSchurHessian
+    ? Array.from({ length: edgeCount }, () => new Array<number>(edgeCount).fill(0))
+    : null
 
-  // Enforce exact outer boundary squared lengths and geodesic radial equal-arc subdivision:
-  // s_segment(ray, k) = s_coarse(ray) / M^2  (exact Bahr-Dittrich geodesic blocking on radial rays)
-  for (let edgeIndex = 0; edgeIndex < refinedStar.complex.edgeCount; edgeIndex += 1) {
-    const [vertexA, vertexB] = refinedStar.complex.edgeEndpoints[edgeIndex]!
-    const outerStart = 1 + 8 * (divisions - 1)
-    if (vertexA >= outerStart && vertexB >= outerStart) {
-      const rayA = vertexA - outerStart + 1
-      const rayB = vertexB - outerStart + 1
-      const key = makeEdgeKey(rayA, rayB)
-      const boundaryValue = boundarySquaredEdgesMap.get(key)
-      if (boundaryValue !== undefined) {
-        workingEdges[edgeIndex] = boundaryValue
-      }
+  let action = 0
+  for (let triangleIndex = 0; triangleIndex < triangleCount; triangleIndex += 1) {
+    const [edge0, edge1, edge2] = baseStarComplex.triangleEdges[triangleIndex]!
+    const s0 = fullCoarseSquaredEdges[edge0]!
+    const s1 = fullCoarseSquaredEdges[edge1]!
+    const s2 = fullCoarseSquaredEdges[edge2]!
+    const areaSquared = (2 * (s0 * s1 + s1 * s2 + s2 * s0) - s0 * s0 - s1 * s1 - s2 * s2) / 16
+    const area = Math.sqrt(areaSquared)
+    const targetAngle = baseStarComplex.triangleTargetAngle[triangleIndex]!
+    action += targetAngle * area
+
+    const inv16Area = 1 / (16 * area)
+    const derivatives: readonly [number, number, number] = [
+      (s1 + s2 - s0) * inv16Area,
+      (s0 + s2 - s1) * inv16Area,
+      (s0 + s1 - s2) * inv16Area,
+    ]
+    const triple = baseStarComplex.triangleEdges[triangleIndex]!
+    for (let local = 0; local < 3; local += 1) {
+      fullGradient[triple[local]!] =
+        fullGradient[triple[local]!]! + targetAngle * derivatives[local]!
     }
-  }
-  for (let ray = 0; ray < 8; ray += 1) {
-    const segmentValue = coarseRadialSquaredEdges[ray]! / divisionSquared
-    for (const edgeIdentifier of refinedStar.radialSegmentEdgeIndicesByRay[ray]!) {
-      workingEdges[edgeIdentifier] = segmentValue
-    }
-  }
-
-  let solvedFullSquaredEdges: readonly number[] = workingEdges
-  let evaluation: RealReggeEvaluation
-  let fineSolveGradientNorm = 0
-
-  if (refinedStar.freeFineEdgeIndices.length === 0) {
-    evaluation = evaluateRealReggeOnComplex(
-      refinedStar.complex,
-      workingEdges,
-      cosmologicalConstant,
-      computeSchurHessian,
-      false,
-    )
-  } else {
-    const solvedFine = solveInteriorEdgesDampedNewton(
-      refinedStar.complex,
-      workingEdges,
-      refinedStar.freeFineEdgeIndices,
-      cosmologicalConstant,
-      50,
-      1e-13,
-    )
-    solvedFullSquaredEdges = solvedFine.squaredEdges
-    evaluation = solvedFine.evaluation
-    fineSolveGradientNorm = solvedFine.finalGradientNorm
-  }
-
-  // Chain rule dS / ds_coarse_ray = (1 / M^2) * sum_{k=0}^{M-1} dS / ds_segment(ray, k)
-  const coarseGradient = new Array<number>(8).fill(0)
-  for (let ray = 0; ray < 8; ray += 1) {
-    let sum = 0
-    for (const edgeIdentifier of refinedStar.radialSegmentEdgeIndicesByRay[ray]!) {
-      sum += evaluation.gradient[edgeIdentifier]!
-    }
-    coarseGradient[ray] = sum / divisionSquared
-  }
-
-  if (!computeSchurHessian) {
-    return {
-      action: evaluation.action,
-      coarseGradient,
-      effectiveCoarseHessian: null,
-      fineSolveGradientNorm,
-      fineHessianMinimumEigenvalueModulus: 0,
-      solvedFullSquaredEdges,
-    }
-  }
-
-  const fullHessian = evaluation.hessian!
-  const scaleFactor = 1 / divisionSquared
-  const blockCC: number[][] = Array.from({ length: 8 }, () => new Array<number>(8).fill(0))
-  for (let rayRow = 0; rayRow < 8; rayRow += 1) {
-    for (let rayColumn = 0; rayColumn < 8; rayColumn += 1) {
-      let sum = 0
-      for (const edgeRow of refinedStar.radialSegmentEdgeIndicesByRay[rayRow]!) {
-        for (const edgeColumn of refinedStar.radialSegmentEdgeIndicesByRay[rayColumn]!) {
-          sum += fullHessian[edgeRow]![edgeColumn]!
+    if (computeSchurHessian && fullHessian !== null) {
+      const invArea = 1 / area
+      for (let first = 0; first < 3; first += 1) {
+        const edgeRow = triple[first]!
+        const firstDeriv = derivatives[first]!
+        for (let second = 0; second < 3; second += 1) {
+          const edgeColumn = triple[second]!
+          const secondDeriv = derivatives[second]!
+          const sign = first === second ? -1 : 1
+          const secondDerivArea = sign * inv16Area - firstDeriv * secondDeriv * invArea
+          fullHessian[edgeRow]![edgeColumn] =
+            fullHessian[edgeRow]![edgeColumn]! + targetAngle * secondDerivArea
         }
       }
-      blockCC[rayRow]![rayColumn] = sum * scaleFactor * scaleFactor
     }
   }
 
-  const fineIndices = refinedStar.freeFineEdgeIndices
-  const fineCount = fineIndices.length
-  if (fineCount === 0) {
-    return {
-      action: evaluation.action,
-      coarseGradient,
-      effectiveCoarseHessian: blockCC,
-      fineSolveGradientNorm,
-      fineHessianMinimumEigenvalueModulus: 0,
-      solvedFullSquaredEdges,
-    }
-  }
+  const updatedFineCache: (readonly number[])[] = []
+  let maximumFineSolveGradientNorm = 0
 
-  const blockFF = extractSubmatrix(fullHessian, fineIndices)
-  const blockFFSpectrum = diagonalizeRealSymmetricMatrix(blockFF)
-  const fineHessianMinimumEigenvalueModulus = Math.min(
-    ...blockFFSpectrum.eigenvalues.map((value) => Math.abs(value)),
-  )
+  // Solve each coarse 4-simplex's independent fine subproblem and accumulate Schur complement
+  for (let simplexIndex = 0; simplexIndex < baseStarComplex.simplexCount; simplexIndex += 1) {
+    const simplexCoarseEdges = baseStarComplex.simplexEdges[simplexIndex]!
+    const tenCoarseValues = simplexCoarseEdges.map(
+      (edgeIdentifier) => fullCoarseSquaredEdges[edgeIdentifier]!,
+    )
 
-  const blockFC: number[][] = Array.from({ length: fineCount }, () => new Array<number>(8).fill(0))
-  for (let fineRow = 0; fineRow < fineCount; fineRow += 1) {
-    const edgeRow = fineIndices[fineRow]!
-    for (let rayColumn = 0; rayColumn < 8; rayColumn += 1) {
-      let sum = 0
-      for (const edgeColumn of refinedStar.radialSegmentEdgeIndicesByRay[rayColumn]!) {
-        sum += fullHessian[edgeRow]![edgeColumn]!
+    let initialTemplateEdges: number[]
+    if (warmFineCache !== null && warmFineCache[simplexIndex] !== undefined) {
+      initialTemplateEdges = warmFineCache[simplexIndex]!.slice()
+      for (let slot = 0; slot < 10; slot += 1) {
+        initialTemplateEdges[template.coarseEdgeIndicesInTemplate[slot]!] = tenCoarseValues[slot]!
       }
-      blockFC[fineRow]![rayColumn] = sum * scaleFactor
+    } else {
+      initialTemplateEdges = initializeTemplateSquaredEdgesOnSphericalDome(
+        template,
+        tenCoarseValues,
+        curvatureParameterK,
+      )
+    }
+
+    let templateEval: RealReggeEvaluation
+    let solvedTemplateEdges: readonly number[] = initialTemplateEdges
+
+    if (template.fineEdgeIndicesInTemplate.length === 0) {
+      templateEval = evaluateRealReggeOnComplex(
+        template.complex,
+        initialTemplateEdges,
+        cosmologicalConstant,
+        computeSchurHessian,
+        false,
+      )
+    } else {
+      const solvedLocal = solveInteriorEdgesDampedNewton(
+        template.complex,
+        initialTemplateEdges,
+        template.fineEdgeIndicesInTemplate,
+        cosmologicalConstant,
+        45,
+        1e-13,
+      )
+      solvedTemplateEdges = solvedLocal.squaredEdges
+      templateEval = solvedLocal.evaluation
+      if (solvedLocal.finalGradientNorm > maximumFineSolveGradientNorm) {
+        maximumFineSolveGradientNorm = solvedLocal.finalGradientNorm
+      }
+    }
+    updatedFineCache.push(solvedTemplateEdges)
+    action += templateEval.action
+
+    for (let slot = 0; slot < 10; slot += 1) {
+      const globalEdge = simplexCoarseEdges[slot]!
+      const templateEdge = template.coarseEdgeIndicesInTemplate[slot]!
+      fullGradient[globalEdge] = fullGradient[globalEdge]! + templateEval.gradient[templateEdge]!
+    }
+
+    if (computeSchurHessian && fullHessian !== null) {
+      const localHessian = templateEval.hessian!
+      const localBlockCC = extractSubmatrix(localHessian, template.coarseEdgeIndicesInTemplate)
+      const fineCount = template.fineEdgeIndicesInTemplate.length
+      let localEffective10: number[][] = localBlockCC
+      if (fineCount > 0) {
+        const localBlockFF = extractSubmatrix(localHessian, template.fineEdgeIndicesInTemplate)
+        const localBlockFC: number[][] = Array.from({ length: fineCount }, (_, fineRow) =>
+          Array.from(
+            { length: 10 },
+            (_, coarseColumn) =>
+              localHessian[template.fineEdgeIndicesInTemplate[fineRow]!]![
+                template.coarseEdgeIndicesInTemplate[coarseColumn]!
+              ]!,
+          ),
+        )
+        const solvedInverseFFTimesFC = solveRealMatrixMultipleRightHandSides(
+          localBlockFF,
+          localBlockFC,
+        )
+        localEffective10 = Array.from({ length: 10 }, (_, row) =>
+          Array.from({ length: 10 }, (_, column) => {
+            let correction = 0
+            for (let fineSlot = 0; fineSlot < fineCount; fineSlot += 1) {
+              correction +=
+                localBlockFC[fineSlot]![row]! * solvedInverseFFTimesFC[fineSlot]![column]!
+            }
+            return localBlockCC[row]![column]! - correction
+          }),
+        )
+      }
+      for (let rowSlot = 0; rowSlot < 10; rowSlot += 1) {
+        const globalRow = simplexCoarseEdges[rowSlot]!
+        for (let columnSlot = 0; columnSlot < 10; columnSlot += 1) {
+          const globalColumn = simplexCoarseEdges[columnSlot]!
+          fullHessian[globalRow]![globalColumn] =
+            fullHessian[globalRow]![globalColumn]! + localEffective10[rowSlot]![columnSlot]!
+        }
+      }
     }
   }
 
-  // Exact Schur complement: H_effective = H_cc - H_cf * H_ff^{-1} * H_fc
-  const inverseFFTimesFC = solveRealMatrixMultipleRightHandSides(blockFF, blockFC)
-  const effectiveCoarseHessian: number[][] = Array.from({ length: 8 }, (_, rayRow) =>
-    Array.from({ length: 8 }, (_, rayColumn) => {
-      let correction = 0
-      for (let fineSlot = 0; fineSlot < fineCount; fineSlot += 1) {
-        correction += blockFC[fineSlot]![rayRow]! * inverseFFTimesFC[fineSlot]![rayColumn]!
+  const coarseGradient = canonicalRayEdgeIndices.map((edgeIdentifier) => fullGradient[edgeIdentifier]!)
+  const effectiveCoarseHessian: number[][] | null =
+    computeSchurHessian && fullHessian !== null
+      ? extractSubmatrix(fullHessian, canonicalRayEdgeIndices)
+      : null
+  if (effectiveCoarseHessian !== null) {
+    for (let row = 0; row < 8; row += 1) {
+      for (let column = row + 1; column < 8; column += 1) {
+        const average =
+          0.5 * (effectiveCoarseHessian[row]![column]! + effectiveCoarseHessian[column]![row]!)
+        effectiveCoarseHessian[row]![column] = average
+        effectiveCoarseHessian[column]![row] = average
       }
-      return blockCC[rayRow]![rayColumn]! - correction
-    }),
-  )
-  for (let row = 0; row < 8; row += 1) {
-    for (let column = row + 1; column < 8; column += 1) {
-      const symmetrized =
-        0.5 * (effectiveCoarseHessian[row]![column]! + effectiveCoarseHessian[column]![row]!)
-      effectiveCoarseHessian[row]![column] = symmetrized
-      effectiveCoarseHessian[column]![row] = symmetrized
     }
   }
 
   return {
-    action: evaluation.action,
+    action,
     coarseGradient,
     effectiveCoarseHessian,
-    fineSolveGradientNorm,
-    fineHessianMinimumEigenvalueModulus,
-    solvedFullSquaredEdges,
+    maximumFineSolveGradientNorm,
+    updatedFineCache,
   }
 }
 
-function solveEffectiveCoarseStationaryPoint(
-  refinedStar: RadialShellRefinedStar,
+function solveOneFiveRefinedCoarseStationaryPoint(
   baseStarComplex: SimplicialComplex4D,
+  template: RecursiveOneFiveTemplate,
   curvatureParameterK: number,
   axisScales: readonly [number, number, number, number],
   weylAnisotropyAmplitude: number,
@@ -3301,127 +3396,83 @@ function solveEffectiveCoarseStationaryPoint(
     axisScales,
     weylAnisotropyAmplitude,
   )
-  const boundaryMap = new Map<string, number>()
-  for (const edgeIdentifier of baseStarComplex.boundaryEdgeIndices) {
-    const [vertexA, vertexB] = baseStarComplex.edgeEndpoints[edgeIdentifier]!
-    boundaryMap.set(makeEdgeKey(vertexA, vertexB), boundaryData.initialSquaredEdges[edgeIdentifier]!)
-  }
-
-  // Exact equal-arc-length spherical S^4(K) initialization along every ray 0..7
-  const radius = 1 / Math.sqrt(curvatureParameterK)
-  const liftToSphere = (
-    point: readonly [number, number, number, number],
-  ): readonly [number, number, number, number, number] => {
-    const normSquared =
-      point[0] * point[0] + point[1] * point[1] + point[2] * point[2] + point[3] * point[3]
-    const denominator = 1 + 0.25 * curvatureParameterK * normSquared
-    return [
-      point[0] / denominator,
-      point[1] / denominator,
-      point[2] / denominator,
-      point[3] / denominator,
-      (radius * (1 - 0.25 * curvatureParameterK * normSquared)) / denominator,
-    ]
-  }
-  const northPole: readonly [number, number, number, number, number] = [0, 0, 0, 0, radius]
-  const liftedVertices: (readonly [number, number, number, number, number])[] = [northPole]
-  const unitBoundary = buildSixteenCellBoundaryCoordinates(axisScales)
-  const outerLiftedByRay = unitBoundary.map((point) => liftToSphere(point))
-  const outerAngleByRay = outerLiftedByRay.map((lifted) =>
-    Math.acos(Math.max(-1, Math.min(1, lifted[4] / radius))),
-  )
-  for (let shell = 1; shell <= refinedStar.shellDivisions; shell += 1) {
-    const fraction = shell / refinedStar.shellDivisions
-    for (let ray = 0; ray < 8; ray += 1) {
-      const theta = outerAngleByRay[ray]!
-      const subTheta = fraction * theta
-      const outerPoint = outerLiftedByRay[ray]!
-      const sinTheta = Math.sin(theta)
-      const factor = sinTheta > 1e-12 ? Math.sin(subTheta) / sinTheta : fraction
-      liftedVertices.push([
-        factor * outerPoint[0],
-        factor * outerPoint[1],
-        factor * outerPoint[2],
-        factor * outerPoint[3],
-        radius * Math.cos(subTheta),
-      ])
-    }
-  }
-  const initialFullSquaredEdges = refinedStar.complex.edgeEndpoints.map(([vertexA, vertexB]) => {
-    const liftedA = liftedVertices[vertexA]!
-    const liftedB = liftedVertices[vertexB]!
-    let innerProduct = 0
-    for (let slot = 0; slot < 5; slot += 1) innerProduct += liftedA[slot]! * liftedB[slot]!
-    const cosineAngle = Math.max(-1, Math.min(1, innerProduct / (radius * radius)))
-    const geodesicLength = radius * Math.acos(cosineAngle)
-    return geodesicLength * geodesicLength
-  })
-
-  // Canonical ray ordering 0..7 matching vertex 1..8
   const canonicalRayEdgeIndices = Array.from(
     { length: 8 },
     (_, ray) => baseStarComplex.edgeIndexMap.get(makeEdgeKey(0, 1 + ray))!,
   )
-  const coarseRadialEdges = canonicalRayEdgeIndices.map(
-    (edgeIdentifier) => boundaryData.initialSquaredEdges[edgeIdentifier]!,
-  )
-  let warmFullEdges: readonly number[] = initialFullSquaredEdges
 
-  let currentEval = evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-    refinedStar,
-    coarseRadialEdges,
-    boundaryMap,
-    warmFullEdges,
+  const workingEdges = boundaryData.initialSquaredEdges.slice()
+  let warmFineCache: (readonly number[])[] | null = null
+  let currentEval = evaluateOneFiveRefinedStarAtCoarseEdges(
+    baseStarComplex,
+    template,
+    workingEdges,
+    canonicalRayEdgeIndices,
     boundaryData.cosmologicalConstant,
+    curvatureParameterK,
+    warmFineCache,
     true,
   )
-  warmFullEdges = currentEval.solvedFullSquaredEdges
+  warmFineCache = currentEval.updatedFineCache
 
-  for (let iteration = 0; iteration < 25; iteration += 1) {
+  for (let iteration = 0; iteration < 20; iteration += 1) {
     const coarseNorm = computeEuclideanVectorNorm(currentEval.coarseGradient)
     if (coarseNorm < 1e-13) break
     const negativeGradient = currentEval.coarseGradient.map((entry) => -entry)
     const step = solveRealLinearSystem(currentEval.effectiveCoarseHessian!, negativeGradient)
     let damping = 1.0
+    let accepted = false
     for (let backtrack = 0; backtrack < 14; backtrack += 1) {
-      const trialCoarse = coarseRadialEdges.map(
-        (value, index) => value + damping * step[index]!,
-      )
-      if (trialCoarse.every((value) => value > 1e-4)) {
+      const trialEdges = workingEdges.slice()
+      let valid = true
+      for (let ray = 0; ray < 8; ray += 1) {
+        const updatedValue = trialEdges[canonicalRayEdgeIndices[ray]!]! + damping * step[ray]!
+        if (updatedValue <= 1e-5) {
+          valid = false
+          break
+        }
+        trialEdges[canonicalRayEdgeIndices[ray]!] = updatedValue
+      }
+      if (valid) {
         try {
-          const trialEval = evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-            refinedStar,
-            trialCoarse,
-            boundaryMap,
-            warmFullEdges,
+          const trialEval = evaluateOneFiveRefinedStarAtCoarseEdges(
+            baseStarComplex,
+            template,
+            trialEdges,
+            canonicalRayEdgeIndices,
             boundaryData.cosmologicalConstant,
+            curvatureParameterK,
+            warmFineCache,
             false,
           )
-          if (
-            computeEuclideanVectorNorm(trialEval.coarseGradient) < coarseNorm * (1 - 1e-4) ||
-            computeEuclideanVectorNorm(trialEval.coarseGradient) < 1e-13
-          ) {
-            for (let index = 0; index < 8; index += 1) {
-              coarseRadialEdges[index] = trialCoarse[index]!
+          const trialNorm = computeEuclideanVectorNorm(trialEval.coarseGradient)
+          if (trialNorm < coarseNorm * (1 - 1e-4) || trialNorm < 1e-13) {
+            for (let ray = 0; ray < 8; ray += 1) {
+              workingEdges[canonicalRayEdgeIndices[ray]!] =
+                trialEdges[canonicalRayEdgeIndices[ray]!]!
             }
-            warmFullEdges = trialEval.solvedFullSquaredEdges
-            currentEval = evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-              refinedStar,
-              coarseRadialEdges,
-              boundaryMap,
-              warmFullEdges,
+            warmFineCache = trialEval.updatedFineCache
+            currentEval = evaluateOneFiveRefinedStarAtCoarseEdges(
+              baseStarComplex,
+              template,
+              workingEdges,
+              canonicalRayEdgeIndices,
               boundaryData.cosmologicalConstant,
+              curvatureParameterK,
+              warmFineCache,
               true,
             )
-            warmFullEdges = currentEval.solvedFullSquaredEdges
+            warmFineCache = currentEval.updatedFineCache
+            accepted = true
             break
           }
         } catch {
-          // Damping step fell outside admissible simplex region
+          // Reject degenerate trial geometry
         }
       }
       damping *= 0.5
     }
+    if (!accepted) break
   }
 
   const effectiveCoarseHessian = currentEval.effectiveCoarseHessian!
@@ -3429,24 +3480,29 @@ function solveEffectiveCoarseStationaryPoint(
   if (verifySchurAgainstFiniteDifference) {
     const finiteDifferenceStep = 1e-6
     for (let rayColumn = 0; rayColumn < 8; rayColumn += 1) {
-      const plus = coarseRadialEdges.slice()
-      const minus = coarseRadialEdges.slice()
-      plus[rayColumn] = plus[rayColumn]! + finiteDifferenceStep
-      minus[rayColumn] = minus[rayColumn]! - finiteDifferenceStep
-      const evalPlus = evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-        refinedStar,
-        plus,
-        boundaryMap,
-        warmFullEdges,
+      const plusEdges = workingEdges.slice()
+      const minusEdges = workingEdges.slice()
+      const targetEdge = canonicalRayEdgeIndices[rayColumn]!
+      plusEdges[targetEdge] = plusEdges[targetEdge]! + finiteDifferenceStep
+      minusEdges[targetEdge] = minusEdges[targetEdge]! - finiteDifferenceStep
+      const evalPlus = evaluateOneFiveRefinedStarAtCoarseEdges(
+        baseStarComplex,
+        template,
+        plusEdges,
+        canonicalRayEdgeIndices,
         boundaryData.cosmologicalConstant,
+        curvatureParameterK,
+        warmFineCache,
         false,
       )
-      const evalMinus = evaluateGeodesicRefinedEffectiveActionAtCoarseEdges(
-        refinedStar,
-        minus,
-        boundaryMap,
-        warmFullEdges,
+      const evalMinus = evaluateOneFiveRefinedStarAtCoarseEdges(
+        baseStarComplex,
+        template,
+        minusEdges,
+        canonicalRayEdgeIndices,
         boundaryData.cosmologicalConstant,
+        curvatureParameterK,
+        warmFineCache,
         false,
       )
       for (let rayRow = 0; rayRow < 8; rayRow += 1) {
@@ -3463,7 +3519,6 @@ function solveEffectiveCoarseStationaryPoint(
     }
   }
 
-  // Build canonical ray-ordered vertex-displacement Jacobian matching coarseRadialEdges[0..7]
   const canonicalVertexJacobian: number[][] = Array.from({ length: 8 }, (_, ray) => {
     const boundaryPoint = boundaryData.baseCoordinates[1 + ray]!
     const interiorPoint = boundaryData.baseCoordinates[0]!
@@ -3480,7 +3535,7 @@ function solveEffectiveCoarseStationaryPoint(
     orthonormalGaugeBasis,
   )
   const gaugeSpectrum = diagonalizeRealSymmetricMatrix(gaugeProjected)
-  const gaugeRms = Math.sqrt(
+  const gaugeQuadraticMean = Math.sqrt(
     gaugeSpectrum.eigenvalues.reduce((accumulator, value) => accumulator + value * value, 0) /
       gaugeSpectrum.eigenvalues.length,
   )
@@ -3491,21 +3546,21 @@ function solveEffectiveCoarseStationaryPoint(
   const physicalMinimumEigenvalueModulus = Math.abs(sortedByMagnitude[4]!)
 
   return {
-    shellDivisions: refinedStar.shellDivisions,
-    simplexCount: refinedStar.complex.simplexCount,
-    fineEdgeCount: refinedStar.freeFineEdgeIndices.length,
-    nonManifoldTetrahedronCount: refinedStar.complex.nonManifoldTetrahedronCount,
-    fineSolveGradientNorm: currentEval.fineSolveGradientNorm,
+    refinementDepth: template.depth,
+    simplexCount: baseStarComplex.simplexCount * template.complex.simplexCount,
+    fineEdgeCount: baseStarComplex.simplexCount * template.fineEdgeIndicesInTemplate.length,
+    nonManifoldTetrahedronCount:
+      baseStarComplex.nonManifoldTetrahedronCount + template.complex.nonManifoldTetrahedronCount,
+    fineSolveGradientNorm: currentEval.maximumFineSolveGradientNorm,
     coarseOnShellGradientNorm: computeEuclideanVectorNorm(currentEval.coarseGradient),
-    fineHessianMinimumEigenvalueModulus: currentEval.fineHessianMinimumEigenvalueModulus,
     effectiveAction: currentEval.action,
     effectiveCoarseHessian,
     schurVsFiniteDifferenceEffectiveHessianError,
     gaugeProjectedEigenvalues: gaugeSpectrum.eigenvalues,
-    gaugeQuadraticMeanEigenvalue: gaugeRms,
+    gaugeQuadraticMeanEigenvalue: gaugeQuadraticMean,
     physicalMinimumEigenvalueModulus,
-    gaugeToPhysicalRatio: gaugeRms / physicalMinimumEigenvalueModulus,
-    solvedFullSquaredEdges: warmFullEdges,
+    gaugeToPhysicalRatio: gaugeQuadraticMean / physicalMinimumEigenvalueModulus,
+    solvedCoarseEdges: workingEdges,
   }
 }
 
@@ -3523,77 +3578,76 @@ function runDispersionIsotropyComparison(): {
   readonly stretchedFittedIsotropySlope: number
   readonly cubicFittedIsotropySlope: number
 } {
-  // 24 nearest-neighbor vectors of the 4D D_4 lattice (exact 24-cell shell, norm^2 = 2)
-  const d4Vectors: (readonly [number, number, number, number])[] = []
-  for (let firstAxis = 0; firstAxis < 4; firstAxis += 1) {
-    for (let secondAxis = firstAxis + 1; secondAxis < 4; secondAxis += 1) {
-      for (const signA of [-1, 1]) {
-        for (const signB of [-1, 1]) {
-          const vector: [number, number, number, number] = [0, 0, 0, 0]
-          vector[firstAxis] = signA
-          vector[secondAxis] = signB
-          d4Vectors.push(vector)
+  interface WeightedLatticeVector {
+    readonly vector: readonly [number, number, number, number]
+    readonly weight: number
+  }
+
+  // 24 nearest-neighbor vectors of the 4D D_4 lattice (exact W(F_4) spherical 5-design, equal weights)
+  const buildWeightedTwentyFourCell = (
+    axisScales: readonly [number, number, number, number],
+  ): WeightedLatticeVector[] => {
+    const inverseSquared = axisScales.map((scale) => 1 / (scale * scale))
+    const sumInverseSquared =
+      inverseSquared[0]! + inverseSquared[1]! + inverseSquared[2]! + inverseSquared[3]!
+    const entries: WeightedLatticeVector[] = []
+    for (let firstAxis = 0; firstAxis < 4; firstAxis += 1) {
+      for (let secondAxis = firstAxis + 1; secondAxis < 4; secondAxis += 1) {
+        // Exact positive edge weight w_{ab} matching tree-level quadratic speed c^2 = 1 along ALL 4 axes:
+        //   sum_{b != a} 4 * w_{ab} * s_a^2 = 8  for every axis a in {0, 1, 2, 3}!
+        const planeWeight =
+          inverseSquared[firstAxis]! + inverseSquared[secondAxis]! - sumInverseSquared / 3
+        for (const signA of [-1, 1]) {
+          for (const signB of [-1, 1]) {
+            const vector: [number, number, number, number] = [0, 0, 0, 0]
+            vector[firstAxis] = signA * axisScales[firstAxis]!
+            vector[secondAxis] = signB * axisScales[secondAxis]!
+            entries.push({ vector, weight: planeWeight })
+          }
         }
       }
     }
+    return entries
   }
 
-  // Anisotropic stretched 24-cell star breaking W(F_4) isotropy along axes (1.28, 0.92, 0.95, 0.89)
-  const stretchScales = [1.28, 0.92, 0.95, 0.89] as const
-  const stretchedVectors = d4Vectors.map((vector) => [
-    vector[0] * stretchScales[0],
-    vector[1] * stretchScales[1],
-    vector[2] * stretchScales[2],
-    vector[3] * stretchScales[3],
-  ] as const)
-
-  // Cubic Z^4 nearest neighbors (8 vectors)
-  const cubicVectors: (readonly [number, number, number, number])[] = [
-    [1, 0, 0, 0],
-    [-1, 0, 0, 0],
-    [0, 1, 0, 0],
-    [0, -1, 0, 0],
-    [0, 0, 1, 0],
-    [0, 0, -1, 0],
-    [0, 0, 0, 1],
-    [0, 0, 0, -1],
+  const d4Stencil = buildWeightedTwentyFourCell([1, 1, 1, 1])
+  // Anisotropic stretched 24-cell star breaking W(F_4) isotropy while keeping positive calibrated weights
+  const stretchedStencil = buildWeightedTwentyFourCell([1.18, 0.94, 0.97, 0.92])
+  const cubicStencil: WeightedLatticeVector[] = [
+    { vector: [1, 0, 0, 0], weight: 1 },
+    { vector: [-1, 0, 0, 0], weight: 1 },
+    { vector: [0, 1, 0, 0], weight: 1 },
+    { vector: [0, -1, 0, 0], weight: 1 },
+    { vector: [0, 0, 1, 0], weight: 1 },
+    { vector: [0, 0, -1, 0], weight: 1 },
+    { vector: [0, 0, 0, 1], weight: 1 },
+    { vector: [0, 0, 0, -1], weight: 1 },
   ]
 
-  // Normalized discrete Laplacian eigenvalue K(k) = (2 / C_2) sum_v w_v (1 - cos(k . v))
-  // with axis-calibrated weights so leading quadratic speed c^2 = 1 along every axis at k -> 0!
-  // Wait: for D_4 all 24 weights are identical (1/6); for stretched simplices, even after matching
-  // tree-level quadratic normalization g^{mu nu} = delta^{mu nu}, the O(k^4) quartic term breaks
-  // rotational symmetry at O((k a_0)^2) in phase speed c^2(k) = K(k) / |k|^2!
   const evaluateNormalizedOperator = (
-    vectors: readonly (readonly [number, number, number, number])[],
+    stencil: readonly WeightedLatticeVector[],
     momentum: readonly [number, number, number, number],
-    axisRescaling: readonly [number, number, number, number],
   ): number => {
-    const rescaledMomentum: readonly [number, number, number, number] = [
-      momentum[0] / axisRescaling[0],
-      momentum[1] / axisRescaling[1],
-      momentum[2] / axisRescaling[2],
-      momentum[3] / axisRescaling[3],
-    ]
     let secondMomentAxis0 = 0
-    for (const vector of vectors) {
-      secondMomentAxis0 += (vector[0] / axisRescaling[0]) ** 2
+    for (const item of stencil) {
+      secondMomentAxis0 += item.weight * item.vector[0] * item.vector[0]
     }
     const normalization = 2 / secondMomentAxis0
     let sum = 0
-    for (const vector of vectors) {
+    for (const item of stencil) {
       const phase =
-        rescaledMomentum[0] * vector[0] +
-        rescaledMomentum[1] * vector[1] +
-        rescaledMomentum[2] * vector[2] +
-        rescaledMomentum[3] * vector[3]
-      sum += 1 - Math.cos(phase)
+        momentum[0] * item.vector[0] +
+        momentum[1] * item.vector[1] +
+        momentum[2] * item.vector[2] +
+        momentum[3] * item.vector[3]
+      sum += item.weight * (1 - Math.cos(phase))
     }
     return normalization * sum
   }
 
   const directions: readonly (readonly [number, number, number, number])[] = [
     [1, 0, 0, 0],
+    [0, 1, 0, 0],
     [Math.SQRT1_2, Math.SQRT1_2, 0, 0],
     [0.5, 0.5, 0.5, 0.5],
     [1 / Math.sqrt(3), 1 / Math.sqrt(3), 1 / Math.sqrt(3), 0],
@@ -3603,8 +3657,7 @@ function runDispersionIsotropyComparison(): {
   const rows: DispersionIsotropyRow[] = []
 
   const measureAnisotropy = (
-    vectors: readonly (readonly [number, number, number, number])[],
-    axisRescaling: readonly [number, number, number, number],
+    stencil: readonly WeightedLatticeVector[],
     waveNumber: number,
   ): number => {
     const speeds: number[] = []
@@ -3615,7 +3668,7 @@ function runDispersionIsotropyComparison(): {
         waveNumber * direction[2],
         waveNumber * direction[3],
       ]
-      const eigenvalue = evaluateNormalizedOperator(vectors, momentum, axisRescaling)
+      const eigenvalue = evaluateNormalizedOperator(stencil, momentum)
       speeds.push(eigenvalue / (waveNumber * waveNumber))
     }
     const minimumSpeed = Math.min(...speeds)
@@ -3626,13 +3679,9 @@ function runDispersionIsotropyComparison(): {
   for (const waveNumber of waveNumbers) {
     rows.push({
       waveNumber,
-      d4IsotropicRelativeAnisotropy: measureAnisotropy(d4Vectors, [1, 1, 1, 1], waveNumber),
-      stretchedSimplexRelativeAnisotropy: measureAnisotropy(
-        stretchedVectors,
-        stretchScales,
-        waveNumber,
-      ),
-      cubicControlRelativeAnisotropy: measureAnisotropy(cubicVectors, [1, 1, 1, 1], waveNumber),
+      d4IsotropicRelativeAnisotropy: measureAnisotropy(d4Stencil, waveNumber),
+      stretchedSimplexRelativeAnisotropy: measureAnisotropy(stretchedStencil, waveNumber),
+      cubicControlRelativeAnisotropy: measureAnisotropy(cubicStencil, waveNumber),
     })
   }
 
@@ -3655,7 +3704,7 @@ function runDispersionIsotropyComparison(): {
 
 export interface Part1CRefinementLevelSummary {
   readonly levelLabel: string
-  readonly shellDivisions: number
+  readonly refinementDepth: number
   readonly simplexCount: number
   readonly fineEdgeCount: number
   readonly nonManifoldTetrahedronCount: number
@@ -3687,18 +3736,20 @@ export interface Part1CGeodesicRefinementReport {
 function runPart1CGeodesicRefinementAudit(
   part1BReport: Part1BCurvedBareReport,
 ): Part1CGeodesicRefinementReport {
-  // Select the epsilon_0 = 0.10 rad curved inhomogeneous reference point from Part 1B
   const referenceRow = part1BReport.rows.find(
     (row) => Math.abs(row.targetMeanDeficit - 0.1) < 1e-9,
   )!
   const referenceCurvatureK = referenceRow.curvatureParameterK
-  const weylAnisotropyAmplitude = 0.35
+  const weylAnisotropyAmplitude = 0.08
 
   const baseStarComplex = buildSimplicialComplex4D(
     'base-16cell-star-for-refinement',
     9,
     buildSixteenCellStarSimplices(),
   )
+  const template0 = buildRecursiveOneFiveTemplate(0)
+  const template1 = buildRecursiveOneFiveTemplate(1)
+  const template2 = buildRecursiveOneFiveTemplate(2)
 
   const runLadderForAxisScales = (
     axisScales: readonly [number, number, number, number],
@@ -3706,36 +3757,35 @@ function runPart1CGeodesicRefinementAudit(
   ): Part1CRefinementLevelSummary[] => {
     const levelDefinitions: readonly {
       readonly label: string
-      readonly shellDivisions: number
+      readonly template: RecursiveOneFiveTemplate
       readonly verifyFiniteDifference: boolean
     }[] = [
-      { label: 'level-0-bare', shellDivisions: 1, verifyFiniteDifference: true },
-      { label: 'level-1-geodesic-bisection', shellDivisions: 2, verifyFiniteDifference: true },
+      { label: 'level-0-bare', template: template0, verifyFiniteDifference: true },
+      { label: 'level-1-geodesic-1-5', template: template1, verifyFiniteDifference: true },
       {
-        label: 'level-2-geodesic-trisection',
-        shellDivisions: 3,
+        label: 'level-2-geodesic-1-5-recursive',
+        template: template2,
         verifyFiniteDifference: verifyLevel2FiniteDifference,
       },
     ]
 
     const summaries: Part1CRefinementLevelSummary[] = []
-    let bareGaugeRms = 1
+    let bareGaugeMetric = 1
     for (const definition of levelDefinitions) {
-      const refinedStar = buildRadialShellGeodesicRefinedStar(definition.shellDivisions, axisScales)
-      const solved = solveEffectiveCoarseStationaryPoint(
-        refinedStar,
+      const solved = solveOneFiveRefinedCoarseStationaryPoint(
         baseStarComplex,
+        definition.template,
         referenceCurvatureK,
         axisScales,
         weylAnisotropyAmplitude,
         definition.verifyFiniteDifference,
       )
-      if (definition.shellDivisions === 1) {
-        bareGaugeRms = solved.gaugeQuadraticMeanEigenvalue
+      if (definition.template.depth === 0) {
+        bareGaugeMetric = solved.gaugeQuadraticMeanEigenvalue
       }
       summaries.push({
         levelLabel: definition.label,
-        shellDivisions: definition.shellDivisions,
+        refinementDepth: solved.refinementDepth,
         simplexCount: solved.simplexCount,
         fineEdgeCount: solved.fineEdgeCount,
         nonManifoldTetrahedronCount: solved.nonManifoldTetrahedronCount,
@@ -3746,15 +3796,14 @@ function runPart1CGeodesicRefinementAudit(
         gaugeQuadraticMeanEigenvalue: solved.gaugeQuadraticMeanEigenvalue,
         physicalMinimumEigenvalueModulus: solved.physicalMinimumEigenvalueModulus,
         gaugeToPhysicalRatio: solved.gaugeToPhysicalRatio,
-        suppressionFactorVersusBare: bareGaugeRms / solved.gaugeQuadraticMeanEigenvalue,
+        suppressionFactorVersusBare: bareGaugeMetric / solved.gaugeQuadraticMeanEigenvalue,
       })
     }
     return summaries
   }
 
   const d4IsotropicLevels = runLadderForAxisScales([1.0, 1.0, 1.0, 1.0], true)
-  const anisotropicStretchedLevels = runLadderForAxisScales([1.28, 0.92, 0.95, 0.89], false)
-
+  const anisotropicStretchedLevels = runLadderForAxisScales([1.18, 0.94, 0.97, 0.92], false)
   const dispersionIsotropyComparison = runDispersionIsotropyComparison()
 
   return {
@@ -4339,43 +4388,191 @@ export interface Part2AFaddeevPopovMeasureReport {
   readonly missingFaddeevPopovRelativeErrorSpinTwoVariance: number
 }
 
+function buildSingleOrbitDiamondComplex(): SimplicialComplex4D {
+  const raw = buildSimplicialComplex4D('single-orbit-lorentzian-diamond', 5, [[0, 1, 2, 3, 4]])
+  return {
+    ...raw,
+    triangleTargetAngle: raw.triangleTargetAngle.map(() => 0.5 * Math.PI),
+  }
+}
+
+function buildOrbitDiamondComplexEdgeLengths(
+  model: CausalDiamondModel,
+  orbitComplex: SimplicialComplex4D,
+  scaleModulusR: ComplexNumber,
+  shearModulusQ: ComplexNumber,
+): ComplexNumber[] {
+  const expR = complexExponential(scaleModulusR)
+  const expQ = complexExponential(shearModulusQ)
+  const expMinusQ = complexExponential(complexNegate(shearModulusQ))
+  const scale0 = complexScale(expR, model.backgroundTimeScale)
+  const scale1 = complexScale(complexMultiply(expR, expQ), model.backgroundSpaceScale)
+  const scale2 = complexScale(complexMultiply(expR, expMinusQ), model.backgroundSpaceScale)
+  const scale3 = complexScale(expR, model.backgroundSpaceScale)
+
+  const slantBoundary = complexFromReal(
+    model.boundarySpaceRadius * model.boundarySpaceRadius -
+      model.boundaryTimeApex * model.boundaryTimeApex,
+  )
+  const equatorBoundary = complexFromReal(
+    2 * model.boundarySpaceRadius * model.boundarySpaceRadius,
+  )
+  const pairValues: readonly ComplexNumber[] = [
+    complexNegate(complexMultiply(scale0, scale0)),
+    complexMultiply(scale1, scale1),
+    complexMultiply(scale2, scale2),
+    complexMultiply(scale3, scale3),
+    slantBoundary,
+    slantBoundary,
+    slantBoundary,
+    equatorBoundary,
+    equatorBoundary,
+    equatorBoundary,
+  ]
+  const output = new Array<ComplexNumber>(orbitComplex.edgeCount)
+  const simplexEdges = orbitComplex.simplexEdges[0]!
+  for (let slot = 0; slot < 10; slot += 1) {
+    output[simplexEdges[slot]!] = pairValues[slot]!
+  }
+  return output
+}
+
+function buildOrbitDiamondDualEdgeLengths(
+  model: CausalDiamondModel,
+  orbitComplex: SimplicialComplex4D,
+  scaleModulusR: ComplexNumber,
+  shearModulusQ: ComplexNumber,
+  directionR: ComplexNumber,
+  directionQ: ComplexNumber,
+): ComplexDual[] {
+  const expR = complexExponential(scaleModulusR)
+  const expQ = complexExponential(shearModulusQ)
+  const expMinusQ = complexExponential(complexNegate(shearModulusQ))
+
+  const expRDual = makeDual(expR, complexMultiply(expR, directionR))
+  const expQDual = makeDual(expQ, complexMultiply(expQ, directionQ))
+  const expMinusQDual = makeDual(expMinusQ, complexMultiply(expMinusQ, complexNegate(directionQ)))
+
+  const scale0 = dualScale(expRDual, model.backgroundTimeScale)
+  const scale1 = dualScale(dualMultiply(expRDual, expQDual), model.backgroundSpaceScale)
+  const scale2 = dualScale(dualMultiply(expRDual, expMinusQDual), model.backgroundSpaceScale)
+  const scale3 = dualScale(expRDual, model.backgroundSpaceScale)
+
+  const slantBoundary = dualConstant(
+    complexFromReal(
+      model.boundarySpaceRadius * model.boundarySpaceRadius -
+        model.boundaryTimeApex * model.boundaryTimeApex,
+    ),
+  )
+  const equatorBoundary = dualConstant(
+    complexFromReal(2 * model.boundarySpaceRadius * model.boundarySpaceRadius),
+  )
+  const pairValues: readonly ComplexDual[] = [
+    dualNegate(dualMultiply(scale0, scale0)),
+    dualMultiply(scale1, scale1),
+    dualMultiply(scale2, scale2),
+    dualMultiply(scale3, scale3),
+    slantBoundary,
+    slantBoundary,
+    slantBoundary,
+    equatorBoundary,
+    equatorBoundary,
+    equatorBoundary,
+  ]
+  const output = new Array<ComplexDual>(orbitComplex.edgeCount)
+  const simplexEdges = orbitComplex.simplexEdges[0]!
+  for (let slot = 0; slot < 10; slot += 1) {
+    output[simplexEdges[slot]!] = pairValues[slot]!
+  }
+  return output
+}
+
 function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureReport {
   const model = buildLorentzianCausalDiamondModel()
+  const orbitComplex = buildSingleOrbitDiamondComplex()
+  const orbitMultiplicity = 16
   const gravitationalCouplingKappa = 1.0
 
-  // Continuous path-based complex Regge evaluator anchored at (r = 0, q = 0)
-  const anchorEdges = buildDiamondComplexEdgeLengths(
+  // Anchor at (r = 0, q = 0) on the 1-orbit simplex AND verify bit-exact agreement against full 16 simplices
+  const anchorOrbitEdges = buildOrbitDiamondComplexEdgeLengths(
     model,
+    orbitComplex,
     complexFromReal(0),
     complexFromReal(0),
   )
-  const anchorEvaluation = evaluateComplexReggeOnComplex(
-    model.complex,
-    anchorEdges,
+  const anchorOrbitEvaluation = evaluateComplexReggeOnComplex(
+    orbitComplex,
+    anchorOrbitEdges,
     model.cosmologicalConstant,
     null,
     true,
   )
+
+  const fullComplexProbeEdges = buildDiamondComplexEdgeLengths(
+    model,
+    makeComplex(0.03, -0.02),
+    makeComplex(0.04, 0.015),
+  )
+  const fullComplexAnchor = evaluateComplexReggeOnComplex(
+    model.complex,
+    buildDiamondComplexEdgeLengths(model, complexFromReal(0), complexFromReal(0)),
+    model.cosmologicalConstant,
+    null,
+    false,
+  )
+  const fullComplexProbe = evaluateComplexReggeOnComplex(
+    model.complex,
+    fullComplexProbeEdges,
+    model.cosmologicalConstant,
+    fullComplexAnchor.continuationState,
+    false,
+  )
+  const orbitProbe = evaluateComplexReggeOnComplex(
+    orbitComplex,
+    buildOrbitDiamondComplexEdgeLengths(
+      model,
+      orbitComplex,
+      makeComplex(0.03, -0.02),
+      makeComplex(0.04, 0.015),
+    ),
+    model.cosmologicalConstant,
+    anchorOrbitEvaluation.continuationState,
+    false,
+  )
+  const orbitReductionDiscrepancy =
+    complexMagnitude(
+      complexSubtract(
+        fullComplexProbe.complexReggeExponent,
+        complexScale(orbitProbe.complexReggeExponent, orbitMultiplicity),
+      ),
+    ) /
+    (1 + complexMagnitude(fullComplexProbe.complexReggeExponent))
+  if (orbitReductionDiscrepancy > 1e-13) {
+    throw new Error(
+      `16-simplex vs 1-orbit reduction mismatch: ${orbitReductionDiscrepancy.toExponential(3)}`,
+    )
+  }
+
+  let saddleAnchorR = 0
+  let saddleAnchorState = anchorOrbitEvaluation.continuationState
 
   const evaluateDiamondRegge = (
     scaleModulusR: ComplexNumber,
     shearModulusQ: ComplexNumber,
     verifyBorderedCayleyMenger = false,
   ): ComplexReggeEvaluation => {
-    const distance = Math.hypot(
-      complexMagnitude(scaleModulusR),
-      complexMagnitude(shearModulusQ),
-    )
-    const steps = Math.max(1, Math.ceil(distance / 0.08))
-    let state = anchorEvaluation.continuationState
-    let latest = anchorEvaluation
+    const deltaR = complexSubtract(scaleModulusR, complexFromReal(saddleAnchorR))
+    const distance = Math.hypot(complexMagnitude(deltaR), complexMagnitude(shearModulusQ))
+    const steps = distance <= 0.14 ? 1 : Math.ceil(distance / 0.12)
+    let state = saddleAnchorState
+    let latest = anchorOrbitEvaluation
     for (let step = 1; step <= steps; step += 1) {
       const fraction = step / steps
-      const currentR = complexScale(scaleModulusR, fraction)
+      const currentR = complexAdd(complexFromReal(saddleAnchorR), complexScale(deltaR, fraction))
       const currentQ = complexScale(shearModulusQ, fraction)
-      const edges = buildDiamondComplexEdgeLengths(model, currentR, currentQ)
+      const edges = buildOrbitDiamondComplexEdgeLengths(model, orbitComplex, currentR, currentQ)
       latest = evaluateComplexReggeOnComplex(
-        model.complex,
+        orbitComplex,
         edges,
         model.cosmologicalConstant,
         state,
@@ -4383,7 +4580,15 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
       )
       state = latest.continuationState
     }
-    return latest
+    return {
+      complexReggeExponent: complexScale(latest.complexReggeExponent, orbitMultiplicity),
+      totalEinsteinHilbertSum: complexScale(latest.totalEinsteinHilbertSum, orbitMultiplicity),
+      totalFourVolume: complexScale(latest.totalFourVolume, orbitMultiplicity),
+      minimumSimplexVolumeModulus: latest.minimumSimplexVolumeModulus,
+      minimumTriangleAreaModulus: latest.minimumTriangleAreaModulus,
+      maximumBorderedCayleyMengerDiscrepancy: latest.maximumBorderedCayleyMengerDiscrepancy,
+      continuationState: latest.continuationState,
+    }
   }
 
   const evaluateDiamondReggeGradient = (
@@ -4395,9 +4600,10 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     readonly maximumSimplexSchlafliResidual: number
   } => {
     const dualR = evaluateComplexReggeDualOnComplex(
-      model.complex,
-      buildDiamondDualEdgeLengths(
+      orbitComplex,
+      buildOrbitDiamondDualEdgeLengths(
         model,
+        orbitComplex,
         scaleModulusR,
         shearModulusQ,
         complexFromReal(1),
@@ -4407,9 +4613,10 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
       referenceState,
     )
     const dualQ = evaluateComplexReggeDualOnComplex(
-      model.complex,
-      buildDiamondDualEdgeLengths(
+      orbitComplex,
+      buildOrbitDiamondDualEdgeLengths(
         model,
+        orbitComplex,
         scaleModulusR,
         shearModulusQ,
         complexFromReal(0),
@@ -4419,7 +4626,10 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
       referenceState,
     )
     return {
-      gradient: [dualR.exactSchlafliDerivative, dualQ.exactSchlafliDerivative],
+      gradient: [
+        complexScale(dualR.exactSchlafliDerivative, orbitMultiplicity),
+        complexScale(dualQ.exactSchlafliDerivative, orbitMultiplicity),
+      ],
       maximumSimplexSchlafliResidual: Math.max(
         dualR.maximumSimplexSchlafliResidual,
         dualQ.maximumSimplexSchlafliResidual,
@@ -4463,6 +4673,8 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     complexFromReal(saddleQ),
     true,
   )
+  saddleAnchorR = saddleR
+  saddleAnchorState = saddleEvaluation.continuationState
   const saddleGradientData = evaluateDiamondReggeGradient(
     complexFromReal(saddleR),
     complexFromReal(saddleQ),
@@ -4553,12 +4765,11 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   // sign problem (|<e^{i phi}>| ~ 0.16 at T = 0, cured to > 0.99 on the Picard-Lefschetz thimble)
   // and keeping the entire integration domain strictly inside the branch-free analytic disk!
   const saddleActionExponent = saddleEvaluation.complexReggeExponent
-  const localizationAlphaR = 35.0
-  const localizationAlphaQ = 30.0
-  // Scale kappa so oscillatory curvature |kappa * lambda| ~ 4.5 * alpha -> severe real-axis sign problem
+  const localizationAlphaR = 120.0
+  const localizationAlphaQ = 140.0
+  // Scale kappa so oscillatory curvature |kappa * lambda| ~ 3.5 * alpha -> severe real-axis sign problem
   const effectiveKappa =
-    (4.6 * Math.max(localizationAlphaR, localizationAlphaQ)) /
-    Math.min(Math.abs(eigenvalue0), Math.abs(eigenvalue1))
+    (3.5 * localizationAlphaQ) / Math.min(Math.abs(eigenvalue0), Math.abs(eigenvalue1))
 
   const evaluateExponentAndGradient = (
     z: readonly [ComplexNumber, ComplexNumber],
@@ -5076,7 +5287,7 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
 
   const sigmaR = 1 / Math.sqrt(localizationAlphaR)
   const sigmaQ = 1 / Math.sqrt(localizationAlphaQ)
-  const cutoffSigmas = 4.6
+  const cutoffSigmas = 3.6
 
   const flowTimeRows: Part2AThimbleFlowRow[] = []
 

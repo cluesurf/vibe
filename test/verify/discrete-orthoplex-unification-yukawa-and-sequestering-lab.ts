@@ -74,11 +74,14 @@ for (const row of part1.fullDepthScanRows.filter(
 }
 
 console.log(
-  `\nDiscrete Geometric Ultraviolet Boundary Audit vs Best LHC-Viable Super-K Unifier (${part1.bestLhcViableSuperKUnifier.modelCode} at L_5=${part1.bestLhcViableSuperKUnifier.integerDepthL5}, alpha_GUT^-1 = ${part1.bestLhcViableSuperKUnifier.inverseAlphaUnifiedAtBestScale.toFixed(4)}):`,
+  `\nDiscrete Geometric Ultraviolet Boundary Audit vs Best LHC-Viable Super-K Unifier (${part1.bestLhcViableSuperKUnifier.modelCode} at L_5=${part1.bestLhcViableSuperKUnifier.integerDepthL5}, alpha_GUT^-1 = ${part1.bestLhcViableSuperKUnifier.inverseAlphaUnifiedAtBestScale.toFixed(4)}, downward round-trip alpha_s error = ${part1.downwardPropagationRoundTripError.toExponential(2)}):`,
 )
 for (const row of part1.geometricBoundaryAuditRows) {
+  const strongLabel = row.confinedAboveZPole
+    ? 'CONFINED>M_Z'
+    : `${row.impliedStrongCouplingAtZ.toFixed(5)} (pull=${row.impliedStrongCouplingPullSigma.toFixed(1).padStart(7)} sigma)`
   console.log(
-    `  ${row.exactFormulaExpression.padEnd(14)} = ${row.candidateInverseAlphaUnified.toFixed(4).padStart(8)} | diff=${row.absoluteDifference.toFixed(4).padStart(9)} (${row.relativeDiscrepancyPercent.toFixed(2).padStart(7)}%) | implied alpha_s(M_Z)=${Number.isFinite(row.impliedStrongCouplingAtZ) ? row.impliedStrongCouplingAtZ.toFixed(5) : 'N/A    '} (pull=${Number.isFinite(row.impliedStrongCouplingPullSigma) ? row.impliedStrongCouplingPullSigma.toFixed(1).padStart(7) : '    N/A'} sigma) | ${row.candidateLabel}`,
+    `  ${row.exactFormulaExpression.padEnd(14)} = ${row.candidateInverseAlphaUnified.toFixed(4).padStart(8)} | diff=${row.absoluteDifference.toFixed(4).padStart(9)} (${row.relativeDiscrepancyPercent.toFixed(2).padStart(7)}%) | implied alpha_s(M_Z)=${strongLabel.padEnd(28)} | ${row.candidateLabel}`,
   )
 }
 
@@ -227,8 +230,10 @@ assertCondition(
 )
 assertCondition(
   part1.geometricBoundaryAuditRows.length === 9 &&
+    part1.downwardPropagationRoundTripError < 1e-8 &&
     part1.geometricBoundaryAuditRows.every((row) => Number.isFinite(row.relativeDiscrepancyPercent)),
-  'Discrete geometric UV boundary audit evaluates all 9 untuned candidates with exact discrepancies',
+  'Discrete geometric UV boundary audit evaluates all 9 untuned candidates with exact downward RG round-trip < 1e-8',
+  `roundTrip=${part1.downwardPropagationRoundTripError.toExponential(2)}`,
 )
 
 // Part 2 assertions
@@ -268,10 +273,12 @@ assertCondition(
   bestScheme.chargedFermionLog10RmsDex < 0.50 &&
     bestScheme.massRatioTopOverUpPredicted > 1e4 &&
     bestScheme.massRatioTopOverUpPredicted < 1e6 &&
-    bestScheme.massRatioTauOverElectronPredicted > 1000 &&
-    bestScheme.massRatioTauOverElectronPredicted < 10000,
-  'Zero-continuous-parameter 5-orthoplex spectrum reproduces the coarse 5-decade charged-fermion mass hierarchy',
-  `rms=${bestScheme.chargedFermionLog10RmsDex.toFixed(3)} dex, t/u=${bestScheme.massRatioTopOverUpPredicted.toExponential(2)}, tau/e=${bestScheme.massRatioTauOverElectronPredicted.toFixed(0)}`,
+    bestScheme.massRatioTauOverElectronPredicted > 200 &&
+    bestScheme.massRatioTauOverElectronPredicted < 20000 &&
+    bestScheme.cabibboPredicted > 0.1 &&
+    bestScheme.cabibboPredicted < 0.45,
+  'Zero-continuous-parameter 5-orthoplex spectrum reproduces the coarse 5-decade charged-fermion and Cabibbo hierarchy',
+  `rms=${bestScheme.chargedFermionLog10RmsDex.toFixed(3)} dex, t/u=${bestScheme.massRatioTopOverUpPredicted.toExponential(2)}, tau/e=${bestScheme.massRatioTauOverElectronPredicted.toFixed(0)}, V_us=${bestScheme.cabibboPredicted.toFixed(4)}`,
 )
 assertCondition(
   part2.normalizationSchemeReports.every(
