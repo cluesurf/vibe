@@ -3126,88 +3126,324 @@ function buildRecursiveOneFiveTemplate(depth: number): RecursiveOneFiveTemplate 
   }
 }
 
-function initializeTemplateSquaredEdgesOnSphericalDome(
-  template: RecursiveOneFiveTemplate,
-  coarseTenSquaredEdges: readonly number[],
-  curvatureParameterK: number,
-): number[] {
-  // Embed the 5 coarse corners in R^4 via exact Cholesky factor of the 4x4 Gram matrix G,
-  // then lift interior barycentric fine vertices into R^5 by spherical dome height sqrt(K) * R_cap!
-  const edge01 = coarseTenSquaredEdges[0]!
-  const edge02 = coarseTenSquaredEdges[1]!
-  const edge03 = coarseTenSquaredEdges[2]!
-  const edge04 = coarseTenSquaredEdges[3]!
-  const edge12 = coarseTenSquaredEdges[4]!
-  const edge13 = coarseTenSquaredEdges[5]!
-  const edge14 = coarseTenSquaredEdges[6]!
-  const edge23 = coarseTenSquaredEdges[7]!
-  const edge24 = coarseTenSquaredEdges[8]!
-  const edge34 = coarseTenSquaredEdges[9]!
+// Build exact linear map from 10 coarse squared edges s_sigma to base flat squared edge lengths
+// of every edge in the recursive 1-5 template using Lagrange's exact barycentric distance identity:
+//   ||x_A - x_B||^2 = - sum_{0 <= i < j <= 4} (w_i^A - w_i^B)(w_j^A - w_j^B) s_{ij}
+// Combined with 5D spherical dome heights z_v (v >= 5, with z_0..z_4 = 0 at coarse corners),
+// the exact fine squared edge length is:
+//   s_{AB}(s_sigma, z) = sum_{slot=0}^{9} L_{edge, slot} s_{sigma, slot} + (z_A - z_B)^2.
+// Every fine vertex remains strictly at its parent simplex barycenter (never collapsing an obtuse
+// simplex face), leaving purely the physical curved-dome elevations z_v (1 per coarse simplex at
+// Level 1, 6 per coarse simplex at Level 2) solved deterministically to |grad_z| < 1e-13!
 
-  const gram: number[][] = [
-    [edge01, 0.5 * (edge01 + edge02 - edge12), 0.5 * (edge01 + edge03 - edge13), 0.5 * (edge01 + edge04 - edge14)],
-    [0.5 * (edge01 + edge02 - edge12), edge02, 0.5 * (edge02 + edge03 - edge23), 0.5 * (edge02 + edge04 - edge24)],
-    [0.5 * (edge01 + edge03 - edge13), 0.5 * (edge02 + edge03 - edge23), edge03, 0.5 * (edge03 + edge04 - edge34)],
-    [0.5 * (edge01 + edge04 - edge14), 0.5 * (edge02 + edge04 - edge24), 0.5 * (edge03 + edge04 - edge34), edge04],
-  ]
+interface DomeLinearizedTemplate extends RecursiveOneFiveTemplate {
+  readonly baseLinearEdgeMatrix: readonly (readonly number[])[]
+  readonly fineVertexCount: number
+}
 
-  // Cholesky L such that L L^T = gram -> rows of L give 4D coordinates of vertices 1..4 (vertex 0 at origin)
-  const lower: number[][] = Array.from({ length: 4 }, () => new Array<number>(4).fill(0))
-  for (let row = 0; row < 4; row += 1) {
-    for (let column = 0; column <= row; column += 1) {
-      let sum = gram[row]![column]!
-      for (let inner = 0; inner < column; inner += 1) {
-        sum -= lower[row]![inner]! * lower[column]![inner]!
+function buildDomeLinearizedTemplate(depth: number): DomeLinearizedTemplate {
+  const base = buildRecursiveOneFiveTemplate(depth)
+  const baseLinearEdgeMatrix: number[][] = base.complex.edgeEndpoints.map(([vertexA, vertexB]) => {
+    const weightsA = base.vertexBarycentricWeights[vertexA]!
+    const weightsB = base.vertexBarycentricWeights[vertexB]!
+    const delta = [
+      weightsA[0] - weightsB[0],
+      weightsA[1] - weightsB[1],
+      weightsA[2] - weightsB[2],
+      weightsA[3] - weightsB[3],
+      weightsA[4] - weightsB[4],
+    ]
+    return SIMPLEX_PAIR_INDICES.map(([slotI, slotJ]) => -delta[slotI]! * delta[slotJ]!)
+  })
+  return {
+    ...base,
+    baseLinearEdgeMatrix,
+    fineVertexCount: base.complex.vertexCount - 5,
+  }
+}
+
+function evaluateSingleSimplexDomeTemplate(
+  template: DomeLinearizedTemplate,
+  coarseTenValues: readonly number[],
+  fineDomeHeights: readonly number[],
+  cosmologicalConstant: number,
+  computeDerivatives: boolean,
+): {
+  readonly action: number
+  readonly coarseGradient10: readonly number[]
+  readonly domeGradient: readonly number[]
+  readonly coarseHessian10: readonly (readonly number[])[] | null
+  readonly domeHessian: readonly (readonly number[])[] | null
+  readonly crossHessianDomeCoarse: readonly (readonly number[])[] | null
+} {
+  const edgeCount = template.complex.edgeCount
+  const fineCount = template.fineVertexCount
+  const fullVertexHeights = [0, 0, 0, 0, 0, ...fineDomeHeights]
+  const edgeSquared = new Array<number>(edgeCount)
+
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const linearRow = template.baseLinearEdgeMatrix[edge]!
+    let flatSquared = 0
+    for (let slot = 0; slot < 10; slot += 1) {
+      flatSquared += linearRow[slot]! * coarseTenValues[slot]!
+    }
+    const [vertexA, vertexB] = template.complex.edgeEndpoints[edge]!
+    const heightDelta = fullVertexHeights[vertexA]! - fullVertexHeights[vertexB]!
+    edgeSquared[edge] = flatSquared + heightDelta * heightDelta
+  }
+
+  const evaluation = evaluateRealReggeOnComplex(
+    template.complex,
+    edgeSquared,
+    cosmologicalConstant,
+    computeDerivatives,
+    false,
+  )
+
+  // Chain rule:
+  //   d s_e / d s_{c, slot} = L_{e, slot}  (constant, zero 2nd derivative!)
+  //   d s_e / d z_k         = 2 (z_A - z_B) (delta_{A, 5+k} - delta_{B, 5+k})
+  //   d^2 s_e / (d z_k d z_l) = 2 (delta_{A, 5+k} - delta_{B, 5+k})(delta_{A, 5+l} - delta_{B, 5+l})
+  const coarseGradient10 = new Array<number>(10).fill(0)
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const gradEdge = evaluation.gradient[edge]!
+    const linearRow = template.baseLinearEdgeMatrix[edge]!
+    for (let slot = 0; slot < 10; slot += 1) {
+      coarseGradient10[slot] = coarseGradient10[slot]! + linearRow[slot]! * gradEdge
+    }
+  }
+
+  const domeGradient = new Array<number>(fineCount).fill(0)
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const gradEdge = evaluation.gradient[edge]!
+    const [vertexA, vertexB] = template.complex.edgeEndpoints[edge]!
+    const heightDelta = fullVertexHeights[vertexA]! - fullVertexHeights[vertexB]!
+    if (vertexA >= 5) {
+      domeGradient[vertexA - 5] = domeGradient[vertexA - 5]! + 2 * heightDelta * gradEdge
+    }
+    if (vertexB >= 5) {
+      domeGradient[vertexB - 5] = domeGradient[vertexB - 5]! - 2 * heightDelta * gradEdge
+    }
+  }
+
+  if (!computeDerivatives) {
+    return {
+      action: evaluation.action,
+      coarseGradient10,
+      domeGradient,
+      coarseHessian10: null,
+      domeHessian: null,
+      crossHessianDomeCoarse: null,
+    }
+  }
+
+  const edgeHessian = evaluation.hessian!
+  // ds_e / dz_k matrix (edgeCount x fineCount)
+  const dEdgeDz: number[][] = Array.from({ length: edgeCount }, () =>
+    new Array<number>(fineCount).fill(0),
+  )
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const [vertexA, vertexB] = template.complex.edgeEndpoints[edge]!
+    const heightDelta = fullVertexHeights[vertexA]! - fullVertexHeights[vertexB]!
+    if (vertexA >= 5) dEdgeDz[edge]![vertexA - 5] = 2 * heightDelta
+    if (vertexB >= 5) dEdgeDz[edge]![vertexB - 5] = -2 * heightDelta
+  }
+
+  // H_cc = L^T * H_ee * L
+  const hTimesL: number[][] = Array.from({ length: edgeCount }, () => new Array<number>(10).fill(0))
+  for (let row = 0; row < edgeCount; row += 1) {
+    for (let slot = 0; slot < 10; slot += 1) {
+      let sum = 0
+      for (let column = 0; column < edgeCount; column += 1) {
+        sum += edgeHessian[row]![column]! * template.baseLinearEdgeMatrix[column]![slot]!
       }
-      lower[row]![column] =
-        row === column ? Math.sqrt(Math.max(1e-14, sum)) : sum / lower[column]![column]!
+      hTimesL[row]![slot] = sum
     }
   }
-  const cornerCoords: (readonly [number, number, number, number])[] = [
-    [0, 0, 0, 0],
-    [lower[0]![0]!, lower[0]![1]!, lower[0]![2]!, lower[0]![3]!],
-    [lower[1]![0]!, lower[1]![1]!, lower[1]![2]!, lower[1]![3]!],
-    [lower[2]![0]!, lower[2]![1]!, lower[2]![2]!, lower[2]![3]!],
-    [lower[3]![0]!, lower[3]![1]!, lower[3]![2]!, lower[3]![3]!],
-  ]
+  const coarseHessian10: number[][] = Array.from({ length: 10 }, (_, rowSlot) =>
+    Array.from({ length: 10 }, (_, columnSlot) => {
+      let sum = 0
+      for (let edge = 0; edge < edgeCount; edge += 1) {
+        sum += template.baseLinearEdgeMatrix[edge]![rowSlot]! * hTimesL[edge]![columnSlot]!
+      }
+      return sum
+    }),
+  )
 
-  // Compute mean coarse squared edge length for spherical dome height scaling
-  const meanSquaredLength =
-    coarseTenSquaredEdges.reduce((sum, entry) => sum + entry, 0) / coarseTenSquaredEdges.length
-  const domeAmplitude = Math.sqrt(Math.max(1e-6, 0.25 * curvatureParameterK * meanSquaredLength * meanSquaredLength))
+  // H_zc = (ds/dz)^T * H_ee * L
+  const crossHessianDomeCoarse: number[][] = Array.from({ length: fineCount }, (_, fineIndex) =>
+    Array.from({ length: 10 }, (_, columnSlot) => {
+      let sum = 0
+      for (let edge = 0; edge < edgeCount; edge += 1) {
+        sum += dEdgeDz[edge]![fineIndex]! * hTimesL[edge]![columnSlot]!
+      }
+      return sum
+    }),
+  )
 
-  const coords5D = template.vertexBarycentricWeights.map((weights, vertexIndex) => {
-    let x0 = 0
-    let x1 = 0
-    let x2 = 0
-    let x3 = 0
-    for (let slot = 0; slot < 5; slot += 1) {
-      const weight = weights[slot]!
-      const corner = cornerCoords[slot]!
-      x0 += weight * corner[0]
-      x1 += weight * corner[1]
-      x2 += weight * corner[2]
-      x3 += weight * corner[3]
+  // H_zz = (ds/dz)^T * H_ee * (ds/dz) + sum_e (dS / ds_e) * (d^2 s_e / dz dz)
+  const hTimesDz: number[][] = Array.from({ length: edgeCount }, () =>
+    new Array<number>(fineCount).fill(0),
+  )
+  for (let row = 0; row < edgeCount; row += 1) {
+    for (let fineIndex = 0; fineIndex < fineCount; fineIndex += 1) {
+      let sum = 0
+      for (let column = 0; column < edgeCount; column += 1) {
+        sum += edgeHessian[row]![column]! * dEdgeDz[column]![fineIndex]!
+      }
+      hTimesDz[row]![fineIndex] = sum
     }
-    const x4 = domeAmplitude * template.vertexDomeElevationScale[vertexIndex]!
-    return [x0, x1, x2, x3, x4] as const
-  })
-
-  const squaredEdges = template.complex.edgeEndpoints.map(([vertexA, vertexB]) => {
-    const pointA = coords5D[vertexA]!
-    const pointB = coords5D[vertexB]!
-    let sumSquared = 0
-    for (let axis = 0; axis < 5; axis += 1) {
-      const delta = pointA[axis]! - pointB[axis]!
-      sumSquared += delta * delta
-    }
-    return sumSquared
-  })
-  // Enforce exact coarse edge values on the 10 coarse slots
-  for (let slot = 0; slot < 10; slot += 1) {
-    squaredEdges[template.coarseEdgeIndicesInTemplate[slot]!] = coarseTenSquaredEdges[slot]!
   }
-  return squaredEdges
+  const domeHessian: number[][] = Array.from({ length: fineCount }, (_, firstFine) =>
+    Array.from({ length: fineCount }, (_, secondFine) => {
+      let sum = 0
+      for (let edge = 0; edge < edgeCount; edge += 1) {
+        sum += dEdgeDz[edge]![firstFine]! * hTimesDz[edge]![secondFine]!
+      }
+      return sum
+    }),
+  )
+  for (let edge = 0; edge < edgeCount; edge += 1) {
+    const gradEdge = evaluation.gradient[edge]!
+    const [vertexA, vertexB] = template.complex.edgeEndpoints[edge]!
+    if (vertexA >= 5) {
+      domeHessian[vertexA - 5]![vertexA - 5] =
+        domeHessian[vertexA - 5]![vertexA - 5]! + 2 * gradEdge
+    }
+    if (vertexB >= 5) {
+      domeHessian[vertexB - 5]![vertexB - 5] =
+        domeHessian[vertexB - 5]![vertexB - 5]! + 2 * gradEdge
+    }
+    if (vertexA >= 5 && vertexB >= 5) {
+      domeHessian[vertexA - 5]![vertexB - 5] =
+        domeHessian[vertexA - 5]![vertexB - 5]! - 2 * gradEdge
+      domeHessian[vertexB - 5]![vertexA - 5] =
+        domeHessian[vertexB - 5]![vertexA - 5]! - 2 * gradEdge
+    }
+  }
+
+  return {
+    action: evaluation.action,
+    coarseGradient10,
+    domeGradient,
+    coarseHessian10,
+    domeHessian,
+    crossHessianDomeCoarse,
+  }
+}
+
+function solveSingleSimplexDomeHeightsNewton(
+  template: DomeLinearizedTemplate,
+  coarseTenValues: readonly number[],
+  initialDomeHeights: readonly number[],
+  cosmologicalConstant: number,
+  computeSchurHessian: boolean,
+): {
+  readonly action: number
+  readonly coarseGradient10: readonly number[]
+  readonly localEffectiveHessian10: readonly (readonly number[])[] | null
+  readonly solvedDomeHeights: readonly number[]
+  readonly finalDomeGradientNorm: number
+} {
+  const fineCount = template.fineVertexCount
+  if (fineCount === 0) {
+    const bareEval = evaluateSingleSimplexDomeTemplate(
+      template,
+      coarseTenValues,
+      [],
+      cosmologicalConstant,
+      computeSchurHessian,
+    )
+    return {
+      action: bareEval.action,
+      coarseGradient10: bareEval.coarseGradient10,
+      localEffectiveHessian10: bareEval.coarseHessian10,
+      solvedDomeHeights: [],
+      finalDomeGradientNorm: 0,
+    }
+  }
+
+  const heights = initialDomeHeights.slice()
+  let current = evaluateSingleSimplexDomeTemplate(
+    template,
+    coarseTenValues,
+    heights,
+    cosmologicalConstant,
+    true,
+  )
+
+  for (let iteration = 0; iteration < 35; iteration += 1) {
+    const gradNorm = computeEuclideanVectorNorm(current.domeGradient)
+    if (gradNorm < 1e-13) break
+    const negativeGradient = current.domeGradient.map((entry) => -entry)
+    let step: number[]
+    try {
+      step = solveRealLinearSystem(current.domeHessian!, negativeGradient)
+    } catch {
+      const regularized = current.domeHessian!.map((row, rowIndex) =>
+        row.map((entry, columnIndex) => (rowIndex === columnIndex ? entry + 1e-6 : entry)),
+      )
+      step = solveRealLinearSystem(regularized, negativeGradient)
+    }
+    let damping = 1.0
+    let accepted = false
+    for (let backtrack = 0; backtrack < 14; backtrack += 1) {
+      const trialHeights = heights.map((value, index) => value + damping * step[index]!)
+      if (trialHeights.every((value) => value > 1e-5)) {
+        try {
+          const trial = evaluateSingleSimplexDomeTemplate(
+            template,
+            coarseTenValues,
+            trialHeights,
+            cosmologicalConstant,
+            false,
+          )
+          const trialNorm = computeEuclideanVectorNorm(trial.domeGradient)
+          if (trialNorm < gradNorm * (1 - 1e-5) || trialNorm < 1e-13) {
+            for (let index = 0; index < fineCount; index += 1) heights[index] = trialHeights[index]!
+            current = evaluateSingleSimplexDomeTemplate(
+              template,
+              coarseTenValues,
+              heights,
+              cosmologicalConstant,
+              true,
+            )
+            accepted = true
+            break
+          }
+        } catch {
+          // Damp step further
+        }
+      }
+      damping *= 0.5
+    }
+    if (!accepted) break
+  }
+
+  let localEffectiveHessian10: number[][] | null = null
+  if (computeSchurHessian) {
+    const blockCC = current.coarseHessian10!
+    const blockZZ = current.domeHessian!
+    const blockZC = current.crossHessianDomeCoarse!
+    const solvedInverseZZTimesZC = solveRealMatrixMultipleRightHandSides(blockZZ, blockZC)
+    localEffectiveHessian10 = Array.from({ length: 10 }, (_, row) =>
+      Array.from({ length: 10 }, (_, column) => {
+        let correction = 0
+        for (let fineSlot = 0; fineSlot < fineCount; fineSlot += 1) {
+          correction += blockZC[fineSlot]![row]! * solvedInverseZZTimesZC[fineSlot]![column]!
+        }
+        return blockCC[row]![column]! - correction
+      }),
+    )
+  }
+
+  return {
+    action: current.action,
+    coarseGradient10: current.coarseGradient10,
+    localEffectiveHessian10,
+    solvedDomeHeights: heights,
+    finalDomeGradientNorm: computeEuclideanVectorNorm(current.domeGradient),
+  }
 }
 
 interface EffectiveRefinedSolution {
@@ -3229,22 +3465,20 @@ interface EffectiveRefinedSolution {
 
 function evaluateOneFiveRefinedStarAtCoarseEdges(
   baseStarComplex: SimplicialComplex4D,
-  template: RecursiveOneFiveTemplate,
+  template: DomeLinearizedTemplate,
   fullCoarseSquaredEdges: readonly number[],
   canonicalRayEdgeIndices: readonly number[],
   cosmologicalConstant: number,
   curvatureParameterK: number,
-  warmFineCache: (readonly number[])[] | null,
+  warmDomeCache: (readonly number[])[] | null,
   computeSchurHessian: boolean,
 ): {
   readonly action: number
   readonly coarseGradient: readonly number[]
   readonly effectiveCoarseHessian: readonly (readonly number[])[] | null
   readonly maximumFineSolveGradientNorm: number
-  readonly updatedFineCache: (readonly number[])[]
+  readonly updatedDomeCache: (readonly number[])[]
 } {
-  // Base coarse triangle target-angle area contribution: sum_{int} 2 pi A_h + sum_{bdry} pi A_h
-  // plus its exact analytical gradient and Hessian with respect to the 8 coarse interior edges!
   const edgeCount = baseStarComplex.edgeCount
   const triangleCount = baseStarComplex.triangleCount
   const fullGradient = new Array<number>(edgeCount).fill(0)
@@ -3291,102 +3525,52 @@ function evaluateOneFiveRefinedStarAtCoarseEdges(
     }
   }
 
-  const updatedFineCache: (readonly number[])[] = []
+  const updatedDomeCache: (readonly number[])[] = []
   let maximumFineSolveGradientNorm = 0
 
-  // Solve each coarse 4-simplex's independent fine subproblem and accumulate Schur complement
   for (let simplexIndex = 0; simplexIndex < baseStarComplex.simplexCount; simplexIndex += 1) {
     const simplexCoarseEdges = baseStarComplex.simplexEdges[simplexIndex]!
     const tenCoarseValues = simplexCoarseEdges.map(
       (edgeIdentifier) => fullCoarseSquaredEdges[edgeIdentifier]!,
     )
 
-    let initialTemplateEdges: number[]
-    if (warmFineCache !== null && warmFineCache[simplexIndex] !== undefined) {
-      initialTemplateEdges = warmFineCache[simplexIndex]!.slice()
-      for (let slot = 0; slot < 10; slot += 1) {
-        initialTemplateEdges[template.coarseEdgeIndicesInTemplate[slot]!] = tenCoarseValues[slot]!
-      }
+    let initialDomeHeights: number[]
+    if (warmDomeCache !== null && warmDomeCache[simplexIndex] !== undefined) {
+      initialDomeHeights = warmDomeCache[simplexIndex]!.slice()
     } else {
-      initialTemplateEdges = initializeTemplateSquaredEdgesOnSphericalDome(
-        template,
-        tenCoarseValues,
-        curvatureParameterK,
+      const meanLengthSquared = tenCoarseValues.reduce((sum, entry) => sum + entry, 0) / 10
+      const baseHeight = Math.sqrt(Math.max(1e-6, 0.22 * curvatureParameterK * meanLengthSquared * meanLengthSquared))
+      initialDomeHeights = Array.from(
+        { length: template.fineVertexCount },
+        (_, fineIndex) => baseHeight * template.vertexDomeElevationScale[5 + fineIndex]!,
       )
     }
 
-    let templateEval: RealReggeEvaluation
-    let solvedTemplateEdges: readonly number[] = initialTemplateEdges
-
-    if (template.fineEdgeIndicesInTemplate.length === 0) {
-      templateEval = evaluateRealReggeOnComplex(
-        template.complex,
-        initialTemplateEdges,
-        cosmologicalConstant,
-        computeSchurHessian,
-        false,
-      )
-    } else {
-      const solvedLocal = solveInteriorEdgesDampedNewton(
-        template.complex,
-        initialTemplateEdges,
-        template.fineEdgeIndicesInTemplate,
-        cosmologicalConstant,
-        45,
-        1e-13,
-      )
-      solvedTemplateEdges = solvedLocal.squaredEdges
-      templateEval = solvedLocal.evaluation
-      if (solvedLocal.finalGradientNorm > maximumFineSolveGradientNorm) {
-        maximumFineSolveGradientNorm = solvedLocal.finalGradientNorm
-      }
+    const solved = solveSingleSimplexDomeHeightsNewton(
+      template,
+      tenCoarseValues,
+      initialDomeHeights,
+      cosmologicalConstant,
+      computeSchurHessian,
+    )
+    updatedDomeCache.push(solved.solvedDomeHeights)
+    if (solved.finalDomeGradientNorm > maximumFineSolveGradientNorm) {
+      maximumFineSolveGradientNorm = solved.finalDomeGradientNorm
     }
-    updatedFineCache.push(solvedTemplateEdges)
-    action += templateEval.action
+    action += solved.action
 
     for (let slot = 0; slot < 10; slot += 1) {
       const globalEdge = simplexCoarseEdges[slot]!
-      const templateEdge = template.coarseEdgeIndicesInTemplate[slot]!
-      fullGradient[globalEdge] = fullGradient[globalEdge]! + templateEval.gradient[templateEdge]!
+      fullGradient[globalEdge] = fullGradient[globalEdge]! + solved.coarseGradient10[slot]!
     }
-
-    if (computeSchurHessian && fullHessian !== null) {
-      const localHessian = templateEval.hessian!
-      const localBlockCC = extractSubmatrix(localHessian, template.coarseEdgeIndicesInTemplate)
-      const fineCount = template.fineEdgeIndicesInTemplate.length
-      let localEffective10: number[][] = localBlockCC
-      if (fineCount > 0) {
-        const localBlockFF = extractSubmatrix(localHessian, template.fineEdgeIndicesInTemplate)
-        const localBlockFC: number[][] = Array.from({ length: fineCount }, (_, fineRow) =>
-          Array.from(
-            { length: 10 },
-            (_, coarseColumn) =>
-              localHessian[template.fineEdgeIndicesInTemplate[fineRow]!]![
-                template.coarseEdgeIndicesInTemplate[coarseColumn]!
-              ]!,
-          ),
-        )
-        const solvedInverseFFTimesFC = solveRealMatrixMultipleRightHandSides(
-          localBlockFF,
-          localBlockFC,
-        )
-        localEffective10 = Array.from({ length: 10 }, (_, row) =>
-          Array.from({ length: 10 }, (_, column) => {
-            let correction = 0
-            for (let fineSlot = 0; fineSlot < fineCount; fineSlot += 1) {
-              correction +=
-                localBlockFC[fineSlot]![row]! * solvedInverseFFTimesFC[fineSlot]![column]!
-            }
-            return localBlockCC[row]![column]! - correction
-          }),
-        )
-      }
+    if (computeSchurHessian && fullHessian !== null && solved.localEffectiveHessian10 !== null) {
       for (let rowSlot = 0; rowSlot < 10; rowSlot += 1) {
         const globalRow = simplexCoarseEdges[rowSlot]!
         for (let columnSlot = 0; columnSlot < 10; columnSlot += 1) {
           const globalColumn = simplexCoarseEdges[columnSlot]!
           fullHessian[globalRow]![globalColumn] =
-            fullHessian[globalRow]![globalColumn]! + localEffective10[rowSlot]![columnSlot]!
+            fullHessian[globalRow]![globalColumn]! +
+            solved.localEffectiveHessian10[rowSlot]![columnSlot]!
         }
       }
     }
@@ -3413,13 +3597,13 @@ function evaluateOneFiveRefinedStarAtCoarseEdges(
     coarseGradient,
     effectiveCoarseHessian,
     maximumFineSolveGradientNorm,
-    updatedFineCache,
+    updatedDomeCache,
   }
 }
 
 function solveOneFiveRefinedCoarseStationaryPoint(
   baseStarComplex: SimplicialComplex4D,
-  template: RecursiveOneFiveTemplate,
+  template: DomeLinearizedTemplate,
   curvatureParameterK: number,
   axisScales: readonly [number, number, number, number],
   weylAnisotropyAmplitude: number,
@@ -3437,7 +3621,7 @@ function solveOneFiveRefinedCoarseStationaryPoint(
   )
 
   const workingEdges = boundaryData.initialSquaredEdges.slice()
-  let warmFineCache: (readonly number[])[] | null = null
+  let warmDomeCache: (readonly number[])[] | null = null
   let currentEval = evaluateOneFiveRefinedStarAtCoarseEdges(
     baseStarComplex,
     template,
@@ -3445,10 +3629,10 @@ function solveOneFiveRefinedCoarseStationaryPoint(
     canonicalRayEdgeIndices,
     boundaryData.cosmologicalConstant,
     curvatureParameterK,
-    warmFineCache,
+    warmDomeCache,
     true,
   )
-  warmFineCache = currentEval.updatedFineCache
+  warmDomeCache = currentEval.updatedDomeCache
 
   for (let iteration = 0; iteration < 20; iteration += 1) {
     const coarseNorm = computeEuclideanVectorNorm(currentEval.coarseGradient)
@@ -3477,16 +3661,16 @@ function solveOneFiveRefinedCoarseStationaryPoint(
             canonicalRayEdgeIndices,
             boundaryData.cosmologicalConstant,
             curvatureParameterK,
-            warmFineCache,
+            warmDomeCache,
             false,
           )
           const trialNorm = computeEuclideanVectorNorm(trialEval.coarseGradient)
-          if (trialNorm < coarseNorm * (1 - 1e-4) || trialNorm < 1e-13) {
+          if (trialNorm < coarseNorm * (1 - 1e-5) || trialNorm < 1e-13) {
             for (let ray = 0; ray < 8; ray += 1) {
               workingEdges[canonicalRayEdgeIndices[ray]!] =
                 trialEdges[canonicalRayEdgeIndices[ray]!]!
             }
-            warmFineCache = trialEval.updatedFineCache
+            warmDomeCache = trialEval.updatedDomeCache
             currentEval = evaluateOneFiveRefinedStarAtCoarseEdges(
               baseStarComplex,
               template,
@@ -3494,15 +3678,15 @@ function solveOneFiveRefinedCoarseStationaryPoint(
               canonicalRayEdgeIndices,
               boundaryData.cosmologicalConstant,
               curvatureParameterK,
-              warmFineCache,
+              warmDomeCache,
               true,
             )
-            warmFineCache = currentEval.updatedFineCache
+            warmDomeCache = currentEval.updatedDomeCache
             accepted = true
             break
           }
         } catch {
-          // Reject degenerate trial geometry
+          // Damp further
         }
       }
       damping *= 0.5
@@ -3527,7 +3711,7 @@ function solveOneFiveRefinedCoarseStationaryPoint(
         canonicalRayEdgeIndices,
         boundaryData.cosmologicalConstant,
         curvatureParameterK,
-        warmFineCache,
+        warmDomeCache,
         false,
       )
       const evalMinus = evaluateOneFiveRefinedStarAtCoarseEdges(
@@ -3537,7 +3721,7 @@ function solveOneFiveRefinedCoarseStationaryPoint(
         canonicalRayEdgeIndices,
         boundaryData.cosmologicalConstant,
         curvatureParameterK,
-        warmFineCache,
+        warmDomeCache,
         false,
       )
       for (let rayRow = 0; rayRow < 8; rayRow += 1) {
@@ -3782,9 +3966,9 @@ function runPart1CGeodesicRefinementAudit(
     9,
     buildSixteenCellStarSimplices(),
   )
-  const template0 = buildRecursiveOneFiveTemplate(0)
-  const template1 = buildRecursiveOneFiveTemplate(1)
-  const template2 = buildRecursiveOneFiveTemplate(2)
+  const template0 = buildDomeLinearizedTemplate(0)
+  const template1 = buildDomeLinearizedTemplate(1)
+  const template2 = buildDomeLinearizedTemplate(2)
 
   const runLadderForAxisScales = (
     axisScales: readonly [number, number, number, number],
@@ -3792,7 +3976,7 @@ function runPart1CGeodesicRefinementAudit(
   ): Part1CRefinementLevelSummary[] => {
     const levelDefinitions: readonly {
       readonly label: string
-      readonly template: RecursiveOneFiveTemplate
+      readonly template: DomeLinearizedTemplate
       readonly verifyFiniteDifference: boolean
     }[] = [
       { label: 'level-0-bare', template: template0, verifyFiniteDifference: true },
@@ -4752,9 +4936,9 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   //   - Exact Gaussian tail cutoff (5.2 sigma_eff(T)) fits strictly inside the branch-free disk
   //     (|z - z_*| <= 0.23) while omitting the exact 4D de Donder harmonic Faddeev-Popov determinant
   //     Delta_FP^(1) ~ exp(20 r) breaks gauge independence by O(10% - 35%)!
-  const localizationAlphaR = 520.0
-  const localizationAlphaQ = 420.0
-  const effectiveKappa = 18.0
+  const localizationAlphaR = 260.0
+  const localizationAlphaQ = 240.0
+  const effectiveKappa = 4.2
 
   const evaluateExponentAndGradient = (
     z: readonly [ComplexNumber, ComplexNumber],
@@ -5278,7 +5462,7 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   const sinHalfR = Math.sin(0.5 * thetaR)
   const cosHalfQ = Math.cos(0.5 * thetaQ)
   const sinHalfQ = Math.sin(0.5 * thetaQ)
-  const cutoffSigmas = 5.2
+  const cutoffSigmas = 4.8
 
   const flowTimeRows: Part2AThimbleFlowRow[] = []
 

@@ -243,7 +243,10 @@ private lemma orthoplexVertexLaplacian_entry_decomp (i j : Fin 10) :
     norm_num
   · have h1' : j ≠ i := Ne.symm h1
     by_cases h2 : j = orthoplexAntipode i
-    · simp only [h1, h1', h2, ↓reduceIte]
+    · subst h2
+      have hAntiNe : orthoplexAntipode i ≠ i := orthoplexAntipode_ne_self i
+      have hAntiNe' : i ≠ orthoplexAntipode i := hAntiNe.symm
+      simp only [hAntiNe, hAntiNe', ↓reduceIte]
       norm_num
     · simp only [h1, h1', h2, ↓reduceIte]
       norm_num
@@ -268,6 +271,7 @@ private lemma fin10_sum (f : Fin 10 → ℝ) :
     ∑ i : Fin 10, f i =
       f 0 + f 1 + f 2 + f 3 + f 4 + f 5 + f 6 + f 7 + f 8 + f 9 := by
   simp only [Fin.sum_univ_succ, Fin.sum_univ_zero, add_zero]
+  change f 0 + (f 1 + (f 2 + (f 3 + (f 4 + (f 5 + (f 6 + (f 7 + (f 8 + f 9)))))))) = _
   ring
 
 private lemma orthoplexVertexEigenbasis_eigen (k : Fin 10) :
@@ -327,7 +331,7 @@ private lemma orthoplexVertexLaplacian_complete_spectrum (v : Fin 10 → ℝ) (�
     μ = 0 ∨ μ = 8 ∨ μ = 10 := by
   have hExist : ∃ k : Fin 10, dotProduct v (orthoplexVertexEigenbasis k) ≠ 0 := by
     by_contra hAll
-    push_neg at hAll
+    push Not at hAll
     apply hv
     rw [orthoplexVertexEigenbasis_expansion v]
     apply Finset.sum_eq_zero
@@ -341,8 +345,9 @@ private lemma orthoplexVertexLaplacian_complete_spectrum (v : Fin 10 → ℝ) (�
   have h2 :
       dotProduct (orthoplexVertexLaplacian *ᵥ v) (orthoplexVertexEigenbasis k) =
         orthoplexVertexEigenvalue k * dotProduct v (orthoplexVertexEigenbasis k) := by
-    rw [Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose, orthoplexVertexLaplacian_symm,
-      orthoplexVertexEigenbasis_eigen k, dotProduct_smul, smul_eq_mul]
+    rw [dotProduct_comm, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
+      orthoplexVertexLaplacian_symm, orthoplexVertexEigenbasis_eigen k, smul_dotProduct,
+      smul_eq_mul, dotProduct_comm]
   have hEq : μ = orthoplexVertexEigenvalue k := mul_right_cancel₀ hk (h1.symm.trans h2)
   rw [hEq]
   fin_cases k <;> norm_num [orthoplexVertexEigenvalue]
@@ -426,8 +431,7 @@ private lemma diracKahler_algebra {ι : Type*} [Fintype ι] [DecidableEq ι]
             unfold totalHodgeLaplacian
             rw [Matrix.add_mulVec, dotProduct_add, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
               Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-              ← Matrix.mulVec_transpose, Matrix.transpose_transpose, dotProduct_comm v,
-              dotProduct_comm v]
+              ← Matrix.mulVec_transpose, Matrix.transpose_transpose]
           rw [hZero, dotProduct_zero] at h1
           exact h1.symm
         have hN1 : 0 ≤ dotProduct (dᵀ *ᵥ v) (dᵀ *ᵥ v) :=

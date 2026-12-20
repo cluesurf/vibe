@@ -133,7 +133,6 @@ private lemma goldenRatio_pos : 0 < goldenRatio := by
   linarith
 
 private lemma goldenRatio_inv_eq : goldenRatio⁻¹ = (Real.sqrt 5 - 1) / 2 := by
-  have hpos : goldenRatio ≠ 0 := ne_of_gt goldenRatio_pos
   have hmul : goldenRatio * ((Real.sqrt 5 - 1) / 2) = 1 := by
     unfold goldenRatio
     have hsq : Real.sqrt 5 ^ 2 = 5 := Real.sq_sqrt (by norm_num)
@@ -285,12 +284,12 @@ private lemma radial_telescoping {N : ℕ} (ψ : Fin (N + 1) → ℝ) (j : Fin (
     · intro k _
       have h1 : k.val + 1 < N + 1 := Nat.succ_lt_succ k.isLt
       have h0 : k.val < N + 1 := Nat.lt_trans k.isLt (Nat.lt_succ_self N)
-      simp only [f, dif_pos h1, dif_pos h0]
+      simp only [f, dite_eq_left h1, dite_eq_left h0]
       rfl
   rw [hbij, sum_ico_telescoping f j.val N (Nat.le_of_lt_succ j.isLt)]
   have hN : N < N + 1 := Nat.lt_succ_self N
   have hj : j.val < N + 1 := j.isLt
-  simp only [f, dif_pos hN, dif_pos hj]
+  simp only [f, dite_eq_left hN, dite_eq_left hj]
   rfl
 
 private lemma radial_pointwise_robin_bound {N : ℕ} (p : Fin N → ℝ) (κ : ℝ)
@@ -902,7 +901,7 @@ private lemma mk_4d_unconditional_confinement :
 private lemma mk_5d_uv_fixed_point_dichotomy :
     ∀ Δ : ℝ, 0 < Δ →
       (∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = 2 * β - Δ) ∧
-      (∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ) ∧
+      (0 < Δ ∧ ∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ) ∧
       (∀ (k : ℕ) (β : ℝ), mkWeakCouplingIter 8 2 Δ k β = Δ + (2 : ℝ) ^ k * (β - Δ)) ∧
       (∀ β : ℝ, β < Δ →
         (∀ k : ℕ, mkWeakCouplingIter 8 2 Δ (k + 1) β < mkWeakCouplingIter 8 2 Δ k β) ∧
@@ -915,7 +914,8 @@ private lemma mk_5d_uv_fixed_point_dichotomy :
     intro β
     unfold mkWeakCouplingStep
     norm_num
-  have hfix : ∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ := by
+  have hfix : 0 < Δ ∧ ∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ := by
+    refine ⟨hΔ, ?_⟩
     intro β
     rw [hstep]
     constructor <;> intro h <;> linarith
@@ -1093,7 +1093,7 @@ theorem thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruct
       (∀ β β0 : ℝ, ∃ k : ℕ, ∀ m : ℕ, k ≤ m → mkWeakCouplingIter 4 2 Δ m β ≤ β0)) ∧
     (∀ Δ : ℝ, 0 < Δ →
       (∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = 2 * β - Δ) ∧
-      (∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ) ∧
+      (0 < Δ ∧ ∀ β : ℝ, mkWeakCouplingStep 8 2 Δ β = β ↔ β = Δ) ∧
       (∀ (k : ℕ) (β : ℝ), mkWeakCouplingIter 8 2 Δ k β = Δ + (2 : ℝ) ^ k * (β - Δ)) ∧
       (∀ β : ℝ, β < Δ →
         (∀ k : ℕ, mkWeakCouplingIter 8 2 Δ (k + 1) β < mkWeakCouplingIter 8 2 Δ k β) ∧
