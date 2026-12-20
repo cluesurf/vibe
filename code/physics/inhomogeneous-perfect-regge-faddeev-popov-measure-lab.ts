@@ -2764,7 +2764,7 @@ export interface Part1BCurvedBareRow {
   readonly inhomogeneousDeficitSpreadFraction: number
   readonly onShellGradientNorm: number
   readonly bareGaugeProjectedEigenvalues: readonly number[]
-  readonly bareGaugeRootMeanSquareEigenvalue: number
+  readonly bareGaugeQuadraticMeanEigenvalue: number
   readonly physicalMinimumEigenvalueModulus: number
   readonly gaugeToPhysicalRatio: number
 }
@@ -2948,7 +2948,7 @@ function runPart1BCurvedBareAudit(): Part1BCurvedBareReport {
         (maximumInteriorDeficit - minimumInteriorDeficit) / measuredMeanDeficit,
       onShellGradientNorm: solved.onShellGradientNorm,
       bareGaugeProjectedEigenvalues: gaugeSpectrum.eigenvalues,
-      bareGaugeRootMeanSquareEigenvalue: gaugeRms,
+      bareGaugeQuadraticMeanEigenvalue: gaugeRms,
       physicalMinimumEigenvalueModulus,
       gaugeToPhysicalRatio: gaugeRms / physicalMinimumEigenvalueModulus,
     })
@@ -2956,11 +2956,11 @@ function runPart1BCurvedBareAudit(): Part1BCurvedBareReport {
 
   const fittedBareGaugeSlopeVersusDeficit = fitLogLogSlope(
     rows.map((row) => row.measuredMeanDeficit),
-    rows.map((row) => row.bareGaugeRootMeanSquareEigenvalue),
+    rows.map((row) => row.bareGaugeQuadraticMeanEigenvalue),
   )
   const fittedBareGaugeSlopeVersusCurvature = fitLogLogSlope(
     rows.map((row) => row.curvatureParameterK),
-    rows.map((row) => row.bareGaugeRootMeanSquareEigenvalue),
+    rows.map((row) => row.bareGaugeQuadraticMeanEigenvalue),
   )
 
   return {
@@ -3117,7 +3117,7 @@ interface EffectiveRefinedSolution {
   readonly effectiveCoarseHessian: readonly (readonly number[])[]
   readonly schurVsFiniteDifferenceEffectiveHessianError: number
   readonly gaugeProjectedEigenvalues: readonly number[]
-  readonly gaugeRootMeanSquareEigenvalue: number
+  readonly gaugeQuadraticMeanEigenvalue: number
   readonly physicalMinimumEigenvalueModulus: number
   readonly gaugeToPhysicalRatio: number
   readonly solvedFullSquaredEdges: readonly number[]
@@ -3307,7 +3307,7 @@ function solveEffectiveCoarseStationaryPoint(
     boundaryMap.set(makeEdgeKey(vertexA, vertexB), boundaryData.initialSquaredEdges[edgeIdentifier]!)
   }
 
-  // Initial spherical-interpolated squared edge lengths on the refined star
+  // Exact equal-arc-length spherical S^4(K) initialization along every ray 0..7
   const radius = 1 / Math.sqrt(curvatureParameterK)
   const liftToSphere = (
     point: readonly [number, number, number, number],
@@ -3323,9 +3323,33 @@ function solveEffectiveCoarseStationaryPoint(
       (radius * (1 - 0.25 * curvatureParameterK * normSquared)) / denominator,
     ]
   }
+  const northPole: readonly [number, number, number, number, number] = [0, 0, 0, 0, radius]
+  const liftedVertices: (readonly [number, number, number, number, number])[] = [northPole]
+  const unitBoundary = buildSixteenCellBoundaryCoordinates(axisScales)
+  const outerLiftedByRay = unitBoundary.map((point) => liftToSphere(point))
+  const outerAngleByRay = outerLiftedByRay.map((lifted) =>
+    Math.acos(Math.max(-1, Math.min(1, lifted[4] / radius))),
+  )
+  for (let shell = 1; shell <= refinedStar.shellDivisions; shell += 1) {
+    const fraction = shell / refinedStar.shellDivisions
+    for (let ray = 0; ray < 8; ray += 1) {
+      const theta = outerAngleByRay[ray]!
+      const subTheta = fraction * theta
+      const outerPoint = outerLiftedByRay[ray]!
+      const sinTheta = Math.sin(theta)
+      const factor = sinTheta > 1e-12 ? Math.sin(subTheta) / sinTheta : fraction
+      liftedVertices.push([
+        factor * outerPoint[0],
+        factor * outerPoint[1],
+        factor * outerPoint[2],
+        factor * outerPoint[3],
+        radius * Math.cos(subTheta),
+      ])
+    }
+  }
   const initialFullSquaredEdges = refinedStar.complex.edgeEndpoints.map(([vertexA, vertexB]) => {
-    const liftedA = liftToSphere(refinedStar.vertexCoordinatesFlat[vertexA]!)
-    const liftedB = liftToSphere(refinedStar.vertexCoordinatesFlat[vertexB]!)
+    const liftedA = liftedVertices[vertexA]!
+    const liftedB = liftedVertices[vertexB]!
     let innerProduct = 0
     for (let slot = 0; slot < 5; slot += 1) innerProduct += liftedA[slot]! * liftedB[slot]!
     const cosineAngle = Math.max(-1, Math.min(1, innerProduct / (radius * radius)))
@@ -3333,8 +3357,12 @@ function solveEffectiveCoarseStationaryPoint(
     return geodesicLength * geodesicLength
   })
 
-  // Solve coarse + fine jointly (since stat_{s_coarse} stat_{s_fine} S = stat_{(s_coarse, s_fine)} S)
-  const coarseRadialEdges = baseStarComplex.interiorEdgeIndices.map(
+  // Canonical ray ordering 0..7 matching vertex 1..8
+  const canonicalRayEdgeIndices = Array.from(
+    { length: 8 },
+    (_, ray) => baseStarComplex.edgeIndexMap.get(makeEdgeKey(0, 1 + ray))!,
+  )
+  const coarseRadialEdges = canonicalRayEdgeIndices.map(
     (edgeIdentifier) => boundaryData.initialSquaredEdges[edgeIdentifier]!,
   )
   let warmFullEdges: readonly number[] = initialFullSquaredEdges
@@ -3435,11 +3463,18 @@ function solveEffectiveCoarseStationaryPoint(
     }
   }
 
-  const vertexJacobian = computeInteriorVertexDisplacementJacobian(
-    baseStarComplex,
-    boundaryData.baseCoordinates,
-  )
-  const orthonormalGaugeBasis = orthonormalizeColumnsReal(vertexJacobian).basis
+  // Build canonical ray-ordered vertex-displacement Jacobian matching coarseRadialEdges[0..7]
+  const canonicalVertexJacobian: number[][] = Array.from({ length: 8 }, (_, ray) => {
+    const boundaryPoint = boundaryData.baseCoordinates[1 + ray]!
+    const interiorPoint = boundaryData.baseCoordinates[0]!
+    return [
+      2 * (interiorPoint[0] - boundaryPoint[0]),
+      2 * (interiorPoint[1] - boundaryPoint[1]),
+      2 * (interiorPoint[2] - boundaryPoint[2]),
+      2 * (interiorPoint[3] - boundaryPoint[3]),
+    ]
+  })
+  const orthonormalGaugeBasis = orthonormalizeColumnsReal(canonicalVertexJacobian).basis
   const gaugeProjected = projectSymmetricMatrixOntoBasis(
     effectiveCoarseHessian,
     orthonormalGaugeBasis,
@@ -3467,7 +3502,7 @@ function solveEffectiveCoarseStationaryPoint(
     effectiveCoarseHessian,
     schurVsFiniteDifferenceEffectiveHessianError,
     gaugeProjectedEigenvalues: gaugeSpectrum.eigenvalues,
-    gaugeRootMeanSquareEigenvalue: gaugeRms,
+    gaugeQuadraticMeanEigenvalue: gaugeRms,
     physicalMinimumEigenvalueModulus,
     gaugeToPhysicalRatio: gaugeRms / physicalMinimumEigenvalueModulus,
     solvedFullSquaredEdges: warmFullEdges,
@@ -3627,7 +3662,7 @@ export interface Part1CRefinementLevelSummary {
   readonly fineSolveGradientNorm: number
   readonly coarseOnShellGradientNorm: number
   readonly schurVsFiniteDifferenceEffectiveHessianError: number
-  readonly gaugeRootMeanSquareEigenvalue: number
+  readonly gaugeQuadraticMeanEigenvalue: number
   readonly physicalMinimumEigenvalueModulus: number
   readonly gaugeToPhysicalRatio: number
   readonly suppressionFactorVersusBare: number
@@ -3696,7 +3731,7 @@ function runPart1CGeodesicRefinementAudit(
         definition.verifyFiniteDifference,
       )
       if (definition.shellDivisions === 1) {
-        bareGaugeRms = solved.gaugeRootMeanSquareEigenvalue
+        bareGaugeRms = solved.gaugeQuadraticMeanEigenvalue
       }
       summaries.push({
         levelLabel: definition.label,
@@ -3708,10 +3743,10 @@ function runPart1CGeodesicRefinementAudit(
         coarseOnShellGradientNorm: solved.coarseOnShellGradientNorm,
         schurVsFiniteDifferenceEffectiveHessianError:
           solved.schurVsFiniteDifferenceEffectiveHessianError,
-        gaugeRootMeanSquareEigenvalue: solved.gaugeRootMeanSquareEigenvalue,
+        gaugeQuadraticMeanEigenvalue: solved.gaugeQuadraticMeanEigenvalue,
         physicalMinimumEigenvalueModulus: solved.physicalMinimumEigenvalueModulus,
         gaugeToPhysicalRatio: solved.gaugeToPhysicalRatio,
-        suppressionFactorVersusBare: bareGaugeRms / solved.gaugeRootMeanSquareEigenvalue,
+        suppressionFactorVersusBare: bareGaugeRms / solved.gaugeQuadraticMeanEigenvalue,
       })
     }
     return summaries

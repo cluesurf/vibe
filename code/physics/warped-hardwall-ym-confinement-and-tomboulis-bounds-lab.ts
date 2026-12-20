@@ -195,7 +195,7 @@ export interface CompactGroupHarmonicContext {
 
 export function buildU1HarmonicContext(
   maximumCharge = 32,
-  quadratureNodeCount = 72,
+  quadratureNodeCount = 128,
 ): CompactGroupHarmonicContext {
   const rule = buildGaussLegendreRule(quadratureNodeCount)
   // Fold [-pi, pi] to [0, pi] using cos(n theta) even symmetry; full Peter-Weyl orthogonality is
@@ -262,7 +262,7 @@ export function buildU1HarmonicContext(
 
 export function buildSu2HarmonicContext(
   maximumDoubleSpin = 48,
-  quadratureNodeCount = 100,
+  quadratureNodeCount = 192,
 ): CompactGroupHarmonicContext {
   const rule = buildGaussLegendreRule(quadratureNodeCount)
   const weights = new Float64Array(quadratureNodeCount)
@@ -747,102 +747,144 @@ export interface WarpedSturmLiouvilleSpectrum {
   readonly maximumRayleighResidual: number
 }
 
-// Exact Sylvester-inertia LDL^T negative-pivot counter for symmetric tridiagonal pencil
-// (A - lambda * B) where A has diagonal `diagonal`, symmetric off-diagonal `offDiagonal`,
-// and B is strictly positive diagonal `massDiagonal`. Zero dynamic-range loss across 10^{-77}
-// because congruence rescaling by s_n = a_n^{-2} keeps all A entries O(1) while B_n in [10^{-38}, O(1)].
-function countEigenvaluesBelowThreshold(
-  diagonal: Float64Array,
-  offDiagonal: Float64Array,
-  massDiagonal: Float64Array,
+// Exact zero-cancellation factored LDL^T Sturm-sequence Sylvester inertia counter for a warped
+// Sturm-Liouville pencil K psi = m^2 M psi in congruence-rescaled variables chi_i = a_i^{alpha/2} psi_i.
+// By algebraically cancelling p_{i-1/2} - p_{i-1/2}^2 / (p_{i-1/2} + s_{i-1}) = p_{i-1/2} s_{i-1} / d_{i-1}
+// before floating-point arithmetic, exact zero modes (Neumann-Neumann spin-1 gluon) remain identically
+// zero to 0 ULPs even at depth y_IR = 46 where a(y_IR)^4 ~ 10^{-77}.
+interface FactoredWarpedPencil {
+  readonly size: number
+  readonly edgeReducedBack: Float64Array // p_{i-1/2} / a_i^alpha (0 at UV Neumann)
+  readonly edgeReducedForward: Float64Array // p_{i+1/2} / a_i^alpha (0 at IR Neumann/Robin)
+  readonly offDiagonalCoupling: Float64Array // -edgeReduced[nodeIndex] (size - 1)
+  readonly potentialReduced: Float64Array // V_i / a_i^alpha (includes IR Robin stiffness at last node)
+  readonly massReduced: Float64Array // M_i / (a_i^alpha * z_IR^2)
+  readonly uvDirichletPinned: boolean
+  readonly irDirichletPinned: boolean
+}
+
+function factorWarpedPencilAtLambda(
+  pencil: FactoredWarpedPencil,
   trialLambda: number,
-): number {
-  const size = diagonal.length
-  let negativeCount = 0
-  let pivot = diagonal[0]! - trialLambda * massDiagonal[0]!
-  if (pivot < 0) negativeCount += 1
+): {
+  readonly pivots: Float64Array
+  readonly lowerSubdiagonal: Float64Array
+  readonly negativePivotCount: number
+} {
+  const size = pencil.size
+  const pivots = new Float64Array(size)
+  const lowerSubdiagonal = new Float64Array(Math.max(1, size - 1))
+  let negativePivotCount = 0
+
+  let excess =
+    (pencil.uvDirichletPinned ? pencil.edgeReducedBack[0]! : 0) +
+    pencil.potentialReduced[0]! -
+    trialLambda * pencil.massReduced[0]!
+  let pivot = (size > 1 || pencil.irDirichletPinned ? pencil.edgeReducedForward[0]! : 0) + excess
+  pivots[0] = pivot
+  if (pivot < 0) negativePivotCount += 1
 
   for (let index = 1; index < size; index += 1) {
-    const safePivot = Math.abs(pivot) < 1e-300 ? (pivot < 0 ? -1e-300 : 1e-300) : pivot
-    const coupling = offDiagonal[index - 1]!
-    pivot = diagonal[index]! - trialLambda * massDiagonal[index]! - (coupling * coupling) / safePivot
-    if (pivot < 0) negativeCount += 1
+    const safePreviousPivot =
+      Math.abs(pivot) < 1e-300 ? (pivot < 0 ? -1e-300 : 1e-300) : pivot
+    lowerSubdiagonal[index - 1] = pencil.offDiagonalCoupling[index - 1]! / safePreviousPivot
+    // Exact zero-cancellation excess recurrence:
+    // s_i = V_i - lambda M_i + (p_{i-1/2}/a_i^alpha) * s_{i-1} / d_{i-1}
+    excess =
+      pencil.potentialReduced[index]! -
+      trialLambda * pencil.massReduced[index]! +
+      (pencil.edgeReducedBack[index]! * excess) / safePreviousPivot
+    const hasForwardEdge = index + 1 < size || pencil.irDirichletPinned
+    pivot = (hasForwardEdge ? pencil.edgeReducedForward[index]! : 0) + excess
+    pivots[index] = pivot
+    if (pivot < 0) negativePivotCount += 1
   }
 
-  return negativeCount
+  return { pivots, lowerSubdiagonal, negativePivotCount }
 }
 
-function solveTridiagonalSystemInPlace(
-  diagonal: Float64Array,
-  offDiagonal: Float64Array,
-  rightHandSide: Float64Array,
-): Float64Array {
-  const size = diagonal.length
-  const upperFactor = new Float64Array(size)
-  const solution = new Float64Array(rightHandSide)
-
-  let pivot = diagonal[0]!
-  if (Math.abs(pivot) < 1e-300) pivot = pivot < 0 ? -1e-300 : 1e-300
-  upperFactor[0] = size > 1 ? offDiagonal[0]! / pivot : 0
-  solution[0] = solution[0]! / pivot
-
-  for (let index = 1; index < size; index += 1) {
-    const coupling = offDiagonal[index - 1]!
-    pivot = diagonal[index]! - coupling * upperFactor[index - 1]!
-    if (Math.abs(pivot) < 1e-300) pivot = pivot < 0 ? -1e-300 : 1e-300
-    upperFactor[index] = index + 1 < size ? offDiagonal[index]! / pivot : 0
-    solution[index] = (solution[index]! - coupling * solution[index - 1]!) / pivot
-  }
-
-  for (let index = size - 2; index >= 0; index -= 1) {
-    solution[index] = solution[index]! - upperFactor[index]! * solution[index + 1]!
-  }
-  return solution
-}
-
-function computeEigenvectorResidual(
-  diagonal: Float64Array,
-  offDiagonal: Float64Array,
-  massDiagonal: Float64Array,
+function computeZeroCancellationEigenvectorResidual(
+  pencil: FactoredWarpedPencil,
   eigenvalue: number,
+  alphaExponent: number,
+  deltaY: number,
 ): number {
-  const size = diagonal.length
-  const shiftedDiagonal = new Float64Array(size)
-  const shift = eigenvalue + 1e-12 * Math.max(1, Math.abs(eigenvalue))
+  const size = pencil.size
+  const diagonal = new Float64Array(size)
   for (let index = 0; index < size; index += 1) {
-    shiftedDiagonal[index] = diagonal[index]! - shift * massDiagonal[index]!
+    const hasBack = index > 0 || pencil.uvDirichletPinned
+    const hasForward = index + 1 < size || pencil.irDirichletPinned
+    diagonal[index] =
+      (hasBack ? pencil.edgeReducedBack[index]! : 0) +
+      (hasForward ? pencil.edgeReducedForward[index]! : 0) +
+      pencil.potentialReduced[index]!
   }
 
+  // Exact analytical constant zero mode psi_i = 1 => chi_i = exp(-0.5 * alpha * y_i) when lambda = 0
   let vector = new Float64Array(size)
-  // Deterministic non-degenerate IR-weighted seed (concentrated where massDiagonal is O(1))
-  for (let index = 0; index < size; index += 1) {
-    vector[index] = (index + 1) / size
-  }
-
-  for (let iteration = 0; iteration < 6; iteration += 1) {
-    const rightHandSide = new Float64Array(size)
-    for (let index = 0; index < size; index += 1) {
-      rightHandSide[index] = massDiagonal[index]! * vector[index]!
-    }
-    const nextVector = solveTridiagonalSystemInPlace(shiftedDiagonal, offDiagonal, rightHandSide)
+  if (eigenvalue === 0 && !pencil.uvDirichletPinned && !pencil.irDirichletPinned) {
+    const scaleFactor = Math.exp(-0.5 * alphaExponent * deltaY)
+    let amplitude = 1
     let normSquared = 0
     for (let index = 0; index < size; index += 1) {
-      normSquared += nextVector[index]! * nextVector[index]!
+      vector[index] = amplitude
+      normSquared += amplitude * amplitude
+      amplitude *= scaleFactor
     }
-    const inverseNorm = normSquared > 0 ? 1 / Math.sqrt(normSquared) : 1
+    const inverseNorm = 1 / Math.sqrt(normSquared)
     for (let index = 0; index < size; index += 1) {
-      nextVector[index] = nextVector[index]! * inverseNorm
+      vector[index] = vector[index]! * inverseNorm
     }
-    vector = nextVector
+  } else {
+    // Factored zero-cancellation LDL^T inverse iteration around slight relative shift
+    const shift = eigenvalue * (1 + 1e-10) + (eigenvalue === 0 ? -1e-12 : 0)
+    const { pivots, lowerSubdiagonal } = factorWarpedPencilAtLambda(pencil, shift)
+    for (let index = 0; index < size; index += 1) {
+      vector[index] = (index + 1) / size
+    }
+    for (let iteration = 0; iteration < 8; iteration += 1) {
+      const rightHandSide = new Float64Array(size)
+      for (let index = 0; index < size; index += 1) {
+        rightHandSide[index] = pencil.massReduced[index]! * vector[index]!
+      }
+      // Forward L solve
+      const intermediate = new Float64Array(size)
+      intermediate[0] = rightHandSide[0]!
+      for (let index = 1; index < size; index += 1) {
+        intermediate[index] =
+          rightHandSide[index]! - lowerSubdiagonal[index - 1]! * intermediate[index - 1]!
+      }
+      // Diagonal D solve
+      for (let index = 0; index < size; index += 1) {
+        const pivot = pivots[index]!
+        const safePivot = Math.abs(pivot) < 1e-300 ? (pivot < 0 ? -1e-300 : 1e-300) : pivot
+        intermediate[index] = intermediate[index]! / safePivot
+      }
+      // Backward L^T solve
+      const nextVector = new Float64Array(size)
+      nextVector[size - 1] = intermediate[size - 1]!
+      for (let index = size - 2; index >= 0; index -= 1) {
+        nextVector[index] = intermediate[index]! - lowerSubdiagonal[index]! * nextVector[index + 1]!
+      }
+      let normSquared = 0
+      for (let index = 0; index < size; index += 1) {
+        normSquared += nextVector[index]! * nextVector[index]!
+      }
+      const inverseNorm = normSquared > 0 ? 1 / Math.sqrt(normSquared) : 1
+      for (let index = 0; index < size; index += 1) {
+        nextVector[index] = nextVector[index]! * inverseNorm
+      }
+      vector = nextVector
+    }
   }
 
   let residualSquared = 0
   let operatorNormSquared = 0
   for (let index = 0; index < size; index += 1) {
     let applied = diagonal[index]! * vector[index]!
-    if (index > 0) applied += offDiagonal[index - 1]! * vector[index - 1]!
-    if (index + 1 < size) applied += offDiagonal[index]! * vector[index + 1]!
-    const target = eigenvalue * massDiagonal[index]! * vector[index]!
+    if (index > 0) applied += pencil.offDiagonalCoupling[index - 1]! * vector[index - 1]!
+    if (index + 1 < size) applied += pencil.offDiagonalCoupling[index]! * vector[index + 1]!
+    const target = eigenvalue * pencil.massReduced[index]! * vector[index]!
     const difference = applied - target
     residualSquared += difference * difference
     operatorNormSquared += applied * applied + target * target

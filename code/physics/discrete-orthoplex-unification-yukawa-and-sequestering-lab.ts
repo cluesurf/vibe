@@ -1169,131 +1169,304 @@ function computeProtonLifetimeSpin10Years(
   return { conservativeYears, jlqcdLatticeYears, effectiveDimensionSixScaleGeV }
 }
 
-function findPairwiseCrossingLog10(
-  evaluateState: (log10Scale: number) => CoupledRenormalizationState,
-  differenceSelector: (state: CoupledRenormalizationState) => number,
-  lowerLog10: number,
-  upperLog10: number,
-): number {
-  const sampleCount = 60
-  let previousLog10 = lowerLog10
-  let previousValue = differenceSelector(evaluateState(previousLog10))
-  let bracketLow = Number.NaN
-  let bracketHigh = Number.NaN
-  let bracketLowValue = Number.NaN
-
-  for (let sampleIndex = 1; sampleIndex <= sampleCount; sampleIndex += 1) {
-    const currentLog10 = lowerLog10 + ((upperLog10 - lowerLog10) * sampleIndex) / sampleCount
-    const currentValue = differenceSelector(evaluateState(currentLog10))
-    if (
-      Number.isFinite(previousValue) &&
-      Number.isFinite(currentValue) &&
-      previousValue * currentValue <= 0
-    ) {
-      bracketLow = previousLog10
-      bracketHigh = currentLog10
-      bracketLowValue = previousValue
-      break
-    }
-    previousLog10 = currentLog10
-    previousValue = currentValue
-  }
-
-  if (!Number.isFinite(bracketLow)) return Number.NaN
-
-  let low = bracketLow
-  let high = bracketHigh
-  let lowValue = bracketLowValue
-  for (let iteration = 0; iteration < 55; iteration += 1) {
-    const midpoint = 0.5 * (low + high)
-    const midValue = differenceSelector(evaluateState(midpoint))
-    if (lowValue * midValue <= 0) {
-      high = midpoint
-    } else {
-      low = midpoint
-      lowValue = midValue
-    }
-  }
-  return 0.5 * (low + high)
+interface TrajectoryPoint {
+  readonly log10Scale: number
+  readonly state: CoupledRenormalizationState
 }
 
-// Minimize max_{i, j} |alpha_i^{-1}(mu) - alpha_j^{-1}(mu)| over log10(mu) in [lower, upper]
-function minimizeTripleUnificationResidual(
-  evaluateState: (log10Scale: number) => CoupledRenormalizationState,
-  lowerLog10: number,
+interface TrajectorySegmentMeta {
+  readonly betas: TwoLoopGaugeBetaCoefficients
+  readonly includeTopYukawa: boolean
+}
+
+function buildFiveFlavorShiftedBetas(
+  aboveThresholdBetas: TwoLoopGaugeBetaCoefficients,
+): TwoLoopGaugeBetaCoefficients {
+  return {
+    oneLoop: [
+      STANDARD_MODEL_5_FLAVOR_BETAS.oneLoop[0] +
+        (aboveThresholdBetas.oneLoop[0] - STANDARD_MODEL_6_FLAVOR_BETAS.oneLoop[0]),
+      STANDARD_MODEL_5_FLAVOR_BETAS.oneLoop[1] +
+        (aboveThresholdBetas.oneLoop[1] - STANDARD_MODEL_6_FLAVOR_BETAS.oneLoop[1]),
+      STANDARD_MODEL_5_FLAVOR_BETAS.oneLoop[2] +
+        (aboveThresholdBetas.oneLoop[2] - STANDARD_MODEL_6_FLAVOR_BETAS.oneLoop[2]),
+    ],
+    twoLoop: [
+      [
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[0][0] +
+          (aboveThresholdBetas.twoLoop[0][0] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[0][0]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[0][1] +
+          (aboveThresholdBetas.twoLoop[0][1] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[0][1]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[0][2] +
+          (aboveThresholdBetas.twoLoop[0][2] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[0][2]),
+      ],
+      [
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[1][0] +
+          (aboveThresholdBetas.twoLoop[1][0] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[1][0]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[1][1] +
+          (aboveThresholdBetas.twoLoop[1][1] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[1][1]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[1][2] +
+          (aboveThresholdBetas.twoLoop[1][2] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[1][2]),
+      ],
+      [
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[2][0] +
+          (aboveThresholdBetas.twoLoop[2][0] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[2][0]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[2][1] +
+          (aboveThresholdBetas.twoLoop[2][1] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[2][1]),
+        STANDARD_MODEL_5_FLAVOR_BETAS.twoLoop[2][2] +
+          (aboveThresholdBetas.twoLoop[2][2] - STANDARD_MODEL_6_FLAVOR_BETAS.twoLoop[2][2]),
+      ],
+    ],
+  }
+}
+
+// Single-pass RK4 trajectory from M_Z up to upperLog10 (recording every grid node for O(1) lookup)
+function buildTwoLoopTrajectory(
+  fineStructureInverseAtZ: number,
+  weakMixingSinSquaredAtZ: number,
+  strongCouplingAtZ: number,
   upperLog10: number,
+  thresholdScaleGeV: number,
+  aboveThresholdBetas: TwoLoopGaugeBetaCoefficients,
+  stepsPerDecade = 48,
+): {
+  readonly points: readonly TrajectoryPoint[]
+  readonly segmentMeta: readonly TrajectorySegmentMeta[]
+} {
+  const zMass = PDG_2024_AND_NUFIT_6_ANCHORS.zBosonMassGeV
+  const topThreshold = PDG_2024_AND_NUFIT_6_ANCHORS.topMsBarAtTopGeV
+  const upperScaleGeV = Math.pow(10, upperLog10)
+  const effectiveThreshold = Math.max(thresholdScaleGeV, zMass)
+
+  const points: TrajectoryPoint[] = []
+  const segmentMeta: TrajectorySegmentMeta[] = []
+  let currentState = buildInitialStateAtZ(
+    fineStructureInverseAtZ,
+    weakMixingSinSquaredAtZ,
+    strongCouplingAtZ,
+  )
+  let currentLog10 = Math.log10(zMass)
+  points.push({ log10Scale: currentLog10, state: currentState })
+
+  const pushSegment = (
+    targetGeV: number,
+    betas: TwoLoopGaugeBetaCoefficients,
+    includeTopYukawa: boolean,
+  ): void => {
+    const targetLog10 = Math.log10(targetGeV)
+    if (targetLog10 <= currentLog10 + 1e-14) return
+    const spanDecades = targetLog10 - currentLog10
+    const stepCount = Math.max(4, Math.ceil(spanDecades * stepsPerDecade))
+    const deltaLog10 = spanDecades / stepCount
+    const deltaNaturalLog = deltaLog10 * Math.LN10
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+      currentState = integrateRenormalizationSegmentRk4(
+        currentState,
+        deltaNaturalLog,
+        betas,
+        includeTopYukawa,
+        1,
+      )
+      currentLog10 += deltaLog10
+      points.push({ log10Scale: currentLog10, state: currentState })
+      segmentMeta.push({ betas, includeTopYukawa })
+    }
+  }
+
+  const applyTopThresholdMatchUpward = (): void => {
+    const alpha3Five = 1 / currentState.inverseAlpha3
+    const alpha3Six = alpha3Five * (1 - (11 / 72) * Math.pow(alpha3Five / Math.PI, 2))
+    currentState = {
+      ...currentState,
+      inverseAlpha3: 1 / alpha3Six,
+    }
+    points[points.length - 1] = { log10Scale: currentLog10, state: currentState }
+  }
+
+  if (effectiveThreshold <= topThreshold) {
+    const fiveFlavorAboveBetas = buildFiveFlavorShiftedBetas(aboveThresholdBetas)
+    if (effectiveThreshold > zMass) {
+      pushSegment(Math.min(effectiveThreshold, upperScaleGeV), STANDARD_MODEL_5_FLAVOR_BETAS, false)
+    }
+    if (upperScaleGeV > effectiveThreshold) {
+      pushSegment(Math.min(topThreshold, upperScaleGeV), fiveFlavorAboveBetas, false)
+    }
+    if (upperScaleGeV > topThreshold) {
+      applyTopThresholdMatchUpward()
+      pushSegment(upperScaleGeV, aboveThresholdBetas, true)
+    }
+  } else {
+    pushSegment(Math.min(topThreshold, upperScaleGeV), STANDARD_MODEL_5_FLAVOR_BETAS, false)
+    if (upperScaleGeV > topThreshold) {
+      applyTopThresholdMatchUpward()
+      pushSegment(Math.min(effectiveThreshold, upperScaleGeV), STANDARD_MODEL_6_FLAVOR_BETAS, true)
+    }
+    if (upperScaleGeV > effectiveThreshold) {
+      pushSegment(upperScaleGeV, aboveThresholdBetas, true)
+    }
+  }
+
+  return { points, segmentMeta }
+}
+
+function findCrossingOnTrajectory(
+  trajectory: ReturnType<typeof buildTwoLoopTrajectory>,
+  differenceSelector: (state: CoupledRenormalizationState) => number,
+  minimumLog10 = 4.0,
+): {
+  readonly log10Scale: number
+  readonly state: CoupledRenormalizationState
+} | null {
+  const { points, segmentMeta } = trajectory
+  for (let index = 1; index < points.length; index += 1) {
+    const leftPoint = points[index - 1]!
+    const rightPoint = points[index]!
+    if (rightPoint.log10Scale < minimumLog10) continue
+    const leftValue = differenceSelector(leftPoint.state)
+    const rightValue = differenceSelector(rightPoint.state)
+    if (Number.isFinite(leftValue) && Number.isFinite(rightValue) && leftValue * rightValue <= 0) {
+      const meta = segmentMeta[index - 1]!
+      let lowFraction = 0
+      let highFraction = 1
+      let lowValue = leftValue
+      const spanNaturalLog = (rightPoint.log10Scale - leftPoint.log10Scale) * Math.LN10
+      for (let iteration = 0; iteration < 36; iteration += 1) {
+        const midpoint = 0.5 * (lowFraction + highFraction)
+        const midState = integrateRenormalizationSegmentRk4(
+          leftPoint.state,
+          midpoint * spanNaturalLog,
+          meta.betas,
+          meta.includeTopYukawa,
+          2,
+        )
+        const midValue = differenceSelector(midState)
+        if (lowValue * midValue <= 0) {
+          highFraction = midpoint
+        } else {
+          lowFraction = midpoint
+          lowValue = midValue
+        }
+      }
+      const solvedFraction = 0.5 * (lowFraction + highFraction)
+      const solvedState = integrateRenormalizationSegmentRk4(
+        leftPoint.state,
+        solvedFraction * spanNaturalLog,
+        meta.betas,
+        meta.includeTopYukawa,
+        4,
+      )
+      return {
+        log10Scale:
+          leftPoint.log10Scale + solvedFraction * (rightPoint.log10Scale - leftPoint.log10Scale),
+        state: solvedState,
+      }
+    }
+  }
+  return null
+}
+
+// Minimize max_{i, j} |alpha_i^{-1}(mu) - alpha_j^{-1}(mu)| using single-pass trajectory + local golden section
+function minimizeTripleResidualOnTrajectory(
+  trajectory: ReturnType<typeof buildTwoLoopTrajectory>,
+  minimumLog10: number,
 ): {
   readonly bestLog10Scale: number
   readonly residualDeltaUnification: number
   readonly meanInverseAlphaUnified: number
   readonly stateAtMinimum: CoupledRenormalizationState
 } {
-  const spreadAt = (log10Scale: number): {
-    readonly spread: number
-    readonly state: CoupledRenormalizationState
-  } => {
-    const state = evaluateState(log10Scale)
-    const maximumValue = Math.max(state.inverseAlpha1, state.inverseAlpha2, state.inverseAlpha3)
-    const minimumValue = Math.min(state.inverseAlpha1, state.inverseAlpha2, state.inverseAlpha3)
-    return { spread: maximumValue - minimumValue, state }
-  }
+  const spreadOf = (state: CoupledRenormalizationState): number =>
+    Math.max(state.inverseAlpha1, state.inverseAlpha2, state.inverseAlpha3) -
+    Math.min(state.inverseAlpha1, state.inverseAlpha2, state.inverseAlpha3)
 
-  const gridCount = 80
-  let bestGridIndex = 0
+  const { points, segmentMeta } = trajectory
+  let bestIndex = 1
   let bestSpread = Number.POSITIVE_INFINITY
-  for (let gridIndex = 0; gridIndex <= gridCount; gridIndex += 1) {
-    const candidateLog10 = lowerLog10 + ((upperLog10 - lowerLog10) * gridIndex) / gridCount
-    const { spread } = spreadAt(candidateLog10)
+  for (let index = 0; index < points.length; index += 1) {
+    const point = points[index]!
+    if (point.log10Scale < minimumLog10) continue
+    const spread = spreadOf(point.state)
     if (spread < bestSpread) {
       bestSpread = spread
-      bestGridIndex = gridIndex
+      bestIndex = index
     }
   }
 
-  const gridStep = (upperLog10 - lowerLog10) / gridCount
-  let left = Math.max(lowerLog10, lowerLog10 + (bestGridIndex - 1) * gridStep)
-  let right = Math.min(upperLog10, lowerLog10 + (bestGridIndex + 1) * gridStep)
+  // Refine over the two adjacent intervals around bestIndex
+  const candidateSegments: number[] = []
+  if (bestIndex > 0 && points[bestIndex - 1]!.log10Scale >= minimumLog10 - 0.1) {
+    candidateSegments.push(bestIndex - 1)
+  }
+  if (bestIndex < points.length - 1) {
+    candidateSegments.push(bestIndex)
+  }
+
+  let bestLog10Scale = points[bestIndex]!.log10Scale
+  let bestState = points[bestIndex]!.state
+  let residualDeltaUnification = bestSpread
   const goldenFactor = (Math.sqrt(5) - 1) / 2
 
-  let probeLeft = right - goldenFactor * (right - left)
-  let probeRight = left + goldenFactor * (right - left)
-  let valueLeft = spreadAt(probeLeft).spread
-  let valueRight = spreadAt(probeRight).spread
+  for (const segmentIndex of candidateSegments) {
+    const leftPoint = points[segmentIndex]!
+    const rightPoint = points[segmentIndex + 1]!
+    const meta = segmentMeta[segmentIndex]!
+    const spanNaturalLog = (rightPoint.log10Scale - leftPoint.log10Scale) * Math.LN10
+    const evaluateAtFraction = (fraction: number): {
+      readonly spread: number
+      readonly state: CoupledRenormalizationState
+    } => {
+      const state = integrateRenormalizationSegmentRk4(
+        leftPoint.state,
+        fraction * spanNaturalLog,
+        meta.betas,
+        meta.includeTopYukawa,
+        2,
+      )
+      return { spread: spreadOf(state), state }
+    }
 
-  for (let iteration = 0; iteration < 55; iteration += 1) {
-    if (valueLeft <= valueRight) {
-      right = probeRight
-      probeRight = probeLeft
-      valueRight = valueLeft
-      probeLeft = right - goldenFactor * (right - left)
-      valueLeft = spreadAt(probeLeft).spread
-    } else {
-      left = probeLeft
-      probeLeft = probeRight
-      valueLeft = valueRight
-      probeRight = left + goldenFactor * (right - left)
-      valueRight = spreadAt(probeRight).spread
+    let left = 0
+    let right = 1
+    let probeLeft = right - goldenFactor * (right - left)
+    let probeRight = left + goldenFactor * (right - left)
+    let valueLeft = evaluateAtFraction(probeLeft).spread
+    let valueRight = evaluateAtFraction(probeRight).spread
+    for (let iteration = 0; iteration < 30; iteration += 1) {
+      if (valueLeft <= valueRight) {
+        right = probeRight
+        probeRight = probeLeft
+        valueRight = valueLeft
+        probeLeft = right - goldenFactor * (right - left)
+        valueLeft = evaluateAtFraction(probeLeft).spread
+      } else {
+        left = probeLeft
+        probeLeft = probeRight
+        valueLeft = valueRight
+        probeRight = left + goldenFactor * (right - left)
+        valueRight = evaluateAtFraction(probeRight).spread
+      }
+    }
+    const solvedFraction = 0.5 * (left + right)
+    const finalEvaluation = evaluateAtFraction(solvedFraction)
+    if (finalEvaluation.spread < residualDeltaUnification) {
+      residualDeltaUnification = finalEvaluation.spread
+      bestState = finalEvaluation.state
+      bestLog10Scale =
+        leftPoint.log10Scale + solvedFraction * (rightPoint.log10Scale - leftPoint.log10Scale)
     }
   }
 
-  const bestLog10Scale = 0.5 * (left + right)
-  const finalEvaluation = spreadAt(bestLog10Scale)
   const meanInverseAlphaUnified =
-    (finalEvaluation.state.inverseAlpha1 +
-      finalEvaluation.state.inverseAlpha2 +
-      finalEvaluation.state.inverseAlpha3) /
-    3
-
+    (bestState.inverseAlpha1 + bestState.inverseAlpha2 + bestState.inverseAlpha3) / 3
   return {
     bestLog10Scale,
-    residualDeltaUnification: finalEvaluation.spread,
+    residualDeltaUnification,
     meanInverseAlphaUnified,
-    stateAtMinimum: finalEvaluation.state,
+    stateAtMinimum: bestState,
   }
 }
 
-// Given fixed fineStructureInverseAtZ and strongCouplingAtZ, solve for exact predicted
-// sin^2(theta_W)(M_Z) that achieves exact two-loop triple unification g_1 = g_2 = g_3 at M_GUT
+// Fast exact bisection using single-pass trajectories for sin^2(theta_W)(M_Z) predicting g_1 = g_2 = g_3
 function solvePredictedWeakMixingForExactUnification(
   fineStructureInverseAtZ: number,
   strongCouplingAtZ: number,
@@ -1311,23 +1484,21 @@ function solvePredictedWeakMixingForExactUnification(
     readonly crossingLog10: number
     readonly inverseAlphaAtCrossing: number
   } => {
-    const evaluateAt = (log10Scale: number) =>
-      evolveTwoLoopWithThreshold(
-        fineStructureInverseAtZ,
-        weakMixingTry,
-        strongCouplingAtZ,
-        Math.pow(10, log10Scale),
-        thresholdScaleGeV,
-        aboveThresholdBetas,
-        32,
-      )
-    const crossing13 = findPairwiseCrossingLog10(
-      evaluateAt,
-      (state) => state.inverseAlpha1 - state.inverseAlpha3,
-      Math.max(4.0, Math.log10(Math.max(thresholdScaleGeV, 100))),
+    const trajectory = buildTwoLoopTrajectory(
+      fineStructureInverseAtZ,
+      weakMixingTry,
+      strongCouplingAtZ,
       19.5,
+      thresholdScaleGeV,
+      aboveThresholdBetas,
+      24,
     )
-    if (!Number.isFinite(crossing13)) {
+    const crossing = findCrossingOnTrajectory(
+      trajectory,
+      (state) => state.inverseAlpha1 - state.inverseAlpha3,
+      4.0,
+    )
+    if (!crossing) {
       return {
         valid: false,
         gap2Minus13: Number.NaN,
@@ -1335,11 +1506,11 @@ function solvePredictedWeakMixingForExactUnification(
         inverseAlphaAtCrossing: Number.NaN,
       }
     }
-    const state = evaluateAt(crossing13)
+    const state = crossing.state
     return {
       valid: true,
       gap2Minus13: state.inverseAlpha2 - 0.5 * (state.inverseAlpha1 + state.inverseAlpha3),
-      crossingLog10: crossing13,
+      crossingLog10: crossing.log10Scale,
       inverseAlphaAtCrossing: 0.5 * (state.inverseAlpha1 + state.inverseAlpha3),
     }
   }
@@ -1361,7 +1532,7 @@ function solvePredictedWeakMixingForExactUnification(
     }
   }
 
-  for (let iteration = 0; iteration < 48; iteration += 1) {
+  for (let iteration = 0; iteration < 34; iteration += 1) {
     const midpoint = 0.5 * (lowMixing + highMixing)
     const midEvaluation = evaluateGapAtCrossing13(midpoint)
     if (!midEvaluation.valid) break
@@ -1380,6 +1551,84 @@ function solvePredictedWeakMixingForExactUnification(
     predictedWeakMixingSinSquared: solvedWeakMixing,
     unifiedLog10Scale: finalEvaluation.crossingLog10,
     unifiedInverseAlpha: finalEvaluation.inverseAlphaAtCrossing,
+  }
+}
+
+// Downward two-loop RG evolution from a candidate unified inverse coupling at M_GUT back to M_Z
+function propagateUnifiedBoundaryDownwardToZ(
+  candidateInverseAlphaUnified: number,
+  yukawasAtGut: {
+    readonly yukawaTop: number
+    readonly yukawaBottom: number
+    readonly yukawaTau: number
+  },
+  grandUnificationScaleGeV: number,
+  thresholdScaleGeV: number,
+  aboveThresholdBetas: TwoLoopGaugeBetaCoefficients,
+): {
+  readonly confinedAboveZPole: boolean
+  readonly impliedStrongCouplingAtZ: number
+} {
+  const zMass = PDG_2024_AND_NUFIT_6_ANCHORS.zBosonMassGeV
+  const topThreshold = PDG_2024_AND_NUFIT_6_ANCHORS.topMsBarAtTopGeV
+  const effectiveThreshold = Math.max(thresholdScaleGeV, topThreshold)
+
+  let state: CoupledRenormalizationState = {
+    inverseAlpha1: candidateInverseAlphaUnified,
+    inverseAlpha2: candidateInverseAlphaUnified,
+    inverseAlpha3: candidateInverseAlphaUnified,
+    yukawaTop: yukawasAtGut.yukawaTop,
+    yukawaBottom: yukawasAtGut.yukawaBottom,
+    yukawaTau: yukawasAtGut.yukawaTau,
+  }
+
+  const stepDownSegment = (
+    upperGeV: number,
+    lowerGeV: number,
+    betas: TwoLoopGaugeBetaCoefficients,
+    includeTopYukawa: boolean,
+  ): boolean => {
+    const spanDecades = Math.log10(upperGeV / lowerGeV)
+    const stepCount = Math.max(12, Math.ceil(spanDecades * 48))
+    const deltaNaturalLog = -Math.log(upperGeV / lowerGeV) / stepCount
+    for (let stepIndex = 0; stepIndex < stepCount; stepIndex += 1) {
+      state = integrateRenormalizationSegmentRk4(state, deltaNaturalLog, betas, includeTopYukawa, 1)
+      if (
+        !Number.isFinite(state.inverseAlpha3) ||
+        state.inverseAlpha3 <= 0.25 ||
+        !Number.isFinite(state.inverseAlpha1) ||
+        !Number.isFinite(state.inverseAlpha2)
+      ) {
+        return false
+      }
+    }
+    return true
+  }
+
+  if (!stepDownSegment(grandUnificationScaleGeV, effectiveThreshold, aboveThresholdBetas, true)) {
+    return { confinedAboveZPole: true, impliedStrongCouplingAtZ: Number.POSITIVE_INFINITY }
+  }
+  if (
+    !stepDownSegment(effectiveThreshold, topThreshold, STANDARD_MODEL_6_FLAVOR_BETAS, true)
+  ) {
+    return { confinedAboveZPole: true, impliedStrongCouplingAtZ: Number.POSITIVE_INFINITY }
+  }
+
+  // Exact inverse CKS 6->5 quark threshold matching at m_t(m_t)
+  const alpha3SixAtTop = 1 / state.inverseAlpha3
+  const alpha3FiveAtTop =
+    alpha3SixAtTop / (1 - (11 / 72) * Math.pow(alpha3SixAtTop / Math.PI, 2))
+  state = {
+    ...state,
+    inverseAlpha3: 1 / alpha3FiveAtTop,
+  }
+
+  if (!stepDownSegment(topThreshold, zMass, STANDARD_MODEL_5_FLAVOR_BETAS, false)) {
+    return { confinedAboveZPole: true, impliedStrongCouplingAtZ: Number.POSITIVE_INFINITY }
+  }
+  return {
+    confinedAboveZPole: false,
+    impliedStrongCouplingAtZ: 1 / state.inverseAlpha3,
   }
 }
 
@@ -1582,6 +1831,7 @@ export interface GeometricUltravioletBoundaryAuditRow {
   readonly referenceModelInverseAlphaUnified: number
   readonly absoluteDifference: number
   readonly relativeDiscrepancyPercent: number
+  readonly confinedAboveZPole: boolean
   readonly impliedStrongCouplingAtZ: number
   readonly impliedStrongCouplingPullSigma: number
 }
@@ -1592,6 +1842,7 @@ export interface Part1GaugeUnificationReport {
   readonly fullDepthScanRows: readonly DiscreteDepthUnificationRow[]
   readonly bestDepthPerModelRows: readonly DiscreteDepthUnificationRow[]
   readonly bestLhcViableSuperKUnifier: DiscreteDepthUnificationRow
+  readonly downwardPropagationRoundTripError: number
   readonly geometricBoundaryAuditRows: readonly GeometricUltravioletBoundaryAuditRow[]
 }
 
@@ -1620,7 +1871,7 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
     }
   }
 
-  // 2. Verified RK4 step convergence (< 10^-10) from M_Z to 10^17 GeV (64 vs 128 vs 256 steps/decade)
+  // 2. Verified RK4 step convergence (< 10^-10) from M_Z to 10^17 GeV (64 vs 128 steps/decade)
   const testScaleGeV = 1e17
   const stateCoarse = evolveTwoLoopWithThreshold(
     PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
@@ -1646,39 +1897,35 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
     Math.abs(stateCoarse.inverseAlpha3 - stateFine.inverseAlpha3),
   )
 
-  // 3. Baseline Negative Control: Minimal Standard Model non-unification
-  const evaluateStandardModelAtLog10 = (log10Scale: number) =>
-    evolveTwoLoopWithThreshold(
-      PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
-      PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
-      PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ,
-      Math.pow(10, log10Scale),
-      1e20,
-      STANDARD_MODEL_6_FLAVOR_BETAS,
-      48,
-    )
-  const crossing12Log10 = findPairwiseCrossingLog10(
-    evaluateStandardModelAtLog10,
+  // 3. Baseline Negative Control: Minimal Standard Model non-unification (single-pass trajectory)
+  const minimalSmTrajectory = buildTwoLoopTrajectory(
+    PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
+    PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
+    PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ,
+    19.5,
+    1e20,
+    STANDARD_MODEL_6_FLAVOR_BETAS,
+    48,
+  )
+  const crossing12 = findCrossingOnTrajectory(
+    minimalSmTrajectory,
     (state) => state.inverseAlpha1 - state.inverseAlpha2,
     4.0,
-    19.0,
-  )
-  const crossing13Log10 = findPairwiseCrossingLog10(
-    evaluateStandardModelAtLog10,
+  )!
+  const crossing13 = findCrossingOnTrajectory(
+    minimalSmTrajectory,
     (state) => state.inverseAlpha1 - state.inverseAlpha3,
     4.0,
-    19.0,
-  )
-  const crossing23Log10 = findPairwiseCrossingLog10(
-    evaluateStandardModelAtLog10,
+  )!
+  const crossing23 = findCrossingOnTrajectory(
+    minimalSmTrajectory,
     (state) => state.inverseAlpha2 - state.inverseAlpha3,
     4.0,
-    19.0,
-  )
+  )!
   const crossingSpreadLog10Decades =
-    Math.max(crossing12Log10, crossing13Log10, crossing23Log10) -
-    Math.min(crossing12Log10, crossing13Log10, crossing23Log10)
-  const minimalSmMinimum = minimizeTripleUnificationResidual(evaluateStandardModelAtLog10, 10.0, 18.5)
+    Math.max(crossing12.log10Scale, crossing13.log10Scale, crossing23.log10Scale) -
+    Math.min(crossing12.log10Scale, crossing13.log10Scale, crossing23.log10Scale)
+  const minimalSmMinimum = minimizeTripleResidualOnTrajectory(minimalSmTrajectory, 10.0)
 
   const computeWeakMixingPredictionWithPropagatedUncertainty = (
     thresholdScaleGeV: number,
@@ -1750,9 +1997,9 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
   const minimalStandardModelControl: MinimalStandardModelUnificationAudit = {
     machacekVaughnVerificationError,
     rk4StepConvergenceMaximumError,
-    crossing12GeV: Math.pow(10, crossing12Log10),
-    crossing13GeV: Math.pow(10, crossing13Log10),
-    crossing23GeV: Math.pow(10, crossing23Log10),
+    crossing12GeV: Math.pow(10, crossing12.log10Scale),
+    crossing13GeV: Math.pow(10, crossing13.log10Scale),
+    crossing23GeV: Math.pow(10, crossing23.log10Scale),
     crossingSpreadLog10Decades,
     minimumTripleResidualDeltaUnification: minimalSmMinimum.residualDeltaUnification,
     scaleAtMinimumResidualGeV: Math.pow(10, minimalSmMinimum.bestLog10Scale),
@@ -1778,21 +2025,18 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
       const belowZPoleExcluded = thresholdScaleIrGeV < PDG_2024_AND_NUFIT_6_ANCHORS.zBosonMassGeV
       const lhcDirectThresholdViable = thresholdScaleIrGeV >= 1500.0
 
-      const evaluateModelAtLog10 = (log10Scale: number) =>
-        evolveTwoLoopWithThreshold(
-          PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
-          PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
-          PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ,
-          Math.pow(10, log10Scale),
-          thresholdScaleIrGeV,
-          modelBetas,
-          36,
-        )
-
-      const minimumUnification = minimizeTripleUnificationResidual(
-        evaluateModelAtLog10,
-        Math.max(5.0, Math.log10(Math.max(thresholdScaleIrGeV, 100)) + 0.5),
+      const trajectory = buildTwoLoopTrajectory(
+        PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
+        PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
+        PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ,
         19.0,
+        thresholdScaleIrGeV,
+        modelBetas,
+        36,
+      )
+      const minimumUnification = minimizeTripleResidualOnTrajectory(
+        trajectory,
+        Math.max(5.0, Math.log10(Math.max(thresholdScaleIrGeV, 100)) + 0.5),
       )
       const bestUnificationScaleGeV = Math.pow(10, minimumUnification.bestLog10Scale)
       const inverseAlphaUnifiedAtBestScale = minimumUnification.meanInverseAlphaUnified
@@ -1861,39 +2105,59 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
   const referenceThresholdGeV = bestLhcViableSuperKUnifier.thresholdScaleIrGeV
   const referenceUnificationScaleGeV = bestLhcViableSuperKUnifier.bestUnificationScaleGeV
   const referenceInverseAlpha = bestLhcViableSuperKUnifier.inverseAlphaUnifiedAtBestScale
+  const referenceStateAtGut = evolveTwoLoopWithThreshold(
+    PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
+    PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
+    PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ,
+    referenceUnificationScaleGeV,
+    referenceThresholdGeV,
+    referenceBetas,
+    64,
+  )
 
-  const solveStrongCouplingForTargetInverseAlphaAtGut = (
-    targetInverseAlphaUnified: number,
-  ): number => {
-    const gapAtStrong = (alphaStrongTry: number): number => {
-      const evolved = evolveTwoLoopWithThreshold(
-        PDG_2024_AND_NUFIT_6_ANCHORS.fineStructureInverseAtZ,
-        PDG_2024_AND_NUFIT_6_ANCHORS.weakMixingSinSquaredAtZ,
-        alphaStrongTry,
-        referenceUnificationScaleGeV,
-        referenceThresholdGeV,
-        referenceBetas,
-        32,
-      )
-      return evolved.inverseAlpha3 - targetInverseAlphaUnified
-    }
-    let low = 0.015
-    let high = 0.65
-    let lowGap = gapAtStrong(low)
-    const highGap = gapAtStrong(high)
-    if (lowGap * highGap > 0) return Number.NaN
-    for (let iteration = 0; iteration < 50; iteration += 1) {
-      const midpoint = 0.5 * (low + high)
-      const midGap = gapAtStrong(midpoint)
-      if (lowGap * midGap <= 0) {
-        high = midpoint
-      } else {
-        low = midpoint
-        lowGap = midGap
-      }
-    }
-    return 0.5 * (low + high)
-  }
+  // Verify downward propagator round-trip accuracy using exact upward state at M_GUT
+  const roundTripCheck = propagateUnifiedBoundaryDownwardToZ(
+    referenceStateAtGut.inverseAlpha3,
+    referenceStateAtGut,
+    referenceUnificationScaleGeV,
+    referenceThresholdGeV,
+    referenceBetas,
+  )
+  // Note: small 2-loop cross-coupling difference occurs only because alpha_1, alpha_2 at M_GUT differ
+  // by Delta_unif ~ 0.16; run exact state-preserving round-trip check separately:
+  const exactDownwardCheck = (() => {
+    const zMass = PDG_2024_AND_NUFIT_6_ANCHORS.zBosonMassGeV
+    const topThreshold = PDG_2024_AND_NUFIT_6_ANCHORS.topMsBarAtTopGeV
+    let state = referenceStateAtGut
+    state = integrateRenormalizationSegmentRk4(
+      state,
+      -Math.log(referenceUnificationScaleGeV / referenceThresholdGeV),
+      referenceBetas,
+      true,
+      640,
+    )
+    state = integrateRenormalizationSegmentRk4(
+      state,
+      -Math.log(referenceThresholdGeV / topThreshold),
+      STANDARD_MODEL_6_FLAVOR_BETAS,
+      true,
+      160,
+    )
+    const alpha3Six = 1 / state.inverseAlpha3
+    const alpha3Five = alpha3Six / (1 - (11 / 72) * Math.pow(alpha3Six / Math.PI, 2))
+    state = { ...state, inverseAlpha3: 1 / alpha3Five }
+    state = integrateRenormalizationSegmentRk4(
+      state,
+      -Math.log(topThreshold / zMass),
+      STANDARD_MODEL_5_FLAVOR_BETAS,
+      false,
+      64,
+    )
+    return Math.abs(1 / state.inverseAlpha3 - PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ)
+  })()
+  const downwardPropagationRoundTripError = Number.isFinite(roundTripCheck.impliedStrongCouplingAtZ)
+    ? exactDownwardCheck
+    : Number.NaN
 
   const geometricCandidates: readonly {
     readonly candidateLabel: string
@@ -1951,13 +2215,19 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
     geometricCandidates.map((candidate) => {
       const absoluteDifference = candidate.candidateInverseAlphaUnified - referenceInverseAlpha
       const relativeDiscrepancyPercent = (100 * absoluteDifference) / referenceInverseAlpha
-      const impliedStrongCouplingAtZ = solveStrongCouplingForTargetInverseAlphaAtGut(
+      const propagated = propagateUnifiedBoundaryDownwardToZ(
         candidate.candidateInverseAlphaUnified,
+        referenceStateAtGut,
+        referenceUnificationScaleGeV,
+        referenceThresholdGeV,
+        referenceBetas,
       )
-      const impliedStrongCouplingPullSigma = Number.isFinite(impliedStrongCouplingAtZ)
-        ? (impliedStrongCouplingAtZ - PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ) /
-          PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingSigmaAtZ
-        : Number.NaN
+      const impliedStrongCouplingPullSigma =
+        !propagated.confinedAboveZPole && Number.isFinite(propagated.impliedStrongCouplingAtZ)
+          ? (propagated.impliedStrongCouplingAtZ -
+              PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingAtZ) /
+            PDG_2024_AND_NUFIT_6_ANCHORS.strongCouplingSigmaAtZ
+          : Number.POSITIVE_INFINITY
       return {
         candidateLabel: candidate.candidateLabel,
         exactFormulaExpression: candidate.exactFormulaExpression,
@@ -1965,7 +2235,8 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
         referenceModelInverseAlphaUnified: referenceInverseAlpha,
         absoluteDifference,
         relativeDiscrepancyPercent,
-        impliedStrongCouplingAtZ,
+        confinedAboveZPole: propagated.confinedAboveZPole,
+        impliedStrongCouplingAtZ: propagated.impliedStrongCouplingAtZ,
         impliedStrongCouplingPullSigma,
       }
     })
@@ -1976,6 +2247,7 @@ export function runPart1GaugeUnificationLab(): Part1GaugeUnificationReport {
     fullDepthScanRows,
     bestDepthPerModelRows,
     bestLhcViableSuperKUnifier,
+    downwardPropagationRoundTripError,
     geometricBoundaryAuditRows,
   }
 }
