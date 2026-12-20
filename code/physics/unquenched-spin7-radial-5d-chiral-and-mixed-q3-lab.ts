@@ -20,20 +20,20 @@
 //     (U(1) off), and full SU(2)_L x U(1) (U(1) on) gauge ensembles across beta_SU(2) in
 //     {14.0, 8.88, 5.0, 3.6}.
 //   - Unquenched |Pf(M_Maj)|-weighted (and phase-reweighted) dynamical S^3 rotor Metropolis sweeps
-//     comparing intermediate Yukawa g = 2.0 vs strong-coupling SMG g = 6.0 (beta_rotor = 0.00),
-//     ordered Higgs/Goldstone control (beta_rotor = 0.35), and quenched random S^3 control:
-//     measuring rotor susceptibility chi_phi, correlation length xi_phi, exact 28/28 Majorana
-//     bilinear condensates, and full 16-flavor mirror mass gap m_mirror + chiral wall localization
-//     y_0 across spatially fluctuating vs uniform vs whole-slice Golterman-Shamir-Pletcher controls.
+//     comparing intermediate Yukawa g = 2.0 vs crossover g = 6.0 vs deep PMS SMG g = 12.0
+//     (beta_rotor = 0.00), ordered Higgs/Goldstone control (beta_rotor = 0.35), and quenched
+//     random S^3 control: measuring rotor susceptibility chi_phi, correlation length xi_phi, exact
+//     28/28 Majorana bilinear condensates, and full 16-flavor mirror mass gap m_mirror + chiral
+//     wall localization y_0 across spatially fluctuating vs uniform vs whole-slice GSP controls.
 //
 // Part 2: Genuine Five-Dimensional Dynamical Radial Gauge Links U_y(x, y) on the Warped AdS_5 Funnel
 //   - Genuine 5D anisotropic dynamical SU(2)_L x U(1) gauge fields (U_mu(x, y), U_y(x, y)) across
 //     y = 0..L_5 (L_5 in {4, 6}) on the 4D D_4 horosphere torus [4, 2, 4, 2] (32 D_4 sites).
 //   - Exact charge-paired 5D locally SU(2)_L x U(1) gauge-invariant Shamir orbifold operator with
 //     radial parallel transporters U_y(x, y) wired directly into P_L / P_R radial hopping,
-//     verified both via seed-independent dense full-spectrum SVD on [2, 1, 1, 2] (L_5 = 2) and
-//     via exact operator covariance ||K(U') R v - L K(U) v|| < 1e-12 plus covariant-seed Lanczos
-//     Delta sigma_0 < 1e-12 on the full [4, 2, 4, 2] (L_5 = 6) 5D slab.
+//     verified both via seed-independent dense log|det(K_pair)| on [2, 2, 2, 2] (L_5 = 1, N = 256)
+//     and via exact operator covariance ||K(U') R v - L K(U) v|| < 1e-12 plus covariant-seed Lanczos
+//     Delta sigma_0 < 1e-12 on the full [4, 2, 4, 2] (L_5 = 6, N = 3,584) 5D slab.
 //   - Four-regime sweep across beta_UV in {14.0, 8.88, 6.0, 5.0, 3.6, 2.5}:
 //       (a) y-independent 4D horosphere links (U_y = I, baseline control),
 //       (b) flat unwarped 5D dynamical links (beta_4 = beta_5 = beta_UV),
@@ -841,7 +841,7 @@ function polarProjectU2(matrix: Complex2x2): Complex2x2 {
 }
 
 // =================================================================================================
-// SECTION 1. PART 1 — UNQUENCHED DYNAMICAL S^3 SUBSET S^6 Spin(7) ROTORS & EXACT PFAFFIAN AUDIT
+// SECTION 1. PART 1: UNQUENCHED DYNAMICAL S^3 SUBSET S^6 Spin(7) ROTORS & EXACT PFAFFIAN AUDIT
 // =================================================================================================
 
 interface GenericD4TorusGeometry {
@@ -849,11 +849,13 @@ interface GenericD4TorusGeometry {
   readonly ambientCount: number
   readonly siteCount: number
   readonly sites: readonly (readonly [number, number, number, number])[]
+  readonly ambientOfSite: Int32Array
   readonly siteOfAmbient: Int32Array
   readonly neighborPairs: readonly (readonly [number, number])[]
+  readonly stepAmbient: (ambientSite: number, axis: number, step: 1 | -1) => number
 }
 
-function buildD4TorusGeometry(
+export function buildD4TorusGeometry(
   dimensions: readonly [number, number, number, number],
 ): GenericD4TorusGeometry {
   for (let axis = 0; axis < 4; axis += 1) {
@@ -866,30 +868,58 @@ function buildD4TorusGeometry(
   const ambientCount = dimensions[0] * dimensions[1] * dimensions[2] * dimensions[3]
   const ambientIndex = (x0: number, x1: number, x2: number, x3: number): number =>
     ((x0 * dimensions[1] + x1) * dimensions[2] + x2) * dimensions[3] + x3
+  const stepTable = new Int32Array(ambientCount * 4 * 2)
   const sites: [number, number, number, number][] = []
+  const ambientList: number[] = []
   const siteOfAmbient = new Int32Array(ambientCount).fill(-1)
   for (let x0 = 0; x0 < dimensions[0]; x0 += 1) {
     for (let x1 = 0; x1 < dimensions[1]; x1 += 1) {
       for (let x2 = 0; x2 < dimensions[2]; x2 += 1) {
         for (let x3 = 0; x3 < dimensions[3]; x3 += 1) {
+          const ambientSite = ambientIndex(x0, x1, x2, x3)
           if (((x0 + x1 + x2 + x3) & 1) === 0) {
-            siteOfAmbient[ambientIndex(x0, x1, x2, x3)] = sites.length
+            siteOfAmbient[ambientSite] = sites.length
+            ambientList.push(ambientSite)
             sites.push([x0, x1, x2, x3])
+          }
+          const coordinates = [x0, x1, x2, x3] as const
+          for (let axis = 0; axis < 4; axis += 1) {
+            const extent = dimensions[axis]!
+            const plus: [number, number, number, number] = [x0, x1, x2, x3]
+            const minus: [number, number, number, number] = [x0, x1, x2, x3]
+            plus[axis] = (coordinates[axis]! + 1) % extent
+            minus[axis] = (coordinates[axis]! - 1 + extent) % extent
+            stepTable[(ambientSite * 4 + axis) * 2] = ambientIndex(plus[0], plus[1], plus[2], plus[3])
+            stepTable[(ambientSite * 4 + axis) * 2 + 1] = ambientIndex(
+              minus[0],
+              minus[1],
+              minus[2],
+              minus[3],
+            )
           }
         }
       }
     }
   }
+  const stepAmbient = (ambientSite: number, axis: number, step: 1 | -1): number =>
+    stepTable[(ambientSite * 4 + axis) * 2 + (step > 0 ? 0 : 1)]!
+  const ambientOfSite = Int32Array.from(ambientList)
   const seenPairs = new Set<string>()
   const neighborPairs: [number, number][] = []
   for (let siteIndex = 0; siteIndex < sites.length; siteIndex += 1) {
-    const coordinates = sites[siteIndex]!
+    const startAmbient = ambientOfSite[siteIndex]!
     for (const vector of D4_LATTICE_VECTORS) {
-      const target0 = (((coordinates[0] + vector[0]) % dimensions[0]) + dimensions[0]) % dimensions[0]
-      const target1 = (((coordinates[1] + vector[1]) % dimensions[1]) + dimensions[1]) % dimensions[1]
-      const target2 = (((coordinates[2] + vector[2]) % dimensions[2]) + dimensions[2]) % dimensions[2]
-      const target3 = (((coordinates[3] + vector[3]) % dimensions[3]) + dimensions[3]) % dimensions[3]
-      const targetIndex = siteOfAmbient[ambientIndex(target0, target1, target2, target3)]!
+      let currentAmbient = startAmbient
+      for (let axis = 0; axis < 4; axis += 1) {
+        const component = vector[axis]!
+        if (component !== 0) {
+          currentAmbient = stepAmbient(currentAmbient, axis, component > 0 ? 1 : -1)
+        }
+      }
+      const targetIndex = siteOfAmbient[currentAmbient]!
+      if (targetIndex < 0) {
+        throw new Error(`D_4 lattice parity violation at ambient index ${currentAmbient}`)
+      }
       if (targetIndex === siteIndex) continue
       const low = Math.min(siteIndex, targetIndex)
       const high = Math.max(siteIndex, targetIndex)
@@ -905,8 +935,33 @@ function buildD4TorusGeometry(
     ambientCount,
     siteCount: sites.length,
     sites,
+    ambientOfSite,
     siteOfAmbient,
     neighborPairs,
+    stepAmbient,
+  }
+}
+
+// Exact 2-site even-parity D_4 quotient D_4 / Lambda_2 where Lambda_2 = <(1,1,0,0),(1,-1,0,0),(0,0,1,1),(0,0,1,-1)>.
+// Every generator of Lambda_2 has even coordinate sum, so Z^4 / Lambda_2 has 4 ambient cosets and D_4 / Lambda_2 has
+// exactly 2 even-parity sites with zero parity violations on all 24 D_4 nearest-neighbor vectors.
+function buildTwoSiteD4QuotientGeometry(): GenericD4TorusGeometry {
+  const siteOfAmbient = Int32Array.from([0, -1, -1, 1])
+  const ambientOfSite = Int32Array.from([0, 3])
+  const stepAmbient = (ambientSite: number, axis: number, _step: 1 | -1): number =>
+    axis < 2 ? ambientSite ^ 2 : ambientSite ^ 1
+  return {
+    dimensions: [2, 1, 1, 2],
+    ambientCount: 4,
+    siteCount: 2,
+    sites: [
+      [0, 0, 0, 0],
+      [1, 0, 0, 1],
+    ],
+    ambientOfSite,
+    siteOfAmbient,
+    neighborPairs: [[0, 1]],
+    stepAmbient,
   }
 }
 
@@ -1206,7 +1261,7 @@ function buildDenseD4WilsonMatrixForCharge(
   domainWallMassM5: number,
   u1ChargeSign: 1 | -1,
 ): { readonly real: Float64Array; readonly imaginary: Float64Array; readonly dimension4D: number } {
-  const { dimensions, siteCount, sites, siteOfAmbient } = geometry
+  const { siteCount, ambientOfSite, siteOfAmbient, stepAmbient } = geometry
   const dimension4D = siteCount * 8
   const denseReal = new Float64Array(dimension4D * dimension4D)
   const denseImaginary = new Float64Array(dimension4D * dimension4D)
@@ -1215,32 +1270,12 @@ function buildDenseD4WilsonMatrixForCharge(
     denseReal[diagonal * dimension4D + diagonal] = diagonalMass
   }
 
-  const ambientIndex = (x0: number, x1: number, x2: number, x3: number): number =>
-    ((x0 * dimensions[1] + x1) * dimensions[2] + x2) * dimensions[3] + x3
-
-  const shiftCoordinates = (
-    coordinates: readonly [number, number, number, number],
-    axis: number,
-    step: number,
-  ): [number, number, number, number] => {
-    const shifted: [number, number, number, number] = [
-      coordinates[0],
-      coordinates[1],
-      coordinates[2],
-      coordinates[3],
-    ]
-    const extent = dimensions[axis]!
-    shifted[axis] = (((coordinates[axis]! + step) % extent) + extent) % extent
-    return shifted
-  }
-
   const getAmbientU2 = (
-    coordinates: readonly [number, number, number, number],
+    ambientSite: number,
     axis: number,
-    step: number,
+    step: 1 | -1,
   ): Complex2x2 => {
-    const source = step > 0 ? coordinates : shiftCoordinates(coordinates, axis, -1)
-    const sourceIndex = ambientIndex(source[0], source[1], source[2], source[3])
+    const sourceIndex = step > 0 ? ambientSite : stepAmbient(ambientSite, axis, -1)
     const linkOffset = (sourceIndex * 4 + axis) * 4
     const sign = step > 0 ? 1 : -1
     const phase = sign * u1ChargeSign * gaugeField.u1Phases[sourceIndex * 4 + axis]!
@@ -1257,43 +1292,38 @@ function buildDenseD4WilsonMatrixForCharge(
     (siteIndex * 2 + colorIndex) * 4 + spinorIndex
 
   for (let siteIndex = 0; siteIndex < siteCount; siteIndex += 1) {
-    const coordinates = sites[siteIndex]!
+    const startAmbient = ambientOfSite[siteIndex]!
     for (const vector of D4_LATTICE_VECTORS) {
       let firstAxis = 0
       let secondAxis = 0
-      let firstSign = 0
-      let secondSign = 0
+      let firstSign: 1 | -1 = 1
+      let secondSign: 1 | -1 = 1
       let foundCount = 0
       for (let axis = 0; axis < 4; axis += 1) {
         if (vector[axis]! !== 0) {
           if (foundCount === 0) {
             firstAxis = axis
-            firstSign = vector[axis]!
+            firstSign = vector[axis]! > 0 ? 1 : -1
           } else {
             secondAxis = axis
-            secondSign = vector[axis]!
+            secondSign = vector[axis]! > 0 ? 1 : -1
           }
           foundCount += 1
         }
       }
-      const intermediateA = shiftCoordinates(coordinates, firstAxis, firstSign)
-      const intermediateB = shiftCoordinates(coordinates, secondAxis, secondSign)
-      const targetCoordinates = shiftCoordinates(intermediateA, secondAxis, secondSign)
-      const targetSiteIndex =
-        siteOfAmbient[
-          ambientIndex(
-            targetCoordinates[0],
-            targetCoordinates[1],
-            targetCoordinates[2],
-            targetCoordinates[3],
-          )
-        ]!
+      const intermediateA = stepAmbient(startAmbient, firstAxis, firstSign)
+      const intermediateB = stepAmbient(startAmbient, secondAxis, secondSign)
+      const targetAmbient = stepAmbient(intermediateA, secondAxis, secondSign)
+      const targetSiteIndex = siteOfAmbient[targetAmbient]!
+      if (targetSiteIndex < 0) {
+        throw new Error(`Invalid odd-parity D_4 hop to ambient index ${targetAmbient}`)
+      }
       const pathA = multiplyU2(
-        getAmbientU2(coordinates, firstAxis, firstSign),
+        getAmbientU2(startAmbient, firstAxis, firstSign),
         getAmbientU2(intermediateA, secondAxis, secondSign),
       )
       const pathB = multiplyU2(
-        getAmbientU2(coordinates, secondAxis, secondSign),
+        getAmbientU2(startAmbient, secondAxis, secondSign),
         getAmbientU2(intermediateB, firstAxis, firstSign),
       )
       const projectedLink = polarProjectU2([
@@ -1600,8 +1630,8 @@ function buildReducedSchurMatrixW(
   for (let rowSingle = 0; rowSingle < sizeSingle; rowSingle += 1) {
     const gRowOffset = rowSingle * sizeSingle
     for (let innerSingle = 0; innerSingle < sizeSingle; innerSingle += 1) {
-      const gReal = -couplingSquared * context.gRLMinusReal[gRowOffset + innerSingle]!
-      const gImaginary = -couplingSquared * context.gRLMinusImaginary[gRowOffset + innerSingle]!
+      const gReal = couplingSquared * context.gRLMinusReal[gRowOffset + innerSingle]!
+      const gImaginary = couplingSquared * context.gRLMinusImaginary[gRowOffset + innerSingle]!
       if (gReal === 0 && gImaginary === 0) continue
       for (let flavor = 0; flavor < 4; flavor += 1) {
         const wRowOffset = (rowSingle * 4 + flavor) * dimension
@@ -1696,8 +1726,8 @@ function buildSkewSymmetricBoundaryMatrix(
 
           const rowBottomA = halfDimension + rowTopA
           const columnBottomB = halfDimension + columnTopB
-          real[rowBottomA * dimension + columnBottomB] = entry
-          real[columnBottomB * dimension + rowBottomA] = -entry
+          real[rowBottomA * dimension + columnBottomB] = -entry
+          real[columnBottomB * dimension + rowBottomA] = entry
         }
       }
     }
@@ -1768,8 +1798,8 @@ function buildUnreducedFullMajoranaMatrix(
 
           const barRow = halfDimension + flavorA * dimension5D + indexLeftA
           const barColumn = halfDimension + (4 + flavorB) * dimension5D + indexLeftB
-          real[barRow * dimension + barColumn] = entry
-          real[barColumn * dimension + barRow] = -entry
+          real[barRow * dimension + barColumn] = -entry
+          real[barColumn * dimension + barRow] = entry
         }
       }
     }
@@ -1875,6 +1905,8 @@ interface FullSixteenFlavorSlabSpectrum {
   readonly chiralWallWeightY0: number
   readonly mirrorWallLeakageYL5: number
   readonly mirrorModeMassGap: number
+  readonly nonChiralLowestModeMirrorWallWeight: number
+  readonly nonChiralLowestModeSubwallWeight: number
   readonly overlapChiralityViolation: number
 }
 
@@ -2071,7 +2103,7 @@ function solveFullSixteenFlavorSlabSpectrum(
       halfDimension,
       true,
       leftSpinors,
-      -1,
+      1,
     )
   }
 
@@ -2120,7 +2152,7 @@ function solveFullSixteenFlavorSlabSpectrum(
       0,
       false,
       leftSpinors,
-      -1,
+      1,
     )
     applyOffDiagonalMirror(
       inputReal,
@@ -2145,23 +2177,82 @@ function solveFullSixteenFlavorSlabSpectrum(
     applyKDagger(temporaryReal, temporaryImaginary, outputReal, outputImaginary)
   }
 
+  // Exact codimension-1 Dirichlet projection P_perp removing the chiral y = 0 zero-mode wall
+  // (bar_psi_+(y = 0, P_R) = 0, psi_-(y = 0, P_L) = 0) with penalty shift 100 * (I - P_perp).
+  const projectedInputReal = new Float64Array(totalDimension)
+  const projectedInputImaginary = new Float64Array(totalDimension)
+  const applyProjectedNonChiral = (
+    inputReal: Float64Array,
+    inputImaginary: Float64Array,
+    outputReal: Float64Array,
+    outputImaginary: Float64Array,
+  ): void => {
+    projectedInputReal.set(inputReal)
+    projectedInputImaginary.set(inputImaginary)
+    for (let flavor = 0; flavor < 4; flavor += 1) {
+      const topLayer0Offset = flavor * singleFlavorDimension5D
+      const bottomLayer0Offset = halfDimension + topLayer0Offset
+      for (let index4 = 0; index4 < dimension4D; index4 += 1) {
+        const spinor = index4 & 3
+        if (spinor >= 2) {
+          projectedInputReal[topLayer0Offset + index4] = 0
+          projectedInputImaginary[topLayer0Offset + index4] = 0
+        } else {
+          projectedInputReal[bottomLayer0Offset + index4] = 0
+          projectedInputImaginary[bottomLayer0Offset + index4] = 0
+        }
+      }
+    }
+    applyKDaggerK(projectedInputReal, projectedInputImaginary, outputReal, outputImaginary)
+    for (let flavor = 0; flavor < 4; flavor += 1) {
+      const topLayer0Offset = flavor * singleFlavorDimension5D
+      const bottomLayer0Offset = halfDimension + topLayer0Offset
+      for (let index4 = 0; index4 < dimension4D; index4 += 1) {
+        const spinor = index4 & 3
+        if (spinor >= 2) {
+          const idx = topLayer0Offset + index4
+          outputReal[idx] = 100.0 * inputReal[idx]!
+          outputImaginary[idx] = 100.0 * inputImaginary[idx]!
+        } else {
+          const idx = bottomLayer0Offset + index4
+          outputReal[idx] = 100.0 * inputReal[idx]!
+          outputImaginary[idx] = 100.0 * inputImaginary[idx]!
+        }
+      }
+    }
+  }
+
   const runTargetedWall = (wall: 'chiral' | 'mirror') => {
     const seedReal = new Float64Array(totalDimension)
     const seedImaginary = new Float64Array(totalDimension)
-    const targetLayer = wall === 'chiral' ? 0 : slabDepthL5
     for (let flavor = 0; flavor < 4; flavor += 1) {
       for (let index4 = 0; index4 < dimension4D; index4 += 1) {
         const spinor = index4 & 3
-        const weightBar = wall === 'chiral' ? (spinor >= 2 ? 1.0 : 0.002) : spinor < 2 ? 1.0 : 0.002
-        const weightPsi = wall === 'chiral' ? (spinor < 2 ? 1.0 : 0.002) : spinor >= 2 ? 1.0 : 0.002
         const phaseKey = (flavor * dimension4D + index4 + 1) * 0.6180339887
-        const smooth = wall === 'chiral' ? 1 + 0.07 * Math.cos(phaseKey) : 1 + 0.25 * Math.cos(phaseKey)
-        const topIndex = flavor * singleFlavorDimension5D + targetLayer * dimension4D + index4
-        const bottomIndex = halfDimension + topIndex
-        seedReal[topIndex] = weightBar * smooth
-        seedImaginary[topIndex] = weightBar * 0.08 * Math.sin(phaseKey * 1.31)
-        seedReal[bottomIndex] = weightPsi * smooth
-        seedImaginary[bottomIndex] = weightPsi * 0.08 * Math.cos(phaseKey * 1.73)
+        if (wall === 'chiral') {
+          const weightBar = spinor >= 2 ? 1.0 : 0.002
+          const weightPsi = spinor < 2 ? 1.0 : 0.002
+          const smooth = 1 + 0.07 * Math.cos(phaseKey)
+          const topIndex = flavor * singleFlavorDimension5D + index4
+          const bottomIndex = halfDimension + topIndex
+          seedReal[topIndex] = weightBar * smooth
+          seedImaginary[topIndex] = weightBar * 0.08 * Math.sin(phaseKey * 1.31)
+          seedReal[bottomIndex] = weightPsi * smooth
+          seedImaginary[bottomIndex] = weightPsi * 0.08 * Math.cos(phaseKey * 1.73)
+        } else {
+          // Seed supported across y = L_5 and y = L_5 - 1 in Range(P_perp) so both mirror-wall and GSP subwall modes couple
+          const weightBar = spinor < 2 ? 1.0 : 0.1
+          const weightPsi = spinor >= 2 ? 1.0 : 0.1
+          const smooth = 1 + 0.25 * Math.cos(phaseKey)
+          for (const layer of [slabDepthL5, Math.max(1, slabDepthL5 - 1)]) {
+            const topIndex = flavor * singleFlavorDimension5D + layer * dimension4D + index4
+            const bottomIndex = halfDimension + topIndex
+            seedReal[topIndex] = weightBar * smooth
+            seedImaginary[topIndex] = weightBar * 0.08 * Math.sin(phaseKey * 1.31)
+            seedReal[bottomIndex] = weightPsi * smooth
+            seedImaginary[bottomIndex] = weightPsi * 0.08 * Math.cos(phaseKey * 1.73)
+          }
+        }
       }
     }
     const steps = 40
@@ -2169,13 +2260,14 @@ function solveFullSixteenFlavorSlabSpectrum(
       totalDimension,
       seedReal,
       seedImaginary,
-      applyKDaggerK,
+      wall === 'chiral' ? applyKDaggerK : applyProjectedNonChiral,
       steps,
-      wall === 'mirror' ? steps : 4,
+      2,
     )
     return eigenpairs.map((pair) => {
       let weightY0 = 0
       let weightYL5 = 0
+      let weightYL5Minus1 = 0
       let wrongChiralityWeight = 0
       let totalWeight = 0
       for (let flavor = 0; flavor < 4; flavor += 1) {
@@ -2193,6 +2285,7 @@ function solveFullSixteenFlavorSlabSpectrum(
             totalWeight += topWeight + bottomWeight
             if (layer === 0) weightY0 += topWeight + bottomWeight
             if (layer === slabDepthL5) weightYL5 += topWeight + bottomWeight
+            if (layer === slabDepthL5 - 1) weightYL5Minus1 += topWeight + bottomWeight
             const spinor = index4 & 3
             if (spinor < 2) wrongChiralityWeight += topWeight
             if (spinor >= 2) wrongChiralityWeight += bottomWeight
@@ -2203,20 +2296,14 @@ function solveFullSixteenFlavorSlabSpectrum(
         singularValue: Math.sqrt(Math.max(0, pair.eigenvalue)),
         chiralWallWeightY0: weightY0 / totalWeight,
         mirrorWallWeightYL5: weightYL5 / totalWeight,
+        mirrorSubwallWeightYL5Minus1: weightYL5Minus1 / totalWeight,
         overlapChiralityViolation: 2 * Math.sqrt(wrongChiralityWeight / totalWeight),
       }
     })
   }
 
-  const chiralModes = runTargetedWall('chiral')
-  const mirrorModes = runTargetedWall('mirror')
-  const chiralMode = chiralModes[0]!
-  const mirrorMode =
-    mirrorModes.find(
-      (mode) => mode.overlapChiralityViolation > 1.0 && mode.mirrorWallWeightYL5 > 0.1,
-    ) ??
-    mirrorModes.find((mode) => mode.overlapChiralityViolation > 1.0) ??
-    mirrorModes[0]!
+  const chiralMode = runTargetedWall('chiral')[0]!
+  const nonChiralMode = runTargetedWall('mirror')[0]!
 
   return {
     label,
@@ -2224,7 +2311,9 @@ function solveFullSixteenFlavorSlabSpectrum(
     chiralLowestSingularValue: chiralMode.singularValue,
     chiralWallWeightY0: chiralMode.chiralWallWeightY0,
     mirrorWallLeakageYL5: chiralMode.mirrorWallWeightYL5,
-    mirrorModeMassGap: mirrorMode.singularValue,
+    mirrorModeMassGap: nonChiralMode.singularValue,
+    nonChiralLowestModeMirrorWallWeight: nonChiralMode.mirrorWallWeightYL5,
+    nonChiralLowestModeSubwallWeight: nonChiralMode.mirrorSubwallWeightYL5Minus1,
     overlapChiralityViolation: chiralMode.overlapChiralityViolation,
   }
 }
@@ -2287,10 +2376,32 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
   const domainWallMassM5 = 0.75
   const intermediateCouplingG = 2.0
   const strongSmgCouplingG = 6.0
+  const deepSmgCouplingG = 12.0
 
-  // 1A. Direct unreduced 2-site 4D D_4 patch ([2, 1, 1, 2], L_5 = 2 -> N = 768)
-  const tinyGeometry = buildD4TorusGeometry([2, 1, 1, 2])
-  const tinyGauge = generateThermalGaugeField4D([2, 1, 1, 2], 5.0, true, 8, 0x11a00001n, false)
+  // 1A. Direct unreduced 2-site even-parity D_4 / Lambda_2 quotient (4 ambient cosets, 2 even D_4 sites, L_5 = 2 -> N = 768)
+  const tinyGeometry = buildTwoSiteD4QuotientGeometry()
+  const tinyGaugeSequence = new DeterministicSplitMix64(0x11a00001n)
+  const tinySu2Links = new Float64Array(tinyGeometry.ambientCount * 4 * 4)
+  const tinyU1Phases = new Float64Array(tinyGeometry.ambientCount * 4)
+  for (let linkIndex = 0; linkIndex < tinyGeometry.ambientCount * 4; linkIndex += 1) {
+    const q0 = 1.0 + 0.35 * tinyGaugeSequence.nextStandardNormal()
+    const q1 = 0.35 * tinyGaugeSequence.nextStandardNormal()
+    const q2 = 0.35 * tinyGaugeSequence.nextStandardNormal()
+    const q3 = 0.35 * tinyGaugeSequence.nextStandardNormal()
+    const inverseNorm = 1 / Math.hypot(q0, q1, q2, q3)
+    tinySu2Links[linkIndex * 4] = q0 * inverseNorm
+    tinySu2Links[linkIndex * 4 + 1] = q1 * inverseNorm
+    tinySu2Links[linkIndex * 4 + 2] = q2 * inverseNorm
+    tinySu2Links[linkIndex * 4 + 3] = q3 * inverseNorm
+    tinyU1Phases[linkIndex] = 0.45 * tinyGaugeSequence.nextStandardNormal()
+  }
+  const tinyGauge: GaugeField4D = {
+    dimensions: tinyGeometry.dimensions,
+    su2Links: tinySu2Links,
+    u1Phases: tinyU1Phases,
+    plaquetteDisorderSu2: 0,
+    plaquetteDisorderU1: 0,
+  }
   const tinyRotors = sampleHaarRandomS3Rotors(
     tinyGeometry.siteCount,
     new DeterministicSplitMix64(0x11a00002n),
@@ -2666,7 +2777,14 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
         const old1 = rotors[base + 1]!
         const old2 = rotors[base + 2]!
         const old3 = rotors[base + 3]!
-        const stepScale = betaRotor > 0.2 ? 0.55 : context.mirrorCouplingG > 3.5 ? 1.8 : 1.15
+        const stepScale =
+          betaRotor > 0.2
+            ? 0.55
+            : context.mirrorCouplingG >= 10.0
+              ? 2.8
+              : context.mirrorCouplingG > 3.5
+                ? 1.8
+                : 1.15
         const proposed0 = old0 + stepScale * sequence.nextStandardNormal()
         const proposed1 = old1 + stepScale * sequence.nextStandardNormal()
         const proposed2 = old2 + stepScale * sequence.nextStandardNormal()
@@ -2796,6 +2914,7 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
   }
 
   const strongSmgContextL2 = withMirrorCoupling(shallowFunnelFullContextL2!, strongSmgCouplingG)
+  const deepSmgContextL2 = withMirrorCoupling(shallowFunnelFullContextL2!, deepSmgCouplingG)
   const quenchedDisordered = runRotorEnsemble(
     'Quenched Haar-random S^3 (g = 2.0, beta_rotor = 0.00)',
     shallowFunnelFullContextL2!,
@@ -2812,8 +2931,8 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
     true,
     0.0,
     false,
-    10,
-    20,
+    8,
+    16,
     0x11a02002n,
   )
   const unquenchedFullIntermediate = runRotorEnsemble(
@@ -2822,19 +2941,29 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
     true,
     0.0,
     true,
-    10,
-    20,
+    8,
+    16,
     0x11a02003n,
   )
   const unquenchedStrongSmg = runRotorEnsemble(
-    'Unquenched |Pf| Strong SMG (g = 6.0, beta_rotor = 0.00, SU(2)_L x U(1))',
+    'Unquenched |Pf| Crossover SMG (g = 6.0, beta_rotor = 0.00, SU(2)_L x U(1))',
     strongSmgContextL2,
     true,
     0.0,
     true,
-    10,
-    24,
+    8,
+    16,
     0x11a02005n,
+  )
+  const unquenchedDeepSmg = runRotorEnsemble(
+    'Unquenched |Pf| Deep PMS SMG (g = 12.0, beta_rotor = 0.00, SU(2)_L x U(1))',
+    deepSmgContextL2,
+    true,
+    0.0,
+    true,
+    8,
+    16,
+    0x11a02006n,
   )
   const unquenchedOrderedHiggs = runRotorEnsemble(
     'Unquenched |Pf| Ordered Higgs (g = 2.0, beta_rotor = 0.35, SU(2)_L x U(1))',
@@ -2842,8 +2971,8 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
     true,
     0.35,
     true,
-    10,
-    20,
+    8,
+    16,
     0x11a02004n,
   )
 
@@ -2904,7 +3033,7 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
       false,
     ),
     solveFullSixteenFlavorSlabSpectrum(
-      'Unquenched Strong SMG disordered S^3 (g = 6.0, beta_rotor = 0.00)',
+      'Unquenched Crossover SMG S^3 (g = 6.0, chiral P_R-only)',
       d4PlusFull,
       d4MinusFull,
       d4Geometry.siteCount,
@@ -2914,13 +3043,23 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
       false,
     ),
     solveFullSixteenFlavorSlabSpectrum(
-      'Whole-slice GSP trap (g = 6.0, unquenched Strong SMG S^3)',
+      'Unquenched Deep PMS SMG S^3 (g = 12.0, chiral P_R-only)',
       d4PlusFull,
       d4MinusFull,
       d4Geometry.siteCount,
       4,
-      strongSmgCouplingG,
-      unquenchedStrongSmg.finalRotors,
+      deepSmgCouplingG,
+      unquenchedDeepSmg.finalRotors,
+      false,
+    ),
+    solveFullSixteenFlavorSlabSpectrum(
+      'Whole-slice GSP trap (g = 12.0, Deep PMS S^3)',
+      d4PlusFull,
+      d4MinusFull,
+      d4Geometry.siteCount,
+      4,
+      deepSmgCouplingG,
+      unquenchedDeepSmg.finalRotors,
       true,
     ),
   ]
@@ -2933,6 +3072,7 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
       unquenchedSu2OnlyIntermediate.summary,
       unquenchedFullIntermediate.summary,
       unquenchedStrongSmg.summary,
+      unquenchedDeepSmg.summary,
       unquenchedOrderedHiggs.summary,
     ],
     sixteenFlavorSlabControlsL4,
@@ -2940,7 +3080,7 @@ export function runPart1UnquenchedSpin7PfaffianAudit(): Part1UnquenchedSpin7Pfaf
 }
 
 // =================================================================================================
-// SECTION 2. PART 2 — GENUINE FIVE-DIMENSIONAL DYNAMICAL RADIAL GAUGE LINKS U_y(x, y) ON WARPED AdS_5
+// SECTION 2. PART 2: GENUINE FIVE-DIMENSIONAL DYNAMICAL RADIAL GAUGE LINKS U_y(x, y) ON WARPED AdS_5
 // =================================================================================================
 
 type FiveDGaugeRegime =
@@ -2963,7 +3103,7 @@ interface FiveDAnisotropicGaugeField {
   readonly meanDisorder5DRadial: number
 }
 
-function generateFiveDDynamicalGaugeField(
+export function generateFiveDDynamicalGaugeField(
   dimensions4D: readonly [number, number, number, number],
   slabDepthL5: number,
   betaUvSu2: number,
@@ -3626,9 +3766,15 @@ interface CompiledFiveDRadialOperator {
     outputReal: Float64Array,
     outputImaginary: Float64Array,
   ) => void
+  readonly applyMirrorGapProbeDaggerK: (
+    inputReal: Float64Array,
+    inputImaginary: Float64Array,
+    outputReal: Float64Array,
+    outputImaginary: Float64Array,
+  ) => void
 }
 
-function compileFiveDRadialOrbifoldOperator(
+export function compileFiveDRadialOrbifoldOperator(
   geometry: GenericD4TorusGeometry,
   field: FiveDAnisotropicGaugeField,
   domainWallMassM5: number,
@@ -3857,7 +4003,9 @@ function compileFiveDRadialOrbifoldOperator(
   }
 
   const mirrorLayerOffset = slabDepthL5 * dimension4D
-  const applyMirrorPairBlock = (
+  const applyWallPairBlock = (
+    layerOffset: number,
+    couplingStrength: number,
     inputReal: Float64Array,
     inputImaginary: Float64Array,
     inputOffset: number,
@@ -3867,10 +4015,10 @@ function compileFiveDRadialOrbifoldOperator(
     spinorStart: number,
     scale: number,
   ): void => {
-    if (mirrorCouplingG === 0) return
-    const factor = scale * mirrorCouplingG
+    if (couplingStrength === 0) return
+    const factor = scale * couplingStrength
     for (let site = 0; site < siteCount; site += 1) {
-      const siteBase = mirrorLayerOffset + site * 8
+      const siteBase = layerOffset + site * 8
       for (let colorRow = 0; colorRow < 2; colorRow += 1) {
         const colorColumn = 1 - colorRow
         const coupling = factor * (colorRow === 0 ? 1 : -1)
@@ -3918,7 +4066,9 @@ function compileFiveDRadialOrbifoldOperator(
       0,
       1,
     )
-    applyMirrorPairBlock(
+    applyWallPairBlock(
+      mirrorLayerOffset,
+      mirrorCouplingG,
       inputReal,
       inputImaginary,
       singleFieldDimension,
@@ -3928,7 +4078,9 @@ function compileFiveDRadialOrbifoldOperator(
       2,
       1,
     )
-    applyMirrorPairBlock(
+    applyWallPairBlock(
+      mirrorLayerOffset,
+      mirrorCouplingG,
       inputReal,
       inputImaginary,
       0,
@@ -3936,7 +4088,7 @@ function compileFiveDRadialOrbifoldOperator(
       outputImaginary,
       singleFieldDimension,
       0,
-      -1,
+      1,
     )
   }
 
@@ -3972,7 +4124,9 @@ function compileFiveDRadialOrbifoldOperator(
       2,
       1,
     )
-    applyMirrorPairBlock(
+    applyWallPairBlock(
+      mirrorLayerOffset,
+      mirrorCouplingG,
       inputReal,
       inputImaginary,
       singleFieldDimension,
@@ -3980,9 +4134,11 @@ function compileFiveDRadialOrbifoldOperator(
       outputImaginary,
       0,
       0,
-      -1,
+      1,
     )
-    applyMirrorPairBlock(
+    applyWallPairBlock(
+      mirrorLayerOffset,
+      mirrorCouplingG,
       inputReal,
       inputImaginary,
       0,
@@ -4006,6 +4162,68 @@ function compileFiveDRadialOrbifoldOperator(
     applyKPairDagger(temporaryReal, temporaryImaginary, outputReal, outputImaginary)
   }
 
+  // Exact 5D locally SU(2)_L x U(1) gauge-invariant mirror-gap probe K_both(g_0 = 2.0, g_{L_5}):
+  // adds the chiral-wall P_L-only twin pairing mass g_0 = 2.0 on y = 0 (leaving y = L_5 untouched),
+  // cleanly lifting all chiral zero modes so sigma_min(K_both) measures the exact mirror + bulk mass gap.
+  const chiralProbeMassG0 = 2.0
+  const applyMirrorGapProbeDaggerK = (
+    inputReal: Float64Array,
+    inputImaginary: Float64Array,
+    outputReal: Float64Array,
+    outputImaginary: Float64Array,
+  ): void => {
+    applyKPair(inputReal, inputImaginary, temporaryReal, temporaryImaginary)
+    applyWallPairBlock(
+      0,
+      chiralProbeMassG0,
+      inputReal,
+      inputImaginary,
+      singleFieldDimension,
+      temporaryReal,
+      temporaryImaginary,
+      0,
+      0,
+      1,
+    )
+    applyWallPairBlock(
+      0,
+      chiralProbeMassG0,
+      inputReal,
+      inputImaginary,
+      0,
+      temporaryReal,
+      temporaryImaginary,
+      singleFieldDimension,
+      2,
+      1,
+    )
+    applyKPairDagger(temporaryReal, temporaryImaginary, outputReal, outputImaginary)
+    applyWallPairBlock(
+      0,
+      chiralProbeMassG0,
+      temporaryReal,
+      temporaryImaginary,
+      singleFieldDimension,
+      outputReal,
+      outputImaginary,
+      0,
+      2,
+      1,
+    )
+    applyWallPairBlock(
+      0,
+      chiralProbeMassG0,
+      temporaryReal,
+      temporaryImaginary,
+      0,
+      outputReal,
+      outputImaginary,
+      singleFieldDimension,
+      0,
+      1,
+    )
+  }
+
   return {
     totalDimension,
     singleFieldDimension,
@@ -4015,6 +4233,7 @@ function compileFiveDRadialOrbifoldOperator(
     applyKPair,
     applyKPairDagger,
     applyKDaggerK,
+    applyMirrorGapProbeDaggerK,
   }
 }
 
@@ -4100,13 +4319,14 @@ export interface FiveDOrbifoldModeResult {
   readonly slabDepthL5: number
   readonly chiralLowestSingularValue: number
   readonly chiralWallWeightY0: number
+  readonly bulkMiddleWeight: number
   readonly mirrorWallLeakageYL5: number
   readonly mirrorModeMassGap: number
   readonly overlapChiralityViolation: number
   readonly adjointInnerProductConsistencyError: number
 }
 
-function solveCompiledFiveDRadialSlab(
+export function solveCompiledFiveDRadialSlab(
   operator: CompiledFiveDRadialOperator,
   lanczosSteps: number,
   chiralSeedOverride?: { readonly real: Float64Array; readonly imaginary: Float64Array },
@@ -4148,8 +4368,8 @@ function solveCompiledFiveDRadialSlab(
     const targetLayer = wall === 'chiral' ? 0 : slabDepthL5
     for (let index4 = 0; index4 < dimension4D; index4 += 1) {
       const spinor = index4 & 3
-      const weightBar = wall === 'chiral' ? (spinor >= 2 ? 1.0 : 0.002) : spinor < 2 ? 1.0 : 0.002
-      const weightPsi = wall === 'chiral' ? (spinor < 2 ? 1.0 : 0.002) : spinor >= 2 ? 1.0 : 0.002
+      const weightBar = wall === 'chiral' ? (spinor >= 2 ? 1.0 : 0.002) : spinor < 2 ? 1.0 : 0.08
+      const weightPsi = wall === 'chiral' ? (spinor < 2 ? 1.0 : 0.002) : spinor >= 2 ? 1.0 : 0.08
       const smooth =
         wall === 'chiral'
           ? 1 + 0.05 * Math.cos(0.618 * (index4 + 1))
@@ -4164,68 +4384,65 @@ function solveCompiledFiveDRadialSlab(
     return { real: seedReal, imaginary: seedImaginary }
   }
 
-  const extractModes = (wall: 'chiral' | 'mirror', seed: { readonly real: Float64Array; readonly imaginary: Float64Array }) => {
+  const extractLowestMode = (
+    wall: 'chiral' | 'mirror',
+    seed: { readonly real: Float64Array; readonly imaginary: Float64Array },
+  ) => {
     const eigenpairs = runComplexHermitianLanczosWithVectors(
       totalDimension,
       seed.real,
       seed.imaginary,
-      operator.applyKDaggerK,
+      wall === 'chiral' ? operator.applyKDaggerK : operator.applyMirrorGapProbeDaggerK,
       lanczosSteps,
-      wall === 'mirror' ? lanczosSteps : 6,
+      2,
     )
-    return eigenpairs.map((pair) => {
-      let weightY0 = 0
-      let weightYL5 = 0
-      let wrongChiralityWeight = 0
-      let totalWeight = 0
-      for (let layer = 0; layer < layerCount; layer += 1) {
-        const layerOffset = layer * dimension4D
-        for (let index4 = 0; index4 < dimension4D; index4 += 1) {
-          const topIndex = layerOffset + index4
-          const bottomIndex = singleFieldDimension + topIndex
-          const topWeight =
-            pair.vectorReal[topIndex]! * pair.vectorReal[topIndex]! +
-            pair.vectorImaginary[topIndex]! * pair.vectorImaginary[topIndex]!
-          const bottomWeight =
-            pair.vectorReal[bottomIndex]! * pair.vectorReal[bottomIndex]! +
-            pair.vectorImaginary[bottomIndex]! * pair.vectorImaginary[bottomIndex]!
-          totalWeight += topWeight + bottomWeight
-          if (layer === 0) weightY0 += topWeight + bottomWeight
-          if (layer === slabDepthL5) weightYL5 += topWeight + bottomWeight
-          const spinor = index4 & 3
-          if (spinor < 2) wrongChiralityWeight += topWeight
-          if (spinor >= 2) wrongChiralityWeight += bottomWeight
-        }
+    const pair = eigenpairs[0]!
+    let weightY0 = 0
+    let weightMiddle = 0
+    let weightYL5 = 0
+    let wrongChiralityWeight = 0
+    let totalWeight = 0
+    for (let layer = 0; layer < layerCount; layer += 1) {
+      const layerOffset = layer * dimension4D
+      for (let index4 = 0; index4 < dimension4D; index4 += 1) {
+        const topIndex = layerOffset + index4
+        const bottomIndex = singleFieldDimension + topIndex
+        const topWeight =
+          pair.vectorReal[topIndex]! * pair.vectorReal[topIndex]! +
+          pair.vectorImaginary[topIndex]! * pair.vectorImaginary[topIndex]!
+        const bottomWeight =
+          pair.vectorReal[bottomIndex]! * pair.vectorReal[bottomIndex]! +
+          pair.vectorImaginary[bottomIndex]! * pair.vectorImaginary[bottomIndex]!
+        totalWeight += topWeight + bottomWeight
+        if (layer === 0) weightY0 += topWeight + bottomWeight
+        else if (layer === slabDepthL5) weightYL5 += topWeight + bottomWeight
+        else weightMiddle += topWeight + bottomWeight
+        const spinor = index4 & 3
+        if (spinor < 2) wrongChiralityWeight += topWeight
+        if (spinor >= 2) wrongChiralityWeight += bottomWeight
       }
-      return {
-        singularValue: Math.sqrt(Math.max(0, pair.eigenvalue)),
-        chiralWallWeightY0: weightY0 / totalWeight,
-        mirrorWallWeightYL5: weightYL5 / totalWeight,
-        overlapChiralityViolation: 2 * Math.sqrt(wrongChiralityWeight / totalWeight),
-      }
-    })
+    }
+    return {
+      singularValue: Math.sqrt(Math.max(0, pair.eigenvalue)),
+      chiralWallWeightY0: weightY0 / totalWeight,
+      bulkMiddleWeight: weightMiddle / totalWeight,
+      mirrorWallWeightYL5: weightYL5 / totalWeight,
+      overlapChiralityViolation: 2 * Math.sqrt(wrongChiralityWeight / totalWeight),
+    }
   }
 
   const chiralSeed = chiralSeedOverride ?? buildDefaultWallSeed('chiral')
   const mirrorSeed = mirrorSeedOverride ?? buildDefaultWallSeed('mirror')
-  const chiralModes = extractModes('chiral', chiralSeed)
-  const mirrorModes = extractModes('mirror', mirrorSeed)
-  const chiralMode = chiralModes[0]!
-  // Inspect ALL Ritz vectors for the lowest mirror-sector mode (wrong-chirality > 1.0 & mirror-wall support),
-  // preventing low-lying 4D Weyl chiral kinetic modes on y = 0 from masquerading as the mirror gap
-  const mirrorMode =
-    mirrorModes.find(
-      (mode) => mode.overlapChiralityViolation > 1.0 && mode.mirrorWallWeightYL5 > 0.15,
-    ) ??
-    mirrorModes.find((mode) => mode.overlapChiralityViolation > 1.0) ??
-    mirrorModes[0]!
+  const chiralMode = extractLowestMode('chiral', chiralSeed)
+  const nonChiralMode = extractLowestMode('mirror', mirrorSeed)
 
   return {
     slabDepthL5,
     chiralLowestSingularValue: chiralMode.singularValue,
     chiralWallWeightY0: chiralMode.chiralWallWeightY0,
+    bulkMiddleWeight: chiralMode.bulkMiddleWeight,
     mirrorWallLeakageYL5: chiralMode.mirrorWallWeightYL5,
-    mirrorModeMassGap: mirrorMode.singularValue,
+    mirrorModeMassGap: nonChiralMode.singularValue,
     overlapChiralityViolation: chiralMode.overlapChiralityViolation,
     adjointInnerProductConsistencyError,
   }
@@ -4251,6 +4468,8 @@ export interface Part2FiveDRadialGaugeReport {
   readonly fullBoxCovariantLanczosDeltaSigma0: number
   readonly fullBoxCovariantLanczosDeltaMirrorGap: number
   readonly maximumAdjointInnerProductError: number
+  readonly ungappedMirrorGapControlG0: number
+  readonly gappedMirrorGapControlG2: number
   readonly rows: readonly FiveDRadialSweepRow[]
   readonly firstResurgentBetaByRegime: Readonly<Record<FiveDGaugeRegime, number | null>>
 }
@@ -4259,26 +4478,26 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
   const domainWallMassM5 = 0.75
   const mirrorCouplingG = 2.0
 
-  // 2A. Seed-independent dense log|det(K_pair)| 5D local gauge invariance audit on [2, 1, 1, 2], L_5 = 2 (N = 96)
-  const tinyGeometry = buildD4TorusGeometry([2, 1, 1, 2])
-  const tinyField = generateFiveDDynamicalGaugeField(
-    [2, 1, 1, 2],
-    2,
+  // 2A. Seed-independent dense log|det(K_pair)| 5D local gauge invariance audit on [2, 2, 2, 2], L_5 = 1 (N = 256)
+  const smallBoxGeometry = buildD4TorusGeometry([2, 2, 2, 2])
+  const smallBoxField = generateFiveDDynamicalGaugeField(
+    [2, 2, 2, 2],
+    1,
     4.5,
     'warped_ads5_proper_metric',
     10,
     0x11b00001n,
   )
-  const tinyGaugeTransformation = applyRandom5DLocalGaugeTransformation(tinyField, 0x11b00002n)
-  const tinyOperatorBefore = compileFiveDRadialOrbifoldOperator(
-    tinyGeometry,
-    tinyField,
+  const smallBoxGaugeTransformation = applyRandom5DLocalGaugeTransformation(smallBoxField, 0x11b00002n)
+  const smallBoxOperatorBefore = compileFiveDRadialOrbifoldOperator(
+    smallBoxGeometry,
+    smallBoxField,
     domainWallMassM5,
     mirrorCouplingG,
   )
-  const tinyOperatorAfter = compileFiveDRadialOrbifoldOperator(
-    tinyGeometry,
-    tinyGaugeTransformation.transformedField,
+  const smallBoxOperatorAfter = compileFiveDRadialOrbifoldOperator(
+    smallBoxGeometry,
+    smallBoxGaugeTransformation.transformedField,
     domainWallMassM5,
     mirrorCouplingG,
   )
@@ -4301,20 +4520,20 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
     }
     return { dimension, real, imaginary }
   }
-  const tinyDenseBefore = extractDenseMatrix(tinyOperatorBefore)
-  const tinyDenseAfter = extractDenseMatrix(tinyOperatorAfter)
-  const detTinyBefore = computeComplexLogDeterminant(
-    tinyDenseBefore.dimension,
-    tinyDenseBefore.real,
-    tinyDenseBefore.imaginary,
+  const smallDenseBefore = extractDenseMatrix(smallBoxOperatorBefore)
+  const smallDenseAfter = extractDenseMatrix(smallBoxOperatorAfter)
+  const detSmallBefore = computeComplexLogDeterminant(
+    smallDenseBefore.dimension,
+    smallDenseBefore.real,
+    smallDenseBefore.imaginary,
   )
-  const detTinyAfter = computeComplexLogDeterminant(
-    tinyDenseAfter.dimension,
-    tinyDenseAfter.real,
-    tinyDenseAfter.imaginary,
+  const detSmallAfter = computeComplexLogDeterminant(
+    smallDenseAfter.dimension,
+    smallDenseAfter.real,
+    smallDenseAfter.imaginary,
   )
   const seedIndependentDenseLogDetGaugeError = Math.abs(
-    detTinyBefore.logMagnitude - detTinyAfter.logMagnitude,
+    detSmallBefore.logMagnitude - detSmallAfter.logMagnitude,
   )
 
   // 2B. Full-box [4, 2, 4, 2], L_5 = 6 (N = 3,584) exact operator covariance & covariant Lanczos check
@@ -4425,13 +4644,13 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
   )
   const fullBefore = solveCompiledFiveDRadialSlab(
     fullOperatorBefore,
-    48,
+    40,
     chiralSeedBefore,
     mirrorSeedBefore,
   )
   const fullAfter = solveCompiledFiveDRadialSlab(
     fullOperatorAfter,
-    48,
+    40,
     chiralSeedAfter,
     mirrorSeedAfter,
   )
@@ -4440,6 +4659,8 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
     fullBefore.adjointInnerProductConsistencyError,
     fullAfter.adjointInnerProductConsistencyError,
   )
+  let ungappedMirrorGapControlG0 = 0
+  let gappedMirrorGapControlG2 = 0
 
   // 2C. Four-regime sweep across beta_UV in {14.0, 8.88, 6.0, 5.0, 3.6, 2.5} for L_5 in {4, 6}
   const regimes: readonly { readonly regime: FiveDGaugeRegime; readonly label: string }[] = [
@@ -4506,8 +4727,21 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
         domainWallMassM5,
         mirrorCouplingG,
       )
-      const slabL4 = solveCompiledFiveDRadialSlab(operatorL4, 44)
-      const slabL6 = solveCompiledFiveDRadialSlab(operatorL6, 44)
+      const slabL4 = solveCompiledFiveDRadialSlab(operatorL4, 26)
+      const slabL6 = solveCompiledFiveDRadialSlab(operatorL6, 28)
+      if (entry.regime === 'flat_five_d_unwarped' && betaUvSu2 === 8.88) {
+        const ungappedOperatorL6 = compileFiveDRadialOrbifoldOperator(
+          horosphereGeometry,
+          fieldL6,
+          domainWallMassM5,
+          0.0,
+        )
+        ungappedMirrorGapControlG0 = solveCompiledFiveDRadialSlab(
+          ungappedOperatorL6,
+          30,
+        ).mirrorModeMassGap
+        gappedMirrorGapControlG2 = slabL6.mirrorModeMassGap
+      }
       if (slabL4.adjointInnerProductConsistencyError > maximumAdjointError) {
         maximumAdjointError = slabL4.adjointInnerProductConsistencyError
       }
@@ -4553,13 +4787,15 @@ export function runPart2FiveDRadialGaugeAudit(): Part2FiveDRadialGaugeReport {
       fullBefore.mirrorModeMassGap - fullAfter.mirrorModeMassGap,
     ),
     maximumAdjointInnerProductError: maximumAdjointError,
+    ungappedMirrorGapControlG0,
+    gappedMirrorGapControlG2,
     rows,
     firstResurgentBetaByRegime,
   }
 }
 
 // =================================================================================================
-// SECTION 3. PART 3 — MIXED FUNDAMENTAL-ADJOINT & SYMANZIK-IMPROVED 5D BULK AUDIT ON CLEAN Q_3^(192)
+// SECTION 3. PART 3: MIXED FUNDAMENTAL-ADJOINT & SYMANZIK-IMPROVED 5D BULK AUDIT ON CLEAN Q_3^(192)
 // =================================================================================================
 
 function multiplySu2ByEncodedLink(
@@ -4596,14 +4832,15 @@ function initializeSu2Links(
   return links
 }
 
-// Exact Heatbath-Proposal Metropolis-Hastings + Over-Relaxation-Proposal MH + Exact Z_2 Center Flip
-// for SU(2) mixed fundamental-adjoint action S = sum [ beta_F (1 - x) + beta_A (1 - (4 x^2 - 1)/3) ].
-// At beta_A = 0, proposal acceptance is 100%, reducing identically to exact Creutz heatbath + OR.
-function sweepSu2FundamentalAdjointHybrid(
+// Separated full-lattice Heatbath-Proposal Metropolis-Hastings + Z_2 flip ('heatbath') and
+// microcanonical Over-Relaxation-Proposal MH ('overrelax') for SU(2) mixed fundamental-adjoint action
+// S = sum [ beta_F (1 - x) + beta_A (1 - (4 x^2 - 1)/3) ]. At beta_A = 0, both modes have 100% acceptance.
+function sweepSu2FundamentalAdjoint(
   complex: GaugeTwoComplex,
   links: Float64Array,
   betaFundamental: number,
   betaAdjoint: number,
+  mode: 'heatbath' | 'overrelax',
   sequence: DeterministicSplitMix64,
 ): void {
   const temporary1 = new Float64Array(4)
@@ -4615,8 +4852,8 @@ function sweepSu2FundamentalAdjointHybrid(
   }
   const stapleBuffer = new Float64Array(maximumStaples * 4)
   const { stapleOffsets, stapleLength, stapleLink0, stapleLink1, stapleLink2 } = complex
-  // Fixed state-independent proposal coupling canceling the linear adjoint tangent near P ~ 0.62
   const betaProposal = Math.max(0.25, betaFundamental + (8 / 3) * betaAdjoint * 0.62)
+  const hasAdjoint = Math.abs(betaAdjoint) > 1e-15
 
   for (let linkIndex = 0; linkIndex < complex.linkCount; linkIndex += 1) {
     const start = stapleOffsets[linkIndex]!
@@ -4655,10 +4892,12 @@ function sweepSu2FundamentalAdjointHybrid(
             ),
             temporary2)
           : temporary1
-      stapleBuffer[index * 4] = source[0]!
-      stapleBuffer[index * 4 + 1] = source[1]!
-      stapleBuffer[index * 4 + 2] = source[2]!
-      stapleBuffer[index * 4 + 3] = source[3]!
+      if (hasAdjoint) {
+        stapleBuffer[index * 4] = source[0]!
+        stapleBuffer[index * 4 + 1] = source[1]!
+        stapleBuffer[index * 4 + 2] = source[2]!
+        stapleBuffer[index * 4 + 3] = source[3]!
+      }
       sumStaple0 += source[0]!
       sumStaple1 += source[1]!
       sumStaple2 += source[2]!
@@ -4670,6 +4909,52 @@ function sweepSu2FundamentalAdjointHybrid(
     let u1 = links[linkOffset + 1]!
     let u2 = links[linkOffset + 2]!
     let u3 = links[linkOffset + 3]!
+    const stapleNorm = Math.hypot(sumStaple0, sumStaple1, sumStaple2, sumStaple3)
+
+    if (!hasAdjoint) {
+      if (stapleNorm < 1e-12) {
+        writeHaarRandomSu2(links, linkOffset, sequence)
+        continue
+      }
+      const unit0 = sumStaple0 / stapleNorm
+      const unit1 = sumStaple1 / stapleNorm
+      const unit2 = sumStaple2 / stapleNorm
+      const unit3 = sumStaple3 / stapleNorm
+      if (mode === 'heatbath') {
+        const sampled0 = sampleSu2HeatbathComponentZero(betaFundamental * stapleNorm, sequence)
+        const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
+        const cosPhi = 2 * sequence.nextOpenUnit() - 1
+        const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
+        const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
+        const proposed = quaternionProductTuple(
+          sampled0,
+          sinTheta * sinPhi * Math.cos(azimuth),
+          sinTheta * sinPhi * Math.sin(azimuth),
+          sinTheta * cosPhi,
+          unit0,
+          -unit1,
+          -unit2,
+          -unit3,
+        )
+        const inverseNorm = 1 / Math.hypot(proposed[0], proposed[1], proposed[2], proposed[3])
+        links[linkOffset] = proposed[0] * inverseNorm
+        links[linkOffset + 1] = proposed[1] * inverseNorm
+        links[linkOffset + 2] = proposed[2] * inverseNorm
+        links[linkOffset + 3] = proposed[3] * inverseNorm
+      } else {
+        const inner = u0 * unit0 - u1 * unit1 - u2 * unit2 - u3 * unit3
+        const r0 = 2 * inner * unit0 - u0
+        const r1 = -2 * inner * unit1 - u1
+        const r2 = -2 * inner * unit2 - u2
+        const r3 = -2 * inner * unit3 - u3
+        const inverseReflected = 1 / Math.hypot(r0, r1, r2, r3)
+        links[linkOffset] = r0 * inverseReflected
+        links[linkOffset + 1] = r1 * inverseReflected
+        links[linkOffset + 2] = r2 * inverseReflected
+        links[linkOffset + 3] = r3 * inverseReflected
+      }
+      continue
+    }
 
     const evaluateTerms = (x0: number, x1: number, x2: number, x3: number) => {
       let fundamentalSum = 0
@@ -4688,68 +4973,64 @@ function sweepSu2FundamentalAdjointHybrid(
     }
 
     let current = evaluateTerms(u0, u1, u2, u3)
-    const stapleNorm = Math.hypot(sumStaple0, sumStaple1, sumStaple2, sumStaple3)
 
-    // 1. Exact independent heatbath proposal from q(U') ~ exp(betaProposal * F(U'))
     if (stapleNorm > 1e-12) {
       const unit0 = sumStaple0 / stapleNorm
       const unit1 = sumStaple1 / stapleNorm
       const unit2 = sumStaple2 / stapleNorm
       const unit3 = sumStaple3 / stapleNorm
-      const sampled0 = sampleSu2HeatbathComponentZero(betaProposal * stapleNorm, sequence)
-      const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
-      const cosPhi = 2 * sequence.nextOpenUnit() - 1
-      const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
-      const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
-      const proposed = quaternionProductTuple(
-        sampled0,
-        sinTheta * sinPhi * Math.cos(azimuth),
-        sinTheta * sinPhi * Math.sin(azimuth),
-        sinTheta * cosPhi,
-        unit0,
-        -unit1,
-        -unit2,
-        -unit3,
-      )
-      const inverseNorm = 1 / Math.hypot(proposed[0], proposed[1], proposed[2], proposed[3])
-      const p0 = proposed[0] * inverseNorm
-      const p1 = proposed[1] * inverseNorm
-      const p2 = proposed[2] * inverseNorm
-      const p3 = proposed[3] * inverseNorm
-      const proposedTerms = evaluateTerms(p0, p1, p2, p3)
-      const logAcceptance =
-        (betaFundamental - betaProposal) * (proposedTerms.fundamentalSum - current.fundamentalSum) +
-        betaAdjoint * (proposedTerms.adjointSum - current.adjointSum)
-      if (logAcceptance >= 0 || Math.log(sequence.nextOpenUnit()) < logAcceptance) {
-        u0 = p0; u1 = p1; u2 = p2; u3 = p3
-        current = proposedTerms
+      if (mode === 'heatbath') {
+        const sampled0 = sampleSu2HeatbathComponentZero(betaProposal * stapleNorm, sequence)
+        const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
+        const cosPhi = 2 * sequence.nextOpenUnit() - 1
+        const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
+        const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
+        const proposed = quaternionProductTuple(
+          sampled0,
+          sinTheta * sinPhi * Math.cos(azimuth),
+          sinTheta * sinPhi * Math.sin(azimuth),
+          sinTheta * cosPhi,
+          unit0,
+          -unit1,
+          -unit2,
+          -unit3,
+        )
+        const inverseNorm = 1 / Math.hypot(proposed[0], proposed[1], proposed[2], proposed[3])
+        const p0 = proposed[0] * inverseNorm
+        const p1 = proposed[1] * inverseNorm
+        const p2 = proposed[2] * inverseNorm
+        const p3 = proposed[3] * inverseNorm
+        const proposedTerms = evaluateTerms(p0, p1, p2, p3)
+        const logAcceptance =
+          (betaFundamental - betaProposal) * (proposedTerms.fundamentalSum - current.fundamentalSum) +
+          betaAdjoint * (proposedTerms.adjointSum - current.adjointSum)
+        if (logAcceptance >= 0 || Math.log(sequence.nextOpenUnit()) < logAcceptance) {
+          u0 = p0; u1 = p1; u2 = p2; u3 = p3
+          current = proposedTerms
+        }
+        const logFlip = -2 * betaFundamental * current.fundamentalSum
+        if (logFlip >= 0 || Math.log(sequence.nextOpenUnit()) < logFlip) {
+          u0 = -u0; u1 = -u1; u2 = -u2; u3 = -u3
+        }
+      } else {
+        const inner = u0 * unit0 - u1 * unit1 - u2 * unit2 - u3 * unit3
+        const r0 = 2 * inner * unit0 - u0
+        const r1 = -2 * inner * unit1 - u1
+        const r2 = -2 * inner * unit2 - u2
+        const r3 = -2 * inner * unit3 - u3
+        const inverseReflected = 1 / Math.hypot(r0, r1, r2, r3)
+        const o0 = r0 * inverseReflected
+        const o1 = r1 * inverseReflected
+        const o2 = r2 * inverseReflected
+        const o3 = r3 * inverseReflected
+        const overRelaxedTerms = evaluateTerms(o0, o1, o2, o3)
+        const logOverRelax =
+          betaFundamental * (overRelaxedTerms.fundamentalSum - current.fundamentalSum) +
+          betaAdjoint * (overRelaxedTerms.adjointSum - current.adjointSum)
+        if (logOverRelax >= 0 || Math.log(sequence.nextOpenUnit()) < logOverRelax) {
+          u0 = o0; u1 = o1; u2 = o2; u3 = o3
+        }
       }
-
-      // 2. Exact self-inverse microcanonical over-relaxation reflection preserving F(U), MH-tested on beta_A * A(U)
-      const inner = u0 * unit0 - u1 * unit1 - u2 * unit2 - u3 * unit3
-      const r0 = 2 * inner * unit0 - u0
-      const r1 = -2 * inner * unit1 - u1
-      const r2 = -2 * inner * unit2 - u2
-      const r3 = -2 * inner * unit3 - u3
-      const inverseReflected = 1 / Math.hypot(r0, r1, r2, r3)
-      const o0 = r0 * inverseReflected
-      const o1 = r1 * inverseReflected
-      const o2 = r2 * inverseReflected
-      const o3 = r3 * inverseReflected
-      const overRelaxedTerms = evaluateTerms(o0, o1, o2, o3)
-      const logOverRelax =
-        betaFundamental * (overRelaxedTerms.fundamentalSum - current.fundamentalSum) +
-        betaAdjoint * (overRelaxedTerms.adjointSum - current.adjointSum)
-      if (logOverRelax >= 0 || Math.log(sequence.nextOpenUnit()) < logOverRelax) {
-        u0 = o0; u1 = o1; u2 = o2; u3 = o3
-        current = overRelaxedTerms
-      }
-    }
-
-    // 3. Exact self-inverse Z_2 center flip U -> -U (preserves adjoint term identically)
-    const logFlip = -2 * betaFundamental * current.fundamentalSum
-    if (logFlip >= 0 || Math.log(sequence.nextOpenUnit()) < logFlip) {
-      u0 = -u0; u1 = -u1; u2 = -u2; u3 = -u3
     }
 
     links[linkOffset] = u0
@@ -4981,21 +5262,26 @@ function leftMultiplySu2SubgroupInSu3(
   }
 }
 
-// Exact Cabibbo-Marinari Heatbath-Proposal MH + Over-Relaxation-Proposal MH + Z_3 Center Flip
-// for SU(3) mixed fundamental-adjoint action S = sum [ beta_F (1 - Re Tr U / 3) + beta_A (1 - (|Tr U|^2 - 1)/8) ].
-// At beta_A = 0, reduces identically to 100%-acceptance Cabibbo-Marinari heatbath + over-relaxation.
-function sweepSu3FundamentalAdjointHybrid(
+// Separated full-lattice Cabibbo-Marinari Heatbath-Proposal MH + Z_3 flip ('heatbath') and
+// microcanonical Over-Relaxation-Proposal MH ('overrelax') for SU(3) mixed fundamental-adjoint action
+// S = sum [ beta_F (1 - Re Tr U / 3) + beta_A (1 - (|Tr U|^2 - 1)/8) ].
+// At beta_A = 0, takes a fast summed-staple 100%-acceptance path matching exact Cabibbo-Marinari HB/OR.
+function sweepSu3FundamentalAdjoint(
   complex: GaugeTwoComplex,
   links: Float64Array,
   betaFundamental: number,
   betaAdjoint: number,
+  mode: 'heatbath' | 'overrelax',
   sequence: DeterministicSplitMix64,
 ): void {
   const { stapleOffsets, stapleLink0, stapleLink1 } = complex
   const maximumStaples = 8
-  const staples = new Float64Array(maximumStaples * 18)
+  const scratchStaple = new Float64Array(18)
+  const summedStaple = new Float64Array(18)
+  const summedProduct = new Float64Array(18)
   const products = new Float64Array(maximumStaples * 18)
   const betaProposal = Math.max(0.5, betaFundamental + (9 / 4) * betaAdjoint * 0.58)
+  const hasAdjoint = Math.abs(betaAdjoint) > 1e-15
   const omegaReal = -0.5
   const omegaImaginary = Math.sqrt(3) * 0.5
 
@@ -5006,36 +5292,89 @@ function sweepSu3FundamentalAdjointHybrid(
     if (stapleCount === 0) continue
 
     const linkOffset = linkIndex * 18
+
+    if (!hasAdjoint) {
+      summedStaple.fill(0)
+      for (let index = 0; index < stapleCount; index += 1) {
+        const slot = start + index
+        computeEncodedSu3TwoLinkProduct(
+          links,
+          stapleLink0[slot]!,
+          stapleLink1[slot]!,
+          scratchStaple,
+          0,
+        )
+        for (let entry = 0; entry < 18; entry += 1) {
+          summedStaple[entry] = summedStaple[entry]! + scratchStaple[entry]!
+        }
+      }
+      multiplySu3Into(links, linkOffset, summedStaple, 0, summedProduct, 0)
+      for (const [rowA, rowB] of SU3_SUBGROUP_PAIRS) {
+        const indexAA = rowA * 6 + 2 * rowA
+        const indexAB = rowA * 6 + 2 * rowB
+        const indexBA = rowB * 6 + 2 * rowA
+        const indexBB = rowB * 6 + 2 * rowB
+        const s0 = summedProduct[indexAA]! + summedProduct[indexBB]!
+        const s1 = -(summedProduct[indexAB + 1]! + summedProduct[indexBA + 1]!)
+        const s2 = summedProduct[indexBA]! - summedProduct[indexAB]!
+        const s3 = -(summedProduct[indexAA + 1]! - summedProduct[indexBB + 1]!)
+        const norm = Math.hypot(s0, s1, s2, s3)
+        if (norm <= 1e-12) continue
+        const unit0 = s0 / norm; const unit1 = s1 / norm
+        const unit2 = s2 / norm; const unit3 = s3 / norm
+        let r00R: number; let r00I: number; let r01R: number; let r01I: number
+        if (mode === 'heatbath') {
+          const sampled0 = sampleSu2HeatbathComponentZero((betaFundamental * norm) / 3, sequence)
+          const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
+          const cosPhi = 2 * sequence.nextOpenUnit() - 1
+          const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
+          const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
+          const rotation = quaternionProductTuple(
+            sampled0,
+            sinTheta * sinPhi * Math.cos(azimuth),
+            sinTheta * sinPhi * Math.sin(azimuth),
+            sinTheta * cosPhi,
+            unit0,
+            unit1,
+            unit2,
+            unit3,
+          )
+          r00R = rotation[0]; r00I = rotation[3]; r01R = rotation[2]; r01I = rotation[1]
+        } else {
+          r00R = 2 * unit0 * unit0 - 1
+          r00I = 2 * unit0 * unit3
+          r01R = 2 * unit0 * unit2
+          r01I = 2 * unit0 * unit1
+        }
+        leftMultiplySu2SubgroupInSu3(links, linkOffset, rowA, rowB, r00R, r00I, r01R, r01I)
+        leftMultiplySu2SubgroupInSu3(summedProduct, 0, rowA, rowB, r00R, r00I, r01R, r01I)
+      }
+      reunitarizeSu3InPlace(links, linkOffset)
+      continue
+    }
+
     for (let index = 0; index < stapleCount; index += 1) {
       const slot = start + index
       computeEncodedSu3TwoLinkProduct(
         links,
         stapleLink0[slot]!,
         stapleLink1[slot]!,
-        staples,
-        index * 18,
+        scratchStaple,
+        0,
       )
-      multiplySu3Into(links, linkOffset, staples, index * 18, products, index * 18)
+      multiplySu3Into(links, linkOffset, scratchStaple, 0, products, index * 18)
     }
 
-    const evaluateSums = () => {
-      let fundamentalSum = 0
-      let adjointSum = 0
-      for (let index = 0; index < stapleCount; index += 1) {
-        const offset = index * 18
-        const traceReal = products[offset]! + products[offset + 8]! + products[offset + 16]!
-        const traceImaginary =
-          products[offset + 1]! + products[offset + 9]! + products[offset + 17]!
-        fundamentalSum += traceReal / 3
-        adjointSum += (traceReal * traceReal + traceImaginary * traceImaginary - 1) / 8
-      }
-      return { fundamentalSum, adjointSum }
+    let currentFundamental = 0
+    let currentAdjoint = 0
+    for (let index = 0; index < stapleCount; index += 1) {
+      const offset = index * 18
+      const traceReal = products[offset]! + products[offset + 8]! + products[offset + 16]!
+      const traceImaginary = products[offset + 1]! + products[offset + 9]! + products[offset + 17]!
+      currentFundamental += traceReal / 3
+      currentAdjoint += (traceReal * traceReal + traceImaginary * traceImaginary - 1) / 8
     }
 
-    let current = evaluateSums()
-
-    // For each of the 3 SU(2) subgroups: (i) exact CM heatbath proposal with MH correction,
-    // (ii) exact self-inverse CM over-relaxation reflection with MH correction
     for (const [rowA, rowB, rowC] of SU3_SUBGROUP_PAIRS) {
       const indexAA = rowA * 6 + 2 * rowA
       const indexAB = rowA * 6 + 2 * rowB
@@ -5043,137 +5382,92 @@ function sweepSu3FundamentalAdjointHybrid(
       const indexBB = rowB * 6 + 2 * rowB
       const indexCC = rowC * 6 + 2 * rowC
 
-      const evaluateSubgroupCandidate = (
-        r00R: number,
-        r00I: number,
-        r01R: number,
-        r01I: number,
-      ) => {
-        let fundamentalSum = 0
-        let adjointSum = 0
-        for (let index = 0; index < stapleCount; index += 1) {
-          const offset = index * 18
-          const aaR = products[offset + indexAA]!; const aaI = products[offset + indexAA + 1]!
-          const abR = products[offset + indexAB]!; const abI = products[offset + indexAB + 1]!
-          const baR = products[offset + indexBA]!; const baI = products[offset + indexBA + 1]!
-          const bbR = products[offset + indexBB]!; const bbI = products[offset + indexBB + 1]!
-          const ccR = products[offset + indexCC]!; const ccI = products[offset + indexCC + 1]!
-          const traceReal =
-            r00R * aaR - r00I * aaI +
-            (r01R * baR - r01I * baI) -
-            (r01R * abR + r01I * abI) +
-            (r00R * bbR + r00I * bbI) +
-            ccR
-          const traceImaginary =
-            r00R * aaI + r00I * aaR +
-            (r01R * baI + r01I * baR) -
-            (r01R * abI - r01I * abR) +
-            (r00R * bbI - r00I * bbR) +
-            ccI
-          fundamentalSum += traceReal / 3
-          adjointSum += (traceReal * traceReal + traceImaginary * traceImaginary - 1) / 8
-        }
-        return { fundamentalSum, adjointSum }
+      let sumAAR = 0; let sumAAI = 0; let sumABR = 0; let sumABI = 0
+      let sumBAR = 0; let sumBAI = 0; let sumBBR = 0; let sumBBI = 0
+      for (let index = 0; index < stapleCount; index += 1) {
+        const offset = index * 18
+        sumAAR += products[offset + indexAA]!; sumAAI += products[offset + indexAA + 1]!
+        sumABR += products[offset + indexAB]!; sumABI += products[offset + indexAB + 1]!
+        sumBAR += products[offset + indexBA]!; sumBAI += products[offset + indexBA + 1]!
+        sumBBR += products[offset + indexBB]!; sumBBI += products[offset + indexBB + 1]!
       }
+      const s0 = sumAAR + sumBBR
+      const s1 = -(sumABI + sumBAI)
+      const s2 = sumBAR - sumABR
+      const s3 = -(sumAAI - sumBBI)
+      const norm = Math.hypot(s0, s1, s2, s3)
+      if (norm <= 1e-12) continue
 
-      const extractSubgroupStapleQuaternion = () => {
-        let sumAAR = 0; let sumAAI = 0; let sumABR = 0; let sumABI = 0
-        let sumBAR = 0; let sumBAI = 0; let sumBBR = 0; let sumBBI = 0
-        for (let index = 0; index < stapleCount; index += 1) {
-          const offset = index * 18
-          sumAAR += products[offset + indexAA]!; sumAAI += products[offset + indexAA + 1]!
-          sumABR += products[offset + indexAB]!; sumABI += products[offset + indexAB + 1]!
-          sumBAR += products[offset + indexBA]!; sumBAI += products[offset + indexBA + 1]!
-          sumBBR += products[offset + indexBB]!; sumBBI += products[offset + indexBB + 1]!
-        }
-        // Re Tr(R sum M_sub) = r0*(aaR + bbR) + r1*(-(abI + baI)) + r2*(baR - abR) + r3*(-(aaI - bbI))
-        const s0 = sumAAR + sumBBR
-        const s1 = -(sumABI + sumBAI)
-        const s2 = sumBAR - sumABR
-        const s3 = -(sumAAI - sumBBI)
-        const norm = Math.hypot(s0, s1, s2, s3)
-        return { s0, s1, s2, s3, norm }
-      }
-
-      // (i) Independent CM Heatbath proposal in this SU(2) subgroup: q(R) ~ exp((betaProposal/3) * Re Tr(R sum M))
-      const stapleQ = extractSubgroupStapleQuaternion()
-      if (stapleQ.norm > 1e-12) {
-        const unit0 = stapleQ.s0 / stapleQ.norm
-        const unit1 = stapleQ.s1 / stapleQ.norm
-        const unit2 = stapleQ.s2 / stapleQ.norm
-        const unit3 = stapleQ.s3 / stapleQ.norm
-        const sampled0 = sampleSu2HeatbathComponentZero((betaProposal * stapleQ.norm) / 3, sequence)
+      const unit0 = s0 / norm; const unit1 = s1 / norm
+      const unit2 = s2 / norm; const unit3 = s3 / norm
+      let r00R: number; let r00I: number; let r01R: number; let r01I: number
+      if (mode === 'heatbath') {
+        const sampled0 = sampleSu2HeatbathComponentZero((betaProposal * norm) / 3, sequence)
         const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
         const cosPhi = 2 * sequence.nextOpenUnit() - 1
         const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
         const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
-        const sampled1 = sinTheta * sinPhi * Math.cos(azimuth)
-        const sampled2 = sinTheta * sinPhi * Math.sin(azimuth)
-        const sampled3 = sinTheta * cosPhi
-        // Note: R_unit = (unit0, +unit1, +unit2, +unit3) maximizes Re Tr(R M_sum) = 2 * (r0*s0 + r1*s1 + r2*s2 + r3*s3)?
-        // Check: Re Tr(R M) = r0*(aaR+bbR) + r3*(-aaI+bbI) + r2*(baR-abR) + r1*(-abI-baI) = r0*s0 + r1*s1 + r2*s2 + r3*s3!
-        // With W = (sampled0, sampled1, sampled2, sampled3), product W * U_unit has dot with unit = sampled0!
-        // Specifically R = W * R_unit (quaternion product with R_unit = (unit0, unit1, unit2, unit3)):
-        // Wait: (W * R_unit) . R_unit = W_0 * ||R_unit||^2 = sampled0!
-        // Check! If W = (1, 0, 0, 0), R = R_unit -> R . S = +norm!
-        // Using quaternionProductTuple(W, (unit0, unit1, unit2, unit3)) gives R = W * R_unit?
-        // Check: (a * b) . b = a_0 |b|^2 ONLY when dot is Euclidean 4D dot (not conj)!
-        // Let's check Euclidean dot of quaternionProductTuple(W, U) with U:
-        // (w0 u0 - w1 u1 - w2 u2 - w3 u3)*u0 + (w0 u1 + w1 u0 - w2 u3 + w3 u2)*u1 + ... = w0*(u0^2+u1^2+u2^2+u3^2) = w0!!
-        // EXACT!
         const rotation = quaternionProductTuple(
           sampled0,
-          sampled1,
-          sampled2,
-          sampled3,
+          sinTheta * sinPhi * Math.cos(azimuth),
+          sinTheta * sinPhi * Math.sin(azimuth),
+          sinTheta * cosPhi,
           unit0,
           unit1,
           unit2,
           unit3,
         )
-        const r00R = rotation[0]; const r00I = rotation[3]
-        const r01R = rotation[2]; const r01I = rotation[1]
-        const proposed = evaluateSubgroupCandidate(r00R, r00I, r01R, r01I)
-        const logAcceptance =
-          (betaFundamental - betaProposal) * (proposed.fundamentalSum - current.fundamentalSum) +
-          betaAdjoint * (proposed.adjointSum - current.adjointSum)
-        if (logAcceptance >= 0 || Math.log(sequence.nextOpenUnit()) < logAcceptance) {
-          leftMultiplySu2SubgroupInSu3(links, linkOffset, rowA, rowB, r00R, r00I, r01R, r01I)
-          for (let index = 0; index < stapleCount; index += 1) {
-            leftMultiplySu2SubgroupInSu3(products, index * 18, rowA, rowB, r00R, r00I, r01R, r01I)
-          }
-          current = proposed
-        }
+        r00R = rotation[0]; r00I = rotation[3]; r01R = rotation[2]; r01I = rotation[1]
+      } else {
+        r00R = 2 * unit0 * unit0 - 1
+        r00I = 2 * unit0 * unit3
+        r01R = 2 * unit0 * unit2
+        r01I = 2 * unit0 * unit1
       }
 
-      // (ii) Exact self-inverse CM over-relaxation reflection R_OR = (2 u0^2 - 1, 2 u0 u1, 2 u0 u2, 2 u0 u3)
-      // Note R_OR leaves Re Tr(R_OR sum M) = Re Tr(sum M) invariant (exact fundamental energy conservation!)
-      const stapleAfter = extractSubgroupStapleQuaternion()
-      if (stapleAfter.norm > 1e-12) {
-        const unit0 = stapleAfter.s0 / stapleAfter.norm
-        const unit1 = stapleAfter.s1 / stapleAfter.norm
-        const unit2 = stapleAfter.s2 / stapleAfter.norm
-        const unit3 = stapleAfter.s3 / stapleAfter.norm
-        const r00R = 2 * unit0 * unit0 - 1
-        const r00I = 2 * unit0 * unit3
-        const r01R = 2 * unit0 * unit2
-        const r01I = 2 * unit0 * unit1
-        const overRelaxed = evaluateSubgroupCandidate(r00R, r00I, r01R, r01I)
-        const logOverRelax =
-          betaFundamental * (overRelaxed.fundamentalSum - current.fundamentalSum) +
-          betaAdjoint * (overRelaxed.adjointSum - current.adjointSum)
-        if (logOverRelax >= 0 || Math.log(sequence.nextOpenUnit()) < logOverRelax) {
-          leftMultiplySu2SubgroupInSu3(links, linkOffset, rowA, rowB, r00R, r00I, r01R, r01I)
-          for (let index = 0; index < stapleCount; index += 1) {
-            leftMultiplySu2SubgroupInSu3(products, index * 18, rowA, rowB, r00R, r00I, r01R, r01I)
-          }
-          current = overRelaxed
+      let proposedFundamental = 0
+      let proposedAdjoint = 0
+      for (let index = 0; index < stapleCount; index += 1) {
+        const offset = index * 18
+        const aaR = products[offset + indexAA]!; const aaI = products[offset + indexAA + 1]!
+        const abR = products[offset + indexAB]!; const abI = products[offset + indexAB + 1]!
+        const baR = products[offset + indexBA]!; const baI = products[offset + indexBA + 1]!
+        const bbR = products[offset + indexBB]!; const bbI = products[offset + indexBB + 1]!
+        const ccR = products[offset + indexCC]!; const ccI = products[offset + indexCC + 1]!
+        const traceReal =
+          r00R * aaR - r00I * aaI +
+          (r01R * baR - r01I * baI) -
+          (r01R * abR + r01I * abI) +
+          (r00R * bbR + r00I * bbI) +
+          ccR
+        const traceImaginary =
+          r00R * aaI + r00I * aaR +
+          (r01R * baI + r01I * baR) -
+          (r01R * abI - r01I * abR) +
+          (r00R * bbI - r00I * bbR) +
+          ccI
+        proposedFundamental += traceReal / 3
+        proposedAdjoint += (traceReal * traceReal + traceImaginary * traceImaginary - 1) / 8
+      }
+
+      const logAcceptance =
+        mode === 'heatbath'
+          ? (betaFundamental - betaProposal) * (proposedFundamental - currentFundamental) +
+            betaAdjoint * (proposedAdjoint - currentAdjoint)
+          : betaFundamental * (proposedFundamental - currentFundamental) +
+            betaAdjoint * (proposedAdjoint - currentAdjoint)
+
+      if (logAcceptance >= 0 || Math.log(sequence.nextOpenUnit()) < logAcceptance) {
+        leftMultiplySu2SubgroupInSu3(links, linkOffset, rowA, rowB, r00R, r00I, r01R, r01I)
+        for (let index = 0; index < stapleCount; index += 1) {
+          leftMultiplySu2SubgroupInSu3(products, index * 18, rowA, rowB, r00R, r00I, r01R, r01I)
         }
+        currentFundamental = proposedFundamental
+        currentAdjoint = proposedAdjoint
       }
     }
 
-    // (iii) Exact ergodic Z_3 center-phase flip U -> omega^{+-1} U (preserves adjoint term identically)
-    {
+    if (mode === 'heatbath') {
       const sign = sequence.nextOpenUnit() < 0.5 ? 1 : -1
       const cReal = omegaReal
       const cImaginary = sign * omegaImaginary
@@ -5181,11 +5475,10 @@ function sweepSu3FundamentalAdjointHybrid(
       for (let index = 0; index < stapleCount; index += 1) {
         const offset = index * 18
         const traceReal = products[offset]! + products[offset + 8]! + products[offset + 16]!
-        const traceImaginary =
-          products[offset + 1]! + products[offset + 9]! + products[offset + 17]!
+        const traceImaginary = products[offset + 1]! + products[offset + 9]! + products[offset + 17]!
         proposedFundamental += (cReal * traceReal - cImaginary * traceImaginary) / 3
       }
-      const logFlip = betaFundamental * (proposedFundamental - current.fundamentalSum)
+      const logFlip = betaFundamental * (proposedFundamental - currentFundamental)
       if (logFlip >= 0 || Math.log(sequence.nextOpenUnit()) < logFlip) {
         for (let entry = 0; entry < 9; entry += 1) {
           const r = links[linkOffset + 2 * entry]!
@@ -5244,11 +5537,12 @@ function measureSu3FundamentalAndAdjointPlaquettes(
   }
 }
 
-function sweepSu2SymanzikCombinedHeatbathAndOverRelaxation(
+function sweepSu2SymanzikCombined(
   combinedComplex: GaugeTwoComplex,
   links: Float64Array,
   betaThreeCycle: number,
   betaFourCycle: number,
+  overRelax: boolean,
   sequence: DeterministicSplitMix64,
 ): void {
   const temporary1 = new Float64Array(4)
@@ -5302,32 +5596,41 @@ function sweepSu2SymanzikCombinedHeatbathAndOverRelaxation(
     }
     const unit0 = staple0 / norm; const unit1 = staple1 / norm
     const unit2 = staple2 / norm; const unit3 = staple3 / norm
-    const sampled0 = sampleSu2HeatbathComponentZero(norm, sequence)
-    const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
-    const cosPhi = 2 * sequence.nextOpenUnit() - 1
-    const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
-    const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
-    const heatbath = quaternionProductTuple(
-      sampled0,
-      sinTheta * sinPhi * Math.cos(azimuth),
-      sinTheta * sinPhi * Math.sin(azimuth),
-      sinTheta * cosPhi,
-      unit0,
-      -unit1,
-      -unit2,
-      -unit3,
-    )
-    const inverseHB = 1 / Math.hypot(heatbath[0], heatbath[1], heatbath[2], heatbath[3])
-    const u0 = heatbath[0] * inverseHB; const u1 = heatbath[1] * inverseHB
-    const u2 = heatbath[2] * inverseHB; const u3 = heatbath[3] * inverseHB
-    const inner = u0 * unit0 - u1 * unit1 - u2 * unit2 - u3 * unit3
-    const r0 = 2 * inner * unit0 - u0; const r1 = -2 * inner * unit1 - u1
-    const r2 = -2 * inner * unit2 - u2; const r3 = -2 * inner * unit3 - u3
-    const inverseOR = 1 / Math.hypot(r0, r1, r2, r3)
-    links[linkOffset] = r0 * inverseOR
-    links[linkOffset + 1] = r1 * inverseOR
-    links[linkOffset + 2] = r2 * inverseOR
-    links[linkOffset + 3] = r3 * inverseOR
+    if (!overRelax) {
+      const sampled0 = sampleSu2HeatbathComponentZero(norm, sequence)
+      const sinTheta = Math.sqrt(Math.max(0, 1 - sampled0 * sampled0))
+      const cosPhi = 2 * sequence.nextOpenUnit() - 1
+      const sinPhi = Math.sqrt(Math.max(0, 1 - cosPhi * cosPhi))
+      const azimuth = 2 * Math.PI * sequence.nextOpenUnit()
+      const heatbath = quaternionProductTuple(
+        sampled0,
+        sinTheta * sinPhi * Math.cos(azimuth),
+        sinTheta * sinPhi * Math.sin(azimuth),
+        sinTheta * cosPhi,
+        unit0,
+        -unit1,
+        -unit2,
+        -unit3,
+      )
+      const inverseHB = 1 / Math.hypot(heatbath[0], heatbath[1], heatbath[2], heatbath[3])
+      links[linkOffset] = heatbath[0] * inverseHB
+      links[linkOffset + 1] = heatbath[1] * inverseHB
+      links[linkOffset + 2] = heatbath[2] * inverseHB
+      links[linkOffset + 3] = heatbath[3] * inverseHB
+    } else {
+      const u0 = links[linkOffset]!
+      const u1 = links[linkOffset + 1]!
+      const u2 = links[linkOffset + 2]!
+      const u3 = links[linkOffset + 3]!
+      const inner = u0 * unit0 - u1 * unit1 - u2 * unit2 - u3 * unit3
+      const r0 = 2 * inner * unit0 - u0; const r1 = -2 * inner * unit1 - u1
+      const r2 = -2 * inner * unit2 - u2; const r3 = -2 * inner * unit3 - u3
+      const inverseOR = 1 / Math.hypot(r0, r1, r2, r3)
+      links[linkOffset] = r0 * inverseOR
+      links[linkOffset + 1] = r1 * inverseOR
+      links[linkOffset + 2] = r2 * inverseOR
+      links[linkOffset + 3] = r3 * inverseOR
+    }
   }
 }
 
@@ -5438,11 +5741,20 @@ function verifyMixedSamplersAgainstExactQuadrature(
   const su2Sequence = new DeterministicSplitMix64(0x11c00001n)
   const su2SingleLinks = initializeSu2Links(singleTriangleComplex, false, su2Sequence)
   for (let sweep = 0; sweep < 200; sweep += 1) {
-    sweepSu2FundamentalAdjointHybrid(
+    sweepSu2FundamentalAdjoint(
       singleTriangleComplex,
       su2SingleLinks,
       betaFundamentalSu2,
       betaAdjointSu2,
+      'heatbath',
+      su2Sequence,
+    )
+    sweepSu2FundamentalAdjoint(
+      singleTriangleComplex,
+      su2SingleLinks,
+      betaFundamentalSu2,
+      betaAdjointSu2,
+      'overrelax',
       su2Sequence,
     )
   }
@@ -5450,11 +5762,20 @@ function verifyMixedSamplersAgainstExactQuadrature(
   let su2Sum = 0
   let su2SumSquared = 0
   for (let sample = 0; sample < su2Samples; sample += 1) {
-    sweepSu2FundamentalAdjointHybrid(
+    sweepSu2FundamentalAdjoint(
       singleTriangleComplex,
       su2SingleLinks,
       betaFundamentalSu2,
       betaAdjointSu2,
+      'heatbath',
+      su2Sequence,
+    )
+    sweepSu2FundamentalAdjoint(
+      singleTriangleComplex,
+      su2SingleLinks,
+      betaFundamentalSu2,
+      betaAdjointSu2,
+      'overrelax',
       su2Sequence,
     )
     const plaquette = measureSu2FundamentalAndAdjointPlaquettes(
@@ -5510,11 +5831,20 @@ function verifyMixedSamplersAgainstExactQuadrature(
   const su3Sequence = new DeterministicSplitMix64(0x11c00002n)
   const su3SingleLinks = initializeSu3Links(singleTriangleComplex, false, su3Sequence)
   for (let sweep = 0; sweep < 200; sweep += 1) {
-    sweepSu3FundamentalAdjointHybrid(
+    sweepSu3FundamentalAdjoint(
       singleTriangleComplex,
       su3SingleLinks,
       betaFundamentalSu3,
       betaAdjointSu3,
+      'heatbath',
+      su3Sequence,
+    )
+    sweepSu3FundamentalAdjoint(
+      singleTriangleComplex,
+      su3SingleLinks,
+      betaFundamentalSu3,
+      betaAdjointSu3,
+      'overrelax',
       su3Sequence,
     )
   }
@@ -5522,11 +5852,20 @@ function verifyMixedSamplersAgainstExactQuadrature(
   let su3Sum = 0
   let su3SumSquared = 0
   for (let sample = 0; sample < su3Samples; sample += 1) {
-    sweepSu3FundamentalAdjointHybrid(
+    sweepSu3FundamentalAdjoint(
       singleTriangleComplex,
       su3SingleLinks,
       betaFundamentalSu3,
       betaAdjointSu3,
+      'heatbath',
+      su3Sequence,
+    )
+    sweepSu3FundamentalAdjoint(
+      singleTriangleComplex,
+      su3SingleLinks,
+      betaFundamentalSu3,
+      betaAdjointSu3,
+      'overrelax',
       su3Sequence,
     )
     const plaquette = measureSu3FundamentalAndAdjointPlaquettes(
@@ -5632,12 +5971,12 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
     readonly betaAdjoint: number
     readonly betaFundamentals: readonly number[]
   }[] = [
-    { betaAdjoint: 0.5, betaFundamentals: [1.0, 1.5, 1.85, 2.05, 2.35, 2.8] },
-    { betaAdjoint: 0.0, betaFundamentals: [2.2, 2.75, 2.95, 3.15, 3.5, 3.9] },
-    { betaAdjoint: -0.5, betaFundamentals: [3.2, 3.7, 3.95, 4.2, 4.6, 5.1] },
-    { betaAdjoint: -1.0, betaFundamentals: [4.2, 4.65, 4.95, 5.25, 5.65, 6.2] },
-    { betaAdjoint: -1.5, betaFundamentals: [4.9, 5.45, 5.8, 6.15, 6.6, 7.2] },
-    { betaAdjoint: -2.0, betaFundamentals: [5.5, 6.15, 6.55, 6.95, 7.5, 8.2] },
+    { betaAdjoint: 0.5, betaFundamentals: [1.4, 1.95, 2.25, 2.45, 2.85] },
+    { betaAdjoint: 0.0, betaFundamentals: [2.3, 2.75, 2.95, 3.15, 3.55] },
+    { betaAdjoint: -0.5, betaFundamentals: [2.5, 3.25, 3.65, 3.95, 4.55] },
+    { betaAdjoint: -1.0, betaFundamentals: [2.9, 3.6, 4.15, 4.65, 5.4] },
+    { betaAdjoint: -1.5, betaFundamentals: [4.15, 4.55, 5.05, 5.65, 6.5] },
+    { betaAdjoint: -2.0, betaFundamentals: [5.5, 5.95, 6.5, 7.1, 7.8] },
   ]
 
   const su2MixedSlices: MixedActionSliceSummary[] = []
@@ -5658,15 +5997,45 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
       const runBranch = (coldStart: boolean, seed: bigint) => {
         const sequence = new DeterministicSplitMix64(seed)
         const links = initializeSu2Links(complex, coldStart, sequence)
-        for (let sweep = 0; sweep < 22; sweep += 1) {
-          sweepSu2FundamentalAdjointHybrid(complex, links, betaFundamental, betaAdjoint, sequence)
+        for (let sweep = 0; sweep < 10; sweep += 1) {
+          sweepSu2FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'heatbath',
+            sequence,
+          )
+          sweepSu2FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'overrelax',
+            sequence,
+          )
         }
         let fundamentalSum = 0
         let fundamentalSquaredSum = 0
         let adjointSum = 0
-        const measurementSweeps = 14
+        const measurementSweeps = 6
         for (let sweep = 0; sweep < measurementSweeps; sweep += 1) {
-          sweepSu2FundamentalAdjointHybrid(complex, links, betaFundamental, betaAdjoint, sequence)
+          sweepSu2FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'heatbath',
+            sequence,
+          )
+          sweepSu2FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'overrelax',
+            sequence,
+          )
           const snapshot = measureSu2FundamentalAndAdjointPlaquettes(complex, links)
           fundamentalSum += snapshot.fundamentalPlaquette
           fundamentalSquaredSum += snapshot.fundamentalPlaquette * snapshot.fundamentalPlaquette
@@ -5732,8 +6101,8 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
     readonly betaFundamentals: readonly number[]
   }[] = [
     { betaAdjoint: 0.0, betaFundamentals: [6.4, 7.1, 7.45, 7.85, 8.88] },
-    { betaAdjoint: -1.0, betaFundamentals: [7.8, 8.7, 9.2, 9.8, 10.8] },
-    { betaAdjoint: -2.0, betaFundamentals: [9.0, 10.0, 10.7, 11.4, 12.6] },
+    { betaAdjoint: -1.0, betaFundamentals: [7.0, 8.1, 8.7, 9.6, 10.6] },
+    { betaAdjoint: -2.0, betaFundamentals: [7.4, 8.5, 9.4, 10.6, 12.0] },
   ]
 
   const su3MixedSlices: MixedActionSliceSummary[] = []
@@ -5747,6 +6116,9 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
     let peakSusceptibility = 0
     let weightedSum = 0
     let weightTotal = 0
+    const isBareWilson = Math.abs(betaAdjoint) < 1e-12
+    const thermalizationHeatbathSweeps = isBareWilson ? 20 : 8
+    const measurementHeatbathSweeps = isBareWilson ? 8 : 4
 
     for (let pointIndex = 0; pointIndex < specification.betaFundamentals.length; pointIndex += 1) {
       const betaFundamental = specification.betaFundamentals[pointIndex]!
@@ -5754,25 +6126,61 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
       const runBranch = (coldStart: boolean, seed: bigint) => {
         const sequence = new DeterministicSplitMix64(seed)
         const links = initializeSu3Links(complex, coldStart, sequence)
-        for (let sweep = 0; sweep < 24; sweep += 1) {
-          sweepSu3FundamentalAdjointHybrid(complex, links, betaFundamental, betaAdjoint, sequence)
+        for (let sweep = 0; sweep < thermalizationHeatbathSweeps; sweep += 1) {
+          sweepSu3FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'heatbath',
+            sequence,
+          )
+          if ((sweep & 1) === 1) {
+            sweepSu3FundamentalAdjoint(
+              complex,
+              links,
+              betaFundamental,
+              betaAdjoint,
+              'overrelax',
+              sequence,
+            )
+          }
         }
         let fundamentalSum = 0
         let fundamentalSquaredSum = 0
         let adjointSum = 0
-        const measurementSweeps = 10
-        for (let sweep = 0; sweep < measurementSweeps; sweep += 1) {
-          sweepSu3FundamentalAdjointHybrid(complex, links, betaFundamental, betaAdjoint, sequence)
+        for (let sweep = 0; sweep < measurementHeatbathSweeps; sweep += 1) {
+          sweepSu3FundamentalAdjoint(
+            complex,
+            links,
+            betaFundamental,
+            betaAdjoint,
+            'heatbath',
+            sequence,
+          )
+          if ((sweep & 1) === 1) {
+            sweepSu3FundamentalAdjoint(
+              complex,
+              links,
+              betaFundamental,
+              betaAdjoint,
+              'overrelax',
+              sequence,
+            )
+          }
           const snapshot = measureSu3FundamentalAndAdjointPlaquettes(complex, links)
           fundamentalSum += snapshot.fundamentalPlaquette
           fundamentalSquaredSum += snapshot.fundamentalPlaquette * snapshot.fundamentalPlaquette
           adjointSum += snapshot.adjointPlaquette
         }
-        const meanFundamental = fundamentalSum / measurementSweeps
+        const meanFundamental = fundamentalSum / measurementHeatbathSweeps
         const susceptibility =
           complex.plaquetteCount *
-          Math.max(0, fundamentalSquaredSum / measurementSweeps - meanFundamental * meanFundamental)
-        return { meanFundamental, meanAdjoint: adjointSum / measurementSweeps, susceptibility }
+          Math.max(
+            0,
+            fundamentalSquaredSum / measurementHeatbathSweeps - meanFundamental * meanFundamental,
+          )
+        return { meanFundamental, meanAdjoint: adjointSum / measurementHeatbathSweeps, susceptibility }
       }
 
       const baseSeed = 0x11c20000n + BigInt(sliceIndex * 200 + pointIndex * 13)
@@ -5900,24 +6308,42 @@ export function runPart3MixedQ3BulkPhaseAudit(): Part3MixedQ3BulkPhaseReport {
       const runBranch = (coldStart: boolean, seed: bigint) => {
         const sequence = new DeterministicSplitMix64(seed)
         const links = initializeSu2Links(combinedComplex, coldStart, sequence)
-        for (let sweep = 0; sweep < 18; sweep += 1) {
-          sweepSu2SymanzikCombinedHeatbathAndOverRelaxation(
+        for (let sweep = 0; sweep < 10; sweep += 1) {
+          sweepSu2SymanzikCombined(
             combinedComplex,
             links,
             betaThreeCycle,
             betaFourCycle,
+            false,
+            sequence,
+          )
+          sweepSu2SymanzikCombined(
+            combinedComplex,
+            links,
+            betaThreeCycle,
+            betaFourCycle,
+            true,
             sequence,
           )
         }
         let sum = 0
         let sumSquared = 0
-        const measurementSweeps = 12
+        const measurementSweeps = 6
         for (let sweep = 0; sweep < measurementSweeps; sweep += 1) {
-          sweepSu2SymanzikCombinedHeatbathAndOverRelaxation(
+          sweepSu2SymanzikCombined(
             combinedComplex,
             links,
             betaThreeCycle,
             betaFourCycle,
+            false,
+            sequence,
+          )
+          sweepSu2SymanzikCombined(
+            combinedComplex,
+            links,
+            betaThreeCycle,
+            betaFourCycle,
+            true,
             sequence,
           )
           const plaquette3 = measureSu2FundamentalAndAdjointPlaquettes(complex, links).fundamentalPlaquette

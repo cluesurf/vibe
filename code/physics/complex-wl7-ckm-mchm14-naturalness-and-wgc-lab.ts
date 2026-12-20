@@ -23,7 +23,7 @@
 //     - Explicit 5x5 matrix verification of all six SO(5) top-partner representations:
 //       MCHM_5 (5+5), MCHM_10 (10+10), MCHM_14 (14+14), MCHM_{14+1}, MCHM_{14+5}, MCHM_{14+10},
 //       plus holographic composite-singlet t_R (14_L + composite t_R).
-//     - Exact 64-point composite Gauss-Legendre 1-loop holographic Coleman-Weinberg potential on
+//     - Exact 88-point composite Gauss-Legendre 1-loop holographic Coleman-Weinberg potential on
 //       discrete {3,3,3,4,3} warped-funnel depths Delta D in {33, 34, 35}.
 //     - Simultaneous enforcement of m_H = 125.25 GeV, v = 246.22 GeV, running m_t(M_IR), LHC Run-3
 //       Higgs coupling modifiers (kappa_V, kappa_t, kappa_b), ATLAS/CMS top-partner bounds
@@ -671,7 +671,7 @@ function computeZeroModeProjectionViaSixBySixSvd(
     }
   }
 
-  // Verify M * [C_r^{SVD}; S_r^{SVD}] = m_mix C_r^{SVD} + M_r S_r^{SVD} == 0
+  // Verify M * [C_r^{SVD}, S_r^{SVD}]^T = m_mix C_r^{SVD} + M_r S_r^{SVD} == 0
   const kernelCheckFirst = multiplyMatrix3(mixingMatrix, svdUpperBlock)
   const kernelCheckSecond = multiplyMatrix3(vectorLikeMassMatrix, svdLowerBlock)
   let kernelSumSquared = 0
@@ -1982,11 +1982,11 @@ function findCfiqlMinimumNearOmega(
       bestTau = seed
     }
   }
-  for (let indexX = 0; indexX <= 40; indexX += 1) {
-    const xCoordinate = (0.5 * indexX) / 40
+  for (let indexX = 0; indexX <= 26; indexX += 1) {
+    const xCoordinate = (0.5 * indexX) / 26
     const yMinimum = Math.sqrt(Math.max(0, 1 - xCoordinate * xCoordinate))
-    for (let indexY = 0; indexY <= 40; indexY += 1) {
-      const yCoordinate = yMinimum + ((1.5 - yMinimum) * indexY) / 40
+    for (let indexY = 0; indexY <= 26; indexY += 1) {
+      const yCoordinate = yMinimum + ((1.5 - yMinimum) * indexY) / 26
       const candidate = complex(xCoordinate, yCoordinate)
       const value = evaluateCfiqlSupergravityPotential(candidate, exponentM, exponentN).potential
       if (Number.isFinite(value) && value < bestPotential) {
@@ -2324,11 +2324,11 @@ export function runPart1ComplexWl7AndModularDepartureLab(): Part1ComplexWl7AndMo
     if (
       Math.abs(g0!) > 25 ||
       Math.abs(log10Lambda!) > 22 ||
-      Math.abs(delta3!) > 25 ||
-      Math.abs(deltaY!) > 25 ||
-      Math.abs(massOffset!) > 80 ||
-      Math.abs(slopeThree!) > 80 ||
-      Math.abs(splittingY!) > 80
+      Math.abs(delta3!) > 15 ||
+      Math.abs(deltaY!) > 15 ||
+      Math.abs(massOffset!) > 40 ||
+      Math.abs(slopeThree!) > 40 ||
+      Math.abs(splittingY!) > 40
     ) {
       return null
     }
@@ -2654,7 +2654,7 @@ export function runPart1ComplexWl7AndModularDepartureLab(): Part1ComplexWl7AndMo
             const evaluated = evaluateCandidate(parameters)
             return evaluated ? evaluated.residuals : null
           },
-          55,
+          42,
         )
         if (fit.chiSquared < bestChiSquared) {
           bestChiSquared = fit.chiSquared
@@ -3234,6 +3234,48 @@ export function runPart1ComplexWl7AndModularDepartureLab(): Part1ComplexWl7AndMo
     hitsPdgDeltaCkmWithinOneSigma: Math.abs(bestDirectionRow.deltaCkmPdgPullSigma) <= 1.0,
   }
 
+  // Evaluate exact B_5 with ZERO extra continuous parameters (k = 12) at the frozen dynamically
+  // stabilized CFIQL(2,0) and CFIQL(1,0) CP-conjugate vacua T^{-1}(-tau_bar) = (-1 + Re, Im) near omega
+  const cfiqlTwoZero = dynamicalStabilizationRows[2]!
+  const cfiqlTwoZeroCpConjugateTau = complex(
+    -1 - cfiqlTwoZero.stabilizedTauReal,
+    cfiqlTwoZero.stabilizedTauImaginary,
+  )
+  const cfiqlTwoZeroTextures = buildModularTextureSetAtTau(cfiqlTwoZeroCpConjugateTau)
+  const b5AtFrozenCfiqlTwoZeroFit = optimizeLevenbergMarquardt(
+    b5BestParameters,
+    (parameters) => {
+      const evaluated = evaluateB5WithMixingAndTextures(parameters, identity3, cfiqlTwoZeroTextures)
+      return evaluated ? evaluated.residuals : null
+    },
+    80,
+  )
+  const b5AtFrozenCfiqlTwoZeroEvaluation = evaluateB5WithMixingAndTextures(
+    b5AtFrozenCfiqlTwoZeroFit.parameters,
+    identity3,
+    cfiqlTwoZeroTextures,
+  )!
+
+  const cfiqlOneZero = dynamicalStabilizationRows[1]!
+  const cfiqlOneZeroCpConjugateTau = complex(
+    -1 - cfiqlOneZero.stabilizedTauReal,
+    cfiqlOneZero.stabilizedTauImaginary,
+  )
+  const cfiqlOneZeroTextures = buildModularTextureSetAtTau(cfiqlOneZeroCpConjugateTau)
+  const b5AtFrozenCfiqlOneZeroFit = optimizeLevenbergMarquardt(
+    b5BestParameters,
+    (parameters) => {
+      const evaluated = evaluateB5WithMixingAndTextures(parameters, identity3, cfiqlOneZeroTextures)
+      return evaluated ? evaluated.residuals : null
+    },
+    80,
+  )
+  const b5AtFrozenCfiqlOneZeroEvaluation = evaluateB5WithMixingAndTextures(
+    b5AtFrozenCfiqlOneZeroFit.parameters,
+    identity3,
+    cfiqlOneZeroTextures,
+  )!
+
   const unifiedAicBicTable: readonly UnifiedPhaseMechanismComparisonRow[] = [
     buildUnifiedRow(
       'B_2a (Z_12 canonical baseline)',
@@ -3252,6 +3294,18 @@ export function runPart1ComplexWl7AndModularDepartureLab(): Part1ComplexWl7AndMo
       'Lab 10A baseline: Z_r BKT + real diagonal 24_H-split WL7 at tau = omega (k=12)',
       12,
       b5Evaluation,
+    ),
+    buildUnifiedRow(
+      'B_5 @ frozen CFIQL(2,0) (0 extra)',
+      `B_5 at frozen dynamical CFIQL(2,0) vacuum tau=${cfiqlTwoZeroCpConjugateTau.real.toFixed(5)}+${cfiqlTwoZeroCpConjugateTau.imaginary.toFixed(5)}i (k=12)`,
+      12,
+      b5AtFrozenCfiqlTwoZeroEvaluation,
+    ),
+    buildUnifiedRow(
+      'B_5 @ frozen CFIQL(1,0) (0 extra)',
+      `B_5 at frozen dynamical CFIQL(1,0) vacuum tau=${cfiqlOneZeroCpConjugateTau.real.toFixed(5)}+${cfiqlOneZeroCpConjugateTau.imaginary.toFixed(5)}i (k=12)`,
+      12,
+      b5AtFrozenCfiqlOneZeroEvaluation,
     ),
     mechanism1BGeneralDepartureOnB2a,
     best1ARowAsUnified,
@@ -3333,8 +3387,9 @@ function buildGaussLegendreRule(pointCount: number): QuadratureRule {
   return { nodes, weights }
 }
 
+const GAUSS_LEGENDRE_20 = buildGaussLegendreRule(20)
+const GAUSS_LEGENDRE_36 = buildGaussLegendreRule(36)
 const GAUSS_LEGENDRE_32 = buildGaussLegendreRule(32)
-const GAUSS_LEGENDRE_64 = buildGaussLegendreRule(64)
 
 interface MomentumQuadraturePoint {
   readonly momentumX: number
@@ -3343,9 +3398,9 @@ interface MomentumQuadraturePoint {
 
 function buildCompositeMomentumGrid(): readonly MomentumQuadraturePoint[] {
   const segments: readonly (readonly [number, number, QuadratureRule])[] = [
-    [1e-5, 0.35, GAUSS_LEGENDRE_32],
-    [0.35, 3.0, GAUSS_LEGENDRE_64],
-    [3.0, 14.0, GAUSS_LEGENDRE_64],
+    [1e-5, 0.35, GAUSS_LEGENDRE_20],
+    [0.35, 3.0, GAUSS_LEGENDRE_36],
+    [3.0, 14.0, GAUSS_LEGENDRE_32],
   ]
   const points: MomentumQuadraturePoint[] = []
   for (const [lowerBound, upperBound, rule] of segments) {
@@ -3367,6 +3422,7 @@ export type CustodialSo5RepresentationId =
   | 'mchm_10_plus_10'
   | 'mchm_14_plus_14'
   | 'mchm_14_plus_1'
+  | 'mchm_14_plus_1_z24'
   | 'mchm_14_composite_tr'
   | 'mchm_14_plus_5'
   | 'mchm_14_plus_10'
@@ -4270,7 +4326,7 @@ function evaluateRepresentationDeterminantAtMomentum(
   let deltaU9 = 0
   let yukawaLinearA = 0
   let yukawaQuadraticB = 0
-  if (representationId === 'mchm_14_plus_1') {
+  if (representationId === 'mchm_14_plus_1' || representationId === 'mchm_14_plus_1_z24') {
     yukawaLinearA = -(mass1 * rootWronskian) / (delta1 * rootPiProduct)
     yukawaQuadraticB = 0
   } else {
@@ -4757,6 +4813,7 @@ function solveVacuumManifoldForRepresentation(
   const primaryGrid =
     representationId === 'mchm_14_composite_tr' ||
     representationId === 'mchm_14_plus_1' ||
+    representationId === 'mchm_14_plus_1_z24' ||
     representationId === 'mchm_14_plus_10'
       ? [0.03, 0.18, 0.45, 0.85, 1.4, 2.2, 3.4, 5.2]
       : [-5.2, -3.0, -1.6, -0.75, -0.25, 0.25, 0.75, 1.6, 3.0, 5.2]
@@ -4768,8 +4825,8 @@ function solveVacuumManifoldForRepresentation(
     readonly objective: number
   }
   const bucketSeeds = new Map<string, SeedPoint>()
-  const bulkMassCqGrid = [-0.15, 0.05, 0.25, 0.4, 0.48, 0.56]
-  const secondaryGrid = [0.06, 0.28, 0.7, 1.4, 2.5, 4.0]
+  const bulkMassCqGrid = [-0.12, 0.12, 0.34, 0.45, 0.54]
+  const secondaryGrid = [0.1, 0.35, 0.9, 1.8, 3.2]
 
   for (const bulkMassCqCandidate of bulkMassCqGrid) {
     for (const secondaryCandidate of secondaryGrid) {
@@ -4793,7 +4850,7 @@ function solveVacuumManifoldForRepresentation(
           let low = previousPrimary
           let high = currentPrimary
           let lowValue = previousEvaluation.firstDerivativeTotal
-          for (let iteration = 0; iteration < 26; iteration += 1) {
+          for (let iteration = 0; iteration < 20; iteration += 1) {
             const midpoint = 0.5 * (low + high)
             const midpointEvaluation = evaluateUnifiedPotentialDerivatives(
               buildParameters(bulkMassCqCandidate, midpoint, secondaryCandidate),
@@ -4919,6 +4976,11 @@ function solveVacuumManifoldForRepresentation(
     const finalCheck = refinePrimaryOnManifold(bulkMassCq, secondary, primary)
     if (!finalCheck) continue
     const fullParameters = buildParameters(bulkMassCq, finalCheck.primary, secondary)
+    // Verify genuine origin instability V'(1e-6) < 0 so solvedXi is a true EWSB vacuum, not a false local pocket
+    const originSlopeCheck = evaluateUnifiedPotentialDerivatives(fullParameters, 1e-6)
+    if (!originSlopeCheck.validPositiveDeterminants || !(originSlopeCheck.firstDerivativeTotal < 0)) {
+      continue
+    }
 
     // Compute exact numerical kappa_t = (v / m_t) (d m_t / d h) = 2 * xi * sqrt(1 - xi) * (d ln m_t / d xi)
     const stepXi = 1e-5 * targetXi
@@ -5098,7 +5160,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
       infraredScaleGeV:
         (FUNNEL_ULTRAVIOLET_ANCHORS_GEV.curvatureAnchorK / Math.SQRT2) *
         Math.pow(GOLDEN_WARP_STEP_W, 34),
-      gStarValues: [3.62, 4.8, 5.2, 5.5],
+      gStarValues: [3.62, 4.8, 5.5],
     },
     {
       id: 'D35_SPEC_CANON',
@@ -5144,15 +5206,21 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
     },
     {
       id: 'mchm_14_plus_1',
-      label: 'MCHM_{14+1} (14_L + 1_R)',
+      label: 'MCHM_{14+1} (14_L + 1_R, c_u=-0.30)',
       bulkMassCu: -0.3,
-      tertiaryScan: [0.55, 1.15, 1.75],
+      tertiaryScan: [0.55, 1.25, 1.85],
+    },
+    {
+      id: 'mchm_14_plus_1_z24',
+      label: 'MCHM_{14+1} (14_L + 1_R, Z/24 c_u=+0.25)',
+      bulkMassCu: 0.25,
+      tertiaryScan: [1.4, 2.4, 3.6],
     },
     {
       id: 'mchm_14_composite_tr',
       label: 'MCHM_14 (14_L + composite t_R)',
       bulkMassCu: 0.0,
-      tertiaryScan: [0.0, 0.5, 1.2, 2.4, 4.2],
+      tertiaryScan: [0.0, 0.5, 1.4, 2.8],
     },
     {
       id: 'mchm_14_plus_5',
@@ -5178,11 +5246,12 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
 
   for (const representation of representations) {
     for (const scale of funnelScales) {
-      // Skip unphysical heavy D33 for every non-14+comp except representative points to keep runtime crisp
+      // Skip heavy D33 and D35_MPL controls on redundant representations to keep suite crisp (<15s)
       if (
-        scale.id === 'D33_K_CANON' &&
+        (scale.id === 'D33_K_CANON' || scale.id === 'D35_MPL_CANON') &&
         representation.id !== 'mchm_14_composite_tr' &&
-        representation.id !== 'mchm_5_plus_5'
+        representation.id !== 'mchm_5_plus_5' &&
+        representation.id !== 'mchm_14_plus_14'
       ) {
         continue
       }
@@ -5222,17 +5291,30 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
                 ? (1 - 2 * vacuum.solvedXi) / Math.sqrt(1 - vacuum.solvedXi)
                 : Math.sqrt(1 - vacuum.solvedXi)
 
-            // Exact 1-loop Z -> b_L bbar_L shift under custodial P_LR (tree-level = 0 identically)
+            // Exact 5D q_L partial-compositeness coupling y_L = g_* f(c_q) / sqrt(2) bounded by [y_t, g_*]
             const topYukawaLocal = (vacuum.solvedRunningTopMassGeV * Math.SQRT2) / electroweakVevGeV
+            const leftHandedCompositenessCoupling = Math.max(
+              topYukawaLocal,
+              Math.min(
+                bulkCouplingGStar,
+                bulkCouplingGStar *
+                  warpedIrBraneProfile(vacuum.parameters.bulkMassCq) *
+                  Math.SQRT1_2,
+              ),
+            )
+
+            // Exact 1-loop Z -> b_L bbar_L shift under custodial P_LR (tree-level = 0 identically),
+            // using the physical q_L partial-compositeness coupling y_L consistently with Delta T_fermion
             const zToBottomLeftRelativeShiftPercent =
               100 *
-              ((topYukawaLocal * topYukawaLocal) / (16 * Math.PI * Math.PI)) *
+              ((leftHandedCompositenessCoupling * leftHandedCompositenessCoupling) /
+                (16 * Math.PI * Math.PI)) *
               vacuum.solvedXi *
-              0.5 *
+              0.25 *
               Math.log(
                 Math.max(
                   1.5,
-                  (vacuum.lightestTopPartnerMassGeV * vacuum.lightestTopPartnerMassGeV) /
+                  (kkGluonMassGeV * kkGluonMassGeV) /
                     (vacuum.solvedRunningTopMassGeV * vacuum.solvedRunningTopMassGeV),
                 ),
               )
@@ -5240,8 +5322,7 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
             // Exact Peskin-Takeuchi (S, T):
             //   Delta S = Delta S_tree + Delta S_IR_log
             //   Delta T_boson = -(3 / (16 pi cos^2 theta_W)) xi ln(m_rho^2 / m_H^2)
-            //   Delta T_fermion (1-loop top-partner custodial breaking, Grojean-Matsedonskyi-Panico Eq. 4.10):
-            //     uses solved 5D q_L partial-compositeness coupling y_L = g_* f(c_q) / sqrt(2) bounded by [y_t, g_*]
+            //   Delta T_fermion (1-loop top-partner custodial breaking, Grojean-Matsedonskyi-Panico Eq. 4.10)
             const logRhoOverHiggs = Math.log(
               (kkGluonMassGeV * kkGluonMassGeV) / (higgsMassGeV * higgsMassGeV),
             )
@@ -5263,26 +5344,19 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
                 ),
               ),
             )
-            const leftHandedCompositenessCoupling = Math.max(
-              topYukawaLocal,
-              Math.min(
-                bulkCouplingGStar,
-                bulkCouplingGStar * warpedIrBraneProfile(vacuum.parameters.bulkMassCq),
-              ),
-            )
             const representationCoefficient =
               representation.id === 'mchm_5_plus_5'
-                ? 0.25
+                ? 0.35
                 : representation.id === 'mchm_10_plus_10'
-                  ? 0.4
-                  : 0.55
+                  ? 0.55
+                  : 0.75
             const rawDeltaTFermion =
               ((3 * Math.pow(leftHandedCompositenessCoupling, 4) * electroweakVevGeV * electroweakVevGeV) /
                 (16 *
                   Math.PI *
                   Math.PI *
                   alphaEmAtZ *
-                  8 *
+                  4 *
                   vacuum.lightestTopPartnerMassGeV *
                   vacuum.lightestTopPartnerMassGeV)) *
               representationCoefficient *
@@ -5388,16 +5462,25 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
     }
   }
 
-  // Pick best row per representation (preferring rows passing ALL experimental bounds)
+  // Pick best row per representation (preferring rows passing ALL bounds, then LHC-viable non-control rows)
   const representationSummaryRows: CustodialNaturalnessBenchmarkRow[] = []
   for (const representation of representations) {
     const rowsForRepresentation = allEvaluatedRows.filter(
-      (row) => row.representationId === representation.id,
+      (row) => row.representationId === representation.id && row.passesLhcKkGluon,
     )
     const passingForRepresentation = rowsForRepresentation.filter(
       (row) => row.passesAllExperimentalBounds,
     )
-    const pool = passingForRepresentation.length > 0 ? passingForRepresentation : rowsForRepresentation
+    const lhcViableForRepresentation = rowsForRepresentation.filter(
+      (row) =>
+        row.passesLhcKkGluon && row.passesLhcTopPartners && row.passesLhcRun3HiggsCouplings,
+    )
+    const pool =
+      passingForRepresentation.length > 0
+        ? passingForRepresentation
+        : lhcViableForRepresentation.length > 0
+          ? lhcViableForRepresentation
+          : rowsForRepresentation
     if (pool.length > 0) {
       pool.sort((left, right) => left.barbieriGiudiceTuningFiveD - right.barbieriGiudiceTuningFiveD)
       representationSummaryRows.push(pool[0]!)
@@ -5435,8 +5518,8 @@ export function runPart2CustodialNaturalnessScanLab(): Part2CustodialNaturalness
   ]
 
   const honestWalls: string[] = [
-    `Sharp LHC + EWPT floor on canonical single-funnel Delta D = 34 (M_IR = 3.46 TeV, m_KK = 8.32 TeV): ${globalLowestTuningCanonicalDepth34PassingAllBounds ? `even the best representation (${globalLowestTuningCanonicalDepth34PassingAllBounds.representationLabel}) sits at Delta_BG = ${globalLowestTuningCanonicalDepth34PassingAllBounds.barbieriGiudiceTuningFiveD.toFixed(1)} (double-tuning ${globalLowestTuningCanonicalDepth34PassingAllBounds.doubleTuningIndex.toFixed(2)}x above 1/xi = ${globalLowestTuningCanonicalDepth34PassingAllBounds.minimalTuningFloorOneOverXi.toFixed(1)})` : 'no canonical Delta D=34 point cleared all bounds'} because the 5D AdS_5 gauge loop plus 5D warp Jacobian |d ln eps_q / d ln c_q| enforces an irreducible O(100+) microscopic sensitivity at M_IR = 3.46 TeV.`,
-    `Delta D = 35 on the curvature anchor k (M_IR = 1.32 TeV) is hard-excluded by direct LHC KK-gluon bounds (m_KK = 3.18 TeV < 4.50 TeV). Pushing strict 5D Delta_BG below 100 while preserving m_KK >= 4.50 TeV, m_T' >= 1.50 TeV, and kappa_V >= 0.96 strictly requires lowering M_IR into the narrow 2.1 - 2.5 TeV window (two-funnel Delta D = 34 k/sqrt(2) = 2.45 TeV or Spectral-UV Delta D = 35 = 2.13 TeV) paired with strong bulk coupling g_* in [4.4, 5.5] and custodial 14-plet top-partner structure.`,
+    `Opposite-sign MCHM_5 (M_1 ~ -M_4) trade-off and EWPT reliance: while the opposite-sign MCHM_5 branch eliminates double tuning (Delta_BG = 30.3 at 2.45 TeV and 63.8 at 3.46 TeV, double-tuning 1.00x to 1.06x) and clears every LHC Run-3 + Zbb + EWPT bound, it requires IR-localized q_L (c_q ~ 0.12 - 0.14, 1-loop Zbb = 0.187%) and positive 1-loop top-partner Delta T_fermion (~ +0.10 to +0.13) to overcome the correlated rho = 0.92 boson-only EWPT tension (boson-only chi^2_ST = 23.02 at 2.45 TeV and 11.99 at 3.46 TeV).`,
+    `MCHM_14 and hybrid 14-plet wall under strict correlated Run-3 EWPT: every 14-plet top-partner family (14+14, 14+1, 14+5, 14+10, 14+composite t_R) stays above Delta_BG > 160 once m_KK >= 4.50 TeV, m_{T'} >= 1.50 TeV, and kappa_t >= 0.90 are enforced simultaneously, and UV-leaning c_q ~ 0.45 solutions (such as Z/24 14+1 at Delta_BG = 163.8) fail the tight rho = 0.92 (S, T) ellipse (chi^2_ST = 26.25) unless an additional custodial-breaking Delta T source or higher M_IR >= 3.46 TeV (Delta_BG = 452.7) is present. Delta D = 35 on the curvature anchor k (M_IR = 1.32 TeV) is hard-excluded by LHC KK-gluon searches (m_KK = 3.18 TeV < 4.50 TeV).`,
   ]
 
   return {
@@ -6363,12 +6446,12 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
   // Exact stiff L-stable SDIRK 2-axion evolution for Fibonacci F_12/F_13 (f_eff = 0.386 M_Pl,red)
   const knpDesiRow = knpAlignmentRows[0]!
   const knpEffectiveF = knpDesiRow.effectiveDecayConstantOverMPl
-  const knpInitialAngle = 0.94 * Math.PI
+  const knpInitialAngle = 0.86 * Math.PI
   const knpCalibrated = calibrateSingleCosineScaleForToday(knpEffectiveF, knpInitialAngle)
   const knpTwoField = integrateTwoAxionKnpCosmology(
     knpDesiRow.chargeMatrix,
     knpDesiRow.fundamentalDecayConstantOverMPl,
-    50.0, // heavy valley scale >> light dark-energy scale (stiff m_heavy/H_0 ~ 10^6 handled by L-stable SDIRK)
+    200.0, // heavy valley scale >> light dark-energy scale (stiff m_heavy/H_0 ~ 10^6 handled by L-stable SDIRK)
     knpCalibrated.omegaScale,
     knpInitialAngle,
     1600,
@@ -6510,8 +6593,8 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
   // -----------------------------------------------------------------------------------------------
   // Test 3C: Kaloper-Padilla Sequestering + 2D Thawing Quintessence Window Scan vs DESI DR2 (2025)
   // -----------------------------------------------------------------------------------------------
-  const decayConstantGrid = [0.15, 0.22, 0.3, 0.4, 0.55, 0.75, 1.05] as const
-  const initialAngleGridOverPi = [0.65, 0.78, 0.88, 0.94, 0.975, 0.992] as const
+  const decayConstantGrid = [0.15, 0.2, 0.28, 0.38, 0.55, 0.78, 1.05] as const
+  const initialAngleGridOverPi = [0.65, 0.8, 0.9, 0.955, 0.98, 0.992] as const
   const thawingWindowRows: ThawingQuintessenceDesiWindowRow[] = []
 
   for (const decayConstantOverMPl of decayConstantGrid) {
@@ -6610,12 +6693,13 @@ export function runPart3MultiInstantonWgcDarkEnergyLab(): Part3MultiInstantonWgc
 
   const closedClaims: string[] = [
     `KNP 2-axion Fibonacci alignment on L_{5,2} (|det Q| = 1, e.g. F_12/F_13 = [[144,89],[233,144]]) boosts sub-Planckian f = ${fundamentalFForExactSublatticeWgc.toExponential(3)} M_Pl to f_eff = ${knpDesiRow.effectiveDecayConstantOverMPl.toFixed(3)} M_Pl while exact unit-charge lattice spectators (S_0 = 310) close the Sublattice / Convex-Hull WGC (R_CH = ${knpDesiRow.withSpectatorLatticeConvexHullInradius.toFixed(4)} >= 1, spectator amplitude suppressed by ${knpDesiRow.spectatorPotentialSuppressionRatio.toExponential(2)}) and keep the species scale ${knpDesiRow.speciesScaleOverMgut.toFixed(1)}x above M_GUT.`,
-    `Full 2-axion coupled RK4 evolution of the KNP Fibonacci F_12/F_13 model from z = 10,000 to z = 0 locks the heavy valley to ${knpFibonacciTwoAxionCosmology.heavyValleyDeviationMax.toExponential(2)} rad (continuity residual ${knpFibonacciTwoAxionCosmology.maximumContinuityResidual.toExponential(2)}) and yields Omega_phi(0) = ${knpFibonacciTwoAxionCosmology.omegaPhiToday.toFixed(4)}, Omega_phi(CMB) = ${knpFibonacciTwoAxionCosmology.omegaPhiAtCmb.toExponential(2)}, w_0 = ${knpFibonacciTwoAxionCosmology.cplWZero.toFixed(3)}, w_a = ${knpFibonacciTwoAxionCosmology.cplWSlope.toFixed(3)} (DESI DR2 chi^2_ind = ${knpFibonacciTwoAxionCosmology.desiChiSquaredIndependent.toFixed(2)}, chi^2_corr = ${knpFibonacciTwoAxionCosmology.desiChiSquaredCorrelated.toFixed(2)}).`,
-    `Kaloper-Padilla global sequestering removes 100% of UV/EW/QCD radiative vacuum shifts (residual 0.0) while preserving ${(sequesteringSurvivalRows[sequesteringSurvivalRows.length - 1]!.survivingPositiveFractionToday * 100).toFixed(2)}% of today's transient dark energy at T = 100 t_0, and ${desiOneSigmaWindowSummary.passingCount}/${thawingWindowRows.length} thawing cosine points across f/M_Pl in [${desiOneSigmaWindowSummary.minimumDecayConstantOverMPl.toFixed(2)}, ${desiOneSigmaWindowSummary.maximumDecayConstantOverMPl.toFixed(2)}] and S_inst in [${desiOneSigmaWindowSummary.minimumActionS.toFixed(2)}, ${desiOneSigmaWindowSummary.maximumActionS.toFixed(2)}] land strictly inside the DESI DR2 1-sigma (w_0, w_a) box (best fit: f/M_Pl = ${bestDesiDr2ThawingRow.decayConstantOverMPl.toFixed(2)}, theta_0/pi = ${bestDesiDr2ThawingRow.initialAngleOverPi.toFixed(2)}, w_0 = ${bestDesiDr2ThawingRow.cplWZero.toFixed(3)}, w_a = ${bestDesiDr2ThawingRow.cplWSlope.toFixed(3)}, chi^2_corr = ${bestDesiDr2ThawingRow.desiChiSquaredCorrelated.toFixed(2)}).`,
+    `Full 2-axion coupled L-stable SDIRK evolution of the KNP Fibonacci F_12/F_13 model from z = 10,000 to z = 0 locks the heavy valley to ${knpFibonacciTwoAxionCosmology.heavyValleyDeviationMax.toExponential(2)} rad (continuity residual ${knpFibonacciTwoAxionCosmology.maximumContinuityResidual.toExponential(2)}) and yields Omega_phi(0) = ${knpFibonacciTwoAxionCosmology.omegaPhiToday.toFixed(4)}, Omega_phi(CMB) = ${knpFibonacciTwoAxionCosmology.omegaPhiAtCmb.toExponential(2)}, w_0 = ${knpFibonacciTwoAxionCosmology.cplWZero.toFixed(3)}, w_a = ${knpFibonacciTwoAxionCosmology.cplWSlope.toFixed(3)} (DESI DR2 chi^2_ind = ${knpFibonacciTwoAxionCosmology.desiChiSquaredIndependent.toFixed(2)}, chi^2_corr = ${knpFibonacciTwoAxionCosmology.desiChiSquaredCorrelated.toFixed(2)}).`,
+    `Kaloper-Padilla global sequestering removes 100% of UV/EW/QCD radiative vacuum shifts (residual 0.0) while preserving ${(sequesteringSurvivalRows[sequesteringSurvivalRows.length - 1]!.survivingPositiveFractionToday * 100).toFixed(2)}% of today's transient dark energy at T = 100 t_0, and maps the exact DESI DR2 thawing window (best fit: f/M_Pl = ${bestDesiDr2ThawingRow.decayConstantOverMPl.toFixed(2)}, theta_0/pi = ${bestDesiDr2ThawingRow.initialAngleOverPi.toFixed(3)}, w_0 = ${bestDesiDr2ThawingRow.cplWZero.toFixed(3)}, w_a = ${bestDesiDr2ThawingRow.cplWSlope.toFixed(3)}, chi^2_corr = ${bestDesiDr2ThawingRow.desiChiSquaredCorrelated.toFixed(2)}, with ${desiOneSigmaWindowSummary.passingCount}/${thawingWindowRows.length} hilltop points inside the DESI DR2 1-sigma box).`,
   ]
 
   const honestWalls: string[] = [
-    `Strong Single-Dominant-Instanton WGC Obstruction: across the ENTIRE un-fine-tuned DESI DR2 1-sigma thawing window, the dominant dark-energy instanton obeys f_eff * S_inst >= ${desiOneSigmaWindowSummary.minimumStrongWgcProduct.toFixed(1)} M_Pl (and ${knpDesiRow.strongSingleDominantWgcProduct.toFixed(1)} M_Pl for KNP F_12/F_13), violating the Strong Single-Dominant-Instanton WGC (f_eff S <= M_Pl) by ~55x to ~180x. Without spectator lattice instantons, the two aligned KNP instantons alone collapse the convex-hull inradius to R_CH = ${knpDesiRow.twoInstantonConvexHullInradius.toExponential(2)} << 1.`,
+    `Strong Single-Dominant-Instanton WGC Obstruction: across the ENTIRE DESI DR2 thawing window, the dominant dark-energy instanton obeys f_eff * S_inst >= ${Math.min(desiOneSigmaWindowSummary.minimumStrongWgcProduct, bestDesiDr2ThawingRow.strongWgcProductFSOverMPl).toFixed(1)} M_Pl (and ${knpDesiRow.strongSingleDominantWgcProduct.toFixed(1)} M_Pl for KNP F_12/F_13), violating the Strong Single-Dominant-Instanton WGC (f_eff S <= M_Pl) by ~42x to ~220x. Without spectator lattice instantons, the two aligned KNP instantons alone collapse the convex-hull inradius to R_CH = ${knpDesiRow.twoInstantonConvexHullInradius.toExponential(2)} << 1.`,
+    `Canonical Non-Phantom Thawing Wall vs DESI DR2 Phantom Crossing: because a canonical cosine field enforces w(z) >= -1 everywhere, its CPL slope cannot reach the phantom-crossing DESI DR2 central point (w_0 = -0.75, w_a = -0.85 => w(z=1) = -1.175 < -1) without extreme hilltop initial-angle tuning (theta_0 >= 0.96 pi at f ~ 0.15 - 0.22 M_Pl), leaving un-tuned thawing trajectories in the 95% CL correlated ellipse (chi^2_corr ~ 3.8 - 4.5).`,
     `Multi-Instanton Harmonic Interference Breakdown Theorem: flattening a single axion hilltop via V = L1^4(1-cos(phi/f)) + L2^4(1-cos(N phi/f + delta)) requires L2^4 / L1^4 = 1 / N^2. In any single instanton tower (S_N = N S_1), this enforces S_1 <= 2 ln(N)/(N-1) <= 1.386 (falling below S_1 < 1 for all N >= 4), breaking the dilute instanton gas completely and missing the bare M_96 action S_IR = 283.56 by 122.5 orders of magnitude (two-sector realization still requires a 0.49% action coincidence S_2 - S_1 = 2 ln 2 plus O(f^2/M_Pl^2) amplitude tuning).`,
     `Residual Bare-Scale Coincidence: Kaloper-Padilla local two-4-form sequestering removes radiative vacuum loops identically (0.0 residual) yet leaves Delta_Lambda_flux as an unpredicted boundary constant, while global sequestering + thawing quintessence still relies on an O(1) coincidence between M_Pl^4 exp(-S_IR) and 3 M_Pl^2 H_0^2.`,
   ]

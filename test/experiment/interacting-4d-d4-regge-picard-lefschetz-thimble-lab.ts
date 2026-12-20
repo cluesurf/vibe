@@ -189,7 +189,10 @@ function main(): void {
     torus.physicalShearEigenvalues[0]! > 10 &&
       torus.physicalShearEigenvalues[1]! > 3 &&
       torus.conformalNegativeEigenvalue < -50 &&
-      Math.abs(torus.diffeomorphismZeroModeEigenvalue) < 1e-11,
+      Math.abs(torus.diffeomorphismZeroModeEigenvalue) < 1e-9 &&
+      Math.abs(torus.diffeomorphismZeroModeEigenvalue) /
+        Math.abs(torus.conformalNegativeEigenvalue) <
+        1e-11,
     `Periodic D_4 6x6 Hessian must cleanly separate positive spin-2 shear, negative conformal GHP, and exact zero diffeomorphism mode (got diff=${torus.diffeomorphismZeroModeEigenvalue})`,
   )
   assertCondition(

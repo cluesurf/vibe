@@ -68,23 +68,23 @@ function main(): void {
     )
   }
 
-  console.log('\n--- PART 1C: UNQUENCHED |Pf|-WEIGHTED S^3 ROTOR METROPOLIS (FM g=2.0 vs STRONG SMG g=6.0) & 28 BILINEARS ---')
+  console.log('\n--- PART 1C: UNQUENCHED |Pf|-WEIGHTED S^3 ROTOR METROPOLIS (FM g=2 -> CROSSOVER g=6 -> DEEP PMS g=12) & 28 BILINEARS ---')
   console.log(
-    'Ensemble                                                               |  g  | Acc  | <|m|>  | chi_phi | chi_rew |  <phi.phi> | xi_phi | max28_raw | max28_Z2  | q!=0_12   | snap_align',
+    'Ensemble                                                               |   g  | Acc  | <|m|>  | chi_phi | chi_rew |  <phi.phi> | xi_phi | max28_raw | max28_Z2  | q!=0_12   | snap_align',
   )
   for (const ensemble of part1.rotorEnsembles) {
     console.log(
-      `${ensemble.label.padEnd(70)} | ${formatNumber(ensemble.mirrorCouplingG, 1)} | ${formatNumber(ensemble.metropolisAcceptanceRate, 2)} | ${formatNumber(ensemble.meanRotorMagnetizationMagnitude, 4)} | ${formatNumber(ensemble.rotorSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.phaseReweightedSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.nearestNeighborRotorCorrelation, 4).padStart(10)} | ${formatNumber(ensemble.rotorCorrelationLengthXiPhi, 4)} | ${formatScientific(ensemble.rawEnsembleTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.antipodalSymmetrizedTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.u1ChargedTwelveBilinearMaximumMagnitude).padStart(9)} | ${formatNumber(ensemble.singleSnapshotAlignedBilinearMagnitude, 4)}`,
+      `${ensemble.label.padEnd(70)} | ${formatNumber(ensemble.mirrorCouplingG, 1).padStart(4)} | ${formatNumber(ensemble.metropolisAcceptanceRate, 2)} | ${formatNumber(ensemble.meanRotorMagnetizationMagnitude, 4)} | ${formatNumber(ensemble.rotorSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.phaseReweightedSusceptibilityChiPhi, 4).padStart(7)} | ${formatNumber(ensemble.nearestNeighborRotorCorrelation, 4).padStart(10)} | ${formatNumber(ensemble.rotorCorrelationLengthXiPhi, 4)} | ${formatScientific(ensemble.rawEnsembleTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.antipodalSymmetrizedTwentyEightBilinearMaximumMagnitude).padStart(9)} | ${formatScientific(ensemble.u1ChargedTwelveBilinearMaximumMagnitude).padStart(9)} | ${formatNumber(ensemble.singleSnapshotAlignedBilinearMagnitude, 4)}`,
     )
   }
 
   console.log('\n--- PART 1D: FULL 16-FLAVOR (2, 8_s) SLAB SPECTRUM AT L_5 = 4 (SHALLOW FUNNEL beta = 8.88) ---')
   console.log(
-    'Control                                                        |  g  |   sigma_0  |   y_0  |  leak(L_5) | m_mirror |  chirV',
+    'Control                                                        |   g  |   sigma_0  |   y_0  |  leak(L_5) | m_nonch | w_L5   | w_L5-1 |  chirV',
   )
   for (const control of part1.sixteenFlavorSlabControlsL4) {
     console.log(
-      `${control.label.padEnd(62)} | ${formatNumber(control.mirrorCouplingG, 1)} | ${formatScientific(control.chiralLowestSingularValue).padStart(10)} | ${formatNumber(control.chiralWallWeightY0, 4)} | ${formatScientific(control.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(control.mirrorModeMassGap, 4).padStart(8)} | ${formatNumber(control.overlapChiralityViolation, 4)}`,
+      `${control.label.padEnd(62)} | ${formatNumber(control.mirrorCouplingG, 1).padStart(4)} | ${formatScientific(control.chiralLowestSingularValue).padStart(10)} | ${formatNumber(control.chiralWallWeightY0, 4)} | ${formatScientific(control.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(control.mirrorModeMassGap, 4).padStart(7)} | ${formatNumber(control.nonChiralLowestModeMirrorWallWeight, 4)} | ${formatNumber(control.nonChiralLowestModeSubwallWeight, 4)} | ${formatNumber(control.overlapChiralityViolation, 4)}`,
     )
   }
 
@@ -93,14 +93,17 @@ function main(): void {
   // -----------------------------------------------------------------------------------------------
   console.log('\n--- PART 2: GENUINE 5D DYNAMICAL RADIAL GAUGE LINKS U_y(x, y) ON WARPED AdS_5 FUNNEL ---')
   console.log(
-    `5D local SU(2)_L x U(1) gauge invariance: dense [2,1,1,2] L_5=2 Delta log|det| = ${formatScientific(part2.seedIndependentDenseLogDetGaugeError)} | [4,2,4,2] L_5=6 operator covariance err = ${formatScientific(part2.fullBoxOperatorCovarianceError)} | covariant Lanczos Delta sigma_0 = ${formatScientific(part2.fullBoxCovariantLanczosDeltaSigma0)} | Delta m_mirror = ${formatScientific(part2.fullBoxCovariantLanczosDeltaMirrorGap)} | max adjoint err = ${formatScientific(part2.maximumAdjointInnerProductError)}`,
+    `5D local SU(2)_L x U(1) gauge invariance: dense [2,2,2,2] L_5=1 (N=256) Delta log|det| = ${formatScientific(part2.seedIndependentDenseLogDetGaugeError)} | [4,2,4,2] L_5=6 operator covariance err = ${formatScientific(part2.fullBoxOperatorCovarianceError)} | covariant Lanczos Delta sigma_0 = ${formatScientific(part2.fullBoxCovariantLanczosDeltaSigma0)} | Delta m_mirror = ${formatScientific(part2.fullBoxCovariantLanczosDeltaMirrorGap)} | max adjoint err = ${formatScientific(part2.maximumAdjointInnerProductError)}`,
   )
   console.log(
-    'Regime                                                                   | beta_UV | 1-u4(0) | 1-u4(L) | 1-u5(0) | 1-u5(L-1) | L4:leak    | L6:leak    | L4/L6 | L6:y_0 | L6:m_mir | L6:chirV | Phase',
+    `Flat 5D L_5=6 (beta_UV=8.88) codimension-1 mirror gap lift check: g=0.0 m_nonch = ${formatNumber(part2.ungappedMirrorGapControlG0, 4)} -> g=2.0 m_nonch = ${formatNumber(part2.gappedMirrorGapControlG2, 4)} (${formatNumber(part2.gappedMirrorGapControlG2 / Math.max(1e-12, part2.ungappedMirrorGapControlG0), 1)}x lift)`,
+  )
+  console.log(
+    'Regime                                                                   | beta_UV | 1-u4(0) | 1-u4(L) | 1-u5(0) | 1-u5(L-1) | L4:leak    | L6:leak    | L4/L6 | L6:y_0 | L6:mid | L6:m_gap | L6:chirV | Phase',
   )
   for (const row of part2.rows) {
     console.log(
-      `${row.regimeLabel.padEnd(72)} | ${formatNumber(row.betaUvSu2, 2).padStart(7)} | ${formatNumber(row.disorder4DLayer0, 4).padStart(7)} | ${formatNumber(row.disorder4DMirrorLayer, 4).padStart(7)} | ${formatNumber(row.disorder5DRadialFirstStep, 4).padStart(7)} | ${formatNumber(row.disorder5DRadialLastStep, 4).padStart(9)} | ${formatScientific(row.slabL4.mirrorWallLeakageYL5).padStart(10)} | ${formatScientific(row.slabL6.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(row.leakageDecayRatioL4ToL6, 1).padStart(5)} | ${formatNumber(row.slabL6.chiralWallWeightY0, 4)} | ${formatNumber(row.slabL6.mirrorModeMassGap, 4).padStart(8)} | ${formatNumber(row.slabL6.overlapChiralityViolation, 4).padStart(8)} | ${row.mirrorFreeChiralPhase ? 'MIRROR-FREE' : 'RESURGENCE'}`,
+      `${row.regimeLabel.padEnd(72)} | ${formatNumber(row.betaUvSu2, 2).padStart(7)} | ${formatNumber(row.disorder4DLayer0, 4).padStart(7)} | ${formatNumber(row.disorder4DMirrorLayer, 4).padStart(7)} | ${formatNumber(row.disorder5DRadialFirstStep, 4).padStart(7)} | ${formatNumber(row.disorder5DRadialLastStep, 4).padStart(9)} | ${formatScientific(row.slabL4.mirrorWallLeakageYL5).padStart(10)} | ${formatScientific(row.slabL6.mirrorWallLeakageYL5).padStart(10)} | ${formatNumber(row.leakageDecayRatioL4ToL6, 1).padStart(5)} | ${formatNumber(row.slabL6.chiralWallWeightY0, 4)} | ${formatNumber(row.slabL6.bulkMiddleWeight, 4)} | ${formatNumber(row.slabL6.mirrorModeMassGap, 4).padStart(8)} | ${formatNumber(row.slabL6.overlapChiralityViolation, 4).padStart(8)} | ${row.mirrorFreeChiralPhase ? 'MIRROR-FREE' : 'RESURGENCE'}`,
     )
   }
   console.log(
@@ -205,6 +208,11 @@ function main(): void {
       part2.fullBoxCovariantLanczosDeltaSigma0 < 1e-12 &&
       part2.fullBoxCovariantLanczosDeltaMirrorGap < 1e-12,
     `Expected 5D local gauge invariance < 1e-12 across dense det, operator covariance, and Lanczos spectrum`,
+  )
+  assertCondition(
+    part2.gappedMirrorGapControlG2 > 3 * part2.ungappedMirrorGapControlG0 &&
+      part2.gappedMirrorGapControlG2 > 0.25,
+    `Expected strong codimension-1 mirror gap lift at g = 2.0 vs g = 0.0, got ${part2.ungappedMirrorGapControlG0} -> ${part2.gappedMirrorGapControlG2}`,
   )
 
   assertCondition(

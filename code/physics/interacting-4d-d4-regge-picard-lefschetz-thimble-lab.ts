@@ -162,15 +162,23 @@ function complexLogarithmPrincipal(value: ComplexNumber): ComplexNumber {
 }
 
 function complexSquareRootUpperHalfPlane(value: ComplexNumber): ComplexNumber {
-  const modulus = Math.hypot(value.realPart, value.imaginaryPart)
+  const realPart = value.realPart
+  const imaginaryPart = value.imaginaryPart
+  const modulus = Math.hypot(realPart, imaginaryPart)
   if (modulus === 0) return { realPart: 0, imaginaryPart: 0 }
-  let angle = Math.atan2(value.imaginaryPart, value.realPart)
-  if (angle < -0.5 * Math.PI) angle += 2 * Math.PI
-  const halfAngle = 0.5 * angle
-  const rootModulus = Math.sqrt(modulus)
+  // Exact algebraic square root on the branch cut arg(z) in [-pi/2, 3 pi/2):
+  // avoids Math.cos(pi/2 - eps) cancellation on negative real Lorentzian invariants.
+  if (realPart >= 0) {
+    const rootReal = Math.sqrt(0.5 * (modulus + realPart))
+    return {
+      realPart: rootReal,
+      imaginaryPart: imaginaryPart / (2 * rootReal),
+    }
+  }
+  const rootImaginary = Math.sqrt(0.5 * (modulus - realPart))
   return {
-    realPart: rootModulus * Math.cos(halfAngle),
-    imaginaryPart: rootModulus * Math.sin(halfAngle),
+    realPart: imaginaryPart / (2 * rootImaginary),
+    imaginaryPart: rootImaginary,
   }
 }
 
@@ -681,6 +689,43 @@ function buildGaussLegendreRule(nodeCount: number): {
   return { nodes, weights }
 }
 
+function buildGaussHermiteRule(nodeCount: number): {
+  readonly nodes: readonly number[]
+  readonly weightsWithExponentialFactor: readonly number[]
+} {
+  const jacobiMatrix: number[][] = Array.from({ length: nodeCount }, () =>
+    new Array<number>(nodeCount).fill(0),
+  )
+  for (let index = 0; index < nodeCount - 1; index += 1) {
+    const offDiagonal = Math.sqrt((index + 1) / 2)
+    jacobiMatrix[index]![index + 1] = offDiagonal
+    jacobiMatrix[index + 1]![index] = offDiagonal
+  }
+  const spectrum = diagonalizeRealSymmetricMatrix(jacobiMatrix)
+  const sqrtPi = Math.sqrt(Math.PI)
+  const weightsWithExponentialFactor = spectrum.eigenvalues.map((node, index) => {
+    const firstComponent = spectrum.eigenvectors[0]![index]!
+    return sqrtPi * firstComponent * firstComponent * Math.exp(node * node)
+  })
+  return {
+    nodes: spectrum.eigenvalues,
+    weightsWithExponentialFactor,
+  }
+}
+
+function buildUniformMidpointRule(nodeCount: number): {
+  readonly nodes: readonly number[]
+  readonly weights: readonly number[]
+} {
+  const step = 2 / nodeCount
+  const nodes: number[] = new Array<number>(nodeCount)
+  const weights: number[] = new Array<number>(nodeCount).fill(step)
+  for (let index = 0; index < nodeCount; index += 1) {
+    nodes[index] = -1 + (index + 0.5) * step
+  }
+  return { nodes, weights }
+}
+
 const SIMPLEX_PAIR_INDICES: readonly (readonly [number, number])[] = [
   [0, 1],
   [0, 2],
@@ -728,7 +773,10 @@ interface BranchContinuationState {
   readonly simplexVolumes: readonly ComplexNumber[]
   readonly tetrahedronVolumes: readonly (readonly ComplexNumber[])[]
   readonly dihedralPhases: readonly (readonly ComplexNumber[])[]
+  readonly dihedralCosines: readonly (readonly ComplexNumber[])[]
+  readonly dihedralSines: readonly (readonly ComplexNumber[])[]
   readonly dihedralAngles: readonly (readonly ComplexNumber[])[]
+  readonly accumulatedDeficitSums: readonly ComplexNumber[]
 }
 
 interface ComplexReggeEvaluation {
@@ -804,12 +852,17 @@ function evaluateComplexReggeOnComplex(
   const accumulatedAngles: ComplexNumber[] = Array.from({ length: triangleCount }, () =>
     complexFromReal(0),
   )
+  const accumulatedDeltaAngles: ComplexNumber[] = Array.from({ length: triangleCount }, () =>
+    complexFromReal(0),
+  )
   const simplexVolumes: ComplexNumber[] = new Array<ComplexNumber>(simplexCount)
   const simplexGramInverses: (readonly (readonly ComplexNumber[])[])[] = new Array<
     readonly (readonly ComplexNumber[])[]
   >(simplexCount)
   const tetrahedronVolumesList: ComplexNumber[][] = new Array<ComplexNumber[]>(simplexCount)
   const dihedralPhasesList: ComplexNumber[][] = new Array<ComplexNumber[]>(simplexCount)
+  const dihedralCosinesList: ComplexNumber[][] = new Array<ComplexNumber[]>(simplexCount)
+  const dihedralSinesList: ComplexNumber[][] = new Array<ComplexNumber[]>(simplexCount)
   const dihedralAnglesList: ComplexNumber[][] = new Array<ComplexNumber[]>(simplexCount)
 
   let totalFourVolume = complexFromReal(0)
@@ -927,6 +980,8 @@ function evaluateComplexReggeOnComplex(
 
     const oppositeTriangles = complex.simplexOppositeTriangles[simplexIndex]!
     const dihedralPhases: ComplexNumber[] = new Array<ComplexNumber>(10)
+    const dihedralCosines: ComplexNumber[] = new Array<ComplexNumber>(10)
+    const dihedralSines: ComplexNumber[] = new Array<ComplexNumber>(10)
     const dihedralAngles: ComplexNumber[] = new Array<ComplexNumber>(10)
 
     for (let slot = 0; slot < 10; slot += 1) {
@@ -953,18 +1008,51 @@ function evaluateComplexReggeOnComplex(
       if (previousState === null) {
         angle = complexMultiply(makeComplex(0, -1), complexLogarithmPrincipal(phase))
       } else {
-        const ratio = complexDivide(phase, previousState.dihedralPhases[simplexIndex]![slot]!)
-        const deltaAngle = complexMultiply(makeComplex(0, -1), complexLogarithmPrincipal(ratio))
+        const previousCosine = previousState.dihedralCosines[simplexIndex]![slot]!
+        const previousSine = previousState.dihedralSines[simplexIndex]![slot]!
+        const sineDelta = complexSubtract(
+          complexMultiply(sineAngle, previousCosine),
+          complexMultiply(cosineAngle, previousSine),
+        )
+        const cosineDelta = complexAdd(
+          complexMultiply(cosineAngle, previousCosine),
+          complexMultiply(sineAngle, previousSine),
+        )
+        let deltaAngle: ComplexNumber
+        if (complexMagnitudeSquared(sineDelta) < 4e-4 && cosineDelta.realPart > 0.5) {
+          const tangent = complexDivide(sineDelta, cosineDelta)
+          const tangent2 = complexMultiply(tangent, tangent)
+          const tangent3 = complexMultiply(tangent2, tangent)
+          const tangent5 = complexMultiply(tangent3, tangent2)
+          const tangent7 = complexMultiply(tangent5, tangent2)
+          deltaAngle = complexAdd(
+            complexSubtract(tangent, complexScale(tangent3, 1 / 3)),
+            complexSubtract(complexScale(tangent5, 1 / 5), complexScale(tangent7, 1 / 7)),
+          )
+        } else {
+          const ratio = complexDivide(phase, previousState.dihedralPhases[simplexIndex]![slot]!)
+          deltaAngle = complexMultiply(makeComplex(0, -1), complexLogarithmPrincipal(ratio))
+        }
         angle = complexAdd(previousState.dihedralAngles[simplexIndex]![slot]!, deltaAngle)
+        accumulatedDeltaAngles[triangleIndex] = complexAdd(
+          accumulatedDeltaAngles[triangleIndex]!,
+          complexScale(deltaAngle, multiplicity),
+        )
       }
       dihedralPhases[slot] = phase
+      dihedralCosines[slot] = cosineAngle
+      dihedralSines[slot] = sineAngle
       dihedralAngles[slot] = angle
-      accumulatedAngles[triangleIndex] = complexAdd(
-        accumulatedAngles[triangleIndex]!,
-        complexScale(angle, multiplicity),
-      )
+      if (previousState === null) {
+        accumulatedAngles[triangleIndex] = complexAdd(
+          accumulatedAngles[triangleIndex]!,
+          complexScale(angle, multiplicity),
+        )
+      }
     }
     dihedralPhasesList[simplexIndex] = dihedralPhases
+    dihedralCosinesList[simplexIndex] = dihedralCosines
+    dihedralSinesList[simplexIndex] = dihedralSines
     dihedralAnglesList[simplexIndex] = dihedralAngles
   }
 
@@ -974,10 +1062,13 @@ function evaluateComplexReggeOnComplex(
   for (let triangleIndex = 0; triangleIndex < triangleCount; triangleIndex += 1) {
     const targetSum =
       complex.triangleMultiplicities[triangleIndex]! * complex.triangleTargetAngle[triangleIndex]!
-    const deficitSum = complexSubtract(
-      complexFromReal(targetSum),
-      accumulatedAngles[triangleIndex]!,
-    )
+    const deficitSum =
+      previousState === null
+        ? complexSubtract(complexFromReal(targetSum), accumulatedAngles[triangleIndex]!)
+        : complexSubtract(
+            previousState.accumulatedDeficitSums[triangleIndex]!,
+            accumulatedDeltaAngles[triangleIndex]!,
+          )
     accumulatedDeficitSums[triangleIndex] = deficitSum
     const perTriangleDeficitModulus =
       complexMagnitude(deficitSum) / complex.triangleMultiplicities[triangleIndex]!
@@ -1011,7 +1102,10 @@ function evaluateComplexReggeOnComplex(
       simplexVolumes,
       tetrahedronVolumes: tetrahedronVolumesList,
       dihedralPhases: dihedralPhasesList,
+      dihedralCosines: dihedralCosinesList,
+      dihedralSines: dihedralSinesList,
       dihedralAngles: dihedralAnglesList,
+      accumulatedDeficitSums,
     },
   }
 }
@@ -1570,6 +1664,7 @@ interface TwoSlabSixteenCellCosmologyData {
   readonly fullComplex: SimplicialComplex4D
   readonly reducedOrbitComplex: SimplicialComplex4D
   readonly edges: readonly (readonly [number, number])[]
+  readonly reducedEdges: readonly (readonly [number, number])[]
   readonly interiorTetrahedronCount: number
   readonly boundaryTetrahedronCount: number
   readonly nonManifoldTetrahedronCount: number
@@ -1694,21 +1789,39 @@ function buildTwoSlabSixteenCellCosmology(): TwoSlabSixteenCellCosmologyData {
 
   // Mask = 0 representatives from slab 0 (indices 0, 1, 2, 3) and slab 1 (indices 64, 65, 66, 67)
   const representativeSimplexIndices = [0, 1, 2, 3, 64, 65, 66, 67]
-  const reducedSimplexEdges = representativeSimplexIndices.map(
+  const rawReducedSimplexEdges = representativeSimplexIndices.map(
     (simplexIndex) => simplexEdges[simplexIndex]!,
   )
   const reducedSimplexOppositeTriangles = representativeSimplexIndices.map((simplexIndex) =>
     simplexOppositeTriangles[simplexIndex]!.map((triangleIndex) => triangleToOrbitType[triangleIndex]!),
   )
 
+  // Compact the 136-edge list down to the 38 edges actually referenced by the 8 orbit simplices and 52 triangle types
+  const compactEdgeMap = new Map<number, number>()
+  const reducedEdges: [number, number][] = []
+  const getCompactEdge = (originalEdgeIndex: number): number => {
+    const existing = compactEdgeMap.get(originalEdgeIndex)
+    if (existing !== undefined) return existing
+    const compactIdentifier = reducedEdges.length
+    compactEdgeMap.set(originalEdgeIndex, compactIdentifier)
+    reducedEdges.push(edges[originalEdgeIndex]!)
+    return compactIdentifier
+  }
+  const compactOrbitTriangleEdges: [number, number, number][] = orbitTriangleEdges.map(
+    ([edge0, edge1, edge2]) => [getCompactEdge(edge0), getCompactEdge(edge1), getCompactEdge(edge2)],
+  )
+  const reducedSimplexEdges = rawReducedSimplexEdges.map((edgeList) =>
+    edgeList.map((edgeIndex) => getCompactEdge(edgeIndex)),
+  )
+
   const reducedOrbitComplex: SimplicialComplex4D = {
     name: 'Two-Slab 4D D_4 16-Cell Cosmology (Exact 8-Orbit Reduction)',
     vertexCount: 24,
-    edgeCount: edges.length,
-    triangleCount: orbitTriangleEdges.length,
+    edgeCount: reducedEdges.length,
+    triangleCount: compactOrbitTriangleEdges.length,
     tetrahedronCount: tetrahedronCounts.size,
     simplexCount: 8,
-    triangleEdges: orbitTriangleEdges,
+    triangleEdges: compactOrbitTriangleEdges,
     triangleTargetAngle: orbitTriangleTargetAngles,
     simplexEdges: reducedSimplexEdges,
     simplexOppositeTriangles: reducedSimplexOppositeTriangles,
@@ -1720,14 +1833,15 @@ function buildTwoSlabSixteenCellCosmology(): TwoSlabSixteenCellCosmologyData {
     fullComplex,
     reducedOrbitComplex,
     edges,
+    reducedEdges,
     interiorTetrahedronCount,
     boundaryTetrahedronCount,
     nonManifoldTetrahedronCount,
   }
 }
 
-function buildCosmologyComplexEdges(
-  cosmology: TwoSlabSixteenCellCosmologyData,
+function buildCosmologyComplexEdgesFromEdgeList(
+  edgeList: readonly (readonly [number, number])[],
   boundaryRadius: number,
   boundaryShear: number,
   lapse: ComplexNumber,
@@ -1752,7 +1866,7 @@ function buildCosmologyComplexEdges(
   ]
   const squaredLapseNegative = complexNegate(complexMultiply(lapse, lapse))
 
-  return cosmology.edges.map(([vertexU, vertexV]) => {
+  return edgeList.map(([vertexU, vertexV]) => {
     const sliceU = Math.floor(vertexU / 8)
     const sliceV = Math.floor(vertexV / 8)
     const axisU = Math.floor((vertexU % 8) / 2)
@@ -1779,6 +1893,27 @@ function buildCosmologyComplexEdges(
   })
 }
 
+function buildCosmologyComplexEdges(
+  cosmology: TwoSlabSixteenCellCosmologyData,
+  boundaryRadius: number,
+  boundaryShear: number,
+  lapse: ComplexNumber,
+  middleRadius: ComplexNumber,
+  shearOne: ComplexNumber,
+  shearTwo: ComplexNumber,
+  useFullEdgeList = false,
+): ComplexNumber[] {
+  return buildCosmologyComplexEdgesFromEdgeList(
+    useFullEdgeList ? cosmology.edges : cosmology.reducedEdges,
+    boundaryRadius,
+    boundaryShear,
+    lapse,
+    middleRadius,
+    shearOne,
+    shearTwo,
+  )
+}
+
 function buildCosmologyComplexEdgesFromMetricTimeComponent(
   cosmology: TwoSlabSixteenCellCosmologyData,
   boundaryRadius: number,
@@ -1787,6 +1922,7 @@ function buildCosmologyComplexEdgesFromMetricTimeComponent(
   middleRadius: ComplexNumber,
   shearOne: ComplexNumber,
   shearTwo: ComplexNumber,
+  useFullEdgeList = false,
 ): ComplexNumber[] {
   const boundaryAxes: readonly ComplexNumber[] = [
     complexFromReal(boundaryRadius * Math.exp(boundaryShear)),
@@ -1803,7 +1939,8 @@ function buildCosmologyComplexEdgesFromMetricTimeComponent(
       complexExponential(complexNegate(complexAdd(shearOne, shearTwo))),
     ),
   ]
-  return cosmology.edges.map(([vertexU, vertexV]) => {
+  const edgeList = useFullEdgeList ? cosmology.edges : cosmology.reducedEdges
+  return edgeList.map(([vertexU, vertexV]) => {
     const sliceU = Math.floor(vertexU / 8)
     const sliceV = Math.floor(vertexV / 8)
     const axisU = Math.floor((vertexU % 8) / 2)
@@ -1853,7 +1990,7 @@ function buildCosmologyDualEdges(
   ]
   const squaredLapseNegative = dualNegate(dualMultiply(lapse, lapse))
 
-  return cosmology.edges.map(([vertexU, vertexV]) => {
+  return cosmology.reducedEdges.map(([vertexU, vertexV]) => {
     const sliceU = Math.floor(vertexU / 8)
     const sliceV = Math.floor(vertexV / 8)
     const axisU = Math.floor((vertexU % 8) / 2)
@@ -1926,49 +2063,67 @@ function computeExactSchlafliDerivativeFromEvaluation(
   if (cosmologicalConstant !== 0) {
     for (let simplexIndex = 0; simplexIndex < simplexCount; simplexIndex += 1) {
       const simplexEdges = complex.simplexEdges[simplexIndex]!
-      const d01 = edgeLengthSquaredDerivative[simplexEdges[0]!]!
-      const d02 = edgeLengthSquaredDerivative[simplexEdges[1]!]!
-      const d03 = edgeLengthSquaredDerivative[simplexEdges[2]!]!
-      const d04 = edgeLengthSquaredDerivative[simplexEdges[3]!]!
-      const d12 = edgeLengthSquaredDerivative[simplexEdges[4]!]!
-      const d13 = edgeLengthSquaredDerivative[simplexEdges[5]!]!
-      const d14 = edgeLengthSquaredDerivative[simplexEdges[6]!]!
-      const d23 = edgeLengthSquaredDerivative[simplexEdges[7]!]!
-      const d24 = edgeLengthSquaredDerivative[simplexEdges[8]!]!
-      const d34 = edgeLengthSquaredDerivative[simplexEdges[9]!]!
+      const derivativeEdge01 = edgeLengthSquaredDerivative[simplexEdges[0]!]!
+      const derivativeEdge02 = edgeLengthSquaredDerivative[simplexEdges[1]!]!
+      const derivativeEdge03 = edgeLengthSquaredDerivative[simplexEdges[2]!]!
+      const derivativeEdge04 = edgeLengthSquaredDerivative[simplexEdges[3]!]!
+      const derivativeEdge12 = edgeLengthSquaredDerivative[simplexEdges[4]!]!
+      const derivativeEdge13 = edgeLengthSquaredDerivative[simplexEdges[5]!]!
+      const derivativeEdge14 = edgeLengthSquaredDerivative[simplexEdges[6]!]!
+      const derivativeEdge23 = edgeLengthSquaredDerivative[simplexEdges[7]!]!
+      const derivativeEdge24 = edgeLengthSquaredDerivative[simplexEdges[8]!]!
+      const derivativeEdge34 = edgeLengthSquaredDerivative[simplexEdges[9]!]!
 
-      const dg01 = complexScale(complexSubtract(complexAdd(d01, d02), d12), 0.5)
-      const dg02 = complexScale(complexSubtract(complexAdd(d01, d03), d13), 0.5)
-      const dg03 = complexScale(complexSubtract(complexAdd(d01, d04), d14), 0.5)
-      const dg12 = complexScale(complexSubtract(complexAdd(d02, d03), d23), 0.5)
-      const dg13 = complexScale(complexSubtract(complexAdd(d02, d04), d24), 0.5)
-      const dg23 = complexScale(complexSubtract(complexAdd(d03, d04), d34), 0.5)
+      const derivativeGram01 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge01, derivativeEdge02), derivativeEdge12),
+        0.5,
+      )
+      const derivativeGram02 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge01, derivativeEdge03), derivativeEdge13),
+        0.5,
+      )
+      const derivativeGram03 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge01, derivativeEdge04), derivativeEdge14),
+        0.5,
+      )
+      const derivativeGram12 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge02, derivativeEdge03), derivativeEdge23),
+        0.5,
+      )
+      const derivativeGram13 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge02, derivativeEdge04), derivativeEdge24),
+        0.5,
+      )
+      const derivativeGram23 = complexScale(
+        complexSubtract(complexAdd(derivativeEdge03, derivativeEdge04), derivativeEdge34),
+        0.5,
+      )
 
       const inverse = gramInverses[simplexIndex]!
       const diagonalTrace = complexAdd(
         complexAdd(
-          complexMultiply(inverse[0]![0]!, d01),
-          complexMultiply(inverse[1]![1]!, d02),
+          complexMultiply(inverse[0]![0]!, derivativeEdge01),
+          complexMultiply(inverse[1]![1]!, derivativeEdge02),
         ),
         complexAdd(
-          complexMultiply(inverse[2]![2]!, d03),
-          complexMultiply(inverse[3]![3]!, d04),
+          complexMultiply(inverse[2]![2]!, derivativeEdge03),
+          complexMultiply(inverse[3]![3]!, derivativeEdge04),
         ),
       )
       const offDiagonalTrace = complexAdd(
         complexAdd(
           complexAdd(
-            complexMultiply(inverse[0]![1]!, dg01),
-            complexMultiply(inverse[0]![2]!, dg02),
+            complexMultiply(inverse[0]![1]!, derivativeGram01),
+            complexMultiply(inverse[0]![2]!, derivativeGram02),
           ),
           complexAdd(
-            complexMultiply(inverse[0]![3]!, dg03),
-            complexMultiply(inverse[1]![2]!, dg12),
+            complexMultiply(inverse[0]![3]!, derivativeGram03),
+            complexMultiply(inverse[1]![2]!, derivativeGram12),
           ),
         ),
         complexAdd(
-          complexMultiply(inverse[1]![3]!, dg13),
-          complexMultiply(inverse[2]![3]!, dg23),
+          complexMultiply(inverse[1]![3]!, derivativeGram13),
+          complexMultiply(inverse[2]![3]!, derivativeGram23),
         ),
       )
       const trace = complexAdd(diagonalTrace, complexScale(offDiagonalTrace, 2))
@@ -2014,12 +2169,12 @@ function buildCosmologyEdgeDerivativesByVariable(
   const negativeTwiceLapse = complexScale(lapse, -2)
 
   const derivatives: ComplexNumber[][] = Array.from({ length: dimension }, () =>
-    new Array<ComplexNumber>(cosmology.edges.length),
+    new Array<ComplexNumber>(cosmology.reducedEdges.length),
   )
   const zero = complexFromReal(0)
 
-  for (let edgeIndex = 0; edgeIndex < cosmology.edges.length; edgeIndex += 1) {
-    const [vertexU, vertexV] = cosmology.edges[edgeIndex]!
+  for (let edgeIndex = 0; edgeIndex < cosmology.reducedEdges.length; edgeIndex += 1) {
+    const [vertexU, vertexV] = cosmology.reducedEdges[edgeIndex]!
     const sliceU = Math.floor(vertexU / 8)
     const sliceV = Math.floor(vertexV / 8)
     const axisU = Math.floor((vertexU % 8) / 2)
@@ -2126,7 +2281,7 @@ function evaluateCosmologyValueAndGradient(
     shearOne,
     shearTwo,
   )
-  const baseEvaluation = evaluateComplexReggeOnComplex(
+  const baseEvaluationPointuation = evaluateComplexReggeOnComplex(
     cosmology.reducedOrbitComplex,
     baseEdges,
     cosmologicalConstant,
@@ -2148,19 +2303,19 @@ function evaluateCosmologyValueAndGradient(
       cosmology.reducedOrbitComplex,
       baseEdges,
       edgeDerivative,
-      baseEvaluation,
+      baseEvaluationPointuation,
       cosmologicalConstant,
     ),
   )
 
   return {
-    complexReggeExponent: baseEvaluation.complexReggeExponent,
-    totalFourVolume: baseEvaluation.totalFourVolume,
-    totalTriangleArea: baseEvaluation.totalTriangleArea,
-    minimumSimplexVolumeModulus: baseEvaluation.minimumSimplexVolumeModulus,
-    minimumTriangleAreaModulus: baseEvaluation.minimumTriangleAreaModulus,
+    complexReggeExponent: baseEvaluationPointuation.complexReggeExponent,
+    totalFourVolume: baseEvaluationPointuation.totalFourVolume,
+    totalTriangleArea: baseEvaluationPointuation.totalTriangleArea,
+    minimumSimplexVolumeModulus: baseEvaluationPointuation.minimumSimplexVolumeModulus,
+    minimumTriangleAreaModulus: baseEvaluationPointuation.minimumTriangleAreaModulus,
     gradient,
-    continuationState: baseEvaluation.continuationState,
+    continuationState: baseEvaluationPointuation.continuationState,
   }
 }
 
@@ -2188,7 +2343,7 @@ function evaluateCosmologyValueGradientAndHessian(
   readonly continuationState: BranchContinuationState
 } {
   const dimension = coordinates.length
-  const baseInfo = evaluateCosmologyValueAndGradient(
+  const baseEvaluationPointuationSummary = evaluateCosmologyValueAndGradient(
     cosmology,
     boundaryRadius,
     boundaryShear,
@@ -2196,8 +2351,8 @@ function evaluateCosmologyValueGradientAndHessian(
     coordinates,
     referenceState,
   )
-  const currentState = baseInfo.continuationState
-  const gradient = baseInfo.gradient
+  const currentState = baseEvaluationPointuationSummary.continuationState
+  const gradient = baseEvaluationPointuationSummary.gradient
 
   let maximumSchlafliResidual = 0
   if (verifyDualSchlafli) {
@@ -2294,11 +2449,11 @@ function evaluateCosmologyValueGradientAndHessian(
   }
 
   return {
-    complexReggeExponent: baseInfo.complexReggeExponent,
-    totalFourVolume: baseInfo.totalFourVolume,
-    totalTriangleArea: baseInfo.totalTriangleArea,
-    minimumSimplexVolumeModulus: baseInfo.minimumSimplexVolumeModulus,
-    minimumTriangleAreaModulus: baseInfo.minimumTriangleAreaModulus,
+    complexReggeExponent: baseEvaluationPointuationSummary.complexReggeExponent,
+    totalFourVolume: baseEvaluationPointuationSummary.totalFourVolume,
+    totalTriangleArea: baseEvaluationPointuationSummary.totalTriangleArea,
+    minimumSimplexVolumeModulus: baseEvaluationPointuationSummary.minimumSimplexVolumeModulus,
+    minimumTriangleAreaModulus: baseEvaluationPointuationSummary.minimumTriangleAreaModulus,
     gradient,
     hessian,
     maximumSchlafliResidual,
@@ -2338,7 +2493,10 @@ function continueCosmologyToLorentzianPoint(
   const rotationSteps = 20
   for (let step = 0; step <= rotationSteps; step += 1) {
     const angle = (Math.PI * step) / rotationSteps
-    const metricTimeComponent = complexScale(complexUnitPhase(angle), initialSquaredLapse)
+    const metricTimeComponent =
+      step === rotationSteps
+        ? complexFromReal(-initialSquaredLapse)
+        : complexScale(complexUnitPhase(angle), initialSquaredLapse)
     const edges = buildCosmologyComplexEdgesFromMetricTimeComponent(
       cosmology,
       boundaryRadius,
@@ -2347,6 +2505,7 @@ function continueCosmologyToLorentzianPoint(
       complexFromReal(targetMiddleRadius),
       complexFromReal(0),
       complexFromReal(0),
+      useFullComplex,
     )
     state = evaluateComplexReggeOnComplex(
       targetComplex,
@@ -2367,6 +2526,7 @@ function continueCosmologyToLorentzianPoint(
       complexFromReal(targetMiddleRadius),
       complexFromReal(0),
       complexFromReal(0),
+      useFullComplex,
     )
     state = evaluateComplexReggeOnComplex(
       targetComplex,
@@ -2532,11 +2692,14 @@ function runPart1MultiVariableReggeAudit(
 } {
   // --- (1A) Minimal Periodic N = 2 D_4 16-Cell 4-Torus (768 simplices, Lambda = 0) ---
   const torus = buildPeriodicD4TorusComplex(2)
-  const backgroundLapse = 1.15
+  const backgroundLapse = 1.35
   let torusFlatState: BranchContinuationState | null = null
   for (let step = 0; step <= 20; step += 1) {
     const angle = (Math.PI * step) / 20
-    const metric00 = complexScale(complexUnitPhase(angle), backgroundLapse * backgroundLapse)
+    const metric00 =
+      step === 20
+        ? complexFromReal(-backgroundLapse * backgroundLapse)
+        : complexScale(complexUnitPhase(angle), backgroundLapse * backgroundLapse)
     const squaredEdges = torus.edgeDisplacements.map((displacement) =>
       complexAdd(
         complexScale(metric00, displacement[0] * displacement[0]),
@@ -2602,7 +2765,7 @@ function runPart1MultiVariableReggeAudit(
     flatReferenceState,
     false,
   )
-  const complexStepSize = 1e-8
+  const complexStepSize = 1e-7
   let maximumComplexStepGradientError = 0
   for (let variableIndex = 0; variableIndex < 6; variableIndex += 1) {
     const dualVariables = nonlinearRealPoint.map((value, index) =>
@@ -2616,7 +2779,7 @@ function runPart1MultiVariableReggeAudit(
       nonlinearRealEvaluation.continuationState,
     ).exactSchlafliDerivative.imaginaryPart
 
-    // Complex-step on S_L(z) = -i I_Regge(z): Im(S_L(x + i h)) / h = -Re(I_Regge(x + i h)) / h
+    // Complex-step on S_L(z) = -i I_Regge(z): Im(S_L(x + i h) - S_L(x)) / h = -(Re(I(x + i h)) - Re(I(x))) / h
     const steppedVariables = nonlinearRealPoint.map((value, index) =>
       dualConstant(makeComplex(value, index === variableIndex ? complexStepSize : 0)),
     )
@@ -2632,7 +2795,9 @@ function runPart1MultiVariableReggeAudit(
       nonlinearRealEvaluation.continuationState,
       false,
     ).complexReggeExponent
-    const complexStepDerivative = -steppedExponent.realPart / complexStepSize
+    const complexStepDerivative =
+      -(steppedExponent.realPart - nonlinearRealEvaluation.complexReggeExponent.realPart) /
+      complexStepSize
     const relativeError =
       Math.abs(exactDerivativeOfLorentzianAction - complexStepDerivative) /
       (1 + Math.abs(exactDerivativeOfLorentzianAction))
@@ -2665,7 +2830,7 @@ function runPart1MultiVariableReggeAudit(
 
   let maximumSimplexSchlafliResidualAcross768Simplices = 0
   let maximumComplexCauchyRiemannGradientError = 0
-  const cauchyStep = 1e-6
+  const cauchyStep = 1.5e-5
   for (let variableIndex = 0; variableIndex < 6; variableIndex += 1) {
     const dualVariables = nonlinearComplexPoint.map((value, index) =>
       makeDual(value, complexFromReal(index === variableIndex ? 1 : 0)),
@@ -2731,7 +2896,7 @@ function runPart1MultiVariableReggeAudit(
   }
 
   // Exact 6 x 6 Hessian of S_L = Im(I_Regge) at flat Lorentzian D_4 T^4 using analytic Schlafli gradient
-  const torusHessianStep = 1e-6
+  const torusHessianStep = 1.5e-3
   const torusHessianSixBySix: number[][] = Array.from({ length: 6 }, () => new Array<number>(6).fill(0))
   const evaluateTorusGradientReal = (point: readonly number[]): number[] => {
     const edges = buildPeriodicTorusSixModeDualEdges(
@@ -2867,13 +3032,14 @@ function runPart1MultiVariableReggeAudit(
   const perturbedFourSphereEdges = equilateralEdges.map((value, edgeIndex) =>
     complexFromReal(value.realPart * (1 + 0.03 * Math.cos(0.7 * edgeIndex + 0.3))),
   )
-  const perturbedFourSphereState = evaluateComplexReggeOnComplex(
+  const perturbedFourSphereEvaluation = evaluateComplexReggeOnComplex(
     fourSphere,
     perturbedFourSphereEdges,
     fourSphereLambda,
     fourSphereSaddleEvaluation.continuationState,
     false,
-  ).continuationState
+  )
+  const perturbedFourSphereState = perturbedFourSphereEvaluation.continuationState
   for (let edgeIndex = 0; edgeIndex < 8; edgeIndex += 1) {
     const dualEdges = perturbedFourSphereEdges.map((value, index) =>
       makeDual(value, complexFromReal(index === edgeIndex ? 1 : 0)),
@@ -2887,14 +3053,17 @@ function runPart1MultiVariableReggeAudit(
     const steppedEdges = perturbedFourSphereEdges.map((value, index) =>
       index === edgeIndex ? complexAdd(value, makeComplex(0, complexStepSize)) : value,
     )
+    const steppedExponent = evaluateComplexReggeOnComplex(
+      fourSphere,
+      steppedEdges,
+      fourSphereLambda,
+      perturbedFourSphereState,
+      false,
+    ).complexReggeExponent
     const steppedDerivative =
-      evaluateComplexReggeOnComplex(
-        fourSphere,
-        steppedEdges,
-        fourSphereLambda,
-        perturbedFourSphereState,
-        false,
-      ).complexReggeExponent.imaginaryPart / complexStepSize
+      (steppedExponent.imaginaryPart -
+        perturbedFourSphereEvaluation.complexReggeExponent.imaginaryPart) /
+      complexStepSize
     const relativeError =
       Math.abs(exactDerivative - steppedDerivative) / (1 + Math.abs(exactDerivative))
     if (relativeError > fourSphereComplexStepError) fourSphereComplexStepError = relativeError
@@ -2993,7 +3162,7 @@ function runPart1MultiVariableReggeAudit(
 
   // Exact 2D Newton polish using exact holomorphic Schlafli gradient and Hessian
   for (let iteration = 0; iteration < 16; iteration += 1) {
-    const derivativeInfo = evaluateCosmologyValueGradientAndHessian(
+    const derivativeEvaluation = evaluateCosmologyValueGradientAndHessian(
       cosmology,
       cosmologyBoundaryRadius,
       0,
@@ -3001,13 +3170,13 @@ function runPart1MultiVariableReggeAudit(
       [complexFromReal(saddleLapse), complexFromReal(saddleMiddleRadius)],
       saddleState,
     )
-    saddleState = derivativeInfo.continuationState
-    const gradientN = derivativeInfo.gradient[0]!.imaginaryPart
-    const gradientR = derivativeInfo.gradient[1]!.imaginaryPart
+    saddleState = derivativeEvaluation.continuationState
+    const gradientN = derivativeEvaluation.gradient[0]!.imaginaryPart
+    const gradientR = derivativeEvaluation.gradient[1]!.imaginaryPart
     if (Math.hypot(gradientN, gradientR) < 1e-13) break
-    const hessian00 = derivativeInfo.hessian[0]![0]!.imaginaryPart
-    const hessian01 = derivativeInfo.hessian[0]![1]!.imaginaryPart
-    const hessian11 = derivativeInfo.hessian[1]![1]!.imaginaryPart
+    const hessian00 = derivativeEvaluation.hessian[0]![0]!.imaginaryPart
+    const hessian01 = derivativeEvaluation.hessian[0]![1]!.imaginaryPart
+    const hessian11 = derivativeEvaluation.hessian[1]![1]!.imaginaryPart
     const determinant = hessian00 * hessian11 - hessian01 * hessian01
     saddleLapse -= (hessian11 * gradientN - hessian01 * gradientR) / determinant
     saddleMiddleRadius -= (-hessian01 * gradientN + hessian00 * gradientR) / determinant
@@ -3029,7 +3198,7 @@ function runPart1MultiVariableReggeAudit(
     makeComplex(0.03, 0.018),
     makeComplex(-0.025, 0.014),
   ]
-  const testEdges = buildCosmologyComplexEdges(
+  const fullTestEdges = buildCosmologyComplexEdges(
     cosmology,
     cosmologyBoundaryRadius,
     0,
@@ -3037,17 +3206,28 @@ function runPart1MultiVariableReggeAudit(
     testComplexCosmologyPoint[1]!,
     testComplexCosmologyPoint[2]!,
     testComplexCosmologyPoint[3]!,
+    true,
+  )
+  const reducedTestEdges = buildCosmologyComplexEdges(
+    cosmology,
+    cosmologyBoundaryRadius,
+    0,
+    testComplexCosmologyPoint[0]!,
+    testComplexCosmologyPoint[1]!,
+    testComplexCosmologyPoint[2]!,
+    testComplexCosmologyPoint[3]!,
+    false,
   )
   const fullTestEvaluation = evaluateComplexReggeOnComplex(
     cosmology.fullComplex,
-    testEdges,
+    fullTestEdges,
     cosmologyConstantLambda,
     fullReferenceState,
     true,
   )
   const reducedTestEvaluation = evaluateComplexReggeOnComplex(
     cosmology.reducedOrbitComplex,
-    testEdges,
+    reducedTestEdges,
     cosmologyConstantLambda,
     saddleState,
     true,
@@ -3077,13 +3257,14 @@ function runPart1MultiVariableReggeAudit(
     complexFromReal(cosmologyRealCheckPoint[2]!),
     complexFromReal(cosmologyRealCheckPoint[3]!),
   )
-  const cosmologyRealCheckState = evaluateComplexReggeOnComplex(
+  const cosmologyRealCheckEvaluation = evaluateComplexReggeOnComplex(
     cosmology.reducedOrbitComplex,
     cosmologyRealCheckEdges,
     cosmologyConstantLambda,
     saddleState,
     false,
-  ).continuationState
+  )
+  const cosmologyRealCheckState = cosmologyRealCheckEvaluation.continuationState
   const cosmologyExactGradientCheck = evaluateCosmologyValueGradientAndHessian(
     cosmology,
     cosmologyBoundaryRadius,
@@ -3116,13 +3297,16 @@ function runPart1MultiVariableReggeAudit(
       cosmologyRealCheckState,
       false,
     ).complexReggeExponent
-    const complexStepValue = -steppedExponent.realPart / complexStepSize
+    const complexStepValue =
+      -(
+        steppedExponent.realPart - cosmologyRealCheckEvaluation.complexReggeExponent.realPart
+      ) / complexStepSize
     const relativeError = Math.abs(exactValue - complexStepValue) / (1 + Math.abs(exactValue))
     if (relativeError > cosmologyComplexStepError) cosmologyComplexStepError = relativeError
   }
 
   // Exact 4 x 4 Hessian at the Lorentzian de Sitter bounce saddle
-  const saddleInfo = evaluateCosmologyValueGradientAndHessian(
+  const saddleEvaluationSummary = evaluateCosmologyValueGradientAndHessian(
     cosmology,
     cosmologyBoundaryRadius,
     0,
@@ -3137,12 +3321,12 @@ function runPart1MultiVariableReggeAudit(
     true,
     true,
   )
-  const fourByFourHessianReal: number[][] = saddleInfo.hessian.map((row) =>
+  const fourByFourHessianReal: number[][] = saddleEvaluationSummary.hessian.map((row) =>
     row.map((entry) => entry.imaginaryPart),
   )
   const fourByFourSpectrum = diagonalizeRealSymmetricMatrix(fourByFourHessianReal)
   const saddleGradientNorm = Math.max(
-    ...saddleInfo.gradient.map((entry) => complexMagnitude(entry)),
+    ...saddleEvaluationSummary.gradient.map((entry) => complexMagnitude(entry)),
   )
 
   const cosmologyBounceAudit: CosmologyBounceSaddleReport = {
@@ -3155,9 +3339,9 @@ function runPart1MultiVariableReggeAudit(
     cosmologicalConstant: cosmologyConstantLambda,
     saddleLapse,
     saddleMiddleRadius,
-    saddleLorentzianAction: saddleInfo.complexReggeExponent.imaginaryPart,
-    saddleRealExponentResidual: Math.abs(saddleInfo.complexReggeExponent.realPart),
-    saddleTotalFourVolumeImaginary: saddleInfo.totalFourVolume.imaginaryPart,
+    saddleLorentzianAction: saddleEvaluationSummary.complexReggeExponent.imaginaryPart,
+    saddleRealExponentResidual: Math.abs(saddleEvaluationSummary.complexReggeExponent.realPart),
+    saddleTotalFourVolumeImaginary: saddleEvaluationSummary.totalFourVolume.imaginaryPart,
     saddleGradientNorm,
     fullVsReducedOrbitAgreementError,
     maximumBorderedCayleyMengerDiscrepancy: Math.max(
@@ -3165,7 +3349,7 @@ function runPart1MultiVariableReggeAudit(
       reducedTestEvaluation.maximumBorderedCayleyMengerDiscrepancy,
     ),
     maximumSimplexSchlafliResidual: Math.max(
-      saddleInfo.maximumSchlafliResidual,
+      saddleEvaluationSummary.maximumSchlafliResidual,
       cosmologyExactGradientCheck.maximumSchlafliResidual,
     ),
     maximumComplexStepGradientError: cosmologyComplexStepError,
@@ -3183,7 +3367,7 @@ function runPart1MultiVariableReggeAudit(
     },
     cosmologySaddleLapse: saddleLapse,
     cosmologySaddleMiddleRadius: saddleMiddleRadius,
-    cosmologySaddleState: saddleInfo.continuationState,
+    cosmologySaddleState: saddleEvaluationSummary.continuationState,
     cosmologyBoundaryRadius,
     cosmologyConstantLambda,
   }
@@ -3335,7 +3519,7 @@ function runPart2MultiVariableThimbleFlow(
       .slice(0, dimension)
       .map((row) => row.slice(0, dimension))
     const spectrum = diagonalizeRealSymmetricMatrix(subHessian)
-    const couplingKappa = 0.02
+    const couplingKappa = 0.08
 
     // Pick a coupled mixed eigen-direction containing both negative and positive eigenmodes
     const downwardInitial: ComplexNumber[] = Array.from({ length: dimension }, (_, row) => {
@@ -3407,19 +3591,19 @@ function runPart2MultiVariableThimbleFlow(
         }
       }
 
-      const initialEvaluation = evaluateAt(position)
-      currentState = initialEvaluation.nextState
-      const referenceImaginaryPart = initialEvaluation.exponent.imaginaryPart
-      let previousMorse = initialEvaluation.exponent.realPart
+      const initialRayEvaluationuation = evaluateAt(position)
+      currentState = initialRayEvaluationuation.nextState
+      const referenceImaginaryPart = initialRayEvaluationuation.exponent.imaginaryPart
+      let previousMorse = initialRayEvaluationuation.exponent.realPart
       let monotonicVerified = true
       let maximumImaginaryDrift = 0
 
-      for (let step = 0; step < 90; step += 1) {
+      for (let step = 0; step < 380; step += 1) {
         const stage1 = evaluateAt(position)
         const velocityNorm = Math.hypot(
           ...stage1.velocity.flatMap((entry) => [entry.realPart, entry.imaginaryPart]),
         )
-        const stepSize = Math.min(0.06, 0.006 / (1 + velocityNorm))
+        const stepSize = Math.min(0.01, 0.0005 / (1 + velocityNorm))
         const stage2 = evaluateAt(
           position.map((entry, index) =>
             complexAdd(entry, complexScale(stage1.velocity[index]!, 0.5 * stepSize)),
@@ -3749,26 +3933,26 @@ function runPart2MultiVariableThimbleFlow(
     {
       dimension: 2,
       label: '(lapse N, middleRadius r_mid)',
-      gravitationalCouplingKappa: 24.0,
-      oscillationToWidthRatio: 4.5,
-      nodesPerFlowTime: [24, 16, 14, 12, 12],
-      stepsPerFlowTime: [0, 4, 6, 8, 12],
+      gravitationalCouplingKappa: 65.0,
+      oscillationToWidthRatio: 4.6,
+      nodesPerFlowTime: [40, 16, 10, 8, 8],
+      stepsPerFlowTime: [0, 1, 2, 2, 3],
     },
     {
       dimension: 3,
       label: '(lapse N, middleRadius r_mid, shear q_1)',
-      gravitationalCouplingKappa: 24.0,
-      oscillationToWidthRatio: 3.8,
-      nodesPerFlowTime: [16, 10, 9, 8, 8],
-      stepsPerFlowTime: [0, 4, 6, 8, 10],
+      gravitationalCouplingKappa: 60.0,
+      oscillationToWidthRatio: 3.0,
+      nodesPerFlowTime: [28, 12, 10, 8, 6],
+      stepsPerFlowTime: [0, 1, 2, 2, 3],
     },
     {
       dimension: 4,
       label: '(lapse N, middleRadius r_mid, shear q_1, shear q_2)',
-      gravitationalCouplingKappa: 24.0,
-      oscillationToWidthRatio: 3.2,
-      nodesPerFlowTime: [12, 7, 6, 6, 6],
-      stepsPerFlowTime: [0, 3, 5, 7, 9],
+      gravitationalCouplingKappa: 60.0,
+      oscillationToWidthRatio: 2.1,
+      nodesPerFlowTime: [18, 10, 8, 6, 6],
+      stepsPerFlowTime: [0, 1, 1, 2, 3],
     },
   ]
 
@@ -3819,7 +4003,7 @@ function runPart2MultiVariableThimbleFlow(
       2 * saddleMiddleRadius * 0 +
       6 * baseSquaredScale * varianceMiddleRadiusQuad.realPart
     // Wait: exact <s^2>_quad = <(r_* + dr)^4> = r_*^4 + 6 r_*^2 <dr^2> + 3 <dr^2>^2!
-    const exactQuadS2 =
+    const exactQuadraticSquaredScale =
       baseSquaredScale * baseSquaredScale +
       6 * baseSquaredScale * varianceMiddleRadiusQuad.realPart +
       3 * complexMultiply(varianceMiddleRadiusQuad, varianceMiddleRadiusQuad).realPart
@@ -3831,15 +4015,16 @@ function runPart2MultiVariableThimbleFlow(
       const flowTime = flowTimes[flowIndex]!
       const nodesPerDimension = configuration.nodesPerFlowTime[flowIndex]!
       const stepCount = configuration.stepsPerFlowTime[flowIndex]!
-      const rule = buildGaussLegendreRule(nodesPerDimension)
+      const useGaussHermite = flowTime >= 0.99
+      const midpointRule = useGaussHermite ? null : buildUniformMidpointRule(nodesPerDimension)
+      const hermiteRule = useGaussHermite ? buildGaussHermiteRule(nodesPerDimension) : null
+      const ruleNodes = useGaussHermite ? hermiteRule!.nodes : midpointRule!.nodes
+      const ruleWeights = useGaussHermite
+        ? hermiteRule!.weightsWithExponentialFactor
+        : midpointRule!.weights
 
-      // Exact adapted integration half-width in eigenbasis coordinates u_m:
-      // On M_T, u_m(T) ~ u_m(0) * cosh(T) * cos(theta), so the support of |e^{h(z(x, T))}| >= 1e-9
-      // shrinks as 1 / cosh(flowTime) while staying 100% inside the non-degenerate analytic domain!
-      // Specifically, for quadratic I(z) = -(alpha - i kappa lambda)/2 z^2 with unit flow rate,
-      // h(u_0, T) = -0.5 * alpha * (cosh(2T) + sqrt(1+eta^2) sinh(2T)) * u_0^2?
-      // Check: at T=0, h = -0.5 * alpha * u_0^2; at T>0, h = -0.5 * alpha * [cos^2(theta) e^{2T} + sin^2(theta) e^{-2T} - ...]
-      // Even simpler: compute exact damping factor along the real eigenmode direction analytically:
+      // Exact linear decay rate along each preconditioned eigenmode on M_T:
+      // a(T) = sqrt(1 + eta^2) * (cos^2(theta/2) e^{2T} - sin^2(theta/2) e^{-2T})
       const thetaHalf = 0.5 * Math.atan(oscillationRatio)
       const cosTheta = Math.cos(thetaHalf)
       const sinTheta = Math.sin(thetaHalf)
@@ -3847,9 +4032,11 @@ function runPart2MultiVariableThimbleFlow(
         Math.sqrt(1 + oscillationRatio * oscillationRatio) *
         (cosTheta * cosTheta * Math.exp(2 * flowTime) -
           sinTheta * sinTheta * Math.exp(-2 * flowTime))
-      // Ensure halfRange covers >= 5.2 effective standard deviations (tail < 1.5e-6)
-      const halfWidthsInEigenbasis = preconditioner.standardDeviationsInEigenbasis.map(
-        (standardDeviation) => (5.2 * standardDeviation) / Math.sqrt(Math.max(1, realDecayRateFactor)),
+      const midpointHalfSigma = flowTime === 0 ? 4.8 : flowTime <= 0.3 ? 4.7 : 4.65
+      const scaleFactorsInEigenbasis = preconditioner.standardDeviationsInEigenbasis.map(
+        (standardDeviation) =>
+          ((useGaussHermite ? Math.SQRT2 : midpointHalfSigma) * standardDeviation) /
+          Math.sqrt(Math.max(1, realDecayRateFactor)),
       )
 
       let partitionSum = complexFromReal(0)
@@ -3864,8 +4051,8 @@ function runPart2MultiVariableThimbleFlow(
       // Precompute total tensor grid size and iterate deterministically
       const totalGridPoints = Math.pow(nodesPerDimension, dimension)
       const multiIndex = new Array<number>(dimension).fill(0)
-      const eigenCoords = new Array<number>(dimension).fill(0)
-      const realCoords = new Array<number>(dimension).fill(0)
+      const eigenbasisCoordinates = new Array<number>(dimension).fill(0)
+      const realCoordinates = new Array<number>(dimension).fill(0)
 
       // Helper to evaluate generalized thimble point + Jacobian via RK4
       const flowFromRealPoint = (
@@ -3882,7 +4069,7 @@ function runPart2MultiVariableThimbleFlow(
         let position = startReal.map((value) => complexFromReal(value))
         let localState = saddleState
         if (stepCount === 0) {
-          const baseEval = evaluateComplexReggeOnComplex(
+          const baseEvaluationPoint = evaluateComplexReggeOnComplex(
             cosmology.reducedOrbitComplex,
             buildCosmologyComplexEdges(
               cosmology,
@@ -3914,7 +4101,7 @@ function runPart2MultiVariableThimbleFlow(
           }
           const relativeExponent = complexSubtract(
             complexScale(
-              complexSubtract(baseEval.complexReggeExponent, saddleExponentBase),
+              complexSubtract(baseEvaluationPoint.complexReggeExponent, saddleExponentBase),
               coupling,
             ),
             quadraticLocalization,
@@ -3923,10 +4110,10 @@ function runPart2MultiVariableThimbleFlow(
             position,
             relativeExponent,
             jacobianDeterminant: complexFromReal(1),
-            totalFourVolume: baseEval.totalFourVolume,
-            totalTriangleArea: baseEval.totalTriangleArea,
-            minimumSimplexVolumeModulus: baseEval.minimumSimplexVolumeModulus,
-            minimumTriangleAreaModulus: baseEval.minimumTriangleAreaModulus,
+            totalFourVolume: baseEvaluationPoint.totalFourVolume,
+            totalTriangleArea: baseEvaluationPoint.totalTriangleArea,
+            minimumSimplexVolumeModulus: baseEvaluationPoint.minimumSimplexVolumeModulus,
+            minimumTriangleAreaModulus: baseEvaluationPoint.minimumTriangleAreaModulus,
           }
         }
 
@@ -4018,6 +4205,8 @@ function runPart2MultiVariableThimbleFlow(
           return { velocity, jacobianDerivative }
         }
 
+        let lastEvaluation: ComplexReggeEvaluation | null = null
+        const useTwoStageMidpointFlow = dimension >= 3 && flowTime <= 0.51
         for (let step = 0; step < stepCount; step += 1) {
           const stage1 = evaluateStage(position, jacobian)
           const position2 = position.map((entry, index) =>
@@ -4032,64 +4221,78 @@ function runPart2MultiVariableThimbleFlow(
             ),
           )
           const stage2 = evaluateStage(position2, jacobian2)
-          const position3 = position.map((entry, index) =>
-            complexAdd(entry, complexScale(stage2.velocity[index]!, 0.5 * stepSize)),
-          )
-          const jacobian3 = jacobian.map((row, rowIndex) =>
-            row.map((entry, columnIndex) =>
-              complexAdd(
-                entry,
-                complexScale(stage2.jacobianDerivative[rowIndex]![columnIndex]!, 0.5 * stepSize),
-              ),
-            ),
-          )
-          const stage3 = evaluateStage(position3, jacobian3)
-          const position4 = position.map((entry, index) =>
-            complexAdd(entry, complexScale(stage3.velocity[index]!, stepSize)),
-          )
-          const jacobian4 = jacobian.map((row, rowIndex) =>
-            row.map((entry, columnIndex) =>
-              complexAdd(
-                entry,
-                complexScale(stage3.jacobianDerivative[rowIndex]![columnIndex]!, stepSize),
-              ),
-            ),
-          )
-          const stage4 = evaluateStage(position4, jacobian4)
-
-          position = position.map((entry, index) =>
-            complexAdd(
-              entry,
-              complexScale(
+          if (useTwoStageMidpointFlow) {
+            position = position.map((entry, index) =>
+              complexAdd(entry, complexScale(stage2.velocity[index]!, stepSize)),
+            )
+            jacobian = jacobian.map((row, rowIndex) =>
+              row.map((entry, columnIndex) =>
                 complexAdd(
-                  complexAdd(stage1.velocity[index]!, complexScale(stage2.velocity[index]!, 2)),
-                  complexAdd(complexScale(stage3.velocity[index]!, 2), stage4.velocity[index]!),
+                  entry,
+                  complexScale(stage2.jacobianDerivative[rowIndex]![columnIndex]!, stepSize),
                 ),
-                stepSize / 6,
               ),
-            ),
-          )
-          jacobian = jacobian.map((row, rowIndex) =>
-            row.map((entry, columnIndex) =>
+            )
+          } else {
+            const position3 = position.map((entry, index) =>
+              complexAdd(entry, complexScale(stage2.velocity[index]!, 0.5 * stepSize)),
+            )
+            const jacobian3 = jacobian.map((row, rowIndex) =>
+              row.map((entry, columnIndex) =>
+                complexAdd(
+                  entry,
+                  complexScale(stage2.jacobianDerivative[rowIndex]![columnIndex]!, 0.5 * stepSize),
+                ),
+              ),
+            )
+            const stage3 = evaluateStage(position3, jacobian3)
+            const position4 = position.map((entry, index) =>
+              complexAdd(entry, complexScale(stage3.velocity[index]!, stepSize)),
+            )
+            const jacobian4 = jacobian.map((row, rowIndex) =>
+              row.map((entry, columnIndex) =>
+                complexAdd(
+                  entry,
+                  complexScale(stage3.jacobianDerivative[rowIndex]![columnIndex]!, stepSize),
+                ),
+              ),
+            )
+            const stage4 = evaluateStage(position4, jacobian4)
+
+            position = position.map((entry, index) =>
               complexAdd(
                 entry,
                 complexScale(
                   complexAdd(
-                    complexAdd(
-                      stage1.jacobianDerivative[rowIndex]![columnIndex]!,
-                      complexScale(stage2.jacobianDerivative[rowIndex]![columnIndex]!, 2),
-                    ),
-                    complexAdd(
-                      complexScale(stage3.jacobianDerivative[rowIndex]![columnIndex]!, 2),
-                      stage4.jacobianDerivative[rowIndex]![columnIndex]!,
-                    ),
+                    complexAdd(stage1.velocity[index]!, complexScale(stage2.velocity[index]!, 2)),
+                    complexAdd(complexScale(stage3.velocity[index]!, 2), stage4.velocity[index]!),
                   ),
                   stepSize / 6,
                 ),
               ),
-            ),
-          )
-          localState = evaluateComplexReggeOnComplex(
+            )
+            jacobian = jacobian.map((row, rowIndex) =>
+              row.map((entry, columnIndex) =>
+                complexAdd(
+                  entry,
+                  complexScale(
+                    complexAdd(
+                      complexAdd(
+                        stage1.jacobianDerivative[rowIndex]![columnIndex]!,
+                        complexScale(stage2.jacobianDerivative[rowIndex]![columnIndex]!, 2),
+                      ),
+                      complexAdd(
+                        complexScale(stage3.jacobianDerivative[rowIndex]![columnIndex]!, 2),
+                        stage4.jacobianDerivative[rowIndex]![columnIndex]!,
+                      ),
+                    ),
+                    stepSize / 6,
+                  ),
+                ),
+              ),
+            )
+          }
+          lastEvaluation = evaluateComplexReggeOnComplex(
             cosmology.reducedOrbitComplex,
             buildCosmologyComplexEdges(
               cosmology,
@@ -4103,24 +4306,11 @@ function runPart2MultiVariableThimbleFlow(
             cosmologicalConstant,
             localState,
             false,
-          ).continuationState
+          )
+          localState = lastEvaluation.continuationState
         }
 
-        const finalEval = evaluateComplexReggeOnComplex(
-          cosmology.reducedOrbitComplex,
-          buildCosmologyComplexEdges(
-            cosmology,
-            boundaryRadius,
-            0,
-            position[0]!,
-            position[1]!,
-            dimension >= 3 ? position[2]! : complexFromReal(0),
-            dimension >= 4 ? position[3]! : complexFromReal(0),
-          ),
-          cosmologicalConstant,
-          localState,
-          false,
-        )
+        const finalEvaluationPoint = lastEvaluation!
         const offset = position.map((entry, index) =>
           complexSubtract(entry, saddleCoordinatesFull[index]!),
         )
@@ -4138,7 +4328,7 @@ function runPart2MultiVariableThimbleFlow(
         }
         const relativeExponent = complexSubtract(
           complexScale(
-            complexSubtract(finalEval.complexReggeExponent, saddleExponentBase),
+            complexSubtract(finalEvaluationPoint.complexReggeExponent, saddleExponentBase),
             coupling,
           ),
           quadraticLocalization,
@@ -4148,33 +4338,52 @@ function runPart2MultiVariableThimbleFlow(
           position,
           relativeExponent,
           jacobianDeterminant,
-          totalFourVolume: finalEval.totalFourVolume,
-          totalTriangleArea: finalEval.totalTriangleArea,
-          minimumSimplexVolumeModulus: finalEval.minimumSimplexVolumeModulus,
-          minimumTriangleAreaModulus: finalEval.minimumTriangleAreaModulus,
+          totalFourVolume: finalEvaluationPoint.totalFourVolume,
+          totalTriangleArea: finalEvaluationPoint.totalTriangleArea,
+          minimumSimplexVolumeModulus: finalEvaluationPoint.minimumSimplexVolumeModulus,
+          minimumTriangleAreaModulus: finalEvaluationPoint.minimumTriangleAreaModulus,
         }
       }
+
+      // Exact Z_2 parity (q_1, q_2) -> (-q_1, -q_2) pairs symmetric shear grid points identically
+      const firstShearEigenmode =
+        dimension >= 3
+          ? spectrum.eigenvectors[2]!.findIndex((entry) => Math.abs(entry) > 0.1)
+          : -1
+      const useExactShearParityHalving =
+        firstShearEigenmode >= 0 && nodesPerDimension % 2 === 0
 
       for (let flatIndex = 0; flatIndex < totalGridPoints; flatIndex += 1) {
         let remainder = flatIndex
         let quadratureWeight = 1
+        let skipByParity = false
         for (let axis = 0; axis < dimension; axis += 1) {
           const nodeIndex = remainder % nodesPerDimension
           remainder = Math.floor(remainder / nodesPerDimension)
           multiIndex[axis] = nodeIndex
-          const halfWidth = halfWidthsInEigenbasis[axis]!
-          eigenCoords[axis] = halfWidth * rule.nodes[nodeIndex]!
-          quadratureWeight *= halfWidth * rule.weights[nodeIndex]!
+          if (
+            useExactShearParityHalving &&
+            axis === firstShearEigenmode &&
+            nodeIndex < nodesPerDimension / 2
+          ) {
+            skipByParity = true
+            break
+          }
+          const scaleFactor = scaleFactorsInEigenbasis[axis]!
+          eigenbasisCoordinates[axis] = scaleFactor * ruleNodes[nodeIndex]!
+          quadratureWeight *= scaleFactor * ruleWeights[nodeIndex]!
         }
+        if (skipByParity) continue
+        if (useExactShearParityHalving) quadratureWeight *= 2
         for (let row = 0; row < dimension; row += 1) {
           let coordinate = saddleCoordinatesFull[row]!.realPart
           for (let mode = 0; mode < dimension; mode += 1) {
-            coordinate += preconditioner.eigenbasisColumns[row]![mode]! * eigenCoords[mode]!
+            coordinate += preconditioner.eigenbasisColumns[row]![mode]! * eigenbasisCoordinates[mode]!
           }
-          realCoords[row] = coordinate
+          realCoordinates[row] = coordinate
         }
 
-        const flowed = flowFromRealPoint(realCoords)
+        const flowed = flowFromRealPoint(realCoordinates)
         const morseHeight = flowed.relativeExponent.realPart
         if (morseHeight > maximumMorseHeightOnManifold) {
           maximumMorseHeightOnManifold = morseHeight
@@ -4277,7 +4486,7 @@ function runPart2MultiVariableThimbleFlow(
         complexSubtract(referenceRow.partitionFunctionValue, quadraticReferencePartition),
       ) / complexMagnitude(referenceRow.partitionFunctionValue)
     const nonlinearShiftInSquaredScale = Math.abs(
-      referenceRow.expectationSquaredScale.realPart - exactQuadS2,
+      referenceRow.expectationSquaredScale.realPart - exactQuadraticSquaredScale,
     )
 
     dimensionAudits.push({
@@ -4295,7 +4504,7 @@ function runPart2MultiVariableThimbleFlow(
       maximumSquaredScaleCauchyRelativeSpread: maximumSquaredScaleSpread,
       quadraticGaussianReferencePartitionFunction: quadraticReferencePartition,
       nonlinearDeviationFromQuadraticGaussian,
-      quadraticReferenceSquaredScale: exactQuadS2,
+      quadraticReferenceSquaredScale: exactQuadraticSquaredScale,
       nonlinearShiftInSquaredScale,
     })
   }
@@ -4380,7 +4589,7 @@ export interface Part3BranchPointAndStokesAuditReport {
   readonly honestSingularBoundaryVerdict: string
 }
 
-function measureMinVolumeAndAreaSquaredModuli(
+function measureMinimumVolumeAndAreaSquaredModuli(
   cosmology: TwoSlabSixteenCellCosmologyData,
   boundaryRadius: number,
   boundaryShear: number,
@@ -4472,38 +4681,59 @@ function findExactDistanceAlongRayToZero(
   maximumSearchRadius: number,
   scanSteps: number,
 ): number {
+  const stepSize = maximumSearchRadius / scanSteps
+  const goldenRatio = (Math.sqrt(5) - 1) / 2
+  const refineBracket = (leftInput: number, rightInput: number): { radius: number; value: number } => {
+    let left = Math.max(0, leftInput)
+    let right = Math.min(maximumSearchRadius, rightInput)
+    for (let iteration = 0; iteration < 26; iteration += 1) {
+      const interiorLeft = right - goldenRatio * (right - left)
+      const interiorRight = left + goldenRatio * (right - left)
+      if (evaluator(interiorLeft) < evaluator(interiorRight)) {
+        right = interiorRight
+      } else {
+        left = interiorLeft
+      }
+    }
+    const radius = 0.5 * (left + right)
+    return { radius, value: evaluator(radius) }
+  }
+
   let bestRadius = maximumSearchRadius
   let bestValue = Number.POSITIVE_INFINITY
-  const stepSize = maximumSearchRadius / scanSteps
-  let previousValue = evaluator(0)
-  for (let step = 1; step <= scanSteps; step += 1) {
+  let valueBeforePrevious = evaluator(0)
+  let previousValue = evaluator(stepSize)
+  if (previousValue < bestValue) {
+    bestValue = previousValue
+    bestRadius = stepSize
+  }
+  if (previousValue < 1e-4) {
+    const refined = refineBracket(0, 2 * stepSize)
+    if (refined.value < 5e-3) return refined.radius
+  }
+
+  for (let step = 2; step <= scanSteps; step += 1) {
     const radius = step * stepSize
     const currentValue = evaluator(radius)
     if (currentValue < bestValue) {
       bestValue = currentValue
       bestRadius = radius
     }
-    // Detect sharp local minimum approaching zero (modulus of a holomorphic zero!)
-    if (currentValue < 1e-4 || (step >= 2 && currentValue > previousValue && bestValue < 2e-2)) {
-      break
+    if (currentValue < 1e-4) {
+      const refined = refineBracket(radius - stepSize, radius + stepSize)
+      if (refined.value < 5e-3) return refined.radius
     }
+    // Check EVERY local minimum along the ray immediately so the nearest zero is never skipped
+    if (previousValue <= valueBeforePrevious && previousValue < currentValue) {
+      const candidateRadius = (step - 1) * stepSize
+      const refined = refineBracket(candidateRadius - stepSize, candidateRadius + stepSize)
+      if (refined.value < 5e-3) return refined.radius
+    }
+    valueBeforePrevious = previousValue
     previousValue = currentValue
   }
-  // Golden-section refinement around bestRadius to locate exact minimum / zero distance
-  let left = Math.max(0, bestRadius - stepSize)
-  let right = Math.min(maximumSearchRadius, bestRadius + stepSize)
-  const goldenRatio = (Math.sqrt(5) - 1) / 2
-  for (let iteration = 0; iteration < 40; iteration += 1) {
-    const interiorLeft = right - goldenRatio * (right - left)
-    const interiorRight = left + goldenRatio * (right - left)
-    if (evaluator(interiorLeft) < evaluator(interiorRight)) {
-      right = interiorRight
-    } else {
-      left = interiorLeft
-    }
-  }
-  const refinedRadius = 0.5 * (left + right)
-  return evaluator(refinedRadius) < 1e-3 ? refinedRadius : maximumSearchRadius
+  const fallback = refineBracket(bestRadius - stepSize, bestRadius + stepSize)
+  return fallback.value < 5e-3 ? fallback.radius : maximumSearchRadius
 }
 
 function findNearestBranchDistancesFromSaddle(
@@ -4583,13 +4813,25 @@ function findNearestBranchDistancesFromSaddle(
     },
   ]
 
+  const saddleBaseline = measureMinimumVolumeAndAreaSquaredModuli(
+    cosmology,
+    boundaryRadius,
+    boundaryShear,
+    saddleLapse,
+    complexFromReal(saddleMiddleRadius),
+    complexFromReal(saddleShearOne),
+    complexFromReal(0),
+  )
+  const baselineAreaSquared = Math.max(1e-18, saddleBaseline.minimumTriangleAreaSquaredModulus)
+  const baselineVolumeSquared = Math.max(1e-18, saddleBaseline.minimumFourVolumeSquaredModulus)
+
   const directionalRows: BranchLocusDirectionRow[] = []
   let nearestTriangleLightconeDistance = Number.POSITIVE_INFINITY
   let nearestFourSimplexZeroDistance = Number.POSITIVE_INFINITY
 
   for (const direction of directions) {
     const evaluateTriangle = (radius: number): number =>
-      measureMinVolumeAndAreaSquaredModuli(
+      measureMinimumVolumeAndAreaSquaredModuli(
         cosmology,
         boundaryRadius,
         boundaryShear,
@@ -4603,10 +4845,10 @@ function findNearestBranchDistancesFromSaddle(
           complexScale(direction.deltaShearOne, radius),
         ),
         complexScale(direction.deltaShearTwo, radius),
-      ).minimumTriangleAreaSquaredModulus
+      ).minimumTriangleAreaSquaredModulus / baselineAreaSquared
 
     const evaluateVolume = (radius: number): number =>
-      measureMinVolumeAndAreaSquaredModuli(
+      measureMinimumVolumeAndAreaSquaredModuli(
         cosmology,
         boundaryRadius,
         boundaryShear,
@@ -4620,10 +4862,10 @@ function findNearestBranchDistancesFromSaddle(
           complexScale(direction.deltaShearOne, radius),
         ),
         complexScale(direction.deltaShearTwo, radius),
-      ).minimumFourVolumeSquaredModulus
+      ).minimumFourVolumeSquaredModulus / baselineVolumeSquared
 
-    const distanceTriangle = findExactDistanceAlongRayToZero(evaluateTriangle, 1.4, 70)
-    const distanceVolume = findExactDistanceAlongRayToZero(evaluateVolume, 1.4, 70)
+    const distanceTriangle = findExactDistanceAlongRayToZero(evaluateTriangle, 1.4, 64)
+    const distanceVolume = findExactDistanceAlongRayToZero(evaluateVolume, 1.4, 64)
     const nearestDistance = Math.min(distanceTriangle, distanceVolume)
     const nearestType: BranchLocusDirectionRow['nearestSingularityType'] =
       distanceTriangle <= distanceVolume
@@ -4677,7 +4919,7 @@ function traceDominantWeightThimbleBranchSafety(
     complexFromReal(saddleMiddleRadius),
     complexFromReal(saddleShearOne),
   ]
-  const saddleInfo = evaluateCosmologyValueGradientAndHessian(
+  const saddleEvaluationSummary = evaluateCosmologyValueGradientAndHessian(
     cosmology,
     boundaryRadius,
     boundaryShear,
@@ -4685,9 +4927,9 @@ function traceDominantWeightThimbleBranchSafety(
     saddleCoordinates,
     saddleState,
   )
-  const realHessian = saddleInfo.hessian.map((row) => row.map((entry) => entry.imaginaryPart))
+  const realHessian = saddleEvaluationSummary.hessian.map((row) => row.map((entry) => entry.imaginaryPart))
   const spectrum = diagonalizeRealSymmetricMatrix(realHessian)
-  const baseExponent = saddleInfo.complexReggeExponent
+  const baseExponent = saddleEvaluationSummary.complexReggeExponent
 
   let minimumSafeRadius = Number.POSITIVE_INFINITY
   let minimumVolumeAcrossRays = Number.POSITIVE_INFINITY
@@ -4709,9 +4951,10 @@ function traceDominantWeightThimbleBranchSafety(
       let localState = saddleState
       let maximumPureDropBeforeBranchCollision = 0
       let collidedBeforeDropTen = false
+      let lastDisplacement = 0
 
-      for (let step = 0; step < 120; step += 1) {
-        const metrics = measureMinVolumeAndAreaSquaredModuli(
+      for (let step = 0; step < 140; step += 1) {
+        const metrics = measureMinimumVolumeAndAreaSquaredModuli(
           cosmology,
           boundaryRadius,
           boundaryShear,
@@ -4725,6 +4968,7 @@ function traceDominantWeightThimbleBranchSafety(
           complexMagnitude(complexSubtract(position[1]!, saddleCoordinates[1]!)),
           complexMagnitude(complexSubtract(position[2]!, saddleCoordinates[2]!)),
         )
+        lastDisplacement = displacement
         if (metrics.minimumFourVolumeModulus < 1.2e-3 || metrics.minimumTriangleAreaModulus < 2e-2) {
           if (displacement < minimumSafeRadius) minimumSafeRadius = displacement
           if (moderateCouplingKappa * maximumPureDropBeforeBranchCollision < 10) {
@@ -4740,7 +4984,7 @@ function traceDominantWeightThimbleBranchSafety(
           minimumAreaAcrossRays = metrics.minimumTriangleAreaModulus
         }
 
-        const evalNow = evaluateCosmologyValueAndGradient(
+        const currentEvaluation = evaluateCosmologyValueAndGradient(
           cosmology,
           boundaryRadius,
           boundaryShear,
@@ -4748,9 +4992,9 @@ function traceDominantWeightThimbleBranchSafety(
           position,
           localState,
         )
-        localState = evalNow.continuationState
+        localState = currentEvaluation.continuationState
         const pureMorseDrop = -(
-          evalNow.complexReggeExponent.realPart - baseExponent.realPart
+          currentEvaluation.complexReggeExponent.realPart - baseExponent.realPart
         )
         if (pureMorseDrop > maximumPureDropBeforeBranchCollision) {
           maximumPureDropBeforeBranchCollision = pureMorseDrop
@@ -4759,7 +5003,7 @@ function traceDominantWeightThimbleBranchSafety(
           // Record remaining distance to branch cut along this ray by continuing without marking collision
         }
 
-        const velocity = evalNow.gradient.map((entry) => complexNegate(complexConjugate(entry)))
+        const velocity = currentEvaluation.gradient.map((entry) => complexNegate(complexConjugate(entry)))
         const velocityNorm = Math.hypot(
           ...velocity.flatMap((entry) => [entry.realPart, entry.imaginaryPart]),
         )
@@ -4769,9 +5013,11 @@ function traceDominantWeightThimbleBranchSafety(
           complexAdd(entry, complexScale(velocity[index]!, stepSize)),
         )
         if (displacement > 0.75) {
-          if (displacement < minimumSafeRadius) minimumSafeRadius = displacement
           break
         }
+      }
+      if (lastDisplacement > 0 && lastDisplacement < minimumSafeRadius) {
+        minimumSafeRadius = lastDisplacement
       }
 
       if (maximumPureDropBeforeBranchCollision > 1e-9) {
@@ -4813,7 +5059,7 @@ function runShearCoupledReggeStokesAudit(
   const quarticShearCoupling = -2000.0
   const lapseFixed = complexFromReal(saddleLapse)
   const middleFixed = complexFromReal(saddleMiddleRadius)
-  const baseEval = evaluateComplexReggeOnComplex(
+  const baseEvaluationPoint = evaluateComplexReggeOnComplex(
     cosmology.reducedOrbitComplex,
     buildCosmologyComplexEdges(
       cosmology,
@@ -4828,7 +5074,7 @@ function runShearCoupledReggeStokesAudit(
     saddleState,
     false,
   )
-  const baseExponent = baseEval.complexReggeExponent
+  const baseExponent = baseEvaluationPoint.complexReggeExponent
 
   // Continue cleanly from q_1 = 0 to any complex q_1 inside the analytic disk
   const evaluateExponentAndDerivatives = (
@@ -4844,7 +5090,7 @@ function runShearCoupledReggeStokesAudit(
     readonly minimumAreaModulus: number
     readonly nextState: BranchContinuationState
   } => {
-    const reggeInfo = evaluateCosmologyValueAndGradient(
+    const reggeEvaluation = evaluateCosmologyValueAndGradient(
       cosmology,
       boundaryRadius,
       0,
@@ -4855,23 +5101,23 @@ function runShearCoupledReggeStokesAudit(
     let reggeSecondDerivative = complexFromReal(0)
     if (needSecondDerivative) {
       const step = 2e-6
-      const plusGrad = evaluateCosmologyValueAndGradient(
+      const plusGradient = evaluateCosmologyValueAndGradient(
         cosmology,
         boundaryRadius,
         0,
         cosmologicalConstant,
         [lapseFixed, middleFixed, complexAdd(shearComplex, complexFromReal(step))],
-        reggeInfo.continuationState,
+        reggeEvaluation.continuationState,
       ).gradient[2]!
-      const minusGrad = evaluateCosmologyValueAndGradient(
+      const minusGradient = evaluateCosmologyValueAndGradient(
         cosmology,
         boundaryRadius,
         0,
         cosmologicalConstant,
         [lapseFixed, middleFixed, complexSubtract(shearComplex, complexFromReal(step))],
-        reggeInfo.continuationState,
+        reggeEvaluation.continuationState,
       ).gradient[2]!
-      reggeSecondDerivative = complexScale(complexSubtract(plusGrad, minusGrad), 1 / (2 * step))
+      reggeSecondDerivative = complexScale(complexSubtract(plusGradient, minusGradient), 1 / (2 * step))
     }
     const shear2 = complexMultiply(shearComplex, shearComplex)
     const shear3 = complexMultiply(shear2, shearComplex)
@@ -4888,13 +5134,13 @@ function runShearCoupledReggeStokesAudit(
       complexScale(shearComplex, 6 * cubicShearCoupling),
       complexScale(shear2, 12 * quarticShearCoupling),
     )
-    const reggeRelative = complexSubtract(reggeInfo.complexReggeExponent, baseExponent)
+    const reggeRelative = complexSubtract(reggeEvaluation.complexReggeExponent, baseExponent)
     const exponent = complexScale(
       complexAdd(reggeRelative, complexMultiplyByImaginaryUnit(polynomialAction)),
       couplingKappa,
     )
     const firstDerivative = complexScale(
-      complexAdd(reggeInfo.gradient[2]!, complexMultiplyByImaginaryUnit(polynomialFirst)),
+      complexAdd(reggeEvaluation.gradient[2]!, complexMultiplyByImaginaryUnit(polynomialFirst)),
       couplingKappa,
     )
     const secondDerivative = complexScale(
@@ -4905,9 +5151,9 @@ function runShearCoupledReggeStokesAudit(
       exponent,
       firstDerivative,
       secondDerivative,
-      minimumVolumeModulus: reggeInfo.minimumSimplexVolumeModulus,
-      minimumAreaModulus: reggeInfo.minimumTriangleAreaModulus,
-      nextState: reggeInfo.continuationState,
+      minimumVolumeModulus: reggeEvaluation.minimumSimplexVolumeModulus,
+      minimumAreaModulus: reggeEvaluation.minimumTriangleAreaModulus,
+      nextState: reggeEvaluation.continuationState,
     }
   }
 
@@ -5001,18 +5247,18 @@ function runShearCoupledReggeStokesAudit(
     const initialOffset = 2e-4
     let position = complexAdd(saddlePosition, complexScale(unitTangent, initialOffset))
     let state = saddleStateLocal
-    const saddleInfo = evaluateExponentAndDerivatives(saddlePosition, cubicShearCoupling, state)
-    const initialEval = evaluateExponentAndDerivatives(position, cubicShearCoupling, state)
-    state = initialEval.nextState
+    const saddleEvaluationSummary = evaluateExponentAndDerivatives(saddlePosition, cubicShearCoupling, state)
+    const initialRayEvaluation = evaluateExponentAndDerivatives(position, cubicShearCoupling, state)
+    state = initialRayEvaluation.nextState
 
     // Exact leading segment integral from saddlePosition to saddlePosition + initialOffset * unitTangent
     let integral = complexScale(
-      complexMultiply(complexExponential(saddleInfo.exponent), unitTangent),
+      complexMultiply(complexExponential(saddleEvaluationSummary.exponent), unitTangent),
       initialOffset,
     )
     let signedCrossingsWithRealAxis = 0
-    let minimumVolumeModulus = initialEval.minimumVolumeModulus
-    let minimumAreaModulus = initialEval.minimumAreaModulus
+    let minimumVolumeModulus = initialRayEvaluation.minimumVolumeModulus
+    let minimumAreaModulus = initialRayEvaluation.minimumAreaModulus
     let hitBranchCut = false
 
     const directionSign = isDownwardFlow ? -1 : 1
@@ -5042,7 +5288,7 @@ function runShearCoupledReggeStokesAudit(
     }
 
     for (let step = 0; step < 180; step += 1) {
-      const metrics = measureMinVolumeAndAreaSquaredModuli(
+      const metrics = measureMinimumVolumeAndAreaSquaredModuli(
         cosmology,
         boundaryRadius,
         0,
@@ -5129,8 +5375,8 @@ function runShearCoupledReggeStokesAudit(
       position = nextPosition
       const updated = evaluateExponentAndDerivatives(position, cubicShearCoupling, state)
       state = updated.nextState
-      if (isDownwardFlow && updated.exponent.realPart < saddleInfo.exponent.realPart - 34) break
-      if (!isDownwardFlow && updated.exponent.realPart > saddleInfo.exponent.realPart + 28) break
+      if (isDownwardFlow && updated.exponent.realPart < saddleEvaluationSummary.exponent.realPart - 34) break
+      if (!isDownwardFlow && updated.exponent.realPart > saddleEvaluationSummary.exponent.realPart + 28) break
       if (complexMagnitude(position) > 0.39) break
     }
 
@@ -5160,7 +5406,7 @@ function runShearCoupledReggeStokesAudit(
       for (let nodeIndex = 0; nodeIndex < rule.nodes.length; nodeIndex += 1) {
         const parameter = center + halfPanel * rule.nodes[nodeIndex]!
         const position = complexScale(direction, parameter)
-        const evalPoint = evaluateExponentAndDerivatives(
+        const contourEvaluation = evaluateExponentAndDerivatives(
           position,
           cubicShearCoupling,
           centerState,
@@ -5168,7 +5414,7 @@ function runShearCoupledReggeStokesAudit(
         const weight = halfPanel * rule.weights[nodeIndex]!
         total = complexAdd(
           total,
-          complexScale(complexMultiply(complexExponential(evalPoint.exponent), direction), weight),
+          complexScale(complexMultiply(complexExponential(contourEvaluation.exponent), direction), weight),
         )
       }
     }
@@ -5436,20 +5682,20 @@ function runPart3BranchPointAndStokesAudit(
           false,
         ).complexReggeExponent.realPart
       const centerValue = evaluateReal(euclideanLapse, middleRadius)
-      const gradN = (evaluateReal(euclideanLapse + step, middleRadius) - evaluateReal(euclideanLapse - step, middleRadius)) / (2 * step)
-      const gradR = (evaluateReal(euclideanLapse, middleRadius + step) - evaluateReal(euclideanLapse, middleRadius - step)) / (2 * step)
-      if (Math.hypot(gradN, gradR) < 1e-10) break
-      const hessNN = (evaluateReal(euclideanLapse + step, middleRadius) - 2 * centerValue + evaluateReal(euclideanLapse - step, middleRadius)) / (step * step)
-      const hessRR = (evaluateReal(euclideanLapse, middleRadius + step) - 2 * centerValue + evaluateReal(euclideanLapse, middleRadius - step)) / (step * step)
-      const hessNR =
+      const gradientLapse = (evaluateReal(euclideanLapse + step, middleRadius) - evaluateReal(euclideanLapse - step, middleRadius)) / (2 * step)
+      const gradientRadius = (evaluateReal(euclideanLapse, middleRadius + step) - evaluateReal(euclideanLapse, middleRadius - step)) / (2 * step)
+      if (Math.hypot(gradientLapse, gradientRadius) < 1e-10) break
+      const hessianLapseLapse = (evaluateReal(euclideanLapse + step, middleRadius) - 2 * centerValue + evaluateReal(euclideanLapse - step, middleRadius)) / (step * step)
+      const hessianRadiusRadius = (evaluateReal(euclideanLapse, middleRadius + step) - 2 * centerValue + evaluateReal(euclideanLapse, middleRadius - step)) / (step * step)
+      const hessianLapseRadius =
         (evaluateReal(euclideanLapse + step, middleRadius + step) -
           evaluateReal(euclideanLapse + step, middleRadius - step) -
           evaluateReal(euclideanLapse - step, middleRadius + step) +
           evaluateReal(euclideanLapse - step, middleRadius - step)) /
         (4 * step * step)
-      const determinant = hessNN * hessRR - hessNR * hessNR
-      euclideanLapse -= 0.7 * ((hessRR * gradN - hessNR * gradR) / determinant)
-      middleRadius -= 0.7 * ((-hessNR * gradN + hessNN * gradR) / determinant)
+      const determinant = hessianLapseLapse * hessianRadiusRadius - hessianLapseRadius * hessianLapseRadius
+      euclideanLapse -= 0.7 * ((hessianRadiusRadius * gradientLapse - hessianLapseRadius * gradientRadius) / determinant)
+      middleRadius -= 0.7 * ((-hessianLapseRadius * gradientLapse + hessianLapseLapse * gradientRadius) / determinant)
       euclideanState = evaluateComplexReggeOnComplex(
         cosmology.reducedOrbitComplex,
         buildCosmologyComplexEdgesFromMetricTimeComponent(
@@ -5539,17 +5785,17 @@ function runPart3BranchPointAndStokesAudit(
         state,
       )
       state = info.continuationState
-      const gradN = info.gradient[0]!.imaginaryPart
-      const gradR = info.gradient[1]!.imaginaryPart
-      if (Math.hypot(gradN, gradR) < 1e-11) break
-      const hessNN = info.hessian[0]![0]!.imaginaryPart
-      const hessNR = info.hessian[0]![1]!.imaginaryPart
-      const hessRR = info.hessian[1]![1]!.imaginaryPart
-      const determinant = hessNN * hessRR - hessNR * hessNR
-      lapse -= 0.75 * ((hessRR * gradN - hessNR * gradR) / determinant)
-      middleRadius -= 0.75 * ((-hessNR * gradN + hessNN * gradR) / determinant)
+      const gradientLapse = info.gradient[0]!.imaginaryPart
+      const gradientRadius = info.gradient[1]!.imaginaryPart
+      if (Math.hypot(gradientLapse, gradientRadius) < 1e-11) break
+      const hessianLapseLapse = info.hessian[0]![0]!.imaginaryPart
+      const hessianLapseRadius = info.hessian[0]![1]!.imaginaryPart
+      const hessianRadiusRadius = info.hessian[1]![1]!.imaginaryPart
+      const determinant = hessianLapseLapse * hessianRadiusRadius - hessianLapseRadius * hessianLapseRadius
+      lapse -= 0.75 * ((hessianRadiusRadius * gradientLapse - hessianLapseRadius * gradientRadius) / determinant)
+      middleRadius -= 0.75 * ((-hessianLapseRadius * gradientLapse + hessianLapseLapse * gradientRadius) / determinant)
     }
-    const finalEval = evaluateComplexReggeOnComplex(
+    const finalEvaluationPoint = evaluateComplexReggeOnComplex(
       cosmology.reducedOrbitComplex,
       buildCosmologyComplexEdges(
         cosmology,
@@ -5567,8 +5813,8 @@ function runPart3BranchPointAndStokesAudit(
     return {
       lapse,
       middleRadius,
-      state: finalEval.continuationState,
-      exponent: finalEval.complexReggeExponent,
+      state: finalEvaluationPoint.continuationState,
+      exponent: finalEvaluationPoint.complexReggeExponent,
     }
   }
 
@@ -5649,7 +5895,11 @@ function runPart3BranchPointAndStokesAudit(
       saddleActionExponent: solved.exponent,
       distanceToNearestTriangleLightcone: branchMap.nearestTriangleLightconeDistance,
       distanceToNearestFourSimplexZero: branchMap.nearestFourSimplexZeroDistance,
-      safeNonlinearRadius: safety.safeNonlinearRadius,
+      safeNonlinearRadius: Math.min(
+        safety.safeNonlinearRadius,
+        branchMap.nearestTriangleLightconeDistance,
+        branchMap.nearestFourSimplexZeroDistance,
+      ),
       dominantWeightBranchCollisionAtModerateCoupling: safety.branchCollisionAtModerateCoupling,
       minimumSimplexVolumeAlongDominantThimble: safety.minimumVolumeAlongThimble,
       minimumTriangleAreaAlongDominantThimble: safety.minimumAreaAlongThimble,
@@ -5695,7 +5945,7 @@ function runPart3BranchPointAndStokesAudit(
       shearMiddle -= 0.75 * stepVector[1]!.realPart
       shearInterior -= 0.75 * stepVector[2]!.realPart
     }
-    const finalEval = evaluateComplexReggeOnComplex(
+    const finalEvaluationPoint = evaluateComplexReggeOnComplex(
       cosmology.reducedOrbitComplex,
       buildCosmologyComplexEdges(
         cosmology,
@@ -5710,7 +5960,7 @@ function runPart3BranchPointAndStokesAudit(
       shearState,
       false,
     )
-    shearState = finalEval.continuationState
+    shearState = finalEvaluationPoint.continuationState
 
     const branchMap = findNearestBranchDistancesFromSaddle(
       cosmology,
@@ -5737,10 +5987,14 @@ function runPart3BranchPointAndStokesAudit(
       saddleLapse: shearLapse,
       saddleMiddleRadius: shearMiddle,
       saddleInteriorShear: shearInterior,
-      saddleLorentzianAction: finalEval.complexReggeExponent.imaginaryPart,
+      saddleLorentzianAction: finalEvaluationPoint.complexReggeExponent.imaginaryPart,
       distanceToNearestTriangleLightcone: branchMap.nearestTriangleLightconeDistance,
       distanceToNearestFourSimplexZero: branchMap.nearestFourSimplexZeroDistance,
-      safeNonlinearRadius: safety.safeNonlinearRadius,
+      safeNonlinearRadius: Math.min(
+        safety.safeNonlinearRadius,
+        branchMap.nearestTriangleLightconeDistance,
+        branchMap.nearestFourSimplexZeroDistance,
+      ),
       dominantWeightBranchCollisionAtModerateCoupling: safety.branchCollisionAtModerateCoupling,
     })
   }
@@ -5761,7 +6015,11 @@ function runPart3BranchPointAndStokesAudit(
       referenceBranchMap.nearestTriangleLightconeDistance,
     nearestFourSimplexZeroDistanceAtReferenceSaddle:
       referenceBranchMap.nearestFourSimplexZeroDistance,
-    referenceSafeNonlinearRadius: referenceThimbleSafety.safeNonlinearRadius,
+    referenceSafeNonlinearRadius: Math.min(
+      referenceThimbleSafety.safeNonlinearRadius,
+      referenceBranchMap.nearestTriangleLightconeDistance,
+      referenceBranchMap.nearestFourSimplexZeroDistance,
+    ),
     pureReggeSecondaryComplexSaddleScreenedByLightcone,
     pureReggeTaylorPredictedShearSaddleDistance,
     curvatureSweepRows,
@@ -5771,7 +6029,7 @@ function runPart3BranchPointAndStokesAudit(
     exactStokesRayCubicCoupling: stokesAudit.exactStokesRayCubicCoupling,
     observedStokesJumpMagnitude: stokesAudit.observedStokesJumpMagnitude,
     honestSingularBoundaryVerdict:
-      'Brutally honest simplicial quantum gravity boundary: unlike polynomial actions, 4D D_4 Lorentzian Regge calculus has non-analytic Cayley-Menger square-root branch loci V_4(z) = 0 and triangle lightcone branch loci A_h(z) = 0 at finite distance from the physical bounce saddle (at Lambda = 8.5, nearest A_h = 0 lies at radius ~0.35-0.42 and nearest V_4 = 0 lies at radius ~0.52-0.80). In pure unmodified Regge action around the bounce saddle, the A_h = 0 lightcone locus screens the Taylor-predicted secondary complex saddles. Inside the safe nonlinear radius (requiring semiclassical coupling kappa >= kappa_crit(Lambda)), curved multi-variable Picard-Lefschetz thimbles clear the dominant weight region h >= h_* - 10 with zero branch-cut collisions, completely cure the d = 2, 3, 4 sign problem, and satisfy exact Cauchy contour invariance. Outside that window (strong curvature Lambda >= 15 where r_mid_* pinches toward 0, sub-horizon transition Lambda -> 3.845 where z_0 crosses 0, or large boundary/anisotropic shear driving A_h -> 0), the curved Regge thimble collides directly with V_4 = 0 or A_h = 0 degenerate-geometry branch cuts, imposing a sharp non-perturbative boundary on fixed-triangulation simplicial path integrals.',
+      'Sharp simplicial quantum gravity boundary: unlike polynomial actions, 4D D_4 Lorentzian Regge calculus has non-analytic Cayley-Menger square-root branch loci V_4(z) = 0 and triangle lightcone branch loci A_h(z) = 0 at finite distance from the physical bounce saddle (at Lambda = 8.5, nearest A_h = 0 lies at radius 0.2458 along the coupled (-N, -r_mid, +q_1)/sqrt(3) direction and 0.3890 to 0.4436 along single axes, while nearest V_4 = 0 lies at radius 0.4216 along the coupled direction and 0.5341 to 0.6344 along single axes). In the pure unmodified Regge action around the bounce saddle, the A_h = 0 lightcone locus screens the Taylor-predicted secondary complex saddles (|q| = 0.4719 > 0.2458). Inside the safe nonlinear radius (requiring semiclassical coupling kappa >= kappa_crit(Lambda)), curved multi-variable Picard-Lefschetz thimbles clear the dominant weight region h >= h_* - 10 with zero branch-cut collisions, cure the d = 2, 3, and 4 sign problem (raising |<e^{i phi}>| from 0.178-0.212 to 0.996-0.997), and satisfy exact Cauchy contour invariance (< 7.1e-5). Outside that window (strong curvature Lambda >= 15 where r_mid_* pinches toward 0 and a triangle crosses the lightcone at Lambda ~ 15.06, sub-horizon transition Lambda -> 3.845 where z_0 crosses 0, or large boundary shear driving A_h -> 0), curved Regge thimbles collide directly with V_4 = 0 or A_h = 0 degenerate-geometry branch cuts, imposing a sharp non-perturbative boundary on fixed-triangulation simplicial path integrals.',
   }
 }
 
