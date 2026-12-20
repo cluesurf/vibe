@@ -862,7 +862,7 @@ This catalog gathers every deduplicated empirical dataset, peer-reviewed paper, 
 - **Pollard, Lance (2026).** *Chiral SU(5) Lattice Overlap Fermions on the Four-Dimensional Root Lattice*. DOI 10.5281/zenodo.25111713. Referenced in `text/0048`, `readme.md`.
 - **Pollard, Lance (2026).** *Hurwitz Prime-Orbit Decomposition on the Four-Dimensional Root Lattice*. Preprint source in `text/0049-hurwitz-prime-orbit-blocking/`. Referenced in `text/0049`, `readme.md`.
 - **Pollard, Lance (2026).** *Five-Dimensional Hyperbolic Orthoplex Geometry for Four-Dimensional Gauge Gravity*. DOI 10.5281/zenodo.25413623. Preprint source in `text/0050-five-dimensional-hyperbolic-orthoplex-geometry/`. Referenced in `text/0050`, `readme.md`.
-- **Pollard, Lance (2026).** *Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex Honeycomb*. Preprint source in `text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb/`. Referenced in `text/0051`, `readme.md`.
+- **Pollard, Lance (2026).** *Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex Honeycomb*. DOI 10.5281/zenodo.25442829. Preprint source in `text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb/`. Referenced in `text/0051`, `readme.md`.
 - **Pollard, Lance (2026).** *Vibe Theory (@cluesurf/vibe): Reversible Ternary Honeycomb Automaton, Lean 4.35.0 Proof Suite, and Deterministic Verification Suite*. Software, MIT License, https://github.com/cluesurf/vibe. Referenced in `text/0003`, `text/0004`, `text/0005`, `text/0006`, `text/0007`, `text/0008`, and 38 more.
 
 ## Software and Formal Verification Tooling

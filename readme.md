@@ -551,8 +551,7 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
-- _Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex
-  Honeycomb_
+- [_Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex Honeycomb_](https://zenodo.org/records/25442829)
   ([source](text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb/)).
   Unquenched `S³ ⊂ S⁶` chiral Pfaffian sampling, 5D dynamical radial
   gauge links, mixed fundamental-adjoint `SU(2)` and `SU(3)` phase
