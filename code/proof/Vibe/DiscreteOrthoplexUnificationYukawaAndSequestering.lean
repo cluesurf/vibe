@@ -1,10 +1,8 @@
 module
 
-public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Real.Sqrt
 public import Mathlib.Analysis.SpecialFunctions.ExpDeriv
-public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Matrix.Basic
@@ -13,6 +11,7 @@ public import Mathlib.LinearAlgebra.LinearIndependent.Defs
 public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Logic.Relation
 
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Analysis.Calculus.Deriv.Add

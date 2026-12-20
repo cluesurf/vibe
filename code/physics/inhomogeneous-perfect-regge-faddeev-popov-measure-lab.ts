@@ -4109,10 +4109,10 @@ function buildLorentzianCausalDiamondModel(): CausalDiamondModel {
   )
   const boundaryTimeApex = 0.45
   const boundarySpaceRadius = 1.0
-  // Curved interior causal diamond scale with wide branch-free analytic disk (r_crit = -0.818)
-  const backgroundTimeScale = 0.75
-  const backgroundSpaceScale = 1.85
-  const cosmologicalConstant = 2.0
+  // Curved right-angled Lorentzian causal diamond (a_1^2 - a_0^2 ~ L_b^2 - T_b^2 -> g_01 ~ 0, r_crit = -0.426)
+  const backgroundTimeScale = 0.875
+  const backgroundSpaceScale = 1.25
+  const cosmologicalConstant = 0.0
 
   // Boundary vertices: 1,2 = (+-T_b, 0, 0, 0); 3..8 = (0, +-L_b e_k)
   const boundaryCoords: (readonly [number, number, number, number])[] = [
@@ -4333,7 +4333,7 @@ function evaluateBothGaugesAtModuli(
     complexFromReal(0),
   ]
 
-  const computeHarmonicJacobianWrtXi = (xi: readonly ComplexNumber[]): ComplexNumber[][] => {
+  const computeUnscaledHarmonicJacobianWrtXi = (xi: readonly ComplexNumber[]): ComplexNumber[][] => {
     const jacobianRaw: ComplexNumber[][] = Array.from({ length: 4 }, () =>
       new Array<ComplexNumber>(4),
     )
@@ -4345,7 +4345,7 @@ function evaluateBothGaugesAtModuli(
         if (column === axis) {
           entry = complexAdd(entry, complexScale(scales[axis]!, 2 * signs[axis]! * weightSum))
         }
-        jacobianRaw[axis]![column] = complexMultiply(deDonderDensityFactor, entry)
+        jacobianRaw[axis]![column] = entry
       }
     }
     return Array.from({ length: 4 }, (_, row) =>
@@ -4364,16 +4364,14 @@ function evaluateBothGaugesAtModuli(
 
   for (let iteration = 0; iteration < 12; iteration += 1) {
     const { radialPlus, radialMinus } = evaluateOrbitRadialSquaredEdges(scales, xiGauge1)
-    const residual = evaluateHarmonicGaugeConstraint(model, radialPlus, radialMinus).map((entry) =>
-      complexMultiply(deDonderDensityFactor, entry),
-    )
+    const residual = evaluateHarmonicGaugeConstraint(model, radialPlus, radialMinus)
     let maximumResidual = 0
     for (const entry of residual) {
       const magnitude = complexMagnitude(entry)
       if (magnitude > maximumResidual) maximumResidual = magnitude
     }
     if (maximumResidual < 1e-14) break
-    const jacobian = computeHarmonicJacobianWrtXi(xiGauge1)
+    const jacobian = computeUnscaledHarmonicJacobianWrtXi(xiGauge1)
     const negativeResidual = residual.map((entry) => [complexNegate(entry)])
     const deltaXi = solveComplexMatrixMultipleRightHandSides(jacobian, negativeResidual).map(
       (row) => row[0]!,
@@ -4390,7 +4388,9 @@ function evaluateBothGaugesAtModuli(
   const sliceResidual1 = Math.max(...finalResidual1.map((entry) => complexMagnitude(entry)))
 
   // Exact 4x4 Faddeev-Popov matrix M_FP^{(1)} = d chi^{(1)} / d xi at xi_*^{(1)}
-  const fpMatrix1 = computeHarmonicJacobianWrtXi(xiGauge1)
+  const fpMatrix1 = computeUnscaledHarmonicJacobianWrtXi(xiGauge1).map((row) =>
+    row.map((entry) => complexMultiply(deDonderDensityFactor, entry)),
+  )
   const fpDeterminant1 = complexNegate(computeComplexMatrixDeterminant(fpMatrix1))
 
   const evaluateConstraintAsFunctionOfV = (
@@ -4643,18 +4643,62 @@ function buildOrbitDiamondDualEdgeLengths(
 }
 
 function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureReport {
-  const model = buildLorentzianCausalDiamondModel()
+  const baseModel = buildLorentzianCausalDiamondModel()
   const orbitComplex = buildSingleOrbitDiamondComplex()
   const orbitMultiplicity = 16
   const gravitationalCouplingKappa = 1.0
 
-  // Anchor at (r = 0, q = 0) on the 1-orbit simplex AND verify bit-exact agreement against full 16 simplices
+  // Anchor at (r = 0, q = 0) and calibrate cosmological constant to nearest 0.05 so the exact
+  // Lorentzian saddle sits cleanly near (r_* ~ 0, q_* = 0) deep inside the branch-free disk
   const anchorOrbitEdges = buildOrbitDiamondComplexEdgeLengths(
-    model,
+    baseModel,
     orbitComplex,
     complexFromReal(0),
     complexFromReal(0),
   )
+  const zeroLambdaAnchor = evaluateComplexReggeOnComplex(
+    orbitComplex,
+    anchorOrbitEdges,
+    0,
+    null,
+    false,
+  )
+  const dualRZeroLambda = evaluateComplexReggeDualOnComplex(
+    orbitComplex,
+    buildOrbitDiamondDualEdgeLengths(
+      baseModel,
+      orbitComplex,
+      complexFromReal(0),
+      complexFromReal(0),
+      complexFromReal(1),
+      complexFromReal(0),
+    ),
+    0,
+    zeroLambdaAnchor.continuationState,
+  )
+  const dualRUnitLambda = evaluateComplexReggeDualOnComplex(
+    orbitComplex,
+    buildOrbitDiamondDualEdgeLengths(
+      baseModel,
+      orbitComplex,
+      complexFromReal(0),
+      complexFromReal(0),
+      complexFromReal(1),
+      complexFromReal(0),
+    ),
+    1,
+    zeroLambdaAnchor.continuationState,
+  )
+  const dEinsteinHilbertDr = dualRZeroLambda.exactSchlafliDerivative.imaginaryPart
+  const dVolumeDr =
+    dualRZeroLambda.exactSchlafliDerivative.imaginaryPart -
+    dualRUnitLambda.exactSchlafliDerivative.imaginaryPart
+  const calibratedCosmologicalConstant = Math.round((dEinsteinHilbertDr / dVolumeDr) * 20) / 20
+  const model: CausalDiamondModel = {
+    ...baseModel,
+    cosmologicalConstant: calibratedCosmologicalConstant,
+  }
+
   const anchorOrbitEvaluation = evaluateComplexReggeOnComplex(
     orbitComplex,
     anchorOrbitEdges,
@@ -4830,7 +4874,9 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     )
     const secondDerivative =
       (gradPlus.gradient[0].imaginaryPart - gradMinus.gradient[0].imaginaryPart) / (2 * stepH)
-    saddleR -= firstDerivative / secondDerivative
+    const rawStep = firstDerivative / secondDerivative
+    const clampedStep = Math.max(-0.08, Math.min(0.08, rawStep))
+    saddleR -= clampedStep
   }
   const saddleQ = 0.0
   const saddleEvaluation = evaluateDiamondRegge(
@@ -4944,9 +4990,9 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   //   - Exact Gaussian tail cutoff (5.2 sigma_eff(T)) fits strictly inside the branch-free disk
   //     (|z - z_*| <= 0.23) while omitting the exact 4D de Donder harmonic Faddeev-Popov determinant
   //     Delta_FP^(1) ~ exp(20 r) breaks gauge independence by O(10% - 35%)!
-  const localizationAlphaR = 140.0
-  const localizationAlphaQ = 140.0
-  const effectiveKappa = 12.0
+  const localizationAlphaR = 380.0
+  const localizationAlphaQ = 480.0
+  const effectiveKappa = 6.0
 
   const evaluateExponentAndGradient = (
     z: readonly [ComplexNumber, ComplexNumber],
