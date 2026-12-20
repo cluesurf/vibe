@@ -37,20 +37,29 @@ import Mathlib.Tactic.Ring
 # Curved `D_4` Horizon Entanglement Area Law, Modular Flow, and Hyperbolic `{3, 4, 3, 4}` Petz Recovery
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) second-order Pauli-Villars UV cancellation, cutoff-independent 3+1D/4+1D weights
-    (`3 log 3 - 4 log 2 > 0`, `1 - 4 sqrt 2 + 3 sqrt 3 > 0`), Sakharov-entanglement universality
-    (`R_BH = 1`) for scalars/Dirac fermions vs Kabat Maxwell contact (`R_bulk = -1/2`, `S_contact = -6`),
-    and `W(F_4)` Hadamard symmetry `H_4` with exact `D_4` scalar/Dirac dispersion invariance and quartic isotropy,
-(2) finite-dimensional Gaussian fermionic/bosonic modular first laws via `HasDerivAt`, strict concavity,
-    Klein relative entropy `Delta <K_A> - Delta S_EE` positivity/uniqueness, and Pinsker `2 (p - q)^2 <= D_KL`,
-(3) bipartite Schmidt moment/entropy symmetry, Page tent vs Hawking growth, Hayden-Preskill mutual
-    information ceiling, general Kraus Petz CPTP/fixed-point recovery, and `{3, 4, 3, 4}` Steinberg
-    growth (`18^n <= s_n`) plus `481`-vertex 4-orbit equitable partition `(1, 24, 96, 360)` ratio `sqrt(589 / 529)`.
+(1) Pauli-Villars UV cancellation and cutoff-independent weights (`3 log 3 - 4 log 2 > 0`,
+    `1 - 4 sqrt 2 + 3 sqrt 3 > 0`), independent 4D Seeley-DeWitt `a_1` trace vs `HasDerivAt` conical
+    replica entropy matching (`R_BH = 1` scalar/Dirac; Maxwell `R_bulk = -1/2`, Kabat
+    `c_contact = -6 / 12`), and `W(F_4)` Hadamard symmetry `H_4` with `D_4` dispersion invariance
+    and quadratic/quartic/odd-moment isotropy,
+(2) Gaussian fermionic/bosonic modular first laws (`HasDerivAt`), Fermi-Dirac and Bose-Einstein
+    inversions, and non-commutative unitary-overlap matrix Klein relative entropy with Frobenius Pinsker
+    bound `2 ||C_rho - C_sigma||_F^2 <= S(rho || sigma)` and uniqueness `= 0 <-> C_rho = C_sigma`,
+(3) bipartite trace-moment equality, zero-padding invariance of Schmidt-spectrum Shannon entropy,
+    Page tent vs Hawking growth, algebraic Hayden-Preskill bounds, full-rank Kraus Petz CPTP positivity
+    and fixed-point preservation, first-principles `D_4` root unit-dot census, Steinberg growth
+    `18^n <= s_n`, and 4-orbit equitable quotient `(1, 24, 96, 360)` ratio `sqrt(589 / 529)`.
 
-Does not prove: Bare lattice Brillouin-zone numerical quadrature for `alpha_EE` or `I_Lambda`,
-finite-patch curved Schwarzschild/Rindler diagonalizations, numerical Bisognano-Wichmann Frobenius
-non-locality weights, explicit 8-qubit/6-qutrit/14-qubit unitary circuit scrambling fidelity tables,
-or non-perturbative dynamical backreaction of horizon area in interacting 4D quantum gravity.
+Does not prove: Continuum 4D curved-manifold heat-kernel asymptotics yielding the Seeley-DeWitt `a_1`
+trace and conical `g_s(beta)` profiles (taken as the continuum starting point); bare lattice
+Brillouin-zone quadrature (`alpha_EE`, `I_Lambda`) or finite-patch curved diagonalizations; numerical
+Bisognano-Wichmann non-locality weights or operator-valued Frechet differentiation
+`d/dt Tr(s(C_A(t)))` for non-commuting matrix curves; matrix SVD linking `psi` to `p`; density-matrix
+proofs of subadditivity, Araki-Lieb, or decoupling fidelity; rank-deficient Petz recovery (which
+requires support restriction or Moore-Penrose completion) or arbitrary-state recovery beyond the
+fixed-point identity `R_sigma(E(sigma)) = sigma`; explicit 8-qubit/6-qutrit/14-qubit scrambling
+tables; the Coxeter-group derivation of the Steinberg `{3, 4, 3, 4}` recurrence or the `481 x 481`
+graph intertwining identity `A_{481} P = P Q_4`; or non-perturbative dynamical horizon backreaction.
 
 Headline theorems:
 1. `Vibe.CurvedD4HorizonEntanglementAreaAndModularFlow.thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_symmetry`
@@ -110,20 +119,55 @@ def entanglementAreaCoefficient (coeffEE regulatorFactor : ℝ) : ℝ :=
 def bekensteinHawkingRatio (areaCoeff invFourG : ℝ) : ℝ :=
   areaCoeff / invFourG
 
-/-- Heat-kernel coefficient `c_EE = c_G = 1 / 12` for a minimally coupled real scalar. -/
-def scalarHeatKernelCoeff : ℝ := 1 / 12
+/-- 4D Seeley-DeWitt `a_1` induced-gravity coefficient `(statSign / 2) * (rank * (1 / 6) + traceEndoOverR)`
+    for a Laplace-type operator `-nabla^2 - E` of bundle rank `rank`, statistics sign `statSign`
+    (`+1` bosonic, `-1` fermionic), and scalar curvature trace `tr(E) / R = traceEndoOverR`. -/
+def seeleyDeWittA1Coeff (statSign rank traceEndoOverR : ℝ) : ℝ :=
+  (statSign / 2) * (rank * (1 / 6) + traceEndoOverR)
 
-/-- Heat-kernel coefficient `c_EE = c_G = 2 / 12` for a 4-component Dirac fermion. -/
-def diracHeatKernelCoeff : ℝ := 2 / 12
+/-- 4D Seeley-DeWitt `a_1` induced-gravity coefficient for a minimally coupled real scalar
+    (`statSign = +1`, `rank = 1`, `tr(E) / R = 0`). -/
+def scalarSeeleyDeWittCoeff : ℝ :=
+  seeleyDeWittA1Coeff 1 1 0
 
-/-- Physical bulk polarization coefficient `c_bulk = 2 / 12` (`+2` scalar units) for spin-1 Maxwell. -/
-def maxwellBulkHeatKernelCoeff : ℝ := 2 / 12
+/-- 4D Seeley-DeWitt `a_1` induced-gravity coefficient for a 4-component Dirac fermion
+    (`statSign = -1`, `rank = 4`, `E = -R / 4` so `tr(E) / R = -4 * (1 / 4)`). -/
+def diracSeeleyDeWittCoeff : ℝ :=
+  seeleyDeWittA1Coeff (-1) 4 (-(4 * (1 / 4)))
 
-/-- Induced-gravity coefficient `c_G = -4 / 12` (`-4` scalar units) for spin-1 Maxwell. -/
-def maxwellInducedGravityCoeff : ℝ := -(4 / 12)
+/-- 4D Seeley-DeWitt `a_1` induced-gravity coefficient for Feynman-gauge spin-1 Maxwell
+    (4 vector components with `tr(E) / R = -1` minus 2 real scalar Faddeev-Popov ghosts). -/
+def maxwellSeeleyDeWittCoeff : ℝ :=
+  seeleyDeWittA1Coeff 1 4 (-1) - seeleyDeWittA1Coeff 1 2 0
 
-/-- Kabat horizon contact coefficient `c_contact = -6 / 12` (`-6` scalar units) for spin-1 Maxwell. -/
-def maxwellKabatContactCoeff : ℝ := -(6 / 12)
+/-- Conical free-energy profile `g_0(beta) = (1 / 24) * ((2 pi / beta) - beta / (2 pi))` on `C_beta`
+    for a minimally coupled real scalar. -/
+def conicalFreeEnergyScalar (beta : ℝ) : ℝ :=
+  (1 / 24) * ((2 * Real.pi / beta) - beta / (2 * Real.pi))
+
+/-- Conical free-energy profile `g_{1/2}(beta) = (1 / 12) * ((2 pi / beta) - beta / (2 pi))` on `C_beta`
+    for a 4-component Dirac fermion. -/
+def conicalFreeEnergyDirac (beta : ℝ) : ℝ :=
+  (1 / 12) * ((2 * Real.pi / beta) - beta / (2 * Real.pi))
+
+/-- Physical bulk polarization conical free-energy profile
+    `g_1^(bulk)(beta) = (1 / 12) * ((2 pi / beta) - beta / (2 pi))` for spin-1 Maxwell. -/
+def conicalFreeEnergyMaxwellBulk (beta : ℝ) : ℝ :=
+  (1 / 12) * ((2 * Real.pi / beta) - beta / (2 * Real.pi))
+
+/-- Kabat horizon contact conical free-energy profile
+    `g_1^(contact)(beta) = -(1 / 2) * (1 - beta / (2 pi))` for spin-1 Maxwell. -/
+def conicalFreeEnergyMaxwellContact (beta : ℝ) : ℝ :=
+  -(1 / 2) * (1 - beta / (2 * Real.pi))
+
+/-- Total spin-1 Maxwell conical free-energy profile `g_1^(bulk)(beta) + g_1^(contact)(beta)`. -/
+def conicalFreeEnergyMaxwellTotal (beta : ℝ) : ℝ :=
+  conicalFreeEnergyMaxwellBulk beta + conicalFreeEnergyMaxwellContact beta
+
+/-- Replica-trick horizon entanglement entropy functional
+    `(g(beta) - beta * g'(beta))|_{beta = 2 pi}` evaluated via Mathlib `deriv`. -/
+def conicalReplicaEntropy (g : ℝ → ℝ) : ℝ :=
+  g (2 * Real.pi) - (2 * Real.pi) * deriv g (2 * Real.pi)
 
 /-- Euclidean inner product on `ℝ^4`. -/
 def dotProductFour (u v : Fin 4 → ℝ) : ℝ :=
@@ -181,7 +225,8 @@ def z4Neighbor (index : Fin 8) : Fin 4 → ℝ :=
 def d4UnitCovolumeScale : ℝ :=
   Real.sqrt (Real.sqrt (1 / 2))
 
-/-- Explicit `4 x 4` primitive basis matrix of the scaled `D_4` lattice (`det = 2 * s^4`). -/
+/-- Explicit `4 x 4` primitive row-basis matrix of the scaled `D_4` lattice (`det = 2 * s^4`;
+    each row of the unscaled integer matrix sums to an even integer). -/
 def d4BasisMatrix (scale : ℝ) : Matrix (Fin 4) (Fin 4) ℝ :=
   !![scale, -scale, 0, 0;
      scale, scale, 0, 0;
@@ -254,6 +299,20 @@ def d4DiracVectorSymbol (scale : ℝ) (k : Fin 4 → ℝ) : Fin 4 → ℝ :=
 def d4DiracEnergySq (scale mass : ℝ) (k : Fin 4 → ℝ) : ℝ :=
   dotProductFour (d4DiracVectorSymbol scale k) (d4DiracVectorSymbol scale k) +
     ((1 / 2) * d4ScalarDispersion scale k) ^ 2 + mass ^ 2
+
+/-- Explicit antipodal involution on `Fin 24` mapping each `D_4` root `r` to `-r`. -/
+def d4AntipodalIndex (index : Fin 24) : Fin 24 :=
+  ⟨4 * (index.val / 4) + (3 - index.val % 4), by omega⟩
+
+/-- The antipodal bijection `r |-> -r` on the 24 `D_4` roots as an `Equiv.Perm (Fin 24)`. -/
+def d4AntipodalPerm : Equiv.Perm (Fin 24) :=
+  ⟨d4AntipodalIndex, d4AntipodalIndex,
+    by intro i; fin_cases i <;> rfl,
+    by intro i; fin_cases i <;> rfl⟩
+
+/-- Quadratic directional moment `sum_{r in D_4} (v . (s r))^2` on `D_4`. -/
+def d4QuadraticMoment (scale : ℝ) (v : Fin 4 → ℝ) : ℝ :=
+  ∑ i : Fin 24, (dotProductFour v (scale • d4Root i)) ^ 2
 
 /-- Quartic directional moment `sum_{r in D_4} (v . (s r))^4` on `D_4`. -/
 def d4QuarticMoment (scale : ℝ) (v : Fin 4 → ℝ) : ℝ :=
@@ -346,50 +405,203 @@ private theorem pv_cancellations_and_positivity :
     nlinarith
   exact ⟨hSumC, hSumMass, hLogIndep, hLogPos, hCubic, hCubicPos⟩
 
+private lemma hasDerivAt_conicalCore :
+    HasDerivAt (fun beta : ℝ => (2 * Real.pi / beta) - beta / (2 * Real.pi))
+      (-(1 / Real.pi)) (2 * Real.pi) := by
+  have hTwoPiNe : (2 * Real.pi : ℝ) ≠ 0 := mul_ne_zero (by norm_num) Real.pi_ne_zero
+  have hInv : HasDerivAt (fun beta : ℝ => 2 * Real.pi / beta)
+      ((0 * (2 * Real.pi) - 2 * Real.pi * 1) / (2 * Real.pi) ^ 2) (2 * Real.pi) :=
+    (hasDerivAt_const (2 * Real.pi) (2 * Real.pi)).div (hasDerivAt_id' (2 * Real.pi)) hTwoPiNe
+  have hLin : HasDerivAt (fun beta : ℝ => beta / (2 * Real.pi))
+      (1 / (2 * Real.pi)) (2 * Real.pi) :=
+    (hasDerivAt_id' (2 * Real.pi)).div_const (2 * Real.pi)
+  have hComb := hInv.fun_sub hLin
+  have hEq :
+      (0 * (2 * Real.pi) - 2 * Real.pi * 1) / (2 * Real.pi) ^ 2 - 1 / (2 * Real.pi) =
+      -(1 / Real.pi) := by
+    field_simp [Real.pi_ne_zero]
+    ring
+  rw [hEq] at hComb
+  exact hComb
+
+private lemma hasDerivAt_conicalFreeEnergyScalar :
+    HasDerivAt conicalFreeEnergyScalar (-(1 / (24 * Real.pi))) (2 * Real.pi) := by
+  have h := hasDerivAt_conicalCore.const_mul (1 / 24 : ℝ)
+  have hEq : (1 / 24 : ℝ) * -(1 / Real.pi) = -(1 / (24 * Real.pi)) := by ring
+  rw [hEq] at h
+  exact h
+
+private lemma hasDerivAt_conicalFreeEnergyDirac :
+    HasDerivAt conicalFreeEnergyDirac (-(1 / (12 * Real.pi))) (2 * Real.pi) := by
+  have h := hasDerivAt_conicalCore.const_mul (1 / 12 : ℝ)
+  have hEq : (1 / 12 : ℝ) * -(1 / Real.pi) = -(1 / (12 * Real.pi)) := by ring
+  rw [hEq] at h
+  exact h
+
+private lemma hasDerivAt_conicalFreeEnergyMaxwellBulk :
+    HasDerivAt conicalFreeEnergyMaxwellBulk (-(1 / (12 * Real.pi))) (2 * Real.pi) := by
+  have h := hasDerivAt_conicalCore.const_mul (1 / 12 : ℝ)
+  have hEq : (1 / 12 : ℝ) * -(1 / Real.pi) = -(1 / (12 * Real.pi)) := by ring
+  rw [hEq] at h
+  exact h
+
+private lemma hasDerivAt_conicalFreeEnergyMaxwellContact :
+    HasDerivAt conicalFreeEnergyMaxwellContact (1 / (4 * Real.pi)) (2 * Real.pi) := by
+  have hLin : HasDerivAt (fun beta : ℝ => beta / (2 * Real.pi))
+      (1 / (2 * Real.pi)) (2 * Real.pi) :=
+    (hasDerivAt_id' (2 * Real.pi)).div_const (2 * Real.pi)
+  have hOneSub := (hasDerivAt_const (2 * Real.pi) (1 : ℝ)).fun_sub hLin
+  have h := hOneSub.const_mul (-(1 / 2 : ℝ))
+  have hEq : -(1 / 2 : ℝ) * (0 - 1 / (2 * Real.pi)) = 1 / (4 * Real.pi) := by ring
+  rw [hEq] at h
+  exact h
+
+private lemma hasDerivAt_conicalFreeEnergyMaxwellTotal :
+    HasDerivAt conicalFreeEnergyMaxwellTotal (1 / (6 * Real.pi)) (2 * Real.pi) := by
+  have h := hasDerivAt_conicalFreeEnergyMaxwellBulk.fun_add hasDerivAt_conicalFreeEnergyMaxwellContact
+  have hEq : -(1 / (12 * Real.pi)) + 1 / (4 * Real.pi) = 1 / (6 * Real.pi) := by
+    field_simp [Real.pi_ne_zero]
+    ring
+  rw [hEq] at h
+  exact h
+
+private theorem seeley_dewitt_and_conical_replica_values :
+    scalarSeeleyDeWittCoeff = 1 / 12 ∧
+    diracSeeleyDeWittCoeff = 2 / 12 ∧
+    maxwellSeeleyDeWittCoeff = -(4 / 12) ∧
+    HasDerivAt conicalFreeEnergyScalar (-(1 / (24 * Real.pi))) (2 * Real.pi) ∧
+    conicalReplicaEntropy conicalFreeEnergyScalar = 1 / 12 ∧
+    HasDerivAt conicalFreeEnergyDirac (-(1 / (12 * Real.pi))) (2 * Real.pi) ∧
+    conicalReplicaEntropy conicalFreeEnergyDirac = 2 / 12 ∧
+    HasDerivAt conicalFreeEnergyMaxwellBulk (-(1 / (12 * Real.pi))) (2 * Real.pi) ∧
+    conicalReplicaEntropy conicalFreeEnergyMaxwellBulk = 2 / 12 ∧
+    HasDerivAt conicalFreeEnergyMaxwellContact (1 / (4 * Real.pi)) (2 * Real.pi) ∧
+    conicalReplicaEntropy conicalFreeEnergyMaxwellContact = -(6 / 12) ∧
+    HasDerivAt conicalFreeEnergyMaxwellTotal (1 / (6 * Real.pi)) (2 * Real.pi) ∧
+    conicalReplicaEntropy conicalFreeEnergyMaxwellTotal = -(4 / 12) := by
+  have hTwoPiNe : (2 * Real.pi : ℝ) ≠ 0 := mul_ne_zero (by norm_num) Real.pi_ne_zero
+  have hSdScalar : scalarSeeleyDeWittCoeff = 1 / 12 := by
+    unfold scalarSeeleyDeWittCoeff seeleyDeWittA1Coeff
+    norm_num
+  have hSdDirac : diracSeeleyDeWittCoeff = 2 / 12 := by
+    unfold diracSeeleyDeWittCoeff seeleyDeWittA1Coeff
+    norm_num
+  have hSdMaxwell : maxwellSeeleyDeWittCoeff = -(4 / 12) := by
+    unfold maxwellSeeleyDeWittCoeff seeleyDeWittA1Coeff
+    norm_num
+  have hRepScalar : conicalReplicaEntropy conicalFreeEnergyScalar = 1 / 12 := by
+    unfold conicalReplicaEntropy
+    rw [hasDerivAt_conicalFreeEnergyScalar.deriv]
+    unfold conicalFreeEnergyScalar
+    field_simp [Real.pi_ne_zero, hTwoPiNe]
+    ring
+  have hRepDirac : conicalReplicaEntropy conicalFreeEnergyDirac = 2 / 12 := by
+    unfold conicalReplicaEntropy
+    rw [hasDerivAt_conicalFreeEnergyDirac.deriv]
+    unfold conicalFreeEnergyDirac
+    field_simp [Real.pi_ne_zero, hTwoPiNe]
+    ring
+  have hRepMaxBulk : conicalReplicaEntropy conicalFreeEnergyMaxwellBulk = 2 / 12 := by
+    unfold conicalReplicaEntropy
+    rw [hasDerivAt_conicalFreeEnergyMaxwellBulk.deriv]
+    unfold conicalFreeEnergyMaxwellBulk
+    field_simp [Real.pi_ne_zero, hTwoPiNe]
+    ring
+  have hRepMaxContact : conicalReplicaEntropy conicalFreeEnergyMaxwellContact = -(6 / 12) := by
+    unfold conicalReplicaEntropy
+    rw [hasDerivAt_conicalFreeEnergyMaxwellContact.deriv]
+    unfold conicalFreeEnergyMaxwellContact
+    field_simp [Real.pi_ne_zero, hTwoPiNe]
+    ring
+  have hRepMaxTotal : conicalReplicaEntropy conicalFreeEnergyMaxwellTotal = -(4 / 12) := by
+    unfold conicalReplicaEntropy
+    rw [hasDerivAt_conicalFreeEnergyMaxwellTotal.deriv]
+    unfold conicalFreeEnergyMaxwellTotal conicalFreeEnergyMaxwellBulk conicalFreeEnergyMaxwellContact
+    field_simp [Real.pi_ne_zero, hTwoPiNe]
+    ring
+  exact ⟨hSdScalar, hSdDirac, hSdMaxwell,
+    hasDerivAt_conicalFreeEnergyScalar, hRepScalar,
+    hasDerivAt_conicalFreeEnergyDirac, hRepDirac,
+    hasDerivAt_conicalFreeEnergyMaxwellBulk, hRepMaxBulk,
+    hasDerivAt_conicalFreeEnergyMaxwellContact, hRepMaxContact,
+    hasDerivAt_conicalFreeEnergyMaxwellTotal, hRepMaxTotal⟩
+
 private theorem sakharov_kabat_universality (regulatorFactor : ℝ) (hReg : regulatorFactor ≠ 0) :
     bekensteinHawkingRatio
-        (entanglementAreaCoefficient scalarHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG scalarHeatKernelCoeff regulatorFactor) = 1 ∧
+        (entanglementAreaCoefficient (conicalReplicaEntropy conicalFreeEnergyScalar) regulatorFactor)
+        (sakharovInverseFourG scalarSeeleyDeWittCoeff regulatorFactor) = 1 ∧
     bekensteinHawkingRatio
-        (entanglementAreaCoefficient diracHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG diracHeatKernelCoeff regulatorFactor) = 1 ∧
+        (entanglementAreaCoefficient (conicalReplicaEntropy conicalFreeEnergyDirac) regulatorFactor)
+        (sakharovInverseFourG diracSeeleyDeWittCoeff regulatorFactor) = 1 ∧
     (∀ nScalar nDirac : ℝ, nScalar + 2 * nDirac ≠ 0 →
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient ((nScalar + 2 * nDirac) / 12) regulatorFactor)
-        (sakharovInverseFourG ((nScalar + 2 * nDirac) / 12) regulatorFactor) = 1) ∧
-    bekensteinHawkingRatio
-        (entanglementAreaCoefficient maxwellBulkHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) = -(1 / 2) ∧
-    bekensteinHawkingRatio
-        (entanglementAreaCoefficient maxwellBulkHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) ≠ 1 ∧
-    bekensteinHawkingRatio
-        (entanglementAreaCoefficient (maxwellBulkHeatKernelCoeff + maxwellKabatContactCoeff)
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy (fun beta =>
+            nScalar * conicalFreeEnergyScalar beta + nDirac * conicalFreeEnergyDirac beta))
           regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) = 1 := by
+        (sakharovInverseFourG
+          (nScalar * scalarSeeleyDeWittCoeff + nDirac * diracSeeleyDeWittCoeff)
+          regulatorFactor) = 1) ∧
+    bekensteinHawkingRatio
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellBulk) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) = -(1 / 2) ∧
+    bekensteinHawkingRatio
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellBulk) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) ≠ 1 ∧
+    bekensteinHawkingRatio
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellTotal) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) = 1 := by
+  obtain ⟨hSdS, hSdD, hSdM, _, hRepS, _, hRepD, _, hRepMB, _, _, _, hRepMT⟩ :=
+    seeley_dewitt_and_conical_replica_values
+  have hTwoPiNe : (2 * Real.pi : ℝ) ≠ 0 := mul_ne_zero (by norm_num) Real.pi_ne_zero
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG scalarHeatKernelCoeff
+  · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
+    rw [hRepS, hSdS]
     field_simp [hReg]
-  · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG diracHeatKernelCoeff
+  · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
+    rw [hRepD, hSdD]
     field_simp [hReg]
   · intro nScalar nDirac hNe
+    have hDerivMix :
+        HasDerivAt
+          (fun beta => nScalar * conicalFreeEnergyScalar beta + nDirac * conicalFreeEnergyDirac beta)
+          (nScalar * -(1 / (24 * Real.pi)) + nDirac * -(1 / (12 * Real.pi))) (2 * Real.pi) :=
+      (hasDerivAt_conicalFreeEnergyScalar.const_mul nScalar).fun_add
+        (hasDerivAt_conicalFreeEnergyDirac.const_mul nDirac)
+    have hRepMix :
+        conicalReplicaEntropy
+          (fun beta => nScalar * conicalFreeEnergyScalar beta + nDirac * conicalFreeEnergyDirac beta) =
+        (nScalar + 2 * nDirac) / 12 := by
+      unfold conicalReplicaEntropy
+      rw [hDerivMix.deriv]
+      unfold conicalFreeEnergyScalar conicalFreeEnergyDirac
+      field_simp [Real.pi_ne_zero, hTwoPiNe]
+      ring
+    have hSdMix :
+        nScalar * scalarSeeleyDeWittCoeff + nDirac * diracSeeleyDeWittCoeff =
+        (nScalar + 2 * nDirac) / 12 := by
+      rw [hSdS, hSdD]
+      ring
     unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
+    rw [hRepMix, hSdMix]
     field_simp [hReg, hNe]
   · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
-      maxwellBulkHeatKernelCoeff maxwellInducedGravityCoeff
+    rw [hRepMB, hSdM]
     field_simp [hReg]
     norm_num
   · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
-      maxwellBulkHeatKernelCoeff maxwellInducedGravityCoeff
+    rw [hRepMB, hSdM]
     have hVal : ((2 : ℝ) / 12 * regulatorFactor) / (-(4 / 12) * regulatorFactor) = -(1 / 2) := by
       field_simp [hReg]
       norm_num
     rw [hVal]
     norm_num
   · unfold bekensteinHawkingRatio entanglementAreaCoefficient sakharovInverseFourG
-      maxwellBulkHeatKernelCoeff maxwellKabatContactCoeff maxwellInducedGravityCoeff
+    rw [hRepMT, hSdM]
     field_simp [hReg]
-    norm_num
 
 private lemma hadamard4_transpose : hadamard4ᵀ = hadamard4 := by
   ext i j
@@ -510,7 +722,8 @@ private lemma d4UnitCovolume_basis_det :
     0 < d4UnitCovolumeScale ∧
     d4UnitCovolumeScale ^ 4 = 1 / 2 ∧
     (∀ scale : ℝ, (d4BasisMatrix scale).det = 2 * scale ^ 4) ∧
-    (d4BasisMatrix d4UnitCovolumeScale).det = 1 := by
+    (d4BasisMatrix d4UnitCovolumeScale).det = 1 ∧
+    (∀ i : Fin 4, ∃ m : ℤ, ∑ j : Fin 4, d4BasisMatrix 1 i j = 2 * (m : ℝ)) := by
   have hSqrtHalfPos : (0 : ℝ) < Real.sqrt (1 / 2) := Real.sqrt_pos.mpr (by norm_num)
   have hScalePos : 0 < d4UnitCovolumeScale := Real.sqrt_pos.mpr hSqrtHalfPos
   have hScalePow : d4UnitCovolumeScale ^ 4 = 1 / 2 := by
@@ -529,7 +742,22 @@ private lemma d4UnitCovolume_basis_det :
     norm_num [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
     ring
-  refine ⟨hScalePos, hScalePow, hDet, ?_⟩
+  have hRowEven : ∀ i : Fin 4, ∃ m : ℤ, ∑ j : Fin 4, d4BasisMatrix 1 i j = 2 * (m : ℝ) := by
+    intro i
+    fin_cases i
+    · refine ⟨0, ?_⟩
+      simp only [Fin.sum_univ_four, d4BasisMatrix, Matrix.of_apply, Int.cast_zero]
+      norm_num
+    · refine ⟨1, ?_⟩
+      simp only [Fin.sum_univ_four, d4BasisMatrix, Matrix.of_apply, Int.cast_one]
+      norm_num
+    · refine ⟨1, ?_⟩
+      simp only [Fin.sum_univ_four, d4BasisMatrix, Matrix.of_apply, Int.cast_one]
+      norm_num
+    · refine ⟨1, ?_⟩
+      simp only [Fin.sum_univ_four, d4BasisMatrix, Matrix.of_apply, Int.cast_one]
+      norm_num
+  refine ⟨hScalePos, hScalePow, hDet, ?_, hRowEven⟩
   rw [hDet, hScalePow]
   norm_num
 
@@ -553,13 +781,35 @@ private lemma fin24_sum_expand (f : Fin 24 → ℝ) :
   simp only [List.map_cons, List.map_nil, List.sum_cons, List.sum_nil, add_zero]
   ring
 
-private lemma d4_quartic_isotropy_and_z4_anisotropy :
+private lemma d4Root_antipodal (i : Fin 24) :
+    d4Root (d4AntipodalPerm i) = -d4Root i := by
+  have hInt : ∀ (k : Fin 24) (axis : Fin 4),
+      d4RootInt (d4AntipodalIndex k) axis = -d4RootInt k axis := by
+    decide
+  ext axis
+  change (d4RootInt (d4AntipodalIndex i) axis : ℝ) = -(d4RootInt i axis : ℝ)
+  exact_mod_cast hInt i axis
+
+private lemma d4_moment_isotropy_and_z4_anisotropy :
+    (∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
+      d4QuadraticMoment scale v = 12 * scale ^ 2 * dotProductFour v v) ∧
     (∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
       d4QuarticMoment scale v = 12 * scale ^ 4 * (dotProductFour v v) ^ 2) ∧
+    (∀ (scale : ℝ) (v : Fin 4 → ℝ) (k : ℕ),
+      ∑ i : Fin 24, (dotProductFour v (scale • d4Root i)) ^ (2 * k + 1) = 0) ∧
     z4QuarticMoment ![1, 0, 0, 0] = 2 ∧
     z4QuarticMoment ![1 / 2, 1 / 2, 1 / 2, 1 / 2] = 1 / 2 ∧
     z4QuarticMoment ![1, 0, 0, 0] ≠ z4QuarticMoment ![1 / 2, 1 / 2, 1 / 2, 1 / 2] := by
-  have hD4 : ∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
+  have hD4Quad : ∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
+      d4QuadraticMoment scale v = 12 * scale ^ 2 * dotProductFour v v := by
+    intro scale v
+    unfold d4QuadraticMoment
+    rw [fin24_sum_expand]
+    simp only [d4Root, d4RootInt, dotProductFour, Pi.smul_apply, smul_eq_mul,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
+      Matrix.head_cons, Matrix.tail_cons, Int.cast_zero, Int.cast_one, Int.cast_neg]
+    ring
+  have hD4Quart : ∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
       d4QuarticMoment scale v = 12 * scale ^ 4 * (dotProductFour v v) ^ 2 := by
     intro scale v
     unfold d4QuarticMoment
@@ -568,6 +818,26 @@ private lemma d4_quartic_isotropy_and_z4_anisotropy :
       Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three,
       Matrix.head_cons, Matrix.tail_cons, Int.cast_zero, Int.cast_one, Int.cast_neg]
     ring
+  have hD4Odd : ∀ (scale : ℝ) (v : Fin 4 → ℝ) (k : ℕ),
+      ∑ i : Fin 24, (dotProductFour v (scale • d4Root i)) ^ (2 * k + 1) = 0 := by
+    intro scale v k
+    have hNegTerm : ∀ i : Fin 24,
+        (dotProductFour v (scale • d4Root (d4AntipodalPerm i))) ^ (2 * k + 1) =
+        -((dotProductFour v (scale • d4Root i)) ^ (2 * k + 1)) := by
+      intro i
+      have hDot : dotProductFour v (scale • d4Root (d4AntipodalPerm i)) =
+          -dotProductFour v (scale • d4Root i) := by
+        rw [d4Root_antipodal]
+        simp only [dotProductFour, Pi.smul_apply, Pi.neg_apply, smul_eq_mul]
+        ring
+      rw [hDot, Odd.neg_pow ⟨k, rfl⟩]
+    have hReindex :
+        (∑ i : Fin 24, (dotProductFour v (scale • d4Root (d4AntipodalPerm i))) ^ (2 * k + 1)) =
+        ∑ i : Fin 24, (dotProductFour v (scale • d4Root i)) ^ (2 * k + 1) :=
+      Equiv.sum_comp d4AntipodalPerm
+        (fun j => (dotProductFour v (scale • d4Root j)) ^ (2 * k + 1))
+    simp_rw [hNegTerm, Finset.sum_neg_distrib] at hReindex
+    linarith
   have hZ4Axis : z4QuarticMoment ![1, 0, 0, 0] = 2 := by
     unfold z4QuarticMoment
     simp only [Fin.sum_univ_eight, z4Neighbor, dotProductFour, Matrix.cons_val_zero,
@@ -580,18 +850,21 @@ private lemma d4_quartic_isotropy_and_z4_anisotropy :
       Matrix.cons_val_one, Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons,
       Matrix.tail_cons]
     norm_num
-  refine ⟨hD4, hZ4Axis, hZ4Diag, ?_⟩
+  refine ⟨hD4Quad, hD4Quart, hD4Odd, hZ4Axis, hZ4Diag, ?_⟩
   rw [hZ4Axis, hZ4Diag]
   norm_num
 
 /-- **Headline Theorem 1:** Exact second-order Pauli-Villars UV finiteness cancellation and
     cutoff-independent logarithmic (`3 log 3 - 4 log 2 > 0`) and cubic (`1 - 4 sqrt 2 + 3 sqrt 3 > 0`)
-    weights, regulator-independent Sakharov-entanglement universality (`R_BH = 1`) for real scalars
-    and Dirac fermions versus the Kabat spin-1 Maxwell contact obstruction (`R_bulk = -1/2`,
-    `S_contact = -6`), unit-covolume `D_4` basis determinant `1`, exact `4 x 4` orthogonal `W(F_4)`
-    Hadamard symmetry `H_4` permuting the 24 `D_4` roots with exact scalar and chiral twisted-mass
-    Dirac dispersion invariance across `[1, 0, 0, 0]` and `[1/2, 1/2, 1/2, 1/2]` cuts, and exact
-    `D_4` quartic spherical 5-design isotropy versus `Z^4` anisotropy. -/
+    weights; independent 4D Seeley-DeWitt `a_1` induced-gravity trace (`c_G = 1/12, 2/12, -4/12`)
+    versus `HasDerivAt` conical replica differentiation `(g(beta) - beta g'(beta))|_{beta = 2 pi}`
+    establishing regulator-independent universality (`R_BH = 1`) for real scalars, Dirac fermions,
+    and mixtures versus the Kabat spin-1 Maxwell contact obstruction (`R_bulk = -1/2`,
+    `c_contact = -6 / 12` restoring `R_BH = 1`); unit-covolume `D_4` row-basis determinant `1` and
+    even row sums; exact `4 x 4` orthogonal `W(F_4)` Hadamard symmetry `H_4` permuting the 24 `D_4`
+    roots with scalar and chiral twisted-mass Dirac dispersion invariance across `[1, 0, 0, 0]` and
+    `[1/2, 1/2, 1/2, 1/2]` cuts; and exact `D_4` quadratic, quartic, and odd-degree moment isotropy
+    (spherical 5-design) versus `Z^4` anisotropy. -/
 theorem thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_symmetry :
     (∑ r : Fin 3, pauliVillarsWeight r = 0) ∧
     (∀ m0 : ℝ, ∑ r : Fin 3, pauliVillarsWeight r * pauliVillarsMassSq m0 r = 0) ∧
@@ -604,27 +877,47 @@ theorem thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_sy
       (∑ r : Fin 3, pauliVillarsWeight r * (Real.sqrt (pauliVillarsMassSqRatio r) * m0) ^ 3) =
         m0 ^ 3 * pauliVillarsCubicWeight4D) ∧
     0 < pauliVillarsCubicWeight4D ∧
+    (scalarSeeleyDeWittCoeff = 1 / 12 ∧
+      diracSeeleyDeWittCoeff = 2 / 12 ∧
+      maxwellSeeleyDeWittCoeff = -(4 / 12) ∧
+      HasDerivAt conicalFreeEnergyScalar (-(1 / (24 * Real.pi))) (2 * Real.pi) ∧
+      conicalReplicaEntropy conicalFreeEnergyScalar = 1 / 12 ∧
+      HasDerivAt conicalFreeEnergyDirac (-(1 / (12 * Real.pi))) (2 * Real.pi) ∧
+      conicalReplicaEntropy conicalFreeEnergyDirac = 2 / 12 ∧
+      HasDerivAt conicalFreeEnergyMaxwellBulk (-(1 / (12 * Real.pi))) (2 * Real.pi) ∧
+      conicalReplicaEntropy conicalFreeEnergyMaxwellBulk = 2 / 12 ∧
+      HasDerivAt conicalFreeEnergyMaxwellContact (1 / (4 * Real.pi)) (2 * Real.pi) ∧
+      conicalReplicaEntropy conicalFreeEnergyMaxwellContact = -(6 / 12) ∧
+      HasDerivAt conicalFreeEnergyMaxwellTotal (1 / (6 * Real.pi)) (2 * Real.pi) ∧
+      conicalReplicaEntropy conicalFreeEnergyMaxwellTotal = -(4 / 12)) ∧
     (∀ regulatorFactor : ℝ, regulatorFactor ≠ 0 →
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient scalarHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG scalarHeatKernelCoeff regulatorFactor) = 1 ∧
+        (entanglementAreaCoefficient (conicalReplicaEntropy conicalFreeEnergyScalar) regulatorFactor)
+        (sakharovInverseFourG scalarSeeleyDeWittCoeff regulatorFactor) = 1 ∧
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient diracHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG diracHeatKernelCoeff regulatorFactor) = 1 ∧
+        (entanglementAreaCoefficient (conicalReplicaEntropy conicalFreeEnergyDirac) regulatorFactor)
+        (sakharovInverseFourG diracSeeleyDeWittCoeff regulatorFactor) = 1 ∧
       (∀ nScalar nDirac : ℝ, nScalar + 2 * nDirac ≠ 0 →
         bekensteinHawkingRatio
-          (entanglementAreaCoefficient ((nScalar + 2 * nDirac) / 12) regulatorFactor)
-          (sakharovInverseFourG ((nScalar + 2 * nDirac) / 12) regulatorFactor) = 1) ∧
+          (entanglementAreaCoefficient
+            (conicalReplicaEntropy (fun beta =>
+              nScalar * conicalFreeEnergyScalar beta + nDirac * conicalFreeEnergyDirac beta))
+            regulatorFactor)
+          (sakharovInverseFourG
+            (nScalar * scalarSeeleyDeWittCoeff + nDirac * diracSeeleyDeWittCoeff)
+            regulatorFactor) = 1) ∧
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient maxwellBulkHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) = -(1 / 2) ∧
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellBulk) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) = -(1 / 2) ∧
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient maxwellBulkHeatKernelCoeff regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) ≠ 1 ∧
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellBulk) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) ≠ 1 ∧
       bekensteinHawkingRatio
-        (entanglementAreaCoefficient (maxwellBulkHeatKernelCoeff + maxwellKabatContactCoeff)
-          regulatorFactor)
-        (sakharovInverseFourG maxwellInducedGravityCoeff regulatorFactor) = 1) ∧
+        (entanglementAreaCoefficient
+          (conicalReplicaEntropy conicalFreeEnergyMaxwellTotal) regulatorFactor)
+        (sakharovInverseFourG maxwellSeeleyDeWittCoeff regulatorFactor) = 1) ∧
     (hadamard4ᵀ * hadamard4 = 1 ∧ hadamard4 * hadamard4 = 1 ∧ hadamard4.det = -1 ∧
       hadamard4.mulVec ![1, 0, 0, 0] = ![1 / 2, 1 / 2, 1 / 2, 1 / 2] ∧
       (∀ i : Fin 24, hadamard4.mulVec (d4Root i) = d4Root (hadamardRootPerm i))) ∧
@@ -632,21 +925,27 @@ theorem thm_pauli_villars_sakharov_kabat_universality_and_d4_hadamard_horizon_sy
       d4ScalarDispersion scale (hadamard4.mulVec k) = d4ScalarDispersion scale k ∧
       d4DiracEnergySq scale mass (hadamard4.mulVec k) = d4DiracEnergySq scale mass k) ∧
     (0 < d4UnitCovolumeScale ∧ d4UnitCovolumeScale ^ 4 = 1 / 2 ∧
-      (d4BasisMatrix d4UnitCovolumeScale).det = 1) ∧
+      (d4BasisMatrix d4UnitCovolumeScale).det = 1 ∧
+      (∀ i : Fin 4, ∃ m : ℤ, ∑ j : Fin 4, d4BasisMatrix 1 i j = 2 * (m : ℝ))) ∧
     ((∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
+        d4QuadraticMoment scale v = 12 * scale ^ 2 * dotProductFour v v) ∧
+      (∀ scale : ℝ, ∀ v : Fin 4 → ℝ,
         d4QuarticMoment scale v = 12 * scale ^ 4 * (dotProductFour v v) ^ 2) ∧
+      (∀ (scale : ℝ) (v : Fin 4 → ℝ) (k : ℕ),
+        ∑ i : Fin 24, (dotProductFour v (scale • d4Root i)) ^ (2 * k + 1) = 0) ∧
       z4QuarticMoment ![1, 0, 0, 0] = 2 ∧
       z4QuarticMoment ![1 / 2, 1 / 2, 1 / 2, 1 / 2] = 1 / 2 ∧
       z4QuarticMoment ![1, 0, 0, 0] ≠ z4QuarticMoment ![1 / 2, 1 / 2, 1 / 2, 1 / 2]) := by
   obtain ⟨hC, hM, hLog, hLogPos, hCub, hCubPos⟩ := pv_cancellations_and_positivity
-  obtain ⟨hScalePos, hScalePow, _, hBasisDet⟩ := d4UnitCovolume_basis_det
+  obtain ⟨hScalePos, hScalePow, _, hBasisDet, hRowEven⟩ := d4UnitCovolume_basis_det
   refine ⟨hC, hM, hLog, hLogPos, hCub, hCubPos,
+    seeley_dewitt_and_conical_replica_values,
     fun reg hReg => sakharov_kabat_universality reg hReg,
     ⟨hadamard4_orth, hadamard4_sq, hadamard4_det, hadamard4_maps_axis_to_diagonal,
       hadamard4_mulVec_d4Root⟩,
     fun scale mass k => ⟨d4ScalarDispersion_hadamard4 scale k, d4DiracEnergySq_hadamard4 scale mass k⟩,
-    ⟨hScalePos, hScalePow, hBasisDet⟩,
-    d4_quartic_isotropy_and_z4_anisotropy⟩
+    ⟨hScalePos, hScalePow, hBasisDet, hRowEven⟩,
+    d4_moment_isotropy_and_z4_anisotropy⟩
 
 /-! ## Section 2: Gaussian Fermionic and Bosonic Modular First Law and Klein Relative Entropy Positivity -/
 
@@ -689,6 +988,19 @@ def bosonModularFrequency (nu : ℝ) : ℝ :=
 /-- Exact bosonic relative entropy `D_B(nu || nu0) = h_B(nu0) (nu - nu0) - (s_B(nu) - s_B(nu0))`. -/
 def bosonRelativeEntropy (nu nu0 : ℝ) : ℝ :=
   bosonModularFrequency nu0 * (nu - nu0) - (bosonModeEntropy nu - bosonModeEntropy nu0)
+
+/-- Unitary-rotated Gaussian fermionic correlation matrix `C_rho = U diag(p) U^H`. -/
+def unitaryCorrelationMatrix {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ) (p : Fin n → ℝ) :
+    Matrix (Fin n) (Fin n) ℂ :=
+  U * Matrix.diagonal (fun i => (p i : ℂ)) * Uᴴ
+
+/-- Diagonal reference Gaussian fermionic correlation matrix `C_sigma = diag(q)`. -/
+def diagonalCorrelationMatrix {n : ℕ} (q : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.diagonal (fun j => (q j : ℂ))
+
+/-- Diagonal reference Gaussian fermionic modular Hamiltonian `H_sigma = diag(h(q))`. -/
+def diagonalModularMatrix {n : ℕ} (q : Fin n → ℝ) : Matrix (Fin n) (Fin n) ℂ :=
+  Matrix.diagonal (fun j => (fermionModularEigenvalue (q j) : ℂ))
 
 private lemma fermion_fermi_dirac_inversion (x : ℝ) (hx0 : 0 < x) (hx1 : x < 1) :
     1 / (Real.exp (fermionModularEigenvalue x) + 1) = x := by
@@ -1022,12 +1334,265 @@ private lemma bosonRelativeEntropy_nonneg_and_eq_iff (nu nu0 : ℝ)
     · intro hEq
       rw [hEq, hZeroSelf]
 
+private lemma boson_bose_einstein_inversion (nu : ℝ) (hnu : 1 / 2 < nu) :
+    1 / (Real.exp (bosonModularFrequency nu) - 1) + 1 / 2 = nu := by
+  unfold bosonModularFrequency
+  have hPlus : 0 < nu + 1 / 2 := by linarith
+  have hMinus : 0 < nu - 1 / 2 := by linarith
+  have hNum : nu + 1 / 2 - (nu - 1 / 2) = 1 := by ring
+  rw [Real.exp_log (div_pos hPlus hMinus), div_sub_one hMinus.ne', hNum, one_div_one_div]
+  ring
+
+private lemma complex_mul_star_re (z : ℂ) : (z * star z).re = Complex.normSq z := by
+  change (z * starRingEnd ℂ z).re = Complex.normSq z
+  rw [Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.normSq_apply]
+  ring
+
+private lemma complex_star_mul_re (z : ℂ) : (star z * z).re = Complex.normSq z := by
+  change (starRingEnd ℂ z * z).re = Complex.normSq z
+  rw [Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.normSq_apply]
+  ring
+
+private lemma complex_normSq_mul_ofReal (z : ℂ) (r : ℝ) :
+    Complex.normSq (z * (r : ℂ)) = Complex.normSq z * r ^ 2 := by
+  rw [Complex.normSq_apply, Complex.normSq_apply, Complex.mul_re, Complex.mul_im,
+    Complex.ofReal_re, Complex.ofReal_im]
+  ring
+
+private lemma complex_mul_ofReal_mul_star_re (z : ℂ) (r : ℝ) :
+    (z * (r : ℂ) * star z).re = Complex.normSq z * r := by
+  change (z * (r : ℂ) * starRingEnd ℂ z).re = Complex.normSq z * r
+  rw [Complex.mul_re, Complex.mul_re, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+    Complex.conj_re, Complex.conj_im, Complex.normSq_apply]
+  ring
+
+private lemma matrix_mul_conjTranspose_trace_re {n : ℕ} (M : Matrix (Fin n) (Fin n) ℂ) :
+    ((M * Mᴴ).trace).re = ∑ a : Fin n, ∑ b : Fin n, Complex.normSq (M a b) := by
+  simp only [Matrix.trace, Matrix.diag, Matrix.mul_apply, Matrix.conjTranspose_apply, Complex.re_sum]
+  refine Finset.sum_congr rfl fun a _ => Finset.sum_congr rfl fun b _ => ?_
+  exact complex_mul_star_re (M a b)
+
+private lemma unitary_overlap_doubly_stochastic {n : ℕ} (U : Matrix (Fin n) (Fin n) ℂ)
+    (hULeft : Uᴴ * U = 1) (hURight : U * Uᴴ = 1) :
+    (∀ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) = 1) ∧
+    (∀ j : Fin n, ∑ i : Fin n, Complex.normSq (U j i) = 1) := by
+  refine ⟨?_, ?_⟩
+  · intro i
+    have hEntry := congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => (M i i).re) hULeft
+    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply_eq, Complex.one_re,
+      Complex.re_sum] at hEntry
+    calc
+      (∑ j : Fin n, Complex.normSq (U j i))
+          = ∑ j : Fin n, (star (U j i) * U j i).re := by
+              refine Finset.sum_congr rfl fun j _ => (complex_star_mul_re (U j i)).symm
+      _ = 1 := hEntry
+  · intro j
+    have hEntry := congrArg (fun M : Matrix (Fin n) (Fin n) ℂ => (M j j).re) hURight
+    simp only [Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.one_apply_eq, Complex.one_re,
+      Complex.re_sum] at hEntry
+    calc
+      (∑ i : Fin n, Complex.normSq (U j i))
+          = ∑ i : Fin n, (U j i * star (U j i)).re := by
+              refine Finset.sum_congr rfl fun i _ => (complex_mul_star_re (U j i)).symm
+      _ = 1 := hEntry
+
+private lemma matrix_fermion_klein_relative_entropy_pinsker_and_uniqueness {n : ℕ}
+    (U : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n → ℝ)
+    (hULeft : Uᴴ * U = 1) (hURight : U * Uᴴ = 1)
+    (hp : ∀ i : Fin n, 0 < p i ∧ p i < 1)
+    (hq : ∀ j : Fin n, 0 < q j ∧ q j < 1) :
+    (∀ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) = 1) ∧
+    (∀ j : Fin n, ∑ i : Fin n, Complex.normSq (U j i) = 1) ∧
+    (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) =
+      ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * binaryRelativeEntropy (p i) (q j) ∧
+    2 * (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) ≤
+      (Matrix.trace (diagonalModularMatrix q *
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+        (fermionTotalEntropy p - fermionTotalEntropy q) ∧
+    (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) =
+      ∑ a : Fin n, ∑ b : Fin n,
+        Complex.normSq ((unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b) ∧
+    0 ≤ (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) ∧
+    (((Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) = 0) ↔
+      unitaryCorrelationMatrix U p = diagonalCorrelationMatrix q) := by
+  obtain ⟨hColSum, hRowSum⟩ := unitary_overlap_doubly_stochastic U hULeft hURight
+  have hDiagRho : ∀ j : Fin n,
+      (unitaryCorrelationMatrix U p j j).re = ∑ i : Fin n, Complex.normSq (U j i) * p i := by
+    intro j
+    unfold unitaryCorrelationMatrix
+    rw [Matrix.mul_apply]
+    simp only [Matrix.mul_diagonal, Matrix.conjTranspose_apply, Complex.re_sum]
+    refine Finset.sum_congr rfl fun i _ => complex_mul_ofReal_mul_star_re (U j i) (p i)
+  have hTrace :
+      (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re =
+      ∑ i : Fin n, ∑ j : Fin n,
+        Complex.normSq (U j i) * (fermionModularEigenvalue (q j) * (p i - q j)) := by
+    have hDiagStep :
+        (Matrix.trace (diagonalModularMatrix q *
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re =
+        ∑ j : Fin n, fermionModularEigenvalue (q j) *
+          ((∑ i : Fin n, Complex.normSq (U j i) * p i) - q j) := by
+      simp only [Matrix.trace, Matrix.diag, diagonalModularMatrix, Matrix.diagonal_mul,
+        Matrix.sub_apply, diagonalCorrelationMatrix, Matrix.diagonal_apply_eq, Complex.re_sum]
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero,
+        Complex.sub_re, Complex.ofReal_re, hDiagRho j]
+    rw [hDiagStep]
+    have hRowRewrite :
+        (∑ j : Fin n, fermionModularEigenvalue (q j) *
+          ((∑ i : Fin n, Complex.normSq (U j i) * p i) - q j)) =
+        ∑ j : Fin n, ∑ i : Fin n,
+          Complex.normSq (U j i) * (fermionModularEigenvalue (q j) * (p i - q j)) := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      have hSub : (∑ i : Fin n, Complex.normSq (U j i) * p i) - q j =
+          ∑ i : Fin n, Complex.normSq (U j i) * (p i - q j) := by
+        have hQ : q j = ∑ i : Fin n, Complex.normSq (U j i) * q j := by
+          rw [← Finset.sum_mul, hRowSum j, one_mul]
+        calc
+          (∑ i : Fin n, Complex.normSq (U j i) * p i) - q j
+              = (∑ i : Fin n, Complex.normSq (U j i) * p i) -
+                  ∑ i : Fin n, Complex.normSq (U j i) * q j := by rw [← hQ]
+          _ = ∑ i : Fin n, Complex.normSq (U j i) * (p i - q j) := by
+                rw [← Finset.sum_sub_distrib]
+                refine Finset.sum_congr rfl fun i _ => by ring
+      rw [hSub, Finset.mul_sum]
+      refine Finset.sum_congr rfl fun i _ => by ring
+    rw [hRowRewrite, Finset.sum_comm]
+  have hEntP : fermionTotalEntropy p =
+      ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * fermionModeEntropy (p i) := by
+    unfold fermionTotalEntropy
+    refine Finset.sum_congr rfl fun i _ => ?_
+    rw [← Finset.sum_mul, hColSum i, one_mul]
+  have hEntQ : fermionTotalEntropy q =
+      ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * fermionModeEntropy (q j) := by
+    unfold fermionTotalEntropy
+    have hQ : (∑ j : Fin n, fermionModeEntropy (q j)) =
+        ∑ j : Fin n, ∑ i : Fin n, Complex.normSq (U j i) * fermionModeEntropy (q j) := by
+      refine Finset.sum_congr rfl fun j _ => ?_
+      rw [← Finset.sum_mul, hRowSum j, one_mul]
+    rw [hQ, Finset.sum_comm]
+  have hExact :
+      (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) =
+      ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * binaryRelativeEntropy (p i) (q j) := by
+    rw [hTrace, hEntP, hEntQ]
+    simp_rw [← Finset.sum_sub_distrib]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => ?_
+    rw [binaryRelativeEntropy_eq_thermo (p i) (q j) (hp i).1 (hp i).2 (hq j).1 (hq j).2]
+    ring
+  have hPinsker :
+      2 * (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) ≤
+      (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) := by
+    rw [hExact, Finset.mul_sum]
+    refine Finset.sum_le_sum fun i _ => ?_
+    rw [Finset.mul_sum]
+    refine Finset.sum_le_sum fun j _ => ?_
+    have hPt := (binaryRelativeEntropy_pinsker_and_positivity (p i) (q j)
+      (hp i).1 (hp i).2 (hq j).1 (hq j).2).1
+    have hNorm : 0 ≤ Complex.normSq (U j i) := Complex.normSq_nonneg (U j i)
+    nlinarith
+  have hFrob :
+      (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) =
+      ∑ a : Fin n, ∑ b : Fin n,
+        Complex.normSq ((unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b) := by
+    set Dp : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal (fun i => (p i : ℂ))
+    set Dq : Matrix (Fin n) (Fin n) ℂ := Matrix.diagonal (fun j => (q j : ℂ))
+    set M : Matrix (Fin n) (Fin n) ℂ := unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q
+    set A : Matrix (Fin n) (Fin n) ℂ := U * Dp - Dq * U
+    have hMFactor : M = A * Uᴴ := by
+      change U * Dp * Uᴴ - Dq = (U * Dp - Dq * U) * Uᴴ
+      rw [Matrix.sub_mul, Matrix.mul_assoc Dq U Uᴴ, hURight, Matrix.mul_one]
+    have hMMH : M * Mᴴ = A * Aᴴ := by
+      rw [hMFactor, Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+      calc
+        A * Uᴴ * (U * Aᴴ) = A * (Uᴴ * U) * Aᴴ := by simp only [Matrix.mul_assoc]
+        _ = A * 1 * Aᴴ := by rw [hULeft]
+        _ = A * Aᴴ := by rw [Matrix.mul_one]
+    have hTraceEq :
+        ∑ a : Fin n, ∑ b : Fin n, Complex.normSq (M a b) =
+        ∑ j : Fin n, ∑ i : Fin n, Complex.normSq (A j i) := by
+      rw [← matrix_mul_conjTranspose_trace_re M, hMMH, matrix_mul_conjTranspose_trace_re A]
+    have hEntry : ∀ j i : Fin n, Complex.normSq (A j i) = Complex.normSq (U j i) * (p i - q j) ^ 2 := by
+      intro j i
+      have hAji : A j i = U j i * ((p i - q j : ℝ) : ℂ) := by
+        simp only [A, Dp, Dq, Matrix.sub_apply, Matrix.mul_diagonal, Matrix.diagonal_mul,
+          Complex.ofReal_sub]
+        ring
+      rw [hAji, complex_normSq_mul_ofReal]
+    rw [hTraceEq]
+    conv_rhs => rw [Finset.sum_comm]
+    refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun j _ => (hEntry j i).symm
+  have hNonneg :
+      0 ≤ (Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) := by
+    have hSqNonneg : 0 ≤ ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2 :=
+      Finset.sum_nonneg fun i _ => Finset.sum_nonneg fun j _ =>
+        mul_nonneg (Complex.normSq_nonneg (U j i)) (sq_nonneg _)
+    linarith
+  have hUniq :
+      ((Matrix.trace (diagonalModularMatrix q *
+        (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+      (fermionTotalEntropy p - fermionTotalEntropy q) = 0) ↔
+      unitaryCorrelationMatrix U p = diagonalCorrelationMatrix q := by
+    constructor
+    · intro hZero
+      have hFrobNonneg : 0 ≤ ∑ a : Fin n, ∑ b : Fin n,
+          Complex.normSq ((unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b) :=
+        Finset.sum_nonneg fun a _ => Finset.sum_nonneg fun b _ => Complex.normSq_nonneg _
+      have hFrobZero : ∑ a : Fin n, ∑ b : Fin n,
+          Complex.normSq ((unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b) = 0 := by
+        linarith
+      have hOuter := (Finset.sum_eq_zero_iff_of_nonneg (fun a _ =>
+        Finset.sum_nonneg fun b _ => Complex.normSq_nonneg _)).mp hFrobZero
+      ext a b
+      have hInner := (Finset.sum_eq_zero_iff_of_nonneg (fun b _ =>
+        Complex.normSq_nonneg _)).mp (hOuter a (Finset.mem_univ a))
+      have hEntryZero :
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b = 0 :=
+        Complex.normSq_eq_zero.mp (hInner b (Finset.mem_univ b))
+      exact sub_eq_zero.mp hEntryZero
+    · intro hEq
+      have hSumSqZero :
+          ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2 = 0 := by
+        rw [hFrob, hEq, sub_self]
+        refine Finset.sum_eq_zero fun a _ => Finset.sum_eq_zero fun b _ => ?_
+        simp only [Matrix.zero_apply, Complex.normSq_zero]
+      have hOuter := (Finset.sum_eq_zero_iff_of_nonneg (fun i _ =>
+        Finset.sum_nonneg fun j _ =>
+          mul_nonneg (Complex.normSq_nonneg (U j i)) (sq_nonneg _))).mp hSumSqZero
+      rw [hExact]
+      refine Finset.sum_eq_zero fun i _ => Finset.sum_eq_zero fun j _ => ?_
+      have hInner := (Finset.sum_eq_zero_iff_of_nonneg (fun j _ =>
+        mul_nonneg (Complex.normSq_nonneg (U j i)) (sq_nonneg _))).mp
+        (hOuter i (Finset.mem_univ i))
+      have hProdZero := hInner j (Finset.mem_univ j)
+      rcases mul_eq_zero.mp hProdZero with hNormZero | hDiffSqZero
+      · rw [hNormZero, zero_mul]
+      · have hPQ : p i = q j := sub_eq_zero.mp (sq_eq_zero_iff.mp hDiffSqZero)
+        have hKLZero : binaryRelativeEntropy (p i) (q j) = 0 :=
+          ((binaryRelativeEntropy_pinsker_and_positivity (p i) (q j)
+            (hp i).1 (hp i).2 (hq j).1 (hq j).2).2.2).mpr hPQ
+        rw [hKLZero, mul_zero]
+  exact ⟨hColSum, hRowSum, hExact, hPinsker, hFrob, hNonneg, hUniq⟩
+
 /-- **Headline Theorem 2:** Exact finite-dimensional Gaussian fermionic and bosonic modular
-    first laws via Mathlib `HasDerivAt`, strict second-derivative concavity of mode entropy,
-    exact thermodynamic identity `D_KL(p || q) = Delta <K_A> - Delta S_EE`, strict non-negativity
-    and uniqueness `D_KL(p || q) = 0 <-> p = q`, exact Pinsker quadratic lower bound
-    `2 (p - q)^2 <= D_KL(p || q)`, and exact bosonic symplectic modular derivative and relative
-    entropy positivity on `(1/2, infty)`. -/
+    first laws via Mathlib `HasDerivAt`, Fermi-Dirac and Bose-Einstein inversions, strict
+    second-derivative concavity of mode entropy, diagonal and non-commutative unitary-overlap
+    matrix Klein relative entropy (`S(rho || sigma) = Re Tr(H_sigma (C_rho - C_sigma)) - (S_EE(p) - S_EE(q))`)
+    with doubly-stochastic overlap weights `|U_{ji}|^2`, exact Frobenius-norm Pinsker lower bound
+    `2 ||C_rho - C_sigma||_F^2 <= S(rho || sigma)` and uniqueness `S(rho || sigma) = 0 <-> C_rho = C_sigma`,
+    plus exact bosonic symplectic modular derivative and relative entropy positivity on `(1/2, infty)`. -/
 theorem thm_gaussian_fermion_modular_first_law_and_klein_relative_entropy_positivity :
     (∀ x : ℝ, 0 < x → x < 1 →
       1 / (Real.exp (fermionModularEigenvalue x) + 1) = x ∧
@@ -1056,13 +1621,38 @@ theorem thm_gaussian_fermion_modular_first_law_and_klein_relative_entropy_positi
       (∑ k : Fin n, 2 * (p k - q k) ^ 2) ≤ fermionRelativeEntropy p q ∧
       0 ≤ fermionRelativeEntropy p q ∧
       (fermionRelativeEntropy p q = 0 ↔ p = q)) ∧
+    (∀ (n : ℕ) (U : Matrix (Fin n) (Fin n) ℂ) (p q : Fin n → ℝ),
+      Uᴴ * U = 1 → U * Uᴴ = 1 →
+      (∀ i : Fin n, 0 < p i ∧ p i < 1) →
+      (∀ j : Fin n, 0 < q j ∧ q j < 1) →
+      (∀ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) = 1) ∧
+      (∀ j : Fin n, ∑ i : Fin n, Complex.normSq (U j i) = 1) ∧
+      (Matrix.trace (diagonalModularMatrix q *
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+        (fermionTotalEntropy p - fermionTotalEntropy q) =
+        ∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * binaryRelativeEntropy (p i) (q j) ∧
+      2 * (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) ≤
+        (Matrix.trace (diagonalModularMatrix q *
+            (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+          (fermionTotalEntropy p - fermionTotalEntropy q) ∧
+      (∑ i : Fin n, ∑ j : Fin n, Complex.normSq (U j i) * (p i - q j) ^ 2) =
+        ∑ a : Fin n, ∑ b : Fin n,
+          Complex.normSq ((unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q) a b) ∧
+      0 ≤ (Matrix.trace (diagonalModularMatrix q *
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+        (fermionTotalEntropy p - fermionTotalEntropy q) ∧
+      (((Matrix.trace (diagonalModularMatrix q *
+          (unitaryCorrelationMatrix U p - diagonalCorrelationMatrix q))).re -
+        (fermionTotalEntropy p - fermionTotalEntropy q) = 0) ↔
+        unitaryCorrelationMatrix U p = diagonalCorrelationMatrix q)) ∧
     (∀ nu : ℝ, 1 / 2 < nu →
+      1 / (Real.exp (bosonModularFrequency nu) - 1) + 1 / 2 = nu ∧
       HasDerivAt bosonModeEntropy (bosonModularFrequency nu) nu ∧
       HasDerivAt bosonModularFrequency (-(1 / ((nu + 1 / 2) * (nu - 1 / 2)))) nu ∧
       -(1 / ((nu + 1 / 2) * (nu - 1 / 2))) < 0) ∧
     (∀ nu nu0 : ℝ, 1 / 2 < nu → 1 / 2 < nu0 →
       0 ≤ bosonRelativeEntropy nu nu0 ∧ (bosonRelativeEntropy nu nu0 = 0 ↔ nu = nu0)) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro x hx0 hx1
     have hNeg : -(1 / (x * (1 - x))) < 0 := by
       have hDen : 0 < x * (1 - x) := mul_pos hx0 (sub_pos.mpr hx1)
@@ -1119,11 +1709,14 @@ theorem thm_gaussian_fermion_modular_first_law_and_klein_relative_entropy_positi
           ((binaryRelativeEntropy_pinsker_and_positivity (p k) (p k)
             (hp k).1 (hp k).2 (hp k).1 (hp k).2).2.2).mpr rfl
     exact ⟨hThermo, hPinskerSum, hSumNonneg, hIff⟩
+  · intro n U p q hULeft hURight hp hq
+    exact matrix_fermion_klein_relative_entropy_pinsker_and_uniqueness U p q hULeft hURight hp hq
   · intro nu hnu
     have hNeg : -(1 / ((nu + 1 / 2) * (nu - 1 / 2))) < 0 := by
       have hDen : 0 < (nu + 1 / 2) * (nu - 1 / 2) := mul_pos (by linarith) (by linarith)
       linarith [one_div_pos.mpr hDen]
-    exact ⟨hasDerivAt_bosonModeEntropy nu hnu, hasDerivAt_bosonModularFrequency nu hnu, hNeg⟩
+    exact ⟨boson_bose_einstein_inversion nu hnu, hasDerivAt_bosonModeEntropy nu hnu,
+      hasDerivAt_bosonModularFrequency nu hnu, hNeg⟩
   · intro nu nu0 hnu hnu0
     exact bosonRelativeEntropy_nonneg_and_eq_iff nu nu0 hnu hnu0
 
@@ -1188,15 +1781,15 @@ def bathOrbitSize (orbit : Fin 4) : ℝ :=
   | 2 => 96
   | _ => 360
 
-/-- Diagonal orbit-size matrix `D_4 = diag(1, 24, 96, 360)`. -/
+/-- Diagonal orbit-size matrix `D_orb = diag(1, 24, 96, 360)`. -/
 def bathOrbitDiag : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.diagonal bathOrbitSize
 
-/-- Square-root orbit-size matrix `D_4^(1/2)`. -/
+/-- Square-root orbit-size matrix `D_orb^(1/2)`. -/
 def bathOrbitSqrtDiag : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.diagonal (fun i => Real.sqrt (bathOrbitSize i))
 
-/-- Inverse square-root orbit-size matrix `D_4^(-1/2)`. -/
+/-- Inverse square-root orbit-size matrix `D_orb^(-1/2)`. -/
 def bathOrbitInvSqrtDiag : Matrix (Fin 4) (Fin 4) ℝ :=
   Matrix.diagonal (fun i => (Real.sqrt (bathOrbitSize i))⁻¹)
 
@@ -1213,7 +1806,7 @@ def bathQuotientQ4 : Matrix (Fin 4) (Fin 4) ℝ :=
     | 3, 1 => 1
     | _, _ => 0
 
-/-- Exact symmetrized equitable coupling matrix `S_4 = D_4^(1/2) Q_4 D_4^(-1/2)`. -/
+/-- Exact symmetrized equitable coupling matrix `S_4 = D_orb^(1/2) Q_4 D_orb^(-1/2)`. -/
 def bathSymmetrizedS4 : Matrix (Fin 4) (Fin 4) ℝ :=
   bathOrbitSqrtDiag * bathQuotientQ4 * bathOrbitInvSqrtDiag
 
@@ -1339,6 +1932,9 @@ private lemma petz_cptp_and_fixed_point {dIn dOut m : ℕ}
       tauInvHalf = 1) :
     (∑ k : Fin m, (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ *
         petzKraus sigmaHalf channelKraus tauInvHalf k = 1) ∧
+    (∀ (A : Matrix (Fin dOut) (Fin dOut) ℂ) (v : Fin dIn → ℂ),
+      0 ≤ (star v ⬝ᵥ
+        (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf (Aᴴ * A)).mulVec v).re) ∧
     (∀ Y : Matrix (Fin dOut) (Fin dOut) ℂ,
       (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf Y).trace = Y.trace) ∧
     petzRecoveryChannel sigmaHalf channelKraus tauInvHalf
@@ -1369,6 +1965,63 @@ private lemma petz_cptp_and_fixed_point {dIn dOut m : ℕ}
     simp_rw [hTerm]
     rw [← Matrix.sum_mul, ← Matrix.mul_sum]
     exact hTauNorm
+  have hPos : ∀ (A : Matrix (Fin dOut) (Fin dOut) ℂ) (v : Fin dIn → ℂ),
+      0 ≤ (star v ⬝ᵥ
+        (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf (Aᴴ * A)).mulVec v).re := by
+    intro A v
+    have hQuadTerm : ∀ (B : Matrix (Fin dOut) (Fin dIn) ℂ),
+        (star v ⬝ᵥ (Bᴴ * B).mulVec v).re = ∑ a : Fin dOut, Complex.normSq (B.mulVec v a) := by
+      intro B
+      set w : Fin dOut → ℂ := B.mulVec v
+      have hDot : star v ⬝ᵥ (Bᴴ * B).mulVec v = ∑ a : Fin dOut, star (w a) * w a := by
+        rw [← Matrix.mulVec_mulVec]
+        change ∑ i : Fin dIn, star (v i) * ∑ a : Fin dOut, star (B a i) * w a =
+          ∑ a : Fin dOut, star (w a) * w a
+        have hDist :
+            (∑ i : Fin dIn, star (v i) * ∑ a : Fin dOut, star (B a i) * w a) =
+            ∑ i : Fin dIn, ∑ a : Fin dOut, star (B a i * v i) * w a := by
+          refine Finset.sum_congr rfl fun i _ => ?_
+          rw [Finset.mul_sum]
+          refine Finset.sum_congr rfl fun a _ => ?_
+          rw [star_mul, mul_assoc]
+        rw [hDist, Finset.sum_comm]
+        refine Finset.sum_congr rfl fun a _ => ?_
+        rw [← Finset.sum_mul, ← star_sum]
+        rfl
+      rw [hDot, Complex.re_sum]
+      refine Finset.sum_congr rfl fun a _ => complex_star_mul_re (w a)
+    have hSumExpand :
+        star v ⬝ᵥ (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf (Aᴴ * A)).mulVec v =
+        ∑ k : Fin m,
+          star v ⬝ᵥ
+            (((A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)ᴴ *
+              (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)).mulVec v) := by
+      unfold petzRecoveryChannel
+      have hFactor : ∀ k : Fin m,
+          petzKraus sigmaHalf channelKraus tauInvHalf k * (Aᴴ * A) *
+            (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ =
+          (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)ᴴ *
+            (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ) := by
+        intro k
+        rw [Matrix.conjTranspose_mul, Matrix.conjTranspose_conjTranspose]
+        simp only [Matrix.mul_assoc]
+      simp_rw [hFactor]
+      simp only [dotProduct, Matrix.mulVec, Matrix.sum_apply, Finset.sum_mul, Finset.mul_sum]
+      have hSwapInner :
+          (∑ i : Fin dIn, ∑ j : Fin dIn, ∑ k : Fin m,
+            star v i *
+              (((A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)ᴴ *
+                (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)) i j * v j)) =
+          ∑ i : Fin dIn, ∑ k : Fin m, ∑ j : Fin dIn,
+            star v i *
+              (((A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)ᴴ *
+                (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)) i j * v j) :=
+        Finset.sum_congr rfl fun _ _ => Finset.sum_comm
+      rw [hSwapInner, Finset.sum_comm]
+    rw [hSumExpand, Complex.re_sum]
+    refine Finset.sum_nonneg fun k _ => ?_
+    rw [hQuadTerm (A * (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ)]
+    exact Finset.sum_nonneg fun a _ => Complex.normSq_nonneg _
   have hTrace : ∀ Y : Matrix (Fin dOut) (Fin dOut) ℂ,
       (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf Y).trace = Y.trace := by
     intro Y
@@ -1405,7 +2058,7 @@ private lemma petz_cptp_and_fixed_point {dIn dOut m : ℕ}
               simp only [Matrix.mul_one, Matrix.mul_assoc]
     simp_rw [hTerm]
     rw [← Matrix.sum_mul, ← Matrix.mul_sum, hChannelTP, Matrix.mul_one, hSigmaHalfSq]
-  exact ⟨hComplete, hTrace, hFixed⟩
+  exact ⟨hComplete, hPos, hTrace, hFixed⟩
 
 private lemma d4_root_unit_dot_census :
     (∀ u : Fin 24,
@@ -1507,7 +2160,7 @@ private lemma bath_equitable_quotient_and_four_cycle_ratio :
     have hq : bathQuotientQ4 0 1 = 24 := rfl
     rw [h0, h1, hq, Real.sqrt_one]
     field_simp [hPos24.ne']
-    linarith
+    nlinarith only [hSq24]
   have hSqrt96 : Real.sqrt 96 = 2 * Real.sqrt 24 := by
     have h96 : (96 : ℝ) = 4 * 24 := by norm_num
     rw [h96, Real.sqrt_mul (by norm_num)]
@@ -1605,15 +2258,20 @@ private lemma bath_equitable_quotient_and_four_cycle_ratio :
     nlinarith only [hRatioPos, hSqHi]
   exact ⟨hRow0, hRow1, hBal, hSym, hS01, hS12, hS13, hSumSq31, hRatioSq, hGt1, hLo, hHi⟩
 
-/-- **Headline Theorem 3:** Bipartite pure-state Schmidt trace-moment equality
-    `Tr((psi psi^H)^k) = Tr((psi^H psi)^k)`, exact Schmidt entropy symmetry `S(rho_A) = S(rho_B)`
-    and capacity bound `0 <= S <= log(min d_A d_B)`, Page tent symmetry and strict separation from
-    monotonic Hawking growth, Hayden-Preskill mutual-information ceiling `0 <= I(M : R) <= 2 log d_M`,
-    general finite-dimensional Petz recovery CPTP completeness (`sum K_k^H K_k = I`), exact trace
-    preservation, and exact fixed-point recovery `R_sigma(E(sigma)) = sigma`, plus the `{3, 4, 3, 4}`
-    Steinberg shell/edge recurrence (`18^n <= s_n`) and first-principles `481`-vertex shell-2
-    4-orbit equitable partition `(1, 24, 96, 360)` detailed balance and exact 4-cycle enhancement
-    ratio `sqrt(589 / 529) in (1.05518, 1.05519)`. -/
+/-- **Headline Theorem 3:** Bipartite trace-moment equality
+    `Tr((psi psi^H)^k) = Tr((psi^H psi)^k)` and zero-padding invariance of Schmidt-spectrum Shannon
+    entropy with capacity bound `0 <= S <= log(min d_A d_B)`; Page tent symmetry and strict
+    separation from monotonic Hawking growth; algebraic Hayden-Preskill mutual-information ceiling
+    `0 <= I(M : R) <= 2 log d_M` derived from scalar subadditivity, Araki-Lieb, and capacity
+    hypotheses; full-rank Kraus Petz recovery CPTP completeness (`sum K_k^H K_k = I`), explicit
+    positivity witness `0 <= Re(v^H R_sigma(A^H A) v)`, exact trace preservation, and fixed-point
+    preservation `R_sigma(E(sigma)) = sigma` under the strictly full-rank hypothesis
+    `tauInvHalf * E(sigma) * tauInvHalf = I` on `C^{dOut}` (rank-deficient outputs past the Page
+    time require restriction to `supp(tau)` or Moore-Penrose completion, and `R_sigma(E(sigma)) = sigma`
+    does not imply arbitrary-state recovery); first-principles `D_4` root unit-dot census (`8`
+    neighbors per root, `192` directed pairs); `{3, 4, 3, 4}` Steinberg shell/edge recurrence
+    (`18^n <= s_n`); and 4-orbit equitable quotient `(1, 24, 96, 360)` detailed balance and exact
+    4-cycle enhancement ratio `sqrt(589 / 529) in (1.05518, 1.05519)`. -/
 theorem thm_unitary_page_schmidt_symmetry_petz_cp_tp_and_3434_equitable_bath_partition :
     (∀ (dA dB : ℕ) (psi : Matrix (Fin dA) (Fin dB) ℂ) (k : ℕ), 1 ≤ k →
       ((psi * psiᴴ) ^ k).trace = ((psiᴴ * psi) ^ k).trace) ∧
@@ -1645,6 +2303,9 @@ theorem thm_unitary_page_schmidt_symmetry_petz_cp_tp_and_3434_equitable_bath_par
       tauInvHalf * (∑ k : Fin m, channelKraus k * sigma * (channelKraus k)ᴴ) * tauInvHalf = 1 →
       (∑ k : Fin m, (petzKraus sigmaHalf channelKraus tauInvHalf k)ᴴ *
           petzKraus sigmaHalf channelKraus tauInvHalf k = 1) ∧
+      (∀ (A : Matrix (Fin dOut) (Fin dOut) ℂ) (v : Fin dIn → ℂ),
+        0 ≤ (star v ⬝ᵥ
+          (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf (Aᴴ * A)).mulVec v).re) ∧
       (∀ Y : Matrix (Fin dOut) (Fin dOut) ℂ,
         (petzRecoveryChannel sigmaHalf channelKraus tauInvHalf Y).trace = Y.trace) ∧
       petzRecoveryChannel sigmaHalf channelKraus tauInvHalf

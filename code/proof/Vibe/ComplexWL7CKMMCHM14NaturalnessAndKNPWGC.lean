@@ -30,23 +30,23 @@ import Mathlib.Tactic.Ring
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (1) exact positive diagonal `Q`-profile quartic Hermitian plaquette phase invariance, an explicit
-    primitive twelfth root `ζ₁₂ = √3 / 2 + (1 / 2) i` off-diagonal `E_{21}` WL7 phase-breaking
-    witness, and the exact `6 × 3` Dirac zero-mode kernel, polar Gram inverse `C_r C_rᴴ = G_r⁻¹`,
-    strict positivity of `G_r = 1 + Aᴴ A`, and right-`U(n)` observable invariance,
-(2) exact opposite-sign `MCHM_5` double-tuning suppression `|M₁² - M₄²| < (M₁ - M₄)²` versus
-    same-sign amplification, exact LHC Run-3 Higgs coupling ceilings (`ξ ≤ 49 / 625` from `κ_V`
-    and `ξ < 13 / 200` from `κ_t`), and exact `SO(5)` custodial `P_LR` involution and tree-level
-    `Z → b_L b̄_L` protection at `T_{L3} = T_{R3}`,
+    exact-order-12 primitive root `ζ₁₂ = √3 / 2 + (1 / 2) i` off-diagonal `E_{21}` WL7 phase-breaking
+    witness (`det H_u = 4 > 0`, `arg P_0 = 0`, `arg P_1 ≠ 0`), and the exact `6 × 3` Dirac zero-mode
+    kernel, polar Gram inverse `C_r C_rᴴ = G_r⁻¹`, strict positivity of `G_r`, and right-`U(n)` invariance,
+(2) exact opposite-sign `MCHM_5` double-tuning suppression `|M₁² - M₄²| < (M₁ - M₄)²` versus same-sign
+    amplification, LHC Run-3 ceilings (exact ceiling `ξ ≤ 49 / 625` from `κ_V`, exact root ceiling
+    `ξ ≤ (319 - √71361) / 800` and sharp rational bound `ξ < 13 / 200` from `κ_t`), and exact `SO(5)`
+    custodial `P_LR = diag(1, 1, 1, -1, -1)` with explicit `5 × 5` `su(2)_L ⊕ su(2)_R` generators,
+    general `P_LR` selection rule, and tree-level `b_L` protection versus `t_L` non-protection,
 (3) exact 2-axion KNP inverse-transpose alignment, Cassini Fibonacci unimodularity `|det Q_n| = 1`,
-    explicit spectator Convex-Hull WGC (`R_CH = 1`) over `{±(√2, 0), ±(0, √2)}`, multi-instanton
-    harmonic hilltop curvature cancellation (`Λ₂ / Λ₁ = 1 / N²`, `S₁ < 1` for all `N ≥ 4` and
-    `S₁ < 3 / 2` for all `N ≥ 2`), and the canonical non-phantom wall `-1 ≤ w < 1` versus the
-    DESI DR2 central CPL evaluation `w(z = 1) = -47 / 40 < -1`.
+    explicit spectator Convex-Hull WGC (`R_CH = 1` tightness and `f = 1 / (√2 S_0)` bridge),
+    equal-prefactor single-tower harmonic hilltop curvature cancellation (`Λ₂ / Λ₁ = 1 / N²`,
+    `S₁ < 1` for `N ≥ 4`, `S₁ < 3 / 2` for `N ≥ 2`), and non-phantom `-1 ≤ w < 1` vs DESI `-47 / 40`.
 
-Does not prove: Numerical 18-observable PDG `χ²`, AIC, or BIC fits, CFIQL modular stabilization
-gradients, 88-point Gauss-Legendre holographic Coleman-Weinberg electroweak scans, correlated
-Peskin-Takeuchi `(S, T)` ellipses, coupled 2-axion SDIRK integration, or global Kaloper-Padilla
-sequestering survival fractions (verified in the companion deterministic TypeScript laboratory).
+Does not prove: Numerical 18-observable PDG `χ²`/AIC/BIC fits, CFIQL modular gradients, `MCHM_14`
+representation scans, 88-point holographic Coleman-Weinberg scans, 1-loop `ΔT_ferm` or `(S, T)`
+ellipses, 1-loop `Z → b_L b̄_L` shifts, UV quantum-gravity WGC proofs, coupled 2-axion SDIRK
+integration, or global Kaloper-Padilla survival fractions (checked in the companion TS laboratory).
 
 Headline theorems:
 1. `Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.wl7_chiral_projection_and_plaquette_phase_theorem`
@@ -85,11 +85,12 @@ def quarticHermitianPlaquette
 def zetaTwelve : ℂ :=
   Complex.mk (Real.sqrt 3 / 2) (1 / 2)
 
-/-- Real Hermitian up-type witness matrix `H_u` with unit `(0, 1)` and `(1, 2)` entries. -/
+/-- Positive-definite real Hermitian up-type witness matrix `H_u` with diagonal `(2, 2, 2)`,
+    unit `(0, 1)` and `(1, 2)` entries, and `det H_u = 4`. -/
 def witnessUpHermitian : Matrix (Fin 3) (Fin 3) ℂ :=
-  !![(1 : ℂ), 1, 0;
+  !![(2 : ℂ), 1, 0;
      1, 2, 1;
-     0, 1, 1]
+     0, 1, 2]
 
 /-- Real baseline down-type Yukawa witness matrix `Y_d`. -/
 def witnessDownYukawa : Matrix (Fin 3) (Fin 3) ℂ :=
