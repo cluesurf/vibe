@@ -2,6 +2,18 @@
 
 All notable changes to `@cluesurf/vibe` are documented in this file.
 
+## [2.32.0] - 2026-12-19
+
+### Added
+
+- **Thirteen machine-checked Lean `4.35.0` modules (`385 → 398` active DAG modules, `2,117 → 2,157` audited headline theorems, `16,116 → 17,184` transitive kernel-AST definitions, `0` warnings, `0 sorry`, `0` custom axioms, `0 native_decide`, `comparator.json` SHA-256 `6b1dc0c7701f6839b907346953d275ab80ad5e2c3f5be3d320fa37a385cdbb4a`, `assumption-dag.json` SHA-256 `933a3faaed3943760d0520e4dd7e93a414ad4aa1d758ab4ae26cf5c28821b15d`), fifteen deterministic TypeScript laboratories, and standalone 32-page preprint `0050` (`DOI 10.5281/zenodo.25413623`) across `PR #162` and `PR #163`:**
+  - **Finite-Cutoff Unification, Curved 2T-Gravity, and `T⁶/ℤ₁₂` Anomaly Closure (`PR #163`):** Formalized five modules (`Vibe.T6Z12GreenSchwarzAnomaliesAndZ24GeorgiJarlskogSyzygy`, `Vibe.FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness`, `Vibe.L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi`, `Vibe.FRGSafePatiSalam20PrimeAndGaugeHiggsUnification`, and `Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification`) proving the sharp uniform all-`λ < 1/2` Type-II Litim FRG scalar ceiling (`373/32 - 2 N_D + 4 N_V = 47.65625` for Pati-Salam, cleared by `54_H` `(20', 1, 1)_R` `CAND_A14` at `N_S = 44` locked onto discrete `{3, 3, 3, 4, 3}` depths `(4, 10)` with `τ_p = 7.29 × 10³⁵ yr`), custodial `MCHM₁₄` (`14 = 1 ⊕ 4 ⊕ 9`, `P_{LR}(b_L) = -1`) with exact two-funnel `1/√2` Planck-mass matching (`Δ_BG = 156.4`, all partners `≥ 1.59 TeV`), the four-test `(3, 1)` signature sieve inside `L₅,₂`, curved `ξ = 1/6` conformal-dilaton Weyl decoupling, first-order `D₄` Cartan-Palatini / Holst `GL(4)`/`O(4)` bivector Hodge covariance and tetrahedron Bianchi, exact `E₈* = E₈` self-duality and 12-sector `T⁶/ℤ₁₂`-I Green-Schwarz cancellation with `ℤ₃` Wilson-line Kac 5-subgroup classification (`WL7` 3-family `SU(6) × U(1)` and `WL9` direct `A₂ × A₁`), the `Spin(10)` Abelian Georgi-Jarlskog syzygy + `SU(3)_C` color-Casimir break, `W(B₅)` `10 × 10` bivector isotropy, algebraic 5D Hodge-star Yang-Mills calibration (`Vol₅ = (7/12) ζ(3)`), concrete 5-orthoplex `b₁ = 0` vs `b₁ = 21` cohomology obstruction, infinite `D_{3,1}` hyperboloid QCA no-go, and negative-adjoint `3 β_F + 8 β_A = 0` classical stability wall.
+  - **`E₁₀` Unimodular Parent, Lorentzian `O(4, 2; ℤ)` Dual, BKLS Fluid-Gravity, and Radiative Lorentz Protection (`PR #162`):** Formalized eight modules (`Vibe.LorentzianAdS5O42D31HorosphereAndTwistorCausalWalk`, `Vibe.BranchedThroatEWHierarchyAndHyperbolicFieldWGCNoGo`, `Vibe.E10UnimodularParentE6A2FoldingAndBorcherdsGluing`, `Vibe.FractalHurwitzD4TowerAndBranching5DSU3RG`, `Vibe.FiveDBKLSFluidGravityBusemannConformalAndD4WaveletBridge`, `Vibe.UnifiedTubeDomainO52AndNonlinearD4ReggeGravity`, `Vibe.TwoTimeSp2GhostFreeFormFactorAndCDTRelativeEntropy`, and `Vibe.RadiativeLorentzO31ZWF4AndDiscreteBianchiRegge`) alongside 32-page preprint `text/0050-five-dimensional-hyperbolic-orthoplex-geometry/` (`https://zenodo.org/records/25413623`).
+
+### Fixed
+
+- Removed trailing slash on `code/proof/.lake` in `.gitignore` so worktree `.lake` symlinks are cleanly ignored.
+
 ## [2.30.0] - 2026-12-18
 
 ### Added

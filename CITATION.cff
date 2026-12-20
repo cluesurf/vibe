@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "Vibe Theory (@cluesurf/vibe)"
 message: "If you use this software, formal proof suite, or verification data, please cite it using the metadata below."
 type: software
-version: "2.30.0"
-date-released: "2026-12-18"
+version: "2.32.0"
+date-released: "2026-12-19"
 license: MIT
 repository-code: "https://github.com/cluesurf/vibe"
 url: "https://clue.surf/vibe"
@@ -252,3 +252,19 @@ references:
     year: 2026
     doi: "10.5281/zenodo.25051178"
     url: "https://zenodo.org/records/25051178"
+  - type: article
+    title: "Chiral SU(5) Lattice Overlap Fermions on the Four-Dimensional Root Lattice"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25111713"
+    url: "https://zenodo.org/records/25111713"
+  - type: article
+    title: "Five-Dimensional Hyperbolic Orthoplex Geometry for Four-Dimensional Gauge Gravity"
+    authors:
+      - family-names: Pollard
+        given-names: Lance
+    year: 2026
+    doi: "10.5281/zenodo.25413623"
+    url: "https://zenodo.org/records/25413623"
