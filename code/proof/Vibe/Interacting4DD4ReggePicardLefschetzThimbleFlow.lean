@@ -30,26 +30,27 @@ import Mathlib.Tactic.Ring
 # Interacting 4D `D_4` Regge Action, Holomorphic Picard-Lefschetz Flow, and Simplicial Branch Loci
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) exact `4 x 4` complex triangle Cayley-Menger determinants (equilateral positivity and null or
-    collinear degeneracy `det CM_3 = 0`), exact `6 x 6` equilateral 4-simplex Cayley-Menger
-    determinant `-5 s^4` (`V_4 = sqrt 5 * s^2 / 96`), closed equilateral Regge stationary saddle
-    uniqueness and negative Gibbons-Hawking-Perry conformal curvature `-2 c_V Lambda < 0`, and
-    general finite-complex holomorphic variational Schlafli cancellation via `HasDerivAt`,
-(2) arbitrary-dimension `n` multivariable Cauchy-Riemann Picard-Lefschetz downward and upward
-    flow height monotonicity and exact stationary phase via `HasFDerivAt`, diagonal SPD metric
-    preconditioning separating Kahler phase preservation from non-Kahler phase drift (with an
-    explicit holomorphic witness), and finite average-phase reweighting bounds with unit modulus
-    on constant-phase thimbles,
-(3) the exact Stokes-ray imaginary-action degeneracy law via the mean value theorem, the complex
-    cubic-quartic shear saddle spectrum (conjugate non-real pair, double-saddle coalescence, and
-    purely oscillatory real-axis exponent), single-sheet branch-free Lipschitz disks with radial
-    secondary-saddle screening, and exact inverse-square scaling of the semiclassical coupling
-    threshold `kappa_safe = 2 Delta / (lambda_min R_safe^2)`.
+(1) exact `4 x 4` complex triangle Cayley-Menger determinants (equilateral positivity, collinear and
+    null-isosceles triangles `(0, s, s)` degeneracy), `6 x 6` equilateral 4-simplex `det = -5 s^4`,
+    closed equilateral Regge saddle uniqueness with strictly negative homogeneous conformal-scale
+    curvature `-2 c_V Lambda < 0` in the `S_R = sum A_h eps_h - Lambda sum V_4` convention (matching
+    the single negative uniform scale mode on closed curved `partial beta_5`), and conditional
+    holomorphic variational Schlafli cancellation given the input Schlafli hypothesis `sum_h A_h eps'_h = 0`,
+(2) arbitrary-dimension `n` Cauchy-Riemann Picard-Lefschetz downward/upward height monotonicity and
+    stationary phase, diagonal SPD preconditioning (Kahler vs non-Kahler drift witness), and finite
+    average-phase reweighting bounds reaching unit modulus `1` whenever the total reweighting phase
+    (action phase plus residual Jacobian phase) is constant,
+(3) finite-interval and asymptotic `Filter.Tendsto` heteroclinic Stokes-ray phase constancy, cubic-quartic
+    shear saddles (plus/minus conjugate pair with `I_shear(z_-) = -star I_shear(z_+)`, coalescence, real
+    oscillation), localized branch-free disks `min R_0 (||A(z_*)|| / L)` on `B(z_*, R_0)` (for polynomial
+    Cayley-Menger invariants `-det CM_3 = 16 A_h^2` or `det CM_6`) with branch-zero screening, and the
+    quadratic Morse-height envelope sufficient coupling threshold at fixed `lambda_min` and `Delta`.
 
-Does not prove: Numerical 768-simplex periodic `D_4` or 128-simplex two-slab Lorentzian cosmology
-triangulations, fourth-order Runge-Kutta generalized thimble quadrature, tangent-space Jacobian
-matrix ODE transport, global multi-sheet Riemann-surface continuation across `A_h = 0` or `V_4 = 0`,
-or non-perturbative dynamical sums over 4D triangulations.
+Does not prove: Deriving the 4D discrete Schlafli identity from complex dihedral-angle arccos
+derivatives, unconstrained `10^4`-edge Regge quantum gravity, numerical 768-simplex periodic `D_4` or
+128-simplex two-slab Lorentzian cosmology triangulations, fourth-order Runge-Kutta generalized thimble
+quadrature, tangent-space Jacobian ODE transport, global multi-sheet continuation across `A_h = 0` or
+`V_4 = 0`, or non-perturbative dynamical sums over 4D triangulations.
 
 Headline theorems:
 1. `Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_cayley_menger_holomorphic_schlafli_and_conformal_ghp_signature`
@@ -69,7 +70,7 @@ namespace Interacting4DD4ReggePicardLefschetzThimbleFlow
 
 open scoped BigOperators Matrix
 
-/-! ## Section 1: Cayley-Menger Determinants, Conformal GHP Mode, and Holomorphic Schlafli Identity -/
+/-! ## Section 1: Cayley-Menger Determinants, Conformal Scale Mode, and Conditional Holomorphic Schlafli Cancellation -/
 
 /-- Exact `4 x 4` bordered complex Cayley-Menger matrix of a triangle with squared edge lengths
     `s1, s2, s3 : ℂ`. Its determinant satisfies `16 A_h^2 = -det CM_3`. -/
@@ -445,10 +446,13 @@ private lemma holomorphic_regge_schlafli_deriv {H S : Type*} [Fintype H] [Fintyp
 
 /-- **Headline Theorem 1:** Exact bordered `4 x 4` complex triangle Cayley-Menger determinant
     (`16 A_h^2 = -det CM_3`, equilateral positivity `3 s^2 > 0`, and exact vanishing on collinear
-    and null-edge triangles), exact `6 x 6` equilateral 4-simplex Cayley-Menger determinant
-    `-5 s^4` (`V_4 = sqrt 5 * s^2 / 96`), closed equilateral Regge unique stationary saddle with
-    strictly negative conformal Gibbons-Hawking-Perry curvature `-2 cV lam < 0`, and exact
-    holomorphic variational Schlafli cancellation on arbitrary finite simplicial complexes. -/
+    and null-isosceles triangles `(0, s, s)`), exact `6 x 6` equilateral 4-simplex Cayley-Menger
+    determinant `-5 s^4` (`V_4 = sqrt 5 * s^2 / 96`), closed equilateral Regge unique stationary
+    saddle with strictly negative homogeneous conformal-scale curvature `-2 c_V Lambda < 0` in the
+    `S_R = sum A_h eps_h - Lambda sum V_4` convention (matching the single negative uniform scale
+    mode on closed curved `partial beta_5`), and conditional holomorphic variational Schlafli
+    cancellation given the input Schlafli hypothesis `sum_h A_h eps'_h = 0` on arbitrary finite
+    simplicial complexes. -/
 theorem thm_cayley_menger_holomorphic_schlafli_and_conformal_ghp_signature :
     (∀ s1 s2 s3 : ℂ,
       -(triangleCayleyMengerMatrix s1 s2 s3).det =
@@ -814,8 +818,8 @@ private lemma average_phase_reweighting_bound {m : ℕ}
     steepest-descent and steepest-ascent height monotonicity and stationary phase via `HasFDerivAt`,
     diagonal SPD preconditioning separating Kahler/Hermitian phase conservation (`m_x = m_y`) from
     non-Kahler phase drift (`phi' = sum_k (m_x - m_y) h_x h_y`) with an explicit holomorphic
-    witness, and exact finite average-phase reweighting bounds reaching unit modulus `1` on a
-    constant-phase Lefschetz thimble. -/
+    witness, and exact finite average-phase reweighting bounds reaching unit modulus `1` whenever
+    the total reweighting phase (action phase plus residual Jacobian phase) is constant. -/
 theorem thm_holomorphic_morse_picard_lefschetz_monotonicity_and_phase_invariance :
     (∀ (n : ℕ) (x y : ℝ → Fin n → ℝ) (h φ : ((Fin n → ℝ) × (Fin n → ℝ)) → ℝ)
       (hx hy φx φy : Fin n → ℝ) (t : ℝ),
@@ -920,14 +924,14 @@ def shearPolynomialExponent (a g3 g4 : ℝ) (z : ℂ) : ℂ :=
 def shearDiscriminant (a g3 g4 : ℝ) : ℝ :=
   9 * g3 ^ 2 - 24 * a * g4
 
-/-- Upper-branch complex secondary saddle of `shearPolynomialExponent` when `g4 != 0` and
-    `Delta < 0`. -/
+/-- Plus-branch complex secondary saddle of `shearPolynomialExponent` when `g4 != 0` and
+    `Delta < 0` (with `sgn(Im z_+) = +sgn(g4)`). -/
 def shearComplexSaddlePlus (a g3 g4 : ℝ) : ℂ :=
   ((-3 * g3 / (2 * g4) : ℝ) : ℂ) +
     ((Real.sqrt (-shearDiscriminant a g3 g4) / (2 * g4) : ℝ) : ℂ) * Complex.I
 
-/-- Lower-branch complex secondary saddle of `shearPolynomialExponent` when `g4 != 0` and
-    `Delta < 0`. -/
+/-- Minus-branch complex secondary saddle of `shearPolynomialExponent` when `g4 != 0` and
+    `Delta < 0` (with `sgn(Im z_-) = -sgn(g4)`). -/
 def shearComplexSaddleMinus (a g3 g4 : ℝ) : ℂ :=
   ((-3 * g3 / (2 * g4) : ℝ) : ℂ) -
     ((Real.sqrt (-shearDiscriminant a g3 g4) / (2 * g4) : ℝ) : ℂ) * Complex.I
@@ -936,9 +940,10 @@ def shearComplexSaddleMinus (a g3 g4 : ℝ) : ℂ :=
 def shearDoubleSaddle (g3 g4 : ℝ) : ℂ :=
   ((-3 * g3 / (2 * g4) : ℝ) : ℂ)
 
-/-- Minimum semiclassical coupling `kappa_safe = 2 Delta / (lamMin * rSafe^2)` needed to confine
-    the dominant-weight region `h(z) >= h_* - Delta` inside the single-sheet branch-free ball of
-    radius `rSafe`. -/
+/-- Quadratic Morse-height envelope sufficient coupling threshold
+    `kappa_safe = 2 Delta / (lamMin * rSafe^2)` at fixed `lamMin` and `Delta`, confining any
+    configuration satisfying `h(z) <= h_* - (kappa / 2) lamMin rSafe^2` to `h(z) <= h_* - Delta`
+    at radius `rSafe`. -/
 def safeSemiclassicalCoupling (delta lamMin rSafe : ℝ) : ℝ :=
   2 * delta / (lamMin * rSafe ^ 2)
 
@@ -952,6 +957,21 @@ private lemma stokes_ray_constant_phase (φ : ℝ → ℝ) (t0 t1 : ℝ) (hle : 
       (convex_Icc t0 t1) ⟨le_rfl, hle⟩ ⟨hle, le_rfl⟩
   rw [zero_mul] at hBound
   exact sub_eq_zero.mp (norm_le_zero_iff.mp hBound)
+
+private lemma stokes_ray_asymptotic_heteroclinic_phase
+    (φ : ℝ → ℝ) (φMinus φPlus : ℝ)
+    (hBot : Filter.Tendsto φ Filter.atBot (nhds φMinus))
+    (hTop : Filter.Tendsto φ Filter.atTop (nhds φPlus))
+    (hZero : ∀ t : ℝ, HasDerivAt φ 0 t) :
+    φPlus = φMinus := by
+  have hConst : φ = fun _ => φ 0 := by
+    funext t
+    rcases le_total 0 t with h0t | ht0
+    · exact stokes_ray_constant_phase φ 0 t h0t fun s _ => hZero s
+    · exact (stokes_ray_constant_phase φ t 0 ht0 fun s _ => hZero s).symm
+  rw [hConst] at hBot hTop
+  exact (tendsto_nhds_unique hTop tendsto_const_nhds).trans
+    (tendsto_nhds_unique hBot tendsto_const_nhds).symm
 
 private lemma stokes_ray_flow_degeneracy {n : ℕ}
     (x y : ℝ → Fin n → ℝ) (h φ : ((Fin n → ℝ) × (Fin n → ℝ)) → ℝ)
@@ -1056,6 +1076,12 @@ private lemma shear_saddle_complex_conjugate_case (a g3 g4 : ℝ)
     HasDerivAt (shearPolynomialExponent a g3 g4) 0 (shearComplexSaddlePlus a g3 g4) ∧
     HasDerivAt (shearPolynomialExponent a g3 g4) 0 (shearComplexSaddleMinus a g3 g4) ∧
     shearComplexSaddleMinus a g3 g4 = star (shearComplexSaddlePlus a g3 g4) ∧
+    shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4) =
+      -star (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)) ∧
+    (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).re =
+      -(shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).re ∧
+    (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).im =
+      (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).im ∧
     (shearComplexSaddlePlus a g3 g4).im ≠ 0 ∧
     (shearComplexSaddleMinus a g3 g4).im ≠ 0 ∧
     (∀ z : ℂ,
@@ -1074,6 +1100,24 @@ private lemma shear_saddle_complex_conjugate_case (a g3 g4 : ℝ)
     unfold shearComplexSaddleMinus shearComplexSaddlePlus
     simp only [star_add, star_mul, Complex.star_def, Complex.conj_ofReal, Complex.conj_I]
     ring
+  have hActionConj :
+      shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4) =
+        -star (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)) := by
+    rw [hConj]
+    unfold shearPolynomialExponent
+    simp only [Complex.star_def, map_mul, map_add, map_div₀, map_pow, Complex.conj_I,
+      Complex.conj_ofReal, map_ofNat]
+    ring
+  have hActionRe :
+      (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).re =
+        -(shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).re := by
+    rw [hActionConj]
+    simp only [Complex.neg_re, Complex.star_def, Complex.conj_re]
+  have hActionIm :
+      (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).im =
+        (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).im := by
+    rw [hActionConj]
+    simp only [Complex.neg_im, Complex.star_def, Complex.conj_im, neg_neg]
   have hSqrtPos : 0 < Real.sqrt (-shearDiscriminant a g3 g4) :=
     Real.sqrt_pos.mpr (by linarith)
   have hImPlusNe : (shearComplexSaddlePlus a g3 g4).im ≠ 0 := by
@@ -1093,7 +1137,7 @@ private lemma shear_saddle_complex_conjugate_case (a g3 g4 : ℝ)
     have hINe : (Complex.I : ℂ) ≠ 0 := Complex.I_ne_zero
     have hCoeffNe : (g4 : ℂ) / 6 ≠ 0 := div_ne_zero hg4C (by norm_num)
     simp only [mul_eq_zero, hINe, false_or, hCoeffNe, sub_eq_zero]
-  exact ⟨hDPlus, hDMinus, hConj, hImPlusNe, hImMinusNe, hClassify⟩
+  exact ⟨hDPlus, hDMinus, hConj, hActionConj, hActionRe, hActionIm, hImPlusNe, hImMinusNe, hClassify⟩
 
 private lemma shear_saddle_double_coalescence_case (a g3 g4 : ℝ)
     (hg4 : g4 ≠ 0) (hDiscZero : shearDiscriminant a g3 g4 = 0) :
@@ -1175,20 +1219,26 @@ private lemma shear_real_axis_oscillatory (a g3 g4 r : ℝ) :
     zero_mul, mul_zero, sub_self]
 
 private lemma branch_free_disk_and_screening {E : Type*} [SeminormedAddCommGroup E]
-    (A : E → ℂ) (zStar : E) (L : ℝ) (hL : 0 < L) (hAz : A zStar ≠ 0)
-    (hLip : ∀ z : E, ‖A z - A zStar‖ ≤ L * ‖z - zStar‖) :
-    0 < ‖A zStar‖ / L ∧
-    (∀ z : E, ‖z - zStar‖ < ‖A zStar‖ / L →
+    (A : E → ℂ) (zStar : E) (R0 L : ℝ) (hR0 : 0 < R0) (hL : 0 < L) (hAz : A zStar ≠ 0)
+    (hLip : ∀ z : E, ‖z - zStar‖ < R0 → ‖A z - A zStar‖ ≤ L * ‖z - zStar‖) :
+    0 < min R0 (‖A zStar‖ / L) ∧
+    (∀ z : E, ‖z - zStar‖ < min R0 (‖A zStar‖ / L) →
       A z ≠ 0 ∧ 0 < ‖A zStar‖ - L * ‖z - zStar‖ ∧ ‖A zStar‖ - L * ‖z - zStar‖ ≤ ‖A z‖) ∧
-    (∀ zBranch : E, A zBranch = 0 → ‖A zStar‖ / L ≤ ‖zBranch - zStar‖) ∧
-    (∀ (rSafe : ℝ) (zSec : E), rSafe < ‖zSec - zStar‖ →
-      zSec ∉ {z : E | ‖z - zStar‖ < rSafe}) := by
-  have hRadPos : 0 < ‖A zStar‖ / L := div_pos (norm_pos_iff.mpr hAz) hL
-  have hInside : ∀ z : E, ‖z - zStar‖ < ‖A zStar‖ / L →
+    (∀ zBranch : E, A zBranch = 0 → min R0 (‖A zStar‖ / L) ≤ ‖zBranch - zStar‖) ∧
+    (∀ (zBranch zSec : E) (R : ℝ),
+      A zBranch = 0 →
+      (∀ z : E, ‖z - zStar‖ < R → A z ≠ 0) →
+      ‖zBranch - zStar‖ < ‖zSec - zStar‖ →
+      zSec ∉ {z : E | ‖z - zStar‖ < R}) := by
+  have hRadPos : 0 < min R0 (‖A zStar‖ / L) :=
+    lt_min hR0 (div_pos (norm_pos_iff.mpr hAz) hL)
+  have hInside : ∀ z : E, ‖z - zStar‖ < min R0 (‖A zStar‖ / L) →
       A z ≠ 0 ∧ 0 < ‖A zStar‖ - L * ‖z - zStar‖ ∧ ‖A zStar‖ - L * ‖z - zStar‖ ≤ ‖A z‖ := by
     intro z hz
+    have hzR0 : ‖z - zStar‖ < R0 := lt_of_lt_of_le hz (min_le_left _ _)
+    have hzDiv : ‖z - zStar‖ < ‖A zStar‖ / L := lt_of_lt_of_le hz (min_le_right _ _)
     have hScaled : L * ‖z - zStar‖ < ‖A zStar‖ := by
-      have hMul := mul_lt_mul_of_pos_left hz hL
+      have hMul := mul_lt_mul_of_pos_left hzDiv hL
       rwa [mul_div_cancel₀ _ hL.ne'] at hMul
     have hMarginPos : 0 < ‖A zStar‖ - L * ‖z - zStar‖ := sub_pos.mpr hScaled
     have hRevTri : ‖A zStar‖ - ‖A z - A zStar‖ ≤ ‖A z‖ := by
@@ -1197,24 +1247,28 @@ private lemma branch_free_disk_and_screening {E : Type*} [SeminormedAddCommGroup
       rw [norm_sub_rev] at hTri
       linarith
     have hLower : ‖A zStar‖ - L * ‖z - zStar‖ ≤ ‖A z‖ := by
-      linarith [hLip z, hRevTri]
+      linarith [hLip z hzR0, hRevTri]
     have hNe : A z ≠ 0 := by
       intro hZero
       rw [hZero, norm_zero] at hLower
       linarith
     exact ⟨hNe, hMarginPos, hLower⟩
-  have hBranchLower : ∀ zBranch : E, A zBranch = 0 → ‖A zStar‖ / L ≤ ‖zBranch - zStar‖ := by
+  have hBranchLower : ∀ zBranch : E, A zBranch = 0 →
+      min R0 (‖A zStar‖ / L) ≤ ‖zBranch - zStar‖ := by
     intro zBranch hZero
     by_contra hLt
     exact (hInside zBranch (lt_of_not_ge hLt)).1 hZero
-  have hScreen : ∀ (rSafe : ℝ) (zSec : E), rSafe < ‖zSec - zStar‖ →
-      zSec ∉ {z : E | ‖z - zStar‖ < rSafe} := by
-    intro rSafe zSec hGt hMem
-    exact not_lt.mpr hGt.le hMem
+  have hScreen : ∀ (zBranch zSec : E) (R : ℝ),
+      A zBranch = 0 →
+      (∀ z : E, ‖z - zStar‖ < R → A z ≠ 0) →
+      ‖zBranch - zStar‖ < ‖zSec - zStar‖ →
+      zSec ∉ {z : E | ‖z - zStar‖ < R} := by
+    intro zBranch zSec R hZero hFree hCloser hMem
+    exact hFree zBranch (lt_trans hCloser hMem) hZero
   exact ⟨hRadPos, hInside, hBranchLower, hScreen⟩
 
 private lemma semiclassical_coupling_threshold_and_pinch_monotonicity :
-    (∀ (κ lamMin rSafe delta : ℝ), 0 < κ → 0 < lamMin → 0 < rSafe → 0 < delta →
+    (∀ (κ lamMin rSafe delta : ℝ), 0 < lamMin → 0 < rSafe →
       ((κ / 2) * lamMin * rSafe ^ 2 ≥ delta ↔ κ ≥ safeSemiclassicalCoupling delta lamMin rSafe) ∧
       (∀ hVal hStar : ℝ,
         hVal ≤ hStar - (κ / 2) * lamMin * rSafe ^ 2 →
@@ -1225,7 +1279,7 @@ private lemma semiclassical_coupling_threshold_and_pinch_monotonicity :
       safeSemiclassicalCoupling delta lamMin r2 / safeSemiclassicalCoupling delta lamMin r1 =
         (r1 / r2) ^ 2) := by
   refine ⟨?_, ?_⟩
-  · intro κ lamMin rSafe delta _ hLam hR _
+  · intro κ lamMin rSafe delta hLam hR
     have hDenPos : 0 < lamMin * rSafe ^ 2 := by positivity
     have hIff : (κ / 2) * lamMin * rSafe ^ 2 ≥ delta ↔
         κ ≥ safeSemiclassicalCoupling delta lamMin rSafe := by
@@ -1257,13 +1311,22 @@ private lemma semiclassical_coupling_threshold_and_pinch_monotonicity :
       field_simp [hLam.ne', hDelta.ne', hR1.ne', hR2.ne']
     exact ⟨hMono, hRatio⟩
 
-/-- **Headline Theorem 3:** Exact Stokes-ray necessary condition (`phi'(t) = 0` on `[t0, t1]`
-    forces `phi(t1) = phi(t0)`), holomorphic cubic-quartic shear saddle derivative, conjugate
-    complex saddle pair for `Delta < 0`, coalesced double saddle (`I_shear'(z_deg) = 0` and
+/-- **Headline Theorem 3:** Finite-interval Stokes-ray phase constancy (`phi'(t) = 0` on
+    `[t0, t1]` forces `phi(t1) = phi(t0)`) and asymptotic `Filter.Tendsto` heteroclinic saddle
+    corollary (`phi(t) -> phiMinus` as `t -> -inf`, `phi(t) -> phiPlus` as `t -> +inf`, and
+    `phi'(t) = 0` for all `t` force `phiPlus = phiMinus`), holomorphic cubic-quartic shear saddle
+    derivative, plus/minus conjugate complex saddle pair for `Delta < 0` with conjugate-action
+    symmetry `I_shear(z_-) = -star (I_shear(z_+))` (`Re I_shear(z_-) = -Re I_shear(z_+)` and
+    `Im I_shear(z_-) = Im I_shear(z_+)`), coalesced double saddle (`I_shear'(z_deg) = 0` and
     `I_shear''(z_deg) = 0`) for `Delta = 0`, purely oscillatory real-axis exponent
-    (`Re I_shear(r) = 0`), single-sheet Lipschitz branch-free disk `R_safe >= ||A(z_*)|| / L` with
-    radial secondary-saddle screening, and exact inverse-square semiclassical coupling threshold
-    `kappa_safe = 2 Delta / (lambda_min R_safe^2)` under lightcone pinch compression. -/
+    (`Re I_shear(r) = 0`), localized single-sheet branch-free disk `min R_0 (||A(z_*)|| / L)` on
+    a bounded ball `B(z_*, R_0)` (applying directly to smooth polynomial Cayley-Menger invariants
+    `-det CM_3 = 16 A_h^2` or `det CM_6`, which share the exact branch zero locus `A_h = 0` or
+    `V_4 = 0` while remaining locally Lipschitz on every bounded ball `B(z_*, R_0)`) with genuine
+    branch-zero screening excluding secondary saddles farther than a branch zero from any
+    branch-free open ball around `z_*`, and the quadratic Morse-height envelope sufficient coupling
+    threshold `kappa_safe = 2 Delta / (lambda_min R_safe^2)` at fixed `lambda_min` and `Delta` with
+    exact inverse-square pinch scaling. -/
 theorem thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius :
     (∀ (φ : ℝ → ℝ) (t0 t1 : ℝ), t0 ≤ t1 →
       (∀ t ∈ Set.Icc t0 t1, HasDerivAt φ 0 t) → φ t1 = φ t0) ∧
@@ -1276,6 +1339,11 @@ theorem thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius :
       (∀ t ∈ Set.Icc t0 t1, ∀ k : Fin n, HasDerivAt (fun s => x s k) (-hx t k) t) →
       (∀ t ∈ Set.Icc t0 t1, ∀ k : Fin n, HasDerivAt (fun s => y s k) (-hy t k) t) →
       φ (x t1, y t1) = φ (x t0, y t0)) ∧
+    (∀ (φ : ℝ → ℝ) (φMinus φPlus : ℝ),
+      Filter.Tendsto φ Filter.atBot (nhds φMinus) →
+      Filter.Tendsto φ Filter.atTop (nhds φPlus) →
+      (∀ t : ℝ, HasDerivAt φ 0 t) →
+      φPlus = φMinus) ∧
     (∀ (a g3 g4 : ℝ) (z : ℂ),
       HasDerivAt (shearPolynomialExponent a g3 g4)
         (Complex.I * z * ((a : ℂ) + (g3 : ℂ) * z / 2 + (g4 : ℂ) * z ^ 2 / 6)) z) ∧
@@ -1283,6 +1351,12 @@ theorem thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius :
       HasDerivAt (shearPolynomialExponent a g3 g4) 0 (shearComplexSaddlePlus a g3 g4) ∧
       HasDerivAt (shearPolynomialExponent a g3 g4) 0 (shearComplexSaddleMinus a g3 g4) ∧
       shearComplexSaddleMinus a g3 g4 = star (shearComplexSaddlePlus a g3 g4) ∧
+      shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4) =
+        -star (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)) ∧
+      (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).re =
+        -(shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).re ∧
+      (shearPolynomialExponent a g3 g4 (shearComplexSaddleMinus a g3 g4)).im =
+        (shearPolynomialExponent a g3 g4 (shearComplexSaddlePlus a g3 g4)).im ∧
       (shearComplexSaddlePlus a g3 g4).im ≠ 0 ∧
       (shearComplexSaddleMinus a g3 g4).im ≠ 0 ∧
       (∀ z : ℂ,
@@ -1300,15 +1374,19 @@ theorem thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius :
         (fun w : ℂ => Complex.I * w * ((a : ℂ) + (g3 : ℂ) * w / 2 + (g4 : ℂ) * w ^ 2 / 6))
         0 (shearDoubleSaddle g3 g4)) ∧
     (∀ (a g3 g4 r : ℝ), (shearPolynomialExponent a g3 g4 (r : ℂ)).re = 0) ∧
-    (∀ (E : Type) [SeminormedAddCommGroup E] (A : E → ℂ) (zStar : E) (L : ℝ),
-      0 < L → A zStar ≠ 0 → (∀ z : E, ‖A z - A zStar‖ ≤ L * ‖z - zStar‖) →
-      0 < ‖A zStar‖ / L ∧
-      (∀ z : E, ‖z - zStar‖ < ‖A zStar‖ / L →
+    (∀ (E : Type) [SeminormedAddCommGroup E] (A : E → ℂ) (zStar : E) (R0 L : ℝ),
+      0 < R0 → 0 < L → A zStar ≠ 0 →
+      (∀ z : E, ‖z - zStar‖ < R0 → ‖A z - A zStar‖ ≤ L * ‖z - zStar‖) →
+      0 < min R0 (‖A zStar‖ / L) ∧
+      (∀ z : E, ‖z - zStar‖ < min R0 (‖A zStar‖ / L) →
         A z ≠ 0 ∧ 0 < ‖A zStar‖ - L * ‖z - zStar‖ ∧ ‖A zStar‖ - L * ‖z - zStar‖ ≤ ‖A z‖) ∧
-      (∀ zBranch : E, A zBranch = 0 → ‖A zStar‖ / L ≤ ‖zBranch - zStar‖) ∧
-      (∀ (rSafe : ℝ) (zSec : E), rSafe < ‖zSec - zStar‖ →
-        zSec ∉ {z : E | ‖z - zStar‖ < rSafe})) ∧
-    (∀ (κ lamMin rSafe delta : ℝ), 0 < κ → 0 < lamMin → 0 < rSafe → 0 < delta →
+      (∀ zBranch : E, A zBranch = 0 → min R0 (‖A zStar‖ / L) ≤ ‖zBranch - zStar‖) ∧
+      (∀ (zBranch zSec : E) (R : ℝ),
+        A zBranch = 0 →
+        (∀ z : E, ‖z - zStar‖ < R → A z ≠ 0) →
+        ‖zBranch - zStar‖ < ‖zSec - zStar‖ →
+        zSec ∉ {z : E | ‖z - zStar‖ < R})) ∧
+    (∀ (κ lamMin rSafe delta : ℝ), 0 < lamMin → 0 < rSafe →
       ((κ / 2) * lamMin * rSafe ^ 2 ≥ delta ↔ κ ≥ safeSemiclassicalCoupling delta lamMin rSafe) ∧
       (∀ hVal hStar : ℝ,
         hVal ≤ hStar - (κ / 2) * lamMin * rSafe ^ 2 →
@@ -1321,11 +1399,13 @@ theorem thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius :
   refine ⟨stokes_ray_constant_phase,
     fun n x y h φ hx hy φx φy t0 t1 hle hh hφ hCR1 hCR2 hxFlow hyFlow =>
       stokes_ray_flow_degeneracy x y h φ hx hy φx φy t0 t1 hle hh hφ hCR1 hCR2 hxFlow hyFlow,
+    stokes_ray_asymptotic_heteroclinic_phase,
     hasDerivAt_shearPolynomialExponent,
     shear_saddle_complex_conjugate_case,
     shear_saddle_double_coalescence_case,
     shear_real_axis_oscillatory,
-    fun E _ A zStar L hL hAz hLip => branch_free_disk_and_screening A zStar L hL hAz hLip,
+    fun E _ A zStar R0 L hR0 hL hAz hLip =>
+      branch_free_disk_and_screening A zStar R0 L hR0 hL hAz hLip,
     semiclassical_coupling_threshold_and_pinch_monotonicity.1,
     semiclassical_coupling_threshold_and_pinch_monotonicity.2⟩
 

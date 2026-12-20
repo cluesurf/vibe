@@ -198,6 +198,8 @@ Matched cold-start versus hot-start scans (`10` thermalization + `6` measurement
 | **`−1.50`** | `−2.000` | `4.000` | `5.424` | `1.424` | `1.424` | `4.55` | **`0.0342`** | `0.1865` | **WEAKENED** (`ΔP = 0.0014` at `4.15`, `β_eff = 0.15`) |
 | **`−2.00`** | `−2.667` | `5.333` | `6.483` | `1.150` | `1.150` | `5.95` | **`0.0356`** | `0.1322` | **HITS CLASSICAL WALL** (`P = 0.646/0.615`, `ΔP = 0.0303` already at `β_F = 5.50`, `β_eff = 0.17`) |
 
+In the `β_A = +0.50` row, `β_{F,wall} = −1.333` is the local `U = +I` curvature wall while `β_F = 0` marks the global `U = −I` center-flip crossover (all scan points satisfy `β_F ≥ 1.40 > 0`).
+
 Notice the structural reason the `SU(2)` transition collides with the classical stability wall around `β_A ≈ −2.0`: because the negative adjoint term `+(4/3)|β_A| x²` is concave in `x = (1/2) Tr U_Δ`, the effective restoring slope at intermediate plaquette `x ≈ 0.5` is `β_F − (4/3)|β_A|`, which stays large (`+2.83`) even when the weak-coupling continuum slope `β_eff = β_F − (8/3)|β_A|` drops to `0.17` right above the instability wall `3 β_F + 8 β_A = 0`. Consequently, while negative `β_A` weakens the first-order jump roughly `2.5×` from `0.0883` (`β_A = +0.5`) down to `0.034–0.040` (`β_A ∈ [−0.5, −2.0]`) and suppresses peak susceptibility (`0.521 → 0.132`), the residual hysteresis plateau never vanishes cleanly into a sharp second-order critical endpoint before colliding with the classical stability wall.
 
 ### 3C. Five-Dimensional `SU(3)` Mixed Fundamental-Adjoint Phase Diagram on Clean `Q₃⁽¹⁹²⁾`

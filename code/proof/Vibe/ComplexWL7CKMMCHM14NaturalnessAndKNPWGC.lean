@@ -356,8 +356,9 @@ private lemma witness_e21_breaks_plaquette_invariance :
       simp only [witnessUpHermitian, dotProduct, Matrix.mulVec, Fin.sum_univ_three,
         Pi.star_apply, Complex.star_def, Matrix.of_apply, Matrix.cons_val_zero,
         Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons,
-        Complex.add_re, Complex.mul_re, Complex.conj_re, Complex.conj_im, Complex.zero_re,
-        Complex.zero_im, Complex.one_re, Complex.one_im, Complex.re_ofNat, Complex.im_ofNat]
+        Complex.add_re, Complex.add_im, Complex.mul_re, Complex.mul_im, Complex.conj_re,
+        Complex.conj_im, Complex.zero_re, Complex.zero_im, Complex.one_re, Complex.one_im,
+        Complex.re_ofNat, Complex.im_ofNat]
       ring
     rw [hExpand]
     by_contra hLe
@@ -701,14 +702,74 @@ theorem wl7_chiral_projection_and_plaquette_phase_theorem :
 
 /-! ## Section 2: Custodial `MCHM_5` Double-Tuning Cancellation and LHC Run-3 Naturalness Floors -/
 
-/-- Custodial `P_LR` diagonal involution `diag(-1, -1, 1, 1, 1)` in `SO(5)`. -/
+/-- Custodial `P_LR` diagonal involution `diag(1, 1, 1, -1, -1)` in `SO(5)` in the
+    `5 = (2, 2) ⊕ (1, 1)` basis (indices `0, 1, 2, 3` spanning `ℝ⁴` with Higgs along
+    index `3`, and index `4` the `SO(4)` singlet). -/
 def custodialPLRMatrix : Matrix (Fin 5) (Fin 5) ℝ :=
-  Matrix.diagonal ![(-1 : ℝ), -1, 1, 1, 1]
+  Matrix.diagonal ![(1 : ℝ), 1, 1, -1, -1]
 
-/-- Tree-level weak coupling shift proportional to custodial `P_LR`-odd isospin asymmetry
-    `δg_L = α (T_{L3} - T_{R3})`. -/
-def custodialWeakCouplingShift (couplingScale leftIsospinThird rightIsospinThird : ℝ) : ℝ :=
-  couplingScale * (leftIsospinThird - rightIsospinThird)
+/-- Complex lift of the `SO(5)` custodial `P_LR` diagonal involution
+    `diag(1, 1, 1, -1, -1)`. -/
+def custodialPLRComplex : Matrix (Fin 5) (Fin 5) ℂ :=
+  Matrix.diagonal ![(1 : ℂ), 1, 1, -1, -1]
+
+/-- Explicit `5 × 5` Hermitian `SU(2)_L ⊂ SO(4) ⊂ SO(5)` generators `L_1, L_2, L_3`
+    (indexed by `0, 1, 2`) acting on the `(2, 2)` bidoublet indices `0..3` and vanishing
+    on the `SO(4)` singlet index `4`:
+    `L_1 = (-i/2)(E_{12} + E_{03})`, `L_2 = (-i/2)(E_{20} + E_{13})`, `L_3 = (-i/2)(E_{01} + E_{23})`. -/
+def custodialLeftGenerator : Fin 3 → Matrix (Fin 5) (Fin 5) ℂ
+  | 0 =>
+      !![(0 : ℂ), 0, 0, -(Complex.I / 2), 0;
+         0, 0, -(Complex.I / 2), 0, 0;
+         0, Complex.I / 2, 0, 0, 0;
+         Complex.I / 2, 0, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 1 =>
+      !![(0 : ℂ), 0, Complex.I / 2, 0, 0;
+         0, 0, 0, -(Complex.I / 2), 0;
+         -(Complex.I / 2), 0, 0, 0, 0;
+         0, Complex.I / 2, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 2 =>
+      !![(0 : ℂ), -(Complex.I / 2), 0, 0, 0;
+         Complex.I / 2, 0, 0, 0, 0;
+         0, 0, 0, -(Complex.I / 2), 0;
+         0, 0, Complex.I / 2, 0, 0;
+         0, 0, 0, 0, 0]
+
+/-- Explicit `5 × 5` Hermitian `SU(2)_R ⊂ SO(4) ⊂ SO(5)` generators `R_1, R_2, R_3`
+    (indexed by `0, 1, 2`) acting on the `(2, 2)` bidoublet indices `0..3` and vanishing
+    on the `SO(4)` singlet index `4`:
+    `R_1 = (-i/2)(E_{12} - E_{03})`, `R_2 = (-i/2)(E_{20} - E_{13})`, `R_3 = (-i/2)(E_{01} - E_{23})`. -/
+def custodialRightGenerator : Fin 3 → Matrix (Fin 5) (Fin 5) ℂ
+  | 0 =>
+      !![(0 : ℂ), 0, 0, Complex.I / 2, 0;
+         0, 0, -(Complex.I / 2), 0, 0;
+         0, Complex.I / 2, 0, 0, 0;
+         -(Complex.I / 2), 0, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 1 =>
+      !![(0 : ℂ), 0, Complex.I / 2, 0, 0;
+         0, 0, 0, Complex.I / 2, 0;
+         -(Complex.I / 2), 0, 0, 0, 0;
+         0, -(Complex.I / 2), 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 2 =>
+      !![(0 : ℂ), -(Complex.I / 2), 0, 0, 0;
+         Complex.I / 2, 0, 0, 0, 0;
+         0, 0, 0, Complex.I / 2, 0;
+         0, 0, -(Complex.I / 2), 0, 0;
+         0, 0, 0, 0, 0]
+
+/-- Explicit `b_L` state in the `(2, 2)_{-1/2, -1/2}` bidoublet component of `5`:
+    simultaneous eigenstate of `T_L^3 = -1/2`, `T_R^3 = -1/2`, and `P_LR = +1`. -/
+def custodialBottomLeftState : Fin 5 → ℂ :=
+  ![(1 : ℂ), -Complex.I, 0, 0, 0]
+
+/-- Explicit `t_L` state in the `(2, 2)_{+1/2, -1/2}` bidoublet component of `5`:
+    simultaneous eigenstate of `T_L^3 = +1/2` and `T_R^3 = -1/2`, not a `P_LR` eigenstate. -/
+def custodialTopLeftState : Fin 5 → ℂ :=
+  ![(0 : ℂ), 0, 1, Complex.I, 0]
 
 private lemma mchm5_double_tuning_opposite_vs_same_sign (massOne massFour : ℝ) :
     (massOne ^ 2 - massFour ^ 2 = (massOne - massFour) * (massOne + massFour)) ∧
@@ -772,47 +833,275 @@ private lemma lhc_run3_kappa_v_misalignment_floor (xi : ℝ)
   exact ⟨hXiLe, hInvGe⟩
 
 private lemma lhc_run3_kappa_t_misalignment_floor (xi : ℝ)
-    (hPos : 0 < xi) (hLtHalf : xi < 1 / 2)
+    (hPos : 0 < xi) (hLtOne : xi < 1)
     (hKappaT : (9 : ℝ) / 10 ≤ (1 - 2 * xi) / Real.sqrt (1 - xi)) :
+    xi < 1 / 2 ∧
     0 ≤ 400 * xi ^ 2 - 319 * xi + 19 ∧
+    xi ≤ (319 - Real.sqrt 71361) / 800 ∧
+    (319 - Real.sqrt 71361) / 800 < (13 : ℝ) / 200 ∧
     xi < (13 : ℝ) / 200 ∧
     (200 : ℝ) / 13 < 1 / xi := by
   have hOneSubPos : 0 < 1 - xi := by linarith
   have hSqrtPos : 0 < Real.sqrt (1 - xi) := Real.sqrt_pos.mpr hOneSubPos
   have hClear : (9 : ℝ) / 10 * Real.sqrt (1 - xi) ≤ 1 - 2 * xi :=
     (le_div_iff₀ hSqrtPos).mp hKappaT
+  have hLhsPos : 0 < (9 : ℝ) / 10 * Real.sqrt (1 - xi) := by positivity
+  have hLtHalf : xi < 1 / 2 := by linarith
   have hSq : ((9 : ℝ) / 10 * Real.sqrt (1 - xi)) ^ 2 ≤ (1 - 2 * xi) ^ 2 := by
-    have hLhsNonneg : 0 ≤ (9 : ℝ) / 10 * Real.sqrt (1 - xi) := by positivity
     nlinarith
   have hSqSimp : ((9 : ℝ) / 10 * Real.sqrt (1 - xi)) ^ 2 = (81 : ℝ) / 100 * (1 - xi) := by
     rw [mul_pow, Real.sq_sqrt hOneSubPos.le]
     norm_num
   rw [hSqSimp] at hSq
   have hQuad : 0 ≤ 400 * xi ^ 2 - 319 * xi + 19 := by linarith
-  have hXiLt : xi < (13 : ℝ) / 200 := by
-    by_contra hGe
-    push Not at hGe
-    have hNegPoly :
-        400 * xi ^ 2 - 319 * xi + 19 =
-          -400 * (xi - 13 / 200) * (1 / 2 - xi) - 93 * (xi - 13 / 200) - 9 / 200 := by
-      ring
-    have hTermNonneg : 0 ≤ (xi - 13 / 200) * (1 / 2 - xi) := by nlinarith
+  have hDiscSq : Real.sqrt 71361 ^ 2 = (71361 : ℝ) := Real.sq_sqrt (by norm_num)
+  have hSqrtGt267 : (267 : ℝ) < Real.sqrt 71361 := by
+    have hNonneg : 0 ≤ Real.sqrt 71361 := Real.sqrt_nonneg 71361
+    nlinarith
+  have hRootLt : (319 - Real.sqrt 71361) / 800 < (13 : ℝ) / 200 := by linarith
+  have hXiLeRoot : xi ≤ (319 - Real.sqrt 71361) / 800 := by
+    by_contra hGt
+    push Not at hGt
+    have hAbsLt : |800 * xi - 319| < Real.sqrt 71361 := by
+      rw [abs_lt]
+      constructor <;> linarith
+    have hSqLt : (800 * xi - 319) ^ 2 < 71361 := by
+      have hAbsNonneg : 0 ≤ |800 * xi - 319| := abs_nonneg _
+      have hAbsSq : |800 * xi - 319| ^ 2 = (800 * xi - 319) ^ 2 := sq_abs _
+      nlinarith
     linarith
+  have hXiLt : xi < (13 : ℝ) / 200 := lt_of_le_of_lt hXiLeRoot hRootLt
   have hInvGt : (200 : ℝ) / 13 < 1 / xi := by
     rw [div_lt_div_iff₀ (by norm_num : (0 : ℝ) < 13) hPos]
     linarith
-  exact ⟨hQuad, hXiLt, hInvGt⟩
+  exact ⟨hLtHalf, hQuad, hXiLeRoot, hRootLt, hXiLt, hInvGt⟩
+
+private lemma conj_commutator_by_involution
+    (P A B C : Matrix (Fin 5) (Fin 5) ℂ)
+    (hPsq : P * P = 1)
+    (hComm : A * B - B * A = Complex.I • C) :
+    (P * A * P) * (P * B * P) - (P * B * P) * (P * A * P) =
+      Complex.I • (P * C * P) := by
+  have h1 : (P * A * P) * (P * B * P) = P * (A * B) * P := by
+    calc
+      (P * A * P) * (P * B * P) = P * A * (P * P) * B * P := by simp only [Matrix.mul_assoc]
+      _ = P * A * 1 * B * P := by rw [hPsq]
+      _ = P * (A * B) * P := by simp only [Matrix.mul_one, Matrix.mul_assoc]
+  have h2 : (P * B * P) * (P * A * P) = P * (B * A) * P := by
+    calc
+      (P * B * P) * (P * A * P) = P * B * (P * P) * A * P := by simp only [Matrix.mul_assoc]
+      _ = P * B * 1 * A * P := by rw [hPsq]
+      _ = P * (B * A) * P := by simp only [Matrix.mul_one, Matrix.mul_assoc]
+  rw [h1, h2, ← Matrix.sub_mul, ← Matrix.mul_sub, hComm, Matrix.mul_smul, Matrix.smul_mul]
+
+private def custodialPLRInt : Matrix (Fin 5) (Fin 5) ℤ :=
+  Matrix.diagonal ![(1 : ℤ), 1, 1, -1, -1]
+
+private def custodialLeftSkewInt : Fin 3 → Matrix (Fin 5) (Fin 5) ℤ
+  | 0 =>
+      !![(0 : ℤ), 0, 0, 1, 0;
+         0, 0, 1, 0, 0;
+         0, -1, 0, 0, 0;
+         -1, 0, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 1 =>
+      !![(0 : ℤ), 0, -1, 0, 0;
+         0, 0, 0, 1, 0;
+         1, 0, 0, 0, 0;
+         0, -1, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 2 =>
+      !![(0 : ℤ), 1, 0, 0, 0;
+         -1, 0, 0, 0, 0;
+         0, 0, 0, 1, 0;
+         0, 0, -1, 0, 0;
+         0, 0, 0, 0, 0]
+
+private def custodialRightSkewInt : Fin 3 → Matrix (Fin 5) (Fin 5) ℤ
+  | 0 =>
+      !![(0 : ℤ), 0, 0, -1, 0;
+         0, 0, 1, 0, 0;
+         0, -1, 0, 0, 0;
+         1, 0, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 1 =>
+      !![(0 : ℤ), 0, -1, 0, 0;
+         0, 0, 0, -1, 0;
+         1, 0, 0, 0, 0;
+         0, 1, 0, 0, 0;
+         0, 0, 0, 0, 0]
+  | 2 =>
+      !![(0 : ℤ), 1, 0, 0, 0;
+         -1, 0, 0, 0, 0;
+         0, 0, 0, -1, 0;
+         0, 0, 1, 0, 0;
+         0, 0, 0, 0, 0]
+
+private def intMatToComplex (M : Matrix (Fin 5) (Fin 5) ℤ) : Matrix (Fin 5) (Fin 5) ℂ :=
+  M.map (Int.cast : ℤ → ℂ)
+
+private lemma intMatToComplex_mul (A B : Matrix (Fin 5) (Fin 5) ℤ) :
+    intMatToComplex (A * B) = intMatToComplex A * intMatToComplex B := by
+  ext i j
+  simp only [intMatToComplex, Matrix.map_apply, Matrix.mul_apply, Int.cast_sum, Int.cast_mul]
+
+private lemma intMatToComplex_sub (A B : Matrix (Fin 5) (Fin 5) ℤ) :
+    intMatToComplex (A - B) = intMatToComplex A - intMatToComplex B := by
+  ext i j
+  simp only [intMatToComplex, Matrix.map_apply, Matrix.sub_apply, Int.cast_sub]
+
+private lemma intMatToComplex_neg (A : Matrix (Fin 5) (Fin 5) ℤ) :
+    intMatToComplex (-A) = -intMatToComplex A := by
+  ext i j
+  simp only [intMatToComplex, Matrix.map_apply, Matrix.neg_apply, Int.cast_neg]
+
+private lemma intMatToComplex_smul (c : ℤ) (A : Matrix (Fin 5) (Fin 5) ℤ) :
+    intMatToComplex (c • A) = (c : ℂ) • intMatToComplex A := by
+  ext i j
+  simp only [intMatToComplex, Matrix.map_apply, Matrix.smul_apply, smul_eq_mul, Int.cast_mul]
+
+private lemma intMatToComplex_conjTranspose (A : Matrix (Fin 5) (Fin 5) ℤ) :
+    (intMatToComplex A)ᴴ = intMatToComplex Aᵀ := by
+  ext i j
+  simp only [intMatToComplex, Matrix.conjTranspose_apply, Matrix.map_apply, Matrix.transpose_apply,
+    Complex.star_def, map_intCast]
+
+private lemma custodialPLRComplex_eq_int :
+    custodialPLRComplex = intMatToComplex custodialPLRInt := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [custodialPLRComplex, custodialPLRInt, intMatToComplex]
+
+private lemma custodialLeftGenerator_eq_int (a : Fin 3) :
+    custodialLeftGenerator a = (-(Complex.I / 2)) • intMatToComplex (custodialLeftSkewInt a) := by
+  fin_cases a <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+    simp [custodialLeftGenerator, custodialLeftSkewInt, intMatToComplex]
+
+private lemma custodialRightGenerator_eq_int (a : Fin 3) :
+    custodialRightGenerator a = (-(Complex.I / 2)) • intMatToComplex (custodialRightSkewInt a) := by
+  fin_cases a <;> ext i j <;> fin_cases i <;> fin_cases j <;>
+    simp [custodialRightGenerator, custodialRightSkewInt, intMatToComplex]
+
+private lemma lift_int_commutator (A B C : Matrix (Fin 5) (Fin 5) ℤ)
+    (hInt : A * B - B * A = (-2 : ℤ) • C) :
+    ((-(Complex.I / 2)) • intMatToComplex A) * ((-(Complex.I / 2)) • intMatToComplex B) -
+        ((-(Complex.I / 2)) • intMatToComplex B) * ((-(Complex.I / 2)) • intMatToComplex A) =
+      Complex.I • ((-(Complex.I / 2)) • intMatToComplex C) := by
+  have hMap :
+      intMatToComplex A * intMatToComplex B - intMatToComplex B * intMatToComplex A =
+        (-2 : ℂ) • intMatToComplex C := by
+    rw [← intMatToComplex_mul, ← intMatToComplex_mul, ← intMatToComplex_sub, hInt,
+      intMatToComplex_smul]
+    norm_num
+  have hScalar : (-(Complex.I / 2)) * (-(Complex.I / 2)) * (-2 : ℂ) = Complex.I * (-(Complex.I / 2)) := by
+    apply Complex.ext <;> simp
+  calc
+    ((-(Complex.I / 2)) • intMatToComplex A) * ((-(Complex.I / 2)) • intMatToComplex B) -
+        ((-(Complex.I / 2)) • intMatToComplex B) * ((-(Complex.I / 2)) • intMatToComplex A)
+        = ((-(Complex.I / 2)) * (-(Complex.I / 2))) •
+            (intMatToComplex A * intMatToComplex B - intMatToComplex B * intMatToComplex A) := by
+              rw [Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
+                smul_smul, smul_smul, ← smul_sub]
+    _ = ((-(Complex.I / 2)) * (-(Complex.I / 2)) * (-2 : ℂ)) • intMatToComplex C := by
+          rw [hMap, smul_smul]
+    _ = (Complex.I * (-(Complex.I / 2))) • intMatToComplex C := by rw [hScalar]
+    _ = Complex.I • ((-(Complex.I / 2)) • intMatToComplex C) := by rw [smul_smul]
+
+private lemma custodialPLR_selection_rule
+    (operator : Matrix (Fin 5) (Fin 5) ℂ)
+    (hOdd : custodialPLRComplex * operator * custodialPLRComplex = -operator)
+    (state : Fin 5 → ℂ)
+    (hEigen : custodialPLRComplex.mulVec state = state ∨
+      custodialPLRComplex.mulVec state = -state) :
+    star state ⬝ᵥ operator.mulVec state = 0 := by
+  have hPLRHerm : custodialPLRComplexᴴ = custodialPLRComplex := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [custodialPLRComplex, Matrix.conjTranspose_apply]
+  have hNegSelf :
+      star (custodialPLRComplex.mulVec state) ⬝ᵥ
+          operator.mulVec (custodialPLRComplex.mulVec state) =
+        -(star state ⬝ᵥ operator.mulVec state) := by
+    rw [star_mulVec_eq_vecMul_conjTranspose, hPLRHerm, Matrix.mulVec_mulVec,
+      ← Matrix.dotProduct_mulVec, Matrix.mulVec_mulVec, ← Matrix.mul_assoc, hOdd,
+      Matrix.neg_mulVec, dotProduct_neg]
+  have hSame :
+      star (custodialPLRComplex.mulVec state) ⬝ᵥ
+          operator.mulVec (custodialPLRComplex.mulVec state) =
+        star state ⬝ᵥ operator.mulVec state := by
+    rcases hEigen with hPlus | hMinus
+    · rw [hPlus]
+    · rw [hMinus, star_neg, Matrix.mulVec_neg, neg_dotProduct, dotProduct_neg, neg_neg]
+  have hEq : star state ⬝ᵥ operator.mulVec state = -(star state ⬝ᵥ operator.mulVec state) :=
+    hSame.symm.trans hNegSelf
+  have hTwo : (2 : ℂ) * (star state ⬝ᵥ operator.mulVec state) = 0 := by
+    linear_combination hEq
+  exact (mul_eq_zero.mp hTwo).resolve_left (by norm_num)
 
 private lemma custodialPLR_so5_and_zbb_protection :
-    custodialPLRMatrix * custodialPLRMatrix = 1 ∧
-    custodialPLRMatrixᵀ * custodialPLRMatrix = 1 ∧
-    custodialPLRMatrix.det = 1 ∧
-    custodialPLRMatrix ≠ 1 ∧
-    (∀ couplingScale leftIsospinThird rightIsospinThird : ℝ,
-      leftIsospinThird = rightIsospinThird →
-      custodialWeakCouplingShift couplingScale leftIsospinThird rightIsospinThird = 0) ∧
-    (∀ couplingScale : ℝ,
-      custodialWeakCouplingShift couplingScale (-(1 / 2 : ℝ)) (-(1 / 2 : ℝ)) = 0) := by
+    (custodialPLRMatrix * custodialPLRMatrix = 1 ∧
+      custodialPLRMatrixᵀ * custodialPLRMatrix = 1 ∧
+      custodialPLRMatrix.det = 1 ∧
+      custodialPLRMatrix ≠ 1 ∧
+      ∀ theta : ℝ,
+        custodialPLRMatrix.mulVec ![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta] =
+          -![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta]) ∧
+    ((∀ a : Fin 3,
+        (custodialLeftGenerator a)ᴴ = custodialLeftGenerator a ∧
+        (custodialRightGenerator a)ᴴ = custodialRightGenerator a ∧
+        custodialPLRComplex * custodialLeftGenerator a * custodialPLRComplex =
+          custodialRightGenerator a ∧
+        custodialPLRComplex * custodialRightGenerator a * custodialPLRComplex =
+          custodialLeftGenerator a) ∧
+      custodialLeftGenerator 0 * custodialLeftGenerator 1 -
+          custodialLeftGenerator 1 * custodialLeftGenerator 0 =
+        Complex.I • custodialLeftGenerator 2 ∧
+      custodialLeftGenerator 1 * custodialLeftGenerator 2 -
+          custodialLeftGenerator 2 * custodialLeftGenerator 1 =
+        Complex.I • custodialLeftGenerator 0 ∧
+      custodialLeftGenerator 2 * custodialLeftGenerator 0 -
+          custodialLeftGenerator 0 * custodialLeftGenerator 2 =
+        Complex.I • custodialLeftGenerator 1 ∧
+      custodialRightGenerator 0 * custodialRightGenerator 1 -
+          custodialRightGenerator 1 * custodialRightGenerator 0 =
+        Complex.I • custodialRightGenerator 2 ∧
+      custodialRightGenerator 1 * custodialRightGenerator 2 -
+          custodialRightGenerator 2 * custodialRightGenerator 1 =
+        Complex.I • custodialRightGenerator 0 ∧
+      custodialRightGenerator 2 * custodialRightGenerator 0 -
+          custodialRightGenerator 0 * custodialRightGenerator 2 =
+        Complex.I • custodialRightGenerator 1 ∧
+      (∀ a b : Fin 3,
+        custodialLeftGenerator a * custodialRightGenerator b =
+          custodialRightGenerator b * custodialLeftGenerator a) ∧
+      custodialPLRComplex * (custodialLeftGenerator 2 - custodialRightGenerator 2) *
+          custodialPLRComplex =
+        -(custodialLeftGenerator 2 - custodialRightGenerator 2)) ∧
+    (∀ (operator : Matrix (Fin 5) (Fin 5) ℂ) (state : Fin 5 → ℂ),
+      custodialPLRComplex * operator * custodialPLRComplex = -operator →
+      (custodialPLRComplex.mulVec state = state ∨
+        custodialPLRComplex.mulVec state = -state) →
+      star state ⬝ᵥ operator.mulVec state = 0) ∧
+    ((custodialLeftGenerator 2).mulVec custodialBottomLeftState =
+        (-(1 / 2 : ℂ)) • custodialBottomLeftState ∧
+      (custodialRightGenerator 2).mulVec custodialBottomLeftState =
+        (-(1 / 2 : ℂ)) • custodialBottomLeftState ∧
+      custodialPLRComplex.mulVec custodialBottomLeftState = custodialBottomLeftState ∧
+      (∀ operator : Matrix (Fin 5) (Fin 5) ℂ,
+        custodialPLRComplex * operator * custodialPLRComplex = -operator →
+        star custodialBottomLeftState ⬝ᵥ operator.mulVec custodialBottomLeftState = 0) ∧
+      star custodialBottomLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialBottomLeftState = 0 ∧
+      (custodialLeftGenerator 2).mulVec custodialTopLeftState =
+        (1 / 2 : ℂ) • custodialTopLeftState ∧
+      (custodialRightGenerator 2).mulVec custodialTopLeftState =
+        (-(1 / 2 : ℂ)) • custodialTopLeftState ∧
+      custodialPLRComplex.mulVec custodialTopLeftState ≠ custodialTopLeftState ∧
+      custodialPLRComplex.mulVec custodialTopLeftState ≠ -custodialTopLeftState ∧
+      star custodialTopLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState = 2 ∧
+      star custodialTopLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState ≠ 0) := by
   have hSq : custodialPLRMatrix * custodialPLRMatrix = 1 := by
     ext i j
     fin_cases i <;> fin_cases j <;>
@@ -826,19 +1115,235 @@ private lemma custodialPLR_so5_and_zbb_protection :
     norm_num
   have hNeOne : custodialPLRMatrix ≠ 1 := by
     intro hEq
-    have h00 := congrArg (fun M : Matrix (Fin 5) (Fin 5) ℝ => M 0 0) hEq
-    simp only [custodialPLRMatrix, Matrix.diagonal_apply_eq, Matrix.one_apply_eq,
-      Matrix.cons_val_zero] at h00
+    have h33 := congrArg (fun M : Matrix (Fin 5) (Fin 5) ℝ => M 3 3) hEq
+    simp [custodialPLRMatrix] at h33
     linarith
-  refine ⟨hSq, hOrth, hDet, hNeOne, ?_, ?_⟩
-  · intro couplingScale leftIsospinThird rightIsospinThird hEq
-    simp [custodialWeakCouplingShift, hEq]
-  · intro couplingScale
-    simp [custodialWeakCouplingShift]
+  have hHiggsVec :
+      ∀ theta : ℝ,
+        custodialPLRMatrix.mulVec ![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta] =
+          -![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta] := by
+    intro theta
+    ext i
+    fin_cases i <;>
+      simp [custodialPLRMatrix, Matrix.mulVec, dotProduct, Matrix.diagonal_apply]
+  have hPLRCsq : custodialPLRComplex * custodialPLRComplex = 1 := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [custodialPLRComplex, Matrix.mul_apply, Matrix.diagonal_apply]
+  have hPLRCHerm : custodialPLRComplexᴴ = custodialPLRComplex := by
+    ext i j
+    fin_cases i <;> fin_cases j <;>
+      simp [custodialPLRComplex, Matrix.conjTranspose_apply]
+  have hIntSkew : ∀ a : Fin 3, (custodialLeftSkewInt a)ᵀ = -custodialLeftSkewInt a := by
+    decide
+  have hIntConj :
+      ∀ a : Fin 3,
+        custodialPLRInt * custodialLeftSkewInt a * custodialPLRInt = custodialRightSkewInt a := by
+    decide
+  have hIntL01 :
+      custodialLeftSkewInt 0 * custodialLeftSkewInt 1 -
+          custodialLeftSkewInt 1 * custodialLeftSkewInt 0 =
+        (-2 : ℤ) • custodialLeftSkewInt 2 := by
+    decide
+  have hIntL12 :
+      custodialLeftSkewInt 1 * custodialLeftSkewInt 2 -
+          custodialLeftSkewInt 2 * custodialLeftSkewInt 1 =
+        (-2 : ℤ) • custodialLeftSkewInt 0 := by
+    decide
+  have hIntL20 :
+      custodialLeftSkewInt 2 * custodialLeftSkewInt 0 -
+          custodialLeftSkewInt 0 * custodialLeftSkewInt 2 =
+        (-2 : ℤ) • custodialLeftSkewInt 1 := by
+    decide
+  have hIntLR :
+      ∀ a b : Fin 3,
+        custodialLeftSkewInt a * custodialRightSkewInt b =
+          custodialRightSkewInt b * custodialLeftSkewInt a := by
+    decide
+  have hStarScale : star (-(Complex.I / 2)) = Complex.I / 2 := by
+    apply Complex.ext
+    · simp
+    · simp
+      norm_num
+  have hLHerm : ∀ a : Fin 3, (custodialLeftGenerator a)ᴴ = custodialLeftGenerator a := by
+    intro a
+    rw [custodialLeftGenerator_eq_int a, Matrix.conjTranspose_smul, hStarScale,
+      intMatToComplex_conjTranspose, hIntSkew a, intMatToComplex_neg, smul_neg, ← neg_smul]
+  have hPLRConjL :
+      ∀ a : Fin 3,
+        custodialPLRComplex * custodialLeftGenerator a * custodialPLRComplex =
+          custodialRightGenerator a := by
+    intro a
+    rw [custodialPLRComplex_eq_int, custodialLeftGenerator_eq_int a,
+      custodialRightGenerator_eq_int a, Matrix.mul_smul, Matrix.smul_mul,
+      ← intMatToComplex_mul, ← intMatToComplex_mul, hIntConj a]
+  have hPLRConjR :
+      ∀ a : Fin 3,
+        custodialPLRComplex * custodialRightGenerator a * custodialPLRComplex =
+          custodialLeftGenerator a := by
+    intro a
+    rw [← hPLRConjL a]
+    calc
+      custodialPLRComplex *
+          (custodialPLRComplex * custodialLeftGenerator a * custodialPLRComplex) *
+          custodialPLRComplex
+          = (custodialPLRComplex * custodialPLRComplex) * custodialLeftGenerator a *
+              (custodialPLRComplex * custodialPLRComplex) := by
+                simp only [Matrix.mul_assoc]
+      _ = 1 * custodialLeftGenerator a * 1 := by rw [hPLRCsq]
+      _ = custodialLeftGenerator a := by simp only [Matrix.one_mul, Matrix.mul_one]
+  have hRHerm : ∀ a : Fin 3, (custodialRightGenerator a)ᴴ = custodialRightGenerator a := by
+    intro a
+    rw [← hPLRConjL a, Matrix.conjTranspose_mul, Matrix.conjTranspose_mul, hPLRCHerm, hLHerm a,
+      Matrix.mul_assoc]
+  have hL01 :
+      custodialLeftGenerator 0 * custodialLeftGenerator 1 -
+          custodialLeftGenerator 1 * custodialLeftGenerator 0 =
+        Complex.I • custodialLeftGenerator 2 := by
+    rw [custodialLeftGenerator_eq_int 0, custodialLeftGenerator_eq_int 1,
+      custodialLeftGenerator_eq_int 2]
+    exact lift_int_commutator _ _ _ hIntL01
+  have hL12 :
+      custodialLeftGenerator 1 * custodialLeftGenerator 2 -
+          custodialLeftGenerator 2 * custodialLeftGenerator 1 =
+        Complex.I • custodialLeftGenerator 0 := by
+    rw [custodialLeftGenerator_eq_int 1, custodialLeftGenerator_eq_int 2,
+      custodialLeftGenerator_eq_int 0]
+    exact lift_int_commutator _ _ _ hIntL12
+  have hL20 :
+      custodialLeftGenerator 2 * custodialLeftGenerator 0 -
+          custodialLeftGenerator 0 * custodialLeftGenerator 2 =
+        Complex.I • custodialLeftGenerator 1 := by
+    rw [custodialLeftGenerator_eq_int 2, custodialLeftGenerator_eq_int 0,
+      custodialLeftGenerator_eq_int 1]
+    exact lift_int_commutator _ _ _ hIntL20
+  have hR01 :
+      custodialRightGenerator 0 * custodialRightGenerator 1 -
+          custodialRightGenerator 1 * custodialRightGenerator 0 =
+        Complex.I • custodialRightGenerator 2 := by
+    rw [← hPLRConjL 0, ← hPLRConjL 1, ← hPLRConjL 2]
+    exact conj_commutator_by_involution custodialPLRComplex
+      (custodialLeftGenerator 0) (custodialLeftGenerator 1) (custodialLeftGenerator 2)
+      hPLRCsq hL01
+  have hR12 :
+      custodialRightGenerator 1 * custodialRightGenerator 2 -
+          custodialRightGenerator 2 * custodialRightGenerator 1 =
+        Complex.I • custodialRightGenerator 0 := by
+    rw [← hPLRConjL 1, ← hPLRConjL 2, ← hPLRConjL 0]
+    exact conj_commutator_by_involution custodialPLRComplex
+      (custodialLeftGenerator 1) (custodialLeftGenerator 2) (custodialLeftGenerator 0)
+      hPLRCsq hL12
+  have hR20 :
+      custodialRightGenerator 2 * custodialRightGenerator 0 -
+          custodialRightGenerator 0 * custodialRightGenerator 2 =
+        Complex.I • custodialRightGenerator 1 := by
+    rw [← hPLRConjL 2, ← hPLRConjL 0, ← hPLRConjL 1]
+    exact conj_commutator_by_involution custodialPLRComplex
+      (custodialLeftGenerator 2) (custodialLeftGenerator 0) (custodialLeftGenerator 1)
+      hPLRCsq hL20
+  have hLRComm :
+      ∀ a b : Fin 3,
+        custodialLeftGenerator a * custodialRightGenerator b =
+          custodialRightGenerator b * custodialLeftGenerator a := by
+    intro a b
+    rw [custodialLeftGenerator_eq_int a, custodialRightGenerator_eq_int b,
+      Matrix.smul_mul, Matrix.mul_smul, Matrix.smul_mul, Matrix.mul_smul,
+      ← intMatToComplex_mul, ← intMatToComplex_mul, hIntLR a b]
+  have hL3SubR3Odd :
+      custodialPLRComplex * (custodialLeftGenerator 2 - custodialRightGenerator 2) *
+          custodialPLRComplex =
+        -(custodialLeftGenerator 2 - custodialRightGenerator 2) := by
+    rw [Matrix.mul_sub, Matrix.sub_mul, hPLRConjL 2, hPLRConjR 2, neg_sub]
+  have hBL_L3 :
+      (custodialLeftGenerator 2).mulVec custodialBottomLeftState =
+        (-(1 / 2 : ℂ)) • custodialBottomLeftState := by
+    ext i
+    fin_cases i <;>
+      apply Complex.ext <;>
+      simp [custodialLeftGenerator, custodialBottomLeftState, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_five]
+  have hBL_R3 :
+      (custodialRightGenerator 2).mulVec custodialBottomLeftState =
+        (-(1 / 2 : ℂ)) • custodialBottomLeftState := by
+    ext i
+    fin_cases i <;>
+      apply Complex.ext <;>
+      simp [custodialRightGenerator, custodialBottomLeftState, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_five]
+  have hBL_PLR :
+      custodialPLRComplex.mulVec custodialBottomLeftState = custodialBottomLeftState := by
+    ext i
+    fin_cases i <;>
+      simp [custodialPLRComplex, custodialBottomLeftState, Matrix.mulVec, dotProduct,
+        Matrix.diagonal_apply]
+  have hBL_Protected :
+      ∀ operator : Matrix (Fin 5) (Fin 5) ℂ,
+        custodialPLRComplex * operator * custodialPLRComplex = -operator →
+        star custodialBottomLeftState ⬝ᵥ operator.mulVec custodialBottomLeftState = 0 := by
+    intro operator hOdd
+    exact custodialPLR_selection_rule operator hOdd custodialBottomLeftState (Or.inl hBL_PLR)
+  have hBL_AsymZero :
+      star custodialBottomLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialBottomLeftState = 0 :=
+    hBL_Protected (custodialLeftGenerator 2 - custodialRightGenerator 2) hL3SubR3Odd
+  have hTL_L3 :
+      (custodialLeftGenerator 2).mulVec custodialTopLeftState =
+        (1 / 2 : ℂ) • custodialTopLeftState := by
+    ext i
+    fin_cases i <;>
+      apply Complex.ext <;>
+      simp [custodialLeftGenerator, custodialTopLeftState, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_five]
+  have hTL_R3 :
+      (custodialRightGenerator 2).mulVec custodialTopLeftState =
+        (-(1 / 2 : ℂ)) • custodialTopLeftState := by
+    ext i
+    fin_cases i <;>
+      apply Complex.ext <;>
+      simp [custodialRightGenerator, custodialTopLeftState, Matrix.mulVec, dotProduct,
+        Fin.sum_univ_five]
+  have hTL_NePlus :
+      custodialPLRComplex.mulVec custodialTopLeftState ≠ custodialTopLeftState := by
+    intro hEq
+    have h3 := congrArg (fun v : Fin 5 → ℂ => (v 3).im) hEq
+    simp [custodialPLRComplex, custodialTopLeftState, Matrix.mulVec, dotProduct,
+      Matrix.diagonal_apply] at h3
+    linarith
+  have hTL_NeMinus :
+      custodialPLRComplex.mulVec custodialTopLeftState ≠ -custodialTopLeftState := by
+    intro hEq
+    have h2 := congrArg (fun v : Fin 5 → ℂ => (v 2).re) hEq
+    simp [custodialPLRComplex, custodialTopLeftState, Matrix.mulVec, dotProduct,
+      Matrix.diagonal_apply] at h2
+    linarith
+  have hTL_AsymVal :
+      star custodialTopLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState = 2 := by
+    rw [Matrix.sub_mulVec, hTL_L3, hTL_R3]
+    apply Complex.ext
+    · simp [custodialTopLeftState, dotProduct, Fin.sum_univ_five, Pi.star_apply]
+      norm_num
+    · simp [custodialTopLeftState, dotProduct, Fin.sum_univ_five, Pi.star_apply]
+  have hTL_AsymNe :
+      star custodialTopLeftState ⬝ᵥ
+          (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState ≠ 0 := by
+    rw [hTL_AsymVal]
+    norm_num
+  refine ⟨⟨hSq, hOrth, hDet, hNeOne, hHiggsVec⟩, ?_, ?_, ?_⟩
+  · refine ⟨?_, hL01, hL12, hL20, hR01, hR12, hR20, hLRComm, hL3SubR3Odd⟩
+    intro a
+    exact ⟨hLHerm a, hRHerm a, hPLRConjL a, hPLRConjR a⟩
+  · intro operator state hOdd hEigen
+    exact custodialPLR_selection_rule operator hOdd state hEigen
+  · exact ⟨hBL_L3, hBL_R3, hBL_PLR, hBL_Protected, hBL_AsymZero,
+      hTL_L3, hTL_R3, hTL_NePlus, hTL_NeMinus, hTL_AsymVal, hTL_AsymNe⟩
 
 /-- Headline Theorem 2: Opposite-sign `MCHM_5` double-tuning suppression versus same-sign
-    amplification, exact LHC Run-3 `κ_V` and `κ_t` misalignment ceilings and naturalness floors,
-    and exact `SO(5)` custodial `P_LR` involution with tree-level `Z → b_L b̄_L` protection. -/
+    amplification, LHC Run-3 `κ_V` and `κ_t` misalignment ceilings (exact ceiling `ξ ≤ 49 / 625`
+    from `κ_V`, exact root ceiling `ξ ≤ (319 - √71361) / 800` and sharp rational bound
+    `ξ < 13 / 200` from `κ_t`), and exact `SO(5)` custodial `P_LR = diag(1, 1, 1, -1, -1)`
+    involution with explicit `5 × 5` `su(2)_L ⊕ su(2)_R` generators, general `P_LR` selection
+    rule, and tree-level `Z → b_L b̄_L` protection versus `t_L` non-protection. -/
 theorem custodial_mchm5_double_tuning_cancellation_and_run3_floor_theorem :
     (∀ massOne massFour : ℝ,
       (massOne ^ 2 - massFour ^ 2 = (massOne - massFour) * (massOne + massFour)) ∧
@@ -850,29 +1355,87 @@ theorem custodial_mchm5_double_tuning_cancellation_and_run3_floor_theorem :
         (massOne - massFour) ^ 2 < |massOne ^ 2 - massFour ^ 2|)) ∧
     (∀ xi : ℝ, 0 < xi → xi < 1 → (96 : ℝ) / 100 ≤ Real.sqrt (1 - xi) →
       xi ≤ (49 : ℝ) / 625 ∧ (625 : ℝ) / 49 ≤ 1 / xi) ∧
-    (∀ xi : ℝ, 0 < xi → xi < 1 / 2 →
+    (∀ xi : ℝ, 0 < xi → xi < 1 →
       (9 : ℝ) / 10 ≤ (1 - 2 * xi) / Real.sqrt (1 - xi) →
+      xi < 1 / 2 ∧
       0 ≤ 400 * xi ^ 2 - 319 * xi + 19 ∧
+      xi ≤ (319 - Real.sqrt 71361) / 800 ∧
+      (319 - Real.sqrt 71361) / 800 < (13 : ℝ) / 200 ∧
       xi < (13 : ℝ) / 200 ∧
       (200 : ℝ) / 13 < 1 / xi ∧
       (13 : ℝ) / 200 < (49 : ℝ) / 625) ∧
-    (custodialPLRMatrix * custodialPLRMatrix = 1 ∧
-      custodialPLRMatrixᵀ * custodialPLRMatrix = 1 ∧
-      custodialPLRMatrix.det = 1 ∧
-      custodialPLRMatrix ≠ 1 ∧
-      (∀ couplingScale leftIsospinThird rightIsospinThird : ℝ,
-        leftIsospinThird = rightIsospinThird →
-        custodialWeakCouplingShift couplingScale leftIsospinThird rightIsospinThird = 0) ∧
-      (∀ couplingScale : ℝ,
-        custodialWeakCouplingShift couplingScale (-(1 / 2 : ℝ)) (-(1 / 2 : ℝ)) = 0)) := by
+    ((custodialPLRMatrix * custodialPLRMatrix = 1 ∧
+        custodialPLRMatrixᵀ * custodialPLRMatrix = 1 ∧
+        custodialPLRMatrix.det = 1 ∧
+        custodialPLRMatrix ≠ 1 ∧
+        ∀ theta : ℝ,
+          custodialPLRMatrix.mulVec ![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta] =
+            -![(0 : ℝ), 0, 0, Real.sin theta, Real.cos theta]) ∧
+      ((∀ a : Fin 3,
+          (custodialLeftGenerator a)ᴴ = custodialLeftGenerator a ∧
+          (custodialRightGenerator a)ᴴ = custodialRightGenerator a ∧
+          custodialPLRComplex * custodialLeftGenerator a * custodialPLRComplex =
+            custodialRightGenerator a ∧
+          custodialPLRComplex * custodialRightGenerator a * custodialPLRComplex =
+            custodialLeftGenerator a) ∧
+        custodialLeftGenerator 0 * custodialLeftGenerator 1 -
+            custodialLeftGenerator 1 * custodialLeftGenerator 0 =
+          Complex.I • custodialLeftGenerator 2 ∧
+        custodialLeftGenerator 1 * custodialLeftGenerator 2 -
+            custodialLeftGenerator 2 * custodialLeftGenerator 1 =
+          Complex.I • custodialLeftGenerator 0 ∧
+        custodialLeftGenerator 2 * custodialLeftGenerator 0 -
+            custodialLeftGenerator 0 * custodialLeftGenerator 2 =
+          Complex.I • custodialLeftGenerator 1 ∧
+        custodialRightGenerator 0 * custodialRightGenerator 1 -
+            custodialRightGenerator 1 * custodialRightGenerator 0 =
+          Complex.I • custodialRightGenerator 2 ∧
+        custodialRightGenerator 1 * custodialRightGenerator 2 -
+            custodialRightGenerator 2 * custodialRightGenerator 1 =
+          Complex.I • custodialRightGenerator 0 ∧
+        custodialRightGenerator 2 * custodialRightGenerator 0 -
+            custodialRightGenerator 0 * custodialRightGenerator 2 =
+          Complex.I • custodialRightGenerator 1 ∧
+        (∀ a b : Fin 3,
+          custodialLeftGenerator a * custodialRightGenerator b =
+            custodialRightGenerator b * custodialLeftGenerator a) ∧
+        custodialPLRComplex * (custodialLeftGenerator 2 - custodialRightGenerator 2) *
+            custodialPLRComplex =
+          -(custodialLeftGenerator 2 - custodialRightGenerator 2)) ∧
+      (∀ (operator : Matrix (Fin 5) (Fin 5) ℂ) (state : Fin 5 → ℂ),
+        custodialPLRComplex * operator * custodialPLRComplex = -operator →
+        (custodialPLRComplex.mulVec state = state ∨
+          custodialPLRComplex.mulVec state = -state) →
+        star state ⬝ᵥ operator.mulVec state = 0) ∧
+      ((custodialLeftGenerator 2).mulVec custodialBottomLeftState =
+          (-(1 / 2 : ℂ)) • custodialBottomLeftState ∧
+        (custodialRightGenerator 2).mulVec custodialBottomLeftState =
+          (-(1 / 2 : ℂ)) • custodialBottomLeftState ∧
+        custodialPLRComplex.mulVec custodialBottomLeftState = custodialBottomLeftState ∧
+        (∀ operator : Matrix (Fin 5) (Fin 5) ℂ,
+          custodialPLRComplex * operator * custodialPLRComplex = -operator →
+          star custodialBottomLeftState ⬝ᵥ operator.mulVec custodialBottomLeftState = 0) ∧
+        star custodialBottomLeftState ⬝ᵥ
+            (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialBottomLeftState = 0 ∧
+        (custodialLeftGenerator 2).mulVec custodialTopLeftState =
+          (1 / 2 : ℂ) • custodialTopLeftState ∧
+        (custodialRightGenerator 2).mulVec custodialTopLeftState =
+          (-(1 / 2 : ℂ)) • custodialTopLeftState ∧
+        custodialPLRComplex.mulVec custodialTopLeftState ≠ custodialTopLeftState ∧
+        custodialPLRComplex.mulVec custodialTopLeftState ≠ -custodialTopLeftState ∧
+        star custodialTopLeftState ⬝ᵥ
+            (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState = 2 ∧
+        star custodialTopLeftState ⬝ᵥ
+            (custodialLeftGenerator 2 - custodialRightGenerator 2).mulVec custodialTopLeftState ≠ 0)) := by
   refine ⟨?_, ?_, ?_, custodialPLR_so5_and_zbb_protection⟩
   · intro massOne massFour
     exact mchm5_double_tuning_opposite_vs_same_sign massOne massFour
   · intro xi hPos hLtOne hKappaV
     exact lhc_run3_kappa_v_misalignment_floor xi hPos hLtOne hKappaV
-  · intro xi hPos hLtHalf hKappaT
-    obtain ⟨hQuad, hLt, hInvGt⟩ := lhc_run3_kappa_t_misalignment_floor xi hPos hLtHalf hKappaT
-    exact ⟨hQuad, hLt, hInvGt, by norm_num⟩
+  · intro xi hPos hLtOne hKappaT
+    obtain ⟨hLtHalf, hQuad, hLeRoot, hRootLt, hLt, hInvGt⟩ :=
+      lhc_run3_kappa_t_misalignment_floor xi hPos hLtOne hKappaT
+    exact ⟨hLtHalf, hQuad, hLeRoot, hRootLt, hLt, hInvGt, by norm_num⟩
 
 /-! ## Section 3: KNP Unimodular Alignment Harmonic Hilltop Breakdown and Non-Phantom Wall -/
 
@@ -1119,6 +1682,59 @@ private lemma spectator_convex_hull_wgc (x y : ℝ) (hDisk : x ^ 2 + y ^ 2 ≤ 1
     have hSy := max_sub_max_neg y
     field_simp [hSqrt2Ne]
     linarith
+
+private lemma spectator_convex_hull_converse
+    (w1 w2 w3 w4 : ℝ) (hw1 : 0 ≤ w1) (hw2 : 0 ≤ w2) (hw3 : 0 ≤ w3) (hw4 : 0 ≤ w4)
+    (hSum : w1 + w2 + w3 + w4 = 1) :
+    |w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2)| + |w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2)| ≤
+      Real.sqrt 2 := by
+  have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hAbs1 : |w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2)| ≤ (w1 + w2) * Real.sqrt 2 := by
+    rw [abs_le]
+    constructor <;> nlinarith
+  have hAbs2 : |w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2)| ≤ (w3 + w4) * Real.sqrt 2 := by
+    rw [abs_le]
+    constructor <;> nlinarith
+  have hTotal :
+      (w1 + w2) * Real.sqrt 2 + (w3 + w4) * Real.sqrt 2 = Real.sqrt 2 := by
+    calc
+      (w1 + w2) * Real.sqrt 2 + (w3 + w4) * Real.sqrt 2
+          = (w1 + w2 + w3 + w4) * Real.sqrt 2 := by ring
+      _ = 1 * Real.sqrt 2 := by rw [hSum]
+      _ = Real.sqrt 2 := one_mul _
+  linarith
+
+private lemma spectator_convex_hull_strict_impossibility (r : ℝ) (hr : 1 < r) :
+    (r / Real.sqrt 2) ^ 2 + (r / Real.sqrt 2) ^ 2 = r ^ 2 ∧
+    ¬ ∃ w1 w2 w3 w4 : ℝ,
+      0 ≤ w1 ∧ 0 ≤ w2 ∧ 0 ≤ w3 ∧ 0 ≤ w4 ∧
+      w1 + w2 + w3 + w4 = 1 ∧
+      w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2) = r / Real.sqrt 2 ∧
+      w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2) = r / Real.sqrt 2 := by
+  have hSqrt2Pos : 0 < Real.sqrt 2 := Real.sqrt_pos.mpr (by norm_num)
+  have hSqrt2Sq : Real.sqrt 2 ^ 2 = (2 : ℝ) := Real.sq_sqrt (by norm_num)
+  have hCircle : (r / Real.sqrt 2) ^ 2 + (r / Real.sqrt 2) ^ 2 = r ^ 2 := by
+    rw [div_pow, hSqrt2Sq]
+    ring
+  refine ⟨hCircle, ?_⟩
+  rintro ⟨w1, w2, w3, w4, hw1, hw2, hw3, hw4, hSum, hx, hy⟩
+  have hBound := spectator_convex_hull_converse w1 w2 w3 w4 hw1 hw2 hw3 hw4 hSum
+  rw [hx, hy] at hBound
+  have hRatioPos : 0 < r / Real.sqrt 2 := div_pos (by linarith) hSqrt2Pos
+  rw [abs_of_pos hRatioPos] at hBound
+  have hMul : (r / Real.sqrt 2 + r / Real.sqrt 2) * Real.sqrt 2 ≤ Real.sqrt 2 * Real.sqrt 2 :=
+    mul_le_mul_of_nonneg_right hBound hSqrt2Pos.le
+  have hLhs : (r / Real.sqrt 2 + r / Real.sqrt 2) * Real.sqrt 2 = 2 * r := by
+    field_simp [hSqrt2Pos.ne']
+    ring
+  have hRhs : Real.sqrt 2 * Real.sqrt 2 = 2 := Real.mul_self_sqrt (by norm_num)
+  rw [hLhs, hRhs] at hMul
+  linarith
+
+private lemma spectator_physical_decay_bridge (instantonAction : ℝ) (hPos : 0 < instantonAction) :
+    1 / ((1 / (Real.sqrt 2 * instantonAction)) * instantonAction) = Real.sqrt 2 := by
+  have hSqrt2Ne : Real.sqrt 2 ≠ 0 := (Real.sqrt_pos.mpr (by norm_num)).ne'
+  field_simp [hPos.ne', hSqrt2Ne]
 
 private lemma harmonicHilltopPotential_hasDerivAt
     (scaleOne scaleTwo : ℝ) (harmonic : ℕ) (theta : ℝ) :
@@ -1386,10 +2002,12 @@ private lemma canonical_nonphantom_wall_and_desi_center :
   linarith
 
 /-- Headline Theorem 3: Exact 2-axion KNP inverse-transpose alignment, Cassini Fibonacci
-    unimodularity `|det Q_n| = 1`, spectator Convex-Hull WGC (`R_CH = 1`), multi-instanton
-    harmonic hilltop curvature cancellation and single-tower dilute instanton breakdown
-    (`S₁ < 1` for all `N ≥ 4`, `S₁ < 3 / 2` for all `N ≥ 2`), and the canonical non-phantom
-    wall `-1 ≤ w < 1` versus the DESI DR2 central CPL evaluation `w(z = 1) = -47 / 40 < -1`. -/
+    unimodularity `|det Q_n| = 1`, spectator Convex-Hull WGC (`R_CH = 1` exact tightness with
+    converse bound, strict impossibility for every `r > 1`, and physical `f = 1 / (√2 S_0)`
+    bridge), equal-prefactor single-tower multi-instanton harmonic hilltop curvature cancellation
+    and dilute instanton breakdown (`S₁ < 1` for all `N ≥ 4`, `S₁ < 3 / 2` for all `N ≥ 2`), and
+    the canonical non-phantom wall `-1 ≤ w < 1` versus the DESI DR2 central CPL evaluation
+    `w(z = 1) = -47 / 40 < -1`. -/
 theorem knp_unimodular_alignment_harmonic_hilltop_and_nonphantom_wall_theorem :
     (∀ a b c d : ℝ, a * d - b * c ≠ 0 →
       (knpChargeMatrix a b c d)ᵀ * knpInverseTransposeMatrix a b c d = 1 ∧
@@ -1406,13 +2024,26 @@ theorem knp_unimodular_alignment_harmonic_hilltop_and_nonphantom_wall_theorem :
         (-1 : ℤ) ^ (n + 1) ∧
       (fibonacciKNPMatrix n).det = (-1 : ℤ) ^ n ∧
       |(fibonacciKNPMatrix n).det| = 1) ∧
-    (∀ x y : ℝ, x ^ 2 + y ^ 2 ≤ 1 →
-      |x| + |y| ≤ Real.sqrt 2 ∧
-      ∃ w1 w2 w3 w4 : ℝ,
-        0 ≤ w1 ∧ 0 ≤ w2 ∧ 0 ≤ w3 ∧ 0 ≤ w4 ∧
-        w1 + w2 + w3 + w4 = 1 ∧
-        w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2) = x ∧
-        w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2) = y) ∧
+    ((∀ x y : ℝ, x ^ 2 + y ^ 2 ≤ 1 →
+        |x| + |y| ≤ Real.sqrt 2 ∧
+        ∃ w1 w2 w3 w4 : ℝ,
+          0 ≤ w1 ∧ 0 ≤ w2 ∧ 0 ≤ w3 ∧ 0 ≤ w4 ∧
+          w1 + w2 + w3 + w4 = 1 ∧
+          w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2) = x ∧
+          w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2) = y) ∧
+      (∀ w1 w2 w3 w4 : ℝ, 0 ≤ w1 → 0 ≤ w2 → 0 ≤ w3 → 0 ≤ w4 →
+        w1 + w2 + w3 + w4 = 1 →
+        |w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2)| +
+          |w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2)| ≤ Real.sqrt 2) ∧
+      (∀ r : ℝ, 1 < r →
+        (r / Real.sqrt 2) ^ 2 + (r / Real.sqrt 2) ^ 2 = r ^ 2 ∧
+        ¬ ∃ w1 w2 w3 w4 : ℝ,
+          0 ≤ w1 ∧ 0 ≤ w2 ∧ 0 ≤ w3 ∧ 0 ≤ w4 ∧
+          w1 + w2 + w3 + w4 = 1 ∧
+          w1 * Real.sqrt 2 + w2 * (-Real.sqrt 2) = r / Real.sqrt 2 ∧
+          w3 * Real.sqrt 2 + w4 * (-Real.sqrt 2) = r / Real.sqrt 2) ∧
+      (∀ instantonAction : ℝ, 0 < instantonAction →
+        1 / ((1 / (Real.sqrt 2 * instantonAction)) * instantonAction) = Real.sqrt 2)) ∧
     ((∀ scaleOne scaleTwo : ℝ, ∀ harmonic : ℕ,
         HasDerivAt (harmonicHilltopPotential scaleOne scaleTwo harmonic) 0 Real.pi ∧
         HasDerivAt (harmonicHilltopPotentialDeriv scaleOne scaleTwo harmonic)
@@ -1454,8 +2085,15 @@ theorem knp_unimodular_alignment_harmonic_hilltop_and_nonphantom_wall_theorem :
   · intro n
     obtain ⟨hDet, hAbs⟩ := fibonacci_knp_det_unimodular n
     exact ⟨cassini_fibonacci_identity n, hDet, hAbs⟩
-  · intro x y hDisk
-    exact spectator_convex_hull_wgc x y hDisk
+  · refine ⟨?_, ?_, ?_, ?_⟩
+    · intro x y hDisk
+      exact spectator_convex_hull_wgc x y hDisk
+    · intro w1 w2 w3 w4 hw1 hw2 hw3 hw4 hSum
+      exact spectator_convex_hull_converse w1 w2 w3 w4 hw1 hw2 hw3 hw4 hSum
+    · intro r hr
+      exact spectator_convex_hull_strict_impossibility r hr
+    · intro instantonAction hPos
+      exact spectator_physical_decay_bridge instantonAction hPos
   · refine ⟨?_, ?_, two_log_lt_sub_one_of_ge_four, two_log_lt_three_halves_sub_one_of_ge_two, ?_⟩
     · intro scaleOne scaleTwo harmonic
       exact harmonicHilltop_at_pi scaleOne scaleTwo harmonic

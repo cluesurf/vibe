@@ -22,6 +22,8 @@ import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
+import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
@@ -33,20 +35,27 @@ import Mathlib.Tactic.Ring
 # Unquenched Spin(7) Chiral Pfaffian Radial Gauge Invariance and Mixed Bulk Positivity
 
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
-(1) exact `2 x 2` and `4 x 4` skew-symmetric Pfaffian identities (`det = Pf^2`), quaternionic
-    Kramers `SU(2)_L` determinant positivity and `2n x 2n` block covariance vs a `U(1)` phase
-    witness, reflection-positive `+g` Schur strict positivity vs `-g` zero mode, and `Z_2`/`U(1)`
-    bilinear vanishing,
-(2) exact 5D local gauge invariance of mixed 4D-5D Wilson plaquettes, radial hopping terms, and
-    similarity-transformed 5D Dirac operators, plus `{3, 3, 3, 4, 3}` golden-ratio Fibonacci powers,
-    warped radial coupling decay, and `L_5 = 6` IR disorder bounds,
-(3) exact `SU(2)` and `SU(3)` mixed fundamental-adjoint action derivatives via `HasDerivAt`,
-    classical positivity walls (`3 beta_F + 8 beta_A > 0` with global `SU(2)` non-negativity and
-    `4 beta_F + 9 beta_A > 0`), general `SU(N)` effective coupling, and Symanzik `c_4 = -1/12`.
+(1) `2 x 2` and `4 x 4` skew Pfaffian identities (`det = Pf^2`), `2 x 2` quaternionic Kramers
+    determinant positivity and `2n x 2n` block covariance vs a `U(1)` phase witness, explicit
+    `2 x 2` block-matrix Schur factorization (`K_+` vs `K_-`), Hermitian matched-gauge (`U_+ = U_-`,
+    `B_L = B_R^H`) Schur model operator `I + g^2 B^H B` strict positivity vs `-g` zero mode, and
+    `Z_2`-odd and unit-circle `U(1)`-equivariant (`q in {+-1, +-2}`) bilinear vanishing,
+(2) 5D local gauge invariance of mixed plaquettes, radial hopping, and similarity-transformed
+    Dirac operators, `{3, 3, 3, 4, 3}` golden-ratio Fibonacci powers, warped radial decay, and
+    the bare IR coupling strong-coupling bound `warpedBeta5 (888/100) 5 < 9/200`,
+(3) `SU(2)` mixed action derivatives via `HasDerivAt`, exact global non-negativity iff `beta_F >= 0`
+    and `3 beta_F + 8 beta_A >= 0` with `theta = 2 pi` (`U = -I`) center-flip witness, `SU(3)`
+    derivatives along `diag(e^(i theta), e^(-i theta), 1)`, curvature link to `betaEff`, global
+    `SU(3)` character-disk positivity and `Z_3` center value, and 1D double-flux cosine tree-level
+    Symanzik cancellation (`c_0 = 4/3, c_4 = -1/12`).
 
-Does not prove: Finite-volume Monte Carlo equilibration or sampling statistics, non-perturbative
-existence of a paramagnetic symmetric mass generation (PMS) phase beyond finite volume, continuum
-infinite-volume chiral gauge theory existence, or thermodynamic critical-exponent scaling on `Q_3`.
+Does not prove: General `2n x 2n` (`n > 1`) Kramers determinant positivity or arbitrary-dimension
+multi-flavor lattice Pfaffian positivity beyond `2 x 2` / `4 x 4` skew identities and `2n x 2n`
+covariance, full 5D lattice Dirac-block inversion or non-Hermitian `U(1)`-gauged `W(phi)`
+factorization, full `su(N)` Ad-invariant Hessian or general-`N` Lie-algebra derivation of `betaEff`,
+5D `{3, 3, 3, 4, 3}` triangle-to-square geometric Symanzik matching on `Q_3`, or finite-volume
+Monte Carlo equilibration, non-perturbative PMS phase existence, continuum chiral gauge theory
+existence, or critical-exponent scaling on `Q_3`.
 
 Headline theorems:
 1. `Vibe.UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_vanishing`
@@ -104,12 +113,24 @@ def u1PhasedQuatMatrix (a b : ℂ) (theta : ℝ) : Matrix (Fin 2) (Fin 2) ℂ :=
   !![Complex.exp (Complex.I * (theta : ℂ)) * a, b;
      -star b, Complex.exp (Complex.I * (theta : ℂ)) * star a]
 
-/-- Reflection-positive `+g` Schur complement operator `I + g^2 B^H B`. -/
+/-- Reflection-positive `2n x 2n` model block matrix `K_+(g, B_L, B_R) = [[-I, g B_R], [g B_L, I]]`. -/
+def schurBlockPlus {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
+  Matrix.fromBlocks (-1) ((g : ℂ) • BR) ((g : ℂ) • BL) 1
+
+/-- Wrong-sign `2n x 2n` model block matrix `K_-(g, B_L, B_R) = [[-I, -g B_R], [g B_L, I]]`. -/
+def schurBlockMinus {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    Matrix (Fin n ⊕ Fin n) (Fin n ⊕ Fin n) ℂ :=
+  Matrix.fromBlocks (-1) (((-g : ℝ) : ℂ) • BR) ((g : ℂ) • BL) 1
+
+/-- Hermitian matched-gauge (`U_+ = U_-`, `B_L = B_R^H`) reflection-positive `+g` Schur model
+    operator `I + g^2 B^H B`. -/
 def schurReflectionPositive {n : ℕ} (g : ℝ) (B : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
   1 + ((g ^ 2 : ℝ) : ℂ) • (Bᴴ * B)
 
-/-- Wrong-sign `-g` Schur complement operator `I - g^2 B^H B` admitting spurious boundary zero modes. -/
+/-- Hermitian matched-gauge (`U_+ = U_-`, `B_L = B_R^H`) wrong-sign `-g` Schur model operator
+    `I - g^2 B^H B` admitting spurious boundary zero modes. -/
 def schurWrongSign {n : ℕ} (g : ℝ) (B : Matrix (Fin n) (Fin n) ℂ) :
     Matrix (Fin n) (Fin n) ℂ :=
   1 - ((g ^ 2 : ℝ) : ℂ) • (Bᴴ * B)
@@ -313,36 +334,107 @@ private lemma schurWrongSign_spurious_zero_mode :
     fin_cases i
     simp [schurWrongSign]
 
+private lemma schurBlockPlus_lu {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 ((g : ℂ) • BL) 1 *
+        schurBlockPlus g BL BR =
+      Matrix.fromBlocks (-1) ((g : ℂ) • BR) 0 (1 + ((g ^ 2 : ℝ) : ℂ) • (BL * BR)) := by
+  unfold schurBlockPlus
+  rw [Matrix.fromBlocks_multiply]
+  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul,
+    Matrix.mul_neg, add_zero, neg_add_cancel]
+  congr 1
+  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, add_comm]
+  congr 1
+  push_cast
+  rw [sq]
+
+private lemma schurBlockPlus_det {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    (schurBlockPlus g BL BR).det =
+      (-1 : ℂ) ^ n * (1 + ((g ^ 2 : ℝ) : ℂ) • (BL * BR)).det := by
+  have hDet := congrArg Matrix.det (schurBlockPlus_lu g BL BR)
+  rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fromBlocks_zero₂₁,
+    Matrix.det_one, one_mul, one_mul, Matrix.det_neg, Matrix.det_one,
+    Fintype.card_fin, mul_one] at hDet
+  exact hDet
+
+private lemma schurBlockMinus_lu {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 ((g : ℂ) • BL) 1 *
+        schurBlockMinus g BL BR =
+      Matrix.fromBlocks (-1) (((-g : ℝ) : ℂ) • BR) 0 (1 - ((g ^ 2 : ℝ) : ℂ) • (BL * BR)) := by
+  unfold schurBlockMinus
+  rw [Matrix.fromBlocks_multiply]
+  simp only [Matrix.one_mul, Matrix.mul_one, Matrix.zero_mul,
+    Matrix.mul_neg, add_zero, neg_add_cancel]
+  congr 1
+  rw [Matrix.smul_mul, Matrix.mul_smul, smul_smul, sub_eq_add_neg, add_comm]
+  congr 1
+  push_cast
+  rw [← neg_smul]
+  congr 1
+  ring
+
+private lemma schurBlockMinus_det {n : ℕ} (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ) :
+    (schurBlockMinus g BL BR).det =
+      (-1 : ℂ) ^ n * (1 - ((g ^ 2 : ℝ) : ℂ) • (BL * BR)).det := by
+  have hDet := congrArg Matrix.det (schurBlockMinus_lu g BL BR)
+  rw [Matrix.det_mul, Matrix.det_fromBlocks_zero₁₂, Matrix.det_fromBlocks_zero₂₁,
+    Matrix.det_one, one_mul, one_mul, Matrix.det_neg, Matrix.det_one,
+    Fintype.card_fin, mul_one] at hDet
+  exact hDet
+
 private lemma z2_odd_bilinear_vanishing {E : Type} [Neg E] (f : E → ℂ)
     (hOdd : ∀ phi : E, f (-phi) = -f phi) (phi : E) :
     (f phi + f (-phi)) / 2 = 0 := by
   rw [hOdd phi]
   ring
 
-private lemma u1_charged_bilinear_z4_average_vanishing (h : ℂ → ℂ) (q : ℕ)
-    (hq : q = 1 ∨ q = 2) (hCharge : ∀ zeta phi : ℂ, h (zeta * phi) = zeta ^ q * h phi)
+private lemma u1_charged_bilinear_z4_average_vanishing (h : ℂ → ℂ) (q : ℤ)
+    (hq : q = -2 ∨ q = -1 ∨ q = 1 ∨ q = 2)
+    (hCharge : ∀ zeta : ℂ, Complex.normSq zeta = 1 → ∀ phi : ℂ, h (zeta * phi) = zeta ^ q * h phi)
     (phi : ℂ) :
     (h phi + h (Complex.I * phi) + h (-phi) + h (-Complex.I * phi)) / 4 = 0 := by
+  have hNormI : Complex.normSq Complex.I = 1 := Complex.normSq_I
+  have hNormNegOne : Complex.normSq (-1 : ℂ) = 1 := by simp
+  have hNormNegI : Complex.normSq (-Complex.I) = 1 := by simp [Complex.normSq_I]
   have hNeg : h (-phi) = (-1 : ℂ) ^ q * h phi := by
     have hEq : -phi = (-1 : ℂ) * phi := by ring
-    rw [hEq, hCharge]
-  rw [hCharge Complex.I phi, hNeg, hCharge (-Complex.I) phi]
-  rcases hq with rfl | rfl
-  · ring
-  · have hI2 : Complex.I ^ 2 = (-1 : ℂ) := Complex.I_sq
-    calc
-      (h phi + Complex.I ^ 2 * h phi + (-1 : ℂ) ^ 2 * h phi + (-Complex.I) ^ 2 * h phi) / 4
-          = (h phi + Complex.I ^ 2 * h phi + h phi + Complex.I ^ 2 * h phi) / 4 := by ring
-      _ = (h phi + (-1 : ℂ) * h phi + h phi + (-1 : ℂ) * h phi) / 4 := by rw [hI2]
-      _ = 0 := by ring
+    rw [hEq, hCharge (-1 : ℂ) hNormNegOne phi]
+  rw [hCharge Complex.I hNormI phi, hNeg, hCharge (-Complex.I) hNormNegI phi]
+  rcases hq with rfl | rfl | rfl | rfl
+  · have hI2 : (Complex.I : ℂ) ^ (-2 : ℤ) = (-1 : ℂ) := by
+      rw [show (-2 : ℤ) = -(2 : ℕ) from rfl, zpow_neg, zpow_natCast, Complex.I_sq, inv_neg, inv_one]
+    have hNeg1 : (-1 : ℂ) ^ (-2 : ℤ) = (1 : ℂ) := by norm_num
+    have hNegI2 : (-Complex.I) ^ (-2 : ℤ) = (-1 : ℂ) := by
+      rw [show (-2 : ℤ) = -(2 : ℕ) from rfl, zpow_neg, zpow_natCast, neg_sq, Complex.I_sq,
+        inv_neg, inv_one]
+    rw [hI2, hNeg1, hNegI2]
+    ring
+  · have hI1 : (Complex.I : ℂ) ^ (-1 : ℤ) = -Complex.I := by
+      rw [zpow_neg_one, Complex.inv_I]
+    have hNeg1 : (-1 : ℂ) ^ (-1 : ℤ) = (-1 : ℂ) := by norm_num
+    have hNegI1 : (-Complex.I) ^ (-1 : ℤ) = Complex.I := by
+      rw [zpow_neg_one, inv_neg, Complex.inv_I, neg_neg]
+    rw [hI1, hNeg1, hNegI1]
+    ring
+  · simp only [zpow_one]
+    ring
+  · have hI2 : (Complex.I : ℂ) ^ (2 : ℤ) = (-1 : ℂ) := by
+      rw [show (2 : ℤ) = (2 : ℕ) from rfl, zpow_natCast, Complex.I_sq]
+    have hNeg1 : (-1 : ℂ) ^ (2 : ℤ) = (1 : ℂ) := by norm_num
+    have hNegI2 : (-Complex.I) ^ (2 : ℤ) = (-1 : ℂ) := by
+      rw [show (2 : ℤ) = (2 : ℕ) from rfl, zpow_natCast, neg_sq, Complex.I_sq]
+    rw [hI2, hNeg1, hNegI2]
+    ring
 
 /-- **Headline Theorem 1:** Exact `2 x 2` and `4 x 4` skew-symmetric Pfaffian determinant
-    identities (`det = Pf^2`), exact quaternionic Kramers symmetry (`J^2 = -I`, `J M = M* J`) and
-    real non-negative (strictly positive on nonzero entries) determinant for `SU(2)_L` versus an
-    explicit `U(1)` complex-phase witness (`Im det = 1`), strict positive definiteness of the
-    reflection-positive `+g` Schur complement `I + g^2 B^H B` versus a unitary `-g` spurious zero
-    mode, and exact vanishing of `Z_2`-odd and `U(1)`-charged bilinears under antipodal and `Z_4`
-    phase averaging. -/
+    identities (`det = Pf^2`), `2 x 2` quaternionic Kramers determinant positivity (`J^2 = -I`,
+    `J M = M* J`, real non-negative and strictly positive on nonzero entries) and `2n x 2n` block
+    covariance versus an explicit `U(1)` complex-phase witness (`Im det = 1`), explicit `2 x 2`
+    block-matrix Schur factorization (`K_+` producing `I + g^2 B_L B_R` vs `K_-` producing
+    `I - g^2 B_L B_R`), strict positive definiteness of the Hermitian matched-gauge (`U_+ = U_-`,
+    `B_L = B_R^H`) Schur model operator `I + g^2 B^H B` versus a unitary `-g` spurious zero mode,
+    and exact vanishing of `Z_2`-odd and unit-circle `U(1)`-equivariant (`q in {+-1, +-2}`)
+    bilinears under antipodal and `Z_4` phase averaging. -/
 theorem thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_vanishing :
     (∀ a : ℂ, (skewMatrix2 a)ᵀ = -skewMatrix2 a ∧ (skewMatrix2 a).det = a ^ 2) ∧
     (∀ a b c d e f : ℂ,
@@ -365,7 +457,21 @@ theorem thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_va
             (Complex.normSq b : ℂ)) ∧
       ((u1PhasedQuatMatrix 1 0 (Real.pi / 4)).det).im = 1 ∧
       ((u1PhasedQuatMatrix 1 0 (Real.pi / 4)).det).im ≠ 0) ∧
-    ((∀ (n : ℕ) (B : Matrix (Fin n) (Fin n) ℂ) (g : ℝ) (v : Fin n → ℂ), v ≠ 0 →
+    ((∀ (n : ℕ) (g : ℝ) (BL BR : Matrix (Fin n) (Fin n) ℂ),
+        Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 ((g : ℂ) • BL) 1 *
+            schurBlockPlus g BL BR =
+          Matrix.fromBlocks (-1) ((g : ℂ) • BR) 0 (1 + ((g ^ 2 : ℝ) : ℂ) • (BL * BR)) ∧
+        (schurBlockPlus g BL BR).det =
+          (-1 : ℂ) ^ n * (1 + ((g ^ 2 : ℝ) : ℂ) • (BL * BR)).det ∧
+        Matrix.fromBlocks (1 : Matrix (Fin n) (Fin n) ℂ) 0 ((g : ℂ) • BL) 1 *
+            schurBlockMinus g BL BR =
+          Matrix.fromBlocks (-1) (((-g : ℝ) : ℂ) • BR) 0 (1 - ((g ^ 2 : ℝ) : ℂ) • (BL * BR)) ∧
+        (schurBlockMinus g BL BR).det =
+          (-1 : ℂ) ^ n * (1 - ((g ^ 2 : ℝ) : ℂ) • (BL * BR)).det) ∧
+      (∀ (n : ℕ) (g : ℝ) (B : Matrix (Fin n) (Fin n) ℂ),
+        (schurBlockPlus g Bᴴ B).det = (-1 : ℂ) ^ n * (schurReflectionPositive g B).det ∧
+        (schurBlockMinus g Bᴴ B).det = (-1 : ℂ) ^ n * (schurWrongSign g B).det) ∧
+      (∀ (n : ℕ) (B : Matrix (Fin n) (Fin n) ℂ) (g : ℝ) (v : Fin n → ℂ), v ≠ 0 →
         (star v ⬝ᵥ (schurReflectionPositive g B).mulVec v).re =
           ∑ i : Fin n, Complex.normSq (v i) +
             g ^ 2 * ∑ i : Fin n, Complex.normSq ((B.mulVec v) i) ∧
@@ -375,8 +481,8 @@ theorem thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_va
         Bᴴ * B = 1 ∧ B * Bᴴ = 1 ∧ v ≠ 0 ∧ (schurWrongSign 1 B).mulVec v = 0)) ∧
     ((∀ {E : Type} [Neg E] (f : E → ℂ),
         (∀ phi : E, f (-phi) = -f phi) → ∀ phi : E, (f phi + f (-phi)) / 2 = 0) ∧
-      (∀ (h : ℂ → ℂ) (q : ℕ), (q = 1 ∨ q = 2) →
-        (∀ zeta phi : ℂ, h (zeta * phi) = zeta ^ q * h phi) →
+      (∀ (h : ℂ → ℂ) (q : ℤ), (q = -2 ∨ q = -1 ∨ q = 1 ∨ q = 2) →
+        (∀ zeta : ℂ, Complex.normSq zeta = 1 → ∀ phi : ℂ, h (zeta * phi) = zeta ^ q * h phi) →
         ∀ phi : ℂ, (h phi + h (Complex.I * phi) + h (-phi) + h (-Complex.I * phi)) / 4 = 0)) := by
   refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · intro a
@@ -398,7 +504,11 @@ theorem thm_skew_pfaffian_kramers_positivity_schur_complement_and_z2_bilinear_va
   · refine ⟨u1PhasedQuatMatrix_det, u1PhasedQuatMatrix_witness_im, ?_⟩
     rw [u1PhasedQuatMatrix_witness_im]
     norm_num
-  · exact ⟨fun n B g v hv => schurReflectionPositive_re_and_pos g B v hv,
+  · exact ⟨fun n g BL BR =>
+        ⟨schurBlockPlus_lu g BL BR, schurBlockPlus_det g BL BR,
+          schurBlockMinus_lu g BL BR, schurBlockMinus_det g BL BR⟩,
+      fun n g B => ⟨schurBlockPlus_det g Bᴴ B, schurBlockMinus_det g Bᴴ B⟩,
+      fun n B g v hv => schurReflectionPositive_re_and_pos g B v hv,
       schurWrongSign_spurious_zero_mode⟩
   · exact ⟨fun f hOdd phi => z2_odd_bilinear_vanishing f hOdd phi,
       fun h q hq hCharge phi => u1_charged_bilinear_z4_average_vanishing h q hq hCharge phi⟩
@@ -544,13 +654,15 @@ private lemma warpedBeta5_step_decay (betaUV : ℝ) (hBeta : 0 < betaUV) (y : �
     nlinarith
   exact ⟨hStep, hLt⟩
 
-private lemma warpedBeta5_threshold_iff (betaUV betaMin : ℝ) (L5 : ℕ) :
+private lemma warpedBeta5_threshold_iff (betaUV betaMin : ℝ) (L5 : ℕ) (hL5 : 1 ≤ L5) :
     betaMin ≤ warpedBeta5 betaUV (L5 - 1) ↔
-      betaMin * goldenRatio ^ (2 * (L5 - 1) + 1) ≤ betaUV := by
+      betaMin * goldenRatio ^ (2 * L5 - 1) ≤ betaUV := by
   unfold warpedBeta5
-  exact le_div_iff₀ (pow_pos goldenRatio_pos (2 * (L5 - 1) + 1))
+  have hExp : 2 * (L5 - 1) + 1 = 2 * L5 - 1 := by omega
+  rw [hExp]
+  exact le_div_iff₀ (pow_pos goldenRatio_pos (2 * L5 - 1))
 
-private lemma goldenRatio_pow11_and_ir_disorder :
+private lemma goldenRatio_pow11_and_ir_coupling_bound :
     goldenRatio ^ 11 = 89 * goldenRatio + 55 ∧
     (198 : ℝ) < goldenRatio ^ 11 ∧
     warpedBeta5 (888 / 100) 5 < 9 / 200 := by
@@ -571,19 +683,19 @@ private lemma goldenRatio_pow11_and_ir_disorder :
     rw [hPow11]
     linarith
   have hPow11Pos : (0 : ℝ) < goldenRatio ^ 11 := by linarith
-  have hDisorder : warpedBeta5 (888 / 100) 5 < 9 / 200 := by
+  have hCouplingBound : warpedBeta5 (888 / 100) 5 < 9 / 200 := by
     unfold warpedBeta5
     have hExp : 2 * 5 + 1 = 11 := by norm_num
     rw [hExp, div_lt_iff₀ hPow11Pos]
     linarith
-  exact ⟨hPow11, hGt198, hDisorder⟩
+  exact ⟨hPow11, hGt198, hCouplingBound⟩
 
 /-- **Headline Theorem 2:** Exact five-dimensional local gauge invariance of mixed 4D-5D Wilson
     plaquettes, radial hopping bilinears, and unitarily conjugated 5D Dirac operators `D' = G D G^H`
     (preserving both `D^H D` spectrum and `det D`), together with exact `{3, 3, 3, 4, 3}` golden-ratio
     Fibonacci powers `phi^(n + 1) = F_{n + 1} phi + F_n`, strict step decay `beta_5(y + 1) < (2/5) beta_5(y)`,
-    the exact weak-coupling threshold equivalence, and the explicit `L_5 = 6` IR strong-coupling
-    disorder bound `warpedBeta5 (888 / 100) 5 < 9 / 200`. -/
+    the exact weak-coupling threshold equivalence for `L_5 >= 1`, and the explicit `L_5 = 6` bare
+    IR coupling strong-coupling bound `warpedBeta5 (888 / 100) 5 < 9 / 200`. -/
 theorem thm_five_dimensional_radial_gauge_invariance_and_warped_coupling_decay :
     (∀ (n : ℕ) (g00 g10 g01 g11 Umu0 Umu1 Uy0 Uy1 : Matrix (Fin n) (Fin n) ℂ),
       IsUnitaryMatrix g00 → IsUnitaryMatrix g10 →
@@ -607,9 +719,9 @@ theorem thm_five_dimensional_radial_gauge_invariance_and_warped_coupling_decay :
     (∀ (betaUV : ℝ), 0 < betaUV → ∀ y : ℕ,
       warpedBeta5 betaUV (y + 1) = warpedBeta5 betaUV y / goldenRatio ^ 2 ∧
       warpedBeta5 betaUV (y + 1) < (2 / 5) * warpedBeta5 betaUV y) ∧
-    (∀ (betaUV betaMin : ℝ) (L5 : ℕ), 0 < betaMin →
+    (∀ (betaUV betaMin : ℝ) (L5 : ℕ), 1 ≤ L5 →
       (betaMin ≤ warpedBeta5 betaUV (L5 - 1) ↔
-        betaMin * goldenRatio ^ (2 * (L5 - 1) + 1) ≤ betaUV)) ∧
+        betaMin * goldenRatio ^ (2 * L5 - 1) ≤ betaUV)) ∧
     (goldenRatio ^ 11 = 89 * goldenRatio + 55 ∧
       (198 : ℝ) < goldenRatio ^ 11 ∧
       warpedBeta5 (888 / 100) 5 < 9 / 200) := by
@@ -621,8 +733,8 @@ theorem thm_five_dimensional_radial_gauge_invariance_and_warped_coupling_decay :
     fun n G D hG => dirac_similarity_and_det_invariant G D hG,
     ⟨hSq, hPhiGt, hPhiSqGt, goldenRatio_pow_fib⟩,
     fun betaUV hBeta y => warpedBeta5_step_decay betaUV hBeta y,
-    fun betaUV betaMin L5 _ => warpedBeta5_threshold_iff betaUV betaMin L5,
-    goldenRatio_pow11_and_ir_disorder⟩
+    fun betaUV betaMin L5 hL5 => warpedBeta5_threshold_iff betaUV betaMin L5 hL5,
+    goldenRatio_pow11_and_ir_coupling_bound⟩
 
 /-! ## Section 3: Mixed Fundamental-Adjoint Classical Positivity Walls and Symanzik Weights -/
 
@@ -638,11 +750,16 @@ def su3MixedAction (betaF betaA theta : ℝ) : ℝ :=
   betaF * (1 - (1 + 2 * Real.cos theta) / 3) +
     betaA * (1 - ((1 + 2 * Real.cos theta) ^ 2 - 1) / 8)
 
+/-- Global `SU(3)` character-domain mixed action in normalized fundamental trace coordinates
+    `u + i v = Tr_Fund(U) / 3` (`u^2 + v^2 <= 1`), where `1 - Tr_Adj(U) / 8 = (9 / 8) (1 - u^2 - v^2)`. -/
+def su3CharacterAction (betaF betaA u v : ℝ) : ℝ :=
+  betaF * (1 - u) + (9 / 8 : ℝ) * betaA * (1 - (u ^ 2 + v ^ 2))
+
 /-- Weak-coupling effective `SU(N)` coupling `beta_eff = beta_F + (2 N^2 / (N^2 - 1)) beta_A`. -/
 def betaEff (N betaF betaA : ℝ) : ℝ :=
   betaF + (2 * N ^ 2 / (N ^ 2 - 1)) * betaA
 
-/-- Tree-level Symanzik cosine action `c_0 (1 - cos x) + c_4 (1 - cos(2 x))`. -/
+/-- 1D double-flux tree-level Symanzik cosine action `c_0 (1 - cos x) + c_4 (1 - cos(2 x))`. -/
 def symanzikAction (c0 c4 x : ℝ) : ℝ :=
   c0 * (1 - Real.cos x) + c4 * (1 - Real.cos (2 * x))
 
@@ -733,6 +850,108 @@ private lemma su2MixedAction_global_nonneg (betaF betaA : ℝ)
   have hInner : 0 ≤ ((1 - c) / 2) * (3 * betaF) + ((1 + c) / 2) * (3 * betaF + 8 * betaA) := by
     nlinarith
   exact mul_nonneg h1mc hInner
+
+private lemma su2MixedAction_at_two_pi (betaF betaA : ℝ) :
+    su2MixedAction betaF betaA (2 * Real.pi) = 2 * betaF := by
+  unfold su2MixedAction
+  have hHalf : (2 * Real.pi) / 2 = Real.pi := by ring
+  rw [hHalf, Real.cos_pi]
+  ring
+
+private lemma su2MixedAction_global_nonneg_iff (betaF betaA : ℝ) :
+    (∀ theta : ℝ, 0 ≤ su2MixedAction betaF betaA theta) ↔
+      (0 ≤ betaF ∧ 0 ≤ 3 * betaF + 8 * betaA) := by
+  constructor
+  · intro hAll
+    have hF : 0 ≤ betaF := by
+      have hPi := hAll (2 * Real.pi)
+      rw [su2MixedAction_at_two_pi] at hPi
+      linarith
+    refine ⟨hF, ?_⟩
+    by_contra hNotWall
+    have hNegWall : 3 * betaF + 8 * betaA < 0 := lt_of_not_ge hNotWall
+    have hANeg : betaA < 0 := by linarith
+    have hPosNum : 0 < -(3 * betaF + 8 * betaA) := by linarith
+    have hPosDen : 0 < 8 * (-betaA) := by linarith
+    set eps : ℝ := min (1 / 2) (-(3 * betaF + 8 * betaA) / (8 * (-betaA)))
+    have hEpsPos : 0 < eps := lt_min (by norm_num) (div_pos hPosNum hPosDen)
+    have hEpsLeHalf : eps ≤ 1 / 2 := min_le_left _ _
+    have hEpsLeRatio : eps ≤ -(3 * betaF + 8 * betaA) / (8 * (-betaA)) := min_le_right _ _
+    set c : ℝ := 1 - eps
+    have hcLo : -1 ≤ c := by linarith
+    have hcHi : c ≤ 1 := by linarith
+    set theta : ℝ := 2 * Real.arccos c
+    have hCos : Real.cos (theta / 2) = c := by
+      have hHalf : theta / 2 = Real.arccos c := by
+        dsimp [theta]
+        ring
+      rw [hHalf, Real.cos_arccos hcLo hcHi]
+    have hActionEq : su2MixedAction betaF betaA theta =
+        ((1 - c) / 3) * (3 * betaF + 4 * betaA * (1 + c)) := by
+      unfold su2MixedAction
+      rw [hCos]
+      ring
+    have hBound : (-4 * betaA) * eps ≤ -(3 * betaF + 8 * betaA) / 2 := by
+      have hMul := (le_div_iff₀ hPosDen).mp hEpsLeRatio
+      linarith
+    have hSecondNeg : 3 * betaF + 4 * betaA * (1 + c) < 0 := by
+      have hExpand : 3 * betaF + 4 * betaA * (1 + c) =
+          (3 * betaF + 8 * betaA) + (-4 * betaA) * eps := by
+        dsimp [c]
+        ring
+      linarith
+    have hFirstPos : 0 < (1 - c) / 3 := by
+      dsimp [c]
+      linarith
+    have hNegVal : su2MixedAction betaF betaA theta < 0 := by
+      rw [hActionEq]
+      exact mul_neg_of_pos_of_neg hFirstPos hSecondNeg
+    linarith [hAll theta]
+  · rintro ⟨hF, hWall⟩ theta
+    exact su2MixedAction_global_nonneg betaF betaA hF hWall theta
+
+private lemma su3CharacterAction_identity (betaF betaA u v : ℝ) :
+    su3CharacterAction betaF betaA u v =
+      (1 / 8) * (2 * (4 * betaF + 9 * betaA) * (1 - u) +
+        (-(9 * betaA)) * ((1 - u) ^ 2 + v ^ 2)) := by
+  unfold su3CharacterAction
+  ring
+
+private lemma su3CharacterAction_extends_su3MixedAction (betaF betaA theta : ℝ) :
+    su3CharacterAction betaF betaA ((1 + 2 * Real.cos theta) / 3) 0 =
+      su3MixedAction betaF betaA theta := by
+  unfold su3CharacterAction su3MixedAction
+  ring
+
+private lemma su3CharacterAction_global_nonneg (betaF betaA u v : ℝ)
+    (hDisk : u ^ 2 + v ^ 2 ≤ 1)
+    (hRegime : (betaA ≤ 0 ∧ 0 ≤ 4 * betaF + 9 * betaA) ∨ (0 ≤ betaF ∧ 0 ≤ betaA)) :
+    0 ≤ su3CharacterAction betaF betaA u v := by
+  have huLeOne : u ≤ 1 := by nlinarith [sq_nonneg v, sq_nonneg (1 - u)]
+  have hOneSubU : 0 ≤ 1 - u := by linarith
+  rcases hRegime with ⟨hANonpos, hWall⟩ | ⟨hFNonneg, hANonneg⟩
+  · rw [su3CharacterAction_identity]
+    have hTerm1 : 0 ≤ 2 * (4 * betaF + 9 * betaA) * (1 - u) := by nlinarith
+    have hSqSum : 0 ≤ (1 - u) ^ 2 + v ^ 2 := add_nonneg (sq_nonneg _) (sq_nonneg _)
+    have hTerm2 : 0 ≤ (-(9 * betaA)) * ((1 - u) ^ 2 + v ^ 2) := by nlinarith
+    linarith
+  · unfold su3CharacterAction
+    have hOneSubDisk : 0 ≤ 1 - (u ^ 2 + v ^ 2) := by linarith
+    have hTerm1 : 0 ≤ betaF * (1 - u) := mul_nonneg hFNonneg hOneSubU
+    have hTerm2 : 0 ≤ (9 / 8 : ℝ) * betaA * (1 - (u ^ 2 + v ^ 2)) := by nlinarith
+    linarith
+
+private lemma su3CharacterAction_z3_center (betaF betaA : ℝ) :
+    (-1 / 2 : ℝ) ^ 2 + (Real.sqrt 3 / 2) ^ 2 = 1 ∧
+    su3CharacterAction betaF betaA (-1 / 2) (Real.sqrt 3 / 2) = (3 / 2) * betaF := by
+  have hSqrt3Sq : (Real.sqrt 3) ^ 2 = 3 := Real.sq_sqrt (by norm_num)
+  have hOnCircle : (-1 / 2 : ℝ) ^ 2 + (Real.sqrt 3 / 2) ^ 2 = 1 := by
+    nlinarith [hSqrt3Sq]
+  have hVal : su3CharacterAction betaF betaA (-1 / 2) (Real.sqrt 3 / 2) = (3 / 2) * betaF := by
+    unfold su3CharacterAction
+    rw [hOnCircle]
+    ring
+  exact ⟨hOnCircle, hVal⟩
 
 private lemma hasDerivAt_su3MixedAction (betaF betaA theta : ℝ) :
     HasDerivAt (su3MixedAction betaF betaA)
@@ -872,24 +1091,51 @@ private lemma betaEff_pos_iff (N betaF betaA : ℝ) (hN : 1 < N) :
     field_simp [hDen.ne']
   rw [hEq, div_pos_iff_of_pos_right hDen]
 
-/-- **Headline Theorem 3:** Exact `SU(2)` and `SU(3)` mixed fundamental-adjoint single-plaquette
-    action derivatives proved via `HasDerivAt`, establishing the classical positivity walls
-    `S''(0) = (3 beta_F + 8 beta_A) / 12 > 0` for `SU(2)` (together with global non-negativity on
-    `beta_F >= 0, 3 beta_F + 8 beta_A >= 0`) and `S''(0) = (4 beta_F + 9 beta_A) / 6 > 0` for
-    `SU(3)`, the general `SU(N)` effective coupling formula `betaEff`, and exact tree-level
-    Symanzik weight uniqueness `c_0 = 4/3, c_4 = -1/12` cancelling the fourth derivative at zero. -/
+/-- **Headline Theorem 3:** Exact `SU(2)` mixed fundamental-adjoint single-plaquette action
+    derivatives via `HasDerivAt`, establishing the local `U = +I` curvature wall
+    `S''(0) = (3 beta_F + 8 beta_A) / 12 = (1 / 4) betaEff 2 beta_F beta_A`, exact center-flip
+    boundary `S(2 pi) = 2 beta_F` at `U = -I`, the sharp global non-negativity equivalence
+    `S(theta) >= 0` for all `theta` iff `beta_F >= 0` and `3 beta_F + 8 beta_A >= 0`, and the
+    explicit center-flip witness `(beta_F = -1, beta_A = 1)` (`S''(0) = 5 / 12 > 0` yet
+    `S(2 pi) = -2 < 0`), together with exact `SU(3)` derivatives along `diag(e^(i theta), e^(-i theta), 1)`
+    (`S''(0) = (4 beta_F + 9 beta_A) / 6 = (2 / 3) betaEff 3 beta_F beta_A`), global `SU(3)`
+    character-disk non-negativity on `u^2 + v^2 <= 1` and exact `Z_3` center value `(3 / 2) beta_F`,
+    the general `SU(N)` effective coupling formula `betaEff`, and 1D double-flux cosine tree-level
+    Symanzik weight uniqueness `c_0 = 4 / 3, c_4 = -1 / 12`. -/
 theorem thm_mixed_fundamental_adjoint_classical_positivity_wall_and_symanzik_bounds :
-    (∀ betaF betaA : ℝ,
-      su2MixedAction betaF betaA 0 = 0 ∧
-      HasDerivAt (su2MixedAction betaF betaA) 0 0 ∧
-      HasDerivAt (deriv (su2MixedAction betaF betaA)) ((3 * betaF + 8 * betaA) / 12) 0 ∧
-      (0 < deriv (deriv (su2MixedAction betaF betaA)) 0 ↔ 0 < 3 * betaF + 8 * betaA) ∧
-      (0 ≤ betaF → 0 ≤ 3 * betaF + 8 * betaA → ∀ theta : ℝ, 0 ≤ su2MixedAction betaF betaA theta)) ∧
-    (∀ betaF betaA : ℝ,
-      su3MixedAction betaF betaA 0 = 0 ∧
-      HasDerivAt (su3MixedAction betaF betaA) 0 0 ∧
-      HasDerivAt (deriv (su3MixedAction betaF betaA)) ((4 * betaF + 9 * betaA) / 6) 0 ∧
-      (0 < deriv (deriv (su3MixedAction betaF betaA)) 0 ↔ 0 < 4 * betaF + 9 * betaA)) ∧
+    ((∀ betaF betaA : ℝ,
+        su2MixedAction betaF betaA 0 = 0 ∧
+        su2MixedAction betaF betaA (2 * Real.pi) = 2 * betaF ∧
+        HasDerivAt (su2MixedAction betaF betaA) 0 0 ∧
+        HasDerivAt (deriv (su2MixedAction betaF betaA)) ((3 * betaF + 8 * betaA) / 12) 0 ∧
+        deriv (deriv (su2MixedAction betaF betaA)) 0 = (1 / 4) * betaEff 2 betaF betaA ∧
+        (0 < deriv (deriv (su2MixedAction betaF betaA)) 0 ↔ 0 < 3 * betaF + 8 * betaA) ∧
+        ((∀ theta : ℝ, 0 ≤ su2MixedAction betaF betaA theta) ↔
+          (0 ≤ betaF ∧ 0 ≤ 3 * betaF + 8 * betaA))) ∧
+      (deriv (deriv (su2MixedAction (-1) 1)) 0 = 5 / 12 ∧
+        0 < deriv (deriv (su2MixedAction (-1) 1)) 0 ∧
+        su2MixedAction (-1) 1 (2 * Real.pi) = -2 ∧
+        su2MixedAction (-1) 1 (2 * Real.pi) < 0)) ∧
+    ((∀ betaF betaA : ℝ,
+        su3MixedAction betaF betaA 0 = 0 ∧
+        HasDerivAt (su3MixedAction betaF betaA) 0 0 ∧
+        HasDerivAt (deriv (su3MixedAction betaF betaA)) ((4 * betaF + 9 * betaA) / 6) 0 ∧
+        deriv (deriv (su3MixedAction betaF betaA)) 0 = (2 / 3) * betaEff 3 betaF betaA ∧
+        (0 < deriv (deriv (su3MixedAction betaF betaA)) 0 ↔ 0 < 4 * betaF + 9 * betaA)) ∧
+      (∀ betaF betaA theta : ℝ,
+        su3CharacterAction betaF betaA ((1 + 2 * Real.cos theta) / 3) 0 =
+          su3MixedAction betaF betaA theta) ∧
+      (∀ betaF betaA u v : ℝ,
+        su3CharacterAction betaF betaA u v =
+          (1 / 8) * (2 * (4 * betaF + 9 * betaA) * (1 - u) +
+            (-(9 * betaA)) * ((1 - u) ^ 2 + v ^ 2))) ∧
+      (∀ betaF betaA u v : ℝ,
+        u ^ 2 + v ^ 2 ≤ 1 →
+        ((betaA ≤ 0 ∧ 0 ≤ 4 * betaF + 9 * betaA) ∨ (0 ≤ betaF ∧ 0 ≤ betaA)) →
+        0 ≤ su3CharacterAction betaF betaA u v) ∧
+      (∀ betaF betaA : ℝ,
+        (-1 / 2 : ℝ) ^ 2 + (Real.sqrt 3 / 2) ^ 2 = 1 ∧
+        su3CharacterAction betaF betaA (-1 / 2) (Real.sqrt 3 / 2) = (3 / 2) * betaF)) ∧
     ((∀ betaF betaA : ℝ,
         betaEff 2 betaF betaA = betaF + (8 / 3) * betaA ∧
         betaEff 3 betaF betaA = betaF + (9 / 4) * betaA) ∧
@@ -903,24 +1149,41 @@ theorem thm_mixed_fundamental_adjoint_classical_positivity_wall_and_symanzik_bou
       HasDerivAt (deriv (deriv (symanzikAction (4 / 3) (-(1 / 12))))) 0 0 ∧
       HasDerivAt (deriv (deriv (deriv (symanzikAction (4 / 3) (-(1 / 12)))))) 0 0) := by
   refine ⟨?_, ?_, ?_, ?_, ?_⟩
-  · intro betaF betaA
-    have h0 : su2MixedAction betaF betaA 0 = 0 := by
-      unfold su2MixedAction
-      norm_num
-    have h1 : HasDerivAt (su2MixedAction betaF betaA) 0 0 := by
-      have hRaw := hasDerivAt_su2MixedAction betaF betaA 0
-      simpa using hRaw
-    have h2 : HasDerivAt (deriv (su2MixedAction betaF betaA)) ((3 * betaF + 8 * betaA) / 12) 0 := by
-      have hRaw := hasDerivAt_su2MixedAction_second betaF betaA 0
-      convert hRaw using 1
-      norm_num
-      ring
-    have hWallIff : 0 < deriv (deriv (su2MixedAction betaF betaA)) 0 ↔ 0 < 3 * betaF + 8 * betaA := by
-      rw [h2.deriv]
-      constructor <;> intro h <;> linarith
-    exact ⟨h0, h1, h2, hWallIff,
-      fun hF hW theta => su2MixedAction_global_nonneg betaF betaA hF hW theta⟩
-  · intro betaF betaA
+  · refine ⟨?_, ?_⟩
+    · intro betaF betaA
+      have h0 : su2MixedAction betaF betaA 0 = 0 := by
+        unfold su2MixedAction
+        norm_num
+      have hTwoPi : su2MixedAction betaF betaA (2 * Real.pi) = 2 * betaF :=
+        su2MixedAction_at_two_pi betaF betaA
+      have h1 : HasDerivAt (su2MixedAction betaF betaA) 0 0 := by
+        have hRaw := hasDerivAt_su2MixedAction betaF betaA 0
+        simpa using hRaw
+      have h2 : HasDerivAt (deriv (su2MixedAction betaF betaA)) ((3 * betaF + 8 * betaA) / 12) 0 := by
+        have hRaw := hasDerivAt_su2MixedAction_second betaF betaA 0
+        convert hRaw using 1
+        norm_num
+        ring
+      have hEff : deriv (deriv (su2MixedAction betaF betaA)) 0 = (1 / 4) * betaEff 2 betaF betaA := by
+        rw [h2.deriv]
+        unfold betaEff
+        ring
+      have hWallIff : 0 < deriv (deriv (su2MixedAction betaF betaA)) 0 ↔ 0 < 3 * betaF + 8 * betaA := by
+        rw [h2.deriv]
+        constructor <;> intro h <;> linarith
+      exact ⟨h0, hTwoPi, h1, h2, hEff, hWallIff, su2MixedAction_global_nonneg_iff betaF betaA⟩
+    · have h2W : HasDerivAt (deriv (su2MixedAction (-1) 1)) (5 / 12) 0 := by
+        have hRaw := hasDerivAt_su2MixedAction_second (-1) 1 0
+        convert hRaw using 1
+        norm_num
+      have hD2 : deriv (deriv (su2MixedAction (-1) 1)) 0 = 5 / 12 := h2W.deriv
+      have hPiW : su2MixedAction (-1) 1 (2 * Real.pi) = -2 := by
+        rw [su2MixedAction_at_two_pi]
+        norm_num
+      exact ⟨hD2, by linarith, hPiW, by linarith⟩
+  · refine ⟨?_, su3CharacterAction_extends_su3MixedAction, su3CharacterAction_identity,
+      su3CharacterAction_global_nonneg, su3CharacterAction_z3_center⟩
+    intro betaF betaA
     have h0 : su3MixedAction betaF betaA 0 = 0 := by
       unfold su3MixedAction
       norm_num
@@ -932,10 +1195,14 @@ theorem thm_mixed_fundamental_adjoint_classical_positivity_wall_and_symanzik_bou
       convert hRaw using 1
       norm_num
       ring
+    have hEff : deriv (deriv (su3MixedAction betaF betaA)) 0 = (2 / 3) * betaEff 3 betaF betaA := by
+      rw [h2.deriv]
+      unfold betaEff
+      ring
     have hWallIff : 0 < deriv (deriv (su3MixedAction betaF betaA)) 0 ↔ 0 < 4 * betaF + 9 * betaA := by
       rw [h2.deriv]
       constructor <;> intro h <;> linarith
-    exact ⟨h0, h1, h2, hWallIff⟩
+    exact ⟨h0, h1, h2, hEff, hWallIff⟩
   · refine ⟨fun betaF betaA => ?_, fun N betaF betaA hN => betaEff_pos_iff N betaF betaA hN⟩
     constructor <;> unfold betaEff <;> ring
   · intro c0 c4

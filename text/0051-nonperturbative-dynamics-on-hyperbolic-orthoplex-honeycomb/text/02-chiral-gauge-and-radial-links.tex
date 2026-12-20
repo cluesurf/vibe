@@ -34,7 +34,28 @@ W(\phi) &\;=\; I + g^2 G_{RL}(U_-)\, B_L(\phi)^T\, G_{RL}(U_+)^T\, B_R(\phi), \\
 \label{eq:bilinear-kernel}
 \bigl(M_{\mathrm{Maj}}^{-1}\bigr)_{\psi_-, \psi_+} &\;=\; -\frac{1}{g}\bigl(W(\phi)^{-1} - I\bigr) B_R(\phi)^{-1}.
 \end{align}
-Direct unreduced Parlett--Reid Pfaffian elimination on the $2$-site even-parity quotient $D_4 / \Lambda_2$ ($L_5 = 2$, $N = 768$) verifies exact skew-symmetry to $0$, $\Pf(M_{\mathrm{Maj}})^2 = \det(M_{\mathrm{Maj}})$ to $9.09 \times 10^{-13}$ in log-magnitude and $1.15 \times 10^{-11}$ in phase, agreement with~\eqref{eq:pfaffian-schur} to $1.71 \times 10^{-13}$ (log) and $5.76 \times 10^{-13}$ (phase), and exact matching of all $28$ closed-form Majorana bilinears~\eqref{eq:bilinear-kernel} against direct $768 \times 768$ inversion to $8.88 \times 10^{-16}$. On the $8$-site $[2, 2, 2, 2]$ $D_4$ torus ($N = 512$ boundary matrix), Parlett--Reid verification passes to $2.27 \times 10^{-13}$ (log) and $6.47 \times 10^{-12}$ (phase) at $L_5 = 2$, and to $2.84 \times 10^{-13}$ (log) and $7.01 \times 10^{-12}$ (phase) at $L_5 = 4$~\cite{pollard2026repo}.
+Direct unreduced Parlett--Reid Pfaffian elimination on the $2$-site even-parity quotient $D_4 / \Lambda_2$ ($\Lambda_2 = \langle(1,1,0,0), (1,-1,0,0), (0,0,1,1), (0,0,1,-1)\rangle$, $L_5 = 2$, $N = 768$) and on the $8$-site $[2, 2, 2, 2]$ $D_4$ boundary matrix ($N = 512$, $L_5 \in \{2, 4\}$) verifies every algebraic identity in~\eqref{eq:pfaffian-schur}--\eqref{eq:bilinear-kernel} to machine precision (Table~\ref{tab:pfaffian-gates})~\cite{pollard2026repo}.
+
+\begin{table}[tb]
+\centering
+\caption{Exact Parlett--Reid Pfaffian, Schur-complement reduction, and closed-form $28$-bilinear verification residuals on $D_4 / \Lambda_2$ ($N = 768$) and $[2, 2, 2, 2]$ $D_4$ ($N = 512$)~\cite{pollard2026repo}.}
+\label{tab:pfaffian-gates}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{4.5pt}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Algebraic verification gate & Measured residual & Target bound \\
+\midrule
+Unreduced $N = 768$ skew-symmetry $\|M_{\mathrm{Maj}} + M_{\mathrm{Maj}}^T\|_\infty$ & $0.00$ & $< 10^{-14}$ \\
+Unreduced $N = 768$ Parlett--Reid $|2\log|\Pf| - \log|\det||$ / phase $\Pf^2/\det$ & $9.09 \times 10^{-13}$ / $1.15 \times 10^{-11}$ & $< 10^{-10}$ \\
+Unreduced $N = 768$ vs Schur $W(\phi)$ log / relative phase error & $1.71 \times 10^{-13}$ / $5.76 \times 10^{-13}$ & $< 10^{-10}$ \\
+Closed-form $28$ Majorana bilinears vs full $768 \times 768$ inverse $M_{\mathrm{Maj}}^{-1}$ & $8.88 \times 10^{-16}$ & $< 10^{-11}$ \\
+$8$-site $N = 512$ boundary Parlett--Reid ($L_5 = 2$) log / phase error & $2.27 \times 10^{-13}$ / $6.47 \times 10^{-12}$ & $< 10^{-10}$ \\
+$8$-site $N = 512$ boundary Parlett--Reid ($L_5 = 4$) log / phase error & $2.84 \times 10^{-13}$ / $7.01 \times 10^{-12}$ & $< 10^{-10}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \needspace{4\baselineskip}
 \begin{theorem}[Quaternionic Kramers Positivity]
@@ -111,7 +132,12 @@ At the same time, the full $16$-flavor slab spectrum ($L_5 = 4$, $N = 5{,}120$) 
 \subsection{Radial Links}
 \label{subsec:radial-links}
 
-To remove the static $U_y = I$ restriction of earlier slab checks, we introduce genuine five-dimensional dynamical radial gauge links $U_y(x, y) \in \mathrm{SU}(2)_L \times U(1)$ directly into the Shamir radial hopping terms $-P_L U_y(x, y)\psi(x, y+1)$ and $-P_R U_y^\dagger(x, y-1)\psi(x, y-1)$ across $y = 0, \dots, L_5$ ($L_5 \in \{4, 6\}$) on the $[4, 2, 4, 2]$ horosphere lattice. Local five-dimensional gauge covariance $K(U') = L K(U) L^\dagger$ under arbitrary $g(x, y) \in \mathrm{SU}(2)_L \times U(1)$ holds to machine precision: $1.99 \times 10^{-13}$ on the dense $N = 256$ determinant ($[2, 2, 2, 2]$, $L_5 = 1$), $3.39 \times 10^{-16}$ on $N = 3{,}584$ operator covariance, $6.83 \times 10^{-15}$ on $\Delta\sigma_0$, $3.19 \times 10^{-15}$ on $\Delta m_{\mathrm{mirror}}$, and $2.84 \times 10^{-14}$ on adjoint inner-product consistency across all $48$ evaluated slabs~\cite{pollard2026repo}.
+To remove the static $U_y = I$ restriction of earlier slab checks, we introduce genuine five-dimensional dynamical radial gauge links $U_y(x, y) \in \mathrm{SU}(2)_L \times U(1)$ directly into the Shamir radial hopping terms,
+\begin{equation}
+\label{eq:radial-hopping}
+\bigl(D_{\mathrm{rad}}\psi\bigr)(x, y) \;=\; -P_L U_y(x, y)\,\psi(x, y + 1) - P_R U_y^\dagger(x, y - 1)\,\psi(x, y - 1),
+\end{equation}
+across $y = 0, \dots, L_5$ ($L_5 \in \{4, 6\}$) on the $[4, 2, 4, 2]$ horosphere lattice. Local five-dimensional gauge covariance $K(U') = L K(U) L^\dagger$ under arbitrary $g(x, y) \in \mathrm{SU}(2)_L \times U(1)$ holds to machine precision: $1.99 \times 10^{-13}$ on the dense $N = 256$ determinant ($[2, 2, 2, 2]$, $L_5 = 1$), $3.39 \times 10^{-16}$ on $N = 3{,}584$ operator covariance, $6.83 \times 10^{-15}$ on $\Delta\sigma_0$, $3.19 \times 10^{-15}$ on $\Delta m_{\mathrm{mirror}}$, and $2.84 \times 10^{-14}$ on adjoint inner-product consistency across all $48$ evaluated slabs~\cite{pollard2026repo}.
 
 We thermalize four five-dimensional anisotropic gauge ensembles ($16$ full five-dimensional heatbath sweeps per coupling, $g = 2.0$, $M_5 = 0.75$) spanning $\beta_{\mathrm{UV}} \in \{14.0, 8.88, 6.0, 5.0, 3.6, 2.5\}$: the baseline four-dimensional $y$-independent slice ($U_y = I$), a flat unwarped five-dimensional action ($\beta_4(y) = \beta_5(y) = \beta_{\mathrm{UV}}$), a warped $\mathrm{AdS}_5$ proper action with golden-ratio radial plaquette weights $\beta_4(y) = \beta_{\mathrm{UV}}$ and $\beta_5(y) = \beta_{\mathrm{UV}} \varphi^{-(2y+1)}$, and a warped $\mathrm{AdS}_5$ infrared-damped action where horosphere plaquettes are also suppressed as $\beta_4(y) = \beta_{\mathrm{UV}} \varphi^{-2y}$.
 
@@ -165,69 +191,65 @@ Separated heatbath-proposal, over-relaxation-proposal, and $\mathbb{Z}_{N_c}$ ce
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.72, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.45) rectangle (18.45, 5.75);
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.38) {Five-Dimensional Radial Link Localization and Clean $Q_3^{(192)}$ Mixed-Action Stability Walls};
+\begin{tikzpicture}[>=Stealth, scale=0.71, transform shape]
+  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.45) rectangle (18.65, 6.18);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.82) {Five-Dimensional Radial Link Localization and Clean $Q_3^{(192)}$ Mixed-Action Stability Walls};
 
   % Left Panel: 5D Radial Link Schematic
-  \begin{scope}[shift={(0.20, 0.25)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (0.00, 4.55) {A. Dynamical Radial Links $U_y(x, y)$ Across $L_5 = 6$ ($\beta_{\mathrm{UV}} = 8.88$)};
-    \draw[twZincRule, rounded corners=2pt, fill=twZincRule!12, line width=0.5pt] (0.00, 0.10) rectangle (7.95, 4.25);
+  \begin{scope}[shift={(0.20, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (0.00, 5.02) {A. Dynamical Links $U_y(x, y)$ ($L_5 = 6$, $\beta_{\mathrm{UV}} = 8.88$)};
+    \draw[twZincRule, rounded corners=2pt, fill=twZincRule!12, line width=0.5pt] (0.00, 0.15) rectangle (8.05, 4.62);
 
-    % Brane walls
-    \draw[twBlue, fill=twBlue!12, line width=0.9pt, rounded corners=1.5pt] (0.30, 0.45) rectangle (1.45, 3.90);
-    \node[font=\tiny\bfseries, text=twBlue, align=center] at (0.875, 3.45) {Chiral\\wall\\$y = 0$};
-    \node[font=\tiny, text=twZincInk, align=center] at (0.875, 1.35) {$\mathbf{16}_L$\\$y_0 = 0.84$};
+    % Brane walls (narrower for ample interior text clearance)
+    \draw[twBlue, fill=twBlue!12, line width=0.9pt, rounded corners=1.5pt] (0.22, 0.45) rectangle (1.28, 4.30);
+    \node[font=\tiny\bfseries, text=twBlue, align=center] at (0.75, 3.72) {Chiral\\wall\\$y = 0$};
+    \node[font=\tiny, text=twZincInk, align=center] at (0.75, 1.38) {$\mathbf{16}_L$\\$y_0\!=\!0.84$};
 
-    \draw[twViolet, fill=twViolet!12, line width=0.9pt, rounded corners=1.5pt] (6.45, 0.45) rectangle (7.65, 3.90);
-    \node[font=\tiny\bfseries, text=twViolet, align=center] at (7.05, 3.45) {Mirror\\wall\\$y = L_5$};
-    \node[font=\tiny, text=twZincInk, align=center] at (7.05, 1.35) {$\mathrm{Spin}(7)$\\$S^3$ rotor};
+    \draw[twViolet, fill=twViolet!12, line width=0.9pt, rounded corners=1.5pt] (6.74, 0.45) rectangle (7.83, 4.30);
+    \node[font=\tiny\bfseries, text=twViolet, align=center] at (7.285, 3.72) {Mirror\\wall\\$y = L_5$};
+    \node[font=\tiny, text=twZincInk, align=center] at (7.285, 1.38) {$\mathrm{Spin}(7)$\\$S^3$ rotor};
 
     % Upper track: Flat 5D unwarped
-    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (1.70, 3.65) {Flat $5\mathrm{D}$ unwarped ($w = 1$)};
-    \foreach \x in {2.05, 3.05, 4.05, 5.05, 6.05} {
-      \fill[twEmerald] (\x, 3.05) circle (2.2pt);
+    \node[font=\tiny\bfseries, text=twEmerald] at (4.01, 4.02) {Flat $5\mathrm{D}$ unwarped ($w = 1$)};
+    \draw[twEmerald, line width=1.15pt] (1.28, 3.38) -- (6.74, 3.38);
+    \foreach \x in {1.95, 2.98, 4.01, 5.04, 6.07} {
+      \fill[twEmerald] (\x, 3.38) circle (2.2pt);
     }
-    \draw[twEmerald, line width=1.1pt] (1.45, 3.05) -- (6.45, 3.05);
-    \node[font=\tiny, text=twEmerald, align=center] at (3.95, 2.62) {$1 - u_5 \approx 0.07$ uniform \quad $\vert$ \quad leak $5.26 \times 10^{-5}$ ($4.9\times$ lower)};
+    \node[font=\tiny, text=twEmerald, align=center] at (4.01, 2.86) {$1 - u_5 \approx 0.07$ uniform\\$L_6$ leak $5.26 \times 10^{-5}$ ($4.9\times$ lower)};
 
     % Divider
-    \draw[twZincRule, dashed, line width=0.5pt] (1.60, 2.20) -- (6.30, 2.20);
+    \draw[twZincRule, dashed, line width=0.55pt] (1.55, 2.34) -- (6.47, 2.34);
 
     % Lower track: Warped AdS5 proper
-    \node[anchor=west, font=\tiny\bfseries, text=twPink] at (1.70, 1.85) {Bare warped $\beta_5(y) = \beta_{\mathrm{UV}}\varphi^{-(2y+1)}$};
-    \draw[twBlue, line width=1.1pt] (1.45, 1.25) -- (3.05, 1.25);
-    \draw[twPink, line width=0.9pt, densely dashed] (3.05, 1.25) -- (6.45, 1.25);
-    \fill[twBlue] (2.05, 1.25) circle (2.2pt);
-    \fill[twBlue] (3.05, 1.25) circle (2.2pt);
-    \fill[twPink] (4.05, 1.25) circle (2.6pt);
-    \fill[twPink] (5.05, 1.25) circle (2.9pt);
-    \fill[twPink] (6.05, 1.25) circle (3.2pt);
-    \node[font=\tiny, text=twPink, align=center] at (3.95, 0.72) {Deep IR Haar disorder ($1 - u_5 \approx 1.00$) $\Rightarrow$ $\mathrm{chirV} = 0.72$};
+    \node[font=\tiny\bfseries, text=twPink] at (4.01, 1.98) {Bare warped $\beta_5(y) = \beta_{\mathrm{UV}}\varphi^{-(2y+1)}$};
+    \draw[twBlue, line width=1.15pt] (1.28, 1.38) -- (2.98, 1.38);
+    \draw[twPink, line width=0.95pt, densely dashed] (2.98, 1.38) -- (6.74, 1.38);
+    \fill[twBlue] (1.95, 1.38) circle (2.2pt);
+    \fill[twBlue] (2.98, 1.38) circle (2.2pt);
+    \fill[twPink] (4.01, 1.38) circle (2.6pt);
+    \fill[twPink] (5.04, 1.38) circle (2.9pt);
+    \fill[twPink] (6.07, 1.38) circle (3.2pt);
+    \node[font=\tiny, text=twPink, align=center] at (4.01, 0.84) {Deep IR Haar disorder ($1 - u_5 \approx 1.00$)\\mid-bulk defects $\Rightarrow$ $\mathrm{chirV} = 0.72$};
   \end{scope}
 
   % Right Panel: Quantitative (beta_F, beta_A) Phase Diagram on Q3(192)
-  % X-axis: beta_F from 0 to 11 -> x in [0, 7.6] (scale 0.68 per unit)
-  % Y-axis: beta_A from -2.3 to +0.8 -> y in [0.4, 4.1] (zero at y=3.15, scale 1.18 per unit)
-  \begin{scope}[shift={(9.30, 0.25)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.30, 4.55) {B. Mixed-Action Phase Lines vs Classical Walls on $Q_3^{(192)}$};
+  % X: beta_F from 0 to 11 -> x in [0, 7.6] (scale 0.68 per unit)
+  % Y: beta_A from -2.2 to +0.8 -> y in [0.55, 4.15] (zero at y=3.15, scale 1.18 per unit)
+  \begin{scope}[shift={(9.55, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 5.02) {B. Mixed-Action Phase Lines on $Q_3^{(192)}$};
 
     % Shaded unstable wedge for SU(2): beta_F < -(8/3)*beta_A
-    % beta_A=0 -> beta_F=0 (0, 3.15); beta_A=-2.2 -> beta_F=5.867 (3.99, 0.55)
     \fill[twPink!10] (0.00, 3.15) -- (3.99, 0.55) -- (0.00, 0.55) -- cycle;
 
     % Axes
-    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.95, 0.55) node[right, font=\tiny\bfseries] {$\beta_F$};
-    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above, font=\tiny\bfseries] {$\beta_A$};
-    % Zero beta_A reference line
-    \draw[twZincRule, line width=0.5pt] (0.00, 3.15) -- (7.80, 3.15);
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (8.05, 0.55) node[right, font=\tiny\bfseries] {$\beta_F$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.28) node[above=2pt, font=\tiny\bfseries] {$\beta_A$};
+    \draw[twZincRule, line width=0.5pt] (0.00, 3.15) -- (7.85, 3.15);
 
-    % X ticks: 0, 2, 4, 6, 8, 10
     \foreach \bf/\lbl in {0/0, 1.36/2, 2.72/4, 4.08/6, 5.44/8, 6.80/10} {
       \draw[twZincInk, line width=0.5pt] (\bf, 0.55) -- (\bf, 0.45);
-      \node[font=\tiny, text=twZinc] at (\bf, 0.26) {$\lbl$};
+      \node[font=\tiny, text=twZinc] at (\bf, 0.24) {$\lbl$};
     }
-    % Y ticks: -2, -1, 0, +0.5
     \foreach \ba/\y/\lbl in {-2/0.79/-2, -1/1.97/-1, 0/3.15/0, 0.5/3.74/+0.5} {
       \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
       \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\lbl$};
@@ -235,35 +257,33 @@ Separated heatbath-proposal, over-relaxation-proposal, and $\mathbb{Z}_{N_c}$ ce
 
     % Classical wall SU(2): beta_F = -(8/3) beta_A -> (0, 3.15) to (3.99, 0.55)
     \draw[twPink, dashed, line width=0.95pt] (0.00, 3.15) -- (3.99, 0.55);
-    \node[font=\tiny\bfseries, text=twPink, rotate=-33, anchor=north] at (1.55, 2.08) {$3\beta_F + 8\beta_A = 0$};
+    \node[font=\tiny\bfseries, text=twPink, rotate=-33, anchor=south] at (1.92, 1.98) {$3\beta_F\!+\!8\beta_A\!=\!0$};
 
     % Classical wall SU(3): beta_F = -(9/4) beta_A -> (0, 3.15) to (3.37, 0.55)
     \draw[twViolet, dotted, line width=0.95pt] (0.00, 3.15) -- (3.37, 0.55);
-    \node[font=\tiny, text=twViolet, anchor=west] at (0.12, 0.88) {$4\beta_F\!+\!9\beta_A\!=\!0$};
+    \node[font=\tiny, text=twViolet, anchor=west] at (0.14, 0.84) {$4\beta_F\!+\!9\beta_A\!=\!0$};
 
-    % SU(2) transition curve: (2.491, 0.5), (3.050, 0), (3.606, -0.5), (4.420, -1.0), (5.424, -1.5), (6.483, -2.0)
-    % x = 0.68 * beta_F, y = 3.15 + 1.18 * beta_A
+    % SU(2) transition curve
     \draw[twBlue, line width=1.15pt]
       (1.694, 3.740) -- (2.074, 3.150) -- (2.452, 2.560) -- (3.006, 1.970) -- (3.688, 1.380) -- (4.408, 0.790);
     \foreach \x/\y in {1.694/3.740, 2.074/3.150, 2.452/2.560, 3.006/1.970, 3.688/1.380, 4.408/0.790} {
       \fill[twBlue] (\x, \y) circle (2.2pt);
     }
-    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.22, 3.55) {$\mathrm{SU}(2)$ $\beta_{F,c}$};
-    \node[font=\tiny, text=twBlue, anchor=west] at (2.52, 2.86) {$\Delta P: 0.088 \to 0.036$};
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (2.18, 3.72) {$\mathrm{SU}(2)$ $\beta_{F,c}$};
+    \node[font=\tiny, text=twBlue, anchor=west] at (2.58, 2.75) {$\Delta P: 0.088 \to 0.036$};
 
     % Wall collision callout at beta_A=-2
-    \draw[twPink, ->, line width=0.7pt] (4.408, 0.790) -- (3.76, 0.790);
-    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (4.55, 0.84) {wall hit};
+    \draw[twPink, ->, line width=0.75pt] (4.38, 0.790) -- (3.76, 0.790);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (4.54, 0.83) {wall hit};
 
-    % SU(3) transition curve: (7.665, 0), (9.035, -1.0), (10.283, -2.0)
+    % SU(3) transition curve
     \draw[twEmerald, line width=1.15pt]
       (5.212, 3.150) -- (6.144, 1.970) -- (6.992, 0.790);
     \foreach \x/\y in {5.212/3.150, 6.144/1.970, 6.992/0.790} {
       \fill[twEmerald] (\x, \y) circle (2.3pt);
     }
-    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (5.38, 3.45) {$\mathrm{SU}(3)$ $\beta_{F,c}$};
-    \node[font=\tiny, text=twEmerald, anchor=west] at (5.75, 2.55) {1st-order};
-    \node[font=\tiny, text=twEmerald, anchor=west] at (5.75, 2.28) {$\Delta P \ge 0.073$};
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (5.38, 3.50) {$\mathrm{SU}(3)$ $\beta_{F,c}$};
+    \node[font=\tiny, text=twEmerald, anchor=west, align=left] at (5.92, 2.50) {1st-order\\$\Delta P \ge 0.073$};
   \end{scope}
 \end{tikzpicture}
 \caption{Left: contrasting dynamical five-dimensional radial links $U_y(x, y)$ under flat unwarped versus bare golden-ratio warped actions at $\beta_{\mathrm{UV}} = 8.88$. Right: measured first-order transition curves $\beta_{F,c}(\beta_A)$ for $\mathrm{SU}(2)$ and $\mathrm{SU}(3)$ on $Q_3^{(192)}$ approaching the classical stability walls $3\beta_F + 8\beta_A = 0$ and $4\beta_F + 9\beta_A = 0$ without opening a continuous second-order endpoint~\cite{pollard2026repo}.}
