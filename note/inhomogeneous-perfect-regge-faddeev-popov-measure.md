@@ -138,7 +138,7 @@ This regulator confines all four generalized thimble manifolds $M_T$ ($T \in \{0
 | `1.00` | `16x16` | `0.97320` | `0.40209 - 0.00507i` | `0.40209 - 0.00507i` | `0.41071 - 0.04901i` | `1.86e-2` |
 | `1.50` | `16x16` | `0.99386` | `0.40210 - 0.00507i` | `0.40210 - 0.00507i` | `0.41074 - 0.04905i` | `1.88e-2` |
 
-At $T = 0.00$, the `Missing-Δ_FP` entry (`0.35436 - 0.33410i`) is tail-truncated because dropping $\Delta_{\mathrm{FP}}^{(1)} \sim e^{-13 r}$ multiplies the integrand by $e^{+13 r}$ and shifts the Gaussian peak by $+13 / 35 \approx +0.37$ outside the $T = 0$ `5.5 σ` integration window, whereas the reported `6.10%` to `10.99%` missing-$\Delta_{\mathrm{FP}}$ discrepancy is evaluated at peak thimble flow $T = 1.50$.
+At $T = 0.00$, the `Missing-Δ_FP` entry (`0.35436 - 0.33410i`) is tail-truncated because dropping $\Delta_{\mathrm{FP}}^{(1)} \sim e^{-13 r}$ multiplies the integrand by $e^{+13 r}$, shifting the Gaussian peak by $+13 / 35 \approx +0.37$ (`+2.2 σ`) so its upper tail extends past the $T = 0$ `5.5 σ` cutoff (`r = +0.93`), whereas the reported `6.10%` to `10.99%` missing-$\Delta_{\mathrm{FP}}$ discrepancy is evaluated at peak thimble flow $T = 1.50$.
 
 Summary of Gaussian-regulated measure invariants at peak thimble flow ($T = 1.50$):
 

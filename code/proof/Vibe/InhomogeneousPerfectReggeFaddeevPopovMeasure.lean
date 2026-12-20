@@ -30,7 +30,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Inhomogeneous Perfect Regge Action, Discrete Faddeev-Popov Measure, and Massless Spin-2 Helicity Spectrum
 
-Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing abstract orbit Bianchi / symmetric-Hessian / Bahr-Dittrich Schur-complement identities, 1D continuous `C¹` Faddeev-Popov gauge invariance vs nonlinear missing-FP breaking, and 4D mostly-plus linearized Einstein gauge kernel, Ward identity, de Donder propagator inversion (`2 * gravitonResidue (1/2)`), and massless two-helicity zero-trace-ghost decomposition.
+
+Does not prove: Flat diffeomorphism invariance or fine-block SPD for the 4D simplicial Regge action itself, 4D gauge-orbit Faddeev-Popov quotients or holomorphic multi-dimensional Picard-Lefschetz contours, the nonlinear or massive 6th-DOF Boulware-Deser pole at `m_BD²`, or the non-perturbative continuum `a → 0` 4D quantum gravity measure.
+
+Detailed scope:
 (1) exact nonlinear discrete Bianchi identity along any differentiable one-parameter symmetry orbit,
     exact linearized gauge zero-mode kernel `H * J = 0` and linearized discrete Bianchi identity
     `Jᵀ * H = 0` for any symmetric Hessian `H` invariant under gauge shifts `x ↦ x + J *ᵥ ξ`, and
@@ -64,7 +68,7 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     massive Fierz-Pauli `m → 0` vDVZ trace weight `a = 1 / 3`, and strictly negative massless
     scalar/trace ghost for every `a > 1 / 2`).
 
-Does not prove:
+Detailed exclusions:
 - Theorem 1 formalizes abstract orbit-invariance, symmetric-Hessian, and block-Schur matrix
   identities rather than proving flat diffeomorphism invariance or fine-block positive definiteness
   for the 4D simplicial Regge action itself.

@@ -4209,9 +4209,9 @@ function buildDiamondComplexEdgeLengths(
 //   to a genuinely NONZERO field-dependent vertex position xi_*^{(1)}(r, q) != 0!
 //   Solving chi^{(1)}(s(r, q; xi)) = 0 gives exact slice coordinates xi_*^{(1)}(r, q) != 0,
 //   exact full 4x4 Faddeev-Popov matrix M_FP^{(1)} = d chi^{(1)} / d xi at xi = xi_*^{(1)},
-//   and exact full 4x4 constraint-elimination matrix M_v^{(1)} = d chi^{(1)} / d v (fixed u) +
-//   the exact slice-to-orbit Jacobian det(d(u, v) / d(a^2, xi)) so the gauge-fixed integral
-//   over physical moduli (r, q) is 100% exact without ever cancelling Delta_FP by hand!
+//   and exact full 4x4 constraint-elimination matrix M_v^{(1)} = d (chi^{(1)} o Phi) / d v (fixed a) +
+//   the exact slice-to-orbit Jacobian det(d(u, v) / d(a^2, xi)) so the holomorphic Jacobian identity
+//   det(d chi^{(1)} / d xi) / det(d(chi^{(1)} o Phi) / d v) = 16 a_0 a_1 a_2 a_3 holds on the complex contour!
 interface GaugeSliceDeterminants {
   readonly sliceShiftXi: readonly ComplexNumber[]
   readonly sliceResidualModulus: number
@@ -6337,13 +6337,11 @@ function runPart2BPolarizationAndGhostAudit(
   const helicityMinusTwoResidue = residueMatrixRaw[1]![1]!
   const boulwareDeserSixthModeGhostResidueAtExactDiffeo = Math.abs(residueMatrixRaw[2]![2]!)
 
-  // 3. Weakly nonlinear / curved Boulware-Deser 6th-mode ghost audit comparing bare Regge (Level 0)
-  //    against Bahr-Dittrich geodesic-refined Regge (Level 1 and Level 2) at physical probe scale:
-  //    When diffeomorphism invariance is broken by a non-Fierz-Pauli curvature lift lambda_lift,
-  //    the scalar trace / longitudinal sector acquires an extra ghost pole at finite k^2_ghost = m_ghost^2
-  //    whose negative-norm ghost strength scales directly with the diffeomorphism breaking lift!
-  //    Measure the exact spurious scalar trace susceptibility |T_tr^T (D_broken(k) - D_exact(k)) T_tr|
-  //    at a fixed off-shell physical momentum k = (1.0, 0, 0, 1.05) (k^2 = 0.1025)!
+  // 3. Flat-space off-shell harmonic-gauge-fixed trace susceptibility shift comparing bare Regge (Level 0)
+  //    against Bahr-Dittrich dome-refined Regge (Level 1 and Level 2) gauge-to-physical lift ratios:
+  //    Injecting a toy non-Fierz-Pauli mass term M_bare = (1/2) lambda (h_{mu nu} h^{mu nu} - 0.25 h^2)
+  //    into the harmonic-gauge-fixed flat Lichnerowicz matrix at k = (1.0, 0, 0, 1.05) (k^2 = 0.1025)
+  //    measures the trace susceptibility shift |T_tr^T (D_broken(k) - D_exact(k)) T_tr| = lambda / [k^2 (k^2 + lambda)].
   const offShellMomentum: readonly [number, number, number, number] = [1.0, 0, 0, 1.05]
   const exactOffShellKinetic = buildLorentzianLichnerowiczMatrix10(offShellMomentum, 0, true)
   const traceSource = conservedSourcesRaw[2]!

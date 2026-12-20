@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,181` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,193` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3705,7 +3705,35 @@ private def manifest_Interacting4DD4ReggePicardLefschetzThimbleFlow : List Unit 
   checkHeadline (@Vibe.Interacting4DD4ReggePicardLefschetzThimbleFlow.thm_stokes_ray_condition_and_simplicial_branch_locus_safe_radius)
 ]
 
-/-- Complete `2,181`-theorem manifest aggregator summing ALL `377` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.WarpedHardWallYMConfinementAndTomboulisBounds` (3 headline theorems). -/
+private def manifest_WarpedHardWallYMConfinementAndTomboulisBounds : List Unit := [
+  checkHeadline (@Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_warped_hardwall_sturm_liouville_gap_vs_neumann_zero_mode),
+  checkHeadline (@Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_osterwalder_seiler_ir_brane_gap_and_tube_confinement_bounds),
+  checkHeadline (@Vibe.WarpedHardWallYMConfinementAndTomboulisBounds.thm_tomboulis_rp_block_spin_character_bounds_and_clay_remainder_obstruction)
+]
+
+/-- `Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure` (3 headline theorems). -/
+private def manifest_InhomogeneousPerfectReggeFaddeevPopovMeasure : List Unit := [
+  checkHeadline (@Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_flat_regge_diffeomorphism_kernel_bianchi_and_schur_complement_restoration),
+  checkHeadline (@Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_exact_discrete_faddeev_popov_gauge_invariance_and_missing_fp_breaking),
+  checkHeadline (@Vibe.InhomogeneousPerfectReggeFaddeevPopovMeasure.thm_lorentzian_lichnerowicz_spin2_two_helicities_and_zero_trace_ghost)
+]
+
+/-- `Vibe.IntegerBoostRigidityAndInteracting4DCausalNet` (3 headline theorems). -/
+private def manifest_IntegerBoostRigidityAndInteracting4DCausalNet : List Unit := [
+  checkHeadline (@Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_integer_lorentz_boost_so31_z_d31_invariance_and_rank2_rank4_tensor_rigidity),
+  checkHeadline (@Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_discrete_strict_lightcone_partial_wave_unitarity_and_optical_theorem.{0, 0}),
+  checkHeadline (@Vibe.IntegerBoostRigidityAndInteracting4DCausalNet.thm_rieffel_warped_bls_wedge_scattering_and_araki_woods_type_dichotomy)
+]
+
+/-- `Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering` (3 headline theorems). -/
+private def manifest_DiscreteOrthoplexUnificationYukawaAndSequestering : List Unit := [
+  checkHeadline (@Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_orthoplex_boundary_chain_complex_euler_and_hodge_spectrum),
+  checkHeadline (@Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_one_loop_split_multiplet_unification_ratio_and_proton_lifetime_scaling),
+  checkHeadline (@Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering.thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity)
+]
+
+/-- Complete `2,193`-theorem manifest aggregator summing ALL `381` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4083,4 +4111,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_CurvedD4HorizonEntanglementAreaAndModularFlow.length +
   manifest_ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.length +
   manifest_UnquenchedSpin7PfaffianRadial5DChiralAndMixedQ3.length +
-  manifest_Interacting4DD4ReggePicardLefschetzThimbleFlow.length
+  manifest_Interacting4DD4ReggePicardLefschetzThimbleFlow.length +
+  manifest_WarpedHardWallYMConfinementAndTomboulisBounds.length +
+  manifest_InhomogeneousPerfectReggeFaddeevPopovMeasure.length +
+  manifest_IntegerBoostRigidityAndInteracting4DCausalNet.length +
+  manifest_DiscreteOrthoplexUnificationYukawaAndSequestering.length

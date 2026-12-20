@@ -34,7 +34,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Discrete Orthoplex Gauge Unification, Warped Zero-Mode Spectra, and Vacuum-Energy Sequestering
 
-Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
+Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing `∂β_d` face counts / Euler characteristic (`(10, 40, 80, 80, 32)`, `242`, `2`), the `10 x 10` `∂β_5` vertex Hodge-Laplacian `L_0` eigenbasis, abstract graded Dirac-Kahler identities, warped overlap positivity, exact rational 1-loop SM and split-multiplet gauge unification ratios and quartic proton-lifetime scaling, exact `HasDerivAt` discrete global Kaloper-Padilla vacuum-energy sequestering with connected cell-graph constancy, and exact Lucas-number `φ^16 + φ^(-16) = 2207` seesaw step rigidity.
+
+Does not prove: Two-loop coupled Machacek-Vaughn RK4 trajectories, fixing `O(1)` UV gauge/Yukawa prefactors or finer bulk-flux moduli (`-4.37 sigma`, `chi^2 / dof = 2813.1`), explicit `B_1..B_4` / `242 x 242` `D_orth` / `L_1..L_4` spectra (constructed in TypeScript), Regge edge variations, the discrete local two-4-form cochain action (`Delta_Lambda_flux`), or dynamical dark-energy selection.
+
+Detailed scope:
 (1) exact combinatorial face counts `f_k(d) = 2^(k+1) * C(d, k+1)` for the `d`-orthoplex boundary
     `partial beta_d`, specializing at `d = 5` to `(10, 40, 80, 80, 32)`, total chain dimension
     `242` (from the general closed form `sum f_k(d) + 1 = 3^d`), and Euler characteristic `2`
@@ -77,7 +81,7 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     `phi^16 + phi^(-16) = 2207`, `2206 < w^(-8) < 2207`) proving every single integer depth step
     `L -> L - 1` multiplies `(M w^(2 L))^4` by strictly more than `2206`.
 
-Does not prove:
+Detailed exclusions:
 - Two-loop coupled Machacek-Vaughn Runge-Kutta numerical trajectories, or fixing the `O(1)`
   ultraviolet gauge coupling normalization (`alpha_GUT^(-1)`) and `O(1)` Yukawa prefactors or
   finer bulk-flux moduli (needed to close the `-4.37 sigma` unification residual and the

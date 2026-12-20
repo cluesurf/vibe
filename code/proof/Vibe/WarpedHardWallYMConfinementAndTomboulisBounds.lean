@@ -42,9 +42,7 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
     unbounded super-linear divergence of `tomboulisRelativeObstruction (spread β) A c β` under the
     explicit hypotheses `δ * β ≤ spread β` and exponential string-tension ansatz `A * exp(-c * β)`.
 
-Does not prove:
-- Coupling of an interacting 5D-to-4D lattice Yang-Mills measure on `{3, 3, 3, 4, 3}` or dynamical
-  derivation of the IR Robin/Dirichlet boundary stiffness `κ` from that measure.
+Does not prove: Coupling of an interacting 5D-to-4D lattice Yang-Mills measure on `{3, 3, 3, 4, 3}` or dynamical derivation of the IR Robin/Dirichlet boundary stiffness `κ` from that measure, nor:
 - Derivation of `c_OS`, `β_OS = 612 / 1000`, `β_BE = 3 / 16`, or single-plaquette character ratios
   `u` from 4D Haar integration or cluster expansions, nor bridging `osterwalderSeilerGap` or
   `tubeCharacterGap` to a 4D transfer-matrix spectrum inside this file.
