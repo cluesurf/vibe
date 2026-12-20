@@ -183,10 +183,10 @@ private lemma lambda1Z_inv_identities :
   constructor
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_four, lambda1Z, lambda1InvZ, eta4Z]
+      simp [Matrix.mul_apply, Fin.sum_univ_four, lambda1Z, lambda1InvZ, eta4Z]
   · ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Matrix.one_apply, Fin.sum_univ_four, lambda1Z, lambda1InvZ, eta4Z]
+      simp [Matrix.mul_apply, Fin.sum_univ_four, lambda1Z, lambda1InvZ, eta4Z]
 
 private lemma lambda1Z_preserves_d31_parity (v : Fin 4 → ℤ) :
     Even (v 0 + v 1 + v 2 + v 3) ↔
@@ -198,12 +198,12 @@ private lemma lambda1Z_preserves_d31_parity (v : Fin 4 → ℤ) :
       Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
       Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
     ring
-  rw [hSum, Int.even_add]
+  rw [hSum]
   constructor
-  · intro h
-    exact iff_of_true h (even_two_mul _)
-  · intro h
-    exact h.mpr (even_two_mul _)
+  · rintro ⟨r, hr⟩
+    exact ⟨r + (3 * v 0 + 2 * v 1 + 2 * v 2), by linarith⟩
+  · rintro ⟨r, hr⟩
+    exact ⟨r - (3 * v 0 + 2 * v 1 + 2 * v 2), by linarith⟩
 
 private lemma eta4R_octahedral_and_boost_invariant :
     IsOctahedralInvariantMatrix eta4R ∧ lambda1Rᵀ * eta4R * lambda1R = eta4R := by
@@ -349,7 +349,7 @@ private lemma lambda1Z_quad_annihilates_seed :
     (lambda1Z ^ 2 - (6 : ℤ) • lambda1Z + 1) *ᵥ boostSeedVectorZ = 0 := by
   ext i
   fin_cases i <;>
-    simp [sq, Matrix.mulVec, dotProduct, Matrix.mul_apply, Matrix.one_apply,
+    simp [sq, Matrix.mulVec, dotProduct, Matrix.one_apply,
       Fin.sum_univ_four, lambda1Z, boostSeedVectorZ]
 
 private lemma lambda1Z_pow_seed_recurrence (n : ℕ) :
@@ -381,7 +381,8 @@ private lemma lambda1Z_seed_step_ratio (n : ℕ) :
   induction n with
   | zero =>
     rcases lambda1Z_seed_zero_eval with ⟨h0, h1⟩
-    omega
+    rw [Nat.zero_add, h0, h1]
+    norm_num
   | succ k ih =>
     have hRec := lambda1Z_pow_seed_recurrence k
     constructor
@@ -647,12 +648,16 @@ private lemma partialWaveAmplitude_optical_theorem (δ : ℝ) :
       (((Real.sin (2 * δ) / 2 : ℝ) : ℂ) +
         (((1 - Real.cos (2 * δ)) / 2 : ℝ) : ℂ) * Complex.I).im =
         (1 - Real.cos (2 * δ)) / 2 := by
-    simp
+    simp only [Complex.add_im, Complex.mul_im, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im]
+    ring
   have hRe :
       (((Real.sin (2 * δ) / 2 : ℝ) : ℂ) +
         (((1 - Real.cos (2 * δ)) / 2 : ℝ) : ℂ) * Complex.I).re =
         Real.sin (2 * δ) / 2 := by
-    simp
+    simp only [Complex.add_re, Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im,
+      Complex.I_re, Complex.I_im]
+    ring
   have hNormSq :
       ‖((Real.sin (2 * δ) / 2 : ℝ) : ℂ) +
         (((1 - Real.cos (2 * δ)) / 2 : ℝ) : ℂ) * Complex.I‖ ^ 2 =
@@ -666,8 +671,8 @@ private lemma scaled_t_matrix_optical_theorem (δ ρ : ℝ) (hρ : 0 < ρ) :
     (-(partialWaveAmplitude δ) / (ρ : ℂ)).im =
       -ρ * ‖-(partialWaveAmplitude δ) / (ρ : ℂ)‖ ^ 2 := by
   have hIm : (-(partialWaveAmplitude δ) / (ρ : ℂ)).im = -(partialWaveAmplitude δ).im / ρ := by
-    rw [div_eq_mul_inv, Complex.mul_im]
-    simp [Complex.inv_ofReal]
+    rw [div_eq_mul_inv, ← Complex.ofReal_inv, Complex.mul_im, Complex.ofReal_re,
+      Complex.ofReal_im, Complex.neg_im]
     ring
   have hNorm : ‖-(partialWaveAmplitude δ) / (ρ : ℂ)‖ = ‖partialWaveAmplitude δ‖ / ρ := by
     rw [norm_div, norm_neg, Complex.norm_real, Real.norm_of_nonneg hρ.le]
@@ -714,8 +719,9 @@ private lemma relativistic_binding_inertia_and_contraction :
       nlinarith
     constructor
     · exact Real.sqrt_pos.mpr (by linarith)
-    · rw [← Real.sqrt_one]
-      exact Real.sqrt_lt_sqrt (by linarith) (by linarith)
+    · calc
+        Real.sqrt (1 - v ^ 2) < Real.sqrt 1 := Real.sqrt_lt_sqrt (by linarith) (by linarith)
+        _ = 1 := Real.sqrt_one
 
 /-- **Headline Theorem 2 (Discrete Strict-Lightcone Microcausality, Unitary S-Matrix, Optical
     Theorem, and Relativistic Binding Inertia):**
@@ -806,21 +812,28 @@ private lemma wedgeBoost01_preserves_eta4R (χ : ℝ) :
     simp [Matrix.mul_apply, Fin.sum_univ_four, wedgeBoost01, eta4R] <;>
     nlinarith
 
+private lemma blsWarpOperator_eq (κ : ℝ) :
+    blsWarpOperator κ =
+      !![0, κ, 0, 0;
+         κ, 0, 0, 0;
+         0, 0, 0, 0;
+         0, 0, 0, 0] := by
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [blsWarpOperator, blsWarpMatrix, eta4R, Matrix.mul_apply, Fin.sum_univ_four]
+
 private lemma wedgeBoost01_preserves_blsWarpMatrix (χ κ : ℝ) :
     (wedgeBoost01 χ)ᵀ * blsWarpMatrix κ * wedgeBoost01 χ = blsWarpMatrix κ := by
   have hHyp : Real.cosh χ ^ 2 - Real.sinh χ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq χ
+  have hScaled : κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) = κ := by rw [hHyp, mul_one]
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [Matrix.mul_apply, Fin.sum_univ_four, wedgeBoost01, blsWarpMatrix]
   · ring
-  · calc
-      Real.cosh χ * (κ * Real.cosh χ) + Real.sinh χ * (-(κ * Real.sinh χ))
-          = κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) := by ring
-      _ = κ := by rw [hHyp, mul_one]
-  · calc
-      Real.sinh χ * (κ * Real.sinh χ) + Real.cosh χ * (-(κ * Real.cosh χ))
-          = -κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) := by ring
-      _ = -κ := by rw [hHyp, mul_one]
+  · linarith [show -(Real.sinh χ * κ * Real.sinh χ) + Real.cosh χ * κ * Real.cosh χ =
+      κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) by ring]
+  · linarith [show -(Real.cosh χ * κ * Real.cosh χ) + Real.sinh χ * κ * Real.sinh χ =
+      -(κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2)) by ring]
   · ring
 
 private lemma wedgeBoost01_operator_covariance_and_admissibility :
@@ -830,25 +843,25 @@ private lemma wedgeBoost01_operator_covariance_and_admissibility :
   constructor
   · intro χ κ
     have hHyp : Real.cosh χ ^ 2 - Real.sinh χ ^ 2 = 1 := Real.cosh_sq_sub_sinh_sq χ
+    have hScaled : κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) = κ := by rw [hHyp, mul_one]
+    rw [blsWarpOperator_eq]
     ext i j
     fin_cases i <;> fin_cases j <;>
-      simp [Matrix.mul_apply, Fin.sum_univ_four, wedgeBoost01, blsWarpOperator,
-        blsWarpMatrix, eta4R, Real.cosh_neg, Real.sinh_neg]
+      simp [Matrix.mul_apply, Fin.sum_univ_four, wedgeBoost01, Real.cosh_neg, Real.sinh_neg]
     · ring
-    · calc
-        Real.cosh χ * (κ * Real.cosh χ) + Real.sinh χ * (-(κ * Real.sinh χ))
-            = κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) := by ring
-        _ = κ := by rw [hHyp, mul_one]
-    · calc
-        Real.sinh χ * (-(κ * Real.sinh χ)) + Real.cosh χ * (κ * Real.cosh χ)
-            = κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) := by ring
-        _ = κ := by rw [hHyp, mul_one]
+    · linarith [show -(Real.sinh χ * κ * Real.sinh χ) + Real.cosh χ * κ * Real.cosh χ =
+        κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) by ring]
+    · linarith [show Real.cosh χ * κ * Real.cosh χ - Real.sinh χ * κ * Real.sinh χ =
+        κ * (Real.cosh χ ^ 2 - Real.sinh χ ^ 2) by ring]
     · ring
   · intro κ hκ p hp
-    have h0 : (blsWarpOperator κ *ᵥ p) 0 = κ * p 1 := by
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpOperator, blsWarpMatrix, eta4R]
-    have h1 : (blsWarpOperator κ *ᵥ p) 1 = κ * p 0 := by
-      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpOperator, blsWarpMatrix, eta4R]
+    rw [blsWarpOperator_eq]
+    have h0 :
+        (!![0, κ, 0, 0; κ, 0, 0, 0; 0, 0, 0, 0; 0, 0, 0, 0] *ᵥ p) 0 = κ * p 1 := by
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
+    have h1 :
+        (!![0, κ, 0, 0; κ, 0, 0, 0; 0, 0, 0, 0; 0, 0, 0, 0] *ᵥ p) 1 = κ * p 0 := by
+      simp [Matrix.mulVec, dotProduct, Fin.sum_univ_four]
     rw [h0, h1, abs_mul, abs_of_nonneg hκ]
     exact mul_le_mul_of_nonneg_left hp hκ
 
@@ -879,9 +892,14 @@ private lemma blsScatteringPhase_boost_invariant (χ κ : ℝ) (p1 p2 : Fin 4 �
   have hDot :
       dotProduct (wedgeBoost01 χ *ᵥ p1) (blsWarpMatrix κ *ᵥ (wedgeBoost01 χ *ᵥ p2)) =
         dotProduct p1 (((wedgeBoost01 χ)ᵀ * blsWarpMatrix κ * wedgeBoost01 χ) *ᵥ p2) := by
-    rw [Matrix.dotProduct_mulVec, Matrix.vecMul_mulVec, ← Matrix.mulVec_transpose,
-      Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul]
-    simp [Matrix.mulVec_mulVec, Matrix.mul_assoc]
+    calc
+      dotProduct (wedgeBoost01 χ *ᵥ p1) (blsWarpMatrix κ *ᵥ (wedgeBoost01 χ *ᵥ p2))
+          = dotProduct (p1 ᵥ* (wedgeBoost01 χ)ᵀ) (blsWarpMatrix κ *ᵥ (wedgeBoost01 χ *ᵥ p2)) := by
+            rw [Matrix.vecMul_transpose]
+      _ = dotProduct p1 ((wedgeBoost01 χ)ᵀ *ᵥ (blsWarpMatrix κ *ᵥ (wedgeBoost01 χ *ᵥ p2))) := by
+            rw [← Matrix.dotProduct_mulVec]
+      _ = dotProduct p1 (((wedgeBoost01 χ)ᵀ * blsWarpMatrix κ * wedgeBoost01 χ) *ᵥ p2) := by
+            rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, Matrix.mul_assoc]
   rw [hDot, wedgeBoost01_preserves_blsWarpMatrix]
 
 private lemma blsScatteringPhase_mass_shell_nontriviality (κ : ℝ) (hκ : κ ≠ 0) :
@@ -893,6 +911,12 @@ private lemma blsScatteringPhase_mass_shell_nontriviality (κ : ℝ) (hκ : κ �
       blsScatteringPhase κ p1 p2 ≠ 1 := by
   let p1 : Fin 4 → ℝ := ![1, 0, 0, 0]
   let p2 : Fin 4 → ℝ := ![Real.sqrt (1 + (Real.pi / κ) ^ 2), Real.pi / κ, 0, 0]
+  have hDot : dotProduct p1 (blsWarpMatrix κ *ᵥ p2) = Real.pi := by
+    simp only [p1, p2, Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpMatrix,
+      Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
+      Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
+    field_simp [hκ]
+    ring
   refine ⟨p1, p2, ?_, ?_, ?_, ?_, ?_, ?_⟩
   · simp [p1]
   · simp only [p2, Matrix.cons_val_zero]
@@ -904,18 +928,8 @@ private lemma blsScatteringPhase_mass_shell_nontriviality (κ : ℝ) (hκ : κ �
       Real.sq_sqrt (by positivity)
     linarith
   · unfold blsScatteringPhase
-    have hDot : dotProduct p1 (blsWarpMatrix κ *ᵥ p2) = Real.pi := by
-      simp only [p1, p2, Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpMatrix,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-      field_simp [hκ]
     rw [hDot, mul_comm Complex.I, Complex.exp_pi_mul_I]
   · unfold blsScatteringPhase
-    have hDot : dotProduct p1 (blsWarpMatrix κ *ᵥ p2) = Real.pi := by
-      simp only [p1, p2, Matrix.mulVec, dotProduct, Fin.sum_univ_four, blsWarpMatrix,
-        Matrix.of_apply, Matrix.cons_val', Matrix.cons_val_zero, Matrix.cons_val_one,
-        Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons]
-      field_simp [hκ]
     rw [hDot, mul_comm Complex.I, Complex.exp_pi_mul_I]
     norm_num
 
@@ -984,9 +998,10 @@ private lemma shannonEntropy_typeI_bounds
 private lemma shannonEntropy_uniform_saturation (d : ℕ) (hd : 1 ≤ d) :
     shannonEntropy (fun _ : Fin d => (1 : ℝ) / (d : ℝ)) = Real.log (d : ℝ) := by
   have hdPos : (0 : ℝ) < (d : ℝ) := by exact_mod_cast (Nat.lt_of_lt_of_le Nat.zero_lt_one hd)
-  have hNe : (1 : ℝ) / (d : ℝ) ≠ 0 := one_div_ne_zero hdPos.ne'
+  have hInv : (d : ℝ)⁻¹ ≠ 0 := inv_ne_zero hdPos.ne'
   unfold shannonEntropy
-  simp only [hNe, ite_false, one_div, Real.log_inv, Finset.sum_const, Finset.card_univ,
+  simp only [one_div]
+  simp only [hInv, ite_false, Real.log_inv, Finset.sum_const, Finset.card_univ,
     Fintype.card_fin, nsmul_eq_mul]
   field_simp [hdPos.ne']
 
@@ -1066,10 +1081,10 @@ theorem thm_rieffel_warped_bls_wedge_scattering_and_araki_woods_type_dichotomy :
         -(p2 0) ^ 2 + (p2 1) ^ 2 + (p2 2) ^ 2 + (p2 3) ^ 2 = -1 ∧
         blsScatteringPhase κ p1 p2 = -1 ∧
         blsScatteringPhase κ p1 p2 ≠ 1) ∧
-    ((∀ (d : ℕ) (hd : 1 ≤ d) (p : Fin d → ℝ),
+    ((∀ (d : ℕ), 1 ≤ d → ∀ (p : Fin d → ℝ),
         (∀ i : Fin d, 0 ≤ p i) → (∑ i : Fin d, p i = 1) →
         0 ≤ shannonEntropy p ∧ shannonEntropy p ≤ Real.log (d : ℝ)) ∧
-      (∀ (d : ℕ) (hd : 1 ≤ d),
+      (∀ (d : ℕ), 1 ≤ d →
         shannonEntropy (fun _ : Fin d => (1 : ℝ) / (d : ℝ)) = Real.log (d : ℝ))) ∧
     ((∀ lam : ℝ, 0 < lam → lam < 1 →
         0 < -Real.log lam ∧

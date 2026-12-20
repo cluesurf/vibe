@@ -425,13 +425,16 @@ private lemma diracKahler_algebra {ι : Type*} [Fintype ι] [DecidableEq ι]
       · intro hZero
         have hSumZero :
             dotProduct (dᵀ *ᵥ v) (dᵀ *ᵥ v) + dotProduct (d *ᵥ v) (d *ᵥ v) = 0 := by
+          have hAdj : ∀ M : Matrix ι ι ℝ,
+              dotProduct v ((M * Mᵀ) *ᵥ v) = dotProduct (Mᵀ *ᵥ v) (Mᵀ *ᵥ v) := fun M => by
+            rw [← Matrix.mulVec_mulVec, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose]
+          have hAdjT : dotProduct v ((dᵀ * d) *ᵥ v) = dotProduct (d *ᵥ v) (d *ᵥ v) := by
+            simpa only [Matrix.transpose_transpose] using hAdj dᵀ
           have h1 :
               dotProduct v (totalHodgeLaplacian d *ᵥ v) =
                 dotProduct (dᵀ *ᵥ v) (dᵀ *ᵥ v) + dotProduct (d *ᵥ v) (d *ᵥ v) := by
             unfold totalHodgeLaplacian
-            rw [Matrix.add_mulVec, dotProduct_add, ← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec,
-              Matrix.dotProduct_mulVec, Matrix.dotProduct_mulVec, ← Matrix.mulVec_transpose,
-              ← Matrix.mulVec_transpose, Matrix.transpose_transpose]
+            rw [Matrix.add_mulVec, dotProduct_add, hAdj d, hAdjT]
           rw [hZero, dotProduct_zero] at h1
           exact h1.symm
         have hN1 : 0 ≤ dotProduct (dᵀ *ᵥ v) (dᵀ *ᵥ v) :=
@@ -479,9 +482,9 @@ private lemma warpedZeroModeOverlapSq_pos_and_limit (kL : ℝ) (hkL : 0 < kL) :
     intro c
     unfold warpedZeroModeOverlapSq
     by_cases hc : c = 1 / 2
-    · rw [if_pos hc]
+    · simp only [hc, ↓reduceIte]
       exact div_pos one_pos hkL
-    · rw [if_neg hc]
+    · simp only [hc, ↓reduceIte]
       have hNe : 1 - 2 * c ≠ 0 := by intro h; apply hc; linarith
       rcases lt_or_gt_of_ne hNe with hNeg | hPosNum
       · have hExpArgPos : 0 < -(1 - 2 * c) * kL := mul_pos (neg_pos.mpr hNeg) hkL
@@ -493,7 +496,7 @@ private lemma warpedZeroModeOverlapSq_pos_and_limit (kL : ℝ) (hkL : 0 < kL) :
         exact div_pos hPosNum (sub_pos.mpr hExpLtOne)
   have hAtHalf : warpedZeroModeOverlapSq (1 / 2) kL = 1 / kL := by
     unfold warpedZeroModeOverlapSq
-    rw [if_pos rfl]
+    simp only [↓reduceIte]
   have hLim :
       Filter.Tendsto (fun c : ℝ => (1 - 2 * c) / (1 - Real.exp (-(1 - 2 * c) * kL)))
         (nhdsWithin (1 / 2) {(1 / 2)}ᶜ) (nhds (1 / kL)) := by
@@ -502,18 +505,19 @@ private lemma warpedZeroModeOverlapSq_pos_and_limit (kL : ℝ) (hkL : 0 < kL) :
       dsimp only [g]
       norm_num
     have hInner : HasDerivAt (fun c : ℝ => -(1 - 2 * c) * kL) (2 * kL) (1 / 2) := by
-      have h1 : HasDerivAt (fun c : ℝ => 1 - 2 * c) (-2) (1 / 2) := by
-        simpa using (hasDerivAt_const (1 / 2 : ℝ) (1 : ℝ)).sub
-          ((hasDerivAt_id' (1 / 2 : ℝ)).const_mul (2 : ℝ))
-      have h2 := h1.neg.mul_const kL
-      simpa using h2
+      have hFunEq : (fun c : ℝ => -(1 - 2 * c) * kL) = (fun c : ℝ => (2 * c - 1) * kL) := by
+        funext c
+        ring
+      rw [hFunEq]
+      simpa only [mul_one] using
+        (((hasDerivAt_id' (1 / 2 : ℝ)).const_mul (2 : ℝ)).sub_const (1 : ℝ)).mul_const kL
     have hExp : HasDerivAt (fun c : ℝ => Real.exp (-(1 - 2 * c) * kL)) (2 * kL) (1 / 2) := by
       have hComp := (Real.hasDerivAt_exp (-(1 - 2 * (1 / 2 : ℝ)) * kL)).comp (1 / 2) hInner
       have hZero : -(1 - 2 * (1 / 2 : ℝ)) * kL = 0 := by ring
       rw [hZero, Real.exp_zero, one_mul] at hComp
       exact hComp
-    have hgDeriv : HasDerivAt g (-(2 * kL)) (1 / 2) := by
-      simpa [g] using (hasDerivAt_const (1 / 2 : ℝ) (1 : ℝ)).sub hExp
+    have hgDeriv : HasDerivAt g (-(2 * kL)) (1 / 2) :=
+      hExp.const_sub (1 : ℝ)
     have hSlope :
         Filter.Tendsto (slope g (1 / 2)) (nhdsWithin (1 / 2) {(1 / 2)}ᶜ) (nhds (-(2 * kL))) :=
       hasDerivAt_iff_tendsto_slope.mp hgDeriv
@@ -526,13 +530,11 @@ private lemma warpedZeroModeOverlapSq_pos_and_limit (kL : ℝ) (hkL : 0 < kL) :
       field_simp [hkL.ne']
     rw [hValEq] at hDiv
     refine hDiv.congr' ?_
-    filter_upwards [self_mem_nhdsWithin] with c hc
-    have hcNe : c - 1 / 2 ≠ 0 := sub_ne_zero.mpr (Set.mem_compl_singleton_iff.mp hc)
+    filter_upwards [self_mem_nhdsWithin] with c _
     rw [slope_def_field, hg0, sub_zero]
     dsimp only [g]
     have hNum : 1 - 2 * c = -2 * (c - 1 / 2) := by ring
     rw [hNum, div_div_eq_mul_div, mul_comm (-2 : ℝ) (c - 1 / 2)]
-    rw [mul_comm (c - 1 / 2) (-2 : ℝ)]
   exact ⟨hPos, hAtHalf, hLim⟩
 
 /-- **Headline Theorem 1:** Exact combinatorial face counts `f_k(d) = 2^(k+1) * C(d, k+1)` of the
@@ -720,18 +722,31 @@ private lemma one_loop_beta_values_and_ratios :
     unificationRatioB (oneLoopBetaTriple su5SplitColorTripletControlExtra) = 1 / 2 ∧
     ((9 / 22 : ℚ) < 1 / 2 ∧ (1 / 2 : ℚ) < 115 / 218 ∧ (115 / 218 : ℚ) < 23 / 34 ∧
       (23 / 34 : ℚ) < 5 / 7) := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_, ?_⟩
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · decide
-  · norm_num
+  have hSM : oneLoopBetaTriple [] = (41 / 10, -19 / 6, -7) := by
+    norm_num [oneLoopBetaTriple, standardModelSixFlavorMultiplets, multipletOneLoopShift,
+      mkGaugeMultiplet, normalizedHyperchargeIndex]
+  have hSU5S : oneLoopBetaTriple su5SplitAdjointEwDoubletScalarExtra = (23 / 5, -1, -5) := by
+    norm_num [oneLoopBetaTriple, standardModelSixFlavorMultiplets,
+      su5SplitAdjointEwDoubletScalarExtra, multipletOneLoopShift, mkGaugeMultiplet,
+      normalizedHyperchargeIndex]
+  have hSU5F : oneLoopBetaTriple su5SplitAdjointFermionOnlyExtra = (9 / 2, -7 / 6, -5) := by
+    norm_num [oneLoopBetaTriple, standardModelSixFlavorMultiplets,
+      su5SplitAdjointFermionOnlyExtra, multipletOneLoopShift, mkGaugeMultiplet,
+      normalizedHyperchargeIndex]
+  have hSO5 : oneLoopBetaTriple so5Mchm5TopPartnersExtra = (71 / 6, 5 / 6, -11 / 3) := by
+    norm_num [oneLoopBetaTriple, standardModelSixFlavorMultiplets,
+      so5Mchm5TopPartnersExtra, multipletOneLoopShift, mkGaugeMultiplet,
+      normalizedHyperchargeIndex]
+  have hTrip : oneLoopBetaTriple su5SplitColorTripletControlExtra = (25 / 6, -19 / 6, -41 / 6) := by
+    norm_num [oneLoopBetaTriple, standardModelSixFlavorMultiplets,
+      su5SplitColorTripletControlExtra, multipletOneLoopShift, mkGaugeMultiplet,
+      normalizedHyperchargeIndex]
+  refine ⟨hSM, ?_, hSU5S, ?_, hSU5F, ?_, hSO5, ?_, hTrip, ?_, by norm_num⟩
+  · rw [hSM]; norm_num [unificationRatioB]
+  · rw [hSU5S]; norm_num [unificationRatioB]
+  · rw [hSU5F]; norm_num [unificationRatioB]
+  · rw [hSO5]; norm_num [unificationRatioB]
+  · rw [hTrip]; norm_num [unificationRatioB]
 
 private lemma one_loop_analytic_unification_iff (a1 a2 a3 b1 b2 b3 : ℝ)
     (hb : b1 ≠ b2) :
@@ -766,7 +781,11 @@ private lemma one_loop_analytic_unification_iff (a1 a2 a3 b1 b2 b3 : ℝ)
     constructor
     · intro hEq
       have hMul : (b1 - b2) * t = 2 * Real.pi * (a1 - a2) := by
-        have hSub : a1 - a2 = (b1 - b2) / (2 * Real.pi) * t := by linarith
+        have hSub : a1 - a2 = (b1 - b2) / (2 * Real.pi) * t := by
+          have hAlg :
+              a1 - a2 - (b1 - b2) / (2 * Real.pi) * t =
+                (a1 - b1 / (2 * Real.pi) * t) - (a2 - b2 / (2 * Real.pi) * t) := by ring
+          linarith
         field_simp [hPiNe] at hSub
         linarith
       exact (eq_div_iff hbSub).mpr (by linarith)
@@ -975,15 +994,15 @@ theorem thm_one_loop_split_multiplet_unification_ratio_and_proton_lifetime_scali
 
 /-! ## Section 3: Discrete Kaloper-Padilla Vacuum Sequestering and Golden-Ratio Seesaw Step Rigidity -/
 
-/-- Discrete Kaloper-Padilla global action on a finite 4D Regge triangulation `Sigma` with positive
+/-- Discrete Kaloper-Padilla global action on a finite 4D Regge triangulation `S` with positive
     cell 4-volumes `V`, gravitational action `S_grav`, Weyl-rescaled matter action `S_matter(lam)`,
     global auxiliary potential `sigma_glob(Lambda_bare / (lam^4 mu^4))`, bare cosmological constant
     `Lambda_bare`, scaling parameter `lam`, baseline vacuum energy `rho0`, and radiative shift
     `Delta_rho`. -/
-def discreteKaloperPadillaAction {Σ : Type*} [Fintype Σ]
-    (V : Σ → ℝ) (S_grav : ℝ) (S_matter : ℝ → ℝ) (σ_glob : ℝ → ℝ)
+def discreteKaloperPadillaAction {S : Type*} [Fintype S]
+    (V : S → ℝ) (S_grav : ℝ) (S_matter : ℝ → ℝ) (σ_glob : ℝ → ℝ)
     (μ ρ0 Δρ Λ_bare lam : ℝ) : ℝ :=
-  S_grav - Λ_bare * (∑ σ : Σ, V σ) - lam ^ 4 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
+  S_grav - Λ_bare * (∑ σ : S, V σ) - lam ^ 4 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
     S_matter lam + σ_glob (Λ_bare / (lam ^ 4 * μ ^ 4))
 
 /-- Effective gravitational cosmological constant `Lambda_eff = Lambda_bare + lam^4 * (rho0 + Delta_rho)`. -/
@@ -991,8 +1010,8 @@ def effectiveCosmologicalConstant (Λ_bare lam ρ0 Δρ : ℝ) : ℝ :=
   Λ_bare + lam ^ 4 * (ρ0 + Δρ)
 
 /-- History-averaged quarter matter stress-energy trace `(1 / (4 V_tot)) * sum_sigma V_sigma T_sigma`. -/
-def quarterHistoryMatterTrace {Σ : Type*} [Fintype Σ] (V T : Σ → ℝ) : ℝ :=
-  (1 / (4 * ∑ σ : Σ, V σ)) * ∑ σ : Σ, V σ * T σ
+def quarterHistoryMatterTrace {S : Type*} [Fintype S] (V T : S → ℝ) : ℝ :=
+  (1 / (4 * ∑ σ : S, V σ)) * ∑ σ : S, V σ * T σ
 
 /-- Graph connectivity on a discrete cell complex: every pair of cells is linked by a finite
     chain of adjacency steps. -/
@@ -1007,30 +1026,30 @@ def goldenWarpStep : ℝ :=
 def discreteSeesawVacuumDensity (M : ℝ) (L : ℕ) : ℝ :=
   (M * goldenWarpStep ^ (2 * L)) ^ 4
 
-private lemma discrete_kaloper_padilla_derivatives {Σ : Type*} [Fintype Σ]
-    (V T : Σ → ℝ) (S_grav : ℝ) (S_matter σ_glob : ℝ → ℝ)
+private lemma discrete_kaloper_padilla_derivatives {S : Type*} [Fintype S]
+    (V T : S → ℝ) (S_grav : ℝ) (S_matter σ_glob : ℝ → ℝ)
     (μ ρ0 Δρ Λ_bare lam σ' : ℝ)
     (hLam : 0 < lam) (hMu : 0 < μ)
-    (hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam)
+    (hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam)
     (hGlob : HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4))) :
     HasDerivAt
       (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
-      (-(∑ σ : Σ, V σ) + σ' / (lam ^ 4 * μ ^ 4)) Λ_bare ∧
+      (-(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4)) Λ_bare ∧
     HasDerivAt
       (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l)
-      (-4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-        (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+      (-4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+        (1 / lam) * (∑ σ : S, V σ * T σ) +
         σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4))) lam := by
   have hDenNe : lam ^ 4 * μ ^ 4 ≠ 0 := by positivity
   refine ⟨?_, ?_⟩
-  · have hLin : HasDerivAt (fun L : ℝ => S_grav - L * (∑ σ : Σ, V σ)) (-(∑ σ : Σ, V σ)) Λ_bare := by
-      simpa using (hasDerivAt_const Λ_bare S_grav).sub
-        ((hasDerivAt_id' Λ_bare).mul_const (∑ σ : Σ, V σ))
-    have hConst :
-        HasDerivAt (fun _ : ℝ => lam ^ 4 * (ρ0 + Δρ) * (∑ σ : Σ, V σ)) 0 Λ_bare :=
-      hasDerivAt_const Λ_bare _
-    have hMatConst : HasDerivAt (fun _ : ℝ => S_matter lam) 0 Λ_bare :=
-      hasDerivAt_const Λ_bare _
+  · have hLin : HasDerivAt (fun L : ℝ => S_grav - L * (∑ σ : S, V σ)) (-(∑ σ : S, V σ)) Λ_bare := by
+      simpa only [one_mul] using ((hasDerivAt_id' Λ_bare).mul_const (∑ σ : S, V σ)).const_sub S_grav
+    have hSub :
+        HasDerivAt
+          (fun L : ℝ => S_grav - L * (∑ σ : S, V σ) - lam ^ 4 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+            S_matter lam)
+          (-(∑ σ : S, V σ)) Λ_bare :=
+      (hLin.sub_const (lam ^ 4 * (ρ0 + Δρ) * (∑ σ : S, V σ))).add_const (S_matter lam)
     have hArg :
         HasDerivAt (fun L : ℝ => L / (lam ^ 4 * μ ^ 4)) (1 / (lam ^ 4 * μ ^ 4)) Λ_bare :=
       (hasDerivAt_id' Λ_bare).div_const (lam ^ 4 * μ ^ 4)
@@ -1038,20 +1057,27 @@ private lemma discrete_kaloper_padilla_derivatives {Σ : Type*} [Fintype Σ]
         HasDerivAt (fun L : ℝ => σ_glob (L / (lam ^ 4 * μ ^ 4)))
           (σ' * (1 / (lam ^ 4 * μ ^ 4))) Λ_bare :=
       hGlob.comp Λ_bare hArg
-    have hTotal := ((hLin.sub hConst).add hMatConst).add hComp
+    have hTotal :
+        HasDerivAt
+          (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
+          (-(∑ σ : S, V σ) + σ' * (1 / (lam ^ 4 * μ ^ 4))) Λ_bare :=
+      hSub.fun_add hComp
     have hEqDeriv :
-        -(∑ σ : Σ, V σ) - 0 + 0 + σ' * (1 / (lam ^ 4 * μ ^ 4)) =
-          -(∑ σ : Σ, V σ) + σ' / (lam ^ 4 * μ ^ 4) := by ring
+        -(∑ σ : S, V σ) + σ' * (1 / (lam ^ 4 * μ ^ 4)) =
+          -(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4) := by ring
     rw [hEqDeriv] at hTotal
     exact hTotal
-  · have hConst : HasDerivAt (fun _ : ℝ => S_grav - Λ_bare * (∑ σ : Σ, V σ)) 0 lam :=
-      hasDerivAt_const lam _
-    have hPow4 : HasDerivAt (fun l : ℝ => l ^ 4) (4 * lam ^ 3) lam := by
+  · have hPow4 : HasDerivAt (fun l : ℝ => l ^ 4) (4 * lam ^ 3) lam := by
       simpa using hasDerivAt_pow 4 lam
     have hVac :
-        HasDerivAt (fun l : ℝ => l ^ 4 * (ρ0 + Δρ) * (∑ σ : Σ, V σ))
-          (4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ)) lam :=
-      (hPow4.mul_const (ρ0 + Δρ)).mul_const (∑ σ : Σ, V σ)
+        HasDerivAt (fun l : ℝ => l ^ 4 * (ρ0 + Δρ) * (∑ σ : S, V σ))
+          (4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ)) lam :=
+      (hPow4.mul_const (ρ0 + Δρ)).mul_const (∑ σ : S, V σ)
+    have hPre :
+        HasDerivAt
+          (fun l : ℝ => S_grav - Λ_bare * (∑ σ : S, V σ) - l ^ 4 * (ρ0 + Δρ) * (∑ σ : S, V σ))
+          (-(4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ))) lam :=
+      hVac.const_sub (S_grav - Λ_bare * (∑ σ : S, V σ))
     have hDen :
         HasDerivAt (fun l : ℝ => l ^ 4 * μ ^ 4) (4 * lam ^ 3 * μ ^ 4) lam :=
       hPow4.mul_const (μ ^ 4)
@@ -1070,64 +1096,70 @@ private lemma discrete_kaloper_padilla_derivatives {Σ : Type*} [Fintype Σ]
         HasDerivAt (fun l : ℝ => σ_glob (Λ_bare / (l ^ 4 * μ ^ 4)))
           (σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4))) lam :=
       hGlob.comp lam hArg
-    have hTotal := ((hConst.sub hVac).add hMat).add hComp
+    have hTotal :
+        HasDerivAt
+          (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l)
+          (-(4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ)) +
+            (1 / lam) * (∑ σ : S, V σ * T σ) +
+            σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4))) lam :=
+      (hPre.fun_add hMat).fun_add hComp
     have hEqDeriv :
-        0 - 4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-          (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+        -(4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ)) +
+          (1 / lam) * (∑ σ : S, V σ * T σ) +
           σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4)) =
-        -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-          (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+        -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+          (1 / lam) * (∑ σ : S, V σ * T σ) +
           σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4)) := by ring
     rw [hEqDeriv] at hTotal
     exact hTotal
 
-private lemma discrete_kaloper_padilla_stationarity_sequestering {Σ : Type*} [Fintype Σ] [Nonempty Σ]
-    (V T : Σ → ℝ) (hV : ∀ σ : Σ, 0 < V σ) (S_grav : ℝ) (S_matter σ_glob : ℝ → ℝ)
+private lemma discrete_kaloper_padilla_stationarity_sequestering {S : Type*} [Fintype S] [Nonempty S]
+    (V T : S → ℝ) (hV : ∀ σ : S, 0 < V σ) (S_grav : ℝ) (S_matter σ_glob : ℝ → ℝ)
     (μ ρ0 Δρ Λ_bare lam σ' : ℝ)
     (hLam : 0 < lam) (hMu : 0 < μ)
-    (hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam)
+    (hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam)
     (hGlob : HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)))
     (hStatL : HasDerivAt
       (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam) 0 Λ_bare)
     (hStatLam : HasDerivAt
       (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l) 0 lam) :
     effectiveCosmologicalConstant Λ_bare lam ρ0 Δρ = quarterHistoryMatterTrace V T := by
-  have hVtotPos : 0 < ∑ σ : Σ, V σ :=
+  have hVtotPos : 0 < ∑ σ : S, V σ :=
     Finset.sum_pos (fun σ _ => hV σ) Finset.univ_nonempty
   have hDerivs :=
     discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ'
       hLam hMu hMat hGlob
-  have hEq1 : -(∑ σ : Σ, V σ) + σ' / (lam ^ 4 * μ ^ 4) = 0 := hDerivs.1.unique hStatL
+  have hEq1 : -(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4) = 0 := hDerivs.1.unique hStatL
   have hEq2 :
-      -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-        (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+      -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+        (1 / lam) * (∑ σ : S, V σ * T σ) +
         σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4)) = 0 := hDerivs.2.unique hStatLam
   have hDenNe : lam ^ 4 * μ ^ 4 ≠ 0 := by positivity
-  have hSigmaPrime : σ' = (∑ σ : Σ, V σ) * (lam ^ 4 * μ ^ 4) := by
-    have hDiv : σ' / (lam ^ 4 * μ ^ 4) = ∑ σ : Σ, V σ := by linarith
+  have hSigmaPrime : σ' = (∑ σ : S, V σ) * (lam ^ 4 * μ ^ 4) := by
+    have hDiv : σ' / (lam ^ 4 * μ ^ 4) = ∑ σ : S, V σ := by linarith
     exact (div_eq_iff hDenNe).mp hDiv
   rw [hSigmaPrime] at hEq2
   have hReduced :
-      4 * (∑ σ : Σ, V σ) * (Λ_bare + lam ^ 4 * (ρ0 + Δρ)) = ∑ σ : Σ, V σ * T σ := by
+      4 * (∑ σ : S, V σ) * (Λ_bare + lam ^ 4 * (ρ0 + Δρ)) = ∑ σ : S, V σ * T σ := by
     field_simp [hLam.ne', hMu.ne'] at hEq2
     linarith
   unfold effectiveCosmologicalConstant quarterHistoryMatterTrace
-  have h4VNe : 4 * (∑ σ : Σ, V σ) ≠ 0 := by positivity
+  have h4VNe : 4 * (∑ σ : S, V σ) ≠ 0 := by positivity
   field_simp [h4VNe]
   linarith
 
-private lemma discrete_kaloper_padilla_cancellation_and_witness {Σ : Type*} [Fintype Σ] [Nonempty Σ]
-    (V T : Σ → ℝ) (hV : ∀ σ : Σ, 0 < V σ) (S_grav : ℝ) (μ ρ0 : ℝ) (hMu : 0 < μ) :
+private lemma discrete_kaloper_padilla_cancellation_and_witness {S : Type*} [Fintype S] [Nonempty S]
+    (V T : S → ℝ) (hV : ∀ σ : S, 0 < V σ) (S_grav : ℝ) (μ ρ0 : ℝ) (hMu : 0 < μ) :
     (∀ (S_matter1 σ_glob1 S_matter2 σ_glob2 : ℝ → ℝ)
       (Δρ1 Λ1 lam1 σ'1 Δρ2 Λ2 lam2 σ'2 : ℝ),
       0 < lam1 → 0 < lam2 →
-      HasDerivAt S_matter1 ((1 / lam1) * ∑ σ : Σ, V σ * T σ) lam1 →
+      HasDerivAt S_matter1 ((1 / lam1) * ∑ σ : S, V σ * T σ) lam1 →
       HasDerivAt σ_glob1 σ'1 (Λ1 / (lam1 ^ 4 * μ ^ 4)) →
       HasDerivAt
         (fun L => discreteKaloperPadillaAction V S_grav S_matter1 σ_glob1 μ ρ0 Δρ1 L lam1) 0 Λ1 →
       HasDerivAt
         (fun l => discreteKaloperPadillaAction V S_grav S_matter1 σ_glob1 μ ρ0 Δρ1 Λ1 l) 0 lam1 →
-      HasDerivAt S_matter2 ((1 / lam2) * ∑ σ : Σ, V σ * T σ) lam2 →
+      HasDerivAt S_matter2 ((1 / lam2) * ∑ σ : S, V σ * T σ) lam2 →
       HasDerivAt σ_glob2 σ'2 (Λ2 / (lam2 ^ 4 * μ ^ 4)) →
       HasDerivAt
         (fun L => discreteKaloperPadillaAction V S_grav S_matter2 σ_glob2 μ ρ0 Δρ2 L lam2) 0 Λ2 →
@@ -1138,7 +1170,7 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {Σ : Type*} [Fi
     (∀ (S_matter σ_glob : ℝ → ℝ) (Λ_stat lam_stat σ'_stat : ℝ → ℝ),
       (∀ Δρ : ℝ, 0 < lam_stat Δρ) →
       (∀ Δρ : ℝ,
-        HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : Σ, V σ * T σ) (lam_stat Δρ)) →
+        HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ)) →
       (∀ Δρ : ℝ,
         HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))) →
       (∀ Δρ : ℝ,
@@ -1153,7 +1185,7 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {Σ : Type*} [Fi
         HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ) ∧
     (∀ (Δρ lam : ℝ), 0 < lam →
       ∃ (S_matter σ_glob : ℝ → ℝ) (Λ_bare σ' : ℝ),
-        HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam ∧
+        HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam ∧
         HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) ∧
         HasDerivAt
           (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam) 0 Λ_bare ∧
@@ -1180,31 +1212,31 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {Σ : Type*} [Fi
     rw [hConstFun]
     exact hasDerivAt_const Δρ (quarterHistoryMatterTrace V T)
   · intro Δρ lam hLam
-    have hVtotPos : 0 < ∑ σ : Σ, V σ :=
+    have hVtotPos : 0 < ∑ σ : S, V σ :=
       Finset.sum_pos (fun σ _ => hV σ) Finset.univ_nonempty
-    let S_matter : ℝ → ℝ := fun l => (∑ σ : Σ, V σ * T σ) * Real.log l
-    let σ' : ℝ := (∑ σ : Σ, V σ) * (lam ^ 4 * μ ^ 4)
+    let S_matter : ℝ → ℝ := fun l => (∑ σ : S, V σ * T σ) * Real.log l
+    let σ' : ℝ := (∑ σ : S, V σ) * (lam ^ 4 * μ ^ 4)
     let σ_glob : ℝ → ℝ := fun u => σ' * u
     let Λ_bare : ℝ := quarterHistoryMatterTrace V T - lam ^ 4 * (ρ0 + Δρ)
-    have hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam := by
+    have hMat : HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam := by
       have hLog : HasDerivAt Real.log lam⁻¹ lam := Real.hasDerivAt_log hLam.ne'
-      have hMul := hLog.const_mul (∑ σ : Σ, V σ * T σ)
-      have hEq : (∑ σ : Σ, V σ * T σ) * lam⁻¹ = (1 / lam) * ∑ σ : Σ, V σ * T σ := by ring
+      have hMul := hLog.const_mul (∑ σ : S, V σ * T σ)
+      have hEq : (∑ σ : S, V σ * T σ) * lam⁻¹ = (1 / lam) * ∑ σ : S, V σ * T σ := by ring
       rw [hEq] at hMul
       exact hMul
     have hGlob : HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) := by
-      simpa [σ_glob] using (hasDerivAt_id' (Λ_bare / (lam ^ 4 * μ ^ 4))).const_mul σ'
+      simpa only [σ_glob, mul_one] using (hasDerivAt_id' (Λ_bare / (lam ^ 4 * μ ^ 4))).const_mul σ'
     have hDerivs :=
       discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ'
         hLam hMu hMat hGlob
-    have hZero1 : -(∑ σ : Σ, V σ) + σ' / (lam ^ 4 * μ ^ 4) = 0 := by
+    have hZero1 : -(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4) = 0 := by
       dsimp only [σ']
       have hDenNe : lam ^ 4 * μ ^ 4 ≠ 0 := by positivity
       field_simp [hDenNe]
       ring
     have hZero2 :
-        -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-          (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+        -4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+          (1 / lam) * (∑ σ : S, V σ * T σ) +
           σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4)) = 0 := by
       dsimp only [σ', Λ_bare, quarterHistoryMatterTrace]
       field_simp [hLam.ne', hMu.ne', hVtotPos.ne']
@@ -1217,10 +1249,10 @@ private lemma discrete_kaloper_padilla_cancellation_and_witness {Σ : Type*} [Fi
     ring
   · intro Λ_bare lam Δρ
     unfold effectiveCosmologicalConstant
-    have h1 : HasDerivAt (fun x : ℝ => ρ0 + x) 1 Δρ := by
-      simpa using (hasDerivAt_const Δρ ρ0).add (hasDerivAt_id' Δρ)
+    have h1 : HasDerivAt (fun x : ℝ => ρ0 + x) 1 Δρ :=
+      (hasDerivAt_id' Δρ).const_add ρ0
     have h2 : HasDerivAt (fun x : ℝ => Λ_bare + lam ^ 4 * (ρ0 + x)) (lam ^ 4) Δρ := by
-      simpa using (hasDerivAt_const Δρ Λ_bare).add (h1.const_mul (lam ^ 4))
+      simpa only [mul_one] using (h1.const_mul (lam ^ 4)).const_add Λ_bare
     exact h2
 
 private lemma local_two_four_form_connected_graph_reduction {V : Type*} [Fintype V] [Nonempty V]
@@ -1360,19 +1392,19 @@ private lemma golden_ratio_lucas16_and_seesaw_step_rigidity :
     `w = (3 - sqrt 5)/2`, `phi^16 + phi^(-16) = 2207`, `2206 < w^(-8) < 2207`) proving every single
     integer depth step `L -> L - 1` multiplies `(M w^(2 L))^4` by strictly more than `2206`. -/
 theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidity :
-    (∀ {Σ : Type} [Fintype Σ] [Nonempty Σ]
-      (V T : Σ → ℝ), (∀ σ : Σ, 0 < V σ) →
+    (∀ {S : Type} [Fintype S] [Nonempty S]
+      (V T : S → ℝ), (∀ σ : S, 0 < V σ) →
       ∀ (S_grav : ℝ) (S_matter σ_glob : ℝ → ℝ) (μ ρ0 Δρ Λ_bare lam σ' : ℝ),
         0 < lam → 0 < μ →
-        HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam →
+        HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam →
         HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) →
         HasDerivAt
           (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
-          (-(∑ σ : Σ, V σ) + σ' / (lam ^ 4 * μ ^ 4)) Λ_bare ∧
+          (-(∑ σ : S, V σ) + σ' / (lam ^ 4 * μ ^ 4)) Λ_bare ∧
         HasDerivAt
           (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l)
-          (-4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : Σ, V σ) +
-            (1 / lam) * (∑ σ : Σ, V σ * T σ) +
+          (-4 * lam ^ 3 * (ρ0 + Δρ) * (∑ σ : S, V σ) +
+            (1 / lam) * (∑ σ : S, V σ * T σ) +
             σ' * (-4 * Λ_bare / (lam ^ 5 * μ ^ 4))) lam ∧
         (HasDerivAt
             (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
@@ -1381,13 +1413,13 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
             (fun l => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare l)
             0 lam →
           effectiveCosmologicalConstant Λ_bare lam ρ0 Δρ = quarterHistoryMatterTrace V T)) ∧
-    (∀ {Σ : Type} [Fintype Σ] [Nonempty Σ]
-      (V T : Σ → ℝ), (∀ σ : Σ, 0 < V σ) →
+    (∀ {S : Type} [Fintype S] [Nonempty S]
+      (V T : S → ℝ), (∀ σ : S, 0 < V σ) →
       ∀ (S_grav μ ρ0 : ℝ), 0 < μ →
         (∀ (S_matter1 σ_glob1 S_matter2 σ_glob2 : ℝ → ℝ)
           (Δρ1 Λ1 lam1 σ'1 Δρ2 Λ2 lam2 σ'2 : ℝ),
           0 < lam1 → 0 < lam2 →
-          HasDerivAt S_matter1 ((1 / lam1) * ∑ σ : Σ, V σ * T σ) lam1 →
+          HasDerivAt S_matter1 ((1 / lam1) * ∑ σ : S, V σ * T σ) lam1 →
           HasDerivAt σ_glob1 σ'1 (Λ1 / (lam1 ^ 4 * μ ^ 4)) →
           HasDerivAt
             (fun L => discreteKaloperPadillaAction V S_grav S_matter1 σ_glob1 μ ρ0 Δρ1 L lam1)
@@ -1395,7 +1427,7 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
           HasDerivAt
             (fun l => discreteKaloperPadillaAction V S_grav S_matter1 σ_glob1 μ ρ0 Δρ1 Λ1 l)
             0 lam1 →
-          HasDerivAt S_matter2 ((1 / lam2) * ∑ σ : Σ, V σ * T σ) lam2 →
+          HasDerivAt S_matter2 ((1 / lam2) * ∑ σ : S, V σ * T σ) lam2 →
           HasDerivAt σ_glob2 σ'2 (Λ2 / (lam2 ^ 4 * μ ^ 4)) →
           HasDerivAt
             (fun L => discreteKaloperPadillaAction V S_grav S_matter2 σ_glob2 μ ρ0 Δρ2 L lam2)
@@ -1408,7 +1440,7 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
         (∀ (S_matter σ_glob : ℝ → ℝ) (Λ_stat lam_stat σ'_stat : ℝ → ℝ),
           (∀ Δρ : ℝ, 0 < lam_stat Δρ) →
           (∀ Δρ : ℝ,
-            HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : Σ, V σ * T σ) (lam_stat Δρ)) →
+            HasDerivAt S_matter ((1 / lam_stat Δρ) * ∑ σ : S, V σ * T σ) (lam_stat Δρ)) →
           (∀ Δρ : ℝ,
             HasDerivAt σ_glob (σ'_stat Δρ) (Λ_stat Δρ / (lam_stat Δρ ^ 4 * μ ^ 4))) →
           (∀ Δρ : ℝ,
@@ -1423,7 +1455,7 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
             HasDerivAt (fun x => effectiveCosmologicalConstant (Λ_stat x) (lam_stat x) ρ0 x) 0 Δρ) ∧
         (∀ (Δρ lam : ℝ), 0 < lam →
           ∃ (S_matter σ_glob : ℝ → ℝ) (Λ_bare σ' : ℝ),
-            HasDerivAt S_matter ((1 / lam) * ∑ σ : Σ, V σ * T σ) lam ∧
+            HasDerivAt S_matter ((1 / lam) * ∑ σ : S, V σ * T σ) lam ∧
             HasDerivAt σ_glob σ' (Λ_bare / (lam ^ 4 * μ ^ 4)) ∧
             HasDerivAt
               (fun L => discreteKaloperPadillaAction V S_grav S_matter σ_glob μ ρ0 Δρ L lam)
@@ -1455,7 +1487,7 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
         2206 * discreteSeesawVacuumDensity M L < discreteSeesawVacuumDensity M (L - 1) ∧
         discreteSeesawVacuumDensity M (L - 1) < 2207 * discreteSeesawVacuumDensity M L)) := by
   refine ⟨?_, ?_, ?_, golden_ratio_lucas16_and_seesaw_step_rigidity⟩
-  · intro Σ _ _ V T hV S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ' hLam hMu hMat hGlob
+  · intro S _ _ V T hV S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ' hLam hMu hMat hGlob
     have hD :=
       discrete_kaloper_padilla_derivatives V T S_grav S_matter σ_glob μ ρ0 Δρ Λ_bare lam σ'
         hLam hMu hMat hGlob
@@ -1463,7 +1495,7 @@ theorem thm_discrete_kaloper_padilla_vacuum_sequestering_and_seesaw_step_rigidit
       fun hSL hSl =>
         discrete_kaloper_padilla_stationarity_sequestering V T hV S_grav S_matter σ_glob
           μ ρ0 Δρ Λ_bare lam σ' hLam hMu hMat hGlob hSL hSl⟩
-  · intro Σ _ _ V T hV S_grav μ ρ0 hMu
+  · intro S _ _ V T hV S_grav μ ρ0 hMu
     exact discrete_kaloper_padilla_cancellation_and_witness V T hV S_grav μ ρ0 hMu
   · intro V _ _ adj hConn Λ_cell vol hEdge
     exact local_two_four_form_connected_graph_reduction adj hConn Λ_cell vol hEdge

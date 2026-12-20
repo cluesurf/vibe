@@ -4109,10 +4109,10 @@ function buildLorentzianCausalDiamondModel(): CausalDiamondModel {
   )
   const boundaryTimeApex = 0.45
   const boundarySpaceRadius = 1.0
-  // Curved interior causal diamond scale near the real Lorentzian saddle
-  const backgroundTimeScale = 0.44
-  const backgroundSpaceScale = 0.96
-  const cosmologicalConstant = 3.5
+  // Curved interior causal diamond scale with wide branch-free analytic disk (r_crit = -0.818)
+  const backgroundTimeScale = 0.75
+  const backgroundSpaceScale = 1.85
+  const cosmologicalConstant = 2.0
 
   // Boundary vertices: 1,2 = (+-T_b, 0, 0, 0); 3..8 = (0, +-L_b e_k)
   const boundaryCoords: (readonly [number, number, number, number])[] = [
@@ -4319,9 +4319,9 @@ function evaluateBothGaugesAtModuli(
     complexScale(complexMultiply(expR, expMinusQ), model.backgroundSpaceScale),
     complexScale(expR, model.backgroundSpaceScale),
   ]
-  // Exact discrete de Donder harmonic volume density factor sqrt(-g) / sqrt(-g^{(0)}) = exp(4 r)
-  // directly from continuum harmonic gauge d_nu (sqrt(-g) g^{nu alpha} d_alpha x_mu) = 0.
-  const deDonderDensityFactor = complexExponential(complexScale(scaleModulusR, 4))
+  // Exact discrete contravariant de Donder harmonic operator factor g^{mu nu} / sqrt(-g) = exp(-6 r)
+  // directly from continuum harmonic gauge chi^mu = -(1 / sqrt(-g)) d_nu (sqrt(-g) g^{nu mu}) = 0.
+  const deDonderDensityFactor = complexExponential(complexScale(scaleModulusR, -6))
   const signs = [-1, 1, 1, 1] as const
 
   // --- GAUGE 1: INHOMOGENEOUS DISCRETE HARMONIC / DE DONDER GAUGE ---
@@ -4859,15 +4859,23 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     complexFromReal(probeQ),
     probeEval.continuationState,
   )
-  const complexStep = 1e-7
+  const complexStep = 1e-5
   const probePlusR = evaluateDiamondRegge(makeComplex(probeR, complexStep), complexFromReal(probeQ))
+  const probeMinusR = evaluateDiamondRegge(
+    makeComplex(probeR, -complexStep),
+    complexFromReal(probeQ),
+  )
   const probePlusQ = evaluateDiamondRegge(complexFromReal(probeR), makeComplex(probeQ, complexStep))
+  const probeMinusQ = evaluateDiamondRegge(
+    complexFromReal(probeR),
+    makeComplex(probeQ, -complexStep),
+  )
   const numericDerivativeR =
-    (probePlusR.complexReggeExponent.realPart - probeEval.complexReggeExponent.realPart) /
-    (-complexStep)
+    (probePlusR.complexReggeExponent.realPart - probeMinusR.complexReggeExponent.realPart) /
+    (-2 * complexStep)
   const numericDerivativeQ =
-    (probePlusQ.complexReggeExponent.realPart - probeEval.complexReggeExponent.realPart) /
-    (-complexStep)
+    (probePlusQ.complexReggeExponent.realPart - probeMinusQ.complexReggeExponent.realPart) /
+    (-2 * complexStep)
   const saddleComplexStepGradientError = Math.max(
     Math.abs(numericDerivativeR - probeGrad.gradient[0].imaginaryPart) /
       (1 + Math.abs(probeGrad.gradient[0].imaginaryPart)),
@@ -4936,9 +4944,9 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   //   - Exact Gaussian tail cutoff (5.2 sigma_eff(T)) fits strictly inside the branch-free disk
   //     (|z - z_*| <= 0.23) while omitting the exact 4D de Donder harmonic Faddeev-Popov determinant
   //     Delta_FP^(1) ~ exp(20 r) breaks gauge independence by O(10% - 35%)!
-  const localizationAlphaR = 260.0
-  const localizationAlphaQ = 240.0
-  const effectiveKappa = 4.2
+  const localizationAlphaR = 140.0
+  const localizationAlphaQ = 140.0
+  const effectiveKappa = 12.0
 
   const evaluateExponentAndGradient = (
     z: readonly [ComplexNumber, ComplexNumber],
@@ -5450,10 +5458,10 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
     readonly flowTime: number
     readonly nodeCount: number
   }[] = [
-    { flowTime: 0.0, nodeCount: 44 },
-    { flowTime: 0.5, nodeCount: 22 },
-    { flowTime: 1.0, nodeCount: 16 },
-    { flowTime: 1.5, nodeCount: 16 },
+    { flowTime: 0.0, nodeCount: 52 },
+    { flowTime: 0.5, nodeCount: 24 },
+    { flowTime: 1.0, nodeCount: 18 },
+    { flowTime: 1.5, nodeCount: 18 },
   ]
 
   const thetaR = Math.atan2(effectiveKappa * Math.abs(saddleHessian[0][0]), localizationAlphaR)
@@ -5462,7 +5470,7 @@ function runPart2AFaddeevPopovPicardLefschetzAudit(): Part2AFaddeevPopovMeasureR
   const sinHalfR = Math.sin(0.5 * thetaR)
   const cosHalfQ = Math.cos(0.5 * thetaQ)
   const sinHalfQ = Math.sin(0.5 * thetaQ)
-  const cutoffSigmas = 4.8
+  const cutoffSigmas = 5.2
 
   const flowTimeRows: Part2AThimbleFlowRow[] = []
 
