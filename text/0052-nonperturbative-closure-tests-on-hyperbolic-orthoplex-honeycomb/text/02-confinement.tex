@@ -1,7 +1,7 @@
 \section{Confinement}
 \label{sec:conf}
 
-Hyperbolic tessellation fixes a parameter-free radial warp factor on the five-dimensional orthoplex honeycomb $\{3, 3, 3, 4, 3\}$, yet a confining gauge sector on its four-dimensional $D_4$ horospheres must clear three nonperturbative tests~\cite{coxeter1956,pollard2026geom}. First, replacing a sharp infrared cutoff with a smooth confining dilaton must recover linear radial glueball Regge trajectories without breaking under discrete hyperbolic cell modulations~\cite{karch2006,morningstar1999}. Second, exact $D_4$ plaquette combinatorics must tighten unconditional strong-coupling cluster bounds beyond Koteck\'y--Preiss degree bounds on $D_4$ without conflating monomer benchmarks with Haar-closed gauge polymers~\cite{osterwalder1978,kotecky1986,fernandez2007}. Third, exact Peter--Weyl evaluation of reflection-positive Migdal--Kadanoff/Tomboulis decimation must separate four-dimensional non-Abelian confinement from Abelian and five-dimensional deconfinement while quantifying the remaining flat-space continuum obstruction~\cite{migdal1975,kadanoff1976,tomboulis1983}.
+Hyperbolic tessellation fixes a parameter-free radial warp factor on $\{3, 3, 3, 4, 3\}$, yet a confining gauge sector on its four-dimensional $D_4$ horospheres must clear three nonperturbative tests~\cite{coxeter1956,pollard2026geom}: smooth soft-wall dilatons must recover linear glueball Regge trajectories across discrete cell modulations~\cite{karch2006,morningstar1999}, exact $D_4$ plaquette combinatorics must tighten cluster bounds beyond Koteck\'y--Preiss degree bounds on $D_4$~\cite{osterwalder1978,kotecky1986,fernandez2007}, and exact Peter--Weyl evaluation of reflection-positive Migdal--Kadanoff/Tomboulis decimation must separate $4\mathrm{D}$ confinement from Abelian and $5\mathrm{D}$ deconfinement while quantifying the flat-space continuum obstruction~\cite{migdal1975,kadanoff1976,tomboulis1983}.
 
 \subsection{Soft-Wall Glueballs}
 \label{subsec:soft-wall}
@@ -194,7 +194,6 @@ exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exac
     \foreach \x/\y in {0.40/0.823, 2.00/1.284, 3.60/1.948, 5.20/2.817, 6.80/3.890} {
       \fill[twPink] (\x, \y) circle (2.2pt);
     }
-    \node[font=\tiny\bfseries, text=twPink, anchor=east, align=right] at (5.95, 3.92) {Hard wall $c = 0$ ($m_n^2 \sim n^2$)\\$R^2 = 0.9758$, $\max|\Delta^2 m^2| = 19.73$};
 
     % Soft-wall minimal KKSS: [1.00, 1.50, 2.00, 2.50, 3.00]
     \draw[twBlue, line width=1.15pt]
@@ -202,8 +201,6 @@ exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exac
     \foreach \x/\y in {0.40/0.823, 2.00/0.960, 3.60/1.096, 5.20/1.233, 6.80/1.369} {
       \fill[twBlue] (\x, \y) circle (2.2pt);
     }
-    \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] (softlbl) at (3.68, 0.84) {Soft wall $\Phi = c z^2$ (linear)\\$R^2 = 1.0000$ ($\epsilon_{\mathrm{cell}} = 0.30$: $0.99999$)};
-    \draw[twBlue, line width=0.5pt] (5.80, 1.07) -- (5.80, 1.26);
 
     % Soft-wall split (p0 = -1): [1.00, 2.00, 3.00, 4.00, 5.00]
     \draw[twEmerald, line width=1.0pt, dotted]
@@ -211,8 +208,19 @@ exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exac
     \foreach \x/\y in {0.40/0.823, 2.00/1.096, 3.60/1.369, 5.20/1.642, 6.80/1.915} {
       \fill[twEmerald] (\x, \y) circle (1.9pt);
     }
-    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (4.45, 2.38) {Split $p_0 = -1$ ($2^{++}/0^{++} = \sqrt{2}$)};
-    \draw[twEmerald, line width=0.5pt] (5.20, 1.72) -- (5.20, 2.24);
+
+    % Clean swatch legend in open upper-left quadrant (strictly clear of pink curve)
+    \draw[twPink, dashed, line width=1.1pt] (0.16, 4.02) -- (0.56, 4.02);
+    \fill[twPink] (0.36, 4.02) circle (1.9pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (0.62, 4.02) {Hard wall $c = 0$ ($m_n^2 \sim n^2$, $R^2 = 0.976$)};
+
+    \draw[twEmerald, dotted, line width=1.05pt] (0.16, 3.48) -- (0.56, 3.48);
+    \fill[twEmerald] (0.36, 3.48) circle (1.8pt);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] at (0.62, 3.48) {Split $p_0 = -1$ ($2^{++}/0^{++} = \sqrt{2}$)};
+
+    \draw[twBlue, line width=1.15pt] (0.16, 2.94) -- (0.56, 2.94);
+    \fill[twBlue] (0.36, 2.94) circle (1.9pt);
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west, align=left] at (0.62, 2.94) {Soft wall $\Phi = c z^2$ (linear)\\$R^2 = 1.0000$ ($\epsilon = 0.30$: $0.99999$)};
   \end{scope}
 
   % Right Panel: log10(beta) Rigorous Crossover Map on 4D D4 + Z4 MK
@@ -233,7 +241,7 @@ exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exac
     \fill[twPink!15] (2.215, 3.50) rectangle (6.488, 4.20);
     \draw[twPink, dashed, line width=0.7pt] (2.215, 3.50) rectangle (6.488, 4.20);
     \fill[twViolet!70] (6.488, 3.50) rectangle (7.80, 4.20);
-    \node[font=\tiny\bfseries, text=twPink] at (5.00, 3.85) {Open window $[0.337, 298]$};
+    \node[font=\tiny\bfseries, text=twPink] at (4.97, 3.85) {Open $[0.337, 298]$};
     \node[font=\tiny\bfseries, text=white] at (7.14, 3.85) {UV};
     \draw[twBlue, line width=0.9pt] (3.456, 3.38) -- (3.456, 4.28);
     \node[font=\tiny, text=twBlue, anchor=north] at (3.456, 3.35) {$k\!=\!4$: $2.42$};
@@ -246,7 +254,7 @@ exposes an all-irrep positivity constraint. Pure Wilson ($\beta_A = 0$) and exac
     \draw[twPink, dashed, line width=0.7pt] (2.612, 1.65) rectangle (6.833, 2.35);
     \draw[twBlue, densely dotted, line width=0.7pt] (2.658, 1.65) -- (2.658, 2.35);
     \fill[twViolet!70] (6.833, 1.65) rectangle (7.80, 2.35);
-    \node[font=\tiny\bfseries, text=twPink] at (5.42, 2.00) {Open window $[0.633, 516]$};
+    \node[font=\tiny\bfseries, text=twPink] at (5.42, 2.00) {Open $[0.633, 516]$};
     \node[font=\tiny\bfseries, text=white] at (7.31, 2.00) {UV};
     \draw[twBlue, line width=0.9pt] (4.009, 1.53) -- (4.009, 2.43);
     \node[font=\tiny, text=twBlue, anchor=north] at (4.009, 1.50) {$k\!=\!4$: $5.82$};
@@ -284,13 +292,13 @@ $\mathrm{SU}(3)$ Heat-kernel & $0.68088$ & $1.688 / 2.999 / 5.503$ & $516.0$ & $
 \end{tabular}}
 \end{table}
 
-Table~\ref{tab:decimation-bridge} and Figure~\ref{fig:confinement} pair the $D_4$ strong-coupling floors with the exact four-dimensional hypercubic ($\mathbb{Z}^4$) weak-coupling flow and continuum obstruction. In steady-state weak coupling, each $\mathbb{Z}^4$ $B_2 \circ \mathcal{D}_4 \circ B_2$ step lowers the coupling by $\Delta\beta_{\mathrm{MK}} = N^2/8$ ($0.500000$ for $\mathrm{SU}(2)$ and $1.125000$ for $\mathrm{SU}(3)$, verified at $\beta = 8.0$ against heat-kernel drops $0.51377, 1.22493$ and post-transient Wilson drops $0.50169, 1.21510$). Matching $\Delta\beta_{\mathrm{MK}}$ from the Balaban ultraviolet floors ($298.0$ and $516.0$)~\cite{balaban1989} down to $\beta = 8.0$ and completing the trajectory by direct iteration yields $595$ total steps for $\mathrm{SU}(2)$ versus $458$ for $\mathrm{SU}(3)$ ($459$ with heat-kernel handover), preserving asymptotic-freedom ordering $\mathrm{SU}(3) < \mathrm{SU}(2)$.
+Table~\ref{tab:decimation-bridge} and Figure~\ref{fig:confinement} pair the $D_4$ strong-coupling floors with the exact four-dimensional hypercubic ($\mathbb{Z}^4$) weak-coupling flow and continuum obstruction. In weak coupling, each $\mathbb{Z}^4$ $B_2 \circ \mathcal{D}_4 \circ B_2$ step lowers $\beta$ by $\Delta\beta_{\mathrm{MK}} = N^2/8$ ($0.500$ for $\mathrm{SU}(2)$, $1.125$ for $\mathrm{SU}(3)$, verified at $\beta = 8.0$ against heat-kernel drops $0.514, 1.225$ and Wilson drops $0.502, 1.215$). Matching $\Delta\beta_{\mathrm{MK}}$ from Balaban's ultraviolet floors~\cite{balaban1989} down to $\beta = 8.0$ and iterating directly yields $595$ steps for $\mathrm{SU}(2)$ versus $458$ for $\mathrm{SU}(3)$ ($459$ heat-kernel), preserving asymptotic-freedom ordering $\mathrm{SU}(3) < \mathrm{SU}(2)$.
 
-Yet decimation steps $k \ge 1$ do not transfer unconditionally to the un-decimated flat four-dimensional measure. In hypercubic $\mathbb{Z}^4$ Tomboulis $p$-interpolation~\cite{tomboulis1983}, $\zeta(p) = 1 + 3/p$ reduces the effective dimension strictly below four ($d_{\mathrm{eff}}(p) = 2 + \log_2\zeta(p) < 4$) for every $p > 1$. Restoring $p \to 1^+$ reintroduces an $O(\beta)$ spread $\Delta f = f_{\mathrm{up}}(3\mathrm{P}) - f_{\mathrm{low}}(3\mathrm{P})$ between the exact three-plaquette ($3\mathrm{P}$) chessboard lower and Jensen upper per-plaquette free-energy bounds, where $c_0(\beta)$ is the trivial-representation Haar character coefficient:
+Yet decimation steps $k \ge 1$ do not transfer unconditionally to the un-decimated flat four-dimensional measure. In hypercubic $\mathbb{Z}^4$ Tomboulis $p$-interpolation~\cite{tomboulis1983}, $\zeta(p) = 1 + 3/p$ lowers the effective dimension below four ($d_{\mathrm{eff}}(p) = 2 + \log_2\zeta(p) < 4$) for every $p > 1$, while $p \to 1^+$ reintroduces an $O(\beta)$ spread $\Delta f = f_{\mathrm{up}}(3\mathrm{P}) - f_{\mathrm{low}}(3\mathrm{P})$ between the three-plaquette ($3\mathrm{P}$) chessboard lower and Jensen upper per-plaquette free-energy bounds, where $c_0(\beta)$ is the trivial Haar character coefficient:
 \begin{equation}
 \label{eq:tomboulis-bounds}
 f_{\mathrm{low}}(3\mathrm{P}) \;=\; -\frac{1}{3}\ln c_0(3\beta) \;\le\; f_{\mathrm{exact}} \;\le\; -\frac{1}{3}\ln c_0(\beta) \;=\; f_{\mathrm{up}}(3\mathrm{P}).
 \end{equation}
-Across $\beta \in [2.0, 6.0]$, $\Delta f$ grows from $0.8512$ to $3.4665$ for $\mathrm{SU}(2)$ and from $0.3709$ to $2.6132$ for $\mathrm{SU}(3)$, while exponential string-tension decay drives $\Delta f / \sigma_{\mathrm{dec}}$ to $3.41 \times 10^6$ ($\mathrm{SU}(2)$) and $1.75 \times 10^2$ ($\mathrm{SU}(3)$) already at $\beta = 6.0$. Controlling that bond-moving remainder uniformly as $\beta \to \infty$ remains the central open continuum Yang--Mills mass-gap obstruction.
+Across $\beta \in [2.0, 6.0]$, $\Delta f$ rises from $0.8512$ to $3.4665$ ($\mathrm{SU}(2)$) and $0.3709$ to $2.6132$ ($\mathrm{SU}(3)$), driving $\Delta f / \sigma_{\mathrm{dec}}$ to $3.41 \times 10^6$ and $1.75 \times 10^2$ at $\beta = 6.0$. Controlling that bond-moving remainder uniformly as $\beta \to \infty$ remains the central open continuum Yang--Mills mass-gap obstruction.
 
-Section~\ref{sec:chiral} turns from pure gauge dynamics to chiral boundary fermions, auditing radial branching, mirror-wall symmetric mass generation, and arbitrary-dimension Pfaffian positivity.
+Section~\ref{sec:chiral} turns to chiral boundary fermions, auditing radial branching, mirror-wall symmetric mass generation, and arbitrary-dimension Pfaffian positivity.

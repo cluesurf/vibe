@@ -1,7 +1,7 @@
 \section{Discrete Gravity}
 \label{sec:gravity}
 
-Discretizing four-dimensional gravity on simplicial complexes built from $D_4$ horosphere stars exposes four interlocking nonperturbative hurdles~\cite{regge1961,bahr2009,gribov1978,gibbons1978,witten2011,page1993}. First, while flat four-dimensional Regge geometries possess an exact $4 V_{\mathrm{int}}$-dimensional vertex-displacement kernel, curved flat-simplex actions break diffeomorphism invariance at quadratic order in the deficit angles, and naive barycenter refinement suffers pancake aspect-ratio collapse beyond two iterations. Second, integrating over curved off-center gauge slices encounters a discrete Gribov horizon where the Faddeev--Popov operator develops a zero mode and spawns bifurcated copies. Third, Lorentzian simplicial path integrals avoid the Euclidean conformal-factor blowup through Picard--Lefschetz thimbles, yet removing artificial Gaussian localization regulators forces contours directly onto simplicial lightcone branch cuts ($A_h = 0$, $V_3 = 0$, $V_4 = 0$). Fourth, finite-cutoff black-hole thermodynamics and bare four-dimensional lattice loops require deterministic benchmark controls. We test each mechanism with paired negative controls.
+Discretizing four-dimensional gravity on $D_4$ horosphere stars exposes four nonperturbative hurdles~\cite{regge1961,bahr2009,gribov1978,gibbons1978,witten2011,page1993}: curved flat-simplex actions break diffeomorphism invariance quadratically in deficit angles while barycenter refinement collapses past two levels, off-center curved slices hit discrete Faddeev--Popov Gribov horizons, zero-regulator Lorentzian thimbles strike simplicial branch cuts ($A_h = 0, V_3 = 0, V_4 = 0$), and finite-cutoff horizon clocks and bare $4\mathrm{D}$ lattice loops require paired negative controls.
 
 \subsection{Conforming Refinement}
 \label{subsec:perfect-refinement}
@@ -96,7 +96,7 @@ yields three roots with $\chi_s'(0) = -\mu < 0$ and $\chi_s'(\pm\sqrt{\mu/\kappa
 
 Direct bisection of~\eqref{eq:gribov-functional} on $S^4(K = 4s)$ locates the four-dimensional discrete Gribov horizon at $s_G = 1.2450396506$ ($K_G = 4 s_G = 4.98015860$, $|\lambda_{\min}(s_G)| = 2.73 \times 10^{-14}$, mean interior deficit $1.06880\,\mathrm{rad}$), across which $\det\Delta_{\mathrm{FP}}$ drops from $4{,}148.17$ at $s = 0$ to $0.05809$ at $s = 1.24$ before flipping negative past $s_G$ (Table~\ref{tab:gribov-orbit}). At $s = 1.3250 > s_G$, all three bifurcated copies solve $\|\chi\| \le 6.5 \times 10^{-16}$, and raw Gaussian-delta gauge-orbit quadrature over $t \in [-0.24, +0.24]$ with zero internal root-finding recovers exact signed weight $W_{\mathrm{signed}} = 1.0000000000$ versus unsigned weight $W_{\mathrm{unsigned}} = 3.0000000000$, confirming Proposition~\ref{prop:gribov-pitchfork}.
 
-To verify physical gauge invariance non-tautologically across distinct off-center slices, we compare Gauge~1~\eqref{eq:gribov-functional} against a strictly positive-definite reference Gauge~2 over a $12 \times 12$ Gauss--Legendre curvature-shear window, transporting all $9$ star vertices on $S^4(K = 4s)$ to each solved slice vertex $\xi_*^{(a)}(s)$ via exact $\mathrm{SO}(5)$ isometry (edge-length preservation $2.00 \times 10^{-15}$). Inside the first Gribov region ($s \in [0.20, 0.90] < s_G$), where slice vertices separate by $\|\xi_*^{(1)} - \xi_*^{(2)}\| \in [0.01342, 0.03044]$ and $|\det_1/\det_2|$ swings $25.7\times$ ($[0.0195, 0.5004]$), raw orbit integration with $\det\Delta_{\mathrm{FP}}$ preserves $\langle V_4 \rangle$, $\langle A_h \rangle$, and the simplicial-shape variance $\Var(q)$ to $\le 3.71 \times 10^{-13}$, whereas omitting $|\det\Delta_{\mathrm{FP}}|$ or crossing $s_G$ with naive weights breaks invariance sharply (Table~\ref{tab:gribov-orbit}). This audit isolates a single interior vertex and its four-dimensional gauge orbit; global multi-vertex Gribov copies remain open.
+To verify physical gauge invariance non-tautologically across distinct off-center slices, we compare Gauge~1~\eqref{eq:gribov-functional} against a strictly positive-definite reference Gauge~2 over a $12 \times 12$ Gauss--Legendre curvature-shear window, transporting all $9$ star vertices on $S^4(K = 4s)$ to each solved slice vertex $\xi_*^{(a)}(s)$ via exact $\mathrm{SO}(5)$ isometry (edge-length preservation $2.00 \times 10^{-15}$). Inside the first Gribov region ($s \in [0.20, 0.90] < s_G$), where slice vertices separate by $\|\xi_*^{(1)} - \xi_*^{(2)}\| \in [0.01342, 0.03044]$ and $|\det_1/\det_2|$ swings $25.7\times$ ($[0.0195, 0.5004]$), raw orbit integration with $\det\Delta_{\mathrm{FP}}$ preserves $\langle V_4 \rangle$, $\langle A_h \rangle$, and the simplicial-shape variance $\Var(q)$ to $\le 3.71 \times 10^{-13}$, whereas omitting $|\det\Delta_{\mathrm{FP}}|$ or crossing $s_G$ with naive weights breaks invariance sharply (Table~\ref{tab:gribov-orbit}). This audit isolates a single interior vertex and its four-dimensional gauge orbit, while global multi-vertex Gribov copies remain open.
 
 \begin{table}[tb]
 \centering
@@ -142,7 +142,7 @@ At strong cosmological constant $\Lambda \ge 15$, the steepest-descent Lefschetz
 \needspace{4\baselineskip}
 \begin{lemma}[Two-Sheeted Monodromy and Cauchy Vanishing]
 \label{lem:multisheet-cauchy}
-Fix a sheet sign $\sigma \in \{+1, -1\}$, radius $r \ge 0$, and unwrapped angle $\theta \in \mathbb{R}$, and define the two-sheeted square-root cover $f_\sigma(r, \theta) = \sigma\sqrt{r}\,e^{i\theta/2}$ with circular differential $\dot{z}(r, \theta) = i r e^{i\theta}$. Then:
+Let $\sigma \in \{+1, -1\}$, $r \ge 0$, and $\theta \in \mathbb{R}$, and define the two-sheeted square-root cover $f_\sigma(r, \theta) = \sigma\sqrt{r}\,e^{i\theta/2}$ with circular differential $\dot{z}(r, \theta) = i r e^{i\theta}$. Then:
 \begin{enumerate}
 \item $f_\sigma(r, \theta)^2 = r e^{i\theta}$, with exact $\mathbb{Z}_2$ monodromy $f_\sigma(r, \theta + 2\pi) = f_{-\sigma}(r, \theta) = -f_\sigma(r, \theta)$ and $4\pi$ sheet return $f_\sigma(r, \theta + 4\pi) = f_\sigma(r, \theta)$.
 \item For every integer $N \ge 1$, every uniform $4\pi$-loop grid $\theta_k = \theta_0 + 2\pi k / N$ ($k = 0, \dots, 2N - 1$) weighted by any $2\pi$-periodic $w(\theta)$ vanishes identically, as does the continuous $4\pi$ contour integral:
@@ -226,9 +226,9 @@ across $\Lambda \in \{5, 15, 20, 30\}$, doubling the earlier single-sheet locali
     % Branch cut dotted along real axis from z_A1 (4.87) rightward
     \draw[twPink, line width=1.2pt, densely dotted] (4.87, 2.50) -- (7.25, 2.50);
 
-    % Ticks on Re(z): -0.2 -> 0.99 (above axis to clear blue contour), -0.1 -> 2.64 (below axis)
+    % Ticks on Re(z): -0.2 -> 0.99 (above-right of tick to clear blue leader & contour), -0.1 -> 2.64
     \draw[twZincInk, line width=0.5pt] (0.99, 2.50) -- (0.99, 2.60);
-    \node[font=\tiny, text=twZinc, anchor=south] at (0.99, 2.62) {$-0.2$};
+    \node[font=\tiny, text=twZinc, anchor=south west] at (0.98, 2.60) {$-0.2$};
     \draw[twZincInk, line width=0.5pt] (2.64, 2.50) -- (2.64, 2.40);
     \node[font=\tiny, text=twZinc, anchor=north] at (2.64, 2.36) {$-0.1$};
 
@@ -242,8 +242,8 @@ across $\Lambda \in \{5, 15, 20, 30\}$, doubling the earlier single-sheet locali
 
     % Saddles: Lambda=5 (-0.214 -> 0.75), Lambda=30 (-0.005 -> 4.21)
     \fill[twBlue] (0.75, 2.50) circle (2.2pt);
-    \node[font=\tiny, text=twBlue, anchor=west] at (1.14, 3.30) {$z_*(\Lambda\!=\!5)$};
-    \draw[twBlue, line width=0.45pt] (1.12, 3.24) -- (0.79, 2.56);
+    \node[font=\tiny, text=twBlue, anchor=west] at (0.94, 3.44) {$z_*(\Lambda\!=\!5)$};
+    \draw[twBlue, line width=0.45pt] (0.92, 3.40) -- (0.76, 2.57);
     \fill[twEmerald] (4.21, 2.50) circle (2.2pt);
     \node[font=\tiny, text=twEmerald, anchor=east] at (3.98, 2.12) {$z_*(30)$};
     \draw[twEmerald, line width=0.45pt] (4.00, 2.18) -- (4.18, 2.45);
@@ -362,16 +362,14 @@ $4\mathrm{D}$ $2$-loop sunset ($m\!=\!0.5$) & $I_{\mathrm{sun}}^{D_4}(L\!=\!20) 
 \end{tabularx}
 \end{table}
 
-Table~\ref{tab:horizon-loops} collects the companion scrambling, cavity, and loop audits. Preparing an old black hole past Page time yields Hayden--Preskill mutual information $I(A : R, B)$ rising from $0.000000\,\mathrm{bits}$ (unscrambled control) to $1.968175$, $1.995809$, and $2.000000\,\mathrm{bits}$ after $k_{\mathrm{late}} = 3, 4, 5$ late qubits, reaching $90\%$ of its scrambled plateau in three layers. Terminating a tortoise-coordinate cavity ($L_{\mathrm{cav}} \in \{12, 18\}$) with a reflective Planck-scale inner wall creates quasi-normal echo combs obeying $\Delta\omega\, T_{\mathrm{echo}} \approx 2\pi$ (cross-checked between the local density of states, LDOS, and time-domain wavepackets), whose echo peaks exceed an absorbing-horizon control by $19.2\times$ and $24.1\times$.
+Table~\ref{tab:horizon-loops} collects the companion scrambling, cavity, and loop audits. Past Page time, Hayden--Preskill mutual information $I(A : R, B)$ rises from $0.000\,\mathrm{bits}$ (unscrambled control) to $2.000\,\mathrm{bits}$ by $k_{\mathrm{late}} = 5$, reaching $90\%$ of its plateau in three layers. Terminating a tortoise-coordinate cavity ($L_{\mathrm{cav}} \in \{12, 18\}$) with a reflective Planck-scale inner wall produces echo combs ($\Delta\omega\, T_{\mathrm{echo}} \approx 2\pi$, verified between local density of states, LDOS, and wavepackets) exceeding an absorbing-horizon control by $19.2\times$ and $24.1\times$.
 
 \paragraph{Lattice Loop Benchmarks.}
-Independently of the finite-qubit clock, $B_4$-reduced Brillouin-zone quadrature on four-dimensional $D_4$ extracts the heat-kernel coefficient $c_1^{(D_4)} = 0.354282$ against exact $\sqrt{2}/4 = 0.353553$ (matching $128$-site real-space diagonalization to $2.09 \times 10^{-15}$). Spherical $3+1\mathrm{D}$ vacuum entanglement entropy across $R \in \{4, 6, 8, 10, 12\}$ separates UV-dependent area terms from universal logarithmic scaling: switching from bare radial dispersion to $D_4$ quartic-softened dispersion shifts $\alpha_A$ by $35.1\%$ ($0.295417 \to 0.191738$) while keeping $c_{\log} \in [-0.01066, -0.01044]$ invariant to $6.0 \times 10^{-5}$ near the conformal anomaly $-1/90$. Direct Ricci-flat Schwarzschild curvature traces reproduce Sen's continuum $1$-loop logarithmic coefficients~\cite{sen2012} (scalar $+1/90$, Weyl $+7/360$, Maxwell $-13/90$, graviton $+106/45$, shifting by $-3/2$ rotational zero modes to microcanonical $77/90$) to $\le 8.9 \times 10^{-16}$.
-
-Finally, bare four-dimensional $1$-loop tadpole ($0.195487$), $2$-loop figure-eight ($0.004777$), and three-propagator $2$-loop scalar vacuum sunset integrals,
+Independently of the finite-qubit clock, $B_4$-reduced Brillouin-zone quadrature on $4\mathrm{D}$ $D_4$ extracts $c_1^{(D_4)} = 0.354282$ against $\sqrt{2}/4 = 0.353553$ (matching $128$-site diagonalization to $2.09 \times 10^{-15}$). Spherical $3+1\mathrm{D}$ entanglement entropy ($R \le 12$) separates UV area shifts ($35.1\%$ under $D_4$ quartic softening) from universal logarithmic scaling $c_{\log} \in [-0.01066, -0.01044]$ (invariant to $6.0 \times 10^{-5}$, tracking $-1/90$), while direct Ricci-flat Schwarzschild traces match Sen's continuum $1$-loop coefficients~\cite{sen2012} (Table~\ref{tab:horizon-loops}) to $\le 8.9 \times 10^{-16}$. Finally, bare $4\mathrm{D}$ $1$-loop tadpole, $2$-loop figure-eight, and three-propagator $2$-loop scalar vacuum sunset integrals,
 \begin{equation}
 \label{eq:lattice-sunset}
 I_{\mathrm{sun}}(L; m) \;=\; \sum_{x \in \Lambda_L} \bigl[G(x; m)\bigr]^3,
 \end{equation}
-evaluate at $m = 0.5, L = 20$ to $0.00622144$ on $D_4$ versus $0.00322402$ on $\mathbb{Z}^4$ ($16 \to 20$ finite-volume shift $9.48 \times 10^{-5}$, triple-checked at $L = 4$ against exact $O(L^8)$ momentum convolution to $5.70 \times 10^{-15}$ and the discrete Green's equation to $1.22 \times 10^{-16}$). These diagnostics remain finite-register area-energy bookkeeping and bare finite-cutoff scalar lattice integrals rather than a dynamical continuum derivation of Schwarzschild backreaction or two-loop quantum-gravity black-hole entropy.
+evaluate at $m = 0.5, L = 20$ to $0.00622144$ on $D_4$ vs $0.00322402$ on $\mathbb{Z}^4$ ($16 \to 20$ shift $9.48 \times 10^{-5}$, checked at $L = 4$ against exact $O(L^8)$ momentum convolution to $5.70 \times 10^{-15}$ and Green's equation to $1.22 \times 10^{-16}$). These diagnostics remain finite-register area-energy bookkeeping and bare finite-cutoff scalar lattice integrals rather than continuum derivations of dynamical backreaction or two-loop quantum-gravity entropy.
 
-Section~\ref{sec:scattering} turns to relativistic matter on the same lattice architecture, auditing integer boost rigidity, local three-dimensional collisions, warped gauge unification, cyclotomic flavor, and vacuum sequestering.
+Section~\ref{sec:scattering} turns to relativistic matter, auditing boost rigidity, $3\mathrm{D}$ collisions, warped unification, cyclotomic flavor, and vacuum sequestering.
