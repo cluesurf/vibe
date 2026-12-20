@@ -512,6 +512,18 @@ Standalone brand-free mathematical physics preprints with full LaTeX
 sources under [`text/`](text/) and automated backward-DAG verification
 via `pnpm check:paper-dag`:
 
+- _Nonperturbative Dynamics on the Five-Dimensional Hyperbolic Orthoplex
+  Honeycomb_
+  ([source](text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb/)).
+  Unquenched `S³ ⊂ S⁶` chiral Pfaffian sampling, 5D dynamical radial
+  gauge links, mixed fundamental-adjoint `SU(2)` and `SU(3)` phase
+  scans on `Q₃^(192)`, off-diagonal `ℤ₁₂` vector-like mixing and
+  modular flavor fits, opposite-sign five-plet composite Higgs
+  naturalness under LHC Run-3 and electroweak bounds, unimodular KNP
+  axion alignment versus Strong WGC and DESI DR2 walls, symmetry-reduced
+  4D `D₄` Lorentzian Regge Picard-Lefschetz thimbles with branch-cut
+  radii, and curved `D₄` Pauli-Villars horizon entanglement with
+  modular flow and `{3,4,3,4}` single-particle dispersion.
 - [_Five-Dimensional Hyperbolic Orthoplex Geometry for Four-Dimensional Gauge Gravity_](https://zenodo.org/records/25413623)
   ([source](text/0050-five-dimensional-hyperbolic-orthoplex-geometry/)).
   Self-contained synthesis of the 5D paracompact orthoplex honeycomb

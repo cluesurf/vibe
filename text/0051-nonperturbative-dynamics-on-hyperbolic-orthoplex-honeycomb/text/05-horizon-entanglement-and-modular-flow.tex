@@ -1,12 +1,19 @@
 \section{Horizon Thermodynamics}
 \label{sec:horizon}
 
-A discrete spacetime architecture that reproduces continuum general relativity at long wavelengths must pass three nonperturbative tests of horizon thermodynamics. First, the entanglement entropy area coefficient $\alpha_{\mathrm{EE}} = S_{\mathrm{EE}} / \mathrm{Area}(\partial A)$ of quantum matter across a horizon cut must match the one-loop Sakharov induced Newton constant $1/(4 G_{N,\mathrm{ind}})$~\cite{sakharov1967,kabat1995,solodukhin2011} once non-universal ultraviolet cutoffs are removed, while minimizing directional crystal distortion. Second, the microscopic modular Hamiltonian $K_A$ of a discrete Rindler wedge must approach the local Bisognano--Wichmann boost generator~\cite{bisognano1975} and satisfy the exact quantum first law $\delta S_{\mathrm{EE}} = \delta\langle K_A \rangle$ with positive relative entropy, securing the discrete foundation of Jacobson's gravitational equation of state~\cite{jacobson1995}. Third, finite horizons coupled to the discrete bulk must evaporate unitarily along the Page curve~\cite{page1993}, mirror infalling information via Hayden--Preskill Petz recovery~\cite{hayden2007,petz1986}, and avoid the artificial Poincar\'e recurrences of small reflective boxes.
+A discrete spacetime architecture that reproduces continuum general relativity at long wavelengths must pass three nonperturbative tests of horizon thermodynamics. First, the entanglement entropy area coefficient $\alpha_{\mathrm{EE}} = S_{\mathrm{EE}} / \mathrm{Area}(\partial A)$ of quantum matter across a horizon cut must match the one-loop Sakharov induced Newton constant $1/(4 G_{N,\mathrm{ind}})$~\cite{sakharov1967,kabat1995,solodukhin2011} once non-universal ultraviolet cutoffs are removed, while minimizing directional crystal distortion. Second, the microscopic modular Hamiltonian $K_A$ of a free-field discrete Rindler wedge must approach the local Bisognano--Wichmann boost generator~\cite{bisognano1975} and satisfy the quantum first law $\delta S_{\mathrm{EE}} = \delta\langle K_A \rangle$ with positive relative entropy, probing the free-field lattice prerequisites of thermodynamic gravity~\cite{jacobson1995} while quantifying irreducible lattice non-locality. Third, toy unitary evaporation models should exhibit Page turnover~\cite{page1993} and Hayden--Preskill Petz recovery~\cite{hayden2007,petz1986} without random Haar matrices, while radial propagation into $\{3, 4, 3, 4\}$ should suppress the artificial Poincar\'e recurrences of small reflective boxes.
 
 \subsection{Area Entanglement}
 \label{subsec:area-entanglement}
 
-We compare four unit-covolume lattices ($\det\Lambda = 1$): hypercubic $\mathbb{Z}^3$ and $\mathbb{Z}^4$, face-centered cubic $D_3$, and the four-dimensional root lattice $D_4$ carried by the horospheres of $\{3, 3, 3, 4, 3\}$~\cite{conway1999}. Normalizing every discrete Laplacian so $\lim_{k \to 0} \hat{k}_\Lambda^2(k) / |k|^2 = 1$ and using chiral twisted-mass Wilson--Dirac dispersions $E_\Lambda(k)^2 = |P_\Lambda(k)|^2 + (\tfrac{1}{2}\hat{k}_\Lambda^2(k))^2 + m^2$ eliminates Brillouin-zone doublers and $O(m a)$ cross-terms. Direct Brillouin-zone evaluation confirms that $D_4$ cancels the $O(k^4)$ quartic dispersion harmonic to $4.71 \times 10^{-16}$, compared against $0.839$ on $\mathbb{Z}^4$, $0.659$ on $\mathbb{Z}^3$, and $0.166$ on $D_3$.
+We compare four unit-covolume lattices ($\det\Lambda = 1$): hypercubic $\mathbb{Z}^3$ and $\mathbb{Z}^4$, face-centered cubic $D_3$, and the four-dimensional root lattice $D_4$ carried by the horospheres of $\{3, 3, 3, 4, 3\}$~\cite{conway1999}. Normalizing every discrete Laplacian and using chiral twisted-mass Wilson--Dirac dispersions
+\begin{equation}
+\label{eq:lattice-dispersion}
+\lim_{k \to 0}\frac{\hat{k}_\Lambda^2(k)}{|k|^2} \;=\; 1,
+\qquad
+E_\Lambda(k)^2 \;=\; \bigl|P_\Lambda(k)\bigr|^2 + \Bigl(\frac{1}{2}\hat{k}_\Lambda^2(k)\Bigr)^2 + m^2
+\end{equation}
+eliminates Brillouin-zone doublers and $O(m a)$ cross-terms. Direct Brillouin-zone evaluation confirms that $D_4$ cancels the $O(k^4)$ quartic dispersion harmonic to $4.71 \times 10^{-16}$, compared against $0.839$ on $\mathbb{Z}^4$, $0.659$ on $\mathbb{Z}^3$, and $0.166$ on $D_3$.
 
 In continuous Euclidean time over spatial lattice $\Lambda$, the bare one-loop Sakharov propagator trace and induced gravitational area coefficients are
 \begin{align}
@@ -16,10 +23,12 @@ I_\Lambda(m) &\;=\; \int_{\mathrm{BZ}(\Lambda)} \frac{d^d k}{(2\pi)^d}\,\frac{1}
 \qquad
 \frac{1}{4 G_{N,\mathrm{ind}}^{(\mathrm{Dirac})}} \;=\; \frac{2\pi}{3}\,I_\Lambda^{(\mathrm{Dirac})}(m). \nonumber
 \end{align}
-For each rational crystal cut normal $\hat{n}$, transverse Bloch decomposition reduces the $d$-dimensional lattice to one-dimensional chains indexed by $k_\parallel \in \mathrm{BZ}_{d-1}(\hat{n})$, evaluated with periodic midpoint $k_\perp$ quadrature (preserving Bochner spectral positivity to $\le 1.6 \times 10^{-14}$) and sinh-stretched Gauss--Legendre transverse quadrature. Comparing bare bond-cut entanglement $\alpha_{\mathrm{EE}}(\hat{n})$ directly against~\eqref{eq:sakharov-bare} exposes a large, expected regulator mismatch: $R_{\mathrm{BH}}^{(\mathrm{bare})} = 4 G_{N,\mathrm{ind}} \alpha_{\mathrm{EE}}$ lies in $0.070\text{--}0.123$ for three-dimensional scalars, $0.033\text{--}0.085$ for four-dimensional scalars, $0.434\text{--}0.737$ for three-dimensional Dirac fermions, and $0.266\text{--}0.643$ for four-dimensional Dirac fermions. A sharp real-space bond cut suppresses ultraviolet modes as $1/M^4$ per transverse momentum, whereas the Brillouin-zone sum~\eqref{eq:sakharov-bare} falls off only as $1/M$, meaning the two bare schemes carry unequal effective cutoffs $\varepsilon_{\mathrm{EE}} \neq \varepsilon_{\mathrm{Sakharov}}$.
+For each rational crystal cut normal $\hat{n}$, transverse Bloch decomposition reduces the $d$-dimensional lattice to one-dimensional chains indexed by $k_\parallel \in \mathrm{BZ}_{d-1}(\hat{n})$, evaluated with periodic midpoint $k_\perp$ quadrature (preserving Bochner spectral positivity to $\le 1.6 \times 10^{-14}$) and sinh-stretched Gauss--Legendre transverse quadrature. Comparing bare bond-cut entanglement $\alpha_{\mathrm{EE}}(\hat{n})$ directly against~\eqref{eq:sakharov-bare} exposes a large regulator mismatch: $R_{\mathrm{BH}}^{(\mathrm{bare})} = 4 G_{N,\mathrm{ind}} \alpha_{\mathrm{EE}}$ lies in $0.033\text{--}0.123$ for scalars and $0.266\text{--}0.737$ for Dirac fermions because a sharp real-space bond cut suppresses ultraviolet modes as $1/M^4$ per transverse momentum, whereas~\eqref{eq:sakharov-bare} falls off only as $1/M$.
 
-Forming the universal second-order Pauli--Villars combination $\Delta_{\mathrm{PV}} f = f(m_0) - 2 f(\sqrt{2}\,m_0) + f(\sqrt{3}\,m_0)$ cancels all power-law and logarithmic ultraviolet divergences, isolating finite continuum limits where $R_{\mathrm{BH}}^{(\mathrm{PV})} = 1$ identically:
+Forming the universal second-order Pauli--Villars subtraction cancels all power-law and logarithmic ultraviolet divergences, isolating finite continuum limits where $R_{\mathrm{BH}}^{(\mathrm{PV})} = 1$ identically:
 \begin{align}
+\label{eq:pv-operator}
+\Delta_{\mathrm{PV}} f(m_0) &\;=\; f(m_0) - 2 f\bigl(\sqrt{2}\,m_0\bigr) + f\bigl(\sqrt{3}\,m_0\bigr), \\
 \label{eq:pv-3d}
 \Delta_{\mathrm{PV}}\!\left[\frac{1}{4 G_{\mathrm{ind}}^{(\mathrm{scalar})}}\right]_{D=3+1} &\;=\; \frac{m_0^2}{48\pi}\,\bigl(3\ln 3 - 4\ln 2\bigr), \\
 \label{eq:pv-4d}
@@ -28,11 +37,11 @@ Forming the universal second-order Pauli--Villars combination $\Delta_{\mathrm{P
 
 \begin{table}[tb]
 \centering
-\caption{Bare versus Pauli--Villars Sakharov ratio $R_{\mathrm{BH}}$, $D_3\,[1,0,0]$ continuum approach across $m_0$, and $3+1\mathrm{D}$ Kabat spin-$1$ horizon contact accounting (starred $D_3$ Dirac bare values at $m = 0.25$)~\cite{pollard2026repo}.}
+\caption{Bare versus Pauli--Villars Sakharov ratio $R_{\mathrm{BH}}$, $D_3\,[1,0,0]$ continuum approach across $m_0$, and continuum $3+1\mathrm{D}$ Kabat spin-$1$ contact accounting. Starred bare entries are evaluated at $m = 0.25$~\cite{pollard2026repo}.}
 \label{tab:pv-sakharov}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
-\setlength{\tabcolsep}{3.4pt}
+\setlength{\tabcolsep}{2.6pt}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 Lattice / spin sector & Cut / mass scale & Bare $\alpha_{\mathrm{EE}}$ & Bare $R_{\mathrm{BH}}$ & $R_{\mathrm{BH}}^{(\mathrm{PV})}$ & $\Delta_{\mathrm{PV}}\alpha_{\mathrm{EE}} / \text{Cont.}$ & Structural role \\
@@ -43,15 +52,16 @@ $D_3$ scalar & $[1,0,0]$, $m_0=0.18$ & $0.01887^*$ & $0.0742^*$ & $0.8956$ & $0.
 $D_3$ Dirac & $[1,0,0]$, $m_0=0.18$ & $0.20604^*$ & $0.4658^*$ & $0.9017$ & $0.9115$ & Approaches $R_{\mathrm{BH}}=1$ \\
 $\mathbb{Z}^4$ scalar & $[1,0,0,0]$, $m_0=0.25$ & $0.01158$ & $0.0588$ & $0.6736$ & $0.7455$ & Hypercubic baseline \\
 $D_4$ scalar & $[1,0,0,0]$, $m_0=0.25$ & $0.00734$ & $0.0326$ & $0.5386$ & $0.7781$ & $a_{D_4}^2 = \sqrt{2}$ UV shift \\
-$D_4$ Dirac & $[1,0,0,0]$, $m_0=0.35$ & $0.09802$ & $0.2655$ & $0.7686$ & $0.7559$ & Hadamard $6.25\!\times\!10^{-16}$ \\
-Maxwell ($3+1\mathrm{D}$) & Bulk / $+$Kabat & $+2 S_0$ & $-0.50$ & $+1.00$ & n/a & Contact $-6 S_0 \Rightarrow -4/-4$ \\
+$D_4$ Dirac & $[1,0,0,0]$, $m_0=0.35$ & $0.09802^*$ & $0.2655^*$ & $0.7686$ & $0.7559$ & Hadamard $6.25\!\times\!10^{-16}$ \\
+\midrule
+Maxwell ($3+1\mathrm{D}$) & Analytic~\cite{kabat1995} & $+2 S_0$ & $-0.50$ & $+1.00$ & n/a & Not sim. ($-6 S_0$ contact) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:pv-sakharov} documents three quantitative outcomes. First, lowering $m_0$ from $0.50$ to $0.18$ on $D_3\,[1,0,0]$ drives $R_{\mathrm{BH}}^{(\mathrm{PV})}$ steadily toward unity for both scalars ($0.6048 \to 0.8956$, reaching $0.9647$ against continuum~\eqref{eq:pv-3d}) and Dirac fermions ($0.7767 \to 0.9017$, $0.9115$ against continuum), while in $D = 4+1$ finite-$m_0$ $O(m_0^2 a^2)$ shifts remain $20\%\text{--}45\%$ at $m_0 = 0.25\text{--}0.35$ because $a_{D_4}^2 = \sqrt{2}$. Second, across orientations ($[1,0,0,0]$, $[1,1,0,0]$, $[1,1,1,0]$, $[1,1,1,1]$), $D_4$ suppresses four-dimensional scalar directional area-law anisotropy by $7.26\times$ over $\mathbb{Z}^4$ in the Pauli--Villars channel ($1.774\%$ vs $12.877\%$) and $3.54\times$ in bare UV cuts ($10.24\%$ vs $36.20\%$), while confirming exact $W(F_4)$ Hadamard equivalence between $[1,0,0,0]$ and $[1,1,1,1]$ cuts to $1.75 \times 10^{-15}$ (scalar) and $6.25 \times 10^{-16}$ (Dirac). Third, for spin-$1$ Maxwell fields in $3+1\mathrm{D}$, Kabat's contact term ($-6 S_0$)~\cite{kabat1995} reconciles positive physical bulk entanglement ($+2 S_0$) with negative induced gravity ($-4 S_0$, bare $R_{\mathrm{BH}} = -0.50$) to restore $R_{\mathrm{BH}} = +1$.
+Table~\ref{tab:pv-sakharov} documents three outcomes. First, lowering $m_0$ from $0.50$ to $0.18$ in $3+1\mathrm{D}$ on $D_3\,[1,0,0]$ drives $R_{\mathrm{BH}}^{(\mathrm{PV})}$ toward unity ($0.6048 \to 0.8956$ scalar, $0.7767 \to 0.9017$ Dirac), whereas in \mbox{$D = 4+1$} on $D_4$ finite-$m_0$ shifts remain $23\%\text{--}46\%$ at $m_0 = 0.25\text{--}0.35$ because $a_{D_4}^2 = \sqrt{2}$. Second, across orientations ($[1,0,0,0]$ through $[1,1,1,1]$), $D_4$ suppresses $4\mathrm{D}$ scalar Pauli--Villars area-law anisotropy $7.26\times$ over $\mathbb{Z}^4$ ($1.774\%$ vs $12.877\%$) with exact $W(F_4)$ Hadamard equivalence to $\le 1.75 \times 10^{-15}$. Third, for continuum $3+1\mathrm{D}$ Maxwell fields (analytic benchmark, not lattice-simulated), Kabat's contact term ($-6 S_0$)~\cite{kabat1995} reconciles bulk entanglement ($+2 S_0$) with negative induced gravity ($-4 S_0$) to restore $R_{\mathrm{BH}} = +1$.
 
-Testing curved Schwarzschild--Rindler backgrounds directly on finite patches of $\mathbb{Z}^3, D_3, \mathbb{Z}^4, D_4$ ($m = 0.35$) uses regularized radial lapse and spatial conformal factor paired with entanglement-invariant canonical field rescaling,
+Testing regularized horizonless static redshifted backgrounds on finite patches of $\mathbb{Z}^3, D_3, \mathbb{Z}^4, D_4$ ($m = 0.35$) uses smooth radial lapse, conformal factor, and entanglement-invariant canonical rescaling,
 \begin{equation}
 \label{eq:curved-patch}
 N(r) \;=\; \sqrt{1 - \frac{r_h}{\sqrt{r^2 + r_c^2}}},
@@ -60,18 +70,18 @@ N(r) \;=\; \sqrt{1 - \frac{r_h}{\sqrt{r^2 + r_c^2}}},
 \qquad
 \tilde{\phi}_i \;=\; \frac{\Omega_i^{d/2}}{\sqrt{N_i}}\,\phi_i,
 \end{equation}
-at $r_h = 0.72$ and $r_c = 0.92$. Across four increasing spherical radii and origin-centered Voronoi polytopes (Table~\ref{tab:anisotropy-patches}), Heisenberg uncertainty holds with zero violations ($< 10^{-11}$), $D_4$ boundary-edge scaling reaches $R^2 = 0.9899$ (flat) and $0.9908$ (curved), and lapse redshifting ($\bar{N} \approx 0.78\text{--}0.80$) shifts $S_{\mathrm{EE}}$ mildly by $-1.34\%$ to $+0.09\%$ because fixed-coordinate lattice cuts preserve boundary edge counts while redshifting adjusts the local correlation length smoothly.
+at $r_h = 0.72$ and $r_c = 0.92$ ($N(r) > 0$ everywhere). Across four spherical radii and Voronoi polytopes (Table~\ref{tab:anisotropy-patches}), Heisenberg uncertainty holds to $< 10^{-11}$, $D_4$ edge scaling reaches $R^2 = 0.9908$, and lapse redshifting shifts $S_{\mathrm{EE}}$ mildly by $-1.34\%$ to $+0.09\%$.
 
 \begin{table}[tb]
 \centering
-\caption{Directional anisotropy suppression (cubic vs root lattice) and finite-patch curved Schwarzschild--Rindler horizon scaling ($m = 0.35$, $r_h = 0.72$, $r_c = 0.92$) across $\mathbb{Z}^3, D_3, \mathbb{Z}^4, D_4$~\cite{pollard2026repo}.}
+\caption{Directional anisotropy suppression (cubic vs root lattice) and finite-patch scaling on a regularized horizonless static redshifted background ($m = 0.35$, $r_h = 0.72$, $r_c = 0.92$) across $\mathbb{Z}^3, D_3, \mathbb{Z}^4, D_4$. Voronoi edge counts ($56$ on $\mathbb{Z}^4$, $480$ on $D_4$) denote patch-clipped cut edges inside the finite ambient lattice patches~\cite{pollard2026repo}.}
 \label{tab:anisotropy-patches}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{3.0pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Lattice & Scalar bare / PV aniso. & PV supp. & Flat / curved edge $R^2$ & Lapse shift & Voronoi sites/edges & Flat / curved $S_{\mathrm{EE}}$ \\
+Lattice & Scalar bare / PV aniso. & PV supp. & Flat / redshifted $R^2$ & Lapse shift & Voronoi sites/edges & Flat / redshifted $S_{\mathrm{EE}}$ \\
 \midrule
 $\mathbb{Z}^3$ & $24.48\%$ / $3.857\%$ & base & $0.9915$ / $0.9914$ & $-1.13\%$ & $27 / 54$ (cube) & $1.4668$ / $1.4488$ \\
 $D_3$ & $10.71\%$ / $2.121\%$ & $1.82\times$ & $0.9919$ / $0.9918$ & $-1.34\%$ & $19 / 108$ (rh. dod.) & $0.8608$ / $0.8448$ \\
@@ -84,25 +94,27 @@ $D_4$ & $10.24\%$ / $1.774\%$ & $7.26\times$ & $0.9899$ / $0.9908$ & $-1.16\%$ &
 \subsection{Modular Flow}
 \label{subsec:modular-flow}
 
-To test whether discrete horizons generate local thermal flow rather than merely area-scaled entropy, we reconstruct the exact microscopic modular Hamiltonian $K_A$ directly on flat and curved Rindler-lapse ($N(x_1) = \sqrt{1 + (\kappa x_1)^2}$) half-space wedges $A = \{x_1 > 0\}$ projected from $D_4$ and $D_3$, keeping every symplectic and correlation eigenvalue strictly within machine precision without clamping:
+To test free-field lattice prerequisites for local modular flow without asserting an interacting derivation of Jacobson's gravitational equation of state, we reconstruct the microscopic modular Hamiltonian $K_A$ on flat and curved Rindler-lapse half-space wedges $A = \{x_1 > 0\}$ projected from $D_4$ and $D_3$, keeping every symplectic and correlation eigenvalue strictly within machine precision without clamping:
 \begin{align}
 \label{eq:modular-ham}
 K_A^{(\mathrm{boson})} &\;=\; \frac{1}{2}\bigl(p^T A_{\mathrm{mod}}\, p + \phi^T B_{\mathrm{mod}}\, \phi\bigr),
 \qquad
 h_{\mathrm{Dirac}} \;=\; \log\!\bigl((I - C_A)\,C_A^{-1}\bigr), \\
-K_{\mathrm{BW}} &\;=\; 2\pi \int_{x_1 > 0} x_1\, T_{00}(x)\,d^d x. \nonumber
+N(x_1) &\;=\; \sqrt{1 + (a_R x_1)^2} \quad (a_R = 0.08),
+\qquad
+K_{\mathrm{BW}} \;=\; 2\pi \int_{x_1 > 0} x_1\, T_{00}(x)\,d^d x. \nonumber
 \end{align}
 
 \begin{table}[tb]
 \centering
-\caption{Microscopic modular Hamiltonian $K_A$ versus continuum Bisognano--Wichmann $2\pi x_1 T_{00}$ on $D_4$ and $D_3$ half-space wedges, plus quantum first-law residuals at $\varepsilon = 10^{-6}$ and Klein relative entropy at $\varepsilon = 0.35$~\cite{pollard2026repo}.}
+\caption{Microscopic modular Hamiltonian $K_A$ versus continuum Bisognano--Wichmann $2\pi x_1 T_{00}$ on $D_4$ and $D_3$ half-space wedges ($a_R = 0.08$ for curved lapse), plus quantum first-law residuals at $\varepsilon = 10^{-6}$ and Klein relative entropy at $\varepsilon = 0.35$~\cite{pollard2026repo}.}
 \label{tab:modular-firstlaw}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
 \setlength{\tabcolsep}{2.8pt}
 \begin{tabular}{@{}lccccccc@{}}
 \toprule
-Wedge / field / background & $S_{\mathrm{EE}}$ & Near-hor. & Int. slope ($R^2$) & IR edge & Non-loc. & $|\delta\langle K_A\rangle\!-\!\delta S|$ & $S(\rho_A\|\sigma_A)$ \\
+Wedge / field / background & $S_{\mathrm{EE}}$ & Near-hor. & Int. slope ($R^2$) & IR edge & Non-loc. & $|\Delta\langle K_A\rangle\!-\!\Delta S|$ & $S(\rho_A\|\sigma_A)$ \\
 \midrule
 $D_4$ scalar, flat Rindler & $0.4839$ & $0.9993$ & $0.9444$ ($0.9960$) & $0.7784$ & $3.98\%$ & n/a & n/a \\
 $D_4$ scalar, curved lapse & $0.4816$ & $0.9987$ & $0.9358$ ($0.9951$) & $0.7623$ & $4.11\%$ & $1.55\!\times\!10^{-11}$ ($15.5\varepsilon^2$) & $+0.2954$ \\
@@ -112,39 +124,46 @@ $D_3$ Dirac, curved lapse & $0.8919$ & $0.9847$ & $0.9182$ ($0.9979$) & $0.8521$
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:modular-firstlaw} separates continuum convergence from irreducible lattice non-locality cleanly. Near the entangling surface ($x_1 \sim a_0/2$), the local modular weight matches the Bisognano--Wichmann $2\pi x_1$ slope to $0.9847\text{--}0.9993$, the wedge interior maintains linear growth with $R^2 = 0.9951\text{--}0.9979$ (mean slope $0.9182\text{--}0.9444$), and the open outer boundary displays smooth finite-size infrared roll-off ($0.7623\text{--}0.8865$). At the same time, discrete beyond-nearest-neighbor couplings carry an irreducible nonzero Frobenius weight of $3.98\%\text{--}4.11\%$ for bosons and $2.35\%\text{--}2.54\%$ for Dirac fermions (with full operator deviations $9.32\%\text{--}21.94\%$ dominated by the open infrared edge).
+Table~\ref{tab:modular-firstlaw} separates continuum convergence from lattice non-locality: near the cut, the local modular weight matches the Bisognano--Wichmann $2\pi x_1$ slope to $0.9847\text{--}0.9993$ with linear interior growth ($R^2 \ge 0.9951$), while beyond-nearest-neighbor couplings carry an irreducible $3.98\%\text{--}4.11\%$ (boson) and $2.35\%\text{--}2.54\%$ (Dirac) Frobenius weight.
 
 \needspace{4\baselineskip}
 \begin{proposition}[Discrete Quantum First Law and Klein Positivity]
 \label{prop:first-law}
-For any smooth one-parameter family of Gaussian horizon perturbations $\rho_A(\varepsilon)$ around a wedge vacuum $\sigma_A = e^{-K_A}/\Tr(e^{-K_A})$, the discrete entanglement entropy and modular energy obey
+For any smooth one-parameter family of Gaussian horizon perturbations $\rho_A(\varepsilon)$ around a full-rank wedge vacuum $\sigma_A = e^{-K_A}/\Tr(e^{-K_A})$ with $\mathrm{supp}(\rho_A(\varepsilon)) \subseteq \mathrm{supp}(\sigma_A)$, the discrete entanglement entropy and modular energy obey
 \begin{equation}
 \label{eq:first-law-klein}
 S\bigl(\rho_A(\varepsilon)\,\Vert\,\sigma_A\bigr) \;=\; \Delta\langle K_A \rangle - \Delta S_{\mathrm{EE}} \;\ge\; 0,
-\qquad
-\bigl|\delta\langle K_A \rangle - \delta S_{\mathrm{EE}}\bigr| \;=\; O(\varepsilon^2).
+\quad
+\delta\langle K_A \rangle - \delta S_{\mathrm{EE}} \;=\; 0,
+\quad
+\Delta\langle K_A \rangle - \Delta S_{\mathrm{EE}} \;=\; O(\varepsilon^2).
 \end{equation}
 \end{proposition}
 
-Applying localized horizon perturbations across $\varepsilon \in \{10^{-6}, 10^{-4}, 2\times 10^{-2}, 10^{-1}, 0.35\}$ verifies~\eqref{eq:first-law-klein} directly on both curved bosonic and Dirac wedges: at $\varepsilon = 10^{-6}$, $|\delta\langle K_A \rangle - \delta S_{\mathrm{EE}}|$ reaches $1.55 \times 10^{-11}$ (bosons, $S/\varepsilon^2 = 15.5248$) and $3.12 \times 10^{-12}$ (Dirac, $S/\varepsilon^2 = 3.1248$), scaling cleanly as $O(\varepsilon^2)$ through $\varepsilon = 10^{-4}$ ($15.4901$ and $3.1205$) while maintaining strict Klein positivity $S(\rho_A \| \sigma_A) > 0$ up to $\varepsilon = 0.35$ ($+0.2954$ and $+0.3053$).
+\begin{proof}
+Because $\mathrm{supp}(\rho_A(\varepsilon)) \subseteq \mathrm{supp}(\sigma_A)$, substituting $\log\sigma_A = -K_A - \log Z_A$ (with $Z_A = \Tr e^{-K_A}$) into the relative entropy $S(\rho_A \| \sigma_A) = \Tr[\rho_A(\log\rho_A - \log\sigma_A)]$ and using $\Tr(\rho_A) = \Tr(\sigma_A) = 1$ gives $S(\rho_A \| \sigma_A) = \Delta\langle K_A \rangle - \Delta S_{\mathrm{EE}} \ge 0$ by Klein's inequality. Since $f(\varepsilon) = S(\rho_A(\varepsilon)\|\sigma_A)$ is smooth, non-negative, and vanishes at $\varepsilon = 0$, its first variation vanishes identically, $f'(0) = \delta\langle K_A \rangle - \delta S_{\mathrm{EE}} = 0$, leaving $\Delta\langle K_A \rangle - \Delta S_{\mathrm{EE}} = O(\varepsilon^2)$.
+\end{proof}
+
+Applying localized horizon perturbations across $\varepsilon \in \{10^{-6}, 10^{-4}, 2\times 10^{-2}, 10^{-1}, 0.35\}$ verifies the diagnostic~\eqref{eq:first-law-klein} on both curved bosonic and Dirac wedges: at $\varepsilon = 10^{-6}$, $|\Delta\langle K_A \rangle - \Delta S_{\mathrm{EE}}|$ reaches $1.55 \times 10^{-11}$ (bosons, $S/\varepsilon^2 = 15.52$) and $3.12 \times 10^{-12}$ (Dirac, $S/\varepsilon^2 = 3.12$), scaling quadratically through $\varepsilon = 10^{-4}$ while maintaining strict Klein positivity up to $\varepsilon = 0.35$ ($+0.2954$ and $+0.3053$).
 
 \subsection{Unitary Evaporation}
 \label{subsec:unitary-evaporation}
 
-To verify unitary black-hole evaporation and information recovery without invoking random Haar matrices or reflective finite boxes, we evolve discrete horizons using deterministic local $\mathrm{SU}(4)$ Cartan brick-wall circuits ($\|U^\dagger U - I\| \le 5.55 \times 10^{-15}$) on an $8$-qubit black hole ($d_{\mathrm{BH}} = 256$) and local $\mathrm{SU}(9)$ two-qutrit circuits on a $6$-qutrit black hole ($d_{\mathrm{BH}} = 729$), coupled to the non-amenable $\{3, 4, 3, 4\}$ hyperbolic radiation bath~\cite{page1993,hayden2007,steinberg1968}.
+To probe unitary information dynamics and radiation escape without random Haar matrices, we analyze two decoupled toy benchmarks: (i) closed deterministic local scrambling circuits ($\mathrm{SU}(4)$ Cartan brick-wall circuits with $\|U^\dagger U - I\| \le 5.55 \times 10^{-15}$ on $8$--$14$ qubits and $\mathrm{SU}(9)$ two-qutrit circuits on $6$ qutrits) verifying Page turnover and Petz recovery~\cite{page1993,hayden2007,petz1986}, and (ii) a separate single-particle tight-binding quantum walk on the $\{3, 4, 3, 4\}$ Steinberg radial chain probing late-time return suppression~\cite{steinberg1968}. Dynamically coupling a many-body scrambling horizon to a spatial $\{3, 4, 3, 4\}$ bath with backreacting area shrinkage remains open.
 
 \begin{figure}[tb]
 \centering
-\begin{tikzpicture}[>=Stealth, scale=0.71, transform shape]
-  \draw[twZincRule, rounded corners=3pt, line width=0.6pt] (-0.30, -0.45) rectangle (18.65, 6.18);
-  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.82) {Pauli--Villars Sakharov Convergence, $D_4$ Isotropy, Page Turnover, and $\{3, 4, 3, 4\}$ Bath Depletion};
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.85, 6.22);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.86) {Horizon Area Scaling and Unitary Evaporation on $D_4$ and $\{3, 4, 3, 4\}$};
 
   % Left Panel: R_BH^(PV) vs m_0 on D_3 [1,0,0] + inset 4D anisotropy bar
   \begin{scope}[shift={(0.55, 0.20)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.02) {A. Pauli--Villars $R_{\mathrm{BH}}^{(\mathrm{PV})} \to 1$ ($D_3$) and $4\mathrm{D}$ Isotropy};
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.10) {A. Pauli--Villars $R_{\mathrm{BH}}^{(\mathrm{PV})} \to 1$ ($D_3$) and $4\mathrm{D}$ Isotropy};
 
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.50, 0.55) node[right, font=\tiny\bfseries] {$m_0 \to 0$};
-    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.20) node[above=1pt, font=\tiny\bfseries] {$R_{\mathrm{BH}}^{(\mathrm{PV})}$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.22) node[above=1pt, font=\tiny\bfseries] {$R_{\mathrm{BH}}^{(\mathrm{PV})}$};
 
     \draw[twEmerald, dashed, line width=0.8pt] (0.00, 3.823) -- (7.25, 3.823);
     \node[anchor=east, font=\tiny\bfseries, text=twEmerald] at (-0.12, 3.823) {$1.0$};
@@ -173,24 +192,24 @@ To verify unitary black-hole evaporation and information recovery without invoki
     }
     \node[font=\tiny\bfseries, text=twViolet, anchor=south] at (2.15, 2.86) {Dirac ($0.777\!\to\!0.902$)};
 
-    % Inset box shifted cleanly right with generous right padding
-    \draw[twZincRule, fill=white, rounded corners=2pt, line width=0.55pt] (3.85, 0.80) rectangle (7.48, 2.32);
-    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (4.00, 2.10) {$4\mathrm{D}$ PV Scalar Anisotropy};
-    \fill[twPink!75] (4.60, 1.56) rectangle (6.65, 1.80);
-    \node[anchor=east, font=\tiny, text=twZincInk] at (4.54, 1.68) {$\mathbb{Z}^4$};
-    \node[anchor=west, font=\tiny, text=twPink] at (6.70, 1.68) {$12.9\%$};
-    \fill[twEmerald!80] (4.60, 1.18) rectangle (4.88, 1.42);
-    \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (4.54, 1.30) {$D_4$};
-    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (4.94, 1.30) {$1.77\%$ ($7.26\times$)};
-    \node[anchor=west, font=\tiny, text=twZinc] at (4.00, 0.96) {$W(F_4)$ Had.: $1.75\!\times\!10^{-15}$};
+    % Widened inset box with generous right padding beyond 12.9%
+    \draw[twZincRule, fill=white, rounded corners=2pt, line width=0.55pt] (3.80, 0.80) rectangle (7.74, 2.32);
+    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (3.96, 2.10) {$4\mathrm{D}$ PV Scalar Anisotropy};
+    \fill[twPink!75] (4.56, 1.56) rectangle (6.42, 1.80);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (4.50, 1.68) {$\mathbb{Z}^4$};
+    \node[anchor=west, font=\tiny, text=twPink] at (6.48, 1.68) {$12.9\%$};
+    \fill[twEmerald!80] (4.56, 1.18) rectangle (4.82, 1.42);
+    \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (4.50, 1.30) {$D_4$};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (4.88, 1.30) {$1.77\%$ ($7.26\times$)};
+    \node[anchor=west, font=\tiny, text=twZinc] at (3.96, 0.96) {$W(F_4)$ Had.: $1.75\!\times\!10^{-15}$};
   \end{scope}
 
   % Right Panel: 8-qubit Page turnover + hyperbolic bath revival inset
-  \begin{scope}[shift={(9.75, 0.20)}]
-    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.02) {B. $8$-Qubit Page Curve and $\{3, 4, 3, 4\}$ Bath Revivals};
+  \begin{scope}[shift={(9.95, 0.20)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.35, 5.10) {B. $8$-Qubit Page Curve and $\{3, 4, 3, 4\}$ Bath Revivals};
 
     \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.40, 0.55) node[right, font=\tiny\bfseries] {$t$};
-    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.28) node[above=2pt, font=\tiny\bfseries] {$S(R)$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.38) node[above=2pt, font=\tiny\bfseries] {$S(R)$};
 
     \foreach \t/\x in {0/0.00, 2/1.76, 4/3.52, 6/5.28, 8/7.04} {
       \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
@@ -202,7 +221,7 @@ To verify unitary black-hole evaporation and information recovery without invoki
     }
 
     \draw[twPink, dashed, line width=1.0pt] (0.00, 0.55) -- (7.04, 3.877);
-    \node[font=\tiny\bfseries, text=twPink, rotate=24, anchor=south] at (5.45, 3.30) {Hawking ($5.55$)};
+    \node[font=\tiny\bfseries, text=twPink, rotate=24, anchor=south] at (5.55, 3.36) {Hawking ($5.55$)};
 
     \draw[twZincInk, densely dotted, line width=0.95pt]
       (0.00, 0.550) -- (0.88, 0.962) -- (1.76, 1.364) -- (2.64, 1.724) -- (3.52, 1.915) -- (4.40, 1.724) -- (5.28, 1.364) -- (6.16, 0.962) -- (7.04, 0.550);
@@ -212,32 +231,34 @@ To verify unitary black-hole evaporation and information recovery without invoki
     \foreach \x/\y in {0.00/0.550, 0.88/0.955, 1.76/1.363, 2.64/1.710, 3.52/1.893, 4.40/1.732, 5.28/1.367, 6.16/0.963, 7.04/0.550} {
       \fill[twBlue] (\x, \y) circle (2.0pt);
     }
-    \node[font=\tiny\bfseries, text=twBlue, fill=white, inner sep=1pt, anchor=south] at (3.52, 2.00) {Unitary $S(R)$ ($2.24$)};
-    \node[font=\tiny, text=twZincInk, anchor=north] at (3.52, 1.48) {Petz $F = 0.9963$ ($k_{\mathrm{late}}\!=\!4$)};
+    % Label cleanly right of the Page peak, well clear of the Hawking dashed diagonal
+    \draw[twBlue, line width=0.55pt] (3.62, 1.91) -- (4.30, 2.08);
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (4.34, 2.10) {Unitary $S(R)$ ($2.24$)};
+    \node[font=\tiny, text=twZincInk, anchor=north] at (3.52, 1.46) {Petz $F = 0.9963$ ($k_{\mathrm{late}}\!=\!4$)};
 
-    % Wider inset box with crisp margins
-    \draw[twZincRule, fill=white, rounded corners=2pt, line width=0.55pt] (0.20, 2.52) rectangle (4.05, 4.18);
-    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (0.35, 3.96) {Late Revival $\max P_0(t)$};
-    \fill[twPink!75] (1.52, 3.48) rectangle (3.15, 3.70);
-    \node[anchor=east, font=\tiny, text=twZincInk] at (1.46, 3.59) {$D_4$ box};
-    \node[anchor=west, font=\tiny, text=twPink] at (3.20, 3.59) {$0.997$};
-    \fill[twViolet!75] (1.52, 3.12) rectangle (2.50, 3.34);
-    \node[anchor=east, font=\tiny, text=twZincInk] at (1.46, 3.23) {$1\mathrm{D}$ ring};
-    \node[anchor=west, font=\tiny, text=twViolet] at (2.55, 3.23) {$0.602$};
-    \fill[twEmerald!85] (1.52, 2.74) rectangle (1.59, 2.96);
-    \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (1.46, 2.85) {$\{3,4,3,4\}$};
-    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (1.66, 2.85) {$0.00570$ ($100\%$)};
+    % Elevated inset box with generous left padding and clean gap above Hawking diagonal
+    \draw[twZincRule, fill=white, rounded corners=2pt, line width=0.55pt] (0.14, 2.74) rectangle (4.36, 4.38);
+    \node[anchor=west, font=\tiny\bfseries, text=twZincInk] at (0.30, 4.16) {Late Revival $\max P_0(t)$};
+    \fill[twPink!75] (1.64, 3.68) rectangle (3.24, 3.90);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (1.58, 3.79) {$D_4$ box};
+    \node[anchor=west, font=\tiny, text=twPink] at (3.30, 3.79) {$0.997$};
+    \fill[twViolet!75] (1.64, 3.32) rectangle (2.60, 3.54);
+    \node[anchor=east, font=\tiny, text=twZincInk] at (1.58, 3.43) {$1\mathrm{D}$ ring};
+    \node[anchor=west, font=\tiny, text=twViolet] at (2.66, 3.43) {$0.602$};
+    \fill[twEmerald!85] (1.64, 2.94) rectangle (1.72, 3.16);
+    \node[anchor=east, font=\tiny\bfseries, text=twZincInk] at (1.58, 3.05) {$\{3,4,3,4\}$};
+    \node[anchor=west, font=\tiny\bfseries, text=twEmerald] at (1.78, 3.05) {$0.00570$ ($100\%$ depl.)};
   \end{scope}
-\end{tikzpicture}
-\caption{Left: Pauli--Villars Sakharov ratio $R_{\mathrm{BH}}^{(\mathrm{PV})}(m_0) \to 1$ on $D_3\,[1,0,0]$ with inset showing $7.26\times$ $4\mathrm{D}$ scalar directional anisotropy suppression on $D_4$ over $\mathbb{Z}^4$. Right: deterministic local unitary Page turnover on an $8$-qubit horizon paired with late-time revival suppression on the $\{3, 4, 3, 4\}$ radial bath versus finite reflective boxes~\cite{pollard2026repo}.}
+\end{tikzpicture}}
+\caption{Left: Pauli--Villars Sakharov ratio $R_{\mathrm{BH}}^{(\mathrm{PV})}(m_0) \to 1$ on $D_3\,[1,0,0]$ with inset showing $7.26\times$ $4\mathrm{D}$ scalar directional anisotropy suppression on $D_4$ over $\mathbb{Z}^4$. Right: decoupled $8$-qubit local scrambling Page turnover paired with late-time single-particle return suppression on the $\{3, 4, 3, 4\}$ radial chain ($R = 48$) versus compact periodic boxes ($L = 12$ ring, $N = 2$ $D_4$ box). The emerald bar uses a minimum visible floor width for legibility~\cite{pollard2026repo}.}
 \label{fig:horizon-page}
 \end{figure}
 
-As shown in Figure~\ref{fig:horizon-page} and Table~\ref{tab:page-steps}, the $8$-qubit radiation entropy $S(R(t))$ tracks the exact Page curve closely, peaking at $2.2386\,\mathrm{nats}$ ($S_{\mathrm{Page}} = 2.2749\,\mathrm{nats}$, versus monotonic Hawking growth $2.7726 \to 5.5452\,\mathrm{nats}$) and returning strictly to $0.0000\,\mathrm{nats}$ at $t = 8$ with exact pure-state Schmidt symmetry $|S(R(t)) - S(B(t))| = 0$ at every step. A $6$-qutrit cross-check matches $S_{\mathrm{Page}}$ at peak to $0.07\%$ ($2.7947$ vs $2.7966\,\mathrm{nats}$).
+As shown in Figure~\ref{fig:horizon-page} and Table~\ref{tab:page-steps}, the $8$-qubit radiation entropy $S(R(t))$ tracks the exact Page curve closely, peaking at $2.2386\,\mathrm{nats}$ ($S_{\mathrm{Page}} = 2.2749\,\mathrm{nats}$, versus monotonic Hawking growth to $5.5452\,\mathrm{nats}$) and returning to $0.0000\,\mathrm{nats}$ at $t = 8$ with exact pure-state Schmidt symmetry $|S(R(t)) - S(B(t))| = 0$. A $6$-qutrit cross-check matches $S_{\mathrm{Page}}$ at peak to $0.07\%$.
 
 \begin{table}[tb]
 \centering
-\caption{Deterministic local unitary Page evaporation ($S(R)$ in nats) on $8$-qubit ($d_{\mathrm{BH}} = 256$) and $6$-qutrit ($d_{\mathrm{BH}} = 729$) horizons compared against exact Page values and monotonic Hawking growth~\cite{pollard2026repo}.}
+\caption{Deterministic local unitary Page evaporation ($S(R)$ in nats) on $8$-qubit ($d_{\mathrm{BH}} = 256$) and $6$-qutrit ($d_{\mathrm{BH}} = 729$) toy horizons compared against exact Page values and monotonic Hawking growth~\cite{pollard2026repo}.}
 \label{tab:page-steps}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
@@ -277,19 +298,29 @@ $k_{\mathrm{late}} = 5$ & $11 / 2$ & $2.9966$ & $1.9966$ & $0.998814$ & $0.99911
 \end{tabular}
 \end{table}
 
-On the $14$-qubit old-black-hole mirror ($6$ early Bell pairs, $1$ infalling diary qubit, $1$ external reference memory $M$, Table~\ref{tab:page-petz}), constructing the explicit Petz composite Kraus operators $E_{\beta, \alpha} = \sqrt{d_D}\, W_\beta \Sigma W_\alpha^\dagger$ directly from the reduced $(M, B_{\mathrm{rem}})$ Gram matrix satisfies CPTP completeness to $\le 4.1 \times 10^{-14}$ and lifts entanglement fidelity past $0.996$ after four emitted qubits ($F_{\mathrm{Petz}} = 0.996255$, reaching $0.998814$ at $k_{\mathrm{late}} = 5$). In the $10$-qubit fresh evaporation test ($|B_0| = 9, |M| = 1$), mutual information remains small before the Page time ($0.0000 \to 0.1812\,\mathrm{bits}$ across $t = 0\text{--}3$), turns upward sharply at $t = 4\text{--}5$ ($0.5517 \to 1.4569\,\mathrm{bits}$), and reaches $I(M : R) = 1.9926\,\mathrm{bits}$ with $F_{\mathrm{Petz}} = 0.997413$ at $t = 8$ ($2.0000\,\mathrm{bits}$ and $F_{\mathrm{Petz}} = 1.000000$ at $t = 9$).
+On the $14$-qubit old-black-hole mirror ($6$ early Bell pairs, $1$ diary qubit of dimension $d_D = 2$, $1$ reference memory $M$, Table~\ref{tab:page-petz}), we construct the explicit Petz composite Kraus operators directly from the normalized reduced state $\rho_{M B_{\mathrm{rem}}}$ via the singular-value decomposition factors $W_\alpha, W_\beta$ and diagonal spectrum $\Sigma$ of its $(M, B_{\mathrm{rem}})$ Gram matrix (taking the Moore--Penrose pseudoinverse on $\mathrm{supp}(\mathcal{N}(\tau))$):
+\begin{equation}
+\label{eq:petz-kraus}
+E_{\beta, \alpha} \;=\; \sqrt{d_D}\, W_\beta\,\Sigma\, W_\alpha^\dagger.
+\end{equation}
+The channel satisfies completely positive trace-preserving (CPTP) completeness to $\le 4.1 \times 10^{-14}$ and lifts entanglement fidelity to $F_{\mathrm{Petz}} = 0.996255$ after four emitted qubits ($0.998814$ at $k_{\mathrm{late}} = 5$). A $10$-qubit fresh evaporation cross-check ($|B_0| = 9$, $|M| = 1$) shows low early mutual information ($I(M : R) \le 0.181\,\mathrm{bits}$ through $t = 3$) followed by a sharp Page-time turn reaching $I(M : R) = 1.993\,\mathrm{bits}$ and $F_{\mathrm{Petz}} = 0.9974$ at $t = 8$ ($1.0000$ at $t = 9$).
 
-Finally, coupling horizon escape into the exact Steinberg shells of $\{3, 4, 3, 4\}$~\cite{steinberg1968}, whose shell cardinalities and bipartite inter-shell edge counts grow exponentially as
+Finally, as a separate single-particle radial-escape benchmark on the exact Steinberg shells of $\{3, 4, 3, 4\}$~\cite{steinberg1968}, whose shell cardinalities and inter-shell edge counts grow exponentially as
 \begin{align}
 \label{eq:steinberg-shells}
 (s_0, \dots, s_6) &\;=\; \bigl(1,\, 24,\, 456,\, 8{,}376,\, 153{,}192,\, 2{,}800{,}344,\, 51{,}187{,}080\bigr), \\
 (e_0, \dots, e_5) &\;=\; \bigl(24,\, 552,\, 10{,}392,\, 190{,}632,\, 3{,}485{,}976,\, 63{,}722{,}280\bigr), \nonumber
 \end{align}
-eliminates small-box recurrences completely under exact Chebyshev unitary propagation ($t \in [0.25, 20.0]$, late window $t \ge 2.5$, Table~\ref{tab:bath-revivals}). At depth $R = 48$ ($> 10^{60}$ vertices), late-time return probability stays below $0.00570$ (mean $0.00029$, $100.0\%$ steady depletion below $0.02$), whereas the $12$-site $1\mathrm{D}$ ring rebounds to $0.60159$ and the $128$-site periodic $D_4$ box rebounds to $0.99702$. On the explicit $481$-vertex shell-$2$ ball ($1 + 24 + 456$ with $96$ degree-$2$ square-face vertices and $360$ degree-$1$ outer vertices), exact unitary evolution matches the $4$-orbit equitable partition to $1.76 \times 10^{-16}$, quantifying the exact $4$-cycle loop enhancement $\sqrt{31}/(552/\sqrt{24 \times 456}) = 1.05519$ over a uniform-shell tree approximation while confirming $76.4\%$ revival suppression from deterministic shell-$2$ boundary phases.
+exact Chebyshev unitary propagation ($t \in [0.25, 20.0]$, late window $t \ge 2.5$, Table~\ref{tab:bath-revivals}) suppresses late-time single-particle return below $0.00570$ at depth $R = 48$ ($100.0\%$ steady depletion below $0.02$). By contrast, compact periodic Euclidean boxes (the $L = 12$ one-dimensional ring and $N = 2$ periodic $D_4$ box, included as small-box revival controls rather than matched-depth $R = 48$ Euclidean lattices) rebound to $0.60159$ and $0.99702$. On the explicit $481$-vertex shell-$2$ ball, exact unitary evolution matches the $4$-orbit equitable partition to $1.76 \times 10^{-16}$, quantifying the exact $4$-cycle loop enhancement ratio
+\begin{equation}
+\label{eq:loop-enhancement}
+\frac{\sqrt{31}}{552 / \sqrt{24 \times 456}} \;=\; 1.05519
+\end{equation}
+over a uniform-shell tree approximation while confirming $76.4\%$ revival suppression from deterministic shell-$2$ boundary phases.
 
 \begin{table}[tb]
 \centering
-\caption{Chebyshev unitary propagation ($t \in [2.5, 20.0]$) contrasting late-time horizon return probabilities on the non-amenable $\{3, 4, 3, 4\}$ bath against finite reflective Euclidean boxes~\cite{pollard2026repo}.}
+\caption{Single-particle Chebyshev unitary propagation ($t \in [2.5, 20.0]$) contrasting late-time origin return probabilities on the $\{3, 4, 3, 4\}$ Steinberg radial chain ($R = 48$) against small compact periodic Euclidean boxes ($L = 12$ ring, $N = 2$ $D_4$ box, not matched-depth Euclidean lattices)~\cite{pollard2026repo}.}
 \label{tab:bath-revivals}
 \scriptsize
 \renewcommand{\arraystretch}{1.06}
@@ -300,8 +331,8 @@ Radiation bath geometry & Vertices & Unitarity err. & Late $\max P_0(t)$ & Late 
 \midrule
 $\{3, 4, 3, 4\}$ radial bath ($R = 48$) & $> 10^{60}$ & $1.0 \times 10^{-14}$ & $0.00570$ & $0.00029$ & $100.0\%$ \\
 $\{3, 4, 3, 4\}$ shell-$2$ ball (phased) & $481$ & $3.9 \times 10^{-15}$ & $0.23119$ & $0.05501$ & $76.4\%$ cut vs sym. \\
-Reflective flat $1\mathrm{D}$ ring ($L = 12$) & $12$ & $3.3 \times 10^{-15}$ & $0.60159$ & $0.11648$ & $21.1\%$ \\
-Periodic $4\mathrm{D}$ $D_4$ box ($N = 2$) & $128$ & $8.9 \times 10^{-16}$ & $0.99702$ & $0.26327$ & $16.9\%$ \\
+Compact flat $1\mathrm{D}$ ring ($L = 12$) & $12$ & $3.3 \times 10^{-15}$ & $0.60159$ & $0.11648$ & $21.1\%$ \\
+Compact $4\mathrm{D}$ $D_4$ box ($N = 2$) & $128$ & $8.9 \times 10^{-16}$ & $0.99702$ & $0.26327$ & $16.9\%$ \\
 \bottomrule
 \end{tabular}
 \end{table}

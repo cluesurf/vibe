@@ -1,9 +1,9 @@
 \section{Introduction}
 \label{sec:intro}
 
-Discrete geometric models of four-dimensional gauge theory and gravity routinely succeed at kinematics before stalling at dynamics. Choosing a symmetric tessellation can eliminate leading lattice anisotropy, organize chiral fermion multiplets, and produce geometric warp factors, yet four demanding dynamical tests decide whether such an architecture can support realistic quantum physics. First, five-dimensional domain-wall fermions coupled to dynamical four-dimensional and five-dimensional chiral gauge fields must resist mirror resurgence, phase-sign collapse, and unwanted spontaneous symmetry breaking~\cite{kaplan1992,shamir1993,golterman1993,golterman1995}. Second, warped flavor and electroweak sectors must resolve precision CP-violation residuals and collider naturalness bounds simultaneously while confronting Swampland and dark-energy observations~\cite{feruglio2019,agashe2005,arkani2007,desi2025}. Third, Lorentzian simplicial path integrals must overcome both the gravitational conformal-factor instability and the oscillatory sign problem without crossing unphysical degenerate-geometry branch cuts~\cite{regge1961,gibbons1978,witten2011,asante2023}. Fourth, horizon entanglement must match induced gravitational entropy in a regulator-independent way while local unitary evaporation into the discrete bulk reproduces Page turnover without small-box Poincar\'e recurrences~\cite{sakharov1967,kabat1995,page1993,hayden2007}.
+Discrete geometric models of four-dimensional gauge theory and gravity routinely succeed at kinematics before stalling at dynamics. Choosing a symmetric tessellation can remove leading lattice anisotropy, organize chiral multiplets, and fix geometric warp factors, yet four dynamical tests decide whether such an architecture supports realistic quantum physics. First, five-dimensional domain-wall fermions coupled to dynamical chiral gauge fields must resist mirror resurgence, phase-sign collapse, and spontaneous symmetry breaking~\cite{kaplan1992,shamir1993,golterman1993,golterman1995}. Second, warped flavor and electroweak sectors must meet CP-violation and collider naturalness bounds while confronting Swampland and dark-energy observations~\cite{feruglio2019,agashe2005,arkani2007,desi2025}. Third, Lorentzian simplicial path integrals must handle both the conformal-factor instability and oscillatory sign cancellations without crossing degenerate branch cuts~\cite{regge1961,gibbons1978,witten2011,asante2023}. Fourth, horizon entanglement must match induced gravitational entropy in a regulator-independent way while unitary information flow avoids small-box recurrences~\cite{sakharov1967,kabat1995,page1993,hayden2007}.
 
-This paper executes a quantitative nonperturbative dynamical study across all four sectors on the five-dimensional paracompact regular hyperbolic honeycomb $\{3, 3, 3, 4, 3\}$ and its totally geodesic four-dimensional $24$-cell slice $\{3, 4, 3, 4\}$~\cite{coxeter1956,pollard2026geom}. Rather than assuming that static geometric symmetries survive nonperturbative evolution, we test every dynamical mechanism directly against matched controls and isolate both positive closures and sharp structural obstructions.
+This paper executes a quantitative nonperturbative dynamical study across all four independent sectors on the paracompact regular hyperbolic honeycomb $\{3, 3, 3, 4, 3\}$ and its totally geodesic four-dimensional $24$-cell slice $\{3, 4, 3, 4\}$~\cite{coxeter1956,pollard2026geom}, testing every mechanism against explicit controls and isolating both positive closures and sharp obstructions.
 
 \subsection{Geometric Setting}
 \label{subsec:geometric-setting}
@@ -23,45 +23,47 @@ G_v \;=\;
 \qquad
 \det(G_v) \;=\; -4.
 \end{equation}
-Three rigid geometric structures descend directly from~\eqref{eq:gram-33343} and organize the nonperturbative tests throughout this paper. First, every ideal cusp horosphere of $\{3, 3, 3, 4, 3\}$ is tiled by the Euclidean four-dimensional $16$-cell honeycomb $\{3, 3, 4, 3\}$, whose vertices form the $24$-neighbor root lattice $D_4$ with order-$1{,}152$ automorphism group $W(F_4)$~\cite{conway1999}. Because the $24$ roots of $D_4$ form a spherical $5$-design, quartic lattice harmonics vanish identically, removing $O(a^2)$ rotational breaking on every four-dimensional horosphere slice. Second, adjacent cell centers satisfy the exact hyperbolic spacing identity
+Three rigid geometric structures descend directly from~\eqref{eq:gram-33343} and organize the nonperturbative tests throughout this paper. First, every ideal cusp horosphere of $\{3, 3, 3, 4, 3\}$ is tiled by the Euclidean four-dimensional $16$-cell honeycomb $\{3, 3, 4, 3\}$, whose vertices form the $24$-neighbor checkerboard lattice $D_4$ with order-$1{,}152$ automorphism group $W(F_4)$~\cite{conway1999}. Because the $24$ minimal vectors of $D_4$ form a spherical $5$-design, quartic lattice harmonics vanish identically, removing $O(a^2)$ rotational breaking on every four-dimensional horosphere slice. Second, adjacent cell centers satisfy the exact hyperbolic spacing identity
 \begin{equation}
 \label{eq:warp-step}
 \cosh(d_{\mathrm{cell}}) \;=\; \frac{3}{2},
 \qquad
-e^{d_{\mathrm{cell}}} \;=\; \varphi^2 \;=\; \frac{3 + \sqrt{5}}{2},
+\varphi \;=\; \frac{1 + \sqrt{5}}{2},
+\qquad
+e^{d_{\mathrm{cell}}} \;=\; \varphi^2,
 \qquad
 w \;=\; \varphi^{-2} \;\approx\; 0.381966,
 \end{equation}
-where $\varphi = (1 + \sqrt{5})/2$ is the golden ratio, fixing a parameter-free radial warp factor $w^{\Delta D} = \varphi^{-2\Delta D}$ across discrete radial depth $\Delta D$ and placing the $32$ cell facets in bijection with the $\mathrm{Spin}(10)$ Dirac spinor $\mathbf{16}_L \oplus \mathbf{16}_R$. Third, restricting to the short-root hyperplane $v_0^\perp \cap \mathbb{H}^5$ yields the four-dimensional $24$-cell honeycomb $\{3, 4, 3, 4\}$ with index one, whose non-amenable Steinberg shell growth supplies an infinite radial radiation bath, while the principal congruence quotient $Q_3^{(192)}$ furnishes a closed, spurious-free $192$-cell five-dimensional manifold for nonperturbative bulk gauge simulations~\cite{steinberg1968,pollard2026geom}.
+where $\varphi$ is the golden ratio, fixing a parameter-free radial warp factor $w^{\Delta D}$ across a warped radial funnel of discrete depth $\Delta D$ and placing the $32$ cell facets in bijection with the $\mathrm{Spin}(10)$ Dirac spinor $\mathbf{16}_L \oplus \mathbf{16}_R$. Third, restricting to the short-vector hyperplane $v_0^\perp \cap \mathbb{H}^5$ yields the four-dimensional $24$-cell honeycomb $\{3, 4, 3, 4\}$ with index one, whose non-amenable Steinberg shell growth supplies an exponentially branching radial graph, while the principal congruence quotient $Q_3^{(192)}$ furnishes a closed, spurious-free $192$-cell five-dimensional manifold for nonperturbative bulk gauge simulations~\cite{steinberg1968,pollard2026geom}.
 
 \subsection{Analytical Scope}
 \label{subsec:analytical-scope}
 
-Every claim in the sections that follow separates exact algebraic structure from numerical verification and open nonperturbative physics. Quaternionic Kramers pairing, Schur-complement Pfaffian reductions, polar nullspace projections, discrete Schl\"afli identities, harmonic multi-instanton bounds, $W(F_4)$ isotropy identities, and discrete quantum first-law inequalities hold analytically and are verified to machine precision alongside deterministic, zero-pseudorandom-number numerical solvers~\cite{pollard2026repo}. Five-dimensional gauge sweeps and unquenched rotor Metropolis ensembles employ fixed-seed, single-plaquette quadrature-verified samplers on finite volumes, so thermodynamic-limit extrapolations are stated strictly as finite-volume findings rather than continuum proofs.
+Every claim in the sections that follow separates exact algebraic structure from numerical verification and open nonperturbative physics. Quaternionic Kramers pairing, Schur-complement Pfaffian reductions, polar nullspace projections, discrete Schl\"afli identities, harmonic multi-instanton bounds, $W(F_4)$ isotropy identities, and discrete quantum first-law inequalities hold analytically and are verified to machine precision alongside deterministic linear-algebra, quadrature, ordinary-differential-equation, and unitary-circuit solvers~\cite{pollard2026repo}. Five-dimensional $Q_3^{(192)}$ bulk gauge sweeps employ fixed-seed Markov-chain Monte Carlo samplers calibrated against exact single-triangle quadrature, whereas the unquenched rotor Metropolis ensembles and $16$-sweep radial-link checks sample finite horosphere volumes directly. All thermodynamic-limit statements are accordingly reported strictly as finite-volume findings rather than continuum proofs.
 
 \begin{table}[tb]
 \centering
 \caption{Principal symbols and physical conventions used throughout the study.}
 \label{tab:notation}
 \scriptsize
-\renewcommand{\arraystretch}{1.06}
+\renewcommand{\arraystretch}{1.12}
 \setlength{\tabcolsep}{4.0pt}
 \begin{tabular}{@{}ll@{}}
 \toprule
 Symbol & Definition \\
 \midrule
 $\{3, 3, 3, 4, 3\}$, $\{3, 4, 3, 4\}$ & Five-dimensional orthoplex honeycomb in $\mathbb{H}^5$ and index-$1$ $24$-cell slice in $\mathbb{H}^4$ \\
-$D_4$, $W(F_4)$, $Q_3^{(192)}$ & Four-dimensional root lattice, order-$1{,}152$ symmetry group, and clean $192$-cell bulk quotient \\
+$D_4$, $W(F_4)$, $Q_3^{(192)}$ & Four-dimensional checkerboard lattice, order-$1{,}152$ symmetry group, and $192$-cell quotient \\
 $M_{\mathrm{Maj}}(U, \phi)$, $W(\phi)$ & Reflection-positive $\mathrm{Spin}(7)$ Grassmann Majorana matrix and wall Schur complement \\
 $U_y(x, y)$, $\beta_F$, $\beta_A$ & Five-dimensional radial gauge links and mixed fundamental--adjoint plaquette couplings \\
-$\tau = \omega + \varepsilon$, $C_r$, $\Delta_{\mathrm{BG}}$ & Displaced modular parameter, $\mathrm{WL7}$ chiral projection matrix, and Barbieri--Giudice tuning \\
-$R_{\mathrm{CH}}$, $f_{\mathrm{WGC}}$, $(w_0, w_a)$ & Convex-hull WGC inradius, strong single-instanton ceiling, and CPL dark-energy parameters \\
-$S_{\mathrm{Regge}}(z)$, $\mathcal{M}_T$, $R_{\mathrm{safe}}$ & Complexified $4\mathrm{D}$ $D_4$ Regge action, flowed Lefschetz manifold, and branch-free radius \\
+$\tau = \omega + \varepsilon$, $C_r$, $\Delta_{\mathrm{BG}}$ & Displaced modulus, seven-dimensional Wilson-line ($\mathrm{WL7}$) projection, Barbieri--Giudice tuning \\
+$R_{\mathrm{CH}}$, $f_{\mathrm{WGC}}$, $(w_0, w_a)$ & Weak Gravity Conjecture (WGC) hull inradius, ceiling, Chevallier--Polarski--Linder (CPL) pair \\
+$S_L(z)$, $\mathcal{M}_T$, $R_{\mathrm{safe}}$ & Complexified $4\mathrm{D}$ $D_4$ Regge action, flowed Lefschetz manifold, and branch-free radius \\
 $R_{\mathrm{BH}}^{(\mathrm{PV})}$, $K_A$, $F_{\mathrm{Petz}}$ & Pauli--Villars Sakharov ratio, microscopic modular Hamiltonian, and Petz recovery fidelity \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-Where a tested mechanism fails or collides with a structural wall, we report the negative result directly alongside the viable parameter space. In particular, the bare unquenched rotor Yukawa model enters a ferromagnetic phase rather than a disordered symmetric mass-generation phase, unregularized golden-ratio warping destabilizes deep five-dimensional radial links, mixed bulk actions fail to open a continuous five-dimensional fixed point inside classical positivity wedges, pure supergravity modulus stabilization misaligns with the quark CP ray, strong single-instanton dark-energy bounds remain violated across thawing trajectories, and simplicial lightcone branch loci truncate single-sheet Regge thimbles at strong curvature. Table~\ref{tab:notation} collects the principal symbols used across Sections~\ref{sec:chiral}--\ref{sec:open}.
+Where a tested mechanism fails or hits a structural wall, we report the negative result beside the viable parameter space: bare unquenched rotors order ferromagnetically, bare warping destabilizes deep five-dimensional links, mixed bulk actions lack a continuous fixed point inside classical positivity wedges, pure supergravity modulus stabilization misaligns with the quark CP ray, strong single-instanton dark-energy bounds and phantom crossing remain obstructed, lightcone branch cuts truncate localized Regge thimbles at strong curvature, and Section~\ref{sec:horizon}'s evaporation tests remain decoupled free-field and toy-circuit benchmarks. Table~\ref{tab:notation} collects the principal symbols used across Sections~\ref{sec:chiral}--\ref{sec:open}.
 
-We begin with the most fundamental nonperturbative hurdle on the five-dimensional honeycomb: coupling dynamical chiral gauge fields and mirror-wall interactions without losing chirality or triggering bulk phase pathologies.
+We begin with dynamical chiral gauge fields and mirror-wall interactions on the five-dimensional honeycomb.

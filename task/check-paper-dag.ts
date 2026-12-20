@@ -196,6 +196,11 @@ const TARGET_PAPERS: readonly PaperSpec[] = [
     dir: 'text/0050-five-dimensional-hyperbolic-orthoplex-geometry',
     mainTex: 'paper.tex',
   },
+  {
+    id: '0051',
+    dir: 'text/0051-nonperturbative-dynamics-on-hyperbolic-orthoplex-honeycomb',
+    mainTex: 'paper.tex',
+  },
 ]
 
 type LabelKind =
