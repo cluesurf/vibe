@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,157` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,169` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3649,7 +3649,35 @@ private def manifest_TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification :
   checkHeadline (@Vibe.TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.thm_t6_z12_wilson_line_z3_torsion_e6_kac_five_subgroups_and_su6_three_family_anomaly)
 ]
 
-/-- Complete `2,157`-theorem manifest aggregator summing ALL `369` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps` (3 headline theorems). -/
+private def manifest_D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps : List Unit := [
+  checkHeadline (@Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.thm_d4_widom_spherical_five_design_isotropy_and_dual_slab_spacings),
+  checkHeadline (@Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.thm_d4_wilson_plaquette_neighbor_gain_and_dobrushin_dlr_uniqueness),
+  checkHeadline (@Vibe.D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.thm_nonamenable_3434_edge_boundary_floor_and_swap_bound_obstruction)
+]
+
+/-- `Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection` (3 headline theorems). -/
+private def manifest_PicardLefschetzGHPThimbleFLTAndL52SignatureSelection : List Unit := [
+  checkHeadline (@Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.thm_picard_lefschetz_conformal_ghp_thimble_damping_and_quartic_stokes_ray),
+  checkHeadline (@Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.thm_flt_discrete_cutoff_saddle_coalescence_and_robin_hartle_hawking_cure),
+  checkHeadline (@Vibe.PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.thm_l52_complex_lapse_signature_dichotomy_and_d31_causal_diamonds)
+]
+
+/-- `Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases` (3 headline theorems). -/
+private def manifest_RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases : List Unit := [
+  checkHeadline (@Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.thm_cand_a14_yukawa_rg_double_ratio_invariance_and_su2_bkt_absorption),
+  checkHeadline (@Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.thm_wl7_su6_fivebar_doublet_triplet_mixing_and_su5_symmetry_obstruction),
+  checkHeadline (@Vibe.RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.thm_z12_orbifold_cp_conjugation_jarlskog_flip_and_real_profile_phase_invariance)
+]
+
+/-- `Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold` (3 headline theorems). -/
+private def manifest_FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold : List Unit := [
+  checkHeadline (@Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.thm_s3_three_colored_four_cycle_linear_betti_gap_and_q3_quotient_invariants),
+  checkHeadline (@Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.thm_ads5_geodesic_triangle_area_wb5_bivector_isotropy_and_harmonic_maxwell_calibration),
+  checkHeadline (@Vibe.FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.thm_spin7_cl07_clifford_su2l_u1_invariance_and_chiral_orbifold_mirror_gap)
+]
+
+/-- Complete `2,169`-theorem manifest aggregator summing ALL `373` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4019,4 +4047,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_FiveDHodgeStarOrthoplexCohomologyAndD31NonCompactness.length +
   manifest_L52SignatureSieveConformalDilatonAndCartanPalatiniBianchi.length +
   manifest_FRGSafePatiSalam20PrimeAndGaugeHiggsUnification.length +
-  manifest_TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.length
+  manifest_TwoThroatMCHM14CustodialAndZ12WilsonLineKacClassification.length +
+  manifest_D4EntanglementIsotropyDobrushinDLRAndNonAmenableSwaps.length +
+  manifest_PicardLefschetzGHPThimbleFLTAndL52SignatureSelection.length +
+  manifest_RadiativeBraneKineticWL7SU6AndZ12DiscreteCPPhases.length +
+  manifest_FiveDQ3QuotientCurvedHodgeStarAndGaugedChiralOrbifold.length
