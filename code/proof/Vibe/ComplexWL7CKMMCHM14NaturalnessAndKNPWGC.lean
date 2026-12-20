@@ -45,9 +45,8 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 
 Does not prove: Numerical 18-observable PDG `χ²`, AIC, or BIC fits, CFIQL modular stabilization
 gradients, 88-point Gauss-Legendre holographic Coleman-Weinberg electroweak scans, correlated
-Peskin-Takeuchi `(S, T)` ellipses, coupled 2-axion SDIRK cosmological integration, or global
-Kaloper-Padilla sequestering survival fractions (verified in the companion deterministic
-TypeScript laboratory).
+Peskin-Takeuchi `(S, T)` ellipses, coupled 2-axion SDIRK integration, or global Kaloper-Padilla
+sequestering survival fractions (verified in the companion deterministic TypeScript laboratory).
 
 Headline theorems:
 1. `Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC.wl7_chiral_projection_and_plaquette_phase_theorem`
@@ -255,19 +254,21 @@ private lemma witness_e21_breaks_plaquette_invariance :
            0, 0, 1] := by
     rw [wl7GramMatrix, wl7MixingRatio, Matrix.one_mul]
     have hZc : starRingEnd ℂ zetaTwelve * zetaTwelve = 1 := conj_mul_zetaTwelve
+    have hS0 : starRingEnd ℂ 0 = 0 := map_zero (starRingEnd ℂ)
+    have hS1 : starRingEnd ℂ 1 = 1 := map_one (starRingEnd ℂ)
     ext i j
     match i, j with
     | 0, 0 =>
       simp only [witnessOffDiagMixing, Matrix.mul_apply, Matrix.add_apply, Matrix.one_apply,
         Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Fin.sum_univ_three, Fin.isValue,
-        ↓reduceIte, star_zero, star_one, Complex.star_def]
+        ↓reduceIte, Complex.star_def, hS0, hS1]
       linear_combination hZc
     | 0, 1 | 0, 2 | 1, 0 | 1, 1 | 1, 2 | 2, 0 | 2, 1 | 2, 2 =>
       simp only [witnessOffDiagMixing, Matrix.mul_apply, Matrix.add_apply, Matrix.one_apply,
         Matrix.conjTranspose_apply, Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
         Matrix.cons_val_two, Matrix.head_cons, Matrix.tail_cons, Fin.sum_univ_three, Fin.isValue,
-        Fin.reduceEq, ↓reduceIte, star_zero, star_one, Complex.star_def]
+        Fin.reduceEq, ↓reduceIte, Complex.star_def, hS0, hS1]
       ring
   have hGram1 :
       wl7GramMatrix witnessOffDiagMixing (1 : Matrix (Fin 3) (Fin 3) ℂ) * witnessOffDiagGramInv = 1 := by
@@ -296,8 +297,12 @@ private lemma witness_e21_breaks_plaquette_invariance :
       quarticHermitianPlaquette witnessUpHermitian
         (witnessDownYukawa * witnessDiagonalGramInv * witnessDownYukawaᴴ) = (1 / 2 : ℂ) := by
     unfold quarticHermitianPlaquette
-    simp [witnessUpHermitian, witnessDownYukawa, witnessDiagonalGramInv,
-      Matrix.mul_apply, Matrix.conjTranspose_apply, Fin.sum_univ_three]
+    simp only [witnessUpHermitian, witnessDownYukawa, witnessDiagonalGramInv,
+      Matrix.mul_apply, Matrix.conjTranspose_apply, Matrix.of_apply,
+      Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two,
+      Matrix.head_cons, Matrix.tail_cons, Fin.sum_univ_three, Fin.isValue,
+      Complex.star_def, map_zero, map_one]
+    norm_num
   have hPlaq1 :
       quarticHermitianPlaquette witnessUpHermitian
         (witnessDownYukawa * witnessOffDiagGramInv * witnessDownYukawaᴴ) =
