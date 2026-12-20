@@ -1,0 +1,325 @@
+\section{Chiral Boundaries}
+\label{sec:chiral}
+
+On flat cylindrical five-dimensional domain-wall slabs~\cite{kaplan1992,shamir1993,golterman1995}, dynamical chiral gauge fields encounter three structural obstructions~\cite{pollard2026dyn}. Bare golden-ratio warping drives deep infrared radial plaquettes into Haar disorder, unquenched $\mathrm{Spin}(7)$ mirror-wall Yukawa rotors order into a Smit--Swift ferromagnet with unwanted Goldstone modes~\cite{swift1984,smit1986}, and $\mathrm{U}(1)$ hypercharge breaks single-wall Kramers protection of the fermion Pfaffian. We test three corresponding nonperturbative remedies: cumulative radial branching on finite trees under an input effective-coupling ansatz, direct $\mathrm{Spin}(7)$ four-fermion symmetric mass generation paired with frustrated $D_4$ rotor kinetics, and arbitrary-dimension quaternionic Kramers positivity.
+
+\subsection{Hyperbolic Branching}
+\label{subsec:branching}
+
+On a cylindrical slab ($b = 1$), exponential metric contraction $w_y = \varphi^{-(2y+1)}$ weakens deep radial links to $\beta_5(5) = 0.0446$ at $\beta_{\mathrm{UV}} = 8.88$, allowing mid-bulk defects to erode chiral localization~\cite{pollard2026dyn}. Hyperbolic spaces expand outward exponentially rather than remaining cylindrical, motivating a test on rooted $b$-ary branching $2$-complexes $T_b(L_5) \times S^1_2$ of radial depth $L_5 = 6$ ($b \in \{1, 2, 3, 4\}$, spanning $7$ to $5{,}461$ nodes and $6$ to $5{,}460$ radial edges). Each node carries a two-link lateral cycle $S^1_2$ with $\mathrm{SU}(2)$ holonomy $W_v$, and each radial edge carries two plaquettes weighted by the input cumulative effective-coupling ansatz
+\begin{equation}
+\label{eq:branch-ansatz}
+\beta_{\mathrm{eff}}(y, b) \;=\; \frac{\beta_{\mathrm{UV}}}{\varphi}\left(\frac{b}{\varphi^2}\right)^{\!y},
+\qquad
+b_c \;=\; \varphi^2 \;=\; \frac{3 + \sqrt{5}}{2} \;\approx\; 2.618034,
+\end{equation}
+which exhibits an algebraic threshold of the input ansatz at $b_c = \varphi^2$. We treat~\eqref{eq:branch-ansatz} explicitly as an input effective-coupling law rather than a consequence of an isometric $\{3, 3, 3, 4, 3\}$ lattice gauge action, where local per-cell couplings stay $O(\beta_{\mathrm{UV}})$.
+
+Integrating the radial links along each edge yields exact $\mathrm{SU}(2)$ class-function transfer kernels and the nonlinear tree recursion
+\begin{equation}
+\label{eq:tree-recursion}
+T_y(W_v, W_c) \;=\; \sum_j c_j\bigl(\beta_{\mathrm{eff}}(y)\bigr)^2 \chi_j(W_v)\,\chi_j(W_c),
+\qquad
+Z_y(\theta) \;=\; \bigl[(T_y Z_{y+1})(\theta)\bigr]^b,
+\end{equation}
+where $c_j(\beta) = \frac{1}{2j+1}\int_{\mathrm{SU}(2)} dU\,e^{\frac{\beta}{2}\Tr U}\chi_j(U)$ is the reduced single-plaquette character-expansion coefficient. We evaluate~\eqref{eq:tree-recursion} by Gauss--Legendre Peter--Weyl quadrature ($N_q = 96$ vs $144$ convergence $\le 2.33 \times 10^{-15}$, orthogonality $\le 3.87 \times 10^{-15}$, Bessel check $6.02 \times 10^{-16}$) and cross-check against independent Creutz--Kennedy--Pendleton $\mathrm{SU}(2)$ heat-bath Monte Carlo on the full finite trees (local gauge invariance $\le 4.00 \times 10^{-15}$)~\cite{creutz1980,kennedy1985,pollard2026repo}.
+
+On sampled tree configurations, we monitor deep-infrared disorder $1 - u_5$ (with $u_5$ the mean plaquette expectation at shell $y = 5$) and three extracted-chain chiral diagnostics solved on the locally gauge-invariant $112 \times 112$ Shamir domain-wall operator along $1\mathrm{D}$ root-to-leaf chains $S^1_2 \times [0, L_5]$: chiral violation $\mathrm{chirV}_{\mathrm{MC}}$, physical-wall localization fraction $y_{0,\mathrm{MC}}$, and mirror-wall leakage $\mathrm{leak}_{\mathrm{MC}}$ (alongside a qualitative mean-angle proxy $\mathrm{chirV}_{\mathrm{TM}}$ built from shell averages). As a non-cumulative negative control, $M_{\mathrm{const}}(y) = b$ replaces $b^y$ in~\eqref{eq:branch-ansatz} by a constant factor $b$ on the identical tree.
+
+\begin{table}[tb]
+\centering
+\caption{Branching radial $2$-complex $T_b(6) \times S^1_2$ ($\beta_{\mathrm{UV}} = 8.88$, $b_c = \varphi^2 = 2.6180$) comparing single-plaquette Bessel baselines $1 - I_2/I_1$, exact tree transfer matrices, finite-tree $\mathrm{SU}(2)$ heat-bath Monte Carlo, extracted $1\mathrm{D}$ chain chiral observables, and the non-cumulative negative control $M_{\mathrm{const}}(y) = 4$~\cite{pollard2026repo}.}
+\label{tab:branching-summary}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.7pt}
+\begin{tabular}{@{}lccccccccc@{}}
+\toprule
+Branching regime & $b/\varphi^2$ & Nodes & $(1\!-\!u_5)_{\mathrm{Bess}}$ & $(1\!-\!u_5)_{\mathrm{Ex}}$ & $(1\!-\!u_5)_{\mathrm{MC}}$ & $\max|\mathrm{Ex}\!-\!\mathrm{MC}|$ & $\mathrm{chirV}_{\mathrm{MC}} \pm \mathrm{SE}$ & $y_{0,\mathrm{MC}}$ & $\mathrm{leak}_{\mathrm{MC}}$ \\
+\midrule
+$b = 1$ (flat cylinder) & $0.3820$ & $7$ & $0.988845$ & $0.988845$ & $0.976604$ & $0.01224$ & $1.1810 \pm 0.0400$ & $0.2682$ & $1.68 \times 10^{-1}$ \\
+$b = 2$ (sub-critical) & $0.7639$ & $127$ & $0.669948$ & $0.663977$ & $0.667661$ & $0.00678$ & $0.7302 \pm 0.0746$ & $0.5892$ & $1.13 \times 10^{-1}$ \\
+$b = 3$ (super-critical) & $1.1459$ & $1{,}093$ & $0.134810$ & $0.124045$ & $0.123885$ & $0.01030$ & $0.2018 \pm 0.0280$ & $0.8994$ & $1.51 \times 10^{-6}$ \\
+$b = 4$ (strong) & $1.5279$ & $5{,}461$ & $0.032644$ & $0.031612$ & $0.031737$ & $0.00333$ & $0.1599 \pm 0.0154$ & $0.9036$ & $7.69 \times 10^{-7}$ \\
+$M_{\mathrm{const}}(y) = 4$ ctrl & n/a & $5{,}461$ & $0.955437$ & $0.955384$ & n/a & n/a & n/a & n/a & n/a \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Table~\ref{tab:branching-summary} confirms dual-method agreement between~\eqref{eq:tree-recursion} and finite-tree Monte Carlo ($\max|\mathrm{Ex} - \mathrm{MC}| \le 0.01224$, $\max Z \le 3.02$). Crossing $b_c = \varphi^2$ drops $1 - u_5$ from $0.989$ ($b = 1$) to $0.032$ ($b = 4$), cuts $\mathrm{chirV}_{\mathrm{MC}}$ by $7.4\times$ (proxy $\mathrm{chirV}_{\mathrm{TM}}$ falls $4.7\times$, $0.373 \to 0.080$), and suppresses mirror leakage by five decades. Because $M_{\mathrm{const}}(y) = 4$ on the identical $5{,}461$-node tree remains disordered ($1 - u_5 = 0.955$), cumulative growth in~\eqref{eq:branch-ansatz} above $b_c$ drives ordering rather than bare tree topology alone.
+
+\subsection{Symmetric Mass Generation}
+\label{subsec:smg}
+
+On the mirror boundary wall, gapping eight Majorana flavors without breaking chiral symmetry or generating Nambu--Goldstone bosons requires replacing bare Yukawa alignment with direct $\mathrm{Spin}(7)$-symmetric four-fermion pairing~\cite{eichten1986,wang2020}. As a tractable two-site $0+1\mathrm{D}$ $8$-Majorana-per-site toy cluster test, we build the $14$-quartet self-dual Cayley $4$-form $W_{\mathrm{Spin}(7)}$ from the octonionic $\mathrm{Cl}(0, 7)$ generators $\Gamma_1, \dots, \Gamma_7$, introduce unit four-component Yukawa rotors $\phi_0, \phi_1 \in S^3$ with $\mathrm{SO}(4)$-covariant antisymmetric Yukawa matrix $\Gamma(\phi)$, and form the $256$-state ($128$ even plus $128$ odd parity) two-site Hamiltonian
+\begin{align}
+\label{eq:spin7-cluster}
+H_{\mathrm{cluster}}(\phi_0, \phi_1) &\;=\; t_{\mathrm{hop}}\sum_{a=1}^{8} i\gamma_{0, a}\gamma_{1, a} + y_{\mathrm{Yuk}}\!\left[\frac{i}{2}\gamma_0^T\Gamma(\phi_0)\gamma_0 - \frac{i}{2}\gamma_1^T\Gamma(\phi_1)\gamma_1\right] \nonumber \\
+&\quad - g_{4f}\bigl[W_{\mathrm{Spin}(7)}(0) + W_{\mathrm{Spin}(7)}(1)\bigr].
+\end{align}
+
+On each single $16$-state site, $W_{\mathrm{Spin}(7)}$ reproduces the exact spectrum $\{-2\,(\times 7),\, 0\,(\times 8),\, +14\,(\times 1)\}$ to $1.78 \times 10^{-15}$, placing a unique $\mathrm{Spin}(7)$ singlet $|0111\rangle - |1000\rangle$ separated by gaps $14 g_{4f}$ from $\mathbf{8}_s$ and $16 g_{4f}$ from $\mathbf{7}_v$ (certifying Weyl stability for $\|V\| < 7 g_{4f}$). Exact Householder--QL diagonalization of~\eqref{eq:spin7-cluster} matches free Bogoliubov--de Gennes spectra at $g_{4f} = 0$ to $2.80 \times 10^{-14}$, obeys $S^3 \times S^3$ spectral covariance to $6.75 \times 10^{-14}$, converges across $S^3$ quadrature orders ($N_q = 24$ vs $36$) to $5.33 \times 10^{-15}$, and agrees with independent unreduced $S^3 \times S^3$ Metropolis Monte Carlo across all five benchmark regimes ($Z_\chi \le 1.51$)~\cite{pollard2026repo}.
+
+Independently of the isolated mirror wall, finite fifth-dimensional depth leaves a tiny nonzero physical-wall mixing residual. On the ordered $L_5 = 6$ Shamir slab ($M_5 = 0.75$, $q = 1 - M_5 = 0.25$, $g_{\mathrm{mirror}} = 2.0$), direct partial-pivoting LU inverse singular-value iteration on the $112 \times 112$ paired operator $K$ (without squaring $K^\dagger K$) resolves the strictly positive finite-$L_5$ see-saw residual
+\begin{equation}
+\label{eq:shamir-seesaw}
+\sigma_{\min}(K) \;\approx\; \frac{(1 - q^2)\,q^{2 L_5 + 2}}{g_{\mathrm{mirror}}\bigl(1 - q^{2 L_5 + 2}\bigr)} \;=\; 1.7462 \times 10^{-9},
+\end{equation}
+where the observed relative difference $9.31 \times 10^{-10}$ matches the exact subleading analytical block shift $q^{2 L_5 + 2} / [g_{\mathrm{mirror}}^2 (1 - q^{2 L_5 + 2})]$ (compared to uncoupled $\sigma_{\min}(D_5) = 5.7220 \times 10^{-5}$ at $g_{\mathrm{mirror}} = 0$). Chirality is therefore protected exponentially in $L_5$ rather than identically zero at finite slab thickness.
+
+To probe geometric frustration on the four-dimensional horosphere boundary, we embed~\eqref{eq:spin7-cluster} onto the non-bipartite $8$-site $[2, 2, 2, 2]$ $D_4$ torus ($24$ undirected edges, $32$ equilateral triangles, coordination $z = 6$). Weighting each bond's exact two-site cluster log-trace by $1/6$ sums across all $24$ bonds to $4$ full two-site clusters ($8$ sites of fermion free energy), matching the per-site scale of the two-site cluster $1{:}1$ with four-block deterministic error bars (Table~\ref{tab:smg-d4}). Because this pair-factorized effective action evaluates bond-averaged two-site gap proxies rather than a full $2^{32}$-state eight-site diagonalization, the gap columns in Table~\ref{tab:smg-d4} are explicitly marked as two-site proxies.
+
+\begin{table}[tb]
+\centering
+\caption{Geometrically frustrated $8$-site $[2, 2, 2, 2]$ $D_4$ mirror rotor torus ($24$ edges, $32$ triangles, $1/6$ per-bond pair-factorized fermion weight, $y_{\mathrm{Yuk}} = 1.0$, four-block SEs) separating direct four-fermion gapping from antiferromagnetic rotor frustration~\cite{pollard2026repo}.}
+\label{tab:smg-d4}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+$D_4$ mirror regime ($\beta_{\mathrm{rotor}}, g_{4f}$) & $\langle|\phi|\rangle \pm \mathrm{SE}$ & $\chi_\phi \pm \mathrm{SE}$ & $\chi_{\mathrm{stag}} \pm \mathrm{SE}$ & $\langle\phi_x\cdot\phi_y\rangle \pm \mathrm{SE}$ & $m_{\mathrm{mir}}$ (2s) & $\Delta_{\mathrm{SMG}}$ (2s) & Regime \\
+\midrule
+Ordered Higgs ($+0.50, 0.0$) & $0.6906 \pm 0.0061$ & $3.9233 \pm 0.0598$ & $0.4990 \pm 0.0094$ & $+0.4280 \pm 0.0091$ & $1.9567$ & $3.9134$ & Higgs \\
+Smit--Swift FM ($0.00, 0.0$) & $0.4454 \pm 0.0034$ & $1.7382 \pm 0.0243$ & $0.8331 \pm 0.0152$ & $+0.1132 \pm 0.0034$ & $1.6329$ & $3.2658$ & FM \\
+Bare frustrated ($-0.50, 0.0$) & $0.2961 \pm 0.0014$ & $0.7860 \pm 0.0065$ & $1.1029 \pm 0.0149$ & $-0.0363 \pm 0.0011$ & $1.4777$ & $2.9555$ & Crossover \\
+Unfrustrated ($0.00, 1.0$) & $0.3394 \pm 0.0027$ & $1.0351 \pm 0.0158$ & $0.9780 \pm 0.0146$ & $+0.0072 \pm 0.0019$ & $11.8965$ & $16.0161$ & SMG \\
+Unfrustrated ($0.00, 3.0$) & $0.3330 \pm 0.0020$ & $0.9966 \pm 0.0114$ & $0.9968 \pm 0.0138$ & $-0.0005 \pm 0.0017$ & $39.4221$ & $47.9867$ & SMG \\
+Frustrated SMG ($-0.50, 1.0$) & $0.2558 \pm 0.0023$ & $0.5908 \pm 0.0112$ & $1.2107 \pm 0.0169$ & $-0.0782 \pm 0.0012$ & $11.8627$ & $15.9977$ & SMG \\
+Strong SMG ($-1.00, 2.0$) & $0.2013 \pm 0.0020$ & $0.3663 \pm 0.0070$ & $1.4740 \pm 0.0321$ & $-0.1352 \pm 0.0022$ & $25.4887$ & $31.9799$ & SMG \\
+Deep SMG ($-2.00, 3.0$) & $0.1541 \pm 0.0005$ & $0.2141 \pm 0.0011$ & $1.6746 \pm 0.0581$ & $-0.1956 \pm 0.0016$ & $39.3597$ & $47.9845$ & SMG \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:smg-d4} and Figure~\ref{fig:chiral-smg} separate both mechanisms. Crossing $g_{4f} \ge g_c = 1.00$ cuts the two-site ferromagnetic alignment energy $dE_{\mathrm{FM}}$ by $22\times$ to $487\times$ ($3.314 \to 0.148 \to 0.007$), eliminating Smit--Swift ordering even at $\beta_{\mathrm{rotor}} = 0.0$ ($\chi_\phi$ drops to the free-rotor baseline $0.997 \pm 0.011$ on $D_4$). Adding negative $\beta_{\mathrm{rotor}} < 0$ on the $32$-triangle non-bipartite $D_4$ torus suppresses $\chi_\phi$ to $0.214$ while keeping $\chi_{\mathrm{stag}}$ of order unity on $V = 8$ ($1.21 \to 1.67$, requiring finite-size scaling to rule out antiferromagnetic ordering). Full $2^{32}$-state eight-site spectroscopy and thermodynamic-limit ($V_4 \to \infty$) confirmation coupled to dynamical $4\mathrm{D}$ gauge fields remain open.
+
+\begin{figure}[tb]
+\centering
+\resizebox{0.98\textwidth}{!}{%
+\begin{tikzpicture}[>=Stealth]
+  \draw[twZincRule, rounded corners=3pt, line width=0.65pt] (-0.30, -0.45) rectangle (18.65, 6.00);
+  \node[anchor=west, font=\small\bfseries, text=twZincInk] at (0.08, 5.64) {Hyperbolic Radial Branching Threshold and Frustrated $D_4$ Symmetric Mass Generation};
+
+  % Left Panel: Disorder 1-u5 and chirV_MC vs b = 1..4
+  \begin{scope}[shift={(0.65, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 4.82) {A. Deep IR Disorder $1 - u_5$ and $\mathrm{chirV}_{\mathrm{MC}}$ ($L_5 = 6$)};
+
+    % Threshold band b > phi^2 = 2.618: x = 0.60 + (b - 1) * 2.10 -> b=2.618 -> x = 3.998
+    \fill[twEmerald!10] (3.998, 0.55) rectangle (7.25, 4.18);
+    \draw[twEmerald, dashed, line width=0.8pt] (3.998, 0.55) -- (3.998, 4.18);
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=south] at (3.998, 4.20) {$b_c = \varphi^2 = 2.618$};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.55, 0.55) node[right, font=\tiny\bfseries] {$b$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above=2pt, font=\tiny\bfseries] {Metric};
+
+    \foreach \b/\x in {1/0.60, 2/2.70, 3/4.80, 4/6.90} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\b$};
+    }
+    % y = 0.55 + (val / 1.25) * 3.50
+    \foreach \v/\y in {0.0/0.550, 0.4/1.670, 0.8/2.790, 1.2/3.910} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % Non-cumulative control M_const(y) = b: 0.9888, 0.9777, 0.9665, 0.9554
+    \draw[twZinc, dotted, line width=0.95pt]
+      (0.60, 3.319) -- (2.70, 3.288) -- (4.80, 3.256) -- (6.90, 3.225);
+    \foreach \x/\y in {0.60/3.319, 2.70/3.288, 4.80/3.256, 6.90/3.225} {
+      \fill[twZinc] (\x, \y) circle (1.8pt);
+    }
+    \node[font=\tiny, text=twZinc, anchor=south] at (5.65, 3.32) {$M_{\mathrm{const}} = b$ ctrl ($0.955$)};
+
+    % Exact 1 - u5: 0.9888, 0.6640, 0.1240, 0.0316
+    \draw[twBlue, line width=1.15pt]
+      (0.60, 3.319) -- (2.70, 2.409) -- (4.80, 0.897) -- (6.90, 0.638);
+    \foreach \x/\y in {0.60/3.319, 2.70/2.409, 4.80/0.897, 6.90/0.638} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twBlue, anchor=east] at (3.75, 1.02) {$1 - u_5$: $0.124 \to 0.032$};
+    \draw[twBlue, line width=0.5pt] (3.82, 1.00) -- (4.65, 0.90);
+
+    % chirV_MC: 1.1810, 0.7302, 0.2018, 0.1599
+    \draw[twViolet, dashed, line width=1.05pt]
+      (0.60, 3.857) -- (2.70, 2.595) -- (4.80, 1.115) -- (6.90, 0.998);
+    \foreach \x/\y in {0.60/3.857, 2.70/2.595, 4.80/1.115, 6.90/0.998} {
+      \node[diamond, fill=twViolet, inner sep=1.3pt] at (\x, \y) {};
+    }
+    \node[font=\tiny\bfseries, text=twViolet, anchor=west] at (4.95, 1.72) {$\mathrm{chirV}_{\mathrm{MC}}$ ($7.4\times$ drop)};
+    \draw[twViolet, line width=0.5pt] (5.50, 1.58) -- (5.50, 1.14);
+  \end{scope}
+
+  % Right Panel: 8-site D4 susceptibility chi_phi vs g_4f = 0, 1, 2, 3
+  \begin{scope}[shift={(9.95, 0.25)}]
+    \node[anchor=west, font=\scriptsize\bfseries, text=twZincInk] at (-0.45, 4.82) {B. $8$-Site $D_4$ Rotor Susceptibility $\chi_\phi$ ($1/6$ Weight)};
+
+    % Paramagnetic window chi_phi <= 1.15: y = 0.55 + (val / 4.2) * 3.55 -> 1.0 -> 1.395, 1.15 -> 1.522
+    \fill[twEmerald!10] (0.00, 0.55) rectangle (7.40, 1.522);
+    \draw[twZincRule, dashed, line width=0.65pt] (0.00, 1.395) -- (7.40, 1.395);
+    \node[font=\tiny, text=twZinc, anchor=west] at (5.35, 1.62) {free rotor $\chi_\phi = 1$};
+
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (7.65, 0.55) node[right, font=\tiny\bfseries] {$g_{4f}$};
+    \draw[twZincInk, ->, line width=0.7pt] (0.00, 0.55) -- (0.00, 4.25) node[above=2pt, font=\tiny\bfseries] {$\chi_\phi$};
+
+    \foreach \g/\x in {0/0.55, 1/2.75, 2/4.95, 3/7.15} {
+      \draw[twZincInk, line width=0.5pt] (\x, 0.55) -- (\x, 0.45);
+      \node[font=\tiny, text=twZinc] at (\x, 0.24) {$\g$};
+    }
+    \foreach \v/\y in {0/0.550, 1/1.395, 2/2.240, 3/3.086, 4/3.931} {
+      \draw[twZincInk, line width=0.5pt] (0.00, \y) -- (-0.10, \y);
+      \node[anchor=east, font=\tiny, text=twZinc] at (-0.14, \y) {$\v$};
+    }
+
+    % Ordered Higgs point (0, 3.9233) -> (0.55, 3.866)
+    \fill[twPink] (0.55, 3.866) circle (2.4pt);
+    \node[font=\tiny\bfseries, text=twPink, anchor=west] at (0.75, 3.866) {Ordered Higgs ($\beta = +0.5$): $3.92$};
+
+    % Unfrustrated beta_rotor = 0.0: 1.7382, 1.0351, 1.0346, 0.9966
+    \draw[twBlue, line width=1.15pt]
+      (0.55, 2.019) -- (2.75, 1.425) -- (4.95, 1.424) -- (7.15, 1.392);
+    \foreach \x/\y in {0.55/2.019, 2.75/1.425, 4.95/1.424, 7.15/1.392} {
+      \fill[twBlue] (\x, \y) circle (2.2pt);
+    }
+    \node[font=\tiny\bfseries, text=twBlue, anchor=west] at (0.85, 2.26) {$\beta_{\mathrm{rotor}} = 0.0$ (FM $\to$ paramag.)};
+
+    % Frustrated beta_rotor < 0 track: (-0.5,0)=0.7860, (-0.5,1)=0.5908, (-1.0,2)=0.3663, (-2.0,3)=0.2141
+    \draw[twEmerald, line width=1.15pt]
+      (0.55, 1.214) -- (2.75, 1.049) -- (4.95, 0.860) -- (7.15, 0.731);
+    \foreach \x/\y in {0.55/1.214, 2.75/1.049, 4.95/0.860, 7.15/0.731} {
+      \node[diamond, fill=twEmerald, inner sep=1.3pt] at (\x, \y) {};
+    }
+    \node[font=\tiny\bfseries, text=twEmerald, anchor=west] (frust) at (3.05, 1.18) {Frustrated ($\beta < 0$): $0.59 \to 0.21$};
+    \draw[twEmerald, line width=0.5pt] (frust.south) -- (4.95, 0.90);
+  \end{scope}
+\end{tikzpicture}}
+\caption{Left: suppression of deep infrared disorder $1 - u_5$ and extracted-chain chiral violation $\mathrm{chirV}_{\mathrm{MC}}$ across $b_c = \varphi^2$ under the input effective-coupling ansatz versus the non-cumulative $M_{\mathrm{const}} = b$ control on $T_b(6) \times S^1_2$. Right: collapse of Smit--Swift ferromagnetism into the paramagnetic symmetric mass generation window on the pair-factorized $8$-site $D_4$ torus~\cite{pollard2026repo}.}
+\label{fig:chiral-smg}
+\end{figure}
+
+\subsection{Quaternionic Positivity}
+\label{subsec:kramers-2n}
+
+Even with mirror modes gapped symmetrically, Monte Carlo sampling of a chiral boundary requires a positive fermion weight. Earlier finite-volume checks established positivity on the $\mathrm{U}(1)$-neutral $\mathrm{SU}(2)_L$ subsector for specific boundary lattices~\cite{pollard2026dyn}. The underlying algebraic mechanism extends identically to arbitrary finite dimension $2n \times 2n$, with real quaternionic positivity (Part~(1) below) machine-checked in Lean~4 and complex Kramers Pfaffian positivity (Part~(2)) proved analytically here~\cite{pollard2026repo}.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Arbitrary-Dimension Quaternionic and Kramers Positivity]
+\label{thm:kramers-2n}
+Let $n \ge 1$ be any positive integer and introduce the canonical symplectic matrix $J$:
+\begin{enumerate}
+\item For arbitrary real $n \times n$ matrices $A$ and $B$, the $2n \times 2n$ real quaternionic block matrix
+\begin{equation}
+\label{eq:quat-block}
+J \;=\;
+\begin{pmatrix}
+0 & -I_n \\
+I_n & 0
+\end{pmatrix},
+\qquad
+M_{\mathbb{H}} \;=\;
+\begin{pmatrix}
+A & -B \\
+B & A
+\end{pmatrix}
+\end{equation}
+satisfies $\det(M_{\mathbb{H}}) = |\det(A + i B)|^2 \ge 0$.
+\item For any complex $2n \times 2n$ Kramers-paired operator
+\begin{equation}
+\label{eq:kramers-block}
+M \;=\;
+\begin{pmatrix}
+A & -B^* \\
+B & A^*
+\end{pmatrix},
+\qquad
+A \;=\; A^\dagger,
+\qquad
+B \;=\; -B^T,
+\end{equation}
+the product $J M$ is skew-symmetric and obeys $J(J M)J^T = (J M)^*$, forcing $\Pf(J M) \in \mathbb{R}$ and therefore $\det(M) = \det(J M) = \Pf(J M)^2 \ge 0$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+For part~(1), introduce the unitary $2n \times 2n$ block matrix $U$ and conjugate~\eqref{eq:quat-block}:
+\[
+U \;=\; \frac{1}{\sqrt{2}}
+\begin{pmatrix}
+I_n & i I_n \\
+i I_n & I_n
+\end{pmatrix},
+\qquad
+U^\dagger M_{\mathbb{H}} U \;=\;
+\begin{pmatrix}
+A - i B & 0 \\
+0 & A + i B
+\end{pmatrix}.
+\]
+Because $A$ and $B$ are real, taking determinants gives
+\[
+\det(M_{\mathbb{H}}) \;=\; \det(A - i B)\,\det(A + i B) \;=\; |\det(A + i B)|^2 \;\ge\; 0.
+\]
+For part~(2), multiplying~\eqref{eq:kramers-block} by $J$ produces
+\[
+J M \;=\;
+\begin{pmatrix}
+-B & -A^* \\
+A & -B^*
+\end{pmatrix},
+\qquad
+(J M)^T \;=\;
+\begin{pmatrix}
+-B^T & A^T \\
+-A^\dagger & -(B^*)^T
+\end{pmatrix}
+\;=\; -(J M),
+\]
+using $A^T = A^*$ and $B^T = -B$. Since $J^2 = -I_{2n}$ and $J^T = -J$, we obtain
+\[
+J(J M)J^T \;=\; (-I_{2n}) M (-J) \;=\; M J \;=\;
+\begin{pmatrix}
+-B^* & -A \\
+A^* & -B
+\end{pmatrix}
+\;=\; (J M)^*.
+\]
+Because $\det(J) = (-1)^n (-1)^n = +1$ for every $n \ge 1$, the Pfaffian congruence identity yields
+\[
+\Pf(J M)^* \;=\; \Pf\bigl((J M)^*\bigr) \;=\; \Pf\bigl(J(J M)J^T\bigr) \;=\; \det(J)\,\Pf(J M) \;=\; \Pf(J M),
+\]
+establishing $\Pf(J M) \in \mathbb{R}$ and
+\[
+\det(M) \;=\; \det(J)\det(M) \;=\; \det(J M) \;=\; \Pf(J M)^2 \;\ge\; 0.
+\]
+\end{proof}
+
+\begin{table}[tb]
+\centering
+\caption{Arbitrary-dimension $2n \times 2n$ Parlett--Reid Pfaffian verification against complex LU and Householder QR determinants for Kramers-paired operators and paired Kramers-breaking negative controls~\cite{parlett1970,pollard2026repo}. Column~6 reports $|\ln|\det_{\mathrm{LU}}| - \ln|\det_{\mathrm{QR}}||$ on positive rows and phase agreement $\mathrm{phErr}(\mathrm{LU}, \mathrm{QR})$ on negative controls.}
+\label{tab:kramers-2n}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.6pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+Matrix family & $2n$ & $\log|\Pf|$ or $\log|\det|$ & $|\sin\arg\Pf|$ or $\arg(\mathrm{LU})$ & $\mathrm{phErr}(\Pf^2, \mathrm{LU})$ & $\mathrm{LU}$ vs $\mathrm{QR}$ err & Recon. residual & $\det \ge 0$ \\
+\midrule
+Complex Kramers-paired & $4$ & $-0.42219$ ($\Pf$) & $1.4 \times 10^{-17}$ & $2.78 \times 10^{-17}$ & $5.55 \times 10^{-16}$ & $1.23 \times 10^{-16}$ & Yes \\
+Complex Kramers-paired & $8$ & $+1.49849$ ($\Pf$) & $1.2 \times 10^{-16}$ & $2.45 \times 10^{-16}$ & $1.48 \times 10^{-16}$ & $1.83 \times 10^{-16}$ & Yes \\
+Complex Kramers-paired & $16$ & $+4.36620$ ($\Pf$) & $1.5 \times 10^{-15}$ & $6.46 \times 10^{-15}$ & $0.00 \times 10^{0}$ & $5.46 \times 10^{-16}$ & Yes \\
+Complex Kramers-paired & $24$ & $+6.28596$ ($\Pf$) & $1.9 \times 10^{-15}$ & $1.80 \times 10^{-14}$ & $1.41 \times 10^{-16}$ & $9.88 \times 10^{-16}$ & Yes \\
+Real breaking ($M_{11} \neq M_{22}$) & $8$ & $+3.4699$ ($\det$) & $+3.14159\,\mathrm{rad}$ & n/a & $0.00 \times 10^{0}$ & n/a & No \\
+Complex $\mathrm{U}(1)$-like breaking & $4$ & $+0.7877$ ($\det$) & $+2.79461\,\mathrm{rad}$ & $2.78 \times 10^{-16}$ & $4.48 \times 10^{-16}$ & n/a & No \\
+Complex $\mathrm{U}(1)$-like breaking & $8$ & $+0.9016$ ($\det$) & $+1.85191\,\mathrm{rad}$ & $4.44 \times 10^{-16}$ & $3.53 \times 10^{-15}$ & n/a & No \\
+Complex $\mathrm{U}(1)$-like breaking & $16$ & $+8.4050$ ($\det$) & $-2.36849\,\mathrm{rad}$ & $2.04 \times 10^{-15}$ & $3.53 \times 10^{-15}$ & n/a & No \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+Table~\ref{tab:kramers-2n} verifies Theorem~\ref{thm:kramers-2n} numerically via exact $O(n^3)$ Parlett--Reid skew-symmetric tridiagonalization $P A P^T = L T L^T$~\cite{parlett1970} cross-checked against complex partial-pivoting LU and Householder QR determinants across $2n \in \{2, 4, 6, 8, 12, 16, 24\}$. Across all $28$ positive matrices (real quaternionic skew, complex Kramers-paired, arbitrary real quaternionic, and general complex skew), reconstruction residuals stay below $1.15 \times 10^{-15}$ and $\Pf^2 = \det$ holds to $\le 5.68 \times 10^{-14}$, with rank-deficient $6 \times 6$ controls failing closed at $\log|\Pf| = -\infty$.
+
+Breaking Kramers pairing restores both real-negative determinants ($\arg = \pm\pi$) and complex phases ($\arg \in \{2.79461, 1.85191, -2.36849\}$). Neither Theorem~\ref{thm:kramers-2n} nor the frustrated mirror window therefore removes the generic $\mathrm{U}(1)$ hypercharge phase on infinite volumes whenever opposite-chirality gauge holonomies break conjugate pairing ($U_+ \neq U_-$).
+
+Section~\ref{sec:gravity} moves from fixed-background gauge and chiral sectors to the dynamical simplicial geometry itself, testing discrete Regge refinement, Gribov horizons, multi-sheet Lorentzian continuation, and horizon diagnostics.

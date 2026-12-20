@@ -1,0 +1,29 @@
+% arXiv: force the PDF-producing engine (pdflatex) during AutoTeX processing.
+\ifdefined\pdfoutput\pdfoutput=1\fi
+
+\documentclass[11pt]{article}
+
+\input{text/package}
+
+\begin{document}
+\maketitle
+\thispagestyle{plain}
+
+\begin{abstract}
+We audit the five-dimensional hyperbolic orthoplex honeycomb $\{3, 3, 3, 4, 3\}$ and its four-dimensional $D_4$ horospheres across gauge confinement, chiral boundaries, discrete gravity, relativistic matter, and empirical data, separating finite-cutoff closures from open continuum walls. In gauge theory, externally supplied five-dimensional soft-wall dilatons restore linear glueball Regge trajectories and exact $D_4$ conflict polynomials tighten strong-coupling bounds, while unconditional four-dimensional Yang--Mills crossover windows remain unclosed. On chiral boundaries, an input radial branching ansatz past $b_c = \varphi^2$ suppresses infrared disorder, an $8$-site pair-factorized $\mathrm{Spin}(7)$ window removes Smit--Swift ferromagnetism beside arbitrary-dimension Kramers Pfaffian positivity, and generic $\mathrm{U}(1)$ phases remain uncanceled. In discrete gravity, conforming Kuhn--Freudenthal refinement cuts unnormalized curved diffeomorphism breaking through Level~$3$ while dimensionless $|\lambda_g|/|\lambda_{\mathrm{phys}}|$ spikes at $m = 4$ from physical softening, off-center sweeps locate a discrete Gribov horizon, zero-regulator two-sheeted continuation lifts thimbles, and a finite-register kinematic clock advances Page turnover. Euclidean $D_4$ sustains $O(a^4)$ isotropy whereas spatial $D_3$ reverts to $O(a^2)$, a conductor-$360$ three-dimensional automaton matches wavepacket collisions, zero discrete brane-kinetic prescriptions achieve $1\sigma$ bare unification, over-parameterized $\mathbb{Z}[\zeta_9]$ flavor retains large mass and mixing pulls, and radiative sequestering imposes closed-universe Kaloper--Padilla constraints. Public $26$-merger GWOSC bounds sit $36$ decades below $M_{\mathrm{Pl}}$, while matched-parameter tweezer shootouts below $1{,}000$ atoms separate $24/24$ optimal active-cycle wins from $24/24$ rushed-shuttle and $45/48$ passive-memory falsifications.
+\end{abstract}
+
+\input{text/01-introduction}
+\input{text/02-confinement}
+\input{text/03-chiral-boundaries}
+\input{text/04-discrete-gravity}
+\input{text/05-scattering}
+\input{text/06-empirical-bounds}
+\input{text/07-open-problems}
+
+\needspace{5\baselineskip}
+\addcontentsline{toc}{section}{References}
+\bibliographystyle{abbrv}
+\bibliography{text/references}
+
+\end{document}
