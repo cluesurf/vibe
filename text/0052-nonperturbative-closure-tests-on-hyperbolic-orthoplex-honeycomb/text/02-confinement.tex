@@ -8,7 +8,7 @@ Hyperbolic tessellation fixes a parameter-free radial warp factor on $\{3, 3, 3,
 
 Sharp five-dimensional infrared hard walls localize gauge fields inside a finite box, which forces quadratic Kaluza--Klein radial spacing $m_n^2 \sim n^2$ and compresses the scalar-to-tensor glueball splitting below lattice QCD. Replacing the abrupt wall with a smooth quadratic dilaton $\Phi(z) = c z^2$ in the Karch--Katz--Son--Stephanov (KKSS) soft-wall model~\cite{karch2006} turns the infrared potential into a harmonic oscillator, restoring linear radial Regge trajectories $m_n^2 \propto n$.
 
-Before introducing the soft wall, we fix the discrete radial baseline of $\{3, 3, 3, 4, 3\}$. Along radial shells $y_n = n\,d_{\mathrm{cell}}$, adjacent cell centers determine the hyperbolic step, golden-ratio warp contraction $w$, and discrete warp factor $a(y_n) = w^{n/2} = \varphi^{-n}$~\cite{pollard2026geom}:
+Before introducing the soft wall, we fix the discrete radial baseline of $\{3, 3, 3, 4, 3\}$. Along radial shells $y_n = n\,d_{\mathrm{cell}}$, adjacent cell centers determine the hyperbolic step, golden-ratio warp contraction $w$, and discrete warp factor $a(y_n) = e^{-y_n} = w^n = \varphi^{-2n}$~\cite{pollard2026geom}:
 \begin{equation}
 \label{eq:warp-ladder}
 \cosh(d_{\mathrm{cell}}) \;=\; \frac{3}{2},
@@ -86,9 +86,9 @@ I_{N_{\mathrm{edge}}[p_0]}(\mu) \;=\; 1 + 22\mu + 138\mu^2 + 286\mu^3.
 Its Fern\'andez--Procacci hard-core radius $r_{\mathrm{FP}}$ (attained at $\mu^* \approx 0.074418$) exceeds both the Koteck\'y--Preiss radius $r_{\mathrm{KP}}$ ($1.2646\times$) and the Gruber--Kunz radius $r_{\mathrm{GK}}$ ($1.2357\times$)~\cite{gruber1971,kotecky1986,fernandez2007}:
 \begin{equation}
 \label{eq:fp-radii-thm}
-r_{\mathrm{FP}} \;=\; \sup_{\mu > 0} \frac{\mu}{I_{N_{\mathrm{edge}}[p_0]}(\mu)} \;\approx\; 0.021146
-\;>\; r_{\mathrm{GK}} \;=\; \frac{21^{21}}{22^{22}} \;\approx\; 0.017112
-\;>\; r_{\mathrm{KP}} \;=\; \frac{1}{22 e} \;\approx\; 0.016722.
+r_{\mathrm{FP}} = \sup_{\mu > 0} \frac{\mu}{I_{N_{\mathrm{edge}}[p_0]}(\mu)} \approx 0.021146
+> r_{\mathrm{GK}} = \frac{21^{21}}{22^{22}} \approx 0.017112
+> r_{\mathrm{KP}} = \frac{1}{22 e} \approx 0.016722.
 \end{equation}
 \end{theorem}
 
@@ -105,7 +105,7 @@ proving~\eqref{eq:d4-indep-poly}. Maximizing $\mu / I_{N_{\mathrm{edge}}[p_0]}(\
 \[
 I_{N_{\mathrm{edge}}[p_0]}(\mu) - \mu I'_{N_{\mathrm{edge}}[p_0]}(\mu) \;=\; 1 - 138\mu^2 - 572\mu^3 \;=\; 0,
 \]
-giving~\eqref{eq:fp-radii-thm}. In our verification suite, the abstract clique-and-bridge independent-set counts $(1, 22, 138, 286)$ and rational lower bounds certifying $r_{\mathrm{FP}} > r_{\mathrm{GK}} > r_{\mathrm{KP}}$ are machine-checked in Lean~4, while the geometric $D_4$ neighborhood identification is established here~\cite{pollard2026repo}.
+giving~\eqref{eq:fp-radii-thm}. In our verification suite, the abstract clique-and-bridge independent-set counts $(1, 22, 138, 286)$ and rational bounds certifying $r_{\mathrm{FP}} > (6/5)\,r_{\mathrm{GK}}$ and $r_{\mathrm{FP}} > (5/4)\,r_{\mathrm{KP}}$ are machine-checked in Lean~4, while $r_{\mathrm{GK}} > r_{\mathrm{KP}}$ follows from $(1 + 1/21)^{21} < e$ and the geometric $D_4$ neighborhood identification is established here~\cite{pollard2026repo}.
 \end{proof}
 
 \begin{table}[tb]

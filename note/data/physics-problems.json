@@ -405,7 +405,7 @@
           "Off-diagonal Z_12 WL7 E_{21} (k = 1) collapsing 18-observable PDG flavor chi^2 to 4.89 (Delta BIC = -7.63, delta_CKM = 65.71 deg) and modular tau = omega + eps reaching chi^2 = 3.94 (Vibe.ComplexWL7CKMMCHM14NaturalnessAndKNPWGC), contrasted against the 242 x 242 partial beta_5 zero-continuous-parameter audit (19 fitted discrete integers, 0.363 dex all-18 RMS, m_t/m_u = 1.13e5, chi^2/dof = 2813.1 in Vibe.DiscreteOrthoplexUnificationYukawaAndSequestering proving 6 coarse levels cannot hit 1-3% pulls without finer moduli).",
           "Native Z[zeta_9] triality phases on partial beta_5 Dirac-Kahler overlaps (Vibe.Unified3DD4ScatteringBLKTAndCyclotomicFlavor, k_continuous = 0, zero non-Z_9 phase i): cuts all-18 RMS from 0.3627 to 0.2778 dex (chi^2/dof: 2813.1 -> 1468.1, 13/18 within 2x) and places delta_CKM = 67.72 deg (+1.40 sigma) and |V_ub| = 0.003681 (-0.08 sigma), while strict partial beta_5 level quantization still leaves 32-79 sigma precision pulls on |V_us|, m_b, m_mu, m_e, and m_tau."
         ],
-        "scope_boundary": "Current flavor fits rely on continuous UV Yukawa moduli or discrete WL7 singlet VEVs rather than zero-parameter derivation from bare {3,4,3,4} geometry, and 6-level coarse partial beta_5 integers stop at 0.363 dex RMS (chi^2/dof = 2813.1)."
+        "scope_boundary": "Current flavor fits rely on continuous UV Yukawa moduli or discrete WL7 singlet VEVs rather than zero-parameter derivation from bare {3,4,3,4} geometry. Coarse 6-level partial beta_5 integers stop at 0.363 dex RMS (chi^2/18 = 2813.1), and native Z[zeta_9] triality phases improve to 0.2778 dex RMS (chi^2/18 = 1468.1, 25 > 18 discrete integers) while still leaving 32-79 sigma precision pulls."
       },
       "why_it_is_hard": "The Standard Model carries 13 continuous quark and charged-lepton flavor parameters with no symmetry principle explaining the steep exponential hierarchy across three generations (PDG 2024).",
       "external_sources": [
@@ -1171,7 +1171,7 @@
         "test/verify/discrete-orthoplex-unification-yukawa-and-sequestering-lab.ts",
         "test/verify/unified-3d-d4-scattering-blkt-and-cyclotomic-flavor-lab.ts"
       ],
-      "boundary": "Charge quantization Q = T_3 + Y via (SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10) and two-loop L_5 = 34 split-adjoint + EW-doublet unification (Delta_unif = 0.1624, tau_p^cons = 4.43e35 yr = 18.5x Super-K, 9/9 untuned alpha_GUT^-1 excluded past 28 sigma); physical alpha = 1/137.036 stays open (FP-05)."
+      "boundary": "Charge quantization Q = T_3 + Y via (SU(3) x SU(2) x U(1))/Z_6 <= SU(5) <= Spin(10) and two-loop L_5 = 34 split-adjoint + EW-doublet unification under exact PDG 5-flavor top decoupling (Delta_unif = 0.1247, tau_p^cons = 4.54e35 yr = 18.9x Super-K, IR-BLKT r/L_5 = 1/32 cuts Delta_unif to 0.0486/0.0578 with 0/21 discrete 1 sigma closures and 9/9 untuned alpha_GUT^-1 excluded past 28 sigma). Physical alpha = 1/137.036 stays open (FP-05)."
     },
     {
       "row": 14,
