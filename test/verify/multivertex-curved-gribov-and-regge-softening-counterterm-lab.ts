@@ -80,47 +80,9 @@ function main(): void {
   )
   console.log('')
 
-  console.log('--- PART A MICRO-PROFILE ---')
-  const K = 0.16174525
-  const L = 3 * K
-  const topos = [1, 2, 3, 4].map((m) => buildKuhnExtendedTopology(m))
-  for (const m of [1, 2, 3, 4]) {
-    const t0 = performance.now()
-    const r = solveKuhnStarGeneral(topos[m - 1]!, K, L, 0, 'radial_only_1N', 0, false)
-    console.log(
-      `  A(i) baseline m=${m} (${((performance.now() - t0) / 1000).toFixed(2)}s): |g_z|=${r.fineGradientNorm.toExponential(1)}, |g_c|=${r.coarseGradientNorm.toExponential(1)}, fd=${r.schurVsFiniteDifferenceError.toExponential(1)}, |lam_g|=${r.spectrum.gaugeQuadraticMean.toExponential(4)}, conf=${r.spectrum.conformalEigenvalue.toFixed(5)}, TT=[${r.spectrum.transverseTracelessEigenvalues.map((v) => v.toFixed(4)).join(',')}], ratio=${r.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3)}, softest=${r.spectrum.softestPhysicalClassification}`,
-    )
-  }
-  for (const mode of ['tangential_only_4N', 'full_spatial_5N'] as const) {
-    for (const m of [2]) {
-      const t0 = performance.now()
-      const r = solveKuhnStarGeneral(topos[m - 1]!, K, L, 0, mode, 0, false)
-      console.log(
-        `  A(ii) ${mode} m=${m} (${((performance.now() - t0) / 1000).toFixed(2)}s): |g_z|=${r.fineGradientNorm.toExponential(1)}, |g_c|=${r.coarseGradientNorm.toExponential(1)}, fd=${r.schurVsFiniteDifferenceError.toExponential(1)}, |lam_g|=${r.spectrum.gaugeQuadraticMean.toExponential(4)}, conf=${r.spectrum.conformalEigenvalue.toFixed(5)}, TT=[${r.spectrum.transverseTracelessEigenvalues.map((v) => v.toFixed(4)).join(',')}], ratio=${r.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3)}`,
-      )
-    }
-  }
-  for (const cR of [0.01, 0.05, 0.1, 0.25]) {
-    for (const m of [1, 2, 3, 4]) {
-      const t0 = performance.now()
-      const r = solveKuhnStarGeneral(
-        topos[m - 1]!,
-        K,
-        L,
-        0,
-        'radial_only_1N',
-        cR,
-        m === 2,
-        'integrated_starobinsky_r2',
-      )
-      console.log(
-        `  A(iii) Starobinsky cR=${cR.toFixed(2)} m=${m} (${((performance.now() - t0) / 1000).toFixed(2)}s): |g_z|=${r.fineGradientNorm.toExponential(1)}, |g_c|=${r.coarseGradientNorm.toExponential(1)}, fd=${r.schurVsFiniteDifferenceError.toExponential(1)}, gFD=${r.countertermHessianVsFiniteDifferenceError.toExponential(1)}, |lam_g|=${r.spectrum.gaugeQuadraticMean.toExponential(4)}, conf=${r.spectrum.conformalEigenvalue.toFixed(5)}, TT=[${r.spectrum.transverseTracelessEigenvalues.map((v) => v.toFixed(4)).join(',')}], ratio=${r.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3)}`,
-      )
-    }
-  }
   const elapsedSeconds = (performance.now() - startedMilliseconds) / 1000
   assertCondition(elapsedSeconds < 120, 'profile')
-  console.log(`PROFILE COMPLETE (${elapsedSeconds.toFixed(2)} s)`)
+  console.log(`PART B PROFILE COMPLETE (${elapsedSeconds.toFixed(2)} s)`)
 }
 
 main()
