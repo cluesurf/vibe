@@ -1408,7 +1408,6 @@ private theorem chk_su3_hi_two_val :
 private theorem isPsd_of_diag_nonneg {d : ℕ} {M : Fin d → Fin d → ℝ}
     (hdiag : ∀ p : Fin d, 0 ≤ M p p) (hoff : ∀ p q : Fin d, p ≠ q → M p q = 0) : IsPsd M := by
   intro v
-  unfold quadForm
   refine Finset.sum_nonneg fun p _ => ?_
   rw [Finset.sum_eq_single p
     (fun q _ hqp => by rw [hoff p q (Ne.symm hqp), mul_zero, zero_mul])
@@ -1536,10 +1535,11 @@ private theorem hoSu2_feasible_of_int480 (beta2 cHbM a0M a1M : ℤ) (x480 : Fin 
       unfold hoSu2EvalMatZ
       rw [sumFinZ_eq_sum_local]
       push_cast
-      rw [add_div, div_eq_mul_inv, Finset.sum_mul]
+      rw [add_div]
       congr 1
       · ring
-      · refine Finset.sum_congr rfl fun i _ => by ring
+      · rw [div_eq_mul_inv, Finset.sum_mul]
+        refine Finset.sum_congr rfl fun i _ => by ring
     have hQuad :
         (∑ p : Fin (hoSu2BlockDim k), ∑ q : Fin (hoSu2BlockDim k),
           v p * (((hoSu2BlockF0Z cHbM a0M a1M k p q : ℝ) / 8000000) +
@@ -1551,7 +1551,6 @@ private theorem hoSu2_feasible_of_int480 (beta2 cHbM a0M a1M : ℤ) (x480 : Fin 
       rw [Finset.sum_mul]
       refine Finset.sum_congr rfl fun q _ => ?_
       rw [hEntry p q]; ring
-    unfold quadForm
     rw [hQuad]
     exact div_nonneg (hpsd k v) (by norm_num)
 
@@ -1577,7 +1576,6 @@ private theorem isPsd_int_4x4_of_sos (M : Fin 4 → Fin 4 → ℤ)
     (h33 : (M 3 3 : ℝ) = d0 * l30 ^ 2 + d1 * l31 ^ 2 + d2 * l32 ^ 2 + d3) :
     IsPsd (fun p q => (M p q : ℝ)) := by
   intro v
-  unfold quadForm
   have h : (∑ p : Fin 4, ∑ q : Fin 4, v p * (M p q : ℝ) * v q) =
       d0 * (v 0 + l10 * v 1 + l20 * v 2 + l30 * v 3) ^ 2 +
       d1 * (v 1 + l21 * v 2 + l31 * v 3) ^ 2 +
@@ -1609,7 +1607,6 @@ private theorem isPsd_rp_block0 (M : Fin 5 → Fin 5 → ℤ) (u w4 : ℝ)
         else w4)) :
     IsPsd (fun p q => (M p q : ℝ)) := by
   intro v
-  unfold quadForm
   have h : (∑ p : Fin 5, ∑ q : Fin 5, v p * (M p q : ℝ) * v q) =
       3840000000 * ((v 0 + u * (v 1 + v 2 + v 3 + v 4)) ^ 2 +
         (w4 - u ^ 2) * (v 1 + v 2 + v 3 + v 4) ^ 2 + ((1 - w4) / 2) * (v 1 ^ 2 + v 2 ^ 2)) := by
@@ -1631,7 +1628,6 @@ private theorem isPsd_rp_block1 (M : Fin 6 → Fin 6 → ℤ) (u w4 : ℝ) (hwu 
         else w4)) :
     IsPsd (fun p q => (M p q : ℝ)) := by
   intro v
-  unfold quadForm
   have h : (∑ p : Fin 6, ∑ q : Fin 6, v p * (M p q : ℝ) * v q) =
       3840000000 * ((v 0 + u * (v 1 + v 2 + v 3 + v 4)) ^ 2 +
         (w4 - u ^ 2) * (v 1 + v 2 + v 3 + v 4) ^ 2) := by
@@ -1647,7 +1643,6 @@ private theorem isPsd_rp_block1 (M : Fin 6 → Fin 6 → ℤ) (u w4 : ℝ) (hwu 
 private theorem isPsd_int_1x1 (M : Fin 1 → Fin 1 → ℤ) (h : (0 : ℤ) ≤ M 0 0) :
     IsPsd (fun p q => (M p q : ℝ)) := by
   intro v
-  unfold quadForm
   simp only [Fin.sum_univ_one]
   have hR : (0 : ℝ) ≤ (M 0 0 : ℝ) := by exact_mod_cast h
   have hsq : v 0 * (M 0 0 : ℝ) * v 0 = (M 0 0 : ℝ) * v 0 ^ 2 := by ring

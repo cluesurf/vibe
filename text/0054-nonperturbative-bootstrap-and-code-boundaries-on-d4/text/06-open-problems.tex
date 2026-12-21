@@ -1,0 +1,46 @@
+\section{Open Problems}
+\label{sec:open}
+
+Across Lorentzian quantum dynamics, Makeenko--Migdal loop bootstrap, non-Abelian lifted quantum error correction, and large-volume gauge and chiral simulations, four-dimensional $D_4$ and binary-tetrahedral $2T$ symmetries deliver concrete finite-cutoff gains while exposing sharp algebraic, physical, and hardware walls. Table~\ref{tab:synthesis} collects every verified closure beside its exact surviving obstruction.
+
+\begin{table}[tb]
+\centering
+\caption{Synthesis of verified four-dimensional $D_4$ closures and surviving structural walls across Sections~\ref{sec:causal}--\ref{sec:chiral}~\cite{pollard2026repo}.}
+\label{tab:synthesis}
+\scriptsize
+\renewcommand{\arraystretch}{1.08}
+\setlength{\tabcolsep}{3.4pt}
+\begin{tabularx}{\textwidth}{@{}l>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+Sector & Verified finite-cutoff closure & Surviving structural obstruction \\
+\midrule
+Causal dynamics & Non-static $2T$ quantum links ($[U_E, U_{\mathrm{hop}}] \neq 0$, Gauss commutation $1.8 \times 10^{-14}$), single-spinor $2\pi$ double-cover monodromy ($-1$ vs $+1$), $7^3$ $\mathrm{SU}(2)$ light cone, $128$-site $2$-body optical theorem, foliation-free Johnston causal sets ($0$ diffs, $d_{\mathrm{MM}} = 3.983$), warped IR suppression ($\gamma_{\mathrm{LV}} \ge 15/17$, $c \le 1/17$) & Many-body fermionic $2$-defect exchange remains open, every finite-degree $D_{3,1}$ stencil breaks $\Lambda_{xy}$ boost closure and leaves a $1\mathrm{D}$ octahedral speed-splitting floor, fixed-clock dynamics is not foliation-free, UV-localized bulk modes ($c > 1/2$) hit an $O(1)$ overlap floor exposed $12$--$13$ decades above Crab bounds \\
+\addlinespace[2.4pt]
+Loop bootstrap & $W(F_4)$ $L = 8$ orbit compression ($15{,}713.1\times$, $13.57\times$ over $\mathbb{Z}^4$), unconditional $H_{23}$ diagonal link reflection positivity, constructive non-vacuity and exact rational $LDL^T$ dual certificates ($11.8\%\text{--}23.2\%$ two-sided $L \le 8$ tightening across $10/10$ couplings), $40/40$ live $L = 4, 6$ MC containment, $\chi_{\mathrm{rhomb}}(2, 2)$ for $\beta \ge 1.25$ & Combined Gibbs--Bogoliubov lower bounds use double precision, $w_{6,2\times 1,\mathrm{rhomb}}$ still allows negative primal values at $L \le 8$ (leaving two-sided $\chi(2, 2)$ SDP bounds to $L \le 10$), strong-coupling $\beta \le 1.00$ Creutz MC hits noise floor, finite-perimeter brackets cannot force continuum mass gap $\Delta > 0$ \\
+\addlinespace[2.4pt]
+Lifted codes & Non-Abelian $2T \times \mathbb{Z}_8$ breaks Abelian girth-$6$ cap to $g_H = (8, 8)$ with $w = (6, 6)$, Regime~3 $\mathbb{F}_2$ $0/2{,}000$ ($>17.9\times$ lower $p_1$, $>4.48\times$ longer $\tau/\mathrm{atom}$ vs BB12), $\mathbb{F}_3$ $29/2{,}000$ ($2.91\times$ lower $p_1$, $1.27\times$ longer $\tau/\mathrm{atom}$), $4\mathrm{D}$ twisted single-shot $[[384, 6, 8]]_2$ cuts direct $D_4$ errors $66.0\times$ at $13.2\times$ BB12 clock & Equal-atom ($288$-atom) $2T \times \mathbb{Z}_3$ trails IBM BB12 (exposing $1.5\times$ qutrit penalty), exact $d$ inside $[13, 16]$ ($\mathbb{F}_2$) and $[12, 22]$ ($\mathbb{F}_3$) uncertified, single-shot $R = 1$ trails $R = 12$ on passive lifetime, crossed-AOD crossing conflicts will reduce realized non-Abelian clock below idealized RMS bounds \\
+\addlinespace[2.4pt]
+Gauge chirality & Strictly simple $2$-cycle-free $D_4$ Binder crossing ($128$ vs $648$ same-shape $+2.72\sigma$ over bipartite control, $+5.8\sigma$ over $\beta_{\mathrm{BP}}$, $\mathrm{flips} = 1$), unit-multiplicity $N = 128 \to 256$ gauged $\mathrm{Spin}(7)$ SMG $15/15$ paramagnetic ($|\alpha_L| \le 0.14$) vs ordered controls, native $D_4$ overlap $3\times$ doubler compression ($[0, 8/3]$) and $O(g_1^5)$ vs $O(g_1^3)$ anomaly separation & Mixed-shape $N = 256$ crossings individually $< 2\sigma$, warped radial plaquettes remain disordered, $2$-site $\mathrm{Spin}(7)$ cluster proxy vs lattice-wide $2^{4N}$ fermions, $N \le 32$ overlap tori carry period-$2$ $2$-cycles, rough-Haar $\mathrm{U}(1)_Y$ phase RMS is $2.26\times$--$6.24\times$ larger on native $D_4$ than $\mathbb{Z}^4$ \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Surviving Walls}
+\label{subsec:surviving-walls}
+
+Four sharply defined mathematical and physical frontiers remain open beyond the finite-cutoff boundaries established in Table~\ref{tab:synthesis}.
+
+\paragraph{Lorentzian Many-Body Dynamics.}
+Single-spinor $2T$ double-cover monodromy ($Q_i^2 = -I_2$) is strictly distinct from dynamical two-defect fermionic exchange statistics inside a multi-particle evolution step, which remains open. Likewise, unifying non-Abelian quantum-link dynamics with a foliation-free causal-set or dynamically suppressed warped bulk without exposing ultraviolet-localized Standard Model fields ($c > 1/2$) above astrophysical bounds remains an open dynamical problem.
+
+\paragraph{Infinite-Perimeter Continuum Gauge Limits.}
+Extending the $D_4$ Makeenko--Migdal reflection-positivity bootstrap to $L \le 10$ to certify two-sided $\chi(2, 2)$ string-tension brackets, replacing double-precision Gibbs--Bogoliubov convexity lower bounds with interval-certified quadrature, and bridging the constructive Theorem~\ref{thm:dhbs-creutz-scope} gap between finite-perimeter loop brackets and a positive continuum Yang--Mills mass gap ($\Delta > 0$) remain open.
+
+\paragraph{Physical Tweezer Scheduling and Exact Code Distances.}
+Closing the remaining branch-and-bound distance gaps inside $[13, 16]$ for girth-$8$ $2T \times \mathbb{Z}_8$ $\mathbb{F}_2$ and $[12, 22]$ for $\mathbb{F}_3$, modeling coherent Rydberg blockade crosstalk, and compiling physical crossed-AOD collision-free routing schedules for non-Abelian $2T \times \mathbb{Z}_m$ layouts to measure realized clock overhead against Abelian bivariate-bicycle rigid translations remain open engineering challenges.
+
+\paragraph{Nonperturbative Chiral Measure.}
+On native four-dimensional $D_4$, threefold Wilson doubler compression comes paired with threefold weaker bulk on-site diagonal dominance ($2 r_W - m_0 = 1.0$ versus $3.0$ on $\mathbb{Z}^4$), amplifying rough-field $\mathrm{U}(1)_Y$ chiral phase dispersion rather than suppressing it. Constructing a local infinite-volume L\"uscher measure current on strictly simple $2$-cycle-free $D_4$ tori ($N \ge 128$), replacing the two-site $\mathrm{Spin}(7)$ mirror cluster weight with unquenched lattice-wide four-fermion dynamics, and resolving whether nonperturbative rough-field phase growth can be controlled in four dimensions remain open.
+
+\paragraph{Acknowledgments.}
+Claude Opus~5.5 assisted during earlier exploratory modeling, experiments, and initial proofs, and Gemini~4 Neon assisted with Lean~4 proof expansion, constructive analyses, adversarial audits, remediation, and manuscript revision. The author takes full responsibility for all mathematical statements, proofs, numerical results, and any remaining errors.

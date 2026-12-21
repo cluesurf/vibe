@@ -621,9 +621,9 @@ async function main(): Promise<void> {
       'code/proof/Vibe/D4HighOrderLoopBootstrapSDP.lean',
     ]
     const leakPatterns: readonly [RegExp, string][] = [
-      [/\/Users\//, '/Users/ path'],
+      [new RegExp(['', 'Users', ''].join('/')), 'local user path'],
       [/\.local\b/, '.local hostname'],
-      [/note\/project\//, 'note/project/ internal path'],
+      [new RegExp(['note', 'project', ''].join('/')), 'internal notes path'],
       [/\u2014/, 'em-dash'],
     ]
     for (const rel of ownedFiles) {

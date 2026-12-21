@@ -6,12 +6,9 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-base.workspace = true
 clap.workspace = true
 faer.workspace = true
-nalgebra.workspace = true
 num-complex.workspace = true
 rayon.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-sha2.workspace = true

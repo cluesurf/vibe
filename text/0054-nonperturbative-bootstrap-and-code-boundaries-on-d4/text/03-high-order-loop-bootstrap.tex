@@ -1,0 +1,198 @@
+\section{Loop Bootstrap}
+\label{sec:bootstrap}
+
+In four-dimensional lattice Yang--Mills theory, analytical strong-coupling uniqueness breaks down near $\beta \approx 0.35\text{--}0.64$~\cite{dobrushin1968} whereas rigorous weak-coupling ultraviolet control does not begin until $\beta > 18{,}000$~\cite{balaban1989}, leaving a broad intermediate crossover desert. Semidefinite Makeenko--Migdal loop bootstrap~\cite{makeenko1979,anderson2017,kazakov2022} brackets plaquette expectations rigorously inside that desert without Monte Carlo sampling, yet on the hypercubic lattice $\mathbb{Z}^4$ the number of independent Wilson-loop variables grows rapidly with perimeter $L$. On $D_4$, two structural advantages work in tandem: the Weyl group $W(F_4)$ of order $1{,}152$ is three times larger than $B_4$ ($384$), and an exact diagonal link-reflection hyperplane $H_{23}$ enforces unconditional Osterwalder--Seiler reflection positivity~\cite{osterwalder1978} across every crossing equilateral triangle.
+
+\subsection{Orbit Compression}
+\label{subsec:orbit-compression}
+
+Because every $D_4$ site connects to $24$ nearest neighbors along roots of squared norm $2$, the raw number of rooted non-backtracking closed Wilson loops grows much faster with perimeter $L$ than on $\mathbb{Z}^4$. Under $W(F_4)$ point symmetry combined with cyclic shift and loop-orientation reversal, however, those raw loops collapse dramatically. Using stabilizer-pruned canonical enumeration independently cross-checked against exact four-dimensional dynamic programming in both Rust and TypeScript through $L = 8$ (and exact dynamic programming raw counts through $L = 10$, yielding $3{,}183{,}951{,}360$ at $L = 9$ and $60{,}435{,}920{,}160$ at $L = 10$ on $D_4$ versus $976{,}800$ at $L = 10$ on $\mathbb{Z}^4$), Table~\ref{tab:wf4-orbits} records the exact orbit compression. At perimeter $L = 8$, $W(F_4)$ compresses $171{,}068{,}016$ raw non-backtracking $D_4$ loops into $10{,}887$ unoriented orbits, a compression ratio of $15{,}713.1\times$ that exceeds $B_4$ on $\mathbb{Z}^4$ ($1{,}157.8\times$) by a factor of $13.57\times$.
+
+\begin{table}[tb]
+\centering
+\caption{Exact rooted non-backtracking closed Wilson-loop counts and symmetry-orbit compression on four-dimensional $D_4$ under $W(F_4)$ versus hypercubic $\mathbb{Z}^4$ under $B_4$~\cite{pollard2026repo}.}
+\label{tab:wf4-orbits}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{4.8pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+Lattice & Perimeter $L$ & Raw rooted NB loops & Oriented orbits & Unoriented orbits & Compression ratio \\
+\midrule
+$D_4$ & $3$ & $192$ & $1$ & $1$ & $192.0\times$ \\
+$D_4$ & $4$ & $2{,}256$ & $4$ & $4$ & $564.0\times$ \\
+$D_4$ & $5$ & $29{,}760$ & $9$ & $7$ & $4{,}251.4\times$ \\
+$D_4$ & $6$ & $534{,}000$ & $140$ & $99$ & $5{,}393.9\times$ \\
+$D_4$ & $7$ & $9{,}445{,}632$ & $1{,}404$ & $755$ & $12{,}510.8\times$ \\
+$D_4$ & $8$ & $171{,}068{,}016$ & $20{,}777$ & $10{,}887$ & $15{,}713.1\times$ \\
+\midrule
+$\mathbb{Z}^4$ & $4$ & $48$ & $1$ & $1$ & $48.0\times$ \\
+$\mathbb{Z}^4$ & $6$ & $912$ & $3$ & $3$ & $304.0\times$ \\
+$\mathbb{Z}^4$ & $8$ & $28{,}944$ & $28$ & $25$ & $1{,}157.8\times$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Alongside symmetry compression, multi-plane reflection positivity supplies strong positive-semidefinite Hankel constraints on Wilson-loop correlations. In addition to the coordinate site-hyperplane $H_0 = \{x_0 = 0\}$ (crossed by zero $D_4$ triangles), reflection $\Theta_{23}$ swapping $x_2 \leftrightarrow x_3$ across the diagonal hyperplane $H_{23} = \{x_2 = x_3\}$ is an exact lattice symmetry of $D_4$. Precisely two opposite roots $\pm(0, 0, 1, -1)$ cross $H_{23}$, forming a vertex-disjoint matching that admits exact forest gauge-fixing $U_e = I$ on every crossing link. Every equilateral triangle containing a crossing link places its third vertex strictly on $H_{23}$, so $\Theta_{23}$ maps every crossing triangle onto itself with reversed orientation.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Orbit Geometry and Diagonal Reflection]
+\label{thm:dhbs-orbits-h23}
+On the four-dimensional checkerboard lattice $D_4$:
+\begin{enumerate}
+\item Explicit closed non-backtracking Wilson-loop witnesses exist at every perimeter $L \in \{3, 4, 5, 6, 7, 8\}$ (triangle, rhombus, pentagon, regular hexagon, heptagon, and planar $2 \times 2$ rhombus and square octagons), with Weyl-group order ratio $|W(F_4)| / |B_4| = 1{,}152 / 384 = 3$.
+\item Every root $r \in \Phi(D_4)$ satisfies $|r_2 - r_3| \le 2$, with equality solely for the two opposite roots $r = \pm(0, 0, 1, -1)$. For every equilateral triangle partner $s \in \Phi(D_4)$ satisfying $r \cdot s = 1$ with a crossing root $r$,
+\begin{equation}
+\label{eq:h23-self-reflection}
+2(s_2 - s_3) \;=\; r_2 - r_3,
+\quad
+\Theta_{23}(r) \;=\; -r,
+\end{equation}
+so the triangle apex lies strictly on $H_{23}$ and $\Theta_{23}$ reverses every crossing triangle onto itself. Consequently, $H_{23}$ Osterwalder--Seiler reflection positivity holds unconditionally for all $\beta \ge 0$ and every $\mathrm{SU}(N)$, enforcing
+\begin{equation}
+\label{eq:h23-positivity-consequences}
+w_{4,a} \;\ge\; u_P^2 \;\ge\; 0,
+\quad
+w_{4,\mathrm{rhomb}} \;\ge\; 0,
+\quad
+R(2, 2) \;\ge\; 0,
+\quad
+S(2, 2) \;\ge\; S(1, 2)^2 \;\ge\; 0.
+\end{equation}
+\item Every $U \in \mathrm{SU}(3)$ obeys the exact Newton trace-square and Cayley--Hamilton cubic trace identities
+\begin{equation}
+\label{eq:su3-cayley-hamilton}
+\Tr(U^3) - \Tr(U)\Tr(U^2) + \Tr(U^\dagger)\Tr(U) - 3 \;=\; 0,
+\end{equation}
+closing all four-link $\mathrm{SU}(3)$ Schwinger--Dyson equations in fundamental traces.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Finite verification over all $24$ minimal roots confirms the closed non-backtracking witnesses for $L = 3\text{--}8$, the bound $|r_2 - r_3| \le 2$, the unique crossing pair $\pm(0, 0, 1, -1)$, and~\eqref{eq:h23-self-reflection} (likewise audited on all $48/48$ crossing triangles at anchored $D_4$ sites in Rust). Forest gauge-fixing $U_e = I$ on the vertex-disjoint crossing matching decomposes the Wilson action into $S_+ + \Theta_{23} S_+ + S_0$, where every crossing triangle in $S_0$ is $\Theta_{23}$-self-conjugate, yielding unconditional reflection positivity and~\eqref{eq:h23-positivity-consequences} (including $T_- = 1 + 3 w_{4,a} + 3 w_{4,b} + w_{4,\mathrm{rhomb}} \ge 1 + 7 u_P^2 \ge 1$). Expanding the characteristic polynomial $\det(\lambda I_3 - U) = \lambda^3 - \Tr(U)\lambda^2 + \Tr(U^\dagger)\lambda - 1 = 0$ and taking the trace yields~\eqref{eq:su3-cayley-hamilton}. All root witnesses, diagonal self-reflection properties, and complex $3 \times 3$ $\mathrm{SU}(3)$ trace identities are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+\subsection{Crossover Certificates}
+\label{subsec:crossover-certificates}
+
+Combining $W(F_4)$ orbit compression with both $H_0$ and $H_{23}$ reflection-positivity Hankel matrices lets us push the $D_4$ $\mathrm{SU}(2)$ Makeenko--Migdal semidefinite relaxation to perimeter $L \le 8$ with $62$ loop variables, $17$ Schwinger--Dyson equalities ($\mathrm{SD}(P)$, $\mathrm{SD}(P^2)$, three $L = 4$, seven $L = 5$, and five $L = 6$ auxiliary equations), and $46$ positive-semidefinite blocks (including multi-plane reflection positivity through half-space length $4$, exact $z^2$ Mandelstam $L \le 8$ quadratic heat-bath moment envelopes spanning $24$ distinct $W(F_4)$ orbits, $\mathrm{SU}(2)$ Chebyshev blocks, $6$ three-cube irreps, linear heat-bath tangents, and $L = 4, 5$ closed-loop Gram matrices). For $\mathrm{SU}(3)$, a $21$-variable relaxation pairs $4$ Schwinger--Dyson equalities closed via~\eqref{eq:su3-cayley-hamilton} with $10$ positive-semidefinite blocks (including $H_0$ and $H_{23}$ $5 \times 5$ reflection-positivity matrices and four Cauchy--Schwarz imaginary-trace blocks) and the verified $27/256$ link-disjoint triangle-packing Gibbs--Bogoliubov lower bound. For large-$N$ planar $\mathrm{SU}(\infty)$, a $19$-variable relaxation uses the standard coupling convention $1/\lambda = \beta_{D_4}/4$ (matching $\beta = 2 N / g_0^2$ at $N = 2$).
+
+For transparent comparison against the hypercubic lattice, we also run a continuum-matched ($\beta_{\mathbb{Z}^4} = 2\beta_{D_4}$) $\mathbb{Z}^4$ $\mathrm{SU}(2)$ baseline relaxation at perimeter $L \le 6$ with $14$ variables, $4$ Schwinger--Dyson equalities, and $20$ positive-semidefinite blocks. Because the $D_4$ relaxation reaches one perimeter order deeper ($L \le 8$ with quadratic heat-bath envelopes) than this $L \le 6$ $\mathbb{Z}^4$ baseline, both lattice geometry ($W(F_4)$ compression and $H_{23}$ reflection positivity) and truncation depth contribute to the width gap reported below.
+
+Equally important is an explicit floating-point trust boundary. Pure semidefinite dual bounds ($\mathrm{SU}(2)$ lower and upper bounds and $\mathrm{SU}(3)$ upper bounds) carry zero floating-point trust in the semidefinite solver itself: every equality coefficient, positive-semidefinite block, and dual $LDL^T$ factorization witness is converted to exact rational arithmetic and independently audited in Rust arbitrary-precision rationals, independent TypeScript arbitrary-precision integer arithmetic ($15/15$ certificates: $9/9$ sparse Lean-kernel plus $6/6$ full $62$-variable $L \le 8$, minimum pivot $1.00 \times 10^{-6}$), and directly inside the Lean~4 kernel ($9/9$ sparse certificates), given conservatively outward-rounded rational heat-bath envelope constants ($c_{\mathrm{hb}}$ rounded down by $-2 \times 10^{-6}$, concave upper tangents rounded up by $+2 \times 10^{-6}$, and quadratic lower envelopes checked on a $4{,}096$-point grid with safety margin). By contrast, combined Gibbs--Bogoliubov lower bounds ($\mathrm{SU}(2)$ at $\beta \ge 2.00$, $\mathrm{SU}(3)$ across all $\beta$, and $\mathbb{Z}^4$) are evaluated in double precision via inductive convexity integration $(F_{\mathrm{var}}(\beta) - F_{\mathrm{hi}}(\beta_0))/(\beta - \beta_0)$ with a $-10^{-6}$ safety margin on $F_{\mathrm{var}}(\beta)$ and certified upper bounds on $F_{\mathrm{hi}}$.
+
+\needspace{4\baselineskip}
+\begin{theorem}[Constructive Rational Crossover Certificates]
+\label{thm:dhbs-rational-certs}
+At every crossover coupling $\beta \in \{1/2, 1, 2\}$ on four-dimensional $D_4$:
+\begin{enumerate}
+\item Each of the six Lean-kernel semidefinite feasible sets (the $24$-variable active $L \le 8$ $\mathrm{SU}(2)$ system with outward-rounded positive $z_0 = 40$ heat-bath tangents, and the $21$-variable high-order $\mathrm{SU}(3)$ system) is constructively non-empty ($\exists x$ feasible).
+\item Nine exact rational $LDL^T$ dual witnesses prove that every feasible $\mathrm{SU}(2)$ moment vector obeys
+\begin{align}
+\label{eq:lean-su2-brackets}
+\beta = 1/2 &: \quad \frac{853{,}445{,}071{,}891}{10^{13}} \;\le\; u_P \;\le\; \frac{4{,}583{,}814{,}581{,}567}{10^{13}} \quad ([0.08534, 0.45838]), \nonumber \\
+\beta = 1 &: \quad \frac{1{,}077{,}941{,}919{,}891}{10^{13}} \;\le\; u_P \;\le\; \frac{3{,}566{,}299{,}498{,}189}{5 \times 10^{12}} \quad ([0.10779, 0.71326]), \\
+\beta = 2 &: \quad \frac{1{,}249{,}965{,}205{,}459}{10^{13}} \;\le\; u_P \;\le\; \frac{34{,}100{,}060{,}435{,}211}{4 \times 10^{13}} \quad ([0.12500, 0.85250]), \nonumber
+\end{align}
+strictly tightening both lower and upper endpoints relative to the $L \le 6$ kernel baseline ($[0.04203, 0.50617]$, $[0.04478, 0.73890]$, and $[0.04112, 0.86729]$).
+\item Every feasible high-order $\mathrm{SU}(3)$ moment vector obeys $0 \le u_P \le u_{\mathrm{hi}}(\beta)$ with exact rational upper bounds $0.38922$ ($\beta = 1/2$), $0.65650$ ($\beta = 1$), and $0.82638$ ($\beta = 2$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Constructive non-vacuity exhibits explicit rational feasible moment vectors satisfying all linear equalities, box bounds, and positive-semidefinite block inequalities at all six $(\text{group}, \beta)$ pairs. For each bound, the dual matrix decomposes exactly as $S = L D L^T$ with strictly positive rational diagonal entries $D_{ii} > 0$, proving dual feasibility $S \succeq 0$ and weak duality directly by rational arithmetic inside Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Table~\ref{tab:sdp-crossover} and Figure~\ref{fig:d4-sdp-bootstrap} present the complete ten-coupling sweep across $\beta_{D_4} \in [0.35, 6.00]$ (zero fitted parameters). Across all $10/10$ couplings, moving from $L \le 6$ to $L \le 8$ tightens both the lower and upper pure-SDP bounds strictly, cutting pure-SDP bracket width by $11.8\%$ to $23.2\%$. Comparing combined-to-combined widths against the $14$-variable $L \le 6$ $\mathbb{Z}^4$ baseline at $\beta_{\mathbb{Z}^4} = 2\beta_{D_4}$, $D_4$ is strictly tighter at all $10/10$ couplings (noting transparently that at $\beta = 2.00$, pure $D_4$ $L \le 8$ width $0.7266$ slightly exceeds combined $\mathbb{Z}^4$ width $0.7245$, while combined $D_4$ drops to $0.6509$). For $\mathrm{SU}(3)$, $H_{23}$ reflection positivity, $L = 4$ Schwinger--Dyson equations, and the $27/256$ triangle-packing Gibbs--Bogoliubov bound lift lower bounds from the trivial $-0.50$ to strictly positive values across all $10/10$ couplings while tightening upper bounds substantially ($0.3891$ versus $0.5178$ at $\beta = 0.50$, and $0.6557$ versus $0.7042$ at $\beta = 1.00$).
+
+\begin{table}[tb]
+\centering
+\caption{High-order four-dimensional $D_4$ Makeenko--Migdal and reflection-positivity SDP plaquette brackets across $\beta_{D_4} \in [0.35, 6.00]$ compared against $L \le 4$ and $L \le 6$ baselines, continuum-matched $\mathbb{Z}^4$ ($2\beta$, $L \le 6$), and live $L = 6$ ($1{,}296$-site) Monte Carlo~\cite{pollard2026repo}.}
+\label{tab:sdp-crossover}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{2.2pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}cccccccccc@{}}
+\toprule
+$\beta_{D_4}$ & $L \le 4$ $w$ & $L \le 6$ $[\mathrm{lo}, \mathrm{hi}]$ ($w$) & $L \le 8$ Comb. $[\mathrm{lo}, \mathrm{hi}]$ (Pure / Comb $w$) & $\Delta w$ & $\mathbb{Z}^4$ ($2\beta$) $w$ & Live $L = 6$ $\mathrm{SU}(2)$ MC & $D_4$ $\mathrm{SU}(3)$ $[\mathrm{lo}, \mathrm{hi}]$ & Live $L = 6$ $\mathrm{SU}(3)$ MC & $D_4$ $\mathrm{SU}(\infty)$ $[\mathrm{lo}, \mathrm{hi}]$ \\
+\midrule
+$0.35$ & $0.5988$ & $[0.0413, 0.3358]$ ($0.2945$) & $[0.0703, 0.2964]$ ($0.2261 / 0.2261$) & $-23.2\%$ & $0.4911$ & $0.08928 \pm 0.00022$ & $[0.0010, 0.2645]$ & $0.02007 \pm 0.00009$ & $[0.0000, 0.2806]$ \\
+$0.50$ & $0.6930$ & $[0.0453, 0.5060]$ ($0.4608$) & $[0.0863, 0.4582]$ ($0.3719 / 0.3719$) & $-19.3\%$ & $0.6192$ & $0.12959 \pm 0.00022$ & $[0.0015, 0.3891]$ & $0.02907 \pm 0.00009$ & $[0.0000, 0.4231]$ \\
+$0.75$ & $0.7808$ & $[0.0467, 0.6567]$ ($0.6100$) & $[0.1021, 0.6237]$ ($0.5216 / 0.5216$) & $-14.5\%$ & $0.7285$ & $0.20457 \pm 0.00033$ & $[0.0023, 0.5531]$ & $0.04463 \pm 0.00012$ & $[0.0000, 0.5795]$ \\
+$1.00$ & $0.8300$ & $[0.0465, 0.7388]$ ($0.6923$) & $[0.1110, 0.7132]$ ($0.6022 / 0.6022$) & $-13.0\%$ & $0.7865$ & $0.29721 \pm 0.00033$ & $[0.0031, 0.6557]$ & $0.06094 \pm 0.00012$ & $[0.0000, 0.6721]$ \\
+$1.25$ & $0.8612$ & $[0.0454, 0.7895]$ ($0.7441$) & $[0.1168, 0.7677]$ ($0.6509 / 0.6509$) & $-12.5\%$ & $0.8221$ & $0.43759 \pm 0.00062$ & $[0.0039, 0.7211]$ & $0.07831 \pm 0.00015$ & $[0.0000, 0.7321]$ \\
+$1.50$ & $0.8829$ & $[0.0444, 0.8238]$ ($0.7794$) & $[0.1207, 0.8050]$ ($0.6843 / 0.6843$) & $-12.2\%$ & $0.8464$ & $0.59590 \pm 0.00025$ & $[0.0048, 0.7671]$ & $0.09657 \pm 0.00019$ & $[0.0000, 0.7737]$ \\
+$2.00$ & $0.9107$ & $[0.0421, 0.8672]$ ($0.8252$) & $[0.2015, 0.8524]$ ($0.7266 / 0.6509$) & $-11.9\%$ & $0.7245$ & $0.71673 \pm 0.00012$ & $[0.0065, 0.8261]$ & $0.13818 \pm 0.00017$ & $[0.0000, 0.8277]$ \\
+$3.00$ & $0.9395$ & $[0.0384, 0.9112]$ ($0.8729$) & $[0.3940, 0.9009]$ ($0.7697 / 0.5068$) & $-11.8\%$ & $0.5583$ & $0.81848 \pm 0.00017$ & $[0.0101, 0.8853]$ & $0.26266 \pm 0.00036$ & $[0.0000, 0.8835]$ \\
+$4.00$ & $0.9543$ & $[0.0353, 0.9333]$ ($0.8980$) & $[0.5137, 0.9254]$ ($0.7915 / 0.4117$) & $-11.9\%$ & $0.4580$ & $0.86595 \pm 0.00011$ & $[0.0140, 0.9136]$ & $0.58924 \pm 0.00034$ & $[0.0000, 0.9120]$ \\
+$6.00$ & $0.9693$ & $[0.0312, 0.9554]$ ($0.9242$) & $[0.6467, 0.9502]$ ($0.8134 / 0.3034$) & $-12.0\%$ & $0.3362$ & $0.91196 \pm 0.00005$ & $[0.2235, 0.9415]$ & $0.74915 \pm 0.00010$ & $[0.0000, 0.9411]$ \\
+\bottomrule
+\end{tabular}}
+\end{table}
+
+\begin{figure}[tb]
+\centering
+\includegraphics[width=\textwidth]{figure/fig2-d4-sdp-bootstrap.pdf}
+\caption{Left: certified four-dimensional $D_4$ $\mathrm{SU}(2)$ plaquette expectation brackets across $\beta_{D_4} \in [0.35, 6.00]$ at $L \le 6$ (light blue) and $L \le 8$ (violet, with dashed pure-SDP lower bound separated from Gibbs--Bogoliubov), containing all live $L = 6$ Monte Carlo measurements (emerald). Right: monotone width tightening across $L \le 4, 6, 8$ alongside the continuum-matched $\mathbb{Z}^4$ ($2\beta$) $L \le 6$ combined baseline~\cite{pollard2026repo}.}
+\label{fig:d4-sdp-bootstrap}
+\end{figure}
+
+\subsection{Monte Carlo}
+\label{subsec:bootstrap-mc}
+
+Independent live Monte Carlo simulations on primitive $D_4$ tori of linear sizes $L = 4$ ($256$ sites, $3{,}072$ links, $8{,}192$ triangles) and $L = 6$ ($1{,}296$ sites, $15{,}552$ links, $41{,}472$ triangles) run with both hot and cold starts using Kennedy--Pendleton heat-bath plus microcanonical overrelaxation for $\mathrm{SU}(2)$~\cite{kennedy1985} and Cabibbo--Marinari updates for $\mathrm{SU}(3)$~\cite{cabibbo1982}. All $40/40$ live measurements across both volumes and both gauge groups sit strictly inside their certified bootstrap brackets, with maximum hot-versus-cold discrepancy $0.00192$ and live $L = 6$ plaquette Schwinger--Dyson residuals $\le 5.17 \times 10^{-4}$ ($\mathrm{SU}(2)$) and $\le 2.49 \times 10^{-4}$ ($\mathrm{SU}(3)$).
+
+Paired negative controls confirm that the tightening is non-circular (Table~\ref{tab:creutz-controls}). Dropping all reflection-positivity Hankel blocks inflates pure $L \le 8$ bracket width by $1.17\times$--$1.21\times$ and collapses the lower bound near zero, while flipping the Schwinger--Dyson action sign ($+\beta/8 \to -\beta/8$) triggers primal infeasibility and yields point brackets that sharply exclude live $L = 6$ Monte Carlo. In addition, $8/8$ live arbitrary-precision dual-certificate mutants (negating the first $LDL^T$ pivot, perturbing dual multipliers or triangular factors, omitting box absorption, feeding an indefinite $2 \times 2$ block, flipping live MC Schwinger--Dyson signs, or inverting Creutz loop ordering) are rejected fail-closed.
+
+From positive plaquette and loop brackets, one-plaquette effective tension $\sigma_P = -\ln u_P$ is tightly bounded at every coupling ($[0.7805, 2.4504]$ at $\beta = 0.50$, $[0.3380, 2.1985]$ at $\beta = 1.00$, $[0.1597, 1.6019]$ at $\beta = 2.00$), and incremental rhombus tension $\chi(1, 1) = -\ln(w_{4,\mathrm{rhomb}} / u_P)$ attains finite two-sided bounds for all $\beta \ge 0.50$. Live $L = 6$ $\mathrm{SU}(2)$ Monte Carlo measures the planar $2 \times 2$ rhombus Creutz ratio~\cite{creutz1980} with leave-one-out block-jackknife standard errors cleanly for all $\beta \ge 1.25$ (Table~\ref{tab:creutz-controls}). For $\beta \le 1.00$, $w_{8,2\times 2,\mathrm{rhomb}}$ falls into the statistical noise floor ($\sim 10^{-3}$ with individual jackknife blocks crossing zero), and at $L \le 8$ SDP order $w_{6,2\times 1,\mathrm{rhomb}}$ still allows negative primal values, leaving certified two-sided $\chi(2, 2)$ brackets open to higher $L \le 10$ multi-plane relaxations. Still, finite-perimeter bootstrap brackets cannot by themselves close the continuum mass gap problem.
+
+\begin{table}[tb]
+\centering
+\caption{Left: live $L = 6$ $\mathrm{SU}(2)$ planar $2 \times 2$ rhombus Creutz ratios $\chi_{\mathrm{rhomb}}(2, 2)$ with jackknife SEs ($\beta \ge 1.25$). Right: paired negative controls at $\beta \in \{0.50, 1.00, 2.00\}$ (dropping all reflection-positivity blocks versus flipping the Schwinger--Dyson action sign)~\cite{pollard2026repo}.}
+\label{tab:creutz-controls}
+\scriptsize
+\renewcommand{\arraystretch}{1.06}
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabularx}{\textwidth}{@{}cc@{\qquad}c>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}X@{}}
+\toprule
+$\beta_{D_4}$ & Live $\chi_{\mathrm{rhomb}}(2, 2)$ & Control $\beta$ & Drop RP ($w$ inflation, lower bound) & Flip SD sign (primal res., bracket vs MC) \\
+\midrule
+$1.25$ & $1.0116 \pm 0.2654$ & $0.50$ & $1.21\times$, $u_P^{\mathrm{lo}} = 0.0115$ & res. $5.38$, $[0.023, 0.023]$ vs $0.1296$ \\
+$1.50$ & $0.2279 \pm 0.0144$ & $1.00$ & $1.18\times$, $u_P^{\mathrm{lo}} = 0.0068$ & res. $5.12$, $[0.044, 0.044]$ vs $0.2972$ \\
+$2.00$ & $0.1074 \pm 0.0051$ & $2.00$ & $1.17\times$, $u_P^{\mathrm{lo}} = 0.0037$ & res. $4.02$, $[0.069, 0.069]$ vs $0.7167$ \\
+$3.00$ & $0.0518 \pm 0.0023$ & \multicolumn{3}{l}{Strong coupling ($\beta \le 1.00$): $w_{8,2\times 2,\mathrm{rhomb}} \sim 10^{-3}$ (noise floor)} \\
+$4.00$ & $0.0366 \pm 0.0013$ & \multicolumn{3}{l}{Independent $\mathrm{BigInt}$ dual-certificate mutants: $8/8$ fail-closed killed} \\
+$6.00$ & $0.0233 \pm 0.0008$ & \multicolumn{3}{l}{Live $L = 6$ $\mathrm{SD}(P)$ residuals: $\le 5.17 \times 10^{-4}$ ($\mathrm{SU}(2)$), $\le 2.49 \times 10^{-4}$ ($\mathrm{SU}(3)$)} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\needspace{4\baselineskip}
+\begin{theorem}[Creutz Monotonicity]
+\label{thm:dhbs-creutz-scope}
+Define the planar log-Creutz ratio from positive Wilson loops by
+\begin{equation}
+\label{eq:creutz-def}
+\chi(2, 2) \;=\; -\ln\!\left(\frac{W_{22} W_{11}}{W_{12}^2}\right).
+\end{equation}
+\begin{enumerate}
+\item Whenever $0 < W_{ij}^{\mathrm{lo}} \le W_{ij} \le W_{ij}^{\mathrm{hi}}$ for $(i, j) \in \{(1, 1), (1, 2), (2, 2)\}$,
+\begin{equation}
+\label{eq:creutz-monotonicity}
+-\ln\!\left(\frac{W_{22}^{\mathrm{hi}} W_{11}^{\mathrm{hi}}}{(W_{12}^{\mathrm{lo}})^2}\right)
+\;\le\;
+\chi(2, 2)
+\;\le\;
+-\ln\!\left(\frac{W_{22}^{\mathrm{lo}} W_{11}^{\mathrm{lo}}}{(W_{12}^{\mathrm{hi}})^2}\right),
+\end{equation}
+and similarly $0 \le -\ln u_{\mathrm{hi}} \le -\ln u \le -\ln u_{\mathrm{lo}}$ for $0 < u_{\mathrm{lo}} \le u \le u_{\mathrm{hi}} \le 1$.
+\item For every finite truncation perimeter $L_{\max} \in \mathbb{N}$, target mass gap $\Delta > 0$, tolerance $\delta \in (0, 1]$, and amplitude $C > 0$, there exists an explicit positive correlator mixture $G_\varepsilon(t) = (1 - \varepsilon) e^{-t} + \varepsilon$ ($0 < \varepsilon \le \delta$) satisfying $|G_\varepsilon(k) - e^{-k}| \le \delta$ for every integer $k \le L_{\max}$ while violating exponential decay at rate $\Delta$ ($G_\varepsilon(t) > C e^{-\Delta t}$ for some $t > 0$).
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Monotonicity of positive multiplication, division, and $-\ln$ yields~\eqref{eq:creutz-monotonicity} and the plaquette-tension bracket immediately. Choosing $\varepsilon = \delta \in (0, 1]$ gives $|G_\varepsilon(t) - e^{-t}| = \varepsilon(1 - e^{-t}) \le \delta$ for all $t \ge 0$, hence for all $k \le L_{\max}$, while $G_\varepsilon(t) \ge \varepsilon > C e^{-\Delta t}$ once $t > \Delta^{-1}\ln(C / \varepsilon)$. Both parts are machine-checked in Lean~4~\cite{pollard2026repo}.
+\end{proof}
+
+Finite-order loop bootstrap therefore delivers certified, machine-checked nonperturbative constraints inside the four-dimensional crossover desert while remaining sharply separated from the infinite-perimeter $L \to \infty$ continuum limit. Next we test how the same $D_4$ and $2T$ symmetries perform in laboratory fault-tolerant quantum memory, where check weight and Tanner girth govern physical circuit thresholds.

@@ -3,7 +3,7 @@ import Vibe
 /-!
 # Vibe Theory: Frozen Headline Theorem Manifest (`Statements.lean`)
 
-Referee-auditable manifest referencing all `2,235` public headline theorems exported by the
+Referee-auditable manifest referencing all `2,247` public headline theorems exported by the
 `Vibe` Lean `4.35.0` + Mathlib `v4.35.0` formal proof suite across all theorem-bearing library modules.
 
 Compiling this file (`lake build Statements`) verifies inside the Lean `4.35.0` kernel that
@@ -3831,7 +3831,35 @@ private def manifest_UVBraneThresholdMatchingAndSubpercentFlavorBridge : List Un
   checkHeadline (@Vibe.UVBraneThresholdMatchingAndSubpercentFlavorBridge.thm_uvtm_discrete_flavor_refinement_and_search_volume_pareto)
 ]
 
-/-- Complete `2,235`-theorem manifest aggregator summing ALL `395` active theorem-bearing `Vibe` manifest lists. -/
+/-- `Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary` (3 headline theorems). -/
+private def manifest_L42UnifiedCausalDynamicsAndLorentzBoundary : List Unit := [
+  checkHeadline (@Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_unified_spinor_link_gauss_and_monodromy.{0, 0, 0}),
+  checkHeadline (@Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_universal_finite_degree_lorentz_tensor_floor),
+  checkHeadline (@Vibe.L42UnifiedCausalDynamicsAndLorentzBoundary.thm_l42_warped_ir_lorentz_suppression_dichotomy)
+]
+
+/-- `Vibe.D4HighOrderLoopBootstrapSDP` (3 headline theorems). -/
+private def manifest_D4HighOrderLoopBootstrapSDP : List Unit := [
+  checkHeadline (@Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_wf4_loop_orbit_compression_and_su3_cayley_hamilton),
+  checkHeadline (@Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_high_order_rational_ldlt_crossover_certificates),
+  checkHeadline (@Vibe.D4HighOrderLoopBootstrapSDP.thm_dhbs_creutz_ratio_monotonicity_and_continuum_scope_boundary)
+]
+
+/-- `Vibe.D4LiftedQLDPCBB12Shootout` (3 headline theorems). -/
+private def manifest_D4LiftedQLDPCBB12Shootout : List Unit := [
+  checkHeadline (@Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_2t_group_algebra_css_orthogonality_and_weight6),
+  checkHeadline (@Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_exact_distance_and_code_parameters),
+  checkHeadline (@Vibe.D4LiftedQLDPCBB12Shootout.thm_dlqb_tweezer_metric_dominance_and_tradeoff_bound)
+]
+
+/-- `Vibe.D4LargeScaleGaugeAndChiralOverlap` (3 headline theorems). -/
+private def manifest_D4LargeScaleGaugeAndChiralOverlap : List Unit := [
+  checkHeadline (@Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_simple_d4_quotient_girth3_and_zero_2cycles),
+  checkHeadline (@Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_native_d4_wilson_doubler_compression_and_gw_algebra),
+  checkHeadline (@Vibe.D4LargeScaleGaugeAndChiralOverlap.thm_dlgc_binder_crossing_fss_and_chiral_scope_boundary)
+]
+
+/-- Complete `2,247`-theorem manifest aggregator summing ALL `399` active theorem-bearing `Vibe` manifest lists. -/
 public def vibeHeadlineManifestCount : Nat :=
   manifest_Tone.length +
   manifest_Algebra.length +
@@ -4227,4 +4255,8 @@ public def vibeHeadlineManifestCount : Nat :=
   manifest_LoopyD4HorosphereGaugedSMGAndOverlapPfaffian.length +
   manifest_GaugeFixedSpatialReggeLocalConformalAnd3VertexGribov.length +
   manifest_D4HXQLDPCExactDistanceAndMultimodeGWOSCDispersion.length +
-  manifest_UVBraneThresholdMatchingAndSubpercentFlavorBridge.length
+  manifest_UVBraneThresholdMatchingAndSubpercentFlavorBridge.length +
+  manifest_L42UnifiedCausalDynamicsAndLorentzBoundary.length +
+  manifest_D4HighOrderLoopBootstrapSDP.length +
+  manifest_D4LiftedQLDPCBB12Shootout.length +
+  manifest_D4LargeScaleGaugeAndChiralOverlap.length

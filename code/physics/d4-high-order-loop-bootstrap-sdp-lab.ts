@@ -909,8 +909,7 @@ export function locateOrBuildHighOrderRustBinary(): string {
     candidates.push(resolve(envTarget, 'release/d4-high-order-loop-bootstrap-rust'))
   }
   candidates.push(resolve(REPO_ROOT, 'target/release/d4-high-order-loop-bootstrap-rust'))
-  // When executing inside a sibling git worktree under deck/vibe.worktree/research/<branch>,
-  // check the sibling main repository target cache without hardcoding user-specific paths.
+  // Also check a sibling checkout target cache without hardcoding user-specific paths.
   candidates.push(resolve(REPO_ROOT, '../../../vibe/target/release/d4-high-order-loop-bootstrap-rust'))
 
   for (const path of candidates) {
