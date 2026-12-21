@@ -5091,6 +5091,12 @@ function runCompactS1NeubergerObstructionAudit(
   }
 }
 
+export {
+  evaluateTwoVertexHarmonicZeroQuartic,
+  solveTwoVertexTransverseSlice6D,
+  buildTwoVertexBoundaryCoordinates,
+}
+
 export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   const singleStarComplex = buildSimplicialComplex4D(9, buildSixteenCellStarSimplices())
   const twoVertexComplex = buildTwoVertexCoupledComplex4D()
@@ -5273,22 +5279,22 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   // Shared interior coupling link (0, 1) with w_{01} = 0.45 splits symmetric (even) and antisymmetric
   // (odd) axis-1 modes so s_{G,1} < s_{G,2} cleanly, giving 1 -> 3 -> 5 (or 9) coupled Gribov copies
   // with ZERO external quartic kappa_4 = 0!
-  const activeAxis = 0
+  const activeAxis = 1
   const gauge1Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.68, [1.22, 1.26, 1.3]),
-    sharedLinkWeight: 0.25,
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(1.35, [0.55, 1.32, 1.36]),
+    sharedLinkWeight: 1.6,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [1.02, 0.98, 1.03, 0.97, 1.04, 0.96, 0.55],
+    vertex0BoundaryWeights: [0.25, 0.25, 1.22, 1.18, 1.23, 1.17, 1.6],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [0.99, 1.01, 1.02, 0.98, 1.03, 0.97, 0.55],
+    vertex1BoundaryWeights: [0.25, 0.25, 1.19, 1.21, 1.22, 1.18, 1.6],
   }
   const gauge2Params: TwoVertexHarmonicGaugeParameters = {
-    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.55, [0.48, 0.5, 0.49]),
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.58, [0.46, 0.49, 0.47]),
     sharedLinkWeight: 0.45,
     vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
-    vertex0BoundaryWeights: [1.03, 0.97, 1.01, 0.99, 1.02, 0.98, 0.95],
+    vertex0BoundaryWeights: [0.95, 0.91, 1.03, 0.97, 1.01, 0.99, 2.2],
     vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
-    vertex1BoundaryWeights: [0.98, 1.02, 1.03, 0.97, 1.01, 0.99, 0.95],
+    vertex1BoundaryWeights: [0.92, 0.94, 1.02, 0.98, 1.03, 0.97, 2.15],
   }
 
   // Verify analytical 8x8 coupled Faddeev-Popov Hessian against central FD
@@ -5359,41 +5365,41 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     return sumDef / twoVertexComplex.interiorTriangleIndices.length
   }
 
-  // Sweep curvature s upward along the natural central coupled branch (solving full 8D Newton inside
-  // the first Gribov region and continuing smoothly along the x_0-antisymmetric branch x_{0,0} = -x_{1,0}!)
-  const sweepCurvatures = [0.0, 0.15, 0.3, 0.45, 0.55, 0.62, 0.7, 0.78, 0.88] as const
+  // Sweep curvature s upward along the central symmetry branch (t0 = t1 = 0) across BOTH s_{G,1} and s_{G,2}
+  const sweepCurvatures = [0.0, 0.15, 0.3, 0.45, 0.58, 0.68, 0.76, 0.84, 0.92] as const
   const coupledHarmonicSweepRows: CoupledTwoVertexSweepRow[] = []
   let maximumDualMethodDeterminantError = 0
   let sylvesterInertiaExactAgreementAllPoints = true
   let totalSkippedLdlPivotCount = 0
-  let prevCentral8: readonly number[] = [-0.08, 0, 0, 0, 0.08, 0, 0, 0]
-
-  // Helper to solve the exact central branch along s (locks antisymmetric x_{0,0} + x_{1,0} = 0 on the
-  // symmetric cap geometry by solving the 1D central saddle via full Newton from [-d, 0..0, +d, 0..0])
-  const solveCentralBranchAtS = (s: number, seed8: readonly number[]) => {
-    const solved = solveTwoVertexHarmonicNewton(gauge1Params, s, seed8)
-    const xi0: readonly [number, number, number, number] = [
-      solved.coords8[0]!,
-      solved.coords8[1]!,
-      solved.coords8[2]!,
-      solved.coords8[3]!,
-    ]
-    const xi1: readonly [number, number, number, number] = [
-      solved.coords8[4]!,
-      solved.coords8[5]!,
-      solved.coords8[6]!,
-      solved.coords8[7]!,
-    ]
-    return { coords8: solved.coords8, xi0, xi1, residualNorm: solved.residualNorm, hessian8: solved.hessian8 }
-  }
+  let prevTransverse: readonly number[] | null = [-0.25, 0, 0, 0.25, 0, 0]
 
   for (const s of sweepCurvatures) {
-    const central = solveCentralBranchAtS(s, prevCentral8)
-    prevCentral8 = central.coords8
-    const meanDef = computeTwoVertexGeometry(central.xi0, central.xi1, gauge1Params.boundaryPoints, s)
-    const ldl = factorizeSymmetricLdlWithPivoting(central.hessian8)
+    const slice = solveTwoVertexTransverseSlice6D(
+      gauge1Params,
+      activeAxis,
+      0,
+      0,
+      s,
+      prevTransverse,
+    )
+    prevTransverse = slice.transverse6
+    const xi0: readonly [number, number, number, number] = [
+      slice.coords8[0]!,
+      slice.coords8[1]!,
+      slice.coords8[2]!,
+      slice.coords8[3]!,
+    ]
+    const xi1: readonly [number, number, number, number] = [
+      slice.coords8[4]!,
+      slice.coords8[5]!,
+      slice.coords8[6]!,
+      slice.coords8[7]!,
+    ]
+    const fullEval = evaluateTwoVertexHarmonicZeroQuartic(gauge1Params, xi0, xi1, s)
+    const meanDef = computeTwoVertexGeometry(xi0, xi1, gauge1Params.boundaryPoints, s)
+    const ldl = factorizeSymmetricLdlWithPivoting(fullEval.hessian8)
     totalSkippedLdlPivotCount += ldl.skippedPivotCount
-    const jacobi = diagonalizeRealSymmetricJacobi(central.hessian8)
+    const jacobi = diagonalizeRealSymmetricJacobi(fullEval.hessian8)
     const detJacobi = jacobi.eigenvalues.reduce((p, v) => p * v, 1)
     const detErr = Math.abs(ldl.determinant - detJacobi) / (1 + Math.abs(detJacobi))
     if (detErr > maximumDualMethodDeterminantError) maximumDualMethodDeterminantError = detErr
@@ -5402,9 +5408,9 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     coupledHarmonicSweepRows.push({
       curvatureAmplitude: s,
       meanInteriorDeficitRadians: meanDef,
-      vertex0ShiftNorm: computeEuclideanVectorNorm(central.xi0),
-      vertex1ShiftNorm: computeEuclideanVectorNorm(central.xi1),
-      constraintResidual: central.residualNorm,
+      vertex0ShiftNorm: computeEuclideanVectorNorm(xi0),
+      vertex1ShiftNorm: computeEuclideanVectorNorm(xi1),
+      constraintResidual: computeEuclideanVectorNorm(fullEval.gradient8),
       lowestEigenvalueJacobi: jacobi.eigenvalues[0]!,
       secondLowestEigenvalueJacobi: jacobi.eigenvalues[1]!,
       minimumLdlPivot: ldl.minimumPivot,
@@ -5418,14 +5424,14 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   }
 
   // Bisect BOTH first horizon s_{G,1} (eigenvalue 0 = 0) and second horizon s_{G,2} (eigenvalue 1 = 0)
-  // along the continuous central branch (with exact symmetry t0 = -t1)!
+  // strictly on the central branch t0 = t1 = 0!
   const bisectHorizon = (eigenIndex: 0 | 1): {
     readonly curvature: number
     readonly residual: number
     readonly coords: readonly number[]
   } => {
     let lo = 0.0
-    let hi = 1.0
+    let hi = 1.05
     for (const row of coupledHarmonicSweepRows) {
       const val = eigenIndex === 0 ? row.lowestEigenvalueJacobi : row.secondLowestEigenvalueJacobi
       if (val > 0) lo = row.curvatureAmplitude
@@ -5436,14 +5442,20 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
     }
     let mid = 0.5 * (lo + hi)
     let residual = 1
-    let coords: readonly number[] = [-0.08, 0, 0, 0, 0.08, 0, 0, 0]
+    let warmY: readonly number[] | null = [-0.25, 0, 0, 0.25, 0, 0]
+    let coords: readonly number[] = [-0.25, 0, 0, 0, 0.25, 0, 0, 0]
     for (let it = 0; it < 54; it += 1) {
       mid = 0.5 * (lo + hi)
-      // Enforce symmetric-antisymmetric x_0 seed so Newton stays on the central branch!
-      const symSeed = [-Math.abs(coords[0]!), coords[1]!, coords[2]!, coords[3]!, Math.abs(coords[0]!), coords[5]!, coords[6]!, coords[7]!]
-      const solved = solveTwoVertexHarmonicNewton(gauge1Params, mid, symSeed)
-      coords = solved.coords8
-      const ev = diagonalizeRealSymmetricJacobi(solved.hessian8).eigenvalues[eigenIndex]!
+      const slice = solveTwoVertexTransverseSlice6D(gauge1Params, activeAxis, 0, 0, mid, warmY)
+      warmY = slice.transverse6
+      coords = slice.coords8
+      const fullEval = evaluateTwoVertexHarmonicZeroQuartic(
+        gauge1Params,
+        [coords[0]!, coords[1]!, coords[2]!, coords[3]!],
+        [coords[4]!, coords[5]!, coords[6]!, coords[7]!],
+        mid,
+      )
+      const ev = diagonalizeRealSymmetricJacobi(fullEval.hessian8).eigenvalues[eigenIndex]!
       residual = Math.abs(ev)
       if (residual < 1e-13) break
       if (ev > 0) lo = mid
@@ -5463,19 +5475,20 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   ): readonly TwoVertexGribovCopySolution[] => {
     const b0 = baseCoords[activeAxis]!
     const b1 = baseCoords[4 + activeAxis]!
-    const seedPairs: readonly (readonly [string, number, number])[] = [
-      ['central_branch', b0, b1],
-      ['sym_plus', b0 + amplitude, b1 + amplitude],
-      ['sym_minus', b0 - amplitude, b1 - amplitude],
-      ['sym_plus_far', b0 + 1.8 * amplitude, b1 + 1.8 * amplitude],
-      ['sym_minus_far', b0 - 1.8 * amplitude, b1 - 1.8 * amplitude],
-      ['antisym_out', b0 - amplitude, b1 + amplitude],
-      ['antisym_in', b0 + amplitude, b1 - amplitude],
-      ['single_v0_plus', b0 + amplitude, b1],
-      ['single_v0_minus', b0 - amplitude, b1],
-      ['single_v1_plus', b0, b1 + amplitude],
-      ['single_v1_minus', b0, b1 - amplitude],
-    ]
+    const amps = [amplitude, 2.2 * amplitude, 4.0 * amplitude, 6.5 * amplitude]
+    const seedPairs: (readonly [string, number, number])[] = [['central_branch', b0, b1]]
+    for (const a of amps) {
+      seedPairs.push(
+        [`sym_plus_${a.toFixed(1)}`, b0 + a, b1 + a],
+        [`sym_minus_${a.toFixed(1)}`, b0 - a, b1 - a],
+        [`antisym_pm_${a.toFixed(1)}`, b0 + a, b1 - a],
+        [`antisym_mp_${a.toFixed(1)}`, b0 - a, b1 + a],
+        [`v0_plus_${a.toFixed(1)}`, b0 + a, b1],
+        [`v0_minus_${a.toFixed(1)}`, b0 - a, b1],
+        [`v1_plus_${a.toFixed(1)}`, b0, b1 + a],
+        [`v1_minus_${a.toFixed(1)}`, b0, b1 - a],
+      )
+    }
     const found: TwoVertexGribovCopySolution[] = []
     for (const [label, t0Seed, t1Seed] of seedPairs) {
       const seed = baseCoords.slice()
@@ -5623,11 +5636,11 @@ export function runPartBMultiVertexGribov(): PartBMultiVertexGribovReport {
   )
 
   // Post-second-horizon probe (strictly above s_{G,2} -> 5 or 9 coupled copies!)
-  const postSecondHorizonProbeCurvature = secondHorizon.curvature + 0.14
+  const postSecondHorizonProbeCurvature = secondHorizon.curvature + 0.06
   const postSecondHorizonCopies = findCoupledGribovCopies(
     postSecondHorizonProbeCurvature,
     secondHorizon.coords,
-    0.34,
+    0.45,
   )
   const postSecondHorizonPoincareHopfSum = postSecondHorizonCopies.reduce(
     (s, c) => s + c.determinantSign,

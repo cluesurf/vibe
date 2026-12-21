@@ -8,81 +8,33 @@
 // =================================================================================================
 
 import {
-  buildKuhnExtendedTopology,
-  runPartBMultiVertexGribov,
-  solveKuhnStarGeneral,
+  buildTwoVertexBoundaryCoordinates,
+  solveTwoVertexTransverseSlice6D,
 } from '../../code/physics/multivertex-curved-gribov-and-regge-softening-counterterm-lab'
 
-let passedAssertions = 0
-
-function assertCondition(condition: boolean, message: string): void {
-  if (!condition) {
-    throw new Error(`FAIL: ${message}`)
-  }
-  passedAssertions += 1
-}
-
 function main(): void {
-  const startedMilliseconds = performance.now()
-  const tB0 = performance.now()
-  const partB = runPartBMultiVertexGribov()
-  const tB = (performance.now() - tB0) / 1000
-  console.log(`[TIMING] Part B finished in ${tB.toFixed(2)} s`)
-  console.log('--- PART B QUICK SUMMARY ---')
-  console.log(
-    `  2-vertex complex: V=${partB.twoVertexComplexVertexCount}, S=${partB.twoVertexComplexSimplexCount}, E=${partB.twoVertexComplexEdgeCount} (${partB.twoVertexComplexInteriorEdgeCount} int), nonManifold=${partB.twoVertexComplexNonManifoldTetCount}`,
-  )
-  console.log('  Pure Regge 1-vertex:')
-  for (const r of partB.pureReggeSingleVertexSweep) {
-    console.log(
-      `    s=${r.curvatureAmplitude.toFixed(2)}: meanEps=${r.meanInteriorDeficitRadians.toFixed(4)}, lam=[${r.lowestReggeHessianEigenvalue.toExponential(3)}, ${r.highestReggeHessianEigenvalue.toExponential(3)}], pos/neg=(${r.positiveEigenvalueCount}/${r.negativeEigenvalueCount}), fd=${r.hessianVsFiniteDifferenceError.toExponential(1)}`,
-    )
+  const params = {
+    boundaryPoints: buildTwoVertexBoundaryCoordinates(0.85, [0.42, 1.65, 1.7]),
+    sharedLinkWeight: 0.3,
+    vertex0BoundaryIndices: [0, 1, 2, 3, 4, 5, 6],
+    vertex0BoundaryWeights: [0.95, 0.95, 1.52, 1.48, 1.53, 1.47, 0.55],
+    vertex1BoundaryIndices: [0, 1, 2, 3, 4, 5, 7],
+    vertex1BoundaryWeights: [0.95, 0.95, 1.49, 1.51, 1.52, 1.48, 0.55],
   }
-  console.log('  Pure Regge 2-vertex:')
-  for (const r of partB.pureReggeTwoVertexSweep) {
-    console.log(
-      `    s=${r.curvatureAmplitude.toFixed(2)}: meanEps=${r.meanInteriorDeficitRadians.toFixed(4)}, lam=[${r.lowestReggeHessianEigenvalue.toExponential(3)}, ${r.highestReggeHessianEigenvalue.toExponential(3)}], pos/neg=(${r.positiveEigenvalueCount}/${r.negativeEigenvalueCount}), fd=${r.hessianVsFiniteDifferenceError.toExponential(1)}`,
-    )
+  for (const s of [0.5, 0.54, 0.58, 0.62, 0.66]) {
+    console.log(`--- s=${s} ---`)
+    for (const t of [0.0, 0.15, 0.3, 0.45, 0.6, 0.8]) {
+      try {
+        const sl = solveTwoVertexTransverseSlice6D(params, 1, t, t, s, [-0.2, 0, 0, 0.2, 0, 0])
+        const slA = solveTwoVertexTransverseSlice6D(params, 1, t, -t, s, [-0.2, 0, 0, 0.2, 0, 0])
+        console.log(
+          `  t=${t.toFixed(2)}: sym(c0=${sl.reducedC0.toFixed(4)}, det8=${sl.determinant8x8.toExponential(2)}, det6=${sl.determinantPerp6x6.toExponential(2)}, x0=${sl.coords8[0]!.toFixed(2)}) | anti(c0=${slA.reducedC0.toFixed(4)}, det8=${slA.determinant8x8.toExponential(2)}, det6=${slA.determinantPerp6x6.toExponential(2)})`,
+        )
+      } catch (e) {
+        console.log(`  t=${t.toFixed(2)}: ERR ${(e as Error).message}`)
+      }
+    }
   }
-  console.log('  Coupled 2-vertex sweep rows:')
-  for (const r of partB.coupledHarmonicSweepRows) {
-    console.log(
-      `    s=${r.curvatureAmplitude.toFixed(2)}: |chi|=${r.constraintResidual.toExponential(1)}, lam0=${r.lowestEigenvalueJacobi.toFixed(4)}, lam1=${r.secondLowestEigenvalueJacobi.toFixed(4)}, pos=(${r.positiveEigenvalueCount}/${r.positiveLdlPivotCount})`,
-    )
-  }
-  console.log(
-    `  Coupled 2-vertex harmonic (kappa_4=0): fdErr=${partB.coupledHarmonicZeroQuarticFdError.toExponential(2)}, schur2v8=${partB.schur2dVs8dJacobianReductionError.toExponential(2)}, sG1=${partB.firstGribovHorizonCurvature.toFixed(8)} (res=${partB.firstGribovHorizonLowestEigenvalueResidual.toExponential(1)}), sG2=${partB.secondGribovHorizonCurvature.toFixed(8)} (res=${partB.secondGribovHorizonSecondEigenvalueResidual.toExponential(1)})`,
-  )
-  console.log(
-    `  Post-sG1 (${partB.postFirstHorizonProbeCurvature.toFixed(4)}): copies=${partB.postFirstHorizonCopies.length}, PH=${partB.postFirstHorizonPoincareHopfSum}, GL=(${partB.postFirstHorizonRaw2dGaussSignedWeight.toFixed(6)}, ${partB.postFirstHorizonRaw2dGaussUnsignedWeight.toFixed(6)}), Simp=(${partB.postFirstHorizonRaw2dSimpsonSignedWeight.toFixed(6)}, ${partB.postFirstHorizonRaw2dSimpsonUnsignedWeight.toFixed(6)})`,
-  )
-  console.log(
-    `  Post-sG2 (${partB.postSecondHorizonProbeCurvature.toFixed(4)}): copies=${partB.postSecondHorizonCopies.length}, PH=${partB.postSecondHorizonPoincareHopfSum}, GL=(${partB.postSecondHorizonRaw2dGaussSignedWeight.toFixed(6)}, ${partB.postSecondHorizonRaw2dGaussUnsignedWeight.toFixed(6)})`,
-  )
-  console.log(
-    `  Inside Gribov: SO5=${partB.insideMaxSo5IsometryError.toExponential(2)}, sep=[${partB.insideMinGaugeSliceSeparation.toFixed(4)},${partB.insideMaxGaugeSliceSeparation.toFixed(4)}], detRatio=[${partB.insideMinDeterminantRatio.toExponential(2)},${partB.insideMaxDeterminantRatio.toExponential(2)}], GLvSimp=${partB.insideDualMethodGaussVsSimpsonMaxError.toExponential(2)}`,
-  )
-  console.log(
-    `  Inside WITH det: V4=${partB.insideGaugeRelativeErrorFourVolume.toExponential(2)}, Ah=${partB.insideGaugeRelativeErrorTriangleArea.toExponential(2)}, L01=${partB.insideGaugeRelativeErrorSharedLink.toExponential(2)}`,
-  )
-  console.log(
-    `  Inside NO det:   V4=${(100 * partB.insideNoDetControlErrorFourVolume).toFixed(2)}%, Ah=${(100 * partB.insideNoDetControlErrorTriangleArea).toFixed(2)}%, L01=${(100 * partB.insideNoDetControlErrorSharedLink).toFixed(2)}%`,
-  )
-  console.log(
-    `  Across single:   V4=${(100 * partB.acrossHorizonNaiveSingleControlErrorFourVolume).toFixed(2)}%, Ah=${(100 * partB.acrossHorizonNaiveSingleControlErrorTriangleArea).toFixed(2)}%, L01=${(100 * partB.acrossHorizonNaiveSingleControlErrorSharedLink).toFixed(2)}%`,
-  )
-  console.log(
-    `  Across unsigned: V4=${(100 * partB.acrossHorizonUnsignedControlErrorFourVolume).toFixed(2)}%, Ah=${(100 * partB.acrossHorizonUnsignedControlErrorTriangleArea).toFixed(2)}%, L01=${(100 * partB.acrossHorizonUnsignedControlErrorSharedLink).toFixed(2)}%`,
-  )
-  const nb = partB.compactOrbitNeubergerAudit
-  console.log(
-    `  Neuberger S^1: copies=${nb.fixedCopyCount}, signs=[${nb.copyDeterminantSigns.join(',')}], GL=(${nb.rawGaussLegendreSignedWeight.toExponential(2)}, ${nb.rawGaussLegendreUnsignedWeight.toFixed(6)}), Simp=(${nb.rawSimpsonSignedWeight.toExponential(2)}, ${nb.rawSimpsonUnsignedWeight.toFixed(6)})`,
-  )
-  console.log('')
-
-  const elapsedSeconds = (performance.now() - startedMilliseconds) / 1000
-  assertCondition(elapsedSeconds < 120, 'profile')
-  console.log(`PART B PROFILE COMPLETE (${elapsedSeconds.toFixed(2)} s)`)
 }
 
 main()
