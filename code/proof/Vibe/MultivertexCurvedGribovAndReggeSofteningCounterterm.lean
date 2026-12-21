@@ -29,6 +29,14 @@ import Mathlib.Tactic.Ring
 /-!
 # Multi-Vertex Curved `S^4` Gribov Cascades and Integrated Starobinsky `R^2` Regge Softening Counterterms
 
+Does not prove: Continuum (`a -> 0`) non-perturbative 4D diffeomorphism-invariant quantum gravity
+path-integral measure across fluctuating topologies, elimination of all finite-Weyl discretization
+residuals at asymptotic Kuhn-Freudenthal refinement depth (`m -> ∞`) from a single integrated `R²`
+coupling without multi-edge perfect-action couplings, macroscopic `N`-vertex fundamental modular
+domain restriction or global Gribov-copy elimination (`N -> ∞`), microscopic automaton derivation of
+continuum 4D evaporating black-hole metric backreaction, or floating-point Schur/Jacobi/quadrature
+numerics (all verified separately in the companion deterministic TypeScript laboratory).
+
 Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (1) The exact orthogonal `4 + 1 + 3 = 8` irreducible decomposition of the 8-ray symmetric coarse
     Regge Hessian space (`ℝ⁸`) into the 4D gauge translation subspace, 1D Gibbons-Hawking-Perry
@@ -43,29 +51,25 @@ Scope: Three custom-axiom-free Lean 4.35.0 public headline theorems formalizing:
 (2) Direct finite-complex verification of the exact 2-vertex coupled 24-simplex 4D manifold
     (`V = 10`, `S = 24`, `E = 39`, `E_int = 15` including the shared interior link `(0, 1)`,
     `E_bdry = 24`, `0` non-manifold tetrahedra), exact `2 + 6` block Schur complement determinant
-    factorization `det H₈ = det H₆ * det(H_22 - H_26 H₆⁻¹ H_62)`, exact zero-quartic coupled
-    `2 × 2` shared-link polar pencil `!![a(s), -b; -b, a(s)]` splitting symmetric and antisymmetric
-    Gribov modes across sequential horizons `0 < s_{G,1} < s_{G,2}` with exact 3-regime
-    determinant/inertia transitions, exact discrete Poincare-Hopf Morse index cascades (`3`, `5`,
-    and `9` copies on the contractible northern cap all summing to `W_signed = +1` while
-    `W_unsigned = n ≠ 1`), and the exact compact `S¹` great-circle Neuberger `0/0` topological
-    obstruction proved both for any balanced alternating `2k`-copy orbit (`W_signed = 0`,
-    `W_unsigned = 2k > 0`) and via genuine `HasDerivAt` root/Jacobian classification of the smooth
-    `2π`-periodic harmonic potential `F(φ) = -a cos φ + (b / 2) cos(2 φ)` (`0 < a < 2 b`, exactly
-    `4` copies on `[0, 2π)` with alternating Jacobian signs `![-1, 1, -1, 1]` and `W_signed = 0`);
+    factorization `det H₈ = det H₆ * det(H_22 - H_26 H₆⁻¹ H_62)`, exact effective linearized
+    `Z₂`-symmetric shared-link `2 × 2` polar block model `!![a(s), -b; -b, a(s)]` (a linearized
+    block model of the curvature-driven splitting, distinct from the full nonlinear curved-geodesic
+    Hessian) splitting symmetric and antisymmetric Gribov modes across sequential horizons
+    `0 < s_{G,1} < s_{G,2}` with exact 3-regime determinant/inertia transitions, a general
+    structural saddle-node Poincare-Hopf invariance theorem proving that creating any `k : ℕ`
+    opposite-parity saddle-node pairs from an even-index base copy preserves `W_signed = +1` while
+    `W_unsigned = 1 + 2 k` (instantiated directly to the compact northern-hemisphere `3`-, `5`-,
+    and `9`-copy cascades `![0, 1, 0]`, `![0, 1, 0, 1, 0]`, and `![2, 1, 0, 1, 0, 1, 0, 1, 0]`),
+    and the exact compact `S¹` great-circle Neuberger `0/0` topological obstruction proved both for
+    any balanced alternating `2k`-copy orbit (`W_signed = 0`, `W_unsigned = 2k > 0`) and via genuine
+    `HasDerivAt` root/Jacobian classification of the smooth `2π`-periodic harmonic potential
+    `F(φ) = -a cos φ + (b / 2) cos(2 φ)` (`0 < a < 2 b`, exactly `4` copies on `[0, 2π)` with
+    alternating Jacobian signs `![-1, 1, -1, 1]` and `W_signed = 0`);
 (3) A non-vacuous master scope-boundary theorem bundling explicit witnesses of all Part A and Part B
     algebraic/topological closures together with the rank-1 orthogonal null-space limitation and
     explicit open-frontier markers (`continuum_4d_regge_measure_open`,
     `asymptotic_m_inf_finite_weyl_perfect_action_open`,
     `global_fmd_many_vertex_gribov_measure_open`, `evaporating_bh_metric_backreaction_open`).
-
-Does not prove: Continuum (`a -> 0`) non-perturbative 4D diffeomorphism-invariant quantum gravity
-path-integral measure across fluctuating topologies, elimination of all finite-Weyl discretization
-residuals at asymptotic Kuhn-Freudenthal refinement depth (`m -> ∞`) from a single integrated `R²`
-coupling without multi-edge perfect-action couplings, macroscopic `N`-vertex fundamental modular
-domain restriction or global Gribov-copy elimination (`N -> ∞`), microscopic automaton derivation of
-continuum 4D evaporating black-hole metric backreaction, or floating-point Schur/Jacobi/quadrature
-numerics (all verified separately in the companion deterministic TypeScript laboratory).
 
 Headline theorems:
 1. `Vibe.MultivertexCurvedGribovAndReggeSofteningCounterterm.thm_mcgr_conformal_tt_decomposition_and_starobinsky_r2_cure`
@@ -822,19 +826,24 @@ def twoVertexDistinctTets : List (List ℕ) :=
 def twoVertexNonManifoldTets : List (List ℕ) :=
   twoVertexDistinctTets.filter fun tet => 2 < twoVertexTetIncidences.count tet
 
-/-- Exact coupled `2 × 2` symmetric shared-link polar block `!![a, -b; -b, a]` (`κ₄ = 0`). -/
+/-- Effective linearized `Z₂`-symmetric `2 × 2` shared-link polar block `!![a, -b; -b, a]`. -/
 def coupledPolarBlock (a b : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   !![a, -b; -b, a]
 
-/-- Curvature-dependent coupled `2 × 2` polar pencil `!![α₀ - κ s, -b; -b, α₀ - κ s]` (`κ₄ = 0`). -/
+/-- Effective linearized `Z₂`-symmetric `2 × 2` shared-link polar block model
+    `!![α₀ - κ s, -b; -b, α₀ - κ s]` capturing linear curvature-driven splitting of the symmetric
+    and antisymmetric modes (a reduced linearized block model, distinct from the full nonlinear
+    curved-geodesic `S⁴` Hessian evaluated numerically in the companion laboratory). -/
 def coupledPolarPencil (α₀ b κ s : ℝ) : Matrix (Fin 2) (Fin 2) ℝ :=
   coupledPolarBlock (α₀ - κ * s) b
 
-/-- First coupled Gribov horizon `s_{G,1} = (α₀ - b) / κ` (symmetric mode zero-crossing). -/
+/-- First coupled horizon `s_{G,1} = (α₀ - b) / κ` of the effective linearized `Z₂`-symmetric
+    polar block model (symmetric mode zero-crossing). -/
 def coupledFirstHorizon (α₀ b κ : ℝ) : ℝ :=
   (α₀ - b) / κ
 
-/-- Second coupled Gribov horizon `s_{G,2} = (α₀ + b) / κ` (antisymmetric mode zero-crossing). -/
+/-- Second coupled horizon `s_{G,2} = (α₀ + b) / κ` of the effective linearized `Z₂`-symmetric
+    polar block model (antisymmetric mode zero-crossing). -/
 def coupledSecondHorizon (α₀ b κ : ℝ) : ℝ :=
   (α₀ + b) / κ
 
@@ -850,18 +859,21 @@ def signedMorseDegree {n : ℕ} (indices : Fin n → ℕ) : ℤ :=
 def unsignedCopyCount {n : ℕ} (indices : Fin n → ℕ) : ℤ :=
   ∑ i : Fin n, |morseSign (indices i)|
 
-/-- Post-first-horizon 3-copy Morse index configuration (`2` index-0 minima + `1` index-1 saddle). -/
+/-- Post-first-horizon 3-copy northern-hemisphere Morse index configuration (`k = 1` saddle-node
+    pair appended to an index-0 minimum: `2` index-0 minima + `1` index-1 saddle). -/
 def threeCopyMorseIndices : Fin 3 → ℕ :=
   ![0, 1, 0]
 
-/-- Compact 5-copy coupled saddle-node Morse index configuration (`3` minima + `2` saddles). -/
+/-- Compact 5-copy coupled saddle-node Morse index configuration (`k = 2` opposite-parity pairs
+    appended to an index-0 minimum: `3` index-0 minima + `2` index-1 saddles). -/
 def fiveCopyMorseIndices : Fin 5 → ℕ :=
   ![0, 1, 0, 1, 0]
 
-/-- Post-second-horizon 9-copy Morse index configuration matching Lab Part B(iii) verbatim
-    (`1` index-2 maximum + `4` index-1 saddles + `3` index-0 minima + `1` index-6 swapped-cap minimum). -/
+/-- Post-second-horizon unfiltered northern-hemisphere 9-copy Morse index configuration (`k = 4`
+    opposite-parity `(1, 0)` saddle-node pairs appended to the central index-2 maximum:
+    `1` index-2 maximum + `4` index-1 saddles + `4` index-0 minima, all with `H_perp > 0`). -/
 def nineCopyMorseIndices : Fin 9 → ℕ :=
-  ![2, 1, 1, 1, 1, 0, 0, 0, 6]
+  ![2, 1, 0, 1, 0, 1, 0, 1, 0]
 
 /-- Smooth `2π`-periodic harmonic potential `F(φ) = -a cos φ + (b / 2) cos(2 φ)` on the compact
     great-circle orbit `S¹ ⊂ S⁴` (`0 < a < 2 b`). -/
@@ -1108,6 +1120,72 @@ private lemma unsignedCopyCount_eq_card {n : ℕ} (indices : Fin n → ℕ) :
     rw [abs_pow, abs_neg, abs_one, one_pow]
   simp only [hEach, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one]
 
+private lemma morseSign_pair_cancel (m n : ℕ) (hne : m % 2 ≠ n % 2) :
+    morseSign m + morseSign n = 0 := by
+  unfold morseSign
+  have hm : m % 2 = 0 ∨ m % 2 = 1 := Nat.mod_two_eq_zero_or_one m
+  have hn : n % 2 = 0 ∨ n % 2 = 1 := Nat.mod_two_eq_zero_or_one n
+  rcases hm with hm0 | hm1 <;> rcases hn with hn0 | hn1
+  · exact absurd (hm0.trans hn0.symm) hne
+  · rw [neg_one_pow_eq_pow_mod_two (n := m), neg_one_pow_eq_pow_mod_two (n := n), hm0, hn1]
+    norm_num
+  · rw [neg_one_pow_eq_pow_mod_two (n := m), neg_one_pow_eq_pow_mod_two (n := n), hm1, hn0]
+    norm_num
+  · exact absurd (hm1.trans hn1.symm) hne
+
+private lemma saddleNode_cascade_invariance (k : ℕ) (indices : Fin (1 + 2 * k) → ℕ)
+    (hBaseEven : indices ⟨0, by omega⟩ % 2 = 0)
+    (hPairs : ∀ j : Fin k,
+      indices ⟨1 + 2 * j.val, by omega⟩ % 2 ≠ indices ⟨2 + 2 * j.val, by omega⟩ % 2) :
+    signedMorseDegree indices = 1 ∧
+    unsignedCopyCount indices = 1 + 2 * (k : ℤ) := by
+  have hBaseSign : morseSign (indices ⟨0, by omega⟩) = 1 := by
+    unfold morseSign
+    rw [neg_one_pow_eq_pow_mod_two (n := indices ⟨0, by omega⟩), hBaseEven]
+    norm_num
+  have hSigned : signedMorseDegree indices = 1 := by
+    unfold signedMorseDegree
+    have hToRange :
+        ∑ i : Fin (1 + 2 * k), morseSign (indices i) =
+          ∑ r ∈ Finset.range (1 + 2 * k),
+            if h : r < 1 + 2 * k then morseSign (indices ⟨r, h⟩) else 0 := by
+      rw [← Fin.sum_univ_eq_sum_range (fun r => if h : r < 1 + 2 * k then morseSign (indices ⟨r, h⟩) else 0)]
+      refine Finset.sum_congr rfl fun i _ => ?_
+      simp [i.isLt]
+    rw [hToRange]
+    have hInd : ∀ m : ℕ, m ≤ k →
+        ∑ r ∈ Finset.range (1 + 2 * m),
+          (if h : r < 1 + 2 * k then morseSign (indices ⟨r, h⟩) else 0) = 1 := by
+      intro m
+      induction m with
+      | zero =>
+        intro _
+        simp
+        exact hBaseSign
+      | succ m ih =>
+        intro hm
+        have hSplit : 1 + 2 * (m + 1) = (1 + 2 * m + 1) + 1 := by omega
+        rw [hSplit, Finset.sum_range_succ, Finset.sum_range_succ, ih (by omega)]
+        have h1 : 1 + 2 * m < 1 + 2 * k := by omega
+        have h2 : 1 + 2 * m + 1 < 1 + 2 * k := by omega
+        simp only [h1, h2, ↓reduceDIte]
+        have hCancel := morseSign_pair_cancel
+          (indices ⟨1 + 2 * m, h1⟩)
+          (indices ⟨2 + 2 * m, by omega⟩)
+          (hPairs ⟨m, by omega⟩)
+        have hIdxEq : (⟨1 + 2 * m + 1, h2⟩ : Fin (1 + 2 * k)) = ⟨2 + 2 * m, by omega⟩ := by
+          apply Fin.ext
+          dsimp
+          omega
+        rw [hIdxEq]
+        linarith
+    exact hInd k le_rfl
+  have hUnsigned : unsignedCopyCount indices = 1 + 2 * (k : ℤ) := by
+    rw [unsignedCopyCount_eq_card]
+    push_cast
+    ring
+  exact ⟨hSigned, hUnsigned⟩
+
 private lemma poincare_hopf_three_five_nine_cascades :
     signedMorseDegree threeCopyMorseIndices = 1 ∧
     unsignedCopyCount threeCopyMorseIndices = 3 ∧
@@ -1115,16 +1193,13 @@ private lemma poincare_hopf_three_five_nine_cascades :
     unsignedCopyCount fiveCopyMorseIndices = 5 ∧
     signedMorseDegree nineCopyMorseIndices = 1 ∧
     unsignedCopyCount nineCopyMorseIndices = 9 := by
-  refine ⟨?_, ?_, ?_, ?_, ?_, ?_⟩
-  · unfold signedMorseDegree morseSign threeCopyMorseIndices
-    simp [Fin.sum_univ_three]
-  · simpa using unsignedCopyCount_eq_card threeCopyMorseIndices
-  · unfold signedMorseDegree morseSign fiveCopyMorseIndices
-    simp [Fin.sum_univ_five]
-  · simpa using unsignedCopyCount_eq_card fiveCopyMorseIndices
-  · unfold signedMorseDegree morseSign nineCopyMorseIndices
-    simp [Fin.sum_univ_succ]
-  · simpa using unsignedCopyCount_eq_card nineCopyMorseIndices
+  have h3 := saddleNode_cascade_invariance 1 threeCopyMorseIndices (by decide) (by
+    intro j; fin_cases j; decide)
+  have h5 := saddleNode_cascade_invariance 2 fiveCopyMorseIndices (by decide) (by
+    intro j; fin_cases j <;> decide)
+  have h9 := saddleNode_cascade_invariance 4 nineCopyMorseIndices (by decide) (by
+    intro j; fin_cases j <;> decide)
+  exact ⟨h3.1, by simpa using h3.2, h5.1, by simpa using h5.2, h9.1, by simpa using h9.2⟩
 
 private lemma alternating_even_neuberger_zero (k : ℕ) (hk : 0 < k)
     (indices : Fin (2 * k) → ℕ)
@@ -1133,18 +1208,6 @@ private lemma alternating_even_neuberger_zero (k : ℕ) (hk : 0 < k)
     signedMorseDegree indices = 0 ∧
     unsignedCopyCount indices = 2 * (k : ℤ) ∧
     0 < unsignedCopyCount indices := by
-  have hPairZero : ∀ m n : ℕ, m % 2 ≠ n % 2 → morseSign m + morseSign n = 0 := by
-    intro m n hne
-    unfold morseSign
-    have hm : m % 2 = 0 ∨ m % 2 = 1 := Nat.mod_two_eq_zero_or_one m
-    have hn : n % 2 = 0 ∨ n % 2 = 1 := Nat.mod_two_eq_zero_or_one n
-    rcases hm with hm0 | hm1 <;> rcases hn with hn0 | hn1
-    · exact absurd (hm0.trans hn0.symm) hne
-    · rw [neg_one_pow_eq_pow_mod_two (n := m), neg_one_pow_eq_pow_mod_two (n := n), hm0, hn1]
-      norm_num
-    · rw [neg_one_pow_eq_pow_mod_two (n := m), neg_one_pow_eq_pow_mod_two (n := n), hm1, hn0]
-      norm_num
-    · exact absurd (hm1.trans hn1.symm) hne
   have hSigned : signedMorseDegree indices = 0 := by
     unfold signedMorseDegree
     have hToRange :
@@ -1170,7 +1233,7 @@ private lemma alternating_even_neuberger_zero (k : ℕ) (hk : 0 < k)
         have h1 : 2 * m < 2 * k := by omega
         have h2 : 2 * m + 1 < 2 * k := by omega
         simp only [h1, h2, ↓reduceDIte]
-        exact hPairZero _ _ (hAlt ⟨m, by omega⟩)
+        exact morseSign_pair_cancel _ _ (hAlt ⟨m, by omega⟩)
     exact hPairRange k le_rfl
   have hUnsigned : unsignedCopyCount indices = 2 * (k : ℤ) := by
     rw [unsignedCopyCount_eq_card]
@@ -1398,18 +1461,21 @@ private lemma s1_neuberger_periodic_four_copy_obstruction
       simp [Fin.sum_univ_four]
   exact ⟨hPeriodic, hDeriv1, hDeriv2, hOrder, hRoots, ⟨hJ0, hJ1, hJ2, hJ3⟩, hSigns⟩
 
-/-- **Headline Theorem 2 (Part B: 2-Vertex Coupled 24-Simplex Complex, Zero-Quartic Gribov Cascade, and `S¹` Neuberger `0/0`):**
+/-- **Headline Theorem 2 (Part B: 2-Vertex Coupled 24-Simplex Complex, Linearized Coupled Block Splitting, Structural Saddle-Node Invariance, and `S¹` Neuberger `0/0`):**
     Formalizes the exact 2-vertex 24-simplex 4D manifold topology (`V = 10`, `S = 24`, `E = 39`,
     `E_int = 15` with shared interior link `(0, 1)`, `E_bdry = 24`, `0` non-manifold tetrahedra),
     proves the exact `2 + 6` block Schur complement determinant factorization
-    `det H₈ = det H₆ * det(H_22 - H_26 H₆⁻¹ H_62)` and the exact zero-quartic coupled `2 × 2`
-    shared-link polar pencil (`det = (a - b)(a + b)`) splitting symmetric and antisymmetric Gribov
-    modes across sequential horizons `0 < s_{G,1} < s_{G,2}` with exact 3-regime determinant/inertia
-    transitions, proves exact Poincare-Hopf degree `W_signed = +1` across the `3`, `5`, and `9`-copy
-    contractible northern-cap cascades (`W_unsigned = 3, 5, 9`), and proves the exact compact `S¹`
-    Neuberger `0/0` topological obstruction (`W_signed = 0`, `W_unsigned > 0`) both universally for
-    any balanced alternating `2k`-copy orbit and concretely via `HasDerivAt` root/Jacobian
-    classification of the smooth `2π`-periodic harmonic functional `F(φ) = -a cos φ + (b / 2) cos(2 φ)`. -/
+    `det H₈ = det H₆ * det(H_22 - H_26 H₆⁻¹ H_62)` and the exact effective linearized `Z₂`-symmetric
+    `2 × 2` shared-link polar block model (`det = (a - b)(a + b)`) splitting symmetric and
+    antisymmetric Gribov modes across sequential horizons `0 < s_{G,1} < s_{G,2}` with exact
+    3-regime determinant/inertia transitions, proves the general structural saddle-node Poincare-Hopf
+    invariance theorem (`1 + 2k` copies from an even-index base plus `k` opposite-parity pairs always
+    preserve `W_signed = +1` while `W_unsigned = 1 + 2k`) and instantiates it to the northern-hemisphere
+    `3`, `5`, and `9`-copy cascades (`![0, 1, 0]`, `![0, 1, 0, 1, 0]`, `![2, 1, 0, 1, 0, 1, 0, 1, 0]`),
+    and proves the exact compact `S¹` Neuberger `0/0` topological obstruction (`W_signed = 0`,
+    `W_unsigned > 0`) both universally for any balanced alternating `2k`-copy orbit and concretely
+    via `HasDerivAt` root/Jacobian classification of the smooth `2π`-periodic harmonic functional
+    `F(φ) = -a cos φ + (b / 2) cos(2 φ)`. -/
 theorem thm_mcgr_zero_quartic_coupled_gribov_cascade_and_neuberger_zero :
     (twoVertexSimplices.length = 24 ∧
       twoVertexSimplices.Nodup ∧
@@ -1444,6 +1510,12 @@ theorem thm_mcgr_zero_quartic_coupled_gribov_cascade_and_neuberger_zero :
       (∀ s : ℝ, coupledSecondHorizon α₀ b κ < s →
         0 < (coupledPolarPencil α₀ b κ s).det ∧
         ∀ v : Fin 2 → ℝ, v ≠ 0 → dotProduct v (coupledPolarPencil α₀ b κ s *ᵥ v) < 0)) ∧
+    (∀ (k : ℕ) (indices : Fin (1 + 2 * k) → ℕ),
+      indices ⟨0, by omega⟩ % 2 = 0 →
+      (∀ j : Fin k,
+        indices ⟨1 + 2 * j.val, by omega⟩ % 2 ≠ indices ⟨2 + 2 * j.val, by omega⟩ % 2) →
+      signedMorseDegree indices = 1 ∧
+      unsignedCopyCount indices = 1 + 2 * (k : ℤ)) ∧
     (signedMorseDegree threeCopyMorseIndices = 1 ∧
       unsignedCopyCount threeCopyMorseIndices = 3 ∧
       signedMorseDegree fiveCopyMorseIndices = 1 ∧
@@ -1481,11 +1553,13 @@ theorem thm_mcgr_zero_quartic_coupled_gribov_cascade_and_neuberger_zero :
         sgn = ![-1, 1, -1, 1] ∧
         (∑ i : Fin 4, sgn i) = 0 ∧
         (∑ i : Fin 4, |sgn i|) = 4)) := by
-  refine ⟨twoVertexComplex_topology_exact, ?_, ?_, poincare_hopf_three_five_nine_cascades, ?_, ?_⟩
+  refine ⟨twoVertexComplex_topology_exact, ?_, ?_, ?_, poincare_hopf_three_five_nine_cascades, ?_, ?_⟩
   · intro H₂₂ H₂₆ H₆₂ H₆₆ hUnit
     exact schur_complement_det_two_plus_six H₂₂ H₂₆ H₆₂ H₆₆ hUnit
   · intro α₀ b κ hb hα hκ
     exact coupledPolarPencil_sequential_horizons α₀ b κ hb hα hκ
+  · intro k indices hBaseEven hPairs
+    exact saddleNode_cascade_invariance k indices hBaseEven hPairs
   · intro k hk indices hAlt
     exact alternating_even_neuberger_zero k hk indices hAlt
   · intro a b ha hab
@@ -1511,7 +1585,7 @@ structure McgrScopeBoundaryLedger where
   global_fmd_many_vertex_gribov_measure_open : ScopeFrontierStatus
   evaporating_bh_metric_backreaction_open : ScopeFrontierStatus
 
-/-- Canonical scope-boundary ledger for this module: four closed algebraic/topological tracks and
+/-- Canonical scope-boundary ledger for this module: four closed algebraic/topological closures and
     four explicitly open continuum/macroscopic frontiers. -/
 def mcgrCanonicalScopeBoundary : McgrScopeBoundaryLedger where
   conformal_tt_decomposition_closed := .proved

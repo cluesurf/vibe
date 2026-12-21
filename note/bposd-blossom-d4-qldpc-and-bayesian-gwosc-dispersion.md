@@ -14,7 +14,7 @@ Verified live gate metrics:
 
 - Assertions: `43 passed, 0 failed` (substantive mathematical, decoder, Bayesian, control, and single aggregate finiteness checks)
 - Determinism: bit-identical stdout across two back-to-back fresh processes (`17,010` bytes, SHA-256 `1a9701864b8e533e4d35cf6bb813a81f40fa147e09077864849b166580a88ff8`, zero `Math.random()`, zero `Date.now()`, zero volatile timing digits in stdout)
-- Wall runtime budget: `< 15.0 s` on laptop (Run 1: `11.42 s`, Run 2: `13.37 s`)
+- Wall runtime budget: `< 15.0 s` locally (Run 1: `11.42 s`, Run 2: `13.37 s`)
 - TypeScript strict check (`--strict --strictNullChecks --noUncheckedIndexedAccess --noUnusedLocals --noUnusedParameters --noEmit` and `tsc -p tsconfig.build.json --noEmit`): `0` errors
 
 ## Part A: Exact Blossom MWPM and Direct 4D D4 Circuit BP-OSD
@@ -197,7 +197,7 @@ The large positive `Z_imr` excursions on `GW231028_153006` (`+6.97`), `GW231123_
 ## Does Not Prove and Open Boundaries
 
 - Part A simulates the X-error sector detected by `H_Z` (with exact `H_X` hook propagation and `H_Z` readout faults). Because `{3, 3, 4, 3}` is asymmetric (`wt(H_Z) = 4` vs `wt(H_X) = 8`, `wt(M_Z) = 16` vs `wt(M_X) = 24`), an analogous dedicated circuit-level BP-OSD benchmark of the complementary Z-error sector detected by weight-8 `H_X` checks (and exact algorithmic distance proof for `d_X, d_Z` on `V = 9, 16, 25` beyond the `<= 16` / `<= 20` stabilizer-reduced upper bounds) remains open.
-- At `p_2q = 1.5e-3`, both IBM BB12 (`0/160`) and direct 4D `D_4` `{3,3,4,3}` `V = 9` (`0/180`) hit zero observed failures inside the `< 15 s` laptop trial budget, so their relative error floor below `~10^{-3}` is bounded by Clopper-Pearson 95% CL intervals rather than resolved point estimates (deep sub-threshold separation requires multi-million-shot dedicated compute runs).
+- At `p_2q = 1.5e-3`, both IBM BB12 (`0/160`) and direct 4D `D_4` `{3,3,4,3}` `V = 9` (`0/180`) hit zero observed failures inside the `< 15 s` interactive trial budget, so their relative error floor below `~10^{-3}` is bounded by Clopper-Pearson 95% CL intervals rather than resolved point estimates (deep sub-threshold separation requires multi-million-shot dedicated compute runs).
 - Under passive idle quantum memory lifetime per physical atom (`tau / atom`), IBM BB `[[144, 12, 12]]` (`> 1.65 s/atom` at `216` atoms) still outperforms direct 4D `D_4` `{3,3,4,3}` `V = 9` (`> 0.167-0.188 s/atom` at `504` atoms) under `1,000` atoms, while the 4D single-shot advantage remains specifically in logical clock speed (`221-259 Hz` vs `20.8-21.6 Hz`, `10.6x-12.0x`) and clocked logical gate-cycles per atom.
 - Part B establishes that smooth aligned-spin `C^1` phenomenological IMR phase continuation fails statistical calibration on the `12` heavy GWOSC mergers (`Q_4 / df = 10.816`), proving that extending calibrated quartic dispersion bounds beyond the `14` inspiral-valid BBHs (`E_QG,4 = 1.9660e-8 eV` Laplace / `1.9706e-8 eV` MCMC) requires full multi-detector precessing higher-mode numerical-relativity surrogate or `IMRPhenomXPHM` parameter estimation.
 - Part B's `6`-parameter marginalization uses Gaussian catalog priors `(0.03, 0.015, 0.12)` around GWOSC point estimates rather than full joint sky-location, inclination, and PSD marginalization across raw time-series strain. Under an uninformative flat prior on `(ln M_c, eta, chi_eff)`, the inspiral-only bound weakens to `1.2324e-8 eV`.

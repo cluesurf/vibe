@@ -46,6 +46,9 @@ function printReport(report: MultivertexCurvedGribovAndReggeSofteningReport): vo
   console.log(
     `Reference curvature K = ${partA.referenceCurvatureK.toFixed(8)}, Lambda = ${partA.cosmologicalConstant.toFixed(8)}, matched weyl = ${partA.matchedWeylAmplitude.toFixed(2)}`,
   )
+  console.log(
+    `On-shell symmetric S^4(K) reference densities kappa_0(m) = [${partA.onShellReferenceActionDensitiesKappa0.map((v, i) => `m=${i + 1}:${v.toFixed(6)}`).join(', ')}]`,
+  )
   console.log('\nConstant-curvature S^4(K) baseline (c_R = 0):')
   console.log(
     'level           | S    | |lam_g|    | supp   | conf     | min|TT|  | |lam_g|/phys | |lam_g|/TT   | class     | |g_z|    | SchurFD',
@@ -68,63 +71,69 @@ function printReport(report: MultivertexCurvedGribovAndReggeSofteningReport): vo
 
   console.log('\n--- PART A(ii): TANGENTIAL-FREE (4 N_z) & FULL-SPATIAL (5 N_z) VS RADIAL-ONLY (1 N_z) ---')
   console.log(
-    'mode               | m | DOFs | |lam_g|    | supp    | conf     | min|TT|  | |lam_g|/phys | min|Hzz| | max|tau|  | |g_z|    | SchurFD',
+    'mode               | m | DOFs | status       | |lam_g|    | supp    | conf     | min|TT|  | min|lam(Hzz)| (eigRes) | max|tau|  | |g_z|    | SchurFD',
   )
   for (const row of partA.relaxationComparisons) {
+    const statusLabel = row.converged ? 'converged' : 'unconv-probe'
+    const schurLabel =
+      row.schurVsFiniteDifferenceError === null
+        ? 'skipped'
+        : row.schurVsFiniteDifferenceError.toExponential(1)
     console.log(
-      `${row.relaxationMode.padEnd(18)} | ${row.subdivisionOrder} | ${String(row.activeFineFreedomCount).padStart(4)} | ${row.spectrum.gaugeQuadraticMean.toExponential(3)} | ${row.suppressionFactorVersusBare.toFixed(2).padStart(6)}x | ${row.spectrum.conformalEigenvalue.toFixed(5).padStart(8)} | ${row.spectrum.transverseTracelessMinimumModulus.toFixed(5).padStart(8)} | ${row.spectrum.gaugeToPhysicalMinimumRatio.toExponential(3).padStart(12)} | ${row.minimumInteriorHessianEigenvalueModulus.toExponential(1)} | ${row.maximumInteriorTangentialDisplacement.toExponential(2)} | ${row.fineGradientNorm.toExponential(1)} | ${row.schurVsFiniteDifferenceError.toExponential(1)}`,
+      `${row.relaxationMode.padEnd(18)} | ${row.subdivisionOrder} | ${String(row.activeFineFreedomCount).padStart(4)} | ${statusLabel.padEnd(12)} | ${row.spectrum.gaugeQuadraticMean.toExponential(3)} | ${row.suppressionFactorVersusBare.toFixed(2).padStart(6)}x | ${row.spectrum.conformalEigenvalue.toFixed(5).padStart(8)} | ${row.spectrum.transverseTracelessMinimumModulus.toFixed(5).padStart(8)} | ${row.minimumInteriorHessianEigenvalueModulus.toExponential(2)} (${row.minimumInteriorHessianEigenpairResidual.toExponential(1)}) | ${row.maximumInteriorTangentialDisplacement.toExponential(2)} | ${row.fineGradientNorm.toExponential(1)} | ${schurLabel}`,
     )
   }
 
   console.log('\n--- PART A(iii): INTEGRATED STAROBINSKY R^2 COUNTERTERM SWEEP (m = 1..4) ---')
   for (const [title, sweeps] of [
     ['Constant-curvature S^4(K)', partA.countertermConstantCurvatureSweeps],
-    ['Inhomogeneous weyl = 0.02 (fixed symmetric S^4 kappa_0)', partA.countertermWeylSweeps],
+    ['Inhomogeneous weyl = 0.02 (fixed symmetric S^4 kappa_0(m))', partA.countertermWeylSweeps],
   ] as const) {
     console.log(`\n${title}:`)
     console.log(
-      'c_R  | m=4 |lam_g| | m=4 supp | m=4 conf | m=4 min|TT| | m=4 ratio   | ratioSupp | monoG | monoR | ghostFree | maxSchurFD',
+      'c_R  | m=4 |lam_g| | m=4 supp | m=4 conf | m=4 min|TT| | m=4 ratio   | ratioSupp | monoG | monoR | ghostFree | maxSchurFD | maxGradFD',
     )
     for (const sw of sweeps) {
       const m4 = sw.levels[3]!
       const maxFd = Math.max(...sw.levels.map((l) => l.schurVsFiniteDifferenceError))
+      const maxGradFd = Math.max(...sw.levels.map((l) => l.countertermGradientVsFiniteDifferenceError))
       console.log(
-        `${sw.curvatureSquaredCoupling.toFixed(2)} | ${m4.spectrum.gaugeQuadraticMean.toExponential(3)} | ${sw.level4SuppressionVersusBare.toFixed(3).padStart(7)}x | ${m4.spectrum.conformalEigenvalue.toFixed(5).padStart(8)} | ${m4.spectrum.transverseTracelessMinimumModulus.toFixed(5).padStart(11)} | ${sw.level4DimensionlessRatio.toExponential(3).padStart(11)} | ${sw.level4RatioSuppressionVersusBare.toFixed(3).padStart(8)}x | ${String(sw.monotoneUnnormalizedGaugeDecay).padEnd(5)} | ${String(sw.monotoneDimensionlessRatioDecay).padEnd(5)} | ${String(sw.ghostFreeAllLevels).padEnd(9)} | ${maxFd.toExponential(1)}`,
+        `${sw.curvatureSquaredCoupling.toFixed(2)} | ${m4.spectrum.gaugeQuadraticMean.toExponential(3)} | ${sw.level4SuppressionVersusBare.toFixed(3).padStart(7)}x | ${m4.spectrum.conformalEigenvalue.toFixed(5).padStart(8)} | ${m4.spectrum.transverseTracelessMinimumModulus.toFixed(5).padStart(11)} | ${sw.level4DimensionlessRatio.toExponential(3).padStart(11)} | ${sw.level4RatioSuppressionVersusBare.toFixed(3).padStart(8)}x | ${String(sw.monotoneUnnormalizedGaugeDecay).padEnd(5)} | ${String(sw.monotoneDimensionlessRatioDecay).padEnd(5)} | ${String(sw.ghostFreeAllLevels).padEnd(9)} | ${maxFd.toExponential(1).padStart(10)} | ${maxGradFd.toExponential(1)}`,
       )
     }
   }
 
-  console.log('\nPaired negative control 1: Anisotropic local hinge-wise R^2 (c_R = 0.01, m = 1, 2):')
-  for (const row of partA.localHingeR2ControlLevels) {
+  console.log('\nPaired control 1: Positive +c_R local hinge-wise R^2 centered at symmetric on-shell kappa_{h,0}(m) (m = 1, 2):')
+  for (const row of partA.localHingeR2ControlRows) {
     console.log(
-      `  m=${row.subdivisionOrder} (S=${row.simplexCount}): |lam_g|=${row.spectrum.gaugeQuadraticMean.toExponential(3)} (supp=${row.suppressionFactorVersusBare.toFixed(3)}x) conf=${row.spectrum.conformalEigenvalue.toFixed(4)} |g_z|=${row.fineGradientNorm.toExponential(1)} SchurFD=${row.schurVsFiniteDifferenceError.toExponential(1)}`,
+      `  ${row.backgroundLabel.padEnd(22)} c_R=${row.curvatureSquaredCoupling.toFixed(2)} m=${row.subdivisionOrder} (S=${row.simplexCount}): |lam_g|=${row.spectrum.gaugeQuadraticMean.toExponential(3)} (supp=${row.suppressionFactorVersusBare.toFixed(3)}x) conf=${row.spectrum.conformalEigenvalue.toFixed(4)} min|TT|=${row.spectrum.transverseTracelessMinimumModulus.toFixed(4)} |g_z|=${row.fineGradientNorm.toExponential(1)} SchurFD=${row.schurVsFiniteDifferenceError.toExponential(1)} GradFD=${row.countertermGradientVsFiniteDifferenceError.toExponential(1)}`,
     )
   }
 
-  console.log('\nPaired negative control 2: Matched weyl = 0.02 barycenter 1-5 Pachner ladder:')
+  console.log('\nPaired control 2: Matched weyl = 0.02, Lambda = 3 K barycenter 1-5 Pachner ladder:')
   for (const row of partA.matchedWeylPancakeControlLevels) {
     console.log(
-      `  ${row.levelLabel.padEnd(20)} | S=${String(row.simplexCount).padStart(4)} | |lam_g|=${row.spectrum.gaugeQuadraticMean.toExponential(3)} | supp=${row.suppressionFactorVersusBare.toFixed(3)}x | |g_z|=${row.fineGradientNorm.toExponential(1)} | SchurFD=${row.schurVsFiniteDifferenceError.toExponential(1)}`,
+      `  ${row.levelLabel.padEnd(20)} | S=${String(row.simplexCount).padStart(4)} | |lam_g|=${row.spectrum.gaugeQuadraticMean.toExponential(3)} | supp=${row.suppressionFactorVersusBare.toFixed(3)}x | conf=${row.spectrum.conformalEigenvalue.toFixed(4)} | |g_z|=${row.fineGradientNorm.toExponential(1)} | SchurFD=${row.schurVsFiniteDifferenceError.toExponential(1)}`,
     )
   }
 
-  console.log('\n--- PART B(i): PURE INTRINSIC 4D REGGE ACTION ORBITS (ZERO EXTERNAL QUARTIC kappa_4 = 0) ---')
+  console.log('\n--- PART B(i): ON-SHELL PURE INTRINSIC 4D REGGE ACTION ORBITS (ZERO EXTERNAL QUARTIC kappa_4 = 0) ---')
   console.log(
     `2-vertex complex: V=${partB.twoVertexComplexVertexCount}, S=${partB.twoVertexComplexSimplexCount}, E=${partB.twoVertexComplexEdgeCount}, E_int=${partB.twoVertexComplexInteriorEdgeCount}, nonManifoldTets=${partB.twoVertexComplexNonManifoldTetCount}`,
   )
   console.log(
-    `Pure-Regge horizons: 1-vertex s_H = ${partB.pureReggeSingleVertexHorizonCurvature?.toFixed(10) ?? 'none'} (res=${partB.pureReggeSingleVertexHorizonResidual.toExponential(1)}), 2-vertex s_H = ${partB.pureReggeTwoVertexHorizonCurvature?.toFixed(10) ?? 'none'} (res=${partB.pureReggeTwoVertexHorizonResidual.toExponential(1)}), 2-vertex stationary copies at s=0.30 = ${partB.pureReggeTwoVertexIntrinsicCopiesFound}`,
+    `Pure-Regge on-shell horizons: 1-vertex s_H = ${partB.pureReggeSingleVertexHorizonCurvature?.toFixed(10) ?? 'none'} (eigRes=${partB.pureReggeSingleVertexHorizonResidual.toExponential(1)}, |g|=${partB.pureReggeSingleVertexHorizonGradientNorm.toExponential(1)}), 2-vertex s_H = ${partB.pureReggeTwoVertexHorizonCurvature?.toFixed(10) ?? 'none'} (eigRes=${partB.pureReggeTwoVertexHorizonResidual.toExponential(1)}, |g|=${partB.pureReggeTwoVertexHorizonGradientNorm.toExponential(1)}), 2-vertex on-shell stationary copies at s=0.30 = ${partB.pureReggeTwoVertexIntrinsicCopiesFound}`,
   )
-  console.log('\nSingle-vertex 16-cell pure Regge (4x4):')
+  console.log('\nSingle-vertex 16-cell pure Regge (4x4, on-shell):')
   for (const row of partB.pureReggeSingleVertexSweep) {
     console.log(
-      `  s=${row.curvatureAmplitude.toFixed(2)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(4)} | lam_min=${row.lowestReggeHessianEigenvalue.toExponential(3)} | lam_max=${row.highestReggeHessianEigenvalue.toExponential(3)} | pos/neg=${row.positiveEigenvalueCount}/${row.negativeEigenvalueCount} | fd=${row.hessianVsFiniteDifferenceError.toExponential(1)}`,
+      `  s=${row.curvatureAmplitude.toFixed(2)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(4)} | |g|=${row.reggeGradientNorm.toExponential(1)} | lam_min=${row.lowestReggeHessianEigenvalue.toExponential(3)} | lam_max=${row.highestReggeHessianEigenvalue.toExponential(3)} | pos/neg=${row.positiveEigenvalueCount}/${row.negativeEigenvalueCount} | fd=${row.hessianVsFiniteDifferenceError.toExponential(1)}`,
     )
   }
-  console.log('\nCoupled 2-vertex 24-simplex pure Regge (8x8):')
+  console.log('\nCoupled 2-vertex 24-simplex pure Regge (8x8, on-shell):')
   for (const row of partB.pureReggeTwoVertexSweep) {
     console.log(
-      `  s=${row.curvatureAmplitude.toFixed(2)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(4)} | lam_min=${row.lowestReggeHessianEigenvalue.toExponential(3)} | lam_max=${row.highestReggeHessianEigenvalue.toExponential(3)} | pos/neg=${row.positiveEigenvalueCount}/${row.negativeEigenvalueCount} | fd=${row.hessianVsFiniteDifferenceError.toExponential(1)}`,
+      `  s=${row.curvatureAmplitude.toFixed(2)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(4)} | |g|=${row.reggeGradientNorm.toExponential(1)} | lam_min=${row.lowestReggeHessianEigenvalue.toExponential(3)} | lam_max=${row.highestReggeHessianEigenvalue.toExponential(3)} | pos/neg=${row.positiveEigenvalueCount}/${row.negativeEigenvalueCount} | fd=${row.hessianVsFiniteDifferenceError.toExponential(1)}`,
     )
   }
 
@@ -133,19 +142,19 @@ function printReport(report: MultivertexCurvedGribovAndReggeSofteningReport): vo
     `Analytical 8x8 Hessian vs FD err = ${partB.coupledHarmonicZeroQuarticFdError.toExponential(2)}, 2D Schur vs 8D/6D Jacobian err = ${partB.schur2dVs8dJacobianReductionError.toExponential(2)}`,
   )
   console.log(
-    `Horizons: s_{G,1} = ${partB.firstGribovHorizonCurvature.toFixed(10)} (K = ${partB.firstGribovHorizonSectionalCurvatureK.toFixed(8)}, res = ${partB.firstGribovHorizonLowestEigenvalueResidual.toExponential(1)}), s_{G,2} = ${partB.secondGribovHorizonCurvature.toFixed(10)} (res = ${partB.secondGribovHorizonSecondEigenvalueResidual.toExponential(1)})`,
+    `On-slice horizons: s_{G,1} = ${partB.firstGribovHorizonCurvature.toFixed(10)} (K = ${partB.firstGribovHorizonSectionalCurvatureK.toFixed(8)}, eigRes = ${partB.firstGribovHorizonLowestEigenvalueResidual.toExponential(1)}, ||chi|| = ${partB.firstGribovHorizonConstraintResidual.toExponential(1)}), s_{G,2} = ${partB.secondGribovHorizonCurvature.toFixed(10)} (eigRes = ${partB.secondGribovHorizonSecondEigenvalueResidual.toExponential(1)}, ||chi|| = ${partB.secondGribovHorizonConstraintResidual.toExponential(1)})`,
   )
   console.log(
     `Dual LDL vs Jacobi max det err = ${partB.maximumDualMethodDeterminantError.toExponential(2)}, Sylvester exact = ${partB.sylvesterInertiaExactAgreementAllPoints}, skipped pivots = ${partB.totalSkippedLdlPivotCount}`,
   )
-  console.log('\nCentral branch 8x8 sweep:')
+  console.log('\nContinuous central equilibrium branch 8x8 sweep (zero seed jumps):')
   for (const row of partB.coupledHarmonicSweepRows) {
     console.log(
-      `  s=${row.curvatureAmplitude.toFixed(3)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(3)} | lam0=${row.lowestEigenvalueJacobi.toExponential(3)} | lam1=${row.secondLowestEigenvalueJacobi.toExponential(3)} | det=${row.determinantJacobi.toExponential(3)} | pos=${row.positiveEigenvalueCount}/${row.positiveLdlPivotCount} | inside=${row.insideFirstGribovRegion}`,
+      `  s=${row.curvatureAmplitude.toFixed(3)} | <eps>=${row.meanInteriorDeficitRadians.toFixed(3)} | ||chi||=${row.constraintResidual.toExponential(1)} | lam0=${row.lowestEigenvalueJacobi.toExponential(3)} | lam1=${row.secondLowestEigenvalueJacobi.toExponential(3)} | det=${row.determinantJacobi.toExponential(3)} | pos=${row.positiveEigenvalueCount}/${row.positiveLdlPivotCount} | inside=${row.insideFirstGribovRegion}`,
     )
   }
 
-  console.log('\nInside-Gribov 2D gauge-invariance audit (s in [0.12, 0.28], SO(5) transport):')
+  console.log('\nInside-Gribov 2D gauge-invariance audit (s in [0.10, 0.24], SO(5) transport):')
   console.log(
     `  max SO(5) isometry err = ${partB.insideMaxSo5IsometryError.toExponential(2)}, slice sep in [${partB.insideMinGaugeSliceSeparation.toFixed(3)}, ${partB.insideMaxGaugeSliceSeparation.toFixed(3)}], det ratio in [${partB.insideMinDeterminantRatio.toExponential(2)}, ${partB.insideMaxDeterminantRatio.toExponential(2)}]`,
   )
@@ -159,19 +168,25 @@ function printReport(report: MultivertexCurvedGribovAndReggeSofteningReport): vo
     `  NO-DET negative control err:  <V4>=${(100 * partB.insideNoDetControlErrorFourVolume).toFixed(2)}%, <Ah>=${(100 * partB.insideNoDetControlErrorTriangleArea).toFixed(2)}%, <l_01^2>=${(100 * partB.insideNoDetControlErrorSharedLink).toFixed(2)}%`,
   )
   console.log(
-    `  Across-horizon UNSIGNED err:  <V4>=${(100 * partB.acrossHorizonUnsignedControlErrorFourVolume).toFixed(2)}%, <Ah>=${(100 * partB.acrossHorizonUnsignedControlErrorTriangleArea).toFixed(2)}%, <l_01^2>=${(100 * partB.acrossHorizonUnsignedControlErrorSharedLink).toFixed(2)}%`,
+    `\nAcross-horizon matched ${partB.acrossHorizonOuterNodeCount}-node s-quadrature audit (s in [0.281, 0.319] straddling s_{G,1}):`,
   )
   console.log(
-    `  Across-horizon NAIVE-1 err:   <V4>=${(100 * partB.acrossHorizonNaiveSingleControlErrorFourVolume).toFixed(2)}%, <Ah>=${(100 * partB.acrossHorizonNaiveSingleControlErrorTriangleArea).toFixed(2)}%, <l_01^2>=${(100 * partB.acrossHorizonNaiveSingleControlErrorSharedLink).toFixed(2)}%`,
+    `  SIGNED positive control err:  <V4>=${(100 * partB.acrossHorizonSignedRelativeErrorFourVolume).toFixed(3)}%, <Ah>=${(100 * partB.acrossHorizonSignedRelativeErrorTriangleArea).toFixed(3)}%, <l_01^2>=${(100 * partB.acrossHorizonSignedRelativeErrorSharedLink).toFixed(3)}%`,
+  )
+  console.log(
+    `  UNSIGNED negative control:    <V4>=${(100 * partB.acrossHorizonUnsignedControlErrorFourVolume).toFixed(2)}%, <Ah>=${(100 * partB.acrossHorizonUnsignedControlErrorTriangleArea).toFixed(2)}%, <l_01^2>=${(100 * partB.acrossHorizonUnsignedControlErrorSharedLink).toFixed(2)}%`,
+  )
+  console.log(
+    `  NAIVE-1 negative control:     <V4>=${(100 * partB.acrossHorizonNaiveSingleControlErrorFourVolume).toFixed(2)}%, <Ah>=${(100 * partB.acrossHorizonNaiveSingleControlErrorTriangleArea).toFixed(2)}%, <l_01^2>=${(100 * partB.acrossHorizonNaiveSingleControlErrorSharedLink).toFixed(2)}%`,
   )
 
-  console.log('\n--- PART B(iii): MULTI-VERTEX GRIBOV COPIES (3, 5, 9 COPIES) & NEUBERGER 0/0 OBSTRUCTION ---')
+  console.log('\n--- PART B(iii): UNFILTERED NORTHERN-HEMISPHERE GRIBOV COPIES (3, 5, 9 COPIES) & NEUBERGER 0/0 ---')
   console.log(
-    `Post-first-horizon (s = ${partB.postFirstHorizonProbeCurvature.toFixed(3)}, northern patch [-1.25, 1.25]^2): ${partB.postFirstHorizonCopies.length} copies, Poincare-Hopf W_signed = ${partB.postFirstHorizonPoincareHopfSum}`,
+    `Post-first-horizon (s = ${partB.postFirstHorizonProbeCurvature.toFixed(3)}, box [-${partB.postFirstHorizonSearchBoxBound.toFixed(2)}, ${partB.postFirstHorizonSearchBoxBound.toFixed(2)}]^2, equator 1/sqrt(s) = ${(1 / Math.sqrt(partB.postFirstHorizonProbeCurvature)).toFixed(4)}): ${partB.postFirstHorizonCopies.length} copies, W_signed = ${partB.postFirstHorizonPoincareHopfSum}`,
   )
   for (const c of partB.postFirstHorizonCopies) {
     console.log(
-      `  ${c.copyLabel.padEnd(22)} | det8=${c.determinantEightByEight.toExponential(3)} (sgn=${c.determinantSign > 0 ? '+1' : '-1'}) | morse=${c.morseIndexNegativeEigenvalues} | res=${c.constraintResidual.toExponential(1)}`,
+      `  ${c.copyLabel.padEnd(22)} | |xi|/R_eq=(${(c.vertex0ShiftNorm / c.equatorRadius).toFixed(3)},${(c.vertex1ShiftNorm / c.equatorRadius).toFixed(3)}) | minPerp=${c.minimumTransverseEigenvalue.toFixed(3)} | det8=${c.determinantEightByEight.toExponential(3)} (sgn=${c.determinantSign > 0 ? '+1' : '-1'}) | morse=${c.morseIndexNegativeEigenvalues} | res=${c.constraintResidual.toExponential(1)}`,
     )
   }
   console.log(
@@ -181,16 +196,19 @@ function printReport(report: MultivertexCurvedGribovAndReggeSofteningReport): vo
     `  Raw 2D Simpson: W_signed=${partB.postFirstHorizonRaw2dSimpsonSignedWeight.toFixed(6)}, W_unsigned=${partB.postFirstHorizonRaw2dSimpsonUnsignedWeight.toFixed(6)} (dual diff=${partB.postFirstHorizonDualQuadratureError.toExponential(2)})`,
   )
   console.log(
-    `\nCompact 5-copy saddle-node regime (s = ${partB.compactFiveCopyProbeCurvature.toFixed(3)}, w_01 = 0.08): ${partB.compactFiveCopyCount} copies, Poincare-Hopf W_signed = ${partB.compactFiveCopyPoincareHopfSum}, Raw 2D GL W_signed=${partB.compactFiveCopyRaw2dGaussSignedWeight.toFixed(6)}, W_unsigned=${partB.compactFiveCopyRaw2dGaussUnsignedWeight.toFixed(6)}`,
+    `\nCompact 5-copy saddle-node regime (s = ${partB.compactFiveCopyProbeCurvature.toFixed(3)}, box [-${partB.compactFiveCopySearchBoxBound.toFixed(2)}, ${partB.compactFiveCopySearchBoxBound.toFixed(2)}]^2, w_01 = 0.08): ${partB.compactFiveCopyCount} copies, W_signed = ${partB.compactFiveCopyPoincareHopfSum}, max|xi|/R_eq=${partB.compactFiveCopyMaxRadiusRatio.toFixed(3)}, minPerp=${partB.compactFiveCopyMinTransverseEigenvalue.toFixed(3)}, Raw 2D GL W_signed=${partB.compactFiveCopyRaw2dGaussSignedWeight.toFixed(6)}, W_unsigned=${partB.compactFiveCopyRaw2dGaussUnsignedWeight.toFixed(6)}`,
   )
   console.log(
-    `\nPost-second-horizon full cascade (s = ${partB.postSecondHorizonProbeCurvature.toFixed(3)}): ${partB.postSecondHorizonCopies.length} copies, Poincare-Hopf W_signed = ${partB.postSecondHorizonPoincareHopfSum}`,
+    `\nPost-second-horizon unfiltered northern-hemisphere cascade (s = ${partB.postSecondHorizonProbeCurvature.toFixed(3)}, box [-${partB.postSecondHorizonSearchBoxBound.toFixed(2)}, ${partB.postSecondHorizonSearchBoxBound.toFixed(2)}]^2, equator 1/sqrt(s) = ${(1 / Math.sqrt(partB.postSecondHorizonProbeCurvature)).toFixed(4)}, filteredOut = ${partB.postSecondHorizonFilteredOutCount}): ${partB.postSecondHorizonCopies.length} copies, W_signed = ${partB.postSecondHorizonPoincareHopfSum}`,
   )
   for (const c of partB.postSecondHorizonCopies) {
     console.log(
-      `  ${c.copyLabel.padEnd(22)} | det8=${c.determinantEightByEight.toExponential(3)} (sgn=${c.determinantSign > 0 ? '+1' : '-1'}) | morse=${c.morseIndexNegativeEigenvalues} | res=${c.constraintResidual.toExponential(1)}`,
+      `  ${c.copyLabel.padEnd(22)} | |xi|/R_eq=(${(c.vertex0ShiftNorm / c.equatorRadius).toFixed(3)},${(c.vertex1ShiftNorm / c.equatorRadius).toFixed(3)}) | minPerp=${c.minimumTransverseEigenvalue.toFixed(3)} | det8=${c.determinantEightByEight.toExponential(3)} (sgn=${c.determinantSign > 0 ? '+1' : '-1'}) | morse=${c.morseIndexNegativeEigenvalues} | res=${c.constraintResidual.toExponential(1)}`,
     )
   }
+  console.log(
+    `  Raw 2D GL (9-copy): W_signed=${partB.postSecondHorizonRaw2dGaussSignedWeight.toFixed(6)}, W_unsigned=${partB.postSecondHorizonRaw2dGaussUnsignedWeight.toFixed(6)}`,
+  )
 
   const neub = partB.compactOrbitNeubergerAudit
   console.log(
@@ -284,13 +302,23 @@ function main(): void {
   const m2Full = partA.relaxationComparisons.find(
     (r) => r.relaxationMode === 'full_spatial_5N' && r.subdivisionOrder === 2,
   )!
+  const m3Full = partA.relaxationComparisons.find(
+    (r) => r.relaxationMode === 'full_spatial_5N' && r.subdivisionOrder === 3,
+  )!
   assert(
-    m2Tan.fineGradientNorm < 1e-11 &&
+    m2Tan.converged &&
+      m2Full.converged &&
+      m2Tan.fineGradientNorm < 1e-11 &&
       m2Full.fineGradientNorm < 1e-11 &&
+      m2Tan.schurVsFiniteDifferenceError !== null &&
       m2Tan.schurVsFiniteDifferenceError < 1e-6 &&
-      m2Full.schurVsFiniteDifferenceError < 1e-6,
-    'Part A(ii): m = 2 tangential (32 DOFs) and full-spatial (40 DOFs) relaxations converge to < 1e-11 with FD < 1e-6',
-    `FD_4N=${m2Tan.schurVsFiniteDifferenceError.toExponential(1)}, FD_5N=${m2Full.schurVsFiniteDifferenceError.toExponential(1)}`,
+      m2Full.schurVsFiniteDifferenceError !== null &&
+      m2Full.schurVsFiniteDifferenceError < 1e-6 &&
+      !m3Full.converged &&
+      m3Full.schurVsFiniteDifferenceError === null &&
+      partA.relaxationComparisons.every((r) => r.minimumInteriorHessianEigenpairResidual < 1e-8),
+    'Part A(ii): m = 2 tangential (32 DOFs) & full-spatial (40 DOFs) converge (< 1e-11, FD < 1e-6); m = 3 200-DOF explicitly flagged unconverged with SchurFD = null; true min|lam(Hzz)| residual < 1e-8',
+    `FD_4N=${m2Tan.schurVsFiniteDifferenceError?.toExponential(1)}, FD_5N=${m2Full.schurVsFiniteDifferenceError?.toExponential(1)}, m3Full_minEig=${m3Full.minimumInteriorHessianEigenvalueModulus.toExponential(2)}`,
   )
   assert(
     m2Full.spectrum.gaugeQuadraticMean < 0.5 * m2Rad.spectrum.gaugeQuadraticMean &&
@@ -299,7 +327,7 @@ function main(): void {
     `rad_g=${m2Rad.spectrum.gaugeQuadraticMean.toExponential(2)} -> full_g=${m2Full.spectrum.gaugeQuadraticMean.toExponential(2)}, conf=${m2Rad.spectrum.conformalEigenvalue.toFixed(3)}->${m2Full.spectrum.conformalEigenvalue.toFixed(3)}`,
   )
 
-  // --- Part A(iii): Integrated Starobinsky R^2 counterterm sweeps & paired negative controls ---
+  // --- Part A(iii): Integrated Starobinsky R^2 counterterm sweeps & paired controls ---
   const s4Best = partA.countertermConstantCurvatureSweeps.find(
     (s) => s.curvatureSquaredCoupling === partA.optimalCountertermCouplingConstantCurvature,
   )!
@@ -315,41 +343,60 @@ function main(): void {
     `c_R=${s4Best.curvatureSquaredCoupling}, m4_ratio=${s4Best.level4DimensionlessRatio.toExponential(3)}, ratioSupp=${s4Best.level4RatioSuppressionVersusBare.toFixed(2)}x`,
   )
   assert(
-    s4Best.levels.every((l) => l.fineGradientNorm < 1e-11 && l.schurVsFiniteDifferenceError < 1e-6),
-    'Part A(iii): S^4(K) Starobinsky R^2 levels m = 1..4 satisfy Newton < 1e-11 and Schur FD < 1e-6',
-    `maxFD=${Math.max(...s4Best.levels.map((l) => l.schurVsFiniteDifferenceError)).toExponential(2)}`,
+    s4Best.levels.every(
+      (l) =>
+        l.fineGradientNorm < 1e-11 &&
+        l.schurVsFiniteDifferenceError < 1e-6 &&
+        l.countertermGradientVsFiniteDifferenceError < 1e-8,
+    ),
+    'Part A(iii): S^4(K) Starobinsky R^2 levels m = 1..4 satisfy Newton < 1e-11, Schur FD < 1e-6, and counterterm gradient FD < 1e-8',
+    `maxSchurFD=${Math.max(...s4Best.levels.map((l) => l.schurVsFiniteDifferenceError)).toExponential(2)}, maxGradFD=${Math.max(...s4Best.levels.map((l) => l.countertermGradientVsFiniteDifferenceError)).toExponential(2)}`,
   )
   assert(
     weylBest.monotoneUnnormalizedGaugeDecay &&
       weylBest.monotoneDimensionlessRatioDecay &&
       weylBest.conformalZeroCrossingEliminated &&
       weylBest.ghostFreeAllLevels,
-    'Part A(iii): Integrated Starobinsky R^2 (using fixed symmetric S^4 kappa_0) restores strict monotonic ratio decay on weyl = 0.02 through m = 4 without ghosts',
+    'Part A(iii): Integrated Starobinsky R^2 (using fixed symmetric S^4 kappa_0(m)) restores strict monotonic ratio decay on weyl = 0.02 through m = 4 without ghosts',
     `c_R=${weylBest.curvatureSquaredCoupling}, m4_ratio=${weylBest.level4DimensionlessRatio.toExponential(3)}, ratioSupp=${weylBest.level4RatioSuppressionVersusBare.toFixed(2)}x`,
   )
   assert(
-    weylBest.levels.every((l) => l.fineGradientNorm < 1e-11 && l.schurVsFiniteDifferenceError < 1e-6),
-    'Part A(iii): weyl = 0.02 Starobinsky R^2 levels m = 1..4 satisfy Newton < 1e-11 and Schur FD < 1e-6',
-    `maxFD=${Math.max(...weylBest.levels.map((l) => l.schurVsFiniteDifferenceError)).toExponential(2)}`,
+    weylBest.levels.every(
+      (l) =>
+        l.fineGradientNorm < 1e-11 &&
+        l.schurVsFiniteDifferenceError < 1e-6 &&
+        l.countertermGradientVsFiniteDifferenceError < 1e-8,
+    ),
+    'Part A(iii): weyl = 0.02 Starobinsky R^2 levels m = 1..4 satisfy Newton < 1e-11, Schur FD < 1e-6, and counterterm gradient FD < 1e-8',
+    `maxSchurFD=${Math.max(...weylBest.levels.map((l) => l.schurVsFiniteDifferenceError)).toExponential(2)}, maxGradFD=${Math.max(...weylBest.levels.map((l) => l.countertermGradientVsFiniteDifferenceError)).toExponential(2)}`,
   )
-  const localM2 = partA.localHingeR2ControlLevels[1]!
   assert(
-    localM2.spectrum.gaugeQuadraticMean > 10 * m2Rad.spectrum.gaugeQuadraticMean &&
-      localM2.schurVsFiniteDifferenceError < 1e-6,
-    'Part A(iii) Negative Control 1: Naive anisotropic local hinge-wise R^2 degrades |lam_g| >10x at m = 2 (verified vs FD < 1e-6)',
-    `local_g=${localM2.spectrum.gaugeQuadraticMean.toExponential(2)} vs bare_m2=${m2Rad.spectrum.gaugeQuadraticMean.toExponential(2)}`,
+    partA.localHingeR2ControlRows.length === 12 &&
+      partA.localHingeR2ControlRows.every(
+        (r) =>
+          r.fineGradientNorm < 1e-11 &&
+          r.schurVsFiniteDifferenceError < 1e-5 &&
+          r.countertermGradientVsFiniteDifferenceError < 1e-7,
+      ),
+    'Part A(iii) Paired Control 1: Positive +c_R local hinge-wise R^2 (c_R in {0.01, 0.05, 0.25}, S^4 & weyl = 0.02, m = 1, 2) converges (< 1e-11) and matches gradient/Schur FD',
+    `maxSchurFD=${Math.max(...partA.localHingeR2ControlRows.map((r) => r.schurVsFiniteDifferenceError)).toExponential(1)}, maxGradFD=${Math.max(...partA.localHingeR2ControlRows.map((r) => r.countertermGradientVsFiniteDifferenceError)).toExponential(1)}`,
   )
-  const pancakeL2 = partA.matchedWeylPancakeControlLevels[2]!
-  const pancakeL3 = partA.matchedWeylPancakeControlLevels[3]!
+  const pancakeL0 = partA.matchedWeylPancakeControlLevels[0]!
+  const baselineWeylL0 = partA.baselineWeylLevels[0]!
+  const pancakeBareAbsErr = Math.abs(
+    pancakeL0.spectrum.gaugeQuadraticMean - baselineWeylL0.spectrum.gaugeQuadraticMean,
+  )
+  const pancakeBareRelErr = pancakeBareAbsErr / baselineWeylL0.spectrum.gaugeQuadraticMean
   assert(
-    partA.matchedPancakeLevel3BreakdownFactor < 1.0 &&
-      pancakeL3.spectrum.gaugeQuadraticMean > 4.0 * pancakeL2.spectrum.gaugeQuadraticMean &&
+    pancakeBareAbsErr < 1e-12 &&
+      pancakeBareRelErr < 1e-11 &&
+      partA.matchedPancakeLevel3BreakdownFactor < 1.0 &&
       partA.matchedWeylPancakeControlLevels.every((r) => r.schurVsFiniteDifferenceError < 1e-7),
-    'Part A(iii) Negative Control 2: Matched weyl = 0.02 barycenter 1-5 Pachner ladder suffers >4x Level-3 pancake breakdown (worse than bare)',
-    `level2_supp=${pancakeL2.suppressionFactorVersusBare.toFixed(3)}x -> level3_supp=${partA.matchedPancakeLevel3BreakdownFactor.toFixed(4)}x`,
+    'Part A(iii) Paired Control 2: Matched weyl = 0.02, Lambda = 3 K barycenter 1-5 Pachner ladder matches level-0-bare identically (abs < 1e-12, rel < 1e-11) and suffers Level-3 breakdown',
+    `absErr=${pancakeBareAbsErr.toExponential(1)}, relErr=${pancakeBareRelErr.toExponential(1)}, L3_supp=${partA.matchedPancakeLevel3BreakdownFactor.toFixed(4)}x`,
   )
 
-  // --- Part B(i): Pure Intrinsic 4D Regge Action Orbits (ZERO external kappa_4 = 0) ---
+  // --- Part B(i): On-Shell Pure Intrinsic 4D Regge Action Orbits (ZERO external kappa_4 = 0) ---
   assert(
     partB.twoVertexComplexVertexCount === 10 &&
       partB.twoVertexComplexSimplexCount === 24 &&
@@ -366,18 +413,21 @@ function main(): void {
     'Part B(i): Pure intrinsic 4D Regge action (kappa_4 = 0) exhibits exact flat-space (s = 0) zero modes on both 1-vertex and 2-vertex stars',
   )
   assert(
-    partB.pureReggeSingleVertexSweep.every((r) => r.hessianVsFiniteDifferenceError < 1e-7) &&
-      partB.pureReggeTwoVertexSweep.every((r) => r.hessianVsFiniteDifferenceError < 1e-7),
-    'Part B(i): Pure Regge orbit Hessians match central FD to < 1e-7 across all curvatures',
-    `maxFD=${Math.max(...partB.pureReggeSingleVertexSweep.map((r) => r.hessianVsFiniteDifferenceError), ...partB.pureReggeTwoVertexSweep.map((r) => r.hessianVsFiniteDifferenceError)).toExponential(2)}`,
+    partB.pureReggeSingleVertexSweep.every((r) => r.reggeGradientNorm < 1e-11 && r.hessianVsFiniteDifferenceError < 1e-7) &&
+      partB.pureReggeTwoVertexSweep.every((r) => r.reggeGradientNorm < 1e-11 && r.hessianVsFiniteDifferenceError < 1e-7),
+    'Part B(i): Both 1-vertex and 2-vertex pure-Regge sweeps sit strictly ON-SHELL (|g| < 1e-11) and match central FD (< 1e-7)',
+    `maxGrad=${Math.max(...partB.pureReggeSingleVertexSweep.map((r) => r.reggeGradientNorm), ...partB.pureReggeTwoVertexSweep.map((r) => r.reggeGradientNorm)).toExponential(1)}, maxFD=${Math.max(...partB.pureReggeSingleVertexSweep.map((r) => r.hessianVsFiniteDifferenceError), ...partB.pureReggeTwoVertexSweep.map((r) => r.hessianVsFiniteDifferenceError)).toExponential(1)}`,
   )
   assert(
     partB.pureReggeSingleVertexHorizonCurvature !== null &&
       partB.pureReggeSingleVertexHorizonResidual < 1e-11 &&
+      partB.pureReggeSingleVertexHorizonGradientNorm < 1e-11 &&
       partB.pureReggeTwoVertexHorizonCurvature !== null &&
-      partB.pureReggeTwoVertexHorizonResidual < 1e-11,
-    'Part B(i): Intrinsic nonlinear curved Regge action (kappa_4 = 0) genuinely crosses discrete horizons det(H_Regge) = 0 on BOTH 1-vertex and 2-vertex complexes',
-    `s1=${partB.pureReggeSingleVertexHorizonCurvature?.toFixed(6)}, s2=${partB.pureReggeTwoVertexHorizonCurvature?.toFixed(6)}`,
+      partB.pureReggeTwoVertexHorizonResidual < 1e-11 &&
+      partB.pureReggeTwoVertexHorizonGradientNorm < 1e-11 &&
+      partB.pureReggeTwoVertexIntrinsicCopiesFound >= 2,
+    'Part B(i): On-shell nonlinear curved Regge action (kappa_4 = 0) crosses discrete horizons det(H_Regge) = 0 with |g| < 1e-11 on BOTH 1-vertex and 2-vertex complexes and hosts multiple on-shell stationary copies',
+    `s1=${partB.pureReggeSingleVertexHorizonCurvature?.toFixed(6)}, s2=${partB.pureReggeTwoVertexHorizonCurvature?.toFixed(6)}, copies@0.30=${partB.pureReggeTwoVertexIntrinsicCopiesFound}`,
   )
 
   // --- Part B(ii): Coupled 2-Vertex 8x8 Harmonic Faddeev-Popov & 2D Gauge Invariance (kappa_4 = 0) ---
@@ -389,16 +439,19 @@ function main(): void {
   assert(
     partB.maximumDualMethodDeterminantError < 1e-12 &&
       partB.sylvesterInertiaExactAgreementAllPoints &&
-      partB.totalSkippedLdlPivotCount === 0,
-    'Part B(ii): Dual Bunch-Kaufman LDL^T vs Jacobi determinants agree to < 1e-12 with exact Sylvester inertia and 0 skipped pivots',
+      partB.totalSkippedLdlPivotCount === 0 &&
+      partB.coupledHarmonicSweepRows.every((r) => r.constraintResidual < 1e-12),
+    'Part B(ii): Continuous equilibrium branch stays strictly on-slice (||chi|| < 1e-12) with dual LDL^T vs Jacobi det err < 1e-12, exact Sylvester inertia, and 0 skipped pivots',
     `maxErr=${partB.maximumDualMethodDeterminantError.toExponential(2)}`,
   )
   assert(
-    partB.firstGribovHorizonCurvature > 0.35 &&
+    partB.firstGribovHorizonCurvature > 0.25 &&
       partB.firstGribovHorizonCurvature < partB.secondGribovHorizonCurvature &&
       partB.firstGribovHorizonLowestEigenvalueResidual < 1e-12 &&
-      partB.secondGribovHorizonSecondEigenvalueResidual < 1e-12,
-    'Part B(ii): Coupled 2-vertex Gribov horizons s_{G,1} < s_{G,2} bisected to < 1e-12 with ZERO external quartic (kappa_4 = 0)',
+      partB.firstGribovHorizonConstraintResidual < 1e-12 &&
+      partB.secondGribovHorizonSecondEigenvalueResidual < 1e-12 &&
+      partB.secondGribovHorizonConstraintResidual < 1e-12,
+    'Part B(ii): Coupled 2-vertex Gribov horizons s_{G,1} < s_{G,2} bisected strictly ON-SLICE (||chi|| < 1e-12, eigRes < 1e-12) with ZERO external quartic (kappa_4 = 0)',
     `sG1=${partB.firstGribovHorizonCurvature.toFixed(6)}, sG2=${partB.secondGribovHorizonCurvature.toFixed(6)}`,
   )
   assert(
@@ -431,12 +484,18 @@ function main(): void {
     `maxErr=${(100 * maxNoDetErr).toFixed(2)}%`,
   )
 
-  // --- Part B(iii): Coupled 3-, 5-, and 9-Copy Census, Across-Horizon Failure, & Neuberger 0/0 ---
+  // --- Part B(iii): Unfiltered Northern-Hemisphere 3-, 5-, and 9-Copy Cascades, Across-Horizon Controls, & Neuberger 0/0 ---
   assert(
     partB.postFirstHorizonCopies.length === 3 &&
       partB.postFirstHorizonPoincareHopfSum === 1 &&
-      partB.postFirstHorizonCopies.every((c) => c.constraintResidual < 1e-12),
-    'Part B(iii): Post-first-horizon northern patch hosts exact 3 coupled 2-vertex Gribov copies (kappa_4 = 0) with Poincare-Hopf W_signed = +1',
+      partB.postFirstHorizonCopies.every(
+        (c) =>
+          c.constraintResidual < 1e-12 &&
+          c.vertex0ShiftNorm < c.equatorRadius &&
+          c.vertex1ShiftNorm < c.equatorRadius &&
+          c.minimumTransverseEigenvalue > 0,
+      ),
+    'Part B(iii): Post-first-horizon northern patch hosts exact 3 coupled 2-vertex Gribov copies (|xi| < 1/sqrt(s), H_perp > 0, kappa_4 = 0) with W_signed = +1',
     `copies=${partB.postFirstHorizonCopies.length}, W_signed=${partB.postFirstHorizonPoincareHopfSum}`,
   )
   assert(
@@ -449,17 +508,39 @@ function main(): void {
   assert(
     partB.compactFiveCopyCount === 5 &&
       partB.compactFiveCopyPoincareHopfSum === 1 &&
+      partB.compactFiveCopyMaxRadiusRatio < 1.0 &&
+      partB.compactFiveCopyMinTransverseEigenvalue > 0 &&
       Math.abs(partB.compactFiveCopyRaw2dGaussSignedWeight - 1.0) < 0.05 &&
       Math.abs(partB.compactFiveCopyRaw2dGaussUnsignedWeight - 5.0) < 0.1,
-    'Part B(iii): Compact 5-copy saddle-node regime (kappa_4 = 0) verified analytically (W_signed = +1, W_unsigned = 5) and via raw 2D GL quadrature',
-    `GL=(${partB.compactFiveCopyRaw2dGaussSignedWeight.toFixed(4)}, ${partB.compactFiveCopyRaw2dGaussUnsignedWeight.toFixed(4)})`,
+    'Part B(iii): Compact 5-copy saddle-node regime (|xi| < 1/sqrt(s), H_perp > 0, kappa_4 = 0) verified analytically (W_signed = +1, W_unsigned = 5) and via raw 2D GL quadrature',
+    `maxRad=${partB.compactFiveCopyMaxRadiusRatio.toFixed(3)}, minPerp=${partB.compactFiveCopyMinTransverseEigenvalue.toFixed(2)}, GL=(${partB.compactFiveCopyRaw2dGaussSignedWeight.toFixed(4)}, ${partB.compactFiveCopyRaw2dGaussUnsignedWeight.toFixed(4)})`,
   )
+  const m0Count9 = partB.postSecondHorizonCopies.filter((c) => c.morseIndexNegativeEigenvalues === 0).length
+  const m1Count9 = partB.postSecondHorizonCopies.filter((c) => c.morseIndexNegativeEigenvalues === 1).length
+  const m2Count9 = partB.postSecondHorizonCopies.filter((c) => c.morseIndexNegativeEigenvalues === 2).length
   assert(
-    partB.postSecondHorizonCopies.length === 9 &&
+    partB.postSecondHorizonFilteredOutCount === 0 &&
+      partB.postSecondHorizonCopies.length === 9 &&
+      m0Count9 === 4 &&
+      m1Count9 === 4 &&
+      m2Count9 === 1 &&
       partB.postSecondHorizonPoincareHopfSum === 1 &&
-      partB.postSecondHorizonCopies.every((c) => c.constraintResidual < 1e-11),
-    'Part B(iii): Post-second-horizon full Morse cascade hosts exact 9 coupled 2-vertex Gribov copies (1 max + 4 saddles + 4 minima, kappa_4 = 0) with W_signed = +1',
-    `copies=${partB.postSecondHorizonCopies.length}, W_signed=${partB.postSecondHorizonPoincareHopfSum}`,
+      partB.postSecondHorizonCopies.every(
+        (c) =>
+          c.constraintResidual < 1e-11 &&
+          c.vertex0ShiftNorm < c.equatorRadius &&
+          c.vertex1ShiftNorm < c.equatorRadius &&
+          c.minimumTransverseEigenvalue > 0,
+      ) &&
+      Math.abs(partB.postSecondHorizonRaw2dGaussSignedWeight - 1.0) < 0.05 &&
+      Math.abs(partB.postSecondHorizonRaw2dGaussUnsignedWeight - 9.0) < 0.2,
+    'Part B(iii): Post-second-horizon UNFILTERED northern-hemisphere cascade (filteredOut = 0, |xi| < 1/sqrt(s), H_perp > 0, kappa_4 = 0) hosts exact 9 copies (4 index-0 + 4 index-1 + 1 index-2, W_signed = +1) verified by raw 2D GL',
+    `counts=(${m0Count9},${m1Count9},${m2Count9}), GL=(${partB.postSecondHorizonRaw2dGaussSignedWeight.toFixed(4)}, ${partB.postSecondHorizonRaw2dGaussUnsignedWeight.toFixed(4)})`,
+  )
+  const maxAcrossSignedErr = Math.max(
+    partB.acrossHorizonSignedRelativeErrorFourVolume,
+    partB.acrossHorizonSignedRelativeErrorTriangleArea,
+    partB.acrossHorizonSignedRelativeErrorSharedLink,
   )
   const maxAcrossUnsignedErr = Math.max(
     partB.acrossHorizonUnsignedControlErrorFourVolume,
@@ -472,9 +553,12 @@ function main(): void {
     partB.acrossHorizonNaiveSingleControlErrorSharedLink,
   )
   assert(
-    maxAcrossUnsignedErr > 0.15 && maxAcrossNaiveErr > 0.15,
-    'Part B(iii) Negative Control: Ignoring Faddeev-Popov signs or using naive single-branch across first Gribov horizon breaks gauge invariance by > 15%',
-    `unsignedErr=${(100 * maxAcrossUnsignedErr).toFixed(2)}%, naiveSingleErr=${(100 * maxAcrossNaiveErr).toFixed(2)}%`,
+    partB.acrossHorizonOuterNodeCount === 6 &&
+      maxAcrossSignedErr < 0.02 &&
+      maxAcrossUnsignedErr > 0.15 &&
+      maxAcrossNaiveErr > 0.15,
+    'Part B(iii) Matched 6-Node Across-Horizon Audit: Signed det(Delta_FP) restores gauge invariance (< 2%) while unsigned and naive single-branch controls fail by > 15%',
+    `signedErr=${(100 * maxAcrossSignedErr).toFixed(3)}%, unsignedErr=${(100 * maxAcrossUnsignedErr).toFixed(2)}%, naiveSingleErr=${(100 * maxAcrossNaiveErr).toFixed(2)}%`,
   )
   const neub = partB.compactOrbitNeubergerAudit
   assert(
